@@ -18,7 +18,7 @@ import TauCeti.Analysis.Calculus.Gradient
 Let `u` and `v` solve `∂ₜu + H(∇ₓu) = 0` at a point `(t, x)` where both are differentiable,
 with `H` of class `C¹`. Subtracting the two equations and writing
 `H p - H q = b (p - q)` with the averaged derivative `b = ∫₀¹ DH(q + r (p - q)) dr`, the
-`TauCeti.hadamardFactor` of `H` from `q = ∇ₓv` to `p = ∇ₓu`, shows that `w = u - v` solves the
+`hadamardFactor` of `H` from `q = ∇ₓv` to `p = ∇ₓu`, shows that `w = u - v` solves the
 linear transport equation `∂ₜw + b(∇ₓw) = 0` there. So does `φ ∘ w` for every function `φ`
 differentiable at `w(t, x)`, by the chain rule. On an open set `Ω ⊆ ℝ × E`, for
 finite-dimensional `E` and an additive Haar (Lebesgue) measure `μ` on `ℝ × E`, Rademacher's theorem
@@ -47,7 +47,7 @@ Adapted from `HamiltonJacobi.Weak.transport_sub_eq_zero`, `transport_comp_eq_zer
 `ae_transport_comp_sub_eq_zero` of PDEAtlas (https://github.com/lean-dojo/PDEAtlas), commit
 `3109340`, `PDE/Hyperbolic/HamiltonJacobi/Weak/Transport.lean`, Apache-2.0. Here the functions are
 families `u : ℝ → E → ℝ` with the partial derivative `deriv` in time, as `TauCeti.hopfLax` is; the
-drift is Tau Ceti's `TauCeti.hadamardFactor` rather than a new averaged derivative; and the almost
+drift is Tau Ceti's `hadamardFactor` rather than a new averaged derivative; and the almost
 everywhere statement takes almost everywhere differentiability on an arbitrary set as its
 hypothesis, instead of Lipschitz bounds.
 
