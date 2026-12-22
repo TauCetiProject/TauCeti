@@ -67,12 +67,6 @@ namespace RingTheory.Sequence.IsWeaklyRegular
 variable (h : IsWeaklyRegular M [a, b])
 include h
 
-/-- If `(a, b)` is weakly regular on `M`, then `b` is regular on `M ⧸ aⁿ M` for every `n`. -/
-theorem isSMulRegular_quotient_pow_smul_top_left (n : ℕ) :
-    IsSMulRegular (M ⧸ (Ideal.span {a} ^ n • ⊤ : Submodule R M)) b := by
-  rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
-  simpa only [pow_one] using h.isSMulRegular_quotSMulTop_pow n 1
-
 /-- A weakly regular pair `(a, b)` on `M` is weakly regular on the `a`-adic completion of `M`. -/
 theorem adicCompletion_span_left :
     IsWeaklyRegular (AdicCompletion (Ideal.span {a}) M) [a, b] := by

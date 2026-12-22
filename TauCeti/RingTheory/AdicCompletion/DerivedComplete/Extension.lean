@@ -15,6 +15,7 @@ import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Pair
 import TauCeti.RingTheory.AdicCompletion.Regular.Reduction
 import TauCeti.RingTheory.Regular.IsSMulRegular
+import TauCeti.RingTheory.Regular.Pair
 
 /-!
 # Extending maps to a derived complete module over an adic completion

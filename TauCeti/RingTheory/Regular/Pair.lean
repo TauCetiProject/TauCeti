@@ -111,6 +111,14 @@ theorem RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_quotient_pow_smul_top 
   rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
   simpa only [pow_one] using h.isSMulRegular_quotSMulTop_pow_swap n 1
 
+/-- For a weakly regular pair `(a, b)` on `M`, the element `b` is regular on `M ⧸ aⁿ M` for
+every `n`. -/
+theorem RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_quotient_pow_smul_top_left {a b : R}
+    (h : IsWeaklyRegular M [a, b]) (n : ℕ) :
+    IsSMulRegular (M ⧸ (Ideal.span {a} ^ n • ⊤ : Submodule R M)) b := by
+  rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul]
+  simpa only [pow_one] using h.isSMulRegular_quotSMulTop_pow n 1
+
 /-- If `a` is regular in `R` and `b` is a nonzerodivisor modulo `a`, then `a` is a nonzerodivisor
 modulo `b`: `a z ∈ (b)` forces `z ∈ (b)`. This is the swap of the weakly regular pair `(a, b)`
 in ideal form; `b` need not be regular in `R`. -/
