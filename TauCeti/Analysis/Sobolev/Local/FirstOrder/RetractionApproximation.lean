@@ -11,13 +11,13 @@ import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.Sobolev.Local.MeanOscillation
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
 import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Comp
-import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # Approximation of critical Sobolev maps into a smooth retract
@@ -70,46 +70,11 @@ open scoped Convolution ENNReal NNReal Topology
 
 namespace TauCeti
 
-/-! ### Composition with a retraction under almost everywhere convergence -/
-
-section Retraction
-
-variable {α F : Type*} [MeasurableSpace α] {ν : Measure α} [NormedAddCommGroup F]
-
-/-- **Composition with a continuous retraction converges in `Lᵖ`.** Let `π` be continuous on an
-open `N ⊇ K`, map `N` into the compact set `K`, and fix `K` pointwise. If `m k → u` almost
-everywhere, with `u ∈ K` and every `m k ∈ N` almost everywhere, then `π ∘ m k → u` in `Lᵖ` for a
-finite measure and `p < ∞`. -/
-private theorem tendsto_eLpNorm_comp_sub_of_ae_tendsto [IsFiniteMeasure ν] {p : ℝ≥0∞}
-    (hp : p ≠ ∞) {K N : Set F} {π : F → F} (hK : IsCompact K) (hKN : K ⊆ N) (hN : IsOpen N)
-    (hπc : ContinuousOn π N)
-    (hπN : MapsTo π N K) (hπK : ∀ y ∈ K, π y = y) {m : ℕ → α → F} {u : α → F}
-    (hm : ∀ k, AEStronglyMeasurable (fun x => π (m k x)) ν) (huK : ∀ᵐ x ∂ν, u x ∈ K)
-    (hmN : ∀ k, ∀ᵐ x ∂ν, m k x ∈ N)
-    (hae : ∀ᵐ x ∂ν, Tendsto (fun k => m k x) atTop (𝓝 (u x))) :
-    Tendsto (fun k => eLpNorm (fun x => π (m k x) - u x) p ν) atTop (𝓝 0) := by
-  obtain ⟨R, hR⟩ := hK.isBounded.exists_norm_le
-  refine tendsto_eLpNorm_sub_of_ae_tendsto hp (f := fun k x => π (m k x)) (C := 1)
-    (Eventually.of_forall hm) (memLp_const (2 * R)) (Eventually.of_forall fun k => ?_) ?_
-  · filter_upwards [huK, hmN k] with x hxK hxN
-    rw [ENNReal.coe_one, one_mul, eNorm_le_iff_norm_le, Real.norm_eq_abs]
-    exact (norm_sub_le _ _).trans ((add_le_add (hR _ (hπN hxN)) (hR _ hxK)).trans_eq
-      (two_mul R).symm) |>.trans (le_abs_self _)
-  · filter_upwards [hae, huK] with x hx hxK
-    have h := ((hπc.continuousAt (hN.mem_nhds (hKN hxK))).tendsto).comp hx
-    rwa [hπK _ hxK] at h
-
-end Retraction
-
 /-! ### Approximation -/
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [Nontrivial E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
   [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- The smooth bump centred at `0` with outer radius `r` and inner radius `r / 2`. -/
-private def halfBump (r : ℝ) (hr : 0 < r) : ContDiffBump (0 : E) :=
-  ⟨r / 2, r, half_pos hr, half_lt_self hr⟩
 
 /-- The mollification of `f` by a normalized bump `φ` at `x` is the weighted average
 `∫ ρ f` with the weight `ρ = φ(x - ·)` of integral one, which vanishes off `B(x, R)`, `R` the outer
@@ -149,15 +114,11 @@ private theorem MemW1pLoc.eventually_forall_infEDist_normed_convolution_lt
   obtain ⟨r₀, hr₀, hr₀K⟩ :=
     hud.exists_pos_forall_infEDist_integral_smul_lt huK hU hUΩ (2 ^ finrank ℝ E) hε
   filter_upwards [hr0.eventually (gt_mem_nhds hr₀)] with j hj x hx
+  rw [ContDiffBump.normed_convolution_eq_of_eqOn (φ j)
+    (fun y hy => indicator_of_mem (hball j x hx (ball_subset_closedBall hy)) u)]
   obtain ⟨hconv, hsupp, hbound, hint⟩ :=
-    normed_convolution_eq_integral_smul (μ := μ) (φ j) (hφ j) (V.indicator u) x
-  have hint_eq : ∫ y, (φ j).normed μ (x - y) • V.indicator u y ∂μ =
-      ∫ y, (φ j).normed μ (x - y) • u y ∂μ := by
-    refine integral_congr_ae (Eventually.of_forall fun y => ?_)
-    by_cases hy : y ∈ ball x (φ j).rOut
-    · simp [indicator_of_mem (hball j x hx (ball_subset_closedBall hy))]
-    · simp [hsupp y hy]
-  rw [hconv, hint_eq]
+    normed_convolution_eq_integral_smul (μ := μ) (φ j) (hφ j) u x
+  rw [hconv]
   exact hr₀K x (subset_closure hx) _ hj.le _ hsupp (fun y _ => hbound y) hint
 
 /-- **Fine mollifications.** For `u ∈ W^{1,p}_loc(Ω; F)` with weak derivative `Du`, `1 ≤ p < ∞`,
@@ -193,18 +154,13 @@ private theorem MemW1pLoc.exists_seq_mollification [FiniteDimensional ℝ F] {p 
     (memLp_indicator_iff_restrict hVo.measurableSet.nullMeasurableSet).2 hDuV
   have hwW : HasWeakFDerivOn μ ⟨V, hVo⟩ (V.indicator u) (V.indicator Du) :=
     (hDu.mono (show (⟨V, hVo⟩ : Opens E) ≤ Ω from subset_closure.trans hVΩ)).indicator
-  set r : ℕ → ℝ := fun j => δ / (j + 2)
-  have hr : ∀ j, 0 < r j := fun j => div_pos hδ (by positivity)
-  have hrδ : ∀ j, r j ≤ δ := fun j =>
-    div_le_self hδ.le (by linarith [(j.cast_nonneg : (0 : ℝ) ≤ j)])
-  have hr0 : Tendsto r atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop)
-  set φ : ℕ → ContDiffBump (0 : E) := fun j => halfBump (r j) (hr j)
-  have hφ : ∀ j, (φ j).rOut ≤ 2 * (φ j).rIn := fun j => by
-    simp only [φ, halfBump]; linarith
-  -- Closed balls of radius `r j` about points of `U` lie in `V`.
-  have hball : ∀ j, ∀ x ∈ U, closedBall x (r j) ⊆ V := fun j x hx =>
-    (closedBall_subset_closedBall (hrδ j)).trans
+  set φ : ℕ → ContDiffBump (0 : E) := ContDiffBump.shrinking hδ
+  have hφ : ∀ j, (φ j).rOut ≤ 2 * (φ j).rIn := fun j =>
+    (ContDiffBump.rOut_shrinking_eq_two_mul_rIn hδ j).le
+  have hr0 : Tendsto (fun j => (φ j).rOut) atTop (𝓝 0) := ContDiffBump.tendsto_rOut_shrinking hδ
+  -- Closed balls of radius `(φ j).rOut` about points of `U` lie in `V`.
+  have hball : ∀ j, ∀ x ∈ U, closedBall x (φ j).rOut ⊆ V := fun j x hx =>
+    (closedBall_subset_closedBall (ContDiffBump.rOut_shrinking_le hδ j)).trans
       ((closedBall_subset_cthickening (subset_closure hx) δ).trans hδV)
   refine ⟨fun j => (φ j).normed μ ⋆[lsmul ℝ ℝ, μ] V.indicator u,
     fun j => (φ j).normed μ ⋆[lsmul ℝ ℝ, μ] V.indicator Du, fun j => ?_, fun j => ?_,
@@ -228,44 +184,18 @@ private theorem MemW1pLoc.exists_seq_mollification [FiniteDimensional ℝ F] {p 
   · exact hud.eventually_forall_infEDist_normed_convolution_lt huK hU hUΩ hφ hr0 hball hε
 
 omit [Nontrivial E] in
-/-- **Limits of `C¹` approximations identify the weak derivative.** On an open `U` of finite
-measure, if `C¹` maps `v k` converge to `u` and their derivatives converge to `T` in `Lᵖ(U)`,
-`1 ≤ p`, then `T` is a weak derivative of `u` on `U`. -/
-private theorem hasWeakFDerivOn_of_tendsto_eLpNorm [CompleteSpace F] {U : Opens E}
-    [IsFiniteMeasure (μ.restrict U)]
-    {p : ℝ≥0∞} (hp1 : 1 ≤ p) {v : ℕ → E → F} {u : E → F} {T : E → E →L[ℝ] F}
-    (hv : ∀ k, ContDiffOn ℝ 1 (v k) U) (hu : MemLp u p (μ.restrict U))
-    (hT : MemLp T p (μ.restrict U))
-    (hvt : Tendsto (fun k => eLpNorm (v k - u) p (μ.restrict U)) atTop (𝓝 0))
-    (hTt : Tendsto (fun k => eLpNorm (fun x => fderiv ℝ (v k) x - T x) p (μ.restrict U)) atTop
-      (𝓝 0)) :
-    HasWeakFDerivOn μ U u T :=
-  have hUm : MeasurableSet (U : Set E) := U.isOpen.measurableSet
-  hasWeakFDerivOn_of_tendsto_lintegral_enorm_sub
-    (IntegrableOn.locallyIntegrableOn (hu.integrable hp1))
-    (fun w => IntegrableOn.locallyIntegrableOn ((hT.integrable hp1).apply_continuousLinearMap w))
-    (fun k => (hv k).hasWeakFDerivOn_fderiv)
-    ((MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp1 hvt).congr fun k =>
-      eLpNorm_one_eq_lintegral_eNorm
-        (((hv k).continuousOn.aestronglyMeasurable hUm).sub hu.aestronglyMeasurable))
-    ((MeasureTheory.tendsto_eLpNorm_one_of_tendsto_eLpNorm hp1 hTt).congr fun k =>
-      eLpNorm_one_eq_lintegral_eNorm
-        ((((hv k).continuousOn_fderiv_of_isOpen U.isOpen le_rfl).aestronglyMeasurable hUm).sub
-          hT.aestronglyMeasurable))
-
-omit [Nontrivial E] in
-/-- **Composing approximations with a retraction.** On an open `U` of finite measure, let
-`u ∈ Lᵖ(U)`, `1 ≤ p < ∞`, have a weak derivative `Du ∈ Lᵖ(U)` and take values in a compact set `K`
-almost everywhere. Let `π`, of class `Cⁿ` with `n ≥ 1` on an open `N ⊇ K`, map `N` into `K` and fix
-`K` pointwise. If smooth maps `w k`, with values on `U` in a compact set `C` with `K ⊆ C ⊆ N`,
-converge to `u` almost everywhere on `U` and their derivatives `Dw k` converge to `Du` in `Lᵖ(U)`,
-then the maps `π ∘ w k` are of class `Cⁿ` on `U` and converge to `u` in `W^{1,p}(U)`. -/
+/-- **Composing approximations with a retraction.** On an open `U` of finite measure, let `u`,
+with `1 ≤ p < ∞`, have a weak derivative `Du ∈ Lᵖ(U)` and take values in a bounded set `K` almost
+everywhere. Let `π`, of class `Cⁿ` with `n ≥ 1` on an open `N ⊇ K`, map `N` into `K` and fix `K`
+pointwise. If smooth maps `w k`, with values on `U` in a compact set `C ⊆ N`, converge to `u`
+almost everywhere on `U` and their derivatives `Dw k` converge to `Du` in `Lᵖ(U)`, then the maps
+`π ∘ w k` are of class `Cⁿ` on `U` and converge to `u` in `W^{1,p}(U)`. -/
 private theorem tendsto_eLpNorm_retraction_comp [CompleteSpace F] {U : Opens E}
     [IsFiniteMeasure (μ.restrict U)] {p : ℝ≥0∞} (hp1 : 1 ≤ p) (hp : p ≠ ∞) {n : ℕ∞}
-    {K N C : Set F} {π : F → F} (hK : IsCompact K) (hN : IsOpen N) (hKN : K ⊆ N)
-    (hC : IsCompact C) (hKC : K ⊆ C) (hCN : C ⊆ N) (hπ : ContDiffOn ℝ n π N) (hn : 1 ≤ n)
+    {K N C : Set F} {π : F → F} (hK : Bornology.IsBounded K) (hN : IsOpen N) (hKN : K ⊆ N)
+    (hC : IsCompact C) (hCN : C ⊆ N) (hπ : ContDiffOn ℝ n π N) (hn : 1 ≤ n)
     (hπN : MapsTo π N K) (hπK : ∀ y ∈ K, π y = y) {u : E → F} {Du : E → E →L[ℝ] F}
-    (hu : MemLp u p (μ.restrict U)) (hDu : HasWeakFDerivOn μ U u Du)
+    (hDu : HasWeakFDerivOn μ U u Du)
     (hDuU : MemLp Du p (μ.restrict U)) (huK : ∀ᵐ x ∂μ.restrict U, u x ∈ K)
     {w : ℕ → E → F} {Dw : ℕ → E → E →L[ℝ] F} (hw : ∀ k, ContDiff ℝ (⊤ : ℕ∞) (w k))
     (hDwc : ∀ k, Continuous (Dw k)) (hDw : ∀ k, ∀ x ∈ U, fderiv ℝ (w k) x = Dw k x)
@@ -316,15 +246,9 @@ private theorem tendsto_eLpNorm_retraction_comp [CompleteSpace F] {U : Opens E}
       (fun k => (ae_restrict_mem hUm).mono (hwN k)) hae
   -- Weak derivatives pass to the limit, so `T` is a weak derivative of `u` on `U`, and `T = Du`
   -- almost everywhere on `U`.
-  have hTm : AEStronglyMeasurable T (μ.restrict U) :=
-    (ContinuousLinearMap.compL ℝ E F F).continuous₂.comp_aestronglyMeasurable₂
-      (aestronglyMeasurable_of_tendsto_ae atTop hA hAA) hDuU.aestronglyMeasurable
-  have hTLp : MemLp T p (μ.restrict U) := hDuU.of_le_mul (c := M) hTm (by
-    filter_upwards [huK] with x hx
-    exact (opNorm_comp_le _ _).trans (mul_le_mul_of_nonneg_right (hM _ (hKC hx)) (norm_nonneg _)))
   have hTDu : T =ᵐ[μ.restrict U] Du :=
-    (hasWeakFDerivOn_of_tendsto_eLpNorm hp1 (fun k => (hv k).of_le (by exact_mod_cast hn))
-      hu hTLp hvt hTt).ae_eq hDu
+    (hasWeakFDerivOn_of_tendsto_eLpNorm hp1
+      (fun k => ((hv k).of_le (by exact_mod_cast hn)).hasWeakFDerivOn_fderiv) hvt hTt).ae_eq hDu
   exact ⟨hv, hvt, hTt.congr fun k => eLpNorm_congr_ae (hTDu.mono fun x hx => by rw [hx])⟩
 
 omit [Nontrivial E] in
@@ -333,8 +257,7 @@ dimension `d` and let `u ∈ W^{1,p}_loc(Ω; F)`, `d ≤ p < ∞`, with weak der
 values in a compact set `K ⊆ F` almost everywhere. Let `π`, of class `Cⁿ` with `n ≥ 1` on an open
 `N ⊇ K`, map `N` into `K` and fix `K` pointwise. Then for every open `U` whose closure is compact
 and contained in `Ω`, there are maps `v j`, of class `Cⁿ` on `U` with values in `K`, converging to
-`u` in `W^{1,p}(U)`: `v j → u` and `Dv j → Du` in `Lᵖ(U)`. The maps are `π ∘ (φⱼ ⋆ u)` for fine
-mollifications `φⱼ ⋆ u`. -/
+`u` in `W^{1,p}(U)`: `v j → u` and `Dv j → Du` in `Lᵖ(U)`. -/
 theorem MemW1pLoc.exists_seq_contDiffOn_mapsTo_tendsto [FiniteDimensional ℝ F] {p : ℝ≥0∞}
     {n : ℕ∞} {Ω U : Opens E} {u : E → F} {Du : E → E →L[ℝ] F} {K N : Set F} {π : F → F}
     (hu : MemW1pLoc p Ω u μ) (hdp : (finrank ℝ E : ℝ≥0∞) ≤ p) (hp : p ≠ ∞)
@@ -379,9 +302,8 @@ theorem MemW1pLoc.exists_seq_contDiffOn_mapsTo_tendsto [FiniteDimensional ℝ F]
   have hJt : Tendsto J atTop atTop := hns.tendsto_atTop.comp (tendsto_add_atTop_nat j₀)
   have hmC : ∀ k, MapsTo (m (J k)) U (cthickening η K) := fun k x hx =>
     thickening_subset_cthickening _ _ (mem_thickening_iff_infEDist_lt.2 (hmK _ (hJ k) x hx))
-  obtain ⟨hv, hvt, hDvt⟩ := tendsto_eLpNorm_retraction_comp hp1 hp hK hN hKN hK.cthickening
-    (self_subset_cthickening _) hηN hπ hn hπN hπK
-    (hu.memLpLoc.memLp_restrict_of_isCompact_closure hU hUΩ) (hDu.mono (subset_closure.trans hUΩ))
+  obtain ⟨hv, hvt, hDvt⟩ := tendsto_eLpNorm_retraction_comp hp1 hp hK.isBounded hN hKN
+    hK.cthickening hηN hπ hn hπN hπK (hDu.mono (subset_closure.trans hUΩ))
     ((hu.memLpLoc_of_hasWeakFDerivOn hDu).memLp_restrict_of_isCompact_closure hU hUΩ) huKU
     (fun k => hm (J k)) (fun k => hDmc (J k)) (fun k => hDm (J k)) hmC
     (hae.mono fun x hx => hx.comp (tendsto_add_atTop_nat j₀)) (hDmDu.comp hJt)
