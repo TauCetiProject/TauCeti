@@ -52,9 +52,11 @@ coordinate algebra.
 
 * `TauCeti.eval_kmsRelation_eq_zero_iff`: a point lies on the hypersurface exactly when
   `(1 - yⁿ) zⁿ = 1 - xⁿ`.
+* `TauCeti.ne_zero_of_one_sub_pow_mul_pow_eq`: at a point of the hypersurface with `xⁿ ≠ 1` the
+  coordinate `z` is nonzero.
 * `TauCeti.finSuccEquiv_kmsRelation`, `TauCeti.monic_finSuccEquiv_kmsRelation`: the relation is
   `xⁿ - (1 - zⁿ + yⁿ zⁿ)` in `x` over `R[y, z]`, monic for `n > 0`.
-* `TauCeti.map_kmsRelation_dvd_map_iff`: divisibility by the relation is reflected by injective
+* `TauCeti.kmsRelation_dvd_map_iff`: divisibility by the relation is reflected by injective
   maps of coefficient rings.
 * `TauCeti.free_quotient_span_kmsRelation`: the coordinate algebra is a free module over the
   coefficient ring, for every commutative ring and every `n`.
@@ -101,6 +103,13 @@ theorem eval_kmsRelation_eq_zero_iff (n : ℕ) (v : Fin 3 → R) :
   rw [eval_kmsRelation]
   constructor <;> intro h <;> linear_combination h
 
+/-- At a point of the hypersurface with `xⁿ ≠ 1` the coordinate `z` is nonzero. -/
+theorem ne_zero_of_one_sub_pow_mul_pow_eq {S : Type*} [Ring S] {n : ℕ} {x y z : S}
+    (hx : x ^ n ≠ 1) (h : (1 - y ^ n) * z ^ n = 1 - x ^ n) : z ≠ 0 := by
+  rintro rfl
+  rw [zero_pow fun hn ↦ hx (by rw [hn, pow_zero]), mul_zero] at h
+  exact hx (sub_eq_zero.mp h.symm).symm
+
 @[simp]
 theorem kmsRelation_zero : kmsRelation R 0 = 0 := by
   simp [kmsRelation]
@@ -130,7 +139,7 @@ theorem monic_finSuccEquiv_kmsRelation {n : ℕ} (hn : 0 < n) :
 /-- **Descent of divisibility by the relation.** For an injective map `φ` of coefficient rings, a
 polynomial `g` is divisible by the relation as soon as its image under `φ` is, because the
 relation is monic in `x`. -/
-theorem map_kmsRelation_dvd_map_iff {S : Type*} [CommRing S] {φ : R →+* S}
+theorem kmsRelation_dvd_map_iff {S : Type*} [CommRing S] {φ : R →+* S}
     (hφ : Function.Injective φ) {n : ℕ} {g : MvPolynomial (Fin 3) R} :
     kmsRelation S n ∣ map φ g ↔ kmsRelation R n ∣ g := by
   rcases n.eq_zero_or_pos with rfl | hn
@@ -143,7 +152,7 @@ theorem map_kmsRelation_dvd_map_iff {S : Type*} [CommRing S] {φ : R →+* S}
 /-- The coordinate algebra `R[x, y, z] ⧸ (xⁿ - 1 + zⁿ - yⁿ zⁿ)` is a free `R`-module: for `n > 0`
 it is free over `R[y, z]`, because the relation is monic in `x`. In particular it is torsion-free
 over `ℤ` when `R` is. -/
-theorem free_quotient_span_kmsRelation (n : ℕ) :
+instance free_quotient_span_kmsRelation (n : ℕ) :
     Module.Free R (MvPolynomial (Fin 3) R ⧸ Ideal.span {kmsRelation R n}) := by
   rcases n.eq_zero_or_pos with rfl | hn
   · rw [kmsRelation_zero, Ideal.span_singleton_zero]

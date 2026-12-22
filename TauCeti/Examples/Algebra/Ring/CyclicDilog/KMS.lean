@@ -34,13 +34,14 @@ example {K : Type*} [Field K] (ζ x y z : K) :
 /-- The cleared identity at order two holds in every commutative ring. -/
 theorem kms_two_cleared {R : Type*} [CommRing R] {x y z : R}
     (h : (1 - y ^ 2) * z ^ 2 = 1 - x ^ 2) :
-    cyclicHypergeomNumerator 2 (-1) x y z ^ 2 * cyclicDilogHomog 2 (-1) x 1 *
-        cyclicDilog 2 (-1) (-1 * y) * cyclicDilogHomog 2 (-1) z (-1) =
+    cyclicHypergeomNumerator 2 (-1) x y z ^ 2 * cyclicDilogHomogenized 2 (-1) x 1 *
+        cyclicDilog 2 (-1) (-1 * y) * cyclicDilogHomogenized 2 (-1) z (-1) =
       (-1) ^ (2 * (2 - 1) / 2) * (1 - x ^ 2) ^ 2 * cyclicDilog 2 (-1) 1 *
-        cyclicDilogHomog 2 (-1) x (-1 * y) * cyclicDilogHomog 2 (-1) (y * z) x := by
+        cyclicDilogHomogenized 2 (-1) x (-1 * y) * cyclicDilogHomogenized 2 (-1) (y * z) x := by
   simp only [cyclicHypergeomNumerator_def, qPochhammer_def, cyclicDilog_eq_prod,
-    cyclicDilogHomog_eq_prod, Finset.sum_range_succ, Finset.prod_range_succ, Finset.sum_range_zero,
-    Finset.prod_range_zero, Nat.sub_zero, Nat.add_one_sub_one, Nat.reduceMul, Nat.reduceDiv]
+    cyclicDilogHomogenized_eq_prod, Finset.sum_range_succ, Finset.prod_range_succ,
+    Finset.sum_range_zero, Finset.prod_range_zero, Nat.sub_zero, Nat.add_one_sub_one,
+    Nat.reduceMul, Nat.reduceDiv]
   linear_combination (1 - x) ^ 2 * (1 + x) * ((1 + y) * z + 2 * x + 1 - y) * h
 
 /-- The identity at order two, over every field. -/

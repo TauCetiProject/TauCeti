@@ -42,12 +42,13 @@ cyclotomic laws of the Kummer values in `TauCeti.Algebra.Ring.CyclicDilog.Kummer
 
 * `TauCeti.cyclicDilog`: the finite product `∏ k ∈ Finset.range n, (1 - ζ ^ k * x) ^ k`.
 * `TauCeti.cyclicDilogPolynomial`: the same product as a polynomial in `X`.
-* `TauCeti.cyclicDilogHomog`: the homogeneous form `∏ k ∈ Finset.range n, (u - ζ ^ k * v) ^ k`.
+* `TauCeti.cyclicDilogHomogenized`: the homogeneous form
+  `∏ k ∈ Finset.range n, (u - ζ ^ k * v) ^ k`.
 
 ## Main results
 
-* `TauCeti.cyclicDilogHomog_eq_pow_mul_cyclicDilog`: over a field and for `u ≠ 0`, the homogeneous
-  form is `u ^ (n (n - 1) / 2) * D_ζ(v / u)`.
+* `TauCeti.cyclicDilogHomogenized_eq_pow_mul_cyclicDilog`: over a field and for `u ≠ 0`, the
+  homogeneous form is `u ^ (n (n - 1) / 2) * D_ζ(v / u)`.
 * `TauCeti.cyclicDilog_ne_zero`: `D_ζ(x) ≠ 0` when `ζ ^ n = 1` and `x ^ n ≠ 1`, in a ring
   without zero divisors.
 * `TauCeti.cyclicDilog_quasiPeriodicity`: for a primitive `n`-th root `ζ` and every `s`,
@@ -150,56 +151,58 @@ section Homogeneous
 /-- The homogeneous form `∏ k ∈ Finset.range n, (u - ζ ^ k * v) ^ k` of the cyclic dilogarithm, of
 degree `n (n - 1) / 2` in `(u, v)`. It is `D_ζ(v)` at `u = 1`, and it expresses the values
 `D_ζ(v / u)` without division. -/
-def cyclicDilogHomog (n : ℕ) (ζ u v : R) : R :=
+def cyclicDilogHomogenized (n : ℕ) (ζ u v : R) : R :=
   ∏ k ∈ Finset.range n, (u - ζ ^ k * v) ^ k
 
-/-- The factors of `cyclicDilogHomog` are `(u - ζ ^ k * v) ^ k` for `k < n`. -/
-theorem cyclicDilogHomog_eq_prod (n : ℕ) (ζ u v : R) :
-    cyclicDilogHomog n ζ u v = ∏ k ∈ Finset.range n, (u - ζ ^ k * v) ^ k :=
+/-- The factors of `cyclicDilogHomogenized` are `(u - ζ ^ k * v) ^ k` for `k < n`. -/
+theorem cyclicDilogHomogenized_eq_prod (n : ℕ) (ζ u v : R) :
+    cyclicDilogHomogenized n ζ u v = ∏ k ∈ Finset.range n, (u - ζ ^ k * v) ^ k :=
   (rfl)
 
-/-- At index zero, `cyclicDilogHomog` is the empty product. -/
-@[simp] theorem cyclicDilogHomog_zero (ζ u v : R) : cyclicDilogHomog 0 ζ u v = 1 := by
-  simp only [cyclicDilogHomog_eq_prod, Finset.range_zero, Finset.prod_empty]
+/-- At index zero, `cyclicDilogHomogenized` is the empty product. -/
+@[simp] theorem cyclicDilogHomogenized_zero (ζ u v : R) : cyclicDilogHomogenized 0 ζ u v = 1 := by
+  simp only [cyclicDilogHomogenized_eq_prod, Finset.range_zero, Finset.prod_empty]
 
 /-- Increasing the index appends the factor `(u - ζ ^ n * v) ^ n`. -/
-theorem cyclicDilogHomog_succ (n : ℕ) (ζ u v : R) :
-    cyclicDilogHomog (n + 1) ζ u v = cyclicDilogHomog n ζ u v * (u - ζ ^ n * v) ^ n := by
-  simp only [cyclicDilogHomog_eq_prod, Finset.prod_range_succ]
+theorem cyclicDilogHomogenized_succ (n : ℕ) (ζ u v : R) :
+    cyclicDilogHomogenized (n + 1) ζ u v =
+      cyclicDilogHomogenized n ζ u v * (u - ζ ^ n * v) ^ n := by
+  simp only [cyclicDilogHomogenized_eq_prod, Finset.prod_range_succ]
 
-/-- At index one, the only factor in `cyclicDilogHomog` has exponent zero. -/
-@[simp] theorem cyclicDilogHomog_one (ζ u v : R) : cyclicDilogHomog 1 ζ u v = 1 := by
-  simp only [cyclicDilogHomog_succ, cyclicDilogHomog_zero, pow_zero, mul_one]
+/-- At index one, the only factor in `cyclicDilogHomogenized` has exponent zero. -/
+@[simp] theorem cyclicDilogHomogenized_one (ζ u v : R) : cyclicDilogHomogenized 1 ζ u v = 1 := by
+  simp only [cyclicDilogHomogenized_succ, cyclicDilogHomogenized_zero, pow_zero, mul_one]
 
 /-- At `u = 1` the homogeneous form is the cyclic dilogarithm. -/
-@[simp] theorem cyclicDilogHomog_one_left (n : ℕ) (ζ v : R) :
-    cyclicDilogHomog n ζ 1 v = cyclicDilog n ζ v := by
-  rw [cyclicDilogHomog_eq_prod, cyclicDilog_eq_prod]
+@[simp] theorem cyclicDilogHomogenized_one_left (n : ℕ) (ζ v : R) :
+    cyclicDilogHomogenized n ζ 1 v = cyclicDilog n ζ v := by
+  rw [cyclicDilogHomogenized_eq_prod, cyclicDilog_eq_prod]
 
 /-- At `v = 1` the homogeneous form is the product `∏ k ∈ Finset.range n, (u - ζ ^ k) ^ k`. -/
-theorem cyclicDilogHomog_one_right (n : ℕ) (ζ u : R) :
-    cyclicDilogHomog n ζ u 1 = ∏ k ∈ Finset.range n, (u - ζ ^ k) ^ k := by
-  simp only [cyclicDilogHomog_eq_prod, mul_one]
+theorem cyclicDilogHomogenized_one_right (n : ℕ) (ζ u : R) :
+    cyclicDilogHomogenized n ζ u 1 = ∏ k ∈ Finset.range n, (u - ζ ^ k) ^ k := by
+  simp only [cyclicDilogHomogenized_eq_prod, mul_one]
 
-/-- A ring homomorphism sends `cyclicDilogHomog` to the product with all arguments mapped. -/
-@[simp] theorem _root_.map_cyclicDilogHomog {S F : Type*} [CommRing S] [FunLike F R S]
+/-- A ring homomorphism sends `cyclicDilogHomogenized` to the product with all arguments mapped. -/
+@[simp] theorem _root_.map_cyclicDilogHomogenized {S F : Type*} [CommRing S] [FunLike F R S]
     [RingHomClass F R S] (f : F) (n : ℕ) (ζ u v : R) :
-    f (cyclicDilogHomog n ζ u v) = cyclicDilogHomog n (f ζ) (f u) (f v) := by
-  simp only [cyclicDilogHomog_eq_prod, map_prod, map_pow, map_sub, map_mul]
+    f (cyclicDilogHomogenized n ζ u v) = cyclicDilogHomogenized n (f ζ) (f u) (f v) := by
+  simp only [cyclicDilogHomogenized_eq_prod, map_prod, map_pow, map_sub, map_mul]
 
-/-- `cyclicDilogHomog` is homogeneous of degree `n (n - 1) / 2` in `(u, v)`. -/
-theorem cyclicDilogHomog_mul_mul (n : ℕ) (ζ c u v : R) :
-    cyclicDilogHomog n ζ (c * u) (c * v) =
-      c ^ (n * (n - 1) / 2) * cyclicDilogHomog n ζ u v := by
-  rw [cyclicDilogHomog_eq_prod, cyclicDilogHomog_eq_prod, ← Finset.sum_range_id,
+/-- `cyclicDilogHomogenized` is homogeneous of degree `n (n - 1) / 2` in `(u, v)`. -/
+theorem cyclicDilogHomogenized_mul_mul (n : ℕ) (ζ c u v : R) :
+    cyclicDilogHomogenized n ζ (c * u) (c * v) =
+      c ^ (n * (n - 1) / 2) * cyclicDilogHomogenized n ζ u v := by
+  rw [cyclicDilogHomogenized_eq_prod, cyclicDilogHomogenized_eq_prod, ← Finset.sum_range_id,
     ← Finset.prod_pow_eq_pow_sum, ← Finset.prod_mul_distrib]
   exact Finset.prod_congr rfl fun k _ ↦ by rw [← mul_pow]; ring
 
 /-- Over a field and for `u ≠ 0`, the homogeneous form is `u ^ (n (n - 1) / 2) * D_ζ(v / u)`. -/
-theorem cyclicDilogHomog_eq_pow_mul_cyclicDilog {K : Type*} [Field K] (n : ℕ) (ζ : K) {u : K}
+theorem cyclicDilogHomogenized_eq_pow_mul_cyclicDilog {K : Type*} [Field K] (n : ℕ) (ζ : K) {u : K}
     (hu : u ≠ 0) (v : K) :
-    cyclicDilogHomog n ζ u v = u ^ (n * (n - 1) / 2) * cyclicDilog n ζ (v / u) := by
-  rw [← cyclicDilogHomog_one_left, ← cyclicDilogHomog_mul_mul, mul_one, mul_div_cancel₀ _ hu]
+    cyclicDilogHomogenized n ζ u v = u ^ (n * (n - 1) / 2) * cyclicDilog n ζ (v / u) := by
+  rw [← cyclicDilogHomogenized_one_left, ← cyclicDilogHomogenized_mul_mul, mul_one,
+    mul_div_cancel₀ _ hu]
 
 end Homogeneous
 
@@ -313,8 +316,8 @@ theorem cyclicDilog_mul_cyclicDilog_inv {K : Type*} [Field K] {ζ x : K} (hζ : 
     x ^ (n * (n - 1) / 2) * cyclicDilog n ζ x * cyclicDilog n ζ x⁻¹ =
       (-1) ^ (n * (n - 1) / 2) * ζ ^ (n * (n - 1) * (2 * n - 1) / 6) *
         (∏ k ∈ range (n - 1), (1 - ζ ^ (k + 1) * x)) ^ n := by
-  rw [← cyclicDilog_mul_prod_sub_pow_pow hζ, ← cyclicDilogHomog_one_right,
-    cyclicDilogHomog_eq_pow_mul_cyclicDilog n ζ hx, one_div]
+  rw [← cyclicDilog_mul_prod_sub_pow_pow hζ, ← cyclicDilogHomogenized_one_right,
+    cyclicDilogHomogenized_eq_pow_mul_cyclicDilog n ζ hx, one_div]
   ring
 
 /-- **Changing the root of unity.** If `ζ ^ n = 1` and `a * b ≡ 1 [MOD n]`, then `D_ζ(x) ^ b` is

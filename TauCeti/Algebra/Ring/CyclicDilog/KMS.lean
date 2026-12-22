@@ -28,7 +28,7 @@ equivalent to the equation
   ζ ^ (n (n - 1) / 2) * (1 - x ^ n) ^ n * D_ζ(1) * H(x, ζ y) * H(y z, x)`
 
 between polynomials in `ζ, x, y, z` with integer coefficients. Here
-`N = TauCeti.cyclicHypergeomNumerator` and `H(u, v) = TauCeti.cyclicDilogHomog n ζ u v` is the
+`N = TauCeti.cyclicHypergeomNumerator` and `H(u, v) = TauCeti.cyclicDilogHomogenized n ζ u v` is the
 homogeneous form of `D_ζ(v / u)`. The polynomial equation makes sense in every commutative ring and
 is compatible with ring homomorphisms, so it can be transported between fields of different
 characteristics.
@@ -60,10 +60,10 @@ theorem kms_iff_cleared (hζ : ζ ^ n = 1) (hx : x ≠ 0) (hy : y ≠ 0) (hz : z
           cyclicDilog n ζ (ζ / z) =
         (ζ * y) ^ (n * (n - 1) / 2) * cyclicDilog n ζ 1 * cyclicDilog n ζ (ζ * y / x) *
           cyclicDilog n ζ (x / (y * z)) ↔
-      cyclicHypergeomNumerator n ζ x y z ^ n * cyclicDilogHomog n ζ x 1 *
-          cyclicDilog n ζ (ζ * y) * cyclicDilogHomog n ζ z ζ =
+      cyclicHypergeomNumerator n ζ x y z ^ n * cyclicDilogHomogenized n ζ x 1 *
+          cyclicDilog n ζ (ζ * y) * cyclicDilogHomogenized n ζ z ζ =
         ζ ^ (n * (n - 1) / 2) * (1 - x ^ n) ^ n * cyclicDilog n ζ 1 *
-          cyclicDilogHomog n ζ x (ζ * y) * cyclicDilogHomog n ζ (y * z) x := by
+          cyclicDilogHomogenized n ζ x (ζ * y) * cyclicDilogHomogenized n ζ (y * z) x := by
   have hn : 0 < n := Nat.pos_of_ne_zero fun h ↦ hxn (by rw [h, pow_zero])
   have hζxn : (ζ * x) ^ n = x ^ n := by rw [mul_pow, hζ, one_mul]
   have hq := qPochhammer_ne_zero_of_pow_ne_one hζ (hζxn ▸ hxn)
@@ -78,10 +78,10 @@ theorem kms_iff_cleared (hζ : ζ ^ n = 1) (hx : x ≠ 0) (hy : y ≠ 0) (hz : z
     · rw [cyclicDilog_one_eq_zero hζ hn hp, mul_zero, mul_zero]
   rw [mul_assoc (ζ ^ _) ((1 - x ^ n) ^ n), hD,
     cyclicHypergeomNumerator_eq_mul_cyclicHypergeom fun k _ ↦ hq k,
-    cyclicDilogHomog_eq_pow_mul_cyclicDilog n ζ hx,
-    cyclicDilogHomog_eq_pow_mul_cyclicDilog n ζ hx,
-    cyclicDilogHomog_eq_pow_mul_cyclicDilog n ζ hz,
-    cyclicDilogHomog_eq_pow_mul_cyclicDilog n ζ (mul_ne_zero hy hz), one_div,
+    cyclicDilogHomogenized_eq_pow_mul_cyclicDilog n ζ hx,
+    cyclicDilogHomogenized_eq_pow_mul_cyclicDilog n ζ hx,
+    cyclicDilogHomogenized_eq_pow_mul_cyclicDilog n ζ hz,
+    cyclicDilogHomogenized_eq_pow_mul_cyclicDilog n ζ (mul_ne_zero hy hz), one_div,
     ← mul_right_inj' hc]
   simp only [mul_pow]
   constructor <;> intro h <;> linear_combination h
