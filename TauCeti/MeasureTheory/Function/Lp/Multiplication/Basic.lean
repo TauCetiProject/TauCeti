@@ -22,6 +22,10 @@ properties. Because the operator is built directly from heterogeneous `Lp` scala
 via `LinearMap.mkContinuous`, the definition and algebraic identities require only `[NormedField 𝕜]`
 (without `[NontriviallyNormedField 𝕜]`).
 
+Composition multiplies the symbols (`multiplicationOperator_comp_multiplicationOperator`), so
+multiplication by `a` inverts multiplication by `b` when `a b = 1` almost everywhere
+(`multiplicationOperator_multiplicationOperator_apply_of_mul_ae_eq_one`).
+
 Over a nontrivially normed field `𝕜` on a sigma-finite measure space with nontrivial fiber `E`, the
 operator norm on `Lp E p μ` equals the `L∞` norm `‖a‖` (`norm_multiplicationOperator`). On
 `Lp E 2 μ` for a complete inner-product space `E` over `𝕜` (`[RCLike 𝕜]`), the Hilbert adjoint of
@@ -158,6 +162,15 @@ theorem multiplicationOperator_comp_multiplicationOperator (a b : Lp 𝕜 ∞ μ
     multiplicationOperator_ae (a * b) f,
     coeFn_mul a b] with x ha hb hab hsmul
   simp only [comp_apply, ha, hb, hab, hsmul, Pi.mul_apply, smul_smul]
+
+/-- Multiplication by `b` and then by `a` is the identity when `a b = 1` almost everywhere. -/
+theorem multiplicationOperator_multiplicationOperator_apply_of_mul_ae_eq_one {a b : Lp 𝕜 ∞ μ}
+    (hab : ⇑a * ⇑b =ᵐ[μ] 1) (f : Lp E p μ) :
+    multiplicationOperator a (multiplicationOperator b f) = f := by
+  refine Lp.ext ?_
+  filter_upwards [multiplicationOperator_ae a (multiplicationOperator b f),
+    multiplicationOperator_ae b f, hab] with x ha hb hx
+  rw [ha, hb, smul_smul, ← Pi.mul_apply, hx, Pi.one_apply, one_smul]
 
 /-- Multiplication operators commute with each other. -/
 theorem commute_multiplicationOperator (a b : Lp 𝕜 ∞ μ) :

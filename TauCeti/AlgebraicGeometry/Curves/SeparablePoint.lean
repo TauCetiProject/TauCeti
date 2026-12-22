@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.RationalPoint.ResidueField
 public import TauCeti.AlgebraicGeometry.Scheme.Place.Basic
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
-import TauCeti.AlgebraicGeometry.Curves.Smooth
+import TauCeti.AlgebraicGeometry.Curves.Smooth.Basic
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
 import TauCeti.AlgebraicGeometry.Modules.Differentials.Rational
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular

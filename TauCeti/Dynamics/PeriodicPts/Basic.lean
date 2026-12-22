@@ -8,7 +8,7 @@ module
 public import Mathlib.Dynamics.PeriodicPts.Defs
 
 /-!
-# Fixed points and orbits of larger least period
+# Fixed points and iterates below the minimal period
 
 All points of a periodic orbit have the same least period
 (`Function.minimalPeriod_apply_iterate`), and the fixed points of `f` are the points of least
@@ -18,6 +18,8 @@ meets another orbit only if that orbit passes through `y`.
 
 ## Main results
 
+* `Function.nodup_map_iterate_range_minimalPeriod`: the iterates before the first return are
+  distinct. For a nonperiodic point the minimal period is zero and the list is empty.
 * `Function.iterate_apply_ne_of_isFixedPt`: no point of the orbit of a point of least period
   `> 1` is fixed.
 * `Function.setOf_iterate_eq_singleton`: a fixed point `p` is the only point fixed by `f^[k]`
@@ -31,6 +33,12 @@ meets another orbit only if that orbit passes through `y`.
 public section
 
 namespace Function
+
+/-- The list of iterates of `a` under `f` with indices below the minimal period of `a`
+has no repetitions. -/
+theorem nodup_map_iterate_range_minimalPeriod {α : Type*} (f : α → α) (a : α) :
+    ((List.range (minimalPeriod f a)).map fun i => f^[i] a).Nodup := by
+  simpa only [periodicOrbit_def, Cycle.nodup_coe_iff] using nodup_periodicOrbit (f := f) (x := a)
 
 variable {α : Type*} {f : α → α} {x p : α}
 

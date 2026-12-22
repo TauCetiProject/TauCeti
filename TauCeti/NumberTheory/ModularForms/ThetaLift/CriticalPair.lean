@@ -27,7 +27,10 @@ nontrivial at every place of `Q`. On the norm-one torus the residue characters a
 places could cancel, so without the condition on `Q` a character with trivial finite part could
 have a presentation that is nontrivial at every place of `Q`. When `Q` is the set of primes
 dividing a proper ideal `𝔪`, the character of a ramified pair is tame for `𝔪`
-(`TauCeti.CriticalPair.IsRamified.exists_isTameFor`). Lowering the point keeps a pair ramified
+(`TauCeti.CriticalPair.IsRamified.exists_isTameFor`). The same holds for the character of a
+ramified pair times a character whose tame part is nontrivial at every place of a set `Q'` disjoint
+from `Q`, for an ideal whose prime divisors are the places of `Q ∪ Q'`
+(`TauCeti.CriticalPair.IsRamified.exists_isTameFor_mul`). Lowering the point keeps a pair ramified
 (`TauCeti.CriticalPair.isRamified_lowerPoint`). The tame part is not shown to be unique, so
 the presentation is part of the statement, as in `TauCeti.CMType.IsTameFor`.
 
@@ -35,6 +38,10 @@ The definitions follow `New.Data.CriticalPair`, `New.Data.CriticalPair.lowerPoin
 `New.Data.CriticalPair.IsRamified` in `New/Derivatives/Field/ChosenPlaces.lean`,
 `New/OneLift/HeckeValues/TwistedRatio.lean` and `New/Determinant/Twist/FitTwists.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`.
+`TauCeti.CriticalPair.IsRamified.exists_isTameFor_mul` is adapted from
+`New.Data.CriticalPair.isTameFor_mul` in `src/New/Determinant/Chain/Moduli.lean` of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0), where the second character
+is a twist and the ideal is the twist modulus.
 -/
 
 public section
@@ -207,6 +214,21 @@ theorem IsRamified.exists_isTameFor {p : CriticalPair Φ Q t B} (hp : p.IsRamifi
     ∃ χ, Φ.IsTameFor 𝔪 p.character (fun w ↦ -(p.negWeight w : ℤ)) χ := by
   obtain ⟨-, ψ, hψ, hne⟩ := hp
   exact ⟨_, hψ.isTameFor hne hQ h𝔪⟩
+
+open scoped Classical in
+/-- Let `p` be a ramified pair with tame support `Q`, and `ξ` a character of weight `e` with a tame
+part on a set `Q'` disjoint from `Q`, nontrivial at every place of `Q'`. If `Q ∪ Q'` is the set of
+primes dividing a proper ideal `𝔪`, then the product of the character of `p` and `ξ` is tame for
+`𝔪`, with weight the sum of the two weights and some character of `(𝓞_E ⧸ 𝔪)ˣ`. -/
+theorem IsRamified.exists_isTameFor_mul {p : CriticalPair Φ Q t B} (hp : p.IsRamified)
+    {Q' : Finset (HeightOneSpectrum (𝓞 E))} {e : InfinitePlace E → ℤ}
+    {ψ' : (v : Q') → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+    {ξ : U →ₜ* Circle} (hξ : Φ.HasWeightTamePart e ψ' ξ) (hψ' : ∀ v, ψ' v ≠ 1)
+    (hQQ' : Disjoint Q Q') {𝔪 : Ideal (𝓞 E)} (hQ : ∀ v, v ∈ Q ∪ Q' ↔ 𝔪 ≤ v.asIdeal)
+    (h𝔪 : 𝔪 ≠ ⊤) :
+    ∃ χ, Φ.IsTameFor 𝔪 (p.character * ξ) ((fun w ↦ -(p.negWeight w : ℤ)) + e) χ := by
+  obtain ⟨-, ψ, hψ, hne⟩ := hp
+  exact ⟨_, (hψ.mul_union hξ).isTameFor (CMType.extendTamePart_mul_ne_one hQQ' hne hψ') hQ h𝔪⟩
 
 end CriticalPair
 

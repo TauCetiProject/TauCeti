@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Ext.HasExt
 public import TauCeti.Algebra.Category.ModuleCat.Quotient
 public import Mathlib.RingTheory.FiniteLength
 import TauCeti.Algebra.Module.LinearMap.FiniteLength
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Hom cocycles compute Ext¹
@@ -49,25 +50,49 @@ variable {k : Type u} {A : Type v} [CommRing k] [Ring A] [Algebra k A]
   [AddCommGroup P₀] [Module A P₀] [Module.Projective A P₀]
   [AddCommGroup P₁] [Module A P₁]
 
+/-- Restriction to a submodule of a projective module has cokernel the first extension
+group of its quotient. -/
+noncomputable def _root_.Submodule.linearHomCokernelEquivExt (S : Submodule A P₀)
+    (N : ModuleCat.{max u v w} A) :
+    ((S →ₗ[A] N) ⧸ (S.subtype.lcomp k N).range) ≃ₗ[k]
+      Ext (ModuleCat.of A (P₀ ⧸ S)) N 1 := by
+  let e : (S →ₗ[A] N) ≃ₗ[k] (ModuleCat.of A S ⟶ N) :=
+    (ModuleCat.homLinearEquiv (M := ModuleCat.of A S) (N := N) (S := k)).symm
+  let eAmbient : (P₀ →ₗ[A] N) ≃ₗ[k] (ModuleCat.of A P₀ ⟶ N) :=
+    (ModuleCat.homLinearEquiv (M := ModuleCat.of A P₀) (N := N) (S := k)).symm
+  have hmap : (range (S.subtype.lcomp k N)).map e.toLinearMap =
+      (Linear.leftComp k N (ModuleCat.ofHom S.subtype)).range := by
+    refine map_range_eq_range_of_comp_eq _ eAmbient.surjective ?_
+    apply LinearMap.ext
+    intro a
+    apply ModuleCat.hom_ext
+    -- The inverse hom linear equivalences bundle a linear map with `ofHom`.
+    change (ModuleCat.ofHom S.subtype ≫ ModuleCat.ofHom a).hom =
+      (ModuleCat.ofHom ((S.subtype.lcomp k N) a)).hom
+    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.lcomp_apply']
+  exact (Submodule.Quotient.equiv _ _ e hmap).trans
+    (homCokernelEquivExt k S.shortExact_quotientShortComplex N)
+
+/-- The cokernel equivalence sends the class of `h` to the extension class of the submodule
+quotient sequence pushed out along `h`. -/
+@[simp]
+theorem _root_.Submodule.linearHomCokernelEquivExt_mk (S : Submodule A P₀)
+    (N : ModuleCat.{max u v w} A) (h : S →ₗ[A] N) :
+    S.linearHomCokernelEquivExt (k := k) N (Submodule.Quotient.mk h) =
+      S.shortExact_quotientShortComplex.extClass.comp
+        (Ext.mk₀ (ModuleCat.ofHom h)) (add_zero 1) := by
+  simp only [Submodule.linearHomCokernelEquivExt, LinearEquiv.trans_apply,
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply]
+  exact homCokernelEquivExt_mk k _ N _
+
 /-- Hom cocycles modulo coboundaries compute the first extension group of the
 cokernel of `f`, provided its middle term is projective. -/
 noncomputable def homCocycleQuotientEquivExt (f : P₁ →ₗ[A] P₀)
     (N : ModuleCat.{max u v w} A) :
     HomCocycleQuotient (k := k) f N ≃ₗ[k]
-      Ext (ModuleCat.of A (P₀ ⧸ range f)) N 1 := by
-  let e : (range f →ₗ[A] N) ≃ₗ[k] (ModuleCat.of A (range f) ⟶ N) :=
-    (ModuleCat.homLinearEquiv (M := ModuleCat.of A (range f)) (N := N) (S := k)).symm
-  have hmap : (range ((range f).subtype.lcomp k N)).map e.toLinearMap =
-      (Linear.leftComp k N (ModuleCat.ofHom (range f).subtype)).range := by
-    ext h
-    constructor
-    · rintro ⟨g, ⟨a, rfl⟩, rfl⟩
-      exact ⟨ModuleCat.ofHom a, rfl⟩
-    · rintro ⟨a, rfl⟩
-      exact ⟨a.hom.comp (range f).subtype, ⟨a.hom, rfl⟩, rfl⟩
-  exact (homCocycleQuotientEquivRange (k := k) f).trans
-    ((Submodule.Quotient.equiv _ _ e hmap).trans
-      (homCokernelEquivExt k (range f).shortExact_quotientShortComplex N))
+      Ext (ModuleCat.of A (P₀ ⧸ range f)) N 1 :=
+  (homCocycleQuotientEquivRange (k := k) f).trans
+    ((range f).linearHomCokernelEquivExt (k := k) N)
 
 /-- A map on the image represents the pushout of the image short exact sequence. -/
 @[simp]
@@ -77,9 +102,8 @@ theorem homCocycleQuotientEquivExt_mk (f : P₁ →ₗ[A] P₀)
         (Submodule.Quotient.mk (rangeHomEquivCocycles (k := k) f h)) =
       (range f).shortExact_quotientShortComplex.extClass.comp
         (Ext.mk₀ (ModuleCat.ofHom h)) (add_zero 1) := by
-  simp only [homCocycleQuotientEquivExt, LinearEquiv.trans_apply,
-    homCocycleQuotientEquivRange_mk, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply]
-  exact homCokernelEquivExt_mk k _ N _
+  rw [homCocycleQuotientEquivExt, LinearEquiv.trans_apply,
+    homCocycleQuotientEquivRange_mk, Submodule.linearHomCokernelEquivExt_mk]
 
 /-- The inverse comparison represents a pushout extension by its Hom cocycle. -/
 @[simp]

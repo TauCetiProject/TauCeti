@@ -14,6 +14,7 @@ import TauCeti.Algebra.ArraySymmetry
 import TauCeti.Algebra.BigOperators.Finset.SumComm
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
+import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
 import TauCeti.LinearAlgebra.Matrix.Trace.TransposeMul
 import TauCeti.LinearAlgebra.Matrix.Vec
 
