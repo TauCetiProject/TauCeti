@@ -36,11 +36,11 @@ values form a chart of the `K`-points, a homeomorphism from an open neighbourhoo
 open subset of `K` to the power the number of the `z i`, whose inverse is an analytic family of
 points (`TauCeti.SchemePointTopology.IsAnalyticFamilyAt`). In particular every regular function near
 `x` is analytic in the coordinates `z i`. Étale coordinates on `U`
-(`AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates`), the functions defining an étale morphism from
-`U` to affine space, have independent differentials at every point of `U`, by their lifting
-property along `K[ε] → K`; so the étale coordinate map is a chart near every `K`-point of `U`. On a
-scheme smooth of relative dimension `n` every point has `n` étale coordinates on an open
-neighbourhood, hence such a chart.
+(`AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates`), the functions defining a formally étale
+morphism from `U` to affine space, have independent differentials at every point of `U`, by their
+lifting property along `K[ε] → K`. So if `X` is locally of finite presentation over `Spec K`, the
+étale coordinate map is a chart near every `K`-point of `U`. On a scheme smooth of relative
+dimension `n` every point has `n` étale coordinates on an open neighbourhood, hence such a chart.
 
 Let now `X` be smooth of relative dimension one. There a single function `t` with nonzero
 differential at `x` gives a chart.
@@ -69,8 +69,9 @@ into the charted space, holomorphic over `ℂ`.
 * `TauCeti.SchemePointTopology.exists_openPartialHomeomorph_sectionValue_pi`: regular functions with
   independent differentials at `x`, as many as the relative dimension, are analytic coordinates at
   `x`.
-* `TauCeti.SchemePointTopology.exists_openPartialHomeomorph_of_isEtaleCoordinates`: étale
-  coordinates on `U` are analytic coordinates at every `K`-point of `U`.
+* `TauCeti.SchemePointTopology.exists_openPartialHomeomorph_of_isEtaleCoordinates`: on a scheme
+  locally of finite presentation over `Spec K`, étale coordinates on `U` are analytic coordinates
+  at every `K`-point of `U`.
 * `TauCeti.SchemePointTopology.exists_isEtaleCoordinates_openPartialHomeomorph`: on a scheme smooth
   of relative dimension `n`, every point lies in the source of a chart given by `n` étale
   coordinates, whose inverse is an analytic family.
