@@ -59,8 +59,8 @@ it gives `K`-valued maps, the candidates for smooth approximations of `u`.
   `r ^ (1 - d/p) ‖Du‖_{Lᵖ(B)}`.
 * `TauCeti.HasWeakFDerivOn.exists_pos_forall_setLAverage_enorm_sub_normed_convolution_le`: at
   `p = d` it is uniformly small for small balls centred in a compact set.
-* `TauCeti.exists_infEDist_integral_smul_le`: weighted averages over a ball of a map with values
-  in `K` lie within a multiple of `‖Du‖_{Lᵈ(B)}` of `K`.
+* `TauCeti.HasWeakFDerivOn.infEDist_integral_smul_le`: weighted averages over a ball of a map
+  with values in `K` lie within a multiple of `‖Du‖_{Lᵈ(B)}` of `K`.
 * `TauCeti.HasWeakFDerivOn.exists_pos_forall_infEDist_integral_smul_lt`: weighted averages over
   small balls centred in a compact set are uniformly close to `K`.
 
@@ -143,27 +143,22 @@ theorem HasWeakFDerivOn.exists_pos_forall_setLAverage_enorm_sub_normed_convoluti
   exact (φ.setLAverage_enorm_sub_normed_convolution_le hK u x).trans
     ((mul_le_mul_right (hosc x hx _ hφ).2 _).trans ENNReal.mul_div_le)
 
-/-- **Weighted averages of a critical Sobolev map lie near its values.** There is a constant `C`,
-depending only on `E` and `μ`, with the following property. Let `u : E → F` have a weak
-derivative `D` on an open set `Ω`, let `B = B(x, r) ⊆ Ω` be a ball, and let `u` take values in a set
+/-- **Weighted averages of a critical Sobolev map lie near its values.** Let `u : E → F` have a weak
+derivative `Du` on an open set containing the ball `B = B(x, r)`, and let `u` take values in a set
 `K` almost everywhere on `B`. If the weight `ρ` has integral `1`, vanishes off `B` and satisfies
-`|ρ| ≤ c / μ(B)` on `B`, then the weighted average `∫ ρ u` lies within `(1 + c) C ‖D‖_{Lᵈ(B)}` of
-`K`, where `d` is the dimension of `E`. -/
-theorem exists_infEDist_integral_smul_le :
-    ∃ C : ℝ≥0, ∀ {Ω : Opens E} {u : E → F} {D : E → E →L[ℝ] F} {K : Set F} {x : E} {r : ℝ}
-      {ρ : E → ℝ} {c : ℝ≥0}, ball x r ⊆ Ω → HasWeakFDerivOn μ Ω u D →
-      (∀ᵐ y ∂μ.restrict (ball x r), u y ∈ K) → (∀ y ∉ ball x r, ρ y = 0) →
-      (∀ y ∈ ball x r, ‖ρ y‖ ≤ c / μ.real (ball x r)) → ∫ y, ρ y ∂μ = 1 →
-      infEDist (∫ y, ρ y • u y ∂μ) K ≤
-        (1 + c) * C * eLpNorm D (finrank ℝ E) (μ.restrict (ball x r)) := by
-  have hA : 2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) ≠ ∞ :=
-    ENNReal.mul_ne_top (by simp) (μ.addHaar_ball_rpow_ne_top 0 one_pos _)
-  refine ⟨(2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹)).toNNReal,
-    fun {Ω u D K x r ρ c} hB hD huK hρs hρc hρ1 => ?_⟩
-  refine (infEDist_integral_smul_le measurableSet_ball huK hρs hρc hρ1).trans ?_
-  rw [ENNReal.coe_toNNReal hA, mul_assoc]
+`|ρ| ≤ c / μ(B)` on `B`, then the weighted average `∫ ρ u` lies within `(1 + c) C ‖Du‖_{Lᵈ(B)}` of
+`K`, where `d` is the dimension of `E` and `C = 2 ^ (d + 1) μ(B(0, 1)) ^ (-1/d)`. -/
+theorem HasWeakFDerivOn.infEDist_integral_smul_le (h : HasWeakFDerivOn μ Ω u Du) {K : Set F}
+    {x : E} {r : ℝ} (hB : ball x r ⊆ Ω) (huK : ∀ᵐ y ∂μ.restrict (ball x r), u y ∈ K) {ρ : E → ℝ}
+    {c : ℝ≥0} (hρs : ∀ y ∉ ball x r, ρ y = 0) (hρc : ∀ y ∈ ball x r, ‖ρ y‖ ≤ c / μ.real (ball x r))
+    (hρ1 : ∫ y, ρ y ∂μ = 1) :
+    infEDist (∫ y, ρ y • u y ∂μ) K ≤
+      (1 + c) * (2 ^ (finrank ℝ E + 1) * μ (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹)) *
+        eLpNorm Du (finrank ℝ E) (μ.restrict (ball x r)) := by
+  refine (TauCeti.infEDist_integral_smul_le measurableSet_ball huK hρs hρc hρ1).trans ?_
+  rw [mul_assoc]
   gcongr
-  exact hD.setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank hB
+  exact h.setLAverage_enorm_sub_setAverage_ball_le_eLpNorm_finrank hB
 
 /-- **Weighted averages over small balls of a critical Sobolev map lie near its values.** Let `u`
 have a weak derivative on `Ω` which is locally `Lᵈ`, where `d` is the dimension of `E`, and take
@@ -185,7 +180,7 @@ theorem HasWeakFDerivOn.exists_pos_forall_infEDist_integral_smul_lt {K : Set F}
   obtain ⟨hB, hle⟩ := hosc x hx r hr
   calc infEDist (∫ y, ρ y • u y ∂μ) K
       ≤ (1 + c) * ⨍⁻ y in ball x r, ‖u y - ⨍ z in ball x r, u z ∂μ‖ₑ ∂μ :=
-        infEDist_integral_smul_le measurableSet_ball
+        TauCeti.infEDist_integral_smul_le measurableSet_ball
           (ae_restrict_of_ae_restrict_of_subset hB huK) hρs hρc hρ1
     _ ≤ (1 + c) * η := by gcongr
     _ < ε := by rwa [mul_comm]

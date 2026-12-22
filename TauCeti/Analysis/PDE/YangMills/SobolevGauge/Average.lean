@@ -22,8 +22,8 @@ mollification `O_δ(x) = ∫ ζ(y) O(x - δ h(x) y) dy` at a point `x` with `δ 
 average over `B(x, δ h(x))` when the mollifier `ζ` vanishes off the unit ball.
 
 The bound behind this is the scale-invariant mean oscillation estimate
-`TauCeti.exists_infEDist_integral_smul_le`, `dist(∫ ρ O, G) ≲ ‖∂O‖_{Lᵈ(B)}`, together with the
-uniform smallness of `‖∂O‖_{Lᵈ(B)}` on small balls. Taking `ε` such that the nearest-point
+`TauCeti.HasWeakFDerivOn.infEDist_integral_smul_le`, `dist(∫ ρ O, G) ≲ ‖∂O‖_{Lᵈ(B)}`, together with
+the uniform smallness of `‖∂O‖_{Lᵈ(B)}` on small balls. Taking `ε` such that the nearest-point
 retraction `ClosedSubgroup.matrixNearestPoint` is smooth on the `ε`-neighbourhood of `G`
 (`ClosedSubgroup.exists_pos_contDiffOn_matrixNearestPoint`), mollifications of `O` at small
 enough scales take values in that neighbourhood, so composing them with the retraction gives

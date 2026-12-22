@@ -97,7 +97,7 @@ omit [SFinite mu] [IsLocallyFiniteMeasure mu] in
 of the zero extension of `u` by the normalized bump has derivative the mollification of the
 zero extension of its weak derivative field `U`. -/
 theorem HasWeakFDerivOn.hasFDerivAt_indicator_convolution_normed
-    [FiniteDimensional ℝ E] [HasContDiffBump E] [mu.IsAddHaarMeasure]
+    [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure]
     (h : HasWeakFDerivOn mu Omega u U)
     (hu : MemLp u p (mu.restrict Omega)) (hU : MemLp U q (mu.restrict Omega))
     (hp : 1 ≤ p) (hq : 1 ≤ q) (phi : ContDiffBump (0 : E)) (x : E)
@@ -156,7 +156,7 @@ omit [SFinite mu] [IsLocallyFiniteMeasure mu] in
 mollification of the zero extension of `u` by the normalized bump equals the mollification
 of the zero extension of its weak derivative field `U`. -/
 theorem HasWeakFDerivOn.fderiv_indicator_convolution_normed
-    [FiniteDimensional ℝ E] [HasContDiffBump E] [mu.IsAddHaarMeasure]
+    [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure]
     (h : HasWeakFDerivOn mu Omega u U)
     (hu : MemLp u p (mu.restrict Omega)) (hU : MemLp U q (mu.restrict Omega))
     (hp : 1 ≤ p) (hq : 1 ≤ q) (phi : ContDiffBump (0 : E)) (x : E)
@@ -177,7 +177,7 @@ for a normalized bump `phi` with `phi.rOut ≤ δ`, the mollification of `u` by 
 function on `Omega` supported in `K`, whose derivative on `K` is the mollification of the zero
 extension of `U`. -/
 theorem HasWeakFDerivOn.exists_testFunction_convolution_normed
-    [FiniteDimensional ℝ E] [HasContDiffBump E] [mu.IsAddHaarMeasure]
+    [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure]
     (h : HasWeakFDerivOn mu Omega u U) (huc : HasCompactSupport u) (hu : MemLp u p mu)
     (hU : MemLp U q (mu.restrict Omega)) (hp : 1 ≤ p) (hq : 1 ≤ q) {δ : ℝ}
     (hball : ∀ x ∈ Metric.cthickening δ (tsupport u), Metric.closedBall x δ ⊆ Omega)
@@ -205,7 +205,7 @@ omit [SFinite mu] in
 mollification `phi.normed mu ⋆ u` of the zero extension of `u`, with the bump on the left, is the
 mollification of the zero extension of the weak directional derivative `fun y => U y e`. -/
 theorem HasWeakFDerivOn.fderiv_normed_convolution_indicator_apply
-    [FiniteDimensional ℝ E] [HasContDiffBump E] [mu.IsAddHaarMeasure] [mu.IsNegInvariant]
+    [FiniteDimensional ℝ E] [mu.IsAddHaarMeasure] [mu.IsNegInvariant]
     (h : HasWeakFDerivOn mu Omega u U)
     (hu : MemLp u p (mu.restrict Omega)) (hU : MemLp U q (mu.restrict Omega))
     (hp : 1 ≤ p) (hq : 1 ≤ q) (phi : ContDiffBump (0 : E)) {x : E}
