@@ -10,13 +10,14 @@ public import Mathlib.RingTheory.Kaehler.Basic
 public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.Kaehler.Polynomial
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+import TauCeti.RingTheory.Derivation.Basic
 
 /-!
 # Differentials with extended scalars
 
 For an `A`-algebra `T` and a ring homomorphism `π : T →+* B`, this file studies the `B`-module
 `B ⊗_T Ω_(T/A)`, as an object `TauCeti.tensorDifferentials A π` of `ModuleCat B`. It is generated
-by the elements `TauCeti.tensorDifferentials.d A π t = 1 ⊗ dt`, and a `B`-linear map out of it is
+by the elements `TauCeti.tensorDifferentials.D A π t = 1 ⊗ dt`, and a `B`-linear map out of it is
 the same as an `A`-derivation of `T` with values in a `B`-module, regarded as a `T`-module through
 `π` (`TauCeti.tensorDifferentials.desc`).
 
@@ -63,76 +64,77 @@ private lemma ι_smul (π : T →+* B) (t : T) (ω : Ω[T⁄A]) : ι A π (t •
     (ModuleCat.of T Ω[T⁄A])).hom.map_smul t ω
 
 /-- The element `1 ⊗ dt` of `B ⊗_T Ω_(T/A)`. -/
-noncomputable def d (π : T →+* B) (t : T) : tensorDifferentials A π :=
+noncomputable def D (π : T →+* B) (t : T) : tensorDifferentials A π :=
   ι A π (KaehlerDifferential.D A T t)
 
 variable {A} (π : T →+* B)
 
 @[simp]
-lemma d_add (s t : T) : d A π (s + t) = d A π s + d A π t := by
-  simp only [d, map_add]
+lemma D_add (s t : T) : D A π (s + t) = D A π s + D A π t := by
+  simp only [D, map_add]
 
 @[simp]
-lemma d_zero : d A π 0 = 0 := by
-  simp only [d, map_zero]
+lemma D_zero : D A π 0 = 0 := by
+  simp only [D, map_zero]
 
 @[simp]
-lemma d_sub (s t : T) : d A π (s - t) = d A π s - d A π t := by
-  simp only [d, map_sub]
+lemma D_sub (s t : T) : D A π (s - t) = D A π s - D A π t := by
+  simp only [D, map_sub]
 
 /-- The Leibniz rule for `t ↦ 1 ⊗ dt`. -/
-lemma d_mul (s t : T) : d A π (s * t) = π s • d A π t + π t • d A π s := by
-  simp only [d, Derivation.leibniz, map_add, ι_smul]
+lemma D_mul (s t : T) : D A π (s * t) = π s • D A π t + π t • D A π s := by
+  simp only [D, Derivation.leibniz, map_add, ι_smul]
 
 @[simp]
-lemma d_algebraMap (r : A) : d A π (algebraMap A T r) = 0 := by
-  simp only [d, Derivation.map_algebraMap, map_zero]
+lemma D_algebraMap (r : A) : D A π (algebraMap A T r) = 0 := by
+  simp only [D, Derivation.map_algebraMap, map_zero]
 
 variable {π}
 
 section desc
 
-variable {M : ModuleCat.{u} B} (D : T → M) (hadd : ∀ s t, D (s + t) = D s + D t)
-  (hmul : ∀ s t, D (s * t) = π s • D t + π t • D s) (halg : ∀ r : A, D (algebraMap A T r) = 0)
+variable {M : ModuleCat.{u} B} (δ : T → M) (hadd : ∀ s t, δ (s + t) = δ s + δ t)
+  (hmul : ∀ s t, δ (s * t) = π s • δ t + π t • δ s) (halg : ∀ r : A, δ (algebraMap A T r) = 0)
 
-/-- An `A`-derivation `D` of `T` with values in a `B`-module `M`, on which `T` acts through
-`π : T →+* B`, induces a `B`-linear map `B ⊗_T Ω_(T/A) ⟶ M` sending `1 ⊗ dt` to `D t`. -/
-noncomputable def desc : tensorDifferentials A π ⟶ M :=
+/-- The `T`-linear map `Ω_(T/A) → M` induced by `δ`, for `T` acting on `M` through `π`. It is the
+lift of the `A`-derivation `δ`, obtained from the additive derivation `δ` by
+`Derivation.ofMapAlgebraMap`. -/
+private noncomputable def descLinearMap : Ω[T⁄A] →ₗ[T] (ModuleCat.restrictScalars π).obj M :=
   letI : Module T M := Module.compHom M π
   letI : Module A M := Module.compHom M (algebraMap A T)
   haveI : IsScalarTower A T M := .of_compHom A T M
-  letI D' : Derivation A T M := .mk'
-    { toFun := D
-      map_add' := hadd
-      map_smul' := fun r t ↦ by
-        rw [Algebra.smul_def, hmul, halg, smul_zero, add_zero]
-        rfl } hmul
-  ((ModuleCat.extendRestrictScalarsAdj.{u, u, u} π).homEquiv _ M).symm
-    (ModuleCat.ofHom (Y := (ModuleCat.restrictScalars π).obj M) D'.liftKaehlerDifferential)
+  ((Derivation.mk' (AddMonoidHom.mk' δ hadd).toIntLinearMap hmul).ofMapAlgebraMap
+    halg).liftKaehlerDifferential
 
-@[simp]
-lemma desc_d (t : T) : (desc D hadd hmul halg).hom (d A π t) = D t := by
+private lemma descLinearMap_D (t : T) :
+    descLinearMap δ hadd hmul halg (KaehlerDifferential.D A T t) = δ t := by
   let : Module T M := Module.compHom M π
   let : Module A M := Module.compHom M (algebraMap A T)
   have : IsScalarTower A T M := .of_compHom A T M
-  let D' : Derivation A T M := .mk'
-    { toFun := D
-      map_add' := hadd
-      map_smul' := fun r t ↦ by
-        rw [Algebra.smul_def, hmul, halg, smul_zero, add_zero]
-        rfl } hmul
+  let δ' := Derivation.mk' (AddMonoidHom.mk' δ hadd).toIntLinearMap hmul
+  exact (Derivation.liftKaehlerDifferential_comp_D (δ'.ofMapAlgebraMap halg) t).trans
+    (congrFun ((Derivation.coe_ofMapAlgebraMap δ' halg).trans (Derivation.coe_mk' _ _)) t)
+
+/-- An `A`-derivation `δ` of `T` with values in a `B`-module `M`, on which `T` acts through
+`π : T →+* B`, induces a `B`-linear map `B ⊗_T Ω_(T/A) ⟶ M` sending `1 ⊗ dt` to `δ t`. -/
+noncomputable def desc : tensorDifferentials A π ⟶ M :=
+  ((ModuleCat.extendRestrictScalarsAdj.{u, u, u} π).homEquiv _ M).symm
+    (ModuleCat.ofHom (Y := (ModuleCat.restrictScalars π).obj M) (descLinearMap δ hadd hmul halg))
+
+@[simp]
+lemma desc_D (t : T) : (desc δ hadd hmul halg).hom (D A π t) = δ t := by
   have h := ((ModuleCat.extendRestrictScalarsAdj.{u, u, u} π).homEquiv _ M).apply_symm_apply
-    (ModuleCat.ofHom (Y := (ModuleCat.restrictScalars π).obj M) D'.liftKaehlerDifferential)
+    (ModuleCat.ofHom (Y := (ModuleCat.restrictScalars π).obj M) (descLinearMap δ hadd hmul halg))
   rw [Adjunction.homEquiv_unit] at h
   exact (ConcreteCategory.congr_hom h (KaehlerDifferential.D A T t)).trans
-    (D'.liftKaehlerDifferential_comp_D t)
+    (descLinearMap_D δ hadd hmul halg t)
 
 end desc
 
 /-- Two `B`-linear maps out of `B ⊗_T Ω_(T/A)` agree if they agree on the elements `1 ⊗ dt`. -/
 @[ext]
 lemma hom_ext {M : ModuleCat.{u} B} {f g : tensorDifferentials A π ⟶ M}
-    (h : ∀ t, f.hom (d A π t) = g.hom (d A π t)) : f = g := by
+    (h : ∀ t, f.hom (D A π t) = g.hom (D A π t)) : f = g := by
   let N := LinearMap.eqLocus f.hom g.hom
   have hN (ω : Ω[T⁄A]) : ι A π ω ∈ N := by
     induction (KaehlerDifferential.span_range_derivation A T).ge (Submodule.mem_top (x := ω))
@@ -163,12 +165,12 @@ variable {T' T'' : Type u} [CommRing T'] [Algebra A T'] [CommRing T''] [Algebra 
 `B ⊗_T Ω_(T/A) ⟶ B ⊗_(T') Ω_(T'/A)` sending `1 ⊗ dt` to `1 ⊗ d(f t)`. -/
 noncomputable def map (f : T →ₐ[A] T') (h : ∀ t, π' (f t) = π t) :
     tensorDifferentials A π ⟶ tensorDifferentials A π' :=
-  desc (fun t ↦ d A π' (f t)) (by simp) (by simp [d_mul, h]) (by simp)
+  desc (fun t ↦ D A π' (f t)) (by simp) (by simp [D_mul, h]) (by simp)
 
 @[simp]
-lemma map_d (f : T →ₐ[A] T') (h : ∀ t, π' (f t) = π t) (t : T) :
-    (map f h).hom (d A π t) = d A π' (f t) :=
-  desc_d ..
+lemma map_D (f : T →ₐ[A] T') (h : ∀ t, π' (f t) = π t) (t : T) :
+    (map f h).hom (D A π t) = D A π' (f t) :=
+  desc_D ..
 
 @[simp]
 lemma map_id (h : ∀ t, π (AlgHom.id A T t) = π t) :
@@ -195,15 +197,19 @@ noncomputable def semilinearMap (a : A →+* A') (f : T →+* T') (b : B →+* B
     (ha : ∀ r, f (algebraMap A T r) = algebraMap A' T' (a r)) (hb : ∀ t, π' (f t) = b (π t)) :
     tensorDifferentials A π ⟶ (ModuleCat.restrictScalars b).obj (tensorDifferentials A' π') :=
   desc (M := (ModuleCat.restrictScalars b).obj (tensorDifferentials A' π'))
-    (fun t ↦ (d A' π' (f t) : tensorDifferentials A' π'))
-    (fun s t ↦ by rw [map_add, d_add]; rfl)
-    (fun s t ↦ by rw [map_mul, d_mul, hb, hb]; rfl) (fun r ↦ by rw [ha, d_algebraMap]; rfl)
+    (fun t ↦ (D A' π' (f t) : tensorDifferentials A' π'))
+    -- The restriction of scalars along `b` has the additive group of the original module, on
+    -- which `B` acts through `b` (`ModuleCat.restrictScalars.smul_def`), so the remaining goals
+    -- hold by definition.
+    (fun s t ↦ by rw [map_add, D_add]; rfl)
+    (fun s t ↦ by rw [map_mul, D_mul, hb, hb]; rfl)
+    (fun r ↦ by rw [ha, D_algebraMap]; rfl)
 
 @[simp]
-lemma semilinearMap_d (a : A →+* A') (f : T →+* T') (b : B →+* B')
+lemma semilinearMap_D (a : A →+* A') (f : T →+* T') (b : B →+* B')
     (ha : ∀ r, f (algebraMap A T r) = algebraMap A' T' (a r)) (hb : ∀ t, π' (f t) = b (π t))
-    (t : T) : (semilinearMap a f b ha hb).hom (d A π t) = d A' π' (f t) :=
-  desc_d ..
+    (t : T) : (semilinearMap a f b ha hb).hom (D A π t) = D A' π' (f t) :=
+  desc_D ..
 
 end semilinearMap
 
