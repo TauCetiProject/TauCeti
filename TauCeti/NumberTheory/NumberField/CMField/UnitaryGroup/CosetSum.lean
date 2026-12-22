@@ -22,10 +22,10 @@ For a set `A` of finite places, let `K_A` be the level at `A`
 If `f(u k) = f(u)` for `u ∈ G_f^A` and `k ∈ K₀ ∩ G_f^A`, the sum does not depend on the
 representatives, as long as they lie in `G_f^A` (`cosetSum_eq_tsum`). If moreover `f` is
 multiplicative on elements with disjoint supports in `A ∪ conj A`, then absolutely convergent sums
-are multiplicative over disjoint sets of places (`cosetSum_union_eq_mul`). If also `f(1) = 1`, and
-the sums at the pairs `{w, conj w}` with `w ∈ A` are the products over the pairs of numbers `loc w`,
-equal to `1` for `w ∉ A`, that have the unconditional product `P`, then `cosetSum f A = P`
-(`cosetSum_eq_of_hasProd`).
+are multiplicative over `A₁` and `A₂` when `A₂` is disjoint from `A₁ ∪ conj A₁`
+(`cosetSum_union_eq_mul`). If also `f(1) = 1`, and the sums at the pairs `{w, conj w}` with `w ∈ A`
+are the products over the pairs of numbers `loc w`, equal to `1` for `w ∉ A`, that have the
+unconditional product `P`, then `cosetSum f A = P` (`cosetSum_eq_of_hasProd`).
 
 For the vacuum coefficient `f(g) = (b(det g) Δ(g)^m)⁻¹` of an automorphic character `b` of `U(1)`,
 `cosetSum f A` is the vacuum sum: the eigenvalue on the constant function `1` of the series of

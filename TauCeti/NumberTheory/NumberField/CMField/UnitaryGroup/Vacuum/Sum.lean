@@ -42,8 +42,6 @@ The elements `ρ_σ` are the quasi-reflections of
 
 ## Main results
 
-* `TauCeti.finiteAdelicUnitaryGroup.relIndexLattice_cosetRep_mk`: an element `u` supported on
-  `A ∪ conj A` and the representative `r(u K_A)` of its coset have the same lattice index.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_steps_absNorm_mul_relIndexLattice_cosetRep_le`: a
   family `ρ` indexed by the steps at the places of `A ∪ conj A` such that every nontrivial coset
   `q` has a step `σ` at a place `w` with `q_w · [L : L ∩ r(ρ_σ q)⁻¹L] ≤ [L : L ∩ r(q)⁻¹L]`.
@@ -79,16 +77,6 @@ open scoped NumberField.AdeleRing ENNReal
 namespace TauCeti.finiteAdelicUnitaryGroup
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
-
-/-- **The lattice index of a coset representative.** If `u ∈ G_f` is supported on `A ∪ conj A`,
-the representative `r(u K_A)` of its coset (`cosetRep`) has the same lattice index
-`[L : L ∩ g⁻¹L]` (`relIndexLattice`) as `u`: the two differ by an element of `K₀`. -/
-theorem relIndexLattice_cosetRep_mk {A : Set (HeightOneSpectrum (𝓞 E))}
-    {u : finiteAdelicUnitaryGroup E ι} (hu : u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A)) :
-    relIndexLattice (cosetRep (u : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A)) =
-      relIndexLattice u := by
-  have h := relIndexLattice_mul_right_of_mem (Subgroup.mem_inf.1 (inv_mul_cosetRep_mem hu)).1 u
-  rwa [mul_inv_cancel_left] at h
 
 /-- **One step towards the trivial coset.** Let `c₀ ∈ Ô` satisfy `c₀ + conj c₀ = 1`, let `ν` be a
 unit of `Ô` with `conj ν = -ν`, and let `ϖ_w` have valuation `exp (-1)` at the places `w` of
@@ -133,7 +121,7 @@ theorem exists_steps_absNorm_mul_relIndexLattice_cosetRep_le {c₀ : 𝔸ᶠ[E]}
   have hmk : ((ρ ⟨w, hwS⟩ p * cosetRep q : finiteAdelicUnitaryGroup E ι) :
       finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) = ρ ⟨w, hwS⟩ p • q := by
     rw [← smul_eq_mul, ← MulAction.Quotient.smul_mk, mk_cosetRep]
-  rw [← hmk, relIndexLattice_cosetRep_mk hsupp]
+  rw [← hmk, apply_cosetRep_mk (fun u _ k hk ↦ relIndexLattice_mul_right_of_mem hk.1 u) hsupp]
   exact absNorm_mul_relIndexLattice_le (FiniteAdeleRing.mem_piIntegralAdeles.2 hz) hx hp
 
 /-- **The vacuum coefficients over the cosets of a level.** Let `c₀ ∈ Ô` satisfy
