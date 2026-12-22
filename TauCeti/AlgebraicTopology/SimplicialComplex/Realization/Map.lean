@@ -35,7 +35,8 @@ extension under these maps.
   vertex map, used to identify polyhedra under relabeling.
 * `PreAbstractSimplicialComplex.SimplicialMap.realizationMap`: the induced continuous map.
 * `PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph`: the homeomorphism induced by
-  mutually inverse simplicial maps.
+  mutually inverse simplicial maps; in barycentric coordinates it is precomposition with the
+  inverse vertex map (`PreAbstractSimplicialComplex.SimplicialMap.realizationHomeomorph_val`).
 * `TauCeti.OrderedSimplicialComplexCat.realization`: geometric realization as a functor to
   `TopCat`.
 
@@ -140,6 +141,15 @@ theorem continuous_comap (f : α ↪ β) :
     continuous_induced_dom
   simpa only [Function.comp_def, comap_val, Finsupp.comapDomain_apply] using
     (continuous_apply (f a)).comp hc
+
+/-- Pulling coordinates back along an injective vertex map carries a segment in a closed simplex
+to the segment between the pulled back endpoints. -/
+@[simp]
+theorem comap_lineMap {f : α ↪ β} (b x : StandardSimplex (σ.image f)) (t : unitInterval) :
+    comap (f := f) (lineMap b x t) = lineMap (comap (f := f) b) (comap (f := f) x) t := by
+  apply Subtype.ext
+  ext a
+  simp [AffineMap.lineMap_apply_module]
 
 end AbstractSimplicialComplex.StandardSimplex
 
@@ -272,14 +282,41 @@ theorem realizationHomeomorph_apply
     (hfg : f.comp g = id L.toPreAbstractSimplicialComplex) (x : Realization K) :
     f.realizationHomeomorph g hgf hfg x = f.realizationMap x := (rfl)
 
-/-- The inverse of the realization homeomorphism is the inverse simplicial realization map. -/
-@[simp]
+/-- The inverse of the realization homeomorphism is the inverse simplicial realization map. It is
+not a simp lemma: simp rewrites the inverse with `realizationHomeomorph_symm` and then applies
+`realizationHomeomorph_apply`. -/
 theorem realizationHomeomorph_symm_apply
     (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
     (g : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
     (hgf : g.comp f = id K.toPreAbstractSimplicialComplex)
     (hfg : f.comp g = id L.toPreAbstractSimplicialComplex) (x : Realization L) :
     (f.realizationHomeomorph g hgf hfg).symm x = g.realizationMap x := (rfl)
+
+/-- The inverse of the realization homeomorphism is the realization homeomorphism of the inverse
+simplicial maps. -/
+@[simp]
+theorem realizationHomeomorph_symm
+    (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
+    (g : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
+    (hgf : g.comp f = id K.toPreAbstractSimplicialComplex)
+    (hfg : f.comp g = id L.toPreAbstractSimplicialComplex) :
+    (f.realizationHomeomorph g hgf hfg).symm = g.realizationHomeomorph f hfg hgf := (rfl)
+
+/-- In barycentric coordinates, the realization of a simplicial isomorphism is precomposition
+with the inverse vertex map. -/
+theorem realizationHomeomorph_val
+    (f : SimplicialMap K.toPreAbstractSimplicialComplex L.toPreAbstractSimplicialComplex)
+    (g : SimplicialMap L.toPreAbstractSimplicialComplex K.toPreAbstractSimplicialComplex)
+    (hgf : g.comp f = id K.toPreAbstractSimplicialComplex)
+    (hfg : f.comp g = id L.toPreAbstractSimplicialComplex) (x : Realization K) :
+    ((f.realizationHomeomorph g hgf hfg x).val : β → ℝ) =
+      Pi.compRightL ℝ (fun _ : α ↦ ℝ) g (x.val : α → ℝ) := by
+  ext b
+  have hb : f (g b) = b := by simpa using DFunLike.congr_fun hfg b
+  rw [realizationHomeomorph_apply, realizationMap_val, Pi.compRightL_apply]
+  conv_lhs => rw [← hb]
+  exact Finsupp.mapDomain_apply_of_injective
+    (TauCeti.PreAbstractSimplicialComplex.SimplicialMap.injective_of_comp_eq_id f g hgf) _ _
 
 /-- The realization of a simplicial map with a simplicial right inverse is surjective. -/
 theorem realizationMap_surjective
@@ -322,6 +359,47 @@ theorem image_realizationMap_ofPred_support {α β : Type*} [DecidableEq β]
     f.realizationMap '' {x | P x.val.support} = {y | Q y.val.support} := by
   simpa only [Set.preimage_ofPred_eq, support_realizationMap, ← hPQ] using
     Set.image_preimage_eq {y : Realization L | Q y.val.support} hf
+
+/-- Relabelling a complex along an injective vertex map is injective on realizations. -/
+theorem realizationMap_ofMapLE_injective {α β : Type*} [DecidableEq β]
+    {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β} {f : α → β}
+    (hf : Function.Injective f)
+    (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex) :
+    Function.Injective
+      (_root_.PreAbstractSimplicialComplex.SimplicialMap.ofMapLE f h).realizationMap :=
+  (_root_.PreAbstractSimplicialComplex.SimplicialMap.realizationMap_injective_iff _).mpr <| by
+    rwa [_root_.PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE]
+
+open _root_.PreAbstractSimplicialComplex
+
+/-- A point of the realization of `L` lies in the image of the simplicial map from `K` induced
+by a vertex map `f` exactly when its support is the image of a face of `K`. -/
+@[simp 1100]
+theorem mem_range_realizationMap_ofMapLE_iff {α β : Type*} [DecidableEq β]
+    {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β} {f : α → β}
+    (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex)
+    {y : Realization L} :
+    y ∈ Set.range (SimplicialMap.ofMapLE f h).realizationMap ↔
+      y.val.support ∈ K.toPreAbstractSimplicialComplex.map f := by
+  classical
+  refine ⟨?_, fun hy => ?_⟩
+  · rintro ⟨x, rfl⟩
+    rw [support_realizationMap, SimplicialMap.coe_ofMapLE]
+    exact ⟨_, support_mem K x, rfl⟩
+  · obtain ⟨σ, hσ, hσy⟩ := mem_map_iff.mp hy
+    -- Linear maps carry a convex hull onto the convex hull of the image, even when vertices
+    -- are identified, so lift the point through the simplex on the witnessing face.
+    have hy' : y.val ∈ (Finsupp.lmapDomain ℝ ℝ f) ''
+        convexHull ℝ ((fun a => Finsupp.single a (1 : ℝ)) '' (σ : Set α)) := by
+      rw [LinearMap.image_convexHull]
+      simpa only [Finset.coe_image, image_image, Function.comp_def,
+        Finsupp.lmapDomain_apply, Finsupp.mapDomain_single] using
+        Realization.mem_convexHull_of_support_subset L y (σ := σ.image f) (by rw [hσy])
+    obtain ⟨x, hx, hxy⟩ := hy'
+    refine ⟨faceInclusion K ⟨σ, hσ⟩ ⟨x, ?_⟩, Subtype.ext ?_⟩
+    · simpa only [Finset.coe_image] using hx
+    · simpa only [SimplicialMap.realizationMap_val, SimplicialMap.coe_ofMapLE,
+        faceInclusion_val, Finsupp.lmapDomain_apply] using hxy
 
 end TauCeti.PreAbstractSimplicialComplex.SimplicialMap
 

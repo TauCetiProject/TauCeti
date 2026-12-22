@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.DirectedOpenCover
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.Spf
 public import TauCeti.CategoryTheory.Comma.Over
 
@@ -27,7 +28,9 @@ completions `formalCompletion.map f : X.formalCompletion I ⟶ Y.formalCompletio
 `f`; it is adic when `J.comap f = I`, and then every level `V(I ^ (n + 1))` is the inverse image
 of `V(J ^ (n + 1))` under `f`. In particular, for an open immersion `f` and `I = J.comap f` the
 levels of `formalCompletion.map f` are open immersions onto the inverse images of the image of `f`,
-so the formal completions of the members of an open cover of `X` cover the levels of `X/V(I)`. The
+so the formal completions of the members of an open cover of `X` cover the levels of `X/V(I)`. In
+particular the formal completions of the affine opens of `X` form a locally directed open cover of
+`X/V(I)` (`formalCompletion.directedAffineCover`), along which coherent formal modules glue. The
 formal completion of a locally Noetherian scheme is locally Noetherian.
 
 For an ideal `J` of a ring `R`, the formal completion of `Spec R` along `V(J)` is the system
@@ -55,6 +58,8 @@ formal completions induced by `Spec S ⟶ Spec R` is, under these identification
 * `AlgebraicGeometry.Scheme.formalCompletion.specIsoSpfCompletion`: for `J` finitely generated, the
   formal completion of `Spec R` along `V(J)` is `Spf R̂`, the formal spectrum of the `J`-adic
   completion.
+* `AlgebraicGeometry.Scheme.formalCompletion.directedAffineCover`: the formal completions of the
+  affine opens of `X` form a locally directed open cover of `X/V(I)`.
 
 ## Main results
 
@@ -404,6 +409,79 @@ theorem map_app_isoPullback_hom {p : X ⟶ Z} {q : Y ⟶ Z} (hp : K.comap p = I)
     simp only [Over.pullback_obj_hom, Over.mk_hom, IsPullback.isoPullback_hom_snd]
     exact congrArg (·.app n) (map_comp_eq (I := I) (J := J) (K := K)
       (by simpa only [Over.mk_hom] using Over.w g) _ hq.le hp.le)
+
+end formalCompletion
+
+/-! ### The cover by the formal completions of the affine opens -/
+
+namespace formalCompletion
+
+variable (X : Scheme.{u}) (I : X.IdealSheafData)
+
+/-- Every point of the intersection of the `n`-th levels of the formal completions of two affine
+opens `U` and `V` comes from the `n`-th level of the formal completion of an affine open
+`W ≤ U ⊓ V`. -/
+theorem exists_lift_map_homOfLE_eq (n : ℕ) {U V : X.affineOpens}
+    (x : (pullback ((map (I := I.comap U.val.ι) U.val.ι le_rfl).app n)
+      ((map (I := I.comap V.val.ι) V.val.ι le_rfl).app n)).carrier) :
+    ∃ (W : X.affineOpens) (hWU : W ≤ U) (hWV : W ≤ V)
+      (y : ((W : X.Opens).toScheme.formalCompletion (I.comap W.val.ι)).X n),
+      pullback.lift ((map (X.homOfLE hWU) (by rw [← comap_comp, X.homOfLE_ι])).app n)
+        ((map (X.homOfLE hWV) (by rw [← comap_comp, X.homOfLE_ι])).app n)
+        (by rw [← AdicThickeningSystem.comp_app, ← AdicThickeningSystem.comp_app,
+          map_comp_eq (X.homOfLE_ι hWU) _ _ le_rfl, map_comp_eq (X.homOfLE_ι hWV) _ _ le_rfl])
+        y = x := by
+  have hmem (W : X.Opens) (y : (X.formalCompletion I).X n) :
+      y ∈ ((map (I := I.comap W.ι) W.ι le_rfl).app n).opensRange ↔ toScheme X I n y ∈ W := by
+    rw [opensRange_map_app, Scheme.Opens.opensRange_ι]; rfl
+  let p := pullback.fst ((map (I := I.comap U.val.ι) U.val.ι le_rfl).app n)
+    ((map (I := I.comap V.val.ι) V.val.ι le_rfl).app n) ≫
+      (map (I := I.comap U.val.ι) U.val.ι le_rfl).app n
+  have hU : toScheme X I n (p x) ∈ U.val := (hmem U.val _).mp ⟨_, rfl⟩
+  have hV : toScheme X I n (p x) ∈ V.val := by
+    refine (hmem V.val _).mp ⟨pullback.snd ((map (I := I.comap U.val.ι) U.val.ι le_rfl).app n)
+      ((map (I := I.comap V.val.ι) V.val.ι le_rfl).app n) x, ?_⟩
+    rw [← Scheme.Hom.comp_apply, ← pullback.condition]
+  obtain ⟨W, hW, hxW, hWUV⟩ := (TopologicalSpace.Opens.isBasis_iff_nbhd.mp
+    X.isBasis_affineOpens) (TopologicalSpace.Opens.mem_inf.mpr ⟨hU, hV⟩)
+  obtain ⟨y, hy⟩ := (hmem W (p x)).mpr hxW
+  refine ⟨⟨W, hW⟩, hWUV.trans inf_le_left, hWUV.trans inf_le_right, y, ?_⟩
+  apply p.isOpenEmbedding.injective
+  rw [← hy, ← Scheme.Hom.comp_apply, pullback.lift_fst_assoc, ← AdicThickeningSystem.comp_app,
+    map_comp_eq (X.homOfLE_ι _) _ _ le_rfl]
+
+/-- The **formal completions of the affine opens** of `X` form a locally directed open cover of
+the formal completion `X/V(I)`: the member indexed by an affine open `U` is the formal completion
+`U/V(I|_U)`, mapping to `X/V(I)` by the morphism induced by the inclusion of `U`, and the
+transition morphisms are induced by the inclusions of affine opens. -/
+-- `@[expose]` lets the members and the morphisms of the cover unfold to the formal completions of
+-- the affine opens and the morphisms between them, which is how the cover is used.
+@[expose, simps I₀ X f]
+noncomputable def directedAffineCover : (X.formalCompletion I).DirectedOpenCover where
+  I₀ := X.affineOpens
+  X U := (U : X.Opens).toScheme.formalCompletion (I.comap U.val.ι)
+  f U := map (I := I.comap U.val.ι) U.val.ι le_rfl
+  trans h := map (X.homOfLE h) (by rw [← comap_comp, X.homOfLE_ι])
+  trans_rfl U := by simp only [X.homOfLE_rfl, map_id]
+  trans_trans h h' := (map_comp_eq (X.homOfLE_homOfLE h h') _ _ _).symm
+  trans_f h := map_comp_eq (X.homOfLE_ι h) _ _ _
+  isOpenImmersion_f_app _ _ := inferInstance
+  exists_mem_range n x := by
+    obtain ⟨U, hU, hx, -⟩ := (TopologicalSpace.Opens.isBasis_iff_nbhd.mp X.isBasis_affineOpens)
+      (TopologicalSpace.Opens.mem_top (toScheme X I n x))
+    have : x ∈ ((map (I := I.comap (Scheme.Opens.ι U)) (Scheme.Opens.ι U) le_rfl).app
+        n).opensRange := by
+      rw [opensRange_map_app, Scheme.Opens.opensRange_ι]
+      exact hx
+    exact ⟨⟨U, hU⟩, this⟩
+  directed n _ _ x := exists_lift_map_homOfLE_eq X I n x
+
+/-- The transition morphisms of the cover by the formal completions of the affine opens are
+induced by the inclusions of affine opens. -/
+@[simp]
+theorem directedAffineCover_trans {U V : X.affineOpens} (h : U ≤ V) :
+    (directedAffineCover X I).trans h = map (X.homOfLE h) (by rw [← comap_comp, X.homOfLE_ι]) :=
+  (rfl)
 
 end formalCompletion
 

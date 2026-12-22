@@ -55,9 +55,9 @@ compatibility predicate `TauCeti.SymplecticForm.Compatible` uses the opposite si
   the Riemann forms are exactly the polarizing forms.
 * `TauCeti.AlmostComplexStructure.IsRiemannForm.polarization`: the polarized effective weight-one
   Hodge structure of a lattice with a complex structure and a Riemann form.
-* `TauCeti.AlmostComplexStructure.IsRiemannForm.neg`: `-E` is a Riemann form for `-J`, while
-  `TauCeti.AlmostComplexStructure.IsRiemannForm.not_isRiemannForm_neg`: when the realification is
-  nonzero (for instance for a nonzero free lattice), `-E` is not a Riemann form for `J`.
+* `TauCeti.AlmostComplexStructure.IsRiemannForm.neg`: `-E` is a Riemann form for `-J` (while `-E`
+  is not a Riemann form for `J` when the realification is nonzero,
+  `TauCeti.AlmostComplexStructure.IsRiemannForm.not_neg`).
 * `TauCeti.AlmostComplexStructure.IsRiemannForm.scale`: a positive integer multiple of a Riemann
   form is a Riemann form.
 * `TauCeti.AlmostComplexStructure.IsRiemannForm.pullback_of_injective_baseChange`: the pullback of
@@ -193,16 +193,6 @@ theorem neg (h : J.IsRiemannForm E) : (-J).IsRiemannForm (-E) := by
   refine ⟨h.isAlt.neg, fun x y ↦ ?_, fun x hx ↦ ?_⟩
   · simp [h.invariant]
   · simpa using h.positive x hx
-
-/-- When the realification is nonzero (for instance for a nonzero free lattice), the negative of a
-Riemann form for `J` is not a Riemann form for `J`: it fails positivity. -/
-theorem not_isRiemannForm_neg [Nontrivial (Hodge.Realification V)] (h : J.IsRiemannForm E) :
-    ¬ J.IsRiemannForm (-E) := by
-  intro h'
-  obtain ⟨x, hx⟩ := exists_ne (0 : Hodge.Realification V)
-  have := h'.positive x hx
-  rw [LinearMap.BilinForm.baseChange_neg, LinearMap.neg_apply, LinearMap.neg_apply] at this
-  linarith [h.positive x hx]
 
 /-- **A positive integer multiple of a Riemann form is a Riemann form.** -/
 theorem scale (h : J.IsRiemannForm E) {n : ℕ} (hn : 0 < n) : J.IsRiemannForm (n • E) := by

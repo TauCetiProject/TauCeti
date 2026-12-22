@@ -75,16 +75,17 @@ theorem Etale.toMorphismProperty_le_isFinitelyPresentable :
 
 -- By `Algebra.Etale.exists_subalgebra_fg`, an étale algebra is the base change of an étale algebra
 -- over a subring of finite type over `ℤ`, so the criterion
--- `RingHom.preIndSpreads_of_exists_subalgebra_fg` applies.
+-- `RingHom.IsStableUnderBaseChange.preIndSpreads_of_exists_finiteType` applies.
 /-- Étale ring maps spread out of small filtered colimits of commutative rings: an étale ring map
 out of the colimit is the pushout of an étale ring map out of some stage. -/
 instance Etale.preIndSpreads :
     MorphismProperty.PreIndSpreads.{u}
       (toMorphismProperty Etale : MorphismProperty CommRingCat.{u}) :=
-  preIndSpreads_of_exists_subalgebra_fg Etale.isStableUnderBaseChange fun {A B} _ _ _ h ↦ by
+  Etale.isStableUnderBaseChange.preIndSpreads_of_exists_finiteType fun {A B} _ _ _ h ↦ by
     have : Algebra.Etale A B := etale_algebraMap.mp h
     obtain ⟨A₀, B₀, _, _, hA₀, _, e⟩ := Algebra.Etale.exists_subalgebra_fg ℤ A B
-    exact ⟨A₀, B₀, inferInstance, inferInstance, hA₀, etale_algebraMap.mpr inferInstance, e⟩
+    exact ⟨A₀, B₀, inferInstance, inferInstance, inferInstance, inferInstance,
+      (Subalgebra.fg_iff_finiteType A₀).mp hA₀, etale_algebraMap.mpr inferInstance, e⟩
 
 /-- Filtered colimits of étale ring maps are stable under composition (Stacks, Tag 0BSI). -/
 instance Etale.isStableUnderComposition_ind :

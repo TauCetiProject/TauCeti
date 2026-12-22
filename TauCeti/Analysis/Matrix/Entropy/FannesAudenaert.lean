@@ -40,8 +40,8 @@ for the halved `ℓ¹` distances `δ₀` of `p` and `q` and `δ₁` of `p` and `
 the Shannon entropy (`TauCeti.abs_sub_shannon_le`) bounds `|S(ρ) - S(σ)|` by `g(δ₀)` and by
 `g(δ₁)`, where `g(x) = x log (d - 1) + h(x)` (the `d`-ary entropy). Since `g` is concave on
 `[0, 1]`, which contains `δ₀` and `δ₁`, its minimum on `[δ₀, δ₁]` is attained at an endpoint, so
-`|S(ρ) - S(σ)| ≤ min (g δ₀) (g δ₁) ≤ g δ`. Monotonicity of `g` alone would not do: `g` decreases
-on `[1 - 1/d, 1]`.
+`|S(ρ) - S(σ)| ≤ min (g δ₀) (g δ₁) ≤ g δ`. For `d ≥ 2`, `g` decreases
+on `[1 - 1/d, 1]`, so monotonicity alone would not suffice.
 
 ## References
 

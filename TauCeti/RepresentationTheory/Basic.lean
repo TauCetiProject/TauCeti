@@ -31,6 +31,12 @@ theorem apply_eq_zero_iff (g : G) {v : V} : ρ g v = 0 ↔ v = 0 :=
 theorem apply_ne_zero (g : G) {v : V} (hv : v ≠ 0) : ρ g v ≠ 0 :=
   (ρ.apply_eq_zero_iff g).not.mpr hv
 
+/-- The restriction of a representation to a subgroup is trivial exactly when the subgroup
+lies in the kernel. -/
+theorem comp_subtype_eq_trivial_iff (P : Subgroup G) :
+    ρ.comp P.subtype = trivial k P V ↔ P ≤ ρ.ker := by
+  rw [trivial, ← MonoidHom.range_le_ker_iff, Subgroup.range_subtype]
+
 end Representation
 
 end

@@ -59,6 +59,8 @@ in the slot `f i`, and the vectors so obtained are those whose coordinates outsi
 coordinates of `Lᵖ(Fin n, E)`, for `k ≤ n`, places its coordinates in the slots `j < k`; the
 vectors so obtained are those whose coordinates `j ≥ k` vanish.
 The finite sum against a zero-extended vector reduces to the sum over its original coordinates.
+Consequently, a finite supremum-norm product embeds linearly isometrically into any such product
+with at least as many coordinates (`TauCeti.nonempty_linearIsometry_pi_of_card_le`).
 Over an index type with at most one element and for `p ≠ 0`, the `Lᵖ` norm is the norm of the
 coordinate.
 Reindexing the coordinates along the identity bijection is the identity.
@@ -372,6 +374,22 @@ theorem norm_toLp_comp_equiv {E : Type*} [Norm E] {κ : Type*} [Fintype κ]
     exact e.iSup_congr fun _ ↦ rfl
   · simp only [norm_eq_sum hp]
     exact congrArg (· ^ _) (Fintype.sum_equiv e _ _ fun _ ↦ rfl)
+
+/-- Extending a finite family by zero along an embedding preserves its `Lᵖ` norm,
+for every exponent, including zero and infinity. -/
+@[simp]
+theorem norm_toLp_extend_zero {E : Type*} [SeminormedAddCommGroup E] {κ : Type*} [Fintype κ]
+    (e : ι ↪ κ) (x : ι → E) :
+    ‖WithLp.toLp p (Function.extend e x 0)‖ = ‖WithLp.toLp p x‖ := by
+  classical
+  rcases p.trichotomy with rfl | rfl | hp
+  · simp [norm_eq_card, ← Finset.sum_boole,
+      Function.apply_extend (fun a : E ↦ if ‖a‖ ≠ 0 then (1 : ℝ) else 0),
+      Finset.sum_extend_zero_of_injective _ e.injective]
+  · simpa only [PiLp.norm_toLp] using
+      (e.injective.factorsThrough x).norm_extend (by simp)
+  · simp [norm_eq_sum hp, Function.apply_extend (‖·‖ ^ p.toReal), hp.ne',
+      Finset.sum_extend_zero_of_injective _ e.injective]
 
 /-- For `p ≠ 0`, a finite family of multiples of one vector has `Lᵖ` norm equal to the `Lᵖ` norm
 of the coefficients times the norm of the vector. -/
@@ -689,6 +707,20 @@ theorem sum_comp_piLpSingleCLM {ι : Type*} [Fintype ι] [DecidableEq ι] {p : �
   rw [← map_sum, PiLp.univ_sum_single]
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+/-- A finite supremum-norm product embeds linearly isometrically into a product with at least
+as many coordinates. -/
+theorem nonempty_linearIsometry_pi_of_card_le {𝕜 E ι ι' : Type*} [Semiring 𝕜]
+    [SeminormedAddCommGroup E] [Module 𝕜 E] [Fintype ι] [Fintype ι']
+    (h : Fintype.card ι ≤ Fintype.card ι') : Nonempty ((ι → E) →ₗᵢ[𝕜] (ι' → E)) := by
+  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le h
+  exact ⟨(PiLp.equivₗᵢ (𝕜 := 𝕜) _).toLinearIsometry.comp
+    ((LinearIsometry.piLpExtendByZero ∞ 𝕜 E e).comp
+      (PiLp.equivₗᵢ (𝕜 := 𝕜) _).symm.toLinearIsometry)⟩
+
+end TauCeti
 
 namespace LinearIsometry
 

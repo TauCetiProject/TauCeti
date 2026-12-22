@@ -621,8 +621,8 @@ theorem map_dualAnnihilator_toPerfPair_symm (B : LinearMap.BilinForm K V) [B.IsP
     (Submodule.comap_dualAnnihilator_eq_orthogonalBilin (LinearMap.flip B) S).trans
       (LinearMap.IsRefl.orthogonalBilin_flip hB S)
 
--- Pairing against S controls both directions of perfect restriction.
-private theorem ker_dualRestrict_comp_flip (B : LinearMap.BilinForm K V) (S : Submodule K V) :
+/-- Pairing with a submodule vanishes exactly on its orthogonal complement. -/
+theorem ker_dualRestrict_comp_flip (B : LinearMap.BilinForm K V) (S : Submodule K V) :
     LinearMap.ker (S.dualRestrict.comp (LinearMap.flip B)) = B.orthogonal S := by
   rw [LinearMap.ker_comp, Submodule.dualRestrict_ker_eq_dualAnnihilator]
   simpa only [orthogonal] using Submodule.comap_dualAnnihilator_eq_orthogonalBilin B S

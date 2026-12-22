@@ -340,4 +340,8 @@ theorem exists_eq_add_enriquesNumericalLattice (h d : enriquesNumericalLattice)
   · simp only [Submodule.coe_sub]
     exact form_pos_of_form_pos hh (by rw [hdxdx]; linarith) hdx hd (by rw [hdxd]; linarith) hdh
 
+@[simp]
+theorem finrank_enriquesNumericalLattice : Module.finrank ℤ enriquesNumericalLattice = 10 := by
+  simp [finrank_carrier]
+
 end TauCeti.IntegralLattice

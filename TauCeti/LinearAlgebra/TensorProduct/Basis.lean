@@ -52,6 +52,8 @@ consists of pure tensors.
   of the base change of `f`.
 * `Module.Basis.map_baseChange_repr`: applying a scalar map to a coordinate in a base-changed
   basis agrees with first mapping the tensor and then taking its coordinate.
+* `Module.Basis.baseChange_repr_smul`: an action on the coefficient algebra acts coordinatewise
+  in every base-changed basis.
 * `Module.Basis.eq_baseChange_repr_tmul_of_subsingleton`: over a basis with at most one index,
   every element of a scalar extension is the pure tensor of its unique coordinate with the
   corresponding basis vector.
@@ -316,6 +318,16 @@ theorem baseChange_repr_one_tmul (b : Basis ι R M) (m : M) :
       (b.repr m).mapRange (algebraMap R S) (map_zero _) := by
   rw [b.baseChange_repr_tmul_eq_smul_mapRange, one_smul]
 
+/-- A tensor is defined over the base ring if all its coordinates are. -/
+theorem exists_one_tmul_eq_of_baseChange_repr_mem_range (b : Basis ι R M) (y : S ⊗[R] M)
+    (hy : ∀ i, (b.baseChange S).repr y i ∈ Set.range (algebraMap R S)) :
+    ∃ m : M, (1 : S) ⊗ₜ[R] m = y := by
+  have hr : (b.baseChange S).repr y ∈ Set.range (Finsupp.mapRange (α := ι)
+      (algebraMap R S) (map_zero _)) := by rw [Finsupp.range_mapRange]; exact hy
+  obtain ⟨c, hc⟩ := hr
+  refine ⟨b.repr.symm c, (b.baseChange S).repr.injective ?_⟩
+  rw [b.baseChange_repr_one_tmul, LinearEquiv.apply_symm_apply, hc]
+
 /-- In a base-changed basis, the coordinates of `1 ⊗ₜ m` are those of `m`, mapped along
 `algebraMap R S`. -/
 @[simp]
@@ -357,6 +369,21 @@ theorem baseChange_repr_symm_single (b : Basis ι R M) (i : ι) (s : S) :
   induction z using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, add_apply, hx, hy]
   | tmul s m => simp
+
+/-- Acting on the coefficient of a tensor acts coordinatewise in a base-changed basis. -/
+theorem baseChange_repr_smul {G : Type*} [Monoid G] [DistribMulAction G S] [SMulCommClass R G S]
+    (b : Basis ι R M) (g : G) (x : S ⊗[R] M) (i : ι) :
+    (b.baseChange S).repr (g • x) i = g • (b.baseChange S).repr x i := by
+  let _ : SMulCommClass G R S := SMulCommClass.symm _ _ _
+  let φ := DistribSMul.toLinearMap R S g
+  have hact : g • x = TensorProduct.map φ LinearMap.id x := by
+    induction x using TensorProduct.inductionOn with
+    | add x y hx hy => rw [smul_add, map_add, hx, hy]
+    | tmul s m =>
+      simp only [TensorProduct.smul_tmul', TensorProduct.map_tmul, LinearMap.id_apply,
+        φ, DistribSMul.toLinearMap_apply]
+  rw [hact]
+  exact (b.map_baseChange_repr φ x i).symm
 
 /-- Over a basis with at most one index, every element of a scalar extension is the pure tensor
 of its unique coordinate with the corresponding basis vector.  This isolates the tensor
@@ -470,6 +497,13 @@ noncomputable def piTensorEquiv (m n : ℕ) :
     (Fin m → R) ⊗[R] (Fin n → R) ≃ₗ[R] (Fin (m * n) → R) :=
   (((Pi.basisFun R (Fin m)).tensorProduct (Pi.basisFun R (Fin n))).reindex
     finProdFinEquiv).equivFun
+
+/-- Sending elementary tensors of coordinate vectors to the flattened standard basis
+is the coordinate equivalence of the tensor product. -/
+theorem tensorProduct_basisFun_equiv (m n : ℕ) :
+    ((Pi.basisFun R (Fin m)).tensorProduct (Pi.basisFun R (Fin n))).equiv
+      (Pi.basisFun R (Fin (m * n))) finProdFinEquiv = piTensorEquiv R m n :=
+  Module.Basis.equiv_piBasisFun _ _
 
 /-- On a pure tensor `u ⊗ₜ v`, the coordinate at `finProdFinEquiv (i, j)` is `u i * v j`. -/
 @[simp] theorem piTensorEquiv_tmul_apply {m n : ℕ} (u : Fin m → R) (v : Fin n → R)

@@ -69,8 +69,7 @@ matrix. -/
 noncomputable def polarUnitary (A : GLSymplectic n ℝ) :
     ↥(GLSymplectic n ℝ ⊓ unitarySubgroup (GL (n ⊕ n) ℝ)) :=
   ⟨Unitary.toUnits (Units.polarUnitary (A : GL (n ⊕ n) ℝ)),
-    mem_iff_mem_symplecticGroup.2 (SymplecticGroup.polarUnitary_mem
-      (mem_iff_mem_symplecticGroup.1 A.property)), by simp [Units.unitary_eq]⟩
+    toUnits_polarUnitary_mem A.property, by simp [Units.unitary_eq]⟩
 
 /-- The orthogonal polar factor, as a matrix, is the unitary polar factor `Units.polarUnitary`. -/
 @[simp]

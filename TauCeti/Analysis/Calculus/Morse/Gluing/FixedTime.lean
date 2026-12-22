@@ -31,7 +31,11 @@ theorem gives exactly one solution
 (`TauCeti.eventually_existsUnique_splitQuadraticFlow_snd_eq`). As `T → ∞` the solution tends to
 `0`, so the starting point tends to the arrival point `(g 0, 0)` and the point reached at time `T`
 tends to the departure point `(0, k 0)`
-(`TauCeti.tendsto_splitQuadraticFlow_of_splitQuadraticFlow_snd_eq`).
+(`TauCeti.tendsto_splitQuadraticFlow_of_splitQuadraticFlow_snd_eq`). The solution also depends
+continuously on `T`: two solutions at times `T` and `T'` differ by at most a constant times
+`|e^{-T} - e^{-T'}|`, since the contraction constant absorbs half of their difference
+(`TauCeti.norm_sub_le_of_splitQuadraticFlow_snd_eq`), so the glued points form a continuous family
+in the time (`TauCeti.eventually_continuousAt_of_splitQuadraticFlow_snd_eq`).
 
 The same estimate gives uniqueness among all orbits between two sets which are Lipschitz graphs in
 the same sense, without parametrizing them: the flow multiplies the difference of the expanding
@@ -58,6 +62,9 @@ the intermediate Morse function.
   point of the graph of `g` reaches the graph of `k` at time `T`.
 * `TauCeti.tendsto_splitQuadraticFlow_of_splitQuadraticFlow_snd_eq`: these orbits converge to the
   broken orbit through `(g 0, 0)` and `(0, k 0)`.
+* `TauCeti.norm_sub_le_of_splitQuadraticFlow_snd_eq`: glued points at nearby times are close.
+* `TauCeti.eventually_continuousAt_of_splitQuadraticFlow_snd_eq`: the glued points depend
+  continuously on the time.
 * `TauCeti.eq_of_norm_sub_le_of_norm_splitQuadraticFlow_sub_le`: orbits of a fixed large length
   between two Lipschitz graphs are unique.
 
@@ -187,6 +194,109 @@ theorem tendsto_splitQuadraticFlow_of_splitQuadraticFlow_snd_eq {δ η : ℝ} {K
     (hfst.prodMk_nhds hkc)).congr' ?_
   filter_upwards [hy] with i ⟨_, _, hi⟩
   exact WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simpa using hi.symm))
+
+/-- **Glued points move little with the time.** Let `y ↦ (g y, y)` be a `Kg`-Lipschitz graph over
+the closed ball of radius `δ` of the expanding factor, and `x ↦ (x, k x)` a `Kk`-Lipschitz graph
+over the closed ball of radius `η` of the contracting factor. Let the points `(g y, y)` and
+`(g y', y')`, with `‖y‖, ‖y'‖ ≤ δ`, be carried by the split hyperbolic flow in times `T` and `T'` to
+points of the graph of `k` over the ball of radius `η`. If `2 Kk Kg ≤ e^{2T}`, then
+`‖y - y'‖ ≤ 2 (e^{-T} Kk (‖g 0‖ + Kg δ) + ‖k 0‖ + Kk η) |e^{-T} - e^{-T'}|`. -/
+theorem norm_sub_le_of_splitQuadraticFlow_snd_eq {δ η T T' : ℝ} {Kg Kk : ℝ≥0}
+    {g : Eᵤ → Eₛ} {k : Eₛ → Eᵤ}
+    (hg : LipschitzOnWith Kg g (closedBall 0 δ)) (hk : LipschitzOnWith Kk k (closedBall 0 η))
+    {y y' : Eᵤ}
+    (hy : y ∈ closedBall 0 δ ∧
+      (splitQuadraticFlow T (WithLp.toLp 2 (g y, y))).fst ∈ closedBall 0 η ∧
+      (splitQuadraticFlow T (WithLp.toLp 2 (g y, y))).snd =
+        k (splitQuadraticFlow T (WithLp.toLp 2 (g y, y))).fst)
+    (hy' : y' ∈ closedBall 0 δ ∧
+      (splitQuadraticFlow T' (WithLp.toLp 2 (g y', y'))).fst ∈ closedBall 0 η ∧
+      (splitQuadraticFlow T' (WithLp.toLp 2 (g y', y'))).snd =
+        k (splitQuadraticFlow T' (WithLp.toLp 2 (g y', y'))).fst)
+    (hT : 2 * (Kk * Kg) ≤ Real.exp (2 * T)) :
+    ‖y - y'‖ ≤ 2 * (Real.exp (-T) * Kk * (‖g 0‖ + Kg * δ) + (‖k 0‖ + Kk * η)) *
+      |Real.exp (-T) - Real.exp (-T')| := by
+  obtain ⟨hyδ, hyη, hyk⟩ := hy
+  obtain ⟨hy'δ, hy'η, hy'k⟩ := hy'
+  set l := Real.exp (-T)
+  set l' := Real.exp (-T')
+  have hl : 0 ≤ l := (Real.exp_pos _).le
+  rw [splitQuadraticFlow_snd_eq_iff] at hyk hy'k
+  simp only [splitQuadraticFlow_apply, WithLp.toLp_fst] at hyη hy'η
+  -- `y - y' = l • (k (l • g y) - k (l' • g y')) + (l - l') • k (l' • g y')`.
+  have hsplit : y - y' = l • (k (l • g y) - k (l' • g y')) + (l - l') • k (l' • g y') := by
+    conv_lhs => rw [hyk, hy'k]
+    rw [smul_sub, sub_smul]
+    abel
+  have hgy : l • g y - l' • g y' = l • (g y - g y') + (l - l') • g y' := by
+    rw [smul_sub, sub_smul]
+    abel
+  have hkdiff : ‖k (l • g y) - k (l' • g y')‖ ≤ Kk * ‖l • g y - l' • g y'‖ := by
+    simpa only [dist_eq_norm] using hk.dist_le_mul _ hyη _ hy'η
+  have hgdiff : ‖g y - g y'‖ ≤ Kg * ‖y - y'‖ := by
+    simpa only [dist_eq_norm] using hg.dist_le_mul _ hyδ _ hy'δ
+  have hgnorm : ‖g y'‖ ≤ ‖g 0‖ + Kg * δ := hg.norm_le_norm_zero_add_mul_of_mem_closedBall hy'δ
+  have hknorm : ‖k (l' • g y')‖ ≤ ‖k 0‖ + Kk * η :=
+    hk.norm_le_norm_zero_add_mul_of_mem_closedBall hy'η
+  -- Hence `‖y - y'‖ ≤ l² Kk Kg ‖y - y'‖ + |l - l'| (l Kk (‖g 0‖ + Kg δ) + ‖k 0‖ + Kk η)`.
+  have hgy' : ‖l • g y - l' • g y'‖ ≤ l * (Kg * ‖y - y'‖) + |l - l'| * (‖g 0‖ + Kg * δ) := by
+    rw [hgy]
+    refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+    · rw [norm_smul, Real.norm_of_nonneg hl]
+      exact mul_le_mul_of_nonneg_left hgdiff hl
+    · rw [norm_smul, Real.norm_eq_abs]
+      exact mul_le_mul_of_nonneg_left hgnorm (abs_nonneg _)
+  have hmain : ‖y - y'‖ ≤ l ^ 2 * (Kk * Kg) * ‖y - y'‖ +
+      |l - l'| * (l * Kk * (‖g 0‖ + Kg * δ) + (‖k 0‖ + Kk * η)) := by
+    calc ‖y - y'‖ ≤ l * (Kk * (l * (Kg * ‖y - y'‖) + |l - l'| * (‖g 0‖ + Kg * δ))) +
+          |l - l'| * (‖k 0‖ + Kk * η) := by
+          conv_lhs => rw [hsplit]
+          refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+          · rw [norm_smul, Real.norm_of_nonneg hl]
+            exact mul_le_mul_of_nonneg_left (hkdiff.trans
+              (mul_le_mul_of_nonneg_left hgy' Kk.coe_nonneg)) hl
+          · rw [norm_smul, Real.norm_eq_abs]
+            exact mul_le_mul_of_nonneg_left hknorm (abs_nonneg _)
+      _ = _ := by ring
+  -- The contraction factor `l² Kk Kg` is at most `1 / 2`.
+  have hl2 : l ^ 2 * (Kk * Kg) ≤ 1 / 2 := by
+    have he : l ^ 2 * Real.exp (2 * T) = 1 := by
+      rw [sq, ← Real.exp_add, ← Real.exp_add, show -T + -T + 2 * T = 0 by ring, Real.exp_zero]
+    nlinarith [sq_nonneg l, mul_le_mul_of_nonneg_left hT (sq_nonneg l)]
+  nlinarith [mul_le_mul_of_nonneg_right hl2 (norm_nonneg (y - y'))]
+
+/-- **Glued points depend continuously on the time.** Let `y ↦ (g y, y)` be a `Kg`-Lipschitz graph
+over the closed ball of radius `δ` of the expanding factor, and `x ↦ (x, k x)` a `Kk`-Lipschitz
+graph over the closed ball of radius `η` of the contracting factor. Let times `τ T` tend to `+∞`
+with `T`, continuously for all large `T`. If for all large `T` the point `(g (y T), y T)`, with
+`‖y T‖ ≤ δ`, is carried by the split hyperbolic flow in time `τ T` to a point of the graph of `k`
+over the ball of radius `η`, then `y` is continuous at every large `T`. -/
+theorem eventually_continuousAt_of_splitQuadraticFlow_snd_eq {δ η : ℝ} {Kg Kk : ℝ≥0}
+    {g : Eᵤ → Eₛ} {k : Eₛ → Eᵤ}
+    (hg : LipschitzOnWith Kg g (closedBall 0 δ)) (hk : LipschitzOnWith Kk k (closedBall 0 η))
+    {τ : ℝ → ℝ} (hτ : Tendsto τ atTop atTop) (hτc : ∀ᶠ T in atTop, ContinuousAt τ T)
+    {y : ℝ → Eᵤ}
+    (hy : ∀ᶠ T in atTop, y T ∈ closedBall 0 δ ∧
+      (splitQuadraticFlow (τ T) (WithLp.toLp 2 (g (y T), y T))).fst ∈ closedBall 0 η ∧
+      (splitQuadraticFlow (τ T) (WithLp.toLp 2 (g (y T), y T))).snd =
+        k (splitQuadraticFlow (τ T) (WithLp.toLp 2 (g (y T), y T))).fst) :
+    ∀ᶠ T in atTop, ContinuousAt y T := by
+  have hexp : ∀ᶠ T in atTop, 2 * (Kk * Kg) ≤ Real.exp (2 * τ T) :=
+    (Real.tendsto_exp_atTop.comp (hτ.const_mul_atTop two_pos)).eventually (eventually_ge_atTop _)
+  obtain ⟨T₀, hT₀⟩ := (hy.and hexp).exists_forall_of_atTop
+  filter_upwards [eventually_gt_atTop T₀, hτc] with T hT hτT
+  -- Near `T`, the glued point is within `C |e^{-τ T} - e^{-τ T'}|` of the one at `T`, which tends
+  -- to `0` by the continuity of `τ` at `T`.
+  set C := 2 * (Real.exp (-τ T) * Kk * (‖g 0‖ + Kg * δ) + (‖k 0‖ + Kk * η))
+  have hC : Tendsto (fun T' ↦ C * |Real.exp (-τ T) - Real.exp (-τ T')|) (𝓝 T) (𝓝 0) := by
+    have he : Tendsto (fun T' ↦ Real.exp (-τ T')) (𝓝 T) (𝓝 (Real.exp (-τ T))) :=
+      (Real.continuous_exp.comp continuous_neg).continuousAt.tendsto.comp hτT
+    simpa using ((tendsto_const_nhds (x := Real.exp (-τ T))).sub he).abs.const_mul C
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero_norm' ?_ hC)
+  filter_upwards [Ioi_mem_nhds hT] with T' hT'
+  rw [norm_norm, norm_sub_rev]
+  exact norm_sub_le_of_splitQuadraticFlow_snd_eq hg hk (hT₀ T hT.le).1 (hT₀ T' (le_of_lt hT')).1
+    (hT₀ T hT.le).2
 
 /-- **Orbits of a fixed length between two Lipschitz graphs are unique.** Let `z` and `z'` lie on
 a set which is a Lipschitz graph over the expanding factor, `‖z - z'‖ ≤ KA ‖z.snd - z'.snd‖`, and

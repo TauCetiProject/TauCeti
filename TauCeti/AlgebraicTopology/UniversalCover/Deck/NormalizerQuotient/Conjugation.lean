@@ -131,27 +131,6 @@ lemma normalizerQuotientConjEquiv_trans_mk_congr {G : Type*} [TopologicalSpace G
       (φ : deck p) : deck r).val x)
   simp [conjMulEquiv_apply_coe]
 
-/-- Inverse-conjugating a representative of the `h`-conjugated subgroup quotient gives the
-stated representative in the twice-mapped subgroup. -/
-lemma normalizerQuotientConjEquiv_symm_mk' (h : E ≃ₜ F) (hpq : ∀ e, q (h e) = p e)
-    (H : Subgroup (deck p)) (ψ : _root_.Subgroup.normalizer
-      ((H.map ((conjMulEquiv h hpq : deck p ≃* deck q) : deck p →* deck q)) :
-        Set (deck q))) :
-    normalizerQuotientConjEquiv h.symm (map_symm_eq_of_map_eq h hpq)
-        (H.map ((conjMulEquiv h hpq : deck p ≃* deck q) : deck p →* deck q))
-        (Subgroup.normalizerQuotientMk
-          (H.map ((conjMulEquiv h hpq : deck p ≃* deck q) : deck p →* deck q)) ψ) =
-      Subgroup.normalizerQuotientMk
-        ((H.map ((conjMulEquiv h hpq : deck p ≃* deck q) : deck p →* deck q)).map
-          ((conjMulEquiv h.symm (map_symm_eq_of_map_eq h hpq) : deck q ≃* deck p) :
-            deck q →* deck p))
-        (Subgroup.normalizerEquivMap
-          (H.map ((conjMulEquiv h hpq : deck p ≃* deck q) : deck p →* deck q))
-          (conjMulEquiv h.symm (map_symm_eq_of_map_eq h hpq)) ψ) := by
-  exact Subgroup.normalizerQuotientEquivMap_mk
-    (H.map ((conjMulEquiv h hpq : deck p ≃* deck q) : deck p →* deck q))
-    (conjMulEquiv h.symm (map_symm_eq_of_map_eq h hpq)) ψ
-
 /-- On underlying deck transformations, the normalizer representative in the target quotient
 is obtained by conjugation. -/
 lemma normalizerQuotientConjEquiv_mk_coe (h : E ≃ₜ F) (hpq : ∀ e, q (h e) = p e)

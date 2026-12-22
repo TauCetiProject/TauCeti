@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Analytic.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.Analysis.Calculus.ParametricIntegral
+import Mathlib.Analysis.Complex.CauchyIntegral
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Complex.OneAddOfRealMul
 import TauCeti.Analysis.Complex.SlitPlane
@@ -23,6 +27,9 @@ factors the difference of two such integrals through `m₁ - m₂`, and bounds t
 the Cauchy–Schwarz inequality. When `ν` has a finite second moment and `s |m|² ≤ Im m` for some
 `s > 0`, it bounds `Im m ∫ |t / (1 + t m)|² dν` by `s⁻¹ ∫ t² dν`.
 
+Off the real axis, `m ↦ ∫ t / (1 + t m) dν` is complex differentiable with derivative
+`-∫ (t / (1 + t m))² dν`, so it is analytic there.
+
 It also treats `z - y ∫ t / (1 + t m) dν`, the right side of Silverstein's equation
 `-m⁻¹ = z - y ∫ t / (1 + t m) dν` for the companion transform of a population covariance spectrum.
 Its imaginary part is `Im z + y Im m ∫ |t / (1 + t m)|² dν` for a finite measure. For any measure,
@@ -33,6 +40,9 @@ Its imaginary part is `Im z + y Im m ∫ |t / (1 + t m)|² dν` for a finite mea
 
 * `TauCeti.integrable_ofReal_div_one_add_ofReal_mul`,
   `TauCeti.memLp_norm_ofReal_div_one_add_ofReal_mul`: integrability of the kernel.
+* `TauCeti.hasDerivAt_integral_ofReal_div_one_add_ofReal_mul`,
+  `TauCeti.analyticOnNhd_integral_ofReal_div_one_add_ofReal_mul`: the derivative of the integral
+  in `m`, and its analyticity off the real axis.
 * `TauCeti.im_integral_ofReal_div_one_add_ofReal_mul`,
   `TauCeti.im_integral_ofReal_div_one_add_ofReal_mul_nonpos`,
   `TauCeti.im_mul_integral_sq_norm_ofReal_div_one_add_ofReal_mul_nonneg`: the imaginary part of
@@ -69,6 +79,52 @@ theorem memLp_norm_ofReal_div_one_add_ofReal_mul [IsFiniteMeasure ν] (hm : m.im
   MemLp.of_bound (integrable_ofReal_div_one_add_ofReal_mul hm).1.norm _
     (ae_of_all _ fun t ↦ by
       simpa using Complex.norm_ofReal_div_one_add_ofReal_mul_le hm t)
+
+/-- For a finite measure `ν` and `m` off the real axis, `m ↦ ∫ t / (1 + t m) dν(t)` is complex
+differentiable at `m`, with derivative `-∫ (t / (1 + t m))² dν(t)`. -/
+theorem hasDerivAt_integral_ofReal_div_one_add_ofReal_mul [IsFiniteMeasure ν] (hm : m.im ≠ 0) :
+    HasDerivAt (fun m ↦ ∫ t, (t : ℂ) / (1 + t * m) ∂ν)
+      (-∫ t, ((t : ℂ) / (1 + t * m)) ^ 2 ∂ν) m := by
+  -- On the neighbourhood `|Im x| > |Im m| / 2` of `m` the derivative of the kernel is bounded by
+  -- `(2 / |Im m|)²`.
+  set s : Set ℂ := {x | |m.im| / 2 < |x.im|}
+  have hs : s ∈ nhds m := (isOpen_lt continuous_const
+    (continuous_abs.comp Complex.continuous_im)).mem_nhds (half_lt_self (abs_pos.2 hm))
+  have hs0 {x : ℂ} (hx : x ∈ s) : x.im ≠ 0 :=
+    abs_pos.1 ((half_pos (abs_pos.2 hm)).trans hx)
+  have hne {x : ℂ} (hx : x.im ≠ 0) (t : ℝ) : (1 : ℂ) + t * x ≠ 0 :=
+    slitPlane_ne_zero (one_add_ofReal_mul_mem_slitPlane hx t)
+  rw [← integral_neg]
+  refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le
+    (F := fun x (t : ℝ) ↦ (t : ℂ) / (1 + t * x))
+    (F' := fun x (t : ℝ) ↦ -((t : ℂ) / (1 + t * x)) ^ 2)
+    (bound := fun _ ↦ (2 / |m.im|) ^ 2) hs
+    (Filter.eventually_of_mem hs fun x hx ↦
+      (integrable_ofReal_div_one_add_ofReal_mul (ν := ν) (hs0 hx)).1)
+    (integrable_ofReal_div_one_add_ofReal_mul hm)
+    ((integrable_ofReal_div_one_add_ofReal_mul (ν := ν) hm).1.pow 2).neg
+    (ae_of_all _ fun t x hx ↦ ?_) (integrable_const _)
+    (ae_of_all _ fun t x hx ↦ ?_)).2
+  · rw [norm_neg, norm_pow]
+    refine pow_le_pow_left₀ (norm_nonneg _)
+      ((Complex.norm_ofReal_div_one_add_ofReal_mul_le (hs0 hx) t).trans ?_) 2
+    have hx' : |m.im| / 2 < |x.im| := hx
+    rw [inv_le_iff_one_le_mul₀ (abs_pos.2 (hs0 hx)), div_mul_eq_mul_div,
+      le_div_iff₀ (abs_pos.2 hm), one_mul]
+    linarith
+  · have h1 : HasDerivAt (fun x : ℂ ↦ 1 + t * x) t x := by
+      simpa using ((hasDerivAt_id x).const_mul (t : ℂ)).const_add 1
+    refine ((hasDerivAt_const x (t : ℂ)).div h1 (hne (hs0 hx) t)).congr_deriv ?_
+    rw [div_pow]
+    ring
+
+/-- For a finite measure `ν`, `m ↦ ∫ t / (1 + t m) dν(t)` is analytic off the real axis. -/
+theorem analyticOnNhd_integral_ofReal_div_one_add_ofReal_mul [IsFiniteMeasure ν] :
+    AnalyticOnNhd ℂ (fun m ↦ ∫ t, (t : ℂ) / (1 + t * m) ∂ν) {m | m.im ≠ 0} :=
+  DifferentiableOn.analyticOnNhd
+    (fun _ hm ↦ (hasDerivAt_integral_ofReal_div_one_add_ofReal_mul hm).differentiableAt
+      |>.differentiableWithinAt)
+    (isOpen_ne_fun Complex.continuous_im continuous_const)
 
 /-- The imaginary part of `∫ t / (1 + t m) dν` is `-Im m ∫ |t / (1 + t m)|² dν`. -/
 theorem im_integral_ofReal_div_one_add_ofReal_mul [IsFiniteMeasure ν] (m : ℂ) :

@@ -24,6 +24,9 @@ This file collects reusable trace facts for field extensions.
 
 ## Main results
 
+* `TauCeti.Algebra.trace_eq_finrank_mul_normalizedTrace`: in a finite field extension of
+  characteristic zero, the trace is the degree times the normalized trace.
+
 * `NumberField.trace_eq_zero_of_sq_ratCast`: the number-field
   specialization saying that `x² ∈ ℚ`, `x ∉ ℚ` implies `Tr x = 0`.
 * `TauCeti.Algebra.trace_eq_zero_of_sq_algebraMap_of_not_mem_range`: the corresponding
@@ -39,6 +42,10 @@ This file collects reusable trace facts for field extensions.
   has some `y` with `Tr (x * y) ≠ 0`.
 * `TauCeti.trace_adjoin_simple_of_minpoly_mem_lifts`: field trace commutes with the descent of a
   simple extension when the minimal polynomial lifts to the smaller field.
+* `TauCeti.Algebra.normalizedTrace_eq_of_equiv_equiv`: normalized trace equivariance for commuting
+  field isomorphisms.
+* `IntermediateField.normalizedTrace_algEquiv_apply_of_map_le`: equivariance for automorphisms
+  preserving the target intermediate field.
 * `TauCeti.Algebra.normalizedTrace_normalizedTrace_of_le`: for intermediate fields `E ≤ F` of an
   algebraic extension, the normalized trace to `E` factors through the normalized trace to `F`.
 * `TauCeti.Algebra.normalizedTrace_eq_self_of_mem`: the normalized trace to an intermediate field
@@ -64,9 +71,65 @@ public section
 
 open Module Polynomial
 
+namespace TauCeti.Algebra
+
+open _root_.Algebra
+
+variable {K K' L L' : Type*} [Field K] [Field K'] [Field L] [Field L']
+  [Algebra K L] [Algebra K' L'] [CharZero K] [CharZero K']
+  [Algebra.IsIntegral K L] [Algebra.IsIntegral K' L']
+
+/-- The normalized trace is compatible with a pair of commuting field isomorphisms. -/
+theorem normalizedTrace_eq_of_equiv_equiv (f : K ≃+* K') (g : L ≃+* L')
+    (hcomp : (algebraMap K' L').comp f = (g : L →+* L').comp (algebraMap K L)) (x : L) :
+    normalizedTrace K' L' (g x) = f (normalizedTrace K L x) := by
+  rw [normalizedTrace_minpoly, normalizedTrace_minpoly, ← minpoly.map_eq_of_equiv_equiv hcomp,
+    Polynomial.natDegree_map_eq_of_injective f.injective, Polynomial.nextCoeff_map_eq]
+  simp [smul_eq_mul]
+
+end TauCeti.Algebra
+
+namespace IntermediateField
+
+open Algebra
+
+variable {K L : Type*} [Field K] [Field L] [Algebra K L] [CharZero K] [Algebra.IsAlgebraic K L]
+
+/-- The normalized trace to an algebraic intermediate field commutes with any automorphism
+mapping that field into itself, since its induced endomorphism is bijective. -/
+theorem normalizedTrace_algEquiv_apply_of_map_le (E : IntermediateField K L) (σ : L ≃ₐ[K] L)
+    (hE : E.map σ.toAlgHom ≤ E) (x : L) :
+    (normalizedTrace E L (σ x) : L) = σ (normalizedTrace E L x : L) := by
+  have hmem (y : E) : (σ.toAlgHom.comp E.val) y ∈ E.toSubalgebra :=
+    hE ((IntermediateField.map_mem_map E σ.toAlgHom).mpr y.property)
+  let g : E →ₐ[K] E := (σ.toAlgHom.comp E.val).codRestrict E.toSubalgebra hmem
+  let f : E ≃ₐ[K] E := AlgEquiv.ofBijective g (Algebra.IsAlgebraic.algHom_bijective g)
+  have hf (y : E) : (f y : L) = σ (y : L) := by
+    rw [AlgEquiv.ofBijective_apply]
+    have hg : (g y : L) = (σ.toAlgHom.comp E.val) y :=
+      AlgHom.coe_codRestrict _ _ hmem y
+    rw [hg, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, IntermediateField.coe_val]
+  have hcomp : (algebraMap E L).comp f.toRingEquiv =
+      (σ.toRingEquiv : L →+* L).comp (algebraMap E L) := by
+    ext y
+    simp only [RingHom.comp_apply, IntermediateField.algebraMap_apply, RingHom.coe_coe,
+      AlgEquiv.coe_toRingEquiv, hf]
+  have h := TauCeti.Algebra.normalizedTrace_eq_of_equiv_equiv f.toRingEquiv σ.toRingEquiv hcomp x
+  simpa only [AlgEquiv.coe_toRingEquiv, hf] using congrArg (fun y : E ↦ (y : L)) h
+
+end IntermediateField
+
 namespace TauCeti
 
 namespace Algebra
+
+/-- The trace in a finite extension of characteristic-zero fields is its degree times
+its normalized trace. -/
+theorem trace_eq_finrank_mul_normalizedTrace (K L : Type*) [Field K] [Field L]
+    [Algebra K L] [FiniteDimensional K L] [CharZero K] (x : L) :
+    Algebra.trace K L x = (finrank K L : K) * Algebra.normalizedTrace K L x := by
+  rw [Algebra.normalizedTrace_eq_of_finiteDimensional_apply, smul_eq_mul, ← mul_assoc,
+    mul_inv_cancel₀ (Nat.cast_ne_zero.mpr finrank_pos.ne'), one_mul]
 
 /-- In a field extension, an element outside the base field whose square lies in the
 base field has trace zero (in an infinite-dimensional extension, every trace is zero). -/

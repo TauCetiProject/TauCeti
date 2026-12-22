@@ -69,6 +69,8 @@ every place outside `A`, to the product `μ^p` of any left invariant measure `μ
   `∫_O ψ_F(t w) dμ(w)` is `1` if `t ∈ O` and `0` otherwise.
 * `TauCeti.readsAt_restrictAway`: forgetting the places of a finite set `S` reads `Sᶜ`; the away
   character `TauCeti.GlobalNumberFields.shiftedFiniteAdeleAddCharAway` is its `addChar`.
+* `TauCeti.readsAt_restrictAt`: the restriction `𝔸_f → ∏_{v ∈ S} K_v` to a finite set `S` reads
+  `S`, with the integers `∏_{v ∈ S} 𝒪_v` and extension by zero as section.
 
 ## Attribution
 
@@ -86,6 +88,10 @@ in `src/Lib/Weil/MixedModel/Slices.lean`, and `TauCeti.ReadsAt.setIntegral_addCh
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean); here the measure on `F` is any left
 invariant measure giving `O` mass one, and `Φ` is a function on vectors.
+`TauCeti.readsAt_restrictAt` is adapted from `New.Exchange.SplitTameChar.readsAt` in
+`src/Lib/ClassField/HeckeCharacter/SplitTameCharacters.lean` of the same repository and commit;
+there `S` is the set of ramified places of a split tame character, and the map and its section are
+`New.evalPlaces` and `New.adeleOfLocal`.
 -/
 
 public section
@@ -368,12 +374,28 @@ theorem extendByZero_restrictAway (x : FiniteAdeleRing R K) :
     extendByZero hS (restrictAway K S x) = indicatorOne Sᶜ * x := by
   rw [extendByZero_apply, awayEquiv_symm_zero_restrictAway]
 
+/-- Extending by zero the restriction to a finite set `S` multiplies by `e_S`. -/
+theorem extendByZeroAt_restrictAt (x : FiniteAdeleRing R K) :
+    extendByZeroAt hS (restrictAt K S x) = indicatorOne S * x :=
+  ext K fun v ↦ by by_cases hv : v ∈ S <;> simp [hv]
+
 end IsDedekindDomain.FiniteAdeleRing
 
 namespace TauCeti
 
 variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] {S : Set (HeightOneSpectrum R)} (hS : S.Finite)
+
+include hS in
+/-- The restriction to the completions at a finite set `S` reads `S`, with the integers
+`∏_{v ∈ S} 𝒪_v` and extension by zero as section. -/
+theorem readsAt_restrictAt : ReadsAt (piIntegers K S) S (restrictAt K S) where
+  mem_iff x := by
+    rw [mem_piIntegers, indicatorOne_mul_mem_integralAdeles_iff]
+    simp
+  continuous := continuous_restrictAt K S
+  exists_section := ⟨(extendByZeroAt hS).toAddMonoidHom, continuous_extendByZeroAt hS,
+    restrictAt_extendByZeroAt hS, extendByZeroAt_restrictAt hS⟩
 
 include hS in
 /-- Forgetting the places of a finite set `S` reads the places outside `S`, with extension by zero

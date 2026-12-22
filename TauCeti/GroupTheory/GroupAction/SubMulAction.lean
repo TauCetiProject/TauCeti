@@ -30,7 +30,8 @@ consists of the points that some group element carries into `s`
 (`SubMulAction.toClosure`).
 
 An action on an invariant subset is pretransitive exactly when any element of the subset is
-carried to any other (`SubMulAction.isPretransitive_iff`).
+carried to any other (`SubMulAction.isPretransitive_iff`), in which case the orbit of any element
+of the subset is the subset itself (`SubMulAction.orbit_eq_coe`).
 
 The complement of a point fixed by a left-cancellative action (in particular, a group action) is
 invariant: `SubMulAction.complFixedPoint`, with underlying set `{a}ᶜ`
@@ -39,19 +40,30 @@ Mathlib's `SubMulAction.ofStabilizer` (`SubMulAction.complFixedPoint_stabilizer`
 elements of a monoid on which a group acts by automorphisms, and the nonzero elements of an
 additive monoid on which a group acts by additive automorphisms; for the units of a monoid the
 latter is `Units.nonZeroSubMul` (`SubMulAction.complFixedPoint_units_zero`).
-Mathlib has no membership lemma for `Units.nonZeroSubMul R M`: it is `Units.mem_nonZeroSubMul`
-here, and its cardinality is `Nat.card M - 1` (`Units.natCard_nonZeroSubMul`).
+Mathlib has no membership or coercion lemma for `Units.nonZeroSubMul R M`: they are
+`Units.mem_nonZeroSubMul` and `Units.coe_nonZeroSubMul` here, and its cardinality is
+`Nat.card M - 1` (`Units.natCard_nonZeroSubMul`).
 
 Restricting a faithful left-cancellative action to the complement of a fixed point preserves
 faithfulness (`SubMulAction.complFixedPoint.faithfulSMul`): its elements are determined by their
 values away from the fixed point, since they all fix it. In particular, the stabilizer of a point
 `a` in a faithful group action acts faithfully on `SubMulAction.ofStabilizer G a`
-(`SubMulAction.ofStabilizer.faithfulSMul`).
+(`SubMulAction.ofStabilizer.faithfulSMul`), and a faithful distributive action of `Rˣ` remains
+faithful on `Units.nonZeroSubMul R M` (`Units.nonZeroSubMul.faithfulSMul`).
 
 For a subgroup `H` of `G` and an `H`-invariant subset `S` of `X`, the stabilizer in `H` of a point
 of `S` is the pullback of its stabilizer in `G` (`SubMulAction.stabilizer_eq_subgroupOf`). When
 the stabilizer in `G` lies in `H`, it is trivial in `H` exactly when it is trivial in `G`
 (`SubMulAction.stabilizer_eq_bot_iff`).
+
+The points fixed by the whole acting monoid form an invariant subset,
+`SubMulAction.fixedPoints M α`, with underlying set Mathlib's `MulAction.fixedPoints M α`
+(`SubMulAction.coe_fixedPoints`), on which `M` acts trivially
+(`SubMulAction.fixedPoints.smul_eq_self`). Its inclusion is then an equivariant map from a space
+with trivial action, as for the fixed locus of a torus action in equivariant cohomology.
+Mathlib's `fixedPointsSubMulOfNormal` does the same for the fixed points of a normal subgroup `H` of
+a group `G`, as a sub-`G`-action; for `H = ⊤` its carrier is `fixedPoints (⊤ : Subgroup G) α`
+rather than `fixedPoints G α`, and it needs a group.
 -/
 
 public section
@@ -179,6 +191,15 @@ theorem isPretransitive_iff {R M : Type*} [SMul R M] {p : SubMulAction R M} :
     fun h ↦ ⟨fun x y ↦ (h x y x.property y.property).imp fun _ hr ↦
       Subtype.ext (by simpa only [val_smul] using hr)⟩⟩
 
+/-- If `R` acts pretransitively on an invariant subset `p`, then the `R`-orbit of any element of
+`p` is `p` itself. -/
+@[to_additive /-- If `R` acts pretransitively on an additive invariant subset `p`, then the
+`R`-orbit of any element of `p` is `p` itself. -/]
+theorem orbit_eq_coe {R M : Type*} [Monoid R] [MulAction R M] {p : SubMulAction R M}
+    [MulAction.IsPretransitive R p] {x : M} (hx : x ∈ p) :
+    MulAction.orbit R x = (p : Set M) := by
+  rw [← val_image_orbit (⟨x, hx⟩ : p), MulAction.orbit_eq_univ, Set.image_univ, Subtype.range_coe]
+
 end Pretransitive
 
 section ComplFixedPoint
@@ -279,6 +300,36 @@ theorem stabilizer_eq_bot_iff {s : S} (hle : stabilizer G (s : X) ≤ H) :
 
 end Stabilizer
 
+section FixedPoints
+
+variable (M α : Type*) [Monoid M] [MulAction M α]
+
+/-- The points of `α` fixed by every element of `M`, Mathlib's `MulAction.fixedPoints M α`, as an
+invariant subset. The induced action on it is trivial (`SubMulAction.fixedPoints.smul_eq_self`). -/
+@[to_additive /-- The points of `α` fixed by every element of `M`, Mathlib's
+`AddAction.fixedPoints M α`, as an invariant subset. The induced action on it is trivial
+(`SubAddAction.fixedPoints.vadd_eq_self`). -/]
+def fixedPoints : SubMulAction M α where
+  carrier := MulAction.fixedPoints M α
+  smul_mem' g a ha h := by rw [ha g]; exact ha h
+
+@[to_additive (attr := simp, norm_cast)]
+theorem coe_fixedPoints : (fixedPoints M α : Set α) = MulAction.fixedPoints M α :=
+  (rfl)
+
+variable {M α} in
+@[to_additive (attr := simp)]
+theorem mem_fixedPoints {a : α} : a ∈ fixedPoints M α ↔ ∀ m : M, m • a = a :=
+  Iff.rfl
+
+variable {M α} in
+/-- `M` acts trivially on its fixed points. -/
+@[to_additive (attr := simp) /-- `M` acts trivially on its fixed points. -/]
+theorem fixedPoints.smul_eq_self (m : M) (a : fixedPoints M α) : m • a = a :=
+  Subtype.ext (a.property m)
+
+end FixedPoints
+
 end SubMulAction
 
 namespace Units
@@ -291,11 +342,22 @@ theorem mem_nonZeroSubMul {x : M} : x ∈ nonZeroSubMul R M ↔ x ≠ 0 :=
   Iff.rfl
 
 variable (R M) in
+/-- The underlying set of `Units.nonZeroSubMul R M` is `{0}ᶜ`. -/
+@[simp, norm_cast]
+theorem coe_nonZeroSubMul : (nonZeroSubMul R M : Set M) = {0}ᶜ :=
+  Set.ext fun _ ↦ mem_nonZeroSubMul
+
+/-- A faithful distributive action of the units of a monoid remains faithful on the nonzero
+elements. -/
+instance nonZeroSubMul.faithfulSMul [FaithfulSMul Rˣ M] :
+    FaithfulSMul Rˣ (nonZeroSubMul R M) :=
+  SubMulAction.complFixedPoint_units_zero R M ▸ SubMulAction.complFixedPoint.faithfulSMul
+
+variable (R M) in
 /-- **The number of nonzero elements** of `M` is `Nat.card M - 1`. When `M` is infinite both sides
 are `0`. -/
 theorem natCard_nonZeroSubMul : Nat.card (nonZeroSubMul R M) = Nat.card M - 1 := by
-  have h : (nonZeroSubMul R M : Set M) = {0}ᶜ := Set.ext fun _ ↦ mem_nonZeroSubMul
-  rw [← Set.ncard_singleton (0 : M), ← Set.ncard_compl {0}, ← SetLike.coe_sort_coe, h,
-    Nat.card_coe_set_eq]
+  rw [← Set.ncard_singleton (0 : M), ← Set.ncard_compl {0}, ← SetLike.coe_sort_coe,
+    coe_nonZeroSubMul, Nat.card_coe_set_eq]
 
 end Units

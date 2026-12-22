@@ -507,7 +507,7 @@ noncomputable def besselSubgroupCoordinate :
     f.besselUnipotent ⋊[f.besselAction] HW.form.isometryGroup →* Multiplicative K :=
   SemidirectProduct.lift f.besselCoordinate 1 fun g ↦ MonoidHom.ext fun n ↦ by
     simp only [MonoidHom.coe_comp, Function.comp_apply, MulEquiv.coe_toMonoidHom,
-      MonoidHom.one_apply, map_one, besselCoordinate_besselAction, MulAut.one_apply]
+      one_apply, map_one, besselCoordinate_besselAction, MulAut.one_apply]
 
 /-- The coordinate of `(n, g)` is `b(n)`. -/
 @[simp]

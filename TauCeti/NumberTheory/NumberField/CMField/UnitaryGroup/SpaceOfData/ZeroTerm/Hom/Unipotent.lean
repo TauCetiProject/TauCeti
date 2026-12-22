@@ -10,21 +10,22 @@ import TauCeti.Algebra.Ring.Invertible
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.UnipotentPhase
 
 /-!
-# The translated lift in the unipotent action on matrix slices
+# The unipotent law of the matrix slices of `Hom(V, T)`
 
 In the mixed model of Hom(V, T), the lift of a matrix X is X times the coordinate map
 along the isotropic frame. Moving a unipotent element across the Heisenberg operator multiplies this
-lift on the right by the unipotent matrix. The remaining calculation in the zero term is
-`TauCeti.IsotropicSplitting.homSlice_zero_dataHeisenbergRep_unipotent`. It evaluates the
-translated lift using `TauCeti.IsotropicSplitting.homSlice_dataHeisenbergRep` and
-`TauCeti.IsotropicSplitting.map_trace_unipotent_slice`. Invariance of the zero term under
-the pair Weil action is a separate step.
+lift on the right by the unipotent matrix.
+`TauCeti.IsotropicSplitting.homSlice_zero_dataHeisenbergRep_unipotent` evaluates the zero slice of
+the translated lift using `TauCeti.IsotropicSplitting.homSlice_dataHeisenbergRep` and
+`TauCeti.IsotropicSplitting.map_trace_unipotent_slice`.
+`TauCeti.IsotropicSplitting.homSlice_pairWeilRep_adelicUnipotent` combines it with the invariance
+of the zero term under the unipotent elements to give the unipotent law of the matrix slices,
+`(ω_{a,b}(n(c, z), 1) f)[X] = ψ(½ tr(z X* ε′ X)) · ϱ(X c* ε₀) f[X]`.
 
-This is the translated-lift calculation in `New.Space.Splitting.homSlice_radicalElement`
-in `src/Lib/Weil/DualPair/MixedModel.lean` of the community Riemann Hypothesis repository
+This is `New.Space.Splitting.homSlice_radicalElement` in `src/Lib/Weil/DualPair/MixedModel.lean`
+of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6`, Apache 2.0,
-descended from https://github.com/lsernau/grh-lean). Here only the zero slice of the
-translated lift is evaluated.
+descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -129,6 +130,45 @@ theorem homSlice_zero_dataHeisenbergRep_unipotent
   simp only [Matrix.mul_one] at h₂
   exact congrArg₂ (· * ·) (congrArg (fun z : Circle ↦ (z : ℂ)) h₁)
     (congrArg (fun z : Circle ↦ (z : ℂ)) h₂)
+
+section PairAction
+
+open HeckeCharacter
+
+variable {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
+  (a b : normOneAutomorphicCharacters E)
+
+include hθ hθ₀ in
+/-- **The unipotent law of the matrix slices of `Hom(V, T)`**: for the adelic unipotent element
+`n(c, z)` of `D` for the unit `j` of the Weil data,
+`(ω_{a,b}(n(c, z), 1) f)[X] = ψ(½ tr(z X* ε′ X)) · ϱ(X c* ε₀) f[X]`, where `ψ` is the standard
+character `ψ_∞ ψ_f` of the adeles, `ε′ = diag(s′)` and `ε₀ = diag(s₀)` at the infinite places and
+`ε′ = ε₀ = 1` at the finite places. Here `θ` is invariant under the rational vectors of
+`Hom(V, T)`, `θ₀` is a theta functional of `Hom(V₀, T)` for a finite right-invariant measure on its
+core quotient, `μ` is a right-invariant measure on `𝔸^{n′ × p} / E^{n′ × p}` and `E` contains
+primitive fourth and seventh roots of unity. -/
+theorem homSlice_pairWeilRep_adelicUnipotent
+    (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
+    (z : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
+    (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E])
+    (f : W.spaceOfData (pairSigns s' s)) :
+    D.homSlice T W μ θ θ₀ X (W.pairWeilRep s s' a b h₄ h₇
+        (D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j c z, 1) f) =
+      ((infiniteAdeleAddChar E (⅟2 * (z.1 * (X.1ᴴ *
+          diagonal (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) * X.1)).trace) : ℂ) *
+        (finiteAdeleAddChar E (⅟2 * (z.2 * (X.2ᴴ * X.2)).trace) : ℂ)) •
+        W.dataHeisenbergRep (pairSigns s' s₀) (adelicUncurry E n' n₀
+          (X.1 * c.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)), X.2 * c.2ᴴ))
+          (D.homSlice T W μ θ θ₀ X f) := by
+  -- Move the pair action across the Heisenberg operator, drop it from the zero term, and evaluate
+  -- the zero slice of the translated lift.
+  rw [homSlice_pairWeilRep, zeroTerm_homSource_pairWeilRep_adelicUnipotent D T W μ hθ h₄ h₇ hθ₀ a b
+    (j := Units.mk0 W.j W.j_ne_zero) W.star_j, ← homSlice_zero,
+    ← D.homSlice_zero_dataHeisenbergRep_unipotent T W μ hθ hθ₀ X c z f]
+  simp only [OneMemClass.coe_one, Prod.fst_one, Prod.snd_one, inv_one, Units.val_one,
+    Matrix.one_mul, ← infiniteSplitting_kCoord, ← finiteSplitting_kCoord]
+
+end PairAction
 
 end IsotropicSplitting
 

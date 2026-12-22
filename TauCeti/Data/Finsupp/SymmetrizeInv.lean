@@ -77,7 +77,7 @@ theorem mem_support_symmetrizeInv {w : ι →₀ ℝ} (hw : 0 ≤ w) (i : ι) :
   have hn (j : ι) : 0 ≤ w j := by simpa using Finsupp.le_def.mp hw j
   have htwo : (2 : ℝ) ≠ 0 := by norm_num
   simp only [mem_support_iff, symmetrizeInv_apply, div_ne_zero_iff, htwo, not_false_eq_true,
-    and_true, ne_eq, add_eq_zero_iff_of_nonneg (hn i) (hn i⁻¹), not_and_or]
+    and_true, ne_eq, add_eq_zero_iff_of_nonneg_left (hn i) (hn i⁻¹), not_and_or]
 
 /-- A sum with symmetrized weights equals the original weighted sum of the averaged observable.
 This does not require sign conditions on the weights. -/

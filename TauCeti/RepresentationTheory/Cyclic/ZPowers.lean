@@ -116,7 +116,7 @@ instance isTrivial_zpowersRepresentation_refl :
     (AddEquiv.refl A).zpowersRepresentation.IsTrivial where
   out n := by
     rw [show (AddEquiv.refl A).zpowersRepresentation = 1 from MonoidHom.ext_mint (by ext; simp),
-      MonoidHom.one_apply, Module.End.one_eq_id]
+      one_apply, Module.End.one_eq_id]
 
 /-- The coinvariant kernel of `τ.zpowersRepresentation` is the range of `τ - 1`. -/
 theorem coinvariantsKer_zpowersRepresentation :

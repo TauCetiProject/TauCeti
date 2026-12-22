@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.AlgebraicGeometry.Modules.GenericSections
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.LocalTriviality
 public import TauCeti.AlgebraicGeometry.Modules.RationalFunctions
@@ -111,41 +112,10 @@ theorem mem_range_genericPoint_germ_iff (L : InvertibleSheaf X) {U : X.Opens}
     q ∈ Set.range (L.obj.presheaf.germ U (genericPoint X) (Scheme.genericPoint_mem U)) ↔
       ∀ x ∈ U, q ∈ Set.range
         (L.obj.presheaf.stalkSpecializes ((genericPoint_spec X).specializes (Set.mem_univ x))) := by
-  constructor
-  · rintro ⟨s, rfl⟩ x hx
-    refine ⟨L.obj.presheaf.germ U x hx s, ?_⟩
-    exact ConcreteCategory.congr_hom (L.obj.presheaf.germ_stalkSpecializes hx _) s
-  · intro hq
-    -- Represent each local preimage by a section on a neighbourhood inside `U`.
-    have hlocal : ∀ x : U, ∃ V : X.Opens, ∃ hx : (x : X) ∈ V, ∃ _ : V ≤ U,
-        ∃ s : Γ(L.obj, V),
-          L.obj.presheaf.germ V (genericPoint X)
-            (((genericPoint_spec X).specializes (Set.mem_univ (x : X))).mem_open V.isOpen hx) s =
-              q := by
-      intro x
-      obtain ⟨t, ht⟩ := hq x x.property
-      obtain ⟨V, hVU, hx, s, rfl⟩ := L.obj.presheaf.exists_le_germ_eq t x.property
-      refine ⟨V, hx, hVU, s, ?_⟩
-      exact (ConcreteCategory.congr_hom (L.obj.presheaf.germ_stalkSpecializes hx _) s).symm.trans ht
-    choose V hx hVU s hs using hlocal
-    have hne : ∀ x : U, Nonempty (V x) := fun x ↦ ⟨⟨x, hx x⟩⟩
-    -- All local sections have the same generic germ, so they agree on overlaps.
-    have hcompat : TopCat.Presheaf.IsCompatible L.obj.presheaf V s := by
-      intro x y
-      have : Nonempty (V x ⊓ V y : X.Opens) :=
-        ⟨⟨genericPoint X, @Scheme.genericPoint_mem X _ (V x) (hne x),
-          @Scheme.genericPoint_mem X _ (V y) (hne y)⟩⟩
-      apply L.germ_injective_of_isIntegral (genericPoint X) (Scheme.genericPoint_mem _)
-      rw [L.obj.presheaf.germ_res_apply, L.obj.presheaf.germ_res_apply]
-      exact (hs x).trans (hs y).symm
-    obtain ⟨a, ha, -⟩ :=
-      TopCat.Sheaf.existsUnique_gluing'
-        (⟨L.obj.presheaf, L.obj.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X)
-        V U (fun x ↦ homOfLE (hVU x))
-        (fun x hxU ↦ Opens.mem_iSup.mpr ⟨⟨x, hxU⟩, hx ⟨x, hxU⟩⟩) s hcompat
-    obtain ⟨x⟩ := ‹Nonempty U›
-    refine ⟨a, ?_⟩
-    have hres : L.obj.presheaf.map (homOfLE (hVU x)).op a = s x := ha x
-    rw [← hs x, ← hres, L.obj.presheaf.germ_res_apply]
+  exact L.obj.mem_range_sections_iff_forall_mem_range_stalk
+    (fun V _ ↦ L.obj.presheaf.germ V (genericPoint X) (Scheme.genericPoint_mem V))
+    (fun x ↦ L.obj.presheaf.stalkSpecializes ((genericPoint_spec X).specializes (Set.mem_univ x)))
+    (fun V _ ↦ L.germ_injective_of_isIntegral (genericPoint X) (Scheme.genericPoint_mem V))
+    (fun _ _ _ hx s ↦ ConcreteCategory.congr_hom (L.obj.presheaf.germ_stalkSpecializes hx _) s) q
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

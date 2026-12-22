@@ -50,6 +50,8 @@ and `K^ι`:
 * `TauCeti.GlobalNumberFields.mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar_eq_one`:
   the same self-duality for adelic matrices given by their archimedean and finite components,
   through the trace pairing `TauCeti.GlobalNumberFields.matrixProdTracePairing`.
+* `TauCeti.GlobalNumberFields.trace_map_mul_eq_prodEquiv`: the trace pairing of a rational matrix
+  with an adelic matrix has components `tr(L x_∞)` and `tr(L x_f)`.
 
 The statements follow `New.isCovolOneLattice_ratMatrices`, `New.finite_setOf_map_toAdele_mem`
 (`src/Lib/Adelic/Adeles/AdditiveCharacter.lean`) and `New.isDualFamily_ratMatrices`
@@ -270,7 +272,7 @@ theorem continuous_matrixProdTracePairing (R : Matrix n m K) :
 theorem matrixProdTracePairing_zero : matrixProdTracePairing (0 : Matrix n m K) = 0 := by
   refine AddMonoidHom.ext fun x ↦ ?_
   simp only [matrixProdTracePairing_apply, Matrix.map_zero _ (map_zero _), Matrix.zero_mul,
-    trace_zero, AddMonoidHom.zero_apply, ← Prod.zero_eq_mk]
+    trace_zero, zero_apply, ← Prod.zero_eq_mk]
 
 /-- The pairing is additive in the rational matrix. -/
 theorem matrixProdTracePairing_add (R S : Matrix n m K)
@@ -323,5 +325,17 @@ theorem mem_principalMatrixProdSubgroup_iff_forall_adeleAddChar_eq_one
   · simpa [AdeleRing.algebraMap_snd_def, X] using congrArg Prod.snd (hq i j)
 
 end Prod
+
+/-- The trace pairing of a rational `n × m` matrix `L` with an adelic `m × n` matrix `x` has
+archimedean and finite components `tr(L x_∞)` and `tr(L x_f)`. -/
+theorem trace_map_mul_eq_prodEquiv [Fintype m] [Fintype n] (L : Matrix n m K)
+    (x : Matrix m n 𝔸[K]) :
+    (L.map (algebraMap K 𝔸[K]) * x).trace =
+      ((L.map (algebraMap K _) * (Matrix.prodEquiv m n (InfiniteAdeleRing K) 𝔸ᶠ[K] x).1).trace,
+        (L.map (algebraMap K _) * (Matrix.prodEquiv m n (InfiniteAdeleRing K) 𝔸ᶠ[K] x).2).trace) :=
+  Prod.ext (by simp [Matrix.trace, Matrix.mul_apply, AdeleRing.fst_sum, AdeleRing.fst_mul,
+      AdeleRing.algebraMap_fst_def])
+    (by simp [Matrix.trace, Matrix.mul_apply, AdeleRing.snd_sum, AdeleRing.snd_mul,
+      AdeleRing.algebraMap_snd_def])
 
 end TauCeti.GlobalNumberFields

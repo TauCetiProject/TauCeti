@@ -60,7 +60,9 @@ eigenvalues `(a, b)` from the factorisation `(X - a)(X - b)`, and
 The sorted eigenvalues sum to the real part of the trace
 (`Matrix.IsHermitian.sum_eigenvalues₀_eq_re_trace`), their `m`-th powers sum to the real part of
 `tr(Aᵐ)` (`Matrix.IsHermitian.sum_eigenvalues₀_pow_eq_re_trace_pow`), their product is the
-determinant (`Matrix.IsHermitian.det_eq_prod_eigenvalues₀`), and shifting `A` by `t • 1` shifts
+determinant (`Matrix.IsHermitian.det_eq_prod_eigenvalues₀`), for a real symmetric matrix
+the number of them at least `a` is the number of roots of the characteristic polynomial at least
+`a` (`Matrix.IsHermitian.countP_roots_charpoly_eq_card`), and shifting `A` by `t • 1` shifts
 each of them by `t` (`Matrix.IsHermitian.eigenvalues₀_add_smul_one`). In general the eigenvalue
 list of a real diagonal matrix is its diagonal sorted decreasingly
 (`Matrix.IsHermitian.eigenvalues₀_diagonal_eq_comp_sortDesc`). An orthonormal eigenbasis can be
@@ -362,6 +364,14 @@ theorem IsHermitian.charpoly_eq_prod_eigenvalues₀ (hA : A.IsHermitian) :
     A.charpoly = ∏ k, (X - C (hA.eigenvalues₀ k : 𝕜)) := by
   rw [hA.charpoly_eq]
   exact hA.prod_comp_eigenvalues fun x ↦ X - C (x : 𝕜)
+
+/-- For a real symmetric matrix, the number of roots of the characteristic polynomial at least
+`a`, counted with multiplicity, is the number of sorted eigenvalues at least `a`. -/
+theorem IsHermitian.countP_roots_charpoly_eq_card {S : Matrix ι ι ℝ} (hS : S.IsHermitian)
+    (a : ℝ) :
+    S.charpoly.roots.countP (a ≤ ·) = (Finset.univ.filter (a ≤ hS.eigenvalues₀ ·)).card := by
+  rw [hS.roots_charpoly_eq_eigenvalues₀, Multiset.countP_map, Finset.card_def, Finset.filter_val]
+  simp
 
 open Polynomial in
 /-- A real symmetric matrix `S` has the same sorted eigenvalues as its image over `𝕜`: the

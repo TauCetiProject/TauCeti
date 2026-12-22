@@ -375,7 +375,7 @@ theorem cyclotomicTowerCharacter_mem_unitsPrincipal {n : ℕ}
     cyclotomicTowerCharacter p K L σ ∈ unitsPrincipal p n := by
   -- A trivial character, as when `L` lacks some `p`-power root of unity, is `≡ 1 mod p ^ n`.
   by_cases h : cyclotomicTowerCharacter p K L = 1
-  · rw [h, MonoidHom.one_apply]
+  · rw [h, one_apply]
     exact (unitsPrincipal p n).one_mem
   have := hasEnoughRootsOfUnity_of_cyclotomicTowerCharacter_ne_one h
   exact (range_cyclotomicTowerCharacter_le_unitsPrincipal_iff p K L n).mpr hmu ⟨σ, rfl⟩
