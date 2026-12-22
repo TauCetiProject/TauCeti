@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Group.AddChar.Bilinear
-public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.DegreeWeight
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Basic
 
 /-!
@@ -28,16 +28,14 @@ enters the pairing of the two Borel halves.
 
 ## Main definitions
 
-* `TauCeti.CartanDatum.positiveRootSum`: the map `ν ↦ ∑ᵢ νᵢ αᵢ` from `Q⁺` to `X`.
 * `TauCeti.BraidingBicharacter`: the bicharacters of `X` with the given values on `Q × X` and
   `X × Q`.
 * `TauCeti.BraidingBicharacter.ofRoot`: the bicharacter `s^B(μ, λ)`.
 
 ## Main results
 
-* `TauCeti.CartanDatum.positiveRootSum_injective`: `Q⁺` embeds in `X`.
-* `TauCeti.BraidingBicharacter.map_positiveRootSum_left`,
-  `TauCeti.BraidingBicharacter.map_positiveRootSum_right`: the values at `∑ᵢ νᵢ αᵢ`.
+* `TauCeti.BraidingBicharacter.map_degreeWeight_left`,
+  `TauCeti.BraidingBicharacter.map_degreeWeight_right`: the values at `∑ᵢ νᵢ αᵢ`.
 
 ## References
 
@@ -50,33 +48,6 @@ public section
 open LaurentPolynomial
 
 namespace TauCeti
-
-namespace CartanDatum
-
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
-
-/-- The element `∑ᵢ νᵢ αᵢ` of `X`, for `ν` in `Q⁺`. -/
-noncomputable def positiveRootSum : (ι →₀ ℕ) →+ X :=
-  (Finsupp.linearCombination ℤ D.root).toAddMonoidHom.comp
-    (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ))
-
-/-- `positiveRootSum` as a linear combination of the simple roots. -/
-theorem positiveRootSum_apply (ν : ι →₀ ℕ) : D.positiveRootSum ν =
-    Finsupp.linearCombination ℤ D.root
-      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) := (rfl)
-
-/-- `positiveRootSum` sends `n εᵢ` to `n αᵢ`. -/
-@[simp]
-theorem positiveRootSum_single (i : ι) (n : ℕ) :
-    D.positiveRootSum (Finsupp.single i n) = n • D.root i := by
-  simp [positiveRootSum_apply]
-
-/-- An element of `Q⁺` is determined by its image in `X`. -/
-theorem positiveRootSum_injective : Function.Injective D.positiveRootSum :=
-  Function.Injective.comp (g := Finsupp.linearCombination ℤ D.root) D.linearIndependent_root
-    (Finsupp.mapRange_injective _ Nat.cast_zero Nat.cast_injective)
-
-end CartanDatum
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
 
@@ -135,43 +106,39 @@ theorem map_sub_right (μ ν ν' : X) : β μ (ν - ν') = β μ ν / β μ ν' 
   rw [eq_div_iff_mul_eq', ← map_add_right, sub_add_cancel]
 
 /-- The values of `β` on `Q⁺ × X` are forced. -/
-theorem map_positiveRootSum_left (ν : ι →₀ ℕ) (μ : X) :
-    β (D.positiveRootSum ν) μ = laurentParameterUnit k ^ D.pairing μ (D.degreeTorus ν) := by
+theorem map_degreeWeight_left (ν : ι →₀ ℕ) (μ : X) :
+    β (D.degreeWeight ν) μ = laurentParameterUnit k ^ D.pairing μ (D.degreeTorus ν) := by
   have hn (i : ι) (n : ℕ) : β (n • D.root i) μ =
       laurentParameterUnit k ^ D.pairing μ (n • D.simpleTorus i) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [succ_nsmul, map_add_left, ih, β.map_root_left, succ_nsmul, map_add, zpow_add]
+    rw [AddChar.map_nsmul_eq_pow, pow_apply, β.map_root_left, map_nsmul, nsmul_eq_mul, mul_comm,
+      zpow_mul, zpow_natCast]
   induction ν using Finsupp.induction_linear with
   | zero => simp
   | add ν ν' h h' => rw [map_add, map_add_left, h, h', D.degreeTorus_add, map_add, zpow_add]
-  | single i n => rw [D.positiveRootSum_single, D.degreeTorus_single, hn]
+  | single i n => rw [D.degreeWeight_single, D.degreeTorus_single, hn]
 
 /-- The values of `β` on `X × Q⁺` are forced. -/
-theorem map_positiveRootSum_right (ν : ι →₀ ℕ) (μ : X) :
-    β μ (D.positiveRootSum ν) = laurentParameterUnit k ^ D.pairing μ (D.degreeTorus ν) := by
+theorem map_degreeWeight_right (ν : ι →₀ ℕ) (μ : X) :
+    β μ (D.degreeWeight ν) = laurentParameterUnit k ^ D.pairing μ (D.degreeTorus ν) := by
   have hn (i : ι) (n : ℕ) : β μ (n • D.root i) =
       laurentParameterUnit k ^ D.pairing μ (n • D.simpleTorus i) := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [succ_nsmul, map_add_right, ih, β.map_root_right, succ_nsmul, map_add, zpow_add]
+    rw [AddChar.map_nsmul_eq_pow, β.map_root_right, map_nsmul, nsmul_eq_mul, mul_comm,
+      zpow_mul, zpow_natCast]
   induction ν using Finsupp.induction_linear with
   | zero => simp
   | add ν ν' h h' => rw [map_add, map_add_right, h, h', D.degreeTorus_add, map_add, zpow_add]
-  | single i n => rw [D.positiveRootSum_single, D.degreeTorus_single, hn]
+  | single i n => rw [D.degreeWeight_single, D.degreeTorus_single, hn]
 
 /-- The value at `(n αᵢ, μ)`. -/
 theorem map_nsmul_root_left (i : ι) (n : ℕ) (μ : X) :
     β (n • D.root i) μ = laurentParameterUnit k ^ (D.pairing μ (D.simpleTorus i) * n) := by
-  rw [← D.positiveRootSum_single, map_positiveRootSum_left, D.degreeTorus_single, map_nsmul,
+  rw [← D.degreeWeight_single, map_degreeWeight_left, D.degreeTorus_single, map_nsmul,
     nsmul_eq_mul, mul_comm]
 
 /-- The value at `(μ, n αᵢ)`. -/
 theorem map_nsmul_root_right (i : ι) (n : ℕ) (μ : X) :
     β μ (n • D.root i) = laurentParameterUnit k ^ (D.pairing μ (D.simpleTorus i) * n) := by
-  rw [← D.positiveRootSum_single, map_positiveRootSum_right, D.degreeTorus_single, map_nsmul,
+  rw [← D.degreeWeight_single, map_degreeWeight_right, D.degreeTorus_single, map_nsmul,
     nsmul_eq_mul, mul_comm]
 
 /-- The bicharacter `(μ, ν) ↦ s^B(μ, ν)`, for a unit `s` with `s^L = q` and a bilinear form `B` on

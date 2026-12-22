@@ -1,0 +1,58 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
+
+/-!
+# The weight of a positive degree
+
+Let `D` be a Cartan datum with weight lattice `X` and simple roots `αᵢ`. A positive degree is an
+element `ν` of `ι →₀ ℕ`, and its weight is `∑ᵢ νᵢ αᵢ`. The map `ν ↦ ∑ᵢ νᵢ αᵢ` is injective, and its
+image is the positive cone `Q⁺` of the root lattice. `CartanDatum.degreeTorus` is the analogous map
+`ν ↦ ∑ᵢ νᵢ dᵢ hᵢ` to the coweight lattice.
+
+## Main definitions
+
+* `TauCeti.CartanDatum.degreeWeight`: the map `ν ↦ ∑ᵢ νᵢ αᵢ`.
+
+## Main results
+
+* `TauCeti.CartanDatum.degreeWeight_injective`: a positive degree is determined by its weight.
+-/
+
+public section
+
+namespace TauCeti
+
+namespace CartanDatum
+
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
+
+/-- The weight `∑ᵢ νᵢ αᵢ` of a positive degree `ν`. -/
+noncomputable def degreeWeight : (ι →₀ ℕ) →+ X :=
+  (Finsupp.linearCombination ℤ D.root).toAddMonoidHom.comp
+    (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ))
+
+/-- `degreeWeight` as a linear combination of the simple roots. -/
+theorem degreeWeight_apply (ν : ι →₀ ℕ) : D.degreeWeight ν =
+    Finsupp.linearCombination ℤ D.root
+      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν) := (rfl)
+
+/-- `degreeWeight` sends `n εᵢ` to `n αᵢ`. -/
+@[simp]
+theorem degreeWeight_single (i : ι) (n : ℕ) :
+    D.degreeWeight (Finsupp.single i n) = n • D.root i := by
+  simp [degreeWeight_apply]
+
+/-- A positive degree is determined by its weight. -/
+theorem degreeWeight_injective : Function.Injective D.degreeWeight :=
+  Function.Injective.comp (g := Finsupp.linearCombination ℤ D.root) D.linearIndependent_root
+    (Finsupp.mapRange_injective _ Nat.cast_zero Nat.cast_injective)
+
+end CartanDatum
+
+end TauCeti
