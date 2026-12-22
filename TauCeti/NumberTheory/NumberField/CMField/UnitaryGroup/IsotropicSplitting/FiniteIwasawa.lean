@@ -11,6 +11,8 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.InvertibleTwo
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Primitive
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
 import TauCeti.Order.Preorder.Finite
 
 /-!
@@ -183,14 +185,8 @@ theorem mem_integralAdeles_of_mul_k_eq_k_mul (S : IsotropicSplitting (1 : Matrix
     {M : Matrix n n 𝔸ᶠ[E]} (hM : ∀ i j, M i j ∈ integralAdeles (𝓞 E) E) {a : Matrix p p 𝔸ᶠ[E]}
     (ha : M * S.k = S.k * a) (i j : p) : a i j ∈ integralAdeles (𝓞 E) E := by
   -- `a = kCoord (M k)`, and `kCoord = lᴴ` since `S` splits `1_n`.
-  have h_kCoord (i : p) (c : n) : S.kCoord i c ∈ integralAdeles (𝓞 E) E := by
-    rw [kCoord_def, Matrix.mul_one, conjTranspose_apply, IsCMField.star_mem_integralAdeles_iff]
-    exact hl c i
-  have h_Mk (c : n) (j : p) : (M * S.k) c j ∈ integralAdeles (𝓞 E) E := by
-    rw [Matrix.mul_apply]
-    exact Subalgebra.sum_mem _ fun d _ ↦ mul_mem (hM c d) (hk d j)
-  rw [← S.kCoord_mul_k_mul a, ← ha, Matrix.mul_apply]
-  exact Subalgebra.sum_mem _ fun c _ ↦ mul_mem (h_kCoord i c) (h_Mk c j)
+  rw [← S.kCoord_mul_k_mul a, ← ha, kCoord_def, Matrix.mul_one]
+  exact mul_apply_mem (conjTranspose_apply_mem_integralAdeles hl) (mul_apply_mem hM hk) i j
 
 /-- **`GL_n(Ô)` acts on an integral frame by elements of `GL_p(Ô)`.** Let `S` be an isotropic
 splitting of `1_n` over `𝔸_f` whose frames `k` and `l` are integral, and let `κ ∈ GL_n(Ô)` act on
