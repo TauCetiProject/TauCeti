@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.MahlerMeasure
-public import TauCeti.NumberTheory.WeilPolynomial.Basic
 import TauCeti.Analysis.Polynomial.MahlerMeasure
 import TauCeti.NumberTheory.WeilPolynomial.Cyclotomic
 import TauCeti.NumberTheory.WeilPolynomial.MahlerMeasure
@@ -47,8 +46,6 @@ hence on the unit circle, and Kronecker's theorem for the unit circle
   most `n` have all complex roots of absolute value at most `r`.
 * `Polynomial.finite_monic_norm_aroots_eq`: finitely many monic integer polynomials of degree at
   most `n` have all complex roots of absolute value `r`.
-* `TauCeti.finite_setOf_isWeilPolynomial_natDegree_eq`: for every `q` and `n`, there are only
-  finitely many Weil `q`-polynomials of degree `n`.
 * `Polynomial.pow_eq_one_of_isUnit_coeff_zero_of_one_le_norm`: Kronecker's theorem for an
   integer polynomial with constant coefficient `±1` and no complex root inside the open unit
   disc: every complex root is a root of unity.
@@ -226,17 +223,3 @@ theorem mahlerMeasure_eq_one_iff {f : ℤ[X]} :
     rcases hε with rfl | rfl <;> simp
 
 end Polynomial
-
-namespace TauCeti
-
-open Polynomial
-
-/-- **Finiteness of Weil polynomials.** For every `q` and `n`, there are only finitely many Weil
-`q`-polynomials of degree `n`: all their complex roots have absolute value `√q`
-(`Polynomial.finite_monic_norm_aroots_eq`). -/
-theorem finite_setOf_isWeilPolynomial_natDegree_eq (q n : ℕ) :
-    {P : ℤ[X] | IsWeilPolynomial q P ∧ P.natDegree = n}.Finite :=
-  (Polynomial.finite_monic_norm_aroots_eq n (Real.sqrt q)).subset fun _ ⟨hP, hn⟩ ↦
-    ⟨hP.monic, hn.le, fun _ hz ↦ hP.norm_eq_of_mem_aroots hz⟩
-
-end TauCeti
