@@ -234,16 +234,12 @@ theorem exists_mixedTensor_iSup_stabilizerHopfIdeal_eq
     ∃ (n : ℕ) (t : Fin n → TensorAlgebra k (V × Module.Dual k V)),
       ⨆ i, Comodule.stabilizerHopfIdeal k H (t i) = I := by
   let : Module.Finite k V := hV.finite
-  -- The coordinate ring is of finite type, so `I` is finitely generated.
-  have htop := (Comodule.isFaithful_iff_matrixCoefficientSubalgebra_prod_dual_eq_top
-    (Module.finBasis k V)).mp hV
-  have : Algebra.FiniteType k H := Comodule.finiteType_of_matrixCoefficientSubalgebra_eq_top htop
-  have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  -- `I` is the stabilizer of one vector: a projector on a finite regular subcomodule.
-  obtain ⟨W, hW, p, -, hpI⟩ :=
-    I.exists_finite_subcomodule_projector_stabilizer (IsNoetherian.noetherian I.toIdeal) hred
-  let : Module.Finite k W := hW
-  let : Comodule k H (Module.End k W) := Comodule.linearHom
+  -- `I` is the stabilizer of one vector: a projector on copies of a finite piece of the mixed
+  -- tensors.
+  obtain ⟨N, hN, p, -, hpI⟩ := I.exists_mixedTensor_isIdempotentElem_stabilizerHopfIdeal_eq hV hred
+  let : Module.Finite k N := hN
+  let := Comodule.pi (R := k) (C := H) (fun _ : Fin (finrank k N) ↦ N) fun _ ↦ inferInstance
+  let : Comodule k H (Module.End k (Fin (finrank k N) → N)) := Comodule.linearHom
   obtain ⟨n, t, ht⟩ :=
     Comodule.exists_mixedTensor_iSup_stabilizerHopfIdeal_eq_stabilizerHopfIdeal hV hG p
   exact ⟨n, t, ht.trans hpI⟩
