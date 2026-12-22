@@ -13,11 +13,12 @@ public import TauCeti.RepresentationTheory.Rep.Kernel
 /-!
 # Permutation resolutions that are surjective on invariants
 
-Let `G` be a finite group and `A` a finitely generated representation of `G` over a Noetherian ring.
-There is a morphism `k[X] ⟶ A` from a permutation representation on a finite `G`-set `X` that is
-surjective on `H`-invariants for every subgroup `H`. If `k` is a principal ideal domain without
-additive torsion, then its kernel `N` is finite free and `H¹(H, N) = 0` for every subgroup `H`.
-These resolutions are a step in the construction of coflasque resolutions of lattices and tori.
+Let `G` be a finite group, `k` a commutative ring, and `A` a representation of `G` over `k` that is
+Noetherian as a `k`-module. There is a morphism `k[X] ⟶ A` from a permutation representation on a
+finite `G`-set `X` that is surjective on `H`-invariants for every subgroup `H`. If `k` is a
+principal ideal domain without additive torsion, then its kernel `N` is finite free and
+`H¹(H, N) = 0` for every subgroup `H`. These resolutions are a step in the construction of
+coflasque resolutions of lattices and tori.
 
 ## Main results
 
@@ -63,11 +64,10 @@ theorem isZero_H1_kernel_of_surjective_invariantsFunctor_map [Finite G] [IsAddTo
 
 variable [Finite G]
 
-/-- For a finite group `G` and a finitely generated representation `A` over a Noetherian ring,
-there are a finite `G`-set `X` and a morphism `k[X] ⟶ A` that is surjective on `H`-invariants for
-every subgroup `H` of `G`. -/
-theorem exists_ofMulAction_surjective_invariantsFunctor_map [IsNoetherianRing k] (A : Rep.{u} k G)
-    [Module.Finite k A] :
+/-- For a finite group `G` and a representation `A` that is Noetherian as a `k`-module, there are a
+finite `G`-set `X` and a morphism `k[X] ⟶ A` that is surjective on `H`-invariants for every subgroup
+`H` of `G`. -/
+theorem exists_ofMulAction_surjective_invariantsFunctor_map (A : Rep.{u} k G) [IsNoetherian k A] :
     ∃ (X : Type u) (_ : Finite X) (_ : MulAction G X) (f : ofMulAction k G X ⟶ A),
       ∀ H : Subgroup G,
         Function.Surjective ((invariantsFunctor k H).map ((resFunctor H.subtype).map f)) := by

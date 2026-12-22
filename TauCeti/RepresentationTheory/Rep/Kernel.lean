@@ -16,8 +16,8 @@ This file records two facts about the underlying module of the kernel of a morph
 
 ## Main results
 
-* `Rep.finite_kernel`: over a Noetherian ring, the kernel of a morphism out of a finitely generated
-  representation is finitely generated.
+* `Rep.finite_kernel`: the kernel of a morphism out of a representation that is Noetherian as a
+  module is finitely generated.
 * `Rep.free_kernel`: over a principal ideal ring without zero divisors, the kernel of a morphism
   out of a representation that is projective as a module is free.
 -/
@@ -32,9 +32,9 @@ namespace Rep
 
 variable {k : Type u} {G : Type v} [Ring k] [Monoid G]
 
-/-- Over a Noetherian ring, the kernel of a morphism out of a finitely generated representation is
-finitely generated. -/
-theorem finite_kernel [IsNoetherianRing k] {M A : Rep.{w} k G} [Module.Finite k M] (f : M ⟶ A) :
+/-- The kernel of a morphism out of a representation that is Noetherian as a module is finitely
+generated. -/
+theorem finite_kernel {M A : Rep.{w} k G} [IsNoetherian k M] (f : M ⟶ A) :
     Module.Finite k (kernel f : Rep k G) :=
   Module.Finite.of_injective (kernel.ι f).hom.toLinearMap
     ((Rep.mono_iff_injective (kernel.ι f)).1 inferInstance)
