@@ -40,8 +40,6 @@ computation appears; inverses come from the group of points.
   induces the adjoint action on their infinitesimal coefficients.
 * `Derivation.dualNumberConstantPoint_mul_tangentPoint`: the result above, restated as an identity
   between dual-number points, `g * (1 + ε d) = (1 + ε (Ad g d)) * g`.
-* `Derivation.fstHom_comp_tangentPoint_mul` and `Derivation.sndHom_comp_tangentPoint_mul`: the two
-  coefficients of the dual-number point `(1 + ε d) * g`, which are `g` and `d ⋆ g`.
 * `Derivation.tangentPoint_mul_dualNumberConstantPoint_mul`: the product of two dual-number points.
 * `Derivation.adDerivation_eq_self_iff_commute_tangentPoint`: a point fixes a tangent
   vector exactly when its constant lift commutes with the tangent point.
@@ -292,59 +290,6 @@ theorem dualNumberConstantPoint_mul_tangentPoint
       (fst_apply_of_mem_tangentKer (derivationMulEquivTangentKer R A B _).property a).symm
   · exact (snd_conjugate_tangentPoint d g a).trans
       (derivationMulEquivTangentKer_apply_snd (Multiplicative.ofAdd (adDerivation B g d)) a).symm
-
-open TrivSqZeroExt in
-/-- The constant coefficient of the product `(1 + ε d) * g` is the point `g`. -/
-theorem fstHom_comp_tangentPoint_mul
-    (d : Derivation R A (Bialgebra.CounitAlgebra R A B))
-    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
-    (fstHom R (Bialgebra.CounitAlgebra R A B) (Bialgebra.CounitAlgebra R A B)).toLinearMap ∘ₗ
-      ((derivationMulEquivTangentKer R A B (Multiplicative.ofAdd d)).val *
-        dualNumberConstantPoint R A B g).ofConv.toLinearMap =
-      g.ofConv.toLinearMap := by
-  let q := dualNumberConstantPoint R A B g
-  let p := (derivationMulEquivTangentKer R A B (Multiplicative.ofAdd d)).val
-  let F := (fstHom R (Bialgebra.CounitAlgebra R A B) (Bialgebra.CounitAlgebra R A B)).toLinearMap
-  have hqF : F ∘ₗ q.ofConv.toLinearMap = g.ofConv.toLinearMap :=
-    fstHom_comp_dualNumberConstantPoint R A B g
-  have hpF := Derivation.fstHom_comp_derivationMulEquivTangentKer (R := R) (A := A) (B := B) d
-  change F ∘ₗ (p * q).ofConv.toLinearMap = _
-  rw [← ofConv_toConv ((p * q).ofConv.toLinearMap), AlgHom.toLinearMap_convMul]
-  dsimp only [F]
-  rw [LinearMap.algHom_comp_convMul_distrib, hpF, hqF]
-  simp only [toConv_ofConv, one_mul, ofConv_toConv]
-
-open TrivSqZeroExt in
-/-- The infinitesimal coefficient of the product `(1 + ε d) * g` is the convolution product of
-the tangent vector `d` and the point `g`. -/
-theorem sndHom_comp_tangentPoint_mul
-    (d : Derivation R A (Bialgebra.CounitAlgebra R A B))
-    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
-    (sndHom (Bialgebra.CounitAlgebra R A B)
-        (Bialgebra.CounitAlgebra R A B)).restrictScalars R ∘ₗ
-      ((derivationMulEquivTangentKer R A B (Multiplicative.ofAdd d)).val *
-        dualNumberConstantPoint R A B g).ofConv.toLinearMap =
-      (toConv (↑d : A →ₗ[R] Bialgebra.CounitAlgebra R A B) *
-        toConv g.ofConv.toLinearMap).ofConv := by
-  let q := dualNumberConstantPoint R A B g
-  let p := (derivationMulEquivTangentKer R A B (Multiplicative.ofAdd d)).val
-  let F := (fstHom R (Bialgebra.CounitAlgebra R A B) (Bialgebra.CounitAlgebra R A B)).toLinearMap
-  let S := (sndHom (Bialgebra.CounitAlgebra R A B)
-    (Bialgebra.CounitAlgebra R A B)).restrictScalars R
-  let D := toConv (↑d : A →ₗ[R] Bialgebra.CounitAlgebra R A B)
-  let G := toConv g.ofConv.toLinearMap
-  have hqF : F ∘ₗ q.ofConv.toLinearMap = g.ofConv.toLinearMap :=
-    fstHom_comp_dualNumberConstantPoint R A B g
-  have hqS : S ∘ₗ q.ofConv.toLinearMap = 0 :=
-    sndHom_comp_dualNumberConstantPoint R A B g
-  have hpF := Derivation.fstHom_comp_derivationMulEquivTangentKer (R := R) (A := A) (B := B) d
-  have hpS := Derivation.sndHom_comp_derivationMulEquivTangentKer (R := R) (A := A) (B := B) d
-  change S ∘ₗ (p * q).ofConv.toLinearMap = (D * G).ofConv
-  rw [← ofConv_toConv ((p * q).ofConv.toLinearMap), AlgHom.toLinearMap_convMul]
-  dsimp only [S]
-  rw [WithConv.snd_comp_convMul, hpF, hqS, hpS, hqF]
-  simp only [toConv_ofConv, toConv_zero, mul_zero, zero_add]
-  rfl
 
 /-- The product of two points `(1 + ε x) g` and `(1 + ε y) h` is `(1 + ε (Ad(g) y + x)) (g h)`. -/
 theorem tangentPoint_mul_dualNumberConstantPoint_mul

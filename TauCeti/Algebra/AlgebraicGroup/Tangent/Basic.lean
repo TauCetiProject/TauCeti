@@ -31,6 +31,8 @@ and its kernel `tangentKer` is multiplicatively equivalent to
 the additive monoid of derivations at the identity
 (`derivationMulEquivTangentKer`); in particular the kernel is a commutative group
 (the `CommGroup (tangentKer R A B)` instance).
+The two coefficients of the product `(1 + ε d) * g` of a tangent point and a constant point are `g`
+and `d ⋆ g` (`Derivation.fstHom_comp_tangentPoint_mul`, `Derivation.sndHom_comp_tangentPoint_mul`).
 
 This identifies counit-valued derivations with the first-order infinitesimal kernel.
 The additive wrapper of the kernel inherits its natural `B`-module structure through this
@@ -774,6 +776,57 @@ theorem _root_.Derivation.sndHom_comp_derivationMulEquivTangentKer
   ext x
   dsimp
   exact derivationMulEquivTangentKer_apply_snd (Multiplicative.ofAdd d) x
+
+/-- The constant coefficient of the product `(1 + ε d) * g` is the point `g`. -/
+theorem _root_.Derivation.fstHom_comp_tangentPoint_mul
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B))
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    (fstHom R (Bialgebra.CounitAlgebra R A B) (Bialgebra.CounitAlgebra R A B)).toLinearMap ∘ₗ
+      ((derivationMulEquivTangentKer R A B (Multiplicative.ofAdd d)).val *
+        dualNumberConstantPoint R A B g).ofConv.toLinearMap =
+      g.ofConv.toLinearMap := by
+  let q := dualNumberConstantPoint R A B g
+  let p := (derivationMulEquivTangentKer R A B (Multiplicative.ofAdd d)).val
+  let F := (fstHom R (Bialgebra.CounitAlgebra R A B) (Bialgebra.CounitAlgebra R A B)).toLinearMap
+  have hqF : F ∘ₗ q.ofConv.toLinearMap = g.ofConv.toLinearMap :=
+    fstHom_comp_dualNumberConstantPoint R A B g
+  have hpF := Derivation.fstHom_comp_derivationMulEquivTangentKer (R := R) (A := A) (B := B) d
+  change F ∘ₗ (p * q).ofConv.toLinearMap = _
+  rw [← ofConv_toConv ((p * q).ofConv.toLinearMap), AlgHom.toLinearMap_convMul]
+  dsimp only [F]
+  rw [LinearMap.algHom_comp_convMul_distrib, hpF, hqF]
+  simp only [toConv_ofConv, one_mul, ofConv_toConv]
+
+/-- The infinitesimal coefficient of the product `(1 + ε d) * g` is the convolution product of
+the tangent vector `d` and the point `g`. -/
+theorem _root_.Derivation.sndHom_comp_tangentPoint_mul
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B))
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    (sndHom (Bialgebra.CounitAlgebra R A B)
+        (Bialgebra.CounitAlgebra R A B)).restrictScalars R ∘ₗ
+      ((derivationMulEquivTangentKer R A B (Multiplicative.ofAdd d)).val *
+        dualNumberConstantPoint R A B g).ofConv.toLinearMap =
+      (toConv (↑d : A →ₗ[R] Bialgebra.CounitAlgebra R A B) *
+        toConv g.ofConv.toLinearMap).ofConv := by
+  let q := dualNumberConstantPoint R A B g
+  let p := (derivationMulEquivTangentKer R A B (Multiplicative.ofAdd d)).val
+  let F := (fstHom R (Bialgebra.CounitAlgebra R A B) (Bialgebra.CounitAlgebra R A B)).toLinearMap
+  let S := (sndHom (Bialgebra.CounitAlgebra R A B)
+    (Bialgebra.CounitAlgebra R A B)).restrictScalars R
+  let D := toConv (↑d : A →ₗ[R] Bialgebra.CounitAlgebra R A B)
+  let G := toConv g.ofConv.toLinearMap
+  have hqF : F ∘ₗ q.ofConv.toLinearMap = g.ofConv.toLinearMap :=
+    fstHom_comp_dualNumberConstantPoint R A B g
+  have hqS : S ∘ₗ q.ofConv.toLinearMap = 0 :=
+    sndHom_comp_dualNumberConstantPoint R A B g
+  have hpF := Derivation.fstHom_comp_derivationMulEquivTangentKer (R := R) (A := A) (B := B) d
+  have hpS := Derivation.sndHom_comp_derivationMulEquivTangentKer (R := R) (A := A) (B := B) d
+  change S ∘ₗ (p * q).ofConv.toLinearMap = (D * G).ofConv
+  rw [← ofConv_toConv ((p * q).ofConv.toLinearMap), AlgHom.toLinearMap_convMul]
+  dsimp only [S]
+  rw [WithConv.snd_comp_convMul, hpF, hqS, hpS, hqF]
+  simp only [toConv_ofConv, toConv_zero, mul_zero, zero_add]
+  rfl
 
 /-- The tangent subgroup is abelian: first-order infinitesimal points commute, because
 multiplication corresponds to addition of derivations under
