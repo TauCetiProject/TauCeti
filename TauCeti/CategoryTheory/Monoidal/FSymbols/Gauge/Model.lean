@@ -33,6 +33,8 @@ model has its rows indexed by the basis of `X`, whereas `g` acts on vectors of `
   `TauCeti.FSymbols.Model.gaugeTensorator_inv_apply`.
 * `TauCeti.FSymbols.Model.gaugeMonoidal`: the monoidal structure on `Model P ⥤ Model (g • P)`.
   Over a commutative ring this functor is also `R`-linear.
+* `TauCeti.FSymbols.Model.gaugeEquivalenceMonoidal`: the same structure on the functor of the
+  equivalence `Model P ≌ Model (g • P)`.
 
 ## References
 
@@ -90,6 +92,21 @@ def channelMatrix (G : ∀ a b c, Matrix (Fin (N.N a b c)) (Fin (N.N a b c)) R)
 
 variable (G H : ∀ a b c, Matrix (Fin (N.N a b c)) (Fin (N.N a b c)) R) (X Y Z : Model P)
 
+/-- A channel matrix as a block diagonal matrix, with one block for each pair of grades. -/
+theorem channelMatrix_eq_blockDiagonal' (c : ι) :
+    channelMatrix G X Y c = blockDiagonal' fun a ↦ blockDiagonal' fun b ↦
+      (1 : Matrix (X.basis a) (X.basis a) R) ⊗ₖ
+        ((1 : Matrix (Y.basis b) (Y.basis b) R) ⊗ₖ G a b c) :=
+  (rfl)
+
+/-- The entries of a channel matrix in the block of the grades `a` and `b`: those of `G a b c` on
+equal basis vectors of `X` and `Y`, and zero otherwise. -/
+theorem channelMatrix_apply {a b c : ι} (x x' : X.basis a) (y y' : Y.basis b)
+    (i j : Fin (N.N a b c)) :
+    channelMatrix G X Y c ⟨a, b, x, y, i⟩ ⟨a, b, x', y', j⟩ =
+      if x = x' ∧ y = y' then G a b c i j else 0 := by
+  simp [channelMatrix, kroneckerMap_apply, Matrix.one_apply, ← ite_and, and_comm]
+
 /-- Channel matrices multiply channel by channel. -/
 theorem channelMatrix_mul (c : ι) :
     channelMatrix G X Y c * channelMatrix H X Y c =
@@ -144,7 +161,8 @@ theorem channelMatrix_right (d : ι) :
   · simp [channelMatrix, kroneckerMap_apply, Matrix.one_apply, ← ite_and, and_comm]
   all_goals simp [channelMatrix, blockDiagonal'_apply_ne, *]
 
-/-- On a tensor product with the unit object on the left, the only channels are `u ⊗ c → c`. -/
+/-- If `G` is the identity on the channels `u ⊗ a → a`, its channel matrix on `𝟙 ⊗ X` is the
+identity, since these are the only channels. -/
 theorem channelMatrix_unit_left (hG : ∀ a, G N.unit a a = 1) (c : ι) :
     channelMatrix G (simple P N.unit) X c = 1 := by
   rw [channelMatrix, ← blockDiagonal'_one]
@@ -161,7 +179,8 @@ theorem channelMatrix_unit_left (hG : ∀ a, G N.unit a a = 1) (c : ι) :
   · ext ⟨_, s, _⟩
     exact absurd (eq_of_simple_basis s) ha
 
-/-- On a tensor product with the unit object on the right, the only channels are `c ⊗ u → c`. -/
+/-- If `G` is the identity on the channels `a ⊗ u → a`, its channel matrix on `X ⊗ 𝟙` is the
+identity, since these are the only channels. -/
 theorem channelMatrix_unit_right (hG : ∀ a, G a N.unit a = 1) (c : ι) :
     channelMatrix G X (simple P N.unit) c = 1 := by
   rw [channelMatrix, ← blockDiagonal'_one]
@@ -343,6 +362,15 @@ and matrices is a monoidal functor `Model P ⥤ Model (g • P)`, with tensorato
 @[instance_reducible]
 def gaugeMonoidal : (changeFunctor P.toPreFSymbols (g • P).toPreFSymbols).Monoidal :=
   (gaugeCoreMonoidal g P).toMonoidal
+
+/-- The equivalence `Model P ≌ Model (g • P)` is monoidal: this is
+`TauCeti.FSymbols.Model.gaugeMonoidal`, as a structure on the functor of the equivalence. Mathlib's
+`CategoryTheory.Equivalence.inverseMonoidal` then makes the inverse functor monoidal, compatibly
+with the unit and the counit. -/
+@[instance_reducible]
+def gaugeEquivalenceMonoidal :
+    (changeEquivalence P.toPreFSymbols (g • P).toPreFSymbols).functor.Monoidal :=
+  gaugeMonoidal g P
 
 /-- The unit comparison of `TauCeti.FSymbols.Model.gaugeMonoidal` is the identity matrix in every
 grade. -/
