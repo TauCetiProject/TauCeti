@@ -35,6 +35,9 @@ The representation is arbitrary, and need not be finite-dimensional. For the adj
 * `IsSl2Triple.weylAut_apply_of_weight_neg_nat`, `IsSl2Triple.weylAut_apply_of_weight_nat`: the two
   formulas for the Weyl automorphism `exp (ad e) ∘ exp (-ad f) ∘ exp (ad e)` of a Lie algebra.
 
+* `TauCeti.expAd_apply_eq_locallyNilpotentExp`: `exp (ad x)` is the locally nilpotent exponential of
+  `ad x`.
+
 ## References
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
@@ -168,7 +171,8 @@ private theorem exp_neg_f_exp_e_apply (t : IsSl2Triple h e f)
     sum_range_diag_flip (n + 1) fun m j => G j m, sum_congr rfl hcoeff]
   simp [d]
 
-/-- **The Weyl element on a lowest weight vector.** If `u` has weight `-n` and `f u = 0`, then
+/-- **The Weyl element on a lowest weight vector.** Let `e` and `f` act locally nilpotently on a
+representation `M` that is a rational vector space. If `u` has weight `-n` and `f u = 0`, then
 `exp e (exp (-f) (exp e u)) = eⁿ u / n!`. -/
 theorem exp_e_exp_neg_f_exp_e_apply_of_lowest (t : IsSl2Triple h e f)
     (he : ∀ x : M, ∃ k, (toEnd K L M e ^ k) x = 0)
@@ -183,7 +187,8 @@ theorem exp_e_exp_neg_f_exp_e_apply_of_lowest (t : IsSl2Triple h e f)
     locallyNilpotentExp_apply_eq_sum _ _ (k := 1) (by simpa using hkill)]
   simp
 
-/-- **The Weyl element on a highest weight vector.** If `w` has weight `n` and `e w = 0`, then
+/-- **The Weyl element on a highest weight vector.** Let `e` and `f` act locally nilpotently on a
+representation `M` that is a rational vector space. If `w` has weight `n` and `e w = 0`, then
 `exp e (exp (-f) (exp e w)) = (-1)ⁿ fⁿ w / n!`. -/
 theorem exp_e_exp_neg_f_exp_e_apply_of_highest {w : M} (t : IsSl2Triple h e f)
     (he : ∀ x : M, ∃ k, (toEnd K L M e ^ k) x = 0)
@@ -207,6 +212,16 @@ end IsSl2Triple
 
 /-! ### The Weyl automorphism -/
 
+open LieAlgebra in
+/-- If `ad x` is locally nilpotent, the inner automorphism `exp (ad x)` is the exponential of the
+locally nilpotent operator `ad x`. -/
+theorem TauCeti.expAd_apply_eq_locallyNilpotentExp {K L : Type*} [CommRing K] [LieRing L]
+    [LieAlgebra K L] [LieAlgebra ℚ L] (x : L) (hx : ∀ y, ∃ k, (ad K L x ^ k) y = 0) (y : L) :
+    expAd x hx y = locallyNilpotentExp (toEnd K L L x) hx y := by
+  obtain ⟨k, hk⟩ := hx y
+  exact (expAd_apply_eq_sum hx hk).trans
+    (locallyNilpotentExp_apply_eq_sum (toEnd K L L x) hx hk).symm
+
 namespace IsSl2Triple
 
 open TauCeti LieAlgebra
@@ -214,28 +229,24 @@ open TauCeti LieAlgebra
 variable {K L : Type*} [CommRing K] [LieRing L] [LieAlgebra K L] [LieAlgebra ℚ L] {h e f y : L}
   {n : ℕ}
 
-private theorem expAd_eq_locallyNilpotentExp (x : L) (hx : ∀ y, ∃ k, (ad K L x ^ k) y = 0) (y : L) :
-    expAd x hx y = locallyNilpotentExp (toEnd K L L x) hx y := by
-  obtain ⟨k, hk⟩ := hx y
-  exact (expAd_apply_eq_sum hx hk).trans
-    (locallyNilpotentExp_apply_eq_sum (toEnd K L L x) hx hk).symm
-
-/-- **The Weyl automorphism on a lowest weight vector.** If `⁅h, y⁆ = -n y` and `⁅f, y⁆ = 0`, then
-the Weyl automorphism sends `y` to `(ad e)ⁿ y / n!`. -/
+/-- **The Weyl automorphism on a lowest weight vector.** Let `ad e` and `ad f` be locally nilpotent
+on a Lie algebra over `ℚ`. If `⁅h, y⁆ = -n y` and `⁅f, y⁆ = 0`, then the Weyl automorphism sends `y`
+to `(ad e)ⁿ y / n!`. -/
 theorem weylAut_apply_of_weight_neg_nat (t : IsSl2Triple h e f)
     (he : ∀ y, ∃ k, (ad K L e ^ k) y = 0) (hf : ∀ y, ∃ k, (ad K L f ^ k) y = 0)
     (hh : ⁅h, y⁆ = -(n • y)) (hy : ⁅f, y⁆ = 0) :
     weylAut t he hf y = (n.factorial : ℚ)⁻¹ • (ad K L e ^ n) y := by
-  simp only [weylAut_apply, expAd_eq_locallyNilpotentExp]
+  simp only [weylAut_apply, expAd_apply_eq_locallyNilpotentExp]
   exact t.exp_e_exp_neg_f_exp_e_apply_of_lowest he _ hh hy
 
-/-- **The Weyl automorphism on a highest weight vector.** If `⁅h, y⁆ = n y` and `⁅e, y⁆ = 0`, then
-the Weyl automorphism sends `y` to `(-1)ⁿ (ad f)ⁿ y / n!`. -/
+/-- **The Weyl automorphism on a highest weight vector.** Let `ad e` and `ad f` be locally nilpotent
+on a Lie algebra over `ℚ`. If `⁅h, y⁆ = n y` and `⁅e, y⁆ = 0`, then the Weyl automorphism sends `y`
+to `(-1)ⁿ (ad f)ⁿ y / n!`. -/
 theorem weylAut_apply_of_weight_nat (t : IsSl2Triple h e f)
     (he : ∀ y, ∃ k, (ad K L e ^ k) y = 0) (hf : ∀ y, ∃ k, (ad K L f ^ k) y = 0)
     (hh : ⁅h, y⁆ = n • y) (hy : ⁅e, y⁆ = 0) :
     weylAut t he hf y = ((-1 : ℚ) ^ n * (n.factorial : ℚ)⁻¹) • (ad K L f ^ n) y := by
-  simp only [weylAut_apply, expAd_eq_locallyNilpotentExp]
+  simp only [weylAut_apply, expAd_apply_eq_locallyNilpotentExp]
   exact t.exp_e_exp_neg_f_exp_e_apply_of_highest he _ hh hy
 
 end IsSl2Triple
