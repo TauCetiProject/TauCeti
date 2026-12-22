@@ -110,7 +110,6 @@ theorem root_mem_simpleRootSpan {j : b.support} (hj : j ∈ J) :
   subset_span ⟨j, hj, rfl⟩
 
 /-- A simple restricted root lies in the span of `J` only if it lies in `J`. -/
-@[simp]
 theorem root_mem_simpleRootSpan_iff {j : b.support} :
     (hθ.restrictedRootPairing h𝔞).indivisible.root j ∈ simpleRootSpan b J ↔ j ∈ J :=
   ⟨not_imp_not.mp fun hj ↦ b.linearIndepOn_root.linearIndependent.notMem_span_image hj,
