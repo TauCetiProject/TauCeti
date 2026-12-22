@@ -16,7 +16,7 @@ vector `v_P`, the Heisenberg coefficients of `v_P` against its image under the r
 `Ω(x, y)` of a pair decay: `‖Y‖^{2N} |⟨v_P, ϱ(Y) Ω(x, y) v_P⟩|` is at most
 `(4(A + N))^N ‖σ‖^{#(Φ × n′ × n) + 2N} ⟨v_P, v_P⟩` for `A ≥ d + #(Φ × n′ × n)`, where `σ` is the
 unitary of `z ↦ y_w z x_w⁻¹`
-(`TauCeti.norm_toLp_pow_mul_norm_innerSL_heisenbergRep_realPairWeil_le`). This is main's decay of
+(`TauCeti.norm_toLp_pow_mul_norm_innerSL_heisenbergRep_realPairWeil_le`). This is the decay of
 Fock coefficients under the Weil representation
 (`TauCeti.Fock.norm_toLp_pow_mul_norm_innerSL_heisenbergRep_weilRep_le`), the character of the
 pair having modulus `1`.
