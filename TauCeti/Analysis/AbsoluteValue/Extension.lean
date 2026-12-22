@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.Analysis.Normed.Field.WithAbs
 public import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
 public import Mathlib.RingTheory.Norm.Defs
@@ -382,15 +383,19 @@ theorem normalizedExtension_algebraMap (a : K) :
 theorem isNonarchimedean_normalizedExtension : IsNonarchimedean (normalizedExtension hv P) :=
   isNonarchimedean_nonarchRpow _ _ _
 
+/-- The normalized absolute value `AbsoluteValue.normalizedExtension hv P` is a power of
+`AbsoluteValue.extension hv P`, hence equivalent to it. -/
+theorem isEquiv_normalizedExtension : (extension hv P).IsEquiv (normalizedExtension hv P) :=
+  isEquiv_nonarchRpow _ _ _
+
 /-- Distinct maximal ideals of `v.Completion ⊗[K] L` give distinct normalized absolute values on
 `L`. -/
 theorem normalizedExtension_injective : Function.Injective (normalizedExtension (L := L) hv) := by
   intro P Q h
   refine extension_injective hv ?_
   -- The two extensions are equivalent, being equivalent to equal normalized absolute values.
-  have hP : (extension hv P).IsEquiv (normalizedExtension hv P) := isEquiv_nonarchRpow _ _ _
-  have hQ : (extension hv Q).IsEquiv (normalizedExtension hv Q) := isEquiv_nonarchRpow _ _ _
-  have heq : (extension hv P).IsEquiv (extension hv Q) := hP.trans (h ▸ hQ.symm)
+  have heq : (extension hv P).IsEquiv (extension hv Q) :=
+    (isEquiv_normalizedExtension hv P).trans (h ▸ (isEquiv_normalizedExtension hv Q).symm)
   by_cases hv' : v.IsNontrivial
   · -- Equivalent absolute values agreeing at a value `≠ 1` of `v` are equal.
     obtain ⟨a, ha, ha1⟩ := hv'

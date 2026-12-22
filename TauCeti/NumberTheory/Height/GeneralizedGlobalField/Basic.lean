@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Height.NumberField
 public import TauCeti.RingTheory.TensorProduct.Reduced
 import Mathlib.NumberTheory.NumberField.Completion.InfinitePlace
+import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
@@ -39,8 +40,9 @@ so a complex place is recorded once with multiplicity two. The extra fields are:
   regular exactly when it is separable.
 
 The members of the family are chosen data satisfying the product formula; the class does not
-determine their scale. For a number field, `ofNumberField` normalizes the finite places by the
-absolute norm of their prime.
+determine their scale. It does determine the multiplicities, so a generalized global field structure
+is determined by its members (`Height.GeneralizedGlobalField.ext`). For a number field,
+`ofNumberField` normalizes the finite places by the absolute norm of their prime.
 
 `Height.GeneralizedGlobalField.ofNumberField` is the instance for a number field, extending
 Mathlib's `NumberField.instAdmissibleAbsValues`: infinite places with their multiplicities, a
@@ -93,6 +95,57 @@ class GeneralizedGlobalField (K : Type*) [Field K] extends AdmissibleAbsValues K
     Algebra.IsGeometricallyReduced K v.Completion
 
 namespace GeneralizedGlobalField
+
+section
+
+variable {K : Type*} [Field K]
+
+section Members
+
+variable [GeneralizedGlobalField K] {v : AbsoluteValue K ℝ}
+
+/-- The archimedean absolute values of a generalized global field are nontrivial. -/
+theorem isNontrivial_of_mem_archAbsVal (hv : v ∈ archAbsVal) : v.IsNontrivial := by
+  by_contra h
+  exact not_isNonarchimedean_of_mem_archAbsVal hv (AbsoluteValue.isNonarchimedean_of_not_isNontrivial h)
+
+/-- The nonarchimedean absolute values of a generalized global field are nontrivial. -/
+theorem isNontrivial_of_mem_nonarchAbsVal (hv : v ∈ nonarchAbsVal) : v.IsNontrivial := by
+  obtain ⟨π, h0, h1, -⟩ := exists_uniformizer hv
+  exact ⟨π, v.pos_iff.mp h0, h1.ne⟩
+
+end Members
+
+/-- Two generalized global field structures with the same archimedean members have them with the
+same multiplicities, since these are prescribed. -/
+theorem archAbsVal_eq_of_forall_mem_iff {A B : GeneralizedGlobalField K}
+    (h : ∀ v, v ∈ A.archAbsVal ↔ v ∈ B.archAbsVal) : A.archAbsVal = B.archAbsVal := by
+  classical
+  refine Multiset.ext.mpr fun v ↦ ?_
+  by_cases hv : v ∈ A.archAbsVal
+  · rw [A.count_archAbsVal hv, B.count_archAbsVal ((h v).mp hv)]
+  · rw [Multiset.count_eq_zero_of_notMem hv, Multiset.count_eq_zero_of_notMem ((h v).not.mp hv)]
+
+/-- An admissible family is determined by its members with their multiplicities. -/
+private theorem admissibleAbsValues_ext {A B : AdmissibleAbsValues K}
+    (harch : A.archAbsVal = B.archAbsVal) (hnonarch : A.nonarchAbsVal = B.nonarchAbsVal) :
+    A = B := by
+  cases A
+  cases B
+  congr
+
+/-- **A generalized global field structure is determined by its members**: the multiplicities of
+the archimedean absolute values are prescribed. -/
+@[ext]
+theorem ext {A B : GeneralizedGlobalField K}
+    (harch : ∀ v, v ∈ A.archAbsVal ↔ v ∈ B.archAbsVal)
+    (hnonarch : A.nonarchAbsVal = B.nonarchAbsVal) : A = B := by
+  have h := admissibleAbsValues_ext (archAbsVal_eq_of_forall_mem_iff harch) hnonarch
+  cases A
+  cases B
+  congr
+
+end
 
 variable (K : Type*) [Field K] [NumberField K]
 

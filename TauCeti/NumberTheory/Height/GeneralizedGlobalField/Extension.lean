@@ -72,6 +72,9 @@ that of `K` (`Height.GeneralizedGlobalField.totalWeight_extendAbsValues`).
   `Height.GeneralizedGlobalField.extendNonarch_algebraMap`: on `K`, an archimedean member of the
   family of `L` is the member of `K` below it, and a nonarchimedean one is the member below it
   raised to the local degree.
+* `Height.GeneralizedGlobalField.mem_archAbsVal_extendAbsValues`: the archimedean members of the
+  family of `L` are the absolute values whose restriction to `K` is an archimedean member of the
+  family of `K`.
 
 ## References
 
@@ -146,6 +149,23 @@ theorem count_extendArch [DecidableEq (AbsoluteValue L ℝ)] {v : AbsoluteValue 
   classical
   simp [Multiset.count_replicate, Finset.sum_ite_eq', ‹w.LiesOver (v.infinitePlace hv)›]
 
+/-- The absolute values of `L` in `Height.GeneralizedGlobalField.extendArch L v` are those lying
+over `v`, if `v` is archimedean. -/
+theorem mem_extendArch_iff_liesOver {v : AbsoluteValue K ℝ} (hv : ¬ IsNonarchimedean v)
+    {u : AbsoluteValue L ℝ} : u ∈ extendArch L v ↔ u.LiesOver v :=
+  ⟨liesOver_of_mem_extendArch L, fun _ ↦
+    (mem_extendArch_iff L hv).mpr (exists_archExtension_eq hv u)⟩
+
+variable {L} in
+/-- An absolute value `u` of `L` lying over an archimedean absolute value `v` of `K` occurs in
+`Height.GeneralizedGlobalField.extendArch L v` with multiplicity the local degree, the quotient of
+the multiplicities of the infinite places of `u` and `v`. -/
+theorem count_extendArch_of_liesOver [DecidableEq (AbsoluteValue L ℝ)] {v : AbsoluteValue K ℝ}
+    (hv : ¬ IsNonarchimedean v) {u : AbsoluteValue L ℝ} (hu : ¬ IsNonarchimedean u) [u.LiesOver v] :
+    (extendArch L v).count u = (u.infinitePlace hu).mult / (v.infinitePlace hv).mult := by
+  obtain ⟨w, _, rfl⟩ := exists_archExtension_eq hv u
+  rw [count_extendArch, infinitePlace_archExtension hu]
+
 /-- The local degrees `m_w / m_{v₀}` of the infinite places `w` above the infinite place `v₀` of an
 archimedean `v` add up to `[L : K]`. -/
 theorem card_extendArch {v : AbsoluteValue K ℝ} (hv : ¬ IsNonarchimedean v) :
@@ -204,6 +224,13 @@ theorem extendNonarch_apply
       MaximalSpectrum (v.val.Completion ⊗[K] L))
     (y : L) :
     extendNonarch i y = normalizedExtension (isNonarchimedean _ i.fst.property) i.snd y :=
+  (rfl)
+
+variable {L} in
+/-- `Height.GeneralizedGlobalField.extendNonarch_apply` as an equality of absolute values. -/
+theorem extendNonarch_mk (v : ↥(nonarchAbsVal : Set (AbsoluteValue K ℝ)))
+    (P : MaximalSpectrum (v.val.Completion ⊗[K] L)) :
+    extendNonarch ⟨v, P⟩ = normalizedExtension (isNonarchimedean _ v.property) P :=
   (rfl)
 
 /-- `Height.GeneralizedGlobalField.extendNonarch L ⟨v, P⟩` restricts on `K` to `v` raised to the
@@ -334,6 +361,18 @@ theorem archAbsVal_extendAbsValues :
 theorem nonarchAbsVal_extendAbsValues :
     (extendAbsValues K L).nonarchAbsVal = Set.range (extendNonarch (K := K) (L := L)) :=
   (rfl)
+
+/-- The archimedean members of the family of `L` extending the one of `K` are the absolute values
+of `L` whose restriction to `K` is an archimedean member of the family of `K`. -/
+theorem mem_archAbsVal_extendAbsValues {u : AbsoluteValue L ℝ} :
+    u ∈ (extendAbsValues K L).archAbsVal ↔
+      u.under K ∈ (archAbsVal : Multiset (AbsoluteValue K ℝ)) := by
+  rw [archAbsVal_extendAbsValues, Multiset.mem_bind]
+  refine ⟨fun ⟨v, hv, hu⟩ ↦ ?_, fun hu ↦ ⟨_, hu, ?_⟩⟩
+  · have := liesOver_of_mem_extendArch L hu
+    rwa [LiesOver.under_eq u v]
+  · exact (mem_extendArch_iff_liesOver L (not_isNonarchimedean_of_mem_archAbsVal hu)).mpr
+      inferInstance
 
 /-- Group a finitely supported product over the extended nonarchimedean places by
 the place of `K` below each one. -/

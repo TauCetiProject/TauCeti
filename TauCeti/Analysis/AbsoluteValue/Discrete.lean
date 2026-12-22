@@ -19,6 +19,9 @@ It is invariant under equivalence and, for a nonarchimedean absolute value, says
 that the value group is discrete in the positive reals. For a nontrivial absolute value
 this is also the criterion for its valuation ring to be a discrete valuation ring.
 
+`AbsoluteValue.exists_uniformizer_of_forall_eq_zpow` gives a uniformizer of a nontrivial absolute
+value whose values are powers of one real number.
+
 The bridge is Mathlib's `Subgroup.isCyclic_iff_discreteTopology` applied to the value
 group of `AbsoluteValue.toValuation`. The trivial absolute value has a discrete value
 group too, but its valuation ring is the whole field.
@@ -94,6 +97,41 @@ theorem isDiscrete_iff_discreteTopology_valueGroup {K : Type*} [DivisionRing K]
     apply hy.ne
     rw [← Set.mem_singleton_iff, ← he]
     exact ⟨⟨Units.val_lt_val.mp hax', hy.trans hb⟩, u.mem_valueGroup (Set.mem_range_self x)⟩
+
+/-- If the nonzero values of a nontrivial absolute value `v` are powers of a real number
+`0 < c < 1`, then `v` has a uniformizer: an element `π` with `0 < v π < 1` such that every nonzero
+value of `v` is a power of `v π`. -/
+theorem exists_uniformizer_of_forall_eq_zpow (hnt : v.IsNontrivial) {c : ℝ} (hc0 : 0 < c)
+    (hc1 : c < 1) (h : ∀ x : K, x ≠ 0 → ∃ n : ℤ, v x = c ^ n) :
+    ∃ π : K, 0 < v π ∧ v π < 1 ∧ ∀ x : K, x ≠ 0 → ∃ n : ℤ, v x = v π ^ n := by
+  classical
+  -- Take for `π` an element whose value is the least positive power of `c` that occurs.
+  have hex : ∃ m : ℕ, 0 < m ∧ ∃ x : K, v x = c ^ m := by
+    obtain ⟨x, hx0, hx1⟩ := hnt
+    obtain ⟨n, hn⟩ := h x hx0
+    have hn0 : n ≠ 0 := by
+      rintro rfl
+      exact hx1 (by simpa using hn)
+    rcases lt_or_gt_of_ne hn0 with hneg | hpos
+    · refine ⟨n.natAbs, by omega, x⁻¹, ?_⟩
+      rw [map_inv₀, hn, ← zpow_neg, ← zpow_natCast, Int.ofNat_natAbs_of_nonpos hneg.le]
+    · refine ⟨n.natAbs, by omega, x, ?_⟩
+      rw [hn, ← zpow_natCast, Int.natAbs_of_nonneg hpos.le]
+  obtain ⟨hm, π, hπ⟩ := Nat.find_spec hex
+  have hmin (l : ℕ) (hl : l < Nat.find hex) := Nat.find_min hex hl
+  generalize Nat.find hex = m at hm hπ hmin
+  have hpow (n : ℤ) : v π ^ n = c ^ (m * n) := by rw [hπ, ← zpow_natCast, ← zpow_mul]
+  refine ⟨π, hπ ▸ pow_pos hc0 _, hπ ▸ pow_lt_one₀ hc0.le hc1 hm.ne', fun x hx ↦ ?_⟩
+  obtain ⟨n, hn⟩ := h x hx
+  suffices hr : n % m = 0 from
+    ⟨n / m, by rw [hpow, hn, Int.mul_ediv_cancel' (Int.dvd_of_emod_eq_zero hr)]⟩
+  -- Otherwise `x / π ^ (n / m)` has as value a smaller positive power of `c`.
+  by_contra hr
+  have hr0 : 0 ≤ n % m := Int.emod_nonneg _ (by omega)
+  have hrm : n % m < m := Int.emod_lt_of_pos _ (by omega)
+  refine hmin (n % m).toNat (by omega) ⟨by omega, x / π ^ (n / m), ?_⟩
+  rw [map_div₀, map_zpow₀, hpow, hn, ← zpow_sub₀ hc0.ne', ← zpow_natCast,
+    Int.toNat_of_nonneg hr0, Int.emod_def]
 
 /-- For a nontrivial nonarchimedean absolute value, discreteness is equivalent to the
 valuation ring being a discrete valuation ring. -/

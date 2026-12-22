@@ -51,6 +51,7 @@ required to be archimedean absolute values, not infinite places.
 * `AbsoluteValue.exists_archExtension_eq`, `AbsoluteValue.archExtension_injective`: the absolute
   values of `L` above `v` are the `archExtension hv w` with `w` above `v.infinitePlace hv`, each
   obtained once.
+* `AbsoluteValue.infinitePlace_archExtension`: the infinite place of `archExtension hv w` is `w`.
 * `AbsoluteValue.prod_archExtension_pow_mult`: the norm formula at `v`.
 
 ## References
@@ -154,6 +155,17 @@ theorem archExtension_inj (hv : ¬ IsNonarchimedean v) {w w' : InfinitePlace L} 
     archExtension hv w = archExtension hv w' ↔ w = w' :=
   (archExtension_injective hv).eq_iff
 
+/-- `AbsoluteValue.archExtension hv w` is a power of `w`, hence equivalent to it. -/
+theorem isEquiv_archExtension (hv : ¬ IsNonarchimedean v) (w : InfinitePlace L) :
+    (archExtension hv w).IsEquiv w.val :=
+  (isEquiv_iff_exists_rpow_eq.mpr ⟨Real.logb 2 (v 2), logb_two_apply_two_pos hv,
+    funext fun y ↦ (archExtension_apply hv w y).symm⟩).symm
+
+/-- The infinite place of `AbsoluteValue.archExtension hv w` is `w`. -/
+@[simp]
+theorem infinitePlace_archExtension {hv : ¬ IsNonarchimedean v} {w : InfinitePlace L}
+    (h : ¬ IsNonarchimedean (archExtension hv w)) : (archExtension hv w).infinitePlace h = w :=
+  (infinitePlace_eq_iff h).mpr (isEquiv_archExtension hv w)
 variable [Algebra K L]
 
 /-- `AbsoluteValue.archExtension hv w` lies over `v` when `w` lies over the infinite place of
