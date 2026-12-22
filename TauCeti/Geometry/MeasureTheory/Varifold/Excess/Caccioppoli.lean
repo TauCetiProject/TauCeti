@@ -9,6 +9,7 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.Stationary
 public import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.Analysis.InnerProductSpace.Trace.Projection
+import TauCeti.Geometry.MeasureTheory.Varifold.Euclidean
 import TauCeti.LinearAlgebra.Basis.Basic
 
 /-!
@@ -111,8 +112,7 @@ private theorem integrable_sq_cutoff_mul (χ : 𝓓^{1}(W, ℝ)) {F : W × G →
     Integrable (fun q : W × G ↦ χ q.1 ^ 2 * F q) V := by
   refine (((χ.continuous.comp continuous_point).pow 2).mul hF).integrable_of_hasCompactSupport ?_
   refine HasCompactSupport.intro
-    (isProperMap_fst_of_compactSpace.isCompact_preimage_of_codRestrict
-      χ.hasCompactSupport χ.tsupport_subset) fun q hq ↦ ?_
+    (isCompact_setOf_coe_fst_mem χ.hasCompactSupport χ.tsupport_subset) fun q hq ↦ ?_
   simp [image_eq_zero_of_notMem_tsupport hq]
 
 omit [MeasurableSpace E] [BorelSpace E] in
@@ -132,8 +132,7 @@ private theorem integrable_sq_height_mul_sq_projected_gradient (χ : 𝓓^{1}(W,
   refine ((hheight.pow 2).mul
     ((hP.clm_apply (hgrad.comp continuous_point)).norm.pow 2)).integrable_of_hasCompactSupport ?_
   refine HasCompactSupport.intro
-    (isProperMap_fst_of_compactSpace.isCompact_preimage_of_codRestrict
-      χ.hasCompactSupport χ.tsupport_subset) fun q hq ↦ ?_
+    (isCompact_setOf_coe_fst_mem χ.hasCompactSupport χ.tsupport_subset) fun q hq ↦ ?_
   simp [gradient_of_notMem_tsupport hq]
 
 /-- Tilt Caccioppoli inequality in one normal direction. The right-hand side uses the squared
