@@ -205,9 +205,10 @@ theorem sum_christoffelNumber (hμ : IsOrthogonalityMeasure μ) {n : ℕ} (hn : 
 
 /-! ### The Gauss measure -/
 
-/-- The `n`-point *Gauss measure* `Σ_i w_i δ_{x_i}` of `μ`: the point masses at the zeros
-`x_i = zeros μ n i` of `monic μ n`, weighted by the Christoffel numbers `w_i`. For an orthogonality
-measure the weights are positive (`IsOrthogonalityMeasure.christoffelNumber_pos`), and integrating
+/-- The `n`-point *Gauss measure* `Σ_i w_i δ_{x_i}` of `μ`: the point masses at the nodes
+`x_i = zeros μ n i`, weighted by the Christoffel numbers `w_i`. For an orthogonality measure the
+nodes are the `n` distinct real zeros of `monic μ n` (`IsOrthogonalityMeasure.eval_monic_zeros`),
+the weights are positive (`IsOrthogonalityMeasure.christoffelNumber_pos`), and integrating
 against the Gauss measure is the `n`-point Gauss quadrature rule
 (`IsOrthogonalityMeasure.integral_gaussMeasure`). -/
 noncomputable def gaussMeasure (μ : Measure ℝ) (n : ℕ) : Measure ℝ :=
@@ -227,7 +228,8 @@ theorem gaussMeasure_apply (μ : Measure ℝ) (n : ℕ) (s : Set ℝ) :
 instance (μ : Measure ℝ) (n : ℕ) : IsFiniteMeasure (gaussMeasure μ n) :=
   ⟨by simp [gaussMeasure_apply, ENNReal.sum_lt_top]⟩
 
-/-- The Gauss measure is concentrated on the zeros of `monic μ n`. -/
+/-- The Gauss measure is concentrated on its nodes `zeros μ n i` (which, for an orthogonality
+measure, are the zeros of `monic μ n`). -/
 theorem ae_gaussMeasure_mem_range_zeros (μ : Measure ℝ) (n : ℕ) :
     ∀ᵐ x ∂gaussMeasure μ n, x ∈ Set.range (zeros μ n) := by
   rw [ae_iff, gaussMeasure_apply]
@@ -236,7 +238,7 @@ theorem ae_gaussMeasure_mem_range_zeros (μ : Measure ℝ) (n : ℕ) :
 
 /-- Every function is integrable for the Gauss measure, a finite sum of point masses. -/
 @[simp]
-theorem integrable_gaussMeasure {E : Type*} [NormedAddCommGroup E] (μ : Measure ℝ) (n : ℕ)
+theorem integrable_gaussMeasure {E : Type*} [SeminormedAddGroup E] (μ : Measure ℝ) (n : ℕ)
     (f : ℝ → E) : Integrable f (gaussMeasure μ n) := by
   rw [gaussMeasure_def]
   exact integrable_finsetSum_measure.2 fun i _ =>
@@ -250,8 +252,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 rule: `∫ f d(Σ_i w_i δ_{x_i}) = Σ_i w_i f(x_i)`. -/
 theorem integral_gaussMeasure (hμ : IsOrthogonalityMeasure μ) (n : ℕ) (f : ℝ → E) :
     ∫ x, f x ∂gaussMeasure μ n = ∑ i, christoffelNumber μ n i • f (zeros μ n i) := by
-  rw [gaussMeasure_def, integral_finsetSum_measure fun i _ =>
-    (integrable_dirac eNorm_lt_top).smul_measure ENNReal.ofReal_ne_top]
+  have hf := integrable_gaussMeasure μ n f
+  rw [gaussMeasure_def, integrable_finsetSum_measure] at hf
+  rw [gaussMeasure_def, integral_finsetSum_measure hf]
   refine sum_congr rfl fun i _ => ?_
   rw [integral_smul_measure, integral_dirac,
     ENNReal.toReal_ofReal (hμ.christoffelNumber_pos n i).le]
