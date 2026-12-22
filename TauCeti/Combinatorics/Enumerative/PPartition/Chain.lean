@@ -34,8 +34,9 @@ the Bayer–Diaconis formula for the law of a riffle shuffle.
 
 * `TauCeti.natCard_isPPartition_eq_choose`: the number of P-partitions of a labelled chain with
   values in a finite linear order.
-* `Tuple.standardize_eq_iff_isPPartition`: the words with standardization `w` are the P-partitions
-  of the chain labelled by `w⁻¹`, read along `w⁻¹`.
+* `Tuple.standardize_eq_iff_isPPartition`, `Tuple.standardize_eq_iff_isPPartition_arrowCongr`:
+  the words with standardization `w` are the P-partitions of the chain labelled by `w⁻¹`, read
+  along `w⁻¹`.
 * `Tuple.card_filter_standardize_eq`: the number of words with a given standardization.
 
 ## References
@@ -91,22 +92,6 @@ private theorem nonDescentsBelow_add_card_le {n : ℕ} (u : Fin n → L) {r : �
   · exact mem_range.mpr (by have := mem_range.mp (mem_filter.mp hj).1; omega)
   · exact mem_range.mpr (by have := lt_of_mem_descentSet hj; omega)
 
-/-- A strictly increasing word `g : Fin (k + 1) → Fin M` satisfies `r ≤ g r` and
-`g r + (k - r) < M`. -/
-private theorem val_le_and_add_lt {k M : ℕ} (g : Fin (k + 1) ↪o Fin M) (r : Fin (k + 1)) :
-    (r : ℕ) ≤ g r ∧ (g r : ℕ) + (k - r) < M := by
-  have hmono : StrictMono fun s => (g s : ℕ) := Fin.val_strictMono.comp g.strictMono
-  have h₀ := hmono.add_sub_le_nat (Fin.zero_le r)
-  have h₁ := hmono.add_sub_le_nat (Fin.le_last r)
-  simp only [Fin.val_zero, Fin.val_last, Nat.sub_zero] at h₀ h₁
-  exact ⟨by omega, by have := (g (Fin.last k)).isLt; omega⟩
-
-/-- The descents of a word `u` of length `k + 1` are the steps from `i.castSucc` to `i.succ` at
-which `u` decreases. -/
-private theorem mem_descentSet_iff_succ_lt {k : ℕ} (u : Fin (k + 1) → L) (i : Fin k) :
-    (i : ℕ) ∈ descentSet u ↔ u i.succ < u i.castSucc :=
-  mem_descentSet_iff_lt (i := i.castSucc) (j := i.succ) (by simp)
-
 /-- **Shifting P-partitions to strictly increasing words**: adding to `f r` the number of positions
 `j < r` that are not descents of `u` is a bijection from the P-partitions `f : Fin (k + 1) → Fin q`
 of the chain labelled by `u` onto the strictly increasing words of length `k + 1` on an alphabet of
@@ -123,26 +108,27 @@ private def shiftEquiv {k : ℕ} (u : Fin (k + 1) → L) (q : ℕ) :
     simp only [Fin.val_succ, Fin.val_castSucc, nonDescentsBelow_succ, Fin.le_def,
       Fin.lt_def] at hf ⊢
     split_ifs with h
-    · have := hf.2 ((mem_descentSet_iff_succ_lt u i).mp h)
+    · have := hf.2 (mem_descentSet_iff_succ_lt.mp h)
       omega
     · have := hf.1
       omega
   invFun g := ⟨fun r => ⟨g r - nonDescentsBelow u r, by
-      have := val_le_and_add_lt g r
+      have := g.strictMono.val_le_val_apply r
+      have := g.strictMono.val_apply_add_sub_le r
       have := nonDescentsBelow_le u r
       omega⟩, isPPartition_fin_iff.mpr fun i => by
     have hlt := g.strictMono (Fin.castSucc_lt_succ (i := i))
-    have hb := (val_le_and_add_lt g i.castSucc).1
+    have hb := g.strictMono.val_le_val_apply i.castSucc
     have hcl := (nonDescentsBelow_le u i).1
     simp only [Fin.le_def, Fin.lt_def, Fin.val_succ, Fin.val_castSucc,
       nonDescentsBelow_succ] at hlt hb ⊢
     split_ifs with h
     · exact ⟨by omega, fun _ => by omega⟩
-    · exact ⟨by omega, fun hγ => absurd ((mem_descentSet_iff_succ_lt u i).mpr hγ) h⟩⟩
+    · exact ⟨by omega, fun hγ => absurd (mem_descentSet_iff_succ_lt.mpr hγ) h⟩⟩
   left_inv f := Subtype.ext <| funext fun r => Fin.ext <| by simp
   right_inv g := by
     ext r
-    have := val_le_and_add_lt g r
+    have := g.strictMono.val_le_val_apply r
     have := nonDescentsBelow_le u r
     simp only [OrderEmbedding.coe_ofStrictMono]
     omega
@@ -194,14 +180,21 @@ theorem standardize_eq_iff_isPPartition {i : Fin n → α} {w : Equiv.Perm (Fin 
   · simpa using h (w⁻¹ r) (w⁻¹ s) (by simpa using hrs)
   · simpa using h hxy
 
+/-- **Reading a standardization class along `w⁻¹`**: the standardization of a word `i` is `w`
+exactly when its image `Equiv.arrowCongr w (Equiv.refl α) i = i ∘ w⁻¹` is a P-partition of the
+chain `Fin n` labelled by `w⁻¹`. -/
+theorem standardize_eq_iff_isPPartition_arrowCongr {i : Fin n → α} {w : Equiv.Perm (Fin n)} :
+    standardize i = w ↔ IsPPartition ⇑w⁻¹ (Equiv.arrowCongr w (Equiv.refl α) i) := by
+  have hi : Equiv.arrowCongr w (Equiv.refl α) i = i ∘ ⇑w⁻¹ :=
+    funext fun x => by simp [Equiv.Perm.inv_def]
+  rw [standardize_eq_iff_isPPartition, hi]
+
 /-- The words whose standardization is `w` correspond, by reading them along `w⁻¹`, to the
 P-partitions of the chain `Fin n` labelled by `w⁻¹`. -/
 private def standardizeEqEquiv (w : Equiv.Perm (Fin n)) :
     {i : Fin n → α // standardize i = w} ≃ {f : Fin n → α // IsPPartition ⇑w⁻¹ f} :=
-  (Equiv.arrowCongr w (Equiv.refl α)).subtypeEquiv fun i => by
-    have hi : Equiv.arrowCongr w (Equiv.refl α) i = i ∘ ⇑w⁻¹ :=
-      funext fun x => by simp [Equiv.Perm.inv_def]
-    rw [standardize_eq_iff_isPPartition, hi]
+  (Equiv.arrowCongr w (Equiv.refl α)).subtypeEquiv fun _ =>
+    standardize_eq_iff_isPPartition_arrowCongr
 
 /-- **The number of words with a given standardization**: for a finite linearly ordered alphabet
 `σ` with `q` letters and a permutation `w` of `Fin n` such that `w⁻¹` has `d` descents, exactly

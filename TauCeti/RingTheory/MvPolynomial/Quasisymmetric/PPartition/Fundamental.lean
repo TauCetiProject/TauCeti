@@ -88,9 +88,8 @@ theorem sum_prod_X_filter_standardize_eq (w : Equiv.Perm (Fin n)) :
   -- Reading a word along `w⁻¹` turns the standardization class of `w` into the P-partitions of
   -- the chain labelled by `w⁻¹`, and permutes the factors of the monomial.
   refine Finset.sum_equiv (Equiv.arrowCongr w (Equiv.refl σ)) (fun i => ?_) fun i _ => ?_
-  · have hi : Equiv.arrowCongr w (Equiv.refl σ) i = i ∘ ⇑w⁻¹ :=
-      funext fun x => by simp [Equiv.Perm.inv_def]
-    simp [Tuple.standardize_eq_iff_isPPartition, hi]
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact Tuple.standardize_eq_iff_isPPartition_arrowCongr
   · exact (Equiv.prod_comp w.symm fun j => X (i j)).symm
 
 /-- **P-partition enumerators expand in fundamental quasisymmetric polynomials**: for a poset `P`
