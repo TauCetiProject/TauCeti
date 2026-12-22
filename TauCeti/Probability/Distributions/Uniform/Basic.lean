@@ -355,15 +355,6 @@ instance isZeroOrProbabilityMeasure_uniformMeasure {a b : ℝ} :
     IsZeroOrProbabilityMeasure (uniformMeasure a b) :=
   inferInstanceAs (IsZeroOrProbabilityMeasure (cond volume (Set.Ioc a b)))
 
-/-- The uniform law is finite for every pair of endpoints: a probability measure when `a < b`, and
-the zero measure otherwise. -/
-instance isFiniteMeasure_uniformMeasure {a b : ℝ} : IsFiniteMeasure (uniformMeasure a b) := by
-  rcases lt_or_ge a b with hab | hba
-  · have : IsProbabilityMeasure (uniformMeasure a b) := isProbabilityMeasure_uniformMeasure hab
-    infer_instance
-  · rw [uniformMeasure_eq_zero_of_le hba]
-    infer_instance
-
 /-- **Every exponential moment of the uniform law exists.**
 
 The support is bounded, so `exp (t * x)` is bounded above by `exp (|t| * max |a| |b|)` almost
@@ -466,29 +457,17 @@ theorem charFun_uniformMeasure {a b t : ℝ} (hab : a ≤ b) (ht : t ≠ 0) :
     charFun (uniformMeasure a b) t
       = (Complex.exp (Complex.I * b * t) - Complex.exp (Complex.I * a * t))
           / (Complex.I * ((b - a : ℝ)) * t) := by
-  rcases hab.eq_or_lt with rfl | hab
-  · simp
-  have hba : (0 : ℝ) < b - a := sub_pos.mpr hab
   have hc : (Complex.I * t) ≠ 0 := by
     simp [Complex.I_ne_zero, Complex.ofReal_ne_zero.mpr ht]
-  rw [charFun, uniformMeasure_eq_smul, integral_smul_measure]
-  simp only [Real.inner_apply]
-  rw [← intervalIntegral.integral_of_le hab.le]
-  have hx : ∀ x : ℝ, Complex.exp (↑(x * t) * Complex.I) = Complex.exp (Complex.I * t * x) := by
-    intro x
-    congr 1
-    push_cast
-    ring
+  have hx (x : ℝ) : (t : ℂ) * x * Complex.I = Complex.I * t * x := by ring
+  rw [charFun_apply_real, integral_uniformMeasure hab]
   simp only [hx]
-  rw [integral_exp_mul_complex hc, ENNReal.toReal_inv, ENNReal.toReal_ofReal hba.le,
-    Complex.real_smul]
-  have he : ∀ y : ℝ, Complex.exp (Complex.I * y * t) = Complex.exp (Complex.I * t * y) := by
-    intro y
-    congr 1
-    ring
-  rw [he b, he a]
+  rw [integral_exp_mul_complex hc, Complex.real_smul]
   push_cast
-  field_simp
+  rw [inv_mul_eq_div, div_div]
+  congr 1
+  · ring_nf
+  · ring
 
 /-- The characteristic function of the uniform law on `[-1, 1]` is the sinc function. -/
 @[simp]
