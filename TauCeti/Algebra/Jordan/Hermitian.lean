@@ -17,26 +17,25 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.Trace
+public import TauCeti.Algebra.Quaternion.Basic
 public import TauCeti.Algebra.Ring.IsFormallyReal
-import Mathlib.Data.Fin.Tuple.Reflection
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
+import Mathlib.Analysis.RCLike.Lemmas
+import Mathlib.Data.Fintype.Card
 import Mathlib.LinearAlgebra.Dimension.Finite
-import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.RingTheory.Noetherian.Basic
 import Mathlib.Tactic.NormNum
 
 /-!
 # Jordan algebras of Hermitian matrices
 
 This file defines the Jordan algebra `TauCeti.Jordan.HermitianMatrix n K` of `n × n` Hermitian
-matrices over a star ring `K` with `Invertible (2 : K)`, equipped with the symmetrized Jordan
-product `A * B = ⅟2 * (A * B + B * A)` transported from Mathlib's `SymAlg`.
+matrices over a star ring `K` with `Invertible (2 : K)` as a type synonym of
+`selfAdjoint (Matrix n n K)`, equipped with the symmetrized Jordan product
+`A * B = ⅟2 * (A * B + B * A)` transported from Mathlib's `SymAlg`.
 
 ## Main definitions
 
-* `TauCeti.Jordan.HermitianMatrix n K`: the type of `n × n` Hermitian matrices over `K`, carrying
-  the Jordan product.
+* `TauCeti.Jordan.HermitianMatrix n K`: type synonym of `selfAdjoint (Matrix n n K)` carrying the
+  Jordan product.
 * `TauCeti.Jordan.HermitianMatrix.invertibleTwoMatrix`: the inverse `diagonal (fun _ ↦ ⅟2)` of `2`
   in `Matrix n n K` when `2` is invertible in `K`.
 * `TauCeti.Jordan.HermitianMatrix.coordsEquiv`: the `R`-linear equivalence separating diagonal
@@ -66,102 +65,88 @@ namespace TauCeti.Jordan
 
 open Matrix
 
-/-- The Jordan algebra of `n × n` Hermitian matrices over a star type `K`. -/
-structure HermitianMatrix (n K : Type*) [Star K] where
-  /-- The underlying matrix of a Hermitian matrix. -/
-  val : Matrix n n K
-  /-- The underlying matrix is Hermitian. -/
-  isHermitian : val.IsHermitian
+/-- The Jordan algebra of `n × n` Hermitian matrices over a star additive group `K`, defined as a
+type synonym of `selfAdjoint (Matrix n n K)` so that it inherits the additive and module structure
+while equipping the carrier with the Jordan product. -/
+@[expose] def HermitianMatrix (n K : Type*) [AddGroup K] [StarAddMonoid K] : Type _ :=
+  selfAdjoint (Matrix n n K)
 
 namespace HermitianMatrix
 
+section Basic
+
+variable {n K : Type*} [AddGroup K] [StarAddMonoid K]
+
+/-- Construct a `HermitianMatrix` from a Hermitian matrix. -/
+def mk (A : Matrix n n K) (h : A.IsHermitian) : HermitianMatrix n K :=
+  Subtype.mk A h
+
+/-- The underlying matrix of a Hermitian matrix. -/
+def val (A : HermitianMatrix n K) : Matrix n n K := Subtype.val A
+
+@[simp]
+theorem val_mk (A : Matrix n n K) (h : A.IsHermitian) : (mk A h).val = A := by rfl
+
+/-- The underlying matrix is Hermitian. -/
+theorem isHermitian (A : HermitianMatrix n K) : A.val.IsHermitian :=
+  selfAdjoint.mem_iff.mp A.property
+
 /-- Two Hermitian matrices are equal if and only if their underlying matrices are equal. -/
 @[ext]
-theorem ext {n K : Type*} [Star K] {A B : HermitianMatrix n K} (h : A.val = B.val) : A = B := by
-  cases A
-  cases B
-  simpa using h
+theorem ext {A B : HermitianMatrix n K} (h : A.val = B.val) : A = B :=
+  Subtype.ext h
 
-theorem val_injective {n K : Type*} [Star K] :
-    Function.Injective (HermitianMatrix.val (n := n) (K := K)) :=
-  fun _ _ h ↦ ext h
+theorem val_injective : Function.Injective (HermitianMatrix.val (n := n) (K := K)) :=
+  Subtype.val_injective
 
 /-- Diagonal entries of a Hermitian matrix are self-adjoint. -/
-theorem isSelfAdjoint_apply_self {n K : Type*} [Star K] (A : HermitianMatrix n K) (i : n) :
+theorem isSelfAdjoint_apply_self (A : HermitianMatrix n K) (i : n) :
     IsSelfAdjoint (A.val i i) :=
   A.isHermitian.apply i i
+
+end Basic
 
 section Additive
 
 variable {n K : Type*} [AddCommGroup K] [StarAddMonoid K]
 
-instance instZero : Zero (HermitianMatrix n K) where
-  zero := ⟨0, isHermitian_zero⟩
-
-instance instInhabited : Inhabited (HermitianMatrix n K) := ⟨0⟩
-
-instance instAdd : Add (HermitianMatrix n K) where
-  add A B := ⟨A.val + B.val, A.isHermitian.add B.isHermitian⟩
-
-instance instNeg : Neg (HermitianMatrix n K) where
-  neg A := ⟨-A.val, A.isHermitian.neg⟩
-
-instance instSub : Sub (HermitianMatrix n K) where
-  sub A B := ⟨A.val - B.val, A.isHermitian.sub B.isHermitian⟩
-
-instance instNSMul : SMul ℕ (HermitianMatrix n K) where
-  smul k A := ⟨k • A.val, by
-    rw [Matrix.IsHermitian, conjTranspose_nsmul, A.isHermitian.eq]⟩
-
-instance instZSMul : SMul ℤ (HermitianMatrix n K) where
-  smul k A := ⟨k • A.val, by
-    rw [Matrix.IsHermitian, conjTranspose_zsmul, A.isHermitian.eq]⟩
-
-@[simp] theorem val_zero : (0 : HermitianMatrix n K).val = 0 := rfl
-@[simp] theorem val_add (A B : HermitianMatrix n K) : (A + B).val = A.val + B.val := rfl
-@[simp] theorem val_neg (A : HermitianMatrix n K) : (-A).val = -A.val := rfl
-@[simp] theorem val_sub (A B : HermitianMatrix n K) : (A - B).val = A.val - B.val := rfl
-@[simp] theorem val_nsmul (k : ℕ) (A : HermitianMatrix n K) : (k • A).val = k • A.val := rfl
-@[simp] theorem val_zsmul (k : ℤ) (A : HermitianMatrix n K) : (k • A).val = k • A.val := rfl
-
 instance instAddCommGroup : AddCommGroup (HermitianMatrix n K) :=
-  val_injective.addCommGroup HermitianMatrix.val rfl (fun _ _ ↦ rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
-    (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+  inferInstanceAs (AddCommGroup (selfAdjoint (Matrix n n K)))
+
+instance instInhabited : Inhabited (HermitianMatrix n K) :=
+  inferInstanceAs (Inhabited (selfAdjoint (Matrix n n K)))
+
+@[simp] theorem val_zero : (0 : HermitianMatrix n K).val = 0 := by rfl
+@[simp] theorem val_add (A B : HermitianMatrix n K) : (A + B).val = A.val + B.val := by rfl
+@[simp] theorem val_neg (A : HermitianMatrix n K) : (-A).val = -A.val := by rfl
+@[simp] theorem val_sub (A B : HermitianMatrix n K) : (A - B).val = A.val - B.val := by rfl
+@[simp] theorem val_nsmul (k : ℕ) (A : HermitianMatrix n K) : (k • A).val = k • A.val := by rfl
+@[simp] theorem val_zsmul (k : ℤ) (A : HermitianMatrix n K) : (k • A).val = k • A.val := by rfl
 
 section Module
 
 variable {R : Type*} [Semiring R] [Star R] [TrivialStar R] [Module R K] [StarModule R K]
 
-instance instSMul : SMul R (HermitianMatrix n K) where
-  smul r A := ⟨r • A.val, by
-    rw [Matrix.IsHermitian, conjTranspose_smul, star_trivial, A.isHermitian.eq]⟩
+instance instModule : Module R (HermitianMatrix n K) :=
+  inferInstanceAs (Module R (selfAdjoint (Matrix n n K)))
 
 @[simp]
-theorem val_smul (r : R) (A : HermitianMatrix n K) : (r • A).val = r • A.val := rfl
-
-instance instModule : Module R (HermitianMatrix n K) :=
-  val_injective.module R
-    { toFun := HermitianMatrix.val
-      map_zero' := rfl
-      map_add' := fun _ _ ↦ rfl }
-    fun _ _ ↦ rfl
+theorem val_smul (r : R) (A : HermitianMatrix n K) : (r • A).val = r • A.val := by rfl
 
 /-- The inclusion of `HermitianMatrix n K` into `Matrix n n K` as an `R`-linear map. -/
-def toMatrixLinearMap (R : Type*) [Semiring R] [Star R] [TrivialStar R]
-    [Module R K] [StarModule R K] : HermitianMatrix n K →ₗ[R] Matrix n n K where
-  toFun := HermitianMatrix.val
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+def toMatrixLinearMap (R : Type*) [Semiring R] [StarMul R] [TrivialStar R]
+    [Module R K] [StarModule R K] : HermitianMatrix n K →ₗ[R] Matrix n n K :=
+  (selfAdjoint.submodule R (Matrix n n K)).subtype
 
 @[simp]
-theorem toMatrixLinearMap_apply (R : Type*) [Semiring R] [Star R] [TrivialStar R]
+theorem toMatrixLinearMap_apply (R : Type*) [Semiring R] [StarMul R] [TrivialStar R]
     [Module R K] [StarModule R K] (A : HermitianMatrix n K) :
-    toMatrixLinearMap R A = A.val := (rfl)
+    toMatrixLinearMap R A = A.val := by rfl
 
-theorem toMatrixLinearMap_injective (R : Type*) [Semiring R] [Star R] [TrivialStar R]
+theorem toMatrixLinearMap_injective (R : Type*) [Semiring R] [StarMul R] [TrivialStar R]
     [Module R K] [StarModule R K] :
     Function.Injective (toMatrixLinearMap (n := n) (K := K) R) :=
-  val_injective
+  Subtype.val_injective
 
 end Module
 
@@ -169,37 +154,16 @@ end Additive
 
 section Jordan
 
-private theorem commute_invOf_two {K : Type*} [Semiring K] [Invertible (2 : K)] (x : K) :
-    Commute (⅟(2 : K)) x := by
-  have h2 : Commute (2 : K) x := by
-    rw [← one_add_one_eq_two]
-    exact (Commute.one_left x).add_left (Commute.one_left x)
-  exact h2.invOf_left
-
-private theorem star_invOf_two {K : Type*} [Semiring K] [StarRing K] [Invertible (2 : K)] :
-    star (⅟(2 : K)) = ⅟(2 : K) := by
-  have h2 : IsSelfAdjoint (2 : K) := by
-    rw [isSelfAdjoint_iff, ← one_add_one_eq_two, star_add, star_one]
-  exact (IsSelfAdjoint.invOf_iff (2 : K)).mpr h2
-
-private theorem two_eq_diagonal_two (n K : Type*) [DecidableEq n] [Semiring K] :
-    (2 : Matrix n n K) = Matrix.diagonal fun _ : n ↦ (2 : K) := by
-  ext i j
-  by_cases h : i = j
-  · subst h
-    simp [← one_add_one_eq_two]
-  · simp [h, ← one_add_one_eq_two]
-
 /-- The explicit inverse `diagonal (fun _ ↦ ⅟2)` of `2` in `Matrix n n K`. -/
 @[instance_reducible]
 def invertibleTwoMatrix (n K : Type*) [Fintype n] [DecidableEq n] [Semiring K]
     [Invertible (2 : K)] : Invertible (2 : Matrix n n K) where
   invOf := Matrix.diagonal fun _ : n ↦ ⅟(2 : K)
   invOf_mul_self := by
-    rw [two_eq_diagonal_two, diagonal_mul_diagonal]
+    rw [← Matrix.diagonal_ofNat, diagonal_mul_diagonal]
     simp [diagonal_one]
   mul_invOf_self := by
-    rw [two_eq_diagonal_two, diagonal_mul_diagonal]
+    rw [← Matrix.diagonal_ofNat, diagonal_mul_diagonal]
     simp [diagonal_one]
 
 private theorem diagonal_invOf_two_mul_comm {n K : Type*} [Fintype n] [DecidableEq n] [Semiring K]
@@ -208,7 +172,7 @@ private theorem diagonal_invOf_two_mul_comm {n K : Type*} [Fintype n] [Decidable
       M * Matrix.diagonal (fun _ : n ↦ ⅟(2 : K)) := by
   ext i j
   simp only [diagonal_mul, mul_diagonal]
-  exact (commute_invOf_two (M i j)).eq
+  exact (Commute.ofNat_left 2 (M i j)).invOf_left.eq
 
 /-- The symmetrized product `⅟2 * (A * B + B * A)` of two Hermitian matrices is Hermitian. -/
 theorem isHermitian_symMul {n K : Type*} [Fintype n] [DecidableEq n] [Ring K] [StarRing K]
@@ -218,16 +182,18 @@ theorem isHermitian_symMul {n K : Type*} [Fintype n] [DecidableEq n] [Ring K] [S
     conjTranspose_mul, hA.eq, hB.eq, diagonal_conjTranspose]
   have hdiag : Matrix.diagonal (star fun _ : n ↦ ⅟(2 : K)) =
       Matrix.diagonal fun _ : n ↦ ⅟(2 : K) := by
-    congr 1; ext _; exact star_invOf_two
+    congr 1; ext _
+    exact ((IsSelfAdjoint.invOf_iff (2 : K)).2 (IsSelfAdjoint.ofNat 2)).star_eq
   rw [hdiag, add_comm (B * A) (A * B), ← diagonal_invOf_two_mul_comm]
 
 section ToSymAlg
 
 /-- Embedding `HermitianMatrix n K` into the symmetrized matrix algebra `(Matrix n n K)ˢʸᵐ`. -/
-def toSymAlg {n K : Type*} [Star K] (A : HermitianMatrix n K) : (Matrix n n K)ˢʸᵐ :=
+def toSymAlg {n K : Type*} [AddGroup K] [StarAddMonoid K] (A : HermitianMatrix n K) :
+    (Matrix n n K)ˢʸᵐ :=
   SymAlg.sym A.val
 
-theorem toSymAlg_injective {n K : Type*} [Star K] :
+theorem toSymAlg_injective {n K : Type*} [AddGroup K] [StarAddMonoid K] :
     Function.Injective (toSymAlg (n := n) (K := K)) :=
   SymAlg.sym_injective.comp val_injective
 
@@ -260,19 +226,21 @@ section OneAndCast
 variable {n K : Type*} [DecidableEq n] [Ring K] [StarRing K]
 
 instance instOne : One (HermitianMatrix n K) where
-  one := ⟨1, isHermitian_one⟩
+  one := mk 1 isHermitian_one
 
 instance instNatCast : NatCast (HermitianMatrix n K) where
-  natCast k := ⟨(k : Matrix n n K), by
+  natCast k := mk (k : Matrix n n K) (by
     rw [Matrix.IsHermitian, ← diagonal_natCast, diagonal_conjTranspose]
-    simp⟩
+    simp)
 
 instance instIntCast : IntCast (HermitianMatrix n K) where
-  intCast k := ⟨(k : Matrix n n K), by
+  intCast k := mk (k : Matrix n n K) (by
     rw [Matrix.IsHermitian, ← diagonal_intCast, diagonal_conjTranspose]
-    simp⟩
+    simp)
 
-@[simp] theorem val_one : (1 : HermitianMatrix n K).val = 1 := rfl
+@[simp] theorem val_one : (1 : HermitianMatrix n K).val = 1 := by rfl
+@[simp] theorem val_natCast (k : ℕ) : (k : HermitianMatrix n K).val = (k : Matrix n n K) := by rfl
+@[simp] theorem val_intCast (k : ℤ) : (k : HermitianMatrix n K).val = (k : Matrix n n K) := by rfl
 
 @[simp]
 theorem toSymAlg_one : toSymAlg (1 : HermitianMatrix n K) = 1 :=
@@ -286,12 +254,13 @@ variable {n K : Type*} [Fintype n] [DecidableEq n] [Ring K] [StarRing K] [Invert
 
 instance instMul : Mul (HermitianMatrix n K) where
   mul A B :=
-    ⟨Matrix.diagonal (fun _ : n ↦ ⅟(2 : K)) * (A.val * B.val + B.val * A.val),
-      isHermitian_symMul A.isHermitian B.isHermitian⟩
+    mk (Matrix.diagonal (fun _ : n ↦ ⅟(2 : K)) * (A.val * B.val + B.val * A.val))
+      (isHermitian_symMul A.isHermitian B.isHermitian)
 
 @[simp]
 theorem val_mul (A B : HermitianMatrix n K) :
-    (A * B).val = Matrix.diagonal (fun _ : n ↦ ⅟(2 : K)) * (A.val * B.val + B.val * A.val) := rfl
+    (A * B).val = Matrix.diagonal (fun _ : n ↦ ⅟(2 : K)) * (A.val * B.val + B.val * A.val) := by
+  rfl
 
 theorem val_mul_self (A : HermitianMatrix n K) : (A * A).val = A.val * A.val := by
   let _ : Invertible (2 : Matrix n n K) := invertibleTwoMatrix n K
@@ -323,10 +292,10 @@ instance instNonAssocCommRing : NonAssocCommRing (HermitianMatrix n K) where
   mul := (· * ·)
   natCast := Nat.cast
   intCast := Int.cast
-  natCast_zero := ext Nat.cast_zero
-  natCast_succ k := ext (Nat.cast_succ k)
-  intCast_ofNat k := ext (Int.cast_natCast k)
-  intCast_negSucc k := ext (Int.cast_negSucc k)
+  natCast_zero := ext (by simp)
+  natCast_succ k := ext (by simp)
+  intCast_ofNat k := ext (by simp)
+  intCast_negSucc k := ext (by simp [Int.cast_negSucc])
   one_mul A := by
     let _ : Invertible (2 : Matrix n n K) := invertibleTwoMatrix n K
     exact toSymAlg_injective (by rw [toSymAlg_mul, toSymAlg_one, one_mul])
@@ -365,22 +334,16 @@ instance instSMulCommClass {R : Type*} [CommSemiring R] [Star R] [TrivialStar R]
     SMulCommClass R (HermitianMatrix n K) (HermitianMatrix n K) where
   smul_comm r A B := by
     ext i j
-    change r • (Matrix.diagonal (fun _ : n ↦ ⅟(2 : K)) * (A.val * B.val + B.val * A.val)) i j =
-      (Matrix.diagonal (fun _ : n ↦ ⅟(2 : K)) *
-        (A.val * (r • B.val) + (r • B.val) * A.val)) i j
-    rw [Matrix.mul_smul, Matrix.smul_mul, ← smul_add, diagonal_mul, diagonal_mul,
-      Matrix.smul_apply, mul_smul_comm]
+    simp only [smul_eq_mul, val_smul, val_mul, Matrix.smul_mul, ← smul_add,
+      diagonal_mul, Matrix.smul_apply, mul_smul_comm]
 
 instance instIsScalarTower {R : Type*} [CommSemiring R] [Star R] [TrivialStar R]
     [Module R K] [StarModule R K] [IsScalarTower R K K] [SMulCommClass R K K] :
     IsScalarTower R (HermitianMatrix n K) (HermitianMatrix n K) where
   smul_assoc r A B := by
     ext i j
-    change (Matrix.diagonal (fun _ : n ↦ ⅟(2 : K)) *
-        ((r • A.val) * B.val + B.val * (r • A.val))) i j =
-      r • (Matrix.diagonal (fun _ : n ↦ ⅟(2 : K)) * (A.val * B.val + B.val * A.val)) i j
-    rw [Matrix.smul_mul, Matrix.mul_smul, ← smul_add, diagonal_mul, diagonal_mul,
-      Matrix.smul_apply, mul_smul_comm]
+    simp only [smul_eq_mul, val_smul, val_mul, Matrix.smul_mul, ← smul_add,
+      diagonal_mul, Matrix.smul_apply, mul_smul_comm]
 
 end RingStructure
 
@@ -417,11 +380,8 @@ instance instIsFormallyRealRCLike [Fintype n] [DecidableEq n] :
     IsFormallyReal (HermitianMatrix n K) := by
   let f : HermitianMatrix n K →+ ℝ :=
     { toFun := fun A ↦ RCLike.re (Matrix.trace A.val)
-      map_zero' := by change RCLike.re (Matrix.trace (0 : Matrix n n K)) = 0; simp
-      map_add' := fun A B ↦ by
-        change RCLike.re (Matrix.trace (A.val + B.val)) =
-          RCLike.re (Matrix.trace A.val) + RCLike.re (Matrix.trace B.val)
-        rw [Matrix.trace_add, map_add] }
+      map_zero' := by simp
+      map_add' := fun A B ↦ by simp [Matrix.trace_add] }
   refine IsFormallyReal.of_map_mul_self_pos f fun A hA ↦ ?_
   change 0 < RCLike.re (Matrix.trace (A * A).val)
   rw [re_trace_mul_self]
@@ -442,24 +402,10 @@ section Quaternion
 
 variable {n : Type*}
 
-/-- The scalar action of a trivial-star monoid on a quaternion algebra commutes with conjugation. -/
-instance instStarModuleQuaternion {R S : Type*} [CommRing R] [Monoid S] [Star S]
-    [TrivialStar S] [DistribMulAction S R] [SMulCommClass S R R] {c₁ c₂ c₃ : R} :
-    StarModule S (QuaternionAlgebra R c₁ c₂ c₃) where
-  star_smul s a := by rw [QuaternionAlgebra.star_smul, star_trivial s]
-
 /-- `2` is invertible in a quaternion algebra whenever `2` is invertible in the base ring. -/
 instance instInvertibleTwoQuaternion {R : Type*} [CommRing R] [Invertible (2 : R)]
-    {c₁ c₂ c₃ : R} : Invertible (2 : QuaternionAlgebra R c₁ c₂ c₃) where
-  invOf := ((⅟(2 : R) : R) : QuaternionAlgebra R c₁ c₂ c₃)
-  invOf_mul_self := by
-    have h2 : (2 : QuaternionAlgebra R c₁ c₂ c₃) = ((2 : R) : QuaternionAlgebra R c₁ c₂ c₃) := by
-      simp [← one_add_one_eq_two]
-    rw [h2, ← QuaternionAlgebra.coe_mul, invOf_mul_self, QuaternionAlgebra.coe_one]
-  mul_invOf_self := by
-    have h2 : (2 : QuaternionAlgebra R c₁ c₂ c₃) = ((2 : R) : QuaternionAlgebra R c₁ c₂ c₃) := by
-      simp [← one_add_one_eq_two]
-    rw [h2, ← QuaternionAlgebra.coe_mul, mul_invOf_self, QuaternionAlgebra.coe_one]
+    {c₁ c₂ c₃ : R} : Invertible (2 : QuaternionAlgebra R c₁ c₂ c₃) :=
+  IsScalarTower.invertibleAlgebraCoeNat R (QuaternionAlgebra R c₁ c₂ c₃) 2
 
 /-- Diagonal entries of a quaternionic Hermitian matrix have zero `i`-component. -/
 theorem imI_apply_self (A : HermitianMatrix n (Quaternion ℝ)) (i : n) :
@@ -507,11 +453,8 @@ instance instIsFormallyRealQuaternion [Fintype n] [DecidableEq n] :
     IsFormallyReal (HermitianMatrix n (Quaternion ℝ)) := by
   let f : HermitianMatrix n (Quaternion ℝ) →+ ℝ :=
     { toFun := fun A ↦ (Matrix.trace A.val).re
-      map_zero' := by change (Matrix.trace (0 : Matrix n n (Quaternion ℝ))).re = 0; simp
-      map_add' := fun A B ↦ by
-        change (Matrix.trace (A.val + B.val)).re =
-          (Matrix.trace A.val).re + (Matrix.trace B.val).re
-        rw [Matrix.trace_add, QuaternionAlgebra.re_add] }
+      map_zero' := by simp
+      map_add' := fun A B ↦ by simp [Matrix.trace_add] }
   refine IsFormallyReal.of_map_mul_self_pos f fun A hA ↦ ?_
   change 0 < (Matrix.trace (A * A).val).re
   rw [re_trace_mul_self_quaternion]
@@ -541,10 +484,11 @@ def coordsEquiv (R : Type*) [CommRing R] [StarRing R] [TrivialStar R]
     HermitianMatrix n K ≃ₗ[R] (n → selfAdjoint K) × ({p : n × n // p.fst < p.snd} → K) where
   toFun A := (fun i ↦ ⟨A.val i i, A.isHermitian.apply i i⟩, fun p ↦ A.val p.val.fst p.val.snd)
   invFun x :=
-    ⟨Matrix.of fun i j ↦
+    mk (Matrix.of fun i j ↦
       if h : i = j then (x.fst i).val
       else if hlt : i < j then x.snd ⟨(i, j), hlt⟩
-      else star (x.snd ⟨(j, i), lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm h)⟩), by
+      else star (x.snd ⟨(j, i), lt_of_le_of_ne (not_lt.mp hlt) (Ne.symm h)⟩)) (by
+      rw [Matrix.IsHermitian]
       ext i j
       simp only [conjTranspose_apply, Matrix.of_apply]
       rcases lt_trichotomy i j with hlt | rfl | hgt
@@ -556,60 +500,27 @@ def coordsEquiv (R : Type*) [CommRing R] [StarRing R] [TrivialStar R]
       · have hne1 : j ≠ i := ne_of_lt hgt
         have hne2 : i ≠ j := ne_of_gt hgt
         have hlt2 : ¬ i < j := not_lt.mpr (le_of_lt hgt)
-        simp [hne1, hgt, hne2, hlt2]⟩
+        simp [hne1, hgt, hne2, hlt2])
   left_inv A := by
     ext i j
-    simp only [Matrix.of_apply]
+    simp only [val_mk, Matrix.of_apply]
     rcases lt_trichotomy i j with hlt | rfl | hgt
     · simp [ne_of_lt hlt, hlt]
     · simp
     · simp [ne_of_gt hgt, not_lt.mpr (le_of_lt hgt), A.isHermitian.apply i j]
   right_inv x := by
     refine Prod.ext ?_ ?_
-    · ext i; simp
+    · ext i; simp [val_mk]
     · ext p
       have hlt : p.val.fst < p.val.snd := p.property
-      simp [ne_of_lt hlt, hlt]
+      simp [val_mk, ne_of_lt hlt, hlt]
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 instance instModuleFinite {R n K : Type*} [Field R] [StarRing R] [TrivialStar R] [Finite n]
     [AddCommGroup K] [StarAddMonoid K] [Module R K] [StarModule R K] [Module.Finite R K] :
-    Module.Finite R (HermitianMatrix n K) := by
-  have : Fintype n := Fintype.ofFinite n
-  have : Module.Finite R (Matrix n n K) :=
-    Module.Finite.equiv (LinearEquiv.refl R (n → n → K))
-  exact Module.Finite.of_injective (toMatrixLinearMap R) (toMatrixLinearMap_injective R)
-
-private theorem card_strictUpper (m : ℕ) :
-    Fintype.card {p : Fin m × Fin m // p.fst < p.snd} = m * (m - 1) / 2 := by
-  classical
-  let f : Fin m → Finset (Fin m × Fin m) := fun j ↦
-    (Finset.Iio j).image fun i ↦ (i, j)
-  have hfilt : (Finset.univ.filter fun p : Fin m × Fin m ↦ p.fst < p.snd) =
-      Finset.univ.biUnion f := by
-    ext ⟨i, j⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion,
-      Finset.mem_image, Finset.mem_Iio, f]
-    constructor
-    · intro h; exact ⟨j, i, h, rfl⟩
-    · rintro ⟨j', i', hlt, h⟩
-      rcases Prod.mk.inj h with ⟨rfl, rfl⟩
-      exact hlt
-  have hcard : Fintype.card {p : Fin m × Fin m // p.fst < p.snd} =
-      ∑ j : Fin m, (j : ℕ) := by
-    rw [Fintype.card_subtype, hfilt, Finset.card_biUnion]
-    · refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [Finset.card_image_of_injective _ (fun _ _ h ↦ (Prod.mk.inj h).left), Fin.card_Iio]
-    · intro j₁ _ j₂ _ hne
-      dsimp only [Function.onFun]
-      rw [Finset.disjoint_left]
-      intro p hp₁ hp₂
-      simp only [Finset.mem_image, f] at hp₁ hp₂
-      rcases hp₁ with ⟨_, _, rfl⟩
-      rcases hp₂ with ⟨_, _, h⟩
-      exact hne (Prod.mk.inj h).right.symm
-  rw [hcard, Fin.sum_univ_eq_sum_range (fun k : ℕ ↦ k) m, Finset.sum_range_id]
+    Module.Finite R (HermitianMatrix n K) :=
+  Module.Finite.of_injective (toMatrixLinearMap R) (toMatrixLinearMap_injective R)
 
 /-- General dimension formula for `HermitianMatrix (Fin m) K` over a field `R` with trivial star. -/
 theorem finrank_eq (R : Type*) [Field R] [StarRing R] [TrivialStar R]
@@ -618,14 +529,13 @@ theorem finrank_eq (R : Type*) [Field R] [StarRing R] [TrivialStar R]
     Module.finrank R (HermitianMatrix (Fin m) K) =
       m * Module.finrank R (selfAdjoint K) + Module.finrank R K * (m * (m - 1) / 2) := by
   have : Module.Finite R (selfAdjoint K) :=
-    Module.Finite.of_injective
-      ({ toFun := Subtype.val, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl } :
-        selfAdjoint K →ₗ[R] K)
-      Subtype.coe_injective
+    Module.Finite.of_injective (selfAdjoint.submodule R K).subtype Subtype.coe_injective
+  have hcard : Fintype.card {p : Fin m × Fin m // p.fst < p.snd} = m * (m - 1) / 2 := by
+    rw [Fintype.card_subtype, Fintype.card_product_filter_lt, Fintype.card_fin, Nat.choose_two_right]
   rw [(coordsEquiv R (n := Fin m) (K := K)).finrank_eq, Module.finrank_prod,
     Module.finrank_pi_fintype, Module.finrank_pi_fintype]
   simp only [Finset.sum_const, Finset.card_univ, smul_eq_mul, Fintype.card_fin,
-    card_strictUpper, mul_comm (m * (m - 1) / 2)]
+    hcard, mul_comm (m * (m - 1) / 2)]
 
 /-- When the self-adjoint part of `K` is `1`-dimensional over `R`, the dimension of
 `HermitianMatrix (Fin m) K` is `m + Module.finrank R K * m * (m - 1) / 2`. -/
@@ -635,14 +545,8 @@ theorem finrank_eq_of_finrank_selfAdjoint_eq_one (R : Type*) [Field R] [StarRing
     (h1 : Module.finrank R (selfAdjoint K) = 1) :
     Module.finrank R (HermitianMatrix (Fin m) K) =
       m + Module.finrank R K * m * (m - 1) / 2 := by
-  rw [finrank_eq, h1, mul_one]
-  have hdvd : 2 ∣ m * (m - 1) := by
-    rcases Nat.even_or_odd m with ⟨k, rfl⟩ | ⟨k, rfl⟩
-    · exact ⟨k * (k + k - 1), by ring⟩
-    · refine ⟨(2 * k + 1) * k, ?_⟩
-      simp only [Nat.add_sub_cancel]
-      ring
-  rw [mul_assoc (Module.finrank R K), Nat.mul_div_assoc _ hdvd]
+  rw [finrank_eq, h1, mul_one, mul_assoc (Module.finrank R K),
+    Nat.mul_div_assoc _ (Nat.even_mul_pred_self m).two_dvd]
 
 /-- The self-adjoint elements of an `RCLike` field form a `1`-dimensional real vector space. -/
 theorem finrank_selfAdjoint_rclike (K : Type*) [RCLike K] :
@@ -671,19 +575,8 @@ theorem finrank_selfAdjoint_quaternion :
 /-- Real dimension of `Herm_m(K)` for any `RCLike` field `K` (`ℝ` or `ℂ`). -/
 theorem finrank_rclike (m : ℕ) (K : Type*) [RCLike K] :
     Module.finrank ℝ (HermitianMatrix (Fin m) K) =
-      m + Module.finrank ℝ K * m * (m - 1) / 2 := by
-  have : Module.Finite ℝ K := by
-    have htop : Submodule.span ℝ ({(1 : K), RCLike.I} : Set K) = ⊤ := by
-      rw [eq_top_iff]
-      intro z _
-      have hz : z = (RCLike.re z) • (1 : K) + (RCLike.im z) • RCLike.I := by
-        simp [RCLike.real_smul_eq_coe_mul]
-      rw [hz]
-      exact Submodule.add_mem _
-        (Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_insert _ _)))
-        (Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_insert_of_mem _ rfl)))
-    exact Module.finite_def.mpr ⟨({(1 : K), RCLike.I} : Finset K), by simpa using htop⟩
-  exact finrank_eq_of_finrank_selfAdjoint_eq_one ℝ m K (finrank_selfAdjoint_rclike K)
+      m + Module.finrank ℝ K * m * (m - 1) / 2 :=
+  finrank_eq_of_finrank_selfAdjoint_eq_one ℝ m K (finrank_selfAdjoint_rclike K)
 
 /-- Real dimension of `Herm_m(Quaternion ℝ)`. -/
 theorem finrank_quaternion (m : ℕ) :
@@ -698,17 +591,18 @@ section Examples
 -- Roadmap §0.2 check: in `Herm_2(ℝ)` with `E = diag(1, 0)` and `X = !![0, 1; 1, 0]`,
 -- `E * X = (1 / 2) • X` and `X * X = 1`.
 example :
-    let E : HermitianMatrix (Fin 2) ℝ := ⟨Matrix.diagonal ![1, 0], by simp⟩
-    let X : HermitianMatrix (Fin 2) ℝ := ⟨!![0, 1; 1, 0], by
-      ext i j; fin_cases i <;> fin_cases j <;> simp⟩
+    let E : HermitianMatrix (Fin 2) ℝ := mk (Matrix.diagonal ![1, 0]) (by simp)
+    let X : HermitianMatrix (Fin 2) ℝ := mk !![0, 1; 1, 0] (by
+      rw [Matrix.IsHermitian]
+      ext i j; fin_cases i <;> fin_cases j <;> simp)
     E * X = (1 / 2 : ℝ) • X ∧ X * X = 1 := by
   refine ⟨?_, ?_⟩
   · ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [val_mul, Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two]
+      simp [val_mul, val_mk, val_smul, Matrix.mul_apply, Matrix.vecMul, dotProduct, Fin.sum_univ_two]
   · ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Fin.sum_univ_two] <;> norm_num
+      simp [val_mul, val_mk, val_one, Matrix.mul_apply, Fin.sum_univ_two] <;> norm_num
 
 -- Verify that `Herm_m(ℝ)`, `Herm_m(ℂ)`, and `Herm_m(ℍ)` carry the full EJA carrier structure.
 example (m : ℕ) :
