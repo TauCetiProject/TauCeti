@@ -112,7 +112,6 @@ theorem symmetrize_eq_symmetrize {c' : Ω ≃+* Ω}
     mul_inv_cancel, map_one, one_mul]
 
 /-- **The symmetrisation is invariant under conjugation**: `χ^{sym}(g^c) = χ^{sym}(g)`. -/
-@[simp]
 theorem symmetrize_algAutCongr (χ : (Ω ≃ₐ[E] Ω) →* C) (g : Ω ≃ₐ[E] Ω) :
     symmetrize hc χ ((IsCMField.complexConj E).toRingEquiv.algAutCongr c hc g) =
       symmetrize hc χ g := by
