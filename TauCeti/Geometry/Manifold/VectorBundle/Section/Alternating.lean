@@ -36,6 +36,9 @@ bundle `Bundle.Trivial M 𝕜`). This file provides the algebraic and calculus o
   `ContMDiffSection.eq_of_forall_oneForm_apply_eq` for `n ≤ ∞`);
 * the degree-zero `C^n(M)`-linear equivalence `ContMDiffSection.constOfIsEmptyEquiv` between scalar
   functions `C^n⟮I, M; 𝕜⟯` and sections of `fun x ↦ V x [⋀^ι]→L[𝕜] 𝕜` for `[IsEmpty ι]`;
+* the degree-one `C^n(M)`-linear equivalence `ContMDiffSection.ofSubsingletonEquiv` between
+  sections of the dual bundle `fun x ↦ V x →L[𝕜] 𝕜` and sections of
+  `fun x ↦ V x [⋀^ι]→L[𝕜] 𝕜` for `[Subsingleton ι]`;
 * the interior product `ContMDiffSection.interior` contracting the first slot of a
   bundle-valued alternating section with a section of `V`, intertwining evaluation with
   `AlternatingMap.curryLeft`, together with `ContMDiffSection.apply_eq_interior_tail` and
@@ -218,6 +221,49 @@ theorem evalAlternating_constOfIsEmptyEquiv {ι : Type*} [Fintype ι] [IsEmpty �
       AlternatingMap.constOfIsEmpty C^n⟮I, M; 𝕜⟯ Cₛ^n⟮I; F, V⟯ ι f := by ext s x; rfl
 
 end DegreeZero
+
+/-! ### Degree one -/
+
+section DegreeOne
+
+/-- A family of covectors on the fibres of `V` is `C^n` exactly when the family of alternating maps
+of one variable it defines through `ContinuousAlternatingMap.ofSubsingleton` is `C^n`. -/
+theorem contMDiff_ofSubsingleton_iff {ι : Type*} [Fintype ι] [Subsingleton ι] (i : ι)
+    {φ : (x : M) → V x →L[𝕜] 𝕜} :
+    ContMDiff I (I.prod 𝓘(𝕜, F [⋀^ι]→L[𝕜] 𝕜)) n
+        (fun x ↦ TotalSpace.mk' (F [⋀^ι]→L[𝕜] 𝕜) (E := fun x ↦ V x [⋀^ι]→L[𝕜] 𝕜) x
+          (ContinuousAlternatingMap.ofSubsingleton 𝕜 (V x) 𝕜 i (φ x))) ↔
+      ContMDiff I (I.prod 𝓘(𝕜, F →L[𝕜] 𝕜)) n
+        (fun x ↦ TotalSpace.mk' (F →L[𝕜] 𝕜) (E := fun x ↦ V x →L[𝕜] 𝕜) x (φ x)) :=
+  forall_congr' fun _ ↦ TauCeti.contMDiffAt_continuousAlternatingMap_bundle_ofSubsingleton_iff
+    (E₁ := V) (E₂ := Bundle.Trivial M 𝕜) i (b := id)
+
+variable (I F n V) in
+/-- In degree one (`[Subsingleton ι]`), `C^n` sections of the dual bundle `fun x ↦ V x →L[𝕜] 𝕜`
+identify `C^n(M)`-linearly with `C^n` sections of `fun x ↦ V x [⋀^ι]→L[𝕜] 𝕜`, through
+`ContinuousAlternatingMap.ofSubsingleton` on each fibre. -/
+def ofSubsingletonEquiv (ι : Type*) [Fintype ι] [Subsingleton ι] (i : ι) :
+    Cₛ^n⟮I; F →L[𝕜] 𝕜, fun x ↦ V x →L[𝕜] 𝕜⟯ ≃ₗ[C^n⟮I, M; 𝕜⟯] Ω[ι] where
+  toFun s := ⟨fun x ↦ ContinuousAlternatingMap.ofSubsingleton 𝕜 (V x) 𝕜 i (s x),
+    (contMDiff_ofSubsingleton_iff i).2 s.contMDiff⟩
+  invFun φ := ⟨fun x ↦ (ContinuousAlternatingMap.ofSubsingleton 𝕜 (V x) 𝕜 i).symm (φ x),
+    (contMDiff_ofSubsingleton_iff i).1 (by simpa using φ.contMDiff)⟩
+  map_add' s t := by ext x v; simp [coeFn_mk]
+  map_smul' f s := by ext x v; simp [coeFn_mk]
+  left_inv s := by ext x v; simp [coeFn_mk]
+  right_inv φ := by ext x v; simp [coeFn_mk]
+
+@[simp]
+theorem ofSubsingletonEquiv_apply {ι : Type*} [Fintype ι] [Subsingleton ι] (i : ι)
+    (s : Cₛ^n⟮I; F →L[𝕜] 𝕜, fun x ↦ V x →L[𝕜] 𝕜⟯) (x : M) (v : ι → V x) :
+    ofSubsingletonEquiv I F n V ι i s x v = s x (v i) := (rfl)
+
+@[simp]
+theorem ofSubsingletonEquiv_symm_apply {ι : Type*} [Fintype ι] [Subsingleton ι] (i : ι)
+    (φ : Ω[ι]) (x : M) (v : V x) :
+    (ofSubsingletonEquiv I F n V ι i).symm φ x v = φ x (fun _ ↦ v) := (rfl)
+
+end DegreeOne
 
 end General
 

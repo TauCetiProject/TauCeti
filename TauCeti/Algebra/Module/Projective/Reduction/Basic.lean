@@ -211,7 +211,7 @@ theorem nonempty_linearEquiv_of_projective_of_natCard_linearMap_eq
   refine Nat.pow_right_injective (Module.End.one_lt_natCard (R := R) (M := S)) ?_
   simp only [← natCard_linearMap_eq_pow_jordanHolderMultiplicity,
     Nat.card_congr
-      (linearMapQuotientSMulTopEquiv _ (IsSemisimpleModule.jacobson_le_annihilator R S)).toEquiv]
+      (linearMapQuotientSMulTopEquiv ℕ _ (IsSemisimpleModule.jacobson_le_annihilator R S)).toEquiv]
   exact h S
 
 end TauCeti

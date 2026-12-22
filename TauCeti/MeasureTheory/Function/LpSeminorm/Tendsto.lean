@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.UniformSpace.UniformConvergence
+import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import TauCeti.Topology.UniformSpace.HeineCantor
 
@@ -53,6 +54,10 @@ Finally, if eventually along `l` the `Lᵖ` seminorms of `f i` are at most `C g 
 (`TauCeti.exists_eventually_memLp_and_toReal_eLpNorm_le`). This is how an error estimate in
 `Lᵖ` that decays along a parameter, such as the pre-gluing error of Floer cylinders, is put in the
 form that a Newton iteration in a Sobolev space consumes.
+
+For a fixed function `f ∈ Lᵖ(μ)` with `p < ∞` and any `ContinuousENorm` codomain, the `Lᵖ`
+seminorm of `f` restricted to sets whose measure tends to `0` tends to `0`
+(`MeasureTheory.MemLp.tendsto_eLpNorm_restrict_of_tendsto_measure`).
 -/
 
 public section
@@ -237,3 +242,20 @@ theorem exists_eventually_memLp_and_toReal_eLpNorm_le {g : ι → ℝ} {C : ℝ}
     (hle.trans_lt ENNReal.ofReal_lt_top), ENNReal.toReal_le_of_le_ofReal (by positivity) hle⟩
 
 end TauCeti
+
+/-- The `Lᵖ` seminorm of a fixed `Lᵖ` function on sets whose measure tends to zero tends to zero,
+for `p < ∞`. -/
+theorem MeasureTheory.MemLp.tendsto_eLpNorm_restrict_of_tendsto_measure {α E ι : Type*}
+    {_ : MeasurableSpace α} [TopologicalSpace E] [ContinuousENorm E] {μ : Measure α} {p : ℝ≥0∞}
+    {f : α → E} (hf : MemLp f p μ) (hp_top : p ≠ ∞) {l : Filter ι} {s : ι → Set α}
+    (h : Tendsto (fun i ↦ μ (s i)) l (𝓝 0)) :
+    Tendsto (fun i ↦ eLpNorm f p (μ.restrict (s i))) l (𝓝 0) := by
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp_rw [eLpNorm_exponent_zero hf.aestronglyMeasurable.restrict]
+    exact tendsto_const_nhds
+  · have hp' : 0 < p.toReal := ENNReal.toReal_pos hp0 hp_top
+    have hfin : ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ ≠ ∞ :=
+      (lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hp_top hf.eLpNorm_lt_top).ne
+    simp_rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hp_top hf.aestronglyMeasurable.restrict]
+    simpa [ENNReal.zero_rpow_of_pos (inv_pos.2 hp')] using
+      (tendsto_setLIntegral_zero hfin h).ennrpow_const (1 / p.toReal)

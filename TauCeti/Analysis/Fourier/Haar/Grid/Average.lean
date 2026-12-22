@@ -103,6 +103,50 @@ theorem stronglyMeasurable_randomHaarShiftGeneration {k : ℝ → ℝ} {f : ℝ 
   simpa only [Function.comp_def, randomHaarShiftGeneration_def] using
     (stronglyMeasurable_haarShiftGeneration hk hfr).comp_measurable hm
 
+/-- A Haar-shift generation is jointly strongly measurable in positive dilation, grid and
+space. The input need only be a.e. strongly measurable, since it enters through integrals. -/
+theorem stronglyMeasurable_randomHaarShiftGeneration_dilation {k : ℝ → ℝ} {f : ℝ → X}
+    (hk : Measurable k) (hf : AEStronglyMeasurable f volume) (j : ℤ) :
+    StronglyMeasurable (fun z : (Ioi (0 : ℝ) × (ℤ → Fin 2)) × ℝ ↦
+      randomHaarShiftGeneration k f z.1.1 j z.1.2 z.2) := by
+  -- Adapt the proof of `TauCeti.stronglyMeasurable_haarShiftGeneration` to variable dilations.
+  by_cases hX : CompleteSpace X
+  · let := hX
+    have hcoeff (n : ℤ) : StronglyMeasurable
+        (fun z : Ioi (0 : ℝ) × (ℤ → Fin 2) ↦ ∫ y : ℝ,
+          haarStep ((y - z.1 * randomDyadicOffset z.2 j) /
+            ((2 : ℝ) ^ j * z.1) - n) • hf.mk f y) := by
+      have hm : StronglyMeasurable
+          (fun z : (Ioi (0 : ℝ) × (ℤ → Fin 2)) × ℝ ↦
+            haarStep ((z.2 - z.1.1 * randomDyadicOffset z.1.2 j) /
+              ((2 : ℝ) ^ j * z.1.1) - n) • hf.mk f z.2) :=
+        ((measurable_haarStep.comp (by fun_prop)).stronglyMeasurable).smul
+          (hf.stronglyMeasurable_mk.comp_measurable measurable_snd)
+      exact hm.integral_prod_right'
+    have h : StronglyMeasurable
+        (fun z : (Ioi (0 : ℝ) × (ℤ → Fin 2)) × ℝ ↦ ∑' n : ℤ,
+          k ((z.2 - z.1.1 * randomDyadicOffset z.1.2 j) /
+            ((2 : ℝ) ^ j * z.1.1) - n) •
+          (((2 : ℝ) ^ j * z.1.1)⁻¹ • ∫ y : ℝ,
+            haarStep ((y - z.1.1 * randomDyadicOffset z.1.2 j) /
+              ((2 : ℝ) ^ j * z.1.1) - n) • hf.mk f y)) := by
+      apply StronglyMeasurable.tsum
+      intro n
+      exact ((hk.comp (by fun_prop)).stronglyMeasurable).smul
+        ((by fun_prop : Measurable (fun z : (Ioi (0 : ℝ) × (ℤ → Fin 2)) × ℝ ↦
+          ((2 : ℝ) ^ j * z.1.1)⁻¹)).stronglyMeasurable.smul
+          ((hcoeff n).comp_measurable measurable_fst))
+    convert h using 1
+    ext z
+    rw [randomHaarShiftGeneration_eq_tsum k f z.1.1.property]
+    apply tsum_congr
+    intro n
+    congr 2
+    exact integral_congr_ae (hf.ae_eq_mk.mono fun y hy ↦ by simp only [hy])
+  · simp only [randomHaarShiftGeneration_def, haarShiftGeneration_def, haarShiftTerm_def,
+      integral_of_not_completeSpace hX, smul_zero, tsum_zero]
+    exact stronglyMeasurable_const
+
 variable [CompleteSpace X]
 
 /-- For every spatial point, a random generation is Bochner integrable in the grid digits. -/

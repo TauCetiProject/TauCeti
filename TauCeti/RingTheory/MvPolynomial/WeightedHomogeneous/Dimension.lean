@@ -7,8 +7,12 @@ module
 
 public import TauCeti.LinearAlgebra.GradedDimension.Series
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
+import TauCeti.Algebra.Module.GradedModule.Basis
+import TauCeti.RingTheory.MvPolynomial.RestrictSupport
+import TauCeti.Data.Finsupp.Weight
 import TauCeti.RingTheory.GradedAlgebra.HilbertSeries
 import TauCeti.RingTheory.HahnSeries.Geometric
+import Mathlib.Data.Fintype.Order
 
 /-!
 # Laurent-series dimension of weighted polynomials
@@ -24,6 +28,15 @@ The counting calculation reuses
 polynomial algebras on homogeneous generators. The results here connect that identity to
 `TauCeti.gradedDimensionSeries`, allowing degree shifts and negative degrees in applications.
 
+More generally, over any ring with the strong rank condition, a graded module with a basis
+indexed by a finite set of labels `j` and exponent vectors `a`, whose vector at `(j, a)` has degree
+`s j + ∑ r, a r * w j r`, has Laurent-series dimension
+`∑ j, q ^ (s j) * ∏ r, (1 - q ^ (w j r))⁻¹` (`TauCeti.gradedDimensionSeries_eq_sum_of_basis`).
+Over any ring such a basis already gives the pieces Laurent-series support
+(`TauCeti.hasLaurentSeriesSupport_of_basis`).
+This applies to bases of normal forms, such as that of a quiver Hecke algebra, made of finitely
+many shifted copies of a polynomial basis.
+
 ## References
 
 * R. P. Stanley, *Enumerative Combinatorics*, Volume 1, §1.1, for weighted generating functions.
@@ -38,6 +51,8 @@ noncomputable section
 namespace TauCeti
 
 open MvPolynomial
+
+section CommRing
 
 variable {σ R : Type*} [CommRing R]
 
@@ -97,5 +112,72 @@ theorem gradedDimensionSeries_weightedHomogeneousSubmodule_eq_single_mul_prod_in
   apply (IsUnit.prod_univ_iff.mpr hu).mul_left_inj.mp
   rw [hid, ← Finset.prod_mul_distrib]
   simp only [Ring.inverse_mul_cancel _ (hu _), Finset.prod_const_one]
+
+end CommRing
+
+variable {σ R M β : Type*} [Ring R] [AddCommGroup M] [Module R M]
+
+section Support
+
+variable [Finite σ] [Finite β]
+
+/-- **Laurent-series support from a polynomial-type homogeneous basis.** A graded module with a
+basis indexed by pairs `(j, a)` of a label `j` in a finite set and an exponent vector `a`, whose
+vector at `(j, a)` lies in degree `s j + ∑ r, a r * w j r` for positive weights `w j r`, has finite
+free pieces that vanish in sufficiently negative degree. -/
+theorem hasLaurentSeriesSupport_of_basis (ℳ : ℤ → Submodule R M) [DirectSum.Decomposition ℳ]
+    (b : Module.Basis (β × (σ →₀ ℕ)) R M) (s : β → ℤ) (w : β → σ → ℕ) (hw : ∀ j r, 0 < w j r)
+    (hb : ∀ x, b x ∈ ℳ (s x.1 + Finsupp.weight (w x.1) x.2)) :
+    HasLaurentSeriesSupport R (fun d ↦ ℳ d) := by
+  let b' := b.decompositionPiece _ ℳ hb
+  obtain ⟨N, hN⟩ := Finite.exists_ge s
+  refine ⟨fun d ↦ ?_, fun d ↦ .of_basis (b' d), N, fun d hd ↦ ?_⟩
+  · have := fun j ↦ Finsupp.finite_natCast_weight_eq (w j) (hw j) (d - s j)
+    have := Finite.of_equiv _ (Finsupp.shiftedWeightEqEquivSigma s w d).symm
+    exact .of_basis (b' d)
+  · have : IsEmpty {x : β × (σ →₀ ℕ) // s x.1 + Finsupp.weight (w x.1) x.2 = d} :=
+      ⟨fun ⟨x, hx⟩ ↦ by have := hN x.1; omega⟩
+    exact (b' d).repr.toEquiv.subsingleton
+
+end Support
+
+variable [Fintype σ] [Fintype β] [StrongRankCondition R]
+
+/-- **Graded dimension of a polynomial-type homogeneous basis.** Suppose a graded module has a
+basis indexed by pairs `(j, a)` of a label `j` in a finite set and an exponent vector `a`, whose
+vector at `(j, a)` lies in degree `s j + ∑ r, a r * w j r` for positive weights `w j r`. Then its
+Laurent-series graded dimension is `∑ j, q ^ (s j) * ∏ r, (1 - q ^ (w j r))⁻¹`: the module is,
+degree by degree, a sum of shifted weighted polynomial modules. The coefficient ring need not be
+commutative: the polynomial count is carried out over `ℤ`. -/
+theorem gradedDimensionSeries_eq_sum_of_basis (ℳ : ℤ → Submodule R M)
+    [DirectSum.Decomposition ℳ] (b : Module.Basis (β × (σ →₀ ℕ)) R M) (s : β → ℤ)
+    (w : β → σ → ℕ) (hw : ∀ j r, 0 < w j r)
+    (hb : ∀ x, b x ∈ ℳ (s x.1 + Finsupp.weight (w x.1) x.2))
+    (h : HasLaurentSeriesSupport R (fun d ↦ ℳ d)) :
+    gradedDimensionSeries R _ h = ∑ j, HahnSeries.single (s j) 1 *
+      ∏ r, Ring.inverse (1 - HahnSeries.single (w j r : ℤ) (1 : ℤ)) := by
+  ext d
+  have hpiece := Module.finrank_eq_nat_card_basis
+    (b.decompositionPiece _ ℳ hb d)
+  -- Each summand is the dimension of a shifted weighted polynomial module over `ℤ`.
+  have hterm (j : β) : (HahnSeries.single (s j) 1 *
+      ∏ r, Ring.inverse (1 - HahnSeries.single (w j r : ℤ) (1 : ℤ))).coeff d =
+        (Nat.card {a : σ →₀ ℕ // (Finsupp.weight (w j) a : ℤ) = d - s j} : ℤ) := by
+    rw [← gradedDimensionSeries_weightedHomogeneousSubmodule_eq_single_mul_prod_inverse (R := ℤ)
+      (w j) (hw j) (s j) ((hasLaurentSeriesSupport_weightedHomogeneousSubmodule_natCast
+        (w j) (hw j)).reindex_sub (s j)), coeff_gradedDimensionSeries,
+      weightedHomogeneousSubmodule_eq_finsupp_supported]
+    congr 1
+    refine (finrank_restrictSupport ℤ _).trans (Nat.card_congr (Equiv.subtypeEquivRight fun a ↦ ?_))
+    have hweight := Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) (w j) a
+    simp only [Nat.coe_castAddMonoidHom, Function.comp_def] at hweight
+    rw [Set.mem_ofPred_eq, hweight]
+  -- Split the degree-`d` basis vectors according to their label.
+  have := fun j ↦ Finsupp.finite_natCast_weight_eq (w j) (hw j) (d - s j)
+  have hcard := Nat.card_congr (Finsupp.shiftedWeightEqEquivSigma s w d)
+  rw [Nat.card_sigma] at hcard
+  rw [coeff_gradedDimensionSeries, hpiece, hcard, HahnSeries.coeff_sum]
+  push_cast
+  exact Finset.sum_congr rfl fun j _ ↦ (hterm j).symm
 
 end TauCeti

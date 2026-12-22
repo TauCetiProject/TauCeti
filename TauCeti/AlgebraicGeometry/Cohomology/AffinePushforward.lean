@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Affine
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
-public import TauCeti.LinearAlgebra.Submodule.Quotient
+public import TauCeti.LinearAlgebra.LinearMap.Ker
 
 /-!
 # Cohomology comparison through an affine morphism

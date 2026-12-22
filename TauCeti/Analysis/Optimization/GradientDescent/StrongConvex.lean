@@ -9,8 +9,8 @@ public import Mathlib.Analysis.Convex.Strong.Basic
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
 import TauCeti.Analysis.Convex.Cocoercive
-import TauCeti.Analysis.InnerProductSpace.Lipschitz
-import TauCeti.Analysis.Optimization.ConvexSmooth
+import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.Optimization.GradientDescent.PolyakLojasiewicz
 
 /-!
 # Gradient descent for strongly convex smooth functions
@@ -27,10 +27,22 @@ squared distance to a minimizer under the same step restriction. Its factor per 
 `1 - 2 * η * μ * K / (μ + K)`. It lies in `[0, 1)` when `η`, `μ` and `K` are all positive
 and equals one if any of them vanishes.
 
+Two step sizes give the rates in terms of the condition number `κ = K / μ`, which is defined
+for `0 < μ ≤ K`. For `0 ≤ μ ≤ K` with `0 < K`, the step `2 / (μ + K)` gives
+`TauCeti.gradientDescent_strongConvex_norm_rate`,
+`‖x k - xstar‖ ≤ ((K - μ) / (K + μ)) ^ k * ‖x₀ - xstar‖`; for `0 < μ` its factor is
+`(κ - 1) / (κ + 1)`. The step `1 / K` gives `StrongConvexOn.apply_gradientDescent_rate`,
+`f (x k) - f xstar ≤ (1 - μ / K) ^ k * (f x₀ - f xstar)`, through the Polyak–Łojasiewicz inequality
+of a strongly convex function; for `0 < μ ≤ K` its factor is `1 - 1 / κ`.
+
 ## References
 
 * Yu. Nesterov, *Lectures on convex optimization*, 2nd ed., Springer, 2018, Theorem 2.1.15
-  (squared-distance rate for positive modulus and step size).
+  (squared-distance rate for positive modulus and step size, and the distance rate at the step
+  `2 / (μ + K)`).
+* H. Karimi, J. Nutini and M. Schmidt, *Linear convergence of gradient and
+  proximal-gradient methods under the Polyak–Łojasiewicz condition*, ECML PKDD 2016,
+  Theorem 1 (the objective rate at the step `1 / K`).
 * A. S. Dalalyan, *Further and stronger analogy between sampling and optimization: Langevin Monte
   Carlo and gradient descent*, COLT 2017, Lemma 1 (the one-step bound
   `StrongConvexOn.lipschitzWith_sub_smul`).
@@ -54,8 +66,9 @@ theorem _root_.StrongConvexOn.lipschitzWith_gradientStep
     (hη : 0 ≤ η) (hηK : η * (μ + K) ≤ 2) :
     LipschitzWith (1 - η * μ).toNNReal (gradientStep f η) := by
   rw [funext (gradientStep_def f η)]
-  -- The forward map of `toDual ℝ E` in the gradient witness is definitionally `innerSL ℝ`.
-  exact hs.lipschitzWith_sub_smul (fun x ↦ (hf x).hasGradientAt.hasFDerivAt) hL hη hηK
+  refine hs.lipschitzWith_sub_smul (fun x ↦ ?_) hL hη hηK
+  rw [hasFDerivAt_iff_hasGradientAt, InnerProductSpace.toDual_symm_innerSL]
+  exact (hf x).hasGradientAt
 
 /-- For a differentiable, `μ`-strongly convex function with `K`-Lipschitz gradient, gradient descent
 with `0 ≤ η` and `η * (μ + K) ≤ 2` multiplies the distance to any stationary point `xstar`
@@ -79,12 +92,10 @@ theorem gradientDescent_strongConvex_rate
     (hmin : ∀ y, f xstar ≤ f y) (hη : 0 ≤ η) (hηK : η * (μ + K) ≤ 2) (x₀ : E) (k : ℕ) :
     ‖gradientDescent f η x₀ k - xstar‖ ^ 2 ≤
       (1 - 2 * η * μ * K / (μ + K)) ^ k * ‖x₀ - xstar‖ ^ 2 := by
-  have hc := strongConvexOn_zero.mp (hs.mono hμ)
-  have hco := hc.norm_gradient_sub_sq_le_mul_inner hf
   have hz := ((isMinOn_univ_iff.mpr hmin).isLocalMin Filter.univ_mem).hasGradientAt_eq_zero
     hf.differentiable.differentiableAt.hasGradientAt
-  have hnorm := hs.norm_gradientDescent_sub_le hf.differentiable
-    (lipschitzWith_of_norm_sub_sq_le_mul_inner_sub hco) hz hη hηK x₀ k
+  have hnorm := hs.norm_gradientDescent_sub_le hf.differentiable hf.lipschitzWith_gradient hz hη
+    hηK x₀ k
   -- For μ > 0 the difference of the factors is ημ²(2 - η(μ + K)) / (μ + K).
   have hfactor : (1 - η * μ) ^ 2 ≤ 1 - 2 * η * μ * K / (μ + K) := by
     rcases hμ.eq_or_lt with rfl | hμ
@@ -97,5 +108,43 @@ theorem gradientDescent_strongConvex_rate
   refine le_trans ?_ hfactor
   rw [sq_le_sq, NNReal.abs_eq]
   exact Real.coe_toNNReal_le _
+
+/-- **The rate of gradient descent with step `2 / (μ + K)`.** For a `μ`-strongly convex,
+`K`-smooth function with `0 ≤ μ ≤ K`, `0 < K` and minimizer `xstar`, gradient descent with step
+`2 / (μ + K)` satisfies `‖x k - xstar‖ ≤ ((K - μ) / (K + μ)) ^ k * ‖x₀ - xstar‖`. When `0 < μ`, in
+terms of the condition number `κ = K / μ` the factor is `(κ - 1) / (κ + 1)`. -/
+theorem gradientDescent_strongConvex_norm_rate
+    (hμ : 0 ≤ μ) (hμK : μ ≤ K) (hK : 0 < K) (hs : StrongConvexOn Set.univ μ f)
+    (hf : LipschitzSmoothWith ℝ K f) (hmin : ∀ y, f xstar ≤ f y) (x₀ : E) (k : ℕ) :
+    ‖gradientDescent f (2 / (μ + K)) x₀ k - xstar‖ ≤
+      ((K - μ) / (K + μ)) ^ k * ‖x₀ - xstar‖ := by
+  have hpos : 0 < μ + K := by positivity
+  have h := gradientDescent_strongConvex_rate (η := 2 / (μ + K)) hμ hs hf hmin (by positivity)
+    (div_mul_cancel₀ _ hpos.ne').le x₀ k
+  -- At this step the factor of the squared-distance rate is a square.
+  have hq : 1 - 2 * (2 / (μ + K)) * μ * K / (μ + K) = ((K - μ) / (K + μ)) ^ 2 := by
+    field_simp
+    ring
+  rw [hq, pow_right_comm, ← mul_pow] at h
+  exact (pow_le_pow_iff_left₀ (norm_nonneg _)
+    (mul_nonneg (pow_nonneg (div_nonneg (by linarith) (by positivity)) k) (norm_nonneg _))
+    two_ne_zero).1 h
+
+/-- **The objective rate of gradient descent with step `1 / K`.** For a `μ`-strongly convex,
+`K`-smooth function with minimizer `xstar`, gradient descent with step `1 / K` satisfies
+`f (x k) - f xstar ≤ (1 - μ / K) ^ k * (f x₀ - f xstar)`. The modulus `μ` may be any real number.
+When `0 < μ ≤ K`, in terms of the condition number `κ = K / μ` the factor is `1 - 1 / κ`, which
+lies in `[0, 1)`, so the rate is linear. -/
+theorem _root_.StrongConvexOn.apply_gradientDescent_rate (hs : StrongConvexOn Set.univ μ f)
+    (hf : LipschitzSmoothWith ℝ K f) (hmin : ∀ y, f xstar ≤ f y) (x₀ : E) (k : ℕ) :
+    f (gradientDescent f (1 / K) x₀ k) - f xstar ≤ (1 - μ / K) ^ k * (f x₀ - f xstar) := by
+  have hbdd : BddBelow (Set.range f) := ⟨f xstar, Set.forall_mem_range.2 hmin⟩
+  have hinf : ⨅ y, f y = f xstar := le_antisymm (ciInf_le hbdd xstar) (le_ciInf hmin)
+  -- A nonpositive modulus satisfies the Polyak–Łojasiewicz inequality trivially.
+  have hpl : PolyakLojasiewicz μ f := by
+    rcases lt_or_ge 0 μ with hμ | hμ
+    · exact hs.polyakLojasiewicz hμ hf.differentiable
+    · exact .of_nonpos hμ hbdd
+  simpa only [hinf] using gradientDescent_polyakLojasiewicz_rate hf hpl x₀ k
 
 end TauCeti
