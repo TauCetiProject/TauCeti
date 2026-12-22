@@ -30,8 +30,8 @@ consequences for projective and injective objects.
   unit of the adjunction `tensorRight P ⊣ tensorRight Pᘁ`. This object is projective, so
   injective objects are projective. Together with duality this gives the quasi-Frobenius
   property of a rigid monoidal category with enough projectives: an object is projective if and
-  only if it is injective (`TauCeti.projective_iff_injective`). Such a category also has enough
-  injectives.
+  only if it is injective (`TauCeti.RigidCategory.projective_iff_injective`). Such a category
+  also has enough injectives.
 
 No abelian, linear or finiteness hypothesis is needed; in particular the results apply to finite
 tensor categories and to finite multitensor categories, whose unit need not be simple.
@@ -47,12 +47,13 @@ tensor categories and to finite multitensor categories, whose unit need not be s
 * `TauCeti.faithful_tensorRight_of_epi` and `TauCeti.mono_tensorRightAdjunction_unit_app`:
   tensoring on the right with an object `P` mapping onto the unit is faithful, so the unit
   `X ⟶ (X ⊗ P) ⊗ Pᘁ` is a monomorphism;
-* `TauCeti.exists_mono_projective`: in a rigid monoidal category with enough projectives, every
-  object embeds into a projective object;
-* `TauCeti.projective_of_injective`, `TauCeti.injective_of_projective` and
-  `TauCeti.projective_iff_injective`: in a rigid monoidal category with enough projectives,
-  projective and injective objects coincide;
-* `TauCeti.enoughInjectives_of_enoughProjectives`: such a category has enough injectives.
+* `TauCeti.RigidCategory.exists_mono_projective`: in a rigid monoidal category with enough
+  projectives, every object embeds into a projective object;
+* `TauCeti.RigidCategory.projective_of_injective`, `TauCeti.RigidCategory.injective_of_projective`
+  and `TauCeti.RigidCategory.projective_iff_injective`: in a rigid monoidal category with enough
+  projectives, projective and injective objects coincide;
+* `TauCeti.RigidCategory.enoughInjectives_of_enoughProjectives`: such a category has enough
+  injectives.
 
 ## Implementation notes
 
@@ -115,26 +116,26 @@ variable [RigidCategory C]
 
 /-- In a rigid monoidal category, the right dual `Xᘁ` is projective if and only if `X` is
 injective. -/
-theorem projective_rightDual_iff (X : C) : Projective Xᘁ ↔ Injective X :=
-  Injective.projective_iff_injective_op.trans
+theorem projective_rightDual_iff (X : C) : Projective Xᘁ ↔ Injective X := by
+  simpa [rightDualFunctor_obj] using Injective.projective_iff_injective_op.trans
     (((rightDualFunctor C).asEquivalence.trans (unmopEquiv Cᵒᵖ)).map_injective_iff X)
 
 /-- In a rigid monoidal category, the right dual `Xᘁ` is injective if and only if `X` is
 projective. -/
-theorem injective_rightDual_iff (X : C) : Injective Xᘁ ↔ Projective X :=
-  Injective.injective_iff_projective_op.trans
+theorem injective_rightDual_iff (X : C) : Injective Xᘁ ↔ Projective X := by
+  simpa [rightDualFunctor_obj] using Injective.injective_iff_projective_op.trans
     (((rightDualFunctor C).asEquivalence.trans (unmopEquiv Cᵒᵖ)).map_projective_iff X)
 
 /-- In a rigid monoidal category, the left dual `ᘁX` is projective if and only if `X` is
 injective. -/
-theorem projective_leftDual_iff (X : C) : Projective (ᘁX) ↔ Injective X :=
-  Injective.projective_iff_injective_op.trans
+theorem projective_leftDual_iff (X : C) : Projective (ᘁX) ↔ Injective X := by
+  simpa [leftDualFunctor_obj] using Injective.projective_iff_injective_op.trans
     (((leftDualFunctor C).asEquivalence.trans (unmopEquiv Cᵒᵖ)).map_injective_iff X)
 
 /-- In a rigid monoidal category, the left dual `ᘁX` is injective if and only if `X` is
 projective. -/
-theorem injective_leftDual_iff (X : C) : Injective (ᘁX) ↔ Projective X :=
-  Injective.injective_iff_projective_op.trans
+theorem injective_leftDual_iff (X : C) : Injective (ᘁX) ↔ Projective X := by
+  simpa [leftDualFunctor_obj] using Injective.injective_iff_projective_op.trans
     (((leftDualFunctor C).asEquivalence.trans (unmopEquiv Cᵒᵖ)).map_projective_iff X)
 
 end Duality
@@ -150,6 +151,7 @@ theorem faithful_tensorRight_of_epi {P : C} (p : P ⟶ 𝟙_ C) [Epi p] : (tenso
     have hX : Epi (X ◁ p) := (tensorLeft X).map_epi p
     have hfg : f ▷ 𝟙_ C = g ▷ 𝟙_ C := by
       rw [← cancel_epi (X ◁ p), whisker_exchange, whisker_exchange]
+      simp only [Functor.flip_obj_map, curriedTensor_map_app] at h
       exact congrArg (· ≫ Y ◁ p) h
     simpa using hfg
 
@@ -163,7 +165,7 @@ theorem mono_tensorRightAdjunction_unit_app {P : C} [HasRightDual P] (p : P ⟶ 
 
 end EmbeddingIntoProjective
 
-section QuasiFrobenius
+namespace RigidCategory
 
 variable [RigidCategory C] [EnoughProjectives C]
 
@@ -198,6 +200,6 @@ instance enoughInjectives_of_enoughProjectives : EnoughInjectives C where
     obtain ⟨Q, f, _, _⟩ := exists_mono_projective X
     exact ⟨⟨Q, injective_of_projective Q, f, inferInstance⟩⟩
 
-end QuasiFrobenius
+end RigidCategory
 
 end TauCeti
