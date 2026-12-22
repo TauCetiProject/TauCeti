@@ -23,9 +23,9 @@ antipode. Write `qᵢ = q^(dᵢ)`.
 
 * For empty `ι` and `Y = ℤ`, the toral generators give an isomorphism from the Laurent polynomial
   algebra to the quantized enveloping algebra.
-* In rank one at `q = 2`: for the adjoint datum the coweight `ϖ = 1` gives `K_ϖ E K_(-ϖ) = 2E`,
-  while `K₁ = K_h` gives `K₁ E K₁⁻¹ = 4E`. For the simply connected datum no `K_y` acts on `E` by
-  the scalar `2`.
+* In rank one over `ℚ` at `q = 2`: for the adjoint datum the coweight `ϖ = 1` gives
+  `K_ϖ E K_(-ϖ) = 2E`, while `K₁ = K_h` gives `K₁ E K₁⁻¹ = 4E`. For the simply connected datum no
+  `K_y` acts on `E` by the scalar `2`.
 * For `aᵢⱼ = -2` and `dᵢ = 1`, as in type `B₂`: if `[3]_q! ≠ 0`, the Serre element multiplied by
   `[3]_q!` has coefficients `1, -[3]_q, [3]_q, -1`. The case `aᵢⱼ = 0` is
   `TauCeti.CartanDatum.serreLength_of_cartan_eq_zero` and
@@ -70,7 +70,7 @@ noncomputable abbrev adjointA₁ : CartanDatum Unit (Dual ℤ ℤ) ℤ := .rankO
 noncomputable abbrev simplyConnectedA₁ : CartanDatum Unit (Dual ℤ ℤ) ℤ :=
   .rankOne (2 • LinearMap.id) 1 rfl
 
-/-- For the adjoint datum at `q = 2`, `K_ϖ E K_(-ϖ) = 2E`, while `K₁ E K₁⁻¹ = 4E`. -/
+/-- For the adjoint datum over `ℚ` at `q = 2`, `K_ϖ E K_(-ϖ) = 2E`, while `K₁ E K₁⁻¹ = 4E`. -/
 example :
     k adjointA₁ (2 : ℚ) 1 * e adjointA₁ 2 () * k adjointA₁ 2 (-1) = (2 : ℚ) • e adjointA₁ 2 () ∧
       simpleK adjointA₁ (2 : ℚ) () * e adjointA₁ 2 () * simpleKInv adjointA₁ 2 () =
@@ -82,7 +82,7 @@ example :
       CartanDatum.pairing_root_simpleTorus_self]
     norm_num [zpow_ofNat]
 
-/-- For the simply connected datum at `q = 2`, no `K_y` acts on `E` by the scalar `2`. -/
+/-- For the simply connected datum over `ℚ` at `q = 2`, no `K_y` acts on `E` by the scalar `2`. -/
 example : ¬ ∃ y : ℤ, k simplyConnectedA₁ (2 : ℚ) y * e simplyConnectedA₁ 2 () *
     k simplyConnectedA₁ 2 (-y) = (2 : ℚ) • e simplyConnectedA₁ 2 () := by
   rintro ⟨y, hy⟩

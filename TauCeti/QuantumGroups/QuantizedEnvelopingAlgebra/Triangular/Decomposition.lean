@@ -56,8 +56,9 @@ derivatives, this gives the decomposition by
 * `TauCeti.QuantizedEnvelopingAlgebra.e_eq_zero_iff`, `f_eq_zero_iff`: `Eᵢ = 0`, and `Fᵢ = 0`,
   exactly at `q = 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.k_mul_e_mul_k_neg_eq_smul_iff`: for `q ≠ 0`,
-  `K_y Eᵢ K_(-y) = c Eᵢ` if and only if `c = q^⟨αᵢ, y⟩`; `k_mul_f_mul_k_neg_eq_smul_iff` is the same
-  for `Fᵢ`.
+  `K_y Eᵢ K_(-y) = c Eᵢ` if and only if `c = q^⟨αᵢ, y⟩`.
+* `TauCeti.QuantizedEnvelopingAlgebra.k_mul_f_mul_k_neg_eq_smul_iff`: for `q ≠ 0`,
+  `K_y Fᵢ K_(-y) = c Fᵢ` if and only if `c = q^(-⟨αᵢ, y⟩)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_mul_f_sub_f_mul_e_self_eq_iff`: if `qᵢ - qᵢ⁻¹` is nonzero,
   then `EᵢFᵢ - FᵢEᵢ = (K_(hᵢ) - K_(-hᵢ))/(q - q⁻¹)` if and only if `dᵢ = 1`.
 
