@@ -29,6 +29,8 @@ by smooth characters, is in `TauCeti.RepresentationTheory.Smooth.Character`.
 ## Main definitions
 
 * `TauCeti.IsSmoothCharacter χ`: the kernel of `χ : G →* Aˣ` is open.
+* `TauCeti.IsSmoothCharacter.toLocallyConstant`: the values of a smooth character, as a locally
+  constant function `G → A`.
 
 ## Main results
 
@@ -127,6 +129,17 @@ theorem isSmoothCharacter_iff_isLocallyConstant {χ : G →* Aˣ} :
     IsSmoothCharacter χ ↔ IsLocallyConstant (χ : G → Aˣ) :=
   ⟨fun h ↦ χ.isLocallyConstant_of_isOpen_ker (isSmoothCharacter_iff.1 h), fun h ↦
     isSmoothCharacter_iff.2 (by rw [MonoidHom.coe_ker]; exact h.isOpen_fiber 1)⟩
+
+/-- The values of a smooth character `χ : G →* Aˣ`, read in `A`, as a locally constant function
+`G → A`. -/
+def IsSmoothCharacter.toLocallyConstant {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) :
+    LocallyConstant G A :=
+  ⟨fun g ↦ χ g, (isSmoothCharacter_iff_isLocallyConstant.1 hχ).comp Units.val⟩
+
+@[simp]
+theorem IsSmoothCharacter.coe_toLocallyConstant {χ : G →* Aˣ} (hχ : IsSmoothCharacter χ) :
+    ⇑hχ.toLocallyConstant = fun g ↦ (χ g : A) :=
+  (rfl)
 
 /-- The pushforward of a smooth character along a homomorphism of coefficient monoids is smooth. -/
 theorem IsSmoothCharacter.unitsMap {B : Type*} [Monoid B] {χ : G →* Aˣ}
