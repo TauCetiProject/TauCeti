@@ -115,16 +115,11 @@ theorem locallyFinite_voronoiCellSet [ProperSpace X] (hAd : IsDiscrete A) (hAc :
 /-- The compact Voronoi cells of the points of a closed discrete set of a proper space form a
 locally finite family. -/
 theorem locallyFinite_voronoiTess [ProperSpace X] (hAd : IsDiscrete A) (hAc : IsClosed A) :
-    LocallyFinite fun K : voronoiTess A ↦ (K : Set X) := by
-  intro y
-  refine ⟨ball y 1, ball_mem_nhds y one_pos, ?_⟩
-  have hfin := (finite_setOf_voronoiCellSet_inter_nonempty hAd hAc (isBounded_ball (x := y)
-    (r := 1))).image (voronoiCellSet A)
-  refine ((hfin.preimage SetLike.coe_injective.injOn).preimage
-    Subtype.val_injective.injOn).subset ?_
-  rintro ⟨K, hKA⟩ hKy
-  obtain ⟨x, hx, hK⟩ := mem_voronoiTess.1 hKA
-  exact ⟨x, ⟨hx, hK ▸ hKy⟩, hK.symm⟩
+    LocallyFinite fun K : voronoiTess A ↦ (K : Set X) :=
+  -- each compact cell is the cell of a point of `A`, so this family reindexes the one above
+  (locallyFinite_voronoiCellSet hAd hAc).on_range.comp_injective
+    (g := fun K ↦ ⟨K, let ⟨x, hx, h⟩ := mem_voronoiTess.1 K.property; ⟨⟨x, hx⟩, h.symm⟩⟩)
+    fun _ _ h ↦ Subtype.val_injective (SetLike.coe_injective (congrArg Subtype.val h))
 
 /-- The Voronoi cell of a point `x` that is not an accumulation point of `A` is a neighbourhood of
 `x`. -/
