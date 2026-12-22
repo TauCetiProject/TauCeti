@@ -14,7 +14,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.ChainRule
 import TauCeti.Analysis.Sobolev.GraphStep.ContDiff
 import TauCeti.Analysis.Sobolev.GraphStep.Map
 import TauCeti.Topology.ContinuousMap.Algebra
-import Mathlib.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # Superposition operators on continuous `W^{1,p}` functions
@@ -37,9 +37,7 @@ a local `C^n` diffeomorphism `u ↦ φ ∘ u`. The transition maps between chart
 
 ## Main definitions
 
-* `TauCeti.ContinuousW1p.mapsToSet`: the elements with values in a set.
 * `TauCeti.ContinuousW1p.superposition`: the superposition operator.
-* `TauCeti.ContinuousW1p.postcompL`: postcomposition with a continuous linear map.
 * `TauCeti.ContinuousW1p.graph`: the graph `x ↦ (x, u x)`.
 * `TauCeti.ContinuousW1p.postcompOpenPartialHomeomorph`: changes of coordinates in the target.
 
@@ -53,8 +51,8 @@ a local `C^n` diffeomorphism `u ↦ φ ∘ u`. The transition maps between chart
 * `TauCeti.ContinuousW1p.contDiffAt_superposition_graph`,
   `TauCeti.ContinuousW1p.coeFn_weakFDeriv_superposition_graph`: smoothness and the chain rule for
   `u ↦ (x ↦ g (x, u x))`.
-* `TauCeti.ContinuousW1p.postcompOpenPartialHomeomorph_apply`,
-  `TauCeti.ContinuousW1p.postcompOpenPartialHomeomorph_symm_apply`: changes of coordinates act by
+* `TauCeti.ContinuousW1p.coe_postcompOpenPartialHomeomorph`,
+  `TauCeti.ContinuousW1p.coe_postcompOpenPartialHomeomorph_symm`: changes of coordinates act by
   superposition operators, so those of class `C^{n+1}` act by `C^n` maps.
 
 ## References
@@ -68,66 +66,36 @@ public section
 noncomputable section
 
 open Filter MeasureTheory Set TopologicalSpace Topology
-open ContinuousMap (closureToLp coeFn_closureToLp zeroExtend_of_mem)
+open ContinuousMap (closureToLp closureToLpHolderL coeFn_closureToLp coeFn_closureToLpHolderL
+  extendZero_of_mem)
 open scoped ContDiff ENNReal
 
 namespace TauCeti.ContinuousW1p
 
 open WeakDerivStep
 
+attribute [local instance] MeasureTheory.isFiniteMeasure_restrict_of_compactSpace_closure
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {Ω : Opens E}
   [CompactSpace (closure (Ω : Set E))] {p : ℝ≥0∞} [Fact (1 ≤ p)]
-
-section Product
-
-variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  [NormedAddCommGroup G] [NormedSpace ℝ G]
-
-/-- Pointwise composition of a continuous field of linear maps with an `Lᵖ` field. -/
-private def compFieldL : C(closure (Ω : Set E), F →L[ℝ] G) →L[ℝ]
-    Lp (E →L[ℝ] F) p (μ.restrict (Ω : Set E)) →L[ℝ]
-      Lp (E →L[ℝ] G) p (μ.restrict (Ω : Set E)) :=
-  (ContinuousLinearMap.compL ℝ E F G).holderL (μ.restrict (Ω : Set E)) ∞ p p ∘L closureToLp μ ∞
-
-private theorem coeFn_compFieldL (A : C(closure (Ω : Set E), F →L[ℝ] G))
-    (D : Lp (E →L[ℝ] F) p (μ.restrict (Ω : Set E))) :
-    compFieldL A D =ᵐ[μ.restrict (Ω : Set E)] fun x ↦ (A.zeroExtend x).comp (D x) := by
-  filter_upwards [(ContinuousLinearMap.compL ℝ E F G).coeFn_holder (r := p)
-    (closureToLp μ ∞ A) D, coeFn_closureToLp μ ∞ A] with x hx hA
-  exact hx.trans (by rw [hA, ContinuousLinearMap.compL_apply])
-
-private theorem contDiff_compFieldL {n : ℕ∞ω} :
-    ContDiff ℝ n fun q : C(closure (Ω : Set E), F →L[ℝ] G) ×
-      Lp (E →L[ℝ] F) p (μ.restrict (Ω : Set E)) ↦ compFieldL q.1 q.2 :=
-  (ContinuousLinearMap.isBoundedBilinearMap _).contDiff
-
-end Product
 
 variable {F G H : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
   [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
   [NormedAddCommGroup H] [NormedSpace ℝ H] [CompleteSpace H]
 
-/-- The elements of `W^{1,p}(Ω, F) ∩ C⁰(closure Ω, F)` with values in `W` on the closure of `Ω`. -/
-def mapsToSet (W : Set F) : Set (ContinuousW1p μ Ω p F) := {u | ∀ x, prev _ u x ∈ W}
-
-/-- Membership in `TauCeti.ContinuousW1p.mapsToSet`. -/
-@[simp]
-theorem mem_mapsToSet {W : Set F} {u : ContinuousW1p μ Ω p F} :
-    u ∈ mapsToSet W ↔ ∀ x, prev _ u x ∈ W := Iff.rfl
-
-/-- The elements with values in an open set form an open set. -/
-theorem isOpen_mapsToSet {W : Set F} (hW : IsOpen W) :
-    IsOpen (mapsToSet W : Set (ContinuousW1p μ Ω p F)) := by
-  have h := (ContinuousMap.isOpen_setOfPred_mapsTo (X := closure (Ω : Set E)) isCompact_univ
-    hW).preimage (prevL (closureToLp μ p (Ω := Ω) (F := F))).continuous
-  simpa [mapsToSet, MapsTo, preimage] using h
-
 omit [CompleteSpace G] in
 private theorem eventually_contDiffAt {n : ℕ∞ω} (hn : n ≠ (∞ : ℕ∞ω)) {f : F → G}
     {u : ContinuousW1p μ Ω p F} (hf : ∀ x, ContDiffAt ℝ n f (prev _ u x)) :
-    ∀ᶠ v : ContinuousW1p μ Ω p F in 𝓝 u, ∀ x, ContDiffAt ℝ n f (prev _ v x) :=
-  (isOpen_mapsToSet (isOpen_setOf_contDiffAt (𝕜 := ℝ) (f := f) hn)).mem_nhds hf
+    ∀ᶠ v : ContinuousW1p μ Ω p F in 𝓝 u, ∀ x, ContDiffAt ℝ n f (prev _ v x) := by
+  filter_upwards [(isOpen_mapsToSet (isOpen_setOf_contDiffAt (𝕜 := ℝ) (f := f) hn)).mem_nhds
+    (mem_mapsToSet.2 hf)] with v hv using mem_mapsToSet.1 hv
+
+omit [CompleteSpace G] in
+private theorem contDiffAt_of_mem_mapsToSet {n : ℕ∞ω} {f : F → G} {W : Set F} (hW : IsOpen W)
+    (hf : ContDiffOn ℝ n f W) {u : ContinuousW1p μ Ω p F} (hu : u ∈ mapsToSet W)
+    (x : closure (Ω : Set E)) : ContDiffAt ℝ n f (prev _ u x) :=
+  hf.contDiffAt (hW.mem_nhds (mem_mapsToSet.1 hu x))
 
 /-- The values of `f` along `u`, as a continuous function. -/
 private def compAlong (f : F → G) (u : ContinuousW1p μ Ω p F)
@@ -152,30 +120,35 @@ private theorem fderivAlong_apply (f : F → G) (u : ContinuousW1p μ Ω p F)
     (hf : ∀ x, ContDiffAt ℝ 1 f (prev _ u x)) (x : closure (Ω : Set E)) :
     fderivAlong f u hf x = fderiv ℝ f (prev _ u x) := rfl
 
+/-- The field `x ↦ f'(u x) ∘ Du x` of linear maps, in `Lᵖ(Ω)`. -/
+private def compFDeriv (f : F → G) (u : ContinuousW1p μ Ω p F)
+    (hf : ∀ x, ContDiffAt ℝ 1 f (prev _ u x)) : Lp (E →L[ℝ] G) p (μ.restrict (Ω : Set E)) :=
+  closureToLpHolderL μ p (.compL ℝ E F G) (fderivAlong f u hf) (weakFDeriv _ u)
+
 omit [CompleteSpace G] in
-private theorem coeFn_compFieldL_fderivAlong (f : F → G) (u : ContinuousW1p μ Ω p F)
+private theorem coeFn_compFDeriv (f : F → G) (u : ContinuousW1p μ Ω p F)
     (hf : ∀ x, ContDiffAt ℝ 1 f (prev _ u x)) :
-    compFieldL (fderivAlong f u hf) (weakFDeriv _ u) =ᵐ[μ.restrict (Ω : Set E)] fun x ↦
-      (fderiv ℝ f ((prev _ u).zeroExtend x)).comp (weakFDeriv _ u x) := by
+    compFDeriv f u hf =ᵐ[μ.restrict (Ω : Set E)] fun x ↦
+      (fderiv ℝ f ((prev _ u).extendZero x)).comp (weakFDeriv _ u x) := by
   filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet,
-    coeFn_compFieldL (fderivAlong f u hf) (weakFDeriv _ u)] with x hx h
-  rw [h, zeroExtend_of_mem _ (subset_closure hx), zeroExtend_of_mem _ (subset_closure hx),
-    fderivAlong_apply]
+    coeFn_closureToLpHolderL μ p (.compL ℝ E F G) (fderivAlong f u hf) (weakFDeriv _ u)]
+    with x hx h
+  rw [compFDeriv, h, extendZero_of_mem _ (subset_closure hx),
+    extendZero_of_mem _ (subset_closure hx), fderivAlong_apply, ContinuousLinearMap.compL_apply]
 
 private theorem hasWeakFDerivOn_compAlong (f : F → G) (u : ContinuousW1p μ Ω p F)
     (hf : ∀ x, ContDiffAt ℝ 1 f (prev _ u x)) :
-    HasWeakFDerivOn μ Ω (closureToLp μ p (compAlong f u hf))
-      (compFieldL (fderivAlong f u hf) (weakFDeriv _ u)) := by
-  have huc := (prev _ u).continuousOn_zeroExtend.mono subset_closure
+    HasWeakFDerivOn μ Ω (closureToLp μ p (compAlong f u hf)) (compFDeriv f u hf) := by
+  have huc := (prev _ u).continuousOn_extendZero.mono subset_closure
   have hW : IsOpen {y | ContDiffAt ℝ 1 f y} := isOpen_setOf_contDiffAt (by simp)
   refine (((hasWeakFDerivOn u).contDiffOn_comp huc hW
     (fun _ hy ↦ ContDiffAt.contDiffWithinAt hy) fun x hx ↦ ?_).congr_ae ?_).congr_ae_deriv
-      (coeFn_compFieldL_fderivAlong f u hf).symm
-  · rw [zeroExtend_of_mem _ (subset_closure hx)]
+      (coeFn_compFDeriv f u hf).symm
+  · rw [extendZero_of_mem _ (subset_closure hx)]
     exact hf _
   · filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet,
       coeFn_closureToLp μ p (compAlong f u hf)] with x hx h
-    rw [h, zeroExtend_of_mem _ (subset_closure hx), zeroExtend_of_mem _ (subset_closure hx),
+    rw [h, extendZero_of_mem _ (subset_closure hx), extendZero_of_mem _ (subset_closure hx),
       compAlong_apply]
 
 open scoped Classical in
@@ -193,7 +166,7 @@ private theorem prev_superposition {f : F → G} {u : ContinuousW1p μ Ω p F}
 
 private theorem weakFDeriv_superposition {f : F → G} {u : ContinuousW1p μ Ω p F}
     (hf : ∀ x, ContDiffAt ℝ 1 f (prev _ u x)) :
-    weakFDeriv _ (superposition f u) = compFieldL (fderivAlong f u hf) (weakFDeriv _ u) := by
+    weakFDeriv _ (superposition f u) = compFDeriv f u hf := by
   rw [superposition, dite_eq_left hf, weakFDeriv_mk]
 
 /-- The superposition operator is pointwise composition. -/
@@ -206,8 +179,8 @@ theorem prev_superposition_apply {f : F → G} {u : ContinuousW1p μ Ω p F}
 theorem coeFn_weakFDeriv_superposition {f : F → G} {u : ContinuousW1p μ Ω p F}
     (hf : ∀ x, ContDiffAt ℝ 1 f (prev _ u x)) :
     weakFDeriv _ (superposition f u) =ᵐ[μ.restrict (Ω : Set E)] fun x ↦
-      (fderiv ℝ f ((prev _ u).zeroExtend x)).comp (weakFDeriv _ u x) :=
-  weakFDeriv_superposition hf ▸ coeFn_compFieldL_fderivAlong f u hf
+      (fderiv ℝ f ((prev _ u).extendZero x)).comp (weakFDeriv _ u x) :=
+  weakFDeriv_superposition hf ▸ coeFn_compFDeriv f u hf
 
 /-- Superposition with the identity is the identity. -/
 @[simp]
@@ -254,18 +227,19 @@ private theorem contDiffAt_superposition_nat (n : ℕ) {f : F → G} {u : Contin
   have hf1 : ∀ᶠ v : ContinuousW1p μ Ω p F in 𝓝 u, ∀ x, ContDiffAt ℝ 1 f (prev _ v x) := by
     filter_upwards [eventually_contDiffAt hn hf] with v hv x
     exact (hv x).of_le le_add_self
+  have hB : ContDiff ℝ n _ := (closureToLpHolderL (Ω := Ω) μ p
+    (.compL ℝ E F G)).isBoundedBilinearMap.contDiff
   -- The two components are superpositions of continuous functions and a bounded bilinear map.
   refine contDiffAt_iff_prev_weakFDeriv (n := n).2
     ⟨(contDiffAt_mkD_prev n hW (hfW.of_le (by simp)) hf).congr_of_eventuallyEq ?_,
-    (contDiff_compFieldL.contDiffAt.comp u ((contDiffAt_mkD_prev n hW
-      (hfW.fderiv_of_isOpen hW (by simp)) hf).prodMk
-        (weakFDerivL (closureToLp μ p (Ω := Ω) (F := F))).contDiff.contDiffAt)
-          ).congr_of_eventuallyEq ?_⟩
+    (hB.contDiffAt.comp u ((contDiffAt_mkD_prev n hW (hfW.fderiv_of_isOpen hW (by simp)) hf).prodMk
+      (weakFDerivL (closureToLp μ p (Ω := Ω) (F := F))).contDiff.contDiffAt)
+        ).congr_of_eventuallyEq ?_⟩
   · filter_upwards [hf1] with v hv
     rw [prev_superposition hv]
     exact (ContinuousMap.mkD_of_continuous (compAlong f v hv).continuous).symm
   · filter_upwards [hf1] with v hv
-    rw [weakFDeriv_superposition hv, Function.comp_apply, weakFDerivL_apply]
+    rw [weakFDeriv_superposition hv, compFDeriv, Function.comp_apply, weakFDerivL_apply]
     congr 2
     exact (ContinuousMap.mkD_of_continuous (fderivAlong f v hv).continuous).symm
 
@@ -287,8 +261,8 @@ theorem contDiffOn_superposition (n : ℕ∞) {f : F → G} {W : Set F} (hW : Is
     (hf : ContDiffOn ℝ ((n + 1 : ℕ∞) : ℕ∞ω) f W) :
     ContDiffOn ℝ (n : ℕ∞ω) (superposition f : ContinuousW1p μ Ω p F → ContinuousW1p μ Ω p G)
       (mapsToSet W) :=
-  fun _ hu ↦ (contDiffAt_superposition n fun x ↦
-    hf.contDiffAt (hW.mem_nhds (hu x))).contDiffWithinAt
+  fun _ hu ↦ (contDiffAt_superposition n
+    (contDiffAt_of_mem_mapsToSet hW hf hu)).contDiffWithinAt
 
 /-- The superposition operator of a `C¹` map is continuous on the elements with values in the open
 set where the map is `C¹`. -/
@@ -324,29 +298,6 @@ theorem prev_fderiv_superposition_apply {f : F → G} {u : ContinuousW1p μ Ω p
     ((hfx.comp u ev'.hasFDerivAt).congr_of_eventuallyEq heq)) h
   simpa only [ContinuousLinearMap.comp_apply, hev, hev'] using key
 
-/-! ### Postcomposition with a continuous linear map -/
-
-variable (μ Ω p) in
-/-- Postcomposition with a continuous linear map, as a continuous linear map between the spaces
-`W^{1,p} ∩ C⁰`. -/
-def postcompL (L : F →L[ℝ] G) : ContinuousW1p μ Ω p F →L[ℝ] ContinuousW1p μ Ω p G :=
-  mapL _ _ (L.compLeftContinuous ℝ (closure (Ω : Set E))) L
-    (ContinuousMap.closureToLp_comp_compLeftContinuous μ p L)
-
-/-- Postcomposition with a continuous linear map is computed pointwise. -/
-@[simp]
-theorem prev_postcompL_apply (L : F →L[ℝ] G) (u : ContinuousW1p μ Ω p F)
-    (x : closure (Ω : Set E)) : prev _ (postcompL μ Ω p L u) x = L (prev _ u x) := by
-  rw [postcompL, prev_mapL, L.compLeftContinuous_apply_apply]
-
-/-- The weak derivative of the postcomposition with `L` is that of `u` followed by `L`. -/
-@[simp]
-theorem weakFDeriv_postcompL (L : F →L[ℝ] G) (u : ContinuousW1p μ Ω p F) :
-    weakFDeriv _ (postcompL μ Ω p L u) =
-      (ContinuousLinearMap.compL ℝ E F G L).compLpL p (μ.restrict (Ω : Set E))
-        (weakFDeriv _ u) := by
-  simp [postcompL]
-
 /-- Superposition with a continuous linear map is postcomposition. -/
 @[simp]
 theorem superposition_continuousLinearMap (L : F →L[ℝ] G) (u : ContinuousW1p μ Ω p F) :
@@ -362,7 +313,7 @@ private def graphZero : ContinuousW1p μ Ω p (E × F) :=
   WeakDerivStep.mk _ ⟨fun x ↦ (x, 0), by fun_prop⟩
     ((memLp_const (ContinuousLinearMap.inl ℝ E F)).toLp _)
     (((hasWeakFDerivOn_of_eqOn_continuousLinearMap fun x hx ↦ by
-      simp [zeroExtend_of_mem _ (subset_closure hx)]).congr_ae
+      simp [extendZero_of_mem _ (subset_closure hx)]).congr_ae
         (coeFn_closureToLp μ p _).symm).congr_ae_deriv (MemLp.coeFn_toLp _).symm)
 
 /-- **The graph** `x ↦ (x, u x)` of an element `u` of `W^{1,p}(Ω, F) ∩ C⁰(closure Ω, F)`. -/
@@ -418,11 +369,11 @@ theorem prev_superposition_graph_apply {g : E × F → G} {u : ContinuousW1p μ 
 theorem coeFn_weakFDeriv_superposition_graph {g : E × F → G} {u : ContinuousW1p μ Ω p F}
     (hg : ∀ x : closure (Ω : Set E), ContDiffAt ℝ 1 g (x.val, prev _ u x)) :
     weakFDeriv _ (superposition g (graph u)) =ᵐ[μ.restrict (Ω : Set E)] fun x ↦
-      (fderiv ℝ g (x, (prev _ u).zeroExtend x)).comp
+      (fderiv ℝ g (x, (prev _ u).extendZero x)).comp
         ((ContinuousLinearMap.id ℝ E).prod (weakFDeriv _ u x)) := by
   filter_upwards [coeFn_weakFDeriv_superposition (f := g) (u := graph u) (by simpa using hg),
     coeFn_weakFDeriv_graph u, ae_restrict_mem Ω.isOpen.measurableSet] with x h h₁ hx
-  simp only [h, h₁, zeroExtend_of_mem _ (subset_closure hx), prev_graph_apply]
+  simp only [h, h₁, extendZero_of_mem _ (subset_closure hx), prev_graph_apply]
 
 /-! ### Changes of target coordinates -/
 
@@ -436,19 +387,20 @@ def postcompOpenPartialHomeomorph (φ : OpenPartialHomeomorph F G)
   invFun := superposition φ.symm
   source := mapsToSet φ.source
   target := mapsToSet φ.target
-  map_source' u hu x := by
-    rw [prev_superposition_apply fun x ↦ hφ.contDiffAt (φ.open_source.mem_nhds (hu x))]
-    exact φ.mapsTo (hu x)
-  map_target' u hu x := by
-    rw [prev_superposition_apply fun x ↦ hφ'.contDiffAt (φ.open_target.mem_nhds (hu x))]
-    exact φ.symm.mapsTo (hu x)
+  map_source' u hu := mem_mapsToSet.2 fun x ↦ by
+    rw [prev_superposition_apply (contDiffAt_of_mem_mapsToSet φ.open_source hφ hu)]
+    exact φ.mapsTo (mem_mapsToSet.1 hu x)
+  map_target' u hu := mem_mapsToSet.2 fun x ↦ by
+    rw [prev_superposition_apply (contDiffAt_of_mem_mapsToSet φ.open_target hφ' hu)]
+    exact φ.symm.mapsTo (mem_mapsToSet.1 hu x)
   left_inv' u hu := superposition_superposition_eq_self
-    (fun x ↦ hφ.contDiffAt (φ.open_source.mem_nhds (hu x)))
-    (fun x ↦ hφ'.contDiffAt (φ.open_target.mem_nhds (φ.mapsTo (hu x)))) fun x ↦ φ.left_inv (hu x)
+    (contDiffAt_of_mem_mapsToSet φ.open_source hφ hu)
+    (fun x ↦ hφ'.contDiffAt (φ.open_target.mem_nhds (φ.mapsTo (mem_mapsToSet.1 hu x))))
+    fun x ↦ φ.left_inv (mem_mapsToSet.1 hu x)
   right_inv' u hu := superposition_superposition_eq_self
-    (fun x ↦ hφ'.contDiffAt (φ.open_target.mem_nhds (hu x)))
-    (fun x ↦ hφ.contDiffAt (φ.open_source.mem_nhds (φ.symm.mapsTo (hu x)))) fun x ↦
-      φ.right_inv (hu x)
+    (contDiffAt_of_mem_mapsToSet φ.open_target hφ' hu)
+    (fun x ↦ hφ.contDiffAt (φ.open_source.mem_nhds (φ.symm.mapsTo (mem_mapsToSet.1 hu x))))
+    fun x ↦ φ.right_inv (mem_mapsToSet.1 hu x)
   open_source := isOpen_mapsToSet φ.open_source
   open_target := isOpen_mapsToSet φ.open_target
   continuousOn_toFun := continuousOn_superposition φ.open_source hφ
@@ -456,18 +408,18 @@ def postcompOpenPartialHomeomorph (φ : OpenPartialHomeomorph F G)
 
 /-- The change of coordinates induced by `φ` is the superposition operator of `φ`. -/
 @[simp]
-theorem postcompOpenPartialHomeomorph_apply (φ : OpenPartialHomeomorph F G)
-    (hφ : ContDiffOn ℝ 1 φ φ.source) (hφ' : ContDiffOn ℝ 1 φ.symm φ.target)
-    (u : ContinuousW1p μ Ω p F) :
-    postcompOpenPartialHomeomorph φ hφ hφ' u = superposition φ u := (rfl)
+theorem coe_postcompOpenPartialHomeomorph (φ : OpenPartialHomeomorph F G)
+    (hφ : ContDiffOn ℝ 1 φ φ.source) (hφ' : ContDiffOn ℝ 1 φ.symm φ.target) :
+    ⇑(postcompOpenPartialHomeomorph (μ := μ) (Ω := Ω) (p := p) φ hφ hφ') =
+      superposition φ := (rfl)
 
 /-- The inverse of the change of coordinates induced by `φ` is the superposition operator of the
 inverse of `φ`. -/
 @[simp]
-theorem postcompOpenPartialHomeomorph_symm_apply (φ : OpenPartialHomeomorph F G)
-    (hφ : ContDiffOn ℝ 1 φ φ.source) (hφ' : ContDiffOn ℝ 1 φ.symm φ.target)
-    (u : ContinuousW1p μ Ω p G) :
-    (postcompOpenPartialHomeomorph φ hφ hφ').symm u = superposition φ.symm u := (rfl)
+theorem coe_postcompOpenPartialHomeomorph_symm (φ : OpenPartialHomeomorph F G)
+    (hφ : ContDiffOn ℝ 1 φ φ.source) (hφ' : ContDiffOn ℝ 1 φ.symm φ.target) :
+    ⇑(postcompOpenPartialHomeomorph (μ := μ) (Ω := Ω) (p := p) φ hφ hφ').symm =
+      superposition φ.symm := (rfl)
 
 /-- The source of the change of coordinates induced by `φ` consists of the elements with values in
 the source of `φ`. -/

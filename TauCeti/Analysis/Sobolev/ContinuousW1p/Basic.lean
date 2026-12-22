@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.Sobolev.GraphStep.Basic
 public import TauCeti.MeasureTheory.Function.Lp.ClosureToLp
+import TauCeti.Analysis.Sobolev.GraphStep.Map
+import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.Topology.ContinuousMap.Algebra
 
 /-!
 # The Banach space of continuous `W^{1,p}` functions on a bounded open set
@@ -32,18 +35,22 @@ here.
 ## Main definitions
 
 * `TauCeti.ContinuousW1p`: the space `W^{1,p}(Ω, F) ∩ C⁰(closure Ω, F)`.
+* `TauCeti.ContinuousW1p.mapsToSet`: the elements with values in a set.
+* `TauCeti.ContinuousW1p.postcompL`: postcomposition with a continuous linear map.
 
 ## Main results
 
 * `TauCeti.ContinuousW1p.hasWeakFDerivOn`: the weak derivative of an element is a weak derivative of
   its continuous function.
+* `TauCeti.ContinuousW1p.isOpen_mapsToSet`: the elements with values in an open set form an open
+  set.
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory TopologicalSpace
+open MeasureTheory Set TopologicalSpace
 open scoped ENNReal
 
 namespace TauCeti
@@ -62,14 +69,61 @@ abbrev ContinuousW1p (μ : Measure E) [IsFiniteMeasureOnCompacts μ] (Ω : Opens
 
 namespace ContinuousW1p
 
+open WeakDerivStep
+open ContinuousMap (closureToLp)
+
+attribute [local instance] MeasureTheory.isFiniteMeasure_restrict_of_compactSpace_closure
+
 variable {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {Ω : Opens E}
   [CompactSpace (closure (Ω : Set E))] {p : ℝ≥0∞} [Fact (1 ≤ p)] {F : Type*}
   [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
 
 /-- The weak derivative of an element is a weak derivative of its continuous function. -/
 theorem hasWeakFDerivOn (u : ContinuousW1p μ Ω p F) :
-    HasWeakFDerivOn μ Ω (WeakDerivStep.prev _ u).zeroExtend (WeakDerivStep.weakFDeriv _ u) :=
+    HasWeakFDerivOn μ Ω (WeakDerivStep.prev _ u).extendZero (WeakDerivStep.weakFDeriv _ u) :=
   (WeakDerivStep.hasWeakFDerivOn_base_prev _ u).congr_ae (ContinuousMap.coeFn_closureToLp μ p _)
+
+/-! ### Elements with values in a set -/
+
+/-- The elements of `W^{1,p}(Ω, F) ∩ C⁰(closure Ω, F)` with values in `W` on the closure of `Ω`. -/
+def mapsToSet (W : Set F) : Set (ContinuousW1p μ Ω p F) := {u | ∀ x, prev _ u x ∈ W}
+
+/-- Membership in `TauCeti.ContinuousW1p.mapsToSet`. -/
+@[simp]
+theorem mem_mapsToSet {W : Set F} {u : ContinuousW1p μ Ω p F} :
+    u ∈ mapsToSet W ↔ ∀ x, prev _ u x ∈ W := Iff.rfl
+
+/-- The elements with values in an open set form an open set. -/
+theorem isOpen_mapsToSet {W : Set F} (hW : IsOpen W) :
+    IsOpen (mapsToSet W : Set (ContinuousW1p μ Ω p F)) := by
+  have h := (ContinuousMap.isOpen_setOfPred_mapsTo (X := closure (Ω : Set E)) isCompact_univ
+    hW).preimage (prevL (closureToLp μ p (Ω := Ω) (F := F))).continuous
+  simpa [mapsToSet, MapsTo, preimage] using h
+
+/-! ### Postcomposition with a continuous linear map -/
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+
+variable (μ Ω p) in
+/-- Postcomposition with a continuous linear map, as a continuous linear map between the spaces
+`W^{1,p} ∩ C⁰`. -/
+def postcompL (L : F →L[ℝ] G) : ContinuousW1p μ Ω p F →L[ℝ] ContinuousW1p μ Ω p G :=
+  mapL _ _ (L.compLeftContinuous ℝ (closure (Ω : Set E))) L
+    (ContinuousMap.closureToLp_comp_compLeftContinuous μ p L)
+
+/-- Postcomposition with a continuous linear map is computed pointwise. -/
+@[simp]
+theorem prev_postcompL_apply (L : F →L[ℝ] G) (u : ContinuousW1p μ Ω p F)
+    (x : closure (Ω : Set E)) : prev _ (postcompL μ Ω p L u) x = L (prev _ u x) := by
+  rw [postcompL, prev_mapL, L.compLeftContinuous_apply_apply]
+
+/-- The weak derivative of the postcomposition with `L` is that of `u` followed by `L`. -/
+@[simp]
+theorem weakFDeriv_postcompL (L : F →L[ℝ] G) (u : ContinuousW1p μ Ω p F) :
+    weakFDeriv _ (postcompL μ Ω p L u) =
+      (ContinuousLinearMap.compL ℝ E F G L).compLpL p (μ.restrict (Ω : Set E))
+        (weakFDeriv _ u) := by
+  simp [postcompL]
 
 end ContinuousW1p
 
