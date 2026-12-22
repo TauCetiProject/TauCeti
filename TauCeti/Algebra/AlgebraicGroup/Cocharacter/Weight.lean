@@ -229,6 +229,19 @@ theorem cocharacterWeightProj_of_mem_of_ne {a b : ℤ} (h : a ≠ b) {v : V}
   exact convolutionAction_convPrecomp_monoidCoeff_of_mem_of_ne
     (Multiplicative.ofAdd.injective.ne h) (l.mem_cocharacterWeightSpace_iff_mem_weightSpace.mp hv)
 
+/-- If the cocharacter acts on all of `V` through `t ↦ tᵃ`, then no other weight occurs. -/
+theorem cocharacterWeightSpace_eq_bot_of_eq_top {a b : ℤ} (h : l.cocharacterWeightSpace V a = ⊤)
+    (hb : b ≠ a) : l.cocharacterWeightSpace V b = ⊥ := by
+  rw [cocharacterWeightSpace_def] at h ⊢
+  exact weightSpace_eq_bot_of_eq_top h (Multiplicative.ofAdd.injective.ne hb)
+
+/-- If the cocharacter acts on a nontrivial `V` through `t ↦ tᵃ`, then `a` is the only weight
+through which it acts on all of `V`. -/
+theorem cocharacterWeightSpace_eq_top_iff_of_eq_top [Nontrivial V] {a b : ℤ}
+    (h : l.cocharacterWeightSpace V a = ⊤) : l.cocharacterWeightSpace V b = ⊤ ↔ b = a := by
+  rw [cocharacterWeightSpace_def] at h ⊢
+  rw [weightSpace_eq_top_iff_of_eq_top h, Multiplicative.ofAdd.injective.eq_iff]
+
 /-- Projecting twice to the same weight has the same effect as projecting once. -/
 @[simp]
 theorem cocharacterWeightProj_cocharacterWeightProj_self (a : ℤ) (v : V) :
