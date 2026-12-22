@@ -67,10 +67,39 @@ theorem poissonIntegral_def (Λ : Measure S) (W : Set S) (g : S → E) (x : Fins
   (rfl)
 
 /-- The Poisson integral of a measurable function is measurable. -/
+@[fun_prop]
 theorem measurable_poissonIntegral [MeasurableEq S] [MeasurableSpace E] [MeasurableAdd₂ E]
     [MeasurableSub E] {Λ : Measure S} {W : Set S} {g : S → E} (hg : Measurable g) :
     Measurable (poissonIntegral Λ W g) :=
   (measurable_sum_config hg).sub_const _
+
+/-- The Poisson integral of the empty configuration is `-∫_W g dΛ`. -/
+@[simp]
+theorem poissonIntegral_empty (Λ : Measure S) (W : Set S) (g : S → E) :
+    poissonIntegral Λ W g ∅ = -∫ u in W, g u ∂Λ := by
+  simp [poissonIntegral_def]
+
+/-- The Poisson integral is additive in the function, for functions integrable on the window. -/
+theorem poissonIntegral_add {Λ : Measure S} {W : Set S} {f g : S → E} (hf : IntegrableOn f W Λ)
+    (hg : IntegrableOn g W Λ) (x : Finset S) :
+    poissonIntegral Λ W (f + g) x = poissonIntegral Λ W f x + poissonIntegral Λ W g x := by
+  simp only [poissonIntegral_def, Pi.add_apply, sum_add_distrib, integral_add hf hg]
+  abel
+
+/-- The Poisson integral commutes with scalar multiplication of the function. -/
+theorem poissonIntegral_smul {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E]
+    [SMulCommClass ℝ 𝕜 E] (Λ : Measure S) (W : Set S) (c : 𝕜) (g : S → E) (x : Finset S) :
+    poissonIntegral Λ W (c • g) x = c • poissonIntegral Λ W g x := by
+  simp only [poissonIntegral_def, Pi.smul_apply, integral_smul, smul_sub, smul_sum]
+
+/-- A continuous linear map commutes with the Poisson integral of a function integrable on the
+window. -/
+theorem _root_.ContinuousLinearMap.map_poissonIntegral [CompleteSpace E] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] (L : E →L[ℝ] F) {Λ : Measure S}
+    {W : Set S} {g : S → E} (hg : IntegrableOn g W Λ) (x : Finset S) :
+    L (poissonIntegral Λ W g x) = poissonIntegral Λ W (L ∘ g) x := by
+  simp only [poissonIntegral_def, map_sub, map_sum, Function.comp_apply,
+    L.integral_comp_comm hg]
 
 /-- **Mean zero.** On a window where the intensity is diffuse the Poisson integral has mean zero:
 Campbell's formula gives `∫_W g dΛ` for the mean of the sum. On a window of infinite mass the
@@ -143,30 +172,6 @@ theorem charFun_map_poissonIntegral [MeasurableEq S] {Λ : Measure S} {W : Set S
     charFun_map_poissonIntegral_of_measurable hW hm (hi.congr_fun_ae hae)]
   congr 1
   exact integral_congr_ae (hae.mono fun _ hu ↦ by simp only [hu])
-
-omit [FiniteDimensional ℝ E] [BorelSpace E] [MeasurableSpace E] in
-/-- The Lindeberg condition for vector-valued functions passes to the functions `⟨t, f n⟩`. -/
-private theorem tendsto_lintegral_inner_of_lindeberg {ν : ℕ → Measure S} {f : ℕ → S → E}
-    (hL : ∀ ε > 0, Tendsto (fun n ↦ ∫⁻ u in {u | ε < ‖f n u‖}, ‖f n u‖ₑ ^ 2 ∂ν n) atTop (𝓝 0))
-    (t : E) {ε : ℝ} (hε : 0 < ε) :
-    Tendsto (fun n ↦ ∫⁻ u in {u | ε < |⟪t, f n u⟫|}, ‖⟪t, f n u⟫‖ₑ ^ 2 ∂ν n) atTop (𝓝 0) := by
-  have hlim := ENNReal.Tendsto.const_mul (a := ‖t‖ₑ ^ 2) (hL (ε / (‖t‖ + 1)) (by positivity))
-    (.inr (by finiteness))
-  rw [mul_zero] at hlim
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le)
-    fun n ↦ ?_
-  have hsub : {u | ε < |⟪t, f n u⟫|} ⊆ {u | ε / (‖t‖ + 1) < ‖f n u‖} := fun u hu ↦ by
-    rw [Set.mem_ofPred_eq] at hu ⊢
-    rw [div_lt_iff₀ (by positivity)]
-    nlinarith [abs_real_inner_le_norm t (f n u), norm_nonneg (f n u)]
-  calc _ ≤ ∫⁻ u in {u | ε / (‖t‖ + 1) < ‖f n u‖}, ‖⟪t, f n u⟫‖ₑ ^ 2 ∂ν n :=
-        lintegral_mono_set hsub
-    _ ≤ ∫⁻ u in {u | ε / (‖t‖ + 1) < ‖f n u‖}, ‖t‖ₑ ^ 2 * ‖f n u‖ₑ ^ 2 ∂ν n := by
-        gcongr with u
-        rw [← mul_pow]
-        gcongr
-        exact eNorm_inner_le_eNorm t (f n u)
-    _ = _ := lintegral_const_mul' _ _ (by finiteness)
 
 /-- **Lindeberg central limit theorem for Poisson integrals.** For windows on which the
 intensities are diffuse and the Poisson laws are probability measures (so the windows have finite

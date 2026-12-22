@@ -77,7 +77,7 @@ theorem integrable_prod_poissonConfigLaw {h : S → ℂ} (hi : IntegrableOn h W 
     (prod_ae_eq_poissonConfigLaw hae).symm
   -- The product of the norms has finite integral by the normalisation of the Poisson density.
   have hρW : ∫⁻ u in W, (‖h' u‖₊ : ℝ≥0∞) ∂μ ≠ ∞ := ((hi.congr_fun_ae hae).hasFiniteIntegral).ne
-  have h1 := lintegral_poissonConfigDensity_eq_one μ hW hm.nnNorm hρW
+  have h1 := lintegral_poissonConfigDensity_eq_one μ hW hm.nnNorm.aemeasurable hρW
   simp only [poissonConfigDensity_def] at h1
   rw [lintegral_const_mul' _ _ (by finiteness)] at h1
   have hc : ENNReal.ofReal (Real.exp (μ W).toReal) *
