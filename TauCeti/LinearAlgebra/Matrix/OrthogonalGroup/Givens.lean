@@ -23,7 +23,8 @@ other coordinates unchanged.
 ## Main results
 
 * `TauCeti.givens_mulVec_apply_left`, `TauCeti.givens_mulVec_apply_right`,
-  `TauCeti.givens_mulVec_apply_of_ne`: the action of a plane rotation.
+  `TauCeti.givens_mulVec_apply_of_ne`: the action of a plane rotation;
+  `TauCeti.givens_self_mulVec_apply_self`: for `p = q`, entry `p` is scaled by `c`.
 * `TauCeti.givens_transpose`: the transpose of a plane rotation is the rotation by `-s`.
 * `TauCeti.givens_transpose_mul_self`, `TauCeti.givens_mul_transpose_self`,
   `TauCeti.givens_mem_orthogonalGroup`: a plane rotation with `c² + s² = 1` is orthogonal.
@@ -91,7 +92,7 @@ theorem givens_mulVec_apply_of_ne {i : ι} (hp : i ≠ p) (hq : i ≠ q) :
   · simp [givens_apply, hp, hq]
   · simp [givens_apply, hp, hq, Ne.symm hj]
 
-/-- When the indices coincide, the diagonal entry takes precedence over both off-diagonals. -/
+/-- For `p = q`, the Givens matrix scales entry `p` of `x` by `c`. -/
 @[simp]
 theorem givens_self_mulVec_apply_self : (givens p p c s *ᵥ x) p = c * x p := by
   rw [mulVec, dotProduct, Fintype.sum_eq_single p fun j hj ↦ ?_]
