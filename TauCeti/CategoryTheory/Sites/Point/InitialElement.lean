@@ -24,6 +24,8 @@ trivial topology.
 
 * `CategoryTheory.GrothendieckTopology.Point.presheafFiberIsoOfIsInitial`: the germ at an
   initial element is an isomorphism.
+* `CategoryTheory.GrothendieckTopology.Point.toPresheafFiber_presheafFiberIsoOfIsInitial_inv_app`:
+  under it, the germ at any element is restriction along the arrow from the initial element.
 -/
 
 public section
@@ -53,5 +55,17 @@ theorem presheafFiberIsoOfIsInitial_hom_app {X : C} (x : Φ.fiber.obj X)
     (hx : IsInitial (Φ.fiber.elementsMk X x)) (P : Cᵒᵖ ⥤ A) :
     (Φ.presheafFiberIsoOfIsInitial A x hx).hom.app P = Φ.toPresheafFiber X x P :=
   (rfl)
+
+/-- Under `presheafFiberIsoOfIsInitial`, the germ of a section over `Y` at `y` is its restriction
+along the arrow from the initial element `x` to `y`. -/
+@[reassoc]
+theorem toPresheafFiber_presheafFiberIsoOfIsInitial_inv_app {X : C} (x : Φ.fiber.obj X)
+    (hx : IsInitial (Φ.fiber.elementsMk X x)) (P : Cᵒᵖ ⥤ A) {Y : C} (y : Φ.fiber.obj Y) :
+    Φ.toPresheafFiber Y y P ≫ (Φ.presheafFiberIsoOfIsInitial A x hx).inv.app P =
+      P.map (hx.to (Φ.fiber.elementsMk Y y)).hom.op := by
+  rw [← Iso.app_inv, Iso.comp_inv_eq, Iso.app_hom, presheafFiberIsoOfIsInitial_hom_app,
+    toPresheafFiber_w]
+  -- The arrow `hx.to _` of the category of elements carries `x` to `y`.
+  exact congrArg (fun z ↦ Φ.toPresheafFiber Y z P) (hx.to (Φ.fiber.elementsMk Y y)).map_val.symm
 
 end CategoryTheory.GrothendieckTopology.Point

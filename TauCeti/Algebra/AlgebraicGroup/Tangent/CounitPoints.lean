@@ -28,6 +28,8 @@ For `H` a commutative Hopf algebra, a tangent vector `x` with values in the coun
 `B` gives the point `1 + ε x` of `G(B[ε])` (`Derivation.dualNumberPoint`), and these are exactly
 the points of `G(B[ε])` over the identity (`Derivation.mem_ker_mapValue_fstHom_iff`): this is
 `derivationMulEquivTangentKer` read through the identification of the counit algebra with `B`.
+Similarly, the tangent vectors with values in `B[ε]` are the sums `A + ε C` of tangent vectors
+`A` and `C` with values in `B` (`Derivation.dualNumberTangentEquiv`).
 
 ## Main declarations
 
@@ -43,6 +45,8 @@ the points of `G(B[ε])` over the identity (`Derivation.mem_ker_mapValue_fstHom_
 * `Derivation.dualNumberPoint x`: the point `1 + ε x` of `G(B[ε])` of a tangent vector `x`.
 * `Derivation.mem_ker_mapValue_fstHom_iff`: the points of `G(B[ε])` over the identity are the
   points `1 + ε x`.
+* `Derivation.dualNumberTangentEquiv`: the tangent vectors with values in `B[ε]` are the sums
+  `A + ε C` of tangent vectors with values in `B`.
 * `Derivation.mapValue_dualNumberMap_dualNumberPoint`: the point `1 + ε x` is natural in the
   coefficient algebra.
 * `Derivation.mapDomain_dualNumberPoint`: a homomorphism of groups carries `1 + ε x` to
@@ -289,5 +293,111 @@ theorem mem_ker_mapValue_fstHom_iff {g : WithConv (H →ₐ[R] B[ε])} :
   refine ofConv_injective (AlgHom.ext fun a => TrivSqZeroExt.ext ?_ ?_) <;>
     simp [g', -Bialgebra.CounitAlgebra.algEquivSelf_apply,
       -Bialgebra.CounitAlgebra.algEquivSelf_symm_apply]
+
+end Derivation
+
+namespace Derivation
+
+open TauCeti TrivSqZeroExt DualNumber
+
+section DualNumberTangent
+
+variable {R H B : Type*} [CommSemiring R] [CommSemiring H] [Bialgebra R H] [CommSemiring B]
+  [Algebra R B]
+
+/-- The value of `A + ε C` at `a` is `A a + ε C a`. -/
+private lemma algEquivSelf_inl_add_eps_smul_inl_apply
+    (A C : Derivation R H (Bialgebra.CounitAlgebra R H B)) (a : H) :
+    Bialgebra.CounitAlgebra.algEquivSelf R H B[ε]
+        ((mapValue (inlAlgHom R B B) A + (ε : B[ε]) • mapValue (inlAlgHom R B B) C) a) =
+      inl (Bialgebra.CounitAlgebra.algEquivSelf R H B (A a)) +
+        inr (Bialgebra.CounitAlgebra.algEquivSelf R H B (C a)) := by
+  rw [add_apply, map_add, algEquivSelf_derivation_smul_apply]
+  ext <;> simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
+
+/-- **Tangent vectors over the dual numbers.** A tangent vector of `G` with values in `B[ε]` is
+`A + ε C` for unique tangent vectors `A` and `C` with values in `B`: its classical and its
+first-order part. -/
+noncomputable def dualNumberTangentEquiv :
+    (Derivation R H (Bialgebra.CounitAlgebra R H B) ×
+        Derivation R H (Bialgebra.CounitAlgebra R H B)) ≃ₗ[R]
+      Derivation R H (Bialgebra.CounitAlgebra R H B[ε]) :=
+  LinearEquiv.ofLinearMap
+    ((mapValue (inlAlgHom R B B)).coprod ((ε : B[ε]) • mapValue (inlAlgHom R B B)))
+    ((mapValue (fstHom R B B)).prod (mapValueLinear ((sndHom B B).restrictScalars R)))
+    (LinearMap.ext fun d => Derivation.ext fun a =>
+      (Bialgebra.CounitAlgebra.algEquivSelf R H B[ε]).injective <| by
+        simp only [LinearMap.comp_apply, LinearMap.prod_apply, Function.prod_apply,
+          LinearMap.coprod_apply, LinearMap.smul_apply, LinearMap.id_apply]
+        rw [algEquivSelf_inl_add_eps_smul_inl_apply, ← mapValueLinear_toLinearMap,
+          algEquivSelf_mapValueLinear_apply, algEquivSelf_mapValueLinear_apply]
+        ext <;> simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply])
+    (LinearMap.ext fun p => by
+      simp only [LinearMap.comp_apply, LinearMap.prod_apply, Function.prod_apply,
+        LinearMap.coprod_apply, LinearMap.smul_apply, LinearMap.id_apply]
+      refine Prod.ext (Derivation.ext fun a => ?_) (Derivation.ext fun a => ?_) <;>
+        apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
+      · rw [← mapValueLinear_toLinearMap, algEquivSelf_mapValueLinear_apply,
+          algEquivSelf_inl_add_eps_smul_inl_apply]
+        simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
+      · rw [algEquivSelf_mapValueLinear_apply, algEquivSelf_inl_add_eps_smul_inl_apply]
+        simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply])
+
+/-- The tangent vector `A + ε C` over `B[ε]` of a pair `(A, C)` of tangent vectors over `B`. -/
+theorem dualNumberTangentEquiv_apply
+    (p : Derivation R H (Bialgebra.CounitAlgebra R H B) ×
+      Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    dualNumberTangentEquiv p =
+      mapValue (inlAlgHom R B B) p.1 + (ε : B[ε]) • mapValue (inlAlgHom R B B) p.2 := by
+  simp [dualNumberTangentEquiv]
+
+/-- A tangent vector over `B[ε]` splits into its classical and its first-order part. -/
+@[simp]
+theorem dualNumberTangentEquiv_symm_apply
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H B[ε])) :
+    dualNumberTangentEquiv.symm d =
+      (mapValue (fstHom R B B) d, mapValueLinear ((sndHom B B).restrictScalars R) d) := by
+  simp [dualNumberTangentEquiv]
+
+/-- A tangent vector over `B[ε]` is the sum `A + ε C` of its classical part `A` and its
+first-order part `C`. -/
+@[simp]
+theorem dualNumberTangentEquiv_mapValue_fstHom_mapValueLinear_sndHom
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H B[ε])) :
+    dualNumberTangentEquiv
+        (mapValue (fstHom R B B) d, mapValueLinear ((sndHom B B).restrictScalars R) d) = d := by
+  rw [← dualNumberTangentEquiv_symm_apply, LinearEquiv.apply_symm_apply]
+
+/-- The value of `A + ε C` at `a` is `A a + ε C a`.
+
+This is not a `simp` lemma: `CounitAlgebra.algEquivSelf_apply` already rewrites its left-hand
+side. -/
+theorem algEquivSelf_dualNumberTangentEquiv_apply
+    (p : Derivation R H (Bialgebra.CounitAlgebra R H B) ×
+      Derivation R H (Bialgebra.CounitAlgebra R H B)) (a : H) :
+    Bialgebra.CounitAlgebra.algEquivSelf R H B[ε] (dualNumberTangentEquiv p a) =
+      inl (Bialgebra.CounitAlgebra.algEquivSelf R H B (p.1 a)) +
+        inr (Bialgebra.CounitAlgebra.algEquivSelf R H B (p.2 a)) := by
+  rw [dualNumberTangentEquiv_apply, algEquivSelf_inl_add_eps_smul_inl_apply]
+
+/-- The classical part of `A + ε C` is `A`. -/
+@[simp]
+theorem mapValue_fstHom_dualNumberTangentEquiv
+    (p : Derivation R H (Bialgebra.CounitAlgebra R H B) ×
+      Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    mapValue (fstHom R B B) (dualNumberTangentEquiv p) = p.1 := by
+  simpa only [dualNumberTangentEquiv_symm_apply] using
+    congrArg Prod.fst (dualNumberTangentEquiv.symm_apply_apply p)
+
+/-- The first-order part of `A + ε C` is `C`. -/
+@[simp]
+theorem mapValueLinear_sndHom_dualNumberTangentEquiv
+    (p : Derivation R H (Bialgebra.CounitAlgebra R H B) ×
+      Derivation R H (Bialgebra.CounitAlgebra R H B)) :
+    mapValueLinear ((sndHom B B).restrictScalars R) (dualNumberTangentEquiv p) = p.2 := by
+  simpa only [dualNumberTangentEquiv_symm_apply] using
+    congrArg Prod.snd (dualNumberTangentEquiv.symm_apply_apply p)
+
+end DualNumberTangent
 
 end Derivation

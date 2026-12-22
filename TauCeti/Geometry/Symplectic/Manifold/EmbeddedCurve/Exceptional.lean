@@ -43,9 +43,13 @@ adjunction identity only gives `2 g - 2 = ±([S] · [S]) + κ · [S]`
 (`TauCeti.EmbeddedPseudoholomorphicCurve.two_mul_genus_sub_two_eq_or_eq`), so for a sphere of
 square `-1` the hypothesis says that the sign is `+`. The hypothesis cannot be dropped: for the
 orientation of `CP²` opposite to the complex one, a line `L` has square `-1`, so it is an
-exceptional image, while `⟨c₁(TX, J), [L]⟩ = 3`. The class `2H` of the conics then has
-`2H · [L] = -2`, so it is not good, but a smooth conic is an embedded curve in that class and
-meets every line.
+exceptional image, while `⟨c₁(TX, J), [L]⟩ = 3`; the lines are then exactly the exceptional images
+(`TauCeti.ComplexProjectiveSpace.`
+`exceptionalImages_eq_of_intersectionForm_lineHomologyClass_self_eq_neg_one`). The class `2H` of
+the conics then has `2H · [L] = -2`, so it is not good
+(`TauCeti.ComplexProjectiveSpace.`
+`isGoodClass_iff_of_intersectionForm_lineHomologyClass_self_eq_neg_one`),
+but a smooth conic is an embedded curve in that class and meets every line.
 
 ## References
 
