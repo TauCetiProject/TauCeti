@@ -1,0 +1,215 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.FieldTheory.FunctionField.Divisor.Automorphism
+public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
+public import TauCeti.FieldTheory.FunctionField.Idele.Basic
+public import TauCeti.FieldTheory.FunctionField.Place.CartanMap
+
+/-!
+# Smith support and determinant divisors in local frames
+
+A family of rational matrices invertible over almost every valuation ring describes
+local changes of frame in a fixed generic fibre. Its singular support uses the entire
+Smith type, since the determinant alone can miss cancelling exponents. The determinant
+idele gives the divisor, with coefficient the sum of those exponents.
+
+For an automorphism `σ`, the target frame at `P` comes from `σ⁻¹ • P`. Passing to these
+frames changes the determinant divisor by a difference of two divisors of equal degree.
+
+## References
+
+* A. Knizel, *Moduli spaces of q-connections and gap probabilities*, IMRN **2016**,
+  6921–6954, Definitions 1.6 and 1.7 in arXiv:1506.06718v2.
+-/
+
+public noncomputable section
+
+open Matrix Filter
+open scoped RestrictedProduct
+
+namespace TauCeti
+
+variable (k F : Type*) [Field k] [Field F] [Algebra k F] (n : ℕ)
+
+/-- Rational frame matrices at all places, integral with integral inverse almost everywhere. -/
+abbrev LocalFrames :=
+  Πʳ (P : Place k F), [GL (Fin n) F,
+    (Matrix.GeneralLinearGroup.map (n := Fin n) (algebraMap P.integers F)).range]
+
+namespace LocalFrames
+
+variable {k F n}
+
+open Matrix.GeneralLinearGroup
+
+/-- Only finitely many places have nontrivial Smith type. -/
+theorem finite_setOf_cartanExponents_ne_zero (G : LocalFrames k F n) :
+    {P : Place k F | (G P).cartanExponents P.integers ≠ 0}.Finite :=
+  (RestrictedProduct.eventually _ _ G).mono fun P h ↦
+    (cartanExponents_eq_zero_iff (R := P.integers) (G P)).mpr h
+
+/-- The singular support counts places with cancelling nonzero exponents as well. -/
+def singularSupport (G : LocalFrames k F n) : Finset (Place k F) :=
+  G.finite_setOf_cartanExponents_ne_zero.toFinset
+
+@[simp]
+theorem mem_singularSupport (G : LocalFrames k F n) (P : Place k F) :
+    P ∈ G.singularSupport ↔ (G P).cartanExponents P.integers ≠ 0 :=
+  Set.Finite.mem_toFinset _
+
+private theorem eventually_mem_range (hF : IsFunctionField k F) (A : GL (Fin n) F) :
+    ∀ᶠ (P : Place k F) in cofinite,
+      A ∈ (Matrix.GeneralLinearGroup.map (algebraMap P.integers F)).range := by
+  have h : ∀ᶠ (P : Place k F) in cofinite, ∀ i j, A.val i j ∈ P.integers := by
+    refine eventually_all.mpr fun i ↦ eventually_all.mpr fun j ↦ ?_
+    filter_upwards [(Place.finite_setOf_ord_neg hF (A.val i j)).compl_mem_cofinite] with P hP
+    exact P.mem_integers_iff_ord_nonneg.mpr (le_of_not_gt hP)
+  filter_upwards [h, (Place.finite_setOf_ord_ne_zero hF A.val.det).compl_mem_cofinite] with P hP hd
+  rw [← cartanExponents_eq_zero_iff]
+  exact P.cartanExponents_eq_zero_of_mem_integers_of_ord_det_eq_zero A hP (not_not.mp hd)
+
+/-- A single rational change of frame at every place. -/
+def diagonal (hF : IsFunctionField k F) : GL (Fin n) F →* LocalFrames k F n :=
+  rationalDiagonal (fun _ ↦ MonoidHom.id _) _ (eventually_mem_range hF)
+
+@[simp]
+theorem diagonal_apply (hF : IsFunctionField k F) (A : GL (Fin n) F) (P : Place k F) :
+    diagonal hF A P = A := rationalDiagonal_apply _ _ _ A P
+
+/-- The determinant idele obtained by embedding each determinant into the completion. -/
+def detIdele : LocalFrames k F n →* IdeleGroup k F :=
+  RestrictedProduct.mapAlongMonoidHom _ _ id tendsto_id
+    (fun P ↦ (Units.map (P.completionEmbedding : F →* P.Completion)).comp
+      Matrix.GeneralLinearGroup.det) (Eventually.of_forall fun P g hg ↦ by
+        apply (P.completionPlace.mem_unitGroup_iff_ord_eq_zero _).mpr
+        have h := (cartanExponents_eq_zero_iff (R := P.integers) g).mpr hg
+        simp [val_det_apply, ← P.sum_cartanExponents_eq_ord_det, h])
+
+@[simp]
+theorem detIdele_apply (G : LocalFrames k F n) (P : Place k F) :
+    detIdele G P = Units.map (P.completionEmbedding : F →* P.Completion)
+      (Matrix.GeneralLinearGroup.det (G P)) := by rfl
+
+/-- The determinant divisor of a family of frames. -/
+def detDivisor (G : LocalFrames k F n) : Divisor k F :=
+  IdeleGroup.divisor (detIdele G)
+
+theorem coeff_detDivisor (G : LocalFrames k F n) (P : Place k F) :
+    (detDivisor G).coeff P = ∑ i, (G P).cartanExponents P.integers i := by
+  rw [detDivisor, IdeleGroup.coeff_divisor, P.sum_cartanExponents_eq_ord_det]
+  simp [val_det_apply]
+
+@[simp]
+theorem detDivisor_one : detDivisor (1 : LocalFrames k F n) = 0 := by
+  simp [detDivisor]
+
+@[simp]
+theorem detDivisor_mul (G H : LocalFrames k F n) :
+    detDivisor (G * H) = detDivisor G + detDivisor H := by
+  simp [detDivisor, IdeleGroup.divisor_mul]
+
+@[simp]
+theorem detDivisor_inv (G : LocalFrames k F n) : detDivisor G⁻¹ = -detDivisor G := by
+  simp [detDivisor]
+
+@[simp]
+theorem detDivisor_diagonal (hF : IsFunctionField k F) (A : GL (Fin n) F) :
+    detDivisor (diagonal hF A) = Divisor.principal hF (Matrix.GeneralLinearGroup.det A) := by
+  refine AlgebraicGeometry.WeilDivisor.ext fun P ↦ ?_
+  rw [coeff_detDivisor, diagonal_apply, Place.sum_cartanExponents_eq_ord_det,
+    Divisor.coeff_principal, val_det_apply]
+
+variable (σ : F ≃ₐ[k] F)
+
+private theorem cartanExponents_transport (P : Place k F) (g : GL (Fin n) F) :
+    (Matrix.GeneralLinearGroup.map (σ : F →+* F) g).cartanExponents P.integers =
+      g.cartanExponents (σ⁻¹ • P).integers := by
+  have h := Place.cartanExponents_map (σ.restrictScalars k) (σ⁻¹ • P) g
+  change (Matrix.GeneralLinearGroup.map (σ : F →+* F) g).cartanExponents
+    (σ • σ⁻¹ • P).integers = _ at h
+  rwa [smul_inv_smul] at h
+
+/-- Transport the family along a field automorphism, permuting the places as well. -/
+def transport : LocalFrames k F n →* LocalFrames k F n :=
+  RestrictedProduct.mapAlongMonoidHom _ _ (σ⁻¹ • ·)
+    (MulAction.injective σ⁻¹).tendsto_cofinite
+    (fun _ ↦ Matrix.GeneralLinearGroup.map (σ : F →+* F))
+    (Eventually.of_forall fun P g hg ↦ by
+      apply (cartanExponents_eq_zero_iff (R := P.integers) _).mp
+      rw [cartanExponents_transport]
+      exact (cartanExponents_eq_zero_iff _).mpr hg)
+
+@[simp]
+theorem transport_apply (G : LocalFrames k F n) (P : Place k F) :
+    transport σ G P = Matrix.GeneralLinearGroup.map (σ : F →+* F) (G (σ⁻¹ • P)) := by rfl
+
+/-- Pullback carries the full ordered Smith type from the inverse image place. -/
+theorem cartanExponents_transport_apply (G : LocalFrames k F n) (P : Place k F) :
+    (transport σ G P).cartanExponents P.integers =
+      (G (σ⁻¹ • P)).cartanExponents (σ⁻¹ • P).integers :=
+  cartanExponents_transport σ P _
+
+@[simp]
+theorem detDivisor_transport (G : LocalFrames k F n) :
+    detDivisor (transport σ G) = σ • detDivisor G := by
+  refine AlgebraicGeometry.WeilDivisor.ext fun P ↦ ?_
+  rw [AlgebraicGeometry.WeilDivisor.coeff_smul, coeff_detDivisor, coeff_detDivisor,
+    cartanExponents_transport_apply]
+
+/-- Change the source frame by `G` and the target frame by its transport. -/
+def gauge (G A : LocalFrames k F n) : LocalFrames k F n :=
+  transport σ G * A * G⁻¹
+
+theorem gauge_apply (G A : LocalFrames k F n) (P : Place k F) :
+    gauge σ G A P =
+      Matrix.GeneralLinearGroup.map (σ : F →+* F) (G (σ⁻¹ • P)) * A P * (G P)⁻¹ := by
+  rw [← transport_apply]
+  rfl
+
+@[simp]
+theorem gauge_one (A : LocalFrames k F n) : gauge σ 1 A = A := by
+  simp [gauge]
+
+/-- Two consecutive changes of frames compose in matrix order. -/
+theorem gauge_mul (G H A : LocalFrames k F n) :
+    gauge σ (H * G) A = gauge σ H (gauge σ G A) := by
+  simp [gauge, mul_assoc]
+
+/-- At a given place, regularity of the source and target changes suffices for invariance
+of the entire Smith type. -/
+theorem cartanExponents_gauge (G A : LocalFrames k F n) (P : Place k F)
+    (hs : (G P).cartanExponents P.integers = 0)
+    (ht : (G (σ⁻¹ • P)).cartanExponents (σ⁻¹ • P).integers = 0) :
+    (gauge σ G A P).cartanExponents P.integers = (A P).cartanExponents P.integers := by
+  rw [← cartanExponents_transport_apply σ G P] at ht
+  rw [cartanExponents_eq_zero_iff] at hs ht
+  change (transport σ G P * A P * (G P)⁻¹).cartanExponents P.integers = _
+  obtain ⟨x, hx⟩ := hs
+  obtain ⟨y, hy⟩ := ht
+  rw [← hx, ← hy, ← map_inv, cartanExponents_mul_map_right, cartanExponents_mul_map_left]
+
+/-- The determinant divisor changes by a difference of translates. -/
+theorem detDivisor_gauge (G A : LocalFrames k F n) :
+    detDivisor (gauge σ G A) = σ • detDivisor G + detDivisor A - detDivisor G := by
+  simp [gauge, sub_eq_add_neg]
+
+/-- Frame changes preserve determinant degree. -/
+theorem degree_detDivisor_gauge (G A : LocalFrames k F n) :
+    Divisor.degree (detDivisor (gauge σ G A)) = Divisor.degree (detDivisor A) := by
+  rw [detDivisor_gauge, map_sub, map_add, Divisor.degree_smul, add_sub_cancel_left]
+
+/-- The determinant divisor of a rational difference matrix in arbitrary local frames
+has degree zero, weighted by residue degrees. -/
+theorem degree_detDivisor_gauge_diagonal (hF : IsFunctionField k F)
+    (G : LocalFrames k F n) (A : GL (Fin n) F) :
+    Divisor.degree (detDivisor (gauge σ G (diagonal hF A))) = 0 := by
+  rw [degree_detDivisor_gauge, detDivisor_diagonal, Divisor.degree_principal]
+
+end LocalFrames
+
+end TauCeti
