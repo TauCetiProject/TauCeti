@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Basic
 public import TauCeti.GroupTheory.CrossedCocycle.Splitting
 public import TauCeti.GroupTheory.FreeGroup.MarkedTuple
+import TauCeti.GroupTheory.CrossedCocycle.FreeGroup
+import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
 # The invariant word algebra as a colimit of invariant functions on crossed cocycles
@@ -67,14 +69,13 @@ namespace TauCeti.InvariantWordAlgebra
 
 noncomputable section
 
-variable {k : Type u} [CommRing k] {Q : Type v} [Group Q]
+section Invariants
+
+variable {k : Type u} [CommRing k] {Q : Type v} [Monoid Q]
 variable (N : CommAlgCat.{a} k ⥤ GrpCat.{b})
 variable (φ : ∀ R, Q →* MulAut (N.obj R))
 variable (hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (a : R ⟶ T) (q : Q) (n : N.obj R),
   N.map a (φ R q n) = φ T q (N.map a n))
-
-section Invariants
-
 variable {Δ Δ' Δ'' : Type*} [Monoid Δ] [Monoid Δ'] [Monoid Δ'']
 
 /-- The algebra of the functions on crossed cocycles of `Δ` with values in `N`, for the action
@@ -110,31 +111,25 @@ theorem mem_cocycleInvariants {η : Δ →* Q}
 variable {η : Δ →* Q} {η' : Δ' →* Q} {η'' : Δ'' →* Q}
 
 /-- The restriction of a crossed cocycle along a homomorphism `f` over `Q`. The actions of `Δ` for
-`η` and for `η'.comp f` are equal only by `h`, so this is `CrossedCocycle.comap` up to the change of
-the action. -/
+`η` and for `η'.comp f` are equal only by `h`, so this is `CrossedCocycle.comap` with the change of
+coefficients along the identity. -/
 private def restrict {R : CommAlgCat.{a} k} (f : Δ →* Δ') (h : η'.comp f = η)
     (c : CrossedCocycle ((φ R).comp η')) : CrossedCocycle ((φ R).comp η) :=
-  .ofSemidirectHom (c.toSemidirectHom.comp f)
-    (by rw [← MonoidHom.comp_assoc, CrossedCocycle.rightHom_comp_toSemidirectHom, h])
+  (c.comap f).map (MonoidHom.id _) fun δ n ↦ by simp [← h]
 
-@[simp]
 private theorem restrict_apply {R : CommAlgCat.{a} k} (f : Δ →* Δ') (h : η'.comp f = η)
     (c : CrossedCocycle ((φ R).comp η')) (δ : Δ) : restrict N φ f h c δ = c (f δ) := by
-  rw [restrict, CrossedCocycle.ofSemidirectHom_apply, MonoidHom.comp_apply,
-    CrossedCocycle.left_toSemidirectHom]
-
-private theorem toSemidirectHom_restrict {R : CommAlgCat.{a} k} (f : Δ →* Δ') (h : η'.comp f = η)
-    (c : CrossedCocycle ((φ R).comp η')) (δ : Δ) :
-    (restrict N φ f h c).toSemidirectHom δ = c.toSemidirectHom (f δ) :=
-  SemidirectProduct.ext (by simp) (by simp [← h])
+  simp [restrict]
 
 /-- The pullback of invariant functions along the restriction of crossed cocycles to a homomorphism
 `f : Δ →* Δ'` over `Q`. -/
 def cocycleInvariantsMap (f : Δ →* Δ') (h : η'.comp f = η) :
     cocycleInvariants N φ hφ η →ₐ[k] cocycleInvariants N φ hφ η' where
   toFun F := ⟨fun R c ↦ F.val R (restrict N φ f h c),
-    fun a c ↦ (F.property.1 a _).trans <| congrArg (F.val _) <| CrossedCocycle.ext fun δ ↦ by simp,
-    fun R g c ↦ Eq.trans (congrArg (F.val R) <| CrossedCocycle.ext fun δ ↦ by simp [← h])
+    fun a c ↦ (F.property.1 a _).trans <| congrArg (F.val _) <| CrossedCocycle.ext fun δ ↦ by
+      simp [restrict_apply],
+    fun R g c ↦ Eq.trans (congrArg (F.val R) <| CrossedCocycle.ext fun δ ↦ by
+      simp [restrict_apply, ← h])
       (F.property.2 R g _)⟩
   map_one' := rfl
   map_mul' _ _ := rfl
@@ -142,10 +137,21 @@ def cocycleInvariantsMap (f : Δ →* Δ') (h : η'.comp f = η) :
   map_add' _ _ := rfl
   commutes' _ := rfl
 
-/-- The value of `cocycleInvariantsMap f h F` at `c` is the value of `F` at the crossed cocycle
-`c ∘ f`. -/
+/-- The value of `cocycleInvariantsMap f h F` at `c` is the value of `F` at the restriction of `c`
+along `f`. The change of coefficients along the identity only replaces the action through
+`η'.comp f` by the equal action through `η`. -/
+@[simp]
 theorem cocycleInvariantsMap_apply (f : Δ →* Δ') (h : η'.comp f = η)
-    (F : cocycleInvariants N φ hφ η) (R : CommAlgCat.{a} k) (c : CrossedCocycle ((φ R).comp η'))
+    (F : cocycleInvariants N φ hφ η) (R : CommAlgCat.{a} k)
+    (c : CrossedCocycle ((φ R).comp η')) :
+    (cocycleInvariantsMap N φ hφ f h F).val R c =
+      F.val R ((c.comap f).map (MonoidHom.id _) fun δ n ↦ by simp [← h]) :=
+  (rfl)
+
+/-- The value of `cocycleInvariantsMap f h F` at `c` is the value of `F` at each crossed cocycle
+with the values `c (f δ)`. -/
+theorem cocycleInvariantsMap_apply_eq (f : Δ →* Δ') (h : η'.comp f = η)
+    (F : cocycleInvariants N φ hφ η) {R : CommAlgCat.{a} k} (c : CrossedCocycle ((φ R).comp η'))
     (c' : CrossedCocycle ((φ R).comp η)) (hc : ∀ δ, c' δ = c (f δ)) :
     (cocycleInvariantsMap N φ hφ f h F).val R c = F.val R c' :=
   congrArg (F.val R) (CrossedCocycle.ext fun δ ↦ by rw [restrict_apply, hc])
@@ -154,18 +160,50 @@ theorem cocycleInvariantsMap_apply (f : Δ →* Δ') (h : η'.comp f = η)
 @[simp]
 theorem cocycleInvariantsMap_id :
     cocycleInvariantsMap N φ hφ (MonoidHom.id Δ) (MonoidHom.comp_id η) = AlgHom.id k _ :=
-  AlgHom.ext fun F ↦ Subtype.ext <| funext fun R ↦ funext fun c ↦
-    cocycleInvariantsMap_apply N φ hφ _ _ F R c c fun _ ↦ rfl
+  AlgHom.ext fun F ↦ Subtype.ext <| funext fun _ ↦ funext fun c ↦
+    cocycleInvariantsMap_apply_eq N φ hφ _ _ F c c fun _ ↦ rfl
 
 /-- The pullback along a composite is the composite of the pullbacks. -/
 theorem cocycleInvariantsMap_comp (f : Δ →* Δ') (h : η'.comp f = η) (g : Δ' →* Δ'')
     (h' : η''.comp g = η') :
     cocycleInvariantsMap N φ hφ (g.comp f) (by rw [← MonoidHom.comp_assoc, h', h]) =
       (cocycleInvariantsMap N φ hφ g h').comp (cocycleInvariantsMap N φ hφ f h) :=
-  AlgHom.ext fun F ↦ Subtype.ext <| funext fun R ↦ funext fun c ↦
-    cocycleInvariantsMap_apply N φ hφ _ _ F R c _ fun δ ↦ by simp
+  AlgHom.ext fun F ↦ Subtype.ext <| funext fun _ ↦ funext fun c ↦
+    cocycleInvariantsMap_apply_eq N φ hφ _ _ F c _ fun δ ↦ by simp [restrict_apply]
+
+variable {Γ : Type w} [Group Γ] (q : Γ →* Q)
+
+/-- The diagram of the algebras of invariant functions on the crossed cocycles of finite free groups
+over `Γ`, indexed by the marked tuples in `Γ`. -/
+@[expose]
+def cocycleInvariantsFunctor : MarkedTuple Γ ⥤ CommAlgCat.{max u (a + 1) b} k where
+  obj X := .of k (cocycleInvariants N φ hφ (q.comp X.mark))
+  map u := CommAlgCat.ofHom <| cocycleInvariantsMap N φ hφ u.toMonoidHom
+    (q.comp_mark_comp_toMonoidHom u)
+  map_id _ := CommAlgCat.hom_ext (cocycleInvariantsMap_id N φ hφ)
+  map_comp _ _ := CommAlgCat.hom_ext (cocycleInvariantsMap_comp N φ hφ _ _ _ _)
+
+/-- The diagram has the algebra of invariant functions for `F_n → Γ → Q` at a marked tuple. -/
+@[simp]
+theorem cocycleInvariantsFunctor_obj (X : MarkedTuple Γ) :
+    (cocycleInvariantsFunctor N φ hφ q).obj X =
+      .of k (cocycleInvariants N φ hφ (q.comp X.mark)) :=
+  (rfl)
+
+/-- The transition maps of the diagram are the pullbacks of invariant functions. -/
+@[simp]
+theorem cocycleInvariantsFunctor_map {X Y : MarkedTuple Γ} (u : X ⟶ Y) :
+    (cocycleInvariantsFunctor N φ hφ q).map u = CommAlgCat.ofHom
+      (cocycleInvariantsMap N φ hφ u.toMonoidHom (q.comp_mark_comp_toMonoidHom u)) :=
+  (rfl)
 
 end Invariants
+
+variable {k : Type u} [CommRing k] {Q : Type v} [Group Q]
+variable (N : CommAlgCat.{a} k ⥤ GrpCat.{b})
+variable (φ : ∀ R, Q →* MulAut (N.obj R))
+variable (hφ : ∀ ⦃R T : CommAlgCat.{a} k⦄ (a : R ⟶ T) (q : Q) (n : N.obj R),
+  N.map a (φ R q n) = φ T q (N.map a n))
 
 section FreeGroup
 
@@ -174,12 +212,9 @@ variable {m n : ℕ}
 private theorem points_map_toSemidirectHom {η : FreeGroup (Fin n) →* Q} {R S : CommAlgCat.{a} k}
     (a : R ⟶ S) (c : CrossedCocycle ((φ R).comp η)) (w : FreeGroup (Fin n)) :
     (points N φ hφ).map a (c.toSemidirectHom w) =
-      (c.map (N.map a).hom fun δ n ↦ hφ a (η δ) n).toSemidirectHom w := by
-  have h : (⟨N.map a (c.toSemidirectHom w).left, (c.toSemidirectHom w).right⟩ :
-      N.obj S ⋊[φ S] Q) = (c.map (N.map a).hom fun δ n ↦ hφ a (η δ) n).toSemidirectHom w :=
-    SemidirectProduct.ext (by simp) (by simp)
-  -- The points of the semidirect product functor are pairs, on which `a` acts by components.
-  exact h
+      (c.map (N.map a).hom fun δ n ↦ hφ a (η δ) n).toSemidirectHom w :=
+  (GrpCat.semidirectProductFunctor_map_apply ..).trans <| DFunLike.congr_fun
+    (CrossedCocycle.toSemidirectHom_map (β' := φ S) (N.map a).hom (MonoidHom.id Q) (hφ a) c).symm w
 
 /-- The restriction of an invariant function on `n`-tuples in `N ⋊ Q` to the crossed cocycles of the
 free group `F_n`: a crossed cocycle `c` gives the tuple of the elements `(c x, η x)` for the
@@ -206,29 +241,13 @@ theorem toCocycleInvariants_apply (η : FreeGroup (Fin n) →* Q) (F : invariant
     (toCocycleInvariants N φ hφ η F).val R c = F.val R (c.toSemidirectHom ∘ FreeGroup.of) :=
   (rfl)
 
-/-- The crossed cocycle of a tuple with the components of `η` in `Q`. -/
-private def ofTuple {η : FreeGroup (Fin n) →* Q} {R : CommAlgCat.{a} k}
+/-- A tuple with the components of `η` in `Q` is the tuple of the crossed cocycle with the same
+components in `N`. -/
+private theorem toSemidirectHom_ofFreeGroup {η : FreeGroup (Fin n) →* Q} {R : CommAlgCat.{a} k}
     (x : Fin n → N.obj R ⋊[φ R] Q) (hx : ∀ i, (x i).right = η (FreeGroup.of i)) :
-    CrossedCocycle ((φ R).comp η) :=
-  .ofSemidirectHom (FreeGroup.lift x) (FreeGroup.ext_hom _ _ fun i ↦ by simp [hx])
-
-private theorem ofTuple_of {η : FreeGroup (Fin n) →* Q} {R : CommAlgCat.{a} k}
-    (x : Fin n → N.obj R ⋊[φ R] Q) (hx : ∀ i, (x i).right = η (FreeGroup.of i)) (i : Fin n) :
-    ofTuple N φ x hx (FreeGroup.of i) = (x i).left := by
-  simp [ofTuple]
-
-private theorem toSemidirectHom_ofTuple {η : FreeGroup (Fin n) →* Q} {R : CommAlgCat.{a} k}
-    (x : Fin n → N.obj R ⋊[φ R] Q) (hx : ∀ i, (x i).right = η (FreeGroup.of i)) :
-    (ofTuple N φ x hx).toSemidirectHom ∘ FreeGroup.of = x :=
-  funext fun i ↦ SemidirectProduct.ext (by simp [ofTuple_of]) (by simp [hx])
-
-private theorem ofTuple_eq {η : FreeGroup (Fin n) →* Q} {R : CommAlgCat.{a} k}
-    (x : Fin n → N.obj R ⋊[φ R] Q) (hx : ∀ i, (x i).right = η (FreeGroup.of i))
-    (c : CrossedCocycle ((φ R).comp η)) (hc : ∀ i, (x i).left = c (FreeGroup.of i)) :
-    ofTuple N φ x hx = c :=
-  CrossedCocycle.ext_of_closure_eq_top (FreeGroup.closure_range_of _) <| by
-    rintro _ ⟨i, rfl⟩
-    rw [ofTuple_of, hc]
+    (CrossedCocycle.ofFreeGroup (α := (φ R).comp η) fun i ↦ (x i).left).toSemidirectHom ∘
+      FreeGroup.of = x :=
+  funext fun i ↦ SemidirectProduct.ext (by simp) (by simp [hx])
 
 section Extend
 
@@ -238,39 +257,48 @@ variable {N φ hφ} {η : FreeGroup (Fin n) →* Q} (F : cocycleInvariants N φ 
 open scoped Classical in
 /-- The extension by zero of an invariant function on crossed cocycles to all tuples. -/
 private def extend (R : CommAlgCat.{a} k) (x : Fin n → (points N φ hφ).obj R) : R :=
-  if hx : ∀ i, (x i).right = η (FreeGroup.of i) then F.val R (ofTuple N φ x hx) else 0
+  if ∀ i, (x i).right = η (FreeGroup.of i) then
+    F.val R (CrossedCocycle.ofFreeGroup fun i ↦ (x i).left) else 0
 
 private theorem extend_eq (x : Fin n → (points N φ hφ).obj R)
     (hx : ∀ i, (x i).right = η (FreeGroup.of i)) (c : CrossedCocycle ((φ R).comp η))
     (hc : ∀ i, (x i).left = c (FreeGroup.of i)) : extend F R x = F.val R c :=
-  (dite_eq_left hx).trans (congrArg (F.val R) (ofTuple_eq N φ x hx c hc))
+  (ite_eq_left hx).trans <| congrArg (F.val R) <| CrossedCocycle.ext_freeGroup fun i ↦
+    (CrossedCocycle.ofFreeGroup_of _ i).trans (hc i)
 
 private theorem extend_eq_zero (x : Fin n → (points N φ hφ).obj R)
     (hx : ¬∀ i, (x i).right = η (FreeGroup.of i)) : extend F R x = 0 :=
-  dite_eq_right hx
+  ite_eq_right hx
 
 private theorem extend_mem : extend F ∈ invariants N φ hφ n := by
   refine mem_invariants.mpr ⟨fun {R S} a x ↦ ?_, fun R g x ↦ ?_⟩
-  · -- The map `a` does not change the components in `Q`.
+  · -- The map `a` acts on the components in `N` and does not change the components in `Q`.
+    have hl (i : Fin n) : ((points N φ hφ).map a (x i)).left = N.map a (x i).left :=
+      congrArg SemidirectProduct.left (GrpCat.semidirectProductFunctor_map_apply ..)
+    have hr (i : Fin n) : ((points N φ hφ).map a (x i)).right = (x i).right :=
+      congrArg SemidirectProduct.right (GrpCat.semidirectProductFunctor_map_apply ..)
     by_cases hx : ∀ i, (x i).right = η (FreeGroup.of i)
-    · have h (i : Fin n) : N.map a (x i).left =
-          (ofTuple N φ x hx).map (α' := (φ S).comp η) (N.map a).hom (fun δ n ↦ hφ a (η δ) n)
-            (FreeGroup.of i) :=
-        (congrArg (N.map a) (ofTuple_of N φ x hx i)).symm.trans
-          (CrossedCocycle.map_apply _ _ _ _).symm
-      exact (congrArg a.hom (extend_eq F x hx _ fun i ↦ (ofTuple_of N φ x hx i).symm)).trans <|
-        (F.property.1 a _).trans (extend_eq F ((points N φ hφ).map a ∘ x) hx _ h).symm
-    · exact (congrArg a.hom (extend_eq_zero F x hx)).trans <|
-        (map_zero a.hom).trans (extend_eq_zero F ((points N φ hφ).map a ∘ x) hx).symm
+    · refine (congrArg a.hom (extend_eq F x hx (CrossedCocycle.ofFreeGroup fun i ↦ (x i).left)
+        fun i ↦ (CrossedCocycle.ofFreeGroup_of (fun i ↦ (x i).left) i).symm)).trans <|
+          (F.property.1 a _).trans
+          (extend_eq F ((points N φ hφ).map a ∘ x) (fun i ↦ (hr i).trans (hx i)) _
+            fun i ↦ (hl i).trans ?_).symm
+      rw [← CrossedCocycle.ofFreeGroup_comp, CrossedCocycle.ofFreeGroup_of]
+      exact (Function.comp_apply (f := (N.map a).hom) (g := fun i ↦ (x i).left)).symm
+    · exact (congrArg a.hom (extend_eq_zero F x hx)).trans <| (map_zero a.hom).trans
+        (extend_eq_zero F ((points N φ hφ).map a ∘ x) fun h ↦
+          hx fun i ↦ (hr i).symm.trans (h i)).symm
   · have h (y : N.obj R ⋊[φ R] Q) : (MulAut.conj (SemidirectProduct.inl g) y).right = y.right := by
       simp
     by_cases hx : ∀ i, (x i).right = η (FreeGroup.of i)
-    · refine (extend_eq F _ (fun i ↦ (h (x i)).trans (hx i)) (g • ofTuple N φ x hx)
-        fun i ↦ ?_).trans <| (F.property.2 R g _).trans
-          (extend_eq F x hx _ fun i ↦ (ofTuple_of N φ x hx i).symm).symm
-      have e := CrossedCocycle.toSemidirectHom_smul g (ofTuple N φ x hx) (FreeGroup.of i)
-      have e' : (ofTuple N φ x hx).toSemidirectHom (FreeGroup.of i) = x i :=
-        congrFun (toSemidirectHom_ofTuple N φ x hx) i
+    · let c : CrossedCocycle ((φ R).comp η) := .ofFreeGroup fun i ↦ (x i).left
+      refine (extend_eq F _ (fun i ↦ (h (x i)).trans (hx i)) (g • c) fun i ↦ ?_).trans <|
+        (F.property.2 R g _).trans
+          (extend_eq F x hx _ fun i ↦
+            (CrossedCocycle.ofFreeGroup_of (fun i ↦ (x i).left) i).symm).symm
+      have e := CrossedCocycle.toSemidirectHom_smul g c (FreeGroup.of i)
+      have e' : c.toSemidirectHom (FreeGroup.of i) = x i :=
+        congrFun (toSemidirectHom_ofFreeGroup N φ x hx) i
       rw [e'] at e
       exact (congrArg SemidirectProduct.left e).symm.trans (CrossedCocycle.left_toSemidirectHom _ _)
     · exact (extend_eq_zero F _ fun h' ↦ hx fun i ↦ (h (x i)).symm.trans (h' i)).trans
@@ -293,12 +321,16 @@ theorem cocycleInvariantsMap_toCocycleInvariants {η : FreeGroup (Fin m) →* Q}
     (h : η'.comp f = η) (F : invariants N φ hφ m) :
     cocycleInvariantsMap N φ hφ f h (toCocycleInvariants N φ hφ η F) =
       toCocycleInvariants N φ hφ η' (substitute N φ hφ (f ∘ FreeGroup.of) F) := by
+  subst h
   refine Subtype.ext <| funext fun R ↦ funext fun c ↦ ?_
   have e : FreeGroup.lift (c.toSemidirectHom ∘ FreeGroup.of) = c.toSemidirectHom :=
     FreeGroup.lift.apply_symm_apply _
-  rw [toCocycleInvariants_apply, substitute_apply]
-  exact congrArg (F.val R) <| funext fun i ↦
-    (toSemidirectHom_restrict N φ f h c _).trans (DFunLike.congr_fun e (f (FreeGroup.of i))).symm
+  refine (cocycleInvariantsMap_apply_eq N φ hφ f rfl _ c (c.comap f)
+    (c.comap_apply f)).trans ?_
+  rw [toCocycleInvariants_apply, toCocycleInvariants_apply]
+  refine Eq.trans (congrArg (F.val R) <| funext fun i ↦ ?_) (substitute_apply N φ hφ _ F R _).symm
+  exact (DFunLike.congr_fun (c.toSemidirectHom_comap f) (FreeGroup.of i)).trans
+    (DFunLike.congr_fun e (f (FreeGroup.of i))).symm
 
 end FreeGroup
 
@@ -313,10 +345,11 @@ private theorem ι_eq_of_toCocycleInvariants_eq (μ : FreeGroup (Fin n) →* Γ)
     (e : toCocycleInvariants N φ hφ (q.comp μ) F = toCocycleInvariants N φ hφ (q.comp μ) F') :
     ι N φ hφ q (μ ∘ FreeGroup.of) F = ι N φ hφ q (μ ∘ FreeGroup.of) F' :=
   ι_comp_eq (μ ∘ FreeGroup.of) id F F' fun R x hx ↦ by
-    have h : F.val R ((ofTuple N φ (η := q.comp μ) x hx).toSemidirectHom ∘ FreeGroup.of) =
-        F'.val R ((ofTuple N φ (η := q.comp μ) x hx).toSemidirectHom ∘ FreeGroup.of) :=
-      congrArg (fun G : cocycleInvariants N φ hφ (q.comp μ) ↦ G.val R (ofTuple N φ x hx)) e
-    have e' := toSemidirectHom_ofTuple N φ (η := q.comp μ) x hx
+    let c : CrossedCocycle ((φ R).comp (q.comp μ)) := .ofFreeGroup fun i ↦ (x i).left
+    have h : F.val R (c.toSemidirectHom ∘ FreeGroup.of) =
+        F'.val R (c.toSemidirectHom ∘ FreeGroup.of) :=
+      congrArg (fun G : cocycleInvariants N φ hφ (q.comp μ) ↦ G.val R c) e
+    have e' := toSemidirectHom_ofFreeGroup N φ (η := q.comp μ) x hx
     exact (congrArg (F.val R) e').symm.trans (h.trans (congrArg (F'.val R) e'))
 
 /-- The structure map of the colimit at a homomorphism `μ` from a free group to `Γ`. It sends the
@@ -341,8 +374,9 @@ theorem ιCocycle_toCocycleInvariants (μ : FreeGroup (Fin n) →* Γ) (F : inva
 @[simp]
 theorem ιCocycle_cocycleInvariantsMap {μ : FreeGroup (Fin m) →* Γ} {ν : FreeGroup (Fin n) →* Γ}
     (f : FreeGroup (Fin m) →* FreeGroup (Fin n)) (h : ν.comp f = μ)
-    (h' : (q.comp ν).comp f = q.comp μ) (F : cocycleInvariants N φ hφ (q.comp μ)) :
-    ιCocycle N φ hφ q ν (cocycleInvariantsMap N φ hφ f h' F) = ιCocycle N φ hφ q μ F := by
+    (F : cocycleInvariants N φ hφ (q.comp μ)) :
+    ιCocycle N φ hφ q ν (cocycleInvariantsMap N φ hφ f (by rw [MonoidHom.comp_assoc, h]) F) =
+      ιCocycle N φ hφ q μ F := by
   obtain ⟨F, rfl⟩ := toCocycleInvariants_surjective N φ hφ (q.comp μ) F
   rw [cocycleInvariantsMap_toCocycleInvariants, ιCocycle_toCocycleInvariants,
     ιCocycle_toCocycleInvariants, ι_substitute]
@@ -362,18 +396,13 @@ theorem algHom_ext_ιCocycle {B : Type*} [Semiring B] [Algebra k B]
     have e' : FreeGroup.lift γ ∘ FreeGroup.of = γ := FreeGroup.lift.symm_apply_apply γ
     simpa only [AlgHom.comp_apply, ιCocycle_toCocycleInvariants, e'] using e
 
-/-- A morphism of marked tuples in `Γ` is compatible with the homomorphisms to `Q`. -/
-theorem comp_mark_comp_toMonoidHom {X Y : MarkedTuple Γ} (u : X ⟶ Y) :
-    (q.comp Y.mark).comp u.toMonoidHom = q.comp X.mark := by
-  rw [MonoidHom.comp_assoc, u.mark_comp]
-
 section Desc
 
 variable {N φ hφ} {B : Type*} [CommSemiring B] [Algebra k B]
   (G : ∀ X : MarkedTuple Γ, cocycleInvariants N φ hφ (q.comp X.mark) →ₐ[k] B)
   (hG : ∀ {X Y : MarkedTuple Γ} (u : X ⟶ Y),
     (G Y).comp (cocycleInvariantsMap N φ hφ u.toMonoidHom
-      (comp_mark_comp_toMonoidHom q u)) = G X)
+      (q.comp_mark_comp_toMonoidHom u)) = G X)
 
 include hG in
 /-- A compatible family on the invariant functions on crossed cocycles gives a family on the
@@ -385,7 +414,7 @@ private theorem comp_toCocycleInvariants_eq (γ : Fin n → Γ) (t : Fin m → F
     (G ⟨m, FreeGroup.lift (FreeGroup.lift γ ∘ t)⟩).comp (toCocycleInvariants N φ hφ _) F =
       (G ⟨n, FreeGroup.lift γ⟩).comp (toCocycleInvariants N φ hφ _) F' := by
   let u : (⟨m, FreeGroup.lift (FreeGroup.lift γ ∘ t)⟩ : MarkedTuple Γ) ⟶ ⟨n, FreeGroup.lift γ⟩ :=
-    ⟨FreeGroup.lift t, FreeGroup.ext_hom _ _ fun i ↦ by simp⟩
+    ⟨FreeGroup.lift t, FreeGroup.comp_lift (FreeGroup.lift γ) t⟩
   rw [AlgHom.comp_apply, AlgHom.comp_apply, ← hG u, AlgHom.comp_apply,
     cocycleInvariantsMap_toCocycleInvariants]
   refine congrArg _ <| Subtype.ext <| funext fun R ↦ funext fun c ↦ ?_
@@ -414,31 +443,20 @@ theorem descCocycle_comp_ιCocycle (X : MarkedTuple Γ) :
   rw [AlgHom.comp_apply, ιCocycle_toCocycleInvariants, e]
   exact lift_ι _ (comp_toCocycleInvariants_eq q G hG) γ F
 
+/-- The induced homomorphism on the values of a structure map. -/
+@[simp]
+theorem descCocycle_ιCocycle (X : MarkedTuple Γ) (F : cocycleInvariants N φ hφ (q.comp X.mark)) :
+    descCocycle q G hG (ιCocycle N φ hφ q X.mark F) = G X F :=
+  DFunLike.congr_fun (descCocycle_comp_ιCocycle q G hG X) F
+
+/-- The induced homomorphism on the generators of the presentation. -/
+@[simp]
+theorem descCocycle_ι (γ : Fin n → Γ) (F : invariants N φ hφ n) :
+    descCocycle q G hG (ι N φ hφ q γ F) =
+      G ⟨n, FreeGroup.lift γ⟩ (toCocycleInvariants N φ hφ _ F) :=
+  lift_ι _ (comp_toCocycleInvariants_eq q G hG) γ F
+
 end Desc
-
-/-- The diagram of the algebras of invariant functions on the crossed cocycles of finite free groups
-over `Γ`, indexed by the marked tuples in `Γ`. -/
-@[expose]
-def cocycleInvariantsFunctor : MarkedTuple Γ ⥤ CommAlgCat.{max u (a + 1) b} k where
-  obj X := .of k (cocycleInvariants N φ hφ (q.comp X.mark))
-  map u := CommAlgCat.ofHom <| cocycleInvariantsMap N φ hφ u.toMonoidHom
-    (comp_mark_comp_toMonoidHom q u)
-  map_id _ := CommAlgCat.hom_ext (cocycleInvariantsMap_id N φ hφ)
-  map_comp _ _ := CommAlgCat.hom_ext (cocycleInvariantsMap_comp N φ hφ _ _ _ _)
-
-/-- The diagram has the algebra of invariant functions for `F_n → Γ → Q` at a marked tuple. -/
-@[simp]
-theorem cocycleInvariantsFunctor_obj (X : MarkedTuple Γ) :
-    (cocycleInvariantsFunctor N φ hφ q).obj X =
-      .of k (cocycleInvariants N φ hφ (q.comp X.mark)) :=
-  (rfl)
-
-/-- The transition maps of the diagram are the pullbacks of invariant functions. -/
-@[simp]
-theorem cocycleInvariantsFunctor_map {X Y : MarkedTuple Γ} (u : X ⟶ Y) :
-    (cocycleInvariantsFunctor N φ hφ q).map u = CommAlgCat.ofHom
-      (cocycleInvariantsMap N φ hφ u.toMonoidHom (comp_mark_comp_toMonoidHom q u)) :=
-  (rfl)
 
 end Colimit
 
@@ -460,8 +478,7 @@ def cocycleInvariantsCocone : Cocone (cocycleInvariantsFunctor N φ hφ q) where
   ι :=
     { app X := CommAlgCat.ofHom (ιCocycle N φ hφ q X.mark)
       naturality _ _ u := CommAlgCat.hom_ext <| AlgHom.ext fun F ↦
-        ιCocycle_cocycleInvariantsMap N φ hφ q u.toMonoidHom u.mark_comp
-          (comp_mark_comp_toMonoidHom q u) F }
+        ιCocycle_cocycleInvariantsMap N φ hφ q u.toMonoidHom u.mark_comp F }
 
 /-- The vertex of the cocone is the invariant word algebra. -/
 @[simp]
@@ -485,7 +502,7 @@ private def coconeHom (X : MarkedTuple Γ) : cocycleInvariants N φ hφ (q.comp 
 
 private theorem coconeHom_comp {X Y : MarkedTuple Γ} (u : X ⟶ Y) :
     (coconeHom s Y).comp (cocycleInvariantsMap N φ hφ u.toMonoidHom
-      (comp_mark_comp_toMonoidHom q u)) = coconeHom s X :=
+      (q.comp_mark_comp_toMonoidHom u)) = coconeHom s X :=
   congrArg CommAlgCat.Hom.hom (s.w u)
 
 /-- The morphism from the vertex of `cocycleInvariantsCocone` to the vertex of a cocone. -/

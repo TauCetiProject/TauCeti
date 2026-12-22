@@ -100,6 +100,13 @@ theorem mark_toMonoidHom_apply {X Y : MarkedTuple Γ} (f : X ⟶ Y) (w : FreeGro
     Y.mark (Hom.toMonoidHom f w) = X.mark w :=
   DFunLike.congr_fun (Hom.mark_comp f) w
 
+/-- A morphism of marked tuples in `Γ` is compatible with the composites of the marks with a
+homomorphism `q` out of `Γ`. -/
+theorem _root_.MonoidHom.comp_mark_comp_toMonoidHom {Q : Type*} [Monoid Q] (q : Γ →* Q)
+    {X Y : MarkedTuple Γ} (u : X ⟶ Y) :
+    (q.comp Y.mark).comp (Hom.toMonoidHom u) = q.comp X.mark := by
+  rw [MonoidHom.comp_assoc, u.mark_comp]
+
 /-- Two morphisms of marked tuples are equal if they substitute the same word for each letter. -/
 @[ext]
 theorem hom_ext {X Y : MarkedTuple Γ} {f g : X ⟶ Y}
