@@ -37,7 +37,8 @@ namespace TauCeti.LaurentSeries
 
 variable {R : Type*} [CommSemiring R] {q : Rˣ} {m n : ℤ} {a b : R} {f : R⸨X⸩}
 
-/-- A scalar horizontal Laurent series vanishes between different powers of the parameter.
+/-- A scalar horizontal Laurent series vanishes between different powers of `X`
+when the coefficient at the smaller exponent is left regular.
 At equal powers the equation separates by degree. -/
 theorem rescale_mul_single_eq_single_mul_iff
     (ha : m < n → IsLeftRegular a) (hb : n < m → IsLeftRegular b) :
@@ -77,7 +78,8 @@ section Matrix
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
     {u : ι → ℤ} {v : κ → ℤ} {A : ι → R} {B : κ → R} {Y : Matrix ι κ R⸨X⸩}
 
-/-- Horizontal matrices between diagonal monomial systems are supported on equal exponents,
+/-- If the coefficient at the smaller exponent in each unequal pair is left regular,
+horizontal matrices between diagonal monomial systems are supported on equal exponents,
 with each coefficient satisfying its own intertwining equation. -/
 theorem map_rescale_mul_diagonal_single_eq_iff
     (hA : ∀ i j, u i < v j → IsLeftRegular (A i))
