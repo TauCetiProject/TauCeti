@@ -31,6 +31,8 @@ divisors its centre is finite, hence compact.
   range induces a map of special linear groups with discrete range.
 * `Matrix.SpecialLinearGroup.tendsto_iff_tendsto_apply`: convergence in `SL(n, R)` is entrywise
   convergence.
+* `Matrix.SpecialLinearGroup.continuous_transvection`: transvections depend continuously on the
+  parameter.
 * `Matrix.SpecialLinearGroup.instContinuousSMulVec`: `SL(n, R)` acts jointly continuously on
   column vectors.
 * `Matrix.SpecialLinearGroup.instSigmaCompactSpace`: over a σ-compact `T1` topological ring,
@@ -88,6 +90,21 @@ theorem tendsto_iff_tendsto_apply {l : Filter α} {M : α → SpecialLinearGroup
     Tendsto M l (𝓝 D) ↔ ∀ i j, Tendsto (fun x ↦ M x i j) l (𝓝 (D i j)) := by
   exact (IsInducing.subtypeVal (t := {A : Matrix n n R | A.det = 1})).tendsto_nhds_iff.trans
     Matrix.tendsto_iff_tendsto_apply
+
+/-- The transvections at a fixed pair of distinct indices depend continuously on the
+parameter. -/
+@[fun_prop]
+theorem continuous_transvection {i j : n} (hij : i ≠ j) :
+    Continuous (transvection hij : R → SpecialLinearGroup n R) := by
+  refine continuous_induced_rng.mpr
+    (?_ : Continuous fun c : R ↦ (transvection hij c : Matrix n n R))
+  refine continuous_matrix fun k l ↦ ?_
+  refine (continuous_id.if_const (i = k ∧ j = l) (continuous_const (y := (1 : Matrix n n R) k l))
+    ).congr fun c ↦ ?_
+  rw [transvection_coe, Matrix.add_apply, Matrix.single_apply]
+  split_ifs with h
+  · rw [← h.1, ← h.2, Matrix.one_apply_ne hij, zero_add, id]
+  · rw [add_zero]
 
 /-- When addition and multiplication are continuous on `R`, `SL(n, R)` acts jointly continuously
 on column vectors, by restricting the action of all square matrices. -/

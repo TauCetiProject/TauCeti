@@ -13,14 +13,16 @@ public import Mathlib.Analysis.Real.Sqrt
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Diagonal.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Transvection
 
 /-!
 # The norm diagonal in the Langlands group
 
 A positive norm value acts via the determinant-one diagonal matrix with entries its positive
-square root and the reciprocal square root. Conjugation scales the upper matrix unit by the
-norm value. For any continuous positive norm on a group, its graph with this diagonal gives
-the norm-dependent embedding into the product with the complex special linear group.
+square root and the reciprocal square root. Conjugation scales the upper matrix unit, and the
+parameter of an upper transvection, by the norm value. For any continuous positive norm on a
+group, its graph with this diagonal gives the norm-dependent embedding into the product with the
+complex special linear group.
 
 ## References
 
@@ -111,6 +113,22 @@ theorem normDiagonal_conj_upper (r : Units.posSubgroup ℝ) :
     Matrix.smul_single]
   simp [sqrtUnit, ← pow_two, ← Complex.ofReal_pow,
     Real.sq_sqrt ((Units.mem_posSubgroup _).mp r.property).le]
+
+/-- Conjugation by the norm diagonal scales the parameter of an upper transvection by the norm. -/
+theorem normDiagonal_conj_transvection (r : Units.posSubgroup ℝ) (z : ℂ) :
+    normDiagonal r * SpecialLinearGroup.transvection zero_ne_one z * (normDiagonal r)⁻¹ =
+      SpecialLinearGroup.transvection zero_ne_one (((r.val : ℝ) : ℂ) * z) := by
+  apply Subtype.ext
+  -- Unfold the diagonal homomorphism before applying the diagonal conjugation formula.
+  change (diag2nUnit (zero_ne_one : (0 : Fin 2) ≠ 1) (sqrtUnit r)).val * Matrix.transvection 0 1 z *
+    ((diag2nUnit zero_ne_one (sqrtUnit r))⁻¹).val = Matrix.transvection 0 1 _
+  have hsq : (sqrtUnit r : ℂ) * sqrtUnit r = ((r.val : ℝ) : ℂ) := by
+    simp [sqrtUnit, ← pow_two, ← Complex.ofReal_pow,
+      Real.sq_sqrt ((Units.mem_posSubgroup _).mp r.property).le]
+  rw [diag2nUnit_inv, diag2nUnit_coe, diag2nUnit_coe,
+    diagonal_mul_transvection_mul_diagonal (fun i ↦ by fin_cases i <;> simp), ← hsq]
+  congr 1
+  simp [mul_right_comm]
 
 end TauCeti.Langlands
 
