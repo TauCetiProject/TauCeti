@@ -19,18 +19,18 @@ import TauCeti.AlgebraicGeometry.FiniteEtale.CofilteredLimit
 
 Let `X` be a quasi-compact quasi-separated scheme over a field `k`, let `K` be an algebraic
 extension of `k`, not necessarily separable, and let `X_K = X ×_k K`. Every finite étale cover `A`
-of `X_K` is the base change of a finite étale cover of `E ×_k X` for a finite separable extension
-`E` of `k` in `K`; moreover a morphism over `X` from `A` to an étale `X`-scheme descends with `A`
+of `X_K` is the base change of a finite étale cover of `W ×_k X` for a finite étale `k`-scheme `W`
+with a `K`-point; moreover a morphism over `X` from `A` to an étale `X`-scheme descends with `A`
 (`TauCeti.FiniteEtaleScheme.exists_isPullback_of_isAlgebraic`).
 
 The proof has two steps. Since `X_K` is the limit of the schemes `L ×_k X` over the finite
 subextensions `L` of `K`, the cover descends to some `L ×_k X`
 (`TauCeti.FiniteEtaleScheme.exists_isPullback_hom_of_isLimit`). Let `E` be the separable closure of
 `k` in `L`. The extension `L/E` is finite purely inseparable, so the cover descends to `E ×_k X`
-(`TauCeti.FiniteEtaleScheme.exists_isPullback_of_isPurelyInseparable`).
+(`TauCeti.FiniteEtaleScheme.exists_isPullback_of_hasExponent`).
 
-The finite separable extension `E` enters the statement only through the finite étale `k`-scheme
-`W = Spec E` and the point `Spec K ⟶ W`.
+The finite étale `k`-scheme of the statement is `W = Spec E`, with the `K`-point given by the
+inclusion of `E` in `K`.
 
 ## References
 
@@ -107,12 +107,12 @@ private theorem exists_isPullback_finiteSubextension (sq : IsPullback v u (Spec.
   · simpa [E, c', e] using congrArg (v ≫ ·) (hκ L)
   · simp [E, c', e]
 
-/-- **Finite étale covers descend from an algebraic extension to a finite separable one.** Let `X`
+/-- **Finite étale covers descend from an algebraic extension to a finite étale scheme.** Let `X`
 be a quasi-compact quasi-separated scheme over a field `k`, `K` an algebraic extension of `k` and
 `T = K ×_k X`. For every finite étale cover `A` of `T` there are a finite étale `k`-scheme `W`, a
 `K`-point `w` of `W` and a finite étale cover `B` of `W ×_k X` whose base change along
 `T ⟶ W ×_k X` is `A`. Every morphism over `X` from `A` to an étale `X`-scheme `Y` factors through
-`B`. The proof takes for `W` the spectrum of a finite separable extension of `k` in `K`. -/
+`B`. -/
 theorem exists_isPullback_of_isAlgebraic (sq : IsPullback v u (Spec.algebraMap k K) p)
     {A Y : Scheme.{u}} (α : A ⟶ T) [IsFinite α] [Etale α] (q : Y ⟶ X) [Etale q] (i : A ⟶ Y)
     (hi : i ≫ q = α ≫ u) :
@@ -141,7 +141,7 @@ theorem exists_isPullback_of_isAlgebraic (sq : IsPullback v u (Spec.algebraMap k
     simpa [φ, Spec.algebraMap_comp_algebraMap] using (IsPullback.of_hasPullback _ p).flip
   -- Replace `Y` by its base change to `E ×_k X`, and descend along the purely inseparable `L/E`.
   let q' := pullback.snd q (pullback.snd (Spec.algebraMap k E) p)
-  obtain ⟨C, γ, _, _, b, j', sqC, hbj, hj'⟩ := exists_isPullback_of_isPurelyInseparable hφ β q'
+  obtain ⟨C, γ, _, _, b, j', sqC, hbj, hj'⟩ := exists_isPullback_of_hasExponent hφ β q'
     (pullback.lift j (β ≫ φ) (by simp [hj, φ])) (by simp [q'])
   refine ⟨_, Spec.algebraMap k E, ‹_›, ‹_›, Spec.algebraMap L K ≫ Spec.algebraMap E L, ?_, C, γ,
     ‹_›, ‹_›, a ≫ b, j' ≫ pullback.fst _ _, ?_, ?_, ?_⟩

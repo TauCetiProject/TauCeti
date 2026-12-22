@@ -68,7 +68,7 @@ identities and composites (`pullbackCompFiberIso_id_hom_app`, `pullbackCompFiber
 On lifts, `pullbackCompFiberIso` composes a lift to `X ×_S T` with the projection to `X`
 (`fiberCompInclIso_hom_app_pullbackCompFiberIso_hom_app_left`); for a morphism `i : Z ⟶ X ×_S T`,
 the lift given by the image of a point under `i` is the lift given by the point, followed by `i`
-and the projection (`fiberCompInclIso_hom_app_pullbackCompFiberIso_map_left`).
+and the projection (`fiberCompInclIso_hom_app_pullbackCompFiberIso_hom_app_map_left`).
 These compatibilities make the étale fundamental group functorial in the scheme.
 
 ## Main definitions
@@ -388,11 +388,6 @@ theorem fiberCompInclIso_hom_app_map {x : Spec (.of Ω) ⟶ S} {Y Y' : FiniteEta
       (fiberCompInclIso x).hom.app Y z ≫ g.hom := by
   simpa using NatTrans.naturality_apply (fiberCompInclIso x).hom g z
 
-/-- The points of the geometric fibre at `x` correspond bijectively to the lifts of `x`. -/
-theorem fiberCompInclIso_hom_app_bijective {x : Spec (.of Ω) ⟶ S} (Y : FiniteEtaleScheme S) :
-    Function.Bijective ((fiberCompInclIso x).hom.app Y) :=
-  ConcreteCategory.bijective_of_isIso _
-
 variable (Ω) in
 /-- The geometric fibre functor of `Spec Ω` at its identity point is the classification of
 finite étale schemes over the separably closed field `Ω` by finite sets. -/
@@ -491,7 +486,7 @@ theorem fiberCompInclIso_hom_app_pullbackCompFiberIso_hom_app_left (f : T ⟶ S)
 /-- For a morphism `i` from a finite étale `T`-scheme `Z` to the base change `Y ×_S T`, the lift of
 `x ≫ f` to `Y` given by the image of a point `z` of the fibre of `Z` at `x` is the lift of `x` to
 `Z` given by `z`, followed by `i` and the projection `Y ×_S T ⟶ Y`. -/
-theorem fiberCompInclIso_hom_app_pullbackCompFiberIso_map_left {f : T ⟶ S}
+theorem fiberCompInclIso_hom_app_pullbackCompFiberIso_hom_app_map_left {f : T ⟶ S}
     {x : Spec (.of Ω) ⟶ T} {Y : FiniteEtaleScheme S} {Z : FiniteEtaleScheme T}
     (i : Z ⟶ (pullback f).obj Y) (z : (fiber x).obj Z) :
     ((fiberCompInclIso (x ≫ f)).hom.app Y

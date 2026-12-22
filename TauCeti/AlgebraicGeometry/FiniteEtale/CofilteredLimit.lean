@@ -105,10 +105,6 @@ theorem exists_isPullback_hom_of_isLimit {X Y : Scheme.{u}} (t : D ⟶ (Functor.
       (v : B ⟶ Y), IsPullback a α β (c.π.app j) ∧ a ≫ v = i ∧ v ≫ q = β ≫ t.app j := by
   obtain ⟨j, B, r, _, _, a, sq⟩ := exists_isPullback_of_isLimit hc α
   -- `A` is the limit of the base changes of `B` to the later stages.
-  have (k : Over j) : CompactSpace ((D.pullbackOver r).obj k) :=
-    QuasiCompact.compactSpace_of_compactSpace (pullback.fst (D.map k.hom) r)
-  have (k : Over j) : QuasiSeparatedSpace ((D.pullbackOver r).obj k) :=
-    quasiSeparatedSpace_of_quasiSeparated (pullback.fst (D.map k.hom) r)
   let t' : D.pullbackOver r ⟶ (Functor.const (Over j)).obj X :=
     { app k := pullback.snd _ _ ≫ r ≫ t.app j
       naturality k l f := by simp [D.pullbackOver_map_snd_assoc r f] }

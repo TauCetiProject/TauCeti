@@ -22,7 +22,7 @@ an étale `S`-scheme descends as well
 
 For a finite purely inseparable extension `L/K` of fields of characteristic `p`, a high power of
 the Frobenius of `L` has values in `K`, so base change along `Spec L ⟶ Spec K` gives such a pair
-for every scheme over `K` (`TauCeti.FiniteEtaleScheme.exists_isPullback_of_isPurelyInseparable`).
+for every scheme over `K` (`TauCeti.FiniteEtaleScheme.exists_isPullback_of_hasExponent`).
 This is the case of a finite purely inseparable extension of the topological invariance of finite
 étale covers.
 
@@ -78,7 +78,7 @@ Let `L/K` be a purely inseparable extension of fields of finite exponent, for in
 and `T = S ×_K L` for a `K`-scheme `S`. Every finite étale cover `A` of `T` is the base change of a
 finite étale cover `B` of `S`, and every morphism over `S` from `A` to an étale `S`-scheme `Y`
 factors through `B`. -/
-theorem exists_isPullback_of_isPurelyInseparable {K L : Type u} [Field K] [Field L] [Algebra K L]
+theorem exists_isPullback_of_hasExponent {K L : Type u} [Field K] [Field L] [Algebra K L]
     [IsPurelyInseparable.HasExponent K L] {φ : T ⟶ S} {r : T ⟶ Spec (.of L)} {s : S ⟶ Spec (.of K)}
     (sq : IsPullback φ r s (Spec.algebraMap K L))
     {A Y : Scheme.{u}} (α : A ⟶ T) [IsFinite α] [Etale α] (q : Y ⟶ S) [Etale q] (i : A ⟶ Y)
