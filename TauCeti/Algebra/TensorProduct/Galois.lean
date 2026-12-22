@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
 public import TauCeti.Algebra.TensorProduct.BaseChange
+import TauCeti.Algebra.TensorProduct.Ideal
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.LinearAlgebra.TensorProduct.Submodule
 
@@ -286,26 +287,17 @@ theorem map_comap_includeRight_eq_of_forall_smul_mem (I : Ideal (L ⊗[k] A))
     (hI : ∀ g : G, ∀ x ∈ I, g • x ∈ I) :
     (I.comap (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom).map
       (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom = I := by
-  refine le_antisymm Ideal.map_comap_le fun x hx ↦ ?_
-  have hx' : x ∈ I.restrictScalars L := (I.restrictScalars_mem L x).2 hx
-  rw [← (I.restrictScalars L).baseChange_comap_eq_of_forall_smul_mem G hI,
-    Submodule.baseChange_eq_span] at hx'
-  clear hx
-  induction hx' using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨a, ha, rfl⟩ := hy
-    have hmk : TensorProduct.mk k L A 1 a =
-        (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom a := by
-      simp
-    rw [hmk]
-    refine Ideal.mem_map_of_mem _ (Ideal.mem_comap.2 ?_)
-    rw [← hmk]
-    simpa only [SetLike.mem_coe, Submodule.mem_comap, Submodule.restrictScalars_mem] using ha
-  | zero => exact zero_mem _
-  | add y z _ _ hy hz => exact add_mem hy hz
-  | smul l y _ hy =>
-    rw [Algebra.smul_def]
-    exact Ideal.mul_mem_left _ _ hy
+  -- As subspaces of `A`, the contraction of `I` and the vectors `a` with `1 ⊗ a` in `I` agree.
+  have hcomap : (I.comap (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom
+      ).restrictScalars k =
+        ((I.restrictScalars L).restrictScalars k).comap (TensorProduct.mk k L A 1) := by
+    ext a
+    simp
+  apply Submodule.restrictScalars_injective k
+  rw [← Ideal.rightTensorIdeal_def, Ideal.restrictScalars_rightTensorIdeal_eq_baseChange, hcomap,
+    Submodule.baseChange_comap_eq_of_forall_smul_mem G _ hI]
+  ext x
+  simp only [Submodule.restrictScalars_mem]
 
 /-- Let a group `G` act on the field `L` over `k` with fixed field `k`. An ideal of the scalar
 extension `A ⊗[k] L` of an algebra that is stable under the action of `G` on the scalar factor is

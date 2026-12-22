@@ -45,13 +45,13 @@ universe u v w x
 
 section Faithful
 
-variable {F : Type u} {L : Type v} {K : Type w} {G : Type x} [CommRing F] [Field L]
-  [_root_.Algebra F L] [CommRing K] [_root_.Algebra F K] [Monoid G] [MulSemiringAction G L]
-  [FaithfulSMul G L] (c : CrossedSystem K (K ⊗[F] L) G)
+variable {F : Type u} {L : Type v} {K : Type w} {G : Type x} [CommSemiring F]
+  [DivisionRing L] [_root_.Algebra F L] [CommRing K] [_root_.Algebra F K] [Monoid G]
+  [MulAction G L] [FaithfulSMul G L] (c : CrossedSystem K (K ⊗[F] L) G)
 
-/-- Let `G` act faithfully on the field extension `L / F`, and let the automorphisms of the
-crossed system on `K ⊗[F] L` act through the factor `L`. Then the action is free: for `g ≠ 1`,
-only `y = 0` satisfies `y * (g s - s) = 0` for all `s`. -/
+/-- Let `G` act faithfully on the division ring `L`, an algebra over `F`, and let the automorphisms
+of the crossed system on `K ⊗[F] L` act through the factor `L`. Then the action is free: for
+`g ≠ 1`, only `y = 0` satisfies `y * (g s - s) = 0` for all `s`. -/
 theorem eq_zero_of_forall_mul_action_sub_eq_zero
     (hc : ∀ g x l, c.action g (x ⊗ₜ[F] l) = x ⊗ₜ[F] (g • l)) :
     ∀ g ≠ 1, ∀ y : K ⊗[F] L, (∀ s, y * (c.action g s - s) = 0) → y = 0 := by

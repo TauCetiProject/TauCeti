@@ -438,15 +438,15 @@ end Algebra.TensorProduct
 
 section MonoidAction
 
-variable {G K L A : Type*} [CommSemiring K] [Semiring L] [Algebra K L]
-  [AddCommMonoid A] [Module K A] [Monoid G] [DistribMulAction G L] [SMulCommClass G K L]
+variable {G K M A : Type*} [CommSemiring K] [AddCommMonoid M] [Module K M]
+  [AddCommMonoid A] [Module K A] [Monoid G] [DistribMulAction G M] [SMulCommClass G K M]
 
-local instance : SMulCommClass K G L := SMulCommClass.symm _ _ _
+local instance : SMulCommClass K G M := SMulCommClass.symm _ _ _
 
-/-- The map that an element `g` of a monoid acting on `L` over `K` induces on the scalar factor of
-`L ⊗[K] A` is the action of `g`. -/
-theorem tensorProductMap_toLinearMap_eq_smul (g : G) (x : L ⊗[K] A) :
-    TensorProduct.map (DistribSMul.toLinearMap K L g) LinearMap.id x = g • x := by
+/-- Let a monoid act on the `K`-module `M` by `K`-linear maps. The map that its element `g` induces
+on the first factor of `M ⊗[K] A` is the action of `g`. -/
+theorem tensorProductMap_toLinearMap_eq_smul (g : G) (x : M ⊗[K] A) :
+    TensorProduct.map (DistribSMul.toLinearMap K M g) LinearMap.id x = g • x := by
   induction x using TensorProduct.inductionOn with
   | tmul l a =>
     rw [TensorProduct.map_tmul, TensorProduct.smul_tmul', DistribSMul.toLinearMap_apply,
