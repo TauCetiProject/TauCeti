@@ -8,7 +8,7 @@ module
 public import TauCeti.MeasureTheory.Measure.Lebesgue.BrunnMinkowski.Isoperimetric
 import TauCeti.Analysis.BoundedVariation.Ball
 import TauCeti.Analysis.BoundedVariation.Isoperimetric.Basic
-import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Equality
+import TauCeti.MeasureTheory.Measure.Lebesgue.Steiner.Inequality
 
 /-!
 # Rigidity in the sharp isoperimetric inequality

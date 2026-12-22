@@ -18,7 +18,7 @@ import TauCeti.Analysis.InnerProductSpace.LinearIsometry
 import TauCeti.Analysis.InnerProductSpace.UnitVector
 
 /-!
-# Equality in Steiner's inequality
+# Steiner's inequality and its equality case
 
 Let `s` be a null-measurable set of finite volume in a finite-dimensional real inner product space
 `E`, let `e` be a unit vector, write `L y = |{t | y + t • e ∈ s}|` for the lengths of the line
@@ -504,11 +504,15 @@ two sheets `t = ± c y` of a symmetric region, whose near-cancellation off `D` t
 private theorem abs_inner_sub_inner_le {e : E} (he : ‖e‖ = 1) {f : E → E} {K : NNReal}
     (hK : LipschitzWith K f) (x : E) (a : ℝ) :
     |⟪e, f (x + a • e)⟫ - ⟪e, f (x + -a • e)⟫| ≤ 2 * K * |a| := by
-  have hd := hK.dist_le_mul (x + a • e) (x + -a • e)
-  rw [dist_eq_norm, dist_eq_norm, add_sub_add_left_eq_sub, ← sub_smul, norm_smul, he,
-    mul_one, Real.norm_eq_abs, sub_neg_eq_add, ← two_mul, abs_mul, abs_two] at hd
+  have hd : dist (x + a • e) (x + -a • e) = 2 * |a| := by
+    rw [dist_eq_norm, show x + a • e - (x + -a • e) = (2 * a) • e by module, norm_smul, he]
+    simp
+  have hf := hK.dist_le_mul (x + a • e) (x + -a • e)
+  rw [hd, dist_eq_norm] at hf
   rw [← inner_sub_right]
-  exact (abs_real_inner_le_norm _ _).trans (by rw [he, one_mul]; linarith)
+  refine (abs_real_inner_le_norm _ _).trans ?_
+  rw [he, one_mul]
+  linarith
 
 /-- **The symmetric region under a mollified profile.** Let `M` bound
 `∫_D √(1 - ‖φ‖²) + ∫ div φ · v` over the test vector fields `φ` on `(ℝ ∙ e)ᗮ` with `‖φ‖ ≤ 1`, where
@@ -660,11 +664,12 @@ private theorem integral_divergenceCLM_mul_indicator_steinerSymmetrization (e : 
   filter_upwards [ae_volume_lineSection_lt_top e he hs hfin] with y hy
   set r := volume.real {t : ℝ | (y : E) + t • e ∈ s} / 2 with hrdef
   have hr : 0 ≤ r := by positivity
+  have hrad : volume {t : ℝ | (y : E) + t • e ∈ s} / 2 = ENNReal.ofReal r := by
+    rw [hrdef, measureReal_def, ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_toReal hy.ne,
+      ENNReal.ofReal_ofNat]
   have hsec : {t : ℝ | (y : E) + t • e ∈ F} = Ioo (-r) r := by
-    rw [lineSection_steinerSymmetrization, ← ENNReal.ofReal_toReal hy.ne,
-      ← ENNReal.ofReal_toReal (a := 2) (by simp), ← ENNReal.ofReal_div_of_pos (by simp),
-      Metric.eball_ofReal, Real.ball_eq_Ioo, zero_sub, zero_add, hrdef, measureReal_def,
-      ENNReal.toReal_ofNat]
+    rw [lineSection_steinerSymmetrization, hrad, Metric.eball_ofReal, Real.ball_eq_Ioo]
+    simp
   have hind (t : ℝ) : divergenceCLM Φ (orthogonalLineEquiv e he (y, t)) *
       F.indicator 1 (orthogonalLineEquiv e he (y, t)) =
       (Ioo (-r) r).indicator (fun t ↦ divergenceCLM Φ ((y : E) + t • e)) t := by
@@ -784,10 +789,7 @@ theorem perimeter_steinerSymmetrization_le_iSup (e : E) (he : ‖e‖ = 1) {s : 
   · rw [hS]
     exact le_top
   obtain ⟨D', v, hD', hDfin, hv, hvD, hM, hvL⟩ := exists_profile_of_iSup_ne_top e he hs hfin hS
-    fun φ hφ ↦ le_iSup₂ (f := fun (φ : 𝓓(⊤, (ℝ ∙ e)ᗮ)) (_ : ∀ y, ‖φ y‖ ≤ 1) ↦
-      2 * (∫⁻ y in {y : (ℝ ∙ e)ᗮ | 0 < volume {t : ℝ | (y : E) + t • e ∈ s}},
-        ENNReal.ofReal √(1 - ‖φ y‖ ^ 2)) + ENNReal.ofReal (∫ y : (ℝ ∙ e)ᗮ, divergenceCLM φ y *
-          volume.real {t : ℝ | (y : E) + t • e ∈ s})) φ hφ
+    fun φ hφ ↦ le_iSup₂_of_le φ hφ le_rfl
   -- Test the perimeter of the symmetral against an admissible field `Φ` on `E`.
   rw [perimeter_def, totalVariationOn_le_iff]
   intro Φ hΦ
