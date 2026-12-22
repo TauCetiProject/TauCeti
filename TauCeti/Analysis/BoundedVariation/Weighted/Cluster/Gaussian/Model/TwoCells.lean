@@ -34,8 +34,8 @@ The derivative of `Ψ_0` along `u` is `−φ(t) = −A^m_01(t u)`
 (`TauCeti.hasDerivAt_modelMeasureMap_two_smul_apply_zero`).
 
 The case `q = 2` is the one that the results of `Model/Area.lean` on the reduced-boundary interfaces
-leave out, since they need a tangent space of dimension at least `2`. `Model/Perimeter.lean` combines
-the two.
+leave out, since they need a tangent space of dimension at least `2`. `Model/Perimeter.lean`
+combines the two.
 -/
 
 public section

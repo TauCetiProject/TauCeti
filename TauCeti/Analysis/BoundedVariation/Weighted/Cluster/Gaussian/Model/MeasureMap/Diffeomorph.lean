@@ -284,8 +284,8 @@ theorem contDiffOn_invFun_modelMeasureMap (q : ℕ) :
   exact heq hwS.2 hw
 
 /-- **The measure map is a diffeomorphism onto the open simplex.** For `0 < q`, `Ψ` is injective
-with image the open simplex, `Ψ` and its inverse on the open simplex are `C^∞`, and at every apex `x`
-the derivative of `Ψ` is `−L_{A^m(x)}/√2`, where the model interface areas `A^m_ij(x)` of distinct
+with image the open simplex, `Ψ` and its inverse on the open simplex are `C^∞`, and at every apex
+`x` the derivative of `Ψ` is `−L_{A^m(x)}/√2`, where the model interface areas `A^m_ij(x)` of distinct
 labels are positive. Hence the derivative is invertible, as a map of the tangent space
 (`TauCeti.modelInterfaceOperatorEquiv`). -/
 theorem modelMeasureMap_diffeomorph (hq0 : 0 < q) :
