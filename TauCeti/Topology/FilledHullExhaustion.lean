@@ -193,7 +193,7 @@ theorem isPreconnected_relCompactFilledHull [LocallyConnectedSpace X] [Preconnec
               exact (connectedComponentIn_eq hzV).trans (connectedComponentIn_eq hzU).symm
             exact hyU (hVeqU ▸ hyV)
           have hUuniv : U = univ := by
-            have hleft := (isPreconnected_univ (α := X)).subset_left_of_subset_union hUopen
+            have hleft := (isPreconnected_univ : IsPreconnected (univ : Set X)).subset_left_of_subset_union hUopen
               hUclosed.isOpen_compl (by simp [Set.disjoint_left]) (by simp) ⟨x, mem_univ x, hxU⟩
             exact Set.eq_univ_of_univ_subset hleft
           have hcompX : IsCompact (connectedComponent x) := by
