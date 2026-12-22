@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Near
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Weyl
 public import TauCeti.Topology.Algebra.Group.Units
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
@@ -28,6 +29,10 @@ and in the columns of the frame for the frame fixer. So all four are closed, and
 topological ring with continuous star, `U` is therefore a Polish space, being closed in the unitary
 group, which is closed in the Polish group `GL`.
 
+The group `Q_l = TauCeti.partialUnitriangularSubgroup ϱ T l` is closed for the same reason. Hence,
+for a compact set `K`, the points near `K` at `l` (`TauCeti.IsFloorNear`) form a closed set, the
+product of `Q_l` and `K`.
+
 The Weyl element `w_a(c) = TauCeti.floorWeylElement T a c` of a floor `a` is continuous in the unit
 `c`.
 
@@ -41,6 +46,9 @@ locally compact, and `G_N` is σ-compact when the field is.
   `Matrix.isClosed_frameFixingSubgroup`, `Matrix.isClosed_besselU0`: `U`, `𝒩_{<l}`, the frame fixer
   and `U⁰` are closed in the unitary group of the split form.
 * `Matrix.isClosed_floorFixingSubgroup`: `H_l` is closed in the unitary group of the split form.
+* `Matrix.isClosed_partialUnitriangularSubgroup`: `Q_l` is closed in the unitary group of the split
+  form.
+* `Matrix.isClosed_setOf_isFloorNear`: the points near a compact set at `l` form a closed set.
 * `Matrix.continuous_floorWeylElement`: `w_a(c)` is continuous in `c`.
 * `Matrix.continuous_frameOrbitPoint`: `σ ↦ σ⁻¹ f_b` is continuous.
 * `Matrix.continuous_besselSimpleRootSum`: `σ` is continuous.
@@ -54,11 +62,15 @@ locally compact, and `G_N` is σ-compact when the field is.
 * The closedness of `U⁰` enters the orbit cutoff of the action of `U⁰` by left multiplication,
   which follows the Lean project grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0,
   Copyright 2026 Anthropic, PBC), file `src/Lib/DiscreteSeries/Bessel/UnipotentHaarMeasure.lean`.
+* The closedness of the set of near points follows grh-lean at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, file `grh/src/New/Spanning/Frames/Correlations.lean`
+  (`New.Floors.PlaceData.measurableSet_isNear`).
 -/
 
 public section
 
 open TauCeti
+open scoped Pointwise
 
 namespace Matrix
 
@@ -124,6 +136,33 @@ instance isClosed_floorFixingSubgroup (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R)
     ext g
     exact mem_floorFixingSubgroup ϱ T
   exact heq ▸ (isClosed_setOfPred_forall_apply_eq _ 1).preimage unitaryGroupOf.continuous_val
+
+/-- **The group `Q_l` is closed** in the unitary group of the split form of `T`: it is cut out by
+prescribing entries of the identity matrix. -/
+instance isClosed_partialUnitriangularSubgroup (T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R) (l : ℕ) :
+    IsClosed (partialUnitriangularSubgroup ϱ T l : Set (unitaryGroupOf (splitGram ϱ T))) := by
+  have heq : (partialUnitriangularSubgroup ϱ T l : Set (unitaryGroupOf (splitGram ϱ T))) =
+      (fun g : unitaryGroupOf (splitGram ϱ T) ↦
+          ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)) ⁻¹'
+        {M | ∀ i j, (splitLevel j ≤ splitLevel i ∧
+          (besselFloor j < l ∧ splitLevel j < l ∨ ϱ + 1 < l)) →
+            M i j = (1 : Matrix _ _ R) i j} := by
+    ext g
+    simp only [SetLike.mem_coe, mem_partialUnitriangularSubgroup, Set.mem_preimage,
+      Set.mem_ofPred_eq, and_imp]
+  exact heq ▸ (isClosed_setOfPred_forall_apply_eq _ 1).preimage unitaryGroupOf.continuous_val
+
+/-- **The points near a compact set at `l` form a closed set**: they are the product of the closed
+group `Q_l` and the compact set. -/
+theorem isClosed_setOf_isFloorNear [IsTopologicalRing R] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
+    {K : Set (unitaryGroupOf (splitGram ϱ T))} (hK : IsCompact K) (l : ℕ) :
+    IsClosed {g | IsFloorNear K l g} := by
+  have heq : {g | IsFloorNear K l g} = (partialUnitriangularSubgroup ϱ T l : Set _) * K := by
+    ext g
+    simp only [Set.mem_ofPred_eq, isFloorNear_iff, Set.mem_mul, SetLike.mem_coe]
+    exact ⟨fun ⟨ξ, hξ, hg⟩ ↦ ⟨ξ⁻¹, inv_mem hξ, ξ * g, hg, inv_mul_cancel_left ξ g⟩,
+      fun ⟨ξ, hξ, x, hx, hg⟩ ↦ ⟨ξ⁻¹, inv_mem hξ, by rwa [← hg, inv_mul_cancel_left]⟩⟩
+  exact heq ▸ (isClosed_partialUnitriangularSubgroup T l).mul_right_of_isCompact hK
 
 /-- **The unipotent Bessel group `U` is a Polish space** over a Polish topological ring with
 continuous star: it is closed in the unitary group of the split form of `T`, which is closed in the
