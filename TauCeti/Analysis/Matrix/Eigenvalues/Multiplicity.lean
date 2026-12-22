@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.InnerProductSpace.PointSpectrum
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 
 /-!
 # Multiplicities of the eigenvalues of a Hermitian matrix
@@ -69,10 +70,8 @@ theorem finrank_pointSpectralSubspace_toEuclideanLin (hA : A.IsHermitian) (Ω : 
     finrank 𝕜 (End.pointSpectralSubspace (toEuclideanLin A) Ω) =
       Finset.card {i | hA.eigenvalues i ∈ Ω} := by
   rw [(isSymmetric_toEuclideanLin_iff.mpr hA).finrank_pointSpectralSubspace finrank_euclideanSpace,
-    Set.ncard_eq_toFinset_card']
-  refine Finset.card_equiv (Fintype.equivOfCardEq (Fintype.card_fin _)) fun j ↦ ?_
-  simp only [Set.mem_toFinset, Set.mem_ofPred_eq, Finset.mem_filter, Finset.mem_univ, true_and]
-  rw [IsHermitian.eigenvalues, Equiv.symm_apply_apply]
+    Set.ncard_eq_toFinset_card', ← Fintype.card_subtype,
+    hA.card_eigenvalues_eq_card_eigenvalues₀ (· ∈ Ω), Set.toFinset_ofPred]
   -- `eigenvalues₀` is `hT.eigenvalues` for another proof of `IsSymmetric`
   rfl
 
