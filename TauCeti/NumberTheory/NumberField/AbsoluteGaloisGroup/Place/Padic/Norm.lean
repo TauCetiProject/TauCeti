@@ -57,11 +57,11 @@ local notation "Lᵤ" =>
 
 variable [IsAlgClosed Ω] [Normal K Ω] [Normal L Ω]
 
-/-- **Norm functoriality at a place, on representatives.** Let `K ⊆ L ⊆ Ω` be number fields,
-and let `u` and `v` be the primes of `L` and `K` below the place `A` of `Ω` induced by `e`. If
-`τ ∈ G_{L_u}` represents the geometric local Artin symbol of `y ∈ L_uˣ`, then
-`Art^K_A(N_{L_u/K_v}(y))` is the class of the image of `τ` in `D_A ∩ G_L`, read in the decomposition
-group of `A` over `K` as `g'`. -/
+/-- **Norm functoriality at a place, on representatives.** Let `K ⊆ L` be number fields inside an
+algebraically closed field `Ω` that is normal over `K` and over `L`, and let `u` and `v` be the
+primes of `L` and `K` below the place `A` of `Ω` induced by `e`. If `τ ∈ G_{L_u}` represents the
+geometric local Artin symbol of `y ∈ L_uˣ`, then `Art^K_A(N_{L_u/K_v}(y))` is the class of the image
+of `τ` in `D_A ∩ G_L`, read in the decomposition group of `A` over `K` as `g'`. -/
 theorem geometricArtinMapAt_normUnits_eq_mk {y : (Lᵤ)ˣ} {τ : Field.absoluteGaloisGroup Lᵤ}
     (hτ : (τ : Field.absoluteGaloisGroupAbelianization Lᵤ) =
       ClassFieldTheory.geometricArtinMap Lᵤ y)
@@ -106,10 +106,11 @@ theorem geometricArtinMapAt_normUnits_eq_mk {y : (Lᵤ)ˣ} {τ : Field.absoluteG
   exact (congrArg (algebraicClosureEquiv K e) (hττ' w).symm).trans
     ((algebraicClosureEquiv K e).apply_symm_apply _)
 
-/-- **Norm functoriality of the local Artin map at a place of `Ω`.** Let `K ⊆ L ⊆ Ω` be number
-fields, and let `u` and `v` be the primes of `L` and `K` below the place `A` of `Ω` induced by `e`.
-If `Art^L_A(y)` is the class of `g ∈ D_A ∩ G_L` for `y ∈ L_uˣ`, then `Art^K_A(N_{L_u/K_v}(y))` is
-the class of `g`, read in the decomposition group of `A` over `K` as `g'`:
+/-- **Norm functoriality of the local Artin map at a place of `Ω`.** Let `K ⊆ L` be number fields
+inside an algebraically closed field `Ω` that is normal over `K` and over `L`, and let `u` and `v`
+be the primes of `L` and `K` below the place `A` of `Ω` induced by `e`. If `Art^L_A(y)` is the
+class of `g ∈ D_A ∩ G_L` for `y ∈ L_uˣ`, then `Art^K_A(N_{L_u/K_v}(y))` is the class of `g`, read in
+the decomposition group of `A` over `K` as `g'`:
 
 ```text
 Art^K_A (N_{L_u/K_v} y) = [g].
