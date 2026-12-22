@@ -190,8 +190,9 @@ theorem exists_unitary_mul_posDef_eq {J : Matrix n n 𝕜} (hJ_sq : J * J = 1) {
   refine ⟨Unitary.toUnits u, hu, u.property, (Unitary.toUnits u)⁻¹ * g,
     mul_mem (inv_mem hu) hg, ?_, by simp⟩
   have hz : (((Unitary.toUnits u)⁻¹ * g : GL n 𝕜) : Matrix n n 𝕜) = exp X.val := by
-    -- this is `h` with the coercions from the subtypes and from `unitaryGroup` reduced
-    have hg' : (g : Matrix n n 𝕜) = (Unitary.toUnits u : GL n 𝕜) * exp X.val := h
+    have hg' : (g : Matrix n n 𝕜) = (Unitary.toUnits u : GL n 𝕜) * exp X.val := by
+      rw [Unitary.val_toUnits_apply]
+      exact h
     rw [Units.val_mul, hg', Units.inv_mul_cancel_left]
   rw [hz]
   exact Matrix.IsHermitian.posDef_exp X.property

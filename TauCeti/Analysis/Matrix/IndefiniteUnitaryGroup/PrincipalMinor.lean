@@ -189,12 +189,9 @@ theorem PosDef.norm_det_compactPart_pow_le_of_mem_unitaryGroup (hz : z.PosDef)
   have h_uu : uᴴ * u = 1 := mem_unitaryGroup_iff'.1 hu
   have h_uu' : u * uᴴ = 1 := mem_unitaryGroup_iff.1 hu
   -- a block diagonal matrix commutes with the signs
-  have h_comm : u * J = J * u := by
-    ext i j
-    rw [mul_diagonal, diagonal_mul, ← hu_diag, compactPart_apply]
-    split_ifs with hij
-    · rw [hij, mul_comm]
-    · simp
+  have h_comm : u * J = J * u :=
+    (TauCeti.commute_diagonal_of_apply_eq_zero fun i j hij ↦ by
+      rw [← hu_diag, compactPart_apply, ite_eq_right fun h ↦ hij (by rw [h])]).eq.symm
   have h_form : (uᴴ * z * u)ᴴ * J * (uᴴ * z * u) = J := by
     calc (uᴴ * z * u)ᴴ * J * (uᴴ * z * u)
         = uᴴ * zᴴ * (u * J) * uᴴ * z * u := by
