@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.GreenFunction.HalfSpace.Basic
-import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.InnerProductSpace.OrthogonalLast
 import TauCeti.Analysis.PDE.PoissonIntegral.HalfSpace
 
 /-!
@@ -16,9 +16,8 @@ The **Euclidean Poisson kernel** on `ℝⁿ` at height `t` is
 `P_t(x) = Γ((n + 1) / 2) / π ^ ((n + 1) / 2) · t / (t ^ 2 + ‖x‖ ^ 2) ^ ((n + 1) / 2)`.
 In coordinates `(x, t) ∈ ℝⁿ × ℝ ≃ ℝⁿ⁺¹`, `P_t(x - y)` is the `(n + 1)`-dimensional half-space
 Poisson kernel `TauCeti.halfSpacePoissonKernel (n + 1)` with inward normal `eₙ`. Transporting
-`TauCeti.integrable_halfSpacePoissonKernel` and `TauCeti.integral_halfSpacePoissonKernel` along
-the canonical linear isometry `ℝⁿ ≃ₗᵢ[ℝ] (ℝ ∙ eₙ)ᗮ` gives integrability for all `t` and unit mass
-`∫ P_t = 1` for `t > 0`.
+`TauCeti.integral_halfSpacePoissonKernel` along `OrthonormalBasis.orthogonalLast` gives unit mass
+`∫ P_t = 1` for `t > 0`, from which integrability follows for all `t`.
 
 ## References
 
@@ -55,7 +54,7 @@ theorem euclideanPoissonKernel_def (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
 
 /-- At height `t = 0`, the Euclidean Poisson kernel vanishes identically. -/
 @[simp]
-theorem euclideanPoissonKernel_zero (x : EuclideanSpace ℝ (Fin n)) :
+theorem euclideanPoissonKernel_zero_left (x : EuclideanSpace ℝ (Fin n)) :
     euclideanPoissonKernel 0 x = 0 := by
   simp [euclideanPoissonKernel_def]
 
@@ -72,7 +71,7 @@ theorem euclideanPoissonKernel_eq_of_norm_eq {t : ℝ} {x y : EuclideanSpace ℝ
 
 /-- The Euclidean Poisson kernel is even in the spatial variable. -/
 @[simp]
-theorem euclideanPoissonKernel_neg (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
+theorem euclideanPoissonKernel_neg_right (t : ℝ) (x : EuclideanSpace ℝ (Fin n)) :
     euclideanPoissonKernel t (-x) = euclideanPoissonKernel t x :=
   euclideanPoissonKernel_eq_of_norm_eq (norm_neg x)
 
@@ -106,10 +105,11 @@ theorem euclideanPoissonKernel_eq_dilate {t : ℝ} (ht : 0 < t) (x : EuclideanSp
   rw [hpow]; field_simp
 
 /-- For every `t`, the Euclidean Poisson kernel `P_t` is continuous on `ℝⁿ`. -/
+@[fun_prop]
 theorem continuous_euclideanPoissonKernel (t : ℝ) :
     Continuous (euclideanPoissonKernel t : EuclideanSpace ℝ (Fin n) → ℝ) := by
   rcases eq_or_ne t 0 with rfl | ht
-  · simpa [funext euclideanPoissonKernel_zero] using continuous_const
+  · simpa [funext euclideanPoissonKernel_zero_left] using continuous_const
   · have hpos : ∀ x : EuclideanSpace ℝ (Fin n), 0 < t ^ 2 + ‖x‖ ^ 2 :=
       fun x ↦ add_pos_of_pos_of_nonneg (sq_pos_of_ne_zero ht) (sq_nonneg _)
     exact Continuous.div continuous_const
@@ -124,83 +124,56 @@ theorem euclideanPoissonKernel_eq_halfSpacePoissonKernel (t : ℝ)
       halfSpacePoissonKernel (n + 1) ⟨EuclideanSpace.single (Fin.last n) 1, by simp⟩
         (WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) x.ofLp t))
         (WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) y.ofLp 0)) := by
+  let p := WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) x.ofLp t)
+  let q := WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) y.ofLp 0)
   rw [halfSpacePoissonKernel_eq_Gamma, euclideanPoissonKernel_def]
-  have hinner : ⟪EuclideanSpace.single (Fin.last n) (1 : ℝ),
-      WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) x.ofLp t)⟫ = t := by
-    rw [EuclideanSpace.inner_single_left]; simp
-  have hnorm : ‖WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) y.ofLp 0) -
-      WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) x.ofLp t)‖ ^ 2 = t ^ 2 + ‖x - y‖ ^ 2 := by
+  have hinner : ⟪EuclideanSpace.single (Fin.last n) (1 : ℝ), p⟫ = t := by
+    rw [EuclideanSpace.inner_single_left]; simp [p]
+  have hnorm : ‖q - p‖ ^ 2 = t ^ 2 + ‖x - y‖ ^ 2 := by
     rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, Fin.sum_univ_castSucc]
-    simp only [PiLp.sub_apply, Fin.snoc_castSucc, Fin.snoc_last,
-      Real.norm_eq_abs, sq_abs, zero_sub, neg_sq]
-    rw [add_comm]
-    congr 1; exact Finset.sum_congr rfl fun i _ ↦ by ring
-  have hrpow : (t ^ 2 + ‖x - y‖ ^ 2) ^ (((n : ℝ) + 1) / 2) =
-      ‖WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) y.ofLp 0) -
-        WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) x.ofLp t)‖ ^ ((n : ℝ) + 1) := by
-    rw [← hnorm, ← Real.rpow_natCast _ 2, ← Real.rpow_mul (norm_nonneg _), Nat.cast_ofNat,
-      mul_div_cancel₀ _ two_ne_zero]
-  rw [hinner, Nat.cast_add, Nat.cast_one, hrpow, Real.rpow_neg (norm_nonneg _), div_eq_mul_inv]
-
-/-- Canonical linear isometry equivalence identifying `ℝⁿ` with `(ℝ ∙ eₙ)ᗮ ⊂ ℝⁿ⁺¹`. -/
-private def hyperplaneEquiv (n : ℕ) :
-    EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] (ℝ ∙ (EuclideanSpace.single (Fin.last n) (1 : ℝ)))ᗮ where
-  toFun x := ⟨WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) x.ofLp 0), by
-    rw [Submodule.mem_orthogonal_singleton_iff_inner_right, EuclideanSpace.inner_single_left]; simp⟩
-  invFun z := WithLp.toLp 2 (Fin.init z.val.ofLp)
-  left_inv x := by ext i; simp [Fin.init]
-  right_inv z := by
-    ext i; refine Fin.lastCases ?_ (fun j ↦ ?_) i
-    · have hz := z.property
-      rw [Submodule.mem_orthogonal_singleton_iff_inner_right,
-        EuclideanSpace.inner_single_left] at hz
-      simpa using hz.symm
-    · simp [Fin.init]
-  map_add' x y := by ext i; refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp
-  map_smul' c x := by ext i; refine Fin.lastCases ?_ (fun j ↦ ?_) i <;> simp
-  norm_map' x := by
-    -- Reduce the structure projection and subtype norm to `ℝⁿ⁺¹`, then compare squared norms.
-    change ‖WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) x.ofLp 0)‖ = ‖x‖
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _),
-      EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, Fin.sum_univ_castSucc]; simp
-
-/-- For every `t`, the Euclidean Poisson kernel `P_t` is integrable on `ℝⁿ`. -/
-@[simp]
-theorem integrable_euclideanPoissonKernel (t : ℝ) :
-    Integrable (euclideanPoissonKernel t : EuclideanSpace ℝ (Fin n) → ℝ) := by
-  have hpos : ∀ {s : ℝ}, 0 < s →
-      Integrable (euclideanPoissonKernel s : EuclideanSpace ℝ (Fin n) → ℝ) := fun {s} hs ↦ by
-    let e : {w : EuclideanSpace ℝ (Fin (n + 1)) // ‖w‖ = 1} :=
-      ⟨EuclideanSpace.single (Fin.last n) 1, by simp⟩
-    have hx : 0 < ⟪(e : EuclideanSpace ℝ (Fin (n + 1))),
-        WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) 0 s)⟫ := by
-      simpa [e, EuclideanSpace.inner_single_left] using hs
-    refine (((hyperplaneEquiv n).measurePreserving.integrable_comp_emb
-      (hyperplaneEquiv n).toHomeomorph.toMeasurableEquiv.measurableEmbedding).2
-      (integrable_halfSpacePoissonKernel e hx)).congr (.of_forall fun y ↦ ?_)
-    simpa [hyperplaneEquiv, e] using (euclideanPoissonKernel_eq_halfSpacePoissonKernel s 0 y).symm
-  rcases lt_trichotomy t 0 with ht | rfl | ht
-  · simpa [funext (euclideanPoissonKernel_neg_left t)] using (hpos (neg_pos.2 ht)).neg
-  · simp [funext euclideanPoissonKernel_zero]
-  · exact hpos ht
+    simp only [p, q, PiLp.sub_apply, Fin.snoc_castSucc, Fin.snoc_last, Real.norm_eq_abs, sq_abs,
+      zero_sub, neg_sq]
+    rw [add_comm]; congr 1; exact Finset.sum_congr rfl fun i _ ↦ by ring
+  rw [hinner, ← hnorm, ← Real.rpow_natCast _ 2, ← Real.rpow_mul (norm_nonneg _), Nat.cast_ofNat,
+    mul_div_cancel₀ _ two_ne_zero, Nat.cast_add, Nat.cast_one,
+    Real.rpow_neg (norm_nonneg _), div_eq_mul_inv]
 
 /-- For every `t > 0`, the Euclidean Poisson kernel has total mass `1`. -/
 @[simp]
 theorem integral_euclideanPoissonKernel {t : ℝ} (ht : 0 < t) :
     ∫ x : EuclideanSpace ℝ (Fin n), euclideanPoissonKernel t x = 1 := by
-  let e : {w : EuclideanSpace ℝ (Fin (n + 1)) // ‖w‖ = 1} :=
-    ⟨EuclideanSpace.single (Fin.last n) 1, by simp⟩
-  have hx : 0 < ⟪(e : EuclideanSpace ℝ (Fin (n + 1))),
-      WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) 0 t)⟫ := by
-    simpa [e, EuclideanSpace.inner_single_left] using ht
+  let b := EuclideanSpace.basisFun (Fin (n + 1)) ℝ
+  let e : {w : EuclideanSpace ℝ (Fin (n + 1)) // ‖w‖ = 1} := ⟨b (Fin.last n), b.orthonormal.left _⟩
+  let L := b.orthogonalLast.repr.symm
+  let p : EuclideanSpace ℝ (Fin (n + 1)) := t • (e : EuclideanSpace ℝ (Fin (n + 1)))
+  have hinner : ⟪(e : EuclideanSpace ℝ (Fin (n + 1))), p⟫ = t := by
+    rw [inner_smul_right, real_inner_self_eq_norm_sq, e.property, one_pow, mul_one]
   have heq : (fun y : EuclideanSpace ℝ (Fin n) ↦ euclideanPoissonKernel t y) =
-      fun y ↦ halfSpacePoissonKernel (n + 1) e (WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) 0 t))
-        (hyperplaneEquiv n y) := by
-    ext y; simpa [hyperplaneEquiv, e] using euclideanPoissonKernel_eq_halfSpacePoissonKernel t 0 y
-  rw [heq, (hyperplaneEquiv n).measurePreserving.integral_comp
-    (hyperplaneEquiv n).toHomeomorph.toMeasurableEquiv.measurableEmbedding
-    (fun z : (ℝ ∙ (e : EuclideanSpace ℝ (Fin (n + 1))))ᗮ ↦
-      halfSpacePoissonKernel (n + 1) e (WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) 0 t)) z),
-    integral_halfSpacePoissonKernel e hx]
+      fun y ↦ halfSpacePoissonKernel (n + 1) e p (L y : EuclideanSpace ℝ (Fin (n + 1))) := by
+    ext y
+    rw [halfSpacePoissonKernel_eq_Gamma, euclideanPoissonKernel_def, hinner]
+    have horth : ⟪(L y : EuclideanSpace ℝ (Fin (n + 1))), p⟫ = 0 := by
+      rw [inner_smul_right, Submodule.mem_orthogonal_singleton_iff_inner_left.1 (L y).property,
+        mul_zero]
+    have hnorm : ‖(L y : EuclideanSpace ℝ (Fin (n + 1))) - p‖ ^ 2 = t ^ 2 + ‖y‖ ^ 2 := by
+      rw [norm_sub_sq_real, horth, norm_smul, Real.norm_eq_abs, e.property, mul_one, sq_abs,
+        Submodule.norm_coe, L.norm_map]; ring
+    rw [← hnorm, ← Real.rpow_natCast _ 2, ← Real.rpow_mul (norm_nonneg _), Nat.cast_ofNat,
+      mul_div_cancel₀ _ two_ne_zero, Nat.cast_add, Nat.cast_one,
+      Real.rpow_neg (norm_nonneg _), div_eq_mul_inv]
+  rw [heq, L.measurePreserving.integral_comp L.toHomeomorph.toMeasurableEquiv.measurableEmbedding
+    (fun z : (ℝ ∙ (e : EuclideanSpace ℝ (Fin (n + 1))))ᗮ ↦ halfSpacePoissonKernel (n + 1) e p z),
+    integral_halfSpacePoissonKernel e (hinner.symm ▸ ht)]
+
+/-- For every `t`, the Euclidean Poisson kernel `P_t` is integrable on `ℝⁿ`. -/
+@[simp]
+theorem integrable_euclideanPoissonKernel (t : ℝ) :
+    Integrable (euclideanPoissonKernel t : EuclideanSpace ℝ (Fin n) → ℝ) := by
+  rcases lt_trichotomy t 0 with ht | rfl | ht
+  · simpa [funext (euclideanPoissonKernel_neg_left t)] using
+      (Integrable.of_integral_ne_zero (f := euclideanPoissonKernel (-t))
+        (by rw [integral_euclideanPoissonKernel (neg_pos.2 ht)]; exact one_ne_zero)).neg
+  · simp [funext euclideanPoissonKernel_zero_left]
+  · exact Integrable.of_integral_ne_zero (by simp [integral_euclideanPoissonKernel ht])
 
 end TauCeti
