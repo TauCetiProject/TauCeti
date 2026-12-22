@@ -96,6 +96,16 @@ def localToGlobalSpectralSequenceSecondPageXIso (p q : ℕ) :
   (supportedSubsheafFunctor Z).rightDerivedCompSpectralSequenceSecondPageXIso _ M p q ≪≫
     (rightDerivedGlobalSectionsBaseFunctorIso R X p).app _
 
+/-- The page-two identification of the local-to-global spectral sequence is the page-two
+identification `E₂^{p,q} ≅ Rᵖ Γ_R(X, -)(R^q H_Z(M))` of the composite spectral sequence, followed
+by the identification of `Rᵖ Γ_R(X, -)` with sheaf cohomology. -/
+lemma localToGlobalSpectralSequenceSecondPageXIso_hom (p q : ℕ) :
+    (M.localToGlobalSpectralSequenceSecondPageXIso Z R p q).hom =
+      ((supportedSubsheafFunctor Z).rightDerivedCompSpectralSequenceSecondPageXIso
+          (globalSectionsBaseFunctor R X) M p q).hom ≫
+        (rightDerivedGlobalSectionsBaseFunctorIso R X p).hom.app _ :=
+  (rfl)
+
 variable {M} in
 /-- The page-two identification of the local-to-global spectral sequence is natural in the
 `𝒪_X`-module. -/
@@ -122,6 +132,22 @@ def localToGlobalAbutmentIso (n : ℕ) :
   (supportedSubsheafFunctor Z).rightDerivedCompSpectralObjectAbutmentIsoOfAdjunction _
     (restrictToClosedAdjunction Z) M n
 
+/-- The abutment identification of the local-to-global spectral sequence is the identification of
+the abutment of the composite spectral sequence with `Rⁿ(Γ_R(X, -) ∘ H_Z)(M)`
+(`rightDerivedCompHomologyIso`), which applies because `H_Z` is a right adjoint
+(`Scheme.Modules.restrictToClosedAdjunction`). -/
+lemma localToGlobalAbutmentIso_hom (n : ℕ) :
+    (M.localToGlobalAbutmentIso Z R n).hom =
+      (TStructure.t.abutmentMapHomologicalFunctorSpectralObjectIso
+          ((globalSectionsBaseFunctor R X).rightDerivedFunctor ⋙ homologyFunctor _ 0)
+          ((supportedSubsheafFunctor Z).rightDerivedFunctor.obj ((singleFunctor _ 0).obj M))
+          n).hom ≫
+        ((supportedSubsheafFunctor Z).rightDerivedCompHomologyIso (globalSectionsBaseFunctor R X)
+          (fun I _ ↦ CochainComplex.isKInjective_map_of_adjunction (restrictToClosedAdjunction Z) I)
+          n).inv.app M := by
+  rw [localToGlobalAbutmentIso, Functor.rightDerivedCompSpectralObjectAbutmentIsoOfAdjunction_eq,
+    Functor.rightDerivedCompSpectralObjectAbutmentIso_hom]
+
 variable {M} in
 /-- The identification of the abutment of the local-to-global spectral sequence with
 `Rⁿ Γ_Z(X, -)(M)` is natural in the `𝒪_X`-module. -/
@@ -144,6 +170,15 @@ def localToGlobalAbutmentAddEquiv (n : ℕ) :
       M.cohomologyWithSupport Z ⊤ n :=
   (M.localToGlobalAbutmentIso Z R n).toLinearEquiv.toAddEquiv.trans
     (M.cohomologyWithSupportRightDerivedAddEquiv R Z n).symm
+
+/-- The abutment identification with `H^n_Z(X, M)` is `Scheme.Modules.localToGlobalAbutmentIso`
+followed by the inverse of `Scheme.Modules.cohomologyWithSupportRightDerivedAddEquiv`. -/
+lemma localToGlobalAbutmentAddEquiv_apply (n : ℕ)
+    (x : ((localToGlobalSpectralObjectFunctor Z R).obj M).abutment n) :
+    M.localToGlobalAbutmentAddEquiv Z R n x =
+      (M.cohomologyWithSupportRightDerivedAddEquiv R Z n).symm
+        ((M.localToGlobalAbutmentIso Z R n).hom x) :=
+  (rfl)
 
 variable {M} in
 /-- The identification of the abutment of the local-to-global spectral sequence with `H^n_Z(X, M)`
