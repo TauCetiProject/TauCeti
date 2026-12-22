@@ -9,9 +9,8 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.CompactAction
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Basic
 public import TauCeti.Analysis.HeisenbergModel.Fock.Moment
 public import TauCeti.Analysis.HeisenbergModel.Fock.Tensor
--- Non-public: the operator norm of a block diagonal matrix and of a submatrix, and the lower
--- bound `1` for elements of an indefinite unitary group, in the norm bounds only.
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+-- Non-public: the operator norm of a block diagonal matrix and of a submatrix, in the norm bound
+-- only.
 import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
@@ -35,9 +34,8 @@ sends polynomial vectors to multiples of polynomial vectors.
 * `TauCeti.Fock.continuous_piPairWeil`: the action is jointly continuous.
 * `TauCeti.Fock.HasFiniteMoments.piPairWeil`: it preserves finite moments.
 * `TauCeti.Fock.piPairWeil_piTensor`: it acts on external products factor by factor.
-* `TauCeti.Fock.norm_piPairHom_le`, `TauCeti.Fock.one_le_norm_piPairHom`: the block diagonal
-  element `(x_τ ↦ h_τ x_τ g_τ⁻¹)_τ` has operator norm at most `max_τ ‖h_τ‖ · max_τ ‖g_τ‖`, and at
-  least `1`.
+* `TauCeti.Fock.norm_piPairHom_le`: the block diagonal element `(x_τ ↦ h_τ x_τ g_τ⁻¹)_τ` has
+  operator norm at most `max_τ ‖h_τ‖ · max_τ ‖g_τ‖`.
 * `TauCeti.Fock.piPairWeil_polyVector_of_signBlocks`: if no `h_τ` and no `g_τ` mixes its signs,
   the action sends the polynomial vector `v_P` to `c • v_{P′}`, for an explicit scalar `c` and an
   explicit linear substitution `P′` of `P` that keeps the places apart.
@@ -259,13 +257,6 @@ theorem norm_piPairHom_le (p : (T → unitaryGroup ε) × (T → unitaryGroup ε
   exact mul_le_mul (norm_le_pi_norm (fun τ ↦ ((p.1 τ : GL R ℂ) : Matrix R R ℂ)) τ)
     (norm_le_pi_norm (fun τ ↦ ((p.2 τ : GL C ℂ) : Matrix C C ℂ)) τ) (norm_nonneg _)
     (norm_nonneg _)
-
-/-- If there is a place and both index types are nonempty, the block diagonal element
-`(x_τ ↦ h_τ x_τ g_τ⁻¹)_τ` has operator norm at least `1`. -/
-theorem one_le_norm_piPairHom [Nonempty T] [Nonempty R] [Nonempty C]
-    (p : (T → unitaryGroup ε) × (T → unitaryGroup ε')) :
-    1 ≤ ‖((piPairHom ε ε' T p : GL (T × R × C) ℂ) : Matrix (T × R × C) (T × R × C) ℂ)‖ :=
-  one_le_norm_val_of_mem_unitaryGroupOf signMatrix_mem_unitary (piPairHom ε ε' T p).property
 
 end Norm
 
