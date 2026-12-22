@@ -82,9 +82,9 @@ theorem _root_.IsIdempotentElem.exists_algHom_apply_eq_one_of_scalarSchur
   -- `e` acts on the nonzero module `k[G]/I` both by its central character and as the identity.
   have := IsSimpleModule.nontrivial k[G] M
   obtain ⟨m, hm⟩ := exists_ne (0 : M)
-  refine smul_left_injective k hm ?_
-  rw [one_smul]
-  exact (smul_eq_centralCharacterOfBijectiveAlgebraMap_smul k k[G] M hc e m).symm.trans (hsmul m)
+  exact smul_left_injective k hm <|
+    (smul_eq_centralCharacterOfBijectiveAlgebraMap_smul k k[G] M hc e m).symm.trans <|
+      (hsmul m).trans (one_smul k m).symm
 
 /-- **Blocks have central characters over a splitting field.** If every simple
 finite-dimensional representation of `G` over `k` has a one-dimensional endomorphism space, every
