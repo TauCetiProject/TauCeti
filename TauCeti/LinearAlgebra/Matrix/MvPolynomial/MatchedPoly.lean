@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.MvPolynomial.Rename
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.FamilySubst
 
 /-!
 # Matched determinant polynomials
@@ -29,6 +30,10 @@ exchange identity between products of determinants.
 * `TauCeti.variableMinor`: the minor `Matrix.mvPolynomialMinor` renamed into the block `X_τ`.
 * `TauCeti.variableMinor_ne_zero`: over a nontrivial ring, a minor with injective row and column
   maps is nonzero.
+* `TauCeti.familyMvPolynomialSubst_variableMinor_id`,
+  `TauCeti.familyMvPolynomialSubst_prod_variableMinor_pow`: substituting `X_σ ↦ A σ * X_σ * B σ`
+  in every block multiplies the determinant of the block `τ` by `det (A τ) * det (B τ)`, and a
+  product of powers of these full minors by the matching product of powers of these scalars.
 * `TauCeti.matchedPoly`: the matched determinant polynomial.
 * `TauCeti.map_variableMinor`, `TauCeti.aeval_variableMinor`, `TauCeti.map_matchedPoly`,
   `TauCeti.aeval_matchedPoly`: coefficient maps and evaluation.
@@ -43,6 +48,9 @@ Adapted from `New.Rows.variableMinor`, `New.Rows.variableMinor_ne_zero` in
 `New.Rows.matchedPoly_smul` in `grh/src/New/Determinant/Exchange/ExplicitMatching.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207)
 at revision `72fead102f663d5c7a407964a13dc0cf9d977207` (Apache 2.0, Copyright 2026 Anthropic, PBC).
+The substitution in full minors is the determinant step of `New.Rows.detKernel_stdEmbFin_mul` in
+`src/New/OneLift/HeckeValues/PeriodAtOne.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0).
 -/
 
 public section
@@ -88,6 +96,28 @@ theorem aeval_variableMinor [Fintype l] [DecidableEq l] {S : Type*} [CommRing S]
       ((Y τ).submatrix i i').det := by
   rw [variableMinor_def, aeval_rename]
   exact aeval_mvPolynomialMinor R (Y τ) i i'
+
+/-- **Two-sided substitution in a full minor**: substituting `X_σ ↦ A σ * X_σ * B σ` in every
+block multiplies the determinant of the block `τ` by `det (A τ) * det (B τ)`. -/
+theorem familyMvPolynomialSubst_variableMinor_id [Fintype N] [DecidableEq N]
+    (A B : Φ → Matrix N N R) (τ : Φ) :
+    familyMvPolynomialSubst A B (variableMinor τ id id : MvPolynomial (Φ × N × N) R) =
+      C ((A τ).det * (B τ).det) * variableMinor τ id id := by
+  rw [variableMinor_def, familyMvPolynomialSubst_rename, mvPolynomialMinor_eq_det_submatrix,
+    submatrix_id_id, AlgHom.map_det, AlgHom.mapMatrix_apply,
+    mvPolynomialX_map_mvPolynomialSubst, det_mul, det_mul, ← RingHom.mapMatrix_apply,
+    ← RingHom.map_det, ← RingHom.mapMatrix_apply, ← RingHom.map_det, map_mul, map_mul,
+    rename_C, rename_C, map_mul]
+  ring
+
+/-- **Two-sided substitution in a product of full minors**: substituting `X_σ ↦ A σ * X_σ * B σ`
+in every block multiplies `∏ τ, det (X_τ) ^ c τ` by `∏ τ, (det (A τ) * det (B τ)) ^ c τ`. -/
+theorem familyMvPolynomialSubst_prod_variableMinor_pow [Fintype Φ] [Fintype N] [DecidableEq N]
+    (A B : Φ → Matrix N N R) (c : Φ → ℕ) :
+    familyMvPolynomialSubst A B (∏ τ, (variableMinor τ id id : MvPolynomial (Φ × N × N) R) ^ c τ) =
+      C (∏ τ, ((A τ).det * (B τ).det) ^ c τ) * ∏ τ, variableMinor τ id id ^ c τ := by
+  simp only [map_prod, map_pow, familyMvPolynomialSubst_variableMinor_id, mul_pow,
+    Finset.prod_mul_distrib, map_mul]
 
 section Matched
 
