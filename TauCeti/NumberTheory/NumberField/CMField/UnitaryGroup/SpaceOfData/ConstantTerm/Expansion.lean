@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ConstantTerm.ZeroTerm
+import TauCeti.LinearAlgebra.Matrix.Lagrangian
+import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Existence
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Slice
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
@@ -73,16 +75,11 @@ theorem lCoord_mulVec_eq_zero_iff (hdeg : ∀ r r', deg r + deg r' ≠ 0 → V.g
     D.lCoord *ᵥ γ = 0 ↔ γ ∈ nonnegDegreeSubspace E deg := by
   -- `kᴴ J γ = 0` says that `γ` is orthogonal to `Z₊`.
   have h₁ : D.lCoord *ᵥ γ = 0 ↔ ∀ z ∈ posDegreeSubspace E deg, V.gramForm γ z = 0 := by
-    have hz (b : p → E) : V.gramForm γ (D.k *ᵥ b) = star (star b ⬝ᵥ D.lCoord *ᵥ γ) := by
-      rw [← V.star_gramForm, FramedHermitianSpace.gramForm_apply, star_mulVec, ← dotProduct_mulVec,
-        mulVec_mulVec, lCoord_def]
-    rw [← hD]
-    constructor
-    · rintro h _ ⟨b, rfl⟩
-      rw [mulVecLin_apply, hz, h, dotProduct_zero, star_zero]
-    · refine fun h ↦ dotProduct_eq_zero _ fun b ↦ ?_
-      have := h _ ⟨star b, rfl⟩
-      rwa [mulVecLin_apply, hz, star_star, star_eq_zero, dotProduct_comm] at this
+    rw [← hD, lCoord_def, ← mulVecLin_apply, ← LinearMap.mem_ker, ← orthogonalBilin_range_mulVecLin,
+      Submodule.mem_orthogonalBilin]
+    refine forall₂_congr fun z _ ↦ ?_
+    rw [← V.star_gramForm, star_eq_zero, FramedHermitianSpace.gramForm_apply,
+      toLinearMap₂'Aux_star_apply]
   have h₂ := V.forall_gramForm_eq_zero_iff_of_support (γ := γ) (P := {r | deg r < 0})
     (Q := {r | 0 < deg r}) fun r r' h ↦ by
       have := not_imp_comm.1 (hdeg r r') h
@@ -135,8 +132,8 @@ private theorem exists_equiv_constantTerm_eq :
   have hker : nonnegDegreeSubspace E deg = LinearMap.ker D.lCoord.mulVecLin := by
     ext γ
     rw [LinearMap.mem_ker, mulVecLin_apply, D.lCoord_mulVec_eq_zero_iff hdeg hD]
-  have hsurj : Function.Surjective D.lCoord.mulVecLin := fun ξ ↦
-    ⟨D.l *ᵥ ξ, by rw [mulVecLin_apply, mulVec_mulVec, D.lCoord_mul_l, one_mulVec]⟩
+  have hsurj : Function.Surjective D.lCoord.mulVecLin :=
+    mulVec_surjective_iff_exists_right_inverse.2 ⟨D.l, D.lCoord_mul_l⟩
   refine ⟨m, s₀, V₀, D, D.slice W μ θ θ₀, θ₀, ((Submodule.quotEquivOfEq _ _ hker).trans
     (D.lCoord.mulVecLin.quotKerEquivOfSurjective hsurj)).toEquiv, D.isMixedLaw_slice W μ hθ' hθ₀,
     D.hasSum_apply_slice_rationalVectors W μ hθ' h₄ h₇ hθ₀, fun q f ↦ ?_⟩

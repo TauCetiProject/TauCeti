@@ -288,6 +288,15 @@ theorem gramForm_eq_zero_of_forall_apply_eq_zero {x y : ι → E}
     · rw [hx, star_zero, zero_mul]
     · rw [hy, mul_zero, mul_zero]
 
+/-- The rational Gram pairing is nondegenerate. -/
+theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
+  have hd : V.gram.Nondegenerate :=
+    .of_det_ne_zero ((Matrix.isUnit_iff_isUnit_det _).mp V.isUnit_gram).ne_zero
+  refine ⟨fun x hx ↦ ?_, fun y hy ↦ hd.eq_zero_of_ortho' fun z ↦ ?_⟩
+  · have h : star x = 0 := hd.eq_zero_of_ortho fun z ↦ by simpa only [gramForm_apply] using hx z
+    simpa using h
+  · simpa only [gramForm_apply, star_star] using hy (star z)
+
 /-- **Orthogonality to the vectors supported on a set of coordinates.** Suppose `J` pairs the
 coordinates in `P` only with those in `Q`, and those outside `P` only with those outside `Q`. Then a
 vector is orthogonal to all vectors supported on `Q` exactly when it vanishes on `P`. -/
@@ -297,34 +306,23 @@ theorem forall_gramForm_eq_zero_iff_of_support {P Q : Set ι}
   classical
   constructor
   · intro h
-    -- The part `γ'` of `γ` on `P` is orthogonal to every vector, so it vanishes.
-    have hγ' : star (P.indicator γ) ᵥ* V.gram = 0 := dotProduct_eq_zero _ fun z ↦ by
+    -- The part of `γ` on `P` is orthogonal to every vector, so it vanishes.
+    have h0 : P.indicator γ = 0 := V.nondegenerate_gramForm.1 _ fun z ↦ by
       -- Its pairing with `z` is the pairing of `γ` with the part of `z` on `Q`.
       refine Eq.trans ?_ (h (Q.indicator z) (by simp +contextual))
-      rw [← dotProduct_mulVec, ← gramForm_apply, gramForm_eq_sum, gramForm_eq_sum]
+      rw [gramForm_eq_sum, gramForm_eq_sum]
       refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun r' _ ↦ ?_
       by_cases h0 : V.gram r r' = 0
       · simp [h0]
       · by_cases hr : r ∈ P
         · simp [hr, (hPQ r r' h0).1 hr]
         · simp [hr, mt (hPQ r r' h0).2 hr]
-    have h0 : star (P.indicator γ) = 0 :=
-      vecMul_injective_of_isUnit V.isUnit_gram (hγ'.trans (zero_vecMul _).symm)
     intro r hr
-    simpa [hr] using congrFun (star_eq_zero.1 h0) r
+    simpa [hr] using congrFun h0 r
   · refine fun h z hz ↦ V.gramForm_eq_zero_of_forall_apply_eq_zero fun r r' h0 ↦ ?_
     by_cases hr : r ∈ P
     · exact .inl (h r hr)
     · exact .inr (hz r' (mt (hPQ r r' h0).2 hr))
-
-/-- The rational Gram pairing is nondegenerate. -/
-theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
-  have hd : V.gram.Nondegenerate :=
-    .of_det_ne_zero ((Matrix.isUnit_iff_isUnit_det _).mp V.isUnit_gram).ne_zero
-  refine ⟨fun x hx ↦ ?_, fun y hy ↦ hd.eq_zero_of_ortho' fun z ↦ ?_⟩
-  · have h : star x = 0 := hd.eq_zero_of_ortho fun z ↦ by simpa only [gramForm_apply] using hx z
-    simpa using h
-  · simpa only [gramForm_apply, star_star] using hy (star z)
 
 /-- Over any star `E`-algebra `R` in which an invertible matrix `P` transforms `V.gram` to `D`
 (`star P * V.gram.map (algebraMap E R) * P = D`), the Gram pairing in `R` becomes the `D`-pairing
