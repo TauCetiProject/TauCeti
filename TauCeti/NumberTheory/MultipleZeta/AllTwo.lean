@@ -181,14 +181,15 @@ theorem multipleZeta_replicate_two (m : ℕ) :
     multipleZeta (List.replicate m 2) = Real.pi ^ (2 * m) / (2 * m + 1).factorial := by
   set a : ℕ → ℂ := fun m ↦ (multipleZeta (List.replicate m 2) : ℂ)
   set b : ℕ → ℂ := fun m ↦ ((Real.pi ^ (2 * m) / (2 * m + 1).factorial : ℝ) : ℂ)
-  -- Both coefficient sequences are bounded, so both power series have positive radius.
+  -- Both coefficient sequences are bounded, so both power series have radius at least `1`.
   have hra : 0 < (ofScalars ℂ a).radius :=
-    ofScalars_radius_pos_of_bound (Real.exp (2 * (Real.pi ^ 2 / 6))) fun n ↦ by
-      have h := norm_multipleZeta_replicate_two_mul_pow_le n 1
-      simp only [one_pow, mul_one, norm_one] at h
-      exact h.trans (div_le_self (Real.exp_pos _).le (one_le_pow₀ one_le_two))
+    zero_lt_one.trans_le <| one_le_ofScalars_radius_of_bound (Real.exp (2 * (Real.pi ^ 2 / 6)))
+      fun n ↦ by
+        have h := norm_multipleZeta_replicate_two_mul_pow_le n 1
+        simp only [one_pow, mul_one, norm_one] at h
+        exact h.trans (div_le_self (Real.exp_pos _).le (one_le_pow₀ one_le_two))
   have hrb : 0 < (ofScalars ℂ b).radius :=
-    ofScalars_radius_pos_of_bound (Real.exp Real.pi) fun n ↦ by
+    zero_lt_one.trans_le <| one_le_ofScalars_radius_of_bound (Real.exp Real.pi) fun n ↦ by
       rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
       calc Real.pi ^ (2 * n) / ((2 * n + 1).factorial : ℝ)
           ≤ Real.pi ^ (2 * n) / (2 * n).factorial := by gcongr; exact Nat.le_succ _

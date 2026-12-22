@@ -51,10 +51,12 @@ symplectic-form API in `TauCeti.Geometry.Symplectic.Lagrangian.Basic`.
 * `TauCeti.SymplecticForm.isIsotropic_graph_iff`, `isIsotropic_linearEquiv_graph_iff`,
   `IsSymplectomorphism.isLagrangian_graph`, `isLagrangian_graph_iff`, `isLagrangian_diagonal`,
   and `isSymplectic_graph_iff`: the graph API.
-* `TauCeti.SymplecticForm.graphForm` with `graphForm_zero`, `graphForm_add`, `graphForm_neg` and
-  `graphForm_sub`, `isSymm_graphForm_of_isIsotropic`, `graphShear`, `graphShear_symm_apply`,
+* `TauCeti.SymplecticForm.graphForm` with `graphForm_zero`, `graphForm_add`, `graphForm_neg`,
+  `graphForm_sub` and `graphForm_smul`, `apply_add_apply_add_eq_sub`,
+  `isSymm_graphForm_of_isIsotropic`, `graphShear`, `graphShear_symm_apply`,
   `isSymplectomorphism_graphShear`, `map_graphShear`, and
-  `isLagrangian_range_iff_isSymm_graphForm`: graphs over a transverse Lagrangian subspace.
+  `isLagrangian_range_iff_isSymm_graphForm`: graphs over a Lagrangian subspace with an isotropic
+  complement.
 
 The conventions follow McDuff--Salamon, *J-holomorphic Curves and Symplectic Topology*,
 Sections 2.1 and 2.3; graphs over a transverse Lagrangian subspace follow McDuff--Salamon,
@@ -440,6 +442,21 @@ theorem graphForm_neg (C : L →ₗ[ℝ] L') : ω.graphForm (-C) = -ω.graphForm
 theorem graphForm_sub (C D : L →ₗ[ℝ] L') : ω.graphForm (C - D) = ω.graphForm C - ω.graphForm D :=
   LinearMap.ext₂ fun x y ↦ by simp
 
+/-- The form of a scalar multiple of a map is the scalar multiple of its form. -/
+@[simp]
+theorem graphForm_smul (c : ℝ) (C : L →ₗ[ℝ] L') : ω.graphForm (c • C) = c • ω.graphForm C :=
+  LinearMap.ext₂ fun x y ↦ by simp
+
+/-- On `L + L'` with `L` and `L'` isotropic, `ω` only pairs `L` with `L'`:
+`ω (x + y) (x' + y') = ω x y' - ω x' y`. -/
+theorem apply_add_apply_add_eq_sub (hL : ω.IsIsotropic L) (hL' : ω.IsIsotropic L') (x x' : L)
+    (y y' : L') : ω ((x : V) + y) ((x' : V) + y') = ω x y' - ω x' y := by
+  have h₁ : ω x x' = 0 := isIsotropic_iff.1 hL _ x.property _ x'.property
+  have h₂ : ω y y' = 0 := isIsotropic_iff.1 hL' _ y.property _ y'.property
+  have h₃ : ω y x' = -ω x' y := (ω.neg_eq _ _).symm
+  simp only [map_add, LinearMap.add_apply] at h₁ h₂ h₃ ⊢
+  linear_combination h₁ + h₂ + h₃
+
 /-- If the graph `{x + C x}` of a map `C : L → L'` between isotropic subspaces is isotropic, then
 the form `(x, y) ↦ ω x (C y)` of `C` is symmetric. -/
 theorem isSymm_graphForm_of_isIsotropic (hL : ω.IsIsotropic L) (hL' : ω.IsIsotropic L')
@@ -505,15 +522,15 @@ theorem map_graphShear (h : IsCompl L L') (C : L →ₗ[ℝ] L') :
   ext x
   simp [Submodule.projectionOnto_apply_left h]
 
-/-- For transverse Lagrangian subspaces `L` and `L'`, the graph `{x + C x | x ∈ L}` of a linear map
-`C : L → L'` is Lagrangian exactly when the form `(x, y) ↦ ω x (C y)` of `C` is symmetric. -/
+/-- For a Lagrangian subspace `L` with an isotropic complement `L'`, the graph `{x + C x | x ∈ L}`
+of a linear map `C : L → L'` is Lagrangian exactly when the form `(x, y) ↦ ω x (C y)` of `C` is
+symmetric. -/
 theorem isLagrangian_range_iff_isSymm_graphForm (hL : ω.IsLagrangian L)
-    (hL' : ω.IsLagrangian L') (h : IsCompl L L') (C : L →ₗ[ℝ] L') :
+    (hL' : ω.IsIsotropic L') (h : IsCompl L L') (C : L →ₗ[ℝ] L') :
     ω.IsLagrangian (LinearMap.range (L.subtype + L'.subtype ∘ₗ C)) ↔ (ω.graphForm C).IsSymm :=
-  ⟨fun hC ↦ isSymm_graphForm_of_isIsotropic hL.isIsotropic hL'.isIsotropic hC.isIsotropic,
+  ⟨fun hC ↦ isSymm_graphForm_of_isIsotropic hL.isIsotropic hL' hC.isIsotropic,
     fun hC ↦ by
-      rwa [← map_graphShear h C,
-        (isSymplectomorphism_graphShear hL'.isIsotropic h hC).isLagrangian_map_iff]⟩
+      rwa [← map_graphShear h C, (isSymplectomorphism_graphShear hL' h hC).isLagrangian_map_iff]⟩
 
 end TransverseGraph
 

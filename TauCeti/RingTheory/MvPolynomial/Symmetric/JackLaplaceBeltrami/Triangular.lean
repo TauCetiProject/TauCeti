@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
-public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
+public import TauCeti.Combinatorics.Young.Partitions.JackContentSum
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Monomial
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basis
@@ -20,12 +20,17 @@ polynomial `m_λ` of a partition `λ` with at most `N` parts, in `N` variables, 
 `D(α) m_λ = (α n(λ') - n(λ) + (N - 1) |λ|) m_λ + ∑_{μ ◁ λ} c_{λμ} m_μ`,
 
 a combination of `m_λ` and of the `m_μ` with `μ` dominated by `λ`, where `n(λ) = ∑ᵢ i λᵢ` (rows
-numbered from `0`) and `n(λ') = ∑ᵢ (λᵢ choose 2)`. Its diagonal coefficient is written here as
-`α ∑ᵢ (λᵢ choose 2) + ∑ᵢ (N - 1 - i) λᵢ`, summing over the rows `i < N`
-(`TauCeti.Jack.exists_sum_smul_msymm_eq_laplaceBeltrami_msymm`). When `λ` has more than `N` parts,
-`m_λ = 0` in `N` variables, so its coefficient in an expansion of `D(α) m_λ` is not determined.
+numbered from `0`) and `n(λ') = ∑ᵢ (λᵢ choose 2)`
+(`TauCeti.Jack.exists_sum_smul_msymm_eq_laplaceBeltrami_msymm`). The part `α n(λ') - n(λ)` of the
+diagonal coefficient is the `α`-content sum `YoungDiagram.jackContentSum` of the diagram of `λ`.
+When `λ` has more than `N` parts, `m_λ = 0` in `N` variables, so its coefficient in an expansion of
+`D(α) m_λ` is not determined.
+
 This triangularity is the starting point for constructing the Jack polynomials as eigenfunctions
-of `D(α)`.
+of `D(α)`. The diagonal coefficients of two partitions `λ` and `μ` of the same size, `λ` strictly
+dominating `μ`, differ by `a α + b` with positive integers `a` and `b`
+(`Nat.Partition.StrictlyDominates.exists_jackContentSum_eq_add`), so they are distinct whenever no
+such `a α + b` vanishes.
 
 On a monomial `xᵃ`, `D(α)` gives the multiple `α (∑ᵢ (aᵢ choose 2)) xᵃ` of `xᵃ` (which can
 vanish) plus the divided differences `Δᵢⱼ (aᵢ x^(a + eᵢ))` for `i < j`
@@ -53,7 +58,7 @@ gives the diagonal coefficient.
 * I. G. Macdonald, *Symmetric Functions and Hall Polynomials*, 2nd ed., Oxford University Press,
   1995, Chapter VI, §3, Example 3, pp. 319–320: the triangularity of `D(α)` on the `m_λ`.
 * R. P. Stanley, *Some combinatorial properties of Jack symmetric functions*, Adv. Math. 77
-  (1989), 76–115, §3, for the operator `D(α)` and its eigenvalue
+  (1989), 76–115, §3, Theorem 3.1, p. 84, for the operator `D(α)` and its eigenvalue
   `α n(λ') - n(λ) + (N - 1) |λ|`.
 -/
 
@@ -91,12 +96,12 @@ theorem dominates_weightPartition_of_coeff_laplaceBeltrami_msymm_ne_zero (α : R
 
 /-- **The diagonal coefficient of `D(α)` on the monomial symmetric polynomials.** For a partition
 `λ` with at most `N` parts, the coefficient of `D(α) m_λ` in `N` variables at the decreasing
-monomial `x^λ = x₀^{λ₀} x₁^{λ₁} ⋯` is `α ∑ᵢ (λᵢ choose 2) + ∑ᵢ (N - 1 - i) λᵢ`. -/
+monomial `x^λ = x₀^{λ₀} x₁^{λ₁} ⋯` is `α n(λ') - n(λ) + (N - 1) |λ|`, where
+`α n(λ') - n(λ)` is the `α`-content sum `YoungDiagram.jackContentSum` of `λ`. -/
 theorem coeff_rowLenWeight_laplaceBeltrami_msymm {N : ℕ} (α : R) (lam : n.Partition)
     (hlam : lam.parts.card ≤ N) :
     (laplaceBeltrami α (msymm (Fin N) R lam)).coeff (rowLenWeight N (ofPartition lam)) =
-      α * ∑ i : Fin N, (((ofPartition lam).rowLen i).choose 2 : R) +
-        ∑ i : Fin N, ((N - 1 - i : ℕ) * (ofPartition lam).rowLen i : R) := by
+      (ofPartition lam).jackContentSum α + (N - 1) * n := by
   set b := rowLenWeight N (ofPartition lam)
   have hb : b.degree = n := degree_rowLenWeight_ofPartition lam hlam
   have hanti {i j : Fin N} (hij : j ∈ Ioi i) : b j ≤ b i := by
@@ -106,13 +111,18 @@ theorem coeff_rowLenWeight_laplaceBeltrami_msymm {N : ℕ} (α : R) (lam : n.Par
   rw [as_sum (msymm (Fin N) R lam), map_sum, coeff_sum,
     sum_eq_single b (fun a ha hab ↦ ?_) fun hb ↦ by rw [notMem_support_iff.1 hb]; simp,
     hcoeff, coeff_laplaceBeltrami_monomial, ite_eq_left rfl, mul_one]
-  · -- Each pair `i < j` contributes `bᵢ`, because `bⱼ ≤ bᵢ`.
+  · -- Each pair `i < j` contributes `bᵢ`, because `bⱼ ≤ bᵢ`; row `i` has `N - 1 - i` such pairs.
+    have hn : ∑ i : Fin N, ((N : R) - 1) * (ofPartition lam).rowLen i = (N - 1) * n := by
+      rw [← mul_sum, ← Nat.cast_sum, sum_fin_rowLen_ofPartition hlam]
+    rw [jackContentSum_eq_sum_fin _ α ((colLen_zero_ofPartition lam).trans_le hlam), ← hn,
+      sub_add_eq_add_sub, add_sub_assoc, ← sum_sub_distrib]
     congr 1
     · simp only [b, rowLenWeight_apply]
     refine sum_congr rfl fun i _ ↦ ?_
     rw [sum_congr rfl fun j hj ↦ by rw [ite_eq_left ⟨fun _ _ _ ↦ rfl, rfl⟩,
       ite_eq_left ⟨hanti hj, le_rfl⟩, one_mul], sum_const, Fin.card_Ioi, nsmul_eq_mul,
-      rowLenWeight_apply]
+      rowLenWeight_apply, ← sub_mul, Nat.cast_sub (Nat.le_sub_one_of_lt i.isLt),
+      Nat.cast_pred i.pos]
   · -- A different monomial `xᵃ` of `m_λ` would have `(aᵢ, aⱼ) = (bⱼ, bᵢ)` with `bⱼ < bᵢ`, and then
     -- neither range of exponents in the divided difference contains `bᵢ`.
     have hdeg := degree_eq_of_mem_support_msymm R lam ha
@@ -136,13 +146,11 @@ theorem coeff_rowLenWeight_laplaceBeltrami_msymm {N : ℕ} (α : R) (lam : n.Par
 
 /-- **The Laplace–Beltrami operator is triangular on the monomial symmetric polynomials.** In `N`
 variables, `D(α) m_λ = ∑_μ c_μ m_μ` with coefficients `c_μ ∈ R` that vanish unless `λ` dominates
-`μ`, and diagonal coefficient `c_λ = α ∑ᵢ (λᵢ choose 2) + ∑ᵢ (N - 1 - i) λᵢ`, where `λᵢ` is the
-`i`-th largest part of `λ` (zero beyond the number of parts) and `i` runs over `0, …, N - 1`.
-This diagonal coefficient is `α n(λ') - n(λ) + (N - 1) |λ|` when `λ` has at most `N` parts. -/
+`μ`, and diagonal coefficient `c_λ = α n(λ') - n(λ) + (N - 1) |λ|`, where `α n(λ') - n(λ)` is the
+`α`-content sum `YoungDiagram.jackContentSum` of `λ`. -/
 theorem exists_sum_smul_msymm_eq_laplaceBeltrami_msymm {N : ℕ} (α : R) (lam : n.Partition) :
     ∃ c : n.Partition → R, (∀ μ, c μ ≠ 0 → lam.Dominates μ) ∧
-      c lam = α * ∑ i : Fin N, (((ofPartition lam).rowLen i).choose 2 : R) +
-        ∑ i : Fin N, ((N - 1 - i : ℕ) * (ofPartition lam).rowLen i : R) ∧
+      c lam = (ofPartition lam).jackContentSum α + (N - 1) * n ∧
       ∑ μ, c μ • msymm (Fin N) R μ = laplaceBeltrami α (msymm (Fin N) R lam) := by
   classical
   by_cases hlam : lam.parts.card ≤ N
