@@ -9,6 +9,8 @@ public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.UnipotentChar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AlgebraicModularForm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GradedBessel.Levi
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # The unipotent character and equivariant functions on the adelic Bessel group
@@ -46,6 +48,8 @@ with `φ` locally constant and `z ↦ t(ρ(z) w)` continuous for every `w`. Ever
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.besselUnipotentChar_eq_shift`: `ψ_U(g) = ψ(tr(𝔢 g))` in the rational
+  coordinates of `V`.
 * `TauCeti.FramedHermitianSpace.besselUnipotentChar_mul`,
   `TauCeti.FramedHermitianSpace.besselUnipotentChar_eq_one_of_mem_rationalPoints`,
   `TauCeti.FramedHermitianSpace.besselUnipotentChar_besselLeviSection_mul_mul_inv`: the laws of
@@ -74,12 +78,14 @@ the coefficient of an algebraic form; here both are parameters.
 public section
 noncomputable section
 
-open Matrix NumberField TauCeti adelicUnitaryGroup
+open Matrix NumberField TauCeti adelicUnitaryGroup TauCeti.GlobalNumberFields
 open scoped NumberField.AdeleRing
+
+universe u
 
 namespace TauCeti.FramedHermitianSpace
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+variable {E : Type u} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s) {X : Type*} [Fintype X]
   [DecidableEq X] {m : ℕ} {N c : E} (Y : V.gram.Grading X m N c)
 
@@ -176,6 +182,21 @@ theorem besselUnipotentChar_apply (g : adelicUnitaryGroup E s) :
     ← AddChar.map_add_eq_mul]
   -- `simp` does not see through the coercion of `AddMonoidHom.inl` and `AddMonoidHom.inr` here.
   rw [AddMonoidHom.inl_apply, AddMonoidHom.inr_apply, Prod.mk_add_mk, add_zero, zero_add]
+
+/-- `ψ_U(g) = ψ(tr(𝔢 g))`, with `𝔢` the shift of the grading and `g` read in the rational
+coordinates of `V`, without reindexing along the grading. -/
+theorem besselUnipotentChar_eq_shift (g : adelicUnitaryGroup E s) :
+    V.besselUnipotentChar Y ψ g = ψ (matrixProdTracePairing Y.shift (V.rationalCoords g)) := by
+  -- renaming the indices along the grading does not change a trace
+  have key {R : Type u} [CommRing R] (f : E →+* R) (A : Matrix ι ι R) :
+      (gradedShift X m (f N) (f c) * A.submatrix Y.indexEquiv.symm Y.indexEquiv.symm).trace =
+        (Y.shift.map f * A).trace := by
+    rw [← gradedShift_map, ← Y.submatrix_shift, ← submatrix_map, submatrix_mul_equiv,
+      ← reindex_apply, trace_reindex_self]
+  rw [besselUnipotentChar_apply, coe_infiniteGradedCoords, coe_finiteGradedCoords,
+    key (algebraMap E (InfiniteAdeleRing E)), key (algebraMap E 𝔸ᶠ[E]),
+    matrixProdTracePairing_apply, rationalCoords_fst, rationalCoords_snd]
+  simp only [Units.val_mul, coe_units_inv]
 
 /-- `ψ_U(1) = 1`. -/
 @[simp] theorem besselUnipotentChar_one : V.besselUnipotentChar Y ψ 1 = 1 := by
