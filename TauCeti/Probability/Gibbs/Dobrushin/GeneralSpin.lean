@@ -22,7 +22,7 @@ uniqueness with existence for quasilocal specifications. Integrating a bounded m
 function `h` against the single-site kernel `γ_{{i}}` keeps it bounded, measurable and quasilocal
 (`Specification.IsUniformlyQuasilocal.isQuasilocalFun_integral_kernel`), and moves its
 oscillation from `i` to the other sites with weights `c_{ij}`
-(`Specification.siteOscillation_integral_kernel_singleton_le_of_measurable`). The single-site
+(`Specification.siteOscillation_integral_kernel_singleton_le`). The single-site
 kernel only resamples the spin at `i` (`Specification.map_update_kernel_singleton`), so the
 second estimate compares the laws of the spin at `i` under two boundary conditions, which are at
 total variation distance at most `c_{ij}`. For a quasilocal `h` the total oscillation bounds
@@ -32,7 +32,7 @@ measures `μ, ν`, so that they agree on cylinder events.
 
 ## Main results
 
-* `Specification.siteOscillation_integral_kernel_singleton_le_of_measurable`: integrating a
+* `Specification.siteOscillation_integral_kernel_singleton_le`: integrating a
   bounded measurable `h` against `γ_{{i}}` gives oscillations `δ_j ≤ δ_j(h) + c_{ij} δ_i(h)`, and
   `0` at `i`.
 * `Specification.gibbsSet_subsingleton_of_dobrushin`: Dobrushin's uniqueness theorem.
@@ -46,12 +46,11 @@ measures `μ, ν`, so that they agree on cylinder events.
 
 ## Related work
 
-The resampling of a single site, the transfer of oscillation and the preservation of
+The resampling of a single site and the preservation of
 quasilocality under the single-site kernels are adapted from B. Braams, `lean-MSSS`
 (<https://github.com/bjbraams/lean-MSSS>), `MSSS/Lattice/Gibbs/Dobrushin.lean`
-(`map_singleSiteLaw_update`, `siteOscillation_siteMean_le`, `isUniformlyLocal_siteMean`,
-`abs_sub_le_tsum_siteOscillation`), rewritten for the specifications and the total variation
-API of Tau Ceti.
+(`map_singleSiteLaw_update`, `isUniformlyLocal_siteMean`), rewritten for the specifications and
+total variation API of Tau Ceti.
 -/
 
 public section
@@ -71,59 +70,7 @@ namespace Specification
 
 section FullShift
 
-variable (γ : Specification (⊤ : Subshift Γ I S))
-
-/-- **Oscillation under a single-site kernel.** Integrating a bounded measurable `h` against the
-single-site kernel at `i` gives a function whose oscillation at `j` is at most `δ_j(h)` (or `0`
-when `j = i`) plus `c_{ij} δ_i(h)`. -/
-theorem siteOscillation_integral_kernel_singleton_le_of_measurable [DecidableEq I] (i j : I)
-    {h : (⊤ : Subshift Γ I S) → ℝ} (hm : Measurable h) {C : ℝ} (hC : ∀ ω, |h ω| ≤ C) :
-    siteOscillation (fun ω ↦ ∫ η, h η ∂(γ.kernel {i} ω)) j ≤
-      (if j = i then 0 else siteOscillation h j) +
-        dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j * siteOscillation h i := by
-  refine siteOscillation_le fun ω ω' hω ↦ ?_
-  -- `v ω s` is the configuration `ω` with the spin `s` at `i`.
-  set v : (⊤ : Subshift Γ I S) → S → (⊤ : Subshift Γ I S) :=
-    fun ω s ↦ ⟨Function.update ω.val i s, Subshift.mem_top _⟩
-  have hv (ω₁ : (⊤ : Subshift Γ I S)) : Measurable fun η : (⊤ : Subshift Γ I S) ↦
-      h (v ω₁ (η.val i)) :=
-    hm.comp (Subshift.measurable_update_val ω₁ i)
-  have hint (ω₁ ω₂ : (⊤ : Subshift Γ I S)) :
-      Integrable (fun η ↦ h (v ω₁ (η.val i))) (γ.kernel {i} ω₂) :=
-    .of_bound (hv ω₁).aestronglyMeasurable C (ae_of_all _ fun η ↦ hC _)
-  rw [γ.integral_kernel_singleton_eq_integral_update i ω hm,
-    γ.integral_kernel_singleton_eq_integral_update i ω' hm,
-    ← sub_add_sub_cancel _ (∫ η, h (v ω' (η.val i)) ∂γ.kernel {i} ω),
-    ← integral_sub (hint ω ω) (hint ω' ω)]
-  refine (ENNReal.ofReal_le_ofReal (abs_add_le _ _)).trans ?_
-  rw [ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _)]
-  gcongr
-  · -- The configurations `v ω s` and `v ω' s` differ only at `j`, or not at all if `j = i`.
-    rw [← Real.eNorm_eq_ofReal_abs]
-    refine (eNorm_integral_le_lintegral_eNorm _).trans ((lintegral_mono fun η ↦ ?_).trans_eq
-      (by rw [lintegral_const, measure_univ, mul_one]))
-    rw [Real.eNorm_eq_ofReal_abs]
-    split_ifs with hji
-    · subst hji
-      have : v ω (η.val j) = v ω' (η.val j) := Subtype.ext <| funext fun k ↦ by
-        by_cases hk : k = j
-        · simp [v, hk]
-        · simp [v, Function.update_of_ne hk, hω k hk]
-      simp [this]
-    · refine ofReal_abs_sub_le_siteOscillation h fun k hk ↦ ?_
-      by_cases hki : k = i
-      · simp [v, hki]
-      · simp [v, Function.update_of_ne hki, hω k hk]
-  · have hfin : siteOscillation h i ≠ ⊤ :=
-      ne_top_of_le_ne_top ENNReal.ofReal_ne_top (siteOscillation_le_ofReal_two_mul hC i)
-    refine (γ.ofReal_abs_integral_sub_integral_le_dobrushinCoeff_mul hω
-      (g := fun s ↦ h (v ω' s)) (hm.comp (measurable_update ω'.val).subtype_mk)
-      (D := (siteOscillation h i).toReal) fun s t ↦ ?_).trans_eq
-      (by rw [ENNReal.ofReal_toReal hfin])
-    exact (le_abs_self _).trans ((ENNReal.ofReal_le_iff_le_toReal hfin).1
-      (ofReal_abs_sub_le_siteOscillation h fun k hk ↦ by simp [v, Function.update_of_ne hk]))
-
-variable {γ}
+variable {γ : Specification (⊤ : Subshift Γ I S)}
 
 /-- **One sweep of single-site kernels.** Let `α` bound every row sum `∑_j c_{ij}`. For a uniformly
 quasilocal specification on the full shift, a measurable quasilocal `h` bounded by `C`, weights
@@ -171,7 +118,7 @@ private theorem IsUniformlyQuasilocal.exists_sweep [DecidableEq I] (hγ : γ.IsU
         ≤ ∑' j, ((if j = i then 0 else siteOscillation h j) * b j +
             siteOscillation h i * (c j * b j)) := by
           refine tsum_le_tsum fun j ↦ ?_
-          grw [γ.siteOscillation_integral_kernel_singleton_le_of_measurable i j hm hC]
+          grw [γ.siteOscillation_integral_kernel_singleton_le i j hm fun _ ↦ ⟨C, fun _ ↦ hC _⟩]
           rw [add_mul, mul_comm (c j), mul_assoc]
       _ ≤ ∑' j, (if j = i then 0 else siteOscillation h j * b j) + siteOscillation h i * α := by
           rw [tsum_add, ENNReal.tsum_mul_left]

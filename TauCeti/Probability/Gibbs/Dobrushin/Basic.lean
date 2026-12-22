@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Gibbs.Existence
-import TauCeti.Algebra.Order.BigOperators.Sum.TotalVariation
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 
@@ -43,9 +42,9 @@ only at `j`. These estimates are used in `TauCeti.Probability.Gibbs.Dobrushin.Ge
   Press, 2017, Theorem 6.31.
 * H.-O. Georgii, *Gibbs Measures and Phase Transitions*, de Gruyter, 2nd ed., 2011, Theorem 8.7.
 
-The quasilocal oscillation estimate is adapted from B. Braams, `lean-MSSS`
+The quasilocal and single-site oscillation estimates are adapted from B. Braams, `lean-MSSS`
 (<https://github.com/bjbraams/lean-MSSS>), `MSSS/Lattice/Gibbs/Dobrushin.lean`
-(`abs_sub_le_tsum_siteOscillation`).
+(`abs_sub_le_tsum_siteOscillation`, `siteOscillation_siteMean_le`).
 -/
 
 public section
@@ -84,12 +83,6 @@ theorem siteOscillation_le {h : X → ℝ} {j : I} {a : ℝ≥0∞}
     (ha : ∀ ω ω' : X, (∀ k, k ≠ j → ω.val k = ω'.val k) → ENNReal.ofReal |h ω - h ω'| ≤ a) :
     siteOscillation h j ≤ a :=
   iSup₂_le fun ω ω' ↦ iSup_le (ha ω ω')
-
-/-- A function bounded by `C` has oscillation at most `2 C` at every site. -/
-theorem siteOscillation_le_ofReal_two_mul {X : Subshift Γ I S} {h : X → ℝ} {C : ℝ}
-    (hC : ∀ ω, |h ω| ≤ C) (j : I) : siteOscillation h j ≤ ENNReal.ofReal (2 * C) :=
-  siteOscillation_le fun ω ω' _ ↦ ENNReal.ofReal_le_ofReal <|
-    (abs_sub _ _).trans (by linarith [hC ω, hC ω'])
 
 /-- **Changing finitely many coordinates.** Replacing the coordinates of `ω` in a finite set `F`
 by those of `ω'`, one coordinate at a time, changes `h` by at most `∑_{j ∈ F} δ_j(h)`. -/
@@ -296,6 +289,65 @@ theorem ofReal_abs_integral_sub_integral_le_dobrushinCoeff_mul {X : Subshift Γ 
     _ = c * ENNReal.ofReal D := by
         rw [ENNReal.ofReal_mul hD0, ENNReal.ofReal_toReal hc, mul_comm]
 
+/-- **Oscillation under a single-site kernel.** Suppose `h` is measurable and bounded as the spin
+at `i` varies with all other spins fixed. Integrating against the single-site kernel at `i` gives
+oscillation at `j` at most `δ_j(h)` (or `0` when `j = i`) plus `c_{ij} δ_i(h)`. -/
+theorem siteOscillation_integral_kernel_singleton_le [DecidableEq I]
+    (γ : Specification (⊤ : Subshift Γ I S)) (i j : I)
+    {h : (⊤ : Subshift Γ I S) → ℝ} (hm : Measurable h)
+    (hC : ∀ ω : (⊤ : Subshift Γ I S), ∃ C : ℝ, ∀ s,
+      |h ⟨Function.update ω.val i s, Subshift.mem_top _⟩| ≤ C) :
+    siteOscillation (fun ω ↦ ∫ η, h η ∂(γ.kernel {i} ω)) j ≤
+      (if j = i then 0 else siteOscillation h j) +
+        dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j * siteOscillation h i := by
+  refine siteOscillation_le fun ω ω' hω ↦ ?_
+  -- `v ω s` is the configuration `ω` with the spin `s` at `i`.
+  set v : (⊤ : Subshift Γ I S) → S → (⊤ : Subshift Γ I S) :=
+    fun ω s ↦ ⟨Function.update ω.val i s, Subshift.mem_top _⟩
+  have hv (ω₁ : (⊤ : Subshift Γ I S)) : Measurable fun η : (⊤ : Subshift Γ I S) ↦
+      h (v ω₁ (η.val i)) :=
+    hm.comp (Subshift.measurable_update_val ω₁ i)
+  have hint (ω₁ ω₂ : (⊤ : Subshift Γ I S)) :
+      Integrable (fun η ↦ h (v ω₁ (η.val i))) (γ.kernel {i} ω₂) := by
+    obtain ⟨C, hbound⟩ := hC ω₁
+    exact .of_bound (hv ω₁).aestronglyMeasurable C (ae_of_all _ fun η ↦ hbound _)
+  rw [γ.integral_kernel_singleton_eq_integral_update i ω hm,
+    γ.integral_kernel_singleton_eq_integral_update i ω' hm,
+    ← sub_add_sub_cancel _ (∫ η, h (v ω' (η.val i)) ∂γ.kernel {i} ω),
+    ← integral_sub (hint ω ω) (hint ω' ω)]
+  refine (ENNReal.ofReal_le_ofReal (abs_add_le _ _)).trans ?_
+  rw [ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _)]
+  gcongr
+  · -- The configurations `v ω s` and `v ω' s` differ only at `j`, or not at all if `j = i`.
+    rw [← Real.eNorm_eq_ofReal_abs]
+    refine (eNorm_integral_le_lintegral_eNorm _).trans ((lintegral_mono fun η ↦ ?_).trans_eq
+      (by rw [lintegral_const, measure_univ, mul_one]))
+    rw [Real.eNorm_eq_ofReal_abs]
+    split_ifs with hji
+    · subst hji
+      have : v ω (η.val j) = v ω' (η.val j) := Subtype.ext <| funext fun k ↦ by
+        by_cases hk : k = j
+        · simp [v, hk]
+        · simp [v, Function.update_of_ne hk, hω k hk]
+      simp [this]
+    · refine ofReal_abs_sub_le_siteOscillation h fun k hk ↦ ?_
+      by_cases hki : k = i
+      · simp [v, hki]
+      · simp [v, Function.update_of_ne hki, hω k hk]
+  · -- The global oscillation may be infinite even though each single-site range is bounded.
+    obtain ⟨C, hbound⟩ := hC ω'
+    let D := min (siteOscillation h i) (ENNReal.ofReal (2 * C))
+    have hfin : D ≠ ⊤ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top (min_le_right _ _)
+    refine (γ.ofReal_abs_integral_sub_integral_le_dobrushinCoeff_mul hω
+      (g := fun s ↦ h (v ω' s)) (hm.comp (measurable_update ω'.val).subtype_mk)
+      (D := D.toReal) fun s t ↦ ?_).trans ?_
+    · refine (le_abs_self _).trans ((ENNReal.ofReal_le_iff_le_toReal hfin).1 (le_min
+        (ofReal_abs_sub_le_siteOscillation h fun k hk ↦ by simp [v, Function.update_of_ne hk]) ?_))
+      exact ENNReal.ofReal_le_ofReal ((abs_sub _ _).trans
+        ((add_le_add (hbound s) (hbound t)).trans_eq (two_mul C).symm))
+    · rw [ENNReal.ofReal_toReal hfin]
+      exact mul_le_mul_right (min_le_left _ _) _
+
 section SingleSite
 
 variable [Countable I] [DiscreteMeasurableSpace S]
@@ -333,111 +385,6 @@ theorem integral_kernel_singleton [Fintype S] [DecidableEq I] (i : I) (ω : (⊤
   conv_lhs => rw [γ.kernel_singleton_eq_sum i ω, integral_finsetSum_measure fun s _ ↦
     (integrable_dirac eNorm_lt_top).smul_measure (measure_ne_top _ _)]
   simp [integral_smul_measure, integral_dirac]
-
-/-- An average of values `g s` with the weights `γ_{{i}} (σ_i = s | ω)` is bounded by any common
-bound of the `|g s|`. -/
-private theorem ofReal_abs_sum_mul_le [Fintype S] (i : I) (ω : (⊤ : Subshift Γ I S))
-    {g : S → ℝ} {b : ℝ≥0∞}
-    (hg : ∀ s, ENNReal.ofReal |g s| ≤ b) :
-    ENNReal.ofReal |∑ s, (γ.kernel {i} ω {η | η.val i = s}).toReal * g s| ≤ b := by
-  set p := fun s : S ↦ (γ.kernel {i} ω {η | η.val i = s}).toReal
-  have hp : ∑ s, ENNReal.ofReal (p s) = 1 := by
-    simpa [p, ENNReal.ofReal_toReal (measure_ne_top _ _)] using
-      γ.sum_kernel_singleton_apply_eq_one i ω
-  calc ENNReal.ofReal |∑ s, p s * g s|
-      ≤ ENNReal.ofReal (∑ s, p s * |g s|) := by
-        refine ENNReal.ofReal_le_ofReal ((Finset.abs_sum_le_sum_abs _ _).trans_eq ?_)
-        simp [abs_mul, abs_of_nonneg ENNReal.toReal_nonneg, p]
-    _ = ∑ s, ENNReal.ofReal (p s) * ENNReal.ofReal |g s| := by
-        rw [ENNReal.ofReal_sum_of_nonneg fun s _ ↦ mul_nonneg ENNReal.toReal_nonneg
-          (abs_nonneg _)]
-        simp [ENNReal.ofReal_mul ENNReal.toReal_nonneg, p]
-    _ ≤ ∑ s, ENNReal.ofReal (p s) * b := Finset.sum_le_sum fun s _ ↦ by gcongr; exact hg s
-    _ = b := by rw [← Finset.sum_mul, hp, one_mul]
-
-/-- **Total variation bound for single-site kernels.** For boundary conditions `ω, ω'` that differ
-only at `j` and values `f s` that differ by at most `D`, the averages of `f` with the weights
-`γ_{{i}} (σ_i = s | ω)` and `γ_{{i}} (σ_i = s | ω')` differ by at most `c_{ij} D`. -/
-private theorem ofReal_abs_sum_sub_mul_le [Fintype S] {i j : I} {ω ω' : (⊤ : Subshift Γ I S)}
-    (hω : ∀ k, k ≠ j → ω.val k = ω'.val k) {f : S → ℝ} {D : ℝ≥0∞}
-    (hf : ∀ s t, ENNReal.ofReal (f s - f t) ≤ D) :
-    ENNReal.ofReal |∑ s, ((γ.kernel {i} ω {η | η.val i = s}).toReal -
-        (γ.kernel {i} ω' {η | η.val i = s}).toReal) * f s| ≤
-      dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j * D := by
-  cases isEmpty_or_nonempty S
-  · simp
-  set c := dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j
-  have hc : c ≠ ⊤ := ne_top_of_le_ne_top ENNReal.one_ne_top
-    (dobrushinCoeff_le_one (fun Λ ω ↦ inferInstance) i j)
-  have hpq : ∑ s, (γ.kernel {i} ω {η | η.val i = s}).toReal =
-      ∑ s, (γ.kernel {i} ω' {η | η.val i = s}).toReal := by
-    simp only [← ENNReal.toReal_sum fun _ _ ↦ measure_ne_top _ _,
-      sum_kernel_singleton_apply_eq_one]
-  have hA (A : Finset S) : |∑ s ∈ A, (γ.kernel {i} ω {η | η.val i = s}).toReal -
-      ∑ s ∈ A, (γ.kernel {i} ω' {η | η.val i = s}).toReal| ≤ c.toReal := by
-    have := ofReal_abs_sub_le_dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) (i := i) hω
-      (A := (A : Set S)) (A.finite_toSet.measurableSet)
-    simp only [Finset.mem_coe] at this
-    rw [kernel_singleton_apply_setOf_mem, kernel_singleton_apply_setOf_mem,
-      ENNReal.toReal_sum fun s _ ↦ measure_ne_top _ _,
-      ENNReal.toReal_sum fun s _ ↦ measure_ne_top _ _] at this
-    exact (ENNReal.ofReal_le_iff_le_toReal hc).1 this
-  rcases eq_or_ne D ⊤ with rfl | hD
-  · rcases eq_or_ne c 0 with h0 | h0
-    · -- If `c = 0`, the two families of weights agree, and the sum vanishes.
-      have hf' (s t : S) : f s - f t ≤ ∑ u, |f u| + ∑ u, |f u| :=
-        (sub_le_sub (le_abs_self _) (neg_abs_le _)).trans_eq (sub_neg_eq_add _ _) |>.trans
-          (add_le_add (Finset.single_le_sum (fun u _ ↦ abs_nonneg (f u)) (Finset.mem_univ s))
-            (Finset.single_le_sum (fun u _ ↦ abs_nonneg (f u)) (Finset.mem_univ t)))
-      have := abs_sum_sub_mul_le_mul hpq hA hf'
-      rw [h0, ENNReal.toReal_zero, zero_mul, abs_nonpos_iff] at this
-      simp [this]
-    · simp [ENNReal.mul_top h0]
-  refine (ENNReal.ofReal_le_ofReal (abs_sum_sub_mul_le_mul hpq hA fun s t ↦
-    (ENNReal.ofReal_le_iff_le_toReal hD).1 (hf s t))).trans_eq ?_
-  rw [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hc, ENNReal.ofReal_toReal hD]
-
-/-- **Oscillation under a single-site kernel.** Integrating `h` against the single-site kernel at
-`i` gives a function whose oscillation at `j` is at most `δ_j(h)` (or `0` when `j = i`) plus
-`c_{ij} δ_i(h)`. -/
-theorem siteOscillation_integral_kernel_singleton_le [Finite S] [DecidableEq I]
-    (i j : I) (h : (⊤ : Subshift Γ I S) → ℝ) :
-    siteOscillation (fun ω ↦ ∫ η, h η ∂(γ.kernel {i} ω)) j ≤
-      (if j = i then 0 else siteOscillation h j) +
-        dobrushinCoeff (fun Λ ↦ ⇑(γ.kernel Λ)) i j * siteOscillation h i := by
-  have := Fintype.ofFinite S
-  refine siteOscillation_le fun ω ω' hω ↦ ?_
-  have hupd (s : S) (k : I) (hk : k ≠ j) :
-      Function.update ω.val i s k = Function.update ω'.val i s k := by
-    by_cases hki : k = i
-    · subst hki; simp
-    · simp [hki, hω k hk]
-  set p := fun s : S ↦ (γ.kernel {i} ω {η | η.val i = s}).toReal
-  set q := fun s : S ↦ (γ.kernel {i} ω' {η | η.val i = s}).toReal
-  set u := fun s : S ↦ h ⟨Function.update ω.val i s, Subshift.mem_top _⟩
-  set u' := fun s : S ↦ h ⟨Function.update ω'.val i s, Subshift.mem_top _⟩
-  have hsplit : ∑ s, p s * u s - ∑ s, q s * u' s =
-      ∑ s, p s * (u s - u' s) + ∑ s, (p s - q s) * u' s := by
-    simp only [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun s _ ↦ by ring
-  rw [γ.integral_kernel_singleton, γ.integral_kernel_singleton, hsplit]
-  refine (ENNReal.ofReal_le_ofReal (abs_add_le _ _)).trans ?_
-  rw [ENNReal.ofReal_add (abs_nonneg _) (abs_nonneg _)]
-  gcongr
-  · -- The two configurations at each `s` differ only at `j`, or not at all if `j = i`.
-    refine γ.ofReal_abs_sum_mul_le i ω fun s ↦ ?_
-    split_ifs with hji
-    · subst hji
-      have : Function.update ω.val j s = Function.update ω'.val j s := by
-        funext k
-        by_cases hk : k = j
-        · subst hk; simp
-        · exact hupd s k hk
-      simp [u, u', this]
-    · exact ofReal_abs_sub_le_siteOscillation h (hupd s)
-  · exact γ.ofReal_abs_sum_sub_mul_le hω fun s t ↦
-      (ENNReal.ofReal_le_ofReal (le_abs_self _)).trans <|
-        ofReal_abs_sub_le_siteOscillation h fun k hk ↦ by simp [hk]
 
 end SingleSite
 
