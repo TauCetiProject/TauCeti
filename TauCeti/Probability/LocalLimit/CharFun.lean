@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Probability.LocalLimit.MaximalSpan.One
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Basic
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 
 /-!
 # The characteristic function of an integer law of maximal span one
@@ -38,7 +40,9 @@ Throughout, `μ` is a probability measure on `ℤ`.
 * `MeasureTheory.Measure.HasMaximalSpanOne.exists_lt_one_forall_norm_charFun_le`: on a compact
   set of frequencies avoiding `2πℤ`, `|φ|` is at most some `η < 1`;
   `MeasureTheory.Measure.HasMaximalSpanOne.exists_lt_one_forall_norm_charFun_le_of_le_abs`: in
-  particular, for `δ > 0` there is `η < 1` with `|φ(t)| ≤ η` whenever `δ ≤ |t| ≤ π`.
+  particular, for `δ > 0` there is `η < 1` with `|φ(t)| ≤ η` whenever `δ ≤ |t| ≤ π`;
+  `MeasureTheory.Measure.HasMaximalSpanOne.exists_lt_one_eventually_forall_norm_charFun_le_of_tendsto`:
+  the same `η < 1` serves eventually for all laws of a family converging weakly to `μ`.
 
 ## References
 
@@ -48,9 +52,9 @@ Throughout, `μ` is a probability measure on `ℤ`.
 
 public section
 
-open Complex Real
+open Complex Filter Real
 
-open scoped Pointwise
+open scoped Pointwise Topology
 
 namespace MeasureTheory.Measure
 
@@ -135,5 +139,29 @@ theorem HasMaximalSpanOne.exists_lt_one_forall_norm_charFun_le_of_le_abs
     rw [abs_mul, abs_of_pos two_pi_pos] at htπ
     nlinarith [pi_pos]
   exact ⟨η, hη, fun t h₁ h₂ ↦ hle t ⟨h₁, h₂⟩⟩
+
+/-- Let laws `μ i` on `ℤ` converge weakly to a law `ν` of maximal span one. For every `δ > 0`, the
+characteristic functions of the `μ i` are eventually bounded on `δ ≤ |t| ≤ π` by one constant
+`η < 1`. The `μ i` themselves need not have maximal span one. -/
+theorem HasMaximalSpanOne.exists_lt_one_eventually_forall_norm_charFun_le_of_tendsto {ι : Type*}
+    {l : Filter ι} {μ : ι → ProbabilityMeasure ℤ} {ν : ProbabilityMeasure ℤ}
+    (hν : (ν : Measure ℤ).HasMaximalSpanOne) (h : Tendsto μ l (𝓝 ν)) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ η < 1, ∀ᶠ i in l, ∀ t : ℝ, δ ≤ |t| → |t| ≤ π →
+      ‖charFun ((μ i : Measure ℤ).map (Int.cast : ℤ → ℝ)) t‖ ≤ η := by
+  obtain ⟨η, hη, hle⟩ := hν.exists_lt_one_forall_norm_charFun_le_of_le_abs hδ
+  have hcont : Continuous (Int.cast : ℤ → ℝ) := continuous_of_discreteTopology
+  have hunif := (tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact
+    (isCompact_closedBall (0 : ℝ) π)).1 (TauCeti.tendstoLocallyUniformly_charFun
+      (ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ h
+        hcont)).tendstoLocallyUniformlyOn
+  refine ⟨(1 + η) / 2, by linarith, ?_⟩
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hunif ((1 - η) / 2) (by linarith)]
+    with i hi t h₁ h₂
+  have hd := hi t (by simpa [Real.norm_eq_abs] using h₂)
+  rw [dist_comm, dist_eq_norm, ProbabilityMeasure.toMeasure_map,
+    ProbabilityMeasure.toMeasure_map] at hd
+  linarith [norm_le_norm_add_norm_sub'
+    (charFun ((μ i : Measure ℤ).map (Int.cast : ℤ → ℝ)) t)
+    (charFun ((ν : Measure ℤ).map (Int.cast : ℤ → ℝ)) t), hle t h₁ h₂]
 
 end MeasureTheory.Measure

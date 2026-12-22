@@ -11,7 +11,7 @@ import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
-# The second and first absolute moments against the third
+# Moments bounded by the third absolute moment
 
 For a real random variable `X` with a finite third moment on a probability space,
 
@@ -25,10 +25,14 @@ proof: with `m = E|X|`,
 since `E[m² (|X| - m)] = 0`. In Stein's method it turns a bound of the form
 `2 E[X²] E|X| + E|X|³` on a single summand into `3 E|X|³`.
 
+Centring costs at most a constant factor: `E|X - E[X]|³ ≤ 8 E|X|³`. So a bound on third absolute
+moments, uniform over a family of laws, gives one on third absolute central moments.
+
 ## Main results
 
 * `MeasureTheory.MemLp.integral_sq_mul_integral_abs_le_integral_abs_pow_three`:
   `E[X²] · E|X| ≤ E|X|³`.
+* `MeasureTheory.MemLp.integral_abs_sub_integral_pow_three_le`: `E|X - E[X]|³ ≤ 8 E|X|³`.
 -/
 
 public section
@@ -68,5 +72,34 @@ theorem integral_sq_mul_integral_abs_le_integral_abs_pow_three {X : Ω → ℝ} 
   simp only [hexp] at hnonneg
   rw [integral_add (by fun_prop) (by fun_prop), hA, hB] at hnonneg
   nlinarith
+
+/-- For a real random variable with a finite third moment on a probability space, the third
+absolute central moment is controlled by the third absolute moment:
+`E|X - E[X]|³ ≤ 8 E|X|³`. -/
+theorem integral_abs_sub_integral_pow_three_le {X : Ω → ℝ} (hX : MemLp X 3 μ) :
+    ∫ ω, |X ω - ∫ ω', X ω' ∂μ| ^ 3 ∂μ ≤ 8 * ∫ ω, |X ω| ^ 3 ∂μ := by
+  set m := ∫ ω, X ω ∂μ
+  set M := ∫ ω, |X ω| ∂μ
+  have hM : 0 ≤ M := integral_nonneg fun ω => abs_nonneg (X ω)
+  have hmM : |m| ≤ M := abs_integral_le_integral_abs
+  have h1 : Integrable (fun ω => |X ω|) μ := (hX.integrable (by norm_num)).abs
+  have h3 : Integrable (fun ω => |X ω| ^ 3) μ := by
+    simpa only [Real.norm_eq_abs] using hX.integrable_norm_pow' (p := 3)
+  -- `|X - m|³ ≤ (|X| + M)³ ≤ 8 |X|³ + 12 M² (M - |X|)`, and the last term has mean zero.
+  have hpt (ω : Ω) : |X ω - m| ^ 3 ≤ 8 * |X ω| ^ 3 + 12 * M ^ 2 * (M - |X ω|) := by
+    have hle : |X ω - m| ≤ |X ω| + M := (abs_sub _ _).trans (by gcongr)
+    have ha := abs_nonneg (X ω)
+    calc |X ω - m| ^ 3 ≤ (|X ω| + M) ^ 3 := by gcongr
+      _ ≤ _ := by
+        nlinarith [mul_nonneg (add_nonneg ha hM) (sq_nonneg (|X ω| - M)),
+          mul_nonneg ha (sq_nonneg (|X ω| - M)), mul_nonneg hM (sq_nonneg (|X ω| - M))]
+  have hint : Integrable (fun ω => 12 * M ^ 2 * (M - |X ω|)) μ :=
+    ((integrable_const M).sub h1).const_mul _
+  have hzero : ∫ ω, 12 * M ^ 2 * (M - |X ω|) ∂μ = 0 := by
+    rw [integral_const_mul, integral_sub (integrable_const _) h1, integral_const, probReal_univ,
+      one_smul, sub_self, mul_zero]
+  refine (integral_mono_of_nonneg (.of_forall fun ω => by positivity)
+    ((h3.const_mul 8).add hint) (.of_forall hpt)).trans_eq ?_
+  rw [integral_add' (h3.const_mul 8) hint, hzero, add_zero, integral_const_mul]
 
 end MeasureTheory.MemLp

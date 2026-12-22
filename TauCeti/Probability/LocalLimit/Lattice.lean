@@ -69,6 +69,9 @@ bound is at most `(2π)⁻¹ √(2π / M) + √n ηⁿ`, which is eventually as 
 
 ## Main results
 
+* `TauCeti.Probability.abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le`: the error of the
+  normal approximation at a fixed `n` is bounded, uniformly in `k`, by an `L¹` distance between
+  characteristic functions.
 * `TauCeti.Probability.localLimit_lattice`: Gnedenko's local limit theorem for independent
   identically distributed integer summands of maximal span one.
 * `TauCeti.Probability.localLimit_lattice_of_memLp`: its case of a finite second moment.
@@ -130,7 +133,7 @@ private theorem sqrt_mul_measureReal_sum_eq_integral [IsFiniteMeasure P] {X : �
 
 /-- The error of the local approximation at `k` is bounded, independently of `k`, by
 `(2π)⁻¹ ∫ ‖1_{|u| ≤ π√n} χ(u / √n)ⁿ - charFun (gaussianReal 0 v) u‖ du`. -/
-private theorem abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le [IsFiniteMeasure P]
+theorem abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le [IsFiniteMeasure P]
     {X : ℕ → Ω → ℤ} (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
     {m : ℝ} {χ : ℝ → ℂ} (hχ : Continuous χ)
     (hφ : ∀ t, charFun ((P.map (X 0)).map (Int.cast : ℤ → ℝ)) t = cexp (t * m * I) * χ t)
@@ -208,8 +211,9 @@ theorem localLimit_lattice_of_memLp [IsProbabilityMeasure P] (X : ℕ → Ω →
   have hfar' (v : ℝ) (h₁ : δ ≤ |v|) (h₂ : |v| ≤ π) : ‖χ v‖ ≤ η := by
     refine (hfar v h₁ h₂).trans_eq' ?_
     rw [hφ, norm_mul, ← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
-  have hcore := tendsto_integral_norm_indicator_Ioc_pow_sub hχ.measurable
-    (integrable_charFun_gaussianReal 0 hv) hlim hδ hδπ (by positivity) hsmall hη hfar'
+  have hcore := tendsto_integral_norm_indicator_Ioc_pow_sub (χ := fun _ ↦ χ) tendsto_id
+    (fun _ ↦ hχ.measurable) (integrable_charFun_gaussianReal 0 hv) hlim hδ hδπ (by positivity)
+    (.of_forall fun _ ↦ hsmall) hη (.of_forall fun _ ↦ hfar')
   filter_upwards [(hcore.const_mul (2 * π)⁻¹).eventually (ge_mem_nhds (by simpa using hε)),
     eventually_ne_atTop 0] with n hn hn₀ k
   exact (abs_sqrt_mul_measureReal_sum_sub_gaussianPDFReal_le hindep hident hχ hφ hv hn₀ k).trans hn

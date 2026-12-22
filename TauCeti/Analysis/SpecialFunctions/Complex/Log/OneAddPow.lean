@@ -1,0 +1,57 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+
+/-!
+# The limit of `(1 + gᵢ)^Nᵢ` along a filter
+
+Mathlib's `Complex.tendsto_one_add_pow_exp_of_tendsto` states that `(1 + g n)^n → exp t` when
+`n g(n) → t`. Here the exponent `N i` is any natural number tending to infinity along a filter,
+and `g i` need not be a function of `N i`. This is the form needed for triangular arrays, where
+the exponent is the number of summands in a row and `1 + g i` depends on the row.
+
+## Main results
+
+* `Complex.tendsto_one_add_pow_exp_of_tendsto_mul`: if `N i → ∞` and `N i * g i → t`, then
+  `(1 + g i)^N i → exp t`.
+-/
+
+public section
+
+open Filter Asymptotics
+open scoped Topology
+
+/-- If the natural numbers `N i` tend to infinity along a filter and `N i * g i → t` in `ℂ`, then
+`(1 + g i) ^ N i → exp t`. -/
+theorem Complex.tendsto_one_add_pow_exp_of_tendsto_mul {ι : Type*} {l : Filter ι} {N : ι → ℕ}
+    {g : ι → ℂ} {t : ℂ} (hN : Tendsto N l atTop) (hg : Tendsto (fun i ↦ N i * g i) l (𝓝 t)) :
+    Tendsto (fun i ↦ (1 + g i) ^ N i) l (𝓝 (exp t)) := by
+  have hN₀ := hN.eventually_ne_atTop 0
+  have hinv : Tendsto (fun i ↦ ((N i : ℂ))⁻¹) l (𝓝 0) :=
+    tendsto_inv_atTop_nhds_zero_nat.comp hN
+  have hg0 : Tendsto g l (𝓝 0) := by
+    have h := hg.mul hinv
+    rw [mul_zero] at h
+    refine h.congr' (hN₀.mono fun i hi ↦ ?_)
+    field_simp
+  -- `N log (1 + g) - N g = O(N g²)`, and `N g² = (N g)² / N → 0`.
+  have hlog : Tendsto (fun i ↦ N i * (log (1 + g i) - g i)) l (𝓝 0) := by
+    refine ((isBigO_refl (fun i ↦ (N i : ℂ)) l).mul
+      (log_sub_self_isBigO.comp_tendsto hg0)).trans_tendsto ?_
+    have h := (hg.pow 2).mul hinv
+    rw [mul_zero] at h
+    refine h.congr' (hN₀.mono fun i hi ↦ ?_)
+    simp only [Function.comp_apply]
+    field_simp
+  have hsum := (Complex.continuous_exp.tendsto _).comp (hlog.add hg)
+  rw [zero_add] at hsum
+  refine hsum.congr' ?_
+  filter_upwards [hg0.eventually_ne (show (0 : ℂ) ≠ -1 by simp)] with i hi
+  have h1 : 1 + g i ≠ 0 := fun h ↦ hi (by linear_combination h)
+  rw [Function.comp_apply, show (N i : ℂ) * (log (1 + g i) - g i) + N i * g i =
+    N i * log (1 + g i) by ring, exp_natCast_mul, exp_log h1]

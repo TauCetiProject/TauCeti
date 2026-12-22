@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.LocalLimit.Lattice
 import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.Probability.Distributions.Gaussian.Basic
 
 /-!
 # The lattice local limit theorem for real lattice laws of any span
@@ -149,18 +150,9 @@ theorem abs_sqrt_div_mul_measureReal_sum_sub_gaussianPDFReal_eq [IsProbabilityMe
         integral_add (integrable_const _) ((hmem.integrable one_le_two).const_mul h),
         integral_const_mul]
       simp
-    -- The normal density rescales as `n_{h² τ²}(h y) = h⁻¹ n_{τ²}(y)`.
-    have hG (y : ℝ) : gaussianPDFReal 0 (h ^ 2 * Var[fun ω ↦ (Y 0 ω : ℝ); P]).toNNReal (h * y) =
-        h⁻¹ * gaussianPDFReal 0 (Var[fun ω ↦ (Y 0 ω : ℝ); P]).toNNReal y := by
-      rw [gaussianPDFReal_mul hh.ne', mul_zero, abs_of_pos (inv_pos.2 hh)]
-      congr 2
-      ext
-      simp only [NNReal.coe_mul, NNReal.coe_mk, Real.coe_toNNReal _ (variance_nonneg _ _),
-        Real.coe_toNNReal _ (mul_nonneg (sq_nonneg h) (variance_nonneg _ _))]
-      field_simp
     rw [hmean, show ((n * b + h * k - n * (b + h * P[fun ω ↦ (Y 0 ω : ℝ)])) / √(n : ℝ)) =
         h * ((k - n * P[fun ω ↦ (Y 0 ω : ℝ)]) / √(n : ℝ)) by ring,
-      hG, ← mul_sub, abs_mul, abs_of_pos (inv_pos.2 hh)]
+      gaussianPDFReal_zero_toNNReal_sq_mul_mul hh, ← mul_sub, abs_mul, abs_of_pos (inv_pos.2 hh)]
   · rw [variance_of_not_memLp hY₀ hmem]
     simp [abs_mul, abs_of_pos hh]
 

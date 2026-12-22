@@ -40,7 +40,8 @@ needs nothing beyond the definition of `gaussianReal`.
 * `TauCeti.Probability.gaussianPDFReal_eq_gaussianPDFReal_zero_one` — standardization:
   `gaussianPDFReal m v x = φ ((x - m) / √v) / √v` with `φ = gaussianPDFReal 0 1`.
 * `TauCeti.Probability.gaussianPDFReal_mk_sq_mul` — scaling: the density of `N(m, c² v)` at `x`
-  is `gaussianPDFReal 0 v ((x - m) / c) / |c|`.
+  is `gaussianPDFReal 0 v ((x - m) / c) / |c|`; `gaussianPDFReal_zero_toNNReal_sq_mul_mul` is
+  its centred form at `c x`, with a real variance parameter.
 * `TauCeti.Probability.gaussianPDFReal_neg` and `TauCeti.Probability.gaussianPDFReal_zero_neg` —
   reflection `gaussianPDFReal m v (-x) = gaussianPDFReal (-m) v x` and evenness at zero mean.
 * `TauCeti.Probability.antitoneOn_gaussianPDFReal` — the density decreases to the right of the
@@ -137,6 +138,14 @@ theorem gaussianPDFReal_mk_sq_mul {c : ℝ} (hc : c ≠ 0) (m : ℝ) (v : ℝ≥
       gaussianPDFReal 0 v ((x - m) / c) / |c| := by
   rw [div_eq_inv_mul (x - m), gaussianPDFReal_inv_mul hc, gaussianPDFReal_sub]
   simp [abs_ne_zero.2 hc]
+
+/-- Rescaling a centred Gaussian density by `c > 0`: the density of `N(0, c² v)` at `c x` is
+`c⁻¹` times the density of `N(0, v)` at `x`, for a real variance parameter `v` truncated at `0`. -/
+theorem gaussianPDFReal_zero_toNNReal_sq_mul_mul {c : ℝ} (hc : 0 < c) (v x : ℝ) :
+    gaussianPDFReal 0 (c ^ 2 * v).toNNReal (c * x) = c⁻¹ * gaussianPDFReal 0 v.toNNReal x := by
+  rw [Real.toNNReal_mul (sq_nonneg c), Real.toNNReal_of_nonneg (sq_nonneg c),
+    gaussianPDFReal_mk_sq_mul hc.ne', sub_zero, mul_div_cancel_left₀ _ hc.ne', abs_of_pos hc,
+    div_eq_inv_mul]
 
 /-- Negating the argument of `gaussianPDFReal` negates the mean parameter. -/
 theorem gaussianPDFReal_neg (m : ℝ) (v : ℝ≥0) (x : ℝ) :

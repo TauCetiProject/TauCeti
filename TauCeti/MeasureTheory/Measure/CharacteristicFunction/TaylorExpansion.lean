@@ -47,6 +47,9 @@ third absolute central moments makes this expansion uniform over the rows of a t
 * `MeasureTheory.MemLp.norm_charFun_mul_exp_neg_sub_le_cube`: for a probability law with a
   finite third moment, removing the mean phase leaves `1 - t² Var[X] / 2` with error at most
   `|t|³ E|X - E[X]|³ / 6` for every real `t`.
+* `MeasureTheory.MemLp.norm_charFun_le_exp_of_cube`: for a probability law with a finite third
+  moment, `‖φ(t)‖ ≤ exp (-Var[X] t² / 4)` on an explicit window around `0` that depends only on
+  the variance and the third absolute central moment.
 * `MeasureTheory.hasDerivAt_charFun_zero`: for a law on `ℝ` with a first moment, `φ'(0)` is `I`
   times the mean.
 * `MeasureTheory.deriv_deriv_charFun`: for a law on `ℝ` with a second moment,
@@ -177,6 +180,33 @@ theorem MemLp.norm_charFun_mul_exp_neg_sub_le_cube {μ : Measure ℝ} [IsProbabi
     rw [integral_map hm (by fun_prop)]
   rw [← hchar, ← hvar, ← hthird]
   exact hν.norm_charFun_sub_le_cube hmean t
+
+/-- **An explicit Gaussian bound near `0`.** For a probability law `μ` on `ℝ` with a finite third
+moment and variance `σ²`, the characteristic function satisfies `‖φ(t)‖ ≤ exp (-σ² t² / 4)`
+as soon as `σ² t² ≤ 2` and `|t|` times the third absolute central moment is at most `3 σ² / 2`.
+The window depends on `μ` only through these two moments. -/
+theorem MemLp.norm_charFun_le_exp_of_cube {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : MemLp id 3 μ) {t : ℝ} (ht : t ^ 2 * Var[id; μ] ≤ 2)
+    (ht' : |t| * ∫ x, |x - ∫ y, y ∂μ| ^ 3 ∂μ ≤ 3 / 2 * Var[id; μ]) :
+    ‖charFun μ t‖ ≤ Real.exp (-(Var[id; μ] / 4) * t ^ 2) := by
+  set V := Var[id; μ]
+  set M := ∫ x, |x - ∫ y, y ∂μ| ^ 3 ∂μ
+  have h := hμ.norm_charFun_mul_exp_neg_sub_le_cube t
+  set z := cexp (-(t * ∫ x, x ∂μ) * I)
+  have hz : ‖charFun μ t * z‖ = ‖charFun μ t‖ := by
+    rw [norm_mul, show z = cexp ((-(t * ∫ x, x ∂μ) : ℝ) * I) by simp [z],
+      norm_exp_ofReal_mul_I, mul_one]
+  have hquad : ‖(1 - t ^ 2 * V / 2 : ℂ)‖ = 1 - t ^ 2 * V / 2 := by
+    rw [show (1 - t ^ 2 * V / 2 : ℂ) = ((1 - t ^ 2 * V / 2 : ℝ) : ℂ) by push_cast; ring]
+    exact Complex.norm_of_nonneg (by linarith)
+  have hcube : |t| ^ 3 * M / 6 ≤ t ^ 2 * V / 4 := by
+    rw [← sq_abs t]
+    nlinarith [mul_le_mul_of_nonneg_left ht' (sq_nonneg |t|)]
+  calc ‖charFun μ t‖ = ‖charFun μ t * z‖ := hz.symm
+    _ ≤ ‖(1 - t ^ 2 * V / 2 : ℂ)‖ + ‖charFun μ t * z - (1 - t ^ 2 * V / 2)‖ :=
+      norm_le_norm_add_norm_sub' _ _
+    _ ≤ -(V / 4) * t ^ 2 + 1 := by rw [hquad]; linarith
+    _ ≤ Real.exp (-(V / 4) * t ^ 2) := Real.add_one_le_exp _
 
 /-- The characteristic function of a finite measure `μ` on `ℝ` with integrable identity has
 derivative `I * ∫ x, x ∂μ` at `0`. -/
