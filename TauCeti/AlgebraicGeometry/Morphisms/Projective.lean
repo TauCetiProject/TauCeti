@@ -28,7 +28,8 @@ immersion over the base into the projective bundle of a finite-type module is pr
 (`IsProjective.of_isImmersion`), since the immersion is then closed. Over a quasi-compact
 quasi-separated base, a relatively ample line bundle provides such an immersion, so a proper
 morphism with a relatively ample line bundle is projective (`IsProjective.of_isRelativelyAmple`,
-proved with the line-bundle machinery in `TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap`).
+proved with the line-bundle machinery in
+`TauCeti.AlgebraicGeometry.LineBundle.ProjectiveMap.RelativelyAmple`).
 
 The positive twists `𝒪(n)` of the projective bundle of a finite-type module are relatively ample
 for its projection (`projectiveBundle.isRelativelyAmple_twistingSheaf`), so the pullback of `𝒪(1)`
