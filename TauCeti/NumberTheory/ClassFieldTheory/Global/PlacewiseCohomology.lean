@@ -6,12 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.SIdeles
-public import TauCeti.NumberTheory.ClassFieldTheory.Global.Semilocal.Units
 public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basic
 public import TauCeti.RepresentationTheory.Homological.TateCohomology.DirectedUnion
-public import TauCeti.RepresentationTheory.Homological.TateCohomology.Pi
 import TauCeti.Data.DFinsupp.Basic
-import TauCeti.RepresentationTheory.Homological.TateCohomology.Functoriality
 
 /-!
 # The cohomology of the ideles, place by place
