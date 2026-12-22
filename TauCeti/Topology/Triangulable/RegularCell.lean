@@ -92,8 +92,8 @@ namespace TauCeti
 
 /-- A **regular cell decomposition** of a space `X`, with cells indexed by a partial order `P`. The
 closed cell `p` is the image of the closed unit ball of the real normed space `E p` under a
-continuous injective map; the open cells are disjoint, the boundary sphere of the cell `p` is carried onto the
-union of the closed cells `q < p`, and the closed cells cover `X`. -/
+continuous injective map; the open cells are disjoint, the boundary sphere of the cell `p` is
+carried onto the union of the closed cells `q < p`, and the closed cells cover `X`. -/
 @[ext]
 structure RegularCellDecomposition (P : Type*) [PartialOrder P] (E : P → Type*)
     [∀ p, NormedAddCommGroup (E p)] [∀ p, NormedSpace ℝ (E p)]
