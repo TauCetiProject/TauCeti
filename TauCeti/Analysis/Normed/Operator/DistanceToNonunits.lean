@@ -78,9 +78,15 @@ theorem isGLB_norm_of_not_isUnit_add [CompleteSpace E] [Nontrivial E] (hA : IsUn
   linarith
 
 /-- In finite dimension, the greatest lower bound `‖A⁻¹‖⁻¹` of the norms of the perturbations
-`Δ` of an invertible operator `A` that make `A + Δ` non-invertible is attained. -/
-theorem isLeast_norm_of_not_isUnit_add [FiniteDimensional 𝕜 E] [Nontrivial E] (hA : IsUnit A) :
+`Δ` of an invertible operator `A` that make `A + Δ` non-invertible is attained. For `A` not
+invertible, `Ring.inverse A = 0` (`Ring.inverse_non_unit`) and the least norm `0` is attained at
+`Δ = 0`. -/
+theorem isLeast_norm_of_not_isUnit_add [FiniteDimensional 𝕜 E] [Nontrivial E] :
     IsLeast ((‖·‖) '' {Δ : E →L[𝕜] E | ¬IsUnit (A + Δ)}) ‖Ring.inverse A‖⁻¹ := by
+  by_cases hA : IsUnit A
+  swap
+  · rw [Ring.inverse_non_unit A hA, norm_zero, inv_zero]
+    exact ⟨⟨0, by simpa using hA, norm_zero⟩, by rintro _ ⟨Δ, -, rfl⟩; exact norm_nonneg Δ⟩
   have := FiniteDimensional.completeSpace 𝕜 E
   have := FiniteDimensional.proper_rclike 𝕜 (E →L[𝕜] E)
   set S := {Δ : E →L[𝕜] E | ¬IsUnit (A + Δ)}

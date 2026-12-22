@@ -316,11 +316,15 @@ theorem ContinuousLinearMap.eq_zero_of_mem_topologicalClosure_iSup_of_norming
     [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     (ψ : E →L[𝕜] F) {M : ℕ → Submodule 𝕜 (E →L[𝕜] F)} (hM : Monotone M)
-    {t : ℕ → Set E} {A : ℝ} (hA : 0 ≤ A)
+    {t : ℕ → Set E} {A : ℝ}
     (ht : ∀ n x, x ∈ t n → ‖x‖ ≤ 1)
     (hnorm : ∀ n g, g ∈ M n → ∃ x ∈ t n, ‖g‖ ≤ A * ‖g x‖)
     (hψ : ψ ∈ (⨆ n, M n).topologicalClosure)
     (hzero : ∀ n x, x ∈ t n → ψ x = 0) : ψ = 0 := by
+  -- The bound `hnorm` also holds with `|A|` in place of `A`.
+  wlog hA : 0 ≤ A generalizing A
+  · exact this (A := |A|) (fun n g hg ↦ (hnorm n g hg).imp fun x hx ↦ ⟨hx.1, hx.2.trans
+      (mul_le_mul_of_nonneg_right (le_abs_self A) (norm_nonneg _))⟩) (abs_nonneg A)
   have hclosed : IsClosed {g : E →L[𝕜] F | ‖g‖ ≤ A * ‖g - ψ‖} :=
     isClosed_le continuous_norm (continuous_const.mul (continuous_id.sub continuous_const).norm)
   have hbound : (⨆ n, M n : Submodule 𝕜 _) ≤

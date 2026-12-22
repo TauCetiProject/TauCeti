@@ -212,7 +212,7 @@ This makes a priori estimates with a large zero-order shift, such as
 continuity: the threshold depends on the operator, but near each `t` the change of operator is
 absorbed by the highest-order term `D i`, uniformly in `μ`. -/
 theorem exists_forall_mem_Icc_le_two_mul_of_forall_mem_Icc {ι : Type*} {X : ℝ → ι → ℝ}
-    {D : ι → ℝ} {F : ℝ → ℝ → ι → ℝ} {C K : ℝ} (hC : 0 ≤ C) (hK : 0 ≤ K) (hD : ∀ i, 0 ≤ D i)
+    {D : ι → ℝ} {F : ℝ → ℝ → ι → ℝ} {C K : ℝ} (hD : ∀ i, 0 ≤ D i)
     (hDX : ∀ μ, 0 ≤ μ → ∀ i, D i ≤ X μ i)
     (hF : ∀ s t μ i, F t μ i ≤ F s μ i + K * |t - s| * D i)
     (h : ∀ t ∈ Icc (0 : ℝ) 1, ∃ lam₀ : ℝ, ∀ μ, lam₀ ≤ μ → ∀ i, X μ i ≤ C * F t μ i) :
@@ -224,27 +224,39 @@ theorem exists_forall_mem_Icc_le_two_mul_of_forall_mem_Icc {ι : Type*} {X : ℝ
       (fun ht => h₁ t ht μ ((le_max_left _ _).trans hμ))
       (fun ht => h₂ t ht μ ((le_max_right _ _).trans hμ))⟩) fun t ht => ?_
   obtain ⟨lam₀, hlam₀⟩ := h t ht
-  -- Within `1 / (2 (C K + 1))` of `t`, the change of `F` is absorbed by the term `D i ≤ X μ i`.
-  set ε := (2 * (C * K + 1))⁻¹ with hε
+  have hFts (s μ : ℝ) (i : ι) : |F t μ i - F s μ i| ≤ |K| * |t - s| * D i := by
+    have hK : K * |t - s| * D i ≤ |K| * |t - s| * D i := by
+      have := hD i
+      gcongr
+      exact le_abs_self K
+    have h₁ := hF s t μ i
+    have h₂ := hF t s μ i
+    rw [abs_sub_comm s t] at h₂
+    exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
+  -- Within `1 / (2 (|C| |K| + 1))` of `t`, the change of `F` is absorbed by the term
+  -- `D i ≤ X μ i`.
+  set ε := (2 * (|C| * |K| + 1))⁻¹ with hε
   have hε0 : 0 < ε := by positivity
-  have hCKε : C * K * ε ≤ 1 / 2 := by
+  have hCKε : |C| * |K| * ε ≤ 1 / 2 := by
     rw [hε, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
-    nlinarith [mul_nonneg hC hK]
+    linarith
   refine ⟨Metric.ball t ε, mem_nhdsWithin_of_mem_nhds (Metric.ball_mem_nhds t hε0), max lam₀ 0,
     fun s hs μ hμ i => ?_⟩
   have hDX' := hDX μ ((le_max_right _ _).trans hμ) i
   have hst : |t - s| ≤ ε := by
     rw [abs_sub_comm]
     exact (Metric.mem_ball.1 hs).le
-  have hX := (hlam₀ μ ((le_max_left _ _).trans hμ) i).trans
-    (mul_le_mul_of_nonneg_left (hF s t μ i) hC)
-  have hsmall : C * (K * |t - s| * D i) ≤ X μ i / 2 := by
-    calc C * (K * |t - s| * D i)
-        ≤ C * (K * ε * X μ i) := mul_le_mul_of_nonneg_left
-          (mul_le_mul (mul_le_mul_of_nonneg_left hst hK) hDX' (hD i) (by positivity)) hC
-      _ = C * K * ε * X μ i := by ring
+  have hX := hlam₀ μ ((le_max_left _ _).trans hμ) i
+  have hsmall : C * (F t μ i - F s μ i) ≤ X μ i / 2 := by
+    calc C * (F t μ i - F s μ i)
+        ≤ |C| * |F t μ i - F s μ i| := (le_abs_self _).trans_eq (abs_mul _ _)
+      _ ≤ |C| * (|K| * ε * X μ i) := mul_le_mul_of_nonneg_left ((hFts s μ i).trans
+          (mul_le_mul (mul_le_mul_of_nonneg_left hst (abs_nonneg K)) hDX' (hD i) (by positivity)))
+          (abs_nonneg C)
+      _ = |C| * |K| * ε * X μ i := by ring
       _ ≤ 1 / 2 * X μ i := mul_le_mul_of_nonneg_right hCKε ((hD i).trans hDX')
       _ = X μ i / 2 := by ring
+  rw [mul_sub] at hsmall
   linarith
 
 end TauCeti
