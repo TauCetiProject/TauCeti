@@ -15,12 +15,12 @@ public import TauCeti.RingTheory.DeltaRing.WittVector
 # Checks for `δ`-rings and Witt vectors
 
 Checks for the cofree `δ`-ring `W(R)` (`TauCeti.instDeltaRingWittVector` and
-`TauCeti.WittVector.deltaLift`), over rings with `p`-torsion:
+`TauCeti.WittVector.deltaLift`), over coefficient rings both with and without `p`-torsion:
 
 * at `p = 2`, in `W(𝔽₂)`, `δ (V 1)` has zeroth coordinate `1`, although `p = 0` in `𝔽₂`;
-* for `ℤ` with its unique `δ`-structure, every ghost component of `w(n)` is `n`, where
-  `w : ℤ → W(ℤ)` is the unit of the cofree `δ`-ring;
-* at `p = 2`, `w(2)` is not the Teichmüller representative `[2]`: its first coordinate is
+* for the `p`-torsion-free ring `ℤ` with its unique `δ`-structure, every ghost component of
+  `w(n)` is `n`, where `w : ℤ → W(ℤ)` is the unit of the cofree `δ`-ring;
+* at `p = 2`, over `ℤ`, `w(2)` is not the Teichmüller representative `[2]`: its first coordinate is
   `δ 2 = -1`.
 
 Checks for `TauCeti.instUniqueDeltaRingWittVector` (Bhatt and Scholze, Corollary 2.31):

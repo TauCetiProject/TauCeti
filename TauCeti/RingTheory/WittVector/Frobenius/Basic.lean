@@ -14,6 +14,7 @@ public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 import Mathlib.LinearAlgebra.SModEq.Pow
 import TauCeti.RingTheory.MvPolynomial.Expand
 import TauCeti.RingTheory.WittVector.Dwork
+import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Ramified.PTypical
 
 /-!
@@ -229,13 +230,13 @@ vector `(X₀, X₁, …)` then specialises to every Witt vector. -/
 theorem isFrobeniusLift_frobenius (R : Type*) [CommRing R] :
     TauCeti.DeltaRing.IsFrobeniusLift p (frobenius : WittVector p R →+* WittVector p R) := by
   refine ⟨fun x ↦ ?_⟩
-  let g : MvPolynomial ℕ ℤ →+* R := eval₂Hom (Int.castRingHom R) x.coeff
   obtain ⟨y, hy⟩ := natCast_dvd_frobenius_sub_pow_of_mem_nonZeroDivisors
     (mem_nonZeroDivisors_of_ne_zero (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero))
     (expand p : MvPolynomial ℕ ℤ →ₐ[ℤ] MvPolynomial ℕ ℤ).toRingHom
     (MvPolynomial.natCast_dvd_expand_sub_pow p) (mk p X)
-  have hx : map g (mk p X) = x := ext fun n ↦ by simp [g]
-  exact ⟨map g y, by rw [← hx, ← map_frobenius, ← map_pow, ← map_sub, hy, map_mul, map_natCast]⟩
+  refine ⟨map (eval₂Hom (Int.castRingHom R) x.coeff) y, ?_⟩
+  rw [← map_eval₂Hom_mk_X x, ← map_frobenius, ← map_pow, ← map_sub, hy, map_mul, map_natCast,
+    map_eval₂Hom_mk_X]
 
 /-- The Witt vector Frobenius carries every Witt vector `x` into the ideal `(p, x)`, as does every
 Frobenius lift (`TauCeti.DeltaRing.IsFrobeniusLift.mem_span_natCast_self`). -/

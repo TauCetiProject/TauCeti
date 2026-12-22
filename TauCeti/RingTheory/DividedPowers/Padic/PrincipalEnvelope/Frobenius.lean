@@ -13,9 +13,10 @@ import TauCeti.NumberTheory.Padics.FractionField
 # Frobenius on the principal Fontaine envelope
 
 A Frobenius lift on a `ℤ_[p]`-algebra extends to its principal envelope. In particular,
-for a commutative ring `S` and `ξ ∈ W(S)`, Witt Frobenius extends to an endomorphism of the
-explicit principal envelope and continuously to its ordinary `p`-adic completion. For Fontaine
-data, where `S` is perfect of characteristic `p`, this supplies Frobenius on `A_cris`.
+for a commutative ring `S` such that `W(S)` is equipped with a `ℤ_[p]`-algebra structure, and
+`ξ ∈ W(S)`, Witt Frobenius extends to an endomorphism of the explicit principal envelope and
+continuously to its ordinary `p`-adic completion. For Fontaine data, where `S` is perfect of
+characteristic `p`, this supplies Frobenius on `A_cris`.
 
 The key estimate is `φ(ξ) ∈ pD`: Witt Frobenius satisfies `φ(ξ) ≡ ξ^p mod p`, and
 `ξ^p = p! γ_p(ξ)` in the envelope. Consequently Frobenius sends the entire

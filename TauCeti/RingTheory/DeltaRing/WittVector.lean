@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Supported
 public import Mathlib.RingTheory.WittVector.Frobenius
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.DeltaRing.Distinguished
@@ -13,11 +14,12 @@ public import TauCeti.RingTheory.WittVector.Primitive.Basic
 public import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 public import TauCeti.RingTheory.WittVector.Units
 
-import Mathlib.Algebra.MvPolynomial.Supported
+import TauCeti.Algebra.Regular.NatCast
 import TauCeti.RingTheory.DeltaRing.Free
 import TauCeti.RingTheory.WittVector.AdicLift
 import TauCeti.RingTheory.WittVector.Dwork
 import TauCeti.RingTheory.WittVector.MapEquiv
+import TauCeti.RingTheory.WittVector.Ramified.PTypical
 
 /-!
 # Witt vectors are the cofree `δ`-rings
@@ -29,12 +31,15 @@ Fix a prime `p`. For every commutative ring `R`, possibly with `p`-torsion, the 
 (`WittVector.isFrobeniusLift_frobenius`), so it determines `δ` of the universal Witt vector
 `u = (X₀, X₁, …)`; then `δ x` is the image of `δ u` under the coefficient map `ℤ[X₀, X₁, …] → R`
 sending `Xₙ` to `xₙ`. In other words the coordinates of `δ x` are universal integer polynomials in
-the coordinates of `x`; no division by `p` happens in `R`. Coefficient maps `W(f)` are `δ`-maps
-(`TauCeti.WittVector.isDeltaMap_map`).
+the coordinates of `x` (`WittVector.coeff_delta_eq_aeval`, `TauCeti.WittVector.delta_isPoly`); no
+division by `p` happens in `R`. Coefficient maps `W(f)` are `δ`-maps
+(`TauCeti.WittVector.isDeltaMap_map`), and Teichmüller representatives have `δ [x] = 0`
+(`TauCeti.delta_teichmuller_wittVector`).
 
-The coordinates of `δ x` are triangular: `(δ x)₀ = x₁` (`TauCeti.coeff_zero_delta_wittVector`),
-and `(δ x)ₙ - xₙ₊₁` only depends on `x₀, …, xₙ`
-(`TauCeti.WittVector.coeff_delta_sub_coeff_succ_congr`), as one sees on ghost components of the
+The coordinates of `δ x` are triangular: `(δ x)₀ = x₁` (`WittVector.coeff_zero_delta`), and
+`(δ x)ₙ - xₙ₊₁` only depends on `x₀, …, xₙ`
+(`TauCeti.WittVector.coeff_delta_mk_X_sub_mem_supported`,
+`TauCeti.WittVector.coeff_delta_sub_coeff_succ_congr`), as one sees on ghost components of the
 universal Witt vector. Hence a Witt vector is determined by the zeroth coordinates of its iterates
 under `δ` (`TauCeti.WittVector.eq_of_forall_coeff_zero_iterate_delta`).
 
@@ -48,12 +53,13 @@ ghost component `φⁿ x`. To construct it, write `A` as a quotient of the free 
 on the kernel of `F → A`, since the zeroth coordinates of the iterated `δ` of the image of a
 kernel element vanish.
 
-For a perfect ring `k` of characteristic `p`, the `δ`-ring `W(k)` is perfect, and comparing
-first Witt coordinates, an element of `W(k)` is distinguished as an element of a `δ`-ring
-(`δ x` a unit) exactly when its first Witt coordinate is a unit, the notion
-`WittVector.IsDistinguished` used for Fontaine's map. As the first Witt coordinate is the `p`-th
-power of the first Teichmüller coordinate, `x` is distinguished exactly when the coefficient `a₁`
-of its Teichmüller expansion `x = ∑ᵢ [aᵢ] pⁱ` is a unit (Bhatt and Scholze, Lemma 2.33).
+For a commutative ring `k` of characteristic `p`, comparing first Witt coordinates, an element of
+`W(k)` is distinguished as an element of a `δ`-ring (`δ x` a unit) exactly when its first Witt
+coordinate is a unit, the notion `WittVector.IsDistinguished` used for Fontaine's map
+(`WittVector.deltaRing_isDistinguished_iff`). If moreover `k` is perfect, the `δ`-ring `W(k)` is
+perfect, and as the first Witt coordinate is the `p`-th power of the first Teichmüller coordinate,
+`x` is distinguished exactly when the coefficient `a₁` of its Teichmüller expansion
+`x = ∑ᵢ [aᵢ] pⁱ` is a unit (Bhatt and Scholze, Lemma 2.33).
 
 This `δ`-structure on `W(k)` is the only one. Ring homomorphisms out of `W(k)` into a `p`-adically
 separated ring are determined modulo `p` (`TauCeti.WittVector.eq_of_mk_comp_eq`), and every
@@ -69,22 +75,27 @@ to a `p`-torsion-free, `p`-adically separated `δ`-ring intertwines the Frobeniu
 * `TauCeti.frobenius_wittVector`: its Frobenius lift is the Witt vector Frobenius.
 * `TauCeti.WittVector.map_delta`, `TauCeti.WittVector.isDeltaMap_map`: coefficient maps `W(f)` are
   `δ`-maps.
-* `TauCeti.coeff_zero_delta_wittVector`: the zeroth Witt coordinate of `δ x` is the first Witt
-  coordinate `x₁` of `x`.
-* `TauCeti.WittVector.coeff_delta_sub_coeff_succ_congr`: `(δ x)ₙ - xₙ₊₁` only depends on
-  `x₀, …, xₙ`.
+* `WittVector.coeff_delta_eq_aeval`, `TauCeti.WittVector.delta_isPoly`: the coordinates of `δ x`
+  are universal integer polynomials in those of `x`.
+* `WittVector.coeff_zero_delta`: the zeroth Witt coordinate of `δ x` is the first Witt coordinate
+  `x₁` of `x`.
+* `TauCeti.delta_teichmuller_wittVector`: Teichmüller representatives have `δ [x] = 0` in `W(R)`.
+* `TauCeti.WittVector.coeff_delta_mk_X_sub_mem_supported`,
+  `TauCeti.WittVector.coeff_delta_sub_coeff_succ_congr`: `(δ x)ₙ - xₙ₊₁` is an integer polynomial
+  in `x₀, …, xₙ`, so only depends on `x₀, …, xₙ`.
 * `TauCeti.WittVector.eq_of_forall_coeff_zero_iterate_delta`: a Witt vector is determined by the
   zeroth coordinates of its iterates under `δ`.
 * `TauCeti.DeltaRing.toWittVector`: the `δ`-map `A → W(A)` lifting the identity, with
   `TauCeti.DeltaRing.coeff_zero_toWittVector`, `TauCeti.DeltaRing.coeff_one_toWittVector` and
-  `TauCeti.DeltaRing.ghostComponent_toWittVector`.
+  `TauCeti.DeltaRing.ghostComponent_toWittVector`; `TauCeti.DeltaRing.IsDeltaMap.map_toWittVector`:
+  it is natural for `δ`-maps.
 * `TauCeti.WittVector.deltaLift`: the universal property of the cofree `δ`-ring `W(R)`,
   `(A →+* R) ≃` the `δ`-maps `A → W(R)`; `TauCeti.WittVector.isDeltaMap_ext`: `δ`-maps into
-  `W(R)` with the same zeroth coordinate are equal.
+  `W(R)` with the same zeroth coordinate are equal; `WittVector.map_constantCoeff_toWittVector`:
+  the counit triangle.
+* `WittVector.deltaRing_isDistinguished_iff`: the two notions of distinguished Witt vectors agree,
+  over a ring of characteristic `p`.
 * `TauCeti.isPerfect_wittVector`: `W(k)` is perfect for `k` perfect of characteristic `p`.
-* `TauCeti.delta_teichmuller_wittVector`: Teichmüller representatives have `δ [x] = 0` in `W(k)`.
-* `TauCeti.DeltaRing.isDistinguished_iff_isDistinguished_wittVector`: the two notions of
-  distinguished Witt vectors agree.
 * `TauCeti.DeltaRing.isDistinguished_iff_isUnit_teichmullerCoeff_one`: `x` is distinguished
   exactly when its first Teichmüller coordinate `a₁` is a unit.
 * `TauCeti.WittVector.eq_frobenius_of_isFrobeniusLift`, `TauCeti.frobenius_wittVector_eq`: every
@@ -126,59 +137,8 @@ namespace WittVector
 
 open _root_.WittVector
 
-/-- `p` is a nonzerodivisor of a polynomial ring over `ℤ`. -/
-private theorem natCast_mem_nonZeroDivisors_mvPolynomial (σ : Type) :
-    (p : MvPolynomial σ ℤ) ∈ nonZeroDivisors (MvPolynomial σ ℤ) :=
-  mem_nonZeroDivisors_of_ne_zero (Nat.cast_ne_zero.2 hp.out.ne_zero)
-
-/-- The universal Witt vector `(X₀, X₁, …)` specialises to every Witt vector `x` under the
-coefficient map `Xₙ ↦ xₙ`. -/
-private theorem map_mk_X (x : 𝕎 R) :
-    map (eval₂Hom (Int.castRingHom R) x.coeff) (mk p (X : ℕ → MvPolynomial ℕ ℤ)) = x :=
-  ext fun n ↦ by simp
-
-variable (p) in
-/-- `δ` of the universal Witt vector `u = (X₀, X₁, …)`: the element `y` with
-`p * y = φ u - u ^ p`. -/
-private noncomputable def deltaUniv : 𝕎 (MvPolynomial ℕ ℤ) :=
-  ((_root_.WittVector.isFrobeniusLift_frobenius p _).dvd_sub_pow (mk p X)).choose
-
-private theorem natCast_mul_deltaUniv :
-    (p : 𝕎 (MvPolynomial ℕ ℤ)) * deltaUniv p = frobenius (mk p X) - mk p X ^ p :=
-  ((_root_.WittVector.isFrobeniusLift_frobenius p _).dvd_sub_pow (mk p X)).choose_spec.symm
-
-/-- The `δ`-operation of `W(R)`: the image of `δ` of the universal Witt vector under the
-coefficient map `Xₙ ↦ xₙ`. -/
-private noncomputable def deltaFun (x : 𝕎 R) : 𝕎 R :=
-  map (eval₂Hom (Int.castRingHom R) x.coeff) (deltaUniv p)
-
-/-- If `p` is a nonzerodivisor of `A` and `p * y = φ z - z ^ p` in `W(A)`, then
-`deltaFun (W(g) z) = W(g) y` for every ring homomorphism `g : A →+* R`. -/
-private theorem deltaFun_map {A : Type*} [CommRing A] (hA : (p : A) ∈ nonZeroDivisors A)
-    (g : A →+* R) {z y : 𝕎 A} (hy : (p : 𝕎 A) * y = frobenius z - z ^ p) :
-    deltaFun (map g z) = map g y := by
-  have hδ : map (eval₂Hom (Int.castRingHom A) z.coeff) (deltaUniv p) = y := by
-    refine (isRegular_iff_mem_nonZeroDivisors.2
-      (_root_.WittVector.natCast_mem_nonZeroDivisors hA)).left ?_
-    have h := congrArg (map (eval₂Hom (Int.castRingHom A) z.coeff)) (natCast_mul_deltaUniv (p := p))
-    rw [map_mul, map_natCast, map_sub, map_pow, _root_.WittVector.map_frobenius, map_mk_X] at h
-    simp only [h, hy]
-  have hg : eval₂Hom (Int.castRingHom R) (map g z).coeff =
-      g.comp (eval₂Hom (Int.castRingHom A) z.coeff) :=
-    MvPolynomial.ringHom_ext (fun r ↦ by simp) fun n ↦ by simp
-  rw [deltaFun, hg, map_comp, RingHom.comp_apply, hδ]
-
-/-- The two-variable form of `map_mk_X`: any two Witt vectors over `R` are specialisations of Witt
-vectors over a polynomial ring over `ℤ`. -/
-private theorem exists_map_eq_map_eq (x y : 𝕎 R) :
-    ∃ (g : MvPolynomial (Bool × ℕ) ℤ →+* R) (z w : 𝕎 (MvPolynomial (Bool × ℕ) ℤ)),
-      map g z = x ∧ map g w = y :=
-  ⟨eval₂Hom (Int.castRingHom R) fun i ↦ (if i.1 then x else y).coeff i.2,
-    mk p fun n ↦ X (true, n), mk p fun n ↦ X (false, n), ext fun n ↦ by simp,
-    ext fun n ↦ by simp⟩
-
 /-- Over a ring in which `p` is a nonzerodivisor, the Witt vector Frobenius defines a
-`δ`-structure on the Witt vectors, through which `deltaFun` is computed. -/
+`δ`-structure on the Witt vectors. -/
 @[instance_reducible]
 private noncomputable def deltaRingOfMem {A : Type*} [CommRing A]
     (hA : (p : A) ∈ nonZeroDivisors A) : DeltaRing p (𝕎 A) :=
@@ -186,36 +146,74 @@ private noncomputable def deltaRingOfMem {A : Type*} [CommRing A]
     (_root_.WittVector.natCast_mem_nonZeroDivisors hA)) frobenius
     (_root_.WittVector.isFrobeniusLift_frobenius p A)
 
+variable (p) in
+/-- `δ` of the universal Witt vector `u = (X₀, X₁, …)`, for the `δ`-structure of
+`W(ℤ[X₀, X₁, …])` given by the Witt vector Frobenius: the element `y` with `p * y = φ u - u ^ p`. -/
+private noncomputable def deltaUniv : 𝕎 (MvPolynomial ℕ ℤ) :=
+  @delta p _ _ (deltaRingOfMem (natCast_mem_nonZeroDivisors hp.out.ne_zero)) (mk p X)
+
+/-- The `δ`-operation of `W(R)`: the image of `δ` of the universal Witt vector under the
+coefficient map `Xₙ ↦ xₙ`. -/
+private noncomputable def deltaFun (x : 𝕎 R) : 𝕎 R :=
+  map (eval₂Hom (Int.castRingHom R) x.coeff) (deltaUniv p)
+
+/-- Coefficient maps commute with `deltaFun`. -/
+private theorem deltaFun_map (f : R →+* S) (x : 𝕎 R) : deltaFun (map f x) = map f (deltaFun x) := by
+  have hg : eval₂Hom (Int.castRingHom S) (map f x).coeff =
+      f.comp (eval₂Hom (Int.castRingHom R) x.coeff) :=
+    MvPolynomial.ringHom_ext (fun r ↦ by simp) fun n ↦ by simp
+  rw [deltaFun, deltaFun, hg, map_comp, RingHom.comp_apply]
+
+/-- `p * deltaFun x = φ x - x ^ p` in `W(R)`, the image of the corresponding equation for the
+universal Witt vector. -/
+private theorem natCast_mul_deltaFun (x : 𝕎 R) :
+    (p : 𝕎 R) * deltaFun x = frobenius x - x ^ p := by
+  have hu : (p : 𝕎 (MvPolynomial ℕ ℤ)) * deltaUniv p = frobenius (mk p X) - mk p X ^ p :=
+    natCast_mul_delta_ofFrobeniusLift _ _ _ _
+  have h := congrArg (map (eval₂Hom (Int.castRingHom R) x.coeff)) hu
+  rwa [map_mul, map_natCast, map_sub, map_pow, _root_.WittVector.map_frobenius,
+    map_eval₂Hom_mk_X] at h
+
+/-- Over a ring in which `p` is a nonzerodivisor, `deltaFun` is `δ` of `deltaRingOfMem`. -/
+private theorem deltaFun_eq_delta {A : Type*} [CommRing A] (hA : (p : A) ∈ nonZeroDivisors A)
+    (z : 𝕎 A) : deltaFun z = @delta p _ _ (deltaRingOfMem hA) z :=
+  (isRegular_iff_mem_nonZeroDivisors.2 (_root_.WittVector.natCast_mem_nonZeroDivisors hA)).left <|
+    (natCast_mul_deltaFun z).trans (natCast_mul_delta_ofFrobeniusLift _ _ _ z).symm
+
 private theorem deltaFun_map_eq_map_delta {A : Type*} [CommRing A]
     (hA : (p : A) ∈ nonZeroDivisors A) (g : A →+* R) (z : 𝕎 A) :
-    deltaFun (map g z) = map g (@delta p _ _ (deltaRingOfMem hA) z) :=
-  deltaFun_map hA g (natCast_mul_delta_ofFrobeniusLift _ _ _ z)
+    deltaFun (map g z) = map g (@delta p _ _ (deltaRingOfMem hA) z) := by
+  rw [deltaFun_map, deltaFun_eq_delta hA]
 
 private theorem deltaFun_zero : deltaFun (0 : 𝕎 R) = 0 := by
-  let := deltaRingOfMem (natCast_mem_nonZeroDivisors_mvPolynomial (p := p) Unit)
-  have h := deltaFun_map_eq_map_delta (natCast_mem_nonZeroDivisors_mvPolynomial (p := p) Unit)
-    (Int.castRingHom R |>.comp (constantCoeff : MvPolynomial Unit ℤ →+* ℤ)) 0
+  have hA : (p : ℤ) ∈ nonZeroDivisors ℤ := natCast_mem_nonZeroDivisors hp.out.ne_zero
+  let := deltaRingOfMem hA
+  have h := deltaFun_map_eq_map_delta hA (Int.castRingHom R) 0
   rwa [map_zero, delta_zero, map_zero] at h
 
 private theorem deltaFun_one : deltaFun (1 : 𝕎 R) = 0 := by
-  let := deltaRingOfMem (natCast_mem_nonZeroDivisors_mvPolynomial (p := p) Unit)
-  have h := deltaFun_map_eq_map_delta (natCast_mem_nonZeroDivisors_mvPolynomial (p := p) Unit)
-    (Int.castRingHom R |>.comp (constantCoeff : MvPolynomial Unit ℤ →+* ℤ)) 1
+  have hA : (p : ℤ) ∈ nonZeroDivisors ℤ := natCast_mem_nonZeroDivisors hp.out.ne_zero
+  let := deltaRingOfMem hA
+  have h := deltaFun_map_eq_map_delta hA (Int.castRingHom R) 1
   rwa [map_one, delta_one, map_zero] at h
 
 private theorem deltaFun_add (x y : 𝕎 R) :
     deltaFun (x + y) = deltaFun x + deltaFun y + addCorrection p x y := by
-  obtain ⟨g, z, w, rfl, rfl⟩ := exists_map_eq_map_eq x y
-  let := deltaRingOfMem (natCast_mem_nonZeroDivisors_mvPolynomial (p := p) (Bool × ℕ))
-  have hA := natCast_mem_nonZeroDivisors_mvPolynomial (p := p) (Bool × ℕ)
+  have hA : (p : MvPolynomial R ℤ) ∈ nonZeroDivisors _ :=
+    natCast_mem_nonZeroDivisors hp.out.ne_zero
+  obtain ⟨x, rfl⟩ := map_surjective _ (counit_surjective R) x
+  obtain ⟨y, rfl⟩ := map_surjective _ (counit_surjective R) y
+  let := deltaRingOfMem hA
   rw [← map_add, deltaFun_map_eq_map_delta hA, deltaFun_map_eq_map_delta hA,
     deltaFun_map_eq_map_delta hA, delta_add, map_add, map_add, map_addCorrection]
 
 private theorem deltaFun_mul (x y : 𝕎 R) :
     deltaFun (x * y) = x ^ p * deltaFun y + y ^ p * deltaFun x + p * deltaFun x * deltaFun y := by
-  obtain ⟨g, z, w, rfl, rfl⟩ := exists_map_eq_map_eq x y
-  let := deltaRingOfMem (natCast_mem_nonZeroDivisors_mvPolynomial (p := p) (Bool × ℕ))
-  have hA := natCast_mem_nonZeroDivisors_mvPolynomial (p := p) (Bool × ℕ)
+  have hA : (p : MvPolynomial R ℤ) ∈ nonZeroDivisors _ :=
+    natCast_mem_nonZeroDivisors hp.out.ne_zero
+  obtain ⟨x, rfl⟩ := map_surjective _ (counit_surjective R) x
+  obtain ⟨y, rfl⟩ := map_surjective _ (counit_surjective R) y
+  let := deltaRingOfMem hA
   rw [← map_mul, deltaFun_map_eq_map_delta hA, deltaFun_map_eq_map_delta hA,
     deltaFun_map_eq_map_delta hA, delta_mul]
   simp only [map_add, map_mul, map_pow, map_natCast]
@@ -248,23 +246,34 @@ private theorem delta_eq_deltaFun (x : 𝕎 R) : delta p x = deltaFun x :=
 
 /-- **Coefficient maps are natural for `δ`**: `W(f) (δ x) = δ (W(f) x)` for every ring
 homomorphism `f : R →+* S`. -/
-theorem map_delta (f : R →+* S) (x : 𝕎 R) : map f (delta p x) = delta p (map f x) := by
-  have hg : eval₂Hom (Int.castRingHom S) (map f x).coeff =
-      f.comp (eval₂Hom (Int.castRingHom R) x.coeff) :=
-    MvPolynomial.ringHom_ext (fun r ↦ by simp) fun n ↦ by simp
-  rw [delta_eq_deltaFun, delta_eq_deltaFun, deltaFun, deltaFun, hg, map_comp,
-    RingHom.comp_apply]
+@[simp]
+theorem map_delta (f : R →+* S) (x : 𝕎 R) : map f (delta p x) = delta p (map f x) :=
+  (deltaFun_map f x).symm
 
 /-- Coefficient maps `W(f) : W(R) → W(S)` are `δ`-maps. -/
 theorem isDeltaMap_map (f : R →+* S) : IsDeltaMap p (map f : 𝕎 R →+* 𝕎 S) :=
   ⟨map_delta f⟩
 
-/-- `δ` of a Witt vector `x` is the specialisation of `δ` of the universal Witt vector
-`(X₀, X₁, …)` under the coefficient map `Xₙ ↦ xₙ`. -/
-private theorem map_delta_mk_X (x : 𝕎 R) :
-    map (eval₂Hom (Int.castRingHom R) x.coeff) (delta p (mk p (X : ℕ → MvPolynomial ℕ ℤ))) =
-      delta p x := by
-  rw [map_delta, map_mk_X]
+end WittVector
+
+/-- **The coordinates of `δ x` are universal integer polynomials** in those of `x`: the `n`-th
+coordinate of `δ x` is the evaluation at the coordinates of `x` of the `n`-th coordinate of `δ` of
+the universal Witt vector `(X₀, X₁, …)` over `ℤ[X₀, X₁, …]`. -/
+theorem _root_.WittVector.coeff_delta_eq_aeval (x : 𝕎 R) (n : ℕ) :
+    (delta p x).coeff n =
+      aeval x.coeff ((delta p (_root_.WittVector.mk p (X : ℕ → MvPolynomial ℕ ℤ))).coeff n) := by
+  rw [aeval_eq_eval₂Hom, algebraMap_int_eq, ← _root_.WittVector.map_coeff,
+    TauCeti.WittVector.map_delta, _root_.WittVector.map_eval₂Hom_mk_X]
+
+namespace WittVector
+
+open _root_.WittVector
+
+/-- `δ` on Witt vectors is a polynomial function of the Witt coordinates
+(`WittVector.coeff_delta_eq_aeval`). -/
+instance delta_isPoly : IsPoly p fun _ _ x ↦ delta p x :=
+  ⟨⟨fun n ↦ (delta p (mk p (X : ℕ → MvPolynomial ℕ ℤ))).coeff n,
+    fun _ _ x ↦ funext (coeff_delta_eq_aeval x)⟩⟩
 
 end WittVector
 
@@ -273,29 +282,45 @@ end WittVector
 @[simp]
 theorem frobenius_wittVector : frobenius p (𝕎 R) = _root_.WittVector.frobenius := by
   ext1 x
-  obtain ⟨g, z, -, rfl, -⟩ := WittVector.exists_map_eq_map_eq x x
-  have hA := WittVector.natCast_mem_nonZeroDivisors_mvPolynomial (p := p) (Bool × ℕ)
-  let := WittVector.deltaRingOfMem hA
-  have hz := congrArg (_root_.WittVector.map g) (natCast_mul_delta_ofFrobeniusLift
-    (isRegular_iff_mem_nonZeroDivisors.2 (_root_.WittVector.natCast_mem_nonZeroDivisors hA)) _
-    (_root_.WittVector.isFrobeniusLift_frobenius p _) z)
-  rw [map_mul, map_natCast, map_sub, map_pow, _root_.WittVector.map_frobenius] at hz
-  rw [frobenius_apply, WittVector.delta_eq_deltaFun, WittVector.deltaFun_map_eq_map_delta hA, hz]
+  rw [frobenius_apply, WittVector.delta_eq_deltaFun, WittVector.natCast_mul_deltaFun]
   ring
 
 /-- **The zeroth Witt coordinate of `δ x` is `x₁`**, for every commutative ring `R`: on the
-universal Witt vector, the zeroth ghost component of `p δ x = φ x - x ^ p` is
+universal Witt vector, the zeroth coordinate of `p δ x = φ x - x ^ p` is
 `p x₁ = (x₀ ^ p + p x₁) - x₀ ^ p`. -/
 @[simp]
-theorem coeff_zero_delta_wittVector (x : 𝕎 R) : (delta p x).coeff 0 = x.coeff 1 := by
-  have h := congrArg (_root_.WittVector.ghostComponent 0)
+theorem _root_.WittVector.coeff_zero_delta (x : 𝕎 R) : (delta p x).coeff 0 = x.coeff 1 := by
+  have h := congrArg _root_.WittVector.constantCoeff
     (frobenius_sub_pow (p := p) (_root_.WittVector.mk p (X : ℕ → MvPolynomial ℕ ℤ)))
-  rw [frobenius_wittVector, map_sub, map_pow, _root_.WittVector.ghostComponent_frobenius,
-    map_mul, map_natCast] at h
-  simp only [zero_add, _root_.WittVector.ghostComponent_apply, wittPolynomial_zero,
-    wittPolynomial_one, aeval_X, map_add, map_mul, map_pow, map_natCast, add_sub_cancel_right] at h
-  have h₁ := mul_left_cancel₀ (Nat.cast_ne_zero.2 hp.out.ne_zero) h
-  rw [← WittVector.map_delta_mk_X, _root_.WittVector.map_coeff, ← h₁, eval₂Hom_X']
+  simp only [frobenius_wittVector, map_sub, map_pow, map_mul, map_natCast,
+    _root_.WittVector.constantCoeff_apply, _root_.WittVector.coeff_frobenius_zero,
+    add_sub_cancel_left] at h
+  rw [_root_.WittVector.coeff_delta_eq_aeval,
+    ← mul_left_cancel₀ (Nat.cast_ne_zero.2 hp.out.ne_zero) h, aeval_X]
+
+/-- **Teichmüller representatives have rank one**: `δ [x] = 0` in `W(R)`, for every commutative
+ring `R`. Over `ℤ[X]`, the ghost components of `φ [X]` and `[X] ^ p` are both `X ^ p ^ (n + 1)`,
+so `p δ [X] = φ [X] - [X] ^ p = 0`, and `p` is a nonzerodivisor of `W(ℤ[X])`; then `[x]` is the
+image of `[X]` under the coefficient map `X ↦ x`. -/
+@[simp]
+theorem delta_teichmuller_wittVector (x : R) :
+    delta p (_root_.WittVector.teichmuller p x) = 0 := by
+  have hA : (p : MvPolynomial Unit ℤ) ∈ nonZeroDivisors _ :=
+    natCast_mem_nonZeroDivisors hp.out.ne_zero
+  have hX : delta p (_root_.WittVector.teichmuller p (X () : MvPolynomial Unit ℤ)) = 0 := by
+    refine (isRegular_iff_mem_nonZeroDivisors.2
+      (_root_.WittVector.natCast_mem_nonZeroDivisors hA)).left ?_
+    dsimp only
+    rw [← frobenius_sub_pow, frobenius_wittVector, mul_zero, sub_eq_zero]
+    refine TauCeti.WittVector.ghostMap_injective hA (funext fun n ↦ ?_)
+    simp only [_root_.WittVector.ghostMap_apply, map_pow,
+      _root_.WittVector.ghostComponent_frobenius, _root_.WittVector.ghostComponent_teichmuller,
+      ← pow_mul, pow_succ]
+  have hx : _root_.WittVector.teichmuller p x =
+      _root_.WittVector.map (eval₂Hom (Int.castRingHom R) fun _ ↦ x)
+        (_root_.WittVector.teichmuller p (X ())) := by
+    rw [_root_.WittVector.map_teichmuller, eval₂Hom_X']
+  rw [hx, ← WittVector.map_delta, hX, map_zero]
 
 namespace WittVector
 
@@ -305,8 +330,10 @@ open _root_.WittVector
 the variables `X₀, …, Xₙ`. Writing `Dᵢ = (δ u)ᵢ`, the `n`-th ghost component of
 `p δ u = φ u - u ^ p` reads `∑_{i ≤ n} p ^ (i + 1) Dᵢ ^ p ^ (n - i) = w_{n+1}(u) - wₙ(u) ^ p`, in
 which `p ^ (n + 1) (Dₙ - Xₙ₊₁)` is a polynomial in `X₀, …, Xₙ` by induction; and `p ^ (n + 1)` is
-a nonzerodivisor on polynomials over `ℤ`. -/
-private theorem coeff_delta_mk_X_sub_mem_supported (n : ℕ) :
+a nonzerodivisor on polynomials over `ℤ`. Evaluated at the coordinates of a Witt vector `x`
+(`WittVector.coeff_delta_eq_aeval`), this expresses `(δ x)ₙ - xₙ₊₁` as an integer polynomial in
+`x₀, …, xₙ`. -/
+theorem coeff_delta_mk_X_sub_mem_supported (n : ℕ) :
     (delta p (mk p (X : ℕ → MvPolynomial ℕ ℤ))).coeff n - X (n + 1) ∈
       supported ℤ (Set.Iic n) := by
   induction n using Nat.strong_induction_on with
@@ -357,10 +384,9 @@ theorem coeff_delta_sub_coeff_succ_congr {x y : 𝕎 R} {n : ℕ}
     (h : ∀ i ≤ n, x.coeff i = y.coeff i) :
     (delta p x).coeff n - x.coeff (n + 1) = (delta p y).coeff n - y.coeff (n + 1) := by
   have key (z : 𝕎 R) : (delta p z).coeff n - z.coeff (n + 1) =
-      eval₂Hom (Int.castRingHom R) z.coeff
-        ((delta p (mk p (X : ℕ → MvPolynomial ℕ ℤ))).coeff n - X (n + 1)) := by
-    rw [map_sub, ← map_coeff, map_delta_mk_X, eval₂Hom_X']
-  rw [key x, key y]
+      aeval z.coeff ((delta p (mk p (X : ℕ → MvPolynomial ℕ ℤ))).coeff n - X (n + 1)) := by
+    rw [map_sub, coeff_delta_eq_aeval, aeval_X]
+  rw [key x, key y, aeval_eq_eval₂Hom, aeval_eq_eval₂Hom]
   exact eval₂Hom_congr' rfl (fun i hi _ ↦ h i
     (mem_supported.1 (coeff_delta_mk_X_sub_mem_supported (p := p) n) hi)) rfl
 
@@ -471,7 +497,7 @@ theorem coeff_zero_toWittVector (a : A) : (toWittVector p A a).coeff 0 = a := by
 /-- The first coordinate of the unit `A → W(A)` of the cofree `δ`-ring is `δ`: `(w a)₁ = δ a`. -/
 @[simp]
 theorem coeff_one_toWittVector (a : A) : (toWittVector p A a).coeff 1 = delta p a := by
-  rw [← coeff_zero_delta_wittVector, ← (isDeltaMap_toWittVector p A).map_delta,
+  rw [← _root_.WittVector.coeff_zero_delta, ← (isDeltaMap_toWittVector p A).map_delta,
     coeff_zero_toWittVector]
 
 /-- The `n`-th ghost component of the unit `A → W(A)` of the cofree `δ`-ring is the `n`-th iterate
@@ -528,17 +554,35 @@ theorem deltaLift_symm_apply (g : {g : A →+* 𝕎 R // IsDeltaMap p g}) (a : A
 theorem isDeltaMap_ext {g₁ g₂ : A →+* 𝕎 R} (h₁ : IsDeltaMap p g₁) (h₂ : IsDeltaMap p g₂)
     (h : ∀ a, (g₁ a).coeff 0 = (g₂ a).coeff 0) : g₁ = g₂ :=
   congrArg Subtype.val ((deltaLift p A R).symm.injective (a₁ := ⟨g₁, h₁⟩) (a₂ := ⟨g₂, h₂⟩)
-    (RingHom.ext h))
+    (RingHom.ext fun a ↦ by simpa only [deltaLift_symm_apply] using h a))
 
 /-- The counit triangle of the cofree `δ`-ring: `W(x ↦ x₀)` is a left inverse of the unit
 `W(R) → W(W(R))`. -/
 @[simp]
-theorem map_constantCoeff_toWittVector (x : 𝕎 R) :
+theorem _root_.WittVector.map_constantCoeff_toWittVector (x : 𝕎 R) :
     map constantCoeff (toWittVector p (𝕎 R) x) = x :=
   RingHom.congr_fun (isDeltaMap_ext ((isDeltaMap_map _).comp (isDeltaMap_toWittVector p _))
     (isDeltaMap_id p _) fun y ↦ by simp) x
 
 end WittVector
+
+namespace DeltaRing
+
+open _root_.WittVector
+
+variable {A B : Type*} [CommRing A] [DeltaRing p A] [CommRing B] [DeltaRing p B]
+
+/-- **The unit of the cofree `δ`-ring is natural**: for a `δ`-map `f : A → B`,
+`W(f) (w_A a) = w_B (f a)`. Both sides are `δ`-maps `A → W(B)` with zeroth coordinate `f`. -/
+theorem IsDeltaMap.map_toWittVector {f : A →+* B} (hf : IsDeltaMap p f) (a : A) :
+    map f (toWittVector p A a) = toWittVector p B (f a) := by
+  refine RingHom.congr_fun (f := (map f).comp (toWittVector p A)) (g := (toWittVector p B).comp f)
+    ?_ a
+  exact WittVector.isDeltaMap_ext
+    ((WittVector.isDeltaMap_map f).comp (isDeltaMap_toWittVector p A))
+    ((isDeltaMap_toWittVector p B).comp hf) fun a ↦ by simp
+
+end DeltaRing
 
 end General
 
@@ -551,22 +595,13 @@ theorem isPerfect_wittVector : IsPerfect p (WittVector p k) := by
   rw [isPerfect_iff, frobenius_wittVector]
   exact WittVector.frobenius_bijective p k
 
-/-- **Teichmüller representatives have rank one**: `δ [x] = 0` in `W(k)`, for a perfect ring `k` of
-characteristic `p`, since the Witt vector Frobenius sends `[x]` to `[x] ^ p` and `p` is a
-nonzerodivisor. -/
-@[simp]
-theorem delta_teichmuller_wittVector (x : k) :
-    delta p (WittVector.teichmuller p x) = 0 :=
-  WittVector.isRegular_natCast.left.mul_left_eq_zero_iff.1 <| by
-    rw [← frobenius_sub_pow, frobenius_wittVector, WittVector.frobenius_teichmuller, sub_self]
-
 omit [PerfectRing k p] in
-/-- **The two notions of distinguished Witt vectors agree.** For a perfect ring `k` of
+/-- **The two notions of distinguished Witt vectors agree.** For a commutative ring `k` of
 characteristic `p`, `x ∈ W(k)` has `δ x` a unit exactly when its first Witt coordinate is a unit,
-since `(δ x)₀ = x₁` and a Witt vector is a unit exactly when its zeroth coordinate is. -/
-theorem DeltaRing.isDistinguished_iff_isDistinguished_wittVector (x : WittVector p k) :
+since `(δ x)₀ = x₁` and a Witt vector over `k` is a unit exactly when its zeroth coordinate is. -/
+theorem _root_.WittVector.deltaRing_isDistinguished_iff (x : WittVector p k) :
     IsDistinguished p x ↔ x.IsDistinguished := by
-  rw [isDistinguished_iff, WittVector.isUnit_iff_isUnit_coeff_zero, coeff_zero_delta_wittVector,
+  rw [isDistinguished_iff, WittVector.isUnit_iff_isUnit_coeff_zero, WittVector.coeff_zero_delta,
     WittVector.isDistinguished_iff]
 
 /-- **Distinguished elements of `W(k)` via the Teichmüller expansion** (Bhatt and Scholze,
@@ -574,7 +609,7 @@ Lemma 2.33): for a perfect ring `k` of characteristic `p`, `x = ∑ᵢ [aᵢ] p�
 distinguished exactly when `a₁` is a unit, since `x₁ = a₁ ^ p`. -/
 theorem DeltaRing.isDistinguished_iff_isUnit_teichmullerCoeff_one (x : WittVector p k) :
     IsDistinguished p x ↔ IsUnit (x.teichmullerCoeff 1) := by
-  rw [isDistinguished_iff_isDistinguished_wittVector, WittVector.isDistinguished_iff,
+  rw [WittVector.deltaRing_isDistinguished_iff, WittVector.isDistinguished_iff,
     ← WittVector.teichmullerCoeff_pow, pow_one, isUnit_pow_iff (Fact.out : p.Prime).ne_zero]
 
 /-- **Every Frobenius lift of `W(k)` is the Witt vector Frobenius**, for a perfect ring `k` of
