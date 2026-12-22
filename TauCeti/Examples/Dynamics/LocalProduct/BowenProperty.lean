@@ -101,8 +101,8 @@ theorem continuous_invFirstTrueIndex : Continuous invFirstTrueIndex := by
   by_cases hx : ∃ m : ℕ, x (m + 1) = true
   · -- `invFirstTrueIndex` is locally constant at `x`
     classical
-    refine ⟨(1 / 2) ^ (Nat.find hx + 2), by positivity, fun y hy ↦ ?_⟩
-    have hyx := dist_twoSided_le_iff.1 hy.le
+    refine ⟨(1 / 2) ^ (Nat.find hx + 1), by positivity, fun y hy ↦ ?_⟩
+    have hyx := dist_twoSided_lt_iff.1 hy
     have hmin (k : ℕ) (hk : k < Nat.find hx) : x (k + 1) = false := by
       simpa using Nat.find_min hx hk
     rw [invFirstTrueIndex_eq (Nat.find_spec hx) hmin, invFirstTrueIndex_eq (m := Nat.find hx)
@@ -110,8 +110,8 @@ theorem continuous_invFirstTrueIndex : Continuous invFirstTrueIndex := by
       fun k hk ↦ (hyx _ (by omega)).trans (hmin k hk), dist_self]
     exact hε
   · obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε
-    refine ⟨(1 / 2) ^ (n + 1), by positivity, fun y hy ↦ ?_⟩
-    have hyx := dist_twoSided_le_iff.1 hy.le
+    refine ⟨(1 / 2) ^ n, by positivity, fun y hy ↦ ?_⟩
+    have hyx := dist_twoSided_lt_iff.1 hy
     simp only [not_exists, Bool.not_eq_true] at hx
     obtain ⟨h₀, h₁⟩ := invFirstTrueIndex_mem_Icc (x := y) (n := n) fun k hk ↦
       (hyx _ (by omega)).trans (hx k)

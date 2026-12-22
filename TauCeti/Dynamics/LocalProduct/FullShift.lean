@@ -91,7 +91,7 @@ theorem hasHyperbolicLocalProductStructure_shiftHomeomorph :
     have hn' : (1 / 2 : ℝ) ^ (n + 1) ≤ δ :=
       (pow_le_pow_of_le_one (by norm_num) (by norm_num) n.le_succ).trans hn.le
     refine ⟨(1 / 2) ^ (n + 1), by positivity, fun x z hxz ↦ ?_⟩
-    have hxz' := dist_twoSided_le_iff.1 hxz.le
+    have hxz' := dist_twoSided_lt_iff.1 hxz
     refine ⟨fun i ↦ if 0 ≤ i then x i else z i,
       localStableSet_mono hn' (mem_localStableSet_shiftHomeomorph_iff.2 fun i hi ↦ ?_),
       Homeomorph.localUnstableSet_mono hn' (mem_localUnstableSet_shiftHomeomorph_iff.2

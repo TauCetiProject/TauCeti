@@ -25,6 +25,8 @@ registered as a global instance.
   embedding into the sequences of pairs. The metric is pulled back along it.
 * `SymbolicDynamics.FullShift.dist_twoSided_le_iff`: `dist x y ≤ (1/2)^n` exactly when `x` and `y`
   agree at every `i` with `|i| < n`.
+* `SymbolicDynamics.FullShift.dist_twoSided_lt_iff`: `dist x y < (1/2)^n` exactly when `x` and `y`
+  agree at every `i` with `|i| ≤ n`.
 * `SymbolicDynamics.FullShift.exists_dist_twoSided_eq`: for `x ≠ y`, the distance is `(1/2)^N` for
   the least `|i| = N` with `x i ≠ y i`.
 -/
@@ -97,6 +99,18 @@ theorem exists_dist_twoSided_eq {x y : ℤ → A} (h : x ≠ y) :
   rcases hN with hN | hN
   · exact ⟨N, hN, by simpa using hlt, by simpa using hdist⟩
   · exact ⟨-N, hN, by simpa using hlt, by simpa using hdist⟩
+
+/-- Two sequences are strictly `(1/2)^n`-close exactly when they agree at every `i` with
+`|i| ≤ n`. -/
+theorem dist_twoSided_lt_iff {x y : ℤ → A} {n : ℕ} :
+    dist x y < (1 / 2) ^ n ↔ ∀ i : ℤ, i.natAbs ≤ n → x i = y i := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (dist_twoSided_le_iff.2 fun i hi ↦ h i (by omega)).trans_lt
+    (pow_lt_pow_right_of_lt_one₀ (by norm_num) (by norm_num) n.lt_succ_self)⟩
+  rcases eq_or_ne x y with rfl | hxy
+  · exact fun _ _ ↦ rfl
+  obtain ⟨i, -, hlt, hdist⟩ := exists_dist_twoSided_eq hxy
+  rw [hdist, pow_lt_pow_iff_right_of_lt_one₀ (by norm_num) (by norm_num)] at h
+  exact fun j hj ↦ hlt j (by omega)
 
 /-- The metric on two-sided sequences is bounded by `1`. -/
 theorem dist_twoSided_le_one (x y : ℤ → A) : dist x y ≤ 1 := by
