@@ -178,8 +178,11 @@ private theorem qCommString_mul_term {q : K} (a b : ℤ) (z w w' : A) {k l : ℕ
     congr 1
     push_cast
     ring
-  rw [mul_smul_comm, smul_mul_assoc, smul_comm _ (q ^ ((l : ℤ) * (a + k))), ← smul_sub, h, smul_add,
-    smul_smul, smul_smul, ← mul_assoc, hl, hk, Nat.cast_succ, Nat.cast_succ]
+  -- factor out the common scalar and apply the step
+  rw [mul_smul_comm, smul_mul_assoc, smul_comm _ (q ^ ((l : ℤ) * (a + k))), ← smul_sub, h]
+  -- compare the coefficients
+  rw [hk, ← hl]
+  simp only [smul_add, smul_smul, mul_assoc, Nat.cast_succ]
 
 /-- The coefficient identity behind `qCommString_mul`, from
 `[k + l]_q = q^(-l) [k]_q + q^k [l]_q`. -/

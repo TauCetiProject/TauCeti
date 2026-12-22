@@ -24,7 +24,8 @@ and `Fᵢ` are taken in `qᵢ`; those of `Eⱼ` and `Fⱼ` may be taken in any p
 
 `Tᵢ(Eⱼ)` is the last nonzero term of the string of `q`-commutators of `Eᵢ` with `Eⱼ`, so the
 formulas follow from the twisted Leibniz rule for such strings
-(`TauCeti.qCommString_quantumDividedPower`). On toral binomials,
+(`TauCeti.qCommString_quantumDividedPower`). The Chevalley involution carries the formula for `Eⱼ`
+to the one for `Fⱼ`. On toral binomials,
 `Tᵢ([K_y; c choose m]) = [K_(sᵢy); c choose m]`.
 
 ## Main results
@@ -82,24 +83,26 @@ theorem braidOperator_quantumDividedPower_f_of_ne {i j : ι} (hij : i ≠ j) (p 
             quantumDividedPower p (f D q j) m *
               quantumDividedPower (q ^ D.symmetrizer i) (f D q i)
                 ((-D.cartan i j).toNat * m - r)) := by
-  have hn : D.cartan i j = -((-D.cartan i j).toNat : ℤ) := by
-    rw [D.natCast_toNat_neg_cartan hij, neg_neg]
-  have h0 := congrArg (chevalleyInvolution D q)
-    (adStringE_serreLength_eq_zero (q := q) hij (quantumFactorial_ne_zero (hgen i) _))
-  rw [map_quantumDividedPower, braidOperator_f_of_ne hgen hij, quantumDividedPower_smul]
-  rw [D.serreLength_eq_toNat_add_one hij, adStringE_def, map_qCommString, chevalleyInvolution_e,
-    chevalleyInvolution_e, map_zero] at h0
-  rw [adStringF_def]
-  generalize (-D.cartan i j).toNat = n at *
-  rw [hn] at h0 ⊢
-  rw [← qCommString_quantumDividedPower p (quantumFactorial_ne_zero (hgen i) _) h0,
-    ← pow_mul]
-  -- the string in `qᵢ` is the reversed string in `qᵢ⁻¹`
-  have h := unop_qCommString_op_eq_smul (inv_ne_zero (hgen i).ne_zero) (-(n * m : ℕ)) (f D q i)
-    (quantumDividedPower p (f D q j) m) (n * m)
-  simp only [unop_qCommString_op, inv_inv, neg_add_cancel, zero_sub, mul_neg_one, inv_zpow',
-    neg_neg, zpow_natCast, quantumDividedPower_inv] at h
-  rw [h, neg_pow]
+  have h : braidOperator hgen i (quantumDividedPower p (f D q j) m) =
+      (-q ^ D.symmetrizer i) ^ ((-D.cartan i j).toNat * m) •
+        chevalleyInvolution D q (braidOperator hgen i (quantumDividedPower p (e D q j) m)) := by
+    simp only [map_quantumDividedPower, braidOperator_f_of_ne hgen hij,
+      braidOperator_e_of_ne hgen hij, chevalleyInvolution_adStringE, quantumDividedPower_smul,
+      pow_mul]
+  -- the Chevalley involution reverses the order of summation
+  rw [h, braidOperator_quantumDividedPower_e_of_ne hgen hij, map_sum, smul_sum,
+    ← sum_range_reflect]
+  refine sum_congr rfl fun r hr ↦ ?_
+  obtain ⟨s, hs⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.1 (mem_range.1 hr))
+  have hq : (q ^ D.symmetrizer i) ^ s * ((q ^ D.symmetrizer i) ^ s)⁻¹ = 1 :=
+    mul_inv_cancel₀ (pow_ne_zero s (hgen i).ne_zero)
+  have hsq : (-1 : K) ^ s * (-1) ^ s = 1 := by rw [← mul_pow]; simp
+  simp only [hs, map_smul, map_mul, map_quantumDividedPower, chevalleyInvolution_e, smul_smul,
+    Nat.add_sub_cancel, Nat.add_sub_cancel_left, zpow_neg, zpow_natCast]
+  congr 1
+  rw [neg_pow, pow_add, pow_add]
+  linear_combination (-1) ^ r * (q ^ D.symmetrizer i) ^ r * ((q ^ D.symmetrizer i) ^ s *
+    ((q ^ D.symmetrizer i) ^ s)⁻¹) * hsq + (-1) ^ r * (q ^ D.symmetrizer i) ^ r * hq
 
 /-- `Tᵢ⁻¹(Eⱼ^(m)) = ∑_(r ≤ nm) (-1)^r qᵢ^(-r) Eᵢ^(r) Eⱼ^(m) Eᵢ^(nm-r)` for `j ≠ i`, `n = -aᵢⱼ`.
 The divided powers of `Eⱼ` may be taken in any parameter `p`. -/

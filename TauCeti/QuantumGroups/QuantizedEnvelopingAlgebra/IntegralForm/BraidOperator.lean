@@ -19,12 +19,13 @@ is nonzero and not a root of unity, and let `U_A` be Lusztig's integral form of
 `U = QuantizedEnvelopingAlgebra D v`. This file proves that Lusztig's braid operators
 `Tᵢ : U ≃ₐ[K] U` satisfy `Tᵢ(U_A) = U_A`, for every Cartan datum `D`.
 
-The images of the `Eⱼ^(m)` and `Fⱼ^(m)` are in `U_A` by the formulas of
-`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.DividedPower`, and `Tᵢ` permutes the
-`K_y` and the full-lattice binomials `[K_y; c choose m]`. The image of a simple-coroot binomial
-`[Kⱼ; 0 choose m]`, taken in `vⱼ`, need not be one of the generators of `U_A`. It is in the toral
-part of `U_A` by `toralBinomial_pow_mem_integralFormTorus`. The inverse `Tᵢ⁻¹` is `Tᵢ` conjugated by
-the anti-involution `reverse`, which preserves `U_A`.
+For `j ≠ i` the images of `Eⱼ^(m)` and `Fⱼ^(m)` are in `U_A` by the formulas of
+`TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.DividedPower`. The images of
+`Eᵢ^(m)` and `Fᵢ^(m)` are the antipodes of `Fᵢ^(m)` and `Eᵢ^(m)`, and `U_A` is stable under the
+antipode. `Tᵢ` permutes the `K_y` and the full-lattice binomials `[K_y; c choose m]`. The image of a
+simple-coroot binomial `[Kⱼ; 0 choose m]`, taken in `vⱼ`, need not be one of the generators of
+`U_A`. It is in the toral part of `U_A` by `toralBinomial_pow_mem_integralFormTorus`. The inverse
+`Tᵢ⁻¹` is `Tᵢ` conjugated by the anti-involution `reverse`, which preserves `U_A`.
 
 ## Main results
 
