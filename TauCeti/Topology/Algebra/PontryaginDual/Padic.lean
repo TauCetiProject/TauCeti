@@ -226,6 +226,7 @@ theorem apply_padicIntDualEquiv (χ : PontryaginDual (Multiplicative ℤ_[p]))
 
 /-- A character of the p-adic integers corresponding to a quotient element is evaluation
 of the dual character associated to the input integer. -/
+@[simp]
 theorem padicIntDualEquiv_symm_apply (x : Multiplicative D) (a : Multiplicative ℤ_[p]) :
     (padicIntDualEquiv p).symm x a = (padicQuotientDualEquiv p).symm a x := by
   simpa using (apply_padicIntDualEquiv p ((padicIntDualEquiv p).symm x)
