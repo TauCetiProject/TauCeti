@@ -76,6 +76,9 @@ here.
   acts by `C^n` maps on the `C^n` manifold `X`.
 * `TauCeti.contMDiffOn_of_mem_atlas_of_hasGroupoid_smulGroupoid`: each `X`-valued chart of such a
   manifold is then `C^n` on its source.
+* `TauCeti.hasGroupoid_smulGroupoid_quotient_of_forall_rel`: the quotient of `X` by an equivalence
+  relation is a (G, X)-manifold if the projection is a local homeomorphism and equivalent points are
+  related by elements of `G` that preserve every equivalence class.
 * `TauCeti.hasGroupoid_smulGroupoid_quotient`: the orbit space of a free, properly discontinuous
   action of `Γ` on `X` is a (Γ, X)-manifold.
 
@@ -348,6 +351,18 @@ theorem _root_.IsLocalHomeomorph.hasGroupoid_smulGroupoid_chartedSpaceOfRightInv
     (hgx ▸ L.map_source hxL) hfg
   simpa [hf.localInverseAt_symm] using key
 
+/-- Let `s` be an equivalence relation on `X` whose projection `X → X / s` is a local homeomorphism.
+If equivalent points are related by elements of `G` that preserve every equivalence class, then the
+quotient, with the charts pushed forward along the projection, is a (G, X)-manifold. -/
+theorem hasGroupoid_smulGroupoid_quotient_of_forall_rel {s : Setoid X}
+    (hs : IsLocalHomeomorph (Quotient.mk s))
+    (h : ∀ z w, s w z → ∃ g : G, g • z = w ∧ ∀ y, s (g • y) y) :
+    letI := hs.chartedSpaceOfRightInverse (H := X) Quotient.out_eq
+    HasGroupoid (Quotient s) (smulGroupoid G X) :=
+  hs.hasGroupoid_smulGroupoid_chartedSpaceOfRightInverse Quotient.out_eq fun z w hzw ↦ by
+    obtain ⟨g, hg, hy⟩ := h z w (Quotient.exact hzw.symm)
+    exact ⟨g, hg, Eventually.of_forall fun y ↦ Quotient.sound (hy y)⟩
+
 variable [T2Space X] [LocallyCompactSpace X]
 
 /-- The orbit space of a free, properly discontinuous action of a group `Γ` on `X`, with the charts
@@ -355,11 +370,10 @@ pushed forward along the orbit projection, is a (Γ, X)-manifold. -/
 instance hasGroupoid_smulGroupoid_quotient (Γ : Type*) [Group Γ] [MulAction Γ X]
     [ContinuousConstSMul Γ X] [ProperlyDiscontinuousSMul Γ X] [IsCancelSMul Γ X] :
     HasGroupoid (MulAction.orbitRel.Quotient Γ X) (smulGroupoid Γ X) :=
-  (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := Γ) (E := X)).isCoveringMap
-    |>.isLocalHomeomorph |>.hasGroupoid_smulGroupoid_chartedSpaceOfRightInverse
-      Quotient.out_eq fun z w h ↦ by
-        obtain ⟨γ, hγ⟩ := Quotient.exact h.symm
-        exact ⟨γ, hγ, Eventually.of_forall fun y ↦ Quotient.sound ⟨γ, rfl⟩⟩
+  hasGroupoid_smulGroupoid_quotient_of_forall_rel (s := MulAction.orbitRel Γ X)
+    (isQuotientCoveringMap_quotientMk_of_properlyDiscontinuousSMul (G := Γ)
+      (E := X)).isCoveringMap.isLocalHomeomorph
+    fun _ _ ⟨γ, hγ⟩ ↦ ⟨γ, hγ, fun y ↦ MulAction.mem_orbit y γ⟩
 
 /-- The orbit space `X / Γ` of a free, properly discontinuous action of a subgroup `Γ` of `G` is a
 (G, X)-manifold. -/

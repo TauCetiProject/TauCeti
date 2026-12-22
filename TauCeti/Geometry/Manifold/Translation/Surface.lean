@@ -158,8 +158,8 @@ private theorem IsConformalOff.differentiableAt {hS : IsOpen Sᶜ} {e e' : OpenP
   have heq : inChartAt hS q e (chartAt ℂ q q) = e q := by simp [inChartAt_apply]
   have hinv := (inChartAt hS q e).hasDerivAt_symm (a := e q)
     (heq ▸ (inChartAt hS q e).map_source hs) hd (by rwa [← heq, (inChartAt hS q e).left_inv hs])
-  have hcomp := HasDerivAt.comp (h₂ := inChartAt hS q e') (h := (inChartAt hS q e).symm) (e q)
-    (by rwa [← heq, (inChartAt hS q e).left_inv hs]) hinv
+  have hcomp : HasDerivAt (inChartAt hS q e' ∘ (inChartAt hS q e).symm) (d' * d⁻¹) (e q) :=
+    .comp (e q) (by rwa [← heq, (inChartAt hS q e).left_inv hs]) hinv
   refine (hcomp.congr_of_eventuallyEq ?_).differentiableAt
   -- Near `e q`, the inverse of `e` takes its values in the source of the translation chart at `q`.
   filter_upwards [(inChartAt hS q e).open_target.mem_nhds

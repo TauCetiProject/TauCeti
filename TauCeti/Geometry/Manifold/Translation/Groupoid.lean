@@ -265,14 +265,12 @@ variable {E : Type*} [AddGroup E] [TopologicalSpace E] [ContinuousConstVAdd E E]
 lattice, has a translation atlas. -/
 theorem hasGroupoid_translationGroupoid_quotient (h : ∀ γ : Γ, ∃ c : E, ∀ x : E, γ +ᵥ x = c + x) :
     HasGroupoid (AddAction.orbitRel.Quotient Γ E) (translationGroupoid E) :=
-  isLocalHomeomorph_quotientMk_of_properlyDiscontinuousVAdd
-    |>.hasGroupoid_smulGroupoid_chartedSpaceOfRightInverse Quotient.out_eq fun z w hzw ↦ by
-      obtain ⟨γ, hγ⟩ := Quotient.exact hzw.symm
+  hasGroupoid_smulGroupoid_quotient_of_forall_rel (s := AddAction.orbitRel Γ E)
+    isLocalHomeomorph_quotientMk_of_properlyDiscontinuousVAdd fun z _ ⟨γ, hγ⟩ ↦ by
       obtain ⟨c, hc⟩ := h γ
-      refine ⟨Multiplicative.ofAdd c, ?_, .of_eq <| funext fun y ↦ Quotient.sound ⟨γ, ?_⟩⟩
-      · rw [ofAdd_smul, vadd_eq_add, ← hc z]
-        exact hγ
-      · simpa only [ofAdd_smul, vadd_eq_add] using hc y
+      have hsmul (x : E) : Multiplicative.ofAdd c • x = γ +ᵥ x := by
+        rw [ofAdd_smul, vadd_eq_add, hc]
+      exact ⟨.ofAdd c, (hsmul z).trans hγ, fun y ↦ hsmul y ▸ AddAction.mem_orbit y γ⟩
 
 end Quotient
 
