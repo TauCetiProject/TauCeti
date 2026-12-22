@@ -54,6 +54,7 @@ root system is irreducible exactly when its graph is connected.
 * `RootPairing.Equiv.componentEquiv_one`, `RootPairing.Equiv.componentEquiv_mul`: automorphisms
   permute the components by a group action, and `RootPairing.Equiv.componentEquiv_pow`: the
   permutation induced by a power is the corresponding power.
+* `RootPairing.componentOf_eq_of_isIrreducible`: an irreducible root system has only one component.
 * `RootPairing.isIrreducible_iff_connected_nonorthogonalGraph`: irreducibility is connectedness of
   the graph.
 
@@ -562,6 +563,12 @@ theorem isIrreducible_iff_connected_nonorthogonalGraph [P.IsRootSystem] :
     induction w with
     | nil => exact hj
     | cons hadj _ ih => exact ih (step hadj hj)
+
+/-- **An irreducible root system has only one irreducible component.** -/
+theorem componentOf_eq_of_isIrreducible [P.IsRootSystem] [P.IsIrreducible] (C : P.Component)
+    (j : ι) : P.componentOf j = C := by
+  have h := P.isIrreducible_iff_connected_nonorthogonalGraph.mp inferInstance
+  exact h.preconnected.subsingleton_connectedComponent.elim _ _
 
 end Field
 

@@ -300,17 +300,11 @@ section Irreducible
 
 variable [Nonempty ι] [P.IsIrreducible] (C)
 
-omit [Finite ι] [P.IsCrystallographic] [P.IsReduced] in
-/-- An irreducible root pairing has only one irreducible component. -/
-private theorem componentOf_eq_of_isIrreducible (j : ι) : P.componentOf j = C := by
-  have h := P.isIrreducible_iff_connected_nonorthogonalGraph.mp inferInstance
-  exact h.preconnected.subsingleton_connectedComponent.elim _ _
-
 /-- **For an irreducible root pairing the highest root of the only component is the highest
 root.** -/
 theorem componentHighestRoot_eq_highestRoot : b.componentHighestRoot C = b.highestRoot := by
   by_contra h
-  exact (b.height_le_height_componentHighestRoot (componentOf_eq_of_isIrreducible C _)).not_gt
+  exact (b.height_le_height_componentHighestRoot (P.componentOf_eq_of_isIrreducible C _)).not_gt
     (b.height_lt_height_highestRoot h)
 
 /-- **For an irreducible root pairing the highest short root of the only component is the highest
@@ -321,7 +315,7 @@ theorem componentHighestShortRoot_eq_highestShortRoot :
   rw [highestShortRoot_def]
   by_contra h
   exact (b.height_flip_le_height_flip_componentHighestShortRoot
-    (componentOf_eq_of_isIrreducible C _)).not_gt (b.flip.height_lt_height_highestRoot h)
+    (P.componentOf_eq_of_isIrreducible C _)).not_gt (b.flip.height_lt_height_highestRoot h)
 
 end Irreducible
 
