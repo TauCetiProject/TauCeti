@@ -385,7 +385,7 @@ theorem iSup_normEigenspace_zpow_inv_eq_top {q : ℝ} {g : GeneralLinearGroup K 
     ⨆ i : ℤ, normEigenspace ((g⁻¹ : GeneralLinearGroup K V) : End K V) (√q ^ i) = ⊤ := by
   simp only [normEigenspace_inv, ← zpow_neg]
   rw [← hg]
-  exact (Equiv.neg ℤ).iSup_comp (g := fun i ↦ normEigenspace (g : End K V) (√q ^ i))
+  exact neg_surjective.iSup_comp fun i : ℤ ↦ normEigenspace (g : End K V) (√q ^ i)
 
 /-- **Inverting an automorphism reflects its weight pattern.** The pattern of `g⁻¹` in degree `i`
 is that of `g` in degree `-i`. Combined with `Module.End.weightPattern_dualMap` this gives the
