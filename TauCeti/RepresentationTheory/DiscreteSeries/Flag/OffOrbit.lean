@@ -39,6 +39,10 @@ in comparing the two.
 * `TauCeti.DiscreteSeries.offOrbitIntegral_one`: the integral vanishes for the sign vector `1`.
 * `TauCeti.DiscreteSeries.offOrbitIntegral_one_right_of_lowestKType_eq_zero`: for `λ = ρ` and
   `A = 1` it is the Haar measure of the complement of the open orbit in `U(n)`.
+* `TauCeti.DiscreteSeries.isFlagDensity_principalMinorProd_neg_lowestKType_div` and
+  `TauCeti.DiscreteSeries.continuous_principalMinorProd_neg_lowestKType_div`: the integrand is a
+  density on flags for `l` injective with entries of one parity, and continuous on `GL n ℂ` for `A`
+  strictly accretive.
 * `TauCeti.DiscreteSeries.integral_principalMinorProd_div_eq_smul_sub_offOrbitIntegral`: the
   difference formula for the density in `offOrbitIntegral`.
 * `TauCeti.DiscreteSeries.analyticAt_offOrbitIntegral`: `offOrbitIntegral ε l` is complex analytic
@@ -103,6 +107,30 @@ theorem offOrbitIntegral_one_right_of_lowestKType_eq_zero (ε : n → ℤˣ) {l 
   simp only [offOrbitIntegral_def, hu, h, neg_zero, principalMinorProd_zero, principalMinorProd_one,
     div_one, setIntegral_const, Complex.real_smul, mul_one]
 
+/-- Let `l = 2λ` be injective with entries of one parity. For all matrices `M` and `A`,
+`y ↦ m_{-(λ - ρ)}(yᴴ M y) / m_{-(λ + ρ)}(yᴴ A y)` is a density on the flags of `l`. For
+`M = diag ε` it is the integrand of `offOrbitIntegral ε l A`. -/
+theorem isFlagDensity_principalMinorProd_neg_lowestKType_div (hl : l.Injective)
+    (hpar : ∀ a b, Even (l a - l b)) (M A : Matrix n n ℂ) :
+    IsFlagDensity l fun y ↦ (yᴴ * M * y).principalMinorProd (-lowestKType (1 : n → ℤˣ) l) /
+      (yᴴ * A * y).principalMinorProd (-paramAddRho l) :=
+  isFlagDensity_principalMinorProd_div hl (isKDominant_neg_lowestKType 1 hl hpar)
+    (isKDominant_neg_paramAddRho 1 l) (neg_lowestKType_one l) M A
+
+/-- For `A` strictly accretive, the integrand `y ↦ m_{-(λ - ρ)}(yᴴ J y) / m_{-(λ + ρ)}(yᴴ A y)` of
+`offOrbitIntegral ε l A`, with `J = diag ε` and `l = 2λ`, is continuous on the general linear
+group. -/
+theorem continuous_principalMinorProd_neg_lowestKType_div (ε : n → ℤˣ) (l : n → ℤ)
+    {A : Matrix n n ℂ} (hA : A.IsStrictlyAccretive) :
+    Continuous fun y : GL n ℂ ↦
+      ((y : Matrix n n ℂ)ᴴ * Fock.signMatrix ε * y).principalMinorProd
+          (-lowestKType (1 : n → ℤˣ) l) /
+        ((y : Matrix n n ℂ)ᴴ * A * y).principalMinorProd (-paramAddRho l) :=
+  (continuous_principalMinorProd_conjTranspose_mul_mul Fock.isUnit_signMatrix _).div
+    (continuous_principalMinorProd_conjTranspose_mul_mul
+      ((isUnit_iff_isUnit_det A).2 hA.det_ne_zero.isUnit) _)
+    fun y ↦ (hA.conjTranspose_mul_mul_of_isUnit y.isUnit).principalMinorProd_ne_zero _
+
 /-- **The off-orbit integral as a difference.** Let `l` be injective with entries of one parity,
 `J = diag ε` and `A` strictly accretive. For the density
 `F y = m_{-(λ - ρ)}(yᴴ J y) / m_{-(λ + ρ)}(yᴴ A y)` on flags, where `l = 2λ`, the integral over
@@ -126,18 +154,9 @@ theorem integral_principalMinorProd_div_eq_smul_sub_offOrbitIntegral
                 (-lowestKType (1 : n → ℤˣ) l) /
               ((u : Matrix n n ℂ)ᴴ * A * u).principalMinorProd (-paramAddRho l)
             ∂haarProb (Matrix.unitaryGroup n ℂ) - offOrbitIntegral ε l A) := by
-  have hw : IsKDominant (1 : n → ℤˣ) l (-lowestKType (1 : n → ℤˣ) l) :=
-    isKDominant_iff.2 fun a b _ hab ↦ neg_le_neg <|
-      isKDominant_iff.1 (isKDominant_lowestKType (1 : n → ℤˣ) hl hpar) b a rfl (neg_lt_neg hab)
-  have hρ : -lowestKType (1 : n → ℤˣ) l = -paramAddRho l + twoRhoOn l fun _ _ ↦ True := by
-    ext a
-    simp [lowestKType_def, sub_eq_neg_add, add_comm]
-  exact (isFlagDensity_principalMinorProd_div hl hw (isKDominant_neg_paramAddRho 1 l) hρ
-    (Fock.signMatrix ε) A).integral_eq_smul_integral_haarProb_sub μ
-    ((continuous_principalMinorProd_conjTranspose_mul_mul Fock.isUnit_signMatrix _).div
-      (continuous_principalMinorProd_conjTranspose_mul_mul
-        ((isUnit_iff_isUnit_det A).2 hA.det_ne_zero.isUnit) _)
-      fun y ↦ (hA.conjTranspose_mul_mul_of_isUnit y.isUnit).principalMinorProd_ne_zero _)
+  exact (isFlagDensity_principalMinorProd_neg_lowestKType_div hl hpar (Fock.signMatrix ε)
+    A).integral_eq_smul_integral_haarProb_sub μ
+      (continuous_principalMinorProd_neg_lowestKType_div ε l hA)
 
 /-- **Analyticity of the off-orbit integral.** If the entries of `f` are complex analytic at `x` and
 `f x` is strictly accretive, then `y ↦ offOrbitIntegral ε l (f y)` is complex analytic at `x`. -/
