@@ -21,6 +21,10 @@ the base change `Proj ℤ[σ] ×_ℤ S`, written here as the pullback of
 `V ⟶ ℙ^σ_S` over `S` is the same as a pair of a morphism `α : V ⟶ Proj ℤ[σ]` and the structure
 morphism `V ⟶ S`, and we state immersions into `ℙ^σ_S` through `pullback.lift α φ`.
 
+Over an affine base `Spec R`, base change of the coefficients identifies `ℙ^σ_{Spec R}` with
+`Proj R[σ]` (`isPullback_projectiveCoeffMap_specULiftZ`, the cartesian square
+`TauCeti.MvPolynomial.isPullback_projectiveCoeffMap` over the unique morphism to `Spec ℤ`).
+
 This file records the properties of such immersions used in Chow's lemma over a general base
 (Stacks, Lemma 30.18.1 (0200)):
 
@@ -36,7 +40,7 @@ This file records the properties of such immersions used in Chow's lemma over a 
   into some `ℙ^σ_S` (`exists_genericPoints_subset_isImmersion_pullbackLift`).
 
 The first is the affine model `TauCeti.exists_projectiveClosedModel` transported along the
-cartesian square `TauCeti.MvPolynomial.isPullback_projectiveCoeffMap` and the open immersion of
+cartesian square `isPullback_projectiveCoeffMap_specULiftZ` and the open immersion of
 an affine open into `S`. The second embeds `∐ Proj ℤ[σ i]`, which is projective over `ℤ`
 (`AlgebraicGeometry.Scheme.IsProjectiveOver.sigma`), into some `Proj ℤ[τ]`; the summands land in
 pairwise disjoint closed subschemes. The finite products over `S` of closed subschemes of such
@@ -61,6 +65,18 @@ namespace TauCeti.AlgebraicGeometry
 
 variable {S : Scheme.{u}}
 
+/-- Over an affine base `Spec R`, the polynomial projective space
+`ℙ^σ_{Spec R} = Proj ℤ[σ] ×_ℤ Spec R` is `Proj R[σ]`: base change of the coefficients along
+`ℤ → R` gives a cartesian square over the unique morphism `Spec R ⟶ Spec ℤ`. -/
+theorem isPullback_projectiveCoeffMap_specULiftZ (σ R : Type u) [CommRing R]
+    [Algebra (ULift.{u} ℤ) R] :
+    IsPullback (TauCeti.MvPolynomial.projectiveCoeffMap σ (ULift.{u} ℤ) R)
+      (Proj.toSpecCoeff (homogeneousSubmodule σ R))
+      (Proj.toSpecCoeff (homogeneousSubmodule σ (ULift.{u} ℤ)))
+      (specULiftZIsTerminal.from (Spec (.of R))) := by
+  convert TauCeti.MvPolynomial.isPullback_projectiveCoeffMap σ (ULift.{u} ℤ) R using 1
+  exact specULiftZIsTerminal.hom_ext _ _
+
 /-- An affine scheme of finite type over `S` whose image lies in an affine open of `S` immerses,
 over `S`, into a polynomial projective space `ℙ^σ_S = Proj ℤ[σ] ×_ℤ S` on finitely many
 coordinates. -/
@@ -79,7 +95,7 @@ theorem exists_isImmersion_pullbackLift_of_isAffineOpen {V : Scheme.{u}} [IsAffi
   obtain ⟨σ, hσ, P, j, e, hj, he⟩ := TauCeti.exists_projectiveClosedModel ψ
   let R := Γ(S, W)
   -- The integers enter through `ULift ℤ`, which keeps `Spec ℤ` in the universe of `S`.
-  let : Algebra (ULift.{u} ℤ) R := ((Int.castRingHom R).comp ULift.ringEquiv.toRingHom).toAlgebra
+  let : Algebra (ULift.{u} ℤ) R := ULift.algebra' ℤ R
   let a : V ⟶ Proj (homogeneousSubmodule σ R) := j.left ≫ e.left
   have ha : a ≫ Proj.toSpecCoeff (homogeneousSubmodule σ R) = ψ := by
     have he' : e.left ≫ Proj.toSpecCoeff (homogeneousSubmodule σ R) = P.hom := Over.w e
@@ -94,8 +110,8 @@ theorem exists_isImmersion_pullbackLift_of_isAffineOpen {V : Scheme.{u}} [IsAffi
       hW.fromSpec := by
     refine IsPullback.of_right ?_ (pullback.lift_snd _ _ _) (IsPullback.of_hasPullback _ _)
     simp only [β, pullback.lift_fst]
-    convert TauCeti.MvPolynomial.isPullback_projectiveCoeffMap σ (ULift.{u} ℤ) R using 1
-    exact specULiftZIsTerminal.hom_ext _ _
+    rw [specULiftZIsTerminal.hom_ext (hW.fromSpec ≫ _) (specULiftZIsTerminal.from _)]
+    exact isPullback_projectiveCoeffMap_specULiftZ σ R
   have : IsOpenImmersion β := MorphismProperty.of_isPullback hβ.flip inferInstance
   refine ⟨σ, hσ, a ≫ c, ?_⟩
   have : pullback.lift (a ≫ c) φ (specULiftZIsTerminal.hom_ext _ _) = a ≫ β := by

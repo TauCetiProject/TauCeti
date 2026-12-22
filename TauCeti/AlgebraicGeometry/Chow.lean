@@ -37,8 +37,8 @@ over `S` of these closures embeds into one `ℙ^τ_S` by the Segre embedding. Th
 the common open then gives Chow's lemma.
 
 Over an affine base `Spec R`, base change of the coefficients
-(`TauCeti.MvPolynomial.isPullback_projectiveCoeffMap`) identifies `ℙ^σ_{Spec R}` with
-`Proj R[σ]`, which gives the affine statement in terms of `Proj R[σ]`.
+(`TauCeti.AlgebraicGeometry.isPullback_projectiveCoeffMap_specULiftZ`) identifies
+`ℙ^σ_{Spec R}` with `Proj R[σ]`, which gives the affine statement in terms of `Proj R[σ]`.
 
 ## Main results
 
@@ -53,8 +53,8 @@ Over an affine base `Spec R`, base change of the coefficients
 ## References
 
 * The Stacks Project, Section 30.18, *Chow's Lemma* (tag 0200).
-* The Stacks Project, Lemma 32.12.1 (tag 0202), Chow's lemma over a quasi-separated base for `X`
-  quasi-compact with finitely many irreducible components.
+* The Stacks Project, Lemma 32.12.1 (tag 0202), Chow's lemma over a quasi-compact
+  quasi-separated base; here `X` is also assumed to have finitely many irreducible components.
 -/
 
 public section
@@ -275,13 +275,8 @@ theorem exists_chowModification_of_finite_irreducibleComponents
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
   obtain ⟨Y, p, σ, hσ, i, hp, hs, hi, -, -⟩ := exists_chowModification_of_quasiSeparatedSpace f hX
   -- `ℙ^σ_{Spec R} = Proj ℤ[σ] ×_ℤ Spec R` is `Proj R[σ]`, by base change of the coefficients.
-  let : Algebra (ULift.{u} ℤ) R := ((Int.castRingHom R).comp ULift.ringEquiv.toRingHom).toAlgebra
-  have hpb : IsPullback (TauCeti.MvPolynomial.projectiveCoeffMap σ (ULift.{u} ℤ) R)
-      (Proj.toSpecCoeff (homogeneousSubmodule σ R))
-      (Proj.toSpecCoeff (homogeneousSubmodule σ (ULift.{u} ℤ)))
-      (specULiftZIsTerminal.from (Spec (.of R))) := by
-    convert TauCeti.MvPolynomial.isPullback_projectiveCoeffMap σ (ULift.{u} ℤ) R using 1
-    exact specULiftZIsTerminal.hom_ext _ _
+  let : Algebra (ULift.{u} ℤ) R := ULift.algebra' ℤ R
+  have hpb := isPullback_projectiveCoeffMap_specULiftZ σ R
   let i' := hpb.lift i (p ≫ f) (specULiftZIsTerminal.hom_ext _ _)
   have h : p ≫ f = i' ≫ Proj.toSpecCoeff (homogeneousSubmodule σ R) :=
     (hpb.lift_snd _ _ _).symm
