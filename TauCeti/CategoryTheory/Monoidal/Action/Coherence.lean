@@ -68,6 +68,12 @@ noncomputable def actionTensorLeftIso (m : M) (Y : C) :
       X ⊴ₗ (αₗ Y Z m).hom ≫ (αₗ X Y (Z ⊙ₗ m)).inv := by
   simpa using (IsIso.inv_eq_inv.mpr (associator_actionHom_hom_inv X Y Z m))
 
+/-- Acting by `X` on the action of a morphism `f` is the action of the whiskered morphism
+`X ◁ f`, up to the action associators. -/
+@[reassoc] theorem actionHomRight_actionHomLeft (X : C) {Y Z : C} (f : Y ⟶ Z) (m : M) :
+    X ⊴ₗ f ⊵ₗ m = (αₗ X Y m).inv ≫ (X ◁ f) ⊵ₗ m ≫ (αₗ X Z m).hom := by
+  simp
+
 /-- The inverse tensor left unitor acts through the inverse action unitor. -/
 @[reassoc] theorem leftUnitor_inv_actionHom (X : C) (m : M) :
     (λ_ X).inv ⊵ₗ m = (λₗ (X ⊙ₗ m)).inv ≫ (αₗ (𝟙_ C) X m).inv := by
