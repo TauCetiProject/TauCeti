@@ -82,7 +82,7 @@ theorem tensorSubmodule_le_iff {W : Submodule k V} {P : Submodule A (S ⊗[k] V)
   | add x y hx hy => rw [map_add]; exact add_mem hx hy
   | tmul s w => simpa using h w.property s
 
-/-- The multiplicity subspace of `S ⊗ W` is `W`. -/
+/-- The multiplicity subspace of `S ⊗ W` is `W`, for `S` nonzero. -/
 @[simp]
 theorem multiplicitySubspace_tensorSubmodule [Nontrivial S] (W : Submodule k V) :
     multiplicitySubspace (tensorSubmodule A S W) = W := by
@@ -102,7 +102,8 @@ section Simple
 
 variable [IsSimpleModule A S]
 
-/-- One pure tensor `s ⊗ v` in `P` with `s ≠ 0` puts `v` in the multiplicity subspace. -/
+/-- If `S` is simple, one pure tensor `s ⊗ v` in `P` with `s ≠ 0` puts `v` in the multiplicity
+subspace. -/
 theorem mem_multiplicitySubspace_of_tmul_mem {P : Submodule A (S ⊗[k] V)} {s : S} (hs : s ≠ 0)
     {v : V} (h : s ⊗ₜ[k] v ∈ P) : v ∈ multiplicitySubspace P := fun t => by
   obtain ⟨a, rfl⟩ := IsSimpleModule.toSpanSingleton_surjective A hs t
@@ -165,9 +166,9 @@ theorem tensorSubmoduleOrderIso_symm_apply
 
 /-! ### Stability of the multiplicity subspace -/
 
-/-- **Stability under a triangular family.** Let `Tₙ = ∑ j ≤ n, aₙⱼ ⊗ cⱼ` with `aₙₙ ≠ 0`, for
-operators `aₙⱼ` on `S` and `cⱼ` on `V`. If `P` is stable under every `Tₙ`, then the multiplicity
-subspace of `P` is stable under every `cₙ`. -/
+/-- **Stability under a triangular family.** Let `S` be simple, and let `Tₙ = ∑ j ≤ n, aₙⱼ ⊗ cⱼ`
+with `aₙₙ ≠ 0`, for operators `aₙⱼ` on `S` and `cⱼ` on `V`. If `P` is stable under every `Tₙ`, then
+the multiplicity subspace of `P` is stable under every `cₙ`. -/
 theorem apply_mem_multiplicitySubspace_of_sum_map_mem {P : Submodule A (S ⊗[k] V)}
     {a : ℕ → ℕ → Module.End k S} {c : ℕ → Module.End k V} (ha : ∀ n, a n n ≠ 0)
     (hP : ∀ n, ∀ x ∈ P, ∑ j ∈ Finset.range (n + 1), TensorProduct.map (a n j) (c j) x ∈ P)
