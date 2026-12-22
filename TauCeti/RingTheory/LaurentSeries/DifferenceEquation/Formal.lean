@@ -118,12 +118,12 @@ theorem _root_.AddMonoidHom.sub_id_bijective_of_iterate_mem_lattice_succ
   rw [← hdiff]
   exact (Module.End.isUnit_iff _).mp hunit'
 
-/-- The inverse of the difference operator preserves any invariant additive subgroup
-containing a sufficiently deep lattice. This applies to coordinate-dependent cutoffs. -/
+/-- If some power of `T` raises every uniform lower bound by one, the difference operator
+is bijective on any closed invariant additive subgroup. -/
 theorem _root_.Module.End.bijOn_sub_one_of_pow_mem_lattice_succ
     (T : Module.End ℤ (ι → K⸨X⸩))
     {S : Submodule ℤ (ι → K⸨X⸩)} (hS : ∀ x ∈ S, T x ∈ S)
-    {b : ℤ} (hb : ∀ x : ι → K⸨X⸩, (∀ i, x i ∈ lattice K K b) → x ∈ S)
+    (hc : IsClosed (S : Set (ι → K⸨X⸩)))
     (r : ℕ) (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
       ∀ i, (T ^ r) x i ∈ lattice K K (a + 1)) :
     Set.BijOn ⇑(T - 1) (S : Set (ι → K⸨X⸩)) S := by
@@ -132,29 +132,29 @@ theorem _root_.Module.End.bijOn_sub_one_of_pow_mem_lattice_succ
   intro y hy
   obtain ⟨x, rfl⟩ := hs y
   refine ⟨x, ?_, rfl⟩
-  obtain ⟨n, hn⟩ := (tendsto_zero_iff_eventually_mem_lattice.mp
-    (tendsto_pow_zero_of_mem_lattice_succ (T ^ r) hT x) b).exists
-  have hm : (T ^ (r * n)) x ∈ S := by
-    rw [pow_mul]
-    exact hb _ hn
   have he (m : ℕ) : (T ^ m) x - x ∈ S := by
     induction m with
     | zero => simp
     | succ n ih =>
       rw [pow_succ', mul_apply_eq_comp, ← sub_add_sub_cancel _ (T x), ← map_sub]
       exact S.add_mem (hS _ ih) hy
-  simpa using S.sub_mem hm (he (r * n))
+  have hlim := (tendsto_pow_zero_of_mem_lattice_succ (T ^ r) hT x).sub
+    (tendsto_const_nhds (x := x))
+  rw [zero_sub] at hlim
+  exact S.neg_mem_iff.mp (hc.mem_of_tendsto hlim
+    (Eventually.of_forall fun n ↦ by simpa only [pow_mul, SetLike.mem_coe] using he (r * n)))
 
-/-- For an expanding shift the difference maps the input lattice onto its image under
-the shift, provided the inverse preserves that lattice and some inverse power contracts. -/
+/-- For an expanding shift the difference maps a closed subgroup onto its image under
+the shift if the inverse preserves the subgroup and some inverse power raises every uniform
+lower bound by one. -/
 theorem _root_.LinearEquiv.bijOn_one_sub_of_symm_pow_mem_lattice_succ
     (T : (ι → K⸨X⸩) ≃ₗ[ℤ] (ι → K⸨X⸩))
     {S : Submodule ℤ (ι → K⸨X⸩)} (hS : ∀ x ∈ S, T.symm x ∈ S)
-    {b : ℤ} (hb : ∀ x : ι → K⸨X⸩, (∀ i, x i ∈ lattice K K b) → x ∈ S)
+    (hc : IsClosed (S : Set (ι → K⸨X⸩)))
     (r : ℕ) (hT : ∀ (a : ℤ) (x : ι → K⸨X⸩), (∀ i, x i ∈ lattice K K a) →
       ∀ i, (T.symm.toLinearMap ^ r) x i ∈ lattice K K (a + 1)) :
     Set.BijOn (fun x ↦ x - T x) S (T '' S) := by
-  have h := Module.End.bijOn_sub_one_of_pow_mem_lattice_succ T.symm.toLinearMap hS hb r hT
+  have h := Module.End.bijOn_sub_one_of_pow_mem_lattice_succ T.symm.toLinearMap hS hc r hT
   refine (T.injective.injOn.bijOn_image.comp h).congr ?_
   intro x _
   simp
@@ -165,8 +165,8 @@ section Coeff
 variable {ι V : Type*} [AddCommGroup V] (b : ι → ℤ)
 local notation "S" => Submodule.pi Set.univ (fun i ↦ lattice ℤ V (b i))
 
-/-- A power acting separately on each coefficient gives a bijective difference operator
-on the product of Laurent lattices if each allowed coefficient difference is bijective.
+/-- Suppose `T` preserves the product lattice and a power acts separately on each coefficient.
+Then the difference is bijective on it if each allowed coefficient difference is bijective.
 The lower bounds may depend on the component. -/
 theorem _root_.Module.End.bijOn_sub_one_of_pow_coeff
     (T : Module.End ℤ (ι → HahnSeries ℤ V)) (hT : ∀ x ∈ S, T x ∈ S)
@@ -193,15 +193,17 @@ theorem _root_.Module.End.bijOn_sub_one_of_pow_coeff
       refine ⟨b i, fun k hk ↦ ?_⟩
       by_contra hn
       exact hk (by simp [c, hn])
-    let x (i : ι) : HahnSeries ℤ V := ⟨c i, Set.IsWF.isPWO (hb i).wellFoundedOn_lt⟩
+    let x (i : ι) := HahnSeries.ofSuppBddBelow (c i) (hb i)
     have hx : x ∈ S := by
       intro i _
-      exact mem_lattice_iff.mpr fun k hk ↦ by simp [x, c, not_le.mpr hk]
+      exact mem_lattice_iff.mpr fun k hk ↦ by
+        simp only [x, coeff_ofSuppBddBelow, c, not_le.mpr hk, dite_false]
     refine ⟨x, hx, ?_⟩
     funext i
     refine eq_of_mem_lattice_of_coeff_eq (hm hx i trivial) (hy i trivial) ?_
     intro k hk
-    rw [hc _ hx i k hk, show (x i).coeff k = z i k hk from by simp [x, c, hk]]
+    rw [hc _ hx i k hk, show (x i).coeff k = z i k hk from by
+      simp only [x, coeff_ofSuppBddBelow, c, hk, dite_true]]
     exact hz i k hk
 
 end Coeff

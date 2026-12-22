@@ -84,16 +84,20 @@ theorem Module.End.bijOn_sub_one_of_pow_sub_one
     {S : Submodule R M} (hS : ∀ x ∈ S, T x ∈ S) {r : ℕ}
     (h : Set.BijOn ⇑(T ^ r - 1) (S : Set M) S) :
     Set.BijOn ⇑(T - 1) (S : Set M) S := by
+  have he (U : Module.End R M) (hu : ∀ x ∈ S, U x ∈ S)
+      (hm : Set.MapsTo ⇑(U - 1) (S : Set M) S) :
+      hm.restrict _ _ _ = ⇑((U.restrict hu : Module.End R S) - 1) := by
+    funext x
+    apply Subtype.ext
+    rw [Set.MapsTo.val_restrict_apply, LinearMap.sub_apply, LinearMap.sub_apply, Submodule.coe_sub,
+      LinearMap.coe_restrict_apply, one_apply_eq_self, one_apply_eq_self]
   have hr : Function.Bijective ⇑((T.restrict hS : Module.End R S) ^ r - 1) := by
-    rw [Module.End.pow_restrict]
+    rw [Module.End.pow_restrict, ← he _ _ h.mapsTo]
     exact h.bijective
-  obtain ⟨hi, hs⟩ := Module.End.sub_one_bijective_of_pow_sub_one_bijective (T.restrict hS) hr
-  refine ⟨fun x hx ↦ S.sub_mem (hS x hx) hx, ?_, ?_⟩
-  · intro x hx y hy he
-    exact congrArg Subtype.val (hi (a₁ := ⟨x, hx⟩) (a₂ := ⟨y, hy⟩) (Subtype.ext he))
-  · intro y hy
-    obtain ⟨x, hx⟩ := hs ⟨y, hy⟩
-    exact ⟨x, x.property, congrArg Subtype.val hx⟩
+  have hm : Set.MapsTo ⇑(T - 1) (S : Set M) S := fun x hx ↦ S.sub_mem (hS x hx) hx
+  have hb := Module.End.sub_one_bijective_of_pow_sub_one_bijective (T.restrict hS) hr
+  rw [← he T hS hm] at hb
+  exact ⟨hm, hm.restrict_inj.mp hb.1, hm.restrict_surjective_iff.mp hb.2⟩
 
 namespace Module
 
