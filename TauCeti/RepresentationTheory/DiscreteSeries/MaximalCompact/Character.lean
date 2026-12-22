@@ -34,7 +34,6 @@ without any choice of an invariant inner product.
 
 ## Main results
 
-* `TauCeti.Fock.principalMinorProd_inv_maxCompact`: `m_w(k⁻¹)` is the conjugate of `m_w(k)`.
 * `TauCeti.Fock.kTypeNormSq_eq_inv_finrank`: the squared norm of `m_w` is `1 / dim π`.
 * `TauCeti.Fock.kTypeChar_eq_trace`: `kTypeChar ε w` is the character of `π`.
 
@@ -56,18 +55,6 @@ namespace TauCeti.Fock
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
 
-/-- On `K_ε`, inversion conjugates the product of principal minors: `m_w(k⁻¹) = conj (m_w(k))`. -/
-@[simp]
-theorem principalMinorProd_inv_maxCompact (w : ι → ℤ) (k : maxCompact ε) :
-    (((k⁻¹ : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w =
-      conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w) := by
-  have hk := mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 ((mem_maxCompact_iff ε).1 k.property).2
-  have hinv : (((k⁻¹ : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ) =
-      (((k : GL ι ℂ) : Matrix ι ι ℂ).map (starRingEnd ℂ))ᵀ := by
-    rw [Subgroup.coe_inv, coe_units_inv, inv_eq_left_inv (mem_unitaryGroup_iff'.1 hk)]
-    rfl
-  rw [hinv, principalMinorProd_transpose, principalMinorProd_map]
-
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   {w : ι → ℤ} (π : ContRepresentation ℂ (maxCompact ε) V) (hπ : ∀ v, Continuous fun k ↦ π k v)
   (hirr : Representation.IsIrreducible π.toRepresentation) {φ : V →ₗ[ℂ] ℂ} {v : V}
@@ -83,8 +70,14 @@ include hπ hirr hφ
 /-- If `m_w` is a matrix coefficient of an irreducible representation of `K_ε`, then its squared
 `L²` norm is the reciprocal of the dimension. -/
 theorem kTypeNormSq_eq_inv_finrank : kTypeNormSq ε w = (Module.finrank ℂ V : ℝ)⁻¹ := by
+  -- Elements of `K_ε` are unitary, so `m_w(k⁻¹)` is the conjugate of `m_w(k)`.
+  have hinv (k : maxCompact ε) : (((k⁻¹ : maxCompact ε) : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd
+      w = conj (((k : GL ι ℂ) : Matrix ι ι ℂ).principalMinorProd w) := by
+    rw [Subgroup.coe_inv, coe_units_inv, principalMinorProd_inv_of_mem_unitaryGroup
+      (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 ((mem_maxCompact_iff ε).1 k.property).2),
+      starRingEnd_apply]
   have h := π.integral_mul_eq_finrank_inv_mul hπ hirr φ φ v v
-  simp only [hφ, principalMinorProd_inv_maxCompact, Complex.mul_conj',
+  simp only [hφ, hinv, Complex.mul_conj',
     apply_eq_one_of_coeff π hφ, mul_one] at h
   rw [kTypeNormSq_def, ← Complex.ofReal_inj, ← integral_complex_ofReal]
   push_cast
