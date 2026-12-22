@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Pushout
 public import TauCeti.Geometry.Manifold.Gluing.Basic
 public import Mathlib.Geometry.Manifold.SmoothEmbedding
-import TauCeti.Geometry.Manifold.Boundary.Collar.Basic
 import TauCeti.Geometry.Manifold.Boundary.Collar.HalfOpenCylinder
 import TauCeti.Geometry.Manifold.Diffeomorph.NormedSpace
 import TauCeti.Geometry.Manifold.Immersion.Interior
@@ -772,30 +771,6 @@ attribute [local instance] halfOpenCylinderChartedSpace
 
 private theorem continuous_depthOfNormal : Continuous depthOfNormal :=
   (contMDiff_depthOfNormal (k := 0)).continuous
-
-/-- The rearrangement `ℝⁿ × H¹ ≃ H^(n+1)` of the charts of the half-open cylinder puts the normal
-coordinate first. -/
-private theorem coe_euclideanSpaceProdEuclideanHalfSpaceHomeomorph_zero
-    (z : EuclideanSpace ℝ (Fin n) × EuclideanHalfSpace 1) :
-    (euclideanSpaceProdEuclideanHalfSpaceHomeomorph n 0 z).val =
-      euclideanHalfSpaceBoundaryNormalEquiv n (z.1, z.2.val 0) := by
-  ext i
-  refine Fin.cases ?_ (fun i ↦ ?_) i
-  · rw [euclideanHalfSpaceBoundaryNormalEquiv_apply_zero]
-    exact euclideanSpaceProdEuclideanHalfSpaceHomeomorph_apply_zero (p := n) (q := 0) z
-  · rw [euclideanHalfSpaceBoundaryNormalEquiv_apply_succ]
-    have h := congrArg (· i)
-      (euclideanHalfSpaceBoundaryProj_euclideanSpaceProdEuclideanHalfSpaceHomeomorph_apply
-        (p := n) (q := 0) z)
-    simp only [euclideanHalfSpaceBoundaryProj_apply] at h
-    rw [h]
-    simp only [Nat.add_zero, ContinuousLinearEquiv.symm_trans_apply,
-      WithLp.prodContinuousLinearEquiv_symm_apply,
-      LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv, LinearIsometryEquiv.piLpCongrLeft_symm,
-      Equiv.symm_symm, LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply,
-      PiLp.sumPiLpEquivProdLpPiLp_symm_apply_ofLp, WithLp.toLp_fst, WithLp.toLp_snd]
-    rw [show (finSumFinEquiv (m := n) (n := 0)).symm i = Sum.inl i from
-      finSumFinEquiv_symm_apply_castAdd i]
 
 /-- Read in the charts `TauCeti.halfOpenCylinderChartedSpace` of the collar domain and in the
 charts of the cylinder in `ℝⁿ⁺¹`, the map `(x, t) ↦ (x, t)` from `∂M × [0, 1)` to `∂M × (-1, 1)`

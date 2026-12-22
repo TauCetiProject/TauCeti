@@ -107,8 +107,9 @@ theorem isClosedEmbedding_inl : IsClosedEmbedding (inl (n := n) (M := M)) :=
 
 /-- In the collar extension, a boundary point `q` of `M` is the point `(q, 0)` of the cylinder. -/
 theorem inl_boundary_eq_inr (q : (𝓡∂ (n + 1)).boundary M) :
-    inl (n := n) (q : M) = inr (q, normalIioOpensZero one_pos) :=
-  BoundaryPushout.inl_boundary_eq_inr halfOpenCylinderBoundaryHomeomorph q
+    inl (n := n) (q : M) = inr (q, normalIioOpensZero one_pos) := by
+  rw [inl_eq_pushout_inl, inr_eq_pushout_inr, BoundaryPushout.inl_boundary_eq_inr,
+    coe_halfOpenCylinderBoundaryHomeomorph_apply]
 
 /-- `M` and the half-open cylinder cover the collar extension. -/
 theorem range_inl_union_range_inr :
@@ -122,7 +123,7 @@ theorem inl_eq_inr_iff {x : M} {p : (𝓡∂ (n + 1)).boundary M × normalIioOpe
     inl (n := n) x = inr p ↔
       ∃ h : x ∈ (𝓡∂ (n + 1)).boundary M, p = (⟨x, h⟩, normalIioOpensZero one_pos) := by
   rw [inl_eq_pushout_inl, inr_eq_pushout_inr, BoundaryPushout.inl_eq_inr_iff]
-  exact exists_congr fun _ ↦ eq_comm
+  exact exists_congr fun _ ↦ by rw [coe_halfOpenCylinderBoundaryHomeomorph_apply, eq_comm]
 
 /-- The collar extension of a second-countable manifold with boundary is second countable. -/
 instance instSecondCountableTopology [SecondCountableTopology M] :
@@ -188,8 +189,12 @@ theorem bicollar_of_nonneg (hp : 0 ≤ (p.2 : ℝ)) :
 
 /-- At the depths `t ≤ 0` the bicollar sends `(q, t)` to the point `(q, -t)` of the cylinder. -/
 theorem bicollar_of_nonpos (hp : (p.2 : ℝ) ≤ 0) :
-    c.bicollar p = CollarExtension.inr (p.1, BoundaryPushout.depthNeg p.2) :=
-  BoundaryPushout.seamCollar_eq_inr_depthNeg c _ _ hp
+    c.bicollar p = CollarExtension.inr (p.1, BoundaryPushout.depthNeg p.2) := by
+  rw [bicollar_eq_seamCollar, BoundaryPushout.seamCollar_eq_inr_depthNeg c _ _ hp,
+    halfOpenCylinder_apply, coe_halfOpenCylinderBoundaryDiffeomorph_apply,
+    CollarExtension.inr_eq_pushout_inr]
+  -- The two pushouts agree, by `TauCeti.toHomeomorph_halfOpenCylinderBoundaryDiffeomorph`.
+  rfl
 
 /-- **The bicollar meets `M` at the nonnegative depths.** -/
 theorem bicollar_mem_range_inl_iff :
@@ -199,6 +204,7 @@ theorem bicollar_mem_range_inl_iff :
   by_contra! h
   have hi := BoundaryPushout.apply_depthNeg_mem_interior (halfOpenCylinder k)
     (halfOpenCylinderBoundaryDiffeomorph (n := n) (Y := (𝓡∂ (n + 1)).boundary M) k) h
+  rw [halfOpenCylinder_apply, coe_halfOpenCylinderBoundaryDiffeomorph_apply] at hi
   have hz := mem_image_of_mem (pushout.inr (BoundaryPushout.seamInl M)
     (BoundaryPushout.seamInr halfOpenCylinderBoundaryHomeomorph)) hi
   rw [BoundaryPushout.image_inr_interior] at hz

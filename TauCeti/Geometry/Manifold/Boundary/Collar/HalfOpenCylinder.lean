@@ -32,7 +32,7 @@ that is glued to a manifold with boundary `∂M = Y` to extend it past its bound
   (collars).
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -47,7 +47,7 @@ variable {n : ℕ} {Y : Type*} [TopologicalSpace Y] [ChartedSpace (EuclideanSpac
 
 /-- The charts of the half-open cylinder `Y × [0, 1)` on the half-space `H^(n+1)`: a product chart
 followed by the reordering `(y, t) ↦ (t, y)`. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def halfOpenCylinderChartedSpace :
     ChartedSpace (EuclideanHalfSpace (n + 1)) (Y × normalIioOpens 1) :=
   prodHalfSpaceChartedSpace (p := n) (q := 0)
@@ -100,8 +100,26 @@ def halfOpenCylinderBoundaryHomeomorph :
   continuous_toFun := by fun_prop
   continuous_invFun := by fun_prop
 
+/-- The identification of `Y` with the boundary of `Y × [0, 1)` is `y ↦ (y, 0)`. -/
+@[simp]
+theorem coe_halfOpenCylinderBoundaryHomeomorph_apply (y : Y) :
+    (halfOpenCylinderBoundaryHomeomorph (n := n) y : Y × normalIioOpens 1) =
+      (y, normalIioOpensZero one_pos) :=
+  (rfl)
+
+/-- The identification of the boundary of `Y × [0, 1)` with `Y` is `(y, 0) ↦ y`. -/
+@[simp]
+theorem halfOpenCylinderBoundaryHomeomorph_symm_apply
+    (q : (𝓡∂ (n + 1)).boundary (Y × normalIioOpens 1)) :
+    halfOpenCylinderBoundaryHomeomorph.symm q = (q : Y × normalIioOpens 1).1 :=
+  (rfl)
+
 /-- The boundary of the half-open cylinder `Y × [0, 1)` is diffeomorphic to `Y`, by
-`y ↦ (y, 0)`. -/
+`y ↦ (y, 0)`. Its body is exposed so that its underlying homeomorphism is
+`TauCeti.halfOpenCylinderBoundaryHomeomorph` by definition
+(`TauCeti.toHomeomorph_halfOpenCylinderBoundaryDiffeomorph`): the collar extension is a pushout
+along the homeomorphism, and the gluing results along the diffeomorphism apply to it. -/
+@[expose]
 def halfOpenCylinderBoundaryDiffeomorph (k : ℕ∞ω) [IsManifold (𝓡 n) k Y] :
     Y ≃ₘ^k⟮𝓡 n, 𝓡 n⟯ (𝓡∂ (n + 1)).boundary (Y × normalIioOpens 1) where
   toEquiv := halfOpenCylinderBoundaryHomeomorph.toEquiv
@@ -117,19 +135,27 @@ def halfOpenCylinderBoundaryDiffeomorph (k : ℕ∞ω) [IsManifold (𝓡 n) k Y]
     rw [coe_halfOpenCylinderDiffeomorph] at h
     exact (contMDiff_fst.comp h).comp_subtypeVal_boundary
 
+/-- The underlying homeomorphism of `TauCeti.halfOpenCylinderBoundaryDiffeomorph` is
+`TauCeti.halfOpenCylinderBoundaryHomeomorph`. -/
+@[simp]
+theorem toHomeomorph_halfOpenCylinderBoundaryDiffeomorph (k : ℕ∞ω) [IsManifold (𝓡 n) k Y] :
+    (halfOpenCylinderBoundaryDiffeomorph (n := n) (Y := Y) k).toHomeomorph =
+      halfOpenCylinderBoundaryHomeomorph :=
+  (rfl)
+
 /-- The identification of `Y` with the boundary of `Y × [0, 1)` is `y ↦ (y, 0)`. -/
 @[simp]
 theorem coe_halfOpenCylinderBoundaryDiffeomorph_apply (k : ℕ∞ω) [IsManifold (𝓡 n) k Y] (y : Y) :
     (halfOpenCylinderBoundaryDiffeomorph (n := n) k y : Y × normalIioOpens 1) =
       (y, normalIioOpensZero one_pos) :=
-  rfl
+  (rfl)
 
 /-- The identification of the boundary of `Y × [0, 1)` with `Y` is `(y, 0) ↦ y`. -/
 @[simp]
 theorem halfOpenCylinderBoundaryDiffeomorph_symm_apply (k : ℕ∞ω) [IsManifold (𝓡 n) k Y]
     (q : (𝓡∂ (n + 1)).boundary (Y × normalIioOpens 1)) :
     (halfOpenCylinderBoundaryDiffeomorph (n := n) k).symm q = (q : Y × normalIioOpens 1).1 :=
-  rfl
+  (rfl)
 
 /-- The **product collar** `((y, 0), t) ↦ (y, t)` of the half-open cylinder `Y × [0, 1)`. -/
 def SmoothCollar.halfOpenCylinder (k : ℕ∞ω) [IsManifold (𝓡 n) k Y] :
@@ -159,7 +185,7 @@ namespace SmoothCollar
 theorem halfOpenCylinder_apply (k : ℕ∞ω) [IsManifold (𝓡 n) k Y]
     (p : (𝓡∂ (n + 1)).boundary (Y × normalIioOpens 1) × normalIioOpens 1) :
     halfOpenCylinder (n := n) k p = ((p.1 : Y × normalIioOpens 1).1, p.2) :=
-  rfl
+  (rfl)
 
 /-- The product collar of the half-open cylinder is onto. -/
 theorem range_halfOpenCylinder (k : ℕ∞ω) [IsManifold (𝓡 n) k Y] :
