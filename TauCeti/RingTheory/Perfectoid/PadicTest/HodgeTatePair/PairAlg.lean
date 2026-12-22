@@ -7,6 +7,9 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Thickening.Basic
 public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.HodgeTateMap
+public import Mathlib.RingTheory.LocalRing.Pullback
+
+import Mathlib.Algebra.TrivSqZeroExt.Ideal
 
 /-!
 # The rings `B_{S,M}` of Hodge–Tate pairs
@@ -81,13 +84,13 @@ variable {p : ℕ} [Fact p.Prime] {R : Type u} [CommRing R]
 /-! ### The rings `B_{S,M}` -/
 
 /-- The ring `B_{S,M} = B_S ×_T (T ⊕ M)` of a Hodge–Tate pair `(S, M)`: the pairs `(b, (s, m))`
-such that `b` projects to `s`. -/
-def pairRing (P : HodgeTatePair p R) : Subring (P.test.Thickening × P.SqZeroRing) :=
-  RingHom.eqLocus (P.test.thickeningProj.comp (RingHom.fst _ _))
-    ((TrivSqZeroExt.fstHom P.GenericRing P.GenericRing _).toRingHom.comp (RingHom.snd _ _))
+such that `b` projects to `s`, as the pullback `RingHom.pullback` of the projections. -/
+abbrev pairRing (P : HodgeTatePair p R) : Subring (P.test.Thickening × P.SqZeroRing) :=
+  RingHom.pullback P.test.thickeningProj
+    (TrivSqZeroExt.fstHom P.GenericRing P.GenericRing _).toRingHom
 
-/-- `(b, (s, m))` lies in `B_{S,M}` when `b` projects to `s`. -/
-@[simp]
+/-- `(b, (s, m))` lies in `B_{S,M}` when `b` projects to `s`. Not `@[simp]`: `pairRing` is
+reducible, so `simp` already proves this through `RingHom.mem_eqLocus`. -/
 theorem mem_pairRing (P : HodgeTatePair p R) (x : P.test.Thickening × P.SqZeroRing) :
     x ∈ P.pairRing ↔ P.test.thickeningProj x.1 = x.2.fst :=
   RingHom.mem_eqLocus
@@ -99,7 +102,7 @@ theorem thickeningProj_pairRing {P : HodgeTatePair p R} (x : P.pairRing) :
 
 /-- The projection `B_{S,M} → T`. -/
 def pairRingToGeneric (P : HodgeTatePair p R) : P.pairRing →+* P.GenericRing :=
-  P.test.thickeningProj.comp ((RingHom.fst _ _).comp P.pairRing.subtype)
+  P.test.thickeningProj.comp (RingHom.pullbackFst _ _)
 
 /-- `pairRingToGeneric` is the projection of the `B_S` component. -/
 @[simp]
@@ -124,17 +127,13 @@ theorem ker_pairRingToGeneric_sq_eq_bot (P : HodgeTatePair p R) :
   have hy2 : y.val.2.fst = 0 := (thickeningProj_pairRing y).symm.trans hy
   rw [Ideal.mem_bot]
   refine Subtype.ext (Prod.ext ?_ ?_)
-  · -- `change` unfolds the `B_S` components of `x * y` and of `0`
-    change x.val.1 * y.val.1 = 0
+  · rw [Subring.coe_mul, Prod.fst_mul, Subring.coe_zero, Prod.fst_zero]
     exact mul_eq_zero_of_mem_ker_fontaineThickeningProj _ p
       (RingHom.mem_ker.mpr (by rw [← P.test.thickeningProj_def]; exact hx))
       (RingHom.mem_ker.mpr (by rw [← P.test.thickeningProj_def]; exact hy))
-  · -- `change` unfolds the `T ⊕ M` components of `x * y` and of `0`
-    change x.val.2 * y.val.2 = 0
-    refine TrivSqZeroExt.ext ?_ ?_
-    · rw [fst_mul, hx2, zero_mul, fst_zero]
-    · funext i
-      simp [snd_mul, hx2, hy2]
+  · rw [Subring.coe_mul, Prod.snd_mul, Subring.coe_zero, Prod.snd_zero, ← Ideal.mem_bot,
+      ← kerIdeal_sq, pow_two]
+    exact Ideal.mul_mem_mul (RingHom.mem_ker.mpr hx2) (RingHom.mem_ker.mpr hy2)
 
 /-- The `T'` component of `φ₀` obeys the Leibniz rule on products in `T ⊕ M`. It is stated with
 the ring map `(genericRingMap f).toRingHom` over which `f.modHom` is semilinear. -/
@@ -160,17 +159,11 @@ private def pairRingMapFst {P Q : HodgeTatePair p R} (f : P ⟶ Q) :
     P.pairRing →+* Q.test.Thickening where
   toFun x := thickeningMap f.testHom x.val.1 +
     Q.test.thickeningι hker hτ (f.modHom (P.freeModuleULiftEquiv x.val.2.snd)).fst
-  -- In the proofs below, `change` unfolds `toFun` and the subtype coercions of `1`, `*`, `0` and
-  -- `+` on `B_{S,M}` to the componentwise operations.
   map_one' := by
-    change thickeningMap f.testHom 1 + Q.test.thickeningι hker hτ
-      (f.modHom (P.freeModuleULiftEquiv (1 : P.SqZeroRing).snd)).fst = 1
-    simp only [snd_one, map_zero, Prod.fst_zero, add_zero, map_one]
+    simp only [Subring.coe_one, Prod.fst_one, Prod.snd_one, snd_one, map_zero, Prod.fst_zero,
+      add_zero, map_one]
   map_mul' x y := by
-    change thickeningMap f.testHom (x.val.1 * y.val.1) + Q.test.thickeningι hker hτ
-        (f.modHom (P.freeModuleULiftEquiv (x.val.2 * y.val.2).snd)).fst =
-      (thickeningMap f.testHom x.val.1 + Q.test.thickeningι hker hτ _) *
-        (thickeningMap f.testHom y.val.1 + Q.test.thickeningι hker hτ _)
+    simp only [Subring.coe_mul, Prod.fst_mul, Prod.snd_mul]
     rw [modHom_snd_mul_fst]
     simp only [map_mul, map_add, add_mul, mul_add,
       mul_comm (Q.test.thickeningι hker hτ _) (thickeningMap _ _), mul_thickeningι,
@@ -178,26 +171,27 @@ private def pairRingMapFst {P Q : HodgeTatePair p R} (f : P ⟶ Q) :
       AlgHom.coe_toRingHom, thickeningProj_thickeningMap, thickeningProj_pairRing]
     ring
   map_zero' := by
-    change thickeningMap f.testHom 0 + Q.test.thickeningι hker hτ
-      (f.modHom (P.freeModuleULiftEquiv (0 : P.SqZeroRing).snd)).fst = 0
-    simp only [snd_zero, map_zero, Prod.fst_zero, add_zero]
+    simp only [Subring.coe_zero, Prod.fst_zero, Prod.snd_zero, snd_zero, map_zero, add_zero]
   map_add' x y := by
-    change thickeningMap f.testHom (x.val.1 + y.val.1) + Q.test.thickeningι hker hτ
-      (f.modHom (P.freeModuleULiftEquiv (x.val.2 + y.val.2).snd)).fst = _
+    simp only [Subring.coe_add, Prod.fst_add, Prod.snd_add]
     rw [snd_add, map_add, map_add, map_add, Prod.fst_add, map_add, add_add_add_comm]
+
+/-- `pairRingMapFst f` sends `(b, (s, m))` to `f(b) + ι(φ₀ m)`. -/
+private theorem pairRingMapFst_apply {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x : P.pairRing) :
+    pairRingMapFst hker hτ f x = thickeningMap f.testHom x.val.1 +
+      Q.test.thickeningι hker hτ (f.modHom (P.freeModuleULiftEquiv x.val.2.snd)).fst :=
+  (rfl)
 
 /-- The map `B_{S,M} → B_{S',M'}` of a map of pairs `(f, (φ₀, φ₁))`:
 `(b, (s, m)) ↦ (f(b) + ι(φ₀ m), (f(s), φ₁ m))`. -/
 def pairRingMap {P Q : HodgeTatePair p R} (f : P ⟶ Q) : P.pairRing →+* Q.pairRing :=
   RingHom.codRestrict
     ((pairRingMapFst hker hτ f).prod
-      ((sqZeroMap f).comp ((RingHom.snd _ _).comp P.pairRing.subtype)))
+      ((sqZeroMap f).comp (RingHom.pullbackSnd _ _)))
     Q.pairRing fun x ↦ by
-      -- `change` unfolds the two components of the product map at `x`
-      change Q.test.thickeningProj (thickeningMap f.testHom x.val.1 +
-          Q.test.thickeningι hker hτ _) = (sqZeroMap f x.val.2).fst
-      rw [map_add, thickeningProj_thickeningι, add_zero, thickeningProj_thickeningMap,
-        thickeningProj_pairRing, fst_sqZeroMap]
+      rw [mem_pairRing, RingHom.prod_apply, RingHom.comp_apply, pairRingMapFst_apply, map_add,
+        thickeningProj_thickeningι, add_zero, thickeningProj_thickeningMap, thickeningProj_pairRing,
+        fst_sqZeroMap, RingHom.comp_apply, Subring.coe_subtype, RingHom.coe_snd]
 
 /-- The `B_{S'}` component of `pairRingMap f (b, (s, m))` is `f(b) + ι(φ₀ m)`. -/
 @[simp]
@@ -339,7 +333,7 @@ def pairAlgToSqZero :
     -- definition (`pairRingAlgebraMap_apply_val`), which is the algebra map of `T ⊕ M` for the
     -- structure `k → R[1/p] → T` that `toHodgePair` puts on `T`.
     CommAlgCat.ofHom
-      { (RingHom.snd _ _).comp P.pairRing.subtype with commutes' := fun _ ↦ rfl }
+      { RingHom.pullbackSnd _ _ with commutes' := fun _ ↦ rfl }
   naturality {P Q} f := by
     apply ConcreteCategory.hom_ext
     intro x
