@@ -73,8 +73,8 @@ noncomputable def inversion : Gm ≃ₐc[ℝ] Gm :=
 
 /-- The real form of the complex multiplicative group with the same real group, identified through
 inversion. -/
-@[expose, simps]
-noncomputable def invertedForm : RealForm (ℂ ⊗[ℝ] Gm) where
+@[simps]
+noncomputable abbrev invertedForm : RealForm (ℂ ⊗[ℝ] Gm) where
   coordinateRing := Gm
   equiv := inversion.baseChange ℂ
 
@@ -96,9 +96,8 @@ inversion. -/
 example (α : Gm ≃ₐc[ℝ] Gm)
     (hα : ∀ a, standardForm.equiv (1 ⊗ₜ α a) = invertedForm.equiv (1 ⊗ₜ a)) : α = inversion := by
   refine BialgEquiv.ext fun a ↦ standardForm.equiv_one_tmul_injective ?_
-  refine (hα a).trans ?_
-  rw [invertedForm_equiv, BialgEquiv.baseChange_tmul, RealForm.complexification_equiv,
-    BialgEquiv.refl_apply]
+  simpa only [invertedForm_equiv, BialgEquiv.baseChange_tmul, RealForm.complexification_equiv,
+    BialgEquiv.refl_apply] using hα a
 
 /-- Inversion is not the identity, so the two real forms are isomorphic as real groups by two
 different isomorphisms, and only one of them lies over the identity of the complex group. -/

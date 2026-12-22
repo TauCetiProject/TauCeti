@@ -413,7 +413,9 @@ section Map
 variable {H' : Type v} [CommRing H'] [HopfAlgebra ℂ H']
 
 /-- Transport of a real form along an isomorphism of complex Hopf algebras. -/
-@[expose, simps] noncomputable def map (e : H ≃ₐc[ℂ] H') : RealForm H' where
+-- Reducible, like `complexification` below, so that elements of its coordinate ring are recognized
+-- as elements of the given one when rewriting with its equivalence.
+@[simps] noncomputable abbrev map (e : H ≃ₐc[ℂ] H') : RealForm H' where
   coordinateRing := F.coordinateRing
   equiv := F.equiv.trans e
 
@@ -430,8 +432,8 @@ end Map
 section Complexification
 
 /-- An affine group scheme over `ℝ` as a real form of its own complexification. -/
-@[expose, simps]
-noncomputable def complexification (A : CommHopfAlgCat.{v} ℝ) : RealForm (ℂ ⊗[ℝ] A) where
+@[simps]
+noncomputable abbrev complexification (A : CommHopfAlgCat.{v} ℝ) : RealForm (ℂ ⊗[ℝ] A) where
   coordinateRing := A
   equiv := BialgEquiv.refl ℂ _
 
