@@ -241,12 +241,17 @@ theorem exists_finite_compl_fixedBy_apply_eq {ι β : Type*} [Finite ι] (f g : 
   exact ⟨σ, ((Set.finite_range f).union (Set.finite_range g)).subset hsub, hval⟩
 
 /-- A map injective on a finite set agrees there with a finitely supported permutation. In
-particular any permutation can be matched on a finite set by a finitely supported one. -/
+particular any permutation can be matched on a finite set by a finitely supported one.
+
+Adapted from LML (https://github.com/anhhuyalex/LML at commit
+f5adb9c714b7b0527d02aa8de8c77786ab12a332, Apache 2.0), file
+`LeanMachineLearning/ForMathlib/Probability/Exchangeable/FinitePermutation.lean`
+(`Function.Injective.exists_perm_finite_eqOn`), which assumes injectivity on the whole type. -/
 theorem exists_finite_compl_fixedBy_apply_eq_on_finset {β : Type*} (s : Finset β) {π : β → β}
     (hπ : Set.InjOn π s) :
     ∃ σ : Equiv.Perm β, (MulAction.fixedBy β σ)ᶜ.Finite ∧ ∀ b ∈ s, σ b = π b := by
   obtain ⟨σ, hσ, hval⟩ := exists_finite_compl_fixedBy_apply_eq (Function.Embedding.subtype (· ∈ s))
-    ⟨fun b ↦ π b, fun a b h ↦ Subtype.ext (hπ a.property b.property h)⟩
+    ⟨fun b ↦ π b, hπ.injective⟩
   exact ⟨σ, hσ, fun b hb => hval ⟨b, hb⟩⟩
 
 /-- The support of a row-wise family, read on the product, is the set of cells that the family
