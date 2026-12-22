@@ -6,11 +6,12 @@ Authors: Codex
 module
 
 public import TauCeti.Analysis.Complex.Poisson.Fourier
-import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Normed.Group.Tannery
 import TauCeti.MeasureTheory.Integral.Bochner.Convergence
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # The Poisson generator on absolutely convergent Fourier series
@@ -34,15 +35,6 @@ open scoped Topology
 
 namespace TauCeti
 
-private theorem summable_fourier_weights {a : ℤ → ℂ}
-    (ha : Summable (fun n ↦ (1 + (n.natAbs : ℝ)) * ‖a n‖)) :
-    Summable (fun n ↦ ‖a n‖) ∧ Summable (fun n ↦ (n.natAbs : ℝ) * ‖a n‖) := by
-  constructor
-  · exact ha.of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun n ↦ by
-      nlinarith [norm_nonneg (a n), Nat.cast_nonneg (α := ℝ) n.natAbs]
-  · exact ha.of_nonneg_of_le (fun _ ↦ by positivity) fun n ↦ by
-      nlinarith [norm_nonneg (a n)]
-
 private theorem tendsto_poisson_slope_series {a : ℤ → ℂ}
     (ha : Summable (fun n ↦ (n.natAbs : ℝ) * ‖a n‖)) :
     Tendsto (fun t : ℝ ↦ ∑' n : ℤ, ((1 - Real.exp (-t * n.natAbs)) / t) •
@@ -50,14 +42,11 @@ private theorem tendsto_poisson_slope_series {a : ℤ → ℂ}
       (𝓝 (∑' n : ℤ, (n.natAbs : ℝ) • (a n • AddCircle.fourier n : C(UnitAddCircle, ℂ)))) := by
   apply tendsto_tsum_of_dominated_convergence ha
   · intro n
-    have hd : HasDerivAt (fun t : ℝ ↦ 1 - Real.exp (-t * n.natAbs)) (n.natAbs : ℝ) 0 := by
-      convert (hasDerivAt_const (0 : ℝ) (1 : ℝ)).sub
-        ((Real.hasDerivAt_exp (- (0 : ℝ) * n.natAbs)).comp 0
-          ((hasDerivAt_id (0 : ℝ)).neg.mul_const (n.natAbs : ℝ))) using 1 <;>
-        simp [Function.comp_def, Pi.sub_def]
     have h : Tendsto (fun t : ℝ ↦ (1 - Real.exp (-t * n.natAbs)) / t)
         (𝓝[>] 0) (𝓝 (n.natAbs : ℝ)) := by
-      simpa [div_eq_mul_inv, mul_comm] using hd.tendsto_slope_zero_right
+      simpa only [neg_neg, ← neg_div, neg_sub, neg_mul, mul_comm (n.natAbs : ℝ)] using
+        ((Real.tendsto_exp_mul_sub_one_div (-(n.natAbs : ℝ))).mono_left
+          (nhdsGT_le_nhdsNE 0)).neg
     exact h.smul_const _
   · filter_upwards [self_mem_nhdsWithin] with t ht n
     rw [norm_smul, norm_smul, AddCircle.fourier_norm, mul_one]
@@ -95,12 +84,8 @@ private theorem poisson_slope_tsum_apply {a : ℤ → ℂ}
     ring
   rw [hm, (hv0.sub hb').tsum_const_smul, hv0.tsum_sub hb']
   simp only [smul_apply, sub_apply]
-  rw [show (∑' n, v n) x = ∑' n, v n x from
-      (ContinuousMap.evalCLM ℂ x).map_tsum hv0,
-    show (∑' n, Real.exp (-t * n.natAbs) • v n) x =
-      ∑' n, (Real.exp (-t * n.natAbs) • v n) x from
-      (ContinuousMap.evalCLM ℂ x).map_tsum hb',
-    poissonDilation_tsum_fourier ha (Real.exp_pos _).le
+  rw [tsum_apply hv0 x, tsum_apply hb' x,
+    ha.poissonDilation_tsum_fourier (Real.exp_pos _).le
       (Real.exp_le_one_iff.mpr (by linarith))]
   simp only [v, smul_apply, smul_eq_mul]
   congr 2
@@ -112,7 +97,7 @@ private theorem poisson_slope_tsum_apply {a : ℤ → ℂ}
 /-- The Poisson difference quotient converges uniformly to its Fourier generator.
 Absolute summability with one frequency weight suffices; no finite Fourier support
 or analyticity assumption is required. -/
-theorem tendstoUniformly_sub_poissonDilation_div {a : ℤ → ℂ}
+theorem _root_.Summable.tendstoUniformly_sub_poissonDilation_div {a : ℤ → ℂ}
     (ha : Summable (fun n ↦ (1 + (n.natAbs : ℝ)) * ‖a n‖)) :
     TendstoUniformly
       (fun t : ℝ ↦ fun x : UnitAddCircle ↦
@@ -122,36 +107,39 @@ theorem tendstoUniformly_sub_poissonDilation_div {a : ℤ → ℂ}
       (fun x ↦ ∑' n, (n.natAbs : ℂ) * a n * AddCircle.fourier n x) (𝓝[>] 0) := by
   let v (n : ℤ) : C(UnitAddCircle, ℂ) := a n • AddCircle.fourier n
   have hv (n : ℤ) : ‖v n‖ = ‖a n‖ := by simp [v, norm_smul, AddCircle.fourier_norm]
-  obtain ⟨ha0, ha1⟩ := summable_fourier_weights ha
+  obtain ⟨ha0, ha1⟩ := (summable_add_iff_of_nonneg
+    (fun n : ℤ ↦ norm_nonneg (a n))
+    (fun n ↦ mul_nonneg (Nat.cast_nonneg n.natAbs) (norm_nonneg (a n)))).mp
+      (by simpa only [add_mul, one_mul] using ha)
   have hv1 : Summable (fun n ↦ (n.natAbs : ℝ) • v n) :=
     ha1.of_norm_bounded fun n ↦ by simp [norm_smul, hv]
   have hlim := tendsto_poisson_slope_series ha1
-  rw [Metric.tendstoUniformly_iff]
-  intro ε hε
-  filter_upwards [Metric.tendsto_nhds.mp hlim ε hε, self_mem_nhdsWithin] with t ht ht0 x
-  rw [dist_eq_norm, norm_sub_rev] at ht
-  have h := (ContinuousMap.norm_coe_le_norm
-    ((∑' n : ℤ, (n.natAbs : ℝ) • v n) -
-      ∑' n : ℤ, ((1 - Real.exp (-t * n.natAbs)) / t) • v n) x).trans_lt ht
-  rw [dist_eq_norm, ← poisson_slope_tsum_apply ha0 ht0 x]
-  convert h using 1
-  simp only [sub_apply]
-  rw [show (∑' n, (n.natAbs : ℝ) • v n) x =
-    ∑' n, ((n.natAbs : ℝ) • v n) x from (ContinuousMap.evalCLM ℂ x).map_tsum hv1]
-  simp only [v, smul_apply, smul_eq_mul, Complex.real_smul,
-    Complex.ofReal_natCast, mul_assoc]
+  have heq : ⇑(∑' n : ℤ, (n.natAbs : ℝ) • v n) =
+      (fun x ↦ ∑' n, (n.natAbs : ℂ) * a n * AddCircle.fourier n x) := by
+    funext x
+    rw [tsum_apply hv1 x]
+    simp only [v, smul_apply, smul_eq_mul, Complex.real_smul,
+      Complex.ofReal_natCast, mul_assoc]
+  have hu := ContinuousMap.tendsto_iff_tendstoUniformly.mp hlim
+  rw [heq] at hu
+  apply (tendstoUniformly_congr _).mp hu
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  exact funext (poisson_slope_tsum_apply ha0 ht)
 
 /-- Pairing the Poisson difference quotients with any integrable scalar function
 converges to the pairing with the Fourier generator. The limiting pairing is
 expressed directly by Fourier coefficients. -/
-theorem tendsto_integral_sub_poissonDilation_div_mul {a : ℤ → ℂ}
+theorem _root_.Summable.tendsto_integral_sub_poissonDilation_div_mul {a : ℤ → ℂ}
     (ha : Summable (fun n ↦ (1 + (n.natAbs : ℝ)) * ‖a n‖))
     {g : UnitAddCircle → ℂ} (hg : Integrable g AddCircle.haarAddCircle) :
     Tendsto (fun t : ℝ ↦ ∫ x, (t⁻¹ • ((∑' n, a n * AddCircle.fourier n x) -
       poissonDilation (Real.exp (-t)) (fun y ↦ ∑' n, a n * AddCircle.fourier n y) x)) *
         g x ∂AddCircle.haarAddCircle) (𝓝[>] 0)
       (𝓝 (∑' n, (n.natAbs : ℂ) * a n * AddCircle.fourierCoeff g (-n))) := by
-  obtain ⟨ha0, ha1⟩ := summable_fourier_weights ha
+  obtain ⟨ha0, ha1⟩ := (summable_add_iff_of_nonneg
+    (fun n : ℤ ↦ norm_nonneg (a n))
+    (fun n ↦ mul_nonneg (Nat.cast_nonneg n.natAbs) (norm_nonneg (a n)))).mp
+      (by simpa only [add_mul, one_mul] using ha)
   have hf : Continuous (fun x : UnitAddCircle ↦ ∑' n, a n * AddCircle.fourier n x) :=
     continuous_tsum (fun _ ↦ by fun_prop) ha0 fun n x ↦ by
       simp [AddCircle.fourier_apply, Circle.norm_coe]
@@ -159,37 +147,16 @@ theorem tendsto_integral_sub_poissonDilation_div_mul {a : ℤ → ℂ}
       ∑' n, (n.natAbs : ℂ) * a n * AddCircle.fourier n x) :=
     continuous_tsum (fun _ ↦ by fun_prop) ha1 fun n x ↦ by
       simp [AddCircle.fourier_apply, Circle.norm_coe]
-  have hlim := (tendstoUniformly_sub_poissonDilation_div ha).tendsto_integral_smul_of_integrable
+  have hlim := ha.tendstoUniformly_sub_poissonDilation_div.tendsto_integral_smul_of_integrable
     (w := g) (μ := AddCircle.haarAddCircle) (by
       filter_upwards [self_mem_nhdsWithin] with t ht
       exact ((hf.sub (continuous_poissonDilation (Real.exp_pos _).le
         (Real.exp_lt_one_iff.mpr (neg_neg_of_pos ht)) hf.integrable_of_compactSpace)).const_smul
           t⁻¹).aestronglyMeasurable.smul hg.aestronglyMeasurable)
     hg (by simpa only [smul_eq_mul, mul_comm] using hg.mul_continuous_of_compactSpace hG)
-  have hF (n : ℤ) : Integrable
-      (fun x : UnitAddCircle ↦ ((n.natAbs : ℂ) * a n * AddCircle.fourier n x) * g x)
-        AddCircle.haarAddCircle := by
-    simpa only [mul_comm] using hg.mul_continuous_of_compactSpace
-      (show Continuous (fun x : UnitAddCircle ↦
-        (n.natAbs : ℂ) * a n * AddCircle.fourier n x) by fun_prop)
-  have hnorm : Summable (fun n : ℤ ↦ ∫ x : UnitAddCircle,
-      ‖((n.natAbs : ℂ) * a n * AddCircle.fourier n x) * g x‖
-        ∂AddCircle.haarAddCircle) := by
-    simpa only [norm_mul, Complex.norm_natCast, AddCircle.fourier_apply, Circle.norm_coe,
-      mul_one, integral_const_mul] using ha1.mul_right (∫ x, ‖g x‖ ∂AddCircle.haarAddCircle)
-  have hpair : (∫ x : UnitAddCircle,
-      (∑' n, (n.natAbs : ℂ) * a n * AddCircle.fourier n x) * g x
-        ∂AddCircle.haarAddCircle) =
-      ∑' n, (n.natAbs : ℂ) * a n * AddCircle.fourierCoeff g (-n) := by
-    simp_rw [← tsum_mul_right]
-    rw [← integral_tsum_of_summable_integral_norm hF hnorm]
-    apply tsum_congr
-    intro n
-    rw [AddCircle.fourierCoeff, neg_neg, ← integral_const_mul]
-    congr 1
-    funext x
-    simp only [smul_eq_mul, mul_assoc]
-  simpa only [smul_eq_mul, hpair] using hlim
+  have hb : Summable (fun n ↦ ‖(n.natAbs : ℂ) * a n‖) := by
+    simpa only [norm_mul, Complex.norm_natCast] using ha1
+  simpa only [smul_eq_mul, hb.integral_tsum_fourier_mul hg] using hlim
 
 /-- The quadratic Poisson difference quotients converge to the Fourier energy
 with weight `|n|`. The assertion concerns actual continuous representatives and
@@ -200,12 +167,15 @@ theorem _root_.ContinuousMap.tendsto_integral_sub_poissonDilation_div_mul_conj
     Tendsto (fun t : ℝ ↦ ∫ x, (t⁻¹ • (f x - poissonDilation (Real.exp (-t)) f x)) *
       star (f x) ∂AddCircle.haarAddCircle) (𝓝[>] 0)
       (𝓝 (Complex.ofReal (∑' n : ℤ, (n.natAbs : ℝ) * ‖AddCircle.fourierCoeff f n‖ ^ 2))) := by
-  have hsum := (summable_fourier_weights hf).1.of_norm
+  have hsum := ((summable_add_iff_of_nonneg
+    (fun n : ℤ ↦ norm_nonneg (AddCircle.fourierCoeff f n))
+    (fun n ↦ mul_nonneg (Nat.cast_nonneg n.natAbs) (norm_nonneg (AddCircle.fourierCoeff f n)))).mp
+      (by simpa only [add_mul, one_mul] using hf)).1.of_norm
   have heq (x : UnitAddCircle) : (∑' n, AddCircle.fourierCoeff f n * AddCircle.fourier n x) =
       f x := by
     simpa only [smul_eq_mul] using
       (AddCircle.hasSum_fourier_series_apply_of_summable hsum x).tsum_eq
-  have hlim := tendsto_integral_sub_poissonDilation_div_mul hf
+  have hlim := hf.tendsto_integral_sub_poissonDilation_div_mul
     (g := fun x ↦ star (f x))
     (show Continuous (fun x ↦ star (f x)) by fun_prop).integrable_of_compactSpace
   simp only [heq, fourierCoeff_star, neg_neg] at hlim

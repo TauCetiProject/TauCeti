@@ -87,7 +87,7 @@ theorem poissonDilation_sum_fourier {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 
 
 /-- Poisson dilation acts termwise on an absolutely convergent Fourier series,
 including at the identity radius. -/
-theorem poissonDilation_tsum_fourier {a : ℤ → ℂ} (ha : Summable (fun n ↦ ‖a n‖))
+theorem _root_.Summable.poissonDilation_tsum_fourier {a : ℤ → ℂ} (ha : Summable (fun n ↦ ‖a n‖))
     {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (x : UnitAddCircle) :
     poissonDilation ρ (fun y ↦ ∑' n, a n * AddCircle.fourier n y) x =
       ∑' n, a n * (ρ : ℂ) ^ n.natAbs * AddCircle.fourier n x := by
@@ -104,15 +104,14 @@ theorem poissonDilation_tsum_fourier {a : ℤ → ℂ} (ha : Summable (fun n ↦
   rw [← integral_tsum_of_summable_integral_norm]
   · apply tsum_congr
     intro n
-    calc
-      _ = a n * poissonDilation ρ (AddCircle.fourier n) x := by
-        rw [poissonDilation_apply hρ, ← integral_const_mul]
-        apply integral_congr_ae
-        exact .of_forall fun t ↦ by simp [Complex.real_smul, mul_left_comm]
-      _ = _ := by rw [poissonDilation_fourier hρ0 hρ1]; ring
+    refine ((ContinuousLinearMap.mul ℝ ℂ (a n)).integral_smul_sub_haarAddCircle_comp hk
+      (AddCircle.fourier n).continuous x).trans ?_
+    rw [ContinuousLinearMap.mul_apply', ← poissonDilation_apply hρ,
+      poissonDilation_fourier hρ0 hρ1]
+    exact (mul_assoc _ _ _).symm
   · intro n
-    exact (hk.smul (show Continuous (fun t : UnitAddCircle ↦
-      a n * AddCircle.fourier n (x - t)) by fun_prop)).integrable_of_compactSpace
+    exact hk.integrable_smul_sub_haarAddCircle (f := fun y ↦ a n * AddCircle.fourier n y)
+      (by fun_prop) x
   · have heq (n : ℤ) :
         (∫ t : UnitAddCircle, ‖k t • (a n * AddCircle.fourier n (x - t))‖
           ∂AddCircle.haarAddCircle) = ‖a n‖ := by
