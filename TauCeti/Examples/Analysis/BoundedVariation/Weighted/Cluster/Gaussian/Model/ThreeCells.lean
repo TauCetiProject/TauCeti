@@ -141,7 +141,7 @@ theorem modelCluster_three_perimeter :
   have h0 : Finset.Ioi (0 : Fin 3) = {1, 2} := by decide
   have h1 : Finset.Ioi (1 : Fin 3) = {2} := by decide
   have h2 : Finset.Ioi (2 : Fin 3) = ∅ := by decide
-  rw [modelCluster_perimeter le_rfl, Fin.sum_univ_three, h0, h1, h2,
+  rw [modelCluster_perimeter (by norm_num), Fin.sum_univ_three, h0, h1, h2,
     Finset.sum_pair (by decide), Finset.sum_singleton, Finset.sum_empty, add_zero,
     modelInterfaceArea_three_zero (by decide),
     modelInterfaceArea_three_zero (by decide),
