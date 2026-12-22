@@ -325,9 +325,10 @@ theorem mem_weylLatticeGrading_piece (hv : IsGenericQuantumParameter v) {mu : X}
     {w : weylLattice D K lam} :
     w ∈ (weylLatticeGrading D lam hv).piece mu ↔
       (w : IrreducibleIntegrable D v lam) ∈ weightSpace D v (IrreducibleIntegrable D v lam) mu := by
-  rw [weylLatticeGrading, InternalGrading.mem_map_piece_iff]
+  rw [weylLatticeGrading, InternalGrading.mem_map_piece_iff, Submodule.mem_comap,
+    mem_weylLatticeWeight]
   simp only [LinearEquiv.restrictScalars_symm_apply, Submodule.restrictScalarsEquiv_symm_apply,
-    Submodule.mem_comap, Submodule.subtype_apply, mem_weylLatticeWeight]
+    Submodule.coe_subtype]
   exact and_iff_right w.property
 
 theorem highestVector_mem_weylLatticeGrading_piece (hv : IsGenericQuantumParameter v) :
