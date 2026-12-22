@@ -35,10 +35,10 @@ radical of a parabolic subgroup of a unitary group.
 * `MeasureTheory.distribHaarChar_mulConjTranspose`: the factor of `(g, a)` acting on rectangular
   matrices.
 * `MeasureTheory.distribHaarChar_selfAdjointConj`: the factor of `a` acting on hermitian matrices.
-* `MeasureTheory.Measure.map_mul_mul_conjTranspose_addHaar`: the scaling of Haar measure on
+* `MeasureTheory.Measure.map_mul_mul_conjTranspose_addHaar_eq_smul`: the scaling of Haar measure on
   rectangular matrices.
-* `MeasureTheory.Measure.map_conj_selfAdjoint_addHaar`: the scaling of Haar measure on hermitian
-  matrices.
+* `MeasureTheory.Measure.map_conj_selfAdjoint_addHaar_eq_smul`: the scaling of Haar measure on
+  hermitian matrices.
 
 ## Attribution
 
@@ -112,8 +112,8 @@ variable [MeasurableSpace R] [BorelSpace R]
 measure on the `m × p` matrices over `R` forward along `X ↦ g X aᴴ`, for `g ∈ GL_m(R)` and
 `a ∈ GL_p(R)`, divides it by `|g| ^ |p| |a| ^ |m|`, where `|g|` and `|a|` are the factors by which
 `g` and `a` scale Haar measure on column vectors. -/
-theorem Measure.map_mul_mul_conjTranspose_addHaar (μ : Measure (Matrix m p R)) [μ.IsAddHaarMeasure]
-    (g : GL m R) (a : GL p R) :
+theorem Measure.map_mul_mul_conjTranspose_addHaar_eq_smul (μ : Measure (Matrix m p R))
+    [μ.IsAddHaarMeasure] (g : GL m R) (a : GL p R) :
     μ.map (fun X ↦ (g : Matrix m m R) * X * (a : Matrix p p R)ᴴ) =
       (distribHaarChar (m → R) g ^ Fintype.card p *
         distribHaarChar (p → R) a ^ Fintype.card m)⁻¹ • μ := by
@@ -155,8 +155,9 @@ let `2` be invertible in `R` and let `j` be a unit of `R` with `star j = -j`. Pu
 Haar measure on the hermitian `p × p` matrices over `R` forward along `h ↦ a h aᴴ`, for
 `a ∈ GL_p(R)`, divides it by `|a| ^ |p|`, where `|a|` is the factor by which `a` scales Haar measure
 on column vectors. -/
-theorem Measure.map_conj_selfAdjoint_addHaar [Invertible (2 : R)] {j : Rˣ} (hj : star (j : R) = -j)
-    (μ : Measure (selfAdjoint (Matrix p p R))) [μ.IsAddHaarMeasure] (a : GL p R) :
+theorem Measure.map_conj_selfAdjoint_addHaar_eq_smul [Invertible (2 : R)] {j : Rˣ}
+    (hj : star (j : R) = -j) (μ : Measure (selfAdjoint (Matrix p p R))) [μ.IsAddHaarMeasure]
+    (a : GL p R) :
     μ.map (fun h : selfAdjoint (Matrix p p R) ↦ (⟨(a : Matrix p p R) * h * (a : Matrix p p R)ᴴ,
         h.property.conjugate (a : Matrix p p R)⟩ : selfAdjoint (Matrix p p R))) =
       (distribHaarChar (p → R) a ^ Fintype.card p)⁻¹ • μ := by
