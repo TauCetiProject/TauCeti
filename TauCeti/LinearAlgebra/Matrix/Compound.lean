@@ -79,10 +79,9 @@ finite free module `F`, `LinearMap.det φ` multiplies `⋀[R]^r F` into
 * `Matrix.submatrix_higherAdjugate_ofSingleton`, `Matrix.reindex_ofSingleton_symm_higherAdjugate`,
   and `Matrix.higherAdjugate_ofSingleton`: for `r = 1`, the higher adjugate agrees with
   `Matrix.adjugate` on any finite linearly ordered index type.
-* `Matrix.exteriorSquareFinThree_apply`, `Matrix.det_exteriorSquareFinThree`,
-  `Matrix.exteriorSquareFinThree_exteriorSquareFinThree`: the entries of the exterior square of a
-  `3 × 3` matrix are its increasing `2 × 2` minors, its determinant is `(det A)²`, and Jacobi's
-  identity `∧²(∧²A) = det A • A` holds;
+* `Matrix.exteriorSquareFinThree_apply`, `Matrix.exteriorSquareFinThree_exteriorSquareFinThree`:
+  the entries of the exterior square of a `3 × 3` matrix are its increasing `2 × 2` minors, and
+  Jacobi's identity `∧²(∧²A) = det A • A` holds;
   `Matrix.exists_eq_smul_one_of_exteriorSquareFinThree_eq_smul_one`: a `3 × 3` matrix whose
   exterior square is a unit scalar `r` is a scalar `c` with `c² = r`.
 * `LinearMap.det_smul_mem_range_exteriorPower_map`: for an endomorphism `φ` of a finite free
@@ -925,14 +924,6 @@ theorem exteriorSquareFinThree_smul (c : R) (A : Matrix (Fin 3) (Fin 3) R) :
   ext k l
   simp only [exteriorSquareFinThree_eq_submatrix_compound, compound_smul, submatrix_apply,
     Matrix.smul_apply]
-
-/-- **The determinant of the exterior square** of a `3 × 3` matrix is the square of its
-determinant. -/
-@[simp]
-theorem det_exteriorSquareFinThree (A : Matrix (Fin 3) (Fin 3) R) :
-    (exteriorSquareFinThree R A).det = A.det ^ 2 := by
-  simp [det_fin_three, pairMinor_eq]
-  ring
 
 /-- **Jacobi's identity in dimension three**: the exterior square of the exterior square of a
 `3 × 3` matrix `A` is `det A • A`. -/
