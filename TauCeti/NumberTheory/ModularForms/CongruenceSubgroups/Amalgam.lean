@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.BruhatTits.LatticeClass.Standard
 public import TauCeti.GroupTheory.GTree.Amalgam
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.GammaOver
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Gamma.Over
 public import TauCeti.NumberTheory.ModularForms.Degeneracy.ConjScale
 public import TauCeti.NumberTheory.Padics.PadicInt.LocalizationAway
 import Mathlib.NumberTheory.Padics.RingHoms
