@@ -49,7 +49,8 @@ example (A : (IsReducedFpAlgebra p).FullSubcategory) :
     Nonempty (Unique ((wittLatticeFunctor p 0).obj A)) :=
   ⟨inferInstance⟩
 
-/-- The standard lattice is bounded by `0`. -/
+/-- The standard lattice lies in the bounded subfunctor of bound `0` (it is bounded by
+`p ^ 0 = 1`). -/
 example (n : ℕ) (A : (IsReducedFpAlgebra p).FullSubcategory) :
     (wittLatticeFunctorStandard p n).app A PUnit.unit ∈
       (boundedWittLatticeSubfunctor p n 0).obj A :=

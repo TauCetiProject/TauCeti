@@ -43,7 +43,7 @@ term consists of the standard lattice alone.
 * `TauCeti.AffineGrassmannian.boundedWittLatticeSubfunctor p n N`: the lattices between
   `p ^ N W(A)ⁿ` and `p ^ (-N) W(A)ⁿ`.
 * `TauCeti.AffineGrassmannian.mem_boundedWittLatticeSubfunctor_zero_iff`: the standard lattice is
-  the only lattice bounded by `0`.
+  the only lattice in the bounded subfunctor of bound `N = 0`, i.e. bounded by `p ^ 0 = 1`.
 * `TauCeti.AffineGrassmannian.iSup_boundedWittLatticeSubfunctor`: every lattice is bounded.
 
 ## References
@@ -158,7 +158,8 @@ theorem mem_boundedWittLatticeSubfunctor {N : ℕ} {A : (IsReducedFpAlgebra.{u} 
   Iff.rfl
 
 variable {p n} in
-/-- The standard lattice is the only lattice bounded by `0`. -/
+/-- The standard lattice is the only lattice in the bounded subfunctor of bound `N = 0`, i.e. the
+only lattice bounded by `p ^ 0 = 1`. -/
 theorem mem_boundedWittLatticeSubfunctor_zero_iff
     {A : (IsReducedFpAlgebra.{u} p).FullSubcategory} {Λ : (wittLatticeFunctor p n).obj A} :
     Λ ∈ (boundedWittLatticeSubfunctor p n 0).obj A ↔

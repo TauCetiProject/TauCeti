@@ -52,7 +52,9 @@ form a scalar tower `R → R⟦X⟧ → R⸨X⸩` by an instance of `TauCeti.Rin
 ## Main declarations
 
 * `TauCeti.LaurentSeries.piLattice R ι a`: the lattice `X ^ a R⟦X⟧^ι`.
-* `TauCeti.ProjectiveLattice.IsBounded N Λ`: `X ^ N R⟦X⟧^ι ⊆ Λ ⊆ X ^ (-N) R⟦X⟧^ι`.
+* `TauCeti.ProjectiveLattice.IsBounded N Λ`: `X ^ N R⟦X⟧^ι ⊆ Λ ⊆ X ^ (-N) R⟦X⟧^ι`; this is
+  `TauCeti.ProjectiveLattice.IsBoundedBy (X ^ N) Λ`
+  (`TauCeti.ProjectiveLattice.isBounded_iff_isBoundedBy`).
 * `TauCeti.LaurentSeries.boundedLatticeQuotient R ι N`: the `R⟦X⟧`-module `M_N`.
 * `TauCeti.LaurentSeries.piLatticeQuotientEquiv`: coefficients of coordinate jets on `[a,b)`.
 * `TauCeti.ProjectiveLattice.boundedEquiv`: lattices bounded by `N` correspond to the
@@ -561,31 +563,37 @@ theorem isBounded_zero_iff {Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R�
   rw [isBounded_iff, ← toSubmodule_inj, toSubmodule_standard_eq_piLattice_zero, Nat.cast_zero,
     neg_zero, le_antisymm_iff, and_comm]
 
+/-- A lattice is bounded by `N` exactly when it is bounded by `X ^ N` in the sense of
+`TauCeti.ProjectiveLattice.IsBoundedBy`: `X ^ N` multiplies the standard lattice into `Λ`, and `Λ`
+into the standard lattice. -/
+theorem isBounded_iff_isBoundedBy {N : ℕ} {Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩)} :
+    Λ.IsBounded N ↔ Λ.IsBoundedBy (PowerSeries.X ^ N : R⟦X⟧) := by
+  have hX := IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)
+  have hstd := toSubmodule_standard_eq_piLattice_zero (R := R) (ι := ι)
+  -- `X ^ N • v ∈ X ^ a R⟦X⟧^ι` exactly when `v ∈ X ^ (a - N) R⟦X⟧^ι`.
+  have key (a : ℤ) (v : ι → R⸨X⸩) :
+      (PowerSeries.X ^ N : R⟦X⟧) • v ∈ piLattice R ι a ↔ v ∈ piLattice R ι (a - N) :=
+    pow_smul_mem_diagonalLattice_iff hX _ N
+  rw [isBounded_iff, isBoundedBy_iff]
+  refine and_congr ⟨fun h v hv ↦ ?_, fun h w hw ↦ ?_⟩ ⟨fun h v hv ↦ ?_, fun h v hv ↦ ?_⟩
+  · rw [← mem_toSubmodule, hstd] at hv
+    exact h ((key N v).mpr (by simpa using hv))
+  · -- `w = X ^ N • w'` with `w' = X ^ (-N) • w` in the standard lattice.
+    let u := hX.unit ^ N
+    have hw' : (PowerSeries.X ^ N : R⟦X⟧) • (u⁻¹ • w) = w := by
+      simpa only [u, Units.smul_def, Units.val_pow_eq_pow_val, hX.unit_spec,
+        ← map_pow, algebraMap_smul] using smul_inv_smul u w
+    rw [← hw', key] at hw
+    rw [← hw']
+    exact mem_toSubmodule.mpr (h _ (by rw [← mem_toSubmodule, hstd]; simpa using hw))
+  · rw [← mem_toSubmodule, hstd, key]
+    simpa using h (mem_toSubmodule.mpr hv)
+  · simpa using (key 0 v).mp (hstd ▸ mem_toSubmodule.mpr (h v hv))
+
 /-- **Every lattice has bounded pole order.** A finite projective lattice in `R⸨X⸩^ι` is bounded by
 some `N`: it is commensurable with the standard lattice. -/
 theorem exists_isBounded (Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩)) : ∃ N, Λ.IsBounded N := by
-  have hX := IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)
-  have hstd := toSubmodule_standard_eq_piLattice_zero (R := R) (ι := ι)
-  obtain ⟨_, ⟨a, rfl⟩, ha⟩ :=
-    Λ.exists_smul_mem (Submonoid.powers PowerSeries.X) (standard R⟦X⟧ R⸨X⸩ ι)
-  obtain ⟨_, ⟨b, rfl⟩, hb⟩ :=
-    (standard R⟦X⟧ R⸨X⸩ ι).exists_smul_mem (Submonoid.powers PowerSeries.X) Λ
-  have hb' : (b : ℤ) ≤ (max a b : ℕ) := by omega
-  have ha' : -((max a b : ℕ) : ℤ) ≤ 0 - a := by omega
-  refine ⟨max a b, isBounded_iff.mpr ⟨fun v hv ↦ ?_, fun v hv ↦ ?_⟩⟩
-  · -- `v = X ^ b • w` with `w = X ^ (-b) • v` in the standard lattice.
-    let u := hX.unit ^ b
-    let w : ι → R⸨X⸩ := u⁻¹ • v
-    have hw : (PowerSeries.X ^ b : R⟦X⟧) • w = v := by
-      simpa only [u, w, Units.smul_def, Units.val_pow_eq_pow_val, hX.unit_spec,
-        ← map_pow, algebraMap_smul] using smul_inv_smul u v
-    rw [← hw]
-    refine hb w (mem_toSubmodule.mp (hstd ▸ ?_))
-    have hv' := piLattice_antitone hb' hv
-    rw [← hw, pow_smul_mem_diagonalLattice_iff] at hv'
-    simpa using hv'
-  · have hv' := (pow_smul_mem_diagonalLattice_iff hX (fun _ : ι ↦ (0 : ℤ)) a).mp
-      (hstd ▸ mem_toSubmodule.mpr (ha v hv))
-    exact piLattice_antitone ha' hv'
+  obtain ⟨_, ⟨N, rfl⟩, h⟩ := Λ.exists_isBoundedBy (Submonoid.powers PowerSeries.X)
+  exact ⟨N, isBounded_iff_isBoundedBy.mpr h⟩
 
 end TauCeti.ProjectiveLattice

@@ -774,6 +774,30 @@ theorem awayNatCastMap_comp {R S T : Type*} [CommSemiring R] [CommSemiring S] [C
   apply IsLocalization.ringHom_ext (Submonoid.powers (n : R))
   ext x; simp
 
+/-- The algebra structures defined by `f : R →+* S` and by `awayNatCastMap n f` make
+`R → R[1/n] → S[1/n]` a scalar tower. -/
+theorem isScalarTower_awayNatCastMap {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) :
+    letI := f.toAlgebra
+    letI := (awayNatCastMap n f).toAlgebra
+    IsScalarTower R (Localization.Away (n : R)) (Localization.Away (n : S)) :=
+  letI := f.toAlgebra
+  letI := (awayNatCastMap n f).toAlgebra
+  .of_algebraMap_eq fun x ↦ by
+    rw [IsScalarTower.algebraMap_apply R S (Localization.Away (n : S))]
+    exact (awayNatCastMap_algebraMap n f x).symm
+
+/-- For the algebra structure defined by `f : R →+* S`, the localization `S[1/n]` is the
+localization of `S` at the image of the powers of `n` in `R`. -/
+theorem isLocalization_algebraMapSubmonoid_powers_natCast {R S : Type*} [CommSemiring R]
+    [CommSemiring S] (n : ℕ) (f : R →+* S) :
+    letI := f.toAlgebra
+    IsLocalization (Algebra.algebraMapSubmonoid S (Submonoid.powers (n : R)))
+      (Localization.Away (n : S)) := by
+  let := f.toAlgebra
+  rw [Algebra.algebraMapSubmonoid_powers, map_natCast]
+  infer_instance
+
 end Localization
 
 namespace IsLocalization.Away

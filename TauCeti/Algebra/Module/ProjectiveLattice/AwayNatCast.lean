@@ -33,6 +33,8 @@ the transition maps of the functor of lattices of the Witt vector affine Grassma
 
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange`: base change of a lattice in `B[1/n]^ι` along
   `f : B →+* B'`.
+* `TauCeti.ProjectiveLattice.awayNatCastBaseChange_eq_baseChange`: it is
+  `TauCeti.ProjectiveLattice.baseChange` for the algebra structures defined by `f`.
 * `TauCeti.ProjectiveLattice.toSubmodule_awayNatCastBaseChange`: it is the `B'`-span of the
   coordinatewise image of the lattice.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_id`,
@@ -57,26 +59,6 @@ namespace TauCeti.ProjectiveLattice
 
 variable {B B' B'' : Type*} [CommRing B] [CommRing B'] [CommRing B''] {n : ℕ} {ι : Type*}
 
-/-- The algebra structures on `B'` and `B'[1/n]` defined by a ring map `f : B →+* B'` make
-`B'[1/n]` a localization of `B'` at the image of the powers of `n`, compatibly with `B[1/n]`.
-These are the instances `TauCeti.ProjectiveLattice.baseChange` needs. -/
-private theorem awayNatCast_baseChange_instances (f : B →+* B') :
-    letI := f.toAlgebra
-    letI := (Localization.awayNatCastMap n f).toAlgebra
-    IsScalarTower B (Localization.Away (n : B)) (Localization.Away (n : B')) ∧
-      IsLocalization (Algebra.algebraMapSubmonoid B' (Submonoid.powers (n : B)))
-        (Localization.Away (n : B')) := by
-  let := f.toAlgebra
-  let := (Localization.awayNatCastMap n f).toAlgebra
-  refine ⟨.of_algebraMap_eq fun x ↦ ?_, ?_⟩
-  · rw [IsScalarTower.algebraMap_apply B B' (Localization.Away (n : B'))]
-    exact (Localization.awayNatCastMap_algebraMap n f x).symm
-  · have h : Algebra.algebraMapSubmonoid B' (Submonoid.powers (n : B)) =
-        Submonoid.powers (n : B') := by
-      rw [Algebra.algebraMapSubmonoid, Submonoid.map_powers, map_natCast]
-    rw [h]
-    infer_instance
-
 variable [Finite ι]
 
 /-- The *base change* of a lattice `Λ` in `B[1/n]^ι` along a ring map `f : B →+* B'` in which
@@ -90,11 +72,24 @@ noncomputable def awayNatCastBaseChange (f : B →+* B')
     ProjectiveLattice B' (Localization.Away (n : B')) (ι → Localization.Away (n : B')) :=
   letI := f.toAlgebra
   letI := (Localization.awayNatCastMap n f).toAlgebra
-  haveI := (awayNatCast_baseChange_instances (n := n) f).1
-  haveI := (awayNatCast_baseChange_instances (n := n) f).2
+  haveI := Localization.isScalarTower_awayNatCastMap n f
+  haveI := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
   Λ.baseChange B' (Submonoid.powers (n : B)) (.finitePow ι (.linearMap _ _))
 
 variable (f : B →+* B') [FaithfulSMul B' (Localization.Away (n : B'))]
+
+/-- Base change along `f` is `TauCeti.ProjectiveLattice.baseChange` for the algebra structures
+defined by `f` and by `Localization.awayNatCastMap n f`. -/
+theorem awayNatCastBaseChange_eq_baseChange
+    (Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))) :
+    Λ.awayNatCastBaseChange f =
+      (letI := f.toAlgebra
+       letI := (Localization.awayNatCastMap n f).toAlgebra
+       haveI := Localization.isScalarTower_awayNatCastMap n f
+       haveI := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
+       Λ.baseChange B' (Submonoid.powers (n : B))
+         (.finitePow ι (.linearMap (Localization.Away (n : B)) (Localization.Away (n : B'))))) :=
+  (rfl)
 
 /-- The base change of a lattice along `f` is the `B'`-span of the image of the lattice under the
 coordinatewise map `B[1/n]^ι → B'[1/n]^ι` induced by `f`. -/
@@ -105,8 +100,8 @@ theorem toSubmodule_awayNatCastBaseChange
       Submodule.span B' ((Localization.awayNatCastMap n f).compLeft ι '' Λ) := by
   let := f.toAlgebra
   let := (Localization.awayNatCastMap n f).toAlgebra
-  have := (awayNatCast_baseChange_instances (n := n) f).1
-  have := (awayNatCast_baseChange_instances (n := n) f).2
+  have := Localization.isScalarTower_awayNatCastMap n f
+  have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
   exact toSubmodule_baseChange (B' := B') (Submonoid.powers (n : B)) _ Λ
 
 /-- The coordinatewise image of a vector of a lattice lies in the base change of the lattice. -/
@@ -125,14 +120,34 @@ private theorem compLeft_awayNatCastMap_smul (b : B) (v : ι → Localization.Aw
   funext i
   simp [Algebra.smul_def]
 
+omit [Finite ι] [FaithfulSMul B' (Localization.Away (n : B'))] in
+/-- The coordinatewise map `B[1/n]^ι → B'[1/n]^ι` induced by `f`, as a map semilinear over `f`. -/
+private noncomputable def compLeftSemilinear :
+    (ι → Localization.Away (n : B)) →ₛₗ[f] (ι → Localization.Away (n : B')) where
+  toFun := (Localization.awayNatCastMap n f).compLeft ι
+  map_add' := map_add _
+  map_smul' := compLeft_awayNatCastMap_smul f
+
+/-- The base change of `Λ` along `f` lies in a submodule `M` exactly when the coordinatewise image
+of every vector of `Λ` does. -/
+private theorem toSubmodule_awayNatCastBaseChange_le_iff
+    {Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
+    {M : Submodule B' (ι → Localization.Away (n : B'))} :
+    (Λ.awayNatCastBaseChange f).toSubmodule ≤ M ↔
+      ∀ v ∈ Λ, (Localization.awayNatCastMap n f).compLeft ι v ∈ M := by
+  rw [toSubmodule_awayNatCastBaseChange, Submodule.span_le, Set.image_subset_iff]
+  simp only [Set.subset_def, Set.mem_preimage, SetLike.mem_coe]
+
 /-- Base change along the identity is the identity. -/
 @[simp]
 theorem awayNatCastBaseChange_id [FaithfulSMul B (Localization.Away (n : B))]
     (Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))) :
     Λ.awayNatCastBaseChange (RingHom.id B) = Λ := by
-  -- The coordinatewise map induced by the identity is the identity, by definition of `compLeft`.
-  rw [← toSubmodule_inj, toSubmodule_awayNatCastBaseChange, Localization.awayNatCastMap_id,
-    show ⇑((RingHom.id (Localization.Away (n : B))).compLeft ι) = id from rfl, Set.image_id]
+  have h : ⇑((RingHom.id (Localization.Away (n : B))).compLeft ι) = id := by
+    funext v i
+    simp
+  rw [← toSubmodule_inj, toSubmodule_awayNatCastBaseChange, Localization.awayNatCastMap_id, h,
+    Set.image_id]
   exact Submodule.span_eq Λ.toSubmodule
 
 /-- If every vector `v` of `Λ` has `s • v ∈ Λ'`, then the same holds for the base changes, with the
@@ -141,15 +156,12 @@ theorem smul_mem_awayNatCastBaseChange
     {Λ Λ' : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
     {s : B} (h : ∀ v ∈ Λ, s • v ∈ Λ') {w : ι → Localization.Away (n : B')}
     (hw : w ∈ Λ.awayNatCastBaseChange f) : f s • w ∈ Λ'.awayNatCastBaseChange f := by
-  rw [← mem_toSubmodule, toSubmodule_awayNatCastBaseChange] at hw
-  induction hw using Submodule.span_induction with
-  | mem _ hx =>
-    obtain ⟨v, hv, rfl⟩ := hx
-    rw [← compLeft_awayNatCastMap_smul]
-    exact compLeft_mem_awayNatCastBaseChange f (h v hv)
-  | zero => simp
-  | add _ _ _ _ hx hy => simpa only [smul_add] using add_mem hx hy
-  | smul b _ _ hx => simpa only [smul_comm (f s) b] using SMulMemClass.smul_mem b hx
+  have hle : (Λ.awayNatCastBaseChange f).toSubmodule ≤
+      (Λ'.awayNatCastBaseChange f).toSubmodule.comap (f s • LinearMap.id) :=
+    toSubmodule_awayNatCastBaseChange_le_iff f |>.mpr fun v hv ↦ by
+      simpa only [Submodule.mem_comap, LinearMap.smul_apply, LinearMap.id_apply, mem_toSubmodule,
+        compLeft_awayNatCastMap_smul] using compLeft_mem_awayNatCastBaseChange f (h v hv)
+  exact hle hw
 
 variable [FaithfulSMul B'' (Localization.Away (n : B''))]
 
@@ -161,38 +173,22 @@ theorem awayNatCastBaseChange_comp (g : B' →+* B'')
       (Localization.awayNatCastMap n (g.comp f)).compLeft ι v =
         (Localization.awayNatCastMap n g).compLeft ι
           ((Localization.awayNatCastMap n f).compLeft ι v) := by
-    rw [Localization.awayNatCastMap_comp]
-    rfl
-  refine le_antisymm (fun w hw ↦ ?_) fun w hw ↦ ?_
-  · rw [← mem_toSubmodule, toSubmodule_awayNatCastBaseChange] at hw
-    induction hw using Submodule.span_induction with
-    | mem _ hx =>
-      obtain ⟨v, hv, rfl⟩ := hx
-      rw [hφ]
-      exact compLeft_mem_awayNatCastBaseChange g (compLeft_mem_awayNatCastBaseChange f hv)
-    | zero => exact zero_mem _
-    | add _ _ _ _ hx hy => exact add_mem hx hy
-    | smul b _ _ hx => exact SMulMemClass.smul_mem b hx
-  · rw [← mem_toSubmodule, toSubmodule_awayNatCastBaseChange] at hw
-    induction hw using Submodule.span_induction with
-    | mem _ hx =>
-      obtain ⟨u, hu, rfl⟩ := hx
-      -- The coordinatewise map induced by `g` is semilinear over `g`, so it carries the span of
-      -- the image of `Λ` into the span of the image of `Λ` under the composite.
-      rw [SetLike.mem_coe, ← mem_toSubmodule, toSubmodule_awayNatCastBaseChange] at hu
-      induction hu using Submodule.span_induction with
-      | mem _ hx =>
-        obtain ⟨v, hv, rfl⟩ := hx
-        rw [← hφ]
-        exact compLeft_mem_awayNatCastBaseChange _ hv
-      | zero => simp
-      | add _ _ _ _ hx hy => simpa using add_mem hx hy
-      | smul b _ _ hx =>
-        rw [compLeft_awayNatCastMap_smul]
-        exact SMulMemClass.smul_mem _ hx
-    | zero => exact zero_mem _
-    | add _ _ _ _ hx hy => exact add_mem hx hy
-    | smul b _ _ hx => exact SMulMemClass.smul_mem b hx
+    funext i
+    simp [Localization.awayNatCastMap_comp]
+  rw [← toSubmodule_inj]
+  refine le_antisymm (toSubmodule_awayNatCastBaseChange_le_iff _ |>.mpr fun v hv ↦ ?_)
+    (toSubmodule_awayNatCastBaseChange_le_iff _ |>.mpr fun u hu ↦ ?_)
+  · rw [hφ]
+    exact compLeft_mem_awayNatCastBaseChange g (compLeft_mem_awayNatCastBaseChange f hv)
+  · -- The coordinatewise map induced by `g` is semilinear over `g`, so it carries the span of the
+    -- image of `Λ` under `f` into the span of the image of `Λ` under `g ∘ f`.
+    rw [← mem_toSubmodule, toSubmodule_awayNatCastBaseChange] at hu
+    have himage : compLeftSemilinear g '' ((Localization.awayNatCastMap n f).compLeft ι '' Λ) =
+        (Localization.awayNatCastMap n (g.comp f)).compLeft ι '' Λ := by
+      rw [Set.image_image]
+      exact Set.image_congr fun v _ ↦ (hφ v).symm
+    have := Submodule.image_span_subset_span (compLeftSemilinear g) _ ⟨u, hu, rfl⟩
+    rwa [himage, ← toSubmodule_awayNatCastBaseChange] at this
 
 /-- The base change of the standard lattice is the standard lattice. -/
 @[simp]
@@ -201,8 +197,8 @@ theorem awayNatCastBaseChange_standard [FaithfulSMul B (Localization.Away (n : B
       standard B' (Localization.Away (n : B')) ι := by
   let := f.toAlgebra
   let := (Localization.awayNatCastMap n f).toAlgebra
-  have := (awayNatCast_baseChange_instances (n := n) f).1
-  have := (awayNatCast_baseChange_instances (n := n) f).2
+  have := Localization.isScalarTower_awayNatCastMap n f
+  have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
   exact baseChange_standard (B' := B') (Submonoid.powers (n : B)) ι
 
 /-- Base change commutes with the action of the general linear group: the base change of `g • Λ`
@@ -214,8 +210,8 @@ theorem awayNatCastBaseChange_GL_smul [Fintype ι] [DecidableEq ι]
       GeneralLinearGroup.map (Localization.awayNatCastMap n f) g • Λ.awayNatCastBaseChange f := by
   let := f.toAlgebra
   let := (Localization.awayNatCastMap n f).toAlgebra
-  have := (awayNatCast_baseChange_instances (n := n) f).1
-  have := (awayNatCast_baseChange_instances (n := n) f).2
+  have := Localization.isScalarTower_awayNatCastMap n f
+  have := Localization.isLocalization_algebraMapSubmonoid_powers_natCast n f
   exact baseChange_GL_smul (B' := B') (Submonoid.powers (n : B)) g Λ
 
 /-- Base change preserves bounds: if `Λ` is bounded by `s`, its base change along `f` is bounded by
