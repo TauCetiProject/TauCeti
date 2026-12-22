@@ -14,7 +14,9 @@ public import TauCeti.CategoryTheory.Sites.Descent.GroupoidObject.Quotient.Class
 
 For an fppf sheaf of groups `G` on schemes, the classifying stack `BG` is a stack in groupoids
 (`TauCeti.AlgebraicGeometry.StackInGroupoids.classifying`), and it is a gerbe over the terminal
-stack `Spec ℤ`.
+stack `Spec ℤ`. The fibre of `BG` over a scheme `T` contains the trivial torsor, whose endomorphisms
+are the sections of `G` over `T`; so this fibre is not thin if `G` has a nontrivial section
+over `T`.
 
 ## Main results
 
@@ -22,6 +24,11 @@ stack `Spec ℤ`.
   sheaf of groups on schemes.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.classifying.isGerbeOver_terminal_lift`: `BG` is a
   gerbe over the terminal stack.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.classifying.trivial G T`: the trivial torsor over `T`.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.classifying.endTrivialEquiv G T`: its endomorphisms
+  are the sections of `G` over `T`.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.classifying.not_isThin`: if `G` has a nontrivial
+  section over `T`, then the fibre of `BG` over `T` is not thin.
 
 ## References
 
@@ -49,10 +56,37 @@ noncomputable def classifying : StackInGroupoids.{u} where
   isStack := Stack.isStack_stackification _ _ fun _ _ hR ↦
     Precoverage.exists_ofArrows_le_of_mem_toGrothendieck _ hR
 
+namespace classifying
+
 /-- The classifying stack `BG` is a gerbe over the terminal stack `Spec ℤ`. -/
-theorem classifying.isGerbeOver_terminal_lift :
+theorem isGerbeOver_terminal_lift :
     Hom.IsGerbeOver (X := classifying G) (Y := terminal)
       (Stack.terminal.lift.{u + 1, u} (classifying G).toSchPseudofunctor) :=
   Stack.classifying.isRelativeGerbe_terminal_lift Scheme.fppfTopology G
+
+/-- The trivial torsor over a scheme `T`, as an object of the fibre of `BG` over `T`. -/
+noncomputable def trivial (T : Scheme.{u}) :
+    (classifying G).toSchPseudofunctor.obj (.mk (op T)) :=
+  Stack.classifying.trivial Scheme.fppfTopology G T
+
+/-- The endomorphisms of the trivial torsor over `T`, with the multiplication `φ * ψ = ψ ≫ φ`, are
+the sections of `G` over `T`. -/
+noncomputable def endTrivialEquiv (T : Scheme.{u}) :
+    End (trivial G T) ≃* G.obj.obj (op T) :=
+  Stack.classifying.endTrivialEquiv Scheme.fppfTopology G T
+
+/-- Composition of endomorphisms of the trivial torsor corresponds to multiplication in the group,
+in the opposite order. -/
+@[simp]
+lemma endTrivialEquiv_comp (T : Scheme.{u}) (φ ψ : trivial G T ⟶ trivial G T) :
+    endTrivialEquiv G T (.of (φ ≫ ψ)) = endTrivialEquiv G T (.of ψ) * endTrivialEquiv G T (.of φ) :=
+  map_mul (endTrivialEquiv G T) (.of ψ) (.of φ)
+
+/-- If `G` has a nontrivial section over `T`, then the fibre of `BG` over `T` is not thin. -/
+theorem not_isThin (T : Scheme.{u}) [Nontrivial (G.obj.obj (op T))] :
+    ¬ Quiver.IsThin ((classifying G).toSchPseudofunctor.obj (.mk (op T))) :=
+  Stack.classifying.not_isThin Scheme.fppfTopology G T
+
+end classifying
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids

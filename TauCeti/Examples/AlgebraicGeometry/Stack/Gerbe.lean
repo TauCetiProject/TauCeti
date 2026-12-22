@@ -43,22 +43,8 @@ theorem not_isGerbeOver_classifying {T : Scheme.{u}} [Nontrivial (G.obj.obj (op 
     {X : StackInGroupoids.{u}}
     (hX : ∀ S : Scheme.{u}, Quiver.IsThin (X.toSchPseudofunctor.obj (.mk (op S))))
     (p : X.Hom (classifying G)) :
-    ¬ p.IsGerbeOver := by
-  intro hp
-  -- The sections of `G` over `T` are endomorphisms of an object `x` of the prestack of the action
-  -- groupoid, on which the functor to the fibre of `BG` over `T` is faithful.
-  let A := (Sheaf.MulActionSheaf.point G).actionGroupoid
-  let x : (CategoryTheory.GroupoidObject.toPseudofunctor.{u + 1} A).obj (.mk (op T)) :=
-    ⟨PUnit.unit⟩
-  have hBG : Quiver.IsThin ((Stack.classifying Scheme.fppfTopology G).obj (.mk (op T))) := by
-    rw [← classifying_toSchPseudofunctor]
-    exact hp.isThin hX T
-  have hx : Subsingleton (x ⟶ x) :=
-    ⟨fun _ _ ↦ ((Stack.quotient.unit _ A).app (.mk (op T))).toFunctor.map_injective
-      ((hBG _ _).elim _ _)⟩
-  let e := Sheaf.MulActionSheaf.actionGroupoid.homEquiv x x
-  exact not_subsingleton (G.obj.obj (op T)) ⟨fun g g' ↦ congrArg Subtype.val
-    (e.symm.injective (a₁ := ⟨g, rfl⟩) (a₂ := ⟨g', rfl⟩) (hx.elim _ _))⟩
+    ¬ p.IsGerbeOver := fun hp ↦
+  classifying.not_isThin G T (hp.isThin hX T)
 
 end Classifying
 
