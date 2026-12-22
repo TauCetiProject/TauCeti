@@ -6,6 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
+import TauCeti.MeasureTheory.Function.ConditionalLExpectation
+import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 
 /-!
 # Integrating conditional probabilities
@@ -15,11 +19,30 @@ indicator over a conditioning event recovers the mass of their intersection.
 Consequently, equal conditional probabilities give equal masses on conditioning events.
 The tested events may be null measurable. These identities connect conditional
 expectations to restricted laws.
+
+The conditional probabilities of an event and of its complement add up to one. For an event of
+finite measure, in an arbitrary measure space, and a function which is almost everywhere strongly
+measurable for the conditioning σ-algebra and integrable on the event, the conditional expectation
+of the function restricted to the event is its product with the conditional probability of the
+event. For an event of finite measure and a conditioning σ-algebra on which the measure is
+σ-finite, a pointwise bound on the product of the conditional probability of the event and the
+squared norm of a function almost everywhere strongly measurable for the conditioning σ-algebra
+integrates to a bound on the second moment of that function over the event.
+If the bound is integrable, then the function is square integrable over the event.
+
+## Provenance
+
+The statement of `TauCeti.lintegral_indicator_sq_le_of_condExp_mul_le` is adapted from
+brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/MartingaleStructure/MaximalInequality.lean` by Rémy Degenne, declaration of the
+same name.
 -/
 
 public section
 
 open MeasureTheory Set
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -46,5 +69,88 @@ theorem measure_inter_eq_of_condExp_indicator_ae_eq (hm : m ≤ mΩ) {A B s : Se
   have heq := integral_congr_ae (ae_restrict_of_ae h (s := s))
   rwa [setIntegral_condExp_indicator_one hm hA hs,
     setIntegral_condExp_indicator_one hm hB hs] at heq
+
+/-- The conditional probabilities of an event and of its complement add up to `1`. -/
+theorem condExp_indicator_one_add_compl (hm : m ≤ mΩ) {A : Set Ω} (hA : NullMeasurableSet A μ) :
+    ∀ᵐ ω ∂μ, μ[A.indicator (1 : Ω → ℝ) | m] ω + μ[Aᶜ.indicator (1 : Ω → ℝ) | m] ω = 1 := by
+  have h := condExp_add (μ := μ) ((integrable_const (1 : ℝ)).indicator₀ hA)
+    ((integrable_const (1 : ℝ)).indicator₀ hA.compl) m
+  rw [indicator_self_add_compl, condExp_const hm] at h
+  exact h.mono fun ω hω ↦ hω.symm
+
+omit [IsFiniteMeasure μ] in
+/-- For a null-measurable event `A` of finite measure, which need not belong to `m`, and a function
+`ζ` which is almost everywhere strongly `m`-measurable and integrable on `A`, the conditional
+expectation of `ζ` restricted to `A` is the product of `ζ` with the conditional probability of
+`A`. -/
+theorem _root_.MeasureTheory.NullMeasurableSet.condExp_indicator_of_aestronglyMeasurable
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {A : Set Ω}
+    (hA : NullMeasurableSet A μ) (hμA : μ A ≠ ∞) {ζ : Ω → F} (hζ : AEStronglyMeasurable[m] ζ μ)
+    (hζA : IntegrableOn ζ A μ) :
+    μ[A.indicator ζ | m] =ᵐ[μ] fun ω ↦ μ[A.indicator (1 : Ω → ℝ) | m] ω • ζ ω := by
+  have h_smul : A.indicator ζ = A.indicator (1 : Ω → ℝ) • ζ :=
+    funext fun ω ↦ by simpa using indicator_smul_apply_left A (1 : Ω → ℝ) ζ ω
+  rw [h_smul]
+  exact condExp_smul_of_aestronglyMeasurable_right
+    ((integrableOn_const hμA).integrable_indicator₀ hA) (h_smul ▸ hζA.integrable_indicator₀ hA) hζ
+
+section SecondMoment
+
+omit [IsFiniteMeasure μ]
+
+variable {F : Type*} [SeminormedAddGroup F] {B : Set Ω} {ζ : Ω → F} {h : Ω → ℝ}
+
+/-- If `ζ` is almost everywhere strongly `m`-measurable and `μ[1_B | m] ‖ζ‖² ≤ h` almost
+everywhere, for a null-measurable event `B` of finite measure and a sub-σ-algebra `m` on which `μ`
+is σ-finite, then the second moment of `ζ` over `B` is at most the integral of `h`. Integrability
+of `h` is not required: the integrals are lower integrals. -/
+theorem lintegral_indicator_sq_le_of_condExp_mul_le (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)]
+    (hB : NullMeasurableSet B μ) (hμB : μ B ≠ ∞) (hζ : AEStronglyMeasurable[m] ζ μ)
+    (h_le : ∀ᵐ ω ∂μ, μ[B.indicator (1 : Ω → ℝ) | m] ω * ‖ζ ω‖ ^ 2 ≤ h ω) :
+    ∫⁻ ω, ‖B.indicator ζ ω‖ₑ ^ 2 ∂μ ≤ ∫⁻ ω, ENNReal.ofReal (h ω) ∂μ := by
+  have h_ind : (fun ω ↦ ‖B.indicator ζ ω‖ₑ ^ 2) = B.indicator fun ω ↦ ‖ζ ω‖ₑ ^ 2 :=
+    (indicator_comp_of_zero (g := fun x : F ↦ ‖x‖ₑ ^ 2) (by simp)).symm
+  -- Replace `ζ` by a strongly `m`-measurable function.
+  rw [h_ind, lintegral_indicator₀ hB,
+    lintegral_congr_ae (ae_restrict_of_ae (hζ.ae_eq_mk.mono fun ω hω ↦ by rw [hω])),
+    MeasureTheory.setLIntegral_eq_lintegral_ofReal_condExp_mul hm hB hμB
+      (hζ.stronglyMeasurable_mk.eNorm.pow_const 2)]
+  refine lintegral_mono_ae ?_
+  filter_upwards [h_le, hζ.ae_eq_mk] with ω h1 h2
+  rw [← h2, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+    ← ENNReal.ofReal_mul' (sq_nonneg _)]
+  exact ENNReal.ofReal_le_ofReal h1
+
+/-- If `ζ` is almost everywhere strongly `m`-measurable and `μ[1_B | m] ‖ζ‖² ≤ h` almost
+everywhere, for a null-measurable event `B` of finite measure, a sub-σ-algebra `m` on which `μ`
+is σ-finite and an integrable `h`, then `ζ` is square integrable over `B`. -/
+theorem memLp_two_indicator_of_condExp_mul_le (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)]
+    (hB : NullMeasurableSet B μ) (hμB : μ B ≠ ∞) (hζ : AEStronglyMeasurable[m] ζ μ)
+    (hh : Integrable h μ)
+    (h_le : ∀ᵐ ω ∂μ, μ[B.indicator (1 : Ω → ℝ) | m] ω * ‖ζ ω‖ ^ 2 ≤ h ω) :
+    MemLp (B.indicator ζ) 2 μ :=
+  ((hζ.mono hm).indicator₀ hB).memLp_two_iff_lintegral_enorm_sq_lt_top.2
+    ((lintegral_indicator_sq_le_of_condExp_mul_le hm hB hμB hζ h_le).trans_lt hh.lintegral_lt_top)
+
+/-- If `ζ` is almost everywhere strongly `m`-measurable and `μ[1_B | m] ‖ζ‖² ≤ h` almost
+everywhere, for a null-measurable event `B` of finite measure, a sub-σ-algebra `m` on which `μ`
+is σ-finite and an integrable `h`, then the second moment of `ζ` over `B` is at most the integral
+of `h`. -/
+theorem integral_indicator_sq_le_of_condExp_mul_le (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)]
+    (hB : NullMeasurableSet B μ) (hμB : μ B ≠ ∞) (hζ : AEStronglyMeasurable[m] ζ μ)
+    (hh : Integrable h μ)
+    (h_le : ∀ᵐ ω ∂μ, μ[B.indicator (1 : Ω → ℝ) | m] ω * ‖ζ ω‖ ^ 2 ≤ h ω) :
+    ∫ ω, ‖B.indicator ζ ω‖ ^ 2 ∂μ ≤ ∫ ω, h ω ∂μ := by
+  have hh_nonneg : 0 ≤ᵐ[μ] h := by
+    filter_upwards [h_le, condExp_nonneg (μ := μ) (m := m) (ae_of_all _
+      (indicator_nonneg (s := B) fun ω _ ↦ zero_le_one (α := ℝ)))] with ω h1 h2
+    exact (mul_nonneg h2 (sq_nonneg _)).trans h1
+  rw [← ENNReal.ofReal_le_ofReal_iff (integral_nonneg_of_ae hh_nonneg),
+    (memLp_two_indicator_of_condExp_mul_le hm hB hμB hζ hh
+      h_le).ofReal_integral_norm_sq_eq_lintegral_enorm,
+    ofReal_integral_eq_lintegral_ofReal hh hh_nonneg]
+  exact lintegral_indicator_sq_le_of_condExp_mul_le hm hB hμB hζ h_le
+
+end SecondMoment
 
 end TauCeti
