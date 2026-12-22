@@ -22,11 +22,11 @@ for a compact open subgroup `U` of `N`. It does not depend on `U`, as compact op
 commensurable and index ratios are multiplicative, and `mod(φ ψ) = mod(φ) mod(ψ)`. It is the factor
 by which `φ` scales regular Haar measures (`MeasureTheory.mulEquivHaarChar_eq_modulus`).
 
-If `N` is a locally profinite subgroup of a topological group `G`, then conjugation by an element `m` of the
-normalizer of `N` is a continuous automorphism of `N`. Its modulus `mod_N(m)` is a character of the
-normalizer with open kernel. For a parabolic subgroup `P = M ⋉ N` it is the modulus character `δ_P`.
-No measure and no real numbers are involved, so these characters can be used with coefficients in
-any ring in which the indices are invertible.
+If `N` is a locally profinite subgroup of a topological group `G`, then conjugation by an element
+`m` of the normalizer of `N` is a continuous automorphism of `N`. Its modulus `mod_N(m)` is a
+character of the normalizer with open kernel. For a parabolic subgroup `P = M ⋉ N` it is the modulus
+character `δ_P`. No measure and no real numbers are involved, so these characters can be used with
+coefficients in any ring in which the indices are invertible.
 
 ## Main definitions
 
@@ -43,8 +43,8 @@ any ring in which the indices are invertible.
   `mod_N(m) = [m U m⁻¹ : m U m⁻¹ ∩ U] / [U : m U m⁻¹ ∩ U]`, for every compact open subgroup `U` of
   `N`.
 * `Subgroup.conjModulus_apply_eq_relIndex`: `mod_N(m) = [m U m⁻¹ : U]` if `U ≤ m U m⁻¹`.
-* `Subgroup.conjModulus_apply_eq_one_of_mem`: `mod_N` is trivial on the elements of `N` that lie in a
-  compact open subgroup of `N`.
+* `Subgroup.conjModulus_apply_eq_one_of_mem`: `mod_N` is trivial on the elements of `N` that lie in
+  a compact open subgroup of `N`.
 * `Subgroup.isOpen_ker_conjModulus`: the kernel of `mod_N` is open.
 
 ## References
