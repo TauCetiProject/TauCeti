@@ -18,10 +18,10 @@ import TauCeti.Analysis.Sobolev.Trace.Cube
 # A pointwise `L²` Sobolev inequality on a ball
 
 Let `V` be a real normed space with a finite basis `b` of vectors of norm at most `1`, and give `V`
-the measure `ν` that is Lebesgue measure in the coordinates of `b`. This file bounds the `L²` norm
-in a parameter `ω` of a function at the center of a ball of `V` by the mean squares over the ball of
-the function and of its iterated derivatives in the directions of `b`, up to one derivative for each
-basis vector.
+the measure `ν` that is Lebesgue measure in the coordinates of `b`. This file bounds the squared
+`L²` norm in a parameter `ω` of a function at the center of a ball of `V` by the integrals over the
+ball and over `ω` of the squared norms of the function and of its iterated derivatives in the
+directions of `b`, taken in any order, for all words of length at most the dimension `|D|`.
 
 The derivatives are given by a family of functions indexed by words in a finite alphabet: a
 derivative of the function for the word `i` is bounded by the functions for the words `l :: i`. The
