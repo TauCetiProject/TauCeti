@@ -44,7 +44,9 @@ As in `TauCeti.blockLinearMap_mem_sectionClassicalPseudodifferentialOperators_of
 the real structures of the fibres of the external products are instance arguments. The norm
 approximations of the entries are proved for the restriction of scalars `Module.complexToReal`,
 so the main theorem assumes that the real structures are this one; for the standard instances
-these hypotheses hold by `rfl`.
+these hypotheses hold by `rfl`. A hypothesis `∀ p, IsScalarTower ℝ ℂ (ExternalTensor ℂ E₀ F₀ p)`
+could not replace them: its real scalar action elaborates to `TensorProduct.leftHasSMul`, through
+the real structures of the factors, and not to the instance argument.
 
 ## References
 
@@ -535,31 +537,28 @@ private theorem blockLinearMap_mem_and_re_inner_pos_of_eq_add
   have h₁₁ :=
     sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
       (m - 1) hS₁₁
-  have h₁₂ :=
-    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
-      (m - 1) hS₁₂
-  have h₂₁ :=
-    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
-      (m - 1) hS₂₁
+  rw [← sub_eq_of_eq_add' hX₁₁] at h₁₁
   have h₂₂ :=
     sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
       (m - 1) hS₂₂
-  subst hX₁₁ hX₁₂ hX₂₁ hX₂₂
-  refine ⟨blockLinearMap_mem_sectionClassicalPseudodifferentialOperators_of_sub_sum_sum_mem he he'
+  rw [← sub_eq_of_eq_add' hX₂₂] at h₂₂
+  -- The `1 ⊗ Q` sums run over the charts `(j, i)` of `N` and `M`; the block lemmas take them in
+  -- the order `(i, j)`.
+  have h₂₁ :=
+    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
+      (m - 1) hS₂₁
+  rw [← sub_eq_of_eq_add' hX₂₁, Finset.sum_comm] at h₂₁
+  have h₁₂ := neg_mem <|
+    sectionSmoothingPseudodifferentialOperators_le_sectionClassicalPseudodifferentialOperators
+      (m - 1) hS₁₂
+  rw [← sub_eq_of_eq_add' hX₁₂, neg_sub, ← neg_add_eq_sub X₁₂, Finset.sum_comm] at h₁₂
+  exact ⟨blockLinearMap_mem_sectionClassicalPseudodifferentialOperators_of_sub_sum_sum_mem he he'
       hE₀ hE₁ hF₀ hF₁ (φ := φ) (ψ := ψ) (θ := θ) (θ' := θ') (φ' := φ') (ψ' := ψ') (ϑ := ϑ)
-      (ϑ' := ϑ') (a := a) (a' := a') (b := b) (b' := b') (χ := χ) (f := f) hε.ne' hR ?_ ?_ ?_ ?_,
+      (ϑ' := ϑ') (a := a) (a' := a') (b := b) (b' := b') (χ := χ) (f := f) hε.ne' hR h₁₁ h₁₂ h₂₁
+      h₂₂,
     fun p ζ hζ w hw ↦ re_inner_sectionClassicalPrincipalSymbol_blockLinearMap_pos_of_sub_sum_sum_mem
       he he' hE₀ hE₁ hF₀ hF₁ (χ := χ) (f := f) hε.ne' hR hσ hς hθ₀ hθ hθθ' hϑ₀ hϑ hϑϑ' ha ha' hb hb'
-      ((abs_of_pos hε).trans_le hε₁) ?_ ?_ ?_ ?_ hζ hw⟩ <;>
-  first
-    | rw [add_sub_cancel_left]
-      first
-        | exact h₁₁
-        | exact h₂₂
-    | rw [Finset.sum_comm, add_sub_cancel_left]
-      exact h₂₁
-    | rw [Finset.sum_comm, neg_add_rev, neg_add_cancel_right]
-      exact neg_mem h₁₂
+      ((abs_of_pos hε).trans_le hε₁) h₁₁ h₁₂ h₂₁ h₂₂ hζ hw⟩
 
 /-- **Classical approximants of the even-to-odd block of an external product.** On compact `M`
 and `N`, let the Hermitian metrics of `E₀`, `E₁`, `F₀` and `F₁` be smooth, and let the real
@@ -752,34 +751,30 @@ theorem exists_blockLinearMap_mem_sectionClassicalPseudodifferentialOperators_no
                 (sectionClassicalPrincipalSymbol m
                   (ContMDiffSection.blockLinearMap X₁₁ (-X₁₂) X₂₁ X₂₂) p ζ w).2⟫_ℂ) := by
   intro A₁₁ A₁₂ A₂₁ A₂₂ hA₁₁ hA₁₂ hA₂₁ hA₂₂ δ hδ
-  have k₁₁ := norm_sub_sectionChartSobolevExtension_conicLift_rTensor_add_lt_zero
-    hgE₀ hgF₀ hm he hE₀ hE₁ φ ψ a hP he' hF₀ hϑ hϑϑ' hψ₀₀ hρψ₀₀ hr₀₀ hr₁₀ A₁₁ hA₁₁ hδ
-  have k₂₂ := norm_sub_sectionChartSobolevExtension_conicLift_rTensor_add_lt_zero
-    hgE₁ hgF₁ hm he hE₁ hE₀ φ ψ a' hP' he' hF₁ hϑ hϑϑ' hψ₁₁ hρψ₁₁ hr₁₁ hr₀₁ A₂₂ hA₂₂ hδ
-  have k₂₁ := norm_sub_sectionChartSobolevExtension_conicLift_lTensor_add_lt_zero
-    hgE₀ hgF₀ hm he' hF₀ hF₁ φ' ψ' b hQ he hE₀ hθ hθθ' hψ₀₀ hρψ₀₀ hr₀₀ hr₀₁ A₂₁ hA₂₁ hδ
-  have k₁₂ := norm_sub_sectionChartSobolevExtension_conicLift_lTensor_add_lt_zero
-    hgE₁ hgF₁ hm he' hF₁ hF₀ φ' ψ' b' hQ' he hE₁ hθ hθθ' hψ₁₁ hρψ₁₁ hr₁₁ hr₁₀ A₁₂ hA₁₂ hδ
-  have hε : 0 < min (min k₁₁.choose_spec.2.choose k₂₂.choose_spec.2.choose)
-      (min (min k₂₁.choose_spec.2.choose k₁₂.choose_spec.2.choose) 1) :=
-    lt_min (lt_min k₁₁.choose_spec.2.choose_spec.1 k₂₂.choose_spec.2.choose_spec.1)
-      (lt_min (lt_min k₂₁.choose_spec.2.choose_spec.1 k₁₂.choose_spec.2.choose_spec.1) one_pos)
-  have hε₁ : min (min k₁₁.choose_spec.2.choose k₂₂.choose_spec.2.choose)
-      (min (min k₂₁.choose_spec.2.choose k₁₂.choose_spec.2.choose) 1) ≤ 1 :=
-    (min_le_right _ _).trans (min_le_right _ _)
+  -- Name the operator `S` of order `-∞` and the bound `ε₀` of each entry. (`choose` is used since
+  -- destructuring these with `obtain` exceeds the heartbeat budget.)
+  choose S₁₁ hS₁₁ ε₁₁ hε₁₁ k₁₁ using
+    norm_sub_sectionChartSobolevExtension_conicLift_rTensor_add_lt_zero
+      hgE₀ hgF₀ hm he hE₀ hE₁ φ ψ a hP he' hF₀ hϑ hϑϑ' hψ₀₀ hρψ₀₀ hr₀₀ hr₁₀ A₁₁ hA₁₁ hδ
+  choose S₂₂ hS₂₂ ε₂₂ hε₂₂ k₂₂ using
+    norm_sub_sectionChartSobolevExtension_conicLift_rTensor_add_lt_zero
+      hgE₁ hgF₁ hm he hE₁ hE₀ φ ψ a' hP' he' hF₁ hϑ hϑϑ' hψ₁₁ hρψ₁₁ hr₁₁ hr₀₁ A₂₂ hA₂₂ hδ
+  choose S₂₁ hS₂₁ ε₂₁ hε₂₁ k₂₁ using
+    norm_sub_sectionChartSobolevExtension_conicLift_lTensor_add_lt_zero
+      hgE₀ hgF₀ hm he' hF₀ hF₁ φ' ψ' b hQ he hE₀ hθ hθθ' hψ₀₀ hρψ₀₀ hr₀₀ hr₀₁ A₂₁ hA₂₁ hδ
+  choose S₁₂ hS₁₂ ε₁₂ hε₁₂ k₁₂ using
+    norm_sub_sectionChartSobolevExtension_conicLift_lTensor_add_lt_zero
+      hgE₁ hgF₁ hm he' hF₁ hF₀ φ' ψ' b' hQ' he hE₁ hθ hθθ' hψ₁₁ hρψ₁₁ hr₁₁ hr₁₀ A₁₂ hA₁₂ hδ
+  -- One `ε ≤ 1` serves all four entries.
+  have hε : 0 < min (min ε₁₁ ε₂₂) (min (min ε₂₁ ε₁₂) 1) := by positivity
+  have hε₁ : min (min ε₁₁ ε₂₂) (min (min ε₂₁ ε₁₂) 1) ≤ 1 := by simp
   have hR := (one_le_inv₀ hε).2 hε₁
-  refine ⟨_, _, _, _,
-    k₁₁.choose_spec.2.choose_spec.2 default default hε hR
-      ((min_le_left _ _).trans (min_le_left _ _)) le_rfl,
-    k₁₂.choose_spec.2.choose_spec.2 default default hε hR
-      ((min_le_right _ _).trans ((min_le_left _ _).trans (min_le_right _ _))) le_rfl,
-    k₂₁.choose_spec.2.choose_spec.2 default default hε hR
-      ((min_le_right _ _).trans ((min_le_left _ _).trans (min_le_left _ _))) le_rfl,
-    k₂₂.choose_spec.2.choose_spec.2 default default hε hR
-      ((min_le_left _ _).trans (min_le_right _ _)) le_rfl,
+  exact ⟨_, _, _, _, k₁₁ default default hε hR (by simp) le_rfl,
+    k₁₂ default default hε hR (by simp) le_rfl, k₂₁ default default hε hR (by simp) le_rfl,
+    k₂₂ default default hε hR (by simp) le_rfl,
     blockLinearMap_mem_and_re_inner_pos_of_eq_add he he' hE₀ hE₁ hF₀ hF₁ φ ψ φ' ψ' hθ₀ hθ hθθ' hϑ₀
-      hϑ hϑϑ' a a' b b' hσ hς ha ha' hb hb' default default hε hε₁ hR rfl k₁₁.choose_spec.1 rfl
-      k₁₂.choose_spec.1 rfl k₂₁.choose_spec.1 rfl k₂₂.choose_spec.1⟩
+      hϑ hϑϑ' a a' b b' hσ hς ha ha' hb hb' default default hε hε₁ hR rfl hS₁₁ rfl hS₁₂ rfl hS₂₁ rfl
+      hS₂₂⟩
 
 end Block
 
