@@ -32,8 +32,9 @@ the relations between the `Fᵢ^(n)`, from a homomorphism over a larger ring, an
   determined by the images of the `Fᵢ^(n)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_negative_algHom_iff`: elements `bᵢₙ` of an
   algebra are the images of the `Fᵢ^(n)` when they satisfy the relations of the `Fᵢ^(n)`.
-* `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_negative_algHom_of_map`: a homomorphism over a
-  larger ring whose values on the `Fᵢ^(n)` come from `R` descends to `R`.
+* `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_negative_algHom_of_map`: if `R` is
+  contained in `S` and `U_A⁻(D')` is flat over `ℤ[v, v⁻¹]`, a homomorphism
+  `S ⊗ U_A⁻(D) → S ⊗ U_A⁻(D')` whose values on the `Fᵢ^(n)` come from `R` descends to `R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.negativeBaseChangeMap`: the base change of a homomorphism.
 
 ## References
@@ -119,18 +120,16 @@ theorem negativeWord_ι (i : ι) (n : ℕ) :
     negativeWord D R (FreeAlgebra.ι R (i, n)) = negativeDividedF D R i n := by
   simp [negativeWord]
 
-private theorem adjoin_coe_preimage_eq_top {A B : Type*} [CommSemiring A] [Semiring B] [Algebra A B]
-    {U : Subalgebra A B} {s : Set B} (hU : U = Algebra.adjoin A s) :
-    Algebra.adjoin A (((↑) : U → B) ⁻¹' s) = ⊤ := by
-  subst hU
-  exact Algebra.adjoin_adjoin_coe_preimage
-
 /-- The words in the `Fᵢ^(n)` span `R ⊗ U_A⁻`. -/
 theorem negativeWord_surjective : Function.Surjective (negativeWord D R) := by
   rw [← AlgHom.range_eq_top, negativeWord, ← Algebra.adjoin_range_eq_range_freeAlgebra_lift]
+  have h {U : Subalgebra ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D
+      (laurentParameter (FractionRing ℤ[T;T⁻¹])))} {s} (hU : U = Algebra.adjoin _ s) :
+      Algebra.adjoin ℤ[T;T⁻¹] (((↑) : U → _) ⁻¹' s) = ⊤ := by
+    subst hU
+    exact Algebra.adjoin_adjoin_coe_preimage
   refine top_le_iff.1 ((Algebra.TensorProduct.adjoin_one_tmul_image_eq_top _
-    (adjoin_coe_preimage_eq_top (integralFormNegative_def D (FractionRing ℤ[T;T⁻¹])))).ge.trans
-      (Algebra.adjoin_mono ?_))
+    (h (integralFormNegative_def D _))).ge.trans (Algebra.adjoin_mono ?_))
   rintro _ ⟨⟨_, _⟩, ⟨p, rfl⟩, rfl⟩
   exact ⟨p, negativeDividedF_def D R p.1 p.2⟩
 
