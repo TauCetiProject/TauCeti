@@ -104,7 +104,9 @@ coefficient rings here may have nilpotents.
   `∑ₙ ‖[Xⁿ] gᵏ • bⁿ‖ ≤ (∑ₙ ‖[Xⁿ] g • bⁿ‖) ^ k`, the latter for `0 < k`, or for every `k` when
   `‖1‖ = 1`.
 * `PowerSeries.hasSum_coeff_subst_smul_pow` and `PowerSeries.evalAt_subst`: evaluation of a formal
-  substitution, `(f ∘ g)(b) = f(g(b))`, under absolute convergence.
+  substitution, `(f ∘ g)(b) = f(g(b))`, under absolute convergence, derived from
+  `PowerSeries.hasSum_coeff_subst_smul_pow_of_summable`, which only asks for a summable double
+  family `aₖ • ([Xⁿ] gᵏ • bⁿ)` whose rows evaluate the powers of `g`.
 * `PowerSeries.coeff_mul_smul_pow` and `PowerSeries.summable_norm_coeff_mul_smul_pow`: the terms
   of `f * g` at a point are the Cauchy products of the terms of `f` and `g`, so they are absolutely
   summable when those of `f` and `g` are.
@@ -681,6 +683,34 @@ variable [CompleteSpace A] [SeminormedCommRing R] [Algebra R A] [IsBoundedSMul R
   {S : Type*} [CommRing S] [Algebra R S] [Algebra S A] [IsScalarTower R S A]
   {f : R⟦X⟧} {g : S⟦X⟧} {b : A}
 
+omit [CompleteSpace A] in
+/-- **Evaluation of a substitution, from a summable double family.** Let `g` be a series over `S`
+that can be substituted (`PowerSeries.HasSubst`), let `f = ∑ aₖ Xᵏ` be a series over `R`, and let
+`b ∈ A`. If the double family `aₖ • ([Xⁿ] gᵏ • bⁿ)` is summable and, for every `k`, the terms of
+`gᵏ` at `b` sum to `g(b) ^ k`, then the terms `[Xⁿ](f ∘ g) • bⁿ` of the formal substitution
+`f ∘ g` at `b` sum to `f(g(b))`. -/
+theorem hasSum_coeff_subst_smul_pow_of_summable (hg0 : HasSubst g)
+    (hF : Summable fun p : ℕ × ℕ ↦ coeff p.1 f • (coeff p.2 (g ^ p.1) • b ^ p.2))
+    (hrow : ∀ k, HasSum (fun n ↦ coeff n (g ^ k) • b ^ n) (g.evalAt b ^ k)) :
+    HasSum (fun n ↦ coeff n (f.subst g : S⟦X⟧) • b ^ n) (f.evalAt (g.evalAt b)) := by
+  -- Summing over the degree `n` first evaluates `gᵏ` at `b`.
+  have h1 : HasSum (fun k ↦ coeff k f • g.evalAt b ^ k)
+      (∑' p : ℕ × ℕ, coeff p.1 f • (coeff p.2 (g ^ p.1) • b ^ p.2)) :=
+    hF.hasSum.prod_fiberwise fun k ↦ (hrow k).const_smul _
+  -- Summing over the exponent `k` first gives the coefficients of the substitution.
+  have h2 : HasSum (fun n ↦ coeff n (f.subst g : S⟦X⟧) • b ^ n)
+      (∑' p : ℕ × ℕ, coeff p.1 f • (coeff p.2 (g ^ p.1) • b ^ p.2)) := by
+    refine ((Equiv.prodComm ℕ ℕ).hasSum_iff.2 hF.hasSum).prod_fiberwise fun n ↦ ?_
+    have hfin := coeff_subst_finite' hg0 f n
+    rw [coeff_subst' hg0, finsum_eq_sum _ hfin, Finset.sum_smul]
+    refine (hasSum_sum_of_ne_finset_zero fun k hk ↦ ?_).congr_fun fun k ↦ ?_
+    · rw [hfin.mem_toFinset, Function.notMem_support] at hk
+      rw [hk, zero_smul]
+    · simp only [Function.comp_apply, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap,
+        smul_assoc]
+  rw [evalAt_def, h1.tsum_eq]
+  exact h2
+
 /-- **Evaluation of a substitution.** In a complete normed `R`-algebra `A` with a bounded scalar
 action, which is also an algebra over an `R`-algebra `S` compatibly with `R`, let `g` be a series
 over `S` that can be substituted (`PowerSeries.HasSubst`: its constant coefficient is nilpotent)
@@ -703,28 +733,10 @@ theorem hasSum_coeff_subst_smul_pow (hg0 : HasSubst g)
     rw [tsum_mul_left]
     exact mul_le_mul_of_nonneg_left (tsum_norm_coeff_pow_smul_pow_le' hg k.succ_pos)
       (norm_nonneg _)
-  have hFs : Summable fun p : ℕ × ℕ ↦ coeff p.1 f • (coeff p.2 (g ^ p.1) • b ^ p.2) :=
-    hFn.of_norm_bounded fun p ↦ norm_smul_le _ _
-  -- Summing over the degree `n` first evaluates `gᵏ` at `b`.
-  have h1 : HasSum (fun k ↦ coeff k f • g.evalAt b ^ k)
-      (∑' p : ℕ × ℕ, coeff p.1 f • (coeff p.2 (g ^ p.1) • b ^ p.2)) := by
-    refine hFs.hasSum.prod_fiberwise fun k ↦ ?_
-    dsimp only
-    rw [← evalAt_pow_of_summable_norm hg k]
-    exact (hasSum_evalAt_of_summable_norm (summable_norm_coeff_pow_smul_pow hg k)).const_smul _
-  -- Summing over the exponent `k` first gives the coefficients of the substitution.
-  have h2 : HasSum (fun n ↦ coeff n (f.subst g : S⟦X⟧) • b ^ n)
-      (∑' p : ℕ × ℕ, coeff p.1 f • (coeff p.2 (g ^ p.1) • b ^ p.2)) := by
-    refine ((Equiv.prodComm ℕ ℕ).hasSum_iff.2 hFs.hasSum).prod_fiberwise fun n ↦ ?_
-    have hfin := coeff_subst_finite' hg0 f n
-    rw [coeff_subst' hg0, finsum_eq_sum _ hfin, Finset.sum_smul]
-    refine (hasSum_sum_of_ne_finset_zero fun k hk ↦ ?_).congr_fun fun k ↦ ?_
-    · rw [hfin.mem_toFinset, Function.notMem_support] at hk
-      rw [hk, zero_smul]
-    · simp only [Function.comp_apply, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap,
-        smul_assoc]
-  rw [evalAt_def, h1.tsum_eq]
-  exact h2
+  refine hasSum_coeff_subst_smul_pow_of_summable hg0
+    (hFn.of_norm_bounded fun p ↦ norm_smul_le _ _) fun k ↦ ?_
+  rw [← evalAt_pow_of_summable_norm hg k]
+  exact hasSum_evalAt_of_summable_norm (summable_norm_coeff_pow_smul_pow hg k)
 
 /-- **Evaluation of a substitution.** Under the hypotheses of
 `PowerSeries.hasSum_coeff_subst_smul_pow`, `(f ∘ g)(b) = f(g(b))`. -/
