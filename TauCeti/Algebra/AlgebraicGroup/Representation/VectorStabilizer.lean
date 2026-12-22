@@ -8,12 +8,15 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Dimension
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Stabilizer
+public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.Algebra.Coalgebra.Comodule.Product
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.Algebra.AlgebraicGroup.Representation.PointConjugation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Dimension
 import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Morphism
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Product
+import TauCeti.Algebra.Coalgebra.Subcomodule.Comap
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
@@ -59,6 +62,13 @@ zero that the centralizer has dimension `dim ker (ad x)`.
 * `TauCeti.Comodule.stabilizerHopfIdeal_basePointsRepresentation`: acting on the vector
   conjugates its scheme-theoretic stabilizer.
 * `TauCeti.Comodule.stabilizerHopfIdeal_eq_bot_iff`: it vanishes exactly when `v` is fixed.
+* `TauCeti.Comodule.stabilizerHopfIdeal_eq_iSup_of_forall_eq_zero` and
+  `TauCeti.Comodule.stabilizerHopfIdeal_map_of_injective`: comodule morphisms that jointly detect
+  zero cut out the stabilizer of `v` as the intersection of the stabilizers of the images of `v`.
+* `TauCeti.Comodule.stabilizerHopfIdeal_eq_iSup_matrixCoefficient`: the stabilizer of `v` is the
+  intersection of the stabilizers of its matrix coefficients in the regular representation.
+* `TauCeti.Comodule.exists_stabilizerHopfIdeal_eq_of_mem_range`: for a linearly reductive group,
+  a vector in the image of a comodule morphism has a preimage with the same stabilizer.
 * `TauCeti.Comodule.mem_lieSubalgebra_stabilizerHopfIdeal_iff` and
   `TauCeti.Comodule.lieSubalgebra_stabilizerHopfIdeal`: its Lie algebra is the annihilator of `v`
   under the differentiated representation.
@@ -355,6 +365,116 @@ theorem stabilizerHopfIdeal_basePointsRepresentation (v : M)
     rw [← hconj]
     simpa only [map_inv, inv_inv, mul_assoc, inv_mul_cancel_left, inv_mul_cancel,
       mul_one] using hp
+
+section Map
+
+/-- A point fixing `v` fixes its image under every comodule morphism: the stabilizer of `f v`
+contains the stabilizer of `v`. -/
+theorem stabilizerHopfIdeal_map_le {N : Type*} [AddCommGroup N] [Module k N] [Comodule k H N]
+    (f : Hom k H M N) (v : M) :
+    stabilizerHopfIdeal k H (f v) ≤ stabilizerHopfIdeal k H v := by
+  rw [stabilizerHopfIdeal_le_iff]
+  intro φ
+  rw [matrixCoefficient_map]
+  exact matrixCoefficient_sub_algebraMap_mem_stabilizerHopfIdeal v (φ ∘ₗ f.toLinearMap)
+
+/-- **Stabilizers along a jointly injective family.** If comodule morphisms `f i : M → N i`
+jointly detect zero, then a point fixes `v` exactly when it fixes every `f i v`: the stabilizer
+Hopf ideal of `v` is the supremum of those of the `f i v`. This holds scheme-theoretically, for
+points with values in every commutative algebra. -/
+theorem stabilizerHopfIdeal_eq_iSup_of_forall_eq_zero {ι : Type*} {N : ι → Type*}
+    [∀ i, AddCommGroup (N i)] [∀ i, Module k (N i)] [∀ i, Comodule k H (N i)]
+    (f : ∀ i, Hom k H M (N i)) (hf : ∀ m : M, (∀ i, f i m = 0) → m = 0) (v : M) :
+    stabilizerHopfIdeal k H v = ⨆ i, stabilizerHopfIdeal k H (f i v) := by
+  classical
+  refine le_antisymm ?_ (HopfIdeal.toIdeal_le_toIdeal.mp ?_)
+  · -- Test on the universal point of the closed subgroup cut out by the supremum.
+    set J := ⨆ i, stabilizerHopfIdeal k H (f i v)
+    let A := H ⧸ J.toIdeal
+    let g : WithConv (H →ₐ[k] A) := WithConv.toConv (Ideal.Quotient.mkₐ k J.toIdeal)
+    have hker : RingHom.ker (g.ofConv : H →+* A) = J.toIdeal := Ideal.Quotient.mkₐ_ker k _
+    -- The point fixes each `1 ⊗ f i v`, so it moves `1 ⊗ v` by some `x` killed by every `f i`.
+    set x := endOfPoint M g.ofConv (1 ⊗ₜ[k] v) - 1 ⊗ₜ[k] v
+    have hx (i : ι) : (f i).toLinearMap.lTensor A x = 0 := by
+      have hfix : endOfPoint (N i) g.ofConv (1 ⊗ₜ[k] f i v) = 1 ⊗ₜ[k] f i v := by
+        refine (stabilizerHopfIdeal_le_ker_iff _ g).mp ?_
+        rw [hker, HopfIdeal.iSup_toIdeal]
+        exact le_iSup (fun i ↦ (stabilizerHopfIdeal k H (f i v)).toIdeal) i
+      have h := LinearMap.congr_fun (baseChange_comp_endOfPoint (f i) g.ofConv) (1 ⊗ₜ[k] v)
+      simp only [LinearMap.comp_apply, LinearMap.baseChange_tmul, Hom.coe_toLinearMap] at h
+      rw [← LinearMap.baseChange_eq_lTensor, map_sub, h, hfix, LinearMap.baseChange_tmul,
+        Hom.coe_toLinearMap, sub_self]
+    -- Over a field the family still detects zero after tensoring with `A`.
+    have hx0 : TensorProduct.comm k A M x = 0 :=
+      tensor_eq_zero_of_forall_rTensor_eq_zero
+        (fun i ↦ (LinearMap.single k N i).comp (f i).toLinearMap)
+        (fun m hm ↦ hf m fun i ↦ by simpa using congrFun (hm i) i) _ fun i ↦ by
+          have hcomm := LinearMap.congr_fun (LinearMap.rTensor_comp_comm (N := A)
+            (f i).toLinearMap) x
+          simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hcomm
+          rw [LinearMap.rTensor_comp_apply, hcomm, hx i, map_zero, map_zero]
+    have hv : endOfPoint M g.ofConv (1 ⊗ₜ[k] v) = 1 ⊗ₜ[k] v :=
+      sub_eq_zero.mp ((TensorProduct.comm k A M).map_eq_zero_iff.mp hx0)
+    rw [← HopfIdeal.toIdeal_le_toIdeal, ← hker]
+    exact (stabilizerHopfIdeal_le_ker_iff v g).mpr hv
+  · rw [HopfIdeal.iSup_toIdeal]
+    exact iSup_le fun i ↦ HopfIdeal.toIdeal_le_toIdeal.mpr (stabilizerHopfIdeal_map_le (f i) v)
+
+/-- **Stabilizers along an injective morphism.** An injective comodule morphism does not change
+the stabilizer of a vector. -/
+theorem stabilizerHopfIdeal_map_of_injective {N : Type*} [AddCommGroup N] [Module k N]
+    [Comodule k H N] (f : Hom k H M N) (hf : Function.Injective f) (v : M) :
+    stabilizerHopfIdeal k H (f v) = stabilizerHopfIdeal k H v := by
+  rw [stabilizerHopfIdeal_eq_iSup_of_forall_eq_zero (fun _ : Unit ↦ f)
+    (fun m hm ↦ hf (by rw [hm (), map_zero])) v, iSup_const]
+
+/-- **Stabilizers through regular functions.** The stabilizer of a vector `v` is the
+intersection of the stabilizers, in the regular representation, of the matrix coefficients of `v`
+against the coordinate functionals of a basis. For a finite-dimensional representation these are
+finitely many functions on the group. -/
+theorem stabilizerHopfIdeal_eq_iSup_matrixCoefficient {ι : Type*}
+    (b : Module.Basis ι k M) (v : M) :
+    stabilizerHopfIdeal k H v =
+      ⨆ i, stabilizerHopfIdeal k H (matrixCoefficient (R := k) (C := H) (b.coord i) v) := by
+  refine (stabilizerHopfIdeal_eq_iSup_of_forall_eq_zero
+    (fun i ↦ matrixCoefficientHom (C := H) (b.coord i)) (fun m hm ↦ b.ext_elem fun i ↦ ?_) v).trans
+    (by simp only [matrixCoefficientHom_apply])
+  -- The counit recovers the coordinate from its matrix coefficient.
+  have h := LinearMap.congr_fun (Module.Dual.counit_comp_matrixCoefficientHom (C := H)
+    (b.coord i)) m
+  rw [LinearMap.comp_apply, Hom.coe_toLinearMap, hm i, map_zero] at h
+  simpa using h.symm
+
+/-- **Lifting a stabilizer along a morphism of a linearly reductive group.** For a comodule
+morphism `Φ : P → W` of representations of a linearly reductive affine group, every vector in the
+image of `Φ` has a preimage with the same stabilizer: one in a subcomodule complement of the
+kernel. -/
+theorem exists_stabilizerHopfIdeal_eq_of_mem_range
+    (hG : Coalgebra.IsLinearlyReductive.{u, v, u} k H)
+    {P W : Type*} [AddCommGroup P] [Module k P] [Comodule k H P]
+    [AddCommGroup W] [Module k W] [Comodule k H W] (Φ : Hom k H P W) {w : W}
+    (hw : w ∈ Set.range Φ) :
+    ∃ p : P, stabilizerHopfIdeal k H p = stabilizerHopfIdeal k H w := by
+  obtain ⟨p, rfl⟩ := hw
+  -- Split `p` along a subcomodule complement `Q` of the kernel; `Φ` is injective on `Q`.
+  obtain ⟨Q, hQ⟩ := (hG.isCompletelyReducible (V := P)).exists_isCompl (Hom.ker Φ)
+  have hp : p ∈ (Hom.ker Φ).toSubmodule ⊔ Q.toSubmodule := hQ.sup_eq_top ▸ Submodule.mem_top
+  obtain ⟨a, ha, q, hq, rfl⟩ := Submodule.mem_sup.mp hp
+  have hinj : Function.Injective (Φ.comp (Subcomodule.subtype Q)) := fun x y hxy ↦ by
+    have hmem : (x : P) - y ∈ (Hom.ker Φ).toSubmodule ⊓ Q.toSubmodule := by
+      refine Submodule.mem_inf.mpr ⟨?_, Q.toSubmodule.sub_mem x.property y.property⟩
+      rw [Subcomodule.mem_toSubmodule, Hom.mem_ker, map_sub, sub_eq_zero]
+      simpa using hxy
+    rw [hQ.inf_eq_bot, Submodule.mem_bot, sub_eq_zero] at hmem
+    exact Subtype.ext hmem
+  refine ⟨q, ?_⟩
+  rw [map_add, Hom.mem_ker.mp (Subcomodule.mem_toSubmodule.mp ha), zero_add]
+  have hΦ := stabilizerHopfIdeal_map_of_injective _ hinj ⟨q, hq⟩
+  have hQq := stabilizerHopfIdeal_map_of_injective _ (Subcomodule.subtype_injective Q) ⟨q, hq⟩
+  simp only [Hom.comp_apply, Subcomodule.subtype_apply] at hΦ hQq
+  rw [hΦ, hQq]
+
+end Map
 
 section Orbit
 
