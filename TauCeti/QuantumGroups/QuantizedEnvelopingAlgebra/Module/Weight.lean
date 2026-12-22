@@ -11,6 +11,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.Algebra.Module.Submodule.ISupRange
+import TauCeti.Order.CompactlyGenerated
 
 /-!
 # Type-1 weight modules and integrable modules
@@ -411,9 +412,13 @@ theorem list_prod_map_e_smul_eq_zero_of_le {m : M} {l : ℕ}
   rw [← List.take_append_drop (w.length - l) w, List.map_append, List.prod_append, mul_smul,
     h _ (by simp; omega), smul_zero]
 
-private theorem exists_mem_weightSpace_map_eq_of_surjective (hN : IsTypeOneWeightModule D q N)
-    {g : N →ₗ[QuantizedEnvelopingAlgebra D q] M} (hg : Function.Surjective g) {lam : X} {m : M}
-    (hm : m ∈ weightSpace D q M lam) : ∃ n ∈ weightSpace D q N lam, g n = m := by
+/-- A weight vector in the image of a `U`-linear map out of a type-1 weight module is the image of
+a vector of the same weight, for every `q`: the weight spaces are joint eigenspaces of the `K_y`,
+and joint eigenspaces for distinct eigenvalue functions are independent. -/
+theorem exists_mem_weightSpace_map_eq (hN : IsTypeOneWeightModule D q N)
+    {g : N →ₗ[QuantizedEnvelopingAlgebra D q] M} {lam : X} {m : M}
+    (hm : m ∈ weightSpace D q M lam) (hmg : m ∈ LinearMap.range g) :
+    ∃ n ∈ weightSpace D q N lam, g n = m := by
   let JN (χ : Y → K) : Submodule K N :=
     ⨅ y, Module.End.eigenspace (DistribSMul.toLinearMap K N (k D q y)) (χ y)
   have hle (χ : Y → K) : (JN χ).map (g.restrictScalars K) ≤
@@ -425,23 +430,11 @@ private theorem exists_mem_weightSpace_map_eq_of_surjective (hN : IsTypeOneWeigh
   have htop : ⨆ χ, JN χ = ⊤ := top_le_iff.mp <| by
     rw [← isTypeOneWeightModule_iff.mp hN]
     exact iSup_le fun mu => (weightSpace_eq_iInf_eigenspace mu).trans_le (le_iSup JN _)
-  have h := iInf_eigenspace_eq_of_iSup_eq_top
-    (fun y => DistribSMul.toLinearMap K M (k D q y)) (g := id) hle
-    (by rw [← Submodule.map_iSup, htop, Submodule.map_top, LinearMap.range_eq_top]; exact hg)
-    Function.injective_id fun y => q ^ D.pairing lam y
+  have h := (iSupIndep_iInf_eigenspace _).iSup₂_inf_iSup_eq_iSup₂ hle
+    (· = fun y => q ^ D.pairing lam y)
+  simp only [iSup_iSup_eq_left, ← Submodule.map_iSup, htop, Submodule.map_top] at h
   rw [weightSpace_eq_iInf_eigenspace] at hm ⊢
-  exact Submodule.mem_map.mp (h.le hm)
-
-/-- A weight vector in the image of a `U`-linear map out of a type-1 weight module is the image of
-a vector of the same weight, for every `q`: the weight spaces are joint eigenspaces of the `K_y`,
-and joint eigenspaces for distinct eigenvalue functions are independent. -/
-theorem exists_mem_weightSpace_map_eq (hN : IsTypeOneWeightModule D q N)
-    {g : N →ₗ[QuantizedEnvelopingAlgebra D q] M} {lam : X} {m : M}
-    (hm : m ∈ weightSpace D q M lam) (hmg : m ∈ LinearMap.range g) :
-    ∃ n ∈ weightSpace D q N lam, g n = m := by
-  obtain ⟨n, hn, h⟩ := exists_mem_weightSpace_map_eq_of_surjective hN g.surjective_rangeRestrict
-    (m := ⟨m, hmg⟩) (lam := lam) fun y => Subtype.ext (mem_weightSpace.mp hm y)
-  exact ⟨n, hn, congrArg Subtype.val h⟩
+  exact Submodule.mem_map.mp (h.le ⟨hm, hmg⟩)
 
 variable {α : Type*} {P : α → Type*} [∀ a, AddCommGroup (P a)] [∀ a, Module K (P a)]
   [∀ a, Module (QuantizedEnvelopingAlgebra D q) (P a)]

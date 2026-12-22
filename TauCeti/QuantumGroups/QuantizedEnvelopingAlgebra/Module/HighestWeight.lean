@@ -15,8 +15,9 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
 # Highest-weight vectors in integrable modules
 
 Let `U = QuantizedEnvelopingAlgebra D q` over a field `K`. A highest-weight vector of weight `λ` in
-a `U`-module is a vector of `M_λ` killed by every `Eᵢ`. For every `q`, a nonzero module in
-Kashiwara's category `O_int` has a nonzero highest-weight vector.
+a `U`-module is a vector of `M_λ` killed by every `Eᵢ`. For every `q`, a nonzero type-1 weight
+module in which long words in the `Eᵢ` kill every vector has a nonzero highest-weight vector. This
+covers Verma modules and Kashiwara's category `O_int`.
 
 The other results need generic parameters. Suppose every `qᵢ = q^(dᵢ)` is nonzero and not a root of
 unity, and let `m` be a highest-weight vector of weight `λ` on which every `Fᵢ` acts nilpotently,
@@ -34,8 +35,11 @@ here.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.InOint.exists_mem_weightSpace_forall_e_smul_eq_zero`: a
-  nonzero module in `O_int` has a nonzero highest-weight vector, for every `q`.
+* `IsTypeOneWeightModule.exists_mem_weightSpace_forall_e_smul_eq_zero`, in the namespace
+  `TauCeti.QuantizedEnvelopingAlgebra`: a nonzero type-1 weight module in which every vector is
+  killed by all words of some length in the `Eᵢ` has a nonzero highest-weight vector, for every `q`.
+* `TauCeti.QuantizedEnvelopingAlgebra.InOint.exists_mem_weightSpace_forall_e_smul_eq_zero`: in
+  particular, a nonzero module in `O_int` has one.
 * `TauCeti.QuantizedEnvelopingAlgebra.isDominant_of_forall_e_smul_eq_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.IsIntegrable.isDominant`: for generic `qᵢ`, the weight of a
   nonzero highest-weight vector is dominant, if every `Fᵢ` acts nilpotently on the vector.
@@ -66,17 +70,28 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
-/-- **A nonzero module in `O_int` has a nonzero highest-weight vector.** -/
-theorem InOint.exists_mem_weightSpace_forall_e_smul_eq_zero [Nontrivial M] (h : InOint D q M) :
+/-- **A nonzero type-1 weight module on which long words in the `Eᵢ` act by zero has a nonzero
+highest-weight vector.** More precisely, every vector has to be killed by all words of some length,
+which may depend on the vector. The `Fᵢ` need not act locally nilpotently, so this applies to Verma
+modules. -/
+theorem IsTypeOneWeightModule.exists_mem_weightSpace_forall_e_smul_eq_zero [Nontrivial M]
+    (h : IsTypeOneWeightModule D q M)
+    (he : ∀ m : M, ∃ l : ℕ, ∀ w : List ι, w.length = l → (w.map (e D q)).prod • m = 0) :
     ∃ (lam : X) (m : M), m ∈ weightSpace D q M lam ∧ m ≠ 0 ∧ ∀ i, e D q i • m = 0 := by
   obtain ⟨lam, hlam⟩ : ∃ lam, weightSpace D q M lam ≠ ⊥ := by
     by_contra! h0
-    have htop := isTypeOneWeightModule_iff.mp h.isIntegrable.isTypeOneWeightModule
+    have htop := isTypeOneWeightModule_iff.mp h
     simp [h0] at htop
   obtain ⟨m, hm, hm0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hlam
-  obtain ⟨w, hw, he⟩ := exists_list_prod_smul_ne_zero_and_forall_smul_eq_zero
-    (e D q) hm0 (h.exists_list_prod_e_smul_eq_zero m)
-  exact ⟨_, _, list_prod_e_smul_mem_weightSpace hm w, hw, he⟩
+  obtain ⟨w, hw, hw'⟩ := exists_list_prod_smul_ne_zero_and_forall_smul_eq_zero
+    (e D q) hm0 (he m)
+  exact ⟨_, _, list_prod_e_smul_mem_weightSpace hm w, hw, hw'⟩
+
+/-- **A nonzero module in `O_int` has a nonzero highest-weight vector.** -/
+theorem InOint.exists_mem_weightSpace_forall_e_smul_eq_zero [Nontrivial M] (h : InOint D q M) :
+    ∃ (lam : X) (m : M), m ∈ weightSpace D q M lam ∧ m ≠ 0 ∧ ∀ i, e D q i • m = 0 :=
+  h.isIntegrable.isTypeOneWeightModule.exists_mem_weightSpace_forall_e_smul_eq_zero
+    h.exists_list_prod_e_smul_eq_zero
 
 section Generic
 
