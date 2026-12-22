@@ -32,6 +32,8 @@ finite idele.
 * `IsDedekindDomain.FiniteAdeleRing.piIntegersEval K S v`: the component `∏_{v ∈ S} 𝒪_v → 𝒪_v`.
 * `IsDedekindDomain.FiniteAdeleRing.piIntegersResidue K S`: the reduction
   `∏_{v ∈ S} 𝒪_v → ∏_{v ∈ S} k_v`.
+* `IsDedekindDomain.FiniteAdeleRing.piIntegersExtendByZero K S`: the extension by zero
+  `∏_{v ∈ S} 𝒪_v → Ô`, for any set `S`.
 
 ## Main results
 
@@ -49,6 +51,10 @@ The reduction plays the role of `New.Exchange.residueAt` and
 `src/Lib/ClassField/HeckeCharacter/SplitTameCharacters.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean); there it is read one place at a time.
+The extension by zero is adapted from the section `sec` in the proof of
+`New.Exchange.exists_semilocalModReduction` in
+`src/New/Determinant/Exchange/TheoremForPartners.lean` of the same repository and commit, where `S`
+is finite.
 -/
 
 public section
@@ -121,6 +127,45 @@ theorem isLocallyConstant_piIntegersResidue (hS : S.Finite) :
   refine isOpen_iInter_of_finite fun v ↦ IsOpen.preimage ?_ ?_
   · exact Continuous.subtype_mk ((continuous_apply v).comp continuous_subtypeVal) _
   · simpa using v.val.isOpen_maximalIdeal_pow_adicCompletionIntegers (K := K) 1
+
+variable (K S) in
+open scoped Classical in
+/-- Extension by zero `∏_{v ∈ S} 𝒪_v → Ô`, for any set `S` of places, as a non-unital ring
+homomorphism. -/
+def piIntegersExtendByZero : piIntegers K S →ₙ+* integralAdeles R K :=
+  (NonUnitalRingHomClass.toNonUnitalRingHom (integralAdelesEquivPi (R := R) K).symm).comp <|
+    NonUnitalRingHom.pi fun v ↦
+      if hv : v ∈ S then (piIntegersEval K S ⟨v, hv⟩ : _ →ₙ+* v.adicCompletionIntegers K) else 0
+
+/-- At a place `v ∈ S`, the extension by zero of `y` has the component of `y`. -/
+@[simp]
+theorem integralProj_piIntegersExtendByZero_of_mem (y : piIntegers K S)
+    {v : HeightOneSpectrum R} (hv : v ∈ S) :
+    integralProj K v (piIntegersExtendByZero K S y) = piIntegersEval K S ⟨v, hv⟩ y := by
+  simp only [piIntegersExtendByZero, NonUnitalRingHom.comp_apply,
+    RingEquiv.coe_toNonUnitalRingHom, integralProj_integralAdelesEquivPi_symm,
+    NonUnitalRingHom.pi_apply, dite_eq_left hv]
+  -- `piIntegersEval` and its coercion to a non-unital homomorphism are the same function.
+  rfl
+
+/-- At a place `v ∉ S`, the extension by zero of `y` has component `0`. -/
+@[simp]
+theorem integralProj_piIntegersExtendByZero_of_notMem (y : piIntegers K S)
+    {v : HeightOneSpectrum R} (hv : v ∉ S) :
+    integralProj K v (piIntegersExtendByZero K S y) = 0 := by
+  simp [piIntegersExtendByZero, hv]
+
+/-- For a finite set `S` of places, the extension by zero of an element of `∏_{v ∈ S} 𝒪_v` is its
+extension by zero as an element of `∏_{v ∈ S} K_v`. -/
+theorem coe_piIntegersExtendByZero (hS : S.Finite) (y : piIntegers K S) :
+    (piIntegersExtendByZero K S y : FiniteAdeleRing R K) = extendByZeroAt hS y := by
+  refine FiniteAdeleRing.ext K fun v ↦ ?_
+  rw [← coe_integralProj_apply]
+  by_cases hv : v ∈ S
+  · rw [integralProj_piIntegersExtendByZero_of_mem y hv, extendByZeroAt_apply_of_mem hS _ hv,
+      coe_piIntegersEval_apply]
+  · rw [integralProj_piIntegersExtendByZero_of_notMem y hv, extendByZeroAt_apply_of_notMem hS _ hv,
+      ZeroMemClass.coe_zero]
 
 /-- For a finite set `S` of places, the finite idele with components a unit `t` of
 `∏_{v ∈ S} 𝒪_v` at the places of `S` and `1` elsewhere is an everywhere-integral unit. -/

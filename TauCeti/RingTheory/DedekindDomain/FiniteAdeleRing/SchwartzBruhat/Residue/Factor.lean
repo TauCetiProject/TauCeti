@@ -43,10 +43,8 @@ theorem integralBoxResidue_factor (h : M ≤ N)
   classical
   funext i
   rw [Function.comp_apply, integralBoxResidue_apply, integralBoxResidue_apply,
-    Ideal.Quotient.factor_mk, Ideal.Quotient.eq]
-  refine mem_completedIdeal_of_forall_integralProj_eq_zero fun v hv ↦ ?_
-  rw [map_sub, sub_eq_zero]
-  apply Subtype.ext
+    Ideal.Quotient.factor_mk]
+  refine quotientMk_completedIdeal_eq_of_forall_integralProj_eq fun v hv ↦ Subtype.ext ?_
   simp only [coe_integralProj_apply, projectPlaces_apply, hST v hv]
 
 /-- The lift of the pullback along reduction from `M` to `N`, with the box enlarged by
