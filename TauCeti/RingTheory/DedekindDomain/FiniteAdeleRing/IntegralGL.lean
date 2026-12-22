@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Saturating
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegralAdeles
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
+import TauCeti.Algebra.Group.Submonoid.Units
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
@@ -364,13 +365,8 @@ theorem mem_range_map_adicCompletionIntegers_iff_valued_det_eq_one
     x ∈ (GeneralLinearGroup.map (n := ι) (v.adicCompletionIntegers K).subtype).range ↔
       Valued.v (GeneralLinearGroup.det x : v.adicCompletion K) = 1 := by
   rw [GeneralLinearGroup.mem_range_map_iff_det_mem_range]
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨u, hu⟩
-    rw [← hu, Units.coe_map]
-    simpa using adicCompletionIntegers.isUnit_iff_valued_eq_one.1 u.isUnit
-  · obtain ⟨u, hu⟩ := (adicCompletionIntegers.isUnit_iff_valued_eq_one
-      (a := ⟨GeneralLinearGroup.det x, (mem_adicCompletionIntegers _ _ _).2 h.le⟩)).2
-      (by rwa [Subtype.coe_mk])
-    exact ⟨u, Units.ext (by rw [Units.coe_map, hu]; simp)⟩
+  exact (SetLike.ext_iff.1 (Submonoid.range_units_map_subtype
+    (v.adicCompletionIntegers K).toSubmonoid) _).trans
+      adicCompletionIntegers.mem_units_iff_valued_eq_one
 
 end IsDedekindDomain.HeightOneSpectrum
