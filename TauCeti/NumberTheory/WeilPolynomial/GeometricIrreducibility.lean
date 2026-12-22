@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.WeilPolynomial.Power
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.Polynomial.GaussLemma
+import TauCeti.GroupTheory.OrderOfElement.PowInjective
 import TauCeti.LinearAlgebra.End.MulGenerator
 
 /-!
@@ -111,8 +112,7 @@ theorem injOn_pow_rootSet_of_irreducible_weilPower (hP : P.Monic) {r : ℕ}
   have hmem : AdjoinRoot.root P ∈ Algebra.adjoin k {AdjoinRoot.root P ^ r} := by
     rw [← adjoin_simple_toSubalgebra_of_isAlgebraic hint.isAlgebraic, htop]
     trivial
-  rw [Algebra.adjoin_singleton_eq_range_aeval] at hmem
-  obtain ⟨g, hg⟩ := hmem
+  obtain ⟨g, hg⟩ := Algebra.adjoin_mem_exists_aeval k _ hmem
   have hdvd : P ∣ g.comp (X ^ r) - X := by
     rw [← AdjoinRoot.mk_eq_zero, ← AdjoinRoot.aeval_eq, map_sub, aeval_comp, aeval_X_pow, aeval_X,
       sub_eq_zero]
@@ -185,22 +185,8 @@ theorem isGeometricallyIrreducible_iff_pairwise_not_isOfFinOrder (hP : P.Monic)
     (hs : (P.map (algebraMap k L)).Splits) :
     IsGeometricallyIrreducible hP ↔
       (P.rootSet L).Pairwise fun α β ↦ ¬IsOfFinOrder (α / β) := by
-  simp only [isGeometricallyIrreducible_iff,
-    irreducible_weilPower_iff_injOn hP hPi hsep hs, isOfFinOrder_iff_pow_eq_one]
-  constructor
-  · rintro h α hα β hβ hne ⟨r, hr, hpow⟩
-    have hβ0 : β ≠ 0 := by
-      rintro rfl
-      simp [hr.ne'] at hpow
-    rw [div_pow, div_eq_one_iff_eq (pow_ne_zero r hβ0)] at hpow
-    exact hne (h r hr hα hβ hpow)
-  · intro h r hr α hα β hβ (hαβ : α ^ r = β ^ r)
-    by_contra hne
-    have hβ0 : β ≠ 0 := by
-      rintro rfl
-      rw [zero_pow hr.ne', pow_eq_zero_iff hr.ne'] at hαβ
-      exact hne hαβ
-    exact h hα hβ hne ⟨r, hr, by rw [div_pow, hαβ, div_self (pow_ne_zero r hβ0)]⟩
+  simp only [isGeometricallyIrreducible_iff, irreducible_weilPower_iff_injOn hP hPi hsep hs]
+  exact forall_injOn_pow_iff_pairwise_not_isOfFinOrder_div _
 
 /-- Over an integrally closed domain `R` with fraction field `K`, the image in `K[X]` of a monic
 polynomial `P` is geometrically irreducible exactly when every positive Weil power of `P` is
