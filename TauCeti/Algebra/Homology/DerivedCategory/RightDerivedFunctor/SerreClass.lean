@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongE
 public import TauCeti.Algebra.Homology.ShortComplex.SerreClass
 public import TauCeti.CategoryTheory.Abelian.SerreClass.BoundedTorsion
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Abelian.Images
 
 /-!
 # Right derived functors modulo Serre classes
@@ -113,10 +115,9 @@ theorem prop_rightDerived_obj_of_hasFiniteFlag_cokernel {N : Type*} {L V : N →
   | succ n ih =>
     have hc : Q ((F.rightDerived n).obj (Limits.cokernel (f ν))) := by
       refine F.hasFiniteFlag_le_inverseImage_rightDerived ?_ _ (hf ν)
-      rwa [isoClosure_le_iff, ofObj_le_iff]
-    have : Mono (ShortComplex.cokernelSequence (f ν)).f := inferInstanceAs (Mono (f ν))
-    have hS : (ShortComplex.cokernelSequence (f ν)).ShortExact :=
-      ⟨ShortComplex.cokernelSequence_exact (f ν)⟩
+      rw [isoClosure_le_iff, ofObj_le_iff]
+      exact fun ν' ↦ ih ν'
+    have hS := TauCeti.cokernelSequence_shortExact (f ν)
     exact Q.prop_X₂_of_exact (F.rightDerived_exact₁ hS n (n + 1) rfl) hc (hV ν (n + 1))
 
 /-- The case of an epimorphism `g`: the kernel and cokernel of `RⁿF(g)` are a quotient of
@@ -124,8 +125,7 @@ theorem prop_rightDerived_obj_of_hasFiniteFlag_cokernel {N : Type*} {L V : N →
 private lemma isoModSerre_rightDerived_map_of_epi {X Y : C} (g : X ⟶ Y) [Epi g]
     (hg : ∀ n, Q ((F.rightDerived n).obj (Limits.kernel g))) (n : ℕ) :
     Q.isoModSerre ((F.rightDerived n).map g) := by
-  have : Epi (ShortComplex.kernelSequence g).g := ‹Epi g›
-  have hS : (ShortComplex.kernelSequence g).ShortExact := ⟨ShortComplex.kernelSequence_exact g⟩
+  have hS := TauCeti.kernelSequence_shortExact g
   exact ⟨Q.monoModSerre_g_of_exact (F.rightDerived_exact₂ hS n) (hg n),
     Q.epiModSerre_f_of_exact (F.rightDerived_exact₃ hS n (n + 1) rfl) (hg (n + 1))⟩
 
@@ -134,9 +134,7 @@ its kernel is a quotient of `Rⁿ⁻¹F(coker f)`, or zero when `n = 0`. -/
 private lemma isoModSerre_rightDerived_map_of_mono {X Y : C} (f : X ⟶ Y) [Mono f]
     (hf : ∀ n, Q ((F.rightDerived n).obj (Limits.cokernel f))) (n : ℕ) :
     Q.isoModSerre ((F.rightDerived n).map f) := by
-  have : Mono (ShortComplex.cokernelSequence f).f := ‹Mono f›
-  have hS : (ShortComplex.cokernelSequence f).ShortExact :=
-    ⟨ShortComplex.cokernelSequence_exact f⟩
+  have hS := TauCeti.cokernelSequence_shortExact f
   refine ⟨?_, Q.epiModSerre_f_of_exact (F.rightDerived_exact₂ hS n) (hf n)⟩
   cases n with
   | zero => exact Q.monoModSerre_of_mono _
@@ -149,8 +147,7 @@ theorem isoModSerre_rightDerived_map_of_kernel_cokernel {X Y : C} {φ : X ⟶ Y}
     (hk : ∀ n, Q ((F.rightDerived n).obj (Limits.kernel φ)))
     (hc : ∀ n, Q ((F.rightDerived n).obj (Limits.cokernel φ))) (n : ℕ) :
     Q.isoModSerre ((F.rightDerived n).map φ) := by
-  let ek : Limits.kernel (Abelian.factorThruImage φ) ≅ Limits.kernel φ :=
-    (kernelCompMono _ (Abelian.image.ι φ)).symm ≪≫ kernelIsoOfEq (Abelian.image.fac φ)
+  let ek := TauCeti.Abelian.kernelFactorThruImage φ
   let ec : Limits.cokernel (Abelian.image.ι φ) ≅ Limits.cokernel φ :=
     (cokernelEpiComp _ (Abelian.factorThruImage φ)).symm ≪≫
       cokernelIsoOfEq (Abelian.image.fac φ)
