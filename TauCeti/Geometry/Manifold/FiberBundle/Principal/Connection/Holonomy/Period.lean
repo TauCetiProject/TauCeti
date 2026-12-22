@@ -199,40 +199,36 @@ theorem horizontalPeriod_trans (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(�
     hA.horizontalLift_eq_op_holonomy_smul hγ hp hts,
     hA.horizontalPeriod_op_smul hγ (hp.trans hts.symm) hb]
 
-/-- **Horizontal periods are linear in the form.** -/
-theorem horizontalPeriod_add (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
-    (hp : proj G P p = γ s) (b b' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
-    (t : ℝ) :
-    horizontalPeriod A (b + b') γ s t p =
-      horizontalPeriod A b γ s t p + horizontalPeriod A b' γ s t p :=
-  pathIntegral_add (hA.intervalIntegrable_apply_curveVelocity_horizontalLift hγ hp b s t)
-    (hA.intervalIntegrable_apply_curveVelocity_horizontalLift hγ hp b' s t)
-
-/-- Horizontal periods commute with differences of forms. -/
-theorem horizontalPeriod_sub (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
-    (hp : proj G P p = γ s) (b b' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
-    (t : ℝ) :
-    horizontalPeriod A (b - b') γ s t p =
-      horizontalPeriod A b γ s t p - horizontalPeriod A b' γ s t p :=
-  pathIntegral_sub (hA.intervalIntegrable_apply_curveVelocity_horizontalLift hγ hp b s t)
-    (hA.intervalIntegrable_apply_curveVelocity_horizontalLift hγ hp b' s t)
-
 /-- The horizontal period along a `C²` path from time `s` to time `t`, based at a point `p` over
-`γ s`, as a linear map on one-forms
-(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalPeriodₗ_apply`). -/
+`γ s`, as a linear map on one-forms: the bundled line integral `TauCeti.pathIntegralₗ` along the
+horizontal lift (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalPeriodₗ_apply`). -/
 def horizontalPeriodₗ (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hp : proj G P p = γ s) (t : ℝ) :
-    SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1 →ₗ[ℝ] EG where
-  toFun b := horizontalPeriod A b γ s t p
-  map_add' b b' := hA.horizontalPeriod_add hγ hp b b' t
-  map_smul' c b := horizontalPeriod_smul A b c γ s t p
+    SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1 →ₗ[ℝ] EG :=
+  pathIntegralₗ (hA.contMDiff_one_horizontalLift hγ hp) s t
 
 /-- The bundled horizontal period evaluates to the horizontal period of the form. -/
 @[simp]
 theorem horizontalPeriodₗ_apply (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
     (hp : proj G P p = γ s) (t : ℝ) (b : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) :
     hA.horizontalPeriodₗ hγ hp t b = horizontalPeriod A b γ s t p :=
-  (rfl)
+  pathIntegralₗ_apply _ _ _ _
+
+/-- **Horizontal periods are linear in the form.** -/
+theorem horizontalPeriod_add (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hp : proj G P p = γ s) (b b' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
+    (t : ℝ) :
+    horizontalPeriod A (b + b') γ s t p =
+      horizontalPeriod A b γ s t p + horizontalPeriod A b' γ s t p := by
+  simpa only [horizontalPeriodₗ_apply] using map_add (hA.horizontalPeriodₗ hγ hp t) b b'
+
+/-- Horizontal periods commute with differences of forms. -/
+theorem horizontalPeriod_sub (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hp : proj G P p = γ s) (b b' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1)
+    (t : ℝ) :
+    horizontalPeriod A (b - b') γ s t p =
+      horizontalPeriod A b γ s t p - horizontalPeriod A b' γ s t p := by
+  simpa only [horizontalPeriodₗ_apply] using map_sub (hA.horizontalPeriodₗ hγ hp t) b b'
 
 /-- **Horizontal periods of covariant derivatives.** For a `C²` path and a `𝔤`-valued function
 `ξ` on the total space, the horizontal period of `d_A ξ = dξ + [A, ξ]` is the change of `ξ` along

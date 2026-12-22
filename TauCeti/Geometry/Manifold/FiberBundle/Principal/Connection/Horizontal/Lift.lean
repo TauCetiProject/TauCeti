@@ -502,12 +502,9 @@ theorem mfderiv_proj_curveVelocity_horizontalLift (hA : IsConnectionForm A)
     mfderiv (IB.prod IG) IB (proj G P) (horizontalLift A γ s p₀ τ)
         (Manifold.curveVelocity (IB.prod IG) (horizontalLift A γ s p₀) τ) =
       Manifold.curveVelocity IB γ τ := by
-  have hchain := mfderiv_comp_apply τ (ManifoldTotalSpace.mdifferentiableAt_proj _)
-    (hA.mdifferentiable_horizontalLift hγ hp₀ τ) 1
-  rw [show proj G P ∘ horizontalLift A γ s p₀ = γ from funext (hA.proj_horizontalLift hγ hp₀)]
-    at hchain
-  simp only [Manifold.curveVelocity_apply]
-  exact hchain.symm
+  rw [← Manifold.curveVelocity_map (ManifoldTotalSpace.mdifferentiableAt_proj _)
+      (hA.mdifferentiable_horizontalLift hγ hp₀ τ),
+    show proj G P ∘ horizontalLift A γ s p₀ = γ from funext (hA.proj_horizontalLift hγ hp₀)]
 
 /-- **The connection form vanishes on the velocity of a horizontal lift.** -/
 theorem apply_curveVelocity_horizontalLift_eq_zero (hA : IsConnectionForm A)
