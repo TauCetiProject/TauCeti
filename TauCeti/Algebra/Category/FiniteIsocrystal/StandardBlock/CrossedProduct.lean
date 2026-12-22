@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock
+public import TauCeti.Algebra.CrossedProduct.CentralSimple
 public import TauCeti.Algebra.CrossedProduct.Cyclic
+import Mathlib.FieldTheory.Galois.IsGaloisGroup
+import Mathlib.RingTheory.SimpleRing.Congr
+import TauCeti.FieldTheory.Galois.FixedField
 
 /-!
 # Standard-block endomorphisms as a crossed product
@@ -20,6 +24,21 @@ is `π^(-s)`: in particular the block `D(-d,h)` has cyclic parameter `π^d`.
 The comparison uses `TauCeti.TwoCocycle.cyclic` and the unique shift-power coordinates
 `TauCeti.FiniteIsocrystal.standardBlockShiftPowEquiv` of standard-block endomorphisms.
 No classification or simplicity hypothesis is needed.
+
+If the fixed field is moreover finite and Galois over the base field, the comparison shows that
+the endomorphisms of `D(s,r)` form a central simple algebra, also when `s` and `r` are not coprime.
+
+## Main definitions
+
+* `TauCeti.FiniteIsocrystal.standardBlockCrossedProductEquiv`: the crossed product of the cyclic
+  cocycle with parameter `π^(-s)` is the endomorphism algebra of `D(s,r)`.
+
+## Main results
+
+* `TauCeti.FiniteIsocrystal.finiteDimensional_end_standardBlock`,
+  `TauCeti.FiniteIsocrystal.isSimpleRing_end_standardBlock` and
+  `TauCeti.FiniteIsocrystal.isCentral_end_standardBlock`: the endomorphism algebra of `D(s,r)` is
+  finite-dimensional, simple and central over the base field.
 
 ## References
 
@@ -223,5 +242,60 @@ theorem standardBlockCrossedProductEquiv_basis_generator
       standardBlockShift (hπ := hπ) (s := s) hσπ := by
   simpa only [pow_one] using
     standardBlockCrossedProductEquiv_basis_pow τ hg ho hτ b hb hσπ 1 h1
+
+/-! ### The endomorphism algebra is central simple -/
+
+/-- The endomorphism algebra of `D(s,r)` is finite-dimensional over the base field if the field
+fixed by `σ^r` is: it is a free module of rank `r` over that field. -/
+theorem finiteDimensional_end_standardBlock
+    [FiniteDimensional E (fixedField (Subgroup.zpowers (σ ^ r)))] (hσπ : σ π = π) :
+    FiniteDimensional E (End (standardBlock σ hπ s r)) :=
+  (standardBlockShiftPowEquiv hσπ).finiteDimensional
+
+include hg hτ in
+/-- If `τ` generates the Galois group of the field fixed by `σ^r`, then `π` comes from the base
+field, because `σ` fixes it. So `π^(-s)` is the image of a unit of the base field. -/
+private theorem exists_algebraMap_eq_zpow
+    [FiniteDimensional E (fixedField (Subgroup.zpowers (σ ^ r)))]
+    [IsGalois E (fixedField (Subgroup.zpowers (σ ^ r)))] (hπ : π ≠ 0) (hσπ : σ π = π) (s : ℤ) :
+    ∃ b : Eˣ, algebraMap E L (b : E) = π ^ (-s) := by
+  have hmem : π ∈ fixedField (Subgroup.zpowers (σ ^ r)) :=
+    (mem_fixedField_zpowers_iff _ _).2 (by rw [AlgEquiv.coe_pow, Function.iterate_fixed hσπ])
+  have hτπ : (⟨π, hmem⟩ : fixedField (Subgroup.zpowers (σ ^ r))) ∈
+      fixedField (Subgroup.zpowers τ) :=
+    (mem_fixedField_zpowers_iff _ _).2 (Subtype.ext ((hτ _).trans hσπ))
+  obtain ⟨a, ha⟩ := (IsGalois.mem_range_algebraMap_iff_fixed _).2 fun f ↦
+    (mem_fixedField_iff _ _).1 hτπ f (hg f)
+  have haπ : algebraMap E L a = π := by
+    rw [IsScalarTower.algebraMap_apply E (fixedField (Subgroup.zpowers (σ ^ r))) L, ha,
+      IntermediateField.algebraMap_apply]
+  have ha0 : a ≠ 0 := by
+    rintro rfl
+    exact hπ (by rw [← haπ, map_zero])
+  exact ⟨Units.mk0 a ha0 ^ (-s), by
+    rw [Units.val_zpow_eq_zpow_val, map_zpow₀, Units.val_mk0, haπ]⟩
+
+include hg ho hτ in
+/-- **The endomorphism algebra of `D(s,r)` is a simple ring**, when the restriction `τ` of `σ` to
+the field fixed by `σ^r` generates its Galois group over the base field and has order `r`. The
+integers `s` and `r` need not be coprime. -/
+theorem isSimpleRing_end_standardBlock
+    [FiniteDimensional E (fixedField (Subgroup.zpowers (σ ^ r)))]
+    [IsGalois E (fixedField (Subgroup.zpowers (σ ^ r)))] (hσπ : σ π = π) :
+    IsSimpleRing (End (standardBlock σ hπ s r)) := by
+  obtain ⟨b, hb⟩ := exists_algebraMap_eq_zpow τ hg hτ hπ hσπ s
+  exact .of_ringEquiv (standardBlockCrossedProductEquiv τ hg ho hτ b hb hσπ).toRingEquiv
+    inferInstance
+
+include hg ho hτ in
+/-- **The endomorphism algebra of `D(s,r)` is central** over the base field, when the restriction
+`τ` of `σ` to the field fixed by `σ^r` generates its Galois group over the base field and has
+order `r`. The integers `s` and `r` need not be coprime. -/
+theorem isCentral_end_standardBlock
+    [FiniteDimensional E (fixedField (Subgroup.zpowers (σ ^ r)))]
+    [IsGalois E (fixedField (Subgroup.zpowers (σ ^ r)))] (hσπ : σ π = π) :
+    Algebra.IsCentral E (End (standardBlock σ hπ s r)) := by
+  obtain ⟨b, hb⟩ := exists_algebraMap_eq_zpow τ hg hτ hπ hσπ s
+  exact .of_algEquiv E _ _ (standardBlockCrossedProductEquiv τ hg ho hτ b hb hσπ)
 
 end TauCeti.FiniteIsocrystal
