@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.FiniteType
+public import Mathlib.RingTheory.FinitePresentation
 
 /-!
-# Finitely many homomorphisms out of a finite-type algebra into a finite algebra
+# Algebra homomorphisms and finite-type algebras
 
 An algebra homomorphism out of a finitely generated `R`-algebra `A` is determined by its values
 on a finite generating set. So when the target `B` is finite there are only finitely many of
@@ -17,7 +17,13 @@ coordinate algebra of an affine scheme of finite type over a finite field `𝔽_
 the scheme has finitely many `𝔽_q`-points, and more generally finitely many points over any
 finite `𝔽_q`-algebra.
 
+An algebra homomorphism from a Noetherian algebra to an algebra of finite type over the base ring
+is of finite presentation, since its target is of finite type over its source.
+
 ## Main declarations
+
+* `AlgHom.finitePresentation_of_isNoetherianRing`: an algebra homomorphism from a Noetherian
+  algebra to an algebra of finite type over the base ring is of finite presentation.
 
 * `Algebra.FiniteType.finite_algHom`: `A →ₐ[R] B` is finite when `A` is of finite type over `R`
   and `B` is finite.
@@ -46,3 +52,12 @@ theorem Algebra.natCard_algHom_le {R A B : Type*} [CommSemiring R] [Semiring A] 
   have := Nat.card_le_card_of_injective (fun φ : A →ₐ[R] B => fun x : (s : Set A) => φ x)
     fun φ ψ h => AlgHom.ext_of_adjoin_eq_top hs fun x hx => congrFun h ⟨x, hx⟩
   simpa [Nat.card_fun] using this
+
+/-- An algebra homomorphism from a Noetherian algebra to an algebra of finite type over the base
+ring is of finite presentation. -/
+theorem AlgHom.finitePresentation_of_isNoetherianRing {k A B : Type*} [CommRing k] [CommRing A]
+    [Algebra k A] [CommRing B] [Algebra k B] [IsNoetherianRing A] [Algebra.FiniteType k B]
+    (f : A →ₐ[k] B) : f.FinitePresentation :=
+  FinitePresentation.of_finiteType.mp <|
+    RingHom.FiniteType.of_comp_finiteType (f := algebraMap k A) (g := f.toRingHom)
+      (f.comp_algebraMap.symm ▸ RingHom.finiteType_algebraMap.mpr inferInstance)

@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
+public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Coarsen
 
 import Mathlib.Algebra.Module.Submodule.EqLocus
 import Mathlib.LinearAlgebra.TensorAlgebra.Grading
-import TauCeti.Algebra.DirectSum.Internal
-import TauCeti.LinearAlgebra.TensorProduct.Decomposition
 
 /-!
 # Gradings and monoidal structure on bicharacter-twisted tensor products
@@ -26,9 +25,7 @@ file equips `BraidedTensorProduct R 𝒜 ℬ χ` with:
 2. When `G₁ = G₂ = G` is an `AddCommMonoid` (such as the positive root cone `Q⁺ = ι →₀ ℕ` or the
    root lattice `Q = ι →₀ ℤ` of a quantized enveloping algebra), its total-degree `G`-grading
    `BraidedTensorProduct.grading 𝒜 ℬ χ`, obtained by coarsening `bigrading` along addition
-   `G × G → G` via `TauCeti.coarsenGrading` without requiring subtraction in `G` (in contrast to
-   `TauCeti.gradedTensorGrading`, which restricts Mathlib's Koszul `GradedTensorProduct` to
-   `ℤ`-gradings and states its reduction lemmas via `ℤ`-subtraction).
+   `G × G → G` via `TauCeti.coarsenGrading` without requiring subtraction in `G`.
 3. Graded factor inclusions, the graded universal property, graded functoriality, graded factor
    swap for paired bicharacters, and the graded associator equivalence
    `((A ⊗_χ B) ⊗_χ C) ≃ₐ[R] (A ⊗_χ (B ⊗_χ C))` needed to express braided coassociativity of
@@ -54,6 +51,11 @@ file equips `BraidedTensorProduct R 𝒜 ℬ χ` with:
 
 ## Main results
 
+* `TauCeti.BraidedTensorProduct.toTensorProduct_mem_iff` and `of_mem_grading_iff` identify the
+  total grading with the tensor product grading on the underlying module.
+* `TauCeti.BraidedTensorProduct.instGradedMulBigrading` and
+  `TauCeti.BraidedTensorProduct.instGradedMulGrading`: multiplication adds bidegrees and,
+  for a common commutative grading monoid, total degrees, even without units.
 * `TauCeti.BraidedTensorProduct.instGradedAlgebraBigrading` and
   `TauCeti.BraidedTensorProduct.instGradedAlgebraGrading`: internal `GradedAlgebra` instances for
   the bigrading and total-degree grading.
@@ -122,6 +124,13 @@ theorem tmul_mem_bigrading {i : G₁} {j : G₂} {a : A} (ha : a ∈ 𝒜 i) {b 
     tmul 𝒜 ℬ χ a b ∈ bigrading 𝒜 ℬ χ (i, j) := by
   simpa only [bigrading, tmulBilinear_apply] using
     Submodule.apply_mem_map₂ (tmulBilinear 𝒜 ℬ χ) ha hb
+
+/-- If the units of both factors have degree zero, their tensor has bidegree `(0, 0)`. -/
+instance instGradedOneBigrading [One A] [One B] [SetLike.GradedOne 𝒜] [SetLike.GradedOne ℬ] :
+    SetLike.GradedOne (bigrading 𝒜 ℬ χ) where
+  one_mem := by
+    rw [one_def]
+    exact tmul_mem_bigrading 𝒜 ℬ χ (SetLike.one_mem_graded 𝒜) (SetLike.one_mem_graded ℬ)
 
 /-- Universal property of `bigrading 𝒜 ℬ χ p`: it lies in a submodule `M` if and only if `M`
 contains every pure tensor from `𝒜 p.1 × ℬ p.2`. -/
@@ -218,9 +227,14 @@ section Algebra
 
 variable {R : Type uR} {G₁ : Type uG₁} {G₂ : Type uG₂} {A : Type uA} {B : Type uB}
   [CommSemiring R] [AddMonoid G₁] [AddMonoid G₂] [DecidableEq G₁] [DecidableEq G₂]
-  [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
+
+section Multiplication
+
+variable [NonUnitalNonAssocSemiring A] [NonUnitalNonAssocSemiring B] [Module R A] [Module R B]
+  [IsScalarTower R A A] [SMulCommClass R A A] [IsScalarTower R B B] [SMulCommClass R B B]
   (𝒜 : G₁ → Submodule R A) (ℬ : G₂ → Submodule R B)
-  [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
+  [DirectSum.Decomposition 𝒜] [DirectSum.Decomposition ℬ]
+  [SetLike.GradedMul 𝒜] [SetLike.GradedMul ℬ]
   (χ : AddChar G₂ (AddChar G₁ R))
 
 private theorem tmul_mul_mem_bigrading {i₁ i₂ : G₁} {j₁ j₂ : G₂}
@@ -235,16 +249,25 @@ private theorem tmul_mul_mem_bigrading {i₁ i₂ : G₁} {j₁ j₂ : G₂}
     (tmul_mem_bigrading 𝒜 ℬ χ (SetLike.mul_mem_graded ha₁ ha₂) (SetLike.mul_mem_graded hb₁ hb₂))
 
 /-- The `χ`-twisted multiplication adds bidegrees in `G₁ × G₂`. -/
-instance instGradedMonoidBigrading : SetLike.GradedMonoid (bigrading 𝒜 ℬ χ) where
-  one_mem := by
-    rw [one_def]
-    exact tmul_mem_bigrading 𝒜 ℬ χ (SetLike.one_mem_graded 𝒜) (SetLike.one_mem_graded ℬ)
+instance instGradedMulBigrading : SetLike.GradedMul (bigrading 𝒜 ℬ χ) where
   mul_mem p q x y hx hy := by
     refine bigrading_le 𝒜 ℬ χ
       (M := (bigrading 𝒜 ℬ χ (p + q)).comap ((mulHom 𝒜 ℬ χ).flip y))
       (fun a₁ ha₁ b₁ hb₁ ↦ ?_) hx
     rw [Submodule.mem_comap, LinearMap.flip_apply, mulHom_apply]
     exact tmul_mul_mem_bigrading 𝒜 ℬ χ ha₁ hb₁ hy
+
+end Multiplication
+
+variable [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
+  (𝒜 : G₁ → Submodule R A) (ℬ : G₂ → Submodule R B)
+  [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
+  (χ : AddChar G₂ (AddChar G₁ R))
+
+/-- The `χ`-twisted multiplication adds bidegrees in `G₁ × G₂`. -/
+instance instGradedMonoidBigrading : SetLike.GradedMonoid (bigrading 𝒜 ℬ χ) where
+  __ := instGradedOneBigrading 𝒜 ℬ χ
+  __ := instGradedMulBigrading 𝒜 ℬ χ
 
 /-- `BraidedTensorProduct R 𝒜 ℬ χ` is an internally `G₁ × G₂`-graded `R`-algebra. -/
 noncomputable instance instGradedAlgebraBigrading : GradedAlgebra (bigrading 𝒜 ℬ χ) :=
@@ -364,6 +387,13 @@ theorem bigrading_le_grading (i j : G) :
     bigrading 𝒜 ℬ χ (i, j) ≤ grading 𝒜 ℬ χ (i + j) :=
   le_coarsenGrading (bigrading 𝒜 ℬ χ) (fun p ↦ p.1 + p.2) (i, j)
 
+/-- If the units of both factors have degree zero, their tensor has total degree zero. -/
+instance instGradedOneGrading [One A] [One B] [SetLike.GradedOne 𝒜] [SetLike.GradedOne ℬ] :
+    SetLike.GradedOne (grading 𝒜 ℬ χ) where
+  one_mem := by
+    simpa only [zero_add] using
+      bigrading_le_grading 𝒜 ℬ χ 0 0 (SetLike.one_mem_graded (bigrading 𝒜 ℬ χ))
+
 /-- A pure tensor of homogeneous elements of degrees `i` and `j` has total degree `i + j`. -/
 theorem tmul_mem_grading {i j : G} {a : A} (ha : a ∈ 𝒜 i) {b : B} (hb : b ∈ ℬ j) :
     tmul 𝒜 ℬ χ a b ∈ grading 𝒜 ℬ χ (i + j) :=
@@ -412,6 +442,27 @@ noncomputable instance instDecompositionGrading :
 theorem isInternal_grading : DirectSum.IsInternal (grading 𝒜 ℬ χ) :=
   DirectSum.Decomposition.isInternal (grading 𝒜 ℬ χ)
 
+/-- The underlying tensor has the same total degree as the braided tensor. -/
+@[simp]
+theorem toTensorProduct_mem_iff (x : BraidedTensorProduct R 𝒜 ℬ χ) (k : G) :
+    x.toTensorProduct ∈ ((InternalGrading.ofDecomposition 𝒜).tensorProduct
+      (InternalGrading.ofDecomposition ℬ)).piece k ↔ x ∈ grading 𝒜 ℬ χ k := by
+  rw [← ofLinearEquiv_symm_apply]
+  apply LinearMap.IsHomogeneous.linearEquiv_mem_piece_iff
+  refine LinearMap.isHomogeneous_def.mpr fun n y hy ↦ ?_
+  rw [add_zero]
+  refine grading_induction hy (fun i j hij a ha b hb ↦ ?_) (by simp)
+    fun _ _ h h' ↦ by rw [map_add]; exact add_mem h h'
+  rw [LinearEquiv.coe_toLinearMap, ofLinearEquiv_symm_apply, toTensorProduct_tmul, ← hij]
+  exact InternalGrading.tmul_mem_tensorProduct_ofDecomposition 𝒜 ℬ ha hb
+
+/-- Passing to the braided product preserves and reflects the total degree. -/
+@[simp↓]
+theorem of_mem_grading_iff (x : A ⊗[R] B) (k : G) :
+    of 𝒜 ℬ χ x ∈ grading 𝒜 ℬ χ k ↔ x ∈ ((InternalGrading.ofDecomposition 𝒜).tensorProduct
+      (InternalGrading.ofDecomposition ℬ)).piece k := by
+  rw [← toTensorProduct_mem_iff, toTensorProduct_of]
+
 /-- The degree-`k` component of `x` in `grading 𝒜 ℬ χ` is the sum of its `(i, j)`-bidegree
 components with `i + j = k`. -/
 theorem decompose_grading [∀ (p) (x : bigrading 𝒜 ℬ χ p), Decidable (x ≠ 0)]
@@ -437,17 +488,28 @@ section Algebra
 
 variable {R : Type uR} {G : Type uG} {A : Type uA} {B : Type uB}
   [CommSemiring R] [AddCommMonoid G] [DecidableEq G]
-  [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
+
+-- Bundle the function `p ↦ p.1 + p.2` in `grading` as `addAddMonoidHom`
+-- so that instance search can use the additive map laws for coarsening.
+/-- The twisted product of nonunital graded algebras adds total degrees. -/
+instance instGradedMulGrading
+    [NonUnitalNonAssocSemiring A] [NonUnitalNonAssocSemiring B] [Module R A] [Module R B]
+    [IsScalarTower R A A] [SMulCommClass R A A] [IsScalarTower R B B] [SMulCommClass R B B]
+    (𝒜 : G → Submodule R A) (ℬ : G → Submodule R B)
+    [DirectSum.Decomposition 𝒜] [DirectSum.Decomposition ℬ]
+    [SetLike.GradedMul 𝒜] [SetLike.GradedMul ℬ] (χ : AddChar G (AddChar G R)) :
+    SetLike.GradedMul (grading 𝒜 ℬ χ) :=
+  inferInstanceAs (SetLike.GradedMul (coarsenGrading (bigrading 𝒜 ℬ χ) addAddMonoidHom))
+
+variable [Semiring A] [Semiring B] [Algebra R A] [Algebra R B]
   (𝒜 : G → Submodule R A) (ℬ : G → Submodule R B)
   [GradedAlgebra 𝒜] [GradedAlgebra ℬ]
   (χ : AddChar G (AddChar G R))
 
 /-- When `G` is commutative, the `χ`-twisted multiplication adds total degrees in `G`. -/
-instance instGradedMonoidGrading : SetLike.GradedMonoid (grading 𝒜 ℬ χ) := by
-  have h : (fun p : G × G ↦ p.1 + p.2) = ⇑(AddMonoidHom.fst G G + AddMonoidHom.snd G G) := by
-    ext p; simp
-  rw [grading_eq_coarsenGrading, h]
-  infer_instance
+instance instGradedMonoidGrading : SetLike.GradedMonoid (grading 𝒜 ℬ χ) where
+  __ := instGradedOneGrading 𝒜 ℬ χ
+  __ := instGradedMulGrading 𝒜 ℬ χ
 
 /-- When `𝒜` and `ℬ` are graded by a common `AddCommMonoid G`, `BraidedTensorProduct R 𝒜 ℬ χ` is
 an internally `G`-graded `R`-algebra for `grading 𝒜 ℬ χ`. -/

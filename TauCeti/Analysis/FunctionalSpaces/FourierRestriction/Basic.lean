@@ -63,6 +63,8 @@ space, by Mathlib's `MeasureTheory.L2.innerProductSpace`.
 * `TauCeti.absolutelyContinuous_fourierRestrictionMeasure`: if `w ≠ 0` almost everywhere, the
   measure has the same null sets as `dτ dm`, so the elements of `X^{w,b}_h` are classes of
   functions modulo `dτ dm`.
+* `TauCeti.fourierRestrictionMeasure_eq_fourierRestrictionMeasure_withDensity`: the weight can be
+  moved into the frequency measure, so `X^{w,b}_h` over `m` is `X^{1,b}_h` over `w² m`.
 * `TauCeti.fourierRestrictionMeasure_mono`, `TauCeti.eLpNorm_fourierRestrictionMeasure_mono`: the
   norm increases with `|w|` and with `b`, so `X^{w,b}_h` decreases as `|w|` or `b` increases.
 * `TauCeti.eLpNorm_fourierRestrictionMeasure_le_rpow_mul_rpow`: **interpolation**, if
@@ -240,6 +242,42 @@ theorem absolutelyContinuous_fourierRestrictionMeasure {m : Measure Ξ} {h w : �
   absolutelyContinuous_withDensity_ofReal
     (measurable_fourierRestrictionWeight hh hw b).aemeasurable
     (ae_fourierRestrictionWeight_pos h hw0 b)
+
+/-- **Moving the weight into the frequency measure.** The Fourier restriction measure of `w` over
+`m` is that of the constant weight `1` over `w² m`: both are
+`w(ξ)² ⟨τ - h(ξ)⟩^{2b} dτ dm(ξ)`. So `X^{w,b}_h` over `m` is `X^{1,b}_h` over `w² m`, and its
+companion space of functions of time is `L²(w² m)`. -/
+theorem fourierRestrictionMeasure_eq_fourierRestrictionMeasure_withDensity {m : Measure Ξ}
+    [SFinite m] {h w : Ξ → ℝ} (hh : Measurable h) (hw : Measurable w) (b : ℝ) :
+    fourierRestrictionMeasure m h w b =
+      fourierRestrictionMeasure (m.withDensity fun ξ => ENNReal.ofReal (w ξ ^ 2)) h 1 b := by
+  rw [fourierRestrictionMeasure_def, fourierRestrictionMeasure_def,
+    prod_withDensity_right (by fun_prop), ← withDensity_mul _ (by fun_prop) (by fun_prop)]
+  congr 1
+  funext ⟨τ, ξ⟩
+  simp [ENNReal.ofReal_mul (sq_nonneg _)]
+
+/-- The product of `dτ` with the weighted frequency measure `w² m` is absolutely continuous with
+respect to the Fourier restriction measure, whatever the zeros of `w` are. So a property of
+`(τ, ξ)` that holds almost everywhere for the Fourier restriction measure holds for almost every
+`(τ, ξ)` with respect to `dτ ⊗ w² m`. -/
+theorem volume_prod_withDensity_absolutelyContinuous_fourierRestrictionMeasure {m : Measure Ξ}
+    [SFinite m] {h w : Ξ → ℝ} (hh : Measurable h) (hw : Measurable w) (b : ℝ) :
+    volume.prod (m.withDensity fun ξ => ENNReal.ofReal (w ξ ^ 2)) ≪
+      fourierRestrictionMeasure m h w b := by
+  rw [fourierRestrictionMeasure_eq_fourierRestrictionMeasure_withDensity hh hw]
+  exact absolutelyContinuous_fourierRestrictionMeasure hh measurable_one
+    (.of_forall fun _ => one_ne_zero) b
+
+/-- A function that is almost everywhere strongly measurable for the Fourier restriction measure is
+almost everywhere strongly measurable for `dτ ⊗ w² m`
+(`TauCeti.volume_prod_withDensity_absolutelyContinuous_fourierRestrictionMeasure`). -/
+theorem aestronglyMeasurable_volume_prod_withDensity_of_fourierRestrictionMeasure
+    {m : Measure Ξ} [SFinite m] {h w : Ξ → ℝ} {b : ℝ} {E : Type*} [TopologicalSpace E]
+    (hh : Measurable h) (hw : Measurable w) {F : ℝ × Ξ → E}
+    (hF : AEStronglyMeasurable F (fourierRestrictionMeasure m h w b)) :
+    AEStronglyMeasurable F (volume.prod (m.withDensity fun ξ => ENNReal.ofReal (w ξ ^ 2))) :=
+  hF.mono_ac (volume_prod_withDensity_absolutelyContinuous_fourierRestrictionMeasure hh hw b)
 
 /-! ### The norm -/
 

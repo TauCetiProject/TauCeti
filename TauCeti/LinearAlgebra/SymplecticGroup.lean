@@ -12,10 +12,12 @@ public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.IdealEntries
 
 -- Non-public: `noncomm_ring` normalises the conjugation identities below, `Nondegenerate` proves
--- `nondegenerate_toBilin'_J`, `Gram.Basic` supplies `det_one_add_mul_transpose_ne_zero`, and
--- `Matrix.Symmetric` supplies `subTransposeEqEquiv` and
+-- `nondegenerate_toBilin'_J`, `Reindex` supplies `reindexAlgEquiv` for
+-- `mul_reindex_J_mul_transpose_eq_iff`, `Gram.Basic` supplies `det_one_add_mul_transpose_ne_zero`,
+-- and `Matrix.Symmetric` supplies `subTransposeEqEquiv` and
 -- `isSymm_mul_nonsing_inv_of_transpose_mul_eq`, none of which appear in any statement.
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+import Mathlib.LinearAlgebra.Matrix.Reindex
 import Mathlib.Tactic.NoncommRing
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 import TauCeti.LinearAlgebra.Matrix.Symmetric
@@ -56,8 +58,12 @@ upper-left block is invertible, the symplectic defect modulo an ideal, the symme
 * `Matrix.det_J`: its determinant is `1`.
 * `Matrix.star_J` and `Matrix.J_mem_unitaryGroup`: over any star ring its adjoint is `-J`, so
   it is unitary (orthogonal over `ℝ`).
-* `Matrix.submatrix_sumMap_J` and `Matrix.reindex_sumCongr_J`: pulling back both halves of `J`
-  along an injection (or reindexing along an equivalence) preserves `J`.
+* `Matrix.submatrix_sumMap_J`, `Matrix.reindex_sumCongr_J`,
+  `Matrix.mul_reindex_J_mul_transpose_eq_iff`, `Matrix.transpose_mul_reindex_J_mul_eq_iff`, and
+  `Matrix.submatrix_sumCongr_mem_symplecticGroup_iff`: pulling back both halves of `J` along an
+  injection (or reindexing along an equivalence) preserves `J`, reindexing transports the
+  symplectic condition, and pulling back along `Equiv.sumCongr e e` preserves membership in
+  `Matrix.symplecticGroup`.
 * `Matrix.isAlt_toBilin'_J`: the standard symplectic form `(v, w) ↦ v ⬝ᵥ J *ᵥ w` is alternating.
 * `Matrix.nondegenerate_toBilin'_J`: the standard symplectic form `(v, w) ↦ v ⬝ᵥ J *ᵥ w` is
   nondegenerate.
@@ -72,6 +78,8 @@ upper-left block is invertible, the symplectic defect modulo an ideal, the symme
   `TauCeti.Symplectic.coordSign a` of the coordinate `a`, `-1` on `inl i` and `1` on `inr i`.
 * `Matrix.sum_J_apply`: the row sums of `J` are its single nonzero entries.
 * `Matrix.sum_J_mul_J_eq_ite`: the columns of `J` are orthonormal, `Jᵀ * J = 1` read entrywise.
+* `Matrix.J_mulVec_apply_inl`, `Matrix.J_mulVec_apply_inr`: the entries of `J *ᵥ v`;
+  `Matrix.J_mulVec_single_inl`, `Matrix.J_mulVec_single_inr`: `J` on the standard basis vectors.
 * `Matrix.eq_J_conj_iff_mul_J_eq`: cancelling a conjugation by `J`.
 * `Matrix.J_mul_mul_J_mul_J`: sandwiching twice by `J` is the identity.
 * `Matrix.J_mul_transpose_single_mul_J`: the involution `X ↦ J Xᵀ J` sends the matrix unit
@@ -202,6 +210,37 @@ theorem reindex_sumCongr_J {l₁ l₂ : Type*} [DecidableEq l₁] [DecidableEq l
     Matrix.reindex (Equiv.sumCongr e e) (Equiv.sumCongr e e) (J l₁ R) = J l₂ R :=
   submatrix_sumMap_J R e.symm.injective
 
+/-- **The transported symplectic condition**: a matrix preserves the transported alternating
+form exactly when reindexing it back gives a symplectic matrix. -/
+theorem mul_reindex_J_mul_transpose_eq_iff {l p : Type*} [Fintype l] [DecidableEq l] [Fintype p]
+    {e : l ⊕ l ≃ p} {R : Type*} [CommRing R] {M : Matrix p p R} :
+    M * reindex e e (J l R) * Mᵀ = reindex e e (J l R) ↔
+      reindex e.symm e.symm M ∈ symplecticGroup l R := by
+  classical
+  obtain ⟨N, rfl⟩ := (reindex e e).surjective M
+  rw [← reindex_symm, Equiv.symm_apply_apply, transpose_reindex, SymplecticGroup.mem_iff,
+    ← coe_reindexAlgEquiv R R e, ← map_mul, ← map_mul, (reindexAlgEquiv R R e).injective.eq_iff]
+
+/-- The transported symplectic condition in the transposed form `Mᵀ J M = J`. -/
+theorem transpose_mul_reindex_J_mul_eq_iff {l p : Type*} [Fintype l] [DecidableEq l] [Fintype p]
+    {e : l ⊕ l ≃ p} {R : Type*} [CommRing R] {M : Matrix p p R} :
+    Mᵀ * reindex e e (J l R) * M = reindex e e (J l R) ↔
+      reindex e.symm e.symm M ∈ symplecticGroup l R := by
+  rw [← SymplecticGroup.transpose_mem_iff, transpose_reindex, ← mul_reindex_J_mul_transpose_eq_iff,
+    transpose_transpose]
+
+/-- Pulling back both halves of a matrix along an equivalence `e : l₁ ≃ l₂` preserves membership in
+`Matrix.symplecticGroup`. -/
+@[simp]
+theorem submatrix_sumCongr_mem_symplecticGroup_iff {R : Type*} [CommRing R] {l₁ l₂ : Type*}
+    [Fintype l₁] [Fintype l₂] [DecidableEq l₁] [DecidableEq l₂] (e : l₁ ≃ l₂)
+    {M : Matrix (l₂ ⊕ l₂) (l₂ ⊕ l₂) R} :
+    M.submatrix (Equiv.sumCongr e e) (Equiv.sumCongr e e) ∈ symplecticGroup l₁ R ↔
+      M ∈ symplecticGroup l₂ R := by
+  have h := (transpose_mul_reindex_J_mul_eq_iff (e := Equiv.sumCongr e e) (M := M)).symm
+  rw [reindex_sumCongr_J, ← SymplecticGroup.mem_iff', reindex_apply, Equiv.symm_symm] at h
+  exact h
+
 end SubmatrixJ
 
 variable (l : Type*) [DecidableEq l] [Fintype l] (R : Type*) [CommRing R]
@@ -327,6 +366,28 @@ theorem mem_symplecticGroup_iff_forall_toBilin'_J {M : Matrix (l ⊕ l) (l ⊕ l
     rw [toBilin'_apply', mul_mul_apply, transpose_transpose]
   rw [SymplecticGroup.mem_iff, ← Matrix.ext_iff]
   simp only [h]
+
+/-! ### `J` on vectors -/
+
+/-- The `inl i` entry of `J *ᵥ v` is `-v (inr i)`. -/
+@[simp]
+theorem J_mulVec_apply_inl (v : l ⊕ l → R) (i : l) : (J l R *ᵥ v) (Sum.inl i) = -v (Sum.inr i) := by
+  simp [J, mulVec, dotProduct, Fintype.sum_sum_type, Matrix.neg_apply, Matrix.one_apply]
+
+/-- The `inr i` entry of `J *ᵥ v` is `v (inl i)`. -/
+@[simp]
+theorem J_mulVec_apply_inr (v : l ⊕ l → R) (i : l) : (J l R *ᵥ v) (Sum.inr i) = v (Sum.inl i) := by
+  simp [J, mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
+
+/-- `J` sends the basis vector `e_{inl i}` to `e_{inr i}`. -/
+theorem J_mulVec_single_inl (i : l) :
+    J l R *ᵥ Pi.single (Sum.inl i) 1 = Pi.single (Sum.inr i) 1 := by
+  ext (k | k) <;> simp [Pi.single_apply]
+
+/-- `J` sends the basis vector `e_{inr i}` to `-e_{inl i}`. -/
+theorem J_mulVec_single_inr (i : l) :
+    J l R *ᵥ Pi.single (Sum.inr i) 1 = -Pi.single (Sum.inl i) 1 := by
+  ext (k | k) <;> simp [Pi.single_apply]
 
 /-- **Cancelling a conjugation by `J`**: since `J` is a unit, `X` is the `J`-conjugate of `Y`
 exactly when `X * J = J * Y`. This is Mathlib's `Matrix.mul_inv_eq_iff_eq_mul_of_invertible` with

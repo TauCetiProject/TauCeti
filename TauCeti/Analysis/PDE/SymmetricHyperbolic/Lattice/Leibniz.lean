@@ -83,6 +83,6 @@ theorem fwdQuotPow_fieldMulVec (h : ℝ) (α : Fin n → ℕ)
   rw [fwdQuotPow_fieldMulVec_apply, ← Finset.insert_Iio, Finset.sum_insert Finset.notMem_Iio_self]
   rw [tsub_self, fwdQuotFunPow_zero, one_apply_eq_self, multiIndexChoose_self, one_smul]
   simp only [
-    Finsupp.add_apply, Finset.sum_apply', Finsupp.smul_apply, fieldMulVec_apply, translate_apply]
+    add_apply, sum_apply, smul_apply, fieldMulVec_apply, translate_apply]
 
 end TauCeti.SymmetricHyperbolic.LatticeGrid

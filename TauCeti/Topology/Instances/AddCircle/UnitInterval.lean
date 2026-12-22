@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.AddCircle.Defs
 public import Mathlib.Topology.UnitInterval
+import TauCeti.Topology.UnitInterval.Basic
 
 /-!
 # The unit interval wound once around the additive circle
@@ -74,25 +75,8 @@ theorem ofUnitInterval_eq_ofUnitInterval_iff [hp : Fact (0 < p)] {s t : I} :
   · rw [ofUnitInterval_apply, ofUnitInterval_apply] at h
     obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.1 (QuotientAddGroup.eq.1 h)
     rw [zsmul_eq_mul, ← sub_eq_neg_add, ← sub_mul] at hk
-    have hk' : (k : ℝ) = t - s := mul_right_cancel₀ hp.out.ne' hk
-    obtain ⟨hs₀, hs₁⟩ := s.property
-    obtain ⟨ht₀, ht₁⟩ := t.property
-    -- `k = t - s` lies in `[-1, 1]`, so it is one of `-1`, `0`, `1`
-    have hk_lo : (-1 : ℝ) ≤ k := by linarith
-    have hk_hi : (k : ℝ) ≤ 1 := by linarith
-    obtain rfl | rfl | rfl : k = -1 ∨ k = 0 ∨ k = 1 := by
-      have : -1 ≤ k := by exact_mod_cast hk_lo
-      have : k ≤ 1 := by exact_mod_cast hk_hi
-      omega
-    · refine Or.inr (Or.inr ⟨Subtype.ext ?_, Subtype.ext ?_⟩) <;>
-        · push_cast at hk'
-          simp only [Icc.coe_one, Icc.coe_zero]
-          linarith
-    · exact Or.inl (Subtype.ext (by push_cast at hk'; linarith))
-    · refine Or.inr (Or.inl ⟨Subtype.ext ?_, Subtype.ext ?_⟩) <;>
-        · push_cast at hk'
-          simp only [Icc.coe_one, Icc.coe_zero]
-          linarith
+    exact (unitInterval.eq_or_of_sub_eq_intCast (mul_right_cancel₀ hp.out.ne' hk).symm).imp_left
+      Eq.symm
   · rintro (rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;>
       simp only [ofUnitInterval_zero, ofUnitInterval_one]
 

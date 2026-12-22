@@ -42,6 +42,8 @@ hence compact as well. Everything here holds for every prime `p`, including `p =
 
 * `TauCeti.padicCyclotomicField.unitNormLimit p Ω`: the norm-compatible systems of units.
 * `TauCeti.padicCyclotomicField.signedRoot p Ω`: the norm-compatible system `(-1) ^ (p + 1) ζ n`.
+  Its coordinates are primitive except at level zero for `p = 2`
+  (`TauCeti.padicCyclotomicField.isPrimitiveRoot_signedRoot`).
 * `TauCeti.padicCyclotomicField.unitNormLimitResidue p Ω`: the common residue in `(ZMod p)ˣ` of the
   coordinates of a norm-compatible system, and its bundled continuous version
   `TauCeti.padicCyclotomicField.continuousUnitNormLimitResidue p Ω`.
@@ -150,6 +152,56 @@ theorem coe_signedRoot_apply (n : ℕ) :
       integralClosure ℤ_[p] (padicCyclotomicField p Ω n))) =
         (-1) ^ (p + 1) * integralRoot p Ω n := by
   simp [signedRoot]
+
+/-- At odd primes the signed coordinate is the chosen integral root. -/
+theorem coe_signedRoot_apply_of_odd (hp : Odd p) (n : ℕ) :
+    ((signedRoot p Ω).val n).val = integralRoot p Ω n := by
+  have hs : (-1 : integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) ^ (p + 1) = 1 :=
+    hp.add_one.neg_one_pow (α := integralClosure ℤ_[p] (padicCyclotomicField p Ω n))
+  rw [coe_signedRoot_apply, hs, one_mul]
+
+/-- The initial dyadic signed coordinate is trivial. -/
+@[simp]
+theorem signedRoot_two_zero (hp : p = 2) : (signedRoot p Ω).val 0 = 1 := by
+  subst p
+  have h : IsPrimitiveRoot (integralRoot 2 Ω 0) 2 := by
+    simpa using isPrimitiveRoot_integralRoot 2 Ω 0
+  apply Units.ext
+  rw [coe_signedRoot_apply, h.eq_neg_one_of_two_right, ← pow_succ, Units.val_one]
+  exact (even_two.mul_right 2).neg_one_pow
+    (α := integralClosure ℤ_[2] (padicCyclotomicField 2 Ω 0))
+
+/-- The sign does not change the order except at the initial dyadic level. -/
+theorem isPrimitiveRoot_signedRoot (n : ℕ) (hn : Odd p ∨ 0 < n) :
+    IsPrimitiveRoot ((signedRoot p Ω).val n) (p ^ (n + 1)) := by
+  rw [← IsPrimitiveRoot.coe_units_iff]
+  have h := isPrimitiveRoot_integralRoot p Ω n
+  by_cases hp : Odd p
+  · rwa [coe_signedRoot_apply_of_odd p Ω hp]
+  have hp2 := (Fact.out : p.Prime).eq_two_or_odd.resolve_right (mt Nat.odd_iff.mpr hp)
+  have he : Even (p ^ n) := (Nat.even_iff.mpr (by omega : p % 2 = 0)).pow_of_ne_zero
+    (hn.resolve_left hp).ne'
+  have hs : (-1 : integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) ^ p ^ n = 1 :=
+    he.neg_one_pow (α := integralClosure ℤ_[p] (padicCyclotomicField p Ω n))
+  rw [coe_signedRoot_apply, IsPrimitiveRoot.iff_orderOf]
+  apply orderOf_eq_prime_pow
+  · rw [mul_pow, pow_right_comm, hs, one_pow, one_mul]
+    exact h.pow_ne_one_of_pos_of_lt (by positivity)
+      (pow_lt_pow_right₀ (Fact.out : p.Prime).one_lt (Nat.lt_succ_self n))
+  · have hs' := congrArg (fun x ↦ x ^ p) hs
+    simp only [← pow_mul, ← pow_succ, one_pow] at hs'
+    rw [mul_pow, pow_right_comm, hs', one_pow, one_mul, h.pow_eq_one]
+
+/-- The residue exponent modulo `p ^ (n + 1)` suffices at every level. -/
+@[simp]
+theorem signedRoot_apply_pow (n : ℕ) :
+    (signedRoot p Ω).val n ^ p ^ (n + 1) = 1 := by
+  by_cases hn : Odd p ∨ 0 < n
+  · exact (isPrimitiveRoot_signedRoot p Ω n hn).pow_eq_one
+  obtain ⟨hp, hn0⟩ := not_or.mp hn
+  have hp2 := (Fact.out : p.Prime).eq_two_or_odd.resolve_right (mt Nat.odd_iff.mpr hp)
+  subst p
+  rw [Nat.eq_zero_of_not_pos hn0, signedRoot_two_zero 2 Ω rfl, one_pow]
 
 /-- The system of signed roots is not the identity: its coordinate at level `1` is
 `(-1) ^ (p + 1) ζ 1`, which is not `1` because `ζ 1` has order `p ^ 2 > 2`. -/

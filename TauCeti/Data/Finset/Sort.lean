@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Richard Eager
 -/
 module
 
@@ -14,6 +14,7 @@ public import Mathlib.Order.Fin.Tuple
 public import Mathlib.Order.Interval.Finset.Nat
 public import TauCeti.Data.List.Sort
 public import TauCeti.Data.List.Zip
+public import TauCeti.Order.Shuffle
 import Mathlib.Data.Fintype.Fin
 import Mathlib.Data.List.Chain
 import Mathlib.Order.Interval.Finset.Fin
@@ -81,10 +82,27 @@ elements above `a` are those at least `b` (`Finset.filter_lt_eq_filter_le`).
 
 Sorting the interval `[a, b)` of natural numbers lists `a, a + 1, …, b - 1`, `Nat.sort_Ico`.
 
+For finite sets `s ⊆ u` in a linear order, `Finset.orderEmbOfFinSubset` sends the position of an
+element in the increasing enumeration of `s` to its position in the increasing enumeration of
+`u` (`Finset.orderEmbOfFin_orderEmbOfFinSubset`). A position of `u` is selected exactly when its
+entry lies in `s` (`Finset.exists_orderEmbOfFinSubset_eq_iff`), and these maps compose along
+nested subsets. Two disjoint subsets covering `u` occupy complementary positions, so their two
+maps form a shuffle of the positions of `u` (`Finset.isShuffle_orderEmbOfFinSubset`); the two
+subsets then have union `u`. Families indexed by the positions of the two subsets combine into
+one family indexed by the positions of `u` through `TauCeti.IsShuffle.sumElim_bijective` and
+`Function.Bijective.sumElimCases`, as the retained and inserted steps of a refined flag do. For
+subsets in `Set.powersetCard`, the two maps are the restrictions of
+`Set.powersetCard.permOfDisjoint` (`Set.powersetCard.permOfDisjoint_castAdd` and
+`Set.powersetCard.permOfDisjoint_natAdd`).
+
 The support-enlargement and adjacent-swap ordered-product lemmas are adapted from
 `Mei/Algebra/BigOperators/Group/Finset/Ordered.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
 `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0), originally authored by Codex.
+
+`Finset.orderEmbOfFinSubset` and `Finset.isShuffle_orderEmbOfFinSubset` are adapted from the
+enumeration of retained steps in Richard Eager's unpublished Lean formalization of Grassmannians
+(`Grassmannians.Refinement.Enumeration`).
 -/
 
 public section
@@ -614,6 +632,75 @@ theorem filter_lt_eq_filter_le (T : Finset α) {a b : α} (hab : a < b)
   ext c
   simp only [Finset.mem_filter]
   exact ⟨fun ⟨hc, h⟩ ↦ ⟨hc, hnext c hc h⟩, fun ⟨hc, h⟩ ↦ ⟨hc, hab.trans_le h⟩⟩
+
+section OrderEmbOfFinSubset
+
+variable {t u : Finset α} {m k n : ℕ}
+
+/-- The positions of the elements of `s` in the increasing enumeration of a superset `u`:
+the `i`-th element of `s` is the `orderEmbOfFinSubset h hs hu i`-th element of `u`. -/
+def orderEmbOfFinSubset (h : s ⊆ u) (hs : s.card = m) (hu : u.card = n) :
+    Fin m ↪o Fin n :=
+  OrderEmbedding.ofStrictMono
+    (fun i ↦ (u.orderIsoOfFin hu).symm ⟨s.orderEmbOfFin hs i, h (s.orderEmbOfFin_mem hs i)⟩)
+    ((u.orderIsoOfFin hu).symm.strictMono.comp fun _ _ hij ↦
+      Subtype.mk_lt_mk.mpr ((s.orderEmbOfFin hs).strictMono hij))
+
+/-- The entry of `u` at the new position is the original entry of `s`. -/
+@[simp] theorem orderEmbOfFin_orderEmbOfFinSubset (h : s ⊆ u) (hs : s.card = m)
+    (hu : u.card = n) (i : Fin m) :
+    u.orderEmbOfFin hu (orderEmbOfFinSubset h hs hu i) = s.orderEmbOfFin hs i := by
+  rw [orderEmbOfFinSubset, OrderEmbedding.coe_ofStrictMono, ← coe_orderIsoOfFin_apply,
+    OrderIso.apply_symm_apply]
+
+/-- Enumerating `u` at the positions selected by `s` enumerates `s`. -/
+@[simp] theorem orderEmbOfFin_comp_orderEmbOfFinSubset (h : s ⊆ u) (hs : s.card = m)
+    (hu : u.card = n) :
+    ⇑(u.orderEmbOfFin hu) ∘ ⇑(orderEmbOfFinSubset h hs hu) = ⇑(s.orderEmbOfFin hs) :=
+  funext (orderEmbOfFin_orderEmbOfFinSubset h hs hu)
+
+/-- The `i`-th element of `s` is at position `j` of `u` exactly when it is the `j`-th element of
+`u`. -/
+theorem orderEmbOfFinSubset_eq_iff (h : s ⊆ u) (hs : s.card = m) (hu : u.card = n) (i : Fin m)
+    (j : Fin n) :
+    orderEmbOfFinSubset h hs hu i = j ↔ s.orderEmbOfFin hs i = u.orderEmbOfFin hu j := by
+  rw [← (u.orderEmbOfFin hu).eq_iff_eq, orderEmbOfFin_orderEmbOfFinSubset]
+
+/-- Including `s` in itself does not change any positions. -/
+@[simp] theorem orderEmbOfFinSubset_self (hs : s.card = m) (i : Fin m) :
+    orderEmbOfFinSubset Subset.rfl hs hs i = i :=
+  (orderEmbOfFinSubset_eq_iff _ hs hs i i).mpr rfl
+
+/-- Successive inclusions select the same positions as the composite inclusion. -/
+@[simp] theorem orderEmbOfFinSubset_orderEmbOfFinSubset (h : s ⊆ t) (h' : t ⊆ u)
+    (hs : s.card = m) (ht : t.card = k) (hu : u.card = n) (i : Fin m) :
+    orderEmbOfFinSubset h' ht hu (orderEmbOfFinSubset h hs ht i) =
+      orderEmbOfFinSubset (h.trans h') hs hu i := by
+  rw [orderEmbOfFinSubset_eq_iff, orderEmbOfFin_orderEmbOfFinSubset,
+    orderEmbOfFin_orderEmbOfFinSubset]
+
+/-- A position of `u` is selected by the inclusion of `s` exactly when its entry lies in `s`. -/
+@[simp] theorem exists_orderEmbOfFinSubset_eq_iff (h : s ⊆ u) (hs : s.card = m)
+    (hu : u.card = n) (i : Fin n) :
+    (∃ j, orderEmbOfFinSubset h hs hu j = i) ↔ u.orderEmbOfFin hu i ∈ s := by
+  rw [← mem_coe, ← range_orderEmbOfFin s hs, Set.mem_range]
+  simp only [← orderEmbOfFin_orderEmbOfFinSubset h hs hu, (u.orderEmbOfFin hu).eq_iff_eq]
+
+/-- The positions of two disjoint subsets covering `u` form a shuffle of the positions of `u`. -/
+theorem isShuffle_orderEmbOfFinSubset (h : s ⊆ u) (h' : t ⊆ u) (hd : Disjoint s t)
+    (hc : u ⊆ s ∪ t) (hs : s.card = m) (ht : t.card = k) (hu : u.card = n) :
+    TauCeti.IsShuffle (orderEmbOfFinSubset h hs hu) (orderEmbOfFinSubset h' ht hu) where
+  left_strictMono := (orderEmbOfFinSubset h hs hu).strictMono
+  right_strictMono := (orderEmbOfFinSubset h' ht hu).strictMono
+  isCompl := by
+    refine ⟨Set.disjoint_left.mpr fun i hi hj ↦ ?_, codisjoint_iff.mpr <| Set.eq_univ_of_forall
+      fun i ↦ ?_⟩
+    · exact disjoint_left.mp hd ((exists_orderEmbOfFinSubset_eq_iff h hs hu i).mp hi)
+        ((exists_orderEmbOfFinSubset_eq_iff h' ht hu i).mp hj)
+    · simp only [Set.mem_union, Set.mem_range, exists_orderEmbOfFinSubset_eq_iff]
+      exact mem_union.mp (hc (u.orderEmbOfFin_mem hu i))
+
+end OrderEmbOfFinSubset
 
 end LinearOrder
 

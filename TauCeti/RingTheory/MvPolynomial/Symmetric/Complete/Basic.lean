@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 import Mathlib.Data.Finset.Sym
 import TauCeti.Data.Sym.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 
 /-!
 # Evaluating the complete homogeneous symmetric polynomial
@@ -46,8 +47,12 @@ polynomial.
   unordered `d`-tuples of indices.
 * `TauCeti.eval_hsymm_fin_two` reads that off in two variables: `h_d(x, y) = ∑_{i ≤ d} xⁱ y^{d-i}`.
 * `TauCeti.hsymm_eq_sum_piAntidiag` writes `h_d` as the sum of the monomials of degree `d`.
+* `TauCeti.hsymm_eq_sum_monotone` writes `h_d`, over a linearly ordered alphabet, as the sum of
+  the monomials of the weakly increasing words of length `d`.
 * `TauCeti.mk_hsymm_eq_prod_mk_pow`: the generating function of the `h_d`, and
   `TauCeti.mk_aeval_hsymm_eq_prod_mk_pow`, the same evaluated at an arbitrary family.
+* `TauCeti.mk_aeval_hsymm_mul_prod_one_sub_C_mul_X`: over a commutative ring, the generating
+  function of the values of the `h_d` at a family `ψ` is the inverse of `∏ᵢ (1 - ψᵢ t)`.
 * `TauCeti.aeval_hsymm_prod_eq_sum_finsuppAntidiag`: `hₙ(fᵢ gⱼ) = ∑_l ∏ᵢ fᵢ^{lᵢ} h_{lᵢ}(g)`.
 * `TauCeti.hsymmPart_mem_symmetricHomogeneousSubmodule`: a product `h_ν` of complete homogeneous
   symmetric polynomials is symmetric and homogeneous of degree `n` for a partition `ν` of `n`.
@@ -96,6 +101,18 @@ theorem hsymm_eq_sum_piAntidiag {σ : Type*} [Fintype σ] [DecidableEq σ] (R : 
   refine Finset.prod_subset (Finset.subset_univ _) fun i _ hi => ?_
   rw [Multiset.count_eq_zero_of_notMem (by simpa using hi), pow_zero]
 
+/-- **`h_d` as a sum over weakly increasing words**: over a linearly ordered alphabet, `h_d` is the
+sum of the monomials `x_(f 0) ⋯ x_(f (d-1))` over the weakly increasing words `f : Fin d → σ`,
+which list the unordered `d`-tuples of variables in sorted order (`Sym.monotoneEquiv`). -/
+theorem hsymm_eq_sum_monotone (σ : Type*) [Fintype σ] [LinearOrder σ] (R : Type*)
+    [CommSemiring R] (d : ℕ) [DecidablePred (Monotone : (Fin d → σ) → Prop)] :
+    MvPolynomial.hsymm σ R d = ∑ f : Fin d → σ with Monotone f, ∏ i, MvPolynomial.X (f i) := by
+  rw [MvPolynomial.hsymm, Finset.sum_subtype _ (p := Monotone) (F := inferInstance)
+      fun f => by rw [Finset.mem_filter, and_iff_right (Finset.mem_univ f)],
+    ← (Sym.monotoneEquiv σ d).sum_comp]
+  simp only [Sym.monotoneEquiv_apply, Sym.val_eq_coe, Sym.coe_ofFn, Multiset.map_coe,
+    Multiset.prod_coe, List.map_ofFn, List.prod_ofFn, Function.comp_apply]
+
 /-- **The generating function of the complete homogeneous symmetric polynomials**:
 `∑ₙ hₙ tⁿ = ∏ᵢ ∑ₙ xᵢⁿ tⁿ`, as power series over `MvPolynomial σ R`.  Each factor is the geometric
 series `(1 - xᵢ t)⁻¹`, so the coefficient of `tⁿ` collects one monomial of degree `n` for every
@@ -121,6 +138,15 @@ theorem mk_aeval_hsymm_eq_prod_mk_pow {σ R S : Type*} [Fintype σ] [DecidableEq
     (mk_hsymm_eq_prod_mk_pow (σ := σ) R)
   simpa only [PowerSeries.coeff_mk, PowerSeries.coeff_prod, map_sum, map_prod, map_pow,
     MvPolynomial.aeval_X] using h
+
+/-- **The generating function of the `hₙ` at a family of values is the inverse of `∏ᵢ (1 - ψᵢ t)`**,
+for a family `ψ` in a commutative ring `S`. -/
+theorem mk_aeval_hsymm_mul_prod_one_sub_C_mul_X {σ R S : Type*} [Fintype σ] [DecidableEq σ]
+    [CommSemiring R] [CommRing S] [Algebra R S] (ψ : σ → S) :
+    PowerSeries.mk (fun n => MvPolynomial.aeval ψ (MvPolynomial.hsymm σ R n)) *
+      ∏ i, (1 - PowerSeries.C (ψ i) * PowerSeries.X) = 1 := by
+  rw [mk_aeval_hsymm_eq_prod_mk_pow, ← Finset.prod_mul_distrib]
+  exact Finset.prod_eq_one fun i _ => powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one (ψ i)
 
 /-- **`hₙ` of the products `fᵢ gⱼ`, grouped by the first index**: substituting `fᵢ gⱼ` for the
 variable indexed by `(i, j)` in `hₙ` on the alphabet `σ × τ` gives `∑_l ∏ᵢ fᵢ^{lᵢ} h_{lᵢ}(g)`,

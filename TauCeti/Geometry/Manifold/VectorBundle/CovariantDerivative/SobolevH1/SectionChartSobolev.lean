@@ -200,7 +200,7 @@ private theorem exists_norm_toSectionChartSobolevSpace_le_and_norm_ofSmooth_le :
   have hnorm := (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 hAu
   -- The element `x` of `H^{(1/2) · 2}(M; E)` has value `u` in `L²(E)`, and the norm of `u` in
   -- `H¹(M; E)`.
-  have hx : (⟨_, hPe.sectionChartSobolevToLpSection_mem_domain_posPow hA h hpos hP hker x⟩ :
+  have hx : (⟨_, hA.sectionChartSobolevToLpSection_mem_domain_posPow h hpos hP hker x⟩ :
       (LinearPMap.posPow _ hA h (1 / 2)).domain) = ⟨_, hu⟩ :=
     Subtype.ext (sectionChartSobolevToLpSection_toSectionChartSobolevSpace _ _ _ _ _ _ _ _ _ _ u)
   have hx' : ‖x‖ = ‖toSectionChartSobolevSpace he ψ t ρ hρ b 1 u‖ := by

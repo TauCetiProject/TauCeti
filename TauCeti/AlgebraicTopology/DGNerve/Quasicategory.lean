@@ -8,7 +8,7 @@ module
 public import Mathlib.AlgebraicTopology.Quasicategory.Basic
 public import TauCeti.AlgebraicTopology.DGNerve.HornFilling
 import Mathlib.AlgebraicTopology.SimplicialSet.HornColimits
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Finset.Basic
 
 /-!

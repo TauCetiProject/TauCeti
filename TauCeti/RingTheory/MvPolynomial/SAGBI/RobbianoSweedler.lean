@@ -245,7 +245,7 @@ private def slopeSubmonoid (M : ℕ) : AddSubmonoid (Fin 2 →₀ ℕ) where
   carrier := {x | x 1 ≤ M * x 0}
   zero_mem' := by simp
   add_mem' {x y} hx hy := by
-    simp only [Set.mem_ofPred_eq, Finsupp.coe_add, Pi.add_apply, mul_add] at hx hy ⊢
+    simp only [Set.mem_ofPred_eq, FunLike.coe_add, Pi.add_apply, mul_add] at hx hy ⊢
     omega
 
 private theorem mem_slopeSubmonoid_iff {M : ℕ} {x : Fin 2 →₀ ℕ} :

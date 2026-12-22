@@ -30,6 +30,8 @@ from orthogonality to the gradient:
 * `TauCeti.exists_Ioo_isStrongWolfeStep`: along a descent direction on which a `C¹` function is
   bounded below, a whole open interval of steps satisfies the strong Wolfe conditions, so a line
   search can always find one.
+* `TauCeti.IsWolfeStep.mul_neg_inner_le_inner_smul_sub`: a lower bound for the pairing of a Wolfe
+  step with the change of the gradient along it.
 * `TauCeti.IsWolfeStep.mul_sq_inner_div_sq_norm_le`: the decrease achieved by a single Wolfe step
   when the gradient is Lipschitz.
 * `TauCeti.summable_zoutendijk`: Zoutendijk's theorem, the summability of
@@ -178,6 +180,19 @@ theorem exists_Ioo_isStrongWolfeStep {f : E → ℝ} {c₁ c₂ : ℝ} {x p : E}
     (max_lt hl (half_lt_self hα)).trans hu, fun t ht ↦ ?_⟩
   obtain ⟨ht0, hdect, hcurv⟩ := hsub ⟨(le_max_left _ _).trans_lt ht.1, ht.2⟩
   exact ⟨ht0, hdect.le, hcurv.le⟩
+
+/-! ### The curvature along a Wolfe step -/
+
+/-- Along a Wolfe step from `x` to `x + α • p`, the pairing of the step with the change of the
+gradient is at least `(1 - c₂) α (-⟪∇ f x, p⟫)`. In particular it is positive when `c₂ < 1` and `p`
+is a descent direction. See Nocedal and Wright, *Numerical Optimization*, 2nd ed., (6.8). -/
+theorem IsWolfeStep.mul_neg_inner_le_inner_smul_sub {f : E → ℝ} {c₁ c₂ : ℝ} {x p : E} {α : ℝ}
+    (h : IsWolfeStep f c₁ c₂ x p α) :
+    (1 - c₂) * α * -⟪∇ f x, p⟫_ℝ ≤ ⟪α • p, ∇ f (x + α • p) - ∇ f x⟫_ℝ := by
+  obtain ⟨hα, -, hcurv⟩ := isWolfeStep_iff.mp h
+  rw [real_inner_smul_left, inner_sub_right, real_inner_comm (∇ f (x + α • p)) p,
+    real_inner_comm (∇ f x) p]
+  linarith [mul_le_mul_of_nonneg_left hcurv hα.le]
 
 /-! ### Zoutendijk's theorem -/
 

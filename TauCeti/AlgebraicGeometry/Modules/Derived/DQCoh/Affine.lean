@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
+import TauCeti.AlgebraicGeometry.Modules.Derived.Restrict
+import TauCeti.CategoryTheory.Triangulated.TStructure.Induced
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Derived.DQCoh.Basic
@@ -32,10 +35,14 @@ on unbounded complexes.
 * The equivalence is compatible with the standard `t`-structures. Its functor `M ↦ M~` is exact, so
   it commutes with cohomology and, being faithful, preserves and reflects complexes with cohomology
   in degrees `≤ n` or `≥ n` (`Functor.isLE_mapDerivedCategory_obj_iff`,
-  `Functor.isGE_mapDerivedCategory_obj_iff`). Dually, on `D_QCoh(𝒪_{Spec A})` derived global
-  sections satisfy `Hⁿ(RΓ(Spec A, K)) ≅ Γ(Spec A, Hⁿ(K))` (`DQCoh.homologyDerivedModuleSpecΓIso`)
-  and are `t`-exact (`DQCoh.isLE_derivedModuleSpecΓFunctor_obj_iff`,
-  `DQCoh.isGE_derivedModuleSpecΓFunctor_obj_iff`).
+  `Functor.isGE_mapDerivedCategory_obj_iff`). Since the functor induced by an exact functor is
+  `t`-exact (`Functor.tExact_mapDerivedCategory`), so is its factorization through
+  `D_QCoh(𝒪_{Spec A})` (`ObjectProperty.tExact_lift`): the functor of `DQCoh.affineEquiv` is a
+  `t`-exact triangulated functor for the standard `t`-structure `DQCoh.tStructure (Spec A)` of
+  `D_QCoh(𝒪_{Spec A})` (`DQCoh.affineEquiv_functor_tExact`). Dually, on `D_QCoh(𝒪_{Spec A})`
+  derived global sections satisfy `Hⁿ(RΓ(Spec A, K)) ≅ Γ(Spec A, Hⁿ(K))`
+  (`DQCoh.homologyDerivedModuleSpecΓIso`) and are `t`-exact
+  (`DQCoh.isLE_derivedModuleSpecΓFunctor_obj_iff`, `DQCoh.isGE_derivedModuleSpecΓFunctor_obj_iff`).
 
 The input is the computation of global sections of K-injective complexes with quasi-coherent
 cohomology in `TauCeti.AlgebraicGeometry.Modules.Derived.Affine.Sections`, which rests on the
@@ -379,6 +386,65 @@ lemma DQCoh.isGE_derivedModuleSpecΓFunctor_obj_iff {K : DerivedCategory (Spec A
   rw [← (tilde.functor A).isGE_mapDerivedCategory_obj_iff]
   exact ⟨fun _ ↦ TStructure.t.isGE_of_iso e n, fun _ ↦ TStructure.t.isGE_of_iso e.symm n⟩
 
+variable (A) in
+/-- The functor of `DQCoh.affineEquiv`, induced by `M ↦ M~`, commutes with shifts: it is the
+functor `D(A) ⥤ D(𝒪_{Spec A})` induced by `M ↦ M~`, with values in `D_QCoh(𝒪_{Spec A})`. -/
+noncomputable instance DQCoh.commShiftAffineEquivFunctor :
+    (DQCoh.affineEquiv A).functor.CommShift ℤ :=
+  inferInstanceAs (((DQCoh (Spec A)).lift (tilde.functor A).mapDerivedCategory
+    (DQCoh.mapDerivedCategory_tildeFunctor_obj A)).CommShift ℤ)
+
+/-- The identification `DQCoh.affineEquivFunctorIso` of the functor of `DQCoh.affineEquiv` with
+the functor `D(A) ⥤ D(𝒪_{Spec A})` induced by `M ↦ M~` is compatible with the shifts. -/
+instance DQCoh.affineEquivFunctorIso_hom_commShift :
+    NatTrans.CommShift (DQCoh.affineEquivFunctorIso A).hom ℤ :=
+  inferInstanceAs (NatTrans.CommShift ((DQCoh (Spec A)).liftCompιIso
+    (tilde.functor A).mapDerivedCategory (DQCoh.mapDerivedCategory_tildeFunctor_obj A)).hom ℤ)
+
+variable (A) in
+/-- The functor of `DQCoh.affineEquiv`, induced by `M ↦ M~`, is a triangulated functor. -/
+instance DQCoh.affineEquiv_functor_isTriangulated : (DQCoh.affineEquiv A).functor.IsTriangulated :=
+  inferInstanceAs ((DQCoh (Spec A)).lift (tilde.functor A).mapDerivedCategory
+    (DQCoh.mapDerivedCategory_tildeFunctor_obj A)).IsTriangulated
+
+variable (A) in
+/-- **The affine equivalence is `t`-exact**: the functor of `DQCoh.affineEquiv A`, induced by
+`M ↦ M~`, is `t`-exact for the standard `t`-structure of `D(A)` and the standard `t`-structure
+`DQCoh.tStructure (Spec A)` of `D_QCoh(𝒪_{Spec A})`, because `M ↦ M~` is exact. -/
+instance DQCoh.affineEquiv_functor_tExact :
+    (DQCoh.affineEquiv A).functor.TExact TStructure.t (DQCoh.tStructure (Spec A)) :=
+  inferInstanceAs (((DQCoh (Spec A)).lift (tilde.functor A).mapDerivedCategory
+    (DQCoh.mapDerivedCategory_tildeFunctor_obj A)).TExact TStructure.t (DQCoh.tStructure (Spec A)))
+
 end AffineEquiv
+
+section AffineScheme
+
+variable {X : Scheme.{u}} [HasDerivedCategory.{w} X.Modules]
+
+/-- On an affine scheme, every derived object with quasi-coherent cohomology can be represented
+by a complex with quasi-coherent terms. -/
+theorem DQCoh.exists_iso_Q_obj_of_isAffine [IsAffine X] {K : DerivedCategory X.Modules}
+    (hK : DQCoh X K) :
+    ∃ P : CochainComplex X.Modules ℤ, (∀ n, (P.X n).IsQuasicoherent) ∧ Nonempty (Q.obj P ≅ K) := by
+  let A := Γ(X, ⊤)
+  let := IsGrothendieckAbelian.hasDerivedCategory (ModuleCat.{u} A)
+  let := IsGrothendieckAbelian.hasDerivedCategory (Spec A).Modules
+  let e := X.isoSpec
+  obtain ⟨M, ⟨i⟩⟩ := (DQCoh.mem_essImage_mapDerivedCategory_tildeFunctor_iff
+    (e.inv.derivedRestrict.obj K)).mpr (DQCoh.restrict e.inv hK)
+  let P := Q.objPreimage M
+  let F := tilde.functor A ⋙ Scheme.Modules.restrictFunctor e.hom
+  let F' := (tilde.functor A).mapDerivedCategory ⋙ e.hom.derivedRestrict
+  refine ⟨(F.mapHomologicalComplex (.up ℤ)).obj P, fun n ↦ ?_, ⟨?_⟩⟩
+  · exact inferInstanceAs
+      (((Scheme.Modules.restrictFunctor e.hom).obj ((tilde.functor A).obj (P.X n))).IsQuasicoherent)
+  · exact (F.mapDerivedCategoryFactors.app P).symm ≪≫
+      (Functor.mapDerivedCategoryCompIso _ _).symm.app (Q.obj P) ≪≫
+      F'.mapIso (Q.objObjPreimageIso M) ≪≫ e.hom.derivedRestrict.mapIso i ≪≫
+      (e.hom.derivedRestrictComp e.inv (𝟙 X) e.hom_inv_id).app K ≪≫
+      (Scheme.derivedRestrictId X).app K
+
+end AffineScheme
 
 end TauCeti.AlgebraicGeometry.Coherent

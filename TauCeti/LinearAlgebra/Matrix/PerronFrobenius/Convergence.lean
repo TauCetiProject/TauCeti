@@ -100,7 +100,7 @@ private theorem IsPrimitive.isTopologicallyNilpotent_of_perron_mul_eq_zero [None
     (hPR : ((u ⬝ᵥ v)⁻¹ • vecMulVec v u) * R = 0) : IsTopologicallyNilpotent (r⁻¹ • R) := by
   refine (isTopologicallyNilpotent_iff_spectralRadius_map_lt_one _).2 ?_
   open scoped Matrix.Norms.Operator in
-  refine spectrum.spectralRadius_lt_of_forall_lt _ fun μ hμ ↦ ?_
+  refine spectralRadius_lt_of_forall_mem_spectrum_lt _ fun μ hμ ↦ ?_
   obtain ⟨z, hz, hGz⟩ := mem_spectrum_iff_exists_mulVec_eq_smul.1 hμ
   have hr' : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr.ne'
   have hRz : R.map ((↑) : ℝ → ℂ) *ᵥ z = ((r : ℂ) * μ) • z := by

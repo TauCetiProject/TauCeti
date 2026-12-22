@@ -181,7 +181,7 @@ private lemma mul_chartSectionHom {S : Finset κ} {e : κ → ℤ} (he : e ∈ c
       numeratorExponent (addExponent d e) S (exponentBound e) := by
     ext i
     refine Nat.cast_injective (R := ℤ) ?_
-    rw [Finsupp.coe_add, Pi.add_apply, Nat.cast_add,
+    rw [FunLike.coe_add, Pi.add_apply, Nat.cast_add,
       coe_numeratorExponent he.2 (fun i _ ↦ le_exponentBound e i),
       coe_numeratorExponent (addExponent_mem_chartExponents he rfl).2 hj]
     simp only [addExponent]
@@ -297,12 +297,10 @@ def cohomologyMul (m : ℤ) (j q : ℕ) :
   map_add' r r' := by
     rw [map_add, Proj.twistingSheaf.mulSection_add, Scheme.Modules.cohomologyMapBaseLinear_add]
   map_smul' c r := by
-    refine LinearMap.ext fun x ↦ ?_
     rw [toTwistingSheaf_top_smul, Scheme.Modules.base_smul_globalSections,
       Proj.twistingSheaf.mulSection_smul, Scheme.Modules.cohomologyMapBaseLinear_comp,
-      LinearMap.comp_apply, RingHom.id_apply, LinearMap.smul_apply,
-      Scheme.Modules.base_smul_cohomology, Scheme.Modules.cohomology_smul,
-      Scheme.Modules.cohomologyMapBaseLinear_apply]
+      Scheme.Modules.cohomologyMapBaseLinear_globalSectionsSmul_base, LinearMap.smul_comp,
+      LinearMap.id_comp, RingHom.id_apply]
 
 /-- `cohomologyMul m j q r` is the map on cohomology induced by multiplication by `r / 1`. -/
 @[simp]

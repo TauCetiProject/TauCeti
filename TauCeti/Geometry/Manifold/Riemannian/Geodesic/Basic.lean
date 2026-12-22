@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Acceleration
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Geodesic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Metric
@@ -52,6 +53,10 @@ with the rest of the acceleration API in
   `TauCeti.Manifold.IsGeodesicCurve` its all-time case, related by
   `TauCeti.Manifold.isGeodesicCurveOn_univ` and unfolded by
   `TauCeti.Manifold.isGeodesicCurve_iff`.
+* `TauCeti.Manifold.isGeodesicCurveOn_iff_isGeodesicOn`: these are the geodesics, in the sense of
+  `CovariantDerivative.IsGeodesicOn`, of the Levi-Civita connection; the connection-level results
+  of `TauCeti/Geometry/Manifold/VectorBundle/CovariantDerivative/AlongCurve/Geodesic.lean`
+  specialize to them through it.
 * `TauCeti.Manifold.IsGeodesicCurveOnFrom`: a geodesic together with its initial data, the point
   and velocity at parameter `0`, read off by `TauCeti.Manifold.IsGeodesicCurveOnFrom.base_eq` and
   `TauCeti.Manifold.IsGeodesicCurveOnFrom.velocity_eq`, with
@@ -116,6 +121,14 @@ def IsGeodesicCurve : Prop := IsGeodesicCurveOn I γ univ
 
 /-- Asserting the geodesic equation on the whole parameter space gives the all-time predicate. -/
 theorem isGeodesicCurveOn_univ : IsGeodesicCurveOn I γ univ ↔ IsGeodesicCurve I γ := Iff.rfl
+
+/-- **Riemannian geodesics are the geodesics of the Levi-Civita connection**: a curve is a
+geodesic of the Riemannian manifold on a parameter set exactly when it is a geodesic there, in the
+sense of `CovariantDerivative.IsGeodesicOn`, of the Levi-Civita connection of the Riemannian
+bundle instance. -/
+theorem isGeodesicCurveOn_iff_isGeodesicOn :
+    IsGeodesicCurveOn I γ s ↔ (leviCivitaConnection I M).IsGeodesicOn γ s :=
+  ⟨fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, h₃⟩, fun ⟨h₁, h₂, h₃⟩ ↦ ⟨h₁, h₂, h₃⟩⟩
 
 /-- An all-time geodesic is twice continuously differentiable. -/
 theorem IsGeodesicCurve.contMDiff (h : IsGeodesicCurve I γ) : ContMDiff 𝓘(ℝ) I 2 γ :=
@@ -206,26 +219,13 @@ theorem isGeodesicCurveOn_iff_chart (hs : UniqueDiffOn ℝ s) :
             (s := (trivializationAt E (TangentSpace I) (γ r)).baseSet)) (γ r)
           (derivWithin (extChartAt I (γ r) ∘ γ) s r)
           (derivWithin (extChartAt I (γ r) ∘ γ) s r) = 0 := by
-  constructor
-  · intro h
-    exact ⟨h.contMDiffOn, fun r hr ↦ (accelerationWithin_eq_zero_iff
-      (leviCivitaConnection I M) γ h.mdifferentiableOn hr).mp
-      (h.accelerationWithin_eq_zero r hr)⟩
-  · rintro ⟨hc, hchart⟩
-    exact ⟨hs, hc, fun r hr ↦ (accelerationWithin_eq_zero_iff
-      (leviCivitaConnection I M) γ (hc.mdifferentiableOn (by norm_num)) hr).mpr (hchart r hr)⟩
+  rw [isGeodesicCurveOn_iff_isGeodesicOn]
+  exact isGeodesicOn_iff_chart hs
 
 /-- Being a geodesic on a parameter set depends only on the values of the curve on that set. -/
 theorem IsGeodesicCurveOn.congr {γ' : ℝ → M} (h : IsGeodesicCurveOn I γ s) (hγ : EqOn γ' γ s) :
-    IsGeodesicCurveOn I γ' s := by
-  have hs := h.uniqueDiffOn
-  rw [isGeodesicCurveOn_iff_chart hs] at h ⊢
-  refine ⟨h.1.congr hγ, fun r hr ↦ ?_⟩
-  have hfirst : EqOn (derivWithin (extChartAt I (γ r) ∘ γ') s)
-      (derivWithin (extChartAt I (γ r) ∘ γ) s) s := fun u hu ↦
-    derivWithin_congr (fun w hw ↦ congrArg _ (hγ hw)) (congrArg _ (hγ hu))
-  rw [hγ hr, derivWithin_congr hfirst (hfirst hr), hfirst hr]
-  exact h.2 r hr
+    IsGeodesicCurveOn I γ' s :=
+  isGeodesicCurveOn_iff_isGeodesicOn.2 ((isGeodesicCurveOn_iff_isGeodesicOn.1 h).congr hγ)
 
 /-- A geodesic with prescribed initial data depends only on the values of the curve on its
 parameter set. -/
@@ -241,15 +241,8 @@ theorem IsGeodesicCurveOnFrom.congr {γ' : ℝ → M} (h : IsGeodesicCurveOnFrom
 theorem isGeodesicCurveOn_iff_of_isOpen (hs : IsOpen s) :
     IsGeodesicCurveOn I γ s ↔ ContMDiffOn 𝓘(ℝ, ℝ) I 2 γ s ∧
       ∀ r ∈ s, acceleration (leviCivitaConnection I M) γ r = 0 := by
-  constructor
-  · intro h
-    exact ⟨h.contMDiffOn, fun r hr ↦ by
-      rw [← accelerationWithin_of_mem_nhds (leviCivitaConnection I M) γ (hs.mem_nhds hr)]
-      exact h.accelerationWithin_eq_zero r hr⟩
-  · rintro ⟨hc, hzero⟩
-    exact ⟨hs.uniqueDiffOn, hc, fun r hr ↦ by
-      rw [accelerationWithin_of_mem_nhds (leviCivitaConnection I M) γ (hs.mem_nhds hr)]
-      exact hzero r hr⟩
+  rw [isGeodesicCurveOn_iff_isGeodesicOn]
+  exact isGeodesicOn_iff_of_isOpen hs
 
 /-- The all-time geodesic equation, spelled out. -/
 theorem isGeodesicCurve_iff :
@@ -278,10 +271,8 @@ theorem IsGeodesicCurveOn.eq_curveVelocityWithin_of_alongCurveWithin_eq_zero
 
 /-- **A constant curve is a geodesic.**  Its covariant acceleration vanishes. -/
 theorem isGeodesicCurveOn_const (hs : UniqueDiffOn ℝ s) (x : M) :
-    IsGeodesicCurveOn I (fun _ : ℝ ↦ x) s where
-  uniqueDiffOn := hs
-  contMDiffOn := contMDiffOn_const
-  accelerationWithin_eq_zero r _ := accelerationWithin_const _ x s r
+    IsGeodesicCurveOn I (fun _ : ℝ ↦ x) s :=
+  isGeodesicCurveOn_iff_isGeodesicOn.2 (isGeodesicOn_const _ hs x)
 
 /-- A constant curve is an all-time geodesic. -/
 theorem isGeodesicCurve_const (x : M) : IsGeodesicCurve I (fun _ : ℝ ↦ x) :=
@@ -296,11 +287,8 @@ theorem IsGeodesicCurveOn.alongCurveWithin_smul_curveVelocityWithin
     (hf : DifferentiableWithinAt ℝ f s t) :
     alongCurveWithin (leviCivitaConnection I M) γ
         (fun r ↦ f r • curveVelocityWithin I γ s r) s t =
-      derivWithin f s t • curveVelocityWithin I γ s t := by
-  rw [alongCurveWithin_smul _ γ _ f s hf
-      (differentiableWithinAt_sectionCoord_curveVelocityWithin γ h.uniqueDiffOn h.contMDiffOn ht
-        (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))),
-    ← accelerationWithin_def, h.accelerationWithin_eq_zero t ht, smul_zero, add_zero]
+      derivWithin f s t • curveVelocityWithin I γ s t :=
+  (isGeodesicCurveOn_iff_isGeodesicOn.1 h).alongCurveWithin_smul_curveVelocityWithin ht hf
 
 end TauCeti.Manifold
 

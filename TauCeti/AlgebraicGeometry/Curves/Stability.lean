@@ -60,8 +60,9 @@ needs `H¹(X, 𝒪_X)` to be finite-dimensional as an instance; the two agree wh
 (`AlgebraicGeometry.Scheme.genus_def`). The lower bounds on the genus imply finite-dimensionality,
 since `Module.finrank` vanishes on infinite-dimensional spaces. Comparing these predicates with
 the log-canonical degrees of the dual graph (`TauCeti.DualGraph.IsSemistable` and
-`TauCeti.DualGraph.IsStable`) needs the genus formula `pₐ(X) = Σ_v g_v + b₁`, which is not proved
-here.
+`TauCeti.DualGraph.IsStable`) goes through the genus formula `pₐ(X) = Σ_v g_v + b₁`
+(`AlgebraicGeometry.Scheme.genus_eq_arithmeticGenus_dualGraph`); that comparison is not carried
+out in this file.
 
 ## Main definitions
 

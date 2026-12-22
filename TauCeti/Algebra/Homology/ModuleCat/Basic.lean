@@ -28,9 +28,9 @@ into the opcycles is injective and the projection of `K.X n` onto the opcycles i
 `HomologicalComplex.moduleCat_pOpcycles_surjective`).  Chain maps commute with the differentials
 and the square of the differential vanishes, on elements (`HomologicalComplex.Hom.comm_apply`,
 `HomologicalComplex.d_comp_d_apply`) and as linear maps (`HomologicalComplex.hom_d_comp_hom_d`),
-cycles have zero boundary, on elements (`HomologicalComplex.iCycles_d_apply`), and an element
-killed by the differential to degree `c.next i` is killed by every differential out of degree `i`
-(`HomologicalComplex.d_apply_eq_zero_of_d_next_apply_eq_zero`).  Conversely, an element of
+cycles have zero boundary, on elements (`HomologicalComplex.moduleCat_d_iCycles_apply`), and an
+element killed by the differential to degree `c.next i` is killed by every differential out of
+degree `i` (`HomologicalComplex.d_apply_eq_zero_of_d_next_apply_eq_zero`). Conversely, an element of
 `K.X n` killed by the differential is a cycle, `HomologicalComplex.moduleCatCyclesMk`.  This
 constructor directly returns an element of `K.cycles n` for modules over a ring in any universe,
 whereas Mathlib's `HomologicalComplex.cyclesMk` returns an element of
@@ -171,12 +171,6 @@ theorem hom_d_comp_hom_d {R : Type*} [Ring R] {ι : Type*} {c : ComplexShape ι}
     (K.d j k).hom ∘ₗ (K.d i j).hom = 0 := by
   rw [← ModuleCat.hom_comp, K.d_comp_d, ModuleCat.hom_zero]
 
-/-- In a complex of modules a cycle has zero boundary, on elements. -/
-theorem iCycles_d_apply {R : Type*} [Ring R] {ι : Type*} {c : ComplexShape ι}
-    (K : HomologicalComplex (ModuleCat R) c) (i j : ι) (z : K.cycles i) :
-    K.d i j (K.iCycles i z) = 0 :=
-  (ConcreteCategory.comp_apply _ _ z).symm.trans (ConcreteCategory.congr_hom (K.iCycles_d i j) z)
-
 /-- In a complex of modules, an element killed by the differential to degree `c.next i` is killed
 by every differential out of degree `i`. -/
 theorem d_apply_eq_zero_of_d_next_apply_eq_zero {R : Type*} [Ring R] {ι : Type*}
@@ -195,6 +189,13 @@ differential `K.X i ⟶ K.X j` is the kernel of the outgoing differential `K.X j
 theorem exactAt_iff_range_eq_ker {i j k : ι} (hi : c.prev j = i) (hk : c.next j = k) :
     K.ExactAt j ↔ LinearMap.range (K.d i j).hom = LinearMap.ker (K.d j k).hom :=
   (K.exactAt_iff' i j k hi hk).trans (ShortComplex.moduleCat_exact_iff_range_eq_ker _)
+
+/-- At a degree `j` where a complex of modules is exact, the incoming and outgoing
+differentials form an exact pair of functions. -/
+theorem ExactAt.function_exact {K : HomologicalComplex (ModuleCat R) c} {i j k : ι}
+    (hi : c.prev j = i) (hk : c.next j = k) (h : K.ExactAt j) :
+    Function.Exact (K.d i j).hom (K.d j k).hom :=
+  LinearMap.exact_iff.2 ((K.exactAt_iff_range_eq_ker hi hk).1 h).symm
 
 variable {K} in
 /-- At a degree `j` where a complex of modules is exact, the inclusion of the image of the incoming

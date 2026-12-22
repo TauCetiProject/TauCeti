@@ -42,6 +42,11 @@ when `S` contains a positive order or `R` is the zero ring. The image of `A` con
 and the two propositions become the identities `im A = R[q]^S + im B` and
 `R[q]^S ∩ im B = R[q, q⁻¹]` of subsets of `K`.
 
+When `R[q]^S` is a domain, the rational functions also embed in its fraction field `K`: a fraction
+field `Q` of `R[q]` maps injectively to `K`, extending the polynomial map `R[q] → R[q]^S`. Over
+`R = ℤ`, the field `ℚ(q)`, the localizations `A` and `B`, and the Habiro ring all lie in the
+fraction field of the Habiro ring.
+
 ## Main definitions
 
 * `TauCeti.CycloCompletion.cycloDenominators`, `TauCeti.CycloCompletion.laurentCycloDenominators`:
@@ -50,9 +55,14 @@ and the two propositions become the identities `im A = R[q]^S + im B` and
   induced by the Laurent map.
 * `TauCeti.CycloCompletion.laurentLocalizationToFractionRing`: the map `R[q, q⁻¹][Φ⁻¹] → K` to a
   total ring of fractions `K` of `R[q]^S`.
+* `TauCeti.CycloCompletion.ratFuncToFractionRing`: the embedding `Q → K` of the rational functions
+  in the fraction field of a domain `R[q]^S`.
 
 ## Main results
 
+* `TauCeti.CycloCompletion.fromPoly_mem_cycloDenominators_iff`,
+  `TauCeti.CycloCompletion.toLaurent_mem_laurentCycloDenominators_iff`: a polynomial maps to a
+  cyclotomic denominator exactly when it is an index, in `R[q]^S` when it is nontrivial.
 * `TauCeti.CycloCompletion.cycloDenominators_le_nonZeroDivisors`,
   `TauCeti.CycloCompletion.laurentCycloDenominators_le_nonZeroDivisors`: the cyclotomic
   denominators are non-zero-divisors.
@@ -68,6 +78,11 @@ and the two propositions become the identities `im A = R[q]^S + im B` and
 * `TauCeti.CycloCompletion.range_mapToFractionRing`,
   `TauCeti.CycloCompletion.range_algebraMap_inter_range_laurentLocalizationToFractionRing`:
   Propositions 7.2 and 7.3 as identities of subsets of `K`.
+* `TauCeti.CycloCompletion.ratFuncToFractionRing_algebraMap`,
+  `TauCeti.CycloCompletion.ratFuncToFractionRing_mk'`,
+  `TauCeti.CycloCompletion.ratFuncToFractionRing_injective`: the embedding of the rational
+  functions extends the polynomial map, sends a fraction `p / s` to the fraction of the images of
+  `p` and `s`, and is injective.
 
 ## References
 
@@ -119,6 +134,20 @@ theorem fromPoly_mem_cycloDenominators {f : R[X]} (hf : f ∈ cycloIndex R S) :
 theorem toLaurent_mem_laurentCycloDenominators {f : R[X]} (hf : f ∈ cycloIndex R S) :
     toLaurent f ∈ laurentCycloDenominators R S :=
   mem_laurentCycloDenominators.2 ⟨f, hf, rfl⟩
+
+/-- When `R[q]^S` is nontrivial, the image of a polynomial is a cyclotomic denominator of `R[q]^S`
+exactly when the polynomial is an index. -/
+@[simp]
+theorem fromPoly_mem_cycloDenominators_iff [Nontrivial (CycloCompletion R S)] {f : R[X]} :
+    fromPoly R S f ∈ cycloDenominators R S ↔ f ∈ cycloIndex R S :=
+  Submonoid.mem_map_iff_mem fromPoly_injective_of_nontrivial
+
+/-- The image of a polynomial is a cyclotomic denominator of `R[q, q⁻¹]` exactly when the
+polynomial is an index of `R[q]^S`. -/
+@[simp]
+theorem toLaurent_mem_laurentCycloDenominators_iff {f : R[X]} :
+    toLaurent f ∈ laurentCycloDenominators R S ↔ f ∈ cycloIndex R S :=
+  Submonoid.mem_map_iff_mem toLaurent_injective
 
 /-- The Laurent map sends the cyclotomic denominators of `R[q, q⁻¹]` to those of `R[q]^S`. -/
 theorem laurentCycloDenominators_le_comap :
@@ -346,5 +375,45 @@ theorem range_algebraMap_inter_range_laurentLocalizationToFractionRing :
     exact ⟨⟨_, rfl⟩, algebraMap _ B p, laurentLocalizationToFractionRing_algebraMap p⟩
 
 end FractionRing
+
+section RatFunc
+
+variable [IsDomain (CycloCompletion R S)] {Q K : Type*} [CommRing Q] [Algebra R[X] Q]
+  [IsFractionRing R[X] Q] [CommRing K] [Algebra (CycloCompletion R S) K]
+  [IsFractionRing (CycloCompletion R S) K]
+
+variable (R S Q K) in
+/-- The embedding `Q → K` of the rational functions, a fraction field `Q` of `R[q]`, in the fraction
+field `K` of a domain `R[q]^S`: Mathlib's `IsFractionRing.map` of the polynomial map, which is
+injective (`TauCeti.CycloCompletion.fromPoly_injective_of_nontrivial`). -/
+noncomputable def ratFuncToFractionRing : Q →+* K :=
+  IsFractionRing.map (j := (fromPoly R S : R[X] →+* CycloCompletion R S))
+    fromPoly_injective_of_nontrivial
+
+/-- The embedding of the rational functions extends the polynomial map `R[q] → R[q]^S`. -/
+@[simp]
+theorem ratFuncToFractionRing_algebraMap (p : R[X]) :
+    ratFuncToFractionRing R S Q K (algebraMap R[X] Q p) = algebraMap _ K (fromPoly R S p) := by
+  unfold ratFuncToFractionRing IsFractionRing.map
+  rw [IsLocalization.map_eq, RingHom.coe_coe]
+
+/-- The embedding of the rational functions sends the fraction `p / s` to the fraction of the images
+of `p` and `s` in `R[q]^S`. -/
+theorem ratFuncToFractionRing_mk' (p : R[X]) (s : nonZeroDivisors R[X]) :
+    ratFuncToFractionRing R S Q K (IsLocalization.mk' Q p s) =
+      IsLocalization.mk' K (fromPoly R S p) (⟨fromPoly R S s,
+        nonZeroDivisors_le_comap_nonZeroDivisors_of_injective (fromPoly R S)
+          fromPoly_injective_of_nontrivial s.property⟩ :
+            nonZeroDivisors (CycloCompletion R S)) := by
+  unfold ratFuncToFractionRing IsFractionRing.map
+  simp only [IsLocalization.map_mk', RingHom.coe_coe]
+
+/-- The embedding of the rational functions is injective. -/
+theorem ratFuncToFractionRing_injective : Function.Injective (ratFuncToFractionRing R S Q K) := by
+  unfold ratFuncToFractionRing IsFractionRing.map
+  exact IsLocalization.map_injective_of_injective_of_le_nonZeroDivisors Q K
+    fromPoly_injective_of_nontrivial _ le_rfl
+
+end RatFunc
 
 end TauCeti.CycloCompletion

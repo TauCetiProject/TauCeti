@@ -19,6 +19,7 @@ import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfectoid.Away
 import TauCeti.RingTheory.Perfectoid.Integral.Map
 import TauCeti.RingTheory.Perfectoid.Integral.Untilt
+import TauCeti.RingTheory.WittVector.Quotient
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -427,8 +428,8 @@ private theorem toTiltHom_surjective [hξ : Fact ξ.IsPrimitive] :
   have : IsAdicComplete (span {(p : A₀)}) A₀ := isAdicComplete_quotient_natCast hξ.out
   have := IsUniform.of_perfectRing (R := R) p
   have : IsAdicComplete (J.map constantCoeff) P.plus := by
-    simpa only [J, Ideal.map_span, Set.image_singleton, constantCoeff_apply] using
-      isAdicComplete_coeff_zero hξ.out
+    rw [WittVector.map_constantCoeff_span_singleton]
+    exact isAdicComplete_coeff_zero hξ.out
   have : Nontrivial A₀ := (algebraMap A₀ A).domain_nontrivial
   have : Fact ¬IsUnit (p : A₀) := ⟨by
     simpa only [map_natCast] using

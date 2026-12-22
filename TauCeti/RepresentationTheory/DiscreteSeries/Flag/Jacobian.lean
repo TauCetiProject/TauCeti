@@ -152,11 +152,7 @@ private theorem skewAdjointCoords_flagTangentMap_single (ho : o.Injective) (ε �
   set y : Matrix n n ℝ := Matrix.single q.1 q.2 1
   set Y : Matrix n n ℂ := (skewAdjointCoords.symm y : Matrix n n ℂ)
   have hb_inv (c : n) : (↑b⁻¹ : Matrix n n ℂ) c c = (d c : ℂ)⁻¹ := by
-    have h : (b : Matrix n n ℂ) c c * (↑b⁻¹ : Matrix n n ℂ) c c = 1 := by
-      rw [← (mem_blockTriangularGroup_iff.1 hb).mul_apply_self
-        (mem_blockTriangularGroup_iff.1 (inv_mem hb)) ho, Units.mul_inv, one_apply_eq]
-    rw [hd]
-    exact eq_inv_of_mul_eq_one_right h
+    simpa only [hd c] using val_inv_apply_self_of_mem_blockTriangularGroup ho hb c
   -- Conjugation by `b` multiplies an entry by `d a / d c`, and adds only entries further below
   -- the diagonal, where `J' * Y` vanishes.
   have Z_apply (a c : n) (h_ac : |o q.1 - o q.2| ≤ o a - o c) :

@@ -61,6 +61,8 @@ of the fields `K[X] ⧸ (p)`.
   many linear normalized factors as distinct roots.
 * `Polynomial.sum_natDegree_toFinset_normalizedFactors`: the degrees of the distinct normalized
   factors of a squarefree polynomial add up to its degree.
+* `Polynomial.card_normalizedFactors_le_natDegree`: a polynomial has at most as many normalized
+  irreducible factors, counted with multiplicity, as its degree.
 * `Polynomial.monic_squarefree_normalizedFactors_prod`: a product of distinct monic irreducible
   polynomials is monic and squarefree, and its normalized factors are those polynomials.
 * `Polynomial.monic_squarefree_prod_filter_normalizedFactors`: the same for the normalized factors
@@ -321,6 +323,16 @@ lemma sum_natDegree_toFinset_normalizedFactors {g : K[X]} (hsq : Squarefree g) :
       = ((normalizedFactors g).map natDegree).sum := by
         rw [Finset.sum_eq_multiset_sum, Multiset.toFinset_val, hnodup.dedup]
     _ = g.natDegree := sum_natDegree_normalizedFactors g
+
+/-- A polynomial over a field has at most as many normalized irreducible factors, counted with
+multiplicity, as its degree, since each of them has positive degree. -/
+lemma card_normalizedFactors_le_natDegree (g : K[X]) :
+    Multiset.card (normalizedFactors g) ≤ g.natDegree := by
+  rw [← sum_natDegree_normalizedFactors g, ← Multiset.card_map natDegree]
+  simpa using Multiset.card_nsmul_le_sum (s := (normalizedFactors g).map natDegree) (a := 1)
+    fun n hn ↦ by
+      obtain ⟨p, hp, rfl⟩ := Multiset.mem_map.mp hn
+      exact (irreducible_of_normalized_factor p hp).natDegree_pos
 
 /-- The product of a duplicate-free multiset of monic irreducible polynomials is monic and
 squarefree, and its normalized factors are the multiset itself. -/

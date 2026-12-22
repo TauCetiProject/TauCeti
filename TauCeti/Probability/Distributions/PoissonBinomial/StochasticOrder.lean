@@ -38,7 +38,7 @@ theorem poissonBinomialMeasure_real_Ici_mono {ι : Type*} [Fintype ι]
         (poissonBinomialMeasure r) μ := by
     simpa only [μ, mem_Iio, hmass, Subtype.coe_eta] using
       (hasLaw_card_filter_mem_pi (fun _ : ι ↦ uniformMeasure 0 1)
-        (s := fun i ↦ Iio (r i : ℝ)) (fun _ ↦ measurableSet_Iio))
+        (s := fun i ↦ Iio (r i : ℝ)) (fun _ ↦ measurableSet_Iio.nullMeasurableSet))
   simp only [Ici]
   rw [← (hlaw p).measureReal_eq (p := fun j ↦ k ≤ j) .of_discrete,
     ← (hlaw q).measureReal_eq (p := fun j ↦ k ≤ j) .of_discrete]

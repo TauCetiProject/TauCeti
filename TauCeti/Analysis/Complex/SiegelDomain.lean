@@ -10,7 +10,14 @@ public import Mathlib.Analysis.Normed.Lp.ProdLp
 public import Mathlib.Topology.OpenPartialHomeomorph.IsImage
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+public import TauCeti.Analysis.Complex.LeviForm.Basic
+import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.InnerProductSpace.ProdL2
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.Complex.NegLogOneSubNormSq
+import TauCeti.Analysis.Complex.QuadraticLeviForm
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
+import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Topology.Compactification.OnePoint.Nhds
 
 /-!
@@ -41,6 +48,11 @@ dilations `(u, v) ↦ (s u, s² v)`, which multiply it by `s²`. For
 `E = 0` the transform is the classical map `w ↦ i (1 + w) / (1 - w)` from the unit disc onto the
 upper half-plane.
 
+When `E` is a complex inner product space, `-log ρ` is a Kähler potential on `𝔖`. Since
+`-log ρ(C(w)) = -log (1 - ‖w‖²) + log ‖1 - wₙ‖²` and `log ‖1 - wₙ‖²` is pluriharmonic, `C` carries
+the Kähler form `i ∂\bar∂ (-log ρ)` of `𝔖` to the Kähler form `-i ∂\bar∂ log (1 - ‖w‖²)` of the
+ball.
+
 ## Main definitions
 
 * `TauCeti.siegelHeight`: the height function `ρ(u, v) = Im v - ‖u‖²`.
@@ -65,13 +77,20 @@ upper half-plane.
 * `TauCeti.closure_siegelDomain` and `TauCeti.frontier_siegelDomain`: the closure `{ρ ≥ 0}` and
   the boundary `{ρ = 0}` of the Siegel domain.
 * `TauCeti.analyticOnNhd_siegelCayley` and `TauCeti.analyticOnNhd_siegelCayley_symm`: the
-  transform and its inverse are analytic, so `C` is a biholomorphism from the ball onto `𝔖`.
+  transform and its inverse are analytic, so `C` is a biholomorphism from the ball onto `𝔖`;
+  `TauCeti.contDiffAt_siegelCayley`: in particular `C` is smooth on its source.
 * `TauCeti.tendsto_siegelCayley_nhdsWithin_source` and
   `TauCeti.tendsto_siegelCayley_symm_cobounded`: `C` sends `b₀` to infinity, and `C⁻¹` sends
   infinity in `{ρ ≥ 0}` to `b₀`.
 * `TauCeti.continuousOn_siegelCayleyOnePoint`, `TauCeti.injOn_siegelCayleyOnePoint` and
   `TauCeti.siegelCayleyOnePoint_image_closedBall`: the extension to the closed ball is continuous
   and injective, with image the closure of the Siegel domain when `E` is finite-dimensional.
+* `TauCeti.leviForm_neg_log_siegelHeight_apply`: for a complex inner product space `E`, the Levi
+  form of `-log ρ`, the Hermitian metric of the Kähler form `i ∂\bar∂ (-log ρ)` of `𝔖`, in closed
+  form.
+* `TauCeti.leviForm_neg_log_siegelHeight_siegelCayley`: the Cayley transform pulls the Levi form
+  of `-log ρ` back to the Levi form of `-log (1 - ‖w‖²)`, so the Kähler forms `i ∂\bar∂ (-log ρ)` on
+  `𝔖` and `-i ∂\bar∂ log (1 - ‖w‖²)` on the ball correspond.
 
 ## References
 
@@ -394,6 +413,13 @@ theorem analyticOnNhd_siegelCayley :
     AnalyticOnNhd ℂ (siegelCayley : WithLp 2 (E × ℂ) → E × ℂ) siegelCayley.source :=
   fun _ hw ↦ analyticAt_siegelCayley_toFun (mem_siegelCayley_source.1 hw)
 
+/-- The Cayley transform is smooth on its source `{wₙ ≠ 1}`. -/
+theorem contDiffAt_siegelCayley {n : WithTop ℕ∞} {w : WithLp 2 (E × ℂ)}
+    (hw : w ∈ siegelCayley.source) :
+    ContDiffAt ℂ n (siegelCayley : WithLp 2 (E × ℂ) → E × ℂ) w :=
+  (analyticOnNhd_siegelCayley.contDiffOn siegelCayley.open_source.uniqueDiffOn).contDiffAt
+    (siegelCayley.open_source.mem_nhds hw)
+
 /-- The inverse Cayley transform is analytic on its source `{v ≠ -i}`. -/
 theorem analyticOnNhd_siegelCayley_symm :
     AnalyticOnNhd ℂ (siegelCayley.symm : E × ℂ → WithLp 2 (E × ℂ)) siegelCayley.target :=
@@ -561,5 +587,120 @@ theorem coe_closedBallHomeomorphClosureSiegelDomain_apply [FiniteDimensional ℂ
     (w : closedBall (0 : WithLp 2 (E × ℂ)) 1) :
     (closedBallHomeomorphClosureSiegelDomain w : OnePoint (E × ℂ)) =
       siegelCayleyOnePoint (w : WithLp 2 (E × ℂ)) := (rfl)
+
+/-! ### The Kähler potential of the Siegel domain -/
+
+section InnerProductSpace
+
+open ComplexConjugate
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+
+/-- The height function is smooth when `F` is a complex inner product space. -/
+theorem contDiff_siegelHeight {n : WithTop ℕ∞} : ContDiff ℝ n (siegelHeight : F × ℂ → ℝ) := by
+  unfold siegelHeight
+  exact (imCLM.contDiff.comp contDiff_snd).sub ((contDiff_norm_sq ℂ).comp contDiff_fst)
+
+/-- The complex-linear extension of the real differential of `ρ` at `(u, v)`, twice its
+`(1, 0)`-part `∂ρ`, is `(a, s) ↦ -(i s + 2 ⟪u, a⟫)`. -/
+private theorem extendRCLike_fderiv_siegelHeight (p x : F × ℂ) :
+    StrongDual.extendRCLike (𝕜 := ℂ) (fderiv ℝ siegelHeight p) x =
+      -(I * x.2 + 2 * inner ℂ p.1 x.1) := by
+  have h : HasFDerivAt (siegelHeight : F × ℂ → ℝ)
+      (imCLM.comp (ContinuousLinearMap.snd ℝ F ℂ) -
+        (fderiv ℝ (fun z : F ↦ ‖z‖ ^ 2) p.1).comp (ContinuousLinearMap.fst ℝ F ℂ)) p := by
+    unfold siegelHeight
+    exact (imCLM.hasFDerivAt.comp p hasFDerivAt_snd).sub
+      (((contDiff_norm_sq ℂ (n := 1)).differentiable one_ne_zero p.1).hasFDerivAt.comp p
+        hasFDerivAt_fst)
+  -- Split off the complex-linear extension of the differential of `‖·‖²` at `u`.
+  have hn := extendRCLike_fderiv_norm_sq p.1 x.1
+  rw [StrongDual.extendRCLike_apply, RCLike.I_to_complex] at hn ⊢
+  rw [h.fderiv]
+  simp only [sub_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_snd', ContinuousLinearMap.coe_fst', Prod.smul_snd, Prod.smul_fst,
+    imCLM_apply, smul_eq_mul, mul_im, I_re, I_im, ← hn]
+  push_cast
+  linear_combination (-I) * re_add_im x.2 + (x.2.im : ℂ) * I_sq
+
+/-- **The Levi form of the height function** is minus the inner product of the `F`-components:
+`Im v` is pluriharmonic and the Levi form of `‖u‖²` is the inner product. -/
+theorem leviForm_siegelHeight_apply (p x y : F × ℂ) :
+    leviForm siegelHeight p x y = -inner ℂ x.1 y.1 := by
+  have hre : ContDiffAt ℂ 2 (fun p : F × ℂ ↦ -I * p.2) p :=
+    contDiffAt_const.mul contDiffAt_snd
+  have hre' : ContDiffAt ℝ 2 (fun p : F × ℂ ↦ (-I * p.2).re) p :=
+    reCLM.contDiff.contDiffAt.comp p (hre.restrict_scalars ℝ)
+  have hnorm : ContDiffAt ℝ 2 (-fun p : F × ℂ ↦ ‖p.1‖ ^ 2) p :=
+    ((contDiff_norm_sq ℂ).comp contDiff_fst).contDiffAt.neg
+  have hsplit : (siegelHeight : F × ℂ → ℝ) =
+      (fun p : F × ℂ ↦ (-I * p.2).re) + -fun p : F × ℂ ↦ ‖p.1‖ ^ 2 := by
+    ext p
+    simp [siegelHeight_def, sub_eq_add_neg]
+  have hfst : leviForm (fun p : F × ℂ ↦ ‖p.1‖ ^ 2) p x y = inner ℂ x.1 y.1 := by
+    simpa using leviForm_norm_sq_comp_apply (ContinuousLinearMap.fst ℂ F ℂ) p x y
+  rw [hsplit, leviForm_add hre' hnorm, leviForm_re_eq_zero hre, leviForm_neg]
+  simp [hfst]
+
+/-- **The Levi form of `-log ρ`** on the Siegel domain: at a point `p = (u, v)` with `ρ(p) > 0`,
+`L(x, y) = ⟪a, a'⟫ / ρ + conj (i s + 2 ⟪u, a⟫) (i s' + 2 ⟪u, a'⟫) / (4 ρ²)` for
+`x = (a, s)` and `y = (a', s')`. For `F = 0`, where the Siegel domain is the upper half-plane,
+this is `conj s s' / (4 (Im v)²)`: the Riemannian metric `2 Re L(x, x)` of `i ∂\bar∂ (-log ρ)` is
+`(dx² + dy²) / (2 y²)`, half of the Poincaré metric. -/
+theorem leviForm_neg_log_siegelHeight_apply {p : F × ℂ} (hp : 0 < siegelHeight p)
+    (x y : F × ℂ) :
+    leviForm (fun p ↦ -Real.log (siegelHeight p)) p x y =
+      inner ℂ x.1 y.1 / (siegelHeight p : ℂ) +
+        conj (I * x.2 + 2 * inner ℂ p.1 x.1) * (I * y.2 + 2 * inner ℂ p.1 y.1) /
+          (4 * (siegelHeight p : ℂ) ^ 2) := by
+  set ρ := siegelHeight p
+  have hφ : HasDerivAt (fun t : ℝ ↦ -Real.log t) (-ρ⁻¹) ρ := (Real.hasDerivAt_log hp.ne').neg
+  have hφ₂ : iteratedDeriv 2 (fun t : ℝ ↦ -Real.log t) ρ = (ρ ^ 2)⁻¹ := by
+    simpa using Real.iteratedDeriv_neg_log one_le_two ρ
+  have h := leviForm_scalar_comp_apply (f := siegelHeight) (x := p)
+    (Real.contDiffAt_log.2 hp.ne').neg contDiff_siegelHeight.contDiffAt x y
+  simp only [Function.comp_def] at h
+  rw [h, hφ.deriv, hφ₂, leviForm_siegelHeight_apply, extendRCLike_fderiv_siegelHeight,
+    extendRCLike_fderiv_siegelHeight, map_neg]
+  push_cast
+  ring
+
+/-- **The Cayley transform pulls back the Kähler form of the Siegel domain to that of the ball.**
+For a complex inner product space `F` and `w` in the open unit ball of `WithLp 2 (F × ℂ)`, the Levi
+form of `-log ρ` at `C(w)`, evaluated on the images of `v` and `v'` under the derivative of `C` at
+`w`, is the Levi form of `-log (1 - ‖z‖²)` at `w` evaluated on `v` and `v'`. The two potentials
+differ by the pluriharmonic function `log ‖1 - wₙ‖²`. -/
+theorem leviForm_neg_log_siegelHeight_siegelCayley {w : WithLp 2 (F × ℂ)} (hw : ‖w‖ < 1)
+    (v v' : WithLp 2 (F × ℂ)) :
+    leviForm (fun p ↦ -Real.log (siegelHeight p)) (siegelCayley w)
+        (fderiv ℂ siegelCayley w v) (fderiv ℂ siegelCayley w v') =
+      leviForm (fun z ↦ -Real.log (1 - ‖z‖ ^ 2)) w v v' := by
+  have hsrc : w ∈ siegelCayley.source :=
+    ball_subset_siegelCayley_source (mem_ball_zero_iff.2 hw)
+  have hpos : 0 < 1 - ‖w‖ ^ 2 := by nlinarith [norm_nonneg w]
+  have hn : 1 - w.snd ≠ 0 := sub_ne_zero_of_ne (mem_siegelCayley_source.1 hsrc).symm
+  have hρ : 0 < siegelHeight (siegelCayley w) := by
+    rw [siegelHeight_siegelCayley]
+    positivity
+  have hsnd : ContDiffAt ℂ 2 (fun z : WithLp 2 (F × ℂ) ↦ 1 - z.snd) w :=
+    contDiffAt_const.sub (sndL 2 ℂ F ℂ).contDiff.contDiffAt
+  have hpot : ContDiffAt ℝ 2 (fun z : WithLp 2 (F × ℂ) ↦ -Real.log (1 - ‖z‖ ^ 2)) w :=
+    contDiffAt_neg_log_one_sub_norm_sq ℂ contDiffAt_id hw
+  -- On the ball, the pulled-back potential is the potential plus `log ‖1 - zₙ‖²`.
+  have heq : (fun p ↦ -Real.log (siegelHeight p)) ∘ siegelCayley =ᶠ[𝓝 w]
+      (fun z : WithLp 2 (F × ℂ) ↦ -Real.log (1 - ‖z‖ ^ 2)) +
+        fun z ↦ Real.log (‖1 - z.snd‖ ^ 2) := by
+    filter_upwards [isOpen_ball.mem_nhds (mem_ball_zero_iff.2 hw)] with z hz
+    have hz' : 0 < 1 - ‖z‖ ^ 2 := by nlinarith [norm_nonneg z, mem_ball_zero_iff.1 hz]
+    have hzn : 1 - z.snd ≠ 0 := sub_ne_zero_of_ne
+      (mem_siegelCayley_source.1 (ball_subset_siegelCayley_source hz)).symm
+    rw [Function.comp_apply, siegelHeight_siegelCayley,
+      Real.log_div hz'.ne' (pow_ne_zero 2 (norm_ne_zero_iff.2 hzn)), Pi.add_apply]
+    ring
+  exact leviForm_comp_apply_of_eventuallyEq_add_log_norm_sq
+    ((contDiff_siegelHeight.contDiffAt).log hρ.ne').neg (contDiffAt_siegelCayley hsrc) hpot
+    hsnd hn heq v v'
+
+end InnerProductSpace
 
 end TauCeti

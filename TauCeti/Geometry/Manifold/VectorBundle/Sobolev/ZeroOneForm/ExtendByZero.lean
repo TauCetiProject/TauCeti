@@ -36,6 +36,8 @@ for instance to bound the covector field representing it in that chart.
 
 ## Main results
 
+* `TauCeti.chartValueL_zeroOnePartSobolevL_contMDiffSMulL_ae`: a smooth cutoff followed by
+  projection acts pointwise on chart values.
 * `TauCeti.sum_zeroOnePartSobolevL_contMDiffSMulL_eq_self`: a `(0,1)`-form is the sum of the
   `(0,1)`-projections of its products with a partition of unity.
 * `TauCeti.zeroOnePartSobolevL_mem_aeZeroOff`: the `(0,1)`-projection preserves vanishing off a
@@ -85,6 +87,20 @@ theorem zeroOnePartSobolevL_mem_aeZeroOff {L : Set M} {w : SobolevSection A.tang
       aeZeroOff A.tangentHom μ p k L := mem_aeZeroOff.2 fun i ↦ by
   filter_upwards [mem_aeZeroOff.1 hw i, chartValueL_zeroOnePartSobolevL_ae w i] with y hy hz hL
   rw [hz, hy hL, map_zero]
+
+/-- The chart values of the `(0,1)`-projection of a smooth multiple `χ • w` are obtained by
+multiplying the chart values of `w` by the chart reading of `χ` and projecting pointwise. -/
+theorem chartValueL_zeroOnePartSobolevL_contMDiffSMulL_ae {χ : M → ℝ}
+    (hχ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) ∞ χ) (w : SobolevSection A.tangentHom μ p k) (i : Fin A.n) :
+    A.tangentHom.sectionChartData.chartValueL μ p k i
+        (zeroOnePartSobolevL A μ p k (contMDiffSMulL A.tangentHom μ p k hχ w))
+      =ᵐ[μ.restrict (A.tangentHom.sectionChartData.image i)] fun y ↦
+        complexAntilinearPartL (χ ((A.chart i).symm y) •
+          A.tangentHom.sectionChartData.chartValueL μ p k i w y) := by
+  refine (chartValueL_zeroOnePartSobolevL_ae (contMDiffSMulL A.tangentHom μ p k hχ w) i).trans ?_
+  apply (A.ae_image_tangentHom_iff μ i).2
+  filter_upwards [(A.image_tangentHom i).symm ▸ chartValueL_contMDiffSMulL_ae hχ w i] with y hy
+  rw [hy, FiniteBundleAtlas.chart_tangentHom]
 
 /-- **Localizing `(0,1)`-forms.** If the smooth functions `χᵢ` sum to `1`, every `(0,1)`-form `w` is
 the sum of the `(0,1)`-projections of the one-forms `χᵢ w`. -/

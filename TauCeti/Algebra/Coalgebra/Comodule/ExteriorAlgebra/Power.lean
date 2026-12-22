@@ -177,19 +177,20 @@ theorem baseChange_subtype_endOfPoint_ιMulti (n : ℕ) (g : H →ₐ[R] A)
     _root_.exteriorPower.ιMulti_apply_coe] at hsub
   have ht (x : ExteriorAlgebra R M) : a ⊗ₜ[R] x = a • (1 ⊗ₜ[R] x) := by
     simp [TensorProduct.smul_tmul', smul_eq_mul]
-  rw [hsub, ← exteriorAlgebraEndOfPoint_apply, ht, map_smul]
+  rw [hsub, ← (isRightComoduleAlgebra_exteriorAlgebra R H M).endOfPointAlgHom_apply, ht, map_smul]
   congr 1
   have hι (m : M) :
-      exteriorAlgebraEndOfPoint g (1 ⊗ₜ[R] ExteriorAlgebra.ι R m) =
+      (isRightComoduleAlgebra_exteriorAlgebra R H M).endOfPointAlgHom g
+          (1 ⊗ₜ[R] ExteriorAlgebra.ι R m) =
         (ExteriorAlgebra.ι R).baseChange A (endOfPoint M g (1 ⊗ₜ[R] m)) := by
     have h := LinearMap.congr_fun
       (baseChange_comp_endOfPoint (Hom.exteriorAlgebraι R H M) g) (1 ⊗ₜ[R] m)
     simpa only [LinearMap.comp_apply, Hom.exteriorAlgebraι_toLinearMap,
-      LinearMap.baseChange_tmul, exteriorAlgebraEndOfPoint_apply] using h.symm
+      LinearMap.baseChange_tmul, IsRightComoduleAlgebra.endOfPointAlgHom_apply] using h.symm
   rw [ExteriorAlgebra.ιMulti_apply]
   -- `includeRight` is the multiplicative map `x ↦ 1 ⊗ x`.
   have hprod := map_list_prod
-    ((exteriorAlgebraEndOfPoint (M := M) g).restrictScalars R |>.comp
+    (((isRightComoduleAlgebra_exteriorAlgebra R H M).endOfPointAlgHom g).restrictScalars R |>.comp
       (Algebra.TensorProduct.includeRight (R := R) (A := A)))
     (List.ofFn fun i ↦ ExteriorAlgebra.ι R (v i))
   simpa only [AlgHom.comp_apply, AlgHom.restrictScalars_apply,

@@ -24,9 +24,12 @@ This is the local map predicate used by `TauCeti.PLPregroupoid` and `TauCeti.PLG
 in `TauCeti.Geometry.Manifold.PLGroupoid`.
 
 The image simplices give the polyhedral cover, and affine interpolation on their vertices
-gives the inverse formulas. The ambient target is finite dimensional; the source may be
-any topological real vector space. The simplices and their images may have positive
-codimension or be empty. No intersection condition between the simplices is needed.
+gives the inverse formulas. The hypothesis on the image vertices holds whenever `f` is injective
+(for instance, has a left inverse) on an affinely independent simplex
+(`AffineIndependent.image_of_injOn`). The
+ambient target is finite dimensional; the source may be any topological real vector space. The
+simplices and their images may have positive codimension or be empty. No intersection condition
+between the simplices is needed.
 
 Reference: Rourke--Sanderson, *Introduction to Piecewise-Linear Topology*, Chapters 1--2.
 -/

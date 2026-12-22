@@ -65,7 +65,7 @@ private def reachAddCon (M : Set (ι → ℤ)) : AddCon (ι →₀ ℕ) where
     have key {x y : ι → ℕ} (h : Relation.ReflTransGen M.IsMoveStep x y) (w : ι → ℕ) :
         Relation.ReflTransGen M.IsMoveStep (x + w) (y + w) :=
       h.lift (· + w) fun _ _ hs => hs.add_right w
-    rw [Finsupp.coe_add, Finsupp.coe_add]
+    rw [FunLike.coe_add, FunLike.coe_add]
     exact (key h u').trans (by simpa only [add_comm (v : ι → ℕ)] using key h' v)
 
 /-- Two exponents are related by `reachAddCon M` exactly when they are joined by steps of `M`. -/

@@ -18,39 +18,34 @@ any commutative ring the signed sum
 `∑_{σ} sgn(σ) e_{σt} = 0`
 
 over the permutations `σ` supported in a set `X` whose labels cannot be spread over the rows
-available to them vanishes. As it stands this full sum does not rewrite `e_t`: the permutations
-that lie in the column group of `t` contribute further copies of `e_t` rather than of anything
-else, so isolating the identity term rewrites `e_t` in terms of itself. The unscaled integral
-relation in `TauCeti.YoungTableau.polytabloid_eq_neg_sum_garnirShuffleTerm` resolves this by
-summing over cosets. This file instead repackages the full sum over `ℚ`: **`e_t` is a rational
-combination of the polytabloids `e_{σt}` of those `σ` that do not preserve the columns of `t`**.
-Iterating this step shows that **every polytabloid is a rational combination of the
-polytabloids of the standard tableaux of the same shape**, which is what makes the standard
-polytabloids span the Specht module.
+available to them vanishes. The unscaled shuffle relation gives a rewriting step over the same
+ring: **`e_t` lies in the span of the polytabloids `e_{σt}` for those `σ` that do not preserve
+the columns of `t`**. Iterating this step and correcting column inversions shows that **the
+standard polytabloids span the Specht module over any commutative ring**.
 
 ## Splitting the relation
 
-The whole content is that the terms of the relation indexed by the column group of `t` are all
-equal to `e_t` on the nose.  A column permutation `q` scales the polytabloid by its sign
+A column permutation `q` scales the polytabloid by its sign
 (`TauCeti.YoungTableau.polytabloid_relabel_of_mem_colSubgroup`), so its term
 `sgn(q) e_{qt} = sgn(q)² e_t` is `e_t`.  Splitting the sum accordingly gives
 
 `N · e_t + ∑_{σ ∉ colSubgroup t} sgn(σ) e_{σt} = 0`,
 
-where `N` counts the permutations supported in `X` that preserve the columns of `t`.  This identity
-holds over any commutative ring: it retains the multiplicity `N` and sums over all noninternal
-permutations, not over coset representatives.  Since the identity permutation is internal, `N` is
-positive.  Over `ℚ` we can therefore divide by `N` to express `e_t` as `-1/N` times the second sum.
+where `N` counts the permutations supported in `X` that preserve the columns of `t`.  This
+multiplicity can vanish in the coefficient ring. The unscaled relation
+`TauCeti.YoungTableau.polytabloid_eq_neg_sum_garnirShuffleTerm` instead counts each coset once.
+The identity coset contributes `e_t`, and every other coset contributes a signed relabeling by
+a permutation outside the column group.
 
 ## Which permutations are internal
 
 For the Garnir set `X` of `t` at a cell `(i, j)` -- the labels of `t` in column `j` from row `i`
 down together with those in column `j + 1` from row `i` up -- the internal permutations are
 exactly the ones preserving the column-`j` half `TauCeti.YoungTableau.garnirSetLeft`, by
-`TauCeti.YoungTableau.mem_colSubgroup_iff_image_garnirSetLeft_eq` of Garnir's file.  The
-straightening step therefore rewrites `e_t` in terms of the polytabloids of the tableaux obtained
-by genuinely exchanging labels between the two columns, which is what makes it progress towards a
-standard tableau.
+`TauCeti.YoungTableau.mem_colSubgroup_iff_image_garnirSetLeft_eq`. Whenever `(i, j + 1) ∈ μ`,
+`TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_relabel_garnirSet` rewrites `e_t` using
+permutations that exchange labels between the two columns. To ensure progress, straightening
+uses this relation at an adjacent row descent after the columns are increasing.
 
 ## The straightening algorithm
 
@@ -74,14 +69,11 @@ allows the recursive hypotheses to concern the actual relabelings, before any so
 
 * `TauCeti.YoungTableau.card_nsmul_polytabloid_add_sum_sign_smul_polytabloid_relabel_eq_zero`: the
   Garnir relation with its column-group terms collected, **the Garnir element relation**.
-* `TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_relabel`: `e_t` lies in the span of the
-  polytabloids of the relabelings of `t` by permutations supported in `X` that leave the column
-  group.
-* `TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_relabel_garnirSet`: **the
-  straightening step**, the previous two combined at a Garnir set.
 * `TauCeti.YoungTableau.garnir_induction`: coefficient-free straightening induction on all tableaux.
 * `TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_standard`: **the straightening
-  algorithm**, every polytabloid is a rational combination of the standard ones.
+  algorithm**, every polytabloid lies in the span of the standard ones over any commutative ring.
+* `TauCeti.spechtSubrepresentation_eq_span_standard`: the standard polytabloids span the Specht
+  module over any commutative ring.
 
 ## References
 
@@ -127,54 +119,6 @@ theorem card_nsmul_polytabloid_add_sum_sign_smul_polytabloid_relabel_eq_zero
   rw [← Finset.sum_const]
   exact Finset.sum_congr rfl fun _ hσ =>
     (sign_smul_polytabloid_relabel_of_mem_colSubgroup (Finset.mem_filter.mp hσ).2.2).symm
-
-/-- **The straightening step, in the abstract.**  Under the hypotheses of the Garnir relation, the
-polytabloid of `t` lies in the rational span of the polytabloids of the relabelings `σt` for the
-permutations `σ` that are supported in `X` and do **not** preserve the columns of `t`.
-
-Here the positive number of internal permutations is invertible in `ℚ`, so we can cancel it in
-`TauCeti.YoungTableau.card_nsmul_polytabloid_add_sum_sign_smul_polytabloid_relabel_eq_zero`. -/
-theorem polytabloid_mem_span_polytabloid_relabel (t : YoungTableau μ) {X : Finset (Fin μ.card)}
-    {r : ℕ} (hX : ∀ k ∈ X, μ.colLen (colIndex t k) ≤ r) (hcard : r < X.card) :
-    polytabloid (R := ℚ) t ∈ Submodule.span ℚ
-      ((fun σ => polytabloid (R := ℚ) (relabel σ t)) ''
-        {σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ X, σ k = k) ∧ σ ∉ colSubgroup t}) := by
-  have hpos : 0 < ({σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ X, σ k = k) ∧ σ ∈ colSubgroup t} :
-      Finset (Equiv.Perm (Fin μ.card))).card :=
-    Finset.card_pos.mpr ⟨1, by simp⟩
-  have hne : (({σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ X, σ k = k) ∧ σ ∈ colSubgroup t} :
-      Finset (Equiv.Perm (Fin μ.card))).card : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hpos.ne'
-  refine (Submodule.smul_mem_iff _ hne).mp ?_
-  rw [Nat.cast_smul_eq_nsmul, eq_neg_of_add_eq_zero_left
-    (card_nsmul_polytabloid_add_sum_sign_smul_polytabloid_relabel_eq_zero (R := ℚ) t hX hcard)]
-  refine neg_mem (Submodule.sum_mem _ fun σ hσ => Submodule.smul_mem _ _ ?_)
-  exact Submodule.subset_span ⟨σ, (Finset.mem_filter.mp hσ).2, rfl⟩
-
-/-! ## The straightening step at a Garnir set -/
-
-/-- **The straightening step.**  As soon as `(i, j + 1)` is a cell of `μ`, the polytabloid of `t`
-lies in the rational span of the polytabloids of the relabelings `σt` by the permutations `σ` that
-are supported in the Garnir set of `t` at `(i, j)` and move a label between its two halves, that
-is between columns `j` and `j + 1`.
-
-Applied at a cell where the rows of `t` fail to increase, this is the rewriting the straightening
-algorithm performs on the way to the standard basis of the Specht module. -/
-theorem polytabloid_mem_span_polytabloid_relabel_garnirSet (t : YoungTableau μ) {i j : ℕ}
-    (h : (i, j + 1) ∈ μ) :
-    polytabloid (R := ℚ) t ∈ Submodule.span ℚ
-      ((fun σ => polytabloid (R := ℚ) (relabel σ t)) ''
-        {σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ garnirSet t i j, σ k = k) ∧
-          (garnirSetLeft t i j).image σ ≠ garnirSetLeft t i j}) := by
-  have hindex : {σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ garnirSet t i j, σ k = k) ∧
-        σ ∉ colSubgroup t} =
-      {σ : Equiv.Perm (Fin μ.card) | (∀ k ∉ garnirSet t i j, σ k = k) ∧
-        (garnirSetLeft t i j).image σ ≠ garnirSetLeft t i j} := by
-    ext σ
-    exact and_congr_right fun hσ => not_congr (mem_colSubgroup_iff_image_garnirSetLeft_eq hσ)
-  rw [← hindex]
-  exact polytabloid_mem_span_polytabloid_relabel t
-    (fun _ hk => colLen_colIndex_le_colLen_of_mem_garnirSet hk)
-    (by rw [card_garnirSet t h]; exact Nat.lt_succ_self _)
 
 /-! ## Coefficient-free straightening induction -/
 
@@ -277,22 +221,39 @@ theorem garnir_induction {P : YoungTableau μ → Prop}
         apply rowStandardize_transpose_relabel_eq_iff.mp
         rw [heq, h, hu, rowStandardize_toTableau]
 
-/-- **The straightening algorithm**: every polytabloid is a rational combination of the
-polytabloids of the standard tableaux of the same shape. -/
-theorem polytabloid_mem_span_polytabloid_standard (t : YoungTableau μ) :
-    polytabloid (R := ℚ) t ∈ Submodule.span ℚ
-      (Set.range fun T : StandardYoungTableau μ => polytabloid (R := ℚ) T.toTableau) := by
+/-- **The straightening algorithm**: over any commutative ring, every polytabloid lies in the
+span of the polytabloids of the standard tableaux of the same shape. -/
+theorem polytabloid_mem_span_polytabloid_standard {R : Type*} [CommRing R] (t : YoungTableau μ) :
+    polytabloid (R := R) t ∈ Submodule.span R
+      (Set.range fun T : StandardYoungTableau μ => polytabloid (R := R) T.toTableau) := by
   induction t using garnir_induction with
   | hstd T => exact Submodule.subset_span ⟨T, rfl⟩
-  | hswap t a b hab hc _ ih =>
-    rw [polytabloid_relabel_of_mem_colSubgroup (swap_mem_colSubgroup hc),
-      Equiv.Perm.sign_swap hab.ne] at ih
-    simpa using neg_mem ih
+  | hswap t a b _ hc _ ih =>
+    rw [← sign_smul_polytabloid_relabel_of_mem_colSubgroup (R := R) (swap_mem_colSubgroup hc)]
+    exact Submodule.smul_mem _ _ ih
   | hgarnir t _ i j hc _ ih =>
-    refine (Submodule.span_le.mpr ?_) (polytabloid_mem_span_polytabloid_relabel_garnirSet t hc)
-    rintro _ ⟨σ, ⟨hfix, himg⟩, rfl⟩
-    exact ih σ hfix (mt (mem_colSubgroup_iff_image_garnirSetLeft_eq hfix).mp himg)
+    refine (Submodule.span_le.mpr ?_)
+      (polytabloid_mem_span_polytabloid_relabel_garnirSet (R := R) t hc)
+    rintro _ ⟨σ, ⟨hfix, hcol⟩, rfl⟩
+    exact ih σ hfix hcol
 
 end YoungTableau
+
+open YoungTableau
+
+/-- **The standard polytabloids span the Specht module.**  The polytabloids span `S^μ` by
+definition, and every one of them is a combination of the standard ones by
+`TauCeti.YoungTableau.polytabloid_mem_span_polytabloid_standard`. -/
+theorem spechtSubrepresentation_eq_span_standard {R : Type*} [CommRing R] (μ : YoungDiagram) :
+    (spechtSubrepresentation (R := R) μ).toSubmodule =
+      Submodule.span R (Set.range fun T : StandardYoungTableau μ ↦
+        polytabloid (R := R) T.toTableau) := by
+  rw [spechtSubrepresentation_toSubmodule]
+  refine Submodule.span_eq_span ?_ ?_
+  · rintro _ ⟨t, rfl⟩
+    exact polytabloid_mem_span_polytabloid_standard (R := R) t
+  · rintro _ ⟨T, rfl⟩
+    rw [← spechtSubrepresentation_toSubmodule]
+    exact polytabloid_mem_spechtSubrepresentation (R := R) T.toTableau
 
 end TauCeti

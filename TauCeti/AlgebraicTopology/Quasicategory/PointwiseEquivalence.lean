@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.OuterHorn.Parametrized
+public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.NatTrans
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeaklyContractible
 
 /-!
@@ -18,7 +19,9 @@ and its component at a vertex `x` of `K` is its image under evaluation at `x`
 exactly when all of its components are equivalences of `C`. This is the input for treating
 natural transformations with invertible components as equivalences of functors, as needed for
 mapping spaces of functor quasicategories and for the comparison of categorical equivalences with
-fully faithful and essentially surjective maps.
+fully faithful and essentially surjective maps. In particular, the edge of `Fun(N A, X)` induced
+by a natural transformation of functors `A ⥤ B` and a map `N B ⟶ X` is an equivalence exactly when
+the map sends the components of the natural transformation to equivalences.
 
 The proof uses Joyal's characterization of equivalences by special outer horns
 (`SSet.Edge.isEquivalence_iff_hornFilling_zero`): a horn `Λ[m + 2, 0] ⟶ Fun(K, C)` with initial
@@ -31,6 +34,9 @@ initial edge, by the parametrized form of Joyal's theorem
 
 * `SSet.Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt`: an edge of `Fun(K, C)` is an
   equivalence exactly when its components at all vertices of `K` are.
+* `CategoryTheory.NatTrans.isEquivalence_ihomEdgeEquiv_symm_nerveHomotopy_postcomp_iff`: the edge
+  of `Fun(N A, X)` induced by a natural transformation `θ` and a map `L : N B ⟶ X` is an
+  equivalence exactly when `L` sends every component of `θ` to an equivalence.
 
 ## References
 
@@ -40,7 +46,7 @@ initial edge, by the parametrized form of Joyal's theorem
 
 public section
 
-universe u
+universe v u
 
 open CategoryTheory MonoidalCategory MonoidalClosed Limits Simplicial
 
@@ -65,9 +71,36 @@ theorem isEquivalence_iff_forall_isEquivalence_map_evalAt [Quasicategory C] {K :
     (initial.hom_ext _ _) fun x ↦ (isEquivalence_iff_of_edge_eq (e := Edge.mk' _)
       (e' := α.map (evalAt x C)) (by
         rw [ihomObj₀Equiv_ihomSwapEquiv_app]; exact congrArg ((evalAt x C).app _) hσ₀)).2 (h x)
-  refine ⟨ihomSwapEquiv _ _ _ l, ?_⟩
-  rw [← ihomSwapEquiv_comp_pre_app, hl, ← ihomSwapEquiv_symm, Equiv.symm_apply_apply]
+  exact ⟨ihomSwapEquiv _ _ _ l,
+    (comp_ihomSwapEquiv_eq_of_comp_pre Λ[m + 2, 0].ι (g := σ₀) hl).symm⟩
 
 end Edge
 
 end SSet
+
+namespace CategoryTheory.NatTrans
+
+open SSet
+
+variable {A B : Type u} [Category.{v} A] [Category.{v} B] {F G : A ⥤ B}
+
+/-- The edge of the functor quasicategory `Fun(N A, X)` from `nerveMap F ≫ L` to `nerveMap G ≫ L`
+induced by a natural transformation `θ : F ⟶ G` and a map `L : N B ⟶ X` to a quasicategory is an
+equivalence exactly when `L` sends every component of `θ` to an equivalence of `X`. -/
+theorem isEquivalence_ihomEdgeEquiv_symm_nerveHomotopy_postcomp_iff (θ : F ⟶ G)
+    {X : SSet.{max u v}} [Quasicategory X] (L : nerve B ⟶ X) :
+    ((ihomEdgeEquiv _ _).symm (θ.nerveHomotopy.postcomp L)).IsEquivalence ↔
+      ∀ a, ((nerve.edgeMk (θ.app a)).map L).IsEquivalence := by
+  -- The component at a vertex `x` is the image under `L` of the vertical edge over `x`.
+  have hx (x : (nerve A) _⦋0⦌) :
+      (((ihomEdgeEquiv _ _).symm (θ.nerveHomotopy.postcomp L)).map (evalAt x X)).edge =
+        L.app _ (θ.nerveHomotopy.h.app _ (verticalEdge x)) := by
+    rw [ihomEdgeEquiv_symm_map_evalAt_edge, Homotopy.postcomp_h, ← yonedaEquiv_lift_const_id]
+    -- `yonedaEquiv_comp`, twice, which holds by `rfl`.
+    rfl
+  rw [Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt]
+  refine (nerveEquiv.symm.forall_congr fun a ↦ Edge.isEquivalence_iff_of_edge_eq ?_).symm
+  exact (Edge.map_edge _ _).trans
+    ((congrArg (L.app _) (nerveHomotopy_h_app_verticalEdge θ a)).symm.trans (hx _).symm)
+
+end CategoryTheory.NatTrans

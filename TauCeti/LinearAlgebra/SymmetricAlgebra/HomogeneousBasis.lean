@@ -49,7 +49,7 @@ theorem wordFiltration_eq_span_basis_image (hc : ∀ i, c i ∈ homogeneousSubmo
     by_contra hik
     refine Finsupp.mem_support_iff.mp hi ?_
     rw [← c.repr_decompose_apply_of_mem hc x i,
-      coe_decompose_eq_zero_of_mem_wordFiltration (not_le.mp hik) hx, map_zero, Finsupp.zero_apply]
+      coe_decompose_eq_zero_of_mem_wordFiltration (not_le.mp hik) hx, map_zero, zero_apply]
   · rintro _ ⟨i, hi, rfl⟩
     exact wordFiltration_mono _ hi (range_pow_le_wordFiltration _ _ (hc i))
 

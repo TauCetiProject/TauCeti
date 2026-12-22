@@ -240,7 +240,7 @@ theorem eventually_signedContinuationMap_eq_id_of_finrank_eq_one {f : M → ℝ}
     𝔬 𝔬 oM] with a ha
   filter_upwards [ha] with b hb
   refine Finsupp.lhom_ext fun p c ↦ Finsupp.ext fun q ↦ ?_
-  have hcoeff : morseContinuationCoeff f f V p q = if p = q then 1 else 0 := by
+  have hcoeff : morseContinuationCoeff f f V p q = if q = p then 1 else 0 := by
     have h := congrArg (fun L ↦ L (Finsupp.single p 1) q) hid
     simpa [Finsupp.single_apply] using h
   rw [IsAdaptedPseudoGradient.signedContinuationMap_single_apply, hb p q, hcoeff,

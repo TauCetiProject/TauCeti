@@ -21,9 +21,8 @@ binomial coefficient `(rank_𝔭 M).choose n`. If `M` is moreover projective, so
 of `M` at every prime.
 
 If `M` is finite projective of constant rank `d`, its top exterior power `⋀[R]^d M`, the
-determinant of `M`, is therefore an invertible module, and an endomorphism `f` of `M` acts on it
-by its determinant: `⋀^d f = projectiveDet f • id`. This is the determinant used for norms of
-invertible modules along finite projective algebras.
+determinant of `M`, is therefore an invertible module. This is the determinant used for norms
+of invertible modules along finite projective algebras.
 
 ## Main results
 
@@ -35,8 +34,6 @@ invertible modules along finite projective algebras.
   module of constant rank is invertible.
 * `exteriorPower.invertible_of_invertible_of_rankAtStalk_eq`: the same holds for an invertible
   module over a finite projective algebra of constant rank.
-* `exteriorPower.map_eq_projectiveDet_smul_id`: an endomorphism acts on the top exterior power by
-  multiplication by its determinant.
 
 ## References
 
@@ -90,29 +87,5 @@ theorem invertible_of_invertible_of_rankAtStalk_eq {S : Type*} [CommRing S] [Alg
   have : Module.Projective R M := .trans R S M
   invertible_of_rankAtStalk_eq fun p ↦ by
     rw [Module.Invertible.rankAtStalk_eq_rankAtStalk_algebra (S := S), hd]
-
-/-- An endomorphism `f` of a finite projective module of constant rank `d` acts on the top exterior
-power `⋀[R]^d M` by multiplication by its determinant `LinearMap.projectiveDet f`. -/
-theorem map_eq_projectiveDet_smul_id [Module.Finite R M] [Module.Projective R M] {d : ℕ}
-    (hd : ∀ p, rankAtStalk (R := R) M p = d) (f : Module.End R M) :
-    map d f = LinearMap.projectiveDet f • LinearMap.id := by
-  refine LinearMap.ext fun x ↦ Module.eq_of_localization_maximal
-    (fun P _ ↦ Localization.AtPrime P ⊗[R] ⋀[R]^d M)
-    (fun P _ ↦ TensorProduct.mk R (Localization.AtPrime P) _ 1) _ _ fun P _ ↦ ?_
-  let A := Localization.AtPrime P
-  have : Module.Free A (A ⊗[R] M) := Module.free_of_flat_of_isLocalRing
-  have hfin : finrank A (A ⊗[R] M) = d := by
-    rw [← rankAtStalk_eq_finrank_tensorProduct (M := M) ⟨P, inferInstance⟩, hd]
-  -- Over the local ring `A`, the module `A ⊗[R] M` is free of rank `d`, where the claim is the
-  -- free case `LinearMap.map_exteriorPower_finrank_eq_det_smul`, transported to `A ⊗[R] ⋀^d M`.
-  let e := (baseChangeEquiv R M A d).symm
-  obtain ⟨y, hy⟩ := e.surjective (1 ⊗ₜ[R] x)
-  have key := LinearMap.map_exteriorPower_finrank_eq_det_smul (f.baseChange A)
-  subst hfin
-  have h := congr(e ($key y))
-  rw [TauCeti.exteriorPower.baseChangeEquiv_symm_map, hy, ← LinearMap.projectiveDet_eq_det,
-    LinearMap.projectiveDet_baseChange, LinearMap.smul_apply, LinearMap.id_apply, map_smul,
-    hy] at h
-  simpa [TensorProduct.smul_tmul', Algebra.smul_def] using h
 
 end exteriorPower

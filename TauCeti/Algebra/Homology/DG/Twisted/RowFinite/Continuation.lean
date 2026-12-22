@@ -316,7 +316,7 @@ theorem coefficientMap_single_apply (x : P) (α : M) (y : Q) :
     ν.coefficientMap (Finsupp.single x α) y = op (ν.ν x y) • α := by
   classical
   rw [coefficientMap_single]
-  simp only [Finsupp.sum_apply, Finsupp.single_apply, Finsupp.sum_ite_eq']
+  simp only [Finsupp.sum_apply, Finsupp.single_apply, Finsupp.sum_ite_eq]
   split_ifs with h
   · rfl
   · simp_all
@@ -410,7 +410,7 @@ theorem coefficientMap_mem_totalGrading {n : ℤ} {f : P →₀ M}
   rw [mem_rowFiniteTotalGrading_iff] at hf ⊢
   intro y
   rw [← Finsupp.sum_single f, Finsupp.sum, map_sum]
-  rw [Finset.sum_apply']
+  rw [_root_.sum_apply]
   simp only [coefficientMap_single_apply]
   refine Submodule.sum_mem _ fun x _ ↦ ?_
   have := op_smul_mem_of_mem_graded (ν.mem_graded x y) (hf x)
@@ -462,8 +462,8 @@ def toRowFinite (ν : ContinuationCocycle mP mQ) :
     apply (RowFiniteContinuationCocycle.continuation_iff _ (fun x y ↦ ν.mem_graded x y) x).mpr
     ext y
     simp only [Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_apply,
-      Finsupp.linearCombination_apply, Finsupp.sum_apply, Finsupp.add_apply,
-      Finsupp.smul_apply, smul_eq_mul, TwistingCocycle.toRowFinite_m]
+      Finsupp.linearCombination_apply, Finsupp.sum_apply, _root_.add_apply,
+      _root_.smul_apply, smul_eq_mul, TwistingCocycle.toRowFinite_m]
     rw [Finsupp.sum_fintype _ _ (by intro z; simp),
       Finsupp.sum_fintype _ _ (by intro z; simp)]
     simpa only [Finsupp.linearEquivFunOnFinite_symm_apply, TwistingCocycle.toRowFinite_m]
@@ -472,6 +472,21 @@ def toRowFinite (ν : ContinuationCocycle mP mQ) :
 @[simp]
 theorem toRowFinite_ν (ν : ContinuationCocycle mP mQ) (x : P) (y : Q) :
     ν.toRowFinite.ν x y = ν.ν x y := (rfl)
+
+section Coefficients
+
+variable {M : Type uM} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M] [IsScalarTower R Aᵐᵒᵖ M]
+
+/-- The coefficient map of the row-finite form of a continuation cocycle on finite sets is its
+continuation map, read on finitely supported coefficient vectors. -/
+@[simp]
+theorem coefficientMap_toRowFinite (ν : ContinuationCocycle mP mQ) (u : P →₀ M) :
+    ν.toRowFinite.coefficientMap u =
+      (Finsupp.linearEquivFunOnFinite R M Q).symm (continuationMap R M ν.ν u) :=
+  (Finsupp.linearEquivFunOnFinite R M Q).eq_symm_apply.mpr
+    (ν.toRowFinite.linearEquivFunOnFinite_coefficientMap u)
+
+end Coefficients
 
 end ContinuationCocycle
 

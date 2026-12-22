@@ -101,10 +101,10 @@ theorem nonempty_componentNormSet_iff [Finite G]
       obtain ⟨φ, hφH, hφg⟩ := hex
       refine ⟨φ * ψ₀, ?_, fun hle' ↦ hφg ?_⟩
       · refine MonoidHom.ext fun h ↦ ?_
-        rw [MonoidHom.comp_apply, Subgroup.coe_subtype, MonoidHom.mul_apply, hφH h h.property,
+        rw [MonoidHom.comp_apply, Subgroup.coe_subtype, mul_apply, hφH h h.property,
           one_mul, hψ₀'' h]
       · have h1 := MonoidHom.mem_ker.mp (hle' hgI)
-        rw [MonoidHom.mul_apply, MonoidHom.mem_ker.mp (hI hgI), mul_one] at h1
+        rw [mul_apply, MonoidHom.mem_ker.mp (hI hgI), mul_one] at h1
         exact h1
     · exact ⟨ψ₀, hψ₀', hI⟩
 

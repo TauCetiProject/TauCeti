@@ -72,8 +72,7 @@ variable {K : Type*} [Field K] [NumberField K]
 /-- The restriction of `χ.unitaryPart.idealCharacter` to integral ideals prime to the finite
 conductor of `χ.unitaryPart`. -/
 private def unitaryOnIntegralIdeals (χ : HeckeCharacter K) :
-    integralIdealsPrimeTo ⟨χ.unitaryPart.finiteConductor, χ.unitaryPart.finiteConductor_ne_bot, ∅⟩
-      →* ℂˣ :=
+    integralIdealsPrimeTo χ.unitaryPart.conductorModulus →* ℂˣ :=
   χ.unitaryPart.idealCharacter.comp (NumberFieldArithmetic.integralIdealsAwayHom K _)
 
 /-- **The primitive unitary ideal weight of a Hecke character** `χ`: the completely multiplicative
@@ -97,7 +96,7 @@ theorem unitaryIdealWeight_apply_prime (χ : HeckeCharacter K) (v : HeightOneSpe
     (hv : ¬ v.asIdeal ∣ χ.finiteConductor) (u : (v.adicCompletion K)ˣ)
     (hu : Valued.v (u : v.adicCompletion K) = WithZero.exp (-1)) :
     χ.unitaryIdealWeight.val v.asIdeal = χ.unitaryPart.finiteComponent v u := by
-  let 𝔣 : Modulus K := ⟨χ.unitaryPart.finiteConductor, χ.unitaryPart.finiteConductor_ne_bot, ∅⟩
+  let 𝔣 : Modulus K := χ.unitaryPart.conductorModulus
   have hv' : v ∉ 𝔣.support := (𝔣.mem_support_iff v).not.mpr (by simpa [𝔣] using hv)
   have hgood : Ideal.IsPrimeTo v.asIdeal 𝔣.support := Ideal.isPrimeTo_asIdeal_iff.mpr hv'
   rw [unitaryIdealWeight,

@@ -11,8 +11,10 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import Mathlib.Order.Prod.Lex.Basic
 import TauCeti.Analysis.Matrix.PrincipalMinorProd
 import TauCeti.Analysis.HeisenbergModel.Fock.ComplexLinearPart
+import TauCeti.Order.Preorder.Finite
 
 /-!
 # Holomorphic functions of a weight for `U(ε)`
@@ -50,7 +52,9 @@ the same condition as `New.IsKDominant` of the source.
 ## Main definitions
 
 * `TauCeti.DiscreteSeries.IsPosFirstOrder`, `TauCeti.DiscreteSeries.HasHolGap`: the sign
-  order and holomorphic gap conditions.
+  order and holomorphic gap conditions, together with
+  `TauCeti.DiscreteSeries.exists_isPosFirstOrder_of_injective` (existence of a positive-first
+  ordering reversing an injective map within each sign block).
 * `TauCeti.DiscreteSeries.IsHolOfWeight`: holomorphic functions of a weight, with
   `isHolOfWeight_iff` and `isHolOfWeight_one_iff`.
 * `TauCeti.DiscreteSeries.holMinors`, `TauCeti.DiscreteSeries.holMinorsPi`: quotients of
@@ -113,6 +117,28 @@ plus the positive-before-negative condition. -/
 theorem isPosFirstOrder_iff {ε : n → ℤˣ} {o : n → ℤ} :
     IsPosFirstOrder ε o ↔
       Function.Injective o ∧ ∀ i j : n, ε i = 1 → ε j = -1 → o i < o j := Iff.rfl
+
+omit [Fintype n] [DecidableEq n] [Fintype Φ] in
+/-- Every injective map `l : n → α` from a finite type into a linear order admits a positive-first
+ordering `o : n → ℤ` for `ε` that strictly reverses `l` within each sign block. -/
+theorem exists_isPosFirstOrder_of_injective {α : Type*} [Finite n] [LinearOrder α]
+    {ε : n → ℤˣ} {l : n → α} (hl : Function.Injective l) :
+    ∃ o : n → ℤ, IsPosFirstOrder ε o ∧ ∀ a b : n, ε a = ε b → (o a < o b ↔ l b < l a) := by
+  let f : n → ℕ ×ₗ αᵒᵈ := fun i ↦ toLex (if ε i = 1 then 0 else 1, OrderDual.toDual (l i))
+  obtain ⟨g, hg_inj, hg_lt⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt f
+  refine ⟨fun i ↦ (g i : ℤ), isPosFirstOrder_iff.mpr ⟨Nat.cast_injective.comp hg_inj, ?_⟩, ?_⟩
+  · intro a b ha hb
+    have hlt : f a < f b := Prod.Lex.toLex_lt_toLex.mpr <| Or.inl (by simp [ha, hb])
+    exact Int.ofNat_lt.mpr (hg_lt a b hlt)
+  · intro a b hε
+    have hback : ∀ x y : n, ε x = ε y → l y < l x → (g x : ℤ) < (g y : ℤ) := fun x y hxy hlt ↦
+      Int.ofNat_lt.mpr <| hg_lt x y <|
+        Prod.Lex.toLex_lt_toLex.mpr <| Or.inr ⟨by simp [hxy], hlt⟩
+    refine ⟨fun hlt ↦ ?_, hback a b hε⟩
+    rcases lt_trichotomy (l b) (l a) with h | heq | h
+    · exact h
+    · exact absurd (congrArg g (hl heq)) (Int.ofNat_lt.mp hlt).ne'
+    · exact absurd hlt (hback b a hε.symm h).asymm
 
 /-- A mixed-sign witness: on `Fin 2` with signs `![1, -1]`, the order `![0, 1]` is
 positive-first. -/

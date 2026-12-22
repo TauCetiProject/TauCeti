@@ -8,16 +8,18 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 import Mathlib.MeasureTheory.Integral.Bochner.Set
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
-# Continuity and differentiability of the `Lᵖ` classes of the slices of a family
+# Continuity, differentiability and integrals of the `Lᵖ` classes of the slices of a family
 
 Let `Φ : X → Y → E` be jointly continuous, with every slice `Φ w` vanishing outside one compact
 set `K ⊆ Y`. For a locally finite measure `ν` on `Y` and `1 ≤ p < ∞`, the `Lᵖ` classes of the
@@ -46,7 +48,14 @@ supplied: the classes of `z ↦ Φ' w z v` assemble into it
 (`MeasureTheory.Lp.exists_hasFDerivAt_of_ae_eq_of_hasFDerivAt`), in particular for the slices
 `Ξ (w, ·)` of a compactly supported `C¹` function on a product
 (`MeasureTheory.Lp.exists_hasFDerivAt_of_ae_eq_of_contDiff`): this is how the base derivatives of
-the normal slices of a compactly supported `C¹` family are read in `L²`.
+the normal slices of a compactly supported `C¹` family are read in `L²`. For `p < ∞` these
+derivatives are again classes of slices of a continuous compactly supported function, so the
+classes are `C¹` (`MeasureTheory.Lp.contDiff_of_ae_eq_of_contDiff`).
+
+For `p = 2` and s-finite measures, Fubini's theorem turns the squared `L²` norms of the slices of a
+function `F` on `X × Y` with `‖F‖²` integrable into an integrable function of the parameter whose
+integral is `∫ ‖F‖² d(μ × ν)` (`MeasureTheory.Lp.integrable_norm_sq_of_ae_eq`,
+`MeasureTheory.Lp.integral_norm_sq_eq_integral_prod_of_ae_eq`).
 -/
 
 public section
@@ -231,6 +240,57 @@ theorem Lp.exists_hasFDerivAt_of_ae_eq_of_contDiff [FiniteDimensional ℝ X] {Y 
     (fun w z hz ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hz ⟨(w, z), h, rfl⟩) hu w
   exact ⟨L, hL, fun v ↦ (hLv v).trans (.of_forall fun z ↦ by simp only [(hd w z).fderiv])⟩
 
+/-- **Slices of a compactly supported `C¹` function on a product are `C¹` in `Lᵖ`.** Let
+`Ξ : X × Y → E` be `C¹` with compact support, `X` finite-dimensional and `p < ∞`, and let
+`u w ∈ Lᵖ(Y, ν; E)` be the class of the slice `Ξ (w, ·)`. Then `u` is `C¹`: its derivative in a
+direction `v` is the class of `z ↦ ∂_w Ξ (w, z) v`
+(`MeasureTheory.Lp.exists_hasFDerivAt_of_ae_eq_of_contDiff`), the class of a slice of the
+continuous compactly supported function `(w, z) ↦ dΞ (w, z) (v, 0)`, so it is continuous in `w`. -/
+theorem Lp.contDiff_of_ae_eq_of_contDiff [FiniteDimensional ℝ X] {Y : Type*}
+    [NormedAddCommGroup Y] [NormedSpace ℝ Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
+    {ν : Measure Y} [IsLocallyFiniteMeasure ν] (hp : p ≠ ∞)
+    {Ξ : X × Y → E} (hΞ : ContDiff ℝ 1 Ξ) (hΞc : HasCompactSupport Ξ) {u : X → Lp E p ν}
+    (hu : ∀ w, u w =ᵐ[ν] fun z ↦ Ξ (w, z)) :
+    ContDiff ℝ 1 u := by
+  choose L hL hLv using Lp.exists_hasFDerivAt_of_ae_eq_of_contDiff hΞ hΞc hu
+  refine contDiff_one_iff_fderiv.2 ⟨fun w ↦ (hL w).differentiableAt, ?_⟩
+  rw [funext fun w ↦ (hL w).fderiv]
+  refine continuous_clm_apply.2 fun v ↦ Lp.continuous_of_ae_eq_of_continuous_uncurry hp
+    (Φ := fun w z ↦ fderiv ℝ Ξ (w, z) (v, 0))
+    ((hΞ.continuous_fderiv one_ne_zero).clm_apply continuous_const) (hΞc.image continuous_snd)
+    (fun w z hz ↦ ?_) fun w ↦ (hLv w v).trans (.of_forall fun z ↦ ?_)
+  · -- Off the support of `Ξ` its derivative vanishes.
+    rw [image_eq_zero_of_notMem_tsupport (fun h ↦ hz ⟨(w, z), tsupport_fderiv_subset ℝ h, rfl⟩),
+      zero_apply]
+  · simp [TauCeti.fderiv_slice_left ((hΞ.differentiable one_ne_zero) (w, z))]
+
 end Differentiable
+
+section Integral
+
+variable {X Y E : Type*} [MeasurableSpace X] [MeasurableSpace Y] [NormedAddCommGroup E]
+  {μ : Measure X} {ν : Measure Y} [SFinite μ] [SFinite ν]
+
+omit [SFinite μ] in
+/-- **The `L²` norms of the slices are square integrable.** If `u w ∈ L²(Y, ν; E)` is the class of
+the slice `F (w, ·)` of a function `F` on `X × Y` with `‖F‖²` integrable, then `w ↦ ‖u w‖²` is
+integrable. -/
+theorem Lp.integrable_norm_sq_of_ae_eq {F : X × Y → E}
+    (hF : Integrable (fun q ↦ ‖F q‖ ^ 2) (μ.prod ν)) {u : X → Lp E 2 ν}
+    (hu : ∀ w, u w =ᵐ[ν] fun z ↦ F (w, z)) :
+    Integrable (fun w ↦ ‖u w‖ ^ 2) μ :=
+  hF.integral_prod_left.congr (.of_forall fun w ↦ (Lp.norm_sq_eq_integral_of_ae_eq (hu w)).symm)
+
+/-- **The `L²` norms of the slices integrate to the `L²` norm of the family.** If
+`u w ∈ L²(Y, ν; E)` is the class of the slice `F (w, ·)` of a function `F` on `X × Y` with `‖F‖²`
+integrable, then `∫ ‖u w‖² dμ = ∫ ‖F‖² d(μ × ν)`. -/
+theorem Lp.integral_norm_sq_eq_integral_prod_of_ae_eq {F : X × Y → E}
+    (hF : Integrable (fun q ↦ ‖F q‖ ^ 2) (μ.prod ν)) {u : X → Lp E 2 ν}
+    (hu : ∀ w, u w =ᵐ[ν] fun z ↦ F (w, z)) :
+    ∫ w, ‖u w‖ ^ 2 ∂μ = ∫ q, ‖F q‖ ^ 2 ∂μ.prod ν := by
+  rw [integral_prod _ hF]
+  exact integral_congr_ae (.of_forall fun w ↦ Lp.norm_sq_eq_integral_of_ae_eq (hu w))
+
+end Integral
 
 end MeasureTheory

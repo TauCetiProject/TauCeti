@@ -8,8 +8,10 @@ module
 public import TauCeti.Combinatorics.Words.Lyndon.Basic
 public import TauCeti.RingTheory.Polynomial.Monic.Irreducible
 import Mathlib.RingTheory.IntegralDomain
+import Mathlib.RingTheory.LittleWedderburn
 import TauCeti.Combinatorics.Words.Lyndon.Count
 import TauCeti.FieldTheory.Finite.Irreducible.Count
+import TauCeti.Logic.Equiv.Basic
 
 /-!
 # Monic irreducible polynomials and Lyndon words
@@ -30,6 +32,8 @@ are `0` on an infinite set by convention: both values are `0`
 * `Polynomial.ncard_monicIrreduciblesOfDegree_eq_card_isLyndon`: over a finite domain `F`, the
   number of monic irreducible polynomials of degree `d` is the number of Lyndon words of length
   `d` on `Fin (Nat.card F)`. Over an infinite domain, the `Set.ncard` and `Nat.card` values agree.
+* `TauCeti.Polynomial.exists_equiv_monicIrreducible_isLyndon` matches the monic irreducibles
+  over a finite domain with Lyndon words so that each degree equals the corresponding length.
 
 ## References
 
@@ -75,3 +79,25 @@ theorem ncard_monicIrreduciblesOfDegree_eq_card_isLyndon (F : Type*) [CommRing F
   exact_mod_cast mul_left_cancel₀ (Nat.cast_ne_zero.mpr hd) (hP.symm.trans hL)
 
 end Polynomial
+
+namespace TauCeti.Polynomial
+
+open _root_.Polynomial
+
+/-- Over a finite domain of size `q`, there is a bijection from monic irreducible polynomials
+to Lyndon words on `Fin q` that sends a polynomial of degree `d` to a word of length `d`. -/
+theorem exists_equiv_monicIrreducible_isLyndon (F : Type*) [Ring F] [IsDomain F] [Finite F] :
+    ∃ e : MonicIrreducible F ≃ Σ d, {w : Fin d → Fin (Nat.card F) // (List.ofFn w).IsLyndon},
+      ∀ p, (e p).1 = p.val.natDegree := by
+  -- Wedderburn gives the commutativity needed for the degreewise counts.
+  let : Field F := (Finite.isDomain_to_isField F).toField
+  let matchDegree (d : ℕ) : {p : MonicIrreducible F // p.val.natDegree = d} ≃
+      {w : Fin d → Fin (Nat.card F) // (List.ofFn w).IsLyndon} := by
+    haveI := (finite_monicIrreduciblesOfDegree F d).to_subtype
+    refine (monicIrreducibleDegreeEquiv F d).trans (Classical.choice ?_)
+    rw [← Finite.card_eq, Nat.card_coe_set_eq, ncard_monicIrreduciblesOfDegree_eq_card_isLyndon]
+  obtain ⟨f, hf⟩ := (Equiv.fiberEquivSigma
+    fun p : MonicIrreducible F ↦ p.val.natDegree).symm matchDegree
+  exact ⟨f, hf⟩
+
+end TauCeti.Polynomial

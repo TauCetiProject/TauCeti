@@ -14,6 +14,7 @@ import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Vandermonde
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Support
@@ -71,6 +72,8 @@ The finite-support moment determinacy theorem
   `k ↦ ∑_{x ∈ s} w x * x ^ k`.
 * `TauCeti.represents_map_subtypeVal`: the image in `ℝ` of a finite measure on a bounded set
   represents its moment sequence.
+* `TauCeti.represents_of_isCompact_support`: a finite measure with compact support represents its
+  moment sequence.
 * `TauCeti.eq_of_representsUpTo_of_not_posDef`: uniqueness of the representing measure for a
   singular moment section.
 
@@ -234,6 +237,15 @@ theorem represents_map_subtypeVal {s : Set ℝ} (hs : Bornology.IsBounded s) (ρ
   exact fun k => ⟨integrable_pow_of_ae_abs_le hae k, integral_map
     measurable_subtypeVal.aemeasurable (continuous_pow k).aestronglyMeasurable⟩
 
+/-- A finite measure with compact support represents its moment sequence `k ↦ ∫ x ^ k ∂μ`. -/
+theorem represents_of_isCompact_support [IsFiniteMeasure μ] (hμ : IsCompact μ.support) :
+    Represents μ fun k => ∫ x, x ^ k ∂μ := by
+  obtain ⟨C, hC⟩ := hμ.isBounded.exists_norm_le
+  have hae : ∀ᵐ x ∂μ, |x| ≤ C := by
+    filter_upwards [Measure.support_mem_ae] with x hx
+    exact (Real.norm_eq_abs x).symm.trans_le (hC x hx)
+  exact fun k => ⟨integrable_pow_of_ae_abs_le hae k, rfl⟩
+
 end Constructions
 
 section Riesz
@@ -319,12 +331,8 @@ theorem RepresentsUpTo.rank_hankelMatrix_eq_min (h : RepresentsUpTo μ m (2 * n)
   have hker : (hankelMatrix m (n + 1)).mulVecLin.ker = V.mulVecLin.ker := by
     ext ξ
     simp [h.hankelMatrix_mulVec_eq_zero_iff, V, funext_iff]
-  have h₁ := LinearMap.finrank_range_add_finrank_ker (hankelMatrix m (n + 1)).mulVecLin
-  have h₂ := LinearMap.finrank_range_add_finrank_ker V.mulVecLin
-  rw [finrank_range_mulVecLin, hker] at h₁
-  rw [finrank_range_mulVecLin] at h₂
-  rw [show (hankelMatrix m (n + 1)).rank = V.rank by omega,
-    rank_rectVandermonde_one Subtype.val_injective, ENat.card_coe_set_eq, Nat.cast_succ]
+  rw [rank_eq_of_ker_mulVecLin_eq hker, rank_rectVandermonde_one Subtype.val_injective,
+    ENat.card_coe_set_eq, Nat.cast_succ]
 
 /-- **The ranks of an atomic moment sequence.** If the weights `w` are positive on the finite set
 `s`, the Hankel section of size `N` of the moment sequence `k ↦ ∑_{x ∈ s} w x * x ^ k` of

@@ -135,13 +135,13 @@ noncomputable def continuousFiniteQuotientCoeffApp (f : M →+[G] N)
         (ofDiscreteModule ℤ (G ⧸ U.toSubgroup) (FixedPoints.addSubgroup U.toSubgroup M)) ⟶
       continuousCohomology n
         (ofDiscreteModule ℤ (G ⧸ U.toSubgroup) (FixedPoints.addSubgroup U.toSubgroup N)) :=
-  TauCeti.ContinuousCohomology.coeffMap (continuousFiniteQuotientCoeffMap f U) n
+  (continuousCohomologyFunctor _ _ n).map (continuousFiniteQuotientCoeffMap f U)
 
 /-- The finite-level coefficient map is the canonical continuous-cohomology coefficient map. -/
 theorem continuousFiniteQuotientCoeffApp_eq_coeffMap (f : M →+[G] N)
     (U : OpenNormalSubgroup G) (n : ℕ) :
     continuousFiniteQuotientCoeffApp f U n =
-      TauCeti.ContinuousCohomology.coeffMap (continuousFiniteQuotientCoeffMap f U) n :=
+      (continuousCohomologyFunctor _ _ n).map (continuousFiniteQuotientCoeffMap f U) :=
   (rfl)
 
 /-- **Naturality of the canonical transition in the coefficients**: the maps induced by
@@ -214,8 +214,9 @@ theorem continuousFiniteQuotientSystemMap_id (n : ℕ) :
   simp only [Opposite.op_unop] at hs
   rw [Category.assoc, hs,
     continuousFiniteQuotientCoeffApp_eq_coeffMap,
-    continuousFiniteQuotientCoeffMap_id, TauCeti.ContinuousCohomology.coeffMap_id]
+    continuousFiniteQuotientCoeffMap_id, CategoryTheory.Functor.map_id]
   simp
+  rfl
 
 /-- System maps preserve composition of equivariant coefficient homomorphisms. -/
 @[simp]
@@ -233,9 +234,10 @@ theorem continuousFiniteQuotientSystemMap_comp (f : M →+[G] N) (g : N →+[G] 
   rw [continuousFiniteQuotientCoeffApp_eq_coeffMap,
     continuousFiniteQuotientCoeffApp_eq_coeffMap,
     continuousFiniteQuotientCoeffApp_eq_coeffMap]
-  rw [← reassoc_of% (TauCeti.ContinuousCohomology.coeffMap_comp
-    (continuousFiniteQuotientCoeffMap f U.unop)
-    (continuousFiniteQuotientCoeffMap g U.unop) n),
+  rw
+    [← reassoc_of%
+      ((continuousCohomologyFunctor _ _ n).map_comp (continuousFiniteQuotientCoeffMap f U.unop)
+        (continuousFiniteQuotientCoeffMap g U.unop)),
     continuousFiniteQuotientCoeffMap_comp]
 
 end System
@@ -247,14 +249,14 @@ omit [IsTopologicalGroup G] in
 and an equivariant homomorphism `M →+[G] N` commutes. -/
 private theorem continuousFiniteQuotientCoeffMap_comparison_square (f : M →+[G] N)
     (U : OpenNormalSubgroup G) :
-    (TopRep.resFunctor (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup :
+    (TopRep.resFunctor (QuotientTopGroup.mk U.toSubgroup :
           G →* G ⧸ U.toSubgroup)).map (continuousFiniteQuotientCoeffMap f U) ≫
         ofDiscreteModulePair
-          (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup : G →* G ⧸ U.toSubgroup)
+          (QuotientTopGroup.mk U.toSubgroup : G →* G ⧸ U.toSubgroup)
           (FixedPoints.addSubgroup U.toSubgroup N).subtype.toIntLinearMap
           U.toSubgroup.fixedPoints_subtype_quotientMk_smul =
       ofDiscreteModulePair
-          (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup : G →* G ⧸ U.toSubgroup)
+          (QuotientTopGroup.mk U.toSubgroup : G →* G ⧸ U.toSubgroup)
           (FixedPoints.addSubgroup U.toSubgroup M).subtype.toIntLinearMap
           U.toSubgroup.fixedPoints_subtype_quotientMk_smul ≫
         ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap
@@ -264,24 +266,24 @@ private theorem continuousFiniteQuotientCoeffMap_comparison_square (f : M →+[G
   -- definitionally, so expose those maps before applying their evaluation lemmas.
   let m' : FixedPoints.addSubgroup U.toSubgroup M := m
   change (ofDiscreteModulePair
-      (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup : G →* G ⧸ U.toSubgroup)
+      (QuotientTopGroup.mk U.toSubgroup : G →* G ⧸ U.toSubgroup)
       (FixedPoints.addSubgroup U.toSubgroup N).subtype.toIntLinearMap
       U.toSubgroup.fixedPoints_subtype_quotientMk_smul).hom
       ((continuousFiniteQuotientCoeffMap f U).hom m') =
     (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap
       (fun g m ↦ map_smul f g m)).hom
       ((ofDiscreteModulePair
-        (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup : G →* G ⧸ U.toSubgroup)
+        (QuotientTopGroup.mk U.toSubgroup : G →* G ⧸ U.toSubgroup)
         (FixedPoints.addSubgroup U.toSubgroup M).subtype.toIntLinearMap
         U.toSubgroup.fixedPoints_subtype_quotientMk_smul).hom m')
   rw [continuousFiniteQuotientCoeffMap_hom_apply f U m',
     ofDiscreteModulePair_hom_apply
-      (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup : G →* G ⧸ U.toSubgroup)
+      (QuotientTopGroup.mk U.toSubgroup : G →* G ⧸ U.toSubgroup)
       (FixedPoints.addSubgroup U.toSubgroup N).subtype.toIntLinearMap
       U.toSubgroup.fixedPoints_subtype_quotientMk_smul
       (f.fixedPointsMap U.toSubgroup m'),
     ofDiscreteModulePair_hom_apply
-      (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup : G →* G ⧸ U.toSubgroup)
+      (QuotientTopGroup.mk U.toSubgroup : G →* G ⧸ U.toSubgroup)
       (FixedPoints.addSubgroup U.toSubgroup M).subtype.toIntLinearMap
       U.toSubgroup.fixedPoints_subtype_quotientMk_smul m',
     ofDiscreteModuleMap_hom_apply f.toAddMonoidHom.toIntLinearMap
@@ -298,20 +300,20 @@ theorem continuousFiniteQuotientComparisonApp_naturality (f : M →+[G] N)
     continuousFiniteQuotientCoeffApp f U n ≫
         continuousFiniteQuotientComparisonApp G N U n =
       continuousFiniteQuotientComparisonApp G M U n ≫
-        TauCeti.ContinuousCohomology.coeffMap
+        (continuousCohomologyFunctor _ _ n).map
           (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap
-            (fun g m ↦ map_smul f g m)) n := by
+            (fun g m ↦ map_smul f g m)) := by
   rw [continuousFiniteQuotientCoeffApp_eq_coeffMap,
     continuousFiniteQuotientComparisonApp_eq_map,
     continuousFiniteQuotientComparisonApp_eq_map]
   exact (TauCeti.ContinuousCohomology.map_comp_coeffMap
-    (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup)
+    (QuotientTopGroup.mk U.toSubgroup)
     (ofDiscreteModulePair
-      (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup : G →* G ⧸ U.toSubgroup)
+      (QuotientTopGroup.mk U.toSubgroup : G →* G ⧸ U.toSubgroup)
       (FixedPoints.addSubgroup U.toSubgroup M).subtype.toIntLinearMap
       U.toSubgroup.fixedPoints_subtype_quotientMk_smul)
     (ofDiscreteModulePair
-      (Subgroup.quotientMkContinuousMonoidHom U.toSubgroup : G →* G ⧸ U.toSubgroup)
+      (QuotientTopGroup.mk U.toSubgroup : G →* G ⧸ U.toSubgroup)
       (FixedPoints.addSubgroup U.toSubgroup N).subtype.toIntLinearMap
       U.toSubgroup.fixedPoints_subtype_quotientMk_smul)
     (continuousFiniteQuotientCoeffMap f U)
@@ -328,9 +330,9 @@ theorem continuousFiniteQuotientComparison_naturality (f : M →+[G] N) (n : ℕ
     continuousFiniteQuotientSystemMap f n ≫ continuousFiniteQuotientComparison G N n =
       continuousFiniteQuotientComparison G M n ≫
         (Functor.const (OpenNormalSubgroup G)ᵒᵖ).map
-          (TauCeti.ContinuousCohomology.coeffMap
+          ((continuousCohomologyFunctor _ _ n).map
             (ofDiscreteModuleMap f.toAddMonoidHom.toIntLinearMap
-              (fun g m ↦ map_smul f g m)) n) := by
+              (fun g m ↦ map_smul f g m))) := by
   refine NatTrans.ext (funext fun U ↦ ?_)
   apply (cancel_epi (eqToHom (continuousFiniteQuotientSystem_obj G M n U.unop).symm)).1
   have hs := continuousFiniteQuotientSystemMap_app f n U.unop

@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.Coxeter.Basic
 public import Mathlib.LinearAlgebra.BilinearForm.Basic
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RepresentationTheory.Basic
+public import TauCeti.GroupTheory.Coxeter.Length
 public import TauCeti.GroupTheory.Coxeter.Matrix
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Angle
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
@@ -104,6 +105,9 @@ The second simple root is handled without a second induction: `σᵢ' σᵢ` is 
   `CoxeterSystem.orderOf_simple_mul_simple`: **the entry `M i i'` is the exact order of
   `s i * s i'`**, not merely a multiple of it.
 * `CoxeterSystem.simple_injective`: **distinct indices give distinct simple reflections**.
+* `CoxeterSystem.IsReduced.eq_singleton_of_wordProd_eq_simple`: the only reduced word for a
+  simple reflection is its one-letter word. In particular, the chosen reduced word has this form
+  (`CoxeterSystem.reducedWord_simple`).
 
 ## What is not proved here
 
@@ -560,5 +564,19 @@ theorem orderOf_simple_mul_simple (i i' : B) :
 theorem simple_injective : Function.Injective cs.simple := fun i i' h ↦
   by_contra fun hne ↦ M.off_diagonal i i' hne <| by
     rw [← cs.orderOf_simple_mul_simple, h, cs.simple_mul_simple_self, orderOf_one]
+
+variable {cs} in
+/-- The only reduced expression for a simple reflection is its one-letter word. -/
+theorem IsReduced.eq_singleton_of_wordProd_eq_simple {ω : List B} (h : cs.IsReduced ω)
+    {i : B} (he : cs.wordProd ω = cs.simple i) : ω = [i] := by
+  have hl : ω.length = 1 := by rw [← h.eq, he, cs.length_simple]
+  obtain ⟨j, rfl⟩ := List.length_eq_one_iff.mp hl
+  rw [cs.wordProd_singleton] at he
+  rw [cs.simple_injective he]
+
+/-- The chosen reduced word for a simple reflection is its one-letter word. -/
+@[simp]
+theorem reducedWord_simple (i : B) : cs.reducedWord (cs.simple i) = [i] :=
+  (cs.isReduced_reducedWord _).eq_singleton_of_wordProd_eq_simple (cs.wordProd_reducedWord _)
 
 end CoxeterSystem

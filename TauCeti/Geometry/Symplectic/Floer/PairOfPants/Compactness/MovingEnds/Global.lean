@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Global
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 public import TauCeti.Geometry.Symplectic.Floer.Manifold.Affine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
 import Mathlib.Algebra.Order.Field.Pi
 import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.MeasureTheory.Measure.BubblingSet
@@ -106,7 +107,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {e : M → F}
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F] in
@@ -320,10 +321,6 @@ variable {ι : Type*}
 `0` for an input end `j = some i`, and the end at `∞` for the output end `j = none`. -/
 private def endPuncture : Option ι → Puncture := fun j ↦ j.elim .inf fun _ ↦ .zero
 
-/-- The centre of the affine map reading the end `j`: `c i` on the input end `i`, `0` on the
-output end. -/
-private def endCentre (c : ι → ℂ) : Option ι → ℂ := fun j ↦ j.elim 0 c
-
 /-- The scale of the affine map reading the end `j`: `a i` on the input end `i`, `1` on the
 output end. -/
 private def endScale (a : ι → ℂ) : Option ι → ℂ := fun j ↦ j.elim 1 a
@@ -333,12 +330,6 @@ private def endScale (a : ι → ℂ) : Option ι → ℂ := fun j ↦ j.elim 1 
 
 /-- An input end is read in the end chart of `0`. -/
 @[simp] private theorem endPuncture_some (i : ι) : endPuncture (some i) = .zero := rfl
-
-/-- The affine map reading the output end has centre `0`. -/
-@[simp] private theorem endCentre_none (c : ι → ℂ) : endCentre c none = 0 := rfl
-
-/-- The affine map reading the input end `i` has centre `c i`. -/
-@[simp] private theorem endCentre_some (c : ι → ℂ) (i : ι) : endCentre c (some i) = c i := rfl
 
 /-- The affine map reading the output end has scale `1`. -/
 @[simp] private theorem endScale_none (a : ι → ℂ) : endScale a none = 1 := rfl
@@ -356,7 +347,7 @@ private noncomputable def movingWindow (T : ℝ) (c a : ι → ℂ) :
   | none => {z | (∀ i, ‖a i‖ * Real.exp (-(2 * Real.pi * (T + 2))) / 2 <
       ‖equivRealProdCLM.symm z - c i‖) ∧
       ‖equivRealProdCLM.symm z‖ < 2 * Real.exp (2 * Real.pi * (T + 2))}
-  | some (j, m, b) => (fun y ↦ realChart (fun w ↦ endCentre c j + endScale a j * w)
+  | some (j, m, b) => (fun y ↦ realChart (fun w ↦ movingEndCenter c j + endScale a j * w)
       (positiveEndChart (endPuncture j) (y + ((m : ℝ), 0)))) '' endWindow T b
 
 /-- **The ends lie in the sphere.** If the scales are nonzero, the discs `‖w - c i‖ < ‖a i‖ / 2` are
@@ -366,27 +357,28 @@ private theorem realChart_positiveEndChart_endPuncture_mem {c a : ι → ℂ} (h
     (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖) {T : ℝ} (hT : 0 ≤ T)
     (hcT : ∀ i, ‖c i‖ ≤ 2 * Real.exp (2 * Real.pi * T)) (j : Option ι) {ζ : ℝ × ℝ}
     (hζ : T < ζ.1) :
-    realChart (fun w ↦ endCentre c j + endScale a j * w) (positiveEndChart (endPuncture j) ζ) ∈
+    realChart (fun w ↦ movingEndCenter c j + endScale a j * w)
+        (positiveEndChart (endPuncture j) ζ) ∈
       {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} := by
   rcases j with _ | i
   · intro i hi
     have hne := equivRealProdCLM_symm_positiveEndChart_ne_zero (q := .inf) (by decide) ζ
     have hlt := (lt_fst_positiveEndCoord_inf_iff (r := T) hne).1
       (by rwa [fst_positiveEndCoord_positiveEndChart])
-    simp only [endCentre_none, endScale_none, endPuncture_none, zero_add, one_mul, realChart_apply,
-      ContinuousLinearEquiv.apply_symm_apply] at hi
+    simp only [movingEndCenter_none, endScale_none, endPuncture_none, zero_add, one_mul,
+      realChart_apply, ContinuousLinearEquiv.apply_symm_apply] at hi
     rw [hi] at hlt
     linarith [hcT i]
   · intro k
-    simp only [endCentre_some, endScale_some, endPuncture_some]
+    simp only [movingEndCenter_some, endScale_some, endPuncture_some]
     rw [realChart_add_mul_positiveEndChart_zero]
     exact ThricePuncturedSphere.equivRealProdCLM_symm_realChart_add_mul_cylindricalEndLift_ne hsep
       (ha i)
       (hT.trans_lt hζ) k
 
 /-- The output end is read through the identity. -/
-private theorem realChart_endCentre_none (c a : ι → ℂ) (z : ℝ × ℝ) :
-    realChart (fun w ↦ endCentre c none + endScale a none * w) z = z := by
+private theorem realChart_movingEndCenter_none (c a : ι → ℂ) (z : ℝ × ℝ) :
+    realChart (fun w ↦ movingEndCenter c none + endScale a none * w) z = z := by
   simp [realChart_apply]
 
 /-- The scales of the affine maps reading the ends are nonzero. -/
@@ -448,7 +440,7 @@ private theorem iUnion_movingWindow {c a : ι → ℂ} (ha : ∀ i, a i ≠ 0)
       linarith
     obtain ⟨m, b, y, hy, hyz⟩ := exists_mem_image_positiveEndChart_add hne hs
     refine mem_iUnion.2 ⟨some (some i, m, b), y, hy, ?_⟩
-    simp only [endCentre_some, endScale_some, endPuncture_some] at hyz ⊢
+    simp only [movingEndCenter_some, endScale_some, endPuncture_some] at hyz ⊢
     rw [hyz, realChart_add_mul_realChart_sub_div (ha i)]
   · -- Far from `0`, so far out on the output end.
     simp only [not_exists, not_le] at hin
@@ -463,7 +455,7 @@ private theorem iUnion_movingWindow {c a : ι → ℂ} (ha : ∀ i, a i ≠ 0)
     obtain ⟨m, b, y, hy, hyz⟩ :=
       exists_mem_image_positiveEndChart_add (by rwa [Puncture.endCenter_inf]) hs
     exact mem_iUnion.2 ⟨some (none, m, b), y, hy, by
-      simpa only [realChart_endCentre_none, endPuncture_none] using hyz⟩
+      simpa only [realChart_movingEndCenter_none, endPuncture_none] using hyz⟩
 
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
 
@@ -554,7 +546,7 @@ private theorem exists_pos_movingEnd_data [Finite ι] (hω : ω.IsNondegenerate)
       (∀ q ∈ Q, q.1 ∈ C ∧ ∀ i, equivRealProdCLM.symm q.2 ≠ c q.1 i) →
       ∃ κ > 0, ∀ q ∈ Q, ∀ x v, κ * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J q.1 q.2 x v))
     {T : ℝ} (hT : 0 ≤ T) {Jq : Option ι → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ p ∈ C, ∀ j s t x, T ≤ s → J p (realChart (fun w ↦ endCentre (c p) j +
+    (hJe : ∀ p ∈ C, ∀ j s t x, T ≤ s → J p (realChart (fun w ↦ movingEndCenter (c p) j +
       endScale (a p) j * w) (endChart (endPuncture j) ((endPuncture j).endSign * s, t))) x =
         Jq j t x)
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) {p₀ : P} (hp₀ : p₀ ∈ C) (ha : ∀ i, a p₀ i ≠ 0)
@@ -567,7 +559,7 @@ private theorem exists_pos_movingEnd_data [Finite ι] (hω : ω.IsNondegenerate)
         ∃ L, ∀ t x, ‖mvfderiv I e x (ω.hamiltonianVectorField
           (positiveEndHamiltonian (fun _ ↦ Hj j) (endPuncture j) t) x)‖ ≤ L := by
   -- On the end `j` the structures are those of `J_{p₀}` on the circle of height `T + 1`.
-  set A : Option ι → ℝ × ℝ → ℝ × ℝ := fun j ↦ realChart fun w ↦ endCentre (c p₀) j +
+  set A : Option ι → ℝ × ℝ → ℝ × ℝ := fun j ↦ realChart fun w ↦ movingEndCenter (c p₀) j +
     endScale (a p₀) j * w
   set γ : Option ι → ℝ → ℝ × ℝ := fun j t ↦
     A j (endChart (endPuncture j) ((endPuncture j).endSign * (T + 1), t))
@@ -615,22 +607,25 @@ private theorem exists_pos_movingEnd_data [Finite ι] (hω : ω.IsNondegenerate)
 its puncture moved by the affine map of the end. -/
 private theorem movingWindow_some (T : ℝ) (c a : ι → ℂ) (j : Option ι) (m : ℕ) (b : Bool) :
     movingWindow T c a (some (j, m, b)) =
-      (fun y ↦ realChart (fun w ↦ endCentre c j + endScale a j * w)
+      (fun y ↦ realChart (fun w ↦ movingEndCenter c j + endScale a j * w)
         (positiveEndChart (endPuncture j) (y + ((m : ℝ), 0)))) '' endWindow T b :=
   (rfl)
 
 omit [NormedSpace ℝ P] in
 /-- Along parameters converging within `C`, the centres and scales of the affine map reading an end
 converge, for configurations continuous on `C`. -/
-private theorem tendsto_endCentre_endScale {C : Set P} {c a : P → ι → ℂ} (hc : ContinuousOn c C)
-    (ha : ContinuousOn a C) {p : ℕ → P} (hpC : ∀ k, p k ∈ C) {p₀ : P} (hp₀ : p₀ ∈ C)
+private theorem tendsto_movingEndCenter_endScale {C : Set P} {c a : P → ι → ℂ}
+    (hc : ContinuousOn c C) (ha : ContinuousOn a C) {p : ℕ → P} (hpC : ∀ k, p k ∈ C) {p₀ : P}
+    (hp₀ : p₀ ∈ C)
     (hp : Tendsto p atTop (𝓝 p₀)) (j : Option ι) :
-    Tendsto (fun k ↦ endCentre (c (p k)) j) atTop (𝓝 (endCentre (c p₀) j)) ∧
+    Tendsto (fun k ↦ movingEndCenter (c (p k)) j) atTop (𝓝 (movingEndCenter (c p₀) j)) ∧
       Tendsto (fun k ↦ endScale (a (p k)) j) atTop (𝓝 (endScale (a p₀) j)) := by
   have hpw : Tendsto p atTop (𝓝[C] p₀) := tendsto_nhdsWithin_iff.2 ⟨hp, .of_forall hpC⟩
   rcases j with _ | i
-  · exact ⟨tendsto_const_nhds, tendsto_const_nhds⟩
-  · exact ⟨((continuous_apply i).tendsto _).comp ((hc p₀ hp₀).tendsto.comp hpw),
+  · simp only [movingEndCenter_none]
+    exact ⟨tendsto_const_nhds, tendsto_const_nhds⟩
+  · simp only [movingEndCenter_some]
+    exact ⟨((continuous_apply i).tendsto _).comp ((hc p₀ hp₀).tendsto.comp hpw),
       ((continuous_apply i).tendsto _).comp ((ha p₀ hp₀).tendsto.comp hpw)⟩
 
 /-- **The windows of a family, with one threshold.** Under the hypotheses of the main theorem
@@ -675,10 +670,10 @@ private theorem exists_pos_forall_movingWindow [Finite ι] [FiniteDimensional �
     {Jq : Option ι → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     (hKj : ∀ p ∈ C, ∀ j w x,
       T ≤ (endPuncture j).endSign * ((endPuncture j).endCoord w).re →
-      (K p (endCentre (c p) j + endScale (a p) j * w) x).comp
+      (K p (movingEndCenter (c p) j + endScale (a p) j * w) x).comp
           (ContinuousLinearMap.mul ℝ ℂ (endScale (a p) j)) =
         Hj j ((endPuncture j).endCoord w).im x • (endPuncture j).endAngularForm w)
-    (hJj : ∀ p ∈ C, ∀ j s t x, T ≤ s → J p (realChart (fun w ↦ endCentre (c p) j +
+    (hJj : ∀ p ∈ C, ∀ j s t x, T ≤ s → J p (realChart (fun w ↦ movingEndCenter (c p) j +
       endScale (a p) j * w) (endChart (endPuncture j) ((endPuncture j).endSign * s, t))) x =
         Jq j t x)
     (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) :
@@ -779,7 +774,7 @@ private theorem exists_pos_forall_movingWindow [Finite ι] [FiniteDimensional �
         (hΩo.sdiff Z.finite_toSet.isClosed) fun L hLc hLΩ ↦
           (hbd L hLc hLΩ).imp fun _ hA ↦ .of_forall hA
   · -- Read the end `j` through its affine maps at the parameters.
-    obtain ⟨hcj, haj⟩ := tendsto_endCentre_endScale hc ha (fun k ↦ hpC (ψ k)) hp₀
+    obtain ⟨hcj, haj⟩ := tendsto_movingEndCenter_endScale hc ha (fun k ↦ hpC (ψ k)) hp₀
       (hp.comp hψ.tendsto_atTop) j
     obtain ⟨φ, hφ, Z, hconc, hbd, v, hv⟩ := hconve j b (K := fun k ↦ K (p (ψ k)))
       (J := fun k ↦ J (p (ψ k)))
@@ -825,22 +820,16 @@ private theorem comp_mul_eq_smul_endAngularForm_endPuncture {K : ℂ → M → �
         v.im * Hout z.im x)
     {T : ℝ} (hT : 0 < T) (hT₀ : T₀ ≤ T) (j : Option ι) (w : ℂ) (x : M)
     (hw : T ≤ (endPuncture j).endSign * ((endPuncture j).endCoord w).re) :
-    (K (endCentre c j + endScale a j * w) x).comp
+    (K (movingEndCenter c j + endScale a j * w) x).comp
         (ContinuousLinearMap.mul ℝ ℂ (endScale a j)) =
       j.elim Hout H ((endPuncture j).endCoord w).im x • (endPuncture j).endAngularForm w := by
-  have hw0 : w ≠ (endPuncture j).endCenter := by
-    rintro rfl
-    rw [Puncture.re_endCoord_endCenter, mul_zero] at hw
-    linarith
   rcases j with _ | i
-  · exact comp_mul_eq_smul_endAngularForm (fun z x v hz ↦ by
-      simpa using hKH' z x v (by
-        simp only [endPuncture_none, Puncture.endSign_inf] at hz; linarith))
-      hw0 (hT₀.trans hw) x
-  · exact comp_mul_eq_smul_endAngularForm (fun z x v hz ↦ hKH i z x v
-      (by simpa using hz)) hw0 (hT₀.trans hw) x
+  · rw [movingEndCenter_none]
+    exact comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_inf hKH' hT hT₀ hw x
+  · rw [movingEndCenter_some]
+    exact comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_zero (hKH i) hT hT₀ hw x
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ⊤ M] [CompactSpace M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] in
 /-- **The structures on the ends, read through their affine maps.** If `J` is `J_i(t)` beyond
 `T₀` on the input end `i`, read through its end lift `z ↦ c i + a i φ₀(z)`, and `J_∞(t)` beyond
 `T₀` on the output end, read through `φ_∞`, then beyond every `T ≥ T₀` it is `J_j(t)` on every end
@@ -853,12 +842,13 @@ private theorem eq_of_realChart_endChart_endPuncture
       Puncture.zero.cylindricalEndLift z) (s, t)) x = Jin i t x)
     (hJe' : ∀ s t x, T₀ ≤ s → J (endChart .inf (-s, t)) x = Jout t x)
     {T : ℝ} (hT₀ : T₀ ≤ T) (j : Option ι) (s t : ℝ) (x : M) (hs : T ≤ s) :
-    J (realChart (fun w ↦ endCentre c j + endScale a j * w)
+    J (realChart (fun w ↦ movingEndCenter c j + endScale a j * w)
       (endChart (endPuncture j) ((endPuncture j).endSign * s, t))) x = j.elim Jout Jin t x := by
   rcases j with _ | i
-  · rw [realChart_endCentre_none]
+  · rw [realChart_movingEndCenter_none]
     simpa using hJe' s t x (hT₀.trans hs)
-  · simp only [endPuncture_some, endCentre_some, endScale_some, Puncture.endSign_zero, one_mul]
+  · simp only [endPuncture_some, movingEndCenter_some, endScale_some, Puncture.endSign_zero,
+      one_mul]
     rw [realChart_add_mul_endChart_zero]
     exact hJe i s t x (hT₀.trans hs)
 

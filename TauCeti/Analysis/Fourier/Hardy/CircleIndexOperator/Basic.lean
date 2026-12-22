@@ -91,7 +91,7 @@ theorem fourierCoeff_circleFourierIndexOperator (f : L²) (n : ℤ) :
       if n < 0 then AddCircle.fourierCoeff f n else if n = 0 then 0 else AddCircle.fourierCoeff f
           (n - 1) := by
   rw [circleFourierIndexOperator_apply, ← AddCircle.fourierBasis_repr]
-  simp only [map_add, map_sub, lp.coeFn_add, lp.coeFn_sub, Pi.add_apply, Pi.sub_apply,
+  simp only [map_add, map_sub, FunLike.coe_add, FunLike.coe_sub, Pi.add_apply, Pi.sub_apply,
     AddCircle.fourierBasis_repr, fourierCoeff_fourierLp_smul,
         fourierCoeff_hardySubmodule_starProjection]
   split_ifs <;> first | omega | simp

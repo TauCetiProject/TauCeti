@@ -579,7 +579,7 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [CategoryTheory.Linear �
 @[simp] theorem nnNorm_endStarAlgEquiv {R : Type*} [Semiring R] [CategoryTheory.Linear R C]
     {X Y : C} (e : X ≅ Y) (he : IsUnitary e.hom) (a : End X) :
     ‖e.endStarAlgEquiv R he a‖₊ = ‖a‖₊ :=
-  Subtype.ext (e.norm_endStarAlgEquiv he a)
+  NNReal.eq (e.norm_endStarAlgEquiv he a)
 
 /-- Conjugation by a unitary isomorphism preserves and reflects positivity in endomorphism
 C*-algebras. -/

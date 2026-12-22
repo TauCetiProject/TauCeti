@@ -80,13 +80,6 @@ def extendScalarsFiltration (M₁ : Submodule S M) (I' : Ideal S') :
 
 variable {f} {I' : Ideal S'} {M₁ : Submodule S M}
 
-theorem oneTmul_mem_extendScalarsFiltration {x : M} (hx : x ∈ M₁) :
-    ExtendScalars.oneTmul f (of S M) x ∈ M₁.extendScalarsFiltration f I' :=
-  mem_sup_left (subset_span ⟨x, hx, rfl⟩)
-
-theorem smul_top_le_extendScalarsFiltration : I' • ⊤ ≤ M₁.extendScalarsFiltration f I' :=
-  le_sup_right
-
 /-- The extended filtration lies in `N` exactly when `1 ⊗ M₁` and `I' (S' ⊗ M)` do. -/
 theorem extendScalarsFiltration_le_iff
     {N : Submodule S' ((ModuleCat.extendScalars f).obj (of S M))} :
@@ -94,6 +87,33 @@ theorem extendScalarsFiltration_le_iff
       M₁ ≤ N.comap (ExtendScalars.oneTmul f (of S M)) ∧ I' • ⊤ ≤ N := by
   rw [extendScalarsFiltration, sup_le_iff, span_le, Set.image_subset_iff]
   rfl
+
+theorem oneTmul_mem_extendScalarsFiltration {x : M} (hx : x ∈ M₁) :
+    ExtendScalars.oneTmul f (of S M) x ∈ M₁.extendScalarsFiltration f I' :=
+  mem_sup_left (subset_span ⟨x, hx, rfl⟩)
+
+theorem smul_top_le_extendScalarsFiltration : I' • ⊤ ≤ M₁.extendScalarsFiltration f I' :=
+  le_sup_right
+
+/-- Two semilinear maps out of the extended filtration are equal when they agree on `1 ⊗ x` for
+`x ∈ M₁` and on `a • z` for `a ∈ I'`, since these elements generate it. -/
+theorem semilinearMap_ext_extendScalarsFiltration {R₂ : Type*} [Semiring R₂] {τ : S' →+* R₂}
+    {N : Type*} [AddCommMonoid N] [Module R₂ N] {φ ψ : M₁.extendScalarsFiltration f I' →ₛₗ[τ] N}
+    (h₁ : ∀ x (hx : x ∈ M₁), φ ⟨_, oneTmul_mem_extendScalarsFiltration hx⟩ =
+      ψ ⟨_, oneTmul_mem_extendScalarsFiltration hx⟩)
+    (h₂ : ∀ (a : I') z,
+      φ ⟨(a : S') • z, smul_top_le_extendScalarsFiltration (smul_mem_smul a.property mem_top)⟩ =
+        ψ ⟨(a : S') • z, smul_top_le_extendScalarsFiltration (smul_mem_smul a.property mem_top)⟩) :
+    φ = ψ := by
+  -- The equalizer of `φ` and `ψ` is a submodule containing the generators.
+  have h : M₁.extendScalarsFiltration f I' ≤
+      (LinearMap.eqLocus φ ψ).map (M₁.extendScalarsFiltration f I').subtype :=
+    extendScalarsFiltration_le_iff.mpr
+      ⟨fun x hx ↦ ⟨_, h₁ x hx, rfl⟩, smul_le.mpr fun a ha z _ ↦ ⟨_, h₂ ⟨a, ha⟩ z, rfl⟩⟩
+  ext ⟨y, hy⟩
+  obtain ⟨z, hz, hzy⟩ := h hy
+  obtain rfl : z = ⟨y, hy⟩ := Subtype.ext hzy
+  exact hz
 
 /-- The base change of a linear map carrying `M₁` into `M₁'` carries the extended filtration of
 `M₁` into that of `M₁'`. -/
@@ -130,6 +150,36 @@ theorem extendScalarsFiltration_comp_le_comap {S S' S'' : Type u} [CommRing S] [
   refine extendScalarsFiltration_le_iff.mpr ⟨fun x hx ↦ ?_, smul_le.mpr fun r hr y _ ↦ ?_⟩
   · rw [mem_comap, mem_comap, extendScalarsComp_hom_app_oneTmul]
     exact oneTmul_mem_extendScalarsFiltration (oneTmul_mem_extendScalarsFiltration hx)
+  · rw [mem_comap, map_smul]
+    exact smul_top_le_extendScalarsFiltration (smul_mem_smul hr mem_top)
+
+/-- Under `M ≅ S ⊗_{S} M`, the submodule `M₁` lies in its extended filtration along the
+identity. -/
+theorem le_comap_extendScalarsFiltration_id {S : Type u} [CommRing S] {I : Ideal S}
+    {M : Type u} [AddCommGroup M] [Module S M] (M₁ : Submodule S M) :
+    M₁ ≤ (M₁.extendScalarsFiltration (RingHom.id S) I).comap
+      ((extendScalarsId S).inv.app (of S M)).hom := fun x hx ↦ by
+  rw [mem_comap, ← extendScalarsId_hom_app_oneTmul (of S M) x, ← LinearMap.comp_apply,
+    ← ModuleCat.hom_comp, Iso.hom_inv_id_app, ModuleCat.hom_id, LinearMap.id_apply]
+  exact oneTmul_mem_extendScalarsFiltration hx
+
+/-- Under `S'' ⊗_{S'} (S' ⊗_{S} M) ≅ S'' ⊗_{S} M`, the extended filtration along `g` of that along
+`f` lies in the extended filtration along `g ∘ f`, when `g I' ⊆ I''`. -/
+theorem extendScalarsFiltration_extendScalarsFiltration_le_comap {S S' S'' : Type u} [CommRing S]
+    [CommRing S'] [CommRing S''] (f : S →+* S') (g : S' →+* S'') {I' : Ideal S'}
+    {I'' : Ideal S''} (hg : I' ≤ I''.comap g) {M : Type u} [AddCommGroup M] [Module S M]
+    {M₁ : Submodule S M} :
+    (M₁.extendScalarsFiltration f I').extendScalarsFiltration g I'' ≤
+      (M₁.extendScalarsFiltration (g.comp f) I'').comap
+        ((extendScalarsComp f g).inv.app (of S M)).hom := by
+  refine extendScalarsFiltration_le_iff.mpr ⟨extendScalarsFiltration_le_iff.mpr
+    ⟨fun x hx ↦ ?_, smul_le.mpr fun r hr y _ ↦ ?_⟩, smul_le.mpr fun r hr y _ ↦ ?_⟩
+  · rw [mem_comap, mem_comap, mem_comap, ← extendScalarsComp_hom_app_oneTmul,
+      ← LinearMap.comp_apply, ← ModuleCat.hom_comp, Iso.hom_inv_id_app, ModuleCat.hom_id,
+      LinearMap.id_apply]
+    exact oneTmul_mem_extendScalarsFiltration hx
+  · rw [mem_comap, mem_comap, map_smulₛₗ, map_smul]
+    exact smul_top_le_extendScalarsFiltration (smul_mem_smul (hg hr) mem_top)
   · rw [mem_comap, map_smul]
     exact smul_top_le_extendScalarsFiltration (smul_mem_smul hr mem_top)
 
@@ -170,6 +220,38 @@ theorem extendScalars_L :
 theorem extendScalars_T :
     (D.extendScalars f I' hf).T = span S' (ExtendScalars.oneTmul f (of S M) '' D.T) :=
   ofIsCompl_T _ _
+
+theorem oneTmul_mem_extendScalars_L {x : M} (hx : x ∈ D.L) :
+    ExtendScalars.oneTmul f (of S M) x ∈ (D.extendScalars f I' hf).L := by
+  rw [extendScalars_L]
+  exact subset_span ⟨x, hx, rfl⟩
+
+theorem oneTmul_mem_extendScalars_T {x : M} (hx : x ∈ D.T) :
+    ExtendScalars.oneTmul f (of S M) x ∈ (D.extendScalars f I' hf).T := by
+  rw [extendScalars_T]
+  exact subset_span ⟨x, hx, rfl⟩
+
+/-- The projection of `S' ⊗ M = S' L ⊕ S' T` onto `S' L` is the base change of the projection of
+`M = L ⊕ T` onto `L`. -/
+theorem extendScalars_projection_L_oneTmul (x : M) :
+    (D.extendScalars f I' hf).L.projection (D.extendScalars f I' hf).T
+        (D.extendScalars f I' hf).isCompl (ExtendScalars.oneTmul f (of S M) x) =
+      ExtendScalars.oneTmul f (of S M) (D.L.projection D.T D.isCompl x) := by
+  conv_lhs => rw [← projection_add_projection_eq_self D.isCompl x, map_add, map_add,
+    projection_apply_of_mem_left _ (D.oneTmul_mem_extendScalars_L f I' hf
+      (projection_apply_mem _ _)),
+    (projection_apply_eq_zero_iff _).mpr (D.oneTmul_mem_extendScalars_T f I' hf
+      (projection_apply_mem _ _)), add_zero]
+
+/-- The projection of `S' ⊗ M = S' L ⊕ S' T` onto `S' T` is the base change of the projection of
+`M = L ⊕ T` onto `T`. -/
+theorem extendScalars_projection_T_oneTmul (x : M) :
+    (D.extendScalars f I' hf).T.projection (D.extendScalars f I' hf).L
+        (D.extendScalars f I' hf).isCompl.symm (ExtendScalars.oneTmul f (of S M) x) =
+      ExtendScalars.oneTmul f (of S M) (D.T.projection D.L D.isCompl.symm x) := by
+  rw [projection_eq_self_sub_projection (D.extendScalars f I' hf).isCompl,
+    extendScalars_projection_L_oneTmul,
+    projection_eq_self_sub_projection D.isCompl, map_sub]
 
 /-- The basis `(1 ⊗ lᵢ)` of the summand `S' L` of the base change, for a basis `(lᵢ)` of `L`. -/
 def extendScalarsBasisL {ι : Type*} (bL : Basis ι S D.L) :
@@ -452,6 +534,27 @@ def tildeBaseChangeIso :
 theorem tildeBaseChangeIso_hom_app (X : NormalPair.{u, u} I) :
     (f.tildeBaseChangeIso.hom.app X).hom = f.tildeBaseChange X.submodule :=
   (rfl)
+
+/-- Two linear maps out of the tilde module `τ M₁'` of the base change of a normal pair along a
+strict homomorphism `f` agreeing on the elements `[1 ⊗ x]₁` and `[1 ⊗ y]` are equal: these
+elements generate `τ M₁'`, since the comparison map `S' ⊗_{S,f} τ M₁ → τ M₁'` is onto. -/
+theorem tilde_hom_ext (X : NormalPair.{u, u} I) {N : Type*} [AddCommGroup N] [Module S' N]
+    {g g' : F'.Tilde (X.submodule.extendScalarsFiltration f.toRingHom I') →ₗ[S'] N}
+    (h₁ : ∀ x : X.submodule,
+      g (Tilde.mk₁ F' _ ⟨ExtendScalars.oneTmul _ (of S X) x,
+        oneTmul_mem_extendScalarsFiltration x.property⟩) =
+      g' (Tilde.mk₁ F' _ ⟨ExtendScalars.oneTmul _ (of S X) x,
+        oneTmul_mem_extendScalarsFiltration x.property⟩))
+    (h : ∀ y : X, g (Tilde.mk F' _ (ExtendScalars.oneTmul _ (of S X) y)) =
+      g' (Tilde.mk F' _ (ExtendScalars.oneTmul _ (of S X) y))) :
+    g = g' := by
+  obtain ⟨D, _, _, _, _⟩ := X.exists_normalDecomposition
+  refine (LinearMap.cancel_right (f.tildeBaseChange_bijective D).surjective).mp
+    (Tilde.extendScalars_hom_ext X.submodule _ (fun x ↦ ?_) (fun y ↦ ?_))
+  · rw [LinearMap.comp_apply, LinearMap.comp_apply, tildeBaseChange_oneTmul_mk₁]
+    exact h₁ x
+  · rw [LinearMap.comp_apply, LinearMap.comp_apply, tildeBaseChange_oneTmul_mk]
+    exact h y
 
 end Hom
 

@@ -9,7 +9,7 @@ public import TauCeti.GroupTheory.SpecificGroups.CFSG.BasicProperties.Sporadic.O
 public import Mathlib.GroupTheory.Index
 import TauCeti.GroupTheory.Coset.RankedEnumeration
 import Mathlib.Data.Nat.Digits.Defs
-import TauCeti.Data.Nat.BitField
+import TauCeti.Data.Nat.Bit.Field
 
 /-!
 # The index of `⟨cd⟩` in `⟨a, b, c, d⟩` in the presented group of `O'N`

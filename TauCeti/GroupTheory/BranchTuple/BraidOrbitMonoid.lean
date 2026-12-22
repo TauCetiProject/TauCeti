@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.PresentedMonoid.Basic
 public import TauCeti.Algebra.PresentedMonoid.Basic
 public import TauCeti.GroupTheory.BranchTuple.Hurwitz.Basic
 import Mathlib.Tactic.Group
+import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.Data.List.ProdOfFn
 
 /-!
@@ -183,6 +186,12 @@ theorem product_ofTuple (t : Fin r → c) :
     product (ofTuple t) = BranchTuple.product fun i ↦ (t i : G) := by
   rw [ofTuple_def, map_list_prod, BranchTuple.product_def, List.map_ofFn]
   simp [Function.comp_def]
+
+/-- The ordered product of the element represented by a tuple is the last partial product of the
+tuple. -/
+theorem product_ofTuple_eq_partialProd (t : Fin r → c) :
+    product (ofTuple t) = Fin.partialProd (fun i ↦ (t i : G)) (Fin.last r) := by
+  rw [product_ofTuple, BranchTuple.product_def, Fin.partialProd_last_eq_prod_ofFn]
 
 /-- The multiset of conjugacy classes of the entries of a representative: the multiplicity of a
 class `C` is the number of entries lying in `C`. -/

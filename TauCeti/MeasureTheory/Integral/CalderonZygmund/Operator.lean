@@ -12,7 +12,6 @@ public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.Lp.Exhaustion
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
-import TauCeti.MeasureTheory.Integral.CalderonZygmund.BoundedMeanOscillation
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -38,8 +37,9 @@ basic theorems about this class.
   only on `p`, `C`, `δ`, a bound for `‖T‖` and the dimension of `V`
   (`TauCeti.exists_mul_volume_lt_enorm_le_of_hasStandardKernel`,
   `TauCeti.exists_eLpNorm_le_of_hasStandardKernel`). A standard kernel satisfies Hörmander's
-  condition with a bound depending only on `C`, `δ` and `V`
-  (`TauCeti.HasStandardKernel.setLIntegral_enorm_sub_le`), so these are the real
+  condition in each variable with a bound depending only on `C`, `δ` and `V`
+  (`TauCeti.HasStandardKernel.setLIntegral_enorm_sub_le`,
+  `TauCeti.HasStandardKernel.setLIntegral_enorm_sub_left_le`), so these are the real
   Calderón–Zygmund theorems under Hörmander's condition on `V`
   (`TauCeti.exists_mul_volume_lt_enorm_le_of_hormander`, `TauCeti.exists_eLpNorm_le_of_hormander`),
   whose hypotheses on the adjoint the adjoint theorem supplies.
@@ -49,11 +49,9 @@ basic theorems about this class.
   `TauCeti.HasStandardKernel.integrable_smul_of_isOpen`): the definition asks this only when `f`
   also vanishes off a compact set, and the size estimate removes that condition.
 * **The `L^∞` endpoint.** A Calderón–Zygmund operator maps bounded functions to functions of
-  bounded mean oscillation, `‖T f‖_{BMO} ≤ 2 (5^{n/2} ‖T‖ + B) ‖f‖_∞` with `B` the bound of
-  Hörmander's condition (`TauCeti.HasStandardKernel.bmoSeminorm_le`,
-  `TauCeti.HasStandardKernel.memBMO`), by the general bound for kernels satisfying Hörmander's
-  condition in the first variable
-  (`ContinuousLinearMap.setLAverage_enorm_sub_setAverage_le_of_hormander`).
+  bounded mean oscillation. This bound, and the extension of `T` to every essentially bounded
+  function, defined modulo constants, are in
+  `TauCeti.MeasureTheory.Integral.CalderonZygmund.EssentiallyBounded`.
 * **The Coifman–Rochberg–Weiss theorem.** For `b : V → ℝ` of bounded mean oscillation and
   `1 < p < ∞`, the commutator `[b, T] f = b T f - T (b f)` satisfies
   `‖[b, T] f‖_p ≤ A ‖b‖_{BMO} ‖f‖_p` (`TauCeti.HasStandardKernel.exists_eLpNorm_smul_sub_le`), and
@@ -101,7 +99,7 @@ unbounded (`TauCeti.Examples.CoordinateMultiplication.not_exists_continuousLinea
   Chapter I, §6, and Chapter VII, §3.
 * L. Grafakos, *Classical Fourier Analysis*, Section 5.3 (standard kernels and the
   Calderón–Zygmund theorem, Theorem 5.3.3).
-* L. Grafakos, *Modern Fourier Analysis*, Section 3.1 (the `L^∞ → BMO` bound).
+* L. Grafakos, *Modern Fourier Analysis*, Section 3.1 (functions of bounded mean oscillation).
 * R. R. Coifman, R. Rochberg, G. Weiss, *Factorization theorems for Hardy spaces in several
   variables*, Ann. of Math. **103** (1976), 611–635 (the commutator theorem).
 -/
@@ -229,7 +227,7 @@ The definition asks that `T f x = ∫ K x y • f y dy` only off a compact set c
 estimate extends this to every `f ∈ L²` vanishing on an open set `U`, at almost every point of
 `U`: off a ball about `x ∈ U` the kernel `y ↦ K x y` is square integrable, so the integral
 converges, and cutting `f` off to large balls passes to the limit. This is the form in which
-the kernel enters the `L^∞ → BMO` bound below. -/
+the kernel enters the commutator theorem below and the `L^∞ → BMO` bound. -/
 
 /-- **The kernel integral converges off an open set.** If `f ∈ L²` vanishes almost everywhere on
 an open set `U` and `x ∈ U`, then `y ↦ K x y • f y` is integrable. -/
@@ -344,7 +342,7 @@ theorem mono_exponent (h : HasStandardKernel T K C δ) {δ' : ℝ} (hδ' : 0 < �
       rw [Real.rpow_add hd, Real.div_rpow dist_nonneg hd.le]
       field_simp
     rw [key, key]
-    refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ C.property) (by positivity)
+    refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ C.val_nonneg) (by positivity)
     exact Real.rpow_le_rpow_of_exponent_ge' (div_nonneg dist_nonneg hd.le)
       ((div_le_one hd).2 (by linarith [dist_nonneg (x := y) (y := y')])) hδ'.le hδ
   ae_apply_eq_integral := h.ae_apply_eq_integral
@@ -462,13 +460,17 @@ private theorem offDiag_sub_offDiag {x y y' : V} (hy : 2 * dist y y' < dist x y'
     linarith [dist_nonneg (x := x) (y := y')]
   rw [offDiag_of_ne hxy, offDiag_of_ne hxy']
 
-/-- The smoothness estimate in the second variable, in the form taken by Hörmander's condition. -/
+/-- The smoothness estimate in the second and in the first variable, in the form taken by
+Hörmander's condition. -/
 private theorem norm_sub_le_mul_rpow (h : HasStandardKernel T K C δ) {x y y' : V}
     (hy : 2 * dist y y' < dist x y') :
-    ‖K x y - K x y'‖ ≤ C * (dist y y' ^ δ * dist x y' ^ (-(Module.finrank ℝ V + δ))) := by
-  rw [norm_sub_rev, Real.rpow_neg dist_nonneg, ← mul_assoc, ← div_eq_mul_inv, dist_comm y y']
-  exact (le_add_of_nonneg_right (norm_nonneg _)).trans
-    (h.norm_sub_add_norm_sub_le x y' y (by rwa [dist_comm y' y]))
+    ‖K x y - K x y'‖ ≤ C * (dist y y' ^ δ * dist x y' ^ (-(Module.finrank ℝ V + δ))) ∧
+      ‖K y x - K y' x‖ ≤ C * (dist y y' ^ δ * dist x y' ^ (-(Module.finrank ℝ V + δ))) := by
+  have hle := h.norm_sub_add_norm_sub_le x y' y (by rwa [dist_comm y' y])
+  rw [Real.rpow_neg dist_nonneg, ← mul_assoc, ← div_eq_mul_inv, dist_comm y y', norm_sub_rev,
+    norm_sub_rev (K y x)]
+  exact ⟨(le_add_of_nonneg_right (norm_nonneg _)).trans hle,
+    (le_add_of_nonneg_left (norm_nonneg _)).trans hle⟩
 
 /-- **Hörmander's condition.** A standard kernel satisfies Hörmander's integral condition, with a
 bound depending only on `C`, `δ` and `V`. -/
@@ -478,12 +480,23 @@ theorem setLIntegral_enorm_sub_le (h : HasStandardKernel T K C δ) (y y' : V) :
         ENNReal.ofReal (2 ^ (Module.finrank ℝ V : ℝ) / (2 ^ δ - 1)) :=
   setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow
     (fun r hr ↦ by rw [Measure.addHaar_closedBall _ _ hr.le, Real.rpow_natCast, mul_comm])
-    h.exponent_pos fun _ hx ↦ h.norm_sub_le_mul_rpow hx
+    h.exponent_pos fun _ hx ↦ (h.norm_sub_le_mul_rpow hx).1
+
+/-- **Hörmander's condition in the first variable.** A standard kernel satisfies Hörmander's
+integral condition in its first variable, `∫_{dist y x' > 2 dist x x'} ‖K x y - K x' y‖ dy ≤ B`,
+with the bound `B` of `TauCeti.HasStandardKernel.setLIntegral_enorm_sub_le`. -/
+theorem setLIntegral_enorm_sub_left_le (h : HasStandardKernel T K C δ) (x x' : V) :
+    ∫⁻ y in {y | 2 * dist x x' < dist y x'}, ‖K x y - K x' y‖ₑ ≤
+      C * volume (ball (0 : V) 1) *
+        ENNReal.ofReal (2 ^ (Module.finrank ℝ V : ℝ) / (2 ^ δ - 1)) :=
+  setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow (K := fun y x ↦ K x y)
+    (fun r hr ↦ by rw [Measure.addHaar_closedBall _ _ hr.le, Real.rpow_natCast, mul_comm])
+    h.exponent_pos fun _ hy ↦ (h.norm_sub_le_mul_rpow hy).2
 
 variable (V C δ) in
 /-- The bound in Hörmander's condition (`TauCeti.HasStandardKernel.setLIntegral_enorm_sub_le`) is
 finite. -/
-private theorem coe_mul_volume_ball_mul_ofReal_ne_top :
+theorem coe_mul_volume_ball_mul_ofReal_ne_top :
     C * volume (ball (0 : V) 1) *
       ENNReal.ofReal (2 ^ (Module.finrank ℝ V : ℝ) / (2 ^ δ - 1)) ≠ ∞ :=
   ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top measure_ball_lt_top.ne)
@@ -578,7 +591,7 @@ theorem adjoint (h : HasStandardKernel T K C δ) :
       ⟨C * r ^ (-(Module.finrank ℝ V : ℝ)), fun x y hxy ↦
         (h.norm_opKernel_le x y (dist_pos.1 (hr.trans_le hxy))).trans
           (mul_le_mul_of_nonneg_left
-            (Real.rpow_le_rpow_of_nonpos hr hxy (neg_nonpos.2 (Nat.cast_nonneg _))) C.property)⟩
+            (Real.rpow_le_rpow_of_nonpos hr hxy (neg_nonpos.2 (Nat.cast_nonneg _))) C.val_nonneg)⟩
     filter_upwards [ContinuousLinearMap.ae_adjoint_apply_eq_integral T
       h.stronglyMeasurable_opKernel hk h.ae_apply_eq_integral_opKernel g hs hg] with x hx hxs
     simp_rw [hx hxs, adjoint_opKernel]
@@ -659,16 +672,18 @@ theorem exists_eLpNorm_le (h : HasStandardKernel T K C δ) {p : ℝ≥0∞} (hp 
   let ⟨A, hA⟩ := exists_eLpNorm_le_of_hasStandardKernel (V := V) (F := F) C δ ‖T‖ hp hp_top
   ⟨A, hA T K le_rfl h⟩
 
-/-! ### Bounded functions go to functions of bounded mean oscillation
+/-! ### The Coifman–Rochberg–Weiss theorem
 
-A Calderón–Zygmund operator is not bounded on `L^∞`; the substitute at this endpoint is that it
-maps bounded functions to functions of bounded mean oscillation. This is the general bound
-`ContinuousLinearMap.setLAverage_enorm_sub_setAverage_le_of_hormander`: Hörmander's condition in
-the first variable is the smoothness estimate of `K` in its first variable, which is that of the
-conjugate transposed kernel of the adjoint in its second
-(`TauCeti.HasStandardKernel.setLIntegral_enorm_sub_le` applied to
-`TauCeti.HasStandardKernel.adjoint`), and the kernel represents `T` on every ball on which the
-argument vanishes (`TauCeti.HasStandardKernel.ae_apply_eq_integral_of_isOpen`). -/
+For `b` of bounded mean oscillation, the commutator `[b, T] f = b T f - T (b f)` of a
+Calderón–Zygmund operator is bounded on `Lᵖ` for `1 < p < ∞`, although multiplication by `b` need
+not be. This is the commutator theorem on `V`
+(`TauCeti.exists_eLpNorm_smul_sub_le_of_norm_le_mul_rpow`), whose hypotheses a standard kernel
+supplies: the size estimate is a field of the structure, the smoothness estimate in the first
+variable is half of the field `TauCeti.HasStandardKernel.norm_sub_add_norm_sub_le`, the kernel
+represents `T` on every ball on which the argument vanishes
+(`TauCeti.HasStandardKernel.ae_apply_eq_integral_of_isOpen`), and `T` is bounded in the `Lˢ` and
+`Lᵖ` norms for any `1 < s < p` (`TauCeti.exists_eLpNorm_le_of_hasStandardKernel`). As there, the
+constants depend only on `p`, `C`, `δ`, a bound for `‖T‖` and the dimension of `V`. -/
 
 omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
   [CompleteSpace F] in
@@ -686,17 +701,6 @@ private theorem norm_opKernel_sub_left_le {x x' y : V} (hy : 2 * dist x x' < dis
   rw [opKernel, opKernel, ← map_sub, offDiag_of_ne hxy, offDiag_of_ne hx'y]
   exact ContinuousLinearMap.opNorm_lsmul_apply_le _
 
-/-- **Hörmander's condition in the first variable** for the operator-valued kernel, with the bound
-of `TauCeti.HasStandardKernel.setLIntegral_enorm_sub_le`. -/
-private theorem setLIntegral_enorm_opKernel_sub_left_le (h : HasStandardKernel T K C δ)
-    (x x' : V) :
-    ∫⁻ y in {y | 2 * dist x x' < dist y x'}, ‖opKernel F ℝ K x y - opKernel F ℝ K x' y‖ₑ ≤
-      C * volume (ball (0 : V) 1) *
-        ENNReal.ofReal (2 ^ (Module.finrank ℝ V : ℝ) / (2 ^ δ - 1)) := by
-  refine (setLIntegral_mono' (measurableSet_lt measurable_const (by fun_prop))
-    fun y hy ↦ eNorm_le_iff_norm_le.2 (norm_opKernel_sub_left_le hy)).trans ?_
-  simpa only [← map_sub, RCLike.eNorm_conj] using h.adjoint.setLIntegral_enorm_sub_le x x'
-
 omit [CompleteSpace F] in
 /-- `TauCeti.HasStandardKernel.ae_apply_eq_integral_of_isOpen` for the realification
 `T.restrictScalars ℝ` and the operator-valued kernel. -/
@@ -710,70 +714,6 @@ private theorem ae_restrictScalars_apply_eq_integral_opKernel_of_isOpen
   rw [ContinuousLinearMap.coe_restrictScalars', hx hxU,
     ← integral_offDiag_smul K hf' (notMem_compl_iff.2 hxU)]
   simp [opKernel]
-
-/-- **Calderón–Zygmund operators map `L^∞` to BMO**, on each closed ball. If `T` has the standard
-kernel `K` with constant `C` and exponent `δ`, then for every `f ∈ L²` and every closed ball `Q`
-of the `n`-dimensional space `V`,
-
-`⨍_Q ‖T f - (T f)_Q‖ ≤ 2 (5^{n/2} ‖T‖ + B) ‖f‖_∞`, where `B = C |B(0, 1)| 2ⁿ / (2^δ - 1)`,
-
-as an inequality in `ℝ≥0∞`. So the constant depends only on `n`, `C`, `δ` and `‖T‖`. -/
-theorem setLAverage_enorm_sub_setAverage_le (h : HasStandardKernel T K C δ)
-    (f : Lp F 2 (volume : Measure V)) (c : V) (r : ℝ) :
-    ⨍⁻ x in closedBall c r, ‖T f x - ⨍ z in closedBall c r, T f z‖ₑ ≤
-      2 * ((5 ^ Module.finrank ℝ V : ℝ≥0∞) ^ (2⁻¹ : ℝ) * ‖T‖ₑ +
-        C * volume (ball (0 : V) 1) *
-          ENNReal.ofReal (2 ^ (Module.finrank ℝ V : ℝ) / (2 ^ δ - 1))) * eLpNorm f ∞ volume := by
-  have hT : ‖T.restrictScalars ℝ‖ₑ = ‖T‖ₑ := by
-    rw [← ofReal_norm, ContinuousLinearMap.norm_restrictScalars, ofReal_norm]
-  simpa only [ContinuousLinearMap.coe_restrictScalars', hT] using
-    (T.restrictScalars ℝ).setLAverage_enorm_sub_setAverage_le_of_hormander
-      (K := opKernel F ℝ K)
-      (fun x ↦ h.stronglyMeasurable_opKernel.of_uncurry_left.aestronglyMeasurable)
-      h.setLIntegral_enorm_opKernel_sub_left_le
-      (fun b y ρ hb ↦ h.ae_restrictScalars_apply_eq_integral_opKernel_of_isOpen b isOpen_ball hb)
-      f c r
-
-/-- **Calderón–Zygmund operators map `L^∞` to BMO.** If `T` has the standard kernel `K` with
-constant `C` and exponent `δ`, then for every `f ∈ L²` on the `n`-dimensional space `V`,
-
-`‖T f‖_{BMO} ≤ 2 (5^{n/2} ‖T‖ + B) ‖f‖_∞`, where `B = C |B(0, 1)| 2ⁿ / (2^δ - 1)`,
-
-as an inequality in `ℝ≥0∞`. -/
-theorem bmoSeminorm_le (h : HasStandardKernel T K C δ) (f : Lp F 2 (volume : Measure V)) :
-    bmoSeminorm (T f) volume ≤
-      2 * ((5 ^ Module.finrank ℝ V : ℝ≥0∞) ^ (2⁻¹ : ℝ) * ‖T‖ₑ +
-        C * volume (ball (0 : V) 1) *
-          ENNReal.ofReal (2 ^ (Module.finrank ℝ V : ℝ) / (2 ^ δ - 1))) * eLpNorm f ∞ volume := by
-  refine TauCeti.bmoSeminorm_le fun c r ↦ ?_
-  rcases le_or_gt r 0 with hr | hr
-  · simp [ball_eq_empty.2 hr]
-  have hball := (volume.addHaar_closedBall_ae_eq_ball_of_ne_zero c r hr.ne').symm
-  rw [setLAverage_congr hball, setAverage_congr hball]
-  exact h.setLAverage_enorm_sub_setAverage_le f c r
-
-/-- **Calderón–Zygmund operators map `L^∞` to BMO**: if `f ∈ L²` is also essentially bounded,
-then `T f` has bounded mean oscillation. Its BMO seminorm is bounded by
-`TauCeti.HasStandardKernel.bmoSeminorm_le`. -/
-theorem memBMO (h : HasStandardKernel T K C δ) {f : Lp F 2 (volume : Measure V)}
-    (hf : eLpNorm f ∞ volume ≠ ∞) : MemBMO (T f) volume :=
-  memBMO_iff.2 ⟨(Lp.memLp (T f)).locallyIntegrable one_le_two, (h.bmoSeminorm_le f).trans_lt <|
-    ENNReal.mul_lt_top (ENNReal.mul_lt_top ENNReal.ofNat_lt_top (ENNReal.add_lt_top.2
-      ⟨ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg (by norm_num) (by simp)) eNorm_lt_top,
-        (coe_mul_volume_ball_mul_ofReal_ne_top V C δ).lt_top⟩)) hf.lt_top⟩
-
-/-! ### The Coifman–Rochberg–Weiss theorem
-
-For `b` of bounded mean oscillation, the commutator `[b, T] f = b T f - T (b f)` of a
-Calderón–Zygmund operator is bounded on `Lᵖ` for `1 < p < ∞`, although multiplication by `b` need
-not be. This is the commutator theorem on `V`
-(`TauCeti.exists_eLpNorm_smul_sub_le_of_norm_le_mul_rpow`), whose hypotheses a standard kernel
-supplies: the size estimate is a field of the structure, the smoothness estimate in the first
-variable is half of the field `TauCeti.HasStandardKernel.norm_sub_add_norm_sub_le`, the kernel
-represents `T` on every ball on which the argument vanishes
-(`TauCeti.HasStandardKernel.ae_apply_eq_integral_of_isOpen`), and `T` is bounded in the `Lˢ` and
-`Lᵖ` norms for any `1 < s < p` (`TauCeti.exists_eLpNorm_le_of_hasStandardKernel`). As there, the
-constants depend only on `p`, `C`, `δ`, a bound for `‖T‖` and the dimension of `V`. -/
 
 /-- The hypotheses of the commutator theorems on `V` for the realification `T.restrictScalars ℝ`
 and the operator-valued kernel: measurability, the size estimate, the smoothness estimate in the
@@ -789,7 +729,7 @@ private theorem commutator_hyps (h : HasStandardKernel T K C δ) :
   -- The first-variable estimate is the second-variable one for the kernel of the adjoint.
   ⟨fun x ↦ h.stronglyMeasurable_opKernel.of_uncurry_left.aestronglyMeasurable,
     h.norm_opKernel_le, fun x x' y hy ↦ (norm_opKernel_sub_left_le hy).trans <| by
-      simpa only [← map_sub, RCLike.norm_conj] using h.adjoint.norm_sub_le_mul_rpow hy,
+      simpa only [← map_sub, RCLike.norm_conj] using (h.adjoint.norm_sub_le_mul_rpow hy).1,
     fun u y ρ hu ↦ h.ae_restrictScalars_apply_eq_integral_opKernel_of_isOpen u isOpen_ball hu⟩
 
 /-- The bounds on `T` taken by the commutator theorems on `V`. Unless `δ ≤ 0`, when there is no

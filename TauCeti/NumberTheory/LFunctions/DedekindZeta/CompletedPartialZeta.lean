@@ -14,9 +14,8 @@ public import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
+import TauCeti.NumberTheory.LFunctions.DedekindZeta.Unfolding
 import TauCeti.NumberTheory.LFunctions.Theta.GammaIntegral
-import TauCeti.NumberTheory.NumberField.CanonicalEmbedding.IdealLattice
 import TauCeti.RingTheory.ClassGroup.Basic
 import TauCeti.RingTheory.FractionalIdeal.Norm
 import TauCeti.Topology.ContinuousOn.PuncturedNhds
@@ -57,8 +56,6 @@ Hecke's functional equation `Z(I, 1 - s) = Z(I^∨, s)` against the trace dual
 
 ## Main results
 
-* `TauCeti.LFunctions.summable_setIntegral_norm_archGaussian_mul_archNorm_rpow_unitCone`: absolute
-  convergence of the lattice-point Gaussian integrals over `unitCone D` for `σ > 1`.
 * `TauCeti.LFunctions.completedPartialZeta_eq_toMeromorphicNFOn`: identification of
   `completedPartialZeta I` with the normal form of
   `s ↦ (mellinKernelFEPair hD (idealLattice K I)).Λ (s / 2)`.
@@ -175,77 +172,6 @@ private theorem tsum_unit_setIntegral_archGaussian {D : Set (realSpace K)}
     Complex.ofReal_mul_cpow (Nat.cast_nonneg _), ofReal_natCast, ofReal_ratCast]
   ring
 
-/-- Sum over `(𝓞 K)ˣ` of the norm-weighted real Gaussian cone integrals along one ideal orbit. -/
-private theorem tsum_unit_setIntegral_norm_archGaussian {D : Set (realSpace K)}
-    (hD : IsUnitFundamentalDomain K D) (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ)
-    (𝔟 : InvClassIdeal I) {σ : ℝ} (hσ_pos : 0 < σ) :
-    (∑' u : (𝓞 K)ˣ, ∫ y in unitCone D,
-        ‖archGaussian y (idealLatticeNeZeroEquiv I (𝔟, u) : mixedSpace K)‖ *
-          archNorm y ^ (σ / 2) ∂archHaar K) =
-      ((Units.torsionOrder K : ℝ) *
-        ‖Gammaℝ σ ^ nrRealPlaces K * Gammaℝ (2 * σ) ^ nrComplexPlaces K‖ *
-        (FractionalIdeal.absNorm I.val : ℝ) ^ (-σ)) *
-        (Ideal.absNorm (𝔟.val : Ideal (𝓞 K)) : ℝ) ^ (-σ) := by
-  have hσ0 : (0 : ℝ) < (σ : ℂ).re := by simpa using hσ_pos
-  have hI_pos : 0 < (FractionalIdeal.absNorm I.val : ℝ) :=
-    Rat.cast_pos.mpr (FractionalIdeal.absNorm_pos I.ne_zero)
-  let g : (𝓞 K)ˣ → ℝ := fun u ↦ ∫ y in unitCone D,
-    ‖archGaussian y (idealLatticeNeZeroEquiv I (𝔟, u) : mixedSpace K)‖ *
-      archNorm y ^ (σ / 2) ∂archHaar K
-  have hg_nonneg (u : (𝓞 K)ˣ) : 0 ≤ g u :=
-    setIntegral_nonneg (measurableSet_unitCone hD.measurableSet) fun y hy ↦
-      mul_nonneg (norm_nonneg _) (Real.rpow_nonneg (archNorm_pos (mem_unitCone.mp hy).1).le _)
-  have hg_coe (u : (𝓞 K)ˣ) : (g u : ℂ) = ∫ y in unitCone D,
-      (archNorm y : ℂ) ^ ((σ : ℂ) / 2) *
-        archGaussian y (idealLatticeNeZeroEquiv I (𝔟, u) : mixedSpace K) ∂archHaar K := by
-    dsimp only [g]
-    rw [← integral_complex_ofReal]
-    refine setIntegral_congr_fun (measurableSet_unitCone hD.measurableSet) fun y hy ↦ ?_
-    have hpow : (archNorm y : ℂ) ^ ((σ : ℂ) / 2) = ((archNorm y ^ (σ / 2) : ℝ) : ℂ) := by
-      rw [← ofReal_ofNat, ← ofReal_div, ofReal_cpow (archNorm_pos (mem_unitCone.mp hy).1).le]
-    rw [hpow, archGaussian_apply, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
-      ofReal_mul, mul_comm]
-  have htsum : ((∑' u, g u : ℝ) : ℂ) =
-      ((Units.torsionOrder K : ℂ) *
-        (Gammaℝ σ ^ nrRealPlaces K * Gammaℝ (2 * σ) ^ nrComplexPlaces K) *
-        ((FractionalIdeal.absNorm I.val : ℚ) : ℂ) ^ (-(σ : ℂ))) *
-        (Ideal.absNorm (𝔟.val : Ideal (𝓞 K)) : ℂ) ^ (-(σ : ℂ)) := by
-    rw [ofReal_tsum]
-    simp_rw [hg_coe]
-    exact tsum_unit_setIntegral_archGaussian hD I 𝔟 hσ0
-  have hnorm := congrArg Norm.norm htsum
-  rw [Complex.norm_real, Real.norm_of_nonneg (tsum_nonneg hg_nonneg), norm_mul, norm_mul, norm_mul,
-    Complex.norm_natCast, ← ofReal_ratCast, norm_cpow_eq_rpow_re_of_pos hI_pos,
-    Complex.norm_natCast_cpow_of_pos (Ideal.absNorm_pos_of_nonZeroDivisors 𝔟.val),
-    neg_re, ofReal_re] at hnorm
-  exact hnorm
-
-/-- **Absolute convergence of the lattice-point Gaussian integrals over `unitCone D`.** For `σ > 1`
-and any unit fundamental domain `D`, the integrals over `unitCone D` of
-`‖archGaussian y x‖ * archNorm y ^ (σ / 2)` are summable over all nonzero `x ∈ σ(I)`. -/
-theorem summable_setIntegral_norm_archGaussian_mul_archNorm_rpow_unitCone {D : Set (realSpace K)}
-    (hD : IsUnitFundamentalDomain K D) (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) {σ : ℝ} (hσ : 1 < σ) :
-    Summable fun x : {x : idealLattice K I // x ≠ 0} ↦
-      ∫ y in unitCone D, ‖archGaussian y (x : mixedSpace K)‖ * archNorm y ^ (σ / 2)
-        ∂archHaar K := by
-  have hσ_pos : 0 < σ := zero_lt_one.trans hσ
-  have hσ0 : (0 : ℝ) < (σ : ℂ).re := by simpa using hσ_pos
-  rw [← (idealLatticeNeZeroEquiv I).summable_iff]
-  refine (summable_prod_of_nonneg fun p ↦ setIntegral_nonneg
-    (measurableSet_unitCone hD.measurableSet) fun y hy ↦
-      mul_nonneg (norm_nonneg _) (Real.rpow_nonneg (archNorm_pos (mem_unitCone.mp hy).1).le _)).mpr
-    ⟨fun 𝔟 ↦ ?_, ?_⟩
-  · have hx : mixedEmbedding.norm (mixedEmbedding K (coneGen I 𝔟)) ≠ 0 :=
-      (norm_pos_of_mem (mixedEmbedding_coneGen_mem I 𝔟)).ne'
-    refine (summable_setIntegral_norm_unitCone hD
-      (integrable_archGaussian_mul_archNorm_cpow hx hσ0)).congr fun u ↦ ?_
-    refine setIntegral_congr_fun (measurableSet_unitCone hD.measurableSet) fun y hy ↦ ?_
-    rw [coe_idealLatticeNeZeroEquiv, archGaussian_unit_smul, ← archNorm_unitScale u y, norm_mul,
-      norm_cpow_eq_rpow_re_of_pos (archNorm_pos fun w ↦ unitScale_pos ((mem_unitCone.mp hy).1 w) u),
-      div_ofNat_re, ofReal_re]
-  · refine (((TauCeti.summable_absNorm_rpow_ideal_iff (K := K)).mpr hσ).subtype _
-      |>.mul_left _).congr fun 𝔟 ↦ (tsum_unit_setIntegral_norm_archGaussian hD I 𝔟 hσ_pos).symm
-
 /-- Each nonzero lattice point gives an integrable weighted Gaussian on `unitCone D` for
 `Re s > 0`. -/
 private theorem integrableOn_unitCone_archNorm_cpow_mul_archGaussian (D : Set (realSpace K))
@@ -254,52 +180,6 @@ private theorem integrableOn_unitCone_archNorm_cpow_mul_archGaussian (D : Set (r
       (unitCone D) (archHaar K) := by
   simpa only [mul_comm] using
     (integrable_archGaussian_mul_archNorm_cpow hx hs).integrableOn
-
-/-- Summability of the cone integrals of `‖(archNorm y) ^ (s / 2) * archGaussian y x‖` over
-nonzero `x ∈ σ(I)` for `Re s > 1`. -/
-private theorem summable_setIntegral_norm_archNorm_cpow_mul_archGaussian {D : Set (realSpace K)}
-    (hD : IsUnitFundamentalDomain K D) (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) {s : ℂ}
-    (hs : 1 < s.re) :
-    Summable fun x : {x : idealLattice K I // x ≠ 0} ↦
-      ∫ y in unitCone D, ‖(archNorm y : ℂ) ^ (s / 2) * archGaussian y (x : mixedSpace K)‖
-        ∂archHaar K :=
-  (summable_setIntegral_norm_archGaussian_mul_archNorm_rpow_unitCone hD I hs).congr fun _ ↦
-    setIntegral_congr_fun (measurableSet_unitCone hD.measurableSet) fun _ hy ↦ by
-      rw [norm_mul, norm_cpow_eq_rpow_re_of_pos (archNorm_pos (mem_unitCone.mp hy).1), div_ofNat_re,
-        mul_comm]
-
-/-- **Integrability of the norm-weighted reduced theta series on `unitCone D`** for `Re s > 1`. -/
-theorem integrableOn_archNorm_cpow_mul_latticeTheta_sub_one {D : Set (realSpace K)}
-    (hD : IsUnitFundamentalDomain K D) (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) {s : ℂ}
-    (hs : 1 < s.re) :
-    IntegrableOn (fun y ↦ (archNorm y : ℂ) ^ (s / 2) *
-        (latticeTheta (idealLattice K I) y - 1)) (unitCone D) (archHaar K) := by
-  classical
-  let μ := (archHaar K).restrict (unitCone D)
-  let F : {x : idealLattice K I // x ≠ 0} → realSpace K → ℂ :=
-    fun x y ↦ (archNorm y : ℂ) ^ (s / 2) * archGaussian y (x : mixedSpace K)
-  have hF_int (x : {x : idealLattice K I // x ≠ 0}) : Integrable (F x) μ :=
-    integrableOn_unitCone_archNorm_cpow_mul_archGaussian D
-      (norm_ne_zero_of_mem_idealLattice x.val.property (Submodule.coe_eq_zero.not.mpr x.property))
-      (zero_lt_one.trans hs)
-  have hsum : Summable fun x ↦ ∫ y, ‖F x y‖ ∂μ :=
-    summable_setIntegral_norm_archNorm_cpow_mul_archGaussian hD I hs
-  have hcont : ContinuousOn (fun y ↦ (archNorm y : ℂ) ^ (s / 2) *
-      (latticeTheta (idealLattice K I) y - 1)) (unitCone D) := by
-    refine ContinuousOn.mul ?_ (ContinuousOn.sub (fun y hy ↦
-      (continuousAt_latticeTheta _ (mem_unitCone.mp hy).1).continuousWithinAt) continuousOn_const)
-    refine ContinuousOn.cpow (ofRealCLM.continuous.comp continuous_archNorm).continuousOn
-      continuousOn_const fun y hy ↦ Or.inl ?_
-    simpa using archNorm_pos (mem_unitCone.mp hy).1
-  refine ⟨hcont.aestronglyMeasurable (measurableSet_unitCone hD.measurableSet), ?_⟩
-  have hle : ∫⁻ y, ‖(archNorm y : ℂ) ^ (s / 2) * (latticeTheta (idealLattice K I) y - 1)‖ₑ ∂μ ≤
-      ∑' x, ∫⁻ y, ‖F x y‖ₑ ∂μ := by
-    rw [← lintegral_tsum fun x ↦ (hF_int x).1.eNorm]
-    refine setLIntegral_mono' (measurableSet_unitCone hD.measurableSet) fun y hy ↦ ?_
-    rw [latticeTheta_eq_one_add _ y (mem_unitCone.mp hy).1, add_sub_cancel_left, ← tsum_mul_left]
-    exact eNorm_tsum_le_tsum_eNorm
-  simp_rw [← ofReal_integral_norm_eq_lintegral_eNorm (hF_int _)] at hle
-  exact hle.trans_lt hsum.tsum_ofReal_lt_top
 
 open scoped Classical in
 /-- Complex power `(V_{σ(I)} ^ 2) ^ (s / 2)` expanded in terms of `N(I)`, `2 ^ (-r₂)`, and
@@ -392,7 +272,9 @@ private theorem unitCone_integral_eq_tsum {D : Set (realSpace K)}
       (norm_ne_zero_of_mem_idealLattice x.val.property (Submodule.coe_eq_zero.not.mpr x.property))
           hs0
   have hF_sum : Summable fun x ↦ ∫ y, ‖F x y‖ ∂μ :=
-    summable_setIntegral_norm_archNorm_cpow_mul_archGaussian hD I hs
+    (summable_integral_unitCone I hD hs).congr fun _ ↦
+      setIntegral_congr_fun (measurableSet_unitCone hD.measurableSet) fun _ _ ↦ by
+        rw [mul_comm]
   have hint_eq : (∫ y in unitCone D, (archNorm y : ℂ) ^ (s / 2) *
         (latticeTheta (idealLattice K I) y - 1) ∂archHaar K) =
       ∑' x, ∫ y, F x y ∂μ := by
@@ -424,7 +306,7 @@ private theorem hasMellin_mellinKernel_idealLattice_sub_mellinConstant_tsum
         ∑' 𝔟 : {𝔟 : (Ideal (𝓞 K))⁰ // ClassGroup.mk0 𝔟 = (ClassGroup.mk K I)⁻¹},
           (Ideal.absNorm (𝔟 : Ideal (𝓞 K)) : ℂ) ^ (-s)) := by
   have hm := hasMellin_mellinKernel_sub hD.measurableSet hD.isBounded (idealLattice K I) s
-    (integrableOn_archNorm_cpow_mul_latticeTheta_sub_one hD I hs)
+    (integrableOn_unitCone_archNorm_cpow_mul_latticeTheta_sub_one I hD hs)
   have hconst : (mellinConstant K : ℂ) = (2 : ℂ) ^ nrComplexPlaces K / (Units.torsionOrder K : ℂ) *
       ((surfaceHaar K).real (Subtype.val ⁻¹' D) : ℂ) := by
     rw [mellinConstant_eq_mul_surfaceHaar_real hD]

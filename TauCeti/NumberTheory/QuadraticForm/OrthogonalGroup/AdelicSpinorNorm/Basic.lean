@@ -141,7 +141,7 @@ theorem adelicSpinorNorm_eq_one_of_finrank_le_one (hV : Module.finrank ℚ V ≤
   ext g p : 2
   have hdim : Module.finrank ℚ_[p] (ℚ_[p] ⊗[ℚ] V) ≤ 1 := by
     simpa only [Module.finrank_baseChange] using hV
-  simp only [adelicSpinorNorm_apply, MonoidHom.one_apply, RestrictedProduct.one_apply,
+  simp only [adelicSpinorNorm_apply, one_apply, RestrictedProduct.one_apply,
     CliffordAlgebra.spinorNorm_eq_one_of_finrank_le_one _ _ hdim]
 
 end
