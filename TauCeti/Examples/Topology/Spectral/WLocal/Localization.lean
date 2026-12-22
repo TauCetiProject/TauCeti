@@ -37,14 +37,11 @@ example : Nat.card (WLocalization Prop) = 3 ∧
   have hc : Nat.card Prop = 2 := by rw [Nat.card_eq_fintype_card, Fintype.card_prop]
   have he := WithTopology.equiv Prop (constructibleTopology Prop)
   constructor
-  · have hs : {p : WithConstructibleTopology Prop × Prop | p.2 ⤳ p.1.ofTopology} =
-        {(WithTopology.toTopology _ True, False)}ᶜ := by
+  · have hs : pairs Prop = {(WithTopology.toTopology _ True, False)}ᶜ := by
       ext ⟨x, y⟩
-      simp only [mem_ofPred_eq, IsUpperSet.specializes_iff_le, le_Prop_eq, mem_compl_iff,
-        mem_singleton_iff, Prod.mk.injEq, ← (WithTopology.ofTopology_injective _).eq_iff]
-      simp
-    rw [WLocalization, Nat.card_coe_set_eq, hs, ncard_compl, ncard_singleton, Nat.card_prod,
-      Nat.card_congr he, hc]
+      simp [IsUpperSet.specializes_iff_le, le_Prop_eq,
+        ← (WithTopology.ofTopology_injective _).eq_iff]
+    simp [hs, ncard_compl _ (finite_singleton _), Fintype.card_congr he]
   · exact (Nat.card_congr (pi0.toEquiv.trans he)).trans hc
 
 /-- The pair `(False, True)` has the same label as the closed diagonal point but maps to the
@@ -53,9 +50,7 @@ example : ∃ p : WLocalization Prop, p.componentLabel.ofTopology = False ∧ p.
     p ∉ closedPoints (WLocalization Prop) := by
   have := spectralSpace_prop
   have h : True ⤳ False := IsUpperSet.specializes_iff_le.mpr bot_le
-  refine ⟨⟨(WithTopology.toTopology _ False, True), h⟩, ?_⟩
-  simp only [WLocalization.mem_closedPoints_iff, componentLabel_mk, toBase_mk,
-    WithTopology.ofTopology_toTopology]
+  refine ⟨⟨(WithTopology.toTopology _ False, True), mem_pairs_iff.mpr h⟩, ?_⟩
   simp
 
 /-- The component labelled by `(2)` is open but its image under the counit is not:

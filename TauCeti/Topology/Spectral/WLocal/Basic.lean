@@ -39,6 +39,8 @@ Topologically, two conditions govern these covers:
    to `closedPoints X` is a homeomorphism onto `ConnectedComponents X`
    (`TauCeti.IsWLocalSpace.isHomeomorph_connectedComponentsMk`).
 
+W-local maps are spectral maps that preserve these distinguished closed points.
+
 ## Main definitions
 
 * `TauCeti.OpenCoversSplit`: every open cover of `X` admits a locally constant member choice.
@@ -46,6 +48,7 @@ Topologically, two conditions govern these covers:
   closed.
 * `TauCeti.IsWLocalSpace.closedPointsHomeomorphConnectedComponents`: the canonical homeomorphism
   from `closedPoints X` to `ConnectedComponents X` for a w-local space.
+* `TauCeti.IsWLocalMap`: a spectral map preserving closed points (Bhatt–Scholze, Definition 2.1.1).
 
 ## Main results
 
