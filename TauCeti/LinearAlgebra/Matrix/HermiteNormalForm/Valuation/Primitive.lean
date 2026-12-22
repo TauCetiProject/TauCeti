@@ -22,12 +22,16 @@ adeles inside the finite adeles of a Dedekind domain
 (`IsDedekindDomain.FiniteAdeleRing.isValuationPair_integralAdeles`). An `n × p` matrix `X` over
 `A` with a left inverse over `A` becomes *primitive*, the image of a matrix over `R` with a left
 inverse over `R`, after right multiplication by an element of `GL_p(A)`, and this element can be
-chosen block upper triangular for any ranking of the columns by a preorder.
+chosen block upper triangular for any ranking of the columns by a preorder. As a consequence, the
+vectors `v` with `X v` integral that vanish above the rank of an index `i` have as `i`-th
+coordinates the multiples of one unit of `A`.
 
 ## Main results
 
 * `Subring.IsValuationPair.exists_blockTriangular_mul_eq_map`: for a ranking `wt` of the columns
   by a preorder, some `b ∈ GL_p(A)` block upper triangular for `wt` makes `X b` primitive.
+* `Subring.IsValuationPair.exists_unit_forall_exists_mulVec_mem_iff`: the `i`-th coordinates of
+  the vectors `v` with `X v` integral that vanish above the rank of `i` form `c R` for a unit `c`.
 
 ## Method
 
@@ -45,6 +49,15 @@ block triangular for `r`. The left inverse of `X` makes `T` invertible, and `b =
 `src/Lib/General/LinearAlgebra/HermiteForm.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, revision `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
 PBC), with the same statement and proof plan.
+
+`Subring.IsValuationPair.exists_unit_forall_exists_mulVec_mem_iff` is adapted from
+`New.Floors.IntegralPlace.exists_unit_leadingCoord_iff_mem_integers` in
+`src/New/Spanning/Frames/BesselVector.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean). There it is
+stated for the ring of integers of a finite place and an index alone in its rank, and proved
+through the column lattice of a Hermite form; here it holds for any valuation pair and any index,
+and the triangular change of basis is used directly.
 
 ## References
 
@@ -117,5 +130,66 @@ theorem IsValuationPair.exists_blockTriangular_mul_eq_map (hR : R.IsValuationPai
       Matrix.map_mul (f := R.subtype)
     rw [hX, hmap, hE, ← hW, ← hTu]
     simp only [Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+
+/-- **Leading coordinates of a lattice over a valuation pair.** Let `R ⊆ A` be a valuation pair,
+`X` an `n × p` matrix over `A` with a left inverse, `wt` a ranking of `p` and `i ∈ p`. The vectors
+`v` with `X v` integral that vanish at every index of rank larger than `wt i` have as their `i`-th
+coordinates exactly the multiples `c R` of some unit `c` of `A`. -/
+theorem IsValuationPair.exists_unit_forall_exists_mulVec_mem_iff {α : Type*} [LinearOrder α]
+    (hR : R.IsValuationPair) {X : Matrix n p A} {L : Matrix p n A} (hL : L * X = 1)
+    (wt : p → α) (i : p) :
+    ∃ c : Aˣ, ∀ t : A,
+      (∃ v : p → A, (∀ k, (X *ᵥ v) k ∈ R) ∧ (∀ l, wt i < wt l → v l = 0) ∧ v i = t) ↔
+        ↑c⁻¹ * t ∈ R := by
+  -- Refine `wt` so that `i` is alone in its rank, above the other indices of its old rank.
+  let r : p → α ×ₗ Bool := fun l ↦ toLex (wt l, decide (l = i))
+  have hr (l : p) : r i < r l ↔ wt i < wt l := by
+    simp [r, Prod.Lex.toLex_lt_toLex]
+  have hi (l : p) (hl : r l = r i) : l = i := by
+    simpa [r] using congrArg (fun x ↦ (ofLex x).2) hl
+  obtain ⟨b, hb, Y, M, hMY, hXb⟩ := hR.exists_blockTriangular_mul_eq_map r hL
+  have hb' : ((b⁻¹ : GL p A) : Matrix p p A).BlockTriangular r :=
+    TauCeti.mem_blockTriangularGroup_iff.mp
+      (inv_mem (TauCeti.mem_blockTriangularGroup_iff.mpr hb))
+  -- Row `i` of a block triangular matrix meets a vector vanishing above `wt i` only at `i`.
+  have h_row {B : Matrix p p A} (hB : B.BlockTriangular r) {v : p → A}
+      (hv : ∀ l, wt i < wt l → v l = 0) : (B *ᵥ v) i = B i i * v i := by
+    refine Fintype.sum_eq_single i fun l hl ↦ ?_
+    rcases lt_trichotomy (r l) (r i) with h | h | h
+    · simp [hB h]
+    · exact absurd (hi l h) hl
+    · simp [hv l ((hr l).1 h)]
+  have h_unit : ((b⁻¹ : GL p A) : Matrix p p A) i i * (b : Matrix p p A) i i = 1 := by
+    rw [← h_row hb' (v := fun l ↦ (b : Matrix p p A) l i) fun l hl ↦ hb ((hr l).2 hl)]
+    simpa [Matrix.mulVec, dotProduct, Matrix.mul_apply] using
+      congrFun (congrFun (Units.inv_mul b) i) i
+  let c : Aˣ := ⟨(b : Matrix p p A) i i, ((b⁻¹ : GL p A) : Matrix p p A) i i,
+    by rw [mul_comm]; exact h_unit, h_unit⟩
+  -- `X b = Y` is primitive: `X v` is integral exactly when `b⁻¹ v` is.
+  have hMY' : M.map Subtype.val * Y.map Subtype.val = 1 := by
+    have hmap : (M * Y).map Subtype.val = M.map Subtype.val * Y.map Subtype.val :=
+      Matrix.map_mul (f := R.subtype)
+    rw [← hmap, hMY]
+    exact Matrix.map_one _ rfl rfl
+  refine ⟨c, fun t ↦ ⟨?_, fun ht ↦ ?_⟩⟩
+  · rintro ⟨v, hv_int, hv_zero, rfl⟩
+    -- `b⁻¹ v = M (X v)` is integral, and its `i`-th entry is `c⁻¹ v i`.
+    have hXv : X *ᵥ v = Y.map Subtype.val *ᵥ (((b⁻¹ : GL p A) : Matrix p p A) *ᵥ v) := by
+      rw [← hXb, mulVec_mulVec, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel,
+        Units.val_one, Matrix.mul_one]
+    have hw : ((b⁻¹ : GL p A) : Matrix p p A) *ᵥ v = M.map Subtype.val *ᵥ (X *ᵥ v) := by
+      rw [hXv, mulVec_mulVec, hMY', one_mulVec]
+    have hw_i : (((b⁻¹ : GL p A) : Matrix p p A) *ᵥ v) i ∈ R := by
+      rw [hw]
+      exact Subring.sum_mem _ fun k _ ↦ R.mul_mem (M i k).prop (hv_int k)
+    rwa [h_row hb' hv_zero] at hw_i
+  · -- The vector `b (c⁻¹ t) e_i`; its `i`-th entry is `b i i (c⁻¹ t) = c (c⁻¹ t)`.
+    refine ⟨(b : Matrix p p A) *ᵥ Pi.single i (↑c⁻¹ * t), fun k ↦ ?_, fun l hl ↦ ?_, ?_⟩
+    · rw [mulVec_mulVec, hXb]
+      exact Subring.sum_mem _ fun l _ ↦ R.mul_mem (Y k l).prop (by
+        by_cases h : l = i <;> simp [h, ht])
+    · simp [mulVec_single, hb ((hr l).2 hl)]
+    · rw [mulVec_single]
+      exact c.mul_inv_cancel_left t
 
 end Subring
