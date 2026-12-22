@@ -8,10 +8,9 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Boundary.Basic
-import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.PoissonSlices
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.LogBound
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Uniqueness
-import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.HarmonicMeasure
 import TauCeti.MeasureTheory.Integral.LogNorm
 
 /-!
@@ -26,11 +25,11 @@ limit of `F(x + iy)` as `y → 0⁺`. If `F` is not identically zero, then `f �
 
 * `TauCeti.MemUpperHalfPlaneHardy.ae_ne_zero_of_ae_tendsto_slice`: `f ≠ 0` almost everywhere if
   `F` is nonzero at some point of `ℂ₊`.
-* `TauCeti.MemUpperHalfPlaneHardy.integrable_log_norm_of_ae_tendsto_slice`: `log |f| ∈ L¹(Π)`. With
-  Lean's convention `log 0 = 0` this needs no hypothesis `F ≢ 0`.
+* `TauCeti.MemUpperHalfPlaneHardy.integrable_upperHalfPlanePoissonMeasure_log_norm_of_ae_tendsto_slice`:
+  `log |f| ∈ L¹(Π)`. With Lean's convention `log 0 = 0` this needs no hypothesis `F ≢ 0`.
 * `TauCeti.MemUpperHalfPlaneHardy.log_norm_le_integral_of_ae_tendsto_slice`: the **logarithmic
-  bound** `log |F(z)| ≤ ∫ P(z, x) log |f(x)| dx` where `F z ≠ 0`; at a zero of `F` the left side is
-  `-∞`.
+  bound** `log |F(z)| ≤ ∫ P(z, x) log |f(x)| dx` where `F z ≠ 0`. At a zero of `F` the classical left
+  side is `-∞`, but with Lean's convention `log 0 = 0` the inequality can fail there.
 
 The vertical translates `F(· + iε)` are bounded, so the bound for bounded holomorphic functions
 (`TauCeti.log_norm_le_integral_upperHalfPlanePoissonKernel_mul_log_norm`) applies to them. Their
@@ -54,57 +53,6 @@ namespace TauCeti
 namespace MemUpperHalfPlaneHardy
 
 variable {p : ℝ≥0∞} {F : ℂ → ℂ} {f : ℝ → ℂ} {z : ℂ}
-
-/-- The harmonic measure `P(z, x) dx` is at most a multiple of Lebesgue measure. -/
-private theorem exists_withDensity_upperHalfPlanePoissonKernel_le (hz : 0 < z.im) :
-    ∃ C : ℝ≥0∞, C ≠ ∞ ∧
-      volume.withDensity (fun x ↦ ENNReal.ofReal (upperHalfPlanePoissonKernel z x)) ≤
-        C • volume := by
-  refine ⟨ENNReal.ofReal (2 * (1 + z.re ^ 2) * max z.im z.im⁻¹ / π), ENNReal.ofReal_ne_top, ?_⟩
-  rw [← withDensity_const]
-  refine withDensity_mono (.of_forall fun x ↦ ENNReal.ofReal_le_ofReal ?_)
-  exact (upperHalfPlanePoissonKernel_le hz.le x).trans
-    (div_le_self (by positivity) (by nlinarith [sq_nonneg x]))
-
-/-- A function integrable for the harmonic measure `P(z, x) dx` at one point `z` of the upper
-half-plane is integrable for the Poisson measure. -/
-private theorem integrable_poissonMeasure_of_integrable_withDensity {g : ℝ → ℝ} (hz : 0 < z.im)
-    (hm : AEStronglyMeasurable g)
-    (hg : Integrable g
-      (volume.withDensity fun x ↦ ENNReal.ofReal (upperHalfPlanePoissonKernel z x))) :
-    Integrable g upperHalfPlanePoissonMeasure := by
-  have hfin : upperHalfPlanePoissonLIntegral (volume.withDensity fun x ↦ ‖g x‖ₑ) z ≠ ∞ := by
-    rw [upperHalfPlanePoissonLIntegral_withDensity hm.eNorm]
-    have := hg.2.ne
-    rw [lintegral_withDensity_eq_lintegral_mul₀
-      (measurable_upperHalfPlanePoissonKernel z).ennreal_ofReal.aemeasurable hm.eNorm] at this
-    simpa only [Pi.mul_apply, mul_comm] using this
-  rw [integrable_upperHalfPlanePoissonMeasure_iff hm, lt_top_iff_ne_top, Ne,
-    upperHalfPlanePoissonLIntegral_eq_top_iff (by simp)]
-  rwa [Ne, upperHalfPlanePoissonLIntegral_eq_top_iff hz] at hfin
-
-/-- The harmonic measure `μ = P(z, x) dx` of a point `z` of the upper half-plane: a probability
-measure, at most a multiple of Lebesgue measure and with the same null sets, whose integrable
-functions are those of the Poisson measure. -/
-private theorem exists_harmonicMeasure (hz : 0 < z.im) :
-    ∃ (μ : Measure ℝ) (C : ℝ≥0∞), IsProbabilityMeasure μ ∧ C ≠ ∞ ∧ μ ≤ C • volume ∧
-      volume ≪ μ ∧
-      (∀ g : ℝ → ℝ, AEStronglyMeasurable g →
-        (Integrable g μ ↔ Integrable g upperHalfPlanePoissonMeasure)) ∧
-      ∀ g : ℝ → ℝ, ∫ x, g x ∂μ = ∫ x, upperHalfPlanePoissonKernel z x * g x := by
-  have hKm : AEMeasurable (upperHalfPlanePoissonKernel z) :=
-    (measurable_upperHalfPlanePoissonKernel z).aemeasurable
-  have hK0 : 0 ≤ᵐ[volume] upperHalfPlanePoissonKernel z :=
-    .of_forall (upperHalfPlanePoissonKernel_nonneg hz.le)
-  obtain ⟨C, hC, hμ⟩ := exists_withDensity_upperHalfPlanePoissonKernel_le hz
-  refine ⟨_, C, MeasureTheory.isProbabilityMeasure_withDensity_ofReal hK0
-    (integral_upperHalfPlanePoissonKernel hz), hC, hμ,
-    withDensity_absolutelyContinuous' hKm.ennreal_ofReal
-      (.of_forall fun x ↦ (ENNReal.ofReal_pos.2 (upperHalfPlanePoissonKernel_pos hz x)).ne'),
-    fun g hm ↦ ⟨integrable_poissonMeasure_of_integrable_withDensity hz hm, fun hg ↦ ?_⟩,
-    MeasureTheory.integral_withDensity_ofReal hKm hK0⟩
-  exact (MeasureTheory.integrable_withDensity_ofReal_iff hKm hK0).2
-    (integrable_upperHalfPlanePoissonKernel_smul hg z)
 
 /-- There are heights `εₙ → 0⁺` with `F (z + i εₙ) ≠ 0`, if `F z ≠ 0`. -/
 private theorem exists_seq_tendsto_and_ne_zero (hF : MemUpperHalfPlaneHardy p F)
@@ -142,7 +90,7 @@ private theorem tendsto_eLpNorm_one_sub (hF : MemUpperHalfPlaneHardy p F) (hp : 
   refine (eLpNorm_le_eLpNorm_of_exponent_le hp.le).trans
     ((eLpNorm_mono_measure _ hμ).trans_eq ?_)
   rw [eLpNorm_smul_measure_of_ne_top hp_top]
-  · rfl
+  · simp only [smul_eq_mul, Function.comp_apply, Pi.sub_def]
   · exact ((hF.memLp_slice hp0 (hε0 n)).sub
       (hF.memLp_of_ae_tendsto_slice hp0 hlim)).aestronglyMeasurable
 
@@ -157,7 +105,7 @@ private theorem log_norm_add_mul_I_le (hF : MemUpperHalfPlaneHardy p F) (hp : 0 
   have hd := hF.differentiableOn_add_mul_I hs
   have hd' := hd.mono fun w (hw : w ∈ upperHalfPlaneSet) ↦ mem_ofPred.2 (le_of_lt hw)
   have hb : ∀ w ∈ upperHalfPlaneSet, ‖F (w + s * I)‖ ≤ _ := fun w hw ↦
-    hF.norm_add_mul_I_le hp hp_top hs hw
+    hF.norm_add_mul_I_le hp hp_top hs (le_of_lt hw)
   have hbd := upperHalfPlaneBoundaryFun_eq_of_continuousOn hd.continuousOn
   have h1 := ae_upperHalfPlaneBoundaryFun_ne_zero hd' hb ⟨z, hz, hFz⟩
   have h2 := integrable_upperHalfPlanePoissonMeasure_log_norm_upperHalfPlaneBoundaryFun hd' hb
@@ -172,25 +120,23 @@ private theorem log_bound_aux (hF : MemUpperHalfPlaneHardy p F) (hp : 1 < p) (hp
     (∀ᵐ x, f x ≠ 0) ∧ Integrable (fun x ↦ Real.log ‖f x‖) upperHalfPlanePoissonMeasure ∧
       Real.log ‖F z‖ ≤ ∫ x, upperHalfPlanePoissonKernel z x * Real.log ‖f x‖ := by
   have hz' : 0 < z.im := hz
-  have hp0 : p ≠ 0 := (zero_lt_one.trans hp).ne'
-  have hf := hF.memLp_of_ae_tendsto_slice hp0 hlim
   obtain ⟨ε, hε, hεne, hεz⟩ := hF.exists_seq_tendsto_and_ne_zero hz hFz
-  obtain ⟨μ, C, _, hC, hμ, hvμ, hint, hμK⟩ := exists_harmonicMeasure hz'
-  have hμv : μ ≪ volume := Measure.absolutelyContinuous_of_le_smul hμ
-  have hLp (g : ℝ → ℂ) (hg : MemLp g p) : Integrable g μ := by
-    have h : MemLp g p μ := (hg.smul_measure hC).mono_measure hμ
-    exact h.integrable hp.le
-  have hlogm (g : ℝ → ℂ) (hg : MemLp g p) : AEStronglyMeasurable fun x ↦ Real.log ‖g x‖ :=
-    hg.aestronglyMeasurable.norm.aemeasurable.log.aestronglyMeasurable
-  have hslice n := hF.memLp_slice hp0 (hεne n).1
   have hbd n := hF.log_norm_add_mul_I_le (zero_lt_one.trans hp) hp_top hz (hεne n).1 (hεne n).2
+  -- the harmonic measure `P(z, x) dx`
+  set μ : Measure ℝ := volume.withDensity fun x ↦ ENNReal.ofReal (upperHalfPlanePoissonKernel z x)
+  have : IsProbabilityMeasure μ := isProbabilityMeasure_withDensity_upperHalfPlanePoissonKernel hz'
+  have hμ : μ ≤ _ • volume := (withDensity_upperHalfPlanePoissonKernel_le hz'.le).trans
+    (smul_le_smul_left upperHalfPlanePoissonMeasure_le_volume _)
+  have hμv : μ ≪ volume := withDensity_absolutelyContinuous _ _
+  have hint (g : ℝ → ℝ) : ∫ x, g x ∂μ = ∫ x, upperHalfPlanePoissonKernel z x * g x :=
+    integral_withDensity_upperHalfPlanePoissonKernel hz'.le g
   obtain ⟨h0, hi, hle⟩ := ae_ne_zero_and_integrable_log_norm_and_le_of_tendsto
-    (fun n ↦ hLp _ (hslice n)) (hLp f hf)
-    (hF.tendsto_eLpNorm_one_sub hp hp_top hlim hC hμ hε fun n ↦ (hεne n).1)
-    (hμv.ae_le (hlim.mono fun x hx ↦ hx.comp hε)) (fun n ↦ hμv.ae_le (hbd n).1)
-    (fun n ↦ (hint _ (hlogm _ (hslice n))).2 (hbd n).2.1)
-    (hεz.norm.log (norm_ne_zero_iff.2 hFz)) (fun n ↦ (hbd n).2.2.trans_eq (hμK _).symm)
-  exact ⟨hvμ.ae_le h0, (hint _ (hlogm f hf)).1 hi, hle.trans_eq (hμK _)⟩
+    (hF.tendsto_eLpNorm_one_sub hp hp_top hlim ENNReal.ofReal_ne_top hμ hε fun n ↦ (hεne n).1)
+    (fun n ↦ hμv.ae_le (hbd n).1)
+    (fun n ↦ (integrable_withDensity_upperHalfPlanePoissonKernel_iff hz').2 (hbd n).2.1)
+    (hεz.norm.log (norm_ne_zero_iff.2 hFz)) (fun n ↦ (hbd n).2.2.trans_eq (hint _).symm)
+  exact ⟨(volume_absolutelyContinuous_withDensity_upperHalfPlanePoissonKernel hz').ae_le h0,
+    (integrable_withDensity_upperHalfPlanePoissonKernel_iff hz').1 hi, hle.trans_eq (hint _)⟩
 
 /-- **The boundary function of a nonzero Hardy function is nonzero almost everywhere.** For
 `1 < p < ∞`, if `F ∈ H^p(ℂ₊)` is nonzero at some point of `ℂ₊`, then its boundary function `f` is
@@ -204,8 +150,8 @@ theorem ae_ne_zero_of_ae_tendsto_slice (hF : MemUpperHalfPlaneHardy p F) (hp : 1
 
 /-- For `1 < p < ∞` and `F ∈ H^p(ℂ₊)` with boundary function `f`, `log |f|` is integrable for the
 Poisson measure `dx / (1 + x ^ 2)`. -/
-theorem integrable_log_norm_of_ae_tendsto_slice (hF : MemUpperHalfPlaneHardy p F) (hp : 1 < p)
-    (hp_top : p ≠ ∞)
+theorem integrable_upperHalfPlanePoissonMeasure_log_norm_of_ae_tendsto_slice
+    (hF : MemUpperHalfPlaneHardy p F) (hp : 1 < p) (hp_top : p ≠ ∞)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x))) :
     Integrable (fun x ↦ Real.log ‖f x‖) upperHalfPlanePoissonMeasure := by
   by_cases h₀ : ∃ z ∈ upperHalfPlaneSet, F z ≠ 0

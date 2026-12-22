@@ -344,7 +344,7 @@ theorem integral_log_one_add_sq_div_one_add_sq :
 theorem memUpperHalfPlaneHardy_two_inv_sq_mul_upperHalfPlaneOuter :
     MemUpperHalfPlaneHardy 2 (fun z ↦ ((z + I) ^ 2)⁻¹ * upperHalfPlaneOuter logNormAddI z) := by
   refine (memUpperHalfPlaneHardy_congr fun z hz ↦ ?_).2
-    (Hardy.memUpperHalfPlaneHardy_two_inv_add_I.const_smul (-I))
+    (TauCeti.memUpperHalfPlaneHardy_two_inv_add_I.const_smul (-I))
   have hz0 : z + I ≠ 0 := add_I_ne_zero_of_im_nonneg hz.le
   simp only [upperHalfPlaneOuter_logNormAddI hz, Pi.smul_apply, smul_eq_mul]
   field_simp

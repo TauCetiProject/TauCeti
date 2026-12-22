@@ -31,32 +31,6 @@ namespace TauCeti
 
 variable {F : ℂ → ℂ} {p : ℝ}
 
-/-- A positive vertical translate of a Hardy function is holomorphic on the closed upper
-half-plane. -/
-theorem MemUpperHalfPlaneHardy.differentiableOn_add_mul_I {p : ℝ≥0∞}
-    (hF : MemUpperHalfPlaneHardy p F) {s : ℝ} (hs : 0 < s) :
-    DifferentiableOn ℂ (fun w ↦ F (w + s * I)) {w | 0 ≤ w.im} :=
-  hF.differentiableOn.comp (differentiableOn_id.add_const _) fun w (hw : 0 ≤ w.im) ↦ by
-    simpa [upperHalfPlaneSet] using add_pos_of_nonneg_of_pos hw hs
-
-/-- A positive vertical translate of a Hardy function is bounded on the upper half-plane:
-`|F(w + is)| ≤ (2 ‖F‖_p^p / (π s))^{1/p}` for `0 < p < ∞`. -/
-theorem MemUpperHalfPlaneHardy.norm_add_mul_I_le {p : ℝ≥0∞} (hF : MemUpperHalfPlaneHardy p F)
-    (hp : 0 < p) (hp_top : p ≠ ∞) {s : ℝ} (hs : 0 < s) {w : ℂ} (hw : w ∈ upperHalfPlaneSet) :
-    ‖F (w + s * I)‖ ≤
-      (2 * (upperHalfPlaneHardyNorm p F).toReal ^ p.toReal / (π * s)) ^ p.toReal⁻¹ := by
-  have hw' : 0 < w.im := hw
-  have hr : 0 < p.toReal := ENNReal.toReal_pos hp.ne' hp_top
-  have him : (w + s * I).im = w.im + s := by simp
-  have hb := MemUpperHalfPlaneHardy.rpow_norm_le (p := p.toReal) hr
-    (by rwa [ENNReal.ofReal_toReal hp_top]) (z := w + s * I) (by rw [him]; positivity)
-  rw [ENNReal.ofReal_toReal hp_top, him] at hb
-  rw [← Real.rpow_le_rpow_iff (norm_nonneg _) (by positivity) hr,
-    Real.rpow_inv_rpow (by positivity) hr.ne']
-  refine hb.trans (div_le_div_of_nonneg_left (by positivity) (by positivity) ?_)
-  gcongr
-  exact le_add_of_nonneg_left hw'.le
-
 /-- A positive vertical translate of a Hardy function is the Poisson integral of its
 boundary slice. -/
 theorem MemUpperHalfPlaneHardy.eq_upperHalfPlanePoissonIntegralFun_slice
@@ -66,7 +40,7 @@ theorem MemUpperHalfPlaneHardy.eq_upperHalfPlanePoissonIntegralFun_slice
   have hd := hF.differentiableOn_add_mul_I hs
   have hG := eq_upperHalfPlanePoissonIntegralFun_upperHalfPlaneBoundaryFun
     (hd.mono fun w (hw : 0 < w.im) ↦ hw.le)
-    (fun w hw ↦ hF.norm_add_mul_I_le (ENNReal.ofReal_pos.2 hp) ENNReal.ofReal_ne_top hs hw) hz
+    (fun w hw ↦ hF.norm_add_mul_I_le (ENNReal.ofReal_pos.2 hp) ENNReal.ofReal_ne_top hs (le_of_lt hw)) hz
   rwa [funext (upperHalfPlaneBoundaryFun_eq_of_continuousOn hd.continuousOn)] at hG
 
 /-- For a half-plane Hardy function, horizontal `L^p` norms are nonincreasing in
