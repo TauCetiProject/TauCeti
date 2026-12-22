@@ -25,6 +25,8 @@ the Frobenius twist of `f_{pm}` over the `p`-adic completion of `R`.
 
 ## Main results
 
+* `NumberField.habiroRing_eq_arithmeticHabiroRing`: it is the arithmetic Habiro ring of `R`, so the
+  components, extensionality and functoriality of `TauCeti.arithmeticHabiroRing` apply.
 * `NumberField.mem_habiroRing_iff`: membership is the system of gluing equations at the primes that
   do not divide `Δ`.
 
@@ -48,6 +50,14 @@ noncomputable def habiroRing (hΔ : discr K ∣ Δ) [IsLocalization.Away (algebr
     Subring (TaylorProduct R) :=
   haveI := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
   arithmeticHabiroRing R
+
+/-- The Habiro ring of a number field is the arithmetic Habiro ring of the étale `ℤ`-algebra
+`R = (𝓞 K)[1/Δ]`. -/
+theorem habiroRing_eq_arithmeticHabiroRing (hΔ : discr K ∣ Δ)
+    [IsLocalization.Away (algebraMap ℤ (𝓞 K) Δ) R] :
+    haveI := etale_localization_away_of_discr_dvd K (𝓞 K) hΔ (R := R)
+    habiroRing R hΔ = arithmeticHabiroRing R :=
+  (rfl)
 
 variable {R}
 

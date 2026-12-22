@@ -8,8 +8,7 @@ module
 public import TauCeti.RingTheory.Etale.HabiroRing
 
 import Mathlib.RingTheory.PowerSeries.WellKnown
-import TauCeti.RingTheory.DeltaRing.Completion
-import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.AdicCompletion.Basic
 
 /-!
 # Checks for the arithmetic Habiro ring
@@ -36,10 +35,8 @@ namespace TauCeti.Examples.HabiroRing
 
 open DeltaRing
 
-variable (p : ℕ)
-
 /-- Translating the geometric series by `p`: the constant coefficient is inverse to `1 - p`. -/
-example {B : Type*} [CommRing B] [IsAdicComplete (span {(p : B)}) B] :
+example (p : ℕ) {B : Type*} [CommRing B] [IsAdicComplete (span {(p : B)}) B] :
     (1 - p) * PowerSeries.constantCoeff (PowerSeries.adicTaylorAlgHom (span {(p : B)})
       (le_radical (mem_span_singleton_self _)) (PowerSeries.mk 1)) = 1 := by
   have h := congr(PowerSeries.constantCoeff (PowerSeries.adicTaylorAlgHom (span {(p : B)})
@@ -49,24 +46,14 @@ example {B : Type*} [CommRing B] [IsAdicComplete (span {(p : B)}) B] :
     PowerSeries.constantCoeff_X, PowerSeries.constantCoeff_C, zero_add] at h
   rwa [mul_comm]
 
-variable [hp : Fact p.Prime]
-
-/-- Over `ℤ` every completed Frobenius is the identity. -/
-theorem completedEtaleFrobenius_int :
-    isFrobeniusLift_id_int.completedEtaleFrobenius (p := p) ℤ = RingHom.id _ :=
-  (isFrobeniusLift_id_int.eq_completedEtaleFrobenius (Subsingleton.elim _ _) <|
-    isFrobeniusLift_adicCompletion_iff.mpr fun x ↦ by
-      simpa using _root_.map_dvd (algebraMap ℤ (AdicCompletion (span {(p : ℤ)}) ℤ))
-        (isFrobeniusLift_id_int.dvd_sub_pow x)).symm
-
 /-- Over `ℤ` the gluing equations are plain re-expansion. -/
 example {f : TaylorProduct ℤ} :
     f ∈ arithmeticHabiroRing ℤ ↔ ∀ (p : ℕ) [Fact p.Prime] ⦃m n : ℕ+⦄ (h : (n : ℕ) = p * m),
       cyclotomicReexpand (AdicCompletion (span {(p : ℤ)}) ℤ) p h
           (TaylorProduct.map (algebraMap ℤ _) f m) =
         TaylorProduct.map (algebraMap ℤ (AdicCompletion (span {(p : ℤ)}) ℤ)) f n := by
-  simp only [mem_arithmeticHabiroRing_iff, completedEtaleFrobenius_int, TaylorProduct.map_id,
-    RingHom.id_apply]
+  simp only [mem_arithmeticHabiroRing_iff, IsFrobeniusLift.completedEtaleFrobenius_int,
+    TaylorProduct.map_id, RingHom.id_apply]
 
 variable {R : Type*} [CommRing R] [Algebra.FormallyEtale ℤ R]
 
@@ -98,21 +85,17 @@ example {i : R} (hi : i ^ 2 = -1) (h3 : ¬IsUnit (3 : R)) :
 example : (Pi.single 1 1 : TaylorProduct ℤ) ∉ arithmeticHabiroRing ℤ := by
   intro h
   have h' := mem_arithmeticHabiroRing_iff.mp h 2 (m := 1) (n := 2) rfl
-  rw [completedEtaleFrobenius_int, TaylorProduct.map_id, RingHom.id_apply] at h'
+  rw [IsFrobeniusLift.completedEtaleFrobenius_int, TaylorProduct.map_id, RingHom.id_apply] at h'
   simp only [TaylorProduct.map_apply, Pi.single_eq_same, map_one] at h'
   rw [Pi.single_eq_of_ne (by decide), map_zero] at h'
-  -- So the coefficient ring `A_2(ℤ̂_2)` is zero, hence so is `ℤ̂_2`, and `2` divides `1` in `ℤ`.
+  -- So the coefficient ring `A_2(ℤ̂_2)` is zero. But `ℤ̂_2` is nontrivial, as `2` is not a unit.
   have h1 : (1 : AdjoinRoot (cyclotomic 2 (AdicCompletion (span {((2 : ℕ) : ℤ)}) ℤ))) = 0 :=
     (map_one _).symm.trans (congr(PowerSeries.constantCoeff $h').trans (map_zero _))
-  have h2 : (1 : AdicCompletion (span {((2 : ℕ) : ℤ)}) ℤ) = 0 := by
-    by_contra h2
-    have := nontrivial_of_ne _ _ h2
-    have := (AdjoinRoot.nontrivial_iff_of_monic (cyclotomic.monic 2 _)).2
-      (degree_cyclotomic_pos 2 (AdicCompletion (span {((2 : ℕ) : ℤ)}) ℤ) two_pos)
-    exact one_ne_zero h1
-  have h3 : ((2 : ℕ) : ℤ) ^ 1 ∣ 1 := AdicCompletion.natCast_pow_dvd_algebraMap_iff.mp
-    ⟨0, by rw [map_one, h2, mul_zero]⟩
-  revert h3
-  decide
+  have : Nontrivial (AdicCompletion (span {((2 : ℕ) : ℤ)}) ℤ) := by
+    rw [← not_subsingleton_iff_nontrivial, subsingleton_adicCompletion_iff, span_singleton_eq_top]
+    decide
+  have := (AdjoinRoot.nontrivial_iff_of_monic (cyclotomic.monic 2 _)).2
+    (degree_cyclotomic_pos 2 (AdicCompletion (span {((2 : ℕ) : ℤ)}) ℤ) two_pos)
+  exact one_ne_zero h1
 
 end TauCeti.Examples.HabiroRing

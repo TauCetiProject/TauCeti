@@ -188,22 +188,41 @@ noncomputable def adicTaylorAlgHom (hc : c ∈ I.radical) : B⟦X⟧ →ₐ[B] B
   haveI : T2Space B := (hI.isAdicComplete_iff.mp ‹_›).2
   taylorAlgHom (hI.isTopologicallyNilpotent_iff_mem_radical.mpr hc)
 
+/-- The instances of the canonical `I`-adic topology, for which adic translation by every admissible
+shift is the continuous translation `taylorAlgHom`. -/
+private theorem exists_adicTaylorAlgHom_eq_taylorAlgHom :
+    ∃ (_ : UniformSpace B) (_ : IsUniformAddGroup B) (_ : IsTopologicalRing B)
+      (_ : IsLinearTopology B B) (_ : CompleteSpace B) (_ : T2Space B) (hI : IsAdic I),
+      ∀ {c : B} (hc : c ∈ I.radical), adicTaylorAlgHom I hc =
+        taylorAlgHom (hI.isTopologicallyNilpotent_iff_mem_radical.mpr hc) := by
+  let : TopologicalSpace B := I.adicTopology
+  have hI : IsAdic I := rfl
+  have : IsTopologicalRing B := I.nonarchimedean.toIsTopologicalRing
+  let : UniformSpace B := IsTopologicalAddGroup.rightUniformSpace B
+  have : IsUniformAddGroup B := isUniformAddGroup_of_addCommGroup
+  have := hI.isLinearTopology
+  have := (hI.isAdicComplete_iff.mp ‹_›).1
+  have := (hI.isAdicComplete_iff.mp ‹_›).2
+  exact ⟨inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
+    hI, fun _ ↦ rfl⟩
+
 /-- For the `I`-adic topology, the coefficient of degree `j` of an adic translate is the convergent
 binomial sum indexed by the original degrees `i + j`. -/
 theorem hasSum_coeff_adicTaylorAlgHom [TopologicalSpace B] (hI : IsAdic I) (hc : c ∈ I.radical)
     (f : B⟦X⟧) (j : ℕ) :
     HasSum (fun i : ℕ ↦ ((i + j).choose j : B) * coeff (i + j) f * c ^ i)
       (coeff j (adicTaylorAlgHom I hc f)) := by
-  obtain rfl := hI
-  exact @hasSum_coeff_taylorAlgHom B _ (_) (_) (_) (_) (_) (_) _ (_) f j
+  obtain ⟨_, _, _, _, _, _, hI', h⟩ := exists_adicTaylorAlgHom_eq_taylorAlgHom I
+  obtain rfl := hI.trans hI'.symm
+  rw [h hc]
+  exact hasSum_coeff_taylorAlgHom _ f j
 
 /-- For the `I`-adic topology, adic translation is the coefficient-defined Taylor translation. -/
 theorem adicTaylorAlgHom_eq_taylor [TopologicalSpace B] (hI : IsAdic I) (hc : c ∈ I.radical)
     (f : B⟦X⟧) : adicTaylorAlgHom I hc f = taylor c f := by
-  have : T2Space B := hI.isHausdorff_iff.mp inferInstance
-  ext j
-  rw [coeff_taylor, evalAt_def, ← (hasSum_coeff_adicTaylorAlgHom I hI hc f j).tsum_eq]
-  simp only [coeff_hasseDeriv, smul_eq_mul]
+  obtain ⟨_, _, _, _, _, _, hI', h⟩ := exists_adicTaylorAlgHom_eq_taylorAlgHom I
+  obtain rfl := hI.trans hI'.symm
+  rw [h hc, taylorAlgHom_eq_taylor]
 
 /-- For the `I`-adic topology, adic translation is continuous Taylor translation. -/
 theorem adicTaylorAlgHom_eq_taylorAlgHom [UniformSpace B] [IsUniformAddGroup B]
@@ -230,12 +249,21 @@ theorem adicTaylorAlgHom_C (hc : c ∈ I.radical) (b : B) :
 theorem adicTaylorAlgHom_X (hc : c ∈ I.radical) : adicTaylorAlgHom I hc X = X + C c := by
   simpa using adicTaylorAlgHom_coe I hc Polynomial.X
 
+/-- Adic translation by zero fixes every power series. -/
+@[simp]
+theorem adicTaylorAlgHom_zero (h₀ : (0 : B) ∈ I.radical) :
+    adicTaylorAlgHom I h₀ = AlgHom.id B B⟦X⟧ := by
+  obtain ⟨_, _, _, _, _, _, _, h⟩ := exists_adicTaylorAlgHom_eq_taylorAlgHom I
+  rw [h h₀, taylorAlgHom_zero]
+
 /-- **Composition of adic translations.** Translating by `c` and then by `d` is translating by
 `d + c`. -/
+@[simp]
 theorem adicTaylorAlgHom_adicTaylorAlgHom {d : B} (hc : c ∈ I.radical) (hd : d ∈ I.radical)
     (f : B⟦X⟧) : adicTaylorAlgHom I hd (adicTaylorAlgHom I hc f) =
-      adicTaylorAlgHom I (add_mem hd hc) f :=
-  @taylorAlgHom_taylorAlgHom B _ (_) (_) (_) (_) (_) (_) _ _ (_) (_) f
+      adicTaylorAlgHom I (add_mem hd hc) f := by
+  obtain ⟨_, _, _, _, _, _, _, h⟩ := exists_adicTaylorAlgHom_eq_taylorAlgHom I
+  rw [h hc, h hd, h (add_mem hd hc), taylorAlgHom_taylorAlgHom]
 
 /-- **The coefficients of an adic translate.** If `c ^ n ∈ I`, then modulo `I ^ k` the coefficient
 of degree `j` of the translate by `c` is the binomial sum of its first `n * k` terms. -/
@@ -258,18 +286,12 @@ theorem map_adicTaylorAlgHom {A : Type*} [CommRing A] {J : Ideal A} [IsAdicCompl
     {φ : B →+* A} (hφ : I ≤ J.comap φ) (hc : c ∈ I.radical) (f : B⟦X⟧) :
     map φ (adicTaylorAlgHom I hc f) = adicTaylorAlgHom J
       ((Ideal.radical_mono hφ).trans_eq (Ideal.comap_radical φ J).symm hc) (map φ f) := by
-  obtain ⟨n, hn⟩ := hc
-  ext j
-  -- Both coefficients agree modulo every power of `J` with the image of the same finite sum.
-  rw [← sub_eq_zero]
-  refine IsHausdorff.haus (I := J) inferInstance _ fun k ↦ ?_
-  rw [SModEq.zero, smul_eq_mul, Ideal.mul_top]
-  have h₁ := Ideal.le_comap_pow φ k (Ideal.pow_right_mono hφ k
-    (coeff_adicTaylorAlgHom_sub_sum_mem I hn f j k))
-  have h₂ := coeff_adicTaylorAlgHom_sub_sum_mem J (n := n) (c := φ c) (by simpa using hφ hn)
-    (map φ f) j k
-  rw [Ideal.mem_comap] at h₁
-  simpa using sub_mem h₁ h₂
+  obtain ⟨_, _, _, _, _, _, hI, h⟩ := exists_adicTaylorAlgHom_eq_taylorAlgHom I
+  obtain ⟨_, _, _, _, _, _, hJ, h'⟩ := exists_adicTaylorAlgHom_eq_taylorAlgHom J
+  have hφ' : Continuous φ := (hI.continuous_iff_exists_pos_pow_map_le hJ).mpr
+    ⟨1, one_pos, by rwa [pow_one, Ideal.map_le_iff_le_comap]⟩
+  rw [h hc]
+  exact (taylorAlgHom_map hφ' _ f).symm.trans congr($((h' _).symm) _)
 
 end Adic
 

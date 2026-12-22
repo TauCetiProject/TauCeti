@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.Translation
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.AdjoinRoot
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Transition
-import TauCeti.RingTheory.AdicCompletion.Finite
-import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.AdicCompletion.AdjoinRoot
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Reexpansion
-import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
 # Convergent re-expansion along a prime edge of cyclotomic orders
@@ -43,8 +42,6 @@ topology in the definition: the coefficients are characterized by congruences mo
 
 ## Main results
 
-* `TauCeti.root_sub_cyclotomicTransition_root_mem_radical`: the root difference `ζ_n - ζ_m` lies in
-  the radical of `(p)`.
 * `TauCeti.cyclotomicReexpand_C`, `TauCeti.cyclotomicReexpand_X`,
   `TauCeti.cyclotomicReexpand_coe`: values on constants, on the variable and on polynomials.
 * `TauCeti.hasSum_coeff_cyclotomicReexpand`: the coefficients are the convergent sums above.
@@ -78,34 +75,15 @@ variable (B : Type*) [CommRing B] (p n : ℕ) [IsAdicComplete (span {(p : B)}) B
 finite and free. -/
 instance isAdicComplete_adjoinRoot_cyclotomic :
     IsAdicComplete (span {(p : AdjoinRoot (cyclotomic n B))}) (AdjoinRoot (cyclotomic n B)) := by
-  have := (cyclotomic.monic n B).free_adjoinRoot
-  have := (cyclotomic.monic n B).finite_adjoinRoot
-  have := IsAdicComplete.of_finite_projective (span {(p : B)}) (AdjoinRoot (cyclotomic n B))
   rw [← map_span_natCast (algebraMap B (AdjoinRoot (cyclotomic n B))) p]
-  exact (IsAdicComplete.map_algebraMap_iff _ _).mpr this
+  exact (cyclotomic.monic n B).isAdicComplete_adjoinRoot (span {(p : B)})
 
 end Complete
 
-/-- The root `ζ_n` of the full cyclotomic algebra over an `A`-algebra `B` is a root of the
-cyclotomic polynomial over `A`. -/
-theorem aeval_root_cyclotomic (A B : Type*) [CommRing A] [CommRing B] [Algebra A B] (n : ℕ) :
-    aeval (root (cyclotomic n B)) (cyclotomic n A) = 0 := by
-  rw [← aeval_map_algebraMap B, map_cyclotomic, AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
-
 section PrimeEdge
 
-variable (B : Type*) [CommRing B] {p m n : ℕ}
-
-/-- The root difference `ζ_n - ζ_m` of a prime edge lies in the radical of `(p)`. -/
-theorem root_sub_cyclotomicTransition_root_mem_radical (hp : p.Prime) (h : n = p * m) :
-    root (cyclotomic n B) -
-        cyclotomicTransition B (Dvd.intro_left p h.symm) (root (cyclotomic m B)) ∈
-      (span {(p : AdjoinRoot (cyclotomic n B))}).radical := by
-  subst h
-  exact ⟨_, mem_span_singleton.mpr
-    (associated_root_sub_cyclotomicTransition_root_pow_totient B hp m).symm.dvd⟩
-
-variable (p) [hp : Fact p.Prime] [IsAdicComplete (span {(p : B)}) B] (h : n = p * m)
+variable (B : Type*) [CommRing B] (p : ℕ) {m n : ℕ} [hp : Fact p.Prime]
+  [IsAdicComplete (span {(p : B)}) B] (h : n = p * m)
 
 /-- The **re-expansion along the prime edge** `m → n = p * m`: over a `p`-adically complete ring
 `B`, the coefficients of a series in `x = q - ζ_m` are transported to `A_n(B)`, and `x` is replaced
@@ -142,6 +120,7 @@ theorem cyclotomicReexpand_X :
   simp only [cyclotomicReexpand_apply, PowerSeries.map_X, PowerSeries.adicTaylorAlgHom_X]
 
 /-- On polynomials the re-expansion is the polynomial Taylor translation by `ζ_n - ζ_m`. -/
+@[simp]
 theorem cyclotomicReexpand_coe (f : (AdjoinRoot (cyclotomic m B))[X]) :
     cyclotomicReexpand B p h f =
       (taylor (root (cyclotomic n B) -
