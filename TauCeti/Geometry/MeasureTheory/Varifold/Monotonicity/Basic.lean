@@ -334,7 +334,7 @@ theorem hasDerivAt_integral_comp_norm_sub_div_mul [IsFiniteMeasureOnCompacts V]
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- For `P ∈ G(E, k)`, `0 ≤ ‖v - P v‖² / ‖v‖² ≤ 1`. -/
-private theorem abs_norm_sub_apply_sq_div_le_one {P : E →L[ℝ] E} (hP : P ∈ grassmannian ℝ E k)
+theorem abs_norm_sub_apply_sq_div_le_one {P : E →L[ℝ] E} (hP : P ∈ grassmannian ℝ E k)
     (v : E) : |‖v - P v‖ ^ 2 / ‖v‖ ^ 2| ≤ 1 := by
   rw [abs_of_nonneg (by positivity)]
   refine div_le_one_of_le₀ ?_ (by positivity)

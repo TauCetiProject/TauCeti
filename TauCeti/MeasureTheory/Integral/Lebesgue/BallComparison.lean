@@ -10,7 +10,7 @@ public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Semicontinuity.Defs
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Integral.Layercake
-import Mathlib.MeasureTheory.Measure.Continuity
+import TauCeti.MeasureTheory.Measure.InterBall
 
 /-!
 # Comparing radial integrals through the measures of balls
@@ -51,21 +51,12 @@ theorem lintegral_ofReal_comp_dist_le_of_measure_ball_le {α : Type*} [PseudoMet
     ∫⁻ y, ENNReal.ofReal (ψ (dist y x)) ∂ν ≤ ∫⁻ y, ENNReal.ofReal (ψ (dist y x)) ∂μ := by
   have hψ0 (t : ℝ) : 0 ≤ ψ t := (hψs _ (le_max_right t s)).symm.le.trans (hψa (le_max_left t s))
   -- The comparison extends to the balls of radius `a ≤ s` by continuity from below.
-  have hball {a : ℝ} (ha : a ≤ s) : ν (ball x a) ≤ μ (ball x a) := by
-    have hpos (n : ℕ) : (0 : ℝ) < 1 / (n + 1) := Nat.one_div_pos_of_nat
-    have hU : ball x a = ⋃ n : ℕ, ball x (a - 1 / (n + 1)) := by
-      ext y
-      simp only [mem_iUnion, mem_ball]
-      refine ⟨fun hy ↦ ?_, fun ⟨n, hn⟩ ↦ by linarith [hpos n]⟩
-      obtain ⟨n, hn⟩ := exists_nat_one_div_lt (sub_pos.2 hy)
-      exact ⟨n, by linarith⟩
-    have hmono : Monotone fun n : ℕ ↦ ball x (a - 1 / (n + 1)) := fun m n hmn ↦
-      ball_subset_ball (sub_le_sub_left (Nat.one_div_le_one_div hmn) a)
-    rw [hU, hmono.measure_iUnion, hmono.measure_iUnion]
-    refine iSup_mono fun n ↦ ?_
-    rcases le_or_gt (a - 1 / (n + 1)) 0 with hn | hn
-    · rw [ball_eq_empty.2 hn, measure_empty, measure_empty]
-    · exact h _ ⟨hn, by linarith [hpos n]⟩
+  have hball {a : ℝ} (ha : a ≤ s) : ν (ball x a) ≤ μ (ball x a) :=
+    Measure.measure_ball_le_of_forall_lt ν fun r hr ↦ by
+      rcases le_or_gt r 0 with h0 | h0
+      · rw [ball_eq_empty.2 h0, measure_empty]
+        exact zero_le
+      · exact (h r ⟨h0, hr.trans_le ha⟩).trans (measure_mono (ball_subset_ball hr.le))
   -- Every superlevel set `{y | c < ψ (dist y x)}`, `c > 0`, is a ball of radius at most `s`.
   have hlevel {c : ℝ} (hc : 0 < c) : ∃ a ≤ s, {y | c < ψ (dist y x)} = ball x a := by
     have hTs (t : ℝ) (ht : c < ψ t) : t < s := by

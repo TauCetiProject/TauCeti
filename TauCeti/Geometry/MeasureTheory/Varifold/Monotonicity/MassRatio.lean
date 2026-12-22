@@ -9,7 +9,7 @@ public import TauCeti.Geometry.MeasureTheory.Density
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Measure
 public import TauCeti.Geometry.MeasureTheory.Varifold.Monotonicity.Basic
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
-import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.SpecialFunctions.RadialCutoff
 import TauCeti.MeasureTheory.Integral.Lebesgue.BallComparison
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
@@ -37,7 +37,7 @@ nonnegative derivative, and the first variation of the radial cut-off field is a
 `Λ ρ ∫ φ(‖y - x‖ / ρ) d‖V‖`: the integral of a radial non-increasing profile against `‖δV‖` is
 controlled through the measures of the balls about `x` alone
 (`TauCeti.lintegral_ofReal_comp_dist_le_of_measure_ball_le`). Profiles increasing to the indicator
-of `(-∞, 1)` then give the sharp balls.
+of `(-∞, 1)`, here `TauCeti.radialCutoffDeriv`, then give the sharp balls.
 
 ## References
 
@@ -156,10 +156,8 @@ private theorem deriv_integral_comp_norm_sub_div_mul_normal_nonneg [IsFiniteMeas
     (B := 1) (measurable_const.mul ((((hy.sub continuous_const).sub hPv).norm.measurable.pow_const
       2).div ((hy.sub continuous_const).norm.measurable.pow_const 2))).aestronglyMeasurable
     fun p _ ↦ by
-      have h := (ContinuousLinearMap.isStarProjection_iff_isSymmetricProjection.1
-        (grassmannian.isStarProjection p.2.property)).norm_sub_apply_le ((p.1 : E) - x)
-      rw [one_mul, abs_of_nonneg (by positivity)]
-      exact div_le_one_of_le₀ (by gcongr; exact h) (by positivity)
+      rw [one_mul]
+      exact abs_norm_sub_apply_sq_div_le_one p.2.property _
   rw [hJ.deriv]
   exact mul_nonneg_of_nonpos_of_nonpos (neg_nonpos.2 (inv_nonneg.2 hρ.le))
     (integral_nonpos fun p ↦ mul_nonpos_of_nonpos_of_nonneg
@@ -224,65 +222,38 @@ theorem monotoneOn_exp_mul_zpow_neg_mul_integral_comp_norm_sub_div [IsFiniteMeas
 
 /-! ### Sharp balls -/
 
-/-- Smooth non-increasing profiles `t ↦ smoothTransition ((n + 2) (1 - t))`, equal to `1` on
-`(-∞, 1 / 2]` and to `0` on `[1, ∞)`, which increase to the indicator of `(-∞, 1)`. -/
-private def cutoffProfile (n : ℕ) (t : ℝ) : ℝ :=
-  Real.smoothTransition ((n + 2) * (1 - t))
-
-private theorem contDiff_cutoffProfile (n : ℕ) : ContDiff ℝ 1 (cutoffProfile n) :=
-  (Real.smoothTransition.contDiff (n := 1)).comp
-    (contDiff_const.mul (contDiff_const.sub contDiff_id))
-
-private theorem cutoffProfile_nonneg (n : ℕ) (t : ℝ) : 0 ≤ cutoffProfile n t :=
-  Real.smoothTransition.nonneg _
-
-private theorem cutoffProfile_le_one (n : ℕ) (t : ℝ) : cutoffProfile n t ≤ 1 :=
-  Real.smoothTransition.le_one _
-
-private theorem cutoffProfile_of_one_le {n : ℕ} {t : ℝ} (ht : 1 ≤ t) : cutoffProfile n t = 0 :=
-  Real.smoothTransition.zero_of_nonpos
-    (mul_nonpos_of_nonneg_of_nonpos (by positivity) (by linarith))
-
-private theorem cutoffProfile_eventuallyEq (n : ℕ) :
-    cutoffProfile n =ᶠ[𝓝 0] fun _ ↦ cutoffProfile n 0 := by
-  have h (t : ℝ) (ht : t ≤ 1 / 2) : cutoffProfile n t = 1 :=
-    Real.smoothTransition.one_of_one_le (by nlinarith [(n.cast_nonneg : (0 : ℝ) ≤ n)])
-  filter_upwards [Iic_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2)] with t ht
-  rw [h t ht, h 0 (by norm_num)]
-
-private theorem antitone_cutoffProfile (n : ℕ) : Antitone (cutoffProfile n) := fun _ _ hab ↦
-  Real.smoothTransition.monotone (mul_le_mul_of_nonneg_left (by linarith) (by positivity))
+/-- The cut-off profiles `radialCutoffDeriv (n + 1)` are constant near `0`. -/
+private theorem radialCutoffDeriv_add_one_eventuallyEq (n : ℕ) :
+    TauCeti.radialCutoffDeriv (n + 1) =ᶠ[𝓝 0] fun _ ↦ TauCeti.radialCutoffDeriv (n + 1) 0 := by
+  filter_upwards [Iic_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2)] with t (ht : t ≤ 1 / 2)
+  rw [TauCeti.radialCutoffDeriv_zero]
+  refine TauCeti.radialCutoffDeriv_eq_one ?_
+  push_cast
+  nlinarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
 
 /-- The smooth cut-offs of a closed ball contained in `W` give the weight of the open ball in the
 limit. -/
-private theorem tendsto_integral_cutoffProfile [IsFiniteMeasureOnCompacts V] (hs : 0 < s)
+private theorem tendsto_integral_radialCutoffDeriv [IsFiniteMeasureOnCompacts V] (hs : 0 < s)
     (hsW : closedBall x s ⊆ W) :
-    Tendsto (fun n ↦ ∫ y, cutoffProfile n (‖y - x‖ / s) ∂weight V) atTop
+    Tendsto (fun n ↦ ∫ y, TauCeti.radialCutoffDeriv (n + 1) (‖y - x‖ / s) ∂weight V) atTop
       (𝓝 ((weight V).real (ball x s))) := by
   rw [← integral_indicator_one measurableSet_ball]
   refine tendsto_integral_of_dominated_convergence ((closedBall x s).indicator 1)
-    (fun n ↦ ((contDiff_cutoffProfile n).continuous.comp
+    (fun n ↦ ((TauCeti.contDiff_radialCutoffDeriv (n + 1) (n := 0)).continuous.comp
       ((continuous_sub_right x).norm.div_const s)).aestronglyMeasurable)
     ((integrableOn_const (weight_lt_top_of_isCompact (isCompact_closedBall x s)
       hsW).ne).integrable_indicator measurableSet_closedBall)
     (fun n ↦ ae_of_all _ fun y ↦ ?_) (ae_of_all _ fun y ↦ ?_)
-  · rw [Real.norm_of_nonneg (cutoffProfile_nonneg n _)]
+  · rw [Real.norm_of_nonneg (TauCeti.radialCutoffDeriv_nonneg _ _)]
     by_cases hy : y ∈ closedBall x s
     · rw [indicator_of_mem hy, Pi.one_apply]
-      exact cutoffProfile_le_one n _
+      exact TauCeti.radialCutoffDeriv_le_one _ _
     · rw [indicator_of_notMem hy]
       rw [mem_closedBall, dist_eq_norm, not_le] at hy
-      exact (cutoffProfile_of_one_le ((one_le_div hs).2 hy.le)).le
-  · have hball : {y : E | 0 < 1 - ‖y - x‖ / s} = ball x s := by
-      ext y
-      rw [mem_ofPred_eq, sub_pos, div_lt_one hs, mem_ball, dist_eq_norm]
-    have h := (Real.smoothTransition.tendsto_indicator (fun y : E ↦ 1 - ‖y - x‖ / s) 0 y).comp
-      (tendsto_add_atTop_nat 1)
-    rw [hball] at h
-    refine h.congr fun n ↦ ?_
-    simp only [Function.comp_apply, cutoffProfile, sub_zero]
-    push_cast
-    ring_nf
+      exact (TauCeti.radialCutoffDeriv_of_one_le ((one_le_div hs).2 hy.le)).le
+  · classical
+    rw [indicator_apply, Pi.one_apply, mem_ball, dist_eq_norm, ← div_lt_one hs]
+    exact (TauCeti.tendsto_radialCutoffDeriv _).comp (tendsto_add_atTop_nat 1)
 
 /-- The sharp-ball monotonicity in real form. -/
 private theorem monotoneOn_exp_mul_zpow_neg_mul_measureReal_ball [IsFiniteMeasureOnCompacts V]
@@ -292,13 +263,14 @@ private theorem monotoneOn_exp_mul_zpow_neg_mul_measureReal_ball [IsFiniteMeasur
       (Ioo 0 ρ₀) := by
   intro σ hσ ρ hρ hσρ
   have hlim {s : ℝ} (hs : s ∈ Ioo 0 ρ₀) :=
-    ((tendsto_integral_cutoffProfile (V := V) hs.1
+    ((tendsto_integral_radialCutoffDeriv (V := V) hs.1
       ((closedBall_subset_ball hs.2).trans hρ₀)).const_mul (s ^ (-(k : ℤ)))).const_mul
       (Real.exp (Λ * s))
   exact le_of_tendsto_of_tendsto' (hlim hσ) (hlim hρ) fun n ↦
     monotoneOn_exp_mul_zpow_neg_mul_integral_comp_norm_sub_div hV hρ₀ hΛ
-      (contDiff_cutoffProfile n) (cutoffProfile_eventuallyEq n) (fun _ ↦ cutoffProfile_of_one_le)
-      (antitone_cutoffProfile n) hσ hρ hσρ
+      (TauCeti.contDiff_radialCutoffDeriv (n + 1)) (radialCutoffDeriv_add_one_eventuallyEq n)
+      (fun _ ↦ TauCeti.radialCutoffDeriv_of_one_le) (TauCeti.antitone_radialCutoffDeriv (n + 1))
+      hσ hρ hσρ
 
 /-- **The monotonicity inequality.** Let `V` have locally bounded first variation, `B_ρ₀(x) ⊆ W`
 and `‖δV‖(B_t(x)) ≤ Λ ‖V‖(B_t(x))` for `0 < t < ρ₀`. Then `ρ ↦ e^{Λ ρ} ‖V‖(B_ρ(x)) / (ω_k ρᵏ)` is
