@@ -18,11 +18,15 @@ integral representation `rho` of `Γ = L ≃ₐ[k] L`. The group `Γ` acts on th
 `Multiplicative M →* Lˣ` of the diagonalizable group `D(M)` by
 `Representation.diagonalizablePointsAction`. A crossed cocycle `c` for this action satisfies
 `c (σ * τ) = c σ * σ • c τ`. It twists `TauCeti.GaloisDescent.groupAlgebraAction`: the action at
-`σ` is `groupAlgebraAction rho σ` followed by the character twist `MonoidAlgebra.charTwist (c σ)`,
+`σ` is `groupAlgebraAction rho σ` followed by the character twist
+`MonoidAlgebra.charTwist (c σ)⁻¹`,
 
 ```text
-σ ⋆ (a X^m) = σ(a) c_σ(σ m) X^(σ m).
+σ ⋆ (a X^m) = σ(a) c_σ(σ m)⁻¹ X^(σ m).
 ```
+
+On the points, this is the action `t ↦ c_σ σ(t)`: evaluation at `c σ * σ • t` takes `σ ⋆ f` to
+`σ` applied to the value of `f` at `t` (`lift_twistedGroupAlgebraAction`).
 
 For the unit cocycle this is `groupAlgebraAction rho`, and the fixed `k`-subalgebra is
 `groupAlgebraInvariants rho`. Over fields, the descent results of `Galois/BaseChange.lean` and
@@ -41,8 +45,10 @@ is a torsor, nor that the class of `c` determines it.
 
 * `TauCeti.GaloisDescent.twistedGroupAlgebraAction`: the twisted action on `L[Multiplicative M]`,
   with `coeff_twistedGroupAlgebraAction` and `twistedGroupAlgebraAction_one`.
+* `TauCeti.GaloisDescent.lift_twistedGroupAlgebraAction`: the twisted action on points.
 * `TauCeti.GaloisDescent.twistedGroupAlgebraInvariants`: its fixed `k`-subalgebra, with
-  `mem_twistedGroupAlgebraInvariants_iff_coeff` and `twistedGroupAlgebraInvariants_one`.
+  `twistedGroupAlgebraInvariants_eq_fixedPoints`, `mem_twistedGroupAlgebraInvariants_iff_coeff`
+  and `twistedGroupAlgebraInvariants_one`.
 * `TauCeti.GaloisDescent.twistedGroupAlgebraInvariantsBaseChangeEquiv`: its scalar extension to
   `L` is `L[Multiplicative M]`.
 * `TauCeti.GaloisDescent.instFiniteTypeTwistedGroupAlgebraInvariants`: it is of finite type.
@@ -68,23 +74,33 @@ section CommSemiring
 variable [CommSemiring k] [CommSemiring L] [Algebra k L] [AddCommGroup M]
 variable {rho : Representation ℤ (L ≃ₐ[k] L) M}
 
+/-- The inverse of `σ • t` at `m` is `σ` applied to the inverse of `t` at `σ⁻¹ m`. -/
+private theorem coe_inv_diagonalizablePointsAction_apply (σ : L ≃ₐ[k] L)
+    (t : Multiplicative M →* Lˣ) (m : Multiplicative M) :
+    (↑(rho.diagonalizablePointsAction σ t m)⁻¹ : L) = σ ↑(t (.ofAdd (rho σ⁻¹ m.toAdd)))⁻¹ := by
+  rw [← MonoidHom.inv_apply, ← map_inv, Representation.coe_diagonalizablePointsAction_apply,
+    MonoidHom.inv_apply]
+
 /-- The coefficient formula for `groupAlgebraAction` followed by a character twist. -/
 private theorem coeff_groupAlgebraAction_trans_charTwist
     (c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction)
     (σ : L ≃ₐ[k] L) (x : MonoidAlgebra L (Multiplicative M)) (m : Multiplicative M) :
-    ((groupAlgebraAction rho σ).trans ((MonoidAlgebra.charTwist (c σ)).restrictScalars k) x).coeff
-      m = σ (x.coeff (.ofAdd (rho σ⁻¹ m.toAdd))) * c σ m := by
+    ((groupAlgebraAction rho σ).trans
+        ((MonoidAlgebra.charTwist (c σ)⁻¹).restrictScalars k) x).coeff m =
+      σ (x.coeff (.ofAdd (rho σ⁻¹ m.toAdd))) * ↑(c σ m)⁻¹ := by
   rw [mul_comm, AlgEquiv.trans_apply, AlgEquiv.restrictScalars_apply,
-    MonoidAlgebra.coeff_charTwist, coeff_groupAlgebraAction]
+    MonoidAlgebra.coeff_charTwist, coeff_groupAlgebraAction, MonoidHom.inv_apply]
 
 /-- The action of `L ≃ₐ[k] L` on `L[Multiplicative M]` twisted by the crossed cocycle `c`: at `σ`
-it is `groupAlgebraAction rho σ` followed by the character twist by `c σ`, so
-`σ ⋆ (a X^m) = σ(a) c_σ(σ m) X^(σ m)` (`twistedGroupAlgebraAction_single`). -/
+it is `groupAlgebraAction rho σ` followed by the character twist by `(c σ)⁻¹`, so
+`σ ⋆ (a X^m) = σ(a) c_σ(σ m)⁻¹ X^(σ m)` (`twistedGroupAlgebraAction_single`). On points it is
+`t ↦ c_σ σ(t)` (`lift_twistedGroupAlgebraAction`). -/
 noncomputable def twistedGroupAlgebraAction
     (c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction) :
     (L ≃ₐ[k] L) →* (MonoidAlgebra L (Multiplicative M) ≃ₐ[k]
       MonoidAlgebra L (Multiplicative M)) where
-  toFun σ := (groupAlgebraAction rho σ).trans ((MonoidAlgebra.charTwist (c σ)).restrictScalars k)
+  toFun σ :=
+    (groupAlgebraAction rho σ).trans ((MonoidAlgebra.charTwist (c σ)⁻¹).restrictScalars k)
   map_one' := AlgEquiv.ext fun x ↦ by
     ext m
     simp
@@ -92,29 +108,29 @@ noncomputable def twistedGroupAlgebraAction
     ext m
     simp only [AlgEquiv.mul_apply, coeff_groupAlgebraAction_trans_charTwist]
     -- The cocycle identity `c (σ τ) = c σ * σ • c τ`, read at `m`.
-    simp only [c.apply_mul, MonoidHom.mul_apply, Units.val_mul,
-      Representation.coe_diagonalizablePointsAction_apply, mul_inv_rev, map_mul,
-      mul_apply_eq_comp, toAdd_ofAdd]
+    simp only [c.apply_mul, MonoidHom.mul_apply, mul_inv_rev, Units.val_mul,
+      coe_inv_diagonalizablePointsAction_apply, mul_inv_rev, map_mul, mul_apply_eq_comp,
+      toAdd_ofAdd]
     ring
 
 /-- The twisted action at `σ` is `groupAlgebraAction rho σ` followed by the character twist by
-`c σ`. -/
+`(c σ)⁻¹`. -/
 theorem twistedGroupAlgebraAction_apply
     (c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction)
     (σ : L ≃ₐ[k] L) (x : MonoidAlgebra L (Multiplicative M)) :
     twistedGroupAlgebraAction c σ x =
-      MonoidAlgebra.charTwist (c σ) (groupAlgebraAction rho σ x) := by
+      MonoidAlgebra.charTwist (c σ)⁻¹ (groupAlgebraAction rho σ x) := by
   rw [twistedGroupAlgebraAction, MonoidHom.coe_mk, OneHom.coe_mk, AlgEquiv.trans_apply,
     AlgEquiv.restrictScalars_apply]
 
 /-- The coefficient formula for the twisted action: the coefficient at `m` is read at the inverse
-translate of `m` and multiplied by `c σ m`. -/
+translate of `m` and divided by `c σ m`. -/
 @[simp]
 theorem coeff_twistedGroupAlgebraAction
     (c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction)
     (σ : L ≃ₐ[k] L) (x : MonoidAlgebra L (Multiplicative M)) (m : Multiplicative M) :
     (twistedGroupAlgebraAction c σ x).coeff m =
-      σ (x.coeff (.ofAdd (rho σ⁻¹ m.toAdd))) * c σ m :=
+      σ (x.coeff (.ofAdd (rho σ⁻¹ m.toAdd))) * ↑(c σ m)⁻¹ :=
   coeff_groupAlgebraAction_trans_charTwist c σ x m
 
 /-- The twisted action on a monomial. -/
@@ -123,9 +139,9 @@ theorem twistedGroupAlgebraAction_single
     (c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction)
     (σ : L ≃ₐ[k] L) (m : Multiplicative M) (a : L) :
     twistedGroupAlgebraAction c σ (MonoidAlgebra.single m a) =
-      MonoidAlgebra.single (.ofAdd (rho σ m.toAdd)) (σ a * c σ (.ofAdd (rho σ m.toAdd))) := by
+      MonoidAlgebra.single (.ofAdd (rho σ m.toAdd)) (σ a * ↑(c σ (.ofAdd (rho σ m.toAdd)))⁻¹) := by
   rw [twistedGroupAlgebraAction_apply, groupAlgebraAction_single, MonoidAlgebra.charTwist_single,
-    mul_comm]
+    MonoidHom.inv_apply, mul_comm]
 
 /-- The twisted action is semilinear over `L`: scalars are moved by the same automorphism. -/
 @[simp]
@@ -136,6 +152,26 @@ theorem twistedGroupAlgebraAction_smul
   rw [twistedGroupAlgebraAction_apply, twistedGroupAlgebraAction_apply, groupAlgebraAction_smul,
     map_smul]
 
+/-- On points, the twisted action is `t ↦ c_σ σ(t)`: evaluating `σ ⋆ f` at the point
+`c σ * σ • t` gives `σ` applied to the value of `f` at `t`. A point `t` is evaluated through
+`MonoidAlgebra.lift`. -/
+theorem lift_twistedGroupAlgebraAction
+    (c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction)
+    (σ : L ≃ₐ[k] L) (t : Multiplicative M →* Lˣ) (x : MonoidAlgebra L (Multiplicative M)) :
+    MonoidAlgebra.lift L L (Multiplicative M)
+        ((Units.coeHom L).comp (c σ * rho.diagonalizablePointsAction σ t))
+        (twistedGroupAlgebraAction c σ x) =
+      σ (MonoidAlgebra.lift L L (Multiplicative M) ((Units.coeHom L).comp t) x) := by
+  induction x using MonoidAlgebra.induction_linear with
+  | zero => simp only [map_zero]
+  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
+  | single m a =>
+      simp only [twistedGroupAlgebraAction_single, MonoidAlgebra.lift_single, smul_eq_mul,
+        MonoidHom.comp_apply, Units.coeHom_apply, MonoidHom.mul_apply,
+        Representation.coe_diagonalizablePointsAction_apply, toAdd_ofAdd,
+        Representation.inv_self_apply, ofAdd_toAdd, mul_assoc, Units.inv_mul_cancel_left,
+        map_mul]
+
 /-- For the unit cocycle, the twisted action is `groupAlgebraAction`. -/
 @[simp]
 theorem twistedGroupAlgebraAction_one :
@@ -143,7 +179,8 @@ theorem twistedGroupAlgebraAction_one :
         (1 : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction) =
       groupAlgebraAction rho :=
   MonoidHom.ext fun σ ↦ AlgEquiv.ext fun x ↦ by
-    rw [twistedGroupAlgebraAction_apply, CrossedCocycle.one_apply, MonoidAlgebra.charTwist_one,
+    rw [twistedGroupAlgebraAction_apply, CrossedCocycle.one_apply, inv_one,
+      MonoidAlgebra.charTwist_one,
       AlgEquiv.coe_refl, id_eq]
 
 /-- The twisted action `σ • x = twistedGroupAlgebraAction c σ x`. It differs from the
@@ -160,6 +197,15 @@ noncomputable abbrev twistedGroupAlgebraMulSemiringAction
     (c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction) :
     MulSemiringAction (L ≃ₐ[k] L) (MonoidAlgebra L (Multiplicative M)) :=
   MulSemiringAction.compHom _ (twistedGroupAlgebraAction c)
+
+/-- Under `twistedGroupAlgebraSMul`, the automorphism `σ` acts by
+`twistedGroupAlgebraAction c σ`. -/
+theorem twistedGroupAlgebraSMul_smul
+    (c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction)
+    (σ : L ≃ₐ[k] L) (x : MonoidAlgebra L (Multiplicative M)) :
+    letI := twistedGroupAlgebraSMul c
+    σ • x = twistedGroupAlgebraAction c σ x :=
+  (rfl)
 
 /-- The action `twistedGroupAlgebraSMul` is `k`-linear. -/
 theorem smulCommClass_twistedGroupAlgebraSMul
@@ -178,6 +224,17 @@ noncomputable def twistedGroupAlgebraInvariants
   haveI := smulCommClass_twistedGroupAlgebraSMul c
   FixedPoints.subalgebra k (MonoidAlgebra L (Multiplicative M)) (L ≃ₐ[k] L)
 
+/-- The twisted invariants are the fixed-point subalgebra of
+`twistedGroupAlgebraMulSemiringAction`. -/
+theorem twistedGroupAlgebraInvariants_eq_fixedPoints
+    (c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction) :
+    letI := twistedGroupAlgebraSMul c
+    letI := twistedGroupAlgebraMulSemiringAction c
+    haveI := smulCommClass_twistedGroupAlgebraSMul c
+    twistedGroupAlgebraInvariants c =
+      FixedPoints.subalgebra k (MonoidAlgebra L (Multiplicative M)) (L ≃ₐ[k] L) :=
+  (rfl)
+
 /-- Membership in the twisted invariants means being fixed by every twisted automorphism. -/
 @[simp]
 theorem mem_twistedGroupAlgebraInvariants_iff
@@ -192,15 +249,9 @@ theorem mem_twistedGroupAlgebraInvariants_iff_coeff
     (x : MonoidAlgebra L (Multiplicative M)) :
     x ∈ twistedGroupAlgebraInvariants c ↔
       ∀ (σ : L ≃ₐ[k] L) (m : Multiplicative M),
-        σ (x.coeff (.ofAdd (rho σ⁻¹ m.toAdd))) * c σ m = x.coeff m := by
-  rw [mem_twistedGroupAlgebraInvariants_iff]
-  constructor
-  · intro hx σ m
-    simpa only [coeff_twistedGroupAlgebraAction] using
-      congrArg (fun y : MonoidAlgebra L (Multiplicative M) ↦ y.coeff m) (hx σ)
-  · intro hx σ
-    ext m
-    simpa only [coeff_twistedGroupAlgebraAction] using hx σ m
+        σ (x.coeff (.ofAdd (rho σ⁻¹ m.toAdd))) * ↑(c σ m)⁻¹ = x.coeff m := by
+  simp only [mem_twistedGroupAlgebraInvariants_iff, MonoidAlgebra.ext_iff, Finsupp.ext_iff,
+    coeff_twistedGroupAlgebraAction]
 
 end CommSemiring
 
@@ -223,7 +274,7 @@ theorem liftEquiv_twistedGroupAlgebraInvariants_surjective [Finite (L ≃ₐ[k] 
     Function.Surjective
       (AlgHom.liftEquiv k L (twistedGroupAlgebraInvariants c)
         (MonoidAlgebra L (Multiplicative M)) (twistedGroupAlgebraInvariants c).val) :=
-  liftEquiv_fixedSubalgebra_surjective _ (twistedGroupAlgebraAction_smul c) _
+  MonoidHom.liftEquiv_fixedSubalgebra_surjective _ (twistedGroupAlgebraAction_smul c) _
     (mem_twistedGroupAlgebraInvariants_iff c)
 
 /-- `L[Multiplicative M]` is finite as a module over the twisted invariants when the
@@ -231,7 +282,7 @@ automorphism group of `L/k` is finite. -/
 instance instModuleFiniteTwistedGroupAlgebraInvariantsMonoidAlgebra [Finite (L ≃ₐ[k] L)]
     (c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction) :
     Module.Finite (twistedGroupAlgebraInvariants c) (MonoidAlgebra L (Multiplicative M)) :=
-  moduleFinite_fixedSubalgebra _ (twistedGroupAlgebraAction_smul c) _
+  MonoidHom.moduleFinite_fixedSubalgebra _ (twistedGroupAlgebraAction_smul c) _
     (mem_twistedGroupAlgebraInvariants_iff c)
 
 /-- For a field extension of finite type and a finitely generated `M`, the twisted invariants
@@ -240,7 +291,9 @@ instance instFiniteTypeTwistedGroupAlgebraInvariants [Algebra.FiniteType k L]
     [Module.Finite ℤ M]
     (c : CrossedCocycle (H := Multiplicative M →* Lˣ) rho.diagonalizablePointsAction) :
     Algebra.FiniteType k (twistedGroupAlgebraInvariants c) :=
-  finiteType_fixedSubalgebra _ _ (mem_twistedGroupAlgebraInvariants_iff c)
+  have : Group.FG (Multiplicative M) :=
+    AddGroup.fg_iff_mul_fg.mp (Module.Finite.iff_addGroup_fg.mp inferInstance)
+  MonoidHom.finiteType_fixedSubalgebra _ _ (mem_twistedGroupAlgebraInvariants_iff c)
 
 /-- Over a Galois extension, possibly infinite, scalar extension of the inclusion of the twisted
 invariants is injective. -/
@@ -249,7 +302,7 @@ theorem liftEquiv_twistedGroupAlgebraInvariants_injective [IsGalois k L]
     Function.Injective
       (AlgHom.liftEquiv k L (twistedGroupAlgebraInvariants c)
         (MonoidAlgebra L (Multiplicative M)) (twistedGroupAlgebraInvariants c).val) :=
-  liftEquiv_fixedSubalgebra_injective _ (twistedGroupAlgebraAction_smul c) _
+  MonoidHom.liftEquiv_fixedSubalgebra_injective _ (twistedGroupAlgebraAction_smul c) _
     (mem_twistedGroupAlgebraInvariants_iff c)
 
 variable [FiniteDimensional k L] [IsGalois k L]
