@@ -177,7 +177,9 @@ theorem coeff_mul_of_mem_extremePoints {f g : MvPolynomial σ R} {a b : σ →�
     (ha : a ∈ f.support) (hb : b ∈ g.support)
     (h : exponentVector (a + b) ∈ (newtonPolytope f + newtonPolytope g).extremePoints ℝ) :
     (f * g).coeff (a + b) = f.coeff a * g.coeff b := by
-  rw [newtonPolytope_def, newtonPolytope_def] at h
+  rw [newtonPolytope_def, newtonPolytope_def, ← finsupp_support_eq_support,
+    ← finsupp_support_eq_support] at h
+  rw [← finsupp_support_eq_support] at ha hb
   exact AddMonoidAlgebra.coeff_mul_of_mem_extremePoints exponentVector_injective ha hb h
 
 /-- **Ostrowski's theorem** (Schinzel, §1.10, Theorem 18, p. 89, for Laurent polynomials over a

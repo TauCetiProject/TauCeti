@@ -85,7 +85,7 @@ origin. -/
 theorem convexHull_insert_zero_newtonPolytope (f : R[σ →₀ ℤ]) :
     convexHull ℝ (insert 0 (newtonPolytope f)) = TauCeti.LaurentRing.newtonPolytope f := by
   rw [newtonPolytope_def, TauCeti.LaurentRing.newtonPolytope_def, Set.insert_eq, Set.insert_eq]
-  exact (convexHull ℝ).closure_sup_closure_right _ _
+  exact convexHull_convexHull_union_right _ _
 
 /-- The Newton polytope of `0` is empty. -/
 @[simp]
