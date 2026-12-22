@@ -38,9 +38,8 @@ the factor `∏ⱼ [νⱼ]!` in its graded rank.
 * `TauCeti.finrank_permInvariants_fiberSubgroup_eq_prod`: the rank is the product
   of the factorials of the fiber sizes.
 * `TauCeti.exists_basis_permInvariants_fiberSubgroup_eq_prod_X_pow`: there is a basis of
-  monomials whose exponents on the fibers run independently through the Artin exponents of the
-  fibers, so that its generating function of fiber-weighted degrees, the graded rank, is the
-  product over the fibers of the sums `∑ₐ t ^ |a|` over their Artin exponents.
+  monomials whose generating function of fiber-weighted degrees, the graded rank, is the product
+  over the fibers of the sums `∑ₐ t ^ |a|` over their Artin exponents.
 
 ## Implementation notes
 
@@ -146,9 +145,42 @@ private theorem sum_artinExponent_zero {S : Type*} [CommSemiring S] (t : S) {m :
   subst hm
   simp [ArtinExponent]
 
+/-- Combining the Artin exponents of one fiber with the complement multiplies their
+fiber-weighted generating functions. -/
+private theorem sum_fiberWeight_split {σ β κ : Type*} [Fintype σ] [Fintype β] [Fintype κ]
+    [DecidableEq β] (f : σ → β) (x : σ)
+    (eA : {z // f z = f x} ≃ Fin (Nat.card {z // f z = f x}))
+    (eB : κ → {z // ¬f z = f x} → ℕ) {S : Type*} [CommSemiring S] (t : β → S)
+    (hgen : ∑ k, ∏ z : {z // ¬f z = f x}, t (f z) ^ eB k z =
+      ∏ y, ∑ a : ArtinExponent (Nat.card {z : {z // ¬f z = f x} // f z = y}),
+        t y ^ ∑ i, (a i : ℕ)) :
+    ∑ k : κ × ArtinExponent (Nat.card {z // f z = f x}),
+      ∏ s, t (f s) ^ (if h : f s = f x then (k.2 (eA ⟨s, h⟩) : ℕ) else eB k.1 ⟨s, h⟩) =
+        ∏ y, ∑ a : ArtinExponent (Nat.card {s // f s = y}), t y ^ ∑ i, (a i : ℕ) := by
+  let A := {z // f z = f x}
+  let B := {z // ¬f z = f x}
+  have hA (k : κ) (a : ArtinExponent (Nat.card A)) :
+      ∏ s, t (f s) ^ (if h : f s = f x then (a (eA ⟨s, h⟩) : ℕ) else eB k ⟨s, h⟩) =
+        t (f x) ^ (∑ i, (a i : ℕ)) * ∏ z : B, t (f z) ^ eB k z := by
+    simp only [pow_dite, Fintype.prod_dite]
+    rw [Fintype.prod_equiv eA _ (fun i => t (f x) ^ (a i : ℕ)) fun z => by rw [z.property],
+      Finset.prod_pow_eq_pow_sum]
+  have hB (y : β) (hy : y ≠ f x) : Nat.card {z : B // f z = y} = Nat.card {s // f s = y} :=
+    Nat.card_congr <| Equiv.subtypeSubtypeEquivSubtype (p := fun z => ¬f z = f x)
+      (q := fun z => f z = y) fun h h' => hy (h ▸ h')
+  have hB₀ : Nat.card {z : B // f z = f x} = 0 :=
+    @Nat.card_of_isEmpty _ ⟨fun z => z.val.property z.property⟩
+  simp only [Fintype.sum_prod_type, hA, ← Finset.sum_mul, ← Finset.mul_sum]
+  rw [hgen]
+  rw [Fintype.prod_eq_mul_prod_compl (f x), Fintype.prod_eq_mul_prod_compl (f x),
+    sum_artinExponent_zero _ hB₀, one_mul]
+  congr 1
+  refine Finset.prod_congr rfl fun y hy => ?_
+  rw [hB y (Finset.mem_compl.1 hy ∘ Finset.mem_singleton.2)]
+
 /-- A basis of `R[σ]` over the fiber subgroup invariants, indexed by a type whose cardinality is
-the order of the fiber subgroup, whose vectors are monomials `∏ₛ Xₛ ^ e k s`, and in which the
-exponents on each fiber run independently through the Artin exponents of that fiber. -/
+the order of the fiber subgroup, whose vectors are monomials `∏ₛ Xₛ ^ e k s` and whose
+fiber-weighted degree generating function is the product of the Artin-exponent sums. -/
 private theorem exists_basis_permInvariants_fiberSubgroup_of_card_eq {β : Type*} (n : ℕ) :
     ∀ {σ : Type*} [Fintype σ], Fintype.card σ = n → ∀ f : σ → β,
       ∃ (κ : Type) (_ : Fintype κ)
@@ -164,18 +196,16 @@ private theorem exists_basis_permInvariants_fiberSubgroup_of_card_eq {β : Type*
   classical
   rcases isEmpty_or_nonempty σ with hσ | ⟨⟨x⟩⟩
   · -- No variables: the invariants are everything, and `1` is a basis.
+    have hgroup : fiberSubgroup f = ⊥ := Subsingleton.elim _ _
     have htop (p : MvPolynomial σ R) : p ∈ permInvariants R (fiberSubgroup f) :=
-      mem_permInvariants.2 fun g _ => by simp [Subsingleton.elim g 1]
+      by simp [hgroup]
     let eq : permInvariants R (fiberSubgroup f) ≃ₗ[permInvariants R (fiberSubgroup f)]
         MvPolynomial σ R :=
       .ofBijective (Algebra.linearMap _ _)
         ⟨Subtype.val_injective, fun p => ⟨⟨p, htop p⟩, rfl⟩⟩
     refine ⟨Unit, inferInstance, (Basis.singleton Unit _).map eq, fun _ _ => 0, ?_, fun _ => ?_,
       fun _ _ t => ?_⟩
-    · have : fiberSubgroup f = ⊤ := eq_top_iff.2 fun g _ => by
-        rw [Subsingleton.elim g 1]
-        exact one_mem _
-      simp [this]
+    · simp [hgroup]
     · simp only [eq, Basis.map_apply, Basis.singleton_apply]
       exact (LinearEquiv.ofBijective_apply _ _).trans (by simp)
     · simp
@@ -197,9 +227,11 @@ private theorem exists_basis_permInvariants_fiberSubgroup_of_card_eq {β : Type*
         (sumComplAlgEquiv R fun z => f z = f x)).symm,
       fun k s => if h : f s = f x then (k.2 (eA ⟨s, h⟩) : ℕ) else eB k.1 ⟨s, h⟩, ?_,
       fun k => ?_, fun T _ t => ?_⟩
-    · rw [Fintype.card_prod, card_artinExponent, hκ,
+    · -- Cardinality: multiply the sizes of the complement basis and the Artin basis.
+      rw [Fintype.card_prod, card_artinExponent, hκ,
         natCard_fiberSubgroup_eq_factorial_mul f (f x), mul_comm]
-    · simp only [pow_dite, Fintype.prod_dite]
+    · -- Vectors: transport the product of the Artin monomial and the complement monomial.
+      simp only [pow_dite, Fintype.prod_dite]
       rw [Fintype.prod_equiv eA _ (fun i => X (eA.symm i : σ) ^ (k.2 i : ℕ))
         fun z => by rw [Equiv.symm_apply_apply]]
       simp only [b, bA, Basis.mapₛₗ_apply, Subalgebra.equivMapSemilinear_symm_apply,
@@ -207,30 +239,14 @@ private theorem exists_basis_permInvariants_fiberSubgroup_of_card_eq {β : Type*
         map_prod, map_pow, sumComplAlgEquiv_symm_X (R := R) (p := fun z => f z = f x),
         sumComplAlgEquiv_symm_C_X (R := R) (p := fun z => f z = f x)]
       rw [mul_comm]
-    · have hA (k : κ) (a : ArtinExponent (Nat.card A)) :
-          ∏ s, t (f s) ^ (if h : f s = f x then (a (eA ⟨s, h⟩) : ℕ) else eB k ⟨s, h⟩) =
-            t (f x) ^ (∑ i, (a i : ℕ)) * ∏ z : B, t (f z) ^ eB k z := by
-        simp only [pow_dite, Fintype.prod_dite]
-        rw [Fintype.prod_equiv eA _ (fun i => t (f x) ^ (a i : ℕ)) fun z => by rw [z.property],
-          Finset.prod_pow_eq_pow_sum]
-      have hB (y : β) (hy : y ≠ f x) : Nat.card {z : B // f z = y} = Nat.card {s // f s = y} :=
-        Nat.card_congr <| Equiv.subtypeSubtypeEquivSubtype (p := fun z => ¬f z = f x)
-          (q := fun z => f z = y) fun h h' => hy (h ▸ h')
-      have hB₀ : Nat.card {z : B // f z = f x} = 0 :=
-        @Nat.card_of_isEmpty _ ⟨fun z => z.val.property z.property⟩
-      simp only [Fintype.sum_prod_type, hA, ← Finset.sum_mul, ← Finset.mul_sum, hgen]
-      rw [Fintype.prod_eq_mul_prod_compl (f x), Fintype.prod_eq_mul_prod_compl (f x),
-        sum_artinExponent_zero _ hB₀, one_mul]
-      congr 1
-      refine Finset.prod_congr rfl fun y hy => ?_
-      rw [hB y (Finset.mem_compl.1 hy ∘ Finset.mem_singleton.2)]
+    · -- Generating function: apply the fiber-splitting identity to the induction hypothesis.
+      exact sum_fiberWeight_split f x eA eB t (hgen T t)
 
 variable {σ β : Type*} [Finite σ] (f : σ → β)
 
 omit [Finite σ] in
 /-- **Graded rank of polynomials over the invariants of a fiber subgroup.** `R[σ]` has a basis
-over the fiber subgroup invariants consisting of monomials `∏ₛ Xₛ ^ e k s`, whose exponents on
-the fibers of `f` run independently through the Artin exponents of the fibers: for any weights
+over the fiber subgroup invariants consisting of monomials `∏ₛ Xₛ ^ e k s`: for any weights
 `t y`, attached to all the variables of the fiber over `y`, the weights `∏ₛ t (f s) ^ e k s` of
 the basis monomials sum to `∏_y ∑ₐ t y ^ |a|`, the sum over the Artin exponents `a` of the fiber
 over `y`. When the variables over `y` have degree `c y`, the basis monomials are homogeneous,
