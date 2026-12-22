@@ -20,18 +20,21 @@ import TauCeti.CategoryTheory.Subfunctor.Pullback
 # Full symmetric monoidal subcategories
 
 Let `q : C^⊗ ⟶ N(Fin_*)` be a symmetric monoidal quasicategory and `P` a property of the
-objects of its underlying quasicategory `C = C_⟨1⟩` which is closed under equivalences
-(`SSet.IsClosedUnderEquivalences P`). Following J. Lurie, *Higher Algebra*, Proposition 2.2.1.1
-and Remark 2.2.1.2, this file defines the full subcategory `C^⊗_P` of `C^⊗` on the objects all of
-whose inert images in `C` have `P`, and studies it when `P` is closed under the tensor product.
+objects of its underlying quasicategory `C = C_⟨1⟩`. Following J. Lurie, *Higher Algebra*,
+Proposition 2.2.1.1 and Remark 2.2.1.2, this file defines the full subcategory `C^⊗_P` of `C^⊗` on
+the objects all of whose inert images in `C` have `P`, and studies it when `P` is closed under the
+tensor product. The property `P` is arbitrary, except that the results comparing membership in
+`C^⊗_P` with `P` itself assume that `P` is closed under equivalences
+(`SSet.IsClosedUnderEquivalences P`); see the end of the list of main results.
 
 ## Main definitions
 
 * `SSet.SymmetricMonoidal.fullSubcategory q P`: the full subcomplex `C^⊗_P` of `C^⊗`.
 * `SSet.SymmetricMonoidal.IsTensorClosed q P`: the target of every `q`-coCartesian edge over an
   active map to `⟨1⟩` with source in `C^⊗_P` has `P`.
-* `SSet.SymmetricMonoidal.fullSubcategoryInclusion q P`: the inclusion of `C^⊗_P` as a lax
-  symmetric monoidal functor, for an arbitrary property `P`.
+* `SSet.SymmetricMonoidal.fullSubcategoryInclusion q P`: the inclusion of `C^⊗_P` as a map of
+  `∞`-operads, that is a map over `N(Fin_*)` preserving the coCartesian edges over inert maps. It is
+  a lax symmetric monoidal functor when `P` is closed under the tensor product.
 * `SSet.SymmetricMonoidal.IsTensorClosed.inclusion`: the inclusion of `C^⊗_P` as a symmetric
   monoidal functor, that is a map over `N(Fin_*)` preserving all coCartesian edges.
 
@@ -57,12 +60,19 @@ whose inert images in `C` have `P`, and studies it when `P` is closed under the 
   `SSet.SymmetricMonoidal.commAlgebrasFullSubcategoryIso`: commutative algebras in `C^⊗_P` identify
   with the full subcomplex of those of `q` whose underlying objects lie in `C^⊗_P`, that is, have
   `P` when `P` is closed under equivalences. The identification is compatible with the inclusion
-  and the forgetful functors. The proof restricts entire families of sections using the universal
-  property of the relative internal hom.
+  and the forgetful functors.
 
-Several results hold for an arbitrary property `P`: membership in `C^⊗_P` is a property closed under
-equivalences (`SSet.SymmetricMonoidal.isClosedUnderEquivalences_mem_fullSubcategory`) which defines
-the same full subcategory (`SSet.SymmetricMonoidal.fullSubcategory_mem_fullSubcategory`).
+Closure of `P` under equivalences is assumed for the description of the fibre over `⟨1⟩`
+(`SSet.SymmetricMonoidal.mem_fullSubcategory_iff_of_isClosedUnderEquivalences`,
+`SSet.SymmetricMonoidal.fiberFullSubcategoryIso`), for the criteria
+`SSet.SymmetricMonoidal.isTensorClosed_of_unit_of_tensor`,
+`SSet.SymmetricMonoidal.mem_fullSubcategory_iff_forall_transport`,
+`SSet.SymmetricMonoidal.range_le_fullSubcategory_iff` and
+`SSet.SymmetricMonoidal.range_family_le_fullSubcategory`, and for
+`SSet.SymmetricMonoidal.commAlgebrasFullSubcategoryIso`. The structural results on `C^⊗_P` do not
+need it, because membership in `C^⊗_P` is always closed under equivalences
+(`SSet.SymmetricMonoidal.isClosedUnderEquivalences_mem_fullSubcategory`) and defines the same full
+subcategory (`SSet.SymmetricMonoidal.fullSubcategory_mem_fullSubcategory`).
 
 ## References
 
@@ -499,12 +509,6 @@ theorem IsTensorClosed.mem_of_isCoCartesian [CoCartesianFibration q]
       ((nerve.morphismProperty_edge_hom_iff FinPointed.active hke).2
         (FinPointed.inertActiveFactorizationData (φ ≫ ψ)).hp) hu
 
-/-- An edge of `C^⊗_P` is coCartesian when it is `q`-coCartesian. -/
-private lemma isCoCartesian_of_map_fullSubcategory_ι {x y : (fullSubcategory q P : SSet) _⦋0⦌}
-    {f : Edge x y} (hf : (f.map (fullSubcategory q P).ι).IsCoCartesian q) :
-    f.IsCoCartesian ((fullSubcategory q P).ι ≫ q) :=
-  Edge.IsCoCartesian.of_map_fullEnhancedSubcategory_ι hf
-
 /-- A `q`-coCartesian edge starting at a vertex of `C^⊗_P` over an edge `e` of `N(Fin_*)`, as an
 edge of `C^⊗_P`, when `C^⊗_P` contains the targets of these edges. -/
 private lemma exists_isCoCartesian_lift_fullSubcategory [CoCartesianFibration q]
@@ -530,7 +534,7 @@ theorem IsTensorClosed.coCartesianFibration [CoCartesianFibration q] (hT : IsTen
   exists_isCoCartesian_lift {x t} e := by
     obtain ⟨y, f, hf, hfe⟩ := exists_isCoCartesian_lift_fullSubcategory e
       fun _ f hf _ ↦ hT.mem_of_isCoCartesian x.property f hf
-    exact ⟨y, f, isCoCartesian_of_map_fullSubcategory_ι hf, hfe⟩
+    exact ⟨y, f, Edge.IsCoCartesian.of_map_fullEnhancedSubcategory_ι hf, hfe⟩
 
 /-- A coCartesian edge of `C^⊗_P` is `q`-coCartesian as soon as some `q`-coCartesian edge of
 `C^⊗_P` has the same source and lies over the same edge of `N(Fin_*)`. -/
@@ -552,7 +556,7 @@ private lemma isCoCartesian_map_fullSubcategory_ι_of_exists [InnerFibration q]
     (y := fiber.basePoint r hy') (y' := fiber.basePoint r (rfl : r.app _ y = t))
     (f := f'.ofEq rfl (fiber.coe_basePoint r hy').symm)
     (f' := f.ofEq rfl (fiber.coe_basePoint r rfl).symm)
-    ((isCoCartesian_of_map_fullSubcategory_ι hf').of_edge_eq rfl)
+    ((Edge.IsCoCartesian.of_map_fullEnhancedSubcategory_ι hf').of_edge_eq rfl)
     (hf.of_edge_eq rfl) hf'e.symm
   -- The comparison edge is an equivalence of `C^⊗`, hence `q`-coCartesian.
   have hg' : ((g.map (fiber r t).ι).map (fullSubcategory q P).ι).IsCoCartesian q :=
@@ -570,12 +574,13 @@ theorem IsTensorClosed.isCoCartesian_iff [CoCartesianFibration q] (hT : IsTensor
   ⟨fun hf ↦ isCoCartesian_map_fullSubcategory_ι_of_exists hf
     (exists_isCoCartesian_lift_fullSubcategory (f.map ((fullSubcategory q P).ι ≫ q))
       fun _ g hg _ ↦ hT.mem_of_isCoCartesian x.property g hg),
-    isCoCartesian_of_map_fullSubcategory_ι⟩
+    Edge.IsCoCartesian.of_map_fullEnhancedSubcategory_ι⟩
 
 variable (q P) in
-/-- **The inclusion of `C^⊗_P` as a lax symmetric monoidal functor**, for an arbitrary property
-`P`: a map over `N(Fin_*)` preserving the coCartesian edges over inert maps, since `C^⊗_P` contains
-the targets of the `q`-coCartesian edges over inert maps starting at its vertices. -/
+/-- **The inclusion of `C^⊗_P` as a map of `∞`-operads**, for an arbitrary property `P`: a map over
+`N(Fin_*)` preserving the coCartesian edges over inert maps, since `C^⊗_P` contains the targets of
+the `q`-coCartesian edges over inert maps starting at its vertices. When `P` is closed under the
+tensor product, `C^⊗_P` is symmetric monoidal and this is a lax symmetric monoidal functor. -/
 def fullSubcategoryInclusion [CoCartesianFibration q] :
     InfinityOperad.Hom ((fullSubcategory q P).ι ≫ q) q where
   hom := (fullSubcategory q P).ι
@@ -643,6 +648,16 @@ theorem mem_fullSubcategory_iff_forall_transport
     convert h i using 1
     exact Subtype.ext (by simp)
 
+/-- `piFunctor_π` for the transports along the inert projections, whose target fibres are all the
+fibre over `⟨1⟩`, so that the product is that of a constant family. -/
+@[reassoc]
+private lemma piFunctor_projectionTransport_π
+    (T : ∀ i : Fin n.len, CoCartesianTransport q (s := n.vertex)
+      (t := (FinPointed.mk 1).vertex) (nerve.edgeMk (FinPointed.ρ i))) (i : Fin n.len) :
+    piFunctor T ≫ Pi.π (fun _ : Fin n.len ↦ (fiber q (FinPointed.mk 1).vertex : SSet)) i =
+      (T i).functor :=
+  piFunctor_π T i
+
 private lemma fiberSegalPreimage_eq
     (hP : IsClosedUnderEquivalences P)
     (T : ∀ i : Fin n.len, CoCartesianTransport q (s := n.vertex)
@@ -658,8 +673,7 @@ private lemma fiberSegalPreimage_eq
   funext x
   exact propext ((mem_fullSubcategory_obj_zero_iff x.val).symm.trans
     ((mem_fullSubcategory_iff_forall_transport hP T x).trans (forall_congr' fun i ↦ by
-      rw [← NatTrans.comp_app_apply]
-      erw [piFunctor_π T i])))
+      rw [← NatTrans.comp_app_apply, piFunctor_projectionTransport_π])))
 
 /-- The source fibre of the restricted Segal map, identified with the full subcategory
 of the ambient fibre on the preimage of the product predicate. -/
@@ -715,21 +729,16 @@ private lemma range_projectionTransport_homotopy_le [InnerFibration q]
     rw [fiber.coe_map_app]
     exact x.val.property
   obtain ⟨a, rfl⟩ := stdSimplex.obj₀Equiv.symm.surjective z
+  rw [NatTrans.comp_app_apply, Monoidal.whiskerRight_app, whiskerRight_app_apply]
   fin_cases a
   · have he := congrArg (fun f ↦ f.app (op ⦋0⦌) (j.app _ x)) T.ι₀_homotopy
     simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, ι₀,
       lift_id_const_app_zero] at he
-    -- Evaluate the restricted cylinder on its initial vertex.
-    change T.homotopy.app _ (j.app _ x, stdSimplex.obj₀Equiv.symm 0) ∈ A.obj _
-    rw [he]
-    exact hx
+    exact he ▸ hx
   · have he := congrArg (fun f ↦ f.app (op ⦋0⦌) (j.app _ x)) T.ι₁_homotopy
     simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, ι₁,
       lift_id_const_app_zero] at he
-    -- Evaluate the restricted cylinder on its final vertex.
-    change T.homotopy.app _ (j.app _ x, stdSimplex.obj₀Equiv.symm 1) ∈ A.obj _
-    rw [he]
-    exact mem_fullSubcategory_transport_target i T _ hx
+    exact he ▸ mem_fullSubcategory_transport_target i T _ hx
 
 /-- Restriction of an inert transport to the full subcomplex `C^⊗_P`. -/
 private noncomputable def restrictProjectionTransport [InnerFibration q]
@@ -748,15 +757,16 @@ private noncomputable def restrictProjectionTransport [InnerFibration q]
     rw [← Category.assoc, hk, Category.assoc, T.homotopy_comp, whiskerRight_snd_assoc]
   let F := fiber.lift (ι₁ ≫ k) r (FinPointed.mk 1).vertex (by
     rw [Category.assoc, hb, ι₁_snd_assoc, const_comp]
-    erw [Edge.yonedaEquiv_symm_edge_app_one])
+    exact congrArg const (Edge.yonedaEquiv_symm_edge_app_one _))
   refine ⟨F, k, ?_, (fiber.lift_ι _ _ _ _).symm, hb, ?_⟩
   · rw [← cancel_mono A.ι, Category.assoc, hk]
     dsimp only [h]
     rw [ι₀_comp_assoc, T.ι₀_homotopy]
     exact fiber.map_ι A.ι rfl _
   · intro x
-    apply isCoCartesian_of_map_fullSubcategory_ι
-    apply (T.isCoCartesian (j.app _ x)).of_edge_eq
+    refine Edge.IsCoCartesian.of_map_fullEnhancedSubcategory_ι
+      (show (Edge.map _ A.ι).IsCoCartesian q from
+        (T.isCoCartesian (j.app _ x)).of_edge_eq ?_)
     rw [Edge.map_edge, Edge.mk'_edge, Edge.mk'_edge, ← yonedaEquiv_comp, Category.assoc, hk]
     dsimp only [h]
     rw [← Category.assoc, lift_whiskerRight]
@@ -832,23 +842,9 @@ private lemma piFunctor_restrictProjectionTransport_comp [InnerFibration q]
       fiber.map (fullSubcategory q P).ι rfl n.vertex ≫ piFunctor T := by
   apply Pi.hom_ext
   intro i
-  rw [Category.assoc, Pi.map_π, ← Category.assoc]
-  erw [piFunctor_π (fun j ↦ restrictProjectionTransport (P := P) j (T j)) i]
-  rw [Category.assoc]
-  erw [piFunctor_π T i]
+  rw [Category.assoc, Pi.map_π, piFunctor_projectionTransport_π_assoc, Category.assoc,
+    piFunctor_projectionTransport_π]
   exact restrictProjectionTransport_functor_comp (P := P) i (T i)
-
-/-- A map of quasicategories isomorphic to a categorical equivalence, through a commuting square,
-is a categorical equivalence. -/
-private lemma isCategoricalEquivalence_of_comm_iso {A A' B B' : QCat.{u}} (a : A.obj ≅ A'.obj)
-    (b : B.obj ≅ B'.obj) {g : A ⟶ B} {f : A' ⟶ B'} (hf : QCat.IsCategoricalEquivalence f)
-    (h : g.hom ≫ b.hom = a.hom ≫ f.hom) : QCat.IsCategoricalEquivalence g := by
-  let a' : A ≅ A' := ObjectProperty.isoMk Quasicategory a
-  let b' : B ≅ B' := ObjectProperty.isoMk Quasicategory b
-  have h' : g ≫ b'.hom = a'.hom ≫ f := ObjectProperty.hom_ext _ h
-  refine (QCat.IsCategoricalEquivalence.of_isIso b'.hom).of_comp_right ?_
-  rw [h']
-  exact (QCat.IsCategoricalEquivalence.of_isIso a'.hom).comp hf
 
 /-- `isSegal_fullSubcategory` for a property closed under equivalences. -/
 private lemma isSegal_fullSubcategory_of_isClosedUnderEquivalences [InnerFibration q]
@@ -865,15 +861,16 @@ private lemma isSegal_fullSubcategory_of_isClosedUnderEquivalences [InnerFibrati
       (e.map (Pi.π (fun _ : Fin n.len ↦ R) i)) (he.map _) (hx i)
   -- The Segal map of `q` restricts to an equivalence of full subcategories, to which the Segal
   -- map of the restriction is isomorphic.
-  refine isCategoricalEquivalence_of_comm_iso (fiberSegalSubcategoryIso hP T)
-    (fiberPiSubcategoryIso hP n)
+  refine (QCat.IsCategoricalEquivalence.iff_of_comm_iso (fiberSegalSubcategoryIso hP T)
+    (fiberPiSubcategoryIso hP n) ?_).2
     (QCat.IsCategoricalEquivalence.fullEnhancedSubcategory_map
       (X := (fiber q n.vertex : SSet)) (Y := ∏ᶜ fun _ : Fin n.len ↦ R)
-      hT Q (isClosedUnderEquivalences_iff.1 hQ)) ?_
+      hT Q (isClosedUnderEquivalences_iff.1 hQ))
   apply (cancel_mono (Subcomplex.ι _)).1
-  rw [Category.assoc, fiberPiSubcategoryIso_hom_ι, Category.assoc]
-  erw [fullEnhancedSubcategory.map_ι, ← Category.assoc, fiberSegalSubcategoryIso_hom_ι]
-  exact piFunctor_restrictProjectionTransport_comp (P := P) T
+  rw [Category.assoc, fiberPiSubcategoryIso_hom_ι, Category.assoc, ObjectProperty.homMk_hom,
+    ObjectProperty.homMk_hom, fullEnhancedSubcategory.map_ι]
+  exact (piFunctor_restrictProjectionTransport_comp T).trans
+    (fiberSegalSubcategoryIso_hom_ι_assoc hP T _).symm
 
 /-- The Segal condition restricts to the full subcomplex `C^⊗_P`, for an arbitrary property `P`.
 When `P` is closed under the tensor product, the restriction is also a coCartesian fibration, so it
@@ -903,19 +900,6 @@ end Segal
 
 /-! ### Commutative algebra objects -/
 
-/-- The value of a commutative algebra object of `q` at a simplex of `N(Fin_*)` lies over it. -/
-private lemma app_obj₀Equiv_hom_app (A : (InfinityOperad.commAlgebras q : SSet) _⦋0⦌)
-    {k : SimplexCategoryᵒᵖ} (x : (nerve FinPointed.{u}).obj k) :
-    q.app k ((InfinityOperad.functors.obj₀Equiv A).hom.app k x) = x :=
-  (InfinityOperad.Hom.app_hom_app _ x).trans (by simp)
-
-/-- The underlying object of a commutative algebra object is its value at `⟨1⟩`. -/
-private lemma forget_app_eq_basePoint (A : (InfinityOperad.commAlgebras q : SSet) _⦋0⦌) :
-    (InfinityOperad.commAlgebras.forget q).app _ A =
-      fiber.basePoint q (app_obj₀Equiv_hom_app A (FinPointed.mk 1).vertex) :=
-  Subtype.ext ((InfinityOperad.commAlgebras.coe_forget_app A).trans
-    (fiber.coe_basePoint q _).symm)
-
 /-- A commutative algebra object whose underlying object has `P` factors through `C^⊗_P`: its value
 at `⟨n⟩` is the tuple of `n` copies of the underlying object, through the coCartesian edges over
 the inert maps `⟨n⟩ ⟶ ⟨1⟩`. -/
@@ -927,7 +911,7 @@ lemma range_le_fullSubcategory (hP : IsClosedUnderEquivalences P)
   intro x z g hg hgi hz
   obtain ⟨n, rfl⟩ := nerveEquiv.symm.surjective x
   have hs {k : SimplexCategoryᵒᵖ} (x : (nerve FinPointed.{u}).obj k) :=
-    app_obj₀Equiv_hom_app A x
+    InfinityOperad.commAlgebras.app_obj₀Equiv_hom_app A x
   obtain ⟨φ, hφ⟩ := nerve.exists_edge_eq_edgeMk (g.map q) (hs _) hz
   have hφi : FinPointed.inert φ := (nerve.morphismProperty_edge_hom_iff FinPointed.inert hφ).1 hgi
   -- The image under `A` of the edge of `φ` is a coCartesian edge over `φ` to the underlying object.
@@ -937,7 +921,7 @@ lemma range_le_fullSubcategory (hP : IsClosedUnderEquivalences P)
   have hee : (((nerve.edgeMk φ).map (InfinityOperad.functors.obj₀Equiv A).hom).map q).edge =
       (nerve.edgeMk φ).edge :=
     (Edge.map_edge _ _).trans ((congrArg (q.app _) (Edge.map_edge _ _)).trans (hs _))
-  rw [forget_app_eq_basePoint] at hA
+  rw [InfinityOperad.commAlgebras.forget_app_eq_basePoint] at hA
   exact hP.prop_of_isCoCartesian he hg (hee.trans hφ.symm) (hs _) hz hA
 
 /-- **A commutative algebra object of `q` factors through `C^⊗_P` exactly when its underlying
@@ -1000,10 +984,11 @@ noncomputable def commAlgebrasLift {Z : SSet.{u}} (F : Z ⟶ InfinityOperad.comm
     dsimp only [φ]
     rw [Equiv.apply_symm_apply, Subcomplex.lift_ι]
   refine ⟨⟨s.val, s.property, fun e he hi ↦ ?_⟩, rfl⟩
-  apply isCoCartesian_of_map_fullSubcategory_ι
-  have he' := (InfinityOperad.functors.obj₀Equiv (F.app _ a)).isCoCartesian_map e he hi
-  exact he'.of_edge_eq (by rw [Edge.map_edge, Edge.map_edge, ← hs, NatTrans.comp_app,
-    ConcreteCategory.comp_apply, Edge.map_edge])
+  have he' : ((e.map s.val).map (fullSubcategory q P).ι).IsCoCartesian q :=
+    ((InfinityOperad.functors.obj₀Equiv (F.app _ a)).isCoCartesian_map e he hi).of_edge_eq (by
+      rw [Edge.map_edge, Edge.map_edge, ← hs, NatTrans.comp_app, ConcreteCategory.comp_apply,
+        Edge.map_edge])
+  exact Edge.IsCoCartesian.of_map_fullEnhancedSubcategory_ι he'
 
 variable [CoCartesianFibration q]
 
@@ -1049,7 +1034,7 @@ lemma obj₀Equiv_commAlgebrasMap_app
 
 variable (q P) in
 /-- The induced map on commutative algebras commutes with the forgetful functors. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma commAlgebrasMap_forget :
     commAlgebrasMap q P ≫ InfinityOperad.commAlgebras.forget q =
       InfinityOperad.commAlgebras.forget ((fullSubcategory q P).ι ≫ q) ≫

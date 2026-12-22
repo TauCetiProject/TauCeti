@@ -131,6 +131,21 @@ lemma coe_forget_app (A : (commAlgebras q : SSet) _⦋0⦌) :
   rw [forget_def, functors.obj₀Equiv_apply_hom, ← functorsOver.obj₀Equiv_apply_hom]
   exact functorsOver.coe_evalVertex_basePoint_app _ A
 
+variable {q} in
+/-- The value of a commutative algebra object of `q` at a simplex of `N(Fin_*)` lies over it. -/
+lemma app_obj₀Equiv_hom_app (A : (commAlgebras q : SSet) _⦋0⦌)
+    {k : SimplexCategoryᵒᵖ} (x : (nerve FinPointed.{u}).obj k) :
+    q.app k ((functors.obj₀Equiv A).hom.app k x) = x :=
+  (Hom.app_hom_app _ x).trans (by simp)
+
+variable {q} in
+/-- The underlying object of a commutative algebra object is the vertex of the fiber over `⟨1⟩`
+given by its value at `⟨1⟩`. -/
+lemma forget_app_eq_basePoint (A : (commAlgebras q : SSet) _⦋0⦌) :
+    (forget q).app _ A =
+      fiber.basePoint q (app_obj₀Equiv_hom_app A (FinPointed.mk 1).vertex) :=
+  Subtype.ext ((coe_forget_app A).trans (fiber.coe_basePoint q _).symm)
+
 /-- The forgetful functor restricts the uncurried universal family of commutative algebra objects
 to `{⟨1⟩}`. -/
 @[reassoc]
