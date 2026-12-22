@@ -43,7 +43,7 @@ Hartogs' principle.
   have height one.
 * `TauCeti.isIntegrallyClosed_of_satisfiesSerreR_one_of_satisfiesSerreS_two`: a Noetherian ring
   satisfying `(R_1)` and `(S_2)` is integrally closed in its total ring of fractions.
-* `IsLocalRing.isRegularLocalRing_of_isIntegrallyClosed` and
+* `IsLocalRing.isRegularLocalRing_of_isIntegrallyClosed_of_ringKrullDim_le_one` and
   `IsLocalRing.min_two_ringKrullDim_le_depth_of_isIntegrallyClosed`: a Noetherian integrally closed
   local domain is regular in dimension at most one and has depth at least `min (2, dim R)`.
 * `TauCeti.satisfiesSerreR_one_of_forall_isIntegrallyClosed` and
@@ -179,8 +179,8 @@ variable [IsLocalRing R] [IsDomain R] [IsIntegrallyClosed R]
 local domain of dimension at most one is regular: it is a field or a discrete valuation ring.
 Stacks, Lemma 10.157.4 (031S). -/
 @[stacks 031S "the local form of normal implies (R₁)"]
-theorem isRegularLocalRing_of_isIntegrallyClosed (hdim : ringKrullDim R ≤ 1) :
-    IsRegularLocalRing R := by
+theorem isRegularLocalRing_of_isIntegrallyClosed_of_ringKrullDim_le_one
+    (hdim : ringKrullDim R ≤ 1) : IsRegularLocalRing R := by
   -- a principal ideal local domain is regular
   suffices IsPrincipalIdealRing R from inferInstance
   rcases hdim.lt_or_eq with hlt | heq
@@ -251,7 +251,7 @@ theorem satisfiesSerreR_one_of_forall_isIntegrallyClosed
     Ring.SatisfiesSerreR 1 R := by
   refine Ring.satisfiesSerreR_iff.2 fun p _ hp ↦ ?_
   obtain ⟨_, _⟩ := h p
-  refine IsLocalRing.isRegularLocalRing_of_isIntegrallyClosed ?_
+  refine IsLocalRing.isRegularLocalRing_of_isIntegrallyClosed_of_ringKrullDim_le_one ?_
   rw [IsLocalization.AtPrime.ringKrullDim_eq_height p]
   exact_mod_cast hp
 
