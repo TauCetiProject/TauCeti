@@ -9,7 +9,7 @@ public import Mathlib.Algebra.MonoidAlgebra.Module
 public import Mathlib.LinearAlgebra.Basis.SMul
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 public import Mathlib.RepresentationTheory.Equiv
-public import TauCeti.LinearAlgebra.BilinearMap.GramBasis
+public import TauCeti.LinearAlgebra.BilinearMap.Gram.Basis
 
 /-!
 # Representations with a freely permuted or monomial basis
@@ -271,10 +271,13 @@ Let `ρ` act on a free module `M` of rank `card X`, and let `v : X → M` be a f
 basis of `M` (`LinearMap.basisOfIsUnitDet`), and `ρ` is equivalent to the free representation on
 `ι`: the generator `single i (single h 1)` corresponds to `v (e ⟨i, h⟩)`.
 
-For instance, take `k = ℤ`, `M` the first homology of a closed oriented surface of genus `m` with
-a free action of a group `G` of order `m`, `ι` two labels, and `v` classes `aₕ, bₕ` for `h ∈ G`,
-permuted by translation, whose intersection matrix is the standard symplectic matrix `Matrix.J`.
-Then `M` is free of rank two over the integral group ring `ℤ[G]`, with no inversion of `m`. -/
+For instance, take `k = ℤ`, `M` the first homology of a closed oriented surface of genus `m` on
+which a cyclic group `G` of order `m` acts, `ι` two labels, and `v` a family of `2m` classes
+`aₕ, bₕ` for `h ∈ G`, which `G` permutes freely by translating the index `h`, and whose
+intersection matrix is the standard symplectic matrix `Matrix.J`. Then `M` is free of rank two over
+the integral group ring `ℤ[G]`, with no inversion of `m`. Only the classes need to be freely
+permuted; the action on the surface may have fixed points, as for the deck group of an `m`-sheeted
+cyclic cover of a torus totally ramified over two points. -/
 noncomputable def freeEquivOfIsUnitDet : (free k G ι).Equiv ρ :=
   ρ.freeEquivOfBasis (LinearMap.basisOfIsUnitDet hA hdet hM) e (by
     simpa only [LinearMap.coe_basisOfIsUnitDet] using hv)
