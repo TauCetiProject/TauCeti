@@ -8,10 +8,10 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Transfer
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.InvertibleTwo
-import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.LineShift
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.IsotropicSplitting
+import TauCeti.Data.Matrix.Block
 
 /-!
 # Adelic frames of a rational isotropic splitting
@@ -87,12 +87,13 @@ the base change and pullback of splittings.
 The centre element and the line shifts follow `New.Space.Splitting.radicalCentre` in
 `grh/src/Lib/Adelic/Witt/IwasawaDecomposition.lean` and `New.Space.Splitting.lineShift` in
 `grh/src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean`, of grh-lean at revision `72fead1`.
-The exchange of line shifts follows `New.Space.Splitting.lineShift_mul_lineShift_symm` in
+The conjugation of the centre by rational points is the group law used in
+`New.Space.Splitting.centreCoeff_rat_mul`, the factorization of `z_C(M)` is
+`New.Space.Splitting.radicalCentre_comp_fromBlocks`, and the exchange of line shifts follows
+`New.Space.Splitting.lineShift_mul_lineShift_symm`, all in
 `src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean` of
 leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0), which descends from
-grh-lean. In the same file, the conjugation of the centre by rational points is the group law used
-in `New.Space.Splitting.centreCoeff_rat_mul`, and the factorization of `z_C(M)` is
-`New.Space.Splitting.radicalCentre_comp_fromBlocks`.
+grh-lean.
 
 ## References
 
