@@ -221,6 +221,27 @@ theorem _root_.TauCeti.IsWeakDerivFamily.derivativeFamilyNormSq_lt_top_iff
       have hk : ∑ j, α j ≤ k := hα.trans_le (Nat.le_of_lt_succ hm)
       (hiff α hk).1 (h α hk)⟩
 
+/-- The sum of two almost everywhere strongly measurable functions of finite mixed Sobolev norm has
+finite mixed Sobolev norm. -/
+theorem sobolevNormSq_add_lt_top {F : Set (EuclideanSpace ℝ (Fin n))} {k : ℕ}
+    {u v : EuclideanSpace ℝ (Fin n) → ℝ} (hu : AEStronglyMeasurable u) (hv : AEStronglyMeasurable v)
+    (hun : sobolevNormSq F k u < ⊤) (hvn : sobolevNormSq F k v < ⊤) :
+    sobolevNormSq F k (u + v) < ⊤ := by
+  obtain ⟨g, hg, hgn⟩ := sobolevNormSq_lt_top_iff.1 hun
+  obtain ⟨h, hh, hhn⟩ := sobolevNormSq_lt_top_iff.1 hvn
+  rw [hg.derivativeFamilyNormSq_lt_top_iff hu] at hgn
+  rw [hh.derivativeFamilyNormSq_lt_top_iff hv] at hhn
+  exact sobolevNormSq_lt_top_iff.2 ⟨g + h, hg.add hh,
+    ((hg.add hh).derivativeFamilyNormSq_lt_top_iff (hu.add hv)).2
+      fun α hα ↦ (hgn α hα).add (hhn α hα)⟩
+
+/-- A constant multiple of a function of finite mixed Sobolev norm has finite mixed Sobolev norm. -/
+theorem sobolevNormSq_const_mul_lt_top {F : Set (EuclideanSpace ℝ (Fin n))} {k : ℕ}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} (hu : sobolevNormSq F k u < ⊤) (c : ℝ) :
+    sobolevNormSq F k (fun x ↦ c * u x) < ⊤ := by
+  rw [sobolevNormSq_const_mul]
+  exact ENNReal.mul_lt_top (by finiteness) hu
+
 /-- The squared mixed Sobolev norm for a finite-dimensional real vector field. -/
 noncomputable def sobolevNormSqVec {N : ℕ} (F : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ)
     (u : EuclideanSpace ℝ (Fin n) → Fin N → ℝ) : ℝ≥0∞ :=
@@ -301,6 +322,43 @@ theorem memSobolev_sobolevNormSqVec_iff {N : ℕ} {F : Set (EuclideanSpace ℝ (
   simp only [memSobolev_iff, forall_and, memLpLoc_pi_iff, sobolevNormSqVec_lt_top_iff]
   exact and_congr_left fun _ ↦ ⟨fun h j a ha x ↦ congrFun (h a ha x) j,
     fun h a ha x ↦ funext fun j ↦ h j a ha x⟩
+
+section Scalar
+
+variable {F : Set (EuclideanSpace ℝ (Fin n))} {k : ℕ} {u v : EuclideanSpace ℝ (Fin n) → ℝ}
+
+/-- The sum of two mixed Sobolev functions is a mixed Sobolev function. -/
+theorem MemSobolev.add (hu : MemSobolev Λ (sobolevNormSq F k) u)
+    (hv : MemSobolev Λ (sobolevNormSq F k) v) : MemSobolev Λ (sobolevNormSq F k) (u + v) :=
+  .intro (fun _ ha ↦ (hu.periodic ha).add (hv.periodic ha)) (hu.memLpLoc.add hv.memLpLoc)
+    (sobolevNormSq_add_lt_top hu.aestronglyMeasurable hv.aestronglyMeasurable hu.lt_top hv.lt_top)
+
+/-- A constant multiple of a mixed Sobolev function is a mixed Sobolev function. -/
+theorem MemSobolev.const_mul (hu : MemSobolev Λ (sobolevNormSq F k) u) (c : ℝ) :
+    MemSobolev Λ (sobolevNormSq F k) fun x ↦ c * u x :=
+  .intro (fun _ ha ↦ (hu.periodic ha).comp (c * ·)) (hu.memLpLoc.const_smul c)
+    (sobolevNormSq_const_mul_lt_top hu.lt_top c)
+
+end Scalar
+
+section Vector
+
+variable {N : ℕ} {F : Set (EuclideanSpace ℝ (Fin n))} {k : ℕ}
+  {w w' : EuclideanSpace ℝ (Fin n) → Fin N → ℝ}
+
+/-- The sum of two mixed Sobolev fields is a mixed Sobolev field. -/
+theorem MemSobolev.vec_add (hw : MemSobolev Λ (sobolevNormSqVec F k) w)
+    (hw' : MemSobolev Λ (sobolevNormSqVec F k) w') :
+    MemSobolev Λ (sobolevNormSqVec F k) (w + w') :=
+  memSobolev_sobolevNormSqVec_iff.2 fun j ↦
+    (memSobolev_sobolevNormSqVec_iff.1 hw j).add (memSobolev_sobolevNormSqVec_iff.1 hw' j)
+
+/-- A constant multiple of a mixed Sobolev field is a mixed Sobolev field. -/
+theorem MemSobolev.vec_const_smul (hw : MemSobolev Λ (sobolevNormSqVec F k) w) (c : ℝ) :
+    MemSobolev Λ (sobolevNormSqVec F k) (c • w) :=
+  memSobolev_sobolevNormSqVec_iff.2 fun j ↦ (memSobolev_sobolevNormSqVec_iff.1 hw j).const_mul c
+
+end Vector
 
 end Membership
 

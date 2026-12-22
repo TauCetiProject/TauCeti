@@ -103,19 +103,11 @@ def sobolevSpace : Submodule ℝ (EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)
   add_mem' {x y} hx hy := by
     refine (ae_periodic_and_lt_top_congr (AEEqFun.coeFn_add x y)).2
       ⟨fun a ha ↦ (hx.1 a ha).add (hy.1 a ha), ?_⟩
-    obtain ⟨g, hg, hgn⟩ := sobolevNormSq_lt_top_iff.1 hx.2
-    obtain ⟨h, hh, hhn⟩ := sobolevNormSq_lt_top_iff.1 hy.2
-    rw [hg.derivativeFamilyNormSq_lt_top_iff x.aestronglyMeasurable] at hgn
-    rw [hh.derivativeFamilyNormSq_lt_top_iff y.aestronglyMeasurable] at hhn
-    exact sobolevNormSq_lt_top_iff.2 ⟨g + h, hg.add hh,
-      ((hg.add hh).derivativeFamilyNormSq_lt_top_iff
-        (x.aestronglyMeasurable.add y.aestronglyMeasurable)).2
-        fun α hα ↦ (hgn α hα).add (hhn α hα)⟩
+    exact sobolevNormSq_add_lt_top x.aestronglyMeasurable y.aestronglyMeasurable hx.2 hy.2
   smul_mem' c x hx := by
     have hsmul : ⇑(c • x) =ᵐ[volume] fun z ↦ c * x z := AEEqFun.coeFn_smul c x
-    refine (ae_periodic_and_lt_top_congr hsmul).2 ⟨fun a ha ↦ (hx.1 a ha).const_smul c, ?_⟩
-    rw [sobolevNormSq_const_mul]
-    exact ENNReal.mul_lt_top (by finiteness) hx.2
+    exact (ae_periodic_and_lt_top_congr hsmul).2
+      ⟨fun a ha ↦ (hx.1 a ha).const_smul c, sobolevNormSq_const_mul_lt_top hx.2 c⟩
 
 /-- **Membership in `Hᵏ_Λ`**, for any fundamental domain: almost everywhere periodicity and
 finiteness of the mixed Sobolev norm. -/
@@ -177,20 +169,18 @@ theorem MemSobolev.coeFn_toSobolevSpace (hF : IsAddFundamentalDomain Λ F volume
 
 /-- The element of `Hᵏ_Λ` given by a sum of mixed Sobolev functions is the sum of their elements. -/
 theorem MemSobolev.toSobolevSpace_add (hF : IsAddFundamentalDomain Λ F volume)
-    (hu : MemSobolev Λ (sobolevNormSq F k) u) (hv : MemSobolev Λ (sobolevNormSq F k) v)
-    (huv : MemSobolev Λ (sobolevNormSq F k) (u + v)) :
-    huv.toSobolevSpace hF = hu.toSobolevSpace hF + hv.toSobolevSpace hF :=
-  sobolevSpace.ext <| (huv.coeFn_toSobolevSpace hF).trans <|
+    (hu : MemSobolev Λ (sobolevNormSq F k) u) (hv : MemSobolev Λ (sobolevNormSq F k) v) :
+    (hu.add hv).toSobolevSpace hF = hu.toSobolevSpace hF + hv.toSobolevSpace hF :=
+  sobolevSpace.ext <| ((hu.add hv).coeFn_toSobolevSpace hF).trans <|
     ((hu.coeFn_toSobolevSpace hF).add (hv.coeFn_toSobolevSpace hF)).symm.trans
       (AEEqFun.coeFn_add _ _).symm
 
 /-- The element of `Hᵏ_Λ` given by a constant multiple of a mixed Sobolev function is the multiple
 of its element. -/
 theorem MemSobolev.toSobolevSpace_const_mul (hF : IsAddFundamentalDomain Λ F volume)
-    (hu : MemSobolev Λ (sobolevNormSq F k) u) (c : ℝ)
-    (hcu : MemSobolev Λ (sobolevNormSq F k) fun x ↦ c * u x) :
-    hcu.toSobolevSpace hF = c • hu.toSobolevSpace hF :=
-  sobolevSpace.ext <| (hcu.coeFn_toSobolevSpace hF).trans <|
+    (hu : MemSobolev Λ (sobolevNormSq F k) u) (c : ℝ) :
+    (hu.const_mul c).toSobolevSpace hF = c • hu.toSobolevSpace hF :=
+  sobolevSpace.ext <| ((hu.const_mul c).coeFn_toSobolevSpace hF).trans <|
     ((hu.coeFn_toSobolevSpace hF).const_smul c).symm.trans (AEEqFun.coeFn_smul _ _).symm
 
 /-- **Every element of `Hᵏ_Λ` is the class of a mixed Sobolev function**, periodic at every
@@ -491,24 +481,21 @@ theorem MemSobolev.coeFn_toSobolevSpaceVec (hF : IsAddFundamentalDomain Λ F vol
 
 /-- The element given by a sum of mixed Sobolev fields is the sum of their elements. -/
 theorem MemSobolev.toSobolevSpaceVec_add (hF : IsAddFundamentalDomain Λ F volume)
-    (hw : MemSobolev Λ (sobolevNormSqVec F k) w) (hw' : MemSobolev Λ (sobolevNormSqVec F k) w')
-    (hww' : MemSobolev Λ (sobolevNormSqVec F k) (w + w')) :
-    hww'.toSobolevSpaceVec hF = hw.toSobolevSpaceVec hF + hw'.toSobolevSpaceVec hF :=
+    (hw : MemSobolev Λ (sobolevNormSqVec F k) w) (hw' : MemSobolev Λ (sobolevNormSqVec F k) w') :
+    (hw.vec_add hw').toSobolevSpaceVec hF = hw.toSobolevSpaceVec hF + hw'.toSobolevSpaceVec hF :=
   PiLp.ext fun j ↦ by
     simpa only [PiLp.add_apply, toSobolevSpaceVec_apply] using
       MemSobolev.toSobolevSpace_add hF (memSobolev_sobolevNormSqVec_iff.1 hw j)
-        (memSobolev_sobolevNormSqVec_iff.1 hw' j) (memSobolev_sobolevNormSqVec_iff.1 hww' j)
+        (memSobolev_sobolevNormSqVec_iff.1 hw' j)
 
 /-- The element given by a constant multiple of a mixed Sobolev field is the multiple of its
 element. -/
 theorem MemSobolev.toSobolevSpaceVec_const_smul (hF : IsAddFundamentalDomain Λ F volume)
-    (hw : MemSobolev Λ (sobolevNormSqVec F k) w) (c : ℝ)
-    (hcw : MemSobolev Λ (sobolevNormSqVec F k) (c • w)) :
-    hcw.toSobolevSpaceVec hF = c • hw.toSobolevSpaceVec hF :=
+    (hw : MemSobolev Λ (sobolevNormSqVec F k) w) (c : ℝ) :
+    (hw.vec_const_smul c).toSobolevSpaceVec hF = c • hw.toSobolevSpaceVec hF :=
   PiLp.ext fun j ↦ by
     simpa only [PiLp.smul_apply, toSobolevSpaceVec_apply] using
       MemSobolev.toSobolevSpace_const_mul hF (memSobolev_sobolevNormSqVec_iff.1 hw j) c
-        (memSobolev_sobolevNormSqVec_iff.1 hcw j)
 
 /-- The norm of the element given by a mixed Sobolev field `w`. -/
 @[simp]
