@@ -249,7 +249,8 @@ private theorem exists_mem_nhds_setOf_iterate_eq_transcritical [FiniteDimensiona
     ∃ U ∈ 𝓝 x₀, {x | x ∈ U ∧ (φ t)^[m] x = x} = {x₀} ∧ ∀ ε > 0, ∀ᶠ s in 𝓝[≠] t,
       ∃ e : E → E, BijOn (fun w ↦ x₀ + (s - t) • e w) {w | M w + (2⁻¹ : ℝ) • Q w w = 0}
         {x | x ∈ U ∧ (φ s)^[m] x = x} ∧ ∀ w, M w + (2⁻¹ : ℝ) • Q w w = 0 →
-          dist (e w) w ≤ ε ∧ (1 - fderiv ℝ (φ s)^[m] (x₀ + (s - t) • e w)).det ≠ 0 := by
+          dist (e w) w ≤ ε ∧ DifferentiableAt ℝ (φ s)^[m] (x₀ + (s - t) • e w) ∧
+            (1 - fderiv ℝ (φ s)^[m] (x₀ + (s - t) • e w)).det ≠ 0 := by
   set f : ℝ → E → E := fun s x ↦ (φ s)^[m] x - x
   have hfd : ∀ᶠ p in 𝓝 (t, x₀), DifferentiableAt ℝ (f p.1) p.2 :=
     hdiff.mono fun p hp ↦ hp.sub differentiableAt_id
@@ -278,6 +279,7 @@ private theorem exists_mem_nhds_setOf_iterate_eq_transcritical [FiniteDimensiona
   -- `D(f s) = D((φ s)^[m]) - 1`, whose determinant has a nonzero sign.
   have hdiff' : DifferentiableAt ℝ (φ s)^[m] (x₀ + (s - t) • e w) := by
     simpa [f] using hd.add differentiableAt_id
+  refine ⟨hdiff', ?_⟩
   have hfd' : fderiv ℝ (f s) (x₀ + (s - t) • e w) =
       -(1 - fderiv ℝ (φ s)^[m] (x₀ + (s - t) • e w)) := by
     have h : HasFDerivAt (f s) (fderiv ℝ (φ s)^[m] (x₀ + (s - t) • e w) -
@@ -307,7 +309,8 @@ orbit of least period `m`, all within `|s - t| (R₀ + ε)` of `x₀` and nondeg
 private theorem exists_setOf_eq_insert_range {R₀ ρ r₁ : ℝ} {w₀ : E}
     {U₀ : Set E} (hst : s ≠ t)
     (hbij : ∃ e : E → E, BijOn (fun w ↦ x₀ + (s - t) • e w) Z {x | x ∈ U₀ ∧ (φ s)^[m] x = x} ∧
-      ∀ w ∈ Z, dist (e w) w ≤ ε ∧ (1 - fderiv ℝ (φ s)^[m] (x₀ + (s - t) • e w)).det ≠ 0)
+      ∀ w ∈ Z, dist (e w) w ≤ ε ∧ DifferentiableAt ℝ (φ s)^[m] (x₀ + (s - t) • e w) ∧
+        (1 - fderiv ℝ (φ s)^[m] (x₀ + (s - t) • e w)).det ≠ 0)
     (hφr : ∀ y ∈ ball (t, x₀) r₁, ‖φ y.1 y.2 - (x₀ + P (y.2 - x₀))‖ ≤
       κ / (1 + R₀ + ε) * (|y.1 - t| + ‖y.2 - x₀‖))
     (hsep : ∀ a ∈ Z, ∀ b ∈ Z, dist a b < d → a = b) (hd : ε + κ + ‖P‖ * ε < d)
@@ -318,7 +321,7 @@ private theorem exists_setOf_eq_insert_range {R₀ ρ r₁ : ℝ} {w₀ : E}
       {x | x ∈ ball x₀ ρ ∧ (φ s)^[m] x = x} = insert x₀ (range fun i : Fin m ↦ (φ s)^[i] q) ∧
       minimalPeriod (φ s) q = m ∧
       ∀ x, x ∈ ball x₀ ρ → (φ s)^[m] x = x → ‖x - x₀‖ ≤ |s - t| * (R₀ + ε) ∧
-        (1 - fderiv ℝ (φ s)^[m] x).det ≠ 0 := by
+        DifferentiableAt ℝ (φ s)^[m] x ∧ (1 - fderiv ℝ (φ s)^[m] x).det ≠ 0 := by
   obtain ⟨e, he, hew⟩ := hbij
   rw [lt_min_iff] at hσ
   have hσ0 := abs_nonneg (s - t)
@@ -401,7 +404,8 @@ each of them. Then, for every small `ρ > 0` and then every `δ > 0` small enoug
 `ρ`, the homotopy `τ ↦ φ (t - δ + 2 δ τ)` from `φ (t - δ)` to `φ (t + δ)` has `m`-th iterates
 that form a transcritical resonance (`ContinuousMap.Homotopy.IsTranscritical`) on the ball of
 radius `ρ` about `x₀`, from `x₀` and an orbit of least period `m` to `x₀` and another such orbit;
-and the fixed points of `(φ s)^[m]` in that ball are nondegenerate for `0 < |s - t| ≤ δ`. -/
+and the fixed points of `(φ s)^[m]` in that ball are nondegenerate for `0 < |s - t| ≤ δ`:
+`(φ s)^[m]` is differentiable at each of them, with `det (1 - D((φ s)^[m])) ≠ 0` there. -/
 theorem eventually_exists_isTranscritical_iterate [FiniteDimensional ℝ E] {w₀ : E}
     (hφ : Continuous (uncurry φ)) (hφd : DifferentiableAt ℝ (uncurry φ) (t, x₀))
     (hfix : ∀ᶠ s in 𝓝 t, φ s x₀ = x₀)
@@ -419,7 +423,7 @@ theorem eventually_exists_isTranscritical_iterate [FiniteDimensional ℝ E] {w�
       (∀ p, Ψ p = φ (t - δ + 2 * δ * p.1) p.2) ∧
       (Ψ.iterate m).IsTranscritical ⟨ball x₀ ρ, isOpen_ball⟩ x₀ x₀ q₀ q₁ ∧
       ∀ s, |s - t| ≤ δ → s ≠ t → ∀ x ∈ ball x₀ ρ, (φ s)^[m] x = x →
-        (1 - fderiv ℝ (φ s)^[m] x).det ≠ 0 := by
+        DifferentiableAt ℝ (φ s)^[m] x ∧ (1 - fderiv ℝ (φ s)^[m] x).det ≠ 0 := by
   set P := fderiv ℝ (φ t) x₀
   set Z := {w | M w + (2⁻¹ : ℝ) • Q w w = 0}
   obtain ⟨U₀, hU₀, hU₀t, hbij⟩ :=
