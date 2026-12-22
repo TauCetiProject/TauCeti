@@ -205,6 +205,15 @@ theorem twistTamePart_def (w : O.twist) :
     O.twistTamePart w = O.tamePart ⟨w.val, Finset.mem_disjUnion.mpr (.inr w.prop)⟩ :=
   (rfl)
 
+/-- The tame part `ψ_w` of `μ` at a chosen place `w`. -/
+def chosenTamePart (w : O.chosen) : (𝔽ˣ w.val) →* Circle :=
+  O.tamePart ⟨w.val, Finset.mem_disjUnion.mpr (.inl w.prop)⟩
+
+/-- `ψ_w` at a chosen place is the tame part at `w` as a level place. -/
+theorem chosenTamePart_def (w : O.chosen) :
+    O.chosenTamePart w = O.tamePart ⟨w.val, Finset.mem_disjUnion.mpr (.inl w.prop)⟩ :=
+  (rfl)
+
 open Classical in
 /-- The level `K_O`: the integral points whose reductions fix the basis vectors of `V` indexed by
 the image of `r` at the chosen places, and preserve the span of the other basis vectors at the
