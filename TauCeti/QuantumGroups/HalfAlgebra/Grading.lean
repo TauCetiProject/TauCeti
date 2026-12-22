@@ -10,6 +10,7 @@ public import TauCeti.Algebra.FreeAlgebra.Grading
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 
+import Mathlib.Data.Finsupp.Order
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.QuantumGroups.HalfAlgebra.WordPairing
 
@@ -103,6 +104,36 @@ theorem halfGenerator_mem_halfGradedPiece (i : I) :
     halfGenerator χ hχ i ∈ halfGradedPiece χ hχ (Finsupp.single i 1) := by
   rw [← halfMk_ι, halfMk_def, Ideal.Quotient.mkₐ_eq_mk]
   exact GradedAlgebra.mk_mem_quotientPiece 𝒯 (halfIdeal χ hχ) (mem_wordSpan_self (ι R) deg i)
+
+/-- Left multiplication by `θᵢ` shifts the multidegree projections. -/
+theorem proj_halfGenerator_mul (ν : I →₀ ℕ) (i : I) (x : Half χ hχ) :
+    GradedAlgebra.proj (halfGradedPiece χ hχ) (ν + Finsupp.single i 1) (halfGenerator χ hχ i * x) =
+      halfGenerator χ hχ i * GradedAlgebra.proj (halfGradedPiece χ hχ) ν x := by
+  let _ : AddLeftCancelMonoid (I →₀ ℕ) := { add_left_cancel := fun _ _ _ => add_left_cancel }
+  rw [add_comm, GradedAlgebra.proj_apply, GradedAlgebra.proj_apply,
+    DirectSum.coe_decompose_mul_add_of_left_mem _ (halfGenerator_mem_halfGradedPiece χ hχ i)]
+
+/-- Right multiplication by `θᵢ` shifts the multidegree projections. -/
+theorem proj_mul_halfGenerator (ν : I →₀ ℕ) (i : I) (x : Half χ hχ) :
+    GradedAlgebra.proj (halfGradedPiece χ hχ) (ν + Finsupp.single i 1) (x * halfGenerator χ hχ i) =
+      GradedAlgebra.proj (halfGradedPiece χ hχ) ν x * halfGenerator χ hχ i := by
+  let _ : AddRightCancelMonoid (I →₀ ℕ) := { add_right_cancel := fun _ _ _ => add_right_cancel }
+  rw [GradedAlgebra.proj_apply, GradedAlgebra.proj_apply,
+    DirectSum.coe_decompose_mul_add_of_right_mem _ (halfGenerator_mem_halfGradedPiece χ hχ i)]
+
+/-- A left multiple of `θᵢ` has no component in a degree not involving `αᵢ`. -/
+theorem proj_halfGenerator_mul_eq_zero {ν : I →₀ ℕ} {i : I} (hν : ν i = 0) (x : Half χ hχ) :
+    GradedAlgebra.proj (halfGradedPiece χ hχ) ν (halfGenerator χ hχ i * x) = 0 := by
+  rw [GradedAlgebra.proj_apply]
+  exact DirectSum.coe_decompose_mul_of_left_mem_of_not_le _
+    (halfGenerator_mem_halfGradedPiece χ hχ i) (by simp [hν])
+
+/-- A right multiple of `θᵢ` has no component in a degree not involving `αᵢ`. -/
+theorem proj_mul_halfGenerator_eq_zero {ν : I →₀ ℕ} {i : I} (hν : ν i = 0) (x : Half χ hχ) :
+    GradedAlgebra.proj (halfGradedPiece χ hχ) ν (x * halfGenerator χ hχ i) = 0 := by
+  rw [GradedAlgebra.proj_apply]
+  exact DirectSum.coe_decompose_mul_of_right_mem_of_not_le _
+    (halfGenerator_mem_halfGradedPiece χ hχ i) (by simp [hν])
 
 /-- The projection to the half algebra preserves the multidegree. -/
 def halfMkGraded : 𝒯 →ₐᵍ[R] halfGradedPiece χ hχ where
