@@ -38,8 +38,8 @@ those of `T'`.
 * `LinearMap.span_fixedPoints_le_comap`: the span of the fixed vectors is `F`-stable.
 * `LinearMap.injective_mapQ_span_fixedPoints`: for `F` injective and `σ` surjective, the map
   induced on the quotient by that span is injective.
-* `LinearMap.mem_span_fixedPoints_of_isPeriodicPt`: a vector of period `n` under `F` lies in the
-  span of the fixed vectors if some scalar has minimal period `n` under `σ`.
+* `LinearMap.mem_span_fixedPoints_of_isPeriodicPt`: a vector of period `n > 0` under `F` lies in
+  the span of the fixed vectors if some scalar has minimal period `n` under `σ`.
 * `LinearMap.exists_basis_isFixedPt_of_iterate_apply_eq`: if `F ^ n` fixes a basis, for such an
   `n`, then there is a basis of vectors fixed by `F`.
 * `Module.End.ker_sub_one_le_comap_of_comp_eq_comp` and

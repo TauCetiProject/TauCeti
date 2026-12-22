@@ -17,7 +17,7 @@ Let `Φ` and `Ψ` be `σ`-semilinear endomorphisms of `V` and `W`. A `σ`-semili
 of `V →ₗ W` is compatible with evaluation if `H f (Φ x) = Ψ (f x)` for all `f` and `x`; for
 invertible `Φ` this is conjugation, `H f = Ψ ∘ f ∘ Φ⁻¹`, and the linear maps fixed by `H` are those
 that intertwine `Φ` and `Ψ`. Such an `H` exists as soon as `Φ` maps some basis to a basis, which is
-the case if an iterate of `Φ` acts on a basis by nonzero scalars. When the same iterate of
+the case if a positive iterate of `Φ` acts on a basis by nonzero scalars. When the same iterate of
 `Φ` and of `Ψ` acts diagonally on two bases, compatibility with evaluation determines its action on
 the elementary maps between them.
 
