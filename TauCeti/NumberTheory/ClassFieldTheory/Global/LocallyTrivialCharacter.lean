@@ -21,7 +21,7 @@ import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 
 Let `K` be a number field. A continuous homomorphism from `G_K` to a discrete solvable group that is
 trivial on the decomposition groups at almost all finite places is trivial. In cohomological terms,
-`Ш¹(K, A) = 0` for every discrete abelian group `A` with trivial action of `G_K`, for example for
+`Sha¹(K, A) = 0` for every discrete abelian group `A` with trivial action of `G_K`, for example for
 `A = ℤ/n`.
 
 The kernel of such a homomorphism `χ` is the group of a finite Galois extension `E/K` with solvable
@@ -45,7 +45,7 @@ The localization maps are those of Mathlib's `ContinuousCohomology.tateShafarevi
 * `TauCeti.ClassFieldTheory.tateShafarevich_one_eq_bot_of_notMem`: a class in `H¹(G_K, A)`, for the
   trivial action on a discrete `A`, that vanishes at almost all finite places is zero.
 * `TauCeti.ClassFieldTheory.tateShafarevich_one_eq_bot`: the case of all finite places.
-* `TauCeti.ClassFieldTheory.tateShafarevich_one_zmod_eq_bot`: `Ш¹(K, ℤ/n) = 0`.
+* `TauCeti.ClassFieldTheory.tateShafarevich_one_zmod_eq_bot`: `Sha¹(K, ℤ/n) = 0`.
 
 ## References
 
@@ -252,8 +252,8 @@ theorem tateShafarevich_one_eq_bot_of_notMem (S : Finset (HeightOneSpectrum (�
         eq_one_of_forall_absoluteGaloisGroup_map_eq_one χ S fun v hv g ↦ hχ ⟨v, hv⟩ g)
       htriv x ((mem_tateShafarevich _ A 1 x).1 hx)
 
-/-- **`Ш¹(K, A) = 0` for a trivial action**: for a number field `K` and a discrete abelian group `A`
-with trivial action of `G_K`, a class in `H¹(G_K, A)` whose localizations at all finite places
+/-- **`Sha¹(K, A) = 0` for a trivial action**: for a number field `K` and a discrete abelian group
+`A` with trivial action of `G_K`, a class in `H¹(G_K, A)` whose localizations at all finite places
 vanish is zero. -/
 theorem tateShafarevich_one_eq_bot :
     tateShafarevich (fun v : HeightOneSpectrum (𝓞 K) ↦ v.adicCompletion K) A 1 = ⊥ :=
@@ -264,8 +264,8 @@ theorem tateShafarevich_one_eq_bot :
 end Cohomology
 
 variable (K) in
-/-- **`Ш¹(K, ℤ/n) = 0` for the trivial action** of the absolute Galois group of a number field `K`:
-a class in `H¹(G_K, ℤ/n)` whose localizations at all finite places vanish is zero. -/
+/-- **`Sha¹(K, ℤ/n) = 0` for the trivial action** of the absolute Galois group of a number field
+`K`: a class in `H¹(G_K, ℤ/n)` whose localizations at all finite places vanish is zero. -/
 theorem tateShafarevich_one_zmod_eq_bot (n : ℕ) :
     _root_.ContinuousCohomology.tateShafarevich
       (fun v : HeightOneSpectrum (𝓞 K) ↦ v.adicCompletion K)
