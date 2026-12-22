@@ -21,6 +21,7 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
 
 ## Main results
 
+* `PerfectRing.of_subsingleton`: a trivial monoid, for instance the zero ring, is perfect.
 * `MulEquiv.perfectRing`: a multiplicative equivalence preserves bijectivity of the
   `p`-th power map.
 * `PerfectRing.injective_pow_of_submonoidClass`: the `p`-th power map is injective on any
@@ -60,7 +61,8 @@ roots relate to each other, the fact that `R` is reduced when `p` is prime, and 
   ideals `(x)` and `(x - y ^ 2)` is `(x, y ^ 2)`, which is not radical.
 * `Ideal.IsRadical.perfectRing_quotient`, `Ideal.Quotient.perfectRing_iff_isRadical`: the quotient
   of a perfect ring by a radical ideal is perfect, and in prime characteristic this characterizes
-  radical ideals.
+  radical ideals. `Ideal.IsRadical.perfectRing_quotient_of_natCast_eq_zero` is the version for rings
+  with `p = 0`, which may be zero.
 
 Every quotient of a perfect ring is semiperfect, by `Function.Surjective.surjective_pow`.
 
@@ -73,6 +75,12 @@ Apache 2.0, Copyright 2026 Anthropic, PBC), file
 -/
 
 public section
+
+/-- A trivial monoid is perfect for every exponent. In particular the zero ring is perfect, although
+it has no exponential characteristic. -/
+theorem PerfectRing.of_subsingleton (M : Type*) [Monoid M] [Subsingleton M] (p : ℕ) :
+    PerfectRing M p :=
+  ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩
 
 /-- A multiplicative equivalence transports bijectivity of the `p`-th power map. -/
 theorem MulEquiv.perfectRing {M N : Type*} [Monoid M] [Monoid N] (e : M ≃* N)
@@ -308,6 +316,17 @@ theorem perfectRing_quotient {A : Type*} [CommRing A] (p : ℕ) [ExpChar A p] [P
       exact Ideal.Quotient.eq.mpr (hI ⟨p, by rwa [sub_pow_expChar]⟩)
     · exact Ideal.Quotient.mk_surjective.surjective_pow
         (PerfectRing.bijective_frobenius (p := p)).2 x
+
+/-- The quotient of a perfect ring with `p = 0`, for a prime `p`, by a radical ideal is perfect.
+This is `Ideal.IsRadical.perfectRing_quotient` with the zero ring allowed. -/
+theorem perfectRing_quotient_of_natCast_eq_zero {A : Type*} [CommRing A] {p : ℕ} [Fact p.Prime]
+    [PerfectRing A p] (hp : (p : A) = 0) {I : Ideal A} (hI : I.IsRadical) :
+    PerfectRing (A ⧸ I) p := by
+  rcases subsingleton_or_nontrivial A with _ | _
+  · have : Subsingleton (A ⧸ I) := Ideal.Quotient.mk_surjective.subsingleton
+    exact .of_subsingleton _ p
+  · have : CharP A p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hp
+    exact hI.perfectRing_quotient p
 
 end Ideal.IsRadical
 

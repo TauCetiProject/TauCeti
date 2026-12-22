@@ -101,10 +101,10 @@ variable {ι : Type*} [Fintype ι] {A : Type*} [CommRing A]
 /-- **Quotient type at most `μ` is a closed condition.** Let `Λ` be a `W(A)`-lattice with
 `p ^ m W(A)^ι ⊆ Λ ⊆ W(A)^ι`, and let `ψ` be a ring map from `A` to a perfect field `K` of
 characteristic `p`. The base change of `Λ` along `W(ψ)` has quotient type at most `μ` exactly when
-`ψ` kills two ideals. The first cuts out the locus where the type `ν` of `W(A)^ι ⧸ Λ` satisfies
-`∑ i, min k (μ i) ≤ ∑ i, min k (ν i)` for all `k`. The second cuts out the locus where
-`Λ ⧸ p ^ m W(A)^ι` has length at least `m #ι - ∑ i, μ i`, which bounds the length of `W(A)^ι ⧸ Λ`
-above by `∑ i, μ i`. -/
+`ψ` kills two ideals. Write `Λ_K` for the base change. The first ideal cuts out the locus where the
+type `ν` of `W(K)^ι ⧸ Λ_K` satisfies `∑ i, min k (μ i) ≤ ∑ i, min k (ν i)` for all `k`. The second
+cuts out the locus where `Λ_K ⧸ p ^ m W(K)^ι` has length at least `m #ι - ∑ i, μ i`, which bounds
+the length of `W(K)^ι ⧸ Λ_K` above by `∑ i, μ i`. -/
 theorem hasQuotientTypeLE_awayNatCastBaseChange_iff [DecidableEq ι] {μ : ι → ℕ} {m : ℕ}
     {Λ : ProjectiveLattice (𝕎 A) (Localization.Away (p : 𝕎 A)) (ι → Localization.Away (p : 𝕎 A))}
     (hΛ : Λ ≤ standard (𝕎 A) (Localization.Away (p : 𝕎 A)) ι)
@@ -250,17 +250,6 @@ theorem exists_ideal_map_mem_schubertWittLatticeSubfunctor_iff_of_le_standard
     exact fun a ha ↦ by
       rw [RingHom.mem_ker, RingHom.comp_apply, RingHom.mem_ker.mp (h ha), map_zero]
 
-/-- The quotient of a perfect coefficient ring by a radical ideal is perfect. The zero ring, which
-does not have characteristic `p`, is a separate case. -/
-private theorem perfectRing_quotient [PerfectRing A.obj p] {J : Ideal A.obj} (hJ : J.IsRadical) :
-    PerfectRing (A.obj ⧸ J) p := by
-  rcases subsingleton_or_nontrivial A.obj with hs | hs
-  · have : Subsingleton (A.obj ⧸ J) := Ideal.Quotient.mk_surjective.subsingleton
-    exact ⟨Function.injective_of_subsingleton _, fun x ↦ ⟨0, Subsingleton.elim _ _⟩⟩
-  · have : CharP A.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr
-      (isReducedFpAlgebra_iff.mp A.property).2
-    exact hJ.perfectRing_quotient p
-
 /-- The closedness of `Gr_{≤μ}` over a perfect ring `A`. The general case
 `TauCeti.AffineGrassmannian.exists_ideal_map_mem_schubertWittLatticeSubfunctor_iff` reduces to the
 perfection of `A`. -/
@@ -276,7 +265,8 @@ private theorem exists_ideal_map_mem_iff_of_perfectRing [PerfectRing A.obj p]
   let A₁ : (isReducedFpAlgebra.{u} p).FullSubcategory :=
     ⟨CommRingCat.of (A.obj ⧸ J),
       isReducedFpAlgebra_quotient (isReducedFpAlgebra_iff.mp A.property).2 hJ⟩
-  have : PerfectRing A₁.obj p := perfectRing_quotient hJ
+  have : PerfectRing A₁.obj p :=
+    hJ.perfectRing_quotient_of_natCast_eq_zero (isReducedFpAlgebra_iff.mp A.property).2
   let π : A ⟶ A₁ := ObjectProperty.homMk (CommRingCat.ofHom (Ideal.Quotient.mk J))
   have hinc {A' : (isReducedFpAlgebra.{u} p).FullSubcategory} [PerfectRing A'.obj p] (f : A ⟶ A') :
       I₀ ≤ RingHom.ker f.hom.hom ↔ (wittLatticeFunctor p n).map f Λ ≤
@@ -317,8 +307,7 @@ theorem exists_ideal_map_mem_schubertWittLatticeSubfunctor_iff
       (f : A ⟶ A'), (wittLatticeFunctor p n).map f Λ ∈
         (schubertWittLatticeSubfunctor p n μ).obj A' ↔ I ≤ RingHom.ker f.hom.hom := by
   rcases subsingleton_or_nontrivial A.obj with hs | hs
-  · have : PerfectRing A.obj p :=
-      ⟨Function.injective_of_subsingleton _, fun x ↦ ⟨0, Subsingleton.elim _ _⟩⟩
+  · have : PerfectRing A.obj p := .of_subsingleton _ p
     exact exists_ideal_map_mem_iff_of_perfectRing μ Λ
   have : CharP A.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr
     (isReducedFpAlgebra_iff.mp A.property).2
@@ -330,10 +319,10 @@ theorem exists_ideal_map_mem_schubertWittLatticeSubfunctor_iff
   obtain ⟨I, hI⟩ := exists_ideal_map_mem_iff_of_perfectRing μ ((wittLatticeFunctor p n).map π Λ)
   refine ⟨I.comap (PerfectClosure.of A.obj p), fun {A'} _ f ↦ ?_⟩
   rcases subsingleton_or_nontrivial A'.obj with hs' | hs'
-  · -- Over the zero ring both conditions hold.
-    obtain ⟨I', hI'⟩ := exists_ideal_map_mem_iff_of_perfectRing μ ((wittLatticeFunctor p n).map f Λ)
-    refine iff_of_true ?_ fun x _ ↦ Subsingleton.elim _ _
-    simpa using (hI' (𝟙 A')).mpr fun x _ ↦ Subsingleton.elim _ _
+  · -- Both conditions hold over the zero ring, which has no maps to fields.
+    exact iff_of_true (mem_schubertWittLatticeSubfunctor_iff_forall_perfectField.mpr
+      fun K _ _ _ φ ↦ (not_nontrivial A'.obj φ.domain_nontrivial).elim)
+      fun x _ ↦ Subsingleton.elim _ _
   have hA' := isReducedFpAlgebra_iff.mp A'.property
   have := hA'.1
   have : CharP A'.obj p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr hA'.2

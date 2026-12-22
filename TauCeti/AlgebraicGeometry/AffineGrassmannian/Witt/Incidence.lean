@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AffineGrassmannian.Witt.FunctorOfLattices
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.WittVector.Basic
-import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.WittVector.Complete
 import TauCeti.Algebra.Module.ProjectiveLattice.Quotient
 import TauCeti.RingTheory.FittingIdeal.BaseChange
@@ -173,19 +172,17 @@ theorem eq_of_le_of_forall_perfectField (h : Λ ≤ Λ')
   have hI : I.map WittVector.constantCoeff = ⊤ := by
     by_contra hne
     obtain ⟨𝔪, h𝔪, hle⟩ := Ideal.exists_le_maximal _ hne
-    have : CharP 𝔪.ResidueField p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr <| by
-      rw [← map_natCast (algebraMap A.obj 𝔪.ResidueField), hA, map_zero]
-    let φ := (PerfectClosure.of 𝔪.ResidueField p).comp (algebraMap A.obj 𝔪.ResidueField)
+    obtain ⟨K, _, _, _, φ, hφ⟩ := 𝔪.exists_ringHom_perfectField_ker_eq hA
     let := (WittVector.map (p := p) φ).toAlgebra
-    -- At the perfect closure of the residue field of `𝔪` the quotient `Λ' ⧸ Λ` vanishes.
+    -- At a perfect field `K` over the residue field of `𝔪` the quotient `Λ' ⧸ Λ` vanishes.
     have := subsingleton_relQuotient_iff.mpr (hK φ).ge
-    have htop := (fittingIdeal_zero_map_eq_top_iff (𝕎 (PerfectClosure 𝔪.ResidueField p))).mpr
+    have htop := (fittingIdeal_zero_map_eq_top_iff (𝕎 K)).mpr
       (relQuotientAwayNatCastBaseChangeEquiv (WittVector.map φ) h).toEquiv.subsingleton
     have hker : I.map (WittVector.map φ) ≤ RingHom.ker WittVector.constantCoeff :=
       Ideal.map_le_iff_le_comap.mpr fun x hx ↦ by
-        have hx' : algebraMap A.obj 𝔪.ResidueField (x.coeff 0) = 0 :=
-          Ideal.algebraMap_residueField_eq_zero.mpr (hle (Ideal.mem_map_of_mem _ hx))
-        simp [φ, RingHom.mem_ker, WittVector.map_coeff, hx']
+        have hx' : φ (x.coeff 0) = 0 :=
+          RingHom.mem_ker.mp (hφ.ge (hle (Ideal.mem_map_of_mem _ hx)))
+        simp [RingHom.mem_ker, WittVector.map_coeff, hx']
     exact RingHom.ker_ne_top _ (top_le_iff.mp (htop.ge.trans hker))
   obtain ⟨x, hx, hx1⟩ := (Ideal.mem_map_iff_of_surjective _ hsurj).mp
     (hI ▸ Submodule.mem_top (x := (1 : A.obj)))

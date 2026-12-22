@@ -14,6 +14,7 @@ import Mathlib.LinearAlgebra.Contraction
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Localization.BaseChange
 import TauCeti.LinearAlgebra.TensorProduct.Basis
+import TauCeti.RingTheory.Ideal.Operations
 
 /-!
 # Evaluation after scalar extension
@@ -373,8 +374,8 @@ theorem forall_baseChange_apply_mem_iff [Module.Projective R M] (I : Ideal A) (z
     (∀ φ : Module.Dual R M, Module.Dual.baseChange A φ z ∈ I) ↔
       z ∈ I • (⊤ : Submodule A (A ⊗[R] M)) := by
   classical
-  refine ⟨fun h ↦ ?_, fun hz φ ↦ by
-    simpa using Submodule.smul_top_le_comap_smul_top I (Module.Dual.baseChange A φ) hz⟩
+  refine ⟨fun h ↦ ?_, fun hz φ ↦
+    LinearMap.apply_mem_of_mem_smul_top (Module.Dual.baseChange A φ) hz⟩
   -- `M` is a retract of the free module `M →₀ R`, whose coordinates are functionals on `M`.
   obtain ⟨s, hs⟩ := Module.projective_def'.mp ‹Module.Projective R M›
   have hz : (Finsupp.linearCombination R id).baseChange A (s.baseChange A z) = z := by
@@ -382,9 +383,7 @@ theorem forall_baseChange_apply_mem_iff [Module.Projective R M] (I : Ideal A) (z
       LinearMap.id_apply]
   let b := Finsupp.basisSingleOne (R := R) (ι := M)
   have hs' : s.baseChange A z ∈ I • (⊤ : Submodule A (A ⊗[R] (M →₀ R))) := by
-    rw [← ((TensorProduct.isBaseChange R _ A).basis b).linearCombination_repr (s.baseChange A z),
-      Finsupp.linearCombination_apply]
-    refine Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem_smul ?_ Submodule.mem_top
+    refine ((TensorProduct.isBaseChange R _ A).basis b).mem_smul_top_iff.mpr fun i ↦ ?_
     rw [baseChange_coord, ← baseChangeEvaluation_one_tmul,
       Module.Dual.baseChangeEvaluation_one_tmul_baseChange, baseChangeEvaluation_one_tmul]
     exact h _

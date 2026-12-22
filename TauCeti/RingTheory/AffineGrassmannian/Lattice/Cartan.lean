@@ -228,8 +228,8 @@ theorem awayNatCastBaseChange_diagonal {B B' : Type*} [CommRing B] [CommRing B']
   ext i j
   simp only [GeneralLinearGroup.map_apply, GeneralLinearGroup.coe_diagonal_apply]
   rcases eq_or_ne i j with rfl | hij
-  · rw [Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq, ← hu, ← map_zpow]
-    rfl
+  · rw [Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq, ← hu, ← map_zpow, Units.coe_map,
+      MonoidHom.coe_ofClass]
   · rw [Matrix.diagonal_apply_ne _ hij, Matrix.diagonal_apply_ne _ hij, map_zero]
 
 /-- If `ξ` is not a unit of `B`, a diagonal lattice determines its exponent vector. -/
