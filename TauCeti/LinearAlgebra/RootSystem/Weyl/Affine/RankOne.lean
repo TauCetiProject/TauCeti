@@ -10,8 +10,8 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Basic
 /-!
 # The affine Weyl group in semisimple rank one
 
-Let `P` be a root pairing whose base has a single simple root `α`. Its roots are `α` and `-α`, and its affine Weyl group consists of the translations by the integer multiples of
-`α^∨` and of their composites with the reflection `s_α`. So the orbit of `x` is
+Let `P` be a root pairing whose base has a single simple root `α`. Its roots are `α` and `-α`, and
+its affine Weyl group consists of the translations by the integer multiples of `α^∨` and of their composites with the reflection `s_α`. So the orbit of `x` is
 `{x + m α^∨} ∪ {s_α x + m α^∨}`, for `m` an integer.
 
 The pairing need not be a root system: vectors on which `α` vanishes are allowed, as in the root
@@ -89,9 +89,9 @@ private theorem eq_one_or_eq_coreflection {i : ι} (h : b.support = {i}) {w : N 
     · exact .inl inv_one
     · exact .inr (P.coreflection_inv i)
 
-/-- **The orbits of the affine Weyl group in semisimple rank one**: if a root pairing over
-a commutative ring of characteristic zero has a base with a single simple root `αᵢ`, then `y` is in the orbit of `x` exactly when `y = x + m αᵢ^∨`
-or `y = sᵢ x + m αᵢ^∨` for an integer `m`. -/
+/-- **The orbits of the affine Weyl group in semisimple rank one**: if a root pairing over a
+commutative ring of characteristic zero has a base with a single simple root `αᵢ`, then `y` is in
+the orbit of `x` exactly when `y = x + m αᵢ^∨` or `y = sᵢ x + m αᵢ^∨` for an integer `m`. -/
 theorem exists_mem_affineWeylGroup_apply_eq_iff {i : ι} (h : b.support = {i}) {x y : N} :
     (∃ f ∈ P.affineWeylGroup, f x = y) ↔
       ∃ m : ℤ, y = x + (m : R) • P.coroot i ∨ y = P.coreflection i x + (m : R) • P.coroot i := by
