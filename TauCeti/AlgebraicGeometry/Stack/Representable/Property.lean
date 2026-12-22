@@ -70,8 +70,7 @@ theorem exists_isIso_comp_eq {Z : SchPseudofunctor.{u}} {G : Sheaf Scheme.fppfTo
     -- components of `β` are bijections.
     have hβS (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
         ((ofSheafMap β).app S).toFunctor.IsEquivalence := by
-      rw [← hβ, Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor,
-        Pseudofunctor.StrongTrans.equivalenceOfIsEquivalence_inv_app, Functor.toCatHom_toFunctor]
+      rw [← hβ, Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor]
       infer_instance
     exact isIso_of_isEquivalence_ofSheafMap_app β
   · -- `β ≫ α₁` induces `(φ₂ ≫ e.inv) ≫ φ₁ ≫ p`, isomorphic to `φ₂ ≫ p` through the counit of `e`.

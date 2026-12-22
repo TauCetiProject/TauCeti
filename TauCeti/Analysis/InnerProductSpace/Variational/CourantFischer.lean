@@ -254,22 +254,22 @@ theorem sum_mul_norm_inner_sq_le_energy_add {ι : Type*} {u : ι → V} {lam : �
     (shiftedForm_apply_of_mem_formEigenspace α heq) v s
   simpa only [ContinuousLinearMap.coe_coe, re_shiftedForm_toLinearMap₁₂_self] using this
 
-/-- **The upper half of Courant–Fischer.** Let `u₀, u₁, …` be variational eigenvectors,
+/-- **The upper half of Courant–Fischer.** Let `u₀, …, uₙ` be variational eigenvectors,
 `a(uₖ, v) = λₖ ⟪j uₖ, j v⟫`, with orthonormal images `j uₖ` and `λᵢ ≤ λₙ` for `i ≤ n`. Every `v`
 in the span of `u₀, …, uₙ` has `q(v) ≤ λₙ ‖j v‖²`. This is
 `TauCeti.re_apply_self_le_mul_norm_sq_of_mem_span` for the form of `P`. -/
 theorem energy_le_mul_norm_sq_of_mem_span {u : ℕ → V} {lam : ℕ → ℝ} {n : ℕ}
-    (hlam : ∀ i ≤ n, lam i ≤ lam n) (hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k))
-    (heq : ∀ k, u k ∈ P.formEigenspace (lam k)) {v : V}
+    (hlam : ∀ i ≤ n, lam i ≤ lam n) (hu : Orthonormal 𝕜 fun i : Fin (n + 1) ↦ P.inclusion (u i))
+    (heq : ∀ k ≤ n, u k ∈ P.formEigenspace (lam k)) {v : V}
     (hv : v ∈ Submodule.span 𝕜 (Set.range fun i : Fin (n + 1) ↦ u i)) :
     P.energy v ≤ lam n * ‖P.inclusion v‖ ^ 2 := by
   simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply, ContinuousLinearMap.coe_coe,
     energy_def] using re_apply_self_le_mul_norm_sq_of_mem_span (B := P.form.toLinearMap₁₂)
       (J := (P.inclusion : V →ₗ[𝕜] H)) hlam
       (by simpa only [ContinuousLinearMap.coe_coe] using hu)
-      (fun k v ↦ by
+      (fun k hk v ↦ by
         simpa only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
-          ContinuousLinearMap.coe_coe] using mem_formEigenspace.1 (heq k) v) hv
+          ContinuousLinearMap.coe_coe] using mem_formEigenspace.1 (heq k hk) v) hv
 
 /-- **The lower half of Courant–Fischer.** Let `j u₀, j u₁, …` be a Hilbert basis of `H` formed by
 variational eigenvectors, with eigenvalues `λₖ ≥ λₙ` for `k ≥ n`. If `j v` is orthogonal to
@@ -347,7 +347,8 @@ theorem iSup_rayleigh_span_eq {u : ℕ → V} {lam : ℕ → ℝ} {n : ℕ}
       P.energy v / ‖P.inclusion v‖ ^ 2 ≤ lam n := by
     have hjv := P.norm_inclusion_pos v.property.2
     rw [div_le_iff₀ (by positivity)]
-    exact energy_le_mul_norm_sq_of_mem_span hlam hu heq v.property.1
+    exact energy_le_mul_norm_sq_of_mem_span hlam (hu.comp _ Fin.val_injective) (fun k _ ↦ heq k)
+      v.property.1
   have : Nonempty
       {v : V // v ∈ Submodule.span 𝕜 (Set.range fun i : Fin (n + 1) ↦ u i) ∧ v ≠ 0} :=
     ⟨⟨u n, hun, hun0⟩⟩
