@@ -30,10 +30,11 @@ over integral scalars.
 The stability hypothesis is the lattice inclusion for nonnegative Hodge entries. Neither
 coprimality nor a choice of determinant component is needed for this construction.
 
-`Submodule.superbasicPhi` measures the greatest Frobenius divisibility attained at each
-leading index. We prove its support, growth under translation by `h`, and upper bound by
-`semiModuleJump`. The last is an inequality: the vector realizing a given leading index
-need not realize its combinatorially largest possible divisibility.
+For a Frobenius-stable submodule with leading indices bounded below, `Submodule.superbasicPhi`
+gives the greatest Frobenius divisibility attained at each leading index and is `⊥` elsewhere.
+Without the lower bound, unbounded divisibility also gives `⊥`. We prove growth under
+translation by `h` when `σ` fixes `π`, and an upper bound by `semiModuleJump`: a vector of
+a given leading index need not realize the combinatorially largest possible divisibility.
 
 ## References
 
@@ -45,13 +46,15 @@ public section
 
 open TauCeti
 
-variable {L : Type*} [Field L] {h m : ℕ}
+variable {L : Type*} {h m : ℕ}
 
 namespace AddValuation
 
-variable (v : AddValuation L (WithTop ℤ))
+section
 
-/-- The first occupied position of `x` in the periodic basis, or `⊤` for the zero vector. -/
+variable [Ring L] (v : AddValuation L (WithTop ℤ))
+
+/-- The least weighted coordinate index of `x`, or `⊤` if every coordinate has valuation `⊤`. -/
 def leadingIndex (x : Fin h → L) : WithTop ℤ :=
   Finset.univ.inf fun i : Fin h => h • v (x i) + (i.val : WithTop ℤ)
 
@@ -93,16 +96,9 @@ theorem exists_leadingIndex_eq {x : Fin h → L} {a : ℤ} (hx : v.leadingIndex 
     · simp [hj]
     · simp [Pi.single_eq_of_ne hj, WithTop.nsmul_top_of_ne_zero i.pos.ne']
 
-@[simp] theorem leadingIndex_eq_top_iff {x : Fin h → L} : v.leadingIndex x = ⊤ ↔ x = 0 := by
-  rw [leadingIndex_def, Finset.inf_eq_top_iff, funext_iff]
-  simp only [Finset.mem_univ, forall_const, Pi.zero_apply]
-  refine forall_congr' fun i => ?_
-  rw [WithTop.add_eq_top, or_iff_left (WithTop.natCast_ne_top _),
-    WithTop.nsmul_eq_map_of_ne_zero i.pos.ne']
-  simp
-
-@[simp] theorem leadingIndex_zero : v.leadingIndex (0 : Fin h → L) = ⊤ :=
-  v.leadingIndex_eq_top_iff.mpr rfl
+@[simp] theorem leadingIndex_zero : v.leadingIndex (0 : Fin h → L) = ⊤ := by
+  refine top_unique (v.le_leadingIndex_iff.mpr fun i => ?_)
+  simp [WithTop.nsmul_top_of_ne_zero i.pos.ne']
 
 /-- The leading index satisfies the ultrametric inequality. -/
 theorem min_le_leadingIndex_add (x y : Fin h → L) :
@@ -126,7 +122,18 @@ theorem min_le_leadingIndex_add (x y : Fin h → L) :
   simp only [Function.comp_apply, Pi.smul_apply, smul_eq_mul, v.map_mul, smul_add]
   ac_rfl
 
-variable {v} {π : L} {σ : L ≃+* L}
+end
+
+@[simp] theorem leadingIndex_eq_top_iff [DivisionRing L] (v : AddValuation L (WithTop ℤ))
+    {x : Fin h → L} : v.leadingIndex x = ⊤ ↔ x = 0 := by
+  rw [leadingIndex_def, Finset.inf_eq_top_iff, funext_iff]
+  simp only [Finset.mem_univ, forall_const, Pi.zero_apply]
+  refine forall_congr' fun i => ?_
+  rw [WithTop.add_eq_top, or_iff_left (WithTop.natCast_ne_top _),
+    WithTop.nsmul_eq_map_of_ne_zero i.pos.ne']
+  simp
+
+variable [Field L] {v : AddValuation L (WithTop ℤ)} {π : L} {σ : L ≃+* L}
 
 /-- The wraparound factor in the standard block of exponent one makes its action a
 one-step shift of leading indices. -/
@@ -147,6 +154,10 @@ theorem leadingIndex_standardBlockFrobenius (hπ : v π = 1) (hσ : ∀ c, v (σ
   · simp [add_assoc]
 
 end AddValuation
+
+section
+
+variable [Field L]
 
 namespace TauCeti
 
@@ -184,9 +195,15 @@ theorem AddValuation.leadingIndex_superbasicFrobenius {π : L} (hπ : v π = 1)
     rw [Function.iterate_succ_apply', leadingIndex_standardBlockFrobenius hπ (fun _ => rfl),
       ih, Nat.cast_succ, add_assoc]
 
+end
+
 namespace Submodule
 
-variable {R : Type*} [CommSemiring R] [Algebra R L] {M : Submodule R (Fin h → L)} {a : ℤ}
+variable {R : Type*} [CommSemiring R] {a : ℤ}
+
+section
+
+variable [Ring L] [Algebra R L] {v : AddValuation L (WithTop ℤ)} {M : Submodule R (Fin h → L)}
 
 /-- The set `A(M)` of finite leading indices of vectors of `M`. -/
 def leadingIndices (M : Submodule R (Fin h → L)) (v : AddValuation L (WithTop ℤ)) : Set ℤ :=
@@ -195,16 +212,6 @@ def leadingIndices (M : Submodule R (Fin h → L)) (v : AddValuation L (WithTop 
 @[simp] theorem mem_leadingIndices_iff :
     a ∈ M.leadingIndices v ↔ ∃ x ∈ M, v.leadingIndex x = a :=
   Iff.rfl
-
-/-- A submodule has a finite leading index exactly when it is nonzero. -/
-@[simp] theorem leadingIndices_nonempty_iff : (M.leadingIndices v).Nonempty ↔ M ≠ ⊥ := by
-  constructor
-  · rintro ⟨a, x, hx, he⟩ rfl
-    simp [(mem_bot R).mp hx] at he
-  · intro hM
-    obtain ⟨x, hx, hx0⟩ := exists_mem_ne_zero_of_ne_bot hM
-    obtain ⟨a, ha⟩ := WithTop.ne_top_iff_exists.mp (v.leadingIndex_eq_top_iff.not.mpr hx0)
-    exact ⟨a, x, hx, ha.symm⟩
 
 /-- A finite generating set bounds all leading indices from below when the scalars are
 integral. In particular this applies to lattices over the valuation ring. -/
@@ -224,6 +231,23 @@ theorem FG.bddBelow_leadingIndices (hM : M.FG) (hR : ∀ c : R, 0 ≤ v (algebra
   | smul c x _ hx =>
     rw [← IsScalarTower.algebraMap_smul L c x, v.leadingIndex_smul]
     exact hx.trans (le_add_of_nonneg_right (nsmul_nonneg (hR c) _))
+
+end
+
+/-- When `L` is a division ring, `M` has a finite leading index exactly when it is nonzero. -/
+@[simp] theorem leadingIndices_nonempty_iff [DivisionRing L] [Algebra R L]
+    {v : AddValuation L (WithTop ℤ)} {M : Submodule R (Fin h → L)} :
+    (M.leadingIndices v).Nonempty ↔ M ≠ ⊥ := by
+  constructor
+  · rintro ⟨a, x, hx, he⟩ rfl
+    simp [(mem_bot R).mp hx] at he
+  · intro hM
+    obtain ⟨x, hx, hx0⟩ := exists_mem_ne_zero_of_ne_bot hM
+    obtain ⟨a, ha⟩ := WithTop.ne_top_iff_exists.mp (v.leadingIndex_eq_top_iff.not.mpr hx0)
+    exact ⟨a, x, hx, ha.symm⟩
+
+variable [Field L] [Algebra R L] {v : AddValuation L (WithTop ℤ)} {σ : L ≃+* L}
+  {M : Submodule R (Fin h → L)}
 
 /-- If a nonzero submodule is stable under the superbasic Frobenius and its leading
 indices are bounded below, they form a semi-module for `m` and `h`. -/
@@ -245,8 +269,9 @@ theorem isSemiModule_leadingIndices {π : R} (hπ : v (algebraMap R L π) = 1)
 open scoped Pointwise
 
 /-- Viehmann's function `φ_M`. At leading index `a`, take the supremum of those `n ≥ 0`
-for which some `x` of that index in `M` has `bσ(x) ∈ π^n M`, or `⊥` for the empty set.
-For a stable lattice this supremum is attained on `A(M)`; see `coe_le_superbasicPhi_iff`. -/
+for which some `x` of that index in `M` has `bσ(x) ∈ π^n M`. An empty or unbounded set
+of such `n` gives `⊥`. If `M` is Frobenius-stable and `A(M)` is bounded below, this
+supremum is attained on `A(M)`; see `coe_le_superbasicPhi_iff`. -/
 noncomputable def superbasicPhi (M : Submodule R (Fin h → L)) (v : AddValuation L (WithTop ℤ))
     (σ : L ≃+* L) (π : R) (m : ℕ) (a : ℤ) : WithBot ℕ :=
   sSup ((↑) '' {n : ℕ | ∃ x ∈ M, v.leadingIndex x = a ∧
@@ -290,8 +315,8 @@ theorem superbasicPhi_le_semiModuleJump (a : ℤ) (m : ℕ) :
   rintro _ ⟨n, ⟨x, _, hx, hd⟩, rfl⟩
   exact WithBot.coe_le_coe.mpr (le_semiModuleJump_of_superbasicFrobenius_mem hπ hσ hbdd hx hd)
 
-/-- The divisibilities attained at `a` form the entire initial segment up to `φ_M(a)`.
-In particular a finite value is a maximum, even without a stability assumption. -/
+/-- If `A(M)` is bounded below, the divisibilities attained at `a` form the entire initial
+segment up to `φ_M(a)`. A finite value is a maximum even without a stability assumption. -/
 theorem coe_le_superbasicPhi_iff : (n : WithBot ℕ) ≤ M.superbasicPhi v σ π m a ↔
     ∃ x ∈ M, v.leadingIndex x = a ∧
       superbasicFrobenius σ (algebraMap R L π) m h x ∈ π ^ n • M := by
@@ -313,7 +338,8 @@ theorem coe_le_superbasicPhi_iff : (n : WithBot ℕ) ≤ M.superbasicPhi v σ π
       exact (WithBot.not_coe_le_bot n (hn.trans hbot.le)).elim
   · exact fun hn => le_csSup hf.bddAbove (Set.mem_image_of_mem _ hn)
 
-/-- On a Frobenius-stable submodule `φ_M` is finite exactly at the leading indices. -/
+/-- If `M` is Frobenius-stable and `A(M)` is bounded below, `φ_M` is finite exactly at
+the leading indices. -/
 @[simp] theorem superbasicPhi_eq_bot_iff
     (hF : Set.MapsTo (superbasicFrobenius σ (algebraMap R L π) m h) M M) :
     M.superbasicPhi v σ π m a = ⊥ ↔ a ∉ M.leadingIndices v := by
