@@ -78,18 +78,18 @@ private theorem flat_stalk_of_primeIdealOf_mem_freeLocus (f : X ⟶ S) (M : X.Mo
   let : Module (S.presheaf.stalk (f x)) P := Module.compHom _ (f.stalkMap x).hom
   have : IsScalarTower R B Γ(M, W) := IsScalarTower.of_compHom _ _ _
   -- `R` acts on `M_x` through `𝒪_{S, f x}`, which is the localization of `R` at `f x`.
-  let : Module R P := Module.compHom _
-    ((f.stalkMap x).hom.comp (S.presheaf.germ A (f x) (hWA x.property)).hom)
   let : Algebra R (S.presheaf.stalk (f x)) :=
     TopCat.Presheaf.algebra_section_stalk S.presheaf ⟨f x, hWA x.property⟩
+  let : Module R P := Module.compHom _ (algebraMap R (S.presheaf.stalk (f x)))
   have : IsScalarTower R (S.presheaf.stalk (f x)) P := IsScalarTower.of_compHom _ _ _
   have : IsScalarTower R B P := by
     refine IsScalarTower.of_algebraMap_smul fun r m ↦ ?_
     have h := ConcreteCategory.congr_hom (f.appLE_germ A W hWA x.property) r
     simp only [CommRingCat.comp_apply] at h
-    rw [section_smul_stalk_def, RingHom.algebraMap_toAlgebra, h]
-    exact (MulAction.compHom_smul_def (G := P)
-      ((f.stalkMap x).hom.comp (S.presheaf.germ A (f x) (hWA x.property)).hom).toMonoidHom r m).symm
+    rw [section_smul_stalk_def, RingHom.algebraMap_toAlgebra, h,
+      ← algebraMap_smul (S.presheaf.stalk (f x)) r m,
+      TopCat.Presheaf.stalk_open_algebraMap S.presheaf (U := A) ⟨f x, hWA x.property⟩]
+    exact (MulAction.compHom_smul_def (G := P) (f.stalkMap x).hom.toMonoidHom _ m).symm
   have := hA.isLocalization_stalk ⟨f x, hWA x.property⟩
   rw [Module.flat_iff_of_isLocalization (S.presheaf.stalk (f x))
     (hA.primeIdealOf ⟨f x, hWA x.property⟩).asIdeal.primeCompl]

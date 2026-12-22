@@ -437,7 +437,8 @@ theorem flat_of_isLocalizedModule_of_comap_mem_freeLocus {S N P : Type*} [CommSe
   -- `N_U` is the localization of `N` at `p` over `R`, hence flat over `R`.
   let f₁ := LocalizedModule.mkLinearMap U N
   have := IsLocalizedModule.restrictScalars (R := R) p.asIdeal.primeCompl f₁
-  have : Free (Localization.AtPrime p.asIdeal) (LocalizedModule p.asIdeal.primeCompl N) := hq
+  have : Free (Localization.AtPrime p.asIdeal) (LocalizedModule p.asIdeal.primeCompl N) :=
+    mem_freeLocus.mp hq
   have : Flat R (LocalizedModule p.asIdeal.primeCompl N) :=
     Flat.trans R (Localization.AtPrime p.asIdeal) _
   have : Flat R (LocalizedModule U N) := Flat.of_linearEquiv
