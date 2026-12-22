@@ -23,10 +23,11 @@ rational invariance (`partialKernel_rationalEmbedding_mul`), right finite-level 
 (`partialKernel_mul_ofFinite`), and reproduction under right convolution with an idempotent
 archimedean kernel (`integral_mul_kernelTerm`, `integral_mul_partialKernel`).
 
-It also proves that the partial kernel is linear in `φ` (`partialKernel_add`,
-`partialKernel_const_smul`), its behaviour under translations of both variables
-(`partialKernel_rationalEmbedding_mul_mul`, `partialKernel_comp_inv_mul_mul`), and that it is the
-sum of the partial kernels over the fibres of a function on the rational points
+It also proves that the partial kernel is homogeneous in `φ` (`partialKernel_const_smul`) and
+additive in `φ` where the kernel sums converge (`partialKernel_add`), its behaviour under
+translations of both variables (`partialKernel_rationalEmbedding_mul_mul`,
+`partialKernel_comp_inv_mul_mul`), and that, where the kernel sum converges, it is the sum of the
+partial kernels over the fibres of a function on the rational points
 (`hasSum_partialKernel_inter_preimage`).
 
 ## Attribution
@@ -37,11 +38,12 @@ The definitions and invariance / convolution-reproducing lemmas follow `[ShortPr
 `New.Space.integral_mul_kernelTerm`, `New.Space.realConv_partialKernel`) in `lsernau/grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`); the
 formalization here is independent of that code and drops unnecessary hypotheses on `φ` and `μ`.
-Linearity in `φ`, the translations of both variables and the sum over fibres are adapted from
-`New.Space.partialKernelLinear` in the same file, and from `New.Space.tsum_polyTerm_ratEmbed_mul`,
-`New.Space.geometricSide_translate` and `New.Space.tendsto_tsum_polyTerm` in
-`src/Lib/Adelic/TraceFormula/ReduciblePolynomials.lean`, of
-https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0).
+The behaviour in `φ`, the translations of both variables and the sum over fibres are adapted from
+`New.Space.partialKernelLinear` in `src/Lib/Adelic/TraceFormula/Convergence.lean`, and from
+`New.Space.tsum_polyTerm_ratEmbed_mul`, `New.Space.geometricSide_translate` and
+`New.Space.tendsto_tsum_polyTerm` in `src/Lib/Adelic/TraceFormula/ReduciblePolynomials.lean`, both
+files of https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6
+(Apache 2.0).
 -/
 
 public noncomputable section
@@ -104,6 +106,24 @@ theorem partialKernel_rationalEmbedding_mul (k : infiniteAdelicUnitaryGroup E s 
     _ = V.partialKernel k φ Z g x :=
         tsum_congr fun γ ↦ by simp only [kernelTerm, hpt, Set.indicator, hν, Pi.one_apply]
 
+/-- Translating `φ` on both sides by finite adelic points amounts to translating the two variables
+of the partial kernel on the right. -/
+theorem partialKernel_comp_inv_mul_mul (k : infiniteAdelicUnitaryGroup E s → ℂ)
+    (φ : finiteAdelicUnitaryGroup E ι → ℂ) (a b : finiteAdelicUnitaryGroup E ι)
+    (Z : Set (unitaryGroupOf V.gram)) (g x : adelicUnitaryGroup E s) :
+    V.partialKernel k (fun y ↦ φ (a⁻¹ * y * b)) Z g x =
+      V.partialKernel k φ Z (g * adelicUnitaryGroup.ofFinite E s a)
+        (x * adelicUnitaryGroup.ofFinite E s b) := by
+  rw [partialKernel_def, partialKernel_def]
+  refine tsum_congr fun γ ↦ ?_
+  have hpt : (g * adelicUnitaryGroup.ofFinite E s a)⁻¹ * V.rationalEmbedding γ *
+      (x * adelicUnitaryGroup.ofFinite E s b) = adelicUnitaryGroup.ofFinite E s a⁻¹ *
+        (g⁻¹ * V.rationalEmbedding γ * x) * adelicUnitaryGroup.ofFinite E s b := by
+    simp [mul_assoc]
+  rw [kernelTerm_def, kernelTerm_def, hpt]
+  simp only [map_mul, adelicUnitaryGroup.infinitePart_ofFinite, one_mul, mul_one,
+    adelicUnitaryGroup.finitePart_ofFinite]
+
 /-- If `φ` is left invariant under `u⁻¹`, then the partial kernel is right invariant in `g` under
 `adelicUnitaryGroup.ofFinite E s u`. -/
 theorem partialKernel_mul_ofFinite (k : infiniteAdelicUnitaryGroup E s → ℂ)
@@ -112,12 +132,8 @@ theorem partialKernel_mul_ofFinite (k : infiniteAdelicUnitaryGroup E s → ℂ)
     (Z : Set (unitaryGroupOf V.gram)) (g x : adelicUnitaryGroup E s) :
     V.partialKernel k φ Z (g * adelicUnitaryGroup.ofFinite E s u) x =
       V.partialKernel k φ Z g x := by
-  refine tsum_congr fun γ ↦ ?_
-  have hpt : (g * adelicUnitaryGroup.ofFinite E s u)⁻¹ * V.rationalEmbedding γ * x =
-      adelicUnitaryGroup.ofFinite E s u⁻¹ * (g⁻¹ * V.rationalEmbedding γ * x) := by
-    simp [mul_assoc]
-  simp only [kernelTerm, hpt, map_mul, adelicUnitaryGroup.infinitePart_ofFinite, one_mul,
-    adelicUnitaryGroup.finitePart_ofFinite, hu]
+  simpa only [mul_one, map_one, hu] using
+    (V.partialKernel_comp_inv_mul_mul k φ u 1 Z g x).symm
 
 /-- The partial kernel summed over `Z` vanishes at `(g, x)` if `φ` vanishes at the finite component
 of `g⁻¹ γ x` for every `γ ∈ Z`. -/
@@ -167,24 +183,6 @@ theorem partialKernel_rationalEmbedding_mul_mul (k : infiniteAdelicUnitaryGroup 
   exact tsum_congr fun γ ↦ by
     simp only [MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, MulAut.conj_apply, kernelTerm_def,
       hpt, Set.indicator, hδ, Pi.one_apply]
-
-/-- Translating `φ` on both sides by finite adelic points amounts to translating the two variables
-of the partial kernel on the right. -/
-theorem partialKernel_comp_inv_mul_mul (k : infiniteAdelicUnitaryGroup E s → ℂ)
-    (φ : finiteAdelicUnitaryGroup E ι → ℂ) (a b : finiteAdelicUnitaryGroup E ι)
-    (Z : Set (unitaryGroupOf V.gram)) (g x : adelicUnitaryGroup E s) :
-    V.partialKernel k (fun y ↦ φ (a⁻¹ * y * b)) Z g x =
-      V.partialKernel k φ Z (g * adelicUnitaryGroup.ofFinite E s a)
-        (x * adelicUnitaryGroup.ofFinite E s b) := by
-  rw [partialKernel_def, partialKernel_def]
-  refine tsum_congr fun γ ↦ ?_
-  have hpt : (g * adelicUnitaryGroup.ofFinite E s a)⁻¹ * V.rationalEmbedding γ *
-      (x * adelicUnitaryGroup.ofFinite E s b) = adelicUnitaryGroup.ofFinite E s a⁻¹ *
-        (g⁻¹ * V.rationalEmbedding γ * x) * adelicUnitaryGroup.ofFinite E s b := by
-    simp [mul_assoc]
-  rw [kernelTerm_def, kernelTerm_def, hpt]
-  simp only [map_mul, adelicUnitaryGroup.infinitePart_ofFinite, one_mul, mul_one,
-    adelicUnitaryGroup.finitePart_ofFinite]
 
 /-- **Splitting a partial kernel along a function.** Where the sum over `Z` converges, it is the
 sum over the values `r` of a function `c` on the rational points of the partial kernels over the
