@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovHausdorffProkhorov.Parametrization
 import TauCeti.Topology.MetricSpace.Bounded
+import TauCeti.Topology.MetricSpace.GromovHausdorff.MetricCoupling
 
 /-!
 # Finite nets and total boundedness for the Gromov–Hausdorff–Prokhorov distance
@@ -36,6 +37,9 @@ may be given in any form and need be neither compact nor separated.
   one radius `r` gives finitely many members of the family within `3 * r + δ` of all others.
 * `TauCeti.exists_finite_forall_exists_ghpEDist_lt`: uniform bounds at every radius give total
   boundedness.
+* `TauCeti.natCard_le_of_ghpEDist_lt`: a space with `δ`-separated points has at most as many points
+  as any finite space at distance less than `δ / 2` from it. So the covering hypothesis of the
+  criterion cannot be dropped.
 
 ## References
 
@@ -118,18 +122,24 @@ private theorem exists_finite_forall_exists_ghpEDist_le_of_fin {M : ℝ≥0} (hM
   have hF : TotallyBounded (range F) := by
     refine totallyBounded_range_of_dist_le (c := 0) (M := max C M) fun i ↦ ?_
     have hCM : 0 ≤ max C M := le_max_of_le_right M.coe_nonneg
+    rw [Prod.dist_eq]
     refine max_le ((dist_pi_le_iff hCM).2 fun k ↦ ?_) ((dist_pi_le_iff hCM).2 fun k ↦ ?_)
-    · simpa [F] using Or.inl (hC i (p i k.1) (p i k.2))
-    · have h : ((μ i).map (a i)).real {k} ≤ M := by
+    · have h : dist (p i k.1) (p i k.2) ≤ max C M := le_max_of_le_left (hC i _ _)
+      simpa only [F, Prod.fst_zero, Pi.zero_apply, dist_zero_right, Real.norm_eq_abs,
+        abs_of_nonneg dist_nonneg] using h
+    · have h : ((μ i).map (a i)).real {k} ≤ max C M := by
         rw [map_measureReal_apply (ha i) (.singleton k)]
+        refine le_max_of_le_right ?_
         exact ENNReal.toReal_le_coe_of_le_coe ((measure_mono (subset_univ _)).trans (hM i))
-      simpa [F, abs_of_nonneg measureReal_nonneg] using Or.inr h
+      simpa only [F, Prod.snd_zero, Pi.zero_apply, dist_zero_right, Real.norm_eq_abs,
+        abs_of_nonneg measureReal_nonneg] using h
   obtain ⟨c, hc, hcδ⟩ := ENNReal.exists_nnreal_pos_mul_lt (a := 2 + n) (by finiteness) hδ
   obtain ⟨t, -, ht, hcov⟩ := exists_subset_image_finite_and.1 <|
     finite_approx_of_totallyBounded (image_univ (f := F) ▸ hF) c hc
   refine ⟨t, ht, fun i ↦ ?_⟩
   obtain ⟨_, ⟨j, hj, rfl⟩, hij⟩ := mem_iUnion₂.1 (hcov (mem_image_of_mem F (mem_univ i)))
-  obtain ⟨hd, hw⟩ := max_lt_iff.1 (mem_ball.1 hij)
+  rw [mem_ball, Prod.dist_eq] at hij
+  obtain ⟨hd, hw⟩ := max_lt_iff.1 hij
   refine ⟨j, hj, (ghpEDist_le_of_forall_abs_le (ha i) (ha j) (hpa i) (hpa j)
     (fun k l ↦ (dist_le_pi_dist (F i).1 (F j).1 (k, l)).trans hd.le)
     fun k ↦ (dist_le_pi_dist (F i).2 (F j).2 k).trans hw.le).trans ?_⟩
@@ -178,5 +188,26 @@ theorem exists_finite_forall_exists_ghpEDist_lt {M : ℝ≥0} (hM : ∀ i, μ i 
   obtain ⟨t, ht, h⟩ := exists_finite_forall_exists_ghpEDist_le hM hC hN hc'
   refine ⟨t, ht, fun i ↦ (h i).imp fun j hj ↦ ⟨hj.1, (hj.2.trans_eq ?_).trans_lt hcε⟩⟩
   ring
+
+/-- **Separated points.** A space whose distinct points are at mutual distance at least `δ` has at
+most as many points as any finite space at Gromov–Hausdorff–Prokhorov distance less than `δ / 2`
+from it: a point of the finite space cannot be close to two of its points. -/
+theorem natCard_le_of_ghpEDist_lt {X Y : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
+    [PseudoMetricSpace Y] [MeasurableSpace Y] [Finite Y] {δ : ℝ≥0∞}
+    (hX : Pairwise fun x x' : X ↦ δ ≤ edist x x') {μ : Measure X} {ν : Measure Y}
+    (h : ghpEDist μ ν < δ / 2) : Nat.card X ≤ Nat.card Y := by
+  obtain ⟨f, hf, hlt⟩ := ghpEDist_lt_iff.1 h
+  obtain ⟨r, hfr, hr⟩ := exists_between hlt
+  rw [ghpCost_def] at hfr
+  obtain ⟨hC, hD⟩ := isCorrespondence_and_distortion_le_two_mul_of_hausdorffEDist_lt hf
+    (le_self_add.trans_lt hfr)
+  choose g hg using (isCorrespondence_iff.1 hC).1
+  refine Nat.card_le_card_of_injective g fun x x' hxx' ↦ by_contra fun hne ↦ ?_
+  have h1 : edist x x' ≤ 2 * r := by
+    simpa [hxx', edist_dist] using (ofReal_abs_dist_sub_dist_le_distortion (hg x) (hg x')).trans hD
+  have h2 : 2 * r < δ := by
+    rw [mul_comm]
+    exact (ENNReal.lt_div_iff_mul_lt (by simp) (by simp)).1 hr
+  exact ((hX hne).trans h1).not_gt h2
 
 end TauCeti

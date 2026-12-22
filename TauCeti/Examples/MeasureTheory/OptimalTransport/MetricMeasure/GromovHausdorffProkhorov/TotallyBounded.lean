@@ -129,27 +129,6 @@ example {X : Type*} [PseudoMetricSpace X] [CompactSpace X] [MeasurableSpace X]
   obtain ⟨y, hy, hxy⟩ := mem_iUnion₂.1 (hcov (mem_univ x))
   exact ⟨y, hs.mem_toFinset.2 hy, (mem_eball.1 hxy).le⟩
 
-/-- A space whose distinct points are all at distance `1` has at most as many points as any finite
-space at Gromov–Hausdorff–Prokhorov distance less than `1 / 2` from it: a point of the finite space
-cannot be close to two of its points. -/
-theorem natCard_le_of_ghpEDist_lt {X Y : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
-    [PseudoMetricSpace Y] [MeasurableSpace Y] [Finite Y]
-    (hX : Pairwise fun x x' : X ↦ dist x x' = 1)
-    {μ : Measure X} {ν : Measure Y} (h : ghpEDist μ ν < 1 / 2) : Nat.card X ≤ Nat.card Y := by
-  obtain ⟨f, hf, hlt⟩ := ghpEDist_lt_iff.1 h
-  obtain ⟨r, hfr, hr⟩ := exists_between hlt
-  rw [ghpCost_def] at hfr
-  obtain ⟨hC, hD⟩ := isCorrespondence_and_distortion_le_two_mul_of_hausdorffEDist_lt hf
-    (le_self_add.trans_lt hfr)
-  choose g hg using (isCorrespondence_iff.1 hC).1
-  refine Nat.card_le_card_of_injective g fun x x' hxx' ↦ by_contra fun hne ↦ ?_
-  have h1 := (ofReal_abs_dist_sub_dist_le_distortion (hg x) (hg x')).trans hD
-  have h2 : 2 * r < 1 := by
-    rw [mul_comm]
-    exact (ENNReal.lt_div_iff_mul_lt (by simp) (by simp)).1 hr
-  simp [hX hne, hxx'] at h1
-  exact h1.not_gt h2
-
 /-- The vertices of the standard simplex in the supremum distance: `n` points whose mutual
 distances are all `1`. -/
 abbrev Vertices (n : ℕ) : Type := range fun i : Fin n ↦ (Pi.single i 1 : Fin n → ℝ)
@@ -159,10 +138,10 @@ theorem pairwise_dist_vertices (n : ℕ) :
     Pairwise fun x y : Vertices n ↦ dist x y = 1 := by
   rintro ⟨_, i, rfl⟩ ⟨_, j, rfl⟩ hne
   have hij : i ≠ j := fun h ↦ hne (by simp [h])
+  rw [Subtype.dist_eq]
   refine le_antisymm ((dist_pi_le_iff zero_le_one).2 fun k ↦ ?_) ?_
   · by_cases hi : k = i <;> by_cases hj : k = j <;> simp_all
-  · rw [Subtype.dist_eq]
-    simpa [hij] using
+  · simpa [hij] using
       dist_le_pi_dist (Pi.single i 1 : Fin n → ℝ) (Pi.single j 1) i
 
 /-- There are `n` vertices. -/
@@ -178,7 +157,9 @@ example (μ : ∀ n, Measure (Vertices n)) :
   rintro ⟨t, ht, h⟩
   obtain ⟨N, hN⟩ := ht.bddAbove
   obtain ⟨m, hm, hlt⟩ := h (N + 1)
-  have hle := natCard_le_of_ghpEDist_lt (pairwise_dist_vertices _) hlt
+  have hX : Pairwise fun x y : Vertices (N + 1) ↦ 1 ≤ edist x y := fun x y hne ↦ by
+    simp [edist_dist, pairwise_dist_vertices _ hne]
+  have hle := natCard_le_of_ghpEDist_lt hX hlt
   rw [natCard_vertices, natCard_vertices] at hle
   exact absurd (hN hm) (by omega)
 

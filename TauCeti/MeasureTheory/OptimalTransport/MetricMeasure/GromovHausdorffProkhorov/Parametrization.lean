@@ -153,6 +153,14 @@ theorem ghpEDist_le_of_approx [OpensMeasurableSpace Y] {μ : Measure X} {ν : Me
   rw [Measure.map_id, max_eq_left zero_le] at h
   exact h.trans_eq (by ring)
 
+/-- A measure is at distance at most `r` from its image under a measurable map that moves every
+point by at most `r`. -/
+private theorem ghpEDist_map_le_of_edist_le (μ : Measure X) {g : X → X}
+    (hg : Measurable g) {r : ℝ≥0∞} (h : ∀ x, edist x (g x) ≤ r) : ghpEDist μ (μ.map g) ≤ r := by
+  refine (ghpEDist_le_levyProkhorovEDist _ _).trans ?_
+  simpa only [Measure.map_id] using Measure.levyProkhorovEDist_map_le_of_edist_le μ
+    aemeasurable_id hg.aemeasurable (.of_forall h)
+
 /-- **Common labels.** Label the points of `X` and `Y` by measurable maps `a` and `b` into a common
 set, and let the measurable maps `p` and `q` choose a point for each label, within `r` of every
 point carrying it. If the chosen points have distances differing by at most `2 * η`, and the laws of
@@ -168,14 +176,10 @@ theorem ghpEDist_le_of_forall_edist_le [OpensMeasurableSpace X] [OpensMeasurable
     ghpEDist μ ν ≤ 3 * r + η + max η ε := by
   have hμ : ghpEDist μ ((μ.map a).map p) ≤ r := by
     rw [Measure.map_map hp ha]
-    refine (ghpEDist_le_levyProkhorovEDist _ _).trans ?_
-    simpa only [Measure.map_id] using Measure.levyProkhorovEDist_map_le_of_edist_le μ
-      aemeasurable_id (hp.comp ha).aemeasurable (.of_forall hpa)
+    exact ghpEDist_map_le_of_edist_le μ (hp.comp ha) hpa
   have hν : ghpEDist ((ν.map b).map q) ν ≤ r := by
     rw [Measure.map_map hq hb, ghpEDist_comm]
-    refine (ghpEDist_le_levyProkhorovEDist _ _).trans ?_
-    simpa only [Measure.map_id] using Measure.levyProkhorovEDist_map_le_of_edist_le ν
-      aemeasurable_id (hq.comp hb).aemeasurable (.of_forall hqb)
+    exact ghpEDist_map_le_of_edist_le ν (hq.comp hb) hqb
   have hpq : ghpEDist ((μ.map a).map p) ((ν.map b).map q) ≤ r + η + max η ε :=
     ghpEDist_map_le hp.aemeasurable hq.aemeasurable hη
       (fun x ↦ (infEDist_le_edist_of_mem (mem_range_self _)).trans (hpa x))
