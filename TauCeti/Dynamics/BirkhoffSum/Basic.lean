@@ -24,7 +24,8 @@ and the Birkhoff sums of a coboundary `ψ ∘ T - ψ` telescope: at time `n` and
 
 ## Main results
 
-* `TauCeti.birkhoffSum_mono` preserves the pointwise order of the summands.
+* `TauCeti.birkhoffSum_mono` preserves the pointwise order of the summands, and
+  `TauCeti.birkhoffSum_nonneg`: Birkhoff sums of a nonnegative observable are nonnegative.
 * `TauCeti.birkhoffSum_iterate_birkhoffSum`:
   `birkhoffSum (f^[k]) (birkhoffSum f g k) n x = birkhoffSum f g (k * n) x`.
 * `TauCeti.birkhoffSum_smul_apply` and `TauCeti.birkhoffSum_smul`:
@@ -48,6 +49,12 @@ variable {α M : Type*} [AddCommMonoid M]
     birkhoffSum T g n x ≤ birkhoffSum T f n x := by
   unfold birkhoffSum
   exact Finset.sum_le_sum fun i _ ↦ h (T^[i] x)
+
+/-- The Birkhoff sums of a nonnegative observable are nonnegative. -/
+theorem birkhoffSum_nonneg {T : α → α} [PartialOrder M] [IsOrderedAddMonoid M] {g : α → M}
+    (h : 0 ≤ g) (n : ℕ) (x : α) : 0 ≤ birkhoffSum T g n x := by
+  unfold birkhoffSum
+  exact Finset.sum_nonneg fun i _ ↦ h (T^[i] x)
 
 /-- The Birkhoff sums of `birkhoffSum f g k` along `f^[k]` at time `n` are the Birkhoff sums of `g`
 along `f` at time `k * n`. -/
