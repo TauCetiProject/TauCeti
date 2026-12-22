@@ -210,48 +210,20 @@ theorem existsUnique_localHomologyRestriction_range_eq_of_invariant (hf : IsColl
       localHomologyRestriction R (singleton_subset_iff.2 (mem_range_self x)) n γ =
         (localHomologyIsoOfIsOpenEmbedding R hι x n).hom (α x) := by
   obtain ⟨c, hc⟩ := isCollared_iff.1 hf
-  have hglue {t : ℝ} (ht : 0 < t) := exists_localHomologyRestriction_compl_collarPart_eq R hn hι
-    hιf hc α hα ht
-  -- Two classes of `Hₙ(X, X ∖ Kₜ)` with the same local images along `Kₜ` are equal.
-  have hext {t : ℝ} (ht : 0 < t) {γ γ' : (localHomology R (collarPart c t)ᶜ n : ModuleCat.{w} Λ)}
-      (h : ∀ x (hx : ι x ∈ (collarPart c t)ᶜ),
-        localHomologyRestriction R (singleton_subset_iff.2 hx) n γ =
-          localHomologyRestriction R (singleton_subset_iff.2 hx) n γ') : γ = γ' :=
-    localHomology_ext_of_isOpenEmbedding R hn hι (hc.isOpen_collarPart t).isClosed_compl
-      (hc.compl_collarPart_subset_range hιf ht)
-      (hc.isCompact_preimage_compl_collarPart hι.isInducing hιf ht) h
-  -- Work at depth `1 / 2`, where `r : Hₙ(X, ∂X) ⟶ Hₙ(X, X ∖ K₁/₂)` is an isomorphism.
-  have h₂ : (0 : ℝ) < 1 / 2 := by norm_num
-  set r := localHomologyRestriction R (hc.compl_collarPart_subset_range hιf h₂) n
-  have := hc.isIso_localHomologyRestriction_compl_collarPart R hιf h₂ n
-  obtain ⟨β, hβ⟩ := hglue h₂
-  refine ⟨inv r β, fun x ↦ ?_, fun γ hγ ↦ ?_⟩
-  · -- The point `ι x` lies in `Kₛ` for some `s ≤ 1 / 2`.
-    obtain ⟨t, ht, hxt⟩ := hc.exists_notMem_collarPart (x := ι x)
-      (by rw [← mem_compl_iff, ← hιf]; exact mem_range_self x)
-    have hs : 0 < min t (1 / 2) := lt_min ht h₂
-    have hxs : ι x ∈ (collarPart c (min t (1 / 2)))ᶜ :=
-      fun h ↦ hxt (collarPart_mono (min_le_left _ _) h)
-    have hK : (collarPart c (1 / 2))ᶜ ⊆ (collarPart c (min t (1 / 2)))ᶜ :=
-      compl_subset_compl.2 (collarPart_mono (min_le_right _ _))
-    obtain ⟨β', hβ'⟩ := hglue hs
-    -- The restriction `Hₙ(X, X ∖ Kₛ) ⟶ Hₙ(X, X ∖ K₁/₂)` is an isomorphism, since both restrictions
-    -- from `Hₙ(X, ∂X)` are, and it carries both `β'` and the image of `inv r β` to `β`.
-    have hρ := localHomologyRestriction_comp R hK (hc.compl_collarPart_subset_range hιf hs) n
-    have := hc.isIso_localHomologyRestriction_compl_collarPart R hιf hs n
-    have := IsIso.of_isIso_fac_left hρ
-    have key : localHomologyRestriction R (hc.compl_collarPart_subset_range hιf hs) n (inv r β) =
-        β' := by
-      refine ConcreteCategory.injective_of_mono_of_preservesPullback
-        (localHomologyRestriction R hK n) ?_
-      rw [← ConcreteCategory.comp_apply, hρ, ← ConcreteCategory.comp_apply, IsIso.inv_hom_id,
-        ModuleCat.id_apply]
-      exact hext h₂ fun y hy ↦ by rw [hβ y hy, localHomologyRestriction_comp_apply, hβ' y (hK hy)]
-    rw [← hβ' x hxs, ← key, localHomologyRestriction_comp_apply]
-  · -- The image of `γ` in `Hₙ(X, X ∖ K₁/₂)` has the local images of `β` along `K₁/₂`.
-    have : r γ = β := hext h₂ fun y hy ↦ by
-      rw [hβ y hy, localHomologyRestriction_comp_apply, hγ y]
-    rw [← this, ← ConcreteCategory.comp_apply, IsIso.hom_inv_id, ModuleCat.id_apply]
+  -- Glue along the complements `Kₜ` of the collars, where `Hₙ(X, ∂X) ⟶ Hₙ(X, X ∖ Kₜ)` is an
+  -- isomorphism and classes are determined by their local images.
+  exact hc.existsUnique_forall_eq_of_compl_collarPart hιf
+    (fun x ↦ localHomologyRestriction R (singleton_subset_iff.2 (mem_range_self x)) n)
+    (fun t ht ↦ localHomologyRestriction R (hc.compl_collarPart_subset_range hιf ht) n)
+    (fun t x hx ↦ localHomologyRestriction R (singleton_subset_iff.2 hx) n)
+    (fun t ht x hx γ ↦ localHomologyRestriction_comp_apply ..)
+    (fun t ht ↦ by
+      have := hc.isIso_localHomologyRestriction_compl_collarPart R hιf ht n
+      exact ConcreteCategory.bijective_of_isIso _)
+    (fun t ht _ _ h ↦ localHomology_ext_of_isOpenEmbedding R hn hι
+      (hc.isOpen_collarPart t).isClosed_compl (hc.compl_collarPart_subset_range hιf ht)
+      (hc.isCompact_preimage_compl_collarPart hι.isInducing hιf ht) h)
+    _ fun t ht ↦ exists_localHomologyRestriction_compl_collarPart_eq R hn hι hιf hc α hα ht
 
 section SubsingletonUnits
 
