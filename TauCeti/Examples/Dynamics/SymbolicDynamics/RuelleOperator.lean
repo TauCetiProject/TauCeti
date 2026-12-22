@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.RuelleOperator
 public import TauCeti.Examples.Dynamics.Entropy.FiniteType
-import TauCeti.Examples.LinearAlgebra.Matrix.Irreducible.Period
+import all TauCeti.Examples.LinearAlgebra.Matrix.Irreducible.Period
 
 /-!
 # Worked examples: the Ruelle operator
@@ -66,8 +66,8 @@ theorem sftWeightMatrix_goldenMean_mulVec :
 its square `!![2, 1; 1, 1]` is entrywise positive. -/
 theorem isPrimitive_sftWeightMatrix_goldenMean (p : Fin 2 → Fin 2 → ℝ) :
     (sftWeightMatrix goldenMean p).IsPrimitive := by
-  rw [isPrimitive_sftWeightMatrix_iff, sftTransitionMatrix_goldenMean, ← PeriodExamples.fib_def]
-  exact PeriodExamples.isPrimitive_fib
+  rw [isPrimitive_sftWeightMatrix_iff, sftTransitionMatrix_goldenMean]
+  simpa only [PeriodExamples.fib] using PeriodExamples.isPrimitive_fib
 
 /-- On the golden-mean shift with zero potential, `x ↦ u (x 0)` with `u = (φ, 1)` is an
 eigenfunction of the Ruelle operator, with eigenvalue the golden ratio. -/

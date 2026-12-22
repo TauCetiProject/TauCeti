@@ -13,6 +13,7 @@ public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Ordered
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.LinearAlgebra.Matrix.Irreducible.PositiveEntries
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Convergence
 
 /-!
@@ -429,18 +430,10 @@ omit [TopologicalSpace α] [DiscreteTopology α] in
 /-- A weight matrix is primitive exactly when the transition matrix is: both have the same
 positive entries. -/
 theorem isPrimitive_sftWeightMatrix_iff {p : α → α → ℝ} :
-    (sftWeightMatrix A p).IsPrimitive ↔ (sftTransitionMatrix ℝ A).IsPrimitive := by
-  have hq : (sftWeightMatrix A p).toQuiver = (sftTransitionMatrix ℝ A).toQuiver := by
-    have h (i j : α) : (0 < sftWeightMatrix A p i j) = (0 < sftTransitionMatrix ℝ A i j) := by
-      rw [sftWeightMatrix_pos_iff, sftTransitionMatrix_apply]
-      split_ifs with h <;> simp [h]
-    simp only [Matrix.toQuiver, h]
-  have hpow (k : ℕ) (i j : α) :
-      0 < (sftWeightMatrix A p ^ k) i j ↔ 0 < (sftTransitionMatrix ℝ A ^ k) i j := by
-    rw [Matrix.pow_apply_pos_iff_nonempty_path (sftWeightMatrix_nonneg p),
-      Matrix.pow_apply_pos_iff_nonempty_path (sftTransitionMatrix_nonneg A), hq]
-  simp only [Matrix.isPrimitive_iff, sftWeightMatrix_nonneg, sftTransitionMatrix_nonneg, hpow,
-    implies_true, true_and]
+    (sftWeightMatrix A p).IsPrimitive ↔ (sftTransitionMatrix ℝ A).IsPrimitive :=
+  Matrix.isPrimitive_congr (sftWeightMatrix_nonneg p) (sftTransitionMatrix_nonneg A) fun i j ↦ by
+    rw [sftWeightMatrix_pos_iff, sftTransitionMatrix_apply]
+    split_ifs with h <;> simp [h]
 
 /-- The iterates of the Ruelle operator of a potential depending on two coordinates act on functions
 of the first coordinate through the powers of the weight matrix. -/

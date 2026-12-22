@@ -66,10 +66,6 @@ theorem not_isPrimitive_swap : ¬swap.IsPrimitive := by
 def fib : Matrix (Fin 2) (Fin 2) ℝ :=
   !![1, 1; 1, 0]
 
-/-- The matrix `fib` is `[[1, 1], [1, 0]]`. -/
-theorem fib_def : fib = !![1, 1; 1, 0] :=
-  (rfl)
-
 /-- The matrix `[[1, 1], [1, 0]]` is primitive, its square `[[2, 1], [1, 1]]` being positive. -/
 theorem isPrimitive_fib : fib.IsPrimitive := by
   refine ⟨fun i j ↦ ?_, 2, two_pos, fun i j ↦ ?_⟩ <;>
