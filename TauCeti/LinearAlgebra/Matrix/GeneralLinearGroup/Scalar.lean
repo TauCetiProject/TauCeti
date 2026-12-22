@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
 # Multiplying by a scalar element of the general linear group
@@ -14,7 +15,8 @@ Multiplying an element of `GL n R` by the scalar matrix `Matrix.GeneralLinearGro
 a unit `u` scales its underlying matrix by `u`: on the left over any semiring, and on the right
 over a commutative semiring. Consequently it rescales the congruate `g M gᵀ` of a matrix `M` by `u²`
 (`Matrix.GeneralLinearGroup.coe_scalar_mul_mul_mul_transpose`). The scalar matrix of a unit
-squaring to one is an involution.
+squaring to one is an involution. As a linear automorphism of `n → R`, the scalar matrix of `u`
+is scalar multiplication by `u` (`Matrix.GeneralLinearGroup.generalLinearEquiv_toLin_scalar`).
 -/
 
 public section
@@ -52,5 +54,15 @@ theorem coe_scalar_mul_mul_mul_transpose [CommSemiring R] (u : Rˣ) (g : GL n R)
       (u : R) ^ 2 • ((g : Matrix n n R) * M * (g : Matrix n n R)ᵀ) := by
   rw [coe_scalar_mul, transpose_smul, Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul,
     smul_smul, sq]
+
+/-- The linear automorphism of `n → R` given by the scalar matrix of a unit `u` is scalar
+multiplication by `u`. -/
+@[simp]
+theorem generalLinearEquiv_toLin_scalar [CommRing R] (u : Rˣ) :
+    LinearMap.GeneralLinearGroup.generalLinearEquiv R (n → R) (toLin (scalar n u)) =
+      LinearEquiv.smulOfUnit u := by
+  ext v i
+  simp [coe_scalar, Matrix.scalar, Matrix.mulVec_diagonal, LinearEquiv.smulOfUnit,
+    Units.smul_def]
 
 end Matrix.GeneralLinearGroup

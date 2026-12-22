@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.Basi
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.Topology.Algebra.ConstMulAction
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Rescaling
 
 /-!
 # Linear actions on the projective spectrum of a symmetric algebra
@@ -24,6 +25,8 @@ identity.
 Applying the linear construction to inverse equivalences gives a homomorphism into scheme
 automorphisms and hence, for any linear group action, an action by continuous translations.
 These are the translations used in studying projective orbits and homogeneous spaces.
+A unit scalar acts trivially, as a scheme automorphism and not merely on points
+(`Proj.symmetricAlgebraAut_smulOfUnit`).
 
 The convention here is `Proj(Sym M)`: `M` is the module of linear homogeneous coordinates.
 For the projective space of lines in a finite locally free module `V`, take `M = V∨`
@@ -188,6 +191,30 @@ with the structure morphism `TauCeti.SymmetricAlgebra.projToSpec`. -/
 theorem symmetricAlgebraAut_hom_projToSpec (e : M ≃ₗ[R] M) :
     (symmetricAlgebraAut R e).asIso.hom ≫ projToSpec R M = projToSpec R M := by
   rw [symmetricAlgebraAut_apply, symmetricAlgebraMapIso_hom_projToSpec]
+
+/-- A unit scalar induces the identity projective scheme isomorphism. -/
+@[simp]
+theorem symmetricAlgebraMapIso_smulOfUnit (c : Rˣ) :
+    symmetricAlgebraMapIso R (LinearEquiv.smulOfUnit (M := M) c) = Iso.refl _ := by
+  apply Iso.ext
+  rw [symmetricAlgebraMapIso_hom, Iso.refl_hom, ← map_id (𝒜 := homogeneousSubmodule R M)]
+  symm
+  apply map_eq_of_rescaling _ _ (algebraMap R (_root_.SymmetricAlgebra R M) c)
+  intro n a ha
+  simpa only [_root_.SymmetricAlgebra.gradedMap_apply, GradedRingHom.id_apply,
+    AlgHom.id_apply] using
+    AlgHom.apply_eq_pow_mul_of_forall_ι_eq (AlgHom.id R _)
+    (_root_.SymmetricAlgebra.map R (LinearEquiv.smulOfUnit (M := M) c).toLinearMap)
+    (algebraMap R _ c) (fun m ↦ by
+      simp [LinearEquiv.smulOfUnit, Units.smul_def, Algebra.smul_def]) ha
+
+/-- Scalar linear automorphisms lie in the kernel of the projective scheme action. -/
+@[simp]
+theorem symmetricAlgebraAut_smulOfUnit (c : Rˣ) :
+    symmetricAlgebraAut R (LinearEquiv.smulOfUnit (M := M) c) = 1 := by
+  apply Aut.ext
+  simp only [symmetricAlgebraAut_apply, symmetricAlgebraMapIso_symm,
+    symmetricAlgebraMapIso_smulOfUnit, Iso.refl_symm, Aut.one_asIso]
 
 variable {G : Type v} [Monoid G]
 
