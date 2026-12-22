@@ -18,6 +18,8 @@ import TauCeti.MeasureTheory.Integral.LayerCake
 import Mathlib.MeasureTheory.Measure.Haar.Unique
 -- Proof-only: the dilation law `MeasureTheory.Measure.lintegral_comp_inv_smul`.
 import TauCeti.MeasureTheory.Integral.Dilation
+-- Proof-only: `AntitoneOn.comp_sup_right` for clamping `ρ` at `0`.
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Radially decreasing kernels and the maximal function
@@ -178,8 +180,7 @@ theorem lintegral_mul_le_lintegral_mul_maximalFunction {ρ : ℝ → ℝ≥0∞}
   set Φ : X → ℝ≥0∞ := fun y => ρ (dist y x)
   -- `ρ (max s 0)` is antitone on all of `ℝ`, which gives the measurability of `Φ`.
   have hΦ : Measurable Φ := by
-    have hanti : Antitone fun s : ℝ => ρ (max s 0) := fun a b hab =>
-      hρ (le_max_right a 0) (le_max_right b 0) (max_le_max_right 0 hab)
+    have hanti : Antitone fun s : ℝ => ρ (max s 0) := hρ.comp_sup_right
     have hd : Continuous fun y => dist y x := continuous_id.dist continuous_const
     have hcomp : Φ = (fun s : ℝ => ρ (max s 0)) ∘ fun y => dist y x := by
       ext y

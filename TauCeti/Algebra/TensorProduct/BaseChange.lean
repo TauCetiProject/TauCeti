@@ -722,6 +722,30 @@ theorem _root_.Algebra.TensorProduct.rightMulSemiringAction_smul_eq_baseChangeAu
     (σ : L ≃ₐ[K] L) (z : A ⊗[K] L) : σ • z = baseChangeAutHom A L σ z :=
   (rfl)
 
+/-- The right inclusion intertwines an automorphism and its base change. -/
+theorem _root_.AlgEquiv.includeRightRingHom_comp_eq_baseChangeAutHom_comp
+    (σ : L ≃ₐ[K] L) (A : Type*) [CommSemiring A] [Algebra K A] :
+    (Algebra.TensorProduct.includeRightRingHom (R := K) (A := A) (B := L)).comp
+      σ.toRingEquiv.toRingHom =
+      (baseChangeAutHom A L σ).toRingEquiv.toRingHom.comp
+        (Algebra.TensorProduct.includeRightRingHom (R := K) (A := A) (B := L)) := by
+  ext x
+  simp only [RingHom.comp_apply, Algebra.TensorProduct.includeRightRingHom_apply,
+    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, baseChangeAutHom_tmul]
+
+/-- Tensoring an algebra map on the left factor intertwines the base-changed automorphisms. -/
+theorem _root_.AlgEquiv.rTensor_toRingHom_comp_baseChangeAutHom (σ : L ≃ₐ[K] L)
+    {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra K R] [Algebra K S] (f : R →ₐ[K] S) :
+    (Algebra.TensorProduct.rTensor L f).toRingHom.comp
+        (baseChangeAutHom R L σ).toRingEquiv.toRingHom =
+      (baseChangeAutHom S L σ).toRingEquiv.toRingHom.comp
+        (Algebra.TensorProduct.rTensor L f).toRingHom := by
+  apply Algebra.TensorProduct.ringHom_ext <;>
+    ext x <;>
+    simp [RingHom.comp_apply, Algebra.TensorProduct.rTensor,
+      Algebra.TensorProduct.includeLeftRingHom_apply, Algebra.TensorProduct.includeRight_apply,
+      baseChangeAutHom_tmul]
+
 end AutHom
 
 end TauCeti.Algebra.TensorProduct

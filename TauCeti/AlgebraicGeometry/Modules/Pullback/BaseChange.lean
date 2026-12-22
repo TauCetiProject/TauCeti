@@ -1361,6 +1361,21 @@ theorem extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply (
   rw [Equiv.apply_symm_apply]
   exact sectionsPullbackApp_hom_apply C M W.unop m
 
+/-- The scalar extension of the pullback of sections sends a unit tensor to the pulled-back
+section. -/
+@[simp↓]
+theorem sectionsPullbackExtend_app_oneTmul (M : X.Modules) (W : X.Opensᵒᵖ)
+    (m : Γ(M, W.unop)) :
+    (sectionsPullbackExtend C M).app W
+      (ModuleCat.ExtendScalars.oneTmul (algebraMap R R') _ m) =
+        g.pullbackSections M W.unop m := by
+  exact (congrArg (fun x ↦ (sectionsPullbackExtend C M).app W x)
+    (ModuleCat.ExtendScalars.oneTmul_apply (algebraMap R R')
+      (((sectionsBasePresheafFunctor R).obj M).obj W) m)).trans <|
+    (ModuleCat.extendRestrictScalarsAdj_homEquiv_apply ((sectionsPullbackExtend C M).app W)
+      m).symm.trans
+      (extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply C M W m)
+
 /-- On an affine open, sections of `g^* M` are the base change of sections of `M`, so the
 adjoint of the pullback of sections is an isomorphism. -/
 theorem isIso_sectionsPullbackExtend_app (M : X.Modules) [M.IsQuasicoherent] {W : X.Opens}

@@ -25,9 +25,10 @@ epimorphism in each degree, and that the canonical truncation `K.truncGE a` keep
 of `K`. It describes the canonical truncation `τ_{≤ n} K` of a complex strictly bounded below by
 `n`, and the cokernel sequence `K.shortComplexTruncLE n` of the inclusion `K.truncLE n ⟶ K`: the
 inclusion is a quasi-isomorphism when `K` is exact in degrees `> n`, and the cokernel is exact in
-degrees at most `n` and keeps the strict bounds of `K`. The canonical maps between lower
-truncations at different bounds are `CochainComplex.truncGETransition`. In the lowest degree `n`
-of a complex strictly bounded below by `n`, the cohomology is the kernel of the differential.
+degrees at most `n` and keeps the strict bounds of `K`. We also construct the canonical maps
+between lower truncations and between upper truncations at different bounds. In the lowest
+degree `n` of a complex strictly bounded below by `n`, the cohomology is the kernel of the
+differential.
 
 ## Main results
 
@@ -53,6 +54,8 @@ of a complex strictly bounded below by `n`, the cohomology is the kernel of the 
   quasi-isomorphism when `K` is exact in degrees `> n`, and its cokernel keeps the strict upper
   bounds of `K`.
 * `CochainComplex.truncGETransition`: canonical maps between lower truncations at different bounds.
+* `CochainComplex.truncLETransition` is the inclusion of upper truncations, dual to
+  `CochainComplex.truncGETransition`.
 * `CochainComplex.homologyIsoKernel`: the cohomology of a complex strictly bounded below by `n`
   in degree `n` is the kernel of its differential out of degree `n`.
 -/
@@ -297,5 +300,62 @@ lemma truncGETransition_naturality {L : CochainComplex A ℤ} [∀ i, L.HasHomol
     πTruncGE_naturality, πTruncGE_truncGETransition]
 
 end TruncGETransition
+
+section TruncLETransition
+
+variable {C : Type*} [Category* C] [HasZeroMorphisms C] [HasZeroObject C]
+  (K : CochainComplex C ℤ) [∀ i, K.HasHomology i]
+
+instance (a : ℤ) : Mono (K.ιTruncLE a) :=
+  inferInstanceAs (Mono (HomologicalComplex.ιTruncLE K (ComplexShape.embeddingUpIntLE a)))
+
+/-- The inclusion of canonical truncations for two ordered upper bounds. -/
+noncomputable def truncLETransition (a b : ℤ) (hab : a ≤ b) : K.truncLE a ⟶ K.truncLE b :=
+  have : (K.truncLE a).IsStrictlyLE b := (K.truncLE a).isStrictlyLE_of_le a b hab
+  inv ((K.truncLE a).ιTruncLE b) ≫ truncLEMap (K.ιTruncLE a) b
+
+/-- The transition is characterized by compatibility with the inclusions into `K`. -/
+@[reassoc (attr := simp)]
+lemma truncLETransition_ιTruncLE (a b : ℤ) (hab : a ≤ b) :
+    K.truncLETransition a b hab ≫ K.ιTruncLE b = K.ιTruncLE a := by
+  have : (K.truncLE a).IsStrictlyLE b := (K.truncLE a).isStrictlyLE_of_le a b hab
+  rw [truncLETransition, Category.assoc, ιTruncLE_naturality, IsIso.inv_hom_id_assoc]
+
+instance (a b : ℤ) (hab : a ≤ b) : Mono (K.truncLETransition a b hab) :=
+  mono_of_mono_fac (K.truncLETransition_ιTruncLE a b hab)
+
+/-- The transition at equal bounds is the identity. -/
+@[simp]
+lemma truncLETransition_self (a : ℤ) : K.truncLETransition a a le_rfl = 𝟙 _ := by
+  simp [← cancel_mono (K.ιTruncLE a)]
+
+/-- Successive inclusions of truncations compose to the direct inclusion. -/
+@[reassoc (attr := simp)]
+lemma truncLETransition_comp (a b d : ℤ) (hab : a ≤ b) (hbd : b ≤ d) :
+    K.truncLETransition a b hab ≫ K.truncLETransition b d hbd =
+      K.truncLETransition a d (hab.trans hbd) := by
+  simp [← cancel_mono (K.ιTruncLE d)]
+
+/-- Every cochain map preserves the canonical filtration. -/
+@[reassoc]
+lemma truncLETransition_naturality {L : CochainComplex C ℤ} [∀ i, L.HasHomology i]
+    (f : K ⟶ L) (a b : ℤ) (hab : a ≤ b) :
+    K.truncLETransition a b hab ≫ truncLEMap f b =
+      truncLEMap f a ≫ L.truncLETransition a b hab := by
+  simp [← cancel_mono (L.ιTruncLE b)]
+
+/-- Truncating the inclusion `τ≤b K ⟶ K` at an earlier degree gives an isomorphism.
+Thus the earlier stage can also be formed inside the later stage. -/
+lemma isIso_truncLEMap_ιTruncLE (a b : ℤ) (hab : a ≤ b) :
+    IsIso (truncLEMap (K.ιTruncLE b) a) := by
+  let g := inv ((K.truncLE a).ιTruncLE a) ≫ truncLEMap (K.truncLETransition a b hab) a
+  have hg : g ≫ (K.truncLE b).ιTruncLE a = K.truncLETransition a b hab := by
+    simp [g]
+  refine ⟨g, ?_, ?_⟩
+  · rw [← cancel_mono ((K.truncLE b).ιTruncLE a), ← cancel_mono (K.ιTruncLE b)]
+    simp [hg]
+  · simp [← cancel_mono (K.ιTruncLE a), ← Category.assoc g, hg]
+
+end TruncLETransition
 
 end CochainComplex

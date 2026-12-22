@@ -254,6 +254,23 @@ theorem qPochhammer_self_mul_inv_eq_gaussianBinomial (t : R) {n k : ℕ} (h : k 
   simpa only [Units.mul_inv_eq_iff_eq_mul, Units.val_mul, hu, hv, mul_assoc] using
     (gaussianBinomial_mul_qPochhammer_mul_qPochhammer t h).symm
 
+/-- Compare the products counting independent tuples in successive dimensions at a fixed
+tuple length. The identity also holds for `r > n`, when both sides vanish. -/
+theorem prod_pow_succ_sub_pow_mul_pow_sub_one (q : R) (n r : ℕ) :
+    (∏ i ∈ range r, (q ^ (n + 1) - q ^ i)) * (q ^ (n + 1 - r) - 1) =
+      (∏ i ∈ range r, (q ^ n - q ^ i)) * (q ^ (n + 1) - 1) := by
+  suffices h : ∀ k : ℕ, (q ^ (n + 1) - q ^ k) * (q ^ (n + 1 - (k + 1)) - 1) =
+      (q ^ n - q ^ k) * (q ^ (n + 1 - k) - 1) by
+    simpa only [zero_add, Nat.sub_zero] using prod_range_mul_eq_prod_range_mul
+      (a := fun k ↦ q ^ (n + 1) - q ^ k) (b := fun k ↦ q ^ n - q ^ k)
+      (t := fun k ↦ q ^ (n + 1 - k) - 1) h 0 r
+  intro k
+  rcases le_or_gt k n with hk | hk
+  · rw [Nat.succ_sub_succ_eq_sub, ← pow_mul_pow_sub q (Nat.le_succ_of_le hk),
+      ← pow_mul_pow_sub q hk]
+    ring
+  · simp [Nat.sub_eq_zero_of_le hk, Nat.sub_eq_zero_of_le hk.le]
+
 /-- The subspace-counting form of the product formula
 `[n k]_t ∏_{i<k} (t^k - t^i) = ∏_{i<k} (t^n - t^i)`; for `k > n` both sides vanish. At the
 cardinality `t = q` of a finite field the products count the linearly independent `k`-tuples in

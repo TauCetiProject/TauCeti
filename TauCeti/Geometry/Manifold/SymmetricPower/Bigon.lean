@@ -8,15 +8,13 @@ module
 public import TauCeti.Analysis.Complex.Conformal.Jordan.Strip
 public import TauCeti.Data.Sym.Pi
 public import TauCeti.Geometry.Manifold.SymmetricPower.BasepointIntersection.Cons
+public import TauCeti.Geometry.Manifold.SymmetricPower.ConstantCoordinates
 public import TauCeti.Geometry.Manifold.SymmetricPower.Quotient
 import Mathlib.Analysis.Complex.OpenMapping
 import TauCeti.Analysis.Complex.Conformal.Strip.Automorphism
 import TauCeti.Analysis.Complex.Conformal.Strip.Basic
 import TauCeti.Analysis.Complex.PlaneSeparation.Inside
-import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Count
-import TauCeti.Geometry.Manifold.SymmetricPower.ElementarySymmetric
 import TauCeti.Geometry.Manifold.SymmetricPower.Incidence
-import TauCeti.Geometry.Manifold.SymmetricPower.Strip
 
 /-!
 # The holomorphic disc of a bigon in a symmetric power
@@ -72,15 +70,10 @@ lines on `Sym.pi Tα` and `Sym.pi Tβ` for families of sets whose union has empt
 limits `x ::ₛ s` and `y ::ₛ s` at its ends. Suppose `n_p(v) = 0` for every point
 `p` outside `s` and outside a closed set `K`, such as the closure of `Ω`, which contains `x` but no
 point of `s`. Then `v t = g t ::ₛ s` on the closed strip
-(`TauCeti.exists_eqOn_cons_of_basepointIntersectionNumber_eq_zero`). Read the points of `v t` as
-the roots of the monic polynomial `P_t = ∏_{w ∈ v t} (X - w)`, whose coefficients are holomorphic
-in `t`. For a point `q ≠ y` outside `K`, `s` and the sets `Tα i`, `Tβ i`, the function `t ↦ P_t(q)`
-does not vanish near the ends or on the boundary lines, so it has finitely many zeros on the open
-strip, each counted in `n_q(v) = 0`: it has none. Every point outside `K` and `s` is a limit of
-such points `q`, so by Hurwitz's theorem `P_t` does not vanish there either. Hence the points of
-`v t` lie in `K` or in `s`. The number of them at a point of `s`, counted with multiplicity, is
-then constant in `t` by the continuity of roots, and is read off from `x ::ₛ s` at the negative
-end.
+(`TauCeti.exists_eqOn_cons_of_basepointIntersectionNumber_eq_zero`). This is the case of one
+moving point of `TauCeti.exists_eqOn_append_of_basepointIntersectionNumber_eq_zero`, proved by
+Hurwitz's theorem and the continuity of roots; the moving point `g t` is the single point of the
+moving part, minus the coefficient of its monic polynomial, so it is holomorphic.
 
 Combining the two, the holomorphic disc of an empty bigon is unique up to translation among all
 holomorphic strips in `Sym^(n + 1) ℂ` with its ends, its boundary conditions and its domain,
@@ -118,7 +111,6 @@ basepoint intersection number only depends on the values of `v` on the open stri
   three-manifolds*, Ann. of Math. **159** (2004), 1027–1158, §2.
 * S. Sarkar and J. Wang, *An algorithmic way to compute Heegaard Floer homologies*,
   Ann. of Math. **171** (2010), 1213–1236, §3.
-* L. Ahlfors, *Complex Analysis*, Ch. 5 (Hurwitz's theorem).
 -/
 
 public section
@@ -399,104 +391,31 @@ section Constant
 
 variable {n : ℕ} {v : ℂ → Sym ℂ (n + 1)}
 
-/-- Under the hypotheses of `TauCeti.exists_eqOn_cons_of_basepointIntersectionNumber_eq_zero`,
-each tuple `v z` on the open strip consists of points of `K` and of `s`: a point outside them lies
-in the open set `(K ∪ s)ᶜ`, on which `v` has multiplicity zero, and outside the tuple `x ::ₛ s` at
-the negative end, so `TauCeti.notMem_of_mem_closure_of_forall_basepointIntersectionNumber_eq_zero`
-applies. -/
-private theorem mem_or_mem_of_basepointIntersectionNumber_eq_zero {K : Set ℂ} (hK : IsClosed K)
-    {s : Sym ℂ n} {Tα Tβ : Fin (n + 1) → Set ℂ} (hT : interior ((⋃ i, Tα i) ∪ ⋃ i, Tβ i) = ∅)
-    (hvc : ContinuousOn v {z | z.im ∈ Icc 0 1})
-    (hvd : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := n + 1)
-      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin (n + 1) → ℂ) v {z | z.im ∈ Ioo 0 1})
-    (hvα : MapsTo v {z | z.im = 0} (Sym.pi Tα)) (hvβ : MapsTo v {z | z.im = 1} (Sym.pi Tβ))
-    {x y : ℂ} (hx : x ∈ K)
-    (hvx : Tendsto v (comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 (x ::ₛ s)))
-    (hvy : Tendsto v (comap re atTop ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 (y ::ₛ s)))
-    (hdom : ∀ p ∉ K, p ∉ s → basepointIntersectionNumber p v {z | z.im ∈ Ioo 0 1} = 0)
-    {z₀ : ℂ} (hz₀ : z₀ ∈ {z : ℂ | z.im ∈ Ioo 0 1}) {p₀ : ℂ} (hp₀ : p₀ ∈ v z₀) :
-    p₀ ∈ K ∨ p₀ ∈ s := by
-  by_contra hcon
-  obtain ⟨hp₀K, hp₀s⟩ := not_or.1 hcon
-  have hO : IsOpen (K ∪ {p | p ∈ s})ᶜ :=
-    (hK.union (Multiset.finite_toSet (s : Multiset ℂ)).isClosed).isOpen_compl
-  refine notMem_of_mem_closure_of_forall_basepointIntersectionNumber_eq_zero hT hvc hvd hvα hvβ
-    hvx hvy hO (fun p hp => hdom p (fun h => hp (.inl h)) fun h => hp (.inr h))
-    (subset_closure fun h => h.elim hp₀K hp₀s) (.inl fun h => ?_) hz₀ hp₀
-  exact (Sym.mem_cons.1 h).elim (fun h => hp₀K (h ▸ hx)) hp₀s
-
-/-- If each tuple `v z` on the open strip consists of points of a closed set `K` and of `s`, with
-`s` outside `K`, and `v` tends to `x ::ₛ s` at the negative end for some `x ∈ K`, then `v z`
-contains each point `q` of `s` exactly as often as `s` does. The number of points of `v z` at `q`,
-counted with multiplicity, is locally constant in `z`, as the other points of `v z` stay in a
-closed set away from `q`, and near the negative end it is that of `x ::ₛ s`. -/
-private theorem count_eq_of_forall_mem_or_mem {K : Set ℂ} (hK : IsClosed K) {s : Sym ℂ n}
-    (hsK : ∀ p ∈ s, p ∉ K) (hvc : ContinuousOn v {z | z.im ∈ Icc 0 1}) {x : ℂ} (hx : x ∈ K)
-    (hvx : Tendsto v (comap re atBot ⊓ 𝓟 {z | z.im ∈ Icc 0 1}) (𝓝 (x ::ₛ s)))
-    (hroots : ∀ z ∈ {z : ℂ | z.im ∈ Ioo 0 1}, ∀ w ∈ v z, w ∈ K ∨ w ∈ s) {q : ℂ} (hq : q ∈ s)
-    {z : ℂ} (hz : z ∈ {z : ℂ | z.im ∈ Ioo 0 1}) :
-    (v z : Multiset ℂ).count q = (s : Multiset ℂ).count q := by
-  classical
-  set S := {z : ℂ | z.im ∈ Ioo 0 1}
-  -- The tuples of the open strip, with the tuple at its negative end, form a connected set.
-  set P := insert (x ::ₛ s) (v '' S)
-  have hP : IsPreconnected P := by
-    have hS : IsPreconnected (v '' S) :=
-      ((convex_Ioo (0 : ℝ) 1).linear_preimage Complex.imLm).isPreconnected.image v
-        (hvc.mono fun t ht => Ioo_subset_Icc_self ht)
-    refine hS.subset_closure (subset_insert _ _) (insert_subset_iff.2 ⟨?_, subset_closure⟩)
-    refine mem_closure_iff_nhds.2 fun N hN => ?_
-    obtain ⟨t, ht, htN⟩ := exists_mem_strip_of_eventually (hvx hN)
-    exact ⟨v t, htN, mem_image_of_mem v ht⟩
-  -- Their points lie in `{q}` or in the closed set `K ∪ (s \ {q})`, which does not contain `q`.
-  set V : Set ℂ := K ∪ ({p | p ∈ s} \ {q})
-  have hV : IsClosed V := hK.union (Multiset.finite_toSet (s : Multiset ℂ)).sdiff.isClosed
-  have hUV : SeparatedNhds {q} V := normal_separation isClosed_singleton hV
-    (disjoint_singleton_left.2 fun h => h.elim (hsK q hq) fun h => h.2 rfl)
-  have hroots' : ∀ m ∈ P, ∀ w ∈ (Sym.toMonic m : Polynomial ℂ).roots, w ∈ {q} ∪ V := by
-    rintro m hm w hw
-    rw [Sym.roots_toMonic, Sym.mem_coe] at hw
-    have hKs : w ∈ K ∨ w ∈ s := by
-      rcases hm with rfl | ⟨t, ht, rfl⟩
-      · exact (Sym.mem_cons.1 hw).imp (fun h : w = x => h ▸ hx) id
-      · exact hroots t ht w hw
-    by_cases hwq : w = q
-    · exact .inl hwq
-    · exact .inr (hKs.imp id fun hws => ⟨hws, hwq⟩)
-  have h := Polynomial.countP_roots_eq_of_isPreconnected
-    (F := fun m : Sym ℂ (n + 1) => (Sym.toMonic m : Polynomial ℂ)) hP (n := n + 1)
-    (fun _ _ i hi => ((continuous_const.mul (Sym.continuous_esymm (n + 1 - i))).congr
-      fun m' => (Sym.coeff_toMonic m' hi).symm).continuousAt)
-    (fun _ _ => .of_forall fun m' => by
-      rw [Polynomial.degree_eq_natDegree (Sym.monic_toMonic m').ne_zero, Sym.natDegree_toMonic])
-    hUV hroots' (mem_insert_of_mem _ (mem_image_of_mem v hz)) (mem_insert _ _)
-  have hcount (m : Multiset ℂ) : m.countP (· ∈ ({q} : Set ℂ)) = m.count q := by
-    rw [Multiset.count_eq_card_filter_eq, Multiset.countP_eq_card_filter]
-    exact congrArg _ (Multiset.filter_congr fun w _ => by simp [eq_comm])
-  simp only [Sym.roots_toMonic, Sym.coe_cons] at h
-  rw [← hcount, ← hcount, h,
-    Multiset.countP_cons_of_neg _ fun h => hsK q hq (by rwa [← mem_singleton_iff.1 h])]
-
-/-- An unordered `(n + 1)`-tuple `m` of points of `ℂ` which contains each point of the `n`-tuple
-`s` exactly as often as `s` does, and otherwise only points of a set `K`, is `w ::ₛ s` for the point
-`w = ∑ m - ∑ s`, which lies in `K`. -/
-private theorem eq_cons_and_mem_of_count_eq {K : Set ℂ} {s : Sym ℂ n} {m : Sym ℂ (n + 1)}
-    (hm : ∀ w ∈ m, w ∈ K ∨ w ∈ s)
-    (hcount : ∀ q ∈ s, (m : Multiset ℂ).count q = (s : Multiset ℂ).count q) :
-    m = ((m : Multiset ℂ).sum - (s : Multiset ℂ).sum) ::ₛ s ∧
-      (m : Multiset ℂ).sum - (s : Multiset ℂ).sum ∈ K := by
-  have hle : (s : Multiset ℂ) ≤ m := Multiset.le_iff_count.2 fun a => by
-    by_cases ha : a ∈ s
-    · exact (hcount a ha).ge
-    · simp [Multiset.count_eq_zero_of_notMem (Sym.mem_coe.not.2 ha)]
-  obtain ⟨w, rfl⟩ := Sym.exists_eq_cons_of_coe_le hle
-  have hw : ((w ::ₛ s : Sym ℂ (n + 1)) : Multiset ℂ).sum - (s : Multiset ℂ).sum = w := by
-    rw [Sym.coe_cons, Multiset.sum_cons, add_sub_cancel_right]
-  rw [hw]
-  refine ⟨rfl, (hm w (Sym.mem_cons_self w s)).resolve_right fun hws => ?_⟩
-  have h := hcount w hws
-  rw [Sym.coe_cons, Multiset.count_cons_self] at h
-  omega
+/-- With one moving point, a strip `v = s.append w` with `w` a strip in `Sym ℂ 1` is
+`t ↦ g t ::ₛ s` for the single point `g t` of `w t`, which is continuous and holomorphic where
+`w` is: it is minus the coefficient of the monic polynomial of `w t`. -/
+private theorem eqOn_cons_oneEquiv_symm_of_eqOn_append {s : Sym ℂ n} {w : ℂ → Sym ℂ 1}
+    (hwc : ContinuousOn w {z | z.im ∈ Icc 0 1})
+    (hwd : letI := symChartedSpace (K := ℂ) (α := ℂ) (n := 1)
+      MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ, Fin 1 → ℂ) w {z | z.im ∈ Ioo 0 1})
+    (hvw : EqOn v (fun t => s.append (w t)) {z | z.im ∈ Icc 0 1}) :
+    ContinuousOn (fun z => Sym.oneEquiv.symm (w z)) {z | z.im ∈ Icc 0 1} ∧
+      DifferentiableOn ℂ (fun z => Sym.oneEquiv.symm (w z)) {z | z.im ∈ Ioo 0 1} ∧
+      (∀ z, Sym.oneEquiv.symm (w z) ∈ w z) ∧
+      EqOn v (fun t => Sym.oneEquiv.symm (w t) ::ₛ s) {z | z.im ∈ Icc 0 1} := by
+  set g : ℂ → ℂ := fun z => Sym.oneEquiv.symm (w z)
+  have hwg (z : ℂ) : w z = Sym.oneEquiv (g z) := (Sym.oneEquiv.apply_symm_apply (w z)).symm
+  refine ⟨(Sym.oneHomeomorph.symm.continuous.comp_continuousOn hwc).congr fun z _ =>
+    (Sym.oneHomeomorph_symm_apply (w z)).symm, ?_, fun z => ?_, fun z hz => ?_⟩
+  · have hc := Sym.mdifferentiableOn_iff_differentiableOn_coeffEquiv.1 hwd
+    refine (differentiableOn_pi.1 hc (Fin.last 0)).neg.congr fun z _ => ?_
+    simp only [Pi.neg_apply, Sym.coeffEquiv_apply_last, neg_neg, hwg z, Sym.oneEquiv_apply,
+      Sym.coe_mk, Multiset.sum_singleton]
+  · rw [hwg z]
+    exact Sym.mem_oneEquiv.2 rfl
+  · rw [hvw hz]
+    dsimp only
+    rw [Sym.cons_eq_append_oneEquiv, ← hwg z]
 
 /-- **A holomorphic strip with domain off its constant coordinates keeps them fixed.** Let `K` be
 a closed subset of `ℂ`, such as the closure of a bigon, `s` an unordered `n`-tuple of points
@@ -521,32 +440,14 @@ theorem exists_eqOn_cons_of_basepointIntersectionNumber_eq_zero {K : Set ℂ} (h
     ∃ g : ℂ → ℂ, ContinuousOn g {z | z.im ∈ Icc 0 1} ∧
       DifferentiableOn ℂ g {z | z.im ∈ Ioo 0 1} ∧ MapsTo g {z | z.im ∈ Ioo 0 1} K ∧
       EqOn v (fun t => g t ::ₛ s) {z | z.im ∈ Icc 0 1} := by
-  let := symChartedSpace (K := ℂ) (α := ℂ) (n := n + 1)
-  have hroots (z) (hz : z ∈ {z : ℂ | z.im ∈ Ioo 0 1}) (w) (hw : w ∈ v z) :=
-    mem_or_mem_of_basepointIntersectionNumber_eq_zero hK hT hvc hvd hvα hvβ hx hvx hvy hdom hz hw
-  -- The moving point is the sum of the points of `v z` minus that of `s`.
-  set g : ℂ → ℂ := fun z => (v z : Multiset ℂ).sum - (s : Multiset ℂ).sum
-  have hcons : ∀ z ∈ {z : ℂ | z.im ∈ Ioo 0 1}, v z = g z ::ₛ s ∧ g z ∈ K := fun z hz =>
-    eq_cons_and_mem_of_count_eq (hroots z hz) fun _ hq =>
-      count_eq_of_forall_mem_or_mem hK hsK hvc hx hvx hroots hq hz
-  -- `g` is continuous, and holomorphic as the sum of the points of `v z` is minus the coefficient
-  -- of `X ^ n` in their monic polynomial.
-  have hgc : ContinuousOn g {z | z.im ∈ Icc 0 1} := by
-    have h := (Sym.continuous_sum_map (n := n + 1) continuous_id).comp_continuousOn hvc
-    simp only [Function.comp_def, Multiset.map_id] at h
-    exact h.sub continuousOn_const
-  have hgd : DifferentiableOn ℂ g {z | z.im ∈ Ioo 0 1} := by
-    have hc := Sym.mdifferentiableOn_iff_differentiableOn_coeffEquiv.1 hvd
-    exact ((differentiableOn_pi.1 hc (Fin.last n)).neg.sub_const (s : Multiset ℂ).sum).congr
-      fun z _ => by simp only [g, Sym.coeffEquiv_apply_last, Pi.neg_apply, neg_neg]
-  refine ⟨g, hgc, hgd, fun z hz => (hcons z hz).2, ?_⟩
-  -- The identity `v = g ::ₛ s` extends from the open strip to the closed strip by continuity.
-  have hclosure : {z : ℂ | z.im ∈ Icc 0 1} ⊆ closure {z : ℂ | z.im ∈ Ioo 0 1} := by
-    simp only [← mem_preimage, ofPred_mem_eq]
-    rw [closure_preimage_im, closure_Ioo zero_ne_one]
-  exact EqOn.of_subset_closure (fun z hz => (hcons z hz).1) hvc
-    ((Sym.contMDiff_cons_left 1 s).continuous.comp_continuousOn hgc)
-    (fun z hz => Ioo_subset_Icc_self hz) hclosure
+  -- This is the case of one moving point of
+  -- `TauCeti.exists_eqOn_append_of_basepointIntersectionNumber_eq_zero`.
+  obtain ⟨w, hwc, hwd, hwK, -, -, hvw⟩ :=
+    exists_eqOn_append_of_basepointIntersectionNumber_eq_zero hK hsK hT hvc hvd hvα hvβ
+      (a := Sym.oneEquiv x) (b := Sym.oneEquiv y) (fun p hp => Sym.mem_oneEquiv.1 hp ▸ hx)
+      (Sym.cons_eq_append_oneEquiv x s ▸ hvx) (Sym.cons_eq_append_oneEquiv y s ▸ hvy) hdom
+  obtain ⟨hgc, hgd, hgw, hvg⟩ := eqOn_cons_oneEquiv_symm_of_eqOn_append hwc hwd hvw
+  exact ⟨_, hgc, hgd, fun z hz => hwK z hz _ (hgw z), hvg⟩
 
 /-- A holomorphic strip in `Sym^(n + 1) ℂ` in the class of an empty bigon `Ω`, with points `s`
 outside the closure of `Ω`, is `t ↦ g t ::ₛ s` for a strip `g` in `ℂ` which satisfies the
@@ -570,36 +471,21 @@ private theorem exists_eqOn_cons_of_basepointIntersectionNumber_eq_indicator {Ω
       (∀ p ∉ s, basepointIntersectionNumber p (fun t => g t ::ₛ s) {z | z.im ∈ Ioo 0 1} =
         Ω.indicator 1 p) ∧
       EqOn v (fun t => g t ::ₛ s) {z | z.im ∈ Icc 0 1} := by
-  set C := {z : ℂ | z.im ∈ Icc 0 1}
-  obtain ⟨g, hgc, hgd, -, hvg⟩ := exists_eqOn_cons_of_basepointIntersectionNumber_eq_zero
-    isClosed_closure hsΩ hT hvc hvd hvα hvβ hx hvx hvy fun p hp hps => by
-      rw [hdom p hps, indicator_of_notMem fun h => hp (subset_closure h)]
-  -- On a boundary line, the moving point `g t` of `v t ∈ Sym.pi T` lies in some `T i`.
-  have hline {c : ℝ} (hc : c ∈ Icc (0 : ℝ) 1) {T : Fin (n + 1) → Set ℂ}
-      (hvT : MapsTo v {z | z.im = c} (Sym.pi T)) : MapsTo g {z | z.im = c} (⋃ i, T i) := by
-    intro t ht
-    have htC : t ∈ C := by
-      simp only [C, mem_ofPred_eq]
-      rw [show t.im = c from ht]
-      exact hc
-    have hmem := hvT ht
-    rw [hvg htC] at hmem
-    by_contra hgT
-    simp only [mem_iUnion, not_exists] at hgT
-    exact disjoint_left.1 (Sym.disjoint_basepointDivisor_pi hgT)
-      (Sym.mem_basepointDivisor.2 (Sym.mem_cons_self _ _)) hmem
-  -- At an end, `g t` is the sum of the points of `v t` minus that of `s`, and so has a limit.
-  have hend (a : ℂ) {l : Filter ℂ} (hl : C ∈ l) (hv : Tendsto v l (𝓝 (a ::ₛ s))) :
-      Tendsto g l (𝓝 a) := by
-    have h := ((((Sym.continuous_sum_map (n := n + 1) continuous_id).tendsto _).comp hv).sub_const
-      (s : Multiset ℂ).sum)
-    simp only [Function.comp_def, Multiset.map_id, Sym.coe_cons, Multiset.sum_cons,
-      add_sub_cancel_right] at h
-    refine h.congr' (eventually_of_mem hl fun t ht => ?_)
-    rw [hvg ht, Sym.coe_cons, Multiset.sum_cons, add_sub_cancel_right]
-  refine ⟨g, hgc, hgd, hline ⟨le_rfl, zero_le_one⟩ hvα, hline ⟨zero_le_one, le_rfl⟩ hvβ,
-    hend x (mem_inf_of_right (mem_principal_self C)) hvx,
-    hend y (mem_inf_of_right (mem_principal_self C)) hvy, fun p hp => ?_, hvg⟩
+  -- This is the case of one moving point of
+  -- `TauCeti.exists_eqOn_append_of_basepointIntersectionNumber_eq_indicator`.
+  obtain ⟨w, hwc, hwd, hwα, hwβ, hwx, hwy, -, hvw⟩ :=
+    exists_eqOn_append_of_basepointIntersectionNumber_eq_indicator hsΩ hT hvc hvd hvα hvβ
+      (a := Sym.oneEquiv x) (b := Sym.oneEquiv y) (fun p hp => Sym.mem_oneEquiv.1 hp ▸ hx)
+      (Sym.cons_eq_append_oneEquiv x s ▸ hvx) (Sym.cons_eq_append_oneEquiv y s ▸ hvy) hdom
+  obtain ⟨hgc, hgd, hgw, hvg⟩ := eqOn_cons_oneEquiv_symm_of_eqOn_append hwc hwd hvw
+  -- At the ends, the point of `w t` tends to the point of the limit of `w`.
+  have hend {l : Filter ℂ} {a : ℂ} (hw : Tendsto w l (𝓝 (Sym.oneEquiv a))) :
+      Tendsto (fun t => Sym.oneEquiv.symm (w t)) l (𝓝 a) := by
+    have h := (Sym.oneHomeomorph.symm.continuous.tendsto _).comp hw
+    simp only [Sym.oneHomeomorph_symm_apply, Equiv.symm_apply_apply, Function.comp_def] at h
+    exact h
+  refine ⟨_, hgc, hgd, fun t ht => hwα t ht _ (hgw t), fun t ht => hwβ t ht _ (hgw t), hend hwx,
+    hend hwy, fun p hp => ?_, hvg⟩
   exact (basepointIntersectionNumber_congr (isOpen_Ioo.preimage continuous_im) subset_rfl
     fun t ht => hvg (Ioo_subset_Icc_self ht)).symm.trans (hdom p hp)
 

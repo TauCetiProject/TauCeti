@@ -265,45 +265,32 @@ theorem exists_pos_eventually_le_mul_exp_of_neck_of_ends {ι α : Type*} {l : Fi
 
 /-- **One choice of constants for finitely many ends.** Eventual bounds
 `h_{r,k}(s, t) ≤ C_r e^{-κ_r s}` for `s ≥ ρ_r` and `t ∈ [0, 1]`, with `κ_r > 0` and `ρ_r ≥ 0`, for
-every member `r` of a set `E` of a finite type, all hold with one constant, the slowest rate and
-the largest height. This merges the bounds on the ends of a punctured surface that do not break. -/
-theorem exists_pos_forall_mem_eventually_le_mul_exp {ι α : Type*} [Finite α] {l : Filter ι}
-    {E : Set α} {h : α → ι → ℝ → ℝ → ℝ}
+every member `r` of a finite set `E`, all hold with one constant, the slowest rate and the largest
+height. This merges the bounds on the ends of a punctured surface that do not break. -/
+theorem exists_pos_forall_mem_eventually_le_mul_exp {ι α : Type*} {l : Filter ι}
+    {E : Set α} (hE : E.Finite) {h : α → ι → ℝ → ℝ → ℝ}
     (hB : ∀ r ∈ E, ∃ C, ∃ κ > 0, ∃ ρ ≥ 0, ∀ᶠ k in l, ∀ s, ρ ≤ s → ∀ t ∈ Set.Icc (0 : ℝ) 1,
       h r k s t ≤ C * exp (-(κ * s))) :
     ∃ C, ∃ κ > 0, ∃ ρ ≥ 0, ∀ r ∈ E, ∀ᶠ k in l, ∀ s, ρ ≤ s → ∀ t ∈ Set.Icc (0 : ℝ) 1,
       h r k s t ≤ C * exp (-(κ * s)) := by
-  classical
-  rcases isEmpty_or_nonempty α with hα | ⟨⟨r₀⟩⟩
-  · exact ⟨0, 1, one_pos, 0, le_rfl, fun r ↦ isEmptyElim r⟩
-  cases nonempty_fintype α
-  choose! CB κB hκB ρB hρB hB using hB
-  -- The slowest rate, the largest constant and the largest height over `E`; the members outside
-  -- `E` contribute the neutral values `1` and `0`.
-  have hne : (Finset.univ : Finset α).Nonempty := ⟨r₀, Finset.mem_univ _⟩
-  set κ := Finset.univ.inf' hne fun r ↦ if r ∈ E then κB r else 1
-  set C := Finset.univ.sup' hne fun r ↦ if r ∈ E then max (CB r) 0 else 0
-  set ρ := Finset.univ.sup' hne fun r ↦ if r ∈ E then ρB r else 0
-  have hκ : 0 < κ := (Finset.lt_inf'_iff _).2 fun r _ ↦ by
-    split_ifs with hr
-    exacts [hκB r hr, one_pos]
-  have hC : 0 ≤ C := (Finset.le_sup'_iff _).2 ⟨r₀, Finset.mem_univ _, by split_ifs <;> simp⟩
-  have hρ : 0 ≤ ρ := (Finset.le_sup'_iff _).2 ⟨r₀, Finset.mem_univ _, by
-    split_ifs with hr
-    exacts [hρB _ hr, le_rfl]⟩
-  refine ⟨C, κ, hκ, ρ, hρ, fun r hr ↦ ?_⟩
-  have hκr : κ ≤ κB r := by
-    simpa only [hr, ↓reduceIte] using Finset.inf'_le (fun r ↦ if r ∈ E then κB r else 1)
-      (Finset.mem_univ r)
-  have hCr : max (CB r) 0 ≤ C := by
-    simpa only [hr, ↓reduceIte] using
-      Finset.le_sup' (fun r ↦ if r ∈ E then max (CB r) 0 else 0) (Finset.mem_univ r)
-  have hρr : ρB r ≤ ρ := by
-    simpa only [hr, ↓reduceIte] using Finset.le_sup' (fun r ↦ if r ∈ E then ρB r else 0)
-      (Finset.mem_univ r)
-  filter_upwards [hB r hr] with k hk s hs t ht
-  exact (hk s (hρr.trans hs) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
-    ((le_max_left _ _).trans hCr) hC hκr ((hρB r hr).trans (hρr.trans hs)))
+  induction E, hE using Set.Finite.induction_on with
+  | empty => exact ⟨0, 1, one_pos, 0, le_rfl, fun r hr ↦ absurd hr (Set.notMem_empty r)⟩
+  | @insert a E _ _ ih =>
+    obtain ⟨Ca, κa, hκa, ρa, hρa, ha⟩ := hB a (Set.mem_insert a E)
+    obtain ⟨CE, κE, hκE, ρE, hρE, hE⟩ := ih fun r hr ↦ hB r (Set.mem_insert_of_mem a hr)
+    have hC : 0 ≤ max (max Ca CE) 0 := le_max_right _ _
+    refine ⟨max (max Ca CE) 0, min κa κE, lt_min hκa hκE, max ρa ρE,
+      hρa.trans (le_max_left _ _), fun r hr ↦ ?_⟩
+    -- Each bound holds with the larger constant, the slower rate and the larger height.
+    rcases Set.mem_insert_iff.1 hr with rfl | hr
+    · filter_upwards [ha] with k hk s hs t ht
+      exact (hk s ((le_max_left _ _).trans hs) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
+        ((le_max_left _ _).trans (le_max_left _ _)) hC (min_le_left _ _)
+        (hρa.trans ((le_max_left _ _).trans hs)))
+    · filter_upwards [hE r hr] with k hk s hs t ht
+      exact (hk s ((le_max_right _ _).trans hs) t ht).trans (mul_exp_neg_mul_le_mul_exp_neg_mul
+        ((le_max_right _ _).trans (le_max_left _ _)) hC (min_le_right _ _)
+        (hρE.trans ((le_max_right _ _).trans hs)))
 
 /-- **Sharpness of an exponential rate.** For `K > 0` and `k < μ`, the function `K exp (-k t)` is
 not bounded by `C exp (-μ t)` for large `t`, for any `C > 0`. The comparison is stated for
