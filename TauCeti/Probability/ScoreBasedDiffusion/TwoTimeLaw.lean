@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.DenoisingDiffusion.Tweedie
-public import TauCeti.Probability.ScoreBasedDiffusion.Denoiser
+public import TauCeti.Probability.ScoreBasedDiffusion.Denoiser.Basic
 public import TauCeti.Probability.ScoreBasedDiffusion.NoisingPath
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
+import TauCeti.MeasureTheory.Measure.Tilted
+import TauCeti.Probability.Distributions.Chi.Gaussian
+import TauCeti.Probability.Distributions.Gaussian.Isotropic
 import TauCeti.Probability.Kernel.Composition.MeasureComp
 
 /-!
@@ -27,7 +30,10 @@ law are the laws of the data at levels `(c₁, s₁)` and `(c₂, s₂)`. When t
 transition kernel. For a finite nonzero data law it is a Markov kernel. With `c₁ ≠ 0` it reverses
 the two-time law by Bayes' formula, and with `s₁ ≠ 0` as well it has an explicit Lebesgue density.
 If also `c₂ ≠ 0`, its mean and covariance are determined by the score at the second level and
-the score's Fréchet derivative.
+the score's Fréchet derivative. With `c₂ ≠ 0` and `s₁ ≠ 0` it is the Gaussian
+`N((c₂ / c₁)⁻¹ • y, (v / (c₂ / c₁) ^ 2) • 1)` tilted by the logarithm of the first-level density,
+and for a probability measure `μ₀` its mean squared distance to `(c₂ / c₁)⁻¹ • y` averages to
+`d v / (c₂ / c₁) ^ 2` over the second-level law, where `d` is the dimension.
 
 ## Main definitions
 
@@ -47,6 +53,10 @@ the score's Fréchet derivative.
 * `TauCeti.Probability.integral_id_backwardKernel` and
   `TauCeti.Probability.integral_rankOne_sub_backwardKernel`: the mean and covariance of the
   backward kernel in terms of the score at the second level.
+* `TauCeti.Probability.backwardKernel_eq_tilted`: the backward kernel is a Gaussian tilted by the
+  log-density of the first-level law.
+* `TauCeti.Probability.lintegral_lintegral_enorm_sub_smul_sq_backwardKernel`: the averaged second
+  moment of the backward kernel about the rescaled observation.
 
 ## References
 
@@ -343,5 +353,85 @@ theorem integral_rankOne_sub_backwardKernel {μ₀ : Measure (EuclideanSpace ℝ
     · simp [hv.ge]
     · have : IsEmpty ι := not_nonempty_iff.1 hι
       simp [sub_eq_zero.2 (Subsingleton.elim _ _)]
+
+/-- **The backward kernel is a tilted Gaussian.** For `c₁ ≠ 0`, `c₂ ≠ 0`, `s₁ ≠ 0` and positive
+transition variance `v = s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2`, the backward kernel at `y` is the
+Gaussian law `N((c₂ / c₁)⁻¹ • y, (v / (c₂ / c₁) ^ 2) • 1)` tilted by the logarithm of the
+smoothed density `p₁ = smoothedDensity μ₀ c₁ s₁` at the first level, that is, the law with
+density proportional to `p₁` against that Gaussian. -/
+theorem backwardKernel_eq_tilted {μ₀ : Measure (EuclideanSpace ℝ ι)}
+    [IsFiniteMeasure μ₀] [NeZero μ₀] {c₁ s₁ c₂ s₂ : ℝ} (hc₁ : c₁ ≠ 0) (hc₂ : c₂ ≠ 0)
+    (hs₁ : s₁ ≠ 0) (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 < s₂ ^ 2) (y : EuclideanSpace ℝ ι) :
+    backwardKernel μ₀ c₁ s₁ c₂ s₂ y =
+      (multivariateGaussian ((c₂ / c₁)⁻¹ • y)
+        (((s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) / (c₂ / c₁) ^ 2) • 1)).tilted
+        fun x ↦ Real.log (smoothedDensity μ₀ c₁ s₁ x) := by
+  have hvpos : 0 < s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2 := sub_pos.2 hv
+  have hw : 0 < (s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) / (c₂ / c₁) ^ 2 := by positivity
+  -- Bayes' formula, with the Gaussian likelihood rewritten as a Gaussian density in `x`.
+  obtain ⟨K, hB⟩ : ∃ K : ℝ, backwardKernel μ₀ c₁ s₁ c₂ s₂ y =
+      (multivariateGaussian ((c₂ / c₁)⁻¹ • y)
+        (((s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) / (c₂ / c₁) ^ 2) • 1)).withDensity fun x ↦
+          ENNReal.ofReal (K * Real.exp (Real.log (smoothedDensity μ₀ c₁ s₁ x))) := by
+    refine ⟨(((s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) / (c₂ / c₁) ^ 2) ^ Fintype.card ι /
+      (s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) ^ Fintype.card ι) ^ ((1 : ℝ) / 2) /
+        smoothedDensity μ₀ c₂ s₂ y, ?_⟩
+    rw [backwardKernel_apply hc₁ hs₁ hv.le, multivariateGaussian_eq_withDensity
+      (Matrix.PosDef.one.smul hw), ← withDensity_mul _ (by fun_prop) (by fun_prop)]
+    refine withDensity_congr_ae (.of_forall fun x ↦ ?_)
+    simp only [Pi.mul_apply, multivariateGaussianPDF_def]
+    rw [← ENNReal.ofReal_mul (multivariateGaussianPDFReal_nonneg _ _ _),
+      Real.exp_log (smoothedDensity_pos hs₁ x),
+      multivariateGaussianPDFReal_sub_smul (div_ne_zero hc₂ hc₁) hvpos]
+    congr 1
+    ring
+  -- A probability measure with density `K * exp f` is the tilt by `f`.
+  have : IsProbabilityMeasure ((multivariateGaussian ((c₂ / c₁)⁻¹ • y)
+      (((s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) / (c₂ / c₁) ^ 2) • 1)).withDensity fun x ↦
+        ENNReal.ofReal (K * Real.exp (Real.log (smoothedDensity μ₀ c₁ s₁ x)))) := by
+    rw [← hB]
+    exact (isMarkovKernel_backwardKernel hv).isProbabilityMeasure y
+  rw [hB, Measure.tilted_eq_withDensity_of_isProbabilityMeasure (c := K) (by fun_prop)]
+
+/-- **Averaged second moment of the backward kernel.** For `c₁ ≠ 0`, `c₂ ≠ 0` and positive
+transition variance `v = s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2`, the mean squared distance of the
+backward kernel at `y` to `(c₂ / c₁)⁻¹ • y`, averaged over the second-level law, is
+`d v / (c₂ / c₁) ^ 2` times the mass of `μ₀`, where `d` is the dimension. -/
+theorem lintegral_lintegral_enorm_sub_smul_sq_backwardKernel
+    {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ₀] {c₁ s₁ c₂ s₂ : ℝ} (hc₁ : c₁ ≠ 0)
+    (hc₂ : c₂ ≠ 0) (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 < s₂ ^ 2) :
+    ∫⁻ y, ∫⁻ x, ‖x - (c₂ / c₁)⁻¹ • y‖ₑ ^ 2 ∂(backwardKernel μ₀ c₁ s₁ c₂ s₂ y)
+        ∂(μ₀.bind (gaussianKernel c₂ (s₂ ^ 2))) =
+      ENNReal.ofReal (Fintype.card ι * ((s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) / (c₂ / c₁) ^ 2)) *
+        μ₀ Set.univ := by
+  rcases eq_zero_or_neZero μ₀ with rfl | _
+  · simp
+  have := isMarkovKernel_backwardKernel (μ₀ := μ₀) (s₁ := s₁) hv
+  have hm : c₂ / c₁ ≠ 0 := div_ne_zero hc₂ hc₁
+  have hv₀ : 0 ≤ s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2 := (sub_pos.2 hv).le
+  -- Under the transition kernel, `x - (c₂ / c₁)⁻¹ • y` is `-(c₂ / c₁)⁻¹` times the noise.
+  have hinner (x : EuclideanSpace ℝ ι) :
+      ∫⁻ y, ‖x - (c₂ / c₁)⁻¹ • y‖ₑ ^ 2
+          ∂(gaussianKernel (c₂ / c₁) (s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) x) =
+        ENNReal.ofReal (Fintype.card ι * ((s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) / (c₂ / c₁) ^ 2)) := by
+    rw [gaussianKernel_apply, ← Real.sq_sqrt hv₀,
+      EuclideanSpace.multivariateGaussian_sq_smul_one_eq_map_stdGaussian,
+      lintegral_map (by fun_prop) (by fun_prop)]
+    generalize √(s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) = σ
+    have hz (z : EuclideanSpace ℝ ι) : ‖x - (c₂ / c₁)⁻¹ • ((c₂ / c₁) • x + σ • z)‖ₑ ^ 2 =
+        ENNReal.ofReal ((σ / (c₂ / c₁)) ^ 2) * ‖z‖ₑ ^ 2 := by
+      have hvec : x - (c₂ / c₁)⁻¹ • ((c₂ / c₁) • x + σ • z) = -(σ / (c₂ / c₁)) • z := by
+        rw [smul_add, inv_smul_smul₀ hm]
+        module
+      rw [hvec]
+      simp [eNorm_smul, mul_pow, Real.eNorm_eq_ofReal_abs, ← ENNReal.ofReal_pow]
+    simp_rw [hz]
+    rw [lintegral_const_mul _ (by fun_prop), lintegral_enorm_sq_stdGaussian,
+      finrank_euclideanSpace, ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity),
+      div_pow, mul_comm]
+  rw [← Measure.lintegral_compProd (f := fun p ↦ ‖p.2 - (c₂ / c₁)⁻¹ • p.1‖ₑ ^ 2) (by fun_prop),
+    compProd_backwardKernel_eq_map_swap hc₁ hv, lintegral_map (by fun_prop) measurable_swap,
+    twoTimeLaw_def, Measure.lintegral_compProd (by fun_prop)]
+  simp only [Prod.fst_swap, Prod.snd_swap, hinner, lintegral_const, Measure.comp_apply_univ]
 
 end TauCeti.Probability

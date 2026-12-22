@@ -50,8 +50,9 @@ the same vector. A vortex framed in positive degree has a zero
 (`two_le_finrank_gaugeFixedKernel`).
 
 **Degrees zero and one.** If the section has no zeros, the kernel vanishes
-(`gaugeFixedKernel_eq_bot_of_forall_sectionValue_ne_zero`, and `gaugeFixedKernel_eq_bot` in
-degree zero). If its divisor is a single point, the two bounds agree: every kernel element is a
+(`gaugeFixedKernel_eq_bot_of_forall_sectionValue_ne_zero`, in terms of an empty zero divisor
+`gaugeFixedKernel_eq_bot_of_isZeroMultiplicity_zero`, and `gaugeFixedKernel_eq_bot` in degree
+zero). If its divisor is a single point, the two bounds agree: every kernel element is a
 covariant translation (`range_covariantTranslationLinearMap_of_card_eq_one`), and the kernel has
 real dimension two (`finrank_gaugeFixedKernel_eq_two_of_card_eq_one`), the dimension of
 `Sym¹ ℂ = ℂ`. The degree-one framed forms are `range_covariantTranslationLinearMap` and
@@ -84,7 +85,8 @@ collisions of zeros included.
 * `TauCeti.Vortex.two_le_finrank_gaugeFixedKernel_of_sectionValue_eq_zero` and
   `TauCeti.Vortex.two_le_finrank_gaugeFixedKernel`: `2 ≤ dim_ℝ ker L_x` when the section has a
   zero, in particular at a framed vortex of positive degree.
-* `TauCeti.Vortex.gaugeFixedKernel_eq_bot_of_forall_sectionValue_ne_zero` and
+* `TauCeti.Vortex.gaugeFixedKernel_eq_bot_of_forall_sectionValue_ne_zero`,
+  `TauCeti.Vortex.gaugeFixedKernel_eq_bot_of_isZeroMultiplicity_zero` and
   `TauCeti.Vortex.gaugeFixedKernel_eq_bot`: the kernel vanishes when the section has no zeros,
   in particular in degree zero.
 * `TauCeti.Vortex.range_covariantTranslationLinearMap_of_card_eq_one`,
@@ -209,9 +211,8 @@ theorem finiteDimensional_of_gaugeFixedOperator_eq_zero (hx : ContDiff ℝ 2 x)
     (hlim : Tendsto (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) (cocompact ℂ) (𝓝 1))
     (hV : ∀ y ∈ V, ContDiff ℝ 2 y ∧ MemLp y 2 μ ∧ ∀ w, gaugeFixedOperator x y w = 0) :
     FiniteDimensional ℝ V := by
-  have hi (i : Fin 4) : ContDiff ℝ 1 fun w ↦ x w i := (contDiff_euclidean.1 hx i).of_le one_le_two
-  obtain ⟨D, hD⟩ := exists_multiset_isZeroMultiplicity_sectionValue_of_tendsto (hi 0) (hi 1)
-    ((hi 2).differentiable (by simp)) ((hi 3).differentiable (by simp)) hhol hlim
+  obtain ⟨D, hD⟩ :=
+    exists_multiset_isZeroMultiplicity_sectionValue_of_contDiff (hx.of_le one_le_two) hhol hlim
   obtain ⟨Φ, hΦ⟩ := exists_injective_linearMap hx hhol hlim hD hV
   exact FiniteDimensional.of_injective Φ hΦ
 
@@ -283,6 +284,17 @@ theorem gaugeFixedKernel_eq_bot_of_forall_sectionValue_ne_zero (hx : ContDiff �
   have := finiteDimensional_of_gaugeFixedOperator_eq_zero hx hhol hlim hV
   exact Submodule.finrank_eq_zero.1 (Nat.le_zero.1 (by
     simpa using finrank_le_two_mul_card_of_gaugeFixedOperator_eq_zero hx hhol hlim hD hV))
+
+/-- **The kernel of `L_x` vanishes when the zero divisor is empty.** At a `C²` field satisfying
+the holomorphicity rows of the vortex equation with `|α|² → 1` at infinity, whose section has the
+empty zero divisor, the only square-integrable `C²` solution of `L_x y = 0` is zero. -/
+theorem gaugeFixedKernel_eq_bot_of_isZeroMultiplicity_zero (hx : ContDiff ℝ 2 x)
+    (hhol : ∀ w, equation x w 1 = 0 ∧ equation x w 2 = 0)
+    (hlim : Tendsto (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) (cocompact ℂ) (𝓝 1))
+    (hD : IsZeroMultiplicity (sectionValue x) fun z ↦ (0 : Multiset ℂ).count z) :
+    gaugeFixedKernel x = ⊥ :=
+  gaugeFixedKernel_eq_bot_of_forall_sectionValue_ne_zero hx hhol hlim fun z h ↦ by
+    simpa using (hD.pos_iff (z := z)).2 h
 
 /-- **The kernel of `L_x` vanishes in degree zero.** At a `C²` field satisfying the holomorphicity
 rows of the vortex equation whose section tends to one at infinity, the only square-integrable
@@ -534,9 +546,8 @@ theorem contDiff_of_mem_gaugeFixedKernel (hx : ContDiff ℝ ∞ x)
     (hlim : Tendsto (fun w ↦ 4 * (x w 2 ^ 2 + x w 3 ^ 2)) (cocompact ℂ) (𝓝 1))
     {y : ℂ → EuclideanSpace ℝ (Fin 4)} (hy : y ∈ gaugeFixedKernel x) :
     ContDiff ℝ ∞ y := by
-  have hi (i : Fin 4) : ContDiff ℝ 1 fun w ↦ x w i := (contDiff_euclidean.1 hx i).of_le (by simp)
-  obtain ⟨D, hD⟩ := exists_multiset_isZeroMultiplicity_sectionValue_of_tendsto (hi 0) (hi 1)
-    ((hi 2).differentiable (by simp)) ((hi 3).differentiable (by simp)) hhol hlim
+  obtain ⟨D, hD⟩ :=
+    exists_multiset_isZeroMultiplicity_sectionValue_of_contDiff (hx.of_le (by simp)) hhol hlim
   rw [← smoothGaugeFixedKernel_eq_gaugeFixedKernel hx hhol hlim hD] at hy
   exact hy.1
 

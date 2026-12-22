@@ -299,8 +299,8 @@ theorem weightedIndex_monomial_zero (r : σ → ℕ) (d : σ →₀ ℕ) {c : R}
     intro e he
     rw [← coeff_taylor, taylor_zero, coeff_monomial, ite_eq_right]
     rintro rfl
-    have he' : d.weight (fun j ↦ (r j : ℝ≥0∞)⁻¹) <
-        d.weight (fun j ↦ (r j : ℝ≥0∞)⁻¹) := by
+    have he' : e.weight (fun j ↦ (r j : ℝ≥0∞)⁻¹) <
+        e.weight (fun j ↦ (r j : ℝ≥0∞)⁻¹) := by
       simpa only [Finsupp.weight_apply, Finsupp.sum, nsmul_eq_mul, div_eq_mul_inv] using he
     exact lt_irrefl _ he'
 

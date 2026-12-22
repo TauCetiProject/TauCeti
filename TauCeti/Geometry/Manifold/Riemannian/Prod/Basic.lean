@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Geometry.Manifold.Riemannian.WarpedProd
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 
 /-!
 # Products of Riemannian manifolds
@@ -25,6 +26,8 @@ respectively continuous, when the metrics of both factors are. Products such as 
 * `Bundle.RiemannianMetric.prodTangentSpace`: the product of two Riemannian metrics.
 * `Bundle.ContMDiffRiemannianMetric.prodTangentSpace`: the product of two `C^n` Riemannian
   metrics, as a `C^n` Riemannian metric.
+* `Bundle.ContMDiffRiemannianMetric.cylinder`: the product of a smooth metric with the standard
+  metric of the real line.
 * `TauCeti.Manifold.instRiemannianBundleProd`,
   `TauCeti.Manifold.instIsContinuousRiemannianBundleProd`, and
   `TauCeti.Manifold.instIsContMDiffRiemannianBundleProd`: the corresponding instances, in the
@@ -132,6 +135,51 @@ theorem prodTangentSpace_toRiemannianMetric
       g₁.toRiemannianMetric.prodTangentSpace g₂.toRiemannianMetric := by
   rw [ContMDiffRiemannianMetric.prodTangentSpace, RiemannianMetric.prodTangentSpace,
     warpedProdTangentSpace_toRiemannianMetric]
+
+end Bundle.ContMDiffRiemannianMetric
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+open TauCeti.Manifold (tangentSpaceProdEquiv)
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
+  (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
+
+/-- The cylinder metric `g + dt²` on `M × ℝ`: the product of `g` with the standard metric of
+`ℝ`. -/
+def cylinder : ContMDiffRiemannianMetric (I.prod 𝓘(ℝ)) ∞ (E × ℝ)
+    (fun p : M × ℝ ↦ TangentSpace (I.prod 𝓘(ℝ)) p) :=
+  g.prodTangentSpace ((riemannianMetricVectorSpace ℝ).ofLE le_top)
+
+/-- The cylinder metric is the product of `g` with the standard metric of `ℝ`. -/
+theorem cylinder_eq_prodTangentSpace :
+    g.cylinder = g.prodTangentSpace ((riemannianMetricVectorSpace ℝ).ofLE le_top) :=
+  (rfl)
+
+/-- The cylinder metric `g + dt²` pairs the `M`-components with `g` and multiplies the
+`ℝ`-components. -/
+@[simp]
+theorem cylinder_inner (p : M × ℝ) (v w : TangentSpace (I.prod 𝓘(ℝ)) p) :
+    g.cylinder.inner p v w =
+      g.inner p.1 (tangentSpaceProdEquiv p v).1 (tangentSpaceProdEquiv p w).1 +
+        NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2 *
+          NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p w).2 := by
+  rw [cylinder_eq_prodTangentSpace, prodTangentSpace_inner, ofLE_inner,
+    TauCeti.riemannianMetricVectorSpace_inner, Real.inner_apply]
+
+/-- The cylinder metric `g + dt²` at `(x, s)` and at `(x, t)` is the same bilinear form. -/
+theorem cylinder_inner_mk (x : M) (s t : ℝ) :
+    g.cylinder.inner (x, s) = g.cylinder.inner (x, t) := by
+  ext v w
+  refine (cylinder_inner g (x, s) v w).trans (Eq.trans ?_ (cylinder_inner g (x, t) v w).symm)
+  rw [TauCeti.Manifold.tangentSpaceProdEquiv_apply (x, s) v,
+    TauCeti.Manifold.tangentSpaceProdEquiv_apply (x, s) w,
+    TauCeti.Manifold.tangentSpaceProdEquiv_apply (x, t) v,
+    TauCeti.Manifold.tangentSpaceProdEquiv_apply (x, t) w]
+  -- `NormedSpace.fromTangentSpace` is the identity of `ℝ` at every point.
+  rfl
 
 end Bundle.ContMDiffRiemannianMetric
 

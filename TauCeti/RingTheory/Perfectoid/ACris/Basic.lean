@@ -86,6 +86,13 @@ def map (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span 
     (f : R →+* S) : ACris p ξ →+* ACris p η :=
   ((Wmap f).mapPeriodPDEnvelope (dvd_map_generator p hξ hη f)).mapPeriodPDEnvelopeCompletion
 
+/-- The crystalline map is the completion of the map on principal envelopes. -/
+theorem map_def (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S) = span {η})
+    (f : R →+* S) :
+    map p hξ hη f =
+      ((Wmap f).mapPeriodPDEnvelope (dvd_map_generator p hξ hη f)).mapPeriodPDEnvelopeCompletion :=
+  (rfl)
+
 @[simp]
 theorem map_algebraMap (hξ : RingHom.ker (θ R) = span {ξ})
     (hη : RingHom.ker (θ S) = span {η}) (f : R →+* S) (x : W R) :
@@ -136,6 +143,13 @@ theorem map_comp (hξ : RingHom.ker (θ R) = span {ξ}) (hη : RingHom.ker (θ S
 def theta (hξ : RingHom.ker (θ R) = span {ξ}) (hp : IsRegular (p : R)) :
     ACris p ξ →+* R :=
   (θ R).augmentPeriodPDEnvelopeCompletion (theta_eq_zero_of_ker_eq p hξ) hp
+
+/-- The crystalline augmentation is the completed augmentation of the envelope along Fontaine's
+map, for any proof that `θ` kills `ξ`. -/
+theorem theta_eq_augmentPeriodPDEnvelopeCompletion (hξ : RingHom.ker (θ R) = span {ξ})
+    (hp : IsRegular (p : R)) (hξ0 : (θ R) ξ = 0) :
+    theta p hξ hp = (θ R).augmentPeriodPDEnvelopeCompletion hξ0 hp := by
+  rw [theta]
 
 @[simp]
 theorem theta_algebraMap (hξ : RingHom.ker (θ R) = span {ξ}) (hp : IsRegular (p : R))

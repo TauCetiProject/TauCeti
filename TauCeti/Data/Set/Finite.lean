@@ -30,12 +30,16 @@ A map from a finite type with the same range as an injective map is injective
 (`Function.Injective.of_range_eq`).
 
 If only finitely many points of a set have values of `f` below some cutoff, then `f` is bounded
-below on that set (`Set.Finite.bddBelow_image_of_setOf_lt`). If this holds for every cutoff and
-for two functions `f` and `g`, it also holds for `f x + g y` on pairs
+below on that set (`Set.Finite.bddBelow_image_of_setOf_lt`); the dual statement bounds `f` above
+(`Set.Finite.bddAbove_image_of_setOf_gt`). If this holds for every cutoff and for two functions
+`f` and `g`, it also holds for `f x + g y` on pairs
 (`Set.Finite.setOf_and_add_lt`).
 
 Finitely many upward-closed predicates on a nonempty directed preorder, each holding somewhere,
 hold together at one point (`Set.Finite.exists_forall_of_forall_exists`).
+
+If two families agree with a third one at all but finitely many indices, then they agree with each
+other at all but finitely many indices (`Set.Finite.setOf_ne_trans`).
 
 A set of integers is finite if its pullback to each residue class modulo a nonzero integer is
 finite (`Set.Finite.of_finite_residue_classes`).
@@ -91,6 +95,8 @@ variable {β γ : Type*}
 
 /-- If only finitely many points `x` with `p x` have `f x` below a cutoff `C`, then `f` is bounded
 below on these points. -/
+@[to_dual bddAbove_image_of_setOf_gt /-- If only finitely many points `x` with `p x`
+have `f x` above a cutoff `C`, then `f` is bounded above on these points. -/]
 theorem bddBelow_image_of_setOf_lt [LinearOrder γ] {p : α → Prop} {f : α → γ} {C : γ}
     (hf : {x | p x ∧ f x < C}.Finite) : BddBelow (f '' {x | p x}) := by
   have : Nonempty γ := ⟨C⟩
@@ -126,6 +132,12 @@ theorem exists_forall_of_forall_exists [Preorder β] [IsDirectedOrder β] [Nonem
   -- A common upper bound of the finitely many witnesses `f i` is a common witness.
   obtain ⟨b, hb⟩ := (hs.image f).bddAbove
   exact ⟨b, fun i hi ↦ hp i hi (hb (mem_image_of_mem f hi)) (hf i hi)⟩
+
+/-- If the families `f` and `u` agree at all but finitely many indices, and so do `u` and `v`, then
+so do `f` and `v`. -/
+theorem setOf_ne_trans {δ : α → Type*} {f u v : ∀ i, δ i} (h : {i | f i ≠ u i}.Finite)
+    (h' : {i | u i ≠ v i}.Finite) : {i | f i ≠ v i}.Finite :=
+  (h.union h').subset fun _ hi ↦ not_and_or.1 fun hn ↦ hi (hn.1.trans hn.2)
 
 /-- A set of integers is finite if its pullback along each residue-class parametrization
 `q ↦ r + N * q` modulo a nonzero integer `N` is finite. -/

@@ -170,6 +170,24 @@ theorem mem_numbers_iff_of_abs_lt_minNormal {x : ℝ} (hx : |x| < F.minNormal) :
   rw [minNormal_def]
   exact zpow_le_zpow_right₀ F.one_le_radix (by omega)
 
+/-- At an exponent no higher than the format allows, representability is equivalent to
+being an integral multiple of the quantum. -/
+theorem mem_numbers_iff_exists_int_mul_quantum {x : ℝ} (hx : F.exponent x ≤ F.emax) :
+    x ∈ F.numbers ↔ ∃ m : ℤ, x = m * F.quantum x := by
+  refine ⟨fun h ↦ exists_int_mul_quantum h le_rfl, fun ⟨m, hm⟩ ↦ ?_⟩
+  obtain rfl | hx0 := eq_or_ne x 0
+  · exact F.zero_mem_numbers
+  rcases lt_or_ge |x| F.minNormal with hlt | hge
+  · rw [F.quantum_eq_spacing_of_abs_lt_minNormal hx0 hlt] at hm
+    exact (mem_numbers_iff_of_abs_lt_minNormal hlt).2 ⟨m, hm⟩
+  have he := (Int.zpow_le_iff_le_log F.one_lt_radix_nat (abs_pos.2 hx0)).1
+    (F.minNormal_def ▸ hge)
+  rw [quantum_def, exponent_def, max_eq_right he] at hm
+  exact (mem_numbers_iff_of_abs_mem_Ico he
+    ((F.log_le_exponent x).trans hx)
+    ⟨Int.zpow_log_le_self F.one_lt_radix_nat (abs_pos.2 hx0),
+      Int.lt_zpow_succ_log_self F.one_lt_radix_nat _⟩).2 ⟨m, hm⟩
+
 /-- **Hauser's lemma.** The sum of two numbers of the format is a number of the format when its
 magnitude is less than the least positive normal number `β ^ emin`. -/
 theorem add_mem_numbers_of_abs_lt {a b : ℝ} (ha : a ∈ F.numbers) (hb : b ∈ F.numbers)

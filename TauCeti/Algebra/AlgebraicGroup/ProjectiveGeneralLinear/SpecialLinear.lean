@@ -5,9 +5,8 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.Semisimple.Center.Isogeny
+public import TauCeti.Algebra.AlgebraicGroup.Center.RepresentableQuotient
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.CentralIsogeny
-public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.Semisimple.Basic
 public import TauCeti.Algebra.AlgebraicGroup.ProjectiveGeneralLinear.Center
 import TauCeti.AlgebraicGeometry.GroupScheme.CentralIsogeny.Isomorphism
 
@@ -47,9 +46,8 @@ of the represented center quotient of `SLₙ`. -/
 noncomputable def specialLinearCenterQuotientIso :
     coordinateHopfAlgebra n k ≅
       (SpecialLinear.finiteTypeCoordinateHopfAlgebra k n).centerQuotient.obj := by
-  let hSL := SpecialLinear.semisimpleCommHopfAlgProperty_finiteTypeCoordinateHopfAlgebra k n
   let e := eqToIso (SpecialLinear.finiteTypeCoordinateHopfAlgebra_obj k n).symm
-  exact hSL.centerQuotientIsoOfIsCentralIsogeny
+  exact FiniteTypeCommHopfAlgCat.centerQuotientIsoOfIsCentralIsogeny
     (SpecialLinear.conjugationMap n k ≫ e.hom)
     (by
       rw [CommHopfAlgCat.isCentralIsogeny_iff_isCentralIsogeny_hopfSpec_map]

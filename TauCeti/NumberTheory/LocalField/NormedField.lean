@@ -160,7 +160,7 @@ for the given topology of a nonarchimedean local field. -/
 theorem continuous_normalizedAbsoluteValue_rpow (a : ℝ) :
     Continuous (fun x : K ↦ ((normalizedAbsoluteValue K x : ℝ≥0) : ℝ≥0∞) ^ a) := by
   have hAbs : Continuous (fun x : K ↦ (normalizedAbsoluteValue K x : ℝ≥0)) :=
-    continuous_normalizedAbsoluteValue.subtype_mk _
+    NNReal.isEmbedding_coe.continuous_iff.2 continuous_normalizedAbsoluteValue
   exact ENNReal.continuous_rpow_const.comp (ENNReal.continuous_coe.comp hAbs)
 
 variable (K) in

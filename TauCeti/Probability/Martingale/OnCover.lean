@@ -10,6 +10,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Nonsplitting
 public import TauCeti.Probability.Process.Filtration.Comp
+public import TauCeti.Probability.Process.RunningMax
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
 import TauCeti.Probability.Martingale.Difference.Series
 
@@ -23,26 +24,33 @@ martingales in `Lᵖ` on infinite measure spaces even when the levels are outsid
 A function measurable for `⨅ i, ℱ i` and σ-integrable at every level is a constant martingale on
 a cover (`TauCeti.MartingaleOnCover.const`). Martingales on a cover are closed under sums,
 negatives and constant scalar multiples, under restriction of the measure to an event measurable
-at every time, and under sampling along a monotone time map. They pull back along
+at every time, under scaling of the measure by a finite constant, under sampling along a monotone
+time map, and on a linear time order under stopping at a constant time
+(`TauCeti.MartingaleOnCover.min_const`). They pull back along
 measure-preserving maps to any filtration whose levels are the pulled-back levels. In particular a
 martingale on a cover stays one after adjoining an independent probability factor to the
 underlying space. On a σ-finite filtration the definition agrees with Mathlib's martingales for
-integrable levels.
+integrable levels, and it suffices that every level lie below an integrable one
+(`TauCeti.MartingaleOnCover.martingale_of_forall_exists_le_integrable`).
 Restricted by the indicator of an event measurable at every time on which the levels are
 integrable, a martingale on a cover becomes one of Mathlib's martingales.
 On discrete time orders, among strongly adapted processes whose later levels are σ-integrable at
 every earlier level, adjacent differences with relative conditional mean zero characterize these
 martingales. Adding an initial value to partial sums of martingale differences gives a martingale
-on a cover. Over `ℤ`, summing the increments of a martingale on a cover over predictable events
-gives a martingale on a cover (`TauCeti.MartingaleOnCover.sum_Ioc_indicator_sub`). A martingale
-on a cover does not move on an earlier-level set on which the later σ-algebra adds no sets modulo
-null sets (`TauCeti.MartingaleOnCover.ae_eq_restrict_of_isNonsplitting`).
+on a cover. A martingale on a cover does not move on an earlier-level set on which the later
+σ-algebra adds no sets modulo null sets
+(`TauCeti.MartingaleOnCover.ae_eq_restrict_of_isNonsplitting`).
 
 On a σ-finite filtration indexed by `ℤ`, a single difference `D` revealed at time `j`, with
 `E[D | ℱ (j - 1)] = 0`, is a martingale on a cover (`TauCeti.martingaleOnCover_ite`), and a
 martingale for the shifted filtration `k ↦ ℱ (a + k)` indexed by `ℕ` whose initial value is
 measurable for the tail σ-algebra extends to a martingale on a cover that is constant up to time
-`a` and after a window (`TauCeti.martingaleOnCover_extend`).
+`a` and after a window (`TauCeti.martingaleOnCover_extend`). In particular a martingale indexed
+by `ℕ` and stopped at a time `n`, read along `Int.toNat`, is a martingale on a cover for the
+filtration `j ↦ F j.toNat` (`MeasureTheory.Filtration.compToNat`,
+`MeasureTheory.Martingale.martingaleOnCover_min_toNat`). The running maximum up to time `b` of a
+martingale on a cover that is constant up to time `a`, with `f b ∈ Lᵖ` and `1 ≤ p`, is in `Lᵖ`
+(`TauCeti.MartingaleOnCover.eLpNorm_runningMax_lt_top`).
 
 ## References
 
@@ -79,6 +87,12 @@ theorem martingaleOnCover_zero (ℱ : Filtration ι m) (μ : Measure Ω) :
   ⟨stronglyAdapted_zero E ℱ, fun _ _ _ ↦ (integrable_zero Ω E μ).sigmaIntegrable,
     fun _ _ _ ↦ isRelativeCondExp_zero⟩
 
+/-- A function that is strongly measurable and σ-integrable at every level is a martingale on a
+cover when held constant in time. -/
+theorem martingaleOnCover_const_fun {x : Ω → E} (hx : ∀ i, StronglyMeasurable[ℱ i] x)
+    (hxi : ∀ i, SigmaIntegrable (ℱ i) x μ) : MartingaleOnCover (fun _ ↦ x) ℱ μ :=
+  ⟨hx, fun i _ _ ↦ hxi i, fun i _ _ ↦ (hxi i).isRelativeCondExp_self (hx i).aestronglyMeasurable⟩
+
 namespace MartingaleOnCover
 
 /-- The difference between any two levels of a martingale on a cover is almost everywhere
@@ -103,8 +117,7 @@ theorem neg (hf : MartingaleOnCover f ℱ μ) : MartingaleOnCover (-f) ℱ μ :=
 filtration, and σ-integrable at every level is a constant martingale on a cover. -/
 theorem const {c : Ω → E} (hc : StronglyMeasurable[⨅ i, ℱ i] c)
     (hcσ : ∀ i, SigmaIntegrable (ℱ i) c μ) : MartingaleOnCover (fun _ : ι ↦ c) ℱ μ :=
-  ⟨fun i ↦ hc.mono (iInf_le _ i), fun i _ _ ↦ hcσ i,
-    fun i _ _ ↦ (hcσ i).isRelativeCondExp_self (hc.mono (iInf_le _ i)).aestronglyMeasurable⟩
+  martingaleOnCover_const_fun (fun i ↦ hc.mono (iInf_le _ i)) hcσ
 
 /-- Constant scalar multiples of martingales on a cover are martingales on a cover. -/
 theorem smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E]
@@ -119,6 +132,12 @@ theorem restrict (hf : MartingaleOnCover f ℱ μ) {s : Set Ω} (hs : ∀ i, Mea
     MartingaleOnCover f ℱ (μ.restrict s) :=
   ⟨hf.stronglyAdapted, fun _ _ hij ↦ (hf.sigmaIntegrable hij).restrict s,
     fun i _ hij ↦ (hf.isRelativeCondExp hij).restrict (hs i)⟩
+
+/-- Scaling the measure by a finite constant preserves martingales on a cover. -/
+theorem smul_measure (hf : MartingaleOnCover f ℱ μ) {c : ℝ≥0∞} (hc : c ≠ ∞) :
+    MartingaleOnCover f ℱ (c • μ) :=
+  ⟨hf.stronglyAdapted, fun _ _ hij ↦ (hf.sigmaIntegrable hij).smul_measure hc,
+    fun _ _ hij ↦ (hf.isRelativeCondExp hij).smul_measure hc⟩
 
 /-- Sampling a martingale on a cover along a monotone time map gives a martingale on a cover for
 the sampled filtration. -/
@@ -163,6 +182,20 @@ theorem sigmaIntegrable_of_linearOrder {κ : Type*} [LinearOrder κ] {ℱ : Filt
   rcases le_total i j with hij | hji
   · exact hf.sigmaIntegrable hij
   · exact (hf.sigmaIntegrable le_rfl).mono_measurableSpace (ℱ.mono hji)
+
+/-- On a linearly ordered time set, a martingale on a cover stopped at a constant time `c`,
+`n ↦ f (min n c)`, is a martingale on a cover. -/
+theorem min_const {κ : Type*} [LinearOrder κ] {ℱ : Filtration κ m} {f : κ → Ω → E}
+    (hf : MartingaleOnCover f ℱ μ) (c : κ) :
+    MartingaleOnCover (fun n ↦ f (min n c)) ℱ μ := by
+  refine ⟨fun n ↦ (hf.stronglyAdapted _).mono (ℱ.mono (min_le_left n c)),
+    fun i j _ ↦ hf.sigmaIntegrable_of_linearOrder i _, fun i j hij ↦ ?_⟩
+  rcases le_total i c with hic | hci
+  · rw [min_eq_left hic]
+    exact hf.isRelativeCondExp (le_min hij hic)
+  · rw [min_eq_right hci, min_eq_right (hci.trans hij)]
+    exact (hf.sigmaIntegrable_of_linearOrder i c).isRelativeCondExp_self
+      ((hf.stronglyAdapted c).mono (ℱ.mono hci)).aestronglyMeasurable
 
 end MartingaleOnCover
 
@@ -251,8 +284,19 @@ theorem _root_.MeasureTheory.Martingale.martingaleOnCover [SigmaFiniteFiltration
 conditions agree. -/
 theorem martingaleOnCover_iff [SigmaFiniteFiltration μ ℱ] (hf : ∀ i, Integrable (f i) μ) :
     MartingaleOnCover f ℱ μ ↔ Martingale f ℱ μ :=
-  ⟨fun h ↦ ⟨h.stronglyAdapted, fun _ j hij ↦ ((h.isRelativeCondExp hij).ae_eq_condExp (hf j)).symm⟩,
+  ⟨fun h ↦ ⟨h.stronglyAdapted, fun {_ j} hij ↦
+      ((h.isRelativeCondExp hij).ae_eq_condExp (hf j)).symm⟩,
     Martingale.martingaleOnCover⟩
+
+/-- On a σ-finite filtration, a martingale on a cover all of whose levels lie below an integrable
+level is a martingale: the earlier levels are integrable as conditional expectations of the
+later ones. -/
+theorem MartingaleOnCover.martingale_of_forall_exists_le_integrable [SigmaFiniteFiltration μ ℱ]
+    (hf : MartingaleOnCover f ℱ μ) (hint : ∀ i, ∃ j, i ≤ j ∧ Integrable (f j) μ) :
+    Martingale f ℱ μ :=
+  (martingaleOnCover_iff fun i ↦
+    let ⟨_, hij, hj⟩ := hint i
+    memLp_one_iff_integrable.1 <| hf.memLp_of_le hij le_rfl (memLp_one_iff_integrable.2 hj)).1 hf
 
 /-- On an event measurable at every time on which every level is integrable, a martingale on a
 cover is an ordinary martingale: on a σ-finite filtration, its restriction by the indicator of the
@@ -261,7 +305,7 @@ theorem MartingaleOnCover.martingale_indicator [SigmaFiniteFiltration μ ℱ]
     (hf : MartingaleOnCover f ℱ μ) {s : Set Ω} (hs : ∀ i, MeasurableSet[ℱ i] s)
     (hint : ∀ i, IntegrableOn (f i) s μ) :
     Martingale (fun i ↦ s.indicator (f i)) ℱ μ :=
-  ⟨fun i ↦ (hf.stronglyAdapted i).indicator (hs i), fun i _ hij ↦
+  ⟨fun i ↦ (hf.stronglyAdapted i).indicator (hs i), fun {i _} hij ↦
     ((hf.isRelativeCondExp hij).indicator_ae_eq_condExp (hs i) (hint _)).symm⟩
 
 namespace MartingaleOnCover
@@ -400,37 +444,36 @@ theorem martingaleOnCover_extend {ℱ : Filtration ℤ m} [SigmaFiniteFiltration
     rw [heq]
     exact (hg.integrable _).sigmaIntegrable.isRelativeCondExp_self (had i).aestronglyMeasurable
 
-/-- **Transform by predictable events.** Let `f` be a martingale on a cover indexed by `ℤ` and let
-`k : ℤ`. If each event `C j` with `k < j` is `ℱ (j - 1)`-measurable, the sums
-`∑_{k < j ≤ n} 1_{C j} (f j - f (j - 1))` of the increments of `f` over these events, started at
-time `k`, form a martingale on a cover. Stopping and starting `f` at stopping times are special
-cases. -/
-theorem MartingaleOnCover.sum_Ioc_indicator_sub {ℱ : Filtration ℤ m} {f : ℤ → Ω → E}
-    (hf : MartingaleOnCover f ℱ μ) (k : ℤ) {C : ℤ → Set Ω}
-    (hC : ∀ j, k < j → MeasurableSet[ℱ (j - 1)] (C j)) :
-    MartingaleOnCover (fun n ↦ ∑ j ∈ Finset.Ioc k n, (C j).indicator (f j - f (j - 1))) ℱ μ := by
-  refine MartingaleOnCover.of_succ_sub (fun n ↦ ?_) (fun i n _ ↦ ?_) fun i ↦ ?_
-  · refine Finset.stronglyMeasurable_sum _ fun j hj ↦ ?_
-    rw [Finset.mem_Ioc] at hj
-    exact (((hf.stronglyAdapted j).mono (ℱ.mono hj.2)).sub
-      ((hf.stronglyAdapted (j - 1)).mono (ℱ.mono (by omega)))).indicator
-      (ℱ.mono (by omega) _ (hC j hj.1))
-  · refine Finset.sum_induction _ (fun u ↦ SigmaIntegrable (ℱ i) u μ) (fun _ _ ↦ .add)
-      ((integrable_zero Ω E μ).sigmaIntegrable) fun j hj ↦ ?_
-    exact ((hf.sigmaIntegrable_of_linearOrder i j).sub
-      (hf.sigmaIntegrable_of_linearOrder i (j - 1))).indicator
-      (ℱ.le _ _ (hC j (Finset.mem_Ioc.1 hj).1))
-  · rw [Order.succ_eq_add_one]
-    rcases lt_or_ge i k with hik | hki
-    · -- Before time `k` the process vanishes.
-      rw [Finset.Ioc_eq_empty (by omega), Finset.Ioc_eq_empty (by omega)]
-      simp
-    · rw [← Finset.insert_Ioc_right_eq_Ioc_add_one hki,
-        Finset.sum_insert (by simp), add_sub_cancel_right, add_sub_cancel_right]
-      have hCi : MeasurableSet[ℱ i] (C (i + 1)) := by
-        have h := hC (i + 1) (by omega)
-        rwa [add_sub_cancel_right] at h
-      simpa [Order.succ_eq_add_one] using
-        (hf.isRelativeCondExp_sub (Order.le_succ i)).indicator hCi
+/-- A martingale `f` indexed by `ℕ` on a σ-finite filtration `F`, stopped at time `n` and read along
+`Int.toNat`, is a martingale on a cover for the filtration `j ↦ F j.toNat`. This is the case
+`a = 0` of `TauCeti.martingaleOnCover_extend`. -/
+theorem _root_.MeasureTheory.Martingale.martingaleOnCover_min_toNat {F : Filtration ℕ m}
+    [SigmaFiniteFiltration μ F] {f : ℕ → Ω → E} (hf : Martingale f F μ) (n : ℕ) :
+    MartingaleOnCover (fun j ↦ f (min j.toNat n)) F.compToNat μ := by
+  have hF : F.compToNat.comp (Nat.mono_cast.const_add 0) = F :=
+    Filtration.ext <| funext fun k ↦ by simp
+  have h0 : StronglyMeasurable[⨅ j, F.compToNat j] (f 0) :=
+    (hf.stronglyAdapted 0).mono (by simp)
+  simpa using martingaleOnCover_extend (a := 0) n (by rw [hF]; exact hf) h0
+
+/-- The running maximum up to time `b` of a martingale on a cover indexed by `ℤ` that is almost
+everywhere constant up to time `a ≤ b`, with `f b ∈ Lᵖ` and `1 ≤ p`, has finite `Lᵖ` norm. -/
+theorem MartingaleOnCover.eLpNorm_runningMax_lt_top {ℱ : Filtration ℤ m}
+    [SigmaFiniteFiltration μ ℱ] {f : ℤ → Ω → E} (hf : MartingaleOnCover f ℱ μ) {a b : ℤ}
+    (hab : a ≤ b) (ha : ∀ j ≤ a, f j =ᵐ[μ] f a) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hfb : MemLp (f b) p μ) : eLpNorm (runningMax f b) p μ < ∞ := by
+  have hsum : MemLp (fun ω ↦ ∑ j ∈ Finset.Icc a b, ‖f j ω‖) p μ :=
+    memLp_finsetSum _ fun j hj ↦ (hf.memLp_of_le (Finset.mem_Icc.1 hj).2 hp hfb).norm
+  refine lt_of_le_of_lt (eLpNorm_mono_eNorm_ae ?_ ?_) hsum.eLpNorm_lt_top
+  · exact ((measurable_runningMax hf.stronglyAdapted b).mono (ℱ.le b) le_rfl).aestronglyMeasurable
+  · filter_upwards [ae_all_iff.2 fun j ↦ eventually_imp_distrib_left.2 (ha j)] with ω hω
+    have hle (k : ℤ) (hk : k ∈ Finset.Icc a b) : ‖f k ω‖ₑ ≤ ‖∑ j ∈ Finset.Icc a b, ‖f j ω‖‖ₑ := by
+      rw [eNorm_le_iff_norm_le, Real.norm_of_nonneg (Finset.sum_nonneg fun _ _ ↦ norm_nonneg _)]
+      exact Finset.single_le_sum (f := fun j ↦ ‖f j ω‖) (fun _ _ ↦ norm_nonneg _) hk
+    rw [eNorm_eq_self]
+    refine runningMax_le_iff.2 fun j hj ↦ ?_
+    rcases le_total j a with hja | hja
+    · exact hω j hja ▸ hle a (Finset.left_mem_Icc.2 hab)
+    · exact hle j (Finset.mem_Icc.2 ⟨hja, hj⟩)
 
 end TauCeti

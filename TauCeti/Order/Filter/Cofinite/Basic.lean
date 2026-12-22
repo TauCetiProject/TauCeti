@@ -24,9 +24,10 @@ In an order with finite lower sets `Iic a` and a truncated subtraction, subtract
 finite fibres, so it maps the cofinite filter into itself (`Filter.tendsto_tsub_const_cofinite`);
 for instance, shifting the multi-indices `n : σ →₀ ℕ` down by a fixed `d`.
 
-Extending a function along any map by a constant preserves convergence along the cofinite filter
-to a limit that the constant lies in (`Filter.Tendsto.extend_cofinite`); for instance, the extension
-by zero of a function vanishing at infinity on a subgroup vanishes at infinity on the whole group.
+Extending a function along any map preserves convergence along the cofinite filter if the
+fallback has the same limit (`Filter.Tendsto.extend_cofinite_of_tendsto`). For instance, the
+extension by zero of a function vanishing at infinity on a subgroup vanishes at infinity on
+the whole group (`Filter.Tendsto.extend_cofinite`).
 
 On a sigma type with finitely many components, convergence along the cofinite filter can be checked
 on each component (`Filter.tendsto_cofinite_sigma_iff`); for instance, the row norms of an operator
@@ -58,21 +59,28 @@ theorem exists_gt_forall_le [LinearOrder β] [NoMaxOrder β] (hf : Tendsto f cof
   · obtain ⟨a₀, ha₀⟩ := hf.exists_forall_le
     exact ⟨f a₀, hb a₀, ha₀⟩
 
+/-- Extending along any map preserves convergence along the cofinite filter when the
+fallback converges to the same filter. -/
+theorem extend_cofinite_of_tendsto {γ : Type*} {l : Filter γ} {φ : α → γ} {ψ : β → γ}
+    (hφ : Tendsto φ cofinite l) (f : α → β) (hψ : Tendsto ψ cofinite l) :
+    Tendsto (Function.extend f φ ψ) cofinite l := by
+  classical
+  intro s hs
+  rw [mem_map, mem_cofinite]
+  refine (((mem_cofinite.mp (hφ hs)).image f).union (mem_cofinite.mp (hψ hs))).subset
+    fun b hb ↦ ?_
+  rw [Set.mem_compl_iff, Set.mem_preimage, Function.extend_def] at hb
+  split at hb
+  · rename_i h
+    exact Or.inl ⟨h.choose, hb, h.choose_spec⟩
+  · exact Or.inr hb
+
 /-- Extending `φ : α → γ` along any map `f : α → β` by a constant `e` preserves convergence along
 the cofinite filter to any filter `l` with `pure e ≤ l`. -/
 theorem extend_cofinite {γ : Type*} {l : Filter γ} {φ : α → γ} (hφ : Tendsto φ cofinite l)
     (f : α → β) {e : γ} (he : pure e ≤ l) :
-    Tendsto (Function.extend f φ fun _ ↦ e) cofinite l := by
-  classical
-  intro s hs
-  rw [mem_map, mem_cofinite]
-  refine ((mem_cofinite.mp (hφ hs)).image f).subset fun b hb ↦ ?_
-  rw [Set.mem_compl_iff, Set.mem_preimage, Function.extend_def] at hb
-  by_cases h : ∃ a, f a = b
-  · rw [dite_eq_left h] at hb
-    exact ⟨h.choose, hb, h.choose_spec⟩
-  · rw [dite_eq_right h] at hb
-    exact absurd (he hs) hb
+    Tendsto (Function.extend f φ fun _ ↦ e) cofinite l :=
+  hφ.extend_cofinite_of_tendsto f (tendsto_const_pure.mono_right he)
 
 end Filter.Tendsto
 
