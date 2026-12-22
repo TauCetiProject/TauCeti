@@ -410,6 +410,15 @@ theorem coroot'_add_weylVector {i : ι} (hi : i ∈ b.support) (x : M) :
     P.coroot' i (x + weylVector P b) = P.coroot' i x + 1 := by
   rw [map_add, coroot'_weylVector P b hi]
 
+/-- If the value of a simple coroot at `y` is a positive integer, then its value at `y - ρ` is a
+natural number. -/
+theorem exists_natCast_eq_coroot'_sub_weylVector {i : ι} (hi : i ∈ b.support) {y : M} {m : ℤ}
+    (h : P.coroot' i y = m) (hm : 0 < m) :
+    ∃ n : ℕ, P.coroot' i (y - weylVector P b) = n :=
+  ⟨(m - 1).toNat, by
+    rw [map_sub, h, coroot'_weylVector P b hi, ← Int.cast_natCast,
+      Int.toNat_of_nonneg (by omega : (0 : ℤ) ≤ m - 1), Int.cast_sub, Int.cast_one]⟩
+
 /-- **The dot action of a simple reflection.** Conjugating the reflection `sᵢ` by the translation
 by `ρ` gives `sᵢ ⬝ λ = λ - (⟨λ, αᵢ^∨⟩ + 1) αᵢ`. Only this formula on weights is proved here; it is
 the shifted Weyl group action that the highest-weight theory uses in place of the linear one, but
