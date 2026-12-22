@@ -30,7 +30,8 @@ attribute [local instance] conjAction
 /-- `h ↦ a * h * star a` is continuous on the self-adjoint elements. -/
 theorem continuousConstSMul_conjAction {A : Type*} [Ring A] [StarRing A] [TopologicalSpace A]
     [SeparatelyContinuousMul A] : ContinuousConstSMul A (selfAdjoint A) :=
-  ⟨fun a ↦ continuous_induced_rng.2 <|
-    (continuous_subtypeVal.const_mul a).mul_const (star a)⟩
+  ⟨fun a ↦ continuous_induced_rng.2 <| by
+    simpa only [Function.comp_def, coe_conjAction_smul] using
+      (continuous_subtypeVal.const_mul a).mul_const (star a)⟩
 
 end selfAdjoint

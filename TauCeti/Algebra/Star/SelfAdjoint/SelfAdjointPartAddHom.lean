@@ -23,6 +23,8 @@ compatibility between the scalars and the involution of `A` is needed.
 
 ## Main results
 
+* `TauCeti.selfAdjointPartAddHom_eq_selfAdjointPart`: over scalars with trivial involution, it is
+  Mathlib's `selfAdjointPart`.
 * `TauCeti.selfAdjointPartAddHom_coe`: a self-adjoint element is its own self-adjoint part.
 -/
 
@@ -56,8 +58,15 @@ theorem selfAdjointPartAddHom_apply_coe (x : A) :
     (selfAdjointPartAddHom R x : A) = (⅟2 : R) • (x + star x) :=
   (rfl)
 
-/-- A self-adjoint element is its own self-adjoint part. -/
+/-- Over scalars with trivial involution, `selfAdjointPartAddHom` is Mathlib's linear map
+`selfAdjointPart`. -/
 @[simp]
+theorem selfAdjointPartAddHom_eq_selfAdjointPart [StarMul R] [TrivialStar R] [StarModule R A]
+    (x : A) : selfAdjointPartAddHom R x = selfAdjointPart R x :=
+  Subtype.ext <| by rw [selfAdjointPartAddHom_apply_coe, selfAdjointPart_apply_coe]
+
+/-- A self-adjoint element is its own self-adjoint part. -/
+@[simp high] -- Before `selfAdjointPartAddHom_eq_selfAdjointPart` rewrites the map.
 theorem selfAdjointPartAddHom_coe (x : selfAdjoint A) : selfAdjointPartAddHom R (x : A) = x := by
   ext
   rw [selfAdjointPartAddHom_apply_coe, selfAdjoint.star_val_eq, smul_add,

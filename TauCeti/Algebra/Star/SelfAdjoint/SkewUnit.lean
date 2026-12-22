@@ -59,13 +59,16 @@ def selfAdjointProdAddEquiv (ht : (t : E) ∈ skewAdjoint E) :
     selfAdjoint A × selfAdjoint A ≃+ A :=
   let i : selfAdjoint A →+ A := (selfAdjoint A).subtype
   let f : selfAdjoint A × selfAdjoint A →+ A := i.coprod ((t : E) • i)
+  have h_apply (x : selfAdjoint A × selfAdjoint A) : f x = (x.1 : A) + (t : E) • (x.2 : A) := by
+    simp [f, i]
   have h_right : Function.RightInverse
       (fun x ↦ (selfAdjointPartAddHom S x, selfAdjointPartAddHom S (((t⁻¹ : Eˣ) : E) • x))) f :=
-    selfAdjointPartAddHom_add_smul_selfAdjointPartAddHom_inv_smul S ht
+    fun x ↦ by rw [h_apply, selfAdjointPartAddHom_add_smul_selfAdjointPartAddHom_inv_smul S ht]
   { f with
     invFun x := (selfAdjointPartAddHom S x, selfAdjointPartAddHom S (((t⁻¹ : Eˣ) : E) • x))
     left_inv := h_right.leftInverse_of_injective <| (injective_iff_map_eq_zero f).2 fun x hx ↦ by
-      obtain ⟨h₁, h₂⟩ := IsSelfAdjoint.eq_zero_of_add_smul_eq_zero S x.1.property x.2.property ht hx
+      obtain ⟨h₁, h₂⟩ := IsSelfAdjoint.eq_zero_of_add_smul_eq_zero S x.1.property x.2.property ht
+        ((h_apply x).symm.trans hx)
       exact Prod.ext (Subtype.ext h₁) (Subtype.ext h₂)
     right_inv := h_right }
 

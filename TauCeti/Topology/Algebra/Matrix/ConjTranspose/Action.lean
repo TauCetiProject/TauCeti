@@ -35,6 +35,8 @@ theorem continuousConstSMul_mulConjTransposeAction {R m p : Type*} [TopologicalS
     [DecidableEq m] [Fintype p] [DecidableEq p] [Semiring R] [StarRing R] [ContinuousAdd R]
     [SeparatelyContinuousMul R] :
     ContinuousConstSMul (Matrix m m R × Matrix p p R) (Matrix m p R) :=
-  ⟨fun x ↦ (continuous_id.matrix_const_mul x.1).matrix_mul_const x.2ᴴ⟩
+  ⟨fun x ↦ by
+    simpa only [mulConjTransposeAction_smul, id] using
+      (continuous_id.matrix_const_mul x.1).matrix_mul_const x.2ᴴ⟩
 
 end Matrix

@@ -77,17 +77,24 @@ theorem distribHaarChar_mulConjTranspose (g : GL m R) (a : GL p R) :
   -- `g` acts on the columns of `X`, and `a` on the columns of `Xᴴ`.
   have h_mul : MulEquiv.prodUnits.symm (g, a) =
       MulEquiv.prodUnits.symm (g, 1) * MulEquiv.prodUnits.symm (1, a) := by simp [← map_mul]
+  have h_symm (f : p → m → R) : (colEquiv m p R).symm f = (of f)ᵀ :=
+    (Equiv.symm_apply_eq _).2 (by simp)
+  have h_symm' (f : m → p → R) : (colAddEquiv p m R).symm f = (of f)ᵀ :=
+    (AddEquiv.symm_apply_eq _).2 (by simp)
   let e : Matrix m p R ≃ₜ+ (p → m → R) :=
     { toAddEquiv := colAddEquiv m p R
-      continuous_toFun := continuous_id.matrix_transpose
-      continuous_invFun := continuous_id.matrix_transpose }
+      continuous_toFun := continuous_pi fun j ↦ continuous_pi fun i ↦ by
+        simpa using continuous_id.matrix_elem i j
+      continuous_invFun := continuous_matrix fun i j ↦ by
+        simpa [h_symm] using continuous_apply_apply j i }
   let e' : Matrix m p R ≃ₜ+ (m → p → R) :=
     { toAddEquiv := (conjTransposeAddEquiv m p R).trans (colAddEquiv p m R)
-      continuous_toFun := continuous_id.matrix_conjTranspose.matrix_transpose
-      continuous_invFun := continuous_id.matrix_transpose.matrix_conjTranspose }
-  -- The two homeomorphisms, by their definitions.
-  have he (X : Matrix m p R) (i : p) : e X i = X.col i := rfl
-  have he' (X : Matrix m p R) (i : m) : e' X i = Xᴴ.col i := rfl
+      continuous_toFun := continuous_pi fun i ↦ continuous_pi fun j ↦ by
+        simpa using continuous_id.matrix_elem i j
+      continuous_invFun := continuous_matrix fun i j ↦ by
+        simpa [h_symm'] using continuous_apply_apply i j }
+  have he (X : Matrix m p R) (i : p) : e X i = X.col i := by simp [e]
+  have he' (X : Matrix m p R) (i : m) : e' X i = Xᴴ.col i := by simp [e']
   have h₁ : distribHaarChar (Matrix m p R) (MulEquiv.prodUnits.symm (g, (1 : GL p R))) =
       distribHaarChar (p → m → R) g :=
     e.distribHaarChar_eq _ _ fun X ↦ funext fun i ↦ by
