@@ -76,6 +76,11 @@ theorem AddCommGroup.primaryComponent_toAddSubmonoid {G : Type*} [AddCommGroup G
 
 namespace TauCeti
 
+/-- An additive torsion monoid is torsion under the multiplicative type tag. -/
+theorem _root_.IsAddTorsion.toMultiplicative {A : Type*} [AddMonoid A]
+    (h : IsAddTorsion A) : IsMulTorsion (Multiplicative A) :=
+  fun x ↦ (isOfFinOrder_ofAdd_iff (α := A)).mpr (h (Multiplicative.toAdd x))
+
 open CommGroup (torsion)
 open Multiplicative
 

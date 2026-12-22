@@ -31,7 +31,9 @@ Rational inclusion identifies the Prüfer group `ratCirclePrimaryComponent p` wi
   representatives whose classes in `ℚ/ℤ` belong to `ratCirclePrimaryComponent p`. For arbitrary
   rational classes, use `ratCircleToPadicQuotient_coe`.
 
-* `TauCeti.padicQuotientLevel`: the cyclic parametrization of the subgroup killed by a power of p.
+* `TauCeti.padicQuotientLevelMap`: the cyclic parametrization of the subgroup killed by a power
+  of p.
+* `TauCeti.padicQuotientLevelEquiv`: the corresponding additive equivalence.
 -/
 
 public section
@@ -128,19 +130,19 @@ theorem ratCirclePrimaryEquivPadicQuotient_symm_mk (q : ℚ)
   rw [AddEquiv.apply_symm_apply, ratCirclePrimaryEquivPadicQuotient_apply]
 
 /-- The cyclic subgroup of order `p ^ n` in the p-adic quotient, parametrized by residue
-classes modulo `p ^ n`. -/
-noncomputable def padicQuotientLevel (n : ℕ) :
+classes modulo `p ^ n`, obtained by transporting `ZMod.toRatAddCircle` through
+`ratCirclePrimaryEquivPadicQuotient`. -/
+noncomputable def padicQuotientLevelMap (n : ℕ) :
     ZMod (p ^ n) →+ ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p]) :=
   (ratCirclePrimaryEquivPadicQuotient p).toAddMonoidHom.comp
     ((ZMod.toRatAddCircle (p ^ n)).codRestrict (ratCirclePrimaryComponent p) fun a ↦
       AddCommGroup.mem_primaryComponent.mpr ⟨n, by rw [← map_nsmul]; simp⟩)
 
 /-- The cyclic parametrization sends a natural residue to its fraction in the quotient. -/
-@[simp]
-theorem padicQuotientLevel_natCast (n k : ℕ) :
-    padicQuotientLevel p n (k : ZMod (p ^ n)) =
+theorem padicQuotientLevelMap_natCast (n k : ℕ) :
+    padicQuotientLevelMap p n (k : ZMod (p ^ n)) =
       Submodule.Quotient.mk ((k : ℚ_[p]) / (p : ℚ_[p]) ^ n) := by
-  rw [padicQuotientLevel, AddMonoidHom.comp_apply, AddMonoidHom.codRestrict_apply]
+  rw [padicQuotientLevelMap, AddMonoidHom.comp_apply, AddMonoidHom.codRestrict_apply]
   -- The restricted rational-circle map retains the representative k / p^n.
   have h : (((k : ℚ) / (p : ℚ) ^ n : ℚ) : AddCircle (1 : ℚ)) ∈
       ratCirclePrimaryComponent p := by
@@ -151,29 +153,40 @@ theorem padicQuotientLevel_natCast (n k : ℕ) :
   rw [AddEquiv.coe_toAddMonoidHom, he, ratCirclePrimaryEquivPadicQuotient_apply]
   simp
 
+/-- The cyclic parametrization sends a residue to the class of its representative divided
+by the modulus. -/
+theorem padicQuotientLevelMap_apply (n : ℕ) (a : ZMod (p ^ n)) :
+    padicQuotientLevelMap p n a =
+      Submodule.Quotient.mk ((a.val : ℚ_[p]) / (p : ℚ_[p]) ^ n) := by
+  conv_lhs => rw [← ZMod.natCast_zmod_val a]
+  exact padicQuotientLevelMap_natCast p n a.val
+
 /-- The cyclic parametrization is injective. -/
-theorem padicQuotientLevel_injective (n : ℕ) :
-    Function.Injective (padicQuotientLevel p n) := by
-  rw [padicQuotientLevel]
+theorem padicQuotientLevelMap_injective (n : ℕ) :
+    Function.Injective (padicQuotientLevelMap p n) := by
+  rw [padicQuotientLevelMap]
   intro x y h
+  simp only [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    AddMonoidHom.codRestrict_apply] at h
   exact ZMod.toRatAddCircle_injective (p ^ n)
     (congrArg Subtype.val ((ratCirclePrimaryEquivPadicQuotient p).injective h))
 
-/-- Inclusion of cyclic levels multiplies the residue by the ratio of the moduli. -/
-theorem padicQuotientLevel_natCast_div_mul {m n : ℕ} (h : m ≤ n) (k : ℕ) :
-    padicQuotientLevel p n ((p ^ n / p ^ m * k : ℕ) : ZMod (p ^ n)) =
-      padicQuotientLevel p m (k : ZMod (p ^ m)) := by
-  simp only [padicQuotientLevel, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+/-- Inclusion of cyclic levels multiplies the residue by the ratio of the moduli, by
+`ZMod.toRatAddCircle_natCast_div_mul`. -/
+theorem padicQuotientLevelMap_natCast_div_mul {m n : ℕ} (h : m ≤ n) (k : ℕ) :
+    padicQuotientLevelMap p n ((p ^ n / p ^ m * k : ℕ) : ZMod (p ^ n)) =
+      padicQuotientLevelMap p m (k : ZMod (p ^ m)) := by
+  simp only [padicQuotientLevelMap, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
     AddMonoidHom.codRestrict_apply]
   exact congrArg (ratCirclePrimaryEquivPadicQuotient p) (Subtype.ext
     (ZMod.toRatAddCircle_natCast_div_mul (p ^ m) (pow_dvd_pow p h) k))
 
 /-- The order-`p ^ n` cyclic level is the subgroup killed by `p ^ n`. -/
-theorem range_padicQuotientLevel (n : ℕ) :
-    (padicQuotientLevel p n).range =
-      AddSubgroup.torsionBy (ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) ((p ^ n : ℕ) : ℤ) := by
+theorem range_padicQuotientLevelMap (n : ℕ) :
+    (padicQuotientLevelMap p n).range =
+      AddSubgroup.torsionBy (ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) ((p : ℤ) ^ n) := by
   ext x
-  rw [AddMonoidHom.mem_range, AddSubgroup.torsionBy.nsmul_iff]
+  rw [← Int.natCast_pow, AddMonoidHom.mem_range, AddSubgroup.torsionBy.nsmul_iff]
   constructor
   · rintro ⟨a, rfl⟩
     rw [← map_nsmul]
@@ -182,10 +195,11 @@ theorem range_padicQuotientLevel (n : ℕ) :
     let y := (ratCirclePrimaryEquivPadicQuotient p).symm x
     have hy : p ^ n • y = 0 := by
       simp [y, ← map_nsmul, hx]
-    obtain ⟨a, ha⟩ := ZMod.exists_toRatAddCircle_eq_of_nsmul_eq_zero (p ^ n)
-      (congrArg Subtype.val hy)
+    have hy' : p ^ n • (y : AddCircle (1 : ℚ)) = 0 := by
+      simpa only [AddSubgroup.coe_nsmul, AddSubgroup.coe_zero] using congrArg Subtype.val hy
+    obtain ⟨a, ha⟩ := ZMod.exists_toRatAddCircle_eq_of_nsmul_eq_zero (p ^ n) hy'
     refine ⟨a, ?_⟩
-    rw [padicQuotientLevel, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
+    rw [padicQuotientLevelMap, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
     exact (congrArg (ratCirclePrimaryEquivPadicQuotient p) (Subtype.ext ha)).trans
       ((ratCirclePrimaryEquivPadicQuotient p).apply_symm_apply x)
 
@@ -196,11 +210,44 @@ theorem isAddPGroup_padicQuotient :
     (ratCirclePrimaryEquivPadicQuotient p)
 
 /-- Each element of the p-adic quotient belongs to a finite cyclic level. -/
-theorem exists_padicQuotientLevel_eq (x : ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) :
-    ∃ (n : ℕ) (a : ZMod (p ^ n)), padicQuotientLevel p n a = x := by
+theorem exists_padicQuotientLevelMap_eq (x : ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) :
+    ∃ (n : ℕ) (a : ZMod (p ^ n)), padicQuotientLevelMap p n a = x := by
   obtain ⟨n, hn⟩ := isAddPGroup_padicQuotient p x
   refine ⟨n, ?_⟩
   have hx := (AddSubgroup.torsionBy.nsmul_iff).mpr hn
-  rwa [← range_padicQuotientLevel, AddMonoidHom.mem_range] at hx
+  rwa [Int.natCast_pow, ← range_padicQuotientLevelMap, AddMonoidHom.mem_range] at hx
+
+/-- The cyclic parametrization identifies the residue group with the subgroup killed by
+`p ^ n`. -/
+noncomputable def padicQuotientLevelEquiv (n : ℕ) :
+    ZMod (p ^ n) ≃+ AddSubgroup.torsionBy (ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p]))
+      ((p : ℤ) ^ n) :=
+  (AddMonoidHom.ofInjective (padicQuotientLevelMap_injective p n)).trans
+    (AddEquiv.addSubgroupCongr (range_padicQuotientLevelMap p n))
+
+/-- The cyclic equivalence is the cyclic parametrization on underlying elements. -/
+@[simp]
+theorem padicQuotientLevelEquiv_apply_coe (n : ℕ) (a : ZMod (p ^ n)) :
+    (padicQuotientLevelEquiv p n a : ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) =
+      padicQuotientLevelMap p n a := by
+  rfl
+
+/-- The p-power torsion subgroups of the p-adic quotient form an increasing family. -/
+theorem monotone_padicQuotient_torsionBy :
+    Monotone (fun n : ℕ ↦ AddSubgroup.torsionBy
+      (ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) ((p : ℤ) ^ n)) := by
+  intro m n h
+  exact Submodule.torsionBy_le_torsionBy_of_dvd _ _ (pow_dvd_pow (p : ℤ) h)
+
+/-- The p-power torsion subgroups exhaust the p-adic quotient. -/
+theorem iSup_padicQuotient_torsionBy :
+    ⨆ n : ℕ, AddSubgroup.torsionBy (ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p]))
+      ((p : ℤ) ^ n) = ⊤ := by
+  apply top_unique
+  intro x _
+  obtain ⟨n, hn⟩ := isAddPGroup_padicQuotient p x
+  exact le_iSup (fun n : ℕ ↦ AddSubgroup.torsionBy
+    (ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])) ((p : ℤ) ^ n)) n
+    (by rw [← Int.natCast_pow, AddSubgroup.torsionBy.nsmul_iff]; exact hn)
 
 end TauCeti

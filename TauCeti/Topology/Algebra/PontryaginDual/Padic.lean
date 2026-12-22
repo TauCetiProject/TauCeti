@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Padics.PruferQuotient
 public import TauCeti.Topology.Algebra.PontryaginDual.ZMod
 import TauCeti.NumberTheory.Padics.InverseLimit
 import TauCeti.Topology.Algebra.PontryaginDual.Limits
+import TauCeti.Topology.Algebra.PontryaginDual.Profinite
 import TauCeti.Topology.Algebra.ContinuousMulEquiv
 import TauCeti.GroupTheory.Torsion.Basic
 
@@ -18,7 +19,10 @@ import TauCeti.GroupTheory.Torsion.Basic
 
 The dual of the discrete quotient of the p-adic field by its integers identifies with
 the additive group of p-adic integers. The cyclic levels of the quotient give finite
-dual coordinates, and restriction between these levels corresponds to reduction.
+dual coordinates, and restriction between these levels corresponds to reduction. The comparison
+uses `PontryaginDual.restrictPi_injective`, `PontryaginDual.range_restrictPi_of_directed` and
+`PadicInt.inverseLimitContinuousMulEquiv`. The reverse duality uses
+`IsMulTorsion.pontryaginDualEvalEquivOfDiscrete`.
 -/
 
 public section
@@ -32,30 +36,24 @@ variable (p : ℕ) [Fact p.Prime]
 local notation "D" => ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p])
 
 private noncomputable def level (n : ℕ) : Subgroup (Multiplicative D) :=
-  (padicQuotientLevel p n).toMultiplicative.range
+  (AddSubgroup.torsionBy D ((p : ℤ) ^ n)).toSubgroup
 
 private noncomputable def levelEquiv (n : ℕ) :
     Multiplicative (ZMod (p ^ n)) ≃ₜ* level p n where
-  toMulEquiv := MonoidHom.ofInjective (padicQuotientLevel_injective p n)
+  toMulEquiv := (padicQuotientLevelEquiv p n).toMultiplicative
   continuous_toFun := continuous_of_discreteTopology
   continuous_invFun := continuous_of_discreteTopology
 
 private theorem levelEquiv_coe (n : ℕ) (a : Multiplicative (ZMod (p ^ n))) :
     ((levelEquiv p n a : level p n) : Multiplicative D) =
-      ofAdd (padicQuotientLevel p n a.toAdd) := rfl
+      ofAdd (padicQuotientLevelMap p n a.toAdd) := by
+  exact congrArg ofAdd (padicQuotientLevelEquiv_apply_coe p n a.toAdd)
 
 private theorem monotone_level : Monotone (level p) := by
-  intro m n h x hx
-  obtain ⟨a, rfl⟩ := hx
-  refine ⟨ofAdd (((p ^ n / p ^ m * a.toAdd.val : ℕ) : ZMod (p ^ n))), ?_⟩
-  exact congrArg ofAdd
-    (by rw [toAdd_ofAdd, padicQuotientLevel_natCast_div_mul p h, ZMod.natCast_zmod_val])
+  exact AddSubgroup.toSubgroup.monotone.comp (monotone_padicQuotient_torsionBy p)
 
 private theorem iSup_level : ⨆ n, level p n = ⊤ := by
-  apply top_unique
-  intro x _
-  obtain ⟨n, a, ha⟩ := exists_padicQuotientLevel_eq p x.toAdd
-  exact le_iSup (level p) n ⟨ofAdd a, congrArg ofAdd ha⟩
+  simp only [level, ← map_iSup, iSup_padicQuotient_torsionBy, OrderIso.map_top]
 
 private noncomputable def levelDual (n : ℕ) :
     Multiplicative (ZMod (p ^ n)) ≃ₜ* PontryaginDual (level p n) :=
@@ -80,47 +78,52 @@ private theorem levelDual_restrict {m n : ℕ} (h : m ≤ n)
     apply Subtype.ext
     rw [ContinuousMonoidHom.subgroupInclusion_apply, Subgroup.coe_inclusion,
       levelEquiv_coe, levelEquiv_coe]
-    simp only [c, k, toAdd_ofAdd, padicQuotientLevel_natCast_div_mul p h, ZMod.natCast_zmod_val]
+    simp only [c, k, toAdd_ofAdd, padicQuotientLevelMap_natCast_div_mul p h, ZMod.natCast_zmod_val]
   rw [PontryaginDual.map_apply, hc, levelDual_apply, levelDual_apply]
   exact zmodPairing_natCast_div_mul (pow_dvd_pow p h) a.toAdd b.toAdd
 
-private noncomputable def levelResidue (χ : PontryaginDual (Multiplicative D)) (n : ℕ) :
-    Multiplicative (ZMod (p ^ n)) :=
-  (levelDual p n).symm (PontryaginDual.restrictPi (level p) χ n)
+private noncomputable def levelResidue (n : ℕ) :
+    PontryaginDual (Multiplicative D) →* Multiplicative (ZMod (p ^ n)) :=
+  (levelDual p n).symm.toMonoidHom.comp
+    (PontryaginDual.map (ContinuousMonoidHom.subgroupSubtype (level p n))).toMonoidHom
+
+private theorem levelResidue_apply (χ : PontryaginDual (Multiplicative D)) (n : ℕ) :
+    levelResidue p n χ = (levelDual p n).symm (PontryaginDual.restrictPi (level p) χ n) := by
+  rw [levelResidue, MonoidHom.comp_apply, PontryaginDual.restrictPi_apply]
+  rfl
 
 private theorem levelResidue_compatible (χ : PontryaginDual (Multiplicative D))
     {m n : ℕ} (h : m ≤ n) :
-    ZMod.cast (levelResidue p χ n).toAdd = (levelResidue p χ m).toAdd := by
+    ZMod.cast (levelResidue p n χ).toAdd = (levelResidue p m χ).toAdd := by
   apply ofAdd.injective
   apply (levelDual p m).injective
   rw [← levelDual_restrict p h]
-  simp only [levelResidue, ContinuousMulEquiv.apply_symm_apply]
-  apply PontryaginDual.ext
-  intro x
-  simp [PontryaginDual.restrictPi_apply, PontryaginDual.map_apply,
-    ContinuousMonoidHom.subgroupInclusion_apply, ContinuousMonoidHom.subgroupSubtype_apply]
+  simp only [levelResidue_apply, ofAdd_toAdd, ContinuousMulEquiv.apply_symm_apply,
+    PontryaginDual.restrictPi_apply]
+  change ((PontryaginDual.map (ContinuousMonoidHom.subgroupInclusion (monotone_level p h))).comp
+    (PontryaginDual.map (ContinuousMonoidHom.subgroupSubtype (level p n)))) χ = _
+  rw [← PontryaginDual.map_comp, ContinuousMonoidHom.subgroupSubtype_comp_subgroupInclusion]
 
 private noncomputable def dualToLimit :
-    PontryaginDual (Multiplicative D) →* Multiplicative (PadicInt.inverseLimit p) where
-  toFun χ := ofAdd ⟨fun n ↦ (levelResidue p χ n).toAdd,
-    PadicInt.mem_inverseLimit_iff.mpr fun _ _ h ↦ levelResidue_compatible p χ h⟩
-  map_one' := by
-    apply toAdd.injective
-    apply Subtype.ext
-    funext n
-    simp [levelResidue]
-  map_mul' χ ψ := by
-    apply toAdd.injective
-    apply Subtype.ext
-    funext n
-    simp [levelResidue]
+    PontryaginDual (Multiplicative D) →* Multiplicative (PadicInt.inverseLimit p) :=
+  ((MulEquiv.piMultiplicative (fun n ↦ ZMod (p ^ n))).symm.toMonoidHom.comp
+    (MonoidHom.pi (levelResidue p))).codRestrict
+    (PadicInt.inverseLimit p).toAddSubgroup.toSubgroup fun χ ↦
+      PadicInt.mem_inverseLimit_iff.mpr fun _ _ h ↦ levelResidue_compatible p χ h
 
 private theorem dualToLimit_apply (χ : PontryaginDual (Multiplicative D)) (n : ℕ) :
-    (dualToLimit p χ).toAdd.val n = (levelResidue p χ n).toAdd := rfl
+    (dualToLimit p χ).toAdd.val n = (levelResidue p n χ).toAdd := rfl
 
 private theorem dualToLimit_continuous : Continuous (dualToLimit p) := by
-  exact (continuous_pi fun n ↦ (levelDual p n).symm.continuous.comp
-    ((continuous_apply n).comp (PontryaginDual.restrictPi (level p)).continuous)).subtype_mk _
+  change Continuous (fun χ ↦ ofAdd (⟨fun n ↦ (levelResidue p n χ).toAdd, _⟩ :
+    PadicInt.inverseLimit p))
+  apply continuous_ofAdd.comp
+  apply Continuous.subtype_mk
+  apply continuous_pi
+  intro n
+  simp only [levelResidue_apply]
+  exact continuous_toAdd.comp ((levelDual p n).symm.continuous.comp
+    ((continuous_apply n).comp (PontryaginDual.restrictPi (level p)).continuous))
 
 private theorem dualToLimit_bijective : Bijective (dualToLimit p) := by
   constructor
@@ -130,7 +133,7 @@ private theorem dualToLimit_bijective : Bijective (dualToLimit p) := by
     apply (levelDual p n).symm.injective
     have hn := congrArg (fun x : Multiplicative (PadicInt.inverseLimit p) ↦ x.toAdd.val n) h
     rw [dualToLimit_apply, dualToLimit_apply] at hn
-    exact toAdd.injective hn
+    simpa only [levelResidue_apply] using toAdd.injective hn
   · intro a
     let ψ := fun n ↦ levelDual p n (ofAdd (a.toAdd.val n))
     have hr : ψ ∈ Set.range (PontryaginDual.restrictPi (level p)) := by
@@ -147,17 +150,17 @@ private theorem dualToLimit_bijective : Bijective (dualToLimit p) := by
         rw [levelDual_restrict p hj, toAdd_ofAdd,
           PadicInt.mem_inverseLimit_iff.mp a.toAdd.property hj]
       rw [← compat n hnn, ← compat m hmn]
-      apply PontryaginDual.ext
-      intro x
-      simp only [PontryaginDual.map_apply, ContinuousMonoidHom.subgroupInclusion_apply]
-      exact congrArg (ψ (max m n)) (Subtype.ext (by simp only [Subgroup.coe_inclusion]))
+      change ((PontryaginDual.map (ContinuousMonoidHom.subgroupInclusion h)).comp
+        (PontryaginDual.map (ContinuousMonoidHom.subgroupInclusion (monotone_level p hnn))))
+        (ψ (max m n)) = _
+      rw [← PontryaginDual.map_comp, ContinuousMonoidHom.subgroupInclusion_comp_subgroupInclusion]
     obtain ⟨χ, hχ⟩ := hr
     refine ⟨χ, ?_⟩
     apply toAdd.injective
     apply Subtype.ext
     funext n
     have hn := congrFun hχ n
-    rw [dualToLimit_apply, levelResidue, hn]
+    rw [dualToLimit_apply, levelResidue_apply, hn]
     exact congrArg toAdd ((levelDual p n).symm_apply_apply _)
 
 /-- The Pontryagin dual of the discrete Prüfer p-group is the additive group of p-adic integers,
@@ -173,47 +176,43 @@ noncomputable def padicQuotientDualEquiv :
 cyclic subgroup. -/
 private theorem padicQuotientDualEquiv_toZModPow (χ : PontryaginDual (Multiplicative D)) (n : ℕ) :
     PadicInt.toZModPow n (padicQuotientDualEquiv p χ).toAdd =
-      (levelResidue p χ n).toAdd := by
+      (levelResidue p n χ).toAdd := by
   simp only [padicQuotientDualEquiv, ContinuousMulEquiv.trans_apply,
     ContinuousMulEquiv.coe_ofBijectiveOfCompact]
   rw [← ofAdd_toAdd (dualToLimit p χ), PadicInt.inverseLimitContinuousMulEquiv_symm_apply,
-    toAdd_ofAdd, ← RingHom.comp_apply, PadicInt.toZModPow_fromInverseLimit,
-    PadicInt.inverseLimit.proj_apply, dualToLimit_apply]
+    toAdd_ofAdd]
+  simpa only [RingHom.comp_apply, PadicInt.inverseLimit.proj_apply, dualToLimit_apply] using
+    DFunLike.congr_fun (PadicInt.toZModPow_fromInverseLimit p n) (dualToLimit p χ).toAdd
 
 /-- On the cyclic element represented by `b / p ^ n`, the character is the standard
 pairing with the residue of its p-adic coordinate. -/
-theorem padicQuotientDualEquiv_apply_level (χ : PontryaginDual (Multiplicative D)) (n : ℕ)
-    (b : ZMod (p ^ n)) :
-    χ (ofAdd (padicQuotientLevel p n b)) =
+theorem apply_padicQuotientLevelMap_eq_zmodPairing (χ : PontryaginDual (Multiplicative D))
+    (n : ℕ) (b : ZMod (p ^ n)) :
+    χ (ofAdd (padicQuotientLevelMap p n b)) =
       zmodPairing _ (ofAdd (PadicInt.toZModPow n (padicQuotientDualEquiv p χ).toAdd))
         (ofAdd b) := by
   rw [padicQuotientDualEquiv_toZModPow, ofAdd_toAdd, ← levelDual_apply]
-  simp only [levelResidue, ContinuousMulEquiv.apply_symm_apply, PontryaginDual.restrictPi_apply,
-    PontryaginDual.map_apply, ContinuousMonoidHom.subgroupSubtype_apply, levelEquiv_coe,
-    toAdd_ofAdd]
+  simp only [levelResidue_apply, ContinuousMulEquiv.apply_symm_apply,
+    PontryaginDual.restrictPi_apply, PontryaginDual.map_apply,
+    ContinuousMonoidHom.subgroupSubtype_apply, levelEquiv_coe, toAdd_ofAdd]
 
 /-- The character associated with a p-adic integer evaluates on each finite cyclic level
 by reduction of that integer. -/
 @[simp]
-theorem padicQuotientDualEquiv_symm_apply_level (x : ℤ_[p]) (n : ℕ) (b : ZMod (p ^ n)) :
-    (padicQuotientDualEquiv p).symm (ofAdd x) (ofAdd (padicQuotientLevel p n b)) =
+theorem padicQuotientDualEquiv_symm_apply_apply_padicQuotientLevelMap
+    (x : ℤ_[p]) (n : ℕ) (b : ZMod (p ^ n)) :
+    (padicQuotientDualEquiv p).symm (ofAdd x) (ofAdd (padicQuotientLevelMap p n b)) =
       zmodPairing _ (ofAdd (PadicInt.toZModPow n x)) (ofAdd b) := by
-  rw [padicQuotientDualEquiv_apply_level, ContinuousMulEquiv.apply_symm_apply, toAdd_ofAdd]
-
--- State torsion with the multiplicative type tag explicitly so that the biduality
--- equations can be rewritten without unfolding the additive definition of torsion.
-private theorem isMulTorsion_padicQuotient : IsMulTorsion (Multiplicative D) := by
-  intro x
-  cases x with | ofAdd y =>
-  rw [isOfFinOrder_ofAdd_iff]
-  exact (isAddPGroup_padicQuotient p).isAddTorsion (Fact.out : p.Prime).ne_zero y
+  rw [apply_padicQuotientLevelMap_eq_zmodPairing, ContinuousMulEquiv.apply_symm_apply, toAdd_ofAdd]
 
 /-- By biduality, the Pontryagin dual of the additive group of p-adic integers is the
 discrete Prüfer p-group. -/
 noncomputable def padicIntDualEquiv :
     PontryaginDual (Multiplicative ℤ_[p]) ≃ₜ* Multiplicative D :=
   (padicQuotientDualEquiv p).pontryaginDual.trans
-    (isMulTorsion_padicQuotient p).pontryaginDualEvalEquivOfDiscrete.symm
+    (IsMulTorsion.pontryaginDualEvalEquivOfDiscrete
+      (IsAddTorsion.toMultiplicative
+        ((isAddPGroup_padicQuotient p).isAddTorsion (Fact.out : p.Prime).ne_zero))).symm
 
 /-- The two duality isomorphisms respect the evaluation pairing. -/
 @[simp]
@@ -227,7 +226,7 @@ theorem apply_padicIntDualEquiv (χ : PontryaginDual (Multiplicative ℤ_[p]))
 /-- A character of the p-adic integers corresponding to a quotient element is evaluation
 of the dual character associated to the input integer. -/
 @[simp]
-theorem padicIntDualEquiv_symm_apply (x : Multiplicative D) (a : Multiplicative ℤ_[p]) :
+theorem padicIntDualEquiv_symm_apply_apply (x : Multiplicative D) (a : Multiplicative ℤ_[p]) :
     (padicIntDualEquiv p).symm x a = (padicQuotientDualEquiv p).symm a x := by
   simpa using (apply_padicIntDualEquiv p ((padicIntDualEquiv p).symm x)
     ((padicQuotientDualEquiv p).symm a)).symm

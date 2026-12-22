@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Algebra.PontryaginDual.Profinite
+public import TauCeti.Topology.Algebra.PontryaginDual.Exact
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 
 /-!
 # Pontryagin duals of pro-p groups
 
-Every continuous circle character of a compact nonarchimedean pro-p group has
-p-power order, since it factors through a finite quotient by its open kernel.
+Every continuous circle character of a compact nonarchimedean pro-p group is killed by
+a power of p (and has p-power order when p is prime). Its kernel is open by
+`PontryaginDual.isOpen_ker_of_nonarchimedean`, and
+`IsProP.exists_forall_pow_pow_eq_one` applies to the finite quotient.
 -/
 
 public section
@@ -31,8 +33,8 @@ theorem IsProP.isPGroup_pontryaginDual {p : ℕ} {G : Type*} [Group G] [Topologi
   refine ⟨n, PontryaginDual.ext fun x ↦ ?_⟩
   have hx := hn (x : G ⧸ N.toSubgroup)
   rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff] at hx
-  -- Membership in the chosen open normal subgroup is membership in the character kernel.
-  have hx' : χ (x ^ p ^ n) = 1 := hx
+  change x ^ p ^ n ∈ χ.ker at hx
+  have hx' : χ (x ^ p ^ n) = 1 := MonoidHom.mem_ker.mp hx
   simpa only [PontryaginDual.one_apply, map_pow, pow_apply] using hx'
 
 end TauCeti

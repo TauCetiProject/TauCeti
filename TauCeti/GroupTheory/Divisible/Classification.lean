@@ -314,16 +314,11 @@ private theorem eq_zero_of_pruferSum_component_nsmul_eq_zero {ι : Nat.Primes �
 
 private noncomputable def ratCirclePrimarySumTorsionByAddEquiv (ι : Type v)
     (p : ℕ) [NeZero p] :
-    (ι →₀ ZMod p) ≃+ (ι →₀ ratCirclePrimaryComponent p)[(p : ℤ)] := by
-  let f : (ι →₀ ZMod p) →+ (ι →₀ ratCirclePrimaryComponent p) :=
-    Finsupp.mapRange.addMonoidHom (ZMod.toRatCirclePrimaryComponent p)
-  have hf : Function.Injective f :=
-    Finsupp.mapRange_injective _ (map_zero _) (ZMod.toRatCirclePrimaryComponent_injective p)
-  have hr : f.range = torsionBy (ι →₀ ratCirclePrimaryComponent p) (p : ℤ) := by
-    ext x
-    rw [AddMonoidHom.mem_range, ← Set.mem_range, torsionBy.nsmul_iff]
-    exact mem_range_mapRange_toRatCirclePrimaryComponent_iff x
-  exact (AddMonoidHom.ofInjective hf).trans (AddEquiv.addSubgroupCongr hr)
+    (ι →₀ ZMod p) ≃+ (ι →₀ ratCirclePrimaryComponent p)[(p : ℤ)] :=
+  (Finsupp.mapRange.addEquiv
+    ((AddMonoidHom.ofInjective (ZMod.toRatCirclePrimaryComponent_injective p)).trans
+      (AddEquiv.addSubgroupCongr (ZMod.toRatCirclePrimaryComponent_range p)))).trans
+    (AddSubgroup.torsionByFinsuppEquiv ι (ratCirclePrimaryComponent p) (p : ℤ))
 
 /-- The index cardinality of a sum of copies of the `p`-primary component of `ℚ/ℤ` is
 the rank of its `p`-torsion over `ZMod p`, for `1 < p`. -/

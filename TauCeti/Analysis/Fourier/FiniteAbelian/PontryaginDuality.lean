@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import TauCeti.NumberTheory.LegendreSymbol.AddCharacter
+import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 
 /-!
 # The standard pairing on `ℤ/n`, and the characters of a finite ring
@@ -95,14 +96,11 @@ theorem zmodPairing_natCast_div_mul {m : ℕ} [NeZero m] (h : m ∣ n)
   conv_rhs => rw [← ZMod.natCast_zmod_val b]
   rw [← Nat.cast_mul, ← Nat.cast_mul]
   apply Subtype.ext
-  rw [ZMod.toCircle_natCast, ZMod.toCircle_natCast]
-  congr 1
-  have hc : ((n / m : ℕ) : ℂ) * m = n := by exact_mod_cast Nat.div_mul_cancel h
-  have hn : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne n)
-  have hm : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne m)
-  push_cast
-  field_simp [hn, hm]
-  linear_combination (a.val * b.val) * hc
+  rw [← ZMod.stdAddChar_apply, ← ZMod.stdAddChar_apply]
+  have he := ZMod.stdAddChar_intCast_natCast_mul (m := m) (n := n / m)
+    (Nat.mul_div_cancel' h).symm ((a.val * b.val : ℕ) : ℤ)
+  rw [← Int.natCast_mul, Int.cast_natCast, Int.cast_natCast] at he
+  simpa only [Nat.mul_left_comm, Nat.mul_comm, Nat.mul_assoc] using he
 
 end TauCeti
 

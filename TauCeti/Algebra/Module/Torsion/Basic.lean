@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Finsupp
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.RingTheory.PrincipalIdealDomain
@@ -61,6 +62,8 @@ submodule.
 ## Main definitions
 
 * `TauCeti.AddSubgroup.torsionByPiEquiv`: torsion of a product is the product of torsions.
+* `TauCeti.AddSubgroup.torsionByFinsuppEquiv`: torsion of a direct sum is the direct sum
+  of torsions.
 * `TauCeti.AddSubgroup.torsionByTorsionByEquiv`: nested torsion for `a ∣ b`.
 * `TauCeti.AddSubgroup.torsionBy_eq_torsionBy_gcd`: in a group killed by `n`, torsion by `m`
   equals torsion by `gcd m n`.
@@ -266,6 +269,30 @@ theorem torsionByPiEquiv_symm_apply_coe {ι : Type*} (A : ι → Type*) [∀ i, 
     (((torsionByPiEquiv A n).symm x : _root_.AddSubgroup.torsionBy (∀ i, A i) n) :
       ∀ i, A i) i = (x i).val :=
   by simp [torsionByPiEquiv]
+
+/-- Fixed-order torsion in a finitely supported direct sum is the direct sum of the
+fixed-order torsion subgroups. -/
+noncomputable def torsionByFinsuppEquiv (ι A : Type*) [AddCommGroup A] (n : ℤ) :
+    (ι →₀ _root_.AddSubgroup.torsionBy A n) ≃+
+      _root_.AddSubgroup.torsionBy (ι →₀ A) n := by
+  let f := Finsupp.mapRange.addMonoidHom (ι := ι) (_root_.AddSubgroup.torsionBy A n).subtype
+  have hf : Function.Injective f :=
+    Finsupp.mapRange_injective _ (map_zero _) Subtype.val_injective
+  have hr : f.range = _root_.AddSubgroup.torsionBy (ι →₀ A) n := by
+    ext x
+    rw [AddMonoidHom.mem_range, ← Set.mem_range]
+    change x ∈ Set.range (Finsupp.mapRange (_root_.AddSubgroup.torsionBy A n).subtype
+      (map_zero _)) ↔ _
+    rw [Finsupp.range_mapRange]
+    simp [Finsupp.ext_iff, _root_.AddSubgroup.torsionBy, Submodule.mem_torsionBy_iff]
+  exact (AddMonoidHom.ofInjective hf).trans (AddEquiv.addSubgroupCongr hr)
+
+/-- The direct-sum torsion equivalence preserves each underlying coordinate. -/
+@[simp]
+theorem torsionByFinsuppEquiv_apply_coe (ι A : Type*) [AddCommGroup A] (n : ℤ)
+    (x : ι →₀ _root_.AddSubgroup.torsionBy A n) (i : ι) :
+    (torsionByFinsuppEquiv ι A n x : ι →₀ A) i = (x i : A) := by
+  rfl
 
 /-- Torsion by `a` inside the `b`-torsion subgroup is the ambient `a`-torsion when `a ∣ b`. -/
 def torsionByTorsionByEquiv {A : Type*} [AddCommGroup A] {a b : ℤ} (hab : a ∣ b) :
