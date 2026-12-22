@@ -13,7 +13,6 @@ public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.FrobeniusOrbit
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Galois
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
-import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import TauCeti.NumberTheory.NumberField.Cyclotomic.InertCongruence
 import TauCeti.RingTheory.Frobenius
 
@@ -58,6 +57,19 @@ theorem mem_hostPadicPrime_iff (P : Parameters) (s : ℕ) (ι : ℂ →+* F)
   simp only [hostPadicPrime_def, RingHom.mem_padicPrime_iff, RingHom.comp_apply,
     AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
 
+/-- The induced prime contains `p`. -/
+theorem natCast_mem_hostPadicPrime (P : Parameters) (s : ℕ) (ι : ℂ →+* F)
+    (u : (ZMod (P.q₁ s))ˣ) : (p : 𝓞 (P.hostField s)) ∈ (P.hostPadicPrime s p ι u).asIdeal := by
+  rw [hostPadicPrime_def]
+  exact (ι.comp (P.hostEmbedding s u).toRingHom).natCast_p_mem_padicPrime p
+
+/-- The induced prime lies over the ideal `(p)` of `ℤ`. -/
+instance liesOver_hostPadicPrime (P : Parameters) (s : ℕ) (ι : ℂ →+* F)
+    (u : (ZMod (P.q₁ s))ˣ) :
+    (P.hostPadicPrime s p ι u).asIdeal.LiesOver (Ideal.span {(p : ℤ)}) := by
+  rw [hostPadicPrime_def]
+  infer_instance
+
 /-- At a prime inert in the base, signed multiplication of the label by `−p^j`, with `j` odd,
 induces the complex conjugate prime. Inertness is expressed by the Legendre symbol `−1`;
 it also forces `p` to be prime to the cyclotomic level. -/
@@ -83,9 +95,7 @@ theorem hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (P : Parameters) (s : ℕ) 
       P.autEquivPow_symm_placeOfInt_apply s (P.irreducible_cyclotomic_baseField s) (a := a)
         (P.isPrimitiveRoot_hostRoot s).pow_eq_one
   -- The Frobenius congruence makes the signed step followed by conjugation preserve `Q`.
-  have hpQ : (p : 𝓞 E) ∈ Q := by
-    dsimp only [Q, hostPadicPrime_def]
-    exact (ι.comp (P.hostEmbedding s u).toRingHom).natCast_p_mem_padicPrime p
+  have hpQ : (p : 𝓞 E) ∈ Q := P.natCast_mem_hostPadicPrime s ι u
   have hstable : (σ.restrictScalars ℚ * c) • Q = Q := by
     apply MulAction.mem_stabilizer_iff.mp
     apply Ideal.mem_stabilizer_of_forall_smul_sub_pow_mem (q := p ^ j)
@@ -124,15 +134,7 @@ theorem hostPadicPrime_eq_or_conjPlace_iff (P : Parameters) (s : ℕ) (ι : ℂ 
   let E := P.hostField s
   let e := autEquivPow E (P.irreducible_cyclotomic_baseField s)
   let Q := (P.hostPadicPrime s p ι τ).asIdeal
-  have : Q.LiesOver (Ideal.span {(p : ℤ)}) :=
-    (ι.comp (P.hostEmbedding s τ).toRingHom).liesOver_span_padicPrime p
-  let v := InfinitePlace.mk (P.hostField s).val.toRingHom
-  have hv : v.IsRamified ℚ :=
-    InfinitePlace.isRamified_iff.mpr ⟨IsTotallyComplex.isComplex _, IsTotallyReal.isReal _⟩
-  have hconj : TauCeti.NumberField.complexConjugationAt ℚ v hv • Q =
-      (P.hostPadicPrime s p ι τ).conjPlace.asIdeal := by
-    rw [TauCeti.NumberField.complexConjugationAt_eq_restrictScalars_complexConj,
-      conjPlace_eq_restrictScalars_smul, asIdeal_smul]
+  have hconj := P.asIdeal_conjPlace_eq_complexConjugationAt_smul (P.hostPadicPrime s p ι τ)
   have hshift : (P.hostPadicPrime s p ι σ).asIdeal = e.symm (τ / σ) • Q := by
     have hinv : e.symm (τ / σ) = (e.symm (σ / τ))⁻¹ := by rw [← map_inv, inv_div]
     rw [hinv]
@@ -140,13 +142,13 @@ theorem hostPadicPrime_eq_or_conjPlace_iff (P : Parameters) (s : ℕ) (ι : ℂ 
     rw [Ideal.mem_inv_pointwise_smul_iff, mem_hostPadicPrime_iff]
     simp only [Q, mem_hostPadicPrime_iff, P.hostEmbedding_apply, RingOfIntegers.coe_eq_algebraMap,
       NumberField.algebraMap_smul_eq_apply, ← AlgEquiv.mul_apply, ← map_mul, mul_div_cancel, e, E]
-  have hiff := P.mem_zpowers_placeOfInt_neg_iff Q hp v hv (τ / σ)
+  have hiff := P.mem_zpowers_placeOfInt_neg_iff Q hp _ (P.isRamified_mk_val_hostField s) (τ / σ)
   constructor
   · intro h
     have hmem : σ / τ ∈ Subgroup.zpowers (P.placeOfInt s (-(p : ℤ))) := by
       rw [← inv_div, Subgroup.inv_mem_iff]
       exact hiff.mpr (h.imp (fun h' ↦ hshift.symm.trans (congrArg asIdeal h'))
-        (fun h' ↦ hshift.symm.trans ((congrArg asIdeal h').trans hconj.symm)))
+        (fun h' ↦ hshift.symm.trans ((congrArg asIdeal h').trans hconj)))
     obtain ⟨i, hi⟩ :=
       (isOfFinOrder_of_finite (P.placeOfInt s (-(p : ℤ)))).mem_powers_iff_mem_zpowers.mpr hmem
     exact ⟨i, div_eq_iff_eq_mul.mp hi.symm⟩
@@ -156,6 +158,6 @@ theorem hostPadicPrime_eq_or_conjPlace_iff (P : Parameters) (s : ℕ) (ι : ℂ 
       rw [← inv_div, Subgroup.inv_mem_iff, mul_div_cancel_right]
       exact Subgroup.pow_mem _ (Subgroup.mem_zpowers _) i
     exact (hiff.mp hmem).imp (fun hQ ↦ asIdeal_injective (hshift.trans hQ))
-      (fun hQ ↦ asIdeal_injective (hshift.trans (hQ.trans hconj)))
+      (fun hQ ↦ asIdeal_injective (hshift.trans (hQ.trans hconj.symm)))
 
 end TauCeti.OneSidedBound.Parameters

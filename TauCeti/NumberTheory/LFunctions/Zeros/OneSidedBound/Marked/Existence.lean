@@ -25,6 +25,12 @@ mark eliminates all long-row collisions outside its inducing set `Φ(Λ)`. Any c
 inducing a marked prime or its conjugate avoids `D.bPlaces`, so its cutoff weight is `x * b / x₁`.
 Finally, for every `l ∈ Λ`, the spherical subgroup at `l` lies in `D.sourceLevel`.
 
+These facts are used in the divisibility estimate at an exceptional prime. Collisions of long rows
+are a cost in that estimate, and a full mark removes them. The cutoff weight, which in general
+depends on the label, is constant on the labels that induce marked primes or their conjugates. Since
+`D.sourceLevel` contains the spherical subgroup at each `l ∈ Λ`, source forms are invariant under
+it, and the scaled Hecke operators at the marked primes act on them.
+
 ## Main results
 
 * `TauCeti.OneSidedBound.AdmissibleData.exists_isFullMark`: a full mark exists at every
@@ -35,6 +41,8 @@ Finally, for every `l ∈ Λ`, the spherical subgroup at `l` lies in `D.sourceLe
   or its conjugate is not a b-place.
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.cutoffWeight_eq`: at such a label the cutoff
   weight is `x * D.b / D.x₁`.
+* `TauCeti.OneSidedBound.AdmissibleData.IsMarked.natCast_mem_asIdeal`: every prime of a marked set
+  at `p` contains `p`.
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.sphericalSubgroup_le_sourceLevel`: the spherical
   subgroup at any prime of a marked set lies in `D.sourceLevel`.
 
@@ -74,20 +82,13 @@ theorem exists_isFullMark (D : AdmissibleData P vacuumBound x) (ι : ℂ →+* F
         (by simpa [HeightOneSpectrum.conjPlace_conjPlace] using (mem_filter.mp hconj).2),
       fun l hl ↦ mem_image.mp (mem_filter.mp hl).1⟩
   · let w := P.hostPadicPrime (22 * D.e) p ι τ
-    have : w.asIdeal.LiesOver (Ideal.span {(p : ℤ)}) := by
-      dsimp only [w]; rw [P.hostPadicPrime_def]
-      exact (ι.comp (P.hostEmbedding (22 * D.e) τ).toRingHom).liesOver_span_padicPrime p
     have hne : w.conjPlace ≠ w := P.conjPlace_ne_of_even_orderOf_placeOfInt w
       h.legendreSym_eq_neg_one (even_iff_two_dvd.mpr
         ((dvd_pow_self 2 D.e_pos.ne').trans (h.two_pow_dvd_orderOf_placeOfInt Fact.out)))
     have hpartner_mem : τ * P.placeOfInt (22 * D.e) (-((p ^ P.o₀ p : ℕ) : ℤ)) ∈ D.aPlaces := by
-      have hneg : ((-((p ^ P.o₀ p : ℕ) : ℤ) : ℤ) : ZMod P.q₀) =
-          ((-(p : ℤ) : ℤ) : ZMod P.q₀) ^ P.o₀ p := by push_cast; rw [h.odd_o₀.neg_pow]
-      rw [mem_aPlaces, map_mul, D.mem_aPlaces.mp hτ, one_mul, P.unitsMap_placeOfInt, hneg]
-      obtain ⟨u, hu⟩ : IsUnit ((-(p : ℤ) : ℤ) : ZMod P.q₀) := by
-        simpa using (P.isUnit_natCast_of_legendreSym_ne_one Fact.out h.legendreSym_ne_one).neg
-      rw [← hu, ← Units.val_pow_eq_pow_val, Units.unitOrOne_val, Parameters.o₀_def, ← hu,
-        Units.unitOrOne_val, pow_orderOf_eq_one]
+      rw [mem_aPlaces, map_mul, D.mem_aPlaces.mp hτ, one_mul, Nat.cast_pow,
+        P.placeOfInt_neg_pow _ _ h.odd_o₀, map_pow, P.o₀_eq_orderOf_unitsMap_placeOfInt (22 * D.e),
+        pow_orderOf_eq_one]
     have hconj_img : w.conjPlace ∈ D.aPlaces.image (P.hostPadicPrime (22 * D.e) p ι) := by
       refine mem_image.mpr ⟨_, hpartner_mem, ?_⟩
       rw [P.hostPadicPrime_mul_placeOfInt_neg_pow_of_odd (22 * D.e) ι τ
@@ -145,43 +146,31 @@ theorem IsMarked.cutoffWeight_eq (h : D.IsMarked p ι Λ) {σ : (ZMod (P.q₁ (2
     D.cutoffWeight σ = x * D.b / D.x₁ := by
   rw [D.cutoffWeight_def, ite_eq_right (h.notMem_bPlaces hσ)]
 
+/-- Every prime of a marked set at `p` contains `p`. -/
+theorem IsMarked.natCast_mem_asIdeal (h : D.IsMarked p ι Λ)
+    {l : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e)))} (hl : l ∈ Λ) :
+    (p : 𝓞 (P.hostField (22 * D.e))) ∈ l.asIdeal := by
+  obtain ⟨τ, -, rfl⟩ := h.exists_mem_aPlaces l hl
+  exact P.natCast_mem_hostPadicPrime (22 * D.e) ι τ
+
 /-- For a marked set `Λ` at `p`, the spherical subgroup at any `l ∈ Λ` lies in
 `D.sourceLevel`. -/
 theorem IsMarked.sphericalSubgroup_le_sourceLevel (h : D.IsMarked p ι Λ)
     {l : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e)))} (hl : l ∈ Λ) :
     sphericalSubgroup (P.hostField (22 * D.e)) (Fin (3 ^ D.e' + 1 - 2 ^ D.e)) l
       (h.conjPlace_ne hl) ≤ D.sourceLevel := by
-  -- `p < D.x₁` divides none of the level primes `p₀, p₁, N`, so neither `l` nor `l.conjPlace`
-  -- contains `D.auxiliaryLevelFactor * D.πN`.
+  -- The primes above `p < D.x₁` contain neither `D.auxiliaryLevelFactor` nor `D.πN`; this applies
+  -- to `l` and to `l.conjPlace`.
   have hp_le : p ≤ D.x₁ :=
     (TauCeti.OneSidedBound.mem_smallNonsplitPrimes.mp h.mem_smallNonsplitPrimes).1.le
-  have hp_mem : (p : 𝓞 (P.hostField (22 * D.e))) ∈ l.asIdeal := by
-    obtain ⟨τ, -, rfl⟩ := h.exists_mem_aPlaces l hl
-    rw [P.hostPadicPrime_def]
-    exact (ι.comp (P.hostEmbedding (22 * D.e) τ).toRingHom).natCast_p_mem_padicPrime p
-  have hnotMem : ∀ v : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e))),
-      (p : 𝓞 (P.hostField (22 * D.e))) ∈ v.asIdeal →
-      ¬ Ideal.span {D.auxiliaryLevelFactor * D.πN} ≤ v.asIdeal := by
-    intro v hv hle
-    have hmem : D.auxiliaryLevelFactor * D.πN ∈ v.asIdeal := hle (Ideal.subset_span rfl)
-    have hmod : ((D.p₀ * D.p₁ * D.N : ℕ) : 𝓞 (P.hostField (22 * D.e))) ∈ v.asIdeal := by
-      have hprod : D.auxiliaryLevelFactor *
-          algebraMap (𝓞 P.baseField) (𝓞 (P.hostField (22 * D.e))) D.πM *
-          (D.πN * NumberField.IsCMField.ringOfIntegersComplexConj (P.hostField (22 * D.e)) D.πN) =
-          ((D.p₀ * D.p₁ * D.N : ℕ) : 𝓞 (P.hostField (22 * D.e))) := by
-        rw [D.auxiliaryLevelFactor_mul, D.πN_mul_conj]
-        push_cast
-        ring
-      have hrearr : D.auxiliaryLevelFactor *
-          algebraMap (𝓞 P.baseField) (𝓞 (P.hostField (22 * D.e))) D.πM *
-          (D.πN * NumberField.IsCMField.ringOfIntegersComplexConj (P.hostField (22 * D.e)) D.πN) =
-          (D.auxiliaryLevelFactor * D.πN) *
-          (algebraMap (𝓞 P.baseField) (𝓞 (P.hostField (22 * D.e))) D.πM *
-            NumberField.IsCMField.ringOfIntegersComplexConj (P.hostField (22 * D.e)) D.πN) := by
-        ring
-      rw [← hprod, hrearr]
-      exact v.asIdeal.mul_mem_right _ hmem
-    exact D.natCast_level_modulus_notMem Fact.out hp_le hv hmod
+  have hnotMem (v : HeightOneSpectrum (𝓞 (P.hostField (22 * D.e))))
+      (hv : (p : 𝓞 (P.hostField (22 * D.e))) ∈ v.asIdeal) :
+      ¬ Ideal.span {D.auxiliaryLevelFactor * D.πN} ≤ v.asIdeal := fun hle ↦
+    Set.disjoint_left.mp (D.disjoint_primesOver_auxiliaryPrimePlaces_union_levelPrimePlaces hp_le)
+      (TauCeti.NumberField.mem_heightOneSpectrumPrimesOverFinset_iff.mpr hv)
+      ((v.isPrime.mem_or_mem (hle (Ideal.mem_span_singleton_self _))).imp
+        D.mem_auxiliaryPrimePlaces_iff.mpr D.mem_levelPrimePlaces_iff.mpr)
+  have hp_mem := h.natCast_mem_asIdeal hl
   exact (sphericalSubgroup_le_principalUnitaryLevel (h.conjPlace_ne hl)
     (hnotMem l hp_mem)
     (hnotMem l.conjPlace ((HeightOneSpectrum.natCast_mem_asIdeal_conjPlace_iff l p).mpr
