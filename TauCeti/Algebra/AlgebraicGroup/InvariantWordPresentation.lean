@@ -402,17 +402,33 @@ section Map
 variable {Γ' Γ'' : Type*} [Group Γ'] [Group Γ''] {q' : Γ' →* Q} {q'' : Γ'' →* Q}
 
 variable {N φ hφ} in
+/-- If a family `F` for `Γ'` is compatible with word substitution as in `lift`, then so is the
+family `γ ↦ F (g ∘ γ)` for a homomorphism `g : Γ →* Γ'` over `Q`. -/
+theorem comp_freeGroupLift_comp_eq {B : Type*} [CommSemiring B] [Algebra k B]
+    (F : ∀ {n}, (Fin n → Γ') → invariants N φ hφ n →ₐ[k] B)
+    (compat : ∀ {m n} (γ : Fin n → Γ') (t : Fin m → FreeGroup (Fin n))
+      (f : invariants N φ hφ m) (h : invariants N φ hφ n),
+      (∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q' (γ i)) →
+        f.val R (FreeGroup.lift x ∘ t) = h.val R x) → F (FreeGroup.lift γ ∘ t) f = F γ h)
+    (g : Γ →* Γ') (hg : q'.comp g = q) (γ : Fin n → Γ) (t : Fin m → FreeGroup (Fin n))
+    (f : invariants N φ hφ m) (h : invariants N φ hφ n)
+    (pull : ∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q (γ i)) →
+      f.val R (FreeGroup.lift x ∘ t) = h.val R x) :
+    F (g ∘ FreeGroup.lift γ ∘ t) f = F (g ∘ γ) h := by
+  have e : g ∘ FreeGroup.lift γ ∘ t = FreeGroup.lift (g ∘ γ) ∘ t :=
+    funext fun i ↦ FreeGroup.hom_map_lift g γ (t i)
+  rw [e]
+  exact compat (g ∘ γ) t f h fun R x hx ↦
+    pull R x fun i ↦ (hx i).trans (DFunLike.congr_fun hg (γ i))
+
+variable {N φ hφ} in
 /-- The classes at the tuples `g ∘ γ` satisfy the relations for word substitution at `γ`. -/
 private theorem ι_comp_lift_comp_eq (g : Γ →* Γ') (hg : q'.comp g = q) (γ : Fin n → Γ)
     (t : Fin m → FreeGroup (Fin n)) (f : invariants N φ hφ m) (h : invariants N φ hφ n)
     (pull : ∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q (γ i)) →
       f.val R (FreeGroup.lift x ∘ t) = h.val R x) :
-    ι N φ hφ q' (g ∘ FreeGroup.lift γ ∘ t) f = ι N φ hφ q' (g ∘ γ) h := by
-  have e : g ∘ FreeGroup.lift γ ∘ t = FreeGroup.lift (g ∘ γ) ∘ t :=
-    funext fun i ↦ FreeGroup.hom_map_lift g γ (t i)
-  rw [e]
-  exact ι_freeGroupLift_comp_eq (g ∘ γ) t f h fun R x hx ↦
-    pull R x fun i ↦ (hx i).trans (DFunLike.congr_fun hg (γ i))
+    ι N φ hφ q' (g ∘ FreeGroup.lift γ ∘ t) f = ι N φ hφ q' (g ∘ γ) h :=
+  comp_freeGroupLift_comp_eq (fun γ ↦ ι N φ hφ q' γ) ι_freeGroupLift_comp_eq g hg γ t f h pull
 
 /-- The homomorphism induced by a homomorphism `g : Γ →* Γ'` over `Q`. It sends the class of an
 invariant function at a tuple `γ` to the class of the same function at the tuple `g ∘ γ`. -/
@@ -425,6 +441,28 @@ def map (g : Γ →* Γ') (hg : q'.comp g = q) :
 theorem map_ι (g : Γ →* Γ') (hg : q'.comp g = q) (γ : Fin n → Γ) (f : invariants N φ hφ n) :
     map N φ hφ g hg (ι N φ hφ q γ f) = ι N φ hφ q' (g ∘ γ) f :=
   lift_ι (fun γ ↦ ι N φ hφ q' (g ∘ γ)) (ι_comp_lift_comp_eq g hg) γ f
+
+/-- The induced homomorphism restricts at `γ` to the generator homomorphism at `g ∘ γ`. -/
+@[simp]
+theorem map_comp_ι (g : Γ →* Γ') (hg : q'.comp g = q) (γ : Fin n → Γ) :
+    (map N φ hφ g hg).comp (ι N φ hφ q γ) = ι N φ hφ q' (g ∘ γ) :=
+  AlgHom.ext (map_ι N φ hφ g hg γ)
+
+variable {N φ hφ} in
+/-- The homomorphism that a compatible family `F` for `Γ'` induces, after the homomorphism that `g`
+induces, is the homomorphism of the family `γ ↦ F (g ∘ γ)`. -/
+theorem lift_comp_map {B : Type*} [CommSemiring B] [Algebra k B]
+    (F : ∀ {n}, (Fin n → Γ') → invariants N φ hφ n →ₐ[k] B)
+    (compat : ∀ {m n} (γ : Fin n → Γ') (t : Fin m → FreeGroup (Fin n))
+      (f : invariants N φ hφ m) (h : invariants N φ hφ n),
+      (∀ R (x : Fin n → (points N φ hφ).obj R), (∀ i, (x i).right = q' (γ i)) →
+        f.val R (FreeGroup.lift x ∘ t) = h.val R x) → F (FreeGroup.lift γ ∘ t) f = F γ h)
+    (g : Γ →* Γ') (hg : q'.comp g = q) :
+    (lift q' F compat).comp (map N φ hφ g hg) =
+      lift q (fun γ ↦ F (g ∘ γ)) (comp_freeGroupLift_comp_eq F compat g hg) :=
+  hom_ext fun γ f ↦ by
+    rw [AlgHom.comp_apply, map_ι, lift_ι]
+    exact (lift_ι (fun γ ↦ F (g ∘ γ)) (comp_freeGroupLift_comp_eq F compat g hg) γ f).symm
 
 /-- The identity of `Γ` induces the identity. -/
 @[simp]
