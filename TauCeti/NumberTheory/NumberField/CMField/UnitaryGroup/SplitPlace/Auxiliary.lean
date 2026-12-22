@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Basic
-import Mathlib.Topology.Algebra.Group.Units
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.PrimeDensity
+import TauCeti.NumberTheory.NumberField.CMField.SplitPlaceAvoidance
 
 /-!
 # Auxiliary split places
 
 Let `E` be a CM field and `G_f` the finite adelic unitary group of rank `n` over `E`. A finite place
-`w` of `E` with `conj w ≠ w` is a split place; there are infinitely many. For a compact subset `C`
+`w` of `E` with `conj w ≠ w` is a split place; there are infinitely many
+(`TauCeti.NumberField.IsCMField.infinite_setOf_conjPlace_ne`). For a compact subset `C`
 and an open subgroup `H` of `G_f`, at almost all split places `w` the components of the elements of
 `C` lie in `GL_n(𝒪_w)`, and `H` contains the image `K_w` of `GL_n(𝒪_w)` in `G_f`. So there is a
 split place, outside any given finite set, at which `C` and `H` are unramified. An argument that
@@ -21,8 +21,6 @@ changes a level at one place can be made at such a place.
 
 ## Main results
 
-* `TauCeti.NumberField.IsCMField.infinite_setOf_conjPlace_ne`: a CM field has infinitely many split
-  places.
 * `TauCeti.finiteAdelicUnitaryGroup.eventually_forall_mem_proj_mem_integralGL`: at almost all finite
   places, the components of the elements of a compact set are in `GL_n(𝒪_w)`.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_conjPlace_ne_and_sphericalSubgroup_le`: the split place
@@ -46,15 +44,6 @@ namespace TauCeti
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 
-variable (E) in
-/-- **A CM field has infinitely many split places**, that is, finite places that are not their own
-conjugate. -/
-theorem NumberField.IsCMField.infinite_setOf_conjPlace_ne :
-    {w : HeightOneSpectrum (𝓞 E) | w.conjPlace ≠ w}.Infinite := fun h ↦
-  infinite_setOf_prime_absNorm (K := E) <|
-    ((NumberField.IsCMField.finite_prime_absNorm_and_conjPlace_eq E).union h).subset fun w hw ↦
-      (em (w.conjPlace = w)).imp (⟨hw, ·⟩) id
-
 namespace finiteAdelicUnitaryGroup
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -66,17 +55,14 @@ theorem eventually_forall_mem_proj_mem_integralGL {C : Set (finiteAdelicUnitaryG
     (hC : IsCompact C) :
     ∀ᶠ w in cofinite, ∀ g ∈ C,
       proj E ι w g ∈ integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι := by
-  -- Every `x` has the neighbourhood `x K₀`, on which the components are integral where those of `x`
-  -- are; finitely many of these cover `C`.
-  refine hC.induction_on (p := fun s ↦ ∀ᶠ w in cofinite, ∀ g ∈ s,
-      proj E ι w g ∈ integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι) (by simp)
-    (fun s t hst ht ↦ ht.mono fun w h g hg ↦ h g (hst hg))
-    (fun s t hs ht ↦ (hs.and ht).mono fun w h g hg ↦ hg.elim (h.1 g) (h.2 g)) fun x _ ↦ ?_
-  refine ⟨(x⁻¹ * ·) ⁻¹' integralAdelicUnitaryGroup E ι, mem_nhdsWithin_of_mem_nhds
-    (((isOpen_integralAdelicUnitaryGroup E ι).preimage (continuous_const_mul _)).mem_nhds
-      (by simp)), (eventually_proj_mem_range x).mono fun w hw g hg ↦ ?_⟩
-  rw [← mul_inv_cancel_left x g, map_mul]
-  exact mul_mem hw (mem_integralAdelicUnitaryGroup_iff_forall_place.1 hg w)
+  refine (FiniteAdeleRing.eventually_forall_mem_map_proj_mem_range
+    (hC.image continuous_subtypeVal)).mono fun w h g hg ↦ ?_
+  have h_mem : proj E ι w g ∈
+      (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
+    convert h g ⟨g, hg, rfl⟩ using 1
+    exact GeneralLinearGroup.ext fun i j ↦ by simp
+  -- `integralGL` is this range, as `algebraMap` from `𝒪_w` to `E_w` is the inclusion
+  exact h_mem
 
 /-- **An auxiliary split place.** For a compact subset `C` and an open subgroup `H` of `G_f` and a
 finite set `S` of finite places, there is a split place `w` with `w, conj w ∉ S` such that `H`
