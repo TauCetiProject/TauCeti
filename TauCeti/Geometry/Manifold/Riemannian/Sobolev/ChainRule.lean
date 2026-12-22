@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.H1
+import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
 import TauCeti.Geometry.Manifold.DifferentialOperator.LaplaceType.Basic
 import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Abs
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.ContMDiffOne
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -157,15 +159,7 @@ private theorem exists_tendsto_toLp_comp {Φ : ℝ → ℝ} {c : ℝ≥0} (hΦ :
     {v : ℕ → SobolevH1 I M} (hv : ∀ k, toLp (v k) =ᵐ[ν] fun x ↦ Φ (u k x)) :
     ∃ f : Lp ℝ 2 ν, f =ᵐ[ν] (fun x ↦ Φ (toLp w x)) ∧
       Tendsto (fun k ↦ toLp (v k)) atTop (𝓝 f) := by
-  have hmeas : AEStronglyMeasurable (fun x ↦ Φ (toLp w x)) ν :=
-    hΦ.continuous.comp_aestronglyMeasurable (Lp.aestronglyMeasurable _)
-  have hdom : MemLp (fun x ↦ ‖Φ 0‖ + c * ‖toLp w x‖) 2 ν :=
-    (memLp_const _).add ((Lp.memLp _).norm.const_mul _)
-  have hmem : MemLp (fun x ↦ Φ (toLp w x)) 2 ν := hdom.of_le hmeas (.of_forall fun x ↦ by
-    have h := hΦ.dist_le_mul (toLp w x) 0
-    rw [dist_eq_norm, dist_eq_norm, sub_zero] at h
-    rw [Real.norm_of_nonneg (show (0 : ℝ) ≤ ‖Φ 0‖ + c * ‖toLp w x‖ by positivity)]
-    linarith [norm_le_norm_add_norm_sub' (Φ (toLp w x)) (Φ 0)])
+  have hmem := hΦ.comp_memLp_of_isFiniteMeasure (Lp.memLp (toLp w))
   refine ⟨hmem.toLp _, hmem.coeFn_toLp, ?_⟩
   rw [tendsto_iff_norm_sub_tendsto_zero]
   have hT : Tendsto (fun k ↦ ‖toLp (ofSmooth (u k)) - toLp w‖) atTop (𝓝 0) :=
@@ -178,14 +172,6 @@ private theorem exists_tendsto_toLp_comp {Φ : ℝ → ℝ} {c : ℝ≥0} (hΦ :
     with x h1 h2 h3 h4 h5
   rw [h1, h4, Pi.sub_apply, Pi.sub_apply, h2, h3, h5, ← dist_eq_norm, ← dist_eq_norm]
   exact hΦ.dist_le_mul _ _
-
-omit [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- A `C¹` function with derivative bounded by `c` is `c`-Lipschitz. -/
-private theorem lipschitzWith_of_abs_deriv_le {Φ : ℝ → ℝ} (hΦ : ContDiff ℝ 1 Φ) {c : ℝ}
-    (hc : ∀ t, |deriv Φ t| ≤ c) : LipschitzWith c.toNNReal Φ :=
-  lipschitzWith_of_nnNorm_deriv_le (hΦ.differentiable one_ne_zero) fun t ↦ by
-    rw [← NNReal.coe_le_coe, coe_nnNorm, Real.norm_eq_abs, Real.coe_toNNReal']
-    exact le_max_of_le_left (hc t)
 
 /-- The Dirichlet energy `∫ ‖∇(Φ ∘ u)‖² dV` of the composition of a smooth function `u` with a `C¹`
 function `Φ` is `∫ Φ'(u)² ‖∇u‖² dV`, and Green's identity gives
@@ -261,13 +247,18 @@ theorem exists_toLp_ae_eq_comp_and_dirichletForm_le {F G : ℝ → ℝ} (hF : Co
   choose f g hf hg hfg hgg using fun k ↦
     exists_toLp_ae_eq_comp_and_dirichletForm_le_of_smooth hF hG hGabs hFG (u k)
   -- The values converge in `L²(M)`, since `F` and `G` are Lipschitz.
-  obtain ⟨Fw, hFw, hfF⟩ := exists_tendsto_toLp_comp (lipschitzWith_of_abs_deriv_le hF hFabs) hlim hf
-  obtain ⟨Gw, hGw, hgG⟩ := exists_tendsto_toLp_comp (lipschitzWith_of_abs_deriv_le hG hGabs) hlim hg
+  have hlip {Φ : ℝ → ℝ} (hΦ : ContDiff ℝ 1 Φ) {c : ℝ} (hc : ∀ t, |deriv Φ t| ≤ c) :
+      LipschitzWith c.toNNReal Φ :=
+    TauCeti.lipschitzWith_of_norm_fderiv_le (hΦ.differentiable one_ne_zero) fun t ↦ by
+      rw [← norm_deriv_eq_norm_fderiv, Real.norm_eq_abs]; exact hc t
+  obtain ⟨Fw, hFw, hfF⟩ := exists_tendsto_toLp_comp (hlip hF hFabs) hlim hf
+  obtain ⟨Gw, hGw, hgG⟩ := exists_tendsto_toLp_comp (hlip hG hGabs) hlim hg
   have hcont := ((dirichletForm.continuous.clm_apply continuous_id).tendsto w).comp hlim
   obtain ⟨g₀, hg₀, -⟩ := exists_toLp_eq_and_dirichletForm_le_of_tendsto hgG
     (hcont.const_mul (L ^ 2)) hgg
-  have hgb : IsBounded (range g) :=
-    isBounded_range_of_tendsto_toLp_of_dirichletForm_le hgG (hcont.const_mul (L ^ 2)) hgg
+  obtain ⟨C, hC⟩ := (hcont.const_mul (L ^ 2)).bddAbove_range
+  have hgb : IsBounded (range g) := isBounded_range_of_isBounded_toLp_of_dirichletForm_le
+    (Metric.isBounded_range_of_tendsto _ hgG) fun k ↦ (hgg k).trans (hC (mem_range_self k))
   -- `D(u k, g k) → D(w, g₀)`, so the energies of `f k` stay below a sequence converging to
   -- `D(w, g₀)`.
   obtain ⟨f₀, hf₀, hf₀D⟩ := exists_toLp_eq_and_dirichletForm_le_of_tendsto hfF

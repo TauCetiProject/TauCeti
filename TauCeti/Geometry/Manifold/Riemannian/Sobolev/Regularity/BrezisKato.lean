@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Embedding
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Basic.Real.ConjExponents
 import TauCeti.Geometry.Manifold.Riemannian.Sobolev.ChainRule
+import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
+import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
 # The integrability improvement of Brezis and Kato on a closed manifold
@@ -130,17 +133,11 @@ private theorem contDiff_truncG (hs : 0 ≤ s) : ContDiff ℝ 1 (truncG s K) :=
     (((continuous_truncPow hs).pow 2).integral_hasStrictDerivAt 0 t).hasDerivAt.differentiableAt,
     deriv_truncG hs ▸ (continuous_truncPow hs).pow 2⟩
 
-/-- An interval integral `∫₀ᵗ φ` of an even function is odd in `t`. -/
-private theorem intervalIntegral_neg_of_even {φ : ℝ → ℝ} (hφ : ∀ τ, φ (-τ) = φ τ) (t : ℝ) :
-    ∫ τ in (0 : ℝ)..-t, φ τ = -∫ τ in (0 : ℝ)..t, φ τ := by
-  rw [← intervalIntegral.integral_symm, ← neg_zero, ← intervalIntegral.integral_comp_neg]
-  simp_rw [hφ, neg_zero]
-
 private theorem truncF_neg (t : ℝ) : truncF s K (-t) = -truncF s K t :=
-  intervalIntegral_neg_of_even truncPow_neg t
+  intervalIntegral.integral_zero_neg_of_even (.of_forall truncPow_neg) t
 
 private theorem truncG_neg (t : ℝ) : truncG s K (-t) = -truncG s K t :=
-  intervalIntegral_neg_of_even (fun τ ↦ by rw [truncPow_neg]) t
+  intervalIntegral.integral_zero_neg_of_even (.of_forall fun τ ↦ by rw [truncPow_neg]) t
 
 /-- On `[0, t]`, `F(t) ≤ t min(t, K) ^ s` and `G(t) ≤ t min(t, K) ^ (2 s)`. -/
 private theorem truncF_le_and_truncG_le (hs : 0 ≤ s) (hK : 0 ≤ K) {t : ℝ} (ht : 0 ≤ t) :
@@ -257,43 +254,6 @@ private theorem memLp_of_forall_lintegral_le {X : Type*} [MeasurableSpace X] {μ
 
 end Truncation
 
-/-! ### Small tails of an `Lʳ` function -/
-
-/-- For `V ∈ Lʳ` with `0 < r < ∞`, the part `(|V| - L)⁺` of `|V|` above a level `L` has small
-`Lʳ` norm once `L` is large. -/
-private theorem exists_integral_max_abs_sub_rpow_rpow_le {X : Type*} [MeasurableSpace X]
-    {μ : Measure X} {V : X → ℝ} {r : ℝ} (hr : 0 < r) (hV : MemLp V (ENNReal.ofReal r) μ)
-    {δ : ℝ} (hδ : 0 < δ) :
-    ∃ L : ℝ, 0 ≤ L ∧ MemLp (fun x ↦ max (|V x| - L) 0) (ENNReal.ofReal r) μ ∧
-      (∫ x, max (|V x| - L) 0 ^ r ∂μ) ^ (1 / r) ≤ δ := by
-  have hmeas (L : ℝ) : AEStronglyMeasurable (fun x ↦ max (|V x| - L) 0) μ :=
-    ((continuous_abs.sub continuous_const).max continuous_const).comp_aestronglyMeasurable
-      hV.aestronglyMeasurable
-  have hle (L : ℝ) (hL : 0 ≤ L) (x : X) : max (|V x| - L) 0 ≤ |V x| :=
-    max_le (by linarith) (abs_nonneg _)
-  have hbound := hV.integrable_norm_rpow (ENNReal.ofReal_ne_zero_iff.2 hr) ENNReal.ofReal_ne_top
-  rw [ENNReal.toReal_ofReal hr.le] at hbound
-  -- Dominated convergence along the levels `L = k`.
-  have hlim : Tendsto (fun k : ℕ ↦ ∫ x, max (|V x| - k) 0 ^ r ∂μ) atTop (𝓝 0) := by
-    have := tendsto_integral_of_dominated_convergence (F := fun (k : ℕ) x ↦ max (|V x| - k) 0 ^ r)
-      (f := fun _ ↦ 0) (fun x ↦ ‖V x‖ ^ r)
-      (fun k ↦ ((hmeas k).aemeasurable.pow_const r).aestronglyMeasurable) hbound
-      (fun k ↦ .of_forall fun x ↦ by
-        rw [Real.norm_of_nonneg (Real.rpow_nonneg (le_max_right _ _) _), Real.norm_eq_abs]
-        exact Real.rpow_le_rpow (le_max_right _ _) (hle k k.cast_nonneg x) hr.le)
-      (.of_forall fun x ↦ tendsto_const_nhds.congr' <| by
-        filter_upwards [eventually_ge_atTop ⌈|V x|⌉₊] with k hk
-        rw [max_eq_right (by linarith [Nat.le_of_ceil_le hk]), Real.zero_rpow hr.ne'])
-    rwa [integral_zero] at this
-  obtain ⟨k, hk⟩ := (hlim.eventually (ge_mem_nhds (Real.rpow_pos_of_pos hδ r))).exists
-  refine ⟨k, k.cast_nonneg, MemLp.of_le hV (hmeas k) (.of_forall fun x ↦ by
-    rw [Real.norm_of_nonneg (le_max_right _ _), Real.norm_eq_abs]
-    exact hle k k.cast_nonneg x), ?_⟩
-  calc _ ≤ (δ ^ r) ^ (1 / r) :=
-        Real.rpow_le_rpow (integral_nonneg fun x ↦ Real.rpow_nonneg (le_max_right _ _) _) hk
-          (by positivity)
-    _ = δ := by rw [← Real.rpow_mul hδ.le, mul_one_div_cancel hr.ne', Real.rpow_one]
-
 /-! ### The Brezis–Kato step -/
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
@@ -305,11 +265,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
 local notation "ν" => riemannianVolume I M
-
-/-- The Hölder exponents `n / 2` and `n / (n - 2)` are conjugate for `n > 2`. -/
-private theorem holderConjugate_div_two {n : ℝ} (hn : 2 < n) :
-    (n / 2).HolderConjugate (n / (n - 2)) :=
-  (Real.holderConjugate_iff_eq_conjExponent (by linarith)).2 (by field_simp)
 
 omit [T2Space M] in
 /-- The square of `h ∈ H¹(M)` lies in `L^{n/(n-2)}`, since `h ∈ L^{2n/(n-2)}`. -/
@@ -369,7 +324,7 @@ private theorem integral_mul_toLp_le (hn : 2 < Module.finrank ℝ E) {V : M → 
   -- The square of `F ∘ w` lies in `L^{n/(n-2)}`, since `F ∘ w ∈ L^{2n/(n-2)}`.
   have hcrit : (2 * n / (n - 2)) = 2 * (n / (n - 2)) := by ring
   have hsq' := memLp_toLp_sq hn h
-  have hconj := holderConjugate_div_two hn'
+  have hconj := Real.HolderConjugate.div_two_div_sub_two hn'
   have : (ENNReal.ofReal (n / 2)).HolderConjugate (ENNReal.ofReal (n / (n - 2))) :=
     ENNReal.holderConjugate_iff.2 hconj.inv_add_inv_ennreal
   -- Hölder: `∫ (|V| - L)⁺ (F ∘ w)² ≤ δ S`.
@@ -486,9 +441,26 @@ private theorem memLp_toLp_mul_of_memLp (hn : 2 < Module.finrank ℝ E) {V : M �
   have hn' : (2 : ℝ) < Module.finrank ℝ E := by exact_mod_cast hn
   obtain ⟨A, hA, hSob⟩ := exists_integral_abs_toLp_rpow_rpow_le_mul_norm_sq (I := I) (M := M) hn
   set c : ℝ := (2 ^ (s + 1)) ^ 2
-  have hc : 0 < c := by positivity
-  obtain ⟨L, hL, hVL, hδ⟩ := exists_integral_max_abs_sub_rpow_rpow_le (by linarith) hV
-    (div_pos one_pos (mul_pos (mul_pos two_pos hc) hA) : 0 < 1 / (2 * c * A))
+  -- A level `L` above which the `L^{n/2}` norm of `V` is at most `δ = 1 / (2 c A)`.
+  have hr : 0 < (Module.finrank ℝ E : ℝ) / 2 := half_pos (by linarith)
+  have hδ0 : 0 < 1 / (2 * c * A) := by positivity
+  have hlim := hV.tendsto_integral_max_abs_sub_rpow (ENNReal.ofReal_ne_zero_iff.2 hr)
+    ENNReal.ofReal_ne_top
+  rw [ENNReal.toReal_ofReal hr.le] at hlim
+  obtain ⟨L, hLδ, hL⟩ := ((hlim.eventually (ge_mem_nhds (Real.rpow_pos_of_pos hδ0 _))).and
+    (eventually_ge_atTop 0)).exists
+  have hVL : MemLp (fun x ↦ max (|V x| - L) 0) (ENNReal.ofReal ((Module.finrank ℝ E : ℝ) / 2)) ν :=
+    hV.of_le (((continuous_abs.sub continuous_const).max continuous_const).comp_aestronglyMeasurable
+      hV.aestronglyMeasurable) (.of_forall fun x ↦ by
+        rw [Real.norm_of_nonneg (le_max_right _ _), Real.norm_eq_abs]
+        exact max_le (sub_le_self _ hL) (abs_nonneg _))
+  have hδ : (∫ x, max (|V x| - L) 0 ^ ((Module.finrank ℝ E : ℝ) / 2) ∂ν) ^
+      (1 / ((Module.finrank ℝ E : ℝ) / 2)) ≤ 1 / (2 * c * A) :=
+    calc _ ≤ ((1 / (2 * c * A)) ^ ((Module.finrank ℝ E : ℝ) / 2)) ^
+          (1 / ((Module.finrank ℝ E : ℝ) / 2)) :=
+          Real.rpow_le_rpow (integral_nonneg fun x ↦ Real.rpow_nonneg (le_max_right _ _) _) hLδ
+            (by positivity)
+      _ = _ := by rw [← Real.rpow_mul hδ0.le, mul_one_div_cancel hr.ne', Real.rpow_one]
   refine memLp_of_forall_lintegral_le (Lp.aestronglyMeasurable _) hs
     (by rw [lt_div_iff₀ (by linarith)]; linarith) fun k ↦
       lintegral_abs_truncF_rpow_le hn hw hs hA.le hL hSob hVL hδ (le_of_eq ?_) hws k.cast_nonneg
@@ -501,8 +473,11 @@ private theorem memLp_toLp_mul_of_memLp (hn : 2 < Module.finrank ℝ E) {V : M �
 `q < ∞`.
 
 The Sobolev embedding alone gives `w ∈ L^{2n/(n-2)}`, and `V ∈ L^{n/2}` is exactly the critical
-integrability for which the potential term `∫ V w v` is defined on `H¹(M)`, so no bound in
-`L^∞` follows without using the equation. -/
+integrability for which the potential term `∫ V w v` is defined on `H¹(M)`. The conclusion is
+sharp: it covers every finite `q`, but for `V ∈ L^{n/2}` a weak solution need not lie in `L^∞`.
+Boundedness needs `V ∈ Lʳ` for some `r > n/2`: then this theorem puts `V w` in `Lʳ'` for some
+`r' > n/2`, and the De Giorgi estimate applies, as in
+`TauCeti.Yamabe.exists_continuous_ae_eq_of_energyForm_eq`. -/
 theorem memLp_toLp_of_dirichletForm_eq (hn : 2 < Module.finrank ℝ E) {V : M → ℝ}
     (hV : MemLp V (ENNReal.ofReal ((Module.finrank ℝ E : ℝ) / 2)) ν) {w : SobolevH1 I M}
     (hw : ∀ v : SobolevH1 I M, dirichletForm w v = ∫ x, V x * toLp w x * toLp v x ∂ν)
