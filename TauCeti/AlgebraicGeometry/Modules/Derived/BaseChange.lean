@@ -26,7 +26,9 @@ to pass to unbounded right derived functors. This is the locality input for stud
 quasi-coherence of total direct images on affine opens of the target.
 
 `Scheme.Opens.restrictTotalDirectImageIsoInf` compares restriction of a total direct image from
-one open to another with the total direct image from their intersection. On a two-open cover,
+one open to another with the total direct image from their intersection. So the total direct image
+from `U` vanishes on `V` if and only if the object vanishes on `U ⊓ V`
+(`Scheme.Opens.isZero_derivedRestrict_totalDirectImage_obj_iff`). On a two-open cover,
 this implies that a derived object vanishing on one open is the total direct image of its
 restriction to the other.
 
@@ -141,6 +143,29 @@ lemma restrictTotalDirectImageIsoInf_hom_app (K : DerivedCategory U.toScheme.Mod
             ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict.obj K)) := by
   simp [restrictTotalDirectImageIsoInf]
 
+variable {V} in
+/-- If an object of `D(𝒪_X)` vanishes on `V`, its restriction to `U` vanishes on `U ⊓ V`. -/
+theorem isZero_derivedRestrict_derivedRestrict_of_isZero {K : DerivedCategory X.Modules}
+    (hK : IsZero (V.ι.derivedRestrict.obj K)) :
+    IsZero ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict.obj
+      (U.ι.derivedRestrict.obj K)) :=
+  ((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).derivedRestrict.map_isZero hK).of_iso
+    (((X.homOfLE inf_le_left).derivedRestrictComp U.ι (U ⊓ V).ι (X.homOfLE_ι inf_le_left)).app K ≪≫
+      (((X.homOfLE inf_le_right).derivedRestrictComp V.ι (U ⊓ V).ι
+        (X.homOfLE_ι inf_le_right)).app K).symm)
+
+/-- The total direct image of `K ∈ D(𝒪_U)` along `U.ι` vanishes on `V` if and only if `K` vanishes
+on `U ⊓ V`. -/
+theorem isZero_derivedRestrict_totalDirectImage_obj_iff (K : DerivedCategory U.toScheme.Modules) :
+    IsZero (V.ι.derivedRestrict.obj (U.ι.totalDirectImage.obj K)) ↔
+      IsZero ((X.homOfLE (inf_le_left : U ⊓ V ≤ U)).derivedRestrict.obj K) := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · exact (U.isZero_derivedRestrict_derivedRestrict_of_isZero h).of_iso
+      ((X.homOfLE inf_le_left).derivedRestrict.mapIso
+        (U.ι.totalDirectImageCompDerivedRestrictIso.app K).symm)
+  · exact ((X.homOfLE (inf_le_right : U ⊓ V ≤ V)).totalDirectImage.map_isZero h).of_iso
+      ((U.restrictTotalDirectImageIsoInf V).app K)
+
 end AlgebraicGeometry.Scheme.Opens
 
 namespace AlgebraicGeometry.Scheme
@@ -156,14 +181,8 @@ theorem isIso_derivedRestrictAdjunction_unit_app_of_isZero
     {K : DerivedCategory X.Modules} (hK : IsZero (U.ι.derivedRestrict.obj K)) :
     IsIso (V.ι.derivedRestrictAdjunction.unit.app K) := by
   let := IsGrothendieckAbelian.hasDerivedCategory (V ⊓ U : X.Opens).toScheme.Modules
-  let l := X.homOfLE (inf_le_left : V ⊓ U ≤ V)
-  let r := X.homOfLE (inf_le_right : V ⊓ U ≤ U)
-  have h : IsZero (l.derivedRestrict.obj (V.ι.derivedRestrict.obj K)) :=
-    (r.derivedRestrict.map_isZero hK).of_iso
-      ((l.derivedRestrictComp V.ι (V ⊓ U).ι (X.homOfLE_ι inf_le_left)).app K ≪≫
-        ((r.derivedRestrictComp U.ι (V ⊓ U).ι (X.homOfLE_ι inf_le_right)).app K).symm)
-  have h' := (r.totalDirectImage.map_isZero h).of_iso
-    ((V.restrictTotalDirectImageIsoInf U).app (V.ι.derivedRestrict.obj K))
+  have h' := (V.isZero_derivedRestrict_totalDirectImage_obj_iff U _).2
+    (V.isZero_derivedRestrict_derivedRestrict_of_isZero hK)
   let A : Bool → X.Opens := fun b ↦ bif b then U else V
   let (b : Bool) : HasDerivedCategory.{w₂} (A b).toScheme.Modules := by
     cases b <;> assumption

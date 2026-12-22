@@ -21,8 +21,10 @@ member. For a subfamily indexed by the complement of a set, this gives a support
 
 In a preadditive category with a shift by `ℤ`, the condition that every map from `X` to every
 shift `Y⟦n⟧` vanishes describes the left orthogonal of the shifts of `Y`
-(`CategoryTheory.ObjectProperty.leftOrthogonal_shiftClosure_singleton_iff`). Symmetrically, the
-right orthogonal of the shifts of the objects satisfying `P` consists of the `Y` such that every
+(`CategoryTheory.ObjectProperty.leftOrthogonal_shiftClosure_singleton_iff`). The condition that
+every map from every shift `X⟦n⟧` to `Y` vanishes describes the right orthogonal of the shifts of
+`X` (`CategoryTheory.ObjectProperty.rightOrthogonal_shiftClosure_singleton_iff`). Symmetrically,
+the right orthogonal of the shifts of the objects satisfying `P` consists of the `Y` such that every
 map from such an object to every shift of `Y` vanishes
 (`CategoryTheory.ObjectProperty.rightOrthogonal_shiftClosure_iff`). In a pretriangulated category
 both are triangulated subcategories, by Mathlib's `CategoryTheory.Triangulated.Orthogonal`, and in
@@ -37,7 +39,9 @@ of the right orthogonal of `P` under `G` (`CategoryTheory.Adjunction.rightOrthog
 zero objects are right orthogonal to `P`, then the same holds for the image of `P` if and only if
 `G` detects zero objects (`CategoryTheory.Adjunction.rightOrthogonal_map_le_isZero_iff`). If `F`
 commutes with the shifts, the same criterion holds for the shifts of `P`
-(`CategoryTheory.Adjunction.rightOrthogonal_shiftClosure_map_le_isZero_iff`).
+(`CategoryTheory.Adjunction.rightOrthogonal_shiftClosure_map_le_isZero_iff`), and maps from a shift
+of `X` to `G.obj Y` vanish if and only if maps from that shift of `F.obj X` to `Y` do
+(`CategoryTheory.Adjunction.forall_shift_hom_eq_zero_iff`).
 
 For a linear category, `TauCeti.isZero_of_forall_exists_smul_eq_zero` detects zero objects
 using scalars that act as monomorphisms and a class whose right orthogonal consists of zero objects.
@@ -160,6 +164,22 @@ theorem ObjectProperty.rightOrthogonal_top : (⊤ : ObjectProperty C).rightOrtho
   rw [rightOrthogonal_iff]
   exact ⟨fun h ↦ (IsZero.iff_id_eq_zero Y).mpr (h (𝟙 Y) trivial), fun h X f _ ↦ h.eq_of_tgt f 0⟩
 
+/-- An object lies in the right orthogonal of the shifts of `X` if and only if every map to it from
+every shift of `X` vanishes. -/
+theorem ObjectProperty.rightOrthogonal_shiftClosure_singleton_iff {A : Type*} [AddMonoid A]
+    [HasShift C A] (X Y : C) :
+    ((singleton X).shiftClosure A).rightOrthogonal Y ↔ ∀ (a : A) (φ : X⟦a⟧ ⟶ Y), φ = 0 := by
+  refine ⟨fun h a φ ↦ h φ ⟨X, a, Iso.refl _, by simp⟩, ?_⟩
+  rintro h Z φ ⟨_, a, e, ⟨⟩⟩
+  rw [← cancel_epi e.inv, comp_zero]
+  exact h a _
+
+/-- If every morphism from `Y` to `Z` vanishes, then so does every morphism to `Z` from a retract
+of `Y`. -/
+theorem Retract.hom_eq_zero {X Y Z : C} (r : Retract X Y) (h : ∀ φ : Y ⟶ Z, φ = 0) (φ : X ⟶ Z) :
+    φ = 0 := by
+  rw [← Category.id_comp φ, ← r.retract, Category.assoc, h (r.r ≫ φ), comp_zero]
+
 variable {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G)
 
 include adj in
@@ -201,6 +221,16 @@ theorem Adjunction.rightOrthogonal_shiftClosure_map_le_isZero_iff {A : Type*} [A
       ∀ Y : D, IsZero (G.obj Y) → IsZero Y := by
   rw [← map_shiftClosure]
   exact adj.rightOrthogonal_map_le_isZero_iff hP
+
+include adj in
+/-- For an adjunction `F ⊣ G` with `F` commuting with the shifts, every morphism from `X⟦a⟧` to
+`G.obj Y` vanishes if and only if every morphism from `(F.obj X)⟦a⟧` to `Y` does. -/
+theorem Adjunction.forall_shift_hom_eq_zero_iff {A : Type*} [AddMonoid A]
+    [HasShift C A] [HasShift D A] [F.CommShift A] (X : C) (Y : D) (a : A) :
+    (∀ φ : X⟦a⟧ ⟶ G.obj Y, φ = 0) ↔ ∀ φ : (F.obj X)⟦a⟧ ⟶ Y, φ = 0 := by
+  rw [← subsingleton_iff_forall_eq, ← subsingleton_iff_forall_eq]
+  exact ((adj.homEquiv _ _).symm.trans
+    ((F.commShiftIso a).app X).homFromEquiv).subsingleton_congr
 
 end HasZeroMorphisms
 
