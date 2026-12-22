@@ -34,7 +34,11 @@ namespace AbstractSimplicialComplex
 coordinate there is a greatest one. -/
 theorem Realization.exists_isGreatest_ne_zero {P : Type*} [Preorder P]
     (x : Realization (orderComplex P)) : ∃ p, IsGreatest {q | x.val q ≠ 0} p := by
-  simpa [IsGreatest, upperBounds] using exists_isGreatest_of_mem_orderComplex (support_mem _ x)
+  have hs : {q | x.val q ≠ 0} = (x.val.support : Set P) := by
+    ext q
+    exact Finsupp.mem_support_iff.symm
+  rw [hs]
+  exact exists_isGreatest_of_mem_orderComplex (support_mem _ x)
 
 /-- The vertices at which a point of the realization of the order complex of a partial order has a
 nonzero coordinate can be listed in strictly decreasing order. The list is nonempty, and the

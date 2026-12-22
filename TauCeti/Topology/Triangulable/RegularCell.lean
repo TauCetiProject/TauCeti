@@ -575,12 +575,20 @@ private def realizationMap (x : Realization (orderComplex P)) : X :=
   have : Nonempty X := ⟨D.center (support_nonempty _ x).choose⟩
   D.flagPoint (Realization.exists_pairwise_gt_mem_iff_ne_zero x).choose x.val
 
+/-- Unfolding `realizationMap` when `X` is already known to be nonempty. This holds by `rfl`:
+the `Nonempty X` instance built in the body of `realizationMap` and the given one are proofs of the
+same proposition, so they agree by proof irrelevance. -/
+private theorem realizationMap_def [Nonempty X] (x : Realization (orderComplex P)) :
+    D.realizationMap x =
+      D.flagPoint (Realization.exists_pairwise_gt_mem_iff_ne_zero x).choose x.val :=
+  rfl
+
 /-- The map can be computed on any decreasing list containing the support of the point. -/
 private theorem realizationMap_eq_flagPoint [Nonempty X] (x : Realization (orderComplex P))
     {l : List P} (hl : l.Pairwise (· > ·)) (h : ∀ p, x.val p ≠ 0 → p ∈ l) :
     D.realizationMap x = D.flagPoint l x.val := by
   classical
-  rw [← D.flagPoint_filter hl (Realization.nonneg _ x) (zero_lt_one.trans_eq
+  rw [realizationMap_def, ← D.flagPoint_filter hl (Realization.nonneg _ x) (zero_lt_one.trans_eq
     (Realization.sum_map_eq_one_of_forall_mem _ x (hl.imp fun h ↦ h.ne') (by simpa using h)).symm)]
   have hc := (Realization.exists_pairwise_gt_mem_iff_ne_zero x).choose_spec
   refine congrArg (D.flagPoint · x.val) (hc.1.eq_of_mem_iff (hl.filter _) fun p ↦ ?_)
