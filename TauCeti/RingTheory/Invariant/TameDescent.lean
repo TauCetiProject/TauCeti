@@ -19,17 +19,22 @@ import TauCeti.RingTheory.Finiteness.Nakayama.Basic
 # Invariants of a semilinear action generate a module if the inertia groups act trivially
 
 Let a finite group `G` act on a commutative ring `B`, and semilinearly on a `B`-module `N`. So `N`
-is a `G`-equivariant quasi-coherent module on `Spec B`. If `N` descends to the quotient `Spec Bᴳ`,
-then the invariants of `N` generate `N`, and each inertia group acts trivially on the fibre of `N`
-at its point. This file proves the converse when the action is *tame*: the order of the inertia
-group of each closed point is not zero in the residue field. The action need not be free.
+is a `G`-equivariant quasi-coherent module on `Spec B`. If the invariants of `N` generate `N`, then
+each inertia group acts trivially on the fibre of `N` at its point. This file proves that the
+converse holds for a finite `B`-module `N` when the action is *tame*: the order of the inertia group
+of each closed point is not zero in the residue field. The action need not be free.
+
+The result is about generation only. It says that `B ⊗ Nᴳ → N` is surjective, where `Nᴳ` is the
+module of invariants over `Bᴳ`. It does not say that this map is injective, so it does not say that
+`N` descends to `Spec Bᴳ`.
 
 The statement for one point is about a field `K` over `B`. Its inertia group is the inertia group
 of the kernel of `B → K`. The maps `a ↦ algebraMap B K (g • a)` are characters `B → K`. By
 Dedekind's theorem, different characters are linearly independent. If a linear form `f` on
 `K ⊗[B] N` vanishes on the invariants, then it vanishes on `∑ g, g • (a • n)` for all `a`. The
-coefficient of the character `algebraMap B K` in this relation is `f (1 ⊗ₜ n)` times the order of
-the inertia group. So `f = 0`.
+coefficient of the character `algebraMap B K` in this relation is the sum of `f (1 ⊗ₜ (g • n))` over
+the inertia group. If the inertia group acts trivially on the fibre, then this sum is `f (1 ⊗ₜ n)`
+times the order of the inertia group. If this order is also not zero in `K`, then `f = 0`.
 
 ## Main results
 
@@ -79,9 +84,10 @@ theorem one_tmul_smul_eq_of_span_tmul_fixedPoints_eq_top
     simp [L, hx g]
   simpa [L] using LinearMap.congr_fun hL (1 ⊗ₜ n)
 
-/-- **Tame descent at a point.** Let a finite group `G` act semilinearly on `N`, and let `K` be a
-field over `B`. If the inertia group of the point `B → K` acts trivially on the fibre `K ⊗[B] N` and
-its order is not zero in `K`, then the invariants of `N` generate the fibre. -/
+/-- **Invariants generate the fibre at a tame point.** Let a finite group `G` act semilinearly
+on `N`, and let `K` be a field over `B`. If the inertia group of the point `B → K` acts trivially on
+the fibre `K ⊗[B] N` and its order is not zero in `K`, then the invariants of `N` generate the
+fibre. -/
 theorem span_tmul_fixedPoints_eq_top [Finite G]
     (hK : (Nat.card ((RingHom.ker (algebraMap B K)).inertia G) : K) ≠ 0)
     (h : ∀ g ∈ (RingHom.ker (algebraMap B K)).inertia G, ∀ n : N,
@@ -120,7 +126,7 @@ theorem span_tmul_fixedPoints_eq_top [Finite G]
   rwa [← Nat.subtype_card (p := (· ∈ (RingHom.ker (algebraMap B K)).inertia G)) _ fun g ↦ by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, hχ]]
 
-/-- **The descent criterion at a tame point.** The invariants of `N` generate the fibre
+/-- **The generation criterion at a tame point.** The invariants of `N` generate the fibre
 `K ⊗[B] N` if and only if the inertia group of the point acts trivially on the fibre. -/
 theorem span_tmul_fixedPoints_eq_top_iff [Finite G]
     (hK : (Nat.card ((RingHom.ker (algebraMap B K)).inertia G) : K) ≠ 0) :
@@ -132,10 +138,10 @@ theorem span_tmul_fixedPoints_eq_top_iff [Finite G]
 
 end Point
 
-/-- **The descent criterion for a tame action.** Let a finite group `G` act semilinearly on a finite
-`B`-module `N`. Suppose that the order of the inertia group of each maximal ideal `m` is not in `m`.
-Then the invariants of `N` generate `N` if and only if the inertia group of each maximal ideal `m`
-acts trivially on the fibre of `N` at `m`. -/
+/-- **The generation criterion for a tame action.** Let a finite group `G` act semilinearly on a
+finite `B`-module `N`. Suppose that the order of the inertia group of each maximal ideal `m` is not
+in `m`. Then the invariants of `N` generate `N` if and only if the inertia group of each maximal
+ideal `m` acts trivially on the fibre of `N` at `m`. -/
 theorem span_fixedPoints_eq_top_iff [Finite G] [Module.Finite B N]
     (hG : ∀ m : Ideal B, m.IsMaximal → (Nat.card (m.inertia G) : B) ∉ m) :
     Submodule.span B (MulAction.fixedPoints G N : Set N) = ⊤ ↔
