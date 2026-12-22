@@ -31,8 +31,8 @@ If moreover `c(x)` is integral at `w`, the parahoric cosets `b` of `GL_n(𝒪_w)
 representatives `β_b` give the coset system `t(b) = c(x)_w⁻¹ β_b η_j`: the point of `(x, b)` is
 `c(x)` with its component at `w` replaced by `β_b η_j` (and the component at `conj w`
 accordingly). If `J` and the representative `c(origin(x, b))` are integral at `w`, then
-`(γ_{x,b})_w⁻¹ β_b η_j` is integral at `w`, that is `γ_{x,b}⁻¹ = g η_j⁻¹ β_b⁻¹` at `w` with
-`g ∈ GL_n(𝒪_w)`.
+`(γ_{x,b})_w⁻¹ β_b η_j` is integral at `w`, that is `γ_{x,b}⁻¹ = h η_j⁻¹ β_b⁻¹` at `w` with
+`h ∈ GL_n(𝒪_w)`.
 
 ## Main definitions
 
@@ -41,7 +41,7 @@ accordingly). If `J` and the representative `c(origin(x, b))` are integral at `w
   `TauCeti.FramedHermitianSpace.splitEdgeLevelPart`: the origin and chosen rational and level
   parts of an edge, characterised by `splitEdgeOrigin_def`, `splitEdgeRationalPart_def`,
   `splitEdgeLevelPart_def` and `rep_mul_ofSplitPlace_eq`.
-* `TauCeti.FramedHermitianSpace.splitEdgeOriginChange`: the change of basis `g ∈ GL_n(𝒪_w)` at the
+* `TauCeti.FramedHermitianSpace.splitEdgeOriginChange`: the change of basis `h ∈ GL_n(𝒪_w)` at the
   origin of an edge, characterised by `map_splitEdgeOriginChange`.
 
 ## Main results
@@ -54,8 +54,9 @@ accordingly). If `J` and the representative `c(origin(x, b))` are integral at `w
   edge differs from the component at `w` of its point by a matrix integral at `w`.
 * `TauCeti.FramedHermitianSpace.map_splitEdgeOriginChange_mul_minusculeDiagLiftCompl_mul`,
   `TauCeti.FramedHermitianSpace.map_mul_minusculeDiagLift_mul_splitEdgeOriginChange_inv`: if the
-  point of an edge is `β_b η_j` at `w`, then `π γ_{x,b}⁻¹ = g · diag(1_j, ϖ 1_{n-j}) · β_b⁻¹` and
-  `γ_{x,b} = β_b · diag(ϖ 1_j, 1_{n-j}) · g⁻¹` at `w`, with `g` the change of basis at the origin.
+  point of an edge is `g η_j` at `w` with `g ∈ GL_n(𝒪_w)`, then
+  `π γ_{x,b}⁻¹ = h · diag(1_j, ϖ 1_{n-j}) · g⁻¹` and `γ_{x,b} = g · diag(ϖ 1_j, 1_{n-j}) · h⁻¹`
+  at `w`, with `h` the change of basis at the origin.
 
 ## Attribution
 
