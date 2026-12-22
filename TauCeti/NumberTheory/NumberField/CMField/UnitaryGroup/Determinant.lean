@@ -99,8 +99,7 @@ theorem valued_det_proj_conjPlace_mul_valued_det_proj_eq_one (w : HeightOneSpect
   have hdet (v : HeightOneSpectrum (𝓞 E)) :
       (GeneralLinearGroup.det (proj E ι v g) : v.adicCompletion E) =
         (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) v := by
-    rw [proj_eq_map, GeneralLinearGroup.map_det]
-    exact FiniteAdeleRing.proj_apply v _
+    rw [proj_eq_map, FiniteAdeleRing.det_map_proj]
   have h : star (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) *
       (GeneralLinearGroup.det (g : GL ι 𝔸ᶠ[E]) : 𝔸ᶠ[E]) = 1 := by
     rw [GeneralLinearGroup.val_det_apply]

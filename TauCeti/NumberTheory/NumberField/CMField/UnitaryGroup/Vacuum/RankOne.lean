@@ -11,10 +11,11 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Modul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
-# The cosets at one place in rank one
+# The vacuum sum at one place in rank one
 
 Let `E` be a CM field and `G_f = U(1)(𝔸_f)` the finite adelic unitary group in rank one, written
 with an index type `ι` with one element. For a finite place `w` of `E` let `K_w` be the level at
@@ -31,6 +32,9 @@ geometric series in both directions, with value `(1 - q_w ^ (-M)) / (1 - q_w ^ (
 
 ## Main results
 
+* `IsDedekindDomain.HeightOneSpectrum.mem_range_map_adicCompletionIntegers_iff_valued_det_eq_one`:
+  a matrix of size one over `K_v` is invertible over `𝒪_v` exactly when its determinant has
+  valuation `1`.
 * `TauCeti.finiteAdelicUnitaryGroup.mk_eq_mk_iff_valued_det_proj_eq`: in rank one, two elements have
   the same coset exactly when their determinants at `w` have the same valuation.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_top_of_conjPlace_eq`: if `conj w = w`,
@@ -59,6 +63,27 @@ open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix NumberField
   NumberField.IsCMField
 open scoped NumberField.AdeleRing
 
+namespace IsDedekindDomain.HeightOneSpectrum
+
+/-- A matrix `x ∈ GL_1(K_v)` lies in `GL_1(𝒪_v)` exactly when its determinant has valuation `1`. -/
+theorem mem_range_map_adicCompletionIntegers_iff_valued_det_eq_one
+    {R K ι : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
+    [Fintype ι] [DecidableEq ι] [Unique ι] {v : HeightOneSpectrum R}
+    {x : GL ι (v.adicCompletion K)} :
+    x ∈ (GeneralLinearGroup.map (n := ι) (v.adicCompletionIntegers K).subtype).range ↔
+      Valued.v (GeneralLinearGroup.det x : v.adicCompletion K) = 1 := by
+  rw [GeneralLinearGroup.mem_range_map_iff_det_mem_range]
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨u, hu⟩
+    rw [← hu, Units.coe_map]
+    simpa using adicCompletionIntegers.isUnit_iff_valued_eq_one.1 u.isUnit
+  · obtain ⟨u, hu⟩ := (adicCompletionIntegers.isUnit_iff_valued_eq_one
+      (a := ⟨GeneralLinearGroup.det x, (mem_adicCompletionIntegers _ _ _).2 h.le⟩)).2
+      (by rwa [Subtype.coe_mk])
+    exact ⟨u, Units.ext (by rw [Units.coe_map, hu]; simp)⟩
+
+end IsDedekindDomain.HeightOneSpectrum
+
 namespace TauCeti.finiteAdelicUnitaryGroup
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
@@ -78,20 +103,8 @@ theorem mk_eq_mk_iff_valued_det_proj_eq {g h : finiteAdelicUnitaryGroup E ι} :
   have h0 (x : GL ι (w.adicCompletion E)) :
       Valued.v (GeneralLinearGroup.det x : w.adicCompletion E) ≠ 0 :=
     (Valuation.ne_zero_iff _).2 (Units.ne_zero _)
-  -- A matrix of size one is invertible over `𝒪_w` exactly when its determinant is a unit of `𝒪_w`.
-  have hmem (x : GL ι (w.adicCompletion E)) :
-      x ∈ (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range ↔
-        Valued.v (GeneralLinearGroup.det x : w.adicCompletion E) = 1 := by
-    rw [GeneralLinearGroup.mem_range_map_iff_det_mem_range]
-    refine ⟨?_, fun h ↦ ?_⟩
-    · rintro ⟨u, hu⟩
-      rw [← hu, Units.coe_map]
-      simpa using adicCompletionIntegers.isUnit_iff_valued_eq_one.1 u.isUnit
-    · obtain ⟨u, hu⟩ := (adicCompletionIntegers.isUnit_iff_valued_eq_one
-        (a := ⟨GeneralLinearGroup.det x, (mem_adicCompletionIntegers _ _ _).2 h.le⟩)).2
-        (by rwa [Subtype.coe_mk])
-      exact ⟨u, Units.ext (by rw [Units.coe_map, hu]; simp)⟩
-  rw [QuotientGroup.eq, integralOn_pair_eq_comap_proj, Subgroup.mem_comap, hmem]
+  rw [QuotientGroup.eq, integralOn_pair_eq_comap_proj, Subgroup.mem_comap,
+    mem_range_map_adicCompletionIntegers_iff_valued_det_eq_one]
   simp only [map_mul, map_inv, Units.val_mul, Units.val_inv_eq_inv_val, map_inv₀]
   exact inv_mul_eq_one₀ (h0 _)
 
@@ -164,13 +177,7 @@ theorem hasSum_vacuumCoeffNorm_cosetRep_of_conjPlace_ne (hw : w.conjPlace ≠ w)
   have hr2 : (w.asIdeal.absNorm : ℝ) ^ (-(M : ℝ)) = r ^ 2 := by
     rw [← Real.rpow_mul_natCast (by positivity)]
     norm_num
-  obtain ⟨ϖ, hϖ⟩ : ∃ ϖ : (w.adicCompletion E)ˣ,
-      Valued.v (ϖ : w.adicCompletion E) = WithZero.exp (-1) := by
-    obtain ⟨π, hπ⟩ := w.valuation_exists_uniformizer E
-    have hv : Valued.v (π : w.adicCompletion E) = WithZero.exp (-1) := by
-      rw [valuedAdicCompletion_eq_valuation', hπ]
-    exact ⟨Units.mk0 _ ((Valuation.ne_zero_iff _).1 (hv ▸ WithZero.exp_ne_zero)),
-      by rwa [Units.val_mk0]⟩
+  obtain ⟨ϖ, hϖ⟩ := w.exists_unit_valued_eq_exp E (-1)
   -- The term at the coset of `ι_w(ϖ ^ z)` is `r ^ |z|`.
   have hterm (z : ℤ) : vacuumCoeffNorm M (cosetRep
       (ofSplitPlace E ι w hw (GeneralLinearGroup.scalar ι (ϖ ^ z)) :
