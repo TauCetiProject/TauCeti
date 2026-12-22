@@ -144,7 +144,7 @@ variable {B G : Type*}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
@@ -165,6 +165,7 @@ theorem mfderiv_op_smul_rightEvolution_mem_horizontalDistribution (hA : IsConnec
     (v : TangentSpace 𝓘(ℝ, ℝ) t) :
     mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) (fun u ↦ op (rightEvolution IG G a s u * g₀) • σ u) t v ∈
       horizontalDistribution A (op (rightEvolution IG G a s t * g₀) • σ t) := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
   have : ContMDiffMul IG 2 G := ContMDiffMul.of_le (n := ∞) (by norm_num)
   -- The curve `g u = E u * g₀` solves the group equation `g' = (a u)^R (g)`.
   have hmd : MDifferentiableAt 𝓘(ℝ, ℝ) IG (fun u ↦ rightEvolution IG G a s u * g₀) t :=
@@ -205,6 +206,7 @@ private theorem exists_local_horizontalLift (hA : IsConnectionForm A) {n : ℕ�
         ContMDiffOn 𝓘(ℝ, ℝ) (IB.prod IG) n p U ∧
         (∀ t ∈ U, ∀ v, mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) p t v ∈ horizontalDistribution A (p t)) ∧
         (∀ t ∈ U, proj G P (p t) = γ t) ∧ p u = q := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
   have hle : ((n : ℕ∞ω) + 1) ≤ ∞ := by exact_mod_cast le_top
   have : ContMDiffMul IG (n + 1) G := ContMDiffMul.of_le hle
   have : ContMDiffMul IG n G := ContMDiffMul.of_le (le_self_add.trans hle)
@@ -260,7 +262,7 @@ private structure IsLiftOn (n : ℕ∞) (γ : ℝ → B) (s : ℝ) (p₀ : Manif
   proj_eq : ∀ t ∈ J, proj G P (q t) = γ t
   apply_eq : q s = p₀
 
-omit [CompleteSpace EG] [T2Space G] in
+omit [CompleteSpace EG] in
 /-- Two horizontal lifts through the same point on open intervals agree on their overlap. -/
 private theorem IsLiftOn.eqOn (hA : IsConnectionForm A) {n : ℕ∞} (hn : 1 ≤ n) {γ : ℝ → B}
     {s : ℝ} {p₀ : ManifoldTotalSpace G P} {J₁ J₂ : Set ℝ} {q₁ q₂ : ℝ → ManifoldTotalSpace G P}
@@ -276,7 +278,7 @@ private theorem IsLiftOn.eqOn (hA : IsConnectionForm A) {n : ℕ∞} (hn : 1 ≤
     (fun t ht ↦ h₂.mem_horizontalDistribution t ht.2) ⟨h₁.mem, h₂.mem⟩
     (h₁.apply_eq.trans h₂.apply_eq.symm)
 
-omit [CompleteSpace EG] [T2Space G] [∀ b, MulAction Gᵐᵒᵖ (P b)]
+omit [CompleteSpace EG] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [PrincipalBundle G P] in
 /-- A map which near every point of an open set `J` agrees with a `C^n` map that is horizontal and
 lies over `γ` near that point is `C^n`, horizontal and over `γ` on `J`. -/
@@ -379,7 +381,7 @@ theorem existsUnique_isHorizontalMap (hA : IsConnectionForm A) {n : ℕ∞} (hn 
     hA.eq_of_isHorizontalMap hpd' (hpd.mdifferentiable hn0) (fun t ↦ (hpp' t).trans (hpp t).symm)
       hph' hph (hps'.trans hps.symm)⟩
 
-omit [CompleteSpace EG] [T2Space G] in
+omit [CompleteSpace EG] in
 /-- **Uniqueness of horizontal local sections.** Two horizontal local sections of a connection form
 which agree at a point of a preconnected open set contained in both of their domains agree on that
 set. -/
@@ -529,6 +531,7 @@ theorem horizontalLift_op_smul_eq_op_rightEvolution_smul (hA : IsConnectionForm 
     (ha : ContDiff ℝ 1 a) (hat : ∀ t, a t = -A.val (σ t) ![mfderiv 𝓘(ℝ, ℝ) (IB.prod IG) σ t 1])
     (s : ℝ) (k : G) :
     horizontalLift A γ s (op k • σ s) = fun t ↦ op (rightEvolution IG G a s t * k) • σ t := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
   have : ContMDiffMul IG ((1 : ℕ∞) + 1) G := ContMDiffMul.of_le (n := ∞) (by norm_num)
   have hE : ContMDiff 𝓘(ℝ, ℝ) IG 1 fun t ↦ rightEvolution IG G a s t :=
     (contMDiff_rightEvolution le_rfl ha).comp (contMDiff_const.prodMk contMDiff_id)
@@ -736,7 +739,7 @@ theorem horizontalLift_eq_comp (hs : IsHorizontalSectionOn A s U) (hA : IsConnec
   rw [ContinuousLinearMap.coe_coe, mfderiv_comp_apply t (hsd t) (hγd t)]
   exact hs.mfderiv_mem _ (hγU t) _
 
-omit [CompleteSpace EG] [T2Space G] in
+omit [CompleteSpace EG] in
 /-- **Horizontal local sections agree near a common value.** Two horizontal local sections over
 open sets of a base without boundary which agree at a point `b` agree on a neighbourhood of `b`. -/
 theorem eventuallyEq_of_apply_eq [IB.Boundaryless] {V : Set B} {t : B → ManifoldTotalSpace G P}

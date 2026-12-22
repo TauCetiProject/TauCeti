@@ -189,7 +189,8 @@ theorem exists_contMDiffOn_geodesicJacobiPropagator_of_isCompact
               (geodesicJacobiPropagator q.1.proj q.2 q.1.snd))
           ((π (E × E) (TangentSpace I.tangent) ⁻¹' U) ×ˢ V) := by
   obtain ⟨U, V, hU, hV, hz, hKV, hdom, _⟩ :=
-    z.exists_contMDiffOn_maximalGeodesic_of_isCompact hK hsub
+    z.exists_contMDiffOn_maximalGeodesic_of_isCompact
+      (n := ⊤) (m := ∞) (k := ∞) (by simp) (by simp) hK hsub
   exact ⟨U, V, hU, hV, hz, hKV, hdom,
     contMDiffOn_geodesicJacobiPropagator.mono fun q hq ↦ hdom q.1.proj hq.1 hq.2⟩
 

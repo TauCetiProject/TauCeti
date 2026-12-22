@@ -22,28 +22,29 @@ path (`TauCeti.seamedSolutionPath`). For a symplectomorphism `f` and the Hamilto
 vector field `X` of a perturbation, the seamed solutions are the zeros of the action one-form on
 the space of `f`-seamed paths, and they generate the Floer complex of `f`; the seamed paths take
 the place of the free loops of Hamiltonian Floer theory, which are the case `f = id`. For the
-identity seam and a `1`-periodic field the seamed solutions are the `1`-periodic solutions
+identity seam and a jointly `C¹`, `1`-periodic field the seamed solutions are the periodic solutions
+of period `1`
 (`TauCeti.seamedSolutions_id_eq_periodicSolutions`). Reversing time exchanges `f` with an inverse
 `g`: the curve `t ↦ γ (1 - t)` is a seamed solution of `X` with seam `g` exactly when `γ` is a
 seamed solution of the reversed field `(t, x) ↦ -X (1 - t) x` with seam `f`
 (`TauCeti.comp_one_sub_mem_seamedSolutions_iff`).
 
-When the suspension of `X` is complete, for instance on a compact boundaryless manifold, every
-solution is a trajectory of the time-dependent flow `φ_t = timeDependentFlowOf X 0 t`. So
-evaluation at time `0` identifies the seamed solutions with the points at which the time-one map
-agrees with the seam, `φ_1 x = f x` (`TauCeti.seamedSolutionsEquiv`). When `f` is a homeomorphism
-these are the fixed points of `f⁻¹ ∘ φ_1`, and a seamed solution is called nondegenerate when its
-start is a nondegenerate fixed point of `f⁻¹ ∘ φ_1`.
-
-Seamed solutions are sorted by the path component of their seamed path in `SeamedPath f`. On a
-manifold these components are clopen (`TauCeti.SeamedPath.isClopen_pathComponent`), and the seamed
+Suppose now that `X` is jointly `C¹` and that its suspension is complete, as on a compact
+boundaryless manifold. Every solution is a
+trajectory of the time-dependent flow `φ_t = timeDependentFlowOf X 0 t`. So evaluation at time `0`
+identifies the seamed solutions with the points at which the time-one map agrees with the seam,
+`φ_1 x = f x` (`TauCeti.seamedSolutionsEquiv`). When `f` is a homeomorphism these are the fixed
+points of `f⁻¹ ∘ φ_1`, and a seamed solution is called nondegenerate when its start is a
+nondegenerate fixed point of `f⁻¹ ∘ φ_1`.
+Now assume the manifold is finite-dimensional and boundaryless and the seam is continuous.
+Seamed solutions are sorted by the path component of their seamed path in `SeamedPath f`.
+These components are clopen (`TauCeti.SeamedPath.isClopen_pathComponent`), and the seamed
 path of the trajectory of `x` depends continuously on `x`. So the starts of the seamed solutions in
 a given component form a clopen subset of the set where `φ_1 = f`
-(`TauCeti.isClopen_setOf_seamedSolutionPath_mem_pathComponent`). On a compact boundaryless
-manifold this subset is compact, so if the seamed solutions in that component are nondegenerate
-there are only finitely many of them
-(`TauCeti.finite_setOf_seamedSolutionPath_mem_pathComponent`); solutions in other components may
-be degenerate, and there may be infinitely many of them. If all seamed solutions are
+(`TauCeti.isClopen_setOf_seamedSolutionPath_mem_pathComponent`). On a compact manifold this subset
+is compact, so if the seamed solutions in that component are nondegenerate there are only finitely
+many of them (`TauCeti.finite_setOf_seamedSolutionPath_mem_pathComponent`); solutions in other
+components may be degenerate, and there may be infinitely many of them. If all seamed solutions are
 nondegenerate, there are finitely many in all (`TauCeti.finite_seamedSolutions`).
 
 This is the seamed counterpart of `TauCeti.finite_contractiblePeriodicSolutions` in

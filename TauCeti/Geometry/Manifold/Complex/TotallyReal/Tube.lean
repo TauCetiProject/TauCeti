@@ -117,6 +117,12 @@ theorem mem_normalExpDomain (p : TangentBundle I' N) :
       J (ι p.proj) (mfderiv I' I ι p.proj p.snd) ∈ Manifold.expDomain I M (ι p.proj) :=
   Iff.rfl
 
+/-- Outside the natural domain the tube returns the image of the base point. -/
+@[simp] theorem normalExp_of_notMem_normalExpDomain {p : TangentBundle I' N}
+    (hp : p ∉ J.normalExpDomain ι) : J.normalExp ι p = ι p.proj := by
+  rw [normalExp_apply, Manifold.riemannianExp_of_notMem_expDomain
+    (mt (J.mem_normalExpDomain ι p).mpr hp)]
+
 /-- The zero section lies in the natural domain of the `J`-normal exponential. -/
 theorem zeroSection_mem_normalExpDomain (y : N) :
     zeroSection F (TangentSpace I' (M := N)) y ∈ J.normalExpDomain ι := by

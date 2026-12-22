@@ -20,7 +20,8 @@ A *normal domain* at a point `p` of a Riemannian manifold is an open star-shaped
 restricts to a diffeomorphism onto its image.  The image `exp_p '' U` is the associated *normal
 neighbourhood* of `p`. Defining the domain and establishing its radial membership properties
 require a `C²` manifold with a `C¹` metric. Smooth local invertibility of the exponential map
-is part of the normal-domain hypothesis.
+is part of the normal-domain hypothesis. Containment in the exponential domain follows
+from injectivity, since every vector outside that domain has the same image as zero.
 
 On a boundaryless Hausdorff manifold with a `C³` atlas and a `C²` metric, the differential of
 `exp_p` at zero is the identity, as is that of the logarithm at the centre of a normal
@@ -130,8 +131,6 @@ structure IsNormalDomain (p : M) (U : Set (TangentSpace I p)) : Prop where
   zero_mem : (0 : TangentSpace I p) ∈ U
   /-- A normal domain is star-shaped at the origin. -/
   starConvex : StarConvex ℝ (0 : TangentSpace I p) U
-  /-- A normal domain lies in the natural domain of the exponential map. -/
-  subset_expDomain : U ⊆ expDomain I M p
   /-- The exponential map is injective on a normal domain. -/
   injOn : InjOn (riemannianExp I M p) U
   /-- The exponential map is a local diffeomorphism at each vector of a normal domain. -/
@@ -147,6 +146,10 @@ section
 variable [IsManifold I 2 M]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
+/-- A normal domain lies in the natural domain of the exponential map by injectivity at zero. -/
+theorem subset_expDomain (h : IsNormalDomain I M p U) : U ⊆ expDomain I M p :=
+  h.injOn.subset_expDomain h.zero_mem
+
 /-- An open star-shaped neighbourhood of the origin inside a normal domain is a normal domain. -/
 theorem mono (h : IsNormalDomain I M p U) (hVU : V ⊆ U) (hV : IsOpen V)
     (hzero : (0 : TangentSpace I p) ∈ V) (hstar : StarConvex ℝ (0 : TangentSpace I p) V) :
@@ -154,7 +157,6 @@ theorem mono (h : IsNormalDomain I M p U) (hVU : V ⊆ U) (hV : IsOpen V)
   isOpen := hV
   zero_mem := hzero
   starConvex := hstar
-  subset_expDomain := hVU.trans h.subset_expDomain
   injOn := h.injOn.mono hVU
   isLocalDiffeomorphOn w := h.isLocalDiffeomorphOn ⟨w, hVU w.property⟩
 
@@ -200,8 +202,8 @@ theorem mem_geodesicInterval (h : IsNormalDomain I M p U) (hv : v ∈ U)
     (zero_mem_geodesicInterval_of_mem (mem_expDomain_iff.1 (h.subset_expDomain hv)))
     (mem_expDomain_iff.1 (h.subset_expDomain hv)) ⟨ht₀, ht₁⟩
 
-/-- A tangent linear equivalence carries a normal domain to a normal domain when it maps into
-the target exponential domain and intertwines the exponential maps with a local diffeomorphism
+/-- A tangent linear equivalence carries a normal domain to a normal domain when it intertwines
+the exponential maps with a local diffeomorphism
 that is injective on the exponential image of the source domain. -/
 theorem image_of_isLocalDiffeomorph
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
@@ -211,12 +213,11 @@ theorem image_of_isLocalDiffeomorph
     [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
     (h : IsNormalDomain I M p U) (f : M → N) (hf : IsLocalDiffeomorph I J ∞ f)
     (L : TangentSpace I p ≃L[ℝ] TangentSpace J (f p))
-    (hdom : MapsTo L U (expDomain J N (f p)))
     (hexp : ∀ v ∈ U, riemannianExp J N (f p) (L v) = f (riemannianExp I M p v))
     (hinj : InjOn f (riemannianExp I M p '' U)) :
     IsNormalDomain J N (f p) (L '' U) := by
   refine ⟨L.toHomeomorph.isOpenMap U h.isOpen, ⟨0, h.zero_mem, map_zero L⟩,
-    map_zero L ▸ h.starConvex.linear_image L.toLinearMap, hdom.image_subset, ?_, ?_⟩
+    map_zero L ▸ h.starConvex.linear_image L.toLinearMap, ?_, ?_⟩
   · rintro _ ⟨v₁, hv₁, rfl⟩ _ ⟨v₂, hv₂, rfl⟩ heq
     rw [hexp v₁ hv₁, hexp v₂ hv₂] at heq
     exact congrArg L (h.injOn hv₁ hv₂ (hinj (mem_image_of_mem _ hv₁) (mem_image_of_mem _ hv₂) heq))
@@ -371,13 +372,12 @@ theorem exists_isNormalDomain_ball (p : M) :
   obtain ⟨U, hU, hinj⟩ := hd.exists_mem_nhds_injOn
   have hnhds : {v : TangentSpace I p |
         IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace I p) I ∞ (riemannianExp I M p) v} ∩
-      (U ∩ expDomain I M p) ∈ 𝓝 (0 : TangentSpace I p) :=
-    Filter.inter_mem hd.eventually
-      (Filter.inter_mem hU ((isOpen_expDomain (I := I) p).mem_nhds (zero_mem_expDomain p)))
+      U ∈ 𝓝 (0 : TangentSpace I p) :=
+    Filter.inter_mem hd.eventually hU
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hnhds
   exact ⟨r, hr, Metric.isOpen_ball, Metric.mem_ball_self hr,
     (convex_ball (0 : TangentSpace I p) r).starConvex (Metric.mem_ball_self hr),
-    fun v hv => (hball hv).2.2, hinj.mono fun v hv => (hball hv).2.1,
+    hinj.mono fun v hv => (hball hv).2,
     fun v => (hball v.property).1⟩
 
 /-! ### Compactly contained normal balls -/

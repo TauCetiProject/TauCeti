@@ -60,7 +60,8 @@ theorem mul_riemannianVolume_eball_le_of_injective_riemannianExp_fiber {p : M}
   let T := eball p (ENNReal.ofReal r)
   let f := riemannianExp I M p
   have hdim := (tangentSpaceCastModel I p).toLinearEquiv.finrank_eq
-  have hlocal := isLocalDiffeomorphOn_riemannianExp_ball hinj
+  have hlocal :=
+    Metric.isOpen_ball.isLocalDiffeomorphOn_riemannianExp (I := I) (p := p) hinj
   refine mul_riemannianVolume_le_of_norm_mfderiv_le_of_le_encard_fiber hdim
     (f := f) (s := B) (t := T) measurableSet_ball.nullMeasurableSet
     measurableSet_eball.nullMeasurableSet

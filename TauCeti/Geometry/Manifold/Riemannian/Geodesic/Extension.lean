@@ -33,7 +33,7 @@ length-minimizing curve whose endpoints lie on the boundary of a domain.
 Applying this two-sided extension to the closed subinterval between any two parameters identifies
 every geodesic on a preconnected parameter set — open, closed, half-open, or unbounded — with a
 time-translated restriction of the maximal geodesic determined by its value and velocity at any
-chosen parameter, by projecting the maximal integral curve of the geodesic spray. In
+chosen parameter, by translating the maximal geodesic. In
 particular, already for a `C²` metric on a `C³` Hausdorff manifold without boundary, every geodesic
 on a preconnected parameter set agrees there with a geodesic defined on an open preconnected
 superset. For a smooth metric, near any closed subset of an open preconnected geodesic domain it
@@ -265,17 +265,14 @@ theorem exists_isGeodesicCurveOn_Ioo_of_continuousOn_Icc (hγ : IsGeodesicCurveO
     · exact heq₁ ⟨hat, htb⟩
 
 /-- Extending the closed subinterval between any two parameters of a preconnected geodesic
-identifies it with the base projection of the maximal integral curve of the geodesic spray started
-at the velocity lift at the first parameter. -/
-private theorem sub_mem_and_maximalIntegralCurve_sub_eq_of_isPreconnected
+identifies it with the maximal geodesic started at the first parameter. -/
+private theorem sub_mem_and_maximalGeodesic_sub_eq_of_isPreconnected
     {s : Set ℝ} {τ t : ℝ} (hγ : IsGeodesicCurveOn I γ s) (hs : IsPreconnected s)
     (hτ : τ ∈ s) (ht : t ∈ s) :
-    t - τ ∈ maximalIntegralCurveInterval (geodesicSpray I M) (curveVelocityLiftWithin I γ s τ) ∧
-      (maximalIntegralCurve (geodesicSpray I M) (curveVelocityLiftWithin I γ s τ) (t - τ)).proj =
-        γ t := by
+    t - τ ∈ geodesicInterval I M (γ τ) (curveVelocityWithin I γ s τ) ∧
+      maximalGeodesic I M (γ τ) (curveVelocityWithin I γ s τ) (t - τ) = γ t := by
   rcases eq_or_ne t τ with rfl | hne
-  · rw [sub_self, maximalIntegralCurve_zero, curveVelocityLiftWithin_proj]
-    exact ⟨zero_mem_maximalIntegralCurveInterval contMDiff_one_geodesicSpray.contMDiffAt, rfl⟩
+  · simp
   have hlr : min τ t < max τ t := min_lt_max.2 hne.symm
   have hmin : min τ t ∈ s := min_rec' (· ∈ s) hτ ht
   have hmax : max τ t ∈ s := max_rec' (· ∈ s) hτ ht
@@ -305,20 +302,12 @@ private theorem sub_mem_and_maximalIntegralCurve_sub_eq_of_isPreconnected
       rw [curveVelocityLiftWithin_apply, curveVelocityLiftWithin_apply,
         curveVelocityWithin_subset hsub (uniqueDiffOn_Icc hlr τ hτ_Icc) (hγ.mdifferentiableOn τ hτ)]
     exact h1.trans (h2.trans h3)
-  have hshift := hδ.isGeodesicCurveOnFrom_comp_add_const hτ_Ioo
-  let z := curveVelocityLiftWithin I (δ ∘ fun u : ℝ ↦ u + τ) (Ioo (c - τ) (d - τ))
-  obtain ⟨hz, hz₀⟩ := hshift.isMIntegralCurveOn_lift
-  have hz0 : z 0 = curveVelocityLiftWithin I γ s τ :=
-    hz₀.trans ((curveVelocityLift_apply δ τ).symm.trans hlift)
-  have ht_shift : t - τ ∈ Ioo (c - τ) (d - τ) :=
-    ⟨sub_lt_sub_right ht_Ioo.1 τ, sub_lt_sub_right ht_Ioo.2 τ⟩
-  refine ⟨hz.subset_maximalIntegralCurveInterval hshift.zero_mem hz0 ht_shift, ?_⟩
-  have heq_int := hz.eqOn_maximalIntegralCurve contMDiff_one_geodesicSpray hshift.zero_mem hz0
-    ht_shift
-  have hproj : (z (t - τ)).proj = γ t := by
-    rw [curveVelocityLiftWithin_proj, Function.comp_apply, sub_add_cancel]
-    exact heq ht_Icc
-  exact (congrArg TotalSpace.proj heq_int).trans hproj
+  rw [curveVelocityLift_apply, curveVelocityLiftWithin_apply] at hlift
+  have h := congrArg (fun z : TangentBundle I M ↦
+    t - τ ∈ geodesicInterval I M z.proj z.snd ∧ maximalGeodesic I M z.proj z.snd (t - τ) = γ t)
+    hlift
+  exact h.mp ⟨hδ.sub_mem_geodesicInterval hτ_Ioo ht_Ioo,
+    (hδ.maximalGeodesic_sub_eq hτ_Ioo ht_Ioo).trans (heq ht_Icc)⟩
 
 /-- **Extension of a geodesic from any preconnected parameter set to an open interval.** Every
 geodesic on a preconnected parameter set agrees on that set with a geodesic defined on an open
@@ -329,28 +318,25 @@ theorem exists_isOpen_isPreconnected_superset
       ∃ δ : ℝ → M, IsGeodesicCurveOn I δ U ∧ EqOn δ γ s := by
   rcases s.eq_empty_or_nonempty with rfl | ⟨τ, hτ⟩
   · exact ⟨∅, isOpen_empty, isPreconnected_empty, Subset.rfl, γ, hγ, eqOn_refl γ ∅⟩
-  let z₀ := curveVelocityLiftWithin I γ s τ
-  let I₀ := maximalIntegralCurveInterval (geodesicSpray I M) z₀
+  let v := curveVelocityWithin I γ s τ
+  let I₀ := geodesicInterval I M (γ τ) v
   let U : Set ℝ := (fun t : ℝ ↦ 1 * t + (-τ)) ⁻¹' I₀
-  have hU_open : IsOpen U := isOpen_maximalIntegralCurveInterval.preimage (by fun_prop)
+  have hU_open : IsOpen U := isOpen_geodesicInterval.preimage (by fun_prop)
   have hU_conn : IsPreconnected U := by
     have himg : U = (fun r : ℝ ↦ r + τ) '' I₀ := by
       ext t
       simp [U]
     rw [himg]
-    exact isPreconnected_maximalIntegralCurveInterval.image _ (by fun_prop)
-  have hgeo₀ : IsGeodesicCurveOn I
-      (fun r ↦ (maximalIntegralCurve (geodesicSpray I M) z₀ r).proj) I₀ :=
-    (isMIntegralCurveOn_maximalIntegralCurve contMDiff_one_geodesicSpray).isGeodesicCurveOn_proj
-      isOpen_maximalIntegralCurveInterval.uniqueDiffOn
+    exact isPreconnected_geodesicInterval.image _ (by fun_prop)
+  have hgeo₀ := isGeodesicCurveOn_maximalGeodesic (γ τ) v
   refine ⟨U, hU_open, hU_conn, fun t ht ↦ ?_,
-    fun t ↦ (maximalIntegralCurve (geodesicSpray I M) z₀ (1 * t + (-τ))).proj,
+    fun t ↦ maximalGeodesic I M (γ τ) v (1 * t + (-τ)),
     hgeo₀.comp_affine 1 (-τ) hU_open.uniqueDiffOn (fun _ hr ↦ hr),
     fun t ht ↦ ?_⟩
   · simpa only [U, mem_preimage, one_mul, ← sub_eq_add_neg] using
-      (hγ.sub_mem_and_maximalIntegralCurve_sub_eq_of_isPreconnected hs hτ ht).1
+      (hγ.sub_mem_and_maximalGeodesic_sub_eq_of_isPreconnected hs hτ ht).1
   · simpa only [one_mul, ← sub_eq_add_neg] using
-      (hγ.sub_mem_and_maximalIntegralCurve_sub_eq_of_isPreconnected hs hτ ht).2
+      (hγ.sub_mem_and_maximalGeodesic_sub_eq_of_isPreconnected hs hτ ht).2
 
 end IsGeodesicCurveOn
 
@@ -358,18 +344,6 @@ section Maximal
 
 variable [I.Boundaryless] [T2Space M] [IsManifold I 3 M]
   [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
-
-/-- Extending the closed subinterval between any two parameters of a preconnected geodesic
-identifies it with the maximal geodesic started at the first parameter. -/
-private theorem IsGeodesicCurveOn.sub_mem_and_maximalGeodesic_sub_eq_of_isPreconnected
-    {s : Set ℝ} {τ t : ℝ} (hγ : IsGeodesicCurveOn I γ s) (hs : IsPreconnected s)
-    (hτ : τ ∈ s) (ht : t ∈ s) :
-    t - τ ∈ geodesicInterval I M (γ τ) (curveVelocityWithin I γ s τ) ∧
-      maximalGeodesic I M (γ τ) (curveVelocityWithin I γ s τ) (t - τ) = γ t := by
-  have h := hγ.sub_mem_and_maximalIntegralCurve_sub_eq_of_isPreconnected hs hτ ht
-  rw [curveVelocityLiftWithin_apply, maximalIntegralCurveInterval_geodesicSpray,
-    ← maximalGeodesic_def] at h
-  exact h
 
 /-- For a geodesic `γ` on any preconnected parameter set `s` and `τ, t ∈ s`, the shifted time
 `t - τ` lies in the maximal geodesic interval for the initial data `(γ τ, γ'(τ))`. -/

@@ -102,23 +102,29 @@ theorem contMDiffAt_one_normalExp_zeroSection [IsManifold I (1 + 1) M]
     Manifold.contMDiffOn_one_riemannianExp_tangentBundle).contMDiffAt
       ((f.isOpen_normalExpDomain hn hdim).mem_nhds (f.zeroSection_mem_normalExpDomain hn x))
 
-variable [IsManifold J ∞ N]
-  [IsContMDiffRiemannianBundle J ∞ V (fun y : N ↦ TangentSpace J y)]
+variable [IsManifold J 3 N]
+  [IsContMDiffRiemannianBundle J 2 V (fun y : N ↦ TangentSpace J y)]
 
-/-- The normal exponential is `C^m` on its natural open domain in the total normal bundle for a
-`C^n` embedding with `m + 1 ≤ n`. -/
+/-- For `m ≥ 1`, a `C^(m + 2)` atlas and `C^(m + 1)` metric give a `C^m` normal exponential on
+the natural open domain for a `C^n` embedding with `m + 1 ≤ n`. Continuity uses C³ and C². -/
 theorem contMDiffOn_normalExp {m : ℕ∞ω} [ENat.LEInfty m] [IsManifold I (m + 1) M]
+    [IsManifold J (m + 2) N]
+    [IsContMDiffRiemannianBundle J (m + 1) V (fun y : N ↦ TangentSpace J y)]
     (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (hm : m + 1 ≤ n)
     (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E) :
     haveI : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
     letI := f.normalSpaceFiberBundle hn hdim
     ContMDiffOn (I.prod 𝓘(ℝ, P)) J m (f.normalExp (P := P) hn)
       (f.normalExpDomain (P := P) hn) := by
-  have hm' : m + 1 ≤ ∞ := by
-    lift m to ℕ∞ using ne_top_of_le_ne_top WithTop.coe_ne_top ENat.LEInfty.out
-    exact_mod_cast le_top
-  have : IsManifold J (m + 1) N := IsManifold.of_le hm'
-  exact f.contMDiffOn_normalExp_of_contMDiffOn_riemannianExp hn hm hdim
-    ((Manifold.contMDiffOn_riemannianExp_tangentBundle (I := J) (M := N)).of_le ENat.LEInfty.out)
+  have : IsManifold J (m + 1) N := .of_le (n := m + 2) (by gcongr; norm_num)
+  have : IsContMDiffRiemannianBundle J m V (fun y : N ↦ TangentSpace J y) :=
+    .of_le (n := m + 1) le_self_add
+  refine f.contMDiffOn_normalExp_of_contMDiffOn_riemannianExp hn hm hdim ?_
+  lift m to ℕ∞ using ne_top_of_le_ne_top WithTop.coe_ne_top ENat.LEInfty.out
+  by_cases hm1 : 1 ≤ m
+  · exact Manifold.contMDiffOn_riemannianExp_tangentBundle_of_le
+      (m := (m : ℕ∞ω) + 2) (k := (m : ℕ∞ω) + 1) hm1 le_rfl le_rfl
+  · exact Manifold.contMDiffOn_one_riemannianExp_tangentBundle.of_le
+      (by exact_mod_cast (le_of_not_ge hm1))
 
 end TauCeti.SmoothEmbedding

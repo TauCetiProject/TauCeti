@@ -15,7 +15,9 @@ import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 /-!
 # Complete vector fields
 
-A vector field is complete when every maximal integral curve is defined for all real time.
+A vector field is complete when every pointwise maximal interval is the whole real line.
+This only asks for solution witnesses. For C¹ fields on Hausdorff manifolds these witnesses
+agree and give a global trajectory through each point.
 This file expresses completeness through the joint maximal-flow domain and relates it to the
 pointwise maximal intervals and to the existence of global integral curves.
 
@@ -44,7 +46,7 @@ make completeness available without choosing a global flow or assuming finite di
 * `TauCeti.flowOf_flowOf_eq_flowOf_iff`: for a complete field, the points of a trajectory share
   their return times.
 * `TauCeti.isCompleteVectorField_of_exists_isMIntegralCurveOn`: the uniform-time completeness
-  criterion.
+  criterion, with no field regularity or separation assumption.
 * `TauCeti.isCompleteVectorField_of_isCompact_of_eq_zero_off`: compactly supported `C¹` fields on
   boundaryless Banach manifolds are complete.
 * `TauCeti.isCompleteVectorField_of_compactSpace`: `C¹` fields on compact Hausdorff
@@ -132,6 +134,70 @@ theorem isCompleteVectorField_of_forall_exists_isMIntegralCurve {v : (x : M) →
     let ⟨_, hx, hγ⟩ := h x
     hγ.maximalIntegralCurveInterval_eq_univ hx
 
+/-- Extend local solutions in both directions by half-steps, keeping their values at the joins. -/
+private theorem exists_isMIntegralCurveOn_Icc_half_steps
+    {v : (x : M) → TangentSpace I x} {ε : ℝ} (hε : 0 < ε)
+    (h : ∀ x : M, ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurveOn γ v (Ioo (-ε) ε))
+    (x : M) (n : ℕ) :
+    ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurveOn γ v (Icc (-(n * (ε / 2))) (n * (ε / 2))) := by
+  classical
+  induction n with
+  | zero =>
+    obtain ⟨γ, hx, hγ⟩ := h x
+    exact ⟨γ, hx, hγ.mono (by simp [hε])⟩
+  | succ n ih =>
+    obtain ⟨γ, hx, hγ⟩ := ih
+    let a := (n : ℝ) * (ε / 2)
+    have ha : 0 ≤ a := by positivity
+    obtain ⟨l, hl, hleft⟩ := h (γ (-a))
+    obtain ⟨r, hr, hright⟩ := h (γ a)
+    let δ := fun t ↦ if t < -a then l (t + a) else if a < t then r (t - a) else γ t
+    have heq : EqOn δ γ (Icc (-a) a) :=
+      fun t ht ↦ by simp [δ, not_lt.mpr ht.1, not_lt.mpr ht.2]
+    have hmid := hγ.congr heq
+    have hl' : IsMIntegralCurveOn δ v (Icc (-(a + ε / 2)) (-a)) := by
+      refine ((hleft.comp_add a).mono ?_).congr ?_
+      · rintro t ⟨ht, ht'⟩
+        change t + a ∈ Ioo (-ε) ε
+        constructor <;> linarith
+      · intro t ht
+        rcases ht.2.eq_or_lt with rfl | hlt
+        · simp [δ, hl, not_lt.mpr (neg_le_self ha)]
+        · simp [δ, hlt]
+    have hr' : IsMIntegralCurveOn δ v (Icc a (a + ε / 2)) := by
+      refine ((hright.comp_add (-a)).mono ?_).congr ?_
+      · rintro t ⟨ht, ht'⟩
+        change t + -a ∈ Ioo (-ε) ε
+        constructor <;> linarith
+      · intro t ht
+        have hna := not_lt.mpr ((neg_le_self ha).trans ht.1)
+        rcases ht.1.eq_or_lt with rfl | hlt
+        · simp [δ, hr, hna]
+        · simp [δ, hlt, hna, sub_eq_add_neg]
+    refine ⟨δ, (heq (show (0 : ℝ) ∈ Icc (-a) a from ⟨neg_nonpos.mpr ha, ha⟩)).trans hx, ?_⟩
+    rw [Nat.cast_succ, add_one_mul]
+    have hm := hl'.union_of_isClosed hmid isClosed_Icc isClosed_Icc
+    rw [Icc_union_Icc_eq_Icc (by linarith) (neg_le_self ha)] at hm
+    have hfull := hm.union_of_isClosed hr' isClosed_Icc isClosed_Icc
+    rwa [Icc_union_Icc_eq_Icc (by linarith) (by linarith)] at hfull
+
+/-- A uniform positive time of existence for local integral curves through every point makes
+a vector field complete. Only existence is required, since a new witness can be joined at each
+endpoint without uniqueness. -/
+theorem isCompleteVectorField_of_exists_isMIntegralCurveOn
+    {v : (x : M) → TangentSpace I x} {ε : ℝ} (hε : 0 < ε)
+    (h : ∀ x : M, ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurveOn γ v (Ioo (-ε) ε)) :
+    IsCompleteVectorField v := by
+  rw [isCompleteVectorField_iff_maximalIntegralCurveInterval]
+  intro x
+  apply Set.eq_univ_iff_forall.mpr
+  intro t
+  obtain ⟨n, hn⟩ := exists_nat_gt (|t| / (ε / 2))
+  have ht := (div_lt_iff₀ (half_pos hε)).mp hn
+  obtain ⟨γ, hx, hγ⟩ := exists_isMIntegralCurveOn_Icc_half_steps hε h x n
+  exact (hγ.mono Ioo_subset_Icc_self).subset_maximalIntegralCurveInterval
+    (abs_lt.mp (by simpa using (abs_nonneg t).trans_lt ht)) hx (abs_lt.mp ht)
+
 variable [T2Space M] [IsManifold I 1 M]
 
 /-- A `C¹` vector field is complete precisely when a global integral curve through every point
@@ -144,34 +210,6 @@ theorem isCompleteVectorField_iff_exists_isMIntegralCurve
   ⟨fun h x ↦
       (maximalIntegralCurveInterval_eq_univ_iff hv).1 (h.maximalIntegralCurveInterval_eq_univ x),
     isCompleteVectorField_of_forall_exists_isMIntegralCurve⟩
-
-/-- A uniform positive time of existence for local integral curves through every point makes a
-`C¹` vector field complete. -/
-theorem isCompleteVectorField_of_exists_isMIntegralCurveOn
-    {v : (x : M) → TangentSpace I x}
-    (hv : ContMDiff I I.tangent 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
-    {ε : ℝ} (hε : 0 < ε)
-    (h : ∀ x : M, ∃ γ : ℝ → M, γ 0 = x ∧ IsMIntegralCurveOn γ v (Ioo (-ε) ε)) :
-    IsCompleteVectorField v := by
-  have hshort (x : M) : Ioo (-ε) ε ⊆ maximalIntegralCurveInterval v x := by
-    obtain ⟨γ, hx, hγ⟩ := h x
-    exact hγ.subset_maximalIntegralCurveInterval ⟨neg_lt_zero.mpr hε, hε⟩ hx
-  rw [IsCompleteVectorField, Set.eq_univ_iff_forall]
-  rintro ⟨t, x⟩
-  obtain ⟨n, hn⟩ := exists_nat_gt (|t| / ε)
-  have hn' : (0 : ℝ) < n := lt_of_le_of_lt (by positivity) hn
-  have ht : t / n ∈ Ioo (-ε) ε := by
-    rw [mem_Ioo, ← abs_lt, abs_div, abs_of_pos hn', div_lt_iff₀ hn', mul_comm]
-    exact (div_lt_iff₀ hε).mp hn
-  have hstep (k : ℕ) : ((k : ℝ) * (t / n), x) ∈ flowDomain v := by
-    induction k with
-    | zero =>
-      rw [Nat.cast_zero, zero_mul]
-      exact mem_flowDomain.mpr (hshort x ⟨neg_lt_zero.mpr hε, hε⟩)
-    | succ k ih =>
-      rw [Nat.cast_succ, add_one_mul]
-      exact (flowOf_add hv ih (mem_flowDomain.mpr (hshort _ ht))).1
-  simpa only [mul_div_cancel₀ _ hn'.ne'] using hstep n
 
 namespace IsCompleteVectorField
 

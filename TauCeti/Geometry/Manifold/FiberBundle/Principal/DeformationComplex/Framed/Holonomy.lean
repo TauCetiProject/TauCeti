@@ -69,7 +69,7 @@ variable {B G : Type*}
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P]
   [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
-  [T2Space B] [PreconnectedSpace B] [T2Space G]
+  [T2Space B] [PreconnectedSpace B]
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} (hA : IsConnectionForm A)
   (x₀ : ManifoldTotalSpace G P) (hF : gaugeCurvature β A = 0)
@@ -88,6 +88,7 @@ theorem finrank_add_finrank_invariants_eq [CompleteSpace EG]
           (WithHorizontalLeafTopology.holonomy hp x₀ hx₀))) =
       Module.finrank ℝ (adCohomologyOne hβ hA) + Module.finrank ℝ EG := by
   rw [← hA.finrank_ker_adCovariantDeriv_eq_finrank_invariants hβ hF hp x₀ hx₀]
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
   exact finrank_add_finrank_ker_adCovariantDeriv_eq hβ hA x₀ hF
 
 end TauCeti.PrincipalBundle.adFramedDeformationSpace

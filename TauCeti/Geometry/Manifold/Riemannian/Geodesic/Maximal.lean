@@ -17,8 +17,9 @@ For initial data `(p, v)`, this file defines the set of times covered by open in
 geodesic witnesses with those initial data and proves that it is an open interval in `ℝ`.
 The interval, its rescaling law and the all-time witness at zero velocity need a `C²` manifold
 with a `C¹` metric. A `C³` manifold with a `C²` metric has a `C¹` spray, giving local existence
-in a boundaryless model. For `a ≠ 0` the interval of `a • v` is the preimage of the interval
-of `v` under multiplication by `a`. This is the domain statement used by the exponential map.
+at every interior initial state, hence everywhere in a boundaryless model.
+For `a ≠ 0` the interval of `a • v` is the preimage of the interval of `v` under `t ↦ a * t`.
+This is the domain statement used by the exponential map.
 
 The interval is defined as a union of geodesic witnesses, so the definition itself does not choose
 one geodesic on the union.  Its membership characterization is suitable for downstream arguments
@@ -28,6 +29,8 @@ results.
 ## Main definitions and results
 
 * `TauCeti.Manifold.geodesicInterval` is the maximal interval of geodesic existence.
+* `TauCeti.Manifold.exists_geodesicCurveOnFrom_Ioo_of_isInteriorPoint` gives local existence
+  at interior initial states.
 * `TauCeti.Manifold.exists_geodesicCurveOnFrom_Ioo` gives local geodesic existence on a
   boundaryless manifold.
 * `TauCeti.Manifold.isOpen_geodesicInterval` and
@@ -68,15 +71,15 @@ section
 variable [IsManifold I 3 M]
   [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
 
-/-- In a boundaryless model there is a geodesic with any prescribed initial data on a
+/-- At an interior initial state there is a geodesic with the prescribed data on a
 neighbourhood of the initial parameter. -/
-theorem exists_geodesicCurveOnFrom [I.Boundaryless]
-    (p : M) (v : TangentSpace I p) :
+theorem exists_geodesicCurveOnFrom_of_isInteriorPoint {p : M} {v : TangentSpace I p}
+    (hz : I.tangent.IsInteriorPoint (TotalSpace.mk' E p v)) :
     ∃ s ∈ 𝓝 (0 : ℝ), ∃ γ : ℝ → M, IsGeodesicCurveOnFrom I γ s p v := by
   let z₀ : TangentBundle I M := TotalSpace.mk' E p v
   obtain ⟨γ, hγ₀, hγ⟩ :=
-    exists_isMIntegralCurveAt_of_contMDiffAt_boundaryless (I := I.tangent)
-      (x₀ := z₀) (t₀ := 0) contMDiff_one_geodesicSpray.contMDiffAt
+    exists_isMIntegralCurveAt_of_contMDiffAt (I := I.tangent)
+      (x₀ := z₀) (t₀ := 0) contMDiff_one_geodesicSpray.contMDiffAt hz
   obtain ⟨s, hs, hγs⟩ := isMIntegralCurveAt_iff.mp hγ
   obtain ⟨u, hu, huopen, hu0⟩ := mem_nhds_iff.mp hs
   have hγu : IsMIntegralCurveOn γ (geodesicSpray I M) u := hγs.mono hu
@@ -84,15 +87,30 @@ theorem exists_geodesicCurveOnFrom [I.Boundaryless]
   refine ⟨u, huopen.mem_nhds hu0, base, ?_⟩
   exact hγu.isGeodesicCurveOnFrom_proj huopen.uniqueDiffOn hu0 hγ₀
 
+/-- In a boundaryless model there is a geodesic with any prescribed initial data on a
+neighbourhood of the initial parameter. -/
+theorem exists_geodesicCurveOnFrom [I.Boundaryless]
+    (p : M) (v : TangentSpace I p) :
+    ∃ s ∈ 𝓝 (0 : ℝ), ∃ γ : ℝ → M, IsGeodesicCurveOnFrom I γ s p v :=
+  exists_geodesicCurveOnFrom_of_isInteriorPoint BoundarylessManifold.isInteriorPoint
+
+/-- At an interior initial state, a neighbourhood of zero contains an interval of geodesic
+existence. -/
+theorem exists_geodesicCurveOnFrom_Ioo_of_isInteriorPoint {p : M} {v : TangentSpace I p}
+    (hz : I.tangent.IsInteriorPoint (TotalSpace.mk' E p v)) :
+    ∃ a b : ℝ, a < b ∧ 0 ∈ Ioo a b ∧
+      ∃ γ : ℝ → M, IsGeodesicCurveOnFrom I γ (Ioo a b) p v := by
+  obtain ⟨s, hs, γ, hγ⟩ := exists_geodesicCurveOnFrom_of_isInteriorPoint hz
+  obtain ⟨a, b, h0, hsub⟩ := mem_nhds_iff_exists_Ioo_subset.mp hs
+  exact ⟨a, b, h0.1.trans h0.2, h0, γ, hγ.mono (uniqueDiffOn_Ioo _ _) hsub h0⟩
+
 /-- On a boundaryless manifold, a neighbourhood of zero contains an interval of geodesic
 existence. -/
 theorem exists_geodesicCurveOnFrom_Ioo [I.Boundaryless]
     (p : M) (v : TangentSpace I p) :
     ∃ a b : ℝ, a < b ∧ 0 ∈ Ioo a b ∧
-      ∃ γ : ℝ → M, IsGeodesicCurveOnFrom I γ (Ioo a b) p v := by
-  obtain ⟨s, hs, γ, hγ⟩ := exists_geodesicCurveOnFrom (I := I) (M := M) p v
-  obtain ⟨a, b, h0, hsub⟩ := mem_nhds_iff_exists_Ioo_subset.mp hs
-  exact ⟨a, b, h0.1.trans h0.2, h0, γ, hγ.mono (uniqueDiffOn_Ioo _ _) hsub h0⟩
+      ∃ γ : ℝ → M, IsGeodesicCurveOnFrom I γ (Ioo a b) p v :=
+  exists_geodesicCurveOnFrom_Ioo_of_isInteriorPoint BoundarylessManifold.isInteriorPoint
 
 end
 
@@ -211,12 +229,18 @@ end
 variable [IsManifold I 3 M]
   [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
 
-/-- On a boundaryless manifold, the initial parameter belongs to the maximal geodesic interval. -/
-@[simp] theorem zero_mem_geodesicInterval [I.Boundaryless] {p : M} {v : TangentSpace I p} :
+/-- At an interior initial state, the initial parameter belongs to the maximal geodesic interval. -/
+theorem zero_mem_geodesicInterval_of_isInteriorPoint {p : M} {v : TangentSpace I p}
+    (hz : I.tangent.IsInteriorPoint (TotalSpace.mk' E p v)) :
     (0 : ℝ) ∈ geodesicInterval I M p v := by
   obtain ⟨a, b, _, h0, γ, hγ⟩ :=
-    exists_geodesicCurveOnFrom_Ioo (I := I) (M := M) p v
+    exists_geodesicCurveOnFrom_Ioo_of_isInteriorPoint hz
   exact ⟨γ, a, b, hγ, h0⟩
+
+/-- On a boundaryless manifold, the initial parameter belongs to the maximal geodesic interval. -/
+@[simp] theorem zero_mem_geodesicInterval [I.Boundaryless] {p : M} {v : TangentSpace I p} :
+    (0 : ℝ) ∈ geodesicInterval I M p v :=
+  zero_mem_geodesicInterval_of_isInteriorPoint BoundarylessManifold.isInteriorPoint
 
 end TauCeti.Manifold
 

@@ -21,7 +21,7 @@ is complete.
 On a Hausdorff boundaryless Banach manifold the **escape criterion** says that a solution can
 fail to reach a finite time only by leaving every compact subset. It follows from the autonomous
 escape criteria applied to the suspension `TauCeti.timeDependentSuspensionField` on `[s, b] × K`.
-A time-dependent field vanishing outside a fixed compact subset of `M` at all times has a complete
+A jointly `C¹` field vanishing outside a fixed compact subset of `M` at all times has a complete
 suspension (providing the ambient diffeomorphisms used in isotopy extension), and on a compact
 boundaryless manifold every jointly `C¹` time-dependent field has a complete suspension.
 
@@ -215,9 +215,8 @@ theorem exists_lt_Icc_subset_setOf_mem_timeDependentFlowDomain {K : Set M} (hK :
   exact ⟨d, hda, (ordConnected_setOf_mem_timeDependentFlowDomain s x).out
     (hsub d ⟨hcd, hda.trans hac.2⟩) (mem_timeDependentFlowDomain_self_of_mem ha)⟩
 
-/-- **A time-dependent field vanishing outside a fixed compact set has a complete suspension.**
-The field may depend arbitrarily on time, and its suspension need not have compact support
-in the time direction. -/
+/-- **A jointly `C¹` field vanishing outside a fixed compact set has a complete suspension.**
+The suspension need not have compact support in the time direction. -/
 theorem isCompleteVectorField_timeDependentSuspensionField {K : Set M} (hK : IsCompact K)
     (hXK : ∀ u, ∀ y ∉ K, X u y = 0) :
     IsCompleteVectorField (timeDependentSuspensionField X) := by

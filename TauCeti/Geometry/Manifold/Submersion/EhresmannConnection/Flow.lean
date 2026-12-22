@@ -36,14 +36,15 @@ complete vector field is complete
 the lifts can escape in finite time, as for the first projection of `ℝ² \ {0}` onto `ℝ`.
 
 Since the time-`t` map of the lifted flow covers that of `X`, it carries the fibre `f⁻¹(b)` onto
-the fibre `f⁻¹(φ^X_t b)`. On a connected base any point `x` is carried to any other point `y` by
-the time-one flow of a compactly supported smooth vector field (Milnor's homogeneity lemma,
+the fibre `f⁻¹(φ^X_t b)`. Suppose now the base is connected, finite-dimensional and
+boundaryless. The time-one flow of a compactly supported smooth vector field can carry any
+point `x` to any other point `y` (Milnor's homogeneity lemma,
 `TauCeti.exists_flowOf_one_eq`). Lifting that field gives, for a proper smooth submersion `f`
-onto a connected base, a diffeomorphism `Φ` of `P` covering a diffeomorphism `ψ` of `B` with
+onto such a base, a diffeomorphism `Φ` of `P` covering a diffeomorphism `ψ` of `B` with
 `ψ x = y` (`Manifold.IsSubmersion.exists_diffeomorph_semiconj`), so that `Φ` carries the fibre
 `f⁻¹(x)` onto the fibre `f⁻¹(y)`
 (`Manifold.IsSubmersion.exists_diffeomorph_image_preimage_singleton_eq`). In particular all fibres
-of a proper submersion onto a connected base are homeomorphic
+of a proper submersion onto such a base are homeomorphic
 (`Manifold.IsSubmersion.nonempty_homeomorph_preimage_singleton`). This is the fibre comparison
 in Ehresmann's fibration theorem; its local triviality is not proved here.
 
@@ -56,13 +57,13 @@ in Ehresmann's fibration theorem; its local triviality is not proved here.
   the flow of the field.
 * `TauCeti.IsEhresmannConnection.isCompleteVectorField_horizontalLiftField`: over a proper map,
   `C¹` horizontal lifts of complete `C¹` vector fields are complete.
-* `Manifold.IsSubmersion.exists_diffeomorph_semiconj`: over a connected base, a proper smooth
-  submersion has diffeomorphisms of its source covering diffeomorphisms of the base which move a
-  given point to any other point.
+* `Manifold.IsSubmersion.exists_diffeomorph_semiconj`: over a connected finite-dimensional
+  boundaryless base, a proper smooth submersion admits diffeomorphisms covering a base
+  diffeomorphism that takes a prescribed point to any other point.
 * `Manifold.IsSubmersion.exists_diffeomorph_image_preimage_singleton_eq`,
   `Manifold.IsSubmersion.nonempty_homeomorph_preimage_singleton`: any two fibres of a proper
-  smooth submersion onto a connected base are carried onto each other by a diffeomorphism of the
-  source, and are homeomorphic.
+  smooth submersion onto a connected finite-dimensional boundaryless base are carried onto each
+  other by a diffeomorphism of the source, and are homeomorphic.
 
 ## References
 

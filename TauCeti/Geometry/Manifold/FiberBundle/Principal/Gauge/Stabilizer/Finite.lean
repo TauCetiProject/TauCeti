@@ -95,7 +95,7 @@ variable {B G : Type*} {P : B → Type*}
   [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P]
-  [FiniteDimensional ℝ EG] [T2Space G] [ContinuousMul G]
+  [FiniteDimensional ℝ EG] [ContinuousMul G]
   [FiniteDimensional ℝ EB] [Nontrivial EB] [T2Space B] [SigmaCompactSpace B] [PreconnectedSpace B]
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
@@ -129,10 +129,12 @@ subgroups are the gauge transformations `exp(t ξ)` for the parallel sections `�
 bundle and for those in `H⁰(B; 𝔷_P)` respectively. -/
 theorem lieSubalgebraOfSubgroup_centralizer_holonomySet_le_iff (hA : IsConnectionForm A)
     (x₀ : ManifoldTotalSpace G P) :
+    haveI : T2Space G := IG.t2Space_of_lieGroup ∞
     Lie.lieSubalgebraOfSubgroup (I := IG) (Subgroup.centralizer (holonomySet A x₀)) ≤
         Lie.lieSubalgebraOfSubgroup (I := IG)
           (Subgroup.centralizer (componentStabilizer G x₀ : Set G)) ↔
       adDerivedCohomologyZero hβ hA = ⊥ := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
   -- `e` identifies the left-invariant derivations with the tangent Lie algebra at `1`.
   set e := leftInvariantDerivationEquivGroupLieAlgebra (I := IG) (G := G)
     BoundarylessManifold.isInteriorPoint
@@ -190,6 +192,7 @@ theorem finite_quotient_gaugeIneffectiveKernel_iff (hA : IsConnectionForm A) :
     Finite (gaugeStabilizer A ⧸
         (gaugeIneffectiveKernel G P IB IG).subgroupOf (gaugeStabilizer A)) ↔
       adDerivedCohomologyZero hβ hA = ⊥ := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
   rcases isEmpty_or_nonempty (ManifoldTotalSpace G P) with hP | ⟨⟨x₀⟩⟩
   · -- Over an empty total space the gauge group is trivial and both sides hold.
     have : Subsingleton (gaugeGroup G P IB IG) := ⟨fun _ _ ↦ Subtype.ext (funext isEmptyElim)⟩

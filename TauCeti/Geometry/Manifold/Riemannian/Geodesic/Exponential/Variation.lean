@@ -31,7 +31,8 @@ on an open set `S`, the pairs `(s, t)` with `t ∈ S` and `s • V t` in the exp
 at `γ t` form an open subset of the plane. Over a compact parameter set, continuity of
 the lift gives a common interval of admissible scalars about zero.
 
-For joint regularity assume a smooth atlas and a smooth metric. The family is jointly `C^n`
+For joint regularity of order `n` use an atlas of order `max 1 n + 2` and a metric of order
+`max 1 n + 1`, including smooth order. The family is jointly `C^n`
 at each pair `(s, t)` in the domain where the lift of `V` is `C^n` at `t`, in particular
 at `(0, t)` for each such `t`. Neither completeness nor a normal neighbourhood containing
 the curve is needed.
@@ -214,13 +215,15 @@ theorem hasDerivAt_comp_exponentialVariation_zero {F : Type*} [NormedAddCommGrou
 
 end
 
-variable [IsManifold I ∞ M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+variable [IsManifold I 3 M]
+  [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
   [I.Boundaryless] [T2Space M]
+  {m k : ℕ∞ω} [IsManifold I m M] [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)]
 
 /-- The exponential variation is jointly `C^n` at every `(s, t)` with `s • V t` in the domain of
 the exponential map at `γ t`, when the lift of `V` to the tangent bundle is `C^n` at `t`. -/
 theorem contMDiffAt_exponentialVariation {n : ℕ∞} {s t : ℝ}
+    (hm : (max 1 n : ℕ∞) + 2 ≤ m) (hk : (max 1 n : ℕ∞) + 1 ≤ k)
     (hV : ContMDiffAt 𝓘(ℝ, ℝ) I.tangent n (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t)
     (hv : s • V t ∈ expDomain I M (γ t)) :
     ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n
@@ -232,28 +235,30 @@ theorem contMDiffAt_exponentialVariation {n : ℕ∞} {s t : ℝ}
   have hexp : ContMDiffAt I.tangent I n
       (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd)
       (TotalSpace.mk' E (γ t) (s • V t)) :=
-    (contMDiffOn_riemannianExp_tangentBundle.contMDiffAt
-      (isOpen_setOfPred_mem_expDomain.mem_nhds hv)).of_le (by exact_mod_cast le_top)
+    ((contMDiffOn_riemannianExp_tangentBundle_of_le (le_max_left 1 n) hm hk).contMDiffAt
+      (isOpen_setOfPred_mem_expDomain.mem_nhds hv)).of_le (by exact_mod_cast le_max_right 1 n)
   exact hexp.comp (s, t) hinput
 
 /-- The exponential variation is jointly `C^n` at every point `(0, t)` of the central curve where
 the lift of `V` to the tangent bundle is `C^n`. -/
 theorem contMDiffAt_exponentialVariation_zero {n : ℕ∞} {t : ℝ}
+    (hm : (max 1 n : ℕ∞) + 2 ≤ m) (hk : (max 1 n : ℕ∞) + 1 ≤ k)
     (hV : ContMDiffAt 𝓘(ℝ, ℝ) I.tangent n (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t) :
     ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n
       (fun z : ℝ × ℝ ↦ exponentialVariation I γ V z.1 z.2) (0, t) :=
-  contMDiffAt_exponentialVariation γ V hV (by simp)
+  contMDiffAt_exponentialVariation γ V hm hk hV (by simp)
 
 /-- If `V` vanishes at `a` and `b` and its tangent-bundle lift is `ContMDiffAt` (`C^n`) at every
 point of `uIcc a b`, including both endpoints `a` and `b` (two-sided regularity rather than mere
 `ContMDiffOn`), then its exponential variation is a `C^n` fixed-endpoint variation between `a`
 and `b`. -/
 theorem isFixedEndpointVariation_exponentialVariation {n : ℕ∞} {a b : ℝ}
+    (hm : (max 1 n : ℕ∞) + 2 ≤ m) (hk : (max 1 n : ℕ∞) + 1 ≤ k)
     (hV : ∀ t ∈ uIcc a b,
       ContMDiffAt 𝓘(ℝ, ℝ) I.tangent n (fun r ↦ TotalSpace.mk' E (γ r) (V r)) t)
     (ha : V a = 0) (hb : V b = 0) :
     IsFixedEndpointVariation I n (exponentialVariation I γ V) a b where
-  contMDiffAt t ht := contMDiffAt_exponentialVariation_zero γ V (hV t ht)
+  contMDiffAt t ht := contMDiffAt_exponentialVariation_zero γ V hm hk (hV t ht)
   eventually_apply_left := Eventually.of_forall fun s ↦ by
     simp only [exponentialVariation_apply, ha, smul_zero, riemannianExp_zero]
   eventually_apply_right := Eventually.of_forall fun s ↦ by
@@ -264,9 +269,9 @@ variation whose field vanishes at the endpoints. -/
 theorem isLocalMin_pathELength_exponentialVariation_of_eq_edist
     {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    [PseudoEMetricSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I ∞ M] [I.Boundaryless]
+    [PseudoEMetricSpace M] [T2Space M] [ChartedSpace H M] [IsManifold I 3 M] [I.Boundaryless]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I 2 E (fun x : M ↦ TangentSpace I x)]
     [IsRiemannianManifold I M] {γ : ℝ → M} {a b : ℝ} (hab : a ≤ b)
     {V : ∀ t, TangentSpace I (γ t)}
     (hV : ∀ t ∈ uIcc a b, ContMDiffAt 𝓘(ℝ) I.tangent 1
@@ -274,9 +279,10 @@ theorem isLocalMin_pathELength_exponentialVariation_of_eq_edist
     (ha : V a = 0) (hb : V b = 0)
     (hmin : Manifold.pathELength I γ a b = edist (γ a) (γ b)) :
     IsLocalMin (fun s ↦ Manifold.pathELength I (exponentialVariation I γ V s) a b) 0 := by
+  have : IsManifold I (↑(1 : ℕ∞)) M := IsManifold.of_le (n := 3) (by norm_num)
   let F := exponentialVariation I γ V
   have hF := isFixedEndpointVariation_exponentialVariation (I := I) (γ := γ) (V := V)
-    hV ha hb
+    (m := 3) (k := 2) (by norm_num) (by norm_num) hV ha hb
   obtain ⟨U, V', hU, _, h0, hV', hsm⟩ :=
     TauCeti.exists_isOpen_prod_contMDiffOn isCompact_uIcc (by simp) hF.contMDiffAt
   filter_upwards [hU.mem_nhds h0, hF.eventually_apply_left,
@@ -292,6 +298,7 @@ theorem isLocalMin_pathELength_exponentialVariation_of_eq_edist
 variation is jointly `C^n` on the set of pairs `(s, t)` with `t ∈ S` and `s • V t` in the domain of
 the exponential map at `γ t`. -/
 theorem contMDiffOn_exponentialVariation {n : ℕ∞} {S : Set ℝ}
+    (hm : (max 1 n : ℕ∞) + 2 ≤ m) (hk : (max 1 n : ℕ∞) + 1 ≤ k)
     (hV : ContMDiffOn 𝓘(ℝ, ℝ) I.tangent n (fun t ↦ TotalSpace.mk' E (γ t) (V t)) S) :
     ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (fun z : ℝ × ℝ ↦ exponentialVariation I γ V z.1 z.2)
       {z : ℝ × ℝ | z.2 ∈ S ∧ z.1 • V z.2 ∈ expDomain I M (γ z.2)} := by
@@ -305,7 +312,8 @@ theorem contMDiffOn_exponentialVariation {n : ℕ∞} {S : Set ℝ}
   have hexp : ContMDiffOn I.tangent I n
       (fun z : TangentBundle I M ↦ riemannianExp I M z.proj z.snd)
       {z | z.snd ∈ expDomain I M z.proj} :=
-    contMDiffOn_riemannianExp_tangentBundle.of_le (by exact_mod_cast le_top)
+    (contMDiffOn_riemannianExp_tangentBundle_of_le (le_max_left 1 n) hm hk).of_le
+      (by exact_mod_cast le_max_right 1 n)
   exact hexp.comp hinput fun _ hz ↦ hz.2
 
 /-- **Transverse geodesics enter a superlevel set at once.** Let `ρ` be a `C¹` function vanishing
@@ -321,7 +329,8 @@ theorem eventually_pos_on_initial_interval_comp_exponentialVariation {t : ℝ} {
     simpa only [exponentialVariation_zero] using hρ
   have hG : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1
       (fun z : ℝ × ℝ ↦ exponentialVariation I γ V z.2 z.1) (t, 0) :=
-    (contMDiffAt_exponentialVariation_zero γ V hV).comp (t, 0)
+    (contMDiffAt_exponentialVariation_zero γ V (m := 3) (k := 2)
+      (by norm_num) (by norm_num) hV).comp (t, 0)
       (contDiff_snd.prodMk contDiff_fst).contMDiff.contMDiffAt
   have hφ : ContDiffAt ℝ 1 (fun z : ℝ × ℝ ↦ ρ (exponentialVariation I γ V z.2 z.1)) (t, 0) :=
     contMDiffAt_iff_contDiffAt.1 (hρ'.comp (t, 0) hG)
@@ -341,6 +350,7 @@ wherever the lift of `V` to the tangent bundle is `C^n` at `t`. Its curves pass 
 at `a` for `s` near `0` and through `exp_(γ b) (s • V b)` at `b`. In particular the endpoint at
 `b` is fixed when `V b = 0`. -/
 theorem exists_contMDiffAt_variationField_eq {n : ℕ∞} (hn : 1 ≤ n) {σ : ℝ → M} {a b : ℝ}
+    (hm : (max 1 n : ℕ∞) + 2 ≤ m) (hk : (max 1 n : ℕ∞) + 1 ≤ k)
     (hab : a ≠ b) (hγ : ContinuousAt γ a)
     (hσ : ContMDiffAt 𝓘(ℝ, ℝ) I n σ 0) (hbase : γ a = σ 0) (hvel : curveVelocity I σ 0 = V a) :
     ∃ F : ℝ → ℝ → M, F 0 = γ ∧
@@ -348,14 +358,18 @@ theorem exists_contMDiffAt_variationField_eq {n : ℕ∞} (hn : 1 ≤ n) {σ : �
         ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t)) ∧
       (∀ᶠ s in 𝓝 0, F s a = σ s) ∧ (∀ s, F s b = exponentialVariation I γ V s b) ∧
       ∀ t, variationField I F t = V t := by
+  have : IsManifold I n M := IsManifold.of_le (n := m)
+    ((by exact_mod_cast le_max_right 1 n : (n : ℕ∞ω) ≤ ↑(max 1 n)).trans (le_self_add.trans hm))
   have hslice (t : ℝ) :
       ContMDiffAt 𝓘(ℝ, ℝ) I n (fun s ↦ exponentialVariation I γ V s t) 0 :=
-    (contMDiffAt_riemannianExp_smul_zero (γ t) (V t)).of_le (by exact_mod_cast le_top)
+    (contMDiffAt_exponentialVariation_zero (fun _ ↦ γ t) (fun _ ↦ V t) hm hk
+      (t := t) contMDiffAt_const).comp (f := fun s ↦ (s, t)) (0 : ℝ)
+        (contDiff_prodMk_left t).contMDiff.contMDiffAt
   obtain ⟨F, hF₀, hF, hFa, hFb, hFV⟩ := exists_contMDiffAt_endpointCorrection hab
     (by simpa only [exponentialVariation_zero] using hγ) (hslice a) hσ
     (by rw [exponentialVariation_zero]; exact hbase)
   refine ⟨F, hF₀.trans (exponentialVariation_zero γ V),
-    fun t ht ↦ hF t (contMDiffAt_exponentialVariation_zero γ V ht), hFa, hFb, fun t ↦ ?_⟩
+    fun t ht ↦ hF t (contMDiffAt_exponentialVariation_zero γ V hm hk ht), hFa, hFb, fun t ↦ ?_⟩
   exact (hFV hn (by rw [variationField_exponentialVariation]; exact hvel) t
     ((hslice t).mdifferentiableAt (by exact_mod_cast (zero_lt_one.trans_le hn).ne'))).trans
       (variationField_exponentialVariation γ V t)
@@ -369,6 +383,7 @@ value is fixed when `W b = 0`. The central curves and both variation fields rema
 The assembled family `F` agrees with the branches on `Icc a c` and `Icc c b`, respectively. -/
 theorem exists_contMDiffAt_variationField_pair_eq (W : ∀ t, TangentSpace I (γ t))
     {n : ℕ∞} (hn : 1 ≤ n) {σ : ℝ → M} {a c b : ℝ} (hac : a < c) (hcb : c ≤ b)
+    (hm : (max 1 n : ℕ∞) + 2 ≤ m) (hk : (max 1 n : ℕ∞) + 1 ≤ k)
     (hV : ∀ t ∈ Icc a c, ContMDiffAt 𝓘(ℝ, ℝ) I.tangent n
       (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t)
     (hW : ∀ t ∈ Icc c b, ContMDiffAt 𝓘(ℝ, ℝ) I.tangent n
@@ -391,7 +406,7 @@ theorem exists_contMDiffAt_variationField_pair_eq (W : ∀ t, TangentSpace I (γ
     (FiberBundle.continuous_proj E (TangentSpace I)).continuousAt.comp
       (hV a ⟨le_rfl, hac.le⟩).continuousAt
   obtain ⟨G₁, hG₁₀, hG₁, hG₁a, hG₁c, hG₁V⟩ :=
-    exists_contMDiffAt_variationField_eq γ V hn hac.ne hγa hσ hbase hvel
+    exists_contMDiffAt_variationField_eq γ V hn hm hk hac.ne hγa hσ hbase hvel
   have hmatch (s : ℝ) : G₁ s c = exponentialVariation I γ W s c := by
     rw [hG₁c]
     simp only [exponentialVariation_apply, hjoin]
@@ -404,7 +419,7 @@ theorem exists_contMDiffAt_variationField_pair_eq (W : ∀ t, TangentSpace I (γ
     · simp only [F, ite_eq_right (not_le.mpr h)]
   refine ⟨F, G₁, exponentialVariation I γ W, ?_, hG₁₀, exponentialVariation_zero γ W,
     ?_, hF₂, fun t ht ↦ hG₁ t (hV t ht),
-    fun t ht ↦ contMDiffAt_exponentialVariation_zero γ W (hW t ht),
+    fun t ht ↦ contMDiffAt_exponentialVariation_zero γ W hm hk (hW t ht),
     hG₁a, hmatch, fun _ ↦ rfl, fun t _ ↦ hG₁V t,
     fun t _ ↦ variationField_exponentialVariation γ W t,
     fun s ↦ hF₂ s ⟨hcb, le_rfl⟩⟩
@@ -421,6 +436,7 @@ pointwise exponential formula fixes every endpoint at which that section vanishe
 The partition is only a witness; no choice of extension changes the interval values. -/
 theorem PiecewiseContMDiffSectionAlong.exists_contMDiffOn_variationField_eq
     {γ : ℝ → M} {n : ℕ∞} {a b : ℝ} {hγ : IsPiecewiseContMDiffOn I n γ a b}
+    (hm : (max 1 n : ℕ∞) + 2 ≤ m) (hk : (max 1 n : ℕ∞) + 1 ≤ k)
     (W : PiecewiseContMDiffSectionAlong (F := E) (V := TangentSpace I) hγ) :
     ∃ (F : ℝ → ℝ → M) (ε : ℝ) (k : ℕ) (τ : Fin (k + 2) → ℝ),
       0 < ε ∧ F 0 = γ ∧ τ 0 = a ∧ τ (Fin.last (k + 1)) = b ∧
@@ -439,7 +455,7 @@ theorem PiecewiseContMDiffSectionAlong.exists_contMDiffOn_variationField_eq
   have hjoint (i : Fin (k + 1)) : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n
       (fun z : ℝ × ℝ ↦ exponentialVariation I γ U z.1 z.2)
       (Metric.ball 0 ε ×ˢ Icc (τ i.castSucc) (τ i.succ)) :=
-    (contMDiffOn_exponentialVariation γ U (hpieces i)).mono (fun z hz ↦
+    (contMDiffOn_exponentialVariation γ U hm hk (hpieces i)).mono (fun z hz ↦
       ⟨hz.2, hdom hz.1 z.2 ⟨hτa ▸ (hmono (Fin.zero_le _)).trans hz.2.1,
           hτb ▸ hz.2.2.trans (hmono (Fin.le_last _))⟩⟩)
   refine ⟨exponentialVariation I γ U, ε, k, τ, hε, exponentialVariation_zero γ U,
@@ -458,6 +474,7 @@ exponential domain for `t ∈ S`, and the lift of `V` is `C^n` on `S`, then
 `t ↦ exp_{γ t}(s • V t)` is `C^n` on `S`. -/
 theorem contMDiffOn_exponentialVariation_of_mem_expDomain {γ : ℝ → M}
     {V : ∀ t, TangentSpace I (γ t)} {n : ℕ∞} {S : Set ℝ}
+    (hm : (max 1 n : ℕ∞) + 2 ≤ m) (hk : (max 1 n : ℕ∞) + 1 ≤ k)
     (hV : ContMDiffOn 𝓘(ℝ, ℝ) I.tangent n
       (fun t ↦ TotalSpace.mk' E (γ t) (V t)) S)
     {s : ℝ} (hs : ∀ t ∈ S, s • V t ∈ expDomain I M (γ t)) :
@@ -466,7 +483,7 @@ theorem contMDiffOn_exponentialVariation_of_mem_expDomain {γ : ℝ → M}
   have hjoint : ContMDiffWithinAt 𝓘(ℝ, ℝ × ℝ) I n
       (fun z : ℝ × ℝ ↦ exponentialVariation I γ V z.1 z.2)
       {z : ℝ × ℝ | z.2 ∈ S ∧ z.1 • V z.2 ∈ expDomain I M (γ z.2)} (s, t) :=
-    contMDiffOn_exponentialVariation (γ := γ) (V := V) (n := n) (S := S) hV
+    contMDiffOn_exponentialVariation (γ := γ) (V := V) (n := n) (S := S) hm hk hV
       (s, t) ⟨ht, hs t ht⟩
   have hφ : ContMDiffWithinAt 𝓘(ℝ) 𝓘(ℝ, ℝ × ℝ) n (fun r : ℝ ↦ (s, r)) S t :=
     (contDiffWithinAt_const.prodMk contDiffWithinAt_id).contMDiffWithinAt

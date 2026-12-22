@@ -43,12 +43,12 @@ open slices of the two-time domain (`timeDependentFlowOnPartialDiffeomorph`). Th
 analogue of `TauCeti.timeDependentFlowPartialDiffeomorph`, with the target time first.
 
 The flow never jumps over a gap of `J`: if it runs from `s` to `t`, every time between them lies
-in `J` (`uIcc_subset_of_mem_timeDependentFlowDomainOn`). Conversely, on a boundaryless Banach
-manifold, a solution which stays in a fixed compact subset of `M` extends across every time
-interval contained in `J` (`mem_timeDependentFlowDomainOn_of_isCompact_of_mapsTo`). So on a
-compact boundaryless manifold the flow is defined between any two times joined by an interval in
-`J`, and for an interval `J` the domain is all of `J × J × M`
-(`timeDependentFlowDomainOn_eq_univ`).
+in `J` (`uIcc_subset_of_mem_timeDependentFlowDomainOn`). For the converse assume that `M` is
+boundaryless and the model space complete. A
+solution which stays in a fixed compact subset of `M` extends across every time interval
+contained in `J` (`mem_timeDependentFlowDomainOn_of_isCompact_of_mapsTo`). So on a compact
+manifold the flow is defined between any two times joined by an interval in `J`, and for an
+interval `J` the domain is all of `J × J × M` (`timeDependentFlowDomainOn_eq_univ`).
 
 See J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Theorem 9.48 and Lemma 9.19.
 -/

@@ -12,6 +12,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Flow.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.IsLocalHomeomorph.Basic
@@ -36,7 +37,7 @@ domain is open in the tangent bundle, the exponential map is jointly C¹, and a 
 the maximal interval of `v` exactly when `t • v` lies in the domain. Its differential on the fibre
 at zero is the identity of `T_p M`, using `NormedSpace.fromTangentSpace` to identify the tangent
 space at zero with the fibre itself. The inverse function theorem gives a local C¹
-diffeomorphism on balls with injective differential. With smooth data the exponential is
+diffeomorphism on open sets with injective differential. With smooth data the exponential is
 smooth on its natural domain and is a smooth local diffeomorphism at zero.
 
 For a `C²` manifold with a `C¹` metric, the domain is all of `T_p M` exactly when each initial
@@ -67,7 +68,7 @@ the chosen maximal geodesic then solves the geodesic equation on the whole real 
 * `TauCeti.Manifold.starConvex_expDomain`: the domain is star-shaped at `0`.
 * `TauCeti.Manifold.mem_expDomain_of_injective_mfderiv_riemannianExp`: an injective differential
   forces membership in the natural domain.
-* `TauCeti.Manifold.ball_subset_expDomain_of_injective_mfderiv_riemannianExp`: a tangent ball
+* `TauCeti.Manifold.subset_expDomain_of_injective_mfderiv_riemannianExp`: a set
   on which the exponential differential is injective lies in its natural domain.
 * `TauCeti.Manifold.contMDiffOn_riemannianExp_tangentBundle_of_le` and
   `TauCeti.Manifold.contMDiffOn_riemannianExp_of_le`: joint and fibrewise Cⁿ dependence with a
@@ -105,8 +106,8 @@ the chosen maximal geodesic then solves the geodesic equation on the whole real 
   directions on no common ray meet for small nonnegative parameters only at zero parameters.
 * `TauCeti.Manifold.isLocalDiffeomorphAt_riemannianExp_zero`: the exponential map is a local
   diffeomorphism at `0`.
-* `TauCeti.Manifold.isLocalDiffeomorphOn_riemannianExp_ball` and
-  `TauCeti.Manifold.isLocalHomeomorph_riemannianExp_ball`: a tangent ball with injective
+* `IsOpen.isLocalDiffeomorphOn_riemannianExp` and
+  `IsOpen.isLocalHomeomorph_riemannianExp`: an open set with injective
   exponential differential carries the corresponding local inverse structures.
 * `TauCeti.Manifold.isGeodesicCurveOn_riemannianExp_smul`: the geodesic equation on witness
   intervals also applies on manifolds with boundary.
@@ -302,13 +303,21 @@ theorem mem_expDomain_of_injective_mfderiv_riemannianExp {p : M} {v : TangentSpa
   have hvzero : v = 0 := hinj (hdv.trans (map_zero _).symm)
   exact hv (hvzero ▸ zero_mem_expDomain p)
 
-/-- If the exponential differential is injective on a tangent ball, the whole ball is in
-the natural domain of the exponential map. -/
-theorem ball_subset_expDomain_of_injective_mfderiv_riemannianExp {p : M} {R : ℝ}
-    (hinj : ∀ v ∈ Metric.ball (0 : TangentSpace I p) R,
+/-- Every set on which the exponential has injective differential lies in its domain. -/
+theorem subset_expDomain_of_injective_mfderiv_riemannianExp {p : M} {U : Set (TangentSpace I p)}
+    (hinj : ∀ v ∈ U,
       Function.Injective (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v)) :
-    Metric.ball (0 : TangentSpace I p) R ⊆ expDomain I M p :=
+    U ⊆ expDomain I M p :=
   fun v hv ↦ mem_expDomain_of_injective_mfderiv_riemannianExp (hinj v hv)
+
+/-- A set containing zero on which the exponential is injective lies in its domain.
+Any vector outside the domain would have the same exponential image as zero. -/
+theorem _root_.Set.InjOn.subset_expDomain {p : M} {U : Set (TangentSpace I p)}
+    (hinj : InjOn (riemannianExp I M p) U) (h0 : 0 ∈ U) : U ⊆ expDomain I M p := by
+  intro v hv
+  by_contra h
+  exact h ((hinj hv h0 (by rw [riemannianExp_of_notMem_expDomain h, riemannianExp_zero])) ▸
+    zero_mem_expDomain p)
 
 end Definition
 
@@ -391,8 +400,7 @@ theorem contMDiffOn_riemannianExp_of_le
     ContMDiffOn 𝓘(ℝ, TangentSpace I p) I n (riemannianExp I M p) (expDomain I M p) := by
   have hinitial : ContMDiff 𝓘(ℝ, TangentSpace I p) I.tangent n
       (fun v : TangentSpace I p ↦ TotalSpace.mk' E p v) :=
-    contMDiff_tangentBundle_mk_constBase (I := I) (M := M) (n := n)
-      ((tangentSpaceCastModel I p).toContinuousLinearMap.contMDiff (n := n)) p
+    contMDiff_totalSpaceMk (IB := I) (E := TangentSpace I) (F := E) (n := n) p
   exact (contMDiffOn_riemannianExp_tangentBundle_of_le hn hm hk).comp hinitial.contMDiffOn
     fun _ hv ↦ hv
 
@@ -820,27 +828,29 @@ theorem hasStrictFDerivAt_riemannianExp_zero [T2Space M] (p : M) :
     rw [hcancel, ContinuousLinearMap.comp_id]
   · simp
 
-/-- A nonsingular exponential ball carries its canonical local diffeomorphism structure. -/
-theorem isLocalDiffeomorphOn_riemannianExp_ball [T2Space M] {p : M} {R : ℝ}
-    (hinj : ∀ v ∈ Metric.ball (0 : TangentSpace I p) R,
+/-- The exponential is a local C¹ diffeomorphism on any open set where its differential
+is injective. -/
+theorem _root_.IsOpen.isLocalDiffeomorphOn_riemannianExp [T2Space M] {p : M}
+    {U : Set (TangentSpace I p)} (hU : IsOpen U)
+    (hinj : ∀ v ∈ U,
       Function.Injective (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v)) :
-    IsLocalDiffeomorphOn 𝓘(ℝ, TangentSpace I p) I 1 (riemannianExp I M p)
-      (Metric.ball 0 R) := by
-  have hdom := ball_subset_expDomain_of_injective_mfderiv_riemannianExp hinj
+    IsLocalDiffeomorphOn 𝓘(ℝ, TangentSpace I p) I 1 (riemannianExp I M p) U := by
+  have hdom := subset_expDomain_of_injective_mfderiv_riemannianExp hinj
   intro v
   exact isLocalDiffeomorphAt_of_injective_mfderiv
     ((contMDiffOn_one_riemannianExp (I := I) p).mono hdom)
-    Metric.isOpen_ball v.property BoundarylessManifold.isInteriorPoint le_rfl
+    hU v.property BoundarylessManifold.isInteriorPoint le_rfl
     (hinj v v.property) (tangentSpaceCastModel I p).toLinearEquiv.finrank_eq
 
-/-- The exponential restricted to a tangent ball with injective differential is a local
+/-- The exponential restricted to an open set with injective differential is a local
 homeomorphism. -/
-theorem isLocalHomeomorph_riemannianExp_ball [T2Space M] {p : M} {R : ℝ}
-    (hinj : ∀ v ∈ Metric.ball (0 : TangentSpace I p) R,
+theorem _root_.IsOpen.isLocalHomeomorph_riemannianExp [T2Space M] {p : M}
+    {U : Set (TangentSpace I p)} (hU : IsOpen U)
+    (hinj : ∀ v ∈ U,
       Function.Injective (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v)) :
-    IsLocalHomeomorph ((Metric.ball (0 : TangentSpace I p) R).domRestrict (riemannianExp I M p)) :=
-  (isLocalDiffeomorphOn_riemannianExp_ball hinj).isLocalHomeomorphOn
-    |>.isLocalHomeomorph_domRestrict Metric.isOpen_ball
+    IsLocalHomeomorph (U.domRestrict (riemannianExp I M p)) :=
+  (hU.isLocalDiffeomorphOn_riemannianExp hinj).isLocalHomeomorphOn
+    |>.isLocalHomeomorph_domRestrict hU
 
 section
 

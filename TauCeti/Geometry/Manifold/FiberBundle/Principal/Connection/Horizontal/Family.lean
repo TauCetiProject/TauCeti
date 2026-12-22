@@ -84,7 +84,7 @@ variable {B G : Type*}
   [TopologicalSpace B] [ChartedSpace HB B]
   {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
   {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
-  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G]
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
   [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
@@ -108,6 +108,7 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A)
     (hSΓ : ∀ c ∈ W, proj G P (S c) = Γ c s) :
     ContMDiffOn 𝓘(ℝ, F × ℝ) (IB.prod IG) ∞
       (fun z : F × ℝ ↦ horizontalLift A (Γ z.1) s (S z.1) z.2) (W ×ˢ univ) := by
+  have : T2Space G := IG.t2Space_of_lieGroup ∞
   have hle : ((⊤ : ℕ∞) : ℕ∞ω) + 1 ≤ ∞ := by exact_mod_cast le_top
   have : ContMDiffMul IG (((⊤ : ℕ∞) : ℕ∞ω) + 1) G := ContMDiffMul.of_le hle
   have hWU : IsOpen (W ×ˢ (univ : Set ℝ)) := hW.prod isOpen_univ
@@ -127,8 +128,6 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A)
   have hSk (c : F) (hc : c ∈ W) : S c = op (k c) • σ (c, s) := by
     simp only [σ, k, ← hSΓ c hc, op_fiberCoord_smul_preferredSection
       ((hSΓ c hc).symm ▸ hΓe c hc s : proj G P (S c) ∈ (trivializationAt G P b₀).baseSet)]
-  have hcurve (c : F) : ContMDiff 𝓘(ℝ, ℝ) 𝓘(ℝ, F × ℝ) ∞ fun u : ℝ ↦ (c, u) :=
-    contMDiff_iff_contDiff.2 (contDiff_const.prodMk contDiff_id)
   rintro ⟨c₀, t₀⟩ ⟨hc₀, -⟩
   -- Near `c₀`, the coefficient agrees with a family `a` which is smooth on all of `F × ℝ`, so the
   -- candidate lifts `t ↦ σ (c, t) · (E t * k c)` are smooth in `(c, t)` and are the lifts.
@@ -148,9 +147,10 @@ theorem contMDiffOn_horizontalLift_param (hA : IsConnectionForm A)
     rintro ⟨c, t⟩ ⟨hc, -⟩
     have hcW : c ∈ W := hrW hc
     have hσc : ContMDiff 𝓘(ℝ, ℝ) (IB.prod IG) ∞ fun u ↦ σ (c, u) :=
-      hσ.comp_contMDiff (hcurve c) fun u ↦ ⟨hcW, mem_univ u⟩
+      hσ.comp_contMDiff (contDiff_prodMk_right c).contMDiff fun u ↦ ⟨hcW, mem_univ u⟩
     have hΓc : ContMDiff 𝓘(ℝ, ℝ) IB 2 (Γ c) :=
-      (hΓ.comp_contMDiff (hcurve c) fun u ↦ ⟨hcW, mem_univ u⟩).of_le (by norm_cast)
+      (hΓ.comp_contMDiff (contDiff_prodMk_right c).contMDiff fun u ↦
+        ⟨hcW, mem_univ u⟩).of_le (by norm_cast)
     rw [hSk c hcW, hA.horizontalLift_op_smul_eq_op_rightEvolution_smul (a := a c) hΓc
       (hσc.of_le (by norm_cast)) (fun u ↦ proj_preferredSection (hΓe c hcW u))
       ((ha.comp (contDiff_const.prodMk contDiff_id)).of_le (by norm_cast))

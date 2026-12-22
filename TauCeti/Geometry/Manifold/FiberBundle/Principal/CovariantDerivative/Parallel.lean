@@ -192,7 +192,7 @@ end IsConnectionForm
 
 /-! ### Invariance under parallel transport and holonomy -/
 
-variable [CompleteSpace EG] [T2Space G]
+variable [CompleteSpace EG]
 
 namespace IsConnectionForm
 
@@ -257,7 +257,6 @@ omit [CompleteSpace EG]
 variable [FiniteDimensional ℝ EG] [IG.Boundaryless]
   (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
 
-omit [T2Space G] in
 /-- **Evaluation of the parallel sections of the adjoint bundle at a point** `x₀` of the total
 space, a linear map `H⁰_A(ad P) → 𝔤`. Over a preconnected base it is injective
 (`TauCeti.PrincipalBundle.IsConnectionForm.evalKerAdCovariantDeriv_injective`) and its values are
@@ -272,7 +271,6 @@ def evalKerAdCovariantDeriv (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
-omit [T2Space G] in
 /-- Evaluation of `H⁰_A(ad P)` at `x₀` is the value of the section at `x₀`. -/
 @[simp]
 theorem evalKerAdCovariantDeriv_apply (hA : IsConnectionForm A) (x₀ : ManifoldTotalSpace G P)
@@ -307,7 +305,6 @@ theorem evalKerAdCovariantDeriv_injective [PreconnectedSpace B] (hA : IsConnecti
     (mem_adTensorialForms.mp (ξ : adTensorialForms G P IB IG 0).property)
     ((mem_ker_adCovariantDeriv_iff hβ hA).mp ξ.property) hξ))
 
-omit [T2Space G] in
 /-- Over an empty base the total space is empty, so `H⁰_A(ad P)` has only the zero section. -/
 private theorem subsingleton_ker_adCovariantDeriv [IsEmpty B] (hA : IsConnectionForm A) :
     Subsingleton (LinearMap.ker (adCovariantDeriv hβ hA)) :=

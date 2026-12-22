@@ -96,6 +96,7 @@ private lemma continuousOn_exponentialVariation_mul
       {z : ℝ × ℝ | z.2 ∈ Icc (0 : ℝ) 1 ∧
         z.1 • V z.2 ∈ TauCeti.Manifold.expDomain I M (γ z.2)} :=
     (TauCeti.Manifold.contMDiffOn_exponentialVariation (γ := γ) (V := V)
+      (m := ∞) (k := ∞) (by simp) (by simp)
       (n := 0) (S := Icc (0 : ℝ) 1) hV0).continuousOn
   have hmap : ContinuousOn (fun p : ℝ × ℝ ↦ (p.1 * s, p.2))
       (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) :=
@@ -142,6 +143,7 @@ private theorem contMDiffOn_exponentialVariation_Icc {γ : ℝ → M} {V : ∀ t
     ContMDiffOn 𝓘(ℝ) I 3 (fun t ↦ TauCeti.Manifold.exponentialVariation I γ V s t)
       (Icc (0 : ℝ) 1) :=
   contMDiffOn_exponentialVariation_of_mem_expDomain (n := 3) (S := Icc (0 : ℝ) 1)
+    (m := ∞) (k := ∞) (by simp) (by simp)
     hVsmooth hs
 
 /-- On the unit interval, a fixed slice of the exponential variation is continuous. -/
@@ -154,6 +156,7 @@ private theorem continuousOn_exponentialVariation_Icc {γ : ℝ → M} {V : ∀ 
       (fun t ↦ TotalSpace.mk' E (γ t) (V t)) (Icc (0 : ℝ) 1) :=
     contMDiffOn_zero_iff.2 hVsmooth
   exact (contMDiffOn_exponentialVariation_of_mem_expDomain (n := 0) (S := Icc (0 : ℝ) 1)
+    (m := ∞) (k := ∞) (by simp) (by simp)
     hV0 hs).continuousOn
 
 /-- The homotopy `(u, t) ↦ exp_{γ t}((u * s) • V t)` joins the loop of `γ` to the loop of the
