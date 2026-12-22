@@ -32,6 +32,8 @@ identifies the relative centre with the Drinfeld centre in the absolute case.
 * `CategoryTheory.HalfBraiding.map`: the half-braiding relative to `F` on `F.obj X` induced by a
   half-braiding on `X`;
 * `CategoryTheory.Functor.RelativeCenter.ofCenter`: the monoidal functor `Center C ⥤ Z(F)`;
+* `CategoryTheory.Functor.RelativeCenter.ofCenterCompForgetIso`: its compatibility with the functors
+  forgetting half-braidings;
 * `CategoryTheory.Functor.RelativeCenter.centerEquiv`: the monoidal equivalence
   `Center C ≌ Z(𝟭 C)`, with inverse `CategoryTheory.Functor.RelativeCenter.toCenter`.
 
@@ -124,6 +126,23 @@ def ofCenter : Center C ⥤ F.RelativeCenter where
 /-- The underlying morphism of the image of `f` under `ofCenter F`. -/
 @[simp] lemma ofCenter_map_f {X Y : Center C} (f : X ⟶ Y) : ((ofCenter F).map f).f = F.map f.f :=
   rfl
+
+/-- Transporting half-braidings along `F` and forgetting them is forgetting them and applying
+`F`. -/
+def ofCenterCompForgetIso : ofCenter F ⋙ forget F ≅ Center.forget C ⋙ F :=
+  Iso.refl _
+
+/-- The components of `ofCenterCompForgetIso F` are identities. -/
+@[simp]
+theorem ofCenterCompForgetIso_hom_app (X : Center C) :
+    (ofCenterCompForgetIso F).hom.app X = 𝟙 (F.obj X.1) :=
+  (rfl)
+
+/-- The inverse components of `ofCenterCompForgetIso F` are identities. -/
+@[simp]
+theorem ofCenterCompForgetIso_inv_app (X : Center C) :
+    (ofCenterCompForgetIso F).inv.app X = 𝟙 (F.obj X.1) :=
+  (rfl)
 
 /-- The unit `ε` of `F` commutes with the half-braiding of the unit of the centre, transported
 along `F`, and the half-braiding of the unit of the centre of `F`. -/

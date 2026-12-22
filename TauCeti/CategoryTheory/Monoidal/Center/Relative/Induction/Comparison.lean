@@ -9,14 +9,18 @@ public import TauCeti.CategoryTheory.Adjunction.Mates
 public import TauCeti.CategoryTheory.Monoidal.Center.Induction.Adjunction
 public import TauCeti.CategoryTheory.Monoidal.Center.Relative.Functoriality
 public import TauCeti.CategoryTheory.Monoidal.Center.Relative.Induction.Adjunction
+import TauCeti.CategoryTheory.Monoidal.Functor
 
 /-!
 # Comparing induction into the Drinfeld centre with induction into a relative centre
 
-Let `F : C ⥤ D` be a strong monoidal, additive, `k`-linear functor out of a finite semisimple rigid
-category `C`. Write `I : C ⥤ Center C` for induction into the Drinfeld centre, `I_F : D ⥤ Z(F)` for
-induction into the centre of `F`, and `J_F : Center C ⥤ Z(F)` for the functor transporting
-half-braidings along `F`. This file constructs the natural isomorphism `I ⋙ J_F ≅ F ⋙ I_F`.
+Let `k` be an algebraically closed field and `C` a `k`-linear, finite semisimple, rigid abelian
+monoidal category with bilinear tensor product, finitely many simple classes and finite-dimensional
+morphism spaces. Let `D` be a `k`-linear monoidal category with bilinear tensor product and finite
+biproducts, and `F : C ⥤ D` a strong monoidal, additive, `k`-linear functor. Write
+`I : C ⥤ Center C` for induction into the Drinfeld centre, `I_F : D ⥤ Z(F)` for induction into the
+centre of `F`, and `J_F : Center C ⥤ Z(F)` for the functor transporting half-braidings along `F`.
+This file constructs the natural isomorphism `I ⋙ J_F ≅ F ⋙ I_F`.
 
 Its component at `X` is the comparison `F (⨁ S, S ⊗ X ⊗ Sᘁ) ≅ ⨁ S, F S ⊗ F X ⊗ F Sᘁ` given by
 additivity of `F` and its tensorator. It commutes with the half-braidings because both are built
@@ -46,6 +50,12 @@ For `F = 𝟭 C`, the equivalence `Center C ≌ Z(𝟭 C)` identifies `I_{𝟭 C
 
 * A. M. Gainutdinov, J. Haferkamp, C. Schweigert, *Davydov–Yetter cohomology, comonads and
   Ocneanu rigidity*, Adv. Math. 414 (2023), arXiv:1910.06094, Section 3.2.
+* The comparison `mapInductionObjIso`, its compatibility with the units of the adjunctions and the
+  splitting argument are adapted from the Lean project `fusion-implies-pivotal`, developed by Kim
+  Morrison with Codex GPT-6: `FusionImpliesPivotal/RelativeWedge.lean` (`map_wedge`, now
+  `CategoryTheory.Functor.Monoidal.map_insert_comp_δ_comp_whiskerLeft_δ`) and
+  `FusionImpliesPivotal/RelativeComparison.lean` (`relativeComparison`, `relativeComparison_unit`
+  and `relativeUnit_split`).
 -/
 
 public section
@@ -58,35 +68,6 @@ open CategoryTheory MonoidalCategory Limits TauCeti Functor.LaxMonoidal Functor.
 universe w v₁ v₂ u₁ u₂
 
 namespace CategoryTheory.Functor.RelativeCenter
-
-section Forget
-
-variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
-variable {D : Type u₂} [Category.{v₂} D] [MonoidalCategory D]
-variable (F : C ⥤ D) [F.Monoidal]
-
-/-- Transporting half-braidings along `F` and forgetting them is forgetting them and applying
-`F`. -/
-@[expose, simps!]
-def ofCenterCompForgetIso : ofCenter F ⋙ forget F ≅ Center.forget C ⋙ F :=
-  Iso.refl _
-
-/-- A strong monoidal functor carries the morphism `X ⟶ Y ⊗ X ⊗ Z` built from `c : 𝟙_ C ⟶ Y ⊗ Z` and
-`b : X ⊗ Y ⟶ Y ⊗ X` to the one built from their images. -/
-private theorem map_wedge {X Y Z : C} (c : 𝟙_ C ⟶ Y ⊗ Z) (b : X ⊗ Y ⟶ Y ⊗ X) :
-    F.map ((ρ_ X).inv ≫ X ◁ c ≫ (α_ X Y Z).inv ≫ b ▷ Z ≫ (α_ Y X Z).hom) ≫
-      δ F Y (X ⊗ Z) ≫ F.obj Y ◁ δ F X Z =
-    (ρ_ (F.obj X)).inv ≫ F.obj X ◁ (ε F ≫ F.map c ≫ δ F Y Z) ≫
-      (α_ (F.obj X) (F.obj Y) (F.obj Z)).inv ≫
-      (μ F X Y ≫ F.map b ≫ δ F Y X) ▷ F.obj Z ≫ (α_ _ _ _).hom := by
-  rw [Functor.OplaxMonoidal.right_unitality F, Category.assoc, Category.assoc,
-    ← MonoidalCategory.whiskerLeft_comp_assoc, η_ε_assoc,
-    MonoidalCategory.whiskerLeft_comp_assoc, δ_natural_right_assoc,
-    Functor.OplaxMonoidal.associativity_inv_assoc, ← comp_whiskerRight_assoc, δ_μ_assoc,
-    comp_whiskerRight_assoc, δ_natural_left_assoc, Functor.OplaxMonoidal.associativity]
-  simp only [Functor.map_comp, Category.assoc]
-
-end Forget
 
 section Term
 
@@ -177,12 +158,12 @@ theorem map_ι_mapInductionObjIso_hom (X : C) (S : SimpleClasses C) :
     F.map (biproduct.ι (Center.inductionSummand X) S) ≫ (mapInductionObjIso F X).hom =
       δ F S.repr (X ⊗ S.reprᘁ) ≫ F.obj S.repr ◁ δ F X S.reprᘁ ≫
         biproduct.ι (inductionSummand F (F.obj X)) S := by
-  classical
-  refine biproduct.hom_ext _ _ fun T ↦ ?_
-  simp only [Category.assoc, mapInductionObjIso_hom_π, ← F.map_comp_assoc]
-  by_cases h : S = T
-  · subst h; simp
-  · simp [biproduct.ι_π_ne _ h]
+  have h : F.map (biproduct.ι (Center.inductionSummand X) S) ≫
+      (F.mapBiproduct (Center.inductionSummand X)).hom =
+        biproduct.ι (F.obj ∘ Center.inductionSummand X) S := by
+    rw [← Iso.eq_comp_inv, Functor.mapBiproduct_inv, biproduct.ι_desc]
+  rw [mapInductionObjIso, Iso.trans_hom, reassoc_of% h, biproduct.mapIso_hom, biproduct.ι_map]
+  simp
 
 omit [MonoidalPreadditive C] [IsFiniteSemisimpleCategory C] [MonoidalPreadditive D] in
 /-- `mapInductionObjIso` is natural. -/
@@ -251,11 +232,16 @@ theorem inductionIdCompToCenterIso_inv_app_f_π (X : C) (S : SimpleClasses C) :
     ((inductionIdCompToCenterIso k C).inv.app X).f ≫
         biproduct.π (inductionSummand (𝟭 C) X) S =
       biproduct.π (Center.inductionSummand X) S := by
-  have h : ((inductionIdCompToCenterIso k C).inv.app X).f =
-      𝟙 _ ≫ (mapInductionObjIso (𝟭 C) X).hom ≫ 𝟙 _ := by
-    simp only [inductionIdCompToCenterIso, Iso.symm_inv, Iso.isoCompInverse_hom_app]
-    rfl
-  rw [h, Category.id_comp, Category.comp_id]
+  have h : ((inductionIdCompToCenterIso k C).inv.app X).f = (mapInductionObjIso (𝟭 C) X).hom := by
+    rw [inductionIdCompToCenterIso, Iso.symm_inv, Iso.isoCompInverse_hom_app, Center.comp_f,
+      centerEquiv_unitIso_hom_app_f]
+    refine (Category.id_comp _).trans ((toCenter_map_f C _).trans ?_)
+    -- What remains is the component of `inductionCompOfCenterIso k (𝟭 C) ≪≫ leftUnitor _`, whose
+    -- second factor is an identity. Rewriting does not identify `(centerEquiv C).functor` with
+    -- `ofCenter (𝟭 C)` in the type of this composite, so the two steps are given as terms.
+    exact (congrArg Hom.f (Category.comp_id ((inductionCompOfCenterIso k (𝟭 C)).hom.app X))).trans
+      (inductionCompOfCenterIso_hom_app_f k (𝟭 C) X)
+  rw [h]
   refine (mapInductionObjIso_hom_π (𝟭 C) X S).trans ?_
   simp
 
@@ -273,7 +259,7 @@ theorem map_unit_app_f_comp_mapInductionObjIso_hom (Z : Center C) :
   refine (Category.assoc _ _ _).trans <| (congrArg _ (mapInductionObjIso_hom_π F Z.1 S)).trans <|
     (F.map_comp_assoc _ _ _).symm.trans ?_
   exact (congrArg (F.map · ≫ _) (Center.forgetInductionAdjunction_unit_app_f_comp_π k C Z S)).trans
-    (map_wedge F _ _)
+    (map_insert_comp_δ_comp_whiskerLeft_δ F _ _)
 
 /-- The comparison carries the image of the unit of the absolute adjunction to the unit of the
 relative one. -/
@@ -290,7 +276,9 @@ theorem ofCenter_map_unit_app_comp_inductionCompOfCenterIso_hom_app (Z : Center 
   exact map_unit_app_f_comp_mapInductionObjIso_hom k F Z
 
 /-- The comparison `inductionCompOfCenterIso` is the mate, under the adjunctions between forgetting
-half-braidings and induction, of the identification `ofCenterCompForgetIso`. -/
+half-braidings and induction, of the identification `ofCenterCompForgetIso`. The priority makes
+`simp` use this rather than unfold the mate with `mateEquiv_apply`. -/
+@[simp high]
 theorem mateEquiv_ofCenterCompForgetIso_hom :
     mateEquiv (Center.forgetInductionAdjunction k C) (forgetInductionAdjunction k F)
         (ofCenterCompForgetIso F).hom = (inductionCompOfCenterIso k F).hom :=
@@ -302,16 +290,8 @@ the relative adjunction at the transported object `(ofCenter F).obj Z`. -/
 theorem isSplitMono_forgetInductionAdjunction_unit_app_ofCenter (Z : Center C)
     [IsSplitMono ((Center.forgetInductionAdjunction k C).unit.app Z)] :
     IsSplitMono ((forgetInductionAdjunction k F).unit.app ((ofCenter F).obj Z)) := by
-  let e := (inductionCompOfCenterIso k F).app ((Center.forget C).obj Z) ≪≫
-    (induction k F).mapIso ((ofCenterCompForgetIso F).symm.app Z)
-  have h : (ofCenter F).map ((Center.forgetInductionAdjunction k C).unit.app Z) ≫ e.hom =
-      (forgetInductionAdjunction k F).unit.app ((ofCenter F).obj Z) :=
-    ofCenter_map_unit_app_comp_inductionCompOfCenterIso_hom_app k F Z
-  refine IsSplitMono.mk' ⟨e.inv ≫
-    (ofCenter F).map (retraction ((Center.forgetInductionAdjunction k C).unit.app Z)), ?_⟩
-  refine (congrArg (· ≫ _) h.symm).trans ((Category.assoc _ _ _).trans ?_)
-  rw [Iso.hom_inv_id_assoc, ← Functor.map_comp, IsSplitMono.id, Functor.map_id]
-  rfl
+  rw [← ofCenter_map_unit_app_comp_inductionCompOfCenterIso_hom_app k F Z]
+  infer_instance
 
 end Fusion
 
