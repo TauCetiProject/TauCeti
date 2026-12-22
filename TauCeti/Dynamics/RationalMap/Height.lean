@@ -32,7 +32,7 @@ For a homogeneous lift `F` of `f` the upper bound `h (F x) ≤ d * h x + C₁` i
   values of a homogeneous lift, with an explicit constant built from forms `q` with
   `∑ⱼ qₖⱼ Fⱼ = X_k ^ (2 d - 1)`.
 * `TauCeti.HomogeneousLift.zeroLocus_span_range_forms_subset`: the forms of a lift have no common
-  zero over an algebraic closure of `K` other than the origin.
+  zero over any field extension of `K` other than the origin.
 * `TauCeti.HomogeneousLift.exists_abs_logHeight_eval_sub_le`: `h (F x) = d * h x + O(1)`.
 * `TauCeti.RationalMap.exists_abs_logHeight_toEnd_sub_le`: `h (f P) = deg f * h P + O(1)`.
 
@@ -55,10 +55,10 @@ variable {K : Type*} [Field K] {d : ℕ}
 
 namespace HomogeneousLift
 
-/-- The forms of a homogeneous lift have no common zero over an algebraic closure of `K` other
-than the origin. -/
-theorem zeroLocus_span_range_forms_subset (F : HomogeneousLift K d) :
-    zeroLocus (AlgebraicClosure K) (Ideal.span (Set.range F.forms)) ⊆ {0} := by
+/-- The forms of a homogeneous lift have no common zero over any field extension `L` of `K`
+other than the origin. -/
+theorem zeroLocus_span_range_forms_subset (L : Type*) [Field L] [Algebra K L]
+    (F : HomogeneousLift K d) : zeroLocus L (Ideal.span (Set.range F.forms)) ⊆ {0} := by
   obtain ⟨q, -, hq⟩ := F.exists_sum_mul_forms_eq_X_pow
   intro y hy
   have hF (j : Fin 2) : aeval y (F.forms j) = 0 := hy _ (Ideal.subset_span ⟨j, rfl⟩)
@@ -92,7 +92,7 @@ theorem exists_forall_le_logHeight_eval (F : HomogeneousLift K d) :
 theorem exists_abs_logHeight_eval_sub_le (F : HomogeneousLift K d) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ x : Fin 2 → K, |logHeight (F.eval x) - d * logHeight x| ≤ C := by
   obtain ⟨C, hC, h⟩ := Height.exists_abs_logHeight_eval_sub_le ∅ (by simp) F.forms
-    F.isHomogeneous_forms (by simpa using fun _ ↦ F.zeroLocus_span_range_forms_subset)
+    F.isHomogeneous_forms (by simpa using fun _ ↦ F.zeroLocus_span_range_forms_subset _)
   refine ⟨C, hC, fun x ↦ ?_⟩
   rw [show F.eval x = fun i ↦ (F.forms i).eval x from funext (F.eval_apply x)]
   exact h x (by simp)
