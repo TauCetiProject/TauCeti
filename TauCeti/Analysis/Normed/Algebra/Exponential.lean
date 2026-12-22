@@ -65,6 +65,9 @@ Baker--Campbell--Hausdorff expansion.
   `‖exp x - 1‖ ≤ Real.exp ‖x‖ - 1` in a complete algebra (`TauCeti.norm_exp_sub_one_le`), and
   power-bounded elements satisfy `‖exp (s • b)‖ ≤ M * Real.exp ‖s‖`
   (`TauCeti.norm_exp_smul_le_mul_exp_of_norm_pow_le`).
+* `TauCeti.norm_map_exp_sub_sum_le_exp_sub_sum`: if a continuous linear map `ℓ` satisfies
+  `‖ℓ (x ^ m)‖ ≤ r ^ m` for all `m ≥ n`, then `ℓ` maps the tail of the exponential series of `x`
+  after `n` terms to an element bounded by the same tail of the real exponential series at `r`.
 * `TauCeti.norm_exp_sub_sum_le_exp_norm_sub_sum`: in a complete normed `ℚ`-algebra with no bound
   on `‖1‖`, the tail of the exponential series after `n ≥ 1` terms is bounded by the same tail of
   the real exponential series at `‖x‖`. At `n = 1` this is `TauCeti.norm_exp_sub_one_le`, and at
@@ -336,6 +339,24 @@ section Tail
 
 variable [NormedAlgebra ℚ 𝔸] [CompleteSpace 𝔸]
 
+/-- The tail of the exponential series, seen through a continuous linear map `ℓ`. If
+`‖ℓ (x ^ m)‖ ≤ r ^ m` for every `m ≥ n`, then removing the first `n` terms of the series leaves
+`‖ℓ (exp x - ∑ m < n, x ^ m / m!)‖ ≤ Real.exp r - ∑ m < n, r ^ m / m!`. The hypothesis concerns
+only the powers that remain, so `ℓ` may be large on the lower ones, such as the trace on `1`. -/
+theorem norm_map_exp_sub_sum_le_exp_sub_sum {F : Type*} [SeminormedAddCommGroup F]
+    [NormedSpace ℚ F] (ℓ : 𝔸 →L[ℚ] F) (x : 𝔸) {r : ℝ} {n : ℕ}
+    (h : ∀ m, n ≤ m → ‖ℓ (x ^ m)‖ ≤ r ^ m) :
+    ‖ℓ (exp x - ∑ m ∈ Finset.range n, (m !⁻¹ : ℚ) • x ^ m)‖ ≤
+      Real.exp r - ∑ m ∈ Finset.range n, r ^ m / m ! := by
+  have hx := ℓ.hasSum ((hasSum_nat_add_iff' n).mpr (exp_series_hasSum_exp' (𝕂 := ℚ) x))
+  have hr := (hasSum_nat_add_iff' n).mpr (expSeries_div_hasSum_exp r)
+  rw [← Real.exp_eq_exp_ℝ] at hr
+  refine hx.norm_le_of_bounded hr fun m ↦ ?_
+  rw [map_smul, norm_smul, norm_inv, ← Rat.norm_cast_real, Rat.cast_natCast,
+    RCLike.norm_natCast, div_eq_inv_mul]
+  gcongr
+  exact h _ (by omega)
+
 /-- In a complete normed `ℚ`-algebra, the exponential series with its first `n ≥ 1` terms removed
 is bounded by the same tail of the real exponential series at `‖x‖`:
 `‖exp x - ∑ m < n, x ^ m / m!‖ ≤ Real.exp ‖x‖ - ∑ m < n, ‖x‖ ^ m / m!`. No bound on `‖1‖` is
@@ -343,15 +364,8 @@ needed, since every remaining term is a power of `x` of positive degree; this co
 Frobenius norm on matrices, for which `‖1‖` is the square root of the dimension. -/
 theorem norm_exp_sub_sum_le_exp_norm_sub_sum (x : 𝔸) {n : ℕ} (hn : 0 < n) :
     ‖exp x - ∑ m ∈ Finset.range n, (m !⁻¹ : ℚ) • x ^ m‖ ≤
-      Real.exp ‖x‖ - ∑ m ∈ Finset.range n, ‖x‖ ^ m / m ! := by
-  have hx := (hasSum_nat_add_iff' n).mpr (exp_series_hasSum_exp' (𝕂 := ℚ) x)
-  have hr := (hasSum_nat_add_iff' n).mpr (expSeries_div_hasSum_exp ‖x‖)
-  rw [← Real.exp_eq_exp_ℝ] at hr
-  refine hx.norm_le_of_bounded hr fun m ↦ ?_
-  rw [norm_smul, norm_inv, ← Rat.norm_cast_real, Rat.cast_natCast, RCLike.norm_natCast,
-    div_eq_inv_mul]
-  gcongr
-  exact norm_pow_le' x (by omega)
+      Real.exp ‖x‖ - ∑ m ∈ Finset.range n, ‖x‖ ^ m / m ! :=
+  norm_map_exp_sub_sum_le_exp_sub_sum (.id ℚ 𝔸) x fun _ hm ↦ norm_pow_le' x (hn.trans_le hm)
 
 /-- The exponential to first order: `‖exp x - 1 - x‖ ≤ Real.exp ‖x‖ - 1 - ‖x‖`, with no bound
 on `‖1‖`. -/

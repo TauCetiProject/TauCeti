@@ -84,9 +84,9 @@ and the inner product together.
 * `Matrix.frobenius_norm_mul_one_sub_le_norm_lie` and `Matrix.frobenius_norm_mul_one_sub_sub_le` —
   the crossing block `P * A * (1 - P)` of a star projection is bounded by `‖⁅P, A⁆‖`, and moves by
   at most `2 ‖Q - P‖ ‖A‖` when `P` moves to `Q`.
-* `IsStarProjection.norm_half_sub_conj_two_mul_sub_one` — for the reflection `U = 2 P - 1` of a
-  star projection `P`, the part `½ (A - U A U)` of `A` crossing `P` has the Frobenius norm of
-  `⁅P, A⁆`.
+* `IsStarProjection.frobenius_norm_half_smul_sub_conj_eq_norm_lie` — for the reflection
+  `U = 2 P - 1` of a star projection `P`, the part `½ (A - U A U)` of `A` crossing `P` has the
+  Frobenius norm of `⁅P, A⁆`.
 * `Matrix.frobenius_norm_lie_le` — `‖⁅A, B⁆‖ ≤ 2 ‖A‖ ‖B‖`.
   (Adapted from [Tau Ceti PR #50374](https://github.com/TauCetiProject/TauCeti/pull/50374) by
   @sqrt-of-2, at commit `3b96e8da672318d62adcdf5fcd27ec0d5d784083`.)
@@ -874,7 +874,7 @@ theorem frobenius_norm_mul_one_sub_sub_le [DecidableEq n] (P Q A : Matrix n n �
 
 /-- For a star projection `Q` and the reflection `U = 2 Q - 1`, the part `½ (A - U A U)` of `A`
 that crosses `Q` is `-[Q, A] U`, so its Frobenius norm is that of the commutator `[Q, A]`. -/
-theorem _root_.IsStarProjection.norm_half_sub_conj_two_mul_sub_one [DecidableEq n]
+theorem _root_.IsStarProjection.frobenius_norm_half_smul_sub_conj_eq_norm_lie [DecidableEq n]
     {Q : Matrix n n 𝕜} (hQ : IsStarProjection Q) (A : Matrix n n 𝕜) :
     ‖(2⁻¹ : 𝕜) • (A - (2 * Q - 1) * A * (2 * Q - 1))‖ = ‖⁅Q, A⁆‖ := by
   have hQQ : Q * Q = Q := hQ.isIdempotentElem.eq

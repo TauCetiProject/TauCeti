@@ -64,11 +64,11 @@ the remainder at `w = 1`.
 
 * `Matrix.differentiable_crossTrace`: the cross term of a list of differentiable matrix-valued maps
   is differentiable.
-* `Matrix.det_one_add_mul_list_prod_exp_sub_one_of_forall_commute`: the exact formula
+* `Matrix.det_one_add_mul_list_prod_map_exp_sub_one_of_forall_commute`: the exact formula
   `det (1 + Q (∏ exp Aᵢ - 1)) = exp (tr (Q ∑ Aᵢ))` when the `Aᵢ` commute with an idempotent `Q`.
-* `Matrix.exists_det_one_add_mul_list_prod_exp_sub_one_eq_exp_of_sum_norm_le`: the second-order
+* `Matrix.exists_det_one_add_mul_list_prod_map_exp_sub_one_eq_exp_of_sum_norm_le`: the second-order
   expansion with `‖R‖ ≤ 3 s ³`.
-* `Matrix.exists_det_one_add_mul_list_prod_exp_sub_one_eq_exp_of_sum_norm_lie_le`: the
+* `Matrix.exists_det_one_add_mul_list_prod_map_exp_sub_one_eq_exp_of_sum_norm_lie_le`: the
   second-order expansion with `‖R‖ ≤ 21 s c ²`.
 * `Matrix.exists_det_one_add_mul_exp_mul_exp_mul_exp_sub_one_eq_exp`: the case of three matrices,
   with `‖R‖ ≤ 10 ⁴ δ ζ ²`.
@@ -118,7 +118,7 @@ end Differentiable
 
 /-- If every matrix of `L` commutes with the idempotent `Q`, the compression of
 `∏ A ∈ L, exp A` to the range of `Q` has determinant exactly `exp (tr (Q ∑ A ∈ L, A))`. -/
-theorem det_one_add_mul_list_prod_exp_sub_one_of_forall_commute {𝕜 : Type*} [RCLike 𝕜]
+theorem det_one_add_mul_list_prod_map_exp_sub_one_of_forall_commute {𝕜 : Type*} [RCLike 𝕜]
     (Q : Matrix n n 𝕜) (hQ : IsIdempotentElem Q) {L : List (Matrix n n 𝕜)}
     (hL : ∀ A ∈ L, Commute Q A) :
     (1 + Q * ((L.map exp).prod - 1)).det = exp (Q * L.sum).trace := by
@@ -161,27 +161,25 @@ private theorem norm_trace_mul_exp_sub_le {Q : Matrix n n ℂ} (hQ : IsStarProje
       Real.exp ‖A‖ - 1 - ‖A‖ - ‖A‖ ^ 2 / 2 := by
   let trQ : Matrix n n ℂ →L[ℂ] ℂ :=
     LinearMap.toContinuousLinearMap ((traceLinearMap n ℂ ℂ) ∘ₗ LinearMap.mulLeft ℂ Q)
-  have hx := trQ.hasSum ((hasSum_nat_add_iff' 3).mpr (exp_series_hasSum_exp' (𝕂 := ℂ) A))
-  have hr := (hasSum_nat_add_iff' 3).mpr (expSeries_div_hasSum_exp ‖A‖)
-  rw [← Real.exp_eq_exp_ℝ] at hr
-  have h := hx.norm_le_of_bounded hr fun k ↦ by
-    have e : trQ (((k + 3)! : ℂ)⁻¹ • A ^ (k + 3)) =
-        ((k + 3)! : ℂ)⁻¹ * (Q * A * A ^ (k + 2)).trace := by
-      simp only [trQ, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_comp,
-        Function.comp_apply, LinearMap.mulLeft_apply, traceLinearMap_apply, Matrix.mul_smul,
-        trace_smul, smul_eq_mul, Matrix.mul_assoc, ← pow_succ']
-    rw [e, norm_mul, norm_inv, RCLike.norm_natCast, div_eq_inv_mul]
-    gcongr
-    rw [pow_succ' ‖A‖ (k + 2)]
-    exact (norm_trace_mul_mul_le hQ A _).trans
-      (mul_le_mul_of_nonneg_left (norm_pow_le' A (by omega)) (norm_nonneg A))
-  simp only [trQ, LinearMap.coe_toContinuousLinearMap', LinearMap.coe_comp,
-    Function.comp_apply, LinearMap.mulLeft_apply, traceLinearMap_apply, sum_range_succ,
-    sum_range_zero, zero_add, Nat.factorial_zero, Nat.factorial_one, Nat.factorial_two,
-    Nat.cast_one, Nat.cast_ofNat, inv_one, pow_zero, pow_one, one_smul, div_one] at h
-  rw [add_assoc, add_assoc] at h
-  rw [sub_sub, sub_sub, sub_sub, sub_sub]
-  exact h
+  have htail : exp A - 1 - A - (2⁻¹ : ℂ) • A ^ 2 =
+      exp A - ∑ m ∈ range 3, (m !⁻¹ : ℚ) • A ^ m := by
+    have h2 : (2⁻¹ : ℚ) • A ^ 2 = (2⁻¹ : ℂ) • A ^ 2 := by
+      simpa using (Rat.cast_smul_eq_qsmul ℂ (2⁻¹ : ℚ) (A ^ 2)).symm
+    simp [sum_range_succ, h2, sub_sub, add_assoc]
+  have hreal : Real.exp ‖A‖ - 1 - ‖A‖ - ‖A‖ ^ 2 / 2 =
+      Real.exp ‖A‖ - ∑ m ∈ range 3, ‖A‖ ^ m / m ! := by
+    simp [sum_range_succ, sub_sub, add_assoc]
+  rw [htail, hreal]
+  refine TauCeti.norm_map_exp_sub_sum_le_exp_sub_sum (trQ.restrictScalars ℚ) A fun m hm ↦ ?_
+  -- split off one factor `A`, so that the bound does not involve `‖1‖`
+  obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
+  calc ‖(Q * A ^ (k + 1)).trace‖ = ‖(Q * A * A ^ k).trace‖ := by
+        rw [pow_succ', Matrix.mul_assoc]
+    _ ≤ ‖A‖ * ‖A ^ k‖ := norm_trace_mul_mul_le hQ A _
+    _ ≤ ‖A‖ ^ (k + 1) := by
+        rw [pow_succ']
+        gcongr
+        exact norm_pow_le' A (by omega)
 
 /-- The expansion of `∏ exp Aᵢ` to second order, read through the trace against `Q`, with its
 error bounded by the matching tail of `Real.exp (∑ ‖Aᵢ‖)`. -/
@@ -251,7 +249,7 @@ projection `Q` and a list `L = [A₁, …, Aₘ]` of complex matrices with `s = 
 (Frobenius norms),
 `det (1 + Q (exp A₁ ⋯ exp Aₘ - 1)) = exp (tr (Q ∑ Aᵢ) + crossTrace Q L + r)` with
 `‖r‖ ≤ 3 s ³`, whatever the size of the matrices. -/
-theorem exists_det_one_add_mul_list_prod_exp_sub_one_eq_exp_of_sum_norm_le (Q : Matrix n n ℂ)
+theorem exists_det_one_add_mul_list_prod_map_exp_sub_one_eq_exp_of_sum_norm_le (Q : Matrix n n ℂ)
     (hQ : IsStarProjection Q) {L : List (Matrix n n ℂ)} (hL : (L.map (‖·‖)).sum ≤ 3 / 8) :
     ∃ r : ℂ, (1 + Q * ((L.map exp).prod - 1)).det =
         Complex.exp ((Q * L.sum).trace + crossTrace Q L + r) ∧
@@ -379,7 +377,7 @@ private theorem norm_reflPath_le (hQ : IsStarProjection Q) (A : Matrix n n ℂ) 
     ‖reflPath Q A w‖ ≤ ‖A‖ + ‖w‖ * ‖⁅Q, A⁆‖ := by
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
   · exact norm_half_add_le hQ.two_mul_sub_one_mem_unitary A
-  · rw [norm_smul, hQ.norm_half_sub_conj_two_mul_sub_one]
+  · rw [norm_smul, hQ.frobenius_norm_half_smul_sub_conj_eq_norm_lie]
 
 private theorem differentiable_remFactor (Q : Matrix n n ℂ) (L : List (Matrix n n ℂ)) :
     Differentiable ℂ (remFactor Q L) := by
@@ -428,7 +426,7 @@ private theorem remFactor_zero (hQ : IsIdempotentElem Q) (L : List (Matrix n n �
     simp only [List.mem_map]
     rintro _ ⟨A, -, rfl⟩
     simpa [reflPath] using commute_half_add hU hQ2 A
-  rw [remFactor, det_one_add_mul_list_prod_exp_sub_one_of_forall_commute Q hQ hc,
+  rw [remFactor, det_one_add_mul_list_prod_map_exp_sub_one_of_forall_commute Q hQ hc,
     ← Complex.exp_eq_exp_ℂ,
     crossTrace_eq_zero_of_forall_commute Q hQ hc, add_zero, ← Complex.exp_add, add_neg_cancel,
     Complex.exp_zero]
@@ -446,7 +444,7 @@ private theorem exists_remFactor_eq_exp (hQ : IsStarProjection Q) {L : List (Mat
       _ = (L.map (‖·‖)).sum + ‖w‖ * (L.map fun A ↦ ‖⁅Q, A⁆‖).sum := by
           rw [List.sum_map_add, List.sum_map_mul_left]
       _ ≤ _ := by linarith
-  obtain ⟨r, hr, hrb⟩ := exists_det_one_add_mul_list_prod_exp_sub_one_eq_exp_of_sum_norm_le Q hQ
+  obtain ⟨r, hr, hrb⟩ := exists_det_one_add_mul_list_prod_map_exp_sub_one_eq_exp_of_sum_norm_le Q hQ
     (hnorm.trans (by linarith))
   refine ⟨r, ?_, hrb.trans ?_⟩
   · rw [remFactor, hr, ← Complex.exp_add]
@@ -456,7 +454,7 @@ private theorem exists_remFactor_eq_exp (hQ : IsStarProjection Q) {L : List (Mat
 
 /-- The second-order expansion when some `Aᵢ` does not commute with `Q`, by Schwarz's lemma for
 the logarithm of `remFactor` on the disc of radius `3 s / (2 c)`. -/
-private theorem exists_det_one_add_mul_list_prod_exp_sub_one_eq_exp_of_pos
+private theorem exists_det_one_add_mul_list_prod_map_exp_sub_one_eq_exp_of_pos
     (hQ : IsStarProjection Q) {L : List (Matrix n n ℂ)} {s : ℝ} (hLs : (L.map (‖·‖)).sum ≤ s)
     (hs : s ≤ 3 / 20) (hc : 0 < (L.map fun A ↦ ‖⁅Q, A⁆‖).sum) :
     ∃ R : ℂ, (1 + Q * ((L.map exp).prod - 1)).det =
@@ -464,7 +462,7 @@ private theorem exists_det_one_add_mul_list_prod_exp_sub_one_eq_exp_of_pos
       ‖R‖ ≤ 125 / 6 * s * (L.map fun A ↦ ‖⁅Q, A⁆‖).sum ^ 2 := by
   set c := (L.map fun A ↦ ‖⁅Q, A⁆‖).sum
   have hcs : c ≤ s := (List.sum_le_sum fun A _ ↦
-    (hQ.norm_half_sub_conj_two_mul_sub_one A).symm.trans_le
+    (hQ.frobenius_norm_half_smul_sub_conj_eq_norm_lie A).symm.trans_le
     (norm_half_sub_le hQ.two_mul_sub_one_mem_unitary A)).trans hLs
   have hs0 : 0 < s := hc.trans_le hcs
   set ρ := 3 * s / (2 * c)
@@ -507,7 +505,7 @@ an orthogonal projection `Q` and a list `L = [A₁, …, Aₘ]` of complex matri
 `∑ ‖Aᵢ‖ ≤ s ≤ 3 / 20` and `∑ ‖[Q, Aᵢ]‖ ≤ c` (Frobenius norms),
 `det (1 + Q (exp A₁ ⋯ exp Aₘ - 1)) = exp (tr (Q ∑ Aᵢ) + crossTrace Q L + R)` with
 `‖R‖ ≤ 21 s c ²`, whatever the size of the matrices. -/
-theorem exists_det_one_add_mul_list_prod_exp_sub_one_eq_exp_of_sum_norm_lie_le
+theorem exists_det_one_add_mul_list_prod_map_exp_sub_one_eq_exp_of_sum_norm_lie_le
     (Q : Matrix n n ℂ) (hQ : IsStarProjection Q) {L : List (Matrix n n ℂ)} {s c : ℝ}
     (hLs : (L.map (‖·‖)).sum ≤ s) (hs : s ≤ 3 / 20) (hLc : (L.map fun A ↦ ‖⁅Q, A⁆‖).sum ≤ c) :
     ∃ R : ℂ, (1 + Q * ((L.map exp).prod - 1)).det =
@@ -521,10 +519,11 @@ theorem exists_det_one_add_mul_list_prod_exp_sub_one_eq_exp_of_sum_norm_lie_le
       rw [← h, norm_le_zero_iff, Ring.lie_def, sub_eq_zero] at this
       exact this
     refine ⟨0, ?_, by simp only [norm_zero]; positivity⟩
-    rw [det_one_add_mul_list_prod_exp_sub_one_of_forall_commute Q hQ.isIdempotentElem hcomm,
+    rw [det_one_add_mul_list_prod_map_exp_sub_one_of_forall_commute Q hQ.isIdempotentElem hcomm,
       ← Complex.exp_eq_exp_ℂ,
       crossTrace_eq_zero_of_forall_commute Q hQ.isIdempotentElem hcomm, add_zero, add_zero]
-  · obtain ⟨R, hR, hRb⟩ := exists_det_one_add_mul_list_prod_exp_sub_one_eq_exp_of_pos hQ hLs hs h
+  · obtain ⟨R, hR, hRb⟩ :=
+      exists_det_one_add_mul_list_prod_map_exp_sub_one_eq_exp_of_pos hQ hLs hs h
     refine ⟨R, hR, hRb.trans ?_⟩
     have : (L.map fun A ↦ ‖⁅Q, A⁆‖).sum ^ 2 ≤ c ^ 2 := by gcongr
     nlinarith
@@ -544,8 +543,9 @@ theorem exists_det_one_add_mul_exp_mul_exp_mul_exp_sub_one_eq_exp (Q : Matrix n 
             (Q * A₃ * (1 - Q) * A₃).trace / 2 + (Q * A₁ * (1 - Q) * A₂).trace +
             (Q * A₁ * (1 - Q) * A₃).trace + (Q * A₂ * (1 - Q) * A₃).trace) + R) ∧
       ‖R‖ ≤ 10 ^ 4 * δ * ζ ^ 2 := by
-  obtain ⟨R, hR, hRb⟩ := exists_det_one_add_mul_list_prod_exp_sub_one_eq_exp_of_sum_norm_lie_le Q
-    hQ (L := [A₁, A₂, A₃]) (s := 3 * δ) (c := 3 * ζ) (by simp; linarith) (by linarith)
+  obtain ⟨R, hR, hRb⟩ :=
+    exists_det_one_add_mul_list_prod_map_exp_sub_one_eq_exp_of_sum_norm_lie_le Q hQ
+    (L := [A₁, A₂, A₃]) (s := 3 * δ) (c := 3 * ζ) (by simp; linarith) (by linarith)
     (by simp; linarith)
   refine ⟨R, ?_, ?_⟩
   · convert hR using 2
