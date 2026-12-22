@@ -70,7 +70,7 @@ theorem eq_zero_of_mem_negativePart_of_invert_eq {p : R[T;T⁻¹]} (hp : p ∈ n
 
 /-- If the constant coefficient of `s` is zero, then the negated inversion of the polynomial part of
 `s` has only negative exponents. -/
-theorem neg_invert_trunc_mem_negativePart {s : R[T;T⁻¹]} (h0 : s.coeff 0 = 0) :
+theorem neg_invert_toLaurent_trunc_mem_negativePart {s : R[T;T⁻¹]} (h0 : s.coeff 0 = 0) :
     -invert (trunc s).toLaurent ∈ negativePart R := mem_negativePart.2 fun n hn ↦ by
   have h : (trunc s).toLaurent.coeff (-n) = 0 := by
     rcases hn.eq_or_lt with rfl | hn
@@ -80,7 +80,8 @@ theorem neg_invert_trunc_mem_negativePart {s : R[T;T⁻¹]} (h0 : s.coeff 0 = 0)
 
 /-- An antisymmetric Laurent polynomial with constant coefficient zero is `p - invert p` for the
 negated inversion `p` of its polynomial part. -/
-theorem neg_invert_trunc_sub_invert {s : R[T;T⁻¹]} (hs : invert s = -s) (h0 : s.coeff 0 = 0) :
+private theorem neg_invert_toLaurent_trunc_sub_invert {s : R[T;T⁻¹]} (hs : invert s = -s)
+    (h0 : s.coeff 0 = 0) :
     -invert (trunc s).toLaurent - invert (-invert (trunc s).toLaurent) = s := by
   rw [map_neg, involutive_invert, neg_sub_neg]
   exact toLaurent_trunc_sub_invert_of_invert_eq_neg hs h0
@@ -89,8 +90,8 @@ theorem neg_invert_trunc_sub_invert {s : R[T;T⁻¹]} (hs : invert s = -s) (h0 :
 unique `p` with only negative exponents. -/
 theorem existsUnique_mem_negativePart_sub_invert_eq_of_coeff_zero {s : R[T;T⁻¹]}
     (hs : invert s = -s) (h0 : s.coeff 0 = 0) : ∃! p, p ∈ negativePart R ∧ p - invert p = s := by
-  have hmem := neg_invert_trunc_mem_negativePart h0
-  have hsub := neg_invert_trunc_sub_invert hs h0
+  have hmem := neg_invert_toLaurent_trunc_mem_negativePart h0
+  have hsub := neg_invert_toLaurent_trunc_sub_invert hs h0
   refine ⟨_, ⟨hmem, hsub⟩, fun q hq ↦ sub_eq_zero.1 ?_⟩
   refine eq_zero_of_mem_negativePart_of_invert_eq (sub_mem hq.1 hmem) ?_
   rw [map_sub]

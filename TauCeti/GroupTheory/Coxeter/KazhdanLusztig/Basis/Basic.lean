@@ -140,6 +140,10 @@ private noncomputable def barₛₗ : M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻�
   map_add' := map_add _
   map_smul' := bar_smul _
 
+@[simp]
+private theorem barₛₗ_apply (x : M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻¹])) :
+    barₛₗ x = barKL x := rfl
+
 /-- The bar involution is unitriangular in the basis `T_w`, for the Bruhat order. -/
 private theorem barₛₗ_basisTw_sub_mem_span (w : W) :
     letI := cs.bruhatPartialOrder
@@ -148,7 +152,7 @@ private theorem barₛₗ_basisTw_sub_mem_span (w : W) :
   refine (𝒯 cs).mem_span_image.2 fun x hx ↦
     cs.bruhatPartialOrder_lt.2 (?_ : cs.BruhatLE x w ∧ x ≠ w)
   have hx' : (𝒯 cs).repr (barKL (𝒯 cs w)) x - Finsupp.single w 1 x ≠ 0 := by
-    simpa [barₛₗ] using hx
+    simpa using hx
   have hxw : x ≠ w := by
     rintro rfl
     refine hx' ?_
@@ -169,8 +173,8 @@ theorem IsKazhdanLusztigElement.eq {w : W} {C C' : M.HeckeAlgebra (T 1 - T (-1) 
   let := cs.bruhatPartialOrder
   refine sub_eq_zero.1 <| (𝒯 cs).eq_zero_of_map_eq_self_of_forall_repr_mem id
     (N := (TauCeti.negativePart ℤ : Set ℤ[T;T⁻¹])) barₛₗ_basisTw_sub_mem_span
-    (fun p hp ↦ TauCeti.eq_zero_of_mem_negativePart_of_invert_eq hp)
-    (by rw [map_sub]; exact congrArg₂ _ hC.bar_eq hC'.bar_eq) fun x ↦ ?_
+    (fun p hp h ↦ TauCeti.eq_zero_of_mem_negativePart_of_invert_eq hp (by simpa using h))
+    (by rw [map_sub, barₛₗ_apply, barₛₗ_apply, hC.bar_eq, hC'.bar_eq]) fun x ↦ ?_
   rw [map_sub, sub_apply]
   rcases eq_or_ne x w with rfl | hx
   · rw [hC.repr_self, hC'.repr_self, sub_self]
@@ -194,8 +198,9 @@ noncomputable def kazhdanLusztigBasis :
   letI := cs.bruhatPartialOrder
   haveI := cs.wellFoundedLT_bruhat
   (𝒯 cs).barInvariant id (β := barₛₗ) (N := TauCeti.negativePart ℤ) barₛₗ_basisTw_sub_mem_span
-    (fun _ ↦ bar_bar _ involutive_invert _) fun _ hs ↦
-      (TauCeti.existsUnique_mem_negativePart_sub_invert_eq (.of_ne_zero two_ne_zero) hs).exists
+    (fun _ ↦ by rw [barₛₗ_apply, barₛₗ_apply, bar_bar _ involutive_invert]) fun _ hs ↦ by
+      simpa using (TauCeti.existsUnique_mem_negativePart_sub_invert_eq
+        (.of_ne_zero two_ne_zero) (by simpa using hs)).exists
 
 variable (cs) in
 /-- The Kazhdan–Lusztig basis element `C_w` satisfies the Kazhdan–Lusztig conditions. -/
@@ -211,7 +216,8 @@ theorem isKazhdanLusztigElement_kazhdanLusztigBasis (w : W) :
     by_contra h
     exact hx <| cs.bruhatPartialOrder_lt.1 <| (𝒯 cs).mem_span_image.1
       ((𝒯 cs).barInvariant_sub_mem_span id _ _ _ w) (Finsupp.mem_support_iff.2 h)
-  refine ⟨(𝒯 cs).map_barInvariant id (β := barₛₗ) _ _ _ w, ?_, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+  refine ⟨(barₛₗ_apply _).symm.trans ((𝒯 cs).map_barInvariant id (β := barₛₗ) _ _ _ w), ?_,
+    fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · rw [hrepr, hlt w (by simp), Finsupp.single_eq_same, zero_add]
   · rw [hrepr, hlt x fun h ↦ hx h.1, Finsupp.single_eq_of_ne, zero_add]
     rintro rfl
