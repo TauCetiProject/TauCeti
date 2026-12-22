@@ -28,9 +28,9 @@ the fundamental alcove and the sign `ε(w)` of the linear part `w` of `f ∈ W_�
 wall this is `0` by the second property. So the classes of the `χ(y)`, for `y` in the alcove, span
 the classes of all `χ(x)`. The function takes its values in any commutative group, and `I` is any
 subgroup, so that the three properties are the only input from representation theory. In the third
-one the hyperplane may depend on `x`. It is required for every such `x`, which the representation
-theory does not always give: for `E₈` at `ℓ = 30` and the highest root `x = θ`, the only candidate
-`⟨·, θ^∨⟩ = 30` contains no weight.
+one the hyperplane may depend on `x`. The usual proof of that property translates off a wall below
+`x + ρ` which contains `z + ρ` for a dominant integral `z`. For `E₈` at `ℓ = 30` and the highest
+root `x = θ` there is no such wall, so that argument does not apply.
 
 ## Main results
 
