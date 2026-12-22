@@ -11,19 +11,26 @@ public import Mathlib.RingTheory.WittVector.Teichmuller
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
+import Mathlib.LinearAlgebra.SModEq.Pow
+import TauCeti.RingTheory.MvPolynomial.Expand
+import TauCeti.RingTheory.WittVector.Dwork
+import TauCeti.RingTheory.WittVector.Ramified.PTypical
+
 /-!
 # Witt-vector Frobenius: naturality, Teichmüller representatives and the `(p, [ϖ])`-adic topology
 
 The Witt-vector Frobenius `φ` of `𝕎 R` commutes with `WittVector.map f` for every ring homomorphism
 `f`, since the coordinates of `φ x` are given by universal integer polynomials in those of `x`.
-For any commutative ring `R`, it induces Frobenius on `W(R)/p^n`, and `φⁿ ∘ Vⁿ` is multiplication
-by `pⁿ`.
+For any commutative ring `R`, it is a Frobenius lift, `φ x ≡ x ^ p` modulo `p`: over
+`ℤ[X₀, X₁, …]` this is Dwork's criterion, and the universal Witt vector `(X₀, X₁, …)`
+specialises to every Witt vector. It induces Frobenius on `W(R)/p^n`, and `φⁿ ∘ Vⁿ` is
+multiplication by `pⁿ`.
 
 Let `R` be a ring of characteristic `p`. The Witt-vector Frobenius `φ` of `𝕎 R` raises every
 Witt coordinate to its `p`-th power, so its fixed points are the Witt vectors whose coordinates are
 all fixed by the `p`-power map. It sends the Teichmüller representative `[r]` to
-`[r ^ p] = [r] ^ p`, and when `R` is perfect its inverse sends `[r]` to `[r ^ (1 / p)]` and `φ` is
-a Frobenius lift: `φ x ≡ x ^ p` modulo `p`. Even when `R` merely has surjective
+`[r ^ p] = [r] ^ p`, and when `R` is perfect its inverse sends `[r]` to `[r ^ (1 / p)]`. Even
+when `R` merely has surjective
 Frobenius (without assuming perfection), `φ` is surjective on `𝕎 R` and the kernel of the zeroth
 Witt coordinate is `p 𝕎 R`.
 Consequently `φ` carries the ideal `(p, [ϖ])` into itself, and `φ⁻¹`
@@ -49,8 +56,8 @@ inverse of `V`, a frame in the sense of displays.
 * `WittVector.frobenius_eq_self_iff_forall_coeff` : `φ x = x` iff every coordinate of `x` is fixed
   by the `p`-power map, in characteristic `p`.
 * `WittVector.frobeniusEquiv_symm_teichmuller` : `φ⁻¹ [r] = [r ^ (1 / p)]` for perfect `R`.
-* `WittVector.isFrobeniusLift_frobenius` : `φ x ≡ x ^ p` modulo `p` for perfect `R`.
-* `WittVector.frobenius_mem_span_natCast_self` : `φ x ∈ (p, x)` for perfect `R`.
+* `WittVector.isFrobeniusLift_frobenius` : `φ x ≡ x ^ p` modulo `p`, for every commutative ring.
+* `WittVector.frobenius_mem_span_natCast_self` : `φ x ∈ (p, x)`, for every commutative ring.
 * `WittVector.frobeniusEquiv_symm_frobenius`, `WittVector.frobenius_frobeniusEquiv_symm` :
   `φ⁻¹ (φ x) = x` and `φ (φ⁻¹ x) = x` for perfect `R`, with `φ` written as `WittVector.frobenius`.
 * `WittVector.verschiebung_eq_frobeniusEquiv_symm_mul` : `V x = φ⁻¹ x * p` for perfect `R`.
@@ -181,6 +188,63 @@ theorem verschiebung_pow_succ {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R]
     rw [pow_succ, ih, mul_assoc, verschiebung_mul_verschiebung, ← pow_succ]
     ring
 
+section FrobeniusLift
+
+variable {p : ℕ} [Fact p.Prime]
+
+open MvPolynomial in
+/-- Over a ring `A` in which `p` is a nonzerodivisor and which has a Frobenius lift `σ`, the
+Witt-vector Frobenius lifts the `p`-power map: by Dwork's criterion
+`TauCeti.WittVector.mem_range_ghostMap_iff`, the ghost components of `φ x - x ^ p` satisfy the
+congruences `WittVector.natCast_dvd_iff_dvd_ghostComponent` that characterise multiples of `p`. -/
+private theorem natCast_dvd_frobenius_sub_pow_of_mem_nonZeroDivisors {A : Type*} [CommRing A]
+    (hp : (p : A) ∈ nonZeroDivisors A) (σ : A →+* A) (hσ : ∀ a, (p : A) ∣ σ a - a ^ p)
+    (x : WittVector p A) :
+    (p : WittVector p A) ∣ frobenius x - x ^ p := by
+  have hx := (TauCeti.WittVector.mem_range_ghostMap_iff σ hσ _).1 ⟨x, rfl⟩
+  simp only [ghostMap_apply] at hx
+  rw [natCast_dvd_iff_dvd_ghostComponent hp σ hσ]
+  simp only [map_sub, map_pow, ghostComponent_frobenius]
+  refine ⟨?_, fun k ↦ ?_⟩
+  · have h₀ := hx 0
+    rw [zero_add, pow_one] at h₀
+    simpa only [sub_add_sub_cancel] using dvd_add h₀ (hσ (ghostComponent 0 x))
+  -- `w_(k+1) ≡ σ(w_k)` modulo `p ^ (k + 1)` gives `w_(k+1) ^ p ≡ σ(w_k) ^ p` modulo `p ^ (k + 2)`.
+  have h := hx k
+  rw [← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow, ← SModEq.sub_mem] at h
+  have h' := SModEq.sub_mem.1 (h.pow_add_one (Ideal.mem_span_singleton_self _) k.succ_ne_zero)
+  rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at h'
+  rw [show ghostComponent (k + 1 + 1) x - ghostComponent (k + 1) x ^ p -
+      (σ (ghostComponent (k + 1) x) - σ (ghostComponent k x) ^ p) =
+      (ghostComponent (k + 1 + 1) x - σ (ghostComponent (k + 1) x)) -
+        (ghostComponent (k + 1) x ^ p - σ (ghostComponent k x) ^ p) by ring]
+  exact dvd_sub (hx (k + 1)) h'
+
+variable (p) in
+open MvPolynomial in
+/-- **The Witt-vector Frobenius lifts the `p`-power map**: `p` divides `φ x - x ^ p` in `W(R)`, for
+every commutative ring `R`. Over `ℤ[X₀, X₁, …]`, where `p` is a nonzerodivisor and
+`MvPolynomial.expand p` lifts Frobenius, this follows from Dwork's criterion; the universal Witt
+vector `(X₀, X₁, …)` then specialises to every Witt vector. -/
+theorem isFrobeniusLift_frobenius (R : Type*) [CommRing R] :
+    TauCeti.DeltaRing.IsFrobeniusLift p (frobenius : WittVector p R →+* WittVector p R) := by
+  refine ⟨fun x ↦ ?_⟩
+  let g : MvPolynomial ℕ ℤ →+* R := eval₂Hom (Int.castRingHom R) x.coeff
+  obtain ⟨y, hy⟩ := natCast_dvd_frobenius_sub_pow_of_mem_nonZeroDivisors
+    (mem_nonZeroDivisors_of_ne_zero (Nat.cast_ne_zero.2 (Fact.out : p.Prime).ne_zero))
+    (expand p : MvPolynomial ℕ ℤ →ₐ[ℤ] MvPolynomial ℕ ℤ).toRingHom
+    (MvPolynomial.natCast_dvd_expand_sub_pow p) (mk p X)
+  have hx : map g (mk p X) = x := ext fun n ↦ by simp [g]
+  exact ⟨map g y, by rw [← hx, ← map_frobenius, ← map_pow, ← map_sub, hy, map_mul, map_natCast]⟩
+
+/-- The Witt vector Frobenius carries every Witt vector `x` into the ideal `(p, x)`, as does every
+Frobenius lift (`TauCeti.DeltaRing.IsFrobeniusLift.mem_span_natCast_self`). -/
+theorem frobenius_mem_span_natCast_self {R : Type*} [CommRing R] (x : WittVector p R) :
+    frobenius x ∈ Ideal.span {(p : WittVector p R), x} :=
+  (isFrobeniusLift_frobenius p R).mem_span_natCast_self x
+
+end FrobeniusLift
+
 variable {p : ℕ} [Fact p.Prime] {R : Type*} [CommRing R] [CharP R p]
 
 /-- In characteristic `p`, the Witt-vector Frobenius sends a Teichmüller representative `[r]` to
@@ -227,23 +291,6 @@ Witt-vector Frobenius. -/
 theorem frobenius_frobeniusEquiv_symm [PerfectRing R p] (x : WittVector p R) :
     frobenius ((frobeniusEquiv p R).symm x) = x :=
   (frobeniusEquiv p R).apply_symm_apply x
-
-variable (p R) in
-/-- For a perfect ring of characteristic `p`, the Witt-vector Frobenius lifts the `p`-power map:
-`p` divides `φ x - x ^ p`, as the zeroth Witt coordinate of `φ x - x ^ p` vanishes. -/
-theorem isFrobeniusLift_frobenius [PerfectRing R p] :
-    TauCeti.DeltaRing.IsFrobeniusLift p (frobenius : WittVector p R →+* WittVector p R) :=
-  -- `(p)` is the kernel of the ring hom `constantCoeff`, which commutes with `-` and `^`.
-  ⟨fun x => Ideal.mem_span_singleton.1 <| by
-    rw [← ker_constantCoeff, RingHom.mem_ker, map_sub, map_pow, constantCoeff_apply,
-      constantCoeff_apply, coeff_frobenius_charP, sub_self]⟩
-
-/-- For a perfect ring of characteristic `p`, the Witt vector Frobenius carries every Witt vector
-`x` into the ideal `(p, x)`, as does every Frobenius lift
-(`TauCeti.DeltaRing.IsFrobeniusLift.mem_span_natCast_self`). -/
-theorem frobenius_mem_span_natCast_self [PerfectRing R p] (x : WittVector p R) :
-    frobenius x ∈ Ideal.span {(p : WittVector p R), x} :=
-  (isFrobeniusLift_frobenius p R).mem_span_natCast_self x
 
 /-- For a perfect ring of characteristic `p`, the Verschiebung is `p` times the inverse of the
 Frobenius: `V x = φ⁻¹ x * p`. -/
