@@ -25,6 +25,7 @@ import TauCeti.AlgebraicGeometry.Morphisms.Flat.Dominant
 import TauCeti.AlgebraicGeometry.Scheme.DiscreteValuationStalk
 import TauCeti.AlgebraicGeometry.VectorBundle.Pushforward
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.DimensionOne
 import TauCeti.AlgebraicGeometry.Curves.Cohomology.VectorBundle
 import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Birationality
 import TauCeti.AlgebraicGeometry.Curves.Normalization
@@ -72,11 +73,12 @@ Lemma 0AYX. Writing `L` as a difference of effective Cartier divisors reduces th
 `0 ⟶ E(-D) ⟶ E ⟶ E|_D ⟶ 0` and the triviality of `E|_D` on the finite scheme `D` give
 `χ(E(-D)) = χ(E) - r · dim_k Γ(D, 𝒪_D)` (`Scheme.IdealSheafData.eulerCharBelow_tensor_sheaf`).
 
-On a proper integral curve, possibly singular, the cohomology of a vector bundle is
-finite-dimensional (`AlgebraicGeometry.Scheme.Modules.finite_cohomology_of_isProper`) and vanishes
-above degree one
-(`FiniteLocallyFreeSheaf.FixedRank.subsingleton_cohomology_of_two_le_of_isCurveOver`), so the degree
-is additive in short exact sequences there. On such a curve the degree of a tensor product is
+On a proper scheme of dimension at most one over `k`, reducible and nonreduced ones included, the
+cohomology of a vector bundle is finite-dimensional
+(`AlgebraicGeometry.Scheme.Modules.finite_cohomology_of_isProper`) and vanishes above degree one
+(`Scheme.Modules.subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one`),
+so the degree is additive in short exact sequences there. On a proper integral curve, possibly
+singular, the degree of a tensor product is
 `deg (V ⊗ E) = r · deg V + s · deg E` for bundles `V` and `E` of ranks `s` and `r` (Stacks, Lemma
 0AYX). A twist `E ⊗ L` of `E` by a line bundle contains the trivial bundle `𝒪_X^r` with finitely
 supported quotient (`FiniteLocallyFreeSheaf.FixedRank.exists_mono_free_twist_finite_support`); by
@@ -134,8 +136,9 @@ Lemma 0AYZ).
   on any proper scheme over `k`;
 * `FixedRank.vectorBundleDegree_add_of_shortExact`: additivity in a short exact sequence, given
   finite-dimensionality of the cohomology it reads and vanishing of `H²` of the subbundle, and
-  `FixedRank.vectorBundleDegree_add_of_shortExact_of_isCurveOver`, where these hypotheses are
-  discharged on a proper integral curve, possibly singular;
+  `FixedRank.vectorBundleDegree_add_of_shortExact_of_topologicalKrullDim_le_one`, where these
+  hypotheses are discharged on every proper scheme of dimension at most one, reducible and
+  nonreduced ones included;
 * `FixedRank.vectorBundleDegree_eq_add_eulerCharBelow_of_shortExact`: for a short exact sequence
   `0 ⟶ E₁ ⟶ E₂ ⟶ T ⟶ 0` with `E₁` and `E₂` of the same rank, `deg E₂ = deg E₁ + χ(X, T)`, and
   `FixedRank.vectorBundleDegree_elementaryModification`, its case `T = κ(x)ₓ`, where the degree
@@ -354,17 +357,20 @@ theorem vectorBundleDegree_add_of_shortExact (hS : (ShortComplex.mk f g w).Short
   push_cast
   linear_combination h
 
-/-- **Additivity of the degree on a curve.** On a proper integral curve over `k`, possibly
-singular, the degree is additive in every short exact sequence `0 ⟶ E₁ ⟶ E₂ ⟶ E₃ ⟶ 0` of vector
-bundles of constant ranks `r₁`, `r₂ = r₁ + r₃` and `r₃`. -/
-theorem vectorBundleDegree_add_of_shortExact_of_isCurveOver [X.IsCurveOver k]
+/-- **Additivity of the degree** (Stacks, Lemma 0AYS). On a proper scheme of dimension at most
+one over `k`, possibly reducible or nonreduced, the degree is additive in every short exact sequence
+`0 ⟶ E₁ ⟶ E₂ ⟶ E₃ ⟶ 0` of vector bundles of constant ranks `r₁`, `r₂ = r₁ + r₃` and `r₃`. -/
+theorem vectorBundleDegree_add_of_shortExact_of_topologicalKrullDim_le_one
+    [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1)
     (hS : (ShortComplex.mk f g w).ShortExact) (hr : r₂ = r₁ + r₃) :
     vectorBundleDegree k E₂ = vectorBundleDegree k E₁ + vectorBundleDegree k E₃ := by
   have := finite_cohomology_of_isProper k E₁.obj.obj 1
   have := finite_cohomology_of_isProper k E₂.obj.obj 0
   have := finite_cohomology_of_isProper k E₂.obj.obj 1
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  have : X.IsSeparated := .of_isSeparated (X ↘ Spec (.of k))
   exact vectorBundleDegree_add_of_shortExact k hS hr
-    (E₁.subsingleton_cohomology_of_two_le_of_isCurveOver k 2 le_rfl)
+    (Scheme.Modules.subsingleton_cohomology_of_two_le_of_topologicalKrullDim_le_one _ hX 2 le_rfl)
 
 end ShortExact
 
