@@ -289,19 +289,6 @@ theorem quantumDividedPower_def (q : K) (x : A) (n : ℕ) :
     [FunLike F A B] [AlgHomClass F K A B] (f : F) (q : K) (x : A) (n : ℕ) :
     f (quantumDividedPower q x n) = quantumDividedPower q (f x) n := by
   simp [quantumDividedPower_def]
-/-- Let `ψ` be a `σ`-semilinear map between modules over a `K`-algebra. If `σ q = q⁻¹` and `ψ`
-commutes with the action of `x`, then `ψ` commutes with the action of the divided powers of `x`. -/
-theorem _root_.LinearMap.map_quantumDividedPower_smul {M N : Type*} [AddCommMonoid M] [Module K M]
-    [Module A M] [IsScalarTower K A M] [AddCommMonoid N] [Module K N] [Module A N]
-    [IsScalarTower K A N] {σ : K →+* K} (ψ : M →ₛₗ[σ] N) {q : K} (hσ : σ q = q⁻¹) {x : A}
-    (hx : ∀ m, ψ (x • m) = x • ψ m) (n : ℕ) (m : M) :
-    ψ (quantumDividedPower q x n • m) = quantumDividedPower q x n • ψ m := by
-  have hpow (n : ℕ) (m : M) : ψ (x ^ n • m) = x ^ n • ψ m := by
-    induction n generalizing m with
-    | zero => simp
-    | succ n ih => rw [pow_succ, mul_smul, ih, hx, mul_smul]
-  rw [quantumDividedPower_def, smul_assoc, smul_assoc, map_smulₛₗ, hpow, map_inv₀,
-    RingHom.map_quantumFactorial, hσ, quantumFactorial_inv]
 @[simp] theorem op_quantumDividedPower (q : K) (x : A) (n : ℕ) :
     MulOpposite.op (quantumDividedPower q x n) = quantumDividedPower q (MulOpposite.op x) n := by
   simp [quantumDividedPower_def, MulOpposite.op_pow]
