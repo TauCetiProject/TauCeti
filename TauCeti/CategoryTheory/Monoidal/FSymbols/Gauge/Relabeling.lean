@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.SemidirectProduct
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Gauge.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Transport
 
 /-!
@@ -192,13 +192,11 @@ relabeling along `σ` is relabeling along `σ` and then changing the fusion base
 gauge. -/
 theorem reindex_smul (σ : N.Equiv N') (g : N.gaugeGroup R) (P : FSymbols R N) :
     (g • P).reindex σ = gaugeGroup.reindex σ g • P.reindex σ := by
-  -- Compare the inverse F-matrices: a gauge changes them by a plain matrix product.
-  refine toPreFSymbols_injective (PreFSymbols.ext_Finv ?_)
+  ext1
   funext a b c d
-  rw [reindex_Finv, gaugeGroup.smul_fSymbols_toPreFSymbols, gaugeGroup.smul_fSymbols_toPreFSymbols,
-    gaugeGroup.smul_preFSymbols_Finv, gaugeGroup.smul_preFSymbols_Finv, reindex_Finv,
-    gaugeGroup.right_reindex_val, gaugeGroup.left_reindex_inv_val, Matrix.submatrix_mul_equiv,
-    Matrix.submatrix_mul_equiv]
+  rw [reindex_F, gaugeGroup.smul_fSymbols_F, gaugeGroup.smul_fSymbols_F, gaugeGroup.change_def,
+    gaugeGroup.change_def, reindex_F, gaugeGroup.left_reindex_val,
+    gaugeGroup.right_reindex_inv_val, Matrix.submatrix_mul_equiv, Matrix.submatrix_mul_equiv]
 
 /-- Automorphisms of the fusion rules act on F-symbols by relabeling. -/
 instance instMulActionEquiv : MulAction (N.Equiv N) (FSymbols R N) where
