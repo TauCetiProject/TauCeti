@@ -79,6 +79,8 @@ theorem padicComponents_inv_comp_conj (g : finiteAdelicUnitaryGroup E (Fin n))
       ((complexConj E).toRingEquiv : E →+* E) =
       j.comp (ComplexEmbedding.conjugate (Φ.embedding τ)) := by
     ext x
+    -- Unfold the composites `RingHom.comp`, `ComplexEmbedding.conjugate` and `starRingEnd`
+    -- (all definitionally `star`) so that `complexEmbedding_complexConj` can rewrite.
     change j (star (star (Φ.embedding τ (complexConj E x)))) = j (star (Φ.embedding τ x))
     rw [NumberField.IsCMField.complexEmbedding_complexConj E (Φ.embedding τ) x, star_star]
     rfl
@@ -91,7 +93,7 @@ theorem padicComponents_inv_comp_conj (g : finiteAdelicUnitaryGroup E (Fin n))
   exact (RingHom.congr_fun hext _).symm.trans
     (congrArg (fun f : E →+* F ↦ f.finiteAdeleRingExtension p _) hcomp)
 
-variable [DecidableEq (InfinitePlace E)] [IsUltrametricDist F]
+variable [DecidableEq (InfinitePlace E)]
 
 /-- **Pointwise pairing integrality.** If `u` has Weyl gauge at most `1` at `g` for `j ∘ conj` and
 `v` has Weyl gauge at most `1` at `g` for `j`, then `‖j ⟪u, v⟫_ℂ‖ ≤ 1`. -/
@@ -107,6 +109,7 @@ theorem norm_map_inner_le_one_of_weylGauge {μ : InfinitePlace E → YoungDiagra
       (padicComponents p fun τ ↦ j.comp (ComplexEmbedding.conjugate (Φ.embedding τ)))
       g v.coords ≤ 1) :
     ‖j ⟪u, v⟫_ℂ‖ ≤ 1 := by
+  have : IsUltrametricDist F := .of_normedAlgebra ℚ_[p]
   have hbound := norm_dotProduct_prodGramMatrix_mulVec_le_one
     (fun τ ↦ Φ.padicComponents_inv_comp_conj p j g τ) hu hv
   have heq : j ⟪u, v⟫_ℂ =
@@ -123,6 +126,8 @@ theorem norm_map_inner_le_one_of_weylGauge {μ : InfinitePlace E → YoungDiagra
     simp only [Matrix.map_apply] at hG
     rw [hG]
   rwa [heq]
+
+variable [IsUltrametricDist F]
 
 local notation "X" => FramedHermitianSpace.standard E (Fin n)
 local notation "ρ" => Φ.schurWeightRep n
