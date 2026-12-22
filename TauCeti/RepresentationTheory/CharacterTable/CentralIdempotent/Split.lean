@@ -61,6 +61,9 @@ namespace Representation
 open TauCeti.Representation
 
 variable {k : Type*} {G : Type*} [Field k] [Group G] [Fintype G]
+
+section AlgClosedExtension
+
 variable {V : Type*} [AddCommGroup V] [Module k V] (ρ : Representation k G V)
 variable (K : Type*) [Field K] [Algebra k K]
 
@@ -110,37 +113,39 @@ theorem primitiveCentralIdempotent_mul_primitiveCentralIdempotent_of_baseChange
     primitiveCentralIdempotent_mul_primitiveCentralIdempotent]
   simp [not_nonempty_iff.2 h]
 
-omit [IsAlgClosed K] [(ρ.baseChange K).IsIrreducible] in
+end AlgClosedExtension
+
+section IsAbsolutelyIrreducible
+
+variable {V W : Type*} [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
+variable {ρ : Representation k G V} {σ : Representation k G W} [Invertible (Nat.card G : k)]
+
 open scoped Classical in
 /-- **`e_ρ` is the projector onto the component of `ρ`.** If `|G|` is invertible in `k` and `ρ`, `σ`
 are absolutely irreducible, then `e_ρ` acts on `σ` as the identity when `ρ` and `σ` are isomorphic,
 and as zero otherwise. -/
 theorem asAlgebraHom_primitiveCentralIdempotent_of_isAbsolutelyIrreducible
-    {W : Type*} [AddCommGroup W] [Module k W] {ρ : Representation k G V}
-    {σ : Representation k G W} (hρ : ρ.IsAbsolutelyIrreducible) (hσ : σ.IsAbsolutelyIrreducible) :
+    (hρ : ρ.IsAbsolutelyIrreducible) (hσ : σ.IsAbsolutelyIrreducible) :
     σ.asAlgebraHom (primitiveCentralIdempotent ρ) =
       if Nonempty (ρ.Equiv σ) then LinearMap.id else 0 := by
-  let K := AlgebraicClosure k
-  let := IsScalarTower.invertibleAlgebraCoeNat (R := k) (A := K) (Nat.card G)
+  let L := AlgebraicClosure k
+  let := IsScalarTower.invertibleAlgebraCoeNat (R := k) (A := L) (Nat.card G)
   have := hρ.finiteDimensional
   have := hσ.finiteDimensional
-  have := hρ.isIrreducible
-  have := hσ.isIrreducible
-  have := (isAbsolutelyIrreducible_baseChange_iff (K := K).mpr hρ).isIrreducible
-  have := (isAbsolutelyIrreducible_baseChange_iff (K := K).mpr hσ).isIrreducible
-  -- Over `K` this is `asAlgebraHom_primitiveCentralIdempotent`. It descends to `k`, since scalar
+  have := (isAbsolutelyIrreducible_baseChange_iff (K := L).mpr hρ).isIrreducible
+  have := (isAbsolutelyIrreducible_baseChange_iff (K := L).mpr hσ).isIrreducible
+  -- Over `L` this is `asAlgebraHom_primitiveCentralIdempotent`. It descends to `k`, since scalar
   -- extension is injective on endomorphisms and isomorphy descends by Noether–Deuring.
-  have hmap : MonoidAlgebra.mapAlgHom G (Algebra.ofId k K) (primitiveCentralIdempotent ρ) =
-      primitiveCentralIdempotent (ρ.baseChange K) := by
-    ext g
-    simp
-  have h := (asAlgebraHom_baseChange_mapAlgHom (A := K) σ (primitiveCentralIdempotent ρ)).symm
-  rw [hmap, asAlgebraHom_primitiveCentralIdempotent (ρ.baseChange K) (σ.baseChange K),
-    nonempty_equiv_baseChange_iff] at h
+  have h := asAlgebraHom_primitiveCentralIdempotent (ρ.baseChange L) (σ.baseChange L)
+  rw [← mapRingHom_primitiveCentralIdempotent, ← Algebra.toRingHom_ofId,
+    ← MonoidAlgebra.toRingHom_mapAlgHom, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    asAlgebraHom_baseChange_mapAlgHom, nonempty_equiv_baseChange_iff] at h
   refine LinearMap.ext fun v ↦
-    Module.FaithfullyFlat.tensorProduct_mk_injective (A := k) (B := K) W ?_
+    Module.FaithfullyFlat.tensorProduct_mk_injective (A := k) (B := L) W ?_
   have hv := LinearMap.congr_fun h (1 ⊗ₜ v)
   split_ifs at hv ⊢ <;> simpa using hv
+
+end IsAbsolutelyIrreducible
 
 end Representation
 

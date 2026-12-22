@@ -13,8 +13,9 @@ import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.CharacterTable.Complement
 import TauCeti.SetTheory.Cardinal.Finite
 import TauCeti.RepresentationTheory.FDRep.Basic
--- Non-public: irreducibility transports along an equivariant linear equivalence, used to move an
--- irreducible representation onto a coordinate space.
+-- Non-public: an irreducible representation is moved onto a coordinate space, and irreducibility
+-- transports along the equivalence.
+import TauCeti.RepresentationTheory.CoordinateSpace
 import TauCeti.RepresentationTheory.Irreducible
 -- Non-public: a linear character is the character of its line `Representation.ofLinearCharacter`.
 import TauCeti.RepresentationTheory.LinearCharacter.Basic
@@ -158,16 +159,8 @@ coordinate space. -/
 theorem character_mem_irreducibleCharacters {V : Type w} [AddCommGroup V] [Module k V]
     [FiniteDimensional k V] (σ : Representation k G V) [σ.IsIrreducible] :
     σ.character ∈ irreducibleCharacters k G := by
-  let e : V ≃ₗ[k] (Fin (finrank k V) → k) := (Module.finBasis k V).equivFun
-  -- the representation `σ` transported along `e`
-  let ρ : Representation k G (Fin (finrank k V) → k) :=
-    { toFun g := e.conj (σ g)
-      map_one' := by simp [Module.End.one_eq_id, LinearEquiv.conj_id]
-      map_mul' g h := by simp [Module.End.mul_eq_comp, LinearEquiv.conj_comp] }
-  have he : ∀ g v, e (σ g v) = ρ g (e v) := fun g v => by
-    simp [ρ, LinearEquiv.conj_apply_apply]
-  exact ⟨_, ρ, Representation.isIrreducible_of_linearEquiv e he ‹_›,
-    (_root_.Representation.char_iso (Representation.Equiv.mk e fun g => LinearMap.ext (he g))).symm⟩
+  obtain ⟨ρ, ⟨φ⟩⟩ := σ.exists_nonempty_equiv_pi_finrank
+  exact ⟨_, ρ, φ.isIrreducible ‹_›, (_root_.Representation.char_iso φ).symm⟩
 
 /-- **The character of a simple object of `FDRep k G` is an irreducible character**, the bundled
 form of `TauCeti.character_mem_irreducibleCharacters`. -/
@@ -231,9 +224,9 @@ instance finite_irreducibleCharacters [IsSemisimpleRing (MonoidAlgebra k G)] :
   have (χ : irreducibleCharacters k G) : IsSimpleModule (MonoidAlgebra k G) (ρ χ).asModule :=
     (_root_.Representation.irreducible_iff_isSimpleModule_asModule _).mp (hρ χ)
   -- Isomorphic simple modules have the same character.
-  refine .of_injective (fun χ ↦ simpleModuleClass (MonoidAlgebra k G) (ρ χ).asModule)
+  refine finite_of_pairwise_not_linearEquiv (R := MonoidAlgebra k G) (fun χ ↦ (ρ χ).asModule)
     fun χ ψ h ↦ Subtype.ext ?_
-  obtain ⟨φ⟩ := Representation.nonempty_equiv_iff.mpr (simpleModuleClass_eq_iff.mp h)
+  obtain ⟨φ⟩ := Representation.nonempty_equiv_iff.mpr h
   rw [← hχ, ← hχ, _root_.Representation.char_iso φ]
 
 variable [IsAlgClosed k] [Invertible (Nat.card G : k)]
