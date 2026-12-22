@@ -82,10 +82,6 @@ variable {G H B : Type*} [TopologicalSpace B] [Group G] [TopologicalSpace G]
 instance instNonempty (ρ : G →* H) (hρ : Continuous ⇑ρ) (b : B) :
     Nonempty ((extendCore P ρ hρ).Fiber b) := ⟨(1 : H)⟩
 
-/-- Each fibre of `(extendCore P ρ hρ).Fiber` carries the right-multiplication action of `H`. -/
-instance instMulActionOp (ρ : G →* H) (hρ : Continuous ⇑ρ) (b : B) :
-    MulAction Hᵐᵒᵖ ((extendCore P ρ hρ).Fiber b) := inferInstanceAs (MulAction Hᵐᵒᵖ H)
-
 /-- The extension `Extend P ρ hρ` of a principal `G`-bundle along `ρ : G →* H` is a principal
 `H`-bundle. -/
 instance instPrincipalBundle (ρ : G →* H) (hρ : Continuous ⇑ρ) :
@@ -301,7 +297,8 @@ variable (ρ : G →* H) (hρ : Continuous ρ) (φ : ∀ b, P b → Q b)
 @[simp] theorem equivOfEquivariant_inl {b : B} (p : P b) :
     equivOfEquivariant ρ hρ φ hφ b (inl ρ hρ p) = φ b p := by
   rw [inl_def, equivOfEquivariant_mk, op_one, one_smul]
-@[simp] theorem equivOfEquivariant_smul (b : B) (h' : H) (z : Extend P ρ hρ b) :
+-- Move the action through the equivalences before reducing it in stored fibre coordinates.
+@[simp↓] theorem equivOfEquivariant_smul (b : B) (h' : H) (z : Extend P ρ hρ b) :
     equivOfEquivariant ρ hρ φ hφ b (op h' • z) = op h' • equivOfEquivariant ρ hρ φ hφ b z := by
   obtain ⟨p, h, rfl⟩ := exists_mk z
   rw [smul_mk, equivOfEquivariant_mk, equivOfEquivariant_mk, op_mul, mul_smul]
@@ -431,9 +428,9 @@ variable (h : ρ₁ = ρ₂) (hρ₁ : Continuous ρ₁) (hρ₂ : Continuous ρ
     (congrEquiv h hρ₁ hρ₂ b).symm (inl ρ₂ hρ₂ p) = inl ρ₁ hρ₁ p := by subst h; rfl
 theorem congrEquiv_symm (b : B) :
     (congrEquiv (P := P) h hρ₁ hρ₂ b).symm = congrEquiv h.symm hρ₂ hρ₁ b := by subst h; rfl
-@[simp] theorem congrEquiv_smul (b : B) (x : H) (z : Extend P ρ₁ hρ₁ b) :
+@[simp↓] theorem congrEquiv_smul (b : B) (x : H) (z : Extend P ρ₁ hρ₁ b) :
     congrEquiv h hρ₁ hρ₂ b (op x • z) = op x • congrEquiv h hρ₁ hρ₂ b z := by subst h; rfl
-@[simp] theorem congrEquiv_symm_smul (b : B) (x : H) (z : Extend P ρ₂ hρ₂ b) :
+@[simp↓] theorem congrEquiv_symm_smul (b : B) (x : H) (z : Extend P ρ₂ hρ₂ b) :
     (congrEquiv h hρ₁ hρ₂ b).symm (op x • z) = op x • (congrEquiv h hρ₁ hρ₂ b).symm z := by
   subst h; rfl
 theorem trivializationAt_congrEquiv_snd (b' b : B) (z : Extend P ρ₁ hρ₁ b) :
@@ -490,7 +487,7 @@ noncomputable def idEquiv (b : B) : Extend P (MonoidHom.id G) continuous_id b �
 @[simp] theorem idEquiv_symm_apply {b : B} (p : P b) :
     (idEquiv b).symm p = inl (MonoidHom.id G) continuous_id p :=
   (idEquiv b).symm_apply_eq.2 (idEquiv_inl p).symm
-@[simp] theorem idEquiv_smul (b : B) (g : G) (z : Extend P (MonoidHom.id G) continuous_id b) :
+@[simp↓] theorem idEquiv_smul (b : B) (g : G) (z : Extend P (MonoidHom.id G) continuous_id b) :
     idEquiv b (op g • z) = op g • idEquiv b z :=
   equivOfEquivariant_smul (MonoidHom.id G) continuous_id (fun _ p ↦ p) (fun _ _ _ ↦ rfl) b g z
 theorem idEquiv_symm_smul (b : B) (g : G) (p : P b) :
@@ -584,11 +581,11 @@ noncomputable def compEquiv (b : B) :
 @[simp] theorem compEquiv_symm_inl {b : B} (p : P b) :
     (compEquiv ρ hρ σ hσ b).symm (inl (σ.comp ρ) (hσ.comp hρ) p) = inl σ hσ (inl ρ hρ p) :=
   (compEquiv ρ hρ σ hσ b).symm_apply_eq.2 (compEquiv_inl ρ hρ σ hσ p).symm
-@[simp] theorem compEquiv_smul (b : B) (k' : K) (z : Extend (Extend P ρ hρ) σ hσ b) :
+@[simp↓] theorem compEquiv_smul (b : B) (k' : K) (z : Extend (Extend P ρ hρ) σ hσ b) :
     compEquiv ρ hρ σ hσ b (op k' • z) = op k' • compEquiv ρ hρ σ hσ b z := by
   obtain ⟨u, k, rfl⟩ := exists_mk z; obtain ⟨p, h, rfl⟩ := exists_mk u
   rw [smul_mk, compEquiv_mk, compEquiv_mk, smul_mk, mul_assoc]
-@[simp] theorem compEquiv_symm_smul (b : B) (k' : K) (z : Extend P (σ.comp ρ) (hσ.comp hρ) b) :
+@[simp↓] theorem compEquiv_symm_smul (b : B) (k' : K) (z : Extend P (σ.comp ρ) (hσ.comp hρ) b) :
     (compEquiv ρ hρ σ hσ b).symm (op k' • z) = op k' • (compEquiv ρ hρ σ hσ b).symm z :=
   (compEquiv ρ hρ σ hσ b).symm_apply_eq.2 <| by rw [compEquiv_smul, Equiv.apply_symm_apply]
 theorem trivializationAt_compEquiv_snd {b' b : B} (hb : b ∈ (trivializationAt G P b').baseSet)
@@ -683,7 +680,7 @@ noncomputable def pullbackEquiv (x : B') :
 @[simp] theorem pullbackEquiv_symm_inl (x : B') (p : P (f x)) :
     (pullbackEquiv f ρ hρ x).symm (inl (P := P) ρ hρ p) = inl (P := (f : B' → B) *ᵖ P) ρ hρ p :=
   pullbackEquiv_symm_mk f ρ hρ x p 1
-@[simp] theorem pullbackEquiv_smul (x : B') (h' : H) (z : Extend ((f : B' → B) *ᵖ P) ρ hρ x) :
+@[simp↓] theorem pullbackEquiv_smul (x : B') (h' : H) (z : Extend ((f : B' → B) *ᵖ P) ρ hρ x) :
     pullbackEquiv f ρ hρ x (op h' • z) = op h' • pullbackEquiv f ρ hρ x z := by
   obtain ⟨p, h, rfl⟩ := exists_mk z
   rw [Pullback.smul_eq, smul_mk (P := (f : B' → B) *ᵖ P)]

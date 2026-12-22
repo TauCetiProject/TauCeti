@@ -261,11 +261,15 @@ theorem congrDiffeomorph_symm_mk {b : B} (p : P b) (x : H) :
 @[simp] theorem congrDiffeomorph_op_smul (a : H) (x : ManifoldTotalSpace H (Extend P ρ₁ hρ₁)) :
     congrDiffeomorph (n := n) (IB := IB) (IH := IH) h hρ₁ hρ₂ (op a • x) =
       op a • congrDiffeomorph (n := n) (IB := IB) (IH := IH) h hρ₁ hρ₂ x := by
-  obtain ⟨z, rfl⟩ := (homeomorph H _).surjective x; simp [congrHomeomorph_apply]
+  obtain ⟨z, rfl⟩ := (homeomorph H _).surjective x
+  simp only [smul_homeomorph, congrDiffeomorph_apply]
+  exact congrArg (homeomorph H _) (congrHomeomorph_smul h hρ₁ hρ₂ a z)
 @[simp] theorem congrDiffeomorph_symm_op_smul (a : H) (x : ManifoldTotalSpace H (Extend P ρ₂ hρ₂)) :
     (congrDiffeomorph (n := n) (IB := IB) (IH := IH) h hρ₁ hρ₂).symm (op a • x) =
       op a • (congrDiffeomorph (n := n) (IB := IB) (IH := IH) h hρ₁ hρ₂).symm x := by
-  obtain ⟨z, rfl⟩ := (homeomorph H _).surjective x; simp [congrHomeomorph_symm_apply]
+  obtain ⟨z, rfl⟩ := (homeomorph H _).surjective x
+  simp only [smul_homeomorph, congrDiffeomorph_symm_apply]
+  exact congrArg (homeomorph H _) (congrHomeomorph_symm_smul h hρ₁ hρ₂ a z)
 end Congr
 
 section Id
@@ -305,11 +309,15 @@ theorem idDiffeomorph_mk {b : B} (p : P b) (g : G) :
     (x : ManifoldTotalSpace G (Extend P (MonoidHom.id G) continuous_id)) :
     idDiffeomorph (n := n) (IB := IB) (IG := IG) (op g • x) =
       op g • idDiffeomorph (n := n) (IB := IB) (IG := IG) x := by
-  obtain ⟨z, rfl⟩ := (homeomorph G _).surjective x; simp [idHomeomorph_apply]
+  obtain ⟨z, rfl⟩ := (homeomorph G _).surjective x
+  simp only [smul_homeomorph, idDiffeomorph_apply]
+  exact congrArg (homeomorph G _) (idHomeomorph_smul g z)
 @[simp] theorem idDiffeomorph_symm_op_smul (g : G) (x : ManifoldTotalSpace G P) :
     (idDiffeomorph (n := n) (IB := IB) (IG := IG)).symm (op g • x) =
       op g • (idDiffeomorph (n := n) (IB := IB) (IG := IG)).symm x := by
-  obtain ⟨z, rfl⟩ := (homeomorph G P).surjective x; simp [idHomeomorph_symm_apply]
+  obtain ⟨z, rfl⟩ := (homeomorph G P).surjective x
+  simp only [smul_homeomorph, idDiffeomorph_symm_apply]
+  exact congrArg (homeomorph G _) (idHomeomorph_symm_smul g z)
 end Id
 
 section Comp
@@ -356,12 +364,16 @@ theorem compDiffeomorph_symm_mk {b : B} (p : P b) (k : K) :
     (x : ManifoldTotalSpace K (Extend (Extend P ρ hρ) σ hσ)) :
     compDiffeomorph (n := n) (IB := IB) (IK := IK) ρ hρ σ hσ (op k • x) =
       op k • compDiffeomorph (n := n) (IB := IB) (IK := IK) ρ hρ σ hσ x := by
-  obtain ⟨z, rfl⟩ := (homeomorph K _).surjective x; simp [compHomeomorph_apply]
+  obtain ⟨z, rfl⟩ := (homeomorph K _).surjective x
+  simp only [smul_homeomorph, compDiffeomorph_apply]
+  exact congrArg (homeomorph K _) (compHomeomorph_smul ρ hρ σ hσ k z)
 @[simp] theorem compDiffeomorph_symm_op_smul (k : K)
     (x : ManifoldTotalSpace K (Extend P (σ.comp ρ) (hσ.comp hρ))) :
     (compDiffeomorph (n := n) (IB := IB) (IK := IK) ρ hρ σ hσ).symm (op k • x) =
       op k • (compDiffeomorph (n := n) (IB := IB) (IK := IK) ρ hρ σ hσ).symm x := by
-  obtain ⟨z, rfl⟩ := (homeomorph K _).surjective x; simp [compHomeomorph_symm_apply]
+  obtain ⟨z, rfl⟩ := (homeomorph K _).surjective x
+  simp only [smul_homeomorph, compDiffeomorph_symm_apply]
+  exact congrArg (homeomorph K _) (compHomeomorph_symm_smul ρ hρ σ hσ k z)
 end Comp
 
 section Associated
@@ -495,11 +507,15 @@ theorem pullbackDiffeomorph_symm_mk (x : B') (p : P (f x)) (h : H) :
     (x : ManifoldTotalSpace H (Extend ((f : B' → B) *ᵖ P) ρ hρ)) :
     pullbackDiffeomorph (n := n) (IB' := IB') (IH := IH) f ρ hρ (op h' • x) =
       op h' • pullbackDiffeomorph (n := n) (IB' := IB') (IH := IH) f ρ hρ x := by
-  obtain ⟨z, rfl⟩ := (homeomorph H _).surjective x; simp [pullbackHomeomorph_apply]
+  obtain ⟨z, rfl⟩ := (homeomorph H _).surjective x
+  simp only [smul_homeomorph, pullbackDiffeomorph_apply]
+  exact congrArg (homeomorph H _) (pullbackHomeomorph_smul f ρ hρ h' z)
 @[simp] theorem pullbackDiffeomorph_symm_op_smul (h' : H)
     (x : ManifoldTotalSpace H ((f : B' → B) *ᵖ (Extend P ρ hρ))) :
     (pullbackDiffeomorph (n := n) (IB' := IB') (IH := IH) f ρ hρ).symm (op h' • x) =
       op h' • (pullbackDiffeomorph (n := n) (IB' := IB') (IH := IH) f ρ hρ).symm x := by
-  obtain ⟨z, rfl⟩ := (homeomorph H _).surjective x; simp [pullbackHomeomorph_symm_apply]
+  obtain ⟨z, rfl⟩ := (homeomorph H _).surjective x
+  simp only [smul_homeomorph, pullbackDiffeomorph_symm_apply]
+  exact congrArg (homeomorph H _) (pullbackHomeomorph_symm_smul f ρ hρ h' z)
 end Pullback
 end TauCeti.PrincipalBundle.Extend

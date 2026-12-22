@@ -41,13 +41,7 @@ variable {G H B F : Type*} [TopologicalSpace B] [Group G] [TopologicalSpace G]
 
 section Principal
 
-variable [MulAction G H] [ContinuousSMul G H]
-
-/-- The fibres of `AssociatedBundle G P H` carry the right multiplication action of `H`. -/
-instance instMulActionOp (b : B) : MulAction Hᵐᵒᵖ (AssociatedBundle G P H b) :=
-  inferInstanceAs (MulAction Hᵐᵒᵖ H)
-
-variable [SMulCommClass G Hᵐᵒᵖ H]
+variable [MulAction G H] [ContinuousSMul G H] [SMulCommClass G Hᵐᵒᵖ H]
 
 /-- Right multiplication by `h'` on `AssociatedBundle G P H` acts by right multiplication on the
 `H`-coordinate: `[p, h] • h' = [p, h * h']`. -/
@@ -58,11 +52,10 @@ variable [SMulCommClass G Hᵐᵒᵖ H]
 
 /-- **An associated bundle with a group fibre is principal** whenever the left action of `G` on `H`
 commutes with right multiplication on `H`. -/
-instance instPrincipalBundle : PrincipalBundle H (AssociatedBundle G P H) :=
-  Eq.ndrec (motive := fun Z : FiberBundleCore B B H ↦
-      @PrincipalBundle H B _ _ _ Z.Fiber _ _ _ fun _ ↦ inferInstanceAs (MulAction Hᵐᵒᵖ H))
-    (principalBundle_fiberBundleCoreOfGroupCocycle _ _ _ _ _ _ _)
-    (associatedBundleCore_def G P H).symm
+instance instPrincipalBundle : PrincipalBundle H (AssociatedBundle G P H) := by
+  change PrincipalBundle H (associatedBundleCore G P H).Fiber
+  rw [associatedBundleCore_def]
+  infer_instance
 
 /-- The principal `H`-division from `[p, h₁]` to `[q, h₂]` is `h₁⁻¹ * (division G p q • h₂)`. -/
 theorem division_mk {b : B} (p q : P b) (h₁ h₂ : H) :
