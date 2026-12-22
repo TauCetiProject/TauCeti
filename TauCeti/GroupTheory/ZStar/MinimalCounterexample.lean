@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.ZStar.Isolated
+import TauCeti.Algebra.Group.Subgroup.Finite
 import TauCeti.GroupTheory.Abelianization.Exponent
+import TauCeti.GroupTheory.Coset.Card
 
 /-!
 # Minimal counterexamples to the Z* theorem
@@ -80,11 +82,8 @@ theorem IsIsolatedInvolution.mem_zStar_of_forall_not_isMinimalZStarCounterexampl
   induction hn : Nat.card G using Nat.strong_induction_on generalizing G with
   | _ n ih =>
     by_contra ht
-    refine hmin G t ⟨h, ht, fun K hK s hs ↦ ih _ ?_ hs rfl, fun N _ hN s hs ↦ ih _ ?_ hs rfl⟩
-    · rw [← hn, ← card_top (G := G)]
-      exact card_lt_of_lt (lt_top_iff_ne_top.mpr hK)
-    · rw [← hn, card_eq_card_quotient_mul_card_subgroup N]
-      exact lt_mul_of_one_lt_right Nat.card_pos ((one_lt_card_iff_ne_bot N).mpr hN)
+    exact hmin G t ⟨h, ht, fun K hK s hs ↦ ih _ (hn ▸ K.card_lt_card_of_ne_top hK) hs rfl,
+      fun N _ hN s hs ↦ ih _ (hn ▸ N.card_quotient_lt_card_of_ne_bot hN) hs rfl⟩
 
 namespace IsMinimalZStarCounterexample
 

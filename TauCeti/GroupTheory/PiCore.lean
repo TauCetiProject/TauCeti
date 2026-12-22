@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Complement
 public import Mathlib.GroupTheory.Sylow
 public import Mathlib.Order.SupClosed
 import Mathlib.GroupTheory.SchurZassenhaus
+import TauCeti.Algebra.Group.Subgroup.Normalizer
 
 /-!
 # `π`-groups and the `π`-core of a group
@@ -45,6 +46,8 @@ the Fitting subgroup and the local analysis of the odd order theorem.
   Sylow `p`-subgroups of `G`.
 * `Subgroup.IsComplement'.piCore_compl_singleton_eq`: for finite `G`, a normal complement of a
   Sylow `p`-subgroup is `O_{p'}(G)`.
+* `TauCeti.eq_top_of_le_center_of_piCore_eq_bot`: in a finite group with trivial `π`-core, a
+  central subgroup of `π`-number index is the whole group.
 * `TauCeti.map_piCore_of_ker_le_center`: for finite `G`, a surjective homomorphism with central
   kernel maps `O_π(G)` onto `O_π` of its target.
 
@@ -330,7 +333,7 @@ theorem _root_.Subgroup.IsComplement'.piCore_compl_singleton_eq {p : ℕ} [Fact 
 
 /-- In a finite group with trivial `π`-core, a central subgroup whose index is a `π`-number is the
 whole group. -/
-private theorem eq_top_of_le_center_of_piCore_eq_bot {L : Subgroup G}
+theorem eq_top_of_le_center_of_piCore_eq_bot {L : Subgroup G}
     (hLc : L ≤ Subgroup.center G) (hG : piCore π G = ⊥)
     (hidx : ∀ q, q.Prime → q ∣ L.index → q ∈ π) : L = ⊤ := by
   have hLn : L.Normal := Subgroup.normal_of_le_center hLc
@@ -349,9 +352,8 @@ private theorem eq_top_of_le_center_of_piCore_eq_bot {L : Subgroup G}
   -- `π`-group of order `[G : L]`, so it is trivial and `L` is everything.
   obtain ⟨C, hC⟩ := Subgroup.exists_right_complement'_of_coprime
     (Nat.coprime_of_dvd fun q hq h₁ h₂ ↦ hcard q hq h₁ (hidx q hq h₂))
-  have hCn : C.Normal := by
-    rw [← Subgroup.normalizer_eq_top_iff, ← top_le_iff, ← hC.sup_eq_top]
-    exact sup_le (hLc.trans (Subgroup.center_le_normalizer _)) Subgroup.le_normalizer
+  have hCn : C.Normal := Subgroup.normal_of_le_normalizer_of_sup_eq_top
+    (hLc.trans (Subgroup.center_le_normalizer _)) hC.symm.sup_eq_top
   have hCbot : C = ⊥ := by
     rw [← le_bot_iff, ← hG]
     exact le_piCore fun q hq hqC ↦ hidx q hq (by rwa [hC.symm.index_eq_card])
