@@ -44,6 +44,9 @@ homeomorphisms, and the general results below give both their basic theory.
   `P`, and so does the morphism itself when its target is locally stably sheafy.
 * `TauCeti.AdicSpace.universallyTopologically.of_isPullback`: stability under base change along
   adic morphisms from locally stably sheafy spaces.
+* `TauCeti.AdicSpace.universallyTopologically.mono`,
+  `TauCeti.AdicSpace.universallyTopologically_and_iff`: `universallyTopologically P` is monotone in
+  `P` and turns conjunctions of properties into conjunctions.
 * `TauCeti.AdicSpace.universallyTopologically.of_isIso`,
   `TauCeti.AdicSpace.universallyTopologically.comp`: if `P` holds for homeomorphisms, isomorphisms
   qualify, and if `P` is stable under composition, so is `universallyTopologically P`.
@@ -173,6 +176,30 @@ theorem universallyTopologically.of_isPullback {X' Y' : AdicSpace.{u}} {p : X' �
   ⟨hf.1.of_isPullback hs hg hY', fun _ _ _ _ _ hs' hh hY'' ↦
     hf.hom_base_of_isPullback (hs'.paste_horiz hs)
       (MorphismProperty.comp_mem _ _ _ hh hg) hY''⟩
+
+/-- **Monotonicity in `P`** (the adic counterpart of Mathlib's `MorphismProperty.universally_mono`):
+if every continuous map satisfying `P` satisfies `Q`, then every morphism satisfying
+`universallyTopologically P` satisfies `universallyTopologically Q`. Only continuous maps need to
+be considered, since the underlying maps of morphisms of adic spaces are continuous. -/
+theorem universallyTopologically.mono
+    {Q : ∀ {α β : Type u} [TopologicalSpace α] [TopologicalSpace β], (α → β) → Prop}
+    (h : ∀ {α β : Type u} [TopologicalSpace α] [TopologicalSpace β] {e : α → β},
+      Continuous e → P e → Q e)
+    {f : X ⟶ Y} (hf : universallyTopologically P f) : universallyTopologically Q f :=
+  ⟨hf.1, fun _ _ _ q _ hs hg hY' ↦
+    h q.hom.base.hom.continuous (hf.hom_base_of_isPullback hs hg hY')⟩
+
+/-- **Conjunctions** (the adic counterpart of Mathlib's `MorphismProperty.universally_inf`): `f`
+satisfies `universallyTopologically` for the conjunction of `P` and `Q` exactly when it satisfies
+both `universallyTopologically P` and `universallyTopologically Q`. -/
+theorem universallyTopologically_and_iff
+    {Q : ∀ {α β : Type u} [TopologicalSpace α] [TopologicalSpace β], (α → β) → Prop}
+    (f : X ⟶ Y) :
+    universallyTopologically (fun e ↦ P e ∧ Q e) f ↔
+      universallyTopologically P f ∧ universallyTopologically Q f :=
+  ⟨fun hf ↦ ⟨hf.mono fun _ h ↦ h.1, hf.mono fun _ h ↦ h.2⟩, fun ⟨hP, hQ⟩ ↦
+    ⟨hP.1, fun _ _ _ _ _ hs hg hY' ↦
+      ⟨hP.hom_base_of_isPullback hs hg hY', hQ.hom_base_of_isPullback hs hg hY'⟩⟩⟩
 
 /-- **Isomorphisms qualify**: if `P` holds for homeomorphisms, every isomorphism `f : X ⟶ Y` of
 adic spaces satisfies `universallyTopologically P`. -/

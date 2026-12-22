@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.UniversallyTopologically
+public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Universally.Topologically
 
 /-!
 # Universally closed morphisms of adic spaces
@@ -37,6 +37,8 @@ nonarchimedean field is closed, its target being a point, but it is not universa
 
 ## Main results
 
+* `TauCeti.AdicSpace.universallyClosed_iff_universallyTopologically`: universal closedness is
+  `TauCeti.AdicSpace.universallyTopologically` for closed maps.
 * `TauCeti.AdicSpace.universallyClosed_iff_forall_isPullback`: the defining condition, on all
   pullback squares.
 * `TauCeti.AdicSpace.universallyClosed_iff`: the defining condition, read on the chosen fibre
@@ -84,6 +86,12 @@ The type is `MorphismProperty AdicSpace` written out, so that `UniversallyClosed
 proposition-valued and its namespace hosts the dot-notation API below. -/
 def UniversallyClosed : ∀ ⦃X Y : AdicSpace.{u}⦄, (X ⟶ Y) → Prop :=
   universallyTopologically @IsClosedMap
+
+/-- `TauCeti.AdicSpace.UniversallyClosed` is `TauCeti.AdicSpace.universallyTopologically` for
+closed maps, so the general results on `universallyTopologically` apply to it. -/
+theorem universallyClosed_iff_universallyTopologically (f : X ⟶ Y) :
+    UniversallyClosed f ↔ universallyTopologically @IsClosedMap f :=
+  Iff.rfl
 
 /-- **Unfolding lemma for `TauCeti.AdicSpace.UniversallyClosed`**: `f` is universally closed
 exactly when it is locally of weakly finite type and, in every pullback square

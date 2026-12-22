@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.UniversallyClosed
+public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Universally.Closed
 
 /-!
 # Universal homeomorphisms of adic spaces
@@ -40,10 +40,11 @@ has `[L : K]` points over one.
 
 A map is a homeomorphism exactly when it is continuous, closed and bijective, and the underlying
 maps of morphisms of adic spaces are continuous. So a universal homeomorphism is the same as a
-universally closed morphism all of whose tested base changes are bijective
-(`TauCeti.AdicSpace.isUniversalHomeomorphism_iff_universallyClosed_and_forall_bijective`), the
-analogue for adic spaces of the description of universal homeomorphisms of schemes as the
-universally closed, universally injective, surjective morphisms.
+universally closed morphism all of whose tested base changes are bijective, that is, one that
+also satisfies `TauCeti.AdicSpace.universallyTopologically` for bijective maps, by
+`isUniversalHomeomorphism_iff_universallyClosed_and_universallyTopologically_bijective`
+in `TauCeti.AdicSpace`. This is the analogue for adic spaces of the description of universal
+homeomorphisms of schemes as the universally closed, universally injective, surjective morphisms.
 
 ## Main definitions
 
@@ -51,6 +52,8 @@ universally closed, universally injective, surjective morphisms.
 
 ## Main results
 
+* `TauCeti.AdicSpace.isUniversalHomeomorphism_iff_universallyTopologically`: universal
+  homeomorphisms are `TauCeti.AdicSpace.universallyTopologically` for homeomorphisms.
 * `TauCeti.AdicSpace.isUniversalHomeomorphism_iff_forall_isPullback`,
   `TauCeti.AdicSpace.isUniversalHomeomorphism_iff`: the defining condition, on all pullback
   squares and on the chosen fibre products `pullback f g`.
@@ -60,7 +63,7 @@ universally closed, universally injective, surjective morphisms.
 * `TauCeti.AdicSpace.IsUniversalHomeomorphism.isHomeomorph`: a universal homeomorphism into a
   locally stably sheafy adic space is a homeomorphism of underlying spaces.
 * `TauCeti.AdicSpace.IsUniversalHomeomorphism.universallyClosed` and
-  `TauCeti.AdicSpace.isUniversalHomeomorphism_iff_universallyClosed_and_forall_bijective`:
+  `isUniversalHomeomorphism_iff_universallyClosed_and_universallyTopologically_bijective`:
   universal homeomorphisms are the universally closed morphisms whose tested base changes are
   bijective.
 * `TauCeti.AdicSpace.IsUniversalHomeomorphism.of_isPullback`: universal homeomorphisms are stable
@@ -103,6 +106,12 @@ universally closed morphisms (`TauCeti.AdicSpace.UniversallyClosed`). The type i
 its namespace hosts the dot-notation API below. -/
 def IsUniversalHomeomorphism : ∀ ⦃X Y : AdicSpace.{u}⦄, (X ⟶ Y) → Prop :=
   universallyTopologically @IsHomeomorph
+
+/-- `TauCeti.AdicSpace.IsUniversalHomeomorphism` is `TauCeti.AdicSpace.universallyTopologically`
+for homeomorphisms, so the general results on `universallyTopologically` apply to it. -/
+theorem isUniversalHomeomorphism_iff_universallyTopologically (f : X ⟶ Y) :
+    IsUniversalHomeomorphism f ↔ universallyTopologically @IsHomeomorph f :=
+  Iff.rfl
 
 /-- **Unfolding lemma for `TauCeti.AdicSpace.IsUniversalHomeomorphism`**: `f` is a universal
 homeomorphism exactly when it is locally of weakly finite type and, in every pullback square
@@ -178,27 +187,26 @@ theorem IsUniversalHomeomorphism.isHomeomorph {f : X ⟶ Y} (hf : IsUniversalHom
 /-- **A universal homeomorphism is universally closed**: homeomorphisms are closed maps. -/
 theorem IsUniversalHomeomorphism.universallyClosed {f : X ⟶ Y}
     (hf : IsUniversalHomeomorphism f) : UniversallyClosed f :=
-  (universallyClosed_iff_forall_isPullback f).mpr ⟨hf.locallyOfWeaklyFiniteType,
-    fun _ _ _ _ _ hs hg hY' ↦ (hf.isHomeomorph_of_isPullback hs hg hY').isClosedMap⟩
+  (universallyClosed_iff_universallyTopologically f).mpr
+    (universallyTopologically.mono (fun _ h ↦ h.isClosedMap) hf)
 
 /-- **Universal homeomorphisms are the universally closed, universally bijective morphisms**:
-`f` is a universal homeomorphism exactly when it is universally closed and, in every pullback
-square `IsPullback p q f g` with `g : Y' ⟶ Y` adic and `Y'` locally stably sheafy, the base
-change `q : X' ⟶ Y'` is bijective on underlying points. This is the analogue of the description
-of universal homeomorphisms of schemes as the universally closed, universally injective,
-surjective morphisms. -/
-theorem isUniversalHomeomorphism_iff_universallyClosed_and_forall_bijective (f : X ⟶ Y) :
-    IsUniversalHomeomorphism f ↔ UniversallyClosed f ∧
-      ∀ ⦃X' Y' : AdicSpace.{u}⦄ (p : X' ⟶ X) (q : X' ⟶ Y') (g : Y' ⟶ Y),
-        IsPullback p q f g → IsAdic g → Y'.IsLocallyStablySheafy →
-          Function.Bijective q.hom.base := by
-  refine ⟨fun hf ↦ ⟨hf.universallyClosed, fun _ _ _ _ _ hs hg hY' ↦
-    (hf.isHomeomorph_of_isPullback hs hg hY').bijective⟩,
-    fun ⟨hf, h⟩ ↦ (isUniversalHomeomorphism_iff_forall_isPullback f).mpr
-      ⟨hf.locallyOfWeaklyFiniteType, fun _ _ p q g hs hg hY' ↦ ?_⟩⟩
-  -- a continuous closed bijection is a homeomorphism
-  exact isHomeomorph_iff_continuous_isClosedMap_bijective.mpr
-    ⟨q.hom.base.hom.continuous, hf.isClosedMap_of_isPullback hs hg hY', h p q g hs hg hY'⟩
+`f` is a universal homeomorphism exactly when it is universally closed and satisfies
+`TauCeti.AdicSpace.universallyTopologically` for bijective maps, that is, in every pullback square
+`IsPullback p q f g` with `g : Y' ⟶ Y` adic and `Y'` locally stably sheafy, the base change
+`q : X' ⟶ Y'` is bijective on underlying points. This is the analogue of the description of
+universal homeomorphisms of schemes as the universally closed, universally injective, surjective
+morphisms. -/
+theorem isUniversalHomeomorphism_iff_universallyClosed_and_universallyTopologically_bijective
+    (f : X ⟶ Y) :
+    IsUniversalHomeomorphism f ↔
+      UniversallyClosed f ∧ universallyTopologically (fun e ↦ Function.Bijective e) f := by
+  -- a continuous map is a homeomorphism exactly when it is closed and bijective
+  have h : IsUniversalHomeomorphism f ↔
+      universallyTopologically (fun e ↦ IsClosedMap e ∧ Function.Bijective e) f :=
+    ⟨.mono fun _ h ↦ ⟨h.isClosedMap, h.bijective⟩,
+      .mono fun hc h ↦ isHomeomorph_iff_continuous_isClosedMap_bijective.mpr ⟨hc, h⟩⟩
+  rw [h, universallyTopologically_and_iff, universallyClosed_iff_universallyTopologically]
 
 /-- **Base-change stability of universal homeomorphisms**: in a pullback square
 `IsPullback p q f g` with `f` a universal homeomorphism, `g : Y' ⟶ Y` adic and `Y'` locally
