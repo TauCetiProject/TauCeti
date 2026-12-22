@@ -14,10 +14,12 @@ import TauCeti.NumberTheory.Bernoulli.Polynomials
 # Euler polynomials through Bernoulli polynomials
 
 For even `m ≠ 0` the Euler polynomials are alternating sums of Bernoulli polynomials,
-`Eₙ(mx) = -2mⁿ/(n+1) ∑_{k<m} (-1)^k B_{n+1}(x + k/m)`. Both sides solve the Euler difference
-equation `p(x + 1) + p(x) = 2xⁿ` after the substitution `x ↦ x/m`: the alternating sum telescopes,
-and the Bernoulli difference equation `B_{n+1}(1 + y) - B_{n+1}(y) = (n+1) yⁿ` evaluates what is
-left. The equation determines `Eₙ` (`Polynomial.eq_euler_of_comp_X_add_one_add`). The case `m = 2`
+`Eₙ(mx) = -2mⁿ/(n+1) ∑_{k<m} (-1)^k B_{n+1}(x + k/m)`. The right side `q` satisfies the
+rescaled Euler difference equation `q(x + 1/m) + q(x) = 2(mx)ⁿ`: the alternating sum telescopes
+(`Polynomial.sum_range_neg_one_pow_mul_comp_X_add_C_mul_comp_X_add_C_add`), and the Bernoulli
+difference equation `B_{n+1}(1 + y) - B_{n+1}(y) = (n+1) yⁿ` evaluates what is left. This
+rescaled equation determines `Eₙ(mx)`
+(`Polynomial.eq_euler_comp_C_mul_X_of_comp_X_add_C_inv_add`). The case `m = 2`
 gives `Eₙ(x) = 2^{n+1}/(n+1) (B_{n+1}((x+1)/2) - B_{n+1}(x/2))`, and its value at `0`, with the
 midpoint value of the Bernoulli polynomials, gives `Eₙ(0)` through the Bernoulli number
 `B_{n+1}` (with `B₁ = -1/2`). All three identities hold for every `n ≥ 0`.
