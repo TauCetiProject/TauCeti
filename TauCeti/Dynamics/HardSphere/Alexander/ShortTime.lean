@@ -26,14 +26,14 @@ for all times.
 ## Main results
 
 * `TauCeti.HardSphere.eq_of_dist_le_of_mem_shortTimeSet`: in a configuration of `S_{δ,R}` a particle
-  has at most one near partner, so the near pairs form a matching. In particular the contact pairs
-  do (`TauCeti.HardSphere.isContactMatching_of_mem_shortTimeSet`).
+  has at most one near partner, so the near pairs form a matching. In particular, for `0 ≤ R δ`, the
+  contact pairs do (`TauCeti.HardSphere.isContactMatching_of_mem_shortTimeSet`).
 * `TauCeti.HardSphere.measurableSet_shortTimeSet`: `S_{δ,R}` is a Borel set.
-* `TauCeti.HardSphere.volume_sdiff_shortTimeSet_le`: the configurations with positions in `K` and
-  velocities in the ball of radius `R` that are not in `S_{δ,R}` have volume at most
-  `N³ μ_X(K)^(N - 2) (ω_d ((ε + 2 R δ)^d - ε^d))² vol(B^(dN)_R)`, the bound of the near-triple
-  estimate: the other excluded configurations are null. The bound is of order `δ²`, so the error of
-  the `t / δ` steps up to a time `t` tends to `0` with `δ`.
+* `TauCeti.HardSphere.volume_sdiff_shortTimeSet_le`: the weakly separated configurations with
+  positions in `K` and velocities in the ball of radius `R` that are not in `S_{δ,R}` have volume
+  at most `N³ μ_X(K)^(N - 2) (ω_d ((ε + 2 R δ)^d - ε^d))² vol(B^(dN)_R)`, the bound of the
+  near-triple estimate: the other excluded configurations are null. The bound is of order `δ²`, so
+  the error of the `t / δ` steps up to a time `t` tends to `0` with `δ`.
 
 ## References
 
@@ -88,7 +88,7 @@ theorem eq_of_dist_le_of_mem_shortTimeSet (hZ : Z ∈ shortTimeSet (X := X) d ε
     (hk : dist (Z i).1 (Z k).1 ≤ ε + 2 * R * δ) : j = k :=
   by_contra fun hjk ↦ (hZ.2.2.1 i j k hij hik hjk hj).not_ge hk
 
-/-- The contact pairs of a configuration of `S_{δ,R}` form a matching. -/
+/-- For `0 ≤ R δ`, the contact pairs of a configuration of `S_{δ,R}` form a matching. -/
 theorem isContactMatching_of_mem_shortTimeSet (hRδ : 0 ≤ R * δ)
     (hZ : Z ∈ shortTimeSet (X := X) d ε δ R N) : IsContactMatching ε Z := by
   have hnear {i j : Fin N} (h : s(i, j) ∈ contactPairs ε Z) :

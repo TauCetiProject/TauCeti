@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HardSphere.PositionSpace
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import TauCeti.Dynamics.HardSphere.PositionSpace.Measure
 import TauCeti.MeasureTheory.Constructions.Pi
 
@@ -16,10 +15,9 @@ import TauCeti.MeasureTheory.Constructions.Pi
 In a flat position space `X` with injectivity radius `ρ`, the relative state of two particles `i`
 and `j` at distance less than `ρ` is the pair `(ℓ(x_i − x_j), v_i − v_j)` of vectors of
 `E = ℝᵈ`, with `ℓ` the short lift. The configurations of `N` particles whose relative state
-satisfies a Borel condition form a Borel set
-(`TauCeti.HardSphere.measurableSet_relativeState_mem`), and this set is null if the condition holds
-only on a null set of `E × E` (`TauCeti.HardSphere.volume_relativeState_mem_eq_zero`). This carries
-statements on the Euclidean two-body problem to pairs of particles on a torus.
+satisfies a condition holding only on a null set of `E × E` form a null set
+(`TauCeti.HardSphere.volume_relativeState_mem_eq_zero`). This carries statements on the Euclidean
+two-body problem to pairs of particles on a torus.
 -/
 
 public section
@@ -60,13 +58,8 @@ private theorem relativeSet_eq_image (P : Set (E[d] × E[d])) :
 private theorem measurableSet_relativeSet {P : Set (E[d] × E[d])} (hP : MeasurableSet P) :
     MeasurableSet (relativeSet X P) := by
   have := secondCountableTopology_of_cover (d := d) (X := X)
-  rw [relativeSet_eq_image]
-  refine (hP.inter (Metric.isOpen_eball.measurableSet.prod .univ)).image_of_continuousOn_injOn
-    (lipschitzWith_cover.continuous.prodMap continuous_id).continuousOn ?_
-  rintro ⟨a, u⟩ ha ⟨a', u'⟩ ha' h
-  obtain ⟨h₁, h₂⟩ := Prod.ext_iff.1 h
-  have hsub := (eball_zero_eq d X).subset
-  exact Prod.ext (injOn_cover (hsub ha.2.1) (hsub ha'.2.1) h₁) h₂
+  exact (measurableSet_lt (f := fun r : X × E[d] ↦ ‖r.1‖ₑ) (by fun_prop) measurable_const).inter
+    (hP.preimage (f := fun r : X × E[d] ↦ (shortLift r.1, r.2)) (by fun_prop))
 
 private theorem volume_relativeSet_eq_zero {P : Set (E[d] × E[d])} (hP : MeasurableSet P)
     (h₀ : volume P = 0) : volume (relativeSet X P) = 0 := by
@@ -91,17 +84,6 @@ private theorem volume_relativeSet_eq_zero {P : Set (E[d] × E[d])} (hP : Measur
   rw [himage, volume_image_cover _ (hmeas.inter Metric.isOpen_eball.measurableSet)
     (inter_subset_right.trans (eball_zero_eq d X).subset)]
   exact measure_mono_null inter_subset_left hv
-
-/-- **A Borel condition on the relative state of a pair is Borel**: the configurations in which `i`
-and `j` are at distance less than the injectivity radius and their relative state lies in a Borel
-set `P` form a Borel set. -/
-theorem measurableSet_relativeState_mem {P : Set (E[d] × E[d])} (hP : MeasurableSet P)
-    (i j : Fin N) :
-    MeasurableSet {Z : Fin N → X × E[d] | ‖(Z i).1 - (Z j).1‖ₑ < radius d X ∧
-      (shortLift ((Z i).1 - (Z j).1), (Z i).2 - (Z j).2) ∈ P} := by
-  have := secondCountableTopology_of_cover (d := d) (X := X)
-  exact (measurableSet_relativeSet (X := X) hP).preimage
-    (f := fun Z : Fin N → X × E[d] ↦ Z i - Z j) (by fun_prop)
 
 /-- **A null condition on the relative state of a pair is null**: for two particles `i ≠ j`, the
 configurations in which they are at distance less than the injectivity radius and their relative
