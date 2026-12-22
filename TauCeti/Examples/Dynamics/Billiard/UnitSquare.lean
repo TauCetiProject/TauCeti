@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Billiard.PhaseSpace
+public import TauCeti.Dynamics.Billiard.PolygonalTable.InteriorAngle
 public import TauCeti.Dynamics.Billiard.PolygonalTable.Trajectory
 public import TauCeti.Analysis.Complex.Rectangle
 import TauCeti.Analysis.Complex.PlaneSeparation.Convex
@@ -23,6 +24,10 @@ is the frontier of the closed unit square `[0, 1] × [0, 1]`
 (`TauCeti.Examples.UnitSquare.carrier_unitSquareTable`), `n = 4` vertices and `h = 0` holes
 (`TauCeti.Examples.UnitSquare.ncard_vertexSet_unitSquareTable`,
 `TauCeti.Examples.UnitSquare.numHoles_unitSquareTable`).
+
+Its four interior angles are `π / 2`
+(`TauCeti.Examples.UnitSquare.interiorAngle_unitSquareTable`), and their sum is
+`2 * π = (n - 2) * π` (`TauCeti.Examples.UnitSquare.sum_interiorAngle_unitSquareTable`).
 
 The Liouville probability measure `μ_P` of its phase space gives the states whose position lies in
 the square `[0, 1/2] × [0, 1/2]` the mass `1/4`
@@ -134,6 +139,27 @@ theorem ncard_vertexSet_unitSquareTable : unitSquareTable.vertexSet.ncard = 4 :=
     fin_cases i <;> fin_cases j <;>
       simp_all [squarePolygon, Complex.ext_iff]
   rw [ncard_range_of_injective hinj, Nat.card_eq_fintype_card, Fintype.card_fin]
+
+/-- **The interior angles of the unit square are `π / 2`.** -/
+theorem interiorAngle_unitSquareTable (j : Fin 4) :
+    unitSquareTable.interiorAngle (squarePolygon j) = π / 2 := by
+  obtain ⟨k, rfl⟩ := (finRotate 4).surjective j
+  -- As in `carrier_unitSquareTable`, `squareSimplePolygon.toPolygon` is `squarePolygon` by
+  -- definition, up to the dependent vertex count.
+  refine (PolygonalTable.interiorAngle_ofSimplePolygon_of_convex squareSimplePolygon
+    (carrier_unitSquareTable ▸ convex_rectangle 0 (1 + I)) k).trans ?_
+  change InnerProductGeometry.angle
+    (squarePolygon (finRotate 4 (finRotate 4 k)) - squarePolygon (finRotate 4 k))
+    (squarePolygon k - squarePolygon (finRotate 4 k)) = π / 2
+  rw [← InnerProductGeometry.inner_eq_zero_iff_angle_eq_pi_div_two, Complex.inner,
+    finRotate_apply, finRotate_apply]
+  fin_cases k <;> simp [squarePolygon]
+
+/-- **The interior angles of the unit square sum to `2 * π`.** -/
+theorem sum_interiorAngle_unitSquareTable :
+    ∑ j, unitSquareTable.interiorAngle (squarePolygon j) = 2 * π := by
+  refine (PolygonalTable.sum_interiorAngle_ofSimplePolygon squareSimplePolygon).trans ?_
+  norm_num [squareSimplePolygon]
 
 /-- The position of a state of the unit-square table: the identification of states at the sides
 keeps the position. -/

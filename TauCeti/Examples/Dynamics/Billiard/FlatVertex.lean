@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Billiard.PolygonalTable
+public import TauCeti.Dynamics.Billiard.PolygonalTable.InteriorAngle
 public import TauCeti.Analysis.Complex.Rectangle
 import TauCeti.Analysis.Complex.PlaneSeparation.Convex
 
@@ -21,7 +21,8 @@ it bounds a polygonal table (`TauCeti.Examples.FlatVertex.flatVertexTable`) with
 as carrier (`TauCeti.Examples.FlatVertex.carrier_flatVertexTable`), `h = 0` holes, and `n = 5`
 vertices, the flat vertex `1` among them
 (`TauCeti.Examples.FlatVertex.one_mem_vertexSet_flatVertexTable`,
-`TauCeti.Examples.FlatVertex.ncard_vertexSet_flatVertexTable`).
+`TauCeti.Examples.FlatVertex.ncard_vertexSet_flatVertexTable`). The interior angle of the table at
+this vertex is `π` (`TauCeti.Examples.FlatVertex.interiorAngle_flatVertexTable_one`).
 -/
 
 open Complex Set
@@ -137,5 +138,13 @@ theorem ncard_vertexSet_flatVertexTable : flatVertexTable.vertexSet.ncard = 5 :=
     fin_cases i <;> fin_cases j <;>
       first | rfl | norm_num [flatPolygon, Complex.ext_iff] at h
   rw [ncard_range_of_injective hinj, Nat.card_eq_fintype_card, Fintype.card_fin]
+
+/-- **The interior angle at the flat vertex is `π`.** -/
+theorem interiorAngle_flatVertexTable_one : flatVertexTable.interiorAngle 1 = Real.pi :=
+  -- As in `carrier_flatVertexTable`, `flatSimplePolygon.toPolygon` is `flatPolygon`.
+  (PolygonalTable.interiorAngle_ofSimplePolygon_eq_pi_iff flatSimplePolygon (0 : Fin 5)).2
+    ⟨mem_segment_iff_wbtw.1 (openSegment_subset_segment ℝ _ _ flatPolygon_one_mem_openSegment),
+      show flatPolygon 1 ≠ flatPolygon 0 by simp,
+      show flatPolygon 1 ≠ flatPolygon 2 by norm_num⟩
 
 end TauCeti.Examples.FlatVertex

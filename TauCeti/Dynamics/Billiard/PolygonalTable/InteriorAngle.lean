@@ -1,0 +1,305 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Complex.Sector.Germ
+public import TauCeti.Dynamics.Billiard.PolygonalTable
+import Mathlib.Geometry.Euclidean.Angle.Unoriented.Affine
+import TauCeti.Analysis.Convex.Between
+import TauCeti.Analysis.Complex.Conformal.SchwarzChristoffel.JordanPolygon
+import TauCeti.Analysis.Complex.PlaneSeparation.Inside
+import TauCeti.Analysis.Normed.Module.FilledHull
+import TauCeti.Dynamics.Billiard.PolygonalTable.HalfDisc
+
+/-!
+# Interior angles of a polygonal billiard table
+
+Near a point `v` of its frontier, a polygonal table `P` is a circular sector with vertex `v`, of
+some opening `α ∈ (0, 2π)`. The number `α` is the *interior angle* of the table at `v`
+(`TauCeti.PolygonalTable.interiorAngle`); it is measured inside `P`, so at a vertex of a hole it
+is the angle outside the polygon bounding the hole. At a point of the relative interior of a side
+the angle is `π`. At the start of a side `s` the table is one of the two sectors cut out by `s` and
+the previous side, so the interior angle is the unoriented angle between these two sides or `2π`
+minus this angle; it is the unoriented angle itself when the table is convex.
+
+For the table bounded by a simple polygon with `n` vertices, the interior angles sum to
+`(n - 2) * π` (`TauCeti.PolygonalTable.sum_interiorAngle_ofSimplePolygon`).
+
+## Main definitions
+
+* `TauCeti.PolygonalTable.interiorAngle`: the interior angle `α_v ∈ (0, 2π)` of a table at a point
+  `v` of its frontier.
+
+## Main results
+
+* `TauCeti.PolygonalTable.exists_isSectorAt_interiorAngle`: near a point of its frontier, a table
+  is a sector whose opening is the interior angle.
+* `TauCeti.PolygonalTable.interiorAngle_of_mem_sideInterior`: the angle at a point of the relative
+  interior of a side is `π`.
+* `TauCeti.PolygonalTable.interiorAngle_start_eq_or`: the angle at a vertex in terms of the two
+  sides through it.
+* `TauCeti.PolygonalTable.interiorAngle_start_of_convex`: the angle at a vertex of a convex table.
+* `TauCeti.PolygonalTable.sum_interiorAngle_ofSimplePolygon`: **the angle sum of a simple
+  polygon**.
+
+## References
+
+* N. Chernov, R. Markarian, *Chaotic Billiards*, Mathematical Surveys and Monographs 127, AMS
+  (2006), Chapter 2.
+* C. Boldrighini, M. Keane, F. Marchetti, *Billiards in polygons*, Ann. Probab. 6 (1978),
+  532–540, Section 2.
+-/
+
+public section
+
+open InnerProductGeometry Metric Set Topology ComplexConjugate
+open scoped Real
+
+namespace TauCeti
+
+namespace PolygonalTable
+
+variable (T : PolygonalTable)
+
+/-- The **interior angle** `α_v ∈ (0, 2π)` of a polygonal table at a point `v` of its frontier: the
+opening of the sector with which the table coincides near `v`. It is `0` off the frontier. -/
+noncomputable def interiorAngle (v : ℂ) : ℝ :=
+  sectorAngle T.carrier v
+
+/-- The interior angle is the opening of the table at the point. -/
+theorem interiorAngle_def (v : ℂ) : T.interiorAngle v = sectorAngle T.carrier v :=
+  (rfl)
+
+variable {T}
+
+/-- The interior angle has the junk value `0` off the frontier. -/
+theorem interiorAngle_of_notMem_frontier {v : ℂ} (hv : v ∉ frontier T.carrier) :
+    T.interiorAngle v = 0 :=
+  sectorAngle_of_notMem_frontier hv
+
+/-- If the table is a sector at `v`, its interior angle at `v` is the opening of this sector. -/
+theorem interiorAngle_eq_of_isSectorAt {v : ℂ} {u : Circle} {α : ℝ}
+    (h : IsSectorAt T.carrier v u α) : T.interiorAngle v = α :=
+  h.sectorAngle_eq
+
+variable (T)
+
+/-- Every point of the frontier lies in the closure of the interior. -/
+private theorem mem_closure_interior {v : ℂ} (hv : v ∈ frontier T.carrier) :
+    v ∈ closure (interior T.carrier) :=
+  T.closure_interior.symm ▸ T.isClosed_carrier.frontier_subset hv
+
+/-- Near a point `c`, the frontier of the table is the union of the sides through `c`. -/
+private theorem eventually_mem_frontier_iff (c : ℂ) :
+    ∀ᶠ z in 𝓝 c, z ∈ frontier T.carrier ↔ ∃ t : T.Side, c ∈ T.side t ∧ z ∈ T.side t := by
+  obtain ⟨r, hr, hrf⟩ := T.exists_ball_inter_frontier_subset_biUnion_side c
+  filter_upwards [ball_mem_nhds c hr] with z hz
+  refine ⟨fun hzf => ?_, fun ⟨t, _, hzt⟩ => T.side_subset_frontier t hzt⟩
+  simpa using hrf ⟨hz, hzf⟩
+
+/-- **The table is a sector at each of its vertices.** At the start of a side `s`, its opening is
+the angle between `s` and the previous side, or `2 * π` minus this angle. -/
+theorem exists_isSectorAt_start (s : T.Side) : ∃ α u, IsSectorAt T.carrier s.start u α ∧
+    (α = angle (s.finish - s.start) ((Side.next.symm s).start - s.start) ∨
+      α = 2 * π - angle (s.finish - s.start) ((Side.next.symm s).start - s.start)) := by
+  have hside : T.side (Side.next.symm s) = segment ℝ s.start (Side.next.symm s).start := by
+    rw [side_eq_segment, Side.finish_symm_next, segment_symm]
+  have hne : (Side.next.symm s).start ≠ s.start := fun h =>
+    Side.start_ne_finish T (Side.next.symm s) (h.trans (Side.finish_symm_next s).symm)
+  refine exists_isSectorAt_of_segment T.isClosed_carrier
+    (T.mem_closure_interior (T.vertexSet_subset_frontier s.start_mem_vertexSet))
+    (s.start_ne_finish T).symm hne
+    (not_sameRay_of_segment_inter_subset (s.start_ne_finish T).symm hne ?_) ?_
+  · rw [← side_eq_segment, ← hside, side_inter_side_symm_next]
+  · filter_upwards [T.eventually_mem_frontier_iff s.start] with z hz
+    rw [hz, ← side_eq_segment, ← hside]
+    constructor
+    · rintro ⟨t, ht, hzt⟩
+      rcases T.start_mem_side_iff.1 ht with rfl | rfl
+      · exact .inl hzt
+      · exact .inr (by rwa [Equiv.symm_apply_apply])
+    · rintro (h | h)
+      · exact ⟨s, s.start_mem_side, h⟩
+      · exact ⟨_, T.start_mem_side_iff.2 (.inr (Equiv.apply_symm_apply _ _)), h⟩
+
+variable {T} in
+/-- **The table is a half-plane at a point of the relative interior of a side.** -/
+theorem exists_isSectorAt_of_mem_sideInterior {s : T.Side} {p : ℂ} (hp : p ∈ T.sideInterior s) :
+    ∃ u, IsSectorAt T.carrier p u π := by
+  have hp' := hp
+  rw [sideInterior_eq_openSegment] at hp'
+  have hps : p ≠ s.start := fun h => s.start_notMem_sideInterior (h ▸ hp)
+  have hpf : p ≠ s.finish := fun h => s.finish_notMem_sideInterior (h ▸ hp)
+  have hw : Sbtw ℝ s.start p s.finish :=
+    ⟨mem_segment_iff_wbtw.1 (openSegment_subset_segment ℝ _ _ hp'), hps, hpf⟩
+  have hsub : segment ℝ p s.start ∪ segment ℝ p s.finish = T.side s := by
+    rw [side_eq_segment, segment_symm ℝ p s.start,
+      segment_eq_union_of_mem_segment (openSegment_subset_segment ℝ _ _ hp')]
+  have hπ : angle (s.start - p) (s.finish - p) = π := hw.angle₁₂₃_eq_pi
+  have hray : ¬ SameRay ℝ (s.start - p) (s.finish - p) := fun h => by
+    obtain ⟨r, hr, hrf⟩ := h.exists_pos_left (sub_ne_zero.2 hps.symm) (sub_ne_zero.2 hpf.symm)
+    rw [← hrf, angle_smul_right_of_pos _ _ hr, angle_self (sub_ne_zero.2 hps.symm)] at hπ
+    exact Real.pi_ne_zero hπ.symm
+  obtain ⟨α, u, hu, hα⟩ := exists_isSectorAt_of_segment T.isClosed_carrier
+    (T.mem_closure_interior (T.sideInterior_subset_frontier s hp)) hps.symm hpf.symm hray (by
+      filter_upwards [T.eventually_mem_frontier_iff p] with z hz
+      rw [hz, hsub]
+      refine ⟨fun ⟨t, ht, hzt⟩ => ?_, fun h => ⟨s, T.sideInterior_subset_side s hp, h⟩⟩
+      obtain rfl : t = s := by_contra fun hts => T.notMem_side_of_mem_sideInterior hp hts ht
+      exact hzt)
+  rw [hπ] at hα
+  obtain rfl : α = π := by rcases hα with h | h <;> linarith
+  exact ⟨u, hu⟩
+
+variable {T}
+
+/-- **The interior angle at a point of the relative interior of a side is `π`.** -/
+theorem interiorAngle_of_mem_sideInterior {s : T.Side} {p : ℂ} (hp : p ∈ T.sideInterior s) :
+    T.interiorAngle p = π :=
+  let ⟨_, hu⟩ := exists_isSectorAt_of_mem_sideInterior hp
+  interiorAngle_eq_of_isSectorAt hu
+
+/-- **Near a point of its frontier, a polygonal table is a sector** whose opening is the interior
+angle. -/
+theorem exists_isSectorAt_interiorAngle {v : ℂ} (hv : v ∈ frontier T.carrier) :
+    ∃ u, IsSectorAt T.carrier v u (T.interiorAngle v) := by
+  by_cases hvv : v ∈ T.vertexSet
+  · obtain ⟨s, rfl⟩ := T.mem_vertexSet_iff.1 hvv
+    obtain ⟨α, u, hu, -⟩ := T.exists_isSectorAt_start s
+    exact ⟨u, by rwa [interiorAngle_eq_of_isSectorAt hu]⟩
+  · obtain ⟨s, hs, -⟩ := T.existsUnique_mem_sideInterior hv hvv
+    obtain ⟨u, hu⟩ := exists_isSectorAt_of_mem_sideInterior hs
+    exact ⟨u, by rwa [interiorAngle_eq_of_isSectorAt hu]⟩
+
+/-- The interior angle at a point of the frontier lies in `(0, 2π)`. -/
+theorem interiorAngle_mem_Ioo {v : ℂ} (hv : v ∈ frontier T.carrier) :
+    T.interiorAngle v ∈ Ioo 0 (2 * π) :=
+  let ⟨_, hu⟩ := exists_isSectorAt_interiorAngle hv
+  hu.mem_Ioo
+
+variable (T)
+
+/-- The interior angle at the start of a side is the angle between this side and the previous one,
+or `2 * π` minus this angle. -/
+theorem interiorAngle_start_eq_or (s : T.Side) :
+    T.interiorAngle s.start =
+        angle (s.finish - s.start) ((Side.next.symm s).start - s.start) ∨
+      T.interiorAngle s.start =
+        2 * π - angle (s.finish - s.start) ((Side.next.symm s).start - s.start) := by
+  obtain ⟨α, u, hu, h⟩ := T.exists_isSectorAt_start s
+  rwa [interiorAngle_eq_of_isSectorAt hu]
+
+/-- The cosine of the interior angle at the start of a side is the cosine of the angle between this
+side and the previous one. -/
+theorem cos_interiorAngle_start (s : T.Side) : Real.cos (T.interiorAngle s.start) =
+    Real.cos (angle (s.finish - s.start) ((Side.next.symm s).start - s.start)) := by
+  rcases T.interiorAngle_start_eq_or s with h | h <;> simp [h, Real.cos_two_pi_sub]
+
+/-- **The interior angle at a vertex is `π` exactly when the vertex is flat**, that is, when it lies
+on the open segment between the neighbouring vertices. -/
+theorem interiorAngle_start_eq_pi_iff (s : T.Side) :
+    T.interiorAngle s.start = π ↔ Sbtw ℝ (Side.next.symm s).start s.start s.finish := by
+  rw [← EuclideanGeometry.angle_eq_pi_iff_sbtw, EuclideanGeometry.angle_comm,
+    EuclideanGeometry.angle, vsub_eq_sub, vsub_eq_sub]
+  rcases T.interiorAngle_start_eq_or s with h | h <;> rw [h]
+  constructor <;> intro <;> linarith
+
+/-- The interior angles of a convex table are at most `π`. -/
+theorem interiorAngle_le_pi_of_convex (hT : Convex ℝ T.carrier) (v : ℂ) :
+    T.interiorAngle v ≤ π :=
+  sectorAngle_le_pi_of_convex hT v
+
+/-- **The interior angle at a vertex of a convex table** is the angle between the two sides meeting
+there. -/
+theorem interiorAngle_start_of_convex (hT : Convex ℝ T.carrier) (s : T.Side) :
+    T.interiorAngle s.start =
+      angle (s.finish - s.start) ((Side.next.symm s).start - s.start) := by
+  refine (T.interiorAngle_start_eq_or s).elim id fun h => ?_
+  have h₁ := T.interiorAngle_le_pi_of_convex hT s.start
+  have h₂ := angle_le_pi (s.finish - s.start) ((Side.next.symm s).start - s.start)
+  linarith
+
+/-- The side before the one indexed by the edge `j + 1` of a simple polygon is the one indexed by
+`j`. -/
+private theorem symm_next_ofSimplePolygonSideEquiv (p : SimplePolygon ℝ ℂ) (j : Fin p.numVertices) :
+    Side.next.symm (ofSimplePolygonSideEquiv p (finRotate _ j)) = ofSimplePolygonSideEquiv p j :=
+  (Equiv.symm_apply_eq _).2 (Side.start_injective _ (by simp))
+
+/-- The interior angle at vertex `j + 1` of a convex table bounded by a simple polygon is the angle
+between the directions from this vertex to the vertices `j + 2` and `j`. -/
+theorem interiorAngle_ofSimplePolygon_of_convex (p : SimplePolygon ℝ ℂ)
+    (hp : Convex ℝ (ofSimplePolygon p).carrier) (j : Fin p.numVertices) :
+    (ofSimplePolygon p).interiorAngle (p.toPolygon (finRotate _ j)) =
+      angle (p.toPolygon (finRotate _ (finRotate _ j)) - p.toPolygon (finRotate _ j))
+        (p.toPolygon j - p.toPolygon (finRotate _ j)) := by
+  have h := (ofSimplePolygon p).interiorAngle_start_of_convex hp
+    (ofSimplePolygonSideEquiv p (finRotate _ j))
+  rwa [symm_next_ofSimplePolygonSideEquiv, Side.start_ofSimplePolygonSideEquiv,
+    Side.start_ofSimplePolygonSideEquiv, Side.finish_ofSimplePolygonSideEquiv] at h
+
+/-- The interior angle at vertex `j + 1` of a simple polygon is `π` exactly when this vertex lies
+on the open segment between the vertices `j` and `j + 2`. -/
+theorem interiorAngle_ofSimplePolygon_eq_pi_iff (p : SimplePolygon ℝ ℂ) (j : Fin p.numVertices) :
+    (ofSimplePolygon p).interiorAngle (p.toPolygon (finRotate _ j)) = π ↔
+      Sbtw ℝ (p.toPolygon j) (p.toPolygon (finRotate _ j))
+        (p.toPolygon (finRotate _ (finRotate _ j))) := by
+  have h := (ofSimplePolygon p).interiorAngle_start_eq_pi_iff
+    (ofSimplePolygonSideEquiv p (finRotate _ j))
+  rwa [symm_next_ofSimplePolygonSideEquiv, Side.start_ofSimplePolygonSideEquiv,
+    Side.start_ofSimplePolygonSideEquiv, Side.finish_ofSimplePolygonSideEquiv] at h
+
+/-- **The angle sum of a simple polygon**: the interior angles of the table bounded by a simple
+polygon with `n` vertices sum to `(n - 2) * π`. -/
+theorem sum_interiorAngle_ofSimplePolygon (p : SimplePolygon ℝ ℂ) :
+    ∑ j, (ofSimplePolygon p).interiorAngle (p.toPolygon j) = (p.numVertices - 2) * π := by
+  set T := ofSimplePolygon p with hT
+  have hC := p.isSimple.isJordanCurve_boundary
+  have hint : interior T.carrier = _ := interior_ofSimplePolygon_carrier p
+  have hf : frontier (interior T.carrier) = frontier T.carrier := by
+    rw [hint, hC.frontier_filledHull_sdiff, frontier_ofSimplePolygon_carrier]
+  have hstart (j : Fin p.numVertices) := Side.start_ofSimplePolygonSideEquiv p j
+  have hinj : Function.Injective p.toPolygon := fun i j h =>
+    (ofSimplePolygonSideEquiv p).injective
+      (Side.start_injective T ((hstart i).trans (h.trans (hstart j).symm)))
+  have hvf (j : Fin p.numVertices) : p.toPolygon j ∈ frontier T.carrier :=
+    T.vertexSet_subset_frontier (hstart j ▸ Side.start_mem_vertexSet T _)
+  have hsum := exponent_sum_eq_neg_two_of_isJordanCurve_frontier
+    (fun j => T.interiorAngle (p.toPolygon j) / π - 1) (fun j => ?_) isOpen_interior
+    T.isConnected_interior (T.isCompact_carrier.isBounded.subset interior_subset)
+    (by rw [hf, frontier_ofSimplePolygon_carrier]; exact hC) hinj ?_ fun j => ?_
+  · rw [Finset.sum_sub_distrib, ← Finset.sum_div] at hsum
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one] at hsum
+    rw [← div_eq_iff Real.pi_ne_zero]
+    linarith
+  · have h := interiorAngle_mem_Ioo (hvf j)
+    rw [mem_Ioo, lt_sub_iff_add_lt, sub_lt_iff_lt_add, lt_div_iff₀ Real.pi_pos,
+      div_lt_iff₀ Real.pi_pos]
+    constructor <;> linarith [h.1, h.2]
+  · -- Near a point off the vertices, the table is a half-disc.
+    intro w hw hwv
+    rw [hf] at hw
+    obtain ⟨s, hs, -⟩ := T.existsUnique_mem_sideInterior hw (by
+      rw [hT, vertexSet_ofSimplePolygon]
+      rintro ⟨j, rfl⟩
+      exact hwv j rfl)
+    obtain ⟨r, hr, ε, hε, hrf⟩ := exists_halfDisc hs
+    have hε0 : (ε : ℂ) ≠ 0 := by rcases hε with rfl | rfl <;> norm_num
+    refine ⟨r, hr, w, ε * s.direction, mul_ne_zero hε0 s.direction.coe_ne_zero, fun z hz => ?_⟩
+    rw [(hrf z hz).1, sideHeight_def, ← Complex.im_ofReal_mul]
+    have hquot : (z - w) / (ε * s.direction) = ε * (conj (s.direction : ℂ) * (z - w)) := by
+      rw [← Circle.coe_inv_eq_conj, Circle.coe_inv]
+      rcases hε with rfl | rfl <;> push_cast <;> field_simp
+    rw [hquot]
+  · -- Near a vertex, it is a sector.
+    obtain ⟨u, hu⟩ := exists_isSectorAt_interiorAngle (hvf j)
+    obtain ⟨r, hr, hrf⟩ := Metric.eventually_nhds_iff_ball.1
+      (eventually_nhdsWithin_iff.1 hu.eventually_mem_interior_iff)
+    refine ⟨r, hr, u, u.coe_ne_zero, fun z hz hzv => ?_⟩
+    rw [hrf z hz hzv, sub_add_cancel, div_mul_cancel₀ _ Real.pi_ne_zero]
+
+end PolygonalTable
+
+end TauCeti
