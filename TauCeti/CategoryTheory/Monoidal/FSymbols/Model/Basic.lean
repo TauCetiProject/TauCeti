@@ -343,7 +343,10 @@ section CommSemiring
 variable [CommSemiring R] {N : FusionRules ι} {P : PreFSymbols R N}
 
 variable (P) in
-/-- The **simple object** `simple a` of the model: a single basis vector, in grade `a`. -/
+/-- The **simple object** `simple a` of the model: a single basis vector, in grade `a`. Its body is
+exposed because its bases do not depend on the F-matrices, so that models of different F-symbols
+with the same fusion rules have the same unit object. -/
+@[expose]
 def simple (a : ι) : Model P :=
   ⟨fun b ↦ {_x : PUnit.{u + 1} // b = a}⟩
 
