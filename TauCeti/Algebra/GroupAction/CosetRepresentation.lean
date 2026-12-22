@@ -569,3 +569,53 @@ theorem permutationRepresentation_quotientStabilizerEquiv (G : Type*) {Ω : Type
     fun g q ↦ quotientStabilizerEquiv_smul G a g q
 
 end TauCeti
+
+/-! ### Normalized right-coset representatives -/
+
+/-- The space of right cosets of a subgroup. -/
+public abbrev Subgroup.RightCosetSpace {G : Type*} [Group G] (H : Subgroup G) :=
+  Quotient (QuotientGroup.rightRel H)
+
+namespace Subgroup
+
+variable {G : Type*} [Group G] (H : Subgroup G)
+
+/-- The distinguished right coset `H`. -/
+@[expose] public def rightCosetBase : Subgroup.RightCosetSpace H := Quotient.mk'' (1 : G)
+
+/-- A representative system normalized to be exactly `1` at the distinguished right coset. -/
+public noncomputable def rightCosetRep (x : Subgroup.RightCosetSpace H) : G := by
+  classical
+  exact if x = H.rightCosetBase then 1 else x.out
+
+@[simp] theorem rightCosetRep_base : H.rightCosetRep H.rightCosetBase = 1 := by
+  simp [rightCosetRep]
+
+/-- The normalized representative belongs to the right coset it represents. -/
+@[simp] theorem mk_rightCosetRep (x : Subgroup.RightCosetSpace H) :
+    Quotient.mk'' (H.rightCosetRep x) = x := by
+  by_cases hx : x = H.rightCosetBase
+  · simp [rightCosetRep, hx, rightCosetBase]
+  · simp [rightCosetRep, hx, Quotient.out_eq' x]
+
+/-- The distinguished right coset is the class of the identity. -/
+theorem rightCosetBase_def : H.rightCosetBase = Quotient.mk'' (1 : G) := rfl
+
+/-- An element fixes the distinguished right coset exactly when it belongs to the subgroup. -/
+@[simp] theorem rightCosetPerm_rightCosetBase_eq_iff {g : G} :
+    H.rightCosetPerm g H.rightCosetBase = H.rightCosetBase ↔ g ∈ H := by
+  rw [rightCosetBase_def, H.rightCosetPerm_mk, one_mul, Quotient.eq'',
+    QuotientGroup.rightRel_apply]
+  simp
+
+/-- A subgroup member fixes the distinguished right coset. -/
+theorem rightCosetPerm_rightCosetBase_of_mem {g : G} (hg : g ∈ H) :
+    H.rightCosetPerm g H.rightCosetBase = H.rightCosetBase :=
+  H.rightCosetPerm_rightCosetBase_eq_iff.mpr hg
+
+/-- The normalized representative sends the distinguished right coset to its represented coset. -/
+@[simp] theorem rightCosetPerm_rightCosetRep_rightCosetBase (x : Subgroup.RightCosetSpace H) :
+    H.rightCosetPerm (H.rightCosetRep x) H.rightCosetBase = x := by
+  rw [rightCosetBase, H.rightCosetPerm_mk, one_mul, H.mk_rightCosetRep]
+
+end Subgroup
