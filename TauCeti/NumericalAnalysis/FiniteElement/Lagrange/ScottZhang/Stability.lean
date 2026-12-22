@@ -113,7 +113,7 @@ theorem exists_norm_value_add_mul_norm_gradient_le_of_isScottZhangNodeFunctional
     rw [← M.eqOn_cellPolynomial k v i hα, show K.node k α = a.val from rfl, hv a]
     obtain ⟨j, haj, hj⟩ := hnode M (hL a)
     have hjS : j ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _, a.val, hα, haj⟩
-    refine (hj (hshape j ⟨a.val, hα, haj⟩) u).trans ?_
+    refine (hj j haj (.inl rfl) (hshape j ⟨a.val, hα, haj⟩) u).trans ?_
     rw [mul_assoc]
     exact mul_le_mul_of_nonneg_left
       (Finset.single_le_sum (f := fun j ↦ (M.cell j).cellDiam ^ (-e) * N j)

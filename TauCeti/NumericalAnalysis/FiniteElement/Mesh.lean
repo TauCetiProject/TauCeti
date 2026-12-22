@@ -12,6 +12,7 @@ import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.SimplicialComplex.Frontier
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Convex.Topology
+import TauCeti.Combinatorics.SimpleGraph.Walk.Growth
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.Geometry.Euclidean.Incenter.Basic
@@ -300,6 +301,31 @@ theorem HasConnectedStars.eq_of_eq_of_sharesFacet {M : SimplicialMesh d}
   have h := Relation.ReflTransGen.lift (p := Eq) f
     (fun a b hab => hf a b hab.1 hab.2.1 hab.2.2) i j (hM x i j hi hj)
   simpa only [Relation.reflTransGen_eq_self, Function.onFun] using h
+
+open scoped Classical in
+/-- **Chaining through a connected star.** Suppose that a function `f` of the cells moves by at
+most `w a + w b` between two cells `a`, `b` that share a facet and contain a point `x`, with
+`w ≥ 0`. In a mesh with connected stars, `f` moves between any two cells containing `x` by at most
+twice the sum of `w` over the cells containing `x`. -/
+theorem HasConnectedStars.dist_le_two_mul_sum {M : SimplicialMesh d}
+    (hM : M.HasConnectedStars) {E : Type*} [PseudoMetricSpace E] {x : EuclideanSpace ℝ (Fin d)}
+    {f : Fin M.numCells → E} {w : Fin M.numCells → ℝ} (hw : ∀ a, 0 ≤ w a)
+    (hf : ∀ a b, M.SharesFacet a b → x ∈ (M.cell a).closedInterior →
+      x ∈ (M.cell b).closedInterior → dist (f a) (f b) ≤ w a + w b)
+    {i j : Fin M.numCells} (hi : x ∈ (M.cell i).closedInterior)
+    (hj : x ∈ (M.cell j).closedInterior) :
+    dist (f i) (f j) ≤ 2 * ∑ a with x ∈ (M.cell a).closedInterior, w a := by
+  -- Join the cells containing `x` that share a facet, and give the other cells weight zero.
+  let G : SimpleGraph (Fin M.numCells) := SimpleGraph.fromRel fun a b ↦ M.SharesFacet a b ∧
+    x ∈ (M.cell a).closedInterior ∧ x ∈ (M.cell b).closedInterior
+  have hreach : G.Reachable i j := (SimpleGraph.reachable_iff_reflTransGen i j).2 <|
+    Relation.ReflTransGen.mono (fun a b hab ↦ (SimpleGraph.fromRel_adj _ _ _).2
+      ⟨hab.1.ne, .inl hab⟩) i j (hM x i j hi hj)
+  rw [Finset.sum_filter]
+  refine hreach.dist_le_two_mul_sum (fun a ↦ by split_ifs <;> simp [hw a]) fun a b hab ↦ ?_
+  obtain ⟨-, ⟨h, ha, hb⟩ | ⟨h, hb, ha⟩⟩ := (SimpleGraph.fromRel_adj _ _ _).1 hab
+  · simpa [ha, hb] using hf a b h ha hb
+  · simpa [ha, hb, dist_comm, add_comm] using hf b a h hb ha
 
 /-- A mesh with at most one cell has connected stars. -/
 theorem hasConnectedStars_of_subsingleton [Subsingleton (Fin M.numCells)] :

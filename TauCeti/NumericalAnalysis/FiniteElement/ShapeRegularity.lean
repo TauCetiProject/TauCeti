@@ -8,6 +8,7 @@ module
 public import TauCeti.NumericalAnalysis.FiniteElement.Cell
 public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+import Mathlib.Data.Set.Card.Arithmetic
 import TauCeti.Analysis.Convex.BoundedOverlap
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Combinatorics.SimpleGraph.Walk.Growth
@@ -17,11 +18,13 @@ import TauCeti.Combinatorics.SimpleGraph.Walk.Growth
 
 Let `M` be a simplicial mesh of dimension `d ≥ 1` whose cells satisfy `h_K ≤ σ ρ_K`, where `h_K`
 is the diameter of the cell `K` and `ρ_K` the diameter of its inscribed ball. This file proves
-the two local finiteness properties of such a mesh that turn estimates on single cells and on
+the local finiteness properties of such a mesh that turn estimates on single cells and on
 patches of cells into global estimates.
 
 * **Bounded overlap** (`TauCeti.SimplicialMesh.ncard_cells_meeting_le`): every point lies in at
   most `⌊(1 + 2σ) ^ d⌋₊` closed cells. The bound depends only on `d` and `σ`, not on the mesh.
+* **Bounded patches** (`TauCeti.SimplicialMesh.ncard_cells_inter_nonempty_le`): every closed cell
+  meets at most `(d + 1) ⌊(1 + 2σ) ^ d⌋₊` closed cells.
 * **Neighbouring cells** (`TauCeti.SimplicialMesh.cellDiam_le_pow_mul_cellDiam_of_inter_nonempty`):
   if `d ≥ 2` and the mesh has connected stars, any two cells that meet have comparable diameters,
   `h_K ≤ σ ^ (⌊(1 + 2σ) ^ d⌋₊ - 1) h_{K'}`. Two cells sharing a facet share an edge when
@@ -76,6 +79,27 @@ theorem ncard_cells_meeting_le (hσ : ∀ i, (M.cell i).cellDiam ≤ σ * (M.cel
     (fun i _ j _ hij ↦ M.disjoint_interior_closedInterior hij)
   rw [finrank_euclideanSpace_fin, ← ncard_eq_toFinset_card'] at h
   exact Nat.le_floor h
+
+/-- **Patches are bounded.** If every cell of a mesh of dimension `d ≥ 1` satisfies `h_K ≤ σ ρ_K`,
+then every closed cell meets at most `(d + 1) ⌊(1 + 2σ) ^ d⌋₊` closed cells, itself included: by
+conformity a cell meeting it contains one of its `d + 1` vertices. -/
+theorem ncard_cells_inter_nonempty_le
+    (hσ : ∀ i, (M.cell i).cellDiam ≤ σ * (M.cell i).cellInball) (i : Fin M.numCells) :
+    {j | ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty}.ncard ≤
+      (d + 1) * ⌊(1 + 2 * σ) ^ d⌋₊ := by
+  have hsub : {j | ((M.cell i).closedInterior ∩ (M.cell j).closedInterior).Nonempty} ⊆
+      ⋃ a : Fin (d + 1), {j | (M.cell i).points a ∈ (M.cell j).closedInterior} := by
+    intro j hj
+    rw [mem_ofPred_eq, M.conforming, convexHull_nonempty_iff] at hj
+    obtain ⟨_, ⟨a, rfl⟩, b, hb⟩ := hj
+    exact mem_iUnion.2 ⟨a, hb ▸ (M.cell j).point_mem_closedInterior b⟩
+  calc _ ≤ (⋃ a : Fin (d + 1), {j | (M.cell i).points a ∈ (M.cell j).closedInterior}).ncard :=
+        ncard_le_ncard hsub
+    _ ≤ ∑ a : Fin (d + 1), {j | (M.cell i).points a ∈ (M.cell j).closedInterior}.ncard := by
+        exact ncard_iUnion_le_of_fintype _
+    _ ≤ ∑ _a : Fin (d + 1), ⌊(1 + 2 * σ) ^ d⌋₊ :=
+        Finset.sum_le_sum fun a _ ↦ M.ncard_cells_meeting_le hσ _
+    _ = _ := by simp
 
 /-- In a mesh of dimension `d ≥ 2`, if the cell `i` satisfies `h_K ≤ σ ρ_K` and shares a facet with
 the cell `j`, then `h_{K_i} ≤ σ h_{K_j}`. -/
