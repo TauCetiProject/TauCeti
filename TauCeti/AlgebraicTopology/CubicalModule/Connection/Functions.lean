@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicTopology.CubicalModule.Connection.Basic
 public import TauCeti.AlgebraicTopology.CubicalModule.Refined
 import TauCeti.Data.Fin.SuccAbove
 import TauCeti.Data.Fin.Tuple.Basic
-import TauCeti.Data.Fin.Tuple.Commute
 
 /-!
 # The cubical module of functions on cubes
