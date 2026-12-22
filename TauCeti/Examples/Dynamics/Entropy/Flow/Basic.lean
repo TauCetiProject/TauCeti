@@ -83,16 +83,21 @@ example {Y : Type*} [UniformSpace Y] [Fintype Y] [Nonempty Y] (F : C(Y, ℝ)) :
       (Finset.univ.sup' Finset.univ_nonempty F : ℝ) := by
   rw [flowTopologicalPressure_id, topologicalPressure_id]
 
+/-- Over one period, the orbit integral of the unit-speed flow on the circle of length `p` is the
+integral over the circle. -/
+theorem intervalIntegral_translationFlow_period {p : ℝ} [Fact (0 < p)] (F : AddCircle p → ℝ)
+    (x : AddCircle p) :
+    ∫ s in (0 : ℝ)..p, F (AddCircle.translationFlow p s x) = ∫ y, F y := by
+  simp only [AddCircle.translationFlow_apply]
+  have h := AddCircle.intervalIntegral_preimage p 0 fun b ↦ F (x + b)
+  rw [zero_add] at h
+  rw [h, MeasureTheory.integral_add_left_eq_self]
+
 /-- On `UnitAddCircle`, the time-`1` potential of the unit-speed flow is the constant
 `∫ F d volume`. -/
 theorem flowTimeOnePotential_translationFlow_one (F : C(UnitAddCircle, ℝ)) (x : UnitAddCircle) :
     flowTimeOnePotential (AddCircle.translationFlow 1) F x = ∫ y, F y := by
-  rw [flowTimeOnePotential_def]
-  simp only [AddCircle.translationFlow_apply]
-  have h := UnitAddCircle.intervalIntegral_preimage 0 fun b ↦ F (x + b)
-  rw [zero_add] at h
-  rw [h]
-  exact MeasureTheory.integral_add_left_eq_self (fun y ↦ F y) x
+  rw [flowTimeOnePotential_def, intervalIntegral_translationFlow_period]
 
 /-- **Check.** The unit-speed flow on `UnitAddCircle` has pressure `∫ F d volume` for every
 continuous potential `F`. -/

@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Entropy.Pressure.Flow.LowerGibbs
-public import TauCeti.Topology.Instances.AddCircle.Flow
+public import TauCeti.Examples.Dynamics.Entropy.Flow.Basic
 public import Mathlib.Analysis.Fourier.AddCircle
 import TauCeti.Dynamics.Entropy.Equicontinuous
 import TauCeti.Dynamics.Entropy.Pressure.Flow.TimeChange
-import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Measure.AddCircle
 
 /-!
 # Worked examples: the lower Gibbs property for flows
@@ -29,7 +29,7 @@ import Mathlib.MeasureTheory.Group.Integral
 
 public section
 
-open Dynamics Flow MeasureTheory Set TauCeti
+open Dynamics Flow MeasureTheory Set TauCeti TauCeti.FlowEntropyExamples
 
 namespace TauCeti.FlowLowerGibbsExamples
 
@@ -46,13 +46,8 @@ theorem flowTopologicalPressure_translationFlow (F : C(AddCircle p, ℝ)) :
   have hid : AddCircle.translationFlow p p = id :=
     (AddCircle.translationFlow_eq_id_iff p).2 (AddSubgroup.mem_zmultiples p)
   have hF : (fun x ↦ ∫ s in (0 : ℝ)..p, F (AddCircle.translationFlow p s x)) =
-      fun _ ↦ ∫ y, F y := by
-    funext x
-    simp only [AddCircle.translationFlow_apply]
-    have := AddCircle.intervalIntegral_preimage p 0 fun b ↦ F (x + b)
-    rw [zero_add] at this
-    rw [this]
-    exact integral_add_left_eq_self (fun y ↦ F y) x
+      fun _ ↦ ∫ y, F y :=
+    funext (intervalIntegral_translationFlow_period F)
   rw [hid, hF, topologicalPressure_const,
     coverEntropy_id_eq_zero isCompact_univ.totallyBounded univ_nonempty, zero_add] at h
   rw [EReal.coe_mul, h, ← mul_assoc, ← EReal.coe_mul, inv_mul_cancel₀ hp.ne', EReal.coe_one,
@@ -62,7 +57,11 @@ theorem flowTopologicalPressure_translationFlow (F : C(AddCircle p, ℝ)) :
 noncomputable def timeMeasure (p : ℝ) [Fact (0 < p)] : ProbabilityMeasure (AddCircle p) :=
   ⟨AddCircle.haarAddCircle, inferInstance⟩
 
-/-- Along the circle, orbit integrals differ from `t` times the orbit average by at most
+@[simp]
+theorem coe_timeMeasure : (timeMeasure p : Measure (AddCircle p)) = AddCircle.haarAddCircle :=
+  (rfl)
+
+/-- Along the circle, orbit integrals exceed `t` times the orbit average by at most
 `2 * p * ‖F‖`. -/
 theorem intervalIntegral_translationFlow_sub_le (F : C(AddCircle p, ℝ)) (x : AddCircle p) (t : ℝ) :
     (∫ s in (0 : ℝ)..t, F (AddCircle.translationFlow p s x)) - t * (p⁻¹ * ∫ y, F y) ≤
@@ -73,9 +72,8 @@ theorem intervalIntegral_translationFlow_sub_le (F : C(AddCircle p, ℝ)) (x : A
   have hper : Function.Periodic f p := fun s ↦ by
     simp only [f, AddCircle.translationFlow_add_period]
   have hA : ∫ s in (0 : ℝ)..0 + p, f s = ∫ y, F y := by
-    simp only [f, AddCircle.translationFlow_apply]
-    rw [AddCircle.intervalIntegral_preimage p 0 fun b ↦ F (x + b)]
-    exact integral_add_left_eq_self (fun y ↦ F y) x
+    rw [zero_add]
+    exact intervalIntegral_translationFlow_period F x
   have hbound (a b : ℝ) : |∫ s in a..b, f s| ≤ ‖F‖ * |b - a| :=
     intervalIntegral.norm_integral_le_of_norm_le_const fun s _ ↦ F.norm_coe_le_norm _
   set A := ∫ y, F y
@@ -113,8 +111,8 @@ theorem hasLowerGibbsProperty_translationFlow (F : C(AddCircle p, ℝ)) {ε : �
       (p / min p ε * Real.exp (2 * p * ‖F‖)) where
   mem_flowInvariantProbabilities := by
     refine mem_flowInvariantProbabilities.2 fun t ↦ ?_
-    rw [AddCircle.translationFlow_eq_add_right]
-    exact measurePreserving_add_right AddCircle.haarAddCircle _
+    rw [coe_timeMeasure]
+    exact AddCircle.measurePreserving_translationFlow _ t
   pressure_ne_top := by
     rw [flowTopologicalPressure_translationFlow]
     exact EReal.coe_ne_top _
@@ -140,8 +138,7 @@ theorem hasLowerGibbsProperty_translationFlow (F : C(AddCircle p, ℝ)) {ε : �
       have hreal := congrArg ENNReal.toReal hvol
       rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hp.le,
         ENNReal.toReal_ofReal (lt_min hp hε).le] at hreal
-      rw [div_eq_iff hp.ne', ← hreal, mul_comm]
-      rfl
+      rw [div_eq_iff hp.ne', ← hreal, mul_comm, coe_timeMeasure, measureReal_def]
     have hexp := intervalIntegral_translationFlow_sub_le F x t
     rw [flowTopologicalPressure_translationFlow, EReal.toReal_coe, mul_inv, inv_div,
       ← Real.exp_neg]

@@ -9,7 +9,6 @@ public import TauCeti.Dynamics.Entropy.Pressure.Flow
 public import TauCeti.Dynamics.Flow.InvariantProbabilities.Basic
 public import TauCeti.Dynamics.TopologicalEntropy.Flow
 public import Mathlib.MeasureTheory.Measure.OpenPos
-import TauCeti.Dynamics.Entropy.Pressure.Perturbation
 
 /-!
 # The lower Gibbs property for flows
@@ -33,8 +32,8 @@ bound does not: when `ε` exceeds the diameter, the Bowen ball is the whole spac
 * `Flow.HasLowerGibbsProperty.mono_scale`: the property passes to larger scales.
 * `Flow.HasLowerGibbsProperty.intervalIntegral_sub_le_log`: the orbit integrals exceed `t * P` by
   at most `log K`.
-* `Flow.HasLowerGibbsProperty.isOpenPosMeasure`: a measure with the property at arbitrarily small
-  scales gives positive mass to every nonempty open set.
+* `Flow.isOpenPosMeasure_of_forall_exists_hasLowerGibbsProperty`: a measure with the
+  property at arbitrarily small scales gives positive mass to every nonempty open set.
 * `Flow.hasLowerGibbsProperty_add_const_iff`: a constant added to the potential changes nothing.
 * `Flow.HasLowerGibbsProperty.add_coboundary`: adding a flow coboundary, whose orbit integrals are
   the increments of a continuous function `ψ`, multiplies the constant by `exp (2 * ‖ψ‖)`.
@@ -53,13 +52,6 @@ open Dynamics MeasureTheory Set TauCeti
 open scoped Topology
 
 namespace Flow
-
-/-- The pressure of a continuous potential for a flow on a nonempty compact space is not `⊥`. -/
-theorem flowTopologicalPressure_ne_bot {X : Type*} [UniformSpace X] [CompactSpace X] [Nonempty X]
-    (ϕ : Flow ℝ X) (F : C(X, ℝ)) : flowTopologicalPressure ϕ F ≠ ⊥ := by
-  rw [flowTopologicalPressure_def]
-  exact topologicalPressure_ne_bot_of_nonempty (ϕ 1)
-    ⟨flowTimeOnePotential ϕ F, continuous_flowTimeOnePotential ϕ F⟩
 
 variable {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X]
 
@@ -81,33 +73,13 @@ structure HasLowerGibbsProperty (ϕ : Flow ℝ X) (F : C(X, ℝ)) (μ : Probabil
         (SetRel.ball (flowBowenEntourage ϕ {p | dist p.1 p.2 < ε} t) x) *
       Real.exp (t * (flowTopologicalPressure ϕ F).toReal - ∫ s in (0 : ℝ)..t, F (ϕ s x))
 
-section Ball
-
-variable {ϕ : Flow ℝ X} {x y : X} {ε ε' t t' : ℝ}
-
-omit [MeasurableSpace X] in
-/-- Membership in the Bowen ball of a flow: the orbits stay `ε`-close up to time `t`. -/
-theorem mem_ball_flowBowenEntourage_dist_lt :
-    y ∈ SetRel.ball (flowBowenEntourage ϕ {p | dist p.1 p.2 < ε} t) x ↔
-      ∀ s ∈ Icc 0 t, dist (ϕ s y) (ϕ s x) < ε := by
-  simp
-
-omit [MeasurableSpace X] in
-/-- Bowen balls of a flow shrink as the time grows and grow with the scale. -/
-theorem ball_flowBowenEntourage_dist_lt_subset (hε : ε ≤ ε') (ht : t' ≤ t) :
-    SetRel.ball (flowBowenEntourage ϕ {p | dist p.1 p.2 < ε} t) x ⊆
-      SetRel.ball (flowBowenEntourage ϕ {p | dist p.1 p.2 < ε'} t') x :=
-  fun _ hy ↦ mem_ball_flowBowenEntourage_dist_lt.2 fun s hs ↦
-    (mem_ball_flowBowenEntourage_dist_lt.1 hy s ⟨hs.1, hs.2.trans ht⟩).trans_le hε
-
-omit [MeasurableSpace X] in
-/-- At time `0` the Bowen ball of a flow is the metric ball. -/
-theorem ball_flowBowenEntourage_dist_lt_zero :
-    SetRel.ball (flowBowenEntourage ϕ {p | dist p.1 p.2 < ε} 0) x = Metric.ball x ε := by
-  ext y
-  simp
-
-end Ball
+/-- If `K⁻¹ ≤ m * exp b` and `b` exceeds `a` by at most `c`, then `(K * exp c)⁻¹ ≤ m * exp a`. -/
+private theorem inv_mul_exp_le {K m a b c : ℝ} (hm : 0 ≤ m) (h : K⁻¹ ≤ m * Real.exp b)
+    (hb : b ≤ a + c) : (K * Real.exp c)⁻¹ ≤ m * Real.exp a :=
+  calc (K * Real.exp c)⁻¹ = K⁻¹ * Real.exp (-c) := by rw [mul_inv, Real.exp_neg]
+    _ ≤ m * Real.exp b * Real.exp (-c) := by gcongr
+    _ = m * Real.exp (b + -c) := by rw [mul_assoc, Real.exp_add]
+    _ ≤ m * Real.exp a := by gcongr; linarith
 
 namespace HasLowerGibbsProperty
 
@@ -169,42 +141,28 @@ theorem intervalIntegral_sub_le_log (h : HasLowerGibbsProperty ϕ F μ ε K) (x 
   rw [Real.log_inv] at h₂
   linarith
 
-/-- A measure with the lower Gibbs property at arbitrarily small scales gives positive mass to
-every nonempty open set. -/
-theorem isOpenPosMeasure (h : ∀ δ > 0, ∃ ε < δ, ∃ K, HasLowerGibbsProperty ϕ F μ ε K) :
-    (μ : Measure X).IsOpenPosMeasure where
-  open_pos U hU hne := by
-    obtain ⟨x, hx⟩ := hne
-    obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 hU x hx
-    obtain ⟨K, hK⟩ := exists_of_forall_exists_lt h hδ
-    have hpos := hK.measureReal_ball_pos x le_rfl
-    rw [ball_flowBowenEntourage_dist_lt_zero] at hpos
-    exact ((ENNReal.toReal_pos_iff.1 hpos).1.trans_le (measure_mono hball)).ne'
-
 section Compact
 
 variable [CompactSpace X]
 
-/-- **Large times suffice.** If the lower Gibbs bound with constant `K` holds for all times
+/-- **Large times suffice.** If the lower Gibbs bound with constant `K > 0` holds for all times
 `t ≥ T₀`, the lower Gibbs property holds with constant `K * exp (T₀ * (|P| + ‖F‖))`, where `P` is
 the pressure. -/
 theorem of_forall_le {T₀ : ℝ} (hT₀ : 0 ≤ T₀) (hμ : μ ∈ flowInvariantProbabilities ϕ)
-    (hP : flowTopologicalPressure ϕ F ≠ ⊤) (hK : 1 ≤ K)
+    (hP : flowTopologicalPressure ϕ F ≠ ⊤) (hK : 0 < K)
     (h : ∀ x t, T₀ ≤ t → K⁻¹ ≤ (μ : Measure X).real
         (SetRel.ball (flowBowenEntourage ϕ {p | dist p.1 p.2 < ε} t) x) *
       Real.exp (t * (flowTopologicalPressure ϕ F).toReal - ∫ s in (0 : ℝ)..t, F (ϕ s x))) :
     HasLowerGibbsProperty ϕ F μ ε
-      (K * Real.exp (T₀ * (|(flowTopologicalPressure ϕ F).toReal| + ‖F‖))) where
-  mem_flowInvariantProbabilities := hμ
-  pressure_ne_top := hP
-  one_le := one_le_mul_of_one_le_of_one_le hK (Real.one_le_exp (by positivity))
-  inv_le x t ht := by
-    set P := (flowTopologicalPressure ϕ F).toReal
-    have hK₀ : 0 < K := one_pos.trans_le hK
+      (K * Real.exp (T₀ * (|(flowTopologicalPressure ϕ F).toReal| + ‖F‖))) := by
+  set P := (flowTopologicalPressure ϕ F).toReal
+  have hinv (x : X) (t : ℝ) (ht : 0 ≤ t) : (K * Real.exp (T₀ * (|P| + ‖F‖)))⁻¹ ≤
+      (μ : Measure X).real (SetRel.ball (flowBowenEntourage ϕ {p | dist p.1 p.2 < ε} t) x) *
+        Real.exp (t * P - ∫ s in (0 : ℝ)..t, F (ϕ s x)) := by
     have hC : 0 ≤ T₀ * (|P| + ‖F‖) := by positivity
     rcases le_total T₀ t with htT | htT
-    · refine le_trans (inv_anti₀ hK₀ ?_) (h x t htT)
-      exact le_mul_of_one_le_right hK₀.le (Real.one_le_exp hC)
+    · refine le_trans (inv_anti₀ hK ?_) (h x t htT)
+      exact le_mul_of_one_le_right hK.le (Real.one_le_exp hC)
     · -- Compare time `t` with time `T₀`: the ball grows and the exponent changes boundedly.
       have hsplit : (∫ s in (0 : ℝ)..T₀, F (ϕ s x)) =
           (∫ s in (0 : ℝ)..t, F (ϕ s x)) + ∫ s in t..T₀, F (ϕ s x) :=
@@ -221,17 +179,34 @@ theorem of_forall_le {T₀ : ℝ} (hT₀ : 0 ≤ T₀) (hμ : μ ∈ flowInvaria
         have h₂ : 0 ≤ t * (|P| + ‖F‖) := by positivity
         rw [hsplit]
         linarith [(abs_le.1 htail).1]
-      rw [mul_inv, ← Real.exp_neg, ← le_div_iff₀ (Real.exp_pos _), div_eq_mul_inv,
-        ← Real.exp_neg, neg_neg, mul_assoc, ← Real.exp_add]
-      refine (h x T₀ le_rfl).trans ?_
-      gcongr ?_ * Real.exp ?_
+      refine inv_mul_exp_le measureReal_nonneg ((h x T₀ le_rfl).trans ?_) hexp
+      gcongr ?_ * Real.exp _
       exact measureReal_mono (ball_flowBowenEntourage_dist_lt_subset le_rfl htT)
+  refine ⟨hμ, hP, ?_, hinv⟩
+  -- The bound at time `0` forces the constant to be at least `1`, as balls have mass at most `1`.
+  obtain ⟨x⟩ := (μ : Measure X).nonempty_of_neZero
+  have h₀ := hinv x 0 le_rfl
+  rw [zero_mul, intervalIntegral.integral_same, sub_zero, Real.exp_zero, mul_one] at h₀
+  exact (inv_le_one₀ (by positivity)).1 (h₀.trans measureReal_le_one)
 
 end Compact
 
 end HasLowerGibbsProperty
 
 variable {ϕ : Flow ℝ X} {F G : C(X, ℝ)} {μ : ProbabilityMeasure X} {ε K : ℝ}
+
+/-- A measure with the lower Gibbs property at arbitrarily small scales gives positive mass to
+every nonempty open set. -/
+theorem isOpenPosMeasure_of_forall_exists_hasLowerGibbsProperty
+    (h : ∀ δ > 0, ∃ ε < δ, ∃ K, HasLowerGibbsProperty ϕ F μ ε K) :
+    (μ : Measure X).IsOpenPosMeasure where
+  open_pos U hU hne := by
+    obtain ⟨x, hx⟩ := hne
+    obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 hU x hx
+    obtain ⟨K, hK⟩ := HasLowerGibbsProperty.exists_of_forall_exists_lt h hδ
+    have hpos := hK.measureReal_ball_pos x le_rfl
+    rw [ball_flowBowenEntourage_dist_lt_zero] at hpos
+    exact fun h₀ ↦ (measureReal_ne_zero_iff (by finiteness)).1 hpos.ne' (measure_mono_null hball h₀)
 
 section Compact
 
@@ -268,20 +243,6 @@ theorem hasLowerGibbsProperty_add_const_iff (c : ℝ) :
   have hF : F + ContinuousMap.const X c + ContinuousMap.const X (-c) = F := by ext; simp
   exact hF ▸ h.add_const (-c)
 
-omit [MeasurableSpace X] in
-/-- A flow coboundary does not change the pressure: at time `1` it adds a coboundary of the
-time-`1` map to the potential. -/
-private theorem pressure_add_coboundary {ψ : C(X, ℝ)}
-    (hψ : ∀ (t : ℝ) (x : X), ψ (ϕ t x) - ψ x = ∫ s in (0 : ℝ)..t, G (ϕ s x)) :
-    flowTopologicalPressure ϕ (F + G) = flowTopologicalPressure ϕ F := by
-  have h₁ : flowTimeOnePotential ϕ (F + G) = flowTimeOnePotential ϕ F + (ψ ∘ ϕ 1 - ψ) := by
-    funext x
-    simp only [flowTimeOnePotential_def, Pi.add_apply, Pi.sub_apply, Function.comp_apply, hψ 1 x]
-    exact intervalIntegral.integral_add (intervalIntegrable_comp_flow ϕ F x _ _)
-      (intervalIntegrable_comp_flow ϕ G x _ _)
-  rw [flowTopologicalPressure_def, h₁, topologicalPressure_add_coboundary_continuousMap,
-    ← flowTopologicalPressure_def]
-
 /-- Let `G` be a flow coboundary, whose orbit integrals are the increments of a continuous function
 `ψ`; for instance, `G` is the derivative of `ψ` along the flow
 (`Flow.sub_eq_intervalIntegral_of_hasDerivAt`). The lower Gibbs property for `F` gives it for
@@ -291,7 +252,7 @@ theorem HasLowerGibbsProperty.add_coboundary (h : HasLowerGibbsProperty ϕ F μ 
     HasLowerGibbsProperty ϕ (F + G) μ ε (K * Real.exp (2 * ‖ψ‖)) where
   mem_flowInvariantProbabilities := h.mem_flowInvariantProbabilities
   pressure_ne_top := by
-    rw [pressure_add_coboundary hψ]
+    rw [flowTopologicalPressure_add_coboundary F hψ]
     exact h.pressure_ne_top
   one_le := one_le_mul_of_one_le_of_one_le h.one_le (Real.one_le_exp (by positivity))
   inv_le x t ht := by
@@ -300,11 +261,8 @@ theorem HasLowerGibbsProperty.add_coboundary (h : HasLowerGibbsProperty ϕ F μ 
       rw [hψ]
       exact intervalIntegral.integral_add (intervalIntegrable_comp_flow ϕ F x _ _)
         (intervalIntegrable_comp_flow ϕ G x _ _)
-    rw [pressure_add_coboundary hψ, hint, mul_inv, ← Real.exp_neg,
-      ← le_div_iff₀ (Real.exp_pos _), div_eq_mul_inv, ← Real.exp_neg, neg_neg, mul_assoc,
-      ← Real.exp_add]
-    refine (h.inv_le x t ht).trans ?_
-    gcongr
+    rw [flowTopologicalPressure_add_coboundary F hψ, hint]
+    refine inv_mul_exp_le measureReal_nonneg (h.inv_le x t ht) ?_
     have h₁ := (abs_le.1 (ψ.norm_coe_le_norm (ϕ t x))).2
     have h₂ := (abs_le.1 (ψ.norm_coe_le_norm x)).1
     linarith
