@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Star.StarAlgHom
 public import Mathlib.Algebra.Star.Unitary
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import TauCeti.Algebra.Coalgebra.Star
@@ -76,28 +75,23 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {F : Matrix n n ℂ}
 
 section IsGeneratorPair
 
-variable {A : Type*} [Ring A] [Algebra ℂ A]
+variable {A : Type*} [Semiring A] [Algebra ℂ A]
 
-/-- If `F * F.map star` is a scalar matrix, then `F.map star` is a scalar multiple of `F⁻¹`. -/
-private theorem exists_map_star_eq_smul_invOf [Invertible F]
-    (hF : F * F.map star ∈ Set.range (Matrix.scalar n)) :
-    ∃ c : ℂ, F.map star = c • ⅟F := by
-  obtain ⟨c, hc⟩ := hF
-  refine ⟨c, ?_⟩
-  rw [← Matrix.one_mul (F.map star), ← invOf_mul_self F, Matrix.mul_assoc, ← hc, scalar_apply,
-    ← smul_one_eq_diagonal, Matrix.mul_smul, Matrix.mul_one]
-
-/-- If `F * F.map star` is a scalar matrix, then the second matrix of a pair satisfies the conjugate
-relation `w (F.map star) = (F.map star) v`. This is the image of the relation `v F = F w` under
-the star structure. -/
+/-- If `F` is invertible and `F * F.map star` is a scalar matrix, then the second matrix of a pair
+satisfies the conjugate relation `w (F.map star) = (F.map star) v`. This is the image of the
+relation `v F = F w` under the star structure. -/
 theorem IsGeneratorPair.mul_map_star [Invertible F]
     (hF : F * F.map star ∈ Set.range (Matrix.scalar n)) {v w : Matrix n n A}
     (h : IsGeneratorPair F v w) :
     w * (F.map star).map (algebraMap ℂ A) = (F.map star).map (algebraMap ℂ A) * v := by
-  obtain ⟨c, hc⟩ := exists_map_star_eq_smul_invOf hF
+  obtain ⟨c, hc⟩ := hF
+  -- `F * F.map star = c • 1` with `F` invertible gives `F.map star = c • F⁻¹`.
+  have hstar : F.map star = c • ⅟F := by
+    rw [← invOf_mul_cancel_left F (F.map star), ← hc, scalar_apply, ← smul_one_eq_diagonal,
+      Matrix.mul_smul, Matrix.mul_one]
   have hmap : (c • ⅟F).map (algebraMap ℂ A) = c • (⅟F).map (algebraMap ℂ A) :=
     Matrix.map_smul (algebraMap ℂ A) c (map_smul (Algebra.linearMap ℂ A) c) (⅟F)
-  rw [hc, hmap, Matrix.mul_smul, Matrix.smul_mul, h.mul_map_invOf]
+  rw [hstar, hmap, Matrix.mul_smul, Matrix.smul_mul, h.mul_map_invOf]
 
 end IsGeneratorPair
 
@@ -114,21 +108,13 @@ opposite algebra. -/
 private theorem isGeneratorPair_star : IsGeneratorPair F
     ((conjFundamentalMatrix F).map toConj) ((fundamentalMatrix F).map toConj) where
   mul_transpose := by
-    ext i j
-    apply ofConj_injective
-    have := congrFun (congrFun (fundamentalMatrix_mul_transpose F) j) i
-    simp only [Matrix.mul_apply, transpose_apply, Matrix.one_apply] at this
-    simp only [Matrix.mul_apply, transpose_apply, map_apply, ofConj_sum, ofConj_mul,
-      ofConj_toConj, Matrix.one_apply, this, eq_comm (a := i)]
-    split_ifs <;> simp
+    rw [← transpose_map, ← transpose_transpose (conjFundamentalMatrix F),
+      ← transpose_mul_map_toConj, fundamentalMatrix_mul_transpose, transpose_one,
+      Matrix.map_one _ toConj_zero toConj_one]
   transpose_mul := by
-    ext i j
-    apply ofConj_injective
-    have := congrFun (congrFun (transpose_mul_fundamentalMatrix F) j) i
-    simp only [Matrix.mul_apply, transpose_apply, Matrix.one_apply] at this
-    simp only [Matrix.mul_apply, transpose_apply, map_apply, ofConj_sum, ofConj_mul,
-      ofConj_toConj, Matrix.one_apply, this, eq_comm (a := i)]
-    split_ifs <;> simp
+    rw [← transpose_map, ← transpose_transpose (conjFundamentalMatrix F),
+      ← transpose_mul_map_toConj, transpose_mul_fundamentalMatrix, transpose_one,
+      Matrix.map_one _ toConj_zero toConj_one]
   mul_map_algebraMap := by
     ext i j
     apply ofConj_injective
@@ -224,9 +210,21 @@ theorem fundamentalMatrix_eq_mul_map_star_mul :
 
 /-! ### The universal property as a star algebra -/
 
+/-- Two star algebra maps out of `FreeOrthogonalAlgebra F` agreeing on the entries of `u` are
+equal. -/
+@[ext high]
+theorem starAlgHom_ext {B : Type*} [Semiring B] [Algebra ℂ B] [Star B]
+    {f g : FreeOrthogonalAlgebra F →⋆ₐ[ℂ] B}
+    (h : ∀ i j, f (fundamentalMatrix F i j) = g (fundamentalMatrix F i j)) : f = g := by
+  have key : f.toAlgHom = g.toAlgHom :=
+    hom_ext h fun i j ↦ by
+      have := congrArg star (h i j)
+      rwa [← map_star, ← map_star, star_fundamentalMatrix_apply] at this
+  exact StarAlgHom.ext fun x ↦ DFunLike.congr_fun key x
+
 section StarLift
 
-variable {B : Type*} [Ring B] [StarRing B] [Algebra ℂ B]
+variable {B : Type*} [Semiring B] [StarRing B] [Algebra ℂ B]
 
 omit [Invertible F] hF in
 /-- In a complex star algebra, a matrix `v` and its entrywise adjoint satisfy the defining
@@ -257,23 +255,23 @@ noncomputable def starLift {v : Matrix n n B} (h : IsGeneratorPair F v (v.map st
   toAlgHom := lift h
   map_star' := lift_star h
 
+/-- The algebra map underlying `starLift h` is `lift h`. -/
+@[simp]
+theorem starLift_toAlgHom {v : Matrix n n B} (h : IsGeneratorPair F v (v.map star)) :
+    (starLift h).toAlgHom = lift h := (rfl)
+
 /-- `starLift h` sends `u` to `v`. -/
 @[simp]
 theorem starLift_fundamentalMatrix_apply {v : Matrix n n B} (h : IsGeneratorPair F v (v.map star))
     (i j : n) : starLift h (fundamentalMatrix F i j) = v i j :=
   lift_fundamentalMatrix_apply h i j
 
-omit [StarModule ℂ B] in
-/-- Two star algebra maps out of `FreeOrthogonalAlgebra F` agreeing on the entries of `u` are
-equal. -/
-@[ext high]
-theorem starAlgHom_ext {f g : FreeOrthogonalAlgebra F →⋆ₐ[ℂ] B}
-    (h : ∀ i j, f (fundamentalMatrix F i j) = g (fundamentalMatrix F i j)) : f = g := by
-  have key : f.toAlgHom = g.toAlgHom :=
-    hom_ext h fun i j ↦ by
-      have := congrArg star (h i j)
-      rwa [← map_star, ← map_star, star_fundamentalMatrix_apply] at this
-  exact StarAlgHom.ext fun x ↦ DFunLike.congr_fun key x
+/-- `starLift h` sends `ū` to the entrywise adjoint of `v`. -/
+@[simp]
+theorem starLift_conjFundamentalMatrix_apply {v : Matrix n n B}
+    (h : IsGeneratorPair F v (v.map star)) (i j : n) :
+    starLift h (conjFundamentalMatrix F i j) = star (v i j) :=
+  lift_conjFundamentalMatrix_apply h i j
 
 /-- The universal property of `O_F^+`: star algebra maps out of `FreeOrthogonalAlgebra F`
 correspond to the matrices `v` for which `v` and `v.map star` satisfy the defining relations, that
