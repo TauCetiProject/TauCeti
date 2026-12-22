@@ -27,6 +27,9 @@ argument. This gives the involution-transpose formula for a sesquilinear form.
 * `LinearMap.toMatrix₂Aux_comp_index`: precomposing the index families takes a submatrix, of
   which reindexing a basis is the special case. Stated at the full sesquilinear generality
   `LinearMap.toMatrix₂Aux` accepts, since the equality is definitional.
+* `LinearMap.basis_toMatrix_transpose_mul_toMatrix₂Aux`: the change of basis in the first
+  argument alone, for a bilinear map into the scalars. Neither family needs to be a basis, and the
+  second module needs no basis at all.
 * `LinearMap.toMatrix₂Aux_mul_map_basis_toMatrixₛₗ`: the change-of-basis law for a
   sesquilinear map into a commutative semiring, with each coordinate matrix transformed by the
   ring homomorphism governing the corresponding argument. The new families need not be bases.
@@ -88,6 +91,26 @@ theorem toMatrix₂Aux_comp_index (B : M₁ →ₛₗ[σ₁] M₂ →ₛₗ[σ�
   rfl
 
 end CompIndex
+
+section OneSided
+
+variable {R M N ι : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [Fintype ι] (B : M →ₗ[R] N →ₗ[R] R)
+
+/-- **One-sided change of basis for a matrix of pairings.** For a basis `b` of `M` and families
+`v` in `M` and `w` in `N`, the matrix of pairings of `v` with `w` is the transpose of the matrix of
+`v` in `b` times the matrix of pairings of `b` with `w`. Neither family needs to be a basis and `N`
+needs no basis. -/
+theorem basis_toMatrix_transpose_mul_toMatrix₂Aux {κ ν : Type*} (b : Module.Basis ι R M)
+    (v : κ → M) (w : ν → N) :
+    (b.toMatrix v)ᵀ * toMatrix₂Aux R (b : ι → M) w B = toMatrix₂Aux R v w B := by
+  ext i j
+  simp only [toMatrix₂Aux_apply, Matrix.mul_apply, Matrix.transpose_apply,
+    Module.Basis.toMatrix_apply]
+  have h := congrArg (fun x ↦ B x (w j)) (b.sum_repr (v i))
+  simpa only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul] using h
+
+end OneSided
 
 section SesquilinearBasisChange
 

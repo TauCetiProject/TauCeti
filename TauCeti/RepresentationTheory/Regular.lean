@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Equiv
 public import TauCeti.Algebra.MonoidAlgebra.Basis
 public import TauCeti.Algebra.MonoidAlgebra.TensorProduct
+import TauCeti.RepresentationTheory.Finsupp
 
 /-!
 # Untwisting a regular tensor representation
@@ -23,12 +24,20 @@ This Hopf-module calculation is the structural input for proving that the conjug
 That projectivity, in turn, is needed in Swan's rational detection theorem for projective
 `\mathbb Z_p[G]`-lattices.
 
+For a finite group the regular representation is self-dual: a functional `f` on `k[G]`
+corresponds to the element whose coefficient at `g` is `f g`. So is every free representation on
+finitely many labels, summand by summand. This transports freeness over the group ring from a
+representation to its dual without inverting the order of `G`: the dual of a free `ℤ[G]`-lattice
+of rank `r` is again free of rank `r`.
+
 ## Main results
 
 * `Representation.leftRegularTensorEquivTrivial`: untwists the diagonal action on
   `k[G] ⊗ S` to the action on the regular factor alone.
 * `Representation.dualLeftRegularEquiv`: identifies the regular representation of a
   finite group with its dual.
+* `Representation.dualFreeEquiv`: identifies the free representation of a finite group on
+  finitely many labels with its dual, summand by summand.
 
 ## References
 
@@ -143,6 +152,52 @@ at `g`. -/
 theorem dualLeftRegularEquiv_symm_apply_single (x : MonoidAlgebra k G) (g : G) :
     (dualLeftRegularEquiv (k := k) (G := G)).symm x (MonoidAlgebra.single g 1) = x.coeff g := by
   rw [← dualLeftRegularEquiv_apply_coeff, Representation.Equiv.apply_symm_apply]
+
+variable (ι : Type*) [Finite ι]
+
+/-- The linear isomorphism underlying `Representation.dualFreeEquiv`: a functional on
+`ι →₀ k[G]` is the family of its restrictions to the summands, each identified with an element
+of `k[G]` by the coefficient pairing. -/
+private def dualFreeLinearEquiv :
+    Module.Dual k (ι →₀ MonoidAlgebra k G) ≃ₗ[k] (ι →₀ MonoidAlgebra k G) :=
+  (Finsupp.lsum k).symm ≪≫ₗ
+    LinearEquiv.piCongrRight (fun _ ↦ (dualLeftRegularEquiv (k := k) (G := G)).toLinearEquiv) ≪≫ₗ
+    (Finsupp.linearEquivFunOnFinite k (MonoidAlgebra k G) ι).symm
+
+private theorem dualFreeLinearEquiv_apply_apply (f : Module.Dual k (ι →₀ MonoidAlgebra k G))
+    (i : ι) :
+    dualFreeLinearEquiv ι f i = dualLeftRegularEquiv (f ∘ₗ Finsupp.lsingle i) := by
+  simp [dualFreeLinearEquiv, Representation.Equiv.toLinearEquiv_apply, Finsupp.lsum_symm_apply]
+
+/-- **The free representation on finitely many labels is self-dual.** For a finite group `G` and
+a finite set of labels `ι`, the dual of `ι →₀ k[G]` is identified with `ι →₀ k[G]` summand by
+summand, through the coefficient pairing of `Representation.dualLeftRegularEquiv`. No inverse of
+the order of `G` is needed. -/
+def dualFreeEquiv : (free k G ι).dual.Equiv (free k G ι) :=
+  .mk (dualFreeLinearEquiv ι) fun g ↦ by
+    refine LinearMap.ext fun f ↦ Finsupp.ext fun i ↦ ?_
+    have hf : (free k G ι).dual g f ∘ₗ Finsupp.lsingle i =
+        (leftRegular k G).dual g (f ∘ₗ Finsupp.lsingle i) :=
+      LinearMap.ext fun x ↦ by simp [dual_apply, Module.Dual.transpose_apply]
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
+      dualFreeLinearEquiv_apply_apply, finsupp_apply_apply, hf]
+    exact IntertwiningMap.isIntertwining _ _
+      (dualLeftRegularEquiv (k := k) (G := G)).toIntertwiningMap g _
+
+/-- Under the self-duality of the free representation, the coefficient at `g` of the component
+at `i` is evaluation on the generator `single i (single g 1)`. -/
+@[simp]
+theorem dualFreeEquiv_apply_coeff (f : Module.Dual k (ι →₀ MonoidAlgebra k G)) (i : ι) (g : G) :
+    (dualFreeEquiv ι f i).coeff g = f (Finsupp.single i (MonoidAlgebra.single g 1)) := by
+  rw [dualFreeEquiv, Representation.Equiv.mk_apply, dualFreeLinearEquiv_apply_apply,
+    dualLeftRegularEquiv_apply_coeff, LinearMap.comp_apply, Finsupp.lsingle_apply]
+
+/-- The inverse of the self-duality of the free representation evaluates on the generator
+`single i (single g 1)` as the coefficient at `g` of the component at `i`. -/
+@[simp]
+theorem dualFreeEquiv_symm_apply_single (x : ι →₀ MonoidAlgebra k G) (i : ι) (g : G) :
+    (dualFreeEquiv ι).symm x (Finsupp.single i (MonoidAlgebra.single g 1)) = (x i).coeff g := by
+  rw [← dualFreeEquiv_apply_coeff, Representation.Equiv.apply_symm_apply]
 
 end Finite
 
