@@ -121,7 +121,7 @@ theorem exists_of_distTriang [IsTriangulated C] {E' A : C} (F : HNFiltration P E
   induction n generalizing A E' with
   | zero =>
     have : IsIso f := (Triangle.isZero₃_iff_isIso₁ _ hT).1 (G.isZero_of_n_eq_zero hn)
-    have : IsEmpty (Fin G.n) := by rw [hn]; infer_instance
+    have : IsEmpty (Fin G.n) := Fin.isEmpty_iff.2 hn
     exact ⟨F.ofIso (asIso f), by simp [Set.range_eq_empty]⟩
   | succ n ih =>
     have : NeZero G.n := ⟨by omega⟩
@@ -134,17 +134,15 @@ theorem exists_of_distTriang [IsTriangulated C] {E' A : C} (F : HNFiltration P E
     obtain ⟨E'', f'', h'', hT''⟩ := distinguished_cocone_triangle₁ (g ≫ G.isoSuccTop.inv ≫ p)
     have hE'' := (Triangulated.someOctahedron' rfl hT hT' hT'').mem
     obtain ⟨H, hH⟩ := ih (G.truncate (Fin.castSucc ⊤)) hE'' (fun i j ↦ hφ i _) (by simp [hn])
-    rw [range_truncate_phase] at hH
+    simp only [range_truncate_phase, Fin.castSucc_lt_castSucc_iff, Set.Iio_def] at hH
     have hlt (i : Fin H.n) : G.phase ⊤ < H.phase i := by
       obtain ⟨j, hj⟩ | ⟨j, hj, hj'⟩ := hH.subset (Set.mem_range_self i)
       · exact (hφ j ⊤).trans_eq hj
-      · exact (G.phase_strictAnti (Fin.castSucc_lt_castSucc_iff.1 hj)).trans_eq hj'
-    have h_insert : insert (G.phase ⊤) (G.phase '' {j | j.castSucc < Fin.castSucc ⊤}) =
-        Set.range G.phase := by
-      rw [← Set.image_insert_eq, ← Set.image_univ]
-      exact congrArg _ (Set.insert_Iio.trans Set.Iic_top)
+      · exact (G.phase_strictAnti hj).trans_eq hj'
+    have h_range : insert (G.phase ⊤) (G.phase '' Set.Iio ⊤) = Set.range G.phase := by
+      rw [← Set.image_insert_eq, Set.insert_Iio, Set.Iic_top, Set.image_univ]
     refine ⟨H.snoc _ _ _ hT'' (G.mem_factor ⊤) (G.not_isZero_factor ⊤) hlt, ?_⟩
-    rw [range_snoc_phase, hH, ← Set.union_insert, h_insert]
+    rw [range_snoc_phase, hH, ← Set.union_insert, h_range]
 
 /-- **Refinement of Harder–Narasimhan filtrations.** Given a Harder–Narasimhan filtration of `E` for
 a family `P` and Harder–Narasimhan filtrations of its factors for a family `Q`, such that every

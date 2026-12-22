@@ -28,10 +28,9 @@ filtrations of these objects. This is the slicing of the stability condition tha
 Proposition 5.3 attaches to a stability function on a bounded heart. It is stated for a class `P`
 and a phase `φ`, so that it applies both to stability functions and to weak stability functions.
 
-When `P` is the class of all nonzero objects of the heart and `φ` is `1`, the slices are the slices
-`t.heart.slice` of the heart
-(`CategoryTheory.Triangulated.TStructure.semistableSlice_not_isZero_const_one`), which are those of
-the slicing `t.slicing` of the t-structure.
+When every nonzero object of the heart lies in `P` and has phase `1`, the slices are the slices
+`t.heart.slice` of the heart (`CategoryTheory.Triangulated.TStructure.semistableSlice_eq_slice`),
+which are those of the slicing `t.slicing` of the t-structure.
 
 ## Main definitions
 
@@ -45,13 +44,14 @@ the slicing `t.slicing` of the t-structure.
 * `CategoryTheory.Triangulated.TStructure.semistableSlice_iff_isZero_or_exists_iso`: for
   `ψ ∈ (0, 1]`, the nonzero objects of the slice of phase `ψ` are the nonzero objects isomorphic to
   an object of `P` of phase `ψ`. They are the nonzero objects of `P` of phase `ψ` when `P` is closed
-  under isomorphisms and has no nonzero morphisms to smaller phases
+  under isomorphisms and isomorphic nonzero objects of `P` have the same phase
   (`CategoryTheory.Triangulated.TStructure.semistableSlice_iff_of_mem_Ioc`).
 * `CategoryTheory.Triangulated.TStructure.exists_hnFiltration_of_heart`: a Harder–Narasimhan
   filtration in an abelian category `H` which is a heart of `t` gives one in `C`, whose phases are
   those of its nonzero factors.
 * `CategoryTheory.Triangulated.TStructure.nonempty_hnFiltration_semistableSlice`: every bounded
-  object of `C` has a Harder–Narasimhan filtration with respect to the slices.
+  object of `C` has a Harder–Narasimhan filtration with respect to the slices, when every object of
+  the heart has one with respect to `P` and `φ`.
 * `CategoryTheory.Triangulated.TStructure.tStructure_semistableSlicing`: the t-structure at `0` of
   the slicing is `t`.
 
@@ -93,8 +93,8 @@ def semistableSlice (ψ : ℝ) : ObjectProperty C := fun X ↦
   IsZero X ∨ ∃ (n : ℤ) (Y : t.heart.FullSubcategory),
     P Y ∧ φ Y = ψ + n ∧ Nonempty (X⟦n⟧ ≅ Y.obj)
 
-/-- An object lies in the slice of phase `ψ` when it is zero, or when a shift `X⟦n⟧` is isomorphic
-to an object of `P` of phase `ψ + n`. -/
+/-- An object `X` lies in the slice of phase `ψ` exactly when it is zero or a shift `X⟦n⟧` is
+isomorphic to an object of `P` of phase `ψ + n`. -/
 lemma semistableSlice_def (ψ : ℝ) (X : C) : t.semistableSlice P φ ψ X ↔
     IsZero X ∨ ∃ (n : ℤ) (Y : t.heart.FullSubcategory),
       P Y ∧ φ Y = ψ + n ∧ Nonempty (X⟦n⟧ ≅ Y.obj) :=
@@ -108,7 +108,7 @@ lemma semistableSlice_iff_of_not_isZero (ψ : ℝ) {X : C} (hX : ¬ IsZero X) :
   rw [semistableSlice_def, or_iff_right hX]
   refine exists₂_congr fun n Y ↦ ⟨fun ⟨hY, hn, ⟨e⟩⟩ ↦ ⟨fun h ↦ hX ?_, hY, hn, ⟨e⟩⟩, And.right⟩
   rw [← (shiftFunctor C n).isZero_obj_iff_of_isEquivalence X, e.isZero_iff]
-  simpa only [ι_obj] using t.heart.ι.map_isZero h
+  rwa [← t.heart.ι.isZero_obj_iff, ι_obj] at h
 
 /-- Each slice contains the zero objects. -/
 instance (ψ : ℝ) : (t.semistableSlice P φ ψ).ContainsZero where
@@ -121,19 +121,24 @@ instance (ψ : ℝ) : (t.semistableSlice P φ ψ).IsClosedUnderIsomorphisms wher
     exact h.imp (fun hX ↦ hX.of_iso e.symm) fun ⟨n, Y, hY, hn, ⟨e'⟩⟩ ↦
       ⟨n, Y, hY, hn, ⟨(shiftFunctor C n).mapIso e.symm ≪≫ e'⟩⟩
 
-/-- For the class of all nonzero objects of the heart, with constant phase `1`, the slices are the
-slices `t.heart.slice` of the heart. -/
-theorem semistableSlice_not_isZero_const_one :
-    t.semistableSlice (fun X ↦ ¬ IsZero X) (fun _ ↦ 1) = t.heart.slice := by
+variable {P φ} in
+/-- When every nonzero object of the heart lies in `P` and has phase `1`, the slices are the slices
+`t.heart.slice` of the heart. -/
+theorem semistableSlice_eq_slice (hP : ∀ X, ¬ IsZero X → P X) (hφ : ∀ X, ¬ IsZero X → φ X = 1) :
+    t.semistableSlice P φ = t.heart.slice := by
   ext ψ X
-  rw [semistableSlice_def, slice_def]
-  refine or_congr_right' fun hX ↦ ⟨?_, ?_⟩
-  · rintro ⟨n, Y, -, hn, ⟨e⟩⟩
-    exact ⟨1 - n, by push_cast; linarith, by simpa using t.heart.prop_of_iso e.symm Y.property⟩
-  · rintro ⟨n, hn, h⟩
-    refine ⟨1 - n, ⟨_, h⟩, fun h₀ ↦ hX ?_, by push_cast; linarith, ⟨Iso.refl _⟩⟩
-    rw [← (shiftFunctor C (1 - n)).isZero_obj_iff_of_isEquivalence X]
-    simpa only [ι_obj] using t.heart.ι.map_isZero h₀
+  by_cases hX : IsZero X
+  · simp [semistableSlice_def, slice_def, hX]
+  rw [t.semistableSlice_iff_of_not_isZero P φ ψ hX, slice_def, or_iff_right hX]
+  constructor
+  · rintro ⟨n, Y, hY, -, hn, ⟨e⟩⟩
+    rw [hφ Y hY] at hn
+    exact ⟨1 - n, by simp [hn], by simpa using t.heart.prop_of_iso e.symm Y.property⟩
+  · rintro ⟨n, rfl, h⟩
+    have h₀ : ¬ IsZero (⟨X⟦1 - n⟧, h⟩ : t.heart.FullSubcategory) := fun h₀ ↦ hX <| by
+      rw [← (shiftFunctor C (1 - n)).isZero_obj_iff_of_isEquivalence X]
+      rwa [← t.heart.ι.isZero_obj_iff, ι_obj] at h₀
+    exact ⟨1 - n, _, h₀, hP _ h₀, by simp [hφ _ h₀], ⟨Iso.refl _⟩⟩
 
 /-- The shift axiom of a slicing for the slices, for every integer `a`: `X⟦a⟧` lies in the slice of
 phase `ψ + a` exactly when `X` lies in the slice of phase `ψ`. -/
@@ -141,12 +146,9 @@ phase `ψ + a` exactly when `X` lies in the slice of phase `ψ`. -/
 lemma semistableSlice_shift_iff (ψ : ℝ) (a : ℤ) (X : C) :
     t.semistableSlice P φ (ψ + a) (X⟦a⟧) ↔ t.semistableSlice P φ ψ X := by
   rw [semistableSlice_def, semistableSlice_def]
-  refine or_congr ((shiftFunctor C a).isZero_obj_iff_of_isEquivalence X) ⟨?_, ?_⟩
-  · rintro ⟨m, Y, hY, hm, ⟨e⟩⟩
-    exact ⟨a + m, Y, hY, by push_cast; linarith, ⟨shiftAdd X a m ≪≫ e⟩⟩
-  · rintro ⟨n, Y, hY, hn, ⟨e⟩⟩
-    obtain ⟨m, rfl⟩ : ∃ m, n = a + m := ⟨n - a, by lia⟩
-    exact ⟨m, Y, hY, by push_cast at hn; linarith, ⟨(shiftAdd X a m).symm ≪≫ e⟩⟩
+  exact or_congr ((shiftFunctor C a).isZero_obj_iff_of_isEquivalence X)
+    ((Equiv.addLeft a).exists_congr fun m ↦ exists_congr fun Y ↦ and_congr_right' <|
+      and_congr (by simp [add_assoc]) (shiftAdd X a m).symm.isoCongrLeft.nonempty_congr)
 
 /-- The shift axiom of a slicing for the slices: `X⟦1⟧` lies in the slice of phase `ψ + 1` exactly
 when `X` lies in the slice of phase `ψ`. -/
@@ -181,42 +183,40 @@ include hφ
 `ψ`. -/
 lemma semistableSlice_iff_isZero_or_exists_iso {ψ : ℝ} (hψ : ψ ∈ Set.Ioc (0 : ℝ) 1) (X : C) :
     t.semistableSlice P φ ψ X ↔ IsZero X ∨ ∃ Y, P Y ∧ φ Y = ψ ∧ Nonempty (X ≅ Y.obj) := by
-  refine (t.semistableSlice_def P φ ψ X).trans (or_congr_right' fun hX ↦ ⟨fun h ↦ ?_, ?_⟩)
-  · obtain ⟨n, Y, hY₀, hY, hn, ⟨e⟩⟩ := (t.semistableSlice_iff_of_not_isZero P φ ψ hX).1
-      ((t.semistableSlice_def P φ ψ X).2 (.inr h))
+  by_cases hX : IsZero X
+  · simp [semistableSlice_def, hX]
+  rw [or_iff_right hX]
+  constructor
+  · rw [t.semistableSlice_iff_of_not_isZero P φ ψ hX]
+    rintro ⟨n, Y, hY₀, hY, hn, ⟨e⟩⟩
     -- `ψ` and `ψ + n` both lie in `(0, 1]`
     obtain rfl : n = 0 := (existsUnique_add_zsmul_mem_Ioc (zero_lt_one' ℝ) ψ 0).unique
       (by simpa [hn] using hφ _ hY hY₀) (by simpa using hψ)
     exact ⟨Y, hY, by simpa using hn, ⟨(shiftZero ℤ X).symm ≪≫ e⟩⟩
-  · rintro ⟨Y, hY, hn, ⟨e⟩⟩
-    exact ⟨0, Y, hY, by simpa using hn, ⟨shiftZero ℤ X ≪≫ e⟩⟩
-
-variable [P.HomVanishing φ]
+  · rintro ⟨Y, hY, rfl, ⟨e⟩⟩
+    exact prop_of_iso _ e.symm (t.semistableSlice_phase hY)
 
 /-- When `φ` takes values in `(0, 1]` on the nonzero objects of `P`, `P` is closed under
-isomorphisms and there are no nonzero morphisms from an object of `P` to an object of `P` of smaller
-phase, the slice of a phase `ψ ∈ (0, 1]` is made of the zero objects and of the objects of `P` of
-phase `ψ`. -/
-lemma semistableSlice_iff_of_mem_Ioc [P.IsClosedUnderIsomorphisms] {ψ : ℝ}
+isomorphisms and isomorphic nonzero objects of `P` have the same phase, the slice of a phase
+`ψ ∈ (0, 1]` is made of the zero objects and of the objects of `P` of phase `ψ`. -/
+lemma semistableSlice_iff_of_mem_Ioc [P.IsClosedUnderIsomorphisms]
+    (h : ∀ ⦃X Y⦄, (X ≅ Y) → P X → P Y → ¬ IsZero X → φ X = φ Y) {ψ : ℝ}
     (hψ : ψ ∈ Set.Ioc (0 : ℝ) 1) (X : C) :
-    t.semistableSlice P φ ψ X ↔ IsZero X ∨ ∃ h : t.heart X, P ⟨X, h⟩ ∧ φ ⟨X, h⟩ = ψ := by
+    t.semistableSlice P φ ψ X ↔ IsZero X ∨ ∃ hX : t.heart X, P ⟨X, hX⟩ ∧ φ ⟨X, hX⟩ = ψ := by
   rw [t.semistableSlice_iff_isZero_or_exists_iso hφ hψ]
-  refine or_congr_right' fun hX ↦ ⟨?_, fun ⟨h, hP, hψ⟩ ↦ ⟨_, hP, hψ, ⟨Iso.refl _⟩⟩⟩
+  refine or_congr_right' fun hX ↦ ⟨?_, fun ⟨_, hP, hψ⟩ ↦ ⟨_, hP, hψ, ⟨Iso.refl _⟩⟩⟩
   rintro ⟨Y, hY, rfl, ⟨e⟩⟩
   let Z : t.heart.FullSubcategory := ⟨X, t.heart.prop_of_iso e.symm Y.property⟩
   let e' : Z ≅ Y := t.heart.isoMk e
   have hZ : P Z := P.prop_of_iso e'.symm hY
-  -- the isomorphisms `Z ≅ Y` are not zero, so `Y` and `Z` have the same phase
-  have hZ' : ¬ IsZero Z := fun h ↦ hX (t.heart.ι.map_isZero h)
-  exact ⟨Z.property, hZ, le_antisymm
-    (not_lt.1 fun h ↦ hZ' (.of_mono_eq_zero e'.hom (HomVanishing.hom_eq_zero e'.hom hZ hY h)))
-    (not_lt.1 fun h ↦ hZ' (.of_epi_eq_zero e'.inv (HomVanishing.hom_eq_zero e'.inv hY hZ h)))⟩
+  have hZ₀ : ¬ IsZero Z := by rwa [← t.heart.ι.isZero_obj_iff, ι_obj]
+  exact ⟨Z.property, hZ, h e' hZ hY hZ₀⟩
 
 /-- When `φ` takes values in `(0, 1]` on the nonzero objects of `P` and there are no nonzero
 morphisms from an object of `P` to an object of `P` of smaller phase, there are no nonzero morphisms
 from an object of a slice to an object of a slice of smaller phase: the hom-vanishing axiom of a
 slicing. -/
-lemma semistableSlice_hom_eq_zero ⦃ψ₁ ψ₂ : ℝ⦄ (h : ψ₂ < ψ₁) ⦃X Y : C⦄
+lemma semistableSlice_hom_eq_zero [P.HomVanishing φ] ⦃ψ₁ ψ₂ : ℝ⦄ (h : ψ₂ < ψ₁) ⦃X Y : C⦄
     (hX : t.semistableSlice P φ ψ₁ X) (hY : t.semistableSlice P φ ψ₂ Y) (f : X ⟶ Y) : f = 0 := by
   by_cases hX₀ : IsZero X
   · exact hX₀.eq_of_src _ _
@@ -268,7 +268,8 @@ theorem exists_hnFiltration_of_heart {H : Type*} [Category* H] [Abelian H] [t.He
   | succ k ih =>
     have hk' : k < F.n := by lia
     obtain ⟨G, hG⟩ := ih hk'.le
-    have h_succ : Set.Iio (k + 1) = insert k (Set.Iio k) := Order.Iio_succ_eq_insert k
+    have h_succ : Set.Iio (k + 1) = insert k (Set.Iio k) := by
+      rw [← Order.succ_eq_add_one, Order.Iio_succ_eq_insert]
     -- the triangle of the short exact sequence `0 → Eₖ → Eₖ₊₁ → Eₖ₊₁ / Eₖ → 0` of `H`
     let f : (F.chain k : H) ⟶ F.chain (k + 1) := Subobject.ofLE _ _ (F.monotone_chain k.le_succ)
     obtain ⟨δ, hδ⟩ : ∃ δ,
@@ -328,14 +329,10 @@ theorem nonempty_hnFiltration_semistableSlice
       ((shiftFunctorCompIsoId C (1 - m) (m - 1) (by lia)).app _), hm.symm, ?_⟩
     rw [← Set.range_subset_iff, HNFiltration.range_ofIso_phase, HNFiltration.range_shift_phase]
     rintro _ ⟨_, ⟨k, rfl⟩, rfl⟩
-    push_cast
-    constructor <;> linarith [(hH k).1, (hH k).2]
+    simpa [← le_sub_iff_add_le] using hH k
   choose m G hm hG using key
-  obtain ⟨H, -⟩ := F.exists_of_forall_factor G fun i j hij k l ↦ by
-    have h := F.phase_strictAnti hij
-    rw [hm, hm, Int.cast_lt] at h
-    have h : (m j : ℝ) ≤ m i - 1 := by exact_mod_cast Int.le_sub_one_of_lt h
-    exact (hG j l).2.trans_lt (h.trans_lt (hG i k).1)
+  obtain ⟨H, -⟩ := F.exists_of_forall_factor G fun i j hij k l ↦ Int.ceil_mono.reflect_lt <| by
+    simpa [Int.ceil_eq_on_Ioc _ _ (hG _ _), hm] using F.phase_strictAnti hij
   exact ⟨H⟩
 
 variable [P.HomVanishing φ] (ht : ∀ X, t.bounded X)
