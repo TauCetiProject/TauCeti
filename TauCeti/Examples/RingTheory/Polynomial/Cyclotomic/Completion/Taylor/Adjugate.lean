@@ -37,7 +37,7 @@ namespace TauCeti.Examples
 
 /-- At precision one the Taylor matrix is empty, and its absolute determinant is `1`. -/
 example : taylorAbsDet 1 = 1 := by
-  obtain ⟨e⟩ := nonempty_digitIndex_equiv_jetIndex 1
+  obtain ⟨e⟩ := nonempty_sigma_equiv_jetIndex 1
   have : IsEmpty (jetIndex 1) := e.symm.isEmpty_congr.2 (by simp)
   rw [taylorAbsDet_eq e, det_isEmpty, Int.natAbs_one]
 

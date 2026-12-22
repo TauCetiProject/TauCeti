@@ -17,6 +17,8 @@ In a linearly ordered division ring, the sign of `x` is `x / |x|`. This is the d
 Mathlib's `sign_mul_abs`, and it holds at `0` too, since both sides vanish there. Inverses keep
 the sign, so the sign of a quotient is the product of the signs, as for Mathlib's `sign_mul`.
 
+The identity `sign x * x = |x|` only needs the order of the ring to be compatible with the addition.
+
 In a linearly ordered ring, not necessarily strictly ordered, the sign of a nonzero `1 - x ^ k` is
 read off from where `x` lies relative to `± 1`: it is negative for `x > 1`, negative for `x < -1`
 and `k` even, and positive otherwise.
@@ -33,6 +35,7 @@ distributive negation.
 ## Main results
 
 * `TauCeti.sign_eq_div_abs`: `sign x = x / |x|`.
+* `TauCeti.coe_sign_mul_self`: `sign x * x = |x|`.
 * `TauCeti.sign_inv`, `TauCeti.sign_div`: inverses keep the sign, and the sign of a quotient is
   the product of the signs.
 * `TauCeti.sign_one_sub_pow`: the sign of a nonzero `1 - x ^ k`.
@@ -68,6 +71,16 @@ theorem sign_eq_div_abs {α : Type*} [DivisionRing α] [LinearOrder α] [IsStric
   rcases eq_or_ne x 0 with rfl | hx
   · simp
   · rw [eq_div_iff (abs_ne_zero.2 hx), sign_mul_abs]
+
+/-- The sign of `x` times `x` is `|x|`, when the order of the ring is only compatible with the
+addition. Mathlib's `sign_mul_self` asks for a strictly ordered ring. -/
+@[simp]
+theorem coe_sign_mul_self {α : Type*} [NonAssocRing α] [LinearOrder α] [IsOrderedAddMonoid α]
+    (x : α) : (SignType.sign x : α) * x = |x| := by
+  rcases lt_trichotomy x 0 with h | rfl | h
+  · simp [sign_neg h, abs_of_neg h]
+  · simp
+  · simp [sign_pos h, abs_of_pos h]
 
 /-- In a linearly ordered division ring, inverting does not change the sign. -/
 @[simp]

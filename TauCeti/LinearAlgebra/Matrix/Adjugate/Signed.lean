@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Basic.Sign.Basic
+import TauCeti.Data.SignType.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 
@@ -22,10 +23,6 @@ on `e` either (`Matrix.signedAdjugate_eq`), and it is a two-sided inverse of `A`
 (`Matrix.mul_signedAdjugate`, `Matrix.signedAdjugate_mul`). For a matrix whose rows and columns have
 no common order, these are the substitutes for the determinant and the adjugate.
 
-A two-sided inverse `N` of `M` up to a non-zero-divisor `c` describes the vectors of the form
-`M a` by congruences: `v` is one exactly when `c` divides every coordinate of `N v`
-(`Matrix.exists_mulVec_eq_iff_forall_dvd`).
-
 ## Main definitions
 
 * `Matrix.signedAdjugate A e`: the signed adjugate of `A`.
@@ -39,8 +36,6 @@ A two-sided inverse `N` of `M` up to a non-zero-divisor `c` describes the vector
 * `Matrix.signedAdjugate_eq`: the signed adjugate does not depend on the bijection.
 * `Matrix.mul_signedAdjugate`, `Matrix.signedAdjugate_mul`: the adjugate identities.
 * `Matrix.signedAdjugate_submatrix`: reindexing the rows and the columns.
-* `Matrix.exists_mulVec_eq_iff_forall_dvd`: the image of a matrix with an inverse up to a
-  non-zero-divisor.
 -/
 
 public section
@@ -48,23 +43,6 @@ public section
 namespace Matrix
 
 variable {m n R : Type*}
-
-/-- **Solvability by congruences.** Let `N` be a two-sided inverse of `M` up to a non-zero-divisor
-`c`. Then `M a = v` has a solution `a` exactly when `c` divides every coordinate of `N v`. -/
-theorem exists_mulVec_eq_iff_forall_dvd [CommSemiring R] [Fintype m] [Fintype n] [DecidableEq m]
-    [DecidableEq n] {M : Matrix m n R} {N : Matrix n m R} {c : R} (hc : IsLeftRegular c)
-    (hMN : M * N = c • 1) (hNM : N * M = c • 1) {v : m → R} :
-    (∃ a, M *ᵥ a = v) ↔ ∀ j, c ∣ (N *ᵥ v) j := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨a, rfl⟩ j
-    rw [mulVec_mulVec, hNM, smul_mulVec, one_mulVec]
-    exact dvd_mul_right _ _
-  · choose a ha using h
-    refine ⟨a, funext fun i ↦ hc ?_⟩
-    have hv : c • (M *ᵥ a) = c • v := by
-      rw [← mulVec_smul, show c • a = N *ᵥ v from (funext ha).symm, mulVec_mulVec, hMN,
-        smul_mulVec, one_mulVec]
-    exact congrFun hv i
 
 variable [Fintype m] [DecidableEq m] [CommRing R]
 
@@ -115,14 +93,6 @@ theorem signedAdjugate_refl (A : Matrix m m R) :
 
 variable [IsOrderedAddMonoid R]
 
-/-- `sign a * a = |a|` when the order of the ring is only compatible with the addition. Mathlib's
-`sign_mul_self` asks for a strictly ordered ring. -/
-private theorem coe_sign_mul_self_eq_abs (a : R) : (SignType.sign a : R) * a = |a| := by
-  rcases lt_trichotomy a 0 with h | rfl | h
-  · simp [sign_neg h, abs_of_neg h]
-  · simp
-  · simp [sign_pos h, abs_of_pos h]
-
 /-- `A` times its signed adjugate is `|det| • 1`. -/
 @[simp]
 theorem mul_signedAdjugate [Fintype n] (A : Matrix m n R) (e : n ≃ m) :
@@ -131,7 +101,7 @@ theorem mul_signedAdjugate [Fintype n] (A : Matrix m n R) (e : n ≃ m) :
   rw [signedAdjugate_def, Matrix.mul_smul]
   nth_rw 2 [h]
   rw [submatrix_mul_equiv, mul_adjugate]
-  simp [smul_smul, coe_sign_mul_self_eq_abs]
+  simp [smul_smul, TauCeti.coe_sign_mul_self]
 
 /-- The signed adjugate of `A` times `A` is `|det| • 1`. -/
 @[simp]
@@ -141,7 +111,7 @@ theorem signedAdjugate_mul [DecidableEq n] (A : Matrix m n R) (e : n ≃ m) :
   rw [signedAdjugate_def, Matrix.smul_mul]
   nth_rw 3 [h]
   rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, adjugate_mul]
-  simp [submatrix_smul, smul_smul, coe_sign_mul_self_eq_abs]
+  simp [submatrix_smul, smul_smul, TauCeti.coe_sign_mul_self]
 
 /-- **The signed adjugate does not depend on the bijection.** -/
 theorem signedAdjugate_eq (A : Matrix m n R) (e e' : n ≃ m) :

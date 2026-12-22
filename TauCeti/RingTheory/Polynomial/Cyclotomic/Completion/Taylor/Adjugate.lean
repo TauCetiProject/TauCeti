@@ -11,7 +11,6 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Matrix
 import Mathlib.Data.Nat.Factorial.NatCast
 import TauCeti.Algebra.Regular.Basic
 import TauCeti.Algebra.Regular.NatCast
-import TauCeti.Data.Nat.Cast.IsUnit
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
@@ -81,7 +80,7 @@ variable {R : Type*} [CommRing R]
 
 /-- The Taylor matrix `M_N` has as many rows as columns: over `ℚ` it is the matrix of an
 isomorphism. -/
-theorem nonempty_digitIndex_equiv_jetIndex (N : ℕ) :
+theorem nonempty_sigma_equiv_jetIndex (N : ℕ) :
     Nonempty ((Σ n : Fin (N - 1), Fin (n + 1)) ≃ jetIndex N) :=
   ⟨((factorialDigitBasis ℚ (N - 1)).map (LinearEquiv.ofBijective (finiteIota ℚ N).toLinearMap
     (finiteIota_bijective (IsUnit.natCast_factorial_of_algebra ℚ (N - 1))))).indexEquiv
@@ -91,13 +90,13 @@ theorem nonempty_digitIndex_equiv_jetIndex (N : ℕ) :
 between its columns and its rows (`taylorAbsDet_eq`). -/
 noncomputable def taylorAbsDet (N : ℕ) : ℕ :=
   ((taylorMatrix ℤ N).submatrix id
-    (nonempty_digitIndex_equiv_jetIndex N).some.symm).det.natAbs
+    (nonempty_sigma_equiv_jetIndex N).some.symm).det.natAbs
 
 /-- **The signed adjugate** `M_N^* = sign(det M_N) adj(M_N)` of the integral Taylor matrix, for any
 bijection between its columns and its rows (`taylorAdjugate_eq`). -/
 noncomputable def taylorAdjugate (N : ℕ) :
     Matrix (Σ n : Fin (N - 1), Fin (n + 1)) (jetIndex N) ℤ :=
-  (taylorMatrix ℤ N).signedAdjugate (nonempty_digitIndex_equiv_jetIndex N).some
+  (taylorMatrix ℤ N).signedAdjugate (nonempty_sigma_equiv_jetIndex N).some
 
 /-- `δ_N` is the absolute determinant of `M_N` for every bijection between the columns and the
 rows. -/
@@ -117,7 +116,7 @@ theorem taylorAdjugate_eq {N : ℕ} (e : (Σ n : Fin (N - 1), Fin (n + 1)) ≃ j
 theorem taylorMatrix_mul_taylorAdjugate (N : ℕ) :
     taylorMatrix R N * (taylorAdjugate N).map Int.cast =
       (taylorAbsDet N : R) • (1 : Matrix (jetIndex N) (jetIndex N) R) := by
-  obtain ⟨e⟩ := nonempty_digitIndex_equiv_jetIndex N
+  obtain ⟨e⟩ := nonempty_sigma_equiv_jetIndex N
   have h := Matrix.map_mul_eq_smul_one (Int.castRingHom R)
     ((taylorMatrix ℤ N).mul_signedAdjugate e)
   rw [← taylorAdjugate_eq, map_taylorMatrix, ← Int.natCast_natAbs, ← taylorAbsDet_eq] at h
@@ -128,7 +127,7 @@ theorem taylorMatrix_mul_taylorAdjugate (N : ℕ) :
 theorem taylorAdjugate_mul_taylorMatrix (N : ℕ) :
     (taylorAdjugate N).map Int.cast * taylorMatrix R N = (taylorAbsDet N : R) •
       (1 : Matrix (Σ n : Fin (N - 1), Fin (n + 1)) (Σ n : Fin (N - 1), Fin (n + 1)) R) := by
-  obtain ⟨e⟩ := nonempty_digitIndex_equiv_jetIndex N
+  obtain ⟨e⟩ := nonempty_sigma_equiv_jetIndex N
   have h := Matrix.map_mul_eq_smul_one (Int.castRingHom R)
     ((taylorMatrix ℤ N).signedAdjugate_mul e)
   rw [← taylorAdjugate_eq, map_taylorMatrix, ← Int.natCast_natAbs, ← taylorAbsDet_eq] at h
@@ -151,7 +150,7 @@ theorem isUnit_det_taylorMatrix {N : ℕ} (hN : IsUnit ((N - 1).factorial : R))
 /-- `δ_N` is a unit of `R` when `(N - 1)!` is. In particular it is one in every `ℚ`-algebra. -/
 theorem isUnit_taylorAbsDet {N : ℕ} (hN : IsUnit ((N - 1).factorial : R)) :
     IsUnit (taylorAbsDet N : R) := by
-  obtain ⟨e⟩ := nonempty_digitIndex_equiv_jetIndex N
+  obtain ⟨e⟩ := nonempty_sigma_equiv_jetIndex N
   have h := isUnit_det_taylorMatrix hN e
   rw [← map_intCast_taylorMatrix, ← Int.coe_castRingHom, Matrix.submatrix_map,
     ← RingHom.mapMatrix_apply, ← RingHom.map_det] at h

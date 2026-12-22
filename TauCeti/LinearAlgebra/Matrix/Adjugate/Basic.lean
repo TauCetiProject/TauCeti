@@ -68,6 +68,11 @@ every entry of `M *ᵥ s` and maps some coordinate `s ν` into `nonZeroDivisors 
 (`RingHom.map_det_eq_zero_of_map_mulVec_eq_zero`). Cramer's rule itself commutes with ring
 homomorphisms applied to the entries (`RingHom.map_cramer`, `RingHom.map_cramer_apply`).
 
+A two-sided inverse `N` of `M` up to a non-zero-divisor `c` describes the matrices of the form
+`M * L` by congruences: `X` is one exactly when `c` divides every entry of `N * X`
+(`Matrix.exists_mul_eq_iff_forall_dvd`), and `v` has the form `M *ᵥ a` exactly when `c` divides
+every coordinate of `N *ᵥ v` (`Matrix.exists_mulVec_eq_iff_forall_dvd`).
+
 When `Q.det` is a non-zero-divisor, `Q * L = X` has a solution `L : Matrix d n R` if and only if
 `Q.det` divides every entry of `Q.adjugate * X`
 (`Matrix.exists_mul_eq_iff_forall_det_dvd_adjugate_mul`), equivalently if and only if every left
@@ -334,27 +339,45 @@ theorem adjugate_apply_eq_adjugate_apply_self_of_sum_eq_zero {n : Type*} [Fintyp
       congr_fun (congr_arg (B.adjugate *ᵥ ·) hB) j
   rw [adjugate_apply, hdet, adjugate_apply, updateRow_idem, ← adjugate_apply]
 
+/-- **Solvability by congruences.** Let `N` be a two-sided inverse of `M` up to a non-zero-divisor
+`c`. Then `M * L = X` has a solution `L` exactly when `c` divides every entry of `N * X`. -/
+theorem exists_mul_eq_iff_forall_dvd {S m n k : Type*} [CommSemiring S] [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] {M : Matrix m n S} {N : Matrix n m S} {c : S}
+    (hc : IsLeftRegular c) (hMN : M * N = c • 1) (hNM : N * M = c • 1) {X : Matrix m k S} :
+    (∃ L, M * L = X) ↔ ∀ i j, c ∣ (N * X) i j := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨L, rfl⟩ i j
+    rw [← Matrix.mul_assoc, hNM, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_apply, smul_eq_mul]
+    exact dvd_mul_right _ _
+  · choose L hL using h
+    have hNX : N * X = c • of L :=
+      Matrix.ext fun i j ↦ by rw [Matrix.smul_apply, of_apply, smul_eq_mul, hL]
+    refine ⟨of L, hc.matrix ?_⟩
+    dsimp only
+    rw [← Matrix.mul_smul, ← hNX, ← Matrix.mul_assoc, hMN, Matrix.smul_mul, Matrix.one_mul]
+
+/-- **Solvability by congruences, for vectors.** Let `N` be a two-sided inverse of `M` up to a
+non-zero-divisor `c`. Then `M a = v` has a solution `a` exactly when `c` divides every coordinate
+of `N v`. -/
+theorem exists_mulVec_eq_iff_forall_dvd {S m n : Type*} [CommSemiring S] [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] {M : Matrix m n S} {N : Matrix n m S} {c : S}
+    (hc : IsLeftRegular c) (hMN : M * N = c • 1) (hNM : N * M = c • 1) {v : m → S} :
+    (∃ a, M *ᵥ a = v) ↔ ∀ i, c ∣ (N *ᵥ v) i := by
+  have h := exists_mul_eq_iff_forall_dvd hc hMN hNM (X := replicateCol Unit v)
+  simp only [← replicateCol_mulVec, replicateCol_apply, forall_const] at h
+  rw [← h]
+  refine ⟨fun ⟨a, ha⟩ ↦ ⟨replicateCol Unit a, by rw [← replicateCol_mulVec, ha]⟩, ?_⟩
+  rintro ⟨L, hL⟩
+  obtain ⟨a, rfl⟩ : ∃ a, replicateCol Unit a = L := ⟨L.col (), by ext; simp⟩
+  exact ⟨a, replicateCol_injective (ι := Unit) (by rw [replicateCol_mulVec, hL])⟩
+
 /-- Over a commutative ring `R`, if `Q.det` is a non-zero-divisor, then `Q * L = X` for some
 `L : Matrix d n R` if and only if `Q.det` divides every entry of `Q.adjugate * X`. -/
 theorem exists_mul_eq_iff_forall_det_dvd_adjugate_mul {d n : Type*} [Fintype d] [DecidableEq d]
     {Q : Matrix d d R} {X : Matrix d n R} (hQ : Q.det ∈ nonZeroDivisors R) :
-    (∃ L : Matrix d n R, Q * L = X) ↔ ∀ (i : d) (j : n), Q.det ∣ (Q.adjugate * X) i j := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨L, rfl⟩ i j
-    rw [← Matrix.mul_assoc, adjugate_mul, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_apply,
-      smul_eq_mul]
-    exact dvd_mul_right _ _
-  · choose L hL using h
-    have hadj : Q.adjugate * X = Q.det • of L :=
-      Matrix.ext fun i j ↦ by rw [Matrix.smul_apply, of_apply, smul_eq_mul, hL]
-    have hmul : Q.det • (Q * of L) = Q.det • X := by
-      rw [← Matrix.mul_smul, ← hadj, ← Matrix.mul_assoc, mul_adjugate, Matrix.smul_mul,
-        Matrix.one_mul]
-    refine ⟨of L, Matrix.ext fun i j ↦ ?_⟩
-    have hij : Q.det * (Q * of L) i j = Q.det * X i j := by
-      simpa only [Matrix.smul_apply, smul_eq_mul] using
-        congrArg (fun M : Matrix d n R ↦ M i j) hmul
-    exact (mul_cancel_left_mem_nonZeroDivisors hQ).mp hij
+    (∃ L : Matrix d n R, Q * L = X) ↔ ∀ (i : d) (j : n), Q.det ∣ (Q.adjugate * X) i j :=
+  exists_mul_eq_iff_forall_dvd (isRegular_iff_mem_nonZeroDivisors.mpr hQ).left (mul_adjugate Q)
+    (adjugate_mul Q)
 
 /-- If `Q.det` is a non-zero-divisor, then `Q * L = X` for some `L : Matrix d n R` if and only if
 every left relation `l ᵥ* Q = Q.det • g` forces `Q.det` to divide `l ⬝ᵥ fun k ↦ X k j`. -/
