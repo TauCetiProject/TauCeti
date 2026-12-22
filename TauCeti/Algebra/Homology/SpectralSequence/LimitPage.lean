@@ -902,17 +902,6 @@ theorem limitPageIsoFromPage_trans (s t : ℤ) (hs : r₀ ≤ s) (hst : s ≤ t)
     (by rw [← SubquotientPresentation.trans_assoc,
       ← E.pagePresentation_eq_comp_fromPage pq s hs t hst])
 
-/-- If the presentation of the page `s` is the identity presentation transported along `e.symm`,
-its projection followed by `e.hom` is the inclusion of its larger subobject. -/
-private theorem pagePresentation_π_comp_hom {s : ℤ} {hs : r₀ ≤ s}
-    {e : (E.page s hs).X pq ≅ (E.page r₀).X pq}
-    (he : E.pagePresentation pq s hs = (SubquotientPresentation.refl _).mapIso e.symm) :
-    (E.pagePresentation pq s hs).π ≫ e.hom = (E.pagePresentation pq s hs).Z.arrow := by
-  generalize E.pagePresentation pq s hs = P at he ⊢
-  subst he
-  rw [SubquotientPresentation.π_mapIso', SubquotientPresentation.π_refl]
-  simp
-
 /-- **Rebasing the edge map from the limit page.** Suppose that no differential enters `pq`, and
 that the presentation of the page `s` at `pq` (`pagePresentation`) is the identity presentation
 transported along an isomorphism `e : E_s(pq) ≅ E_{r₀}(pq)`, as happens when the object at `pq`
@@ -929,10 +918,13 @@ theorem limitPageToPageX_eq_limitPageIsoFromPage_hom_limitPageToPageX
     E.limitPageToPageX pq h =
       (E.limitPageIsoFromPage pq s hs).hom ≫
         (E.fromPage s hs).limitPageToPageX pq (fun r hr ↦ h r (hs.trans hr)) ≫ e.hom := by
+  have hπ : (E.pagePresentation pq s hs).π ≫ e.hom = (E.pagePresentation pq s hs).Z.arrow := by
+    rw [he]
+    exact SubquotientPresentation.π_mapIso_refl_comp_inv e.symm
   rw [← cancel_epi (E.limitPagePresentation pq).π, π_limitPageToPageX, limitPageIsoFromPage,
     SubquotientPresentation.π_isoOfEq_hom_assoc, SubquotientPresentation.π_trans',
     Category.assoc, Category.assoc, π_limitPageToPageX_assoc,
-    SubquotientPresentation.preimageπ_arrow_assoc, E.pagePresentation_π_comp_hom pq he]
+    SubquotientPresentation.preimageπ_arrow_assoc, hπ]
   simp
 
 /-- **Rebasing the edge map onto the limit page.** Suppose that no differential leaves `pq`, and
@@ -953,7 +945,8 @@ theorem pageXToLimitPage_eq_pageXToLimitPage_limitPageIsoFromPage_inv
         (E.limitPageIsoFromPage pq s hs).inv := by
   have := E.isIso_limitPagePresentation_Z_arrow_of_forall_dFrom_eq_zero pq h
   have hπ : (E.pagePresentation pq s hs).π = (E.pagePresentation pq s hs).Z.arrow ≫ e.inv := by
-    rw [← E.pagePresentation_π_comp_hom pq he, Category.assoc, e.hom_inv_id, Category.comp_id]
+    rw [he, ← SubquotientPresentation.π_mapIso_refl_comp_inv e.symm, Category.assoc,
+      Iso.symm_inv, e.hom_inv_id, Category.comp_id]
   rw [← Category.assoc, Iso.eq_comp_inv, ← cancel_epi (E.limitPagePresentation pq).Z.arrow,
     arrow_pageXToLimitPage_assoc, limitPageIsoFromPage,
     SubquotientPresentation.π_isoOfEq_hom, SubquotientPresentation.π_trans',

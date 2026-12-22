@@ -172,6 +172,16 @@ lemma stepIso_hom_stepι (i : I) : (F.stepIso i).hom ≫ F.stepι i = (F.step i)
 lemma step_le_step_of_hom {i j : I} (f : i ⟶ j) : F.step i ≤ F.step j :=
   Subobject.mk_le_mk_of_comm (F.stepMap f) (F.stepMap_stepι f)
 
+/-- If the steps `F_i` and `F_j` coincide, the inclusion between them given by a morphism `i ⟶ j`
+is an isomorphism. -/
+lemma isIso_stepMap_of_step_eq {i j : I} (f : i ⟶ j) (h : F.step i = F.step j) :
+    IsIso (F.stepMap f) := by
+  rw [← mk_stepι, ← mk_stepι] at h
+  rw [show F.stepMap f = (Subobject.isoOfMkEqMk _ _ h).hom by
+    rw [← cancel_mono (F.stepι j), stepMap_stepι, Subobject.isoOfMkEqMk_hom,
+      Subobject.ofMkLEMk_comp]]
+  infer_instance
+
 /-- A step is zero if a step containing it is zero. -/
 lemma step_eq_bot_of_hom [HasZeroObject C] {i j : I} (f : i ⟶ j) (h : F.step j = ⊥) :
     F.step i = ⊥ :=

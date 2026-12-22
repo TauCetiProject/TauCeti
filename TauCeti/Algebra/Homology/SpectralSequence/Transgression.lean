@@ -34,8 +34,8 @@ and a monomorphism for `j = m`, and splicing gives the exact sequence
 `0 ⟶ E_2^{m,0} ⟶ H^m ⟶ E_2^{0,m} ⟶ E_2^{m+1,0} ⟶ H^{m+1}` of the edge morphisms and the
 transgression (`CategoryTheory.SpectralSequence.Convergence.exact_of_vanishingRows`). For `m = 1`
 the hypothesis on the rows is empty, the transgression is `d_2`
-(`CategoryTheory.SpectralSequence.transgressionOfVanishingRows_one`), and this is the five-term
-exact sequence `CategoryTheory.SpectralSequence.Convergence.fiveTerm_exact`.
+(`CategoryTheory.SpectralSequence.transgressionOfVanishingRows_one`), and this case is the
+five-term exact sequence `CategoryTheory.SpectralSequence.Convergence.fiveTerm_exact`.
 
 ## Main declarations
 
@@ -46,6 +46,8 @@ exact sequence `CategoryTheory.SpectralSequence.Convergence.fiveTerm_exact`.
 * `CategoryTheory.SpectralSequence.Convergence.exact_of_vanishingRows`: the exact sequence
   `E_2^{m,0} ⟶ H^m ⟶ E_2^{0,m} ⟶ E_2^{m+1,0} ⟶ H^{m+1}`, whose first map is a monomorphism
   (`CategoryTheory.SpectralSequence.Convergence.mono_toAbutmentOfFirstQuadrant_of_vanishingRows`).
+* `CategoryTheory.SpectralSequence.Convergence.fiveTerm_exact`: the case `m = 1`, the five-term
+  exact sequence `E_2^{1,0} ⟶ H^1 ⟶ E_2^{0,1} ⟶ E_2^{2,0} ⟶ H^2`.
 
 ## References
 
@@ -172,6 +174,33 @@ variable (hm₁ : 1 ≤ m)
 
 include hm₁
 
+/-- The object at `(0, m)` survives unchanged from the page `2` to the page `m + 1`. -/
+private noncomputable def leftColumnIsoOfVanishingRows :
+    (E.page (m + 1) (by lia)).X (0, m) ≅ (E.page 2 le_rfl).X (0, m) :=
+  E.pageXIsoOfLEOfIsZeroOfLT le_rfl (m + 1) (by lia) fun s hs hsm ↦
+    isZero_page_two_X_of_rel_leftColumn hE hm s hs hsm
+
+/-- The object at `(m + 1, 0)` survives unchanged from the page `2` to the page `m + 1`. -/
+private noncomputable def bottomRowIsoOfVanishingRows :
+    (E.page (m + 1) (by lia)).X (m + 1, 0) ≅ (E.page 2 le_rfl).X (m + 1, 0) :=
+  E.pageXIsoOfLEOfIsZeroOfLT le_rfl (m + 1) (by lia) fun s hs hsm ↦
+    isZero_page_two_X_of_rel_bottomRow hE hm s hs hsm
+
+/-- The presentation of the page `m + 1` at `(0, m)` is the identity presentation, transported
+along `leftColumnIsoOfVanishingRows`. -/
+private lemma pagePresentation_leftColumn_of_vanishingRows :
+    E.pagePresentation (0, m) (m + 1) (by lia) = (TauCeti.SubquotientPresentation.refl _).mapIso
+      (leftColumnIsoOfVanishingRows hE hm hm₁).symm :=
+  E.pagePresentation_eq_mapIso_pageXIsoOfLEOfIsZeroOfLT (m + 1) (by lia) _
+
+/-- The presentation of the page `m + 1` at `(m + 1, 0)` is the identity presentation, transported
+along `bottomRowIsoOfVanishingRows`. -/
+private lemma pagePresentation_bottomRow_of_vanishingRows :
+    E.pagePresentation (m + 1, 0) (m + 1) (by lia) =
+      (TauCeti.SubquotientPresentation.refl _).mapIso
+        (bottomRowIsoOfVanishingRows hE hm hm₁).symm :=
+  E.pagePresentation_eq_mapIso_pageXIsoOfLEOfIsZeroOfLT (m + 1) (by lia) _
+
 /-- **The transgression.** In a first-quadrant spectral sequence whose rows `0 < q < m` vanish on
 the page `2`, the objects at `(0, m)` and `(m + 1, 0)` survive unchanged to the page `m + 1`
 (`CategoryTheory.SpectralSequence.pageXIsoOfLEOfIsZeroOfLT`), and the transgression
@@ -179,11 +208,8 @@ the page `2`, the objects at `(0, m)` and `(m + 1, 0)` survive unchanged to the 
 through these identifications. -/
 noncomputable def transgressionOfVanishingRows :
     (E.page 2 le_rfl).X (0, m) ⟶ (E.page 2 le_rfl).X (m + 1, 0) :=
-  (E.pageXIsoOfLEOfIsZeroOfLT le_rfl (m + 1) (by lia) fun s hs hsm ↦
-      isZero_page_two_X_of_rel_leftColumn hE hm s hs hsm).inv ≫
-    (E.page (m + 1) (by lia)).d (0, m) (m + 1, 0) ≫
-    (E.pageXIsoOfLEOfIsZeroOfLT le_rfl (m + 1) (by lia) fun s hs hsm ↦
-      isZero_page_two_X_of_rel_bottomRow hE hm s hs hsm).hom
+  (leftColumnIsoOfVanishingRows hE hm hm₁).inv ≫ (E.page (m + 1) (by lia)).d (0, m) (m + 1, 0) ≫
+    (bottomRowIsoOfVanishingRows hE hm hm₁).hom
 
 /-- `transgressionOfVanishingRows` is the differential of the page `m + 1`, conjugated by the
 identifications `pageXIsoOfLEOfIsZeroOfLT` of the pages `m + 1` and `2` at `(0, m)` and
@@ -197,6 +223,14 @@ theorem transgressionOfVanishingRows_def :
           isZero_page_two_X_of_rel_bottomRow hE hm s hs hsm).hom :=
   (rfl)
 
+/-- `transgressionOfVanishingRows` through the named survival isomorphisms. -/
+private lemma transgressionOfVanishingRows_eq :
+    E.transgressionOfVanishingRows hE hm hm₁ =
+      (leftColumnIsoOfVanishingRows hE hm hm₁).inv ≫
+        (E.page (m + 1) (by lia)).d (0, m) (m + 1, 0) ≫
+          (bottomRowIsoOfVanishingRows hE hm hm₁).hom :=
+  (rfl)
+
 /-- The limit page at `(0, m)`, included in the page `2`, followed by the transgression, is zero.
 -/
 @[reassoc (attr := simp)]
@@ -206,8 +240,7 @@ lemma limitPageToPageX_transgressionOfVanishingRows [E.HasLimitPageAt (0, m)] :
   have : (E.fromPage (m + 1) (by lia)).HasLimitPageAt (0, m) :=
     (E.hasLimitPageAt_fromPage_iff (0, m) (m + 1) (by lia)).2 inferInstance
   rw [E.limitPageToPageX_eq_limitPageIsoFromPage_hom_limitPageToPageX (0, m) _ (m + 1) (by lia) _
-    (E.pagePresentation_eq_mapIso_pageXIsoOfLEOfIsZeroOfLT (m + 1) (by lia) fun s hs hsm ↦
-      isZero_page_two_X_of_rel_leftColumn hE hm s hs hsm), transgressionOfVanishingRows_def]
+    (pagePresentation_leftColumn_of_vanishingRows hE hm hm₁), transgressionOfVanishingRows_eq]
   simp
 
 /-- The transgression, followed by the projection of the page `2` onto the limit page at
@@ -220,9 +253,8 @@ lemma transgressionOfVanishingRows_pageXToLimitPage [E.HasLimitPageAt (m + 1, 0)
   have : (E.fromPage (m + 1) (by lia)).HasLimitPageAt (m + 1, 0) :=
     (E.hasLimitPageAt_fromPage_iff (m + 1, 0) (m + 1) (by lia)).2 inferInstance
   rw [E.pageXToLimitPage_eq_pageXToLimitPage_limitPageIsoFromPage_inv (m + 1, 0) _ (m + 1)
-    (by lia) _ (E.pagePresentation_eq_mapIso_pageXIsoOfLEOfIsZeroOfLT (m + 1) (by lia)
-      fun s hs hsm ↦ isZero_page_two_X_of_rel_bottomRow hE hm s hs hsm),
-    transgressionOfVanishingRows_def]
+    (by lia) _ (pagePresentation_bottomRow_of_vanishingRows hE hm hm₁),
+    transgressionOfVanishingRows_eq]
   simpa using (E.fromPage (m + 1) (by lia)).d_pageXToLimitPage_assoc (m + 1, 0) _ (0, m)
     (E.limitPageIsoFromPage (m + 1, 0) (m + 1) (by lia)).inv
 
@@ -244,10 +276,8 @@ theorem exact_limitPageToPageX_transgressionOfVanishingRows [E.HasLimitPageAt (0
   have hd : ((E.fromPage (m + 1) (by lia)).page (m + 1) le_rfl).d (-(m + 1), 2 * m) (0, m) = 0 :=
     (E.isZero_page_X_of_le le_rfl (hE _ (Or.inl (by simp only; lia))) (m + 1)
       (by lia)).eq_of_src _ _
-  generalize hα : E.pageXIsoOfLEOfIsZeroOfLT le_rfl (m + 1) (by lia)
-    (fun s hs hsm ↦ isZero_page_two_X_of_rel_leftColumn hE hm s hs hsm) = α
-  generalize hβ : E.pageXIsoOfLEOfIsZeroOfLT le_rfl (m + 1) (by lia)
-    (fun s hs hsm ↦ isZero_page_two_X_of_rel_bottomRow hE hm s hs hsm) = β
+  let α := leftColumnIsoOfVanishingRows hE hm hm₁
+  let β := bottomRowIsoOfVanishingRows hE hm hm₁
   refine ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _
     ((E.limitPageIsoFromPage (0, m) (m + 1) (by lia)).hom ≫
       ((E.fromPage (m + 1) (by lia)).limitPageIsoPageX (0, m) (m + 2) (by lia) hst).hom)
@@ -255,11 +285,11 @@ theorem exact_limitPageToPageX_transgressionOfVanishingRows [E.HasLimitPageAt (0
       α.hom)
     (α.inv ≫ (E.page (m + 1) (by lia)).d (0, m) (m + 1, 0)) β.hom ?_ ?_ ?_ ?_
   · rw [E.limitPageToPageX_eq_limitPageIsoFromPage_hom_limitPageToPageX (0, m) _ (m + 1) (by lia)
-      α (hα ▸ E.pagePresentation_eq_mapIso_pageXIsoOfLEOfIsZeroOfLT (m + 1) (by lia) _),
+      α (pagePresentation_leftColumn_of_vanishingRows hE hm hm₁),
       (E.fromPage (m + 1) (by lia)).limitPageToPageX_eq_limitPageIsoPageX_hom_nextPageXToPageX
         (0, m) _ (m + 2) (by lia) hst hprev]
     simp only [Category.assoc]
-  · rw [transgressionOfVanishingRows_def, hα, hβ, Category.assoc]
+  · rw [transgressionOfVanishingRows_eq, Category.assoc]
   · simp
   · have h := (E.fromPage (m + 1) (by lia)).exact_nextPageXToPageX_d (m + 1) (m + 2) (by lia)
       le_rfl hprev hd hnext
@@ -285,19 +315,17 @@ theorem exact_transgressionOfVanishingRows_pageXToLimitPage [E.HasLimitPageAt (m
   have hd : ((E.fromPage (m + 1) (by lia)).page (m + 1) le_rfl).d (m + 1, 0) (2 * m + 2, -m) = 0 :=
     (E.isZero_page_X_of_le le_rfl (hE _ (Or.inr (by simp only; lia))) (m + 1)
       (by lia)).eq_of_tgt _ _
-  generalize hα : E.pageXIsoOfLEOfIsZeroOfLT le_rfl (m + 1) (by lia)
-    (fun s hs hsm ↦ isZero_page_two_X_of_rel_leftColumn hE hm s hs hsm) = α
-  generalize hβ : E.pageXIsoOfLEOfIsZeroOfLT le_rfl (m + 1) (by lia)
-    (fun s hs hsm ↦ isZero_page_two_X_of_rel_bottomRow hE hm s hs hsm) = β
+  let α := leftColumnIsoOfVanishingRows hE hm hm₁
+  let β := bottomRowIsoOfVanishingRows hE hm hm₁
   refine ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _ α.inv
     ((E.page (m + 1) (by lia)).d (0, m) (m + 1, 0) ≫ β.hom)
     (β.inv ≫ (E.fromPage (m + 1) (by lia)).pageXToNextPageX (m + 1) (m + 2) (by lia) le_rfl
       hnext hd)
     (((E.fromPage (m + 1) (by lia)).limitPageIsoPageX (m + 1, 0) (m + 2) (by lia) hst).inv ≫
       (E.limitPageIsoFromPage (m + 1, 0) (m + 1) (by lia)).inv) ?_ ?_ ?_ ?_
-  · rw [transgressionOfVanishingRows_def, hα, hβ]
+  · exact transgressionOfVanishingRows_eq hE hm hm₁
   · rw [E.pageXToLimitPage_eq_pageXToLimitPage_limitPageIsoFromPage_inv (m + 1, 0) _ (m + 1)
-      (by lia) β (hβ ▸ E.pagePresentation_eq_mapIso_pageXIsoOfLEOfIsZeroOfLT (m + 1) (by lia) _),
+      (by lia) β (pagePresentation_bottomRow_of_vanishingRows hE hm hm₁),
       (E.fromPage (m + 1) (by lia)).pageXToLimitPage_eq_pageXToNextPageX_limitPageIsoPageX_inv
         (m + 1, 0) _ (m + 2) (by lia) hst hnext]
     simp only [Category.assoc]
@@ -336,14 +364,9 @@ theorem exact_toAbutmentOfFirstQuadrant_fromAbutmentOfFirstQuadrant_of_vanishing
   let := V.hasLimitPageAt (m, 0) (by simpa using hmI)
   let := V.hasLimitPageAt (0, m) (by simpa using hmI)
   -- The steps `F^m H^m ⊆ F^1 H^m` coincide, so the inclusion between them is an isomorphism.
-  have hstep : (H m).step (op 1) = (H m).step (op m) :=
-    (H m).step_eq_of_forall_isZero_gr hm₁ fun p hp hpm ↦
-      V.toWeakConvergence.isZero_gr_of_vanishingRows hm hmI p hpm (by lia)
-  have : IsIso ((H m).stepMap (homOfLE hm₁).op) :=
-    not_not.1 fun h ↦ by
-      have hlt := (Subobject.mk_lt_mk_iff_of_comm _ ((H m).stepMap_stepι (homOfLE hm₁).op)).2 h
-      rw [FilteredObject.mk_stepι, FilteredObject.mk_stepι, hstep] at hlt
-      exact lt_irrefl _ hlt
+  have := (H m).isIso_stepMap_of_step_eq (homOfLE hm₁).op
+    ((H m).step_eq_of_forall_isZero_gr hm₁ fun p hp hpm ↦
+      V.toWeakConvergence.isZero_gr_of_vanishingRows hm hmI p hpm (by lia)).symm
   refine ShortComplex.exact_of_eq_epi_comp_of_eq_comp_mono _
     (E.pageXToLimitPage (m, 0) (fun r hr ↦ E.page_dFrom_eq_zero_of_firstQuadrant hE m r hr) ≫
       (V.limitPageIsoStepOfFirstQuadrant hE hmI).hom ≫ (H m).stepMap (homOfLE hm₁).op)
@@ -429,5 +452,27 @@ theorem transgressionOfVanishingRows_one :
       (E.page 2 le_rfl).d (0, 1) (2, 0) := by
   rw [transgressionOfVanishingRows_def]
   simp
+
+namespace Convergence
+
+variable {I : Set ℤ} {H : ℤ → FilteredObject C ℤᵒᵖ}
+  (V : E.Convergence (TauCeti.BidegreeAssignment.cohomological 2) I H)
+
+/-- **The five-term exact sequence.** In a cohomological spectral sequence whose page `2` vanishes
+unless `p ≥ 0` and `q ≥ 0`, converging in degrees `1` and `2`, the sequence
+`E_2^{1,0} ⟶ H^1 ⟶ E_2^{0,1} ⟶ E_2^{2,0} ⟶ H^2` of the edge maps and `d_2` is exact. Its first map
+is a monomorphism (`CategoryTheory.SpectralSequence.Convergence.mono_fiveTermToAbutmentOne`), so
+`0 ⟶ E_2^{1,0} ⟶ H^1 ⟶ E_2^{0,1} ⟶ E_2^{2,0} ⟶ H^2` is exact. This is the case `m = 1` of
+`CategoryTheory.SpectralSequence.Convergence.exact_of_vanishingRows`. -/
+theorem fiveTerm_exact (h₁ : 1 ∈ I) (h₂ : 2 ∈ I) :
+    (ComposableArrows.mk₄ (V.fiveTermToAbutmentOne hE h₁) (V.fiveTermFromAbutmentOne hE h₁)
+      ((E.page 2 le_rfl).d (0, 1) (2, 0)) (V.fiveTermToAbutmentTwo hE h₂)).Exact := by
+  rw [← toAbutmentOfFirstQuadrant_eq_fiveTermToAbutmentOne,
+    ← fromAbutmentOfFirstQuadrant_eq_fiveTermFromAbutmentOne,
+    ← toAbutmentOfFirstQuadrant_eq_fiveTermToAbutmentTwo,
+    ← transgressionOfVanishingRows_one hE]
+  exact V.exact_of_vanishingRows hE _ le_rfl h₁ h₂
+
+end Convergence
 
 end CategoryTheory.SpectralSequence
