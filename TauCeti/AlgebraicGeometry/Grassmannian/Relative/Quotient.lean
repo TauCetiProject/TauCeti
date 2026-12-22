@@ -164,11 +164,8 @@ theorem grassmannianSection_comp_iso {Q' : FiniteLocallyFreeSheaf X}
   intro U
   rw [appₗ_comp]
   apply LinearMap.ker_comp_of_ker_eq_bot
-  apply LinearMap.ker_eq_bot.2
-  exact Function.LeftInverse.injective (g := e.inv.app U)
-    (fun s ↦ by
-      rw [appₗ_apply]
-      exact e.modules_hom_inv_id_app_apply U s)
+  rw [← e.toLinearMap_appₗEquiv]
+  exact LinearEquiv.ker _
 
 section HopfIdeal
 

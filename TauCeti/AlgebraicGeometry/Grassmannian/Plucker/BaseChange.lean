@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Grassmannian.BaseChange
 public import TauCeti.AlgebraicGeometry.Grassmannian.Congr
 public import TauCeti.AlgebraicGeometry.Grassmannian.Plucker
-import TauCeti.LinearAlgebra.ExteriorPower.Localization
 
 /-!
 # The Plücker morphism commutes with base change
@@ -26,10 +25,6 @@ is the form in which the Plücker morphisms over the affine opens are glued.
 
 ## Main results
 
-* `Module.Grassmannian.plucker_grassmannianCongr`: the Plücker point of the transport of a point
-  along a linear equivalence.
-* `Module.Grassmannian.pluckerBaseChange_eq_grassmannianCongr`: the Plücker point over an algebra
-  is the transport of the Plücker point along the base change isomorphism of exterior powers.
 * `IsBaseChange.grassmannianSchemeHom_comp_pluckerHom`: the Plücker morphism commutes with base
   change.
 
@@ -43,39 +38,6 @@ public section
 universe u v w
 
 open CategoryTheory AlgebraicGeometry TensorProduct
-
-namespace Module.Grassmannian
-
-/-- The Plücker point of the transport of `N` along a linear equivalence `e` is the transport of the
-Plücker point of `N` along the exterior power of `e`. -/
-theorem plucker_grassmannianCongr {R : Type u} [CommRing R] {X X' : Type v} [AddCommGroup X]
-    [Module R X] [AddCommGroup X'] [Module R X'] {k : ℕ} (e : X ≃ₗ[R] X') (N : G(k, X; R)) :
-    plucker (e.grassmannianCongr N) = (e.exteriorPower k).grassmannianCongr (plucker N) := by
-  have hs : Function.Surjective (N.toSubmodule.mkQ ∘ₗ e.symm.toLinearMap) :=
-    N.toSubmodule.mkQ_surjective.comp e.symm.surjective
-  have he : e.grassmannianCongr N =
-      ofSurjective (N.toSubmodule.mkQ ∘ₗ e.symm.toLinearMap) hs N.rankAtStalk_eq := by
-    ext : 1
-    rw [LinearEquiv.toSubmodule_grassmannianCongr_apply, toSubmodule_ofSurjective,
-      LinearMap.ker_comp, Submodule.ker_mkQ, Submodule.map_equiv_eq_comap_symm]
-  ext : 1
-  rw [he, toSubmodule_plucker_ofSurjective, LinearEquiv.toSubmodule_grassmannianCongr_apply,
-    toSubmodule_plucker, exteriorPower.map_comp, LinearMap.ker_comp,
-    Submodule.map_equiv_eq_comap_symm, LinearEquiv.exteriorPower_symm,
-    LinearEquiv.exteriorPower_toLinearMap]
-
-/-- The Plücker point over an `R`-algebra `A` is the transport of the Plücker point of `N` along the
-base change isomorphism of exterior powers. -/
-theorem pluckerBaseChange_eq_grassmannianCongr {R : Type u} [CommRing R] {M : Type v}
-    [AddCommGroup M] [Module R M] {k : ℕ} {A : Type w} [CommRing A] [Algebra R A]
-    (N : G(k, A ⊗[R] M; A)) :
-    pluckerBaseChange N =
-      (exteriorPower.baseChangeEquiv R M A k).symm.grassmannianCongr (plucker N) := by
-  ext : 1
-  rw [toSubmodule_pluckerBaseChange, LinearEquiv.toSubmodule_grassmannianCongr_apply,
-    toSubmodule_plucker]
-
-end Module.Grassmannian
 
 namespace IsBaseChange
 
@@ -109,14 +71,11 @@ private theorem exteriorPower_cancelBaseChange_trans (hf : IsBaseChange R' f)
   rintro _ ⟨v, hv, rfl⟩
   choose m hm using fun i ↦ hv ⟨i, rfl⟩
   obtain rfl : v = fun i ↦ (1 : A) ⊗ₜ[R'] f (m i) := funext fun i ↦ (hm i).symm
-  have h₁ := exteriorPower.baseChangeEquiv_symm_ιMulti_tmul (R := R) (S := A)
-    (fun _ : Fin k ↦ (1 : A)) m
-  have h₂ := exteriorPower.baseChangeEquiv_symm_ιMulti_tmul (R := R') (S := A)
-    (fun _ : Fin k ↦ (1 : A)) (f ∘ m)
-  simp only [Finset.prod_const_one, Function.comp_apply] at h₁ h₂
   simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
     LinearEquiv.exteriorPower_apply_ιMulti, Function.comp_def, cancelBaseChange_tmul]
-  rw [h₁, h₂, LinearEquiv.baseChange_tmul, LinearEquiv.baseChange_tmul, ← h m,
+  rw [exteriorPower.baseChangeEquiv_symm_ιMulti_one_tmul (R := R) A m,
+    exteriorPower.baseChangeEquiv_symm_ιMulti_one_tmul (R := R') A (fun i ↦ f (m i)),
+    LinearEquiv.baseChange_tmul, LinearEquiv.baseChange_tmul, ← Function.comp_def (⇑f) m, ← h m,
     cancelBaseChange_tmul]
 
 /-- **The Plücker morphism commutes with base change.** Let `f : M → M'` and `g : L → L'` be base
@@ -141,7 +100,7 @@ theorem grassmannianSchemeHom_comp_pluckerHom (hf : IsBaseChange R' f) (hg : IsB
   refine congrArg toSchemeHom ?_
   have key := congrArg (fun φ ↦ φ.grassmannianCongr (plucker N))
     (exteriorPower_cancelBaseChange_trans hf hg e e' h A)
-  simpa only [grassmannianEquiv_apply, pluckerBaseChange_eq_grassmannianCongr,
+  simpa only [grassmannianEquiv_apply, pluckerBaseChange_def,
     plucker_grassmannianCongr, LinearEquiv.grassmannianCongr_trans, Equiv.trans_apply] using key
 
 end IsBaseChange
