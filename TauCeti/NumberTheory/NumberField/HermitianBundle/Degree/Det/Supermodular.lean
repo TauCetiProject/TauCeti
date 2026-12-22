@@ -25,16 +25,17 @@ degree does not decrease along it, and the degree is additive on both quotients.
 
 The hypothesis holds when `E ⧸ G` is torsion-free (`Submodule.isTorsionFree_quotient_comap`). The
 sub-bundle attached to a sum of two subspaces of `K ⊗ E` is in general larger than the sum of the
-two sub-bundles, but of the same rank; `TauCeti.HermitianBundle.degree_ofSubmodule_add_le_of_sup_le`
-is the inequality for this larger sub-bundle. It is the supermodularity that a
-`TauCeti.RankDegree` on the subspaces of `K ⊗ E` needs.
+two sub-bundles, but of the same rank;
+`TauCeti.HermitianBundle.degree_ofSubmodule_add_le_inf_add_of_sup_le` is the inequality for this
+larger sub-bundle. It is the supermodularity that a `TauCeti.RankDegree` on the subspaces of
+`K ⊗ E` needs.
 
 ## Main results
 
-* `TauCeti.HermitianBundle.degree_ofSubmodule_add_le`: supermodularity of the degree.
-* `TauCeti.HermitianBundle.degree_ofSubmodule_add_le_of_sup_le`,
-  `TauCeti.HermitianBundle.normalizedDegree_ofSubmodule_add_le_of_sup_le`: the form with a submodule
-  `H ≥ F ⊔ G` of the same rank as `F ⊔ G`, for the degree and for the normalized degree.
+* `TauCeti.HermitianBundle.degree_ofSubmodule_add_le_inf_add_sup`: supermodularity of the degree.
+* `TauCeti.HermitianBundle.degree_ofSubmodule_add_le_inf_add_of_sup_le`,
+  `TauCeti.HermitianBundle.normalizedDegree_ofSubmodule_add_le_inf_add_of_sup_le`: the form with
+  a submodule `H ≥ F ⊔ G` of the same rank as `F ⊔ G`, for the degree and for the normalized degree.
 
 ## References
 
@@ -56,7 +57,7 @@ variable {K : Type u} [Field K] [NumberField K] (Ē : HermitianBundle.{u, v} K)
 
 /-- **Supermodularity of the degree**: if `F ⧸ (F ⊓ G)` is torsion-free, then
 `deg^(F) + deg^(G) ≤ deg^(F ⊓ G) + deg^(F ⊔ G)`. -/
-theorem degree_ofSubmodule_add_le (F G : Submodule (𝓞 K) Ē)
+theorem degree_ofSubmodule_add_le_inf_add_sup (F G : Submodule (𝓞 K) Ē)
     [htf : Module.IsTorsionFree (𝓞 K) (F ⧸ G.submoduleOf F)] :
     (Ē.ofSubmodule F).degree + (Ē.ofSubmodule G).degree ≤
       (Ē.ofSubmodule (F ⊓ G)).degree + (Ē.ofSubmodule (F ⊔ G)).degree := by
@@ -104,23 +105,24 @@ theorem degree_ofSubmodule_add_le (F G : Submodule (𝓞 K) Ē)
 contains `F ⊔ G` and has the same rank, then `deg^(F) + deg^(G) ≤ deg^(F ⊓ G) + deg^(H)`. For the
 saturated submodules `F` and `G` of two subspaces `V` and `W` of `K ⊗ E`, one takes for `H` the
 saturated submodule of `V + W`. -/
-theorem degree_ofSubmodule_add_le_of_sup_le {F G H : Submodule (𝓞 K) Ē}
+theorem degree_ofSubmodule_add_le_inf_add_of_sup_le {F G H : Submodule (𝓞 K) Ē}
     [Module.IsTorsionFree (𝓞 K) (F ⧸ G.submoduleOf F)] (hH : F ⊔ G ≤ H)
     (hr : (Ē.ofSubmodule (F ⊔ G)).rank = (Ē.ofSubmodule H).rank) :
     (Ē.ofSubmodule F).degree + (Ē.ofSubmodule G).degree ≤
       (Ē.ofSubmodule (F ⊓ G)).degree + (Ē.ofSubmodule H).degree :=
-  (Ē.degree_ofSubmodule_add_le F G).trans
+  (Ē.degree_ofSubmodule_add_le_inf_add_sup F G).trans
     (add_le_add_right (Ē.degree_ofSubmodule_le_of_le hH hr) _)
 
 /-- Supermodularity of the normalized degree for saturated sums: if `F ⧸ (F ⊓ G)` is torsion-free
 and `H` contains `F ⊔ G` and has the same rank, then the normalized degrees of `F` and `G` add up to
 at most those of `F ⊓ G` and `H`. -/
-theorem normalizedDegree_ofSubmodule_add_le_of_sup_le {F G H : Submodule (𝓞 K) Ē}
+theorem normalizedDegree_ofSubmodule_add_le_inf_add_of_sup_le {F G H : Submodule (𝓞 K) Ē}
     [Module.IsTorsionFree (𝓞 K) (F ⧸ G.submoduleOf F)] (hH : F ⊔ G ≤ H)
     (hr : (Ē.ofSubmodule (F ⊔ G)).rank = (Ē.ofSubmodule H).rank) :
     (Ē.ofSubmodule F).normalizedDegree + (Ē.ofSubmodule G).normalizedDegree ≤
       (Ē.ofSubmodule (F ⊓ G)).normalizedDegree + (Ē.ofSubmodule H).normalizedDegree := by
   simp only [normalizedDegree_def, ← add_div]
-  exact div_le_div_of_nonneg_right (Ē.degree_ofSubmodule_add_le_of_sup_le hH hr) (Nat.cast_nonneg _)
+  exact div_le_div_of_nonneg_right (Ē.degree_ofSubmodule_add_le_inf_add_of_sup_le hH hr)
+    (Nat.cast_nonneg _)
 
 end TauCeti.HermitianBundle

@@ -33,8 +33,6 @@ For the proof, `⋀ʳ f` maps a nonzero section `x₁ ∧ ⋯ ∧ x_r` of `det �
   most one at every `σ`.
 * `TauCeti.HermitianBundle.degree_ofSubmodule_le_of_le`: `deg^(F) ≤ deg^(G)` for submodules `F ≤ G`
   of `Ē` of the same rank.
-* `TauCeti.HermitianBundle.degree_ofSubmodule_submoduleOf`: the degree of `G ⊓ F` as a sub-bundle of
-  the sub-bundle on `F`.
 
 ## References
 
@@ -116,15 +114,6 @@ theorem degree_ofSubmodule_le_of_le {F G : Submodule (𝓞 K) Ē} (hFG : F ≤ G
   degree_le_degree_of_injective (Ē.ofSubmodule F) (F := Ē.ofSubmodule G)
     (Submodule.inclusion hFG) (Submodule.inclusion_injective hFG) hr
     fun σ u ↦ (Ē.norm_ofSubmodule_baseChange_inclusion hFG σ u).le
-
-/-- For submodules `F` and `G` of `Ē`, the submodule `G ⊓ F` has the same degree as a sub-bundle of
-the sub-bundle on `F` and as a sub-bundle of `Ē`. -/
-@[simp]
-theorem degree_ofSubmodule_submoduleOf (F G : Submodule (𝓞 K) Ē) :
-    ((Ē.ofSubmodule F).ofSubmodule (G.submoduleOf F)).degree =
-      (Ē.ofSubmodule (G ⊓ F)).degree := by
-  rw [(Ē.isometryEquivOfSubmoduleMap F (G.submoduleOf F)).degree_eq,
-    Submodule.map_subtype_submoduleOf]
 
 end HermitianBundle
 
