@@ -210,7 +210,6 @@ private lemma exists_lift_pre_join_boundary [C.Quasicategory] {n m : ℕ}
       join.map (yonedaEquiv.symm (boundary.vertex n (Fin.last (n + 1)))) (𝟙 K) ≫
         ihomObj₀Equiv _ C (b.app _ (stdSimplex.obj₀Equiv.symm (Fin.last m)))) :
     ∃ l, ∂Δ[m].ι ≫ l = t ∧ l ≫ (pre (join.map ∂Δ[n + 1].ι (𝟙 K))).app C = b := by
-  let v : Δ[0] ⟶ (∂Δ[n + 1] : SSet) := yonedaEquiv.symm (boundary.vertex n (Fin.last (n + 1)))
   let R := range (join.map ∂Δ[n + 1].ι (𝟙 K))
   let e := toRange (join.map ∂Δ[n + 1].ι (𝟙 K))
   have sq := unionProd.isPushout R ∂Δ[m]
@@ -219,15 +218,9 @@ private lemma exists_lift_pre_join_boundary [C.Quasicategory] {n m : ℕ}
     rw [← cancel_epi (e ▷ (∂Δ[m] : SSet)), ← comp_whiskerRight_assoc, toRange_ι,
       ← uncurry_pre_app, w, uncurry_natural_left, whisker_exchange_assoc]
     simp [← comp_whiskerRight_assoc]
-  have hcorner : lastCorner (Or.inl n.succ_ne_zero) K =
-      lift (join.map v (𝟙 K) ≫ e) (const (stdSimplex.obj₀Equiv.symm (Fin.last m))) ≫
-        unionProd.ι₂ R ∂Δ[m] := by
-    rw [lastCorner_succ_left, ← yonedaEquiv_symm_zero]
   obtain ⟨g, hg⟩ := hd.exists_extension_unionProd (Or.inl n.succ_ne_zero) (sq.desc _ _ hw) (by
-    rw [hdv, ihomObj₀Equiv_app, hcorner]
-    rw [yonedaEquiv_symm_zero]
-    simp [v, yonedaEquiv_symm_zero, sq.inr_desc, lift_whiskerRight_assoc,
-      comp_lift_assoc, comp_const])
+    rw [hdv, ihomObj₀Equiv_app, lastCorner_succ_left, yonedaEquiv_symm_zero]
+    simp [lift_whiskerRight_assoc, comp_lift_assoc])
   refine ⟨curry g, ?_, ?_⟩
   · rw [← curry_natural_left, ← unionProd.ι₁_ι_assoc, hg, sq.inl_desc, curry_uncurry]
   · rw [curry_pre_app, ← toRange_ι (join.map ∂Δ[n + 1].ι (𝟙 K)), comp_whiskerRight_assoc,
