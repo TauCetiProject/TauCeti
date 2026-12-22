@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
+import TauCeti.QuantumGroups.QuantumInteger.Absorption
 
 /-!
 # Higher-order quantum Serre relations
@@ -42,19 +43,6 @@ open Finset
 namespace TauCeti
 
 variable {K A : Type*} [Field K] [Semiring A] [Algebra K A]
-
-/-- The identity between the coefficients of consecutive relations. -/
-private theorem serre_coeff_step (q : K) (p s t : ℕ) :
-    quantumInteger q ((p : ℤ) + s + 1) * quantumBinomial q p t =
-      quantumInteger q ((t : ℤ) + s + 1) * quantumBinomial q (p + 1) (t + 1) -
-        quantumBinomial q p (t + 1) * quantumInteger q s := by
-  -- Expand `[p + s + 1]` and `[s]` around `[t + s + 1]`.
-  have hp := quantumInteger_add q ((p : ℤ) - t) ((t : ℤ) + s + 1)
-  have hs := quantumInteger_add q (-((t : ℤ) + 1)) ((t : ℤ) + s + 1)
-  rw [show (p : ℤ) - t + (t + s + 1) = p + s + 1 by ring] at hp
-  rw [show -((t : ℤ) + 1) + (t + s + 1) = s by ring, quantumInteger_neg] at hs
-  rw [quantumBinomial_succ_succ_zpow, hp, hs]
-  linear_combination -q ^ (-((t : ℤ) + s + 1)) * quantumBinomial_succ_right_eq q p t
 
 variable {q : K} {x z : A} {n : ℕ}
 
@@ -111,7 +99,7 @@ theorem mul_quantumDividedPower_eq_sum_of_serre
   | base =>
     simpa using mul_quantumDividedPower_eq_sum_of_serre_self h
   | succ m hnm ih =>
-    have hint {k : ℕ} (hk : k ≤ m) : quantumInteger q ((k : ℤ) + 1) ≠ 0 :=
+    have hint : quantumInteger q ((m : ℤ) + 1) ≠ 0 :=
       quantumInteger_ne_zero_of_quantumFactorial_ne_zero hm (by omega) (by omega)
     have hle {k : ℕ} (hk : k ≤ m + 1) := quantumFactorial_ne_zero_of_le hk hm
     -- Multiply the relation for `m` by `z` on the right.
@@ -128,7 +116,7 @@ theorem mul_quantumDividedPower_eq_sum_of_serre
     let P (s : ℕ) := quantumDividedPower q z (m + 1 - s) * x * quantumDividedPower q z s
     let g (s : ℕ) := ((-1 : K) ^ (n - s) * quantumBinomial q (m - s) (n - s) *
       quantumInteger q s) • P s
-    refine (hint le_rfl).isUnit.smul_left_cancel.1 (key.trans ?_)
+    refine hint.isUnit.smul_left_cancel.1 (key.trans ?_)
     have hshift : ∑ s ∈ range n, ((-1 : K) ^ (n - 1 - s) *
         quantumBinomial q (m - 1 - s) (n - 1 - s) * quantumInteger q ((s : ℤ) + 1)) •
           (quantumDividedPower q z (m - s) * x * quantumDividedPower q z (s + 1)) =
@@ -145,7 +133,7 @@ theorem mul_quantumDividedPower_eq_sum_of_serre
     have hs := mem_range.1 hs
     obtain ⟨t, rfl⟩ : ∃ t, n = t + s + 1 := ⟨n - 1 - s, by omega⟩
     obtain ⟨p, rfl⟩ : ∃ p, m = p + s := ⟨m - s, by omega⟩
-    have hc := serre_coeff_step q p s t
+    have hc := quantumInteger_add_add_one_mul_quantumBinomial q p t s
     simp only [g, P, smul_smul, ← add_smul, show t + s + 1 - s = t + 1 by omega,
       show p + s - s = p by omega, show t + s + 1 - 1 - s = t by omega,
       show p + s + 1 - 1 - s = p by omega, show p + s + 1 - s = p + 1 by omega]
