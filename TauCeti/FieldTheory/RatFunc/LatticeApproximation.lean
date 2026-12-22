@@ -92,7 +92,7 @@ namespace Submodule
 /-- Let `Q` and `L` be submodules over subrings `A` and `O` of a field `F`, with `Q` spanning `V`.
 If every scalar lies in `A + uⁿ O` for all `n`, and every vector is moved into `L` by a power of
 `u`, then every vector lies in `Q + uⁿ L` for all `n`. -/
-private theorem exists_sub_eq_zpow_smul {A O F V : Type*} [CommRing A] [CommRing O] [Field F]
+theorem exists_sub_eq_zpow_smul {A O F V : Type*} [CommRing A] [CommRing O] [Field F]
     [Algebra A F] [Algebra O F] [AddCommGroup V] [Module F V] [Module A V] [Module O V]
     [IsScalarTower A F V] [IsScalarTower O F V] {u : F} (hu : u ≠ 0)
     (happrox : ∀ (f : F) (n : ℤ), ∃ a : A, ∃ r : O,

@@ -98,16 +98,12 @@ private theorem IsLatticePair.symm (h : IsLatticePair τ Q L M) : IsLatticePair 
   approx_infty := h.approx_zero
 
 private theorem IsLatticePair.iterate_symm_mem_form (h : IsLatticePair τ Q L M) (n : ℕ) {x : V}
-    (hx : x ∈ Q) : τ.symm^[n] x ∈ Q := by
-  induction n with
-  | zero => exact hx
-  | succ n ih => rw [Function.iterate_succ_apply']; exact h.form_symm _ ih
+    (hx : x ∈ Q) : τ.symm^[n] x ∈ Q :=
+  Set.MapsTo.iterate (s := Q) (fun x => h.form_symm x) n hx
 
 private theorem IsLatticePair.iterate_symm_mem_infty (h : IsLatticePair τ Q L M) (n : ℕ) {x : V}
-    (hx : x ∈ M) : τ.symm^[n] x ∈ M := by
-  induction n with
-  | zero => exact hx
-  | succ n ih => rw [Function.iterate_succ_apply']; exact h.infty _ ih
+    (hx : x ∈ M) : τ.symm^[n] x ∈ M :=
+  Set.MapsTo.iterate (s := M) (fun x => h.infty x) n hx
 
 private theorem iterate_symm_iterate (n : ℕ) (x : V) : τ.symm^[n] (τ^[n] x) = x :=
   Function.LeftInverse.iterate τ.symm_apply_apply n x
