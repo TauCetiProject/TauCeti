@@ -27,9 +27,10 @@ terms below are stated for any (topological) group `G` in place of `G_E`:
   the supremum over `a ≠ 0` of the excess over the length of `W` of the length of the restrictions
   to `H` of the locally constant cocycles `G → W` (`MonoidHom.restrictedCocycles`);
 * the first-prime term `MonoidHom.firstPrimeTerm ρ c g₀`, the sum of the valuations of
-  `det(ρ g - 1)` at `g = g₀` and `g = (c g₀)⁻¹`. In the application `g₀` is a Frobenius element at
-  the first auxiliary prime `P₀` of a set of tied primes, and this term accounts for the
-  conditions imposed at `P₀` and its conjugate.
+  `det(ρ g - 1)` at `g = g₀` and `g = (c g₀)⁻¹`. In the application `g₀ ∈ G_E` is fixed in
+  advance, inertial at a place of `S₀` prime to `ℓ` (a tame generator there). The Frobenius
+  element at the first auxiliary prime `P₀` is later chosen in a neighbourhood of `g₀`, so this
+  term bounds the cost of the conditions at `P₀` and its conjugate.
 
 Selmer data are the input of the bounds for the Selmer groups of the anticyclotomic twists of `T`,
 and their number `β` is the constant in those bounds. A **Selmer datum**
@@ -180,8 +181,9 @@ variable {E Ω : Type*} [Field E] [NumberField E] [Field Ω] [Algebra E Ω] (ℓ
   [IsDomain O] [IsDiscreteValuationRing O]
 
 open scoped Classical in
-/-- A **Selmer datum** for the finite set `S₀` of places, the element `g₀` (a Frobenius element at
-the first auxiliary prime, entering only through `firstPrimeTerm`), the character `χ` and the
+/-- A **Selmer datum** for the finite set `S₀` of places, the element `g₀` (in the application
+inertial at a place of `S₀` prime to `ℓ`; the Frobenius element at the first auxiliary prime is
+later chosen near it, and `g₀` enters only through `firstPrimeTerm`), the character `χ` and the
 endomorphism `c` of `G_E = Gal(Ω/E)`: an action `ρ` on `T = Oⁿ` with
 
 * `ρ` locally constant modulo every `a ≠ 0`;
