@@ -24,10 +24,10 @@ This file checks the rates of gradient descent on it at three step sizes:
   minimizer is multiplied by exactly `3 / 5 = (κ - 1) / (κ + 1)` at each step, and
   `TauCeti.gradientDescent_strongConvex_norm_rate` is attained;
 * `η = 1 / 4 = 1 / K`: the factors are `3 / 4` and `0`, and
-  `TauCeti.gradientDescent_strongConvex_apply_rate` gives the objective factor
+  `StrongConvexOn.apply_gradientDescent_rate` gives the objective factor
   `3 / 4 = 1 - 1 / κ`;
-* `η = 1 / 2 = 2 / K`: the factors are `1 / 2` and `-1`, so the second coordinate oscillates and
-  the gradients do not tend to `0`. The step bound `η * K < 2` of
+* `η = 1 / 2 = 2 / K`: the factors are `1 / 2` and `-1`, so when `x₀ 1 ≠ 0` the second
+  coordinate oscillates and the gradients do not tend to `0`. The step bound `η * K < 2` of
   `TauCeti.tendsto_gradient_gradientDescent` cannot be relaxed to `η * K ≤ 2`.
 
 All declarations are in the namespace `TauCeti.Examples.GradientDescent`.
@@ -148,8 +148,8 @@ example (x : EuclideanSpace ℝ (Fin 2)) :
 /-- At the step `1 / 4` the objective rate has factor `1 - 1 / κ = 3 / 4`. -/
 example (x₀ : EuclideanSpace ℝ (Fin 2)) (k : ℕ) :
     quad (gradientDescent quad (1 / 4) x₀ k) ≤ (3 / 4) ^ k * quad x₀ := by
-  have h := gradientDescent_strongConvex_apply_rate (μ := 1) (K := 4) strongConvexOn_quad
-    lipschitzSmoothWith_quad quad_zero_le x₀ k
+  have h := strongConvexOn_quad.apply_gradientDescent_rate (K := 4) lipschitzSmoothWith_quad
+    quad_zero_le x₀ k
   have h0 : quad 0 = 0 := by simp [quad_apply]
   norm_num [h0] at h
   exact h

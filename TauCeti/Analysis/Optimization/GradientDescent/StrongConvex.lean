@@ -27,13 +27,13 @@ squared distance to a minimizer under the same step restriction. Its factor per 
 `1 - 2 * η * μ * K / (μ + K)`. It lies in `[0, 1)` when `η`, `μ` and `K` are all positive
 and equals one if any of them vanishes.
 
-Two step sizes give the rates in terms of the condition number `κ = K / μ`. For
-`0 ≤ μ ≤ K` with `0 < K`, the step `2 / (μ + K)` gives
+Two step sizes give the rates in terms of the condition number `κ = K / μ`, which is defined
+for `0 < μ ≤ K`. For `0 ≤ μ ≤ K` with `0 < K`, the step `2 / (μ + K)` gives
 `TauCeti.gradientDescent_strongConvex_norm_rate`,
-`‖x k - xstar‖ ≤ ((K - μ) / (K + μ)) ^ k * ‖x₀ - xstar‖`, whose factor is `(κ - 1) / (κ + 1)`.
-The step `1 / K` gives `TauCeti.gradientDescent_strongConvex_apply_rate`,
-`f (x k) - f xstar ≤ (1 - μ / K) ^ k * (f x₀ - f xstar)`, whose factor is `1 - 1 / κ`, through the
-Polyak–Łojasiewicz inequality of a strongly convex function.
+`‖x k - xstar‖ ≤ ((K - μ) / (K + μ)) ^ k * ‖x₀ - xstar‖`; for `0 < μ` its factor is
+`(κ - 1) / (κ + 1)`. The step `1 / K` gives `StrongConvexOn.apply_gradientDescent_rate`,
+`f (x k) - f xstar ≤ (1 - μ / K) ^ k * (f x₀ - f xstar)`, through the Polyak–Łojasiewicz inequality
+of a strongly convex function; for `0 < μ ≤ K` its factor is `1 - 1 / κ`.
 
 ## References
 
@@ -103,8 +103,8 @@ theorem gradientDescent_strongConvex_rate
 
 /-- **The rate of gradient descent with step `2 / (μ + K)`.** For a `μ`-strongly convex,
 `K`-smooth function with `0 ≤ μ ≤ K`, `0 < K` and minimizer `xstar`, gradient descent with step
-`2 / (μ + K)` satisfies `‖x k - xstar‖ ≤ ((K - μ) / (K + μ)) ^ k * ‖x₀ - xstar‖`. In terms of the
-condition number `κ = K / μ` the factor is `(κ - 1) / (κ + 1)`. -/
+`2 / (μ + K)` satisfies `‖x k - xstar‖ ≤ ((K - μ) / (K + μ)) ^ k * ‖x₀ - xstar‖`. When `0 < μ`, in
+terms of the condition number `κ = K / μ` the factor is `(κ - 1) / (κ + 1)`. -/
 theorem gradientDescent_strongConvex_norm_rate
     (hμ : 0 ≤ μ) (hμK : μ ≤ K) (hK : 0 < K) (hs : StrongConvexOn Set.univ μ f)
     (hf : LipschitzSmoothWith ℝ K f) (hmin : ∀ y, f xstar ≤ f y) (x₀ : E) (k : ℕ) :
@@ -124,10 +124,10 @@ theorem gradientDescent_strongConvex_norm_rate
 
 /-- **The objective rate of gradient descent with step `1 / K`.** For a `μ`-strongly convex,
 `K`-smooth function with minimizer `xstar`, gradient descent with step `1 / K` satisfies
-`f (x k) - f xstar ≤ (1 - μ / K) ^ k * (f x₀ - f xstar)`. In terms of the condition number
-`κ = K / μ` the factor is `1 - 1 / κ`. The modulus `μ` may be any real number; the rate is linear
-when `0 < μ`. -/
-theorem gradientDescent_strongConvex_apply_rate (hs : StrongConvexOn Set.univ μ f)
+`f (x k) - f xstar ≤ (1 - μ / K) ^ k * (f x₀ - f xstar)`. The modulus `μ` may be any real number.
+When `0 < μ ≤ K`, in terms of the condition number `κ = K / μ` the factor is `1 - 1 / κ`, which
+lies in `[0, 1)`, so the rate is linear. -/
+theorem _root_.StrongConvexOn.apply_gradientDescent_rate (hs : StrongConvexOn Set.univ μ f)
     (hf : LipschitzSmoothWith ℝ K f) (hmin : ∀ y, f xstar ≤ f y) (x₀ : E) (k : ℕ) :
     f (gradientDescent f (1 / K) x₀ k) - f xstar ≤ (1 - μ / K) ^ k * (f x₀ - f xstar) := by
   have hbdd : BddBelow (Set.range f) := ⟨f xstar, Set.forall_mem_range.2 hmin⟩
