@@ -34,7 +34,8 @@ Over any commutative semiring, approximate decompositions are preserved by all s
 of the sizes and combine under Kronecker products. A degree-`h` approximation with `r` terms
 therefore gives one of degree `h * s` with `r ^ s` terms for the sizes `a ^ s`, `b ^ s`, `c ^ s`.
 
-The usual algorithm bounds the tensor rank by `a * b * c` over any commutative semiring.
+The usual algorithm bounds the tensor rank by `a * b * c` over any commutative semiring, and
+enlarging the sizes, by padding the matrices with zeros, can only increase it.
 Over a nontrivial commutative semiring, identity submatrices in the output and first input
 flattenings give lower bounds on border rank. For outer and scalar products these bounds
 match the usual algorithm.
@@ -54,6 +55,9 @@ match the usual algorithm.
 * `TauCeti.CoordTensor.tensorRank_mmRect_rotate`, `TauCeti.CoordTensor.tensorRank_mmRect_reverse`:
   `⟨b, c, a⟩` and `⟨c, b, a⟩` have the tensor rank of `⟨a, b, c⟩`.
 * `TauCeti.CoordTensor.tensorRank_mmRect_le`: the usual algorithm uses `a * b * c` products.
+* `TauCeti.CoordTensor.mmRect_restrictLE_mmRect`, `TauCeti.CoordTensor.tensorRank_mmRect_mono`:
+  `⟨a, b, c⟩` is a restriction of `⟨a', b', c'⟩` for larger sizes, so its tensor rank is monotone
+  in the sizes.
 * `TauCeti.CoordTensor.HasBorderDecomposition.mmRect_rotate`,
   `TauCeti.CoordTensor.HasBorderDecomposition.mmRect_reverse`,
   `TauCeti.CoordTensor.HasBorderDecomposition.mmRect_mul`,
@@ -201,6 +205,24 @@ theorem tensorRank_mmRect_le : (mmRect F a b c).tensorRank ≤ a * b * c := by
   refine ⟨A, B, D, fun x y z => ?_⟩
   simp only [Fintype.sum_prod_type, A, B, D, ite_and, ite_mul, one_mul, zero_mul]
   simp [Finset.sum_ite_irrel, mmRectArray_apply, ite_and]
+
+/-- For `a ≤ a'`, `b ≤ b'` and `c ≤ c'`, `⟨a, b, c⟩` is a restriction of `⟨a', b', c'⟩`: it
+reads off the coordinates of `⟨a', b', c'⟩` at the index pairs lying in the smaller ranges, as
+multiplying matrices padded by zeros multiplies their upper left blocks. -/
+theorem mmRect_restrictLE_mmRect {a' b' c' : ℕ} (ha : a ≤ a') (hb : b ≤ b') (hc : c ≤ c') :
+    (mmRect F a b c).restrictLE (mmRect F a' b' c') := by
+  -- An index pair `(u, v)` is sent to the same pair in the larger ranges.
+  let e {m n m' n' : ℕ} (hm : m ≤ m') (hn : n ≤ n') (x : Fin (m * n)) : Fin (m' * n') :=
+    finProdFinEquiv (Fin.castLE hm x.divNat, Fin.castLE hn x.modNat)
+  rw [mmRect_eq_ofArray3, mmRect_eq_ofArray3]
+  refine ofArray3_restrictLE_ofArray3 (e ha hb) (e hb hc) (e hc ha) fun x y z => ?_
+  simp only [e, mmRectArray_apply, Fin.divNat_finProdFinEquiv, Fin.modNat_finProdFinEquiv,
+    Fin.castLE_inj]
+
+/-- The tensor rank of `⟨a, b, c⟩` is monotone in each of the three sizes. -/
+theorem tensorRank_mmRect_mono {a' b' c' : ℕ} (ha : a ≤ a') (hb : b ≤ b') (hc : c ≤ c') :
+    (mmRect F a b c).tensorRank ≤ (mmRect F a' b' c').tensorRank :=
+  tensorRank_le_of_restrictLE (mmRect_restrictLE_mmRect F a b c ha hb hc)
 
 namespace HasBorderDecomposition
 
