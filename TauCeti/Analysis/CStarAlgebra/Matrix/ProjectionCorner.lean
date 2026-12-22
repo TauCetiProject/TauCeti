@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 public import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
 import TauCeti.Analysis.InnerProductSpace.Adjoint
-import TauCeti.Analysis.InnerProductSpace.RangeProjection
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.SubtypeIsometry
 
 /-!
 # Full matrix algebras as projection corners
@@ -43,19 +43,11 @@ theorem exists_projectionCorner (hQ : IsStarProjection Q) :
   let U := P.range
   have hdim : Module.finrank ℂ U = r := finrank_range_toEuclideanCLM Q
   let b := (stdOrthonormalBasis ℂ U).reindex (finCongr hdim)
-  let V := U.subtypeₗᵢ.comp b.repr.symm.toLinearIsometry
-  have hVrange : V.toContinuousLinearMap.range = U := by
-    ext x
-    constructor
-    · rintro ⟨y, rfl⟩
-      exact (b.repr.symm y).property
-    · intro hx
-      exact ⟨b.repr ⟨x, hx⟩, by simp [V]⟩
+  let V := b.subtypeIsometry
   obtain ⟨_, hP⟩ : ∃ _ : U.HasOrthogonalProjection, P = U.starProjection :=
     isStarProjection_iff_eq_starProjection_range.mp (hQ.map toEuclideanCLM)
   have hVV : V.toContinuousLinearMap ∘L V.toContinuousLinearMap.adjoint = P := by
-    rw [comp_adjoint_eq_starProjection_range V.isometry, hP, Submodule.starProjection_inj]
-    exact hVrange
+    rw [b.subtypeIsometry_comp_adjoint, hP]
   let ι := toEuclideanCLM.symm.toNonUnitalStarAlgHom.comp
     (V.cornerNonUnitalStarAlgHom.comp toEuclideanCLM.toNonUnitalStarAlgHom)
   let κ := (CompletelyPositiveMap.ofClass
