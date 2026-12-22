@@ -56,6 +56,8 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
 * `fppfHomogeneousQuotientIsoFlagScheme`: **`GL_N / P_w` is represented by the flag scheme.**
 * `fppfHomogeneousQuotientStandardWeightIsoFlagScheme`: `GL_(n+1)/P_J` is the scheme of partial
   flags with dimensions `{a + 1 | a ∉ J}`.
+* `fppfHomogeneousQuotientIsoFullFlagScheme`: `GL₃/B` is the scheme of flags of a line inside a
+  plane in `R³`.
 
 ## References
 
@@ -322,6 +324,21 @@ theorem fppfHomogeneousQuotientStandardWeightIsoFlagScheme_hom (J : Finset (Fin 
           (Fin.castSucc_le_castSucc_iff.mpr ((Jᶜ.orderEmbOfFin rfl).monotone h)))
         _ (standardWeight_lt_iff_exists_orderEmbOfFin J) :=
   (rfl)
+
+/-- **`GL₃/B` is the full flag scheme.** Over every commutative ring `R`, the upper-triangular
+subgroup `B = P_∅` of `GL₃` is the stabilizer of the coordinate flag `⟨e₀⟩ ⊆ ⟨e₀, e₁⟩`, so `GL₃/B`
+is the scheme of flags of `R³` with quotient ranks `2` and `1`: a line inside a plane. -/
+noncomputable def fppfHomogeneousQuotientIsoFullFlagScheme :
+    CommHopfAlgCat.fppfHomogeneousQuotient (coordinateHopfAlgebra R 3)
+        (weightParabolicDefiningHopfIdeal R (standardWeight (∅ : Finset (Fin 2)))) ≅
+      CommAlgCat.pointsSheaf (TauCeti.AlgebraicGeometry.flagScheme R (Fin 3 → R) ![2, 1]) :=
+  fppfHomogeneousQuotientIsoFlagScheme R ![{0}, {0, 1}]
+      (fun a b hab ↦ by fin_cases a <;> fin_cases b <;> simp_all) _
+      (by simp only [standardWeight_apply]; decide) ≪≫
+    eqToIso (by
+      congr
+      funext l
+      fin_cases l <;> rfl)
 
 end Quotient
 

@@ -75,6 +75,8 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
   scheme.**
 * `fppfHomogeneousQuotientStandardWeightIsoGrassmannian`: `GL_(n+1)/P_({a}ᶜ)` is the Grassmannian
   of quotients of rank `n - a`.
+* `fppfHomogeneousQuotientIsoGrassmannianLines`, `fppfHomogeneousQuotientIsoGrassmannianPlanes`:
+  the two projective planes of `GL₃`, of lines and of planes in `R³`.
 
 ## References
 
@@ -511,6 +513,24 @@ noncomputable def fppfHomogeneousQuotientStandardWeightIsoGrassmannian (a : Fin 
       CommAlgCat.pointsSheaf
         (Over.mk (Grassmannian.toSpec R (Fin (n + 1) → R) (Finset.Iic a.castSucc)ᶜ.card)) :=
   fppfHomogeneousQuotientIsoGrassmannian R _ _ (standardWeight_compl_singleton_lt_iff a)
+
+/-- **`GL₃/P_{1}` is the projective plane of lines.** Over every commutative ring `R`, the standard
+block parabolic `P_{1}` of `GL₃` is the stabilizer of the line spanned by `e₀`, so `GL₃/P_{1}` is
+the Grassmannian of quotients of rank `2` of `R³`, that is, of lines in `R³`. -/
+noncomputable def fppfHomogeneousQuotientIsoGrassmannianLines :
+    CommHopfAlgCat.fppfHomogeneousQuotient (coordinateHopfAlgebra R 3)
+        (weightParabolicDefiningHopfIdeal R (standardWeight ({1} : Finset (Fin 2)))) ≅
+      CommAlgCat.pointsSheaf (Over.mk (Grassmannian.toSpec R (Fin 3 → R) 2)) :=
+  fppfHomogeneousQuotientIsoGrassmannian R {0} _ (by simp only [standardWeight_apply]; decide)
+
+/-- **`GL₃/P_{0}` is the projective plane of planes.** Over every commutative ring `R`, the
+standard block parabolic `P_{0}` of `GL₃` is the stabilizer of the plane spanned by `e₀` and `e₁`,
+so `GL₃/P_{0}` is the Grassmannian of quotients of rank `1` of `R³`, that is, of planes in `R³`. -/
+noncomputable def fppfHomogeneousQuotientIsoGrassmannianPlanes :
+    CommHopfAlgCat.fppfHomogeneousQuotient (coordinateHopfAlgebra R 3)
+        (weightParabolicDefiningHopfIdeal R (standardWeight ({0} : Finset (Fin 2)))) ≅
+      CommAlgCat.pointsSheaf (Over.mk (Grassmannian.toSpec R (Fin 3 → R) 1)) :=
+  fppfHomogeneousQuotientIsoGrassmannian R {0, 1} _ (by simp only [standardWeight_apply]; decide)
 
 end Quotient
 
