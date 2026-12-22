@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.AddCircle
 public import TauCeti.RepresentationTheory.Continuous.MatrixCoefficient.HilbertBasis
 public import TauCeti.RepresentationTheory.LinearCharacter.Eigenspace
 import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.InnerProductSpace.LinearIsometry.PurePoint
 import TauCeti.RepresentationTheory.Continuous.CharProjector
 import TauCeti.RepresentationTheory.Continuous.Integrated.Basic
 import TauCeti.Topology.Circle.AddCircle
@@ -108,15 +109,14 @@ theorem mem_weightSpace {j : ℤ} {v : H} :
 theorem IsUnitary.inner_apply_of_mem_weightSpace (hU : U.IsUnitary) {j : ℤ} {v : H}
     (hv : v ∈ U.weightSpace κ j) (u : Circle) (x : H) :
     ⟪v, U (κ u) x⟫_ℂ = (u : ℂ) ^ j * ⟪v, x⟫_ℂ := by
-  change ⟪v, U.restrict κ u x⟫_ℂ = _
-  rw [(hU.restrict κ).inner_map_right, restrict_apply, mem_weightSpace.mp hv u⁻¹,
-    inner_smul_left, map_zpow₀ (starRingEnd ℂ), Circle.coe_inv_eq_conj, Complex.conj_conj]
+  rw [← restrict_apply U κ u, (hU.restrict κ).inner_map_right, restrict_apply,
+    mem_weightSpace.mp hv u⁻¹, inner_smul_left, map_zpow₀ (starRingEnd ℂ), Circle.coe_inv_eq_conj,
+    Complex.conj_conj]
 
 /-- For a unitary representation, weight spaces of distinct weights are orthogonal. -/
 theorem IsUnitary.orthogonalFamily_weightSpace (hU : U.IsUnitary) :
     OrthogonalFamily ℂ (fun j : ℤ ↦ U.weightSpace κ j) fun j ↦ (U.weightSpace κ j).subtypeₗᵢ := by
-  refine orthogonalFamily_iff_pairwise.mpr fun i j hij ↦
-    Submodule.isOrtho_iff_inner_eq.mpr fun v hv w hw ↦ ?_
+  refine orthogonalFamily_iff_pairwise.mpr fun i j hij ↦ ?_
   -- At `u = exp (π / (j - i))` the two weights differ: `u ^ j = -u ^ i`.
   set u := Circle.exp (Real.pi / (j - i : ℤ))
   have hji : ((j - i : ℤ) : ℝ) ≠ 0 := Int.cast_ne_zero.mpr (sub_ne_zero.mpr hij.symm)
@@ -127,10 +127,11 @@ theorem IsUnitary.orthogonalFamily_weightSpace (hU : U.IsUnitary) :
         div_self (zpow_ne_zero _ (Circle.coe_ne_zero u))]
     rw [← Circle.exp_intCast_mul, mul_div_cancel₀ _ hji] at h'
     exact Circle.exp_pi_ne_one h'
-  have hi := hU.inner_apply_of_mem_weightSpace hv u w
-  rw [mem_weightSpace.mp hw u, inner_smul_right] at hi
-  exact (mul_eq_zero.mp (by linear_combination hi : ((u : ℂ) ^ j - (u : ℂ) ^ i) * ⟪v, w⟫_ℂ = 0))
-    |>.resolve_left (sub_ne_zero.mpr hu.symm)
+  -- The weight spaces lie in eigenspaces of the isometry `U (κ u)` for distinct eigenvalues.
+  set T : H →ₗᵢ[ℂ] H := (U (κ u) : H →ₗ[ℂ] H).isometryOfInner (hU.inner_map_map _)
+  have hle (k : ℤ) : U.weightSpace κ k ≤ Module.End.eigenspace T.toLinearMap ((u : ℂ) ^ k) :=
+    fun v hv ↦ Module.End.mem_eigenspace_iff.mpr (mem_weightSpace.mp hv u)
+  exact (T.orthogonalFamily_eigenspaces.isOrtho hu).mono (hle i) (hle j)
 
 /-- The `n`-th Fourier coefficient `∫ e_{-n}(t) • U (κ (toCircle t)) v dt` of an orbit of the
 circle subgroup, read on `AddCircle T`, is a weight vector of weight `n`.
