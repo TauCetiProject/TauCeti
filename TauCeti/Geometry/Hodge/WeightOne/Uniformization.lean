@@ -15,19 +15,20 @@ public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Unifo
 Let `e : V → A(R)` be a uniformisation (`TauCeti.SchemePointTopology.IsUniformization`) of a group
 scheme `A`, for instance of an abelian scheme over `Spec ℂ`, by a finite-dimensional complex vector
 space `V`. Its kernel `Λ` is a full lattice in `V`, so `A(R) = V / Λ` is a complex torus and `Λ`
-is its first homology group. Multiplication by `i` on `V` is a complex structure `J` on `ℝ ⊗ Λ`
+plays the role of its first homology group (that identification is not proved here). Multiplication
+by `i` on `V` is a complex structure `J` on `ℝ ⊗ Λ`
 (`TauCeti.ComplexTorus.almostComplexStructure`), and it gives
 
-* the homological Hodge structure on `Λ = H₁`, of weight `-1` and types `(-1, 0)`, `(0, -1)`;
-* the cohomological Hodge structure on `Hom(Λ, ℤ) = H¹`, its dual, of weight one and types
+* the homological Hodge structure on `Λ`, of weight `-1` and types `(-1, 0)`, `(0, -1)`;
+* the cohomological Hodge structure on `Hom(Λ, ℤ)`, its dual, of weight one and types
   `(1, 0)`, `(0, 1)`.
 
 In both, the two nonzero Hodge numbers are the complex dimension of `V`.
 
 A homomorphism `g : A ⟶ B` of group schemes lifts to a `ℂ`-linear map between uniformising spaces
 (`TauCeti.SchemePointTopology.IsUniformization.linearLift`), whose restriction to the lattices is a
-morphism of Hodge structures: covariant on `H₁`, contravariant on `H¹`. This is functorial, so an
-isomorphism `A ≅ B` induces inverse isomorphisms of Hodge structures. For the identity of `A` and
+morphism of Hodge structures: covariant on `Λ`, contravariant on `Hom(Λ, ℤ)`. This is functorial, so
+an isomorphism `A ≅ B` induces inverse isomorphisms of Hodge structures. For the identity of `A` and
 two uniformisations `e`, `e'` of the same `A(R)` this says that the Hodge structures do not depend
 on the uniformisation up to an isomorphism, which is canonical.
 
@@ -116,7 +117,7 @@ variable {Λℂ Λℂ' Λℂ'' : Type*} [AddCommGroup Λℂ] [Module ℂ Λℂ] 
 open AlmostComplexStructure
 
 /-- The **homological Hodge structure of a uniformised group scheme**: the Hodge structure of
-weight `-1` and types `(-1, 0)`, `(0, -1)` on the kernel `Λ = H₁` of the uniformisation, with
+weight `-1` and types `(-1, 0)`, `(0, -1)` on the kernel `Λ` of the uniformisation, with
 `H^{-1,0}` the `+i`-eigenspace of the complex structure of `V`. -/
 noncomputable def homologicalHodgeStructure (h : IsUniformization e) (hℂ : IsBaseChange ℂ ιℂ) :
     Hodge.HodgeStructure hℂ (-1) :=
@@ -129,7 +130,7 @@ theorem homologicalHodgeStructure_def (h : IsUniformization e) (hℂ : IsBaseCha
   (rfl)
 
 /-- The **cohomological Hodge structure of a uniformised group scheme**: the Hodge structure of
-weight one and types `(1, 0)`, `(0, 1)` on `Hom(Λ, ℤ) = H¹`, dual to the homological one. -/
+weight one and types `(1, 0)`, `(0, 1)` on `Hom(Λ, ℤ)`, dual to the homological one. -/
 noncomputable def cohomologicalHodgeStructure (h : IsUniformization e) (hℂ : IsBaseChange ℂ ιℂ) :
     haveI := h.free_toIntSubmodule_ker
     haveI := h.finite_toIntSubmodule_ker
@@ -146,8 +147,8 @@ theorem cohomologicalHodgeStructure_def (h : IsUniformization e) (hℂ : IsBaseC
     h.cohomologicalHodgeStructure hℂ = RiemannForm.cohomological h.almostComplexStructure hℂ :=
   (rfl)
 
-/-- **The Hodge numbers of `H₁`**: `h^{-1,0}` and `h^{0,-1}` are the complex dimension of the
-uniformising space, and all other Hodge numbers vanish. -/
+/-- **The Hodge numbers of the kernel `Λ`**: `h^{-1,0}` and `h^{0,-1}` are the complex dimension of
+the uniformising space, and all other Hodge numbers vanish. -/
 theorem hodgeNumber_homologicalHodgeStructure (h : IsUniformization e) (hℂ : IsBaseChange ℂ ιℂ)
     (p : ℤ) :
     (h.homologicalHodgeStructure hℂ).hodgeNumber p =
@@ -157,7 +158,7 @@ theorem hodgeNumber_homologicalHodgeStructure (h : IsUniformization e) (hℂ : I
   rw [homologicalHodgeStructure_def, almostComplexStructure_def,
     ComplexTorus.hodgeNumber_homological]
 
-/-- **The Hodge numbers of `H¹`**: `h^{1,0}` and `h^{0,1}` are the complex dimension of the
+/-- **The Hodge numbers of `Hom(Λ, ℤ)`**: `h^{1,0}` and `h^{0,1}` are the complex dimension of the
 uniformising space, and all other Hodge numbers vanish. -/
 theorem hodgeNumber_cohomologicalHodgeStructure (h : IsUniformization e)
     (hℂ : IsBaseChange ℂ ιℂ) (p : ℤ) :
@@ -316,9 +317,9 @@ for two uniformisations of the same group scheme, the comparison morphisms induc
 are inverse to each other. -/
 theorem homologicalHodgeHom_id_comp_homologicalHodgeHom_id :
     (h₁.homologicalHodgeHom h hℂ₁ hℂ (𝟙 A)).comp (h.homologicalHodgeHom h₁ hℂ hℂ₁ (𝟙 A)) =
-      Hodge.HodgeStructure.Hom.id _ := by
-  rw [← homologicalHodgeHom_comp]
-  simp only [Category.id_comp, homologicalHodgeHom_id]
+      Hodge.HodgeStructure.Hom.id _ :=
+  haveI : IsMonHom (Iso.refl A).hom := inferInstanceAs (IsMonHom (𝟙 A))
+  homologicalHodgeHom_inv_comp_hom h h₁ hℂ hℂ₁ (Iso.refl A)
 
 /-- **The cohomological Hodge structure does not depend on the uniformisation**, up to
 isomorphism: for two uniformisations of the same group scheme, the comparison morphisms induced by
@@ -329,9 +330,9 @@ theorem cohomologicalHodgeHom_id_comp_cohomologicalHodgeHom_id :
     haveI := h₁.free_toIntSubmodule_ker
     haveI := h₁.finite_toIntSubmodule_ker
     (h.cohomologicalHodgeHom h₁ hℂ hℂ₁ (𝟙 A)).comp (h₁.cohomologicalHodgeHom h hℂ₁ hℂ (𝟙 A)) =
-      Hodge.HodgeStructure.Hom.id _ := by
-  rw [← cohomologicalHodgeHom_comp]
-  simp only [Category.id_comp, cohomologicalHodgeHom_id]
+      Hodge.HodgeStructure.Hom.id _ :=
+  haveI : IsMonHom (Iso.refl A).hom := inferInstanceAs (IsMonHom (𝟙 A))
+  cohomologicalHodgeHom_hom_comp_inv h h₁ hℂ hℂ₁ (Iso.refl A)
 
 end Independence
 
