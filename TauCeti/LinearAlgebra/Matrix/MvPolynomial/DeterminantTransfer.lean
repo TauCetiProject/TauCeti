@@ -309,7 +309,9 @@ private theorem transfer_det_staircase (hq : 0 < q) (a : Fin n × Fin n → Fin 
   simp only [coeff_C_mul, coeff_monomial, ↓reduceIte, mul_one]
 
 /-- For `0 < q` the determinant transfer of the determinant power `det ^ (q - 1)` fixes the standard
-basis vector at the staircase exponents. -/
+basis vector at the staircase exponents. The high priority puts this rule before the general rule
+`Matrix.mulVec_single_one`. -/
+@[simp high]
 theorem detTransfer_det_pow_mulVec_single (hq : 0 < q) :
     detTransfer q ((mvPolynomialX (Fin n) (Fin n) R).det ^ (q - 1)) *ᵥ
       Pi.single (staircaseExponent n hq) 1 = Pi.single (staircaseExponent n hq) 1 := by
