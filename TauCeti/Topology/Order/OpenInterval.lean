@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Connected.LocallyConnected
 public import Mathlib.Topology.Order.DenselyOrdered
 public import Mathlib.Topology.Order.IntermediateValue
 
@@ -21,6 +22,10 @@ interior, so it is an open interval:
 * `IsPreconnected.eq_Iio_csSup_of_isOpen`: one bounded above but not below is `(-∞, sSup s)`.
 
 An unbounded preconnected set is the whole space (`IsPreconnected.eq_univ_of_unbounded`).
+
+In a locally connected linear order, a preconnected set inside an open set `U` lies in an open
+order-connected set inside `U`, the connected component of `U` containing it
+(`IsPreconnected.exists_isOpen_ordConnected_between`).
 -/
 
 public section
@@ -49,3 +54,17 @@ theorem IsPreconnected.eq_Iio_csSup_of_isOpen (hs : IsPreconnected s) (ho : IsOp
     (hb : ¬BddBelow s) (ha : BddAbove s) : s = Iio (sSup s) :=
   ((interior_maximal (fun _ hx => le_csSup ha hx) ho).trans_eq interior_Iic).antisymm
     (hs.Iio_csSup_subset hb ha)
+
+/-- In a locally connected linear order, a preconnected set `s` inside an open set `U` lies in an
+open order-connected set `J ⊆ U`: the connected component of `U` containing `s`. For instance, a
+continuous function that does not vanish on `[l, r]` does not vanish on an open interval around
+it. -/
+theorem IsPreconnected.exists_isOpen_ordConnected_between {β : Type*} [LinearOrder β]
+    [TopologicalSpace β] [OrderClosedTopology β] [LocallyConnectedSpace β] {s U : Set β}
+    (hs : IsPreconnected s) (hU : IsOpen U) (hsU : s ⊆ U) :
+    ∃ J : Set β, IsOpen J ∧ J.OrdConnected ∧ s ⊆ J ∧ J ⊆ U := by
+  rcases s.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
+  · exact ⟨∅, isOpen_empty, ordConnected_empty, empty_subset _, empty_subset _⟩
+  exact ⟨_, hU.connectedComponentIn (x := x),
+    isPreconnected_connectedComponentIn.ordConnected, hs.subset_connectedComponentIn hx hsU,
+    connectedComponentIn_subset _ _⟩
