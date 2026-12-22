@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Words.Lyndon.Basic
+public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 public import Mathlib.NumberTheory.Divisors
 public import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Combinatorics.Words.Lyndon.Extension
@@ -30,6 +31,7 @@ where `L(d)` is the number of Lyndon words of length `d`.
 * `List.lyndonRotationEquiv`: the bijection between pairs of a Lyndon word whose length divides
   `n` and a position in it, and the words of length `n`.
 * `List.sum_divisors_mul_card_isLyndon`: `∑_{d ∣ n} d · L(d) = |α| ^ n` for `n ≥ 1`.
+* `List.natCast_mul_card_isLyndon_eq_sum_moebius`: `n · L(n) = ∑_{d ∣ n} μ(d) |α| ^ (n / d)`.
 
 ## References
 
@@ -38,6 +40,8 @@ where `L(d)` is the number of Lyndon words of length `d`.
 -/
 
 public section
+
+open scoped ArithmeticFunction.Moebius
 
 namespace List
 
@@ -172,7 +176,7 @@ theorem infinite_lyndonOfLength [Infinite α] {d : ℕ} (hd : 0 < d) :
 
 /-- **The number of Lyndon words.** For `n ≥ 1`, over a linearly ordered alphabet `α`,
 the numbers `L(d)` of Lyndon words of length `d` satisfy `∑_{d ∣ n} d · L(d) = |α| ^ n`.
-By Möbius inversion this is equivalent to `n · L(n) = ∑_{d ∣ n} μ(d) |α| ^ (n / d)`.
+See `natCast_mul_card_isLyndon_eq_sum_moebius` for the formula for `L(n)`.
 For an infinite alphabet both sides are `0`, as `Nat.card` is `0` on infinite types. -/
 theorem sum_divisors_mul_card_isLyndon {n : ℕ} (hn : 0 < n) :
     ∑ d ∈ n.divisors, d * Nat.card {w : Fin d → α // (ofFn w).IsLyndon} =
@@ -194,6 +198,21 @@ theorem sum_divisors_mul_card_isLyndon {n : ℕ} (hn : 0 < n) :
     ← Nat.card_eq_fintype_card, ← Nat.card_congr e, Nat.card_sigma]
   refine Finset.sum_congr rfl fun d _ ↦ ?_
   rw [Nat.card_prod, Nat.card_eq_fintype_card (α := Fin _), Fintype.card_fin, mul_comm]
+
+/-- **Möbius formula for the number of Lyndon words.** Over a linearly ordered alphabet `α`,
+`n · L(n) = ∑_{d ∣ n} μ(d) |α| ^ (n / d)`, where `L(n)` is the number of Lyndon words of
+length `n`. -/
+theorem natCast_mul_card_isLyndon_eq_sum_moebius (n : ℕ) :
+    (n : ℤ) * Nat.card {w : Fin n → α // (ofFn w).IsLyndon} =
+      ∑ d ∈ n.divisors, μ d * (Nat.card α : ℤ) ^ (n / d) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have := (ArithmeticFunction.sum_eq_iff_sum_mul_moebius_eq (R := ℤ)
+    (f := fun d ↦ (d : ℤ) * Nat.card {w : Fin d → α // (ofFn w).IsLyndon})
+    (g := fun m ↦ (Nat.card α : ℤ) ^ m)).1
+    (fun m hm ↦ by exact_mod_cast sum_divisors_mul_card_isLyndon (α := α) hm) n hn
+  simp only [Int.cast_id] at this
+  rw [← this, Nat.sum_divisorsAntidiagonal (fun a b ↦ μ a * (Nat.card α : ℤ) ^ b)]
 
 /-- The roadmap form, over the alphabet `Fin k`: `∑_{d ∣ n} d · L(k, d) = kⁿ`. -/
 example (k n : ℕ) (hn : 0 < n) :
