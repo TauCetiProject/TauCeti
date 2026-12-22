@@ -155,9 +155,9 @@ theorem summable_norm_iteratedDeriv_taylorRemainder {H : ℂ → ℂ} {ρ r : �
     (M / R ^ j)).summable
 
 /-- If `H` is continuous on the closed disc of radius `ρ`, holomorphic inside, and bounded by `M`
-on its boundary sphere, then for `0 ≤ r < ρ`, `‖q‖ ≤ r`, the norm of its `j`-th
-derivative minus that of its Taylor polynomial with terms of degree `< N` is bounded by the
-displayed binomial/descending-factorial sum. -/
+on its boundary sphere, then for `0 ≤ r < ρ`, `‖q‖ ≤ r`, the norm of the difference between its
+`j`-th derivative and the `j`-th derivative of its Taylor polynomial with terms of degree `< N`
+is bounded by the displayed binomial/descending-factorial sum. -/
 theorem norm_iteratedDeriv_sub_taylorPolynomial_le {H : ℂ → ℂ} {ρ M r : ℝ}
     (hH : DiffContOnCl ℂ H (Metric.ball 0 ρ))
     (hM : ∀ z ∈ Metric.sphere (0 : ℂ) ρ, ‖H z‖ ≤ M)
