@@ -9,7 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Finset
-import TauCeti.Analysis.Matrix.PosSemidef.Determinant
+import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.UnitaryGroup.SchurHorn
 import TauCeti.LinearAlgebra.Matrix.Compound
 
@@ -28,12 +28,13 @@ Among the matrices `uᴴ D u` the minor is thus smallest at `D`. For every entry
 one of `i`, `j` in `s` it is larger by a factor of at least `1 + (r - 1) * ‖u i j‖ ^ 2`, since such
 an entry satisfies `‖u.principalMinor s‖ ^ 2 + ‖u i j‖ ^ 2 ≤ 1`.
 
-Multiplying over the level sets `{a | t ≤ w a}` of a weight `w` gives the corresponding bound for
-the products of principal minors `Matrix.principalMinorProd`, in which `u i j` counts `|w i - w j|`
-times. In the theory of the discrete series of `U(p, q)` such products are the denominators of
-integrals over `U(n)`, and the bound makes these integrals small at `diag(d)` when the ratio `r` of
-successive entries of `d` is large, away from the `u` with small entries outside the diagonal
-blocks.
+Now let all entries of `D` be positive, and let `w` be an integer weight such that `r * d a ≤ d c`
+whenever `w c < w a`. Then the bounds hold for every level set `{a | t ≤ w a}` of `w`, and
+multiplying them gives the corresponding bound for the products of principal minors
+`Matrix.principalMinorProd`, in which `u i j` counts `|w i - w j|` times. In the theory of the
+discrete series of `U(p, q)` such products are the denominators of integrals over `U(n)`, and the
+bound makes these integrals small at `diag(d)` when the ratio `r` of successive entries of `d` is
+large, away from the `u` with small entries outside the diagonal blocks.
 
 ## Main results
 
@@ -47,7 +48,7 @@ All names are in the namespace `Matrix`.
   `prod_mul_le_re_principalMinor_conjTranspose_mul_diagonal_mul_of_mem_unitaryGroup_of_mem_iff`:
   its consequences without the minor of `u`, and in terms of one entry of `u`.
 * `prod_zpow_mul_pow_le_norm_principalMinorProd_conjTranspose_mul_diagonal_mul_of_mem_unitaryGroup`:
-  the lower bound for the product of principal minors of weight `w`.
+  the lower bound for the product of principal minors of weight `w`, for `d > 0`.
 
 ## Provenance
 
@@ -88,20 +89,16 @@ theorem norm_principalMinor_sq_add_norm_apply_sq_le_one_of_mem_unitaryGroup {u :
   have hqi : q i + ‖u i j‖ ^ 2 ≤ 1 := by
     rw [add_comm, ← sum_insert (f := fun b ↦ ‖u i b‖ ^ 2) hj]
     exact (sum_le_univ_sum_of_nonneg fun _ ↦ sq_nonneg _).trans_eq (hrow i)
-  -- Hadamard's inequality for the Gram matrix of the rows of the block.
+  -- Hadamard's inequality for the rows of the block.
   have hdet : ‖u.principalMinor s‖ ^ 2 ≤ ∏ a ∈ s, q a := by
-    set A : Matrix s s 𝕜 := u.submatrix Subtype.val Subtype.val with hA
-    have hdiag (a : s) : ‖(A * Aᴴ) a a‖ = q a := by
-      have h : (A * Aᴴ) a a = ((q a : ℝ) : 𝕜) := by
-        simp only [Matrix.mul_apply, conjTranspose_apply, RCLike.star_def, RCLike.mul_conj, hA,
-          submatrix_apply, q, RCLike.ofReal_sum, RCLike.ofReal_pow]
-        exact sum_coe_sort s fun b ↦ (‖u a b‖ : 𝕜) ^ 2
-      rw [h, RCLike.norm_of_nonneg (hq0 a)]
-    calc ‖u.principalMinor s‖ ^ 2 = ‖(A * Aᴴ).det‖ := by
-          rw [det_mul, det_conjTranspose, norm_mul, norm_star, principalMinor_def, sq]
-      _ ≤ ∏ a : s, ‖(A * Aᴴ) a a‖ :=
-          (posSemidef_self_mul_conjTranspose A).norm_det_le_prod_norm_diag
-      _ = ∏ a ∈ s, q a := by simp only [hdiag, prod_coe_sort s q]
+    let A : Matrix s s 𝕜 := u.submatrix Subtype.val Subtype.val
+    have hrows (a : s) : ‖WithLp.toLp 2 (A a)‖ ^ 2 = q a := by
+      rw [EuclideanSpace.norm_sq_eq]
+      exact sum_coe_sort s fun b ↦ ‖u a b‖ ^ 2
+    calc ‖u.principalMinor s‖ ^ 2 ≤ (∏ a : s, ‖WithLp.toLp 2 (A a)‖) ^ 2 := by
+          rw [principalMinor_def]
+          exact pow_le_pow_left₀ (norm_nonneg _) (norm_det_le_prod_norm_toLp A) 2
+      _ = ∏ a ∈ s, q a := by simp only [← prod_pow, hrows, prod_coe_sort s q]
   have hprod : ∏ a ∈ s, q a ≤ q i := by
     rw [← mul_prod_erase s q hi]
     exact mul_le_of_le_one_right (hq0 i) (prod_le_one₀ (fun a _ ↦ hq0 a) fun a _ ↦ hq1 a)

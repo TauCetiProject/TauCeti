@@ -36,8 +36,9 @@ the products over `s` of `f i * f (σ i)` and of `g i * g (σ i)` are the square
 products.
 
 `Finset.mul_prod_le_prod_of_card_eq` compares the products of one function over two distinct finsets
-`s` and `t` with equally many elements: if `1 ≤ r` and the values on `t \ s` are at least `r` times
-those on `s \ t`, the product over `t` is at least `r` times that over `s`.
+`s` and `t` with equally many elements: if the function is nonnegative on `s`, `1 ≤ r`, and the
+values on `t \ s` are at least `r` times those on `s \ t`, the product over `t` is at least `r`
+times that over `s`.
 -/
 
 public section
