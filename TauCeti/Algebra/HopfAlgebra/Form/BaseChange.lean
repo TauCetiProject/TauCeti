@@ -17,9 +17,10 @@ import TauCeti.Algebra.Module.LocalizedModule.Submodule
 
 Let `H` be a Hopf algebra over `K`, let `K` be an `R`-algebra, and let `A` be an `R`-subalgebra of
 `H` stable under the Hopf operations (`Subalgebra.IsStableUnderHopfOps`). The comultiplication of
-`H` maps `A` into the image of `A ⊗[R] A` in `H ⊗[K] H`. When `A` is flat over the domain `R` this
-image is `A ⊗[R] A`, and `A` is a Hopf algebra over `R`. This file constructs the Hopf algebra
-`S ⊗[R] A` over a commutative `R`-algebra `S` without assuming that `A` is flat. It suffices that
+`H` maps `A` into the image of `A ⊗[R] A` in `H ⊗[K] H`. When `K` is a localization of the domain
+`R` and `A` is flat over `R`, this image is `A ⊗[R] A`, and `A` is a Hopf algebra over `R`. This
+file constructs the Hopf algebra `S ⊗[R] A` over a commutative `R`-algebra `S` without assuming that
+`A` is flat or that `K` is a localization of `R`. It suffices that
 the kernel of `A ⊗[R] A ⊗[R] A → H ⊗[K] H ⊗[K] H` vanishes after base change to `S`
 (`Subalgebra.IsTensorSeparated`). Then the comultiplication of `1 ⊗ a` is the image of any lift of
 the comultiplication of `a` to `A ⊗[R] A` (`baseChangeComul_one_tmul`), so the structure involves
@@ -292,7 +293,8 @@ private theorem rid_counit_square (t : A ⊗[R] A) :
     simp
 
 /-- The bialgebra structure on `S ⊗[R] A`, for a subalgebra `A` of `H` stable under the Hopf
-operations. This is not an instance because it depends on the proof `hA`. -/
+operations, under the condition `IsTensorSeparated K A S`. This is not an instance because it
+depends on the proof `hA`. -/
 @[expose, instance_reducible]
 noncomputable def baseChangeBialgebra : Bialgebra S (S ⊗[R] A) :=
   Bialgebra.ofAlgHom (hA.baseChangeComul S) (hA.baseChangeCounit S)
@@ -361,8 +363,8 @@ private theorem mul_antipode_lTensor_square (t : A ⊗[R] A) :
   | tmul x y => simp
 
 /-- **Base change of a form of a Hopf algebra.** The Hopf algebra structure over `S` on
-`S ⊗[R] A`, for a subalgebra `A` of `H` stable under the Hopf operations. This is not an instance
-because it depends on the proof `hA`. -/
+`S ⊗[R] A`, for a subalgebra `A` of `H` stable under the Hopf operations, under the condition
+`IsTensorSeparated K A S`. This is not an instance because it depends on the proof `hA`. -/
 @[expose, instance_reducible]
 noncomputable def baseChangeHopfAlgebra : HopfAlgebra S (S ⊗[R] A) :=
   letI := hA.baseChangeBialgebra S

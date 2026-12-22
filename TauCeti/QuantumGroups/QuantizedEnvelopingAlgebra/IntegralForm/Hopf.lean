@@ -144,7 +144,8 @@ instance [Algebra ℚ R] : IsIntegralFormTensorSeparated D R := by
 
 variable [IsIntegralFormTensorSeparated D R]
 
-/-- **The Hopf algebra `U_R = R ⊗_A U_A`** over `R`, with the operations induced from `U_v`. -/
+/-- **The Hopf algebra `U_R = R ⊗_A U_A`** over `R`, with the operations induced from `U_v`, under
+the condition `IsIntegralFormTensorSeparated D R`. -/
 noncomputable instance instHopfAlgebraBaseChange : HopfAlgebra R (IntegralFormBaseChange D R) :=
   isStableUnderHopfOps_integralForm.baseChangeHopfAlgebra R
 
