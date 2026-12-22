@@ -77,8 +77,9 @@ of a class of the `S`-ideles, built factor by factor.
 * `TauCeti.ClassFieldTheory.idelesCohomologyLocalization_surjective`: for `n > 0`, every finitely
   supported family of semi-local classes is the family of semi-local components of a class.
 * `TauCeti.ClassFieldTheory.eq_zero_of_forall_groupCohomology_map_semilocal_eq_zero` and
-  `TauCeti.ClassFieldTheory.exists_groupCohomology_map_semilocal_eq`: the same two statements for
-  ordinary group cohomology.
+  `TauCeti.ClassFieldTheory.exists_groupCohomology_map_semilocal_eq`: in ordinary group
+  cohomology, detection of zero by the semi-local components, and prescription of finitely
+  supported families of semi-local components.
 * `TauCeti.ClassFieldTheory.isZero_tateCohomology_one_idelesRep`: Hilbert 90 for ideles,
   on the Tate carrier.
 * `TauCeti.ClassFieldTheory.subsingleton_groupCohomology_one_idelesRep`: Hilbert 90 on ordinary
@@ -472,6 +473,22 @@ section GroupCohomology
 
 variable [IsGalois K L] (n : ℕ) [NeZero n]
 
+/-- A morphism `f` of representations sends the Tate class of `x` to the Tate class of `c` exactly
+when it sends `x` to `c` in ordinary group cohomology. -/
+private theorem map_isoGroupCohomology_inv_app_eq_iff {G : Type} [Group G] [Fintype G]
+    {X Y : Rep ℤ G} (f : X ⟶ Y) (x : groupCohomology X n) (c : groupCohomology Y n) :
+    ((tateCohomologyFunctor (n : ℤ)).map f).hom
+          ((_root_.TateCohomology.isoGroupCohomology n).inv.app X x) =
+        (_root_.TateCohomology.isoGroupCohomology n).inv.app Y c ↔
+      groupCohomology.map (MonoidHom.id _) f n x = c := by
+  let e := _root_.TateCohomology.isoGroupCohomology (R := ℤ) (G := G) n
+  have h : ((tateCohomologyFunctor (n : ℤ)).map f).hom (e.inv.app X x) =
+      e.inv.app Y (groupCohomology.map (MonoidHom.id _) f n x) := by
+    rw [← groupCohomology.functor_map, ← ModuleCat.comp_apply, ← ModuleCat.comp_apply,
+      e.inv.naturality]
+  rw [h]
+  exact (e.app Y).symm.toLinearEquiv.injective.eq_iff
+
 /-- For a finite Galois extension `L/K` of number fields and `n > 0`, a class of
 `H^n(Gal(L/K), I_L)` in ordinary group cohomology is zero if all its semi-local components are
 zero. -/
@@ -482,13 +499,9 @@ theorem eq_zero_of_forall_groupCohomology_map_semilocal_eq_zero
       groupCohomology.map (MonoidHom.id _) (idelesToInfiniteSemilocalUnits (K := K) L w) n x = 0) :
     x = 0 := by
   let e := _root_.TateCohomology.isoGroupCohomology (R := ℤ) (G := L ≃ₐ[K] L) n
-  have nat {Y : Rep ℤ (L ≃ₐ[K] L)} (f : idelesRep K L ⟶ Y)
-      (h : groupCohomology.map (MonoidHom.id _) f n x = 0) :
-      ((tateCohomologyFunctor (n : ℤ)).map f).hom (e.inv.app _ x) = 0 := by
-    rw [← ModuleCat.comp_apply, ← e.inv.naturality, ModuleCat.comp_apply,
-      groupCohomology.functor_map, h, map_zero]
   have h0 : e.inv.app _ x = 0 := eq_zero_of_forall_map_semilocal_eq_zero L n
-    (fun v ↦ nat _ (h1 v)) (fun w ↦ nat _ (h2 w))
+    (fun v ↦ ((map_isoGroupCohomology_inv_app_eq_iff n _ x 0).2 (h1 v)).trans (map_zero _))
+    (fun w ↦ ((map_isoGroupCohomology_inv_app_eq_iff n _ x 0).2 (h2 w)).trans (map_zero _))
   have hinj : Function.Injective (e.inv.app (idelesRep K L)) :=
     (e.app (idelesRep K L)).symm.toLinearEquiv.injective
   exact hinj (h0.trans (map_zero _).symm)
@@ -507,14 +520,8 @@ theorem exists_groupCohomology_map_semilocal_eq
   obtain ⟨t, ht⟩ := idelesCohomologyLocalization_surjective K L n
     (y.mapRange (fun v ↦ e.inv.app _) (fun v ↦ map_zero _), fun w ↦ e.inv.app _ (z w))
   obtain ⟨x, rfl⟩ := (e.app (idelesRep K L)).symm.toLinearEquiv.surjective t
-  have key {Y : Rep ℤ (L ≃ₐ[K] L)} (f : idelesRep K L ⟶ Y) (c : groupCohomology Y n)
-      (h : ((tateCohomologyFunctor (n : ℤ)).map f).hom (e.inv.app _ x) = e.inv.app _ c) :
-      groupCohomology.map (MonoidHom.id _) f n x = c := by
-    have hinj : Function.Injective (e.inv.app Y) := (e.app Y).symm.toLinearEquiv.injective
-    refine hinj (Eq.trans ?_ h)
-    rw [← groupCohomology.functor_map, ← ModuleCat.comp_apply, e.inv.naturality,
-      ModuleCat.comp_apply]
-  refine ⟨x, fun v ↦ key _ _ ?_, fun w ↦ key _ _ ?_⟩
+  refine ⟨x, fun v ↦ (map_isoGroupCohomology_inv_app_eq_iff n _ x _).1 ?_,
+    fun w ↦ (map_isoGroupCohomology_inv_app_eq_iff n _ x _).1 ?_⟩
   · have := congrArg (fun y ↦ y.1 v) ht
     rwa [idelesCohomologyLocalization_fst_apply, DFinsupp.mapRange_apply] at this
   · have := congrArg (fun y ↦ y.2 w) ht
