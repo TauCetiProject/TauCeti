@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.CategoryTheory.Monoidal.FunctorCategory
 public import TauCeti.CategoryTheory.Sites.Limits
@@ -61,6 +60,20 @@ noncomputable def tensorLeftSheafificationIso (P : Cᵒᵖ ⥤ A) :
   Functor.isoWhiskerRight (sheafificationNatIso J A) (tensorLeft ((presheafToSheaf J A).obj P)) ≪≫
     Functor.isoWhiskerLeft (sheafToPresheaf J A)
       (Functor.Monoidal.commTensorLeft (presheafToSheaf J A) P)
+
+@[simp]
+lemma tensorLeftSheafificationIso_hom_app (P : Cᵒᵖ ⥤ A) (F : Sheaf J A) :
+    (tensorLeftSheafificationIso P).hom.app F =
+      (presheafToSheaf J A).obj P ◁ (sheafificationIso F).hom ≫
+        Functor.LaxMonoidal.μ (presheafToSheaf J A) P F.obj := by
+  simp [tensorLeftSheafificationIso, sheafificationNatIso]
+
+@[simp]
+lemma tensorLeftSheafificationIso_inv_app (P : Cᵒᵖ ⥤ A) (F : Sheaf J A) :
+    (tensorLeftSheafificationIso P).inv.app F =
+      Functor.OplaxMonoidal.δ (presheafToSheaf J A) P F.obj ≫
+        (presheafToSheaf J A).obj P ◁ (sheafificationIso F).inv := by
+  simp [tensorLeftSheafificationIso, sheafificationNatIso]
 
 section Colimits
 

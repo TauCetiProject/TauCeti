@@ -7,7 +7,6 @@ module
 
 public import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
 public import Mathlib.CategoryTheory.Preadditive.AdditiveFunctor
-public import Mathlib.CategoryTheory.Sites.Limits
 public import Mathlib.CategoryTheory.Sites.Point.Basic
 
 /-!
@@ -21,13 +20,14 @@ The germ of a section of a sheaf `S` at `Φ`, `Point.toSheafFiber`, is Mathlib's
 `Point.toPresheafFiber` for the underlying presheaf with its target written as
 `Φ.sheafFiber.obj S` (`Point.toSheafFiber_def`). Maps out of `Φ.sheafFiber.obj S` are determined
 by their values on germs (`Point.sheafFiber_hom_ext`), and germs are natural in the sheaf
-(`Point.toSheafFiber_naturality`), so germ rules for such maps can be used by `rw` and `simp`.
+(`Point.toSheafFiber_naturality`), so germ rules for such maps can be used by `rw` and `simp`. In
+particular the fibre functor on sheaves with values in a preadditive category is additive
+(`CategoryTheory.GrothendieckTopology.Point.additive_sheafFiber`).
 
 The fibre of the product `U ↦ F₁(U) × F₂(U)` of two presheaves of types (Mathlib's
 `CategoryTheory.FunctorToTypes.prod`) is the product of their fibres
 (`CategoryTheory.GrothendieckTopology.Point.presheafFiberProdEquiv`), because taking fibres
-preserves finite limits. For the same reason the fibre functor on sheaves with values in a
-preadditive category is additive (`CategoryTheory.GrothendieckTopology.Point.additive_sheafFiber`).
+preserves finite limits.
 -/
 
 public section
@@ -86,20 +86,16 @@ theorem toSheafFiber_naturality {S T : Sheaf J A} (b : S ⟶ T) (X : C) (x : Φ.
     Φ.toSheafFiber X x S ≫ Φ.sheafFiber.map b = b.hom.app (op X) ≫ Φ.toSheafFiber X x T :=
   Φ.toPresheafFiber_naturality b.hom X x
 
+/-- The fibre functor of a point on sheaves with values in a preadditive category is additive,
+because maps out of a fibre are determined on germs. -/
+instance additive_sheafFiber [Preadditive A] : (Φ.sheafFiber (A := A)).Additive where
+  map_add {S T f g} := Φ.sheafFiber_hom_ext fun X x ↦ by
+    rw [toSheafFiber_naturality, Preadditive.comp_add, toSheafFiber_naturality,
+      toSheafFiber_naturality, Sheaf.Hom.add_app, Preadditive.add_comp]
+
 end SheafFiber
 
-variable [LocallySmall.{w} C]
-
-/-- The fibre functor of a point on sheaves with values in a preadditive category is additive,
-because it preserves finite products. -/
-instance additive_sheafFiber {A : Type*} [Category* A] [Preadditive A]
-    [HasColimitsOfSize.{w, w} A] [HasFiniteLimits A] [AB5OfSize.{w, w} A] :
-    (Φ.sheafFiber (A := A)).Additive :=
-  have : HasZeroObject A := hasZeroObject_of_hasTerminal_object
-  have : HasZeroObject (Sheaf J A) := hasZeroObject_of_hasTerminal_object
-  Functor.additive_of_preserves_binary_products _
-
-variable (F₁ F₂ : Cᵒᵖ ⥤ Type w)
+variable [LocallySmall.{w} C] (F₁ F₂ : Cᵒᵖ ⥤ Type w)
 
 /-- **The fibre of a product of presheaves of types is the product of the fibres**, because
 taking fibres preserves finite limits. -/

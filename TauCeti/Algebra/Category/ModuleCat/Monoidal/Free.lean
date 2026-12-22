@@ -50,12 +50,14 @@ end TauCeti.ModuleCat
 
 namespace ModuleCat
 
-variable {R : Type u} [CommRing R]
-
-/-- The free module `(ModuleCat.free R).obj X` on a type `X` is a free module, hence flat. -/
-instance free_free_obj (X : Type u) : Module.Free R ((ModuleCat.free R).obj X) :=
+/-- The free module `(ModuleCat.free R).obj X` on a type `X` is a free module, hence flat. The ring
+`R` need not be commutative. -/
+instance free_free_obj {R : Type u} [Ring R] (X : Type u) :
+    Module.Free R ((ModuleCat.free R).obj X) :=
   -- The carrier of `(ModuleCat.free R).obj X` is `X →₀ R` by definition.
   inferInstanceAs (Module.Free R (X →₀ R))
+
+variable {R : Type u} [CommRing R]
 
 /-- Tensoring with the free module on the elements of a module preserves finite limits.
 This instance exposes the free object through composition of the forgetful and free functors. -/
