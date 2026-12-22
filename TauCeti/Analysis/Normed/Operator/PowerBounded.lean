@@ -248,12 +248,13 @@ theorem maxGenEigenspace_eq_eigenspace_of_norm_pow_le {𝕜 E : Type*} [RCLike �
 
 /-- **The orbit of a generalized eigenvector for an eigenvalue in the open unit disc is bounded.**
 If `‖z‖ < 1` and `v` lies in the maximal generalized `z`-eigenspace of an endomorphism `f` of a
-seminormed space, then `‖fᵏ v‖` is bounded in `k`. Neither continuity of `f` nor finiteness of the
+seminormed module with a bounded scalar action of a seminormed commutative ring, then `‖fᵏ v‖` is
+bounded in `k`. Neither continuity of `f` nor finiteness of the
 dimension is needed. For `‖z‖ = 1` this fails over `ℝ` and `ℂ`: a Jordan block of size two has an
 unbounded orbit. -/
 theorem _root_.Module.End.exists_forall_norm_pow_apply_le_of_mem_maxGenEigenspace {𝕜 E : Type*}
-    [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] {f : Module.End 𝕜 E} {z : 𝕜}
-    (hz : ‖z‖ < 1) {v : E} (hv : v ∈ f.maxGenEigenspace z) :
+    [SeminormedCommRing 𝕜] [SeminormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    {f : Module.End 𝕜 E} {z : 𝕜} (hz : ‖z‖ < 1) {v : E} (hv : v ∈ f.maxGenEigenspace z) :
     ∃ C : ℝ, ∀ k : ℕ, ‖(f ^ k) v‖ ≤ C := by
   obtain ⟨n, hn⟩ := (f.mem_maxGenEigenspace z v).1 hv
   -- Induct on the order `n` of `v`: the vector `w = f v - z v` has order at most `n - 1`.
@@ -272,8 +273,8 @@ theorem _root_.Module.End.exists_forall_norm_pow_apply_le_of_mem_maxGenEigenspac
       have hstep : (f ^ (k + 1)) v = z • (f ^ k) v + (f ^ k) (f v - z • v) := by
         simp [pow_succ]
       calc ‖(f ^ (k + 1)) v‖ ≤ ‖z‖ * ‖(f ^ k) v‖ + C := by
-            rw [hstep, ← norm_smul]
-            exact norm_add_le_of_le le_rfl (hC k)
+            rw [hstep]
+            exact norm_add_le_of_le (norm_smul_le _ _) (hC k)
         _ ≤ ‖z‖ * (‖v‖ + C / (1 - ‖z‖)) + C := by gcongr
         _ = ‖z‖ * ‖v‖ + C / (1 - ‖z‖) := by field
         _ ≤ ‖v‖ + C / (1 - ‖z‖) := by
