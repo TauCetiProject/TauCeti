@@ -8,8 +8,6 @@ module
 public import TauCeti.Dynamics.Expansive.Flow.Basic
 public import TauCeti.Dynamics.Flow.DynamicalDistance
 public import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
-import TauCeti.Dynamics.Entropy.FlowOrbitSegment
-import Mathlib.Dynamics.TopologicalEntropy.Subset
 
 /-!
 # Two-sided Bowen balls of expansive flows
@@ -17,8 +15,8 @@ import Mathlib.Dynamics.TopologicalEntropy.Subset
 For a Bowen–Walters expansive flow `g`, the points whose orbit stays close to that of `x` at all
 real times lie on a short orbit segment through `x`
 (`TauCeti.IsExpansiveFlow.exists_twoSidedBowenBall_subset`). On a compact space every time-`t` map
-has topological entropy `0` on such a segment (`Flow.coverEntropy_image_eq_zero`), hence on the
-two-sided Bowen balls of small radius.
+therefore has topological entropy `0` on the two-sided Bowen balls of small radius
+(`Flow.coverEntropy_twoSidedBowenBall_eq_zero`).
 
 For a flow by isometries the two-sided Bowen balls are the closed balls, so such a flow is not
 expansive when points off an orbit accumulate at one of its points.
@@ -77,9 +75,6 @@ theorem IsExpansiveFlow.exists_coverEntropy_twoSidedBowenBall_eq_zero [CompactSp
     (h : IsExpansiveFlow g) :
     ∃ ε > 0, ∀ t x, coverEntropy (g t) (g.twoSidedBowenBall x ε) = 0 := by
   obtain ⟨ε, hε, hsub⟩ := h.exists_twoSidedBowenBall_subset one_pos
-  refine ⟨ε, hε, fun t x ↦ le_antisymm ?_
-    (coverEntropy_nonneg _ ⟨x, g.mem_twoSidedBowenBall_self hε.le x⟩)⟩
-  exact (coverEntropy_monotone _ (hsub x)).trans
-    (g.coverEntropy_image_eq_zero isCompact_Icc (nonempty_Icc.2 (by norm_num)) x t).le
+  exact ⟨ε, hε, fun t x ↦ g.coverEntropy_twoSidedBowenBall_eq_zero isCompact_Icc hε.le (hsub x) t⟩
 
 end TauCeti

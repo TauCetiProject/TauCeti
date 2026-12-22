@@ -8,6 +8,8 @@ module
 public import TauCeti.Dynamics.Flow.Basic
 public import TauCeti.Dynamics.TopologicalEntropy.DynamicalDistance
 public import TauCeti.Dynamics.TopologicalEntropy.Flow
+import Mathlib.Dynamics.TopologicalEntropy.Subset
+import TauCeti.Dynamics.Entropy.FlowOrbitSegment
 
 /-!
 # The dynamical distance of a flow
@@ -19,7 +21,9 @@ balls of positive radius and its closed balls of nonnegative radius are the Bowe
 `Flow.flowBowenEntourage`.
 
 The points whose orbit stays within `ε` of that of `x` at all real times form the *two-sided Bowen
-ball* `Flow.twoSidedBowenBall g x ε`. It is closed, and compact in a proper space.
+ball* `Flow.twoSidedBowenBall g x ε`. It is closed, and compact in a proper space. On a compact
+space, a two-sided Bowen ball inside a compact orbit segment has topological entropy `0` under every
+time-`t` map.
 
 ## Main definitions
 
@@ -37,6 +41,8 @@ ball* `Flow.twoSidedBowenBall g x ε`. It is closed, and compact in a proper spa
   over `n ≥ 1` steps gives closeness for the flow over the time `n * t`.
 * `Flow.mem_twoSidedBowenBall_iff_dynamicalDistance_le`,
   `Flow.mem_twoSidedBowenBall_iff_forall_int`: two-sided Bowen balls by dynamical distances.
+* `Flow.coverEntropy_twoSidedBowenBall_eq_zero`: a two-sided Bowen ball inside a compact orbit
+  segment carries no entropy.
 
 ## References
 
@@ -272,6 +278,16 @@ theorem isCompact_twoSidedBowenBall [ProperSpace X] (x : X) (ε : ℝ) :
     IsCompact (g.twoSidedBowenBall x ε) :=
   (isCompact_closedBall x ε).of_isClosed_subset (g.isClosed_twoSidedBowenBall x ε)
     (g.twoSidedBowenBall_subset_closedBall x ε)
+
+/-- On a compact space, a two-sided Bowen ball of radius `ε ≥ 0` that lies in the orbit segment
+of its centre over a compact set `K` of times has topological entropy `0` under every time map. -/
+theorem coverEntropy_twoSidedBowenBall_eq_zero [CompactSpace X] {K : Set ℝ} (hK : IsCompact K)
+    (hε : 0 ≤ ε) (hsub : g.twoSidedBowenBall x ε ⊆ (g · x) '' K) (t : ℝ) :
+    Dynamics.coverEntropy (g t) (g.twoSidedBowenBall x ε) = 0 := by
+  have hx := g.mem_twoSidedBowenBall_self hε x
+  refine le_antisymm ?_ (Dynamics.coverEntropy_nonneg _ ⟨x, hx⟩)
+  exact (Dynamics.coverEntropy_monotone _ hsub).trans
+    (g.coverEntropy_image_eq_zero hK (image_nonempty.1 ⟨x, hsub hx⟩) x t).le
 
 /-- The flow permutes the two-sided Bowen balls of a given radius. -/
 theorem apply_mem_twoSidedBowenBall_iff (s : ℝ) :
