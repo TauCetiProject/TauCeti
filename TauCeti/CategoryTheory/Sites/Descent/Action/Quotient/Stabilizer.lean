@@ -92,6 +92,7 @@ def automorphismPresheafObjMulEquivStabilizer (x : T ⟶ X) (f : V ⟶ T) :
 
 /-- The section of `G` attached to an automorphism of the pullback of the point given by `x` is the
 label of its conjugate by `pointPullbackIso`. -/
+@[simp]
 theorem automorphismPresheafObjMulEquivStabilizer_apply_coe (x : T ⟶ X) (f : V ⟶ T)
     (a : Aut (((actionQuotient G X J).map f.op.toLoc).toFunctor.obj (point J (G := G) x))) :
     (automorphismPresheafObjMulEquivStabilizer J x f a : V ⟶ G) =

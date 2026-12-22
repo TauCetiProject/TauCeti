@@ -41,9 +41,9 @@ projection `I_X ⟶ X` is representable by algebraic spaces.
 ## Main results
 
 * `automorphismGroupSpace.isFiberwiseEquiv_toTwoFiberProduct`: `G_x` is `T ×_X I_X`.
-* `automorphismGroupSpace.isAlgebraicSpace` and `automorphismGroupSpace.isAlgebraicSpaceOver`: if
-  the diagonal of `X` is representable by algebraic spaces, then `G_x` is an algebraic space, and
-  the sheaf of groups `(f : U ⟶ T) ↦ Aut (f^* x)` is an algebraic space over `T`.
+* `automorphismGroupSpace.isAlgebraicSpace` and `isAlgebraicSpaceOver_automorphismPresheafOfSets`:
+  if the diagonal of `X` is representable by algebraic spaces, then `G_x` is an algebraic space,
+  and the sheaf of groups `(f : U ⟶ T) ↦ Aut (f^* x)` is an algebraic space over `T`.
 * `automorphismGroupSpace.isPullback_baseChange`: for `q : T' ⟶ T`, the space `G_{q^* x}` is the
   base change `G_x ×_T T'`. The group structures correspond under this identification by
   `Pseudofunctor.overMapCompAutomorphismPresheafIso`.
@@ -315,16 +315,6 @@ theorem isAlgebraicSpace (h : IsRepresentableBySpaces (diagonal X)) :
   exact (isRepresentableBySpace_iff_of_isEquivalence (toTwoFiberProduct x)).2
     ((isRepresentableBySpaces_iff _).1 (inertia.representable X h) (yonedaPoint x))
 
-/-- **The sheaf of automorphisms of `x` is an algebraic space over `T`** when the diagonal of `X` is
-representable by algebraic spaces. -/
-theorem isAlgebraicSpaceOver (h : IsRepresentableBySpaces (diagonal X)) :
-    Spaces.IsAlgebraicSpaceOver T (automorphismPresheafOfSets x) := by
-  let P := automorphismPresheafOfSets x
-  let e := (overYonedaEquivPresheafOver T).counitIso.app P
-  exact ((Over.isAlgebraicSpaceOver_overYonedaEquivPresheafOver_iff _).2
-    ((isAlgebraicSpace x h).of_iso ((Over.sigmaPresheafMapIso e).symm ≪≫
-      Over.sigmaPresheafOverYonedaEquivPresheafOverIso _))).of_iso e
-
 /-! ### Base change -/
 
 section baseChange
@@ -407,6 +397,17 @@ instance isIso_toBase_ofSheaf (F : Sheaf Scheme.fppfTopology.{u} (Type u))
     ⟨fun _ _ ↦ Aut.ext (Iso.ext (Subsingleton.elim _ _))⟩
 
 end automorphismGroupSpace
+
+/-- **The sheaf of automorphisms of `x` is an algebraic space over `T`** when the diagonal of `X` is
+representable by algebraic spaces. -/
+theorem isAlgebraicSpaceOver_automorphismPresheafOfSets
+    (h : IsRepresentableBySpaces (diagonal X)) :
+    Spaces.IsAlgebraicSpaceOver T (automorphismPresheafOfSets x) := by
+  let P := automorphismPresheafOfSets x
+  let e := (overYonedaEquivPresheafOver T).counitIso.app P
+  exact ((Over.isAlgebraicSpaceOver_overYonedaEquivPresheafOver_iff _).2
+    ((automorphismGroupSpace.isAlgebraicSpace x h).of_iso ((Over.sigmaPresheafMapIso e).symm ≪≫
+      Over.sigmaPresheafOverYonedaEquivPresheafOverIso _))).of_iso e
 
 /-! ### Morphisms inducing isomorphisms of automorphism groups -/
 
