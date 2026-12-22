@@ -98,7 +98,7 @@ lemma exists_extension_unionProd_of_isTerminalVertex {D : SSet.{u}} {n m : ℕ}
   have hlast {k : ℕ} (s : (Δ[k] : SSet.{u}) _⦋d⦌) (hs : ∀ i, ∃ j, s j = i) :
       s (Fin.last d) = Fin.last k := by
     obtain ⟨j, hj⟩ := hs (Fin.last k)
-    exact Fin.last_le_iff.mp (hj ▸ s.down.toOrderHom.monotone (Fin.le_last j))
+    exact Fin.last_le_iff.mp (hj.symm.le.trans (stdSimplex.monotone_apply s (Fin.le_last j)))
   -- The inclusion of a subcomplex acts on each simplex by the subtype projection.
   change x.val = _
   rw [hx, ← hlast _ hz.2, ← hlast _ hz.1]

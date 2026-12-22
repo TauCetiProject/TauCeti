@@ -84,7 +84,12 @@ private lemma exists_extension_stage_succ [C.Quasicategory] {X : SSet.{u}} (A : 
     (stage_mono A K _ i.le_succ)
     (stage_succ A K i j).le g sq.lift fun d x hx ↦ ?_
   have hx' : x ∈ (unionJoin A' B').obj d := by rw [← hpre]; exact hx
-  exact ConcreteCategory.congr_hom (NatTrans.congr_app sq.fac_left d) ⟨x, hx'⟩
+  have hfac := ConcreteCategory.congr_hom (NatTrans.congr_app sq.fac_left d) ⟨x, hx'⟩
+  have hlift' : (Subcomplex.lift _ hle).app d ⟨x, hx'⟩ = ⟨(piece X K i j).app d x, hx⟩ :=
+    Subtype.ext ((Subcomplex.lift_app_coe _ hle _).trans (by simp))
+  rw [NatTrans.comp_app_apply, NatTrans.comp_app_apply, hlift'] at hfac
+  rw [← hfac]
+  simp
 
 /-- The last piece of the prism filtration sends the corner `(n, m)`, joined with `K × Δ[0]`, to
 the corner `({n} ⋆ K) × {m}` of the prism. -/
@@ -170,9 +175,12 @@ theorem slice.IsLimit.exists_extension_unionProd [C.Quasicategory] {n m : ℕ}
       Subfunctor.homOfLe (le_stage ∂Δ[n] K m i) ≫ g = f := by
     intro i hi
     induction i with
-    | zero => exact ⟨Subfunctor.homOfLe (stage_zero ∂Δ[n] K m).le ≫ f, by
-        rw [← Category.assoc, Subfunctor.homOfLe_comp_homOfLe]
-        exact Category.id_comp f⟩
+    | zero =>
+      refine ⟨Subfunctor.homOfLe (stage_zero ∂Δ[n] K m).le ≫ f, ?_⟩
+      have hid : Subfunctor.homOfLe (le_refl (unionProd (range (join.map ∂Δ[n].ι (𝟙 K))) ∂Δ[m])) =
+          𝟙 _ := by
+        rw [← cancel_mono (Subfunctor.ι _), Subfunctor.homOfLe_ι, Category.id_comp]
+      rw [← Category.assoc, Subfunctor.homOfLe_comp_homOfLe, hid, Category.id_comp]
     | succ i ih =>
       obtain ⟨g, hg⟩ := ih (by omega)
       obtain hi | rfl := Nat.lt_or_eq_of_le (Nat.le_of_succ_le_succ hi)

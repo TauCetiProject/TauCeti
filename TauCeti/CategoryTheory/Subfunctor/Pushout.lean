@@ -65,7 +65,11 @@ lemma CategoryTheory.Subfunctor.exists_extension_sup_range {J : Type u} [Categor
     ∃ g' : W.toFunctor ⟶ Z, homOfLe hUW ≫ g' = g := by
   have sq := isPushout_preimage U u hu
   refine ⟨homOfLe (hW.trans (sup_comm _ _).le) ≫ sq.desc ψ g ?_, ?_⟩
-  · ext d ⟨x, hx⟩
-    exact hψ d x hx
+  · ext d : 2
+    refine ConcreteCategory.hom_ext _ _ fun ⟨x, hx⟩ ↦ ?_
+    have hu' : (U.fromPreimage u).app d ⟨x, hx⟩ = ⟨u.app d x, hx⟩ :=
+      Subtype.ext (by simp [fromPreimage])
+    rw [NatTrans.comp_app_apply, NatTrans.comp_app_apply, hu', ← hψ d x hx]
+    simp
   · rw [← Category.assoc, homOfLe_comp_homOfLe]
     exact sq.inr_desc _ _ _
