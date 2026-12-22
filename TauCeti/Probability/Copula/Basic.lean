@@ -212,16 +212,20 @@ theorem _root_.MeasureTheory.Measure.measureReal_Iic_le_cdf_map (ν : Measure (�
 /-- Reindexing a law `ν` on `ι' → ℝ` along a bijection `e : ι ≃ ι'` reindexes its joint
 distribution function: the image law gives the orthant below `u` the mass that `ν` gives the
 orthant below `u ∘ e.symm`. -/
-theorem _root_.MeasureTheory.Measure.measureReal_map_comp_equiv_Iic [Countable ι] {ι' : Type*}
+theorem _root_.MeasureTheory.Measure.measureReal_map_comp_equiv_Iic {ι' : Type*}
     (ν : Measure (ι' → ℝ)) (e : ι ≃ ι') (u : ι → ℝ) :
     (ν.map fun y i ↦ y (e i)).real (Iic u) = ν.real (Iic (u ∘ e.symm)) := by
-  have hf : Measurable fun (y : ι' → ℝ) (i : ι) ↦ y (e i) :=
-    Measurable.of_eval fun i ↦ measurable_pi_apply (e i)
+  -- The reindexing map is a measurable equivalence, so the image law needs no measurability of
+  -- `Iic u` (which would need a countable `ι`).
+  have hE : (fun (y : ι' → ℝ) (i : ι) ↦ y (e i)) =
+      (MeasurableEquiv.piCongrLeft (fun _ ↦ ℝ) e).symm := by
+    ext y i
+    simp [MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_symm_apply]
   have hpre : (fun (y : ι' → ℝ) (i : ι) ↦ y (e i)) ⁻¹' Iic u = Iic (u ∘ e.symm) := by
     ext y
     simp only [mem_preimage, mem_Iic, Pi.le_def, Function.comp_apply]
     exact ⟨fun h j ↦ by simpa using h (e.symm j), fun h i ↦ by simpa using h (e i)⟩
-  rw [map_measureReal_apply hf measurableSet_Iic, hpre]
+  rw [measureReal_def, hE, MeasurableEquiv.map_apply, ← hE, hpre, measureReal_def]
 
 variable [Fintype ι]
 
