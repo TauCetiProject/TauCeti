@@ -42,8 +42,8 @@ summand by `-I` gives a sum of norm `2` everywhere, so the tail comparison fails
 
 * `ProbabilityTheory.iIndepFun.measure_lt_norm_sum_smul_le`: the tail comparison with factor two.
 * `ProbabilityTheory.iIndepFun.measure_lt_norm_sum_smul_le_of_aestronglyMeasurable`: the same
-  comparison for almost everywhere strongly measurable summands in a Borel space, which need not
-  be separable.
+  comparison for almost everywhere strongly measurable summands in a space whose σ-algebra
+  contains the open sets, which need not be separable.
 * `ProbabilityTheory.iIndepFun.eLpNorm_sum_smul_le_two_rpow_inv_mul`: the moment comparison with
   factor `2 ^ (1 / p)` for every exponent.
 
@@ -162,33 +162,20 @@ theorem measure_lt_norm_sum_smul_le (hind : iIndepFun Z μ)
   obtain ⟨σ, hσ⟩ := Fintype.exists_equiv_fin_antitone_comp_symm fun i ↦ ‖a i‖
   exact measure_lt_norm_sum_smul_le_of_antitone hind hsym σ.symm (fun i ↦ norm_nonneg _) ha hσ t
 
-/-- **The contraction principle in moment form.** Let `Z i` be finitely many independent
-field-symmetric random vectors in a real or complex normed space. For scalars with `‖a i‖ ≤ 1`
-and every exponent `p`, `‖∑ i, a i • Z i‖ₚ ≤ 2 ^ (1 / p) ‖∑ i, Z i‖ₚ`, where `1 / p` is read as
-`p.toReal⁻¹`, so that the factor is `1` for `p = ∞`. This includes `0 < p < 1`, where the
-constant one can fail. -/
-theorem eLpNorm_sum_smul_le_two_rpow_inv_mul (hind : iIndepFun Z μ)
-    (hsym : ∀ i, SymmetricLaw 𝕜 (Z i) μ) (hZ : ∀ i, AEStronglyMeasurable (Z i) μ)
-    {a : ι → 𝕜} (ha : ∀ i, ‖a i‖ ≤ 1) (p : ℝ≥0∞) :
-    eLpNorm (fun ω ↦ ∑ i, a i • Z i ω) p μ ≤
-      2 ^ p.toReal⁻¹ * eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ :=
-  eLpNorm_le_rpow_inv_mul_of_measure_lt_le
-    (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hZ i).const_smul (a i))
-    (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ hZ i)
-    (measure_lt_norm_sum_smul_le hind hsym ha) p
-
 end ProbabilityTheory.iIndepFun
 
-/-! ### Strongly measurable summands in a Borel space
+/-! ### Strongly measurable summands
 
 In a nonseparable space with its Borel σ-algebra, addition need not be jointly measurable. Each
 summand agrees almost everywhere with a strongly measurable version, and the finitely many
-versions take values in one separable subspace, where the tail comparison above applies. -/
+versions take values in one separable subspace, where the tail comparison above applies. A
+σ-algebra containing the open sets only makes independence and field symmetry stronger
+assumptions, so these results pass to the Borel σ-algebra first. -/
 
 namespace ProbabilityTheory.iIndepFun
 
 variable {Ω ι 𝕜 E : Type*} [MeasurableSpace Ω] [Fintype ι] [RCLike 𝕜]
-  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace E] [BorelSpace E]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [MeasurableSpace E] [OpensMeasurableSpace E]
   {μ : Measure Ω} {Z : ι → Ω → E}
 
 /-- Random variables with values in a subtype have the same law if their values in the ambient
@@ -205,13 +192,22 @@ private theorem identDistrib_of_identDistrib_val {F : Type*} [MeasurableSpace F]
     exact h.measure_mem_eq hB
 
 /-- **The contraction principle in tail form** for almost everywhere strongly measurable
-summands in a space with its Borel σ-algebra, which need not be separable. Let `Z i` be finitely
-many independent field-symmetric random vectors. For scalars with `‖a i‖ ≤ 1` and every real
-`t`, `P(t < ‖∑ i, a i • Z i‖) ≤ 2 P(t < ‖∑ i, Z i‖)`. -/
+summands in a space whose σ-algebra contains the open sets, which need not be separable. Let
+`Z i` be finitely many independent field-symmetric random vectors. For scalars with `‖a i‖ ≤ 1`
+and every real `t`, `P(t < ‖∑ i, a i • Z i‖) ≤ 2 P(t < ‖∑ i, Z i‖)`. -/
 theorem measure_lt_norm_sum_smul_le_of_aestronglyMeasurable (hind : iIndepFun Z μ)
     (hZ : ∀ i, AEStronglyMeasurable (Z i) μ) (hsym : ∀ i, SymmetricLaw 𝕜 (Z i) μ)
     {a : ι → 𝕜} (ha : ∀ i, ‖a i‖ ≤ 1) (t : ℝ) :
     μ {ω | t < ‖∑ i, a i • Z i ω‖} ≤ 2 * μ {ω | t < ‖∑ i, Z i ω‖} := by
+  -- Independence and field symmetry pass to the coarser Borel σ-algebra, which then replaces
+  -- the given one on `E`.
+  have hid : @Measurable E E _ (borel E) id := measurable_id'' OpensMeasurableSpace.borel_le
+  have hsym' (i : ι) (c : 𝕜) (hc : ‖c‖ = 1) := @IdentDistrib.comp _ _ _ _ _ _ _ (borel E) _ _ _ _
+    _ (symmetricLaw_iff.1 (hsym i) c hc) hid
+  let _ : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  replace hind : iIndepFun Z μ := hind.comp (fun _ ↦ id) fun _ ↦ hid
+  replace hsym (i : ι) : SymmetricLaw 𝕜 (Z i) μ := symmetricLaw_iff.2 (hsym' i)
   -- Strongly measurable versions `Y i` of `Z i` take values in the separable span `S`.
   let Y : ι → Ω → E := fun i ↦ (hZ i).mk (Z i)
   have hY (i : ι) : StronglyMeasurable (Y i) := (hZ i).stronglyMeasurable_mk
@@ -221,11 +217,16 @@ theorem measure_lt_norm_sum_smul_le_of_aestronglyMeasurable (hind : iIndepFun Z 
     (IsSeparable.iUnion fun i ↦ (hY i).isSeparable_range).span.separableSpace
   let W : ι → Ω → S := fun i ω ↦ ⟨Y i ω, Submodule.subset_span (Set.mem_iUnion.2 ⟨i, ω, rfl⟩)⟩
   have hW (i : ι) : Measurable (W i) := (hY i).measurable.subtype_mk
+  -- `W i` and `Y i` generate the same σ-algebra on `Ω`, since the inclusion maps `W i` to `Y i`.
+  have hcomap (i : ι) : MeasurableSpace.comap (W i) inferInstance =
+      MeasurableSpace.comap (Y i) inferInstance := by
+    have hval : Subtype.val ∘ W i = Y i := rfl
+    rw [← hval, ← MeasurableSpace.comap_comp]
+    -- The σ-algebra of the subtype `S` is by definition `comap Subtype.val`.
+    rfl
   have hWind : iIndepFun W μ := by
-    have hYind := hind.congr fun i ↦ (hZ i).ae_eq_mk
-    rw [iIndepFun_iff_iIndep] at hYind ⊢
-    simp only [Subtype.instMeasurableSpace, MeasurableSpace.comap_comp]
-    exact hYind
+    rw [iIndepFun_iff_iIndep, funext hcomap, ← iIndepFun_iff_iIndep]
+    exact hind.congr fun i ↦ (hZ i).ae_eq_mk
   have hWsym (i : ι) : SymmetricLaw 𝕜 (W i) μ := symmetricLaw_iff.2 fun c hc ↦
     identDistrib_of_identDistrib_val ((hW i).const_smul c) (hW i)
       ((IdentDistrib.of_ae_eq ((hY i).measurable.const_smul c).aemeasurable
@@ -240,5 +241,20 @@ theorem measure_lt_norm_sum_smul_le_of_aestronglyMeasurable (hind : iIndepFun Z 
   simp only [Pi.one_apply, one_smul] at hone
   rw [hset, hone]
   exact measure_lt_norm_sum_smul_le hWind hWsym ha t
+
+/-- **The contraction principle in moment form.** Let `Z i` be finitely many independent
+field-symmetric, almost everywhere strongly measurable random vectors in a real or complex
+normed space, which need not be separable. For scalars with `‖a i‖ ≤ 1` and every exponent `p`,
+`‖∑ i, a i • Z i‖ₚ ≤ 2 ^ (1 / p) ‖∑ i, Z i‖ₚ`, where `1 / p` is read as `p.toReal⁻¹`, so that
+the factor is `1` for `p = ∞`. This includes `0 < p < 1`, where the constant one can fail. -/
+theorem eLpNorm_sum_smul_le_two_rpow_inv_mul (hind : iIndepFun Z μ)
+    (hZ : ∀ i, AEStronglyMeasurable (Z i) μ) (hsym : ∀ i, SymmetricLaw 𝕜 (Z i) μ)
+    {a : ι → 𝕜} (ha : ∀ i, ‖a i‖ ≤ 1) (p : ℝ≥0∞) :
+    eLpNorm (fun ω ↦ ∑ i, a i • Z i ω) p μ ≤
+      2 ^ p.toReal⁻¹ * eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ :=
+  eLpNorm_le_rpow_inv_mul_of_measure_lt_le
+    (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hZ i).const_smul (a i))
+    (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ hZ i)
+    (measure_lt_norm_sum_smul_le_of_aestronglyMeasurable hind hZ hsym ha) p
 
 end ProbabilityTheory.iIndepFun
