@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import Mathlib.RingTheory.Valuation.Extension
 import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.RingTheory.RamificationInertia.DiscreteValuationRing
+import TauCeti.RingTheory.Valuation.Ideal.Map
 import TauCeti.RingTheory.Valuation.Ideal.Length
 import TauCeti.RingTheory.Valuation.ValueGroupTransport
 
@@ -27,9 +28,10 @@ group of its restriction to `K`. The *initial index* `ε(Γ_L | Γ_K)` of `w` is
 
 The two indices differ in general: for `Γ_K = ℤ ×ₗ ℤ` and `Γ_L = ½ℤ ×ₗ ℤ`, `e = 2` and `ε = 1`.
 For an extension of valued fields with valuation rings `V ⊆ W`, it is the initial index, not the
-ramification index, that is the length of `W / 𝔪_V W`, which is Mathlib's ramification index
-`Ideal.ramificationIdx` of the maximal ideal of `W` over `V`: the ideals of `W` containing `𝔪_V W`
-form a chain, separated by the initial values.
+ramification index, that is Mathlib's ramification index `Ideal.ramificationIdx` of the maximal
+ideal of `W` over `V`. When there are finitely many initial values, both are the length of
+`W / 𝔪_V W`; otherwise that length is `⊤` and both indices are `0`. The ideals of `W` containing
+`𝔪_V W` form a chain, separated by the initial values.
 
 ## Main definitions
 
@@ -179,20 +181,11 @@ private theorem forall_mem_map_maximalIdeal_lt_iff (γ : Γ₁) :
   refine ⟨fun h a ha ↦ ?_, fun h x hx ↦ ?_⟩
   · rw [HasExtension.val_map_lt_one_iff vK] at ha
     exact h _ (Ideal.mem_map_of_mem _ ((mem_maximalIdeal_iff (v := vK) (a := ⟨a, ha.le⟩)).2 ha))
-  · -- The elements of value below `γ` form an ideal containing the generators of `𝔪_K 𝒪_L`.
-    have h0 : 0 < γ := by simpa using h 0 (by simp)
-    induction hx using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨a, ha, rfl⟩ := hx
-      rw [HasExtension.coe_algebraMap_valuationSubring_eq]
-      exact h a ((HasExtension.val_map_lt_one_iff vK vL a).2
-        ((mem_maximalIdeal_iff (v := vK)).1 ha))
-    | zero => simpa using h0
-    | add x y _ _ hx hy =>
-      exact (vL.map_add _ _).trans_lt (max_lt hx hy)
-    | smul r x _ hx =>
-      rw [smul_eq_mul, Subring.coe_mul, map_mul]
-      exact mul_lt_of_le_one_of_lt r.property hx
+  · -- `𝒪_L` is a valuation ring, so `x` is a multiple of `algebraMap a` for some `a ∈ 𝔪_K`.
+    obtain ⟨a, ha, r, rfl⟩ := (Ideal.mem_map_iff_exists_dvd _).1 hx
+    rw [Subring.coe_mul, map_mul, HasExtension.coe_algebraMap_valuationSubring_eq]
+    exact mul_lt_of_lt_of_le_one (h a ((HasExtension.val_map_lt_one_iff vK vL a).2
+      ((mem_maximalIdeal_iff (v := vK)).1 ha))) r.property
 
 /-- **The colength of `𝔪_K 𝒪_L` counts the initial values.** For a valuation `vL` on a field `L`
 extending a valuation `vK` on a field `K`, with valuation rings `𝒪_K ⊆ 𝒪_L`, the length of the

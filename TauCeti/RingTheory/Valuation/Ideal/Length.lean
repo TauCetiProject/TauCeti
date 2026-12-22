@@ -16,8 +16,8 @@ import TauCeti.RingTheory.Length.Finiteness
 /-!
 # The colength of an ideal of a valuation ring
 
-This file computes the length of `R ⧸ I` for an ideal `I` of a ring `R` with totally ordered
-ideals.
+This file studies the colength of ideals in rings with totally ordered ideals, and computes it for
+the valuation subring of a valuation on a field.
 
 If `I` lies strictly below an ideal `J` that is not finitely generated, some principal ideal
 between them already has infinite colength. Passing to the smaller ideal `I` gives infinite
