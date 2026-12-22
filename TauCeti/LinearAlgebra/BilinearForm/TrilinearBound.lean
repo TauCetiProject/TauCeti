@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.BilinearMap
 import Mathlib.Algebra.CubicDiscriminant
 import TauCeti.LinearAlgebra.BilinearForm.Basic
+import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
 import TauCeti.LinearAlgebra.QuadraticForm.Real
 
 /-!
@@ -164,17 +165,10 @@ private theorem apply_eq_zero_of_apply_self_eq_zero (hQ : Q.IsPosSemidef)
     (hl : ∀ u v w, T u v w = T v u w) (hr : ∀ u v w, T u v w = T u w v)
     (diag : ∀ u, |T u u u| ≤ M * √(Q u u) ^ 3) {d : E} (hd : Q d d = 0) : T d = 0 := by
   refine LinearMap.BilinForm.ext_of_isSymm ⟨hr d⟩ LinearMap.BilinForm.isSymm_zero fun h ↦ ?_
-  have sym : ∀ u v, Q u v = Q v u := hQ.isSymm.eq
-  have hQh (t : ℝ) : Q (h + t • d) (h + t • d) = Q h h + 2 * t * Q d h := by
-    rw [hQ.isSymm.apply_add_self]
-    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, sym h d, hd]
-    ring
-  have hz : Q d h = 0 := by
-    have hker := (Q.apply_apply_same_eq_zero_iff hQ.isNonneg.nonneg
-      (LinearMap.BilinForm.isSymm_iff.mp hQ.isSymm)).mp hd
-    rw [LinearMap.mem_ker.mp hker, LinearMap.zero_apply]
+  have hQd : Q d = 0 := LinearMap.mem_ker.mp <| (Q.apply_apply_same_eq_zero_iff
+    hQ.isNonneg.nonneg (LinearMap.BilinForm.isSymm_iff.mp hQ.isSymm)).mp hd
   have hdiag (t : ℝ) : |T (h + t • d) (h + t • d) (h + t • d)| ≤ M * √(Q h h) ^ 3 := by
-    simpa only [hQh, hz, mul_zero, add_zero] using diag (h + t • d)
+    simpa [hQ.isSymm.apply_add_self, hQ.isSymm.eq h d, hQd] using diag (h + t • d)
   have hddd : T d d d = 0 := by simpa [hd] using diag d
   rw [LinearMap.zero_apply, LinearMap.zero_apply]
   by_contra hn
@@ -338,8 +332,10 @@ theorem abs_trilinear_apply_le_mul_sqrt_mul_sqrt_mul_sqrt {E : Type*} [AddCommMo
     have hQ' (x : E) : Q' x x = Q x x := by
       simpa using QuadraticMap.associated_eq_self_apply ℝ Q.toQuadraticMap x
     have hpsd : Q'.IsPosSemidef :=
-      ⟨LinearMap.BilinForm.isSymm_iff.mpr (QuadraticForm.associated_isSymm ℝ Q.toQuadraticMap),
-        ⟨fun x ↦ by rw [hQ']; exact hnn x⟩⟩
+      (LinearMap.BilinForm.isPosSemidef_iff_forall_nonneg Q' (LinearMap.BilinForm.isSymm_iff.mpr
+        (QuadraticForm.associated_isSymm ℝ Q.toQuadraticMap))).mpr fun x ↦ by
+          rw [hQ']
+          exact hnn x
     simpa only [hQ'] using
       abs_apply_le_of_isPosSemidef hpsd hl hr (by simpa only [hQ'] using diag) d u v
   · obtain ⟨u₀, hu₀⟩ := not_forall.mp hnn

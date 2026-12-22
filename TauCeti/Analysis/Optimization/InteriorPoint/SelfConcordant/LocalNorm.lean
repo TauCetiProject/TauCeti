@@ -67,19 +67,28 @@ at `x`, and where `D²f(x)[h, h] < 0` it is `0`. It is a seminorm when `D²f(x)[
 noncomputable def localNorm (f : E → ℝ) (x h : E) : ℝ :=
   √(fderiv ℝ (fderiv ℝ f) x h h)
 
+/-- The defining formula of `TauCeti.localNorm`. -/
 theorem localNorm_def (f : E → ℝ) (x h : E) :
     localNorm f x h = √(fderiv ℝ (fderiv ℝ f) x h h) :=
   (rfl)
 
+/-- The local norm is nonnegative. -/
 @[simp, grind .]
 theorem localNorm_nonneg (f : E → ℝ) (x h : E) : 0 ≤ localNorm f x h := by
   rw [localNorm_def]
   exact Real.sqrt_nonneg _
 
+/-- The local norm of the zero direction is zero. -/
 @[simp]
 theorem localNorm_zero (f : E → ℝ) (x : E) : localNorm f x 0 = 0 := by
   simp [localNorm_def]
 
+/-- The local norm of `h` vanishes exactly when `D²f(x)[h, h] ≤ 0`. -/
+theorem localNorm_eq_zero_iff {f : E → ℝ} {x h : E} :
+    localNorm f x h = 0 ↔ fderiv ℝ (fderiv ℝ f) x h h ≤ 0 := by
+  rw [localNorm_def, Real.sqrt_eq_zero']
+
+/-- The local norm is absolutely homogeneous: `|c • h|ₓ = |c| |h|ₓ`. -/
 @[simp]
 theorem localNorm_smul (f : E → ℝ) (x : E) (c : ℝ) (h : E) :
     localNorm f x (c • h) = |c| * localNorm f x h := by
@@ -87,9 +96,15 @@ theorem localNorm_smul (f : E → ℝ) (x : E) (c : ℝ) (h : E) :
     ContinuousLinearMap.toBilinForm_apply] using
     QuadraticMap.sqrt_map_smul (fderiv ℝ (fderiv ℝ f) x).toBilinForm.toQuadraticMap c h
 
+/-- The local norm is invariant under negation. -/
 @[simp]
 theorem localNorm_neg (f : E → ℝ) (x h : E) : localNorm f x (-h) = localNorm f x h := by
   simpa using localNorm_smul f x (-1) h
+
+/-- The local norm of `u - v` equals that of `v - u`. -/
+theorem localNorm_sub_rev (f : E → ℝ) (x u v : E) :
+    localNorm f x (u - v) = localNorm f x (v - u) := by
+  rw [← localNorm_neg, neg_sub]
 
 /-- The square of the local norm is the second derivative, where the latter is nonnegative. -/
 @[simp]
