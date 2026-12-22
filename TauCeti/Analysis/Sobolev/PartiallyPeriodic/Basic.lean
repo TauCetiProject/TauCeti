@@ -23,7 +23,7 @@ boundary of that domain is part of the definition.
 public section
 
 open Filter Function MeasureTheory Set TopologicalSpace
-open scoped ENNReal Topology
+open scoped ENNReal Pointwise Topology
 
 namespace TauCeti.PartiallyPeriodicSobolev
 
@@ -126,16 +126,65 @@ theorem sobolevNormSq_congr_ae {F : Set (EuclideanSpace ℝ (Fin n))} {k : ℕ}
     sobolevNormSq F k u = sobolevNormSq F k v := by
   by_cases hu : ∃ g, IsWeakDerivFamily k u g
   · obtain ⟨g, hg⟩ := hu
-    rw [hg.sobolevNormSq_eq, (hg.update_zero huv).sobolevNormSq_eq]
-    simp only [derivativeFamilyNormSq]
-    refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun α _ ↦
+    have hv := hg.update_zero huv
+    rw [hg.sobolevNormSq_eq, hv.sobolevNormSq_eq, derivativeFamilyNormSq_def,
+      derivativeFamilyNormSq_def]
+    refine Finset.sum_congr rfl fun m hm ↦ Finset.sum_congr rfl fun α hα ↦
       lintegral_congr_ae (ae_restrict_of_ae ?_)
-    rcases eq_or_ne α 0 with rfl | hα
-    · filter_upwards [huv] with x hx
-      simp [hg.zero_eq, hx]
-    · simp [hα]
+    have hαk : ∑ j, α j ≤ k :=
+      (Finset.Nat.mem_antidiagonalTuple.1 hα).trans_le (Nat.le_of_lt_succ (Finset.mem_range.1 hm))
+    filter_upwards [hg.ae_eq_of_ae_eq hv huv α hαk] with x hx
+    rw [hx]
   · rw [sobolevNormSq_eq_top_of_not_exists hu, sobolevNormSq_eq_top_of_not_exists]
     exact fun ⟨g, hg⟩ ↦ hu ⟨_, hg.update_zero huv.symm⟩
+
+/-- The mixed Sobolev norm increases with the order. -/
+theorem sobolevNormSq_mono (F : Set (EuclideanSpace ℝ (Fin n))) (u : EuclideanSpace ℝ (Fin n) → ℝ)
+    {k l : ℕ} (h : l ≤ k) : sobolevNormSq F l u ≤ sobolevNormSq F k u := by
+  by_cases hu : ∃ g, IsWeakDerivFamily k u g
+  · obtain ⟨g, hg⟩ := hu
+    rw [hg.sobolevNormSq_eq, (hg.mono h).sobolevNormSq_eq, derivativeFamilyNormSq_def,
+      derivativeFamilyNormSq_def]
+    exact Finset.sum_le_sum_of_subset (Finset.range_mono (by omega))
+  · rw [sobolevNormSq_eq_top_of_not_exists hu]
+    exact le_top
+
+/-- The mixed Sobolev norm of order `k` of a weak partial derivative is at most the mixed Sobolev
+norm of order `k + 1` of the function. -/
+theorem _root_.TauCeti.IsWeakDerivFamily.sobolevNormSq_single_le {k : ℕ}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} {g : (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ}
+    (hg : IsWeakDerivFamily (k + 1) u g) (F : Set (EuclideanSpace ℝ (Fin n))) (i : Fin n) :
+    sobolevNormSq F k (g (Pi.single i 1)) ≤ sobolevNormSq F (k + 1) u := by
+  classical
+  rw [(hg.shift i).sobolevNormSq_eq, hg.sobolevNormSq_eq, derivativeFamilyNormSq_def,
+    derivativeFamilyNormSq_def, Finset.sum_range_succ' _ (k + 1)]
+  refine le_add_right (Finset.sum_le_sum fun m _ ↦ ?_)
+  -- Raising the `i`-th index embeds the multi-indices of order `m` in those of order `m + 1`.
+  refine (Finset.sum_image (s := Finset.Nat.antidiagonalTuple n m) (g := (· + Pi.single i 1))
+    (f := fun α ↦ ∫⁻ x in F, ‖g α x‖ₑ ^ 2) (add_left_injective _).injOn).symm.trans_le ?_
+  refine Finset.sum_le_sum_of_subset (Finset.image_subset_iff.2 fun α hα ↦ ?_)
+  rw [Finset.Nat.mem_antidiagonalTuple] at hα ⊢
+  simp [Finset.sum_add_distrib, hα]
+
+/-- The mixed Sobolev norm of a translate over `F` is the mixed Sobolev norm over the translate of
+`F`. -/
+theorem sobolevNormSq_comp_add_right (F : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ)
+    (u : EuclideanSpace ℝ (Fin n) → ℝ) (a : EuclideanSpace ℝ (Fin n)) :
+    sobolevNormSq F k (fun x ↦ u (x + a)) = sobolevNormSq (a +ᵥ F) k u := by
+  by_cases hu : ∃ g, IsWeakDerivFamily k u g
+  · obtain ⟨g, hg⟩ := hu
+    rw [hg.sobolevNormSq_eq, (hg.comp_add_right a).sobolevNormSq_eq, derivativeFamilyNormSq_def,
+      derivativeFamilyNormSq_def]
+    refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun α _ ↦ ?_
+    have hF : a +ᵥ F = (· + a) '' F := by
+      ext x
+      simp [mem_vadd_set_iff_neg_vadd_mem, add_comm]
+    rw [hF]
+    exact ((measurePreserving_add_right volume a).setLIntegral_comp_emb
+      (measurableEmbedding_addRight a) (fun x ↦ ‖g α x‖ₑ ^ 2) F)
+  · rw [sobolevNormSq_eq_top_of_not_exists hu, sobolevNormSq_eq_top_of_not_exists]
+    rintro ⟨g, hg⟩
+    exact hu ⟨_, by simpa using hg.comp_add_right (-a)⟩
 
 /-- A weak derivative family of an almost everywhere strongly measurable function has finite norm
 exactly when each of its entries through order `k` is square integrable over `F`. -/

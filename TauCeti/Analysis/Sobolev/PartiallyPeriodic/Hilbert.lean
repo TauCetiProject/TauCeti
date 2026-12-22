@@ -9,8 +9,7 @@ public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
-import TauCeti.Analysis.Sobolev.WeakDeriv.Limit
-import TauCeti.Analysis.Sobolev.WeakDeriv.Local
+import TauCeti.Algebra.BigOperators.MultiIndexChoose
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Invariant
@@ -64,15 +63,12 @@ variable {n : ℕ} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} {k : ℕ}
 
 /-! ### Periodicity of weak derivatives and independence of the fundamental domain -/
 
-/-- The weak derivatives of a function that is almost everywhere invariant under a translation are
-almost everywhere invariant under it. -/
-theorem _root_.TauCeti.IsWeakDerivFamily.comp_add_right_ae_eq (hg : IsWeakDerivFamily k u g)
-    {a : EuclideanSpace ℝ (Fin n)} (hu : (fun x ↦ u (x + a)) =ᵐ[volume] u) {α : Fin n → ℕ}
-    (hα : ∑ j, α j ≤ k) : (fun x ↦ g α (x + a)) =ᵐ[volume] g α := by
-  have h := ((hg.comp_add_right a).update_zero hu).ae_eq hg α hα
-  rcases eq_or_ne α 0 with rfl | h0
-  · simpa only [hg.zero_eq] using hu
-  · simpa only [ne_eq, h0, not_false_eq_true, update_of_ne] using h
+/-- Almost everywhere periodicity passes to almost everywhere equal functions. -/
+theorem ae_periodic_of_ae_eq {f f' : EuclideanSpace ℝ (Fin n) → ℝ}
+    (hf : ∀ a ∈ Λ, (fun x ↦ f (x + a)) =ᵐ[volume] f) (hff' : f =ᵐ[volume] f') :
+    ∀ a ∈ Λ, (fun x ↦ f' (x + a)) =ᵐ[volume] f' := fun a ha ↦
+  ((measurePreserving_add_right volume a).quasiMeasurePreserving.ae_eq_comp hff').symm.trans
+    ((hf a ha).trans hff')
 
 /-- Almost everywhere periodicity in the form used by `MeasureTheory.IsAddFundamentalDomain`. -/
 private theorem vadd_ae_eq {f : EuclideanSpace ℝ (Fin n) → ℝ}
@@ -99,46 +95,6 @@ theorem _root_.MeasureTheory.IsAddFundamentalDomain.sobolevNormSq_eq
       (vadd_ae_eq (fun b hb ↦ hg.comp_add_right_ae_eq (hu b hb) hα') a).fun_comp fun y ↦ ‖y‖ₑ ^ 2
   · rw [sobolevNormSq_eq_top_of_not_exists h, sobolevNormSq_eq_top_of_not_exists h]
 
-/-- The `Lᵖ` seminorm of a periodic function over a compact set is bounded by its `L²` seminorm over
-a fundamental domain, with a constant that does not depend on the function. -/
-private theorem exists_eLpNorm_restrict_le (hF : IsAddFundamentalDomain Λ F volume)
-    {K : Set (EuclideanSpace ℝ (Fin n))} (hK : IsCompact K) {p : ℝ≥0∞} (hp0 : p ≠ 0)
-    (hp : p ≤ 2) :
-    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ f : EuclideanSpace ℝ (Fin n) → ℝ, AEStronglyMeasurable f →
-      (∀ a ∈ Λ, (fun x ↦ f (x + a)) =ᵐ[volume] f) →
-      eLpNorm f p (volume.restrict K) ≤ C * eLpNorm f 2 (volume.restrict F) := by
-  have : Countable Λ := countable_of_Lindelof_of_discrete
-  obtain ⟨N, hN⟩ := Λ.exists_forall_encard_vadd_mem_le hK
-  refine ⟨(N : ℝ≥0∞) ^ (1 / (2 : ℝ≥0∞).toReal) *
-    volume K ^ (1 / p.toReal - 1 / (2 : ℝ≥0∞).toReal), ?_, fun f hf hper ↦ ?_⟩
-  · have hexp : 0 ≤ 1 / p.toReal - 1 / (2 : ℝ≥0∞).toReal := by
-      have hp' : 0 < p.toReal := ENNReal.toReal_pos hp0 (hp.trans_lt ENNReal.ofNat_lt_top).ne
-      exact sub_nonneg.2 (one_div_le_one_div_of_le hp'
-        (ENNReal.toReal_mono ENNReal.ofNat_ne_top hp))
-    exact ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity)
-      (ENNReal.natCast_ne_top N)) (ENNReal.rpow_ne_top_of_nonneg hexp hK.measure_lt_top.ne)
-  · calc eLpNorm f p (volume.restrict K)
-        ≤ eLpNorm f 2 (volume.restrict K) *
-            volume K ^ (1 / p.toReal - 1 / (2 : ℝ≥0∞).toReal) := by
-          simpa using eLpNorm_le_eLpNorm_mul_rpow_measure_univ hp hf.restrict
-      _ ≤ ((N : ℝ≥0∞) ^ (1 / (2 : ℝ≥0∞).toReal) * eLpNorm f 2 (volume.restrict F)) *
-            volume K ^ (1 / p.toReal - 1 / (2 : ℝ≥0∞).toReal) := by
-          gcongr
-          exact hF.eLpNorm_restrict_le_of_encard_le (vadd_ae_eq hper) hf hK.measurableSet hN
-            two_ne_zero ENNReal.ofNat_ne_top
-      _ = _ := by ring
-
-/-- A periodic function that is square integrable over a fundamental domain is locally square
-integrable. -/
-theorem _root_.MeasureTheory.IsAddFundamentalDomain.memLpLoc_two
-    (hF : IsAddFundamentalDomain Λ F volume) (hu : AEStronglyMeasurable u)
-    (hper : ∀ a ∈ Λ, (fun x ↦ u (x + a)) =ᵐ[volume] u) (h : MemLp u 2 (volume.restrict F)) :
-    MemLpLoc 2 univ u := by
-  refine memLpLoc_iff.2 fun K _ hK ↦ ?_
-  obtain ⟨C, hC, hle⟩ := exists_eLpNorm_restrict_le hF hK two_ne_zero le_rfl
-  exact (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2
-    ((hle u hu hper).trans_lt (ENNReal.mul_lt_top hC.lt_top h.eLpNorm_lt_top))
-
 /-! ### The space -/
 
 variable (Λ) in
@@ -161,36 +117,26 @@ def sobolevSpace : Submodule ℝ (EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)
     sobolevNormSq (fundamentalDomain Λ) k x < ⊤}
   zero_mem' := by
     have h0 : ⇑(0 : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) =ᵐ[volume] 0 := AEEqFun.coeFn_zero
-    refine ⟨fun a _ ↦ ?_, ?_⟩
-    · filter_upwards [h0, (measurePreserving_add_right volume a).quasiMeasurePreserving.ae h0]
-        with y h₁ h₂
-      rw [h₁, h₂, Pi.zero_apply, Pi.zero_apply]
-    · rw [sobolevNormSq_congr_ae h0, isWeakDerivFamily_zero.sobolevNormSq_eq]
-      simp [derivativeFamilyNormSq_def]
+    refine ⟨ae_periodic_of_ae_eq (f := 0) (fun _ _ ↦ .rfl) h0.symm, ?_⟩
+    rw [sobolevNormSq_congr_ae h0, isWeakDerivFamily_zero.sobolevNormSq_eq]
+    simp [derivativeFamilyNormSq_def]
   add_mem' {x y} hx hy := by
     have hadd : ⇑(x + y) =ᵐ[volume] ⇑x + ⇑y := AEEqFun.coeFn_add x y
-    refine ⟨fun a ha ↦ ?_, ?_⟩
-    · filter_upwards [hadd, (measurePreserving_add_right volume a).quasiMeasurePreserving.ae hadd,
-        hx.1 a ha, hy.1 a ha] with z h₁ h₂ h₃ h₄
-      rw [h₁, h₂, Pi.add_apply, Pi.add_apply, h₃, h₄]
-    · obtain ⟨g, hg, hgn⟩ := sobolevNormSq_lt_top_iff.1 hx.2
-      obtain ⟨h, hh, hhn⟩ := sobolevNormSq_lt_top_iff.1 hy.2
-      rw [hg.derivativeFamilyNormSq_lt_top_iff x.aestronglyMeasurable] at hgn
-      rw [hh.derivativeFamilyNormSq_lt_top_iff y.aestronglyMeasurable] at hhn
-      rw [sobolevNormSq_congr_ae hadd]
-      exact sobolevNormSq_lt_top_iff.2 ⟨g + h, hg.add hh,
-        ((hg.add hh).derivativeFamilyNormSq_lt_top_iff
-          (x.aestronglyMeasurable.add y.aestronglyMeasurable)).2
-          fun α hα ↦ (hgn α hα).add (hhn α hα)⟩
+    refine ⟨ae_periodic_of_ae_eq (fun a ha ↦ (hx.1 a ha).add (hy.1 a ha)) hadd.symm, ?_⟩
+    obtain ⟨g, hg, hgn⟩ := sobolevNormSq_lt_top_iff.1 hx.2
+    obtain ⟨h, hh, hhn⟩ := sobolevNormSq_lt_top_iff.1 hy.2
+    rw [hg.derivativeFamilyNormSq_lt_top_iff x.aestronglyMeasurable] at hgn
+    rw [hh.derivativeFamilyNormSq_lt_top_iff y.aestronglyMeasurable] at hhn
+    rw [sobolevNormSq_congr_ae hadd]
+    exact sobolevNormSq_lt_top_iff.2 ⟨g + h, hg.add hh,
+      ((hg.add hh).derivativeFamilyNormSq_lt_top_iff
+        (x.aestronglyMeasurable.add y.aestronglyMeasurable)).2
+        fun α hα ↦ (hgn α hα).add (hhn α hα)⟩
   smul_mem' c x hx := by
     have hsmul : ⇑(c • x) =ᵐ[volume] fun z ↦ c * x z := AEEqFun.coeFn_smul c x
-    refine ⟨fun a ha ↦ ?_, ?_⟩
-    · filter_upwards [hsmul,
-        (measurePreserving_add_right volume a).quasiMeasurePreserving.ae hsmul, hx.1 a ha]
-        with z h₁ h₂ h₃
-      rw [h₁, h₂, h₃]
-    · rw [sobolevNormSq_congr_ae hsmul, sobolevNormSq_const_mul]
-      exact ENNReal.mul_lt_top (by finiteness) hx.2
+    refine ⟨ae_periodic_of_ae_eq (fun a ha ↦ (hx.1 a ha).const_smul c) hsmul.symm, ?_⟩
+    rw [sobolevNormSq_congr_ae hsmul, sobolevNormSq_const_mul]
+    exact ENNReal.mul_lt_top (by finiteness) hx.2
 
 /-- **Membership in `Hᵏ_Λ`**, for any fundamental domain: almost everywhere periodicity and
 finiteness of the mixed Sobolev norm. -/
@@ -227,9 +173,8 @@ theorem mk_mem_sobolevSpace (hF : IsAddFundamentalDomain Λ F volume)
     (hu : AEStronglyMeasurable u volume) (hper : ∀ a ∈ Λ, (fun x ↦ u (x + a)) =ᵐ[volume] u)
     (hn : sobolevNormSq F k u < ⊤) : AEEqFun.mk u hu ∈ sobolevSpace Λ k := by
   have hmk : ⇑(AEEqFun.mk u hu) =ᵐ[volume] u := AEEqFun.coeFn_mk u hu
-  refine (mem_sobolevSpace_iff_ae hF).2 ⟨fun a ha ↦ ?_, by rwa [sobolevNormSq_congr_ae hmk]⟩
-  exact ((measurePreserving_add_right volume a).quasiMeasurePreserving.ae_eq_comp hmk).trans
-    ((hper a ha).trans hmk.symm)
+  exact (mem_sobolevSpace_iff_ae hF).2
+    ⟨ae_periodic_of_ae_eq hper hmk.symm, by rwa [sobolevNormSq_congr_ae hmk]⟩
 
 /-- The element of `Hᵏ_Λ` given by a mixed Sobolev function. -/
 noncomputable def MemSobolev.toSobolevSpace (hF : IsAddFundamentalDomain Λ F volume)
@@ -244,6 +189,24 @@ theorem MemSobolev.coeFn_toSobolevSpace (hF : IsAddFundamentalDomain Λ F volume
     ((hu.toSobolevSpace hF : sobolevSpace Λ k) : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)
       =ᵐ[volume] u :=
   AEEqFun.coeFn_mk _ _
+
+/-- The element of `Hᵏ_Λ` given by a sum of mixed Sobolev functions is the sum of their elements. -/
+theorem MemSobolev.toSobolevSpace_add (hF : IsAddFundamentalDomain Λ F volume)
+    (hu : MemSobolev Λ (sobolevNormSq F k) u) (hv : MemSobolev Λ (sobolevNormSq F k) v)
+    (huv : MemSobolev Λ (sobolevNormSq F k) (u + v)) :
+    huv.toSobolevSpace hF = hu.toSobolevSpace hF + hv.toSobolevSpace hF :=
+  Subtype.ext <| AEEqFun.ext <| (huv.coeFn_toSobolevSpace hF).trans <|
+    ((hu.coeFn_toSobolevSpace hF).add (hv.coeFn_toSobolevSpace hF)).symm.trans
+      (AEEqFun.coeFn_add _ _).symm
+
+/-- The element of `Hᵏ_Λ` given by a constant multiple of a mixed Sobolev function is the multiple
+of its element. -/
+theorem MemSobolev.toSobolevSpace_const_mul (hF : IsAddFundamentalDomain Λ F volume)
+    (hu : MemSobolev Λ (sobolevNormSq F k) u) (c : ℝ)
+    (hcu : MemSobolev Λ (sobolevNormSq F k) fun x ↦ c * u x) :
+    hcu.toSobolevSpace hF = c • hu.toSobolevSpace hF :=
+  Subtype.ext <| AEEqFun.ext <| (hcu.coeFn_toSobolevSpace hF).trans <|
+    ((hu.coeFn_toSobolevSpace hF).const_smul c).symm.trans (AEEqFun.coeFn_smul _ _).symm
 
 /-- **Every element of `Hᵏ_Λ` is the class of a mixed Sobolev function**, periodic at every
 point. -/
@@ -263,7 +226,8 @@ theorem exists_memSobolev_toSobolevSpace_eq (hF : IsAddFundamentalDomain Λ F vo
     rw [hg.zero_eq] at h0
     exact h0.ae_eq (ae_restrict_of_ae hu.symm)
   have hmem : MemSobolev Λ (sobolevNormSq F k) u :=
-    .intro hper (hF.memLpLoc_two hum (fun a ha ↦ .of_forall (hper a ha)) hL2)
+    .intro hper (hF.memLpLoc hum (fun a ↦ .of_forall (hinv a)) two_ne_zero ENNReal.ofNat_ne_top
+      hL2)
       (by rw [sobolevNormSq_congr_ae hu]; exact ((mem_sobolevSpace_iff_ae hF).1 x.property).2)
   exact ⟨u, hmem, Subtype.ext (AEEqFun.ext ((hmem.coeFn_toSobolevSpace hF).trans hu))⟩
 
@@ -283,45 +247,26 @@ theorem mem_sobolevSpace_iff (hF : IsAddFundamentalDomain Λ F volume)
 
 /-! ### The inner product -/
 
-variable (n k) in
-/-- The multi-indices of order at most `k`. -/
-private def multiIndices : Finset (Fin n → ℕ) :=
-  (Finset.range (k + 1)).biUnion (Finset.Nat.antidiagonalTuple n)
-
-private theorem mem_multiIndices {α : Fin n → ℕ} : α ∈ multiIndices n k ↔ ∑ j, α j ≤ k := by
-  simp [multiIndices, Finset.Nat.mem_antidiagonalTuple]
-
-private theorem sum_multiIndices {M : Type*} [AddCommMonoid M] (f : (Fin n → ℕ) → M) :
-    ∑ α : multiIndices n k, f α =
-      ∑ m ∈ Finset.range (k + 1), ∑ α ∈ Finset.Nat.antidiagonalTuple n m, f α := by
-  rw [Finset.sum_coe_sort (multiIndices n k) f, multiIndices, Finset.sum_biUnion]
-  intro m _ m' _ hne
-  refine Finset.disjoint_left.2 fun α h h' ↦ hne ?_
-  rw [← Finset.Nat.mem_antidiagonalTuple.1 h, ← Finset.Nat.mem_antidiagonalTuple.1 h']
-
 variable (Λ k) in
 /-- The Hilbert space of families of square integrable functions on the chosen fundamental domain,
 indexed by the multi-indices of order at most `k`. -/
 private abbrev Jet : Type :=
-  PiLp 2 fun _ : multiIndices n k ↦ Lp ℝ 2 (volume.restrict (fundamentalDomain Λ))
+  PiLp 2 fun _ : multiIndicesLE (Fin n) k ↦ Lp ℝ 2 (volume.restrict (fundamentalDomain Λ))
 
 private noncomputable def jetFun (x : sobolevSpace Λ k) : Jet Λ k :=
   WithLp.toLp 2 fun α ↦ (memLp_of_isWeakDerivFamily (isAddFundamentalDomain_fundamentalDomain Λ) x
-    (exists_isWeakDerivFamily x).choose_spec (mem_multiIndices.1 α.property)).toLp
+    (exists_isWeakDerivFamily x).choose_spec (mem_multiIndicesLE.1 α.property)).toLp
 
 /-- The components of `jetFun x` are given by any family of weak derivatives of any representative
 of `x`. -/
 private theorem jetFun_ae_eq {x : sobolevSpace Λ k} (hg : IsWeakDerivFamily k u g)
-    (hu : u =ᵐ[volume] (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)) (α : multiIndices n k) :
+    (hu : u =ᵐ[volume] (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)) (α : multiIndicesLE (Fin n) k) :
     jetFun x α =ᵐ[volume.restrict (fundamentalDomain Λ)] g α := by
   refine (MemLp.coeFn_toLp (memLp_of_isWeakDerivFamily
     (isAddFundamentalDomain_fundamentalDomain Λ) x (exists_isWeakDerivFamily x).choose_spec
-    (mem_multiIndices.1 α.property))).trans (ae_restrict_of_ae ?_)
-  refine ((exists_isWeakDerivFamily x).choose_spec.ae_eq (hg.update_zero hu) α
-    (mem_multiIndices.1 α.property)).trans ?_
-  rcases eq_or_ne (α : Fin n → ℕ) 0 with h0 | h0
-  · simpa only [h0, update_self, hg.zero_eq] using hu.symm
-  · simp only [ne_eq, h0, not_false_eq_true, update_of_ne, EventuallyEq.rfl]
+    (mem_multiIndicesLE.1 α.property))).trans (ae_restrict_of_ae ?_)
+  exact (exists_isWeakDerivFamily x).choose_spec.ae_eq_of_ae_eq hg hu.symm α
+    (mem_multiIndicesLE.1 α.property)
 
 variable (Λ k) in
 /-- The weak derivatives of an element of `Hᵏ_Λ`, restricted to the chosen fundamental domain. -/
@@ -343,7 +288,7 @@ private noncomputable def jet : sobolevSpace Λ k →ₗ[ℝ] Jet Λ k where
     rw [h₁, RingHom.id_apply, PiLp.smul_apply, h₃, Pi.smul_apply, h₂, smul_eq_mul]
 
 private theorem jet_ae_eq {x : sobolevSpace Λ k} (hg : IsWeakDerivFamily k u g)
-    (hu : u =ᵐ[volume] (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)) (α : multiIndices n k) :
+    (hu : u =ᵐ[volume] (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)) (α : multiIndicesLE (Fin n) k) :
     jet Λ k x α =ᵐ[volume.restrict (fundamentalDomain Λ)] g α :=
   jetFun_ae_eq hg hu α
 
@@ -351,7 +296,7 @@ private theorem jet_injective : Injective (jet Λ k) := by
   have : Countable Λ := countable_of_Lindelof_of_discrete
   refine (injective_iff_map_eq_zero _).2 fun x hx ↦ Subtype.ext (AEEqFun.ext ?_)
   obtain ⟨g, hg⟩ := exists_isWeakDerivFamily x
-  have h0 := jet_ae_eq hg .rfl ⟨0, mem_multiIndices.2 (by simp)⟩
+  have h0 := jet_ae_eq hg .rfl ⟨0, zero_mem_multiIndicesLE k⟩
   rw [hx] at h0
   have hzero : (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)
       =ᵐ[volume.restrict (fundamentalDomain Λ)] fun _ ↦ 0 := by
@@ -392,9 +337,10 @@ theorem inner_eq_sum_setIntegral (hF : IsAddFundamentalDomain Λ F volume) {x y 
     ⟪x, y⟫_ℝ = ∑ m ∈ Finset.range (k + 1), ∑ α ∈ Finset.Nat.antidiagonalTuple n m,
       ∫ z in F, g α z * h α z := by
   have : Countable Λ := countable_of_Lindelof_of_discrete
-  rw [← inner_jet, PiLp.inner_apply, ← sum_multiIndices fun α ↦ ∫ z in F, g α z * h α z]
+  rw [← inner_jet, PiLp.inner_apply, ← sum_multiIndicesLE_eq_sum_antidiagonalTuple,
+    ← Finset.sum_coe_sort (multiIndicesLE (Fin n) k) fun α ↦ ∫ z in F, g α z * h α z]
   refine Finset.sum_congr rfl fun α _ ↦ ?_
-  have hα := mem_multiIndices.1 α.property
+  have hα := mem_multiIndicesLE.1 α.property
   rw [L2.inner_def, ← (isAddFundamentalDomain_fundamentalDomain Λ).setIntegral_eq_of_ae hF
     (f := fun z ↦ g α z * h α z)]
   · refine integral_congr_ae ?_
@@ -409,8 +355,10 @@ theorem eNorm_sq_eq_sobolevNormSq (hF : IsAddFundamentalDomain Λ F volume) (x :
   obtain ⟨g, hg⟩ := exists_isWeakDerivFamily x
   rw [(isAddFundamentalDomain_fundamentalDomain Λ).sobolevNormSq_eq hF
     (fun _ ha ↦ ae_periodic x ha) |>.symm, hg.sobolevNormSq_eq, derivativeFamilyNormSq_def,
-    ← sum_multiIndices fun α ↦ ∫⁻ z in fundamentalDomain Λ, ‖g α z‖ₑ ^ 2]
-  have hsum : ‖x‖ₑ ^ 2 = ∑ α : multiIndices n k, ‖jet Λ k x α‖ₑ ^ 2 := by
+    ← sum_multiIndicesLE_eq_sum_antidiagonalTuple,
+    ← Finset.sum_coe_sort (multiIndicesLE (Fin n) k)
+      fun α ↦ ∫⁻ z in fundamentalDomain Λ, ‖g α z‖ₑ ^ 2]
+  have hsum : ‖x‖ₑ ^ 2 = ∑ α : multiIndicesLE (Fin n) k, ‖jet Λ k x α‖ₑ ^ 2 := by
     rw [← ofReal_norm, ← norm_jet, ← ENNReal.ofReal_pow (norm_nonneg _), PiLp.norm_sq_eq_of_L2,
       ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity]
     exact Finset.sum_congr rfl fun α _ ↦ by rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
@@ -443,15 +391,15 @@ private theorem tendsto_lintegral_enorm_sub {x : ℕ → sobolevSpace Λ k} {H :
     (hx : Tendsto (fun m ↦ jet Λ k (x m)) atTop (𝓝 H))
     {g : ℕ → (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ}
     (hg : ∀ m, IsWeakDerivFamily k (x m : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) (g m))
-    (α : multiIndices n k) {f : EuclideanSpace ℝ (Fin n) → ℝ} (hfm : AEStronglyMeasurable f)
+    (α : multiIndicesLE (Fin n) k) {f : EuclideanSpace ℝ (Fin n) → ℝ} (hfm : AEStronglyMeasurable f)
     (hper : ∀ a ∈ Λ, (fun y ↦ f (y + a)) =ᵐ[volume] f)
     (hfH : f =ᵐ[volume.restrict (fundamentalDomain Λ)] H α)
     {K : Set (EuclideanSpace ℝ (Fin n))} (hK : IsCompact K) :
     Tendsto (fun m ↦ ∫⁻ z in K, ‖g m α z - f z‖ₑ) atTop (𝓝 0) := by
-  obtain ⟨C, hC, hle⟩ := exists_eLpNorm_restrict_le (isAddFundamentalDomain_fundamentalDomain Λ) hK
-    one_ne_zero one_le_two
+  obtain ⟨C, hC, hle⟩ := (isAddFundamentalDomain_fundamentalDomain Λ).exists_eLpNorm_restrict_le
+    (E := ℝ) hK one_le_two ENNReal.ofNat_ne_top
   have hgm (m) : AEStronglyMeasurable (g m α) :=
-    (hg m).aestronglyMeasurable (AEEqFun.aestronglyMeasurable _) α (mem_multiIndices.1 α.property)
+    (hg m).aestronglyMeasurable (AEEqFun.aestronglyMeasurable _) α (mem_multiIndicesLE.1 α.property)
   have hnorm (m) : eLpNorm (g m α - f) 2 (volume.restrict (fundamentalDomain Λ)) =
       ‖jet Λ k (x m) α - H α‖ₑ := by
     rw [Lp.eNorm_def]
@@ -465,30 +413,10 @@ private theorem tendsto_lintegral_enorm_sub {x : ℕ → sobolevSpace Λ k} {H :
     simpa using ENNReal.Tendsto.const_mul h (Or.inr hC)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
     (fun _ ↦ zero_le) fun m ↦ ?_
-  refine lintegral_eNorm_le_eLpNorm_one.trans ((hle _ ((hgm m).sub hfm) fun a ha ↦ ?_).trans
-    (by rw [hnorm]))
-  exact ((hg m).comp_add_right_ae_eq (ae_periodic (x m) ha) (mem_multiIndices.1 α.property)).sub
+  refine lintegral_eNorm_le_eLpNorm_one.trans
+    ((hle _ ((hgm m).sub hfm) (vadd_ae_eq fun a ha ↦ ?_)).trans (by rw [hnorm]))
+  exact ((hg m).comp_add_right_ae_eq (ae_periodic (x m) ha) (mem_multiIndicesLE.1 α.property)).sub
     (hper a ha)
-
-/-- Weak derivatives pass to limits in `L¹` on compact sets. -/
-private theorem isWeakDerivFamily_of_tendsto {u : ℕ → EuclideanSpace ℝ (Fin n) → ℝ}
-    {g : ℕ → (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ} (hg : ∀ m, IsWeakDerivFamily k (u m) (g m))
-    {f : (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ}
-    (hf : ∀ α : Fin n → ℕ, ∑ j, α j ≤ k → LocallyIntegrable (f α))
-    (h : ∀ α : Fin n → ℕ, ∑ j, α j ≤ k → ∀ K : Set (EuclideanSpace ℝ (Fin n)), IsCompact K →
-      Tendsto (fun m ↦ ∫⁻ z in K, ‖g m α z - f α z‖ₑ) atTop (𝓝 0)) :
-    IsWeakDerivFamily k (f 0) f := by
-  refine .intro rfl fun α i hα ↦ ?_
-  have hα' : ∑ j, (α + Pi.single i 1 : Fin n → ℕ) j ≤ k := by
-    simpa [Finset.sum_add_distrib] using hα
-  refine hasWeakLineDerivOn_iff_forall_isCompact_closure.2 fun V hV _ ↦ ?_
-  have hmono (β : Fin n → ℕ) (hβ : ∑ j, β j ≤ k) :
-      Tendsto (fun m ↦ ∫⁻ z in (V : Set _), ‖g m β z - f β z‖ₑ) atTop (𝓝 0) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (h β hβ _ hV) (fun _ ↦ zero_le)
-      fun m ↦ lintegral_mono_set subset_closure
-  exact hasWeakLineDerivOn_of_tendsto_lintegral_enorm_sub ((hf _ hα.le).locallyIntegrableOn _)
-    ((hf _ hα').locallyIntegrableOn _) (fun m ↦ ((hg m).hasWeakLineDerivOn α i hα).mono le_top)
-    (hmono _ hα.le) (hmono _ hα')
 
 /-- The range of `jet` is sequentially closed. -/
 private theorem exists_jet_eq_of_tendsto {x : ℕ → sobolevSpace Λ k} {H : Jet Λ k}
@@ -499,8 +427,9 @@ private theorem exists_jet_eq_of_tendsto {x : ℕ → sobolevSpace Λ k} {H : Je
   -- Extend the components of the limit to periodic functions `f α` on the covering space.
   have hex (α : Fin n → ℕ) : ∃ f : EuclideanSpace ℝ (Fin n) → ℝ,
       (∀ (a : Λ) y, f (a +ᵥ y) = f y) ∧ MemLp f 2 (volume.restrict (fundamentalDomain Λ)) ∧
-        ∀ hα : α ∈ multiIndices n k, f =ᵐ[volume.restrict (fundamentalDomain Λ)] H ⟨α, hα⟩ := by
-    by_cases hα : α ∈ multiIndices n k
+        ∀ hα : α ∈ multiIndicesLE (Fin n) k,
+          f =ᵐ[volume.restrict (fundamentalDomain Λ)] H ⟨α, hα⟩ := by
+    by_cases hα : α ∈ multiIndicesLE (Fin n) k
     · obtain ⟨f, hinv, hf⟩ := hD.exists_invariant_ae_eq_restrict (H ⟨α, hα⟩)
       exact ⟨f, hinv, (Lp.memLp (H ⟨α, hα⟩)).ae_eq hf.symm, fun _ ↦ hf⟩
     · exact ⟨0, fun _ _ ↦ rfl, .zero, fun h ↦ absurd h hα⟩
@@ -510,12 +439,14 @@ private theorem exists_jet_eq_of_tendsto {x : ℕ → sobolevSpace Λ k} {H : Je
   have hfm (α) : AEStronglyMeasurable (f α) :=
     hD.aestronglyMeasurable_of_restrict (hinv α) (hfL α).aestronglyMeasurable
   have hfint (α) : LocallyIntegrable (f α) := locallyIntegrableOn_univ.1
-    ((hD.memLpLoc_two (hfm α) (hper α) (hfL α)).locallyIntegrableOn one_le_two
+    ((hD.memLpLoc (hfm α) (fun a ↦ .of_forall (hinv α a)) two_ne_zero ENNReal.ofNat_ne_top
+      (hfL α)).locallyIntegrableOn one_le_two
       isOpen_univ.isLocallyClosed)
   choose g hg using fun m ↦ exists_isWeakDerivFamily (x m)
   -- The derivatives converge on compact sets, so the `f α` are the weak derivatives of `f 0`.
-  have hfam : IsWeakDerivFamily k (f 0) f := isWeakDerivFamily_of_tendsto hg (fun α _ ↦ hfint α)
-    fun α hα K hK ↦ tendsto_lintegral_enorm_sub hx hg ⟨α, mem_multiIndices.2 hα⟩ (hfm α) (hper α)
+  have hfam : IsWeakDerivFamily k (f 0) f :=
+    .of_tendsto_lintegral_enorm_sub hg (fun α _ ↦ hfint α)
+    fun α hα K hK ↦ tendsto_lintegral_enorm_sub hx hg ⟨α, mem_multiIndicesLE.2 hα⟩ (hfm α) (hper α)
       (hfH α _) hK
   have hn : sobolevNormSq (fundamentalDomain Λ) k (f 0) < ⊤ := by
     rw [hfam.sobolevNormSq_eq, hfam.derivativeFamilyNormSq_lt_top_iff (hfm 0)]

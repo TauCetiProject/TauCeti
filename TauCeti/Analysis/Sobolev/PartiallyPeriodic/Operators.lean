@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.PartiallyPeriodic.Hilbert
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 
 /-!
@@ -13,7 +14,9 @@ import TauCeti.MeasureTheory.Group.FundamentalDomain.Discrete
 
 For a discrete additive subgroup `Λ` of `EuclideanSpace ℝ (Fin n)`, the weak partial derivatives
 `∂ᵢ : Hᵏ⁺¹_Λ → Hᵏ_Λ` and the inclusions `Hᵏ_Λ → Hˡ_Λ`, `l ≤ k`, are linear maps of norm at most
-one, and every translation of the covering space acts on `Hᵏ_Λ` by a linear isometry.
+one, and every translation of the covering space acts on `Hᵏ_Λ` by a linear isometry. The
+translations form an action of the covering space (`translate_zero`, `translate_add`) and commute
+with the derivatives and the inclusions (`weakDeriv_translate`, `inclusion_translate`).
 
 ## Main definitions
 
@@ -29,60 +32,8 @@ open scoped ENNReal Pointwise Topology
 
 namespace TauCeti.PartiallyPeriodicSobolev
 
-variable {n : ℕ} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} {k l : ℕ}
-  {F : Set (EuclideanSpace ℝ (Fin n))} {u : EuclideanSpace ℝ (Fin n) → ℝ}
-  {g : (Fin n → ℕ) → EuclideanSpace ℝ (Fin n) → ℝ}
-
-/-! ### Norms of derivatives, lower order norms and translates -/
-
-/-- The mixed Sobolev norm increases with the order. -/
-theorem sobolevNormSq_mono (F : Set (EuclideanSpace ℝ (Fin n)))
-    (u : EuclideanSpace ℝ (Fin n) → ℝ) (h : l ≤ k) : sobolevNormSq F l u ≤ sobolevNormSq F k u := by
-  by_cases hu : ∃ g, IsWeakDerivFamily k u g
-  · obtain ⟨g, hg⟩ := hu
-    rw [hg.sobolevNormSq_eq, (hg.mono h).sobolevNormSq_eq, derivativeFamilyNormSq_def,
-      derivativeFamilyNormSq_def]
-    exact Finset.sum_le_sum_of_subset (Finset.range_mono (by omega))
-  · rw [sobolevNormSq_eq_top_of_not_exists hu]
-    exact le_top
-
-/-- The mixed Sobolev norm of order `k` of a weak partial derivative is at most the mixed Sobolev
-norm of order `k + 1` of the function. -/
-theorem _root_.TauCeti.IsWeakDerivFamily.sobolevNormSq_single_le
-    (hg : IsWeakDerivFamily (k + 1) u g) (F : Set (EuclideanSpace ℝ (Fin n))) (i : Fin n) :
-    sobolevNormSq F k (g (Pi.single i 1)) ≤ sobolevNormSq F (k + 1) u := by
-  classical
-  rw [(hg.shift i).sobolevNormSq_eq, hg.sobolevNormSq_eq, derivativeFamilyNormSq_def,
-    derivativeFamilyNormSq_def, Finset.sum_range_succ' _ (k + 1)]
-  refine le_add_right (Finset.sum_le_sum fun m _ ↦ ?_)
-  -- Raising the `i`-th index embeds the multi-indices of order `m` in those of order `m + 1`.
-  refine (Finset.sum_image (s := Finset.Nat.antidiagonalTuple n m) (g := (· + Pi.single i 1))
-    (f := fun α ↦ ∫⁻ x in F, ‖g α x‖ₑ ^ 2) (add_left_injective _).injOn).symm.trans_le ?_
-  refine Finset.sum_le_sum_of_subset (Finset.image_subset_iff.2 fun α hα ↦ ?_)
-  rw [Finset.Nat.mem_antidiagonalTuple] at hα ⊢
-  simp [Finset.sum_add_distrib, hα]
-
-/-- The mixed Sobolev norm of a translate over `F` is the mixed Sobolev norm over the translate of
-`F`. -/
-theorem sobolevNormSq_comp_add_right (F : Set (EuclideanSpace ℝ (Fin n))) (k : ℕ)
-    (u : EuclideanSpace ℝ (Fin n) → ℝ) (a : EuclideanSpace ℝ (Fin n)) :
-    sobolevNormSq F k (fun x ↦ u (x + a)) = sobolevNormSq (a +ᵥ F) k u := by
-  by_cases hu : ∃ g, IsWeakDerivFamily k u g
-  · obtain ⟨g, hg⟩ := hu
-    rw [hg.sobolevNormSq_eq, (hg.comp_add_right a).sobolevNormSq_eq, derivativeFamilyNormSq_def,
-      derivativeFamilyNormSq_def]
-    refine Finset.sum_congr rfl fun m _ ↦ Finset.sum_congr rfl fun α _ ↦ ?_
-    have hF : a +ᵥ F = (· + a) '' F := by
-      ext x
-      simp [mem_vadd_set_iff_neg_vadd_mem, add_comm]
-    rw [hF]
-    exact ((measurePreserving_add_right volume a).setLIntegral_comp_emb
-      (measurableEmbedding_addRight a) (fun x ↦ ‖g α x‖ₑ ^ 2) F)
-  · rw [sobolevNormSq_eq_top_of_not_exists hu, sobolevNormSq_eq_top_of_not_exists]
-    rintro ⟨g, hg⟩
-    exact hu ⟨_, by simpa using hg.comp_add_right (-a)⟩
-
-variable [DiscreteTopology Λ]
+variable {n : ℕ} {Λ : AddSubgroup (EuclideanSpace ℝ (Fin n))} [DiscreteTopology Λ] {k l : ℕ}
+  {F : Set (EuclideanSpace ℝ (Fin n))}
 
 /-! ### Inclusions -/
 
@@ -92,8 +43,8 @@ theorem sobolevSpace_mono (h : l ≤ k) : sobolevSpace Λ k ≤ sobolevSpace Λ 
   rw [mem_sobolevSpace_iff_ae hF] at hx ⊢
   exact ⟨hx.1, (sobolevNormSq_mono F _ h).trans_lt hx.2⟩
 
-/-- A linear map between mixed Sobolev spaces that does not increase the squared mixed Sobolev norm
-over any fundamental domain has norm at most one. -/
+/-- An element of `Hˡ_Λ` whose squared mixed Sobolev norm is at most that of an element of `Hᵏ_Λ`,
+over every fundamental domain, has at most its norm. -/
 private theorem norm_le_of_sobolevNormSq_le {x : sobolevSpace Λ k} {y : sobolevSpace Λ l}
     (h : ∀ F, IsAddFundamentalDomain Λ F volume →
       sobolevNormSq F l (y : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) ≤
@@ -113,8 +64,8 @@ noncomputable def inclusion (h : l ≤ k) : sobolevSpace Λ k →L[ℝ] sobolevS
 /-- The inclusion does not change the function. -/
 @[simp]
 theorem coe_inclusion (h : l ≤ k) (x : sobolevSpace Λ k) :
-    (inclusion h x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) = x :=
-  (rfl)
+    (inclusion h x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) = x := by
+  simp [inclusion, LinearMap.mkContinuous_apply, Submodule.coe_inclusion]
 
 /-- The inclusion does not increase the norm. -/
 theorem norm_inclusion_le (h : l ≤ k) (x : sobolevSpace Λ k) : ‖inclusion h x‖ ≤ ‖x‖ :=
@@ -142,18 +93,14 @@ private theorem weakDerivFun_ae_eq (i : Fin n) {x : sobolevSpace Λ (k + 1)}
     (hu : HasWeakLineDerivOn volume ⊤ (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) u'
       (EuclideanSpace.single i 1)) :
     (weakDerivFun i x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) =ᵐ[volume] u' := by
-  have hg := (exists_isWeakDerivFamily x).choose_spec
-  have h := hg.hasWeakLineDerivOn 0 i (by simp)
-  rw [zero_add, hg.zero_eq] at h
   refine (AEEqFun.coeFn_mk _ _).trans ?_
-  simpa only [Opens.coe_top, Measure.restrict_univ] using h.ae_eq hu
+  simpa only [Opens.coe_top, Measure.restrict_univ] using
+    ((exists_isWeakDerivFamily x).choose_spec.hasWeakLineDerivOn_single i).ae_eq hu
 
 private theorem hasWeakLineDerivOn_weakDerivFun (i : Fin n) (x : sobolevSpace Λ (k + 1)) :
     HasWeakLineDerivOn volume ⊤ (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ)
       (weakDerivFun i x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) (EuclideanSpace.single i 1) := by
-  have hg := (exists_isWeakDerivFamily x).choose_spec
-  have h := hg.hasWeakLineDerivOn 0 i (by simp)
-  rw [zero_add, hg.zero_eq] at h
+  have h := (exists_isWeakDerivFamily x).choose_spec.hasWeakLineDerivOn_single i
   exact h.congr_ae_deriv (ae_restrict_of_ae (weakDerivFun_ae_eq i h).symm)
 
 /-- **The weak partial derivative** `∂ᵢ : Hᵏ⁺¹_Λ → Hᵏ_Λ`. -/
@@ -172,9 +119,7 @@ noncomputable def weakDeriv (i : Fin n) : sobolevSpace Λ (k + 1) →L[ℝ] sobo
     rw [one_mul]
     refine norm_le_of_sobolevNormSq_le fun F _ ↦ ?_
     obtain ⟨g, hg⟩ := exists_isWeakDerivFamily x
-    have h := hg.hasWeakLineDerivOn 0 i (by simp)
-    rw [zero_add, hg.zero_eq] at h
-    exact (sobolevNormSq_congr_ae (weakDerivFun_ae_eq i h)).trans_le
+    exact (sobolevNormSq_congr_ae (weakDerivFun_ae_eq i (hg.hasWeakLineDerivOn_single i))).trans_le
       (hg.sobolevNormSq_single_le F i)
 
 /-- `weakDeriv i x` is the weak derivative of `x` in the direction of the `i`-th coordinate. -/
@@ -217,12 +162,12 @@ private theorem compMeasurePreserving_mem (x : sobolevSpace Λ k) (a : Euclidean
     (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ).compMeasurePreserving (· + a)
       (measurePreserving_add_right volume a) ∈ sobolevSpace Λ k := by
   obtain ⟨F, hF⟩ := (Λ.hasAddFundamentalDomain_add_left volume).ExistsIsAddFundamentalDomain
-  refine (mem_sobolevSpace_iff_ae hF).2 ⟨fun b hb ↦ ?_, ?_⟩
-  · have h := coeFn_comp_add_right (x : EuclideanSpace ℝ (Fin n) →ₘ[volume] ℝ) a
-    filter_upwards [h, (measurePreserving_add_right volume b).quasiMeasurePreserving.ae h,
-      (measurePreserving_add_right volume a).quasiMeasurePreserving.ae (ae_periodic x hb)]
-      with y h₁ h₂ h₃
-    rw [h₁, h₂, add_right_comm, h₃]
+  refine (mem_sobolevSpace_iff_ae hF).2
+    ⟨ae_periodic_of_ae_eq (fun b hb ↦ ?_) (coeFn_comp_add_right _ a).symm, ?_⟩
+  · filter_upwards [(measurePreserving_add_right volume a).quasiMeasurePreserving.ae
+      (ae_periodic x hb)] with y hy
+    rw [add_right_comm]
+    exact hy
   · rw [sobolevNormSq_compMeasurePreserving hF]
     exact ((mem_sobolevSpace_iff_ae hF).1 x.property).2
 
@@ -282,5 +227,34 @@ theorem translate_ae_eq (a : EuclideanSpace ℝ (Fin n)) (x : sobolevSpace Λ k)
 theorem translate_of_mem {a : EuclideanSpace ℝ (Fin n)} (ha : a ∈ Λ) (x : sobolevSpace Λ k) :
     translate a x = x :=
   Subtype.ext (AEEqFun.ext ((translate_ae_eq a x).trans (ae_periodic x ha)))
+
+/-- Translation by zero is the identity of `Hᵏ_Λ`. -/
+@[simp]
+theorem translate_zero (x : sobolevSpace Λ k) : translate 0 x = x :=
+  translate_of_mem Λ.zero_mem x
+
+/-- Translation by `a + b` is translation by `b` followed by translation by `a`. -/
+theorem translate_add (a b : EuclideanSpace ℝ (Fin n)) (x : sobolevSpace Λ k) :
+    translate (a + b) x = translate a (translate b x) :=
+  Subtype.ext <| AEEqFun.ext <| by
+    filter_upwards [translate_ae_eq (a + b) x, translate_ae_eq a (translate b x),
+      (measurePreserving_add_right volume a).quasiMeasurePreserving.ae (translate_ae_eq b x)]
+      with y h₁ h₂ h₃
+    rw [h₁, h₂, h₃, add_assoc]
+
+/-- The partial derivatives commute with translations. -/
+theorem weakDeriv_translate (i : Fin n) (a : EuclideanSpace ℝ (Fin n))
+    (x : sobolevSpace Λ (k + 1)) : weakDeriv i (translate a x) = translate a (weakDeriv i x) :=
+  Subtype.ext <| AEEqFun.ext <| (weakDeriv_ae_eq i
+    (((hasWeakLineDerivOn_weakDeriv i x).comp_add_right (mapsTo_univ _ _)).congr_ae
+      (ae_restrict_of_ae (translate_ae_eq a x).symm))).trans (translate_ae_eq a _).symm
+
+/-- The inclusions commute with translations. -/
+theorem inclusion_translate (h : l ≤ k) (a : EuclideanSpace ℝ (Fin n)) (x : sobolevSpace Λ k) :
+    inclusion h (translate a x) = translate a (inclusion h x) :=
+  Subtype.ext <| AEEqFun.ext <| by
+    have h' := translate_ae_eq a (inclusion h x)
+    simp only [coe_inclusion] at h' ⊢
+    exact (translate_ae_eq a x).trans h'.symm
 
 end TauCeti.PartiallyPeriodicSobolev

@@ -7,7 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
-public import Mathlib.Topology.Algebra.Group.Subgroup
+public import TauCeti.MeasureTheory.Function.MemLpLoc
+public import TauCeti.Topology.Algebra.Group.DiscreteSubgroup
 
 /-!
 # Invariant functions and fundamental domains
@@ -21,8 +22,10 @@ domain.
 
 If a set `K` meets every orbit in at most `N` group elements, then the integral over `K` of an
 invariant function `f ≥ 0` is at most `N ∫ₛ f`. For a discrete subgroup acting by left
-multiplication every compact set has this property, so invariant functions that are integrable over
-a fundamental domain, which may be unbounded, are locally integrable.
+multiplication every compact set has this property (`Subgroup.exists_forall_encard_smul_mem_le`), so
+the `Lᵖ` seminorms of invariant functions over compact sets are bounded by their `Lᵖ` seminorms over
+a fundamental domain, which may be unbounded, and invariant functions that are in `Lᵖ` over a
+fundamental domain are locally in `Lᵖ`.
 
 ## Main results
 
@@ -33,8 +36,11 @@ a fundamental domain, which may be unbounded, are locally integrable.
 * `MeasureTheory.IsFundamentalDomain.setLIntegral_le_mul_of_encard_le`: the bound of the integral
   over `K` by the integral over a fundamental domain, and
   `MeasureTheory.IsFundamentalDomain.eLpNorm_restrict_le_of_encard_le` for `Lᵖ` seminorms.
-* `Subgroup.exists_forall_encard_smul_mem_le`: a compact set contains boundedly many points of each
-  coset of a discrete subgroup.
+* `MeasureTheory.IsFundamentalDomain.exists_eLpNorm_restrict_le`: for a discrete subgroup, the
+  bound of `Lᵠ` seminorms over a compact set by the `Lᵖ` seminorm over a fundamental domain,
+  `q ≤ p`.
+* `MeasureTheory.IsFundamentalDomain.memLpLoc`: for a discrete subgroup, an invariant function that
+  is in `Lᵖ` over a fundamental domain is locally in `Lᵖ`.
 -/
 
 public section
@@ -211,23 +217,55 @@ theorem eLpNorm_restrict_le_of_encard_le [NormedAddCommGroup β] (hs : IsFundame
 
 end Invariant
 
-end MeasureTheory.IsFundamentalDomain
+section Discrete
 
-/-- A compact subset of a topological group contains boundedly many points of each right coset of a
-discrete subgroup. -/
-@[to_additive /-- A compact subset of a topological additive group contains boundedly many points of
-each right coset of a discrete subgroup. -/]
-theorem Subgroup.exists_forall_encard_smul_mem_le {T : Type*} [Group T] [TopologicalSpace T]
-    [IsTopologicalGroup T] (Γ : Subgroup T) [DiscreteTopology Γ] {K : Set T} (hK : IsCompact K) :
-    ∃ N : ℕ, ∀ x : T, {g : Γ | g • x ∈ K}.encard ≤ N := by
-  have hfin : {g : Γ | (g : T) ∈ K * K⁻¹}.Finite := by
-    have h := Γ.tendsto_coe_cofinite_of_isDiscrete (isDiscrete_iff_discreteTopology.2 ‹_›)
-    exact tendsto_cofinite_cocompact_iff.1 h _ (hK.mul hK.inv)
-  refine ⟨hfin.toFinset.card, fun x ↦ ?_⟩
-  rw [← encard_coe_eq_coe_finsetCard, hfin.coe_toFinset]
-  rcases eq_empty_or_nonempty {g : Γ | g • x ∈ K} with h | ⟨g₀, hg₀⟩
-  · simp [h]
-  · refine encard_le_encard_of_injOn (f := (· * g₀⁻¹)) (fun g hg ↦ ?_)
-      (mul_left_injective g₀⁻¹).injOn
-    refine mem_mul.2 ⟨g • x, hg, (g₀ • x)⁻¹, inv_mem_inv.2 hg₀, ?_⟩
-    simp [Subgroup.smul_def, mul_assoc]
+variable {T E : Type*} [Group T] [TopologicalSpace T] [IsTopologicalGroup T] [SigmaCompactSpace T]
+  [T2Space T] [MeasurableSpace T] [BorelSpace T] {μ : Measure T} [μ.IsMulLeftInvariant]
+  [IsFiniteMeasureOnCompacts μ] [NormedAddCommGroup E] {Γ : Subgroup T} [DiscreteTopology Γ]
+  {s : Set T}
+
+/-- For a fundamental domain of a discrete subgroup, the `Lᵠ` seminorm of an almost everywhere
+invariant function over a compact set is bounded by its `Lᵖ` seminorm over the fundamental domain,
+for `q ≤ p < ∞`, with a constant that does not depend on the function. -/
+@[to_additive /-- For a fundamental domain of a discrete subgroup, the `Lᵠ` seminorm of an almost
+everywhere invariant function over a compact set is bounded by its `Lᵖ` seminorm over the
+fundamental domain, for `q ≤ p < ∞`, with a constant that does not depend on the function. -/]
+theorem exists_eLpNorm_restrict_le (hs : IsFundamentalDomain Γ s μ) {K : Set T} (hK : IsCompact K)
+    {p q : ℝ≥0∞} (hqp : q ≤ p) (hp : p ≠ ∞) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ f : T → E, AEStronglyMeasurable f μ →
+      (∀ g : Γ, (fun x ↦ f (g • x)) =ᵐ[μ] f) →
+      eLpNorm f q (μ.restrict K) ≤ C * eLpNorm f p (μ.restrict s) := by
+  rcases eq_or_ne q 0 with rfl | hq0
+  · exact ⟨0, ENNReal.zero_ne_top, fun f hf _ ↦ by simp [eLpNorm_exponent_zero hf.restrict]⟩
+  have : Countable Γ := Γ.countable_of_discreteTopology
+  have hp0 : p ≠ 0 := ((pos_iff_ne_zero.2 hq0).trans_le hqp).ne'
+  obtain ⟨N, hN⟩ := Γ.exists_forall_encard_smul_mem_le hK
+  have hexp : 0 ≤ 1 / q.toReal - 1 / p.toReal :=
+    sub_nonneg.2 (one_div_le_one_div_of_le (ENNReal.toReal_pos hq0 (ne_top_of_le_ne_top hp hqp))
+      (ENNReal.toReal_mono hp hqp))
+  refine ⟨(N : ℝ≥0∞) ^ (1 / p.toReal) * μ K ^ (1 / q.toReal - 1 / p.toReal),
+    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity) (ENNReal.natCast_ne_top N))
+      (ENNReal.rpow_ne_top_of_nonneg hexp hK.measure_lt_top.ne), fun f hf hper ↦ ?_⟩
+  calc eLpNorm f q (μ.restrict K)
+      ≤ eLpNorm f p (μ.restrict K) * μ K ^ (1 / q.toReal - 1 / p.toReal) := by
+        simpa using eLpNorm_le_eLpNorm_mul_rpow_measure_univ hqp hf.restrict
+    _ ≤ ((N : ℝ≥0∞) ^ (1 / p.toReal) * eLpNorm f p (μ.restrict s)) *
+          μ K ^ (1 / q.toReal - 1 / p.toReal) := by
+        gcongr
+        exact hs.eLpNorm_restrict_le_of_encard_le hper hf hK.measurableSet hN hp0 hp
+    _ = _ := by ring
+
+/-- For a fundamental domain of a discrete subgroup, an almost everywhere invariant function that
+is in `Lᵖ` over the fundamental domain, `0 < p < ∞`, is locally in `Lᵖ`. -/
+@[to_additive /-- For a fundamental domain of a discrete subgroup, an almost everywhere invariant
+function that is in `Lᵖ` over the fundamental domain, `0 < p < ∞`, is locally in `Lᵖ`. -/]
+theorem memLpLoc (hs : IsFundamentalDomain Γ s μ) {f : T → E} (hf : AEStronglyMeasurable f μ)
+    (hper : ∀ g : Γ, (fun x ↦ f (g • x)) =ᵐ[μ] f) {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞)
+    (h : MemLp f p (μ.restrict s)) : TauCeti.MemLpLoc p univ f μ := by
+  refine TauCeti.memLpLoc_iff.2 fun K _ hK ↦ (memLp_iff_eLpNorm_of_ne_zero hp0).2 ?_
+  obtain ⟨C, hC, hle⟩ := hs.exists_eLpNorm_restrict_le (E := E) hK le_rfl hp
+  exact (hle f hf hper).trans_lt (ENNReal.mul_lt_top hC.lt_top h.eLpNorm_lt_top)
+
+end Discrete
+
+end MeasureTheory.IsFundamentalDomain
