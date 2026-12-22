@@ -14,7 +14,6 @@ public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.ULift.FreeYoneda
 
-import Mathlib.Algebra.Category.Grp.Zero
 import TauCeti.CategoryTheory.Sites.FreeYoneda
 
 /-!

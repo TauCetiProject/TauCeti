@@ -160,12 +160,6 @@ variable [HasSheafify J AddCommGrpCat.{max w v}]
 sheaves on universe-lifted representables. -/
 instance mono_uliftFreeYonedaSheafFunctor_map {U V : C} (i : U ⟶ V) [Mono i] :
     Mono ((uliftFreeYonedaSheafFunctor.{w} J).map i) := by
-  have : Mono (uliftYoneda.{w}.map i) := by
-    rw [NatTrans.mono_iff_mono_app]
-    intro W
-    rw [mono_iff_injective]
-    intro f g h
-    exact ULift.down_injective ((cancel_mono i).1 (ULift.up_injective h))
   dsimp only [uliftFreeYonedaSheafFunctor, Functor.comp_map]
   infer_instance
 
