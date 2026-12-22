@@ -47,9 +47,9 @@ The sharp Sobolev inequality normalized by `W` reads, in energy form,
   `‖∇f‖₂² - ∫ |f| ^ pₙ ≤ -(2 / (n - 2)) (δ₂ / (1 + δ₂)) ‖∇f‖₂²` for `0 ≤ δ₀`
   (`TauCeti.HomogeneousH1.norm_sq_sub_potentialEnergy_le_neg_mul`);
 * **the gap**: no `f` with `‖∇f‖₂ = ‖∇W‖₂` has `E_{-1}(f) < E(W)`
-  (`TauCeti.HomogeneousH1.energyW_le_energy_of_norm_sq_eq`). Hence along a continuous curve in
-  `\dot H^1(E)`, on a preconnected set of times, all of whose values have energy below `E(W)`,
-  the sign of `‖∇u(t)‖₂ - ‖∇W‖₂` cannot change
+  (`TauCeti.HomogeneousH1.energyW_le_energy_of_norm_sq_eq`). Hence along a curve in
+  `\dot H^1(E)` with continuous norm, on a preconnected set of times, all of whose values have
+  energy below `E(W)`, the sign of `‖∇u(t)‖₂ - ‖∇W‖₂` cannot change
   (`TauCeti.HomogeneousH1.norm_sq_lt_kineticEnergyW_iff_of_isPreconnected`).
 
 The quantitative bounds rest on `1 - n g(y) ≤ (3 / 2) (1 - y)²` on `[0, 1]`,
@@ -278,19 +278,20 @@ theorem energyW_le_energy_of_norm_sq_eq (hn : 2 < finrank ℝ E) {f : Homogeneou
   rw [energyW_eq_kineticEnergyW_div_finrank hn, ← hf]
   exact norm_sq_div_finrank_le_energy hn hf.le
 
-/-- **Trapping along curves**: let `u` be continuous with values in `\dot H^1(E)` on a
-preconnected set `I`, typically an interval of times, with energy `E_{-1}(u(t)) < E(W)` for every
-`t ∈ I`. Then `‖∇u(s)‖₂ < ‖∇W‖₂` exactly when `‖∇u(t)‖₂ < ‖∇W‖₂`, for all `s, t ∈ I`. -/
+/-- **Trapping along curves**: let `u` take values in `\dot H^1(E)` on a preconnected set `I`,
+typically an interval of times, with `t ↦ ‖∇u(t)‖₂` continuous on `I` and energy
+`E_{-1}(u(t)) < E(W)` for every `t ∈ I`. Then `‖∇u(s)‖₂ < ‖∇W‖₂` exactly when
+`‖∇u(t)‖₂ < ‖∇W‖₂`, for all `s, t ∈ I`. -/
 theorem norm_sq_lt_kineticEnergyW_iff_of_isPreconnected (hn : 2 < finrank ℝ E)
     {X : Type*} [TopologicalSpace X] {I : Set X} (hI : IsPreconnected I)
-    {u : X → HomogeneousH1 E} (hu : ContinuousOn u I)
+    {u : X → HomogeneousH1 E} (hu : ContinuousOn (fun t ↦ ‖u t‖) I)
     (hE : ∀ t ∈ I, energy hn (-1) (u t) < energyW E) {s t : X} (hs : s ∈ I) (ht : t ∈ I) :
     ‖u s‖ ^ 2 < kineticEnergyW E ↔ ‖u t‖ ^ 2 < kineticEnergyW E := by
   suffices key : ∀ a ∈ I, ∀ b ∈ I, ‖u a‖ ^ 2 < kineticEnergyW E → ‖u b‖ ^ 2 < kineticEnergyW E from
     ⟨key s hs t ht, key t ht s hs⟩
   intro a ha b hb hab
   by_contra hba
-  obtain ⟨r, hr, hrK⟩ := hI.intermediate_value ha hb (hu.norm.pow 2)
+  obtain ⟨r, hr, hrK⟩ := hI.intermediate_value ha hb (hu.pow 2)
     ⟨hab.le, not_lt.1 hba⟩
   exact (hE r hr).not_ge (energyW_le_energy_of_norm_sq_eq hn hrK)
 
@@ -317,17 +318,20 @@ theorem mul_norm_sq_le_norm_sq_sub_potentialEnergy (hn : 2 < finrank ℝ E)
     (hE : energy hn (-1) f ≤ (1 - δ₀) * energyW E) :
     2 / 3 * √(2 * δ₀ / 3) * ‖f‖ ^ 2 ≤ ‖f‖ ^ 2 - potentialEnergy hn f := by
   have hK := kineticEnergyW_pos hn
+  have hy0 : 0 ≤ ‖f‖ ^ 2 / kineticEnergyW E := div_nonneg (sq_nonneg _) hK.le
+  have hy1 : ‖f‖ ^ 2 / kineticEnergyW E ≤ 1 := (div_le_one hK).2 hf
+  have h := (le_one_sub_mul_of_energy_le hn hE).trans (phi_le_of_le_six hn hn6 hy0 hy1)
+  have hP := potentialEnergy_le_norm_sq_mul_rpow hn f
+  -- Abbreviate `y` and `z = y ^ β` in all of the hypotheses above.
   set y := ‖f‖ ^ 2 / kineticEnergyW E
   set z := y ^ (2 / ((finrank ℝ E : ℝ) - 2))
-  have hy0 : 0 ≤ y := div_nonneg (sq_nonneg _) hK.le
-  have hy1 : y ≤ 1 := (div_le_one hK).2 hf
   have hn2 : (0 : ℝ) < (finrank ℝ E : ℝ) - 2 := sub_pos.2 (by exact_mod_cast hn)
   have hz1 : z ≤ 1 := Real.rpow_le_one hy0 hy1 (by positivity)
-  have h := (le_one_sub_mul_of_energy_le hn hE).trans (phi_le_of_le_six hn hn6 hy0 hy1)
+  -- From here on `y` and `z` are only used as atoms.
+  clear_value y z
   -- `(2 / 3) δ₁ ≤ 1 - z`, and `‖∇f‖₂² - ∫ |f| ^ pₙ ≥ ‖∇f‖₂² (1 - z)`.
   have hδ : √(2 * δ₀ / 3) ≤ 3 / 2 * (1 - z) :=
     (Real.sqrt_le_left (by linarith)).2 (by nlinarith)
-  have hP := potentialEnergy_le_norm_sq_mul_rpow hn f
   nlinarith [sq_nonneg ‖f‖]
 
 /-- **Kinetic energy above the threshold**: if `‖∇f‖₂ ≥ ‖∇W‖₂` and `E_{-1}(f) ≤ (1 - δ₀) E(W)`
