@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.LocallyConvex.WithSeminorms
-public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Quotient
-public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
+public import TauCeti.Analysis.LocallyConvex.Transpose
 import Mathlib.Analysis.LocallyConvex.HahnBanach
-import TauCeti.Analysis.LocallyConvex.Transpose
 
 /-!
 # The dual of the cohomology of a complex with closed range
@@ -49,7 +46,6 @@ the topologies of the two sides.
 
 ## Main declarations
 
-* `ContinuousLinearMap.range_precomp_le_ker_precomp`: the transpose of a complex is a complex.
 * `ContinuousLinearMap.kerLiftQPrecompToStrongDual`: the map `H′ → StrongDual 𝕜 H`.
 * `ContinuousLinearMap.surjective_kerLiftQPrecompToStrongDual`,
   `ContinuousLinearMap.injective_kerLiftQPrecompToStrongDual`.
@@ -76,14 +72,6 @@ variable [NormedField 𝕜]
   [AddCommGroup E₁] [TopologicalSpace E₁] [Module 𝕜 E₁]
   [AddCommGroup E₂] [TopologicalSpace E₂] [Module 𝕜 E₂]
   {d₀ : E₀ →L[𝕜] E₁} {d₁ : E₁ →L[𝕜] E₂}
-
-/-- The transpose of a complex is a complex: if `d₁ ∘ d₀ = 0`, then every functional `ψ ∘ d₁`
-vanishes on the range of `d₀`. -/
-theorem range_precomp_le_ker_precomp (h : d₁.comp d₀ = 0) :
-    LinearMap.range (precomp 𝕜 d₁ : StrongDual 𝕜 E₂ →L[𝕜] StrongDual 𝕜 E₁).toLinearMap ≤
-      LinearMap.ker (precomp 𝕜 d₀ : StrongDual 𝕜 E₁ →L[𝕜] StrongDual 𝕜 E₀).toLinearMap := by
-  rintro _ ⟨ψ, rfl⟩
-  rw [LinearMap.mem_ker, coe_coe, coe_coe, precomp_apply, precomp_apply, comp_assoc, h, comp_zero]
 
 /-- The class of a functional `φ` on `E₁` in `E₁′ ⧸ range d₁′` lies in the cohomology of the
 transposed complex, the kernel of the map induced by `d₀′`, exactly when `φ ∘ d₀ = 0`. -/
@@ -236,18 +224,26 @@ theorem coe_kerLiftQPrecompEquivStrongDual (h : d₁.comp d₀ = 0)
 
 /-- The inverse of the duality isomorphism `ContinuousLinearMap.kerLiftQPrecompEquivStrongDual`
 sends a functional `ψ` on the cohomology `ker d₁ ⧸ range d₀` to the class of any functional `φ` on
-`E₁` with `φ ∘ d₀ = 0` inducing it, that is, with `ψ [x] = φ x` for every `x ∈ ker d₁`. -/
+`E₁` inducing it, that is, with `ψ [x] = φ x` for every `x ∈ ker d₁`. -/
 theorem kerLiftQPrecompEquivStrongDual_symm_eq_mk (h : d₁.comp d₀ = 0)
     (hd₁ : IsClosed (LinearMap.range d₁.toLinearMap : Set E₂))
     (ψ : StrongDual 𝕜 (LinearMap.ker d₁.toLinearMap ⧸
       (LinearMap.range d₀.toLinearMap).comap (LinearMap.ker d₁.toLinearMap).subtype))
-    (φ : StrongDual 𝕜 E₁)
-    (hφ : Submodule.Quotient.mk φ ∈ LinearMap.ker ((LinearMap.range
-        (precomp 𝕜 d₁ : StrongDual 𝕜 E₂ →L[𝕜] StrongDual 𝕜 E₁).toLinearMap).liftQ
-          (precomp 𝕜 d₀ : StrongDual 𝕜 E₁ →L[𝕜] StrongDual 𝕜 E₀).toLinearMap
-          (range_precomp_le_ker_precomp h)))
-    (hψ : ∀ x, ψ (Submodule.Quotient.mk x) = φ x) :
-    (kerLiftQPrecompEquivStrongDual h hd₁).symm ψ = ⟨Submodule.Quotient.mk φ, hφ⟩ := by
+    (φ : StrongDual 𝕜 E₁) (hψ : ∀ x, ψ (Submodule.Quotient.mk x) = φ x) :
+    ((kerLiftQPrecompEquivStrongDual h hd₁).symm ψ : StrongDual 𝕜 E₁ ⧸
+      LinearMap.range (precomp 𝕜 d₁ : StrongDual 𝕜 E₂ →L[𝕜] StrongDual 𝕜 E₁).toLinearMap) =
+      Submodule.Quotient.mk φ := by
+  -- `φ` vanishes on `range d₀`, since `ψ` vanishes on its image in the cohomology.
+  have hφ₀ : φ.comp d₀ = 0 := ext fun y ↦ by
+    have hy : d₀ y ∈ LinearMap.ker d₁.toLinearMap := LinearMap.mem_ker.2 congr($h y)
+    have hy₀ : (Submodule.Quotient.mk ⟨d₀ y, hy⟩ :
+        LinearMap.ker d₁.toLinearMap ⧸
+          (LinearMap.range d₀.toLinearMap).comap (LinearMap.ker d₁.toLinearMap).subtype) = 0 :=
+      (Submodule.Quotient.mk_eq_zero _).2 ⟨y, rfl⟩
+    simpa [hy₀] using (hψ ⟨d₀ y, hy⟩).symm
+  have hφ := (mk_mem_ker_liftQ_precomp_iff h φ).2 hφ₀
+  suffices (kerLiftQPrecompEquivStrongDual h hd₁).symm ψ = ⟨Submodule.Quotient.mk φ, hφ⟩ from
+    congr(Subtype.val $this)
   rw [LinearEquiv.symm_apply_eq]
   ext x
   obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
