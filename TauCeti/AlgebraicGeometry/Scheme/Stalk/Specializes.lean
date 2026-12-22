@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.DedekindDomain.Basic
+public import Mathlib.RingTheory.Length
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 public import TauCeti.RingTheory.LocalRing.ResidueField.Ideal
 
@@ -15,6 +16,7 @@ import Mathlib.AlgebraicGeometry.Properties
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.Localization.LocalizationLocalization
 import TauCeti.AlgebraicGeometry.Scheme.LocalSpectrum
+import TauCeti.RingTheory.Length
 
 /-!
 # Stalks at a generization
@@ -37,12 +39,16 @@ off.
 
 * `TauCeti.AlgebraicGeometry.Scheme.isLocalization_stalkSpecializes`: `𝒪_{X,x}` is the
   localization of `𝒪_{X,y}` at the prime under its maximal ideal.
+* `TauCeti.AlgebraicGeometry.Scheme.length_localization_eq_length_stalk_of_specializes`: so the
+  localization of `𝒪_{X,y}` at that prime has the length of `𝒪_{X,x}`.
 * `TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_eq_iff`: that prime is
   the maximal ideal of `𝒪_{X,y}` iff `x = y`.
 * `TauCeti.AlgebraicGeometry.Scheme.comap_germ_comap_stalkSpecializes_maximalIdeal`: on an affine
   open containing `y`, that prime pulls back to the prime ideal of `x`.
 * `TauCeti.AlgebraicGeometry.Scheme.specializes_of_comap_stalkSpecializes_maximalIdeal_le`: the
   primes of `𝒪_{X,y}` of two generizations of `y` are ordered as the generizations are.
+* `TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_fromSpecStalk`: the prime
+  of the image in `X` of a point `q` of `Spec 𝒪_{X,x}` is `q` itself.
 * `TauCeti.AlgebraicGeometry.Scheme.exists_specializes_and_comap_stalkSpecializes_maximalIdeal_eq`:
   every prime ideal `P` of `𝒪_{X,x}` arises from a generization `η ⤳ x` of codimension `P.height`.
 * `TauCeti.AlgebraicGeometry.Scheme.residueFieldAlgEquivOfSpecializes`: over a base ring `k`,
@@ -149,6 +155,23 @@ theorem isLocalization_stalkSpecializes (h : x ⤳ y) :
     simpa [Ideal.primeCompl, mem_maximalIdeal, mem_nonunits_iff, RingHom.algebraMap_toAlgebra]
       using hs
 
+/-- For a specialization `x ⤳ y`, the localization of `𝒪_{X,y}` at a prime `P` equal to the prime
+lying under the maximal ideal of `𝒪_{X,x}` is `𝒪_{X,x}` (`isLocalization_stalkSpecializes`), so the
+two rings have the same length. -/
+theorem length_localization_eq_length_stalk_of_specializes (h : x ⤳ y)
+    (P : Ideal (X.presheaf.stalk y)) [P.IsPrime]
+    (hP : P = (maximalIdeal (X.presheaf.stalk x)).comap (X.presheaf.stalkSpecializes h).hom) :
+    Module.length (Localization.AtPrime P) (Localization.AtPrime P) =
+      Module.length (X.presheaf.stalk x) (X.presheaf.stalk x) := by
+  let := (X.presheaf.stalkSpecializes h).hom.toAlgebra
+  have : IsLocalization.AtPrime (X.presheaf.stalk x) P := hP ▸ isLocalization_stalkSpecializes h
+  let σ : Localization.AtPrime P ≃+* X.presheaf.stalk x :=
+    (IsLocalization.algEquiv P.primeCompl _ _).toRingEquiv
+  have := RingHomInvPair.of_ringEquiv σ
+  have := RingHomInvPair.symm (σ : Localization.AtPrime P →+* X.presheaf.stalk x)
+    (σ.symm : X.presheaf.stalk x →+* Localization.AtPrime P)
+  exact LinearMap.length_eq_of_bijective σ.toSemilinearEquiv.toLinearMap σ.bijective
+
 /-- For a specialization `x ⤳ y`, the prime of `𝒪_{X,y}` lying under the maximal ideal of
 `𝒪_{X,x}` is the maximal ideal of `𝒪_{X,y}` exactly when `x = y`. -/
 @[simp]
@@ -208,6 +231,21 @@ theorem specializes_of_comap_stalkSpecializes_maximalIdeal_le {x' : X} (h : x �
   have hsp := ((PrimeSpectrum.le_iff_specializes _ _).mp hle').map hU.fromSpec.continuous
   rwa [hU.fromSpec_primeIdealOf, hU.fromSpec_primeIdealOf] at hsp
 
+/-- The image in `X` of a point `q` of `Spec 𝒪_{X,x}` is a generization of `x`, and the prime of
+`𝒪_{X,x}` lying under the maximal ideal of its local ring is `q`. -/
+theorem comap_stalkSpecializes_maximalIdeal_fromSpecStalk {x : X} (q : Spec (X.presheaf.stalk x))
+    (h : X.fromSpecStalk x q ⤳ x) :
+    (maximalIdeal (X.presheaf.stalk (X.fromSpecStalk x q))).comap
+      (X.presheaf.stalkSpecializes h).hom = q.asIdeal := by
+  let c : Spec (X.presheaf.stalk (X.fromSpecStalk x q)) :=
+    closedPoint (X.presheaf.stalk (X.fromSpecStalk x q))
+  have hq : Spec.map (X.presheaf.stalkSpecializes h) c = q :=
+    (X.fromSpecStalk x).isEmbedding.injective <| by
+      rw [← _root_.AlgebraicGeometry.Scheme.Hom.comp_apply,
+        _root_.AlgebraicGeometry.Scheme.SpecMap_stalkSpecializes_fromSpecStalk,
+        _root_.AlgebraicGeometry.Scheme.fromSpecStalk_closedPoint]
+  exact congrArg PrimeSpectrum.asIdeal hq
+
 /-- Every prime ideal `P` of `𝒪_{X,x}` arises from a generization `η ⤳ x` of codimension
 `P.height`. -/
 theorem exists_specializes_and_comap_stalkSpecializes_maximalIdeal_eq {x : X}
@@ -220,13 +258,7 @@ theorem exists_specializes_and_comap_stalkSpecializes_maximalIdeal_eq {x : X}
   have hcoh : Order.coheight η = P.height := by
     have h := X.height_eq_ringKrullDim_fromSpecStalk x q
     rw [ringKrullDim_stalk_eq_coheight] at h; exact_mod_cast h.symm
-  let c : Spec (X.presheaf.stalk η) := closedPoint (X.presheaf.stalk η)
-  have hq : Spec.map (X.presheaf.stalkSpecializes hηx) c = q :=
-    (X.fromSpecStalk x).isEmbedding.injective <| by
-      rw [← _root_.AlgebraicGeometry.Scheme.Hom.comp_apply,
-        _root_.AlgebraicGeometry.Scheme.SpecMap_stalkSpecializes_fromSpecStalk,
-        _root_.AlgebraicGeometry.Scheme.fromSpecStalk_closedPoint]
-  exact ⟨η, hcoh, hηx, congrArg PrimeSpectrum.asIdeal hq⟩
+  exact ⟨η, hcoh, hηx, comap_stalkSpecializes_maximalIdeal_fromSpecStalk q hηx⟩
 
 variable (k : Type u) [CommRing k] [X.Over (Spec (.of k))] in
 /-- **Residue fields at a generization.** For a specialization `x ⤳ y` of a scheme over `Spec k`,

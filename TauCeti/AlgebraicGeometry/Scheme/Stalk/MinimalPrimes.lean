@@ -22,8 +22,6 @@ this correspondence the minimal primes of `𝒪_{X,x}` are the primes `𝔭_ξ` 
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_fromSpecStalk`: the prime
-  of the image in `X` of a point `q` of `Spec 𝒪_{X,x}` is `q` itself.
 * `TauCeti.AlgebraicGeometry.Scheme.comap_stalkSpecializes_maximalIdeal_mem_minimalPrimes_iff`: for
   a generization `η ⤳ x`, the prime `𝔭_η` is a minimal prime of `𝒪_{X,x}` exactly when `η` is the
   generic point of an irreducible component of `X`.
@@ -42,20 +40,6 @@ namespace TauCeti.AlgebraicGeometry.Scheme
 universe u
 
 variable {X : Scheme.{u}} {x : X}
-
-/-- The image in `X` of a point `q` of `Spec 𝒪_{X,x}` is a generization of `x`, and the prime of
-`𝒪_{X,x}` lying under the maximal ideal of its local ring is `q`. -/
-theorem comap_stalkSpecializes_maximalIdeal_fromSpecStalk (q : Spec (X.presheaf.stalk x))
-    (h : X.fromSpecStalk x q ⤳ x) :
-    (maximalIdeal (X.presheaf.stalk (X.fromSpecStalk x q))).comap
-      (X.presheaf.stalkSpecializes h).hom = q.asIdeal := by
-  let c : Spec (X.presheaf.stalk (X.fromSpecStalk x q)) :=
-    closedPoint (X.presheaf.stalk (X.fromSpecStalk x q))
-  have hq : Spec.map (X.presheaf.stalkSpecializes h) c = q :=
-    (X.fromSpecStalk x).isEmbedding.injective <| by
-      rw [← Scheme.Hom.comp_apply, Scheme.SpecMap_stalkSpecializes_fromSpecStalk,
-        Scheme.fromSpecStalk_closedPoint]
-  exact congrArg PrimeSpectrum.asIdeal hq
 
 /-- Two generizations of `x` with the same prime of `𝒪_{X,x}` are equal. -/
 theorem eq_of_comap_stalkSpecializes_maximalIdeal_eq {η η' : X} (h : η ⤳ x) (h' : η' ⤳ x)
@@ -96,8 +80,9 @@ theorem comap_stalkSpecializes_maximalIdeal_mem_minimalPrimes_iff {η : X} (h : 
 variable (x) in
 /-- The minimal primes of the local ring `𝒪_{X,x}` correspond to the generic points `ξ ⤳ x` of the
 irreducible components of `X` through `x`: a prime `q` goes to the image of the corresponding
-point of `Spec 𝒪_{X,x}` in `X`, and `ξ` to the prime of `𝒪_{X,x}` lying under the maximal ideal
-of `𝒪_{X,ξ}` (`minimalPrimesStalkEquiv_symm_apply_asIdeal`). -/
+point of `Spec 𝒪_{X,x}` in `X` (`minimalPrimesStalkEquiv_apply_coe`), and `ξ` to the prime of
+`𝒪_{X,x}` lying under the maximal ideal of `𝒪_{X,ξ}` (`minimalPrimesStalkEquiv_symm_apply_asIdeal`).
+-/
 noncomputable def minimalPrimesStalkEquiv :
     {q : PrimeSpectrum (X.presheaf.stalk x) // q.asIdeal ∈ minimalPrimes (X.presheaf.stalk x)} ≃
       {ξ : X // ξ ∈ genericPoints X ∧ ξ ⤳ x} where
@@ -119,6 +104,14 @@ noncomputable def minimalPrimesStalkEquiv :
     eq_of_comap_stalkSpecializes_maximalIdeal_eq (Scheme.range_fromSpecStalk.subset ⟨_, rfl⟩)
       ξ.property.right <| comap_stalkSpecializes_maximalIdeal_fromSpecStalk _
         (Scheme.range_fromSpecStalk.subset ⟨_, rfl⟩)
+
+/-- The generic point attached to a minimal prime `q` of `𝒪_{X,x}` is the image in `X` of the
+corresponding point of `Spec 𝒪_{X,x}`. -/
+@[simp]
+theorem minimalPrimesStalkEquiv_apply_coe
+    (q : {q : PrimeSpectrum (X.presheaf.stalk x) // q.asIdeal ∈ minimalPrimes _}) :
+    (minimalPrimesStalkEquiv x q : X) = X.fromSpecStalk x q.val :=
+  (rfl)
 
 /-- The minimal prime of `𝒪_{X,x}` attached to a generic point `ξ ⤳ x` is the prime lying under
 the maximal ideal of `𝒪_{X,ξ}`. -/

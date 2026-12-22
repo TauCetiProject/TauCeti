@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.IdealSheaf.Subscheme
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+import TauCeti.Topology.Sober
 
 /-!
 # The reduced induced closed subscheme
@@ -48,6 +49,9 @@ discrete valuation ring.
   closed subset `W` restricts to a morphism of the reduced induced closed subschemes.
 * `Scheme.IdealSheafData.isDominant_subschemeMap_vanishingIdeal_closure_singleton`: the induced
   morphism from the reduced closure of `x` to that of `f x` is dominant.
+* `Scheme.Hom.isDominant_subschemeι_vanishingIdeal_closure_singleton_comp`: for a generalizing
+  morphism to an irreducible scheme, for instance a flat one, the reduced closure of a generic point
+  of the source maps dominantly to the target.
 * `Scheme.Hom.ker_eq_vanishingIdeal_closure_range`: the kernel of a morphism from a reduced
   scheme is the vanishing ideal of the closure of its image, so its scheme-theoretic image is the
   reduced induced closed subscheme on that closure.
@@ -348,6 +352,18 @@ theorem comap_vanishingIdeal_closure_singleton_eq_top_of_notMem_range {U : Schem
 end AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace AlgebraicGeometry.Scheme.Hom
+
+open IdealSheafData in
+/-- For a generalizing morphism `f : X ⟶ W` to an irreducible scheme, for instance a flat one, the
+reduced closure of the generic point `ξ` of an irreducible component of `X` maps dominantly to
+`W`. -/
+theorem isDominant_subschemeι_vanishingIdeal_closure_singleton_comp {X W : Scheme.{u}}
+    [IrreducibleSpace W] (f : X ⟶ W) (hf : GeneralizingMap f) {ξ : X}
+    (hξ : ξ ∈ genericPoints X) :
+    IsDominant ((vanishingIdeal ⟨closure {ξ}, isClosed_closure⟩).subschemeι ≫ f) := by
+  rw [isDominant_iff_genericPoint_eq, Scheme.Hom.comp_apply,
+    subschemeι_genericPoint_vanishingIdeal_closure_singleton,
+    hf.apply_eq_genericPoint_of_mem_genericPoints f.continuous hξ]
 
 /-! ### Reduced closed complements of opens -/
 
