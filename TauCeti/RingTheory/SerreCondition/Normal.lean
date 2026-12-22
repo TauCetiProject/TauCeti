@@ -198,7 +198,8 @@ theorem min_two_ringKrullDim_le_depth_of_isIntegrallyClosed :
   -- in dimension at least two the depth is at least two; otherwise `R` is Cohen–Macaulay
   by_cases h2 : 2 ≤ ringKrullDim R
   · refine (min_le_left _ _).trans ?_
-    exact WithBot.coe_le_coe.mpr (two_le_depth_of_isIntegrallyClosed h2)
+    rw [← WithBot.coe_ofNat, WithBot.coe_le_coe]
+    exact two_le_depth_of_isIntegrallyClosed h2
   have : Ring.KrullDimLE 1 R := Ring.krullDimLE_iff.mpr
     (ENat.WithBot.lt_add_one_iff.mp (by simpa [one_add_one_eq_two] using not_le.mp h2))
   refine (min_le_right _ _).trans ?_
