@@ -47,7 +47,8 @@ suffice to generate the ideal (`relationIdeal_eq_span_of_ker_eq_normalClosure`).
 
 * `TauCeti.RepresentationScheme.homEquiv_comp`: naturality of the points.
 * `TauCeti.RepresentationScheme.homEquiv_comp_map`: `map` on points.
-* `TauCeti.RepresentationScheme.map_surjective`: surjections of groups induce closed immersions.
+* `TauCeti.RepresentationScheme.map_surjective`: a surjection `Γ' → Γ` and a closed immersion
+  `G → G'` induce a closed immersion `Hom(Γ, G) → Hom(Γ', G')`.
 * `TauCeti.RepresentationScheme.relationIdeal_eq_span_of_ker_eq_normalClosure`: relators suffice.
 
 ## References
@@ -160,11 +161,11 @@ theorem relationIdeal_eq_span_of_ker_eq_normalClosure {rels : Set (FreeGroup S)}
         ((AlgHom.mapValue q).comp (HopfAlgebra.universalWordPoint k A)).ker := by
       rw [h]
       exact Subgroup.normalClosure_le_normal fun w hw ↦
-        (forall_map_relation_eq_zero_iff q w).mp fun a ↦
+        MonoidHom.mem_ker.mpr <| (forall_map_relation_eq_zero_iff q w).mp fun a ↦
           Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span ⟨w, hw, a, rfl⟩)
     rintro _ ⟨w, hw, a, rfl⟩
     exact Ideal.Quotient.eq_zero_iff_mem.mp
-      ((forall_map_relation_eq_zero_iff q w).mpr (hq hw) a)
+      ((forall_map_relation_eq_zero_iff q w).mpr (MonoidHom.mem_ker.mp (hq hw)) a)
   · rintro _ ⟨w, hw, a, rfl⟩
     exact ⟨w, h ▸ Subgroup.subset_normalClosure hw, a, rfl⟩
 
@@ -178,7 +179,7 @@ private noncomputable def wordHom :
 /-- The words that are trivial in `Γ` are trivial on the universal tuple of points of the
 representation scheme. -/
 private theorem ker_lift_le : (FreeGroup.lift s).ker ≤ (wordHom k A s).ker := fun w hw ↦
-  (forall_map_relation_eq_zero_iff _ w).mp (mk_relation k A hw)
+  MonoidHom.mem_ker.mpr <| (forall_map_relation_eq_zero_iff _ w).mp (mk_relation k A hw)
 
 /-- The representing algebra is of finite type when the group scheme is. -/
 instance instFiniteType [Finite S] [Algebra.FiniteType k A] :
@@ -374,10 +375,12 @@ theorem map_surjective [Finite S] {α : Γ' →* Γ} (hα : Function.Surjective 
       rintro _ ⟨a, rfl⟩
       obtain ⟨γ, hγ⟩ := hα (s i)
       obtain ⟨a', rfl⟩ := hφ a
+      rw [Subalgebra.mem_comap, AlgHom.mem_range]
       exact ⟨(universalHom k A' hs' γ).ofConv a', by simp [hγ]⟩
   intro x
   obtain ⟨y, rfl⟩ := mk_surjective k A s x
-  exact (hU ▸ Algebra.mem_top : y ∈ (map hs s' α φ).range.comap (mk k A s))
+  rw [← AlgHom.mem_range, ← Subalgebra.mem_comap, hU]
+  exact Algebra.mem_top
 
 /-- **Independence of the generating family.** The representing algebras of two finite generating
 families of `Γ` are isomorphic, compatibly with the universal homomorphisms. -/
