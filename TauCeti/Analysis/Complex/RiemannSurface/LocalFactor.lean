@@ -91,8 +91,7 @@ omit [IsManifold 𝓘(ℂ) 1 X] in
 theorem const_mul (hf : IsLocalFactor ρ f V) {c : ℂ} (hc : ‖c‖ = 1) :
     IsLocalFactor ρ (fun x => c * f x) V := by
   refine ⟨hf.isOpen, ?_, ?_⟩
-  · intro x hx
-    exact (mdifferentiableWithinAt_const (c := c)).mul (hf.mdifferentiableOn x hx)
+  · convert (mdifferentiableOn_const (c := c)).mul hf.mdifferentiableOn using 1
   · intro x hx
     rw [norm_mul, hc, one_mul, hf.norm_eq x hx]
 
@@ -107,8 +106,7 @@ theorem comp {f : X → ℂ} {V : Set X} (hf : IsLocalFactor ρ f V) {g : Y → 
     (hW : IsOpen W) (hg : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) g W) (hmap : MapsTo g W V) :
     IsLocalFactor (ρ ∘ g) (f ∘ g) W := by
   refine ⟨hW, ?_, fun y hy => hf.norm_eq (g y) (hmap hy)⟩
-  intro y hy
-  exact (hf.mdifferentiableOn (g y) (hmap hy)).comp y (hg y hy) fun z hz => hmap hz
+  simpa [Function.comp_def] using hf.mdifferentiableOn.comp hg hmap
 
 end Comp
 
@@ -162,11 +160,9 @@ theorem eqOn_const_mul (hρ : ∀ x, 0 < ρ x) (hVpre : IsPreconnected V)
   classical
   let h : X → ℂ := fun x => g x / f x
   have hh : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) h V := by
-    intro x hx
-    have hfx : f x ≠ 0 := hf.nonzero hρ hx
-    have hdg : MDifferentiableWithinAt 𝓘(ℂ) 𝓘(ℂ) g V x := hg.mdifferentiableOn x hx
-    have hdf : MDifferentiableWithinAt 𝓘(ℂ) 𝓘(ℂ) f V x := hf.mdifferentiableOn x hx
-    exact hdg.div hdf hfx
+    change MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) (fun x => g x / f x) V
+    convert hg.mdifferentiableOn.div hf.mdifferentiableOn
+      (fun x hx => hf.nonzero hρ hx) using 1
   have hnorm : ∀ x ∈ V, ‖h x‖ = 1 := by
     intro x hx
     rw [show h x = g x / f x from rfl, norm_div, hg.norm_eq x hx, hf.norm_eq x hx,
@@ -289,17 +285,16 @@ theorem continuous_graph (hρ : ∀ x, 0 < ρ x) {f : X → ℂ} {V : Set X}
     have hv := congrArg value hxy
     simpa [value, IsLocalFactor.graph, hyx] using hv.symm
   have hev : f =ᶠ[𝓝 x.val] g := hf.eventuallyEq_of_eq hρ hg x.property hxW hfg
-  obtain ⟨O, hOsub, hOopen, hxO⟩ := mem_nhds_iff.1 hev
-  let P : Set V := {z : V | z.val ∈ O ∩ W}
-  have hPopen : IsOpen P := (hOopen.inter hg.isOpen).preimage continuous_subtypeVal
-  have hxP : x ∈ P := ⟨hxO, hxW⟩
-  refine Filter.mem_of_superset (hPopen.mem_nhds hxP) ?_
-  rintro z ⟨hzO, hzW⟩
+  have hevV : ∀ᶠ z : V in 𝓝 x, f z.val = g z.val :=
+    hev.comp_tendsto continuous_subtypeVal.continuousAt
+  have hWmem : {z : V | z.val ∈ W} ∈ 𝓝 x :=
+    continuous_subtypeVal.continuousAt.preimage_mem_nhds (hg.isOpen.mem_nhds hxW)
+  filter_upwards [hevV, hWmem] with z hfgz hzW
   refine ⟨⟨z.val, hzW⟩, mem_univ _, ?_⟩
   apply ext
   · rfl
   · change g z.val = f z.val
-    exact (hOsub hzO).symm
+    exact hfgz.symm
 
 /-- **The covering space of local factors.** Let `ρ` be a positive modulus on a Riemann surface
 and suppose every point has a preconnected neighbourhood carrying a local holomorphic factor of
