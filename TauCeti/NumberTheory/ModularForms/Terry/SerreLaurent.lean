@@ -487,11 +487,11 @@ theorem serreLaurentCoeff_eq_zero_of_actualExponent_neg (h : ℕ+) (k : ℤ) (r 
   apply sum_eq_zero
   intro m hm
   rw [ha]
-  norm_num at hm ⊢
-  have _hmpos : 0 < (m : ℝ) := by exact_mod_cast (mem_Icc.mp hm).1
-  have _hhpos : 0 < (h : ℝ) := by positivity
-  push_cast
-  nlinarith
+  · norm_num
+  · have _hmpos : 0 < (m : ℝ) := by exact_mod_cast (mem_Icc.mp hm).1
+    have _hhpos : 0 < (h : ℝ) := by positivity
+    push_cast
+    nlinarith
 
 /-- For a real shift, absence of nonpositive actual exponents is preserved.  This is the cusp
 condition; unlike the preceding theorem it includes actual exponent zero. -/
@@ -504,11 +504,11 @@ theorem serreLaurentCoeff_eq_zero_of_actualExponent_nonpos (h : ℕ+) (k : ℤ) 
   apply sum_eq_zero
   intro m hm
   rw [ha]
-  norm_num at hm ⊢
-  have _hmpos : 0 < (m : ℝ) := by exact_mod_cast (mem_Icc.mp hm).1
-  have _hhpos : 0 < (h : ℝ) := by positivity
-  push_cast
-  nlinarith
+  · norm_num
+  · have _hmpos : 0 < (m : ℝ) := by exact_mod_cast (mem_Icc.mp hm).1
+    have _hhpos : 0 < (h : ℝ) := by positivity
+    push_cast
+    nlinarith
 
 /-- At actual exponent zero, the convolution only sees negative actual exponents.  Thus the zero
 coefficient is exactly the constant `E₂` contribution, and vanishes under the cusp condition. -/
