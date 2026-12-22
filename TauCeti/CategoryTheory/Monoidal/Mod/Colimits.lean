@@ -7,6 +7,9 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Mod
 public import Mathlib.CategoryTheory.Limits.Creates
+public import Mathlib.CategoryTheory.Monoidal.Opposite.Mon
+public import Mathlib.CategoryTheory.Limits.Shapes.Equalizers
+public import Mathlib.CategoryTheory.Adjunction.Limits
 
 /-!
 # Colimits of internal module objects
@@ -26,7 +29,7 @@ universe v₁ v₂ v₃ u₁ u₂ u₃
 
 namespace CategoryTheory.Mod
 
-open Limits MonoidalCategory MonObj MonoidalLeftAction
+open Limits MonoidalCategory CategoryTheory.MonObj MonoidalLeftAction
 open scoped MonoidalLeftAction
 
 variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
@@ -197,5 +200,46 @@ noncomputable instance hasColimitsOfSize [HasColimitsOfSize.{v₃, u₃} D]
     [PreservesColimitsOfSize.{v₃, u₃} (actionLeft D A)] :
     HasColimitsOfSize.{v₃, u₃} (Mod D A) :=
   hasColimits_of_hasColimits_createsColimits (forget A)
+
+end CategoryTheory.Mod
+
+/-! ## Coequalizers of native right modules
+
+Contributed by Jin-Cheng Guu (jcguu95@gmail.com), aided by Muse Spark, Codex, Claude.
+-/
+
+noncomputable section
+open CategoryTheory MonoidalCategory MonoidalOpposite Limits
+namespace CategoryTheory.Mod
+variable {C : Type*} [Category* C] [MonoidalCategory C]
+
+/-- The underlying ambient carrier creates coequalizers preserved by right multiplication. -/
+instance forgetRightCreatesCoequalizers (A : C) [MonObj A]
+    [PreservesColimitsOfShape WalkingParallelPair (tensorRight A)] :
+    CreatesColimitsOfShape WalkingParallelPair (Mod.forget (D := Cᴹᵒᵖ) (mop A) ⋙ unmopFunctor C) := by
+  let : PreservesColimitsOfShape WalkingParallelPair (unmopFunctor C) := by
+    change PreservesColimitsOfShape WalkingParallelPair (unmopEquiv C).functor
+    infer_instance
+  let : PreservesColimitsOfShape WalkingParallelPair (mopFunctor C) := by
+    change PreservesColimitsOfShape WalkingParallelPair (mopEquiv C).functor
+    infer_instance
+  let : PreservesColimitsOfShape WalkingParallelPair (tensorLeft (mop A)) :=
+    preservesColimitsOfShape_of_natIso (tensorLeftMopIso A).symm
+  let : PreservesColimitsOfShape WalkingParallelPair
+      (MonoidalLeftAction.actionLeft Cᴹᵒᵖ (mop A)) := by
+    change PreservesColimitsOfShape WalkingParallelPair (tensorLeft (mop A))
+    infer_instance
+  let : CreatesColimitsOfShape WalkingParallelPair (Mod.forget (D := Cᴹᵒᵖ) (mop A)) := inferInstance
+  let : CreatesColimitsOfShape WalkingParallelPair (unmopFunctor C) := by
+    change CreatesColimitsOfShape WalkingParallelPair (unmopEquiv C).functor
+    infer_instance
+  infer_instance
+
+/-- Native right modules inherit coequalizers from their ambient category. -/
+instance hasCoequalizersRight (A : C) [MonObj A] [HasCoequalizers C]
+    [PreservesColimitsOfShape WalkingParallelPair (tensorRight A)] :
+    HasCoequalizers (Mod Cᴹᵒᵖ (mop A)) :=
+  hasColimitsOfShape_of_hasColimitsOfShape_createsColimitsOfShape
+    (Mod.forget (D := Cᴹᵒᵖ) (mop A) ⋙ unmopFunctor C)
 
 end CategoryTheory.Mod
