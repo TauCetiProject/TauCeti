@@ -343,7 +343,8 @@ theorem prod_count_eq_sum_map {α ι : Type*} [MeasurableSpace α] [MeasurableSp
   rw [lintegral_tsum fun i ↦ ?_]
   · refine tsum_congr fun i ↦ ?_
     rw [← lintegral_indicator_one (measurable_prodMk_right hs)]
-    rfl
+    classical
+    simp only [Set.indicator_apply, Set.mem_preimage, Pi.one_apply]
   · exact (measurable_one.indicator (measurable_prodMk_right hs)).aemeasurable
 
 /-- The image of `μ` under the slice `x ↦ (x, i)` is dominated by `μ ⊗ count`. -/

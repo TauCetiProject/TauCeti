@@ -327,9 +327,9 @@ theorem schurMultiplierNorm_amplifySymbol (M : Lp 𝕜 ∞ (μ.prod ν)) :
         (amplifySymbol (Measure.count : Measure ι) (Measure.count : Measure ι) M) :
         SchattenClass 𝕜 2 (Lp 𝕜 2 (ν.prod (Measure.count : Measure ι)))
           (Lp 𝕜 2 (μ.prod (Measure.count : Measure ι))) →ₗ[𝕜] _) =
-      compCompₗ ((prodCountEquiv (p := 2) 𝕜 𝕜 μ ι ENNReal.ofNat_ne_top).symm :
+      compCompₗ ((prodCountEquiv (p := 2) 𝕜 𝕜 μ ι).symm :
           (PiLp 2 fun _ : ι ↦ Lp 𝕜 2 μ) →L[𝕜] Lp 𝕜 2 (μ.prod (Measure.count : Measure ι)))
-          (prodCountEquiv (p := 2) 𝕜 𝕜 ν ι ENNReal.ofNat_ne_top :
+          (prodCountEquiv (p := 2) 𝕜 𝕜 ν ι :
             Lp 𝕜 2 (ν.prod (Measure.count : Measure ι)) →L[𝕜] PiLp 2 fun _ : ι ↦ Lp 𝕜 2 ν) ∘ₗ
         amplify ι (schurMultiplierOperator M :
           SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ) →ₗ[𝕜] SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)) ∘ₗ
@@ -338,10 +338,10 @@ theorem schurMultiplierNorm_amplifySymbol (M : Lp 𝕜 ∞ (μ.prod ν)) :
     exact LinearMap.ext fun A ↦ (compCompₗ_symm_prodCountCompCompₗ μ ν ι _).symm
   rw [schurMultiplierNorm_def, hconj, prodCountCompCompₗ_def]
   simpa using schattenMapNorm_compCompₗ_comp_comp_compCompₗ (p := p)
-    (prodCountEquiv (p := 2) 𝕜 𝕜 μ ι ENNReal.ofNat_ne_top).symm
-    (prodCountEquiv (p := 2) 𝕜 𝕜 ν ι ENNReal.ofNat_ne_top).symm
-    (prodCountEquiv (p := 2) 𝕜 𝕜 μ ι ENNReal.ofNat_ne_top).symm
-    (prodCountEquiv (p := 2) 𝕜 𝕜 ν ι ENNReal.ofNat_ne_top).symm
+    (prodCountEquiv (p := 2) 𝕜 𝕜 μ ι).symm
+    (prodCountEquiv (p := 2) 𝕜 𝕜 ν ι).symm
+    (prodCountEquiv (p := 2) 𝕜 𝕜 μ ι).symm
+    (prodCountEquiv (p := 2) 𝕜 𝕜 ν ι).symm
     (amplify ι (schurMultiplierOperator M :
       SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ) →ₗ[𝕜] SchattenClass 𝕜 2 (Lp 𝕜 2 ν) (Lp 𝕜 2 μ)))
 

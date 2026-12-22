@@ -20,8 +20,11 @@ measure. The unitary `L²(μ ⊗ count) ≅ L²(μ)^ι`, `f ↦ (x ↦ f(x, i))�
 
 `Φ(A) = U_μ A U_ν⁻¹ : L²(ν)^ι → L²(μ)^ι`
 
-(`TauCeti.SchattenClass.prodCountCompCompₗ`), with inverse `B ↦ U_μ⁻¹ B U_ν`
-(`TauCeti.SchattenClass.compCompₗ_symm_prodCountCompCompₗ`).
+(`TauCeti.SchattenClass.prodCountCompCompₗ`,
+`TauCeti.SchattenClass.toContinuousLinearMap_prodCountCompCompₗ`), with inverse
+`B ↦ U_μ⁻¹ B U_ν` (`TauCeti.SchattenClass.compCompₗ_symm_prodCountCompCompₗ`,
+`TauCeti.SchattenClass.prodCountCompCompₗ_compCompₗ_symm`). It preserves every Schatten gauge
+(`TauCeti.SchattenClass.schattenGauge_prodCountCompCompₗ`).
 
 The `(i, j)` block of `Φ(A)` is the integral operator whose kernel is the `(i, j)` slice of the
 kernel of `A`: `k_{Φ(A)_{ij}}(x, y) = k_A((x, i), (y, j))` almost everywhere
@@ -50,7 +53,7 @@ namespace TauCeti
 namespace SchattenClass
 
 variable {α β 𝕜 : Type*} [RCLike 𝕜] {mα : MeasurableSpace α} {mβ : MeasurableSpace β}
-  (μ : Measure α) (ν : Measure β)
+  (μ : Measure α) (ν : Measure β) [SigmaFinite μ] [SigmaFinite ν]
   (ι : Type*) [Fintype ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
 
 /-- The unitary change of variables `A ↦ U_μ A U_ν⁻¹` from Hilbert–Schmidt operators
@@ -61,9 +64,9 @@ def prodCountCompCompₗ :
         (Lp 𝕜 2 (μ.prod (Measure.count : Measure ι))) →ₗ[𝕜]
       SchattenClass 𝕜 2 (PiLp 2 fun _ : ι ↦ Lp 𝕜 2 ν) (PiLp 2 fun _ : ι ↦ Lp 𝕜 2 μ) :=
   compCompₗ
-    (prodCountEquiv (p := 2) 𝕜 𝕜 μ ι ENNReal.ofNat_ne_top :
+    (prodCountEquiv (p := 2) 𝕜 𝕜 μ ι :
       Lp 𝕜 2 (μ.prod (Measure.count : Measure ι)) →L[𝕜] PiLp 2 fun _ : ι ↦ Lp 𝕜 2 μ)
-    ((prodCountEquiv (p := 2) 𝕜 𝕜 ν ι ENNReal.ofNat_ne_top).symm :
+    ((prodCountEquiv (p := 2) 𝕜 𝕜 ν ι).symm :
       (PiLp 2 fun _ : ι ↦ Lp 𝕜 2 ν) →L[𝕜] Lp 𝕜 2 (ν.prod (Measure.count : Measure ι)))
 
 theorem prodCountCompCompₗ_def :
@@ -71,25 +74,58 @@ theorem prodCountCompCompₗ_def :
       SchattenClass 𝕜 2 (Lp 𝕜 2 (ν.prod (Measure.count : Measure ι)))
         (Lp 𝕜 2 (μ.prod (Measure.count : Measure ι))) →ₗ[𝕜] _) =
       compCompₗ
-        (prodCountEquiv (p := 2) 𝕜 𝕜 μ ι ENNReal.ofNat_ne_top :
+        (prodCountEquiv (p := 2) 𝕜 𝕜 μ ι :
           Lp 𝕜 2 (μ.prod (Measure.count : Measure ι)) →L[𝕜] PiLp 2 fun _ : ι ↦ Lp 𝕜 2 μ)
-        ((prodCountEquiv (p := 2) 𝕜 𝕜 ν ι ENNReal.ofNat_ne_top).symm :
+        ((prodCountEquiv (p := 2) 𝕜 𝕜 ν ι).symm :
           (PiLp 2 fun _ : ι ↦ Lp 𝕜 2 ν) →L[𝕜] Lp 𝕜 2 (ν.prod (Measure.count : Measure ι))) :=
   (rfl)
 
+/-- The operator underlying `TauCeti.SchattenClass.prodCountCompCompₗ A` is `U_μ A U_ν⁻¹`. -/
+@[simp]
+theorem toContinuousLinearMap_prodCountCompCompₗ
+    (A : SchattenClass 𝕜 2 (Lp 𝕜 2 (ν.prod (Measure.count : Measure ι)))
+      (Lp 𝕜 2 (μ.prod (Measure.count : Measure ι)))) :
+    (prodCountCompCompₗ μ ν ι A).toContinuousLinearMap =
+      (prodCountEquiv (p := 2) 𝕜 𝕜 μ ι :
+          Lp 𝕜 2 (μ.prod (Measure.count : Measure ι)) →L[𝕜] PiLp 2 fun _ : ι ↦ Lp 𝕜 2 μ) ∘L
+        A.toContinuousLinearMap ∘L
+        ((prodCountEquiv (p := 2) 𝕜 𝕜 ν ι).symm :
+          (PiLp 2 fun _ : ι ↦ Lp 𝕜 2 ν) →L[𝕜] Lp 𝕜 2 (ν.prod (Measure.count : Measure ι))) :=
+  toContinuousLinearMap_compCompₗ _ _ A
+
 /-- The change of variables `B ↦ U_μ⁻¹ B U_ν` undoes `TauCeti.SchattenClass.prodCountCompCompₗ`. -/
+@[simp]
 theorem compCompₗ_symm_prodCountCompCompₗ
     (A : SchattenClass 𝕜 2 (Lp 𝕜 2 (ν.prod (Measure.count : Measure ι)))
       (Lp 𝕜 2 (μ.prod (Measure.count : Measure ι)))) :
     compCompₗ
-      ((prodCountEquiv (p := 2) 𝕜 𝕜 μ ι ENNReal.ofNat_ne_top).symm :
+      ((prodCountEquiv (p := 2) 𝕜 𝕜 μ ι).toContinuousLinearEquiv.symm :
         (PiLp 2 fun _ : ι ↦ Lp 𝕜 2 μ) →L[𝕜] Lp 𝕜 2 (μ.prod (Measure.count : Measure ι)))
-      (prodCountEquiv (p := 2) 𝕜 𝕜 ν ι ENNReal.ofNat_ne_top :
+      (prodCountEquiv (p := 2) 𝕜 𝕜 ν ι :
         Lp 𝕜 2 (ν.prod (Measure.count : Measure ι)) →L[𝕜] PiLp 2 fun _ : ι ↦ Lp 𝕜 2 ν)
       (prodCountCompCompₗ μ ν ι A) = A :=
   OperatorGauge.Carrier.ext <| by ext x; simp [prodCountCompCompₗ]
 
-variable {μ ν ι} [SigmaFinite μ] [SigmaFinite ν] [DecidableEq ι]
+/-- `TauCeti.SchattenClass.prodCountCompCompₗ` undoes the change of variables `B ↦ U_μ⁻¹ B U_ν`. -/
+@[simp]
+theorem prodCountCompCompₗ_compCompₗ_symm
+    (B : SchattenClass 𝕜 2 (PiLp 2 fun _ : ι ↦ Lp 𝕜 2 ν) (PiLp 2 fun _ : ι ↦ Lp 𝕜 2 μ)) :
+    prodCountCompCompₗ μ ν ι (compCompₗ
+      ((prodCountEquiv (p := 2) 𝕜 𝕜 μ ι).toContinuousLinearEquiv.symm :
+        (PiLp 2 fun _ : ι ↦ Lp 𝕜 2 μ) →L[𝕜] Lp 𝕜 2 (μ.prod (Measure.count : Measure ι)))
+      (prodCountEquiv (p := 2) 𝕜 𝕜 ν ι :
+        Lp 𝕜 2 (ν.prod (Measure.count : Measure ι)) →L[𝕜] PiLp 2 fun _ : ι ↦ Lp 𝕜 2 ν) B) = B :=
+  OperatorGauge.Carrier.ext <| by ext x; simp [prodCountCompCompₗ]
+
+/-- The unitary change of variables `A ↦ U_μ A U_ν⁻¹` preserves the Schatten gauge. -/
+theorem schattenGauge_prodCountCompCompₗ (p : ℝ≥0∞) [Fact (1 ≤ p)]
+    (A : SchattenClass 𝕜 2 (Lp 𝕜 2 (ν.prod (Measure.count : Measure ι)))
+      (Lp 𝕜 2 (μ.prod (Measure.count : Measure ι)))) :
+    schattenGauge p (prodCountCompCompₗ μ ν ι A).toContinuousLinearMap =
+      schattenGauge p A.toContinuousLinearMap := by
+  rw [toContinuousLinearMap_prodCountCompCompₗ, schattenGauge_linearIsometryEquiv_comp_comp_symm]
+
+variable {μ ν ι} [DecidableEq ι]
 
 /-- **The kernel of a block.** The `(i, j)` block of `U_μ A U_ν⁻¹` has kernel
 `(x, y) ↦ k_A((x, i), (y, j))`. -/
@@ -98,8 +134,8 @@ theorem kernel_block_prodCountCompCompₗ
       (Lp 𝕜 2 (μ.prod (Measure.count : Measure ι)))) (i j : ι) :
     kernel (block i j (prodCountCompCompₗ μ ν ι A)) =ᵐ[μ.prod ν]
       fun q ↦ kernel A ((q.1, i), (q.2, j)) := by
-  set Uμ := prodCountEquiv (p := 2) 𝕜 𝕜 μ ι ENNReal.ofNat_ne_top
-  set Uν := prodCountEquiv (p := 2) 𝕜 𝕜 ν ι ENNReal.ofNat_ne_top
+  set Uμ := prodCountEquiv (p := 2) 𝕜 𝕜 μ ι
+  set Uν := prodCountEquiv (p := 2) 𝕜 𝕜 ν ι
   have hle : (μ.prod ν).map (Prod.map (fun x ↦ (x, i)) fun y ↦ (y, j)) ≤
       (μ.prod (Measure.count : Measure ι)).prod (ν.prod (Measure.count : Measure ι)) := by
     rw [← Measure.map_prod_map μ ν measurable_prodMk_right measurable_prodMk_right]
@@ -112,7 +148,7 @@ theorem kernel_block_prodCountCompCompₗ
   refine kernel_ae_eq_of_isKernelOperatorL2 hmem <| isKernelOperatorL2_def.2 fun g ↦ ?_
   set h := Uν.symm (PiLp.single 2 j g)
   have hh : (h : β × ι → 𝕜) =ᵐ[ν.prod Measure.count] fun w ↦ if w.2 = j then g w.1 else 0 := by
-    refine (coeFn_prodCountEquiv_symm _ _).trans (ae_prod_count_iff.2 fun j' ↦ ?_)
+    refine (coeFn_prodCountEquiv_symm _).trans (ae_prod_count_iff.2 fun j' ↦ ?_)
     rcases eq_or_ne j' j with rfl | hj
     · simp
     · filter_upwards [Lp.coeFn_zero 𝕜 2 ν] with y hy
@@ -132,7 +168,7 @@ theorem kernel_block_prodCountCompCompₗ
       Uμ (A.toContinuousLinearMap h) i := by
     simp [prodCountCompCompₗ, ContinuousLinearMap.piLpEntry_apply, h, Uμ, Uν]
   rw [hblock]
-  filter_upwards [coeFn_prodCountEquiv_apply (𝕜 := 𝕜) _ (A.toContinuousLinearMap h) i,
+  filter_upwards [coeFn_prodCountEquiv_apply (𝕜 := 𝕜) (A.toContinuousLinearMap h) i,
     (quasiMeasurePreserving_prodMk_right_count μ i).ae_eq_comp
       (isKernelOperatorL2_def.1 (isKernelOperatorL2_kernel A) h)]
     with x h₁ h₂
