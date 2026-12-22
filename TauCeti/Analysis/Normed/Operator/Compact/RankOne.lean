@@ -27,8 +27,8 @@ dense in `K(H)` (`HilbertBasis.dense_span_compactRankOne`): a closed subspace of
 containing them contains every compact operator
 (`TauCeti.mem_of_isCompactOperator_of_forall_rankOne_basis_mem`). The projections of rank one in
 `K(H)` are the operators `x ⊗ x*` for the unit vectors `x` (`TauCeti.exists_eq_compactRankOne`,
-`TauCeti.isStarProjection_compactRankOne`, `TauCeti.finrank_range_compactRankOne`), and `x ⊗ x*`
-depends continuously on `x` (`TauCeti.continuous_compactRankOne_self`).
+`TauCeti.isStarProjection_compactRankOne_self`, `TauCeti.finrank_range_compactRankOne_self`), and
+`x ⊗ x*` depends continuously on `x` (`TauCeti.continuous_compactRankOne_self`).
 -/
 
 public section
@@ -103,19 +103,20 @@ theorem exists_eq_compactRankOne {p : compactOperatorIdeal ℂ H} (hp : IsStarPr
   exact ⟨x, hx, Subtype.ext h⟩
 
 /-- Every unit vector defines a projection `x ⊗ x*` in the algebra of compact operators. -/
-theorem isStarProjection_compactRankOne {x : H} (hx : ‖x‖ = 1) :
+theorem isStarProjection_compactRankOne_self {x : H} (hx : ‖x‖ = 1) :
     IsStarProjection (compactRankOne x x) :=
   (Orthonormal.isMatrixUnitFamily_compactRankOne (v := fun _ : Unit ↦ x)
     (orthonormal_subsingleton_iff.2 fun _ ↦ hx)).isStarProjection ()
 
 /-- The sum of the rank-one projections of two orthogonal unit vectors is a projection. -/
-theorem isStarProjection_compactRankOne_add {x y : H} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
+theorem isStarProjection_compactRankOne_self_add {x y : H} (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
     (hxy : inner ℂ x y = 0) :
     IsStarProjection (compactRankOne x x + compactRankOne y y) :=
-  (isStarProjection_compactRankOne hx).add (isStarProjection_compactRankOne hy) (by simp [hxy])
+  (isStarProjection_compactRankOne_self hx).add (isStarProjection_compactRankOne_self hy)
+    (by simp [hxy])
 
 /-- The rank-one operators of a unit vector have one-dimensional range. -/
-theorem finrank_range_compactRankOne {x : H} (hx : ‖x‖ = 1) :
+theorem finrank_range_compactRankOne_self {x : H} (hx : ‖x‖ = 1) :
     Module.finrank ℂ (compactRankOne x x : H →L[ℂ] H).range = 1 :=
   (ContinuousLinearMap.isStarProjection_and_finrank_range_eq_one_iff.2 ⟨x, hx, rfl⟩).2
 

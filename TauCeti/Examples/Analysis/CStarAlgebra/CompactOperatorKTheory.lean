@@ -25,35 +25,37 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteS
 
 /-- The homomorphism on `K₀` induced by the corner embedding of a projection of rank two is twice
 the one of a projection of rank one. -/
-theorem map_smulProjection_compactRankOne_add (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
+theorem map_smulProjection_compactRankOne_self_add (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
     (hxy : inner ℂ x y = 0) :
-    UnitizationKZero.map (smulProjection ℂ (isStarProjection_compactRankOne_add hx hy hxy)) =
-      2 • UnitizationKZero.map (smulProjection ℂ (isStarProjection_compactRankOne hx)) := by
+    UnitizationKZero.map (smulProjection ℂ (isStarProjection_compactRankOne_self_add hx hy hxy)) =
+      2 • UnitizationKZero.map (smulProjection ℂ (isStarProjection_compactRankOne_self hx)) := by
   rw [UnitizationKZero.map_eq_add_of_orthogonal
-    (φ := smulProjection ℂ (isStarProjection_compactRankOne hx))
-    (ψ := smulProjection ℂ (isStarProjection_compactRankOne hy)) (by simp)
+    (φ := smulProjection ℂ (isStarProjection_compactRankOne_self hx))
+    (ψ := smulProjection ℂ (isStarProjection_compactRankOne_self hy)) (by simp)
     (by simp [smul_mul_smul_comm, hxy]), two_nsmul,
-    UnitizationKZero.map_smulProjection_compact_eq (isStarProjection_compactRankOne hy)
-      (isStarProjection_compactRankOne hx) (finrank_range_compactRankOne hy)
-      (finrank_range_compactRankOne hx)]
+    UnitizationKZero.map_smulProjection_compact_eq (isStarProjection_compactRankOne_self hy)
+      (isStarProjection_compactRankOne_self hx) (finrank_range_compactRankOne_self hy)
+      (finrank_range_compactRankOne_self hx)]
 
 /-- The class of a projection of rank two is twice the class of a projection of rank one. -/
-theorem projectionClass_compactRankOne_add (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
+theorem projectionClass_compactRankOne_self_add (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
     (hxy : inner ℂ x y = 0) :
-    UnitizationKZero.projectionClass (isStarProjection_compactRankOne_add hx hy hxy) =
-      2 • UnitizationKZero.projectionClass (isStarProjection_compactRankOne hx) := by
-  rw [← UnitizationKZero.map_smulProjection_one, map_smulProjection_compactRankOne_add hx hy hxy,
-    _root_.smul_apply, UnitizationKZero.map_smulProjection_one]
+    UnitizationKZero.projectionClass (isStarProjection_compactRankOne_self_add hx hy hxy) =
+      2 • UnitizationKZero.projectionClass (isStarProjection_compactRankOne_self hx) := by
+  rw [← UnitizationKZero.map_smulProjection_one,
+    map_smulProjection_compactRankOne_self_add hx hy hxy, _root_.smul_apply,
+    UnitizationKZero.map_smulProjection_one]
 
 /-- The corner embedding of a projection of rank two does not induce a surjection on `K₀`. -/
-theorem not_surjective_map_smulProjection_compactRankOne_add (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
+theorem not_surjective_map_smulProjection_compactRankOne_self_add (hx : ‖x‖ = 1) (hy : ‖y‖ = 1)
     (hxy : inner ℂ x y = 0) :
     ¬ Function.Surjective (UnitizationKZero.map
-      (smulProjection ℂ (isStarProjection_compactRankOne_add hx hy hxy))) := by
+      (smulProjection ℂ (isStarProjection_compactRankOne_self_add hx hy hxy))) := by
   intro h
-  let e := compactKZeroEquiv (isStarProjection_compactRankOne hx) (finrank_range_compactRankOne hx)
+  let e := compactKZeroEquiv (isStarProjection_compactRankOne_self hx)
+    (finrank_range_compactRankOne_self hx)
   obtain ⟨z, hz⟩ := h (e 1)
-  rw [map_smulProjection_compactRankOne_add hx hy hxy, _root_.smul_apply,
+  rw [map_smulProjection_compactRankOne_self_add hx hy hxy, _root_.smul_apply,
     ← AddEquiv.symm_apply_eq, map_nsmul] at hz
   rw [nsmul_eq_mul] at hz
   push_cast at hz
