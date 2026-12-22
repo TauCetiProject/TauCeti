@@ -168,10 +168,12 @@ noncomputable def stalkPathLinearEquiv (γ : EtalePath x y)
   __ := pathEquiv γ F
   map_add' a b := by
     obtain ⟨X, p, s, t, rfl, rfl⟩ := exists_module_germ_eq₂ F a b
+    -- The underlying function is `pathEquiv γ F`.
     change pathEquiv γ F _ = pathEquiv γ F _ + pathEquiv γ F _
     simp only [← map_add, pathEquiv_germ]
   map_smul' r a := by
     obtain ⟨X, p, s, rfl⟩ := exists_module_germ_eq F a
+    -- The underlying function is `pathEquiv γ F`.
     change pathEquiv γ F _ = r • pathEquiv γ F _
     simp only [← map_smul, pathEquiv_germ]
 
@@ -211,6 +213,7 @@ theorem stalkPathLinearEquiv_refl (F : FiniteLocallyConstantModuleSheaf S Λ) :
   exact stalkPathLinearEquiv_germ _ F p s
 
 /-- Transport along a composite path is the composite of the transports. -/
+@[simp]
 theorem stalkPathLinearEquiv_trans {Ω'' : Type u} [Field Ω''] [IsSepClosed Ω'']
     {z : Spec (.of Ω'') ⟶ S} (γ : EtalePath x y) (δ : EtalePath y z)
     (F : FiniteLocallyConstantModuleSheaf S Λ) :
@@ -232,7 +235,7 @@ noncomputable def monodromyRepresentation (F : FiniteLocallyConstantModuleSheaf 
   toFun σ := (stalkPathLinearEquiv σ.asIso F).toLinearMap
   map_one' := LinearMap.ext fun a ↦ by simp [Aut.one_asIso]
   map_mul' σ τ := LinearMap.ext fun a ↦ by
-    simp [Aut.mul_asIso, stalkPathLinearEquiv_trans]
+    simp [Aut.mul_asIso]
 
 /-- The monodromy representation is transport of stalks along loops. -/
 theorem monodromyRepresentation_apply (F : FiniteLocallyConstantModuleSheaf S Λ)
@@ -421,6 +424,8 @@ instance full_lisseMonodromy : (lisseMonodromy (S := S) Λ x).Full where
           exact ConcreteCategory.congr_hom (ψ.hom.hom.naturality g) s }⟩
     have hφ : (forgetModule S Λ).map φ = ψ := by
       ext : 4
+      -- Each component of `φ` is the component `ψ.hom.hom.app` of `ψ`, repackaged as a linear map
+      -- by `IsLinearMap.mk'` and `ModuleCat.ofHom`, which the forgetful functor strips off again.
       rfl
     refine ⟨φ, ?_⟩
     ext a

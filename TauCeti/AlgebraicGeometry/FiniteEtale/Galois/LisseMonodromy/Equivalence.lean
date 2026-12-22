@@ -472,7 +472,7 @@ variable (Λ x) in
 connected scheme `S` with a geometric point `x`, the stalk at `x` with its monodromy action is an
 equivalence from étale sheaves of `Λ`-modules on `S` which are locally constant with finite values
 to finite `Λ`-modules with a continuous linear action of the étale fundamental group at `x`. -/
-@[expose] public noncomputable def lisseMonodromyEquivalence :
+public noncomputable def lisseMonodromyEquivalence :
     FiniteLocallyConstantModuleSheaf S Λ ≌ FiniteSmoothRep.{u} Λ (EtaleFundamentalGroup x) :=
   (lisseMonodromy Λ x).asEquivalence
 
@@ -487,7 +487,7 @@ variable (Λ x) in
 connected scheme `S` with a geometric point `x`, the stalk at `x` with its monodromy action is an
 equivalence from finite lisse étale sheaves of `Λ`-modules on `S` to finite `Λ`-modules with a
 continuous linear action of the étale fundamental group at `x`. -/
-@[expose] public noncomputable def finiteLisseMonodromyEquivalence [Finite Λ] :
+public noncomputable def finiteLisseMonodromyEquivalence [Finite Λ] :
     ObjectProperty.FullSubcategory (fun F : Sheaf (Scheme.smallEtaleTopology S) (ModuleCat.{u} Λ) ↦
       F.IsFiniteLisse) ≌ FiniteSmoothRep.{u} Λ (EtaleFundamentalGroup x) :=
   (ObjectProperty.fullSubcategoryCongr (funext fun _ ↦
@@ -503,5 +503,19 @@ public theorem finiteLisseMonodromyEquivalence_functor_obj [Finite Λ]
     (finiteLisseMonodromyEquivalence Λ x).functor.obj F = (lisseMonodromy Λ x).obj
       ⟨F.obj, Sheaf.isLocallyConstantIn_finite_iff_isFiniteLisse.2 F.property⟩ :=
   (rfl)
+
+/-- `finiteLisseMonodromyEquivalence` sends a morphism of finite lisse sheaves to the induced map of
+stalks with their monodromy representations. -/
+public theorem finiteLisseMonodromyEquivalence_functor_map [Finite Λ]
+    {F G : ObjectProperty.FullSubcategory (fun F : Sheaf (Scheme.smallEtaleTopology S)
+      (ModuleCat.{u} Λ) ↦ F.IsFiniteLisse)} (f : F ⟶ G) :
+    (finiteLisseMonodromyEquivalence Λ x).functor.map f =
+      eqToHom (finiteLisseMonodromyEquivalence_functor_obj F) ≫
+        (lisseMonodromy Λ x).map (ObjectProperty.homMk f.hom) ≫
+          eqToHom (finiteLisseMonodromyEquivalence_functor_obj G).symm := by
+  simp only [finiteLisseMonodromyEquivalence, lisseMonodromyEquivalence, Equivalence.trans_functor,
+    Functor.comp_map, Functor.asEquivalence_functor]
+  -- Both functors send `F` to the same object, so the remaining `eqToHom` is the identity.
+  exact (Category.id_comp _).symm
 
 end TauCeti.FiniteEtaleScheme
