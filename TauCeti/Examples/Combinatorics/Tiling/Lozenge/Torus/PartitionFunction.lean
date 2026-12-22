@@ -44,8 +44,8 @@ partition function computed directly in `torusPartitionFunction_one_one`. -/
 example (w₁ w₂ w₃ : ℝ) :
     (∑ a, ∑ b, torusDetSign 1 1 a b *
       (twistedKasteleyn 1 1 (typeWeight w₁ w₂ w₃) a b).det) / 2 = w₁ + w₂ + w₃ := by
-  simp +decide only [det_twistedKasteleyn_one_one, torusDetSign_def, Fin.sum_univ_two, ite_true,
-    ite_false]
+  simp +decide only [det_twistedKasteleyn_one_one, torusDetSign_of_modEq,
+    torusDetSign_of_not_modEq, Fin.sum_univ_two]
   norm_num
   ring
 
@@ -54,8 +54,8 @@ the signs of the `2 × 2` torus is `w₃ − w₁ − w₂`. -/
 example (w₁ w₂ w₃ : ℝ) :
     (∑ a, ∑ b, torusDetSign 2 2 a b *
       (twistedKasteleyn 1 1 (typeWeight w₁ w₂ w₃) a b).det) / 2 = w₃ - w₁ - w₂ := by
-  simp +decide only [det_twistedKasteleyn_one_one, torusDetSign_def, Fin.sum_univ_two, ite_true,
-    ite_false]
+  simp +decide only [det_twistedKasteleyn_one_one, torusDetSign_of_modEq,
+    torusDetSign_of_not_modEq, Fin.sum_univ_two]
   norm_num
   ring
 
@@ -66,9 +66,9 @@ counted directly in `ncard_setOf_isTorusTiling_two_two`. -/
 example : (∑ a, ∑ b, torusDetSign 2 2 a b * (twistedKasteleyn 2 2 (fun _ => 1) a b).det) / 2 =
     ({M : Set TriEdge | IsTorusTiling 2 2 M}.ncard : ℝ) := by
   rw [ncard_setOf_isTorusTiling_two_two]
-  obtain ⟨h₁₀, h₀₁, h₁₁⟩ := det_twistedKasteleyn_two_two_eq_five
-  simp +decide only [Fin.sum_univ_two, det_twistedKasteleyn_two_two_zero_zero, h₁₀, h₀₁, h₁₁,
-    torusDetSign_def, ite_true, ite_false]
+  simp +decide only [Fin.sum_univ_two, det_twistedKasteleyn_two_two_zero_zero,
+    det_twistedKasteleyn_two_two_one_zero, det_twistedKasteleyn_two_two_zero_one,
+    det_twistedKasteleyn_two_two_one_one, torusDetSign_of_modEq, torusDetSign_of_not_modEq]
   norm_num
 
 /-! ### A signed weight on the `1 × 2` torus -/
@@ -93,8 +93,8 @@ theorem det_twistedKasteleyn_signedWeight (a b : Fin 2) :
 /-- The formula gives `1` for the signed weight. -/
 example : (∑ a, ∑ b, torusDetSign 1 2 a b * (twistedKasteleyn 1 2 signedWeight a b).det) / 2 =
     1 := by
-  simp +decide only [det_twistedKasteleyn_signedWeight, torusDetSign_def, Fin.sum_univ_two,
-    ite_true, ite_false]
+  simp +decide only [det_twistedKasteleyn_signedWeight, torusDetSign_of_modEq,
+    torusDetSign_of_not_modEq, Fin.sum_univ_two]
   norm_num
 
 /-- The sum over the direction choices of the `1 × 2` torus of the products of the signs of the

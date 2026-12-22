@@ -38,13 +38,11 @@ functions of the torus Boltzmann measure.
 
 * `TauCeti.IsTorusTiling.sum_torusDetSign_mul_torusTilingSign`: for every torus tiling the four
   signs weighted by `ε_{ab}` sum to `2`.
-* `TauCeti.torus_partitionFunction_eq`: **the torus partition function** is half the sum of the
-  four determinants weighted by `ε_{ab}`.
+* `TauCeti.torusPartitionFunction_eq_sum_torusDetSign_mul_det`: **the torus partition function** is
+  half the sum of the four determinants weighted by `ε_{ab}`.
 * `TauCeti.abs_det_twistedKasteleyn_le`: `|det K_{ab}| ≤ Z` for nonnegative weights.
 * `TauCeti.sum_torusDetSign_mul_det_div_eq_one`, `TauCeti.abs_torusDetSign_mul_det_div_le`: the
   coefficients `ε_{ab} det K_{ab} / (2Z)` sum to `1` and are at most `1/2` in absolute value.
-* `TauCeti.torusPartitionFunction_eq_sum_choice`: the torus partition function as a sum over the
-  choices of a direction at every white face of the fundamental domain.
 
 ## References
 
@@ -73,6 +71,27 @@ theorem torusDetSign_def (a b : Fin 2) : torusDetSign n₁ n₂ a b =
     if (a : ℕ) ≡ n₁ [MOD 2] ∧ (b : ℕ) ≡ n₂ [MOD 2] then -1 else 1 :=
   (rfl)
 
+/-- `ε_{ab} = −1` if `a ≡ n₁` and `b ≡ n₂` modulo `2`. -/
+theorem torusDetSign_of_modEq {a b : Fin 2} (ha : (a : ℕ) ≡ n₁ [MOD 2])
+    (hb : (b : ℕ) ≡ n₂ [MOD 2]) : torusDetSign n₁ n₂ a b = -1 :=
+  (torusDetSign_def a b).trans (ite_eq_left ⟨ha, hb⟩)
+
+/-- `ε_{ab} = 1` unless `a ≡ n₁` and `b ≡ n₂` modulo `2`. -/
+theorem torusDetSign_of_not_modEq {a b : Fin 2}
+    (h : ¬((a : ℕ) ≡ n₁ [MOD 2] ∧ (b : ℕ) ≡ n₂ [MOD 2])) : torusDetSign n₁ n₂ a b = 1 :=
+  (torusDetSign_def a b).trans (ite_eq_right h)
+
+theorem torusDetSign_eq_neg_one_iff {a b : Fin 2} :
+    torusDetSign n₁ n₂ a b = -1 ↔ (a : ℕ) ≡ n₁ [MOD 2] ∧ (b : ℕ) ≡ n₂ [MOD 2] := by
+  refine ⟨fun h => ?_, fun h => torusDetSign_of_modEq h.1 h.2⟩
+  by_contra h'
+  norm_num [torusDetSign_of_not_modEq h'] at h
+
+theorem torusDetSign_eq_one_iff {a b : Fin 2} :
+    torusDetSign n₁ n₂ a b = 1 ↔ ¬((a : ℕ) ≡ n₁ [MOD 2] ∧ (b : ℕ) ≡ n₂ [MOD 2]) := by
+  refine ⟨fun h h' => ?_, torusDetSign_of_not_modEq⟩
+  norm_num [torusDetSign_of_modEq h'.1 h'.2] at h
+
 /-- `ε_{ab}` as a power of `−1`. -/
 theorem torusDetSign_eq_neg_one_pow (a b : Fin 2) :
     torusDetSign n₁ n₂ a b = (-1) ^ ((n₁ + 1 + (a : ℕ)) * (n₂ + 1 + (b : ℕ))) := by
@@ -86,6 +105,10 @@ theorem torusDetSign_eq_neg_one_pow (a b : Fin 2) :
 
 @[simp] theorem abs_torusDetSign (a b : Fin 2) : |torusDetSign n₁ n₂ a b| = 1 := by
   rw [torusDetSign_eq_neg_one_pow, abs_neg_one_pow]
+
+@[simp] theorem torusDetSign_mul_self (a b : Fin 2) :
+    torusDetSign n₁ n₂ a b * torusDetSign n₁ n₂ a b = 1 := by
+  rw [← abs_mul_abs_self, abs_torusDetSign, one_mul]
 
 /-- As `(a, b)` runs over `{0, 1}²`, the parities of `(x + a, y + b)` run over all four pairs, and
 `(−1)^{(x + a)(y + b)}` is `−1` for the odd-odd pair only. -/
@@ -117,7 +140,7 @@ variable {w : TriEdge → ℝ}
 /-- **The torus partition function.** For every `L`-periodic weight `w`, of any signs,
 `Z = (ε₀₀ det K₀₀ + ε₀₁ det K₀₁ + ε₁₀ det K₁₀ + ε₁₁ det K₁₁) / 2`, where `ε_{ab} = −1` exactly when
 `(a, b) ≡ (n₁, n₂)` modulo `2` and `ε_{ab} = 1` otherwise. -/
-theorem torus_partitionFunction_eq
+theorem torusPartitionFunction_eq_sum_torusDetSign_mul_det
     (hw : ∀ (m₁ m₂ : ℤ) (e : TriEdge), w ((m₁ * n₁, m₂ * n₂) +ᵥ e) = w e) :
     torusPartitionFunction n₁ n₂ w =
       (∑ a, ∑ b, torusDetSign n₁ n₂ a b * (twistedKasteleyn n₁ n₂ w a b).det) / 2 := by
@@ -139,10 +162,7 @@ theorem abs_det_twistedKasteleyn_le
   rw [torusPartitionFunction_eq_sum (NeZero.pos n₁) (NeZero.pos n₂),
     det_twistedKasteleyn_eq_sum_of_periodic hw]
   refine (Finset.abs_sum_le_sum_abs _ _).trans_eq (Finset.sum_congr rfl fun M hM => ?_)
-  have hs : |torusTilingSign n₁ n₂ a b M| = 1 := by
-    rcases torusTilingSign_eq_one_or_neg_one a b ((Set.Finite.mem_toFinset _).1 hM) with h | h <;>
-      simp [h]
-  rw [abs_mul, hs, one_mul, abs_of_nonneg (Finset.prod_nonneg fun e _ => hw₀ e)]
+  rw [abs_mul, ((Set.Finite.mem_toFinset _).1 hM).abs_torusTilingSign, one_mul, abs_of_nonneg (Finset.prod_nonneg fun e _ => hw₀ e)]
 
 /-- **The coefficients `ε_{ab} det K_{ab} / (2Z)` sum to `1`** when the partition function `Z` of
 the `L`-periodic weight does not vanish. -/
@@ -152,7 +172,8 @@ theorem sum_torusDetSign_mul_det_div_eq_one
     ∑ a, ∑ b, torusDetSign n₁ n₂ a b * (twistedKasteleyn n₁ n₂ w a b).det /
       (2 * torusPartitionFunction n₁ n₂ w) = 1 := by
   simp_rw [← Finset.sum_div]
-  rw [div_eq_one_iff_eq (mul_ne_zero two_ne_zero hZ), torus_partitionFunction_eq hw]
+  rw [div_eq_one_iff_eq (mul_ne_zero two_ne_zero hZ),
+    torusPartitionFunction_eq_sum_torusDetSign_mul_det hw]
   ring
 
 /-- **The coefficients `ε_{ab} det K_{ab} / (2Z)` are at most `1/2` in absolute value** for a
@@ -166,26 +187,5 @@ theorem abs_torusDetSign_mul_det_div_le
   have hZ := (abs_nonneg _).trans h
   rw [abs_div, abs_mul, abs_torusDetSign, one_mul, abs_of_nonneg (mul_nonneg zero_le_two hZ)]
   exact div_le_of_le_mul₀ (mul_nonneg zero_le_two hZ) one_half_pos.le (by linarith)
-
-/-- **The partition function as a sum over direction choices.** For an `L`-periodic weight, the
-torus partition function is the sum, over the choices `f` of a direction at every white face of the
-fundamental domain for which `u ↦ torusColumn u (f u)` is bijective, of the product of the weights
-of the chosen edges. -/
-theorem torusPartitionFunction_eq_sum_choice
-    (hw : ∀ (m₁ m₂ : ℤ) (e : TriEdge), w ((m₁ * n₁, m₂ * n₂) +ᵥ e) = w e)
-    [DecidablePred fun f : Fin n₁ × Fin n₂ → Fin 3 =>
-      Function.Bijective fun u => torusColumn u (f u)] :
-    torusPartitionFunction n₁ n₂ w =
-      ∑ f : Fin n₁ × Fin n₂ → Fin 3 with Function.Bijective fun u => torusColumn u (f u),
-        ∏ u, w ((⟨torusPoint u, true⟩ : TriFace).edge (f u)) := by
-  classical
-  rw [torusPartitionFunction_eq_sum (NeZero.pos n₁) (NeZero.pos n₂)]
-  refine Finset.sum_nbij' (torusChoice n₁ n₂) (choiceEdges n₁ n₂) (fun M hM => ?_)
-    (fun f hf => ?_) (fun M hM => ?_) (fun f _ => torusChoice_choiceEdges f) (fun M hM => ?_)
-  · exact Finset.mem_filter.2 ⟨Finset.mem_univ _,
-      ((Set.Finite.mem_toFinset _).1 hM).bijective_torusColumn_torusChoice⟩
-  · simpa [isTorusTiling_choiceEdges_iff] using hf
-  · exact ((Set.Finite.mem_toFinset _).1 hM).choiceEdges_torusChoice
-  · exact (prod_edge_torusChoice_eq_prod ((Set.Finite.mem_toFinset _).1 hM) hw).symm
 
 end TauCeti
