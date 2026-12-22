@@ -102,8 +102,8 @@ theorem mem_cartanP_differential_generalLinear_iff
     refine eq_of_forall_exp_smul_eq fun t ↦ ?_
     rw [FiniteCartanMatrixModel.exp_smul_lieHom, FiniteCartanMatrixModel.val_generalLinear_π,
       lieExp_eq_expUnit, expUnit_coe, map_smul]
-  refine (mem_cartanP_differential_ofModel_iff _).trans ?_
-  rw [← Matrix.isHermitian_iff_isSymm, ← Matrix.isHermitian_iff_isSelfAdjoint]
+  rw [mem_cartanP_differential_iff_isSelfAdjoint, generalLinear, ofModel_model,
+    ← Matrix.isHermitian_iff_isSymm, ← Matrix.isHermitian_iff_isSelfAdjoint]
   exact iff_of_eq (congrArg Matrix.IsHermitian h)
 
 end GeneralLinear

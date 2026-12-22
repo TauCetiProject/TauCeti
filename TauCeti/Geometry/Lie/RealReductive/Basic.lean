@@ -272,13 +272,6 @@ theorem isCompl_lieSubalgebraOfSubgroup_fixedSubgroup_cartanP [T2Space G]
   exact D.differential.isCompl_fixedSubalgebra_cartanP two_ne_zero.isUnit
     D.isReductiveCartanInvolution_differential.involutive
 
-/-- For the datum of a model, `X` is in `𝔭 = ker (dθ + 1)` exactly when the matrix `dπ X` is
-symmetric. -/
-theorem mem_cartanP_differential_ofModel_iff [IsTopologicalGroup G]
-    (M : FiniteCartanMatrixModel G) {X : LeftInvariantDerivation I G} :
-    X ∈ (ofModel I M).differential.cartanP ↔ IsSelfAdjoint (M.lieHom I X) :=
-  (ofModel I M).mem_cartanP_differential_iff_isSelfAdjoint
-
 end CartanInvolution
 
 /-- **A Lie group is real reductive exactly when it has a global matrix-cover model.** In

@@ -108,9 +108,8 @@ private theorem lieHom_cartanHomeomorph_symm_snd (g : G) :
       rw [← map_mul, ← cartanHomeomorph_apply, Homeomorph.apply_symm_apply]
     refine Units.ext ?_
     rw [Matrix.GeneralLinearGroup.val_cartanHomeomorph_apply, D.model.exp_lieHom,
-      FiniteCartanMatrixModel.toGL_apply, hmul]
-    -- the unitary coordinate has the matrix of `π k`, by definition of `unitarySubgroupUnitsEquiv`
-    rfl
+      FiniteCartanMatrixModel.toGL_apply, hmul, Subgroup.coe_mul, Units.val_mul,
+      unitarySubgroupUnitsEquiv_apply_coe]
   rw [hg, Homeomorph.symm_apply_apply]
 
 /-- The `K`-coordinate of `g` is `g * (exp X)⁻¹`, for `X` the `𝔭`-coordinate. -/
