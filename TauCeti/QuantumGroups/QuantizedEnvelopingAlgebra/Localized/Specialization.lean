@@ -7,7 +7,8 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Localized.Triangular
 
-import TauCeti.QuantumGroups.HalfAlgebra.Serre.Integral.Comparison
+import TauCeti.RingTheory.TensorProduct.AlgEquiv
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Specialization of the localized integral form
@@ -100,13 +101,12 @@ private theorem lift_eq_zero_of_mem_halfRadical {A : Type*} [Ring A] [Algebra �
     (hφ : ∀ i, φ (halfGenerator χ₀ h₀ i) = x i) {r : FreeAlgebra L ι}
     (hr : r ∈ halfRadical (cartanBraiding D q)) : FreeAlgebra.lift L x r = 0 := by
   let g : Half (cartanBraiding D q) (cartanBraiding_symm D q) →ₐ[L] A :=
-    (AlgHom.liftEquiv 𝓡 L _ _ (φ.comp (halfIntegralFormEquiv D).symm.toAlgHom)).comp
-      (halfIntegralFormBaseChangeEquiv D).symm.toAlgHom
+    (AlgHom.liftEquiv 𝓡 L _ _ φ).comp (isBaseChange_halfSpecialize D L).algEquiv.symm.toAlgHom
   have hg : g.comp (halfMk _ (cartanBraiding_symm D q)) = FreeAlgebra.lift L x := by
     refine FreeAlgebra.hom_ext (funext fun i => ?_)
-    have hi : (halfIntegralFormEquiv D).symm (halfIntegralGenerator D i) =
-        halfGenerator χ₀ h₀ i :=
-      (halfIntegralFormEquiv D).symm_apply_eq.2 (halfIntegralFormEquiv_generator D i).symm
+    have hi : (isBaseChange_halfSpecialize D L).algEquiv.symm
+        (halfGenerator _ (cartanBraiding_symm D q) i) = 1 ⊗ₜ halfGenerator χ₀ h₀ i := by
+      rw [← halfSpecialize_generator D L i, IsBaseChange.algEquiv_symm_apply]
     simp [g, hi, hφ]
   rw [← hg, AlgHom.comp_apply, (halfMk_eq_zero_iff _ _ r).2 hr, map_zero]
 
@@ -205,15 +205,11 @@ private theorem lift_localizedTriangularMap (t : H₀ ⊗[𝓡] (AddMonoidAlgebr
     simp [hK, lift_localizedPositiveHalf, lift_localizedNegativeHalf, lift_localizedTorusAlgHom]
   exact DFunLike.congr_fun h t
 
-private theorem lift_tensorTuple_bijective : Function.Bijective (lift (tensorTuple D K L)) := by
-  let e₁ := (isBaseChange_localizedTriangularMap D L).equiv
-  let e₂ := (localizedTriangularEquiv D K).baseChange 𝓡 L _ _
-  have h : (lift (tensorTuple D K L)).toLinearMap = (e₁.symm.trans e₂).toLinearMap := by
-    refine (isBaseChange_localizedTriangularMap D L).algHom_ext _ _ fun t => ?_
-    simp [e₁, e₂, lift_localizedTriangularMap, IsBaseChange.equiv_symm_apply]
-  have h' : ⇑(lift (tensorTuple D K L)) = e₁.symm.trans e₂ := congrArg DFunLike.coe h
-  rw [h']
-  exact (e₁.symm.trans e₂).bijective
+private theorem lift_tensorTuple_bijective : Function.Bijective (lift (tensorTuple D K L)) :=
+  ((isBaseChange_localizedTriangularMap D L).bijective_iff_of_comp_eq
+    (g := TensorProduct.mk 𝓡 L _ 1 ∘ₗ (localizedTriangularEquiv D K).toLinearMap)
+    (lift (tensorTuple D K L)).toLinearMap (lift_localizedTriangularMap D K L)).2
+      ((TensorProduct.isBaseChange 𝓡 _ L).comp_equiv (localizedTriangularEquiv D K) _)
 
 /-- **Specialization of the localized integral form.** Let `K` be a field containing the localized
 coefficient ring `R`. For every field `L` under `R`, the scalar extension `L ⊗_R U_R` is the

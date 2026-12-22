@@ -11,8 +11,10 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Localized.Halves
 import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.TensorProduct.MonoidAlgebra
 import Mathlib.Tactic.NoncommRing
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import TauCeti.Algebra.Algebra.Subalgebra.MulAdjoin
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # The localized integral form and its triangular decomposition
@@ -128,15 +130,12 @@ theorem localizedTorusAlgHom_single (y : Y) (r : 𝓡) :
 /-- `U_R⁰` is the image of `R[Y]`. -/
 theorem range_localizedTorusAlgHom :
     (localizedTorusAlgHom D K).range = localizedTorus D K := by
-  refine le_antisymm ?_ ?_
-  · rintro _ ⟨a, rfl⟩
-    induction a using AddMonoidAlgebra.induction_linear with
-    | zero => simp
-    | add a b ha hb => simpa using add_mem ha hb
-    | single y r => simpa using Subalgebra.smul_mem _ (k_mem_localizedTorus D K y) r
-  · rw [localizedTorus_def, Algebra.adjoin_le_iff]
-    rintro _ ⟨y, rfl⟩
-    exact ⟨AddMonoidAlgebra.single y 1, by simp [localizedTorusAlgHom_apply]⟩
+  rw [localizedTorus_def, ← Algebra.adjoin_image_eq_range _
+    (TauCeti.Algebra.adjoin_eq_top_of_span_eq_top (AddMonoidAlgebra.basis Y 𝓡).span_eq),
+    ← Set.range_comp]
+  refine congrArg (fun g => Algebra.adjoin 𝓡 (Set.range g)) (funext fun y => ?_)
+  rw [Function.comp_apply, AddMonoidAlgebra.basis_apply, localizedTorusAlgHom_apply]
+  simp
 
 /-! ### The multiplication map -/
 
@@ -152,41 +151,25 @@ theorem localizedTriangularMap_tmul (x : H₀) (a : AddMonoidAlgebra 𝓡 Y) (z 
       localizedNegativeHalf D K x * (localizedTorusAlgHom D K a * localizedPositiveHalf D K z) := by
   simp [localizedTriangularMap]
 
-/-- The scalar extension of `f_R ⊗ R[Y] ⊗ f_R` is `f_K ⊗ K[Y] ⊗ f_K`. -/
-private def tensorBaseChangeEquiv :
-    K ⊗[𝓡] (H₀ ⊗[𝓡] (AddMonoidAlgebra 𝓡 Y ⊗[𝓡] H₀)) ≃ₗ[K]
-      Half (cartanBraiding D v) (cartanBraiding_symm D v) ⊗[K]
-        (AddMonoidAlgebra K Y ⊗[K] Half (cartanBraiding D v) (cartanBraiding_symm D v)) :=
-  (AlgebraTensorModule.distribBaseChange 𝓡 K _ _).trans
-    (TensorProduct.congr (isBaseChange_halfSpecialize D K).equiv
-      ((AlgebraTensorModule.distribBaseChange 𝓡 K _ _).trans
-        (TensorProduct.congr (AddMonoidAlgebra.scalarTensorEquiv 𝓡 K).toLinearEquiv
-          (isBaseChange_halfSpecialize D K).equiv)))
-
 /-- The multiplication map `f_R ⊗ R[Y] ⊗ f_R → U` is the scalar extension along `R → K`. -/
 theorem isBaseChange_localizedTriangularMap :
     IsBaseChange K (localizedTriangularMap D K) := by
-  refine .of_equiv ((tensorBaseChangeEquiv D K).trans
-    (triangularEquiv (algebraMap_parameter_ne_zero K))) fun t => ?_
-  have h : (((tensorBaseChangeEquiv D K).trans
-      (triangularEquiv (algebraMap_parameter_ne_zero K))).toLinearMap.restrictScalars 𝓡) ∘ₗ
-        TensorProduct.mk 𝓡 K _ 1 = localizedTriangularMap D K := by
-    refine TensorProduct.ext_threefold' fun x a z => ?_
-    simp [tensorBaseChangeEquiv, localizedNegativeHalf_apply, localizedPositiveHalf_apply,
-      localizedTorusAlgHom_apply, IsBaseChange.equiv_tmul]
-  exact DFunLike.congr_fun h t
+  have hH := isBaseChange_halfSpecialize D K
+  have hT : IsBaseChange K (AddMonoidAlgebra.mapAlgHom Y (Algebra.ofId 𝓡 K)).toLinearMap :=
+    .of_equiv (AddMonoidAlgebra.scalarTensorEquiv 𝓡 K).toLinearEquiv fun a => by simp
+  refine ((hH.tensorProduct (hT.tensorProduct hH)).bijective_iff_of_comp_eq (triangularMap D v)
+    fun t => ?_).1 (triangularMap_bijective (algebraMap_parameter_ne_zero K))
+  refine DFunLike.congr_fun (f := ((triangularMap D v).restrictScalars 𝓡) ∘ₗ _)
+    (TensorProduct.ext_threefold' fun x a z => ?_) t
+  simp [localizedNegativeHalf_apply, localizedPositiveHalf_apply, localizedTorusAlgHom_apply]
 
 /-- If the localized coefficient ring embeds in `K`, then the multiplication map
 `f_R ⊗ R[Y] ⊗ f_R → U` is injective. -/
 theorem localizedTriangularMap_injective [FaithfulSMul 𝓡 K] :
-    Function.Injective (localizedTriangularMap D K) := by
-  have h : localizedTriangularMap D K =
-      (isBaseChange_localizedTriangularMap D K).equiv ∘ TensorProduct.mk 𝓡 K _ 1 := by
-    ext t
-    simp [IsBaseChange.equiv_tmul]
-  rw [h]
-  refine (isBaseChange_localizedTriangularMap D K).equiv.injective.comp ?_
-  exact Module.Flat.tensorProduct_mk_injective (R := 𝓡) _ K
+    Function.Injective (localizedTriangularMap D K) :=
+  (LinearMap.injective_iff_tensorProduct_mk_injective
+    (isBaseChange_localizedTriangularMap D K).liftBaseChange_injective).mpr
+      (Module.Flat.tensorProduct_mk_injective (R := 𝓡) _ K)
 
 /-! ### The image of the multiplication map -/
 
@@ -321,23 +304,13 @@ private theorem generator_mul_mem (g : Generator ι Y) {u : U} (hu : u ∈ 𝒩 
 theorem toSubmodule_localizedForm_eq_mul :
     Subalgebra.toSubmodule (localizedForm D K) = 𝒩 * 𝒯 * 𝒫 := by
   refine le_antisymm (fun u hu => ?_) ?_
-  · have key : ∀ m ∈ 𝒩 * 𝒯 * 𝒫, u * m ∈ 𝒩 * 𝒯 * 𝒫 := by
-      rw [Subalgebra.mem_toSubmodule, localizedForm_def] at hu
-      induction hu using Algebra.adjoin_induction with
-      | mem x hx =>
-        obtain ⟨g, rfl⟩ := hx
-        exact fun m hm => generator_mul_mem D K g hm
-      | algebraMap r =>
-        intro m hm
-        rw [← Algebra.smul_def]
-        exact Submodule.smul_mem _ r hm
-      | add x y _ _ hx hy => exact fun m hm => add_mul x y m ▸ add_mem (hx m hm) (hy m hm)
-      | mul x y _ _ hx hy => exact fun m hm => mul_assoc x y m ▸ hx _ (hy m hm)
+  · rw [Subalgebra.mem_toSubmodule, localizedForm_def] at hu
     have h := Submodule.mul_mem_mul (Submodule.mul_mem_mul
       ((Subalgebra.mem_toSubmodule _).2 (one_mem (localizedNegative D K)))
       ((Subalgebra.mem_toSubmodule _).2 (one_mem (localizedTorus D K))))
       ((Subalgebra.mem_toSubmodule _).2 (one_mem (localizedPositive D K)))
-    simpa only [mul_one] using key _ h
+    simpa only [smul_eq_mul, mul_one] using Submodule.smul_mem_of_mem_adjoin (𝒩 * 𝒯 * 𝒫)
+      (Set.forall_mem_range.2 fun g _ hm => generator_mul_mem D K g hm) hu h
   · have h : 𝒩 * 𝒯 * 𝒫 ≤ Subalgebra.toSubmodule (localizedForm D K) *
         Subalgebra.toSubmodule (localizedForm D K) *
           Subalgebra.toSubmodule (localizedForm D K) := by
@@ -350,32 +323,21 @@ theorem toSubmodule_localizedForm_eq_mul :
 /-- The image of the multiplication map `f_R ⊗ R[Y] ⊗ f_R → U` is `U_R`. -/
 theorem range_localizedTriangularMap :
     LinearMap.range (localizedTriangularMap D K) = Subalgebra.toSubmodule (localizedForm D K) := by
-  refine le_antisymm ?_ ?_
-  · rintro _ ⟨t, rfl⟩
-    induction t using TensorProduct.inductionOn with
-    | add s t hs ht => rw [map_add]; exact add_mem hs ht
-    | tmul x b =>
-      induction b using TensorProduct.inductionOn with
-      | add s t hs ht => rw [TensorProduct.tmul_add, map_add]; exact add_mem hs ht
-      | tmul a z =>
-        rw [localizedTriangularMap_tmul]
-        exact Subalgebra.mul_mem _
-          (localizedNegative_le_localizedForm D K (range_localizedNegativeHalf D K ▸ ⟨x, rfl⟩))
-          (Subalgebra.mul_mem _
-            (localizedTorus_le_localizedForm D K (range_localizedTorusAlgHom D K ▸ ⟨a, rfl⟩))
-            (localizedPositive_le_localizedForm D K (range_localizedPositiveHalf D K ▸ ⟨z, rfl⟩)))
-  · rw [toSubmodule_localizedForm_eq_mul, mul_assoc, Submodule.mul_le]
-    intro n hn m hm
-    induction hm using Submodule.mul_induction_on' with
-    | add x _ y _ hx hy => rw [mul_add]; exact add_mem hx hy
-    | mem_mul_mem t ht p hp =>
-      rw [Subalgebra.mem_toSubmodule, ← range_localizedNegativeHalf] at hn
-      rw [Subalgebra.mem_toSubmodule, ← range_localizedTorusAlgHom] at ht
-      rw [Subalgebra.mem_toSubmodule, ← range_localizedPositiveHalf] at hp
-      obtain ⟨x, rfl⟩ := hn
-      obtain ⟨a, rfl⟩ := ht
-      obtain ⟨z, rfl⟩ := hp
-      exact ⟨x ⊗ₜ (a ⊗ₜ z), localizedTriangularMap_tmul D K x a z⟩
+  have hmul : (TensorProduct.mk 𝓡 U U).compr₂ (LinearMap.mul' 𝓡 U) = LinearMap.mul 𝓡 U := by
+    ext
+    simp
+  have hN : LinearMap.range (localizedNegativeHalf D K).toLinearMap = 𝒩 := by
+    rw [← range_localizedNegativeHalf]
+    rfl
+  have hT : LinearMap.range (localizedTorusAlgHom D K).toLinearMap = 𝒯 := by
+    rw [← range_localizedTorusAlgHom]
+    rfl
+  have hP : LinearMap.range (localizedPositiveHalf D K).toLinearMap = 𝒫 := by
+    rw [← range_localizedPositiveHalf]
+    rfl
+  simp only [localizedTriangularMap, LinearMap.range_comp, TensorProduct.range_map,
+    Submodule.map_map₂, hmul, ← Submodule.mul_eq_map₂, hN, hT, hP]
+  rw [toSubmodule_localizedForm_eq_mul, mul_assoc]
 
 /-! ### The triangular decomposition -/
 
