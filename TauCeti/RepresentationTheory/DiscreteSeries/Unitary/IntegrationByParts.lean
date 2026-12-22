@@ -18,9 +18,10 @@ import TauCeti.MeasureTheory.Group.RightTranslationDeriv
 # Integration by parts for unitary representations of `U(J)`
 
 Let `J` be a hermitian involution, `U(J) = Matrix.unitaryGroupOf J`, and let `μ` be an s-finite
-right-invariant measure on `U(J)`, such as a Haar measure. Let `π` be a unitary representation of
-exponent `A` of `U(J)` on a normed space `X` (`TauCeti.DiscreteSeries.IsUnitaryRep`) with
-derivative `ρ` along `ι : M → X` (`TauCeti.DiscreteSeries.IsDerivedAction`), and let `f` be a
+right-invariant measure on `U(J)`, such as a Haar measure. Let `π` be a strongly continuous
+representation of `U(J)` on a normed space `X` with `‖π g‖ ≤ C ‖g‖ ^ A`, as for a unitary
+representation of exponent `A` (`TauCeti.DiscreteSeries.IsUnitaryRep`), with derivative `ρ` along
+`ι : M → X` (`TauCeti.DiscreteSeries.IsDerivedAction`), and let `f` be a
 smooth function on `U(J)` (`Matrix.smoothUnitaryFunctions`) with right derivatives
 `R_Z f = TauCeti.rightDeriv hJ hJJ Z f`.
 
@@ -70,7 +71,7 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ} (hJ : Jᴴ
   {X M : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [AddCommGroup M]
   [Module ℂ M] [MeasurableSpace (Matrix.unitaryGroupOf J)] [BorelSpace (Matrix.unitaryGroupOf J)]
   {μ : Measure (Matrix.unitaryGroupOf J)} [SFinite μ] [μ.IsMulRightInvariant]
-  {A : ℕ} {π : Matrix.unitaryGroupOf J →* X →L[ℂ] X} {B : X →L⋆[ℂ] X →L[ℂ] ℂ}
+  {A : ℕ} {C : ℝ} {π : Matrix.unitaryGroupOf J →* X →L[ℂ] X}
   {ι : M →ₗ[ℂ] X} {ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M}
 
 include hJ hJJ
@@ -78,28 +79,30 @@ include hJ hJJ
 /-- Integration by parts along the real Lie algebra: for `Y ∈ 𝔲(J)` and a smooth function `f` on
 `U(J)` with `f(g) ‖g‖ ^ A` and `(R_Y f)(g) ‖g‖ ^ A` integrable,
 `∫ f(g) • π g (ι (ρ Y v)) dμ = -∫ (R_Y f)(g) • π g (ι v) dμ`. -/
-theorem IsDerivedAction.integral_smul_map_eq_neg_of_mem (hπ : IsUnitaryRep A π B)
+theorem IsDerivedAction.integral_smul_map_eq_neg_of_mem
+    (hcont : ∀ x, Continuous fun g ↦ π g x)
+    (hC : ∀ g, ‖π g‖ ≤ C * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A)
     (hd : IsDerivedAction π ι ρ) (f : smoothUnitaryFunctions J ℂ)
-    (Y : Matrix.unitaryLieAlgebraOf J)
+    (Y : Matrix n n ℂ) (hY : Y ∈ Matrix.unitaryLieAlgebraOf J)
     (hf : Integrable (fun g ↦ f.val g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ)
     (hYf : Integrable (fun g ↦
-      (rightDeriv hJ hJJ (Y : Matrix n n ℂ) f).val g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ)
+      (rightDeriv hJ hJJ Y f).val g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ)
     (v : M) :
-    ∫ g, f.val g • π g (ι (ρ Y v)) ∂μ =
-      -∫ g, (rightDeriv hJ hJJ (Y : Matrix n n ℂ) f).val g • π g (ι v) ∂μ := by
+    ∫ g, f.val g • π g (ι (ρ Y v)) ∂μ = -∫ g, (rightDeriv hJ hJJ Y f).val g • π g (ι v) ∂μ := by
+  lift Y to Matrix.unitaryLieAlgebraOf J using hY
   have : SecondCountableTopology (Matrix.unitaryGroupOf J) :=
     TopologicalSpace.Subtype.secondCountableTopology _
   have hγ : Measurable fun t : ℝ ↦ expU (t • Y) :=
     (continuous_expU.comp ((continuous_id.smul continuous_const).subtype_mk
       fun t ↦ (t • Y).property)).measurable
-  have h_int₁ := hπ.integrable_smul_apply hf (ι (ρ Y v))
-  have h_int₂ := hπ.integrable_smul_apply hYf (ι v)
+  have h_int₁ := integrable_smul_apply_of_norm_le hcont hC hf (ι (ρ Y v))
+  have h_int₂ := integrable_smul_apply_of_norm_le hcont hC hYf (ι v)
   -- the derivative of `g ↦ f g • π g (ι v)` along the right translations by `expU (t • Y)`
   have key := integral_eq_zero_of_hasDerivAt_mul_right (μ := μ) hγ
     (F := fun g ↦ f.val g • π g (ι v))
     (F' := fun g ↦ f.val g • π g (ι (ρ Y v)) + (rightDeriv hJ hJJ (Y : Matrix n n ℂ) f).val g •
       π g (ι v))
-    (hπ.integrable_smul_apply hf (ι v))
+    (integrable_smul_apply_of_norm_le hcont hC hf (ι v))
     (fun g t _ ↦ (hasDerivAt_rightDeriv_expU hJ hJJ f g Y t).smul
       (by simpa using isCoeffMap_iff.1 (hd.isCoeffMap (ContinuousLinearMap.id ℂ X)) g Y v t))
   rw [integral_add h_int₁ h_int₂] at key
@@ -108,7 +111,9 @@ theorem IsDerivedAction.integral_smul_map_eq_neg_of_mem (hπ : IsUnitaryRep A π
 /-- Integration by parts: for a complex matrix `Z` and a smooth function `f` on `U(J)` such that
 `f(g) ‖g‖ ^ A` and every `(R_W f)(g) ‖g‖ ^ A` are integrable,
 `∫ f(g) • π g (ι (ρ Z v)) dμ = -∫ (R_Z f)(g) • π g (ι v) dμ`. -/
-theorem IsDerivedAction.integral_smul_map_eq_neg (hπ : IsUnitaryRep A π B)
+theorem IsDerivedAction.integral_smul_map_eq_neg
+    (hcont : ∀ x, Continuous fun g ↦ π g x)
+    (hC : ∀ g, ‖π g‖ ≤ C * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A)
     (hd : IsDerivedAction π ι ρ) (f : smoothUnitaryFunctions J ℂ) (Z : Matrix n n ℂ)
     (hf : Integrable (fun g ↦ f.val g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ)
     (hf' : ∀ W : Matrix n n ℂ, Integrable (fun g ↦
@@ -119,8 +124,8 @@ theorem IsDerivedAction.integral_smul_map_eq_neg (hπ : IsUnitaryRep A π B)
   obtain ⟨Y₁, Y₂, rfl⟩ : ∃ Y₁ Y₂ : Matrix.unitaryLieAlgebraOf J,
       Z = (Y₁ : Matrix n n ℂ) + Complex.I • (Y₂ : Matrix n n ℂ) :=
     ⟨_, _, eq_unitaryLiePart_add_I_smul hJ hJJ Z⟩
-  have h₁ := hd.integral_smul_map_eq_neg_of_mem hJ hJJ hπ f Y₁ hf (hf' Y₁) v
-  have h₂ := hd.integral_smul_map_eq_neg_of_mem hJ hJJ hπ f Y₂ hf (hf' Y₂) v
+  have h₁ := hd.integral_smul_map_eq_neg_of_mem hJ hJJ hcont hC f _ Y₁.property hf (hf' Y₁) v
+  have h₂ := hd.integral_smul_map_eq_neg_of_mem hJ hJJ hcont hC f _ Y₂.property hf (hf' Y₂) v
   have e_left : (fun g ↦ f.val g • π g (ι (ρ ((Y₁ : Matrix n n ℂ) + Complex.I • Y₂) v))) =
       fun g ↦ f.val g • π g (ι (ρ Y₁ v)) + Complex.I • (f.val g • π g (ι (ρ Y₂ v))) := by
     funext g
@@ -134,18 +139,20 @@ theorem IsDerivedAction.integral_smul_map_eq_neg (hπ : IsUnitaryRep A π B)
       Submodule.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_smul, mul_smul]
   have h_int (W : Matrix n n ℂ) : Integrable (fun g ↦
       Complex.I • ((rightDeriv hJ hJJ W f).val g • π g (ι v))) μ :=
-    (hπ.integrable_smul_apply (hf' W) _).smul Complex.I
+    (integrable_smul_apply_of_norm_le hcont hC (hf' W) _).smul Complex.I
   have h_int' : Integrable (fun g ↦ Complex.I • (f.val g • π g (ι (ρ Y₂ v)))) μ :=
-    (hπ.integrable_smul_apply hf _).smul Complex.I
-  rw [e_left, e_right, integral_add (hπ.integrable_smul_apply hf _) h_int',
-    integral_add (hπ.integrable_smul_apply (hf' Y₁) _) (h_int Y₂), integral_smul, integral_smul,
-    h₁, h₂, smul_neg, neg_add]
+    (integrable_smul_apply_of_norm_le hcont hC hf _).smul Complex.I
+  rw [e_left, e_right, integral_add (integrable_smul_apply_of_norm_le hcont hC hf _) h_int',
+    integral_add (integrable_smul_apply_of_norm_le hcont hC (hf' Y₁) _) (h_int Y₂), integral_smul,
+    integral_smul, h₁, h₂, smul_neg, neg_add]
 
 /-- Integration by parts for the operators `π(f) = ∫ f(g) • π g dμ`
 (`ContinuousLinearMap.pointwiseIntegral`): under the hypotheses of
 `TauCeti.DiscreteSeries.IsDerivedAction.integral_smul_map_eq_neg`,
 `π(f) (ι (ρ Z v)) = -π(R_Z f) (ι v)`. -/
-theorem IsDerivedAction.pointwiseIntegral_map_eq_neg [CompleteSpace X] (hπ : IsUnitaryRep A π B)
+theorem IsDerivedAction.pointwiseIntegral_map_eq_neg [CompleteSpace X]
+    (hcont : ∀ x, Continuous fun g ↦ π g x)
+    (hC : ∀ g, ‖π g‖ ≤ C * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A)
     (hd : IsDerivedAction π ι ρ) (f : smoothUnitaryFunctions J ℂ) (Z : Matrix n n ℂ)
     (hf : Integrable (fun g ↦ f.val g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ)
     (hf' : ∀ W : Matrix n n ℂ, Integrable (fun g ↦
@@ -154,35 +161,39 @@ theorem IsDerivedAction.pointwiseIntegral_map_eq_neg [CompleteSpace X] (hπ : Is
     ContinuousLinearMap.pointwiseIntegral μ (fun g ↦ f.val g • π g) (ι (ρ Z v)) =
       -ContinuousLinearMap.pointwiseIntegral μ
         (fun g ↦ (rightDeriv hJ hJJ Z f).val g • π g) (ι v) := by
-  have h₁ := hπ.map_pointwiseIntegral hf (ContinuousLinearMap.id ℂ X) (ι (ρ Z v))
-  have h₂ := hπ.map_pointwiseIntegral (hf' Z) (ContinuousLinearMap.id ℂ X) (ι v)
+  have h₁ := map_pointwiseIntegral_of_norm_le hcont hC hf (ContinuousLinearMap.id ℂ X) (ι (ρ Z v))
+  have h₂ := map_pointwiseIntegral_of_norm_le hcont hC (hf' Z) (ContinuousLinearMap.id ℂ X) (ι v)
   simp only [ContinuousLinearMap.id_apply] at h₁ h₂
-  rw [h₁, h₂, hd.integral_smul_map_eq_neg hJ hJJ hπ f Z hf hf' v]
+  rw [h₁, h₂, hd.integral_smul_map_eq_neg hJ hJJ hcont hC f Z hf hf' v]
 
 /-- Integration by parts twice: under the hypotheses of
 `TauCeti.DiscreteSeries.IsDerivedAction.integral_smul_map_eq_neg`, and with every
 `(R_W' R_W f)(g) ‖g‖ ^ A` integrable,
 `∫ f(g) • π g (ι (ρ Z (ρ W v))) dμ = ∫ (R_W R_Z f)(g) • π g (ι v) dμ`. -/
-theorem IsDerivedAction.integral_smul_map_map_eq (hπ : IsUnitaryRep A π B)
+theorem IsDerivedAction.integral_smul_map_map_eq
+    (hcont : ∀ x, Continuous fun g ↦ π g x)
+    (hC : ∀ g, ‖π g‖ ≤ C * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A)
     (hd : IsDerivedAction π ι ρ) (f : smoothUnitaryFunctions J ℂ) (Z W : Matrix n n ℂ)
     (hf : Integrable (fun g ↦ f.val g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ)
     (hf' : ∀ W : Matrix n n ℂ, Integrable (fun g ↦
       (rightDeriv hJ hJJ W f).val g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ)
-    (hf'' : ∀ W W' : Matrix n n ℂ, Integrable (fun g ↦
-      (rightDeriv hJ hJJ W' (rightDeriv hJ hJJ W f)).val g *
+    (hf'' : ∀ W' : Matrix n n ℂ, Integrable (fun g ↦
+      (rightDeriv hJ hJJ W' (rightDeriv hJ hJJ Z f)).val g *
         ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ)
     (v : M) :
     ∫ g, f.val g • π g (ι (ρ Z (ρ W v))) ∂μ =
       ∫ g, (rightDeriv hJ hJJ W (rightDeriv hJ hJJ Z f)).val g • π g (ι v) ∂μ := by
-  rw [hd.integral_smul_map_eq_neg hJ hJJ hπ f Z hf hf' (ρ W v),
-    hd.integral_smul_map_eq_neg hJ hJJ hπ _ W (hf' Z) (hf'' Z) v, neg_neg]
+  rw [hd.integral_smul_map_eq_neg hJ hJJ hcont hC f Z hf hf' (ρ W v),
+    hd.integral_smul_map_eq_neg hJ hJJ hcont hC _ W (hf' Z) hf'' v, neg_neg]
 
 /-- The Casimir operators move onto the function: under the hypotheses of
 `TauCeti.DiscreteSeries.IsDerivedAction.integral_smul_map_map_eq`, for a relation `r` on the
 indices, `∫ f(g) • π g (ι (Ω_r v)) dμ = ∫ (Ω'_r f)(g) • π g (ι v) dμ`, where
 `Ω_r = TauCeti.glRelationCasimir ρ r` and `Ω'_r` is `TauCeti.glRelationCasimir` of the right
 derivatives for the transposed relation `fun a b ↦ r b a`. -/
-theorem IsDerivedAction.integral_smul_map_glRelationCasimir (hπ : IsUnitaryRep A π B)
+theorem IsDerivedAction.integral_smul_map_glRelationCasimir
+    (hcont : ∀ x, Continuous fun g ↦ π g x)
+    (hC : ∀ g, ‖π g‖ ≤ C * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A)
     (hd : IsDerivedAction π ι ρ) (f : smoothUnitaryFunctions J ℂ) (r : n → n → Prop)
     [DecidableRel r]
     (hf : Integrable (fun g ↦ f.val g * ‖((g : GL n ℂ) : Matrix n n ℂ)‖ ^ A) μ)
@@ -202,9 +213,9 @@ theorem IsDerivedAction.integral_smul_map_glRelationCasimir (hπ : IsUnitaryRep 
       ∫ g, ∑ a, ∑ b ∈ s a, F a b g ∂μ = ∑ a, ∑ b ∈ s a, ∫ g, F a b g ∂μ := by
     rw [integral_finsetSum _ fun a _ ↦ integrable_finsetSum _ fun b _ ↦ hF a b]
     exact Finset.sum_congr rfl fun a _ ↦ integral_finsetSum _ fun b _ ↦ hF a b
-  rw [h_swap _ _ fun a b ↦ hπ.integrable_smul_apply hf _,
-    h_swap _ _ fun a b ↦ hπ.integrable_smul_apply (hf'' _ _) _]
-  simp only [hd.integral_smul_map_map_eq hJ hJJ hπ f _ _ hf hf' hf'', Finset.sum_filter]
+  rw [h_swap _ _ fun a b ↦ integrable_smul_apply_of_norm_le hcont hC hf _,
+    h_swap _ _ fun a b ↦ integrable_smul_apply_of_norm_le hcont hC (hf'' _ _) _]
+  simp only [hd.integral_smul_map_map_eq hJ hJJ hcont hC f _ _ hf hf' (hf'' _), Finset.sum_filter]
   exact Finset.sum_comm
 
 end TauCeti.DiscreteSeries
