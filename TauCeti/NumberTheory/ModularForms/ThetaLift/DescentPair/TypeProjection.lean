@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GroupAlgebra.OrthogonalIdempotent
+public import TauCeti.RepresentationTheory.Character.Twist
+import TauCeti.RepresentationTheory.AsAlgebraHom
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.ChosenAction
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.ChosenTamePart
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.DescentPair.Hecke
@@ -17,18 +19,20 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelC
 
 Let `O` be a descent pair (`TauCeti.ThetaLift.DescentPair`) with chosen places `𝒞_O`, and
 `G_O = ∏_{w ∈ 𝒞_O} GL_r(k_w)`. The group `G_O` acts on the forms `F(O)` of the pair by
-`g ↦ ψ(g) · R(g)`, where `R(g)` is right translation by an integral lift of `diag(g_w, 1)`
+`g ↦ ψ(g) · R(g)`, where `R(g)` is right translation by an integral point whose reduction is
+`diag(g_w, 1)` at each chosen place `w` and `1` at each twist place
 (`TauCeti.ThetaLift.DescentPair.chosenAction`) and `ψ(g) = ∏_{w ∈ 𝒞_O} ψ_w(det g_w)`
 (`TauCeti.ThetaLift.DescentPair.chosenDetChar`). This is
-`TauCeti.ThetaLift.DescentPair.formAction`.
+`TauCeti.ThetaLift.DescentPair.formsAction`.
 
 A central idempotent `e` of `ℂ[G_O]` acts on `F(O)` by an idempotent which is self-adjoint for
 the pairing of algebraic modular forms attached to any form `B` on the weight invariant under the
 coefficient representation (`TauCeti.ThetaLift.DescentPair.formsPairing`), because `G_O` acts by
 isometries of that pairing. Its range is stable under the Hecke polynomials `H_w(X)` at every
-split place `w` with `w, conj w` off the level places: an integral lift of `diag(g_w, 1)` can be
-taken supported on the level places and their conjugates, so it commutes with the Hecke operators
-at `w`.
+split place `w` with `w, conj w` off the level places: the integral point acting as `g` can be
+taken supported on the level places and their conjugates
+(`TauCeti.ThetaLift.DescentPair.exists_lift_chosenResidueHom`), so it commutes with the Hecke
+operators at `w`.
 
 For labels `c = (c_w)` over the residue fields `k_w`, and characters `T_w` of algebraically
 closed extensions `K_w ⊇ k_w`, the **type projection** `e_c`
@@ -39,7 +43,7 @@ self-adjoint idempotent whose range is stable under the Hecke polynomials.
 
 ## Main definitions
 
-* `TauCeti.ThetaLift.DescentPair.formAction`: the action of `G_O` on `F(O)`.
+* `TauCeti.ThetaLift.DescentPair.formsAction`: the action of `G_O` on `F(O)`.
 * `TauCeti.ThetaLift.DescentPair.formsPairing`: the pairing of algebraic modular forms on `F(O)`.
 * `TauCeti.ThetaLift.DescentPair.typeProjection`: the type projection `e_c`.
 
@@ -86,38 +90,17 @@ variable {Φ : CMType E} {r : Type*} [Fintype r] [DecidableEq r] {n : ℕ} (O : 
 /-! ### The action of `G_O` -/
 
 /-- The action of `G_O = ∏_{w ∈ 𝒞_O} GL_r(k_w)` on the forms of the pair: `g` acts by
-`∏_{w ∈ 𝒞_O} ψ_w(det g_w)` times right translation by an integral lift of `diag(g_w, 1)`. -/
-def formAction : Representation ℂ ((w : O.chosen) → GL r (𝔽 w.val)) O.formsV where
-  toFun g := (O.chosenDetChar g : ℂ) • O.chosenAction g
-  map_one' := by simp
-  map_mul' g h := by rw [map_mul, map_mul, Circle.coe_mul, smul_mul_smul_comm]
+`∏_{w ∈ 𝒞_O} ψ_w(det g_w)` times right translation by an integral point whose reduction is
+`diag(g_w, 1)` at each chosen place `w` and `1` at each twist place. It is the twist of
+`chosenAction` by the character `chosenDetChar`. -/
+def formsAction : Representation ℂ ((w : O.chosen) → GL r (𝔽 w.val)) O.formsV :=
+  charTwist (Circle.toUnits.comp O.chosenDetChar) O.chosenAction
 
 /-- `g` acts by `∏_{w ∈ 𝒞_O} ψ_w(det g_w)` times `chosenAction g`. -/
-theorem formAction_apply (g : (w : O.chosen) → GL r (𝔽 w.val)) :
-    O.formAction g = (O.chosenDetChar g : ℂ) • O.chosenAction g :=
-  (rfl)
-
-/-- `diag(g_w, 1)` has an integral lift supported on the level places and their conjugates. -/
-theorem exists_lift_chosenResidueHom (g : (w : O.chosen) → GL r (𝔽 w.val)) :
-    ∃ k : integralAdelicUnitaryGroup E (Fin n),
-      (k : finiteAdelicUnitaryGroup E (Fin n)) ∈ supportedOn E (Fin n)
-          (⋃ i, {columnFixingPlaces O.chosen O.twist i,
-            (columnFixingPlaces O.chosen O.twist i).conjPlace}) ∧
-        residuePi E (Fin n) (columnFixingPlaces O.chosen O.twist) k = O.chosenResidueHom g :=
-  exists_mem_supportedOn_residuePi_eq (columnFixingPlaces_injective O.disjoint)
-    (fun i j h ↦ O.conjPlace_notMem_levelPlaces (O.columnFixingPlaces_mem_levelPlaces i)
-      (h ▸ O.columnFixingPlaces_mem_levelPlaces j)) _
-
-/-- `chosenAction g` is right translation by any integral lift of `diag(g_w, 1)`. -/
-theorem coe_chosenAction_apply {g : (w : O.chosen) → GL r (𝔽 w.val)}
-    {k : integralAdelicUnitaryGroup E (Fin n)}
-    (hk : residuePi E (Fin n) (columnFixingPlaces O.chosen O.twist) k = O.chosenResidueHom g)
-    (f : O.formsV) :
-    (O.chosenAction g f : coindV (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
-      ((FramedHermitianSpace.standard E (Fin n)).coefficientRep O.weightRep)) =
-      coind (FramedHermitianSpace.standard E (Fin n)).finiteRationalEmbedding
-        ((FramedHermitianSpace.standard E (Fin n)).coefficientRep O.weightRep) k f :=
-  Subtype.ext <| funext fun x ↦ by rw [coe_coind_apply]; exact O.chosenAction_apply g f hk x
+@[simp]
+theorem formsAction_apply (g : (w : O.chosen) → GL r (𝔽 w.val)) :
+    O.formsAction g = (O.chosenDetChar g : ℂ) • O.chosenAction g := by
+  rw [formsAction, charTwist_apply, MonoidHom.comp_apply, Circle.toUnits_apply, Units.val_mk0]
 
 /-! ### The pairing -/
 
@@ -148,17 +131,20 @@ theorem formsPairing_apply (f f' : O.formsV) :
   (rfl)
 
 /-- **`G_O` acts on the forms of the pair by isometries** of the pairing. -/
-theorem isInvariantSesqForm_formsPairing : IsInvariantSesqForm O.formAction (O.formsPairing hB) :=
+theorem isInvariantSesqForm_formsPairing : IsInvariantSesqForm O.formsAction (O.formsPairing hB) :=
   isInvariantSesqForm_iff.2 fun g f f' ↦ by
     obtain ⟨k, -, hk⟩ := O.exists_lift_chosenResidueHom g
     have hR (y : O.formsV) : Submodule.inclusion O.formsV_le_algebraicModularForms
         (O.chosenAction g y) = ((FramedHermitianSpace.standard E (Fin n)).algebraicModularForms
           O.weightRep).toRepresentation k
           (Submodule.inclusion O.formsV_le_algebraicModularForms y) :=
-      Subtype.ext (O.coe_chosenAction_apply hk y)
+      Subtype.ext <| by
+        rw [Submodule.coe_inclusion, Subrepresentation.coe_toRepresentation_apply,
+          Submodule.coe_inclusion]
+        exact O.coe_chosenAction_apply hk y
     have hχ : starRingEnd ℂ (O.chosenDetChar g : ℂ) * (O.chosenDetChar g : ℂ) = 1 := by
       simp [Complex.conj_mul']
-    rw [formsPairing_apply, formsPairing_apply, formAction_apply, LinearMap.smul_apply,
+    rw [formsPairing_apply, formsPairing_apply, formsAction_apply, LinearMap.smul_apply,
       LinearMap.smul_apply, map_smul (Submodule.inclusion O.formsV_le_algebraicModularForms),
       map_smul (Submodule.inclusion O.formsV_le_algebraicModularForms), hR, hR]
     simp only [map_smulₛₗ, LinearMap.smul_apply, RingHom.id_apply, smul_eq_mul]
@@ -171,16 +157,16 @@ theorem isInvariantSesqForm_formsPairing : IsInvariantSesqForm O.formAction (O.f
 theorem formsPairing_asAlgebraHom_left {e : MonoidAlgebra ℂ ((w : O.chosen) → GL r (𝔽 w.val))}
     (he : e ∈ centralIdempotents (MonoidAlgebra ℂ ((w : O.chosen) → GL r (𝔽 w.val))))
     (f f' : O.formsV) :
-    O.formsPairing hB (O.formAction.asAlgebraHom e f) f' =
-      O.formsPairing hB f (O.formAction.asAlgebraHom e f') :=
+    O.formsPairing hB (O.formsAction.asAlgebraHom e f) f' =
+      O.formsPairing hB f (O.formsAction.asAlgebraHom e f') :=
   (O.isInvariantSesqForm_formsPairing hB).apply_asAlgebraHom_left_of_mem_centralIdempotents he f f'
 
 /-! ### The Hecke polynomials -/
 
 /-- **`G_O` commutes with the Hecke operators** at a place off the level. -/
-theorem commute_formAction_formsSplitHeckeOperator (g : (w : O.chosen) → GL r (𝔽 w.val))
+theorem commute_formsAction_formsSplitHeckeOperator (g : (w : O.chosen) → GL r (𝔽 w.val))
     (w : O.liftPlaces) (j : ℕ) :
-    Commute (O.formAction g) (O.formsSplitHeckeOperator w j) := by
+    Commute (O.formsAction g) (O.formsSplitHeckeOperator w j) := by
   obtain ⟨k, hks, hk⟩ := O.exists_lift_chosenResidueHom g
   obtain ⟨hw, hwL, hwL'⟩ := O.mem_liftPlaces.1 w.property
   -- the lift is supported away from `w` and `conj w`, which are not level places
@@ -199,7 +185,7 @@ theorem commute_formAction_formsSplitHeckeOperator (g : (w : O.chosen) → GL r 
           HeightOneSpectrum.conjPlace_conjPlace]
         exact hL)
   refine LinearMap.ext fun f ↦ Subtype.ext ?_
-  simp only [mul_apply_eq_comp, formAction_apply, LinearMap.smul_apply, Submodule.coe_smul,
+  simp only [mul_apply_eq_comp, formsAction_apply, LinearMap.smul_apply, Submodule.coe_smul,
     coe_formsSplitHeckeOperator_apply, O.coe_chosenAction_apply hk, map_smul]
   rw [splitHeckeOperator_apply_comm hw hk']
 
@@ -207,12 +193,10 @@ theorem commute_formAction_formsSplitHeckeOperator (g : (w : O.chosen) → GL r 
 off the level. -/
 theorem commute_asAlgebraHom_formsHeckePolynomialOperator
     (a : MonoidAlgebra ℂ ((w : O.chosen) → GL r (𝔽 w.val))) (w : O.liftPlaces) (X : ℂ) :
-    Commute (O.formAction.asAlgebraHom a) (O.formsHeckePolynomialOperator w X) := by
-  have hT (j : ℕ) : Commute (O.formAction.asAlgebraHom a) (O.formsSplitHeckeOperator w j) := by
-    induction a using MonoidAlgebra.induction_on with
-    | of g => rw [asAlgebraHom_of]; exact O.commute_formAction_formsSplitHeckeOperator g w j
-    | add a b ha hb => rw [map_add]; exact ha.add_left hb
-    | smul c a ha => rw [map_smul]; exact ha.smul_left c
+    Commute (O.formsAction.asAlgebraHom a) (O.formsHeckePolynomialOperator w X) := by
+  have hT (j : ℕ) : Commute (O.formsAction.asAlgebraHom a) (O.formsSplitHeckeOperator w j) :=
+    (O.formsAction.commute_asAlgebraHom_of_forall_commute
+      (fun g ↦ (O.commute_formsAction_formsSplitHeckeOperator g w j).symm) a).symm
   refine LinearMap.ext fun f ↦ ?_
   simp only [mul_apply_eq_comp, formsHeckePolynomialOperator_def, glnHeckePolynomialOperator_apply,
     map_sum, map_smul]
@@ -222,7 +206,7 @@ theorem commute_asAlgebraHom_formsHeckePolynomialOperator
 places off the level. -/
 theorem range_asAlgebraHom_mem_invtSubmodule
     (a : MonoidAlgebra ℂ ((w : O.chosen) → GL r (𝔽 w.val))) (w : O.liftPlaces) (X : ℂ) :
-    LinearMap.range (O.formAction.asAlgebraHom a) ∈
+    LinearMap.range (O.formsAction.asAlgebraHom a) ∈
       Module.End.invtSubmodule (O.formsHeckePolynomialOperator w X) := by
   rintro _ ⟨f, rfl⟩
   exact ⟨O.formsHeckePolynomialOperator w X f,
@@ -239,7 +223,12 @@ places: the action of the tensor product `⊗_w e_{c_w}` of their label idempote
 `T_w` of extensions `K_w` of the residue fields. -/
 def typeProjection (T : ∀ w, MulChar (K w) ℂ) (c : ∀ w : O.chosen, (𝔽 w.val)[X]) :
     Module.End ℂ O.formsV :=
-  O.formAction.asAlgebraHom (HallAlgebra.tupleIdempotent T r c)
+  O.formsAction.asAlgebraHom (HallAlgebra.tupleIdempotent T r c)
+
+/-- The type projection is the action of the tensor product of the label idempotents. -/
+theorem typeProjection_def (T : ∀ w, MulChar (K w) ℂ) (c : ∀ w : O.chosen, (𝔽 w.val)[X]) :
+    O.typeProjection T c = O.formsAction.asAlgebraHom (HallAlgebra.tupleIdempotent T r c) :=
+  (rfl)
 
 /-- **The range of the type projection is stable under the Hecke polynomials** `H_w(X)` at every
 split place `w` with `w` and `conj w` off the level places. -/
@@ -259,25 +248,17 @@ variable [∀ w, IsAlgClosed (K w)] {T : ∀ w, MulChar (K w) ℂ}
     w.val))[X])
 
 include hT in
-/-- The tensor product of the label idempotents is a central idempotent. -/
-theorem tupleIdempotent_mem_centralIdempotents :
-    HallAlgebra.tupleIdempotent T r c ∈
-      centralIdempotents (MonoidAlgebra ℂ ((w : O.chosen) → GL r (𝔽 w.val))) :=
-  mem_centralIdempotents.2 ⟨(HallAlgebra.orthogonalIdempotents_tupleIdempotent T hT).idem c,
-    Subring.mem_center_iff.2 (Subalgebra.mem_center_iff.1
-      (HallAlgebra.tupleIdempotent_mem_center T r c))⟩
-
-include hT in
 /-- **The type projection is idempotent.** -/
 theorem isIdempotentElem_typeProjection : IsIdempotentElem (O.typeProjection T c) :=
-  (mem_centralIdempotents.1 (O.tupleIdempotent_mem_centralIdempotents hT c)).1.map _
+  (mem_centralIdempotents.1 (HallAlgebra.tupleIdempotent_mem_centralIdempotents T hT c)).1.map _
 
 include hT in
 /-- **The type projection is self-adjoint** for the pairing attached to any invariant form `B`. -/
 theorem formsPairing_typeProjection_left (f f' : O.formsV) :
     O.formsPairing hB (O.typeProjection T c f) f' =
       O.formsPairing hB f (O.typeProjection T c f') :=
-  O.formsPairing_asAlgebraHom_left hB (O.tupleIdempotent_mem_centralIdempotents hT c) f f'
+  O.formsPairing_asAlgebraHom_left hB
+    (HallAlgebra.tupleIdempotent_mem_centralIdempotents T hT c) f f'
 
 end DescentPair
 
