@@ -177,11 +177,10 @@ theorem IsQuotientMapping.hom_ext {f : Hom S T} (hf : IsQuotientMapping f) {g₁
 a quotient mapping factors uniquely through it. -/
 theorem IsQuotientMapping.existsUnique_comp_eq_of_ker_le {f : Hom S T} (hf : IsQuotientMapping f)
     (g : Hom S U) (hg : RingHom.ker f.toRingHom ≤ RingHom.ker g.toRingHom) :
-    ∃! k : Hom T U, k.comp f = g :=
-  ⟨(g.quotientLift _ hg).comp hf.quotientKerInverse,
-    by rw [comp_assoc, hf.quotientKerInverse_comp, quotientLift_comp_quotientHom],
-    fun _ hk ↦ hf.hom_ext <| by
-      rw [hk, comp_assoc, hf.quotientKerInverse_comp, quotientLift_comp_quotientHom]⟩
+    ∃! k : Hom T U, k.comp f = g := by
+  have h : ((g.quotientLift _ hg).comp hf.quotientKerInverse).comp f = g := by
+    rw [comp_assoc, hf.quotientKerInverse_comp, quotientLift_comp_quotientHom]
+  exact ⟨_, h, fun _ hk ↦ hf.hom_ext (hk.trans h.symm)⟩
 
 /-- Pointwise, the factorisation through the kernel quotient followed by its inverse is the
 identity. -/
