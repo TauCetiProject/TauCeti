@@ -19,8 +19,9 @@ assumption (`TauCeti.CycloCompletionModule.map_exact`,
 Along any chain `1 = p₀ ∣ p₁ ∣ p₂ ∣ ⋯` of cyclotomic indices such that every index divides some
 `pₙ` (`TauCeti.isMonicCofinalChain_of_mem_cycloIndex`), the digits
 `TauCeti.PolyFamilyLimitModule.digitsEquiv` identify `M[q]^S` with `∏ₙ M ^ (deg pₙ₊₁ - deg pₙ)`,
-naturally in `M`, and exactness is read off from the digits. The chain
-`pₙ = ∏_{m ∈ S, 1 ≤ m ≤ n} Φₘ ^ n` always works (`TauCeti.isMonicCofinalChain_cycloChain`).
+naturally in `M` (`TauCeti.CycloCompletionModule.digitsEquiv_map`), and exactness is read off from
+the digits. The chain `pₙ = ∏_{m ∈ S, 1 ≤ m ≤ n} Φₘ ^ n` always works
+(`TauCeti.isMonicCofinalChain_cycloChain`).
 
 ## References
 
@@ -58,6 +59,17 @@ namespace CycloCompletionModule
 
 variable {M M' M'' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
   [AddCommGroup M''] [Module R M'']
+
+/-- The digits of an element of `M[q]^S` along a monic cofinal chain are natural in `M`: the map
+induced by a linear map `φ : M → M'` acts on every digit by `φ`. -/
+@[simp]
+theorem digitsEquiv_map {p : ℕ → R[X]}
+    (hp : IsMonicCofinalChain (fun f : cycloIndex R S ↦ (f : R[X])) p) (φ : M →ₗ[R] M')
+    (x : CycloCompletionModule R S M) (n : ℕ)
+    (k : Fin ((p (n + 1)).natDegree - (p n).natDegree)) :
+    PolyFamilyLimitModule.digitsEquiv M' hp (map φ x) n k =
+      φ (PolyFamilyLimitModule.digitsEquiv M hp x n k) := by
+  rw [map_def, PolyFamilyLimitModule.digitsEquiv_map]
 
 /-- **Exactness of the cyclotomic completion.** An exact sequence `M → M' → M''` of `R`-modules
 induces an exact sequence `M[q]^S → M'[q]^S → M''[q]^S`. -/

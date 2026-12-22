@@ -98,7 +98,6 @@ example (S : Set ℕ) (x : CycloCompletionModule ℤ S ℤ) :
       CycloCompletionModule.map ((2 : ℤ) • LinearMap.id) y = (2 : ℤ) • y := by
     refine (digitsEquiv ℤ (isMonicCofinalChain_cycloChain ℤ S)).injective ?_
     ext n k
-    rw [CycloCompletionModule.map_def, digitsEquiv_map]
     simp
   simpa only [Set.mem_range, h2] using CycloCompletionModule.map_exact hex x
 
