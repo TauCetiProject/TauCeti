@@ -31,7 +31,8 @@ the splitting condition from the invertibility of the group order.
 The converse recovers scalar Schur from any split presentation, so the two
 conditions are equivalent when the group order is invertible. Without that hypothesis,
 scalar Schur still gives a one-dimensional endomorphism space for every simple module of the group
-algebra (`TauCeti.finrank_end_eq_one_of_scalarSchur`), and of any quotient algebra of it
+algebra (`TauCeti.finrank_end_eq_one_of_scalarSchur`, with converse
+`TauCeti.scalarSchur_of_finrank_end_eq_one`), and of any quotient algebra of it
 (`TauCeti.finrank_end_eq_one_of_scalarSchur_of_surjective`); so the centre of `k[G]` acts on an
 irreducible representation through a `k`-algebra homomorphism `Z(k[G]) → k`
 (`Representation.IsIrreducible.exists_algHom_asAlgebraHom_eq_algebraMap`). In particular it still
@@ -73,6 +74,23 @@ theorem finrank_end_eq_one_of_scalarSchur
       (e.symm.conjAlgEquiv k).toLinearEquiv.finrank_eq
     _ = Module.finrank k (V ⟶ V) := (FDRep.finrank_end_eq_finrank_moduleEnd V).symm
     _ = 1 := hk V inferInstance
+
+omit [Finite G] in
+variable {k G} in
+/-- **Scalar Schur from simple modules**, the converse of
+`TauCeti.finrank_end_eq_one_of_scalarSchur`: if every simple `k[G]`-module whose carrier lies in
+the universe of `k` has a one-dimensional endomorphism space, then so does every simple
+finite-dimensional representation of `G` over `k`. -/
+theorem scalarSchur_of_finrank_end_eq_one
+    (h : ∀ (M : Type u) [AddCommGroup M] [Module k[G] M] [Module k M] [IsScalarTower k k[G] M]
+      [IsSimpleModule k[G] M], Module.finrank k (Module.End k[G] M) = 1) :
+    ∀ V : FDRep k G, Simple V → Module.finrank k (V ⟶ V) = 1 := by
+  intro V _
+  have : IsSimpleModule k[G] (_root_.Representation.asModule V.ρ) :=
+    (_root_.Representation.irreducible_iff_isSimpleModule_asModule V.ρ).1
+      ((FDRep.simple_iff_isIrreducible V).1 inferInstance)
+  rw [FDRep.finrank_end_eq_finrank_moduleEnd]
+  exact h _
 
 variable {k G} in
 /-- **The central character over a splitting field.** If every simple finite-dimensional
