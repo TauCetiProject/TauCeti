@@ -152,7 +152,7 @@ theorem abs_norm_sub_apply_sq_div_le_one {P : E →L[𝕜] E} (hP : P ∈ grassm
   rw [abs_of_nonneg (by positivity)]
   refine div_le_one_of_le₀ ?_ (by positivity)
   have h : ‖v - P v‖ ≤ ‖v‖ := calc
-    ‖v - P v‖ = ‖(1 - P) v‖ := rfl
+    ‖v - P v‖ = ‖(1 - P) v‖ := by simp
     _ ≤ ‖1 - P‖ * ‖v‖ := (1 - P).le_opNorm v
     _ ≤ ‖v‖ := mul_le_of_le_one_left (norm_nonneg _) hP.1.one_sub.norm_le
   gcongr

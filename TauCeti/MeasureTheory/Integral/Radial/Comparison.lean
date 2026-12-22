@@ -35,7 +35,7 @@ variable {X : Type*} [PseudoMetricSpace X] {ψ : ℝ → ℝ} {s : ℝ}
 
 /-- The strict superlevel sets at positive levels of a continuous radial profile, nonincreasing in
 the distance and vanishing from the radius `s` on, are open balls of radius at most `s`. -/
-private theorem exists_setOf_lt_comp_dist_eq_ball (hψ : Continuous ψ) (hψa : Antitone ψ)
+theorem exists_setOf_lt_comp_dist_eq_ball (hψ : Continuous ψ) (hψa : Antitone ψ)
     (hψs : ∀ r, s ≤ r → ψ r = 0) (x : X) {t : ℝ} (ht : 0 < t) :
     ∃ a ≤ s, {y | t < ψ (dist y x)} = ball x a := by
   set A := {r | t < ψ r}

@@ -212,7 +212,7 @@ private theorem integrable_of_abs_le_of_eq_zero [IsFiniteMeasureOnCompacts V]
 
 /-- A radial cut-off `φ(‖y - x‖ / ρ) c(y, P)` of a function `c` bounded over a closed ball of
 radius at least `ρ` in `W` is integrable. -/
-private theorem integrable_comp_norm_sub_div_mul [IsFiniteMeasureOnCompacts V]
+theorem integrable_comp_norm_sub_div_mul [IsFiniteMeasureOnCompacts V]
     (hφ : Continuous φ) (hφ1 : ∀ t, 1 ≤ t → φ t = 0) {R B : ℝ} (hρ : 0 < ρ) (hρR : ρ ≤ R)
     (hRW : closedBall x R ⊆ W) {c : W × grassmannian ℝ E k → ℝ} (hc : AEStronglyMeasurable c V)
     (hcB : ∀ p : W × grassmannian ℝ E k, ‖(p.1 : E) - x‖ ≤ R → |c p| ≤ B) :

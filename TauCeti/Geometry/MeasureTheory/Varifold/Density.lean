@@ -84,18 +84,18 @@ private theorem weight_ball_ne_top [IsFiniteMeasureOnCompacts V] {s : ℝ}
     (weight_lt_top_of_isCompact (isCompact_closedBall x s) hsW)).ne
 
 /-- A continuous radial profile vanishing on `[1, ∞)` and rescaled to a closed ball in `W` is
-integrable against the weight. -/
+integrable against the weight: the case `c = 1` of `integrable_comp_norm_sub_div_mul`, pushed
+forward to the weight. -/
 private theorem integrable_comp_norm_sub_div [IsFiniteMeasureOnCompacts V] (hφ : Continuous φ)
     (hφ1 : ∀ t, 1 ≤ t → φ t = 0) {s : ℝ} (hs : 0 < s) (hsW : closedBall x s ⊆ W) :
     Integrable (fun y ↦ φ (‖y - x‖ / s)) (weight V) := by
-  have hzero (y : E) (hy : y ∉ closedBall x s) : φ (‖y - x‖ / s) = 0 := by
-    rw [mem_closedBall, dist_eq_norm, not_le] at hy
-    exact hφ1 _ ((one_le_div hs).2 hy.le)
-  exact integrable_weight_of_hasCompactSupport
-    (hφ.comp ((continuous_id.sub continuous_const).norm.div_const s))
-    (HasCompactSupport.intro (isCompact_closedBall x s) hzero)
-    ((closure_minimal (fun y hy ↦ by_contra fun h ↦ Function.mem_support.1 hy (hzero y h))
-      isClosed_closedBall).trans hsW)
+  rw [weight_def]
+  refine (integrable_map_measure (g := fun y ↦ φ (‖y - x‖ / s))
+    (hφ.comp (by fun_prop)).aestronglyMeasurable
+    (measurable_subtypeVal.comp measurable_fst).aemeasurable).2 ?_
+  simpa only [Function.comp_def, mul_one] using integrable_comp_norm_sub_div_mul (V := V)
+    (B := 1) hφ hφ1 hs le_rfl hsW (c := fun _ ↦ 1) aestronglyMeasurable_const
+    fun _ _ ↦ abs_one.le
 
 /-- **The first variation of a radial cut-off field is controlled by the weight.** If
 `‖δV‖(B_t(x)) ≤ Λ ‖V‖(B_t(x))` for `0 < t < ρ₀`, then for a nonincreasing profile `φ` and
