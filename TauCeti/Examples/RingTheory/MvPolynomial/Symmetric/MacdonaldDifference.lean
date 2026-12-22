@@ -29,9 +29,10 @@ the orientation of the numerators `t xᵢ - xⱼ`. The variables are `x₀, …,
   `D_2^1 m_(2) = (q² t + 1) m_(2) + (1 - t)(1 - q²) m_(1,1)`
   (`TauCeti.Examples.difference_one_msymm_indiscrete_two`).
 
-The `D_2^1`-eigenvalues of `m_(2)` and `m_(1,1)` are `q² t + 1` and `q t + q`, the diagonal
-coefficients `e_1(q^{λ₀} t, q^{λ₁})` of the triangular expansion
-`TauCeti.Macdonald.exists_algebraMap_sum_smul_msymm_eq_difference_msymm`.
+The diagonal coefficients of `D_2^1` on `m_(2)` and `m_(1,1)` in the monomial basis are
+`q² t + 1` and `q t + q`, the values `e_1(q^{λ₀} t, q^{λ₁})` of the triangular expansion
+`TauCeti.Macdonald.exists_algebraMap_sum_smul_msymm_eq_difference_msymm`; they are the
+`D_2^1`-eigenvalues of `P_(2)` and `P_(1,1)`.
 
 ## References
 
@@ -47,15 +48,6 @@ namespace TauCeti.Examples
 open MvPolynomial Finset TauCeti.Macdonald
 
 variable {R : Type*} [CommRing R]
-
-/-- In two variables, `e₂ = x₀ x₁`. -/
-private theorem esymm_two_fin_two : esymm (Fin 2) R 2 = X 0 * X 1 := by
-  simpa [Fin.prod_univ_two] using esymm_card (Fin 2) R
-
-/-- In two variables, `m_(2) = x₀² + x₁²`. -/
-private theorem msymm_indiscrete_two_fin_two :
-    msymm (Fin 2) R (Nat.Partition.indiscrete 2) = X 0 ^ 2 + X 1 ^ 2 := by
-  simp [psum, Fin.sum_univ_two]
 
 variable [IsDomain R]
 
@@ -79,8 +71,7 @@ example (q t : R) : difference q t 2 (1 : MvPolynomial (Fin 2) R) = algebraMap R
 example (q t : R) :
     difference q t 1 (X 0 + X 1 : MvPolynomial (Fin 2) R) =
       algebraMap R _ (q * t + 1) * algebraMap (MvPolynomial (Fin 2) R) _ (X 0 + X 1) := by
-  rw [show (X 0 + X 1 : MvPolynomial (Fin 2) R) = esymm (Fin 2) R 1 by
-    simp [esymm_one, Fin.sum_univ_two], difference_esymm]
+  rw [← esymm_fin_two.1, difference_esymm]
   simp [Multiset.esymm_one]
 
 /-- With the numerators `xᵢ - t xⱼ` instead of `t xᵢ - xⱼ`, the sum of shifts defining `D_2^1`
@@ -106,8 +97,7 @@ example (q t : R) :
 example (q t : R) :
     difference q t 2 (X 0 + X 1 : MvPolynomial (Fin 2) R) =
       algebraMap R _ (q * t) * algebraMap (MvPolynomial (Fin 2) R) _ (X 0 + X 1) := by
-  rw [show (X 0 + X 1 : MvPolynomial (Fin 2) R) = esymm (Fin 2) R 1 by
-    simp [esymm_one, Fin.sum_univ_two], difference_esymm]
+  rw [← esymm_fin_two.1, difference_esymm]
   have h : (↑[q * t, 1] : Multiset R).esymm 2 = q * t := by
     simpa using Multiset.esymm_card_eq_prod (↑[q * t, 1] : Multiset R)
   simp [h]
@@ -116,14 +106,14 @@ example (q t : R) :
 example (q t : R) :
     difference q t 1 (X 0 * X 1 : MvPolynomial (Fin 2) R) =
       algebraMap R _ (q * t + q) * algebraMap (MvPolynomial (Fin 2) R) _ (X 0 * X 1) := by
-  rw [← esymm_two_fin_two, difference_esymm]
+  rw [← esymm_fin_two.2, difference_esymm]
   simp [Multiset.esymm_one]
 
 /-- For `N = 2`, `D_2^2 (x₀ x₁) = q² t x₀ x₁`. -/
 example (q t : R) :
     difference q t 2 (X 0 * X 1 : MvPolynomial (Fin 2) R) =
       algebraMap R _ (q ^ 2 * t) * algebraMap (MvPolynomial (Fin 2) R) _ (X 0 * X 1) := by
-  rw [← esymm_two_fin_two, difference_esymm]
+  rw [← esymm_fin_two.2, difference_esymm]
   have h : (↑[q * t, q] : Multiset R).esymm 2 = q ^ 2 * t := by
     simpa [sq, mul_comm, mul_left_comm] using
       Multiset.esymm_card_eq_prod (↑[q * t, q] : Multiset R)
@@ -146,10 +136,10 @@ theorem difference_one_msymm_indiscrete_two (q t : R) :
     sub_ne_zero.2 (coordinate_injective.ne (by decide))
   have hne' : coordinate (R := R) (1 : Fin 2) - coordinate 0 ≠ 0 :=
     sub_ne_zero.2 (coordinate_injective.ne (by decide))
-  rw [msymm_ones, esymm_two_fin_two, msymm_indiscrete_two_fin_two, difference_def, hP,
+  rw [msymm_ones, esymm_fin_two.2, msymm_indiscrete _ _ two_ne_zero, difference_def, hP,
     sum_pair (by decide)]
-  simp only [coefficient_def, h0, h1, prod_singleton, shift_add, shift_pow, shift_X, mem_singleton,
-    map_add, map_mul, map_pow, ← coordinate_def]
+  simp only [psum, Fin.sum_univ_two, coefficient_def, h0, h1, prod_singleton, shift_add,
+    shift_pow, shift_X, mem_singleton, map_add, map_mul, map_pow, ← coordinate_def]
   simp
   field_simp
   ring
@@ -176,24 +166,25 @@ example (q t : F) (hqt : q * t ≠ 1) :
       algebraMap (MvPolynomial (Fin 2) F) (FractionRing (MvPolynomial (Fin 2) F)) (c • f) =
         algebraMap F _ c * algebraMap _ _ f := by
     rw [smul_eq_C_mul, map_mul, ← MvPolynomial.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
-  rw [smul_eq_C_mul, difference_add, difference_C_mul, difference_one_msymm_indiscrete_two, h11,
-    ← smul_eq_C_mul, map_add (algebraMap (MvPolynomial (Fin 2) F) _), hsmul]
+  rw [map_add (algebraMap (MvPolynomial (Fin 2) F) _), hsmul, smul_eq_C_mul, difference_add,
+    difference_C_mul, difference_one_msymm_indiscrete_two, h11]
   have hc' := congrArg (algebraMap F (FractionRing (MvPolynomial (Fin 2) F))) hc
   simp only [map_add, map_mul, map_sub, map_pow, map_one] at hc' ⊢
   linear_combination (algebraMap F _ q - 1) *
     algebraMap (MvPolynomial (Fin 2) F) _ (msymm (Fin 2) F (Nat.Partition.ones 2)) * hc'
 
-/-- `P_(2) = m_(2) + ((1 - t)(1 + q) / (1 - q t)) m_(1,1)` is an eigenfunction of `D_2^2`, with
-eigenvalue `q² t`. -/
+/-- `m_(2) + ((1 - t)(1 + q) / (1 - q t)) m_(1,1)` is an eigenfunction of `D_2^2`, with eigenvalue
+`q² t`, for all `q` and `t`. It represents `P_(2)` when `q t ≠ 1`; at `q t = 1` the division is by
+zero, so the expression is `m_(2)`, and the identity still holds. -/
 example (q t : F) :
     difference q t 2 (msymm (Fin 2) F (Nat.Partition.indiscrete 2) +
         ((1 - t) * (1 + q) / (1 - q * t)) • msymm (Fin 2) F (Nat.Partition.ones 2)) =
       algebraMap F _ (q ^ 2 * t) * algebraMap (MvPolynomial (Fin 2) F) _
         (msymm (Fin 2) F (Nat.Partition.indiscrete 2) +
           ((1 - t) * (1 + q) / (1 - q * t)) • msymm (Fin 2) F (Nat.Partition.ones 2)) := by
-  rw [msymm_ones, esymm_two_fin_two, msymm_indiscrete_two_fin_two, difference_self, smul_eq_C_mul]
-  simp only [shift_add, shift_mul, shift_pow, shift_X, shift_C, mem_univ, ite_true, map_add,
-    map_mul, map_pow, ← coordinate_def]
+  rw [msymm_ones, esymm_fin_two.2, msymm_indiscrete _ _ two_ne_zero, difference_self, smul_eq_C_mul]
+  simp only [psum, Fin.sum_univ_two, shift_add, shift_mul, shift_pow, shift_X, shift_C, mem_univ,
+    ite_true, map_add, map_mul, map_pow, ← coordinate_def]
   simp only [← MvPolynomial.algebraMap_eq, ← IsScalarTower.algebraMap_apply]
   ring
 

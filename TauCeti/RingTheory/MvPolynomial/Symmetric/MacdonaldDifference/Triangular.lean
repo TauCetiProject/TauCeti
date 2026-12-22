@@ -33,9 +33,10 @@ can be specialized to all values of the parameters. In particular the coefficien
 (`TauCeti.Macdonald.coeff_mem_adjoin_of_algebraMap_eq_difference_msymm`).
 
 Since `(1ᵏ)` dominates no other partition of `k`, the expansion of `D_N^r e_k = D_N^r m_{(1ᵏ)}`
-is its diagonal term alone: the elementary symmetric polynomials are joint eigenfunctions,
-`D_N^r e_k = e_r(q t^{N-1}, …, q t^{N-k}, t^{N-k-1}, …, 1) · e_k`
-(`TauCeti.Macdonald.difference_esymm`).
+is its diagonal term alone: `D_N^r e_k = e_r(q t^{N-1}, …, q t^{N-k}, t^{N-k-1}, …, 1) · e_k`
+(`TauCeti.Macdonald.difference_esymm`). For `k ≤ N` this makes the nonzero `e_k` joint
+eigenfunctions; the identity holds for every `k`, with `q` entering the first `min k N` factors,
+and for `k > N` both sides vanish.
 
 The proof starts from the alternant form
 `a_δ · D_N^r m_λ = ∑_α e_r(t^j q^{α_j} : j < N) a_{δ + α}`
@@ -213,10 +214,11 @@ theorem coeff_mem_adjoin_of_algebraMap_eq_difference_msymm {q t : R} {r : ℕ} {
   exacts [one_mem _, zero_mem _]
 
 /-- **The elementary symmetric polynomials are joint eigenfunctions of Macdonald's difference
-operators**: `D_N^r e_k = e_r(q t^{N-1}, …, q t^{N-k}, t^{N-k-1}, …, t, 1) · e_k`, the parameter
-`q` entering exactly the first `k` of the `N` factors. Since `e_k = m_{(1ᵏ)}` and `(1ᵏ)`
-dominates no other partition of `k`, the triangular expansion of `D_N^r m_{(1ᵏ)}` has only its
-diagonal term. -/
+operators**: `D_N^r e_k = e_r(q t^{N-1}, …, q t^{N-k}, t^{N-k-1}, …, t, 1) · e_k`. For `k ≤ N` the
+parameter `q` enters exactly the first `k` of the `N` factors and `e_k` is a joint eigenfunction.
+The identity holds for every `k`: for `k > N` all `N` factors carry `q` and both sides vanish,
+as `e_k = 0`. Since `e_k = m_{(1ᵏ)}` and `(1ᵏ)` dominates no other partition of `k`, the
+triangular expansion of `D_N^r m_{(1ᵏ)}` has only its diagonal term. -/
 theorem difference_esymm (q t : R) (r k : ℕ) :
     difference q t r (esymm (Fin N) R k) =
       algebraMap R (FractionRing (MvPolynomial (Fin N) R))
@@ -229,8 +231,9 @@ theorem difference_esymm (q t : R) (r k : ℕ) :
     rw [sum_eq_single_of_mem _ (mem_univ _) fun μ _ hμ ↦ ?_, msymm_ones]
     by_contra h
     exact hμ (Nat.Partition.ones_dominates_iff.mp (hc μ (left_ne_zero_of_smul h)))
-  rw [← msymm_ones, ← hD, hsum, msymm_ones, smul_eq_C_mul, map_mul, ← MvPolynomial.algebraMap_eq,
-    ← IsScalarTower.algebraMap_apply, hdiag]
+  rw [hsum, msymm_ones, hdiag] at hD
+  rw [← hD, smul_eq_C_mul, map_mul, ← MvPolynomial.algebraMap_eq,
+    ← IsScalarTower.algebraMap_apply]
   congr 3
   refine Multiset.map_congr rfl fun i _ ↦ ?_
   rw [YoungDiagram.rowLen_ofPartition_ones]
