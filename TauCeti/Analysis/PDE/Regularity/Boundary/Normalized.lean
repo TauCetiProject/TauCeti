@@ -130,7 +130,7 @@ The local estimates of `TauCeti.Analysis.PDE.Regularity.Boundary.Oscillation` an
 /-- **Reduction of the supremum at the boundary, normalized by the ellipticity constant (De
 Giorgi).** Let `n ≥ 1` be the dimension, fix a bound `ratio` for the ellipticity ratio and a
 proportion `θ > 0`. There is `δ ∈ (0, 1)`, depending only on `ratio`, `θ`, the dimension and the
-normalization of the additive Haar measure `mu`, and for every exponent `r > 1` with `r > n/2`
+normalization of the additive Haar measure `mu`, and for every exponent `r ≥ 1` with `r > n/2`
 there is `K > 0`, depending only on these quantities and `r`, such that the following holds. Let
 `a` be measurable and uniformly elliptic on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`, and let
 `u ∈ H¹(Ω)` be a weak subsolution of `-∂ᵢ(aⁱʲ ∂ⱼu) ≤ f` with `u⁺ ∈ H¹₀(Ω)` and
@@ -143,7 +143,7 @@ Compare `TauCeti.PDE.exists_ae_value_le_mul_add_of_mul_measureReal_le_measureRea
 whose `δ` and `K` depend on `λ` and `Λ` separately. -/
 theorem exists_ae_value_le_mul_add_of_measureReal_ball_diff_of_le_mul [Nonempty ι] (ratio : ℝ)
     {θ : ℝ} (hθ : 0 < θ) :
-    ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    ∃ δ : ℝ, 0 < δ ∧ δ < 1 ∧ ∀ {r : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r →
     ∃ K : ℝ, 0 < K ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
       {u : W1p mu Omega 2} {x₀ : EuclideanSpace ℝ ι} {R M : ℝ},
@@ -296,7 +296,7 @@ theorem exists_ae_abs_value_le_pow_mul_of_measureReal_ball_diff_of_le_mul [Nonem
 /-- **Hölder decay at the boundary, with a right-hand side, normalized by the ellipticity constant
 (De Giorgi).** Let `n ≥ 1` be the dimension, fix a bound `ratio` for the ellipticity ratio and a
 proportion `θ > 0`. There is an exponent `α₀ > 0`, depending only on `ratio`, `θ`, the dimension
-and the normalization of the additive Haar measure `mu`, with the following property. Let `r > 1`
+and the normalization of the additive Haar measure `mu`, with the following property. Let `r ≥ 1`
 with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There is `C > 0`, depending only on these
 quantities, such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω`
 with constants `λ ≤ Λ ≤ ratio · λ`, and let `u ∈ H¹(Ω)` be a weak subsolution of
@@ -312,7 +312,7 @@ Compare
 whose `α₀` and `C` depend on `λ` and `Λ` separately. -/
 theorem exists_ae_value_le_mul_rpow_mul_add_of_measureReal_ball_diff_of_le_mul [Nonempty ι]
     (ratio : ℝ) {θ : ℝ} (hθ : 0 < θ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ}, 0 < α →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ}, 0 < α →
     α < α₀ → α < 2 - (Fintype.card ι : ℝ) / r →
     ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
@@ -353,7 +353,7 @@ theorem exists_ae_value_le_mul_rpow_mul_add_of_measureReal_ball_diff_of_le_mul [
 ellipticity constant (De Giorgi).** Let `n ≥ 1` be the dimension, fix a bound `ratio` for the
 ellipticity ratio and a proportion `θ > 0`. There is an exponent `α₀ > 0`, depending only on
 `ratio`, `θ`, the dimension and the normalization of the additive Haar measure `mu`, with the
-following property. Let `r > 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There is
+following property. Let `r ≥ 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There is
 `C > 0`, depending only on these quantities, such that the following holds. Let `a` be measurable
 and uniformly elliptic on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`, and let `u ∈ H¹₀(Ω)` be a weak
 solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f` with `f ∈ Lʳ(Ω ∩ B(x₀, R))`. If `|u| ≤ M` almost everywhere on
@@ -368,7 +368,7 @@ Compare
 whose `α₀` and `C` depend on `λ` and `Λ` separately. -/
 theorem exists_ae_abs_value_le_mul_rpow_mul_add_of_measureReal_ball_diff_of_le_mul [Nonempty ι]
     (ratio : ℝ) {θ : ℝ} (hθ : 0 < θ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ}, 0 < α →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ}, 0 < α →
     α < α₀ → α < 2 - (Fintype.card ι : ℝ) / r →
     ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
@@ -638,7 +638,7 @@ theorem exists_ae_abs_value_le_mul_rpow_mul_add_of_measureReal_ball_diff_diverge
 normalized by the ellipticity constant.** Let `n ≥ 1` be the dimension, fix a bound `ratio` for the
 ellipticity ratio and a proportion `θ > 0`. There is an exponent `α₀ > 0`, depending only on
 `ratio`, `θ`, `n` and the normalization of the additive Haar measure `mu`, with the following
-property. Let `r > 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There is `C > 0`,
+property. Let `r ≥ 1` with `r > n/2`, and let `0 < α < α₀` with `α < 2 - n/r`. There is `C > 0`,
 depending only on these quantities, such that the following holds. Let `Ω` be open with finite
 measure, let `a` be measurable and uniformly elliptic on `Ω` with constants `λ ≤ Λ ≤ ratio · λ`,
 let `f ∈ Lʳ(Ω)`, and let `u ∈ H¹₀(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f`, that is
@@ -652,7 +652,7 @@ Compare `TauCeti.PDE.exists_holderWith_preciseRepresentative_indicator_of_measur
 whose `α₀` and `C` depend on `λ` and `Λ` separately. -/
 theorem exists_holderWith_preciseRepresentative_indicator_of_measureReal_ball_diff_of_le_mul
     [Nonempty ι] (ratio : ℝ) {θ : ℝ} (hθ : 0 < θ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ≥0}, 0 < α →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → ∀ {α : ℝ≥0}, 0 < α →
     (α : ℝ) < α₀ → (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r →
     ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {f : EuclideanSpace ℝ ι → ℝ}
@@ -754,7 +754,7 @@ theorem exists_ae_eq_and_holderOnWith_of_measureReal_ball_diff_divergence_of_le_
 datum and Lipschitz boundary values, under an exterior density condition, normalized by the
 ellipticity constant.** Fix a bound `ratio` for the ellipticity ratio and a proportion `θ > 0`.
 There is an exponent `α₀ > 0`, depending only on `ratio`, `θ` and `n`, with the following property.
-Let `R > 0` and `ρ` be radii, let `r > 1` with `2 r > n + 1`, let `q > 2` with `q > n + 1`, and let
+Let `R > 0` and `ρ` be radii, let `r ≥ 1` with `2 r > n + 1`, let `q > 2` with `q > n + 1`, and let
 `0 < α < α₀` with `α < 2 - (n + 1)/r` and `α < 1 - (n + 1)/q`. There is `C > 0`, depending only on
 these quantities, such that the following holds on `ℝⁿ⁺¹`. Let `Ω ⊆ B(z, ρ)` be open, and suppose
 that the complement of `Ω` fills the proportion `θ` of every ball `B(y, s)` with `y ∉ Ω` and
@@ -771,7 +771,7 @@ Compare `TauCeti.PDE.exists_ae_eq_and_holderOnWith_of_measureReal_ball_diff_add_
 `α₀` and `C` depend on `λ` and `Λ` separately. -/
 theorem exists_ae_eq_and_holderOnWith_of_measureReal_ball_diff_add_divergence_of_le_mul {n : ℕ}
     (ratio : ℝ) {θ : ℝ} (hθ : 0 < θ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {R ρ : ℝ}, 0 < R → ∀ {r q : ℝ≥0}, 1 < r → (n : ℝ) + 1 < 2 * r →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {R ρ : ℝ}, 0 < R → ∀ {r q : ℝ≥0}, 1 ≤ r → (n : ℝ) + 1 < 2 * r →
     2 < (q : ℝ) → (n : ℝ) + 1 < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) < 2 - ((n : ℝ) + 1) / r → (α : ℝ) < 1 - ((n : ℝ) + 1) / q →
     ∃ C : ℝ, 0 < C ∧
@@ -836,7 +836,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] {mu : Measure (EuclideanSpac
 normalized by the ellipticity constant.** Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain,
 and fix a bound `ratio` for the ellipticity ratio. There is an exponent `α₀ > 0`, a boundary De
 Giorgi exponent depending only on `Ω`, `ratio` and the normalization of the additive Haar measure
-`mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let
+`mu`, with the following property. Let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, and let
 `α` be any exponent with `0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is `C > 0`, depending only on
 these quantities, such that the following holds. Let `a` be measurable and uniformly elliptic on
 `Ω` with constants `λ ≤ Λ ≤ ratio · λ`, let `f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let `G` be
@@ -854,7 +854,7 @@ theorem exists_ae_eq_and_holderOnWith_add_divergence_of_le_mul [Nonempty ι]
     {Omega : Opens (EuclideanSpace ℝ ι)}
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (ratio : ℝ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
     (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
@@ -895,7 +895,7 @@ theorem exists_ae_eq_and_holderOnWith_add_divergence_of_le_mul [Nonempty ι]
 normalized by the ellipticity constant.** Let `Ω ⊆ ℝⁿ`, `n ≥ 1`, be a bounded Lipschitz domain,
 and fix a bound `ratio` for the ellipticity ratio. There is an exponent `α₀ > 0`, depending only on
 `Ω`, `ratio` and the normalization of the additive Haar measure `mu`, with the following property.
-Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
+Let `r ≥ 1` with `r > n/2`, let `q > 2` with `q > n`, and let `α` be any exponent with
 `0 < α < min α₀ (2 - n/r) (1 - n/q)`. There is `C > 0`, depending only on these quantities, such
 that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` with constants
 `λ ≤ Λ ≤ ratio · λ`, and let `f`, `F`, `u`, `g` and `G` be as in
@@ -912,7 +912,7 @@ theorem exists_ae_eq_extend_and_norm_le_add_divergence_of_le_mul [Nonempty ι]
     {Omega : Opens (EuclideanSpace ℝ ι)}
     (hΩ : (Omega : Set (EuclideanSpace ℝ ι)).IsLipschitzDomain E)
     (hb : Bornology.IsBounded (Omega : Set (EuclideanSpace ℝ ι))) (ratio : ℝ) :
-    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
+    ∃ α₀ : ℝ, 0 < α₀ ∧ ∀ {r q : ℝ≥0}, 1 ≤ r → (Fintype.card ι : ℝ) < 2 * r → 2 < (q : ℝ) →
     (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
     (α : ℝ) < 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) < 1 - (Fintype.card ι : ℝ) / q →
     ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}

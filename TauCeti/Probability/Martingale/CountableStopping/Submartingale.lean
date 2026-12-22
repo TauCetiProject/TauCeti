@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.UniformIntegrable
 public import Mathlib.Probability.Martingale.Basic
+public import TauCeti.Probability.Process.StopIndicator
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Indicator
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.UniformIntegrable
@@ -14,7 +15,6 @@ import TauCeti.MeasureTheory.Function.UniformIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Fatou
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.OptionalSampling
-import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.Process.StoppedValue
 
 /-!
@@ -62,9 +62,10 @@ Real values:
   below by an integrable function, its values at the countable-range stopping times bounded by `T`
   are uniformly integrable.
 * `MeasureTheory.Submartingale.stoppedProcess_of_countable_range` and
-  `MeasureTheory.Submartingale.stoppedProcess_indicator_of_countable_range`: on an index with a
-  least element, the stopped process is a submartingale, also with the indicator of `{⊥ < τ}` that
-  appears in `ProbabilityTheory.IsStable` and `ProbabilityTheory.Locally`.
+  `MeasureTheory.Submartingale.stopIndicator_of_countable_range`: on an index with a least element,
+  the stopped process is a submartingale, also with the indicator of `{⊥ < τ}`
+  (`MeasureTheory.stopIndicator`) that appears in `ProbabilityTheory.IsStable` and
+  `ProbabilityTheory.Locally`.
 
 ## Implementation notes
 
@@ -168,9 +169,7 @@ private theorem Submartingale.stoppedProcess_ae_le_condExp_of_mem_finset
         · exact absurd (WithTop.coe_lt_coe.1 (hkω ▸ hω)) (s.le_max' k hk).not_gt
       simpa only [stoppedProcess_eq_stoppedValue, min_comm] using h
     have heq : stoppedProcess X (fun ω ↦ min (τ ω) j) i = stoppedProcess X τ i := by
-      ext ω
-      rw [stoppedProcess_apply, stoppedProcess_apply, min_comm (τ ω), ← min_assoc,
-        min_eq_left (WithTop.coe_le_coe.2 hij)]
+      simpa only [min_comm] using stoppedProcess_min_eq_stoppedProcess X τ hij
     rw [← heq]
     exact (ih (hτ.min_const j) hmin i).trans ((condExp_mono
       (integrable_stoppedValue_of_mem_finset (hτ.min_const j) hX.integrable hmin)
@@ -326,10 +325,7 @@ theorem Submartingale.stoppedProcess_of_countable_range_of_integrable
   have h := hX.stoppedProcess_ae_le_condExp_of_countable_range ((isStoppingTime_const ℱ j).min hτ)
     (((countable_singleton (j : WithTop ι)).mono range_const_subset).range_comp₂ hc min)
     (fun _ ↦ min_le_left _ _) (by simpa only [stoppedProcess_eq_stoppedValue] using hint j) i
-  refine (EventuallyEq.of_eq ?_).trans_le h
-  ext ω
-  simp only [stoppedProcess_apply]
-  rw [← min_assoc, min_eq_left (WithTop.coe_le_coe.2 hij)]
+  exact (EventuallyEq.of_eq (stoppedProcess_min_eq_stoppedProcess X τ hij).symm).trans_le h
 
 /-! ### Discrete time -/
 
@@ -531,10 +527,10 @@ theorem Supermartingale.stoppedProcess_of_countable_range (hX : Supermartingale 
 /-- The indicator-stopped form appearing in `ProbabilityTheory.IsStable` and
 `ProbabilityTheory.Locally`, for a real submartingale and a countable-range stopping time. On paths
 stopped at the bottom time the whole process is zero. -/
-theorem Submartingale.stoppedProcess_indicator_of_countable_range (hX : Submartingale X ℱ μ)
+theorem Submartingale.stopIndicator_of_countable_range (hX : Submartingale X ℱ μ)
     (hτ : IsStoppingTime ℱ τ) (hc : (range τ).Countable) :
-    Submartingale (stoppedProcess (fun t ↦ {ω | ⊥ < τ ω}.indicator (X t)) τ) ℱ μ := by
-  rw [stoppedProcess_indicator_comm']
+    Submartingale (stopIndicator τ X) ℱ μ := by
+  rw [stopIndicator_eq_indicator']
   refine (hX.stoppedProcess_of_countable_range hτ hc).indicator (fun t ↦ ℱ.mono bot_le _ ?_)
   simpa only [Set.compl_ofPred, not_le, WithTop.coe_bot] using (hτ ⊥).compl
 

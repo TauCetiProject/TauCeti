@@ -245,6 +245,15 @@ theorem card_mul_valency (i : Fin (d + 1)) :
   · rw [valency, mul_div_cancel₀]
     exact_mod_cast Fintype.card_ne_zero
 
+/-- Summing a function of the class over all ordered pairs: class `l` contributes its `|X| v_l`
+pairs, so `∑ x, ∑ y, f (rel x y) = |X| ∑_l v_l f(l)`. -/
+theorem sum_sum_comp_rel (f : Fin (d + 1) → ℝ) :
+    ∑ x, ∑ y, f (rel x y) = Fintype.card X * ∑ l, valency rel l * f l := by
+  rw [← Fintype.sum_prod_type' (fun x y ↦ f (rel x y)),
+    ← sum_fiberwise' univ (fun p : X × X ↦ rel p.1 p.2) f, mul_sum]
+  refine sum_congr rfl fun l _ ↦ ?_
+  rw [sum_const, nsmul_eq_mul, ← mul_assoc, card_mul_valency]
+
 /-- Counting the pairs in class `k`. -/
 private theorem card_pairs_eq_sum (k : Fin (d + 1)) :
     #{p : X × X | rel p.1 p.2 = k} = ∑ x, #{y | rel x y = k} := by

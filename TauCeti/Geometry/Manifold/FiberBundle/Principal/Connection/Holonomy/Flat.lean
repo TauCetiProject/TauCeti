@@ -35,11 +35,14 @@ translates, since the action is free and the section meets each fibre once.
 
 A differentiable horizontal map from a manifold, such as the horizontal lift of a `C²` path, is
 continuous for the leaf topology
-(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuous_mk_of_isHorizontalMap`), and so
-is a horizontal local section over an open set of a base without boundary
-(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuousOn_mk`). Hence the
-lift of a continuous path given by covering space theory, which is parallel transport along
-continuous paths, is the horizontal lift whenever the path is `C²`
+(`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuous_mk_of_isHorizontalMap`). More
+generally, a map is continuous for the leaf topology on an open set on which it is differentiable
+and horizontal
+(`WithHorizontalLeafTopology.continuousOn_mk_of_mfderiv_mem_horizontalDistribution`, in the
+namespace `TauCeti.PrincipalBundle`), and so is a horizontal local section over an open set of a
+base without boundary (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.continuousOn_mk`).
+Hence the lift of a continuous path given by covering space theory, which is parallel transport
+along continuous paths, is the horizontal lift whenever the path is `C²`
 (`TauCeti.PrincipalBundle.WithHorizontalLeafTopology.liftPath_apply_eq_mk_horizontalLift`).
 This is the principal-bundle counterpart of the covering space of local primitives of a closed
 one-form, `TauCeti.PrimitiveSpace`.
@@ -199,38 +202,55 @@ variable [PrincipalBundle G P]
   {HM : Type*} [TopologicalSpace HM] {IM : ModelWithCorners ℝ EM HM}
   {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] [IsManifold IM 1 M]
 
+/-- **Differentiable horizontal maps are continuous for the leaf topology, on an open set.** A map
+from a locally connected manifold into the total space which is differentiable on an open set `N`,
+with differential taking values in the horizontal distribution of a connection form at the points
+of `N`, is continuous on `N` for the leaf topology. Near each point of `N` it agrees with the
+horizontal local section through its value, composed with its projection to the base. -/
+theorem continuousOn_mk_of_mfderiv_mem_horizontalDistribution [LocallyConnectedSpace M]
+    (hA : IsConnectionForm A) {f : M → ManifoldTotalSpace G P} {N : Set M} (hN : IsOpen N)
+    (hf : MDifferentiableOn IM (IB.prod IG) f N)
+    (hfh : ∀ y ∈ N, ∀ v, mfderiv IM (IB.prod IG) f y v ∈ horizontalDistribution A (f y)) :
+    ContinuousOn (fun x ↦ (⟨f x⟩ : WithHorizontalLeafTopology A)) N := by
+  have hπ := ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG
+  set q : M → B := fun y ↦ ManifoldTotalSpace.proj G P (f y)
+  have hq : MDifferentiableOn IM IB q N := (hπ.mdifferentiable (by simp)).comp_mdifferentiableOn hf
+  refine hN.continuousOn_iff.2 fun x hxN ↦ tendsto_nhds_generateFrom_iff.2 ?_
+  rintro _ ⟨s, U, hU, hs, rfl⟩ ⟨b, hbU, hb⟩
+  have hfb : s b = f x := congrArg toTotalSpace hb
+  have hqx : q x = b := by simp only [q, ← hfb, hs.proj_apply b hbU]
+  -- On a preconnected open neighbourhood of `x` in `N` over `U`, `f` is the section `s` along `q`.
+  obtain ⟨N', ⟨hN', hxN', hNc⟩, hNU⟩ := (LocallyConnectedSpace.open_connected_basis x).mem_iff.1
+    (Filter.inter_mem (hN.mem_nhds hxN)
+      ((hq.continuousOn.continuousAt (hN.mem_nhds hxN)).preimage_mem_nhds
+        (hU.mem_nhds (hqx ▸ hbU))))
+  have hfd (y : M) (hy : y ∈ N') : MDifferentiableAt IM (IB.prod IG) f y :=
+    hf.mdifferentiableAt (hN.mem_nhds (hNU hy).1)
+  have hqd (y : M) (hy : y ∈ N') : MDifferentiableAt IM IB q y :=
+    (hπ.mdifferentiable (by simp) _).comp y (hfd y hy)
+  have hsq (y : M) (hy : y ∈ N') : MDifferentiableAt IM (IB.prod IG) (fun y ↦ s (q y)) y :=
+    (hs.mdifferentiableAt hU (hNU hy).2).comp y (hqd y hy)
+  have heq : EqOn (fun y ↦ s (q y)) f N' :=
+    hA.eqOn_of_mfderiv_mem_horizontalDistribution hN' hNc.isPreconnected
+      (fun y hy ↦ (hsq y hy).mdifferentiableWithinAt)
+      (fun y hy ↦ (hfd y hy).mdifferentiableWithinAt)
+      (fun y hy ↦ hs.proj_apply _ (hNU hy).2)
+      (fun y hy v ↦ by
+        rw [← comp_def s q, mfderiv_comp_apply y (hs.mdifferentiableAt hU (hNU hy).2) (hqd y hy)]
+        exact hs.mfderiv_mem _ (hNU hy).2 _)
+      (fun y hy v ↦ hfh y (hNU hy).1 v) hxN' (by rw [hqx, hfb])
+  filter_upwards [hN'.mem_nhds hxN'] with y hy
+  exact ⟨q y, (hNU hy).2, congrArg WithHorizontalLeafTopology.mk (heq hy)⟩
+
 /-- **Differentiable horizontal maps are continuous for the leaf topology.** A differentiable map
 from a locally connected manifold into the total space whose differential takes values in the
-horizontal distribution of a connection form is continuous for the leaf topology. Near each
-point it agrees with the horizontal local section through its value, composed with its projection
-to the base. -/
+horizontal distribution of a connection form is continuous for the leaf topology. -/
 theorem continuous_mk_of_isHorizontalMap [LocallyConnectedSpace M] (hA : IsConnectionForm A)
     {f : M → ManifoldTotalSpace G P} (hf : MDifferentiable IM (IB.prod IG) f)
     (hfh : IsHorizontalMap IM (horizontalDistribution A) f) :
-    Continuous fun x ↦ (⟨f x⟩ : WithHorizontalLeafTopology A) := by
-  have hπ := ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG
-  set q : M → B := fun y ↦ ManifoldTotalSpace.proj G P (f y)
-  have hq : MDifferentiable IM IB q := (hπ.mdifferentiable (by simp)).comp hf
-  refine continuous_generateFrom_iff.2 ?_
-  rintro _ ⟨s, U, hU, hs, rfl⟩
-  refine isOpen_iff_mem_nhds.2 fun x ⟨b, hbU, hb⟩ ↦ ?_
-  have hfb : s b = f x := congrArg toTotalSpace hb
-  have hqx : q x = b := by simp only [q, ← hfb, hs.proj_apply b hbU]
-  -- On a preconnected open neighbourhood of `x` over `U`, `f` is the section `s` along `q`.
-  obtain ⟨N, ⟨hN, hxN, hNc⟩, hNU⟩ := (LocallyConnectedSpace.open_connected_basis x).mem_iff.1
-    (hq.continuous.continuousAt.preimage_mem_nhds (hU.mem_nhds (hqx ▸ hbU)))
-  have hsq (y : M) (hy : y ∈ N) : MDifferentiableAt IM (IB.prod IG) (fun y ↦ s (q y)) y :=
-    (hs.mdifferentiableAt hU (hNU hy)).comp y (hq y)
-  have heq : EqOn (fun y ↦ s (q y)) f N :=
-    hA.eqOn_of_mfderiv_mem_horizontalDistribution hN hNc.isPreconnected
-      (fun y hy ↦ (hsq y hy).mdifferentiableWithinAt) (hf.mdifferentiableOn)
-      (fun y hy ↦ hs.proj_apply _ (hNU hy))
-      (fun y hy v ↦ by
-        rw [← comp_def s q, mfderiv_comp_apply y (hs.mdifferentiableAt hU (hNU hy)) (hq y)]
-        exact hs.mfderiv_mem _ (hNU hy) _)
-      (fun y _ v ↦ hfh.mfderiv_mem y v) hxN (by rw [hqx, hfb])
-  filter_upwards [hN.mem_nhds hxN] with y hy
-  exact ⟨q y, hNU hy, congrArg WithHorizontalLeafTopology.mk (heq hy)⟩
+    Continuous fun x ↦ (⟨f x⟩ : WithHorizontalLeafTopology A) :=
+  continuousOn_univ.1 <| continuousOn_mk_of_mfderiv_mem_horizontalDistribution hA isOpen_univ
+    hf.mdifferentiableOn fun y _ v ↦ hfh.mfderiv_mem y v
 
 /-- **The right action is continuous for the leaf topology** of a connection form: the right
 translate of the image of a horizontal local section is the image of the right translate of the

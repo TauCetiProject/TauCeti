@@ -512,8 +512,9 @@ theorem integral_norm_sq_add_mul_integral_norm_sq_le_of_unitSectionConnection {C
       funext y
       simp [hPσ y]
     refine norm_sq_le_innerCovariantDerivative_of_diracOperator_add_eq_zero hQ he₀ he₂ hρ
-      ((hJs x).mdifferentiableAt (by simp)) (hJ₀ x) (hu x) (hu₁ x) (hcan x) (τ x) (κ x) (hκc x)
-      (hκJ x) (hτJ x) (hu₀ x) (hDu x) (fun s w ↦ hb s x w) (hf x) (hg x)
+      ((hJs x).mdifferentiableAt (by simp)) (hJ₀ x) (hu x) (hu₁ x) (hcan x) (τ x)
+      (κ x).toLinearIsometry (κ x).toLinearIsometry (hκc x) (hκJ x) (hκJ x) (hτJ x) (hu₀ x) (hDu x)
+      (fun s w ↦ hb s x w) (hf x) (hg x)
       ((hβ x).mdifferentiableAt (by simp)) ?_ (hL x) (hDbar x)
     rw [hsplit]
     exact hD x

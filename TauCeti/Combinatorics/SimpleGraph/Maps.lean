@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Action.Hom
 public import Mathlib.Algebra.Order.Group.End
 public import Mathlib.Combinatorics.SimpleGraph.Maps
+public import Mathlib.Combinatorics.SimpleGraph.Operations
 import Mathlib.Algebra.Group.Action.Basic
 import Mathlib.GroupTheory.GroupAction.MultipleTransitivity
 
@@ -35,6 +36,8 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
 * `SimpleGraph.Hom.isoOfBijective` — a bijective endomorphism of a graph with finitely many edges,
   as an automorphism;
 * `SimpleGraph.Iso.compl` — a graph isomorphism as an isomorphism of the complements;
+* `SimpleGraph.Iso.deleteEdges` — a graph isomorphism as an isomorphism between the graphs with a
+  set of edges and its image deleted;
 * `SimpleGraph.Iso.instMulActionEdgeSet` — the action of `G ≃g G` on `G.edgeSet`, with
   `SimpleGraph.Iso.smul_eq_mapEdgeSet` evaluating it;
 * `SimpleGraph.Iso.instMulActionDart` — the action of `G ≃g G` on `G.Dart`, with
@@ -57,6 +60,8 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
   in the graph;
 * `SimpleGraph.comap_restrictFin_castLE` — a window of a longer window is the shorter window;
 * `SimpleGraph.adjArray_injective` — a graph is determined by its adjacency array;
+* `SimpleGraph.Iso.bijOn_edgeSet` — a graph isomorphism maps the edges of one graph bijectively
+  onto the edges of the other;
 * `SimpleGraph.Hom.mapDart_symm` — a graph homomorphism commutes with reversing a dart;
 * `SimpleGraph.Hom.mapDart_injective` — an injective graph homomorphism acts injectively on darts;
 * `SimpleGraph.Hom.mapDart_id`, `SimpleGraph.Hom.mapDart_comp` — mapping darts is functorial;
@@ -77,7 +82,12 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
   `SimpleGraph.nonempty_iso_of_ncard_edgeSet_eq_one` — any two graphs on the same vertex type
   with exactly one edge each are isomorphic;
 * `SimpleGraph.nonempty_iso_of_edgeSet_eq_pair` — any two graphs on the same vertex type whose
-  edges are two distinct edges at a common vertex are isomorphic.
+  edges are two distinct edges at a common vertex are isomorphic;
+* `SimpleGraph.neighborSet_spanningCoe_sup_edge`, `SimpleGraph.induce_spanningCoe_sup_edge` —
+  adding an edge `ℓu` to a graph spanned by a graph on a set `s` not containing `ℓ` makes `u` the
+  only neighbour of `ℓ`, and restricting back to `s` recovers the graph;
+* `SimpleGraph.spanningCoe_induce_sup_edge` — deleting a vertex `ℓ` whose only neighbour is `u`
+  and adding it back at `u` recovers the graph.
 -/
 
 public section
@@ -342,6 +352,31 @@ theorem compl_symm {G : SimpleGraph V} {G' : SimpleGraph W} (ψ : G ≃g G') :
     ψ.compl.symm = ψ.symm.compl :=
   (rfl)
 
+/-- A graph isomorphism `φ` maps the edges of `G` bijectively onto the edges of `G'` by
+`Sym2.map φ`. -/
+theorem bijOn_edgeSet {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G') :
+    Set.BijOn (Sym2.map φ) G.edgeSet G'.edgeSet :=
+  ⟨fun _ he => φ.map_mem_edgeSet_iff.2 he, (Sym2.map.injective φ.injective).injOn,
+    fun e he => ⟨Sym2.map φ.symm e, φ.symm.map_mem_edgeSet_iff.2 he, by simp [Sym2.map_map]⟩⟩
+
+/-- A graph isomorphism `φ` restricts to an isomorphism between the graph obtained from `G` by
+deleting a set `s` of edges and the graph obtained from `G'` by deleting the image of `s`. -/
+protected def deleteEdges {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G')
+    (s : Set (Sym2 V)) : G.deleteEdges s ≃g G'.deleteEdges (Sym2.map φ '' s) where
+  toEquiv := φ.toEquiv
+  map_rel_iff' {a b} := by
+    simp [φ.map_adj_iff, ← Sym2.map_mk, (Sym2.map.injective φ.injective).mem_set_image]
+
+@[simp]
+theorem deleteEdges_apply {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G')
+    (s : Set (Sym2 V)) (v : V) : φ.deleteEdges s v = φ v :=
+  (rfl)
+
+@[simp]
+theorem deleteEdges_symm_apply {G : SimpleGraph V} {G' : SimpleGraph W} (φ : G ≃g G')
+    (s : Set (Sym2 V)) (w : W) : (φ.deleteEdges s).symm w = φ.symm w :=
+  (rfl)
+
 variable {G : SimpleGraph V}
 
 /-- An automorphism of `G` moves its edges by `SimpleGraph.Iso.mapEdgeSet`. -/
@@ -502,5 +537,57 @@ theorem nonempty_iso_of_edgeSet_eq_pair {a b c a' b' c' : V} (hbc : b ≠ c) (hb
   simp [← mem_edgeSet, hG, hH, ← Sym2.map_mk, (Sym2.map.injective σ.injective).eq_iff]
 
 end FewEdges
+
+/-! ### Adding a vertex of degree one to a graph spanned by a graph on a set -/
+
+section Leaf
+
+variable {s : Set V} {ℓ u : V}
+
+/-- Adding the edge `ℓu` to a graph spanned by a graph on a set `s` not containing `ℓ` makes `u`
+the only neighbour of `ℓ`. -/
+theorem neighborSet_spanningCoe_sup_edge (T : SimpleGraph s) (hℓ : ℓ ∉ s) (hu : u ≠ ℓ) :
+    (T.spanningCoe ⊔ edge ℓ u).neighborSet ℓ = {u} := by
+  ext x
+  have hx : ¬T.spanningCoe.Adj ℓ x := fun h => hℓ (Subgraph.mem_of_adj_spanningCoe T h)
+  simp only [mem_neighborSet, sup_adj, edge_adj, Set.mem_singleton_iff, hx, false_or]
+  grind
+
+/-- Adding an edge at a vertex `ℓ` outside `s` to a graph spanned by a graph on `s`, and
+restricting back to `s`, gives back the graph. -/
+theorem induce_spanningCoe_sup_edge (T : SimpleGraph s) (hℓ : ℓ ∉ s) :
+    (T.spanningCoe ⊔ edge ℓ u).induce s = T := by
+  ext a b
+  simp only [comap_adj, Function.Embedding.coe_subtype, sup_adj, edge_adj]
+  have hT : T.spanningCoe.Adj a b ↔ T.Adj a b := (Embedding.spanningCoe T).map_adj_iff
+  rw [hT]
+  have ha : (a : V) ≠ ℓ := fun h => hℓ (h ▸ a.property)
+  have hb : (b : V) ≠ ℓ := fun h => hℓ (h ▸ b.property)
+  grind
+
+/-- Deleting a vertex `ℓ` whose only neighbour is `u` and adding it back as a leaf at `u`
+recovers the graph. -/
+theorem spanningCoe_induce_sup_edge {T : SimpleGraph V} (hℓ : T.neighborSet ℓ = {u}) :
+    (T.induce ({ℓ}ᶜ : Set V)).spanningCoe ⊔ edge ℓ u = T := by
+  have hadj : ∀ x, T.Adj ℓ x ↔ x = u := fun x => by
+    rw [← mem_neighborSet, hℓ, Set.mem_singleton_iff]
+  ext x y
+  simp only [sup_adj, edge_adj, map_adj, comap_adj, Function.Embedding.coe_subtype,
+    Subtype.exists, Set.mem_compl_singleton_iff]
+  constructor
+  · rintro (⟨a, -, b, -, h, rfl, rfl⟩ | ⟨(⟨rfl, rfl⟩ | ⟨rfl, rfl⟩), -⟩)
+    · exact h
+    · exact (hadj _).2 rfl
+    · exact ((hadj _).2 rfl).symm
+  · intro h
+    by_cases hx : x = ℓ
+    · subst hx
+      exact Or.inr ⟨Or.inl ⟨rfl, (hadj y).1 h⟩, h.ne⟩
+    by_cases hy : y = ℓ
+    · subst hy
+      exact Or.inr ⟨Or.inr ⟨(hadj x).1 h.symm, rfl⟩, h.ne⟩
+    exact Or.inl ⟨x, hx, y, hy, h, rfl, rfl⟩
+
+end Leaf
 
 end SimpleGraph
