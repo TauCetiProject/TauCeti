@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.GeneratingFunction
-public import TauCeti.Probability.GeneratingFunction.Complex
 public import TauCeti.Probability.Kernel.Composition.Power
 public import TauCeti.Probability.Process.MarkovChain
 public import Mathlib.NumberTheory.FrobeniusNumber
@@ -63,8 +62,8 @@ the moments and the extinction of the process.
   `j` and from `k`.
 * `MeasureTheory.Measure.pgf_gwKernel`: on `[-1, 1]`, the generating function of the offspring
   of `n` individuals is `f s ^ n`, where `f` is the generating function of `ν`;
-  `MeasureTheory.Measure.integral_pow_gwKernel` is the same identity on the closed complex unit
-  disc.
+  `MeasureTheory.Measure.integral_pow_gwKernel` is the same identity on the closed unit disc of
+  `ℝ` or `ℂ`, from which the real form is derived.
 * `TauCeti.Probability.pgf_lt_one_of_offspringMean_ne_zero`,
   `TauCeti.Probability.iterate_pgf_zero_mem_Ico`,
   `TauCeti.Probability.one_sub_iterate_pgf_zero_pos`: for an offspring law of nonzero mean,
@@ -291,17 +290,18 @@ theorem gwKernel_pow_apply (n j : ℕ) :
   | zero => simp
   | succ j ih => rw [gwKernel_pow_apply_add, ih, convolutionPower_succ]
 
+/-- On the closed unit disc of `𝕜 = ℝ` or `ℂ`, the generating function of the offspring of `n`
+individuals is the `n`th power of the offspring generating function `f w = ∫ k, w ^ k ∂ν`. -/
+theorem integral_pow_gwKernel {𝕜 : Type*} [RCLike 𝕜] [IsFiniteMeasure ν] (n : ℕ) {w : 𝕜}
+    (hw : ‖w‖ ≤ 1) : ∫ k, w ^ k ∂ν.gwKernel n = (∫ k, w ^ k ∂ν) ^ n := by
+  rw [gwKernel_apply, integral_pow_convolutionPower ν n hw]
+
 /-- On `[-1, 1]` the generating function of the offspring of `n` individuals is the `n`th power
 of the offspring generating function `f`. -/
 theorem pgf_gwKernel [IsFiniteMeasure ν] (n : ℕ) {t : ℝ} (ht : |t| ≤ 1) :
     pgf id (ν.gwKernel n) t = pgf id ν t ^ n := by
-  rw [gwKernel_apply, pgf_convolutionPower_of_abs_le_one ν n ht]
-
-/-- On the closed complex unit disc, the generating function of the offspring of `n` individuals
-is the `n`th power of the offspring generating function `f w = ∫ k, w ^ k ∂ν`. -/
-theorem integral_pow_gwKernel [IsFiniteMeasure ν] (n : ℕ) {w : ℂ} (hw : ‖w‖ ≤ 1) :
-    ∫ k, w ^ k ∂ν.gwKernel n = (∫ k, w ^ k ∂ν) ^ n := by
-  rw [gwKernel_apply, integral_pow_convolutionPower ν n hw]
+  simpa only [pgf_def, id_eq] using
+    integral_pow_gwKernel (ν := ν) n (by rwa [Real.norm_eq_abs] : ‖t‖ ≤ 1)
 
 /-- The branching property of the whole process: the sum of independent Galton–Watson chains
 with initial laws `ρ` and `σ` is a Galton–Watson chain with initial law `ρ ∗ σ`. The convolution on
