@@ -148,18 +148,8 @@ theorem finsum_mem_pullbackMultiplicity_mul_residueDegree_of_isPullback {X' Y' :
     rw [f.range_fiberι]
     exact hxy
   -- The points over `x` and `y'` are the points over `z` of the base change of fibres.
-  have hset : g' ⁻¹' {f.fiberι (g y') z} ∩ f' ⁻¹' {y'} = f'.fiberι y' '' (h ⁻¹' {z}) := by
-    have hcomp (w : f'.fiber y') : g' (f'.fiberι y' w) = f.fiberι (g y') (h w) :=
-      (H.toCommSq.fiberι_fiberBaseChangeMap_apply y' w).symm
-    ext x'
-    refine ⟨fun ⟨h1, h2⟩ ↦ ?_, ?_⟩
-    · obtain ⟨w, rfl⟩ : x' ∈ Set.range (f'.fiberι y') := f'.range_fiberι y' ▸ h2
-      exact ⟨w, (f.fiberι (g y')).isEmbedding.injective ((hcomp w).symm.trans h1), rfl⟩
-    · rintro ⟨w, hw, rfl⟩
-      refine ⟨(hcomp w).trans (congrArg _ hw), ?_⟩
-      rw [← f'.range_fiberι]
-      exact Set.mem_range_self w
-  rw [hset, finsum_mem_image (f'.fiberι y').isEmbedding.injective.injOn]
+  rw [← H.toCommSq.image_fiberι_preimage_fiberBaseChangeMap y' z,
+    finsum_mem_image (f'.fiberι y').isEmbedding.injective.injOn]
   have hterm : ∀ w ∈ h ⁻¹' {z},
       pullbackMultiplicity f' (f'.fiberι y' w) * g'.residueDegree (f'.fiberι y' w) =
         pullbackMultiplicity f (f.fiberι (g y') z) *

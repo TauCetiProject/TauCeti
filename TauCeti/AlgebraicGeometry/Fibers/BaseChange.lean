@@ -35,7 +35,8 @@ original family.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_fiber_pullback_fst_over_spec`: the same square
   over the spectrum of a commutative ring, with the bottom map induced by the algebra map.
 * `CategoryTheory.CommSq.fiberBaseChangeMap`: the map between the fibres in a commutative square,
-  with `CategoryTheory.CommSq.fiberι_fiberBaseChangeMap_apply`, its effect on points.
+  with `CategoryTheory.CommSq.fiberι_fiberBaseChangeMap_apply`, its effect on points, and
+  `CategoryTheory.CommSq.image_fiberι_preimage_fiberBaseChangeMap`, the points over a given one.
 -/
 
 public section
@@ -129,6 +130,22 @@ of `f` over `g s'` whose image in `X` is that of `w` under `g'`. -/
 lemma fiberι_fiberBaseChangeMap_apply (H : CommSq g' f' f g) (s' : S') (w : f'.fiber s') :
     f.fiberι (g s') (H.fiberBaseChangeMap s' w) = g' (f'.fiberι s' w) := by
   rw [← Scheme.Hom.comp_apply, fiberBaseChangeMap_comp_fiberι, Scheme.Hom.comp_apply]
+
+/-- The points of the fibre of `f'` over `s'` that the fibre comparison sends to `z` are, in `X'`,
+the points over `s'` whose image under `g'` is the image of `z` in `X`. -/
+lemma image_fiberι_preimage_fiberBaseChangeMap (H : CommSq g' f' f g) (s' : S')
+    (z : f.fiber (g s')) :
+    f'.fiberι s' '' (H.fiberBaseChangeMap s' ⁻¹' {z}) =
+      g' ⁻¹' {f.fiberι (g s') z} ∩ f' ⁻¹' {s'} := by
+  ext x'
+  refine ⟨?_, fun ⟨h1, h2⟩ ↦ ?_⟩
+  · rintro ⟨w, hw, rfl⟩
+    refine ⟨(H.fiberι_fiberBaseChangeMap_apply s' w).symm.trans (congrArg _ hw), ?_⟩
+    rw [← f'.range_fiberι]
+    exact Set.mem_range_self w
+  · obtain ⟨w, rfl⟩ : x' ∈ Set.range (f'.fiberι s') := f'.range_fiberι s' ▸ h2
+    exact ⟨w, (f.fiberι (g s')).isEmbedding.injective
+      ((H.fiberι_fiberBaseChangeMap_apply s' w).trans h1), rfl⟩
 
 /-- The fibre comparison lies over the induced map of residue fields. -/
 @[reassoc (attr := simp)]
