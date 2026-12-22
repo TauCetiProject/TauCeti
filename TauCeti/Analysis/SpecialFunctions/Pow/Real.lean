@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Order.Monotone.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Data.Nat.Choose.Cast
@@ -997,7 +998,7 @@ theorem quasiconvexOn_rpow_Ioi (t : ℝ) : QuasiconvexOn ℝ (Set.Ioi 0) fun u :
 
 /-- For `0 ≤ q`, the function `t ↦ (max t 0) ^ q` is monotone. -/
 theorem monotone_max_zero_rpow {q : ℝ} (hq : 0 ≤ q) : Monotone fun t : ℝ ↦ max t 0 ^ q :=
-  fun _ _ hst ↦ rpow_le_rpow (le_max_right _ _) (max_le_max hst le_rfl) hq
+  (monotoneOn_rpow_Ici_of_exponent_nonneg hq).comp_sup_right
 
 /-- For `1 ≤ q`, the function `t ↦ (max t 0) ^ q` is convex, as the composition of the convex
 function `t ↦ max t 0` with the monotone convex function `t ↦ t ^ q` on `[0, ∞)`. -/
