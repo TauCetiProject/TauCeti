@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 public import Mathlib.Analysis.Complex.Order
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.CompactPart
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
@@ -33,7 +34,6 @@ agree, so `a` and `z` have the same principal minor there, and Fischer's inequal
 
 ## Main results
 
-* `Matrix.PosDef.det_eq_one_of_conjTranspose_mul_diagonal_mul_eq`: `det z = 1`.
 * `Matrix.PosDef.principalMinor_compl_of_conjTranspose_mul_diagonal_mul_eq`: complementary principal
   minors of `z` are equal.
 * `Matrix.PosDef.norm_det_compactPart_pow_le`: `|det a| ^ c ≤ |m_μ(z)| ^ 2`.
@@ -58,43 +58,22 @@ namespace Matrix
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} {z : Matrix ι ι ℂ}
 
-/-- Conjugation by a diagonal sign matrix does not change the principal minors. -/
-private theorem principalMinor_diagonal_mul_mul_diagonal (ε : ι → ℤˣ) (z : Matrix ι ι ℂ)
-    (s : Finset ι) :
-    (diagonal (fun i ↦ (ε i : ℂ)) * z * diagonal (fun i ↦ (ε i : ℂ))).principalMinor s =
-      z.principalMinor s := by
-  refine principalMinor_eq_of_diagonal_intertwining (d := fun i ↦ (ε i : ℂ)) s
-    (fun i ↦ .of_ne_zero (by simp)) fun i j ↦ ?_
-  have hj : (ε j : ℂ) * ε j = 1 := by rcases Int.units_eq_one_or (ε j) with h | h <;> simp [h]
-  rw [mul_diagonal, diagonal_mul, mul_assoc, hj, mul_one]
-
-/-- A Hermitian `z` that preserves the form of signs `ε` has inverse `J z J`. -/
-private theorem diagonal_mul_mul_diagonal_mul_self (hz : z.IsHermitian)
-    (h : zᴴ * diagonal (fun i ↦ (ε i : ℂ)) * z = diagonal (fun i ↦ (ε i : ℂ))) :
-    (diagonal (fun i ↦ (ε i : ℂ)) * z * diagonal (fun i ↦ (ε i : ℂ))) * z = 1 := by
-  rw [hz.eq] at h
-  rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc z, h]
-  exact TauCeti.diagonal_intCast_units_mul_self ε
-
 /-- A positive definite `z` that preserves the form of signs `ε` has determinant `1`. -/
-theorem PosDef.det_eq_one_of_conjTranspose_mul_diagonal_mul_eq (hz : z.PosDef)
-    (h : zᴴ * diagonal (fun i ↦ (ε i : ℂ)) * z = diagonal (fun i ↦ (ε i : ℂ))) : z.det = 1 := by
-  have h1 := congrArg det (diagonal_mul_mul_diagonal_mul_self hz.isHermitian h)
-  have h2 := principalMinor_diagonal_mul_mul_diagonal ε z univ
-  rw [principalMinor_univ, principalMinor_univ] at h2
-  rw [det_mul, h2, det_one] at h1
-  rcases mul_self_eq_one_iff.1 h1 with h3 | h3
-  · exact h3
-  · exact absurd (h3 ▸ hz.det_pos) (by simp [Complex.lt_def])
+private theorem det_eq_one (hz : z.PosDef)
+    (h : zᴴ * diagonal (fun i ↦ (ε i : ℂ)) * z = diagonal (fun i ↦ (ε i : ℂ))) : z.det = 1 :=
+  det_eq_one_of_mem_unitaryGroupOf_of_posDef (g := hz.isUnit.unit)
+    (IsUnit.of_mul_eq_one _ (TauCeti.diagonal_intCast_units_mul_self ε))
+    (mem_unitaryGroupOf_iff.2 h) hz
 
 /-- For a positive definite `z` that preserves the form of signs `ε`, complementary principal minors
 are equal. -/
 theorem PosDef.principalMinor_compl_of_conjTranspose_mul_diagonal_mul_eq (hz : z.PosDef)
     (h : zᴴ * diagonal (fun i ↦ (ε i : ℂ)) * z = diagonal (fun i ↦ (ε i : ℂ))) (s : Finset ι) :
     z.principalMinor sᶜ = z.principalMinor s := by
-  have hinv := diagonal_mul_mul_diagonal_mul_self hz.isHermitian h
+  have hinv := diagonal_mul_conjTranspose_mul_diagonal_mul_self ε h
+  rw [hz.isHermitian.eq] at hinv
   have hJ := det_submatrix_comp_inr_eq_sign_mul_det_submatrix_comp_inl_of_det_eq_one z _
-    (mul_eq_one_comm.1 hinv) (hz.det_eq_one_of_conjTranspose_mul_diagonal_mul_eq h)
+    (mul_eq_one_comm.1 hinv) (det_eq_one hz h)
     (Equiv.sumCompl (· ∈ s)) 1 1
   let e : ↥(sᶜ) ≃ {i // i ∉ s} := Equiv.subtypeEquivRight fun i ↦ by simp
   rw [← principalMinor_diagonal_mul_mul_diagonal ε z s, principalMinor_def, principalMinor_def]
@@ -159,7 +138,7 @@ theorem PosDef.norm_det_compactPart_pow_le (hz : z.PosDef)
     ‖(compactPart ε z).det‖ ^ c ≤ ‖z.principalMinorProd μ‖ ^ 2 := by
   let a := compactPart ε z
   have ha0 : a.det ≠ 0 := (hz.posDef_compactPart ε).det_pos.ne'
-  have hz1 := hz.det_eq_one_of_conjTranspose_mul_diagonal_mul_eq h
+  have hz1 := det_eq_one hz h
   have hz0 : z.det ≠ 0 := by simp [hz1]
   let N : ℕ := (univ.sup fun i ↦ (μ i).natAbs) + c
   have hN (i : ι) : (μ i).natAbs + c ≤ N :=
@@ -178,9 +157,11 @@ theorem PosDef.norm_det_compactPart_pow_le (hz : z.PosDef)
     gcongr
     exact norm_principalMinor_compactPart_le hz h hgap t
   -- Shifting the weight by `c` multiplies the product by `det ^ c`.
-  rw [principalMinorProd_const_add ha0, principalMinorProd_const_add hz0, hz1,
-    zpow_natCast, zpow_natCast, one_pow, one_mul, norm_mul, norm_pow, mul_comm, ← sq] at key
-  refine le_of_mul_le_mul_left key (norm_pos_iff.2 ?_)
+  have key' : ‖a.principalMinorProd μ‖ * ‖a.det‖ ^ c ≤
+      ‖a.principalMinorProd μ‖ * ‖z.principalMinorProd μ‖ ^ 2 := by
+    simpa [principalMinorProd_const_add ha0, principalMinorProd_const_add hz0, hz1, sq,
+      mul_comm (‖a.det‖ ^ c)] using key
+  refine le_of_mul_le_mul_left key' (norm_pos_iff.2 ?_)
   exact (hz.posDef_compactPart ε).isStrictlyAccretive.principalMinorProd_ne_zero μ
 
 end Matrix

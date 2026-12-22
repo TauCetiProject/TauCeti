@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.Accretive
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.NoncompactPart
 import Mathlib.Tactic.Module
 import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Strict accretivity of `a_g⁻¹ g` in an indefinite unitary group
@@ -53,21 +54,10 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 
 omit [Fintype n] [DecidableEq n] in
 /-- The compact part of a positive definite matrix is positive definite. -/
-theorem PosDef.posDef_compactPart [Finite n] {z : Matrix n n ℂ} (hz : z.PosDef) (ε : n → ℤˣ) :
-    (compactPart ε z).PosDef := by
-  classical
-  have := Fintype.ofFinite n
-  -- It is the mean of `z` and its conjugate by the sign matrix.
-  have hc : compactPart ε z = (2 : ℂ)⁻¹ • (z + (diagonal (fun i ↦ (ε i : ℂ)))ᴴ * z *
-      diagonal (fun i ↦ (ε i : ℂ))) := by
-    ext i j
-    rcases Int.units_eq_one_or (ε i) with hi | hi <;>
-      rcases Int.units_eq_one_or (ε j) with hj | hj <;>
-        simp [compactPart_apply, hi, hj, diagonal_conjTranspose] <;> ring
-  rw [hc]
-  refine (hz.add (hz.conjTranspose_mul_mul_same ?_)).smul (by simp)
-  exact mulVec_injective_of_isUnit
-    (IsUnit.of_mul_eq_one _ (TauCeti.diagonal_intCast_units_mul_self ε))
+theorem PosDef.posDef_compactPart [Finite n] {α 𝕜 : Type*} [DecidableEq α] [RCLike 𝕜]
+    {z : Matrix n n 𝕜} (hz : z.PosDef) (ε : n → α) : (compactPart ε z).PosDef := by
+  rw [compactPart_eq_blockDiagonalPart]
+  exact hz.blockDiagonalPart ε
 
 /-- For `g` preserving `J = diagonal (fun i ↦ (ε i : ℂ))` (`gᴴ * J * g = J`) and its compact part
 `a_g = compactPart ε g`, the matrix `a_g⁻¹ * g` is strictly accretive. In particular its
@@ -87,8 +77,7 @@ theorem isStrictlyAccretive_inv_compactPart_mul (ε : n → ℤˣ) {g : Matrix n
     calc compactPart ε g = (2 : ℂ)⁻¹ • ((compactPart ε g + noncompactPart ε g) +
           (compactPart ε g + -noncompactPart ε g)) := by module
       _ = _ := by rw [compactPart_add_noncompactPart]
-  have hleft : J * gᴴ * J * g = 1 := by
-    rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc gᴴ, hg, hJJ]
+  have hleft : J * gᴴ * J * g = 1 := diagonal_mul_conjTranspose_mul_diagonal_mul_self ε hg
   have hleft' : J * (gᴴ * (J * g)) = 1 := by simpa only [Matrix.mul_assoc] using hleft
   have hJJ' (M : Matrix n n ℂ) : J * (J * M) = M := by rw [← Matrix.mul_assoc, hJJ, Matrix.one_mul]
   have key : g⁻¹ * compactPart ε g = (2 : ℂ)⁻¹ • (1 + (g * J)ᴴ * (g * J)) := by

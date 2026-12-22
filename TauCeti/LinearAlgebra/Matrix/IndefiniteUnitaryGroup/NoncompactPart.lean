@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 import Mathlib.Algebra.Ring.Int.Units
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Compact and noncompact block parts of matrices for a sign assignment
@@ -42,6 +43,8 @@ When `ε : n → ℤˣ` and `A` preserves the diagonal sign form `J = diagonal (
   noncompact part.
 * `Matrix.sub_diagonal_mul_mul_diagonal_eq_two_nsmul_noncompactPart`:
   subtracting the conjugate by `J` gives twice the noncompact part.
+* `Matrix.diagonal_mul_conjTranspose_mul_diagonal_mul_self`: `J * Aᴴ * J * A = 1` when `A` preserves
+  the form of `J`.
 * `Matrix.conjTranspose_compactPart_mul_compactPart_of_conjTranspose_mul_diagonal_mul_eq`:
   `(compactPart ε A)ᴴ * compactPart ε A = 1 + (noncompactPart ε A)ᴴ * noncompactPart ε A`.
 
@@ -248,6 +251,15 @@ theorem sub_diagonal_mul_mul_diagonal_eq_two_nsmul_noncompactPart [Fintype n] [D
   rw [hconj, two_nsmul]
   nth_rw 1 [← compactPart_add_noncompactPart ε A]
   rw [sub_sub_eq_add_sub, add_assoc, add_comm (compactPart ε A), add_sub_cancel_right]
+
+/-- If `A` preserves `J = diagonal (fun i ↦ (ε i : R))` (`Aᴴ * J * A = J`), then `J * Aᴴ * J` is a
+left inverse of `A`. -/
+theorem diagonal_mul_conjTranspose_mul_diagonal_mul_self [Fintype n] [DecidableEq n] [Ring R]
+    [StarRing R] (ε : n → ℤˣ) {A : Matrix n n R}
+    (hA : Aᴴ * diagonal (fun i ↦ (ε i : R)) * A = diagonal (fun i ↦ (ε i : R))) :
+    diagonal (fun i ↦ (ε i : R)) * Aᴴ * diagonal (fun i ↦ (ε i : R)) * A = 1 := by
+  rw [Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc Aᴴ, hA,
+    TauCeti.diagonal_intCast_units_mul_self]
 
 /-- For `A` preserving `J = diagonal (fun i ↦ (ε i : R))` (`Aᴴ * J * A = J`),
 `(compactPart ε A)ᴴ * compactPart ε A = 1 + (noncompactPart ε A)ᴴ * noncompactPart ε A`. -/
