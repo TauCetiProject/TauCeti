@@ -9,9 +9,9 @@ public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Geometric
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.ImageComplex
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Coordinates
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Relabel.Coordinates
 import TauCeti.Analysis.Convex.SimplicialComplex.Relative
 import TauCeti.Analysis.Convex.SimplicialComplex.Subdivision.Map
-import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.LinearAlgebra.ExtendByZero
 
 /-!
@@ -177,20 +177,11 @@ attribute [local instance] Classical.decEq
 
 open Function
 open _root_.PreAbstractSimplicialComplex (SimplicialMap)
-open TauCeti.PreAbstractSimplicialComplex.SimplicialMap (mem_range_realizationMap_ofMapLE_iff)
+open TauCeti.PreAbstractSimplicialComplex.SimplicialMap (mem_range_realizationMap_ofMapLE_iff
+  realizationMap_ofMapLE_coe_eq_extendByZero)
 
 variable {ι α : Type*} {K : AbstractSimplicialComplex ι} {L : AbstractSimplicialComplex α}
   {f : α ↪ ι}
-
-/-- Read in barycentric coordinates, relabelling along an injective vertex map `f` is extension
-by zero along `f`. -/
-private theorem coe_realizationMap_ofMapLE
-    (hL : L.toPreAbstractSimplicialComplex.map f ≤ K.toPreAbstractSimplicialComplex)
-    (y : Realization L) :
-    (((SimplicialMap.ofMapLE f hL).realizationMap y).val : ι → ℝ) =
-      Function.ExtendByZero.linearMap ℝ ℝ f (y.val : α → ℝ) := by
-  rw [SimplicialMap.realizationMap_val, SimplicialMap.coe_ofMapLE]
-  exact Finsupp.coe_mapDomain_eq_extend f.injective _
 
 /-- Over `|L|`, the coordinate vertices of `K` at the images of the vertices of `L` read the
 barycentric coordinates of `L` extended by zero along `f`. -/
@@ -199,7 +190,7 @@ private theorem linearExtension_single_comp_eq
     (y : Realization L) :
     L.linearExtension (fun a => Pi.single (f a) (1 : ℝ)) y =
       Function.ExtendByZero.linearMap ℝ ℝ f (y.val : α → ℝ) := by
-  rw [← coe_realizationMap_ofMapLE hL, ← linearExtension_single_apply (K := K),
+  rw [← realizationMap_ofMapLE_coe_eq_extendByZero hL, ← linearExtension_single_apply (K := K),
     linearExtension_realizationMap, SimplicialMap.coe_ofMapLE]
   rfl
 
@@ -281,7 +272,7 @@ private theorem coordinateRealizationHomeomorph_comp_realizationMap_eq :
   funext x
   refine Subtype.ext (DFunLike.coe_injective ?_)
   rw [Function.comp_apply, Function.comp_apply, coe_coordinateRealizationHomeomorph_apply,
-    coe_realizationMap_ofMapLE, coe_coordinateRealizationHomeomorph_apply,
+    realizationMap_ofMapLE_coe_eq_extendByZero, coe_coordinateRealizationHomeomorph_apply,
     realizationToAmbient_apply, realizationToAmbient_apply, SimplicialMap.realizationMap_val,
     Finsupp.linearCombination_mapDomain, Finsupp.apply_linearCombination]
   exact congrArg (Finsupp.linearCombination ℝ · x.val) (funext fun v => by
@@ -310,7 +301,7 @@ private theorem mem_range_of_mem_range_realizationMap
   obtain ⟨y, hy⟩ := hv
   have hc : (((SimplicialMap.ofMapLE f hL).realizationMap y).val : ι → ℝ) =
       ((hJ.coordinateRealizationHomeomorph hJf (vertex _ v)).val : ι → ℝ) := by rw [hy]
-  rw [coe_realizationMap_ofMapLE, coe_coordinateRealizationHomeomorph_apply,
+  rw [realizationMap_ofMapLE_coe_eq_extendByZero, coe_coordinateRealizationHomeomorph_apply,
     realizationToAmbient_vertex] at hc
   have hvJL : (y.val : α → ℝ) ∈ JL.space := by
     rw [hJL.space_eq, space_imageComplex]

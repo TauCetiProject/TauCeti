@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Geometric
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Immersion
+import TauCeti.AlgebraicTopology.SimplicialComplex.Union
 
 /-!
 # Gluing embedded complexes along common faces
@@ -192,7 +193,7 @@ maps `fA` and `fB`. Let `GA : |A| → M` and `GB : |B| → M` be injective `Cⁿ
 manifold which agree exactly on the common part: a point of `|A|` and a point of `|B|` have the
 same image in `|K|` if and only if they have the same image in `M`. Suppose that the closed star of
 every point of `|K|` lies in one of the two subcomplexes. Then `GA` and `GB` glue to an injective
-`Cⁿ` star immersion of `|K|` into `M`.
+`Cⁿ` star immersion of `|K|` into `M`, whose image is the union of their images.
 
 The hypothesis on stars is needed: two edges sharing a vertex, each embedded by a star immersion
 of its own, can be tangent at that vertex. -/
@@ -209,7 +210,7 @@ theorem exists_isStarMImmersion_injective_comp_realizationMap_eq {fA : α ↪ V}
         ∀ σ ∈ K, y.val.support ⊆ σ → σ ∈ B.toPreAbstractSimplicialComplex.map fB) :
     ∃ h : Realization K → M, IsStarMImmersion I n h ∧ Injective h ∧
       h ∘ (SimplicialMap.ofMapLE fA hA).realizationMap = GA ∧
-      h ∘ (SimplicialMap.ofMapLE fB hB).realizationMap = GB := by
+      h ∘ (SimplicialMap.ofMapLE fB hB).realizationMap = GB ∧ range h = range GA ∪ range GB := by
   classical
   have hK (σ : Finset V) (hσ : σ ∈ K) :
       σ ∈ A.toPreAbstractSimplicialComplex.map fA ∨
@@ -243,8 +244,12 @@ theorem exists_isStarMImmersion_injective_comp_realizationMap_eq {fA : α ↪ V}
       exact congrArg GA (hiA ((hcov (iA x)).resolve_right hx).choose_spec)
   have hcA : h ∘ iA = GA := funext hhA
   have hcB : h ∘ iB = GB := funext hhB
+  -- Every point of `|K|` comes from `|A|` or from `|B|`.
+  have hrange : range h = range GA ∪ range GB := by
+    rw [← hcA, ← hcB, range_comp, range_comp, ← image_union,
+      eq_univ_of_forall (s := range iA ∪ range iB) hcov, image_univ]
   refine ⟨h, isStarMImmersion_iff.mpr ⟨fun σ => ?_, fun σ τ b x b' y u hb hx hy => ?_⟩,
-    fun y₁ y₂ he => ?_, hcA, hcB⟩
+    fun y₁ y₂ he => ?_, hcA, hcB, hrange⟩
   · obtain ⟨σ, hσ⟩ := σ
     rcases hK σ hσ with hσA | hσB
     · obtain ⟨ρ, hρ, rfl⟩ := mem_map_iff.mp hσA
@@ -372,48 +377,6 @@ theorem IsStarMImmersion.exists_isStarMImmersion_comp_realizationMap_eq {fA : α
 
 end Glue
 
-section Union
-
-variable {α β V : Type*} [DecidableEq V] (A : AbstractSimplicialComplex α)
-  (B : AbstractSimplicialComplex β) {eA : α ↪ V} {eB : β ↪ V}
-
-variable (eA eB) in
-/-- The complex on `V` of the faces of `A` and of `B`, relabelled along embeddings `eA` and `eB`
-whose ranges cover `V`. -/
-private def unionComplexOf (hcover : ∀ v, v ∈ range eA ∨ v ∈ range eB) :
-    AbstractSimplicialComplex V :=
-  PreAbstractSimplicialComplex.toAbstractSimplicialComplex _
-    (A.toPreAbstractSimplicialComplex.map eA ⊔ B.toPreAbstractSimplicialComplex.map eB) (by
-      intro v
-      rcases hcover v with ⟨a, rfl⟩ | ⟨b, rfl⟩
-      · exact Or.inl ⟨{a}, A.singleton_mem a, Finset.image_singleton eA a⟩
-      · exact Or.inr ⟨{b}, B.singleton_mem b, Finset.image_singleton eB b⟩)
-
-/-- The faces of `A`, relabelled along `eA`, are faces of the union complex. This is
-`le_sup_left` by definition: `toAbstractSimplicialComplex` preserves the underlying precomplex. -/
-private theorem map_le_unionComplexOf_left (hcover : ∀ v, v ∈ range eA ∨ v ∈ range eB) :
-    A.toPreAbstractSimplicialComplex.map eA ≤
-      (unionComplexOf A B eA eB hcover).toPreAbstractSimplicialComplex :=
-  le_sup_left
-
-/-- The faces of `B`, relabelled along `eB`, are faces of the union complex. This is
-`le_sup_right` by definition: `toAbstractSimplicialComplex` preserves the underlying
-precomplex. -/
-private theorem map_le_unionComplexOf_right (hcover : ∀ v, v ∈ range eA ∨ v ∈ range eB) :
-    B.toPreAbstractSimplicialComplex.map eB ≤
-      (unionComplexOf A B eA eB hcover).toPreAbstractSimplicialComplex :=
-  le_sup_right
-
-variable {A B} in
-/-- Every face of the union complex comes from `A` or from `B`. This holds by definition:
-`toAbstractSimplicialComplex` preserves faces, and the supremum takes their set union. -/
-private theorem mem_map_or_mem_map_of_mem_unionComplexOf
-    {hcover : ∀ v, v ∈ range eA ∨ v ∈ range eB} {σ} (hσ : σ ∈ unionComplexOf A B eA eB hcover) :
-    σ ∈ A.toPreAbstractSimplicialComplex.map eA ∨ σ ∈ B.toPreAbstractSimplicialComplex.map eB :=
-  hσ
-
-end Union
-
 section Polyhedron
 
 attribute [local instance] Classical.decEq
@@ -447,27 +410,27 @@ variable (N) in
 /-- The complex of the faces of `A` and of `N`, labelled by points of `E`. -/
 private def unionComplex (hGi : Injective G) :
     AbstractSimplicialComplex ↥(range (G ∘ vertex A) ∪ N.vertices) :=
-  unionComplexOf A N.vertexScheme (labelA N hGi) (labelN G N) fun ⟨w, hw⟩ =>
+  mapSupMap A N.vertexScheme (labelA N hGi) (labelN G N) fun ⟨w, hw⟩ =>
     hw.imp (fun ⟨a, ha⟩ => ⟨a, Subtype.ext ha⟩) fun hw => ⟨⟨w, hw⟩, rfl⟩
 
 /-- The faces of `A`, labelled by `G`, are faces of the union complex. -/
 private theorem map_labelA_le (hGi : Injective G) :
     A.toPreAbstractSimplicialComplex.map (labelA N hGi) ≤
       (unionComplex N hGi).toPreAbstractSimplicialComplex :=
-  map_le_unionComplexOf_left _ _ _
+  map_le_mapSupMap_left _ _ _ _ _
 
 /-- The faces of `N` are faces of the union complex. -/
 private theorem map_labelN_le (hGi : Injective G) :
     N.vertexScheme.toPreAbstractSimplicialComplex.map (labelN G N) ≤
       (unionComplex N hGi).toPreAbstractSimplicialComplex :=
-  map_le_unionComplexOf_right _ _ _
+  map_le_mapSupMap_right _ _ _ _ _
 
 /-- Every face of the union complex comes from `A` or from `N`. -/
 private theorem mem_map_or_mem_map_of_mem_unionComplex (hGi : Injective G) {σ}
     (hσ : σ ∈ unionComplex N hGi) :
     σ ∈ A.toPreAbstractSimplicialComplex.map (labelA N hGi) ∨
       σ ∈ N.vertexScheme.toPreAbstractSimplicialComplex.map (labelN G N) :=
-  mem_map_or_mem_map_of_mem_unionComplexOf hσ
+  mem_mapSupMap_iff.mp hσ
 
 /-- The labels of a set of vertices of `A`, read in `E`, are their images under `G`. -/
 private theorem image_val_image_labelA (hGi : Injective G) (s : Finset α) :
@@ -633,7 +596,8 @@ theorem exists_isStarImmersion_injective_range_eq_union (hG : IsStarImmersion n 
       exact image_labelA_mem_map_labelN hGi _ hs
     rw [← hz', Geometry.SimplicialComplex.realizationToAmbient_injective
       ((eq_realizationToAmbient_of_realizationMap_eq hGi hlin x z' hz'.symm).symm.trans he)]
-  obtain ⟨h, hsi, hinj, hcA, hcB⟩ := exists_isStarMImmersion_injective_comp_realizationMap_eq hA hB
+  obtain ⟨h, hsi, hinj, hcA, hcB, hrange⟩ :=
+    exists_isStarMImmersion_injective_comp_realizationMap_eq hA hB
     (isStarMImmersion_modelWithCornersSelf_iff.mpr hG)
     (isStarMImmersion_modelWithCornersSelf_iff.mpr
       Geometry.SimplicialComplex.isStarImmersion_realizationToAmbient) hGi
@@ -644,19 +608,7 @@ theorem exists_isStarImmersion_injective_range_eq_union (hG : IsStarImmersion n 
     fun a => by rw [SimplicialMap.coe_ofMapLE]; exact congrFun (val_comp_labelA hGi) a,
     fun w => by rw [SimplicialMap.coe_ofMapLE]; exact congrFun val_comp_labelN w,
     by simpa only [SimplicialMap.coe_ofMapLE] using fun _ => hK, hsi, hinj, hcA, hcB,
-    Subset.antisymm ?_ ?_⟩
-  · rintro _ ⟨y, rfl⟩
-    rcases hK (support_mem _ y) with hy | hy
-    · obtain ⟨x, rfl⟩ := (mem_range_realizationMap_ofMapLE_iff hA).mpr hy
-      exact Or.inl ⟨x, (congrFun hcA x).symm⟩
-    · obtain ⟨z, rfl⟩ := (mem_range_realizationMap_ofMapLE_iff hB).mpr hy
-      rw [← Geometry.SimplicialComplex.range_realizationToAmbient]
-      exact Or.inr ⟨z, (congrFun hcB z).symm⟩
-  · rintro _ (⟨x, rfl⟩ | hp)
-    · exact ⟨_, congrFun hcA x⟩
-    · rw [← Geometry.SimplicialComplex.range_realizationToAmbient] at hp
-      obtain ⟨z, rfl⟩ := hp
-      exact ⟨_, congrFun hcB z⟩
+    by rw [hrange, Geometry.SimplicialComplex.range_realizationToAmbient]⟩
 
 end Polyhedron
 
@@ -694,27 +646,27 @@ private theorem coe_labelR (hGBi : Injective GB) (b : β) :
 /-- The complex of the faces of `A` and of `B`, labelled by their images in `M`. -/
 private def labelUnion (hGAi : Injective GA) (hGBi : Injective GB) :
     AbstractSimplicialComplex ↥(range (GA ∘ vertex A) ∪ range (GB ∘ vertex B)) :=
-  unionComplexOf A B (labelL GB hGAi) (labelR GA hGBi) fun ⟨_, hw⟩ =>
+  mapSupMap A B (labelL GB hGAi) (labelR GA hGBi) fun ⟨_, hw⟩ =>
     hw.imp (fun ⟨a, ha⟩ => ⟨a, Subtype.ext ha⟩) fun ⟨b, hb⟩ => ⟨b, Subtype.ext hb⟩
 
 /-- The faces of `A`, labelled by `GA`, are faces of the union complex. -/
 private theorem map_labelL_le (hGAi : Injective GA) (hGBi : Injective GB) :
     A.toPreAbstractSimplicialComplex.map (labelL GB hGAi) ≤
       (labelUnion hGAi hGBi).toPreAbstractSimplicialComplex :=
-  map_le_unionComplexOf_left _ _ _
+  map_le_mapSupMap_left _ _ _ _ _
 
 /-- The faces of `B`, labelled by `GB`, are faces of the union complex. -/
 private theorem map_labelR_le (hGAi : Injective GA) (hGBi : Injective GB) :
     B.toPreAbstractSimplicialComplex.map (labelR GA hGBi) ≤
       (labelUnion hGAi hGBi).toPreAbstractSimplicialComplex :=
-  map_le_unionComplexOf_right _ _ _
+  map_le_mapSupMap_right _ _ _ _ _
 
 /-- Every face of the union complex comes from `A` or from `B`. -/
 private theorem mem_map_or_mem_map_of_mem_labelUnion {hGAi : Injective GA}
     {hGBi : Injective GB} {σ} (hσ : σ ∈ labelUnion hGAi hGBi) :
     σ ∈ A.toPreAbstractSimplicialComplex.map (labelL GB hGAi) ∨
       σ ∈ B.toPreAbstractSimplicialComplex.map (labelR GA hGBi) :=
-  mem_map_or_mem_map_of_mem_unionComplexOf hσ
+  mem_mapSupMap_iff.mp hσ
 
 variable [DecidableEq α] [DecidableEq β]
 
@@ -877,23 +829,15 @@ theorem exists_isStarMImmersion_injective_range_eq_union (hGA : IsStarMImmersion
       range h = range GA ∪ range GB := by
   have hA := map_labelL_le hGAi hGBi
   have hB := map_labelR_le hGAi hGBi
-  obtain ⟨h, hsi, hinj, hcA', hcB'⟩ := exists_isStarMImmersion_injective_comp_realizationMap_eq hA
-    hB hGA hGB hGAi hGBi (realizationMap_eq_iff hcA hcomp hGAi hGBi hover hfull)
-    (star_subset_or hcA hcomp hGAi hGBi hover hfull hstar)
+  obtain ⟨h, hsi, hinj, hcA', hcB', hrange⟩ :=
+    exists_isStarMImmersion_injective_comp_realizationMap_eq hA hB hGA hGB hGAi hGBi
+      (realizationMap_eq_iff hcA hcomp hGAi hGBi hover hfull)
+      (star_subset_or hcA hcomp hGAi hGBi hover hfull hstar)
   refine ⟨_, labelUnion hGAi hGBi, SimplicialMap.ofMapLE _ hA, SimplicialMap.ofMapLE _ hB, h,
     fun a => by rw [SimplicialMap.coe_ofMapLE, coe_labelL],
     fun b => by rw [SimplicialMap.coe_ofMapLE, coe_labelR], fun σ hσ => ?_, hsi, hinj, hcA', hcB',
-    Subset.antisymm ?_ ?_⟩
-  · simpa only [SimplicialMap.coe_ofMapLE] using mem_map_or_mem_map_of_mem_labelUnion hσ
-  · rintro _ ⟨y, rfl⟩
-    rcases mem_map_or_mem_map_of_mem_labelUnion (support_mem _ y) with hy | hy
-    · obtain ⟨x, rfl⟩ := (mem_range_realizationMap_ofMapLE_iff hA).mpr hy
-      exact Or.inl ⟨x, (congrFun hcA' x).symm⟩
-    · obtain ⟨z, rfl⟩ := (mem_range_realizationMap_ofMapLE_iff hB).mpr hy
-      exact Or.inr ⟨z, (congrFun hcB' z).symm⟩
-  · rintro _ (⟨x, rfl⟩ | ⟨z, rfl⟩)
-    · exact ⟨_, congrFun hcA' x⟩
-    · exact ⟨_, congrFun hcB' z⟩
+    hrange⟩
+  simpa only [SimplicialMap.coe_ofMapLE] using mem_map_or_mem_map_of_mem_labelUnion hσ
 
 end Common
 
