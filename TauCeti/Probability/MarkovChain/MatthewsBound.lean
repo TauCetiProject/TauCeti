@@ -120,8 +120,7 @@ theorem meanCoverTime_eq_meanCoverTime_erase_add [DecidableEq S] {B : Finset S} 
         {ω | coverTime (B.erase y) ω < Function.hittingAfter ω {y} 0} :=
     Set.inter_eq_left.mpr fun _ hω => hω.out.ne_top
   rw [← hEsub, Measure.setLIntegral_stoppedValue_shift_iterate_markovChainLaw ν κ hT hEF hg]
-  simp only [meanHittingTime_def]
-  rfl
+  simp only [meanHittingTime_def, stoppedValue]
 
 /-- **One step of Matthews' bound.** Covering `B` takes, in mean, at most the mean time to cover
 `B.erase y`, plus `t_hit` times the probability that `y` is not yet visited at that time. -/
@@ -301,6 +300,7 @@ theorem iInf_meanCoverTime_dirac_le [IsProbabilityMeasure ν] {A : Finset S} (hn
               ∂markovChainLaw (Measure.dirac (stoppedValue (fun n x => x n) τ ω)) κ ∂P := by
           refine setLIntegral_mono' (MeasurableSet.univ.inter hτtop.compl) fun ω hω => ?_
           rw [← meanCoverTime_def]
+          simp only [stoppedValue]
           exact iInf₂_le _ (Function.hittingAfter_mem_of_ne_top hω.2)
       _ = ∫⁻ ω in Set.univ ∩ {ω | τ ω ≠ ⊤},
             ENat.toENNReal (coverTime A (stoppedValue (fun n => (shift S)^[n]) τ ω)) ∂P :=
