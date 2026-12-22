@@ -20,12 +20,13 @@ A law `μ` with Lévy–Khintchine triplet `T = (b, σ², ν)` is carried by `[0
   nonnegative.
 
 These are the triplets of the laws of subordinators, the Lévy processes with nondecreasing paths.
-Under the four conditions the Laplace exponent `ψ_T(s)` of the triplet is
-`-(b - ∫_{(0, 1]} x dν) s + ∫ (e^{-s x} - 1) dν`, which is nonpositive for `s ≥ 0`
-(`TauCeti.tripletLogLaplace_eq_of_integrable_min_one`). It is also the Laplace exponent of `μ`
-on `[0, ∞)` (`TauCeti.HasLevyTriplet.logLaplace_eq`), which would tend to `+∞` if `μ` charged
-`(-∞, 0)` (`TauCeti.tendsto_logLaplace_atTop`, by Chernoff's bound). So `μ` does not charge
-`(-∞, 0)`.
+Under the four conditions the Laplace exponent `ψ_T(s)` of the triplet is minus the subordinator
+Laplace exponent `TauCeti.laplaceExponent` (`TauCeti.tripletLogLaplace_eq_of_integrable_min_one`),
+which is nonnegative for `s ≥ 0` by the Bernstein form of the Lévy–Khintchine formula
+(`TauCeti.laplaceExponent_eq_bernsteinLevyKhintchineExponent`), so `ψ_T(s) ≤ 0` for `s ≥ 0`.
+Now `ψ_T` is also the Laplace exponent of `μ` on `[0, ∞)` (`TauCeti.HasLevyTriplet.logLaplace_eq`),
+which would tend to `+∞` if `μ` charged `(-∞, 0)` (`TauCeti.tendsto_logLaplace_atTop`, by
+Chernoff's bound). So `μ` does not charge `(-∞, 0)`.
 
 The four conditions are also necessary; that converse is not proved here.
 
@@ -60,11 +61,9 @@ theorem HasLevyTriplet.measure_Iio_zero_eq_zero (h : HasLevyTriplet μ T)
   -- Under the four conditions `ψ_T(s) ≤ 0` for `s ≥ 0`.
   have hψ {s : ℝ} (hs : 0 ≤ s) : tripletLogLaplace T s ≤ 0 := by
     rw [tripletLogLaplace_eq_of_integrable_min_one hν hint hs, hσ, NNReal.coe_zero, zero_mul,
-      zero_div, add_zero]
-    have hjump : ∫ x, (Real.exp (-s * x) - 1) ∂T.levyMeasure ≤ 0 :=
-      integral_nonpos_of_ae (hν.mono fun x hx ↦ by
-        simpa using Real.exp_le_one_iff.2 (by nlinarith : -s * x ≤ 0))
-    nlinarith
+      zero_div, zero_sub, neg_nonpos, laplaceExponent_eq_bernsteinLevyKhintchineExponent T hν s,
+      bernsteinLevyKhintchineExponent_apply]
+    exact add_nonneg (add_nonneg le_rfl (mul_nonneg hb hs)) (bernsteinLevyJumpExponent_nonneg _ hs)
   -- A law charging `(-∞, 0)` would have a Laplace exponent tending to `+∞`.
   by_contra hneg
   obtain ⟨s, hgt, hs⟩ := (((tendsto_logLaplace_atTop
