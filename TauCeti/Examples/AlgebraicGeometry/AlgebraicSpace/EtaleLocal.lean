@@ -36,21 +36,22 @@ universe u
 
 -- A morphism of schemes is smooth as a morphism of algebraic spaces exactly when it is smooth.
 example {X Y : Scheme.{u}} (f : X ⟶ Y) : EtaleLocal @Smooth (yoneda.map f) ↔ Smooth f :=
-  EtaleLocal.ofScheme_iff
+  EtaleLocal.yoneda_map_iff
 
 -- The same for étale morphisms, flat morphisms and morphisms locally of finite presentation.
 example {X Y : Scheme.{u}} (f : X ⟶ Y) : EtaleLocal @Etale (yoneda.map f) ↔ Etale f :=
-  EtaleLocal.ofScheme_iff
+  EtaleLocal.yoneda_map_iff
 
 example {X Y : Scheme.{u}} (f : X ⟶ Y) : EtaleLocal @Flat (yoneda.map f) ↔ Flat f :=
-  EtaleLocal.ofScheme_iff
+  EtaleLocal.yoneda_map_iff
 
 example {X Y : Scheme.{u}} (f : X ⟶ Y) :
     EtaleLocal @LocallyOfFinitePresentation (yoneda.map f) ↔ LocallyOfFinitePresentation f :=
-  EtaleLocal.ofScheme_iff
+  EtaleLocal.yoneda_map_iff
 
 -- The identity of every algebraic space is étale.
 example (F : AlgSpace.{u}) : EtaleLocal @Etale (𝟙 F.obj) :=
+  -- Instance search does not recover this parent of the `IsMultiplicative` instance.
   have : MorphismProperty.ContainsIdentities @Etale.{u} :=
     MorphismProperty.IsMultiplicative.toContainsIdentities
   .id F.property.exists_etaleAtlas
@@ -58,6 +59,7 @@ example (F : AlgSpace.{u}) : EtaleLocal @Etale (𝟙 F.obj) :=
 -- An étale atlas is an étale morphism of algebraic spaces.
 example {F : SchemePresheaf.{u}} {U : Scheme.{u}} {a : yoneda.obj U ⟶ F} (ha : EtaleAtlas a) :
     EtaleLocal @Etale a :=
+  -- Instance search does not recover this parent of the `IsMultiplicative` instance.
   have : MorphismProperty.ContainsIdentities @Etale.{u} :=
     MorphismProperty.IsMultiplicative.toContainsIdentities
   .of_etale ha.etale
@@ -95,8 +97,7 @@ theorem mem_basicOpen_two_iff {X Y : Scheme.{u}} (f : X ⟶ Y) (x : X) :
     x ∈ X.basicOpen (2 : Γ(X, ⊤)) ↔ f x ∈ Y.basicOpen (2 : Γ(Y, ⊤)) := by
   have h := f.preimage_basicOpen_top (2 : Γ(Y, ⊤))
   rw [map_ofNat] at h
-  rw [← h]
-  rfl
+  rw [← h, Scheme.Hom.mem_preimage]
 
 instance : (twoInvertibleOnClosure.{u}).IsStableUnderBaseChange where
   of_isPullback {_ _ _ _ g f g' f'} sq hf x y hxy := by
@@ -105,15 +106,19 @@ instance : (twoInvertibleOnClosure.{u}).IsStableUnderBaseChange where
     rw [← Scheme.Hom.comp_apply, sq.w, Scheme.Hom.comp_apply]
     exact hxy.map g.continuous
 
-theorem isLocalAtSource_precoverage (Q : MorphismProperty Scheme.{u}) :
+/-- `twoInvertibleOnClosure` is local on the source for the precoverage of jointly surjective
+families with `Q`, for every `Q`. -/
+theorem twoInvertibleOnClosure_isLocalAtSource_precoverage (Q : MorphismProperty Scheme.{u}) :
     (twoInvertibleOnClosure.{u}).IsLocalAtSource (Scheme.precoverage Q) :=
   .mk_of_iff_of_zeroHypercover fun f 𝒰 ↦
     ⟨fun hf i x y hxy ↦ hf (𝒰.f i x) y (by simpa using hxy), fun h x y hxy ↦ by
       obtain ⟨i, z, rfl⟩ := Scheme.Cover.exists_eq 𝒰 x
       exact h i z y (by simpa using hxy)⟩
 
-/-- Specialisations lift along the flat members of a covering of the target. -/
-theorem isLocalAtTarget_precoverage {Q : MorphismProperty Scheme.{u}} (hQ : Q ≤ @Flat) :
+/-- For `Q ≤ @Flat`, `twoInvertibleOnClosure` is local on the target for the precoverage of jointly
+surjective families with `Q`; flat morphisms lift specialisations. -/
+theorem twoInvertibleOnClosure_isLocalAtTarget_precoverage {Q : MorphismProperty Scheme.{u}}
+    (hQ : Q ≤ @Flat) :
     (twoInvertibleOnClosure.{u}).IsLocalAtTarget (Scheme.precoverage Q) :=
   .mk_of_isStableUnderBaseChange fun f 𝒰 h x y hxy ↦ by
     obtain ⟨i, v', rfl⟩ := Scheme.Cover.exists_eq 𝒰 y
@@ -123,24 +128,29 @@ theorem isLocalAtTarget_precoverage {Q : MorphismProperty Scheme.{u}} (hQ : Q �
     exact (mem_basicOpen_two_iff _ _).1 (h i z v' hv)
 
 instance : (twoInvertibleOnClosure.{u}).IsLocalAtSource Scheme.etalePrecoverage :=
-  Scheme.etalePrecoverage.eq_def ▸ isLocalAtSource_precoverage _
+  Scheme.etalePrecoverage.eq_def ▸ twoInvertibleOnClosure_isLocalAtSource_precoverage _
 
 instance : (twoInvertibleOnClosure.{u}).IsLocalAtTarget Scheme.etalePrecoverage :=
-  Scheme.etalePrecoverage.eq_def ▸ isLocalAtTarget_precoverage fun _ _ _ (_ : Etale _) ↦
-    inferInstance
+  Scheme.etalePrecoverage.eq_def ▸
+    twoInvertibleOnClosure_isLocalAtTarget_precoverage fun _ _ _ (_ : Etale _) ↦ inferInstance
 
 /-- The inclusion of `Spec ℤ[1/2]`, the locus where `2` is invertible, in `Spec ℤ`. -/
 noncomputable abbrev inclusion :
     ((Spec (.of ℤ)).basicOpen (2 : Γ(Spec (.of ℤ), ⊤))).toScheme ⟶ Spec (.of ℤ) :=
   ((Spec (.of ℤ)).basicOpen 2).ι
 
-theorem etaleLocal_inclusion : EtaleLocal twoInvertibleOnClosure (yoneda.map inclusion) := by
-  have : MorphismProperty.IsStableUnderBaseChange @Etale.{0} := inferInstance
-  exact EtaleLocal.iff_exists_square.2 ⟨_, _, 𝟙 _, yoneda.map inclusion, 𝟙 _, .of_isIso _,
+/-- The inclusion of `Spec ℤ[1/2]` in `Spec ℤ` has `twoInvertibleOnClosure` étale locally, on the
+square whose top arrow is the identity of `Spec ℤ[1/2]`. -/
+theorem etaleLocal_inclusion : EtaleLocal twoInvertibleOnClosure (yoneda.map inclusion) :=
+  EtaleLocal.iff_exists_square.2 ⟨_, _, 𝟙 _, yoneda.map inclusion, 𝟙 _, .of_isIso _,
     MorphismProperty.relative_map (inferInstance : Etale inclusion), by simp,
-    fun _ y _ ↦ (mem_basicOpen_two_iff inclusion y).2 y.property⟩
+    fun _ y _ ↦ (mem_basicOpen_two_iff inclusion y).2
+      ((Scheme.Opens.ι_apply _ y).symm ▸ y.property)⟩
 
-theorem not_inclusion : ¬ twoInvertibleOnClosure inclusion := by
+/-- The inclusion of `Spec ℤ[1/2]` in `Spec ℤ` does not have `twoInvertibleOnClosure`: the generic
+point of `Spec ℤ` is in its image and specialises to the point `(2)`, where `2` is not
+invertible. -/
+theorem not_twoInvertibleOnClosure_inclusion : ¬ twoInvertibleOnClosure inclusion := by
   intro h
   have hb := basicOpen_eq_of_affine (R := .of ℤ) 2
   rw [map_ofNat] at hb
@@ -149,14 +159,18 @@ theorem not_inclusion : ¬ twoInvertibleOnClosure inclusion := by
     Int.prime_two⟩
   have hx : x ∈ (Spec (.of ℤ)).basicOpen (2 : Γ(Spec (.of ℤ), ⊤)) := by
     rw [hb]
-    exact fun h ↦ two_ne_zero (α := ℤ) h
-  have hy := h ⟨x, hx⟩ y ((PrimeSpectrum.le_iff_specializes x y).1 bot_le)
+    refine (PrimeSpectrum.mem_basicOpen 2 x).2 ?_
+    rw [PrimeSpectrum.asIdeal_bot, Ideal.mem_bot]
+    exact two_ne_zero
+  have hy := h ⟨x, hx⟩ y (by
+    rw [inclusion, Scheme.Opens.ι_apply]
+    exact (PrimeSpectrum.le_iff_specializes x y).1 bot_le)
   rw [hb] at hy
-  exact hy (Ideal.mem_span_singleton_self 2)
+  exact (PrimeSpectrum.mem_basicOpen 2 y).1 hy (Ideal.mem_span_singleton_self 2)
 
 -- So `EtaleLocal P` and `P` differ on a morphism of schemes.
 example : ¬ (EtaleLocal twoInvertibleOnClosure (yoneda.map inclusion) ↔
     twoInvertibleOnClosure inclusion) :=
-  fun h ↦ not_inclusion (h.1 etaleLocal_inclusion)
+  fun h ↦ not_twoInvertibleOnClosure_inclusion (h.1 etaleLocal_inclusion)
 
 end TauCeti.AlgebraicGeometry.Spaces.EtaleLocalExample

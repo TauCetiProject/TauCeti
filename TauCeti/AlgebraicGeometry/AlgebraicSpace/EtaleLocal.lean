@@ -46,7 +46,7 @@ of a presheaf ask only for an étale atlas, which an algebraic space has by
   to morphisms of algebraic spaces.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.iff_forall_square`: the property may be tested on any
   square, and then holds on all of them.
-* `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.ofScheme_iff`: on morphisms of schemes it is `P`.
+* `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.yoneda_map_iff`: on morphisms of schemes it is `P`.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.comp`: stability under composition.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.of_isPullback` and
   `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.baseChange`: stability under base change.
@@ -71,19 +71,6 @@ open _root_.AlgebraicGeometry
 universe u
 
 variable {F G H : SchemePresheaf.{u}}
-
-/-- Over étale atlases `a : h_U₀ ⟶ F` and `b : h_V ⟶ G`, every morphism `f : F ⟶ G` is covered by a
-morphism of schemes `h : U ⟶ V`, with `U` an étale atlas of `F` refining `U₀`: take
-`U = U₀ ×_G V`. -/
-theorem EtaleAtlas.exists_commSq {U₀ V : Scheme.{u}} {a : yoneda.obj U₀ ⟶ F} {b : yoneda.obj V ⟶ G}
-    (ha : EtaleAtlas a) (hb : EtaleAtlas b) (f : F ⟶ G) :
-    ∃ (U : Scheme.{u}) (p : U ⟶ U₀) (h : U ⟶ V),
-      EtaleAtlas (yoneda.map p ≫ a) ∧ (yoneda.map p ≫ a) ≫ f = yoneda.map h ≫ b :=
-  have hr := hb.relativelyRepresentable
-  have := hb.etale_snd (a ≫ f)
-  have := hb.surjective_snd (a ≫ f)
-  ⟨_, hr.snd (a ≫ f), hr.fst' (a ≫ f), ha.yoneda_map_comp _, by
-    simpa using (hr.isPullback' (a ≫ f)).w.symm⟩
 
 /-- A morphism `f : F ⟶ G` of algebraic spaces has the property `P` of morphisms of schemes *étale
 locally* if there are an étale atlas `a : h_U ⟶ F`, an étale morphism `b : h_V ⟶ G` and a morphism
@@ -120,7 +107,7 @@ instance respectsIso (P : MorphismProperty Scheme.{u}) : (EtaleLocal P).Respects
       by rw [Category.assoc, CategoryTheory.Arrow.w, reassoc_of% w], hh⟩
 
 /-- A morphism of schemes with `P` has `P` étale locally, as a morphism of algebraic spaces. -/
-theorem of_scheme {X Y : Scheme.{u}} {f : X ⟶ Y} (hf : P f) : EtaleLocal P (yoneda.map f) :=
+theorem yoneda_map {X Y : Scheme.{u}} {f : X ⟶ Y} (hf : P f) : EtaleLocal P (yoneda.map f) :=
   ⟨X, Y, 𝟙 _, 𝟙 _, f, .of_isIso _, (EtaleAtlas.of_isIso _).etale, by simp, hf⟩
 
 /-- An étale morphism from a scheme to an algebraic space, for instance an étale atlas, has étale
@@ -188,9 +175,9 @@ theorem iff_forall_square (hF : ∃ (U : Scheme.{u}) (a : yoneda.obj U ⟶ F), E
 postcomposition with open immersions, a morphism of schemes has `P` étale locally, as a morphism of
 algebraic spaces, exactly when it has `P`. -/
 @[simp]
-theorem ofScheme_iff {X Y : Scheme.{u}} {f : X ⟶ Y} : EtaleLocal P (yoneda.map f) ↔ P f :=
+theorem yoneda_map_iff {X Y : Scheme.{u}} {f : X ⟶ Y} : EtaleLocal P (yoneda.map f) ↔ P f :=
   ⟨fun hf ↦ hf.prop (EtaleAtlas.of_isIso (𝟙 _)).etale (EtaleAtlas.of_isIso (𝟙 _)).etale (by simp),
-    of_scheme⟩
+    yoneda_map⟩
 
 end Square
 
@@ -273,7 +260,7 @@ theorem iff_presheaf [P.IsLocalAtSource Scheme.etalePrecoverage]
     {f : F ⟶ G} (hf : yoneda.relativelyRepresentable f) :
     EtaleLocal P f ↔ MorphismProperty.presheaf P f :=
   ⟨fun h ↦ relative_of_snd hf fun T g ↦
-      ofScheme_iff.1 (h.of_isPullback (hf.isPullback g) ⟨T, 𝟙 _, .of_isIso _⟩),
+      yoneda_map_iff.1 (h.of_isPullback (hf.isPullback g) ⟨T, 𝟙 _, .of_isIso _⟩),
     of_presheaf hG⟩
 
 end EtaleLocal
