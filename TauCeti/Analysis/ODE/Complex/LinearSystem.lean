@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
+public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecificLimits.Normed
@@ -19,6 +22,10 @@ import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Data.Nat.Choose.Sum
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import Mathlib.Analysis.Complex.CauchyIntegral
+import Mathlib.Analysis.Normed.Operator.Banach
 
 /-!
 # First-order complex linear ODE systems in a Banach space
@@ -44,6 +51,12 @@ in a complex Banach space `E`:
   entire disc (`TauCeti.exists_hasFPowerSeriesOnBall_hasDerivAt_clm_apply_add`,
   `TauCeti.exists_hasFPowerSeriesOnBall_hasDerivAt_clm_apply_add_of_hasFPowerSeriesOnBall`, and
   `TauCeti.existsUnique_hasDerivAt_clm_apply_add` for entire systems).
+* **Fundamental solution matrices**: A holomorphic fundamental family with unit determinant at
+  an interior point forces the coefficient operator to be analytic there. On an open preconnected
+  domain every solution is a unique constant linear combination of that family, at every finite
+  size including zero.
+
+The solution-matrix additions were aided by Muse Spark and Codex, with Claude review assistance.
 
 ## Implementation notes
 
@@ -67,7 +80,7 @@ combines local power-series vanishing at `z₀` with analytic continuation
 public noncomputable section
 
 open Complex Filter Finset Metric Set Topology
-open scoped BigOperators ENNReal NNReal Nat
+open scoped BigOperators ENNReal NNReal Nat Matrix
 
 namespace TauCeti
 
@@ -421,6 +434,106 @@ theorem existsUnique_hasDerivAt_clm_apply_add {A : ℂ → E →L[ℂ] E} {b : �
   have hall : ∀ z : ℂ, z ∈ Metric.eball z₀ ∞ := fun z ↦ by simp
   refine ⟨v, ⟨fun z ↦ hv_ode z (hall z), hv₀⟩, fun u ⟨hu, hu₀⟩ ↦ funext fun z ↦ ?_⟩
   exact hv_uniq u (fun w _ ↦ hu w) hu₀ (hall z)
+
+private def solutionColumnOperator {s : ℕ} (j : Fin s) :
+    (Fin s → ℂ) →L[ℂ]
+      ((Fin s → ℂ) →L[ℂ] Fin s → ℂ) :=
+  ContinuousLinearMap.smulRightL ℂ ℂ ℂ _ _ (ContinuousLinearMap.proj (R := ℂ) j)
+
+/-- If a holomorphic fundamental solution matrix of a complex linear system has unit
+determinant at an interior point, the coefficient operator is analytic at that point. -/
+theorem analyticAt_of_isUnit_det_solutionMatrix {s : ℕ}
+    {A : ℂ → (Fin s → ℂ) →L[ℂ] Fin s → ℂ}
+    {vF : Fin s → ℂ → Fin s → ℂ} {U : Set ℂ} {z₀ : ℂ}
+    (hU : IsOpen U) (hz₀ : z₀ ∈ U)
+    (hodeF : ∀ j z, z ∈ U → HasDerivAt (vF j) (A z (vF j z)) z)
+    (hdet : IsUnit (Matrix.det fun i j ↦ vF j z₀ i)) : AnalyticAt ℂ A z₀ := by
+  let B : ℂ → (Fin s → ℂ) →L[ℂ] Fin s → ℂ := fun z ↦
+    ∑ j, solutionColumnOperator j (vF j z)
+  have hBode (z : ℂ) (hz : z ∈ U) : HasDerivAt B ((A z).comp (B z)) z := by
+    have hsum : HasDerivAt
+        (fun x ↦ ∑ j, solutionColumnOperator j (vF j x))
+        (∑ j, solutionColumnOperator j (A z (vF j z))) z :=
+      HasDerivAt.fun_sum fun j (_ : j ∈ Finset.univ) ↦
+        by simpa [Function.comp_def] using
+          ((solutionColumnOperator j).hasFDerivAt.comp z (hodeF j z hz).hasFDerivAt).hasDerivAt
+    apply hsum.congr_deriv
+    ext c i
+    simp [B, solutionColumnOperator, ContinuousLinearMap.comp_apply]
+  have hBdiff : DifferentiableOn ℂ B U := fun z hz ↦
+    (hBode z hz).differentiableAt.differentiableWithinAt
+  have hBanalytic : AnalyticAt ℂ B z₀ := hBdiff.analyticAt (hU.mem_nhds hz₀)
+  have hBunit : IsUnit (B z₀) := by
+    let Mz : Matrix (Fin s) (Fin s) ℂ := fun i j ↦ vF j z₀ i
+    rw [ContinuousLinearMap.isUnit_iff_isUnit_toLinearMap]
+    rw [show (B z₀).toLinearMap = Mz.mulVecLin by
+      apply LinearMap.ext
+      intro x
+      funext i
+      have h : (∑ j, x j * vF j z₀ i) = (Mz *ᵥ x) i := by
+        simp [Matrix.mulVec, dotProduct, Mz, mul_comm]
+      simpa [B, solutionColumnOperator] using h]
+    exact Matrix.isUnit_mulVecLin_iff.2 ((Matrix.isUnit_iff_isUnit_det _).2 <| by
+      simpa [Mz] using hdet)
+  have hBinv : AnalyticAt ℂ (fun z ↦ Ring.inverse (B z)) z₀ :=
+    (analyticAt_inverse (𝕜 := ℂ) (IsUnit.unit hBunit)).comp (f := B) (x := z₀) hBanalytic
+  apply (hBanalytic.deriv.mul hBinv).congr
+  filter_upwards [hU.mem_nhds hz₀,
+    hBanalytic.continuousAt (Units.isOpen.mem_nhds hBunit)] with z hz hzu
+  exact ((Ring.eq_mul_inverse_iff_mul_eq _ _ _ hzu).2 (hBode z hz).deriv.symm).symm
+
+/-- Every holomorphic solution of a complex linear system on an open preconnected domain
+is a unique constant linear combination of a fundamental family whose solution matrix has unit
+determinant at the base point. The initial-vector equation determines the coefficients.
+Analyticity of the arbitrary coefficient operator is derived from the fundamental family. -/
+theorem existsUnique_eq_sum_of_isUnit_det_solutionMatrix {s : ℕ}
+    {A : ℂ → (Fin s → ℂ) →L[ℂ] Fin s → ℂ}
+    {v : ℂ → Fin s → ℂ} {vF : Fin s → ℂ → Fin s → ℂ}
+    {U : Set ℂ} {z₀ : ℂ}
+    (hU : IsOpen U) (hU_conn : IsPreconnected U) (hz₀ : z₀ ∈ U)
+    (hode : ∀ z ∈ U, HasDerivAt v (A z (v z)) z)
+    (hodeF : ∀ j z, z ∈ U → HasDerivAt (vF j) (A z (vF j z)) z)
+    (hdet : IsUnit (Matrix.det fun i j ↦ vF j z₀ i)) :
+    ∃! c : Fin s → ℂ,
+      (fun i j ↦ vF j z₀ i) *ᵥ c = v z₀ ∧
+        ∀ z ∈ U, v z = ∑ j, c j • vF j z := by
+  let M : Matrix (Fin s) (Fin s) ℂ := fun i j ↦ vF j z₀ i
+  let c : Fin s → ℂ := M⁻¹ *ᵥ v z₀
+  let w : ℂ → Fin s → ℂ := fun z ↦ ∑ j, c j • vF j z
+  have hc : M *ᵥ c = v z₀ := by
+    dsimp [c]
+    calc
+      M *ᵥ (M⁻¹ *ᵥ v z₀) = (M * M⁻¹) *ᵥ v z₀ := Matrix.mulVec_mulVec _ _ _
+      _ = (1 : Matrix (Fin s) (Fin s) ℂ) *ᵥ v z₀ := by
+        rw [Matrix.mul_nonsing_inv M hdet]
+      _ = v z₀ := Matrix.one_mulVec _
+  have hw₀ : w z₀ = v z₀ := by
+    ext i
+    have hi := congrFun hc i
+    simpa [w, M, Matrix.mulVec, dotProduct, smul_eq_mul, mul_comm] using hi
+  have hwode (z : ℂ) (hz : z ∈ U) : HasDerivAt w (A z (w z)) z := by
+    have hsum : HasDerivAt (fun x ↦ ∑ j, c j • vF j x)
+        (∑ j, c j • A z (vF j z)) z :=
+      HasDerivAt.fun_sum fun j (_ : j ∈ Finset.univ) ↦ (hodeF j z hz).const_smul (c j)
+    simpa [w, map_sum, map_smul] using hsum
+  have hw : DifferentiableOn ℂ w U := fun z hz ↦
+    (hwode z hz).differentiableAt.differentiableWithinAt
+  have hv : DifferentiableOn ℂ v U := fun z hz ↦
+    (hode z hz).differentiableAt.differentiableWithinAt
+  have hA : AnalyticAt ℂ A z₀ :=
+    analyticAt_of_isUnit_det_solutionMatrix hU hz₀ hodeF hdet
+  have heq : EqOn v w U :=
+    eqOn_of_hasDerivAt_clm_apply_add (b := fun _ ↦ 0) hU hU_conn hz₀ hA hv hw
+      (Filter.eventually_of_mem (hU.mem_nhds hz₀) fun z hz ↦ by simpa using hode z hz)
+      (Filter.eventually_of_mem (hU.mem_nhds hz₀) fun z hz ↦ by simpa using hwode z hz) hw₀.symm
+  refine ⟨c, ⟨by simpa [M] using hc, fun z hz ↦ ?_⟩, fun d hd ↦ ?_⟩
+  · exact heq hz
+  · have hMinj : Function.Injective M.mulVec :=
+      Matrix.mulVec_injective_of_isUnit ((Matrix.isUnit_iff_isUnit_det M).2 <| by
+        simpa [M] using hdet)
+    apply hMinj
+    have hdM : M *ᵥ d = v z₀ := by simpa [M] using hd.1
+    exact hdM.trans hc.symm
 
 end TauCeti
 
