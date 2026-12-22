@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Padics.Complex.PreTilt
 public import TauCeti.RingTheory.Perfectoid.ACris.Galois
 public import TauCeti.RingTheory.Perfectoid.AMax.ACris
 public import TauCeti.RingTheory.Perfectoid.AMax.Action
+public import TauCeti.RingTheory.Perfectoid.AMax.MuUnit
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Logarithm.Galois
 
 /-!
@@ -31,6 +32,8 @@ the action of `G_K` preserves the multiples of `t` by units, which is what is ne
 * `TauCeti.Perfectoid.toAMax_galoisAction`, `TauCeti.Perfectoid.toBMaxPlus_galoisAction`: the maps
   `A_cris → A_max` and `B⁺_cris → B⁺_max` are equivariant.
 * `TauCeti.PadicComplexInt.mapMonoidHom_toAMax_cyclotomicLogarithm`: `σ t = χ(σ) t` in `A_max`.
+* `TauCeti.PadicComplexInt.exists_period`: the period `t = p log[ε]` of `A_max` is a unit multiple
+  of `p μ` with `φ(t) = p t` and `σ(t) = χ(σ) t`.
 * `TauCeti.PadicComplexInt.mapMonoidHom_toBMaxPlus_bCrisPlusPeriod`: `σ t = χ(σ) t` in `B⁺_max`.
 
 ## Provenance
@@ -117,6 +120,21 @@ theorem mapMonoidHom_toAMax_cyclotomicLogarithm (σ : PadicAlgCl p ≃ₐ[K] Pad
     IsScalarTower.algebraMap_apply ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))
       (periodPDEnvelopeCompletion p _ (xi p ε)), AlgHom.commutes,
     ← IsScalarTower.algebraMap_apply]
+
+/-- **The period `t`.** There is `t ∈ A_max`, a unit multiple of `p μ`, with `φ(t) = p t` and
+`σ(t) = χ(σ) t` for every `σ ∈ Gal(PadicAlgCl p / K)`: `t = p log[ε]`. -/
+theorem exists_period :
+    ∃ t : AMax p ε,
+      Associated t (p * algebraMap (WittVector p (PreTilt 𝓞_ℂ_[p] p)) (AMax p ε) (mu p ε)) ∧
+      AMax.frobenius p ε t = p * t ∧
+      ∀ σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p,
+        AMax.mapMonoidHom (smul_xi_mem_span_pair (ker_fontaineTheta_eq_span_xi hε)) σ t =
+          algebraMap ℤ_[p] (AMax p ε) (cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).val *
+            t := by
+  refine ⟨p * toAMax p ε (cyclotomicLogarithm p ε),
+    (associated_toAMax_cyclotomicLogarithm_mu p ε).mul_left _, by simp, fun σ ↦ ?_⟩
+  rw [map_mul, map_natCast, mapMonoidHom_toAMax_cyclotomicLogarithm hε]
+  ring
 
 /-- `σ ∈ Gal(PadicAlgCl p / K)` multiplies the period `t = log[ε]` of `B⁺_max` by the cyclotomic
 character `χ(σ)`. -/
