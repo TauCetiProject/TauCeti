@@ -22,12 +22,14 @@ maps that need not be injective. This file proves that the operator `K₀`-group
 
 The statements are for a C⋆-algebra `B` with compatible star homomorphisms `g i : A i → B` whose
 ranges have dense union and which kill only elements that die in the limit, that is, for `B`
-isomorphic to the limit. In this form they apply to an increasing family of C⋆-subalgebras of `B`
-with dense union (`TauCeti.CStarInductiveLimit.unitizationKZero_map_bijective_of_forall`) as well
-as to `TauCeti.CStarInductiveLimit A f` itself
-(`TauCeti.CStarInductiveLimit.exists_unitizationKZero_map_eq`,
-`TauCeti.CStarInductiveLimit.exists_unitizationKZero_map_f_eq_zero_of_map_eq_zero`,
-`TauCeti.CStarInductiveLimit.exists_unitizationKZero_map_of_eq`,
+isomorphic to the limit: every class in `K₀(B)` comes from some stage
+(`TauCeti.CStarInductiveLimit.exists_unitizationKZero_map_eq`), and a class of a stage that
+vanishes in `K₀(B)` already vanishes at a later stage
+(`TauCeti.CStarInductiveLimit.exists_unitizationKZero_map_f_eq_zero_of_map_eq_zero`). In this form
+they apply to an increasing family of C⋆-subalgebras of `B` with dense union
+(`TauCeti.CStarInductiveLimit.unitizationKZero_map_bijective_of_forall`) as well as to
+`TauCeti.CStarInductiveLimit A f` itself
+(`TauCeti.CStarInductiveLimit.exists_unitizationKZero_map_of_eq`,
 `TauCeti.CStarInductiveLimit.exists_unitizationKZero_map_f_eq_zero_of_map_of_eq_zero`).
 
 ## References
