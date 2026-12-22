@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Distributions.Bernoulli
 public import TauCeti.Probability.GaltonWatson.Forest
 import TauCeti.MeasureTheory.Group.Convolution.Nat
 import TauCeti.Probability.ProductMeasure
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # Examples: depth-first words of Bienaymé–Galton–Watson trees and forests
@@ -60,10 +62,9 @@ theorem firstPassageWord_one_const_one : firstPassageWord 1 (fun _ ↦ 1) = none
 
 /-! ### Binary offspring -/
 
-/-- The critical binary offspring law `½ δ₀ + ½ δ₂`. -/
-noncomputable abbrev binary : Measure ℕ := (2⁻¹ : ℝ≥0∞) • dirac 0 + (2⁻¹ : ℝ≥0∞) • dirac 2
-
-instance : IsProbabilityMeasure binary := ⟨by simp [ENNReal.inv_two_add_inv_two]⟩
+/-- The critical binary offspring law `½ δ₀ + ½ δ₂`, a Bernoulli law on `{0, 2}`. -/
+noncomputable abbrev binary : Measure ℕ :=
+  ProbabilityTheory.bernoulliMeasure 0 2 unitInterval.half
 
 /-- For `½ δ₀ + ½ δ₂`, the walk with steps `x i - 1` starts with the steps `+1, -1, -1`, and so
 first equals `-1` at time `3`, with probability `⅛`. -/
@@ -84,7 +85,7 @@ codes no tree. -/
 example (ν : Measure ℕ) [IsProbabilityMeasure ν] :
     bgwLaw ν {T | T.toPlaneTree?.map PlaneTree.degrees = some [0, 2, 0]} = 0 := by
   rw [bgwLaw_degrees_eq]
-  simp [firstPassageWord_eq_some_iff]
+  simp
 
 /-! ### An infinite tree -/
 

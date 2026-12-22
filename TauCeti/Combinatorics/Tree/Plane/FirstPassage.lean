@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
 public import TauCeti.Topology.Instances.CantorSpace
 public import Mathlib.Dynamics.HittingTime
 import TauCeti.MeasureTheory.MeasurableSpace.Option
+import TauCeti.Order.SuccPred.IntermediateValue
 import TauCeti.Probability.Process.HittingTime.Basic
 
 /-!
@@ -40,8 +41,8 @@ word of a Bienaymé–Galton–Watson forest.
 * `TauCeti.hittingAfter_forestWalk_eq_length`: the length of the first-passage word is the hitting
   time of `-r`.
 * `TauCeti.measurable_firstPassageWord`: the first-passage word is measurable.
-* `TauCeti.firstPassageWord_degrees`: a sequence that starts with the word of a forest of `r` trees
-  has this word as its first-passage word at `-r`.
+* `TauCeti.firstPassageWord_eq_some_degrees`: a sequence that starts with the word of a forest of
+  `r` trees has this word as its first-passage word at `-r`.
 
 ## References
 
@@ -77,16 +78,11 @@ theorem isForestCode_iff_forestWalk (hx : x ∈ PiNat.wordCylinder w) :
 `-r`, it is above `-r`. -/
 theorem neg_lt_forestWalk {n : ℕ} (h : ∀ j ≤ n, forestWalk x j ≠ -r) :
     -(r : ℤ) < forestWalk x n := by
-  induction n with
-  | zero =>
-    have := h 0 le_rfl
-    rw [forestWalk_zero] at this ⊢
-    omega
-  | succ n ih =>
-    have := ih fun j hj ↦ h j (by omega)
-    have := h (n + 1) le_rfl
-    rw [forestWalk_succ] at this ⊢
-    omega
+  by_contra! hn
+  obtain ⟨j, hj, hjr⟩ := Nat.exists_mem_Icc_eq_of_le_succ (f := fun i ↦ -forestWalk x i)
+    (y := (r : ℤ)) n.zero_le (fun i _ _ ↦ by rw [forestWalk_succ, Order.succ_eq_add_one]; omega)
+    (by simp) (by omega)
+  exact h j hj.2 (by omega)
 
 /-- The walk first equals `-r` at the finite time `n` exactly when it is above `-r` before time `n`
 and equals `-r` at time `n`. -/
@@ -123,7 +119,7 @@ theorem hittingAfter_forestWalk_eq_top_iff :
 
 /-- The first-passage word of `x` at `-r` is `w` exactly when `w` is a forest code for `r` and `x`
 starts with `w`. -/
-theorem firstPassageWord_eq_some_iff :
+@[simp] theorem firstPassageWord_eq_some_iff :
     firstPassageWord r x = some w ↔ w.IsForestCode r ∧ x ∈ PiNat.wordCylinder w := by
   constructor
   · intro h
@@ -149,18 +145,18 @@ start with it. -/
 theorem setOf_firstPassageWord_eq_some (hw : w.IsForestCode r) :
     {x | firstPassageWord r x = some w} = PiNat.wordCylinder w := by
   ext x
-  simp [firstPassageWord_eq_some_iff, hw]
+  simp [hw]
 
 /-- A sequence that starts with the word of a forest of `r` trees has this word as its
 first-passage word at `-r`. -/
-theorem firstPassageWord_degrees {α : Type*} {f : PlaneForest α}
+theorem firstPassageWord_eq_some_degrees {α : Type*} {f : PlaneForest α}
     (hx : x ∈ PiNat.wordCylinder f.degrees) :
     firstPassageWord f.length x = some f.degrees :=
   firstPassageWord_eq_some_iff.2 ⟨f.isForestCode_degrees, hx⟩
 
 /-- The first-passage word at `0` is empty: the walk starts at `0`. -/
 @[simp] theorem firstPassageWord_zero (x : ℕ → ℕ) : firstPassageWord 0 x = some [] := by
-  simp [firstPassageWord_eq_some_iff]
+  simp
 
 /-- The length of the first-passage word is the hitting time of `-r` by the walk. -/
 theorem hittingAfter_forestWalk_eq_length (h : firstPassageWord r x = some w) :
@@ -188,6 +184,6 @@ the optional words. -/
   by_cases hw : w.IsForestCode r
   · rw [setOf_firstPassageWord_eq_some hw]
     exact PiNat.measurableSet_wordCylinder w
-  · simp [firstPassageWord_eq_some_iff, hw]
+  · simp [hw]
 
 end TauCeti

@@ -437,6 +437,10 @@ noncomputable def _root_.List.toPlaneForest? (L : List LocallyFiniteTree) :
     Option (PlaneForest Unit) :=
   L.mapM toPlaneTree?
 
+/-- Unfolding `List.toPlaneForest?`. -/
+theorem _root_.List.toPlaneForest?_def (L : List LocallyFiniteTree) :
+    L.toPlaneForest? = L.mapM toPlaneTree? := (rfl)
+
 /-- `toPlaneForest?` inverts `toLocallyFinite` tree by tree. -/
 theorem _root_.List.toPlaneForest?_eq_some_iff {L : List LocallyFiniteTree}
     {f : PlaneForest Unit} :
@@ -456,15 +460,27 @@ theorem _root_.List.toPlaneForest?_eq_some_iff {L : List LocallyFiniteTree}
     ([] : List LocallyFiniteTree).toPlaneForest? = some [] :=
   List.toPlaneForest?_eq_some_iff.2 rfl
 
+/-- The forest of a nonempty list is the tree of its head followed by the forest of its tail. -/
+@[simp] theorem _root_.List.toPlaneForest?_cons (T : LocallyFiniteTree)
+    (L : List LocallyFiniteTree) :
+    (T :: L).toPlaneForest? = T.toPlaneTree?.bind fun t ↦ L.toPlaneForest?.map (t :: ·) := by
+  simp [List.toPlaneForest?, Option.map_eq_bind]
+
+/-- The forest of a concatenation is the concatenation of the forests. -/
+@[simp] theorem _root_.List.toPlaneForest?_append (L L' : List LocallyFiniteTree) :
+    (L ++ L').toPlaneForest? = L.toPlaneForest?.bind fun f ↦ L'.toPlaneForest?.map (f ++ ·) := by
+  simp [List.toPlaneForest?, Option.map_eq_bind]
+
 /-- Recovering a finite plane forest from the locally finite trees it defines. -/
 @[simp] theorem _root_.List.toPlaneForest?_map_toLocallyFinite (f : PlaneForest Unit) :
     (f.map PlaneTree.toLocallyFinite).toPlaneForest? = some f :=
   List.toPlaneForest?_eq_some_iff.2 rfl
 
+-- High priority, so that `simp` uses this form rather than `List.toPlaneForest?_cons` for `[T]`.
 /-- A list of one tree gives the forest of this tree. -/
-@[simp] theorem _root_.List.toPlaneForest?_singleton (T : LocallyFiniteTree) :
+@[simp high] theorem _root_.List.toPlaneForest?_singleton (T : LocallyFiniteTree) :
     [T].toPlaneForest? = T.toPlaneTree?.map ([·]) := by
-  simp [List.toPlaneForest?, Option.map_eq_bind]
+  simp [Option.map_eq_bind]
 
 /-- The trees of a list have `n` vertices in total, with `n` finite, exactly when they form a finite
 plane forest with `n` vertices. -/
