@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Padics.Complex.PreTilt
 public import TauCeti.RingTheory.Perfectoid.ACris.Galois
 public import TauCeti.RingTheory.Perfectoid.AMax.ACris
 public import TauCeti.RingTheory.Perfectoid.AMax.Action
+public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Logarithm.Galois
 
 /-!
@@ -24,7 +25,7 @@ for these actions and the Galois actions `ACris.galoisAction` and `BCrisPlus.gal
 deduces the action on the period `t = log[ε]`: every `σ ∈ G_K` multiplies `t` by `χ(σ)`, where `χ`
 is the `p`-adic cyclotomic character of `PadicAlgCl p`. Since `χ(σ)` is a unit of `ℤ_p`,
 the action of `G_K` preserves the multiples of `t` by units, which is what is needed to extend it to
-`B_max = B⁺_max[1/t]`.
+`B_max = B⁺_max[1/t]`: every `σ` carries `t` to a unit of `B_max`.
 
 ## Main results
 
@@ -32,6 +33,8 @@ the action of `G_K` preserves the multiples of `t` by units, which is what is ne
   `A_cris → A_max` and `B⁺_cris → B⁺_max` are equivariant.
 * `TauCeti.PadicComplexInt.mapMonoidHom_toAMax_cyclotomicLogarithm`: `σ t = χ(σ) t` in `A_max`.
 * `TauCeti.PadicComplexInt.mapMonoidHom_toBMaxPlus_bCrisPlusPeriod`: `σ t = χ(σ) t` in `B⁺_max`.
+* `TauCeti.PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period`: every `σ` carries `t` to a unit
+  of `B_max`, so `G_K` acts on `B_max` (`TauCeti.Perfectoid.BMaxAwayPeriod.mapMonoidHom`).
 
 ## Provenance
 
@@ -129,6 +132,16 @@ theorem mapMonoidHom_toBMaxPlus_bCrisPlusPeriod (σ : PadicAlgCl p ≃ₐ[K] Pad
   rw [bCrisPlusPeriod_def, toBMaxPlus_algebraMap, BMaxPlus.mapMonoidHom_algebraMap,
     mapMonoidHom_toAMax_cyclotomicLogarithm hε, map_mul,
     ← IsScalarTower.algebraMap_apply ℤ_[p] (AMax p ε) (BMaxPlus p ε)]
+
+/-- Every `σ ∈ Gal(PadicAlgCl p / K)` carries the period `t = log[ε]` to a unit of `B_max`, so the
+Galois group acts on `B_max` through `BMaxAwayPeriod.mapMonoidHom`. -/
+theorem isUnit_algebraMap_mapMonoidHom_period (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    IsUnit (algebraMap (BMaxPlus p ε) (BMaxAwayPeriod p ε)
+      (BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair (ker_fontaineTheta_eq_span_xi hε)) σ
+        (toBMaxPlus p ε (bCrisPlusPeriod p ε)))) := by
+  rw [mapMonoidHom_toBMaxPlus_bCrisPlusPeriod hε, map_mul]
+  exact (((cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).isUnit.map
+    (algebraMap ℤ_[p] (BMaxPlus p ε))).map _).mul (IsLocalization.Away.algebraMap_isUnit _)
 
 end PadicComplexInt
 
