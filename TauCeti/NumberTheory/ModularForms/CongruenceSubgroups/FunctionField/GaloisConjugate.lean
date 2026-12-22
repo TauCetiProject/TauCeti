@@ -361,11 +361,11 @@ private theorem IsWeakForm.periodic_twelve_mul (hf : IsWeakForm (Gamma N) k f) :
     Function.Periodic (f ∘ ofComplex) ((12 * N : ℕ) : ℝ) := by
   simpa [mul_comm] using hf.periodic_level.nat_mul 12
 
+omit [NeZero N] in
 /-- The cusp function of a weak form on `Γ(N)` at period `12 N` is meromorphic at `0`. -/
 private theorem IsWeakForm.meromorphicAt_twelve_mul (hf : IsWeakForm (Gamma N) k f) :
     _root_.MeromorphicAt (cuspFunction ((12 * N : ℕ) : ℝ) f) 0 := by
-  simpa using TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul
-    (Nat.cast_pos.2 (NeZero.pos N)) hf.periodic_level hf.meromorphicAt_cuspFunction_level 12
+  simpa using hf.meromorphicAt_cuspFunction_nat_mul_level 12
 
 /-- The Laurent expansion at period `12 N` of a weak form on `Γ(N)` is its expansion at period
 `N` in the variable `q ^ 12`. -/
