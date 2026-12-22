@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 public import TauCeti.Analysis.CStarAlgebra.Matrix.EuclideanCLM
-import Mathlib.Analysis.CStarAlgebra.Hom
-import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 
 /-!
 # Completely positive maps into matrices as maps into operators

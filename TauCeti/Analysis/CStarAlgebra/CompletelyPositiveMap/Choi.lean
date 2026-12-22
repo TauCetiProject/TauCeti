@@ -11,6 +11,7 @@ public import TauCeti.Analysis.CStarAlgebra.Kraus
 public import TauCeti.Analysis.CStarAlgebra.Matrix.MatrixUnit
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.Matrix.GramFactorization
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!
@@ -120,14 +121,12 @@ theorem rank_choiMatrix_krausMap_eq_card_iff (V : ι → Matrix n m ℂ) :
     (choiMatrix (ofMatrix.symm ∘ Matrix.krausMap V ∘ ofMatrix)).rank = Fintype.card ι ↔
       LinearIndependent ℂ V := by
   rw [choiMatrix_krausMap, choiMatrix_krausMapLinearMap_eq_conjTranspose_mul_self,
-    Matrix.rank_conjTranspose_mul_self, ← Matrix.finrank_span_range_row, eq_comm, ← Set.finrank,
-    ← linearIndependent_iff_card_eq_finrank_span]
+    Matrix.rank_conjTranspose_mul_self, Matrix.rank_eq_card_iff_vecMul_injective,
+    Matrix.vecMul_injective_iff, Matrix.row_of]
   -- The rows of the Gram factor are the images of the Kraus operators under the linear
   -- equivalence `X ↦ Xᵀ.vec`.
   let e := (Matrix.transposeLinearEquiv n m ℂ ℂ).trans (Matrix.vecLinearEquiv (m := m) ℂ)
-  have hrow : (Matrix.of fun k => (V k)ᵀ.vec).row = e ∘ V := by
-    ext k p
-    simp [e, Matrix.row]
+  have hrow : (fun k => (V k)ᵀ.vec) = e ∘ V := funext fun k => by simp [e]
   rw [hrow]
   exact e.toLinearMap.linearIndependent_iff e.ker
 
