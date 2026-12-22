@@ -239,7 +239,8 @@ theorem IsGeodesicCurveOnFrom.isBigO_comp_sub_taylor_two {γ : ℝ → M} {s : S
   refine (hg.isBigO_sub_taylor_two.congr' (.of_forall fun r ↦ ?_) (.of_forall fun r ↦ rfl)).trans
     (.of_norm_left <| .of_bound 1 <| .of_forall fun r ↦ ?_)
   · rw [hD, h2.fderiv]
-    simp [hγ.base_eq, h1]
+    simp only [Function.comp_apply, hγ.base_eq, h1, sub_zero, smul_apply, one_apply_eq_self,
+      smul_eq_mul, ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.toSpanSingleton_apply]
     ring
   · simp
 

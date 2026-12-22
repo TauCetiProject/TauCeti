@@ -8,11 +8,10 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Euclidean
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.CentredBall.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.CentredExterior
-public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.GraphEpigraph
+public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Examples.GraphEpigraph.Geodesic
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Geodesic.Basic
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.NormedSpace
-import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Geodesic.Contact
 
 /-!
 # Contact of tangent lines with balls, exteriors of balls and regions above graphs
@@ -33,14 +32,14 @@ the geodesics are the affine lines. Write `ι : ∂M → M` and `j : M → E` fo
 * In `{y ≥ x⁴}` the second fundamental form vanishes at the origin, so the boundary is not strictly
   convex there, and still no geodesic starts at the origin with a nonzero velocity tangent to the
   boundary (`TauCeti.boundarySecondFundamentalForm_graphEpigraph_pow_four_eq_zero`,
-  `TauCeti.not_isGeodesicCurveOnFrom_Ico_graphEpigraph_pow_four`). That tangent geodesics leave does
-  not imply strict convexity.
+  `TauCeti.not_exists_isGeodesicCurveOnFrom_graphEpigraph_pow_four`). That tangent geodesics leave
+  does not imply strict convexity.
 -/
 
 public section
 
 open Bundle Module Set
-open scoped ContDiff Manifold RealInnerProductSpace
+open scoped ContDiff Manifold RealInnerProductSpace Topology
 
 noncomputable section
 
@@ -60,8 +59,7 @@ theorem deriv_deriv_tangentLine_closedBallSublevel {c q v : E} (hq : ‖q - c‖
   have h : (fun t : ℝ ↦ R ^ 2 - ‖q + t • v - c‖ ^ 2) = fun t ↦ -‖v‖ ^ 2 * t ^ 2 :=
     funext fun t ↦ by linear_combination -norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero hq hv t
   rw [h]
-  simp
-  ring
+  simp [mul_comm]
 
 /-- For the closed ball `{‖x - c‖ ≤ R}` and its defining function `ρ = R² - ‖x - c‖²`,
 `|grad ρ| II_q(u, u) = 2 ‖dj dι u‖²` at a boundary point `q`. -/
@@ -137,25 +135,6 @@ local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 
 variable {w : ℝ → ℝ}
 
-/-- **Geodesics of the region above a graph.** On a preconnected parameter set `s` with unique
-derivatives containing `0`, a curve `γ` in `{y ≥ w(x)}`, with the flat metric, is a geodesic with
-initial data `(p, v)` exactly when `j (γ t) = p + t • dj v` for every `t ∈ s`. -/
-theorem isGeodesicCurveOnFrom_graphEpigraph_iff (hw : ContDiff ℝ ∞ w) {γ : ℝ → graphEpigraph w}
-    {s : Set ℝ} (hs : UniqueDiffOn ℝ s) (hs' : IsPreconnected s) (h0 : (0 : ℝ) ∈ s)
-    {p : graphEpigraph w}
-    {v : letI := graphEpigraphChartedSpace hw; TangentSpace (𝓡∂ (1 + 1)) p} :
-    letI := graphEpigraphChartedSpace hw
-    haveI := isManifold_graphEpigraph hw
-    letI := graphEpigraphRiemannianBundle hw
-    Manifold.IsGeodesicCurveOnFrom (𝓡∂ (1 + 1)) γ s p v ↔
-      EqOn (fun t ↦ (γ t : ℝ²))
-        (fun t ↦ (p : ℝ²) + t • NormedSpace.fromTangentSpace (𝕜 := ℝ) (p : ℝ²)
-          (mfderiv (𝓡∂ (1 + 1)) 𝓘(ℝ, ℝ²) (Subtype.val : graphEpigraph w → ℝ²) p v)) s :=
-  (isGeodesicCurveOnFrom_subtypeVal_comp_scalarRegularSublevel_iff (contMDiff_graphSub hw)
-    (isRegularValue_graphSub (hw.differentiable (by simp)) 0)
-    (finrank_euclideanSpace_fin (𝕜 := ℝ) (n := 2))).symm.trans
-      (Manifold.isGeodesicCurveOnFrom_iff_eqOn_add_smul hs hs' h0)
-
 /-- **Tangent lines of a half-plane stay in the boundary.** In the half-plane `{y ≥ 0}` with the
 flat metric, for every vector `u` tangent to the boundary at `q` there is a geodesic on all of `ℝ`
 which starts at `q` with velocity `dι u` and stays in the boundary. -/
@@ -179,10 +158,10 @@ theorem exists_isGeodesicCurveOnFrom_univ_graphEpigraph_zero_of_tangent
   set v : ℝ² := mfderiv (𝓡∂ (1 + 1)) 𝓘(ℝ, ℝ²) (Subtype.val : graphEpigraph (fun _ ↦ 0) → ℝ²) q
     (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) (𝓡∂ (1 + 1))
       (Subtype.val : (𝓡∂ (1 + 1)).boundary (graphEpigraph fun _ ↦ 0) →
-        graphEpigraph fun _ ↦ 0) q u)
-  have hv : v 1 = 0 := by
-    refine (proj_one_mfderiv_graphEpigraph hw q u).trans ?_
-    simp
+        graphEpigraph fun _ ↦ 0) q u) with hv_def
+  have hv : EuclideanSpace.proj (1 : Fin 2) v = 0 := by
+    rw [hv_def, proj_one_mfderiv_graphEpigraph hw q u, deriv_const', zero_mul]
+  simp only [PiLp.proj_apply] at hv
   have hq : ((q : graphEpigraph fun _ ↦ 0) : ℝ²) 1 = 0 :=
     (Set.ext_iff.1 (boundary_graphEpigraph hw) q).1 q.property
   have hline (t : ℝ) : (((q : graphEpigraph fun _ ↦ 0) : ℝ²) + t • v) 1 = 0 := by
@@ -213,17 +192,17 @@ theorem boundarySecondFundamentalForm_graphEpigraph_pow_four_eq_zero
   simp
 
 /-- **Leaving does not imply strict convexity.** At the origin, where the second fundamental form of
-the boundary of `{y ≥ x⁴}` vanishes, there is no geodesic of `{y ≥ x⁴}` on `[0, ε)` with a nonzero
-initial velocity tangent to the boundary, for any `ε`: along the tangent line, `y - x⁴` is
-`-t⁴ v₀⁴`. -/
-theorem not_isGeodesicCurveOnFrom_Ico_graphEpigraph_pow_four
+the boundary of `{y ≥ x⁴}` vanishes, no geodesic of `{y ≥ x⁴}` on a neighbourhood of `0` within
+`[0, ∞)` starts with a nonzero initial velocity tangent to the boundary: along the tangent line,
+`y - x⁴` is `-t⁴ v₀⁴`. -/
+theorem not_exists_isGeodesicCurveOnFrom_graphEpigraph_pow_four
     (hq : ((q : graphEpigraph fun x ↦ x ^ 4) : ℝ²) = 0)
-    {u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) q} (hu : u ≠ 0)
-    (γ : ℝ → graphEpigraph fun x ↦ x ^ 4) (ε : ℝ) :
+    {u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) q} (hu : u ≠ 0) {s : Set ℝ}
+    (hs : s ∈ 𝓝[≥] 0) :
     letI := graphEpigraphChartedSpace (w := fun x ↦ x ^ 4) (contDiff_id.pow 4)
     haveI := isManifold_graphEpigraph (w := fun x ↦ x ^ 4) (contDiff_id.pow 4)
     letI := graphEpigraphRiemannianBundle (w := fun x ↦ x ^ 4) (contDiff_id.pow 4)
-    ¬ Manifold.IsGeodesicCurveOnFrom (𝓡∂ (1 + 1)) γ (Ico 0 ε) q
+    ¬ ∃ γ : ℝ → graphEpigraph fun x ↦ x ^ 4, Manifold.IsGeodesicCurveOnFrom (𝓡∂ (1 + 1)) γ s q
       (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) (𝓡∂ (1 + 1))
         (Subtype.val : (𝓡∂ (1 + 1)).boundary (graphEpigraph fun x ↦ x ^ 4) →
           graphEpigraph fun x ↦ x ^ 4) q u) := by
@@ -231,23 +210,31 @@ theorem not_isGeodesicCurveOnFrom_Ico_graphEpigraph_pow_four
   let := graphEpigraphChartedSpace hw
   have := isManifold_graphEpigraph hw
   let := graphEpigraphRiemannianBundle hw
-  intro h
-  have hε : 0 < ε := h.zero_mem.2
+  rintro ⟨γ, h⟩
+  obtain ⟨ε, hε, hεs⟩ := mem_nhdsGE_iff_exists_Ico_subset.1 hs
+  replace hε : 0 < ε := mem_Ioi.1 hε
+  have hε0 : (0 : ℝ) ∈ Ico 0 ε := left_mem_Ico.2 hε
   have ht : ε / 2 ∈ Ico 0 ε := ⟨by positivity, by linarith⟩
-  have hv0 := proj_zero_mfderiv_graphEpigraph_ne_zero hw q hu
-  have hv1 := proj_one_mfderiv_graphEpigraph hw q u
-  have hγ := (isGeodesicCurveOnFrom_graphEpigraph_iff hw (uniqueDiffOn_Ico _ _)
-    isPreconnected_Ico h.zero_mem).1 h ht
+  set v : ℝ² := NormedSpace.fromTangentSpace (𝕜 := ℝ) ((q : graphEpigraph fun x ↦ x ^ 4) : ℝ²)
+    (mfderiv (𝓡∂ (1 + 1)) 𝓘(ℝ, ℝ²) (Subtype.val : graphEpigraph (fun x ↦ x ^ 4) → ℝ²) q
+      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) (𝓡∂ (1 + 1))
+        (Subtype.val : (𝓡∂ (1 + 1)).boundary (graphEpigraph fun x ↦ x ^ 4) →
+          graphEpigraph fun x ↦ x ^ 4) q u)) with hv_def
+  have hd : deriv (fun x : ℝ ↦ x ^ 4) (((q : graphEpigraph fun x ↦ x ^ 4) : ℝ²) 0) = 0 := by
+    simp [hq]
+  have hv0 : EuclideanSpace.proj (0 : Fin 2) v ≠ 0 := by
+    rw [hv_def, NormedSpace.fromTangentSpace_apply]
+    exact proj_zero_mfderiv_graphEpigraph_ne_zero hw q hu
+  have hv1 : EuclideanSpace.proj (1 : Fin 2) v = 0 := by
+    rw [hv_def, NormedSpace.fromTangentSpace_apply, proj_one_mfderiv_graphEpigraph hw q u, hd,
+      zero_mul]
+  simp only [PiLp.proj_apply] at hv0 hv1
+  have hγ : ((γ (ε / 2) : graphEpigraph fun x ↦ x ^ 4) : ℝ²) =
+      ((q : graphEpigraph fun x ↦ x ^ 4) : ℝ²) + (ε / 2) • v :=
+    (isGeodesicCurveOnFrom_graphEpigraph_iff hw (uniqueDiffOn_Ico _ _) isPreconnected_Ico
+      hε0).1 (h.mono (uniqueDiffOn_Ico _ _) hεs hε0) ht
+  rw [hq, zero_add] at hγ
   have hmem := mem_graphEpigraph_iff.1 (γ (ε / 2)).property
-  set v : ℝ² := mfderiv (𝓡∂ (1 + 1)) 𝓘(ℝ, ℝ²)
-    (Subtype.val : graphEpigraph (fun x ↦ x ^ 4) → ℝ²) q
-    (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 1)) (𝓡∂ (1 + 1))
-      (Subtype.val : (𝓡∂ (1 + 1)).boundary (graphEpigraph fun x ↦ x ^ 4) →
-        graphEpigraph fun x ↦ x ^ 4) q u)
-  replace hv0 : v 0 ≠ 0 := hv0
-  replace hv1 : v 1 = 0 := hv1.trans (by simp [hq])
-  replace hγ : ((γ (ε / 2) : graphEpigraph fun x ↦ x ^ 4) : ℝ²) = (ε / 2) • v :=
-    hγ.trans ((congrArg (· + (ε / 2) • v) hq).trans (zero_add _))
   rw [hγ, PiLp.smul_apply, PiLp.smul_apply, hv1, smul_zero, smul_eq_mul] at hmem
   exact hmem.not_gt (by positivity)
 

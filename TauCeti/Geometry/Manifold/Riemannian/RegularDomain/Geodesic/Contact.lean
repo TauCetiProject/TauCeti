@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Trajectory
 public import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.Boundary
 import TauCeti.Geometry.Manifold.Riemannian.Hessian.Geodesic
+import TauCeti.Geometry.Manifold.Riemannian.RegularDomain.ConcaveLevelSet.Basic
 
 /-!
 # Second-order contact of ambient geodesics with the boundary
@@ -24,7 +25,7 @@ defining function of `M` near `q ∈ ∂M`. A geodesic `γ` of `N` with `γ 0 = 
 * if `γ'(0) = dj dι u` is tangent to the boundary, `(ρ ∘ γ)''(0) = -|grad ρ| II_q(u, u)`
   (`TauCeti.IsBoundaryDefiningFunctionOn.hasDerivWithinAt_derivWithin_comp_geodesic_of_comp`), and
   `ρ (γ t) = -½ |grad ρ| II_q(u, u) t² + O(t³)`
-  (`TauCeti.IsBoundaryDefiningFunctionOn.isBigO_comp_geodesic_of_comp`).
+  (`TauCeti.IsBoundaryDefiningFunctionOn.isBigO_comp_geodesic_sub_boundarySecondFundamentalForm_of_comp`).
 
 Hence the boundary is strictly convex at `q` exactly when `(ρ ∘ γ)''(0) < 0` for every geodesic `γ`
 of `N` through `j q` with nonzero velocity tangent to the boundary
@@ -35,7 +36,7 @@ the metric dual of a covector `β ≠ 0` at `j q`, this is the condition
 (`TauCeti.IsBoundaryDefiningFunctionOn.isStrictlyConvexAt_iff_forall_covector`). At a strictly
 convex point the geodesics of `N` tangent to the boundary leave `{ρ ≥ 0}` immediately, in both time
 directions (`TauCeti.IsBoundaryDefiningFunctionOn.eventually_comp_geodesic_neg`,
-`TauCeti.eventually_lt_geodesic_of_isStrictlyConvexAt_scalarRegularSublevel`).
+`TauCeti.eventually_lt_comp_geodesic_of_isStrictlyConvexAt_scalarRegularSublevel`).
 
 The geodesics of `M` itself are the subject of
 `TauCeti.Geometry.Manifold.Riemannian.Boundary.Convexity.Geodesic`.
@@ -105,21 +106,6 @@ private theorem hessian_eq_neg_mul (hρU : IsBoundaryDefiningFunctionOn n (ρ �
   rw [hρU.boundarySecondFundamentalForm_apply_of_comp hj hqU hρ, mul_div_cancel₀ _
     (hρU.norm_mgradient_pos_of_comp hj hqU (hρ.mdifferentiableAt (by norm_num))).ne', neg_neg]
 
-omit [IsManifold (𝓡∂ (n + 1)) 2 M]
-  [IsContMDiffRiemannianBundle (𝓡∂ (n + 1)) 1 (EuclideanSpace ℝ (Fin (n + 1)))
-    (fun x : M ↦ TangentSpace (𝓡∂ (n + 1)) x)]
-  [FiniteDimensional ℝ F] [IsManifold J 2 N]
-  [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)] in
-/-- The differential of `ρ` vanishes on the tangent vector `dj dι u` of the boundary. -/
-private theorem mvfderiv_eq_zero (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
-    (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
-    (hρ : MDifferentiableAt J 𝓘(ℝ) ρ (j q)) :
-    mvfderiv J ρ (j q) (mfderiv (𝓡∂ (n + 1)) J j q
-      (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-        (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u)) = 0 :=
-  LinearMap.mem_ker.1 ((hρU.range_mfderiv_comp_eq_ker_mvfderiv hqU (hj.mdifferentiableAt q)
-    (hj.isInvertible_mfderiv q).surjective hρ).le ⟨u, rfl⟩)
-
 /-- **Second-order contact.** Let `ρ ∘ j` be a boundary defining function of `M` near `q ∈ ∂M`, for
 a local Riemannian isometry `j : M → N`. Along a geodesic `γ` of `N` which starts at `j q` with the
 velocity `dj dι u` tangent to the boundary, `(ρ ∘ γ)''(0) = -|grad ρ| II_q(u, u)`. -/
@@ -148,7 +134,7 @@ theorem eventually_comp_geodesic_neg (hρU : IsBoundaryDefiningFunctionOn n (ρ 
   have hρ1 : MDifferentiableAt J 𝓘(ℝ) ρ (j q) := hρ.mdifferentiableAt two_ne_zero
   have hz : ρ (j q) = 0 := hρU.eq_zero _ hqU q.property
   simpa only [hz] using h.eventually_nhdsNE_lt_of_hessian_neg hs hρ
-    (hρU.mvfderiv_eq_zero hj hqU hρ1)
+    (hρU.mvfderiv_mfderiv_comp_mfderiv_subtypeVal_eq_zero hqU (hj.mdifferentiableAt q) u)
     ((hρU.hessian_eq_neg_mul hj hqU hρ).trans_lt (neg_lt_zero.2
       (mul_pos (hρU.norm_mgradient_pos_of_comp hj hqU hρ1) (isStrictlyConvexAt_iff.1 hq u hu))))
 
@@ -162,7 +148,8 @@ variable [IsManifold J ∞ N] [IsContMDiffRiemannianBundle J ∞ F (fun y : N �
 near `q ∈ ∂M`, for a local Riemannian isometry `j : M → N` and a function `ρ` which is `C³` at
 `j q`. Along a geodesic `γ` of `N` which starts at `j q` with the velocity `dj dι u` tangent to the
 boundary, `ρ (γ t) = -½ |grad ρ| II_q(u, u) t² + O(t³)` as `t → 0`. -/
-theorem isBigO_comp_geodesic_of_comp (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
+theorem isBigO_comp_geodesic_sub_boundarySecondFundamentalForm_of_comp
+    (hρU : IsBoundaryDefiningFunctionOn n (ρ ∘ j) U)
     (hj : IsLocalRiemannianIsometry (𝓡∂ (n + 1)) J j) (hqU : (q : M) ∈ U)
     (hρ : ContMDiffAt J 𝓘(ℝ) 3 ρ (j q)) (hs : s ∈ 𝓝 0)
     {u : TangentSpace 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) q}
@@ -176,7 +163,7 @@ theorem isBigO_comp_geodesic_of_comp (hρU : IsBoundaryDefiningFunctionOn n (ρ 
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
   have hz : ρ (j q) = 0 := hρU.eq_zero _ hqU q.property
   refine (h.isBigO_comp_sub_taylor_two hs hρ).congr_left fun t ↦ ?_
-  rw [hz, hρU.mvfderiv_eq_zero hj hqU (hρ.mdifferentiableAt (by norm_num)),
+  rw [hz, hρU.mvfderiv_mfderiv_comp_mfderiv_subtypeVal_eq_zero hqU (hj.mdifferentiableAt q) u,
     hρU.hessian_eq_neg_mul hj hqU (hρ.of_le (by norm_num))]
   ring
 
@@ -226,37 +213,22 @@ theorem isStrictlyConvexAt_iff_forall_covector (hρU : IsBoundaryDefiningFunctio
   have : IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y) :=
     IsContMDiffRiemannianBundle.of_le (n := ∞) (by simp)
   have hρ1 : MDifferentiableAt J 𝓘(ℝ) ρ (j q) := hρ.mdifferentiableAt (by norm_num)
-  have hpos := hρU.norm_mgradient_pos_of_comp hj hqU hρ1
-  have hrange := hρU.range_mfderiv_comp_eq_ker_mvfderiv hqU (hj.mdifferentiableAt q)
-    (hj.isInvertible_mfderiv q).surjective hρ1
   have h (v : TangentSpace J (j q)) :=
     Manifold.isGeodesicCurveOnFrom_maximalGeodesic (I := J) (j q) v
   have hs (v : TangentSpace J (j q)) :=
     Manifold.isOpen_geodesicInterval.mem_nhds (h v).zero_mem
+  have hD : mvfderiv J (fun y ↦ -ρ y) (j q) = -mvfderiv J ρ (j q) := mvfderiv_fun_neg
+  have hH (v : TangentSpace J (j q)) :
+      Manifold.hessian J (fun y ↦ -ρ y) (j q) v v = -Manifold.hessian J ρ (j q) v v := by
+    simpa using Manifold.hessian_const_sub 0 hρ v v
   simp only [((h _).hasDerivAt_comp (hs _) hρ1).deriv,
     ((h _).hasDerivAt_deriv_comp (hs _) hρ).deriv]
-  rw [isStrictlyConvexAt_iff]
-  constructor
-  · intro hII β hβ hβ0
-    obtain ⟨u, hu⟩ := hrange.ge (LinearMap.mem_ker.2 hβ0)
-    have hu0 : u ≠ 0 := by
-      rintro rfl
-      exact hβ (ContinuousLinearMap.ext fun w ↦ by
-        rw [← Riemannian.Tensor.inner_rieszDual, ← hu]
-        simp)
-    rw [← hu]
-    exact (hρU.hessian_eq_neg_mul hj hqU hρ).trans_lt (neg_lt_zero.2 (mul_pos hpos (hII u hu0)))
-  · intro H u hu
-    have hv := H ((Riemannian.Tensor.rieszDual (I := J) (j q)).symm
-      (mfderiv (𝓡∂ (n + 1)) J j q (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) (𝓡∂ (n + 1))
-        (Subtype.val : (𝓡∂ (n + 1)).boundary M → M) q u)))
-    rw [LinearIsometryEquiv.apply_symm_apply, hρU.hessian_eq_neg_mul hj hqU hρ, neg_lt_zero] at hv
-    refine (mul_pos_iff_of_pos_left hpos).1 (hv (fun h0 ↦ hu ?_)
-      (hρU.mvfderiv_eq_zero hj hqU hρ1))
-    rw [LinearIsometryEquiv.symm_apply_eq] at h0
-    have hv0 := h0.trans (ext_inner_right ℝ (y := (0 : TangentSpace J (j q))) fun w ↦ by
-      rw [Riemannian.Tensor.inner_rieszDual, inner_zero_left, zero_apply])
-    exact hj.injective_mfderiv_comp_mfderiv_subtypeVal q (by simpa using hv0)
+  rw [hρU.isStrictlyConvexAt_iff_isStrictlyConcaveLevelSetAt hj hqU hρ,
+    isStrictlyConcaveLevelSetAt_iff]
+  simp only [hD, neg_ne_zero, neg_apply, neg_eq_zero, hH, neg_pos,
+    and_iff_right (hρU.mvfderiv_ne_zero_of_comp hqU (hj.mdifferentiableAt q) hρ1)]
+  rw [(Riemannian.Tensor.rieszDual (I := J) (j q)).surjective.forall]
+  simp only [ne_eq, LinearIsometryEquiv.map_eq_zero_iff]
 
 end Smooth
 
@@ -275,7 +247,7 @@ variable {n : ℕ} {E H N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [F
 sublevel with the pulled-back metric, strictly convex at the boundary point `q`. A geodesic `γ` of
 `N` on a neighbourhood of `0`, which starts at `q` with a nonzero velocity tangent to the boundary,
 is outside `D` for all `t ≠ 0` near `0`. -/
-theorem eventually_lt_geodesic_of_isStrictlyConvexAt_scalarRegularSublevel
+theorem eventually_lt_comp_geodesic_of_isStrictlyConvexAt_scalarRegularSublevel
     (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hreg : IsRegularValue I 𝓘(ℝ) f a) (hn : finrank ℝ E = n + 1)
     {q : letI := scalarRegularSublevelChartedSpace (hf.of_le ENat.LEInfty.out) hreg hn
       (𝓡∂ (n + 1)).boundary {x | f x ≤ a}}
