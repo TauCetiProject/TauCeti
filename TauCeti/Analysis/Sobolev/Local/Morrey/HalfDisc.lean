@@ -199,7 +199,7 @@ theorem MemWkpLoc.exists_lipschitzOnWith_halfPlanePreciseRepresentative_of_isCom
 /-! ### The local Morrey inequality across the real axis -/
 
 /-- **The local Morrey inequality across the real axis.** Let `2 < p ≤ ∞` and `α = 1 - 2 / p`.
-There is a constant `C > 0`, depending only on `p`, such that the following holds. Let
+There is a constant `C > 0`, depending only on `p` and `F`, such that the following holds. Let
 `Ω` be open and invariant under complex conjugation, let `u ∈ MemWkpLoc p (Ω ∩ {0 ≤ im}) 1` with
 weak derivative `D` on `Ω ∩ {0 < im}`, and let `x, y` be points with `closedBall x ρ ⊆ Ω`,
 `ρ = 2 |x - y|`. Then the representative `u* = TauCeti.halfPlanePreciseRepresentative u` satisfies
