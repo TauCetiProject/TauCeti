@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Crossings.Pathwise
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # Upcrossings, alternations and the gains of the upcrossing strategy
@@ -39,12 +40,6 @@ open Finset
 namespace MeasureTheory
 
 variable {Ω : Type*} {a b : ℝ} {f : ℕ → Ω → ℝ} {N m n : ℕ} {ω : Ω}
-
-/-- At times in `ℕ`, the stopped value of a sequence is its value at this time. -/
-private theorem stoppedValue_natCast (τ : Ω → ℕ) :
-    stoppedValue f (fun ω ↦ (τ ω : WithTop ℕ)) ω = f (τ ω) ω := by
-  rw [stoppedValue, ← Nat.cast_id (τ ω), ← WithTop.coe_natCast,
-    WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe, Nat.cast_id]
 
 /-- The upcrossing strategy is either out of the market or holds one unit. -/
 theorem upcrossingStrat_eq_zero_or_one :
@@ -143,11 +138,12 @@ theorem le_upcrossingsBefore_iff_exists_alternating (hab : a < b) :
     · obtain ⟨j, rfl | rfl⟩ := i.even_or_odd'
       · exact hc0 j ▸ hL j (by omega)
       · exact hc1 j ▸ hU j (by omega)
-    · rw [hc0, ← stoppedValue_natCast (f := f) (ω := ω) fun ω ↦ lowerCrossingTime a b f N i ω]
-      exact stoppedValue_lowerCrossingTime (hL i hi).ne
-    · rw [hc1,
-        ← stoppedValue_natCast (f := f) (ω := ω) fun ω ↦ upperCrossingTime a b f N (i + 1) ω]
-      exact stoppedValue_upperCrossingTime (hU i hi).ne
+    · have h := stoppedValue_lowerCrossingTime (hL i hi).ne
+      rwa [stoppedValue_of_eq (ω := ω) (Nat.cast_withTop (lowerCrossingTime a b f N i ω)),
+        ← hc0] at h
+    · have h := stoppedValue_upperCrossingTime (hU i hi).ne
+      rwa [stoppedValue_of_eq (ω := ω) (Nat.cast_withTop (upperCrossingTime a b f N (i + 1) ω)),
+        ← hc1] at h
   · rintro ⟨c, hc, hcN, ha, hb⟩
     refine le_csSup (upperCrossingTime_lt_bddAbove hab) ?_
     obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩

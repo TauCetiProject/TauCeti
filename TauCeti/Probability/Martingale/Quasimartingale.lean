@@ -90,8 +90,17 @@ private theorem indicator_exists_lt_le_sum (f : ℕ → Ω → ℝ) (c : ℝ) (N
       have hnot : (∀ j ≤ N, f j ω ≤ c) ↔ ¬∃ k ≤ N, c < f k ω := by push Not; rfl
       rw [sum_range_succ]
       simp only [Set.indicator_apply, Set.mem_ofPred_eq, hiff, hnot] at ih ⊢
-      by_cases hN : ∃ k ≤ N, c < f k ω <;> by_cases hN1 : c < f (N + 1) ω <;>
-        simp only [hN, hN1] at ih ⊢ <;> simp at ih ⊢ <;> linarith
+      by_cases hN : ∃ k ≤ N, c < f k ω
+      · -- the level is passed before `N`: the last step contributes nothing
+        rw [ite_eq_left hN] at ih
+        rw [ite_eq_left (Or.inl hN), ite_eq_right (not_not_intro hN)]
+        linarith
+      · -- the unit is still held at `N`: the last step contributes `f (N + 1) - f N`
+        rw [ite_eq_right hN] at ih
+        rw [ite_eq_left hN]
+        split_ifs with h
+        · linarith [h.resolve_left hN]
+        · linarith
   simp only [Set.indicator_apply, Set.mem_ofPred_eq] at key ⊢
   split_ifs at key ⊢ <;> linarith [negPart_nonneg (f N ω), neg_le_negPart (f N ω)]
 
@@ -279,10 +288,7 @@ theorem _root_.MeasureTheory.StronglyAdapted.mul_measure_altSet_le (hab : a < b)
   · -- along no times, there is no alternation
     obtain rfl | hm := Nat.eq_zero_or_pos m
     · simp
-    · have h : altSet X (∅ : Set ι) a b m = ∅ := Set.eq_empty_of_forall_notMem fun _ hω ↦ by
-        obtain ⟨_, _, hc, _⟩ := mem_altSet_iff.1 hω
-        exact hc 0 (by omega)
-      simp [h]
+    · simp [hm.ne']
   exact mul_measure_le_of_forall_finset (G := fun S ↦ altSet X S a b m)
     (fun _ _ h ↦ altSet_subset_altSet h le_rfl le_rfl) hS altSet_eq_iUnion_finset fun F hF ↦
     mul_measure_altSet_finset_le hX hint hC hab F ((hSt hx).1.trans (hSt hx).2) (hF.trans hSt) m

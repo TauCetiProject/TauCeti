@@ -96,6 +96,18 @@ theorem altSet_zero [Nonempty ι] : altSet X S a b 0 = univ :=
   eq_univ_of_forall fun _ ↦ mem_altSet_iff.2
     ⟨fun _ ↦ Classical.arbitrary ι, fun i hi ↦ by simp at hi, by simp, by simp, by simp⟩
 
+/-- Along no times, no path has a positive number of alternations. -/
+@[simp]
+theorem altSet_empty (hm : m ≠ 0) : altSet X ∅ a b m = ∅ :=
+  eq_empty_of_forall_notMem fun _ hω ↦ by
+    obtain ⟨_, _, hc, _⟩ := mem_altSet_iff.1 hω
+    exact hc 0 (by omega)
+
+/-- With an empty time set, `altSet` is empty, even for zero alternations: there is no sequence of
+times. -/
+theorem altSet_of_isEmpty [IsEmpty ι] : altSet X S a b m = ∅ :=
+  eq_empty_of_forall_notMem fun _ hω ↦ isEmptyElim ((mem_altSet_iff.1 hω).choose 0)
+
 /-- There are more alternations along more times, and between closer levels. -/
 @[gcongr]
 theorem altSet_subset_altSet (h : S ⊆ S') (ha : a ≤ a') (hb : b' ≤ b) :
@@ -170,9 +182,7 @@ theorem measurableSet_altSet {mΩ : MeasurableSpace Ω} (hS : S.Countable)
   induction m generalizing S with
   | zero =>
     cases isEmpty_or_nonempty ι
-    · rw [eq_empty_of_forall_notMem fun ω (hω : ω ∈ altSet X S a b 0) ↦
-        isEmptyElim ((mem_altSet_iff.1 hω).choose 0)]
-      exact .empty
+    · simp [altSet_of_isEmpty]
     · simp
   | succ m ih =>
     have h : altSet X S a b (m + 1) = ⋃ u ∈ S, ⋃ v ∈ S ∩ Ioi u,
@@ -300,7 +310,7 @@ structure IsRegularityFamily [Preorder ι] [TopologicalSpace ι] {E : Type*} [To
     ∃ y, Tendsto (X · ω) (𝓝[T ∩ Iio x] x) (𝓝 y)
 
 /-- A path which is regular up to a time is regular up to every earlier time. -/
-theorem antitone_regularitySet [Preorder ι] (T : Set ι) (X : ι → Ω → ℝ) :
+theorem regularitySet_antitone [Preorder ι] (T : Set ι) (X : ι → Ω → ℝ) :
     Antitone (regularitySet T X) := by
   rintro d e hde ω ⟨hω, M, hM⟩
   have hsub : T ∩ Iic d ⊆ T ∩ Iic e := inter_subset_inter_right _ (Iic_subset_Iic.2 hde)
@@ -311,7 +321,7 @@ theorem antitone_regularitySet [Preorder ι] (T : Set ι) (X : ι → Ω → ℝ
 theorem isRegularityFamily_regularitySet [LinearOrder ι] [TopologicalSpace ι]
     [OrderClosedTopology ι] (T : Set ι) (X : ι → Ω → ℝ) :
     IsRegularityFamily T X (regularitySet T X) where
-  antitone := antitone_regularitySet T X
+  antitone := regularitySet_antitone T X
   exists_tendsto_nhdsGT := by
     rintro x d ω hxd ⟨hω, M, hM⟩
     have hsub : T ∩ Ioo x d ⊆ T ∩ Iic d := fun s hs ↦ ⟨hs.1, hs.2.2.le⟩
