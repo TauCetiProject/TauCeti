@@ -33,8 +33,8 @@ proves that, for a lattice `M` stable under `Φ`, the function `φ_M` satisfies 
 * it is `-∞` exactly off `A(M)`;
 * `φ_M (a + h) ≥ φ_M a + 1`;
 * `φ_M a` is at most the jump `TauCeti.semiModuleJump m h (A(M)) a`, with equality as soon as
-  `A(M)` contains every integer `≥ a`; this equality needs `σ` to be surjective, as the Frobenius
-  of `W(k)[1/p]` or of `k((t))` is for a perfect field `k`.
+  `A(M)` contains every integer `≥ a`; this equality is proved for `σ` surjective, as the
+  Frobenius of `W(k)[1/p]` or of `k((t))` is for a perfect field `k`.
 
 The other ingredient of this equality is that a lattice `M` whose set `A(M)` contains `[a, ∞)`
 contains every vector of leading index at least `a`
