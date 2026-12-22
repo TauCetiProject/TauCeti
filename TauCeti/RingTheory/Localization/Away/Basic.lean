@@ -740,6 +740,13 @@ theorem awayNatCastMap_algebraMap {R S : Type*} [CommSemiring R] [CommSemiring S
       algebraMap S (Localization.Away (n : S)) (f x) :=
   IsLocalization.map_eq _ x
 
+/-- `awayNatCastMap n f` is semilinear over `f`. -/
+@[simp]
+theorem awayNatCastMap_smul {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) (b : R) (x : Localization.Away (n : R)) :
+    awayNatCastMap n f (b • x) = f b • awayNatCastMap n f x := by
+  rw [Algebra.smul_def, Algebra.smul_def, map_mul, awayNatCastMap_algebraMap]
+
 @[simp]
 theorem awayNatCastMap_invSelf {R S : Type*} [CommSemiring R] [CommSemiring S]
     (n : ℕ) (f : R →+* S) :
@@ -773,6 +780,20 @@ theorem awayNatCastMap_comp {R S T : Type*} [CommSemiring R] [CommSemiring S] [C
     awayNatCastMap n (g.comp f) = (awayNatCastMap n g).comp (awayNatCastMap n f) := by
   apply IsLocalization.ringHom_ext (Submonoid.powers (n : R))
   ext x; simp
+
+/-- `awayNatCastMap n f`, as a map semilinear over `f`. -/
+@[expose] noncomputable def awayNatCastSemilinearMap {R S : Type*} [CommSemiring R]
+    [CommSemiring S] (n : ℕ) (f : R →+* S) :
+    Localization.Away (n : R) →ₛₗ[f] Localization.Away (n : S) where
+  toFun := awayNatCastMap n f
+  map_add' := map_add _
+  map_smul' := awayNatCastMap_smul n f
+
+@[simp]
+theorem coe_awayNatCastSemilinearMap {R S : Type*} [CommSemiring R] [CommSemiring S]
+    (n : ℕ) (f : R →+* S) :
+    ⇑(awayNatCastSemilinearMap n f) = awayNatCastMap n f :=
+  rfl
 
 /-- The algebra structures defined by `f : R →+* S` and by `awayNatCastMap n f` make
 `R → R[1/n] → S[1/n]` a scalar tower. -/

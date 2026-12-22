@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ProjectiveLattice
+public import TauCeti.LinearAlgebra.Pi.Map
 public import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
@@ -31,12 +32,17 @@ the transition maps of the functor of lattices of the Witt vector affine Grassma
 
 ## Main declarations
 
+* `Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap`: the coordinatewise map
+  `B[1/n]^ι → B'[1/n]^ι` induced by `f` underlies the semilinear map
+  `(Localization.awayNatCastSemilinearMap n f).compLeftSemilinear ι` over `f`.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange`: base change of a lattice in `B[1/n]^ι` along
   `f : B →+* B'`.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_eq_baseChange`: it is
   `TauCeti.ProjectiveLattice.baseChange` for the algebra structures defined by `f`.
 * `TauCeti.ProjectiveLattice.toSubmodule_awayNatCastBaseChange`: it is the `B'`-span of the
   coordinatewise image of the lattice.
+* `TauCeti.ProjectiveLattice.toSubmodule_awayNatCastBaseChange_le_iff`: it lies in a submodule
+  exactly when the coordinatewise image of every vector of the lattice does.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_id`,
   `TauCeti.ProjectiveLattice.awayNatCastBaseChange_comp`: functoriality.
 * `TauCeti.ProjectiveLattice.awayNatCastBaseChange_standard`: the standard lattice is preserved.
@@ -54,6 +60,15 @@ public section
 
 open Matrix
 open scoped nonZeroDivisors
+
+/-- Applying `Localization.awayNatCastSemilinearMap n f` at each coordinate is the coordinatewise
+map of `Localization.awayNatCastMap n f`. -/
+@[simp]
+theorem Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap {R S : Type*}
+    [CommSemiring R] [CommSemiring S] (n : ℕ) (f : R →+* S) (ι : Type*) :
+    ⇑((awayNatCastSemilinearMap n f).compLeftSemilinear ι) = (awayNatCastMap n f).compLeft ι := by
+  funext v i
+  simp
 
 namespace TauCeti.ProjectiveLattice
 
@@ -112,25 +127,9 @@ theorem compLeft_mem_awayNatCastBaseChange
   rw [← mem_toSubmodule, toSubmodule_awayNatCastBaseChange]
   exact Submodule.subset_span ⟨v, hv, rfl⟩
 
-omit [Finite ι] [FaithfulSMul B' (Localization.Away (n : B'))] in
-/-- The coordinatewise map `B[1/n]^ι → B'[1/n]^ι` induced by `f` is semilinear over `f`. -/
-private theorem compLeft_awayNatCastMap_smul (b : B) (v : ι → Localization.Away (n : B)) :
-    (Localization.awayNatCastMap n f).compLeft ι (b • v) =
-      f b • (Localization.awayNatCastMap n f).compLeft ι v := by
-  funext i
-  simp [Algebra.smul_def]
-
-omit [Finite ι] [FaithfulSMul B' (Localization.Away (n : B'))] in
-/-- The coordinatewise map `B[1/n]^ι → B'[1/n]^ι` induced by `f`, as a map semilinear over `f`. -/
-private noncomputable def compLeftSemilinear :
-    (ι → Localization.Away (n : B)) →ₛₗ[f] (ι → Localization.Away (n : B')) where
-  toFun := (Localization.awayNatCastMap n f).compLeft ι
-  map_add' := map_add _
-  map_smul' := compLeft_awayNatCastMap_smul f
-
 /-- The base change of `Λ` along `f` lies in a submodule `M` exactly when the coordinatewise image
 of every vector of `Λ` does. -/
-private theorem toSubmodule_awayNatCastBaseChange_le_iff
+theorem toSubmodule_awayNatCastBaseChange_le_iff
     {Λ : ProjectiveLattice B (Localization.Away (n : B)) (ι → Localization.Away (n : B))}
     {M : Submodule B' (ι → Localization.Away (n : B'))} :
     (Λ.awayNatCastBaseChange f).toSubmodule ≤ M ↔
@@ -159,8 +158,10 @@ theorem smul_mem_awayNatCastBaseChange
   have hle : (Λ.awayNatCastBaseChange f).toSubmodule ≤
       (Λ'.awayNatCastBaseChange f).toSubmodule.comap (f s • LinearMap.id) :=
     toSubmodule_awayNatCastBaseChange_le_iff f |>.mpr fun v hv ↦ by
-      simpa only [Submodule.mem_comap, LinearMap.smul_apply, LinearMap.id_apply, mem_toSubmodule,
-        compLeft_awayNatCastMap_smul] using compLeft_mem_awayNatCastBaseChange f (h v hv)
+      have := compLeft_mem_awayNatCastBaseChange f (h v hv)
+      rw [← Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap, map_smulₛₗ,
+        Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap] at this
+      simpa only [Submodule.mem_comap, LinearMap.smul_apply, LinearMap.id_apply, mem_toSubmodule]
   exact hle hw
 
 variable [FaithfulSMul B'' (Localization.Away (n : B''))]
@@ -183,12 +184,15 @@ theorem awayNatCastBaseChange_comp (g : B' →+* B'')
   · -- The coordinatewise map induced by `g` is semilinear over `g`, so it carries the span of the
     -- image of `Λ` under `f` into the span of the image of `Λ` under `g ∘ f`.
     rw [← mem_toSubmodule, toSubmodule_awayNatCastBaseChange] at hu
-    have himage : compLeftSemilinear g '' ((Localization.awayNatCastMap n f).compLeft ι '' Λ) =
+    have himage : (Localization.awayNatCastSemilinearMap n g).compLeftSemilinear ι ''
+        ((Localization.awayNatCastMap n f).compLeft ι '' Λ) =
         (Localization.awayNatCastMap n (g.comp f)).compLeft ι '' Λ := by
-      rw [Set.image_image]
+      rw [Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap, Set.image_image]
       exact Set.image_congr fun v _ ↦ (hφ v).symm
-    have := Submodule.image_span_subset_span (compLeftSemilinear g) _ ⟨u, hu, rfl⟩
-    rwa [himage, ← toSubmodule_awayNatCastBaseChange] at this
+    have := Submodule.image_span_subset_span
+      ((Localization.awayNatCastSemilinearMap n g).compLeftSemilinear ι) _ ⟨u, hu, rfl⟩
+    rwa [himage, ← toSubmodule_awayNatCastBaseChange,
+      Localization.coe_compLeftSemilinear_awayNatCastSemilinearMap] at this
 
 /-- The base change of the standard lattice is the standard lattice. -/
 @[simp]
