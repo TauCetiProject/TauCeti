@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Thickening.Basic
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Twist
+public import TauCeti.RingTheory.Perfectoid.BDeRham.Twist
 
 /-!
 # The inclusion `ι : T → B_S` under twists of `p`-adic tests
@@ -21,7 +22,8 @@ same thickening `B_S`, but its inclusion `ι_{gS} : T → B_S` is multiplication
 
 ## Main results
 
-* `TauCeti.PadicTest.thickeningι_twist`: the change of `ι` under a twist.
+* `TauCeti.PadicTest.thickeningι_twist`: the change of `ι` under a twist, from the twist formula
+  `TauCeti.algebraMap_fontaineThickening_comp_eq_mul` for `fontaineThickening`.
 
 ## Provenance
 
@@ -63,44 +65,24 @@ theorem thickeningι_twist (hker : RingHom.ker (fontaineTheta R p) = span {ξ})
         (c.genericStructureMap (algebraMap R _ (fontaineTheta R p a)) * t) := by
   obtain ⟨x, rfl⟩ := surjective_fontaineThetaInvertP c.ProdRing p
     Perfectoid.IsIntegralPerfectoid.surjective_fontaineTheta t
-  have hθ : c.genericStructureMap (algebraMap R _ (fontaineTheta R p a)) *
-      fontaineThetaInvertP c.ProdRing p x =
-      fontaineThetaInvertP c.ProdRing p (algebraMap _ _
-        (WittVector.map (PreTilt.map p c.structureMap) a) * x) := by
-    rw [map_mul, fontaineThetaInvertP_algebraMap, theta_natural,
-      genericStructureMap_eq_awayNatCastMap, Localization.awayNatCastMap_algebraMap]
-  have hw (w : WittVector p (PreTilt R p)) :
-      WittVector.map (PreTilt.map p (c.twist g).structureMap) w =
-        WittVector.map (PreTilt.map p c.structureMap) (WittVector.map (PreTilt.map p g) w) := by
-    rw [← RingHom.comp_apply, ← WittVector.map_comp, ← PreTilt.map_comp]
-    exact congrArg (fun φ ↦ WittVector.map (PreTilt.map p φ) w) (twist_structureMap g c)
+  -- `ι_{gS}(θ(x))` is the class of `g(ξτ)·x`: `thickeningι_fontaineThetaInvertP` for the twist
+  -- states it with the structure map of `c.twist g`, which is `c.structureMap.comp g`.
   have hl : (c.twist g).thickeningι hker hτ (fontaineThetaInvertP c.ProdRing p x) =
       Ideal.Quotient.mk (RingHom.ker (fontaineThetaInvertP c.ProdRing p) ^ 2)
         (algebraMap (WittVector p c.TiltRing) (Localization.Away (p : WittVector p c.TiltRing))
-          (WittVector.map (PreTilt.map p c.structureMap) (WittVector.map (PreTilt.map p g) ξ) *
-            WittVector.map (PreTilt.map p c.structureMap) (WittVector.map (PreTilt.map p g) τ)) *
-          x) := by
-    rw [← hw ξ, ← hw τ]
-    exact (c.twist g).thickeningι_fontaineThetaInvertP hker hτ x
-  rw [hθ, thickeningι_fontaineThetaInvertP]
-  refine hl.trans (Ideal.Quotient.eq.mpr ?_)
-  -- The difference of the two representatives is the image of `(g(ξτ) - a·ξτ)·x`, which lies in
-  -- `(ker θ)²` because `g(ξτ) - a·ξτ` lies in `(ker θ_R)²`.
-  have heq : algebraMap (WittVector p c.TiltRing) (Localization.Away (p : WittVector p c.TiltRing))
-        (WittVector.map (PreTilt.map p c.structureMap) (WittVector.map (PreTilt.map p g) ξ) *
-          WittVector.map (PreTilt.map p c.structureMap) (WittVector.map (PreTilt.map p g) τ)) * x -
-      algebraMap (WittVector p c.TiltRing) (Localization.Away (p : WittVector p c.TiltRing))
-        (WittVector.map (PreTilt.map p c.structureMap) ξ *
-          WittVector.map (PreTilt.map p c.structureMap) τ) *
-        (algebraMap (WittVector p c.TiltRing) (Localization.Away (p : WittVector p c.TiltRing))
-          (WittVector.map (PreTilt.map p c.structureMap) a) * x) =
-      algebraMap (WittVector p c.TiltRing) (Localization.Away (p : WittVector p c.TiltRing))
-        (WittVector.map (PreTilt.map p c.structureMap)
-          (WittVector.map (PreTilt.map p g) (ξ * τ) - a * (ξ * τ))) * x := by
-    simp only [map_sub, map_mul]
-    ring
-  exact (congrArg (· ∈ RingHom.ker (fontaineThetaInvertP c.ProdRing p) ^ 2) heq).mpr
-    (Ideal.mul_mem_right x _
-      (algebraMap_map_mem_ker_fontaineThetaInvertP_pow p c.structureMap 2 hg))
+          (WittVector.map (PreTilt.map p (c.structureMap.comp g)) ξ *
+            WittVector.map (PreTilt.map p (c.structureMap.comp g)) τ) * x) :=
+    (c.twist g).thickeningι_fontaineThetaInvertP hker hτ x
+  have hproj : c.genericStructureMap (algebraMap R _ (fontaineTheta R p a)) =
+      c.thickeningProj (algebraMap _ _ (WittVector.map (PreTilt.map p c.structureMap) a)) := by
+    rw [thickeningProj_algebraMap, theta_natural, genericStructureMap_eq_awayNatCastMap,
+      Localization.awayNatCastMap_algebraMap]
+  rw [hproj, ← mul_thickeningι, thickeningι_fontaineThetaInvertP]
+  refine hl.trans ?_
+  rw [map_mul (Ideal.Quotient.mk _), map_mul (Ideal.Quotient.mk _), Ideal.Quotient.mk_algebraMap,
+    Ideal.Quotient.mk_algebraMap, ← map_mul (WittVector.map _), ← map_mul (WittVector.map _)]
+  exact (congrArg (· * Ideal.Quotient.mk _ x)
+    (algebraMap_fontaineThickening_comp_eq_mul p g c.structureMap (ξ * τ) a hg)).trans
+      (mul_assoc _ _ _)
 
 end TauCeti.PadicTest
