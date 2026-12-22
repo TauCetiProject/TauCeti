@@ -96,6 +96,22 @@ theorem isUnramifiedAway_of_injective_restrictRestrictAlgEquivMapHom :
   have := hur _ (fun h ↦ hw (hST w h)) (Q.under (𝓞 H))
   exact NumberField.isUnramifiedAt_of_injective_restrictRestrictAlgEquivMapHom hinj Q
 
+include hST in
+/-- **The relative norm of a prime away from `T`.** For a prime `𝔓` of `K`, given as an element
+`I` of `idealsAway K T`, the prime `𝔭 = 𝔓 ∩ 𝓞 F` below it is an element `J` of
+`idealsAway F S`, and `N_{K/F} 𝔓 = J ^ f`, where `f` is the residue degree of `𝔓` over `F`. -/
+theorem exists_idealsAwayRelNorm_eq_pow (I : idealsAway K T) {w : HeightOneSpectrum (𝓞 K)}
+    (hI : ((I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) = w.asIdeal) :
+    ∃ J : idealsAway F S,
+      ((J : (FractionalIdeal (𝓞 F)⁰ F)ˣ) : FractionalIdeal (𝓞 F)⁰ F) = (w.under (𝓞 F)).asIdeal ∧
+        idealsAwayRelNorm F hST I = J ^ w.asIdeal.inertiaDeg (𝓞 F) := by
+  have hwT : w ∉ T := notMem_of_coe_eq_asIdeal I.property hI
+  refine ⟨⟨(w.under (𝓞 F)).unitOfPrime F, (idealsAway_eq_closure_primes S).ge
+    (Subgroup.subset_closure ⟨_, fun h ↦ hwT (hST w h), coe_unitOfPrime _ _⟩)⟩,
+    coe_unitOfPrime _ _, Subtype.ext ?_⟩
+  rw [coe_idealsAwayRelNorm, Units.ext (hI.trans (coe_unitOfPrime w K).symm),
+    FractionalIdeal.relNorm_unitOfPrime_eq_pow, SubgroupClass.coe_pow]
+
 /-- **Change of base field for the Artin map.** Let `H / F` be a finite abelian extension of number
 fields, unramified outside `S`, and `L ⊇ H` a Galois extension of a finite extension `K / F` such
 that restriction `Gal(L/K) → Gal(H/F)` is injective, as for the compositum `L = H K`. Let `T`
@@ -121,18 +137,11 @@ theorem restrictRestrictAlgEquivMapHom_comp_artinHomAway :
   obtain ⟨τ, hτ⟩ := NumberField.exists_isArithFrobAt F (Q.under (𝓞 H))
     (Ideal.ne_bot_of_liesOver_of_ne_bot (w.under (𝓞 F)).ne_bot _)
   -- The norm of `w` is `(w ∩ 𝓞 F) ^ f`.
-  let J : idealsAway F S := ⟨(w.under (𝓞 F)).unitOfPrime F,
-    (idealsAway_eq_closure_primes S).ge
-      (Subgroup.subset_closure ⟨_, hv, coe_unitOfPrime _ _⟩)⟩
-  have hIw : (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) = w.unitOfPrime K :=
-    Units.ext (hI.trans (coe_unitOfPrime w K).symm)
-  have hN : idealsAwayRelNorm F hST I = J ^ w.asIdeal.inertiaDeg (𝓞 F) := Subtype.ext <| by
-    rw [coe_idealsAwayRelNorm, hIw, FractionalIdeal.relNorm_unitOfPrime_eq_pow,
-      SubgroupClass.coe_pow]
+  obtain ⟨J, hJ, hN⟩ := exists_idealsAwayRelNorm_eq_pow hST I hI
   have hQw : Q.under (𝓞 K) = w.asIdeal := (Ideal.over_def Q w.asIdeal).symm
   rw [MonoidHom.comp_apply, MonoidHom.comp_apply, hN, map_pow,
     artinHomAway_apply_prime _ T _ I w hI Q σ hσ,
-    artinHomAway_apply_prime hab S hur J _ (coe_unitOfPrime _ _) (Q.under (𝓞 H)) τ hτ,
+    artinHomAway_apply_prime hab S hur J _ hJ (Q.under (𝓞 H)) τ hτ,
     NumberField.restrictRestrictAlgEquivMapHom_eq_pow_inertiaDeg hσ hτ, hQw]
 
 /-- **Change of base field for the Artin map, pointwise.** For a fractional ideal `𝔞` of `K` away

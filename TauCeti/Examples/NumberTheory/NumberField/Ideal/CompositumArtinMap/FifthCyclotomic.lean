@@ -8,7 +8,9 @@ module
 public import TauCeti.NumberTheory.NumberField.Ideal.CompositumArtinMap
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.NumberTheory.NumberField.Cyclotomic.FiveSplitting
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
@@ -144,13 +146,13 @@ theorem inertiaDeg_eq_two : w.asIdeal.inertiaDeg (𝓞 ℚ) = 2 := by
     have h := (Ideal.mem_of_liesOver Q w.asIdeal (2 : 𝓞 K)).mp hw
     rw [map_ofNat] at h
     exact_mod_cast h
-  -- The residue degree of `2` in `ℚ(ζ₅)` is the order of `2` modulo `5`.
+  -- The residue degree of `2` in `ℚ(ζ₅)` is `4`.
+  simp only [Nat.cast_ofNat] at this
+  have : IsGalois ℚ E := IsCyclotomicExtension.isGalois {5} ℚ E
   have h4 : Q.inertiaDeg (𝓞 ℚ) = 4 := by
     rw [Ideal.inertiaDeg_ringOfIntegers_rat_eq_int,
-      IsCyclotomicExtension.Rat.inertiaDeg_eq_of_not_dvd (m := 5) 2 E Q (by norm_num),
-      orderOf_eq_iff (by norm_num)]
-    refine ⟨by decide, fun m hm hm0 ↦ ?_⟩
-    interval_cases m <;> decide
+      ← Ideal.inertiaDegIn_eq_inertiaDeg (Ideal.span {(2 : ℤ)}) Q (E ≃ₐ[ℚ] E),
+      TauCeti.NumberField.inertiaDegIn_two_fifthCyclotomic]
   have htower := Ideal.inertiaDeg_tower (R := 𝓞 ℚ) w.asIdeal Q
   have hfw := TauCeti.RamificationInertia.inertiaDeg_le_finrank (𝓞 ℚ) w.asIdeal
   have hfQ := TauCeti.RamificationInertia.inertiaDeg_le_finrank (𝓞 K) Q
@@ -199,15 +201,9 @@ theorem artinHomAway_idealsAwayRelNorm_apply_eq_pow_four (hab : ∀ σ τ : E �
     (hI : ((I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) = w.asIdeal)
     {ζ : E} (hζ : ζ ^ 5 = 1) :
     artinHomAway hab S hur (idealsAwayRelNorm ℚ hST I) ζ = ζ ^ 4 := by
-  have hwT : w ∉ T := notMem_of_coe_eq_asIdeal I.property hI
-  let J : idealsAway ℚ S := ⟨(w.under (𝓞 ℚ)).unitOfPrime ℚ,
-    (idealsAway_eq_closure_primes S).ge
-      (Subgroup.subset_closure ⟨_, fun h ↦ hwT (hST w h), coe_unitOfPrime _ _⟩)⟩
-  have hIw : (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) = w.unitOfPrime K :=
-    Units.ext (hI.trans (coe_unitOfPrime w K).symm)
-  have hN : idealsAwayRelNorm ℚ hST I = J ^ 2 := Subtype.ext <| by
-    rw [coe_idealsAwayRelNorm, hIw, relNorm_unitOfPrime_eq_sq E hK hw, SubgroupClass.coe_pow]
-  have h2 := artinHomAway_apply_eq_sq hab hur J _ (coe_unitOfPrime _ _) (two_mem_under hw) hζ
+  obtain ⟨J, hJ, hN⟩ := exists_idealsAwayRelNorm_eq_pow hST I hI
+  rw [inertiaDeg_eq_two E hK hw] at hN
+  have h2 := artinHomAway_apply_eq_sq hab hur J _ hJ (two_mem_under hw) hζ
   rw [hN, map_pow, sq, AlgEquiv.mul_apply, h2, map_pow, h2, ← pow_mul]
 
 omit [IsGalois ℚ E] in
@@ -235,12 +231,10 @@ theorem apply_eq_pow_four_of_isArithFrobAt (Q : Ideal (𝓞 E)) [Q.LiesOver w.as
     exact TauCeti.NumberField.mem_heightOneSpectrumPrimesOverFinset_iff.mpr h
   -- `𝔓` does not lie over `5`, since it contains `2`.
   have hwT : w ∉ T := fun h ↦ by
-    have h5 := TauCeti.NumberField.mem_heightOneSpectrumPrimesOverFinset_iff.mp h
-    have h1 : (1 : 𝓞 K) ∈ w.asIdeal := by
-      have h := w.asIdeal.sub_mem h5 (w.asIdeal.mul_mem_left 2 hw)
-      norm_num at h
-      exact h
-    exact w.isPrime.ne_top ((Ideal.eq_top_iff_one _).mpr h1)
+    have hc : IsCoprime ((2 : ℕ) : 𝓞 K) ((5 : ℕ) : 𝓞 K) := (by decide : Nat.Coprime 2 5).cast
+    exact w.isPrime.notMem_of_isCoprime_of_mem
+      (by exact_mod_cast hc : IsCoprime (2 : 𝓞 K) ((5 : ℕ) : 𝓞 K)) hw
+      (TauCeti.NumberField.mem_heightOneSpectrumPrimesOverFinset_iff.mp h)
   let I : idealsAway K T := ⟨w.unitOfPrime K, (idealsAway_eq_closure_primes T).ge
     (Subgroup.subset_closure ⟨_, hwT, coe_unitOfPrime _ _⟩)⟩
   have hab : ∀ σ τ : E ≃ₐ[ℚ] E, Commute σ τ :=
@@ -278,9 +272,8 @@ theorem artinHomAway_notMem_range_restrictRestrictAlgEquivMapHom
     artinHomAway hab S hur J ∉ (restrictRestrictAlgEquivMapHom ℚ E K E).range := by
   rintro ⟨φ, hφ⟩
   -- `Gal(E/K)` has order `2`, so `φ ^ 2 = 1`.
-  have hφ2 : φ ^ 2 = 1 := by
-    rw [← finrank_eq_two (E := E) hK, ← IsGalois.card_aut_eq_finrank]
-    exact pow_card_eq_one'
+  have : Algebra.IsQuadraticExtension K E := ⟨finrank_eq_two (E := E) hK⟩
+  have hφ2 : φ ^ 2 = 1 := by rw [sq, Algebra.IsQuadraticExtension.algEquiv_mul_self]
   have h2 := artinHomAway_apply_eq_sq hab hur J v hJ hv
     (IsCyclotomicExtension.zeta_spec 5 ℚ E).pow_eq_one
   have h4 : (artinHomAway hab S hur J ^ 2) (IsCyclotomicExtension.zeta 5 ℚ E) =

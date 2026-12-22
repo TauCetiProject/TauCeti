@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Ideal.CompositumArtinMap
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
@@ -16,6 +17,7 @@ import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.NumberTheory.RamificationInertia.Tower
+import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
 # Check: change of base field for the Artin map from `ℚ(i)` to `ℚ(∛2)` at `3`
@@ -93,20 +95,12 @@ private lemma ramificationIdx_eq_three_and_inertiaDeg_eq_one :
   -- `3 ∈ 𝔓 ^ 3`, so the ramification index over `ℤ` is at least `3`.
   have : w.asIdeal.LiesOver (Ideal.span {((3 : ℕ) : ℤ)}) :=
     (TauCeti.NumberField.liesOver_span_natCast_iff w.isPrime.ne_top).mpr (by exact_mod_cast hw)
-  have hle : (Ideal.span {((3 : ℕ) : ℤ)}).map (algebraMap ℤ (𝓞 K)) ≤ w.asIdeal ^ 3 := by
-    rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_le_iff_mem, map_natCast,
-      Nat.cast_ofNat, h3]
-    exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hz1 3)
-  have h0 : (Ideal.span {((3 : ℕ) : ℤ)}).map (algebraMap ℤ (𝓞 K)) ≠ ⊥ := by
-    rw [Ideal.map_span, Set.image_singleton, map_natCast, ne_eq, Ideal.span_singleton_eq_bot]
-    exact_mod_cast (three_ne_zero : (3 : K) ≠ 0)
-  have hfin :
-      FiniteMultiplicity w.asIdeal ((Ideal.span {((3 : ℕ) : ℤ)}).map (algebraMap ℤ (𝓞 K))) :=
-    .of_prime_left (Ideal.prime_of_isPrime w.ne_bot w.isPrime) h0
   have he : 3 ≤ w.asIdeal.ramificationIdx (𝓞 ℚ) := by
-    rw [Ideal.ramificationIdx_ringOfIntegers_rat_eq_int,
-      Ideal.IsDedekindDomain.ramificationIdx_eq_multiplicity _ w.asIdeal h0]
-    exact hfin.le_multiplicity_of_pow_dvd (Ideal.dvd_iff_le.2 hle)
+    have hv := (w.intValuation_le_pow_iff_mem ((3 : ℕ) : 𝓞 K) 3).mpr <| by
+      rw [Nat.cast_ofNat, h3]
+      exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hz1 3)
+    rwa [w.intValuation_natCast_eq_exp_neg_ramificationIdx, WithZero.exp_le_exp, neg_le_neg_iff,
+      Int.ofNat_le, ← Ideal.ramificationIdx_ringOfIntegers_rat_eq_int] at hv
   -- The contribution `e f` of `𝔓` is at most the degree `3`.
   have hef := TauCeti.RamificationInertia.ramificationIdx_mul_inertiaDeg_le_finrank (𝓞 ℚ) w.asIdeal
   rw [← IsFractionRing.finrank_eq (𝓞 ℚ) ℚ (𝓞 K) K, hK] at hef
@@ -176,17 +170,9 @@ theorem artinHomAway_idealsAwayRelNorm_apply_eq_neg (hK : Module.finrank ℚ K =
     (hI : ((I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) = w.asIdeal)
     {i : H} (hi : i ^ 2 = -1) :
     artinHomAway hab S hur (idealsAwayRelNorm ℚ hST I) i = -i := by
-  have hwT : w ∉ T := notMem_of_coe_eq_asIdeal I.property hI
-  let J : idealsAway ℚ S := ⟨(w.under (𝓞 ℚ)).unitOfPrime ℚ,
-    (idealsAway_eq_closure_primes S).ge
-      (Subgroup.subset_closure ⟨_, fun h ↦ hwT (hST w h), coe_unitOfPrime _ _⟩)⟩
-  have hIw : (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) = w.unitOfPrime K :=
-    Units.ext (hI.trans (coe_unitOfPrime w K).symm)
-  have hN : idealsAwayRelNorm ℚ hST I = J := Subtype.ext <| by
-    rw [coe_idealsAwayRelNorm, hIw, FractionalIdeal.relNorm_unitOfPrime_eq_pow,
-      inertiaDeg_eq_one hK hx hw, pow_one]
-  rw [hN]
-  exact artinHomAway_apply_eq_neg hab hur J _ (coe_unitOfPrime _ _)
+  obtain ⟨J, hJ, hN⟩ := exists_idealsAwayRelNorm_eq_pow hST I hI
+  rw [hN, inertiaDeg_eq_one hK hx hw, pow_one]
+  exact artinHomAway_apply_eq_neg hab hur J _ hJ
     (by rwa [under_asIdeal, Ideal.mem_comap, map_ofNat]) hi
 
 /-- A field of odd degree over `ℚ` has a real place, so it contains no square root of `-1`. -/
@@ -199,12 +185,6 @@ private lemma sq_ne_neg_one (hK : Odd (Module.finrank ℚ K)) (y : K) : y ^ 2 �
   rw [map_pow, map_neg, map_one] at h
   nlinarith [sq_nonneg (NumberField.InfinitePlace.embedding_of_isReal hv y)]
 
-omit [IsGalois ℚ H] in
-/-- A primitive fourth root of unity of `ℚ(i)` squares to `-1`. -/
-private lemma zeta_four_sq : IsCyclotomicExtension.zeta 4 ℚ H ^ 2 = -1 :=
-  ((IsCyclotomicExtension.zeta_spec 4 ℚ H).pow (by norm_num)
-    (rfl : 4 = 2 * 2)).eq_neg_one_of_two_right
-
 /-- **Restriction from `Gal(L/K)` to `Gal(ℚ(i)/ℚ)` is injective** when `K` has odd degree over
 `ℚ`: an automorphism of the quadratic extension `L / K` fixing `i` is trivial, since otherwise `i`
 would be fixed by all of `Gal(L/K)` and so lie in `K`. -/
@@ -214,24 +194,16 @@ private lemma injective_restrictRestrictAlgEquivMapHom (hK : Odd (Module.finrank
   intro φ hφ
   by_contra hne
   -- A square root `ζ` of `-1` in `H`, fixed by `φ`.
-  have hζ2 := zeta_four_sq (H := H)
+  have hζ2 := (IsCyclotomicExtension.zeta_spec 4 ℚ H).sq_eq_neg_one
   have hfix : φ (algebraMap H L (IsCyclotomicExtension.zeta 4 ℚ H)) =
       algebraMap H L (IsCyclotomicExtension.zeta 4 ℚ H) := by
     have h := AlgEquiv.restrictNormal_commutes (φ.restrictScalars ℚ) H
       (IsCyclotomicExtension.zeta 4 ℚ H)
     rw [← restrictRestrictAlgEquivMapHom_eq_restrictNormal, hφ, AlgEquiv.one_apply] at h
     exact h.symm
-  -- `Gal(L/K) = {1, φ}` fixes it, so it comes from `K`.
-  have hall : ∀ g : L ≃ₐ[K] L, g (algebraMap H L (IsCyclotomicExtension.zeta 4 ℚ H)) =
-      algebraMap H L (IsCyclotomicExtension.zeta 4 ℚ H) := by
-    intro g
-    rcases eq_or_ne g 1 with rfl | hg
-    · rfl
-    have hcard : Nat.card (L ≃ₐ[K] L) = 2 := by
-      rw [IsGalois.card_aut_eq_finrank, Algebra.IsQuadraticExtension.finrank_eq_two]
-    obtain ⟨ψ, -, hψ⟩ := (Nat.card_eq_two_iff' (1 : L ≃ₐ[K] L)).mp hcard
-    rw [hψ g hg, ← hψ φ hne, hfix]
-  obtain ⟨y, hy⟩ := (IsGalois.mem_range_algebraMap_iff_fixed _).mpr hall
+  -- `φ` generates `Gal(L/K)`, so the fixed element comes from `K`.
+  obtain ⟨y, hy⟩ :=
+    (Algebra.IsQuadraticExtension.mem_range_algebraMap_iff_apply_eq_self K L hne).mpr hfix
   refine sq_ne_neg_one hK y ((algebraMap K L).injective ?_)
   rw [map_pow, hy, ← map_pow, hζ2, map_neg, map_neg, map_one, map_one]
 
@@ -268,11 +240,9 @@ private lemma mem_primesOverTwo_of_under_mem (w : HeightOneSpectrum (𝓞 K))
 
 include hw in
 private lemma notMem_primesOverTwo : w ∉ primesOverTwo K := fun h ↦ by
-  have h1 : (1 : 𝓞 K) ∈ w.asIdeal := by
-    have h := w.asIdeal.sub_mem hw (mem_primesOverTwo_iff.mp h)
-    norm_num at h
-    exact h
-  exact w.isPrime.ne_top ((Ideal.eq_top_iff_one _).mpr h1)
+  have hc : IsCoprime ((3 : ℕ) : 𝓞 K) ((2 : ℕ) : 𝓞 K) := (by decide : Nat.Coprime 3 2).cast
+  exact w.isPrime.notMem_of_isCoprime_of_mem (by exact_mod_cast hc : IsCoprime (3 : 𝓞 K) 2) hw
+    (mem_primesOverTwo_iff.mp h)
 
 omit [IsGalois ℚ H] in
 include hK hx hw in
@@ -321,18 +291,15 @@ theorem inertiaDeg_eq_two_of_liesOver (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOv
       (notMem_primesOverTwo hw) Q
   obtain ⟨σ, hσ⟩ := NumberField.exists_isArithFrobAt K Q
     (Ideal.ne_bot_of_liesOver_of_ne_bot w.ne_bot Q)
-  have hζ2 := zeta_four_sq (H := H)
+  have hζ2 := (IsCyclotomicExtension.zeta_spec 4 ℚ H).sq_eq_neg_one
   -- `σ` is nontrivial, and `Gal(L/K)` has order `2`.
   have hσ1 : σ ≠ 1 := fun h ↦ by
     have h' := apply_eq_neg_of_isArithFrobAt hK hx hw Q hσ hζ2
     rw [h, AlgEquiv.one_apply, eq_neg_iff_add_eq_zero, ← two_mul, mul_eq_zero] at h'
     exact h'.elim two_ne_zero ((map_ne_zero _).mpr
       ((IsCyclotomicExtension.zeta_spec 4 ℚ H).ne_zero (by norm_num)))
-  have hσ2 : σ ^ 2 = 1 := by
-    rw [← Algebra.IsQuadraticExtension.finrank_eq_two K L, ← IsGalois.card_aut_eq_finrank]
-    exact pow_card_eq_one'
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  rw [← Ideal.orderOf_eq_inertiaDeg_of_isArithFrobAt Q hσ, orderOf_eq_prime hσ2 hσ1]
+  rw [← Ideal.orderOf_eq_inertiaDeg_of_isArithFrobAt Q hσ,
+    Algebra.IsQuadraticExtension.orderOf_algEquiv_eq_two K L hσ1]
 
 end Frobenius
 
