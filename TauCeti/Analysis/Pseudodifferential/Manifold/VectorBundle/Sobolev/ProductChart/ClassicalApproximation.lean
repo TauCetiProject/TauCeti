@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev.ProductChart.SmoothingApproximation
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
 # Classical approximations of the amplifications `P ⊗ 1` and `1 ⊗ Q`
@@ -74,20 +75,9 @@ open scoped ContDiff Manifold InnerProductSpace TensorProduct Distributions
 
 namespace TauCeti
 
-/-! ### Two estimates -/
+/-! ### The Sobolev estimate -/
 
 section Estimates
-
-/-- `ε₀ = (δ / (2 (C + 1))) ^ (1 / m)` makes `C ε ^ m ≤ δ / 2` for every `0 < ε ≤ ε₀`. -/
-private theorem exists_pos_forall_mul_rpow_le {C δ m : ℝ} (hC : 0 ≤ C) (hδ : 0 < δ)
-    (hm : 0 < m) : ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → C * ε ^ m ≤ δ / 2 := by
-  have hx : 0 < δ / (2 * (C + 1)) := by positivity
-  refine ⟨(δ / (2 * (C + 1))) ^ m⁻¹, Real.rpow_pos_of_pos hx _, fun ε hε hεε₀ ↦ ?_⟩
-  have hεm : ε ^ m ≤ δ / (2 * (C + 1)) :=
-    (Real.rpow_le_rpow hε.le hεε₀ hm.le).trans_eq (Real.rpow_inv_rpow hx.le hm.ne')
-  calc C * ε ^ m ≤ (C + 1) * (δ / (2 * (C + 1))) :=
-        mul_le_mul (by linarith) hεm (by positivity) (by positivity)
-    _ = δ / 2 := by field_simp
 
 variable {n : ℕ} {X : Type*} [TopologicalSpace X] [ChartedSpace (CoordinateSpace n) X]
   [T2Space X] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ X]
@@ -408,7 +398,7 @@ theorem exists_norm_sectionChartSobolevExtension_conicLift_rTensor_add_sub_lt
     (T₁ := T₁) (ρ₁ := ρ₁) (hρ₁ := hρ₁) (b₁ := b₁) hE₀ hF₀ hr hq hqr hPa hψ₀ hρψ₀ T Tc
     (fun σ σ' s u hσ hσ' ↦ hT σ σ' s u hσ hσ') (fun σ σ' s u hσ hσ' ↦ hTc σ σ' s u hσ
       fun p ↦ by rw [hσ', sub_sub_cancel]) (half_pos hδ)).elim fun K hK ↦ ?_
-  refine (exists_pos_forall_mul_rpow_le hC.1 hδ hm).elim fun ε₀ hε₀ ↦ ?_
+  refine (Real.exists_pos_forall_mul_rpow_le C hm (half_pos hδ)).elim fun ε₀ hε₀ ↦ ?_
   refine ⟨K, hK.1, ε₀, hε₀.1, fun χ f ε R hε hR₁ hεε₀ hR ↦ ?_⟩
   refine (norm_sectionChartSobolevExtension_add_sub_lt ?_ hK.1 hψ₀ hρψ₀ hqr
     ((hC.2 χ f hε hR₁ hR Tc fun s u σ σ' hσ hσ' ↦ hTc σ σ' s u hσ hσ').trans
@@ -638,7 +628,7 @@ theorem exists_norm_sectionChartSobolevExtension_conicLift_lTensor_add_sub_lt
     (T₁ := T₁) (ρ₁ := ρ₁) (hρ₁ := hρ₁) (b₁ := b₁) hE₀ hF₀ hr hq hqr hQb hψ₀ hρψ₀ T Tc
     (fun σ σ' s u hσ hσ' ↦ hT σ σ' s u hσ hσ') (fun σ σ' s u hσ hσ' ↦ hTc σ σ' s u hσ
       fun p ↦ by rw [hσ', sub_sub_cancel]) (half_pos hδ)).elim fun K hK ↦ ?_
-  refine (exists_pos_forall_mul_rpow_le hC.1 hδ hm).elim fun ε₀ hε₀ ↦ ?_
+  refine (Real.exists_pos_forall_mul_rpow_le C hm (half_pos hδ)).elim fun ε₀ hε₀ ↦ ?_
   refine ⟨K, hK.1, ε₀, hε₀.1, fun χ f ε R hε hR₁ hεε₀ hR ↦ ?_⟩
   refine (norm_sectionChartSobolevExtension_add_sub_lt ?_ hK.1 hψ₀ hρψ₀ hqr
     ((hC.2 χ f hε hR₁ hR Tc fun s u σ σ' hσ hσ' ↦ hTc σ σ' s u hσ hσ').trans
