@@ -29,6 +29,8 @@ the ground set added (`Matroid.Flat.covBy_iff`). This is the exchange property o
 in lattice form, and it makes the lattice of flats upper semimodular: if `F ⊓ G ⋖ F`, then
 `G ⋖ F ⊔ G`. Adding one element to a flat raises its rank by one, so covers raise the rank by
 one, while a flat of finite rank has strictly smaller rank than any flat strictly containing it.
+Bases of two flats span their join, so the ranks of two flats add up to the rank of their join
+exactly when finite bases of the two flats are disjoint with independent union.
 Hence, for a matroid of finite rank, the rank `(M.eRk F).toNat` is a grading of the lattice of
 flats, with the bottom flat of rank `0`. A finite matroid has finitely many flats, its lattice
 is locally finite, and its restriction to each flat is finite. Conversely, a matroid with finitely
@@ -317,6 +319,30 @@ lemma eRk_lt_eRk_of_lt {F G : M.Flat} (h : F < G) (hF : M.IsRkFinite F) :
   have := hF.closure_eq_closure_of_subset_of_eRk_ge_eRk (SetLike.coe_subset_coe.2 h.le) hle
   rwa [F.isFlat.closure, G.isFlat.closure, SetLike.coe_set_eq] at this
 
+/-- Bases of two flats together span the join of the flats. -/
+lemma closure_union_eq_sup_of_isBasis' {F G : M.Flat} {I J : Set α} (hI : M.IsBasis' I F)
+    (hJ : M.IsBasis' J G) : M.closure (I ∪ J) = (F ⊔ G : M.Flat) := by
+  rw [coe_sup, ← closure_union_congr_left hI.closure_eq_closure,
+    ← closure_union_congr_right hJ.closure_eq_closure]
+
+/-- For finite bases `I` and `J` of flats `F` and `G`, the ranks of `F` and `G` add up to the
+rank of `F ⊔ G` exactly when `I` and `J` are disjoint with independent union. -/
+lemma eRk_add_eRk_eq_eRk_sup_iff [DecidableEq α] {F G : M.Flat} {I J : Finset α}
+    (hI : M.IsBasis' ↑I ↑F) (hJ : M.IsBasis' ↑J ↑G) :
+    M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat) ↔ Disjoint I J ∧ M.Indep ↑(I ∪ J) := by
+  rw [← hI.encard_eq_eRk, ← hJ.encard_eq_eRk, ← closure_union_eq_sup_of_isBasis' hI hJ,
+    eRk_closure_eq, ← Finset.coe_union, indep_iff_eRk_eq_encard_of_finite (Finset.finite_toSet _),
+    encard_coe_eq_coe_finsetCard, encard_coe_eq_coe_finsetCard, encard_coe_eq_coe_finsetCard]
+  obtain ⟨r, hr⟩ : ∃ r : ℕ, M.eRk ↑(I ∪ J) = r :=
+    ⟨_, (ENat.natCast_toNat (ne_top_of_le_ne_top (by simp) (M.eRk_le_encard _))).symm⟩
+  have hle : r ≤ (I ∪ J).card := by
+    have := M.eRk_le_encard ↑(I ∪ J)
+    rwa [hr, encard_coe_eq_coe_finsetCard, Nat.cast_le] at this
+  have hunion := Finset.card_union_add_card_inter I J
+  rw [hr, Finset.disjoint_iff_inter_eq_empty, ← Finset.card_eq_zero, ← Nat.cast_add, Nat.cast_inj,
+    Nat.cast_inj]
+  omega
+
 /-- For a matroid of finite rank, the rank `(M.eRk F).toNat` grades the lattice of flats, and the
 bottom flat has rank `0`. -/
 noncomputable instance instGradeMinOrder [M.RankFinite] : GradeMinOrder ℕ M.Flat where
@@ -365,7 +391,8 @@ instance instRankFinite [Finite M.Flat] : M.RankFinite := by
     refine hB.indep.notMem_closure_sdiff_of_mem b.property (M.closure_subset_closure ?_ hb)
     rintro _ ⟨c, hct, rfl⟩
     exact ⟨c.property, fun hcb ↦ hbt (Subtype.ext hcb ▸ hct)⟩
-  have := Finite.of_injective _ fun s t hst ↦ (hsub s t hst).antisymm (hsub t s hst.symm)
+  have := Finite.of_injective (fun s : Finset B ↦ Flat.closure M (Subtype.val '' (s : Set B)))
+    fun s t hst ↦ (hsub s t hst).antisymm (hsub t s hst.symm)
   exact not_finite (Finset B)
 
 /-- The lattice of flats of a finite matroid is locally finite. -/

@@ -21,6 +21,10 @@ and `x_F`, one for each proper flat `F` (the flat of loops included), by the ide
 * the products `x_F x_G` of incomparable proper flats `F` and `G`;
 * the products `y_e x_F` with `e ∉ F`.
 
+The sum in the linear relation is a `finsum`, so this is the intended presentation when `M` has
+finitely many flats (`[Finite M.Flat]`, for instance when `M` is finite); otherwise the sum can
+degenerate to `0`, and the linear relation to `y_e = 0`.
+
 All relations are homogeneous, so the ring inherits the grading of the polynomial ring by total
 degree, as the quotient by the homogeneous ideal `Matroid.augmentedChowIdeal M R`. This is the
 ring of Braden–Huh–Matherne–Proudfoot–Wang, whose Hodge theory and intersection cohomology
@@ -31,11 +35,11 @@ In the quotient, `Matroid.AugmentedChowRing.x F` is the class of `x_F` and
 element of `α`, taking the value `0` at the top flat and outside the ground set respectively, so
 that statements need no properness or membership side conditions.
 
-For a flat `F` with a basis `I`, the monomial `∏_{e ∈ I} y_e` does not depend on the chosen
-basis; this is `Matroid.AugmentedChowRing.yFlat F`. A product `∏_{e ∈ I} y_e` vanishes when `I`
-is dependent, and in particular `y_e² = 0`. These monomials multiply like the flat basis of the
-graded Möbius algebra: `y_F y_G = y_{F ∨ G}` when the ranks of `F` and `G` add up to the rank of
-`F ∨ G`, and `y_F y_G = 0` otherwise.
+In a matroid with finitely many flats, for a flat `F` with a basis `I`, the monomial
+`∏_{e ∈ I} y_e` does not depend on the chosen basis; this is `Matroid.AugmentedChowRing.yFlat F`.
+A product `∏_{e ∈ I} y_e` vanishes when `I` is dependent, and in particular `y_e² = 0`. These
+monomials multiply like the flat basis of the graded Möbius algebra: `y_F y_G = y_{F ∨ G}` when
+the ranks of `F` and `G` add up to the rank of `F ∨ G`, and `y_F y_G = 0` otherwise.
 
 ## Main definitions
 
@@ -48,15 +52,17 @@ graded Möbius algebra: `y_F y_G = y_{F ∨ G}` when the ranks of `F` and `G` ad
 
 ## Main results
 
-* `Matroid.AugmentedChowRing.y_eq_finsum`, `Matroid.AugmentedChowRing.x_mul_x_of_not_le_of_not_le`
-  and `Matroid.AugmentedChowRing.y_mul_x_of_notMem`: the defining relations.
-* `Matroid.AugmentedChowRing.y_mul_self`: `y_e² = 0`.
+* `Matroid.AugmentedChowRing.y_eq_finsum`,
+  `Matroid.AugmentedChowRing.x_mul_x_eq_zero_of_not_le_of_not_le` and
+  `Matroid.AugmentedChowRing.y_mul_x_eq_zero_of_notMem`: the defining relations.
+* `Matroid.AugmentedChowRing.y_sq_eq_zero`: `y_e² = 0`.
 * `Matroid.AugmentedChowRing.prod_y_eq_zero_of_not_indep`: products over dependent sets vanish.
 * `Matroid.AugmentedChowRing.prod_y_eq_prod_y_of_closure_eq`: independent sets with the same
   closure have the same product.
 * `Matroid.AugmentedChowRing.yFlat_eq_prod`: `y_F` is the product over any basis of `F`.
-* `Matroid.AugmentedChowRing.yFlat_mul_yFlat_of_eRk_add_eq`,
-  `Matroid.AugmentedChowRing.yFlat_mul_yFlat_of_eRk_add_ne`: the product of two monomials `y_F`.
+* `Matroid.AugmentedChowRing.yFlat_mul_yFlat_eq_yFlat_sup_of_eRk_add_eq`,
+  `Matroid.AugmentedChowRing.yFlat_mul_yFlat_eq_zero_of_eRk_add_ne`: the product of two
+  monomials `y_F`.
 * `Matroid.AugmentedChowRing.yFlat_mem_augmentedChowGrading`: `y_F` has degree the rank of `F`.
 
 ## References
@@ -81,7 +87,8 @@ variable {α : Type*} (M : Matroid α) (R : Type*) [CommRing R]
 /-- The defining relations of the augmented Chow ring, in the polynomial ring with a variable
 `x_F` for each proper flat `F` and a variable `y_e` for each element `e` of the ground set:
 `y_e - ∑_{e ∉ F} x_F`, the products `x_F x_G` of incomparable proper flats, and the products
-`y_e x_F` with `e ∉ F`. -/
+`y_e x_F` with `e ∉ F`. The sum is a `finsum`: this is the intended presentation when `M` has
+finitely many flats, and otherwise the sum can be `0`, making the linear relation `y_e = 0`. -/
 noncomputable def augmentedChowRelations : Set (MvPolynomial ({F : M.Flat // F ≠ ⊤} ⊕ M.E) R) :=
   range (fun e : M.E ↦
       X (.inr e) - ∑ᶠ F ∈ {F : {F : M.Flat // F ≠ ⊤} | (e : α) ∉ F.val}, X (.inl F)) ∪
@@ -188,7 +195,7 @@ private theorem finsum_mem_properFlat {N : Type*} [AddCommMonoid N] {e : α} (he
   rw [← hS, finsum_mem_image Subtype.val_injective.injOn]
 
 /-- The product of the classes of two incomparable flats vanishes. -/
-theorem x_mul_x_of_not_le_of_not_le {F G : M.Flat} (hFG : ¬F ≤ G) (hGF : ¬G ≤ F) :
+theorem x_mul_x_eq_zero_of_not_le_of_not_le {F G : M.Flat} (hFG : ¬F ≤ G) (hGF : ¬G ≤ F) :
     (x F * x G : M.AugmentedChowRing R) = 0 := by
   have hF : F ≠ ⊤ := by rintro rfl; exact hGF le_top
   have hG : G ≠ ⊤ := by rintro rfl; exact hFG le_top
@@ -196,7 +203,7 @@ theorem x_mul_x_of_not_le_of_not_le {F G : M.Flat} (hFG : ¬F ≤ G) (hGF : ¬G 
   exact mk_eq_zero_of_mem (.inl (.inr ⟨_, _, hFG, hGF, rfl⟩))
 
 /-- The product `y_e x_F` vanishes when `e ∉ F`. -/
-theorem y_mul_x_of_notMem {e : α} {F : M.Flat} (h : e ∉ F) :
+theorem y_mul_x_eq_zero_of_notMem {e : α} {F : M.Flat} (h : e ∉ F) :
     (y e * x F : M.AugmentedChowRing R) = 0 := by
   by_cases he : e ∈ M.E
   · have hF : F ≠ ⊤ := by rintro rfl; exact h he
@@ -209,10 +216,10 @@ the flats `F` not containing `e`. -/
 theorem y_eq_finsum [Finite M.Flat] {e : α} (he : e ∈ M.E) :
     (y e : M.AugmentedChowRing R) = ∑ᶠ F ∈ {F : M.Flat | e ∉ F}, x F := by
   have h := mk_eq_zero_of_mem (R := R) (.inl (.inl ⟨⟨e, he⟩, rfl⟩))
-  rw [map_sub, sub_eq_zero, mk_X_inr, finsum_mem_eq_finite_toFinset_sum _ (toFinite _), map_sum,
-    ← finsum_mem_eq_finite_toFinset_sum _ (toFinite _)] at h
-  simp only [mk_X_inl] at h
-  exact h.trans (finsum_mem_properFlat he x)
+  rw [map_sub, sub_eq_zero, mk_X_inr] at h
+  rw [h, ← finsum_mem_properFlat he x]
+  simpa using (Ideal.Quotient.mk (M.augmentedChowIdeal R).toIdeal).toAddMonoidHom.map_finsum_mem
+    (fun F ↦ X (.inl F)) (toFinite {F : {F : M.Flat // F ≠ ⊤} | e ∉ F.val})
 
 /-- The universal property of the augmented Chow ring: elements `fx F` and `fy e` of an
 `R`-algebra satisfying the defining relations determine an algebra map sending `x F` to `fx F`
@@ -232,10 +239,13 @@ noncomputable def lift [Finite M.Flat] {A : Type*} [CommRing A] [Algebra R A]
     | smul a _ _ h => rw [smul_eq_mul, map_mul, h, mul_zero]
     | mem p hp =>
     rcases hp with (⟨e, rfl⟩ | ⟨F, G, hFG, hGF, rfl⟩) | ⟨e, F, h, rfl⟩
-    · rw [map_sub, finsum_mem_eq_finite_toFinset_sum _ (toFinite _), map_sum,
-        ← finsum_mem_eq_finite_toFinset_sum _ (toFinite _)]
-      simp only [aeval_X, Sum.elim_inl, Sum.elim_inr]
-      rw [finsum_mem_properFlat e.property fx, ← hy e e.property, sub_self]
+    · have h := ((aeval (Sum.elim (fun F : {F : M.Flat // F ≠ ⊤} ↦ fx F.val)
+          fun e : M.E ↦ fy e.val) : MvPolynomial ({F : M.Flat // F ≠ ⊤} ⊕ M.E) R →ₐ[R] A) :
+          MvPolynomial ({F : M.Flat // F ≠ ⊤} ⊕ M.E) R →+ A).map_finsum_mem (fun F ↦ X (.inl F))
+          (toFinite {F : {F : M.Flat // F ≠ ⊤} | (e : α) ∉ F.val})
+      simp only [AddMonoidHom.coe_ofClass, aeval_X, Sum.elim_inl] at h
+      rw [map_sub, h, aeval_X, Sum.elim_inr, finsum_mem_properFlat e.property fx,
+        ← hy e e.property, sub_self]
     · simpa using hxx F G hFG hGF
     · simpa using hyx e e.property F h
 
@@ -271,31 +281,40 @@ theorem algHom_ext [Finite M.Flat] {A : Type*} [Semiring A] [Algebra R A]
   refine Ideal.Quotient.algHom_ext R (MvPolynomial.algHom_ext ?_)
   rintro (F | ⟨e, he⟩)
   · simpa using h F.val
-  · simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, mk_X_inr, y_eq_finsum he]
-    simp only [finsum_mem_eq_finite_toFinset_sum _ (toFinite _), map_sum, h]
+  · have hf := (f : M.AugmentedChowRing R →+ A).map_finsum_mem x (toFinite {F : M.Flat | e ∉ F})
+    have hg := (g : M.AugmentedChowRing R →+ A).map_finsum_mem x (toFinite {F : M.Flat | e ∉ F})
+    simp only [AddMonoidHom.coe_ofClass, h] at hf hg
+    simp only [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, mk_X_inr, y_eq_finsum he, hf, hg]
 
 /-- A product of classes `y_e` over a set not contained in a flat `F` annihilates `x_F`. -/
-theorem prod_y_mul_x_of_not_subset {K : Finset α} {F : M.Flat} (h : ¬(K : Set α) ⊆ F) :
+theorem prod_y_mul_x_eq_zero_of_not_subset {K : Finset α} {F : M.Flat} (h : ¬(K : Set α) ⊆ F) :
     (∏ e ∈ K, y e) * (x F : M.AugmentedChowRing R) = 0 := by
   classical
   obtain ⟨e, heK, heF⟩ := not_subset.1 h
-  rw [← Finset.mul_prod_erase K _ heK, mul_right_comm, y_mul_x_of_notMem heF, zero_mul]
+  rw [← Finset.mul_prod_erase K _ heK, mul_right_comm, y_mul_x_eq_zero_of_notMem heF, zero_mul]
 
 /-- A product of classes `y_k` over a set `K` annihilates `y_e` for every `e` in the closure
 of `K`. -/
-theorem prod_y_mul_y_of_mem_closure [Finite M.Flat] {K : Finset α} {e : α}
+theorem prod_y_mul_y_eq_zero_of_mem_closure [Finite M.Flat] {K : Finset α} {e : α}
     (he : e ∈ M.closure K) : (∏ k ∈ K, y k) * (y e : M.AugmentedChowRing R) = 0 := by
   rw [y_eq_finsum (M.closure_subset_ground _ he), mul_finsum_mem' _ _ (toFinite _)]
-  refine finsum_mem_eq_zero_of_forall_eq_zero fun F hF ↦ prod_y_mul_x_of_not_subset fun hK ↦ hF ?_
+  refine finsum_mem_eq_zero_of_forall_eq_zero fun F hF ↦
+    prod_y_mul_x_eq_zero_of_not_subset fun hK ↦ hF ?_
   have := M.closure_subset_closure hK he
   rwa [F.isFlat.closure] at this
 
 /-- The classes `y_e` square to zero. -/
 @[simp]
-theorem y_mul_self [Finite M.Flat] (e : α) : (y e * y e : M.AugmentedChowRing R) = 0 := by
+theorem y_mul_self_eq_zero [Finite M.Flat] (e : α) : (y e * y e : M.AugmentedChowRing R) = 0 := by
   by_cases he : e ∈ M.E
-  · simpa using prod_y_mul_y_of_mem_closure (R := R) (K := {e}) (M.mem_closure_of_mem' (by simp) he)
+  · simpa using prod_y_mul_y_eq_zero_of_mem_closure (R := R) (K := {e})
+      (M.mem_closure_of_mem' (by simp) he)
   · simp [he]
+
+/-- The classes `y_e` square to zero. -/
+@[simp]
+theorem y_sq_eq_zero [Finite M.Flat] (e : α) : (y e ^ 2 : M.AugmentedChowRing R) = 0 := by
+  rw [sq, y_mul_self_eq_zero]
 
 /-- Exchanging one factor: if `insert e K` and `insert f K` have the same closure, then
 multiplying `∏_{k ∈ K} y_k` by `y_e` or by `y_f` gives the same result. -/
@@ -307,7 +326,7 @@ theorem prod_y_mul_y_eq_prod_y_mul_y [Finite M.Flat] {K : Finset α} {e f : α}
   have key : ∀ {e f : α}, M.closure (insert e ↑K) = M.closure (insert f ↑K) → e ∉ M.E →
       (∏ k ∈ K, y k) * (y f : M.AugmentedChowRing R) = 0 := fun {e f} h he ↦ by
     by_cases hf : f ∈ M.E
-    · refine prod_y_mul_y_of_mem_closure ?_
+    · refine prod_y_mul_y_eq_zero_of_mem_closure ?_
       rw [← closure_inter_ground, ← insert_inter_of_notMem he, closure_inter_ground, h]
       exact M.mem_closure_of_mem' (mem_insert _ _) hf
     · simp [hf]
@@ -325,7 +344,7 @@ theorem prod_y_mul_y_eq_prod_y_mul_y [Finite M.Flat] {K : Finset α} {e f : α}
       ext F
       simp only [mem_inter_iff, mem_ofPred_eq, Function.mem_support, and_congr_left_iff]
       intro hF
-      have hK : (K : Set α) ⊆ F := by_contra fun hK ↦ hF (prod_y_mul_x_of_not_subset hK)
+      have hK : (K : Set α) ⊆ F := by_contra fun hK ↦ hF (prod_y_mul_x_eq_zero_of_not_subset hK)
       exact not_congr ⟨hmem h hf F hK, hmem h.symm he F hK⟩
     · rw [y_of_notMem hf, mul_zero, key h.symm hf]
   · rw [y_of_notMem he, mul_zero, key h he]
@@ -339,7 +358,7 @@ theorem prod_y_eq_zero_of_not_indep [Finite M.Flat] {I : Finset α} (hI : ¬M.In
     push Not at hI
     obtain ⟨e, heI, he⟩ := hI
     rw [← Finset.prod_erase_mul I _ heI]
-    exact prod_y_mul_y_of_mem_closure (by rwa [Finset.coe_erase])
+    exact prod_y_mul_y_eq_zero_of_mem_closure (by rwa [Finset.coe_erase])
   · obtain ⟨e, heI, he⟩ := not_subset.1 hIE
     exact Finset.prod_eq_zero heI (y_of_notMem he)
 
@@ -384,16 +403,17 @@ theorem prod_y_eq_prod_y_of_closure_eq [Finite M.Flat] {I J : Finset α} (hI : M
 
 /-- The product of the classes `y_e` over `I` times the product over `J` vanishes when `I` and `J`
 share an element, as `y_e² = 0`. -/
-theorem prod_y_mul_prod_y_of_not_disjoint [Finite M.Flat] {I J : Finset α}
+theorem prod_y_mul_prod_y_eq_zero_of_not_disjoint [Finite M.Flat] {I J : Finset α}
     (h : ¬Disjoint I J) :
     (∏ e ∈ I, (y e : M.AugmentedChowRing R)) * ∏ e ∈ J, y e = 0 := by
   classical
   obtain ⟨e, heI, heJ⟩ := Finset.not_disjoint_iff.1 h
   rw [← Finset.mul_prod_erase I _ heI, ← Finset.mul_prod_erase J _ heJ,
-    mul_mul_mul_comm, y_mul_self, zero_mul]
+    mul_mul_mul_comm, y_mul_self_eq_zero, zero_mul]
 
-/-- The monomial `y_F` of a flat `F`: the product of the classes `y_e` over a basis of `F`. It
-does not depend on the basis (`Matroid.AugmentedChowRing.yFlat_eq_prod`). -/
+/-- The monomial `y_F` of a flat `F`: the product of the classes `y_e` over a basis of `F`. In a
+matroid with finitely many flats, it does not depend on the basis
+(`Matroid.AugmentedChowRing.yFlat_eq_prod`). -/
 noncomputable def yFlat (F : M.Flat) : M.AugmentedChowRing R :=
   ∏ᶠ e ∈ (M.exists_isBasis (F : Set α) F.coe_subset_ground).choose, y e
 
@@ -416,78 +436,54 @@ theorem yFlat_bot [Finite M.Flat] : (yFlat ⊥ : M.AugmentedChowRing R) = 1 := b
   rw [Flat.bot_eq_closure_empty]
   simpa using yFlat_closure (M := M) (R := R) (I := ∅) (by simp)
 
-/-- Every flat has a finite basis, in a matroid with finitely many flats. -/
-private theorem exists_finset_isBasis [Finite M.Flat] (F : M.Flat) :
-    ∃ I : Finset α, M.IsBasis ↑I ↑F := by
-  obtain ⟨I, hI⟩ := M.exists_isBasis (F : Set α) F.coe_subset_ground
-  exact ⟨hI.indep.finite.toFinset, by simpa using hI⟩
-
 /-- The monomial `y_F` annihilates `x_G` unless `F ≤ G`. -/
-theorem yFlat_mul_x_of_not_le [Finite M.Flat] {F G : M.Flat} (h : ¬F ≤ G) :
+theorem yFlat_mul_x_eq_zero_of_not_le [Finite M.Flat] {F G : M.Flat} (h : ¬F ≤ G) :
     (yFlat F * x G : M.AugmentedChowRing R) = 0 := by
-  obtain ⟨I, hI⟩ := exists_finset_isBasis F
-  rw [yFlat_eq_prod hI]
-  refine prod_y_mul_x_of_not_subset fun hIG ↦ h (SetLike.coe_subset_coe.1 ?_)
+  obtain ⟨I, hI⟩ := (M.isRkFinite_set (F : Set α)).exists_finset_isBasis'
+  rw [yFlat_eq_prod (hI.isBasis F.coe_subset_ground)]
+  refine prod_y_mul_x_eq_zero_of_not_subset fun hIG ↦ h (SetLike.coe_subset_coe.1 ?_)
   rw [← F.isFlat.closure, ← hI.closure_eq_closure, ← G.isFlat.closure]
   exact M.closure_subset_closure hIG
 
 /-- The monomial `y_F` lies in the degree given by the rank of `F`. -/
 theorem yFlat_mem_augmentedChowGrading [Finite M.Flat] (F : M.Flat) :
     (yFlat F : M.AugmentedChowRing R) ∈ M.augmentedChowGrading R (M.eRk F).toNat := by
-  obtain ⟨I, hI⟩ := exists_finset_isBasis F
-  rw [yFlat_eq_prod hI, ← hI.encard_eq_eRk, encard_coe_eq_coe_finsetCard, ENat.toNat_natCast]
+  obtain ⟨I, hI⟩ := (M.isRkFinite_set (F : Set α)).exists_finset_isBasis'
+  rw [yFlat_eq_prod (hI.isBasis F.coe_subset_ground), ← hI.encard_eq_eRk,
+    encard_coe_eq_coe_finsetCard, ENat.toNat_natCast]
   simpa using SetLike.prod_mem_graded (M.augmentedChowGrading R) (fun _ ↦ 1) (fun e ↦ y e)
     (F := I) fun e _ ↦ y_mem_augmentedChowGrading e
 
-/-- The union of bases of two flats spans their join. -/
-private theorem closure_union_eq_sup [DecidableEq α] {F G : M.Flat} {I J : Finset α}
-    (hI : M.IsBasis ↑I ↑F) (hJ : M.IsBasis ↑J ↑G) : M.closure ↑(I ∪ J) = ↑(F ⊔ G) := by
-  rw [Flat.coe_sup, Finset.coe_union, ← closure_union_congr_left hI.closure_eq_closure,
-    ← closure_union_congr_right hJ.closure_eq_closure]
-
-/-- For bases `I` and `J` of flats `F` and `G`, the ranks of `F` and `G` add up to the rank of
-`F ⊔ G` exactly when `I` and `J` are disjoint with independent union. -/
-private theorem eRk_add_eq_iff {F G : M.Flat} {I J : Finset α} (hI : M.IsBasis ↑I ↑F)
-    (hJ : M.IsBasis ↑J ↑G) [DecidableEq α] :
-    M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat) ↔ Disjoint I J ∧ M.Indep ↑(I ∪ J) := by
-  rw [← hI.encard_eq_eRk, ← hJ.encard_eq_eRk, ← closure_union_eq_sup hI hJ, eRk_closure_eq,
-    indep_iff_eRk_eq_encard_of_finite (Finset.finite_toSet _), encard_coe_eq_coe_finsetCard,
-    encard_coe_eq_coe_finsetCard, encard_coe_eq_coe_finsetCard]
-  obtain ⟨r, hr⟩ : ∃ r : ℕ, M.eRk ↑(I ∪ J) = r :=
-    ⟨_, (ENat.natCast_toNat (ne_top_of_le_ne_top (by simp) (M.eRk_le_encard _))).symm⟩
-  have hle : r ≤ (I ∪ J).card := by
-    have := M.eRk_le_encard ↑(I ∪ J)
-    rwa [hr, encard_coe_eq_coe_finsetCard, Nat.cast_le] at this
-  have hunion := Finset.card_union_add_card_inter I J
-  rw [hr, Finset.disjoint_iff_inter_eq_empty, ← Finset.card_eq_zero, ← Nat.cast_add, Nat.cast_inj,
-    Nat.cast_inj]
-  omega
-
 /-- The product formula of the graded Möbius algebra: `y_F y_G = y_{F ⊔ G}` when the ranks of
 `F` and `G` add up to the rank of `F ⊔ G`. -/
-theorem yFlat_mul_yFlat_of_eRk_add_eq [Finite M.Flat] {F G : M.Flat}
+theorem yFlat_mul_yFlat_eq_yFlat_sup_of_eRk_add_eq [Finite M.Flat] {F G : M.Flat}
     (h : M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat)) :
     (yFlat F * yFlat G : M.AugmentedChowRing R) = yFlat (F ⊔ G) := by
   classical
-  obtain ⟨I, hI⟩ := exists_finset_isBasis F
-  obtain ⟨J, hJ⟩ := exists_finset_isBasis G
-  obtain ⟨hdisj, hind⟩ := (eRk_add_eq_iff hI hJ).1 h
-  rw [yFlat_eq_prod hI, yFlat_eq_prod hJ, ← Finset.prod_union hdisj,
-    yFlat_eq_prod (closure_union_eq_sup hI hJ ▸ hind.isBasis_closure)]
+  obtain ⟨I, hI⟩ := (M.isRkFinite_set (F : Set α)).exists_finset_isBasis'
+  obtain ⟨J, hJ⟩ := (M.isRkFinite_set (G : Set α)).exists_finset_isBasis'
+  obtain ⟨hdisj, hind⟩ := (Flat.eRk_add_eRk_eq_eRk_sup_iff hI hJ).1 h
+  rw [yFlat_eq_prod (hI.isBasis F.coe_subset_ground),
+    yFlat_eq_prod (hJ.isBasis G.coe_subset_ground),
+    ← Finset.prod_union hdisj, yFlat_eq_prod (I := I ∪ J) (by
+      rw [← Flat.closure_union_eq_sup_of_isBasis' hI hJ, ← Finset.coe_union]
+      exact hind.isBasis_closure)]
 
 /-- The product `y_F y_G` vanishes when the ranks of `F` and `G` do not add up to the rank of
 `F ⊔ G`. -/
-theorem yFlat_mul_yFlat_of_eRk_add_ne [Finite M.Flat] {F G : M.Flat}
+theorem yFlat_mul_yFlat_eq_zero_of_eRk_add_ne [Finite M.Flat] {F G : M.Flat}
     (h : M.eRk F + M.eRk G ≠ M.eRk (F ⊔ G : M.Flat)) :
     (yFlat F * yFlat G : M.AugmentedChowRing R) = 0 := by
   classical
-  obtain ⟨I, hI⟩ := exists_finset_isBasis F
-  obtain ⟨J, hJ⟩ := exists_finset_isBasis G
-  rw [yFlat_eq_prod hI, yFlat_eq_prod hJ]
+  obtain ⟨I, hI⟩ := (M.isRkFinite_set (F : Set α)).exists_finset_isBasis'
+  obtain ⟨J, hJ⟩ := (M.isRkFinite_set (G : Set α)).exists_finset_isBasis'
+  rw [yFlat_eq_prod (hI.isBasis F.coe_subset_ground),
+    yFlat_eq_prod (hJ.isBasis G.coe_subset_ground)]
   by_cases hdisj : Disjoint I J
   · rw [← Finset.prod_union hdisj]
-    exact prod_y_eq_zero_of_not_indep fun hind ↦ h ((eRk_add_eq_iff hI hJ).2 ⟨hdisj, hind⟩)
-  · exact prod_y_mul_prod_y_of_not_disjoint hdisj
+    exact prod_y_eq_zero_of_not_indep fun hind ↦
+      h ((Flat.eRk_add_eRk_eq_eRk_sup_iff hI hJ).2 ⟨hdisj, hind⟩)
+  · exact prod_y_mul_prod_y_eq_zero_of_not_disjoint hdisj
 
 end AugmentedChowRing
 
