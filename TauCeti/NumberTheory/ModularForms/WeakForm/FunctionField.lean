@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Meromorphic
 public import TauCeti.NumberTheory.ModularForms.QExpansion.FunctionField
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
-import TauCeti.Analysis.Complex.Fuchsian.Compactification.FunctionField
 
 /-!
 # Weight-zero weak forms as meromorphic functions on `X_H`

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.StrictLevel
 public import TauCeti.NumberTheory.ModularForms.MulDiscriminant
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Growth
+import TauCeti.Analysis.Complex.UpperHalfPlane.IdentityTheorem
 
 /-!
 # Weak forms on subgroups of `SL₂(ℤ)`
@@ -61,6 +62,8 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
 * `TauCeti.IsWeakForm.meromorphicAt_cuspFunction_slash`,
   `TauCeti.isWeakForm_iff_meromorphicAt_cuspFunction`: weak forms are the holomorphic invariant
   functions with meromorphic cusp germs.
+* `TauCeti.IsWeakForm.eq_of_laurentQExpansion_eq`: a weak form on `Γ(N)` is determined by its
+  Laurent expansion at `i∞`.
 * `TauCeti.IsWeakForm.inv`, `TauCeti.IsWeakForm.div`: inverses of and quotients by weak forms
   without zeros on `ℍ`.
 * `TauCeti.IsWeakForm.eq_zero_of_neg_one_mem`: in odd weight, a weak form on a subgroup containing
@@ -261,12 +264,34 @@ theorem periodic_level {N : ℕ} (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k
   simpa only [SlashAction.slash_one, CongruenceSubgroup.strictLevel_Gamma] using
     periodic_slash_comp_ofComplex hf.slash_eq 1
 
-/-- The cusp function of a weak form on `Γ(N)` at period `N` is meromorphic at `0`. -/
-theorem meromorphicAt_cuspFunction_level {N : ℕ} [NeZero N]
+/-- The cusp function of a weak form on `Γ(N)` at period `N` is meromorphic at `0`. At the
+degenerate period `N = 0` this holds for every function
+(`TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_zero_period`). -/
+theorem meromorphicAt_cuspFunction_level {N : ℕ}
     (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k f) :
     _root_.MeromorphicAt (cuspFunction N f) 0 := by
-  simpa only [SlashAction.slash_one, CongruenceSubgroup.strictLevel_Gamma] using
-    hf.meromorphicAt_cuspFunction_slash 1
+  rcases eq_or_ne N 0 with rfl | hN
+  · simpa using UpperHalfPlane.meromorphicAt_cuspFunction_zero_period
+  · have : NeZero N := ⟨hN⟩
+    simpa only [SlashAction.slash_one, CongruenceSubgroup.strictLevel_Gamma] using
+      hf.meromorphicAt_cuspFunction_slash 1
+
+/-- **The `q`-expansion principle**: a weak form on `Γ(N)`, `N ≠ 0`, is determined by its Laurent
+expansion at `i∞` in `exp (2 π i τ / N)`. The weights of the two weak forms need not be assumed
+equal. -/
+theorem eq_of_laurentQExpansion_eq {N : ℕ} [NeZero N]
+    (hf : IsWeakForm (CongruenceSubgroup.Gamma N) k f)
+    (hf' : IsWeakForm (CongruenceSubgroup.Gamma N) l f')
+    (h : UpperHalfPlane.laurentQExpansion N f = UpperHalfPlane.laurentQExpansion N f') :
+    f = f' :=
+  UpperHalfPlane.eq_of_eventuallyEq_atImInfty
+    ((UpperHalfPlane.mdifferentiable_iff.mp hf.mdifferentiable).analyticOnNhd
+      isOpen_upperHalfPlaneSet)
+    ((UpperHalfPlane.mdifferentiable_iff.mp hf'.mdifferentiable).analyticOnNhd
+      isOpen_upperHalfPlaneSet) <|
+    (UpperHalfPlane.laurentQExpansion_eq_laurentQExpansion_iff (Nat.cast_pos.mpr (NeZero.pos N))
+      hf.periodic_level hf'.periodic_level hf.meromorphicAt_cuspFunction_level
+      hf'.meromorphicAt_cuspFunction_level).mp h
 
 /-- On a finite-index subgroup, a translate `f ∣[k] g` of a weak form whose Laurent expansion at
 `∞` in `exp (2 π i τ / N)`, for `N` the strict level of `Γ`, has no negative powers of `q` tends

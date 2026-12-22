@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.Subfield.Basic
 public import Mathlib.RingTheory.Localization.Integer
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
 public import TauCeti.RingTheory.HahnSeries.Map
+import TauCeti.Algebra.Field.Subfield.Basic
 
 /-!
 # Bounded denominators of Hahn and Laurent series
@@ -56,6 +58,8 @@ elements (`HahnSeries.coeff_mem_of_coeff_pow_mem`).
   exponents.
 * `HahnSeries.hasBoundedDenominators_int_iff`: over `ℤ`, one positive integer clears every
   denominator.
+* `HahnSeries.hasBoundedDenominators_single_of_mem_bot`: over `ℤ`, a monomial with coefficient in
+  the prime subfield, such as a rational constant, has bounded denominators.
 * `HahnSeries.HasBoundedDenominators.isInteger_coeff_of_isInteger_coeff_pow`: the root property.
 
 ## References
@@ -163,6 +167,19 @@ theorem hasBoundedDenominators_int_iff {x : A⟦Γ⟧} :
     exact ⟨z, by rw [Int.cast_natCast, hz]⟩
 
 end Ring
+
+/-- Over `ℤ`, a monomial `c X ^ g` whose coefficient `c` lies in the prime subfield of the
+coefficient field has bounded denominators. For `g = 0` this is the constant series
+`HahnSeries.C c`. -/
+theorem hasBoundedDenominators_single_of_mem_bot [PartialOrder Γ] {K : Type*} [Field K] (g : Γ)
+    {c : K} (hc : c ∈ (⊥ : Subfield K)) : (single g c).HasBoundedDenominators ℤ := by
+  obtain ⟨a, b, -, hb, h⟩ := Subfield.exists_isCoprime_of_mem_bot hc
+  refine ⟨b, mem_nonZeroDivisors_of_ne_zero fun h0 ↦ hb (by simp [h0]), fun g' ↦ ?_⟩
+  classical
+  rw [coeff_single]
+  split_ifs
+  · exact ⟨a, by rw [algebraMap_int_eq, eq_intCast, zsmul_eq_mul, mul_comm, h]⟩
+  · exact ⟨0, by simp⟩
 
 section OrderedCancel
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Basic
 public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.BoundedDenominatorSpan
+import Mathlib.FieldTheory.PrimeField
 import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.FieldTheory.FunctionField.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Degree
@@ -42,8 +43,7 @@ rests on the equality of the two spans.
 
 * `TauCeti.ModularForm.IsCongruenceGenerator`: the generators of `M₂N`; they are the functions on
   `X(2 N)` with rational expansion and no poles in the upper half-plane
-  (`TauCeti.ModularForm.isCongruenceGenerator_iff_exists`), and are determined by their expansion
-  (`TauCeti.ModularForm.IsCongruenceGenerator.eq_of_laurentQExpansion_eq`).
+  (`TauCeti.ModularForm.isCongruenceGenerator_iff_exists`).
 * `TauCeti.ModularForm.congruenceSpan`: the `ℚ(λ)`-span `M₂N` of their expansions, with its
   universal property `TauCeti.ModularForm.congruenceSpan_le_iff`.
 * `TauCeti.ModularForm.mem_congruenceSpan_iff`: `M₂N` is the set of expansions of the meromorphic
@@ -78,16 +78,20 @@ def IsCongruenceGenerator (N : ℕ) (f : ℍ → ℂ) : Prop :=
   IsWeakForm (Gamma (2 * N)) 0 f ∧
     TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f ∈ TauCeti.LaurentSeries.coeffSubfield ⊥
 
+/-- Unfolding `TauCeti.ModularForm.IsCongruenceGenerator`. -/
+theorem isCongruenceGenerator_def {N : ℕ} {f : ℍ → ℂ} :
+    IsCongruenceGenerator N f ↔ IsWeakForm (Gamma (2 * N)) 0 f ∧
+      TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f ∈
+        TauCeti.LaurentSeries.coeffSubfield ⊥ :=
+  Iff.rfl
+
 /-- A generator of `M₂N` is a weight-zero weak form on `Γ(2 N)` each of whose Laurent coefficients
 is a rational number. -/
 theorem isCongruenceGenerator_iff {N : ℕ} {f : ℍ → ℂ} :
     IsCongruenceGenerator N f ↔ IsWeakForm (Gamma (2 * N)) 0 f ∧
       ∀ n, ∃ r : ℚ, (r : ℂ) = (TauCeti.UpperHalfPlane.laurentQExpansion (2 * N) f).coeff n := by
-  rw [IsCongruenceGenerator, TauCeti.LaurentSeries.mem_coeffSubfield]
-  refine and_congr_right fun _ ↦ forall_congr' fun n ↦ ⟨fun h ↦ ?_, fun ⟨r, hr⟩ ↦ ?_⟩
-  · obtain ⟨a, b, -, hb, h⟩ := Subfield.exists_isCoprime_of_mem_bot h
-    exact ⟨a / b, by push_cast; exact (eq_div_of_mul_eq hb h).symm⟩
-  · exact hr ▸ SubfieldClass.ratCast_mem _ r
+  simp only [isCongruenceGenerator_def, TauCeti.LaurentSeries.mem_coeffSubfield,
+    Subfield.bot_eq_of_charZero, RingHom.mem_fieldRange, eq_ratCast]
 
 /-- The constant function `1` is a generator of `M₂N`. -/
 theorem isCongruenceGenerator_one (N : ℕ) : IsCongruenceGenerator N 1 :=
@@ -100,7 +104,8 @@ expansion. -/
 theorem isCongruenceGenerator_modularLambda (N : ℕ+) :
     IsCongruenceGenerator N fun τ ↦ modularLambda τ :=
   ⟨isWeakForm_modularLambda.mono (Gamma_le_Gamma_of_dvd (dvd_mul_right 2 _)),
-    laurentQExpansion_modularLambda_mem_coeffSubfield N ⊥⟩
+    TauCeti.LaurentSeries.mem_coeffSubfield_iff_mem_coeffSubring.mpr
+      (laurentQExpansion_modularLambda_mem_coeffSubring N _)⟩
 
 /-- The Laurent expansion at `∞` of a function on `X(2 N)` is the expansion in
 `exp (2 π i τ / (2 N))` of its pullback to the upper half-plane. -/
@@ -135,32 +140,14 @@ namespace IsCongruenceGenerator
 
 variable {N : ℕ} {f g : ℍ → ℂ}
 
-/-- The cusp function of a generator of `M₂N` at period `2 N` is meromorphic at `0`. -/
-theorem meromorphicAt_cuspFunction (hf : IsCongruenceGenerator N f) :
-    _root_.MeromorphicAt (cuspFunction (2 * (N : ℝ)) f) 0 := by
-  rcases eq_or_ne N 0 with rfl | hN
-  · simpa using TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_zero_period
-  · have : NeZero N := ⟨hN⟩
-    simpa using hf.1.meromorphicAt_cuspFunction_level
-
 /-- Products of generators of `M₂N` are generators. -/
 theorem mul (hf : IsCongruenceGenerator N f) (hg : IsCongruenceGenerator N g) :
     IsCongruenceGenerator N (f * g) := by
   refine ⟨by simpa using hf.1.mul hg.1, ?_⟩
-  rw [TauCeti.UpperHalfPlane.laurentQExpansion_mul hf.meromorphicAt_cuspFunction
-    hg.meromorphicAt_cuspFunction]
+  rw [TauCeti.UpperHalfPlane.laurentQExpansion_mul
+    (by simpa using hf.1.meromorphicAt_cuspFunction_level)
+    (by simpa using hg.1.meromorphicAt_cuspFunction_level)]
   exact mul_mem hf.2 hg.2
-
-/-- **The `q`-expansion principle**: a generator of `M₂N` is determined by its expansion. -/
-theorem eq_of_laurentQExpansion_eq {N : ℕ+} (hf : IsCongruenceGenerator N f)
-    (hg : IsCongruenceGenerator N g)
-    (h : TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) f =
-      TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) g) : f = g := by
-  have hFG : hf.1.meromorphicFunction = hg.1.meromorphicFunction :=
-    laurentQExpansion_injective (cuspDatumInftyGamma (2 * N)) (by simpa using h)
-  funext τ
-  rw [← hf.1.finitePart_meromorphicFunction_ofQuotient_mk, hFG,
-    hg.1.finitePart_meromorphicFunction_ofQuotient_mk]
 
 /-- **Generators of `M₂N` are generators of `R₂N`**, on the subgroup `±Γ(2 N)` of geometric level
 `2 N`: a weak form on `Γ(2 N)` with rational coefficients has bounded denominators. -/
@@ -197,8 +184,8 @@ theorem congruenceSpan_le_iff {N : ℕ} {p : Submodule (lambdaField N) (LaurentS
   rw [congruenceSpan, Submodule.span_le, Set.image_subset_iff]
   simp only [Set.subset_def, Set.mem_ofPred_eq, Set.mem_preimage, SetLike.mem_coe]
 
-/-- **`M₂N ⊆ R₂N`**: congruence modular functions with rational coefficients have bounded
-denominators. -/
+/-- **`M₂N ⊆ R₂N`**: the generators of `M₂N`, which are weight-zero weak forms, have bounded
+denominators, so their `ℚ(λ)`-span lies in `R₂N`. -/
 theorem congruenceSpan_le_boundedDenominatorSpan (N : ℕ+) :
     congruenceSpan N ≤ boundedDenominatorSpan N :=
   congruenceSpan_le_iff.mpr fun _ hf ↦
@@ -243,6 +230,10 @@ private theorem expansionHom_lambdaFunction (N : ℕ+) :
       TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) fun τ ↦ modularLambda τ := by
   rw [expansionHom_apply, lambdaFunction, IsWeakForm.laurentQExpansion_meromorphicFunction]
   simp
+
+private theorem lambdaField_le_fieldRange_expansionHom (N : ℕ+) :
+    lambdaField N ≤ (expansionHom N).fieldRange :=
+  lambdaField_le_iff.mpr ⟨lambdaFunction N, expansionHom_lambdaFunction N⟩
 
 /-- The expansion maps the subfield `ℚ(λ)` of the function field of `X(2 N)` onto
 `lambdaField N`. -/
@@ -344,10 +335,8 @@ theorem mem_congruenceSpan_iff (N : ℕ+) {x : LaurentSeries ℂ} :
       laurentQExpansion (cuspDatumInftyGamma (2 * N)) F = x := by
   refine ⟨fun hx ↦ ?_, fun ⟨F, hF, hx⟩ ↦ hx ▸ expansionHom_mem_congruenceSpan N
     ⟨F, mem_coeffIntermediateField.mpr hF⟩⟩
-  have hle : lambdaField N ≤ (expansionHom N).fieldRange :=
-    lambdaField_le_iff.mpr ⟨lambdaFunction N, expansionHom_lambdaFunction N⟩
   have hspan : congruenceSpan N ≤ ((expansionHom N).fieldRange.toIntermediateField
-      fun a : lambdaField N ↦ hle a.property).toSubmodule := by
+      fun a : lambdaField N ↦ lambdaField_le_fieldRange_expansionHom N a.property).toSubmodule := by
     refine congruenceSpan_le_iff.mpr fun f hf ↦ ?_
     obtain ⟨F, hF, hFf⟩ := (isCongruenceGenerator_iff_exists N).mp hf
     refine ⟨⟨F, mem_coeffIntermediateField.mpr hF⟩, ?_⟩
@@ -402,23 +391,19 @@ theorem toSubmodule_congruenceField (N : ℕ+) :
 instance finiteDimensional_congruenceField (N : ℕ+) :
     FiniteDimensional (lambdaField N) (congruenceField N) := by
   have := finiteDimensional_adjoin_lambdaFunction N
-  -- the expansion is semilinear along the isomorphism from `ℚ(λ)` onto `lambdaField N`
-  let σ : (⊥ : Subfield ℂ)⟮lambdaFunction N⟯ →+* lambdaField N :=
-    ((expansionHom N).comp (algebraMap _ _)).codRestrict (lambdaField N) fun a ↦
-      map_expansionHom_adjoin N ▸ Subfield.mem_map.mpr ⟨a, a.property, rfl⟩
-  have : RingHomSurjective σ := ⟨fun ⟨x, hx⟩ ↦ by
-    rw [← map_expansionHom_adjoin] at hx
-    obtain ⟨a, ha, hax⟩ := Subfield.mem_map.mp hx
-    exact ⟨⟨a, ha⟩, Subtype.ext hax⟩⟩
-  let φ : coeffIntermediateField (cuspDatumInftyGamma (2 * N)) ⊥ →ₛₗ[σ] congruenceField N :=
-    { toFun F :=
-        ⟨expansionHom N F, (mem_congruenceField N).mpr (expansionHom_mem_congruenceSpan N F)⟩
-      map_add' F G := Subtype.ext (map_add _ F G)
-      map_smul' a F := Subtype.ext <|
-        (congrArg (expansionHom N) (Algebra.smul_def a F)).trans (map_mul _ _ _) }
-  refine Module.Finite.of_surjective φ fun ⟨x, hx⟩ ↦ ?_
-  obtain ⟨F, hF, hFx⟩ := (mem_congruenceSpan_iff N).mp ((mem_congruenceField N).mp hx)
-  exact ⟨⟨F, mem_coeffIntermediateField.mpr hF⟩, Subtype.ext hFx⟩
+  -- `M₂N` is the image, under the expansion at `∞`, of the functions with rational expansion
+  have hrange : congruenceField N =
+      Subfield.extendScalars (lambdaField_le_fieldRange_expansionHom N) := by
+    ext x
+    rw [mem_congruenceField, mem_congruenceSpan_iff, Subfield.mem_extendScalars,
+      RingHom.mem_fieldRange]
+    exact ⟨fun ⟨F, hF, hx⟩ ↦ ⟨⟨F, mem_coeffIntermediateField.mpr hF⟩, hx⟩,
+      fun ⟨F, hx⟩ ↦ ⟨F, mem_coeffIntermediateField.mp F.property, hx⟩⟩
+  -- so its degree over `ℚ(λ)` is the degree of that field of functions
+  refine FiniteDimensional.of_finrank_pos ?_
+  rw [hrange, ← Subfield.relfinrank_eq_finrank_of_le, ← Subfield.finrank_comap,
+    ← map_expansionHom_adjoin, Subfield.comap_map]
+  exact Module.finrank_pos
 
 /-- The span `M₂N` is finite-dimensional over `ℚ(λ)`. -/
 instance finiteDimensional_congruenceSpan (N : ℕ+) :

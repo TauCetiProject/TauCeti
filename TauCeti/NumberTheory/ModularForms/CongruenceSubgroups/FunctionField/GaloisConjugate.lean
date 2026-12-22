@@ -367,6 +367,7 @@ private theorem IsWeakForm.meromorphicAt_twelve_mul (hf : IsWeakForm (Gamma N) k
   simpa using TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul
     (Nat.cast_pos.2 (NeZero.pos N)) hf.periodic_level hf.meromorphicAt_cuspFunction_level 12
 
+omit [NeZero N] in
 /-- The Laurent expansion at period `12 N` of a weak form on `Γ(N)` is its expansion at period
 `N` in the variable `q ^ 12`. -/
 private theorem IsWeakForm.laurentQExpansion_twelve_mul (hf : IsWeakForm (Gamma N) k f) :
@@ -509,6 +510,7 @@ private theorem exists_twist_twelve_mul {σ : ℂ ≃+* ℂ} {d : (ZMod N)ˣ}
       (Matrix.SpecialLinearGroup.conjDiagonal_eq_iff d).2 h]
   exact Gamma_mem'.2 (by rw [map_mul, map_inv, hγ, inv_mul_cancel])
 
+omit [NeZero N] in
 /-- Transfer the translate law from period `12 N` to period `N`, replacing a lifted partner
 by any partner with the same slash action on weak forms of level `N`. -/
 private theorem laurentQExpansion_slash_eq_mapRingHom_of_twelve_mul {g : ℍ → ℂ}

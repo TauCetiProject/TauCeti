@@ -19,6 +19,7 @@ import TauCeti.NumberTheory.Bernoulli.Basic
 import TauCeti.NumberTheory.ModularForms.QExpansion.Order
 import TauCeti.RingTheory.HahnSeries.Multiplication
 import TauCeti.RingTheory.LaurentSeries.Basic
+import TauCeti.RingTheory.PowerSeries.Order
 import TauCeti.RingTheory.PowerSeries.SubringCoeff
 
 /-!
@@ -466,18 +467,17 @@ theorem laurentQExpansion_discriminant_zpow_mem_range (m : ℤ) :
     rw [← hp, PowerSeries.coeff_map, eq_intCast]
   have hself : p.coeff N = 1 := by
     exact_mod_cast (hcoeff N).trans qExpansion_natCast_discriminant_coeff_self
-  have horder : p.order = N := PowerSeries.order_eq_nat.mpr ⟨by simp [hself], fun i hi ↦ by
-    exact_mod_cast (hcoeff i).trans (qExpansion_natCast_discriminant_coeff_of_lt hi)⟩
+  have horder : p.order = N := by
+    rw [← PowerSeries.order_map_of_injective (φ := Int.castRingHom ℂ) Int.cast_injective, hp,
+      qExpansion_natCast_discriminant_order]
   have hunit : IsUnit (p : LaurentSeries ℤ) := HahnSeries.isUnit_iff.mpr <| by
     rw [HahnSeries.leadingCoeff_eq, PowerSeries.order_coe, horder]
     simp [hself]
   obtain ⟨u, hu⟩ := hunit
   have hmap : HahnSeries.mapRingHom (Int.castRingHom ℂ) (u : LaurentSeries ℤ) =
       UpperHalfPlane.laurentQExpansion N ModularForm.discriminant := by
-    rw [hu, UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ, ← hp]
-    ext n
-    rw [HahnSeries.coeff_mapRingHom, PowerSeries.coeff_coe, PowerSeries.coeff_coe]
-    split_ifs <;> simp
+    rw [hu, UpperHalfPlane.laurentQExpansion_of_analyticAt hΔ]
+    exact HahnSeries.mapRingHom_ofPowerSeries_eq_ofPowerSeries_iff.mpr hcoeff
   refine ⟨↑(u ^ m), ?_⟩
   have hpow := UpperHalfPlane.laurentQExpansion_zpow hΔ.meromorphicAt m
   rw [← hmap] at hpow

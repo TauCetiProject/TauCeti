@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
-public import TauCeti.RingTheory.HahnSeries.BoundedDenominators
 public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
-import TauCeti.Algebra.Field.Subfield.Basic
+import Mathlib.FieldTheory.PrimeField
 import TauCeti.NumberTheory.ModularForms.Integral.BoundedDenominators
 import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 
@@ -42,17 +41,6 @@ namespace TauCeti
 
 variable {N : ℕ} {k : ℤ} {f : ℍ → ℂ}
 
-/-- A constant series with rational value has bounded denominators. -/
-private theorem hasBoundedDenominators_C_of_mem_bot {c : ℂ} (hc : c ∈ (⊥ : Subfield ℂ)) :
-    (HahnSeries.C c : LaurentSeries ℂ).HasBoundedDenominators ℤ := by
-  obtain ⟨a, b, -, hb, h⟩ := Subfield.exists_isCoprime_of_mem_bot hc
-  refine HahnSeries.hasBoundedDenominators_iff.mpr
-    ⟨b, mem_nonZeroDivisors_of_ne_zero (by exact_mod_cast hb), fun n ↦ ?_⟩
-  rw [HahnSeries.C_apply, HahnSeries.coeff_single]
-  split_ifs
-  · exact ⟨a, by simp [← h, mul_comm]⟩
-  · exact ⟨0, by simp⟩
-
 /-- **Weak forms on `Γ(N)` with rational coefficients have bounded denominators.** If the Laurent
 expansion at `i∞`, in `exp (2 π i τ / N)`, of a weak form on `Γ(N)` has coefficients in the prime
 subfield `⊥ = ℚ` of `ℂ`, then one nonzero integer makes all of them integers. Poles at the cusps are
@@ -64,8 +52,8 @@ theorem IsWeakForm.hasBoundedDenominators_laurentQExpansion
   -- at `N = 0` the expansion is a constant series
   rcases eq_or_ne N 0 with rfl | hN₀
   · rw [Nat.cast_zero, UpperHalfPlane.laurentQExpansion_of_nonpos le_rfl] at hrat ⊢
-    exact hasBoundedDenominators_C_of_mem_bot
-      (by simpa using LaurentSeries.mem_coeffSubfield.mp hrat 0)
+    exact HahnSeries.hasBoundedDenominators_single_of_mem_bot 0
+      (LaurentSeries.C_mem_coeffSubfield.mp hrat)
   have : NeZero N := ⟨hN₀⟩
   obtain ⟨m, F, hF⟩ := isWeakForm_iff_exists_modularForm_coe_eq_mul_discriminant_pow.mp hf
   have hΔ (n : ℤ) := ModularForm.laurentQExpansion_discriminant_zpow_mem_range (N := N) n
@@ -88,9 +76,8 @@ theorem IsWeakForm.hasBoundedDenominators_laurentQExpansion
   have hFbd : (qExpansion N F : LaurentSeries ℂ).HasBoundedDenominators ℤ := by
     obtain ⟨D, hD, h⟩ := ModularForm.exists_nsmul_qExpansion_coeff_eq_intCast_of_Gamma_le
       F le_rfl fun n ↦ by
-        obtain ⟨a, b, -, hb, h⟩ := Subfield.exists_isCoprime_of_mem_bot
-          (LaurentSeries.coe_mem_coeffSubfield.mp hFrat n)
-        exact ⟨a / b, by push_cast; exact eq_div_of_mul_eq hb h⟩
+        simpa only [Subfield.bot_eq_of_charZero, RingHom.mem_fieldRange, eq_ratCast, eq_comm]
+          using LaurentSeries.coe_mem_coeffSubfield.mp hFrat n
     refine HahnSeries.hasBoundedDenominators_int_iff.mpr ⟨D, Nat.pos_of_ne_zero hD, fun n ↦ ?_⟩
     rw [PowerSeries.coeff_coe]
     split_ifs
@@ -104,6 +91,6 @@ theorem IsWeakForm.hasBoundedDenominators_laurentQExpansion
     UpperHalfPlane.laurentQExpansion_of_analyticAt hFan]
   refine hFbd.mul (.of_isInteger fun n ↦ ?_)
   obtain ⟨w, hw⟩ := hΔ (-m)
-  exact ⟨w.coeff n, by rw [← hw, HahnSeries.coeff_mapRingHom]; rfl⟩
+  exact ⟨w.coeff n, by rw [← hw, HahnSeries.coeff_mapRingHom, algebraMap_int_eq]⟩
 
 end TauCeti

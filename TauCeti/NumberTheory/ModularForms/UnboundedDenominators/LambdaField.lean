@@ -101,15 +101,15 @@ theorem laurentQExpansion_modularLambda (N : ℕ+) :
     TauCeti.UpperHalfPlane.laurentQExpansion_of_analyticAt hg,
     ← modularLambdaCoordinate_map_eq_qExpansion, ← HahnSeries.C_mul_eq_smul, map_ofNat]
 
-/-- The expansion of `λ` at period `2 N` has coefficients in every subfield of `ℂ`: they are
+/-- The expansion of `λ` at period `2 N` has coefficients in every subring of `ℂ`: they are
 integers. -/
-theorem laurentQExpansion_modularLambda_mem_coeffSubfield (N : ℕ+) (K : Subfield ℂ) :
+theorem laurentQExpansion_modularLambda_mem_coeffSubring (N : ℕ+) (R : Subring ℂ) :
     TauCeti.UpperHalfPlane.laurentQExpansion (2 * (N : ℕ)) (fun τ : ℍ ↦ modularLambda τ) ∈
-      TauCeti.LaurentSeries.coeffSubfield K := by
+      TauCeti.LaurentSeries.coeffSubring R := by
   rw [laurentQExpansion_modularLambda]
   refine mul_mem (ofNat_mem _ 16) ?_
-  rw [TauCeti.LaurentSeries.mem_coeffSubfield_iff_mem_coeffSubring,
-    TauCeti.LaurentSeries.expand_mem_coeffSubring_iff, TauCeti.LaurentSeries.coe_mem_coeffSubring]
+  rw [TauCeti.LaurentSeries.expand_mem_coeffSubring_iff,
+    TauCeti.LaurentSeries.coe_mem_coeffSubring]
   intro n
   simp
 
