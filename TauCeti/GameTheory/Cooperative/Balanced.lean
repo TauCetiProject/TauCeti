@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Design.Basic
 public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Order.Compact
@@ -52,6 +53,13 @@ structure IsBalanced (w : Finset ι → ℝ) : Prop where
 theorem isBalanced_iff {w : Finset ι → ℝ} :
     IsBalanced w ↔ (∀ S, 0 ≤ w S) ∧ ∀ i, ∑ S : Finset ι with i ∈ S, w S = 1 :=
   ⟨fun h ↦ ⟨h.nonneg, h.sum_eq_one⟩, fun h ↦ ⟨h.1, h.2⟩⟩
+
+/-- Balance expressed as a nonnegative combination of coalition incidence vectors giving the
+all-ones vector. -/
+theorem isBalanced_iff_sum_smul_eq_one {w : Finset ι → ℝ} :
+    IsBalanced w ↔ 0 ≤ w ∧ ∑ S, w S • (Design.incMatrix ℝ (· ∈ ·)).col S = (1 : ι → ℝ) := by
+  simp only [isBalanced_iff, Pi.le_def, funext_iff, Pi.zero_apply, Pi.one_apply,
+    Design.sum_smul_incMatrix_col_apply]
 
 namespace IsBalanced
 

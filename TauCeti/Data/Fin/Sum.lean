@@ -11,7 +11,7 @@ public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Logic.Embedding.Basic
 public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Logic.Equiv.Fin.Rotate
-import TauCeti.Data.Fin.Basic
+import TauCeti.Logic.Equiv.Fin.Rotate
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.EquivFin
 import Mathlib.Tactic.Abel
@@ -69,10 +69,10 @@ two- or three-variable object can rewrite rather than unfold them.
 
 The constructions are implementation details: `Mathlib.Data.Fintype.BigOperators` and
 `Mathlib.Data.Fintype.EquivFin` are imported privately rather than re-exported, as is
-`TauCeti.Data.Fin.Basic`, which supplies the value formula for `finRotate`. Only the finite sum,
-finiteness, equivalence, rotation and embedding interfaces needed by the declaration types are
-public; `Mathlib.Logic.Equiv.Fin.Basic`, which provides `finSumFinEquiv`, is re-exported through
-`Mathlib.Logic.Equiv.Fin.Rotate`.
+`TauCeti.Logic.Equiv.Fin.Rotate`, which supplies the value formula for `finRotate`. Only the
+finite sum, finiteness, equivalence, rotation and embedding interfaces needed by the declaration
+types are public; `Mathlib.Logic.Equiv.Fin.Basic`, which provides `finSumFinEquiv`, is
+re-exported through `Mathlib.Logic.Equiv.Fin.Rotate`.
 -/
 
 public section
@@ -220,6 +220,16 @@ theorem val_finSumFinInterleaveEquiv_inr {k : ℕ} (t : Fin k) :
     (finSumFinInterleaveEquiv k (.inr t) : ℕ) = 2 * t + 1 :=
   (rfl)
 
+/-- The left summand occupies the even positions of the interleaving. -/
+theorem finSumFinInterleaveEquiv_inl_eq {k : ℕ} (t : Fin k) :
+    finSumFinInterleaveEquiv k (.inl t) = ⟨2 * t, by omega⟩ :=
+  (rfl)
+
+/-- The right summand occupies the odd positions of the interleaving. -/
+theorem finSumFinInterleaveEquiv_inr_eq {k : ℕ} (t : Fin k) :
+    finSumFinInterleaveEquiv k (.inr t) = ⟨2 * t + 1, by omega⟩ :=
+  (rfl)
+
 /-- The step after the even position `2 * t` is the odd position `2 * t + 1`. -/
 theorem finRotate_finSumFinInterleaveEquiv_inl {k : ℕ} (t : Fin k) :
     finRotate (2 * k) (finSumFinInterleaveEquiv k (.inl t)) =
@@ -326,6 +336,23 @@ theorem _root_.Fin.finSumFinEquiv_inl_ne_inr {m n : ℕ} (i : Fin m) (j : Fin n)
 theorem _root_.Fin.finSumFinEquiv_inr_ne_inl {m n : ℕ} (i : Fin n) (j : Fin m) :
     finSumFinEquiv (Sum.inr i) ≠ finSumFinEquiv (Sum.inl j) :=
   finSumFinEquiv.injective.ne Sum.inr_ne_inl
+
+/-- Exchanging two blocks twice returns each index to its original position. -/
+@[simp] theorem finAddFlip_finAddFlip {m n : ℕ} (i : Fin (m + n)) :
+    finAddFlip (finAddFlip i) = i := by
+  refine Fin.addCases ?_ ?_ i <;> intro j <;>
+    simp only [finAddFlip_apply_castAdd, finAddFlip_apply_natAdd]
+
+/-- Exchanging two equal blocks has no fixed index. -/
+@[simp] theorem finAddFlip_ne_self {m : ℕ} (i : Fin (m + m)) : finAddFlip i ≠ i := by
+  obtain ⟨i, rfl⟩ := finSumFinEquiv.surjective i
+  cases i with
+  | inl j =>
+    rw [finSumFinEquiv_apply_left, finAddFlip_apply_castAdd]
+    exact Fin.finSumFinEquiv_inr_ne_inl j j
+  | inr j =>
+    rw [finSumFinEquiv_apply_right, finAddFlip_apply_natAdd]
+    exact Fin.finSumFinEquiv_inl_ne_inr j j
 
 end TauCeti
 

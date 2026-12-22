@@ -254,7 +254,7 @@ theorem eisensteinPeriodPolynomial_notMem_range_evenPeriodPolynomial {k : ℤ} {
   have hcoord := congrArg (fun h ↦ (levelOneNewformBasis k).repr h f) heig
   rw [(levelOneNewformBasis k).repr_apply_eq_mul_of_apply_eq_smul _
     (heckeTCuspLevelOne_levelOneNewformBasis k n) g f,
-    map_smul, Finsupp.smul_apply, smul_eq_mul] at hcoord
+    map_smul, _root_.smul_apply, smul_eq_mul] at hcoord
   exact mul_right_cancel₀ hf hcoord
 
 /-- **In positive even degree `w`, `W_w^+` is the internal direct sum of `r^+(S_{w+2})` and

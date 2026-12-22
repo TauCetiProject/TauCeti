@@ -393,8 +393,8 @@ classes. -/
 theorem minChernNumber_eq_zero_iff : minChernNumber ω c = 0 ↔ c = 0 := by
   rw [← Int.natCast_eq_zero, ← zero_dvd_iff, dvd_minChernNumber_iff]
   simp only [zero_dvd_iff]
-  refine ⟨fun h ↦ AddMonoidHom.ext fun s ↦ by rw [← chern_mk, h, AddMonoidHom.zero_apply],
-    fun h ↦ chern_eq_zero fun s ↦ by rw [h, AddMonoidHom.zero_apply]⟩
+  refine ⟨fun h ↦ AddMonoidHom.ext fun s ↦ by rw [← chern_mk, h, zero_apply],
+    fun h ↦ chern_eq_zero fun s ↦ by rw [h, zero_apply]⟩
 
 variable {ω c} in
 /-- The minimal Chern number is positive exactly when the first Chern number does not vanish on

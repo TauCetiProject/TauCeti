@@ -44,7 +44,8 @@ disjoint prescribed set are not.
 * `SimpleGraph.iIndepFun_mem_edgeSet_binomialRandom` — the edge indicators are independent;
 * `SimpleGraph.binomialRandom_setOf_subset_and_disjoint_edgeSet` — the finite pattern law
   `p ^ #A * (1 - p) ^ #B`;
-* `SimpleGraph.binomialRandom_map_comap` — restriction along an injection;
+* `SimpleGraph.binomialRandom_map_comap` — restriction along an injection, and
+  `SimpleGraph.binomialRandom_map_restrictFin` — the initial windows of `G(ℕ, p)`;
 * `SimpleGraph.binomialRandom_setOf_comap_eq` — the probability of a prescribed induced graph;
 * `SimpleGraph.iIndepFun_comap_binomialRandom` and `SimpleGraph.indepFun_comap_binomialRandom` —
   pullbacks reading pairwise disjoint sets of pairs are independent;
@@ -244,6 +245,16 @@ theorem binomialRandom_map_comap [Countable W] (f : V ↪ W) :
     ← Measure.map_map measurable_fromEdgeSet_setOf (by fun_prop),
     map_infinitePi_infinitePi_of_inj (Sym2.map.injective f.injective)]
   simp only [Sym2.isDiag_map f.injective]
+
+/-- **Windows.** The window of `G(ℕ, p)` spanned by the first `n` labels is `G(Fin n, p)`. -/
+@[simp]
+theorem binomialRandom_map_restrictFin (n : ℕ) :
+    G(ℕ, p).map (fun G => G.restrictFin n) = G(Fin n, p) := by
+  have h : (fun G : SimpleGraph ℕ => G.restrictFin n) = SimpleGraph.comap Fin.valEmbedding := by
+    funext G
+    ext
+    simp
+  rw [h, binomialRandom_map_comap]
 
 /-- **Prescribed induced graphs.** Along an injection `f : V ↪ W` from a finite type, `G(W, p)`
 induces a prescribed graph `H` on `V` with probability `p ^ e(H) * (1 - p) ^ (C(|V|, 2) - e(H))`,

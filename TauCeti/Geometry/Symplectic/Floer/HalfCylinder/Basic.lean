@@ -10,10 +10,13 @@ public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Geometry.Symplectic.Floer.Action
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Analysis.ODE.PeriodicOrbitLimit.Accumulation
+import TauCeti.Analysis.ODE.PeriodicOrbitLimit.Convergence
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Periodic orbits at the ends of finite-energy Floer half-cylinders
@@ -188,17 +191,10 @@ theorem setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction
     (hL : Tendsto (fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))) atTop (𝓝 L)) :
     ∫⁻ z in Ici b ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
-      ENNReal.ofReal (L - ω.hamiltonianAction H (fun t ↦ u (b, t))) := by
-  have hRsub (n : ℕ) : Icc b (b + n) ×ˢ Icc (0 : ℝ) 1 ⊆ Ioi a ×ˢ Icc 0 1 :=
-    Set.prod_mono (fun s h ↦ hb.trans_le h.1) le_rfl
-  have hRU (n : ℕ) : Icc b (b + n) ×ˢ Icc (0 : ℝ) 1 ⊆ Ioi a ×ˢ univ :=
-    (hRsub n).trans (Set.prod_mono le_rfl (subset_univ _))
-  -- Exhaust the half-cylinder by the rectangles `[b, b + n] × [0, 1]`, on which the energy is the
-  -- change of action.
-  exact setLIntegral_Ici_prod_eq_ofReal_of_tendsto (fun n ↦
-    ω.setLIntegral_floerEnergyDensity_eq_ofReal_hamiltonianAction_sub (fun z hz ↦ hJ z (hRsub n hz))
-      hH (isOpen_Ioi.prod isOpen_univ) hu (le_add_of_nonneg_right n.cast_nonneg) (hRU n)
-      (fun s h ↦ by simpa using hper s (hb.trans_le h.1) 0) fun z hz ↦ hfloer z (hRsub n hz)) hL
+      ENNReal.ofReal (L - ω.hamiltonianAction H (fun t ↦ u (b, t))) :=
+  ω.setLIntegral_floerEnergyDensity_Ici_eq_of_tendsto_hamiltonianAction_of_integral_eq hH hu
+    (fun _ _ hs₁ h ↦ ω.integral_symplecticForm_deriv_eq_of_eqOn h fun s hs ↦ by
+      simpa using hper s (hs₁.trans_le hs.1) 0) hJ hfloer hb hL
 
 /-- **The action along loops with vanishing defect.** Let `H` be a `C¹` Hamiltonian and let `u` be
 `C¹` on the half-cylinder `s > a`, with loops in a compact set `K`. If the loops at `s_i > a`
@@ -291,9 +287,8 @@ theorem exists_periodic_hasDerivAt_tendsto_hamiltonianAction_of_floer
     tames_of_mul_norm_sq_le hc (hJc z hz)
   have hmono := ω.monotoneOn_hamiltonianAction_of_floer isOpen_Ioi hH hu hper hJ hfloer
   set A : ℝ → ℝ := fun s ↦ ω.hamiltonianAction H (fun t ↦ u (s, t))
-  have hb : ∀ s, a < max s (a + 1) := fun s ↦ (lt_add_one a).trans_le (le_max_right _ _)
-  have hAmono : Monotone fun s ↦ A (max s (a + 1)) := fun s₁ s₂ h ↦
-    hmono (hb s₁) (hb s₂) (max_le_max h le_rfl)
+  have hAmono : Monotone fun s ↦ A (max s (a + 1)) :=
+    (hmono.mono (Ici_subset_Ioi.2 (lt_add_one a))).comp_sup_right
   have hAeq : (fun s ↦ A (max s (a + 1))) =ᶠ[atTop] A :=
     (eventually_ge_atTop (a + 1)).mono fun s hs ↦ by simp only [max_eq_left hs]
   refine (tendsto_congr' hAeq).1 ((tendsto_iff_tendsto_subseq_of_monotone hAmono hφ).2 ?_)

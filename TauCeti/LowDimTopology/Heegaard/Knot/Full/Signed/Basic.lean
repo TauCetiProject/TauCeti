@@ -245,7 +245,7 @@ theorem constantCoeff_signedFullCoefficient (hfin : (H.minusDomains χ x y).Fini
     finsum_mem_eq_finite_toFinset_sum _ hhat]
   refine Finset.sum_congr (Finset.ext fun D => ?_) fun _ _ => rfl
   simp only [Finset.mem_filter, Set.Finite.mem_toFinset, hatDomains_eq_setOf_mem_minusDomains,
-    Set.mem_ofPred_eq, Finsupp.coe_zero, Pi.zero_apply, Nat.cast_zero]
+    Set.mem_ofPred_eq, FunLike.coe_zero, Pi.zero_apply, Nat.cast_zero]
 
 end Coefficient
 

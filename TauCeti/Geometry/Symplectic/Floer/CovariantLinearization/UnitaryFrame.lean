@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
 public import TauCeti.Geometry.Symplectic.FrameTrivialization
+public import TauCeti.Geometry.Symplectic.QuasiPeriodicFrame
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
 
 /-!
@@ -50,6 +51,15 @@ theory of the linearized operator along Floer cylinders and pairs of pants in a 
 rests, the manifold counterpart of
 `TauCeti.SymplecticForm.isInvertible_floerSobolevOperator_of_isNondegenerateFixedPt_of_frame`.
 
+Such a periodic frame always exists when `P` preserves a symplectic form on `T_x M`: a smooth
+family `Ψ_t` carrying `Im ⟪·, ·⟫` to that form with `P ∘ Ψ_{t + 1} = Ψ_t` is
+`TauCeti.SymplecticForm.exists_contDiff_frame_comp_add_one` applied to `P`, constructed in
+`TauCeti.Geometry.Symplectic.QuasiPeriodicFrame` following the trivializations along periodic
+orbits of Salamon's Lecture 2 cited below. So the stationary cylinder operator at every such
+nondegenerate orbit is invertible with no frame hypothesis
+(`exists_frame_loop_isInvertible_jetOperator_stationaryJetCoeff_of_isNondegenerateFixedPt`, in
+the namespace `TauCeti.Floer`).
+
 ## Main results
 
 * `TauCeti.SmoothTwoForm.floerLinearization_mfderiv_timeDependentFlowOf_comp_apply`: the
@@ -60,6 +70,10 @@ rests, the manifold counterpart of
 * `TauCeti.Floer.exists_loop_isInvertible_jetOperator_stationaryJetCoeff_of_isNondegenerateFixedPt`:
   at a nondegenerate orbit and for a periodic frame, `S` is a loop on the circle and the
   stationary cylinder operator is invertible on `W^{1,p}` for every `2 ≤ p < ∞`.
+* `exists_frame_loop_isInvertible_jetOperator_stationaryJetCoeff_of_isNondegenerateFixedPt` (in
+  the namespace `TauCeti.Floer`): at a nondegenerate orbit whose return map preserves a symplectic
+  form on `T_x M`, a periodic frame exists, and in it the stationary cylinder operator is
+  invertible on `W^{1,p}` for every `2 ≤ p < ∞`.
 
 ## References
 
@@ -257,5 +271,45 @@ theorem exists_loop_isInvertible_jetOperator_stationaryJetCoeff_of_isNondegenera
     (fun _ _ _ ↦ by simp) hdet
   exact ⟨T, hT, fun p _ hp hpt ↦
     isInvertible_jetOperator_stationaryJetCoeff_comp_subtypeL hT₁ hTω hTdet hp hpt⟩
+
+/-- **The end operator of a nondegenerate orbit of a manifold is invertible in a periodic frame.**
+Let `X` be a `1`-periodic, jointly `C¹` time-dependent vector field with time-dependent flow `φ`,
+and `x` a nondegenerate fixed point of the return map `φ_{s₀, s₀ + 1}`, with the flow from
+`(s₀, x)` defined at time `s₀ + 1`. Let `σ` be a symplectic form on `T_x M` preserved by the
+derivative of the return map at `x`, as `ω_x` is for the Hamiltonian vector field of a symplectic
+form `ω`, and let `F` be a finite-dimensional complex inner product space of the real dimension
+of `M`. Then there is a smooth family `Ψ_t : F → T_x M` of invertible maps carrying `Im ⟪·, ·⟫`
+to `σ` for which the frame `dφ_{s₀, t}(x) ∘ Ψ_t` along the orbit is `1`-periodic, and in this
+frame the coefficient `S_t = -Ψ_t⁻¹ Ψ'_t` is a loop on the circle whose stationary cylinder
+operator `∂s + i (∂t - S_t)` is an isomorphism `W^{1,p}(ℝ × S¹, F) ≃ Lᵖ(ℝ × S¹, F)` for every
+`2 ≤ p < ∞`. -/
+theorem exists_frame_loop_isInvertible_jetOperator_stationaryJetCoeff_of_isNondegenerateFixedPt
+    {X : ℝ → (x : M) → TangentSpace I x} (hper : Periodic X 1)
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
+      (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
+    {s₀ : ℝ} {x : M} (h : ((s₀, s₀ + 1), x) ∈ timeDependentFlowDomain X)
+    (hnd : IsNondegenerateFixedPt I (timeDependentFlowOf X s₀ (s₀ + 1)) x)
+    (σ : SymplecticForm E) (hF : Module.finrank ℝ F = Module.finrank ℝ E)
+    (hP : ∀ u v, σ (mfderiv I I (timeDependentFlowOf X s₀ (s₀ + 1)) x u)
+      (mfderiv I I (timeDependentFlowOf X s₀ (s₀ + 1)) x v) = σ u v) :
+    ∃ Ψ : ℝ → F →L[ℝ] E, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) Ψ ∧ (∀ t, (Ψ t).IsInvertible) ∧
+      (∀ t v w, σ (Ψ t v) (Ψ t w) = (inner ℂ v w).im) ∧
+      (∀ t v, mfderiv I I (timeDependentFlowOf X s₀ (t + 1)) x (Ψ (t + 1) v) =
+        mfderiv I I (timeDependentFlowOf X s₀ t) x (Ψ t v)) ∧
+      ∃ T : C(AddCircle (1 : ℝ), F →L[ℝ] F), (fun t : ℝ ↦ T t) = trivializedCoeff Ψ (fun _ ↦ 0) ∧
+        ∀ (p : ℝ≥0∞) [Fact (1 ≤ p)], 2 ≤ p → p ≠ ∞ →
+          ((jetOperator p stripMeasure (stationaryJetCoeff
+            (fun _ ↦ AlmostComplexStructure.ofComplexModule F) fun t : ℝ ↦ T t)).comp
+              (W1p F p).subtypeL).IsInvertible := by
+  obtain ⟨Ψ, hΨ, hΨi, hΨσ, hΨP⟩ := σ.exists_contDiff_frame_comp_add_one hF
+    (mfderiv I I (timeDependentFlowOf X s₀ (s₀ + 1)) x : E →L[ℝ] E) hP
+  -- `P ∘ Ψ_{t + 1} = Ψ_t` and `dφ_{s₀, t + 1}(x) = dφ_{s₀, t}(x) ∘ P` make the frame periodic.
+  have hΨp (t : ℝ) (v : F) : mfderiv I I (timeDependentFlowOf X s₀ (t + 1)) x (Ψ (t + 1) v) =
+      mfderiv I I (timeDependentFlowOf X s₀ t) x (Ψ t v) :=
+    (mfderiv_timeDependentFlowOf_add_period_apply_of_isFixedPt hX hper h hnd.isFixedPt
+      (Ψ (t + 1) v) t).trans (congrArg _ (DFunLike.congr_fun (hΨP t) v))
+  exact ⟨Ψ, hΨ, hΨi, hΨσ, hΨp,
+    exists_loop_isInvertible_jetOperator_stationaryJetCoeff_of_isNondegenerateFixedPt hper hX h hnd
+      σ (hΨ.of_le (by norm_num)) hΨi hΨσ hΨp⟩
 
 end TauCeti.Floer

@@ -36,15 +36,21 @@ to `p_0, …, p_n` (DLMF 18.2.12_5). Both follow from
 
 * `TauCeti.OrthogonalPolynomials.cdKernel μ p n x y`: the Christoffel–Darboux kernel
   `K_n(x, y)`.
+* `kernelPolynomial μ p y n`: the kernel polynomial `K_n(·, y)`.
 
 ## Main results
 
 * `cdKernel_C_mul`: the kernel does not depend on the standardization.
 * `sub_mul_cdKernel`, `cdKernel_eq`: the Christoffel–Darboux identity.
+* `kernelPolynomial_mul_sub`: the Christoffel–Darboux identity for polynomials, DLMF 18.2.17.
 * `cdKernel_self`: the confluent form.
-* `cdKernel_self_pos`, `IsOrthogonal.eval_derivative_mul_eval_sub_pos`: `K_n(x, x) > 0`, and
-  `p'_{n+1} p_n - p'_n p_{n+1} > 0` when `k_n / k_{n+1} > 0`.
+* `cdKernel_self_pos`, `IsOrthogonalityMeasure.cdKernel_self_pos`,
+  `IsOrthogonal.eval_derivative_mul_eval_sub_pos`: `K_n(x, x) > 0` for a nonzero finite measure
+  and for an orthogonality measure, and `p'_{n+1} p_n - p'_n p_{n+1} > 0` when
+  `k_n / k_{n+1} > 0`.
 * `integral_mul_cdKernel`: the integral of a function against the kernel.
+* `integral_mul_cdKernel_of_natDegree_le_of_lt_encard`: for a measure with finite moments, the
+  kernel reproduces polynomials of degree at most `n` and less than the support cardinality.
 * `integral_mul_cdKernel_of_natDegree_le`: the kernel reproduces polynomials of degree at most
   `n`.
 * `integral_mul_cdKernel_of_orthogonal`: the kernel annihilates the square-integrable functions
@@ -180,16 +186,48 @@ theorem sum_eval_div_normSq_mul_eval (μ : Measure ℝ) (p : ℕ → ℝ[X]) (n 
   rw [cdKernel_def]
   exact sum_congr rfl fun ℓ _ ↦ by ring
 
+/-- The *kernel polynomial* `q_n = ∑_{ℓ ≤ n} (p_ℓ(y) / h_ℓ) p_ℓ` at `y` of a sequence of polynomials
+`p` and a measure `μ`, where `h_ℓ = ⟨p_ℓ, p_ℓ⟩` (DLMF 18.2.14). A member with `h_ℓ = 0` contributes
+the junk value `0`. -/
+noncomputable def kernelPolynomial (μ : Measure ℝ) (p : ℕ → ℝ[X]) (y : ℝ) (n : ℕ) : ℝ[X] :=
+  ∑ ℓ ∈ range (n + 1), C ((p ℓ).eval y / normSq μ p ℓ) * p ℓ
+
+/-- The kernel polynomial is the sum of the `(p_ℓ(y) / h_ℓ) p_ℓ` over `ℓ ≤ n`. -/
+theorem kernelPolynomial_def (μ : Measure ℝ) (p : ℕ → ℝ[X]) (y : ℝ) (n : ℕ) :
+    kernelPolynomial μ p y n = ∑ ℓ ∈ range (n + 1), C ((p ℓ).eval y / normSq μ p ℓ) * p ℓ :=
+  (rfl)
+
+/-- The kernel polynomial at `y` takes the value `K_n(x, y)` at `x`. -/
+@[simp]
+theorem eval_kernelPolynomial (μ : Measure ℝ) (p : ℕ → ℝ[X]) (y : ℝ) (n : ℕ) (x : ℝ) :
+    (kernelPolynomial μ p y n).eval x = cdKernel μ p n x y := by
+  simp only [kernelPolynomial_def, eval_finsetSum, eval_mul, eval_C, sum_eval_div_normSq_mul_eval]
+
 /-- The Christoffel–Darboux identity as an identity of polynomials in the first variable. -/
-theorem X_sub_C_mul_sum_C_eval_div_normSq_mul_eq (hμ : IsOrthogonalityMeasure μ)
+private theorem X_sub_C_mul_kernelPolynomial (hμ : IsOrthogonalityMeasure μ)
     (hp : IsOrthogonal μ p)
     (n : ℕ) (y : ℝ) :
-    (X - C y) * ∑ ℓ ∈ range (n + 1), C ((p ℓ).eval y / normSq μ p ℓ) * p ℓ =
+    (X - C y) * kernelPolynomial μ p y n =
       C ((p n).leadingCoeff / (normSq μ p n * (p (n + 1)).leadingCoeff)) *
         (p (n + 1) * C ((p n).eval y) - p n * C ((p (n + 1)).eval y)) := by
   refine Polynomial.funext fun t ↦ ?_
-  simp only [eval_mul, eval_sub, eval_X, eval_C, eval_finsetSum, sum_eval_div_normSq_mul_eval]
+  simp only [eval_mul, eval_sub, eval_X, eval_C, eval_kernelPolynomial]
   exact sub_mul_cdKernel hμ hp n t y
+
+/-- **The Christoffel–Darboux identity for polynomials** (DLMF 18.2.17): for every real `y`,
+`p_n(y) p_{n+1} - p_{n+1}(y) p_n = (h_n k_{n+1} / k_n) (X - y) q_n`, where `q_n` is the kernel
+polynomial at `y`. -/
+theorem kernelPolynomial_mul_sub (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p) (y : ℝ)
+    (n : ℕ) :
+    C ((p n).eval y) * p (n + 1) - C ((p (n + 1)).eval y) * p n =
+      C (normSq μ p n * (p (n + 1)).leadingCoeff / (p n).leadingCoeff) * (X - C y) *
+        kernelPolynomial μ p y n := by
+  have hn := leadingCoeff_ne_zero.2 (hp.ne_zero n)
+  have hn' := leadingCoeff_ne_zero.2 (hp.ne_zero (n + 1))
+  have hh := (hμ.normSq_pos (hp.ne_zero n)).ne'
+  rw [mul_assoc, X_sub_C_mul_kernelPolynomial hμ hp, ← mul_assoc,
+    ← C_mul, div_mul_div_cancel₀ hn, div_self (mul_ne_zero hh hn'), C_1, one_mul]
+  ring
 
 /-- **The confluent Christoffel–Darboux identity** (DLMF 18.2.13; Chihara, Ch. I, Theorem 4.6;
 Andrews–Askey–Roy, Theorem 5.2.5). For an orthogonal system `p` of an orthogonality measure `μ`,
@@ -200,10 +238,10 @@ theorem cdKernel_self (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p)
         (derivative (p n)).eval x * (p (n + 1)).eval x) := by
   -- differentiate the polynomial identity and evaluate at `x`
   have hd := congrArg (fun q : ℝ[X] ↦ (derivative q).eval x)
-    (X_sub_C_mul_sum_C_eval_div_normSq_mul_eq hμ hp n x)
+    (X_sub_C_mul_kernelPolynomial hμ hp n x)
   simp only [derivative_mul, derivative_sub, derivative_X, derivative_C, sub_zero, eval_add,
     eval_mul, eval_sub, eval_X, eval_C, sub_self, zero_mul, add_zero,
-    one_mul, mul_zero, zero_add, eval_finsetSum, sum_eval_div_normSq_mul_eval] at hd
+    one_mul, mul_zero, zero_add, eval_kernelPolynomial] at hd
   exact hd
 
 /-- For an orthogonal system of a nonzero finite measure, `K_n(x, x) > 0`: the term `ℓ = 0` is
@@ -223,6 +261,13 @@ theorem cdKernel_self_pos [IsFiniteMeasure μ] (hμ : μ ≠ 0) (hp : IsOrthogon
   simp only [eval_C, integral_const, smul_eq_mul]
   exact mul_pos measureReal_univ_pos (mul_self_pos.2 (by rwa [hC, eval_C] at h0))
 
+/-- `K_n(y, y) > 0` for an orthogonal system of an orthogonality measure. -/
+theorem IsOrthogonalityMeasure.cdKernel_self_pos (hμ : IsOrthogonalityMeasure μ)
+    (hp : IsOrthogonal μ p) (n : ℕ) (y : ℝ) : 0 < cdKernel μ p n y y := by
+  have := hμ.isFiniteMeasure
+  refine OrthogonalPolynomials.cdKernel_self_pos (fun h ↦ hμ.support_infinite ?_) hp n y
+  simp [h]
+
 /-- **Positivity of the Christoffel–Darboux bracket** (Andrews–Askey–Roy, Corollary 5.2.6). For
 an orthogonal system `p` of an orthogonality measure with `k_n / k_{n+1} > 0`,
 `p'_{n+1}(x) p_n(x) - p'_n(x) p_{n+1}(x) > 0` for every real `x`. -/
@@ -231,11 +276,7 @@ theorem IsOrthogonal.eval_derivative_mul_eval_sub_pos (hp : IsOrthogonal μ p)
     (hk : 0 < (p n).leadingCoeff / (p (n + 1)).leadingCoeff) (x : ℝ) :
     0 < (derivative (p (n + 1))).eval x * (p n).eval x -
       (derivative (p n)).eval x * (p (n + 1)).eval x := by
-  let := hμ.isFiniteMeasure
-  have hne : μ ≠ 0 := by
-    intro h
-    simpa [h] using hμ.support_infinite
-  have hpos := cdKernel_self_pos hne hp n x
+  have hpos := hμ.cdKernel_self_pos hp n x
   rw [cdKernel_self hμ hp, mul_comm (normSq μ p n), ← div_div] at hpos
   exact (pos_iff_pos_of_mul_pos hpos).1 (div_pos hk (hμ.normSq_pos (hp.ne_zero n)))
 
@@ -259,23 +300,34 @@ theorem integral_mul_cdKernel {n : ℕ} {f : ℝ → ℝ}
       exact integrable_zero _ _ _
     · exact (hf ℓ (mem_range_succ_iff.1 hℓ) h0).const_mul _
 
-/-- **The reproducing property** (DLMF 18.2.12_5; Andrews–Askey–Roy, Lemma 5.6.2). For an
-orthogonal system `p` of an orthogonality measure `μ` and a polynomial `q` of degree at most
-`n`, `∫ q(y) K_n(x, y) dμ(y) = q(x)`. -/
-theorem integral_mul_cdKernel_of_natDegree_le (hμ : IsOrthogonalityMeasure μ)
-    (hp : IsOrthogonal μ p) {n : ℕ} {q : ℝ[X]} (hq : q.natDegree ≤ n) (x : ℝ) :
+/-- **Reproducing property of the kernel (finite support).** For a measure `μ` with finite
+moments and an orthogonal system `p`, the kernel `K_n` reproduces every polynomial `q` of degree at
+most `n` and strictly less than the cardinality of the support of `μ`:
+`∫ q(y) K_n(x, y) dμ(y) = q(x)`. -/
+theorem integral_mul_cdKernel_of_natDegree_le_of_lt_encard
+    (hint : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) μ) (hp : IsOrthogonal μ p) {n : ℕ}
+    {q : ℝ[X]} (hq : q.natDegree ≤ n) (hcard : (q.natDegree : ℕ∞) < μ.support.encard) (x : ℝ) :
     ∫ y, q.eval y * cdKernel μ p n x y ∂μ = q.eval x := by
   -- the members `p ℓ` with `deg q < ℓ ≤ n` are orthogonal to `q`
   have hsub : ∑ ℓ ∈ range (q.natDegree + 1), pairing μ q (p ℓ) / normSq μ p ℓ * (p ℓ).eval x =
       ∑ ℓ ∈ range (n + 1), pairing μ q (p ℓ) / normSq μ p ℓ * (p ℓ).eval x :=
     sum_subset (range_subset_range.2 (Nat.succ_le_succ hq)) fun ℓ _ hℓ ↦ by
-      rw [pairing_comm, hp.pairing_eq_zero_of_natDegree_lt hμ.integrable_pow
+      rw [pairing_comm, hp.pairing_eq_zero_of_natDegree_lt hint
         (Nat.lt_of_succ_le (not_lt.1 (mem_range.not.1 hℓ))), zero_div, zero_mul]
-  rw [integral_mul_cdKernel (fun ℓ _ _ ↦ hμ.integrable_eval_mul_eval q (p ℓ))]
+  rw [integral_mul_cdKernel (fun ℓ _ _ ↦ integrable_eval_mul_eval hint q (p ℓ))]
   simp only [← pairing_def]
   rw [← hsub]
-  conv_rhs => rw [eq_sum_pairing hμ hp q]
+  conv_rhs => rw [eq_sum_pairing_of_natDegree_lt hint hp hcard]
   simp only [eval_finsetSum, eval_mul, eval_C]
+
+/-- **The reproducing property** (DLMF 18.2.12_5; Andrews–Askey–Roy, Lemma 5.6.2). For an
+orthogonal system `p` of an orthogonality measure `μ` and a polynomial `q` of degree at most
+`n`, `∫ q(y) K_n(x, y) dμ(y) = q(x)`. -/
+theorem integral_mul_cdKernel_of_natDegree_le (hμ : IsOrthogonalityMeasure μ)
+    (hp : IsOrthogonal μ p) {n : ℕ} {q : ℝ[X]} (hq : q.natDegree ≤ n) (x : ℝ) :
+    ∫ y, q.eval y * cdKernel μ p n x y ∂μ = q.eval x :=
+  integral_mul_cdKernel_of_natDegree_le_of_lt_encard hμ.integrable_pow hp hq
+    (by simp [hμ.encard_support]) x
 
 /-- **The kernel annihilates the orthogonal complement** (DLMF 18.2.12_5). For a
 square-integrable `f` with `∫ f p_ℓ dμ = 0` for every `ℓ ≤ n`,
