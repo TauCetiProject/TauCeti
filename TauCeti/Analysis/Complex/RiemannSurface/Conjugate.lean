@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.ConjugationHomeomorph
+public import TauCeti.Analysis.Complex.Basic
 public import TauCeti.Analysis.Normed.Module.Conjugate
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.Complex.Analytic
@@ -82,20 +82,22 @@ def conjugateChart (e : OpenPartialHomeomorph X ℂ) : OpenPartialHomeomorph (Co
 
 @[simp] theorem conjugateChart_target (e : OpenPartialHomeomorph X ℂ) :
     e.conjugateChart.target = conj ⁻¹' e.target := by
+  ext z
   simp only [conjugateChart, Homeomorph.transOpenPartialHomeomorph_target,
-    transHomeomorph_target, Complex.coe_conjCLE_toHomeomorph_symm]
+    transHomeomorph_target, mem_preimage, ContinuousLinearEquiv.coe_symm_toHomeomorph,
+    Complex.conjCLE_symm, Complex.conjCLE_apply]
 
 @[simp] theorem conjugateChart_apply (e : OpenPartialHomeomorph X ℂ) (x : Conjugate X) :
     e.conjugateChart x = conj (e (ofConj x)) := by
   simp only [conjugateChart, Homeomorph.transOpenPartialHomeomorph_apply,
     transHomeomorph_apply, Function.comp_apply, coe_toConjHomeomorph_symm,
-    Complex.coe_conjCLE_toHomeomorph]
+    ContinuousLinearEquiv.coe_toHomeomorph, Complex.conjCLE_apply]
 
 @[simp] theorem conjugateChart_symm_apply (e : OpenPartialHomeomorph X ℂ) (z : ℂ) :
     e.conjugateChart.symm z = toConj (e.symm (conj z)) := by
   simp only [conjugateChart, Homeomorph.transOpenPartialHomeomorph_symm_apply,
     transHomeomorph_symm_apply, Homeomorph.symm_symm, Function.comp_apply, coe_toConjHomeomorph,
-    Complex.coe_conjCLE_toHomeomorph_symm]
+    ContinuousLinearEquiv.coe_symm_toHomeomorph, Complex.conjCLE_symm, Complex.conjCLE_apply]
 
 /-- A conjugated chart determines its original chart. -/
 theorem conjugateChart_injective : Function.Injective (conjugateChart (X := X)) := by
@@ -168,12 +170,13 @@ instance [IsManifold 𝓘(ℂ) 1 X] : IsManifold 𝓘(ℂ) ω (Conjugate X) := b
   apply DifferentiableOn.contDiffOn _ (open_source _)
   rw [e.conjugateChart_symm_trans e']
   intro z hz
-  simp only [Homeomorph.transOpenPartialHomeomorph_source, transHomeomorph_source,
-    Complex.coe_conjCLE_toHomeomorph_symm, mem_preimage] at hz
+  simp only [Homeomorph.transOpenPartialHomeomorph_source, transHomeomorph_source, mem_preimage,
+    ContinuousLinearEquiv.coe_symm_toHomeomorph, Complex.conjCLE_symm, Complex.conjCLE_apply] at hz
   apply DifferentiableAt.differentiableWithinAt
+  have hconj : (⇑Complex.conjCLE : ℂ → ℂ) = conj := funext Complex.conjCLE_apply
   rw [Homeomorph.transOpenPartialHomeomorph_apply, transHomeomorph_apply,
-    Complex.coe_conjCLE_toHomeomorph, Complex.coe_conjCLE_toHomeomorph_symm, Function.comp_assoc,
-    differentiableAt_conj_conj_iff]
+    ContinuousLinearEquiv.coe_toHomeomorph, ContinuousLinearEquiv.coe_symm_toHomeomorph,
+    Complex.conjCLE_symm, hconj, Function.comp_assoc, differentiableAt_conj_conj_iff]
   exact (contDiffAt_of_mem_contDiffGroupoid
     ((contDiffGroupoid 1 𝓘(ℂ)).compatible he he') hz).differentiableAt one_ne_zero
 
