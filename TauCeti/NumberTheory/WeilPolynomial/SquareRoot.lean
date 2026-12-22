@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
 public import TauCeti.NumberTheory.WeilPolynomial.Symmetric
 import TauCeti.Algebra.BigOperators.Multiset.DivStable
+import TauCeti.Algebra.Polynomial.Map.Multiplicity
 import TauCeti.Analysis.Complex.Polynomial.Conjugation
 import TauCeti.NumberTheory.WeilPolynomial.Reciprocal
 import Mathlib.FieldTheory.KummerPolynomial
@@ -82,9 +83,10 @@ private theorem prod_aroots_eq_and_even_of_aroots_map_div (hP0 : P.coeff 0 ≠ 0
     rwa [← coeff_zero_eq_aeval_zero', algebraMap_int_eq, eq_intCast, Int.cast_eq_zero] at h'
   have hprod := Multiset.prod_eq_neg_one_pow_count_mul_pow_card_of_map_div_eq hss hP h0
   have hpar := Multiset.even_card_sub_count_sub_count_of_map_div_eq two_ne_zero hss hP h0
-  rw [← Complex.ofReal_neg, count_aroots_ofReal, IsAlgClosed.card_aroots_eq_natDegree] at hprod
-  rw [← Complex.ofReal_neg, count_aroots_ofReal, count_aroots_ofReal,
-    IsAlgClosed.card_aroots_eq_natDegree] at hpar
+  rw [← Complex.ofReal_neg, ← Complex.coe_algebraMap, count_aroots_algebraMap,
+    IsAlgClosed.card_aroots_eq_natDegree] at hprod
+  rw [← Complex.ofReal_neg, ← Complex.coe_algebraMap, count_aroots_algebraMap,
+    count_aroots_algebraMap, IsAlgClosed.card_aroots_eq_natDegree] at hpar
   exact ⟨hprod, hpar⟩
 
 /-- **The constant term of a polynomial whose roots are stable under `α ↦ q / α`.** Let `P ∈ ℤ[X]`
@@ -259,9 +261,7 @@ theorem isWeilPolynomial_and_irreducible_and_exists_aeval_eq_zero_iff :
       refine Or.inl ⟨-P.coeff 0, ?_, hP1⟩
       have hxm : x = ((-P.coeff 0 : ℤ) : ℝ) := by
         rw [hP1] at hx
-        simp at hx
-        push_cast
-        linarith
+        simpa [eq_neg_iff_add_eq_zero] using hx
       have h := hx2
       rw [hxm] at h
       exact_mod_cast h

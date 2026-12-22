@@ -29,8 +29,7 @@ then the roots of `P` that `φ` sends to the unit circle are closed under invers
 (`Polynomial.IsRoot.inv_of_norm_eq_one`), since `φ` sends the inverse to the complex conjugate.
 
 In the other direction, a polynomial over a ring `R` that maps compatibly to `ℝ` and `ℂ` takes at a
-real argument the same value in `ℂ` as in `ℝ` (`Polynomial.ofReal_aeval`), and a real number is a
-root of the same multiplicity in `ℂ` as in `ℝ` (`Polynomial.count_aroots_ofReal`).
+real argument the same value in `ℂ` as in `ℝ` (`Polynomial.ofReal_aeval`).
 -/
 
 public section
@@ -147,13 +146,5 @@ that argument in `ℂ`. -/
 theorem ofReal_aeval {R : Type*} [CommSemiring R] [Algebra R ℝ] [Algebra R ℂ]
     [IsScalarTower R ℝ ℂ] (p : R[X]) (x : ℝ) : ((aeval x p : ℝ) : ℂ) = aeval (x : ℂ) p := by
   rw [← Complex.coe_algebraMap, aeval_algebraMap_apply]
-
-/-- A real number is a complex root of a polynomial over a ring `R` that maps compatibly to `ℝ` and
-`ℂ` with the same multiplicity as it is a real root. -/
-theorem count_aroots_ofReal {R : Type*} [CommRing R] [Algebra R ℝ] [Algebra R ℂ]
-    [IsScalarTower R ℝ ℂ] (P : R[X]) (x : ℝ) :
-    (P.aroots ℂ).count (x : ℂ) = (P.aroots ℝ).count x := by
-  rw [aroots_def, aroots_def, count_roots, count_roots, IsScalarTower.algebraMap_eq R ℝ ℂ,
-    ← map_map, ← Complex.coe_algebraMap, ← eq_rootMultiplicity_map (algebraMap ℝ ℂ).injective]
 
 end Polynomial
