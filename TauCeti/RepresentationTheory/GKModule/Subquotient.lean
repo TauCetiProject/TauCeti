@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.GKModule.Basic
 public import Mathlib.RepresentationTheory.Semisimple
 import TauCeti.Algebra.Lie.Basic
-import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Noetherian.Basic
 import TauCeti.RepresentationTheory.Admissible.Quotient
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
@@ -30,8 +29,6 @@ The action of a compact Lie group `K` on a compatible module is semisimple
 
 ## Main statements
 
-* `LieSubmodule.exists_finset_lieSpan_eq_of_finiteDimensional`: a Lie submodule of a finitely
-  generated module over a finite-dimensional Lie algebra over a field is finitely generated.
 * `TauCeti.GKModule.hasFiniteMultiplicities_quotient`: a quotient of an admissible module with
   semisimple `K`-action is admissible.
 * `TauCeti.GKModule.IsHarishChandraModule.submodule`,
@@ -46,23 +43,6 @@ The action of a compact Lie group `K` on a compatible module is semisimple
 -/
 
 public section
-
-open TauCeti.UniversalEnvelopingAlgebra
-
-/-- **A Lie submodule of a finitely generated module over a finite-dimensional Lie algebra is
-finitely generated**, because the enveloping algebra is Noetherian. -/
-theorem LieSubmodule.exists_finset_lieSpan_eq_of_finiteDimensional {k 𝔤 V : Type*} [Field k]
-    [LieRing 𝔤] [LieAlgebra k 𝔤] [FiniteDimensional k 𝔤] [AddCommGroup V] [Module k V]
-    [LieRingModule 𝔤 V] [LieModule k 𝔤 V] {s : Finset V}
-    (hs : lieSpan k 𝔤 (s : Set V) = ⊤) (N : LieSubmodule k 𝔤 V) :
-    ∃ t : Finset V, lieSpan k 𝔤 (t : Set V) = N := by
-  let := asModule k 𝔤 V
-  have := isScalarTower_asModule k 𝔤 V
-  have hc := asModule_ι_smul k 𝔤 V
-  have : Module.Finite (UniversalEnvelopingAlgebra k 𝔤) V :=
-    ⟨⟨s, by rw [← lieSubmoduleOrderIso_lieSpan hc, hs, map_top]⟩⟩
-  obtain ⟨t, ht⟩ := IsNoetherian.noetherian (lieSubmoduleOrderIso hc N)
-  exact ⟨t, (lieSubmoduleOrderIso hc).injective ((lieSubmoduleOrderIso_lieSpan hc _).trans ht)⟩
 
 namespace TauCeti.GKModule
 
@@ -95,23 +75,11 @@ namespace IsHarishChandraModule
 finite-dimensional `𝔤`. -/
 theorem submodule [FiniteDimensional k 𝔤] (hM : M.IsHarishChandraModule) (N : GKSubmodule M) :
     (M.submodule N).IsHarishChandraModule := by
-  classical
   obtain ⟨s, hs⟩ := hM.exists_lieSpan_eq_top
-  obtain ⟨t, ht⟩ := LieSubmodule.exists_finset_lieSpan_eq_of_finiteDimensional hs N.toLieSubmodule
-  refine (isHarishChandraModule_iff _).2
+  exact (isHarishChandraModule_iff _).2
     ⟨hasFiniteMultiplicities_submodule hM.hasFiniteMultiplicities N,
-    t.subtype (· ∈ N.toLieSubmodule), eq_top_iff.2 fun x _ ↦ ?_⟩
-  have himage : N.toLieSubmodule.incl ''
-      (t.subtype (· ∈ N.toLieSubmodule) : Set N.toLieSubmodule) = (t : Set V) := by
-    ext v
-    have hv (h : v ∈ t) : v ∈ N.toLieSubmodule := ht.le (LieSubmodule.subset_lieSpan h)
-    simpa using hv
-  have hx : (x : V) ∈ (LieSubmodule.lieSpan k 𝔤
-      (t.subtype (· ∈ N.toLieSubmodule) : Set N.toLieSubmodule)).map N.toLieSubmodule.incl := by
-    rw [LieSubmodule.map_lieSpan, himage, ht]
-    exact x.property
-  obtain ⟨y, hy, hyx⟩ := (LieSubmodule.mem_map _).1 hx
-  rwa [Subtype.ext hyx] at hy
+    N.toLieSubmodule.incl.exists_finset_lieSpan_eq_top_of_injective
+      N.toLieSubmodule.injective_incl ⟨s, hs⟩⟩
 
 /-- The quotient of a Harish-Chandra module with semisimple `K`-action by a `(𝔤, K)`-submodule is a
 Harish-Chandra module. -/

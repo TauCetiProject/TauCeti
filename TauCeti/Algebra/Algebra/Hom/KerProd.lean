@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Spectrum.Prime.Basic
+import TauCeti.RingTheory.Spectrum.Prime.Point
 
 /-!
 # Ideals of finite codimension and products of kernels of characters
@@ -32,25 +33,15 @@ theorem Ideal.exists_multiset_prod_ker_le_of_finiteDimensional {k A : Type*} [Fi
     ∃ s : Multiset (A →ₐ[k] k),
       (s.map fun χ : A →ₐ[k] k ↦ RingHom.ker (χ : A →+* k)).prod ≤ I := by
   have : IsNoetherianRing (A ⧸ I) := isNoetherian_of_tower k inferInstance
-  -- Every prime ideal `p` of `A / I` is the kernel of a character, `A / I / p` being a
-  -- finite-dimensional domain over `k`.
-  have key (p : PrimeSpectrum (A ⧸ I)) : ∃ χ : (A ⧸ I) →ₐ[k] k,
-      RingHom.ker (χ : (A ⧸ I) →+* k) = p.asIdeal := by
-    have : FiniteDimensional k ((A ⧸ I) ⧸ p.asIdeal) :=
-      Module.Finite.of_surjective (Ideal.Quotient.mkₐ k p.asIdeal).toLinearMap
-        (Ideal.Quotient.mkₐ_surjective k p.asIdeal)
-    let e := AlgEquiv.ofBijective (Algebra.ofId k ((A ⧸ I) ⧸ p.asIdeal))
-      IsAlgClosed.algebraMap_bijective_of_isIntegral
-    refine ⟨(e.symm : _ →ₐ[k] k).comp (Ideal.Quotient.mkₐ k p.asIdeal), ?_⟩
-    ext a
-    simp [RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem]
-  choose χ hχ using key
   obtain ⟨s, hs⟩ := PrimeSpectrum.exists_primeSpectrum_prod_le (A ⧸ I) ⊥
-  let ψ (p : PrimeSpectrum (A ⧸ I)) : A →ₐ[k] k := (χ p).comp (Ideal.Quotient.mkₐ k I)
+  -- Every prime ideal `p` of `A / I` is the kernel of a character.
+  let e := TauCeti.algHomEquivPrimeSpectrumOfIsIntegral k (A ⧸ I) k
+  let ψ (p : PrimeSpectrum (A ⧸ I)) : A →ₐ[k] k := (e.symm p).comp (Ideal.Quotient.mkₐ k I)
   have hψ (p) : (RingHom.ker (ψ p : A →+* k)).map (Ideal.Quotient.mk I) = p.asIdeal := by
     have : RingHom.ker (ψ p : A →+* k) = p.asIdeal.comap (Ideal.Quotient.mk I) := by
       ext a
-      rw [Ideal.mem_comap, ← hχ p]
+      rw [Ideal.mem_comap, ← congrArg PrimeSpectrum.asIdeal (e.apply_symm_apply p),
+        TauCeti.algHomEquivPrimeSpectrumOfIsIntegral_apply_asIdeal]
       simp [ψ, RingHom.mem_ker]
     rw [this, Ideal.map_comap_of_surjective _ Ideal.Quotient.mk_surjective]
   refine ⟨s.map ψ, ?_⟩
