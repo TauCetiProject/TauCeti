@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Module.GradedModule.Internal
 
+import Mathlib.LinearAlgebra.Prod
+
 /-!
 # Uniqueness of simple highest-weight modules with given commutation relations
 
@@ -20,9 +22,9 @@ under the operators, and that a nonzero vector of degree `λ` is killed by the `
 the `αᵢ` are linearly independent, then `M` with its operators is determined up to isomorphism by
 `λ` and the coefficients.
 
-No relation among the `Fᵢ^(n)`, or among the `Eᵢ^(n)`, is needed. The isomorphism is the subspace of
-`M × M'` spanned by the pairs of vectors obtained from the two highest-weight vectors by the same
-word in the `Fᵢ^(n)`.
+No relation among the `Fᵢ^(n)`, or among the `Eᵢ^(n)`, is needed. The graph of the isomorphism is
+the subspace of `M × M'` spanned by the pairs of vectors obtained from the two highest-weight
+vectors by the same word in the `Fᵢ^(n)`.
 
 ## Main definitions
 
@@ -281,33 +283,26 @@ theorem existsUnique_linearEquiv (hα : LinearIndependent ℤ α)
     ∃! e : M ≃ₗ[k] M', e m = m' ∧ (∀ i n x, e (E i n x) = E' i n (e x)) ∧
       (∀ i n x, e (F i n x) = F' i n (e x)) ∧ ∀ μ x, x ∈ G.piece μ ↔ e x ∈ G'.piece μ := by
   let P := pairSpan F F' m m'
-  have h1 : Function.Bijective (LinearMap.fst k M M' ∘ₗ P.subtype) := by
-    refine ⟨(injective_iff_map_eq_zero _).2 ?_, fun x => ?_⟩
+  have h1 : Function.Bijective (Prod.fst ∘ P.subtype) := by
+    refine ⟨(injective_iff_map_eq_zero (LinearMap.fst k M M' ∘ₗ P.subtype)).2 ?_, fun x => ?_⟩
     · rintro ⟨⟨x, y⟩, hz⟩ (rfl : x = 0)
       exact Subtype.ext (Prod.ext rfl (eq_zero_of_mk_zero_mem_pairSpan hα h h' hz))
     · obtain ⟨y, hy⟩ := exists_mk_mem_pairSpan h h' x
       exact ⟨⟨_, hy⟩, rfl⟩
-  have h2 : Function.Bijective (LinearMap.snd k M M' ∘ₗ P.subtype) := by
-    refine ⟨(injective_iff_map_eq_zero _).2 ?_, fun y => ?_⟩
+  have h2 : Function.Bijective (Prod.snd ∘ P.subtype) := by
+    refine ⟨(injective_iff_map_eq_zero (LinearMap.snd k M M' ∘ₗ P.subtype)).2 ?_, fun y => ?_⟩
     · rintro ⟨⟨x, y⟩, hz⟩ (rfl : y = 0)
       exact Subtype.ext
         (Prod.ext (eq_zero_of_mk_zero_mem_pairSpan hα h' h (swap_mem_pairSpan hz)) rfl)
     · obtain ⟨x, hx⟩ := exists_mk_mem_pairSpan h' h y
       exact ⟨⟨_, swap_mem_pairSpan hx⟩, rfl⟩
-  let e₁ := LinearEquiv.ofBijective _ h1
-  let e₂ := LinearEquiv.ofBijective _ h2
-  let e := e₁.symm.trans e₂
+  obtain ⟨e, he⟩ := Submodule.exists_equiv_eq_graph h1 h2
   have heP (x : M) : (x, e x) ∈ P := by
-    have h3 : ((e₁.symm x : P) : M × M').1 = x := e₁.apply_symm_apply x
-    have h4 : ((e₁.symm x : P) : M × M').2 = e x := rfl
-    rw [← h4]
-    nth_rw 1 [← h3]
-    exact (e₁.symm x).property
+    rw [he]
+    exact (LinearMap.mem_graph_iff _ _).2 rfl
   have heq {x : M} {y : M'} (hz : (x, y) ∈ P) : e x = y := by
-    have h3 : e₁.symm x = ⟨(x, y), hz⟩ := e₁.symm_apply_eq.2 rfl
-    change e₂ (e₁.symm x) = y
-    rw [h3]
-    rfl
+    rw [he] at hz
+    exact ((LinearMap.mem_graph_iff _ _).1 hz).symm
   have hdec (μ : Q) (x : M) : e (decompose G.piece x μ) = decompose G'.piece (e x) μ :=
     heq (pairSpan_decompose h h' μ (heP x))
   refine ⟨e, ⟨heq (Submodule.subset_span ⟨[], rfl⟩), fun i n x => heq (pairSpan_e h h' i n (heP x)),
