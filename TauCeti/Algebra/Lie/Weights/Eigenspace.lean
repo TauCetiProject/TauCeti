@@ -147,9 +147,7 @@ theorem finrank_weightFiltration_eq_finsum_adjointProfile
     (ha : ∀ i : b.support, (i : Weight K H L) h = (a i : K)) (i : ℤ) :
     finrank K (TauCeti.weightFiltration K (h : L) L i) =
       ∑ᶠ j ∈ Set.Iic i, b.adjointProfile a j := by
-  have had : toEnd K L L (h : L) = ad K L (h : L) := LinearMap.ext fun y ↦ by
-    rw [LieModule.toEnd_apply_apply, ad_apply]
-  rw [TauCeti.finrank_weightFiltration_eq_finsum, had]
+  rw [TauCeti.finrank_weightFiltration_eq_finsum]
   exact finsum_congr fun j ↦ finsum_congr fun _ ↦ b.finrank_ad_eigenspace_eq_adjointProfile h a ha j
 
 end RootPairing.Base

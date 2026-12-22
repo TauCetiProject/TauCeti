@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.AdjointProfile
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Coefficient
-import all TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Coefficient
 
 /-!
 # Adjoint root profiles
@@ -53,10 +52,8 @@ theorem adjointRootProfile_apply (a : Fin t.rank → ℤ) (m : ℤ) :
       (Finset.univ.filter fun k : Fin t.numRoots ↦
         ∑ i, t.simpleRootCoefficients ht k i * a i = m).card := by
   rw [adjointRootProfile, RootPairing.Base.adjointProfile_apply, card_support_simplyConnectedBase]
-  simp only [simpleRootCoefficients, Function.comp_apply,
+  simp only [simpleRootCoefficients_apply, Function.comp_apply,
     ← (t.simpleSupportEquivSimplyConnectedBase ht).sum_comp, Equiv.symm_apply_apply]
-  -- The two sides differ only in their instance arguments.
-  congr 2
 
 /-- The total graded multiplicity is the rank plus the number of roots. -/
 @[simp]

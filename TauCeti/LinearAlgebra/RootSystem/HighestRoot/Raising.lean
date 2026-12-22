@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Basic
 public import TauCeti.LinearAlgebra.RootSystem.InvariantForm.SimplyLaced
 public import TauCeti.LinearAlgebra.RootSystem.Raising
+import TauCeti.LinearAlgebra.RootSystem.CoefficientReflection
 
 /-!
 # Raising a root to the highest root
@@ -28,8 +29,7 @@ reflections raising the height by one ends at `θ`. Without the hypothesis, in `
 
 * `RootPairing.Base.eq_highestRoot_of_forall_root_add_notMem`: a positive root to which no simple
   root can be added is the highest root.
-* `RootPairing.Base.toWeightBasisInt_repr_le_highestRoot` and
-  `RootPairing.Base.sum_mul_toWeightBasisInt_repr_lt_highestRoot`: the highest root in the integral
+* `RootPairing.Base.sum_mul_toWeightBasisInt_repr_lt_highestRoot`: the highest root in the integral
   coordinates given by the simple roots.
 * `RootPairing.Base.exists_isSimpleRaise`: in a simply laced system every positive root other than
   `θ` admits a simple reflection raising its height by one.
@@ -79,31 +79,19 @@ theorem eq_highestRoot_iff_forall_root_add_notMem {i : ι} (hi : b.IsPos i) :
   ⟨fun h _ hk ↦ h ▸ b.root_highestRoot_add_root_notMem hk,
     b.eq_highestRoot_of_forall_root_add_notMem hi⟩
 
-/-- **The coefficients of the highest root dominate those of every root**, in the integral basis of
-the root lattice given by the simple roots. -/
-theorem toWeightBasisInt_repr_le_highestRoot (j : ι) (k : b.support) :
-    b.toWeightBasisInt.repr (P.rootSpanMem ℤ j) k ≤
-      b.toWeightBasisInt.repr (P.rootSpanMem ℤ b.highestRoot) k := by
-  classical
-  obtain ⟨c, hc⟩ := (TauCeti.mem_posRootCone P b).mp (b.root_highestRoot_sub_mem_posRootCone j)
-  have hx : P.rootSpanMem ℤ b.highestRoot - P.rootSpanMem ℤ j =
-      ∑ l : b.support, c l • b.toWeightBasisInt l := Subtype.ext <| by
-    simpa [← Finset.sum_coe_sort b.support] using hc
-  have := congrArg (fun x ↦ b.toWeightBasisInt.repr x k) hx
-  simp only [map_sub, sub_apply, map_sum, map_nsmul, Module.Basis.repr_self,
-    sum_apply, smul_apply] at this
-  rw [← sub_nonneg, this]
-  refine Finset.sum_nonneg fun _ _ ↦ nsmul_nonneg ?_ _
-  rw [Finsupp.single_apply]
-  split_ifs <;> simp
-
 /-- **The highest root is the unique maximum of every strictly positive weighting** of the integral
 coefficients in the simple roots. -/
 theorem sum_mul_toWeightBasisInt_repr_lt_highestRoot {w : b.support → ℤ} (hw : ∀ k, 0 < w k) {j : ι}
     (hj : j ≠ b.highestRoot) :
     ∑ k, w k * b.toWeightBasisInt.repr (P.rootSpanMem ℤ j) k <
       ∑ k, w k * b.toWeightBasisInt.repr (P.rootSpanMem ℤ b.highestRoot) k := by
-  have hle := b.toWeightBasisInt_repr_le_highestRoot j
+  -- The integral coordinates of a root are its column of simple-root coefficients.
+  have hcol (i : ι) : b.rootCoefficients i = b.toWeightBasisInt.repr (P.rootSpanMem ℤ i) :=
+    b.rootCoefficients_eq_iff.mpr <| by
+      rw [← Module.Basis.equivFun_apply, ← coe_toWeightBasisInt_equivFun_symm,
+        LinearEquiv.symm_apply_apply]
+  have hle := b.rootCoefficients_le_rootCoefficients_highestRoot j
+  rw [hcol, hcol] at hle
   obtain ⟨k, hk⟩ : ∃ k, b.toWeightBasisInt.repr (P.rootSpanMem ℤ j) k ≠
       b.toWeightBasisInt.repr (P.rootSpanMem ℤ b.highestRoot) k := by
     by_contra! hall

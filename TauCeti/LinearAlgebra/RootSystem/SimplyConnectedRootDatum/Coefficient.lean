@@ -30,6 +30,8 @@ coordinates of the character lattice of the datum.
   reflection of the base, relabelled.
 * `TauCeti.DynkinType.reflection_vecMul_cartanMatrix`: `c ↦ c ᵥ* t.cartanMatrix` intertwines the
   numbered reflection with the actual reflection.
+* `TauCeti.DynkinType.simpleRootCoefficients_apply`: the numbered column is the column of the
+  pinned base, read along the numbering.
 * `TauCeti.DynkinType.simpleRootCoefficients_eq_iff`: the characterization of the numbered column.
 * `TauCeti.DynkinType.columnReflection_simpleRootCoefficients`: the numbered reflection computes the
   numbered column of the reflected root.
@@ -108,6 +110,14 @@ theorem reflection_vecMul_cartanMatrix (i : Fin t.rank) (c : Fin t.rank → ℤ)
 of the simple roots. -/
 def simpleRootCoefficients (k : Fin t.numRoots) : Fin t.rank → ℤ :=
   (t.simplyConnectedBase ht).rootCoefficients k ∘ t.simpleSupportEquivSimplyConnectedBase ht
+
+/-- The numbered column of a root reads the column of the pinned base along the numbering of the
+simple roots. -/
+theorem simpleRootCoefficients_apply (k : Fin t.numRoots) (i : Fin t.rank) :
+    t.simpleRootCoefficients ht k i =
+      (t.simplyConnectedBase ht).rootCoefficients k
+        (t.simpleSupportEquivSimplyConnectedBase ht i) := by
+  rw [simpleRootCoefficients, Function.comp_apply]
 
 /-- The numbered column of a root is the only column whose product with the Cartan matrix is that
 root. -/
