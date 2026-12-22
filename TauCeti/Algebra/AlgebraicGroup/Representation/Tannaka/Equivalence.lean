@@ -131,8 +131,11 @@ private theorem cofreeCounit_scalarExtensionComponent_tmulHom (A : Type u) [Comm
   let _ : Module.Finite k N.val := Subcomodule.mem_finiteSubcomodules.mp N.property
   let ι : finiteRegularObject k H N ⟶ FGComoduleCat.of (R := k) (C := H) K :=
     FGComoduleCat.ofHom (R := k) (C := H) ((tmulHom N.val q).codRestrict K hq)
-  have hι_apply (n : N.val) : (ι.hom.toLinearMap n : M ⊗[k] H) = tmulHom N.val q n :=
-    Comodule.Hom.codRestrict_apply _ K hq n
+  have hι_apply (n : N.val) : (ι.hom.toLinearMap n : M ⊗[k] H) = tmulHom N.val q n := by
+    -- `ι` is `FGComoduleCat.ofHom` of the corestriction; its domain is `finiteRegularObject`,
+    -- not syntactically `FGComoduleCat.of`, so the `ofHom` lemmas do not rewrite here.
+    change ((tmulHom N.val q).codRestrict K hq n : M ⊗[k] H) = _
+    rw [Comodule.Hom.codRestrict_apply]
   have hι : (Comodule.cofreeCounit k H M ∘ₗ SMulMemClass.subtype K) ∘ₗ ι.hom.toLinearMap =
       ((Coalgebra.counit (R := k) (A := H)).comp (SMulMemClass.subtype N.val)).smulRight q := by
     ext n
@@ -249,8 +252,12 @@ theorem localFunctional_injective [IsNoetherianRing k] (A : Type u) [CommSemirin
     FGComoduleCat.ofHom (R := k) (C := H)
       ((Comodule.Hom.cofreeUnit (C := H) M).codRestrict (tmulSpan M N.val) hcoact)
   have hc_apply (m : M) :
-      SMulMemClass.subtype (tmulSpan M N.val) (c.hom.toLinearMap m) = Comodule.coact m :=
-    Comodule.Hom.codRestrict_apply _ _ hcoact m
+      SMulMemClass.subtype (tmulSpan M N.val) (c.hom.toLinearMap m) = Comodule.coact m := by
+    -- `c` is `FGComoduleCat.ofHom` of the corestricted coaction; as for `ι` above, its domain
+    -- `M` is not syntactically `FGComoduleCat.of`, so the `ofHom` lemmas do not rewrite here.
+    change ((Comodule.Hom.cofreeUnit (C := H) M).codRestrict (tmulSpan M N.val) hcoact m :
+      M ⊗[k] H) = _
+    exact (Comodule.Hom.codRestrict_apply _ _ hcoact m).trans (Comodule.Hom.cofreeUnit_apply m)
   refine scalarExtensionComponent_eq_of_leftInverse A η θ c
     (Comodule.cofreeCounit k H M ∘ₗ SMulMemClass.subtype (tmulSpan M N.val)) ?_
     (cofreeCounit_comp_scalarExtensionComponent_tmulSpan A N (congrFun h N))
