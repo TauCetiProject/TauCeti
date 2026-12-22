@@ -13,6 +13,7 @@ public import TauCeti.Algebra.Module.LocalizedModule.Lift
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.RestrictScalars
 public import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.RepresentationTheory.Intertwining.Transport
 
 /-!
 # Lattices with equivalent localizations
@@ -53,6 +54,8 @@ form of `Submodule.rationalizationEquiv`).
   `K ⊗_O L ≃ ρ` as representations.
 * `TauCeti.exists_isFullLattice_subrepresentation`: a finite-dimensional representation of a
   finite group over the fraction field contains a `G`-stable full lattice.
+* `Representation.exists_nonempty_equiv_baseChange`: over a principal ideal domain `O`, such a
+  representation is the base change of a representation on some `O ^ n`.
 
 ## References
 
@@ -219,6 +222,37 @@ theorem TauCeti.exists_isFullLattice_subrepresentation (K : Type*) [Field K] [Al
   rintro _ ⟨i, rfl⟩
   exact ⟨(1, i), by simp⟩
 
+variable (O) in
+/-- **Representations over a fraction field are defined over a principal ideal domain.** A
+finite-dimensional representation `ρ` of a finite group (or monoid) over the fraction field `K` of
+the principal ideal domain `O` is equivalent to the base change of a representation on a finite free
+`O`-module, given by a basis of a stable lattice. -/
+theorem Representation.exists_nonempty_equiv_baseChange [IsDomain O] [IsPrincipalIdealRing O]
+    {K : Type*} [Field K] [Algebra O K] [IsFractionRing O K] [Finite G] {V : Type*}
+    [AddCommGroup V] [Module K V] [FiniteDimensional K V] (ρ : Representation K G V) :
+    ∃ (n : ℕ) (τ : Representation O G (Fin n → O)), Nonempty ((τ.baseChange K).Equiv ρ) := by
+  let _ : Module O V := Module.compHom V (algebraMap O K)
+  have : IsScalarTower O K V := .of_algebraMap_smul fun _ _ ↦ rfl
+  obtain ⟨L, hL⟩ := TauCeti.exists_isFullLattice_subrepresentation (O := O) K ρ
+  have : Module.Finite O L.toSubmodule := Submodule.IsLattice.finite K _
+  have : Module.Free O L.toSubmodule := Submodule.IsLattice.free K _
+  let E := L.toRepresentation.transportEquiv (Module.finBasis O L.toSubmodule).equivFun
+  exact ⟨_, _, ⟨(E.symm.baseChange K).trans L.rationalizationEquiv⟩⟩
+
+/-- An element of `O[G]` which acts nontrivially on a representation `σ` over `A` also acts
+nontrivially on every representation over `O` whose base change is equivalent to `σ`. -/
+theorem Representation.Equiv.asAlgebraHom_ne_zero_of_baseChange {A : Type*} [CommRing A]
+    [Algebra O A] {L V : Type*} [AddCommGroup L] [Module O L] [AddCommGroup V] [Module A V]
+    {ρ : Representation O G L} {σ : Representation A G V} (E : (ρ.baseChange A).Equiv σ)
+    {x : MonoidAlgebra O G}
+    (h : σ.asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap O A) x) ≠ 0) :
+    ρ.asAlgebraHom x ≠ 0 := by
+  refine fun h0 ↦ h (LinearMap.ext fun v ↦ ?_)
+  have h1 : (ρ.baseChange A).asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap O A) x) = 0 :=
+    (ρ.asAlgebraHom_baseChange_mapAlgHom (A := A) x).trans (by rw [h0, LinearMap.baseChange_zero])
+  have h2 := E.apply_asAlgebraHom (MonoidAlgebra.mapRingHom G (algebraMap O A) x) (E.symm v)
+  rw [h1, LinearMap.zero_apply, map_zero] at h2
+  simpa using h2.symm
 
 section StableLatticeChoice
 

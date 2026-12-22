@@ -334,14 +334,15 @@ theorem isConj_s_iff (g : S₃) : IsConj g s ↔ g ≠ 1 ∧ g * g = 1 := by
   simp only [isConj_iff]
   decide +kernel
 
-/-- `1 + ρ + ρ²` is central in `𝔽₂[S₃]`. -/
-theorem one_add_of_ρ_add_of_ρ_sq_mem_center :
-    1 + of (ZMod 2) S₃ ρ + of (ZMod 2) S₃ (ρ ^ 2) ∈
-      Subalgebra.center (ZMod 2) (MonoidAlgebra (ZMod 2) S₃) := by
-  rw [← conjInvariants_top, mem_conjInvariants_iff_coeff]
-  simp only [Subgroup.mem_top, forall_const, coeff_add, add_apply, of_apply,
-    one_def, coeff_single, Finsupp.single_apply]
-  decide +kernel
+/-- `1 + ρ + ρ²` is central in `R[S₃]` for every commutative ring `R`. -/
+theorem one_add_of_ρ_add_of_ρ_sq_mem_center {R : Type*} [CommRing R] :
+    1 + of R S₃ ρ + of R S₃ (ρ ^ 2) ∈ Subalgebra.center R (MonoidAlgebra R S₃) := by
+  have h : 1 + of ℤ S₃ ρ + of ℤ S₃ (ρ ^ 2) ∈ Subalgebra.center ℤ (MonoidAlgebra ℤ S₃) := by
+    rw [← conjInvariants_top, mem_conjInvariants_iff_coeff]
+    simp only [Subgroup.mem_top, forall_const, coeff_add, add_apply, of_apply,
+      one_def, coeff_single, Finsupp.single_apply]
+    decide +kernel
+  simpa using mapRingHom_mem_center S₃ (Int.castRingHom R) h
 
 /-- `ρ + ρ²` is central in `𝔽₂[S₃]`. -/
 theorem of_ρ_add_of_ρ_sq_mem_center :

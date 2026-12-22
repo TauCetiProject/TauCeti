@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Padics.Complex
 public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.Block.Basic
 public import TauCeti.Examples.RepresentationTheory.GroupAlgebra.DefectGroup.Principal
 public import TauCeti.NumberTheory.Padics.RingHoms
@@ -35,21 +34,10 @@ namespace TauCeti.Examples.DefectZeroOrdinary
 
 variable {u : ℤ_[2]}
 
-/-- The element `1 + ρ + ρ²` of `ℤ₂[S₃]` is central. -/
-theorem one_add_of_ρ_add_of_ρ_sq_mem_center_padicInt :
-    1 + of ℤ_[2] S₃ ρ + of ℤ_[2] S₃ (ρ ^ 2) ∈
-      Subalgebra.center ℤ_[2] (MonoidAlgebra ℤ_[2] S₃) := by
-  have h : 1 + of ℤ S₃ ρ + of ℤ S₃ (ρ ^ 2) ∈ Subalgebra.center ℤ (MonoidAlgebra ℤ S₃) := by
-    rw [← conjInvariants_top, mem_conjInvariants_iff_coeff]
-    simp only [Subgroup.mem_top, forall_const, coeff_add, add_apply, of_apply,
-      one_def, coeff_single, Finsupp.single_apply]
-    decide +kernel
-  simpa using mapRingHom_mem_center S₃ (Int.castRingHom ℤ_[2]) h
-
 /-- The central element `u (1 + ρ + ρ²)` of `ℤ₂[S₃]`, for `u = 1/3` the lift of the block
 `1 + ρ + ρ²` of `𝔽₂[S₃]`. -/
 noncomputable def principalS₃ (u : ℤ_[2]) : Subalgebra.center ℤ_[2] (MonoidAlgebra ℤ_[2] S₃) :=
-  u • ⟨_, one_add_of_ρ_add_of_ρ_sq_mem_center_padicInt⟩
+  u • ⟨_, one_add_of_ρ_add_of_ρ_sq_mem_center⟩
 
 /-- `principalS₃ u` is `u (1 + ρ + ρ²)`. -/
 theorem coe_principalS₃ (u : ℤ_[2]) : (principalS₃ u : MonoidAlgebra ℤ_[2] S₃) =
@@ -116,15 +104,11 @@ theorem isBlockIdempotent_one_sub_principalS₃ (hu : 3 * u = 1) :
     IsBlockIdempotent (1 - principalS₃ u) := by
   refine (isBlockIdempotent_centerMapRingHom_toZMod_iff
     (isIdempotentElem_principalS₃ hu).one_sub).1 ?_
-  convert isBlockIdempotent_blockTwoS₃
-  refine Subtype.ext ?_
-  have h2 := congrArg Subtype.val blockOneS₃_add_blockTwoS₃
-  rw [Subalgebra.coe_add, Subalgebra.coe_one] at h2
-  have h3 : ((1 - principalS₃ u : Subalgebra.center ℤ_[2] (MonoidAlgebra ℤ_[2] S₃)) :
-      MonoidAlgebra ℤ_[2] S₃) = 1 - principalS₃ u := Subalgebra.coe_sub _ _
-  refine (coe_centerMapRingHom _ _ _).trans ((congrArg (mapRingHom S₃ PadicInt.toZMod) h3).trans ?_)
-  rw [map_sub, map_one, ← coe_centerMapRingHom, centerMapRingHom_toZMod_principalS₃ hu]
-  exact sub_eq_of_eq_add' h2.symm
+  have h : centerMapRingHom S₃ PadicInt.toZMod (1 - principalS₃ u) = blockTwoS₃ := by
+    refine (map_sub _ _ _).trans ?_
+    rw [map_one, centerMapRingHom_toZMod_principalS₃ hu]
+    exact sub_eq_of_eq_add' blockOneS₃_add_blockTwoS₃.symm
+  exact h ▸ isBlockIdempotent_blockTwoS₃
 
 /-- `|S₃|₂ = 2`. -/
 theorem ordProj_card_S₃ : ordProj[2] (Nat.card S₃) = 2 := by
@@ -147,7 +131,7 @@ theorem asAlgebraHom_principalS₃ {W : Type*} [AddCommGroup W] [Module ℚ_[2] 
   simp [one_def, mul_add, single_mul_single, Representation.asAlgebraHom_single, smul_add]
 
 /-- `(2 - ρ - ρ²)/3` acts nontrivially on the standard representation, with trace `2`. -/
-theorem asAlgebraHom_standardRepresentation_ne_zero (u : ℤ_[2]) :
+theorem asAlgebraHom_one_sub_principalS₃_ne_zero (u : ℤ_[2]) :
     (standardRepresentation ℚ_[2] (Fin 3)).asAlgebraHom
       (centerMapRingHom S₃ (algebraMap ℤ_[2] ℚ_[2]) (1 - principalS₃ u)) ≠ 0 := by
   intro h
@@ -158,8 +142,8 @@ theorem asAlgebraHom_standardRepresentation_ne_zero (u : ℤ_[2]) :
   have hr2 : (standardRepresentation ℚ_[2] (Fin 3)).character (ρ ^ 2) = -1 := by
     rw [char_standardRepresentation_fin_three]
     simp +decide
-  rw [coe_centerMapRingHom, Subalgebra.coe_sub, Subalgebra.coe_one, map_sub, map_one,
-    ← coe_centerMapRingHom, map_sub, map_one, asAlgebraHom_principalS₃] at h
+  rw [map_sub, map_one, Subalgebra.coe_sub, Subalgebra.coe_one, map_sub, map_one,
+    asAlgebraHom_principalS₃] at h
   have ht := congrArg (LinearMap.trace ℚ_[2] _) h
   rw [Representation.character, map_one] at h1
   rw [Representation.character] at hr hr2
@@ -175,7 +159,7 @@ theorem isDefectGroup_one_sub_principalS₃_bot (hu : 3 * u = 1) :
   rw [(isBlockIdempotent_one_sub_principalS₃
     hu).isDefectGroup_bot_iff_ordProj_dvd_finrank_of_isAbsolutelyIrreducible
       isAbsolutelyIrreducible_standardRepresentation
-      (asAlgebraHom_standardRepresentation_ne_zero u),
+      (asAlgebraHom_one_sub_principalS₃_ne_zero u),
     ordProj_card_S₃, finrank_augmentationSubrepresentation, Fintype.card_fin]
 
 /-- **Check.** The standard representation is the only irreducible representation over `ℚ₂` in the
@@ -185,7 +169,7 @@ theorem nonempty_equiv_standardRepresentation (hu : 3 * u = 1) {W : Type*} [AddC
     (h : ψ.asAlgebraHom (centerMapRingHom S₃ (algebraMap ℤ_[2] ℚ_[2]) (1 - principalS₃ u)) ≠ 0) :
     Nonempty (ψ.Equiv (standardRepresentation ℚ_[2] (Fin 3))) :=
   (isBlockIdempotent_one_sub_principalS₃ hu).nonempty_equiv_of_isDefectGroup_bot
-    isAbsolutelyIrreducible_standardRepresentation (asAlgebraHom_standardRepresentation_ne_zero u)
+    isAbsolutelyIrreducible_standardRepresentation (asAlgebraHom_one_sub_principalS₃_ne_zero u)
     (isDefectGroup_one_sub_principalS₃_bot hu) hψ h
 
 /-- **Check.** The trivial subgroup is not a defect group of the block `(1 + ρ + ρ²)/3` of

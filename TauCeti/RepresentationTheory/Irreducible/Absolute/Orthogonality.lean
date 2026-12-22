@@ -18,13 +18,19 @@ field `k`, the operators `ρ g` span `End_k(V)`, so an average `∑ g, ρ(g) T �
 all of `End_k(V)` and is a scalar. Comparing traces, `n ∑ g, ρ(g) T ρ(g)⁻¹ = |G| tr(T)`; for `T`
 an elementary matrix these are the orthogonality relations
 `n ∑ g, ρ(g⁻¹)ᵢⱼ ρ(g)ₗₘ = |G| δᵢₘ δⱼₗ` of the matrix coefficients. Neither statement divides by
-`|G|` or by `n`, so both hold in every characteristic.
+`|G|` or by `n`, so both hold in every characteristic. The argument is the classical one for complex
+representations (Serre, §2.2), with irreducibility replaced by absolute irreducibility and the
+divisions cleared.
 
 ## Main results
 
 * `Representation.IsAbsolutelyIrreducible.finrank_smul_sum_conj`: the average of an endomorphism.
 * `Representation.IsAbsolutelyIrreducible.finrank_mul_sum_toMatrix_mul`: the orthogonality
   relations.
+
+## References
+
+* J.-P. Serre, *Linear Representations of Finite Groups*, §2.2.
 -/
 
 public section
@@ -62,7 +68,7 @@ theorem IsAbsolutelyIrreducible.finrank_smul_sum_conj (hρ : ρ.IsAbsolutelyIrre
 open LinearMap (toMatrix) in
 /-- **Orthogonality of matrix coefficients** for an absolutely irreducible representation of
 dimension `n` with matrices `M g`, over any field:
-`n ∑ g, M(g⁻¹) i j · M(g) k l` is `|G|` if `i = l` and `j = k`, and `0` otherwise. -/
+`n ∑ g, M(g⁻¹) i j · M(g) l m` is `|G|` if `i = m` and `j = l`, and `0` otherwise. -/
 theorem IsAbsolutelyIrreducible.finrank_mul_sum_toMatrix_mul (hρ : ρ.IsAbsolutelyIrreducible)
     {ι : Type*} [Fintype ι] [DecidableEq ι] (β : Basis ι k V) (i j l m : ι) :
     (finrank k V : k) * ∑ g, toMatrix β β (ρ g⁻¹) i j * toMatrix β β (ρ g) l m =

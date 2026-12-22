@@ -5,18 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Padics.PadicVal.Basic
+public import Mathlib.Data.Nat.Factorization.Defs
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.GroupAlgebra.DefectGroup.Reduction
 public import TauCeti.RepresentationTheory.GroupAlgebra.Split
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
+import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent
 import TauCeti.RepresentationTheory.GroupAlgebra.DefectGroup.DefectZero.Basic
 import TauCeti.RepresentationTheory.Irreducible
+import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
 import TauCeti.RepresentationTheory.Irreducible.Absolute.Orthogonality
 import TauCeti.RepresentationTheory.Lattice
 import TauCeti.RepresentationTheory.OfModule
-import TauCeti.RingTheory.Idempotents.Jacobson
 
 /-!
 # Ordinary characters of blocks of defect zero
@@ -25,9 +27,9 @@ Let `O` be a local ring with residue field `k` of characteristic `p`, embedded i
 characteristic `0`, and `G` a finite group. A block idempotent `b` of `O[G]` contains the character
 `χ` of an absolutely irreducible representation over `K` when `b` acts on it nontrivially, hence as
 the identity. If `O` is Henselian, the reduction of `b` in `k[G]` is a block, and it has defect
-group `1` exactly when `|G|_p ∣ χ(1)`; then `χ` is the only ordinary character of the block, and
-its reduction is the only irreducible Brauer character (Webb, Theorem 9.6.1, p. 161; Martínez,
-Corollary 2.9, p. 15). Here `|G|_p`, the `p`-part of `|G|`, is
+group `1` exactly when `|G|_p ∣ χ(1)`; then `χ` is the only ordinary character of the block, and the
+reduction of a lattice affording `χ` is its only irreducible representation over `k` (Webb, Theorem
+9.6.1, p. 161; Martínez, Corollary 2.9, p. 15). Here `|G|_p`, the `p`-part of `|G|`, is
 `ordProj[p] (Nat.card G)`.
 
 The representation is given first by a `G`-stable `O`-lattice `L`, a representation `ρ` on a finite
@@ -63,12 +65,19 @@ lattice, which gives the statements for representations over `K`.
 * `Representation.isAbsolutelyIrreducible_baseChange_of_ordProj_dvd_finrank`,
   `TauCeti.IsBlockIdempotent.nonempty_equiv_baseChange_of_ordProj_dvd_finrank`: over every field
   `F` with an `O`-algebra structure, `F ⊗_O L` is absolutely irreducible and the only irreducible
-  representation in the block. For `F = k` this is `IBr(B) = {χ⁰}`.
+  representation in the block; `b` acts on it as the identity by
+  `TauCeti.IsBlockIdempotent.asAlgebraHom_baseChange_eq_one`. For `F = k` these say that the
+  irreducible representations of the block over `k` are those equivalent to `k ⊗_O L`, that is
+  `IBr(B) = {χ⁰}`.
 * `TauCeti.IsBlockIdempotent.isDefectGroup_bot_iff_ordProj_dvd_finrank_of_isAbsolutelyIrreducible`,
   `TauCeti.IsBlockIdempotent.nonempty_equiv_of_isDefectGroup_bot`: the criterion and
-  `Irr(B) = {χ}` for representations over the fraction field `K`.
-* `TauCeti.IsBlockIdempotent.isDefectGroup_bot_iff_exists_ordProj_dvd`: if `K` splits `G`, a block
-  has defect group `1` exactly when it contains an ordinary character `χ` with `|G|_p ∣ χ(1)`.
+  `Irr(B) = {χ}` for representations over the fraction field `K`. The versions that start from
+  `|G|_p ∣ χ(1)`,
+  `TauCeti.IsBlockIdempotent.isDefectGroup_bot_of_ordProj_dvd_finrank_of_isAbsolutelyIrreducible`
+  and `TauCeti.IsBlockIdempotent.nonempty_equiv_of_ordProj_dvd_finrank`, do not need `O` Henselian.
+* `TauCeti.IsBlockIdempotent.isDefectGroup_bot_iff_exists_ordProj_dvd_of_scalarSchur`: if `K` splits
+  `G`, a block has defect group `1` exactly when it contains an ordinary character `χ` with
+  `|G|_p ∣ χ(1)`.
 
 ## References
 
@@ -81,54 +90,12 @@ public section
 
 open Module MonoidAlgebra
 open LinearMap (toMatrix)
+open TauCeti.Representation (characterSum characterSumCenter characterSumCenter_coe
+  characterSum_coeff asAlgebraHom_characterSum)
 
 namespace TauCeti
 
 /-! ### The block idempotent of a character of defect zero -/
-
-section Element
-
-variable {R G L : Type*} [CommRing R] [Group G] [Fintype G] [AddCommGroup L] [Module R L]
-
-/-- The element `c ∑ g, χ(g⁻¹) g` of `R[G]`, for `χ` the character of `ρ`. -/
-private noncomputable def charElt (c : R) (ρ : Representation R G L) : MonoidAlgebra R G :=
-  ∑ g, single g (c * LinearMap.trace R L (ρ g⁻¹))
-
-omit [Group G] in
-private theorem coeff_sum_single (f : G → R) (h : G) :
-    (∑ g, single g (f g) : MonoidAlgebra R G).coeff h = f h := by
-  classical
-  simp [coeff_sum, Finsupp.single_apply]
-
-private theorem mul_charElt (c : R) (ρ : Representation R G L) (x : MonoidAlgebra R G) :
-    x * charElt c ρ = ∑ g, single g (c * LinearMap.trace R L (ρ g⁻¹ * ρ.asAlgebraHom x)) := by
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy =>
-    rw [add_mul, hx, hy, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun g _ ↦ by rw [map_add, mul_add, map_add, mul_add, single_add]
-  | single h r =>
-    rw [charElt, Finset.mul_sum]
-    refine Fintype.sum_equiv (Equiv.mulLeft h) _ _ fun g ↦ ?_
-    rw [single_mul_single, Equiv.coe_mulLeft, Representation.asAlgebraHom_single, mul_smul_comm,
-      ← map_mul, mul_inv_rev, inv_mul_cancel_right, map_smul, smul_eq_mul, mul_left_comm]
-
-private theorem charElt_mul (c : R) (ρ : Representation R G L) (x : MonoidAlgebra R G) :
-    charElt c ρ * x = x * charElt c ρ := by
-  rw [mul_charElt]
-  induction x using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add x y hx hy =>
-    rw [mul_add, hx, hy, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun g _ ↦ by rw [map_add, mul_add, map_add, mul_add, single_add]
-  | single h r =>
-    rw [charElt, Finset.sum_mul]
-    refine Fintype.sum_equiv (Equiv.mulRight h) _ _ fun g ↦ ?_
-    rw [single_mul_single, Equiv.coe_mulRight, Representation.asAlgebraHom_single, mul_smul_comm,
-      map_smul, LinearMap.trace_mul_comm, ← map_mul, mul_inv_rev, mul_inv_cancel_left,
-      smul_eq_mul, mul_right_comm, mul_assoc]
-
-end Element
 
 section Relations
 
@@ -160,14 +127,15 @@ private theorem Rel.sum_smul (h : Rel β c ρ) (i j : ι) :
   rw [← Finset.mul_sum, h i j l m, Matrix.single_apply]
   simp [and_comm]
 
-private theorem Rel.asAlgebraHom_charElt (h : Rel β c ρ) : ρ.asAlgebraHom (charElt c ρ) = 1 := by
-  have hs : ρ.asAlgebraHom (charElt c ρ) =
+private theorem Rel.asAlgebraHom_characterSum (h : Rel β c ρ) :
+    ρ.asAlgebraHom (c • characterSum ρ) = 1 := by
+  have hs : ρ.asAlgebraHom (c • characterSum ρ) =
       ∑ i, ∑ g, (c * toMatrix β β (ρ g⁻¹) i i) • ρ g := by
-    rw [charElt, map_sum, Finset.sum_comm]
+    rw [map_smul, TauCeti.Representation.asAlgebraHom_characterSum, Finset.sum_comm,
+      Finset.smul_sum]
     refine Finset.sum_congr rfl fun g _ ↦ ?_
-    rw [Representation.asAlgebraHom_single, LinearMap.trace_eq_matrix_trace R β, Matrix.trace,
-      Finset.mul_sum, Finset.sum_smul]
-    rfl
+    simp only [Representation.character, LinearMap.trace_eq_matrix_trace R β, Matrix.trace,
+      Matrix.diag_apply, Finset.sum_smul, Finset.smul_sum, smul_smul]
   simp_rw [hs, h.sum_smul, ← map_sum]
   apply (toMatrix β β).injective
   rw [LinearMap.toMatrix_toLin, LinearMap.toMatrix_one]
@@ -176,7 +144,7 @@ private theorem Rel.asAlgebraHom_charElt (h : Rel β c ρ) : ρ.asAlgebraHom (ch
 /-- `c ∑ g, χ(g⁻¹) g` is a relative trace from the trivial subgroup. -/
 private theorem Rel.sum_conj (h : Rel β c ρ) (i : ι) :
     ∑ x, conjRepresentation R G x (∑ g, single g (c * (c * toMatrix β β (ρ g⁻¹) i i))) =
-      charElt c ρ := by
+      c • characterSum ρ := by
   have key (g : G) : c * ∑ x, toMatrix β β (ρ (x⁻¹ * g * x)⁻¹) i i =
       LinearMap.trace R L (ρ g⁻¹) := by
     have hx (x : G) : toMatrix β β (ρ (x⁻¹ * g * x)⁻¹) i i =
@@ -199,18 +167,17 @@ private theorem Rel.sum_conj (h : Rel β c ρ) (i : ι) :
       rw [← Finset.mul_sum, mul_left_comm, h i j l i]
       simp [hl.symm]
     · simp
+  have hcoeff (f : G → R) (g : G) : (∑ g, single g (f g) : MonoidAlgebra R G).coeff g = f g := by
+    classical
+    simp [coeff_sum, Finsupp.single_apply]
   ext g
-  rw [charElt]
-  rw [coeff_sum_single, ← key g, Finset.mul_sum, Finset.mul_sum, coeff_sum, FunLike.coe_sum,
-    Finset.sum_apply]
-  exact Finset.sum_congr rfl fun x _ ↦ by rw [coeff_conjRepresentation, coeff_sum_single]
+  rw [coeff_smul_apply, characterSum_coeff, Representation.character, ← key g, smul_eq_mul,
+    Finset.mul_sum, Finset.mul_sum, coeff_sum, FunLike.coe_sum, Finset.sum_apply]
+  exact Finset.sum_congr rfl fun x _ ↦ by rw [coeff_conjRepresentation, hcoeff]
 
-/-- Over a field, a representation satisfying the orthogonality relations is absolutely
-irreducible. -/
-private theorem Rel.isAbsolutelyIrreducible {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
-    [Nonempty ι] {β : Basis ι k V} {c : k} {ρ : Representation k G V} (h : Rel β c ρ) :
-    ρ.IsAbsolutelyIrreducible := by
-  refine ⟨by rw [finrank_eq_card_basis β]; exact Fintype.card_pos, eq_top_iff.2 fun X _ ↦ ?_⟩
+/-- A representation satisfying the orthogonality relations spans the endomorphisms. -/
+private theorem Rel.span_range_eq_top (h : Rel β c ρ) : Submodule.span R (Set.range ρ) = ⊤ := by
+  refine eq_top_iff.2 fun X _ ↦ ?_
   have hX : X = ∑ j, ∑ i, toMatrix β β X j i •
       Matrix.toLin β β (Matrix.single j i 1) := by
     apply (toMatrix β β).injective
@@ -222,170 +189,61 @@ private theorem Rel.isAbsolutelyIrreducible {k V : Type*} [Field k] [AddCommGrou
   rw [← h.sum_smul i j]
   exact Submodule.sum_mem _ fun g _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨g, rfl⟩)
 
-/-- The formation of `c ∑ g, χ(g⁻¹) g` commutes with scalar extension. -/
-private theorem mapRingHom_charElt [Module.Free R L] [Module.Finite R L] (c : R)
-    (ρ : Representation R G L) (A : Type*) [CommRing A] [Algebra R A] :
-    mapRingHom G (algebraMap R A) (charElt c ρ) =
-      charElt (algebraMap R A c) (Representation.baseChange A ρ) := by
-  simp [charElt, Representation.baseChange_apply, LinearMap.trace_baseChange]
+/-- Over a field, a representation satisfying the orthogonality relations is absolutely
+irreducible. -/
+private theorem Rel.isAbsolutelyIrreducible {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
+    [Nonempty ι] {β : Basis ι k V} {c : k} {ρ : Representation k G V} (h : Rel β c ρ) :
+    ρ.IsAbsolutelyIrreducible :=
+  ⟨by rw [finrank_eq_card_basis β]; exact Fintype.card_pos, h.span_range_eq_top⟩
+
+/-- **Primitivity of the idempotent of a character of defect zero**: `c ∑ g, χ(g⁻¹) g` is a block
+idempotent when the matrix coefficients satisfy the orthogonality relations with constant `c`, over
+a domain. -/
+private theorem Rel.isBlockIdempotent [IsDomain R] [Nonempty ι] (h : Rel β c ρ) :
+    IsBlockIdempotent (c • characterSumCenter ρ) := by
+  have hcoe : ((c • characterSumCenter ρ : Subalgebra.center R (MonoidAlgebra R G)) :
+      MonoidAlgebra R G) = c • characterSum ρ := by
+    rw [Subalgebra.coe_smul, characterSumCenter_coe]
+  have : Module.Free R L := .of_basis β
+  have : Module.Finite R L := .of_basis β
+  have : Nontrivial L := β.repr.toEquiv.nontrivial
+  -- a central element acts as a scalar `a`, and multiplies `c ∑ g, χ(g⁻¹) g` by `a`
+  have hscalar (f : Subalgebra.center R (MonoidAlgebra R G)) :
+      ∃ a : R, ρ.asAlgebraHom f = a • 1 ∧
+        f * (c • characterSumCenter ρ) = a • (c • characterSumCenter ρ) := by
+    obtain ⟨a, ha⟩ := Representation.exists_smul_eq_of_commute_of_span_range_eq_top
+      h.span_range_eq_top (f := ρ.asAlgebraHom f) fun g ↦ by
+        rw [← ρ.asAlgebraHom_of g]
+        exact Commute.map
+          (show Commute (f : MonoidAlgebra R G) (of R G g) from
+            (Subalgebra.mem_center_iff.1 f.property _).symm) _
+    refine ⟨a, ha.symm, Subtype.ext ?_⟩
+    rw [Subalgebra.coe_mul, hcoe, Subalgebra.coe_smul, hcoe, mul_smul_comm, smul_comm a c]
+    congr 1
+    ext g
+    rw [ρ.mul_characterSum_coeff, ← ha, mul_smul_comm, mul_one, map_smul, coeff_smul_apply,
+      characterSum_coeff, Representation.character]
+  have hone : (1 : End R L) ≠ 0 := one_ne_zero
+  have hact := h.asAlgebraHom_characterSum
+  rw [← hcoe] at hact
+  refine isPrimitiveIdempotent_of_eq_zero_or_eq ?_ (fun h0 ↦ ?_) fun f hf _ hfe ↦ ?_
+  · obtain ⟨a, ha, he⟩ := hscalar (c • characterSumCenter ρ)
+    rw [hact] at ha
+    obtain rfl : (1 : R) = a := smul_left_injective R hone (by simpa using ha)
+    rw [IsIdempotentElem, he, one_smul]
+  · rw [h0, ZeroMemClass.coe_zero, map_zero] at hact
+    exact hone hact.symm
+  · obtain ⟨a, ha, he⟩ := hscalar f
+    have haa : IsIdempotentElem a := smul_left_injective R hone (by
+      have := (hf.map (Subalgebra.val _)).map ρ.asAlgebraHom
+      rw [Subalgebra.val_apply, ha, IsIdempotentElem, smul_mul_smul_comm, one_mul] at this
+      exact this)
+    rw [hfe] at he
+    rcases IsIdempotentElem.iff_eq_zero_or_one.1 haa with rfl | rfl
+    · exact .inl (by rw [he, zero_smul])
+    · exact .inr (by rw [he, one_smul])
 
 end Relations
-
-/-- An irreducible representation on which `c ∑ g, χ(g⁻¹) g` does not vanish is equivalent to
-`ρ`, if `ρ` is irreducible. -/
-private theorem nonempty_equiv_of_asAlgebraHom_charElt_ne_zero {k G V W ι : Type*}
-    [Field k]
-    [Group G] [Fintype G] [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
-    [Finite ι] (β : Basis ι k V) {c : k}
-    {ρ : Representation k G V} {σ : Representation k G W} (hρ : ρ.IsIrreducible)
-    (hσ : σ.IsIrreducible) (h : σ.asAlgebraHom (charElt c ρ) ≠ 0) : Nonempty (ρ.Equiv σ) := by
-  classical
-  let _ := Fintype.ofFinite ι
-  obtain ⟨w, hw⟩ : ∃ w, σ.asAlgebraHom (charElt c ρ) w ≠ 0 := by
-    by_contra! h0
-    exact h (LinearMap.ext h0)
-  have hs : σ.asAlgebraHom (charElt c ρ) w =
-      ∑ i, ∑ g, (c * β.repr (ρ g⁻¹ (β i)) i) • σ g w := by
-    rw [charElt, map_sum, Finset.sum_comm, LinearMap.sum_apply]
-    refine Finset.sum_congr rfl fun g _ ↦ ?_
-    rw [Representation.asAlgebraHom_single, LinearMap.trace_eq_matrix_trace k β, Matrix.trace,
-      Finset.mul_sum, LinearMap.smul_apply, Finset.sum_smul]
-    exact Finset.sum_congr rfl fun i _ ↦ by rw [Matrix.diag_apply, LinearMap.toMatrix_apply]
-  obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hs ▸ hw)
-  let f : V →ₗ[k] W := ∑ g, (c • (β.coord i ∘ₗ ρ g⁻¹)).smulRight (σ g w)
-  have hf (v : V) : f v = ∑ g, (c * β.repr (ρ g⁻¹ v) i) • σ g w := by simp [f]
-  let F : ρ.IntertwiningMap σ := f.intertwiningMap_of_isIntertwiningMap ρ σ fun h v ↦ by
-    rw [hf, hf, map_sum]
-    refine (Fintype.sum_equiv (Equiv.mulLeft h) _ _ fun g ↦ ?_).symm
-    rw [map_smul, Equiv.coe_mulLeft, mul_inv_rev, map_mul, map_mul, mul_apply_eq_comp,
-      mul_apply_eq_comp, ← mul_apply_eq_comp (ρ h⁻¹), ← map_mul, inv_mul_cancel, map_one,
-      one_apply_eq_self]
-  have := hρ
-  have := hσ
-  refine Representation.IsIrreducible.nonempty_equiv_of_ne_zero F fun h0 ↦ hi ?_
-  rw [← hf]
-  exact congrArg (fun F' : ρ.IntertwiningMap σ ↦ F' (β i)) h0
-
-/-! ### Lattices in absolutely irreducible representations -/
-
-section Lattice
-
-private theorem eq_of_smul_one_eq {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
-    [Nontrivial V] {a b : k} (h : a • (1 : End k V) = b • 1) : a = b := by
-  obtain ⟨v, hv⟩ := exists_ne (0 : V)
-  exact smul_left_injective k hv (by simpa using congrArg (fun T : End k V ↦ T v) h)
-
-variable {O G L : Type*} [CommRing O] [Group G] [AddCommGroup L] [Module O L]
-  [Module.Free O L] [Module.Finite O L] {ρ : Representation O G L} (K : Type*) [Field K]
-  [Algebra O K] [FaithfulSMul O K]
-
-omit [Module.Finite O L] in
-/-- A central idempotent acts as `0` or `1` on a lattice in an absolutely irreducible
-representation. -/
-private theorem asAlgebraHom_eq_zero_or_one
-    (hρ : (Representation.baseChange K ρ).IsAbsolutelyIrreducible)
-    {f : MonoidAlgebra O G} (hf : IsIdempotentElem f)
-    (hfc : f ∈ Subalgebra.center O (MonoidAlgebra O G)) :
-    ρ.asAlgebraHom f = 0 ∨ ρ.asAlgebraHom f = 1 := by
-  have := hρ.isIrreducible.nontrivial
-  have hcomm (g : G) : Commute ((ρ.asAlgebraHom f).baseChange K)
-      (Representation.baseChange K ρ g) := by
-    have h : Commute (ρ.asAlgebraHom f) (ρ g) := by
-      rw [← ρ.asAlgebraHom_of g]
-      exact Commute.map (show Commute f (of O G g) from (Subalgebra.mem_center_iff.1 hfc _).symm) _
-    rw [Representation.baseChange_apply]
-    exact h.map (Module.End.baseChangeHom O K L)
-  obtain ⟨c, hc⟩ := Representation.exists_smul_eq_of_commute_of_span_range_eq_top
-    hρ.span_range_eq_top hcomm
-  have hidem : IsIdempotentElem ((ρ.asAlgebraHom f).baseChange K) :=
-    (hf.map ρ.asAlgebraHom).map (Module.End.baseChangeHom O K L)
-  have hcc : IsIdempotentElem c := by
-    rw [← hc, IsIdempotentElem, smul_mul_smul_comm, one_mul] at hidem
-    exact eq_of_smul_one_eq hidem
-  rcases IsIdempotentElem.iff_eq_zero_or_one.1 hcc with rfl | rfl
-  · exact .inl ((LinearMap.baseChange_inj (R := O) (S := K) (M := L) (N := L)).1
-      (by simpa using hc.symm))
-  · exact .inr ((LinearMap.baseChange_inj (R := O) (S := K) (M := L) (N := L)).1
-      (by simpa [Module.End.one_eq_id] using hc.symm))
-
-omit [Module.Finite O L] in
-/-- **Primitivity of the idempotent of a character of defect zero**: `c ∑ g, χ(g⁻¹) g` is a block
-idempotent when the matrix coefficients satisfy the orthogonality relations with constant `c`. -/
-private theorem isPrimitiveIdempotent_charElt [Fintype G]
-    {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {β : Basis ι O L} {c : O} (h : Rel β c ρ)
-    (hρ : (Representation.baseChange K ρ).IsAbsolutelyIrreducible) :
-    IsBlockIdempotent (⟨charElt c ρ, Subalgebra.mem_center_iff.2 fun x ↦ (charElt_mul c ρ x).symm⟩ :
-      Subalgebra.center O (MonoidAlgebra O G)) := by
-  have hzero (x : MonoidAlgebra O G) (hx : ρ.asAlgebraHom x = 0) : x * charElt c ρ = 0 := by
-    simp [mul_charElt, hx]
-  have hone (x : MonoidAlgebra O G) (hx : ρ.asAlgebraHom x = 1) :
-      x * charElt c ρ = charElt c ρ := by
-    rw [mul_charElt, hx]
-    simp [charElt]
-  have := hρ.isIrreducible.nontrivial
-  refine isPrimitiveIdempotent_of_eq_zero_or_eq ?_ ?_ fun f hf _ hfe ↦ ?_
-  · exact Subtype.ext (hone _ h.asAlgebraHom_charElt)
-  · intro h0
-    have h1 := h.asAlgebraHom_charElt
-    rw [show charElt c ρ = 0 from congrArg Subtype.val h0, map_zero] at h1
-    have h2 := congrArg (Module.End.baseChangeHom O K L) h1
-    rw [map_zero, map_one] at h2
-    exact zero_ne_one h2
-  · have hfe' : (f : MonoidAlgebra O G) * charElt c ρ = f := congrArg Subtype.val hfe
-    rcases asAlgebraHom_eq_zero_or_one K hρ (hf.map (Subalgebra.val _)) f.property with h0 | h1
-    · exact .inl (Subtype.ext (hfe'.symm.trans (hzero _ h0)))
-    · exact .inr (Subtype.ext (hfe'.symm.trans (hone _ h1)))
-
-end Lattice
-
-section Arithmetic
-
-variable {O : Type*} [CommRing O] [IsLocalRing O] {p : ℕ} [Fact p.Prime]
-  [CharP (IsLocalRing.ResidueField O) p]
-
-omit [Fact p.Prime] in
-private theorem isUnit_natCast_iff (n : ℕ) : IsUnit (n : O) ↔ ¬ p ∣ n := by
-  rw [← CharP.cast_eq_zero_iff (IsLocalRing.ResidueField O) p,
-    ← map_natCast (IsLocalRing.residue O),
-    IsLocalRing.residue_eq_zero_iff, IsLocalRing.mem_maximalIdeal, mem_nonunits_iff, not_not]
-
-/-- `n / N` lies in `O` exactly when the `p`-part of `N` divides `n`. -/
-private theorem exists_mul_natCast_eq_iff (K : Type*) [Field K] [CharZero K] [Algebra O K]
-    [FaithfulSMul O K] {N n : ℕ} (hN : N ≠ 0) :
-    (∃ c : O, c * N = n) ↔ ordProj[p] N ∣ n := by
-  constructor
-  · rintro ⟨c, hc⟩
-    obtain ⟨d, N', n', hcop, rfl, rfl⟩ :
-        ∃ d N' n' : ℕ, N'.Coprime n' ∧ N = N' * d ∧ n = n' * d := by
-      obtain ⟨N', n', h, h1, h2⟩ := Nat.exists_coprime N n
-      exact ⟨_, N', n', h, h1, h2⟩
-    have hd0 : (d : K) ≠ 0 := by
-      rintro h
-      exact hN (by simp [Nat.cast_eq_zero.1 h])
-    have hc' : c * N' = n' := by
-      apply FaithfulSMul.algebraMap_injective O K
-      have := congrArg (algebraMap O K) hc
-      push_cast [map_mul, map_natCast] at this ⊢
-      exact mul_right_cancel₀ hd0 (by rw [mul_assoc, this])
-    have hp : ¬ p ∣ N' := by
-      intro hpN
-      have hpn : ¬ p ∣ n' := fun h ↦
-        (Fact.out : p.Prime).one_lt.ne' (Nat.dvd_one.1 (hcop ▸ Nat.dvd_gcd hpN h))
-      rw [← isUnit_natCast_iff (O := O), ← hc'] at hpn
-      exact (isUnit_natCast_iff (O := O) N').1 (isUnit_of_mul_isUnit_right hpn) hpN
-    refine Dvd.dvd.mul_left (Nat.Coprime.dvd_of_dvd_mul_left ?_ (Nat.ordProj_dvd (N' * d) p)) n'
-    exact Nat.Coprime.pow_left _ ((Nat.Prime.coprime_iff_not_dvd Fact.out).2 hp)
-  · rintro ⟨d, rfl⟩
-    obtain ⟨u, hu⟩ := (isUnit_natCast_iff (O := O) (p := p) (ordCompl[p] N)).2
-      (Nat.not_dvd_ordCompl Fact.out hN)
-    refine ⟨d * ↑u⁻¹, ?_⟩
-    have hN' : (N : O) = (ordProj[p] N : ℕ) * u := by
-      rw [hu, ← Nat.cast_mul, Nat.ordProj_mul_ordCompl_eq_self]
-    rw [hN', Nat.cast_mul]
-    linear_combination ((ordProj[p] N : ℕ) * d : O) * u.inv_mul
-
-end Arithmetic
 
 /-! ### Defect zero through a lattice -/
 
@@ -405,7 +263,9 @@ private theorem exists_rel [Fintype G]
     (h : ordProj[p] (Nat.card G) ∣ finrank O L) :
     ∃ c : O, c * Nat.card G = finrank O L ∧ Rel (finBasis O L) c ρ := by
   have hG : (Nat.card G : K) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
-  obtain ⟨c, hc⟩ := (exists_mul_natCast_eq_iff (O := O) (p := p) K Nat.card_pos.ne').2 h
+  have := (FaithfulSMul.algebraMap_injective O K).isDomain
+  have : CharZero O := (algebraMap O K).charZero
+  obtain ⟨c, hc⟩ := (exists_mul_natCast_eq_iff_ordProj_dvd (R := O) p Nat.card_pos.ne').2 h
   refine ⟨c, hc, fun i j l m ↦ FaithfulSMul.algebraMap_injective O K (mul_right_cancel₀ hG ?_)⟩
   have hc' : algebraMap O K c * Nat.card G = finrank O L := by
     simpa using congrArg (algebraMap O K) hc
@@ -424,12 +284,29 @@ private theorem exists_rel_and_eq [Fintype G] (hb : IsBlockIdempotent b)
     (hρ : (Representation.baseChange K ρ).IsAbsolutelyIrreducible)
     (hbρ : ρ.asAlgebraHom b ≠ 0) (h : ordProj[p] (Nat.card G) ∣ finrank O L) :
     ∃ c : O, c * Nat.card G = finrank O L ∧ Rel (finBasis O L) c ρ ∧
-      (b : MonoidAlgebra O G) = charElt c ρ := by
+      b = c • characterSumCenter ρ := by
   obtain ⟨c, hc, hr⟩ := exists_rel K hρ h
-  refine ⟨c, hc, hr, congrArg Subtype.val (hb.eq_of_commute_of_mul_ne_zero
-    (isPrimitiveIdempotent_charElt K hr hρ) (Commute.all _ _) fun h0 ↦ hbρ ?_)⟩
-  have h1 := congrArg (fun x ↦ ρ.asAlgebraHom (Subtype.val x)) h0
-  simpa [hr.asAlgebraHom_charElt] using h1
+  have := (FaithfulSMul.algebraMap_injective O K).isDomain
+  have : Nonempty (Fin (finrank O L)) := ⟨⟨0, by simpa using hρ.finrank_pos⟩⟩
+  refine ⟨c, hc, hr, hb.eq_of_commute_of_mul_ne_zero hr.isBlockIdempotent (Commute.all _ _)
+    fun h0 ↦ hbρ ?_⟩
+  have h1 : ρ.asAlgebraHom (b * (c • characterSumCenter ρ) : Subalgebra.center O _) =
+      ρ.asAlgebraHom (0 : Subalgebra.center O (MonoidAlgebra O G)) := by rw [h0]
+  rwa [Subalgebra.coe_mul, map_mul, Subalgebra.coe_smul, characterSumCenter_coe,
+    hr.asAlgebraHom_characterSum, mul_one, ZeroMemClass.coe_zero, map_zero] at h1
+
+omit [IsLocalRing O] [Module.Finite O L] [CharZero K] in
+/-- A block idempotent acting nontrivially on a lattice `L` with `K ⊗_O L` absolutely irreducible
+acts as the identity on every scalar extension of `L`. -/
+theorem asAlgebraHom_baseChange_eq_one (hb : IsBlockIdempotent b)
+    (hρ : (Representation.baseChange K ρ).IsAbsolutelyIrreducible) (hbρ : ρ.asAlgebraHom b ≠ 0)
+    (A : Type*) [CommRing A] [Algebra O A] :
+    (Representation.baseChange A ρ).asAlgebraHom (centerMapRingHom G (algebraMap O A) b) = 1 := by
+  have hone : ρ.asAlgebraHom b = 1 := (Representation.asAlgebraHom_eq_zero_or_one_of_mem_center K hρ
+    hb.isIdempotentElem_val b.property).resolve_left hbρ
+  rw [coe_centerMapRingHom]
+  refine (ρ.asAlgebraHom_baseChange_mapAlgHom (A := A) b).trans ?_
+  rw [hone, Module.End.one_eq_id, LinearMap.baseChange_id, Module.End.one_eq_id]
 
 /-- **The block idempotent of a character of defect zero.** Let `χ` be the character of an
 absolutely irreducible representation with an `O`-form on which the block idempotent `b` of `O[G]`
@@ -441,9 +318,11 @@ theorem card_smul_eq_of_ordProj_dvd_finrank [Fintype G] (hb : IsBlockIdempotent 
     Nat.card G • (b : MonoidAlgebra O G) =
       ∑ g, single g (finrank O L * LinearMap.trace O L (ρ g⁻¹)) := by
   obtain ⟨c, hc, -, hbc⟩ := hb.exists_rel_and_eq K hρ hbρ h
-  rw [hbc, charElt, Finset.smul_sum]
+  rw [hbc, Subalgebra.coe_smul, characterSumCenter_coe,
+    TauCeti.Representation.characterSum_eq_sum, Finset.smul_sum, Finset.smul_sum]
   refine Finset.sum_congr rfl fun g _ ↦ ?_
-  rw [smul_single, nsmul_eq_mul, ← mul_assoc, mul_comm _ c, hc]
+  rw [smul_single, smul_single, nsmul_eq_mul, smul_eq_mul, ← mul_assoc, mul_comm _ c, hc,
+    Representation.character]
 
 /-- **Characters of degree divisible by `|G|_p` lie in blocks of defect zero.** Let `χ` be the
 character of an absolutely irreducible representation with an `O`-form on which the block
@@ -456,17 +335,17 @@ theorem isDefectGroup_bot_of_ordProj_dvd_finrank [Finite G] (hb : IsBlockIdempot
       (centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) ⊥ := by
   let _ := Fintype.ofFinite G
   obtain ⟨c, -, hr, hbc⟩ := hb.exists_rel_and_eq K hρ hbρ h
-  have hbc' : (centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) =
-      charElt (algebraMap O (ResidueField O) c) (Representation.baseChange (ResidueField O) ρ) := by
-    rw [coe_centerMapRingHom, hbc, ← mapRingHom_charElt]
-    rfl
+  have hbc' : centerMapRingHom G (residue O) b = algebraMap O (ResidueField O) c •
+      characterSumCenter (Representation.baseChange (ResidueField O) ρ) := by
+    rw [hbc, centerMapRingHom_smul, IsLocalRing.ResidueField.algebraMap_eq]
+    refine congrArg (residue O c • ·) (Subtype.ext ?_)
+    rw [coe_centerMapRingHom, characterSumCenter_coe, characterSumCenter_coe,
+      ← ρ.mapRingHom_characterSum, IsLocalRing.ResidueField.algebraMap_eq]
   have hpos : 0 < finrank O L := by simpa using hρ.finrank_pos
   have : Nonempty (Fin (finrank O L)) := ⟨⟨0, hpos⟩⟩
   have hr' := hr.baseChange (ResidueField O)
-  have hblock : IsBlockIdempotent (centerMapRingHom G (residue O) b) := by
-    convert isPrimitiveIdempotent_charElt (ResidueField O) hr'
-      (hr'.baseChange (ResidueField O)).isAbsolutelyIrreducible
-  rw [hblock.isDefectGroup_bot_iff, hbc']
+  have hblock := hr'.isBlockIdempotent
+  rw [hbc', hblock.isDefectGroup_bot_iff, Subalgebra.coe_smul, characterSumCenter_coe]
   exact ⟨_, hr'.sum_conj ⟨0, hpos⟩⟩
 
 /-- If the reduction of a block `b` of `O[G]` has defect group `1`, then `b = Tr_1^G(a)` for some
@@ -505,7 +384,8 @@ theorem ordProj_dvd_finrank_of_isDefectGroup_bot [Finite G] [HenselianRing O (ma
   let _ := Fintype.ofFinite G
   obtain ⟨a, ha⟩ := hb.exists_sum_conjRepresentation_eq hD
   have hone : ρ.asAlgebraHom b = 1 :=
-    (asAlgebraHom_eq_zero_or_one K hρ hb.isIdempotentElem_val b.property).resolve_left hbρ
+    (Representation.asAlgebraHom_eq_zero_or_one_of_mem_center K hρ hb.isIdempotentElem_val
+      b.property).resolve_left hbρ
   have hsum : ∑ g, ρ g * ρ.asAlgebraHom a * ρ g⁻¹ = 1 := by
     rw [← hone, ← ha, map_sum]
     refine Finset.sum_congr rfl fun g _ ↦ ?_
@@ -515,15 +395,16 @@ theorem ordProj_dvd_finrank_of_isDefectGroup_bot [Finite G] [HenselianRing O (ma
   have hsum' : ∑ g, Representation.baseChange K ρ g *
       (ρ.asAlgebraHom a).baseChange K *
         Representation.baseChange K ρ g⁻¹ = 1 := by
-    have h' := congrArg (Module.End.baseChangeHom O K L) hsum
-    rw [map_one, map_sum] at h'
-    refine .trans (Finset.sum_congr rfl fun g _ ↦ ?_) h'
-    rw [map_mul, map_mul, Representation.baseChange_apply, Representation.baseChange_apply]
-    rfl
+    have h' := congrArg (LinearMap.baseChangeHom O K L L) hsum
+    rw [map_sum] at h'
+    simpa only [LinearMap.baseChangeHom_apply, LinearMap.baseChange_mul, LinearMap.baseChange_one,
+      Representation.baseChange_apply] using h'
   have := hρ.isIrreducible.nontrivial
   rw [hsum', finrank_baseChange, LinearMap.trace_baseChange] at key
-  have hK := eq_of_smul_one_eq key
-  refine (exists_mul_natCast_eq_iff (O := O) K Nat.card_pos.ne').1
+  have hK := smul_left_injective K (M := End K (TensorProduct O K L)) one_ne_zero key
+  have := (FaithfulSMul.algebraMap_injective O K).isDomain
+  have : CharZero O := (algebraMap O K).charZero
+  refine (exists_mul_natCast_eq_iff_ordProj_dvd (R := O) p Nat.card_pos.ne').1
     ⟨LinearMap.trace O L (ρ.asAlgebraHom a),
       FaithfulSMul.algebraMap_injective O K ?_⟩
   rw [map_mul, map_natCast, map_natCast, mul_comm]
@@ -558,8 +439,9 @@ theorem _root_.Representation.isAbsolutelyIrreducible_baseChange_of_ordProj_dvd_
 /-- **A block of defect zero has one irreducible representation.** If the block idempotent `b` of
 `O[G]` acts nontrivially on `L`, with `K ⊗_O L` absolutely irreducible of dimension divisible by
 `|G|_p`, then for every field `F` with an `O`-algebra structure, every irreducible representation
-of `G` over `F` on which `b` acts nontrivially is equivalent to `F ⊗_O L`. For the residue field of
-`O` this is `IBr(B) = {χ⁰}` (Webb, Theorem 9.6.1, p. 161). -/
+of `G` over `F` on which `b` acts nontrivially is equivalent to `F ⊗_O L`. As `b` acts on `F ⊗_O L`
+as the identity (`TauCeti.IsBlockIdempotent.asAlgebraHom_baseChange_eq_one`), this is
+`IBr(B) = {χ⁰}` for the residue field of `O` (Webb, Theorem 9.6.1, p. 161). -/
 theorem nonempty_equiv_baseChange_of_ordProj_dvd_finrank [Finite G] (hb : IsBlockIdempotent b)
     (hρ : (Representation.baseChange K ρ).IsAbsolutelyIrreducible)
     (hbρ : ρ.asAlgebraHom b ≠ 0) (h : ordProj[p] (Nat.card G) ∣ finrank O L)
@@ -569,66 +451,17 @@ theorem nonempty_equiv_baseChange_of_ordProj_dvd_finrank [Finite G] (hb : IsBloc
     Nonempty (σ.Equiv (Representation.baseChange F ρ)) := by
   let _ := Fintype.ofFinite G
   obtain ⟨c, -, -, hbc⟩ := hb.exists_rel_and_eq K hρ hbρ h
-  rw [coe_centerMapRingHom, hbc, mapRingHom_charElt] at hbσ
-  exact (nonempty_equiv_of_asAlgebraHom_charElt_ne_zero
-    (Algebra.TensorProduct.basis F (finBasis O L))
-    (Representation.isAbsolutelyIrreducible_baseChange_of_ordProj_dvd_finrank K hρ h
-      F).isIrreducible hσ hbσ).map (·.symm)
+  refine ((Representation.isAbsolutelyIrreducible_baseChange_of_ordProj_dvd_finrank K hρ h
+    F).isIrreducible.nonempty_equiv_of_asAlgebraHom_characterSum_ne_zero hσ fun h0 ↦ hbσ ?_).map
+      (·.symm)
+  rw [coe_centerMapRingHom, hbc, Subalgebra.coe_smul, characterSumCenter_coe, mapRingHom_smul,
+    ρ.mapRingHom_characterSum, map_smul, h0, smul_zero]
 
 end IsBlockIdempotent
 
 end Main
 
 /-! ### Ordinary characters -/
-
-section Splitting
-
-open CategoryTheory
-
-variable {K : Type*} [Field K] {G : Type*} [Group G] [Finite G]
-
-/-- **Irreducible representations over a splitting field are absolutely irreducible**: if every
-simple finite-dimensional representation of `G` over `K` has a one-dimensional endomorphism space,
-then every irreducible finite-dimensional representation is absolutely irreducible. -/
-theorem _root_.Representation.IsIrreducible.isAbsolutelyIrreducible_of_scalarSchur
-    (hK : ∀ V : FDRep K G, Simple V → finrank K (V ⟶ V) = 1) {V : Type*} [AddCommGroup V]
-    [Module K V] [FiniteDimensional K V] {χ : Representation K G V} (hχ : χ.IsIrreducible) :
-    χ.IsAbsolutelyIrreducible := by
-  refine hχ.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective ?_
-  have : IsSimpleModule (MonoidAlgebra K G) χ.asModule :=
-    (Representation.irreducible_iff_isSimpleModule_asModule χ).1 hχ
-  have h := (Algebra.finrank_eq_one_iff_bijective_algebraMap.1
-    (finrank_end_eq_one_of_scalarSchur hK χ.asModule)).2
-  intro f
-  obtain ⟨c, hc⟩ := h (Representation.IntertwiningMap.equivAlgEnd χ f)
-  exact ⟨c, (Representation.IntertwiningMap.equivAlgEnd χ).injective
-    (by rw [← hc, AlgEquiv.commutes])⟩
-
-/-- A nonzero idempotent of `K[G]`, `K` of characteristic `0`, acts nontrivially on some
-irreducible representation. -/
-private theorem exists_isIrreducible_asAlgebraHom_ne_zero {e : MonoidAlgebra K G}
-    (he : IsIdempotentElem e) (h0 : e ≠ 0) :
-    ∃ (n : ℕ) (χ : Representation K G (Fin n → K)), χ.IsIrreducible ∧ χ.asAlgebraHom e ≠ 0 := by
-  obtain ⟨I, hI, heI⟩ : ∃ I : Submodule (MonoidAlgebra K G) (MonoidAlgebra K G),
-      IsCoatom I ∧ e ∉ I := by
-    by_contra! h
-    exact h0 (IsIdempotentElem.eq_zero_of_mem_jacobson he (Submodule.mem_sInf.2 fun I hI ↦ h I hI))
-  let M := MonoidAlgebra K G ⧸ I
-  have : IsSimpleModule (MonoidAlgebra K G) M := isSimpleModule_iff_isCoatom.2 hI
-  let σ := _root_.Representation.ofModule' (k := K) (G := G) M
-  have hσ : σ.IsIrreducible := (TauCeti.Representation.isIrreducible_ofModule'_iff M).2 this
-  have : Module.Finite K M := Module.Finite.trans (MonoidAlgebra K G) M
-  let φ := (finBasis K M).equivFun
-  let χ : Representation K G (Fin (finrank K M) → K) := (φ.conjRingEquiv : _ →* _).comp σ
-  let E : σ.Equiv χ := .mk φ fun g ↦ by ext; simp [χ]
-  refine ⟨_, χ, E.isIrreducible hσ, fun hχ ↦ heI ?_⟩
-  have h1 := E.apply_asAlgebraHom e (Submodule.Quotient.mk 1)
-  rw [hχ, LinearMap.zero_apply, map_eq_zero_iff E E.injective,
-    TauCeti.Representation.asAlgebraHom_ofModule'_apply, ← Submodule.Quotient.mk_smul,
-    smul_eq_mul, mul_one] at h1
-  exact (Submodule.Quotient.mk_eq_zero I).1 h1
-
-end Splitting
 
 section Ordinary
 
@@ -639,41 +472,27 @@ variable {O K G V : Type*} [CommRing O] [IsLocalRing O] [IsDomain O] [IsPrincipa
   [AddCommGroup V] [Module K V] {χ : Representation K G V} {p : ℕ} [Fact p.Prime]
   [CharP (ResidueField O) p]
 
-omit [IsLocalRing O] [CharZero K] in
-variable (O) in
-/-- Every finite-dimensional representation of `G` over the fraction field is defined over `O`. -/
-private theorem exists_equiv_baseChange {V : Type*} [AddCommGroup V] [Module K V]
-    [FiniteDimensional K V] (χ : Representation K G V) :
-    ∃ (n : ℕ) (ρ : Representation O G (Fin n → O)),
-      Nonempty ((Representation.baseChange K ρ).Equiv χ) := by
-  let _ : Module O V := Module.compHom V (algebraMap O K)
-  have : IsScalarTower O K V := .of_algebraMap_smul fun _ _ ↦ rfl
-  obtain ⟨L, hL⟩ := exists_isFullLattice_subrepresentation (O := O) K χ
-  have : Module.Finite O L.toSubmodule := Submodule.IsLattice.finite K _
-  have : Module.Free O L.toSubmodule := Submodule.IsLattice.free K _
-  let φ := (finBasis O L.toSubmodule).equivFun
-  let ρ : Representation O G (Fin (finrank O L.toSubmodule) → O) :=
-    (φ.conjRingEquiv : _ →* _).comp L.toRepresentation
-  let E : L.toRepresentation.Equiv ρ := .mk φ fun g ↦ by ext; simp [ρ]
-  exact ⟨_, ρ, ⟨(E.symm.baseChange K).trans L.rationalizationEquiv⟩⟩
-
-omit [IsLocalRing O] [IsDomain O] [IsPrincipalIdealRing O] [CharZero K] [IsFractionRing O K]
-  [Finite G] in
-/-- An element of `O[G]` acting nontrivially on `χ` acts nontrivially on an `O`-form of `χ`. -/
-private theorem asAlgebraHom_ne_zero_of_equiv_baseChange {L : Type*} [AddCommGroup L] [Module O L]
-    {ρ : Representation O G L} (E : (Representation.baseChange K ρ).Equiv χ)
-    {x : MonoidAlgebra O G} (h : χ.asAlgebraHom (mapRingHom G (algebraMap O K) x) ≠ 0) :
-    ρ.asAlgebraHom x ≠ 0 := by
-  refine fun h0 ↦ h (LinearMap.ext fun v ↦ ?_)
-  have h1 : (Representation.baseChange K ρ).asAlgebraHom (mapRingHom G (algebraMap O K) x) = 0 :=
-    (ρ.asAlgebraHom_baseChange_mapAlgHom (A := K) x).trans (by rw [h0, LinearMap.baseChange_zero])
-  have h2 := E.apply_asAlgebraHom (mapRingHom G (algebraMap O K) x) (E.symm v)
-  rw [h1, LinearMap.zero_apply, map_zero] at h2
-  simpa using h2.symm
-
 namespace IsBlockIdempotent
 
 variable {b : Subalgebra.center O (MonoidAlgebra O G)}
+
+/-- **Characters of degree divisible by `|G|_p` lie in blocks of defect zero.** Let `O` be a local
+principal ideal domain with residue field of characteristic `p` and fraction field `K` of
+characteristic `0`, and `χ` an absolutely irreducible representation over `K` on which the block
+idempotent `b` of `O[G]` acts nontrivially. If `|G|_p ∣ χ(1)`, then the reduction of `b` has defect
+group `1` (Webb, Theorem 9.6.1, p. 161). -/
+theorem isDefectGroup_bot_of_ordProj_dvd_finrank_of_isAbsolutelyIrreducible
+    (hb : IsBlockIdempotent b) (hχ : χ.IsAbsolutelyIrreducible)
+    (hbχ : χ.asAlgebraHom (centerMapRingHom G (algebraMap O K) b) ≠ 0)
+    (h : ordProj[p] (Nat.card G) ∣ finrank K V) :
+    IsDefectGroup (ResidueField O) p
+      (centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) ⊥ := by
+  have := hχ.finiteDimensional
+  obtain ⟨n, ρ, ⟨E⟩⟩ := χ.exists_nonempty_equiv_baseChange O
+  rw [coe_centerMapRingHom] at hbχ
+  rw [← E.toLinearEquiv.finrank_eq, finrank_baseChange] at h
+  exact hb.isDefectGroup_bot_of_ordProj_dvd_finrank K (E.isAbsolutelyIrreducible_iff.2 hχ)
+    (E.asAlgebraHom_ne_zero_of_baseChange hbχ) h
 
 /-- **Defect zero is read off from character degrees.** Let `O` be a Henselian local principal
 ideal domain with residue field of characteristic `p` and fraction field `K` of characteristic `0`,
@@ -688,17 +507,40 @@ theorem isDefectGroup_bot_iff_ordProj_dvd_finrank_of_isAbsolutelyIrreducible
     IsDefectGroup (ResidueField O) p
       (centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) ⊥ ↔
         ordProj[p] (Nat.card G) ∣ finrank K V := by
+  refine ⟨fun hD ↦ ?_, hb.isDefectGroup_bot_of_ordProj_dvd_finrank_of_isAbsolutelyIrreducible hχ
+    hbχ⟩
   have := hχ.finiteDimensional
-  obtain ⟨n, ρ, ⟨E⟩⟩ := exists_equiv_baseChange O χ
+  obtain ⟨n, ρ, ⟨E⟩⟩ := χ.exists_nonempty_equiv_baseChange O
   rw [coe_centerMapRingHom] at hbχ
-  rw [hb.isDefectGroup_bot_iff_ordProj_dvd_finrank K (E.isAbsolutelyIrreducible_iff.2 hχ)
-    (asAlgebraHom_ne_zero_of_equiv_baseChange E hbχ), ← E.toLinearEquiv.finrank_eq,
-    finrank_baseChange]
+  rw [← E.toLinearEquiv.finrank_eq, finrank_baseChange]
+  exact hb.ordProj_dvd_finrank_of_isDefectGroup_bot K (E.isAbsolutelyIrreducible_iff.2 hχ)
+    (E.asAlgebraHom_ne_zero_of_baseChange hbχ) hD
 
-/-- **`Irr(B) = {χ}` for a block of defect zero.** If the reduction of the block idempotent `b` of
-`O[G]` has defect group `1` and `b` acts nontrivially on the absolutely irreducible representation
-`χ` over `K`, then every irreducible representation over `K` on which `b` acts nontrivially is
-equivalent to `χ` (Webb, Theorem 9.6.1, p. 161; Martínez, Corollary 2.9, p. 15). -/
+/-- **A character of degree divisible by `|G|_p` is alone in its block.** Let `O` be a local
+principal ideal domain with residue field of characteristic `p` and fraction field `K` of
+characteristic `0`. If the block idempotent `b` of `O[G]` acts nontrivially on the absolutely
+irreducible representation `χ` over `K`, and `|G|_p ∣ χ(1)`, then every irreducible representation
+over `K` on which `b` acts nontrivially is equivalent to `χ` (Webb, Theorem 9.6.1, p. 161). -/
+theorem nonempty_equiv_of_ordProj_dvd_finrank (hb : IsBlockIdempotent b)
+    (hχ : χ.IsAbsolutelyIrreducible)
+    (hbχ : χ.asAlgebraHom (centerMapRingHom G (algebraMap O K) b) ≠ 0)
+    (h : ordProj[p] (Nat.card G) ∣ finrank K V)
+    {W : Type*} [AddCommGroup W] [Module K W] {ψ : Representation K G W} (hψ : ψ.IsIrreducible)
+    (hbψ : ψ.asAlgebraHom (centerMapRingHom G (algebraMap O K) b) ≠ 0) :
+    Nonempty (ψ.Equiv χ) := by
+  have := hχ.finiteDimensional
+  obtain ⟨n, ρ, ⟨E⟩⟩ := χ.exists_nonempty_equiv_baseChange O
+  rw [← E.toLinearEquiv.finrank_eq, finrank_baseChange] at h
+  rw [coe_centerMapRingHom] at hbχ
+  exact (hb.nonempty_equiv_baseChange_of_ordProj_dvd_finrank K
+    (E.isAbsolutelyIrreducible_iff.2 hχ) (E.asAlgebraHom_ne_zero_of_baseChange hbχ) h hψ
+    hbψ).map (·.trans E)
+
+/-- **`Irr(B) = {χ}` for a block of defect zero.** Let `O` be a Henselian local principal ideal
+domain. If the reduction of the block idempotent `b` of `O[G]` has defect group `1` and `b` acts
+nontrivially on the absolutely irreducible representation `χ` over `K`, then every irreducible
+representation over `K` on which `b` acts nontrivially is equivalent to `χ` (Webb, Theorem 9.6.1,
+p. 161; Martínez, Corollary 2.9, p. 15). -/
 theorem nonempty_equiv_of_isDefectGroup_bot [HenselianRing O (maximalIdeal O)]
     (hb : IsBlockIdempotent b) (hχ : χ.IsAbsolutelyIrreducible)
     (hbχ : χ.asAlgebraHom (centerMapRingHom G (algebraMap O K) b) ≠ 0)
@@ -706,15 +548,9 @@ theorem nonempty_equiv_of_isDefectGroup_bot [HenselianRing O (maximalIdeal O)]
       (centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) ⊥)
     {W : Type*} [AddCommGroup W] [Module K W] {ψ : Representation K G W} (hψ : ψ.IsIrreducible)
     (hbψ : ψ.asAlgebraHom (centerMapRingHom G (algebraMap O K) b) ≠ 0) :
-    Nonempty (ψ.Equiv χ) := by
-  have h := (hb.isDefectGroup_bot_iff_ordProj_dvd_finrank_of_isAbsolutelyIrreducible hχ hbχ).1 hD
-  have := hχ.finiteDimensional
-  obtain ⟨n, ρ, ⟨E⟩⟩ := exists_equiv_baseChange O χ
-  rw [← E.toLinearEquiv.finrank_eq, finrank_baseChange] at h
-  rw [coe_centerMapRingHom] at hbχ
-  exact (hb.nonempty_equiv_baseChange_of_ordProj_dvd_finrank K
-    (E.isAbsolutelyIrreducible_iff.2 hχ) (asAlgebraHom_ne_zero_of_equiv_baseChange E hbχ) h hψ
-    hbψ).map (·.trans E)
+    Nonempty (ψ.Equiv χ) :=
+  hb.nonempty_equiv_of_ordProj_dvd_finrank hχ hbχ
+    ((hb.isDefectGroup_bot_iff_ordProj_dvd_finrank_of_isAbsolutelyIrreducible hχ hbχ).1 hD) hψ hbψ
 
 /-- **Blocks of defect zero contain a character of degree divisible by `|G|_p`.** Let `O` be a
 Henselian local principal ideal domain with residue field `k` of characteristic `p`, whose fraction
@@ -722,7 +558,7 @@ field `K`, of characteristic `0`, splits `G`. A block of `O[G]` has defect group
 contains an ordinary irreducible character `χ` with `|G|_p ∣ χ(1)` (Webb, Theorem 9.6.1, p. 161;
 Martínez, Corollary 2.9, p. 15). By `TauCeti.IsBlockIdempotent.nonempty_equiv_of_isDefectGroup_bot`
 that character is then the only one in the block. -/
-theorem isDefectGroup_bot_iff_exists_ordProj_dvd [HenselianRing O (maximalIdeal O)]
+theorem isDefectGroup_bot_iff_exists_ordProj_dvd_of_scalarSchur [HenselianRing O (maximalIdeal O)]
     (hK : ∀ V : FDRep K G, Simple V → finrank K (V ⟶ V) = 1) (hb : IsBlockIdempotent b) :
     IsDefectGroup (ResidueField O) p
       (centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) ⊥ ↔
@@ -731,7 +567,7 @@ theorem isDefectGroup_bot_iff_exists_ordProj_dvd [HenselianRing O (maximalIdeal 
             ordProj[p] (Nat.card G) ∣ n := by
   constructor
   · intro hD
-    obtain ⟨n, χ, hχ, hbχ⟩ := exists_isIrreducible_asAlgebraHom_ne_zero
+    obtain ⟨n, χ, hχ, hbχ⟩ := Representation.exists_isIrreducible_asAlgebraHom_ne_zero
       (hb.isIdempotentElem.map (centerMapRingHom G (algebraMap O K)) |>.map (Subalgebra.val _))
       (by
         intro h0

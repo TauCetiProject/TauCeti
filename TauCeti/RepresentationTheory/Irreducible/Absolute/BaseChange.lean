@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.LinearAlgebra.Matrix.Spanning
+import TauCeti.RepresentationTheory.Irreducible
 
 /-!
 # Absolute irreducibility under extension of scalars
@@ -24,6 +25,9 @@ absolute irreducibility is unchanged by extension of scalars to any field.
 
 * `Representation.isAbsolutelyIrreducible_baseChange_of_baseChange`: absolute irreducibility of one
   fibre of a representation on a finite free module passes to every field containing the ring.
+* `Representation.asAlgebraHom_eq_zero_or_one_of_mem_center`: a central idempotent of the monoid
+  algebra over `A` acts as `0` or `1` when some fibre over a field containing `A` is absolutely
+  irreducible.
 * `Representation.isAbsolutelyIrreducible_baseChange_iff`: over a field, a representation is
   absolutely irreducible exactly when its extension of scalars to a field is.
 -/
@@ -67,6 +71,33 @@ theorem isAbsolutelyIrreducible_baseChange_of_baseChange [Module.Free A V] [Modu
   have h' := h.span_range_eq_top
   rw [span_range_baseChange_eq_top_iff (Module.Free.chooseBasis A V)] at h' ⊢
   exact TauCeti.span_range_algebraMap_comp_eq_top_of_span_eq_top h'
+
+/-- **Central idempotents act as `0` or `1`.** Let `ρ` be a representation of a monoid on a free
+module over a commutative ring `A` whose fibre over a field `K` containing `A` is absolutely
+irreducible. Then a central idempotent of `A[G]` acts on it as `0` or as `1`. -/
+theorem asAlgebraHom_eq_zero_or_one_of_mem_center [Module.Free A V] (K : Type*) [Field K]
+    [Algebra A K] [FaithfulSMul A K] (hρ : (baseChange K ρ).IsAbsolutelyIrreducible)
+    {f : MonoidAlgebra A G} (hf : IsIdempotentElem f)
+    (hfc : f ∈ Subalgebra.center A (MonoidAlgebra A G)) :
+    ρ.asAlgebraHom f = 0 ∨ ρ.asAlgebraHom f = 1 := by
+  have := hρ.isIrreducible.nontrivial
+  have hcomm (g : G) : Commute ((ρ.asAlgebraHom f).baseChange K) (baseChange K ρ g) := by
+    have h : Commute (ρ.asAlgebraHom f) (ρ g) := by
+      rw [← ρ.asAlgebraHom_of g]
+      exact Commute.map (show Commute f (.of A G g) from (Subalgebra.mem_center_iff.1 hfc _).symm) _
+    rw [baseChange_apply]
+    exact h.map (Module.End.baseChangeHom A K V)
+  obtain ⟨c, hc⟩ := exists_smul_eq_of_commute_of_span_range_eq_top hρ.span_range_eq_top hcomm
+  have hidem : IsIdempotentElem ((ρ.asAlgebraHom f).baseChange K) :=
+    (hf.map ρ.asAlgebraHom).map (Module.End.baseChangeHom A K V)
+  have hcc : IsIdempotentElem c := by
+    rw [← hc, IsIdempotentElem, smul_mul_smul_comm, one_mul] at hidem
+    exact smul_left_injective K (M := Module.End K (TensorProduct A K V)) one_ne_zero hidem
+  rcases IsIdempotentElem.iff_eq_zero_or_one.1 hcc with rfl | rfl
+  · exact .inl ((LinearMap.baseChange_inj (R := A) (S := K) (M := V) (N := V)).1
+      (by simpa using hc.symm))
+  · exact .inr ((LinearMap.baseChange_inj (R := A) (S := K) (M := V) (N := V)).1
+      (by simpa [Module.End.one_eq_id] using hc.symm))
 
 end Ring
 
