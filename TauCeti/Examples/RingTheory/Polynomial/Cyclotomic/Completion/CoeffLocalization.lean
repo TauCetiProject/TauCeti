@@ -56,7 +56,6 @@ example {R : Type*} [CommRing R] (M : Submonoid R) [IsLocalization M R] (S : Set
     x ∈ Set.range (coeffLocalizationMap M R S
       (Localization (algebraMapSubmonoid (CycloCompletion R S) M))) :=
   (mem_range_coeffLocalizationMap_iff M R S _).2 ⟨1, M.one_mem, x, by
-    rw [map_one, one_smul]
-    exact (map_id_apply x).symm⟩
+    rw [map_one, one_smul, algebraMap_self, map_id_apply]⟩
 
 end TauCeti.Examples

@@ -30,6 +30,7 @@ In particular `H[1/Δ] → ℤ[1/Δ][q]^{n > 0}`, for `H = ℤ[q]^{n > 0}` and `
 
 ## Main results
 
+* `TauCeti.CycloCompletion.coeffLocalizationMap_mk'_eq_iff`: its value on a fraction.
 * `TauCeti.CycloCompletion.mem_range_coeffLocalizationMap_iff`: its image consists of the elements
   with a common denominator in `M`.
 * `TauCeti.CycloCompletion.coeffLocalizationMap_injective`: it is injective when `R → M⁻¹R` is.
@@ -74,6 +75,14 @@ theorem coeffLocalizationMap_comp_algebraMap :
     (coeffLocalizationMap M R' S A).comp (algebraMap _ A) = map (algebraMap R R') S :=
   IsLocalization.lift_comp _
 
+/-- The value of the comparison on a fraction `x / m` is the unique `y` with `x = m * y` in
+`R'[q]^S`. -/
+theorem coeffLocalizationMap_mk'_eq_iff (x : CycloCompletion R S)
+    (m : algebraMapSubmonoid (CycloCompletion R S) M) {y : CycloCompletion R' S} :
+    coeffLocalizationMap M R' S A (IsLocalization.mk' A x m) = y ↔
+      map (algebraMap R R') S x = map (algebraMap R R') S m * y :=
+  IsLocalization.lift_mk'_spec _ _ _ _
+
 /-- An element of `(M⁻¹R)[q]^S` comes from the localization of `R[q]^S` at `M` exactly when it has a
 common denominator in `M`. -/
 theorem mem_range_coeffLocalizationMap_iff {x : CycloCompletion R' S} :
@@ -86,12 +95,9 @@ theorem mem_range_coeffLocalizationMap_iff {x : CycloCompletion R' S} :
     refine ⟨m, hm, y, ?_⟩
     simpa [Algebra.smul_def, mul_comm] using congrArg (coeffLocalizationMap M R' S A) h
   · rintro ⟨m, hm, y, h⟩
-    let m' : algebraMapSubmonoid (CycloCompletion R S) M :=
-      ⟨algebraMap R _ m, mem_algebraMapSubmonoid_of_mem ⟨m, hm⟩⟩
-    refine ⟨IsLocalization.mk' A y m', (isUnit_map_algebraMap M R' S m').mul_left_cancel ?_⟩
-    rw [← coeffLocalizationMap_algebraMap M R' S A, ← map_mul, IsLocalization.mk'_spec',
-      coeffLocalizationMap_algebraMap, coeffLocalizationMap_algebraMap, map_algebraMap, ← h,
-      Algebra.smul_def]
+    exact ⟨IsLocalization.mk' A y ⟨algebraMap R _ m, mem_algebraMapSubmonoid_of_mem ⟨m, hm⟩⟩,
+      (coeffLocalizationMap_mk'_eq_iff M R' S A _ _).2
+        (by rw [← h, map_algebraMap, Algebra.smul_def])⟩
 
 /-- If `R` embeds in its localization at `M`, the comparison is injective. -/
 theorem coeffLocalizationMap_injective (h : Function.Injective (algebraMap R R')) :
