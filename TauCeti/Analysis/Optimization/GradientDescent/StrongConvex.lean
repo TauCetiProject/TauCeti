@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Convex.Strong.Basic
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
 import TauCeti.Analysis.Convex.Cocoercive
+import TauCeti.Analysis.Convex.Strong
+import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Analysis.InnerProductSpace.Lipschitz
 import TauCeti.Analysis.Optimization.ConvexSmooth
 
@@ -27,6 +29,11 @@ squared distance to a minimizer under the same step restriction. Its factor per 
 `1 - 2 * η * μ * K / (μ + K)`. It lies in `[0, 1)` when `η`, `μ` and `K` are all positive
 and equals one if any of them vanishes.
 
+For `0 ≤ μ`, `0 ≤ η` and `η * K ≤ 1`, a single gradient step also multiplies the squared distance
+to a minimizer by at most `1 - η * μ` (`StrongConvexOn.norm_gradientStep_sub_sq_le`). This
+restriction on the step does not involve `μ`, and the bound is linear in the squared distance, so
+it passes to expectations; it drives the rates of stochastic gradient descent.
+
 ## References
 
 * Yu. Nesterov, *Lectures on convex optimization*, 2nd ed., Springer, 2018, Theorem 2.1.15
@@ -38,7 +45,7 @@ and equals one if any of them vanishes.
 
 public section
 
-open scoped NNReal Gradient
+open scoped NNReal Gradient InnerProductSpace
 
 namespace TauCeti
 
@@ -97,5 +104,24 @@ theorem gradientDescent_strongConvex_rate
   refine le_trans ?_ hfactor
   rw [sq_le_sq, NNReal.abs_eq]
   exact Real.coe_toNNReal_le _
+
+/-- For a `μ`-strongly convex, `K`-smooth function with `0 ≤ μ` and minimizer `xstar`, a gradient
+step with `0 ≤ η` and `η * K ≤ 1` multiplies the squared distance to `xstar` by at most
+`1 - η * μ`: `‖gradientStep f η x - xstar‖ ^ 2 ≤ (1 - η * μ) * ‖x - xstar‖ ^ 2`. -/
+theorem _root_.StrongConvexOn.norm_gradientStep_sub_sq_le
+    (hμ : 0 ≤ μ) (hs : StrongConvexOn Set.univ μ f) (hf : LipschitzSmoothWith ℝ K f)
+    (hmin : ∀ y, f xstar ≤ f y) (hη : 0 ≤ η) (hηK : η * K ≤ 1) (x : E) :
+    ‖gradientStep f η x - xstar‖ ^ 2 ≤ (1 - η * μ) * ‖x - xstar‖ ^ 2 := by
+  have hz := ((isMinOn_univ_iff.mpr hmin).isLocalMin Filter.univ_mem).hasGradientAt_eq_zero
+    hf.differentiable.differentiableAt.hasGradientAt
+  -- Strong monotonicity and cocoercivity of the gradient, against `∇ f xstar = 0`.
+  have hmono := hs.le_inner_gradient_sub_of_differentiableAt (Set.mem_univ x)
+    (Set.mem_univ xstar) (hf.differentiable x) (hf.differentiable xstar)
+  have hco := (strongConvexOn_zero.mp (hs.mono hμ)).norm_gradient_sub_sq_le_mul_inner hf x xstar
+  rw [hz, sub_zero] at hmono hco
+  have hI : 0 ≤ ⟪∇ f x, x - xstar⟫_ℝ := (mul_nonneg hμ (sq_nonneg _)).trans hmono
+  rw [gradientStep_def, sub_eq_add_neg x, ← neg_smul, norm_add_smul_sub_sq]
+  nlinarith [mul_le_mul_of_nonneg_left hco (sq_nonneg η), mul_le_mul_of_nonneg_left hmono hη,
+    mul_nonneg (mul_nonneg hη hI) (sub_nonneg.2 hηK)]
 
 end TauCeti
