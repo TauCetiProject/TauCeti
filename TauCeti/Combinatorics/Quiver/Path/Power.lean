@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Fin.Basic
 public import Mathlib.Combinatorics.Quiver.Path.Weight
+public import Mathlib.Combinatorics.Quiver.Symmetric
 public import Mathlib.Data.Fintype.EquivFin
 
 /-!
@@ -27,6 +28,7 @@ indexed by `Fin m` (`m ≠ 0`) concatenates into a closed path of length `m`.
 
 * `Quiver.Path.loopPow`: the `n`-th power of a closed path, `p` concatenated with itself `n`
   times; the empty concatenation is `Quiver.Path.nil`.
+* `Quiver.Path.IsPrimitiveLoop`: a loop that is not a proper power.
 
 ## Main results
 
@@ -54,7 +56,7 @@ namespace Quiver.Path
 
 universe u v
 
-variable {V : Type u} [Quiver.{v} V] {a : V}
+variable {V : Type u} [Quiver.{v} V] {a b : V}
 
 /-- The `n`-th power of a closed path: `p` concatenated with itself `n` times, with the empty
 concatenation the trivial path. -/
@@ -109,6 +111,33 @@ theorem loopPow_add (p : Quiver.Path a a) (m n : ℕ) :
     p.loopPow (m + n) = (p.loopPow m).comp (p.loopPow n) := by
   induction n <;> simp [← Nat.add_assoc, *]
 
+/-- Moving the initial segment of a loop past a power changes the base point. -/
+theorem loopPow_comp_rotate (p : Path a b) (q : Path b a) (n : ℕ) :
+    ((p.comp q).loopPow n).comp p = p.comp ((q.comp p).loopPow n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [loopPow_succ, loopPow_succ, comp_assoc, comp_assoc, ← comp_assoc _ p, ih,
+      comp_assoc]
+
+/-- A power after a change of base point occurs within one extra turn. -/
+theorem loopPow_rotate_succ (p : Path a b) (q : Path b a) (n : ℕ) :
+    (p.comp q).loopPow (n + 1) = p.comp (((q.comp p).loopPow n).comp q) := by
+  rw [loopPow_succ, ← comp_assoc, loopPow_comp_rotate, comp_assoc]
+
+/-- The extra turn in the recursion can also be taken first. -/
+theorem loopPow_succ_left (p : Path a a) (n : ℕ) :
+    p.loopPow (n + 1) = p.comp (p.loopPow n) := by
+  rw [Nat.add_comm, loopPow_add, loopPow_one]
+
+/-- Reverse each copy of a closed path. -/
+@[simp]
+theorem reverse_loopPow [HasReverse V] (p : Path a a) (n : ℕ) :
+    (p.loopPow n).reverse = p.reverse.loopPow n := by
+  induction n with
+  | zero => simp [Path.reverse]
+  | succ n ih => rw [loopPow_succ, reverse_comp, ih, loopPow_succ_left]
+
 /-- **The powers of a closed path of positive length are pairwise distinct**, because their
 lengths are the distinct multiples of `p.length`. -/
 theorem loopPow_injective {p : Quiver.Path a a} (hp : 0 < p.length) :
@@ -127,6 +156,37 @@ theorem eq_nil_of_finite [Finite (Quiver.Path a a)] (p : Quiver.Path a a) :
     p = Quiver.Path.nil := by
   by_contra hp
   exact (Quiver.Path.infinite_of_ne_nil hp).false
+
+/-- A primitive loop admits no expression as a power of exponent at least two. -/
+def IsPrimitiveLoop (x : Path a a) : Prop :=
+  ∀ (r : Path a a) (n : ℕ), x ≠ r.loopPow (n + 2)
+
+theorem isPrimitiveLoop_iff {x : Path a a} :
+    IsPrimitiveLoop x ↔ ∀ (r : Path a a) (n : ℕ), x ≠ r.loopPow (n + 2) := Iff.rfl
+
+theorem IsPrimitiveLoop.length_ne_zero {x : Path a a} (hx : IsPrimitiveLoop x) :
+    x.length ≠ 0 := by
+  intro he
+  obtain rfl := x.eq_nil_of_length_zero he
+  exact hx .nil 0 (nil_loopPow _).symm
+
+/-- The empty path is a power of itself, so it is not primitive. -/
+@[simp]
+theorem not_isPrimitiveLoop_nil : ¬ IsPrimitiveLoop (Path.nil : Path a a) :=
+  fun h => h.length_ne_zero rfl
+
+/-- Reversing a primitive loop gives a primitive loop. -/
+theorem IsPrimitiveLoop.reverse [HasInvolutiveReverse V] {x : Path a a}
+    (hx : IsPrimitiveLoop x) : IsPrimitiveLoop x.reverse := by
+  intro r n he
+  apply hx r.reverse n
+  simpa only [reverse_reverse, reverse_loopPow] using congrArg Path.reverse he
+
+/-- Reversal preserves and reflects primitivity. -/
+@[simp]
+theorem isPrimitiveLoop_reverse_iff [HasInvolutiveReverse V] {x : Path a a} :
+    IsPrimitiveLoop x.reverse ↔ IsPrimitiveLoop x :=
+  ⟨fun h => by simpa only [reverse_reverse] using h.reverse, IsPrimitiveLoop.reverse⟩
 
 end Quiver.Path
 
