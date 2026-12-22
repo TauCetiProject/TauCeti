@@ -29,12 +29,11 @@ the ground set added (`Matroid.Flat.covBy_iff`). This is the exchange property o
 in lattice form, and it makes the lattice of flats upper semimodular: if `F ⊓ G ⋖ F`, then
 `G ⋖ F ⊔ G`. Adding one element to a flat raises its rank by one, so covers raise the rank by
 one, while a flat of finite rank has strictly smaller rank than any flat strictly containing it.
-Bases of two flats span their join, so the ranks of two flats add up to the rank of their join
-exactly when finite bases of the two flats are disjoint with independent union.
 Hence, for a matroid of finite rank, the rank `(M.eRk F).toNat` is a grading of the lattice of
-flats, with the bottom flat of rank `0`. A finite matroid has finitely many flats, its lattice
-is locally finite, and its restriction to each flat is finite. Conversely, a matroid with finitely
-many flats has finite rank.
+flats, with the bottom flat of rank `0`. Bases of two flats span their join, so the ranks of two
+flats add up to the rank of their join exactly when finite bases of the two flats are disjoint
+with independent union. A finite matroid has finitely many flats, its lattice is locally finite,
+and its restriction to each flat is finite. A matroid with finitely many flats has finite rank.
 
 These are the hypotheses on a lattice under which the Möbius function of the lattice alternates
 in sign with the rank (Rota's sign theorem `IncidenceAlgebra.neg_one_pow_mul_mu_nonneg`), and
@@ -69,6 +68,9 @@ its lattice of flats.
   many flats.
 * `Matroid.Flat.instFiniteRestrict`: the restriction of a finite matroid to a flat is finite.
 * `Matroid.Flat.instRankFinite`: a matroid with finitely many flats has finite rank.
+* `Matroid.Flat.closure_union_eq_sup_of_isBasis'`: bases of two flats span their join.
+* `Matroid.Flat.eRk_add_eRk_eq_eRk_sup_iff`: the ranks of two flats add up to the rank of their
+  join exactly when finite bases of the two are disjoint with independent union.
 
 ## References
 
@@ -332,15 +334,13 @@ lemma eRk_add_eRk_eq_eRk_sup_iff [DecidableEq α] {F G : M.Flat} {I J : Finset �
     M.eRk F + M.eRk G = M.eRk (F ⊔ G : M.Flat) ↔ Disjoint I J ∧ M.Indep ↑(I ∪ J) := by
   rw [← hI.encard_eq_eRk, ← hJ.encard_eq_eRk, ← closure_union_eq_sup_of_isBasis' hI hJ,
     eRk_closure_eq, ← Finset.coe_union, indep_iff_eRk_eq_encard_of_finite (Finset.finite_toSet _),
-    encard_coe_eq_coe_finsetCard, encard_coe_eq_coe_finsetCard, encard_coe_eq_coe_finsetCard]
-  obtain ⟨r, hr⟩ : ∃ r : ℕ, M.eRk ↑(I ∪ J) = r :=
-    ⟨_, (ENat.natCast_toNat (ne_top_of_le_ne_top (by simp) (M.eRk_le_encard _))).symm⟩
-  have hle : r ≤ (I ∪ J).card := by
-    have := M.eRk_le_encard ↑(I ∪ J)
-    rwa [hr, encard_coe_eq_coe_finsetCard, Nat.cast_le] at this
-  have hunion := Finset.card_union_add_card_inter I J
-  rw [hr, Finset.disjoint_iff_inter_eq_empty, ← Finset.card_eq_zero, ← Nat.cast_add, Nat.cast_inj,
-    Nat.cast_inj]
+    Finset.disjoint_iff_inter_eq_empty, ← Finset.card_eq_zero]
+  have hle := M.eRk_le_encard ↑(I ∪ J)
+  simp only [encard_coe_eq_coe_finsetCard] at hle ⊢
+  generalize M.eRk ↑(I ∪ J) = r at hle ⊢
+  lift r to ℕ using ne_top_of_le_ne_top (by simp) hle
+  have := Finset.card_union_add_card_inter I J
+  norm_cast at hle ⊢
   omega
 
 /-- For a matroid of finite rank, the rank `(M.eRk F).toNat` grades the lattice of flats, and the
@@ -380,19 +380,13 @@ instance instRankFinite [Finite M.Flat] : M.RankFinite := by
   obtain ⟨B, hB⟩ := M.exists_isBase
   refine hB.rankFinite_of_finite (Set.not_infinite.1 fun hinf ↦ ?_)
   have := hinf.to_subtype
-  have hsub : ∀ s t : Finset B, Flat.closure M (Subtype.val '' (s : Set B)) =
-      Flat.closure M (Subtype.val '' (t : Set B)) → s ⊆ t := by
-    intro s t hst b hbs
-    by_contra hbt
-    have hb : (b : α) ∈ M.closure (Subtype.val '' (t : Set B)) := by
-      rw [← coe_closure, ← hst, coe_closure]
-      exact M.mem_closure_of_mem ⟨b, hbs, rfl⟩
-        (image_subset_iff.2 fun c _ ↦ hB.subset_ground c.property)
-    refine hB.indep.notMem_closure_sdiff_of_mem b.property (M.closure_subset_closure ?_ hb)
-    rintro _ ⟨c, hct, rfl⟩
-    exact ⟨c.property, fun hcb ↦ hbt (Subtype.ext hcb ▸ hct)⟩
+  -- A subset of the independent set `B` is the trace on `B` of its closure.
   have := Finite.of_injective (fun s : Finset B ↦ Flat.closure M (Subtype.val '' (s : Set B)))
-    fun s t hst ↦ (hsub s t hst).antisymm (hsub t s hst.symm)
+    fun s t hst ↦ Finset.coe_injective <| Subtype.val_injective.image_injective <| by
+      have hcl := congrArg SetLike.coe hst
+      simp only [coe_closure] at hcl
+      rw [← hB.indep.closure_inter_eq_self_of_subset (Subtype.coe_image_subset B ↑s), hcl,
+        hB.indep.closure_inter_eq_self_of_subset (Subtype.coe_image_subset B ↑t)]
   exact not_finite (Finset B)
 
 /-- The lattice of flats of a finite matroid is locally finite. -/
