@@ -65,13 +65,16 @@ theorem diagonalMass_eq_sum_inv_totient
   exact sum_congr rfl fun d hd ↦
     s.selbergTerms_eq_inv_totient hnu (Nat.dvd_of_mem_divisors (mem_filter.1 hd).1)
 
-/-- For the density `1 / p` at the primes of the sieving product, the optimal Selberg weight at a
-divisor `d` of the sieving product has absolute value `d G(z)⁻¹ ∑_{d ∣ l ∣ P, l < z} 1 / φ(l)`. -/
+/-- For the density `1 / p` at the primes of the sieving product, the optimal Selberg weight at
+`d` has absolute value `d G(z)⁻¹ ∑_{d ∣ l ∣ P, l < z} 1 / φ(l)`. When `d` does not divide the
+sieving product both sides are `0`. -/
 theorem abs_optimalSelbergWeights_eq
-    (hnu : ∀ p : ℕ, p.Prime → p ∣ s.prodPrimes → s.nu p = (p : ℝ)⁻¹) (z : ℝ) {d : ℕ}
-    (hd : d ∣ s.prodPrimes) :
+    (hnu : ∀ p : ℕ, p.Prime → p ∣ s.prodPrimes → s.nu p = (p : ℝ)⁻¹) (z : ℝ) (d : ℕ) :
     |s.optimalSelbergWeights z d| = d * (s.diagonalMass z)⁻¹ *
       ∑ l ∈ s.prodPrimes.divisors.filter (fun l : ℕ ↦ d ∣ l ∧ (l : ℝ) < z), (φ l : ℝ)⁻¹ := by
+  by_cases hd : d ∣ s.prodPrimes; swap
+  · rw [filter_false_of_mem fun l hl h ↦ hd (h.1.trans (Nat.dvd_of_mem_divisors hl))]
+    simp [hd]
   have hG : 0 ≤ s.diagonalMass z := by
     rw [s.diagonalMass_eq_sum_inv_totient hnu]
     exact sum_nonneg fun _ _ ↦ by positivity
@@ -94,7 +97,7 @@ theorem sum_abs_optimalSelbergWeights_eq
     ∑ d ∈ s.prodPrimes.divisors, |s.optimalSelbergWeights z d| =
       (∑ l ∈ s.prodPrimes.divisors.filter (fun l : ℕ ↦ (l : ℝ) < z), (σ 1 l : ℝ) / φ l) /
         s.diagonalMass z := by
-  rw [sum_congr rfl fun d hd ↦ s.abs_optimalSelbergWeights_eq hnu z (Nat.dvd_of_mem_divisors hd)]
+  rw [sum_congr rfl fun d _ ↦ s.abs_optimalSelbergWeights_eq hnu z d]
   simp_rw [mul_sum]
   -- Exchange the sums over `d ∣ l` and `l ∣ P`, then sum `d` over the divisors of `l`.
   rw [sum_comm' (s' := fun l ↦ l.divisors) (t' := s.prodPrimes.divisors.filter

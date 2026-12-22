@@ -142,7 +142,7 @@ theorem prime_dvd_primeProgression_prodPrimes_iff {p : ℕ} (hp : p.Prime) :
 theorem coprime_of_dvd_primeProgression_prodPrimes {d : ℕ}
     (hd : d ∣ (primeProgression k a x z).prodPrimes) : d.Coprime k := by
   rw [primeProgression_prodPrimes] at hd
-  exact TauCeti.Nat.coprime_of_dvd_prod_primesLE_filter hd
+  exact Nat.coprime_of_dvd_prod_primesLE_filter hd
 
 variable (k a x z) in
 /-- The divisor sum of a progression sieve at `d` is the number of the positive `n ≤ x` with

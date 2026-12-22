@@ -18,10 +18,10 @@ squarefree `1 ≤ l ≤ n` coprime to `k`.
 
 ## Main results
 
-* `TauCeti.Nat.coprime_of_dvd_prod_primesLE_filter`: a divisor of `P(n, k)` is coprime to `k`.
-* `TauCeti.Nat.filter_le_divisors_prod_primesLE_filter`: the divisors `l ≤ n` of `P(n, k)` are
+* `Nat.coprime_of_dvd_prod_primesLE_filter`: a divisor of `P(n, k)` is coprime to `k`.
+* `Nat.filter_le_divisors_prod_primesLE_filter`: the divisors `l ≤ n` of `P(n, k)` are
   the squarefree `1 ≤ l ≤ n` coprime to `k`.
-* `TauCeti.Nat.sum_filter_le_divisors_prod_primesLE_filter`: hence a sum over them is a sum over
+* `Nat.sum_filter_le_divisors_prod_primesLE_filter`: hence a sum over them is a sum over
   the `1 ≤ l ≤ n` coprime to `k`, weighted by `μ(l)²`.
 -/
 
@@ -30,7 +30,7 @@ public section
 open Finset ArithmeticFunction
 open scoped ArithmeticFunction.Moebius
 
-namespace TauCeti.Nat
+namespace Nat
 
 /-- A divisor of the product of the primes `p ≤ n` that do not divide `k` is coprime to `k`. -/
 theorem coprime_of_dvd_prod_primesLE_filter {n k d : ℕ}
@@ -71,4 +71,4 @@ theorem sum_filter_le_divisors_prod_primesLE_filter {R : Type*} [CommRing R] (n 
   · rw [← Int.cast_pow, moebius_sq_eq_one_of_squarefree hl, Int.cast_one, one_mul]
   · rw [moebius_eq_zero_of_not_squarefree hl, Int.cast_zero, zero_pow two_ne_zero, zero_mul]
 
-end TauCeti.Nat
+end Nat

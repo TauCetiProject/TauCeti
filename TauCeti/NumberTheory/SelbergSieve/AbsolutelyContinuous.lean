@@ -133,7 +133,7 @@ private theorem abs_rem_weightedSieve_le (hf : AbsolutelyContinuousOnInterval f 
     · rw [weightedSieve_weights, Nat.castEmbedding_apply, Int.cast_natCast,
         max_eq_left (hf0 _ ((Nat.cast_mem_Icc_iff hb).2 (mem_filter.1 hn).1))]
   have h := hf.abs_inv_mul_integral_sub_sum_filter_modEq_dvd_le hab hM
-    (TauCeti.Nat.coprime_of_dvd_prod_primesLE_filter hd).symm ℓ
+    (Nat.coprime_of_dvd_prod_primesLE_filter hd).symm ℓ
   rw [BoundingSieve.rem, hsum, weightedSieve_nu_apply, weightedSieve_totalMass, abs_sub_comm]
   convert h using 3
   ring
@@ -200,7 +200,7 @@ theorem sum_filter_coprime_le_integral_div_add
     s.diagonalMass_eq_sum_inv_totient hnu, weightedSieve_prodPrimes] at h
   -- The divisors below the cutoff `⌊z⌋ + 1` are those at most `⌊z⌋`.
   simp only [← Nat.cast_add_one, Nat.cast_lt, Nat.lt_add_one_iff,
-    TauCeti.Nat.sum_filter_le_divisors_prod_primesLE_filter, ← div_eq_mul_inv,
+    Nat.sum_filter_le_divisors_prod_primesLE_filter, ← div_eq_mul_inv,
     mul_div_assoc'] at h
   exact h.trans_eq (by ring)
 
