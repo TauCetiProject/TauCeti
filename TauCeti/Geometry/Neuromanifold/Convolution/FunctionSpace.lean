@@ -5,14 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Polynomial.Roots
+public import Mathlib.Algebra.Polynomial.Splits
+public import Mathlib.Algebra.QuadraticDiscriminant
 public import Mathlib.FieldTheory.IsRealClosed.Basic
 public import TauCeti.Geometry.Neuromanifold.Convolution.FilterPolynomial
 import Mathlib.Algebra.BigOperators.Ring.Nat
+import Mathlib.RingTheory.Polynomial.SmallDegreeVieta
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 import TauCeti.Algebra.Polynomial.BudanFourier
 import TauCeti.Algebra.Polynomial.OfFn
+import TauCeti.Algebra.Polynomial.QuadraticDiscriminant
 import TauCeti.Algebra.Polynomial.RealClosed.Factorization
 
 /-!
@@ -26,6 +29,8 @@ multiplicity, plus the degree deficit `k - 1 - natDegree (ofFn k u)`. When `K` i
 the roots in `K` and the point at infinity, counted with the degree deficit. The zero form vanishes
 on the whole projective line; for `u = 0` the same formula gives the conventional value `k - 1`
 (`TauCeti.Neuromanifold.projectiveRootCount_zero`), which is at least every bound considered below.
+The count is at least `k - 1` exactly when the filter polynomial splits
+(`TauCeti.Neuromanifold.sub_one_le_projectiveRootCount_iff_splits`).
 
 Let `A` be a linear convolutional network over a real closed field `K` (for instance `ℝ`): bias
 free, with identity hidden activations, every stride `1`, positive filter lengths `k_i` and a
@@ -41,6 +46,17 @@ product of the layers' filter polynomials. Factoring forms over `K`
   roots on the projective line;
 * `ConvolutionSpec.realizedFunctions_realizeWeights_eq_range_iff`: it realizes every convolution of
   filter length `k` (it is *filling*) if and only if at most one filter length is even.
+
+When every filter length is `1` or `2`, the number of layers of even filter length is the degree
+bound `k - 1` itself, so the root condition asks for all roots on the projective line:
+
+* `ConvolutionSpec.realizedFunctions_realizeWeights_of_filterLength_le_two`: such a network
+  realizes exactly the convolutions whose filter polynomial splits over `K`. Four layers of
+  length `2` realize the quartic forms with all roots real (over `ℝ`).
+* `ConvolutionSpec.realizedFunctions_realizeWeights_depth_two_of_filterLength_le_two`: over an
+  ordered real closed field, two such layers realize exactly the convolutions whose filter
+  polynomial `c X² + b X + a` has nonnegative discriminant `b² - 4ca`
+  (Kohn–Merkh–Montúfar–Trager, Example 2.4).
 
 Over a real closed field the projective root counts of the filters of length `k` are exactly the
 `e ≤ k - 1` with `k - 1 - e` even (`TauCeti.Neuromanifold.range_projectiveRootCount`), and
@@ -60,8 +76,9 @@ Over a real closed field the projective root counts of the filters of length `k`
 ## References
 
 * K. Kohn, T. Merkh, G. Montúfar, M. Trager, *Geometry of linear convolutional networks*,
-  SIAM J. Appl. Algebra Geom. **6** (2022), arXiv:2108.01538v2: Definition 2.3 (p. 6),
-  Corollary 2.7 (p. 7), Theorem 4.1 and Lemma 4.2 (p. 9, proofs p. 10), stated there over `ℝ`.
+  SIAM J. Appl. Algebra Geom. **6** (2022), arXiv:2108.01538v2: Definition 2.3 and Example 2.4
+  (p. 6), Corollary 2.7 (p. 7), Theorem 4.1 and Lemma 4.2 (p. 9, proofs p. 10), stated there
+  over `ℝ`.
 -/
 
 public section
@@ -109,6 +126,16 @@ theorem projectiveRootCount_le {k : ℕ} (u : Fin k → K) : projectiveRootCount
   have := natDegree_ofFn_le_sub_one u
   have := card_roots' (ofFn k u)
   rw [projectiveRootCount_def]
+  omega
+
+/-- A filter of length `k` has projective root count at least `k - 1`, the degree of its binary
+form, exactly when its filter polynomial splits over `K`, that is, when it has as many roots in `K`
+as its degree. The zero filter is among these filters. -/
+theorem sub_one_le_projectiveRootCount_iff_splits {k : ℕ} (u : Fin k → K) :
+    k - 1 ≤ projectiveRootCount u ↔ (ofFn k u).Splits := by
+  have := natDegree_ofFn_le_sub_one u
+  have := (ofFn k u).card_roots'
+  rw [projectiveRootCount_def, splits_iff_card_roots]
   omega
 
 end RootCount
@@ -394,6 +421,64 @@ theorem convolution_mem_realizedFunctions_realizeWeights_four_two_iff_three_two_
   · fin_cases i <;> simp [hBk]
   · rw [evenFilterCount_def, evenFilterCount_def, hAk, hBk]
     decide
+
+/-- **Networks with filters of length at most two.** Over a real closed field, a bias-free
+convolutional network with at least one layer, identity hidden activations, all strides `1`, every
+filter length `1` or `2` and a nonempty output realizes exactly the valid convolutions of filter
+length `compositeLength A` whose filter polynomial splits over `K`. With `L` filters of length `2`
+these are the binary forms of degree `L` with `L` roots on the projective line, counted with
+multiplicity; over `ℝ`, four such layers realize the quartic forms with all roots real. -/
+theorem realizedFunctions_realizeWeights_of_filterLength_le_two [DecidableEq K]
+    (A : ConvolutionSpec K L) (hL : 0 < L) (hact : ∀ j, A.activation j = id)
+    (hs : ∀ i, A.stride i = 1) (hk : ∀ i, 0 < A.filterLength i) (h2 : ∀ i, A.filterLength i ≤ 2)
+    (hm : 0 < A.width (Fin.last L)) :
+    realizedFunctions A.realizeWeights =
+      {f | ∃ u : Fin A.compositeLength → K,
+        f = convolution (A.width_zero_eq_compositeLength hk hm) u ∧
+          (ofFn A.compositeLength u).Splits} := by
+  -- A layer of length `2` is even and raises the degree bound by one; one of length `1` does
+  -- neither.
+  have hcount : A.evenFilterCount = A.compositeLength - 1 := by
+    rw [A.evenFilterCount_eq_card_filter_odd hk, A.compositeLength_of_stride_eq_one hs,
+      Nat.add_sub_cancel_left, card_filter]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rcases (by have := hk i; have := h2 i; omega : A.filterLength i = 1 ∨ A.filterLength i = 2)
+      with h | h <;> simp [h]
+  rw [A.realizedFunctions_realizeWeights_of_stride_eq_one hL hact hs hk hm, hcount]
+  simp_rw [sub_one_le_projectiveRootCount_iff_splits]
+
+/-- **Two layers of filter length at most two** (Kohn–Merkh–Montúfar–Trager, Example 2.4). Over an
+ordered real closed field, a bias-free convolutional network with two layers, identity hidden
+activation, strides `1`, filter lengths `1` or `2` and a nonempty output realizes exactly the valid
+convolutions of filter length `compositeLength A` whose filter polynomial `c X² + b X + a` has
+nonnegative discriminant `b² - 4ca`. For two filters of length `2` these are the binary quadratic
+forms with a root on the projective line: the quadratics with a root in `K`, and those with
+`c = 0`, whose discriminant `b²` is nonnegative. -/
+theorem realizedFunctions_realizeWeights_depth_two_of_filterLength_le_two [DecidableEq K]
+    [LinearOrder K] [IsStrictOrderedRing K] (A : ConvolutionSpec K 2)
+    (hact : ∀ j, A.activation j = id) (hs : ∀ i, A.stride i = 1)
+    (hk : ∀ i, 0 < A.filterLength i) (h2 : ∀ i, A.filterLength i ≤ 2)
+    (hm : 0 < A.width (Fin.last 2)) :
+    realizedFunctions A.realizeWeights =
+      {f | ∃ u : Fin A.compositeLength → K,
+        f = convolution (A.width_zero_eq_compositeLength hk hm) u ∧
+          0 ≤ discrim ((ofFn A.compositeLength u).coeff 2) ((ofFn A.compositeLength u).coeff 1)
+            ((ofFn A.compositeLength u).coeff 0)} := by
+  rw [A.realizedFunctions_realizeWeights_of_filterLength_le_two two_pos hact hs hk h2 hm]
+  have hlen : A.compositeLength ≤ 3 := by
+    rw [A.compositeLength_of_stride_eq_one hs, Fin.sum_univ_two]
+    have := h2 0
+    have := h2 1
+    omega
+  ext f
+  refine exists_congr fun u ↦ and_congr_right fun _ ↦ ?_
+  -- The filter polynomial has degree at most `2`, so it is the quadratic of its coefficients.
+  have hdeg : (ofFn A.compositeLength u).degree ≤ 2 := by
+    refine (natDegree_le_iff_degree_le (n := 2)).mp ?_
+    have := ofFn_natDegree_lt A.compositeLength_pos u
+    omega
+  conv_lhs => rw [eq_quadratic_of_degree_le_two hdeg]
+  rw [splits_quadratic_iff_isSquare, IsRealClosed.nonneg_iff_isSquare]
 
 end ConvolutionSpec
 

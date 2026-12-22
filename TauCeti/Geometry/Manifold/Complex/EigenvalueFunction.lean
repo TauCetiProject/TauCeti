@@ -35,6 +35,8 @@ decreasingly sorted eigenvalue vector of the Hermitian form
   only antitone one.
 * `TauCeti.relEigenvalueFunction_add_ddbarForm`: where `φ` is `C²`, `λ_κ[α + i ∂∂bar φ]` is the
   eigenvalue vector of the real two-form `α + i ∂∂bar φ` built from `TauCeti.ddbarForm`.
+* `TauCeti.relEigenvalueFunction_add_const`: where `φ` is `C²`, adding a constant to `φ` leaves
+  `λ_κ[α + i ∂∂bar φ]` unchanged.
 * `TauCeti.SmoothTwoForm.Compatible.forall_relEigenvalueFunction_pos_iff`: the eigenvalues are all
   positive exactly when `H_{α + i ∂∂bar φ}(x)` is positive definite.
 * `TauCeti.SmoothTwoForm.Compatible.relEigenvalueFunction_self`: `λ_κ[κ] = e`.
@@ -42,6 +44,8 @@ decreasingly sorted eigenvalue vector of the Hermitian form
   `λ_κ[α + t·κ + i ∂∂bar φ] = λ_κ[α + i ∂∂bar φ] + t·e`.
 * `TauCeti.SmoothTwoForm.Compatible.relEigenvalueFunction_smul_left`:
   `λ_{s·κ}[α + i ∂∂bar φ] = s⁻¹·λ_κ[α + i ∂∂bar φ]` for `s > 0`.
+* `TauCeti.SmoothTwoForm.Compatible.relEigenvalueFunction_smul_smul`:
+  `λ_κ[s·α + i ∂∂bar (s·φ)] = s·λ_κ[α + i ∂∂bar φ]` for `s ≥ 0`.
 * `TauCeti.SmoothTwoForm.Compatible.sum_relEigenvalueFunction_eq_sum_re`:
   `Σ_j λ_j[α + i ∂∂bar φ] = tr_h H_{α + i ∂∂bar φ}`, the trace relative to `h_x`.
 * `TauCeti.complexLaplacian_const`: `Δ_κ c = 0` for a constant `c`.
@@ -107,6 +111,17 @@ theorem relEigenvalueFunction_add_ddbarForm (κ : SmoothTwoForm 𝓘(ℝ, E) X)
   congr 1
   ext u v
   exact twoFormHermitianForm_add_ddbarForm hφ u v
+
+/-- **Adding a constant to the potential leaves the eigenvalues unchanged**: where `φ` is `C²`,
+`λ_κ[α + i ∂∂bar (φ + a)](x) = λ_κ[α + i ∂∂bar φ](x)`. -/
+theorem relEigenvalueFunction_add_const (κ : SmoothTwoForm 𝓘(ℝ, E) X)
+    (α : RoughForm 𝓘(ℝ, E) X ℝ 2) {φ : X → ℝ} {x : X} (hφ : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ) 2 φ x)
+    (a : ℝ) : relEigenvalueFunction E κ α (φ + fun _ ↦ a) x = relEigenvalueFunction E κ α φ x := by
+  rw [relEigenvalueFunction_def, relEigenvalueFunction_def]
+  congr 1
+  ext u v
+  rw [ddbarHermitianForm_add hφ contMDiff_const.contMDiffAt]
+  simp
 
 /-- **The complex Laplacian of a constant vanishes.** -/
 @[simp]
@@ -208,6 +223,21 @@ theorem Compatible.relEigenvalueFunction_smul_left
   rw [relEigenvalueFunction_def, relEigenvalueFunction_def, hform,
     ← coe_twoFormSesqForm (hκ.invariant.apply_I_smul_I_smul x), ← coe_ddbarSesqForm hα]
   exact relEigenvalueVector_smul_left hs
+
+/-- **Scaling the form and the potential scales the eigenvalues**: where `α` has type (1,1), for
+`s ≥ 0`, `λ_κ[s·α + i ∂∂bar (s·φ)] = s·λ_κ[α + i ∂∂bar φ]`. -/
+theorem Compatible.relEigenvalueFunction_smul_smul
+    (hα : ∀ u v : E, α x ![I • u, I • v] = α x ![u, v]) {s : ℝ} (hs : 0 ≤ s) :
+    relEigenvalueFunction E κ (s • α) (s • φ) x = s • relEigenvalueFunction E κ α φ x := by
+  have hform : ddbarHermitianForm E (s • α) (s • φ) x =
+      fun u v ↦ ((s : ℂ) • ddbarSesqForm E φ hα) u v := by
+    ext u v
+    simp only [ddbarHermitianForm_def, twoFormHermitianForm_smul, manifoldLeviForm_smul,
+      LinearMap.smul_apply, ddbarSesqForm_apply, smul_eq_mul]
+    ring
+  rw [relEigenvalueFunction_def, relEigenvalueFunction_def, hform,
+    ← coe_twoFormSesqForm (hκ.invariant.apply_I_smul_I_smul x), ← coe_ddbarSesqForm hα]
+  exact relEigenvalueVector_smul_right hs
 
 /-- **The sum of the eigenvalues is the trace**: where `α` has type (1,1) and `φ` is `C²`,
 `Σ_j λ_j[α + i ∂∂bar φ](x) = Σ_j Re H_{α + i ∂∂bar φ}(x)(b_j, b_j)` for any family `b`

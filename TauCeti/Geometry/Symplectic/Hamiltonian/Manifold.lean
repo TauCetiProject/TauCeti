@@ -493,6 +493,25 @@ theorem contMDiffAt_hamiltonianVectorField_uncurry_of_isInvertible [CompleteSpac
   (((contMDiffAt_inverse_flat hq).of_le hn).comp q contMDiffAt_snd).clm_bundle_apply
     hH.contMDiffAt_totalSpaceMk_mvfderiv_uncurry
 
+/-- **Regularity of Hamiltonian vector fields at a point.** On a Banach manifold, if the flat map
+of `σ` at `x` is invertible and `f` is `C^(n+1)` at `x`, the Hamiltonian vector field of `f` is
+`C^n` at `x`, for `n ≤ ∞`. This applies to functions which are only regular on part of the
+manifold, such as the radial coordinate of a Liouville completion. -/
+theorem contMDiffAt_hamiltonianVectorField_of_isInvertible [CompleteSpace E] {n : WithTop ℕ∞}
+    (hn : n ≤ ∞) (hx : (σ.flat x).IsInvertible) (hf : ContMDiffAt I 𝓘(ℝ) (n + 1) f x) :
+    ContMDiffAt I I.tangent n (T% (σ.hamiltonianVectorField f)) x :=
+  (((contMDiffAt_inverse_flat hx).of_le hn).clm_bundle_apply
+    hf.contMDiffAt_totalSpaceMk_mvfderiv).congr_of_eventuallyEq
+    (.of_forall fun y ↦ by simp only [hamiltonianVectorField_def])
+
+/-- On a Banach manifold, if the flat map of `σ` at `x` is invertible, the Hamiltonian vector field
+of a function `C²` at `x` is differentiable at `x`. -/
+theorem mdifferentiableAt_hamiltonianVectorField_of_isInvertible [CompleteSpace E]
+    (hx : (σ.flat x).IsInvertible) (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) :
+    MDifferentiableAt I I.tangent (fun y ↦ (σ.hamiltonianVectorField f y : TangentBundle I M)) x :=
+  (contMDiffAt_hamiltonianVectorField_of_isInvertible (n := 1) (by simp) hx
+    (by norm_num [hf])).mdifferentiableAt one_ne_zero
+
 variable (hσ : ∀ x, (σ.flat x).IsInvertible)
 include hσ
 
@@ -537,8 +556,7 @@ theorem contMDiff_hamiltonianVectorField_uncurry_of_isInvertible [CompleteSpace 
 theorem mdifferentiable_hamiltonianVectorField_of_isInvertible [CompleteSpace E]
     (hf : ContMDiff I 𝓘(ℝ) 2 f) :
     MDifferentiable I I.tangent (fun y ↦ (σ.hamiltonianVectorField f y : TangentBundle I M)) :=
-  (contMDiff_hamiltonianVectorField_of_isInvertible hσ (n := 1) (by simp)
-    (by norm_num [hf])).mdifferentiable one_ne_zero
+  fun x ↦ mdifferentiableAt_hamiltonianVectorField_of_isInvertible (hσ x) hf.contMDiffAt
 
 end IsInvertible
 

@@ -11,6 +11,7 @@ public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Intertwining.Transport
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!
@@ -28,7 +29,10 @@ finite-dimensional, its monoid algebra maps onto its endomorphisms
 `ρ.asModule` by `Representation.IsAbsolutelyIrreducible.lsmul_surjective`), and it is irreducible
 (`Representation.IsAbsolutelyIrreducible.isIrreducible`). Conversely, over an algebraically closed
 field every finite-dimensional irreducible representation is absolutely irreducible
-(`Representation.IsIrreducible.isAbsolutelyIrreducible`).
+(`Representation.IsIrreducible.isAbsolutelyIrreducible`). Absolute irreducibility is invariant
+under equivalence (`Representation.Equiv.isAbsolutelyIrreducible_iff`), so it suffices to know it
+for representations on the coordinate spaces `Fin n → k`
+(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_forall_fin`).
 `Representation.exists_smul_eq_of_commute_of_span_range_eq_top` shows that when
 `Module.End k V` is a central `k`-algebra (for example, when `V` is free), every endomorphism
 commuting with a representation whose image spans `Module.End k V` is scalar.
@@ -138,6 +142,17 @@ theorem Equiv.isAbsolutelyIrreducible_iff {W : Type*} [AddCommGroup W] [Module k
     {ρ : Representation k G V} {σ : Representation k G W} (e : ρ.Equiv σ) :
     ρ.IsAbsolutelyIrreducible ↔ σ.IsAbsolutelyIrreducible :=
   ⟨.of_equiv e, .of_equiv e.symm⟩
+
+/-- If every irreducible representation of `G` on a coordinate space `Fin n → k` is absolutely
+irreducible, then every finite-dimensional irreducible representation of `G` over `k` is
+absolutely irreducible. -/
+theorem IsIrreducible.isAbsolutelyIrreducible_of_forall_fin {W : Type*} [AddCommGroup W]
+    [Module k W] [FiniteDimensional k W] {σ : Representation k G W} (hσ : σ.IsIrreducible)
+    (hsplit : ∀ (n : ℕ) (τ : Representation k G (Fin n → k)), τ.IsIrreducible →
+      τ.IsAbsolutelyIrreducible) :
+    σ.IsAbsolutelyIrreducible :=
+  let e := σ.transportEquiv (Module.finBasis k W).equivFun
+  e.isAbsolutelyIrreducible_iff.mpr (hsplit _ _ (e.isIrreducible hσ))
 
 end Field
 

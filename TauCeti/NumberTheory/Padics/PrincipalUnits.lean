@@ -79,7 +79,8 @@ is all of `ℤ_2ˣ`, so every subgroup of `ℤ_2ˣ` is pro-`2`.
   topologically generates `U^(f)`; `TauCeti.exists_topologicalClosure_zpowers_eq_unitsPrincipal`:
   `U^(f)` is procyclic.
 * `TauCeti.map_powMonoidHom_unitsPrincipal`: `(U^(f))^p = U^(f+1)`, the subgroup of `p`-th powers
-  of `U^(f)`; `TauCeti.relIndex_map_powMonoidHom_unitsPrincipal`: `(U^(f) : (U^(f))^p) = p`.
+  of `U^(f)`; `TauCeti.map_powMonoidHom_pow_unitsPrincipal`: `(U^(f))^(pⁿ) = U^(f+n)`;
+  `TauCeti.relIndex_map_powMonoidHom_unitsPrincipal`: `(U^(f) : (U^(f))^p) = p`.
 * `TauCeti.exists_eq_unitsPrincipal_of_isClosed`: a nontrivial closed subgroup of `U^(f₀)` is
   some `U^(f)` with `f ≥ f₀`; `TauCeti.unitsPrincipal_inj`, `TauCeti.unitsPrincipal_injective`:
   the level is unique, at every level when `p` is odd;
@@ -157,6 +158,19 @@ noncomputable def unitsPrincipalMk {f : ℕ} (hf : f ≠ 0) {v : ℤ_[p]}
 theorem coe_unitsPrincipalMk {f : ℕ} (hf : f ≠ 0) {v : ℤ_[p]} (hv : (p : ℤ_[p]) ^ f ∣ v - 1) :
     ((unitsPrincipalMk hf hv : ℤ_[p]ˣ) : ℤ_[p]) = v := by
   rw [unitsPrincipalMk, Subgroup.coe_mk, IsUnit.unit_spec, add_sub_cancel]
+
+/-- A unit `u` of `ℤ_p` with `u = 1 + p^(f + 1)` is not a root of unity: `u ^ i ≠ 1` for
+every `i ≠ 0`. -/
+theorem zpow_ne_one_of_coe_eq_one_add_pow {u : ℤ_[p]ˣ} {f : ℕ}
+    (hu : (u : ℤ_[p]) = 1 + (p : ℤ_[p]) ^ (f + 1)) {i : ℤ} (hi : i ≠ 0) : u ^ i ≠ 1 := by
+  intro h
+  have h' := congrArg (fun u : ℤ_[p]ˣ ↦ (u : ℤ_[p])) (pow_natAbs_eq_one.mpr h)
+  simp only [Units.val_pow_eq_pow_val, hu, Units.val_one] at h'
+  have h'' : (1 + p ^ (f + 1)) ^ i.natAbs = 1 := by exact_mod_cast h'
+  have : 1 < p ^ (f + 1) := Nat.one_lt_pow f.succ_ne_zero hp.out.one_lt
+  rcases Nat.pow_eq_one.mp h'' with h | h
+  · omega
+  · exact hi (Int.natAbs_eq_zero.mp h)
 
 variable (p) in
 /-- The principal unit group `1 + pℤ_p` is the kernel of reduction on units. -/
@@ -530,6 +544,25 @@ theorem map_powMonoidHom_unitsPrincipal {f : ℕ} (hf : 0 < f) (hf₂ : p = 2 �
   exact topologicalClosure_zpowers_eq_unitsPrincipal (by omega) (fun _ ↦ by omega)
     (by simpa only [pow_one] using pow_pow_mem_unitsPrincipal hf hu 1)
     (by simpa only [pow_one] using pow_pow_notMem_unitsPrincipal hf hf₂ hu hu' 1)
+
+/-- `(U^(f))^(pⁿ) = U^(f+n)`: the `pⁿ`-th powers of the principal units of level `f` are exactly
+the principal units of level `f + n`, for `f ≥ 1`, and `f ≥ 2` when `p = 2`. -/
+@[simp]
+theorem map_powMonoidHom_pow_unitsPrincipal {f : ℕ} (hf : 0 < f) (hf₂ : p = 2 → 2 ≤ f) (n : ℕ) :
+    (unitsPrincipal p f).map (powMonoidHom (p ^ n)) = unitsPrincipal p (f + n) := by
+  induction n with
+  | zero =>
+    have h : (powMonoidHom (p ^ 0) : ℤ_[p]ˣ →* ℤ_[p]ˣ) = MonoidHom.id _ := by
+      ext x
+      simp
+    rw [h, Subgroup.map_id, add_zero]
+  | succ n ih =>
+    have h : (powMonoidHom (p ^ (n + 1)) : ℤ_[p]ˣ →* ℤ_[p]ˣ) =
+        (powMonoidHom p).comp (powMonoidHom (p ^ n)) := by
+      ext x
+      simp [pow_succ, pow_mul]
+    rw [h, ← Subgroup.map_map, ih, map_powMonoidHom_unitsPrincipal (by omega)
+      (fun h ↦ (hf₂ h).trans (by omega)), add_assoc]
 
 /-- `(U^(f) : (U^(f))^p) = p`, for `f ≥ 1`, and `f ≥ 2` when `p = 2`. -/
 theorem relIndex_map_powMonoidHom_unitsPrincipal {f : ℕ} (hf : 0 < f) (hf₂ : p = 2 → 2 ≤ f) :

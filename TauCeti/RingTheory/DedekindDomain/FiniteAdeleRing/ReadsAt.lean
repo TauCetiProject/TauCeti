@@ -47,6 +47,8 @@ every place outside `A`, to the product `μ^p` of any left invariant measure `μ
 
 ## Main results
 
+* `TauCeti.ReadsAt.apply_indicatorOne`: `π e_A = 1`, and
+  `TauCeti.ReadsAt.apply_eq_zero_of_indicatorOne_mul_eq_zero`: `π x = 0` if `e_A x = 0`.
 * `TauCeti.ReadsAt.addChar_apply_map`: `ψ_F (π z) = ψ₀ (e_A z)`.
 * `TauCeti.ReadsAt.map_mem_of_mem`: `π` maps `Ô` into `O`.
 * `TauCeti.ReadsAt.forall_addChar_mul_eq_one_iff`: if `Ô` is self-dual for `ψ₀`, then `ψ_F` has
@@ -135,6 +137,17 @@ theorem apply_lift (y : F) : π (h.lift y) = y := h.exists_section.choose_spec.2
 @[simp]
 theorem lift_apply_map (x : FiniteAdeleRing R K) : h.lift (π x) = indicatorOne A * x :=
   h.exists_section.choose_spec.2.2 x
+
+include h in
+/-- `π e_A = 1`, for `e_A` the indicator of `A`. -/
+theorem apply_indicatorOne : π (indicatorOne A) = 1 := by
+  rw [← h.apply_lift 1, ← map_one π, h.lift_apply_map, mul_one]
+
+include h in
+/-- `π` vanishes at the finite adeles whose components at `A` are zero. -/
+theorem apply_eq_zero_of_indicatorOne_mul_eq_zero {x : FiniteAdeleRing R K}
+    (hx : indicatorOne A * x = 0) : π x = 0 := by
+  rw [← one_mul (π x), ← h.apply_indicatorOne, ← map_mul, hx, map_zero]
 
 include h in
 /-- A map reading a set of places is surjective, since it has a section. -/

@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.GroupTheory.Index
 public import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.Algebra.Group.Subgroup.ModularLaw
 import TauCeti.GroupTheory.Coset.Basic
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Data.Nat.Prime.Basic
@@ -56,6 +57,10 @@ elements has no proper subgroup of index less than `p`.
   centre already lies inside `Γ`.
 * `Subgroup.relIndex_sup_of_le_normalizer`: if `H` normalises `N`, the relative index of `H` in
   `H ⊔ N` is that in `N`.
+* `Subgroup.relIndex_sup_left_of_le`: a subgroup containing a normal subgroup `N` has the same
+  relative index in `N ⊔ H` as in `H`.
+* `Subgroup.index_sup_eq_mul_index_sup_subgroupOf`: for a normal subgroup `N` and `H' ≤ H`, the
+  index of `N ⊔ H'` is that of `N ⊔ H` times that of `N ⊔ H'` read in `H`.
 * `Subgroup.relIndex_eq_index_of_mul_eq_univ`: a subgroup `H` has the same index in a subgroup `K`
   with `K H = G` as in `G`.
 * `Subgroup.index_eq_index_of_mul_eq_univ`: the same statement for a subgroup of `K` identified
@@ -474,6 +479,33 @@ in the whole group. -/
 theorem relIndex_eq_index_of_sup_eq_top {N M : Subgroup G} [N.Normal] (h : N ⊔ M = ⊤) :
     N.relIndex M = N.index := by
   rw [← relIndex_sup_left, h, relIndex_top_right]
+
+/-- A subgroup `A` containing a normal subgroup `N` has the same relative index in `N ⊔ H` as in
+`H`: both are computed in `G ⧸ N`, where `N ⊔ H` and `H` have the same image. For `A = N` this is
+Mathlib's `Subgroup.relIndex_sup_left`. -/
+@[to_additive
+  /-- An additive subgroup `A` containing a normal additive subgroup `N` has the same relative
+  index in `N ⊔ H` as in `H`. -/]
+theorem relIndex_sup_left_of_le {N A : Subgroup G} [N.Normal] (hNA : N ≤ A) (H : Subgroup G) :
+    A.relIndex (N ⊔ H) = A.relIndex H := by
+  have hA : (A.map (QuotientGroup.mk' N)).comap (QuotientGroup.mk' N) = A := by
+    rw [comap_map_eq, QuotientGroup.ker_mk', sup_eq_left.2 hNA]
+  rw [← hA, relIndex_comap, relIndex_comap, map_sup, QuotientGroup.map_mk'_self, bot_sup_eq]
+
+/-- **Indices multiply in a tower**: for a normal subgroup `N` and subgroups `H' ≤ H`,
+`[G : N·H'] = [G : N·H] · [H : (N ∩ H)·H']`, the last index computed in `H`. -/
+@[to_additive
+  /-- **Indices multiply in a tower**: for a normal additive subgroup `N` and additive subgroups
+  `H' ≤ H`, `[G : N + H'] = [G : N + H] · [H : (N ∩ H) + H']`, the last index computed in
+  `H`. -/]
+theorem index_sup_eq_mul_index_sup_subgroupOf {N H H' : Subgroup G} [N.Normal] (hH : H' ≤ H) :
+    (N ⊔ H').index = (N ⊔ H).index * (N.subgroupOf H ⊔ H'.subgroupOf H).index := by
+  have hsup : N.subgroupOf H ⊔ H'.subgroupOf H = (N ⊔ H').subgroupOf H := by
+    refine map_injective H.subtype_injective ?_
+    rw [map_sup, subgroupOf_map_subtype, subgroupOf_map_subtype, subgroupOf_map_subtype,
+      inf_of_le_left hH, sup_comm N H', sup_inf_assoc_of_le_of_normal _ hH, sup_comm]
+  rw [hsup, ← relIndex, mul_comm, ← relIndex_sup_left_of_le le_sup_left H,
+    relIndex_mul_index (sup_le_sup_left hH _)]
 
 /-- The relative index of a normal subgroup `H` in `K` divides its relative index in any larger
 subgroup `L`: `[K : H ⊓ K]` divides `[L : H ⊓ L]`. This is the counterpart, in the right argument,
