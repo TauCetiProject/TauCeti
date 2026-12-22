@@ -196,7 +196,8 @@ lemma coe_supportedSubsheafGlobalSectionsLinearEquiv_apply (M : X.Modules)
 /-- For `Z = X` every section is supported in `Z`: the inclusion `H_X(M) ⟶ M` is an isomorphism,
 since the complement of `Z` is empty. -/
 instance : IsIso (supportedSubsheafι (⊤ : Closeds X)) := by
-  have : IsEmpty (Scheme.Opens.toScheme (⊤ : Closeds X).compl) := ⟨fun x ↦ x.property (by simp)⟩
+  have : IsEmpty (Scheme.Opens.toScheme (⊤ : Closeds X).compl) :=
+    ⟨fun x ↦ by simpa [Closeds.compl] using x.property⟩
   have (M : X.Modules) : IsIso ((supportedSubsheafι (⊤ : Closeds X)).app M) :=
     inferInstanceAs (IsIso (M.supportedKernelι _))
   exact NatIso.isIso_of_isIso_app _
@@ -224,9 +225,7 @@ theorem isZero_restrict_localCohomologySheaf (M : X.Modules) {V : X.Opens} (hV :
 theorem isZero_localCohomologySheaf_bot (M : X.Modules) (q : ℕ) :
     IsZero (M.localCohomologySheaf ⊥ q) :=
   (isZero_iff_of_iSup_eq_top (fun _ : Unit ↦ (⊤ : X.Opens)) iSup_const _).2 fun _ ↦
-    -- The complement of `⊥` is everything: membership in it unfolds to `x ∉ (⊥ : Set X)`.
-    isZero_restrict_localCohomologySheaf M
-      (fun x _ ↦ show x ∉ ((⊥ : Closeds X) : Set X) by simp) q
+    isZero_restrict_localCohomologySheaf M (fun x _ ↦ by simp [Closeds.compl]) q
 
 /-- The local cohomology sheaves with supports in the whole space vanish in positive degrees,
 since `H_X` is isomorphic to the identity functor. -/
