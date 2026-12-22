@@ -30,7 +30,7 @@ founded, then `v` spans `E`, so `v` is a basis, and every submodule that contain
   well-founded preorder, `v` spans.
 * `Module.Basis.eq_top_of_mem_of_sub_smul_mem_span_image_apply_lt`: a submodule that contains all
   `v i` is the whole module.
-* `TauCeti.Submodule.span_image_eq_span_image_of_sub_mem_of_lt`: if `z i` is `x i` plus a
+* `Submodule.span_image_eq_span_image_of_sub_mem_of_lt`: if `z i` is `x i` plus a
   combination of the `x j` of smaller rank, then `x` and `z` span the same submodule on every set of
   indices that is closed under passing to smaller rank.
 * `Module.Basis.ofTriangular`: the basis given by `v`, with `Module.Basis.coe_ofTriangular`.
@@ -48,7 +48,7 @@ public section
 
 open Submodule
 
-namespace TauCeti.Submodule
+namespace Submodule
 
 /-- Let `f` rank the indices by a well-founded preorder. A set `s` of indices that is closed under
 passing to smaller rank spans the same submodule through `x` and through `z` when every `z i` with
@@ -75,7 +75,7 @@ theorem span_image_eq_span_image_of_sub_mem_of_lt {R M ι α : Type*} [Ring R] [
   rintro i j (rfl | hji) hi
   exacts [hi, hs i hi j hji]
 
-end TauCeti.Submodule
+end Submodule
 
 namespace Module.Basis
 

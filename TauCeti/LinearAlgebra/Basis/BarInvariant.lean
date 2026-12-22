@@ -165,7 +165,7 @@ theorem exists_map_eq_self_of_sub_mem_span_image_apply_lt [WellFoundedLT α]
     (by simpa using hc)
   have hB : ⇑B = c := b.coe_ofTriangular f _ _
   have hspan : span A (c '' {j | f j < f i}) = span A (b '' {j | f j < f i}) :=
-    TauCeti.Submodule.span_image_eq_span_image_of_sub_mem_of_lt f (fun j _ ↦ hc j)
+    Submodule.span_image_eq_span_image_of_sub_mem_of_lt f (fun j _ ↦ hc j)
       fun j hj k hk ↦ lt_trans hk hj
   -- The defect `β (b i) - b i` has coordinates `l` in `B`, supported below `i`, with `σ l = -l`.
   have hdl : Finsupp.linearCombination A c (B.repr (β (b i) - b i)) = β (b i) - b i := by
@@ -238,7 +238,7 @@ theorem eq_barInvariant {x : E} {i : ι} (hx : β x = x) (hxN : ∀ j, b.repr (x
 vectors of `b.barInvariant` and of `b` span the same submodule. -/
 theorem span_barInvariant_image {s : Set ι} (hs : ∀ i ∈ s, ∀ j, f j < f i → j ∈ s) :
     span A (b.barInvariant f hb hβ hN '' s) = span A (b '' s) :=
-  TauCeti.Submodule.span_image_eq_span_image_of_sub_mem_of_lt f
+  Submodule.span_image_eq_span_image_of_sub_mem_of_lt f
     (fun i _ ↦ b.barInvariant_sub_mem_span f hb hβ hN i) hs
 
 end BarInvariant
