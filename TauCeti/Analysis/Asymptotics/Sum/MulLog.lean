@@ -32,8 +32,8 @@ remainder has the sign of the first neglected term and is smaller than it in abs
   `∫_n^∞ (B_{2m}({x}) - B_{2m}) / (2m (2m-1) x^(2m-1)) dx`.
 * `TauCeti.exists_mem_Ioo_sum_Icc_mul_log_eq`: that remainder is `θ` times the term `s = m`, with
   `θ ∈ (0, 1)`.
-* `TauCeti.hasAsymptoticExpansion_sum_Icc_mul_log`: the expansion, as
-  `Asymptotics.HasAsymptoticExpansion` in the scale `n^{-2s}`.
+* `TauCeti.hasAsymptoticExpansion_sum_Icc_mul_log_sub`: after subtracting the leading terms and
+  `log A`, the remainder has an `Asymptotics.HasAsymptoticExpansion` in the scale `n^{-2s}`.
 * `TauCeti.tendsto_sum_mul_log_sub`: the limit form with the constant `1/12 - ζ′(-1)`.
 
 ## References
@@ -129,7 +129,7 @@ theorem exists_mem_Ioo_sum_Icc_mul_log_eq {m n : ℕ} (hm : 2 ≤ m) (hn : 1 ≤
 `  ∼ ∑_{k ≥ 0} -B_{2k+2} / (2k (2k+1) (2k+2)) · n^{-2k}`
 in the scale `n^{-2k}`, where `A` is the Glaisher–Kinkelin constant; the coefficient at `k = 0` is
 `0` (the quotient has denominator `0` there). -/
-theorem hasAsymptoticExpansion_sum_Icc_mul_log :
+theorem hasAsymptoticExpansion_sum_Icc_mul_log_sub :
     HasAsymptoticExpansion atTop (fun k (n : ℕ) => ((n : ℝ)⁻¹ ^ 2) ^ k)
       (fun k => -((bernoulli (2 * (k + 1)) : ℝ) / (2 * k * (2 * k + 1) * (2 * k + 2))))
       (fun n => ∑ j ∈ Icc 1 n, (j : ℝ) * Real.log j -
