@@ -198,8 +198,8 @@ noncomputable def kostantFormSignEquiv :
 theorem coe_kostantFormSignEquiv_apply (x : kostantForm E[c] H[c]) :
     (kostantFormSignEquiv bY f u hy hr x :
         _root_.UniversalEnvelopingAlgebra ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c')) =
-      map ℚ (LieEquiv.baseChange ℚ f).toLieHom x :=
-  coe_kostantFormBialgEquivOfRootUnits_apply ..
+      map ℚ (LieEquiv.baseChange ℚ f).toLieHom x := by
+  rw [kostantFormSignEquiv, coe_kostantFormBialgEquivOfRootUnits_apply]
 
 /-- The inverse transport acts by the enveloping-algebra map of the rational extension of the
 inverse of `f`. -/
@@ -207,11 +207,12 @@ inverse of `f`. -/
 theorem coe_kostantFormSignEquiv_symm_apply (y : kostantForm E[c'] H[c']) :
     ((kostantFormSignEquiv bY f u hy hr).symm y :
         _root_.UniversalEnvelopingAlgebra ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c)) =
-      map ℚ (LieEquiv.baseChange ℚ f).symm.toLieHom y :=
-  coe_kostantFormBialgEquivOfRootUnits_symm_apply ..
+      map ℚ (LieEquiv.baseChange ℚ f).symm.toLieHom y := by
+  rw [kostantFormSignEquiv, coe_kostantFormBialgEquivOfRootUnits_symm_apply]
 
 /-- The transport multiplies a root divided power of degree `n` by the `n`-th power of the sign
 of its root, and fixes the toral binomials. -/
+@[simp]
 theorem kostantFormSignEquiv_kostantGenerator (p : ι ⊕ J) (n : ℕ) :
     kostantFormSignEquiv bY f u hy hr (kostantGenerator E[c] H[c] p n) =
       ((Sum.elim u 1 p : ℤˣ) : ℤ) ^ n • kostantGenerator E[c'] H[c'] p n := by
@@ -227,7 +228,9 @@ theorem kostantFormSignEquiv_kostantGenerator (p : ι ⊕ J) (n : ℕ) :
 
 /-- **The transport of the integral PBW basis.** A basis vector is sent to the basis vector with
 the same exponents, multiplied by a product of signs: a root of sign `u` with exponent `n`
-contributes `u ^ n`, and each toral factor contributes `1`. -/
+contributes `u ^ n`, and each toral factor contributes `1`.
+This is a `simp↓` rule, so that it fires before `kostantFormBasis_apply` expands the vector. -/
+@[simp↓]
 theorem kostantFormSignEquiv_kostantFormBasis (a : Fin r → ℕ) :
     kostantFormSignEquiv bY f u hy hr (kostantFormBasis c bY s a) =
       (∏ k, ((Sum.elim u 1 (s k) : ℤˣ) : ℤ) ^ a k) • kostantFormBasis c' bY s a := by

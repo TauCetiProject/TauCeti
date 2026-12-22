@@ -190,8 +190,12 @@ Lie equivalence. -/
 @[simp]
 theorem coe_kostantFormBialgEquiv_symm_apply (g : L ≃ₗ⁅ℚ⁆ M) (e : I → L) (h : J → L)
     (y : kostantForm (fun i => g (e i)) (fun i => g (h i))) :
-    ((kostantFormBialgEquiv g e h).symm y : U) = map ℚ g.symm.toLieHom y :=
-  coe_kostantFormEquiv_symm_apply g e h y
+    ((kostantFormBialgEquiv g e h).symm y : U) = map ℚ g.symm.toLieHom y := by
+  have hy : (kostantFormBialgEquiv g e h).symm y = (kostantFormEquiv g e h).symm y := by
+    rw [RingEquiv.eq_symm_apply]
+    apply Subtype.ext
+    rw [coe_kostantFormEquiv_apply, ← coe_kostantFormBialgEquiv_apply, BialgEquiv.apply_symm_apply]
+  rw [hy, coe_kostantFormEquiv_symm_apply]
 
 variable {I' J' : Type*} {e' : I' → L} {h' : J' → L}
 
