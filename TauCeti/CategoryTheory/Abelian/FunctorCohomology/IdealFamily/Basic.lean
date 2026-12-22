@@ -186,7 +186,6 @@ noncomputable def killingPointsCorepresentableBy {a : ι.obj A} {B : C} {π : A 
 
 /-- The point of `h.killingPoints ι a` corresponding to `g : B ⟶ D` is the point of `R` classified
 by `π ≫ g`. -/
-@[simp]
 lemma killingPointsCorepresentableBy_homEquiv_val {a : ι.obj A} {B : C} {π : A ⟶ B}
     (hπ : ι.map π a = 0)
     (huniv : ∀ ⦃B' : C⦄ (f : A ⟶ B'), ι.map f a = 0 → ∃! g : B ⟶ B', π ≫ g = f) {D : C}
