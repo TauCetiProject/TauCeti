@@ -11,7 +11,6 @@ public import TauCeti.Probability.RandomSums.Norm
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.PiLp
-import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Integral.Pi
 
 /-!
@@ -29,8 +28,8 @@ same identity holds for repeated vectors in every normed space
 norm at moment two is the Euclidean norm `√(∑ᵢ ‖xᵢ‖²)` itself
 (`MeasureTheory.Measure.lawNorm_two_eq_ofReal_sqrt`).
 With function coefficients, `MeasureTheory.eLpNorm_lawNorm_two_smul` identifies the spatial
-`L²` norm of this random norm with the `ℓ²` norm of the individual spatial `L²` norms,
-times the scalar second moment.
+`L²` norm of this random `L²` norm with the `ℓ²` norm of the individual spatial `L²` norms,
+times the scalar law’s `L²` norm (the square root of its second moment).
 
 The coefficient field is `ℝ` or `ℂ`, the law is any centered probability measure with finite
 second moment, and no completeness of the target is required.
@@ -126,10 +125,10 @@ theorem lawNorm_two_eq_ofReal_sqrt [MeasurableSpace 𝕜] [BorelSpace 𝕜] {ν 
 
 end Measure
 
-/-- **Orthogonality with function coefficients.** The spatial `L²` norm of the second
-random moment in a Hilbert space is the scalar second moment times the `ℓ²` norm of the
-individual spatial `L²` norms. The spatial measure is arbitrary, and the functions need
-only be almost everywhere strongly measurable; infinite norms are allowed. -/
+/-- **Orthogonality with function coefficients.** The spatial `L²` norm of the random
+`L²` norm in a Hilbert space is the scalar law’s `L²` norm (the square root of its second
+moment) times the `ℓ²` norm of the individual spatial `L²` norms. The spatial measure is arbitrary,
+and the functions need only be almost everywhere strongly measurable; infinite norms are allowed. -/
 theorem eLpNorm_lawNorm_two_smul {Ω H : Type*} [MeasurableSpace Ω]
     [MeasurableSpace ι] [MeasurableSingletonClass ι]
     [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {μ : Measure Ω}
@@ -138,13 +137,9 @@ theorem eLpNorm_lawNorm_two_smul {Ω H : Type*} [MeasurableSpace Ω]
     eLpNorm (fun ω ↦ ν.lawNorm 2 (fun i ↦ f i ω • x i)) 2 μ =
       eLpNorm id 2 ν * eLpNorm (fun i ↦ eLpNorm (f i) 2 μ * ‖x i‖ₑ) 2 Measure.count := by
   classical
-  have hc : Continuous (fun c : ι → 𝕜 ↦ WithLp.toLp 2 (fun i ↦ c i • x i)) :=
-    (PiLp.continuous_toLp 2 _).comp (continuous_pi fun i ↦
-      (continuous_apply i).smul continuous_const)
   have hF : AEStronglyMeasurable
       (fun ω ↦ WithLp.toLp 2 (fun i ↦ f i ω • x i)) μ :=
-    hc.comp_aestronglyMeasurable
-      ((AEMeasurable.of_eval fun i ↦ (hf i).aemeasurable).aestronglyMeasurable)
+    AEStronglyMeasurable.of_eval_piLp fun i ↦ (hf i).smul_const (x i)
   simp_rw [Measure.lawNorm_two_eq hν h0, ofReal_norm]
   rw [eLpNorm_const_mul_ennreal hF.eNorm.aestronglyMeasurable, eLpNorm_eNorm _ hF,
     ← eLpNorm_count_eLpNorm_eval_piLp]

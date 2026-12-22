@@ -11,6 +11,7 @@ import TauCeti.Probability.Distributions.Rademacher.Realization
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Product
 
 /-!
 # Randomized scalar synthesis in spaces of Gaussian cotype two
@@ -43,10 +44,26 @@ namespace TauCeti
 variable {Ω ι E : Type*} [MeasurableSpace Ω] [Fintype ι]
   [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure Ω} {C A : ℝ≥0}
 
+private theorem eLpNorm_randomized_sum_smul {ν : Measure ℝ} [IsProbabilityMeasure ν]
+    {f : ι → Ω → ℝ}
+    (hF : ∀ i, AEStronglyMeasurable (fun z : Ω × (ι → ℝ) ↦ f i z.1 * z.2 i)
+      (μ.prod (Measure.pi fun _ : ι ↦ ν))) (x : ι → E) :
+    eLpNorm (fun z : Ω × (ι → ℝ) ↦ ∑ i, (f i z.1 * z.2 i) • x i) 2
+        (μ.prod (Measure.pi fun _ : ι ↦ ν)) =
+      eLpNorm (fun ω ↦ ν.lawNorm 2 (fun i ↦ f i ω • x i)) 2 μ := by
+  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm
+    (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hF i).smul_const (x i))]
+  have heq (ω : Ω) (z : ι → ℝ) :
+      (∑ i, (f i ω * z i) • x i) = ∑ i, z i • (f i ω • x i) := by
+    simp only [smul_smul, mul_comm]
+  simp_rw [heq]
+  simp only [← Measure.lawNorm_def]
+
 /-- In a space of Gaussian cotype two, the randomized synthesis of arbitrary scalar `L²`
-columns is bounded by their largest `L²` norm times the Gaussian second moment of the vector
-tuple. Any centered real coefficient law with finite second moment is allowed, at the cost
-of its scalar `L²` norm. No finiteness assumption on the spatial measure is required. -/
+columns is bounded by `C · A · ‖id‖₂ · G₂(x)`: the Gaussian cotype-two constant, the
+largest column `L²` norm, the coefficient law’s `L²` norm, and the Gaussian second moment
+of the vector tuple. Any centered real coefficient law with finite second moment is allowed.
+No finiteness assumption on the spatial measure is required. -/
 theorem HasGaussianCotype.eLpNorm_lawNorm_smul_le (hE : HasGaussianCotype E 2 C)
     {ν : Measure ℝ} [IsProbabilityMeasure ν] (hν : MemLp id 2 ν)
     (h0 : ∫ z, z ∂ν = 0) {f : ι → Ω → ℝ}
@@ -62,24 +79,15 @@ theorem HasGaussianCotype.eLpNorm_lawNorm_smul_le (hE : HasGaussianCotype E 2 C)
   let F : ι → Ω × (ι → ℝ) → ℝ := fun i z ↦ f i z.1 * z.2 i
   have hz (i : ι) : MemLp (fun z : ι → ℝ ↦ z i) 2 P :=
     hν.comp_measurePreserving (measurePreserving_eval (fun _ : ι ↦ ν) i)
-  have hF (i : ι) : MemLp (F i) 2 (μ.prod P) := by
-    rw [memLp_iff_eLpNorm_of_ne_zero (by norm_num : (2 : ℝ≥0∞) ≠ 0)]
-    exact lt_of_eq_of_lt (eLpNorm_prod_smul (hf i).aestronglyMeasurable
-      (hz i).aestronglyMeasurable) (ENNReal.mul_lt_top (hf i).eLpNorm_lt_top (hz i).eLpNorm_lt_top)
+  have hF (i : ι) : MemLp (F i) 2 (μ.prod P) := (hf i).mul_prod (hz i)
   have hscalar (a : EuclideanSpace ℝ ι) :
       eLpNorm (fun z ↦ ∑ i, F i z * a i) 2 (μ.prod P) ≤
         (A * (eLpNorm id 2 ν).toNNReal : ℝ≥0) * ENNReal.ofReal ‖a‖ := by
-    rw [eLpNorm_prod_eq_eLpNorm_eLpNorm
-      (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-        (hF i).aestronglyMeasurable.mul_const (a i))]
-    have heq (ω : Ω) (z : ι → ℝ) :
-        (∑ i, F i (ω, z) * a i) = ∑ i, z i • (f i ω • a i) := by
-      apply Finset.sum_congr rfl
-      intro i _
-      simp only [F, smul_eq_mul]
-      ring
-    simp_rw [heq]
-    simp only [P, ← Measure.lawNorm_def]
+    have heq : eLpNorm (fun z ↦ ∑ i, F i z * a i) 2 (μ.prod P) =
+        eLpNorm (fun ω ↦ ν.lawNorm 2 (fun i ↦ f i ω • a i)) 2 μ := by
+      simpa only [smul_eq_mul] using eLpNorm_randomized_sum_smul
+        (fun i ↦ (hF i).aestronglyMeasurable) (fun i ↦ a i)
+    rw [heq]
     rw [eLpNorm_lawNorm_two_smul hν h0 (fun i ↦ (hf i).aestronglyMeasurable)]
     have hb : eLpNorm (fun i ↦ eLpNorm (f i) 2 μ * ‖a i‖ₑ) 2 Measure.count ≤
         A * ENNReal.ofReal ‖a‖ := by
@@ -91,14 +99,8 @@ theorem HasGaussianCotype.eLpNorm_lawNorm_smul_le (hE : HasGaussianCotype E 2 C)
     simpa only [ENNReal.coe_mul, ENNReal.coe_toNNReal hν.eLpNorm_ne_top,
       mul_assoc, mul_comm, mul_left_comm] using mul_le_mul_left hb (eLpNorm id 2 ν)
   have hb := hE.eLpNorm_sum_smul_le hF x hscalar
-  rw [eLpNorm_prod_eq_eLpNorm_eLpNorm
-    (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
-      (hF i).aestronglyMeasurable.smul_const (x i))] at hb
-  have heq (ω : Ω) (z : ι → ℝ) :
-      (∑ i, F i (ω, z) • x i) = ∑ i, z i • (f i ω • x i) := by
-    simp only [F, smul_smul, mul_comm]
-  simp_rw [heq] at hb
-  simpa only [P, ← Measure.lawNorm_def, ENNReal.coe_mul,
+  rw [eLpNorm_randomized_sum_smul (fun i ↦ (hF i).aestronglyMeasurable)] at hb
+  simpa only [ENNReal.coe_mul,
     ENNReal.coe_toNNReal hν.eLpNorm_ne_top, mul_assoc] using hb
 
 /-- Randomizing arbitrary scalar `L²` columns by independent real signs costs at most
