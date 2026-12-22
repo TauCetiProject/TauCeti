@@ -17,11 +17,11 @@ import TauCeti.LinearAlgebra.Basis.NonnegRepr.Basic
 # Bases and covector families with nonnegative integral coordinates
 
 Two bases of a free `ℤ`-module, each with nonnegative coordinates in the other, consist of the same
-vectors (`Module.Basis.exists_equiv_apply_eq_of_repr_nonneg`). For vector spaces over a linearly
-ordered field `K` such as `ℝ` this fails, since a basis may be rescaled by positive factors; it
-holds again when the coordinates are moreover integral
-(`Module.Basis.exists_equiv_apply_eq_of_repr_nonneg_of_repr_mem_range_intCast`): then both bases
-are `ℤ`-bases of the `ℤ`-span of either.
+vectors (`Module.Basis.exists_equiv_apply_eq_of_repr_nonneg`). Over a linearly ordered ring
+such as `ℝ`, positive rescaling can change the vectors. The conclusion holds when the bases
+generate the same `ℤ`-span (`Module.Basis.exists_equiv_apply_eq_of_repr_nonneg_of_span_int_eq`),
+or equivalently when their mutual coordinates are integral
+(`Module.Basis.exists_equiv_apply_eq_of_repr_nonneg_of_repr_mem_range_intCast`).
 
 The second result is the form in which this is used for the weights of a torus action. Let `a` and
 `b` be finite families of covectors on a finite-dimensional vector space `V` over `K`, indexed by
@@ -45,36 +45,24 @@ public section
 
 open Module
 
-variable {ι κ K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+variable {ι κ K V : Type*} [AddCommGroup V]
 
 namespace Module.Basis
 
-variable [LinearOrder K] [IsStrictOrderedRing K]
+variable [Ring K] [LinearOrder K] [IsStrictOrderedRing K] [Module K V]
 
-/-- **Bases with nonnegative integral coordinates in each other agree up to reindexing.** Let `b`
-and `b'` be bases of a vector space over a linearly ordered field. If every vector of `b` has
-nonnegative integral coordinates in `b'`, and every vector of `b'` has nonnegative integral
-coordinates in `b`, then `b' (e k) = b k` for an equivalence `e` of the index sets. Without
-integrality `b'` could rescale `b`. -/
-theorem exists_equiv_apply_eq_of_repr_nonneg_of_repr_mem_range_intCast [Finite ι] [Finite κ]
+/-- Two bases generating the same integral lattice agree up to reindexing if each has
+nonnegative coordinates in the other. Equality of lattices rules out rescaling the rays. -/
+theorem exists_equiv_apply_eq_of_repr_nonneg_of_span_int_eq
     (b : Basis ι K V) (b' : Basis κ K V) (h : ∀ l k, 0 ≤ b.repr (b' l) k)
-    (h' : ∀ k l, 0 ≤ b'.repr (b k) l) (hi : ∀ l k, b.repr (b' l) k ∈ Set.range Int.cast)
-    (hi' : ∀ k l, b'.repr (b k) l ∈ Set.range Int.cast) :
+    (h' : ∀ k l, 0 ≤ b'.repr (b k) l)
+    (hspan : Submodule.span ℤ (Set.range b') = Submodule.span ℤ (Set.range b)) :
     ∃ e : ι ≃ κ, ∀ k, b' (e k) = b k := by
-  classical
-  have := Fintype.ofFinite ι
-  have := Fintype.ofFinite κ
-  have hspan : Submodule.span ℤ (Set.range b') = Submodule.span ℤ (Set.range b) :=
-    le_antisymm
-      (Submodule.span_le.2 (Set.range_subset_iff.2 fun l ↦
-        (b.mem_span_iff_repr_mem ℤ _).2 (by simpa [eq_intCast] using hi l)))
-      (Submodule.span_le.2 (Set.range_subset_iff.2 fun k ↦
-        (b'.mem_span_iff_repr_mem ℤ _).2 (by simpa [eq_intCast] using hi' k)))
   set bZ := b.restrictScalars ℤ
   set bZ' := (b'.restrictScalars ℤ).map (LinearEquiv.ofEq _ _ hspan)
   have hbZ' (l : κ) : (bZ' l : V) = b' l := by simp [bZ']
   have hbZ (k : ι) : (bZ k : V) = b k := b.restrictScalars_apply ℤ k
-  -- The `ℤ`-coordinates are the real ones, hence nonnegative.
+  -- The `ℤ`-coordinates are the original ones, hence nonnegative.
   have hrepr (l : κ) (k : ι) : (bZ.repr (bZ' l) k : K) = b.repr (b' l) k := by
     simpa [hbZ'] using b.restrictScalars_repr_apply ℤ (bZ' l) k
   have hrepr' (k : ι) (l : κ) : (bZ'.repr (bZ k) l : K) = b'.repr (b k) l := by
@@ -85,7 +73,27 @@ theorem exists_equiv_apply_eq_of_repr_nonneg_of_repr_mem_range_intCast [Finite �
     (fun k l ↦ by exact_mod_cast (hrepr' k l).symm ▸ h' k l)
   exact ⟨e, fun k ↦ by rw [← hbZ', he, hbZ]⟩
 
+/-- **Bases with nonnegative integral coordinates in each other agree up to reindexing.** Let `b`
+and `b'` be bases of a module over a linearly ordered ring. If every vector of `b` has
+nonnegative integral coordinates in `b'`, and every vector of `b'` has nonnegative integral
+coordinates in `b`, then `b' (e k) = b k` for an equivalence `e` of the index sets. Without
+integrality `b'` could rescale `b`. -/
+theorem exists_equiv_apply_eq_of_repr_nonneg_of_repr_mem_range_intCast
+    (b : Basis ι K V) (b' : Basis κ K V) (h : ∀ l k, 0 ≤ b.repr (b' l) k)
+    (h' : ∀ k l, 0 ≤ b'.repr (b k) l) (hi : ∀ l k, b.repr (b' l) k ∈ Set.range Int.cast)
+    (hi' : ∀ k l, b'.repr (b k) l ∈ Set.range Int.cast) :
+    ∃ e : ι ≃ κ, ∀ k, b' (e k) = b k := by
+  have hspan : Submodule.span ℤ (Set.range b') = Submodule.span ℤ (Set.range b) :=
+    le_antisymm
+      (Submodule.span_le.2 (Set.range_subset_iff.2 fun l ↦
+        (b.mem_span_iff_repr_mem ℤ _).2 (by simpa [eq_intCast] using hi l)))
+      (Submodule.span_le.2 (Set.range_subset_iff.2 fun k ↦
+        (b'.mem_span_iff_repr_mem ℤ _).2 (by simpa [eq_intCast] using hi' k)))
+  exact b.exists_equiv_apply_eq_of_repr_nonneg_of_span_int_eq b' h h' hspan
+
 end Module.Basis
+
+variable [Field K] [Module K V]
 
 namespace TauCeti
 

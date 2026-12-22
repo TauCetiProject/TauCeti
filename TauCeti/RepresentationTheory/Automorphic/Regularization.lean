@@ -372,6 +372,22 @@ theorem eq_regularizedSum {g : StrongDual ℝ E → F} (hg : Continuous g)
     g = h.regularizedSum μ :=
   (h.exists_extension μ).choose_spec.2.2.1 g hg he
 
+/-- Reindexing and positively rescaling the simple coroots in each chamber leaves the
+regularized sum unchanged, even if the two families use different wall pairings. -/
+theorem regularizedSum_eq_of_sameRay {κ : P → Type*} [∀ p, Fintype (κ p)]
+    {b' : ∀ p, Basis (κ p) ℝ V} {τ' : Equiv.Perm (Σ p, κ p)} (h' : IsCorootFamily b' τ' c)
+    (e : ∀ p, ι p ≃ κ p) (he : ∀ p i, SameRay ℝ (b p i) (b' p (e p i))) :
+    h.regularizedSum μ = h'.regularizedSum μ := by
+  refine h'.eq_regularizedSum μ (h.contDiff_regularizedSum μ).continuous fun x hx ↦ ?_
+  have hx' (p) (i) : x (b p i) ≠ 0 := by
+    obtain ⟨r, -, hr⟩ := (he p i).exists_nonneg_left ((b p).ne_zero i)
+    intro hz
+    apply hx p (e p i)
+    rw [← hr, Submodule.coe_smul, map_smul, hz, smul_zero]
+  rw [h.regularizedSum_eq μ x hx']
+  refine sum_congr rfl fun p _ ↦ ?_
+  rw [(b p).arthurTheta_eq_of_sameRay μ _ (b' p) (e p) (he p)]
+
 /-- Changing the measure on the relative space scales the regularized family
 by the same factor as the coroot lattice covolumes, even on the walls. -/
 theorem regularizedSum_eq_addHaarScalarFactor_smul (ν μ : Measure V)

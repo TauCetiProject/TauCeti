@@ -7,9 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Basis.NonnegRepr.Projection
 public import TauCeti.LinearAlgebra.RootSystem.Base.CorootBasis
-import Mathlib.Algebra.Order.Ring.Cast
-import Mathlib.LinearAlgebra.Basis.Submodule
-import TauCeti.LinearAlgebra.Basis.NonnegRepr.Basic
+import TauCeti.LinearAlgebra.Basis.NonnegRepr.Integral
 
 /-!
 # Projected simple coroots of a face
@@ -18,7 +16,7 @@ Choose one base presenting each face with a fixed normal space. Projection along
 space sends the free simple coroots to a basis. All these bases generate the image of
 the full coroot lattice. Two choices for the same face give the same vectors up to a
 permutation, since both the lattice and the closed dual chamber agree. We use
-`Module.Basis.exists_equiv_apply_eq_of_repr_nonneg` on the common lattice.
+`Module.Basis.exists_equiv_apply_eq_of_repr_nonneg_of_span_int_eq` on the common lattice.
 -/
 
 public section
@@ -64,27 +62,17 @@ theorem exists_equiv_projectedBasis_apply_eq
     (r s : ∀ D : 𝒟, Basis.DualFaceFiber B D.val) (D : 𝒟) :
     ∃ e : ↥(r D).val.2 ≃ ↥(s D).val.2, ∀ i,
       Basis.projectedBasis B hf s D (e i) = Basis.projectedBasis B hf r D i := by
-  let L := span ℤ (range (f ∘ P.corootSpanMem R))
-  let z (a : ∀ D : 𝒟, Basis.DualFaceFiber B D.val) : Basis (a D).val.2 ℤ L :=
-    ((Basis.projectedBasis B hf a D).restrictScalars ℤ).map
-      (LinearEquiv.ofEq _ _ (P.span_int_range_projectedBasis hf a D))
-  have hz (a) (i) : (z a i : V) = Basis.projectedBasis B hf a D i := by simp [z]
   have h (a c : ∀ D : 𝒟, Basis.DualFaceFiber B D.val) (j : (c D).val.2) (i : (a D).val.2) :
-      0 ≤ (z a).repr (z c j) i := by
-    -- The coordinate belongs to the common closed chamber.
+      0 ≤ (Basis.projectedBasis B hf a D).repr (Basis.projectedBasis B hf c D j) i := by
+    -- The coordinate functional belongs to the common closed chamber.
     let x := (Basis.projectedBasis B hf a D).coord i
     have hx : ∀ k, 0 ≤ x (Basis.projectedBasis B hf a D k) :=
       ((Basis.projectedBasis B hf a D).mem_dualFace_iff.mp
         ((Basis.projectedBasis B hf a D).coord_mem_dualFace (s := ∅) (Set.notMem_empty i))).2
-    have hc := (Basis.forall_nonneg_projectedBasis_iff B hf c D x).mpr
+    exact (Basis.forall_nonneg_projectedBasis_iff B hf c D x).mpr
       ((Basis.forall_nonneg_projectedBasis_iff B hf a D x).mp hx) j
-    have he : ((z a).repr (z c j) i : R) = x (Basis.projectedBasis B hf c D j) := by
-      simpa [z, x, Basis.coord_apply] using
-        (Basis.projectedBasis B hf a D).restrictScalars_repr_apply ℤ
-          ((LinearEquiv.ofEq _ _ (P.span_int_range_projectedBasis hf a D)).symm (z c j)) i
-    exact Int.cast_nonneg_iff.mp (he.symm ▸ hc)
-  obtain ⟨e, he⟩ := Basis.exists_equiv_apply_eq_of_repr_nonneg (z r) (z s) (h r s) (h s r)
-  exact ⟨e, fun i ↦ by rw [← hz, ← hz, he]⟩
+  exact Basis.exists_equiv_apply_eq_of_repr_nonneg_of_span_int_eq _ _ (h r s) (h s r)
+    ((P.span_int_range_projectedBasis hf s D).trans (P.span_int_range_projectedBasis hf r D).symm)
 
 end Matching
 

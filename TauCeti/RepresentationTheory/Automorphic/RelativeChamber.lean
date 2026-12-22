@@ -72,10 +72,10 @@ theorem RootPairing.exists_projected_isCorootFamily_iff
       rw [q.corootSpanBasis_apply]
       exact p.repr_corootSpanMem_sign j
     obtain ⟨τ, hτ, hn, he⟩ := Basis.exists_dualFacet_involution (C r)
-      (Basis.projectedBasis_repr_sign B hf r hs)
+      (fun D D' j ↦ Basis.projectedBasis_repr_sign B hf r D D' j (hs _ _ j.val))
       (Basis.exists_forall_nonneg_projectedBasis B hf r hker (fun p q j _ ↦ hs p q j)
         (fun x ↦ P.exists_forall_nonneg_corootSpanBasis (x.comp f)))
-      (Basis.pairwise_disjoint_open_projectedBasis B hf r hs)
+      (Basis.pairwise_disjoint_open_projectedBasis B hf r (fun _ _ _ q _ ↦ hs _ q))
     refine ⟨τ, hτ, ?_⟩
     intro F _ _ c
     constructor
@@ -99,12 +99,5 @@ theorem TauCeti.ArthurFamily.IsCorootFamily.regularizedSum_projectedBasis_eq
     [MeasurableSpace V] [BorelSpace V] (μ : Measure V)
     [μ.IsAddLeftInvariant] [IsFiniteMeasureOnCompacts μ] :
     h.regularizedSum μ = h'.regularizedSum μ := by
-  refine h'.eq_regularizedSum μ (h.contDiff_regularizedSum μ).continuous fun x hx ↦ ?_
   choose e he using P.exists_equiv_projectedBasis_apply_eq hf r s
-  have hx' (D) (i) : x (C r D i) ≠ 0 := by
-    rw [← he D i]
-    exact hx D _
-  rw [h.regularizedSum_eq μ x hx']
-  refine Finset.sum_congr rfl fun D _ ↦ ?_
-  rw [(C r D).arthurTheta_eq_of_sameRay μ _ (C s D) (e D)
-    (fun i ↦ by rw [he]; exact SameRay.refl _)]
+  exact h.regularizedSum_eq_of_sameRay μ h' e fun D i ↦ by rw [he D i]

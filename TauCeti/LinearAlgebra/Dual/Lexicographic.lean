@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.LinearAlgebra.Dual.Defs
 import TauCeti.Algebra.Order.Field.Pi
+import TauCeti.Algebra.Order.Ring.Abs
 
 /-!
 # Lexicographic signs of two linear forms
@@ -41,14 +42,11 @@ theorem exists_forall_lexicographic_sign [Finite ι] (x y : Dual 𝕜 E) (v : ι
   have hb : |ε * y (v i)| < |x (v i)| := by
     rw [abs_mul, abs_of_pos hε]
     exact h ε hε hεδ ⟨i, hx⟩
-  rcases lt_or_gt_of_ne hx with hn | hp
-  · rw [abs_of_neg hn] at hb
-    have hn' : x (v i) + ε * y (v i) < 0 := by
-      simpa using add_lt_add_right (abs_lt.mp hb).2 (x (v i))
-    simp [hx, hn.not_ge, hn'.not_ge, hn'.ne]
-  rw [abs_of_pos hp] at hb
-  have hp' : 0 < x (v i) + ε * y (v i) := by
-    simpa using add_lt_add_right (abs_lt.mp hb).1 (x (v i))
-  simp [hx, hp.le, hp'.le, hp'.ne']
+  have hs := TauCeti.mul_sub_pos_of_abs_lt (p := x (v i)) (q := -(ε * y (v i)))
+    (by rwa [abs_neg])
+  rw [sub_neg_eq_add] at hs
+  rcases mul_pos_iff.mp hs with ⟨hp, hp'⟩ | ⟨hn, hn'⟩
+  · simp [hx, hp.le, hp'.le, hp'.ne']
+  · simp [hx, hn.not_ge, hn'.not_ge, hn'.ne]
 
 end Module.Dual

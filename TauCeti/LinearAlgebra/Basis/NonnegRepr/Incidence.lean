@@ -240,6 +240,27 @@ noncomputable def dualFaceNormals : Finset (Submodule 𝕜 E) :=
 
 end Normals
 
+section Faces
+
+variable [CommSemiring 𝕜] [LE 𝕜] [AddCommMonoid E] [Module 𝕜 E]
+  [Fintype P] [∀ p, Fintype (J p)] [∀ p, DecidableEq (J p)]
+  (b : ∀ p, Basis (J p) 𝕜 E) (W : Submodule 𝕜 E)
+
+open scoped Classical in
+/-- Distinct closed chamber faces with normal space `W`. -/
+noncomputable def dualFacesOfNormal : Finset (Set (Dual 𝕜 E)) :=
+  (Finset.univ.image fun u : Σ p, Finset (J p) ↦ (b u.1).dualFace ↑(u.2ᶜ)).filter
+    fun D ↦ (span 𝕜 D).dualCoannihilator = W
+
+/-- Membership amounts to having a presentation and the prescribed normal space. -/
+@[simp] theorem mem_dualFacesOfNormal {D : Set (Dual 𝕜 E)} :
+    D ∈ dualFacesOfNormal b W ↔
+      Nonempty (DualFaceFiber b D) ∧ (span 𝕜 D).dualCoannihilator = W := by
+  classical
+  simp [dualFacesOfNormal, DualFaceFiber, nonempty_subtype]
+
+end Faces
+
 section Active
 
 variable [CommRing 𝕜] [PartialOrder 𝕜] [IsOrderedRing 𝕜] [PosMulStrictMono 𝕜]

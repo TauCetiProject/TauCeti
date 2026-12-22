@@ -40,26 +40,6 @@ namespace Module.Basis
 variable {𝕜 E V P : Type*} {J : P → Type*} [Fintype P] [∀ p, Fintype (J p)]
   [∀ p, DecidableEq (J p)]
 
-section Faces
-
-variable [CommSemiring 𝕜] [LE 𝕜] [AddCommMonoid E] [Module 𝕜 E]
-  (b : ∀ p, Basis (J p) 𝕜 E) (W : Submodule 𝕜 E)
-
-open scoped Classical in
-/-- Distinct closed chamber faces with normal space `W`. -/
-def dualFacesOfNormal : Finset (Set (Dual 𝕜 E)) :=
-  (Finset.univ.image fun u : Σ p, Finset (J p) ↦ (b u.1).dualFace ↑(u.2ᶜ)).filter
-    fun D ↦ (span 𝕜 D).dualCoannihilator = W
-
-/-- Membership amounts to having a presentation and the prescribed normal space. -/
-@[simp] theorem mem_dualFacesOfNormal {D : Set (Dual 𝕜 E)} :
-    D ∈ dualFacesOfNormal b W ↔
-      Nonempty (DualFaceFiber b D) ∧ (span 𝕜 D).dualCoannihilator = W := by
-  classical
-  simp [dualFacesOfNormal, DualFaceFiber, nonempty_subtype]
-
-end Faces
-
 section Projection
 
 variable [CommRing 𝕜] [Preorder 𝕜] [ZeroLEOneClass 𝕜]
@@ -69,7 +49,7 @@ variable [CommRing 𝕜] [Preorder 𝕜] [ZeroLEOneClass 𝕜]
 
 /-- Choose one presentation per geometric face with normal space `ker f`. Its
 free vectors project to a basis of the target of `f`. -/
-abbrev projectedBasis (D : ↥(dualFacesOfNormal b (LinearMap.ker f))) :
+def projectedBasis (D : ↥(dualFacesOfNormal b (LinearMap.ker f))) :
     Basis (r D).val.2 𝕜 V :=
   (b (r D).val.1).mapOfKerEqSpan hf (s := ↑(r D).val.2) (by
     refine (((mem_dualFacesOfNormal b _).mp D.property).2.symm.trans ?_)
@@ -80,6 +60,12 @@ abbrev projectedBasis (D : ↥(dualFacesOfNormal b (LinearMap.ker f))) :
 @[simp] theorem projectedBasis_apply (D : ↥(dualFacesOfNormal b (LinearMap.ker f)))
     (i : (r D).val.2) : projectedBasis b hf r D i = f (b (r D).val.1 i) :=
   mapOfKerEqSpan_apply _ _ _ i
+
+/-- The coordinates of a projected vector are its original coordinates at the free indices. -/
+@[simp] theorem projectedBasis_repr (D : ↥(dualFacesOfNormal b (LinearMap.ker f)))
+    (x : E) (i : (r D).val.2) :
+    (projectedBasis b hf r D).repr (f x) i = (b (r D).val.1).repr x i.val :=
+  mapOfKerEqSpan_repr _ _ _ _ i
 
 -- The complementary indices are the normals of the chosen presentation.
 private theorem apply_eq_zero_of_mem_compl (D : ↥(dualFacesOfNormal b (LinearMap.ker f)))
@@ -113,19 +99,16 @@ theorem forall_nonneg_projectedBasis_iff (D : ↥(dualFacesOfNormal b (LinearMap
   · exact h ⟨j, hj⟩
   rw [hz j (Finset.mem_compl.mpr hj), map_zero]
 
-/-- Coordinates in the projected bases still have one sign if the original
-bases have this property. -/
+/-- A vector whose coordinates have one sign in the chosen ambient basis
+retains that sign after projection. -/
 theorem projectedBasis_repr_sign
-    (hs : ∀ p q j, (∀ i, 0 ≤ (b p).repr (b q j) i) ∨ ∀ i, (b p).repr (b q j) i ≤ 0)
-    (D D' : ↥(dualFacesOfNormal b (LinearMap.ker f))) (j : (r D').val.2) :
+    (D D' : ↥(dualFacesOfNormal b (LinearMap.ker f))) (j : (r D').val.2)
+    (hs : (∀ i, 0 ≤ (b (r D).val.1).repr (b (r D').val.1 j) i) ∨
+      ∀ i, (b (r D).val.1).repr (b (r D').val.1 j) i ≤ 0) :
     (∀ i, 0 ≤ (projectedBasis b hf r D).repr (projectedBasis b hf r D' j) i) ∨
       ∀ i, (projectedBasis b hf r D).repr (projectedBasis b hf r D' j) i ≤ 0 := by
-  have he (i : (r D).val.2) : (projectedBasis b hf r D).repr (projectedBasis b hf r D' j) i =
-      (b (r D).val.1).repr (b (r D').val.1 j) i.val := by
-    rw [projectedBasis_apply]
-    exact mapOfKerEqSpan_repr _ _ _ _ i
-  simp only [he]
-  exact (hs (r D).val.1 (r D').val.1 j).imp (fun h i ↦ h i) (fun h i ↦ h i)
+  simp only [projectedBasis_apply, projectedBasis_repr]
+  exact hs.imp (fun h i ↦ h i) (fun h i ↦ h i)
 
 end Projection
 
@@ -139,13 +122,14 @@ variable [CommRing 𝕜] [PartialOrder 𝕜] [IsOrderedRing 𝕜] [PosMulStrictM
 /-- A point of the open projected chamber recovers the indexing face as the
 smallest ambient chamber face through its pullback. -/
 theorem dualFaceAt_eq_of_forall_pos_projectedBasis
-    (hs : ∀ p q j, (∀ i, 0 ≤ (b p).repr (b q j) i) ∨ ∀ i, (b p).repr (b q j) i ≤ 0)
     (D : ↥(dualFacesOfNormal b (LinearMap.ker f))) {x : Dual 𝕜 V}
-    (hx : ∀ i, 0 < x (projectedBasis b hf r D i)) :
+    (hx : ∀ i, 0 < x (projectedBasis b hf r D i))
+    (hs : ∀ q, (∀ i, 0 ≤ x (f (b q i))) → ∀ j,
+      (∀ i, 0 ≤ (b (r D).val.1).repr (b q j) i) ∨ ∀ i, (b (r D).val.1).repr (b q j) i ≤ 0) :
     dualFaceAt b (x.comp f) = D.val := by
   have hm := (forall_nonneg_projectedBasis_iff b hf r D x).mp fun i ↦ (hx i).le
   rw [← (r D).property, mem_dualFace_iff] at hm
-  refine (dualFaceAt_eq b hm.2 (fun q _ ↦ hs _ q)).trans (Eq.trans ?_ (r D).property)
+  refine (dualFaceAt_eq b hm.2 hs).trans (Eq.trans ?_ (r D).property)
   apply congrArg (b (r D).val.1).dualFace
   ext i
   refine ⟨fun hi ↦ ?_, hm.1 i⟩
@@ -154,15 +138,18 @@ theorem dualFaceAt_eq_of_forall_pos_projectedBasis
   rw [projectedBasis_apply] at h
   exact h.ne' hi
 
-/-- The interiors of different projected chambers are disjoint. -/
+/-- The open projected chambers are disjoint if each presentation is sign coherent
+with the ambient chambers containing a pullback of one of its interior points. -/
 theorem pairwise_disjoint_open_projectedBasis
-    (hs : ∀ p q j, (∀ i, 0 ≤ (b p).repr (b q j) i) ∨ ∀ i, (b p).repr (b q j) i ≤ 0) :
+    (hs : ∀ D (x : Dual 𝕜 V), (∀ i, 0 < x (projectedBasis b hf r D i)) →
+      ∀ q, (∀ i, 0 ≤ x (f (b q i))) → ∀ j,
+      (∀ i, 0 ≤ (b (r D).val.1).repr (b q j) i) ∨ ∀ i, (b (r D).val.1).repr (b q j) i ≤ 0) :
     Pairwise fun D D' ↦ Disjoint {x : Dual 𝕜 V | ∀ i, 0 < x (projectedBasis b hf r D i)}
       {x : Dual 𝕜 V | ∀ j, 0 < x (projectedBasis b hf r D' j)} := by
   intro D D' h
   refine Set.disjoint_left.mpr fun {x} hx hx' ↦ h (Subtype.ext ?_)
-  exact (dualFaceAt_eq_of_forall_pos_projectedBasis b hf r hs D (x := x) hx).symm.trans
-    (dualFaceAt_eq_of_forall_pos_projectedBasis b hf r hs D' hx')
+  exact (dualFaceAt_eq_of_forall_pos_projectedBasis b hf r D hx (hs D x hx)).symm.trans
+    (dualFaceAt_eq_of_forall_pos_projectedBasis b hf r D' hx' (hs D' x hx'))
 
 end Separation
 
@@ -201,8 +188,7 @@ theorem exists_mem_dualFacesOfNormal
     refine le_antisymm (span_le.mpr (Set.image_subset_iff.mpr fun _ hi ↦ hi)) ?_
     rw [← he]
     exact le_span_of_mem_dualFaceNormals b (x := z.comp f) (hs p) hp hker
-      ((mem_dualAnnihilator _).mpr fun w hw ↦ by
-        rw [LinearMap.comp_apply, LinearMap.mem_ker.mp hw, map_zero])
+      (f.range_dualMap_le_dualAnnihilator_ker ⟨z, rfl⟩)
   let u : DualFaceFiber b ((b p).dualFace s) := ⟨⟨p, s.toFinsetᶜ⟩, by simp⟩
   refine ⟨(b p).dualFace s, (mem_dualFacesOfNormal b _).mpr ⟨⟨u⟩, ?_⟩, ?_⟩
   · rw [dualCoannihilator_span_dualFace, hn]
