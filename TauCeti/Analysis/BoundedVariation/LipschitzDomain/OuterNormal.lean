@@ -19,7 +19,7 @@ import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.SphereChart
 import TauCeti.Analysis.Sobolev.LipschitzDomain.EssentialBoundary
-import TauCeti.MeasureTheory.Function.AreaFormula.Graph
+import TauCeti.MeasureTheory.Function.AreaFormula.Graph.Basic
 import TauCeti.MeasureTheory.Covering.EssentialBoundary.LevelSet
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace

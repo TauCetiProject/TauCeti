@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.AreaFormula.Graph
+public import TauCeti.MeasureTheory.Function.AreaFormula.Graph.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 
 /-!

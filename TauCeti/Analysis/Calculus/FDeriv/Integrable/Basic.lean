@@ -142,6 +142,18 @@ theorem _root_.MeasureTheory.LocallyIntegrable.integrable_fderiv_smul [Measurabl
     ((hφ.continuous_fderiv one_ne_zero).clm_apply continuous_const)
     (hφc.fderiv_apply (𝕜 := 𝕜) v)
 
+/-- On a finite measure space, the squared operator norm of the derivative of a Lipschitz
+map into a complete space is integrable. -/
+theorem _root_.LipschitzWith.integrable_norm_fderiv_sq_of_isFiniteMeasure
+    [MeasurableSpace E] [OpensMeasurableSpace E] [CompleteSpace F]
+    {μ : Measure E} [IsFiniteMeasure μ] {u : E → F} {K : ℝ≥0} (hu : LipschitzWith K u) :
+    Integrable (fun x ↦ ‖fderiv 𝕜 u x‖ ^ 2) μ := by
+  borelize (E →L[𝕜] F)
+  refine Integrable.of_bound ((measurable_fderiv 𝕜 u).norm.pow_const 2).aestronglyMeasurable
+    ((K : ℝ) ^ 2) (Filter.Eventually.of_forall fun x ↦ ?_)
+  rw [Real.norm_of_nonneg (sq_nonneg _)]
+  exact pow_le_pow_left₀ (norm_nonneg _) (norm_fderiv_le_of_lipschitz 𝕜 hu) 2
+
 section Energy
 
 variable [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}
