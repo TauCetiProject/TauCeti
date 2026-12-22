@@ -107,6 +107,12 @@ theorem intensity_def :
     intensity L = Measure.sum fun i : ℕ ↦ (L.restrict {f | f i ≠ none}).map fun f ↦ (f i).getD 0 :=
   (rfl)
 
+/-- The offspring intensity of an s-finite family law is s-finite: it is a countable sum of
+images of restrictions of the law. -/
+instance sFinite_intensity [SFinite L] : SFinite (intensity L) := by
+  rw [intensity_def]
+  infer_instance
+
 variable {L}
 
 private theorem slot_le_intensity (i : ℕ) :
@@ -280,6 +286,13 @@ theorem weight_def (t : ℝ) (n : ℕ) (x : ℝ) :
     weight L t n x = ENNReal.ofReal (Real.exp (-t * x)) / laplace L t ^ n := (rfl)
 
 theorem stepLaw_def (t : ℝ) : stepLaw L t = (intensity L).tilted fun x ↦ -t * x := (rfl)
+
+/-- Whatever the parameter, the tilted step law is either zero or a probability measure; it is
+a probability measure at admissible parameters (`isProbabilityMeasure_stepLaw`). -/
+instance isZeroOrProbabilityMeasure_stepLaw (t : ℝ) :
+    IsZeroOrProbabilityMeasure (stepLaw L t) := by
+  rw [stepLaw_def]
+  infer_instance
 
 variable {L}
 
