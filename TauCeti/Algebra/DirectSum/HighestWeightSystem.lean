@@ -16,8 +16,9 @@ Let `M` be a vector space graded by an abelian group `Q`, with operators `Eᵢ^(
 degrees `n αᵢ` and `-n αᵢ`. Suppose that `Eᵢ^(a)` commutes with `Fⱼ^(b)` for `i ≠ j`, that
 `Eᵢ^(a) Fᵢ^(b)` is a combination of the `Fᵢ^(b-t) Eᵢ^(a-t)` with prescribed coefficients on each
 graded piece, that `M` has no proper nonzero graded subspace stable under the operators, and that a
-nonzero vector of degree `λ` is killed by the `Eᵢ^(n)`, `n ≥ 1`. If the `αᵢ` are linearly independent, then
-`M` with its operators is determined up to isomorphism by `λ` and the coefficients.
+nonzero vector of degree `λ` is killed by the `Eᵢ^(n)`, `n ≥ 1`. If the `αᵢ` are linearly
+independent, then `M` with its operators is determined up to isomorphism by `λ` and the
+coefficients.
 
 No relation among the `Fᵢ^(n)`, or among the `Eᵢ^(n)`, is needed. The isomorphism is the subspace of
 `M × M'` spanned by the pairs of vectors obtained from the two highest-weight vectors by the same

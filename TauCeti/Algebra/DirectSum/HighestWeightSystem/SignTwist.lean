@@ -14,10 +14,9 @@ import Mathlib.Tactic.LinearCombination
 # Changing the signs of a highest-weight system
 
 Let the `αᵢ` be linearly independent, `σᵢ` signs, and `pᵢ : Q → ℤ` additive with `pᵢ(αᵢ) = 2` and
-`σᵢ^(pᵢ(αⱼ)) = σⱼ^(pⱼ(αᵢ))`. If the
-coefficients of the commutation relations of a highest-weight system are
-`σᵢ^(t (pᵢ(μ) + a - b - t)) c'`, one can change the signs of the operators `Eᵢ^(a)` and `Fᵢ^(b)`,
-separately on each graded piece, so that the coefficients become `c'`.
+`σᵢ^(pᵢ(αⱼ)) = σⱼ^(pⱼ(αᵢ))`. If the coefficients of the commutation relations of a highest-weight
+system are `σᵢ^(t (pᵢ(μ) + a - b - t)) c'`, one can change the signs of the operators `Eᵢ^(a)` and
+`Fᵢ^(b)`, separately on each graded piece, so that the coefficients become `c'`.
 
 This compares highest-weight modules over quantized enveloping algebras at two parameters that
 differ by a sign: the coefficient `[m choose t]` at `v = ±1` is `(±1)^(t (m - t))` times the integer
