@@ -19,7 +19,8 @@ the unit factor of `Y ⊗ 𝟙_ C` can be moved past any morphism `Y ⊗ 𝟙_ C
 (`TauCeti.whiskerLeft_scalar_comp`), and dually a scalar acting on the unit factor of `𝟙_ C ⊗ Y`
 can be moved past any morphism `𝟙_ C ⟶ 𝟙_ C ⊗ Y` (`TauCeti.comp_scalar_whiskerRight`). In
 particular scalars commute with each other (`TauCeti.scalar_comm`), so the automorphisms of the
-unit form a commutative group.
+unit form a commutative group. With preadditivity, the endomorphisms of the unit form a
+commutative ring (`TauCeti.commRingEndTensorUnit`).
 
 A scalar `a` acts on every object `Y` in two ways, from the left as
 `(λ_ Y).inv ≫ a ▷ Y ≫ (λ_ Y).hom` and from the right as `(ρ_ Y).inv ≫ Y ◁ a ≫ (ρ_ Y).hom`. The two
@@ -89,6 +90,11 @@ theorem scalar_comm (a b : 𝟙_ C ⟶ 𝟙_ C) : a ≫ b = b ≫ a := by
 commute. -/
 instance commGroupAutTensorUnit : CommGroup (Aut (𝟙_ C)) where
   mul_comm a b := Aut.ext (Iso.ext (scalar_comm b.asIso.hom a.asIso.hom))
+
+/-- The central ring of a preadditive monoidal category is commutative by the scalar
+commutation theorem. -/
+instance commRingEndTensorUnit [Preadditive C] : CommRing (End (𝟙_ C)) where
+  mul_comm a b := End.homEquiv.injective (scalar_comm b.asHom a.asHom)
 
 /-- In a braided monoidal category, a scalar acts on every object in the same way from the left
 and from the right. -/

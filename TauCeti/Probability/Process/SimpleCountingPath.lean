@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.Process.HittingTime
 public import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.Monotone.Basic
+import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import Mathlib.Topology.Instances.NNReal.Lemmas
 
 /-!
 # Deterministic simple counting paths
@@ -18,7 +20,8 @@ left of size at most `1` at every positive time. From these four properties it f
 càdlàg, continuous at `0`, has only finitely many discontinuities on each bounded interval `[0, T]`,
 satisfies `leftLim f t + 1 = f t` at every discontinuity, and attains each level `c` at any finite
 first hitting time of `Set.Ici c`, which then strictly precedes the hit of `c + 1` (and of any
-higher level `c₂ > c`).
+higher level `c₂ > c`). On each bounded interval `[0, T]` there is a uniform `δ > 0` such that `f`
+increases by at most one over every window of length less than `δ`.
 
 ## References
 
@@ -122,6 +125,38 @@ theorem hittingAfter_Ici_lt_of_lt {Ω : Type*} {M : ℝ≥0 → Ω → ℕ} {ω 
     Function.hittingAfter (M · ω) (Ici c₁) 0 < Function.hittingAfter (M · ω) (Ici c₂) 0 :=
   (hf.hittingAfter_Ici_lt_hittingAfter_Ici_add_one hfin).trans_le
     (Function.hittingAfter_set_antitone (M · ω) 0 (Ici_subset_Ici.mpr hc))
+
+/-- On a bounded interval `[0, T]`, a simple counting path increases by at most one over every
+window of length less than some uniform `δ > 0`: no two jumps up to time `T` are closer than `δ`.
+-/
+theorem exists_pos_forall_le_add_one {f : ℝ≥0 → ℕ} (hf : IsSimpleCountingPath f) (T : ℝ≥0) :
+    ∃ δ > (0 : ℝ≥0), ∀ ⦃a b : ℝ≥0⦄, a ≤ b → b ≤ T → b < a + δ → f b ≤ f a + 1 := by
+  -- Each time has an open neighbourhood over which `f` increases by at most one: `f` is constant
+  -- on some `[t, u)` by right-continuity, and some `s < t` has `f t ≤ f s + 1`.
+  have hloc (t : ℝ≥0) : ∃ U : Set ℝ≥0, IsOpen U ∧ t ∈ U ∧
+      ∀ a ∈ U, ∀ b ∈ U, a ≤ b → f b ≤ f a + 1 := by
+    obtain ⟨u, htu, hsub⟩ :=
+      mem_nhdsGT_iff_exists_Ioo_subset.1 (hf.isRightContinuous.eventually_eq t)
+    have hle (b : ℝ≥0) (hb : b < u) : f b ≤ f t := by
+      rcases lt_or_ge t b with h | h
+      · exact (hsub ⟨h, hb⟩).le
+      · exact hf.monotone h
+    rcases eq_zero_or_pos t with rfl | ht
+    · exact ⟨Iio u, isOpen_Iio, htu, fun a _ b hb _ ↦
+        (hle b hb).trans ((hf.monotone zero_le).trans (Nat.le_succ _))⟩
+    · obtain ⟨s, hst, hs⟩ := hf.le_add_one ht
+      exact ⟨Ioo s u, isOpen_Ioo, ⟨hst, htu⟩, fun a ha b hb _ ↦
+        (hle b hb.2).trans (hs.trans (Nat.add_le_add_right (hf.monotone ha.1.le) 1))⟩
+  choose U hUo hmem hU using hloc
+  obtain ⟨δ, hδ, hball⟩ := lebesgue_number_lemma_of_metric (isCompact_Icc (a := 0) (b := T))
+    hUo fun t _ ↦ mem_iUnion.2 ⟨t, hmem t⟩
+  refine ⟨⟨δ, hδ.le⟩, by exact_mod_cast hδ, fun a b hab hbT hlt ↦ ?_⟩
+  obtain ⟨i, hi⟩ := hball a ⟨zero_le, hab.trans hbT⟩
+  have hab' : (a : ℝ) ≤ b := by exact_mod_cast hab
+  have hlt' : (b : ℝ) < a + δ := by exact_mod_cast hlt
+  refine hU i a (hi (Metric.mem_ball_self hδ)) b (hi ?_) hab
+  rw [Metric.mem_ball, NNReal.dist_eq, abs_lt]
+  constructor <;> linarith
 
 end IsSimpleCountingPath
 
