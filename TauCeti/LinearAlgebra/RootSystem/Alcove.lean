@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Affine.CartanMatrix
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
+import TauCeti.LinearAlgebra.RootSystem.Chamber.Wall
 import TauCeti.LinearAlgebra.RootSystem.Dominance
 
 /-!
