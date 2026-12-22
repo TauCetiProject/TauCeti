@@ -62,6 +62,10 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
 * `TauCeti.QuantizedEnvelopingAlgebra.rescale`, `chevalleyInvolution`, `reverseOpEquiv`, `map`:
   diagonal rescaling, Chevalley involution, word reversal, and maps along `CartanDatum.Hom`;
   `TauCeti.QuantizedEnvelopingAlgebra.reverse` is word reversal as a linear automorphism of `U`.
+* `TauCeti.QuantizedEnvelopingAlgebra.halfMap`: the injective map of half algebras along
+  `CartanDatum.Hom`, compatible with `map` by `map_negativeHalf` and `map_positiveHalf`.
+* `TauCeti.QuantizedEnvelopingAlgebra.k_mul_positiveHalf`, `positiveHalf_mul_k`: moving `K_y` past
+  an element of the positive half.
 
 The opposite-algebra construction of reversal follows the pattern of
 `TauCeti.KLR.QuiverHeckeAlgebra.reverseOpEquiv`.
@@ -1085,6 +1089,7 @@ noncomputable def halfMap (φ : CartanDatum.Hom D D') (q : K) :
 @[simp] theorem halfMap_halfMk (φ : CartanDatum.Hom D D') (q : K) (x : FreeAlgebra K ι) :
     halfMap φ q (halfMk _ (cartanBraiding_symm D q) x) = halfMk _ (cartanBraiding_symm D' q) x :=
   halfLift_halfMk _ _ _ _ x
+
 @[simp] theorem halfMap_generator (φ : CartanDatum.Hom D D') (q : K) (i : ι) :
     halfMap φ q (halfGenerator _ (cartanBraiding_symm D q) i) =
       halfGenerator _ (cartanBraiding_symm D' q) i := by
@@ -1111,6 +1116,7 @@ theorem halfMap_injective (φ : CartanDatum.Hom D D') (q : K) :
   have h : (map φ q).comp (negativeHalf D q) = (negativeHalf D' q).comp (halfMap φ q) :=
     half_algHom_ext_generators _ _ fun i => by simp
   exact DFunLike.congr_fun h x
+
 @[simp] theorem map_positiveHalf (φ : CartanDatum.Hom D D') (q : K)
     (x : Half (cartanBraiding D q) (cartanBraiding_symm D q)) :
     map φ q (positiveHalf D q x) = positiveHalf D' q (halfMap φ q x) := by
