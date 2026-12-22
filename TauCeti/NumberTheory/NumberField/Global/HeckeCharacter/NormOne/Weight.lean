@@ -41,6 +41,8 @@ predicate.
 * `TauCeti.CMType.HasWeightTamePart.mul`: weights add and tame parts multiply (also `pow`, `zpow`).
 * `TauCeti.CMType.HasWeightTamePart.extendTamePart`: a tame part on `Q` is also one on any finite
   `S ⊇ Q`, with the trivial character at the places of `S` outside `Q`.
+  `TauCeti.CMType.extendTamePart_mul` and its siblings: the extension commutes with `1`, products,
+  inverses and powers.
 * `TauCeti.CMType.HasWeightTamePart.mul_union`: characters with tame parts on `Q` and `Q'` have a
   product with a tame part on `Q ∪ Q'`, nontrivial at every place if `Q` and `Q'` are disjoint and
   both tame parts are nontrivial at every place (`TauCeti.CMType.extendTamePart_mul_ne_one`).
@@ -173,43 +175,75 @@ theorem HasWeightTamePart.zpow {χ : U →ₜ* Circle} (h : Φ.HasWeightTamePart
 
 open scoped Classical in
 /-- A tame part `ψ` on `Q`, extended to a finite set `S` of places by the trivial character at the
-places of `S` outside `Q`. -/
+places of `S` outside `Q`: the restriction to `S` of `Function.updateFinset 1 Q ψ`. -/
 noncomputable def extendTamePart {S : Finset (HeightOneSpectrum (𝓞 E))}
     (ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle) :
     (v : S) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle :=
-  fun v ↦ if hv : v.val ∈ Q then ψ ⟨v.val, hv⟩ else 1
+  Finset.restrict (π := fun v : HeightOneSpectrum (𝓞 E) ↦
+    (IsLocalRing.ResidueField (v.adicCompletionIntegers E))ˣ →* Circle) S
+    (Function.updateFinset 1 Q ψ)
 
 omit [IsCMField E] in
 /-- At a place of `Q` the extended tame part is `ψ`. -/
 @[simp] theorem extendTamePart_of_mem {S : Finset (HeightOneSpectrum (𝓞 E))} (v : S)
     (hv : v.val ∈ Q) : extendTamePart (S := S) ψ v = ψ ⟨v.val, hv⟩ := by
-  simp [extendTamePart, hv]
+  simp [extendTamePart, Function.updateFinset, hv]
 
 omit [IsCMField E] in
 /-- Off `Q` the extended tame part is trivial. -/
 @[simp] theorem extendTamePart_of_notMem {S : Finset (HeightOneSpectrum (𝓞 E))} (v : S)
     (hv : v.val ∉ Q) : extendTamePart (S := S) ψ v = 1 := by
-  simp [extendTamePart, hv]
+  simp [extendTamePart, Function.updateFinset, hv]
+
+omit [IsCMField E] in
+/-- The extension of the trivial tame part is trivial. -/
+@[simp] theorem extendTamePart_one {S : Finset (HeightOneSpectrum (𝓞 E))} :
+    extendTamePart (Q := Q) (S := S) 1 = 1 := by
+  funext v
+  by_cases hv : v.val ∈ Q <;> simp [hv]
+
+omit [IsCMField E] in
+/-- The extension of a product of tame parts is the product of the extensions. -/
+@[simp] theorem extendTamePart_mul {S : Finset (HeightOneSpectrum (𝓞 E))} :
+    extendTamePart (S := S) (ψ * ψ') = extendTamePart (S := S) ψ * extendTamePart (S := S) ψ' := by
+  funext v
+  by_cases hv : v.val ∈ Q <;> simp [hv]
+
+omit [IsCMField E] in
+/-- The extension of the inverse of a tame part is the inverse of the extension. -/
+@[simp] theorem extendTamePart_inv {S : Finset (HeightOneSpectrum (𝓞 E))} :
+    extendTamePart (S := S) ψ⁻¹ = (extendTamePart (S := S) ψ)⁻¹ := by
+  funext v
+  by_cases hv : v.val ∈ Q <;> simp [hv]
+
+omit [IsCMField E] in
+/-- The extension of a power of a tame part is the power of the extension. -/
+@[simp] theorem extendTamePart_pow {S : Finset (HeightOneSpectrum (𝓞 E))} (n : ℕ) :
+    extendTamePart (S := S) (ψ ^ n) = extendTamePart (S := S) ψ ^ n := by
+  funext v
+  by_cases hv : v.val ∈ Q <;> simp [hv]
+
+omit [IsCMField E] in
+/-- The extension of an integer power of a tame part is the power of the extension. -/
+@[simp] theorem extendTamePart_zpow {S : Finset (HeightOneSpectrum (𝓞 E))} (n : ℤ) :
+    extendTamePart (S := S) (ψ ^ n) = extendTamePart (S := S) ψ ^ n := by
+  funext v
+  by_cases hv : v.val ∈ Q <;> simp [hv]
 
 /-- A character with tame part `ψ` on `Q` has, on any finite set `S ⊇ Q` of places, the tame part
 `ψ` extended by the trivial character. -/
 theorem HasWeightTamePart.extendTamePart {χ : U →ₜ* Circle} (h : Φ.HasWeightTamePart e ψ χ)
     {S : Finset (HeightOneSpectrum (𝓞 E))} (hQS : Q ⊆ S) :
     Φ.HasWeightTamePart e (CMType.extendTamePart (S := S) ψ) χ := by
-  classical
   refine hasWeightTamePart_iff.2 fun x hx ↦ ?_
-  let u (w : HeightOneSpectrum (𝓞 E)) :=
-    w.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩
-  -- both products are products over finite sets of places of one function `F`
-  let F (w : HeightOneSpectrum (𝓞 E)) : Circle := if hw : w ∈ Q then ψ ⟨w, hw⟩ (u w) else 1
-  have hQ : ∏ v : Q, ψ v (u v) = ∏ w ∈ Q, F w := by
-    rw [← Finset.prod_coe_sort Q F]
-    exact Finset.prod_congr rfl fun v _ ↦ by simp [F, v.property]
-  have hS : ∏ v : S, CMType.extendTamePart ψ v (u v) = ∏ w ∈ S, F w := by
-    rw [← Finset.prod_coe_sort S F]
-    refine Finset.prod_congr rfl fun v _ ↦ ?_
-    by_cases hv : v.val ∈ Q <;> simp [F, hv]
-  rw [h.apply x hx, hS, ← Finset.prod_subset hQS fun w _ hw ↦ by simp [F, hw], ← hQ]
+  rw [h.apply x hx]
+  congr 1
+  -- the product over `S` is supported on the image of `Q`, where the factors are those of `ψ`
+  refine Fintype.prod_of_injective (fun v : Q ↦ (⟨v.val, hQS v.property⟩ : S))
+    (fun v w hvw ↦ Subtype.ext (Subtype.mk.inj hvw)) _ _ (fun v hv ↦ ?_) fun v ↦ ?_
+  · have hvQ : v.val ∉ Q := fun hvQ ↦ hv ⟨⟨v.val, hvQ⟩, Subtype.ext rfl⟩
+    simp [hvQ]
+  · simp [v.property]
 
 open scoped Classical in
 /-- The product of characters of weights `e`, `e'` with tame parts `ψ` on `Q` and `ψ'` on `Q'`
