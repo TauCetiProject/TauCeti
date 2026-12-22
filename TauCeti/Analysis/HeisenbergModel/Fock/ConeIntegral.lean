@@ -9,6 +9,7 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.MixedModel
 public import TauCeti.Analysis.SpecialFunctions.Complex.ArchimedeanCharacter
 public import TauCeti.MeasureTheory.Measure.Haar.ArchimedeanMultHaar.Radial
 import TauCeti.Analysis.SpecialFunctions.Pow.LogSqWeight
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The real cone integral of a Fock vector
