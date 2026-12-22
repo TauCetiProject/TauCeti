@@ -212,8 +212,9 @@ theorem pow_add_pow_eq_two_mul_add_two_iff {p q i j : ℕ} (hpq : p ∣ q) (hq :
     rcases eq_or_ne j 0 with rfl | hj
     · rw [pow_zero] at h
       omega
-    · have h1 : p ∣ 2 * q + 1 := by
-        rw [show 2 * q + 1 = p ^ j by omega]
+    · have hpj : p ^ j = 2 * q + 1 := by omega
+      have h1 : p ∣ 2 * q + 1 := by
+        rw [← hpj]
         exact dvd_pow_self p hj
       obtain rfl := Nat.dvd_one.1 ((Nat.dvd_add_right h2q).1 h1)
       rw [one_pow] at h
