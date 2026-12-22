@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Grading
 public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Basic
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # The Clifford algebra of `q_A` is the scalar extension of the Clifford algebra of `q`
@@ -182,18 +183,10 @@ theorem proj_evenOdd_baseChangeFormEquiv (i : ZMod 2) (x : A ⊗[R] CliffordAlge
   | add x y hx hy => simp only [map_add, hx, hy]
   | tmul a x =>
     rw [LinearMap.baseChange_tmul, baseChangeFormEquiv_tmul, baseChangeFormEquiv_tmul, map_smul]
-    congr 1
-    induction x using DirectSum.Decomposition.inductionOn (evenOdd q) with
-    | zero => simp only [map_zero]
-    | add x y hx hy => simp only [map_add, hx, hy]
-    | @homogeneous j x =>
-      simp only [GradedAlgebra.proj_apply]
-      by_cases hij : j = i
-      · subst hij
-        rw [DirectSum.decompose_of_mem_same _ (baseChangeHom_mem_evenOdd x.property),
-          DirectSum.decompose_of_mem_same _ x.property]
-      · rw [DirectSum.decompose_of_mem_ne _ (baseChangeHom_mem_evenOdd x.property) hij,
-          DirectSum.decompose_of_mem_ne _ x.property hij, map_zero]
+    rw [GradedAlgebra.proj_apply, GradedAlgebra.proj_apply]
+    exact congrArg (a • ·) (DirectSum.map_decompose_shift (evenOdd q)
+      (evenOdd (baseChangeForm q A)) (baseChangeHom q A : _ →+ _) id Function.injective_id
+      (fun _ _ hx ↦ baseChangeHom_mem_evenOdd hx) i x).symm
 
 /-- **The vectors of `C(q_A)` are the scalar extension of those of `C(q)`**: `baseChangeFormEquiv`
 carries the range of `A ⊗ ι` onto `ι(A^n)`. -/

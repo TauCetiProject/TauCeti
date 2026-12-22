@@ -10,7 +10,7 @@ public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.Form.Equiv
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.CliffordGroup
 import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.LocallyHomogeneous
-import TauCeti.LinearAlgebra.CliffordAlgebra.VectorCoprojection
+import TauCeti.LinearAlgebra.CliffordAlgebra.VectorComplementProj
 import TauCeti.RingTheory.TensorProduct.Free
 import TauCeti.RingTheory.TensorProduct.Maps
 
@@ -26,7 +26,7 @@ for every `A`:
 
 * `α(g) ι(eₖ) g⁻¹` and `α(g⁻¹) ι(eₖ) g` lie in `ι(A^n)`, for the coordinate vectors `eₖ`. As
   `ι(R^n)` is a direct summand of `C(q)`, the projection onto a complement
-  (`CliffordAlgebra.vectorCoprojection`) turns this into the vanishing of coordinates;
+  (`CliffordAlgebra.vectorComplementProj`) turns this into the vanishing of coordinates;
 * for `GSpin`, the odd part of `g` vanishes;
 * for `GPin`, the products of the coordinates of the even part of `g` with those of its odd part
   vanish: by `CliffordAlgebra.isLocallyHomogeneous_units_iff` this is local homogeneity of the unit
@@ -165,7 +165,7 @@ variable {q} {A : Type w} [CommRing A] [Algebra R A]
 /-- The element `α(x) ι(eₖ) y` of `A ⊗[R] C(q)`, projected to a complement of the vectors. -/
 private noncomputable def normalizerEquation (x y : A ⊗[R] CliffordAlgebra q) (k : Fin n) :
     A ⊗[R] CliffordAlgebra q :=
-  (vectorCoprojection q).baseChange A
+  (vectorComplementProj q).baseChange A
     ((involute (Q := q)).toLinearMap.baseChange A x * (1 ⊗ₜ[R] ι q (Pi.single k 1)) * y)
 
 private theorem forall_normalizerEquation_eq_zero_iff (x y : A ⊗[R] CliffordAlgebra q) :
@@ -175,7 +175,7 @@ private theorem forall_normalizerEquation_eq_zero_iff (x y : A ⊗[R] CliffordAl
   have hk (k : Fin n) : normalizerEquation x y k = 0 ↔
       involute (baseChangeFormEquiv q A x) * baseChangeHom q A (ι q (Pi.single k 1)) *
         baseChangeFormEquiv q A y ∈ LinearMap.range (ι (baseChangeForm q A)) := by
-    rw [normalizerEquation, baseChange_vectorCoprojection_eq_zero_iff,
+    rw [normalizerEquation, baseChange_vectorComplementProj_eq_zero_iff,
       ← baseChangeFormEquiv_mem_range_ι_iff,
       map_mul, map_mul, baseChangeFormEquiv_baseChange_involute, baseChangeFormEquiv_tmul, one_smul]
   constructor

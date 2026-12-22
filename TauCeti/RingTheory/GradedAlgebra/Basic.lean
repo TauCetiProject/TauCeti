@@ -327,7 +327,7 @@ theorem proj_zero_mul (x y : A) :
           mul_zero, zero_mul, add_zero]
       · rw [proj_of_mem_ne hxy (by decide), proj_of_mem_ne hx h01.symm, proj_of_mem_ne hy h01,
           mul_zero, zero_mul, add_zero]
-      · rw [show (1 : ZMod 2) + 1 = 0 from rfl] at hxy
+      · rw [show (1 : ZMod 2) + 1 = 0 by decide] at hxy
         rw [proj_of_mem_same hxy, proj_of_mem_same hx, proj_of_mem_same hy,
           proj_of_mem_ne hx h01.symm, zero_mul, zero_add]
 

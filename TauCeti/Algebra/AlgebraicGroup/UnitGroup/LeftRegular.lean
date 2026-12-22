@@ -72,57 +72,23 @@ private theorem map_valueAtOne (φ : A →ₐ[R] B) (M : Matrix (Fin N) (Fin N) 
 
 end Coordinates
 
-/-! ### The left regular representation -/
-
-section LeftRegular
-
-variable {A : Type w} [CommRing A] [Algebra R A]
-
-private theorem valueAtOne_unitsLeftMulMatrix (x : (A ⊗[R] C)ˣ) :
-    valueAtOne b
-      (unitsLeftMulMatrix (Algebra.TensorProduct.basis A b) x : Matrix (Fin N) (Fin N) A) = x := by
-  rw [valueAtOne, coe_unitsLeftMulMatrix, Algebra.toLin_leftMulMatrix, LinearMap.mulLeft_apply,
-    mul_one]
-
-end LeftRegular
-
 /-! ### The generic element and closed subfunctors of the unit group -/
 
 local notation "HGL" => GeneralLinear.coordinateHopfAlgebra
 
-variable (R N) in
-/-- The generic matrix as an element of `GL_N` over its coordinate Hopf algebra. -/
-private noncomputable def genericGL : GL (Fin N) (HGL R N) :=
-  GeneralLinear.pointsMulEquiv N (toConv (AlgHom.id R (HGL R N)))
-
-private theorem map_genericGL {A : Type w} [CommRing A] [Algebra R A] (p : HGL R N →ₐ[R] A) :
-    Matrix.GeneralLinearGroup.map (p : HGL R N →+* A) (genericGL R N) =
-      GeneralLinear.pointsMulEquiv N (toConv p) := by
-  rw [genericGL, ← GeneralLinear.pointsMulEquiv_mapValue, AlgHom.mapValue_apply, ofConv_toConv,
-    AlgHom.comp_id]
-
-/-- The matrix of the image of `g ∈ GL_N(H)` under `p : H → A` is the entrywise image under `p` of
-the matrix of `g`. -/
-private theorem coe_map_GL {A : Type w} [CommRing A] [Algebra R A] (p : HGL R N →ₐ[R] A)
-    (g : GL (Fin N) (HGL R N)) :
-    (Matrix.GeneralLinearGroup.map (p : HGL R N →+* A) g : Matrix (Fin N) (Fin N) A) =
-      (g : Matrix (Fin N) (Fin N) (HGL R N)).map p := by
-  ext i j
-  rw [Matrix.GeneralLinearGroup.map_apply, Matrix.map_apply, AlgHom.coe_toRingHom]
-
 /-- **The generic element** of `C`: the value at `1` of the generic matrix of `GL_N`. -/
 noncomputable def genericElement : HGL R N ⊗[R] C :=
-  valueAtOne b (genericGL R N : Matrix (Fin N) (Fin N) (HGL R N))
+  valueAtOne b (GeneralLinear.genericMatrix R N)
 
 /-- The value at `1` of the inverse of the generic matrix of `GL_N`. -/
 noncomputable def genericInverse : HGL R N ⊗[R] C :=
-  valueAtOne b ((genericGL R N)⁻¹ : GL (Fin N) (HGL R N)).val
+  valueAtOne b (GeneralLinear.genericMatrix R N)⁻¹
 
 /-- The elements `X(bⱼ) - X(1) bⱼ` for `X` the generic matrix: they vanish at an invertible matrix
 exactly when it is left multiplication by a unit. -/
 private noncomputable def regularRelation (j : Fin N) : HGL R N ⊗[R] C :=
   Matrix.toLin (Algebra.TensorProduct.basis _ b) (Algebra.TensorProduct.basis _ b)
-      (genericGL R N : Matrix (Fin N) (Fin N) (HGL R N)) (Algebra.TensorProduct.basis _ b j) -
+      (GeneralLinear.genericMatrix R N) (Algebra.TensorProduct.basis _ b j) -
     genericElement b * Algebra.TensorProduct.basis _ b j
 
 /-- **The equations of a closed subfunctor of the unit group**: the ideal of the coordinate Hopf
@@ -140,8 +106,9 @@ theorem map_genericElement {p : HGL R N →ₐ[R] A} {x : (A ⊗[R] C)ˣ}
     (hx : unitsLeftMulMatrix (Algebra.TensorProduct.basis A b) x =
       GeneralLinear.pointsMulEquiv N (toConv p)) :
     Algebra.TensorProduct.map p (AlgHom.id R C) (genericElement b) = x := by
-  rw [genericElement, map_valueAtOne, ← valueAtOne_unitsLeftMulMatrix b x, hx, ← map_genericGL,
-    coe_map_GL]
+  rw [genericElement, map_valueAtOne, GeneralLinear.map_genericMatrix_eq_coe_pointToGeneralLinear,
+    ← GeneralLinear.pointsMulEquiv_apply, ← hx]
+  simp [valueAtOne]
 
 /-- At a point of `GL_N` which is left multiplication by `x`, the generic inverse is `x⁻¹`. -/
 theorem map_genericInverse {p : HGL R N →ₐ[R] A} {x : (A ⊗[R] C)ˣ}
@@ -149,8 +116,10 @@ theorem map_genericInverse {p : HGL R N →ₐ[R] A} {x : (A ⊗[R] C)ˣ}
       GeneralLinear.pointsMulEquiv N (toConv p)) :
     Algebra.TensorProduct.map p (AlgHom.id R C) (genericInverse b) =
       ((x⁻¹ : (A ⊗[R] C)ˣ) : A ⊗[R] C) := by
-  rw [genericInverse, map_valueAtOne, ← valueAtOne_unitsLeftMulMatrix b x⁻¹, map_inv, hx,
-    ← map_genericGL, ← map_inv, coe_map_GL]
+  rw [genericInverse, map_valueAtOne, GeneralLinear.map_inv_genericMatrix,
+    GeneralLinear.map_genericMatrix_eq_coe_pointToGeneralLinear,
+    ← GeneralLinear.pointsMulEquiv_apply, ← hx, ← Matrix.coe_units_inv, ← map_inv]
+  simp [valueAtOne]
 
 /-- **The points of `unitsIdeal b T`** are the left multiplications by units at which every element
 of `T` vanishes. -/
@@ -160,11 +129,12 @@ theorem unitsIdeal_le_ker_iff (T : Set (HGL R N ⊗[R] C)) (p : HGL R N →ₐ[R
           GeneralLinear.pointsMulEquiv N (toConv p)) ∧
         ∀ t ∈ T, Algebra.TensorProduct.map p (AlgHom.id R C) t = 0 := by
   rw [unitsIdeal, coordinateIdeal_le_ker_iff, ← MonoidHom.mem_range,
-    mem_range_unitsLeftMulMatrix_iff_forall_toLin, ← map_genericGL]
+    mem_range_unitsLeftMulMatrix_iff_forall_toLin, GeneralLinear.pointsMulEquiv_apply,
+    ← GeneralLinear.map_genericMatrix_eq_coe_pointToGeneralLinear]
   simp only [Set.union_def, Set.mem_ofPred_eq, or_imp, forall_and, Set.forall_mem_range]
   refine and_congr (forall_congr' fun j ↦ ?_) Iff.rfl
   rw [regularRelation, map_sub, sub_eq_zero, Algebra.TensorProduct.map_toLin_basis, map_mul,
-    genericElement, map_valueAtOne, coe_map_GL]
+    genericElement, map_valueAtOne]
   have hbasis : Algebra.TensorProduct.map p (AlgHom.id R C) (Algebra.TensorProduct.basis _ b j) =
       Algebra.TensorProduct.basis A b j := by simp
   rw [hbasis, valueAtOne]

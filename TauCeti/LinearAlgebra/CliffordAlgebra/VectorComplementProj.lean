@@ -20,10 +20,10 @@ direct summand of the Clifford algebra `C(Q)`, as `ι` has a linear left inverse
 
 ## Main declarations
 
-* `CliffordAlgebra.vectorCoprojection`: a projection of `C(Q)` with kernel `ι(M)`.
-* `CliffordAlgebra.vectorCoprojection_eq_zero_iff`: its kernel is `ι(M)`.
-* `CliffordAlgebra.baseChange_vectorCoprojection_eq_zero_iff`: the kernel of its scalar extension to
-  `A` is the image of `A ⊗[R] M`.
+* `CliffordAlgebra.vectorComplementProj`: a projection of `C(Q)` with kernel `ι(M)`.
+* `CliffordAlgebra.vectorComplementProj_eq_zero_iff`: its kernel is `ι(M)`.
+* `CliffordAlgebra.baseChange_vectorComplementProj_eq_zero_iff`: the kernel of its scalar extension
+  to `A` is the image of `A ⊗[R] M`.
 -/
 
 public section
@@ -37,41 +37,41 @@ variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [Module.Free R
 
 /-- A projection of `C(Q)` onto a complement of the vectors `ι(M)`, for a form on a free module:
 `x ↦ x - ι (f x)` for a chosen linear left inverse `f` of `ι`. The complement depends on this
-choice, but the kernel is `ι(M)` (`CliffordAlgebra.vectorCoprojection_eq_zero_iff`). -/
-noncomputable def vectorCoprojection : CliffordAlgebra Q →ₗ[R] CliffordAlgebra Q :=
+choice, but the kernel is `ι(M)` (`CliffordAlgebra.vectorComplementProj_eq_zero_iff`). -/
+noncomputable def vectorComplementProj : CliffordAlgebra Q →ₗ[R] CliffordAlgebra Q :=
   LinearMap.id - ι Q ∘ₗ (exists_leftInverse_ι_of_free Q).choose
 
 variable {Q}
 
-/-- The projection `vectorCoprojection Q` kills the vectors. -/
+/-- The projection `vectorComplementProj Q` kills the vectors. -/
 @[simp]
-theorem vectorCoprojection_ι (m : M) : vectorCoprojection Q (ι Q m) = 0 := by
-  simp [vectorCoprojection, (exists_leftInverse_ι_of_free Q).choose_spec _]
+theorem vectorComplementProj_ι (m : M) : vectorComplementProj Q (ι Q m) = 0 := by
+  simp [vectorComplementProj, (exists_leftInverse_ι_of_free Q).choose_spec _]
 
-/-- **The kernel of the scalar extension of `vectorCoprojection Q`** is the image of the scalar
+/-- **The kernel of the scalar extension of `vectorComplementProj Q`** is the image of the scalar
 extension of `ι`. -/
-theorem baseChange_vectorCoprojection_eq_zero_iff {A : Type*} [CommRing A] [Algebra R A]
+theorem baseChange_vectorComplementProj_eq_zero_iff {A : Type*} [CommRing A] [Algebra R A]
     {z : A ⊗[R] CliffordAlgebra Q} :
-    (vectorCoprojection Q).baseChange A z = 0 ↔ z ∈ LinearMap.range ((ι Q).baseChange A) := by
+    (vectorComplementProj Q).baseChange A z = 0 ↔ z ∈ LinearMap.range ((ι Q).baseChange A) := by
   constructor
   · intro hz
     refine ⟨((exists_leftInverse_ι_of_free Q).choose).baseChange A z, ?_⟩
-    rw [vectorCoprojection, LinearMap.baseChange_sub, LinearMap.sub_apply, LinearMap.baseChange_id,
-      LinearMap.id_apply, sub_eq_zero, LinearMap.baseChange_comp, LinearMap.comp_apply] at hz
+    rw [vectorComplementProj, LinearMap.baseChange_sub, LinearMap.sub_apply,
+      LinearMap.baseChange_id, LinearMap.id_apply, sub_eq_zero, LinearMap.baseChange_comp, LinearMap.comp_apply] at hz
     exact hz.symm
   · rintro ⟨y, rfl⟩
-    have h : vectorCoprojection Q ∘ₗ ι Q = 0 := LinearMap.ext vectorCoprojection_ι
+    have h : vectorComplementProj Q ∘ₗ ι Q = 0 := LinearMap.ext vectorComplementProj_ι
     rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, h, LinearMap.baseChange_zero,
       LinearMap.zero_apply]
 
-/-- **The kernel of `vectorCoprojection Q`** consists of the vectors. -/
-theorem vectorCoprojection_eq_zero_iff {x : CliffordAlgebra Q} :
-    vectorCoprojection Q x = 0 ↔ x ∈ LinearMap.range (ι Q) := by
+/-- **The kernel of `vectorComplementProj Q`** consists of the vectors. -/
+theorem vectorComplementProj_eq_zero_iff {x : CliffordAlgebra Q} :
+    vectorComplementProj Q x = 0 ↔ x ∈ LinearMap.range (ι Q) := by
   constructor
   · intro hx
-    rw [vectorCoprojection, LinearMap.sub_apply, LinearMap.id_apply, sub_eq_zero] at hx
+    rw [vectorComplementProj, LinearMap.sub_apply, LinearMap.id_apply, sub_eq_zero] at hx
     exact ⟨_, hx.symm⟩
   · rintro ⟨m, rfl⟩
-    exact vectorCoprojection_ι m
+    exact vectorComplementProj_ι m
 
 end CliffordAlgebra
