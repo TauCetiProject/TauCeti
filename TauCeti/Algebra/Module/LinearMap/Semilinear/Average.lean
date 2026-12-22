@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Projection
 public import TauCeti.Algebra.Module.LinearMap.Semilinear.Conj
 
+import Mathlib.Algebra.Module.BigOperators
 import TauCeti.Algebra.BigOperators.Finset.Average
 import TauCeti.Algebra.Ring.Invertible
 
@@ -36,8 +37,9 @@ Maschke's theorem is for actions that are linear over the base ring.
   equivariant.
 * `Submodule.exists_isCompl_forall_smul_mem`: an invariant submodule with a linear complement has
   an invariant complement.
-* `LinearMap.exists_equivariant_section_of_section`: an equivariant map with a linear section has
-  an equivariant linear section.
+* `LinearMap.exists_equivariant_section_of_sum_smul_eq_one`: an equivariant map with a linear
+  section has an equivariant linear section, if some element of `R` has trace `1`.
+* `LinearMap.exists_equivariant_section_of_section`: the same, if the order of `G` is invertible.
 
 The construction and the proof adapt `LinearMap.equivariantProjection` and
 `MonoidAlgebra.Submodule.exists_isCompl` from Mathlib to semilinear actions.
@@ -52,6 +54,23 @@ The construction and the proof adapt `LinearMap.equivariantProjection` and
 public section
 
 namespace LinearMap
+
+/-- **Averaging a section against an element of trace `1`.** Let a finite group `G` act on `R`, and
+semilinearly on `M` and `N`, and let `c : R` satisfy `∑ g, g • c = 1`. If an equivariant linear map
+`p : M → N` has a linear section, then it has an equivariant linear section. -/
+theorem exists_equivariant_section_of_sum_smul_eq_one {G R M N : Type*} [Group G]
+    [Fintype G] [CommSemiring R] [MulSemiringAction G R] [AddCommMonoid M] [Module R M]
+    [DistribMulAction G M] [SMulDistribClass G R M] [AddCommMonoid N] [Module R N]
+    [DistribMulAction G N] [SMulDistribClass G R N] (hc : ∃ c : R, ∑ g : G, g • c = 1)
+    {p : M →ₗ[R] N} (hp : ∀ (g : G) (x : M), p (g • x) = g • p x) {s : N →ₗ[R] M}
+    (hs : p ∘ₗ s = .id) :
+    ∃ t : N →ₗ[R] M, p ∘ₗ t = .id ∧ ∀ (g : G) (y : N), t (g • y) = g • t y := by
+  obtain ⟨c, hc⟩ := hc
+  refine ⟨∑ g : G, (c • s).semilinearConj g, LinearMap.ext fun y ↦ ?_, fun h y ↦ ?_⟩
+  · have hps (z : N) : p (s z) = z := LinearMap.congr_fun hs z
+    simp [hp, hps, ← Finset.sum_smul, hc]
+  · simp only [LinearMap.sum_apply, LinearMap.semilinearConj_apply, Finset.smul_sum]
+    exact (Fintype.sum_equiv (Equiv.mulLeft h) _ _ fun g ↦ by simp [mul_smul]).symm
 
 section Average
 
@@ -122,11 +141,9 @@ equivariant linear map `p : M → N` with a linear section has an equivariant li
 theorem exists_equivariant_section_of_section {p : M →ₗ[R] N}
     (hp : ∀ (g : G) (x : M), p (g • x) = g • p x) {s : N →ₗ[R] M} (hs : p ∘ₗ s = .id) :
     ∃ t : N →ₗ[R] M, p ∘ₗ t = .id ∧ ∀ (g : G) (y : N), t (g • y) = g • t y := by
-  refine ⟨s.semilinearAverage G, ext fun y ↦ ?_, s.semilinearAverage_apply_smul⟩
-  have h (g : G) : p (g • s (g⁻¹ • y)) = y := by
-    rw [hp, ← comp_apply, hs, id_apply, smul_inv_smul]
-  simp only [comp_apply, semilinearAverage_apply, map_smul, map_sum, h,
-    Fintype.invOf_card_smul_sum_const, id_apply]
+  refine exists_equivariant_section_of_sum_smul_eq_one (G := G)
+    ⟨⅟(Fintype.card G : R), ?_⟩ hp hs
+  simp [TauCeti.smul_invOf_natCast]
 
 end Average
 

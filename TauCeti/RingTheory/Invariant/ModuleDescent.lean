@@ -54,7 +54,9 @@ inverts the first map. For the second, an element `c ∈ B` of trace `∑ g, g �
 for a free action (`TauCeti.MulSemiringAction.exists_sum_smul_eq_one`), gives the `A`-linear
 retraction `b ↦ ∑ g, g • (c * b)` of `A → B` (`TauCeti.MulSemiringAction.traceCoord`), and every
 invariant `z ∈ B ⊗[A] M` is
-`z = ∑ g, g • (c • z)`, which is `1 ⊗ m` for the image `m` of `z` under that retraction.
+`z = ∑ g, g • (c • z)`, which is `1 ⊗ m` for the image `m` of `z` under that retraction. That every
+invariant has the form `1 ⊗ m` needs no injectivity of `A → B`
+(`TauCeti.MulSemiringAction.exists_one_tmul_eq_of_forall_smul_eq`).
 
 ## Main definitions
 
@@ -157,6 +159,32 @@ section InvariantsBaseChange
 which asks for the commutation of `A` and `G` in this order. -/
 variable [SMulCommClass A G B]
 
+omit [SMulCommClass G A B] in
+/-- Let a finite group `G` act on `B` with ring of invariants the image of `A`, with an element of
+trace `1`. Then every invariant of `B ⊗[A] M`, with `G` acting on the left factor, has the form
+`1 ⊗ m`. The map `A → B` need not be injective. -/
+theorem exists_one_tmul_eq_of_forall_smul_eq [Fintype G]
+    [Algebra.IsInvariant A B G] {M : Type*} [AddCommMonoid M] [Module A M]
+    (hc : ∃ c : B, ∑ g : G, g • c = 1) {z : B ⊗[A] M} (hz : ∀ g : G, g • z = z) :
+    ∃ m : M, (1 : B) ⊗ₜ[A] m = z := by
+  obtain ⟨c, hc⟩ := hc
+  have h (w : B ⊗[A] M) : ∃ m : M, (1 : B) ⊗ₜ[A] m = ∑ g : G, g • (c • w) := by
+    induction w using TensorProduct.inductionOn with
+    | tmul b m =>
+      obtain ⟨a, ha⟩ :=
+        Algebra.IsInvariant.isInvariant (A := A) _ (smul_sum_smul (G := G) · (c * b))
+      refine ⟨a • m, ?_⟩
+      simp only [TensorProduct.smul_tmul', smul_eq_mul, ← TensorProduct.sum_tmul, ← ha,
+        Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul]
+    | add x y hx hy =>
+      obtain ⟨m, hm⟩ := hx
+      obtain ⟨m', hm'⟩ := hy
+      refine ⟨m + m', ?_⟩
+      simp only [TensorProduct.tmul_add, smul_add, Finset.sum_add_distrib, hm, hm']
+  obtain ⟨m, hm⟩ := h z
+  refine ⟨m, hm.trans ?_⟩
+  simp only [smul_distrib_smul, hz, ← Finset.sum_smul, hc, one_smul]
+
 variable (A B G) (M : Type*) [AddCommGroup M] [Module A M]
 
 /-- The map `m ↦ 1 ⊗ m` from `M` to the invariants of `B ⊗[A] M`. -/
@@ -179,22 +207,12 @@ private theorem bijective_oneTmul [Fintype G] [FaithfulSMul A B] [Algebra.IsInva
   have hr1 : r 1 = 1 := FaithfulSMul.algebraMap_injective A B <| by simp [hr, hc]
   -- The retraction `Φ : b ⊗ m ↦ r b • m` of `m ↦ 1 ⊗ m`.
   set Φ : B ⊗[A] M →ₗ[A] M := TensorProduct.lid A M ∘ₗ r.rTensor M
-  have hΦ (z : B ⊗[A] M) : ∑ g : G, g • (c • z) = 1 ⊗ₜ Φ z := by
-    induction z using TensorProduct.inductionOn with
-    | tmul b m =>
-      simp only [Φ, smul_tmul', smul_eq_mul, ← sum_tmul, ← hr, Algebra.algebraMap_eq_smul_one,
-        smul_tmul, LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap,
-        TensorProduct.lid_tmul]
-    | add x y hx hy => simp only [smul_add, Finset.sum_add_distrib, hx, hy, map_add, tmul_add]
-  refine ⟨fun m m' h ↦ ?_, fun z ↦ ⟨Φ z, Subtype.ext ?_⟩⟩
+  refine ⟨fun m m' h ↦ ?_, fun z ↦ ?_⟩
   · have h' := congr_arg (Φ ∘ Subtype.val) h
     simpa [oneTmul, Φ, hr1] using h'
-  · -- An invariant `z` is `(∑ g, g • c) • z = ∑ g, g • (c • z)`.
-    have hz (g : G) : g • (z : B ⊗[A] M) = z := by simpa using z.property g
-    calc (oneTmul A B G M (Φ z) : B ⊗[A] M) = ∑ g : G, g • (c • (z : B ⊗[A] M)) := by
-          simp [oneTmul, hΦ]
-      _ = (z : B ⊗[A] M) := by
-          simp only [smul_distrib_smul, hz, ← Finset.sum_smul, hc, one_smul]
+  · obtain ⟨m, hm⟩ := exists_one_tmul_eq_of_forall_smul_eq (A := A) ⟨c, hc⟩
+      (z := (z : B ⊗[A] M)) fun g ↦ by simpa using z.property g
+    exact ⟨m, Subtype.ext (by simpa [oneTmul] using hm)⟩
 
 variable (A B G M) in
 /-- **Galois descent of modules.** For a finite group `G` acting on `B` with ring of invariants
