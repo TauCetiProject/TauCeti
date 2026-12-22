@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Cell.Map
 public import TauCeti.Geometry.Manifold.Morse.Cell.NegativeDisc
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Analysis.InnerProductSpace.PartialIsometry
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 
 /-!
@@ -57,15 +58,12 @@ private theorem continuousOn_negativeDisc_of_endpoint {k : ℕ} (hk : k ≤ n) {
       (univ ×ˢ (closedBall 0 r ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0})) := by
   let e := piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)
   let A := ContinuousLinearMap.adjoint e.toContinuousLinearMap
-  have hinv (x : EuclideanSpace ℝ (Fin k)) : A (e x) = x :=
-    DFunLike.congr_fun e.adjoint_comp_self x
   have hproj (y : EuclideanSpace ℝ (Fin n)) (hy : ∀ j : Fin n, k ≤ j.val → y j = 0) :
       e (A y) = y := by
-    obtain ⟨x, rfl⟩ : y ∈ range e := by
-      unfold e
-      rw [LinearIsometry.range_piLpExtendByZero_castLEEmb]
-      exact hy
-    rw [hinv]
+    apply e.apply_adjoint_apply_of_mem_range
+    unfold e
+    rw [LinearIsometry.range_piLpExtendByZero_castLEEmb]
+    exact hy
   rw [continuousOn_iff_continuous_domRestrict]
   have hmem (q : ↥(univ ×ˢ (closedBall (0 : EuclideanSpace ℝ (Fin n)) r ∩
       {y | ∀ j : Fin n, k ≤ j.val → y j = 0}) : Set (P × _))) :
@@ -169,16 +167,7 @@ theorem eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor
     (fun p ↦ hp p i) (Real.sqrt_pos.2 ha) (fun p y hy ↦ (ht' i p y hy).1)
     (fun p y hy ↦ (ht' i p y hy).2) ((hinv₀ i).mono (hb i)) (D := D i)
     (fun p y hy ↦ hT i (p, y) (hb i ⟨mem_univ p, hy⟩)) ((hD i).mono (hb i))
-  choose r hr hG using fun i ↦ (key i).2
-  have hiso (i : ι) (p : P) := OpenPartialHomeomorph.exists_negativeDisc_homotopy_euclidean
-    (ψ₀ p i) (ψ₁ p i) (hk i) (hf₀ p i) (hf₁ p i)
-    (ht i (p, 0) (mem_of_mem_nhds (hU i p))).1 (ht i (p, 0) (mem_of_mem_nhds (hU i p))).2.1
-    (hp p i) (hT i (p, 0) (mem_of_mem_nhds (hU i p))).differentiableAt
-  choose g heq _ using hiso
-  simp_rw [(hT _ (_, 0) (mem_of_mem_nhds (hU _ _))).fderiv] at heq
-  have hgc (i : ι) : Continuous fun p ↦ (g i p :
-      EuclideanSpace ℝ (Fin (k i)) →L[ℝ] EuclideanSpace ℝ (Fin (k i))) :=
-    (key i).1.congr fun p ↦ DFunLike.coe_injective (heq i p).symm
+  choose g heq hgc r hr hG using key
   filter_upwards [hw, eventually_all.2 fun i ↦ hs.eventually (ge_mem_nhds (hr i))]
     with ε ⟨hε, hεδ, hband, hcrit, hfit'⟩ hsmall
   choose G hG₀ hG₁ hGf using fun i ↦ hG i √ε ⟨Real.sqrt_pos.2 hε, hsmall i⟩
@@ -200,7 +189,7 @@ theorem eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor
     erw [hG₀, hv, map_smul, morseFamilyCharacteristicMap_apply,
       coe_morseCharacteristicMap_apply, morseCellMap_def]
   · intro p w v hv
-    erw [hG₁, ← heq, hv, map_smul, map_smul, ContinuousMap.comp_apply, ContinuousMap.prod_eval,
+    erw [hG₁, hv, map_smul, map_smul, ContinuousMap.comp_apply, ContinuousMap.prod_eval,
       ContinuousMap.fst_apply, diskMapFamily_apply, morseFamilyCharacteristicMap_apply,
       coe_morseCharacteristicMap_apply, morseCellMap_def,
       LinearIsometryEquiv.coe_diskMap_apply_down]
