@@ -13,7 +13,7 @@ public import Mathlib.GroupTheory.Perm.Support.Finset.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 
 /-!
-# Products and sums over all permutations evaluated at a point
+# Products and sums over all permutations
 
 For `f : α → M` with `α` finite, the product `∏ σ : Perm α, f (σ a)` over all permutations does
 not depend on the point `a` (`Equiv.Perm.prod_apply_eq_prod_apply`), and the product of these
@@ -32,7 +32,8 @@ moves, the total weight is at most `(1 + n x) ^ n` for `n = |α|` and `x ≥ 0`
 * `Equiv.Perm.eq_of_forall_apply_mul_eq`, `Equiv.Perm.eq_of_forall_apply_add_eq`: if
   `f (σ a) + f a = c` and `f (τ a) + f a = d` for all `a`, then `c = d`, in a codomain with
   unique roots (`HasUniqueRoots`) or unique division (`HasUniqueDiv`).
-* `Equiv.Perm.sum_pow_card_supportFinset_le`: `∑ σ, x ^ σ.supportFinset.card ≤ (1 + n x) ^ n`.
+* `Equiv.Perm.sum_pow_card_supportFinset_le`: `∑ σ, x ^ σ.supportFinset.card ≤ (1 + n x) ^ n`
+  for `0 ≤ x`, where `n = |α|`.
 -/
 
 public section

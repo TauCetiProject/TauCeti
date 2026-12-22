@@ -115,8 +115,7 @@ private theorem card_supportFinset_mul_le_card_moved (σ : Perm V) :
   have hO : #σ.supportFinset * (Fintype.card V - 3) ≤ #O := by
     rw [card_sigma, ← smul_eq_mul, ← sum_const]
     refine sum_le_sum fun x _ ↦ ?_
-    have h3 : #({x, σ x, σ.symm x} : Finset V) ≤ 3 :=
-      (card_insert_le _ _).trans (Nat.succ_le_succ ((card_insert_le _ _).trans (by simp)))
+    have h3 : #({x, σ x, σ.symm x} : Finset V) ≤ 3 := card_le_three
     have hsub : univ \ {x, σ x, σ.symm x} ⊆ ({y | y ≠ x ∧ y ≠ σ x ∧ σ y ≠ x} : Finset V) := by
       intro y hy
       simp only [Finset.mem_sdiff, mem_univ, mem_insert, mem_singleton, true_and, not_or] at hy
@@ -131,7 +130,7 @@ private theorem card_supportFinset_mul_le_card_moved (σ : Perm V) :
   · intro a _
     induction a using Sym2.ind with
     | _ u v =>
-      refine (card_le_card (t := {⟨u, v⟩, ⟨v, u⟩}) ?_).trans (card_insert_le _ _)
+      refine (card_le_card (t := {⟨u, v⟩, ⟨v, u⟩}) ?_).trans card_le_two
       rintro ⟨x, y⟩ h
       simp only [mem_filter, Sym2.eq_iff] at h
       rcases h.2 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
