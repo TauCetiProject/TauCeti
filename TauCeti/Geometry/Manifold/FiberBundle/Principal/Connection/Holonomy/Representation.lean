@@ -157,6 +157,10 @@ theorem flatBundleCore_coordChange (i j y : X) (g : G) :
       ρ (hp.deckChange (surjInv hp.surjective i) (surjInv hp.surjective j) y) * g := by
   simp [flatBundleCore_def]
 
+/-- Right multiplication commutes with the left translations defining the flat bundle. -/
+instance (b : X) : MulAction Gᵐᵒᵖ ((ρ.flatBundleCore hp).Fiber b) :=
+  (ρ.flatBundleCore hp).mulActionFiber Gᵐᵒᵖ b
+
 /-- The fibres of the flat bundle are nonempty. -/
 instance (b : X) : Nonempty ((ρ.flatBundleCore hp).Fiber b) :=
   inferInstanceAs (Nonempty G)

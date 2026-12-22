@@ -19,7 +19,8 @@ Mathlib glues from it a fibre bundle whose atlas consists of the local trivializ
 bundle, for instance to check that they are smooth.
 
 The fibre `Z.Fiber b` stores a point of the model fibre `F` in the preferred chart at `b`.
-Scalar and monoid actions on `F` act on these stored coordinates (`FiberBundleCore.fiber_smul`).
+`FiberBundleCore.smulFiber` and `FiberBundleCore.mulActionFiber` act on these stored coordinates.
+These constructions are explicit because the result can depend on the choice of chart.
 In particular, right multiplication only needs multiplication on `F`
 (`FiberBundleCore.fiber_op_smul`). Equivariance in other charts requires the coordinate changes
 to commute with the action.
@@ -33,27 +34,30 @@ namespace FiberBundleCore
 
 variable {ι B F : Type*} [TopologicalSpace B] [TopologicalSpace F] (Z : FiberBundleCore ι B F)
 
--- Prefer an action already supplied by a structure on the fibre, such as a module.
 /-- Act on a fibre of the core using the scalar action on its stored coordinates. -/
-instance (priority := 50) instSMulFiber {M : Type*} [SMul M F] (b : B) :
+abbrev smulFiber (M : Type*) [SMul M F] (b : B) :
     SMul M (Z.Fiber b) :=
   inferInstanceAs (SMul M F)
 
 /-- A monoid action on the model fibre acts on each fibre of the core. -/
-instance (priority := 50) instMulActionFiber {M : Type*} [Monoid M] [MulAction M F]
-    (b : B) : MulAction M (Z.Fiber b) :=
-  inferInstanceAs (MulAction M F)
+abbrev mulActionFiber (M : Type*) [Monoid M] [MulAction M F]
+    (b : B) : MulAction M (Z.Fiber b) where
+  toSMul := Z.smulFiber M b
+  one_smul v := one_smul M (show F from v)
+  mul_smul m n v := mul_smul m n (show F from v)
 
 /-- In stored coordinates the scalar action is the given action on `F`. Both sides print as
 `m • v`, so this is left out of the simp set in favour of rules such as
 `FiberBundleCore.fiber_op_smul`. -/
 theorem fiber_smul {M : Type*} [SMul M F] {b : B} (m : M) (v : Z.Fiber b) :
+    letI := Z.smulFiber M b
     m • v = @HSMul.hSMul M F F _ m v :=
   rfl
 
 /-- The opposite scalar action on a fibre is right multiplication in the model fibre. -/
 -- Let constructor rules such as `AssociatedBundle.smul_mk` fire before expanding coordinates.
 @[simp low] theorem fiber_op_smul [Mul F] {b : B} (g : Fᵐᵒᵖ) (v : Z.Fiber b) :
+    letI := Z.smulFiber Fᵐᵒᵖ b
     g • v = @HMul.hMul F F F _ v g.unop :=
   rfl
 

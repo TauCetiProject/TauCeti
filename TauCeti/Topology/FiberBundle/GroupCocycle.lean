@@ -31,8 +31,8 @@ overlaps, are cohomologous via a continuous `0`-cochain `h`
 `TauCeti.homeomorphOfCohomologous` is a homeomorphism between the two glued total spaces which
 covers the identity of the base and acts by `(h i b)⁻¹` on the fibre coordinates of chart `i`.
 
-The fibres inherit any scalar action of a type `M` on `F` via `FiberBundleCore.fiber_smul`.
-When this action commutes with the action of `G` (`[SMulCommClass G M F]`),
+The glued fibres inherit any scalar action of a type `M` on `F` commuting with the action of `G`
+(`[SMulCommClass G M F]`). In this case the action agrees in every chart, and
 `TauCeti.homeomorphOfCohomologous` is `M`-equivariant
 (`TauCeti.homeomorphOfCohomologous_smul`). In particular, when the fibre is a group `H` whose left
 `G`-action commutes with right multiplication on `H` (for instance `H = G` acted on by left
@@ -188,6 +188,20 @@ lemma fiberBundleCoreOfGroupCocycle_localTriv_symm_apply (i j : ι) {b : B} (hb 
         i).toOpenPartialHomeomorph.symm (b, c j i b • v) := by
   simp only [FiberBundleCore.localTriv_symm_apply, fiberBundleCoreOfGroupCocycle_coordChange,
     fiberBundleCoreOfGroupCocycle_indexAt, smul_smul, hc j i (indexAt b) b ⟨⟨hb.2, hb.1⟩, hindex b⟩]
+
+-- In both instances `_comm` restricts inference to actions independent of the chosen chart.
+-- Acting on the stored coordinate alone never needs this proof.
+/-- A scalar action commuting with the transition group acts on the glued fibres. -/
+instance instSMulFiberBundleCoreOfGroupCocycleFiber {M : Type*} [SMul M F]
+    [_comm : SMulCommClass G M F] (b : B) :
+    SMul M ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).Fiber b) :=
+  (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).smulFiber M b
+
+/-- A monoid action commuting with the transition group acts on the glued fibres. -/
+instance instMulActionFiberBundleCoreOfGroupCocycleFiber {M : Type*} [Monoid M] [MulAction M F]
+    [_comm : SMulCommClass G M F] (b : B) :
+    MulAction M ((fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).Fiber b) :=
+  (fiberBundleCoreOfGroupCocycle U c hc F hU indexAt hindex hcontinuous).mulActionFiber M b
 
 end Core
 

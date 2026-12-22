@@ -37,25 +37,33 @@ namespace TauCeti.AssociatedBundle
 variable {G H B F : Type*} [TopologicalSpace B] [Group G] [TopologicalSpace G]
   {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
   [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
-  [Group H] [TopologicalSpace H]
+  [TopologicalSpace H]
+
+/-- Right multiplication acts on each associated fibre when it commutes with the action of `G`. -/
+instance instMulActionOp [Monoid H] [MulAction G H] [ContinuousSMul G H]
+    [_comm : SMulCommClass G Hᵐᵒᵖ H] (b : B) : MulAction Hᵐᵒᵖ (AssociatedBundle G P H b) :=
+  inferInstanceAs (MulAction Hᵐᵒᵖ H)
+
+/-- Right multiplication by `h'` on `AssociatedBundle G P H` acts by right multiplication on the
+`H`-coordinate: `[p, h] • h' = [p, h * h']`. -/
+@[simp] theorem smul_mk [Monoid H] [MulAction G H] [ContinuousSMul G H]
+    [SMulCommClass G Hᵐᵒᵖ H] {b : B} (p : P b) (h h' : H) :
+    op h' • mk G p h = mk G p (h * h') := by
+  rw [mk_def, mk_def, ← op_smul_eq_mul]
+  exact (smul_comm (trivializationAt G P b ⟨b, p⟩).2 (op h') h).symm
+
+variable [Group H]
 
 section Principal
 
 variable [MulAction G H] [ContinuousSMul G H] [SMulCommClass G Hᵐᵒᵖ H]
-
-/-- Right multiplication by `h'` on `AssociatedBundle G P H` acts by right multiplication on the
-`H`-coordinate: `[p, h] • h' = [p, h * h']`. -/
-@[simp] theorem smul_mk {b : B} (p : P b) (h h' : H) :
-    op h' • mk G p h = mk G p (h * h') := by
-  rw [mk_def, mk_def, ← op_smul_eq_mul]
-  exact (smul_comm (trivializationAt G P b ⟨b, p⟩).2 (op h') h).symm
 
 /-- **An associated bundle with a group fibre is principal** whenever the left action of `G` on `H`
 commutes with right multiplication on `H`. -/
 instance instPrincipalBundle : PrincipalBundle H (AssociatedBundle G P H) := by
   change PrincipalBundle H (associatedBundleCore G P H).Fiber
   rw [associatedBundleCore_def]
-  infer_instance
+  exact principalBundle_fiberBundleCoreOfGroupCocycle _ _ _ _ _ _ _
 
 /-- The principal `H`-division from `[p, h₁]` to `[q, h₂]` is `h₁⁻¹ * (division G p q • h₂)`. -/
 theorem division_mk {b : B} (p q : P b) (h₁ h₂ : H) :
