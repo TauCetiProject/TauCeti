@@ -57,6 +57,7 @@ at positive normal coordinate, where the truncation of the normal coordinate at 
 * `TauCeti.IsBicollar.isManifold_sideChartedSpace`: when the bicollar is a smooth local
   diffeomorphism, the side is a smooth manifold with boundary.
 * `TauCeti.IsBicollar.contMDiff_subtypeVal_sideChartedSpace`: its inclusion into `M` is smooth.
+* `TauCeti.IsBicollar.contMDiff_codRestrict_zero`: its zero slice is smooth as a map into the side.
 
 ## Implementation notes
 
@@ -637,6 +638,45 @@ theorem contMDiff_subtypeVal_sideChartedSpace [IsManifold (𝓡 (n + 1)) k M]
   rw [contMDiffAt_iff_source]
   exact key.comp_contMDiffWithinAt_of_eq ((𝓡∂ (n + 1)).contMDiffOn_symm _ (mem_range_self _))
     ((𝓡∂ (n + 1)).left_inv _)
+
+/-- If `N` is a `C^k` manifold, the zero slice of a bicollar is `C^k` as a map into a side with
+its side charts. -/
+theorem contMDiff_codRestrict_zero [IsManifold (𝓡 n) k N] (hb : IsBicollar f b)
+    (hC : b ⁻¹' C = univ ×ˢ Ici 0) (hCo : IsOpen (C \ range f)) :
+    letI := hb.sideChartedSpace (n := n) hC hCo
+    ContMDiff (𝓡 n) (𝓡∂ (n + 1)) k (Set.codRestrict f C fun y => by
+      have hy : (y, 0) ∈ b ⁻¹' C := by rw [hC]; exact ⟨mem_univ _, le_rfl⟩
+      rwa [mem_preimage, hb.apply_zero] at hy) := by
+  let := hb.sideChartedSpace (n := n) hC hCo
+  let zero : N → C := Set.codRestrict f C fun y => by
+    have hy : (y, 0) ∈ b ⁻¹' C := by rw [hC]; exact ⟨mem_univ _, le_rfl⟩
+    rwa [mem_preimage, hb.apply_zero] at hy
+  intro y
+  -- The local `zero` is definitionally the codomain restriction in the theorem statement.
+  change ContMDiffAt (𝓡 n) (𝓡∂ (n + 1)) k zero y
+  rw [contMDiffAt_iff_target]
+  refine ⟨(hb.continuous.subtype_mk _).continuousAt, ?_⟩
+  have hzero (z : N) : zero z = collarPiece hC (z, 0) := by
+    apply Subtype.ext
+    -- On ambient points, both sides are the bicollar at zero normal coordinate.
+    change f z = b (z, (0 : EuclideanHalfSpace 1).val 0)
+    rw [EuclideanHalfSpace.val_zero_apply, hb.apply_zero]
+  -- By definition, the extended preferred side chart postcomposes `sideChart` with the model.
+  change ContMDiffAt (𝓡 n) 𝓘(ℝ, EuclideanSpace ℝ (Fin (n + 1))) k
+    (fun z => (𝓡∂ (n + 1)) (sideChart hb hC hCo (zero y) (zero z))) y
+  unfold sideChart
+  split_ifs with h
+  · have hy : h.choose = y := hb.injective h.choose_spec
+    rw [hy]
+    simp_rw [hzero, collarChart_apply_collarPiece]
+    have hchart : ContMDiffAt (𝓡 n) (𝓡 n) k
+        (chartAt (EuclideanSpace ℝ (Fin n)) y) y :=
+      contMDiffAt_of_mem_maximalAtlas (IsManifold.chart_mem_maximalAtlas y)
+        (mem_chart_source _ _)
+    exact (((𝓡∂ (n + 1)).contMDiff.comp
+      ((EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).contMDiff.of_le le_top)).contMDiffAt.comp
+      y (hchart.prodMk contMDiffAt_const))
+  · exact (h ⟨y, rfl⟩).elim
 
 end Smooth
 
