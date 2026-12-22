@@ -34,37 +34,12 @@ forms with the same index type. Here the index type changes, for instance from a
   `Matrix.unitaryGroupOf.cayleyChartUnitary_reindexSkewAdjoint`: the chart commutes with reindexing.
 * `Matrix.unitaryGroupOf.map_reindexContinuousMulEquiv_cayleyMeasure`: the image of the Cayley
   measure.
-* `Matrix.map_reindexSkewAdjoint_refl`, `Matrix.map_reindexSkewAdjoint_map_reindexSkewAdjoint`:
-  reindexing measures on skew-Hermitian matrices along the identity, and along a composite.
 -/
 
 public section
 
 open MeasureTheory
 open scoped ENNReal
-
-namespace Matrix
-
-variable {n m p : Type*}
-
-/-- A measure on skew-Hermitian matrices is unchanged by reindexing along the identity. -/
-theorem map_reindexSkewAdjoint_refl (μ : Measure (skewAdjoint.submodule ℝ (Matrix n n ℂ))) :
-    μ.map (reindexSkewAdjoint ℝ (Equiv.refl n)) = μ := by
-  rw [reindexSkewAdjoint_refl]
-  exact Measure.map_id
-
-/-- Reindexing a measure on skew-Hermitian matrices along `e` and then along `e'` is reindexing it
-along `e.trans e'`. -/
-@[simp]
-theorem map_reindexSkewAdjoint_map_reindexSkewAdjoint [Finite n] [Finite m] [Finite p]
-    (μ : Measure (skewAdjoint.submodule ℝ (Matrix n n ℂ))) (e : n ≃ m) (e' : m ≃ p) :
-    (μ.map (reindexSkewAdjoint ℝ e)).map (reindexSkewAdjoint ℝ e') =
-      μ.map (reindexSkewAdjoint ℝ (e.trans e')) := by
-  rw [Measure.map_map (continuous_reindexSkewAdjoint (R := ℝ) (α := ℂ) e').measurable
-    (continuous_reindexSkewAdjoint (R := ℝ) (α := ℂ) e).measurable, ← reindexSkewAdjoint_trans]
-  rfl
-
-end Matrix
 
 namespace Matrix.unitaryGroupOf
 
