@@ -196,22 +196,14 @@ private theorem exists_basis_permInvariants_fiberSubgroup_of_card_eq {β : Type*
   intro σ _ hn f
   classical
   rcases isEmpty_or_nonempty σ with hσ | ⟨⟨x⟩⟩
-  · -- No variables: the invariants are everything, and `1` is a basis.
-    have hgroup : fiberSubgroup f = ⊥ := Subsingleton.elim _ _
-    have htop (p : MvPolynomial σ R) : p ∈ permInvariants R (fiberSubgroup f) :=
-      by simp [hgroup]
-    let eq : permInvariants R (fiberSubgroup f) ≃ₗ[permInvariants R (fiberSubgroup f)]
-        MvPolynomial σ R :=
-      .ofBijective (Algebra.linearMap _ _)
-        ⟨fun p q h => Subtype.ext (by
-          simpa only [Algebra.linearMap_apply, Subalgebra.algebraMap_apply] using h),
-          fun p => ⟨⟨p, htop p⟩, by simp only [Algebra.linearMap_apply,
-            Subalgebra.algebraMap_apply]⟩⟩
-    refine ⟨Unit, inferInstance, (Basis.singleton Unit _).map eq, fun _ _ => 0, ?_, fun _ => ?_,
-      fun _ _ t => ?_⟩
-    · simp [hgroup]
-    · simp only [eq, Basis.map_apply, Basis.singleton_apply]
-      exact (LinearEquiv.ofBijective_apply _ _).trans (by simp)
+  · -- No variables: reuse the Artin basis and its monomial formula at zero.
+    have hgroup : fiberSubgroup f = ⊤ := Subsingleton.elim _ _
+    rw [hgroup, permInvariants_top]
+    refine ⟨ArtinExponent 0, inferInstance,
+      artinMonomialBasisOfEquiv R 0 (Equiv.equivOfIsEmpty _ _), fun _ _ => 0, ?_,
+      fun _ => ?_, fun _ _ t => ?_⟩
+    · simp
+    · simp [artinMonomialBasisOfEquiv_apply]
     · simp
   · -- Split off the fiber `A` of `x`; its complement `B` has fewer variables.
     let A := {z // f z = f x}
