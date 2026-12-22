@@ -95,8 +95,9 @@ theorem dividedPower_lower_basis_zero {K : Type*} [CommRing K] [Algebra ℚ K] (
       rw [basis_apply, ite_eq_right h0, mul_zero]
     · rfl
 
-/- `dividedPower_lower_basis_zero` over `ℚ`, with the `ℚ`-module instance that is found
-directly for `Sl2Std ℚ n`. The public theorem uses the one found through `Algebra ℚ K`, so `rw` fails with it. -/
+/- `dividedPower_lower_basis_zero` over `ℚ`, with the `ℚ`-module instance that is found directly for
+`Sl2Std ℚ n`. The public theorem uses the instance found through `Algebra ℚ K`, so `rw` fails with
+it. -/
 private theorem dividedPower_lower_basis_zero_rat (k : Fin (n + 1)) :
     Associative.dividedPower (k : ℕ) (lower ℚ n) (basis ℚ n 0) = (n.choose k : ℚ) • basis ℚ n k :=
   dividedPower_lower_basis_zero k
