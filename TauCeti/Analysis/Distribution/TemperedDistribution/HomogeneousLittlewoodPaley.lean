@@ -888,7 +888,8 @@ theorem tendsto_atBot_zero_of_fourierMultiplierCLM_two_zpow_eq [Nontrivial E] {p
     (SchwartzMap.denseRange_toLpCLM hp) (.of_forall fun a ↦ LinearMap.mkContinuous_norm_le _ hK _)
     ?_ f
   · rw [_root_.zero_apply] at h
-    exact h.congr fun a ↦ Lp.toTemperedDistribution_injective <| by rw [hT, ← hS, hL]
+    exact h.congr fun a ↦ Lp.toTemperedDistribution_injective <| by
+      simp only [hT, ← hS, hL]
   -- For a Schwartz function `g`, Bernstein's inequality from `L¹` to `Lᵖ` bounds the truncation
   -- by `B 2^{a n (1 - 1/p)} ‖g‖₁`.
   rintro _ ⟨g, rfl⟩
@@ -909,7 +910,7 @@ theorem tendsto_atBot_zero_of_fourierMultiplierCLM_two_zpow_eq [Nontrivial E] {p
   obtain ⟨G, hG, hGn⟩ := hBern (zpow_pos two_pos a) (g.toLp 1 volume)
   have hTG : T a (SchwartzMap.toLpCLM ℝ F p volume g) = G :=
     Lp.toTemperedDistribution_injective <| by
-      rw [hT, ← hS, ← hG]
+      simp only [hT, ← hS, ← hG]
       simp
   exact hTG ▸ hGn
 
