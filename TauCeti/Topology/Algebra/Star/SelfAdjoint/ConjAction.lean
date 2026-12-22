@@ -10,27 +10,27 @@ public import Mathlib.Topology.Algebra.Monoid.Defs
 public import TauCeti.Algebra.Star.SelfAdjoint.ConjAction
 
 /-!
-# Continuity of the action of units on self-adjoint elements
+# Continuity of the action `a • h = a h a⋆` on self-adjoint elements
 
-In a ring with involution whose multiplication is continuous in each variable, each unit `a` acts
-continuously on the self-adjoint elements by `a • h = a * h * star a`
-(`selfAdjoint.unitsConjAction`). The involution need not be continuous, since `a` is fixed.
+In a ring with involution whose multiplication is continuous in each variable, each element `a` acts
+continuously on the self-adjoint elements by `a • h = a * h * star a` (`selfAdjoint.conjAction`).
+The involution need not be continuous, since `a` is fixed.
 
 ## Main results
 
-* `selfAdjoint.continuousConstSMul_unitsConjAction`
+* `selfAdjoint.continuousConstSMul_conjAction`: `h ↦ a * h * star a` is continuous.
 -/
 
 public section
 
 namespace selfAdjoint
 
-attribute [local instance] unitsConjAction
+attribute [local instance] conjAction
 
 /-- `h ↦ a * h * star a` is continuous on the self-adjoint elements. -/
-theorem continuousConstSMul_unitsConjAction {A : Type*} [Ring A] [StarRing A] [TopologicalSpace A]
-    [SeparatelyContinuousMul A] : ContinuousConstSMul Aˣ (selfAdjoint A) :=
+theorem continuousConstSMul_conjAction {A : Type*} [Ring A] [StarRing A] [TopologicalSpace A]
+    [SeparatelyContinuousMul A] : ContinuousConstSMul A (selfAdjoint A) :=
   ⟨fun a ↦ continuous_induced_rng.2 <|
-    (continuous_subtypeVal.const_mul (a : A)).mul_const (star (a : A))⟩
+    (continuous_subtypeVal.const_mul a).mul_const (star a)⟩
 
 end selfAdjoint

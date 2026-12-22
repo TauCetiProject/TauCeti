@@ -9,18 +9,20 @@ public import Mathlib.Algebra.GroupWithZero.Action.Defs
 public import Mathlib.Algebra.Star.SelfAdjoint
 
 /-!
-# Units acting on self-adjoint elements by `a • h = a h a⋆`
+# The action `a • h = a h a⋆` on self-adjoint elements
 
-The units of a ring `A` with involution act additively on the self-adjoint elements of `A` by
-`a • h = a * h * star a`. For square matrices with the conjugate transpose, this is the action
-`h ↦ a h aᴴ` of a general linear group on the hermitian matrices.
+A ring `A` with involution acts, as a multiplicative monoid, on its self-adjoint elements by
+`a • h = a * h * star a`. The action is additive in `h`. For square matrices with the conjugate
+transpose this is `h ↦ a h aᴴ` on the hermitian matrices, and the invertible matrices act through
+`Units.instDistribMulAction`.
 
-It is a definition and not an instance, because units can act on self-adjoint elements in other
-ways; use it with `attribute [local instance]`.
+It is a definition and not an instance, because self-adjoint elements can carry other actions, such
+as multiplication when `A` is commutative with trivial involution; use it with
+`attribute [local instance]`.
 
 ## Main definitions
 
-* `selfAdjoint.unitsConjAction`: the action `a • h = a * h * star a` of `Aˣ` on `selfAdjoint A`.
+* `selfAdjoint.conjAction`: the action `a • h = a * h * star a` of `A` on `selfAdjoint A`.
 -/
 
 public section
@@ -29,20 +31,19 @@ namespace selfAdjoint
 
 variable {A : Type*} [Ring A] [StarRing A]
 
-/-- The units of a ring with involution act on its self-adjoint elements by
-`a • h = a * h * star a`. -/
-abbrev unitsConjAction : DistribMulAction Aˣ (selfAdjoint A) where
-  smul a h := ⟨a * h * star (a : A), h.property.conjugate _⟩
+/-- A ring with involution acts on its self-adjoint elements by `a • h = a * h * star a`. -/
+abbrev conjAction : DistribMulAction A (selfAdjoint A) where
+  smul a h := ⟨a * h * star a, h.property.conjugate a⟩
   one_smul h := Subtype.ext (by simp [HSMul.hSMul])
   mul_smul a b h := Subtype.ext (by simp [HSMul.hSMul, mul_assoc])
   smul_zero a := Subtype.ext (by simp [HSMul.hSMul])
   smul_add a h h' := Subtype.ext (by simp [HSMul.hSMul, mul_add, add_mul])
 
-attribute [local instance] unitsConjAction in
-/-- A unit `a` acts on the self-adjoint elements by `h ↦ a * h * star a`. -/
+attribute [local instance] conjAction in
+/-- `a` acts on the self-adjoint elements by `h ↦ a * h * star a`. -/
 @[simp]
-theorem coe_unitsConjAction_smul (a : Aˣ) (h : selfAdjoint A) :
-    ((a • h : selfAdjoint A) : A) = a * h * star (a : A) :=
+theorem coe_conjAction_smul (a : A) (h : selfAdjoint A) :
+    ((a • h : selfAdjoint A) : A) = a * h * star a :=
   (rfl)
 
 end selfAdjoint
