@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.OfPullback
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Equivalence
-public import TauCeti.CategoryTheory.Sites.Descent.Discrete.Moduli
+public import TauCeti.CategoryTheory.Sites.Descent.RelativeGerbe.Base
 
 /-!
 # Composites of morphisms representable by algebraic spaces

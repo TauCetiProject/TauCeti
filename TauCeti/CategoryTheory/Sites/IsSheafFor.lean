@@ -8,7 +8,6 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import Mathlib.CategoryTheory.Sites.Coverage
-public import Mathlib.CategoryTheory.Sites.SheafOfTypes
 
 /-!
 # Compatible families over a terminal object and a meet-semilattice, and local sheaf conditions

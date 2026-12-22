@@ -29,8 +29,6 @@ full and essentially surjective, and is an equivalence on each thin fibre
 
 * `CategoryTheory.Pseudofunctor.toModuliPresheaf`: the comparison of a groupoid-valued
   pseudofunctor with the discrete pseudofunctor of its small presheaf of isomorphism classes.
-* `CategoryTheory.Pseudofunctor.StrongTrans.existsUnique_comp_toModuliPresheaf`: the universal
-  factorization of transformations to discrete pseudofunctors through this comparison.
 * `CategoryTheory.Pseudofunctor.ofPresheaf.moduliFunctorIso`: the isomorphism classes of the
   fibres of `ofPresheaf P` are the sections of `P`.
 * `CategoryTheory.Pseudofunctor.StrongTrans.moduliToPresheaf`: the map from isomorphism classes
@@ -264,53 +262,6 @@ theorem nonempty_comp_ofPresheafMap_iso_iff (q : X ⟶ ofPresheaf.{w'} P) (φ : 
     Nonempty (q ≫ ofPresheafMap.{w'} φ ≅ g) ↔
       q.moduliToPresheaf ≫ Functor.whiskerRight φ uliftFunctor.{w'} = g.moduliToPresheaf := by
   rw [nonempty_iso_iff_moduliToPresheaf_eq, moduliToPresheaf_comp_ofPresheafMap]
-
-end StrongTrans
-
-namespace StrongTrans
-
-variable {X : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{w, max w w'}}
-  [FunctorToTypes.Small.{w} X.moduliFunctor] [∀ a, IsGroupoid (X.obj a)]
-  {P : Cᵒᵖ ⥤ Type w}
-
-/-- A strong transformation from a groupoid-valued pseudofunctor to a discrete pseudofunctor
-factors, up to isomorphism, through the comparison to its shrunk moduli presheaf, by a unique
-morphism of presheaves. -/
-theorem existsUnique_comp_toModuliPresheaf (q : X ⟶ ofPresheaf.{w'} P) :
-    ∃! α : FunctorToTypes.shrink.{w} X.moduliFunctor ⟶ P,
-      Nonempty (toModuliPresheaf X ≫ ofPresheafMap.{w'} α ≅ q) := by
-  let α : FunctorToTypes.shrink.{w} X.moduliFunctor ⟶ P :=
-    { app U := ↾fun c ↦ (q.moduliToPresheaf.app U ((equivShrink _).symm c)).down
-      naturality U V f := by
-        apply ConcreteCategory.hom_ext
-        intro c
-        change Shrink.{w} (X.moduliFunctor.obj U) at c
-        simp [FunctorToTypes.shrink_map] }
-  have hα (U : Cᵒᵖ) (x : X.obj (.mk U)) :
-      α.app U (equivShrink.{w} (X.moduliFunctor.obj U) (X.moduliClass x)) =
-        ofPresheaf.objEquiv U ((q.app (.mk U)).toFunctor.obj x) := by
-    simp [α, StrongTrans.moduliToPresheaf_app_moduliClass]
-  refine ⟨α, ?_, fun β hβ ↦ ?_⟩
-  · apply (StrongTrans.nonempty_comp_ofPresheafMap_iso_iff _ _ _).2
-    ext U : 2
-    apply ConcreteCategory.hom_ext
-    intro c
-    obtain ⟨x, rfl⟩ := X.moduliClass_surjective U c
-    simp only [NatTrans.comp_app, types_comp_apply, Functor.whiskerRight_app,
-      uliftFunctor_map, Functor.comp_obj, uliftFunctor_obj,
-      StrongTrans.moduliToPresheaf_app_moduliClass, objEquiv_toModuliPresheaf_app_obj]
-    exact congrArg ULift.up (hα U x)
-  · obtain ⟨e⟩ := hβ
-    ext U : 2
-    apply ConcreteCategory.hom_ext
-    intro c
-    change Shrink.{w} (X.moduliFunctor.obj U) at c
-    obtain ⟨z, rfl⟩ := (equivShrink.{w} (X.moduliFunctor.obj U)).surjective c
-    obtain ⟨x, rfl⟩ := X.moduliClass_surjective U z
-    have h := ofPresheaf.eq_of_hom ((e.hom.as.app (.mk U)).toNatTrans.app x)
-    rw [StrongTrans.comp_app, Cat.Hom.comp_toFunctor, Functor.comp_obj,
-      ofPresheaf.objEquiv_ofPresheafMap_app_toFunctor_obj, objEquiv_toModuliPresheaf_app_obj] at h
-    exact h.trans (hα U x).symm
 
 end StrongTrans
 
