@@ -22,10 +22,10 @@ import TauCeti.Analysis.Complex.ClosedAnnulus
 
 The closed annulus is the product `Circle × [1, 2]` with the half-plane charts of
 `ModelWithCorners.prodIccBandChartedSpace`. The map `(z, t) ↦ t z` embeds it in the plane, so its
-interior, embedded as an open subset by invariance of domain, inherits the standard orientation of the plane.
-This file records the annulus with this orientation and with no punctures as a surface in the sense
-of `TauCeti.PuncturedSurface`. Its boundary consists of the two circles at the heights `1` and `2`,
-and its Euler characteristic is `0`.
+interior, embedded as an open subset by invariance of domain, inherits the standard orientation of
+the plane. This file records the annulus with this orientation and with no punctures as a surface in
+the sense of `TauCeti.PuncturedSurface`. Its boundary consists of the two circles at the heights `1`
+and `2`, and its Euler characteristic is `0`.
 
 ## Main definitions
 
