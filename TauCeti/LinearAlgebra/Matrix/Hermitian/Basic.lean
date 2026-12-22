@@ -11,7 +11,7 @@ public import Mathlib.Algebra.Star.Module
 public import Mathlib.Algebra.CharP.Invertible
 
 /-!
-# Hermitian matrices over `RCLike` fields
+# Hermitian matrices
 
 A diagonal matrix with real entries is Hermitian after scalar inclusion into any `RCLike`
 field. This supplies Hermiticity witnesses for real diagonal perturbations. The self-adjoint part
@@ -22,6 +22,16 @@ index type, such as a `1 × 1` matrix, is the real scalar given by the real part
 (`Matrix.IsHermitian.eq_algebraMap_re`). If a Hermitian matrix over an `RCLike` field is a scalar
 multiple of another Hermitian matrix, the scalar can be taken real
 (`Matrix.IsHermitian.exists_eq_real_smul_of_eq_smul`).
+
+Over a commutative star ring in which `θ - star θ` is regular, Hermitian matrices `S` and `T` are
+determined by `S + θ • T` (`Matrix.IsHermitian.eq_and_eq_of_add_smul_eq`).
+
+## Attribution
+
+`Matrix.IsHermitian.eq_and_eq_of_add_smul_eq` is adapted from
+`New.Core.eq_of_add_smul_eq_of_hermitian` in `src/Lib/Adelic/Reduction/FiniteVolume.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
+descended from https://github.com/lsernau/grh-lean), stated there over a field.
 -/
 
 public section
@@ -86,5 +96,24 @@ theorem IsHermitian.exists_eq_real_smul_of_eq_smul {ι 𝕜 : Type*} [RCLike �
       mul_right_cancel₀ hij (by simpa using congrFun (congrFun hstar i) j)
     refine ⟨RCLike.re c, ?_⟩
     rw [hc, RCLike.conj_eq_iff_re.mp (by simpa [RCLike.star_def] using hc_conj)]
+
+/-- If `θ - star θ` is regular, then the combination `S + θ • T` of two Hermitian matrices
+determines both of them. -/
+theorem IsHermitian.eq_and_eq_of_add_smul_eq {ι R : Type*} [CommRing R] [StarRing R] {θ : R}
+    (hθ : IsLeftRegular (θ - star θ)) {S T S' T' : Matrix ι ι R} (hS : S.IsHermitian)
+    (hT : T.IsHermitian) (hS' : S'.IsHermitian) (hT' : T'.IsHermitian)
+    (h : S + θ • T = S' + θ • T') : S = S' ∧ T = T' := by
+  -- subtract the conjugate transpose of the equation
+  have hstar : S + star θ • T = S' + star θ • T' := by
+    simpa [hS.eq, hT.eq, hS'.eq, hT'.eq] using congrArg (fun A : Matrix ι ι R ↦ Aᴴ) h
+  have hT_eq : T = T' := Matrix.ext fun i j ↦ hθ <| by
+    have h1 : S i j + θ * T i j = S' i j + θ * T' i j := by
+      simpa using congrArg (fun A : Matrix ι ι R ↦ A i j) h
+    have h2 : S i j + star θ * T i j = S' i j + star θ * T' i j := by
+      simpa using congrArg (fun A : Matrix ι ι R ↦ A i j) hstar
+    dsimp only
+    linear_combination h1 - h2
+  subst hT_eq
+  exact ⟨add_right_cancel h, rfl⟩
 
 end Matrix
