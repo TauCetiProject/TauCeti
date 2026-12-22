@@ -18,9 +18,8 @@ Let `G` be a second countable, locally compact Hausdorff group with a right inva
 `μ`. If `Γ ≤ Λ` are subgroups and `Λ` is discrete, then `Γ` is a lattice exactly when `Λ` is a
 lattice and `Γ` has finite index in `Λ`, and then the covolume of `Γ` is `[Λ : Γ]` times that of
 `Λ`. So a subgroup of finite index in a lattice is a lattice, every discrete subgroup containing a
-lattice is a lattice, and commensurable subgroups are lattices together. Conjugate subgroups are
-lattices together, with the same covolume. Commensurable and conjugate subgroups are also uniform
-lattices together.
+lattice is a lattice, and commensurable subgroups are lattices together. Commensurable subgroups
+are also uniform lattices together.
 
 Discreteness of `Λ` is automatic when `Γ` is discrete of finite index in `Λ`, but not in general:
 `G` itself contains every lattice.
@@ -32,9 +31,6 @@ Discreteness of `Λ` is automatic when `Γ` is discrete of finite index in `Λ`,
 * `Subgroup.covolume_op_eq_relIndex_mul_covolume_op`: `covol Γ = [Λ : Γ] · covol Λ`.
 * `Subgroup.Commensurable.isLattice_iff`, `Subgroup.Commensurable.isUniformLattice_iff`:
   commensurable subgroups are (uniform) lattices together.
-* `Subgroup.isLattice_conjAct_smul_iff`, `Subgroup.isUniformLattice_conjAct_smul_iff`,
-  `Subgroup.covolume_op_conjAct_smul`: conjugate subgroups are (uniform) lattices together and have
-  the same covolume.
 
 ## References
 
@@ -44,7 +40,7 @@ Discreteness of `Λ` is automatic when `Γ` is discrete of finite index in `Λ`,
 public section
 
 open MeasureTheory Set
-open scoped ENNReal Pointwise
+open scoped ENNReal
 
 variable {G : Type*} [Group G] [MeasurableSpace G] [TopologicalSpace G] [IsTopologicalGroup G]
   [BorelSpace G] {Γ Λ : Subgroup G} {μ : Measure G}
@@ -57,22 +53,13 @@ section SecondCountable
 
 variable [T2Space G] [LocallyCompactSpace G] [SecondCountableTopology G]
 
-omit [MeasurableSpace G] [IsTopologicalGroup G] [BorelSpace G] [T2Space G]
-  [LocallyCompactSpace G] in
-/-- A discrete subgroup is countable, as a subgroup of the opposite group. -/
-private theorem countable_op (Λ : Subgroup G) [DiscreteTopology Λ] : Countable Λ.op :=
-  have : Countable Λ := countable_of_Lindelof_of_discrete
-  (equivOp Λ).symm.injective.countable
-
 /-- **The covolume of a subgroup of finite index**: if `Γ` has finite index in the discrete subgroup
 `Λ`, then `covol Γ = [Λ : Γ] · covol Λ`. -/
 theorem covolume_op_eq_relIndex_mul_covolume_op [μ.IsMulRightInvariant] [DiscreteTopology Λ]
     (h : Γ ≤ Λ) [Γ.IsFiniteRelIndex Λ] :
     covolume Γ.op G μ = Γ.relIndex Λ * covolume Λ.op G μ := by
   have := Λ.hasFundamentalDomain_op μ
-  have := Λ.countable_op
-  have : Γ.op.IsFiniteRelIndex Λ.op :=
-    ⟨by rw [relIndex_op]; exact IsFiniteRelIndex.relIndex_ne_zero⟩
+  have : Countable Λ := countable_of_Lindelof_of_discrete
   rw [covolume_eq_index_mul_covolume (op_le_op_iff.2 h), ← relIndex, relIndex_op]
 
 /-- **Lattices in a discrete subgroup**: for `Γ ≤ Λ` with `Λ` discrete, `Γ` is a lattice in `G`
@@ -86,12 +73,11 @@ theorem isLattice_iff_isLattice_and_isFiniteRelIndex [DiscreteTopology Λ] (h : 
       fun hΛ ↦ have := hΛ.1.isHaarMeasure; have := hΛ.1.isMulRightInvariant; H.2 hΛ⟩
   intro _ _
   have := Λ.hasFundamentalDomain_op μ
-  have := Λ.countable_op
+  have : Countable Λ := countable_of_Lindelof_of_discrete
   have hpos : covolume Λ.op G μ ≠ 0 := (covolume_pos (NeZero.ne μ)).ne'
   have key := covolume_ne_top_iff_of_le (μ := μ) (op_le_op_iff.2 h) hpos
-  have hidx : (Γ.op.subgroupOf Λ.op).FiniteIndex ↔ Γ.IsFiniteRelIndex Λ := by
-    rw [finiteIndex_iff, ← relIndex, relIndex_op, isFiniteRelIndex_iff_relIndex_ne_zero]
-  simp only [isLattice_iff_discreteTopology_and_covolume_lt_top, lt_top_iff_ne_top, key, hidx]
+  simp only [isLattice_iff_discreteTopology_and_covolume_lt_top, lt_top_iff_ne_top, key,
+    ← isFiniteRelIndex_iff_finiteIndex, isFiniteRelIndex_op_iff]
   tauto
 
 /-- **A subgroup of finite index in a lattice is a lattice.** -/
@@ -128,50 +114,6 @@ theorem Commensurable.isUniformLattice_iff (h : Commensurable Γ Λ) :
     Γ.IsUniformLattice μ ↔ Λ.IsUniformLattice μ := by
   rw [isUniformLattice_iff_isLattice_and_compactSpace,
     isUniformLattice_iff_isLattice_and_compactSpace, h.isLattice_iff, h.compactSpace_quotient_iff]
-
-/-! ### Conjugate lattices -/
-
-/-- **Conjugate subgroups have the same covolume**, for a right invariant measure. -/
-@[simp]
-theorem covolume_op_conjAct_smul [μ.IsMulRightInvariant] [DiscreteTopology Γ] (g : G) :
-    covolume (ConjAct.toConjAct g • Γ).op G μ = covolume Γ.op G μ := by
-  have := Γ.countable_op
-  have := Γ.hasFundamentalDomain_op μ
-  exact (congrArg (fun S : Subgroup Gᵐᵒᵖ ↦ covolume S G μ) (op_conjAct_smul g Γ)).trans
-    (covolume_conjAct_smul Γ.op (MulOpposite.op g⁻¹))
-
-/-- A conjugate of a lattice is a lattice. -/
-theorem IsLattice.conjAct_smul (h : Γ.IsLattice μ) (g : G) :
-    (ConjAct.toConjAct g • Γ).IsLattice μ := by
-  have := h.isHaarMeasure
-  have := h.isMulRightInvariant
-  have := h.discreteTopology
-  rw [isLattice_iff_discreteTopology_and_covolume_lt_top, covolume_op_conjAct_smul]
-  exact ⟨inferInstance, (isLattice_iff_discreteTopology_and_covolume_lt_top.1 h).2⟩
-
-/-- **Conjugate subgroups are lattices together.** -/
-@[simp]
-theorem isLattice_conjAct_smul_iff (g : G) :
-    (ConjAct.toConjAct g • Γ).IsLattice μ ↔ Γ.IsLattice μ :=
-  ⟨fun h ↦ by simpa [smul_smul, ← ConjAct.toConjAct_mul] using h.conjAct_smul g⁻¹,
-    fun h ↦ h.conjAct_smul g⟩
-
-/-- A conjugate of a uniform lattice is a uniform lattice. -/
-theorem IsUniformLattice.conjAct_smul (h : Γ.IsUniformLattice μ) (g : G) :
-    (ConjAct.toConjAct g • Γ).IsUniformLattice μ := by
-  obtain ⟨K, hK, hKΓ⟩ := h.exists_isCompact_mul_eq_univ
-  refine ⟨h.toIsLattice.conjAct_smul g, (· * g⁻¹) '' K, hK.image (continuous_mul_const _),
-    eq_univ_of_forall fun x ↦ ?_⟩
-  obtain ⟨k, hk, γ, hγ, hx⟩ := hKΓ.ge (mem_univ (x * g))
-  exact ⟨k * g⁻¹, mem_image_of_mem _ hk, ConjAct.toConjAct g • γ,
-    smul_mem_pointwise_smul _ _ _ hγ, by simp [ConjAct.toConjAct_smul, ← mul_assoc, hx]⟩
-
-/-- **Conjugate subgroups are uniform lattices together.** -/
-@[simp]
-theorem isUniformLattice_conjAct_smul_iff (g : G) :
-    (ConjAct.toConjAct g • Γ).IsUniformLattice μ ↔ Γ.IsUniformLattice μ :=
-  ⟨fun h ↦ by simpa [smul_smul, ← ConjAct.toConjAct_mul] using h.conjAct_smul g⁻¹,
-    fun h ↦ h.conjAct_smul g⟩
 
 end SecondCountable
 
