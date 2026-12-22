@@ -8,7 +8,7 @@ module
 public import TauCeti.FieldTheory.FunctionField.Divisor.Automorphism
 public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
 public import TauCeti.FieldTheory.FunctionField.Idele.Basic
-public import TauCeti.FieldTheory.FunctionField.Place.CartanMap
+public import TauCeti.FieldTheory.FunctionField.Place.Cartan
 
 /-!
 # Smith support and determinant divisors in local frames
