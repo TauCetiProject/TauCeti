@@ -14,11 +14,13 @@ import TauCeti.Algebra.Polynomial.RealClosed.Factorization
 # The function space of a linear convolutional network at stride one
 
 A filter `u : Fin k → K` has the filter polynomial `ofFn k u = Σ_j u_j X^j`, which we read as a
-binary form of degree `k - 1`. For `u ≠ 0` its roots on the projective line are the roots of
-`ofFn k u` in `K` and the point at infinity, counted `k - 1 - natDegree (ofFn k u)` times; their
-number, with multiplicity, is `TauCeti.Neuromanifold.projectiveRootCount u`. The zero form vanishes
-on the whole projective line; for `u = 0` the same formula gives the conventional value `k - 1`,
-which is at least every bound considered below.
+binary form of degree `k - 1`. Over an integral domain `K`, the number
+`TauCeti.Neuromanifold.projectiveRootCount u` counts the roots of `ofFn k u` in `K`, with
+multiplicity, plus the degree deficit `k - 1 - natDegree (ofFn k u)`. When `K` is a field and
+`u ≠ 0`, this is the number of roots of the form on the projective line `ℙ¹(K)`, with multiplicity:
+the roots in `K` and the point at infinity, counted with the degree deficit. The zero form vanishes
+on the whole projective line; for `u = 0` the same formula gives the conventional value `k - 1`
+(`TauCeti.Neuromanifold.projectiveRootCount_zero`), which is at least every bound considered below.
 
 Let `A` be a linear convolutional network over a real closed field `K` (for instance `ℝ`): bias
 free, with identity hidden activations, every stride `1`, positive filter lengths `k_i` and a
@@ -54,11 +56,13 @@ section RootCount
 
 variable [CommRing K] [IsDomain K] [DecidableEq K]
 
-/-- The number of roots on the projective line `ℙ¹(K)`, counted with multiplicity, of the binary
-form of degree `k - 1` attached to a nonzero filter `u : Fin k → K`: the roots of the filter
-polynomial `ofFn k u` in `K`, together with the point at infinity counted
-`k - 1 - natDegree (ofFn k u)` times. Over `ℝ` these are the real roots of the form. For the zero
-filter, whose form vanishes everywhere, the value `k - 1` is a convention. -/
+/-- The number of roots of the filter polynomial `ofFn k u` of a filter `u : Fin k → K` in `K`,
+counted with multiplicity, plus its degree deficit `k - 1 - natDegree (ofFn k u)`. When `K` is a
+field and `u ≠ 0`, this is the number of roots on the projective line `ℙ¹(K)`, counted with
+multiplicity, of the binary form of degree `k - 1` attached to `u`: the roots in `K`, together
+with the point at infinity counted with the degree deficit. Over `ℝ` these are the real roots of
+the form. For the zero filter, whose form vanishes everywhere, the value `k - 1` is a
+convention. -/
 noncomputable def projectiveRootCount {k : ℕ} (u : Fin k → K) : ℕ :=
   (ofFn k u).roots.card + (k - 1 - (ofFn k u).natDegree)
 
@@ -66,6 +70,11 @@ noncomputable def projectiveRootCount {k : ℕ} (u : Fin k → K) : ℕ :=
 theorem projectiveRootCount_def {k : ℕ} (u : Fin k → K) :
     projectiveRootCount u = (ofFn k u).roots.card + (k - 1 - (ofFn k u).natDegree) :=
   (rfl)
+
+/-- The zero filter has the conventional projective root count `k - 1`. -/
+@[simp]
+theorem projectiveRootCount_zero {k : ℕ} : projectiveRootCount (0 : Fin k → K) = k - 1 := by
+  simp [projectiveRootCount_def]
 
 /-- The projective root count of the filter given by the first `k` coefficients of a polynomial
 of degree less than `k`. -/
@@ -98,7 +107,8 @@ theorem evenFilterCount_depth_zero {R : Type*} (A : ConvolutionSpec R 0) :
 length is even, and those of `A.tail`. -/
 theorem evenFilterCount_succ {R : Type*} (A : ConvolutionSpec R (L + 1)) :
     A.evenFilterCount = (if Even (A.filterLength 0) then 1 else 0) + A.tail.evenFilterCount := by
-  simp only [evenFilterCount_def, card_filter, Fin.sum_univ_succ, tail_filterLength]
+  simpa only [evenFilterCount_def, tail_filterLength] using
+    Fin.card_filter_univ_succ' fun i ↦ Even (A.filterLength i)
 
 /-- With positive filter lengths, the layers of even filter length `k_i` are those whose filter
 polynomial has odd degree bound `k_i - 1`. -/

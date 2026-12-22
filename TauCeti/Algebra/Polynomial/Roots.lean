@@ -55,7 +55,9 @@ the polynomials vanishing on `s` (`Finset.prod_X_sub_C_dvd_iff`). The root
 multiplicity of a multiset product of nonzero polynomials is the sum of the root multiplicities of
 its factors (`Polynomial.rootMultiplicity_multiset_prod`), a mapped root sum of a finite product of
 nonzero polynomials is the sum of the mapped root sums of the factors
-(`Polynomial.sum_map_roots_prod`), and pushing a factorization
+(`Polynomial.sum_map_roots_prod`), for a nonzero product of polynomials `p_i` of degrees at most
+`d_i` the number of roots plus the degree deficit `Σ_i d_i - natDegree` is the sum of the same
+counts of the factors (`Polynomial.card_roots_prod_add_sub_eq_sum`), and pushing a factorization
 `P = C c * s.prod` forward along `φ : A →+* K` gives the nonvanishing criterion
 `Polynomial.map_ne_zero_iff_of_eq_C_mul_multiset_prod` and root-multiplicity sum formula
 `Polynomial.rootMultiplicity_map_eq_sum`. If every root of `p` satisfies a predicate and no
@@ -497,6 +499,22 @@ theorem sum_map_roots_prod {ι M : Type*} [AddCommMonoid M] (s : Finset ι) (f :
     ((∏ i ∈ s, f i).roots.map g).sum = ∑ i ∈ s, ((f i).roots.map g).sum := by
   rw [roots_prod _ _ (Finset.prod_ne_zero_iff.mpr hf), Multiset.map_bind, Multiset.sum_bind,
     Finset.sum_eq_multiset_sum]
+
+/-- **Additivity of projective root counts.** Over an integral domain, a nonzero product of
+polynomials `p_i` of degrees at most `d_i` has as many roots, plus the degree deficit
+`Σ_i d_i - natDegree`, as the factors `p_i` together, each with its own deficit `d_i - natDegree`.
+Over a field, reading `p_i` as a binary form of degree `d_i`, this is the number of its roots on the
+projective line, the deficit counting the point at infinity. -/
+theorem card_roots_prod_add_sub_eq_sum {ι : Type*} {s : Finset ι} {d : ι → ℕ} {p : ι → R[X]}
+    (hp : ∀ i ∈ s, (p i).natDegree ≤ d i) (h0 : ∏ i ∈ s, p i ≠ 0) :
+    (∏ i ∈ s, p i).roots.card + (∑ i ∈ s, d i - (∏ i ∈ s, p i).natDegree) =
+      ∑ i ∈ s, ((p i).roots.card + (d i - (p i).natDegree)) := by
+  have hroots : (∏ i ∈ s, p i).roots.card = ∑ i ∈ s, (p i).roots.card := by
+    rw [roots_prod _ _ h0, Multiset.card_bind, ← Finset.sum_eq_multiset_sum]
+    rfl
+  have hdeg : ∑ i ∈ s, d i - (∏ i ∈ s, p i).natDegree = ∑ i ∈ s, (d i - (p i).natDegree) := by
+    rw [natDegree_prod _ _ (Finset.prod_ne_zero_iff.mp h0), Finset.sum_tsub_distrib _ hp]
+  rw [hroots, hdeg, Finset.sum_add_distrib]
 
 /-- **Separating the roots of a product by a predicate.** If every root of `p` in `S` satisfies
 `P` and no root of `q` in `S` does, then the roots of `p * q` in `S` satisfying `P` are the roots

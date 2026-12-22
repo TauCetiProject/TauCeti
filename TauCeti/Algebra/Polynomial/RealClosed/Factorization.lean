@@ -12,6 +12,7 @@ import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 import TauCeti.Algebra.Polynomial.BudanFourier
 import TauCeti.Algebra.Polynomial.RealClosed.SumTwoSquares
+import TauCeti.Algebra.Polynomial.Roots
 
 /-!
 # Factorizations with prescribed degree bounds over a real closed field
@@ -25,7 +26,8 @@ root count, and every bound below holds for it trivially. Given a nonempty famil
 with `Σ_i d_i = D`, this file decides when `P` is a product `Π_i p_i` with `natDegree p_i ≤ d_i`.
 
 A nonzero factor `p_i` with `natDegree p_i ≤ d_i` is again a form of degree `d_i`, and for a
-nonzero product the projective root counts add up along the product. A nonzero form of odd degree
+nonzero product the projective root counts add up along the product
+(`Polynomial.card_roots_prod_add_sub_eq_sum`). A nonzero form of odd degree
 has a root on the projective line, because a polynomial of odd degree over `R` has a root. So such
 a product has at least as many projective roots as there are odd `d_i`. Conversely, a nonzero
 polynomial without roots in `R` is a product of quadratics, so it has a factor of every even degree
@@ -35,8 +37,8 @@ root-free part comes from `Polynomial.even_natDegree_sub_card_roots`.
 
 ## Main results
 
-* `Polynomial.exists_dvd_natDegree_eq_two_mul`: a polynomial without roots has a factor of every
-  even degree up to its own.
+* `Polynomial.exists_dvd_natDegree_eq_two_mul`: a polynomial has a factor of every even degree up
+  to its own.
 * `Polynomial.one_le_card_roots_add_sub_natDegree`: a polynomial of degree at most an odd `d`
   has a root on the projective line, as a form of degree `d`.
 * `Polynomial.card_filter_odd_le_card_roots_prod_add_sub`: a product of polynomials of degrees at
@@ -64,8 +66,8 @@ variable {R : Type*} [Field R] [IsRealClosed R]
 
 /-- Over a real closed field, a polynomial without roots has a factor of every even degree up to
 its own. -/
-theorem exists_dvd_natDegree_eq_two_mul {p : R[X]} (hp : p.roots = 0) {j : ℕ}
-    (hj : 2 * j ≤ p.natDegree) : ∃ g, g ∣ p ∧ g.natDegree = 2 * j := by
+private theorem exists_dvd_natDegree_eq_two_mul_of_roots_eq_zero {p : R[X]} (hp : p.roots = 0)
+    {j : ℕ} (hj : 2 * j ≤ p.natDegree) : ∃ g, g ∣ p ∧ g.natDegree = 2 * j := by
   rcases eq_or_ne p 0 with rfl | hp0
   · obtain rfl : j = 0 := by simpa using hj
     exact ⟨1, one_dvd _, by simp⟩
@@ -96,7 +98,8 @@ private theorem exists_mul_eq {P : R[X]} (hP : P ≠ 0) {a j : ℕ} (ha : a ≤ 
   have hQ0 : Q ≠ 0 := by
     rintro rfl
     exact hP (by simpa using hQ.symm)
-  obtain ⟨g, ⟨h, rfl⟩, hg⟩ := exists_dvd_natDegree_eq_two_mul hQroots (j := j) (by omega)
+  obtain ⟨g, ⟨h, rfl⟩, hg⟩ :=
+    exists_dvd_natDegree_eq_two_mul_of_roots_eq_zero hQroots (j := j) (by omega)
   have hg0 : g ≠ 0 := left_ne_zero_of_mul hQ0
   have hh0 : h ≠ 0 := right_ne_zero_of_mul hQ0
   -- A sub-multiset `s` of `a` roots; `p` takes these roots and `g`, `P'` the rest.
@@ -123,6 +126,21 @@ private theorem exists_mul_eq {P : R[X]} (hP : P ≠ 0) {a j : ℕ} (ha : a ≤ 
       Multiset.card_sub hsP, hsa, ← hdeg, natDegree_mul hg0 hh0, hg]
     omega
 
+/-- Over a real closed field, a polynomial has a factor of every even degree up to its own. -/
+theorem exists_dvd_natDegree_eq_two_mul {p : R[X]} {j : ℕ} (hj : 2 * j ≤ p.natDegree) :
+    ∃ g, g ∣ p ∧ g.natDegree = 2 * j := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · obtain rfl : j = 0 := by simpa using hj
+    exact ⟨1, one_dvd _, by simp⟩
+  -- The part of `p` without roots has even degree `2 * t`; take `min j t` quadratic factors from
+  -- it and the remaining degree from the roots of `p`.
+  obtain ⟨o, ho⟩ := IsSemireal.exists_linearOrder (K := R)
+  obtain ⟨t, ht⟩ := even_natDegree_sub_card_roots p
+  have hcard := card_roots' p
+  obtain ⟨g, h, rfl, hg, -, -⟩ :=
+    exists_mul_eq hp (a := 2 * j - 2 * min j t) (j := min j t) (by omega) (by omega)
+  exact ⟨g, dvd_mul_right g h, by omega⟩
+
 /-- Over a real closed field, a polynomial of degree at most an odd number `d` has a root on the
 projective line when read as a form of degree `d`: a root in `R`, or the point at infinity. -/
 theorem one_le_card_roots_add_sub_natDegree {p : R[X]} {d : ℕ} (hd : Odd d)
@@ -137,21 +155,6 @@ theorem one_le_card_roots_add_sub_natDegree {p : R[X]} {d : ℕ} (hd : Odd d)
   omega
 
 variable {ι : Type*}
-
-omit [IsRealClosed R] in
-/-- Additivity of projective root counts: a nonzero product of polynomials `p_i` of degrees at
-most `d_i`, read as a form of degree `Σ_i d_i`, has as many roots on the projective line as the
-forms `p_i` of degrees `d_i` together. -/
-private theorem card_roots_prod_add_sub_eq_sum {s : Finset ι} {d : ι → ℕ} {p : ι → R[X]}
-    (hp : ∀ i ∈ s, (p i).natDegree ≤ d i) (h0 : ∏ i ∈ s, p i ≠ 0) :
-    (∏ i ∈ s, p i).roots.card + (∑ i ∈ s, d i - (∏ i ∈ s, p i).natDegree) =
-      ∑ i ∈ s, ((p i).roots.card + (d i - (p i).natDegree)) := by
-  have hroots : (∏ i ∈ s, p i).roots.card = ∑ i ∈ s, (p i).roots.card := by
-    rw [roots_prod _ _ h0, Multiset.card_bind, ← sum_eq_multiset_sum]
-    rfl
-  have hdeg : ∑ i ∈ s, d i - (∏ i ∈ s, p i).natDegree = ∑ i ∈ s, (d i - (p i).natDegree) := by
-    rw [natDegree_prod _ _ (prod_ne_zero_iff.mp h0), sum_tsub_distrib _ hp]
-  rw [hroots, hdeg, sum_add_distrib]
 
 /-- Over a real closed field, a product of polynomials `p_i` of degrees at most `d_i`, read as a
 form of degree `Σ_i d_i`, has at least as many roots on the projective line as there are
@@ -212,9 +215,7 @@ theorem exists_natDegree_le_and_prod_eq_iff {s : Finset ι} (hs : s.Nonempty) (d
         omega
       · rw [Function.update_of_ne (ne_of_mem_of_not_mem hi ha)]
         exact hp' i hi
-    · rw [prod_cons, Function.update_self,
-        prod_congr rfl fun i hi ↦ Function.update_of_ne (ne_of_mem_of_not_mem hi ha) _ _, hprod,
-        hpP]
+    · rw [prod_cons, Function.update_self, prod_update_of_notMem ha, hprod, hpP]
 
 /-- **The filling criterion** (Kohn–Merkh–Montúfar–Trager, Theorem 4.1). Over a real closed
 field, every polynomial of degree at most `Σ_{i ∈ s} d_i`, read as a form of that degree, has at
