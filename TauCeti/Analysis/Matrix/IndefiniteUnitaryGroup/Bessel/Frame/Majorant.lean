@@ -9,7 +9,9 @@ public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Triang
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SubframeBlock
 public import TauCeti.Analysis.Matrix.HuaIntegral.Rectangular
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.NearTerm
+import TauCeti.LinearAlgebra.Matrix.CornerMinor
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Inverse
 
 /-!
@@ -87,17 +89,9 @@ theorem IsBesselTriangularFrame.submatrix_splitGram_mul_sub_eq_zero {hi : i ≤ 
     simp only [V, ← Matrix.mul_assoc, hE]
     ext a l
     simp [Z]
-  have hV' : (J * V * B⁻¹ * L).submatrix besselFrame id =
-      Z.submatrix id (besselSubframe hi) * B⁻¹ * L := by
-    rw [Matrix.mul_assoc (J * V), submatrix_mul _ _ besselFrame id id Function.bijective_id, hVZ,
-      submatrix_id_id, Matrix.mul_assoc]
-  ext a l
-  have h1 := congrFun₂ hV' a l
-  have h2 := congrFun₂ h.products_eq a l
-  simp only [submatrix_apply, id_eq] at h1 h2
-  simp only [Matrix.mul_sub, ← Matrix.mul_assoc, submatrix_apply, id_eq, Matrix.sub_apply, h1, h2,
-    Matrix.zero_apply]
-  exact sub_self _
+  have hB : IsUnit B.det := isUnit_det_of_mul_nonsing_inv_mulVec_injective h.mulVec_injective
+  refine submatrix_mul_sub_eq_zero_of_submatrix_mul_eq h.products_eq ?_ hB
+  rw [hVZ, Matrix.mul_assoc, nonsing_inv_mul _ hB, Matrix.mul_one]
 
 /-- **The last column at the lower levels.** Let norm-one pairs occur for `γ` from `i ≤ r`, let
 `B` be the block of `Z = fᴴ J γ f` at the subframe `f' = (e₀, …, e_{i-1}, z)`, let `(ω, L)` be a
@@ -351,6 +345,67 @@ theorem one_add_mul_conjTranspose_submatrix_besselSubframe_eq (hi : i ≤ r) {γ
   rw [hD, hcols, hD', hDv, conjTranspose_conjTranspose]
   abel
 
+/-- **The integral of the majorant.** Let `Gm` be positive definite, `k = card κ` be `0` or at
+least `7`, and let `L` have invertible leading block `L₁` and `det L = det L₁ · L_zz`. If
+`|det L| ≤ ρ ^ (i + 1)` and `|L_zz|² ≤ η |det Gm|`, then the integral over `A` of
+`(2 ^ (i + 1) |det L|² / b) ^ (k + i) |det (Gm + (L₁ᴴ A + C)ᴴ (L₁ᴴ A + C))| ^ (-(k + i))` is at most
+`(2 ρ²) ^ ((i + 1) i) (2 ^ (i + 1) η) ^ k / b ^ (k + i)`, by Hua's integral. -/
+private theorem lintegral_ofReal_mul_norm_det_inv_pow_le {i : ℕ}
+    (hk : Fintype.card κ = 0 ∨ 7 ≤ Fintype.card κ) {Gm : Matrix κ κ ℂ} (hG : Gm.PosDef)
+    {L : Matrix (Fin (i + 1)) (Fin (i + 1)) ℂ}
+    (hdetL : L.det = (L.submatrix Fin.castSucc Fin.castSucc).det * L (Fin.last i) (Fin.last i))
+    (hL₁ : (L.submatrix Fin.castSucc Fin.castSucc).det ≠ 0) (C : Matrix (Fin i) κ ℂ)
+    {b ρ η : ℝ} (hb : 0 < b) (hη : 0 ≤ η) (hdL : ‖L.det‖ ≤ ρ ^ (i + 1))
+    (h_last : ‖L (Fin.last i) (Fin.last i)‖ ^ 2 ≤ η * ‖Gm.det‖) :
+    ∫⁻ A : Fin i → κ → ℂ, ENNReal.ofReal ((2 ^ (i + 1) * ‖L.det‖ ^ 2 / b) ^ (Fintype.card κ + i) *
+      ‖(Gm + ((L.submatrix Fin.castSucc Fin.castSucc)ᴴ * of A + C)ᴴ *
+        ((L.submatrix Fin.castSucc Fin.castSucc)ᴴ * of A + C)).det‖⁻¹ ^ (Fintype.card κ + i)) ≤
+      ENNReal.ofReal ((2 * ρ ^ 2) ^ ((i + 1) * i) * (2 ^ (i + 1) * η) ^ Fintype.card κ /
+        b ^ (Fintype.card κ + i)) := by
+  set k := Fintype.card κ
+  set L₁ := L.submatrix Fin.castSucc Fin.castSucc
+  set C₀ : ℝ := (2 ^ (i + 1) * ‖L.det‖ ^ 2 / b) ^ (k + i)
+  have hC₀ : 0 ≤ C₀ := by positivity
+  have hBh : (L₁ᴴᴴ * L₁ᴴ).PosDef := by
+    refine PosDef.conjTranspose_mul_self _ (mulVec_injective_iff_isUnit.2 ?_)
+    rw [isUnit_iff_isUnit_det, det_conjTranspose]
+    exact (isUnit_iff_ne_zero.2 hL₁).star
+  have hHua :=
+    hG.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_rectangular_of_card_eq_zero_or_seven_le
+      hBh C (r := k) le_rfl hk
+  simp only [Fintype.card_fin] at hHua
+  have hcont : Continuous fun A : Fin i → κ → ℂ ↦
+      (Gm + (L₁ᴴ * of A + C)ᴴ * (L₁ᴴ * of A + C)).det := by fun_prop
+  have hmeas := (hcont.measurable.norm.inv.pow_const (k + i)).ennreal_ofReal
+  have hLL : ‖(L₁ᴴᴴ * L₁ᴴ).det‖ = ‖L₁.det‖ ^ 2 := by
+    rw [conjTranspose_conjTranspose, det_mul, det_conjTranspose, norm_mul, norm_star, sq]
+  have hdetL' : ‖L.det‖ = ‖L₁.det‖ * ‖L (Fin.last i) (Fin.last i)‖ := by rw [hdetL, norm_mul]
+  have h_ratio : ‖L (Fin.last i) (Fin.last i)‖ ^ 2 / ‖Gm.det‖ ≤ η :=
+    div_le_of_le_mul₀ (norm_nonneg _) hη h_last
+  calc ∫⁻ A : Fin i → κ → ℂ, ENNReal.ofReal (C₀ *
+        ‖(Gm + (L₁ᴴ * of A + C)ᴴ * (L₁ᴴ * of A + C)).det‖⁻¹ ^ (k + i))
+      = ENNReal.ofReal C₀ * ∫⁻ A : Fin i → κ → ℂ, ENNReal.ofReal
+          (‖(Gm + (L₁ᴴ * of A + C)ᴴ * (L₁ᴴ * of A + C)).det‖⁻¹ ^ (k + i)) := by
+        simp_rw [ENNReal.ofReal_mul hC₀]
+        exact lintegral_const_mul _ hmeas
+    _ ≤ ENNReal.ofReal C₀ * ENNReal.ofReal
+          (‖(L₁ᴴᴴ * L₁ᴴ).det‖⁻¹ ^ k * ‖Gm.det‖⁻¹ ^ k) := by gcongr
+    _ = ENNReal.ofReal (C₀ * (‖(L₁ᴴᴴ * L₁ᴴ).det‖⁻¹ ^ k * ‖Gm.det‖⁻¹ ^ k)) :=
+        (ENNReal.ofReal_mul hC₀).symm
+    _ ≤ ENNReal.ofReal ((2 * ρ ^ 2) ^ ((i + 1) * i) * (2 ^ (i + 1) * η) ^ k / b ^ (k + i)) := by
+        refine ENNReal.ofReal_le_ofReal ?_
+        calc C₀ * (‖(L₁ᴴᴴ * L₁ᴴ).det‖⁻¹ ^ k * ‖Gm.det‖⁻¹ ^ k)
+            = (2 ^ (i + 1) * ‖L.det‖ ^ 2) ^ i *
+                (2 ^ (i + 1) * (‖L (Fin.last i) (Fin.last i)‖ ^ 2 / ‖Gm.det‖)) ^ k /
+                  b ^ (k + i) := by
+              rw [hLL]
+              simp only [C₀, hdetL', div_pow, inv_pow, mul_pow]
+              field_simp
+              ring
+          _ ≤ (2 ^ (i + 1) * (ρ ^ (i + 1)) ^ 2) ^ i * (2 ^ (i + 1) * η) ^ k / b ^ (k + i) := by
+              gcongr
+          _ = _ := by ring
+
 /-- **An integrable majorant of the weight of Schur's test at one real place.** Let `y` have all
 `|y⁻¹ f_a| ≤ ρ`, let `u` be in the unipotent Bessel group with `|(u y)⁻¹ z| ≤ θ`, and let
 `k = card κ` be `0` or at least `7`. Let norm-one pairs occur for `γ₀` from `j`, `i = min r j`, let
@@ -388,25 +443,18 @@ theorem exists_majorant_besselFrameVolumeRatio_inv_pow {j : ℕ} (hi : i ≤ r) 
   -- The rows of `P` at the subframe form the identity, so `P` has independent columns.
   have hP1 : P.submatrix (besselSubframe hi) id = 1 :=
     submatrix_mul_nonsing_inv_submatrix (x := Z.submatrix id (besselSubframe hi)) hδ.isUnit
-  have hPinj : Function.Injective P.mulVec := by
-    intro x x' hx
-    -- The rows of `P *ᵥ x` at the subframe are those of `P.submatrix (besselSubframe hi) id *ᵥ x`.
-    have hx' : P.submatrix (besselSubframe hi) id *ᵥ x = P.submatrix (besselSubframe hi) id *ᵥ x' :=
-      funext fun a ↦ congrFun hx (besselSubframe hi a)
-    rwa [hP1, one_mulVec, one_mulVec] at hx'
-  obtain ⟨ω, L, h⟩ := exists_isBesselTriangularFrame y hPinj
+  obtain ⟨ω, L, h⟩ := exists_isBesselTriangularFrame y (mulVec_injective_of_submatrix_eq_one hP1)
   -- The leading block `L₁` of `L`, with `det L = det L₁ · L_zz`.
   set L₁ : Matrix (Fin i) (Fin i) ℂ := L.submatrix Fin.castSucc Fin.castSucc
   have hLlow (a b : Fin (i + 1)) (hab : a < b) : L a b = 0 :=
     h.isLowerTriangular (OrderDual.toDual_lt_toDual.2 hab)
   have hdetL : L.det = L₁.det * L (Fin.last i) (Fin.last i) := by
-    rw [det_of_isLowerTriangular L h.isLowerTriangular, Fin.prod_univ_castSucc,
-      det_of_isLowerTriangular L₁ (fun a b hab ↦
-        hLlow _ _ (Fin.castSucc_lt_castSucc_iff.2 (OrderDual.toDual_lt_toDual.1 hab)))]
-    -- `L₁ a a` is `L a.castSucc a.castSucc` by the definition of `L₁`.
-    rfl
-  obtain ⟨hL₁, hLz⟩ : L₁.det ≠ 0 ∧ L (Fin.last i) (Fin.last i) ≠ 0 := by
-    simpa [hdetL] using h.det_ne_zero
+    rw [det_eq_mul_det_submatrix_castSucc_of_col L fun a ha ↦
+      hLlow _ _ (lt_of_le_of_ne (Fin.le_last a) ha), mul_comm]
+  have hL₁ : L₁.det ≠ 0 := by
+    have hL := h.det_ne_zero
+    rw [hdetL] at hL
+    exact left_ne_zero_of_mul hL
   -- The data of the majorant: the `X₀`-parts `D₀` for `γ₀`, their last column `v`, `G = 1 + v vᴴ`
   -- and the affine family `A ↦ L₁ᴴ A + C`.
   set D₀ : Matrix κ (Fin (i + 1)) ℂ := (γ₀.val.val * (1 : Matrix (BesselIndex r κ)
@@ -416,12 +464,7 @@ theorem exists_majorant_besselFrameVolumeRatio_inv_pow {j : ℕ} (hi : i ≤ r) 
   set C : Matrix (Fin i) κ ℂ := (D₀.submatrix id Fin.castSucc)ᴴ
   set Gm : Matrix κ κ ℂ := 1 + vecMulVec v (star v)
   set C₀ : ℝ := (2 ^ (i + 1) * ‖L.det‖ ^ 2 / ‖B.det‖) ^ (k + i)
-  have hC₀ : 0 ≤ C₀ := by positivity
   have hG : Gm.PosDef := PosDef.one.add_posSemidef (posSemidef_vecMulVec_self_star v)
-  have hBh : (L₁ᴴᴴ * L₁ᴴ).PosDef := by
-    refine PosDef.conjTranspose_mul_self _ (mulVec_injective_iff_isUnit.2 ?_)
-    rw [isUnit_iff_isUnit_det, det_conjTranspose]
-    exact (isUnit_iff_ne_zero.2 hL₁).star
   have hdG : Gm.det = 1 + star v ⬝ᵥ v := by
     rw [show Gm = 1 + replicateCol Unit v * replicateRow Unit (star v) by
       rw [← vecMulVec_eq]]
@@ -435,43 +478,8 @@ theorem exists_majorant_besselFrameVolumeRatio_inv_pow {j : ℕ} (hi : i ≤ r) 
     ‖(Gm + (L₁ᴴ * of A + C)ᴴ * (L₁ᴴ * of A + C)).det‖⁻¹ ^ (k + i)), ?_, ?_, ?_⟩
   · exact ((hcont.measurable.norm.inv.pow_const _).const_mul _).ennreal_ofReal
   · -- Hua's integral, then the bounds for `det L` and for the last column.
-    have hHua :=
-      hG.lintegral_norm_det_add_conjTranspose_mul_inv_pow_le_rectangular_of_card_eq_zero_or_seven_le
-        hBh C (r := k) le_rfl hk
-    simp only [Fintype.card_fin] at hHua
-    have hmeas := (hcont.measurable.norm.inv.pow_const (k + i)).ennreal_ofReal
-    have hdL : ‖L.det‖ ≤ ρ ^ (i + 1) := by
-      simpa using h.norm_det_le hP1 (fun l ↦ hρ _)
-    have hLL : ‖(L₁ᴴᴴ * L₁ᴴ).det‖ = ‖L₁.det‖ ^ 2 := by
-      rw [conjTranspose_conjTranspose, det_mul, det_conjTranspose, norm_mul, norm_star, sq]
-    have hdetL' : ‖L.det‖ = ‖L₁.det‖ * ‖L (Fin.last i) (Fin.last i)‖ := by rw [hdetL, norm_mul]
-    have hδ' : 0 < ‖B.det‖ := norm_pos_iff.2 hδ
-    have h_ratio : ‖L (Fin.last i) (Fin.last i)‖ ^ 2 / ‖Gm.det‖ ≤ θ ^ (2 * (j - i)) :=
-      div_le_of_le_mul₀ (norm_nonneg _) ((even_two_mul _).pow_nonneg θ) h_last
-    calc ∫⁻ A : Fin i → κ → ℂ, ENNReal.ofReal (C₀ *
-          ‖(Gm + (L₁ᴴ * of A + C)ᴴ * (L₁ᴴ * of A + C)).det‖⁻¹ ^ (k + i))
-        = ENNReal.ofReal C₀ * ∫⁻ A : Fin i → κ → ℂ, ENNReal.ofReal
-            (‖(Gm + (L₁ᴴ * of A + C)ᴴ * (L₁ᴴ * of A + C)).det‖⁻¹ ^ (k + i)) := by
-          simp_rw [ENNReal.ofReal_mul hC₀]
-          exact lintegral_const_mul _ hmeas
-      _ ≤ ENNReal.ofReal C₀ * ENNReal.ofReal
-            (‖(L₁ᴴᴴ * L₁ᴴ).det‖⁻¹ ^ k * ‖Gm.det‖⁻¹ ^ k) := by gcongr
-      _ = ENNReal.ofReal (C₀ * (‖(L₁ᴴᴴ * L₁ᴴ).det‖⁻¹ ^ k * ‖Gm.det‖⁻¹ ^ k)) :=
-          (ENNReal.ofReal_mul hC₀).symm
-      _ ≤ ENNReal.ofReal ((2 * ρ ^ 2) ^ ((i + 1) * i) *
-            (2 ^ (i + 1) * θ ^ (2 * (j - i))) ^ k / ‖B.det‖ ^ (k + i)) := by
-          refine ENNReal.ofReal_le_ofReal ?_
-          calc C₀ * (‖(L₁ᴴᴴ * L₁ᴴ).det‖⁻¹ ^ k * ‖Gm.det‖⁻¹ ^ k)
-              = (2 ^ (i + 1) * ‖L.det‖ ^ 2) ^ i *
-                  (2 ^ (i + 1) * (‖L (Fin.last i) (Fin.last i)‖ ^ 2 / ‖Gm.det‖)) ^ k /
-                    ‖B.det‖ ^ (k + i) := by
-                rw [hLL]
-                simp only [C₀, hdetL', div_pow, inv_pow, mul_pow]
-                field_simp
-                ring
-            _ ≤ (2 ^ (i + 1) * (ρ ^ (i + 1)) ^ 2) ^ i * (2 ^ (i + 1) * θ ^ (2 * (j - i))) ^ k /
-                  ‖B.det‖ ^ (k + i) := by gcongr
-            _ = _ := by ring
+    exact lintegral_ofReal_mul_norm_det_inv_pow_le hk hG hdetL hL₁ C (norm_pos_iff.2 hδ)
+      ((even_two_mul _).pow_nonneg θ) (by simpa using h.norm_det_le hP1 fun _ ↦ hρ _) h_last
   · intro γ A hZγ hγ hshift
     have hγ' : IsBesselTriangularFrame y
         ((frameGram (middleGram (κ := κ) (1 : ℂ)) γ.val.val).submatrix id (besselSubframe hi) *
