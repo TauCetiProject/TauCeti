@@ -205,13 +205,10 @@ its own direction through `g⁻¹ c`. -/
 theorem PointsInward.exists_im_conj_mul_eq_zero {q : ℂ × Circle} (h : T.PointsInward q.1 q.2)
     {n : ℕ} (hn : (T.collisionState q (n + 1)).1 ∈ T.vertexSet) :
     ∃ g ∈ T.unfoldingGroup, ∃ c ∈ T.vertexSet, (conj (q.2 : ℂ) * (q.1 - g.symm c)).im = 0 := by
-  classical
   -- Up to the first vertex, the trajectory unfolds to a straight line.
-  have hex : ∃ n, (T.collisionState q (n + 1)).1 ∈ T.vertexSet := ⟨n, hn⟩
-  obtain ⟨g, hg, hpos, -⟩ :=
-    h.exists_mem_unfoldingGroup_collisionState_succ fun k hk => Nat.find_min hex hk
-  refine ⟨g, hg, _, Nat.find_spec hex, ?_⟩
-  rw [hpos, AffineIsometryEquiv.symm_apply_apply, sub_add_cancel_left, mul_neg,
+  obtain ⟨g, hg, t, -, hv⟩ := h.exists_mem_unfoldingGroup_vertex hn
+  refine ⟨g, hg, _, hv, ?_⟩
+  rw [AffineIsometryEquiv.symm_apply_apply, sub_add_cancel_left, mul_neg,
     mul_left_comm, Circle.conj_coe_mul_self, mul_one, Complex.neg_im, Complex.ofReal_im, neg_zero]
 
 /-- The states lying on the line in their own direction through a given point are null. -/

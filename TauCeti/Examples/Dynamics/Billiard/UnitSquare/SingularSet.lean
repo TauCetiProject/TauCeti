@@ -111,7 +111,6 @@ theorem mk_mem_forwardSingularSet_iff {p : unitSquareTable.carrier × Circle}
     (hp : (p.1 : ℂ) ∈ interior unitSquareTable.carrier) :
     PhaseSpace.mk p ∈ unitSquareTable.forwardSingularSet ↔
       ∃ t : ℝ, 0 < t ∧ IsLatticePoint (p.1 + t * (p.2 : ℂ)) := by
-  classical
   have hin := pointsInward_of_mem_interior hp p.2
   have hrep : unitSquareTable.inwardRep ((p.1 : ℂ), p.2) = ((p.1 : ℂ), p.2) :=
     PointsInward.inwardRep_eq (q := ((p.1 : ℂ), p.2)) hin
@@ -132,16 +131,11 @@ theorem mk_mem_forwardSingularSet_iff {p : unitSquareTable.carrier × Circle}
         (unitSquareTable.vertexSet_subset_frontier hv)
     | succ n =>
       intro hn
-      have hex : ∃ n, (unitSquareTable.collisionState ((p.1 : ℂ), p.2) (n + 1)).1 ∈
-          unitSquareTable.vertexSet := ⟨n, hn⟩
-      have hmin : ∀ k < Nat.find hex, (unitSquareTable.collisionState ((p.1 : ℂ), p.2) (k + 1)).1 ∉
-          unitSquareTable.vertexSet := fun k hk => Nat.find_min hex hk
       have hin' : unitSquareTable.PointsInward ((p.1 : ℂ), p.2).1 ((p.1 : ℂ), p.2).2 := hin
-      obtain ⟨g, hg, hpos, -⟩ := hin'.exists_mem_unfoldingGroup_collisionState_succ hmin
-      have hv := Nat.find_spec hex
+      obtain ⟨g, hg, t, ht, hv⟩ := hin'.exists_mem_unfoldingGroup_vertex hn
       rw [mem_vertexSet_unitSquareTable_iff (unitSquareTable.isClosed_carrier.frontier_subset
-        (unitSquareTable.vertexSet_subset_frontier hv)), hpos, isLatticePoint_apply_iff hg] at hv
-      exact h ⟨_, (collisionTime_nonneg _ _).trans_lt (hin'.collisionTime_lt_succ hmin), hv⟩
+        (unitSquareTable.vertexSet_subset_frontier hv)), isLatticePoint_apply_iff hg] at hv
+      exact h ⟨t, ht, hv⟩
 
 /-- **The singular states of the unit square**: a state `(x, v)` with interior position is singular
 exactly when the line `x + ℝ v` contains a lattice point. -/

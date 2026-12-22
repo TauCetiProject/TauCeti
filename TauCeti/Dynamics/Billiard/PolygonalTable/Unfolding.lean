@@ -29,8 +29,10 @@ group with linear part `g₀`
 next collision point is `g (x + T_{n+1} v)`, even if it is a vertex
 (`TauCeti.PolygonalTable.PointsInward.exists_mem_unfoldingGroup_collisionState_succ`).
 
-So a state whose trajectory reaches a vertex lies on a line, in its own direction, through one of
-the countably many points `g⁻¹ c`, where `c` is the first vertex reached.
+So the first vertex reached by a trajectory is the image `g (x + t v)` of a point of the ray, for
+some `t > 0` (`TauCeti.PolygonalTable.PointsInward.exists_mem_unfoldingGroup_vertex`), and a state
+whose trajectory reaches a vertex lies on a line, in its own direction, through one of the
+countably many points `g⁻¹ c`, where `c` is the first vertex reached.
 
 ## References
 
@@ -187,6 +189,20 @@ theorem PointsInward.exists_mem_unfoldingGroup_collisionState_succ {q : ℂ × C
   refine ⟨g, hg, by rw [collisionState_succ_fst, key, collisionTime_succ], fun t ht => ?_⟩
   rw [trajectory_eq ht, key, add_sub_cancel]
   exact ⟨rfl, h₂⟩
+
+/-- **The first vertex reached, unfolded.** If the trajectory of an inward state `(x, v)` reaches
+a vertex after the start, then some vertex (the first one reached) is the image `g (x + t v)` of
+a point of the ray `x + t v`, `t > 0`, under an element `g` of the unfolding group. -/
+theorem PointsInward.exists_mem_unfoldingGroup_vertex {q : ℂ × Circle}
+    (h : T.PointsInward q.1 q.2) {n : ℕ} (hn : (T.collisionState q (n + 1)).1 ∈ T.vertexSet) :
+    ∃ g ∈ T.unfoldingGroup, ∃ t : ℝ, 0 < t ∧ g (q.1 + t * (q.2 : ℂ)) ∈ T.vertexSet := by
+  classical
+  have hex : ∃ n, (T.collisionState q (n + 1)).1 ∈ T.vertexSet := ⟨n, hn⟩
+  have hmin : ∀ k < Nat.find hex, (T.collisionState q (k + 1)).1 ∉ T.vertexSet :=
+    fun k hk => Nat.find_min hex hk
+  obtain ⟨g, hg, hpos, -⟩ := h.exists_mem_unfoldingGroup_collisionState_succ hmin
+  exact ⟨g, hg, _, (collisionTime_nonneg _ _).trans_lt (h.collisionTime_lt_succ hmin),
+    hpos ▸ Nat.find_spec hex⟩
 
 /-- **The unfolded trajectory of a forward regular state**: at every time `t ≥ 0` the state of the
 trajectory of `(x, v)` is `(g (x + t v), g₀ v)`, for an element `g` of the unfolding group with
