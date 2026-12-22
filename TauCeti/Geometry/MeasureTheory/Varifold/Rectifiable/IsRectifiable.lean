@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.MeasureTheory.Varifold.RectifiableVarifold
+public import TauCeti.Geometry.MeasureTheory.Varifold.Rectifiable.Varifold
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 
 import Mathlib.MeasureTheory.Function.Floor
@@ -36,6 +36,8 @@ injectivity of `f j` plays no role).
 
 * `Euclidean.IsRectifiable`, `Euclidean.IsIntegral`: rectifiable and integral varifolds.
 * `Euclidean.IsRectifiable.add`, `Euclidean.IsIntegral.add`: closure under addition.
+* `Euclidean.IsRectifiable.smul`, `Euclidean.IsIntegral.smul`: closure under scalar multiples, by
+  any `c : ℝ≥0∞` and by natural numbers respectively.
 * `Euclidean.IsRectifiable.restrict`, `Euclidean.IsIntegral.restrict`: closure under restriction.
 * `Euclidean.IsRectifiable.eq_of_weight_eq`: a rectifiable varifold is determined by its weight.
 * `Euclidean.isIntegral_rectifiableVarifold_iff`: when `v(S, θ)` is integral.
@@ -86,15 +88,10 @@ theorem isRectifiable_rectifiableVarifold (hS : CountablyRectifiable k S)
     IsRectifiable (rectifiableVarifold k W S θ) :=
   ⟨S, θ, hS, hSm, hθ, rfl⟩
 
-private theorem aemeasurable_natCast {X : Type*} [MeasurableSpace X] {μ : Measure X} {n : X → ℕ}
-    (hn : AEMeasurable n μ) :
-    AEMeasurable (fun x ↦ (n x : ℝ≥0∞)) μ :=
-  measurable_from_nat.comp_aemeasurable hn
-
 /-- An integral varifold is rectifiable. -/
 theorem IsIntegral.isRectifiable (hV : IsIntegral V) : IsRectifiable V := by
   obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := hV
-  exact ⟨S, _, hS, hSm, aemeasurable_natCast hθ, rfl⟩
+  exact ⟨S, _, hS, hSm, measurable_from_nat.comp_aemeasurable hθ, rfl⟩
 
 /-- The varifold `v(S, θ)` is integral exactly when `θ` is integer-valued at almost every point of
 `S ∩ W`. -/
@@ -105,7 +102,9 @@ theorem isIntegral_rectifiableVarifold_iff (hS : CountablyRectifiable k S)
   classical
   constructor
   · rintro ⟨S', n, hS', hS'm, hn, h⟩
-    rw [rectifiableVarifold_eq_iff hS hSm hθ hS' hS'm (aemeasurable_natCast hn)] at h
+    have hn' : AEMeasurable (fun x ↦ (n x : ℝ≥0∞)) (μHE[k].restrict S') :=
+      measurable_from_nat.comp_aemeasurable hn
+    rw [rectifiableVarifold_eq_iff hS hSm hθ hS' hS'm hn'] at h
     filter_upwards [h] with x hx hxS
     have hx' := hx hxS.2
     rw [indicator_of_mem hxS.1] at hx'
@@ -119,8 +118,10 @@ theorem isIntegral_rectifiableVarifold_iff (hS : CountablyRectifiable k S)
     have hθ' : AEMeasurable (fun x ↦ ⌊(θ x).toReal⌋₊) (μHE[k].restrict (S ∩ W)) :=
       Nat.measurable_floor.comp_aemeasurable
         (hθ.mono_measure (Measure.restrict_mono_set _ inter_subset_left)).ennreal_toReal
+    have hθ'' : AEMeasurable (fun x ↦ (⌊(θ x).toReal⌋₊ : ℝ≥0∞)) (μHE[k].restrict (S ∩ W)) :=
+      measurable_from_nat.comp_aemeasurable hθ'
     refine ⟨S ∩ W, _, hSW, hSWm, hθ', ?_⟩
-    rw [rectifiableVarifold_eq_iff hS hSm hθ hSW hSWm (aemeasurable_natCast hθ')]
+    rw [rectifiableVarifold_eq_iff hS hSm hθ hSW hSWm hθ'']
     filter_upwards [h] with x hx hxW
     by_cases hxS : x ∈ S
     · obtain ⟨n, hn⟩ := hx ⟨hxS, hxW⟩
@@ -169,7 +170,8 @@ theorem IsRectifiable.eq_of_weight_eq (h₁ : IsRectifiable V₁) (h₂ : IsRect
 
 /-- The zero varifold is integral. -/
 theorem IsIntegral.zero : IsIntegral (0 : Measure (W × grassmannian ℝ E k)) :=
-  ⟨∅, 0, .empty, .empty, aemeasurable_const, (rectifiableVarifold_of_null measure_empty).symm⟩
+  ⟨∅, 0, .empty, .empty, aemeasurable_const,
+    (rectifiableVarifold_eq_zero_of_null measure_empty).symm⟩
 
 /-- The zero varifold is rectifiable. -/
 theorem IsRectifiable.zero : IsRectifiable (0 : Measure (W × grassmannian ℝ E k)) :=
@@ -193,16 +195,28 @@ theorem IsIntegral.add (h₁ : IsIntegral V₁) (h₂ : IsIntegral V₂) : IsInt
   refine ⟨S₁ ∪ S₂, S₁.indicator θ₁ + S₂.indicator θ₂, hS₁.union hS₂, hS₁m.union hS₂m,
     (((aemeasurable_indicator_iff₀ hS₁m).2 hθ₁).add
       ((aemeasurable_indicator_iff₀ hS₂m).2 hθ₂)).restrict, ?_⟩
-  rw [rectifiableVarifold_add hS₁ hS₁m (aemeasurable_natCast hθ₁) hS₂ hS₂m]
+  have hθ₁' : AEMeasurable (fun x ↦ (θ₁ x : ℝ≥0∞)) (μHE[k].restrict S₁) :=
+    measurable_from_nat.comp_aemeasurable hθ₁
+  rw [rectifiableVarifold_add hS₁ hS₁m hθ₁' hS₂ hS₂m]
   congr 1
   ext x
   by_cases hx₁ : x ∈ S₁ <;> by_cases hx₂ : x ∈ S₂ <;> simp [hx₁, hx₂]
 
-/-- A finite multiple of a rectifiable varifold is rectifiable. -/
-theorem IsRectifiable.smul {c : ℝ≥0∞} (hc : c ≠ ∞) (h : IsRectifiable V) :
-    IsRectifiable (c • V) := by
+/-- A multiple of a rectifiable varifold is rectifiable. -/
+theorem IsRectifiable.smul (c : ℝ≥0∞) (h : IsRectifiable V) : IsRectifiable (c • V) := by
   obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := h
-  exact ⟨S, c • θ, hS, hSm, hθ.const_smul c, (rectifiableVarifold_smul hS hSm hc).symm⟩
+  exact ⟨S, c • θ, hS, hSm, hθ.const_smul c,
+    (rectifiableVarifold_smul_of_aemeasurable hS hSm hθ c).symm⟩
+
+/-- An integer multiple of an integral varifold is integral. -/
+theorem IsIntegral.smul (n : ℕ) (h : IsIntegral V) : IsIntegral ((n : ℝ≥0∞) • V) := by
+  obtain ⟨S, θ, hS, hSm, hθ, rfl⟩ := h
+  refine ⟨S, fun x ↦ n * θ x, hS, hSm,
+    (measurable_from_nat (f := fun m : ℕ ↦ n * m)).comp_aemeasurable hθ, ?_⟩
+  rw [← rectifiableVarifold_smul hS hSm (ENNReal.natCast_ne_top n)]
+  congr 1
+  ext x
+  simp
 
 /-- The restriction `V⌞A` of a rectifiable varifold to a measurable set of base points is
 rectifiable. -/
@@ -276,7 +290,7 @@ theorem IsRectifiable.exists_normalized (hV : IsRectifiable V) [IsFiniteMeasureO
     rw [hVS, rectifiableVarifold_eq_iff hS hSm hθ hS' hS'm.nullMeasurableSet
       hθ.measurable_mk.aemeasurable]
     filter_upwards [htop, (ae_restrict_iff'₀ hSm).1 hθ.ae_eq_mk,
-      hS₀ae.mono fun x hx ↦ by exact hx] with x hxt hxθ hxS₀ hxW
+      hS₀ae.mem_iff] with x hxt hxθ hxS₀ hxW
     by_cases hx : x ∈ S
     · rw [indicator_of_mem hx]
       by_cases h0 : hθ.mk θ x = 0

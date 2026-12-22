@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.MeasureTheory.Varifold.IsRectifiable
+public import TauCeti.Geometry.MeasureTheory.Varifold.Rectifiable.IsRectifiable
 public import TauCeti.Geometry.MeasureTheory.Varifold.LineVarifold
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.Geometry.MeasureTheory.Rectifiable.Subspace
@@ -148,7 +148,7 @@ theorem lineVarifold_eq_rectifiableVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0)
 /-- A line with multiplicity `1 / 2` is rectifiable. -/
 theorem isRectifiable_inv_two_smul_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) :
     IsRectifiable ((2⁻¹ : ℝ≥0∞) • lineVarifold a u (grassmannian.spanLine ℝ u hu₀)) :=
-  (isIntegral_lineVarifold hu hu₀).isRectifiable.smul (by simp)
+  (isIntegral_lineVarifold hu hu₀).isRectifiable.smul _
 
 /-- **A line with multiplicity `1 / 2` is not integral.** -/
 theorem not_isIntegral_inv_two_smul_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) :
@@ -162,13 +162,13 @@ theorem not_isIntegral_inv_two_smul_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u �
   have hnull : μHE[1] (range fun t : ℝ ↦ a + t • u) = 0 := by
     refine measure_eq_zero_iff_ae_notMem.2 (h.mono fun x hx hxL ↦ ?_)
     obtain ⟨n, hn⟩ := hx ⟨hxL, mem_univ x⟩
-    have hn' : (1 : ℝ≥0∞) = (2 * n : ℕ) := by
-      rw [Nat.cast_mul, ← hn, Pi.smul_apply, Pi.one_apply, smul_eq_mul, mul_one, Nat.cast_ofNat,
-        ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top]
+    have hn' : (1 : ℝ≥0∞) = 2 * n := by
+      rw [← hn]
+      simp [ENNReal.mul_inv_cancel]
     have h2 : 1 = 2 * n := by exact_mod_cast hn'
     omega
   exact lineVarifold_ne_zero hu _ (lineVarifold_eq_rectifiableVarifold hu hu₀ |>.trans
-    (rectifiableVarifold_of_null hnull))
+    (rectifiableVarifold_eq_zero_of_null hnull))
 
 /-! ### Wrong planes -/
 

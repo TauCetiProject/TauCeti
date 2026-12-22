@@ -37,7 +37,9 @@ price of restricting Lebesgue measure to that part and inserting the absolute de
 weight. The substitution `x = t ^ 2` on the positive half-line is the case a square-root law needs.
 
 A weight `exp ∘ g` whose exponent is bounded above almost everywhere keeps a finite measure finite.
-A weight equal to one on a measurable set leaves the mass of that set unchanged.
+A weight equal to one on a measurable set leaves the mass of that set unchanged, and a weight
+extended by zero off a null-measurable set weights the restriction to that set
+(`MeasureTheory.withDensity_indicator₀`).
 A measure restricted to a measurable set and then weighted still lives on that set.
 
 The topological support of a weighted measure is also computed: an almost-everywhere nonzero
@@ -512,6 +514,17 @@ theorem withDensity_apply_eq_self_of_eqOn_one {α : Type*} [MeasurableSpace α] 
     {f : α → ℝ≥0∞} {s : Set α} (hs : MeasurableSet s) (hf : Set.EqOn f 1 s) :
     μ.withDensity f s = μ s := by
   rw [withDensity_apply _ hs, setLIntegral_congr_fun hs hf, Pi.one_def, setLIntegral_one]
+
+/-- The null-measurable version of `MeasureTheory.withDensity_indicator`: weighting `μ` by `f`
+extended by zero off a null-measurable set `s` is weighting `μ⌞s` by `f`. -/
+theorem withDensity_indicator₀ {α : Type*} [MeasurableSpace α] {μ : Measure α} {s : Set α}
+    (hs : NullMeasurableSet s μ) (f : α → ℝ≥0∞) :
+    μ.withDensity (s.indicator f) = (μ.restrict s).withDensity f := by
+  ext1 t ht
+  have hs' : NullMeasurableSet s (μ.restrict t) :=
+    hs.mono_ac Measure.restrict_le_self.absolutelyContinuous
+  rw [withDensity_apply _ ht, withDensity_apply _ ht, lintegral_indicator₀ hs',
+    Measure.restrict_restrict₀ hs', Measure.restrict_restrict ht, Set.inter_comm]
 
 /-- A measure is absolutely continuous with respect to itself weighted by an almost-everywhere
 positive real density: the weight `ENNReal.ofReal ∘ w` vanishes only on a null set, so weighting

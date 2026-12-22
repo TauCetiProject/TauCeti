@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.PlaneField
-public import TauCeti.Geometry.MeasureTheory.Varifold.Rectifiable
+public import TauCeti.Geometry.MeasureTheory.Varifold.Rectifiable.Basic
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The rectifiable varifold of a set and a multiplicity
@@ -57,40 +57,6 @@ open scoped ENNReal
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {k : ℕ}
 
-/-! ### Measurable tangent plane fields -/
-
-/-- Every countably `k`-rectifiable null-measurable set has a measurable tangent plane field with
-values in the Grassmannian. The point `P₀` provides the values off the set. -/
-theorem TauCeti.CountablyRectifiable.exists_measurable_isTangentPlaneField {S : Set E}
-    (hS : CountablyRectifiable k S) (hSm : NullMeasurableSet S μHE[k])
-    (P₀ : Euclidean.grassmannian ℝ E k) :
-    ∃ P : E → Euclidean.grassmannian ℝ E k, Measurable P ∧
-      IsTangentPlaneField k S fun x ↦ (P x : E →L[ℝ] E).range := by
-  have := hS.sigmaFinite_restrict
-  let C : ℕ → Set E := disjointed (spanningSets (μHE[k].restrict S))
-  have hCm : ∀ n, MeasurableSet (C n) := .disjointed (measurableSet_spanningSets _)
-  have hCU : ⋃ n, C n = univ := by rw [iUnion_disjointed, iUnion_spanningSets]
-  have hSC (n : ℕ) : NullMeasurableSet (S ∩ C n) μHE[k] := hSm.inter (hCm n).nullMeasurableSet
-  have hfin (n : ℕ) : IsFiniteMeasure (μHE[k].restrict (S ∩ C n)) := by
-    refine isFiniteMeasure_restrict.2 (ne_top_of_le_ne_top
-      (measure_spanningSets_lt_top (μHE[k].restrict S) n).ne ?_)
-    rw [Measure.restrict_apply (measurableSet_spanningSets _ n), inter_comm]
-    exact measure_mono (inter_subset_inter_left _ (disjointed_subset _ n))
-  -- On each piece of finite measure use the approximate tangent planes of the piece.
-  choose Q hQm hQ using fun n ↦
-    (hS.mono inter_subset_left).exists_measurable_approximate_tangent_planeField (hSC n) P₀
-  have hQt (n : ℕ) : IsTangentPlaneField k (S ∩ C n) fun x ↦ (Q n x : E →L[ℝ] E).range := by
-    refine isTangentPlaneField_of_ae_isApproximateTangentPlane (hS.mono inter_subset_left) ?_
-    filter_upwards [hQ n] with x hx hxS
-    obtain ⟨U, hU, hUt⟩ := hx hxS
-    rwa [hU, Submodule.range_starProjection]
-  obtain ⟨P, hPm, hP⟩ := exists_measurable_piecewise C hCm Q hQm fun i j hij x hx ↦
-    absurd hx.2 (disjoint_left.1 (disjoint_disjointed _ hij) hx.1)
-  refine ⟨P, hPm, ?_⟩
-  have hSU : S = ⋃ n, S ∩ C n := by rw [← inter_iUnion, hCU, inter_univ]
-  rw [hSU, isTangentPlaneField_iUnion_iff (fun n ↦ hS.mono inter_subset_left) hSC]
-  exact fun n ↦ (hQt n).congr (.of_forall fun x hx ↦ by simp only [hP n hx.2])
-
 namespace Euclidean
 
 variable {W : Opens E} {S S₁ S₂ A : Set E} {θ θ₁ θ₂ : E → ℝ≥0∞}
@@ -99,20 +65,17 @@ variable {W : Opens E} {S S₁ S₂ A : Set E} {θ θ₁ θ₂ : E → ℝ≥0�
 private theorem restrict_eq_zero_of_isEmpty (hE : IsEmpty (grassmannian ℝ E k))
     (hS : CountablyRectifiable k S) (hSm : NullMeasurableSet S μHE[k]) :
     (μHE[k] : Measure E).restrict S = 0 := by
-  have := hS.sigmaFinite_restrict
-  refine Measure.measure_univ_eq_zero.1 (nonpos_iff_eq_zero.1 ?_)
-  rw [← iUnion_spanningSets (μHE[k].restrict S)]
-  refine (measure_iUnion_le _).trans_eq (tsum_eq_zero_iff.2 fun n ↦ ?_)
-  have hm := measurableSet_spanningSets (μHE[k].restrict S) n
-  have hfin := measure_spanningSets_lt_top (μHE[k].restrict S) n
-  rw [Measure.restrict_apply hm, inter_comm] at hfin ⊢
-  have : IsFiniteMeasure (μHE[k].restrict (S ∩ spanningSets (μHE[k].restrict S) n)) :=
-    isFiniteMeasure_restrict.2 hfin.ne
-  refine measure_eq_zero_iff_ae_notMem.2 ?_
-  filter_upwards [(hS.mono inter_subset_left).ae_existsUnique_isApproximateTangentPlane
-    (hSm.inter hm.nullMeasurableSet)] with x hx hxS
-  obtain ⟨U, hU, -⟩ := hx hxS
-  exact hE.false ⟨U.starProjection, grassmannian.starProjection_mem hU.finrank_eq⟩
+  obtain ⟨C, hCm, hCU, -, hC⟩ := hS.exists_iUnion_finite
+  have hpiece (n : ℕ) : ∀ᵐ x ∂μHE[k], x ∈ S ∩ C n → False := by
+    have : IsFiniteMeasure (μHE[k].restrict (S ∩ C n)) := isFiniteMeasure_restrict.2 (hC n)
+    filter_upwards [(hS.mono inter_subset_left).ae_existsUnique_isApproximateTangentPlane
+      (hSm.inter (hCm n).nullMeasurableSet)] with x hx hxS
+    obtain ⟨U, hU, -⟩ := hx hxS
+    exact hE.false ⟨U.starProjection, grassmannian.starProjection_mem hU.finrank_eq⟩
+  rw [Measure.restrict_eq_zero, measure_eq_zero_iff_ae_notMem]
+  filter_upwards [ae_all_iff.2 hpiece] with x hx hxS
+  obtain ⟨n, hn⟩ := mem_iUnion.1 (hCU ▸ mem_univ x)
+  exact hx n ⟨hxS, hn⟩
 
 /-! ### The varifold -/
 
@@ -225,28 +188,16 @@ theorem eq_rectifiableVarifold_iff (hS : CountablyRectifiable k S)
 
 /-! ### Almost everywhere uniqueness -/
 
-/-- A density over a null-measurable subset is the density extended by zero over the larger set. -/
-private theorem withDensity_restrict_eq_indicator {X : Type*} [MeasurableSpace X]
-    {μ : Measure X} {S S₁ : Set X} {θ : X → ℝ≥0∞} (hS : NullMeasurableSet S₁ μ) (h : S₁ ⊆ S) :
-    (μ.restrict S₁).withDensity θ = (μ.restrict S).withDensity (S₁.indicator θ) := by
-  ext B hB
-  have hS₁ : NullMeasurableSet S₁ ((μ.restrict S).restrict B) :=
-    hS.mono_ac (Measure.restrict_le_self.trans Measure.restrict_le_self).absolutelyContinuous
-  rw [withDensity_apply _ hB, withDensity_apply _ hB, lintegral_indicator₀ hS₁,
-    restrict_restrict₀ hS₁, Measure.restrict_restrict hB, Measure.restrict_restrict₀]
-  · congr 2
-    ext x
-    simp only [mem_inter_iff]
-    exact ⟨fun hx ↦ ⟨⟨hx.2, hx.1⟩, h hx.2⟩, fun hx ↦ ⟨hx.1.2, hx.1.1⟩⟩
-  · exact (hS.inter hB.nullMeasurableSet).mono_ac Measure.restrict_le_self.absolutelyContinuous
-
 /-- The varifold of a subset is that of the larger set with the multiplicity extended by zero. -/
 theorem rectifiableVarifold_eq_indicator (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) (hS₁m : NullMeasurableSet S₁ μHE[k]) (h : S₁ ⊆ S) :
     rectifiableVarifold k W S₁ θ = rectifiableVarifold k W S (S₁.indicator θ) := by
   rcases rectifiableVarifold_cases hS hSm with ⟨P, hPm, hP⟩ | ⟨hE, -⟩
   · rw [rectifiableVarifold_eq_graphPlan (hS.mono h) hS₁m hPm (hP.mono h),
-      rectifiableVarifold_eq_graphPlan hS hSm hPm hP, withDensity_restrict_eq_indicator hS₁m h]
+      rectifiableVarifold_eq_graphPlan hS hSm hPm hP]
+    have hS₁m' : NullMeasurableSet S₁ (μHE[k].restrict S) :=
+      hS₁m.mono_ac Measure.restrict_le_self.absolutelyContinuous
+    rw [withDensity_indicator₀ hS₁m', Measure.restrict_restrict₀ hS₁m', inter_eq_left.2 h]
   · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold k W S₁ θ), Measure.eq_zero_of_isEmpty
       (rectifiableVarifold k W S _)]
 
@@ -312,7 +263,7 @@ theorem rectifiableVarifold_congr (hS₁ : CountablyRectifiable k S₁)
     (hS₁m : NullMeasurableSet S₁ μHE[k]) (hθ₁ : AEMeasurable θ₁ (μHE[k].restrict S₁))
     (hS : S₁ =ᵐ[μHE[k]] S₂) (hθ : ∀ᵐ x ∂μHE[k], x ∈ S₁ ∩ S₂ → θ₁ x = θ₂ x) :
     rectifiableVarifold k W S₁ θ₁ = rectifiableVarifold k W S₂ θ₂ := by
-  have hiff : ∀ᵐ x ∂μHE[k], (x ∈ S₁ ↔ x ∈ S₂) := hS.mono fun x hx ↦ by exact hx
+  have hiff : ∀ᵐ x ∂μHE[k], (x ∈ S₁ ↔ x ∈ S₂) := hS.mem_iff
   have hS₂m := hS₁m.congr hS
   have hθ₂ : AEMeasurable θ₂ (μHE[k].restrict S₂) := by
     rw [← Measure.restrict_congr_set hS]
@@ -327,7 +278,8 @@ theorem rectifiableVarifold_congr (hS₁ : CountablyRectifiable k S₁)
 /-! ### Restriction and sums -/
 
 /-- The varifold of a null set is zero. -/
-theorem rectifiableVarifold_of_null (hS : μHE[k] S = 0) : rectifiableVarifold k W S θ = 0 := by
+theorem rectifiableVarifold_eq_zero_of_null (hS : μHE[k] S = 0) :
+    rectifiableVarifold k W S θ = 0 := by
   rw [← Measure.measure_univ_eq_zero,
     rectifiableVarifold_univ (.of_null hS) (.of_null hS),
     setLIntegral_measure_zero _ _ (measure_mono_null inter_subset_left hS)]
@@ -367,7 +319,7 @@ theorem restrictOpens_rectifiableVarifold {W' : Opens E} (h : W' ≤ W)
       (rectifiableVarifold k W' S θ)]
 
 /-- The varifold `v(S, θ)` is additive in the multiplicity. -/
-theorem rectifiableVarifold_add_right (hS : CountablyRectifiable k S)
+theorem rectifiableVarifold_add_left (hS : CountablyRectifiable k S)
     (hSm : NullMeasurableSet S μHE[k]) (hθ₁ : AEMeasurable θ₁ (μHE[k].restrict S)) :
     rectifiableVarifold k W S (θ₁ + θ₂) =
       rectifiableVarifold k W S θ₁ + rectifiableVarifold k W S θ₂ := by
@@ -394,7 +346,7 @@ theorem rectifiableVarifold_add (hS₁ : CountablyRectifiable k S₁)
       rectifiableVarifold k W (S₁ ∪ S₂) (S₁.indicator θ₁ + S₂.indicator θ₂) := by
   have hS := hS₁.union hS₂
   have hSm := hS₁m.union hS₂m
-  rw [rectifiableVarifold_add_right hS hSm (((aemeasurable_indicator_iff₀ hS₁m).2 hθ₁).restrict),
+  rw [rectifiableVarifold_add_left hS hSm (((aemeasurable_indicator_iff₀ hS₁m).2 hθ₁).restrict),
     ← rectifiableVarifold_eq_indicator hS hSm hS₁m subset_union_left,
     ← rectifiableVarifold_eq_indicator hS hSm hS₂m subset_union_right]
 
@@ -421,6 +373,19 @@ theorem rectifiableVarifold_smul (hS : CountablyRectifiable k S)
   rcases rectifiableVarifold_cases hS hSm with ⟨P, hPm, hP⟩ | ⟨hE, -⟩
   · simp only [rectifiableVarifold_eq_graphPlan hS hSm hPm hP]
     rw [withDensity_smul' _ _ hc, Measure.comap_smul,
+      graphPlan_smul _ (hPm.comp measurable_subtypeVal).aemeasurable]
+  · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold k W S (c • θ)), Measure.eq_zero_of_isEmpty
+      (c • _)]
+
+/-- Scaling an almost everywhere measurable multiplicity by any `c`, finite or not, scales the
+varifold. -/
+theorem rectifiableVarifold_smul_of_aemeasurable (hS : CountablyRectifiable k S)
+    (hSm : NullMeasurableSet S μHE[k]) (hθ : AEMeasurable θ (μHE[k].restrict S)) (c : ℝ≥0∞) :
+    rectifiableVarifold k W S (c • θ) = c • rectifiableVarifold k W S θ := by
+  rcases rectifiableVarifold_cases hS hSm with ⟨P, hPm, hP⟩ | ⟨hE, -⟩
+  · simp only [rectifiableVarifold_eq_graphPlan hS hSm hPm hP]
+    rw [withDensity_congr_ae (hθ.ae_eq_mk.const_smul c), withDensity_smul c hθ.measurable_mk,
+      withDensity_congr_ae hθ.ae_eq_mk.symm, Measure.comap_smul,
       graphPlan_smul _ (hPm.comp measurable_subtypeVal).aemeasurable]
   · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold k W S (c • θ)), Measure.eq_zero_of_isEmpty
       (c • _)]
