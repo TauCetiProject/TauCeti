@@ -16,9 +16,11 @@ Three consequences of the difference equation `Eₙ(x + 1) + Eₙ(x) = 2xⁿ`:
 
 * the alternating sums of `n`-th powers telescope to values of `Eₙ`,
   `2 ∑_{k ≤ m} (-1)^(m-k) kⁿ = Eₙ(m + 1) + (-1)^m Eₙ(0)`;
-* for odd `m`, the multiplication theorem `Eₙ(mx) = mⁿ ∑_{k<m} (-1)^k Eₙ(x + k/m)`: after the
-  substitution `x ↦ x/m` the alternating sum telescopes, so the right side solves the Euler
-  difference equation, which determines `Eₙ` (`Polynomial.eq_euler_of_comp_X_add_one_add`);
+* for odd `m`, the multiplication theorem `Eₙ(mx) = mⁿ ∑_{k<m} (-1)^k Eₙ(x + k/m)`: the
+  alternating sum telescopes
+  (`Polynomial.sum_range_neg_one_pow_mul_comp_X_add_C_div_comp_X_add_C_inv_add`), so the right
+  side solves the rescaled Euler difference equation `q(x + 1/m) + q(x) = 2 (mx)ⁿ`, which
+  determines `Eₙ(mx)` (`Polynomial.eq_euler_comp_C_mul_X_of_comp_X_add_C_inv_add`);
 * the product formula
   `∑_k (n choose k) Eₖ(h) Eₙ₋ₖ(x) = 2 (Eₙ₊₁(x + h) - (x + h - 1) Eₙ(x + h))` in every commutative
   `ℚ`-algebra. As polynomials in `x`, both sides solve `q(x + 1) + q(x) = 2 Eₙ(x + h)`: the left
@@ -77,39 +79,12 @@ theorem euler_comp_mul_of_odd (n : ℕ) {m : ℕ} (hm : Odd m) :
     (euler n).comp (C (m : ℚ) * X) =
       C ((m : ℚ) ^ n) * ∑ k ∈ range m, (-1) ^ k * (euler n).comp (X + C ((k : ℚ) / m)) := by
   have hm' : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hm.pos.ne'
-  set Y : ℚ[X] := C (m : ℚ)⁻¹ * X with hY
-  have hYX : Y.comp (C (m : ℚ) * X) = X := by
-    simp only [hY, mul_comp, C_comp, X_comp, ← mul_assoc, ← C_mul, inv_mul_cancel₀ hm', C_1,
-      one_mul]
-  suffices h : (C ((m : ℚ) ^ n) *
-      ∑ k ∈ range m, (-1) ^ k * (euler n).comp (X + C ((k : ℚ) / m))).comp Y = euler n by
-    conv_lhs => rw [← h]
-    rw [comp_assoc, hYX, comp_X]
-  refine eq_euler_of_comp_X_add_one_add ?_
-  -- `Eₙ((X + k)/m)` composed with `X + 1` is `Eₙ((X + k + 1)/m)`.
-  have hshift (k : ℕ) : (euler n).comp (Y.comp (X + 1) + C ((k : ℚ) / m)) =
-      (euler n).comp (Y + C (((k + 1 : ℕ) : ℚ) / m)) := by
-    simp only [hY, mul_comp, C_comp, X_comp, Nat.cast_succ, div_eq_mul_inv, C_add, C_mul, C_1]
-    congr 1
-    ring
-  -- For odd `m` the alternating sum telescopes to `Eₙ(Y + 1) + Eₙ(Y) = 2 Yⁿ`.
-  have htel : ∑ k ∈ range m, (-1) ^ k * ((euler n).comp (Y + C (((k + 1 : ℕ) : ℚ) / m)) +
-      (euler n).comp (Y + C ((k : ℚ) / m))) = 2 * Y ^ n := by
-    have h := sum_range_sub' (fun k => (-1) ^ k * (euler n).comp (Y + C ((k : ℚ) / m))) m
-    have hY1 := congrArg (·.comp Y) (euler_comp_X_add_one_add n)
-    simp only [hm.neg_one_pow, pow_zero, one_mul, neg_one_mul, sub_neg_eq_add, Nat.cast_zero,
-      zero_div, C_0, add_zero, div_self hm', C_1] at h
-    simp only [add_comp, comp_assoc, X_comp, one_comp, mul_comp, pow_comp, ofNat_comp,
-      Nat.cast_ofNat] at hY1
-    rw [← hY1, add_comm ((euler n).comp (Y + 1)), ← h]
-    refine sum_congr rfl fun k _ => ?_
-    ring
-  have hc : C ((m : ℚ) ^ n) * C ((m : ℚ)⁻¹ ^ n) = 1 := by
-    rw [← C_mul, ← mul_pow, mul_inv_cancel₀ hm', one_pow, C_1]
-  simp only [mul_comp, C_comp, sum_comp, comp_assoc, add_comp, X_comp, pow_comp, neg_comp,
-    one_comp, hshift, ← mul_add, ← sum_add_distrib]
-  rw [htel, hY, mul_pow, ← C_pow]
-  linear_combination 2 * X ^ n * hc
+  refine (eq_euler_comp_C_mul_X_of_comp_X_add_C_inv_add hm' ?_).symm
+  -- For odd `m` the alternating sum telescopes to `Eₙ(X) + Eₙ(X + 1) = 2 Xⁿ`.
+  rw [mul_comp, C_comp, ← mul_add,
+    sum_range_neg_one_pow_mul_comp_X_add_C_div_comp_X_add_C_inv_add hm.pos.ne', hm.neg_one_pow,
+    neg_one_mul, sub_neg_eq_add, add_comm, euler_comp_X_add_one_add, mul_pow, ← C_pow]
+  ring
 
 /-- **Product formula for the Euler polynomials**:
 `∑_{k ≤ n} (n choose k) Eₖ(h) Eₙ₋ₖ(x) = 2 (Eₙ₊₁(x + h) - (x + h - 1) Eₙ(x + h))` in every
@@ -121,16 +96,10 @@ theorem sum_choose_mul_euler_mul_euler {A : Type*} [CommRing A] [Algebra ℚ A] 
   set P : ℕ → A[X] := fun j => (euler j).map (algebraMap ℚ A) with hP
   have hE (j : ℕ) : (P j).comp (X + 1) + P j = 2 * X ^ j :=
     map_euler_comp_X_add_one_add (algebraMap ℚ A) j
-  have h2 : IsSMulRegular A (2 : ℕ) := by
-    have := HasUniqueDiv.of_module_rat A
-    exact nsmul_right_injective two_ne_zero
+  have := HasUniqueDiv.of_module_rat A
+  have h2 : IsSMulRegular A (2 : ℕ) := .nat_of_hasUniqueDiv two_ne_zero
   -- The difference equation at `X + h`.
-  have hQ (j : ℕ) : ((P j).comp (X + C h)).comp (X + 1) + (P j).comp (X + C h) =
-      2 * (X + C h) ^ j := by
-    have hshift : (X + C h : A[X]).comp (X + 1) = (X + 1 : A[X]).comp (X + C h) := by
-      simp [add_right_comm]
-    rw [comp_assoc, hshift, ← comp_assoc, ← add_comp, hE]
-    simp only [mul_comp, pow_comp, X_comp, ofNat_comp, Nat.cast_ofNat]
+  have hQ := map_euler_comp_X_add_C_comp_X_add_one_add (algebraMap ℚ A) h
   -- The translation formula `Eₙ(X + h) = ∑_{k ≤ n} (n choose k) Eₖ(h) X^(n-k)` in `A[X]`.
   have htrans : (P n).comp (X + C h) =
       ∑ k ∈ range (n + 1), (n.choose k : A[X]) * C (aeval h (euler k)) * X ^ (n - k) := by

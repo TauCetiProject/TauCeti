@@ -21,9 +21,15 @@ equation: the derivative `Eₙ′ = n Eₙ₋₁`, the translation formula and t
 
 * `Polynomial.euler_comp_X_add_one_add`: `Eₙ(X + 1) + Eₙ(X) = 2 Xⁿ` (DLMF 24.4.2).
 * `Polynomial.map_euler_comp_X_add_one_add`: the same equation with the coefficients mapped
-  along a ring homomorphism `ℚ →+* R`.
+  along a ring homomorphism `ℚ →+* R`, and `Polynomial.map_euler_comp_X_add_C_comp_X_add_one_add`,
+  its translate by `X + h`.
 * `Polynomial.eq_euler_of_comp_X_add_one_add`: `Eₙ` is the only rational polynomial satisfying this
   equation.
+* `Polynomial.eq_euler_comp_C_mul_X_of_comp_X_add_C_inv_add`: for `c ≠ 0`, `Eₙ(cX)` is the only
+  rational polynomial `q` with `q(X + 1/c) + q(X) = 2 (cX)ⁿ`.
+* `Polynomial.sum_range_neg_one_pow_mul_comp_X_add_C_div_comp_X_add_C_inv_add`: the alternating
+  sum `S(X) = ∑_{k<m} (-1)^k p(X + k/m)` satisfies `S(X + 1/m) + S(X) = p(X) - (-1)^m p(X + 1)`,
+  the telescoping step of the multiplication theorems.
 * `Polynomial.derivative_euler`: `Eₙ′ = n Eₙ₋₁`, which reads `0 = 0` at `n = 0` (DLMF 24.4.35).
 * `Polynomial.aeval_add_euler`: `Eₙ(x + h) = ∑_{k ≤ n} (n choose k) Eₖ(x) h^(n-k)` in every
   commutative `ℚ`-algebra (DLMF 24.4.13).
@@ -77,6 +83,17 @@ theorem map_euler_comp_X_add_one_add {R : Type*} [Semiring R] (f : ℚ →+* R) 
     ((euler n).map f).comp (X + 1) + (euler n).map f = 2 * X ^ n := by
   simpa [map_comp] using congrArg (Polynomial.map f) (euler_comp_X_add_one_add n)
 
+/-- The difference equation `Eₙ(X + 1) + Eₙ(X) = 2 Xⁿ` at `X + h`, with the coefficients mapped
+along a ring homomorphism `f : ℚ →+* R`: `Eₙ(X + h + 1) + Eₙ(X + h) = 2 (X + h)ⁿ`. -/
+theorem map_euler_comp_X_add_C_comp_X_add_one_add {R : Type*} [CommSemiring R] (f : ℚ →+* R)
+    (h : R) (n : ℕ) :
+    (((euler n).map f).comp (X + C h)).comp (X + 1) + ((euler n).map f).comp (X + C h) =
+      2 * (X + C h) ^ n := by
+  have hshift : (X + C h : R[X]).comp (X + 1) = (X + 1 : R[X]).comp (X + C h) := by
+    simp [add_right_comm]
+  rw [comp_assoc, hshift, ← comp_assoc, ← add_comp, map_euler_comp_X_add_one_add]
+  simp only [mul_comp, pow_comp, X_comp, ofNat_comp, Nat.cast_ofNat]
+
 /-- The map `q ↦ q(X + 1) + q(X)` is injective on `ℚ[X]`. -/
 private theorem eq_of_comp_X_add_one_add_eq {p q : ℚ[X]}
     (h : p.comp (X + 1) + p = q.comp (X + 1) + q) : p = q :=
@@ -87,6 +104,40 @@ private theorem eq_of_comp_X_add_one_add_eq {p q : ℚ[X]}
 theorem eq_euler_of_comp_X_add_one_add {p : ℚ[X]} {n : ℕ}
     (hp : p.comp (X + 1) + p = 2 * X ^ n) : p = euler n :=
   eq_of_comp_X_add_one_add_eq (by rw [hp, euler_comp_X_add_one_add])
+
+/-- **Uniqueness for the rescaled Euler difference equation**: for `c ≠ 0`, a rational polynomial
+`q` with `q(X + 1/c) + q(X) = 2 (cX)ⁿ` is `Eₙ(cX)`. -/
+theorem eq_euler_comp_C_mul_X_of_comp_X_add_C_inv_add {n : ℕ} {c : ℚ} (hc : c ≠ 0) {q : ℚ[X]}
+    (hq : q.comp (X + C c⁻¹) + q = 2 * (C c * X) ^ n) : q = (euler n).comp (C c * X) := by
+  refine comp_X_add_C_add_self_injective (.of_ne_zero two_ne_zero) c⁻¹ ?_
+  have hE := congrArg (·.comp (C c * X)) (euler_comp_X_add_one_add n)
+  have hcX : (C c * X).comp (X + C c⁻¹) = (X + 1).comp (C c * X) := by
+    simp only [mul_comp, C_comp, X_comp, add_comp, one_comp, mul_add, ← C_mul, mul_inv_cancel₀ hc,
+      C_1]
+  simp only [add_comp, mul_comp, pow_comp, X_comp, ofNat_comp, Nat.cast_ofNat, comp_assoc] at hE
+  simp only [hq, comp_assoc, hcX]
+  simpa only [add_comp, X_comp, one_comp] using hE.symm
+
+/-- **Telescoping of an alternating sum of shifts**: for `m ≠ 0` and every rational polynomial `p`,
+the sum `S(X) = ∑_{k<m} (-1)^k p(X + k/m)` satisfies `S(X + 1/m) + S(X) = p(X) - (-1)^m p(X + 1)`.
+This is the step shared by the multiplication theorems for the Euler polynomials. -/
+theorem sum_range_neg_one_pow_mul_comp_X_add_C_div_comp_X_add_C_inv_add {m : ℕ} (hm : m ≠ 0)
+    (p : ℚ[X]) :
+    (∑ k ∈ range m, (-1) ^ k * p.comp (X + C ((k : ℚ) / m))).comp (X + C (m : ℚ)⁻¹) +
+        ∑ k ∈ range m, (-1) ^ k * p.comp (X + C ((k : ℚ) / m)) =
+      p - (-1) ^ m * p.comp (X + 1) := by
+  have hm' : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hm
+  have h := sum_range_sub' (fun k => (-1) ^ k * p.comp (X + C ((k : ℚ) / m))) m
+  simp only [pow_zero, one_mul, Nat.cast_zero, zero_div, C_0, add_zero, div_self hm', C_1,
+    comp_X] at h
+  rw [← h, sum_comp, ← sum_add_distrib]
+  refine sum_congr rfl fun k _ => ?_
+  have hk : (X + C ((k : ℚ) / m)).comp (X + C (m : ℚ)⁻¹) = X + C (((k + 1 : ℕ) : ℚ) / m) := by
+    simp only [add_comp, X_comp, C_comp, add_assoc, ← C_add, Nat.cast_succ, add_div, one_div,
+      add_comm (m : ℚ)⁻¹]
+  rw [mul_comp, comp_assoc, hk, pow_succ]
+  simp only [pow_comp, neg_comp, one_comp]
+  ring
 
 /-- **Derivative of the Euler polynomials**: `Eₙ′ = n Eₙ₋₁` (DLMF 24.4.35). At `n = 0` both sides
 are `0`. -/
@@ -134,23 +185,16 @@ theorem aeval_add_euler {A : Type*} [CommRing A] [Algebra ℚ A] (x h : A) (n : 
     aeval (x + h) (euler n) =
       ∑ k ∈ range (n + 1), (n.choose k : A) * aeval x (euler k) * h ^ (n - k) := by
   have hE := map_euler_comp_X_add_one_add (algebraMap ℚ A)
-  have h2 : IsSMulRegular A (2 : ℕ) := by
-    have := HasUniqueDiv.of_module_rat A
-    exact nsmul_right_injective two_ne_zero
+  have := HasUniqueDiv.of_module_rat A
+  have h2 : IsSMulRegular A (2 : ℕ) := .nat_of_hasUniqueDiv two_ne_zero
   -- Both sides, as polynomials in `x`, solve `q(X + 1) + q(X) = 2 (X + h)ⁿ`.
   have key : ((euler n).map (algebraMap ℚ A)).comp (X + C h) =
       ∑ k ∈ range (n + 1),
         (n.choose k : A[X]) * (euler k).map (algebraMap ℚ A) * C h ^ (n - k) := by
     refine comp_X_add_C_add_self_injective h2 1 ?_
-    have hshift : (X + C h : A[X]).comp (X + 1) = (X + 1 : A[X]).comp (X + C h) := by
-      simp [add_right_comm]
-    have hl := congrArg (fun p : A[X] => p.comp (X + C h)) (hE n)
-    simp only [add_comp, mul_comp, comp_assoc, pow_comp, X_comp, one_comp, ofNat_comp,
-      Nat.cast_ofNat] at hl
     simp only [C_1]
-    rw [comp_assoc, hshift, Polynomial.sum_comp, ← sum_add_distrib]
-    simp only [add_comp, X_comp, one_comp]
-    rw [hl, add_pow, mul_sum]
+    rw [map_euler_comp_X_add_C_comp_X_add_one_add, Polynomial.sum_comp, ← sum_add_distrib, add_pow,
+      mul_sum]
     refine sum_congr rfl fun k _ => ?_
     simp only [mul_comp, natCast_comp, pow_comp, C_comp]
     linear_combination -(n.choose k : A[X]) * C h ^ (n - k) * hE k

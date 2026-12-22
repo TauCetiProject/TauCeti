@@ -55,39 +55,16 @@ theorem euler_comp_mul_of_even (n : ℕ) {m : ℕ} (hm : Even m) (hm0 : m ≠ 0)
       -C (2 * (m : ℚ) ^ n / (n + 1)) *
         ∑ k ∈ range m, (-1) ^ k * (bernoulli (n + 1)).comp (X + C ((k : ℚ) / m)) := by
   have hm' : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hm0
-  set Y : ℚ[X] := C (m : ℚ)⁻¹ * X with hY
-  have hYX : Y.comp (C (m : ℚ) * X) = X := by
-    simp only [hY, mul_comp, C_comp, X_comp, ← mul_assoc, ← C_mul, inv_mul_cancel₀ hm', C_1,
-      one_mul]
-  suffices h : (-C (2 * (m : ℚ) ^ n / (n + 1)) *
-      ∑ k ∈ range m, (-1) ^ k * (bernoulli (n + 1)).comp (X + C ((k : ℚ) / m))).comp Y =
-        euler n by
-    rw [← h, comp_assoc, hYX, comp_X]
-  refine eq_euler_of_comp_X_add_one_add ?_
-  -- `B_{n+1}((X + k)/m)` composed with `X + 1` is `B_{n+1}((X + k + 1)/m)`.
-  have hshift (k : ℕ) : (bernoulli (n + 1)).comp (Y.comp (X + 1) + C ((k : ℚ) / m)) =
-      (bernoulli (n + 1)).comp (Y + C (((k + 1 : ℕ) : ℚ) / m)) := by
-    simp only [hY, mul_comp, C_comp, X_comp, Nat.cast_succ, div_eq_mul_inv, C_add, C_mul, C_1]
-    congr 1
-    ring
-  -- The alternating sum telescopes to `B_{n+1}(Y) - B_{n+1}(1 + Y) = -(n + 1) Yⁿ`.
-  have htel : ∑ k ∈ range m, (-1) ^ k * ((bernoulli (n + 1)).comp (Y + C (((k + 1 : ℕ) : ℚ) / m)) +
-      (bernoulli (n + 1)).comp (Y + C ((k : ℚ) / m))) = -((n + 1 : ℕ) • Y ^ n) := by
-    have h := sum_range_sub' (fun k => (-1) ^ k * (bernoulli (n + 1)).comp (Y + C ((k : ℚ) / m))) m
-    simp only [hm.neg_one_pow, pow_zero, one_mul, Nat.cast_zero, zero_div, C_0, add_zero,
-      div_self hm', C_1, add_comm Y 1, bernoulli_comp_one_add, add_tsub_cancel_right,
-      sub_add_cancel_left] at h
-    rw [← h]
-    refine sum_congr rfl fun k _ => ?_
-    ring
-  have hc : C (2 * (m : ℚ) ^ n / (n + 1)) * (((n + 1 : ℕ) : ℚ[X]) * C ((m : ℚ)⁻¹ ^ n)) = 2 := by
-    rw [← C_eq_natCast, ← C_mul, ← C_mul, ← C_ofNat, C_inj]
+  refine (eq_euler_comp_C_mul_X_of_comp_X_add_C_inv_add hm' ?_).symm
+  -- For even `m` the alternating sum telescopes to `B_{n+1}(X) - B_{n+1}(X + 1) = -(n + 1) Xⁿ`.
+  rw [mul_comp, neg_comp, C_comp, ← mul_add,
+    sum_range_neg_one_pow_mul_comp_X_add_C_div_comp_X_add_C_inv_add hm0 (bernoulli (n + 1)),
+    hm.neg_one_pow, one_mul, add_comm X 1, bernoulli_comp_one_add, comp_X, add_tsub_cancel_right,
+    sub_add_cancel_left, nsmul_eq_mul, mul_pow, ← C_pow]
+  have hc : C (2 * (m : ℚ) ^ n / (n + 1)) * ((n + 1 : ℕ) : ℚ[X]) = 2 * C ((m : ℚ) ^ n) := by
+    rw [← C_eq_natCast, ← C_mul, ← C_ofNat, ← C_mul, C_inj]
     push_cast
-    rw [inv_pow]
     field_simp
-  simp only [mul_comp, neg_comp, C_comp, sum_comp, comp_assoc, add_comp, X_comp, pow_comp,
-    one_comp, hshift, ← mul_add, ← sum_add_distrib]
-  rw [htel, nsmul_eq_mul, hY, mul_pow, ← C_pow]
   linear_combination X ^ n * hc
 
 /-- **Euler polynomials through Bernoulli polynomials**:
