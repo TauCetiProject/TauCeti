@@ -42,6 +42,7 @@ theorem pushforward_two_smul_univ (V : Measure (W × grassmannian ℝ E 1)) :
   rw [h, blowUp_apply_univ, pow_one, ENNReal.ofReal_inv_of_pos two_pos, inv_inv]
   simp
 
+omit [BorelSpace E] in
 /-- The projection onto the orthogonal complement of the line `P` sends the varifold given by a
 measure `μ` with constant plane `P` to `0`. -/
 theorem pushforward_projection_eq_zero (μ : Measure W) (P : grassmannian ℝ E 1) :
