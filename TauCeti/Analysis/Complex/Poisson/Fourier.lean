@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Poisson.Dilation
 public import TauCeti.Analysis.Complex.Poisson.Moments
 import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.Analysis.Fourier.AddCircle.Convolution
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 
@@ -15,8 +16,9 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 # Fourier multipliers of Poisson dilation
 
 The Poisson kernel on the circle has Fourier moments given by powers of its pole.
-Consequently, Poisson dilation multiplies the integer character of frequency `n` by
-`ρ ^ n.natAbs`. On finite trigonometric polynomials, time parametrization by `ρ = exp (-t)`
+Consequently, Poisson dilation multiplies the Fourier coefficient of frequency `n` by
+`ρ ^ n.natAbs` for integrable complex Banach-valued data. Integer characters are eigenfunctions.
+On finite trigonometric polynomials, time parametrization by `ρ = exp (-t)`
 therefore has pointwise time derivative with Fourier symbol `-|n|`. These identities connect
 the integral operator with its Fourier generator, as used in logarithmic Sobolev and
 hypercontractive estimates on the circle.
@@ -29,10 +31,36 @@ hypercontractive estimates on the circle.
 
 public noncomputable section
 
-open Complex MeasureTheory Filter
-open scoped Topology ComplexConjugate
+open Complex MeasureTheory Filter ContinuousLinearMap
+open scoped Topology ComplexConjugate Convolution
 
 namespace TauCeti
+
+/-- Poisson dilation multiplies every Fourier coefficient by `ρ ^ |n|`,
+including for integrable complex Banach-valued functions with no pointwise Fourier expansion. -/
+@[simp] theorem fourierCoeff_poissonDilation {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] [CompleteSpace E] {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
+    {f : UnitAddCircle → E} (hf : Integrable f AddCircle.haarAddCircle) (n : ℤ) :
+    AddCircle.fourierCoeff (poissonDilation ρ f) n =
+      (ρ : ℂ) ^ n.natAbs • AddCircle.fourierCoeff f n := by
+  by_cases hρ : ρ = 1
+  · simp [hρ]
+  have hr : ‖(ρ : ℂ)‖ < 1 :=
+    (Complex.norm_of_nonneg hρ0).trans_lt (lt_of_le_of_ne hρ1 hρ)
+  let k : UnitAddCircle → ℂ := fun t ↦
+    (poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) : ℂ)
+  have hk : Continuous k := Complex.continuous_ofReal.comp (continuous_poissonKernel_toCircle hr)
+  have heq : poissonDilation ρ f = k ⋆[lsmul ℂ ℂ, AddCircle.haarAddCircle] f := by
+    rw [poissonDilation_eq_convolution hρ]
+    ext x
+    simp only [convolution_def, lsmul_apply, k, Complex.coe_smul]
+  rw [heq, (hk.integrable_of_hasCompactSupport (.of_compactSpace _)).fourierCoeff_convolution hf]
+  simp only [lsmul_apply]
+  congr 1
+  rw [AddCircle.fourierCoeff]
+  have h := integral_poissonKernel_toCircle_smul_fourier (T := 1) hr (-n)
+  simpa only [k, Complex.real_smul, smul_eq_mul, mul_comm, Complex.conj_ofReal,
+    ite_self, Int.natAbs_neg] using h
 
 /-- An integer character is an eigenfunction of Poisson dilation with eigenvalue
 `ρ ^ |n|`, including the identity endpoint `ρ = 1`. -/

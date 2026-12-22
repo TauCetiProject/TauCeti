@@ -38,6 +38,8 @@ makes compact subsets of it closed.
   constructible subsets form a basis of the constructible topology.
 * `TauCeti.isClopen_constructibleTopology_iff_isConstructible`: on a spectral space the clopen
   subsets of the constructible topology are exactly the constructible subsets.
+* `Topology.IsConstructible.exists_finset_iUnion_eq_univ`: a cover of a spectral space by
+  constructible subsets has a finite subcover.
 * `PrespectralSpace.not_specializes_iff_exists_isOpen_isCompact`: `x` does not specialize to `y`
   if and only if some quasi-compact open subset contains `y` but not `x`.
 * `IsCompact.eq_sInter_of_stableUnderGeneralization`: in a prespectral space, a quasi-compact
@@ -171,6 +173,19 @@ theorem TauCeti.isClopen_constructibleTopology_iff_isConstructible [CompactSpace
     (constructibleTopology X) Subtype.val hb s
     (@IsClosed.isCompact X (constructibleTopology X) s this hs.1) hs.2
   exact IsConstructible.biUnion ht fun i _ ↦ i.property
+
+/-- **Finite subcovers by constructible sets.** A quasi-compact, quasi-separated, quasi-sober and
+prespectral space, for instance a spectral space, which is covered by constructible subsets is
+covered by finitely many of them. -/
+theorem Topology.IsConstructible.exists_finset_iUnion_eq_univ [CompactSpace X]
+    [QuasiSeparatedSpace X] [QuasiSober X] [PrespectralSpace X] {ι : Type*}
+    {T : ι → Set X} (hT : ∀ i, IsConstructible (T i)) (h : ⋃ i, T i = univ) :
+    ∃ t : Finset ι, ⋃ i ∈ t, T i = univ := by
+  have := TauCeti.compactSpace_constructibleTopology X
+  obtain ⟨t, ht⟩ := @IsCompact.elim_finite_subcover X (constructibleTopology X) _ _
+    (@isCompact_univ X (constructibleTopology X) this) T
+    (fun i ↦ (hT i).isClopen_constructibleTopology.2) h.ge
+  exact ⟨t, univ_subset_iff.1 ht⟩
 
 /-! ### Separation of the constructible topology -/
 
