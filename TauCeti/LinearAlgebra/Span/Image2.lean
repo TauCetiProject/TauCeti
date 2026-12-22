@@ -20,8 +20,9 @@ For bilinear `f`, see Mathlib's `Submodule.map₂_span_span`.
 
 ## Main statements
 
-* `Submodule.apply_mem_span_image2_of_mem_span`: `f x n` is in the span of the `f m n'` with `m ∈ s`
-  and `n' ∈ t`, for `x` in the span of `s`.
+* `Submodule.apply_mem_span_image2_of_mem_span`: let `s` be a set in `M` and `t` a set in `α` such
+  that every `f m n` with `m ∈ s` is a combination of the `f m n'` with `n' ∈ t`. Then for `x` in
+  the span of `s`, every `f x n` is in the span of the `f m n'` with `m ∈ s` and `n' ∈ t`.
 -/
 
 public section

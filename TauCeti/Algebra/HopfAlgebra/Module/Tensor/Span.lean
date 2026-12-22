@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.HopfAlgebra.Module.Regular
+import TauCeti.Algebra.Coalgebra.Basic
 import TauCeti.Algebra.HopfAlgebra.Antipode
 import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.LinearAlgebra.Span.Image2
@@ -84,14 +85,12 @@ theorem sum_antipode_smul_tmul (b : H) (m : M) (n : N) {ι : Type*}
     | add s t hs ht => simp only [map_add, LinearMap.add_apply, TensorProduct.add_tmul, hs, ht]
   have h2 (x y : H) : ψ (x ⊗ₜ comul y) = n ⊗ₜ (antipode R (counit (R := R) y • x) • m) := by
     simp [ψ, om, on, mul_antipode_rTensor_comul_apply, Algebra.algebraMap_eq_smul_one]
-  have h3 : ∑ i ∈ r.index, counit (R := R) (r.right i) • r.left i = b := by
-    have h := congr(TensorProduct.rid R H $(sum_tmul_counit_eq r))
-    simpa only [map_sum, TensorProduct.rid_tmul, one_smul] using h
   apply (tensorEquiv R H N M).injective
-  have h4 := congr(ψ $(coassoc_apply (R := R) b))
-  rw [← r.eq] at h4
-  simp only [map_sum, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, ← h1, h2] at h4 ⊢
-  rw [h4, ← TensorProduct.tmul_sum, ← Finset.sum_smul, ← map_sum, h3, tensorEquiv_tmul]
+  have h3 := congr(ψ $(coassoc_apply (R := R) b))
+  rw [← r.eq] at h3
+  simp only [map_sum, LinearMap.rTensor_tmul, LinearMap.lTensor_tmul, ← h1, h2] at h3 ⊢
+  rw [h3, ← TensorProduct.tmul_sum, ← Finset.sum_smul, ← map_sum, sum_smul_counit r,
+    tensorEquiv_tmul]
 
 /-- In the coproduct tensor product over a Hopf algebra with surjective antipode, `n ⊗ (a • m)` is
 an `H`-combination of the tensors `n' ⊗ m`. -/
