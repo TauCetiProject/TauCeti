@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.StackedDet
 public import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.FamilySubst
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Matched determinant polynomials
@@ -46,8 +47,8 @@ exchange identity between products of determinants.
   `(∏ τ, det (H τ) ^ card (ι τ)) • matchedPoly j f (η * K)`.
   `TauCeti.familyMvPolynomialSubst_one_right_matchedPoly` and
   `TauCeti.familyMvPolynomialSubst_one_left_matchedPoly` are the cases `H = 1` and `K = 1`.
-* `TauCeti.stackedDet_standardFrameMatrix`, `TauCeti.stackedDetAt_standardFrameMatrix`: the stacked
-  determinant of the standard frame `(1 0)` (`TauCeti.standardFrameMatrix`) over `X`, respectively
+* `TauCeti.stackedDet_submatrix_one`, `TauCeti.stackedDetAt_submatrix_one`: the stacked determinant
+  of the standard frame `(1 0)`, the matrix of some rows of the identity, over `X`, respectively
   `X_τ`, is a minor of `X`, respectively `X_τ`.
 
 ## Attribution
@@ -266,24 +267,24 @@ section Frame
 
 variable [DecidableEq L]
 
-/-- The stacked determinant of the standard frame `(1 0)` over the variable matrix `X` is the minor
-of `X` in all rows and the columns `e ∘ inr`. -/
+/-- The stacked determinant of the standard frame `(1 0)`, the rows `e ∘ inl` of the identity, over
+the variable matrix `X` is the minor of `X` in all rows and the columns `e ∘ inr`. -/
 @[simp]
-theorem stackedDet_standardFrameMatrix [Fintype N] [DecidableEq N] [Fintype p] [DecidableEq p]
+theorem stackedDet_submatrix_one [Fintype N] [DecidableEq N] [Fintype p] [DecidableEq p]
     (e : p ⊕ N ↪ L) :
-    stackedDet (standardFrameMatrix (e ∘ inl) : Matrix p L R) e =
+    stackedDet ((1 : Matrix L L R).submatrix (e ∘ inl) id) e =
       mvPolynomialMinor R id (e ∘ inr) := by
-  rw [stackedDet_def, map_standardFrameMatrix, det_fromRows_standardFrameMatrix,
+  rw [stackedDet_def, map_submatrix_one, det_fromRows_submatrix_one,
     mvPolynomialMinor_eq_det_submatrix]
 
-/-- The stacked determinant of the standard frame `(1 0)` over `X_τ` is the minor of `X_τ` in all
-rows and the columns `e ∘ inr`. -/
+/-- The stacked determinant of the standard frame `(1 0)`, the rows `e ∘ inl` of the identity, over
+`X_τ` is the minor of `X_τ` in all rows and the columns `e ∘ inr`. -/
 @[simp]
-theorem stackedDetAt_standardFrameMatrix [Fintype N] [DecidableEq N] [Fintype p] [DecidableEq p]
+theorem stackedDetAt_submatrix_one [Fintype N] [DecidableEq N] [Fintype p] [DecidableEq p]
     (e : p ⊕ N ↪ L) (τ : Φ) :
-    (stackedDetAt τ (standardFrameMatrix (e ∘ inl)) e : MvPolynomial (Φ × N × L) R) =
+    stackedDetAt τ ((1 : Matrix L L R).submatrix (e ∘ inl) id) e =
       variableMinor τ id (e ∘ inr) := by
-  rw [stackedDetAt_def, stackedDet_standardFrameMatrix, variableMinor_def]
+  rw [stackedDetAt_def, stackedDet_submatrix_one, variableMinor_def]
 
 end Frame
 
