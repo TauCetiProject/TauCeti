@@ -41,8 +41,9 @@ the columns of a matrix `E` with `Eᴴ * T * E = fromBlocks 1 0 0 (-1)`.
 * `TauCeti.HermitianPlace.ae_star_lastEntryVector_dotProduct_splitGram_mulVec`: it has norm `-N` for
   almost every `ω` on the sphere `⟨ω, ω⟩ = N⁻¹ t * star t - N`.
 * `TauCeti.HyperbolicBasis.lintegral_floorQuadricMeasure_top`,
-  `TauCeti.HyperbolicBasis.integral_floorQuadricMeasure_top`: the integral over a quadric of the top
-  floor, as an iterated integral over the last entry `t` and the sphere of `t`.
+  `TauCeti.HyperbolicBasis.integrable_and_integral_floorQuadricMeasure_top`: the integral over a
+  quadric of the top floor, as an iterated integral over the last entry `t` and the sphere of `t`;
+  for an integrable function the integrals over the spheres are integrable in `t`.
 
 ## Attribution
 
@@ -93,7 +94,7 @@ theorem lastEntryVector_def (t : A) (ω : κ → A) : lastEntryVector ϱ E π t 
 omit [LocallyCompactSpace A] [ContinuousStar A] [T2Space A] [Fintype μ] [DecidableEq μ]
   [DecidableEq κ] in
 /-- The vector with last entry `t` is a measurable function of `t` and `ω`. -/
-theorem measurable_lastEntryVector :
+theorem measurable_lastEntryVector_uncurry :
     Measurable fun p : A × (κ → A) ↦ lastEntryVector ϱ E π p.1 p.2 := by
   refine measurable_pi_iff.2 fun i ↦ ?_
   simp only [lastEntryVector_def]
@@ -136,21 +137,6 @@ private theorem submatrix_mul_gram (ϱ : ℕ) (T : Matrix μ μ A) (E : Matrix �
   calc (I * E)ᴴ * splitGram ϱ T * (I * E) = Eᴴ * (Iᴴ * splitGram ϱ T * I) * E := by
         simp only [conjTranspose_mul, Matrix.mul_assoc]
     _ = Eᴴ * T * E := by rw [h]
-
-include P in
-/-- The change of variable from the coordinate along `π⁻¹ z` to the last entry `t`. -/
-private theorem HermitianPlace.lintegral_eq_inv_mul_lintegral_smul (π : Aˣ) {Φ : A → ℝ≥0∞}
-    (hΦ : Measurable Φ) :
-    ∫⁻ a, Φ a = (distribHaarChar A π : ℝ≥0∞)⁻¹ * ∫⁻ t, Φ ((-(star π)⁻¹ : Aˣ) • t) := by
-  have := P.isAddHaarMeasure_volume
-  have h_mod : (distribHaarChar A (-(star π)⁻¹))⁻¹ = distribHaarChar A π := by
-    simp [distribHaarChar_star]
-  have h_map : ∫⁻ t, Φ ((-(star π)⁻¹ : Aˣ) • t) = distribHaarChar A π * ∫⁻ a, Φ a := by
-    rw [← lintegral_map hΦ (continuous_const_smul _).measurable,
-      Measure.map_smul_eq_inv_distribHaarChar_smul, h_mod, lintegral_smul_measure]
-    simp [ENNReal.smul_def]
-  rw [h_map, ENNReal.inv_mul_cancel_left (by simpa using distribHaarChar_pos.ne')
-    ENNReal.coe_ne_top]
 
 namespace HyperbolicBasis
 
@@ -235,6 +221,9 @@ theorem lintegral_floorQuadricMeasure_top (F : HyperbolicBasis T ι m)
   have h_index (z : Unit → A) : β - P.quadricIndex (star z ⬝ᵥ (-1 : Matrix Unit Unit A) *ᵥ z) =
       β + P.quadricIndex (star (z ()) * z ()) := by
     simp [dotProduct, neg_mulVec]
+  have hw_mod : (distribHaarChar A w : ℝ≥0∞)⁻¹ = distribHaarChar A π := by
+    rw [hw, distribHaarChar_neg, map_inv, distribHaarChar_star,
+      ENNReal.coe_inv distribHaarChar_pos.ne', inv_inv]
   have h_norm (t : A) : star (w • t) * w • t = ↑(π * star π)⁻¹ * (t * star t) := by
     simp only [hw, Units.smul_def, smul_eq_mul, star_mul', mul_inv, Units.val_mul, Units.val_neg,
       star_neg, ← Units.coe_star, star_inv, star_star]
@@ -247,15 +236,19 @@ theorem lintegral_floorQuadricMeasure_top (F : HyperbolicBasis T ι m)
         -- a vector `z` indexed by `Unit` is the constant function `z ()`
         rfl
     _ = ∫⁻ a, Φ a := (volume_preserving_funUnique Unit A).lintegral_comp hΦ
+    -- from the coordinate along `π⁻¹ z` to the last entry `t`
+    _ = (distribHaarChar A π : ℝ≥0∞)⁻¹ * ∫⁻ t, Φ (w • t) := by
+        rw [lintegral_comp_smul_eq_inv_distribHaarChar_mul, hw_mod, ENNReal.inv_mul_cancel_left
+          (ENNReal.coe_ne_zero.2 distribHaarChar_pos.ne') ENNReal.coe_ne_top]
     _ = _ := by
-        rw [P.lintegral_eq_inv_mul_lintegral_smul π hΦ, ← hl]
-        simp only [← hw, Φ, g, h_norm]
+        rw [← hl]
+        simp only [Φ, g, h_norm]
         simp only [← hw, lastEntryVector_def, Units.smul_def, smul_eq_mul]
 
 /-- **The top quadric fibred by the last entry, for integrable functions**, for example continuous
 functions of compact support: the integrals over the spheres are integrable in the last entry `t`,
 and `|π|⁻¹` times their integral is the integral over the quadric. -/
-theorem integral_floorQuadricMeasure_top (F : HyperbolicBasis T ι m)
+theorem integrable_and_integral_floorQuadricMeasure_top (F : HyperbolicBasis T ι m)
     (F₀ : HyperbolicBasis (1 : Matrix κ κ A) ι' m')
     {u : Aˣ} (hu : T.det = u) (h_mod : distribHaarChar A u = 1)
     {E : Matrix μ (κ ⊕ Unit) A} (hE : Eᴴ * T * E = fromBlocks 1 0 0 (-1))
@@ -271,7 +264,7 @@ theorem integral_floorQuadricMeasure_top (F : HyperbolicBasis T ι m)
   obtain ⟨l, _, hl⟩ := F₀.exists_kernel_eq_normFiberMeasure P
   let l' : Kernel A (κ → A) :=
     l.comap (fun t ↦ β + P.quadricIndex (↑(π * star π)⁻¹ * (t * star t))) (by fun_prop)
-  have h_meas := measurable_lastEntryVector ϱ E π
+  have h_meas := measurable_lastEntryVector_uncurry ϱ E π
   have h_eq : F.floorQuadricMeasure P ϱ ϱ β = (distribHaarChar A π)⁻¹ •
       (volume ⊗ₘ l').map fun p ↦ lastEntryVector ϱ E π p.1 p.2 := by
     refine Measure.ext_of_lintegral _ fun g hg ↦ ?_
