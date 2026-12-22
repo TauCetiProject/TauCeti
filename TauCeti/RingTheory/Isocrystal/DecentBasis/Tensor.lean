@@ -44,6 +44,8 @@ of Chen.
   `x ⊗ y ↦ x ⊗ y`.
 * `LinearMap.decentFiberUnitMap`: the map `K → ω_r(L)` to the decent fibre of the unit object
   `(L, σ)`, `k ↦ k • 1`.
+* `LinearMap.decentFiberTensorEquiv`, `LinearMap.decentFiberUnitEquiv`: these two maps bundled as
+  linear equivalences, under the hypotheses of the bijectivity results below.
 
 ## Main results
 
@@ -195,6 +197,35 @@ theorem decentFiberTensorMap_bijective (hv : ∀ x, v (σ x) = v x) (hπ : π �
   rw [h]
   exact (B.equiv B' (Equiv.refl _)).bijective
 
+/-- **The comparison isomorphism** `ω_r(N) ⊗[K] ω_r(N') ≃ ω_r(N ⊗[L] N')`, `x ⊗ y ↦ x ⊗ y`, under
+the hypotheses of `LinearMap.decentFiberTensorMap_bijective`. -/
+noncomputable def decentFiberTensorEquiv (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1)
+    (hK : ∀ x, σ^[r] x = x → x ∈ Set.range (algebraMap K L))
+    (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (hf : ∀ j, Φ'^[r] (f j) = π ^ b j • f j) :
+    Φ.decentFiber K π r ⊗[K] Φ'.decentFiber K π r ≃ₗ[K]
+      (TensorProduct.map Φ Φ').decentFiber K π r :=
+  LinearEquiv.ofBijective _ (decentFiberTensorMap_bijective hv hπ hvπ hK he hf)
+
+@[simp]
+theorem decentFiberTensorEquiv_apply (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1)
+    (hK : ∀ x, σ^[r] x = x → x ∈ Set.range (algebraMap K L))
+    (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (hf : ∀ j, Φ'^[r] (f j) = π ^ b j • f j)
+    (z : Φ.decentFiber K π r ⊗[K] Φ'.decentFiber K π r) :
+    decentFiberTensorEquiv hv hπ hvπ hK he hf z = decentFiberTensorMap K Φ Φ' π r z := by
+  rw [decentFiberTensorEquiv, LinearEquiv.ofBijective_apply]
+
+/-- The inverse of the comparison isomorphism sends `x ⊗ y` in `ω_r(N ⊗[L] N')` back to `x ⊗ y`;
+in particular it sends `e i ⊗ f j` to the tensor product of the decent fibre basis vectors. -/
+@[simp]
+theorem decentFiberTensorEquiv_symm_tmul (hv : ∀ x, v (σ x) = v x) (hπ : π ≠ 0) (hvπ : v π ≠ 1)
+    (hK : ∀ x, σ^[r] x = x → x ∈ Set.range (algebraMap K L))
+    (he : ∀ i, Φ^[r] (e i) = π ^ a i • e i) (hf : ∀ j, Φ'^[r] (f j) = π ^ b j • f j)
+    (x : Φ.decentFiber K π r) (y : Φ'.decentFiber K π r) :
+    (decentFiberTensorEquiv hv hπ hvπ hK he hf).symm
+        ⟨(x : N) ⊗ₜ[L] (y : N'), tmul_mem_decentFiber x.property y.property⟩ = x ⊗ₜ y := by
+  rw [LinearEquiv.symm_apply_eq]
+  exact Subtype.ext <| by simp
+
 end DecentBasis
 
 section Unit
@@ -256,6 +287,30 @@ theorem decentFiberUnitMap_bijective [FaithfulSMul K L] {Γ₀ : Type*}
   rw [decentFiber_toSemilinearMap_eq_range hv hvπ hK] at hx
   obtain ⟨k, rfl⟩ := hx
   exact ⟨k, rfl⟩
+
+/-- **The unit comparison isomorphism** `K ≃ ω_r(L)`, `k ↦ k • 1`, under the hypotheses of
+`LinearMap.decentFiberUnitMap_bijective`. -/
+noncomputable def decentFiberUnitEquiv [FaithfulSMul K L] {Γ₀ : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x)
+    (hvπ : v π ≠ 1) (hK : ∀ x, σ^[r] x = x → x ∈ Set.range (algebraMap K L)) :
+    K ≃ₗ[K] σ.toSemilinearMap.decentFiber K π r :=
+  LinearEquiv.ofBijective _ (decentFiberUnitMap_bijective hv hvπ hK)
+
+@[simp]
+theorem decentFiberUnitEquiv_apply [FaithfulSMul K L] {Γ₀ : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x)
+    (hvπ : v π ≠ 1) (hK : ∀ x, σ^[r] x = x → x ∈ Set.range (algebraMap K L)) (k : K) :
+    decentFiberUnitEquiv hv hvπ hK k = decentFiberUnitMap K σ π r k := by
+  rw [decentFiberUnitEquiv, LinearEquiv.ofBijective_apply]
+
+/-- The inverse of the unit comparison isomorphism sends the image of `k ∈ K` back to `k`. -/
+@[simp]
+theorem decentFiberUnitEquiv_symm_algebraMap [FaithfulSMul K L] {Γ₀ : Type*}
+    [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation L Γ₀} (hv : ∀ x, v (σ x) = v x)
+    (hvπ : v π ≠ 1) (hK : ∀ x, σ^[r] x = x → x ∈ Set.range (algebraMap K L)) (k : K) :
+    (decentFiberUnitEquiv hv hvπ hK).symm ⟨algebraMap K L k, algebraMap_mem_decentFiber k⟩ = k := by
+  rw [LinearEquiv.symm_apply_eq]
+  exact Subtype.ext <| by simp
 
 end Unit
 
