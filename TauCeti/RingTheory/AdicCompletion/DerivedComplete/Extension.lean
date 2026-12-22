@@ -47,8 +47,8 @@ For a ring `R` with a weakly regular pair `(a, b)`, it follows that the `(a, b)`
 * `IsSMulRegular.exists_comp_adicCompletionOf_eq`: existence for a regular element.
 * `RingTheory.Sequence.IsWeaklyRegular.exists_comp_adicCompletionOf_eq`: existence for a weakly
   regular pair.
-* `RingTheory.Sequence.IsWeaklyRegular.nonempty_unique_algHom_adicCompletion`: the universal
-  property among derived complete algebras.
+* `RingTheory.Sequence.IsWeaklyRegular.uniqueAlgHomAdicCompletion`: the universal property among
+  derived complete algebras, with the extension as its `default`.
 
 ## References
 
@@ -156,13 +156,14 @@ theorem TauCeti.IsDerivedComplete.exists_comp_subtype_eq {C : Type*} [AddCommGro
     refine congrArg h (Subtype.ext ?_)
     -- By definition, the value of `τ x n` in `C` is the value of the telescope map at `x`.
     change telescope C a x n = _
-    rw [telescope_apply, hz, hz]
-    rfl
+    rw [telescope_apply, hz, hz, Submodule.coe_sub, Submodule.coe_smul]
   have hα : Surjective α := fun c ↦ by
     obtain ⟨x, hx0, hx⟩ := exists_telescope_mem hK.2 c
     exact ⟨⟨x, fun n _ ↦ hx n⟩, hx0⟩
   have hker : LinearMap.ker α ≤ LinearMap.ker β := fun x hx ↦ by
-    have hx0 : (x : ℕ → C) 0 = 0 := hx
+    have hx0 : (x : ℕ → C) 0 = 0 := by
+      simpa only [α, LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.proj_apply,
+        Submodule.subtype_apply] using hx
     have hxK := mem_of_telescope_mem hK.1 (hmem x) (hx0 ▸ K.zero_mem)
     rw [LinearMap.mem_ker, hβ x (fun n ↦ ⟨_, hxK n⟩) fun _ ↦ rfl]
     exact (congrArg h (Subtype.ext hx0)).trans (map_zero h)
@@ -172,8 +173,11 @@ theorem TauCeti.IsDerivedComplete.exists_comp_subtype_eq {C : Type*} [AddCommGro
   let x : L := ⟨fun n ↦ z n, fun n _ ↦ by
     rw [telescope_apply]
     exact K.sub_mem (z n).property (K.smul_mem a (z (n + 1)).property)⟩
-  have hx : (α.quotKerEquivOfSurjective hα).symm k = Submodule.Quotient.mk x :=
-    (LinearEquiv.symm_apply_eq _).mpr rfl
+  have hαx : α x = k := by
+    simp only [α, x, z, LinearMap.comp_apply, LinearMap.proj_apply, Submodule.subtype_apply,
+      ↓reduceIte]
+  have hx : (α.quotKerEquivOfSurjective hα).symm k = Submodule.Quotient.mk x := by
+    rw [← hαx, LinearMap.quotKerEquivOfSurjective_symm_apply]
   calc _ = (LinearMap.ker α).liftQ β hker ((α.quotKerEquivOfSurjective hα).symm k) := rfl
     _ = β x := by rw [hx, Submodule.liftQ_apply]
     _ = h k := hβ x z fun _ ↦ rfl
@@ -198,7 +202,7 @@ theorem IsSMulRegular.exists_comp_adicCompletionOf_eq (hM : IsSMulRegular M a)
     ((LinearMap.ker ι).liftQ h hker ∘ₗ ι.quotKerEquivRange.symm.toLinearMap)
   refine ⟨g, LinearMap.ext fun m ↦ (LinearMap.congr_fun hg ⟨ι m, m, rfl⟩).trans ?_⟩
   have hm : ι.quotKerEquivRange.symm ⟨ι m, m, rfl⟩ = Submodule.Quotient.mk m :=
-    (LinearEquiv.symm_apply_eq _).mpr rfl
+    ι.quotKerEquivRange_symm_apply_image m _
   rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hm, Submodule.liftQ_apply]
 
 namespace RingTheory.Sequence.IsWeaklyRegular
@@ -227,17 +231,20 @@ theorem exists_comp_adicCompletionOf_eq (hM : IsWeaklyRegular M [a, b])
     _ = h m := LinearMap.congr_fun hg₁ m
 
 /-- **The `(a, b)`-adic completion of a ring, for a weakly regular pair `(a, b)`, is initial among
-derived `(a, b)`-complete algebras.** These algebras need not be Hausdorff. -/
-theorem nonempty_unique_algHom_adicCompletion {B : Type*} [CommRing B] [Algebra R B]
+derived `(a, b)`-complete algebras.** These algebras need not be Hausdorff. The extension is the
+`default` element, and its value on `algebraMap R _ r` is given by `AlgHom.commutes`. -/
+@[instance_reducible]
+noncomputable def uniqueAlgHomAdicCompletion {B : Type*} [CommRing B] [Algebra R B]
     (h : IsWeaklyRegular R [a, b]) (hB : IsDerivedComplete (Ideal.span {a, b}) B) :
-    Nonempty (Unique (AdicCompletion (Ideal.span {a, b}) R →ₐ[R] B)) := by
+    Unique (AdicCompletion (Ideal.span {a, b}) R →ₐ[R] B) := by
   set I := Ideal.span {a, b}
   have hI : I.FG := Submodule.fg_span (by simp)
   have hext {g g' : AdicCompletion I R →ₗ[R] B}
       (hg : ∀ r : R, g (algebraMap R _ r) = g' (algebraMap R _ r)) : g = g' :=
     AdicCompletion.semilinearMap_ext_of_isDerivedComplete hI (by rwa [Ideal.map_id]) hg
-  obtain ⟨g, hg⟩ := h.exists_comp_adicCompletionOf_eq hB (Algebra.linearMap R B)
-  replace hg (r : R) : g (algebraMap R _ r) = algebraMap R B r := LinearMap.congr_fun hg r
+  have hex := h.exists_comp_adicCompletionOf_eq hB (Algebra.linearMap R B)
+  let g := hex.choose
+  have hg (r : R) : g (algebraMap R _ r) = algebraMap R B r := LinearMap.congr_fun hex.choose_spec r
   -- Both sides of `g (x y) = g x g y` are linear in `x` and in `y`.
   have hmul (r : R) (x : AdicCompletion I R) :
       g (algebraMap R _ r * x) = g (algebraMap R _ r) * g x := by
@@ -246,8 +253,8 @@ theorem nonempty_unique_algHom_adicCompletion {B : Type*} [CommRing B] [Algebra 
     LinearMap.congr_fun (hext (g := g ∘ₗ LinearMap.mulRight R y)
       (g' := LinearMap.mulRight R (g y) ∘ₗ g) fun r ↦ hmul r y) x
   have hone : g 1 = 1 := by simpa only [map_one] using hg 1
-  refine ⟨⟨⟨.ofLinearMap g hone hmul'⟩, fun f ↦ AlgHom.toLinearMap_injective (hext fun r ↦ ?_)⟩⟩
-  exact (f.commutes r).trans (hg r).symm
+  exact { default := .ofLinearMap g hone hmul'
+          uniq f := AlgHom.toLinearMap_injective (hext fun r ↦ (f.commutes r).trans (hg r).symm) }
 
 end RingTheory.Sequence.IsWeaklyRegular
 
