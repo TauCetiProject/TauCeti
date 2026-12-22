@@ -229,6 +229,12 @@ theorem lukasiewiczPath_length (w : List ℕ) :
     push_cast [sum_cons]
     omega
 
+/-- The path of a word ends at `-r` exactly when its letters add up to its length minus `r`. -/
+theorem lukasiewiczPath_length_eq_neg_iff {w : List ℕ} {r : ℕ} :
+    w.lukasiewiczPath w.length = -r ↔ w.sum + r = w.length := by
+  rw [lukasiewiczPath_length]
+  omega
+
 /-- After time `w.length` the path stays at its final value. -/
 theorem lukasiewiczPath_of_length_le {w : List ℕ} {j : ℕ} (hj : w.length ≤ j) :
     w.lukasiewiczPath j = w.lukasiewiczPath w.length := by
