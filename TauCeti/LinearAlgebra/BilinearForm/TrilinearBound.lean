@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.BilinearMap
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Real
 
 /-!
@@ -121,6 +122,8 @@ private theorem exists_coordinates {c : ℝ} (hc : -1 < c) (hc' : c < 1) :
 
 /-! ### The trilinear form -/
 
+section AddCommGroup
+
 variable {E : Type*} [AddCommGroup E] [Module ℝ E]
   {Q : LinearMap.BilinForm ℝ E} {T : E →ₗ[ℝ] E →ₗ[ℝ] E →ₗ[ℝ] ℝ} {M : ℝ}
 
@@ -137,7 +140,9 @@ private theorem apply_smul_add_smul (hl : ∀ u v w, T u v w = T v u w)
 /-- Polarization: `T a b c` is determined by the values `T a z z`. -/
 private theorem four_mul_apply (hr : ∀ u v w, T u v w = T u w v) (a b c : E) :
     4 * T a b c = T a (b + c) (b + c) - T a (b - c) (b - c) := by
-  simp only [map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply, hr a c b]
+  have hs : LinearMap.BilinForm.IsSymm (T a) := ⟨hr a⟩
+  rw [sub_eq_add_neg b, hs.apply_add_self, hs.apply_add_self]
+  simp only [map_neg, LinearMap.neg_apply]
   ring
 
 /-- The core of the argument: for `Q`-unit vectors `d` and `h` with `|Q d h| < 1`, the value
@@ -181,8 +186,8 @@ private theorem apply_eq_zero_of_apply_self_eq_zero (hQ : Q.IsPosSemidef)
   refine LinearMap.BilinForm.ext_of_isSymm ⟨hr d⟩ LinearMap.BilinForm.isSymm_zero fun h ↦ ?_
   have sym : ∀ u v, Q u v = Q v u := hQ.isSymm.eq
   have hQh (t : ℝ) : Q (h + t • d) (h + t • d) = Q h h + 2 * t * Q d h := by
-    simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
-      sym h d, hd]
+    rw [hQ.isSymm.apply_add_self]
+    simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, sym h d, hd]
     ring
   have hz : Q d h = 0 := by
     have hker := (Q.apply_apply_same_eq_zero_iff hQ.isNonneg.nonneg
@@ -210,13 +215,13 @@ private theorem abs_apply_le_of_apply_self_eq_one (hQ : Q.IsPosSemidef)
     (hl : ∀ u v w, T u v w = T v u w) (hr : ∀ u v w, T u v w = T u w v)
     (diag : ∀ u, |T u u u| ≤ M * √(Q u u) ^ 3) {d h : E} (hd : Q d d = 1) (hh : Q h h = 1) :
     |T d h h| ≤ M := by
-  have sym : ∀ u v, Q u v = Q v u := hQ.isSymm.eq
   have hdiag : ∀ u, Q u u = 1 → |T u u u| ≤ M := fun u hu ↦ by simpa [hu] using diag u
   have hadd : Q (d + h) (d + h) = 2 + 2 * Q d h := by
-    simp only [map_add, LinearMap.add_apply, hd, hh, sym h d]
+    rw [hQ.isSymm.apply_add_self, hd, hh]
     ring
   have hsub : Q (d - h) (d - h) = 2 - 2 * Q d h := by
-    simp only [map_sub, LinearMap.sub_apply, hd, hh, sym h d]
+    rw [sub_eq_add_neg, hQ.isSymm.apply_add_self]
+    simp only [map_neg, LinearMap.neg_apply, neg_neg, hd, hh]
     ring
   have hsum := hQ.isNonneg.nonneg (d + h)
   have hdif := hQ.isNonneg.nonneg (d - h)
@@ -281,7 +286,8 @@ private theorem abs_apply_le_of_isPosSemidef (hQ : Q.IsPosSemidef)
   · simp [hr d u v, hl d v u, hz v d u hv.symm, ← hv]
   have bound (b c : E) (hb : Q b b = 1) (hc : Q c c = 1) : |T d b c| ≤ M * √(Q d d) := by
     have hp : Q (b + c) (b + c) + Q (b - c) (b - c) = 4 := by
-      simp only [map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply, hb, hc]
+      rw [sub_eq_add_neg, hQ.isSymm.apply_add_self, hQ.isSymm.apply_add_self]
+      simp only [map_neg, LinearMap.neg_apply, neg_neg, hb, hc]
       ring
     have hi := (abs_sub _ _).trans (add_le_add (abs_apply_self_le hQ hl hr diag d (b + c))
       (abs_apply_self_le hQ hl hr diag d (b - c)))
@@ -328,18 +334,21 @@ private theorem apply_eq_zero_of_apply_self_lt_zero
   rw [hC a, hC a] at this
   linarith
 
+end AddCommGroup
+
 /-- **A diagonal bound on a symmetric trilinear form.** Let `T` be a trilinear form on a real
 vector space, symmetric in its three arguments, and `Q` a bilinear form with
 `|T u u u| ≤ M * √(Q u u) ^ 3` for every `u`. Then the bound holds for independent arguments with
 the same constant: `|T d u v| ≤ M * √(Q d d) * √(Q u u) * √(Q v v)`. Here `√x = 0` for
 `x ≤ 0`. -/
-theorem abs_trilinear_apply_le_mul_sqrt_mul_sqrt_mul_sqrt
+theorem abs_trilinear_apply_le_mul_sqrt_mul_sqrt_mul_sqrt {E : Type*} [AddCommMonoid E]
+    [Module ℝ E] {Q : LinearMap.BilinForm ℝ E} {T : E →ₗ[ℝ] E →ₗ[ℝ] E →ₗ[ℝ] ℝ} {M : ℝ}
     (hl : ∀ u v w, T u v w = T v u w) (hr : ∀ u v w, T u v w = T u w v)
     (diag : ∀ u, |T u u u| ≤ M * √(Q u u) ^ 3) (d u v : E) :
     |T d u v| ≤ M * √(Q d d) * √(Q u u) * √(Q v v) := by
+  let : AddCommGroup E := Module.addCommMonoidToAddCommGroup ℝ
   by_cases hnn : ∀ x, 0 ≤ Q x x
   · -- only the diagonal of `Q` matters, so replace `Q` by its symmetrization
-    let _ : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
     set Q' : LinearMap.BilinForm ℝ E := QuadraticMap.associatedHom ℝ Q.toQuadraticMap
     have hQ' (x : E) : Q' x x = Q x x := by
       simpa using QuadraticMap.associated_eq_self_apply ℝ Q.toQuadraticMap x

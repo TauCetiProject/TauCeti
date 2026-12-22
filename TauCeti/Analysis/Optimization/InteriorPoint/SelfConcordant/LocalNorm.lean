@@ -79,6 +79,7 @@ theorem localNorm_smul (f : E → ℝ) (x : E) (c : ℝ) (h : E) :
   QuadraticMap.sqrt_map_smul (fderiv ℝ (fderiv ℝ f) x).toBilinForm.toQuadraticMap c h
 
 /-- The square of the local norm is the second derivative, where the latter is nonnegative. -/
+@[simp]
 theorem sq_localNorm_of_nonneg {f : E → ℝ} {x h : E} (hnn : 0 ≤ fderiv ℝ (fderiv ℝ f) x h h) :
     localNorm f x h ^ 2 = fderiv ℝ (fderiv ℝ f) x h h :=
   Real.sq_sqrt hnn
