@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.Cyclotomic.Tower
 public import TauCeti.FieldTheory.Galois.ZpExtension
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Quotient
 import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Range
-import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
 import TauCeti.FieldTheory.Galois.Quotient
 import TauCeti.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.QuotientKerEquiv
@@ -290,9 +289,8 @@ theorem nonempty_zpExtension_cyclotomicZpExtension [NumberField K] :
   refine ne_bot_of_le_ne_bot (unitsPrincipal_ne_bot p (max m (padicUnitsDepth p))) ?_
   intro x hx
   obtain ⟨σ, rfl⟩ := hm (unitsPrincipal_antitone p (le_max_left _ _) hx)
-  have h := σ.cyclotomicTeichmullerCharacter_eq_one_iff.mpr
-    (unitsPrincipal_antitone p (le_max_right _ _) hx)
-  exact ⟨σ, by rw [σ.cyclotomicPrincipalCharacter_apply, h, div_one]⟩
+  exact ⟨σ, σ.cyclotomicPrincipalCharacter_eq_cyclotomicTowerCharacter_iff.mpr
+    (unitsPrincipal_antitone p (le_max_right _ _) hx)⟩
 
 variable {p K L}
 
@@ -336,15 +334,21 @@ theorem cyclotomicZpExtension_unique
     ← map_eq_one_iff f hf]
   simp [f, r, restrictNormalHom_inclusion]
 
+/-- An automorphism of `M` fixes an intermediate field `F` of a normal subextension `E` exactly
+when its restriction to `E` does. -/
+private theorem fixingSubgroup_lift_eq_comap_restrictNormalHom {M : Type*} [Field M]
+    [Algebra K M] {E : IntermediateField K M} [Normal K E] (F : IntermediateField K E) :
+    (lift F).fixingSubgroup = F.fixingSubgroup.comap (AlgEquiv.restrictNormalHom (K₁ := M) E) := by
+  -- `lift` maps along the inclusion; `map_fixingSubgroup` names it via the scalar tower.
+  have hval : E.val = IsScalarTower.toAlgHom K E M := (rfl)
+  rw [lift, hval, IntermediateField.map_fixingSubgroup]
+
 /-- In a common overfield, an automorphism fixes the cyclotomic ℤₚ-extension precisely
 when its cyclotomic character has finite order. -/
 theorem mem_fixingSubgroup_lift_cyclotomicZpExtension_iff {σ : Gal(L/K)} :
     σ ∈ (lift (cyclotomicZpExtension p K L)).fixingSubgroup ↔
       IsOfFinOrder (cyclotomicCharacter L p σ.toRingEquiv) := by
-  -- `lift` uses the inclusion; `map_fixingSubgroup` names it via the scalar tower.
-  have hval : (cyclotomicTower p K L).val = IsScalarTower.toAlgHom K (cyclotomicTower p K L) L :=
-    (rfl)
-  rw [lift, hval, IntermediateField.map_fixingSubgroup L, Subgroup.mem_comap,
+  rw [fixingSubgroup_lift_eq_comap_restrictNormalHom, Subgroup.mem_comap,
     fixingSubgroup_cyclotomicZpExtension, cyclotomicTorsionSubgroup_def, Subgroup.mem_comap,
     CommGroup.mem_torsion, cyclotomicTowerCharacter_restrictNormalHom]
 
@@ -572,9 +576,7 @@ theorem ZpExtension.fixingSubgroup_lift_layer_eq_comap_cyclotomicPrincipalCharac
   have := hasEnoughRootsOfUnity_of_range_cyclotomicPrincipalCharacter_ne_bot p K L
     (hf ▸ unitsPrincipal_ne_bot p f)
   have hdepth := padicUnitsDepth_le_of_range_cyclotomicPrincipalCharacter_eq hf
-  have hval : (cyclotomicZpExtension p K L).val =
-      IsScalarTower.toAlgHom K (cyclotomicZpExtension p K L) (cyclotomicTower p K L) := (rfl)
-  rw [lift, hval, IntermediateField.map_fixingSubgroup, E.fixingSubgroup_layer]
+  rw [fixingSubgroup_lift_eq_comap_restrictNormalHom, E.fixingSubgroup_layer]
   ext σ
   rw [Subgroup.mem_comap, Subgroup.mem_comap]
   -- Through `cyclotomicZpExtensionEquivRange`, the `pⁿ`-th powers of `Gal(K_∞/K)` correspond to
@@ -666,20 +668,15 @@ theorem ZpExtension.lift_lift_layer_eq_inf_adjoin_pow_eq_one
 
 /-! ### The cyclotomic `ℤ_p`-extension of `ℚ` -/
 
-/-- The cyclotomic character of `ℚ(μ_{p^∞}) / ℚ` is surjective onto `ℤ_pˣ`. -/
-theorem range_cyclotomicTowerCharacter_rat [CharZero L] :
-    (cyclotomicTowerCharacter p ℚ L).range = ⊤ := by
-  rw [range_cyclotomicTowerCharacter, MonoidHom.range_eq_top]
-  exact surjective_localCyclotomicCharacter_rat p
-
 /-- Over `ℚ` the principal character has image `1 + qℤ_p`, where `q = p` for odd `p` and
 `q = 4` for `p = 2`. -/
+@[simp]
 theorem range_cyclotomicPrincipalCharacter_rat [CharZero L] :
     (cyclotomicPrincipalCharacter p ℚ L).range = unitsPrincipal p (padicUnitsDepth p) := by
   refine le_antisymm ?_ ?_
   · rintro _ ⟨σ, rfl⟩
     exact σ.cyclotomicPrincipalCharacter_mem_unitsPrincipal
-  · simpa [range_cyclotomicTowerCharacter_rat] using
+  · simpa using
       range_cyclotomicTowerCharacter_inf_le_range_cyclotomicPrincipalCharacter (p := p) (K := ℚ)
         (L := L)
 

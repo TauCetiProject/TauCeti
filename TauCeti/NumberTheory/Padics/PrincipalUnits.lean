@@ -534,6 +534,7 @@ theorem map_powMonoidHom_unitsPrincipal {f : ℕ} (hf : 0 < f) (hf₂ : p = 2 �
 
 /-- `(U^(f))^(pⁿ) = U^(f+n)`: the `pⁿ`-th powers of the principal units of level `f` are exactly
 the principal units of level `f + n`, for `f ≥ 1`, and `f ≥ 2` when `p = 2`. -/
+@[simp]
 theorem map_powMonoidHom_pow_unitsPrincipal {f : ℕ} (hf : 0 < f) (hf₂ : p = 2 → 2 ≤ f) (n : ℕ) :
     (unitsPrincipal p f).map (powMonoidHom (p ^ n)) = unitsPrincipal p (f + n) := by
   induction n with
