@@ -30,14 +30,13 @@ along `Subgroup.semidirectGraphHomeomorph` yields:
 Additive counterparts (`isAddRightInvariant_*`, `isAddLeftInvariant_*`, `isAddHaarMeasure_*`) are
 provided via `@[to_additive]`.
 
-Inversion of the semidirect graph, in the coordinates `(u, h) ↦ ι h * u` given by
-`(u, h) ↦ (φ h u⁻¹, h⁻¹)` with `φ = U.semidirectGraphAction ι hU`, preserves `ν.prod μ` when `ν` on
-`U` is invariant under inversion and under every `φ h`, and `μ` on `H` is invariant under inversion
-(`Subgroup.measurePreserving_semidirectGraphAction_inv_prod`). The same holds in the coordinates
-`(u, h) ↦ u * ι h`, where inversion is `(u, h) ↦ (φ h⁻¹ u⁻¹, h⁻¹)`
-(`Subgroup.measurePreserving_semidirectGraphAction_inv_inv_prod`). These need no topology, and
-both are cases of `MeasureTheory.Measure.measurePreserving_prod_apply_inv_inv`, for any jointly
-measurable family of maps `φ h` preserving `ν`.
+For s-finite `ν` on `U` and `μ` on `H` invariant under inversion, and a jointly measurable family
+of maps `φ h : U → U` preserving `ν`, the map `(u, h) ↦ (φ h u⁻¹, h⁻¹)` preserves `ν.prod μ`
+(`MeasureTheory.Measure.measurePreserving_prod_apply_inv_inv`). With
+`φ = U.semidirectGraphAction ι hU`, this map is the inversion of the semidirect graph in the
+coordinates `(u, h) ↦ ι h * u`. In the coordinates `(u, h) ↦ u * ι h`, inversion is
+`(u, h) ↦ (φ h⁻¹ u⁻¹, h⁻¹)`, which preserves `ν.prod μ` under the same hypotheses
+(`Subgroup.measurePreserving_semidirectGraphAction_inv_inv_prod`). These need no topology.
 
 ## Provenance
 
@@ -234,19 +233,9 @@ variable {G H : Type*} [Group G] [Group H] [MeasurableSpace H] [MeasurableInv H]
 /-- **Inversion in a semidirect graph preserves product measures.** Let `φ` be the action of `H` on
 `U` by conjugation through `ι`, measurable as a function of both arguments. If `ν` on `U` is
 invariant under inversion and under every `φ h`, and `μ` on `H` is invariant under inversion, then
-`(u, h) ↦ (φ h u⁻¹, h⁻¹)`, the inversion of the semidirect graph in the coordinates
-`(u, h) ↦ ι h * u`, preserves `ν.prod μ`. -/
-theorem measurePreserving_semidirectGraphAction_inv_prod
-    (hmeas : Measurable fun p : H × U ↦ U.semidirectGraphAction ι hU p.1 p.2)
-    (hν : ∀ h, MeasurePreserving (U.semidirectGraphAction ι hU h) ν ν) :
-    MeasurePreserving (fun q : U × H ↦ (U.semidirectGraphAction ι hU q.2 q.1⁻¹, q.2⁻¹))
-      (ν.prod μ) (ν.prod μ) :=
-  Measure.measurePreserving_prod_apply_inv_inv hmeas hν
-
-/-- **Inversion in a semidirect graph preserves product measures**, in the coordinates
-`(u, h) ↦ u * ι h`. Under the hypotheses of
-`Subgroup.measurePreserving_semidirectGraphAction_inv_prod`, the map `(u, h) ↦ (φ h⁻¹ u⁻¹, h⁻¹)`,
-which sends `u * ι h` to its inverse, preserves `ν.prod μ`. -/
+`(u, h) ↦ (φ h⁻¹ u⁻¹, h⁻¹)`, the inversion of the semidirect graph in the coordinates
+`(u, h) ↦ u * ι h`, preserves `ν.prod μ`. In the coordinates `(u, h) ↦ ι h * u`, use
+`MeasureTheory.Measure.measurePreserving_prod_apply_inv_inv` with `φ` directly. -/
 theorem measurePreserving_semidirectGraphAction_inv_inv_prod
     (hmeas : Measurable fun p : H × U ↦ U.semidirectGraphAction ι hU p.1 p.2)
     (hν : ∀ h, MeasurePreserving (U.semidirectGraphAction ι hU h) ν ν) :
