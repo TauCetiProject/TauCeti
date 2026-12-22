@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Symmetrizer
 public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl
 public import TauCeti.QuantumGroups.RootOfUnity.QuantumDimension.TypeATwo
 

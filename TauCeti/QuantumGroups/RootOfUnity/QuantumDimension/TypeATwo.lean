@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.TypeA.RankTwo
-public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
 public import TauCeti.QuantumGroups.RootOfUnity.QuantumDimension
 
 import Mathlib.Tactic
@@ -30,8 +29,6 @@ It determines the Laurent polynomial `d_λ(v)`, but not directly its value at a 
   `A₂`.
 * `TauCeti.DynkinType.qWeylDimension_typeA_two_eq_iff`: `d_λ(v)` is the only Laurent polynomial
   satisfying it.
-* `TauCeti.DynkinType.isSymmetrizer_one_rationalRootSystem_A`: the constant family `1` is a
-  symmetrizer of the rational root system of type `Aₙ`.
 
 ## References
 
@@ -99,21 +96,5 @@ theorem qWeylDimension_typeA_two_eq_iff {a b : ℤ} {p : ℤ[T;T⁻¹]} :
   have h2 : laurentQuantumInteger 2 ≠ 0 := fun h ↦ by
     simpa using congrArg (laurentEval (1 : ℤˣ)) h
   rw [← qWeylDimension_typeA_two_mul, mul_left_inj' h2, eq_comm]
-
-/-- In the rational root system of type `Aₙ`, all roots have the same length, so the constant family
-`1` is a symmetrizer. -/
-theorem isSymmetrizer_one_rationalRootSystem_A (n : ℕ) (ht : (DynkinType.A n).Valid) :
-    ((DynkinType.A n).rationalRootSystem ht).IsSymmetrizer fun _ ↦ 1 where
-  pos _ := one_pos
-  mul_pairingIn i j := by
-    have h : ∀ i j, ((DynkinType.A n).simplyConnectedRootDatum ht).pairing i j =
-        ((DynkinType.A n).simplyConnectedRootDatum ht).pairing j i := by
-      dsimp only [DynkinType.rank, DynkinType.numRoots]
-      rw [simplyConnectedRootDatum_A]
-      exact pairing_typeASimplyConnectedRootDatum_comm
-    rw [pairingIn_rationalRootSystem, pairingIn_rationalRootSystem]
-    congr 1
-    apply FaithfulSMul.algebraMap_injective ℤ ℤ
-    rw [RootPairing.algebraMap_pairingIn, RootPairing.algebraMap_pairingIn, h]
 
 end TauCeti.DynkinType
