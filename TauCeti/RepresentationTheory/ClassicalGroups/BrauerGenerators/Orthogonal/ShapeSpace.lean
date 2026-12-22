@@ -395,7 +395,7 @@ private theorem repr_realIsotropicPower (d : ℕ) {a b : Fin n} (hab : a ≠ b) 
         tensorPowerBasis k n d (fun j => bif g j then b else a) :=
     fun g => (tensorPowerBasis_apply k n d _).symm
   simp only [realIsotropicPower, key, map_sum, map_smul, Module.Basis.repr_self,
-    Finset.sum_apply', Finsupp.smul_apply, Finsupp.single_apply]
+    sum_apply, smul_apply, Finsupp.single_apply]
   rw [Finset.sum_eq_single (fun _ => false) (fun g _ hg => ?_) (by simp)]
   · simp [isotropicCoeff, QuadraticAlgebra.re_one]
   · obtain ⟨j, hj⟩ : ∃ j, g j = true := by
@@ -403,7 +403,7 @@ private theorem repr_realIsotropicPower (d : ℕ) {a b : Fin n} (hab : a ≠ b) 
       exact hg (funext fun j => Bool.eq_false_iff.mpr fun hj => h ⟨j, hj⟩)
     have hne : (fun j => if g j = true then b else a) ≠ fun _ => a := fun h =>
       hab.symm (by simpa [hj] using congrFun h j)
-    simp [hne]
+    simp [Ne.symm hne]
 
 /-- **A one-row shape space is nonzero once `n ≥ 2`**: the real part `w` of `(e₀ + i e₁)^{⊗d}` is
 harmonic and symmetric, so the symmetrizer sends it to `d! • w`, and the coefficient of `e₀^{⊗d}`

@@ -8,7 +8,10 @@ module
 public import Mathlib.Data.Finsupp.Basic
 
 /-!
-# Filtering sums of functions supported on disjoint sets
+# Filtering finitely supported functions
+
+The support of the restriction of `f` to `p` consists of the points of the support of `f`
+satisfying `p` (`Finsupp.mem_support_filter`), the membership form of `Finsupp.support_filter`.
 
 Filtering by `(· ∈ s)` recovers the summand supported on `s` from a sum of functions supported on
 disjoint sets `s` and `t`, so addition is injective on such pairs. This holds over any
@@ -17,6 +20,7 @@ sets of variables are determined by the exponent of their product.
 
 ## Main results
 
+* `Finsupp.mem_support_filter`: membership in the support of a restriction.
 * `Finsupp.injOn_add_of_disjoint`: functions supported on disjoint sets `s` and `t` are
   determined by their sum, each being its restriction to its own set.
 -/
@@ -26,6 +30,12 @@ public section
 namespace Finsupp
 
 variable {α M : Type*}
+
+/-- A point lies in the support of the restriction of `f` to `p` when it lies in the support of
+`f` and satisfies `p`. -/
+theorem mem_support_filter [Zero M] {p : α → Prop} [DecidablePred p] {f : α →₀ M} {a : α} :
+    a ∈ (f.filter p).support ↔ a ∈ f.support ∧ p a := by
+  rw [support_filter, Finset.mem_filter]
 
 /-- **Sums of functions supported on disjoint sets.** If `s` and `t` are disjoint, a function
 supported on `s` and a function supported on `t` are determined by their sum: each is the

@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Field.ZMod
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Projectivization.Basic
+import Mathlib.Algebra.EuclideanDomain.Int
+import Mathlib.Data.Nat.Prime.Int
 import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.Tactic.LinearCombination
 
@@ -29,6 +33,10 @@ coordinate curves to simple closed curves.
 * `Matrix.GeneralLinearGroup.exists_dvd_mul_sub_row_zero`: conversely, over a Bézout ring a vector
   nonzero modulo an irreducible `p` is, up to a scalar, congruent modulo `p` to the first row of an
   invertible matrix.
+* `Matrix.GeneralLinearGroup.intCast_comp_row_ne_zero`: a row of `g ∈ GL₂(ℤ)` is nonzero modulo
+  every `p ≠ 1`.
+* `Matrix.GeneralLinearGroup.exists_mk_row_eq`: every point of `ℙ¹(𝔽_p)` is the reduction of the
+  first row of some `g ∈ GL₂(ℤ)`.
 -/
 
 public section
@@ -81,5 +89,43 @@ theorem exists_dvd_mul_sub_row_zero [IsBezout R] {p : R} (hp : Irreducible p) {z
     refine ⟨mk'' !![1, v * z₂; 0, 1] (by simp [det_fin_two]), v, ?_, ?_⟩
     · simpa using h₁'
     · simp
+
+open scoped LinearAlgebra.Projectivization in
+/-- The reduction modulo `p ≠ 1` of a row of `g ∈ GL₂(ℤ)` is nonzero, as the row is
+primitive. -/
+theorem intCast_comp_row_ne_zero {p : ℕ} [Nontrivial (ZMod p)] (g : GL (Fin 2) ℤ) (i : Fin 2) :
+    (Int.cast ∘ (g : Matrix (Fin 2) (Fin 2) ℤ) i : Fin 2 → ZMod p) ≠ 0 := by
+  intro h
+  have h0 := congr_fun h 0
+  have h1 := congr_fun h 1
+  simp only [Function.comp_apply, Pi.zero_apply, ZMod.intCast_zmod_eq_zero_iff_dvd] at h0 h1
+  have hp : p = 1 := by
+    simpa using Int.isUnit_iff_natAbs_eq.1 ((isCoprime_row g i).isUnit_of_dvd' h0 h1)
+  subst hp
+  exact not_subsingleton (ZMod 1) inferInstance
+
+open scoped LinearAlgebra.Projectivization in
+/-- Every point of `ℙ¹(𝔽_p)` is the reduction of the first row of some `g ∈ GL₂(ℤ)`. -/
+theorem exists_mk_row_eq {p : ℕ} [Fact p.Prime] (x : ℙ (ZMod p) (Fin 2 → ZMod p)) :
+    ∃ (g : GL (Fin 2) ℤ) (hg : (Int.cast ∘ (g : Matrix (Fin 2) (Fin 2) ℤ) 0 : Fin 2 → ZMod p) ≠ 0),
+      Projectivization.mk (ZMod p) _ hg = x := by
+  induction x using Projectivization.ind with | h u hu => ?_
+  obtain ⟨z, rfl⟩ : ∃ z : Fin 2 → ℤ, Int.cast ∘ z = u := ZMod.intCast_surjective.comp_left u
+  have hnot : ¬ ((p : ℤ) ∣ z 0 ∧ (p : ℤ) ∣ z 1) := by
+    rintro ⟨h0, h1⟩
+    refine hu (funext fun j ↦ ?_)
+    rw [Function.comp_apply, Pi.zero_apply, ZMod.intCast_zmod_eq_zero_iff_dvd]
+    fin_cases j
+    exacts [h0, h1]
+  obtain ⟨g, α, h0, h1⟩ := exists_dvd_mul_sub_row_zero
+    (Nat.prime_iff_prime_int.1 Fact.out).irreducible hnot
+  refine ⟨g, intCast_comp_row_ne_zero g 0, (Projectivization.mk_eq_mk_iff' _ _ _ _ hu).2
+    ⟨(α : ZMod p), funext fun j ↦ ?_⟩⟩
+  have hj : (p : ℤ) ∣ α * z j - (g : Matrix (Fin 2) (Fin 2) ℤ) 0 j := by
+    fin_cases j
+    exacts [h0, h1]
+  rw [← ZMod.intCast_eq_intCast_iff_dvd_sub] at hj
+  simp only [Pi.smul_apply, smul_eq_mul, Function.comp_apply]
+  rw [hj, Int.cast_mul]
 
 end Matrix.GeneralLinearGroup

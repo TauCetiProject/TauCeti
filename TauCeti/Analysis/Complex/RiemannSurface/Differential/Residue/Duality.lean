@@ -196,7 +196,7 @@ theorem serreDualityPairing_divisorCechCohomologyMeromorphicMul {E : WeilDivisor
     (ξ : divisorCechCohomology D 1) (ω : differentialSections (-E) ⊤) :
     serreDualityPairing E (divisorCechCohomologyMeromorphicMul f hf 1 ξ) ω =
       serreDualityPairing D ξ (differentialSections.meromorphicMul f
-        (fun x ↦ by simpa only [Finsupp.neg_apply, neg_sub_neg] using hf x) ω) := by
+        (fun x ↦ by simpa only [neg_apply, neg_sub_neg] using hf x) ω) := by
   obtain ⟨μ, rfl⟩ := mittagLefflerConnecting_surjective D ξ
   rw [← mittagLefflerConnecting_meromorphicMul, serreDualityPairing_mittagLefflerConnecting,
     serreDualityPairing_mittagLefflerConnecting, PrincipalParts.residuePairing_meromorphicMul]
@@ -281,7 +281,7 @@ theorem exists_residuePairing_flip_eq_of_comp_mapOfLE {D' : WeilDivisor X} (h : 
     ∃ η, (PrincipalParts.residuePairing D).flip η = φ := by
   have hθ := fun x ↦ (differentialSections.isDifferentialSectionAt_toOneForm ω x).meromorphicAt
   have ho : ∀ x, ((-(-D) x : ℤ) : WithTop ℤ) ≤ (differentialSections.toOneForm (-D') ω).order x :=
-    fun x ↦ by simpa only [Finsupp.neg_apply, neg_neg] using le_order_of_comp_mapOfLE_eq h hφ x
+    fun x ↦ by simpa only [neg_apply, neg_neg] using le_order_of_comp_mapOfLE_eq h hφ x
   refine ⟨differentialSections.normalize (-D) _ hθ ho, LinearMap.ext fun μ ↦ ?_⟩
   obtain ⟨ν, rfl⟩ := PrincipalParts.mapOfLE_surjective h μ
   rw [LinearMap.flip_apply, ← LinearMap.comp_apply φ, hφ, LinearMap.flip_apply]
@@ -307,14 +307,14 @@ theorem exists_residuePairing_flip_eq_of_comp_meromorphicMul {D₁ : WeilDivisor
   have hle : D₁ - P ≤ D := fun x ↦ by
     have := hf x
     rw [hP, WithTop.coe_le_coe] at this
-    rw [Finsupp.sub_apply]
+    rw [sub_apply]
     omega
   have hinv : ∀ x, (((D₁ - P) x - D₁ x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x f⁻¹ :=
     fun x ↦ by
-      rw [(MeromorphicFunction.order x).map_inv, hP, Finsupp.sub_apply, sub_sub_cancel_left,
+      rw [(MeromorphicFunction.order x).map_inv, hP, sub_apply, sub_sub_cancel_left,
         WithTop.LinearOrderedAddCommGroup.coe_neg]
   refine exists_residuePairing_flip_eq_of_comp_mapOfLE hle (ω := differentialSections.meromorphicMul
-    f⁻¹ (fun x ↦ by simpa only [Finsupp.neg_apply, neg_sub_neg] using hinv x) ω)
+    f⁻¹ (fun x ↦ by simpa only [neg_apply, neg_sub_neg] using hinv x) ω)
     (LinearMap.ext fun ν ↦ ?_)
   rw [LinearMap.comp_apply, ← PrincipalParts.meromorphicMul_meromorphicMul_eq_mapOfLE hf hinv
     (mul_inv_cancel₀ hf₀), ← LinearMap.comp_apply φ, hφ, LinearMap.flip_apply,
@@ -357,7 +357,7 @@ theorem exists_residuePairing_flip_eq {φ : Module.Dual ℂ (PrincipalParts D)}
   set e' := differentialSheafSectionsEquiv (-(D - B)) ⊤
   have hB : ∀ s, ∀ x, (((D - B) x - D x : ℤ) : WithTop ℤ) ≤
       MeromorphicFunction.order x (divisorSections.toMeromorphic B (e s)) := fun s x ↦ by
-    simpa only [Finsupp.sub_apply, sub_sub_cancel_left] using
+    simpa only [sub_apply, sub_sub_cancel_left] using
       divisorSections.neg_le_order_toMeromorphic (e s) x
   -- Multiplying `φ` by `L(B)` and the residue pairing with `Ω_{-(D - B)}` map into the space of
   -- functionals killing principal parts relative to `D - B`, which is too small for both.

@@ -42,7 +42,7 @@ of `𝔾ₘ`, one has `P(λ) = G` and `U(λ) = α_p`, while the `k`-unipotent ra
   `R_u(P(λ))` is the inverse image of `R_u(Z(λ))` under the limit morphism.
 * `BialgHom.unipotentRadicalDefiningIdeal_quotient_parabolicDefiningHopfIdeal_eq_iff`: `U(λ)` is
   the `k`-unipotent radical of `P(λ)` exactly when that of `Z(λ)` is trivial.
-* `BialgHom.bijective_mkₐ_comp_val_coinvariants_unipotentRadicalDefiningIdeal`: if the
+* `BialgHom.isComplement_unipotentRadicalDefiningIdeal_leviDefiningHopfIdeal_map_parabolic`: if the
   `k`-unipotent radical of `Z(λ)` is trivial, then `Z(λ)` is a complement of the `k`-unipotent
   radical of `P(λ)`.
 
@@ -138,19 +138,17 @@ own unipotent radical is trivial.** Let `G` be a smooth affine group of finite t
 Hopf ideal of `Z(λ)` in `O(P(λ))` and `R_u(P(λ))` the `k`-unipotent radical, the composite
 `O(P(λ))^{R_u(P(λ))} → O(P(λ)) → O(P(λ)) ⧸ J` is bijective: restriction to `Z(λ)` identifies the
 functions on `P(λ)` invariant under `R_u(P(λ))` with the functions on `Z(λ)`. -/
-theorem bijective_mkₐ_comp_val_coinvariants_unipotentRadicalDefiningIdeal
+theorem isComplement_unipotentRadicalDefiningIdeal_leviDefiningHopfIdeal_map_parabolic
     [Algebra.Smooth k H] (l : H →ₐc[k] LaurentPolynomial k)
     (hZ : FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal
         (FiniteTypeCommHopfAlgCat.quotient H (leviDefiningHopfIdeal l)) =
       HopfIdeal.augmentation k (FiniteTypeCommHopfAlgCat.quotient H (leviDefiningHopfIdeal l))) :
-    Function.Bijective
-      ((Ideal.Quotient.mkₐ k ((leviDefiningHopfIdeal l).map
-          (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of k H)
-            (parabolicDefiningHopfIdeal l)).hom).toIdeal).comp
-        (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal
-          (FiniteTypeCommHopfAlgCat.quotient H
-            (parabolicDefiningHopfIdeal l))).coinvariants.val) := by
+    (FiniteTypeCommHopfAlgCat.unipotentRadicalDefiningIdeal
+        (FiniteTypeCommHopfAlgCat.quotient H (parabolicDefiningHopfIdeal l))).IsComplement
+      ((leviDefiningHopfIdeal l).map
+        (CommHopfAlgCat.mkQuotient (_root_.CommHopfAlgCat.of k H)
+          (parabolicDefiningHopfIdeal l)).hom) := by
   rw [(unipotentRadicalDefiningIdeal_quotient_parabolicDefiningHopfIdeal_eq_iff l).mpr hZ]
-  exact bijective_mkₐ_comp_val_coinvariants_unipotentDefiningHopfIdeal_map_parabolic l
+  exact isComplement_unipotentDefiningHopfIdeal_map_leviDefiningHopfIdeal_map_parabolic l
 
 end BialgHom

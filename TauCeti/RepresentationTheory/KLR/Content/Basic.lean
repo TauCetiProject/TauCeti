@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.KLR.Relabel.Basic
+public import TauCeti.RepresentationTheory.KLR.Sequence
 public import TauCeti.RingTheory.Idempotents.Combination
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.Data.Finsupp.Weight
+
+import TauCeti.Data.Finsupp.Weight
 
 /-!
 # Fixed-content summands of quiver Hecke algebras
@@ -61,6 +64,28 @@ theorem content_apply (i : Fin n → I) (c : I) : content i c = #{r | i r = c} :
   rw [content, Multiset.toFinsupp_apply, Multiset.count_map]
   simp [Finset.card, Finset.filter_val, eq_comm]
 
+namespace Seq
+
+variable {ν : I →₀ ℕ}
+
+/-- The underlying colour sequence has the prescribed content. -/
+@[simp]
+theorem content_coe (i : Seq ν) : content (i : Fin ν.degree → I) = ν := by
+  ext c
+  rw [content_apply, i.card_filter_apply_eq]
+
+/-- Construct a fixed-content sequence from its content equation. -/
+def ofContent (i : Fin ν.degree → I) (h : content i = ν) : Seq ν :=
+  ofCounts i fun c => by rw [← content_apply, h]
+
+/-- Constructing a sequence from its content preserves its underlying function. -/
+@[simp]
+theorem coe_ofContent (i : Fin ν.degree → I) (h : content i = ν) :
+    (ofContent i h : Fin ν.degree → I) = i :=
+  funext fun r => ofCounts_apply _ _ r
+
+end Seq
+
 /-- The constant sequence has content `nα_c`. -/
 @[simp]
 theorem content_const (c : I) : content (fun _ : Fin n => c) = Finsupp.single c n := by
@@ -70,20 +95,6 @@ theorem content_const (c : I) : content (fun _ : Fin n => c) = Finsupp.single c 
     simp [content_apply]
   · simp [content_apply, h, Ne.symm h]
 
-/-- A sequence has content `nα_c` exactly when all its entries are `c`, including when
-there are no strands. -/
-@[simp]
-theorem content_eq_single_iff (i : Fin n → I) (c : I) :
-    content i = Finsupp.single c n ↔ i = fun _ => c := by
-  constructor
-  · intro h
-    have hc := congrArg (fun ν : I →₀ ℕ => ν c) h
-    rw [content_apply, Finsupp.single_eq_same] at hc
-    funext r
-    exact Finset.card_filter_eq_iff.mp (by simpa using hc) r (Finset.mem_univ r)
-  · rintro rfl
-    exact content_const c
-
 /-- The colours occurring in a sequence form the support of its content. -/
 @[simp]
 theorem support_content (i : Fin n → I) : (content i).support = Finset.univ.image i := by
@@ -91,6 +102,39 @@ theorem support_content (i : Fin n → I) : (content i).support = Finset.univ.im
   rw [Finsupp.mem_support_iff, content_apply, ← Nat.pos_iff_ne_zero, Finset.card_pos,
     Finset.filter_nonempty_iff]
   simp
+
+/-- Summing a function of strand colours counts each colour with its content multiplicity. -/
+theorem sum_comp_eq_weight_of_content_eq {M : Type*} [AddCommMonoid M]
+    {β : I →₀ ℕ} {i : Fin n → I} (hi : content i = β) (f : I → M) :
+    ∑ r, f (i r) = Finsupp.weight f β := by
+  rw [← hi, content, Finsupp.weight_toFinsupp, Multiset.map_map,
+    Finset.sum_eq_multiset_sum]
+  rfl
+
+/-- A sequence whose content is a multiple of `α_c` has all its entries equal to `c`. -/
+theorem apply_eq_of_content_eq_single {i : Fin n → I} {c : I} {m : ℕ}
+    (h : content i = Finsupp.single c m) (r : Fin n) : i r = c := by
+  have hr : i r ∈ (content i).support := by simp
+  rw [h] at hr
+  exact Finset.mem_singleton.1 (Finsupp.support_single_subset hr)
+
+/-- A sequence has content `nα_c` exactly when all its entries are `c`, including when
+there are no strands. -/
+@[simp]
+theorem content_eq_single_iff (i : Fin n → I) (c : I) :
+    content i = Finsupp.single c n ↔ i = fun _ => c := by
+  refine ⟨fun h ↦ funext (apply_eq_of_content_eq_single h), ?_⟩
+  rintro rfl
+  exact content_const c
+
+/-- Every sequence of content `mα_c + pα_c` starts with one of content `mα_c`. -/
+theorem content_castAdd_eq_single (c : I) (m p : ℕ)
+    (j : Fin ((Finsupp.single c m).degree + (Finsupp.single c p).degree) → I)
+    (hj : content j = Finsupp.single c m + Finsupp.single c p) :
+    content (fun r : Fin (Finsupp.single c m).degree ↦ j (Fin.castAdd _ r)) =
+      Finsupp.single c m := by
+  rw [← Finsupp.single_add] at hj
+  simp only [apply_eq_of_content_eq_single hj, content_const, Finsupp.degree_single]
 
 /-- The content of a sequence of length `n` has height `n`. -/
 @[simp]
@@ -120,9 +164,48 @@ theorem exists_content_iff {ν : I →₀ ℕ} :
 theorem content_append {I : Type*} [DecidableEq I] {n m : ℕ}
     (i : Fin n → I) (j : Fin m → I) : content (Fin.append i j) = content i + content j := by
   ext c
-  simp only [content_apply, Finsupp.add_apply, Finset.card_eq_sum_ones, Finset.sum_filter]
+  simp only [content_apply, add_apply, Finset.card_eq_sum_ones, Finset.sum_filter]
   rw [Fin.sum_univ_add]
   simp
+
+/-- The content of a block of `p + q` consecutive positions is the sum of the contents of its
+first `p` and last `q` positions. -/
+theorem content_block_add {N : ℕ} (l : Fin N → I) (a p q : ℕ) (h : a + (p + q) ≤ N) :
+    content (fun r : Fin (p + q) ↦ l ⟨a + r, by omega⟩) =
+      content (fun r : Fin p ↦ l ⟨a + r, by omega⟩) +
+        content (fun r : Fin q ↦ l ⟨a + p + r, by omega⟩) := by
+  rw [← content_append]
+  congr 1
+  rw [← Fin.append_castAdd_natAdd (f := fun r : Fin (p + q) ↦ l ⟨a + r, by omega⟩)]
+  simp [Nat.add_assoc]
+
+/-- The block conditions behind the transitivity of restriction: a sequence has contents `β`, `ν`
+on its first two blocks and `β + ν`, `μ` on the first `n₁ + n₂` and last `n₃` positions exactly
+when it has contents `β`, `ν + μ`, provided every sequence of content `ν + μ` starts with one of
+content `ν`. -/
+theorem content_blocks_iff {n₁ n₂ n₃ : ℕ} (β ν μ : I →₀ ℕ)
+    (hνμ : ∀ j : Fin (n₂ + n₃) → I, content j = ν + μ →
+      content (fun r : Fin n₂ ↦ j (Fin.castAdd n₃ r)) = ν) (l : Fin (n₁ + n₂ + n₃) → I) :
+    ((content (fun r : Fin n₁ ↦ l ⟨r, by omega⟩) = β ∧
+        content (fun r : Fin n₂ ↦ l ⟨n₁ + r, by omega⟩) = ν) ∧
+      (content (fun r : Fin (n₁ + n₂) ↦ l ⟨r, by omega⟩) = β + ν ∧
+        content (fun r : Fin n₃ ↦ l ⟨n₁ + n₂ + r, by omega⟩) = μ)) ↔
+      content (fun r : Fin n₁ ↦ l ⟨r, by omega⟩) = β ∧
+        content (fun r : Fin (n₂ + n₃) ↦ l ⟨n₁ + r, by omega⟩) = ν + μ := by
+  have h12 := content_block_add l 0 n₁ n₂ (by omega)
+  have h23 := content_block_add l n₁ n₂ n₃ (by omega)
+  simp only [Nat.zero_add] at h12
+  rw [h12, h23]
+  constructor
+  · rintro ⟨⟨hβ, hν⟩, -, hμ⟩
+    exact ⟨hβ, by rw [hν, hμ]⟩
+  · rintro ⟨hβ, hνμ'⟩
+    have hν : content (fun r : Fin n₂ ↦ l ⟨n₁ + r, by omega⟩) = ν := by
+      have := hνμ _ (h23 ▸ hνμ')
+      simpa using this
+    refine ⟨⟨hβ, hν⟩, by rw [hβ, hν], ?_⟩
+    rw [hν] at hνμ'
+    exact add_left_cancel hνμ'
 
 /-- Permuting the positions of a sequence does not change its content. -/
 @[simp]
@@ -136,6 +219,47 @@ theorem content_comp (g : I → J) (i : Fin n → I) :
   apply Multiset.toFinsupp.symm.injective
   simp only [Multiset.toFinsupp_symm_apply, ← Finsupp.toMultiset_map, content,
     Multiset.toFinsupp_toMultiset, Multiset.map_map]
+
+namespace Seq
+
+/-- Fixed-content sequences are equivalently sequences in their finite support with the
+restricted multiplicities. Keep the original strand type to avoid casts in normal forms. -/
+def supportSeqEquiv (ν : I →₀ ℕ) :
+    Seq ν ≃ {i : Fin ν.degree → ν.support // content i = ν.subtypeDomain (· ∈ ν.support)} where
+  toFun i := ⟨fun r => ⟨i r, i.apply_mem_support r⟩, by
+    ext c
+    simpa only [content_apply, Finsupp.subtypeDomain_apply, Subtype.ext_iff] using
+      i.card_filter_apply_eq c.val⟩
+  invFun j := Seq.ofContent (Subtype.val ∘ j.val) (by
+    have h := content_comp (Subtype.val : ν.support → I) j.val
+    rw [j.property] at h
+    exact h.trans (ν.mapDomain_subtypeDomain_of_support_subset _ (fun _ h => h)))
+  left_inv i := by
+    apply Seq.ext
+    intro r
+    simp only [Seq.coe_ofContent, Function.comp_apply]
+  right_inv j := by
+    apply Subtype.ext
+    funext r
+    apply Subtype.ext
+    simp only [Seq.coe_ofContent, Function.comp_apply]
+
+/-- Restricting a sequence to its support preserves its colours at each strand. -/
+@[simp]
+theorem val_supportSeqEquiv_apply (ν : I →₀ ℕ) (i : Seq ν) :
+    ((supportSeqEquiv ν i).val : Fin ν.degree → ν.support) =
+      fun r => ⟨i r, i.apply_mem_support r⟩ := (rfl)
+
+/-- Returning a support-valued sequence to the original colour type preserves each colour. -/
+@[simp]
+theorem supportSeqEquiv_symm_apply (ν : I →₀ ℕ)
+    (j : {i : Fin ν.degree → ν.support // content i = ν.subtypeDomain (· ∈ ν.support)})
+    (r : Fin ν.degree) :
+    (supportSeqEquiv ν).symm j r = (j.val r : I) := by
+  simp only [supportSeqEquiv, Equiv.symm_mk, Equiv.coe_fn_mk, Seq.coe_ofContent,
+    Function.comp_apply]
+
+end Seq
 
 /-- Composing a colour sequence with an embedding of colours pushes its content forward. -/
 theorem content_comp_embedding (f : I ↪ J) (i : Fin n → I) :
@@ -234,6 +358,14 @@ theorem contentIdempotent_eq_zero_of_degree_ne {ν : I →₀ ℕ} (hν : ν.deg
   Finset.sum_eq_zero fun i hi ↦
     absurd ((degree_content i).symm.trans (congrArg _ (Finset.mem_filter.mp hi).2)) hν.symm
 
+/-- On zero strands the idempotent of the zero content is the unit: the empty sequence is the
+only sequence, and it has content zero. -/
+@[simp]
+theorem contentIdempotent_zero_zeroStrand : contentIdempotent (P := P) (n := 0) 0 = 1 := by
+  rw [contentIdempotent_def, ← sum_e (P := P) (n := 0)]
+  refine Finset.sum_congr (Finset.filter_true_of_mem fun i _ ↦ ?_) fun _ _ ↦ rfl
+  exact (Finsupp.degree_eq_zero_iff _).1 (degree_content i)
+
 /-- The content idempotents, over the contents of the sequences of length `n`, form a complete
 family of orthogonal idempotents. -/
 theorem completeOrthogonalIdempotents_contentIdempotent :
@@ -259,6 +391,34 @@ theorem isMulCentral_contentIdempotent (ν : I →₀ ℕ) :
     simp [contentIdempotent_def, diagonal_def, Finset.sum_filter, ite_smul]
   rw [h]
   exact isMulCentral_diagonal _ fun i σ => by simp only [content_comp_perm]
+
+/-- Projecting a compressed element retains precisely the sequences of the chosen content. -/
+theorem val_compress_contentIdempotent_mul_e (ν : I →₀ ℕ)
+    (x : QuiverHeckeAlgebra P n) (i : Fin n → I) :
+    ((isIdempotentElem_contentIdempotent ν).compressAlgHom k
+      (isMulCentral_contentIdempotent ν) x).val * e i =
+        if content i = ν then x * e i else 0 := by
+  rw [IsIdempotentElem.val_compressAlgHom,
+    (isMulCentral_contentIdempotent ν).comm x |>.eq, mul_assoc, contentIdempotent_mul_e]
+  split_ifs <;> simp
+
+/-- A corner element has zero projection at every sequence of a different content. -/
+theorem contentCorner_mul_e_eq_zero (ν : I →₀ ℕ)
+    (a : (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner)
+    (i : Fin n → I) (hi : content i ≠ ν) : a.val * e i = 0 := by
+  rw [← (isIdempotentElem_contentIdempotent ν).corner_val_mul a, mul_assoc,
+    contentIdempotent_mul_e, ite_eq_right hi, mul_zero]
+
+/-- Elements of the fixed-content corner are determined by their sequence projections. -/
+theorem contentCorner_ext {ν : I →₀ ℕ}
+    {a b : (isIdempotentElem_contentIdempotent (P := P) (n := ν.degree) ν).Corner}
+    (h : ∀ i : Seq ν, a.val * e i = b.val * e i) : a = b := by
+  apply Subtype.ext
+  apply eq_of_forall_mul_e_eq
+  intro i
+  by_cases hi : content i = ν
+  · simpa only [Seq.coe_ofContent] using h (Seq.ofContent i hi)
+  · rw [contentCorner_mul_e_eq_zero ν a i hi, contentCorner_mul_e_eq_zero ν b i hi]
 
 /-- The content idempotents are central. -/
 theorem contentIdempotent_mem_center (ν : I →₀ ℕ) :

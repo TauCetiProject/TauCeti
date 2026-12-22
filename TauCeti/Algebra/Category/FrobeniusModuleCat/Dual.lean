@@ -193,6 +193,16 @@ instance isIso_linearization_dualFrobenius :
 @[expose] noncomputable def dual : FrobeniusModuleCat σ :=
   ofFrobenius (ModuleCat.of S (Module.Dual S M.carrier)) M.dualFrobenius
 
+instance instModuleFiniteDual (M : FrobeniusModuleCat σ)
+    [Module.Finite S M.carrier] [Module.Projective S M.carrier] :
+    Module.Finite S M.dual.carrier :=
+  inferInstanceAs (Module.Finite S (Module.Dual S M.carrier))
+
+instance instModuleProjectiveDual (M : FrobeniusModuleCat σ)
+    [Module.Finite S M.carrier] [Module.Projective S M.carrier] :
+    Module.Projective S M.dual.carrier :=
+  inferInstanceAs (Module.Projective S (Module.Dual S M.carrier))
+
 /-- The underlying module of the dual is the module of linear forms. -/
 @[simp] theorem dual_carrier : M.dual.carrier = ModuleCat.of S (Module.Dual S M.carrier) := (rfl)
 

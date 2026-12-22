@@ -277,9 +277,7 @@ theorem kostantRootSubgroupToGenerated_mul_of_lie_eq_three_nsmul
     (hik : c • ⁅e i, e k⁆ = (2 * d) • e l)
     (hil : d • ⁅e i, e l⁆ = (3 * a) • e m)
     (hlk : (d * c) • ⁅e l, e k⁆ = (3 * b') • e o)
-    (him : ⁅e i, e m⁆ = 0) (hio : ⁅e i, e o⁆ = 0) (hjk : ⁅e j, e k⁆ = 0)
-    (hlm : ⁅e l, e m⁆ = 0) (hko : ⁅e k, e o⁆ = 0) (hlo : ⁅e l, e o⁆ = 0)
-    (hmo : ⁅e m, e o⁆ = 0)
+    (him : ⁅e i, e m⁆ = 0) (hjk : ⁅e j, e k⁆ = 0)
     (f g p q r s : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶
       (AdditiveGroup.groupScheme ℤ).X)
     (hp : Multiplicative.toAdd (AdditiveGroup.schemePointsMulEquiv A p) =
@@ -308,7 +306,7 @@ theorem kostantRootSubgroupToGenerated_mul_of_lie_eq_three_nsmul
   apply (GeneralLinear.schemePointsMulEquiv n A).injective
   simpa only [map_mul] using
     schemePointsMulEquiv_kostantRootSubgroup_mul_of_lie_eq_three_nsmul
-      e h ρ M hM b A hij hik hil hlk him hio hjk hlm hko hlo hmo
+      e h ρ M hM b A hij hik hil hlk him hjk
         (hnil i) (hnil j) (hnil k) (hnil l) (hnil m) (hnil o)
         f g p q r s hp hq hr hs
 
@@ -320,9 +318,7 @@ theorem kostantRootSubgroupToGenerated_mul_of_lie_eq_three_nsmul'
     (hik : c • ⁅e i, e k⁆ = (2 * d) • e l)
     (hil : d • ⁅e i, e l⁆ = (3 * a) • e m)
     (hlk : (d * c) • ⁅e l, e k⁆ = (3 * b') • e o)
-    (him : ⁅e i, e m⁆ = 0) (hio : ⁅e i, e o⁆ = 0) (hjk : ⁅e j, e k⁆ = 0)
-    (hlm : ⁅e l, e m⁆ = 0) (hko : ⁅e k, e o⁆ = 0) (hlo : ⁅e l, e o⁆ = 0)
-    (hmo : ⁅e m, e o⁆ = 0)
+    (him : ⁅e i, e m⁆ = 0) (hjk : ⁅e j, e k⁆ = 0)
     (f g : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶
       (AdditiveGroup.groupScheme ℤ).X) :
     (f ≫ (kostantRootSubgroupToGenerated e h ρ M hM hnil b i).hom.hom) *
@@ -350,7 +346,7 @@ theorem kostantRootSubgroupToGenerated_mul_of_lie_eq_three_nsmul'
           (kostantRootSubgroupToGenerated e h ρ M hM hnil b o).hom.hom) *
         (f ≫ (kostantRootSubgroupToGenerated e h ρ M hM hnil b i).hom.hom) :=
   kostantRootSubgroupToGenerated_mul_of_lie_eq_three_nsmul
-    e h ρ M hM b hnil A hij hik hil hlk him hio hjk hlm hko hlo hmo
+    e h ρ M hM b hnil A hij hik hil hlk him hjk
       f g _ _ _ _
       (congrArg Multiplicative.toAdd
         ((AdditiveGroup.schemePointsMulEquiv A).apply_symm_apply _))
@@ -370,7 +366,6 @@ theorem kostantRootSubgroupToGenerated_mul_of_g2_short_pair
     (hik : c • ⁅e i, e k⁆ = (3 * d) • e l)
     (hkj : c • ⁅e k, e j⁆ = (3 * a) • e m)
     (hil : ⁅e i, e l⁆ = 0) (him : ⁅e i, e m⁆ = 0) (hjm : ⁅e j, e m⁆ = 0)
-    (hkl : ⁅e k, e l⁆ = 0) (hkm : ⁅e k, e m⁆ = 0) (hlm : ⁅e l, e m⁆ = 0)
     (f g p q r : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶
       (AdditiveGroup.groupScheme ℤ).X)
     (hp : Multiplicative.toAdd (AdditiveGroup.schemePointsMulEquiv A p) =
@@ -395,7 +390,7 @@ theorem kostantRootSubgroupToGenerated_mul_of_g2_short_pair
   apply (GeneralLinear.schemePointsMulEquiv n A).injective
   simpa only [map_mul] using
     schemePointsMulEquiv_kostantRootSubgroup_mul_of_g2_short_pair
-      e h ρ M hM b A hij hik hkj hil him hjm hkl hkm hlm
+      e h ρ M hM b A hij hik hkj hil him hjm
         (hnil i) (hnil j) (hnil k) (hnil l) (hnil m) f g p q r hp hq hr
 
 /-- The G₂ short-pair product relation inside the generated group scheme, with the three output
@@ -406,7 +401,6 @@ theorem kostantRootSubgroupToGenerated_mul_of_g2_short_pair'
     (hik : c • ⁅e i, e k⁆ = (3 * d) • e l)
     (hkj : c • ⁅e k, e j⁆ = (3 * a) • e m)
     (hil : ⁅e i, e l⁆ = 0) (him : ⁅e i, e m⁆ = 0) (hjm : ⁅e j, e m⁆ = 0)
-    (hkl : ⁅e k, e l⁆ = 0) (hkm : ⁅e k, e m⁆ = 0) (hlm : ⁅e l, e m⁆ = 0)
     (f g : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of ℤ)) ⟶
       (AdditiveGroup.groupScheme ℤ).X) :
     (f ≫ (kostantRootSubgroupToGenerated e h ρ M hM hnil b i).hom.hom) *
@@ -429,7 +423,7 @@ theorem kostantRootSubgroupToGenerated_mul_of_g2_short_pair'
           (kostantRootSubgroupToGenerated e h ρ M hM hnil b m).hom.hom) *
         (f ≫ (kostantRootSubgroupToGenerated e h ρ M hM hnil b i).hom.hom) :=
   kostantRootSubgroupToGenerated_mul_of_g2_short_pair
-    e h ρ M hM b hnil A hij hik hkj hil him hjm hkl hkm hlm f g _ _ _
+    e h ρ M hM b hnil A hij hik hkj hil him hjm f g _ _ _
       (congrArg Multiplicative.toAdd
         ((AdditiveGroup.schemePointsMulEquiv A).apply_symm_apply _))
       (congrArg Multiplicative.toAdd

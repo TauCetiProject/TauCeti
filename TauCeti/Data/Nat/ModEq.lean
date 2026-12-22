@@ -31,6 +31,8 @@ of its residues `h % p` has fewer than `p` elements.
   `p * m + a - b` if and only if `a = b`.
 * `Nat.mul_add_eq_mul_add_iff_of_lt`, `Nat.mul_add_le_mul_add_iff_of_lt`: uniqueness and
   lexicographic order for `n * q + r` with `r < n`.
+* `Nat.mul_add_mul_eq_mul_add_mul_iff_of_coprime`: for `d` prime to `n` and `k, l < n`,
+  `n * a + k * d = n * b + l * d` if and only if `a = b` and `k = l`.
 * `Nat.dvd_sub_one_mul_add_iff_eq`: for residues `a, b < p`, `p ∣ (p - 1) * a + b` if and only if
   `b = a`.
 * `Nat.modEq_div_two_sub_one_iff`: for even `q ≠ 0`, `d ≡ q / 2 - 1 (mod q)` if and only if
@@ -91,6 +93,17 @@ theorem mul_add_eq_mul_add_iff_of_lt {n q₁ r₁ q₂ r₂ : ℕ}
     n * q₁ + r₁ = n * q₂ + r₂ ↔ q₁ = q₂ ∧ r₁ = r₂ := by
   rw [le_antisymm_iff, mul_add_le_mul_add_iff_of_lt hr₁ hr₂, mul_add_le_mul_add_iff_of_lt hr₂ hr₁]
   omega
+
+/-- Weighted sums `n * a + k * d` with `d` prime to `n` and `k < n` are pairwise distinct:
+`n * a + k * d = n * b + l * d` with `k, l < n` holds exactly when `a = b` and `k = l`. -/
+theorem mul_add_mul_eq_mul_add_mul_iff_of_coprime {n d a b k l : ℕ} (hcop : n.Coprime d)
+    (hk : k < n) (hl : l < n) : n * a + k * d = n * b + l * d ↔ a = b ∧ k = l := by
+  refine ⟨fun h ↦ ?_, fun ⟨hab, hkl⟩ ↦ hab ▸ hkl ▸ rfl⟩
+  -- modulo `n` the multiples of `n` vanish, and `d` is invertible
+  have hmod : k * d ≡ l * d [MOD n] := by
+    simpa [Nat.ModEq, Nat.mul_add_mod] using congrArg (· % n) h
+  obtain rfl := (hmod.cancel_right_of_coprime hcop).eq_of_lt_of_lt hk hl
+  exact ⟨Nat.eq_of_mul_eq_mul_left (by omega) (Nat.add_right_cancel h), rfl⟩
 
 /-- Two residues `a, b < p` differ by a multiple of `p` only if they are equal: when
 `b ≤ p * m + a`, `p` divides `p * m + a - b` if and only if `a = b`. -/

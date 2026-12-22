@@ -86,6 +86,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   index-one Latour cell is finite.
 * `IsMorseSmale.isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one`: the boundary of
   an index-one Latour cell is collared.
+* `IsMorseSmale.isCollared_morseLatourCellBoundary_of_pos_imp`: the boundary of a Latour cell
+  collared in positive index is collared in every index, being empty in index `0`.
 * `IsMorseSmale.exists_isCollar_morseLatourCellComp_of_manifoldMorseIndex_eq_zero`: in every
   index, if the levels are dense between `f z` and `f x`, the boundary of a Latour cell has a local
   collar at each half-trajectory that runs along an unbroken trajectory into a critical point `z`
@@ -678,6 +680,18 @@ theorem isCollared_morseLatourCellBoundary_of_manifoldMorseIndex_eq_one
     fun q ⟨w, hw⟩ ↦ hψb q.2 ?_⟩
   · rw [Function.comp_apply, hψ0, Function.comp_apply, Subsingleton.elim u ⟨b, rfl⟩]
   simpa only [hw, Function.comp_apply] using w.property
+
+include h hf hc in
+/-- **Collared in positive index, the boundary of a Latour cell is collared in every index**: in
+index `0` it is empty, hence collared. -/
+theorem isCollared_morseLatourCellBoundary_of_pos_imp {x : criticalPoints 𝓘(ℝ, E) f}
+    (hcol : 0 < manifoldMorseIndex 𝓘(ℝ, E) f x →
+      IsCollared (Subtype.val : ↥(hX.morseLatourCellBoundary c x) → hX.morseLatourCell c x)) :
+    IsCollared (Subtype.val : ↥(hX.morseLatourCellBoundary c x) → hX.morseLatourCell c x) := by
+  rcases Nat.eq_zero_or_pos (manifoldMorseIndex 𝓘(ℝ, E) f x) with hx | hx
+  · have := h.isEmpty_morseLatourCellBoundary_of_manifoldMorseIndex_eq_zero hc hf hx
+    exact isCollared_of_isEmpty _
+  · exact hcol hx
 
 /-! ### Local collars at the half-trajectories stopping at a sink -/
 

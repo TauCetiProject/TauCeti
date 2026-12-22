@@ -124,7 +124,8 @@ end TautologicalFiber
 section CoordProj
 variable {𝕜 : Type*} [Semiring 𝕜] {k : ℕ}
 /-- Projection of `ℕ →₀ 𝕜` onto the `k` coordinates selected by `u : Fin k ↪ ℕ`. -/
-def coordProj (u : Fin k ↪ ℕ) : (ℕ →₀ 𝕜) →ₗ[𝕜] (Fin k → 𝕜) := LinearMap.pi fun i ↦ lapply (u i)
+def coordProj (u : Fin k ↪ ℕ) : (ℕ →₀ 𝕜) →ₗ[𝕜] (Fin k → 𝕜) := LinearMap.pi fun i ↦
+    FunLike.evalLinearMap 𝕜 (ℕ →₀ 𝕜) (u i)
 @[simp] theorem coordProj_apply (u : Fin k ↪ ℕ) (v : ℕ →₀ 𝕜) (i : Fin k) :
     coordProj u v i = v (u i) := (rfl)
 end CoordProj
@@ -256,7 +257,8 @@ def chartEquiv : Tautological 𝕜 k W ≃L[𝕜] (Fin k → 𝕜) :=
 end Maps
 private theorem continuous_frameCoordMatrix (u : Fin k ↪ ℕ) (n : ℕ) :
     Continuous (frameCoordMatrix (𝕜 := 𝕜) u (n := n)) :=
-  continuous_matrix fun j i ↦ (LinearMap.continuous_on_pi ((lapply (R := 𝕜) (M := 𝕜) (u j)).comp
+  continuous_matrix fun j i ↦ (LinearMap.continuous_on_pi ((FunLike.evalLinearMap 𝕜 (_ →₀ 𝕜) (u
+      j)).comp
     (coordinateInclusion (R := 𝕜) n))).comp ((continuous_apply i).comp continuous_subtypeVal)
 private theorem chartEquiv_symm_stageFrameBasis (u : Fin k ↪ ℕ) {n : ℕ}
     (f : finiteFullRankFrame 𝕜 k n) (hf : toInfinite (frameSpan f) ∈ chartDomain u)
@@ -272,7 +274,8 @@ theorem isInducing_totalSpaceMk (W : infiniteGrassmannian 𝕜 k) :
   obtain ⟨u, hu⟩ := exists_mem_chartDomain W; let e := chartEquiv u hu
   have hmk : Continuous (TotalSpace.mk W : Tautological 𝕜 k W → _) :=
     continuous_totalSpace_iff.2 ⟨continuous_const, fun m ↦
-      IsModuleTopology.continuous_of_linearMap ((lapply m).comp (Tautological.subtype W))⟩
+      IsModuleTopology.continuous_of_linearMap ((FunLike.evalLinearMap 𝕜 (ℕ →₀ 𝕜) m).comp
+          (Tautological.subtype W))⟩
   have hcomp : (fun p : TotalSpace (Fin k → 𝕜) (Tautological 𝕜 k) ↦
       fun i : Fin k ↦ p.snd.val (u i)) ∘ TotalSpace.mk W = e := by
     ext v i; rw [comp_apply, chartEquiv_apply, chartLinearMap_apply]
@@ -369,9 +372,11 @@ def trivialization : Trivialization (Fin k → 𝕜) (π (Fin k → 𝕜) (Tauto
   continuousOn_invFun := by
     rw [isEmbedding_totalSpaceEmbed.isInducing.continuousOn_iff]
     refine continuousOn_fst.prodMk (continuousOn_pi.2 fun m ↦
-      (continuousOn_chartComp_prod u (lapply m)).congr fun q hq ↦ ?_)
+      (continuousOn_chartComp_prod u (FunLike.evalLinearMap 𝕜 (ℕ →₀ 𝕜) m)).congr fun q hq ↦ ?_)
     dsimp only [comp_def, totalSpaceEmbed]
-    rw [chartSymm, dite_eq_left hq.1, chartComp_apply_of_mem u (lapply m) hq.1, lapply_apply]
+    rw [chartSymm, dite_eq_left hq.1,
+        chartComp_apply_of_mem u (FunLike.evalLinearMap 𝕜 (ℕ →₀ 𝕜) m) hq.1,
+        FunLike.evalLinearMap_apply]
   baseSet := chartDomain u; open_baseSet := isOpen_chartDomain u
   source_eq := rfl; target_eq := rfl; proj_toFun _ _ := rfl
 @[simp] theorem trivialization_baseSet :
@@ -441,11 +446,13 @@ def mapTautologicalHomeomorph : TotalSpace (Fin k → 𝕜) (Tautological 𝕜 k
     ((mapTautologicalEquiv φ hφ W).apply_symm_apply w)
   continuous_toFun := Pullback.continuous_iff.2 ⟨FiberBundle.continuous_proj _ _,
     continuous_totalSpace_iff.2 ⟨(continuous_map φ hφ).comp (FiberBundle.continuous_proj _ _),
-      fun m ↦ (continuous_linearMap_totalSpace (k := k) ((lapply m).comp φ)).congr
+      fun m ↦ (continuous_linearMap_totalSpace (k := k) ((FunLike.evalLinearMap 𝕜 (ℕ →₀ 𝕜) m).comp
+          φ)).congr
         fun _ ↦ by simp⟩⟩
   continuous_invFun := continuous_totalSpace_iff.2
     ⟨Pullback.continuous_proj _ _ (mapContinuousMap (k := k) φ hφ : _ → _), fun m ↦
-      ((continuous_linearMap_totalSpace (k := k) ((lapply m).comp φ.leftInverse)).comp
+      ((continuous_linearMap_totalSpace (k := k) ((FunLike.evalLinearMap 𝕜 (ℕ →₀ 𝕜) m).comp
+          φ.leftInverse)).comp
         (Pullback.continuous_lift _ _ (mapContinuousMap (k := k) φ hφ : _ → _))).congr
         fun ⟨W, w⟩ ↦ by
           have hw : φ ((mapTautologicalEquiv φ hφ W).symm w).val = w.val :=
@@ -519,10 +526,10 @@ def toInfiniteTautologicalHomeomorph : TotalSpace (Fin k → 𝕜) (Tautological
   bundleHomeomorph toInfiniteTautologicalEquiv <| Pullback.continuous_iff.2
     ⟨FiberBundle.continuous_proj _ _, infiniteGrassmannian.continuous_totalSpace_iff.2
       ⟨continuous_toInfinite.comp (FiberBundle.continuous_proj _ _), fun m ↦
-        ((LinearMap.continuous_on_pi ((lapply (R := 𝕜) (M := 𝕜) m).comp
+        ((LinearMap.continuous_on_pi ((FunLike.evalLinearMap 𝕜 (_ →₀ 𝕜) m).comp
           (coordinateInclusion n))).comp ((PiLp.continuous_ofLp 2 _).comp
             (continuous_snd.comp (isEmbedding_totalSpace_range _ _).continuous))).congr fun p ↦ by
-              simp only [comp_apply, LinearMap.comp_apply, lapply_apply]
+              simp only [comp_apply, LinearMap.comp_apply, FunLike.evalLinearMap_apply]
               exact DFunLike.congr_fun (val_toInfiniteTautologicalEquiv p.proj p.snd).symm m⟩⟩
 @[simp] theorem toInfiniteTautologicalHomeomorph_apply
     (p : TotalSpace (Fin k → 𝕜) (Tautological 𝕜 k n)) :

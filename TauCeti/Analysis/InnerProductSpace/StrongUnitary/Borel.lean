@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.StrongUnitary.Basic
 public import TauCeti.MeasureTheory.Constructions.Polish.SeparatesPoints
+import TauCeti.MeasureTheory.MeasurableSpace.Comap
 
 /-!
 # Borel structure and matrix-coefficient measurability on `StrongUnitary`
@@ -92,11 +93,10 @@ matrix coefficient `x ↦ ⟪d i, φ x (d j)⟫_𝕜` is measurable. -/
 theorem measurable_iff_forall_measurable_inner_of_dense {X ι : Type*} [MeasurableSpace X]
     [Countable ι] {d : ι → H} (hd : DenseRange d) {φ : X → StrongUnitary 𝕜 H} :
     Measurable φ ↔ ∀ i j : ι, Measurable fun x => ⟪d i, φ x (d j)⟫_𝕜 := by
-  refine ⟨fun hφ i j => (continuous_const.inner (continuous_eval_const (d j))).measurable.comp hφ,
-    fun h => ?_⟩
-  rw [measurable_iff_comap_le, measurableSpace_eq_iSup_comap_inner_of_dense hd]
-  simp_rw [comap_iSup, iSup_le_iff, comap_comp, Function.comp_def, ← measurable_iff_comap_le]
-  exact h
+  rw [measurable_iff_forall_measurable_comp_of_eq_iSup_comap (ι := ι × ι)
+    (f := fun p u => ⟪d p.1, u (d p.2)⟫_𝕜)
+    ((measurableSpace_eq_iSup_comap_inner_of_dense hd).trans (by simp only [iSup_prod])),
+    Prod.forall]
 
 /-- **Coefficient comparison (all matrix coefficients)** (Williams, Lemma D.43): for separable `H`,
 a map `φ : X → StrongUnitary 𝕜 H` is Borel-measurable if and only if every matrix coefficient

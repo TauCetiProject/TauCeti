@@ -37,6 +37,9 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
 
 * `TauCeti.WeightedGraph.normalizedLaplacian_mulVec_sqrt_degree`: with positive degrees, the
   vector of square roots of the degrees lies in the kernel of the normalized Laplacian.
+* `TauCeti.WeightedGraph.sqrt_mul_dotProduct_sqrt_mul`: with nonnegative degrees, the
+  substitution `u = D^{1/2} Y` carries the degree-weighted inner product `∑ᵢ dᵢ Yᵢ Zᵢ` to the dot
+  product.
 * `TauCeti.WeightedGraph.normalizedLaplacian_apply_self_of_nonneg`: at a vertex of nonnegative
   degree, the diagonal entry is `(dᵢ - Wᵢᵢ) / dᵢ`.
 * `TauCeti.WeightedGraph.trace_normalizedLaplacian_le`: the trace of the normalized Laplacian
@@ -45,6 +48,14 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
   degrees, the trace of the normalized Laplacian equals the number of vertices.
 * `TauCeti.WeightedGraph.isHermitian_normalizedLaplacian`: the normalized Laplacian of a
   symmetric weight matrix is symmetric.
+* `TauCeti.WeightedGraph.apply_eq_zero_of_degree_eq_zero`: a vertex of degree `0` with
+  nonnegative weights has only zero weights; in a weighted graph it is isolated in the graph of
+  positive weights (`TauCeti.WeightedGraph.not_positiveGraph_adj_of_degree_eq_zero`).
+* `TauCeti.WeightedGraph.degree_pos_of_ne_zero`, `TauCeti.WeightedGraph.sqrt_degree_pos_of_ne_zero`:
+  with nonnegative weights, a nonzero degree and its square root are positive.
+* `TauCeti.WeightedGraph.supp_nontrivial_iff_degree_ne_zero`: without loops, the connected
+  component of a vertex in the graph of positive weights is nontrivial exactly when the vertex
+  has nonzero degree.
 * `SimpleGraph.laplacian_adjMatrix`: for a simple graph `G`, the Laplacian of its adjacency
   matrix is Mathlib's `G.lapMatrix ℝ`.
 * `TauCeti.WeightedGraph.laplacian_mulVec_apply`: `(L f) i = ∑ j, W i j * (f i - f j)`, and hence
@@ -60,6 +71,11 @@ on an arbitrary vertex type; the degree and the Laplacians require `[Fintype V]`
   semidefinite.
 * `TauCeti.WeightedGraph.randomWalkLaplacian_eq_one_sub`: `L_rw = I - D⁻¹ W` when every degree
   is nonzero.
+* `TauCeti.IsWeightedGraph.add_diagonal`: adding loops of nonnegative weight keeps a weighted
+  graph.
+* `TauCeti.WeightedGraph.degree_add`, `TauCeti.WeightedGraph.degree_diagonal` and
+  `TauCeti.WeightedGraph.laplacian_add_diagonal`: degrees add, the degrees of a diagonal matrix
+  are its entries, and adding loops `diagonal c` does not change the Laplacian.
 * `SimpleGraph.isWeightedGraph_adjMatrix`, `SimpleGraph.degree_adjMatrix`: the adjacency matrix
   of `G` is a weighted graph, whose weighted degrees are the degrees of `G`.
 * `SimpleGraph.positiveGraph_adjMatrix`: the graph of positive weights of the adjacency matrix of
@@ -121,6 +137,14 @@ theorem IsWeightedGraph.apply_comm {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
 @[simp] theorem isWeightedGraph_zero : IsWeightedGraph (0 : Matrix V V ℝ) :=
   ⟨isSymm_zero, fun _ _ ↦ le_rfl⟩
 
+/-- Adding loops of nonnegative weight `diagonal c` to a weighted graph gives a weighted graph. -/
+theorem IsWeightedGraph.add_diagonal [DecidableEq V] {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
+    {c : V → ℝ} (hc : ∀ i, 0 ≤ c i) : IsWeightedGraph (W + diagonal c) :=
+  ⟨hW.symm.add (isSymm_diagonal c), fun i j ↦ add_nonneg (hW.nonneg i j) (by
+    rw [diagonal_apply]
+    split_ifs
+    exacts [hc i, le_rfl])⟩
+
 namespace WeightedGraph
 
 section Fintype
@@ -143,10 +167,32 @@ to every vertex of a weighted graph. -/
 theorem degree_nonneg {W : Matrix V V ℝ} {i : V} (h : ∀ j, 0 ≤ W i j) : 0 ≤ degree W i :=
   sum_nonneg fun j _ ↦ h j
 
+/-- A vertex of degree `0` whose weights `W i k` are nonnegative has only zero weights. -/
+theorem apply_eq_zero_of_degree_eq_zero {W : Matrix V V ℝ} {i : V} (hW : ∀ k, 0 ≤ W i k)
+    (h : degree W i = 0) (j : V) : W i j = 0 :=
+  (sum_eq_zero_iff_of_nonneg fun k _ ↦ hW k).1 h j (mem_univ j)
+
+/-- A vertex whose weights `W i k` are nonnegative and whose degree is nonzero has positive
+degree. -/
+theorem degree_pos_of_ne_zero {W : Matrix V V ℝ} {i : V} (hW : ∀ k, 0 ≤ W i k)
+    (h : degree W i ≠ 0) : 0 < degree W i :=
+  (degree_nonneg hW).lt_of_ne' h
+
+/-- A vertex whose weights `W i k` are nonnegative and whose degree is nonzero has
+`0 < √(degree W i)`. -/
+theorem sqrt_degree_pos_of_ne_zero {W : Matrix V V ℝ} {i : V} (hW : ∀ k, 0 ≤ W i k)
+    (h : degree W i ≠ 0) : 0 < √(degree W i) :=
+  Real.sqrt_pos.2 (degree_pos_of_ne_zero hW h)
+
 /-- For nonnegative degrees, the degree-weighted sum of squares is nonnegative. -/
 theorem sum_degree_mul_sq_nonneg {W : Matrix V V ℝ} (hdeg : ∀ i, 0 ≤ degree W i)
     (u : V → ℝ) : 0 ≤ ∑ i, degree W i * u i ^ 2 :=
   sum_nonneg fun i _ ↦ mul_nonneg (hdeg i) (sq_nonneg _)
+
+/-- The weighted degree is additive in the weight matrix. -/
+@[simp] theorem degree_add (W W' : Matrix V V ℝ) : degree (W + W') = degree W + degree W' := by
+  ext i
+  simp only [degree_def, Matrix.add_apply, sum_add_distrib, Pi.add_apply]
 
 variable [DecidableEq V]
 
@@ -190,8 +236,7 @@ theorem isSymm_laplacian {W : Matrix V V ℝ} (hW : W.IsSymm) : (laplacian W).Is
 /-- A vertex of degree `0` whose weights are nonnegative gives a zero row of the Laplacian. -/
 theorem laplacian_apply_of_degree_eq_zero_left {W : Matrix V V ℝ} {i : V} (hW : ∀ k, 0 ≤ W i k)
     (h : degree W i = 0) (j : V) : laplacian W i j = 0 := by
-  rw [degree_def] at h
-  have hW0 : ∀ k, W i k = 0 := fun k ↦ (sum_eq_zero_iff_of_nonneg fun k _ ↦ hW k).1 h k (mem_univ k)
+  have hW0 := apply_eq_zero_of_degree_eq_zero hW h
   rcases eq_or_ne i j with rfl | hij
   · simp [degree_def, hW0]
   · simp [hij, hW0]
@@ -305,6 +350,16 @@ theorem diagonal_inv_sqrt_degree_mulVec_sqrt_mul {W : Matrix V V ℝ}
   ext i
   simp [mulVec_diagonal, (Real.sqrt_pos.2 (hdeg i)).ne']
 
+omit [DecidableEq V] in
+/-- With nonnegative degrees, the substitution `u = D^{1/2} Y` carries the degree-weighted inner
+product `∑ᵢ dᵢ Yᵢ Zᵢ` to the dot product: `(D^{1/2} Y) ⬝ᵥ (D^{1/2} Z) = ∑ᵢ dᵢ Yᵢ Zᵢ`. -/
+theorem sqrt_mul_dotProduct_sqrt_mul {W : Matrix V V ℝ} (hdeg : ∀ i, 0 ≤ degree W i)
+    (Y Z : V → ℝ) :
+    (fun i ↦ √(degree W i) * Y i) ⬝ᵥ (fun i ↦ √(degree W i) * Z i) =
+      ∑ i, degree W i * Y i * Z i :=
+  sum_congr rfl fun i _ ↦ by
+    rw [mul_mul_mul_comm, Real.mul_self_sqrt (hdeg i), mul_assoc]
+
 /-- With positive degrees, the vector of square roots of the degrees lies in the kernel of the
 normalized Laplacian. -/
 @[simp] theorem normalizedLaplacian_mulVec_sqrt_degree {W : Matrix V V ℝ}
@@ -411,6 +466,22 @@ theorem randomWalkLaplacian_eq_one_sub {W : Matrix V V ℝ} (h : ∀ i, degree W
     ← diagonal_one]
   simp only [inv_mul_cancel₀ (h _)]
 
+/-- The degrees of a diagonal weight matrix are its diagonal entries: each vertex carries one
+loop. -/
+@[simp] theorem degree_diagonal (c : V → ℝ) : degree (diagonal c) = c := by
+  ext i
+  simp only [degree_def, diagonal_apply, sum_ite_eq, mem_univ, ite_true]
+
+/-- Adding loops does not change the Laplacian: a loop raises the degree of its vertex and the
+diagonal weight by the same amount. -/
+@[simp] theorem laplacian_add_diagonal (W : Matrix V V ℝ) (c : V → ℝ) :
+    laplacian (W + diagonal c) = laplacian W := by
+  ext i j
+  rcases eq_or_ne i j with rfl | h
+  · simp only [laplacian_apply_self, degree_add, degree_diagonal, Pi.add_apply, Matrix.add_apply,
+      diagonal_apply_eq, add_sub_add_right_eq_sub]
+  · simp only [laplacian_apply_of_ne _ h, Matrix.add_apply, diagonal_apply_ne _ h, add_zero]
+
 end Fintype
 
 /-- The simple graph of the positive weights of `W`: distinct vertices `i` and `j` are adjacent
@@ -433,6 +504,43 @@ theorem positiveGraph_adj_of_isSymm {W : Matrix V V ℝ} (hW : W.IsSymm) {i j : 
 @[simp] theorem positiveGraph_zero : positiveGraph (0 : Matrix V V ℝ) = ⊥ := by
   ext i j
   simp
+
+section Fintype
+
+variable [Fintype V]
+
+/-- In a weighted graph, a vertex of degree `0` is isolated in the graph of positive weights. -/
+theorem not_positiveGraph_adj_of_degree_eq_zero {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
+    {i j : V} (h : degree W i = 0) : ¬(positiveGraph W).Adj i j := by
+  rw [positiveGraph_adj_of_isSymm hW.symm, apply_eq_zero_of_degree_eq_zero (hW.nonneg i) h]
+  exact fun h ↦ lt_irrefl _ h.2
+
+/-- In a weighted graph without loops, the connected component of a vertex `v` in the graph of
+positive weights has a second vertex exactly when `v` has nonzero degree. -/
+theorem supp_nontrivial_iff_degree_ne_zero {W : Matrix V V ℝ} (hW : IsWeightedGraph W)
+    (hloop : ∀ i, W i i = 0) {c : (positiveGraph W).ConnectedComponent} {v : V}
+    (hv : v ∈ c.supp) : c.supp.Nontrivial ↔ degree W v ≠ 0 := by
+  constructor
+  · rintro ⟨x, hx, y, hy, hxy⟩ hd
+    -- Every vertex reachable from the isolated vertex `v` is `v` itself.
+    have hreach {w : V} (hw : w ∈ c.supp) : w = v := by
+      obtain ⟨p⟩ := SimpleGraph.ConnectedComponent.exact
+        (((c.mem_supp_iff v).1 hv).trans ((c.mem_supp_iff w).1 hw).symm)
+      cases p with
+      | nil => rfl
+      | cons h _ => exact absurd h (not_positiveGraph_adj_of_degree_eq_zero hW hd)
+    exact hxy ((hreach hx).trans (hreach hy).symm)
+  · intro hd
+    obtain ⟨w, hw⟩ : ∃ w, 0 < W v w := by
+      by_contra! h
+      exact hd ((sum_nonpos fun w _ ↦ h w).antisymm (degree_nonneg (hW.nonneg v)))
+    have hvw : v ≠ w := by
+      rintro rfl
+      exact (hloop v ▸ hw).false
+    exact ⟨v, hv, w, (c.mem_supp_congr_adj ((positiveGraph_adj_of_isSymm hW.symm).2
+      ⟨hvw, hw⟩)).1 hv, hvw⟩
+
+end Fintype
 
 section OffDiagVecMulVec
 

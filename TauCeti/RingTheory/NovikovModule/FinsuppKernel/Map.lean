@@ -70,8 +70,8 @@ theorem finsuppKernelMap_single (p : S₁) (r : R) :
 /-- The coefficient of `q` in the image of `a` is `∑ₚ a(p) m(p, q)`. -/
 theorem finsuppKernelMap_apply (a : S₁ →₀ R) (q : S₀) :
     finsuppKernelMap m hm a q = ∑ᶠ p, a p * m p q := by
-  rw [finsuppKernelMap, Finsupp.linearCombination_apply, Finsupp.sum, Finsupp.finsetSum_apply]
-  simp only [Finsupp.smul_apply, Finsupp.ofSupportFinite_coe, smul_eq_mul]
+  rw [finsuppKernelMap, Finsupp.linearCombination_apply, Finsupp.sum, sum_apply]
+  simp only [smul_apply, Finsupp.ofSupportFinite_coe, smul_eq_mul]
   exact (finsum_eq_sum_of_support_subset _ fun p hp ↦ Finsupp.mem_support_iff.2
     (left_ne_zero_of_mul (Function.mem_support.1 hp))).symm
 
@@ -81,7 +81,7 @@ theorem finsuppKernelMap_comp {m' : S₀ → S₂ → R} (hm' : ∀ p, (support 
       finsuppKernelMap (kernelComp m m') fun _ ↦ finite_support_kernelComp (hm _) hm' := by
   refine Finsupp.lhom_ext fun p r ↦ Finsupp.ext fun q ↦ ?_
   rw [LinearMap.comp_apply, finsuppKernelMap_single, finsuppKernelMap_single, map_smul,
-    Finsupp.smul_apply, Finsupp.smul_apply, finsuppKernelMap_apply]
+    smul_apply, smul_apply, finsuppKernelMap_apply]
   simp only [Finsupp.ofSupportFinite_coe, kernelComp_apply]
 
 /-- **Composition of maps is composition of kernels**, on a finite combination. -/
@@ -117,7 +117,7 @@ theorem finsuppKernelMap_ite_eq [DecidableEq S₁] :
     finsuppKernelMap (fun p q : S₁ ↦ if p = q then (1 : R) else 0)
       (finite_support_diagonal fun _ ↦ 1) = LinearMap.id := by
   refine Finsupp.lhom_ext fun p r ↦ Finsupp.ext fun q ↦ ?_
-  simp [Finsupp.ofSupportFinite_coe, Finsupp.single_apply]
+  simp [Finsupp.ofSupportFinite_coe, Finsupp.single_apply, eq_comm]
 
 /-- A kernel of degree `c` sends finite combinations of generators of degree `a` to finite
 combinations of generators of degree `a + c`. -/

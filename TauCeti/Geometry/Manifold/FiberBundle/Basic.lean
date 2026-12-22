@@ -77,6 +77,8 @@ right action is constant on the fibres, because each fibre is a single orbit.
   is the first coordinate.
 * `TauCeti.ManifoldTotalSpace.contMDiff_proj` and `mdifferentiableAt_proj`: the projection is
   `C^n` and differentiable.
+* `TauCeti.ManifoldTotalSpace.mfderiv_proj_mfderiv_homeomorph_mk`: the derivative of the
+  projection undoes the derivative of a section.
 * `TauCeti.ManifoldTotalSpace.contMDiffAt_trivializationAt_symm` and
   `TauCeti.ManifoldTotalSpace.contMDiffAt_totalSpaceMk_trivializationAt_symm`: the local section of
   the preferred trivialization with any constant fibre coordinate is `C^n` at its centre, using
@@ -170,6 +172,15 @@ instance [ContMDiffFiberBundle 3 F E IB IF] : ContMDiffFiberBundle 2 F E IB IF :
 
 variable [ContMDiffFiberBundle n F E IB IF]
 
+/-- For a fixed fibre coordinate `v`, the coordinate change between two trivializations of the
+atlas of a `C^n` fibre bundle is a `C^n` function of the base point on the overlap of their base
+sets. -/
+theorem contMDiffOn_coordChange_apply (e e' : Trivialization F (π F E))
+    [MemTrivializationAtlas e] [MemTrivializationAtlas e'] (v : F) :
+    ContMDiffOn IB IF n (fun b ↦ e.coordChange e' b v) (e.baseSet ∩ e'.baseSet) :=
+  (ContMDiffFiberBundle.contMDiffOn_coordChange e e').comp
+    (contMDiff_id.prodMk contMDiff_const).contMDiffOn fun _ hb ↦ ⟨hb, mem_univ _⟩
+
 variable (IB IF) in
 /-- The transition map between two trivializations of the atlas of a `C^n` fibre bundle is `C^n`
 on its source, as a map of the product manifold `B × F`. -/
@@ -254,6 +265,20 @@ variable (F) in
 @[simp]
 theorem proj_homeomorph (b : B) (p : E b) : proj F E (homeomorph F E ⟨b, p⟩) = b := by
   rw [proj, Homeomorph.symm_apply_apply]
+
+/-- **A map lying over a map to the base is a family of points of the fibres.** If `q x` lies over
+`f x` for every `x ∈ s` and the fibres over `f` are nonempty, then on `s` the map `q` is
+`x ↦ ⟨f x, σ x⟩` for a family `σ x` of points of the fibres over `f x`. -/
+theorem exists_eqOn_homeomorph_mk {M : Type*} {f : M → B} {q : M → ManifoldTotalSpace F E}
+    {s : Set M} [∀ x, Nonempty (E (f x))] (h : ∀ x ∈ s, proj F E (q x) = f x) :
+    ∃ σ : ∀ x, E (f x), Set.EqOn (fun x ↦ homeomorph F E ⟨f x, σ x⟩) q s := by
+  classical
+  refine ⟨fun x ↦ if hx : proj F E (q x) = f x then
+    cast (congrArg E hx) ((homeomorph F E).symm (q x)).snd else Classical.arbitrary _,
+    fun x hx ↦ ?_⟩
+  simp only [dite_eq_left (h x hx)]
+  exact (congrArg (homeomorph F E) (TotalSpace.mk_cast (h x hx) _)).trans
+    (Homeomorph.apply_symm_apply _ _)
 
 end Proj
 
@@ -520,6 +545,19 @@ theorem contMDiff_proj :
 theorem mdifferentiableAt_proj (x : ManifoldTotalSpace F E) :
     MDifferentiableAt (IB.prod IF) IB (proj F E) x :=
   (contMDiff_proj 1 F E IB IF x).mdifferentiableAt one_ne_zero
+
+/-- **The derivative of the projection undoes the derivative of a section.** For a section `s` of
+`E` differentiable at `x`, read in the charted total space, `dπ (ds v) = v`. -/
+theorem mfderiv_proj_mfderiv_homeomorph_mk {s : ∀ y, E y} {x : B}
+    (hs : MDifferentiableAt IB (IB.prod IF) (fun y ↦ homeomorph F E ⟨y, s y⟩) x)
+    (v : TangentSpace IB x) :
+    mfderiv (IB.prod IF) IB (proj F E) (homeomorph F E ⟨x, s x⟩)
+        (mfderiv IB (IB.prod IF) (fun y ↦ homeomorph F E ⟨y, s y⟩) x v) = v := by
+  have hcomp := mfderiv_comp x (mdifferentiableAt_proj (IB := IB) (IF := IF) _) hs
+  have hid : proj F E ∘ (fun y ↦ homeomorph F E ⟨y, s y⟩) = id :=
+    funext fun y ↦ proj_homeomorph F y _
+  rw [hid, mfderiv_id] at hcomp
+  exact (congrArg (fun T ↦ T v) hcomp).symm
 
 variable (n IB IF) in
 /-- Near a point `x` of the total space, the fibre coordinate in the trivialization at the base

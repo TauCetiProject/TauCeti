@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
-public import TauCeti.LinearAlgebra.TensorProduct.Homology
+public import TauCeti.LinearAlgebra.TensorProduct.Homology.Basic
 
 import TauCeti.Algebra.Module.FinitePresentation
 import TauCeti.RingTheory.Flat.Extensions
@@ -51,7 +51,7 @@ the sum of these two upper semicontinuous functions is locally constant, hence s
 (`LinearMap.isLocallyConstant_finrank_fiber_quotient_range`).
 Over a reduced ring a finite module with locally constant fibre dimension is flat
 (`Module.flat_of_isLocallyConstant_finrank_fiber`), so both cokernels are flat, and the results of
-`TauCeti.LinearAlgebra.TensorProduct.Homology` apply.
+`TauCeti.LinearAlgebra.TensorProduct.Homology.Basic` apply.
 
 ## References
 

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 public import Mathlib.LinearAlgebra.Lagrange
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import Mathlib.Topology.Algebra.Polynomial
 
 /-!
@@ -20,7 +21,8 @@ import Mathlib.Topology.Algebra.Polynomial
 
 For positive degree `n`, `TauCeti.chebyshevAlias n k` lies in `[0, n]`, and
 `TauCeti.eval_T_node_eq_eval_T_chebyshevAlias_node` states that `T_k` and the aliased
-polynomial agree at all extrema nodes. `TauCeti.node_chebyshevAlias` reduces node indices,
+polynomial agree at all extrema nodes, so that the latter is the interpolant of the former
+(`TauCeti.chebyshevInterp_T`). `TauCeti.node_chebyshevAlias` reduces node indices,
 and `TauCeti.chebyshevInterp_node` proves agreement with the data there. At degree zero,
 the alias leaves indices unchanged, while all node values equal the sole interpolation
 point `1`, represented by index `0`.
@@ -235,5 +237,29 @@ theorem chebyshevInterp_node {M : Type*} [AddCommMonoid M] [Module ℝ M] (f : �
     Lagrange.eval_basis_self hinj hi', one_smul]
   intro l _ hli
   rw [Lagrange.eval_basis_of_ne hli hi', zero_smul]
+
+/-- A linear map sends the Chebyshev interpolant of `f` to that of its composition with `f`. -/
+theorem _root_.LinearMap.map_chebyshevInterp {M N : Type*} [AddCommMonoid M] [Module ℝ M]
+    [AddCommMonoid N] [Module ℝ N] (φ : M →ₗ[ℝ] N) (f : ℝ → M) (n : ℕ) (x : ℝ) :
+    φ (chebyshevInterp f n x) = chebyshevInterp (fun y ↦ φ (f y)) n x := by
+  simp only [chebyshevInterp_def, map_sum, map_smul]
+
+/-- For `n ≠ 0`, the Chebyshev interpolant of degree `n` of `T_k` is the aliased polynomial `T_m`,
+`m = chebyshevAlias n k`. For `n = 0` it is the constant `1`, by `TauCeti.chebyshevInterp_zero`. -/
+theorem chebyshevInterp_T {n : ℕ} (hn : n ≠ 0) (k : ℕ) :
+    chebyshevInterp (fun x ↦ (Chebyshev.T ℝ k).eval x) n =
+      fun x ↦ (Chebyshev.T ℝ (chebyshevAlias n k)).eval x := by
+  refine chebyshevInterp_eq_eval_of_degree_le n ?_ fun j _ ↦
+    (eval_T_node_eq_eval_T_chebyshevAlias_node n k j).symm
+  rw [Chebyshev.degree_T, Int.natAbs_natCast]
+  exact_mod_cast chebyshevAlias_le hn k
+
+/-- The Chebyshev interpolants of the polynomials `T_k` are bounded by `1` on `[-1, 1]`. -/
+theorem abs_chebyshevInterp_T_le_one (n k : ℕ) {x : ℝ} (hx : x ∈ Set.Icc (-1) 1) :
+    |chebyshevInterp (fun y ↦ (Chebyshev.T ℝ k).eval y) n x| ≤ 1 := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  · rw [chebyshevInterp_T hn]
+    exact Chebyshev.abs_eval_T_real_le_one _ (abs_le.2 hx)
 
 end TauCeti

@@ -6,13 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic.DeRham.L2
-public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Green
+public import TauCeti.Geometry.Manifold.DeRham.Harmonic.TopDegree
 
 /-!
 # The harmonic projection and the Green operator of the complexified Hodge Laplacian
 
 Let `M` be a compact oriented manifold of dimension `m`, modelled on `ℝⁿ`, with a smooth
-Riemannian metric and its Riemannian volume, and let `0 < k + 1 < m`. The complexified Hodge
+Riemannian metric and its Riemannian volume, and let `0 < k + 1 ≤ m`. The complexified Hodge
 Laplacian `Δ_ℂ` of `(k + 1)`-forms is a formally self-adjoint elliptic classical
 pseudodifferential operator of order `2`, so its realization `A` in `L²(ℂ ⊗ Λᵏ⁺¹ T*M)` with domain
 `H²(M; ℂ ⊗ Λᵏ⁺¹ T*M)` (`Bundle.ContMDiffRiemannianMetric.complexifiedRealization`) is
@@ -20,13 +20,13 @@ self-adjoint with compact resolvent. It therefore has an orthogonal projection `
 kernel and a Green operator `G_A` (`LinearPMap.greenOperator`), which vanishes on `ker A` and
 inverts `A` on `(ker A)ᗮ`.
 
-The Hodge theory of real forms has the same two objects, built without pseudodifferential
-operators: the orthogonal projection onto the `L²` harmonic space `ℋᵏ⁺¹` of weakly closed and
-weakly coclosed forms (`TauCeti.L2Form.harmonicSpace`), and, on smooth forms, the harmonic
-projection `H` (`TauCeti.harmonicProjection`) and the Green operator `G` (`TauCeti.greenOperator`),
-for which `G φ` is the smooth form with `H (G φ) = 0` and `Δ (G φ) = φ - H φ`. This file shows that
-`Π_A` and `G_A` restrict to these on real forms, a real form `u` being the complex form `1 ⊗ u`
-(`Bundle.ContMDiffRiemannianMetric.oneTmulLp`):
+For `0 < k + 1 < m`, the Hodge theory of real forms has the same two objects, built without
+pseudodifferential operators: the orthogonal projection onto the `L²` harmonic space `ℋᵏ⁺¹` of
+weakly closed and weakly coclosed forms (`TauCeti.L2Form.harmonicSpace`), and, on smooth forms, the
+harmonic projection `H` (`TauCeti.harmonicProjection`) and the Green operator `G`
+(`TauCeti.greenOperator`), for which `G φ` is the smooth form with `H (G φ) = 0` and
+`Δ (G φ) = φ - H φ`. This file shows that `Π_A` and `G_A` restrict to these on real forms, a real
+form `u` being the complex form `1 ⊗ u` (`Bundle.ContMDiffRiemannianMetric.oneTmulLp`):
 
 * `Π_A (1 ⊗ u) = 1 ⊗ Π u` for every real `L²` form `u`, where `Π` is the orthogonal projection
   onto `ℋᵏ⁺¹` (`TauCeti.L2Form.starProjection_ker_complexifiedRealization_oneTmulLp`), and so
@@ -39,12 +39,12 @@ for which `G φ` is the smooth form with `H (G φ) = 0` and `Δ (G φ) = φ - H 
   `G_A (1 ⊗ φ) = 1 ⊗ G φ` for every smooth form `φ`
   (`TauCeti.L2Form.greenOperator_complexifiedRealization_oneTmulLp_toL2Form`).
 
-The kernel of `A` contains `1 ⊗ φ`, for a smooth form `φ`, exactly when `φ` is harmonic
-(`TauCeti.L2Form.oneTmulLp_toL2Form_mem_ker_complexifiedRealization_iff`). So the elliptic theory
-of `Δ_ℂ` and the Hodge theory of real forms have the same harmonic forms, harmonic projection and
-Green operator.
+In these degrees, the kernel of `A` contains `1 ⊗ φ`, for a smooth form `φ`, exactly when `φ` is
+harmonic (`TauCeti.L2Form.oneTmulLp_toL2Form_mem_ker_complexifiedRealization_iff`). So the elliptic
+theory of `Δ_ℂ` and the Hodge theory of real forms have the same harmonic forms, harmonic projection
+and Green operator.
 
-The proofs apply the transfer lemmas
+In these degrees, the proofs apply the transfer lemmas
 `TauCeti.starProjection_ker_complexifiedRealization_oneTmulLp_of_mem` and
 `TauCeti.greenOperator_complexifiedRealization_oneTmulLp` to the `L²` Hodge Laplacian, which is the
 restriction of `A` to real forms
@@ -54,6 +54,28 @@ orthogonal projection of the class of `φ` onto `ℋᵏ⁺¹` (`TauCeti.toL2Form
 the class of `w = G φ` satisfies the hypotheses on `w`: it is orthogonal to `ℋᵏ⁺¹`
 (`TauCeti.toL2Form_greenOperator_mem_orthogonal_harmonicSpace`), and `Δ` sends it to the class of
 `φ - H φ` (`TauCeti.toL2Form_greenOperator_mem_graph_hodgeLaplacian`).
+
+**The top degree.** In the top degree `m = k + 1` every form is closed, and the Hodge theory of
+real forms consists of the harmonic projection `H` (`TauCeti.harmonicProjectionTop`) and the Green
+operator `G` (`TauCeti.greenOperatorTop`) of top forms, with `Δ = d d*`. The `L²` realization of
+`Δ` is `(d*_w)† d*_w`, for the weak codifferential `d*_w`, whose kernel consists of the weakly
+coclosed forms (`TauCeti.L2Form.ker_adjointComp_weakCodifferential`). The same transfer gives:
+
+* `Π_A (1 ⊗ u) = 1 ⊗ Π u` for every real `L²` top form `u`, where `Π` is the orthogonal projection
+  onto the weakly coclosed forms
+  (`TauCeti.L2Form.starProjection_ker_complexifiedRealization_oneTmulLp_top`), and
+  `Π_A (1 ⊗ φ) = 1 ⊗ H φ` for every smooth top form `φ`
+  (`TauCeti.L2Form.starProjection_ker_complexifiedRealization_oneTmulLp_toL2Form_top`), since the
+  class of `H φ` is the orthogonal projection of the class of `φ`
+  (`TauCeti.toL2Form_harmonicProjectionTop`);
+* `G_A (1 ⊗ φ) = 1 ⊗ G φ` for every smooth top form `φ`
+  (`TauCeti.L2Form.greenOperator_complexifiedRealization_oneTmulLp_toL2Form_top`);
+* `1 ⊗ φ` lies in `ker A` exactly when the smooth top form `φ` is harmonic
+  (`TauCeti.L2Form.oneTmulLp_toL2Form_mem_ker_complexifiedRealization_iff_top`).
+
+Degree `0` is not treated in this file: the comparison of `Π_A` and `G_A` with the harmonic
+projection and the Green operator of smooth functions (`TauCeti.greenOperatorZero`), through the
+`L²` realization `(d_w)† d_w`, is not done here.
 
 The complexified fibres `ℂ ⊗ Λᵏ T*M` carry the Hermitian structure of the complexified Gram
 metric through local instances of this file, the instances that the `letI`s of
@@ -71,6 +93,10 @@ metric through local instances of this file, the instances that the `letI`s of
   Green operator of smooth forms.
 * `TauCeti.L2Form.oneTmulLp_toL2Form_mem_ker_complexifiedRealization_iff`: its kernel contains a
   smooth real form exactly when the form is harmonic.
+* `TauCeti.L2Form.starProjection_ker_complexifiedRealization_oneTmulLp_toL2Form_top`,
+  `TauCeti.L2Form.greenOperator_complexifiedRealization_oneTmulLp_toL2Form_top`: in the top degree,
+  the kernel projection and the Green operator restrict to the harmonic projection and the Green
+  operator of smooth top forms.
 
 ## References
 
@@ -279,6 +305,132 @@ theorem greenOperator_complexifiedRealization_oneTmulLp_toL2Form
     toL2Form_mem_harmonicSpace_iff_mem_harmonicForms o hkl hkl',
     compactlySupportedForms.coe_ofCompactSpace]
   exact (harmonicProjection o hkl hkl' φ).property
+
+/-! ### The top degree -/
+
+section Top
+
+variable (hk : k + 1 + 0 = m)
+
+/-- **The kernel of the realization of `Δ_ℂ` on smooth real top forms.** On a compact oriented
+Riemannian manifold of dimension `m = k + 1`, the complex form `1 ⊗ φ`, for a smooth real top form
+`φ`, lies in the kernel of the realization of the complexified Hodge Laplacian on
+`L²(ℂ ⊗ Λᵏ⁺¹ T*M)` exactly when `φ` is harmonic. -/
+theorem oneTmulLp_toL2Form_mem_ker_complexifiedRealization_iff_top
+    (φ : SmoothForm I₀ M ℝ (k + 1)) :
+    oneTmul(k + 1, compactlySupportedForms.toL2Form I₀ M (k + 1)
+        (compactlySupportedForms.ofCompactSpace I₀ M (k + 1) φ)) ∈
+      (Bundle.ContMDiffRiemannianMetric.complexifiedRealization
+        hasSmoothPositiveDensity_riemannianVolume gram(k + 1) he ψ t ρ hρ b hψ hρψ
+        (hodgeLaplacianSection o hk) zero_le_two).ker ↔
+      φ ∈ harmonicForms o hk := by
+  rw [oneTmulLp_mem_ker_complexifiedRealization_iff_mem_ker_weakCodifferential o he ψ t ρ hρ b hψ
+    hρψ hk, toL2Form_mem_ker_weakCodifferential_iff_mem_harmonicForms o hk]
+
+/-- **The kernel projection of the realization of `Δ_ℂ` on real top forms.** On a compact oriented
+Riemannian manifold of dimension `m = k + 1`, the orthogonal projection onto the kernel of the
+realization of the complexified Hodge Laplacian on `L²(ℂ ⊗ Λᵏ⁺¹ T*M)` sends `1 ⊗ u`, for a real
+`L²` top form `u`, to `1 ⊗ Π u`, where `Π` is the orthogonal projection onto the weakly coclosed
+top forms, the `L²` harmonic top forms. -/
+theorem starProjection_ker_complexifiedRealization_oneTmulLp_top (u : L2Form I₀ M (k + 1))
+    [(Bundle.ContMDiffRiemannianMetric.complexifiedRealization
+      hasSmoothPositiveDensity_riemannianVolume gram(k + 1) he ψ t ρ hρ b hψ hρψ
+      (hodgeLaplacianSection o hk) zero_le_two).ker.HasOrthogonalProjection] :
+    (Bundle.ContMDiffRiemannianMetric.complexifiedRealization
+        hasSmoothPositiveDensity_riemannianVolume gram(k + 1) he ψ t ρ hρ b hψ hρψ
+        (hodgeLaplacianSection o hk) zero_le_two).ker.starProjection (oneTmul(k + 1, u)) =
+      oneTmul(k + 1, (weakCodifferential I₀ M k).ker.starProjection u) := by
+  refine starProjection_ker_complexifiedRealization_oneTmulLp_of_mem
+    hasSmoothPositiveDensity_riemannianVolume gram(k + 1) he ψ t ρ hρ b hψ hρψ zero_le_two
+    (formMetric_eq_toContinuousRiemannianMetric (n := ∞))
+    (complexifyLinearMap_hodgeLaplacianSection_mem_sectionClassicalPseudodifferentialOperators o _)
+    (isSectionClassicalElliptic_complexifyLinearMap_hodgeLaplacianSection o _)
+    (isFormalAdjoint_hodgeLaplacianSection_alternatingFormRiemannianMetric o _)
+    (isSelfAdjoint_adjointComp_weakCodifferential o hk)
+    (toLp_mem_graph_adjointComp_weakCodifferential o hk) ?_ ?_ <;>
+  rw [ker_adjointComp_weakCodifferential o hk]
+  exacts [(weakCodifferential I₀ M k).ker.starProjection_apply_mem u,
+    (weakCodifferential I₀ M k).ker.sub_starProjection_mem_orthogonal u]
+
+/-- **The kernel projection of the realization of `Δ_ℂ` is the harmonic projection of top
+forms.** On a compact oriented Riemannian manifold of dimension `m = k + 1`, the orthogonal
+projection onto the kernel of the realization of the complexified Hodge Laplacian on
+`L²(ℂ ⊗ Λᵏ⁺¹ T*M)` sends `1 ⊗ φ`, for a smooth real top form `φ`, to `1 ⊗ H φ`, where `H` is the
+harmonic projection of smooth top forms (`TauCeti.harmonicProjectionTop`). -/
+theorem starProjection_ker_complexifiedRealization_oneTmulLp_toL2Form_top
+    (φ : SmoothForm I₀ M ℝ (k + 1))
+    [(Bundle.ContMDiffRiemannianMetric.complexifiedRealization
+      hasSmoothPositiveDensity_riemannianVolume gram(k + 1) he ψ t ρ hρ b hψ hρψ
+      (hodgeLaplacianSection o hk) zero_le_two).ker.HasOrthogonalProjection] :
+    (Bundle.ContMDiffRiemannianMetric.complexifiedRealization
+        hasSmoothPositiveDensity_riemannianVolume gram(k + 1) he ψ t ρ hρ b hψ hρψ
+        (hodgeLaplacianSection o hk) zero_le_two).ker.starProjection
+        (oneTmul(k + 1, compactlySupportedForms.toL2Form I₀ M (k + 1)
+          (compactlySupportedForms.ofCompactSpace I₀ M (k + 1) φ))) =
+      oneTmul(k + 1, compactlySupportedForms.toL2Form I₀ M (k + 1)
+        (compactlySupportedForms.ofCompactSpace I₀ M (k + 1)
+          (harmonicProjectionTop o hk φ))) := by
+  rw [toL2Form_harmonicProjectionTop]
+  exact starProjection_ker_complexifiedRealization_oneTmulLp_top o he ψ t ρ hρ b hψ hρψ hk _
+
+/-- **The Green operator of the realization of `Δ_ℂ` on real top forms.** On a compact oriented
+Riemannian manifold of dimension `m = k + 1`, let `w` be a real `L²` top form in the domain of the
+`L²` Hodge Laplacian `(d*_w)† d*_w`, orthogonal to the weakly coclosed forms, such that
+`f - (d*_w)† d*_w w` is weakly coclosed. Then the Green operator of the realization of the
+complexified Hodge Laplacian on `L²(ℂ ⊗ Λᵏ⁺¹ T*M)` sends `1 ⊗ f` to `1 ⊗ w`. -/
+theorem greenOperator_complexifiedRealization_oneTmulLp_top {f : L2Form I₀ M (k + 1)}
+    (w : (weakCodifferential I₀ M k).adjointComp.domain)
+    (hw : (w : L2Form I₀ M (k + 1)) ∈ (weakCodifferential I₀ M k).kerᗮ)
+    (hf : f - (weakCodifferential I₀ M k).adjointComp w ∈ (weakCodifferential I₀ M k).ker)
+    (hA : IsSelfAdjoint (Bundle.ContMDiffRiemannianMetric.complexifiedRealization
+      hasSmoothPositiveDensity_riemannianVolume gram(k + 1) he ψ t ρ hρ b hψ hρψ
+      (hodgeLaplacianSection o hk) zero_le_two))
+    (hc : LinearPMap.HasCompactResolvent
+      (Bundle.ContMDiffRiemannianMetric.complexifiedRealization
+        hasSmoothPositiveDensity_riemannianVolume gram(k + 1) he ψ t ρ hρ b hψ hρψ
+        (hodgeLaplacianSection o hk) zero_le_two)) :
+    LinearPMap.greenOperator _ hA hc (oneTmul(k + 1, f)) =
+      oneTmul(k + 1, (w : L2Form I₀ M (k + 1))) := by
+  rw [← ker_adjointComp_weakCodifferential o hk] at hw hf
+  exact TauCeti.greenOperator_complexifiedRealization_oneTmulLp
+    hasSmoothPositiveDensity_riemannianVolume gram(k + 1) he ψ t ρ hρ b hψ hρψ zero_le_two
+    (formMetric_eq_toContinuousRiemannianMetric (n := ∞))
+    (complexifyLinearMap_hodgeLaplacianSection_mem_sectionClassicalPseudodifferentialOperators o _)
+    (isSectionClassicalElliptic_complexifyLinearMap_hodgeLaplacianSection o _)
+    (isFormalAdjoint_hodgeLaplacianSection_alternatingFormRiemannianMetric o _)
+    (isSelfAdjoint_adjointComp_weakCodifferential o hk)
+    (toLp_mem_graph_adjointComp_weakCodifferential o hk) w hw hf hA hc
+
+/-- **The Green operator of the realization of `Δ_ℂ` is the Green operator of smooth top forms.**
+On a compact oriented Riemannian manifold of dimension `m = k + 1`, the Green operator of the
+realization of the complexified Hodge Laplacian on `L²(ℂ ⊗ Λᵏ⁺¹ T*M)` sends `1 ⊗ φ`, for a smooth
+real top form `φ`, to `1 ⊗ G φ`, where `G` is the Green operator of smooth top forms
+(`TauCeti.greenOperatorTop`): `G φ` is the smooth top form with zero harmonic projection and
+`Δ (G φ) = φ - H φ`. -/
+theorem greenOperator_complexifiedRealization_oneTmulLp_toL2Form_top
+    (φ : SmoothForm I₀ M ℝ (k + 1))
+    (hA : IsSelfAdjoint (Bundle.ContMDiffRiemannianMetric.complexifiedRealization
+      hasSmoothPositiveDensity_riemannianVolume gram(k + 1) he ψ t ρ hρ b hψ hρψ
+      (hodgeLaplacianSection o hk) zero_le_two))
+    (hc : LinearPMap.HasCompactResolvent
+      (Bundle.ContMDiffRiemannianMetric.complexifiedRealization
+        hasSmoothPositiveDensity_riemannianVolume gram(k + 1) he ψ t ρ hρ b hψ hρψ
+        (hodgeLaplacianSection o hk) zero_le_two)) :
+    LinearPMap.greenOperator _ hA hc
+        (oneTmul(k + 1, compactlySupportedForms.toL2Form I₀ M (k + 1)
+          (compactlySupportedForms.ofCompactSpace I₀ M (k + 1) φ))) =
+      oneTmul(k + 1, compactlySupportedForms.toL2Form I₀ M (k + 1)
+        (compactlySupportedForms.ofCompactSpace I₀ M (k + 1) (greenOperatorTop o hk φ))) := by
+  have hG := toL2Form_greenOperatorTop_mem_graph_adjointComp_weakCodifferential o hk φ
+  refine greenOperator_complexifiedRealization_oneTmulLp_top o he ψ t ρ hρ b hψ hρψ hk
+    ⟨_, LinearPMap.mem_domain_of_mem_graph hG⟩
+    (toL2Form_greenOperatorTop_mem_orthogonal_ker_weakCodifferential o hk φ) ?_ hA hc
+  -- `φ - Δ (G φ)` is the class of the harmonic form `H φ`.
+  rw [← (LinearPMap.image_iff _).2 hG, sub_sub_cancel,
+    toL2Form_mem_ker_weakCodifferential_iff_mem_harmonicForms o hk]
+  exact (harmonicProjectionTop o hk φ).property
+
+end Top
 
 end L2Form
 

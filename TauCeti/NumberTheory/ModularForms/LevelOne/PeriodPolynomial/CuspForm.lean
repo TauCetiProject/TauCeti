@@ -292,7 +292,7 @@ theorem binaryFormMonomialBasis_repr_evenPeriodPolynomial (hk : k = w + 2) (f : 
         (evenPeriodPolynomial hk f : homogeneousSubmodule (Fin 2) ℂ w) j =
       if Even (j : ℕ) then (binaryFormMonomialBasis ℂ w).repr (periodPolynomial hk f) j
       else 0 := by
-  rw [coe_evenPeriodPolynomial, _root_.map_smul, map_add, Finsupp.smul_apply, Finsupp.add_apply,
+  rw [coe_evenPeriodPolynomial, _root_.map_smul, map_add, smul_apply, add_apply,
     binaryFormMonomialBasis_repr_binaryFormRep_parity, smul_eq_mul]
   split_ifs with hj
   · rw [hj.neg_one_pow]
@@ -308,7 +308,7 @@ theorem binaryFormMonomialBasis_repr_oddPeriodPolynomial (hk : k = w + 2) (f : C
         (oddPeriodPolynomial hk f : homogeneousSubmodule (Fin 2) ℂ w) j =
       if Even (j : ℕ) then 0
       else (binaryFormMonomialBasis ℂ w).repr (periodPolynomial hk f) j := by
-  rw [coe_oddPeriodPolynomial, _root_.map_smul, map_sub, Finsupp.smul_apply, Finsupp.sub_apply,
+  rw [coe_oddPeriodPolynomial, _root_.map_smul, map_sub, smul_apply, sub_apply,
     binaryFormMonomialBasis_repr_binaryFormRep_parity, smul_eq_mul]
   split_ifs with hj
   · rw [hj.neg_one_pow]

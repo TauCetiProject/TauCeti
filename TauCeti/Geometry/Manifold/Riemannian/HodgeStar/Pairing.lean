@@ -46,6 +46,8 @@ pairs nontrivially with some smooth `l`-form
   `TauCeti.SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_eq_zero_iff`: the
   pairing is positive definite in positive dimension, `∫_M |α|² vol ≥ 0` with equality only for
   `α = 0` when `α` is smooth and compactly supported.
+* `TauCeti.SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_pos`: the strict form,
+  `∫_M |α|² vol > 0` for a nonzero compactly supported smooth form `α`.
 * `TauCeti.RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm`,
   `TauCeti.SmoothForm.integralTopForm_inner_zero_left`,
   `TauCeti.SmoothForm.integralTopForm_inner_smul_left`,
@@ -214,6 +216,17 @@ theorem integralTopForm_inner_self_smul_riemannianVolumeForm_eq_zero_iff [NeZero
       (Ne.symm (mt alternatingFormInner_self_eq_zero.1 hx))
   · subst h
     exact integralTopForm_inner_zero_left o 0
+
+/-- **The `L²` pairing is positive definite**: on an oriented Riemannian manifold of positive
+dimension `m = k + l`, a nonzero compactly supported smooth `k`-form `α` has `0 < ∫_M |α|² vol`. -/
+theorem integralTopForm_inner_self_smul_riemannianVolumeForm_pos [NeZero m]
+    (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) {α : SmoothForm I M ℝ k}
+    (hα : α ∈ compactlySupportedForms I M k) (hα₀ : α ≠ 0) :
+    0 < integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) •
+      riemannianVolumeForm o x) :=
+  (RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o α.val).lt_of_ne
+    (Ne.symm (mt (integralTopForm_inner_self_smul_riemannianVolumeForm_eq_zero_iff o hkl hα).mp
+      hα₀))
 
 /-- **A nonzero form pairs nontrivially with its Hodge star**: on an oriented Riemannian manifold
 of positive dimension `m = k + l`, a nonzero compactly supported smooth `k`-form `α` satisfies

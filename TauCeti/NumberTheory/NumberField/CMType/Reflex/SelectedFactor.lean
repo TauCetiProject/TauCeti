@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Etale.Field
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.NumberTheory.NumberField.CMType.Reflex.Basic
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.RingTheory.Etale.Reduced
 import TauCeti.RingTheory.Etale.Trace
 import TauCeti.RingTheory.FiniteType.PointSeparation
@@ -58,6 +59,13 @@ theorem typeEvaluation_tmul (Φ : CMType E) (k : IntermediateField ℚ ℂ)
     Φ.typeEvaluation k (r ⊗ₜ a) φ = (r : ℂ) * (φ : E →+* ℂ) a := by
   simp only [typeEvaluation_apply, ratTensorProductAlgHomEquiv_tmul,
     IntermediateField.algebraMap_apply]
+
+/-- The evaluation of `1 ⊗ a` is the simultaneous evaluation `(φ(a))_{φ ∈ Φ}` of `a`. -/
+@[simp]
+theorem typeEvaluation_one_tmul (Φ : CMType E) (k : IntermediateField ℚ ℂ) (a : E) :
+    Φ.typeEvaluation k (1 ⊗ₜ a) = Φ.evaluation a := by
+  funext φ
+  simp
 
 /-- The algebra selected by `Φ`, realized as the image of simultaneous evaluation. The map
 onto it is `(Φ.typeEvaluation k).rangeRestrict`. -/
@@ -128,8 +136,7 @@ variable [Module.Finite ℚ E]
 instance etale_typeFactor (Φ : CMType E) (k : IntermediateField ℚ ℂ) :
     Algebra.Etale k (Φ.typeFactor k) := by
   refine algebraEtale_iff_finite_and_isReduced.mpr ⟨?_, ?_⟩
-  · exact Module.Finite.of_surjective (Φ.typeEvaluation k).rangeRestrict.toLinearMap
-      (Φ.typeEvaluation k).rangeRestrict_surjective
+  · infer_instance
   · exact isReduced_of_injective (Φ.typeFactor k).val Subtype.val_injective
 
 /-- Over a field containing the reflex field, the relative trace of an element of the selected

@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.Transcendental.Waldschmidt.Interpolation.Multiplicity
 public import TauCeti.RingTheory.MvPolynomial.OrderAt
+public import TauCeti.RingTheory.Derivation.Prolongation
+import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Algebra.BigOperators.ZPow
 import Mathlib.Algebra.Group.Pointwise.Set.Basic
@@ -27,6 +29,12 @@ chain when `0 ∈ A`, and are nonzero and proper when `F ≠ 0` and `A` is
 nonempty. This is the ideal construction used before the intersection-degree
 and stabilizer estimates in the additive-group/torus multiplicity argument.
 Those estimates and the full-rank theorem are not proved here.
+
+At a minimal prime transverse to the invariant direction whose residue field
+has characteristic zero, containment of `I(A, N + M)` in that prime forces
+local intersection multiplicity of `I(A, N)` at least `M + 1`. This follows by
+identifying its prolongations along the invariant direction with the ideals
+of higher derivative budget.
 
 ## References
 
@@ -282,7 +290,79 @@ theorem monotone_waldschmidtDifferentialTranslateIdeal_nsmul (α : Fin (n + 1) �
   exact waldschmidtDifferentialTranslateIdeal_mono α b F
     (Set.nsmul_subset_nsmul_right hA hrq) (Nat.mul_le_mul_right _ hrq)
 
+/-- Differentiating an element of the differential-translation ideal consumes one
+additional unit of derivative budget. -/
+theorem waldschmidtDerivation_mem_waldschmidtDifferentialTranslateIdeal_succ
+    (α : Fin (n + 1) → Rˣ) (b : Fin (n + 1) → R)
+    (F : MvPolynomial (Option (Fin (n + 1))) R) (A : Set (Fin (n + 1) → ℤ))
+    {N : ℕ} {Q : MvPolynomial (Option (Fin (n + 1))) R}
+    (hQ : Q ∈ waldschmidtDifferentialTranslateIdeal α b F A N) :
+    waldschmidtDerivation Q ∈ waldschmidtDifferentialTranslateIdeal α b F A (N + 1) := by
+  have hle := waldschmidtDifferentialTranslateIdeal_mono α b F (A := A) Subset.rfl
+    (Nat.le_succ N)
+  unfold waldschmidtDifferentialTranslateIdeal at hQ hle
+  refine waldschmidtDerivation.apply_mem_of_mem_span hle ?_ hQ
+  rintro _ ⟨s, hs, k, hk, rfl⟩
+  rw [waldschmidtDerivation_waldschmidtTranslate]
+  exact Function.iterate_succ_apply' waldschmidtDerivation k F ▸
+    waldschmidtTranslate_iterate_mem_waldschmidtDifferentialTranslateIdeal α b F hs
+      (Nat.succ_le_succ hk)
+
+/-- Prolonging a differential-translation ideal adds the derivative budgets, without
+changing the translation set. -/
+theorem prolongation_waldschmidtDifferentialTranslateIdeal
+    (α : Fin (n + 1) → Rˣ) (b : Fin (n + 1) → R)
+    (F : MvPolynomial (Option (Fin (n + 1))) R) (A : Set (Fin (n + 1) → ℤ)) (N M : ℕ) :
+    waldschmidtDerivation.prolongation (waldschmidtDifferentialTranslateIdeal α b F A N) M =
+      waldschmidtDifferentialTranslateIdeal α b F A (N + M) := by
+  apply le_antisymm
+  · rw [Derivation.prolongation_le_iff]
+    intro Q hQ k hk
+    have hiter : ∀ j, waldschmidtDerivation^[j] Q ∈
+        waldschmidtDifferentialTranslateIdeal α b F A (N + j) := by
+      intro j
+      induction j with
+      | zero => simpa using hQ
+      | succ j ih =>
+        simpa only [Function.iterate_succ_apply', Nat.add_assoc] using
+          waldschmidtDerivation_mem_waldschmidtDifferentialTranslateIdeal_succ α b F A ih
+    exact waldschmidtDifferentialTranslateIdeal_mono α b F Subset.rfl
+      (Nat.add_le_add_left hk N) (hiter k)
+  · rw [waldschmidtDifferentialTranslateIdeal_le_iff]
+    intro s hs k hk
+    have hkM : k - N ≤ M := by omega
+    have hmem := waldschmidtDerivation.iterate_mem_prolongation
+      (waldschmidtTranslate_iterate_mem_waldschmidtDifferentialTranslateIdeal α b F hs
+        (Nat.min_le_right k N)) hkM
+    rw [iterate_waldschmidtDerivation_waldschmidtTranslate, ← Function.iterate_add_apply] at hmem
+    have heq : k - N + min k N = k := by omega
+    simpa only [heq] using hmem
+
 end Translation
+
+/-- A component of the `r`-th ideal in the sumset chain which survives in the
+next zero locus has local intersection multiplicity at least `S₀ + 1`, provided
+it is transverse to the invariant direction. This supplies the transverse-direction
+multiplicity factor in the algebraic-group zero estimate. -/
+theorem add_one_le_length_localization_quotient_waldschmidtDifferentialTranslateIdeal_nsmul
+    {K : Type*} [Field K] [CharZero K] (α : Fin (n + 1) → Kˣ) (b : Fin (n + 1) → K)
+    (F : MvPolynomial (Option (Fin (n + 1))) K) {A : Set (Fin (n + 1) → ℤ)}
+    (hA : 0 ∈ A) (r S₀ : ℕ) (p : Ideal (MvPolynomial (Option (Fin (n + 1))) K)) [p.IsPrime]
+    (hD : ∃ Q ∈ p, waldschmidtDerivation Q ∉ p)
+    (hnext : waldschmidtDifferentialTranslateIdeal α b F ((r + 1) • A) ((r + 1) * S₀) ≤ p) :
+    (S₀ + 1 : ℕ∞) ≤ Module.length (Localization.AtPrime p)
+      (Localization.AtPrime p ⧸
+        (waldschmidtDifferentialTranslateIdeal α b F (r • A) (r * S₀)).map
+          (algebraMap (MvPolynomial (Option (Fin (n + 1))) K) (Localization.AtPrime p))) := by
+  refine waldschmidtDerivation.add_one_le_length_localization_quotient ?_ hD ?_
+  · intro k hk
+    by_contra hne
+    exact (inferInstance : p.IsPrime).ne_top
+      (Ideal.eq_top_of_isUnit_mem p hk (isUnit_natCast_of_ne_zero K hne))
+  · rw [prolongation_waldschmidtDifferentialTranslateIdeal]
+    refine (waldschmidtDifferentialTranslateIdeal_mono α b F
+      (Set.nsmul_subset_nsmul_right hA (Nat.le_succ r)) ?_).trans hnext
+    simp [Nat.add_mul]
 
 section Jets
 

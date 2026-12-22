@@ -53,7 +53,7 @@ noncomputable def finsuppAsModuleEquiv (ρ : Representation k G V) (ι : Type*) 
     -- The source action now has the representation carrier, not its module synonym.
     change (ρ.finsupp ι g ((ρ.finsupp ι).asModuleEquiv x)) i =
       (MonoidAlgebra.single g 1 • e x) i
-    rw [Finsupp.smul_apply, Representation.single_smul, one_smul,
+    rw [smul_apply, Representation.single_smul, one_smul,
       Representation.finsupp_apply_apply]
     rfl)
   exact { e.toAddEquiv with map_smul' := f.map_smul }

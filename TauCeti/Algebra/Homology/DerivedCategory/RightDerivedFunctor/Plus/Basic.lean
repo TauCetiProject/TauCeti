@@ -41,6 +41,9 @@ is a quasi-isomorphism (`CategoryTheory.Functor.quasiIso_map_of_mono_of_isStrict
   quasi-isomorphism.
 * `CategoryTheory.Functor.isIso_rightDerivedFunctorPlusUnit_app`: for a bounded below complex `K`
   with terms in `P`, the map `F(K) ⟶ RF(K)` is an isomorphism in `D⁺(D)`.
+* `CategoryTheory.Functor.quasiIso_mapCochainComplexPlus_of_isIso_rightDerivedFunctorPlusUnit_app`:
+  every quasi-isomorphism between bounded below complexes that compute the right derived functor
+  has a quasi-isomorphic image under `F`.
 
 ## References
 
@@ -120,5 +123,28 @@ theorem isIso_rightDerivedFunctorPlusUnit_app (hinj : ∀ (Y : C), Injective Y �
     rw [← h]
     infer_instance
   exact IsIso.of_isIso_comp_right _ (F.rightDerivedFunctorPlus.map (DerivedCategory.Plus.Q.map i'))
+
+/-- A quasi-isomorphism between bounded below complexes for which the right derived unit
+is an isomorphism is mapped to a quasi-isomorphism. -/
+theorem quasiIso_mapCochainComplexPlus_of_isIso_rightDerivedFunctorPlusUnit_app
+    {K L : CochainComplex.Plus C} (f : K ⟶ L) [QuasiIso f.hom]
+    [IsIso (F.rightDerivedFunctorPlusUnit.app K)] [IsIso (F.rightDerivedFunctorPlusUnit.app L)] :
+    QuasiIso (F.mapCochainComplexPlus.map f).hom := by
+  have : IsIso (DerivedCategory.Plus.Q.map f) :=
+    Localization.inverts DerivedCategory.Plus.Q (CochainComplex.Plus.quasiIso C) f
+      ((CochainComplex.Plus.quasiIso_iff C f).2 inferInstance)
+  have hf := F.rightDerivedFunctorPlusUnit.naturality f
+  dsimp only [Functor.comp_map] at hf
+  have : IsIso (DerivedCategory.Plus.Q.map (F.mapCochainComplexPlus.map f) ≫
+      F.rightDerivedFunctorPlusUnit.app L) := by
+    rw [hf]
+    infer_instance
+  have : IsIso (DerivedCategory.Plus.Q.map (F.mapCochainComplexPlus.map f)) :=
+    IsIso.of_isIso_comp_right _ (F.rightDerivedFunctorPlusUnit.app L)
+  rw [← DerivedCategory.isIso_Q_map_iff_quasiIso]
+  exact (NatIso.isIso_map_iff (DerivedCategory.Plus.QCompιIso D)
+    (F.mapCochainComplexPlus.map f)).1 (by
+      dsimp only [Functor.comp_map]
+      infer_instance)
 
 end CategoryTheory.Functor

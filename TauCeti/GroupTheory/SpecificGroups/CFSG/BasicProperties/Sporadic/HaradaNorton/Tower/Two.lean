@@ -11,7 +11,7 @@ import TauCeti.GroupTheory.Coset.RankedEnumeration
 import Mathlib.Data.Nat.Digits.Defs
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.IntervalCases
-import TauCeti.Data.Nat.BitField
+import TauCeti.Data.Nat.Bit.Field
 
 /-!
 # The index of `⟨a² b⟩` in `⟨a, b⟩` in the presented group of `HN`

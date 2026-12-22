@@ -129,7 +129,7 @@ theorem periodPlaneOrientation_eq_orientation (hB : B.IsSymm) (hp : p ∈ B.peri
   apply (e.orientation_eq_iff_det_pos b).2
   rw [Basis.det_apply, Matrix.det_fin_two]
   simp only [Basis.toMatrix_apply, hb0, hb1, map_sub, map_smul, map_add,
-    Basis.repr_self, Finsupp.sub_apply, Finsupp.add_apply, Finsupp.smul_apply]
+    Basis.repr_self]
   have hcpos := Complex.normSq_pos.2 c.ne_zero
   simp [Complex.normSq_apply] at hcpos
   simpa [Complex.normSq_apply, pow_two] using hcpos

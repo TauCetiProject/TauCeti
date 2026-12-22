@@ -43,7 +43,9 @@ Where a function `ζ` equals one on a neighbourhood of a point, every iterated d
 the iterated derivatives of `ζ * u` pass to `u` where `ζ` is one nearby
 (`TauCeti.holderOnWith_iteratedFDeriv_inter_of_mul_of_subset_interior`), and at a point of
 which `s` is a neighbourhood every iterated derivative of `s.indicator g` is that of `g`
-(`TauCeti.iteratedFDeriv_indicator_of_mem_nhds`). If a translate `g (· + c)` agrees near `x`
+(`TauCeti.iteratedFDeriv_indicator_of_mem_nhds`). If `f y = 0` whenever `b y` lies outside a
+closed set, for a continuous `b`, then so does every iterated derivative of `f`
+(`Continuous.iteratedFDeriv_eq_zero_of_forall_notMem`). If a translate `g (· + c)` agrees near `x`
 with `T ∘ f` for a continuous linear equivalence `T`, the iterated derivatives of `g` at `x + c`
 are those of `f` at `x` followed by `T`, without differentiability assumptions
 (`ContinuousLinearEquiv.iteratedFDeriv_add_eq_of_eventually`). Hölder bounds for iterated
@@ -528,6 +530,18 @@ theorem iteratedFDeriv_indicator_of_mem_nhds {𝕜 E F : Type*} [NontriviallyNor
     iteratedFDeriv 𝕜 k (s.indicator g) x = iteratedFDeriv 𝕜 k g x :=
   (Filter.EventuallyEq.iteratedFDeriv 𝕜 (Filter.eventually_of_mem hs
     fun _ hy ↦ Set.indicator_of_mem hy g) k).eq_of_nhds
+
+/-- **Derivatives vanish outside a closed range of a coordinate.** If `f y = 0` whenever `b y` lies
+outside a closed set `T`, for a continuous `b`, then every iterated derivative of `f` vanishes at
+such `y`: `f` vanishes on the open neighbourhood `b⁻¹ Tᶜ` of `y`. -/
+theorem _root_.Continuous.iteratedFDeriv_eq_zero_of_forall_notMem {𝕜 E F Y : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F]
+    [NormedSpace 𝕜 F] [TopologicalSpace Y] {b : E → Y} (hb : Continuous b) {T : Set Y}
+    (hT : IsClosed T) {f : E → F} (hf : ∀ y, b y ∉ T → f y = 0) (j : ℕ) {y : E} (hy : b y ∉ T) :
+    iteratedFDeriv 𝕜 j f y = 0 := by
+  have h : f =ᶠ[𝓝 y] 0 :=
+    Filter.mem_of_superset ((hT.isOpen_compl.preimage hb).mem_nhds hy) fun y' hy' ↦ hf y' hy'
+  rw [(h.iteratedFDeriv 𝕜 j).eq_of_nhds, iteratedFDeriv_zero, Pi.zero_apply]
 
 /-- If a translate `g (· + c)` agrees near `x` with `T ∘ f` for a continuous linear equivalence
 `T`, the iterated derivatives of `g` at `x + c` are those of `f` at `x` followed by `T`. No

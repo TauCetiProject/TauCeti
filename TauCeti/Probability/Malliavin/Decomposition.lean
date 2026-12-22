@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Malliavin.Chaos
 public import TauCeti.Probability.Malliavin.Exponential
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Analysis.InnerProductSpace.OrthogonalFamily
 import TauCeti.Analysis.InnerProductSpace.Projection.Approximation
 
 /-!
@@ -33,6 +34,12 @@ orthogonality of the chaoses.
   span a dense subspace of `gaussianL2 W P`.
 * `TauCeti.IsIsonormal.hasSum_chaosProj`: every `F ∈ gaussianL2 W P` is the sum of its chaos
   components, `F = ∑ₙ Jₙ F` in `L²(P)`.
+* `TauCeti.IsIsonormal.summable_smul_chaosProj_iff`: a diagonal series `∑ₙ aₙ Jₙ F` converges in
+  `L²(P)` exactly when `∑ₙ aₙ² ‖Jₙ F‖² < ∞`, and `TauCeti.IsIsonormal.chaosProj_tsum_smul`: its
+  sum has the chaos components `aₘ Jₘ F`; `TauCeti.IsIsonormal.norm_tsum_smul_chaosProj_le`
+  bounds it by `C ‖F‖` when `|aₙ| ≤ C`.
+* `TauCeti.IsIsonormal.eq_of_forall_chaosProj_eq`: a functional of `W` is determined by its chaos
+  components.
 
 ## References
 
@@ -128,6 +135,85 @@ theorem hasSum_chaosProj (hW : IsIsonormal W P) {F : Lp ℝ 2 P} (hF : F ∈ gau
     HasSum (fun n ↦ chaosProj W P n F) F := by
   simpa only [chaosProj_def] using
     hW.orthogonalFamily_wienerChaos.hasSum_starProjection (hW.closure_iSup_wienerChaos ▸ hF)
+
+/-! ### Diagonal series in the chaos components -/
+
+/-- The chaos components of `F` are pairwise orthogonal. -/
+theorem pairwise_inner_chaosProj (hW : IsIsonormal W P) (F : Lp ℝ 2 P) :
+    Pairwise fun m n ↦ ⟪chaosProj W P m F, chaosProj W P n F⟫ = 0 := fun m n hmn ↦
+  (hW.isOrtho_wienerChaos hmn).inner_eq (chaosProj_apply_mem W P m F) (chaosProj_apply_mem W P n F)
+
+/-- The squared norms of the chaos components of `F` are summable. -/
+theorem summable_norm_sq_chaosProj (hW : IsIsonormal W P) (F : Lp ℝ 2 P) :
+    Summable fun n ↦ ‖chaosProj W P n F‖ ^ 2 :=
+  (hW.orthogonalFamily_wienerChaos.summable_norm_sq_starProjection F).congr fun n ↦ by
+    rw [chaosProj_def]
+
+/-- A series `∑ₙ aₙ Jₙ F` converges in `L²(P)` exactly when `∑ₙ aₙ² ‖Jₙ F‖² < ∞`. -/
+theorem summable_smul_chaosProj_iff (hW : IsIsonormal W P) {a : ℕ → ℝ} {F : Lp ℝ 2 P} :
+    (Summable fun n ↦ a n • chaosProj W P n F) ↔
+      Summable fun n ↦ a n ^ 2 * ‖chaosProj W P n F‖ ^ 2 := by
+  rw [summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero
+    (pairwise_inner_smul_eq_zero (hW.pairwise_inner_chaosProj F) a)]
+  simp only [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs]
+
+/-- For bounded coefficients `aₙ` the series `∑ₙ aₙ Jₙ F` converges in `L²(P)`. -/
+theorem summable_smul_chaosProj_of_abs_le (hW : IsIsonormal W P) {a : ℕ → ℝ} {C : ℝ}
+    (ha : ∀ n, |a n| ≤ C) (F : Lp ℝ 2 P) : Summable fun n ↦ a n • chaosProj W P n F :=
+  hW.summable_smul_chaosProj_iff.2 <|
+    ((hW.summable_norm_sq_chaosProj F).mul_left (C ^ 2)).of_nonneg_of_le (fun n ↦ by positivity)
+      fun n ↦ by gcongr ?_ * _; exact sq_le_sq' (abs_le.1 (ha n)).1 (abs_le.1 (ha n)).2
+
+/-- A convergent series `∑ₙ aₙ Jₙ F` has the chaos components `aₘ Jₘ F`. -/
+theorem chaosProj_tsum_smul (hW : IsIsonormal W P) {a : ℕ → ℝ} {F : Lp ℝ 2 P}
+    (h : Summable fun n ↦ a n • chaosProj W P n F) (m : ℕ) :
+    chaosProj W P m (∑' n, a n • chaosProj W P n F) = a m • chaosProj W P m F := by
+  rw [ContinuousLinearMap.map_tsum _ h, tsum_eq_single m fun n hn ↦ ?_, map_smul,
+    chaosProj_eq_self_iff.2 (chaosProj_apply_mem W P m F)]
+  rw [map_smul, hW.chaosProj_apply_eq_zero_of_ne_of_mem_wienerChaos hn.symm
+    (chaosProj_apply_mem W P n F), smul_zero]
+
+/-- The sum of a series `∑ₙ aₙ Jₙ F` is a functional of `W`. -/
+theorem tsum_smul_chaosProj_mem_gaussianL2 (hW : IsIsonormal W P) (a : ℕ → ℝ) (F : Lp ℝ 2 P) :
+    ∑' n, a n • chaosProj W P n F ∈ gaussianL2 W P := by
+  by_cases h : Summable fun n ↦ a n • chaosProj W P n F
+  · exact h.hasSum.mem (isClosed_gaussianL2 hW.isonormalSigma_le) fun n ↦ Submodule.smul_mem _ _
+      (wienerChaos_le_gaussianL2 hW.isonormalSigma_le n (chaosProj_apply_mem W P n F))
+  · rw [tsum_eq_zero_of_not_summable h]
+    exact zero_mem _
+
+/-- If `|aₙ| ≤ C` for all `n`, then `‖∑ₙ aₙ Jₙ F‖ ≤ C ‖F‖`. -/
+theorem norm_tsum_smul_chaosProj_le (hW : IsIsonormal W P) {a : ℕ → ℝ} {C : ℝ}
+    (ha : ∀ n, |a n| ≤ C) (F : Lp ℝ 2 P) : ‖∑' n, a n • chaosProj W P n F‖ ≤ C * ‖F‖ := by
+  have hC : 0 ≤ C := (abs_nonneg _).trans (ha 0)
+  refine le_of_sq_le_sq ?_ (by positivity)
+  have hs := hasSum_norm_sq_of_pairwise_inner_eq_zero
+    (pairwise_inner_smul_eq_zero (hW.pairwise_inner_chaosProj F) a)
+    (hW.summable_smul_chaosProj_of_abs_le ha F).hasSum
+  refine hs.tsum_eq ▸ Real.tsum_le_of_sum_le (fun _ ↦ sq_nonneg _) fun s ↦ ?_
+  calc ∑ n ∈ s, ‖a n • chaosProj W P n F‖ ^ 2
+      ≤ ∑ n ∈ s, C ^ 2 * ‖chaosProj W P n F‖ ^ 2 := by
+        refine Finset.sum_le_sum fun n _ ↦ ?_
+        rw [norm_smul, mul_pow, Real.norm_eq_abs]
+        gcongr
+        exact ha n
+    _ ≤ (C * ‖F‖) ^ 2 := by
+        rw [← Finset.mul_sum, mul_pow]
+        gcongr
+        simpa only [chaosProj_def] using
+          hW.orthogonalFamily_wienerChaos.sum_norm_sq_starProjection_le F s
+
+/-- On the chaos of order `n` the series `∑ₘ aₘ Jₘ F` reduces to `aₙ F`. -/
+theorem tsum_smul_chaosProj_of_mem_wienerChaos (hW : IsIsonormal W P) (a : ℕ → ℝ) {n : ℕ}
+    {F : Lp ℝ 2 P} (hF : F ∈ wienerChaos W P n) : ∑' m, a m • chaosProj W P m F = a n • F := by
+  rw [tsum_eq_single n fun m hm ↦ ?_, chaosProj_eq_self_iff.2 hF]
+  rw [hW.chaosProj_apply_eq_zero_of_ne_of_mem_wienerChaos hm hF, smul_zero]
+
+/-- A functional of `W` is determined by its chaos components. -/
+theorem eq_of_forall_chaosProj_eq (hW : IsIsonormal W P) {F G : Lp ℝ 2 P}
+    (hF : F ∈ gaussianL2 W P) (hG : G ∈ gaussianL2 W P)
+    (h : ∀ n, chaosProj W P n F = chaosProj W P n G) : F = G :=
+  (hW.hasSum_chaosProj hF).unique (by simpa only [h] using hW.hasSum_chaosProj hG)
 
 end IsIsonormal
 

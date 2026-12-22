@@ -161,7 +161,7 @@ noncomputable def ofIsSymmetricGauge {n : ℕ} (g : Seminorm ℝ (Fin n → ℝ)
     (hg : g.IsSymmetricGauge) : UnitarilyInvariantSeminorm 𝕜 E F where
   toFun A := g fun i ↦ A.singularValues i
   map_zero' := by
-    simp only [LinearMap.singularValues_zero, Finsupp.coe_zero, Pi.zero_apply]
+    simp only [LinearMap.singularValues_zero, FunLike.coe_zero, Pi.zero_apply]
     exact map_zero g
   add_le' A B := by
     calc g (fun i ↦ (A + B).singularValues i)
@@ -175,7 +175,7 @@ noncomputable def ofIsSymmetricGauge {n : ℕ} (g : Seminorm ℝ (Fin n → ℝ)
     have h : (fun i : Fin n ↦ (c • A).singularValues i) =
         ‖c‖ • fun i : Fin n ↦ A.singularValues i := by
       ext i
-      rw [Pi.smul_apply, LinearMap.singularValues_smul, Finsupp.smul_apply]
+      rw [Pi.smul_apply, LinearMap.singularValues_smul, smul_apply]
     rw [h, map_smul_eq_mul, norm_norm]
   map_linearIsometryEquiv_comp_comp' U V A := congrArg g <| funext fun i ↦ by
     rw [LinearMap.singularValues_linearIsometryEquiv_comp,

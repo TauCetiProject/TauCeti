@@ -119,6 +119,15 @@ theorem mem_knotInfinitySurgerySubmodule_iff {c : H.knotInfinityAlexanderSubmodu
       ∀ g ∈ (c : H.Generator × ℤ × ℤ →₀ ZMod 2).support, g.2.1 ≤ 0 ∧ g.2.2 ≤ s :=
   mem_comap_knotInfinityFiltration_iff
 
+/-- A chain of `A_s` vanishes at every cell `[x, i, j]` with `0 < i` or `s < j`. -/
+theorem apply_eq_zero_of_mem_knotInfinitySurgerySubmodule {c : H.knotInfinityAlexanderSubmodule A}
+    (hc : c ∈ H.knotInfinitySurgerySubmodule A s) {x : H.Generator} {i j : ℤ}
+    (h : 0 < i ∨ s < j) : (c : H.Generator × ℤ × ℤ →₀ ZMod 2) (x, i, j) = 0 := by
+  by_contra hne
+  have := mem_knotInfinitySurgerySubmodule_iff.mp hc (x, i, j) (Finsupp.mem_support_iff.mpr hne)
+  simp only at this
+  omega
+
 /-- `A_s` is contained in `B = C{i ≤ 0}`. -/
 theorem knotInfinitySurgerySubmodule_le_knotInfinityMinusSubmodule :
     H.knotInfinitySurgerySubmodule A s ≤ H.knotInfinityMinusSubmodule A := fun _ hc =>
@@ -248,6 +257,16 @@ theorem range_knotSurgeryVerticalMap :
     Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, Submodule.restrictScalars_mem,
     knotInfinityMinusEquiv_mem_knotMinusAlexanderFiltration_iff, Submodule.mem_comap,
     Submodule.coe_subtype, hc]
+
+/-- When `A_s ⊆ A_{s'}`, as for `s ≤ s'`, the vertical map `v_{s'}` restricted to `A_s` is `v_s`. -/
+@[simp]
+theorem knotSurgeryVerticalMap_inclusion {s' : ℤ}
+    (h : H.knotInfinitySurgerySubmodule A s ≤ H.knotInfinitySurgerySubmodule A s')
+    (c : H.knotInfinitySurgerySubmodule A s) :
+    H.knotSurgeryVerticalMap A s' (Submodule.inclusion h c) =
+      H.knotSurgeryVerticalMap A s c := by
+  ext x k
+  simp
 
 /-- **The vertical map is onto exactly for large `s`**: exactly when `s` is at least the Alexander
 grading of every generator. -/

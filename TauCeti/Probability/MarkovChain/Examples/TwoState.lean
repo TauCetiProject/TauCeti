@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Bernoulli
+public import TauCeti.MeasureTheory.Measure.Bool
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 public import TauCeti.Probability.Kernel.Invariance

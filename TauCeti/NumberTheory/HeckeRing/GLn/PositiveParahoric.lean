@@ -66,6 +66,8 @@ of `Q` is not formalized here.
   `𝒬 ν_{a + a'}(ϖ) 𝒬`.
 * `TauCeti.mk_eq_mk_of_mk_mul_eq_mk_of_mem_doubleCoset_blockCocharacter`: for
   `y, y' ∈ 𝒬 ν_a(ϖ) 𝒬` and `z, z' ∈ 𝒬 ν_{a'}(ϖ) 𝒬`, `y z 𝒬 = y' z' 𝒬` implies `y 𝒬 = y' 𝒬`.
+* `TauCeti.exists_antitone_eq_mk_blockCocharacter`: every double coset of `Δ` is `𝒬 ν_a(ϖ) 𝒬`
+  for some antitone `a`.
 * `TauCeti.positiveParahoricHeckeElem_mul`: `T_a * T_{a'} = T_{a + a'}`.
 * `TauCeti.positiveParahoricHeckeElem_zero`: `T_0 = 1`.
 * `TauCeti.span_range_positiveParahoricHeckeElem`: the `T_a` span the Hecke ring.
@@ -306,6 +308,36 @@ theorem doubleCosetMultiplicity_le_one_of_mem_doubleCoset_blockCocharacter
     rfl
   exact Finite.card_le_one_iff_subsingleton.mpr this
 
+/-- If `g = q₁ ν_a(ϖ) q₂` with `q₁, q₂ ∈ 𝒬`, the double coset `𝒬 g 𝒬` of `Δ` is that of
+`ν_a(ϖ)`. -/
+theorem mk_blockCocharacter_eq_mk_of_map_mul_mul_map_eq (ha : Antitone a)
+    {g : positiveParahoricMonoid b K ϖ} {q₁ q₂ : GL I O}
+    (hq₁ : q₁ ∈ blockCongruenceSubgroup b ⊤ K) (hq₂ : q₂ ∈ blockCongruenceSubgroup b ⊤ K)
+    (hg : GeneralLinearGroup.map (algebraMap O L) q₁ * blockCocharacter b ϖ a *
+      GeneralLinearGroup.map (algebraMap O L) q₂ = g) :
+    HeckeCoset.mk ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))
+        ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))
+        ⟨blockCocharacter b ϖ a, blockCocharacter_mem_positiveParahoricMonoid ϖ ha⟩ =
+      HeckeCoset.mk _ _ g := by
+  refine (HeckeCoset.mk_eq_mk_of_mem ?_).symm
+  exact mem_doubleCoset.mpr
+    ⟨_, Subgroup.mem_map_of_mem _ hq₁, _, Subgroup.mem_map_of_mem _ hq₂, hg.symm⟩
+
+/-- **Representatives of the double cosets of `Δ`.** If `K` lies in the Jacobson radical and `ϖ`
+is the image of `π ∈ O`, every double coset of `Δ` is `𝒬 ν_a(ϖ) 𝒬` for some antitone `a`. -/
+theorem exists_antitone_eq_mk_blockCocharacter (hK : K ≤ Ring.jacobson O)
+    (hπ : algebraMap O L π = ϖ)
+    (D : HeckeCoset (positiveParahoricMonoid b K ϖ)
+      ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))
+      ((blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (algebraMap O L)))) :
+    ∃ a : β → ℤ, ∃ ha : Antitone a,
+      D = HeckeCoset.mk _ _
+        ⟨blockCocharacter b ϖ a, blockCocharacter_mem_positiveParahoricMonoid ϖ ha⟩ := by
+  obtain ⟨q₁, hq₁, q₂, hq₂, a, ha, hg⟩ :=
+    (mem_positiveParahoricMonoid_iff hK hπ).mp D.rep.property
+  exact ⟨a, ha, (HeckeCoset.mk_rep D).symm.trans
+    (mk_blockCocharacter_eq_mk_of_map_mul_mul_map_eq ha hq₁ hq₂ hg).symm⟩
+
 end Cosets
 
 /-! ### The Hecke ring -/
@@ -381,19 +413,12 @@ theorem span_range_positiveParahoricHeckeElem (hK : K ≤ Ring.jacobson O)
     Submodule.span R
         (Set.range fun a : {a : β → ℤ // Antitone a} ↦
           positiveParahoricHeckeElem b K R ϖ a.property) = ⊤ := by
-  set Q := (blockCongruenceSubgroup b ⊤ K).map (GeneralLinearGroup.map (n := I) (algebraMap O L))
   rw [Submodule.eq_top_iff']
   intro F
   rw [← HeckeCosetModule.sum_single R F]
   refine Submodule.finsuppSum_mem _ _ _ _ fun D _ ↦ ?_
-  -- Each double coset of `Δ` is that of some `ν_a(ϖ)` with `a` antitone.
-  obtain ⟨q₁, hq₁, q₂, hq₂, a, ha, hg⟩ :=
-    (mem_positiveParahoricMonoid_iff hK hπ).mp D.rep.property
-  have hD : D = HeckeCoset.mk Q Q
-      ⟨blockCocharacter b ϖ a, blockCocharacter_mem_positiveParahoricMonoid ϖ ha⟩ :=
-    (HeckeCoset.mk_rep D).symm.trans <| HeckeCoset.mk_eq_mk_of_mem (mem_doubleCoset.mpr
-      ⟨_, Subgroup.mem_map_of_mem _ hq₁, _, Subgroup.mem_map_of_mem _ hq₂, hg.symm⟩)
-  rw [hD, ← HeckeCosetModule.smul_single_one, ← positiveParahoricHeckeElem_def R ϖ ha]
+  obtain ⟨a, ha, rfl⟩ := exists_antitone_eq_mk_blockCocharacter hK hπ D
+  rw [← HeckeCosetModule.smul_single_one, ← positiveParahoricHeckeElem_def R ϖ ha]
   exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨⟨a, ha⟩, rfl⟩)
 
 /-- **The Hecke ring of the positive parahoric monoid is commutative**, if `K` lies in the Jacobson
