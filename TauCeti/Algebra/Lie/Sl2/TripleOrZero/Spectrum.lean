@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Sl2.Spectrum
 public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
 public import TauCeti.LinearAlgebra.Eigenspace.ZeroEndomorphism
+import TauCeti.Algebra.Group.Action.Pow
 
 /-!
 # The spectrum of the neutral element of a zero-inclusive triple
@@ -30,6 +31,8 @@ That `e` and `f` shift them by `2` and `-2` is
 * `TauCeti.IsSl2TripleOrZero.exists_int_of_hasEigenvalue` and
   `TauCeti.IsSl2TripleOrZero.eigenspace_toEnd_eq_bot_of_forall_ne_intCast`: the eigenvalues of `h`
   are integers.
+* `TauCeti.IsSl2TripleOrZero.exists_int_of_hasEigenvalue_of_locallyNilpotent`: the eigenvalues of
+  `h` are integers on a module of any dimension on which `e` and `f` act locally nilpotently.
 * `TauCeti.IsSl2TripleOrZero.iSup_eigenspace_toEnd_intCast_eq_top`: a finite-dimensional module is
   spanned by the eigenspaces of `h` at the integers.
 
@@ -74,6 +77,37 @@ theorem eigenspace_toEnd_eq_bot_of_forall_ne_intCast (t : IsSl2TripleOrZero h e 
   exact hμ z hz
 
 end Domain
+
+/-! ### Integrality on locally nilpotent modules -/
+
+section LocallyNilpotent
+
+variable {K L M : Type*} [CommRing K] [IsDomain K] [CharZero K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+  [IsTorsionFree K M] {h e f : L} {μ : K}
+
+/-- **The eigenvalues of the neutral element are integers on a locally nilpotent module.** If `e`
+and `f` act locally nilpotently on a module, of any dimension, then every eigenvalue of `h` is an
+integer: the last nonzero vector `eᵃ v` of the raising string of an eigenvector `v` is a primitive
+vector, of eigenvalue `μ + 2a`, and its finite lowering string makes that eigenvalue a natural
+number. For the zero triple the only eigenvalue is `0`. -/
+theorem exists_int_of_hasEigenvalue_of_locallyNilpotent (t : IsSl2TripleOrZero h e f)
+    (he : ∀ m : M, ∃ a : ℕ, (toEnd K L M e ^ a) m = 0)
+    (hf : ∀ m : M, ∃ b : ℕ, (toEnd K L M f ^ b) m = 0)
+    (hμ : (toEnd K L M h).HasEigenvalue μ) : ∃ z : ℤ, μ = (z : K) := by
+  rcases eq_or_ne h 0 with rfl | hh
+  · refine ⟨0, by_contra fun hne ↦ End.hasEigenvalue_iff.1 hμ ?_⟩
+    rw [map_zero, End.zero_eigenspace_eq_bot (by simpa using hne)]
+  obtain ⟨v, hv, hv0⟩ := hμ.exists_hasEigenvector
+  obtain ⟨a, hw0, hwe⟩ := exists_pow_smul_ne_zero_and_smul_eq_zero (x := toEnd K L M e) hv0
+    (by simpa only [Module.End.smul_def] using he v)
+  simp only [Module.End.smul_def, toEnd_apply_apply] at hw0 hwe
+  have P : (t.isSl2Triple hh).HasPrimitiveVectorWith ((toEnd K L M e ^ a) v) (μ + 2 * a) :=
+    ⟨hw0, (t.isSl2Triple hh).lie_h_pow_toEnd_e (End.mem_eigenspace_iff.1 hv) a, hwe⟩
+  obtain ⟨n, hn⟩ := P.exists_nat_of_pow_toEnd_f_eq_zero (hf _).choose_spec
+  exact ⟨n - 2 * a, by push_cast; linear_combination hn⟩
+
+end LocallyNilpotent
 
 /-! ### The integral weight decomposition -/
 

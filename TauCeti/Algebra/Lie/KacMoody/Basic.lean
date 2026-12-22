@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Lie.Solvable
 public import TauCeti.Algebra.Lie.Presentation.Serre
-public import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Basic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Basic
 import TauCeti.Algebra.Lie.Basic
 
@@ -541,10 +540,8 @@ corresponding diagonal entry is two. Unlike `TauCeti.KacMoody.isSl2Triple_genera
 not need the coroot to be nonzero in the presented algebra. -/
 theorem isSl2TripleOrZero_generators {i : I} (hdiag : A i i = 2) :
     IsSl2TripleOrZero (cartanElement R (R.coroot i)) (positiveGenerator R i)
-      (negativeGenerator R i) where
-  lie_e_f := lie_positiveGenerator_negativeGenerator_self R i
-  lie_h_e_nsmul := by simp [hdiag, two_smul]
-  lie_h_f_nsmul := by simp [hdiag, two_smul]
+      (negativeGenerator R i) :=
+  (satisfiesRelations_generators R).isSerreSystem.isSl2TripleOrZero hdiag
 
 variable [DecidableEq I] (R)
 

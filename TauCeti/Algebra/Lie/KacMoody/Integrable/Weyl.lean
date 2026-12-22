@@ -9,11 +9,13 @@ public import TauCeti.Algebra.Lie.KacMoody.Integrable
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Basic
 import TauCeti.Algebra.Lie.ToEndPow
+import TauCeti.Algebra.Lie.Weights.Eigenvector
 
 /-!
 # Weyl symmetry of the weights of integrable Kac–Moody modules
 
-Let `M` be a module over the Kac–Moody algebra of a Cartan realization on which the simple
+Throughout, the base field has characteristic zero and the Cartan matrix has diagonal entries
+two. Let `M` be a module over the Kac–Moody algebra of a Cartan realization on which the simple
 generators `eᵢ` and `fᵢ` act locally nilpotently, for instance an integrable module. This file
 proves that the weight multiplicities of `M` are invariant under the Weyl group: for every Weyl
 group element `w` and every weight `μ`, the weight spaces `M_{wμ}` and `M_μ` are isomorphic. In
@@ -28,15 +30,14 @@ the generators of an `sl₂` triple act locally nilpotently, `fⁿ` maps the `n`
 bijectively onto the `(-n)`-eigenspace. A preimage `v` of a vector of `M_{sᵢ μ}` lies in `M_μ`:
 for each Cartan element `x`, the vector `⁅x, v⁆ - μ(x) v` is again in the `n`-eigenspace of `hᵢ`
 and is killed by `fᵢⁿ`, hence vanishes. The weights of such a module take integral values on the
-simple coroots, so every weight is covered by this case or by its mirror image.
+simple coroots (`TauCeti.KacMoody.exists_int_apply_coroot_of_weightSpace_ne_bot`), so every weight
+is covered by this case or by its mirror image.
 
 This is the module-level counterpart of the Weyl invariance of root multiplicities
 `TauCeti.KacMoody.finrank_rootSpace_smul`, which uses Kac's adjoint exponentials instead.
 
 ## Main results
 
-* `TauCeti.KacMoody.exists_int_apply_coroot_of_weightSpace_ne_bot`: weights take integral values
-  on the simple coroots.
 * `TauCeti.KacMoody.bijOn_pow_negativeGenerator_weightSpace`: `fᵢⁿ` maps `M_μ` bijectively onto
   `M_{sᵢ μ}` when `μ(hᵢ) = n`.
 * `TauCeti.KacMoody.nonempty_linearEquiv_weightSpace_smul`: `M_{wμ} ≃ M_μ` for every Weyl group
@@ -61,34 +62,6 @@ variable {I K H : Type*} [Field K] [AddCommGroup H] [Module K H] {A : Matrix I I
 
 variable [CharZero K] {i : I}
 
-/-- **Weights of a locally nilpotent module are integral on the coroots.** If `eᵢ` and `fᵢ` act
-locally nilpotently on `M`, as on an integrable module, then every weight `μ` of `M` takes an
-integral value on the simple coroot `hᵢ`. -/
-theorem exists_int_apply_coroot_of_weightSpace_ne_bot (hdiag : A i i = 2)
-    (he : ∀ m : M, ∃ a : ℕ, (toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ a) m = 0)
-    (hf : ∀ m : M, ∃ b : ℕ, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ b) m = 0)
-    {μ : Module.Dual K H} (hμ : weightSpace R M μ ≠ ⊥) : ∃ z : ℤ, μ (R.coroot i) = z := by
-  classical
-  set E := toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i)
-  obtain ⟨v, hv, hv0⟩ := (Submodule.ne_bot_iff _).1 hμ
-  -- `a + 1` is the least power of `eᵢ` killing `v`, so `w = eᵢ ^ a v` is the top of the string.
-  have hex : ∃ a : ℕ, (E ^ a) v = 0 := he v
-  have hpos : 0 < Nat.find hex := Nat.pos_of_ne_zero fun h0 ↦ hv0 (by
-    simpa [h0] using Nat.find_spec hex)
-  obtain ⟨a, ha⟩ : ∃ a, Nat.find hex = a + 1 := ⟨_, (Nat.succ_pred_eq_of_pos hpos).symm⟩
-  have hw0 : (E ^ a) v ≠ 0 := Nat.find_min hex (by omega)
-  have hwe : ⁅positiveGenerator R i, (E ^ a) v⁆ = 0 := by
-    have := Nat.find_spec hex
-    rwa [ha, pow_succ', mul_apply_eq_comp, toEnd_apply_apply] at this
-  have hwμ := mem_weightSpace_iff.1 (pow_positiveGenerator_mem_weightSpace hv i a) (R.coroot i)
-  obtain ⟨n, hn⟩ := exists_nat_of_pow_negativeGenerator_eq_zero hdiag hw0 hwμ hwe
-    (hf ((E ^ a) v)).choose_spec
-  refine ⟨n - 2 * a, ?_⟩
-  simp only [LinearMap.add_apply, LinearMap.smul_apply, CartanRealization.root_coroot,
-    Matrix.map_apply, hdiag, Int.cast_ofNat, nsmul_eq_mul] at hn
-  push_cast
-  linear_combination hn
-
 omit [CharZero K] in
 /-- A vector `v` in the `n`-eigenspace of `hᵢ` whose image `fᵢⁿ v` has weight `μ - n αᵢ` has
 weight `μ`, provided `fᵢⁿ` is injective on that eigenspace. For each Cartan element `x`, the
@@ -105,15 +78,15 @@ private theorem mem_weightSpace_of_pow_negativeGenerator_mem {μ : Module.Dual K
     v ∈ weightSpace R M μ := by
   set F := toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i)
   refine mem_weightSpace_iff.2 fun x ↦ ?_
-  have hvn := Module.End.mem_eigenspace_iff.1 hv
   set y := ⁅cartanElement R x, v⁆ - μ x • v
   -- `y` lies in the `n`-eigenspace of `hᵢ`, since the Cartan elements commute.
+  have hx : cartanElement R x ∈
+      (ad K (PresentedLieAlgebra R) (cartanElement R (R.coroot i))).eigenspace 0 := by
+    rw [Module.End.mem_eigenspace_iff, ad_apply, lie_cartanElement_cartanElement, zero_smul]
   have hy : y ∈ (toEnd K (PresentedLieAlgebra R) M (cartanElement R (R.coroot i))).eigenspace
-      (n : K) := by
-    rw [Module.End.mem_eigenspace_iff]
-    simp only [y, map_sub, map_smul, toEnd_apply_apply] at hvn ⊢
-    rw [leibniz_lie, lie_cartanElement_cartanElement, zero_lie, zero_add, hvn, lie_smul, smul_sub,
-      smul_comm]
+      (n : K) :=
+    sub_mem (by simpa only [zero_add] using lie_mem_eigenspace_toEnd_add hx hv)
+      (Submodule.smul_mem _ _ hv)
   -- `fᵢⁿ y = 0`, by moving the Cartan element past `fᵢⁿ`.
   have hFy : (F ^ n) y = 0 := by
     have hcomm := lie_pow_toEnd_of_lie_eq (R := K) (M := M)
@@ -153,9 +126,8 @@ theorem bijOn_pow_negativeGenerator_weightSpace
       μ - (n : K) • R.root i := by
     rw [CartanRealization.simpleReflection_apply, hn]
   have hsμ : (μ - (n : K) • R.root i) (R.coroot i) = -(n : K) := by
-    simp only [LinearMap.sub_apply, LinearMap.smul_apply, hn, CartanRealization.root_coroot,
-      Matrix.map_apply, hdiag, Int.cast_ofNat, smul_eq_mul]
-    ring
+    rw [← hs, CartanRealization.simpleReflection_apply_apply,
+      CartanRealization.simpleCoreflection_coroot_self, map_neg, hn]
   rw [hs]
   have hle (ν : Module.Dual K H) : weightSpace R M ν ≤
       (toEnd K (PresentedLieAlgebra R) M (cartanElement R (R.coroot i))).eigenspace
@@ -183,15 +155,15 @@ theorem nonempty_linearEquiv_weightSpace_simpleReflection
   have hequiv {ν : Module.Dual K H} {n : ℕ} (hn : ν (R.coroot i) = n) :
       Nonempty (weightSpace R M ν ≃ₗ[K] weightSpace R M (s ν)) := by
     have hb := bijOn_pow_negativeGenerator_weightSpace hdiag he hf hn
-    exact ⟨LinearEquiv.ofBijective
-      ((toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n).restrict hb.mapsTo)
-      ⟨fun a b hab ↦ Subtype.ext (hb.injOn a.property b.property (congrArg Subtype.val hab)),
-        fun b ↦ let ⟨a, ha, hab⟩ := hb.surjOn b.property; ⟨⟨a, ha⟩, Subtype.ext hab⟩⟩⟩
+    let g := (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n).restrict hb.mapsTo
+    -- As a function, the restricted linear map `g` is the restriction of `fᵢⁿ` to the weight
+    -- spaces, which is bijective by `Set.BijOn.bijective`.
+    have hcoe : ⇑g = hb.mapsTo.restrict _ _ _ := funext fun a ↦ Subtype.ext
+      ((LinearMap.coe_restrict_apply hb.mapsTo a).trans (hb.mapsTo.val_restrict_apply a).symm)
+    exact ⟨LinearEquiv.ofBijective g (hcoe ▸ hb.bijective)⟩
   have hsapp (ν : Module.Dual K H) : s ν (R.coroot i) = -ν (R.coroot i) := by
-    simp only [s, CartanRealization.simpleReflection_apply, LinearMap.sub_apply,
-      LinearMap.smul_apply, smul_eq_mul, CartanRealization.root_coroot, Matrix.map_apply, hdiag]
-    push_cast
-    ring
+    rw [CartanRealization.simpleReflection_apply_apply,
+      CartanRealization.simpleCoreflection_coroot_self, map_neg]
   by_cases hbot : weightSpace R M μ = ⊥ ∧ weightSpace R M (s μ) = ⊥
   · have := Submodule.subsingleton_iff_eq_bot.2 hbot.1
     have := Submodule.subsingleton_iff_eq_bot.2 hbot.2

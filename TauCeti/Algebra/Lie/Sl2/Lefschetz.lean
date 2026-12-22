@@ -290,20 +290,15 @@ private theorem bijOn_e_pow_inf_eigenspace_neg (hhe : H * E - E * H = 2 • E)
     LinearMap.ext fun u ↦ Subtype.ext (by simpa [F', H'] using congr($hhf u))
   have hef' : E' * F' - F' * E' = H' :=
     LinearMap.ext fun u ↦ Subtype.ext (by simpa [E', F', H'] using congr($hef u))
-  have hmem {μ : K} (u : N) : u ∈ H'.eigenspace μ ↔ (u : M) ∈ H.eigenspace μ := by
-    simp [H', Subtype.ext_iff]
-  have hpow (u : N) : ((E' ^ k) u : M) = (E ^ k) u := by
-    rw [Module.End.pow_restrict, LinearMap.coe_restrict_apply]
-  have hbij := bijOn_e_pow_eigenspace_neg hhe' hhf' hef' k
-  refine ⟨fun u hu ↦ ⟨Module.End.pow_apply_mem_of_forall_mem k hE u hu.1,
-      e_pow_apply_mem_eigenspace_neg hhe hu.2⟩, ?_, ?_⟩
-  · rintro u ⟨huN, hu⟩ w ⟨hwN, hw⟩ huw
-    have := hbij.injOn ((hmem ⟨u, huN⟩).2 hu) ((hmem ⟨w, hwN⟩).2 hw)
-      (Subtype.ext (by rw [hpow, hpow]; exact huw))
-    exact congrArg Subtype.val this
-  · rintro w ⟨hwN, hw⟩
-    obtain ⟨u, hu, huw⟩ := hbij.surjOn ((hmem ⟨w, hwN⟩).2 hw)
-    exact ⟨u, ⟨u.property, (hmem u).1 hu⟩, by rw [← hpow, huw]⟩
+  have hpow (u : N) : N.subtype ((E' ^ k) u) = (E ^ k) (N.subtype u) := by
+    rw [Submodule.subtype_apply, Submodule.subtype_apply, Module.End.pow_restrict,
+      LinearMap.coe_restrict_apply]
+  -- The eigenvectors of `H` in `N` are the images of the eigenvectors of its restriction.
+  rw [← Submodule.coe_inf, ← Submodule.coe_inf, N.inf_genEigenspace H hH,
+    N.inf_genEigenspace H hH, Submodule.map_coe, Submodule.map_coe,
+    ← Set.bijOn_comp_iff N.subtype_injective.injOn]
+  exact (N.subtype_injective.injOn.bijOn_image.comp
+    (bijOn_e_pow_eigenspace_neg hhe' hhf' hef' k)).congr fun u _ ↦ hpow u
 
 /-- **The bijectivity theorem for locally nilpotent `sl₂` operators.** If the raising and
 lowering operators act locally nilpotently, on a module of any dimension, then `E ^ k` maps the
