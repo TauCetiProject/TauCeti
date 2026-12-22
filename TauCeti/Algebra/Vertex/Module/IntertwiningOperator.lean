@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Vertex.Module.Ordinary
 import TauCeti.Algebra.BigOperators.Finprod
-import TauCeti.Algebra.Vertex.Module.Identities
 import TauCeti.RingTheory.Binomial
 import Mathlib.Tactic.FastInstance
 import Mathlib.Tactic.Module
@@ -45,7 +44,7 @@ The coefficient convention is that of `TauCeti.FormalVertexAxioms.WeakModule`: t
 
 * `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator.hasFiniteSupport_jacobi_lhs` and
   `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator.hasFiniteSupport_jacobi_rhs`: both
-  sums in the Jacobi identity are finite.
+  sums in the Jacobi identity are finite, for any family of modes with the needed truncation.
 * `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator.ncoeff_field_mode_sub_eq_finsum`:
   the commutator formula.
 * `TauCeti.FormalVertexAxioms.WeakModule.IntertwiningOperator.L_neg_one_mode` and
@@ -105,26 +104,34 @@ theorem mode_injective :
 
 /-! ### Finiteness of the Jacobi sums -/
 
-/-- For any family of bilinear modes, the sum over iterated modes in the Jacobi identity is
-finite. -/
-theorem hasFiniteSupport_jacobi_lhs (B : A.WeakModule M) (Y : K → M →ₗ[K] N →ₗ[K] P)
-    (a : V) (x : M) (y : N) (m n : ℤ) (r : K) : Function.HasFiniteSupport (fun i : ℕ ↦
-      Ring.choose m i • Y (m + r - i) (((B.field a)[[n + i]]) x) y) := by
-  obtain ⟨d, hd⟩ := (B.field a).exists_forall_ncoeff_add_apply_eq_zero x n
+section FiniteSupport
+
+variable {R M N P : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  [AddCommGroup P] [Module R P]
+
+/-- For a field `F` on `M` and any family `Y` of bilinear modes, the sum over iterated modes in the
+Jacobi identity is finite. -/
+theorem hasFiniteSupport_jacobi_lhs (F : VertexOperator R M) (Y : R → M →ₗ[R] N →ₗ[R] P)
+    (x : M) (y : N) (m n : ℤ) (r : R) : Function.HasFiniteSupport (fun i : ℕ ↦
+      Ring.choose m i • Y (m + r - i) ((F[[n + i]]) x) y) := by
+  obtain ⟨d, hd⟩ := F.exists_forall_ncoeff_add_apply_eq_zero x n
   exact TauCeti.hasFiniteSupport_of_forall_eq_zero d fun i hi ↦ by simp [hd i hi]
 
-/-- For a family of bilinear modes that is truncated at the inputs `x`, `y` along the natural
-translates of `r`, the sum over composed modes in the Jacobi identity is finite. -/
-theorem hasFiniteSupport_jacobi_rhs (C : A.WeakModule N) (D : A.WeakModule P)
-    (Y : K → M →ₗ[K] N →ₗ[K] P) (a : V) (x : M) (y : N) (m n : ℤ) (r : K)
+/-- For fields `F` on `N` and `G` on `P`, and a family `Y` of bilinear modes that is truncated at
+the inputs `x`, `y` along the natural translates of `r`, the sum over composed modes in the Jacobi
+identity is finite. -/
+theorem hasFiniteSupport_jacobi_rhs (F : VertexOperator R N) (G : VertexOperator R P)
+    (Y : R → M →ₗ[R] N →ₗ[R] P) (x : M) (y : N) (m n : ℤ) (r : R)
     (hY : ∃ d : ℕ, ∀ i : ℕ, d ≤ i → Y (r + i) x y = 0) :
     Function.HasFiniteSupport (fun i : ℕ ↦ ((-1 : ℤ) ^ i * Ring.choose n i) •
-      (((D.field a)[[m + n - i]]) (Y (r + i) x y) -
-        (n.negOnePow : ℤ) • Y (n + r - i) x (((C.field a)[[m + i]]) y))) := by
+      ((G[[m + n - i]]) (Y (r + i) x y) -
+        (n.negOnePow : ℤ) • Y (n + r - i) x ((F[[m + i]]) y))) := by
   obtain ⟨d, hd⟩ := hY
-  obtain ⟨e, he⟩ := (C.field a).exists_forall_ncoeff_add_apply_eq_zero y m
+  obtain ⟨e, he⟩ := F.exists_forall_ncoeff_add_apply_eq_zero y m
   exact TauCeti.hasFiniteSupport_of_forall_eq_zero (max d e) fun i hi ↦ by
     simp [hd i (le_of_max_le_left hi), he i (le_of_max_le_right hi)]
+
+end FiniteSupport
 
 /-! ### The vector space of intertwining operators -/
 
@@ -136,11 +143,12 @@ private theorem jacobi_add (I J : IntertwiningOperator B C D) (a : V) (x : M) (y
         (((D.field a)[[m + n - i]]) ((I.mode + J.mode) (r + i) x y) -
           (n.negOnePow : ℤ) • (I.mode + J.mode) (n + r - i) x (((C.field a)[[m + i]]) y)) := by
   have h := congrArg₂ (· + ·) (I.jacobi a x y m n r) (J.jacobi a x y m n r)
-  rw [← finsum_add_distrib (hasFiniteSupport_jacobi_lhs B I.mode a x y m n r)
-      (hasFiniteSupport_jacobi_lhs B J.mode a x y m n r),
+  rw [← finsum_add_distrib (hasFiniteSupport_jacobi_lhs (B.field a) I.mode x y m n r)
+      (hasFiniteSupport_jacobi_lhs (B.field a) J.mode x y m n r),
     ← finsum_add_distrib
-      (hasFiniteSupport_jacobi_rhs C D I.mode a x y m n r (I.exists_forall_mode_add_eq_zero x y r))
-      (hasFiniteSupport_jacobi_rhs C D J.mode a x y m n r
+      (hasFiniteSupport_jacobi_rhs (C.field a) (D.field a) I.mode x y m n r
+        (I.exists_forall_mode_add_eq_zero x y r))
+      (hasFiniteSupport_jacobi_rhs (C.field a) (D.field a) J.mode x y m n r
         (J.exists_forall_mode_add_eq_zero x y r))] at h
   convert h using 3 with i i
   · simp
@@ -268,14 +276,14 @@ theorem ncoeff_field_mode_sub_eq_finsum (a : V) (x : M) (y : N) (m : ℤ) (r : K
       ∑ᶠ i : ℕ, Ring.choose m i • I.mode (m + r - i) (((B.field a)[[(i : ℤ)]]) x) y := by
   have h := I.jacobi a x y m 0 r
   conv_rhs at h =>
-    rw [finsum_choose_zero_mul_smul]
+    rw [TauCeti.Ring.finsum_choose_zero_mul_smul]
   simpa using h.symm
 
 /-- The bracket of `L(-1)` with a mode: `L(-1) (x₍ᵣ₎ y) = x₍ᵣ₎ (L(-1) y) - r x₍ᵣ₋₁₎ y`. -/
 theorem L_neg_one_mode (r : K) (x : M) (y : N) :
     D.L (-1) (I.mode r x y) = I.mode r x (C.L (-1) y) - r • I.mode (r - 1) x y := by
   have h := I.ncoeff_field_mode_sub_eq_finsum A.conformalVector x y 0 r
-  have hz := finsum_choose_zero_mul_smul (fun _ ↦ 1) (fun i : ℕ ↦
+  have hz := TauCeti.Ring.finsum_choose_zero_mul_smul (fun _ ↦ (1 : ℤ)) (fun i : ℕ ↦
     I.mode ((0 : ℤ) + r - i) (((B.field A.conformalVector)[[(i : ℤ)]]) x) y)
   simp only [one_mul, one_smul] at hz
   rw [hz] at h
