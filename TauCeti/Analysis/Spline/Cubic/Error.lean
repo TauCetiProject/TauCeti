@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Spline.Cubic.Basic
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+import TauCeti.Algebra.Order.Ring.MaximumPrinciple
 import TauCeti.Analysis.Calculus.Taylor.Lagrange
 import TauCeti.Analysis.Calculus.Taylor.LinearInterpolation
 import TauCeti.Data.Fin.Basic
@@ -56,34 +57,6 @@ open Polynomial Set
 open scoped Topology
 
 namespace TauCeti
-
-/-! ### Cubic polynomials -/
-
-/-- A polynomial of degree at most three and its first three derivatives, in terms of its
-coefficients. -/
-private theorem exists_eval_cubic {p : ℝ[X]} (hp : p.natDegree ≤ 3) :
-    ∃ c₀ c₁ c₂ c₃ : ℝ, ∀ y : ℝ, p.eval y = c₀ + c₁ * y + c₂ * y ^ 2 + c₃ * y ^ 3 ∧
-      p.derivative.eval y = c₁ + 2 * c₂ * y + 3 * c₃ * y ^ 2 ∧
-      p.derivative.derivative.eval y = 2 * c₂ + 6 * c₃ * y ∧
-      p.derivative.derivative.derivative.eval y = 6 * c₃ := by
-  obtain ⟨c, rfl⟩ : ∃ c : ℕ → ℝ, p = ∑ i ∈ Finset.range 4, C (c i) * X ^ i :=
-    ⟨_, p.as_sum_range_C_mul_X_pow' (by omega)⟩
-  refine ⟨c 0, c 1, c 2, c 3, fun y ↦ ?_⟩
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, derivative_add, derivative_C_mul_X_pow,
-    eval_add, eval_mul, eval_C, eval_pow, eval_X, zero_add]
-  refine ⟨by ring, ?_, ?_, ?_⟩ <;> push_cast <;> ring
-
-/-- The slope of a cubic polynomial at `u` in terms of its values and its second derivatives at
-`u` and at another point `v`. -/
-private theorem eval_derivative_cubic {p : ℝ[X]} (hp : p.natDegree ≤ 3) {u v : ℝ} (huv : u ≠ v) :
-    p.derivative.eval u = (p.eval v - p.eval u) / (v - u) -
-      (v - u) / 3 * p.derivative.derivative.eval u -
-      (v - u) / 6 * p.derivative.derivative.eval v := by
-  obtain ⟨c₀, c₁, c₂, c₃, h⟩ := exists_eval_cubic hp
-  have hvu : v - u ≠ 0 := sub_ne_zero.2 huv.symm
-  rw [(h u).1, (h v).1, (h u).2.1, (h u).2.2.1, (h v).2.2.1]
-  field_simp
-  ring
 
 /-! ### Taylor estimates within an interval -/
 
@@ -148,7 +121,7 @@ private theorem abs_moment_row_le (hx : StrictMono x)
       M * |x i₂ - x i₁| ^ 3 / 8 := by
   obtain ⟨p, hp3, hp⟩ := hs.exists_eq_eval j
   have hne' : x i₁ ≠ x i₂ := hx.injective.ne hne
-  have hc := eval_derivative_cubic hp3 hne'
+  have hc := eval_derivative_eq_of_natDegree_le_three hp3 hne'
   rw [← hp _ h₁, ← hp _ h₂, hfs, hfs] at hc
   have hsub := hx.monotone.Icc_castSucc_succ_subset j
   rw [hs.eqOn_derivWithin hx j hp h₁, hs.eqOn_iteratedDerivWithin_two hx j hp h₁,
@@ -193,26 +166,6 @@ private theorem exists_abs_two_mul_add_le {σL σR h A B C E : ℝ} (hL : σL �
         refine (abs_sub _ _).trans ?_
         nlinarith [mul_le_mul_of_nonneg_left hq hM]
     _ = 3 / 4 * M * h ^ 2 := by field_simp; ring
-
-/-- A diagonally dominant system: if every `d i` satisfies `|2 d i + w| ≤ B` for a convex
-combination `w` of two entries of `d`, then `|d i| ≤ B` for all `i`. -/
-private theorem abs_le_of_forall_exists_abs_two_mul_add_le {d : Fin (n + 1) → ℝ} {B : ℝ}
-    (h : ∀ i, ∃ j k : Fin (n + 1), ∃ μ : ℝ, 0 ≤ μ ∧ μ ≤ 1 ∧
-      |2 * d i + (μ * d j + (1 - μ) * d k)| ≤ B) (i : Fin (n + 1)) :
-    |d i| ≤ B := by
-  obtain ⟨i₀, -, hmax⟩ := Finset.exists_max_image Finset.univ (fun i ↦ |d i|)
-    Finset.univ_nonempty
-  obtain ⟨j, k, μ, hμ₀, hμ₁, hrow⟩ := h i₀
-  have hw : |μ * d j + (1 - μ) * d k| ≤ |d i₀| := by
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_mul, abs_mul, abs_of_nonneg hμ₀, abs_of_nonneg (sub_nonneg.2 hμ₁)]
-    nlinarith [hmax j (Finset.mem_univ _), hmax k (Finset.mem_univ _)]
-  have h₂ : |2 * d i₀| ≤ B + |d i₀| := by
-    calc |2 * d i₀| = |(2 * d i₀ + (μ * d j + (1 - μ) * d k)) - (μ * d j + (1 - μ) * d k)| := by
-          ring_nf
-      _ ≤ B + |d i₀| := (abs_sub _ _).trans (add_le_add hrow hw)
-  rw [abs_mul, abs_two] at h₂
-  exact (hmax i (Finset.mem_univ _)).trans (by linarith)
 
 /-- Let `d`, `e` satisfy the rows of the moment equations, up to `M (xₖ - xᵢ)³ / 8`, for both orders
 `(i, k)` of the ends of every piece of `x 0 < ⋯ < x (n + 1)`, the pieces being at most `h` long, and
@@ -292,7 +245,7 @@ theorem IsCubicSpline.iteratedDeriv_three_eq (hx : StrictMono x) (hs : IsCubicSp
         (x i.succ - x i.castSucc) := by
   obtain ⟨p, hp3, hp⟩ := hs.exists_eq_eval i
   have hi := hx i.castSucc_lt_succ
-  obtain ⟨c₀, c₁, c₂, c₃, hc⟩ := exists_eval_cubic hp3
+  obtain ⟨c₀, c₁, c₂, c₃, hc⟩ := exists_eval_eq_of_natDegree_le_three hp3
   have hev : s =ᶠ[𝓝 y] fun z ↦ p.eval z :=
     Filter.eventuallyEq_of_mem (Icc_mem_nhds hy.1 hy.2) hp
   rw [hev.iteratedDeriv_eq, hs.eqOn_iteratedDerivWithin_two hx i hp (right_mem_Icc.2 hi.le),
@@ -303,6 +256,32 @@ theorem IsCubicSpline.iteratedDeriv_three_eq (hx : StrictMono x) (hs : IsCubicSp
   simp only [(hc _).2.2.2, (hc _).2.2.1]
   field_simp [sub_ne_zero.2 hi.ne']
   ring
+
+/-- **The second-derivative error on a piece.** With `P = b - y` and `Q = y - a` for
+`a ≤ y ≤ b`, let `e (b - a) = P eₐ + Q e_b - P Rₐ - Q R_b`, where `|eₐ|, |e_b| ≤ B` and
+`|Rₐ| ≤ M Q² / 2`, `|R_b| ≤ M P² / 2`. Then `|e| (b - a) ≤ (B + M (b - a)² / 8) (b - a)`, since
+`P · M Q² / 2 + Q · M P² / 2 = M (b - a) P Q / 2` and `P Q ≤ (b - a)² / 4`. For the spline, `e`,
+`eₐ`, `e_b` are the errors of `s''` at `y`, `a`, `b`, which are linear interpolation of each
+other, and `Rₐ`, `R_b` the Taylor residuals of `f''` at `y`. -/
+private theorem abs_mul_le_of_mul_eq_interp {a b y e ea eb Ra Rb B M : ℝ} (hay : a ≤ y)
+    (hyb : y ≤ b) (hM : 0 ≤ M) (hea : |ea| ≤ B) (heb : |eb| ≤ B)
+    (hRa : |Ra| ≤ M * (a - y) ^ 2 / 2) (hRb : |Rb| ≤ M * (b - y) ^ 2 / 2)
+    (he : e * (b - a) = (b - y) * ea + (y - a) * eb - (b - y) * Ra - (y - a) * Rb) :
+    |e| * (b - a) ≤ (B + M * (b - a) ^ 2 / 8) * (b - a) := by
+  have hP : 0 ≤ b - y := sub_nonneg.2 hyb
+  have hQ : 0 ≤ y - a := sub_nonneg.2 hay
+  have hba : 0 ≤ b - a := by linarith
+  have hPQ : (b - y) * (y - a) ≤ (b - a) ^ 2 / 4 := by nlinarith [sq_nonneg (b - y - (y - a))]
+  rw [← abs_of_nonneg hba, ← abs_mul, abs_of_nonneg hba, he, abs_le]
+  obtain ⟨hea₁, hea₂⟩ := abs_le.1 hea
+  obtain ⟨heb₁, heb₂⟩ := abs_le.1 heb
+  obtain ⟨hRa₁, hRa₂⟩ := abs_le.1 hRa
+  obtain ⟨hRb₁, hRb₂⟩ := abs_le.1 hRb
+  constructor <;> linarith [mul_le_mul_of_nonneg_left hea₂ hP, mul_le_mul_of_nonneg_left hea₁ hP,
+    mul_le_mul_of_nonneg_left heb₂ hQ, mul_le_mul_of_nonneg_left heb₁ hQ,
+    mul_le_mul_of_nonneg_left hRa₂ hP, mul_le_mul_of_nonneg_left hRa₁ hP,
+    mul_le_mul_of_nonneg_left hRb₂ hQ, mul_le_mul_of_nonneg_left hRb₁ hQ,
+    mul_le_mul_of_nonneg_left hPQ (div_nonneg (mul_nonneg hM hba) zero_le_two)]
 
 /-- On a piece `[x j, x (j + 1)]` of length `δ`, if the moment errors at its ends are at most `B`,
 then the second derivatives of `f` and `s` differ by at most `B + M δ² / 8`, and the third
@@ -325,7 +304,7 @@ private theorem abs_iteratedDerivWithin_sub_le_of_piece (hx : StrictMono x)
           (x j.succ - x j.castSucc)| ≤
       (2 * B + M * (x j.succ - x j.castSucc) ^ 2 / 2) / (x j.succ - x j.castSucc) := by
   obtain ⟨p, hp3, hp⟩ := hs.exists_eq_eval j
-  obtain ⟨c₀, c₁, c₂, c₃, hc⟩ := exists_eval_cubic hp3
+  obtain ⟨c₀, c₁, c₂, c₃, hc⟩ := exists_eval_eq_of_natDegree_le_three hp3
   have hlt := hx j.castSucc_lt_succ
   have hδ := sub_pos.2 hlt
   have hsub := hx.monotone.Icc_castSucc_succ_subset j
@@ -348,20 +327,13 @@ private theorem abs_iteratedDerivWithin_sub_le_of_piece (hx : StrictMono x)
   obtain ⟨hBb₁, hBb₂⟩ := abs_le.1 hBb
   obtain ⟨hRa₁, hRa₂⟩ := abs_le.1 (hR ha)
   obtain ⟨hRb₁, hRb₂⟩ := abs_le.1 (hR hb)
-  have hPQ : (x j.succ - y) * (y - x j.castSucc) ≤ (x j.succ - x j.castSucc) ^ 2 / 4 := by
-    nlinarith [sq_nonneg (x j.succ - y - (y - x j.castSucc))]
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM _ (hsub hy))
-  -- Both estimates are proved after multiplication by the length of the piece.
+  -- Both estimates are proved after multiplication by the length `δ` of the piece.
   have hmul (z : ℝ) : |z| * (x j.succ - x j.castSucc) = |z * (x j.succ - x j.castSucc)| := by
     rw [abs_mul, abs_of_pos hδ]
   constructor
-  · refine le_of_mul_le_mul_right ?_ hδ
-    rw [hmul, abs_le]
-    constructor <;> nlinarith [mul_le_mul_of_nonneg_left hBa₂ hP, mul_le_mul_of_nonneg_left hBa₁ hP,
-      mul_le_mul_of_nonneg_left hBb₂ hQ, mul_le_mul_of_nonneg_left hBb₁ hQ,
-      mul_le_mul_of_nonneg_left hRa₂ hP, mul_le_mul_of_nonneg_left hRa₁ hP,
-      mul_le_mul_of_nonneg_left hRb₂ hQ, mul_le_mul_of_nonneg_left hRb₁ hQ,
-      mul_le_mul_of_nonneg_left hPQ (by positivity : 0 ≤ M * (x j.succ - x j.castSucc) / 2)]
+  · exact le_of_mul_le_mul_right (abs_mul_le_of_mul_eq_interp hy.1 hy.2 hM0 hBa hBb (hR ha) (hR hb)
+      (by ring)) hδ
   · have h₃ : (2 * c₂ + 6 * c₃ * x j.succ - (2 * c₂ + 6 * c₃ * x j.castSucc)) /
         (x j.succ - x j.castSucc) = 6 * c₃ := by
       field_simp
