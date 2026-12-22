@@ -52,6 +52,8 @@ layers are indexed by the number of through strands.
 * `TauCeti.TLDiagram.comp_eq_comp_iff_of_through_eq`: uniqueness of the factorization.
 * `TauCeti.TLDiagram.comp_eq_comp_comp_middle`: the factorization of a composite.
 * `TauCeti.TLDiagram.eq_id_of_comp_eq_id`: a diagram `n → n` with a right inverse is the identity.
+* `TauCeti.TLDiagram.matching_comp_eq_nested_iff`: a composite of diagrams `n → n` has the identity
+  matching exactly when both factors do.
 * `TauCeti.TLDiagram.mk_glue_id_comp_mk_id_glue`: the diagram glued from two half-diagrams is
   the string-surjective diagram of the bottom one followed by the string-injective diagram of the
   top one.
@@ -458,6 +460,24 @@ theorem eq_id_of_comp_eq_id {f g : TLDiagram n n} (h : f.comp g = id n) : f = id
   refine ext_halves ?_ ?_ (by rw [circles_id]; omega)
   · rw [bottomHalf_id_val, HalfDiagram.val_eq_one_iff.mpr hf]
   · rw [topHalf_id_val, HalfDiagram.val_eq_one_iff.mpr hf]
+
+/-- **A composite has the identity matching only if both factors do**: gluing two diagrams on `n`
+points gives the fully nested matching exactly when both are fully nested. Stored circles play no
+role. -/
+theorem matching_comp_eq_nested_iff {f g : TLDiagram n n} :
+    (f.comp g).matching = PlanarMatching.nested n ↔
+      f.matching = PlanarMatching.nested n ∧ g.matching = PlanarMatching.nested n := by
+  have through_eq {D : TLDiagram n n} (h : D.matching = PlanarMatching.nested n) :
+      D.through = n :=
+    (through_eq_of_matching_eq (h.trans (matching_id n).symm)).trans (through_id n)
+  refine ⟨fun h ↦ ?_, fun ⟨hf, hg⟩ ↦ ?_⟩
+  · have hn := through_eq h
+    exact ⟨matching_eq_nested_of_through_eq
+        (le_antisymm (through_le_bottom f) (hn.ge.trans (through_comp_le_left f g))),
+      matching_eq_nested_of_through_eq
+        (le_antisymm (through_le_top g) (hn.ge.trans (through_comp_le_right f g)))⟩
+  · exact matching_eq_nested_of_through_eq
+      ((through_comp_of_through_eq_left (through_eq hf) g).trans (through_eq hg))
 
 /-! ### Diagrams glued from half-diagrams -/
 
