@@ -66,12 +66,10 @@ theorem chosenDetChar_apply (g : (w : O.chosen) → GL r (𝔽 w.val)) :
   (rfl)
 
 /-- For `g ∈ G_O`, the number `∏_{w ∈ 𝒞_O} ψ_w(det g_w)` is a root of unity: the residue fields
-are finite, so every `ψ_w` takes values of finite order. -/
+are finite, so `G_O` is a finite group and every element has finite order. -/
 theorem isOfFinOrder_chosenDetChar (g : (w : O.chosen) → GL r (𝔽 w.val)) :
-    IsOfFinOrder (O.chosenDetChar g) := by
-  rw [chosenDetChar_apply, ← CommMonoid.mem_torsion]
-  exact (CommMonoid.torsion Circle).prod_mem fun w _ ↦ (CommMonoid.mem_torsion _ _).2
-    ((O.chosenTamePart w).isOfFinOrder (isOfFinOrder_of_finite _))
+    IsOfFinOrder (O.chosenDetChar g) :=
+  O.chosenDetChar.isOfFinOrder (isOfFinOrder_of_finite g)
 
 /-- For `g ∈ G_O`, the complex number `∏_{w ∈ 𝒞_O} ψ_w(det g_w)` is a root of unity. -/
 theorem isOfFinOrder_coe_chosenDetChar (g : (w : O.chosen) → GL r (𝔽 w.val)) :
