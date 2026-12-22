@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.EReal.Basic
+public import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 public import Mathlib.Topology.Order.DenselyOrdered
 public import Mathlib.Topology.Order.IntermediateValue
 
@@ -21,11 +23,16 @@ interior, so it is an open interval:
 * `IsPreconnected.eq_Iio_csSup_of_isOpen`: one bounded above but not below is `(-∞, sSup s)`.
 
 An unbounded preconnected set is the whole space (`IsPreconnected.eq_univ_of_unbounded`).
+
+In `ℝ` the bounded and unbounded cases combine: a nonempty open order-connected set is the set of
+real numbers strictly between two extended real numbers `a < b`
+(`Set.OrdConnected.exists_ereal_eq_of_isOpen`).
 -/
 
 public section
 
-open Set
+open Filter Set
+open scoped Topology
 
 variable {α : Type*} [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α]
   [DenselyOrdered α] [NoMinOrder α] [NoMaxOrder α] {s : Set α}
@@ -49,3 +56,24 @@ theorem IsPreconnected.eq_Iio_csSup_of_isOpen (hs : IsPreconnected s) (ho : IsOp
     (hb : ¬BddBelow s) (ha : BddAbove s) : s = Iio (sSup s) :=
   ((interior_maximal (fun _ hx => le_csSup ha hx) ho).trans_eq interior_Iic).antisymm
     (hs.Iio_csSup_subset hb ha)
+
+/-- A nonempty open order-connected set of `ℝ` is the set of real numbers strictly between two
+extended real numbers. -/
+theorem Set.OrdConnected.exists_ereal_eq_of_isOpen {s : Set ℝ} (hs : s.OrdConnected)
+    (ho : IsOpen s) (hne : s.Nonempty) :
+    ∃ a b : EReal, a < b ∧ s = {x : ℝ | a < x ∧ (x : EReal) < b} := by
+  have hlt : ∀ x ∈ s, (⨅ y ∈ s, (y : EReal)) < x ∧ (x : EReal) < ⨆ y ∈ s, (y : EReal) := by
+    intro x hx
+    have hnhds : ∀ᶠ y in 𝓝 x, y ∈ s := ho.mem_nhds hx
+    obtain ⟨y, hyx, hy⟩ := ((hnhds.filter_mono nhdsWithin_le_nhds).and
+      (eventually_mem_nhdsWithin (s := Iio x))).exists
+    obtain ⟨z, hxz, hz⟩ := ((hnhds.filter_mono nhdsWithin_le_nhds).and
+      (eventually_mem_nhdsWithin (s := Ioi x))).exists
+    exact ⟨(iInf₂_le y hyx).trans_lt (EReal.coe_lt_coe_iff.2 hy),
+      (EReal.coe_lt_coe_iff.2 hz).trans_le
+        (le_iSup₂ (f := fun (w : ℝ) (_ : w ∈ s) ↦ (w : EReal)) z hxz)⟩
+  obtain ⟨x, hx⟩ := hne
+  refine ⟨_, _, (hlt x hx).1.trans (hlt x hx).2, Subset.antisymm hlt fun y hy ↦ ?_⟩
+  obtain ⟨u, hu, huy⟩ := by simpa only [iInf_lt_iff, exists_prop] using hy.1
+  obtain ⟨v, hv, hyv⟩ := by simpa only [lt_iSup_iff, exists_prop] using hy.2
+  exact hs.out hu hv ⟨(EReal.coe_lt_coe_iff.1 huy).le, (EReal.coe_lt_coe_iff.1 hyv).le⟩
