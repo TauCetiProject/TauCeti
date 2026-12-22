@@ -85,48 +85,47 @@ structure IsStationaryAiryLineEnsemble (P : Measure Ω) (A : Ω → C(ℕ × ℝ
         (fun p q : Fin m × ℝ ↦ extendedAiryKernel (τ p.1) p.2 (τ q.1) q.2)
         (Measure.count.prod volume)
 
-/-- The parabolic normalisation `R_i(t) = A_i(t) - t²` of a line ensemble `A`. When `A` is a
-stationary Airy line ensemble, `R` is the parabolic Airy line ensemble. -/
-def parabolicAiry (A : Ω → C(ℕ × ℝ, ℝ)) (ω : Ω) : C(ℕ × ℝ, ℝ) :=
-  A ω - (⟨fun t ↦ t ^ 2, by fun_prop⟩ : C(ℝ, ℝ)).comp .snd
+/-- The parabolic normalisation `R_i(t) = L_i(t) - t²` of a family of curves `L`. When `A` is a
+stationary Airy line ensemble, `ω ↦ parabolicAiry (A ω)` is the parabolic Airy line ensemble. -/
+def parabolicAiry (L : C(ℕ × ℝ, ℝ)) : C(ℕ × ℝ, ℝ) :=
+  L - (⟨fun t ↦ t ^ 2, by fun_prop⟩ : C(ℝ, ℝ)).comp .snd
 
-omit [MeasurableSpace Ω] in
 @[simp]
-theorem parabolicAiry_apply (A : Ω → C(ℕ × ℝ, ℝ)) (ω : Ω) (p : ℕ × ℝ) :
-    parabolicAiry A ω p = A ω p - p.2 ^ 2 := (rfl)
+theorem parabolicAiry_apply (L : C(ℕ × ℝ, ℝ)) (p : ℕ × ℝ) :
+    parabolicAiry L p = L p - p.2 ^ 2 := (rfl)
 
-/-- The rate-one normalisation `ℒ_i(t) = 2^{-1/2} (A_i(t) - t²)` of a line ensemble `A`. When `A`
-is a stationary Airy line ensemble, `ℒ` is the ensemble of Corwin and Hammond, Theorem 3.1. -/
-def rateOneAiry (A : Ω → C(ℕ × ℝ, ℝ)) (ω : Ω) : C(ℕ × ℝ, ℝ) :=
-  (√2)⁻¹ • parabolicAiry A ω
+/-- The rate-one normalisation `ℒ_i(t) = 2^{-1/2} (L_i(t) - t²)` of a family of curves `L`. When
+`A` is a stationary Airy line ensemble, `ω ↦ rateOneAiry (A ω)` is the ensemble of Corwin and
+Hammond, Theorem 3.1. -/
+def rateOneAiry (L : C(ℕ × ℝ, ℝ)) : C(ℕ × ℝ, ℝ) :=
+  (√2)⁻¹ • parabolicAiry L
 
-omit [MeasurableSpace Ω] in
 @[simp]
-theorem rateOneAiry_apply (A : Ω → C(ℕ × ℝ, ℝ)) (ω : Ω) (p : ℕ × ℝ) :
-    rateOneAiry A ω p = (√2)⁻¹ * (A ω p - p.2 ^ 2) := (rfl)
+theorem rateOneAiry_apply (L : C(ℕ × ℝ, ℝ)) (p : ℕ × ℝ) :
+    rateOneAiry L p = (√2)⁻¹ * (L p - p.2 ^ 2) := (rfl)
 
-/-- The parabolic normalisation of a measurable line ensemble is measurable. -/
+/-- The parabolic normalisation is continuous in the family of curves, for the compact-open
+topology. In particular, it takes a random line ensemble to a random line ensemble. -/
 @[fun_prop]
-theorem measurable_parabolicAiry (hA : Measurable A) : Measurable (parabolicAiry A) :=
-  (continuous_id.sub continuous_const).measurable.comp hA
+theorem continuous_parabolicAiry : Continuous parabolicAiry :=
+  continuous_id.sub continuous_const
 
-/-- The rate-one normalisation of a measurable line ensemble is measurable. -/
+/-- The rate-one normalisation is continuous in the family of curves, for the compact-open
+topology. In particular, it takes a random line ensemble to a random line ensemble. -/
 @[fun_prop]
-theorem measurable_rateOneAiry (hA : Measurable A) : Measurable (rateOneAiry A) :=
-  (continuous_const_smul _).measurable.comp (measurable_parabolicAiry hA)
+theorem continuous_rateOneAiry : Continuous rateOneAiry :=
+  (continuous_const_smul _).comp continuous_parabolicAiry
 
-omit [MeasurableSpace Ω] in
-/-- The parabolic normalisation is strictly ordered exactly when the ensemble is. -/
+/-- The parabolic normalisation is strictly ordered exactly when the family of curves is. -/
 @[simp]
-theorem isStrictlyOrdered_parabolicAiry_iff {ω : Ω} :
-    (parabolicAiry A ω).IsStrictlyOrdered ↔ (A ω).IsStrictlyOrdered := by
+theorem isStrictlyOrdered_parabolicAiry_iff {L : C(ℕ × ℝ, ℝ)} :
+    (parabolicAiry L).IsStrictlyOrdered ↔ L.IsStrictlyOrdered := by
   simp [parabolicAiry]
 
-omit [MeasurableSpace Ω] in
-/-- The rate-one normalisation is strictly ordered exactly when the ensemble is. -/
+/-- The rate-one normalisation is strictly ordered exactly when the family of curves is. -/
 @[simp]
-theorem isStrictlyOrdered_rateOneAiry_iff {ω : Ω} :
-    (rateOneAiry A ω).IsStrictlyOrdered ↔ (A ω).IsStrictlyOrdered := by
+theorem isStrictlyOrdered_rateOneAiry_iff {L : C(ℕ × ℝ, ℝ)} :
+    (rateOneAiry L).IsStrictlyOrdered ↔ L.IsStrictlyOrdered := by
   simp [rateOneAiry]
 
 namespace IsStationaryAiryLineEnsemble
@@ -182,12 +181,12 @@ theorem measure_le (hA : IsStationaryAiryLineEnsemble P A) (t s : ℝ) :
 
 /-- **The one-point law of the parabolic Airy line ensemble**: `P(R₀(t) ≤ s) = F₂(s + t²)`. -/
 theorem measure_parabolicAiry_le (hA : IsStationaryAiryLineEnsemble P A) (t s : ℝ) :
-    P {ω | parabolicAiry A ω (0, t) ≤ s} = ENNReal.ofReal (tracyWidomTwo (s + t ^ 2)) := by
+    P {ω | parabolicAiry (A ω) (0, t) ≤ s} = ENNReal.ofReal (tracyWidomTwo (s + t ^ 2)) := by
   simp only [← hA.measure_le t, parabolicAiry_apply, sub_le_iff_le_add]
 
 /-- **The one-point law of the rate-one Airy line ensemble**: `P(ℒ₀(t) ≤ s) = F₂(√2 s + t²)`. -/
 theorem measure_rateOneAiry_le (hA : IsStationaryAiryLineEnsemble P A) (t s : ℝ) :
-    P {ω | rateOneAiry A ω (0, t) ≤ s} = ENNReal.ofReal (tracyWidomTwo (√2 * s + t ^ 2)) := by
+    P {ω | rateOneAiry (A ω) (0, t) ≤ s} = ENNReal.ofReal (tracyWidomTwo (√2 * s + t ^ 2)) := by
   simp only [← hA.measure_le t, rateOneAiry_apply, inv_mul_le_iff₀ (Real.sqrt_pos.2 two_pos),
     sub_le_iff_le_add]
 

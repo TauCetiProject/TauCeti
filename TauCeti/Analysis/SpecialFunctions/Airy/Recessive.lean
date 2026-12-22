@@ -142,20 +142,14 @@ private theorem real_airyAi_ne_zero {x : ℝ} (hx : 0 ≤ x) : Real.airyAi x ≠
         rw [interior_Ici] at hy
         exact nonpos_of_monotoneOn_of_isBoundedUnder (f' := fun t => 2 * (A t * deriv A t))
           (le_of_lt hy) (fun t _ => hsq t) hmono hlim.isBoundedUnder_le)
-  -- A zero at `x` would make `Ai` vanish on `[x, ∞)`, against the Wronskian `𝒲{Ai, Bi} = 1/π`.
+  -- A zero at `x` would make `Ai` vanish on `[x, ∞)`, but `Ai` is not identically `0` near `x + 1`.
   intro h0
   have hzero (y : ℝ) (hy : x ≤ y) : A y = 0 := by
     have h := hanti (mem_Ici.mpr hx) (mem_Ici.mpr (hx.trans hy)) hy
     simp only [h0, mul_zero] at h
     exact mul_self_eq_zero.mp (le_antisymm h (mul_self_nonneg _))
-  have hev : A =ᶠ[𝓝 (x + 1)] fun _ => 0 :=
-    eventually_of_mem (Ioi_mem_nhds (by linarith : x < x + 1)) fun y hy => hzero y (le_of_lt hy)
-  have hd : deriv A (x + 1) = 0 :=
-    (hA (x + 1)).unique ((hasDerivAt_const _ _).congr_of_eventuallyEq hev)
-  have hW : A (x + 1) * deriv Real.airyBi (x + 1) - deriv A (x + 1) * Real.airyBi (x + 1) = π⁻¹ :=
-    Real.wronskian_airyAi_airyBi (x + 1)
-  rw [hzero (x + 1) (by linarith), hd] at hW
-  exact inv_ne_zero Real.pi_ne_zero (by linarith)
+  exact Real.frequently_airyAi_ne_zero (x + 1) <|
+    (eventually_ge_nhds (lt_add_one x)).mono fun y hy => not_not.2 (hzero y hy)
 
 /-- `Ai(x) > 0` for `x ≥ 0`. -/
 theorem _root_.Real.airyAi_pos {x : ℝ} (hx : 0 ≤ x) : 0 < Real.airyAi x := by

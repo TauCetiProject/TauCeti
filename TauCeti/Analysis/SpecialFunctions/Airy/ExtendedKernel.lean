@@ -229,17 +229,12 @@ theorem extendedAiryKernel_self_pos_of_le (h : t ≤ s) (x : ℝ) : 0 < extended
 `TauCeti.extendedAiryKernel_self_pos_of_le` this shows that the kernel is not symmetric under
 exchange of the space-time points `(s, x)` and `(t, x)` when `s ≠ t`. -/
 theorem extendedAiryKernel_self_neg_of_lt (h : s < t) (x : ℝ) : extendedAiryKernel s x t x < 0 := by
-  -- `Ai` does not vanish identically on `(-∞, x)`, by its Wronskian with `Bi`.
-  obtain ⟨u₀, hu₀, hne⟩ : ∃ u₀ ∈ Iio (0 : ℝ), Real.airyAi (x + u₀) ≠ 0 := by
-    by_contra! hzero
-    have hev : Real.airyAi =ᶠ[𝓝 (x - 1)] fun _ ↦ 0 := by
-      filter_upwards [Iio_mem_nhds (sub_one_lt x)] with v hv
-      simpa using hzero (v - x) (sub_neg.2 hv)
-    have hW := Real.wronskian_airyAi_airyBi (x - 1)
-    rw [hev.deriv_eq, hev.eq_of_nhds, deriv_const, zero_mul, zero_mul, sub_zero] at hW
-    exact (inv_pos.2 Real.pi_pos).ne hW
+  -- `Ai` does not vanish identically on `(-∞, x)`.
+  obtain ⟨v, hne, hv⟩ :=
+    ((Real.frequently_airyAi_ne_zero (x - 1)).and_eventually (Iio_mem_nhds (sub_one_lt x))).exists
   rw [extendedAiryKernel_of_lt h]
-  exact neg_neg_of_pos (setIntegral_integrand_self_pos isOpen_Iio hu₀ hne
+  exact neg_neg_of_pos (setIntegral_integrand_self_pos isOpen_Iio (u₀ := v - x) (sub_neg.2 hv)
+    (by rwa [add_sub_cancel])
     (integrableOn_exp_mul_airyAi_add_mul_airyAi_add_Iio h x x))
 
 /-- The extended Airy kernel is jointly continuous on `{s ≥ t}`. -/
