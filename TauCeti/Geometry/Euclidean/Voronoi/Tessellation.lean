@@ -200,12 +200,13 @@ theorem isExposed_voronoiCellSet_inter (hx : x ∈ A) (hx' : x' ∈ A) :
   have hle {y : E} (hy : y ∈ voronoiCellSet A x) : ⟪x' - x, y⟫ ≤ (‖x'‖ ^ 2 - ‖x‖ ^ 2) / 2 := by
     rw [voronoiCellSet_eq_biInter_le_inner A x 0] at hy
     have h := mem_iInter₂.1 hy x' hx'
-    rw [mem_ofPred_eq, sub_zero, sub_zero, sub_zero, ← neg_sub x' x, inner_neg_right,
-      real_inner_comm] at h
+    simp only [mem_ofPred_eq, sub_zero] at h
+    rw [← neg_sub x x', inner_neg_left, real_inner_comm]
     linarith
   have hlt {y : E} : dist y x < dist y x' ↔ ⟪x' - x, y⟫ < (‖x'‖ ^ 2 - ‖x‖ ^ 2) / 2 := by
-    rw [dist_eq_norm, dist_eq_norm, norm_sub_lt_norm_sub_iff_inner_sub_lt (c := 0), sub_zero,
-      sub_zero, sub_zero, real_inner_comm]
+    rw [dist_eq_norm, dist_eq_norm, norm_sub_lt_norm_sub_iff_inner_sub_lt (c := 0)]
+    simp only [sub_zero]
+    rw [real_inner_comm]
   have heq {y : E} (hy : y ∈ voronoiCellSet A x) :
       dist y x = dist y x' ↔ ⟪x' - x, y⟫ = (‖x'‖ ^ 2 - ‖x‖ ^ 2) / 2 :=
     ⟨fun h ↦ (hle hy).antisymm (not_lt.1 fun h' ↦ (hlt.2 h').ne h),
@@ -214,6 +215,7 @@ theorem isExposed_voronoiCellSet_inter (hx : x ∈ A) (hx' : x' ∈ A) :
   convert (innerSL ℝ (x' - x)).toContinuousAffineMap.isExposed_setOf_eq_of_le
     (c := (‖x'‖ ^ 2 - ‖x‖ ^ 2) / 2) (fun y hy ↦ hle hy) using 1
   ext y
+  simp only [mem_ofPred_eq, ContinuousLinearMap.coe_toContinuousAffineMap, innerSL_apply_apply]
   exact and_congr_right heq
 
 /-- Two compact Voronoi cells of points of `A` meet in an exposed face of the first cell `K`.
