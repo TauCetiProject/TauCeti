@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
-public import Mathlib.Data.Finset.NoncommProd
+public import TauCeti.Algebra.MvPolynomial.EulerOperator
 public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Symmetrizer
-import Mathlib.Algebra.Polynomial.Roots
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.AlternantQuotient
 
@@ -46,9 +44,8 @@ transcendental over `ℚ`.
 
 ## Main definitions
 
-* `TauCeti.Jack.shiftedEuler α c i`: the operator `c + α xᵢ ∂ᵢ`.
-* `TauCeti.Jack.shiftedEulerProd α c`: the product `∏ᵢ (cᵢ + α xᵢ ∂ᵢ)` of commuting operators.
-* `TauCeti.Jack.sekiguchi α u`: Sekiguchi's operator `S(u)`.
+* `TauCeti.Jack.sekiguchi α u`: Sekiguchi's operator `S(u)`, built from the product
+  `MvPolynomial.shiftedEulerProd α c` of the shifted Euler operators `cᵢ + α xᵢ ∂ᵢ`.
 
 ## Main results
 
@@ -77,105 +74,6 @@ public section
 open MvPolynomial Finset YoungDiagram
 
 namespace TauCeti.Jack
-
-/-! ### Products of shifted Euler operators -/
-
-section Euler
-
-variable {R σ : Type*} [CommSemiring R]
-
-/-- The shifted Euler operator `c + α xᵢ ∂ᵢ`, which multiplies a monomial `xᵃ` by `c + α aᵢ`. -/
-noncomputable def shiftedEuler (α c : R) (i : σ) : Module.End R (MvPolynomial σ R) :=
-  c • LinearMap.id + α • (LinearMap.mulLeft R (X i) ∘ₗ (pderiv i).toLinearMap)
-
-/-- The value of the shifted Euler operator. -/
-theorem shiftedEuler_apply (α c : R) (i : σ) (f : MvPolynomial σ R) :
-    shiftedEuler α c i f = c • f + α • (X i * pderiv i f) := (rfl)
-
-/-- The shifted Euler operator `c + α xᵢ ∂ᵢ` multiplies the coefficient of `xᵃ` by `c + α aᵢ`. -/
-@[simp]
-theorem coeff_shiftedEuler (α c : R) (i : σ) (f : MvPolynomial σ R) (a : σ →₀ ℕ) :
-    (shiftedEuler α c i f).coeff a = (c + α * a i) * f.coeff a := by
-  classical
-  induction f using MvPolynomial.induction_on' with
-  | monomial d r =>
-    rw [shiftedEuler_apply, X_mul_pderiv_monomial, smul_monomial, smul_monomial, smul_monomial,
-      ← map_add, coeff_monomial, coeff_monomial]
-    split_ifs with h
-    · rw [h, smul_eq_mul, smul_eq_mul, nsmul_eq_mul]
-      ring
-    · rw [mul_zero]
-  | add p q hp hq => simp [hp, hq, mul_add]
-
-/-- Shifted Euler operators commute. -/
-theorem commute_shiftedEuler (α β c d : R) (i j : σ) :
-    Commute (shiftedEuler α c i) (shiftedEuler β d j) :=
-  LinearMap.ext fun f ↦ MvPolynomial.ext _ _ fun a ↦ by
-    simp only [mul_apply_eq_comp, coeff_shiftedEuler]
-    ring
-
-variable [Fintype σ]
-
-/-- The product `∏ᵢ (cᵢ + α xᵢ ∂ᵢ)` of the commuting shifted Euler operators in the variables `xᵢ`,
-which multiplies a monomial `xᵃ` by `∏ᵢ (cᵢ + α aᵢ)`. -/
-noncomputable def shiftedEulerProd (α : R) (c : σ → R) : Module.End R (MvPolynomial σ R) :=
-  univ.noncommProd (fun i ↦ shiftedEuler α (c i) i) fun i _ j _ _ ↦
-    commute_shiftedEuler α α (c i) (c j) i j
-
-/-- Unfolding `shiftedEulerProd`. -/
-theorem shiftedEulerProd_def (α : R) (c : σ → R) :
-    shiftedEulerProd α c = univ.noncommProd (fun i ↦ shiftedEuler α (c i) i) fun i _ j _ _ ↦
-      commute_shiftedEuler α α (c i) (c j) i j := (rfl)
-
-/-- The operator `∏ᵢ (cᵢ + α xᵢ ∂ᵢ)` multiplies the coefficient of `xᵃ` by `∏ᵢ (cᵢ + α aᵢ)`. -/
-@[simp]
-theorem coeff_shiftedEulerProd (α : R) (c : σ → R) (f : MvPolynomial σ R) (a : σ →₀ ℕ) :
-    (shiftedEulerProd α c f).coeff a = (∏ i, (c i + α * a i)) * f.coeff a := by
-  classical
-  rw [shiftedEulerProd_def]
-  generalize_proofs comm
-  generalize (univ : Finset σ) = s at comm
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    rw [noncommProd_insert_of_notMem _ _ _ _ hi, mul_apply_eq_comp, coeff_shiftedEuler, ih,
-      prod_insert hi, mul_assoc]
-
-/-- The operator `∏ᵢ (cᵢ + α xᵢ ∂ᵢ)` multiplies the monomial `xᵃ` by `∏ᵢ (cᵢ + α aᵢ)`. -/
-@[simp]
-theorem shiftedEulerProd_monomial (α : R) (c : σ → R) (a : σ →₀ ℕ) (r : R) :
-    shiftedEulerProd α c (monomial a r) = monomial a ((∏ i, (c i + α * a i)) * r) := by
-  classical
-  ext b
-  rw [coeff_shiftedEulerProd, coeff_monomial, coeff_monomial]
-  split_ifs with h
-  · rw [h]
-  · rw [mul_zero]
-
-/-- Permuting the variables along `w` carries `∏ᵢ (cᵢ + α xᵢ ∂ᵢ)` to the operator with the constants
-`c` permuted along `w`. -/
-theorem rename_shiftedEulerProd (α : R) (c : σ → R) (w : Equiv.Perm σ) (f : MvPolynomial σ R) :
-    rename w (shiftedEulerProd α c f) = shiftedEulerProd α (c ∘ ⇑w⁻¹) (rename w f) := by
-  induction f using MvPolynomial.induction_on' with
-  | monomial a r =>
-    rw [shiftedEulerProd_monomial, rename_monomial, rename_monomial, shiftedEulerProd_monomial,
-      ← Equiv.prod_comp w⁻¹]
-    simp [Finsupp.mapDomain_equiv_apply, Equiv.Perm.inv_def]
-  | add p q hp hq => simp only [map_add, hp, hq]
-
-/-- The operator `∏ᵢ (cᵢ + α xᵢ ∂ᵢ)` commutes with a change of the coefficients. -/
-theorem map_shiftedEulerProd {S : Type*} [CommSemiring S] (φ : R →+* S) (α : R) (c : σ → R)
-    (f : MvPolynomial σ R) :
-    map φ (shiftedEulerProd α c f) = shiftedEulerProd (φ α) (φ ∘ c) (map φ f) := by
-  ext a
-  simp [coeff_map]
-
-/-- The operator `∏ᵢ (cᵢ + α xᵢ ∂ᵢ)` preserves homogeneity and the degree. -/
-theorem shiftedEulerProd_isHomogeneous (α : R) (c : σ → R) {f : MvPolynomial σ R} {n : ℕ}
-    (hf : f.IsHomogeneous n) : (shiftedEulerProd α c f).IsHomogeneous n := fun a ha ↦
-  hf (right_ne_zero_of_mul (coeff_shiftedEulerProd α c f a ▸ ha))
-
-end Euler
 
 /-! ### Sekiguchi's operators -/
 
@@ -231,6 +129,12 @@ theorem sekiguchi_C (α u r : R) :
   dsimp only
   rw [← monomial_zero', alternant_mul_sekiguchi_monomial]
   simp [smul_eq_C_mul, mul_comm]
+
+/-- Sekiguchi's operator multiplies `1` by `∏ᵢ (u + N - 1 - i)`. -/
+@[simp]
+theorem sekiguchi_one (α u : R) :
+    sekiguchi α u (1 : MvPolynomial (Fin N) R) = C (∏ i : Fin N, (u + ((Fin.rev i).val : R))) := by
+  simpa using sekiguchi_C (N := N) α u 1
 
 /-- **Sekiguchi's operator has symmetric values.** -/
 theorem sekiguchi_isSymmetric (α u : R) (f : MvPolynomial (Fin N) R) :
@@ -345,7 +249,6 @@ theorem eq_of_forall_prod_add_mul_eq [IsDomain R] (hα : ∀ a b : ℕ, 0 < b �
     {a b : Fin N → ℕ} (ha : Antitone a) (hb : Antitone b)
     (h : ∀ u : R, ∏ i, (u + ((Fin.rev i).val : R) + α * a i) =
       ∏ i, (u + ((Fin.rev i).val : R) + α * b i)) : a = b := by
-  have := charZero_of_forall_add_mul_ne_zero hα
   -- Both products are values at `u` of polynomials with the entries, negated, as roots.
   have key {a b : Fin N → ℕ} (h : ∀ u : R, ∏ i, (u + ((Fin.rev i).val : R) + α * a i) =
       ∏ i, (u + ((Fin.rev i).val : R) + α * b i)) (i : Fin N) :

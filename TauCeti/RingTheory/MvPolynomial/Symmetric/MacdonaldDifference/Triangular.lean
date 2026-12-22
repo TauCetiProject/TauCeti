@@ -35,10 +35,11 @@ The proof starts from the alternant form
 `a_δ · D_N^r m_λ = ∑_α e_r(t^j q^{α_j} : j < N) a_{δ + α}`
 (`TauCeti.Macdonald.algebraMap_alternant_mul_difference_sum_monomial`), the sum running over the
 exponent vectors `α` of the monomials of `m_λ`, which are the rearrangements of the parts of `λ`.
-Each quotient `a_{δ + α} / a_δ` is dominance-triangular in the `m_μ`, with diagonal coefficient `1`
-for the one `α` listing the parts of `λ` in decreasing order from the last variable and `0` for
-the others (`TauCeti.exists_alternant_val_add_eq_sum_zsmul_msymm_mul`). These expansions are taken
-over `ℤ[q, t]` and then specialized, which is possible because they are identities of polynomials.
+Reversing the variables turns `δ` into the decreasing staircase, and the weighted sum of the
+quotients `a_{δ + α} / a_δ` is then dominance-triangular in the `m_μ`, with diagonal coefficient
+the weight of the arrangement listing the parts of `λ` in decreasing order
+(`TauCeti.exists_sum_smul_alternant_eq_sum_smul_msymm_mul`). This expansion is taken over
+`ℤ[q, t]` and then specialized, which is possible because it is an identity of polynomials.
 
 ## References
 
@@ -69,58 +70,6 @@ private theorem map_univ_pow_mul_pow_rev (q t : R) {d : Fin N → ℕ} {lam : n.
   rw [Function.comp_apply, Equiv.toEmbedding_apply, Fin.revPerm_apply, hd, Fin.rev_rev]
   simp [mul_comm, Fin.val_rev, Nat.sub_sub, add_comm]
 
-omit [IsDomain R] in
-/-- The diagonal coefficient `∑_d [x^d] m_λ · e_r(t^j q^{d_j}) c_{dλ}` of `D_N^r m_λ` is
-`e_r(q^{λ_i} t^{N - 1 - i})`, if `c_{dλ}` is `1` for `d = λ ∘ rev` and `0` for the other exponents
-`d` of the monomials of `m_λ`. -/
-private theorem sum_coeff_msymm_mul_esymm_mul_eq_esymm [Nontrivial R] (q t : R) (r : ℕ)
-    {lam : n.Partition} (hlam : lam.parts.card ≤ N) {c : (Fin N →₀ ℕ) → n.Partition → ℤ}
-    (hclam : ∀ d ∈ (msymm (Fin N) R lam).support, c d lam =
-      if (fun i ↦ d (Fin.rev i)) = (fun i : Fin N ↦ (ofPartition lam).rowLen i) then 1 else 0) :
-    ∑ d ∈ (msymm (Fin N) R lam).support, (msymm (Fin N) R lam).coeff d *
-        ((univ : Finset (Fin N)).val.map fun j : Fin N ↦ t ^ (j : ℕ) * q ^ d j).esymm r *
-          (c d lam : R) =
-      ((univ : Finset (Fin N)).val.map fun i : Fin N ↦
-        q ^ (ofPartition lam).rowLen i * t ^ (N - 1 - (i : ℕ))).esymm r := by
-  set d₀ := Finsupp.mapDomain Fin.revPerm (rowLenWeight N (ofPartition lam)) with hd₀def
-  have hd₀ (j : Fin N) : d₀ j = (ofPartition lam).rowLen (Fin.rev j) := by
-    rw [hd₀def, Finsupp.mapDomain_equiv_apply, Fin.revPerm_symm, Fin.revPerm_apply,
-      rowLenWeight_apply]
-  have hcoeff : (msymm (Fin N) R lam).coeff d₀ = 1 :=
-    coeff_msymm_mapDomain_rowLenWeight R lam hlam _
-  have hmem : d₀ ∈ (msymm (Fin N) R lam).support := mem_support_iff.2 (hcoeff ▸ one_ne_zero)
-  rw [sum_eq_single_of_mem d₀ hmem fun d hd hne ↦ ?_, hcoeff, hclam d₀ hmem,
-    ite_eq_left (funext fun i ↦ by rw [hd₀, Fin.rev_rev])]
-  · simp only [Int.cast_one, one_mul, mul_one, map_univ_pow_mul_pow_rev q t hd₀]
-  · refine mul_eq_zero_of_right _ ?_
-    rw [hclam d hd, ite_eq_right fun h ↦ hne (Finsupp.ext fun j ↦ ?_), Int.cast_zero]
-    simpa [hd₀] using congrFun h (Fin.rev j)
-
-/-- Dividing the alternant form by `a_δ`: if `f = ∑_d a_d x^d` is symmetric and each quotient
-`a_{δ + d} / a_δ` is `∑_μ c_{dμ} m_μ`, then the coefficient of `m_μ` in `D_N^r f` is
-`∑_d a_d e_r(t^j q^{d_j}) c_{dμ}`. -/
-private theorem algebraMap_sum_smul_msymm_eq_difference_sum_monomial (q t : R) (r : ℕ)
-    {s : Finset (Fin N →₀ ℕ)} {a : (Fin N →₀ ℕ) → R} (hs : (∑ d ∈ s, monomial d (a d)).IsSymmetric)
-    {c : (Fin N →₀ ℕ) → n.Partition → ℤ}
-    (hc : ∀ d ∈ s, alternant (Fin N) R (fun j ↦ j + d j) =
-      (∑ μ, c d μ • msymm (Fin N) R μ) * alternant (Fin N) R (fun j ↦ j)) :
-    algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R))
-        (∑ μ, (∑ d ∈ s, a d * ((univ : Finset (Fin N)).val.map fun j : Fin N ↦
-          t ^ (j : ℕ) * q ^ d j).esymm r * c d μ) • msymm (Fin N) R μ) =
-      difference q t r (∑ d ∈ s, monomial d (a d)) := by
-  set E : (Fin N →₀ ℕ) → R := fun d ↦
-    ((univ : Finset (Fin N)).val.map fun j : Fin N ↦ t ^ (j : ℕ) * q ^ d j).esymm r
-  refine mul_left_cancel₀ ((map_ne_zero_iff _ (IsFractionRing.injective
-    (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R)))).2
-    (alternant_ne_zero_of_injective Fin.val_injective)) ?_
-  rw [algebraMap_alternant_mul_difference_sum_monomial q t r s (fun d ↦ d) a hs, ← map_mul]
-  congr 1
-  have hsum : ∑ μ, (∑ d ∈ s, a d * E d * (c d μ : R)) • msymm (Fin N) R μ =
-      ∑ d ∈ s, (a d * E d) • ∑ μ, c d μ • msymm (Fin N) R μ := by
-    simpa only [sum_smul, smul_sum, mul_smul, Int.cast_smul_eq_zsmul] using sum_comm
-  rw [mul_comm, hsum, sum_mul]
-  exact (sum_congr rfl fun d hd ↦ by rw [hc d hd, smul_mul_assoc]).symm
-
 /-- **The coefficients of `D_N^r m_λ` are universal polynomials in `q` and `t`.** For a partition
 `λ` there are `C_μ ∈ ℤ[q, t]`, chosen before the ring and the values of the parameters, such that
 `D_N^r m_λ = ∑_μ C_μ(q, t) m_μ` over every commutative domain `R` (in a fixed universe) and for all
@@ -137,38 +86,50 @@ theorem exists_forall_algebraMap_sum_aeval_smul_msymm_eq_difference_msymm (N r :
         algebraMap (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R))
           (∑ μ, aeval ![q, t] (C μ) • msymm (Fin N) R μ) =
             difference q t r (msymm (Fin N) R lam) := by
-  classical
-  by_cases hlam : lam.parts.card ≤ N
-  swap
-  · -- With more parts than variables, `m_λ = 0`.
-    refine ⟨Pi.single lam _, fun μ hμ ↦ ?_, Pi.single_eq_same _ _, fun R _ _ q t ↦ ?_⟩
-    · exact (by_contra fun h ↦ hμ (Pi.single_eq_of_ne h _) : μ = lam) ▸ lam.dominates_refl
-    · simp [Pi.single_apply, apply_ite, difference_apply_zero,
-        msymm_eq_zero_of_card_lt (σ := Fin N) R lam (by simpa using hlam)]
   set f := msymm (Fin N) (MvPolynomial (Fin 2) ℤ) lam with hf
-  -- Each `d` in the support of `m_λ` rearranges the parts of `λ`.
-  have hquot (d : Fin N →₀ ℕ) (hd : d ∈ f.support) :=
-    exists_alternant_val_add_eq_sum_zsmul_msymm_mul (R := MvPolynomial (Fin 2) ℤ) hlam
-      (degree_eq_of_mem_support_msymm _ lam hd) (weightPartition_eq_of_mem_support_msymm _ lam hd)
-  choose! c hc hclam halt using hquot
-  refine ⟨fun μ ↦ ∑ d ∈ f.support, f.coeff d * ((univ : Finset (Fin N)).val.map fun j : Fin N ↦
-    X 1 ^ (j : ℕ) * X 0 ^ d j).esymm r * c d μ, fun μ hμ ↦ ?_, ?_, fun R _ _ q t ↦ ?_⟩
-  · obtain ⟨d, hd, hne⟩ := exists_ne_zero_of_sum_ne_zero hμ
-    exact hc d hd μ (by rintro h; simp [h] at hne)
-  · exact sum_coeff_msymm_mul_esymm_mul_eq_esymm (X 0) (X 1) r hlam hclam
-  · -- Specialize at `q, t` the expansions of `m_λ` in monomials and of `a_{δ + d}` in the `m_μ`.
-    set φ : MvPolynomial (Fin 2) ℤ →ₐ[ℤ] R := aeval ![q, t] with hφ
-    have hfR : ∑ d ∈ f.support, monomial d (φ (f.coeff d)) = msymm (Fin N) R lam := by
-      rw [← map_msymm lam (φ : MvPolynomial (Fin 2) ℤ →+* R), ← hf, as_sum f, map_sum]
-      simp
-    have haltR (d : Fin N →₀ ℕ) (hd : d ∈ f.support) :
-        alternant (Fin N) R (fun j ↦ j + d j) =
-          (∑ μ, c d μ • msymm (Fin N) R μ) * alternant (Fin N) R (fun j ↦ j) := by
-      simpa only [map_mul, map_sum, map_zsmul, map_alternant, map_msymm] using
-        congrArg (MvPolynomial.map (φ : _ →+* R)) (halt d hd)
-    rw [← hfR, ← algebraMap_sum_smul_msymm_eq_difference_sum_monomial q t r
-      (hfR ▸ msymm_isSymmetric _ _ _) haltR]
-    simp [hφ, ← Multiset.esymm_map, -Fin.univ_val_map]
+  -- Over `ℤ[q, t]`, divide `∑_d [x^d] m_λ · e_r(t^j q^{d_{N - 1 - j}}) a_{d + δ}` by `a_δ`, for the
+  -- decreasing staircase `δ`.
+  obtain ⟨C, hC, hClam, hsum⟩ := exists_sum_smul_alternant_eq_sum_smul_msymm_mul lam
+    fun d : Fin N →₀ ℕ ↦ ((univ : Finset (Fin N)).val.map fun j : Fin N ↦
+      (X 1 : MvPolynomial (Fin 2) ℤ) ^ (j : ℕ) * X 0 ^ d (Fin.rev j)).esymm r
+  refine ⟨C, hC, ?_, fun R _ _ q t ↦ ?_⟩
+  · rw [hClam, map_univ_pow_mul_pow_rev (X 0) (X 1) fun j ↦ rowLenWeight_apply ..]
+  -- Specialize at `q, t`, and reverse the variables to pass to the increasing staircase of the
+  -- alternant form of `D_N^r`.
+  set φ : MvPolynomial (Fin 2) ℤ →ₐ[ℤ] R := aeval ![q, t] with hφ
+  set e : Equiv.Perm (Fin N) := Fin.revPerm
+  have hfR : ∑ d ∈ f.support, monomial (Finsupp.mapDomain e d) (φ (f.coeff d)) =
+      msymm (Fin N) R lam := by
+    rw [← msymm_isSymmetric (σ := Fin N) (R := R) lam e,
+      ← map_msymm lam (φ : MvPolynomial (Fin 2) ℤ →+* R), ← hf, as_sum f, map_sum, map_sum]
+    simp [rename_monomial]
+  have hsumR := congrArg (MvPolynomial.map (φ : _ →+* R)) hsum
+  simp only [smul_eq_C_mul, map_mul, map_sum, map_C, map_alternant, map_msymm,
+    RingHom.coe_coe] at hsumR
+  have hinj := IsFractionRing.injective (MvPolynomial (Fin N) R)
+    (FractionRing (MvPolynomial (Fin N) R))
+  refine mul_left_cancel₀ ((map_ne_zero_iff _ hinj).2
+    (alternant_ne_zero_of_injective (R := R) Fin.val_injective)) ?_
+  rw [← hfR, algebraMap_alternant_mul_difference_sum_monomial q t r f.support _ _
+    (hfR ▸ msymm_isSymmetric _ _ _), ← map_mul]
+  congr 1
+  have hδ : (fun j : Fin N ↦ (j : ℕ)) ∘ e = fun i : Fin N ↦ N - 1 - (i : ℕ) :=
+    funext fun i ↦ by
+      simp only [Function.comp_apply, e, Fin.revPerm_apply, Fin.val_rev]
+      omega
+  have hβ (d : Fin N →₀ ℕ) : (fun j : Fin N ↦ (j : ℕ) + Finsupp.mapDomain e d j) ∘ e =
+      fun i ↦ d i + (N - 1 - (i : ℕ)) :=
+    funext fun i ↦ by
+      rw [Function.comp_apply, Finsupp.mapDomain_equiv_apply, Equiv.symm_apply_apply]
+      simp only [e, Fin.revPerm_apply, Fin.val_rev]
+      omega
+  rw [← smul_left_cancel_iff (Equiv.Perm.sign e), ← smul_mul_assoc, ← alternant_comp_perm, hδ,
+    smul_sum]
+  simp only [smul_eq_C_mul, ← mul_smul_comm, ← alternant_comp_perm, hβ]
+  rw [mul_comm, ← hsumR]
+  refine sum_congr rfl fun d _ ↦ ?_
+  simp only [Finsupp.mapDomain_equiv_apply]
+  simp [hφ, hf, ← Multiset.esymm_map, -Fin.univ_val_map, e]
 
 /-- **Macdonald's difference operators are triangular on the monomial symmetric polynomials.**
 For a partition `λ`, `D_N^r m_λ = ∑_μ c_μ m_μ` with coefficients `c_μ ∈ R` that vanish unless `λ`
