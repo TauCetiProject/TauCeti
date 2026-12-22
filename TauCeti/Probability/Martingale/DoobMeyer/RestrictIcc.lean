@@ -154,14 +154,17 @@ private theorem isCadlag_glue [TopologicalSpace ι] [OrderClosedTopology ι] (hb
   have hsum (k : ℕ) : IsCadlag ((∑ n ∈ Finset.range (k + 1), increment X n) · ω) :=
     sum_increment_induction (P := fun Y ↦ IsCadlag (Y · ω)) IsCadlag.const .add .sub
       (fun w h ↦ by simpa only [min_comm w] using h.comp_min_const w)
-      (fun n ↦ (hX n ω).comp_monotone (monotone_projIcc bot_le) (hproj n)) _
+      (fun n ↦ by
+        simpa only [IccExtend, Function.comp_def] using
+          (hX n ω).comp_monotone (monotone_projIcc bot_le) (hproj n)) _
   refine isCadlag_iff_forall_comp_min_const.2 fun u ↦ ?_
   obtain ⟨k, hk⟩ := (hbt.eventually_ge_atTop u).exists
   simpa only [glue_eq_sum hb ((min_le_right _ u).trans hk)] using (hsum k).comp_min_const u
 
 private theorem monotone_glue (hb : Monotone b) (hbt : Tendsto b atTop atTop)
     (hX : ∀ n ω, Monotone (X n · ω)) (ω : Ω) : Monotone (glue X · ω) := by
-  have hext (n : ℕ) : Monotone (fun t ↦ IccExtend bot_le (X n) t ω) := (hX n ω).IccExtend bot_le
+  have hext (n : ℕ) : Monotone (fun t ↦ IccExtend bot_le (X n) t ω) := by
+    simpa only [IccExtend, Function.comp_def] using (hX n ω).IccExtend bot_le
   have hinc (n : ℕ) : Monotone (increment X n · ω) := by
     cases n with
     | zero => exact hext 0

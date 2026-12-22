@@ -42,17 +42,20 @@ theorem MeasureTheory.Martingale.IccExtend {ι Ω E : Type*} {mΩ : MeasurableSp
     {μ : Measure Ω} [LinearOrder ι] [OrderBot ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
     {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration μ ℱ] {b : ι} {M : Icc ⊥ b → Ω → E}
     (hM : Martingale M (ℱ.restrictIcc b) μ) : Martingale (Set.IccExtend bot_le M) ℱ μ := by
-  have hadp (t : ι) : StronglyMeasurable[ℱ t] (Set.IccExtend bot_le M t) :=
+  have he (t : ι) : Set.IccExtend bot_le M t = M (projIcc ⊥ b bot_le t) := by
+    rw [Set.IccExtend, Function.comp_apply]
+  have hadp (t : ι) : StronglyMeasurable[ℱ t] (M (projIcc ⊥ b bot_le t)) :=
     ((Filtration.stronglyMeasurable_comp_iff ..).1 (hM.stronglyAdapted (projIcc ⊥ b bot_le t))).mono
       (ℱ.mono (by simp [coe_projIcc]))
-  refine ⟨hadp, fun {s t} hst ↦ ?_⟩
+  refine ⟨fun t ↦ by rw [he]; exact hadp t, fun {s t} hst ↦ ?_⟩
+  rw [he, he]
   obtain hsb | hbs := le_total s b
   · have h := hM.condExp_ae_eq (monotone_projIcc (bot_le : ⊥ ≤ b) hst)
     have hs : (projIcc ⊥ b bot_le s : ι) = s := by simp [coe_projIcc, hsb]
     rwa [Filtration.comp_apply, hs] at h
-  · have he : Set.IccExtend bot_le M t = Set.IccExtend bot_le M s := by
-      rw [IccExtend_of_right_le _ _ hbs, IccExtend_of_right_le _ _ (hbs.trans hst)]
-    rw [he, condExp_of_stronglyMeasurable (ℱ.le s) (hadp s) (hM.integrable' _)]
+  · have hts : projIcc ⊥ b bot_le t = projIcc ⊥ b bot_le s := by
+      rw [projIcc_of_right_le _ hbs, projIcc_of_right_le _ (hbs.trans hst)]
+    rw [hts, condExp_of_stronglyMeasurable (ℱ.le s) (hadp s) (hM.integrable' _)]
 
 /-- The restriction to `[⊥, b]` of a process of class DL is of class D for the restricted
 filtration. -/

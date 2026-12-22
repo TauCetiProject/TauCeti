@@ -72,37 +72,6 @@ instance {μ : Measure Ω} (ℱ : Filtration ι m) [SigmaFiniteFiltration μ ℱ
     change SigmaFinite (μ.trim (ℱ.le (τ n)))
     infer_instance
 
-/-- Sampling a complete filtration along a monotone time map gives a complete filtration. -/
-instance isComplete_comp {μ : Measure Ω} (ℱ : Filtration ι m) [ℱ.IsComplete μ]
-    {τ : κ → ι} (hτ : Monotone τ) : (ℱ.comp hτ).IsComplete μ :=
-  ⟨fun _ hs k ↦ IsComplete.measurableSet_of_null (𝓕 := ℱ) hs (τ k)⟩
-
-/-- The restriction of a right-continuous filtration to an order-connected set of times is
-right-continuous. -/
-instance isRightContinuous_comp_subtypeVal {ι : Type*} [LinearOrder ι] (ℱ : Filtration ι m)
-    [ℱ.IsRightContinuous] {s : Set ι} [s.OrdConnected] (hs : Monotone (Subtype.val : s → ι)) :
-    (ℱ.comp hs).IsRightContinuous := by
-  let := Preorder.topology ι
-  have : OrderTopology ι := ⟨rfl⟩
-  refine ⟨fun t ↦ ?_⟩
-  by_cases hne : (𝓝[>] t).NeBot
-  · -- some `u ∈ s` is after `t`, and `t` is not isolated on the right in `ι` either
-    obtain ⟨u, hu⟩ : (Ioi t).Nonempty := hne.nonempty_of_mem self_mem_nhdsWithin
-    have hne' : (𝓝[>] (t : ι)).NeBot :=
-      (continuous_subtypeVal.continuousWithinAt.tendsto_nhdsWithin
-        (s := Ioi t) (t := Ioi (t : ι)) fun _ h ↦ Subtype.coe_lt_coe.2 h).neBot
-    have hrc : ℱ (t : ι) = ⨅ j > (t : ι), ℱ j :=
-      (congrArg (· (t : ι)) (IsRightContinuous.eq (𝓕 := ℱ))).symm.trans
-        (rightCont_eq_of_neBot_nhdsGT ℱ (t : ι))
-    rw [rightCont_eq_of_neBot_nhdsGT, comp_apply, hrc]
-    refine le_iInf₂ fun j hj ↦ ?_
-    -- `min j u` is in `s`, after `t`
-    have hmem : min j u ∈ s := Set.OrdConnected.out ‹_› t.property u.property
-      ⟨le_min hj.le (Subtype.coe_le_coe.2 hu.le), min_le_right _ _⟩
-    refine iInf₂_le_of_le ⟨min j u, hmem⟩ (Subtype.coe_lt_coe.1 (lt_min hj hu)) ?_
-    exact (comp_apply ..).le.trans (ℱ.mono (min_le_left _ _))
-  · rw [rightCont_eq_of_nhdsGT_eq_bot _ (not_neBot.1 hne)]
-
 /-- Scaling the measure by a finite constant preserves sigma-finiteness relative to a
 filtration. -/
 instance {μ : Measure Ω} (ℱ : Filtration ι m) [SigmaFiniteFiltration μ ℱ] (c : NNReal) :
@@ -145,6 +114,38 @@ theorem measurable_comp_iff {E : Type*} [MeasurableSpace E] (ℱ : Filtration ι
 theorem stronglyMeasurable_comp_iff {E : Type*} [TopologicalSpace E] (ℱ : Filtration ι m)
     {τ : κ → ι} (hτ : Monotone τ) (n : κ) {f : Ω → E} :
     StronglyMeasurable[ℱ.comp hτ n] f ↔ StronglyMeasurable[ℱ (τ n)] f := (Iff.rfl)
+
+/-- Sampling a complete filtration along a monotone time map gives a complete filtration. -/
+instance isComplete_comp {μ : Measure Ω} (ℱ : Filtration ι m) [ℱ.IsComplete μ]
+    {τ : κ → ι} (hτ : Monotone τ) : (ℱ.comp hτ).IsComplete μ :=
+  ⟨fun _ hs k ↦ (measurableSet_comp_iff ℱ hτ k).2
+    (IsComplete.measurableSet_of_null (𝓕 := ℱ) hs (τ k))⟩
+
+/-- The restriction of a right-continuous filtration to an order-connected set of times is
+right-continuous. -/
+instance isRightContinuous_comp_subtypeVal {ι : Type*} [LinearOrder ι] (ℱ : Filtration ι m)
+    [ℱ.IsRightContinuous] {s : Set ι} [s.OrdConnected] (hs : Monotone (Subtype.val : s → ι)) :
+    (ℱ.comp hs).IsRightContinuous := by
+  let := Preorder.topology ι
+  have : OrderTopology ι := ⟨rfl⟩
+  refine ⟨fun t ↦ ?_⟩
+  by_cases hne : (𝓝[>] t).NeBot
+  · -- some `u ∈ s` is after `t`, and `t` is not isolated on the right in `ι` either
+    obtain ⟨u, hu⟩ : (Ioi t).Nonempty := hne.nonempty_of_mem self_mem_nhdsWithin
+    have hne' : (𝓝[>] (t : ι)).NeBot :=
+      (continuous_subtypeVal.continuousWithinAt.tendsto_nhdsWithin
+        (s := Ioi t) (t := Ioi (t : ι)) fun _ h ↦ Subtype.coe_lt_coe.2 h).neBot
+    have hrc : ℱ (t : ι) = ⨅ j > (t : ι), ℱ j :=
+      (congrArg (· (t : ι)) (IsRightContinuous.eq (𝓕 := ℱ))).symm.trans
+        (rightCont_eq_of_neBot_nhdsGT ℱ (t : ι))
+    rw [rightCont_eq_of_neBot_nhdsGT, comp_apply, hrc]
+    refine le_iInf₂ fun j hj ↦ ?_
+    -- `min j u` is in `s`, after `t`
+    have hmem : min j u ∈ s := Set.OrdConnected.out ‹_› t.property u.property
+      ⟨le_min hj.le (Subtype.coe_le_coe.2 hu.le), min_le_right _ _⟩
+    refine iInf₂_le_of_le ⟨min j u, hmem⟩ (Subtype.coe_lt_coe.1 (lt_min hj hu)) ?_
+    exact (comp_apply ..).le.trans (ℱ.mono (min_le_left _ _))
+  · rw [rightCont_eq_of_nhdsGT_eq_bot _ (not_neBot.1 hne)]
 
 /-- Sampling at the identity leaves a filtration unchanged. -/
 @[simp]
