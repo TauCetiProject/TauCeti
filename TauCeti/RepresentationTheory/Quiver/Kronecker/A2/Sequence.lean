@@ -154,15 +154,12 @@ theorem kroneckerSimpleTgtToIndecProjRep_app_tgt_apply
   rw [kroneckerSimpleTgtToIndecProjRep_app_tgt, ModuleCat.ofHom_apply, LinearMap.comp_apply,
     LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap]
 
-/-- The inclusion `S₂ ↪ P₁` followed by the surjection `P₁ ↠ S₁` is zero: at each of the two
-vertices, one of the two simples vanishes. -/
+/-- The inclusion `S₂ ↪ P₁` followed by the surjection `P₁ ↠ S₁` is zero: a map out of `S₂` is
+determined at the target, where `S₁` vanishes. -/
 @[reassoc (attr := simp)]
 theorem kroneckerSimpleTgtToIndecProjRep_comp_indecProjRepToSimpleRep :
-    kroneckerSimpleTgtToIndecProjRep k A ≫ indecProjRepToSimpleRep k src = 0 := by
-  refine kroneckerRep_hom_ext ?_ ?_
-  · refine ((NatTrans.comp_app _ _ _).trans ?_).trans (NatTrans.app_zero _).symm
-    rw [kroneckerSimpleTgtToIndecProjRep_app_src, zero_comp]
-  · exact (isZero_simpleRep_obj src_ne_tgt.symm).eq_of_tgt _ _
+    kroneckerSimpleTgtToIndecProjRep k A ≫ indecProjRepToSimpleRep k src = 0 :=
+  (simpleRep_hom_eq_zero_iff _).mpr ((isZero_simpleRep_obj src_ne_tgt.symm).eq_of_tgt _ _)
 
 /-! ### The sequence -/
 

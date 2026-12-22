@@ -129,7 +129,6 @@ for `Pᵢ`. -/
 theorem titsForm_dimVector_indecInjRep (i : Q) [∀ a : Q, Finite (Quiver.Path a i)] :
     titsForm Q (fun v ↦ (dimVector (indecInjRep k Q i) v : ℤ))
       = (Nat.card (Quiver.Path i i) : ℤ) := by
-  rw [titsForm_def, eulerForm_dimVector_indecInjRep, dimVector_apply, Paths.of_obj,
-    finrank_indecInjRep_obj]
+  rw [titsForm_def, eulerForm_dimVector_indecInjRep_indecInjRep]
 
 end TauCeti

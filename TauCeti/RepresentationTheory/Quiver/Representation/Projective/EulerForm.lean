@@ -112,7 +112,6 @@ theorem eulerForm_dimVector_indecProjRep_single [DecidableEq Q] (i : Q)
 theorem titsForm_dimVector_indecProjRep (i : Q) [∀ a : Q, Finite (Quiver.Path i a)] :
     titsForm Q (fun v ↦ (dimVector (indecProjRep k Q i) v : ℤ))
       = (Nat.card (Quiver.Path i i) : ℤ) := by
-  rw [titsForm_def, eulerForm_dimVector_indecProjRep, dimVector_apply, Paths.of_obj,
-    finrank_indecProjRep_obj]
+  rw [titsForm_def, eulerForm_dimVector_indecProjRep_indecProjRep]
 
 end TauCeti
