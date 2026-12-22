@@ -8,7 +8,10 @@ module
 public import TauCeti.Algebra.Lie.KacMoody.HighestWeight
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Basic
 import TauCeti.Algebra.Lie.Sl2.Lefschetz
+import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Spectrum
+import TauCeti.Algebra.Lie.ToEndPow
+import TauCeti.Algebra.Lie.Weights.Eigenvector
 
 /-!
 # Weyl symmetry of the weight multiplicities of integrable Kac–Moody modules
@@ -31,25 +34,38 @@ locally nilpotent form of the `sl₂` injectivity theorem
 simple reflections.
 
 No exponential intertwiner is constructed: the injections `fᵢⁿ` and `eᵢⁿ` already compare the
-two weight spaces, and they do so without any finiteness condition.
+two weight spaces, and they do so without any finiteness condition. In fact `fᵢⁿ` maps `M_μ`
+bijectively onto `M_(sᵢμ)`. The rank-one input is
+`TauCeti.IsSl2TripleOrZero.bijOn_toEnd_f_pow_eigenspace_of_locallyNilpotent`: on a module where
+the generators of an `sl₂` triple act locally nilpotently, `fⁿ` maps the `n`-eigenspace of `hᵢ`
+bijectively onto the `(-n)`-eigenspace. A preimage `v` of a vector of `M_(sᵢμ)` lies in `M_μ`:
+for each Cartan element `x`, the vector `⁅x, v⁆ - μ(x) v` is again in the `n`-eigenspace of `hᵢ`
+and is killed by `fᵢⁿ`, hence vanishes.
+
+This is the module-level counterpart of the Weyl invariance of root multiplicities
+`TauCeti.KacMoody.finrank_rootSpace_smul`, which uses Kac's adjoint exponentials instead.
 
 ## Main results
 
 * `TauCeti.KacMoody.exists_apply_coroot_eq_intCast_of_mem_weightSpace`: the weights of a module
   on which `eᵢ` and `fᵢ` act locally nilpotently are integral on `hᵢ`.
+* `TauCeti.KacMoody.bijOn_pow_negativeGenerator_weightSpace`: `fᵢⁿ` maps `M_μ` bijectively onto
+  `M_(sᵢμ)` when `μ(hᵢ) = n`.
 * `TauCeti.KacMoody.rank_weightSpace_simpleReflection`: `dim M_(sᵢμ) = dim M_μ`.
 * `TauCeti.KacMoody.rank_weightSpace_smul`, `TauCeti.KacMoody.finrank_weightSpace_smul` and
   `TauCeti.KacMoody.weightSpace_smul_eq_bot_iff`: Weyl invariance of the weight multiplicities
   and of the set of weights.
+* `TauCeti.KacMoody.nonempty_linearEquiv_weightSpace_smul`: `M_(wμ) ≃ M_μ` for every element `w`
+  of the Weyl group.
 
 ## References
 
-* V. G. Kac, *Infinite-dimensional Lie algebras*, third edition, §§3.6–3.7.
+* V. G. Kac, *Infinite-dimensional Lie algebras*, third edition, §§3.6–3.7 and §10.1.
 -/
 
 public section
 
-open LieModule Module
+open LieAlgebra LieModule Module
 
 namespace TauCeti.KacMoody
 
@@ -112,7 +128,84 @@ private theorem rank_weightSpace_sub_nsmul_root (hdiag : A i i = 2)
   exact le_antisymm (LinearMap.rank_le_of_injective _ hEinj)
     (LinearMap.rank_le_of_injective _ hFinj)
 
+omit [CharZero K] in
+/-- A vector `v` in the `n`-eigenspace of `hᵢ` whose image `fᵢⁿ v` has weight `μ - n αᵢ` has
+weight `μ`, provided `fᵢⁿ` is injective on that eigenspace. -/
+private theorem mem_weightSpace_of_pow_negativeGenerator_mem {μ : Module.Dual K H} {n : ℕ}
+    (hinj : Set.InjOn (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n)
+      ((toEnd K (PresentedLieAlgebra R) M (cartanElement R (R.coroot i))).eigenspace (n : K)))
+    {v : M}
+    (hv : v ∈ (toEnd K (PresentedLieAlgebra R) M (cartanElement R (R.coroot i))).eigenspace
+      (n : K))
+    (hu : (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) v ∈
+      weightSpace R M (μ - (n : K) • R.root i)) :
+    v ∈ weightSpace R M μ := by
+  set F := toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i)
+  refine mem_weightSpace_iff.2 fun x ↦ ?_
+  -- It suffices that `y = ⁅x, v⁆ - μ(x) v` vanishes, for each Cartan element `x`.
+  set y := ⁅cartanElement R x, v⁆ - μ x • v
+  -- `y` lies in the `n`-eigenspace of `hᵢ`, since the Cartan elements commute.
+  have hx : cartanElement R x ∈
+      (ad K (PresentedLieAlgebra R) (cartanElement R (R.coroot i))).eigenspace 0 := by
+    rw [Module.End.mem_eigenspace_iff, ad_apply, lie_cartanElement_cartanElement, zero_smul]
+  have hy : y ∈ (toEnd K (PresentedLieAlgebra R) M (cartanElement R (R.coroot i))).eigenspace
+      (n : K) :=
+    sub_mem (by simpa only [zero_add] using lie_mem_eigenspace_toEnd_add hx hv)
+      (Submodule.smul_mem _ _ hv)
+  -- `fᵢⁿ y = 0`, by moving the Cartan element past `fᵢⁿ`, as `⁅x, fᵢ⁆ = -αᵢ(x) fᵢ`.
+  have hFy : (F ^ n) y = 0 := by
+    have hcomm := lie_pow_toEnd_of_lie_eq (R := K) (M := M)
+      (lie_cartanElement_negativeGenerator R x i) (by simp) v n
+    have hterm : (n : K) • ⁅-(R.root i x • negativeGenerator R i), (F ^ (n - 1)) v⁆ =
+        -((n : K) * R.root i x) • (F ^ n) v := by
+      cases n with
+      | zero => simp
+      | succ m =>
+        rw [Nat.add_sub_cancel, neg_lie, smul_lie, pow_succ' F, mul_apply_eq_comp]
+        simp only [F, toEnd_apply_apply]
+        module
+    rw [hterm, mem_weightSpace_iff.1 hu x] at hcomm
+    simp only [y, map_sub, map_smul]
+    rw [eq_sub_of_add_eq hcomm.symm]
+    simp only [LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul]
+    module
+  exact sub_eq_zero.1 (hinj hy (Submodule.zero_mem _) (by rw [hFy, map_zero]))
+
 variable (hdiag : ∀ i, A i i = 2)
+
+/-- **The lowering generator identifies a weight space with its reflection.** If `eᵢ` and `fᵢ`
+act locally nilpotently on `M` and `μ(hᵢ) = n` is a natural number, then `fᵢⁿ` maps the weight
+space `M_μ` bijectively onto `M_{sᵢ μ} = M_{μ - n αᵢ}`. -/
+theorem bijOn_pow_negativeGenerator_weightSpace
+    (he : ∀ m : M, ∃ a : ℕ, (toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ a) m = 0)
+    (hf : ∀ m : M, ∃ b : ℕ, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ b) m = 0)
+    {μ : Module.Dual K H} {n : ℕ} (hn : μ (R.coroot i) = n) :
+    Set.BijOn (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n)
+      (weightSpace R M μ)
+      (weightSpace R M (R.simpleReflection (CartanRealization.diag_map_intCast hdiag) i μ)) := by
+  -- `fᵢⁿ` is a bijection between the eigenspaces of `hᵢ` at `n` and `-n`.
+  have hb := (isSl2TripleOrZero_generators (R := R) (hdiag i))
+    |>.bijOn_toEnd_f_pow_eigenspace_of_locallyNilpotent he hf n
+  have hs : R.simpleReflection (CartanRealization.diag_map_intCast hdiag) i μ =
+      μ - (n : K) • R.root i := by
+    rw [CartanRealization.simpleReflection_apply, hn]
+  have hsμ : (μ - (n : K) • R.root i) (R.coroot i) = -(n : K) := by
+    rw [← hs, CartanRealization.simpleReflection_apply_apply,
+      CartanRealization.simpleCoreflection_coroot_self, map_neg, hn]
+  rw [hs]
+  have hle (ν : Module.Dual K H) : weightSpace R M ν ≤
+      (toEnd K (PresentedLieAlgebra R) M (cartanElement R (R.coroot i))).eigenspace
+        (ν (R.coroot i)) :=
+    (weightSpace_def R M ν).le.trans (iInf_le _ _)
+  have hμle : (weightSpace R M μ : Set M) ⊆
+      (toEnd K (PresentedLieAlgebra R) M (cartanElement R (R.coroot i))).eigenspace (n : K) := by
+    simpa [hn] using hle μ
+  refine ⟨fun v hv ↦ ?_, hb.injOn.mono hμle, fun u hu ↦ ?_⟩
+  · simpa [Nat.cast_smul_eq_nsmul] using pow_negativeGenerator_mem_weightSpace hv i n
+  obtain ⟨v, hv, rfl⟩ := hb.surjOn
+    (by simpa [hsμ] using hle _ hu)
+  exact ⟨v, mem_weightSpace_of_pow_negativeGenerator_mem hb.injOn hv hu, rfl⟩
+
 
 /-- **Rank-one Weyl symmetry.** If `eᵢ` and `fᵢ` act locally nilpotently, the weight spaces of `μ`
 and of its simple reflection `sᵢμ = μ - μ(hᵢ)αᵢ` have the same rank. -/
@@ -149,6 +242,16 @@ theorem rank_weightSpace_simpleReflection
       simpa using hz
     rw [hbot μ hint, hbot _ hint']
 
+/-- **Simple reflections preserve weight spaces up to isomorphism.** If `eᵢ` and `fᵢ` act
+locally nilpotently on `M`, then `M_(sᵢμ)` and `M_μ` are isomorphic for every `μ`. -/
+theorem nonempty_linearEquiv_weightSpace_simpleReflection
+    (he : ∀ m : M, ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ n) m = 0)
+    (hf : ∀ m : M, ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) m = 0)
+    (μ : Dual K H) :
+    Nonempty (weightSpace R M (R.simpleReflection (CartanRealization.diag_map_intCast hdiag) i μ)
+      ≃ₗ[K] weightSpace R M μ) :=
+  nonempty_linearEquiv_of_rank_eq (rank_weightSpace_simpleReflection hdiag he hf μ)
+
 /-- **Weyl symmetry of weight multiplicities** (Kac, Proposition 3.7). If every Chevalley
 generator acts locally nilpotently, as on an integrable module, then `dim M_(wμ) = dim M_μ` for
 every weight `μ` and every element `w` of the Weyl group. -/
@@ -166,6 +269,18 @@ theorem rank_weightSpace_smul
     rw [R.weylSimple_smul, ← R.simpleReflection_apply (CartanRealization.diag_map_intCast hdiag)]
     exact rank_weightSpace_simpleReflection hdiag (he i) (hf i) μ
   | mul u v hu hv => rw [mul_smul, hu, hv]
+
+/-- **Weyl invariance of weight spaces.** If every Chevalley generator acts locally nilpotently,
+as on an integrable module, then the weight spaces `M_(wμ)` and `M_μ` are isomorphic for every
+weight `μ` and every element `w` of the Weyl group. -/
+theorem nonempty_linearEquiv_weightSpace_smul
+    (he : ∀ i (m : M), ∃ n : ℕ,
+      (toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ n) m = 0)
+    (hf : ∀ i (m : M), ∃ n : ℕ,
+      (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) m = 0)
+    (w : R.weylGroup (CartanRealization.diag_map_intCast hdiag)) (μ : Dual K H) :
+    Nonempty (weightSpace R M (w • μ) ≃ₗ[K] weightSpace R M μ) :=
+  nonempty_linearEquiv_of_rank_eq (rank_weightSpace_smul hdiag he hf w μ)
 
 /-- Weyl invariance of the finite weight multiplicities of an integrable module. -/
 theorem finrank_weightSpace_smul

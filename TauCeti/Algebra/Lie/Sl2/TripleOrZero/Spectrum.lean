@@ -38,6 +38,8 @@ That `e` and `f` shift them by `2` and `-2` is
 * `TauCeti.IsSl2TripleOrZero.exists_int_of_hasEigenvalue` and
   `TauCeti.IsSl2TripleOrZero.eigenspace_toEnd_eq_bot_of_forall_ne_intCast`: the eigenvalues of `h`
   are integers.
+* `TauCeti.IsSl2TripleOrZero.exists_int_of_hasEigenvalue_of_locallyNilpotent`: the eigenvalues of
+  `h` are integers on a module of any dimension on which `e` and `f` act locally nilpotently.
 * `TauCeti.IsSl2TripleOrZero.iSup_eigenspace_toEnd_intCast_eq_top`: a finite-dimensional module is
   spanned by the eigenspaces of `h` at the integers.
 
@@ -85,6 +87,17 @@ theorem exists_int_of_lie_h_eq_smul_of_exists_pow_apply_eq_zero
     refine ⟨(N : ℤ) - 2 * k, ?_⟩
     push_cast at hN ⊢
     linear_combination hN
+
+/-- **The eigenvalues of the neutral element are integers on a locally nilpotent module.** If `e`
+and `f` act locally nilpotently on a module, of any dimension, then every eigenvalue of `h` is an
+integer. For the zero triple the only eigenvalue is `0`. -/
+theorem exists_int_of_hasEigenvalue_of_locallyNilpotent (t : IsSl2TripleOrZero h e f)
+    (he : ∀ m : M, ∃ n : ℕ, (toEnd K L M e ^ n) m = 0)
+    (hf : ∀ m : M, ∃ n : ℕ, (toEnd K L M f ^ n) m = 0)
+    (ha : (toEnd K L M h).HasEigenvalue a) : ∃ z : ℤ, a = (z : K) := by
+  obtain ⟨v, hv, hv0⟩ := ha.exists_hasEigenvector
+  exact t.exists_int_of_lie_h_eq_smul_of_exists_pow_apply_eq_zero (he v) hf
+    (by simpa using End.mem_eigenspace_iff.1 hv) hv0
 
 end LocalNilpotence
 
