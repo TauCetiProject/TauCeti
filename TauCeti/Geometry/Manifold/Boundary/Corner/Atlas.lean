@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Boundary.Corner.Smooth
 public import TauCeti.Geometry.Manifold.Boundary.Collar.Smooth
 public import TauCeti.Geometry.Manifold.Instances.EuclideanProd.HalfSpace
 public import TauCeti.Geometry.Manifold.Gluing.Basic
+public import TauCeti.Geometry.Manifold.Corners.Depth
 
 /-!
 # Rounding the corner of a product of manifolds with boundary
@@ -63,7 +64,8 @@ differentiable at the corner, since squaring has zero derivative at the origin
   into the rounded product.
 * `TauCeti.mdifferentiableAt_id_roundedChartedSpace_iff`: the identity from the rounded atlas to
   the product atlas is differentiable exactly off `∂M × ∂N`
-  (`TauCeti.not_mdifferentiableAt_id_roundedChartedSpace` at the corner).
+  (`TauCeti.not_mdifferentiableAt_id_roundedChartedSpace` at the corner), that is, off the points
+  of depth `2` of the product (`TauCeti.mdifferentiableAt_id_roundedChartedSpace_iff_depth_ne_two`).
 
 ## References
 
@@ -679,5 +681,18 @@ theorem mdifferentiableAt_id_roundedChartedSpace_iff [IsManifold (𝓡∂ (p + 1
   exact ⟨fun h hz ↦ not_mdifferentiableAt_id_roundedChartedSpace c d hk hz h,
     fun hz ↦ (isLocalDiffeomorphAt_id_roundedChartedSpace c d hz).mdifferentiableAt
       (lt_of_lt_of_le zero_lt_one hk).ne'⟩
+
+/-- **The rounded atlas differs from the product atlas exactly at its corners**: the identity of
+`M × N`, from the rounded charts to the product charts, is differentiable at `z` exactly when `z`
+is not a corner of the product, a point of depth `2` (`ModelWithCorners.depth_prod_eq_two_iff`). -/
+theorem mdifferentiableAt_id_roundedChartedSpace_iff_depth_ne_two [IsManifold (𝓡∂ (p + 1)) k M]
+    [IsManifold (𝓡∂ (q + 1)) k N] (hk : 1 ≤ k) {z : M × N} :
+    letI := roundedChartedSpace c d
+    MDifferentiableAt (𝓡∂ (p + q + 1 + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) id z ↔
+      ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))).depth z ≠ 2 := by
+  let _ := roundedChartedSpace c d
+  obtain ⟨x, y⟩ := z
+  rw [mdifferentiableAt_id_roundedChartedSpace_iff c d hk]
+  exact (not_congr ModelWithCorners.depth_prod_eq_two_iff).symm
 
 end TauCeti
