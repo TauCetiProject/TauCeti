@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.HilbertSymbol.Norm.Subgroup
 public import TauCeti.RingTheory.Norm.Character
-import Mathlib.RingTheory.QuadraticAlgebra
 
 /-!
 # The norm character of `K[√a]` is the Hilbert symbol
@@ -34,14 +33,6 @@ public section
 noncomputable section
 
 namespace TauCeti
-
-/-- **The norm group of `R[√a]` is the quadratic norm subgroup**: the norm of the quadratic algebra
-is its elementary norm `x² - a y²`. -/
-theorem range_normUnits_quadraticAlgebra {R : Type*} [CommRing R] (a : R) :
-    (Algebra.normUnits R : (QuadraticAlgebra R a 0)ˣ →* Rˣ).range = quadraticNormSubgroup a := by
-  ext b
-  simp only [MonoidHom.mem_range, mem_quadraticNormSubgroup_iff, Units.ext_iff,
-    Algebra.coe_normUnits, Algebra.norm_quadraticAlgebra_apply]
 
 variable {K : Type*} [Field K]
 
