@@ -100,6 +100,8 @@ of `M`, naturally in `A`. This is the functorial form of base change of the Gras
   the base change `m ↦ 1 ⊗ m`.
 * `Module.Grassmannian.baseChangeEquiv_grassmannianCongr`: `baseChangeEquiv` commutes with
   transport along a linear equivalence.
+* `IsBaseChange.grassmannianEquiv_grassmannianEquiv`: `IsBaseChange.grassmannianEquiv` along two
+  successive base changes is `IsBaseChange.grassmannianEquiv` along the composite.
 
 ## References
 
@@ -522,6 +524,23 @@ theorem _root_.IsBaseChange.grassmannianEquiv_map (g : A →ₐ[R'] B) (N : G(k,
   induction x using hf.tensorProduct_induction A with
   | add x y hx hy => simp only [Function.comp_apply, map_add] at hx hy ⊢; rw [hx, hy]
   | tmul a m => simp
+
+variable {R'' : Type*} [CommRing R''] [Algebra R' R''] [Algebra R R''] {M'' : Type*}
+  [AddCommGroup M''] [Module R'' M''] [Module R' M''] [Module R M''] [IsScalarTower R' R'' M'']
+  [IsScalarTower R R'' M''] [IsScalarTower R R' M''] {g : M' →ₗ[R'] M''} (hg : IsBaseChange R'' g)
+  [Algebra R'' A] [IsScalarTower R' R'' A] [IsScalarTower R R'' A]
+
+/-- **Points along two successive base changes.** For base changes `f : M → M'` along `R → R'`
+and `g : M' → M''` along `R' → R''`, transporting a point over an `R''`-algebra `A` along `g` and
+then along `f` is transporting it along the composite base change `g ∘ f`, given by any base
+change `gf : M → M''` equal to it. -/
+theorem _root_.IsBaseChange.grassmannianEquiv_grassmannianEquiv {gf : M →ₗ[R] M''}
+    (hgf : IsBaseChange R'' gf) (h : gf = g.restrictScalars R ∘ₗ f) (N : G(k, A ⊗[R''] M''; A)) :
+    hf.grassmannianEquiv A (hg.grassmannianEquiv A N) = hgf.grassmannianEquiv A N := by
+  subst h
+  rw [hf.grassmannianEquiv_apply, hg.grassmannianEquiv_apply, hgf.grassmannianEquiv_apply,
+    ← IsBaseChange.cancelBaseChange_trans_cancelBaseChange hf hg hgf,
+    LinearEquiv.grassmannianCongr_trans, Equiv.trans_apply]
 
 end GrassmannianEquiv
 

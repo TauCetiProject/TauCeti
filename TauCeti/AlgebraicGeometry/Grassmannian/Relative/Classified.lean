@@ -51,10 +51,10 @@ bijectively to the finite locally free rank-`k` quotients of `g^* E`, up to isom
 (`AlgebraicGeometry.Scheme.Modules.grassmannianUniversalKernel`), is the quotient of `π^* E`
 classified by the identity of `G(k, E)`, where `π : G(k, E) ⟶ X` is the structure morphism.
 
-This file does not prove that the correspondence is compatible with base change in `T`, that is,
-it does not identify the quotient classified by `f : T ⟶ G(k, E)` with the pullback along `f` of
-the universal quotient; that identification is what makes `G(k, E)` represent the functor of
-quotients.
+The compatibility of the correspondence with base change in `T`, which identifies the quotient
+classified by `f : T ⟶ G(k, E)` with the pullback along `f` of the universal quotient and so makes
+`G(k, E)` represent the functor of quotients, is proved in
+`TauCeti.AlgebraicGeometry.Grassmannian.Relative.Functor`.
 
 ## Main definitions
 
