@@ -65,6 +65,7 @@ theorem essImage_boundedDerivedInclusion :
     (boundedDerivedInclusion.{u, v, w, w'} A).essImage =
       TStructure.t.bounded ⊓ homologyIn (ModuleCat.isFG A) := by
   let F := forget₂ (FGModuleCat.{v} A) (ModuleCat.{v} A)
+  -- The full-subcategory `HasForget₂` instance defines `F` as `(ModuleCat.isFG A).ι`.
   have he : F.essImage = ModuleCat.isFG A :=
     (ModuleCat.isFG.{v} A).essImage_ι.trans (ModuleCat.isFG A).isoClosure_eq_self
   exact F.essImage_boundedι_comp_mapDerivedCategory.trans (by rw [he])
