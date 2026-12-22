@@ -20,14 +20,14 @@ with `bmoSeminorm f μ ≤ M`.
 This file provides the ball-comparison and stopping-radius lemmas for the John–Nirenberg
 inequality on spaces of homogeneous type:
 
-* `TauCeti.setLAverage_enorm_sub_setAverage_ball_le_of_radius_ge`: on a doubling space, for
-  `y ∈ B(x₀, r₀)` and `r₀ / 4 ≤ r ≤ 2 r₀`, the mean deviation of `f` on `B(y, r)` from
-  `f_{B(x₀, r₀)}` is at most `D³ (1 + D²) M`.
-* `TauCeti.exists_radius_setLAverage_gt_and_four_mul_le`: on a doubling space, at a point
-  `y ∈ B(x₀, r₀)` where some
-  ball `B(y, r)` with `r ∈ (0, 2 r₀]` exceeds a threshold `β ≥ D³ (1 + D²) M`, there exists
-  `r ∈ (0, r₀ / 4)` where the mean deviation on `B(y, r)` exceeds `β` while on `B(y, 4 r)` it
-  is at most `β`.
+* `TauCeti.setLAverage_enorm_sub_setAverage_ball_le_of_radius_ge`: on a `D`-doubling space with
+  `bmoSeminorm f μ ≤ M`, for `y ∈ B(x₀, r₀)` and `r₀ / 4 ≤ r ≤ 2 r₀`, the mean deviation of `f`
+  on `B(y, r)` from `f_{B(x₀, r₀)}` is at most `D³ (1 + D²) M`.
+* `TauCeti.exists_radius_setLAverage_gt_and_forall_le`: on a `D`-doubling space with
+  `bmoSeminorm f μ ≤ M`, at a point `y ∈ B(x₀, r₀)` where some ball `B(y, r)` with
+  `r ∈ (0, 2 r₀]` exceeds a threshold `β ≥ D³ (1 + D²) M`, there exists `r ∈ (0, r₀ / 4)` where
+  the mean deviation on `B(y, r)` exceeds `β` while on `B(y, r')` it is at most `β` for every
+  `2 r ≤ r' ≤ 2 r₀`.
 
 ## References
 
@@ -49,8 +49,9 @@ open scoped ENNReal NNReal
 variable {X F : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {μ : Measure X} {D : ℝ≥0}
 
-/-- On a doubling space, for `y ∈ B(x₀, r₀)` and `r₀ / 4 ≤ r ≤ 2 r₀`, the mean deviation of `f`
-from `f_{B(x₀, r₀)}` on `B(y, r)` is at most `D³ (1 + D²) M`. -/
+/-- On a `D`-doubling space, if `bmoSeminorm f μ ≤ M`, then for `y ∈ B(x₀, r₀)` and
+`r₀ / 4 ≤ r ≤ 2 r₀`, the mean deviation of `f` from `f_{B(x₀, r₀)}` on `B(y, r)` is at most
+`D³ (1 + D²) M`. -/
 theorem setLAverage_enorm_sub_setAverage_ball_le_of_radius_ge (hD : IsDoubling μ D) {f : X → F}
     {M : ℝ≥0∞} {x₀ y : X} {r₀ r : ℝ} (hfM : bmoSeminorm f μ ≤ M) (hy : y ∈ ball x₀ r₀)
     (hr1 : r₀ / 4 ≤ r) (hr2 : r ≤ 2 * r₀) :
@@ -81,17 +82,19 @@ theorem setLAverage_enorm_sub_setAverage_ball_le_of_radius_ge (hD : IsDoubling �
         mul_le_mul' (ENNReal.div_le_of_le_mul hμr) hB₂
     _ = (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2) * M := by ring
 
-/-- At a point `y ∈ B(x₀, r₀)` where `⨍⁻_{B(y, r)} ‖f - f_{B(x₀, r₀)}‖ₑ > β` for some
-`r ∈ (0, 2 r₀]` with `D³ (1 + D²) M ≤ β`, there exists `r ∈ (0, r₀ / 4)` where the average over
-`B(y, r)` exceeds `β` while on `B(y, 4 r)` it is at most `β`. -/
-theorem exists_radius_setLAverage_gt_and_four_mul_le (hD : IsDoubling μ D) {f : X → F}
+/-- On a `D`-doubling space, if `bmoSeminorm f μ ≤ M` and `D³ (1 + D²) M ≤ β`, then at a point
+`y ∈ B(x₀, r₀)` where `⨍⁻_{B(y, r)} ‖f - f_{B(x₀, r₀)}‖ₑ > β` for some `r ∈ (0, 2 r₀]`, there
+exists `r ∈ (0, r₀ / 4)` where the average over `B(y, r)` exceeds `β` while on `B(y, r')` it is
+at most `β` for every `2 r ≤ r' ≤ 2 r₀`. -/
+theorem exists_radius_setLAverage_gt_and_forall_le (hD : IsDoubling μ D) {f : X → F}
     {M β : ℝ≥0∞} {x₀ y : X} {r₀ : ℝ} (hfM : bmoSeminorm f μ ≤ M)
     (hβ : (D : ℝ≥0∞) ^ 3 * (1 + (D : ℝ≥0∞) ^ 2) * M ≤ β) (hy : y ∈ ball x₀ r₀)
     (hSne : {r ∈ Ioc 0 (2 * r₀) | β <
       ⨍⁻ z in ball y r, ‖f z - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ ∂μ}.Nonempty) :
     ∃ r : ℝ, 0 < r ∧ r < r₀ / 4 ∧
       β < ⨍⁻ z in ball y r, ‖f z - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ ∂μ ∧
-      ⨍⁻ z in ball y (4 * r), ‖f z - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ ∂μ ≤ β := by
+      ∀ r', 2 * r ≤ r' → r' ≤ 2 * r₀ →
+        ⨍⁻ z in ball y r', ‖f z - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ ∂μ ≤ β := by
   have hge : ∀ r, r₀ / 4 ≤ r → r ≤ 2 * r₀ →
       ⨍⁻ z in ball y r, ‖f z - ⨍ w in ball x₀ r₀, f w ∂μ‖ₑ ∂μ ≤ β := fun r hr1 hr2 ↦
     (setLAverage_enorm_sub_setAverage_ball_le_of_radius_ge hD hfM hy hr1 hr2).trans hβ
@@ -105,6 +108,6 @@ theorem exists_radius_setLAverage_gt_and_four_mul_le (hD : IsDoubling μ D) {f :
     Real.exists_lt_and_forall_mul_le one_lt_two hne (fun r hr1 hr2 ↦ hge r hr1.le hr2)
   have hrlt : r < r₀ / 4 := hrle.lt_of_ne fun h ↦
     hgt.not_ge (hge r h.ge (by linarith))
-  exact ⟨r, hr0, hrlt, hgt, hstop (4 * r) (by linarith) (by linarith)⟩
+  exact ⟨r, hr0, hrlt, hgt, hstop⟩
 
 end TauCeti

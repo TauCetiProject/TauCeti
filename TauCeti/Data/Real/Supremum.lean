@@ -59,8 +59,7 @@ theorem abs_sSup_image_sub_sSup_image_le_of_abs_le {W : Type*} {U : Set W} {F G 
 
 /-- **Stopping-radius selection via supremum.** Suppose `1 < k`, `c < f r` for some `0 < r ≤ a`,
 and `f r ≤ c` for every `a < r ≤ b`. Then some `0 < r ≤ a` with `c < f r` satisfies `f r' ≤ c`
-for every `k * r ≤ r' ≤ b`: take `r` above `(sSup S) / k` where
-`S = {r | 0 < r ∧ r ≤ a ∧ c < f r}`. -/
+for every `k * r ≤ r' ≤ b`. -/
 theorem exists_lt_and_forall_mul_le {γ : Type*} [LinearOrder γ] {f : ℝ → γ} {c : γ}
     {a b k : ℝ} (hk : 1 < k) (hne : ∃ r, 0 < r ∧ r ≤ a ∧ c < f r)
     (hlarge : ∀ r, a < r → r ≤ b → f r ≤ c) :
