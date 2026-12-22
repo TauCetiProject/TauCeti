@@ -8,7 +8,7 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantumInteger.CommutatorString
 import Mathlib.Tactic
-import TauCeti.Algebra.Algebra.ScalarCommute
+import TauCeti.Algebra.Algebra.Basic
 
 /-!
 # The `q`-commutator string of a weight vector under `Eᵢ`
@@ -24,6 +24,10 @@ expansion of `Eᵢ^(c) w` in the products
 `s_t Eᵢ^(c-t)`, for `[c]ᵢ! ≠ 0`, holds in any algebra and is
 `TauCeti.quantumDividedPower_mul_eq_sum_qCommString`.
 
+The expansions describe `s_0, …, s_R` as a string for the adjoint action of `Eᵢ` and `Fᵢ`. They are
+meant for Lusztig's operators on type-1 modules: with `w = Eⱼ^(m)` for `j ≠ i`, and with
+`w = Fᵢ^(m)`, they are used to show that these operators intertwine the braid automorphisms.
+
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.simpleK_mul_qCommString`,
@@ -37,8 +41,7 @@ expansion of `Eᵢ^(c) w` in the products
 
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
   Chapter 5 (the braid operators on integrable modules) and Chapter 37 (the braid automorphisms,
-  whose values on the generators and their divided powers are the strings `s_R`). The expansion is
-  proved here by induction on `b` from the commutator `[s_(r+1), Fᵢ]`.
+  whose values on the generators and their divided powers are the strings `s_R`).
 * J. C. Jantzen, *Lectures on Quantum Groups*, Graduate Studies in Mathematics 6, AMS, 1996,
   Chapter 8.
 -/

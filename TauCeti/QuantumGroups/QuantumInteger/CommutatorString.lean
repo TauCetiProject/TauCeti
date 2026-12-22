@@ -300,6 +300,14 @@ theorem unop_qCommString_op_eq_smul {q : K} (hq : q ≠ 0) (a : ℤ) (z w : A) (
   rw [mul_right_comm ((-1 : K) ^ t), ← mul_pow]
   norm_num
 
+/-- Two equal signs cancel, and two powers of `q⁻¹` combine to a power of `q`. -/
+private theorem neg_one_pow_mul_inv_zpow_mul_self {q : K} (hq : q ≠ 0) (t : ℕ) {m n e : ℤ}
+    (h : m + n = -e) : (-1) ^ t * q⁻¹ ^ m * ((-1) ^ t * q⁻¹ ^ n) = q ^ e := by
+  have hsign : (-1 : K) ^ t * (-1) ^ t = 1 := by rw [← mul_pow]; norm_num
+  have hpow : q⁻¹ ^ m * q⁻¹ ^ n = q ^ e := by
+    rw [← zpow_add₀ (inv_ne_zero hq), h, inv_zpow', neg_neg]
+  rw [mul_mul_mul_comm, hsign, hpow, one_mul]
+
 open MulOpposite in
 /-- Left multiplication by a divided power, in the terms of a `q`-commutator string: when
 `[c]_q! ≠ 0`, `z^(c) w = ∑_t q^((c-t)(a+t)) s_t z^(c-t)`. This is
@@ -321,9 +329,8 @@ theorem quantumDividedPower_mul_eq_sum_qCommString {q : K} (a : ℤ) (z w : A) {
   refine sum_congr rfl fun t ht => ?_
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le (Nat.lt_succ_iff.mp (mem_range.mp ht))
   congr 1
-  rw [inv_zpow', inv_zpow', mul_mul_mul_comm, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul,
-    ← zpow_add₀ hq, Nat.add_sub_cancel_left]
-  congr 1
+  refine neg_one_pow_mul_inv_zpow_mul_self hq t ?_
+  rw [Nat.add_sub_cancel_left]
   push_cast
   ring
 
