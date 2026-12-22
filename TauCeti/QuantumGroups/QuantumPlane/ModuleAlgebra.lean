@@ -131,10 +131,12 @@ instance : IsScalarTower ℂ (UqSl2 q) (QuantumPlane q) where
   smul_assoc c u a := by
     rw [smul_def, smul_def, map_smul, LinearMap.smul_apply]
 
-private theorem rep_e : rep q (e q) = raise q :=
+/-- `E` acts by the operator `raise`. -/
+theorem rep_e : rep q (e q) = raise q :=
   (lift_generator (tuple q) .e).trans (GeneratorTuple.toFun_e _)
 
-private theorem rep_f : rep q (f q) = lower q :=
+/-- `F` acts by the operator `lower`. -/
+theorem rep_f : rep q (f q) = lower q :=
   (lift_generator (tuple q) .f).trans (GeneratorTuple.toFun_f _)
 
 private theorem rep_k : rep q (k q) = kOp q :=
@@ -173,13 +175,13 @@ theorem kInv_smul_basis (i j : ℕ) :
 theorem e_smul_mul (a b : QuantumPlane q) :
     e q • (a * b) = (e q • a) * b + (k q • a) * (e q • b) := by
   simp only [smul_def, rep_e, rep_k]
-  exact raise_mul Fact.out (fun _ _ => rfl) a b
+  exact raise_mul (fun _ _ => rfl) a b
 
 /-- The twisted Leibniz rule `F (a b) = F(a) K⁻¹(b) + a F(b)`, from `ΔF = F ⊗ K⁻¹ + 1 ⊗ F`. -/
 theorem f_smul_mul (a b : QuantumPlane q) :
     f q • (a * b) = (f q • a) * (kInv q • b) + a * (f q • b) := by
   simp only [smul_def, rep_f, rep_kInv]
-  exact lower_mul Fact.out (fun _ _ => rfl) a b
+  exact lower_mul (fun _ _ => rfl) a b
 
 /-- `K` acts on the quantum plane by algebra automorphisms: `K (a b) = K(a) K(b)`. -/
 theorem k_smul_mul (a b : QuantumPlane q) : k q • (a * b) = (k q • a) * (k q • b) := by

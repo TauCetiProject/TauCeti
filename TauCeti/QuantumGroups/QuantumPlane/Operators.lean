@@ -35,7 +35,7 @@ Cartan datum with one simple root in `TauCeti.QuantumGroups.QuantumPlane.CartanD
 * `TauCeti.QuantumPlane.scale_mul_raise`, `TauCeti.QuantumPlane.scale_mul_lower`,
   `TauCeti.QuantumPlane.raise_mul_lower_sub_lower_mul_raise`: the commutation relations.
 * `TauCeti.QuantumPlane.scale_mul`, `TauCeti.QuantumPlane.raise_mul`,
-  `TauCeti.QuantumPlane.lower_mul`: the action on products; the last two hold for `t ≠ 0`.
+  `TauCeti.QuantumPlane.lower_mul`: the action on products.
 
 ## References
 
@@ -144,17 +144,16 @@ private theorem lower_raise_basis (j k : ℕ) :
       (quantumInteger t j * quantumInteger t (k + 1)) • basis t (j, k) := by
   rcases j with _ | j <;> simp [smul_smul]
 
-/-- The commutator relation `E F - F E = (t - t⁻¹)⁻¹ (K - K⁻¹)`, where `K` and `K⁻¹` scale `y^j x^k`
-by `t^(k - j)` and `t^(j - k)`. -/
+/-- The commutator relation `E F - F E = (t - t⁻¹)⁻¹ (K₊ - K₋)`, where `K₊` and `K₋` scale
+`y^j x^k` by `t^(k - j)` and `t^(j - k)`. For `t ≠ 0` they are inverse to each other. -/
 theorem raise_mul_lower_sub_lower_mul_raise {c c' : ℕ × ℕ → K}
     (hc : ∀ j k : ℕ, c (j, k) = t ^ ((k : ℤ) - j))
     (hc' : ∀ j k : ℕ, c' (j, k) = t ^ ((j : ℤ) - k)) :
     raise t * lower t - lower t * raise t =
       (t - t⁻¹)⁻¹ • ((basis t).scale c id - (basis t).scale c' id) :=
   (basis t).ext fun ⟨j, k⟩ => by
-    rw [LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp, raise_lower_basis,
-      lower_raise_basis, LinearMap.smul_apply, LinearMap.sub_apply, scale_basis, scale_basis, hc,
-      hc', ← sub_smul, ← sub_smul, smul_smul]
+    simp only [LinearMap.sub_apply, LinearMap.smul_apply, mul_apply_eq_comp, raise_lower_basis,
+      lower_raise_basis, scale_basis, hc, hc', ← sub_smul, smul_smul]
     congr 1
     -- The scalar identity is `[k] [j + 1] - [j] [k + 1] = [k - j]`.
     have h := quantumInteger_sub t k j
@@ -199,63 +198,78 @@ private theorem smul_basis_congr {c c' : K} {j k j' k' : ℕ} (hc : c = c') (hj 
     (hk : k = k') : c • basis t (j, k) = c' • basis t (j', k') := by
   rw [hc, hj, hk]
 
-/-- The twisted Leibniz rule `E (a b) = E(a) b + K(a) E(b)`, where `K` scales `y^j x^k` by
+/-- At `t = 0` every quantum integer is zero, and so is `E`. -/
+private theorem raise_zero : raise (0 : K) = 0 :=
+  (basis 0).ext fun ⟨j, k⟩ => by simp [quantumInteger_def]
+
+/-- At `t = 0` every quantum integer is zero, and so is `F`. -/
+private theorem lower_zero : lower (0 : K) = 0 :=
+  (basis 0).ext fun ⟨j, k⟩ => by simp [quantumInteger_def]
+
+/-- The twisted Leibniz rule `E (a b) = E(a) b + K₊(a) E(b)`, where `K₊` scales `y^j x^k` by
 `t^(k - j)`. -/
-theorem raise_mul (ht : t ≠ 0) {c : ℕ × ℕ → K}
-    (hc : ∀ j k : ℕ, c (j, k) = t ^ ((k : ℤ) - j)) (a b : QuantumPlane t) :
+theorem raise_mul {c : ℕ × ℕ → K} (hc : ∀ j k : ℕ, c (j, k) = t ^ ((k : ℤ) - j))
+    (a b : QuantumPlane t) :
     raise t (a * b) = raise t a * b + (basis t).scale c id a * raise t b := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp [raise_zero]
   refine apply_mul_of_basis (raise t) (raise t) LinearMap.id ((basis t).scale c id) (raise t)
     (fun ⟨j, k⟩ ⟨m, n⟩ => ?_) a b
   -- On monomials this is `[j + m] = t^m [j] + t^(-j) [m]`, with the powers of `t` from reordering.
-  have h₁ : quantumInteger t j • (basis t (j - 1, k + 1) * basis t (m, n)) =
+  have h₀ : raise t (basis t (j, k) * basis t (m, n)) =
+      (t ^ (k * m) * quantumInteger t (j + m : ℕ)) • basis t (j + m - 1, k + n + 1) := by
+    simp only [basis_mul_basis, map_smul, raise_basis, smul_smul]
+  have h₁ : raise t (basis t (j, k)) * basis t (m, n) =
       (t ^ (k * m) * (t ^ m * quantumInteger t j)) • basis t (j + m - 1, k + n + 1) := by
     rcases j with _ | j
     · simp
-    rw [basis_mul_basis, smul_smul]
+    simp only [raise_basis, smul_mul_assoc, basis_mul_basis, smul_smul]
     exact smul_basis_congr (by ring) (by omega) (by omega)
-  have h₂ : (t ^ ((k : ℤ) - j) * quantumInteger t m) •
-        (basis t (j, k) * basis t (m - 1, n + 1)) =
+  have h₂ : (basis t).scale c id (basis t (j, k)) * raise t (basis t (m, n)) =
       (t ^ (k * m) * (t ^ (-(j : ℤ)) * quantumInteger t m)) •
         basis t (j + m - 1, k + n + 1) := by
     rcases m with _ | m
     · simp
-    rw [basis_mul_basis, smul_smul]
+    simp only [scale_basis, hc, raise_basis, smul_mul_smul_comm, basis_mul_basis, smul_smul,
+      Nat.add_sub_cancel]
     refine smul_basis_congr ?_ (by omega) (by omega)
-    rw [sub_eq_add_neg, zpow_add₀ ht, zpow_natCast, Nat.add_sub_cancel]
+    rw [sub_eq_add_neg, zpow_add₀ ht, zpow_natCast]
     ring
-  rw [basis_mul_basis, map_smul, raise_basis, raise_basis, raise_basis, scale_basis, hc,
-    LinearMap.id_apply, smul_mul_assoc, smul_mul_smul_comm, h₁, h₂, ← add_smul, smul_smul]
-  congr 1
-  rw [← mul_add, Nat.cast_add, add_comm (j : ℤ), quantumInteger_add, zpow_natCast]
+  rw [LinearMap.id_apply, h₀, h₁, h₂, ← add_smul, ← mul_add, Nat.cast_add, add_comm (j : ℤ),
+    quantumInteger_add, zpow_natCast]
 
-/-- The twisted Leibniz rule `F (a b) = F(a) K⁻¹(b) + a F(b)`, where `K⁻¹` scales `y^j x^k` by
+/-- The twisted Leibniz rule `F (a b) = F(a) K₋(b) + a F(b)`, where `K₋` scales `y^j x^k` by
 `t^(j - k)`. -/
-theorem lower_mul (ht : t ≠ 0) {c : ℕ × ℕ → K}
-    (hc : ∀ j k : ℕ, c (j, k) = t ^ ((j : ℤ) - k)) (a b : QuantumPlane t) :
+theorem lower_mul {c : ℕ × ℕ → K} (hc : ∀ j k : ℕ, c (j, k) = t ^ ((j : ℤ) - k))
+    (a b : QuantumPlane t) :
     lower t (a * b) = lower t a * (basis t).scale c id b + a * lower t b := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp [lower_zero]
   refine apply_mul_of_basis (lower t) (lower t) ((basis t).scale c id) LinearMap.id (lower t)
     (fun ⟨j, k⟩ ⟨m, n⟩ => ?_) a b
   -- On monomials this is `[k + n] = t^(-n) [k] + t^k [n]`, with the powers of `t` from reordering.
-  have h₁ : (quantumInteger t k * t ^ ((m : ℤ) - n)) •
-        (basis t (j + 1, k - 1) * basis t (m, n)) =
+  have h₀ : lower t (basis t (j, k) * basis t (m, n)) =
+      (t ^ (k * m) * quantumInteger t (k + n : ℕ)) • basis t (j + m + 1, k + n - 1) := by
+    simp only [basis_mul_basis, map_smul, lower_basis, smul_smul]
+  have h₁ : lower t (basis t (j, k)) * (basis t).scale c id (basis t (m, n)) =
       (t ^ (k * m) * (t ^ (-(n : ℤ)) * quantumInteger t k)) •
         basis t (j + m + 1, k + n - 1) := by
     rcases k with _ | k
     · simp
-    rw [basis_mul_basis, smul_smul]
+    simp only [scale_basis, hc, lower_basis, smul_mul_smul_comm, basis_mul_basis, smul_smul,
+      Nat.add_sub_cancel]
     refine smul_basis_congr ?_ (by omega) (by omega)
-    rw [sub_eq_add_neg, zpow_add₀ ht, zpow_natCast, Nat.add_sub_cancel]
+    rw [sub_eq_add_neg, zpow_add₀ ht, zpow_natCast]
     ring
-  have h₂ : quantumInteger t n • (basis t (j, k) * basis t (m + 1, n - 1)) =
+  have h₂ : basis t (j, k) * lower t (basis t (m, n)) =
       (t ^ (k * m) * (t ^ k * quantumInteger t n)) • basis t (j + m + 1, k + n - 1) := by
     rcases n with _ | n
     · simp
-    rw [basis_mul_basis, smul_smul]
+    simp only [lower_basis, mul_smul_comm, basis_mul_basis, smul_smul]
     exact smul_basis_congr (by ring) (by omega) (by omega)
-  rw [basis_mul_basis, map_smul, lower_basis, lower_basis, lower_basis, scale_basis, hc,
-    LinearMap.id_apply, smul_mul_smul_comm, mul_smul_comm, h₁, h₂, ← add_smul, smul_smul]
-  congr 1
-  rw [← mul_add, Nat.cast_add, quantumInteger_add, zpow_natCast]
+  rw [LinearMap.id_apply, h₀, h₁, h₂, ← add_smul, ← mul_add, Nat.cast_add, quantumInteger_add,
+    zpow_natCast]
+  congr 2
   ring
 
 end TauCeti.QuantumPlane

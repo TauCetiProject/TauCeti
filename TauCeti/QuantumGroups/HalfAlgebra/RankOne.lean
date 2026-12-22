@@ -184,6 +184,18 @@ theorem freePairing_ι_pow_ι_pow_quantumFactorial (i : I) {t : K}
     push_cast
     ring
 
+/-- If the diagonal braiding at `i` is `t²` and `θᵢⁿ` has norm zero, then `[n]_t! = 0`. This holds
+for every `t`, as `[n]_t! = 0` for `n > 0` when `t - t⁻¹ = 0`. -/
+theorem quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero {i : I} {t : K}
+    (hχ : χ i i = t ^ 2) {n : ℕ} (h : freePairing χ (ι K i ^ n) (ι K i ^ n) = 0) :
+    quantumFactorial t n = 0 := by
+  by_cases h1 : t - t⁻¹ = 0
+  · rcases n with _ | n
+    · simp at h
+    · rw [quantumFactorial_succ, quantumInteger_def, h1, div_zero, mul_zero]
+  · rw [freePairing_ι_pow_ι_pow_quantumFactorial χ i h1 hχ] at h
+    exact (mul_eq_zero.mp h).resolve_left (pow_ne_zero _ (ne_zero_of_sub_inv_ne_zero h1))
+
 end QuantumFactorial
 
 section Cartan
@@ -191,25 +203,12 @@ section Cartan
 variable {I X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq I]
 variable (D : CartanDatum I X Y) {q : K}
 
-/-- If the `n`th power of a simple generator has norm zero, then `[n]! = 0` at `qᵢ = q^(dᵢ)`,
-provided that `qᵢ ≠ 0`. -/
-theorem quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero {i : I}
-    (hi : q ^ D.symmetrizer i ≠ 0) {n : ℕ}
-    (h : freePairing (cartanBraiding D q) (ι K i ^ n) (ι K i ^ n) = 0) :
-    quantumFactorial (q ^ D.symmetrizer i) n = 0 := by
-  by_cases h1 : q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹ = 0
-  · rcases n with _ | n
-    · simp at h
-    · rw [quantumFactorial_succ, quantumInteger_def, h1, div_zero, mul_zero]
-  · rw [freePairing_ι_pow_ι_pow_quantumFactorial _ i h1 (cartanBraiding_self D q i)] at h
-    exact (mul_eq_zero.mp h).resolve_left (pow_ne_zero _ hi)
-
 /-- The powers of a simple generator have nonzero norms when its parameter is generic. -/
 theorem freePairing_ι_pow_ι_pow_ne_zero {i : I}
     (hi : IsGenericQuantumParameter (q ^ D.symmetrizer i)) (n : ℕ) :
     freePairing (cartanBraiding D q) (ι K i ^ n) (ι K i ^ n) ≠ 0 := fun h =>
   quantumFactorial_ne_zero hi n
-    (quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero D hi.ne_zero h)
+    (quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero _ (cartanBraiding_self D q i) h)
 
 /-- At a generic Cartan parameter the radical vanishes for a datum of rank at most one.
 In rank one this gives the polynomial comparison `polynomialEquivHalf`. -/

@@ -121,8 +121,8 @@ private theorem zpow_pairing_neg_simpleTorus (hω : D.coweight ω i = 1) (j k : 
 private theorem torusOp_mul_torusOp (hq : q ≠ 0) (μ ν : Y) :
     torusOp D q i ω μ * torusOp D q i ω ν = torusOp D q i ω (μ + ν) :=
   (basis _).ext fun p => by
-    rw [mul_apply_eq_comp, torusOp_basis, map_smul, torusOp_basis, torusOp_basis, smul_smul,
-      map_add, zpow_add₀ hq, mul_comm]
+    simp only [mul_apply_eq_comp, torusOp_basis, map_smul, smul_smul, map_add, zpow_add₀ hq]
+    rw [mul_comm]
 
 private theorem torusOp_mul_torusOp_neg (hq : q ≠ 0) (μ : Y) :
     torusOp D q i ω μ * torusOp D q i ω (-μ) = 1 := by
@@ -152,16 +152,16 @@ private theorem torusOp_conj_lower (hq : q ≠ 0) (μ : Y) :
     smul_mul_assoc, mul_assoc, torusOp_mul_torusOp_neg hq, mul_one]
 
 /-- The twisted Leibniz rule for `E`, in terms of the operator of `Kᵢ`. -/
-private theorem raise_mul_torusOp (hq : q ≠ 0) (hω : D.coweight ω i = 1)
+private theorem raise_mul_torusOp (hω : D.coweight ω i = 1)
     (a b : QuantumPlane (q ^ D.symmetrizer i)) :
     raise _ (a * b) = raise _ a * b + torusOp D q i ω (D.simpleTorus i) a * raise _ b :=
-  raise_mul (pow_ne_zero _ hq) (zpow_pairing_simpleTorus hω) a b
+  raise_mul (zpow_pairing_simpleTorus hω) a b
 
 /-- The twisted Leibniz rule for `F`, in terms of the operator of `Kᵢ⁻¹`. -/
-private theorem lower_mul_torusOp (hq : q ≠ 0) (hω : D.coweight ω i = 1)
+private theorem lower_mul_torusOp (hω : D.coweight ω i = 1)
     (a b : QuantumPlane (q ^ D.symmetrizer i)) :
     lower _ (a * b) = lower _ a * torusOp D q i ω (-D.simpleTorus i) b + a * lower _ b :=
-  lower_mul (pow_ne_zero _ hq) (zpow_pairing_neg_simpleTorus hω) a b
+  lower_mul (zpow_pairing_neg_simpleTorus hω) a b
 
 variable [DecidableEq ι] [Subsingleton ι]
 
@@ -182,10 +182,10 @@ private def datumTuple (hq : q ≠ 0) (hω : D.coweight ω i = 1) :
   commutator_ne hjk := (hjk (Subsingleton.elim _ _)).elim
   radical_e _ hx := lift_eq_zero_of_mem_halfRadical_of_subsingleton _ (fun j n hn =>
     raise_pow_eq_zero (Subsingleton.elim j i ▸
-      quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero D (pow_ne_zero _ hq) hn)) hx
+      quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero _ (cartanBraiding_self D q j) hn)) hx
   radical_f _ hx := lift_eq_zero_of_mem_halfRadical_of_subsingleton _ (fun j n hn =>
     lower_pow_eq_zero (Subsingleton.elim j i ▸
-      quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero D (pow_ne_zero _ hq) hn)) hx
+      quantumFactorial_eq_zero_of_freePairing_ι_pow_eq_zero _ (cartanBraiding_self D q j) hn)) hx
 
 private theorem datumTuple_e (hq : q ≠ 0) (hω : D.coweight ω i = 1) (j : ι) :
     (datumTuple hq hω).e j = raise _ := (rfl)
@@ -212,10 +212,10 @@ def datumModuleAlgebra (hq : q ≠ 0) (hω : D.coweight ω i = 1) :
       rintro _ ⟨j | j | μ, rfl⟩ a b
       · obtain rfl := Subsingleton.elim i j
         simpa [datumTuple_e, datumTuple_k, Module.endTensorEndAlgHom_apply] using
-          raise_mul_torusOp hq hω a b
+          raise_mul_torusOp hω a b
       · obtain rfl := Subsingleton.elim i j
         simpa [datumTuple_f, datumTuple_k, Module.endTensorEndAlgHom_apply] using
-          lower_mul_torusOp hq hω a b
+          lower_mul_torusOp hω a b
       · simpa [datumTuple_k, Module.endTensorEndAlgHom_apply] using torusOp_mul hq μ a b)
 
 variable (hq : q ≠ 0) (hω : D.coweight ω i = 1)
@@ -269,6 +269,18 @@ theorem datumModuleAlgebra_f_basis (l : ι) (j k : ℕ) :
     (datumModuleAlgebra hq hω).action (f D q l) (basis _ (j, k)) =
       quantumInteger (q ^ D.symmetrizer i) k • basis _ (j + 1, k - 1) := by
   rw [datumModuleAlgebra_f, lower_basis]
+
+/-- `Kᵢ x = qᵢ x`. -/
+@[simp]
+theorem datumModuleAlgebra_simpleK_x (l : ι) :
+    (datumModuleAlgebra hq hω).action (simpleK D q l) (x _) = q ^ D.symmetrizer i • x _ := by
+  simp [x_eq_basis]
+
+/-- `Kᵢ y = qᵢ⁻¹ y`. -/
+@[simp]
+theorem datumModuleAlgebra_simpleK_y (l : ι) :
+    (datumModuleAlgebra hq hω).action (simpleK D q l) (y _) = (q ^ D.symmetrizer i)⁻¹ • y _ := by
+  simp [y_eq_basis]
 
 /-- `E x = 0`. -/
 @[simp]
@@ -328,7 +340,7 @@ theorem datumModuleAlgebra_quantumDividedPower_f_basis (l : ι) {r : ℕ}
 
 /-! ### The twisted Leibniz rules -/
 
-/-- `K_μ` acts by algebra automorphisms. -/
+/-- `K_μ` preserves multiplication: `K_μ (a b) = K_μ(a) K_μ(b)`. -/
 theorem datumModuleAlgebra_k_mul (μ : Y) (a b : QuantumPlane (q ^ D.symmetrizer i)) :
     (datumModuleAlgebra hq hω).action (k D q μ) (a * b) =
       (datumModuleAlgebra hq hω).action (k D q μ) a *
