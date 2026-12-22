@@ -149,15 +149,21 @@ theorem hyperboloidGraphMetric_inner_eq_lorentzForm (x : E) (v w : TangentSpace 
 
 section Polar
 
+omit [FiniteDimensional ℝ E] in
+/-- For `u` in the unit sphere, `1 + ‖sinh r • u‖² = cosh² r`. -/
+theorem one_add_norm_sinh_smul_coe_sphere_sq (r : ℝ) (u : Metric.sphere (0 : E) 1) :
+    1 + ‖Real.sinh r • (u : E)‖ ^ 2 = Real.cosh r ^ 2 := by
+  rw [norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_eq_abs, sq_abs, Real.cosh_sq]
+  ring
+
 variable {n : ℕ} [Fact (Module.finrank ℝ E = n + 1)]
 
 omit [FiniteDimensional ℝ E] in
 /-- The polar coordinate map `(r, ω) ↦ sinh r • ω` of hyperbolic space is smooth. -/
-theorem contMDiff_sinh_smul_coe_sphere :
-    ContMDiff (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ, E) 1
+theorem contMDiff_sinh_smul_coe_sphere {m : ℕ∞ω} :
+    ContMDiff (𝓘(ℝ).prod (𝓡 n)) 𝓘(ℝ, E) m
       (fun q : ℝ × Metric.sphere (0 : E) 1 ↦ Real.sinh q.1 • (q.2 : E)) :=
-  (Real.contDiff_sinh.contMDiff.comp contMDiff_fst).smul
-    ((contMDiff_coe_sphere (m := 1)).comp contMDiff_snd)
+  (Real.contDiff_sinh.contMDiff.comp contMDiff_fst).smul (contMDiff_coe_sphere.comp contMDiff_snd)
 
 omit [FiniteDimensional ℝ E] in
 private theorem mvfderiv_sinh_smul_coe_sphere (q : ℝ × Metric.sphere (0 : E) 1)
@@ -168,7 +174,7 @@ private theorem mvfderiv_sinh_smul_coe_sphere (q : ℝ × Metric.sphere (0 : E) 
           (q.2 : E) +
         Real.sinh q.1 • mvfderiv (𝓡 n) ((↑) : Metric.sphere (0 : E) 1 → E) q.2
           (tangentSpaceProdEquiv q v).2 := by
-  rw [((contMDiff_sinh_smul_coe_sphere (n := n)).mdifferentiable one_ne_zero q
+  rw [((contMDiff_sinh_smul_coe_sphere (n := n) (m := 1)).mdifferentiable one_ne_zero q
     ).mvfderiv_prod_eq_add_apply v, tangentSpaceProdEquiv_apply]
   have key (r c : ℝ) : fderiv ℝ (fun y ↦ Real.sinh y • (q.2 : E)) r c =
       (Real.cosh r * c) • (q.2 : E) := by
@@ -195,10 +201,6 @@ theorem hyperboloidGraphMetric_inner_mfderiv_polar (q : ℝ × Metric.sphere (0 
     rw [real_inner_self_eq_norm_sq, norm_eq_of_mem_sphere, one_pow]
   have ht (u : TangentSpace (𝓡 n) q.2) := inner_coe_mvfderiv_subtypeVal_sphere q.2 u
   have ht' (u : TangentSpace (𝓡 n) q.2) := (real_inner_comm _ _).trans (ht u)
-  have hnorm : 1 + ‖Real.sinh q.1 • (q.2 : E)‖ ^ 2 = Real.cosh q.1 ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, real_inner_smul_left, real_inner_smul_right, hω,
-      Real.cosh_sq]
-    ring
   -- The differential of the polar map, read in `E`.
   have hd (u : TangentSpace (𝓘(ℝ).prod (𝓡 n)) q) :=
     (mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply
@@ -213,7 +215,8 @@ theorem hyperboloidGraphMetric_inner_mfderiv_polar (q : ℝ × Metric.sphere (0 
           Real.sinh q.1 * Real.cosh q.1 * c := by
     simp only [inner_add_right, real_inner_smul_left, real_inner_smul_right, hω, ht]
     ring
-  rw [hyperboloidGraphMetric_inner, hd, hd, hnorm, hx, hx, sphereRoundMetric_inner,
+  rw [hyperboloidGraphMetric_inner, hd, hd, one_add_norm_sinh_smul_coe_sphere_sq, hx, hx,
+    sphereRoundMetric_inner,
     show Real.sinh q.1 * Real.cosh q.1 * a * (Real.sinh q.1 * Real.cosh q.1 * b) /
       Real.cosh q.1 ^ 2 = Real.sinh q.1 ^ 2 * a * b by field_simp]
   simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right, hω, ht,

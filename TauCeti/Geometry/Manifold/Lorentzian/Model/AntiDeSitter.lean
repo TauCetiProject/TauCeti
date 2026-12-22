@@ -42,6 +42,10 @@ time coordinate `t` on `ℝ × E` unrolls them.
 
 ## Main results
 
+* `TauCeti.Manifold.antiDeSitterMetric_eq` and `TauCeti.Manifold.antiDeSitterTimeOrientation_eq`:
+  anti-de Sitter space is a static spacetime.
+* `TauCeti.Manifold.isFutureCausal_antiDeSitterTimeOrientation_iff` and
+  `TauCeti.Manifold.isFutureTimelike_antiDeSitterTimeOrientation_iff`: the future-directed vectors.
 * `TauCeti.Manifold.antiDeSitterMetric_apply_mfderiv_polar`: the metric in polar coordinates.
 * `TauCeti.Manifold.antiDeSitterToQuadric_mem` and
   `TauCeti.Manifold.antiDeSitterMetric_apply_eq_mvfderiv_antiDeSitterToQuadric`: the metric is
@@ -73,9 +77,19 @@ variable (E k) in
 `h` the hyperbolic metric `hyperboloidGraphMetric`. For `dim E = n` it has dimension `n + 1`. In
 polar coordinates it is `-cosh² r dt² + dr² + sinh² r g_{S^{n-1}}`, see
 `antiDeSitterMetric_apply_mfderiv_polar`. -/
+@[expose]
 def antiDeSitterMetric : LorentzianMetric (𝓘(ℝ).prod 𝓘(ℝ, E)) (ℝ × E) k :=
-  staticMetric (fun x : E ↦ √(1 + ‖x‖ ^ 2)) (contDiff_sqrt_add_norm_sq one_pos).contMDiff
+  staticMetric (fun x : E ↦ √(1 + ‖x‖ ^ 2)) (by exact (contDiff_sqrt_add_norm_sq one_pos).contMDiff)
     (fun _ ↦ (Real.sqrt_pos.mpr (by positivity)).ne') (hyperboloidGraphMetric E k)
+
+/-- Anti-de Sitter space is the static spacetime with lapse `√(1 + ‖x‖²)` and spatial metric
+the hyperbolic metric `hyperboloidGraphMetric`. -/
+theorem antiDeSitterMetric_eq :
+    antiDeSitterMetric E k =
+      staticMetric (fun x : E ↦ √(1 + ‖x‖ ^ 2))
+        (by exact (contDiff_sqrt_add_norm_sq one_pos).contMDiff)
+        (fun _ ↦ (Real.sqrt_pos.mpr (by positivity)).ne') (hyperboloidGraphMetric E k) :=
+  (rfl)
 
 /-- The metric of anti-de Sitter space is `-(1 + ‖x‖²) dt² + h`. -/
 @[simp]
@@ -85,18 +99,24 @@ theorem antiDeSitterMetric_apply (p : ℝ × E) (v w : TangentSpace (𝓘(ℝ).p
           NormedSpace.fromTangentSpace p.1 (tangentSpaceProdEquiv p w).1)) +
         (hyperboloidGraphMetric E k).inner p.2 (tangentSpaceProdEquiv p v).2
           (tangentSpaceProdEquiv p w).2 := by
-  rw [antiDeSitterMetric, staticMetric_apply, Real.sq_sqrt (by positivity)]
+  rw [antiDeSitterMetric_eq, staticMetric_apply, Real.sq_sqrt (by positivity)]
 
 /-- Anti-de Sitter space of dimension `n + 1` has signature `(n, 1)`. -/
 @[simp]
 theorem signature_antiDeSitterMetric (p : ℝ × E) :
     (antiDeSitterMetric E k).val.signature p = (Module.finrank ℝ E, 1) := by
-  rw [antiDeSitterMetric, signature_staticMetric]
+  rw [antiDeSitterMetric_eq, signature_staticMetric]
 
 variable (E k) in
 /-- The time orientation `[∂_t]` of anti-de Sitter space. -/
 def antiDeSitterTimeOrientation : (antiDeSitterMetric E k).TimeOrientation :=
   staticTimeOrientation _ _ _
+
+/-- The time orientation `[∂_t]` of anti-de Sitter space is that of the static spacetime. -/
+theorem antiDeSitterTimeOrientation_eq :
+    antiDeSitterTimeOrientation E k =
+      staticTimeOrientation (L := fun x : E ↦ √(1 + ‖x‖ ^ 2)) _ _ (hyperboloidGraphMetric E k) :=
+  (rfl)
 
 instance : Nonempty (antiDeSitterMetric E k).TimeOrientation :=
   ⟨antiDeSitterTimeOrientation E k⟩
@@ -109,6 +129,16 @@ theorem isFutureCausal_antiDeSitterTimeOrientation_iff {p : ℝ × E}
       (antiDeSitterMetric E k p).toBilinForm.IsCausal v ∧
         0 < NormedSpace.fromTangentSpace p.1 (tangentSpaceProdEquiv p v).1 :=
   isFutureCausal_staticTimeOrientation_iff _ _ _
+
+/-- **Future-directed timelike vectors of anti-de Sitter space.** A tangent vector is
+future-directed timelike for `[∂_t]` exactly when it is timelike and its time component is
+positive. -/
+theorem isFutureTimelike_antiDeSitterTimeOrientation_iff {p : ℝ × E}
+    {v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ, E)) p} :
+    (antiDeSitterTimeOrientation E k).IsFutureTimelike v ↔
+      (antiDeSitterMetric E k p).toBilinForm.IsTimelike v ∧
+        0 < NormedSpace.fromTangentSpace p.1 (tangentSpaceProdEquiv p v).1 :=
+  isFutureTimelike_staticTimeOrientation_iff _ _ _
 
 /-! ### Polar coordinates -/
 
@@ -136,11 +166,8 @@ theorem antiDeSitterMetric_apply_mfderiv_polar (p : ℝ × ℝ × Metric.sphere 
           Real.sinh p.2.1 ^ 2 * sphereRoundMetric.inner p.2.2
             (tangentSpaceProdEquiv p.2 (tangentSpaceProdEquiv p v).2).2
             (tangentSpaceProdEquiv p.2 (tangentSpaceProdEquiv p w).2).2) := by
-  have hnorm : 1 + ‖Real.sinh p.2.1 • (p.2.2 : E)‖ ^ 2 = Real.cosh p.2.1 ^ 2 := by
-    rw [norm_smul, norm_eq_of_mem_sphere, mul_one, Real.norm_eq_abs, sq_abs, Real.cosh_sq]
-    ring
   set P := fun q : ℝ × Metric.sphere (0 : E) 1 ↦ Real.sinh q.1 • (q.2 : E)
-  have hP := (contMDiff_sinh_smul_coe_sphere (n := n)).mdifferentiable one_ne_zero p.2
+  have hP := (contMDiff_sinh_smul_coe_sphere (n := n) (m := 1)).mdifferentiable one_ne_zero p.2
   -- The differential of the product map acts componentwise.
   have hd (u : TangentSpace (𝓘(ℝ).prod (𝓘(ℝ).prod (𝓡 n))) p) :
       tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := 𝓘(ℝ, E)) (Prod.map id P p)
@@ -151,8 +178,8 @@ theorem antiDeSitterMetric_apply_mfderiv_polar (p : ℝ × ℝ × Metric.sphere 
       (tangentSpaceProdEquiv p u)
     rw [ContinuousLinearEquiv.symm_apply_apply, mfderiv_id] at h
     exact (congrArg _ h).trans (ContinuousLinearEquiv.apply_symm_apply _ _)
-  simp only [antiDeSitterMetric_apply, hd, Prod.map_fst, Prod.map_snd, id_eq, P, hnorm,
-    hyperboloidGraphMetric_inner_mfderiv_polar]
+  simp only [antiDeSitterMetric_apply, hd, Prod.map_fst, Prod.map_snd, id_eq, P,
+    one_add_norm_sinh_smul_coe_sphere_sq, hyperboloidGraphMetric_inner_mfderiv_polar]
 
 end Polar
 

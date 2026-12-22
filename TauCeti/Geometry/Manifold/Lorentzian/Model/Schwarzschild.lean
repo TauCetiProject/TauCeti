@@ -34,10 +34,15 @@ is allowed, and gives Minkowski space without the time axis, in polar coordinate
 
 ## Main results
 
+* `TauCeti.Manifold.schwarzschildBaseMetric_eq`, `TauCeti.Manifold.schwarzschildExteriorMetric_eq`
+  and `TauCeti.Manifold.schwarzschildTimeOrientation_eq`: the base is a static spacetime, and the
+  exterior is its warped product with the sphere.
 * `TauCeti.Manifold.schwarzschildBaseMetric_apply` and
   `TauCeti.Manifold.schwarzschildExteriorMetric_apply`: the metrics in the form above.
 * `TauCeti.Manifold.signature_schwarzschildExteriorMetric`: the signature is `(3, 1)`.
-* `TauCeti.Manifold.isFutureCausal_schwarzschildTimeOrientation_iff`: the future-directed vectors.
+* `TauCeti.Manifold.isFutureCausal_schwarzschildTimeOrientation_iff` and
+  `TauCeti.Manifold.isFutureTimelike_schwarzschildTimeOrientation_iff`: the future-directed
+  vectors.
 
 ## References
 
@@ -93,16 +98,32 @@ private theorem contMDiff_lapse (hm : 0 ≤ m) (k : ℕ∞ω) :
 
 /-- The **base of the Schwarzschild exterior**: the static metric
 `-(1 - 2m/r) dt² + (1 - 2m/r)⁻¹ dr²` on `ℝ × (2m, ∞)`, for `m ≥ 0`. It has every class `C^k`. -/
+@[expose]
 def schwarzschildBaseMetric (hm : 0 ≤ m) (k : ℕ∞ω := ∞) :
     LorentzianMetric (𝓘(ℝ).prod 𝓘(ℝ)) (ℝ × schwarzschildRadii m) k :=
-  staticMetric (fun r ↦ √(1 - 2 * m / (r : ℝ))) (contMDiff_lapse hm k)
+  staticMetric (fun r ↦ √(1 - 2 * m / (r : ℝ))) (by exact contMDiff_lapse hm k)
     (fun r ↦ (Real.sqrt_pos.mpr (schwarzschildRadii_one_sub_div_pos hm r)).ne')
     ((((riemannianMetricVectorSpace ℝ).ofLE (m := k) le_top).restrictOpenTangentSpace
       (schwarzschildRadii m)).rescale (fun r ↦ (1 - 2 * m / (r : ℝ))⁻¹)
-        ((contMDiff_factor hm k).inv₀ fun r ↦ (schwarzschildRadii_one_sub_div_pos hm r).ne')
+        (by exact (contMDiff_factor hm k).inv₀ fun r ↦
+          (schwarzschildRadii_one_sub_div_pos hm r).ne')
         fun r ↦ inv_pos.mpr (schwarzschildRadii_one_sub_div_pos hm r))
 
 variable {k : ℕ∞ω}
+
+/-- The base of the Schwarzschild exterior is the static metric with lapse `√(1 - 2m/r)` and
+spatial metric `(1 - 2m/r)⁻¹ dr²`. -/
+theorem schwarzschildBaseMetric_eq (hm : 0 ≤ m) :
+    schwarzschildBaseMetric hm k =
+      staticMetric (fun r : schwarzschildRadii m ↦ √(1 - 2 * m / (r : ℝ)))
+        (by exact contMDiff_lapse hm k)
+        (fun r ↦ (Real.sqrt_pos.mpr (schwarzschildRadii_one_sub_div_pos hm r)).ne')
+        ((((riemannianMetricVectorSpace ℝ).ofLE (m := k) le_top).restrictOpenTangentSpace
+          (schwarzschildRadii m)).rescale (fun r : schwarzschildRadii m ↦ (1 - 2 * m / (r : ℝ))⁻¹)
+            (by exact (contMDiff_factor hm k).inv₀ fun r ↦
+              (schwarzschildRadii_one_sub_div_pos hm r).ne')
+            fun r ↦ inv_pos.mpr (schwarzschildRadii_one_sub_div_pos hm r)) :=
+  (rfl)
 
 /-- The base metric is `-(1 - 2m/r) dt² + (1 - 2m/r)⁻¹ dr²`. -/
 @[simp]
@@ -117,7 +138,7 @@ theorem schwarzschildBaseMetric_apply (hm : 0 ≤ m) (p : ℝ × schwarzschildRa
               (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.2 (tangentSpaceProdEquiv p v).2) *
             NormedSpace.fromTangentSpace (p.2 : ℝ)
               (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.2 (tangentSpaceProdEquiv p w).2)) := by
-  rw [schwarzschildBaseMetric, staticMetric_apply,
+  rw [schwarzschildBaseMetric_eq, staticMetric_apply,
     Real.sq_sqrt (schwarzschildRadii_one_sub_div_pos hm p.2).le,
     ContMDiffRiemannianMetric.rescale_inner,
     ContMDiffRiemannianMetric.restrictOpenTangentSpace_inner,
@@ -127,7 +148,7 @@ theorem schwarzschildBaseMetric_apply (hm : 0 ≤ m) (p : ℝ × schwarzschildRa
 @[simp]
 theorem signature_schwarzschildBaseMetric (hm : 0 ≤ m) (p : ℝ × schwarzschildRadii m) :
     (schwarzschildBaseMetric hm k).val.signature p = (1, 1) := by
-  rw [schwarzschildBaseMetric, signature_staticMetric, Module.finrank_self]
+  rw [schwarzschildBaseMetric_eq, signature_staticMetric, Module.finrank_self]
 
 variable (V : Type*) [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [Fact (Module.finrank ℝ V = 2 + 1)]
@@ -141,13 +162,24 @@ private theorem contMDiff_radius :
 `-(1 - 2m/r) dt² + (1 - 2m/r)⁻¹ dr² + r² g_{S²}` on `ℝ × (2m, ∞) × S²`, the warped product of the
 base `schwarzschildBaseMetric` with the round unit sphere of the three-dimensional space `V` and
 warping function `r`. It has every class `C^k`. -/
+@[expose]
 def schwarzschildExteriorMetric (hm : 0 ≤ m) (k : ℕ∞ω := ∞) :
     LorentzianMetric ((𝓘(ℝ).prod 𝓘(ℝ)).prod (𝓡 2))
       ((ℝ × schwarzschildRadii m) × Metric.sphere (0 : V) 1) k :=
-  (schwarzschildBaseMetric hm k).warpedProdTangentSpace (fun p ↦ (p.2 : ℝ)) contMDiff_radius
+  (schwarzschildBaseMetric hm k).warpedProdTangentSpace (fun p ↦ (p.2 : ℝ))
+    (by exact contMDiff_radius)
     (fun p ↦ (schwarzschildRadii_pos hm p.2).ne') (sphereRoundMetric.ofLE le_top)
 
 variable {V}
+
+/-- The Schwarzschild exterior is the warped product of its base with the round unit sphere, with
+warping function `r`. -/
+theorem schwarzschildExteriorMetric_eq (hm : 0 ≤ m) :
+    schwarzschildExteriorMetric V hm k =
+      (schwarzschildBaseMetric hm k).warpedProdTangentSpace (fun p ↦ (p.2 : ℝ))
+        (by exact contMDiff_radius) (fun p ↦ (schwarzschildRadii_pos hm p.2).ne')
+        (sphereRoundMetric.ofLE le_top) :=
+  (rfl)
 
 /-- The metric of the Schwarzschild exterior is
 `-(1 - 2m/r) dt² + (1 - 2m/r)⁻¹ dr² + r² g_{S²}`. -/
@@ -160,7 +192,7 @@ theorem schwarzschildExteriorMetric_apply (hm : 0 ≤ m)
           (tangentSpaceProdEquiv p w).1 +
         (p.1.2 : ℝ) ^ 2 * sphereRoundMetric.inner p.2 (tangentSpaceProdEquiv p v).2
           (tangentSpaceProdEquiv p w).2 := by
-  rw [schwarzschildExteriorMetric, LorentzianMetric.warpedProdTangentSpace_apply,
+  rw [schwarzschildExteriorMetric_eq, LorentzianMetric.warpedProdTangentSpace_apply,
     ContMDiffRiemannianMetric.ofLE_inner]
 
 /-- The Schwarzschild exterior has signature `(3, 1)`. -/
@@ -168,7 +200,7 @@ theorem schwarzschildExteriorMetric_apply (hm : 0 ≤ m)
 theorem signature_schwarzschildExteriorMetric (hm : 0 ≤ m)
     (p : (ℝ × schwarzschildRadii m) × Metric.sphere (0 : V) 1) :
     (schwarzschildExteriorMetric V hm k).val.signature p = (3, 1) := by
-  rw [schwarzschildExteriorMetric, LorentzianMetric.val_warpedProdTangentSpace,
+  rw [schwarzschildExteriorMetric_eq, LorentzianMetric.val_warpedProdTangentSpace,
     ContMDiffNondegenerateMetric.signature_warpedProdTangentSpace,
     signature_schwarzschildBaseMetric, ContMDiffRiemannianMetric.signature_toNondegenerateMetric,
     finrank_euclideanSpace_fin]
@@ -179,6 +211,14 @@ variable (V) in
 def schwarzschildTimeOrientation (hm : 0 ≤ m) (k : ℕ∞ω := ∞) :
     (schwarzschildExteriorMetric V hm k).TimeOrientation :=
   (staticTimeOrientation _ _ _).warpedProd _ _ _
+
+/-- The time orientation `[∂_t]` of the Schwarzschild exterior is the lift of the time orientation
+`[∂_t]` of its base, a static spacetime. -/
+theorem schwarzschildTimeOrientation_eq (hm : 0 ≤ m) :
+    schwarzschildTimeOrientation V hm k =
+      (staticTimeOrientation (L := fun r : schwarzschildRadii m ↦ √(1 - 2 * m / (r : ℝ))) _ _
+        _).warpedProd (f := fun p ↦ (p.2 : ℝ)) _ _ (sphereRoundMetric.ofLE le_top) :=
+  (rfl)
 
 /-- The Schwarzschild exterior is time-orientable. -/
 instance (hm : 0 ≤ m) : Nonempty (schwarzschildExteriorMetric V hm k).TimeOrientation :=
@@ -196,6 +236,20 @@ theorem isFutureCausal_schwarzschildTimeOrientation_iff (hm : 0 ≤ m)
   refine (LorentzianMetric.TimeOrientation.isFutureCausal_warpedProd_iff ..).trans ?_
   refine and_congr_right fun hv ↦ (isFutureCausal_staticTimeOrientation_iff ..).trans ?_
   exact and_iff_right (LorentzianMetric.isCausal_fst_of_isCausal_warpedProdTangentSpace _ _ _ _ hv)
+
+/-- **Future-directed timelike vectors of the Schwarzschild exterior.** A tangent vector is
+future-directed timelike for `[∂_t]` exactly when it is timelike and its `t`-component is
+positive. -/
+theorem isFutureTimelike_schwarzschildTimeOrientation_iff (hm : 0 ≤ m)
+    {p : (ℝ × schwarzschildRadii m) × Metric.sphere (0 : V) 1}
+    {v : TangentSpace ((𝓘(ℝ).prod 𝓘(ℝ)).prod (𝓡 2)) p} :
+    (schwarzschildTimeOrientation V hm k).IsFutureTimelike v ↔
+      (schwarzschildExteriorMetric V hm k p).toBilinForm.IsTimelike v ∧
+        0 < NormedSpace.fromTangentSpace p.1.1
+          (tangentSpaceProdEquiv p.1 (tangentSpaceProdEquiv p v).1).1 := by
+  rw [LorentzianMetric.TimeOrientation.isFutureTimelike_iff,
+    isFutureCausal_schwarzschildTimeOrientation_iff]
+  exact ⟨fun hv ↦ ⟨hv.1, hv.2.2⟩, fun hv ↦ ⟨hv.1, hv.1.isCausal, hv.2⟩⟩
 
 /-- **Radial light rays.** On the base of the Schwarzschild exterior the outgoing and ingoing
 radial vectors `∂_t ± (1 - 2m/r) ∂_r` are null. -/

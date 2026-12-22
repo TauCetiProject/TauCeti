@@ -134,14 +134,12 @@ private def staticTimeField : (staticMetric L hL hL₀ h).TimelikeVectorField wh
   toFun := prodVectorField
     (LorentzianMetric.TimelikeVectorField.const (timeLineMetric k) 1 isTimelike_timeLineMetric_one)
     0
+  -- The same field `(∂_t, 0)` is the lift of `∂_t` to the Robertson–Walker spacetime.
   continuous_toFun := by
-    have hT := contMDiff_zero_iff (I := 𝓘(ℝ)) (I' := 𝓘(ℝ).tangent).mpr
-      (LorentzianMetric.TimelikeVectorField.const (timeLineMetric k) 1
-        isTimelike_timeLineMetric_one).continuous
-    have h0 : ContMDiff J J.tangent 0
-        fun y ↦ TotalSpace.mk' F (E := TangentSpace J) y ((0 : Π y : N, TangentSpace J y) y) :=
-      contMDiff_zeroSection ℝ (TangentSpace J)
-    exact contMDiff_zero_iff.mp (contMDiff_prodVectorField hT h0)
+    simpa only [LorentzianMetric.TimelikeVectorField.warpedProd_apply] using
+      ((LorentzianMetric.TimelikeVectorField.const (timeLineMetric k) 1
+        isTimelike_timeLineMetric_one).warpedProd contMDiff_const (fun _ ↦ one_ne_zero)
+          h).continuous
   isTimelike_toFun p := by
     rw [LinearMap.BilinForm.isTimelike_iff, ContinuousLinearMap.toBilinForm_apply,
       staticMetric_apply, tangentSpaceProdEquiv_prodVectorField,
