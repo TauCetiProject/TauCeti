@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.SetTheory.Descriptive.Tree
+import Mathlib.Data.Set.Finite.List
 
 /-!
 # Bodies of descriptive trees, strict extension and the tree representation of analytic sets
@@ -37,6 +38,10 @@ of the body of a tree on `Bool × ℕ`.
   strict extension is well-founded on its nodes.
 * `Descriptive.Tree.isClosed_body` and `Descriptive.Tree.body_initialSegmentTree`: bodies are
   closed, and the body of the tree of initial segments of a set is its closure.
+* `Descriptive.Tree.finite_iff_exists_forall_length_notMem` and
+  `Descriptive.Tree.nonempty_iInter_body_of_antitone_infinite`: over a finite alphabet, a tree is
+  finite iff some level is empty, and an antitone sequence of infinite trees has a common infinite
+  branch.
 * `MeasureTheory.exists_tree_of_analyticSet_cantor`: the tree representation of analytic subsets
   of Cantor space.
 
@@ -142,6 +147,63 @@ theorem isClosed_body [TopologicalSpace A] [DiscreteTopology A] (T : tree A) :
   have hc : Continuous fun (x : ℕ → A) (i : Fin n) => x i :=
     continuous_pi fun i => continuous_apply (i : ℕ)
   exact (isClosed_discrete {v : Fin n → A | List.ofFn v ∈ T}).preimage hc
+
+/-- Over a finite alphabet, a descriptive tree is finite if and only if some level contains no
+nodes of the tree. -/
+theorem finite_iff_exists_forall_length_notMem [Finite A] (T : tree A) :
+    (T : Set (List A)).Finite ↔ ∃ m : ℕ, ∀ w : List A, w.length = m → w ∉ T := by
+  constructor
+  · intro hfin
+    obtain ⟨m, hm⟩ := (hfin.image List.length).bddAbove
+    exact ⟨m + 1, fun w hlen hw => by
+      have := hm ⟨w, hw, rfl⟩
+      omega⟩
+  · rintro ⟨m, hm⟩
+    refine (List.finite_length_lt A m).subset fun w hw => ?_
+    rw [Set.mem_ofPred_eq]
+    by_contra hle
+    push Not at hle
+    exact hm (w.take m) (List.length_take_of_le hle) (mem_of_prefix (w.take_prefix m) hw)
+
+/-- **Compactness for antitone sequences of infinite trees over a finite alphabet.** Over a finite
+alphabet, any decreasing sequence of infinite descriptive trees shares a common infinite branch. -/
+theorem nonempty_iInter_body_of_antitone_infinite [Finite A] {T : ℕ → tree A}
+    (hanti : Antitone T) (hinf : ∀ e, (T e : Set (List A)).Infinite) :
+    (⋂ e, body (T e)).Nonempty := by
+  let : TopologicalSpace A := ⊥
+  have : DiscreteTopology A := ⟨rfl⟩
+  have : CompactSpace A := Finite.compactSpace
+  have hA : Nonempty A := by
+    by_contra hemp
+    rw [not_nonempty_iff] at hemp
+    exact hinf 0 ((finite_iff_exists_forall_length_notMem (T 0)).2
+      ⟨1, fun w hlen _ => by cases w with | nil => simp at hlen | cons a _ => exact hemp.false a⟩)
+  obtain ⟨a₀⟩ := hA
+  let K : ℕ → Set (ℕ → A) := fun n => {x | initialSegment x n ∈ T n}
+  have hK_anti : ∀ n, K (n + 1) ⊆ K n := fun n x hx =>
+    mem_of_prefix (initialSegment_prefix_initialSegment x n.le_succ) (hanti n.le_succ hx)
+  have hK_ne : ∀ n, (K n).Nonempty := fun n => by
+    by_contra hemp
+    rw [Set.not_nonempty_iff_eq_empty] at hemp
+    apply hinf n
+    rw [finite_iff_exists_forall_length_notMem]
+    refine ⟨n, fun w hlen hw => ?_⟩
+    let x : ℕ → A := fun i => w.getD i a₀
+    have hseg : initialSegment x n = w := List.ext_getElem (by simp [hlen]) fun i _ hi => by
+      simp [initialSegment, x, hi]
+    have hx : x ∈ K n := by simp [K, hseg, hw]
+    rw [hemp] at hx
+    exact hx
+  have hK_closed : ∀ n, IsClosed (K n) := fun n =>
+    (isClosed_discrete {v : Fin n → A | List.ofFn v ∈ T n}).preimage
+      (f := fun (x : ℕ → A) (i : Fin n) => x i)
+      (continuous_pi fun i : Fin n => continuous_apply (i : ℕ))
+  obtain ⟨f, hf⟩ := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
+    K hK_anti hK_ne (hK_closed 0).isCompact hK_closed
+  refine ⟨f, Set.mem_iInter.2 fun e => mem_body.2 fun n => ?_⟩
+  have hm : initialSegment f (max e n) ∈ T (max e n) := Set.mem_iInter.1 hf (max e n)
+  exact mem_of_prefix (initialSegment_prefix_initialSegment f (le_max_right e n))
+    (hanti (le_max_left e n) hm)
 
 /-! ### The tree of initial segments of a set -/
 
