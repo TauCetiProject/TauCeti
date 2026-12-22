@@ -12,8 +12,9 @@ public import Mathlib.Order.Filter.Extr
 
 A minimum on a sublevel transfers to the full admissible set. At an admissible minimizer,
 the sublevel at the minimum value is the set of all minimizers, and in a conditionally complete
-lattice that value equals `sInf (f '' S)`. When an upper bound of a function is attained, the
-global maximizers are exactly the points attaining it (`TauCeti.isMaxOn_univ_iff_eq`).
+lattice that value equals `sInf (f '' S)`. When a function attains an upper bound on a set,
+its maximizers there form the corresponding level set (`TauCeti.maximizers_eq_levelSet`).
+On the whole domain this gives `TauCeti.isMaxOn_univ_iff_eq`.
 Pullback objectives along a map `p` also transfer `IsMinOn`, feasible minimizers, and
 attained-minimum existence identically between `s` and `p '' s`, and adding a constant preserves
 `IsMinOn` (`TauCeti.isMinOn_add_const`).
@@ -35,11 +36,21 @@ theorem isMinOn_sublevel_iff {X β : Type*} [LinearOrder β] {f : X → β}
   · exact h ⟨hx, hb⟩
   · exact hu.trans (le_of_not_ge hb)
 
+/-- The maximizers of `f` on `S` form the level set of any upper bound `M` attained on `S`. -/
+theorem maximizers_eq_levelSet {X β : Type*} [PartialOrder β] {f : X → β} {S : Set X} {M : β}
+    (hle : ∀ x ∈ S, f x ≤ M) (hM : {x ∈ S | f x = M}.Nonempty) :
+    {x ∈ S | ∀ y ∈ S, f y ≤ f x} = {x ∈ S | f x = M} := by
+  obtain ⟨w, hw, rfl⟩ := hM
+  exact Subset.antisymm (fun x hx ↦ ⟨hx.1, (hle x hx.1).antisymm (hx.2 w hw)⟩)
+    fun x hx ↦ ⟨hx.1, fun y hy ↦ (hle y hy).trans_eq hx.2.symm⟩
+
 /-- If some point attains an upper bound `M` of `f`, then `s` is a global maximizer of `f` exactly
 when it attains `M`. -/
 theorem isMaxOn_univ_iff_eq {X β : Type*} [PartialOrder β] {f : X → β} {M : β} {s : X}
-    (hle : ∀ t, f t ≤ M) (hM : ∃ d, f d = M) : IsMaxOn f univ s ↔ f s = M :=
-  ⟨fun h ↦ hM.elim fun d hd ↦ le_antisymm (hle s) (hd ▸ h (mem_univ d)), fun h t _ ↦ h ▸ hle t⟩
+    (hle : ∀ t, f t ≤ M) (hM : ∃ d, f d = M) : IsMaxOn f univ s ↔ f s = M := by
+  obtain ⟨d, hd⟩ := hM
+  have heq := maximizers_eq_levelSet (S := univ) (fun t _ ↦ hle t) ⟨d, mem_univ _, hd⟩
+  simpa only [isMaxOn_iff, mem_ofPred_eq, mem_univ, true_and] using Set.ext_iff.mp heq s
 
 /-- At an admissible point of a set where `f` is bounded below, `IsMinOn f S u` holds
 if and only if `f u` equals `sInf (f '' S)`. -/
