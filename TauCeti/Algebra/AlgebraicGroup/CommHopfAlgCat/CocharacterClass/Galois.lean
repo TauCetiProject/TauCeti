@@ -24,10 +24,11 @@ preserve conjugacy. Over the algebraic closure the resulting absolute Galois act
 stabilizer used in defining the reflex field of a Shimura datum.
 
 The field of definition is the fixed field of the class stabilizer. For a finite-type group over
-an integral extension, the stabilizer is open in the Krull topology. Over a Galois extension the
-field of definition then has finite degree over the base, and its fixing subgroup is the class
-stabilizer. Both statements also hold over an algebraically closed, possibly transcendental
-extension of a perfect field, such as `ℂ / ℚ`, for a class with open stabilizer.
+an integral extension, the stabilizer is open in the Krull topology. Over any extension, a class
+with open stabilizer has that stabilizer as the fixing subgroup of its field of definition. The
+field of definition has finite degree over the base for a Galois extension, and, for a class with
+open stabilizer, for an algebraically closed, possibly transcendental extension of a perfect field,
+such as `ℂ / ℚ`.
 A group homomorphism over the base can only shrink the field of definition.
 
 See J. S. Milne, *Introduction to Shimura varieties*, §12.
@@ -161,6 +162,16 @@ theorem map_baseChangeMap_smul (σ : K ≃ₐ[k] K) (f : G ⟶ H)
     ← BialgHom.comp_assoc, BialgHom.scalarConj_comp]
   rw [BialgHom.scalarConj_baseChange]
 
+/-- An automorphism preserving a cocharacter class preserves its image under a group homomorphism
+over the base. -/
+theorem stabilizer_le_stabilizer_map_baseChangeMap (f : G ⟶ H)
+    (X : CocharacterClass (baseChange (K := K) H)) :
+    MulAction.stabilizer (K ≃ₐ[k] K) X ≤
+      MulAction.stabilizer (K ≃ₐ[k] K) (map (baseChangeMap (K := K) f) X) := by
+  intro σ hσ
+  rw [MulAction.mem_stabilizer_iff] at hσ ⊢
+  rw [← map_baseChangeMap_smul, hσ]
+
 end Scalar
 
 /-- The absolute Galois group acts on cocharacter classes of the group over the algebraic
@@ -237,13 +248,22 @@ instance instFiniteDimensionalFieldOfDefinition [IsGalois k K] [Algebra.FiniteTy
   rw [fieldOfDefinition_eq_fixedField]
   exact IntermediateField.finiteDimensional_fixedField_of_isOpen (isOpen_stabilizer X)
 
-/-- The automorphisms fixing the field of definition are exactly those preserving the class. -/
-@[simp]
-theorem fixingSubgroup_fieldOfDefinition [IsGalois k K] [Algebra.FiniteType k H]
-    (X : CocharacterClass (baseChange (K := K) H)) :
+/-- Over any extension, if the class stabilizer is open then the automorphisms fixing the field of
+definition are exactly those preserving the class. -/
+theorem fixingSubgroup_fieldOfDefinition_of_isOpen {X : CocharacterClass (baseChange (K := K) H)}
+    (hX : IsOpen (MulAction.stabilizer Gal(K/k) X : Set Gal(K/k))) :
     X.fieldOfDefinition.fixingSubgroup = MulAction.stabilizer Gal(K/k) X := by
+  obtain ⟨E, _, hE⟩ := (krullTopology_mem_nhds_one_iff k K _).mp (hX.mem_nhds (one_mem _))
   rw [fieldOfDefinition_eq_fixedField]
-  exact IntermediateField.fixingSubgroup_fixedField_of_isOpen (isOpen_stabilizer X)
+  exact IntermediateField.fixingSubgroup_fixedField_of_fixingSubgroup_le_of_finiteDimensional E hE
+
+/-- Over an integral extension, the automorphisms fixing the field of definition of a cocharacter
+class of a finite-type group are exactly those preserving the class. -/
+@[simp]
+theorem fixingSubgroup_fieldOfDefinition [Algebra.IsIntegral k K] [Algebra.FiniteType k H]
+    (X : CocharacterClass (baseChange (K := K) H)) :
+    X.fieldOfDefinition.fixingSubgroup = MulAction.stabilizer Gal(K/k) X :=
+  fixingSubgroup_fieldOfDefinition_of_isOpen (isOpen_stabilizer X)
 
 /-- A candidate field contains the field of definition exactly when its fixing subgroup
 preserves the class. -/
@@ -254,15 +274,6 @@ theorem fieldOfDefinition_le_iff [IsGalois k K] [Algebra.FiniteType k H]
   exact IntermediateField.fixedField_le_iff_fixingSubgroup_le_of_isClosed
     (Subgroup.isClosed_of_isOpen _ (isOpen_stabilizer X))
 
-/-- Over any extension, if the class stabilizer is open then the automorphisms fixing the field of
-definition are exactly those preserving the class. -/
-theorem fixingSubgroup_fieldOfDefinition_of_isOpen {X : CocharacterClass (baseChange (K := K) H)}
-    (hX : IsOpen (MulAction.stabilizer Gal(K/k) X : Set Gal(K/k))) :
-    X.fieldOfDefinition.fixingSubgroup = MulAction.stabilizer Gal(K/k) X := by
-  obtain ⟨E, _, hE⟩ := (krullTopology_mem_nhds_one_iff k K _).mp (hX.mem_nhds (one_mem _))
-  rw [fieldOfDefinition_eq_fixedField]
-  exact IntermediateField.fixingSubgroup_fixedField_of_fixingSubgroup_le_of_finiteDimensional E hE
-
 /-- Over an algebraically closed extension of a perfect field, possibly transcendental, the field
 of definition of a cocharacter class with open stabilizer has finite degree over the base. -/
 theorem finiteDimensional_fieldOfDefinition_of_isOpen [PerfectField k] [IsAlgClosed K]
@@ -272,28 +283,18 @@ theorem finiteDimensional_fieldOfDefinition_of_isOpen [PerfectField k] [IsAlgClo
   rw [fieldOfDefinition_eq_fixedField]
   exact IsAlgClosed.finiteDimensional_fixedField_of_isOpen hX
 
-/-- Over an algebraically closed extension, possibly transcendental, a perfect intermediate field
-contains the field of definition of a class with open stabilizer exactly when its fixing subgroup
-preserves the class. -/
-theorem fieldOfDefinition_le_iff_of_isOpen [IsAlgClosed K]
+/-- An intermediate field `F` that is the fixed field of `Gal(K/F)` contains the field of definition
+of a class with open stabilizer exactly when its fixing subgroup preserves the class. The hypothesis
+on `F` holds if `F` is perfect and `K` is algebraically closed, possibly transcendental over `F`. -/
+theorem fieldOfDefinition_le_iff_of_isOpen
     {X : CocharacterClass (baseChange (K := K) H)}
     (hX : IsOpen (MulAction.stabilizer Gal(K/k) X : Set Gal(K/k)))
-    {F : IntermediateField k K} [PerfectField F] :
+    {F : IntermediateField k K} [IsGaloisGroup Gal(K/F) F K] :
     X.fieldOfDefinition ≤ F ↔ F.fixingSubgroup ≤ MulAction.stabilizer Gal(K/k) X := by
   refine ⟨fun h ↦ (IntermediateField.fixingSubgroup_antitone h).trans
     (fixingSubgroup_fieldOfDefinition_of_isOpen hX).le, fun h ↦ ?_⟩
   rw [fieldOfDefinition_eq_fixedField]
-  exact (IntermediateField.fixedField_le h).trans (IsAlgClosed.fixedField_fixingSubgroup F).le
-
-/-- An automorphism preserving a cocharacter class preserves its image under a group homomorphism
-over the base. -/
-theorem stabilizer_le_stabilizer_map_baseChangeMap (f : G ⟶ H)
-    (X : CocharacterClass (baseChange (K := K) H)) :
-    MulAction.stabilizer Gal(K/k) X ≤
-      MulAction.stabilizer Gal(K/k) (map (baseChangeMap (K := K) f) X) := by
-  intro σ hσ
-  rw [MulAction.mem_stabilizer_iff] at hσ ⊢
-  rw [← map_baseChangeMap_smul, hσ]
+  exact (IntermediateField.fixedField_le h).trans (IntermediateField.fixedField_fixingSubgroup F).le
 
 /-- A group homomorphism can only shrink the field of definition of a cocharacter class. -/
 theorem fieldOfDefinition_map_baseChangeMap_le (f : G ⟶ H)

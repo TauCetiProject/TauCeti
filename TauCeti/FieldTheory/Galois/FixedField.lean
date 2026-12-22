@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Basic
+public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 public import TauCeti.Algebra.Group.Subgroup.ZPowers
@@ -85,8 +86,9 @@ the closure of `H`.
   `IntermediateField.fixingSubgroup_fixedField_eq_topologicalClosure`: a subgroup and its Krull
   closure have the same fixed field, whose fixers are that closure when `M / K` is Galois
 * `IntermediateField.fixingSubgroup_inf_separableClosure`
-* `IntermediateField.fixedField_fixingSubgroup`: the correspondence over an intermediate field
-  with Galois extension above it, without a Galois assumption on the original base
+* `IntermediateField.fixedField_fixingSubgroup`: the correspondence over an intermediate field `E`
+  that is the fixed field of `Gal(M/E)`, for instance with `M / E` Galois, without a Galois
+  assumption on the original base
 * `IntermediateField.fixingSubgroup_eq_top_iff` and `IntermediateField.fixingSubgroup_eq_bot_iff`:
   in a Galois extension only `⊥` has fixing subgroup `⊤`, and, when `M / E` is Galois, only `⊤`
   has trivial fixing subgroup.
@@ -164,17 +166,19 @@ theorem fixingSubgroup_fixedField_gc :
         OrderDual.ofDual) :=
   fun E H ↦ (le_fixedField_iff_le_fixingSubgroup H.ofDual E).symm
 
-/-- An intermediate field is the fixed field of its fixers whenever the extension above it
-is Galois. No Galois or algebraicity assumption on the original base is needed. -/
-theorem fixedField_fixingSubgroup (E : IntermediateField K M) [IsGalois E M] :
+/-- An intermediate field `E` is the fixed field of its fixers whenever only the elements of `E` are
+fixed by all automorphisms of `M` over `E`. This holds if `M / E` is Galois, and also if `M` is
+algebraically closed and `E` is perfect, when `M / E` may be transcendental. No Galois or
+algebraicity assumption on the original base is needed. -/
+theorem fixedField_fixingSubgroup (E : IntermediateField K M) [IsGaloisGroup Gal(M/E) E M] :
     fixedField E.fixingSubgroup = E := by
   apply le_antisymm
   · intro x hx
     rw [mem_fixedField_iff] at hx
-    have hfixed (σ : M ≃ₐ[E] M) : σ x = x := by
-      simpa only [coe_fixingSubgroupEquiv_symm_apply] using
+    have hfixed (σ : Gal(M/E)) : σ • x = x := by
+      simpa only [AlgEquiv.smul_def, coe_fixingSubgroupEquiv_symm_apply] using
         hx _ (E.fixingSubgroupEquiv.symm σ).property
-    obtain ⟨y, rfl⟩ := (InfiniteGalois.mem_range_algebraMap_iff_fixed (k := E) x).mpr hfixed
+    obtain ⟨y, rfl⟩ := IsGaloisGroup.isInvariant (G := Gal(M/E)).isInvariant (A := E) x hfixed
     exact y.property
   · exact (le_fixedField_iff_le_fixingSubgroup _ _).mpr le_rfl
 

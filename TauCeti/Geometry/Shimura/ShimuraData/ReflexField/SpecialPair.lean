@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Geometry.Shimura.ShimuraData.ReflexField.Torus
 public import TauCeti.Geometry.Shimura.ShimuraData.SpecialPair
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 
 /-!
 # Reflex fields and special pairs

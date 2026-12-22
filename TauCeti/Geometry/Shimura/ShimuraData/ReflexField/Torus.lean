@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.ReflexField.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.Torus
+import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.MultiplicativeType
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
 import TauCeti.FieldTheory.IsAlgClosed.Automorphism
