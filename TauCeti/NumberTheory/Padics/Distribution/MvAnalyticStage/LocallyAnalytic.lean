@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Colimit.Module
+public import TauCeti.Algebra.Colimit.Module.Range
 public import TauCeti.NumberTheory.Padics.Distribution.MvAnalyticStage.Transition
 
 /-!
@@ -121,18 +121,14 @@ theorem ofStage_transition {h : ℕ} (c : MvAnalyticStage p ι h E) :
 
 /-- Every locally analytic function comes from a vector of a stage of level at least `n`. -/
 theorem exists_ofStage_ge (n : ℕ) (f : MvLocallyAnalytic p ι S E) :
-    ∃ h, n ≤ h ∧ ∃ c : MvAnalyticStage p ι h E, ofStage S h c = f := by
-  obtain ⟨h, c, rfl⟩ := exists_ofStage S f
-  exact ⟨max h n, le_max_right h n, MvAnalyticStage.transitionLE S (le_max_left h n) c,
-    ofStage_transitionLE S _ c⟩
+    ∃ h, n ≤ h ∧ ∃ c : MvAnalyticStage p ι h E, ofStage S h c = f :=
+  Module.DirectLimit.exists_of_ge n f
 
 /-- With `p`-regular coefficients, each stage maps injectively into the locally analytic
 functions. -/
 theorem ofStage_injective (hpE : IsSMulRegular E (p : ℤ_[p])) (h : ℕ) :
-    Function.Injective (ofStage (p := p) (ι := ι) (E := E) S h) := by
-  intro c d hcd
-  obtain ⟨k, hhk, hcd⟩ := Module.DirectLimit.exists_eq_of_of_eq hcd
-  exact MvAnalyticStage.transitionLE_injective S hpE hhk hcd
+    Function.Injective (ofStage (p := p) (ι := ι) (E := E) S h) :=
+  Module.DirectLimit.of_injective (fun _ _ hhk ↦ MvAnalyticStage.transitionLE_injective S hpE hhk) h
 
 /-- Evaluation of locally analytic functions: stage evaluation descends to the direct limit. -/
 noncomputable def eval : MvLocallyAnalytic p ι S E →ₗ[S] C(ι → ℤ_[p], E) :=
@@ -160,30 +156,15 @@ theorem eval_injective (hpE : IsSMulRegular E (p : ℤ_[p])) :
 the range of evaluation is the union of the stage evaluation images. -/
 theorem range_eval :
     Set.range (eval (p := p) (ι := ι) (E := E) S) =
-      ⋃ h, Set.range (MvAnalyticStage.eval (p := p) (ι := ι) (h := h) (E := E) S) := by
-  ext f
-  constructor
-  · rintro ⟨z, rfl⟩
-    obtain ⟨h, c, rfl⟩ := exists_ofStage S z
-    exact Set.mem_iUnion.mpr ⟨h, c, (eval_ofStage S h c).symm⟩
-  · intro hf
-    obtain ⟨h, c, rfl⟩ := Set.mem_iUnion.mp hf
-    exact ⟨ofStage S h c, eval_ofStage S h c⟩
+      ⋃ h, Set.range (MvAnalyticStage.eval (p := p) (ι := ι) (h := h) (E := E) S) :=
+  Module.DirectLimit.range_lift _ _
 
 /-- The range of evaluation is the supremum of the stage evaluation submodules. -/
 theorem range_eval_eq_iSup :
     LinearMap.range (eval (p := p) (ι := ι) (E := E) S) =
       ⨆ h, LinearMap.range
-        (MvAnalyticStage.eval (p := p) (ι := ι) (h := h) (E := E) S).toLinearMap := by
-  have hmono : Monotone (fun h ↦ LinearMap.range
-      (MvAnalyticStage.eval (p := p) (ι := ι) (h := h) (E := E) S).toLinearMap) := by
-    intro h k hhk f ⟨c, hc⟩
-    exact ⟨MvAnalyticStage.transitionLE S hhk c,
-      (MvAnalyticStage.eval_transitionLE S hhk c).trans hc⟩
-  apply SetLike.coe_injective
-  rw [Submodule.coe_iSup_of_directed _ hmono.directed_le]
-  simpa only [LinearMap.coe_range, ContinuousLinearMap.coe_coe] using
-    range_eval (p := p) (ι := ι) (E := E) S
+        (MvAnalyticStage.eval (p := p) (ι := ι) (h := h) (E := E) S).toLinearMap :=
+  Module.DirectLimit.range_lift_eq_iSup _ _
 
 end MvLocallyAnalytic
 
