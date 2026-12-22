@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Density
 public import TauCeti.Statistics.Spatial.Kriging.ClosedForm
-import TauCeti.Analysis.Matrix.PosSemidef.EqualityConstrained
 import TauCeti.Analysis.SpecialFunctions.Log.SubMulLog
 
 /-!
@@ -23,12 +22,6 @@ as `σ² → 0`). The maximized log-likelihood is `−½{n log 2π + n log σ̂�
 
 ## Main results
 
-* `TauCeti.dotProduct_inv_mulVec_sub_mulVec_eq_add`: the generalized least-squares
-  decomposition `(y − 𝐗β)ᵀK⁻¹(y − 𝐗β) = (y − 𝐗β̂)ᵀK⁻¹(y − 𝐗β̂) + (𝐗(β̂ − β))ᵀK⁻¹(𝐗(β̂ − β))`.
-* `TauCeti.dotProduct_inv_mulVec_gls_residual_le`, `TauCeti.dotProduct_inv_mulVec_gls_residual_lt`:
-  for positive definite `K` and `𝐗` of full column rank, `β̂` is the unique minimizer of
-  `(y − 𝐗β)ᵀK⁻¹(y − 𝐗β)`.
-* `TauCeti.Probability.log_multivariateGaussianPDFReal_smul`: the log-density of `N(m, c S)`.
 * `TauCeti.isMaxOn_gaussianLikelihood_profile`: the joint maximum-likelihood estimate
   `(β̂, σ̂²)`, its uniqueness, and the profile log-likelihood.
 
@@ -39,9 +32,10 @@ as `σ² → 0`). The maximized log-likelihood is `−½{n log 2π + n log σ̂�
 * C. Gaetan and X. Guyon, *Spatial Statistics and Modeling*, Springer, 2010, (5.19)–(5.21),
   pp. 182–183.
 
-The decomposition of the generalized least-squares criterion is adapted from B. Braams,
-`lean-MSSS`, `MSSS/Geostatistics/Kriging.lean` (`gls_isMinOn_gaussianLikelihood`;
-<https://github.com/bjbraams/lean-MSSS>).
+The proof combines the generalized least-squares decomposition
+`TauCeti.dotProduct_inv_mulVec_sub_mulVec_eq_add` and the minimality of the GLS estimate
+(`TauCeti/Statistics/Spatial/Kriging/ClosedForm.lean`) with the Gaussian log-density
+`TauCeti.Probability.log_multivariateGaussianPDFReal_smul`.
 -/
 
 public section
@@ -50,81 +44,6 @@ noncomputable section
 
 open Matrix
 open scoped RealInnerProductSpace
-
-namespace TauCeti
-
-variable {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
-
-/-- **The generalized least-squares decomposition.** If `𝐗ᵀK⁻¹𝐗` is invertible and `K⁻¹` is
-symmetric, then with `β̂ = glsMatrix K 𝐗 *ᵥ y`, for every `β`,
-`(y − 𝐗β)ᵀK⁻¹(y − 𝐗β) = (y − 𝐗β̂)ᵀK⁻¹(y − 𝐗β̂) + (𝐗(β̂ − β))ᵀK⁻¹(𝐗(β̂ − β))`. -/
-theorem dotProduct_inv_mulVec_sub_mulVec_eq_add {R : Type*} [CommRing R] {K : Matrix ι ι R}
-    {X : Matrix ι κ R} (h : IsUnit (Xᵀ * K⁻¹ * X).det) (hK : K⁻¹.IsSymm) (y : ι → R)
-    (β : κ → R) :
-    (y - X *ᵥ β) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ β)) =
-      (y - X *ᵥ (glsMatrix K X *ᵥ y)) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ (glsMatrix K X *ᵥ y))) +
-        (X *ᵥ (glsMatrix K X *ᵥ y - β)) ⬝ᵥ (K⁻¹ *ᵥ (X *ᵥ (glsMatrix K X *ᵥ y - β))) := by
-  set b := glsMatrix K X *ᵥ y with hb
-  set r := y - X *ᵥ b with hr
-  -- The residual `r` is `K⁻¹`-orthogonal to the column space of `𝐗`.
-  have hcross (δ : κ → R) : (X *ᵥ δ) ⬝ᵥ (K⁻¹ *ᵥ r) = 0 := by
-    rw [dotProduct_comm, ← dotProduct_transpose_mulVec, hr, hb,
-      transpose_mulVec_inv_mulVec_gls_residual h, dotProduct_zero]
-  have hcross' (δ : κ → R) : r ⬝ᵥ (K⁻¹ *ᵥ (X *ᵥ δ)) = 0 := by
-    rw [← dotProduct_transpose_mulVec, hK.eq, hcross]
-  have hsum : y - X *ᵥ β = r + X *ᵥ (b - β) := by
-    rw [hr, mulVec_sub, sub_add_sub_cancel]
-  rw [hsum, mulVec_add, add_dotProduct, dotProduct_add, dotProduct_add, hcross, hcross',
-    add_zero, zero_add]
-
-/-- **Generalized least squares minimizes the `K⁻¹`-weighted residual sum of squares.** For a
-positive definite `K` and `𝐗` of full column rank, `β̂ = glsMatrix K 𝐗 *ᵥ y` satisfies
-`(y − 𝐗β̂)ᵀK⁻¹(y − 𝐗β̂) ≤ (y − 𝐗β)ᵀK⁻¹(y − 𝐗β)` for every `β`. -/
-theorem dotProduct_inv_mulVec_gls_residual_le {K : Matrix ι ι ℝ} (hK : K.PosDef)
-    {X : Matrix ι κ ℝ} (hX : Function.Injective X.mulVec) (y : ι → ℝ) (β : κ → ℝ) :
-    (y - X *ᵥ (glsMatrix K X *ᵥ y)) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ (glsMatrix K X *ᵥ y))) ≤
-      (y - X *ᵥ β) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ β)) := by
-  rw [dotProduct_inv_mulVec_sub_mulVec_eq_add (hK.isUnit_det_transpose_mul_inv_mul hX)
-    hK.inv.isHermitian.eq y β]
-  simpa only [star_trivial, le_add_iff_nonneg_right] using
-    hK.inv.posSemidef.dotProduct_mulVec_nonneg (X *ᵥ (glsMatrix K X *ᵥ y - β))
-
-/-- **Uniqueness of the generalized least-squares estimate.** For a positive definite `K` and `𝐗`
-of full column rank, every `β ≠ glsMatrix K 𝐗 *ᵥ y` has a strictly larger `K⁻¹`-weighted residual
-sum of squares. -/
-theorem dotProduct_inv_mulVec_gls_residual_lt {K : Matrix ι ι ℝ} (hK : K.PosDef)
-    {X : Matrix ι κ ℝ} (hX : Function.Injective X.mulVec) (y : ι → ℝ) {β : κ → ℝ}
-    (hβ : β ≠ glsMatrix K X *ᵥ y) :
-    (y - X *ᵥ (glsMatrix K X *ᵥ y)) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ (glsMatrix K X *ᵥ y))) <
-      (y - X *ᵥ β) ⬝ᵥ (K⁻¹ *ᵥ (y - X *ᵥ β)) := by
-  have hd : X *ᵥ (glsMatrix K X *ᵥ y - β) ≠ 0 := fun h ↦
-    hβ (sub_eq_zero.1 (hX (h.trans (mulVec_zero X).symm))).symm
-  rw [dotProduct_inv_mulVec_sub_mulVec_eq_add (hK.isUnit_det_transpose_mul_inv_mul hX)
-    hK.inv.isHermitian.eq y β]
-  simpa only [star_trivial, lt_add_iff_pos_right] using hK.inv.dotProduct_mulVec_pos hd
-
-end TauCeti
-
-namespace TauCeti.Probability
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-/-- **The log-density in a scale family.** For `c > 0` and `det S > 0`,
-`log φ_{m, c S}(x) = −(n/2) log 2π − (log det S)/2 − (n/2) log c − ⟪x − m, S⁻¹(x − m)⟫/(2c)`,
-where `n` is the dimension. -/
-theorem log_multivariateGaussianPDFReal_smul {c : ℝ} (hc : 0 < c) {S : Matrix ι ι ℝ}
-    (hS : 0 < S.det) (m x : EuclideanSpace ℝ ι) :
-    Real.log (multivariateGaussianPDFReal m (c • S) x) =
-      -(Fintype.card ι / 2) * Real.log (2 * Real.pi) - Real.log S.det / 2 -
-        Fintype.card ι * Real.log c / 2 - ⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ / (2 * c) := by
-  have hcn : 0 < c ^ Fintype.card ι * S.det := by positivity
-  rw [multivariateGaussianPDFReal_smul, Real.log_mul (by positivity) (by positivity),
-    Real.log_mul (by positivity) (by positivity), Real.log_exp, Real.log_rpow (by positivity),
-    Real.log_rpow hcn, Real.log_mul (by positivity) hS.ne', Real.log_pow]
-  field_simp
-  ring
-
-end TauCeti.Probability
 
 namespace TauCeti
 

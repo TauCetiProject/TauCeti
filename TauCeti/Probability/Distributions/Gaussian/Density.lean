@@ -56,6 +56,8 @@ finite on balls (`measure_norm_le_lt_top_of_integrable_multivariateGaussianPDFRe
 * `TauCeti.Probability.multivariateGaussianPDFReal_smul` — a scaling formula for the density
   expression at `c • S`, for every real `c` and every `S`; it is a Lebesgue density of
   `multivariateGaussian m (c • S)` only when `(c • S).PosDef`;
+* `TauCeti.Probability.log_multivariateGaussianPDFReal_smul` — for `c > 0` and `det S > 0`, the
+  log-density of `N(m, c • S)`;
 * `TauCeti.Probability.multivariateGaussianPDFReal_sub_smul` — the centered isotropic likelihood
   `φ_v(y - c • x)` is a constant multiple of the density of `N(c⁻¹ • y, (v / c ^ 2) • 1)` at `x`;
 * `TauCeti.Probability.hasGradientAt_multivariateGaussianPDFReal` and
@@ -173,6 +175,21 @@ theorem multivariateGaussianPDFReal_smul (c : ℝ) (m x : EuclideanSpace ℝ ι)
         exp (-(c⁻¹ * ⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫) / 2) := by
   rw [multivariateGaussianPDFReal_def, Matrix.det_smul, Matrix.nonsing_inv_smul]
   simp [inner_smul_right]
+
+/-- **The log-density in a scale family.** For `c > 0` and `det S > 0`,
+`log φ_{m, c S}(x) = −(n/2) log 2π − (log det S)/2 − (n/2) log c − ⟪x − m, S⁻¹(x − m)⟫/(2c)`,
+where `n` is the dimension. -/
+theorem log_multivariateGaussianPDFReal_smul {c : ℝ} (hc : 0 < c) (hS : 0 < S.det)
+    (m x : EuclideanSpace ℝ ι) :
+    Real.log (multivariateGaussianPDFReal m (c • S) x) =
+      -(Fintype.card ι / 2) * Real.log (2 * Real.pi) - Real.log S.det / 2 -
+        Fintype.card ι * Real.log c / 2 - ⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ / (2 * c) := by
+  have hcn : 0 < c ^ Fintype.card ι * S.det := by positivity
+  rw [multivariateGaussianPDFReal_smul, Real.log_mul (by positivity) (by positivity),
+    Real.log_mul (by positivity) (by positivity), Real.log_exp, Real.log_rpow (by positivity),
+    Real.log_rpow hcn, Real.log_mul (by positivity) hS.ne', Real.log_pow]
+  field_simp
+  ring
 
 /-- **The Gaussian likelihood as a density in the signal.** For `c ≠ 0` and `0 < v`, the
 likelihood `φ_v(y - c • x)` of the centered isotropic density, as a function of `x`, is a
