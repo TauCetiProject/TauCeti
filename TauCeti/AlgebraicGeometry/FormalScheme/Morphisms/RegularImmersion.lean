@@ -13,7 +13,7 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 import Mathlib.RingTheory.KrullDimension.Regular
 import TauCeti.AlgebraicGeometry.FormalScheme.Spf.Morphism.Stalk
 import TauCeti.RingTheory.Regular.Generators
-import TauCeti.RingTheory.Regular.Localization
+import TauCeti.RingTheory.Regular.Localization.Basic
 import TauCeti.RingTheory.Regular.RegularSequence
 import TauCeti.RingTheory.RegularLocalRing.Quotient
 
