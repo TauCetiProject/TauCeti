@@ -140,7 +140,7 @@ theorem exists_sliceDatum_homSource_planeRowDatum_eq_setIntegral [MeasurableSpac
     simp only [Fintype.card_prod, Fintype.card_sum, Fintype.card_unit, mul_one, X.card_eq]
     omega
   set e := Fintype.equivOfCardEq h_card
-  obtain ⟨u, hu⟩ := exists_planeRowDatum_homSource_toGL_eq T' hD h σ y χ hχ PX σX e
+  obtain ⟨u, hu⟩ := exists_planeRowDatum_homSource_toGL_eq hD h σ y χ hχ T' PX σX e
   refine ⟨u, fun a r Y y' hy' ↦ ?_⟩
   set f : m' × Unit → F → ℂ := fun i w ↦ if e i = .inr (.inr ()) then O.invExtend χ w else 1
   set c := (χ u)⁻¹ * ((if ∀ j, r j ∈ O then 1 else 0) * O.invExtend χ (π a) *
