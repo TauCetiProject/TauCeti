@@ -49,24 +49,23 @@ theorem range_eq_iInf_range_of_tendsto (u : ι → M →ₗ[R] N) (v : M →ₗ[
     (huv : ∀ x, Tendsto (fun j ↦ u j x) atTop (𝓝 (v x))) :
     LinearMap.range v = ⨅ j, LinearMap.range (u j) := by
   obtain ⟨n, π, hπ⟩ := Module.Finite.exists_fin' R M
-  have hrange (w : M →ₗ[R] N) : LinearMap.range w = LinearMap.range (w ∘ₗ π) :=
-    (LinearMap.range_comp_of_range_eq_top w (LinearMap.range_eq_top.2 hπ)).symm
+  have hr (w : M →ₗ[R] N) : range ⇑(w ∘ₗ π) = range ⇑w := by
+    rw [LinearMap.coe_comp, hπ.range_comp]
   have hsum (w : M →ₗ[R] N) (r : Fin n → R) :
       w (π r) = ∑ i, r i • w (π fun k ↦ if i = k then 1 else 0) :=
     LinearMap.pi_apply_eq_sum_univ (w ∘ₗ π) r
   apply SetLike.coe_injective
-  rw [Submodule.coe_iInf, hrange v, iInter_congr fun j ↦ congrArg SetLike.coe (hrange (u j)),
-    LinearMap.coe_range]
-  simp only [LinearMap.coe_range]
-  refine TauCeti.range_eq_iInter_range_of_tendsto_prod_nhds
-    (fun j ↦ (u j ∘ₗ π).continuous_on_pi) (fun i j hij ↦ ?_) fun x ↦ ?_
-  · dsimp only
-    rw [← LinearMap.coe_range, ← LinearMap.coe_range, ← hrange, ← hrange]
-    exact hanti hij
-  · rw [LinearMap.comp_apply, hsum v]
-    exact (tendsto_finsetSum _ fun i _ ↦
-      (((continuous_apply i).tendsto x).comp tendsto_snd).smul
-        ((huv _).comp tendsto_fst)).congr fun p ↦ (hsum (u p.1) p.2).symm
+  simp only [Submodule.coe_iInf, LinearMap.coe_range]
+  have h := TauCeti.range_eq_iInter_range_of_tendsto_prod_nhds
+    (f := fun j ↦ u j ∘ₗ π) (g := v ∘ₗ π) (fun j ↦ (u j ∘ₗ π).continuous_on_pi)
+    (fun i j hij ↦ by
+      simpa only [hr, LinearMap.coe_range] using SetLike.coe_subset_coe.2 (hanti hij))
+    fun x ↦ by
+      rw [LinearMap.comp_apply, hsum v]
+      exact (tendsto_finsetSum _ fun i _ ↦
+        (tendsto_snd.apply_nhds i).smul ((huv _).comp tendsto_fst)).congr
+          fun p ↦ (hsum (u p.1) p.2).symm
+  simpa only [hr] using h
 
 /-- If `a` is a topologically nilpotent element of a compact commutative semiring and `M` is a
 finitely generated Hausdorff topological module, then the images `aⁿ M` intersect in zero. An

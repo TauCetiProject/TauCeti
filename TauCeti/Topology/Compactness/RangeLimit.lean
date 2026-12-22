@@ -62,8 +62,7 @@ theorem range_eq_iInter_range_of_tendsto {F : Type*} [FunLike F X Y] [Topologica
     [ContinuousEval F X Y] {f : ι → F} {g : F} (hanti : Antitone fun j ↦ range (f j))
     (hfg : Tendsto f atTop (𝓝 g)) :
     range g = ⋂ j, range (f j) := by
-  refine range_eq_iInter_range_of_tendsto_prod_nhds (fun j ↦ map_continuous (f j)) hanti fun x ↦ ?_
-  exact (continuous_eval.tendsto (g, x)).comp
-    (nhds_prod_eq (x := g) (y := x) ▸ hfg.prodMap tendsto_id)
+  exact range_eq_iInter_range_of_tendsto_prod_nhds (fun j ↦ map_continuous (f j)) hanti
+    fun x ↦ (hfg.comp tendsto_fst).eval tendsto_snd
 
 end TauCeti
