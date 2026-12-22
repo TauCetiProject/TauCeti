@@ -13,6 +13,7 @@ public import Mathlib.Order.Filter.Cofinite
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+import Mathlib.RingTheory.SimpleRing.Basic
 
 /-!
 # Regrouping finitely supported products
