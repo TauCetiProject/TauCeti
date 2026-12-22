@@ -12,7 +12,6 @@ import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Measure.Haar.IntegralUnique
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.Analysis.Complex.Basic
-import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 
 /-!
 # Orthogonal sums of reproducing models
@@ -388,18 +387,12 @@ section Contraction
 
 variable (T : ReproducingModel β₁ μ₁ e₁ →L[ℂ] ℂ)
 
-omit [μ.IsAddHaarMeasure] in
-/-- The superposition of the vectors `T(ϱ y₁ e₁) • ϱ y₂ e₂`, `y = φ (y₁, y₂)`, is a bounded map on
-the model of `e`. -/
-private theorem exists_contraction :
-    ∃ C : ReproducingModel β μ e →L[ℂ] ReproducingModel β₂ μ₂ e₂, ∀ u,
-      Integrable (fun y ↦ u y • T (heisenbergRep (S.equiv.symm y).1 vacuum) •
-        heisenbergRep (S.equiv.symm y).2 (vacuum : ReproducingModel β₂ μ₂ e₂)) μ ∧
-      C u = ∫ y, u y • T (heisenbergRep (S.equiv.symm y).1 vacuum) •
-        heisenbergRep (S.equiv.symm y).2 vacuum ∂μ := by
-  refine exists_eq_integral_smul (by fun_prop)
-    (C := ‖T‖ * ‖(vacuum : ReproducingModel β₁ μ₁ e₁)‖ * ‖(vacuum : ReproducingModel β₂ μ₂ e₂)‖)
-    fun y ↦ ?_
+omit [MeasurableSpace W] [IsTopologicalAddGroup W] [BorelSpace W] [SecondCountableTopology W] in
+/-- The vectors `T(ϱ y₁ e₁) • ϱ y₂ e₂`, whose superposition is the contraction, are bounded. -/
+private theorem norm_apply_smul_heisenbergRep_le (y : W) :
+    ‖T (heisenbergRep (S.equiv.symm y).1 vacuum) •
+        heisenbergRep (S.equiv.symm y).2 (vacuum : ReproducingModel β₂ μ₂ e₂)‖ ≤
+      ‖T‖ * ‖(vacuum : ReproducingModel β₁ μ₁ e₁)‖ * ‖(vacuum : ReproducingModel β₂ μ₂ e₂)‖ := by
   simp only [norm_smul, Representation.norm_apply]
   gcongr
   simpa only [Representation.norm_apply] using
@@ -407,17 +400,21 @@ private theorem exists_contraction :
 
 /-- The *contraction* `T ⊗ 1` of model vectors with a functional `T` on the first summand of an
 orthogonal sum: the bounded map with `(T ⊗ 1) (v ⊗ w) = T v • w`
-(`TauCeti.HeisenbergDatum.OrthogonalSum.contraction_tmul`). -/
+(`TauCeti.HeisenbergDatum.OrthogonalSum.contraction_tmul`). It is the superposition of the vectors
+`T(ϱ y₁ e₁) • ϱ y₂ e₂`, `y = φ (y₁, y₂)`. -/
 def contraction : ReproducingModel β μ e →L[ℂ] ReproducingModel β₂ μ₂ e₂ :=
-  (S.exists_contraction (μ := μ) (μ₂ := μ₂) T).choose
+  .pointwiseIntegral μ fun y ↦ (evalCLM y).smulRight
+    (T (heisenbergRep (S.equiv.symm y).1 vacuum) • heisenbergRep (S.equiv.symm y).2 vacuum)
 
 omit [μ.IsAddHaarMeasure] in
 /-- The contraction is the superposition
 `(T ⊗ 1) u = ∫ u (φ (y₁, y₂)) • T (ϱ y₁ e₁) • ϱ y₂ e₂ dμ`. -/
 theorem contraction_eq_integral (u : ReproducingModel β μ e) :
     S.contraction (μ₂ := μ₂) T u = ∫ y, u y • T (heisenbergRep (S.equiv.symm y).1 vacuum) •
-      heisenbergRep (S.equiv.symm y).2 vacuum ∂μ :=
-  ((S.exists_contraction (μ := μ) (μ₂ := μ₂) T).choose_spec u).2
+      heisenbergRep (S.equiv.symm y).2 vacuum ∂μ := by
+  rw [contraction, ContinuousLinearMap.pointwiseIntegral_apply
+    (integrable_evalCLM_smulRight (by fun_prop) (S.norm_apply_smul_heisenbergRep_le T))]
+  simp
 
 /-- A bounded map `L` on the model of `e` with `L (v ⊗ w) = T v • M w` is the composition of `M`
 with the contraction `T ⊗ 1`. -/
@@ -425,8 +422,8 @@ theorem apply_contraction {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
     {L : ReproducingModel β μ e →L[ℂ] X} {M : ReproducingModel β₂ μ₂ e₂ →L[ℂ] X}
     (h : ∀ v w, L (S.tmul μ v w) = T v • M w) (u : ReproducingModel β μ e) :
     M (S.contraction T u) = L u := by
-  refine apply_eq_of_eq_integral_smul (S.exists_contraction (μ := μ) (μ₂ := μ₂) T).choose_spec
-    (S.equiv.surjective.forall.mpr fun ⟨a, b⟩ ↦ ?_) u
+  refine map_pointwiseIntegral_evalCLM_smulRight (by fun_prop)
+    (S.norm_apply_smul_heisenbergRep_le T) (S.equiv.surjective.forall.mpr fun ⟨a, b⟩ ↦ ?_) u
   simp only [S.heisenbergRep_equiv_vacuum (μ₁ := μ₁) (μ₂ := μ₂), h, map_smul,
     S.equiv.symm_apply_apply]
 
@@ -441,7 +438,7 @@ evaluation at `0` on the first summand. -/
 def restriction : ReproducingModel β μ e →L[ℂ] ReproducingModel β₂ μ₂ e₂ :=
   S.contraction (evalCLM 0 : ReproducingModel β₁ μ₁ e₁ →L[ℂ] ℂ)
 
-omit [μ.IsAddHaarMeasure] in
+omit [SecondCountableTopology W] [μ.IsAddHaarMeasure] in
 /-- The contraction with the evaluation at `0` is the restriction to the second summand. -/
 theorem contraction_evalCLM_zero :
     S.contraction (evalCLM 0 : ReproducingModel β₁ μ₁ e₁ →L[ℂ] ℂ) =
