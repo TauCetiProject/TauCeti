@@ -116,10 +116,11 @@ theorem mk_eq_star_root_of_dvd_charpoly (hγ : γᴴ * γ = 1) {q : E[X]} [Fact 
   exact mul_right_cancel₀ (right_ne_zero_of_mul_eq_one h1)
     (h1.trans (star_root_mul_root_eq_one_of_dvd_charpoly hγ hq).symm)
 
-open scoped Classical ComplexOrder in
+open scoped ComplexOrder in
 /-- Over a CM field `E`, a normal matrix `M` is killed by the radical of its characteristic
 polynomial. -/
-theorem _root_.Matrix.aeval_self_radical_charpoly (M : Matrix n n E) [IsStarNormal M] :
+theorem _root_.Matrix.aeval_self_radical_charpoly [DecidableEq E] (M : Matrix n n E)
+    [IsStarNormal M] :
     aeval M (UniqueFactorizationMonoid.radical M.charpoly) = 0 := by
   -- `N` is nilpotent and commutes with `star N`, so `trace (star N * N)` is nilpotent, hence `0`;
   -- under a complex embedding it is the sum of the squared absolute values of the entries of `N`.

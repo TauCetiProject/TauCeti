@@ -153,7 +153,7 @@ theorem dvd_pow_sub (hz : IsNormRoot n σ q 1 D P z) {γ : unitary (Matrix n n R
 /-- Let `z` be a norm root for `P` and `γ` a unitary matrix with characteristic polynomial `P`.
 For a finite free algebra `A` over `R` and `a ∈ A` with `P(a) = 0`, the norm of `z(a)` from `A`
 to `R` lies in `D`. -/
-theorem exists_mem_eq_norm_aeval {A : Type*} [CommRing A] [Algebra R A]
+theorem exists_mem_eq_norm_aeval {A : Type*} [Ring A] [Algebra R A]
     [Module.Free R A] [Module.Finite R A] (hz : IsNormRoot n σ q u D P z)
     {γ : unitary (Matrix n n R)} (hγ : (γ : Matrix n n R).charpoly = P) {a : A}
     (ha : aeval a P = 0) : ∃ d ∈ D, (d : R) = Algebra.norm R (aeval a z) := by
@@ -169,7 +169,7 @@ theorem exists_mem_eq_norm_aeval {A : Type*} [CommRing A] [Algebra R A]
 
 /-- Let `z` be a norm root for `P` and `γ` a unitary matrix with characteristic polynomial `P`.
 For a finite free algebra `A` over `R` and `a ∈ A` with `P(a) = 0`, `z(a)` is a unit. -/
-theorem isUnit_aeval {A : Type*} [CommRing A] [Algebra R A]
+theorem isUnit_aeval {A : Type*} [Ring A] [Algebra R A]
     [Module.Free R A] [Module.Finite R A] (hz : IsNormRoot n σ q u D P z)
     {γ : unitary (Matrix n n R)} (hγ : (γ : Matrix n n R).charpoly = P) {a : A}
     (ha : aeval a P = 0) : IsUnit (aeval a z) := by
