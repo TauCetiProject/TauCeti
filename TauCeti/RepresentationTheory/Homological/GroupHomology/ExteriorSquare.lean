@@ -225,10 +225,11 @@ private theorem exteriorSquareToH2_injective_of_bilinMap
     (LinearMap.congr_fun key)
 
 /-- **Injectivity of the exterior-square comparison.** For every commutative group `A`, the map
-`⋀²A → H₂(A, ℤ)`, `a ∧ b ↦ ⟨a, b⟩`, is injective. For finitely generated `A` a bilinear lift of
-the wedge product (`TauCeti.exteriorPower.exists_bilinMap_sub_flip_eq_ιMulti_two`) gives a left
-inverse, and every commutative group is the directed union of its finitely generated subgroups. -/
+`⋀²A → H₂(A, ℤ)`, `a ∧ b ↦ ⟨a, b⟩`, is injective. -/
 theorem exteriorSquareToH2_injective : Function.Injective (exteriorSquareToH2 A) := by
+  -- For finitely generated `A` a bilinear lift of the wedge product
+  -- (`TauCeti.exteriorPower.exists_bilinMap_sub_flip_eq_ιMulti_two`) gives a left inverse, and
+  -- every commutative group is the directed union of its finitely generated subgroups.
   refine exteriorSquareToH2_injective_of_directed (TauCeti.Group.directed_closure_finset A)
     (TauCeti.Group.iSup_closure_finset A) fun s ↦ ?_
   have : IsMulFG (Subgroup.closure (s : Set A)) := Subgroup.isMulFG_iff.2 ⟨s, rfl⟩
@@ -294,10 +295,9 @@ private theorem eq_zero_of_map_homologicalCommutator_eq_zero
   exact h
 
 /-- **Surjectivity of the exterior-square comparison.** For every commutative group `A`, the
-classes `⟨a, b⟩` of commuting pairs generate `H₂(A, ℤ)`: the map `⋀²A → H₂(A, ℤ)` is onto. A
-character of the cokernel gives a character of `H₂(A, ℤ)` killing every `⟨a, b⟩`, and such a
-character vanishes. -/
+classes `⟨a, b⟩` of commuting pairs generate `H₂(A, ℤ)`: the map `⋀²A → H₂(A, ℤ)` is onto. -/
 theorem exteriorSquareToH2_surjective : Function.Surjective (exteriorSquareToH2 A) := fun y ↦
+  -- characters detect the range, and a character of `H₂(A, ℤ)` killing every `⟨a, b⟩` vanishes
   AddMonoidHom.mem_range.1 <| (AddMonoidHom.mem_range_iff_forall_characterModule
     (exteriorSquareToH2 A).toAddMonoidHom y).2 fun χ hχ ↦ DFunLike.congr_fun
       (eq_zero_of_map_homologicalCommutator_eq_zero χ fun a b ↦ by

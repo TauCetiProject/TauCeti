@@ -846,15 +846,16 @@ section Symmetric
 open scoped commutatorElement
 
 /-- **A symmetric `2`-cocycle of a commutative group with divisible coefficients is a
-coboundary.** Let `A` be a commutative group acting trivially on a divisible abelian group `D`,
-and let `f : A × A → D` be a `2`-cocycle with `f (a, b) = f (b, a)`. The central extension of `A`
-by `D` with the normalized factor set `f - f (1, 1)` is commutative, because its commutators are
-`f (a, b) - f (b, a)` (`TauCeti.FactorSet.commutatorElement_eq_inl`). As `D` is divisible, hence an
-injective `ℤ`-module, the inclusion of `D` has a retraction `r`, and `f` is the coboundary of
-`a ↦ r (σ a) + f (1, 1)`, for the canonical section `σ`. -/
+coboundary.** Let `A` be a commutative group acting trivially on a divisible abelian group `D`.
+Every `2`-cocycle `f : A × A → D` with `f (a, b) = f (b, a)` is a `2`-coboundary. -/
 theorem isCoboundary₂_of_isCocycle₂_of_symm {A D : Type*} [CommGroup A] [AddCommGroup D]
     [IsDivisibleBy D ℕ] [SMul A D] (htriv : ∀ (g : A) (d : D), g • d = d) {f : A × A → D}
     (hf : IsCocycle₂ f) (hsymm : ∀ a b, f (a, b) = f (b, a)) : IsCoboundary₂ f := by
+  -- The central extension of `A` by `D` with the normalized factor set `f - f (1, 1)` is
+  -- commutative, because its commutators are `f (a, b) - f (b, a)`
+  -- (`TauCeti.FactorSet.commutatorElement_eq_inl`). As `D` is divisible, the inclusion of `D` has
+  -- a retraction `r`, and `f` is the coboundary of `a ↦ r (σ a) + f (1, 1)`, for the canonical
+  -- section `σ`.
   let _ := trivialMulDistribMulAction A (Multiplicative D)
   let α : FactorSet A (Multiplicative D) :=
     { toFun p := Multiplicative.ofAdd (f p - f (1, 1))
