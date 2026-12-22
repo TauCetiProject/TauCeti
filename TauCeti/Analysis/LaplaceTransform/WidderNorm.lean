@@ -207,27 +207,6 @@ private theorem norm_neg_one_pow_mul_smul (k : ℕ) {a w : ℝ} (ha : 0 ≤ a) (
   rw [norm_smul, norm_mul, norm_pow, norm_neg, norm_one, one_pow, one_mul,
     Real.norm_of_nonneg (mul_nonneg ha hw), mul_assoc]
 
-/-- If `Φ` is Lipschitz on `[0, ∞)`, then for `t > 0` the averages of `y ↦ Φ (t / (n + 1) * y)`
-against the Gamma laws of shape `n + 1` and rate `1` tend to `Φ t`. -/
-private theorem tendsto_integral_gammaMeasure_comp_mul [CompleteSpace E] {K : ℝ≥0}
-    (hΦ : LipschitzOnWith K Φ (Ici 0)) {t : ℝ} (ht : 0 < t) :
-    Tendsto (fun n : ℕ ↦ ∫ y, Φ (t / (n + 1 : ℕ) * y) ∂gammaMeasure (n + 1 : ℕ) 1) atTop
-      (𝓝 (Φ t)) := by
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hlim : Tendsto (fun n : ℕ ↦ K * t * (√(n + 1 : ℕ))⁻¹) atTop (𝓝 0) := by
-    simpa using (Real.tendsto_sqrt_atTop.comp ((tendsto_natCast_atTop_atTop (R := ℝ)).comp
-      (tendsto_add_atTop_nat 1))).inv_tendsto_atTop.const_mul (K * t : ℝ)
-  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hlim
-  have hn : (0 : ℝ) < (n + 1 : ℕ) := by positivity
-  have hu : 0 < t / (n + 1 : ℕ) := by positivity
-  rw [← (measurableEmbedding_mulLeft₀ hu.ne').integral_map,
-    Probability.gammaMeasure_map_const_mul hu, one_div_div]
-  have h := Probability.norm_integral_gammaMeasure_sub_le hn (div_pos hn ht)
-    (hΦ.mono Ioi_subset_Ici_self)
-  rw [div_div_cancel₀ hn.ne'] at h
-  refine h.trans_eq ?_
-  rw [div_div_eq_mul_div, mul_right_comm, mul_div_assoc, Real.sqrt_div_self', one_div]
-
 /-! ### The norm and the Lipschitz constant -/
 
 /-- If `Φ` is `K`-Lipschitz on `[0, ∞)` with `Φ 0 = 0`, and `r x = x * (𝓛Φ)(x)` for `x > 0`, then
@@ -268,8 +247,8 @@ theorem lipschitzOnWith_of_widderNorm_le [CompleteSpace E] {K₀ K : ℝ≥0}
   refine LipschitzOnWith.closure (by rw [closure_Ioi]; exact hΦ.continuousOn)
     (LipschitzOnWith.of_dist_le_mul fun s hs t ht ↦ ?_)
   rw [dist_eq_norm, dist_eq_norm]
-  refine le_of_tendsto' ((tendsto_integral_gammaMeasure_comp_mul hΦ hs).sub
-    (tendsto_integral_gammaMeasure_comp_mul hΦ ht)).norm fun n ↦ ?_
+  refine le_of_tendsto' ((Probability.tendsto_integral_gammaMeasure_comp_mul hΦ hs).sub
+    (Probability.tendsto_integral_gammaMeasure_comp_mul hΦ ht)).norm fun n ↦ ?_
   have hn : (0 : ℝ) < (n + 1 : ℕ) := by positivity
   -- The average of shape `n + 1` is `(n + 1) * K`-Lipschitz in the dilation factor.
   have h := (convex_Ioi (0 : ℝ)).norm_image_sub_le_of_norm_hasDerivWithin_le

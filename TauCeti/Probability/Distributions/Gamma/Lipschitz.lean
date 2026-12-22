@@ -24,12 +24,14 @@ the constant of `f` multiplied by the mean `a / r`.
   value at the mean.
 * `TauCeti.Probability.norm_integral_gammaMeasure_comp_mul_sub_le`: the averages of the dilations
   depend on the dilation factor in a Lipschitz way.
+* `TauCeti.Probability.tendsto_integral_gammaMeasure_comp_mul`: the averages of
+  `y ↦ f (t / (n + 1) * y)` against the Gamma laws of shape `n + 1` and rate `1` tend to `f t`.
 -/
 
 public section
 
-open MeasureTheory ProbabilityTheory Set
-open scoped ENNReal NNReal
+open MeasureTheory ProbabilityTheory Set Filter
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti.Probability
 
@@ -113,5 +115,27 @@ theorem norm_integral_gammaMeasure_comp_mul_sub_le {E : Type*} [NormedAddCommGro
     _ = _ := by
       rw [integral_const_mul, integral_id_gammaMeasure ha hr]
       ring
+
+
+/-- If `f` is Lipschitz on `[0, ∞)`, then for `t > 0` the averages of `y ↦ f (t / (n + 1) * y)`
+against the Gamma laws of shape `n + 1` and rate `1` tend to `f t`. -/
+theorem tendsto_integral_gammaMeasure_comp_mul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {K : ℝ≥0} (hf : LipschitzOnWith K f (Ici 0))
+    {t : ℝ} (ht : 0 < t) :
+    Tendsto (fun n : ℕ ↦ ∫ y, f (t / (n + 1 : ℕ) * y) ∂gammaMeasure (n + 1 : ℕ) 1) atTop
+      (𝓝 (f t)) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  have hlim : Tendsto (fun n : ℕ ↦ K * t * (√(n + 1 : ℕ))⁻¹) atTop (𝓝 0) := by
+    simpa using (Real.tendsto_sqrt_atTop.comp ((tendsto_natCast_atTop_atTop (R := ℝ)).comp
+      (tendsto_add_atTop_nat 1))).inv_tendsto_atTop.const_mul (K * t : ℝ)
+  refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun n ↦ ?_) hlim
+  have hn : (0 : ℝ) < (n + 1 : ℕ) := by positivity
+  have hu : 0 < t / (n + 1 : ℕ) := by positivity
+  rw [← (measurableEmbedding_mulLeft₀ hu.ne').integral_map, gammaMeasure_map_const_mul hu,
+    one_div_div]
+  have h := norm_integral_gammaMeasure_sub_le hn (div_pos hn ht) (hf.mono Ioi_subset_Ici_self)
+  rw [div_div_cancel₀ hn.ne'] at h
+  refine h.trans_eq ?_
+  rw [div_div_eq_mul_div, mul_right_comm, mul_div_assoc, Real.sqrt_div_self', one_div]
 
 end TauCeti.Probability
