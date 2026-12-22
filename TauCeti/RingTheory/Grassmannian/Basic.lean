@@ -330,6 +330,15 @@ theorem coeffMkQ_tmul (N : Submodule A (A ⊗[R] M)) (i : I) (m : M) :
     coeffMkQ I N (i ⊗ₜ m) = i ⊗ₜ Submodule.Quotient.mk (1 ⊗ₜ m) := by
   simp [coeffMkQ]
 
+/-- For `I = A`, the map `coeffMkQ` is the quotient map, after identifying `A ⊗[A] ((A ⊗[R] M) ⧸ N)`
+with `(A ⊗[R] M) ⧸ N`. -/
+@[simp]
+theorem lid_coeffMkQ (N : Submodule A (A ⊗[R] M)) (t : A ⊗[R] M) :
+    TensorProduct.lid A _ (coeffMkQ A N t) = N.mkQ t := by
+  induction t with
+  | tmul a m => simp [← Submodule.Quotient.mk_smul, smul_tmul']
+  | add x y hx hy => simp only [map_add, hx, hy]
+
 /-- `coeffMkQ` is natural in the coefficient module. -/
 theorem rTensor_coeffMkQ {J : Type*} [AddCommMonoid J] [Module A J] [Module R J]
     [IsScalarTower R A J] (g : I →ₗ[A] J) (N : Submodule A (A ⊗[R] M)) (t : I ⊗[R] M) :
