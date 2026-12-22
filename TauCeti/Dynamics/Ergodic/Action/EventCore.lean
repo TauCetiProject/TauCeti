@@ -54,10 +54,6 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
   {ρ : G →* Rˣ} [MeasureTheory.IsSeparable μ]
 
-private theorem mem_toSubmodule_iff {P : Subgroup Rˣ} {v : R} :
-    v ∈ P.linearLieSubalgebra.toSubmodule ↔ ∀ t : ℝ, expUnit (t • v) ∈ P := by
-  rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff, mem_linearLieAlgebra_iff]
-
 private theorem exists_event_tangent_of_sup (hρ : IsClosedEmbedding ρ) {A : ℝ → Set X}
     (hA : ∀ t, NullMeasurableSet (A t) μ) :
     ∃ i : ℝ, ∀ v : R, (∀ j : ℝ, j ≠ i →
@@ -69,7 +65,7 @@ private theorem exists_event_tangent_of_sup (hρ : IsClosedEmbedding ρ) {A : �
   let N (k : ℝ) := (aestabilizer G μ (A k)).normalCore
   refine ⟨i, ?_⟩
   intro v hv
-  rw [mem_toSubmodule_iff (P := (N i).map ρ)]
+  rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff_forall_expUnit]
   intro t
   have hm (j : ℝ) (hj : j ≠ i) : expUnit (t • v) ∈
       (N i ⊔ N j).topologicalClosure.map ρ := by
@@ -79,7 +75,7 @@ private theorem exists_event_tangent_of_sup (hρ : IsClosedEmbedding ρ) {A : �
       fun _ hx ↦ linearLieSubalgebra_mono (map_mono (h.trans (le_topologicalClosure _))) hx
     have hy : v ∈ (H.map ρ).linearLieSubalgebra.toSubmodule :=
       sup_le (hle le_sup_left) (hle le_sup_right) (hv j hj)
-    exact (mem_toSubmodule_iff (P := H.map ρ)).mp hy t
+    exact mem_linearLieSubalgebra_iff_forall_expUnit.mp hy t
   obtain ⟨g, -, he⟩ := hm (i + 1) (by simp)
   refine ⟨g, hi g ?_, he⟩
   intro j hj
@@ -115,7 +111,7 @@ theorem exists_flow_forall_mem_normalCore_iff_aestabilizer_eq_top [ConnectedSpac
   let E := ρ.range.linearLieSubalgebra.toSubmodule
   obtain ⟨v, hv, hzero, htest⟩ := exists_direction_event_normalCore (μ := μ) hρ E
   have he : ∀ t : ℝ, expUnit (t • v) ∈ ρ.range :=
-    mem_toSubmodule_iff.mp hv
+    mem_linearLieSubalgebra_iff_forall_expUnit.mp hv
   choose u hu using he
   have hcont : Continuous u := by
     rw [hρ.isEmbedding.continuous_iff]
@@ -147,7 +143,7 @@ theorem exists_flow_forall_mem_normalCore_iff_aestabilizer_eq_top [ConnectedSpac
       P.normalCore_isClosed (isClosed_aestabilizer hA)
     refine ⟨fun ht ↦ ?_, fun h t ↦ by rw [h, normalCore_eq_self]; exact mem_top _⟩
     have hvp : v ∈ (P.normalCore.map ρ).linearLieSubalgebra.toSubmodule := by
-      rw [mem_toSubmodule_iff (P := P.normalCore.map ρ)]
+      rw [LieSubalgebra.mem_toSubmodule, mem_linearLieSubalgebra_iff_forall_expUnit]
       exact fun t ↦ ⟨u t, ht t, hu t⟩
     exact top_unique ((hle _ hp (htest A hA hvp)).ge.trans P.normalCore_le)
 

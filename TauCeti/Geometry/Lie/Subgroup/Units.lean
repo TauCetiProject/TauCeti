@@ -51,7 +51,7 @@ translates `g · 𝔤 = 𝔤 · g`.
   isomorphism of algebras.
 * `TauCeti.Lie.forall_lieExp_unitsLieAlgebraLieEquiv_symm_smul_mem_iff`: the abstract exponential
   line of `x : R` is the Banach-algebra exponential line.
-* `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`: for a closed
+* `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`: for every
   subgroup, membership in its Lie algebra is that exponential line staying inside the subgroup.
 * `Subgroup.eventually_log_mem_linearLieAlgebra_of_isClosed` puts the local logarithm
   of an element of a closed subgroup in its linear Lie algebra near the identity.
@@ -101,18 +101,6 @@ theorem forall_lieExp_unitsLieAlgebraLieEquiv_symm_smul_mem_iff (K : Subgroup R�
       ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ K := by
   simp only [unitsLieAlgebraLieEquiv_symm_apply, lieExp_eq_expUnit,
     LinearEquiv.apply_symm_apply]
-
-/-- **The Lie algebra of a closed subgroup of `Rˣ`, in algebra coordinates.** An element of `R`
-lies in the Lie algebra of a closed subgroup `K` exactly when the Banach-algebra exponential line
-it generates stays inside `K`. -/
-theorem unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff {K : Subgroup Rˣ}
-    (hK : IsClosed (K : Set Rˣ)) (x : R) :
-    (unitsLieAlgebraLieEquiv (R := R)).symm x ∈
-        lieSubalgebraOfSubgroup (I := 𝓘(ℝ, R)) K ↔
-      ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ K := by
-  rw [mem_lieSubalgebraOfSubgroup hK,
-    ← forall_lieExp_unitsLieAlgebraLieEquiv_symm_smul_mem_iff K x]
-  simp only [map_smul]
 
 end TauCeti.Lie
 
@@ -292,6 +280,16 @@ theorem mem_linearLieSubalgebra_iff :
 theorem mem_linearLieSubalgebra_iff_forall_expUnit :
     x ∈ G.linearLieSubalgebra ↔ ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ G :=
   mem_linearLieSubalgebra_iff.trans mem_linearLieAlgebra_iff
+
+/-- **The Lie algebra of a subgroup of `Rˣ`, in algebra coordinates.** An element of `R` lies in
+the Lie algebra of a subgroup `K`, closed or not, exactly when the Banach-algebra exponential line
+it generates stays inside `K`. -/
+theorem _root_.TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff
+    {K : Subgroup Rˣ} (x : R) :
+    (TauCeti.Lie.unitsLieAlgebraLieEquiv (R := R)).symm x ∈
+        TauCeti.Lie.lieSubalgebraOfSubgroup (I := 𝓘(ℝ, R)) K ↔
+      ∀ t : ℝ, TauCeti.expUnit (t • x) ∈ K :=
+  mem_linearLieSubalgebra.symm.trans mem_linearLieSubalgebra_iff_forall_expUnit
 
 variable (G) in
 /-- The transported Lie subalgebra has the exponential-line set as its carrier. -/
