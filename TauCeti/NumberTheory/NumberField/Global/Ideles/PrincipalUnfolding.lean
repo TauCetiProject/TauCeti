@@ -24,6 +24,11 @@ parameters `y₁`, `y₂` in s-finite measure spaces) and `ζ` of `𝔸_{K,f}ˣ`
 function `Θ(a, y₁, y₂) = ∑_{ξ ∈ Kˣ} Z(y₁, y₂, (ξ a′ c)_∞) ζ((ξ a′ c)_f)` is integrable over the
 idele classes and its integral is `(∫ Z) (∫ ζ dρ)`.
 
+A variant has a multiplicative weight `ω` that is trivial on the principal ideles, such as
+`χ(x) |x|^s` for a Hecke character `χ`: this is Tate's integral
+`∫ ω(x) ∑_{ξ ∈ Kˣ} F(y₁, y₂, ξ x)`, for a function `F` that is a product of a function of the
+infinite part and a function of the finite part of its argument, up to a translation.
+
 The automorphisms of interest are `a′ = a`, and `a′ = (τ • a)⁻¹` for a Galois automorphism `τ`
 of `K`; for the complex conjugation of a CM field the second is `a′ = ā⁻¹`.
 
@@ -33,6 +38,8 @@ of `K`; for the complex conjugation of a CM field the second is `a′ = ā⁻¹`
   an automorphism `j` of the ideles that preserves the principal ideles, `j(x) ∈ Kˣ ↔ x ∈ Kˣ`.
 * `TauCeti.GlobalNumberFields.integral_cutoffMeasure_tsum_unitEmbedding_mul_smul_inv`:
   the case `a′ = (τ • a)⁻¹` for `τ ∈ Aut(K/F)`.
+* `TauCeti.GlobalNumberFields.integral_cutoffMeasure_mul_tsum_of_factor`: Tate's integral of a
+  function that factors, for a weight `ω`.
 
 ## References
 
@@ -44,6 +51,13 @@ Adapted from `New.Exchange.integral_ideleClass_tsum`,
 descends from https://github.com/lsernau/grh-lean). There the variable `a′` is `a` or `ā⁻¹` for a
 CM field; here it is any automorphism of the ideles that permutes the principal ideles, and the
 measure on the infinite ideles is any s-finite measure.
+
+Tate's integral of a function that factors is adapted from
+`New.Exchange.baseChange_mul_lineValue_eq_coneKernel_mul` and
+`New.Exchange.integral_zetaIntegrand_of_one_lt` in
+`src/Lib/SiegelWeil/Tower/LargeSideConstantTerm.lean` of the same repository and commit, where `F`
+is the theta value of a plane datum along an isotropic line and `ω` is `ν_E |·|^x` for the base
+change `ν_E` of a character of `U(1)` and real `x`.
 -/
 
 public section
@@ -140,6 +154,72 @@ theorem integral_cutoffMeasure_tsum_unitEmbedding_mul {𝕜 : Type*} [RCLike �
   rw [h_eq, ← integral_prod_mul, ← he.integral_comp' (fun p ↦ Z p.1 * ζ p.2)]
   -- `f` is `(Z × ζ) ∘ e`: `e` only regroups the coordinates.
   rfl
+
+/-- **Tate's integral of a function that factors.** Let `ω` be a multiplicative function on the
+ideles of `K` that is `1` on the principal ideles, for instance `x ↦ χ(x) |x|^s` for a Hecke
+character `χ`. Let `μ`, `j`, `ν` and `ρ` be as in `integral_cutoffMeasure_tsum_unitEmbedding_mul`,
+and let `F` satisfy `F(y₁, y₂, x k) = Z(y₁, y₂, x_∞) ζ(x_f)` for a fixed idele `k` and all `x`. Let
+`Z(y₁, y₂, a) ω(a)` be integrable on `Y₁ × Y₂ × K_∞ˣ` and `ζ(a) ω(a)` integrable for `ρ`, and let
+`u` be an idele. Then, with `x = j(a) u`, the function
+`(a, y₁, y₂) ↦ ω(x) ∑_{ξ ∈ Kˣ} F(y₁, y₂, ξ x)` is integrable over the idele classes times `Y₁ × Y₂`,
+and its integral is `ω(k) (∫ Z ω) (∫ ζ ω dρ)`, which does not depend on `u`. -/
+theorem integral_cutoffMeasure_mul_tsum_of_factor {𝕜 : Type*} [RCLike 𝕜]
+    (ω : IdeleGroup (𝓞 K) K →* 𝕜) (hω : ∀ ξ : Kˣ, ω (IdeleGroup.unitEmbedding (𝓞 K) K ξ) = 1)
+    {μ : Measure (IdeleGroup (𝓞 K) K)} [μ.IsHaarMeasure] {ν : Measure (InfiniteAdeleRing K)ˣ}
+    [SFinite ν] {ρ : Measure 𝔸ᶠ[K]ˣ} [SFinite ρ]
+    (j : IdeleGroup (𝓞 K) K ≃* IdeleGroup (𝓞 K) K)
+    (hj : ∀ x, j x ∈ IdeleGroup.principalSubgroup (𝓞 K) K ↔
+      x ∈ IdeleGroup.principalSubgroup (𝓞 K) K)
+    (hρ : MeasurePreserving
+      (fun a ↦ ContinuousMulEquiv.prodUnits (InfiniteAdeleRing K) 𝔸ᶠ[K] (j a)) μ (ν.prod ρ))
+    {Y₁ Y₂ : Type*} [MeasurableSpace Y₁] [MeasurableSpace Y₂] {m₁ : Measure Y₁}
+    {m₂ : Measure Y₂} [SFinite m₁] [SFinite m₂] {F : Y₁ → Y₂ → IdeleGroup (𝓞 K) K → 𝕜}
+    {Z : Y₁ × Y₂ × (InfiniteAdeleRing K)ˣ → 𝕜} {ζ : 𝔸ᶠ[K]ˣ → 𝕜} {k : IdeleGroup (𝓞 K) K}
+    (hF : ∀ y₁ y₂ x, F y₁ y₂ (x * k) =
+      Z (y₁, y₂, (ContinuousMulEquiv.prodUnits (InfiniteAdeleRing K) 𝔸ᶠ[K] x).1) *
+        ζ (ContinuousMulEquiv.prodUnits (InfiniteAdeleRing K) 𝔸ᶠ[K] x).2)
+    (hZ : Integrable (fun q : Y₁ × Y₂ × (InfiniteAdeleRing K)ˣ ↦
+      Z q * ω (IdeleGroup.ofInfiniteIdele (𝓞 K) K q.2.2)) (m₁.prod (m₂.prod ν)))
+    (hζ : Integrable (fun a ↦ ζ a * ω (IdeleGroup.ofFiniteIdele (𝓞 K) K a)) ρ)
+    (u : IdeleGroup (𝓞 K) K) :
+    Integrable (fun p : (IdeleGroup (𝓞 K) K × Y₁) × Y₂ ↦ ω (j p.1.1 * u) *
+        ∑' ξ : Kˣ, F p.1.2 p.2 (IdeleGroup.unitEmbedding (𝓞 K) K ξ * (j p.1.1 * u)))
+        ((((IdeleGroup.principalSubgroup (𝓞 K) K).cutoffMeasure μ).prod m₁).prod m₂) ∧
+      ∫ p : (IdeleGroup (𝓞 K) K × Y₁) × Y₂, ω (j p.1.1 * u) *
+          ∑' ξ : Kˣ, F p.1.2 p.2 (IdeleGroup.unitEmbedding (𝓞 K) K ξ * (j p.1.1 * u))
+          ∂(((IdeleGroup.principalSubgroup (𝓞 K) K).cutoffMeasure μ).prod m₁).prod m₂ =
+        ω k * (∫ q, Z q * ω (IdeleGroup.ofInfiniteIdele (𝓞 K) K q.2.2) ∂m₁.prod (m₂.prod ν)) *
+          ∫ a, ζ a * ω (IdeleGroup.ofFiniteIdele (𝓞 K) K a) ∂ρ := by
+  let P := ContinuousMulEquiv.prodUnits (InfiniteAdeleRing K) 𝔸ᶠ[K]
+  -- `ω` at an idele is the product of its values at the infinite and the finite part.
+  have h_split (x : IdeleGroup (𝓞 K) K) : ω x = ω (IdeleGroup.ofInfiniteIdele (𝓞 K) K (P x).1) *
+      ω (IdeleGroup.ofFiniteIdele (𝓞 K) K (P x).2) := by
+    obtain ⟨p, rfl⟩ := P.symm.surjective x
+    rw [P.apply_symm_apply, ← map_mul]
+    exact congrArg ω (IdeleGroup.prodUnits_symm_eq_ofInfiniteIdele_mul_ofFiniteIdele p)
+  -- One term of the sum, at `x k`, is a function of `x_∞` times a function of `x_f`.
+  have h_term (y₁ : Y₁) (y₂ : Y₂) (a : IdeleGroup (𝓞 K) K) (ξ : Kˣ) :
+      ω (j a * u) * F y₁ y₂ (IdeleGroup.unitEmbedding (𝓞 K) K ξ * (j a * u)) =
+        ω k * (Z (y₁, y₂, (P (IdeleGroup.unitEmbedding (𝓞 K) K ξ * j a * (u * k⁻¹))).1) *
+            ω (IdeleGroup.ofInfiniteIdele (𝓞 K) K
+              (P (IdeleGroup.unitEmbedding (𝓞 K) K ξ * j a * (u * k⁻¹))).1)) *
+          (ζ (P (IdeleGroup.unitEmbedding (𝓞 K) K ξ * j a * (u * k⁻¹))).2 *
+            ω (IdeleGroup.ofFiniteIdele (𝓞 K) K
+              (P (IdeleGroup.unitEmbedding (𝓞 K) K ξ * j a * (u * k⁻¹))).2)) := by
+    set x := IdeleGroup.unitEmbedding (𝓞 K) K ξ * j a * (u * k⁻¹) with hx
+    have hxk : IdeleGroup.unitEmbedding (𝓞 K) K ξ * (j a * u) = x * k := by
+      simp [hx, mul_assoc]
+    have h_ω : ω (j a * u) = ω x * ω k := by
+      rw [← map_mul ω x k, ← hxk, map_mul ω (IdeleGroup.unitEmbedding (𝓞 K) K ξ), hω, one_mul]
+    rw [hxk, hF, h_ω, h_split x]
+    ring
+  obtain ⟨h_int, h_eq⟩ :=
+    integral_cutoffMeasure_tsum_unitEmbedding_mul j hj hρ (hZ.const_mul (ω k)) hζ (u * k⁻¹)
+  have h_sum : (fun p : (IdeleGroup (𝓞 K) K × Y₁) × Y₂ ↦ ω (j p.1.1 * u) *
+      ∑' ξ : Kˣ, F p.1.2 p.2 (IdeleGroup.unitEmbedding (𝓞 K) K ξ * (j p.1.1 * u))) = _ :=
+    funext fun p ↦ tsum_mul_left.symm.trans (tsum_congr (h_term p.1.2 p.2 p.1.1))
+  rw [h_sum, h_eq, integral_const_mul]
+  exact ⟨h_int, rfl⟩
 
 /-- **Unfolding over the idele classes in the variable `(τ • a)⁻¹`.** Let `τ` be an automorphism
 of `K` over a subfield `F`, let `μ` be a Haar measure on the ideles of `K`, and let `ν`, `ρ` be
