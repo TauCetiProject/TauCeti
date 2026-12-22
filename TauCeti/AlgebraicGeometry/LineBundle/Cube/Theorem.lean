@@ -160,7 +160,7 @@ private theorem subsingleton_cohomology_one_pullback_comap [IsProper f] [Geometr
 
 include hsX hx₀ in
 /-- The rational point `(x₀, b₀)` gives a point of the union of the two faces on every fibre. -/
-private theorem exists_mem_support_comap_ker_inf_ker [QuasiCompact sX] {L : Type u} [Field L]
+private theorem exists_mem_support_comap_ker_inf_ker {L : Type u} [Field L]
     {l : Spec (.of L) ⟶ Spec (.of K)} {Q Z : Scheme.{u}} {q : Q ⟶ P} {g : Z ⟶ Q}
     {z : Z ⟶ Spec (.of L)} (HZ : IsPullback (g ≫ q) z (pX ≫ f) l) :
     ∃ y, g y ∈ ((sX.ker ⊓ sB.ker).comap q).support := by
