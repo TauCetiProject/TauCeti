@@ -25,10 +25,10 @@ product of the residue fields `∏_{v ∈ S} k_v`
 
 The subring `∏_{v ∈ S} 𝒪_v` is a valuation pair in `∏_{v ∈ S} K_v`.
 
-An element of `∏_{v ∈ S} 𝒪_v` is invertible as soon as its reduction is, since each `𝒪_v` is
-local. For a finite set `S` the reduction is locally constant, the maximal ideals of the `𝒪_v`
-being open, and a unit of `∏_{v ∈ S} 𝒪_v`, extended by `1` off `S`, is an everywhere-integral
-finite idele.
+The reduction is surjective, and an element of `∏_{v ∈ S} 𝒪_v` is invertible as soon as its
+reduction is, since each `𝒪_v` is local. For a finite set `S` the reduction is locally constant,
+the maximal ideals of the `𝒪_v` being open, and a unit of `∏_{v ∈ S} 𝒪_v`, extended by `1` off
+`S`, is an everywhere-integral finite idele.
 
 ## Main definitions
 
@@ -44,6 +44,7 @@ finite idele.
   pair in `∏_{v ∈ S} K_v`.
 * `IsDedekindDomain.FiniteAdeleRing.isUnit_of_isUnit_piIntegersResidue`: an element whose
   reduction is invertible is invertible.
+* `IsDedekindDomain.FiniteAdeleRing.piIntegersResidue_surjective`: the reduction is surjective.
 * `IsDedekindDomain.FiniteAdeleRing.isLocallyConstant_piIntegersResidue`: for finite `S` the
   reduction is locally constant.
 * `IsDedekindDomain.FiniteAdeleRing.extendByOneUnits_map_mem_integralUnits`: a unit of
@@ -124,6 +125,14 @@ theorem isUnit_of_isUnit_piIntegersResidue {x : piIntegers K S}
 
 instance : IsLocalHom (piIntegersResidue K S) :=
   ⟨fun _ ↦ isUnit_of_isUnit_piIntegersResidue⟩
+
+/-- The reduction `∏_{v ∈ S} 𝒪_v → ∏_{v ∈ S} k_v` is surjective. -/
+theorem piIntegersResidue_surjective : Function.Surjective (piIntegersResidue K S) := by
+  intro y
+  choose x hx using fun v : S ↦ IsLocalRing.residue_surjective (y v)
+  refine ⟨⟨fun v ↦ x v, mem_piIntegers.2 fun v ↦ (x v).property⟩, funext fun v ↦ ?_⟩
+  rw [piIntegersResidue_apply, ← hx v]
+  exact congrArg _ (Subtype.ext (coe_piIntegersEval_apply _ _))
 
 /-- For a finite set `S` of places, the reduction `∏_{v ∈ S} 𝒪_v → ∏_{v ∈ S} k_v` is locally
 constant. -/
