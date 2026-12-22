@@ -5,13 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Basis.Defs
-public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Algebra.Module.LinearMap.Equivariant
+public import TauCeti.Data.Setoid.Finite
 public import TauCeti.RepresentationTheory.FunLeft
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.Data.Setoid.Basic
-import TauCeti.Data.Setoid.Finite
 import TauCeti.GroupTheory.Perm.Basic
 
 /-!
@@ -31,8 +29,9 @@ of output and input tuples. Thus one coefficient per orbit specifies the layer.
 
 The orbit of a pair `(a, b)` of an input and an output tuple is recorded by its *equality
 pattern* `Setoid.ker (Fin.append a b)`, the set partition of `Fin (k + l)` into the positions
-carrying the same label: two pairs lie in one orbit exactly when their patterns agree
-(`LinearMap.mem_equivariantMaps_iff_forall_ker_append_eq`), and the patterns that occur are the
+carrying the same label. Two pairs lie in one orbit exactly when their patterns agree, so a
+layer is equivariant exactly when its matrix entries are constant on each equality pattern
+(`LinearMap.mem_equivariantMaps_iff_forall_ker_append_eq`); the patterns that occur are the
 set partitions with at most `n` blocks. The *pattern map* `TauCeti.patternMap` of a set partition
 `γ` has matrix entry `1` at the pairs with pattern `γ` and `0` elsewhere. The pattern maps of the
 set partitions with at most `n` blocks form a basis of the equivariant layers,
@@ -138,7 +137,7 @@ variable {n k l : ℕ}
 private theorem ker_append_perm_comp (σ : Equiv.Perm (Fin n)) (a : Fin k → Fin n)
     (b : Fin l → Fin n) :
     Setoid.ker (Fin.append (σ ∘ a) (σ ∘ b)) = Setoid.ker (Fin.append a b) := by
-  rw [← Fin.comp_append, Setoid.ker_comp_of_injective σ.injective]
+  rw [← Fin.comp_append, σ.injective.setoidKer_comp]
 
 /-- An equality pattern of a tuple of labels in `Fin n` has at most `n` blocks. -/
 private theorem card_quotient_ker_le_of_fin {m : ℕ} (c : Fin m → Fin n) :
@@ -163,6 +162,7 @@ variable {K n k l}
 
 open scoped Classical in
 /-- The matrix entry of a pattern map is the indicator of the equality pattern. -/
+@[simp high]
 theorem toMatrix'_patternMap (γ : Setoid (Fin (k + l))) (b : Fin l → Fin n) (a : Fin k → Fin n) :
     LinearMap.toMatrix' (patternMap K n k l γ) b a =
       if Setoid.ker (Fin.append a b) = γ then 1 else 0 := by
@@ -177,6 +177,7 @@ theorem patternMap_apply (γ : Setoid (Fin (k + l))) (x : (Fin k → Fin n) → 
   simp [patternMap, Matrix.mulVec, dotProduct, Finset.sum_filter]
 
 /-- Every pattern map is equivariant. -/
+@[simp high]
 theorem patternMap_mem_equivariantMaps (γ : Setoid (Fin (k + l))) :
     patternMap K n k l γ ∈ equivariantMaps K n k l := by
   rw [LinearMap.mem_equivariantMaps_iff_forall_toMatrix'_apply_comp]

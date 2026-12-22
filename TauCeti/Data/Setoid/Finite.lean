@@ -19,8 +19,8 @@ lattice `Setoid α` forces `α` to be finite. The converse uses the relations `k
 `fun x => if x = b then c else x`, which identify a fixed `b` with `c` and nothing else; they are
 pairwise distinct as `c` varies, and each has `Nat.card α - 1` classes when `c ≠ b`.
 
-On a finite type, the kernels of the functions into a finite type `β` are exactly the
-equivalence relations with at most `Nat.card β` classes.
+The kernels of the functions into a finite type `β` are exactly the equivalence relations with
+finitely many classes, at most `Nat.card β` of them.
 
 ## Main declarations
 
@@ -31,8 +31,9 @@ equivalence relations with at most `Nat.card β` classes.
   classes.
 * `Setoid.card_quotient_ker_le`: a function into a finite type has at most as many fibres as its
   codomain has elements.
-* `Setoid.exists_ker_eq_iff_card_quotient_le`: an equivalence relation on a finite type is the
-  kernel of a function into a finite type `β` exactly when it has at most `Nat.card β` classes.
+* `Setoid.exists_ker_eq_iff_card_quotient_le`: an equivalence relation with finitely many classes
+  is the kernel of a function into a finite type `β` exactly when it has at most `Nat.card β`
+  classes.
 * `Setoid.finite_of_locallyFiniteOrder`: a locally finite `Setoid α` forces `α` to be finite.
 -/
 
@@ -86,9 +87,10 @@ theorem card_quotient_ker_le {β : Type*} [Finite β] (f : α → β) :
     Nat.card (Quotient (ker f)) ≤ Nat.card β :=
   Nat.card_le_card_of_injective _ (kerLift_injective f)
 
-/-- On a finite type, an equivalence relation is the kernel of a function into a finite type `β`
-exactly when it has at most `Nat.card β` classes. -/
-theorem exists_ker_eq_iff_card_quotient_le {β : Type*} [Finite α] [Finite β] (r : Setoid α) :
+/-- An equivalence relation with finitely many classes is the kernel of a function into a finite
+type `β` exactly when it has at most `Nat.card β` classes. -/
+theorem exists_ker_eq_iff_card_quotient_le {β : Type*} [Finite β] (r : Setoid α)
+    [Finite (Quotient r)] :
     (∃ f : α → β, ker f = r) ↔ Nat.card (Quotient r) ≤ Nat.card β := by
   refine ⟨fun ⟨f, hf⟩ => hf ▸ card_quotient_ker_le f, fun h => ?_⟩
   have := Fintype.ofFinite (Quotient r)
