@@ -18,7 +18,7 @@ A monoid `G` acting on a space `X` by continuous maps `g • ·` is the same as 
 
 If a finite monoid acts on `X` and any two points with the same image under a map `π : X ⟶ Y` lie
 in one orbit, then the fibres of `π` are finite
-(`TopCat.finite_preimage_singleton_of_transitive`).
+(`TauCeti.finite_preimage_singleton_of_transitive`).
 -/
 
 public section
@@ -54,6 +54,10 @@ lemma actionFunctor_map_apply (g : G) (x : X) :
     (X.actionFunctor G).map (X := SingleObj.star G) (Y := SingleObj.star G) g x = g • x :=
   (rfl)
 
+end TopCat
+
+namespace TauCeti
+
 /-- If a finite monoid `Γ` acts on a space `X` by `T`, and any two points of `X` with the same image
 under `π : X ⟶ Y` lie in one orbit, then the fibres of `π` are finite. -/
 theorem finite_preimage_singleton_of_transitive {Γ : Type*} [Monoid Γ] [Finite Γ]
@@ -64,4 +68,4 @@ theorem finite_preimage_singleton_of_transitive {Γ : Type*} [Monoid Γ] [Finite
   · exact (Set.finite_range fun g : Γ ↦ T.map g x).subset fun x' hx' ↦
       htrans x x' (hx.trans hx'.symm)
 
-end TopCat
+end TauCeti

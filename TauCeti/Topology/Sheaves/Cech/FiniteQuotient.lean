@@ -265,7 +265,7 @@ def cechCohomologyIsoLimitPullbackAction (hcl : IsClosedMap π) :
   (cechCohomology Y A n).mapIso
       (isoLimitPushforwardActionPullbackAction T π hπ F hcl hsurj htrans) ≪≫
     cechCohomologyLimitPushforwardActionIso (pullbackAction T π hπ F) π hπ n hcl
-      (TopCat.finite_preimage_singleton_of_transitive T π htrans)
+      (TauCeti.finite_preimage_singleton_of_transitive T π htrans)
       ((TopCat.Sheaf.pullback A π).obj F).property hΓ
 
 /-- The isomorphism `Hⁿ(Y; F) ≅ Hⁿ(X; π^* F)^Γ`, followed by the inclusion of the invariants, is
@@ -298,7 +298,7 @@ def compactSupportCechCohomologyIsoLimitPullbackAction (hπp : IsProperMap π) :
   (compactSupportCechCohomology Y A n).mapIso
       (isoLimitPushforwardActionPullbackAction T π hπ F hπp.isClosedMap hsurj htrans) ≪≫
     compactSupportCechCohomologyLimitPushforwardActionIso (pullbackAction T π hπ F) π hπ n
-      (TopCat.finite_preimage_singleton_of_transitive T π htrans)
+      (TauCeti.finite_preimage_singleton_of_transitive T π htrans)
       ((TopCat.Sheaf.pullback A π).obj F).property hπp hΓ
 
 /-- The isomorphism `Hⁿ_c(Y; F) ≅ Hⁿ_c(X; π^* F)^Γ`, followed by the inclusion of the invariants,
