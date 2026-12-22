@@ -115,6 +115,9 @@ private noncomputable def dualToLimit :
     funext n
     simp [levelResidue]
 
+private theorem dualToLimit_apply (χ : PontryaginDual (Multiplicative D)) (n : ℕ) :
+    (dualToLimit p χ).toAdd.val n = (levelResidue p χ n).toAdd := rfl
+
 private theorem dualToLimit_continuous : Continuous (dualToLimit p) := by
   exact (continuous_pi fun n ↦ (levelDual p n).symm.continuous.comp
     ((continuous_apply n).comp (PontryaginDual.restrictPi (level p)).continuous)).subtype_mk _
@@ -125,8 +128,9 @@ private theorem dualToLimit_bijective : Bijective (dualToLimit p) := by
     apply PontryaginDual.restrictPi_injective (level p) (by rw [iSup_level]; exact dense_univ)
     funext n
     apply (levelDual p n).symm.injective
-    exact ofAdd.injective.eq_iff.mpr
-      (congrArg (fun x : Multiplicative (PadicInt.inverseLimit p) ↦ x.toAdd.val n) h)
+    have hn := congrArg (fun x : Multiplicative (PadicInt.inverseLimit p) ↦ x.toAdd.val n) h
+    rw [dualToLimit_apply, dualToLimit_apply] at hn
+    exact toAdd.injective hn
   · intro a
     let ψ := fun n ↦ levelDual p n (ofAdd (a.toAdd.val n))
     have hr : ψ ∈ Set.range (PontryaginDual.restrictPi (level p)) := by
@@ -153,9 +157,7 @@ private theorem dualToLimit_bijective : Bijective (dualToLimit p) := by
     apply Subtype.ext
     funext n
     have hn := congrFun hχ n
-    -- Unfolding the inverse-limit subtype exposes its coordinate map.
-    change (levelResidue p χ n).toAdd = a.toAdd.val n
-    rw [levelResidue, hn]
+    rw [dualToLimit_apply, levelResidue, hn]
     exact congrArg toAdd ((levelDual p n).symm_apply_apply _)
 
 /-- The Pontryagin dual of the discrete Prüfer p-group is the additive group of p-adic integers,
@@ -173,12 +175,10 @@ private theorem padicQuotientDualEquiv_toZModPow (χ : PontryaginDual (Multiplic
     PadicInt.toZModPow n (padicQuotientDualEquiv p χ).toAdd =
       (levelResidue p χ n).toAdd := by
   simp only [padicQuotientDualEquiv, ContinuousMulEquiv.trans_apply,
-    ContinuousMulEquiv.coe_ofBijectiveOfCompact, dualToLimit,
-    MonoidHom.coe_mk, OneHom.coe_mk, PadicInt.inverseLimitContinuousMulEquiv_symm_apply,
-    toAdd_ofAdd]
-  simpa only [RingHom.comp_apply, PadicInt.inverseLimit.proj_apply, dualToLimit,
-    MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd] using
-    DFunLike.congr_fun (PadicInt.toZModPow_fromInverseLimit p n) (dualToLimit p χ).toAdd
+    ContinuousMulEquiv.coe_ofBijectiveOfCompact]
+  rw [← ofAdd_toAdd (dualToLimit p χ), PadicInt.inverseLimitContinuousMulEquiv_symm_apply,
+    toAdd_ofAdd, ← RingHom.comp_apply, PadicInt.toZModPow_fromInverseLimit,
+    PadicInt.inverseLimit.proj_apply, dualToLimit_apply]
 
 /-- On the cyclic element represented by `b / p ^ n`, the character is the standard
 pairing with the residue of its p-adic coordinate. -/
