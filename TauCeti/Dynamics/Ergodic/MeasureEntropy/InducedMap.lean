@@ -199,64 +199,20 @@ private theorem mp (h : Setup μ T A) : MeasurePreserving (inducedMap T A) μ[|A
   have := h.prob
   measurePreserving_inducedMap_smul h.hT h.hA
 
-/-- Almost every point of `A` returns to `A` infinitely often, each time after a finite time. -/
-private theorem ae_forall_ne_top (h : Setup μ T A) :
-    ∀ᵐ x ∂μ[|A], ∀ j, positiveReturnTime T A ((inducedMap T A)^[j] x) ≠ ⊤ := by
-  have := h.prob
-  have h1 : ∀ᵐ x ∂μ[|A], positiveReturnTime T A x ≠ ⊤ := by
-    filter_upwards [ae_cond_mem h.hA, cond_absolutelyContinuous.ae_le
-      (h.hT.conservative.ae_mem_imp_positiveReturnTime_ne_top h.hA.nullMeasurableSet)]
-      with x hx hx' using hx' hx
-  exact ae_all_iff.2 fun j ↦ (h.mp.iterate j).quasiMeasurePreserving.ae h1
-
-private theorem measurable_toNat (h : Setup μ T A) :
-    Measurable fun x ↦ (positiveReturnTime T A x).toNat :=
-  (measurable_from_top (f := ENat.toNat)).comp (measurable_positiveReturnTime h.hT.measurable h.hA)
-
 /-- The asymptotic mean return time: the conditional expectation of the return time given the
 sets invariant under the induced map. -/
 private noncomputable def meanReturn (μ : Measure X) (T : X → X) (A : Set X) (x : X) : ℝ≥0∞ :=
   ENNReal.ofReal (μ[|A][fun y ↦ ((positiveReturnTime T A y).toNat : ℝ) |
     MeasurableSpace.invariants (inducedMap T A)] x)
 
-/-- Kac's formula with an invariant density for the normalized restriction: for measurable
-`T`-invariant `f`, the integral of `f` times the return time against `(μ A)⁻¹ • μ.restrict A` is
-`(∫⁻ f ∂μ) / μ A`. -/
-private theorem lintegral_mul_toNat (h : Setup μ T A) {f : X → ℝ≥0∞} (hf : Measurable f)
-    (hfT : f ∘ T = f) :
-    ∫⁻ x, f x * ((positiveReturnTime T A x).toNat : ℝ≥0∞) ∂μ[|A] = (∫⁻ x, f x ∂μ) / μ A := by
-  have := h.prob
-  have h1 : ∫⁻ x, f x * ((positiveReturnTime T A x).toNat : ℝ≥0∞) ∂μ[|A] =
-      ∫⁻ x, f x * (positiveReturnTime T A x : ℝ≥0∞) ∂μ[|A] := by
-    refine lintegral_congr_ae ?_
-    filter_upwards [h.ae_forall_ne_top] with x hx
-    obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 (hx 0)
-    simp only [iterate_zero, id_eq] at hn
-    simp [← hn]
-  rw [h1, ProbabilityTheory.cond, lintegral_smul_measure,
-    lintegral_mul_positiveReturnTime_of_invariant h.hT h.hA h.hsat' hf hfT, smul_eq_mul,
-    ENNReal.div_eq_inv_mul]
-
-/-- **Kac's formula** for the normalized restriction: the mean return time is `1 / μ A`. -/
-private theorem lintegral_toNat (h : Setup μ T A) :
-    ∫⁻ x, ((positiveReturnTime T A x).toNat : ℝ≥0∞) ∂μ[|A] = 1 / μ A := by
-  have := h.prob
-  simpa only [one_mul, lintegral_const, measure_univ] using
-    h.lintegral_mul_toNat (f := fun _ ↦ 1) measurable_const rfl
-
-private theorem integrable_toNat (h : Setup μ T A) :
-    Integrable (fun x ↦ ((positiveReturnTime T A x).toNat : ℝ)) μ[|A] := by
-  refine ⟨(measurable_from_top.comp h.measurable_toNat).aestronglyMeasurable, ?_⟩
-  rw [hasFiniteIntegral_iff_eNorm]
-  simp only [Real.eNorm_natCast, h.lintegral_toNat]
-  exact ENNReal.div_lt_top ENNReal.one_ne_top h.hμA
-
 /-- The `n`-th return time divided by `n` converges to the asymptotic mean return time. -/
 private theorem ae_tendsto_returnSum_div (h : Setup μ T A) :
     ∀ᵐ x ∂μ[|A], Tendsto (fun n ↦ (returnSum T A n x : ℝ≥0∞) / n) atTop
       (𝓝 (meanReturn μ T A x)) := by
   have := h.prob_cond
-  filter_upwards [h.mp.ae_tendsto_birkhoffAverage_condExp h.integrable_toNat] with x hx
+  have := h.prob
+  filter_upwards [h.mp.ae_tendsto_birkhoffAverage_condExp
+    (integrable_cond_toNat_positiveReturnTime h.hT h.hA)] with x hx
   refine ((ENNReal.continuous_ofReal.tendsto _).comp hx).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with n hn
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
@@ -272,10 +228,12 @@ private theorem lintegral_mul_meanReturn (h : Setup μ T A) {f : X → ℝ≥0�
     (hfU : f ∘ inducedMap T A = f) :
     ∫⁻ x, f x * meanReturn μ T A x ∂μ[|A] =
       ∫⁻ x, f x * ((positiveReturnTime T A x).toNat : ℝ≥0∞) ∂μ[|A] := by
+  have := h.prob
   have := h.prob_cond
   refine (MeasureTheory.lintegral_mul_ofReal_condExp (MeasurableSpace.invariants_le _)
     (MeasurableSpace.measurable_invariants_dom.2 ⟨hf, fun s _ ↦ by rw [hfU]⟩)
-    (.of_forall fun _ ↦ Nat.cast_nonneg _) h.integrable_toNat).trans ?_
+    (.of_forall fun _ ↦ Nat.cast_nonneg _)
+    (integrable_cond_toNat_positiveReturnTime h.hT h.hA)).trans ?_
   simp only [ENNReal.ofReal_natCast]
 
 /-! ### Information along the returns -/
@@ -291,7 +249,8 @@ private theorem ae_tendsto_atomInformation_returnSum (h : Setup μ T A) (hP : Me
   have := h.prob
   filter_upwards
     [cond_absolutelyContinuous.ae_le (ae_tendsto_atomInformation_div_informationRate h.hT hP),
-    h.ae_tendsto_returnSum_div, h.ae_forall_ne_top] with x hx hR hfin
+    h.ae_tendsto_returnSum_div,
+    ae_forall_positiveReturnTime_iterate_inducedMap_ne_top h.hT h.hA] with x hx hR hfin
   have hge := le_returnSum hfin
   refine (ENNReal.Tendsto.mul (hx.comp (tendsto_atTop_mono hge tendsto_id))
     (.inr ENNReal.ofReal_ne_top) hR (.inr ENNReal.ofReal_ne_top)).congr' ?_
@@ -316,7 +275,7 @@ private theorem lintegral_informationRate_mul (h : Setup μ T A) (hP : Measurabl
     congrFun (iterate_invariant informationRate_comp k) x
   rw [h.lintegral_mul_meanReturn hg
       (funext fun x ↦ by simp only [comp_apply, inducedMap_def, hiter]),
-    h.lintegral_mul_toNat hg hgT,
+    lintegral_cond_mul_toNat_positiveReturnTime_of_invariant h.hT h.hA h.hsat' hg hgT,
     ← ofReal_integral_eq_lintegral_ofReal integrable_informationRate informationRate_nonneg,
     integral_informationRate h.hT hP,
     ENNReal.ofReal_toReal (partitionEntropyRate_ne_top_of_finite P)]
@@ -338,7 +297,8 @@ private theorem partitionEntropyRate_inducedMap_le (h : Setup μ T A) {α : X �
           meanReturn μ T A x ∂μ[|A] := by
         refine lintegral_mono_ae ?_
         filter_upwards [ae_tendsto_atomInformation_div_informationRate h.mp hα,
-          h.ae_tendsto_atomInformation_returnSum hP, ae_cond_mem h.hA, h.ae_forall_ne_top]
+          h.ae_tendsto_atomInformation_returnSum hP, ae_cond_mem h.hA,
+          ae_forall_positiveReturnTime_iterate_inducedMap_ne_top h.hT h.hA]
           with x h₁ h₂ hx hfin
         refine le_of_tendsto_of_tendsto h₁ h₂ ?_
         filter_upwards [eventually_gt_atTop 0] with n hn
@@ -367,7 +327,7 @@ private theorem measurable_excursionLabel (h : Setup μ T A) {ξ : X → ι} (h�
       (⟨p.1, iteratedPartitionLabel T ξ p.1 p.2⟩ : Σ n, Fin n → ι) :=
     measurable_from_prod_countable_right fun n ↦ (measurable_sigmaMk n).comp
       (measurable_iteratedPartitionLabel h.hT.measurable hξ n)
-  exact hl.comp (h.measurable_toNat.prodMk measurable_id)
+  exact hl.comp ((measurable_toNat_positiveReturnTime h.hT.measurable h.hA).prodMk measurable_id)
 
 /-- The excursion label has finite entropy, because the return time has finite mean. -/
 private theorem countablePartitionEntropy_excursionLabel_ne_top (h : Setup μ T A) {ξ : X → ι}
@@ -380,7 +340,8 @@ private theorem countablePartitionEntropy_excursionLabel_ne_top (h : Setup μ T 
   · rw [Fintype.card_fun, Fintype.card_fin]
     exact (Nat.pow_le_pow_left (Nat.le_succ _) n).trans
       (Nat.pow_le_pow_right (Nat.succ_pos _) (Nat.le_succ n))
-  · simp only [excursionLabel, h.lintegral_toNat]
+  · simp only [excursionLabel, lintegral_cond_toNat_positiveReturnTime h.hT h.hA h.hsat',
+      measure_univ]
     exact ENNReal.div_ne_top ENNReal.one_ne_top h.hμA
 
 /-- The entropy rate of a finite label under `T`, divided by the measure of `A`, is at most the

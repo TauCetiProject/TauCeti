@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Dynamics.Ergodic.InducedMap
 import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.Data.ENat.ENNReal
@@ -56,6 +57,10 @@ the level decomposition
   `∫⁻ x in A, f x * positiveReturnTime T A x ∂μ = ∫⁻ x, f x ∂μ` for `f ∘ T = f`.
 * `TauCeti.lintegral_positiveReturnTime_eq_measure_univ`,
   `TauCeti.lintegral_positiveReturnTime_eq_one`, `TauCeti.kac_return_time_integral`.
+* `TauCeti.lintegral_cond_mul_toNat_positiveReturnTime_of_invariant`,
+  `TauCeti.lintegral_cond_toNat_positiveReturnTime`,
+  `TauCeti.integrable_cond_toNat_positiveReturnTime`: the same for the natural-number return time
+  and the normalized restriction `μ[|A]`, without ergodicity.
 
 ## References
 
@@ -67,7 +72,7 @@ the level decomposition
 
 public section
 
-open MeasureTheory Set Filter Topology
+open MeasureTheory ProbabilityTheory Set Filter Topology
 open scoped ENNReal
 
 namespace Ergodic
@@ -290,5 +295,72 @@ theorem lintegral_mul_positiveReturnTime_of_invariant [IsFiniteMeasure μ]
   refine tsum_congr fun k ↦ ?_
   rw [withDensity_apply _ (hE k)]
   simp only [hiter]
+
+/-! ### Return times as natural numbers, for the normalized restriction -/
+
+/-- The return time to a measurable set, as a natural number (`0` where it is infinite), is
+measurable. -/
+theorem measurable_toNat_positiveReturnTime (hT : Measurable T) (hA : MeasurableSet A) :
+    Measurable fun x ↦ (positiveReturnTime T A x).toNat :=
+  (measurable_from_top (f := ENat.toNat)).comp (measurable_positiveReturnTime hT hA)
+
+/-- For a measure-preserving map of a finite measure space, almost every point of `A` returns to
+`A` infinitely often, each time after a finite time. -/
+theorem ae_forall_positiveReturnTime_iterate_inducedMap_ne_top [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A) :
+    ∀ᵐ x ∂μ[|A], ∀ j, positiveReturnTime T A ((inducedMap T A)^[j] x) ≠ ⊤ := by
+  have h : ∀ᵐ x ∂μ[|A], positiveReturnTime T A x ≠ ⊤ := by
+    filter_upwards [ae_cond_mem hA, cond_absolutelyContinuous.ae_le
+      (hT.conservative.ae_mem_imp_positiveReturnTime_ne_top hA.nullMeasurableSet)]
+      with x hx hx' using hx' hx
+  have hU : MeasurePreserving (inducedMap T A) μ[|A] μ[|A] :=
+    measurePreserving_inducedMap_smul hT hA
+  exact ae_all_iff.2 fun j ↦ (hU.iterate j).quasiMeasurePreserving.ae h
+
+/-- **Kac's formula with an invariant density, for the normalized restriction.** For a
+measure-preserving map `T` of a finite measure space, a measurable set `A` whose forward saturation
+has full measure and a measurable `T`-invariant `f`, the integral of `f` times the return time
+against `μ[|A]` is `(∫⁻ x, f x ∂μ) / μ A`. -/
+theorem lintegral_cond_mul_toNat_positiveReturnTime_of_invariant [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A)
+    (hsat : μ (⋃ n, T^[n] ⁻¹' A) = μ univ) {f : X → ℝ≥0∞} (hf : Measurable f)
+    (hfT : f ∘ T = f) :
+    ∫⁻ x, f x * ((positiveReturnTime T A x).toNat : ℝ≥0∞) ∂μ[|A] = (∫⁻ x, f x ∂μ) / μ A := by
+  have h : ∫⁻ x, f x * ((positiveReturnTime T A x).toNat : ℝ≥0∞) ∂μ[|A] =
+      ∫⁻ x, f x * (positiveReturnTime T A x : ℝ≥0∞) ∂μ[|A] := by
+    refine lintegral_congr_ae ?_
+    filter_upwards [ae_forall_positiveReturnTime_iterate_inducedMap_ne_top hT hA] with x hx
+    obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.1 (hx 0)
+    simp only [Function.iterate_zero, id_eq] at hn
+    simp [← hn]
+  rw [h, ProbabilityTheory.cond, lintegral_smul_measure,
+    lintegral_mul_positiveReturnTime_of_invariant hT hA hsat hf hfT, smul_eq_mul,
+    ENNReal.div_eq_inv_mul]
+
+/-- **Kac's formula for the normalized restriction.** For a measure-preserving map `T` of a finite
+measure space and a measurable set `A` whose forward saturation has full measure, the mean return
+time for `μ[|A]` is `μ univ / μ A`. -/
+theorem lintegral_cond_toNat_positiveReturnTime [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A)
+    (hsat : μ (⋃ n, T^[n] ⁻¹' A) = μ univ) :
+    ∫⁻ x, ((positiveReturnTime T A x).toNat : ℝ≥0∞) ∂μ[|A] = μ univ / μ A := by
+  simpa only [one_mul, lintegral_const] using
+    lintegral_cond_mul_toNat_positiveReturnTime_of_invariant hT hA hsat (f := fun _ ↦ 1)
+      measurable_const rfl
+
+/-- For a measure-preserving map of a finite measure space, the return time to a measurable set is
+integrable for the normalized restriction. -/
+theorem integrable_cond_toNat_positiveReturnTime [IsFiniteMeasure μ]
+    (hT : MeasurePreserving T μ μ) (hA : MeasurableSet A) :
+    Integrable (fun x ↦ ((positiveReturnTime T A x).toNat : ℝ)) μ[|A] := by
+  rcases eq_or_ne (μ A) 0 with h | h
+  · simp [cond_eq_zero_of_meas_eq_zero h]
+  have hm : Measurable fun x ↦ (positiveReturnTime T A x : ℝ≥0∞) :=
+    (measurable_of_countable _).comp (measurable_positiveReturnTime hT.measurable hA)
+  simp_rw [← ENat.toReal_toENNReal]
+  refine (integrable_toReal_of_lintegral_ne_top hm.aemeasurable ?_).smul_measure
+    (ENNReal.inv_ne_top.2 h)
+  rw [lintegral_positiveReturnTime_eq_measure_iUnion_preimage hT hA]
+  exact measure_ne_top _ _
 
 end TauCeti
