@@ -32,7 +32,7 @@ For each kind of instance the file proves a semantic characterization in terms o
 lemma per basic axiom), so that arguments inside models never unpack de Bruijn formulas by hand.
 Finally it proves the elementary relations between the systems: every model of `RCA₀` satisfies
 `Σ⁰₀` comprehension, `Σ⁰₀` induction and `setInd`, and every model of `ACA₀` satisfies full
-arithmetical induction and hence `RCA₀`.
+arithmetical induction, `Σ⁰₁` separation and `RCA₀`.
 
 ## References
 
@@ -561,6 +561,21 @@ theorem models_delta0kCA_of_models_arithCA (k : ℕ) (h : M ⊨ arithCA) : M ⊨
   models_delta0kCA_iff.mpr fun n s φ ψ hφ _ =>
     satisfies_deltaCAInstance_of_satisfies_caInstance ψ
       (models_arithCA_iff.mp h n s φ hφ.isSetQF)
+
+/-- The comprehension instance of a formula `φ₀` implies the separation instance of `φ₀` and
+any `φ₁`: the set defined by `φ₀` separates. -/
+theorem satisfies_sepInstance_of_satisfies_caInstance {n s : ℕ}
+    {φ₀ : BareFormula L2 (n + 1) s} (φ₁ : BareFormula L2 (n + 1) s) (h : M ⊨ caInstance φ₀) :
+    M ⊨ sepInstance φ₀ φ₁ :=
+  (M.satisfies_sepInstance φ₀ φ₁).mpr fun ρ σ hdisj => by
+    obtain ⟨X, hX⟩ := (M.satisfies_caInstance φ₀).mp h ρ σ
+    exact ⟨X, fun x => ⟨(hX x).mpr, fun h₁ h₀ => hdisj ⟨x, (hX x).mp h₀, h₁⟩⟩⟩
+
+/-- Arithmetical comprehension implies `Σ⁰₁` separation. -/
+theorem models_sigma01Sep_of_models_arithCA (h : M ⊨ arithCA) : M ⊨ sigma01Sep :=
+  models_sigma01Sep_iff.mpr fun n s φ₀ φ₁ h₀ _ =>
+    satisfies_sepInstance_of_satisfies_caInstance φ₁
+      (models_arithCA_iff.mp h n s φ₀ h₀.isSetQF)
 
 /-- Every model of `ACA₀` is a model of `RCA₀` [S, III.1]. -/
 theorem models_RCA0_of_models_ACA0 (hM : M ⊨ ACA0) : M ⊨ RCA0 := by

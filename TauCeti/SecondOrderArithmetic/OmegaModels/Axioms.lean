@@ -125,14 +125,11 @@ theorem stdModel_models_RCA0 : stdModel ⊨ RCA0 :=
 formulas. -/
 theorem stdModel_satisfies_sepInstance {n s : ℕ} (φ₀ φ₁ : BareFormula L2 (n + 1) s) :
     stdModel ⊨ sepInstance φ₀ φ₁ :=
-  (stdModel.satisfies_sepInstance φ₀ φ₁).mpr fun ρ σ hdisj => by
-    -- The set defined by `φ₀` separates.
-    obtain ⟨X, hX⟩ := (stdModel.satisfies_caInstance φ₀).mp (stdModel_satisfies_caInstance φ₀) ρ σ
-    exact ⟨X, fun x => ⟨(hX x).mpr, fun h₁ h₀ => hdisj ⟨x, (hX x).mp h₀, h₁⟩⟩⟩
+  satisfies_sepInstance_of_satisfies_caInstance φ₁ (stdModel_satisfies_caInstance φ₀)
 
 /-- The standard model `(ℕ, P(ℕ))` satisfies `Σ⁰₁` separation. -/
 theorem stdModel_models_sigma01Sep : stdModel ⊨ sigma01Sep :=
-  models_sigma01Sep_iff.mpr fun _ _ φ₀ φ₁ _ _ => stdModel_satisfies_sepInstance φ₀ φ₁
+  models_sigma01Sep_of_models_arithCA (models_ACA0_iff.mp stdModel_models_ACA0).2.2
 
 end Standard
 
