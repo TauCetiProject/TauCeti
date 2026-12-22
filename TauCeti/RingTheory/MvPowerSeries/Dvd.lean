@@ -101,7 +101,7 @@ theorem prime_C_iff {R : Type*} [CommRing R] {r : R} :
   ⟨fun h ↦ by simpa using X_dvd_iff.1 h 0 (by simp), fun h ↦ by simp [h]⟩
 
 /-- The power series `C r + X i` is a unit if and only if `r` is. -/
-@[simp] theorem isUnit_C_add_X_iff {R : Type*} [CommRing R] {r : R} {i : σ} :
+@[simp] theorem isUnit_C_add_X_iff {R : Type*} [Ring R] {r : R} {i : σ} :
     IsUnit (C r + X i : MvPowerSeries σ R) ↔ IsUnit r := by
   simp [isUnit_iff_constantCoeff]
 
