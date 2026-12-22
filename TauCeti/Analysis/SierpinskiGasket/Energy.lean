@@ -88,10 +88,7 @@ theorem energy_eq_sum_edges (m : ℕ) (f : Plane → ℝ) :
     SimpleGraph.dotProduct_mulVec_lapMatrix_self, ← map_edgeFinset_levelGraph, sum_map]
   congr 1
   refine sum_congr rfl fun e _ ↦ ?_
-  induction e using Sym2.ind with
-  | _ x y =>
-    simp only [Function.Embedding.sym2Map_apply, Sym2.map_mk, Function.Embedding.coe_subtype,
-      Sym2.lift_mk]
+  simp only [Function.Embedding.sym2Map_apply, Sym2.lift_map_apply, Function.Embedding.coe_subtype]
 
 /-- The level energy is nonnegative. -/
 theorem energy_nonneg (m : ℕ) (f : Plane → ℝ) : 0 ≤ energy m f :=
@@ -207,8 +204,7 @@ theorem sum_energy_zero_comp_cellMap_eq_iff (g : Plane → ℝ) :
   constructor
   · intro h i
     have hs : ∑ i, d i ^ 2 = 0 := by linarith
-    have hi := (sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg (d i)).1 hs i (mem_univ i)
-    simpa [hd, sub_eq_zero] using (pow_eq_zero_iff two_ne_zero).1 hi
+    simpa [hd, sub_eq_zero] using (sum_sq_eq_zero_iff univ d).1 hs i (mem_univ i)
   · intro h
     have hd₀ (i : Fin 3) : d i = 0 := sub_eq_zero.2 (h i)
     simp [hd₀]
