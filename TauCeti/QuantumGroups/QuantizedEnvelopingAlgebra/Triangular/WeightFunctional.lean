@@ -5,28 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Verma
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
 /-!
-# The highest-weight projection and functional of a weight
+# The highest-weight functional of a weight
 
 Let `U = U_q(D)` over a field, with `q ≠ 0`, let `f` be Lusztig's algebra with augmentation `ε`, and
-let `μ` be a weight. The triangular decomposition gives linear maps `U → f` and `p : U → K` with
+let `μ` be a weight. The triangular decomposition gives a linear functional `p : U → K` with
 
-`x(F) K_w z(E) ↦ q^⟨μ, w⟩ ε(z) x` and `p (x(F) K_w z(E)) = ε(x) q^⟨μ, w⟩ ε(z)`.
+`p (x(F) K_w z(E)) = ε(x) q^⟨μ, w⟩ ε(z)`.
 
-The first is `highestProj`, the second is its composite with `ε`. This file proves the rules of
-`highestProj` for right multiplication by `K_y` and `Eᵢ`, and the rules `p (Fᵢ u) = 0`,
-`p (K_y u) = q^⟨μ, y⟩ p u` and `p (u Eᵢ) = 0`.
+It is the composite of the projection `highestProj : U → f` with `ε`. This file proves the rules
+`p (Fᵢ u) = 0`, `p (K_y u) = q^⟨μ, y⟩ p u` and `p (u Eᵢ) = 0`.
 
 ## Main definitions
 
-* `TauCeti.QuantizedEnvelopingAlgebra.highestProj`: the projection `U → f`.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightFunctional`: the functional `p`.
 
 ## Main results
 
-* `highestProj_mul_k`, `highestProj_mul_e`: the rules for right multiplication.
 * `weightFunctional_f_mul`, `weightFunctional_k_mul`, `weightFunctional_mul_e`: the three rules.
 * `weightFunctional_laurentEval_mul`: the rule for a Laurent polynomial in `K_y`, for instance a
   toral binomial.
@@ -35,7 +33,6 @@ The first is `highestProj`, the second is its composite with `ε`. This file pro
 public section
 
 open LaurentPolynomial
-open scoped TensorProduct
 
 noncomputable section
 
@@ -47,88 +44,6 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 local notation "ε" => halfAugmentation (cartanBraiding D q) (cartanBraiding_symm D q)
 local notation "H" => Half (cartanBraiding D q) (cartanBraiding_symm D q)
 local notation "U" => QuantizedEnvelopingAlgebra D q
-
-/-! ### The projection onto the negative half -/
-
-section HighestProj
-
-variable {D} {lam : X}
-
-variable (D q) in
-/-- The character `K[Y] → K`, `e_y ↦ q^⟨λ, y⟩`. -/
-private def torusEval (hq : q ≠ 0) (lam : X) : AddMonoidAlgebra K Y →ₐ[K] K :=
-  AddMonoidAlgebra.lift K K Y
-    { toFun := fun y => q ^ D.pairing lam y.toAdd
-      map_one' := by simp
-      map_mul' := fun a b => by simp [zpow_add₀ hq] }
-
-variable (D q) in
-/-- The projection `U → f`, `x⁻ K_w z⁺ ↦ q^⟨λ, w⟩ ε(z) x`, read off the triangular decomposition. It
-is a left inverse of `x ↦ x⁻`. -/
-def highestProj (hq : q ≠ 0) (lam : X) : QuantizedEnvelopingAlgebra D q →ₗ[K] H :=
-  (TensorProduct.rid K H).toLinearMap ∘ₗ
-    LinearMap.lTensor H (LinearMap.mul' K K ∘ₗ
-      TensorProduct.map (torusEval D q hq lam).toLinearMap (halfAugmentation _ _).toLinearMap) ∘ₗ
-    (triangularEquiv hq).symm.toLinearMap
-
-variable (D q) in
-/-- The value of `highestProj` on a triangular monomial. -/
-theorem highestProj_mon (hq : q ≠ 0) (lam : X) (x : H) (w : Y) (z : H) :
-    highestProj D q hq lam (negativeHalf D q x * (k D q w * positiveHalf D q z)) =
-      (q ^ D.pairing lam w * halfAugmentation _ _ z) • x := by
-  have h : negativeHalf D q x * (k D q w * positiveHalf D q z) =
-      triangularEquiv hq (x ⊗ₜ (AddMonoidAlgebra.single w 1 ⊗ₜ z)) := by
-    simp [triangularEquiv_apply]
-  rw [h, highestProj]
-  simp only [LinearMap.coe_comp, Function.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.symm_apply_apply]
-  simp [torusEval]
-
-/-- `highestProj` is a left inverse of `x ↦ x⁻`. -/
-@[simp]
-theorem highestProj_negativeHalf (hq : q ≠ 0) (x : H) :
-    highestProj D q hq lam (negativeHalf D q x) = x := by
-  simpa using highestProj_mon D q hq lam x 0 1
-
-/-- `K_y` on the right acts under `highestProj` by `q^⟨λ, y⟩`. -/
-@[simp]
-theorem highestProj_mul_k (hq : q ≠ 0) (y : Y) (a : QuantizedEnvelopingAlgebra D q) :
-    highestProj D q hq lam (a * k D q y) = q ^ D.pairing lam y • highestProj D q hq lam a := by
-  induction a using triangular_induction hq with
-  | zero => simp
-  | add a b ha hb => rw [add_mul, map_add, ha, hb, map_add, smul_add]
-  | smul c a ha => rw [smul_mul_assoc, map_smul, ha, map_smul, smul_comm]
-  | mon x w z =>
-    have hz : positiveHalf D q z * k D q y = k D q y * positiveHalf D q
-        (halfScale _ _ (fun i => q ^ D.pairing (D.root i) (-y)) z) := by
-      rw [← k_mul_positiveHalf_mul_k_neg, neg_neg, ← mul_assoc, ← mul_assoc, k_mul_k,
-        add_neg_cancel, k_zero, one_mul]
-    have h : negativeHalf D q x * (k D q w * positiveHalf D q z) * k D q y =
-        negativeHalf D q x * (k D q (w + y) * positiveHalf D q
-          (halfScale _ _ (fun i => q ^ D.pairing (D.root i) (-y)) z)) := by
-      rw [mul_assoc, mul_assoc, hz, ← mul_assoc (k D q w), k_mul_k]
-    rw [h]
-    simp [highestProj_mon, halfAugmentation_halfScale, smul_smul, zpow_add₀ hq, mul_comm,
-      mul_assoc]
-
-/-- `highestProj` kills the left ideal generated by the `Eᵢ`. -/
-@[simp]
-theorem highestProj_mul_e (hq : q ≠ 0) (i : ι) (a : QuantizedEnvelopingAlgebra D q) :
-    highestProj D q hq lam (a * e D q i) = 0 := by
-  induction a using triangular_induction hq with
-  | zero => simp
-  | add a b ha hb => rw [add_mul, map_add, ha, hb, add_zero]
-  | smul c a ha => rw [smul_mul_assoc, map_smul, ha, smul_zero]
-  | mon x w z =>
-    have h : negativeHalf D q x * (k D q w * positiveHalf D q z) * e D q i =
-        negativeHalf D q x * (k D q w * positiveHalf D q (z * halfGenerator _ _ i)) := by
-      rw [map_mul, positiveHalf_generator, mul_assoc, mul_assoc]
-    rw [h, highestProj_mon]
-    simp
-
-end HighestProj
-
-/-! ### The functional -/
 
 /-- The functional on `U` with `x(F) K_w z(E) ↦ ε(x) q^⟨μ, w⟩ ε(z)`: the projection `highestProj`
 to Lusztig's algebra, followed by the augmentation. -/

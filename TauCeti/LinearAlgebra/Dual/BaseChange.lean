@@ -69,6 +69,8 @@ is faithful, as recorded by `IsBaseChange.toDual_ne_zero`.
   on `1 ⊗ₜ m`.
 * `TauCeti.Module.Dual.eq_zero_of_forall_baseChange_eq_zero`: base changes to a fraction ring of
   a set of functionals separating points separate points.
+* `Module.Dual.ker_baseChange`: over a flat coefficient algebra, the kernel of a base-changed
+  functional is the base change of its kernel.
 * `IsBaseChange.toDualBaseChange_tmul_tmul`: the value of Mathlib's comparison
   `IsBaseChange.toDualBaseChange` on two pure tensors, in simp normal form.
 
@@ -441,6 +443,21 @@ theorem tangentCharactersEquiv_tmul [Module.Flat ℤ R] (v w : Λ) (r : R)
   simp [tangentCharactersEquiv]
 
 end TauCeti
+
+namespace Module.Dual
+
+variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A] [AddCommGroup M] [Module R M]
+
+/-- Over a flat coefficient algebra, the kernel of the base change of a functional is the base
+change of its kernel. -/
+theorem ker_baseChange [Module.Flat R A] (f : Module.Dual R M) :
+    LinearMap.ker (f.baseChange A) = (LinearMap.ker f).baseChange A := by
+  have h : f.baseChange A =
+      (TensorProduct.AlgebraTensorModule.rid R A A).toLinearMap ∘ₗ LinearMap.baseChange A f :=
+    TensorProduct.AlgebraTensorModule.ext fun a m ↦ by simp
+  rw [h, LinearEquiv.ker_comp, LinearMap.ker_baseChange]
+
+end Module.Dual
 
 namespace IsBaseChange
 
