@@ -44,9 +44,9 @@ the charts this theorem provides.
   normal-form charts at `x` exactly when its derivative at `x` has a generalized inverse.
 * `ContMDiffOn.hasNormalFormAt_of_finiteDimensional_range`: a `C^n` map, `1 ≤ n`, whose
   derivative at `x` has finite rank has normal-form charts at `x`;
-  `ContMDiffOn.hasNormalFormAt_of_finiteDimensional_source` and
-  `ContMDiffOn.hasNormalFormAt_of_finiteDimensional_target` are the cases of a finite-dimensional
-  source or target.
+  `ContMDiffOn.hasNormalFormAt_of_finiteDimensional` is the case of a finite-dimensional source or
+  target, and `ContMDiffOn.hasNormalFormAt_of_finiteDimensional_source` is the case of a
+  finite-dimensional source without a completeness assumption.
 
 ## References
 
@@ -205,14 +205,6 @@ theorem ContMDiffOn.hasNormalFormAt_of_finiteDimensional_source [FiniteDimension
   have := FiniteDimensional.completeSpace 𝕜 E
   hf.hasNormalFormAt_of_finiteDimensional_range hs hx hn
 
-/-- A `C^n` map, `1 ≤ n`, on an open set `s ∋ x`, from a manifold modelled on a Banach space to a
-manifold modelled on a finite-dimensional space, over `ℝ` or `ℂ` and with boundaryless models, has
-normal-form charts at `x` [DR, Theorem 3.7]. -/
-theorem ContMDiffOn.hasNormalFormAt_of_finiteDimensional_target [CompleteSpace E]
-    [FiniteDimensional 𝕜 E'] (hf : ContMDiffOn I J n f s) (hs : IsOpen s) (hx : x ∈ s)
-    (hn : 1 ≤ n) : HasNormalFormAt I J n f x :=
-  hf.hasNormalFormAt_of_finiteDimensional_range hs hx hn
-
 /-- A `C^n` map, `1 ≤ n`, on an open set `s ∋ x`, between manifolds over `ℝ` or `ℂ` with
 boundaryless models, one of which is finite-dimensional and the model of `M` being a Banach space,
 has normal-form charts at `x` [DR, Theorem 3.5 with Lemma 2.2, Theorem 3.7]. -/
@@ -221,4 +213,4 @@ theorem ContMDiffOn.hasNormalFormAt_of_finiteDimensional [CompleteSpace E]
     (hs : IsOpen s) (hx : x ∈ s) (hn : 1 ≤ n) : HasNormalFormAt I J n f x := by
   obtain hE | hE' := hE
   · exact hf.hasNormalFormAt_of_finiteDimensional_source hs hx hn
-  · exact hf.hasNormalFormAt_of_finiteDimensional_target hs hx hn
+  · exact hf.hasNormalFormAt_of_finiteDimensional_range hs hx hn
