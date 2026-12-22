@@ -32,6 +32,8 @@ Euclidean norm `(n + 1) / 2`.
   `TauCeti.smul_tridiagonalToeplitz`, `TauCeti.tridiagonalToeplitz_one_zero`: sums, differences,
   scalar multiples and the identity stay tridiagonal Toeplitz, so `1 - c • T` is again of this
   form.
+* `TauCeti.tridiagonalToeplitz_map`: a map sending `0` to `0`, applied entrywise, gives the
+  tridiagonal Toeplitz matrix of the images of the coefficients.
 * `TauCeti.tridiagonalToeplitz_mulVec_of_zero_boundary`: the matrix acts on the interior values
   of a sequence with zero boundary values by the three-point stencil
   `a w_i + b w_{i-1} + b w_{i+1}`.
@@ -141,6 +143,15 @@ theorem tridiagonalToeplitz_zero_zero (n : ℕ) : tridiagonalToeplitz n (0 : R) 
   ext i j
   rw [tridiagonalToeplitz_apply, Matrix.zero_apply]
   split_ifs <;> rfl
+
+/-- A map sending `0` to `0`, applied entrywise, sends a tridiagonal Toeplitz matrix to the
+tridiagonal Toeplitz matrix of the images of its coefficients. -/
+@[simp]
+theorem tridiagonalToeplitz_map {S : Type*} [CommRing S] (n : ℕ) (a b : R) {f : R → S}
+    (hf : f 0 = 0) : (tridiagonalToeplitz n a b).map f = tridiagonalToeplitz n (f a) (f b) := by
+  ext i j
+  rw [Matrix.map_apply, tridiagonalToeplitz_apply, tridiagonalToeplitz_apply]
+  split_ifs <;> simp [hf]
 
 /-- A tridiagonal Toeplitz matrix is symmetric. -/
 theorem isSymm_tridiagonalToeplitz (n : ℕ) (a b : R) : (tridiagonalToeplitz n a b).IsSymm :=

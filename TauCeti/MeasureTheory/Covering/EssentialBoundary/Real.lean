@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Density.ApproximateContinuity
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 
@@ -23,10 +24,11 @@ null-measurable set `s`, the set is almost everywhere empty or almost everywhere
 
 ## Proof
 
-Let `F y = ∫_a^y 1_s`. At a point of density zero, `|F (x + h) - F x| ≤ |s ∩ [x - |h|, x + |h|]|`
-is `o(h)`, so `F' x = 0`; at a point of density one the same argument for the complement gives
-`F' x = 1`. So the derivative of `F` takes only the values `0` and `1` on `(a, b)`, and by the mean
-value theorem so does the slope `|s ∩ (a, b]| / (b - a)`.
+Let `F y = ∫_a^y 1_s`. At a point `x` of density zero, the indicator of `s \ {x}`, which has the
+same primitive, is approximately continuous with value `0` at `x`, so `F' x = 0` by
+`TauCeti.hasDerivAt_integral_of_approximatelyContinuousAt`; at a point of density one the same
+argument for the complement gives `F' x = 1`. So the derivative of `F` takes only the values `0`
+and `1` on `(a, b)`, and by the mean value theorem so does the slope `|s ∩ (a, b]| / (b - a)`.
 
 ## Main results
 
@@ -94,53 +96,25 @@ theorem essentialBoundary_Ioo_union_Ioo {a b c d : ℝ} (hab : a < b) (hbc : b <
         (h₂ x hcx)).trans (union_empty _).eventuallyEqSet), essentialBoundary_Ioo hcd]
       rcases hx with rfl | rfl | rfl | rfl <;> simp <;> linarith
 
-/-- `TauCeti.Real.hasDerivAt_integral_indicator_of_hasDensityAt_zero` for a measurable set. -/
-private theorem hasDerivAt_integral_indicator_of_hasDensityAt_zero_aux (hs : MeasurableSet s)
-    (a : ℝ)
-    (h : HasDensityAt volume s x 0) :
-    HasDerivAt (fun y => ∫ t in a..y, s.indicator (1 : ℝ → ℝ) t) 0 x := by
-  have hint := intervalIntegrable_indicator_one (μ := volume) hs.nullMeasurableSet
-  rw [hasDerivAt_iff_isLittleO_nhds_zero, isLittleO_iff]
-  intro c hc
-  -- The proportion of `s` in small closed balls around `x` is below `c / 2`.
-  have hev := (hasDensityAt_iff.1 h).eventually
-    (gt_mem_nhds (ENNReal.ofReal_pos.2 (half_pos hc)))
-  obtain ⟨δ, hδ, hδP⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hev)
-  filter_upwards [Metric.ball_mem_nhds (0 : ℝ) hδ] with h hh
-  rw [smul_zero, sub_zero, intervalIntegral.integral_interval_sub_left (hint a (x + h))
-    (hint a x)]
-  rcases eq_or_ne h 0 with rfl | h0
-  · simp
-  have hr : 0 < |h| := abs_pos.2 h0
-  have hlt := hδP (y := |h|) (by simpa using hh) hr
-  have hB : volume (closedBall x |h|) = ENNReal.ofReal (2 * |h|) := by
-    rw [Real.volume_closedBall]
-  -- So `|s ∩ B(x, |h|)| < c |h|`.
-  have hm : volume (s ∩ closedBall x |h|) ≤ ENNReal.ofReal (c * |h|) := by
-    rw [hB, ENNReal.div_lt_iff (Or.inl (ENNReal.ofReal_pos.2 (by positivity)).ne')
-      (Or.inl ENNReal.ofReal_ne_top), ← ENNReal.ofReal_mul (by positivity)] at hlt
-    exact hlt.le.trans_eq (by ring_nf)
-  have hsub : Ι x (x + h) ⊆ closedBall x |h| := by
-    refine (uIoc_subset_uIcc.trans (uIcc_subset_Icc ?_ ?_)).trans Real.closedBall_eq_Icc.ge
-    · constructor <;> linarith [abs_nonneg h]
-    · constructor <;> linarith [neg_abs_le h, le_abs_self h]
-  simp only [intervalIntegral.norm_integral_eq_norm_integral_uIoc, integral_indicator_one hs,
-    measureReal_restrict_apply hs, Real.norm_of_nonneg measureReal_nonneg]
-  calc volume.real (s ∩ Ι x (x + h)) ≤ volume.real (s ∩ closedBall x |h|) :=
-        measureReal_mono (inter_subset_inter_right _ hsub)
-          (measure_ne_top_of_subset inter_subset_right
-            (by simp [Real.volume_closedBall, ENNReal.mul_eq_top]))
-    _ ≤ c * |h| := ENNReal.toReal_le_of_le_ofReal (by positivity) hm
-
 /-- **The primitive of `1_s` at a point of density zero.** If a null-measurable set `s` has
 density zero at `x`, then `y ↦ ∫_a^y 1_s` has derivative `0` at `x`. -/
 theorem hasDerivAt_integral_indicator_of_hasDensityAt_zero (hs : NullMeasurableSet s) (a : ℝ)
     (h : HasDensityAt volume s x 0) :
     HasDerivAt (fun y => ∫ t in a..y, s.indicator (1 : ℝ → ℝ) t) 0 x := by
-  obtain ⟨t, -, ht, hts⟩ := hs.exists_measurable_superset_ae_eq
-  simp_rw [intervalIntegral.integral_congr_ae_restrict
-    (ae_restrict_of_ae (indicator_ae_eq_of_ae_eq_set (f := (1 : ℝ → ℝ)) hts.symm))]
-  exact hasDerivAt_integral_indicator_of_hasDensityAt_zero_aux ht a (h.congr_ae hts.symm)
+  -- Removing `x` from `s` changes neither the density nor the primitive, and makes the indicator
+  -- vanish at `x`, where it is then approximately continuous.
+  have hae : s \ {x} =ᵐ[volume] s := sdiff_null_ae_eq_self (measure_singleton x)
+  have hs' : NullMeasurableSet (s \ {x}) := hs.diff (measurableSet_singleton x).nullMeasurableSet
+  have hx : x ∉ s \ {x} := fun hx => hx.2 rfl
+  have hd := hasDerivAt_integral_of_approximatelyContinuousAt (C := 1)
+    (intervalIntegrable_indicator_one hs' a x)
+    (aestronglyMeasurable_const.indicator₀ hs').stronglyMeasurableAtFilter
+    (Eventually.of_forall fun y => norm_indicator_le_norm_self 1 y |>.trans (by simp))
+    ((approximatelyContinuousAt_indicator_const_iff_of_notMem one_ne_zero hx).2
+      (h.congr_ae hae.symm))
+  simp_rw [indicator_of_notMem hx, intervalIntegral.integral_congr_ae_restrict
+    (ae_restrict_of_ae (indicator_ae_eq_of_ae_eq_set (f := (1 : ℝ → ℝ)) hae))] at hd
+  exact hd
 
 /-- **The primitive of `1_s` at a point of density one.** If a null-measurable set `s` has
 density one at `x`, then `y ↦ ∫_a^y 1_s` has derivative `1` at `x`. -/

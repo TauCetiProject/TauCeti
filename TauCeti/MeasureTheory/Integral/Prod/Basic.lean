@@ -22,6 +22,9 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   of finite-valued nonnegative factors without assuming measurability.
 * `TauCeti.ae_of_ae_fst` / `TauCeti.ae_of_ae_snd` transfer an a.e. statement about one factor to the
   product measure, along `Measure.quasiMeasurePreserving_fst` / `_snd`.
+* `MeasureTheory.setLIntegral_eq_mul_lintegral_of_measurePreserving`: averaging an invariant
+  test over a probability measure acting by measure-preserving maps, its integral over a set
+  that almost every orbit meets in the same proportion `q` is `q` times its full integral.
 * `TauCeti.integral_integral_eq_integral_prod` is Fubini's theorem `∫ x, ∫ y, F (x, y) ∂ν ∂μ =
   ∫ z, F z ∂μ.prod ν` for `F` integrable for `μ.prod ν` when only `ν` is s-finite.
 * `TauCeti.integral_prod_smul_of_sFinite_right` factors the integral of `f x • g y` for the same
@@ -162,6 +165,30 @@ theorem lintegral_eq_lintegral_lintegral_of_measurePreserving {X Y : Type*}
   calc
     _ = ∫⁻ _ : Y, (∫⁻ x, f x ∂μ) ∂ν := by simp
     _ = _ := lintegral_congr_ae (hpres.mono fun _ hy ↦ (hy.lintegral_comp' hf).symm)
+
+/-- **Averaging over measure-preserving maps.** Let a probability measure `ν` act on `μ` by maps
+`T (·, y)` that preserve `μ` for almost every `y`, and let `f` be invariant under each of them. If
+almost every point is carried into `P` by a `ν`-proportion `q` of the maps, then the integral of
+`f` over `P` is `q` times its full integral. -/
+theorem setLIntegral_eq_mul_lintegral_of_measurePreserving {X Y : Type*}
+    [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} [SFinite μ]
+    {ν : Measure Y} [IsProbabilityMeasure ν] {T : X × Y → X} (hT : Measurable T)
+    (hpres : ∀ᵐ y ∂ν, MeasurePreserving (fun x ↦ T (x, y)) μ μ) {P : Set X}
+    (hP : MeasurableSet P) {q : ℝ≥0∞} (hq : ∀ᵐ x ∂μ, ν {y | T (x, y) ∈ P} = q) {f : X → ℝ≥0∞}
+    (hf : Measurable f) (hinv : ∀ x y, f (T (x, y)) = f x) :
+    ∫⁻ x in P, f x ∂μ = q * ∫⁻ x, f x ∂μ := by
+  rw [← lintegral_indicator hP, lintegral_eq_lintegral_lintegral_of_measurePreserving
+    hT.aemeasurable hpres (hf.indicator hP).aemeasurable, ← lintegral_const_mul _ hf]
+  refine lintegral_congr_ae (hq.mono fun x hx ↦ ?_)
+  -- On the orbit of `x` the test is constant, so only the proportion of maps into `P` counts.
+  have heq : (fun y ↦ P.indicator f (T (x, y))) = {y | T (x, y) ∈ P}.indicator fun _ ↦ f x := by
+    funext y
+    rw [← Set.indicator_comp_right fun y ↦ T (x, y),
+      show f ∘ (fun y ↦ T (x, y)) = fun _ ↦ f x from funext (hinv x)]
+    rfl
+  have hpre : MeasurableSet {y | T (x, y) ∈ P} := hP.preimage (hT.comp measurable_prodMk_left)
+  dsimp only
+  rw [heq, lintegral_indicator_const hpre, hx, mul_comm]
 
 /-- Integrating a function of the first coordinate against a difference between the two
 coordinates subtracts the product of their separate means. -/

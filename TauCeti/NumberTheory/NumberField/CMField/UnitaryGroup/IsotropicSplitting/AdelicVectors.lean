@@ -35,6 +35,8 @@ and `l` and `k` are dual, `β_s(x⁻¹ l a, x⁻¹ k b) = β_1(a, b)`.
 
 * `TauCeti.IsotropicSplitting.adelicHeisenbergDatum_lVec_kVec` and its seven companions: the
   Heisenberg datum of `V` on the vectors of the splitting.
+* `TauCeti.IsotropicSplitting.frameCoords_kVec`: the frame coordinates of `x⁻¹ k b` are the adelic
+  combination of the columns of `k` with coefficients `b`.
 * `TauCeti.IsotropicSplitting.swap_kVec`, `TauCeti.IsotropicSplitting.swap_lVec`: exchanging the
   frames exchanges the vectors `x⁻¹ k a` and `x⁻¹ l a`.
 * `TauCeti.IsotropicSplitting.lCoordVec_lVec` and its eight companions: the coordinates of the
@@ -99,6 +101,22 @@ theorem lVec_apply (a : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
 theorem kVec_apply (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
     D.kVec b = (D.infiniteSplitting.k *ᵥ b.1, D.finiteSplitting.k *ᵥ b.2) :=
   Prod.adelicMulVec_apply _ _
+
+/-- The frame coordinates of the vector `x⁻¹ k b` are the adelic combination `∑ⱼ bⱼ kⱼ` of the
+columns of `k`. -/
+theorem frameCoords_kVec (b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) :
+    V.frameCoords (D.kVec b) =
+      ∑ j, adelicVectorEquiv (𝓞 E) E p b j • fun i ↦ algebraMap E 𝔸[E] (D.k.col j i) := by
+  have h₁ : (V.frame.1 : Matrix n n _) *ᵥ (D.infiniteSplitting.k *ᵥ b.1) =
+      D.k.map (algebraMap E (InfiniteAdeleRing E)) *ᵥ b.1 := by
+    rw [mulVec_mulVec, infiniteSplitting_k, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units _)]
+  have h₂ : (V.frame.2 : Matrix n n _) *ᵥ (D.finiteSplitting.k *ᵥ b.2) =
+      D.k.map (algebraMap E 𝔸ᶠ[E]) *ᵥ b.2 := by
+    rw [mulVec_mulVec, finiteSplitting_k, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units _)]
+  funext i
+  rw [FramedHermitianSpace.frameCoords_apply, kVec_apply, h₁, h₂]
+  refine Prod.ext ?_ ?_ <;>
+  simp [mulVec, dotProduct, mul_comm]
 
 /-- The vector `x⁻¹ ι x₀ w` is `(x_∞⁻¹ ι x₀_∞ w_∞, x_f⁻¹ ι x₀_f w_f)`. -/
 theorem coreVec_apply (w : (n₀ → InfiniteAdeleRing E) × (n₀ → 𝔸ᶠ[E])) :
