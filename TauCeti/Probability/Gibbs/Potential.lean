@@ -330,12 +330,12 @@ theorem hamiltonian_smul (β : ℝ) (Λ : Finset I) (ω : I → S) :
 variable {Φ}
 
 open scoped Pointwise in
-/-- For a potential invariant under a group `Γ` acting on the sites, `Φ_{g • B}(g • x) = Φ_B(x)`
+/-- For a potential invariant under a site transformation `g`, `Φ_{g • B}(g • x) = Φ_B(x)`
 with `(g • x) i = x (g⁻¹ • i)`, the Hamiltonians are covariant:
 `H_{g • Λ}(g • x) = H_Λ(x)`. -/
 theorem hamiltonian_smul_finset {Γ : Type*} [Group Γ] [MulAction Γ I] [DecidableEq I]
-    (hinv : ∀ (g : Γ) (B : Finset I) (x : I → S), Φ (g • B) (fun i ↦ x (g⁻¹ • i)) = Φ B x)
-    (g : Γ) (Λ : Finset I) (x : I → S) :
+    (g : Γ) (hinv : ∀ (B : Finset I) (x : I → S), Φ (g • B) (fun i ↦ x (g⁻¹ • i)) = Φ B x)
+    (Λ : Finset I) (x : I → S) :
     Φ.hamiltonian (g • Λ) (fun i ↦ x (g⁻¹ • i)) = Φ.hamiltonian Λ x := by
   have hdisj (B : Finset I) : ¬Disjoint B Λ ↔ ¬Disjoint (g • B) (g • Λ) := by
     simp only [Finset.disjoint_iff_inter_eq_empty, ← Finset.smul_finset_inter,
@@ -348,7 +348,7 @@ theorem hamiltonian_smul_finset {Γ : Type*} [Group Γ] [MulAction Γ I] [Decida
   have he : (e B).val = g • B.val :=
     (congrArg Subtype.val (Equiv.subtypeEquiv_apply _ hdisj B)).trans
       (MulAction.toPerm_apply g B.val)
-  rw [he, hinv g B.val x]
+  rw [he, hinv B.val x]
 
 /-- The sum over `i ∈ Λ` of the sup norms of the energies of the sets containing `i`, as a function
 of the set, dominates the sup norms of the sets meeting `Λ`. -/

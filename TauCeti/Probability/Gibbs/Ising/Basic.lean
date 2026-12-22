@@ -622,11 +622,8 @@ theorem isingKernel_map_spinFlip (Λ : Finset (Site d)) (ω : IsingConfig d) :
   have he (x : Site d → Bool) (i : Site d) : e x i = !x i := by simp [e]
   have he' : ⇑e = fun x i ↦ !x i := funext fun x ↦ funext (he x)
   rw [isingKernel_def, isingKernel_def]
-  have hem : Measurable e := by
-    rw [he']
-    exact measurable_pi_not
-  refine Potential.map_gibbsKernel_eq (e := e) _ _ hem
-    (fun ω ↦ funext fun i ↦ by rw [he, spinFlip_apply])
+  refine Potential.map_gibbsKernel_eq (e := e) _ _
+    (fun ω _ ↦ funext fun i ↦ by rw [he, spinFlip_apply])
     (e.bijOn fun x ↦ by simp [he]) fun x _ ↦ ?_
   simp only [Potential.hamiltonian_def, he']
   exact tsum_congr fun B ↦ isingPotential_neg_not B.val x

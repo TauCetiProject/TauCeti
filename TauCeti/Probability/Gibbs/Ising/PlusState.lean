@@ -196,12 +196,15 @@ theorem exists_tendsto_isingKernel_plusConfig (hβ : 0 ≤ β) (h : ℝ) :
 -- Convergence on the cylinder events is weak convergence.
 private theorem IsingKernelLimit.tendsto {ω : IsingConfig d}
     {μ : ProbabilityMeasure (IsingConfig d)}
-    (hμ : IsingKernelLimit β h ω μ) {Λ : ℕ → Finset (Site d)} (hΛ : Tendsto Λ atTop atTop) :
-    Tendsto (fun n ↦ (isingKernel d β h (Λ n) ω).toProbabilityMeasure) atTop (𝓝 μ) := by
+    (hμ : IsingKernelLimit β h ω μ) {ι : Type*} {l : Filter ι} {Λ : ι → Finset (Site d)}
+    (hΛ : Tendsto Λ l atTop) :
+    Tendsto (fun n ↦ (isingKernel d β h (Λ n) ω).toProbabilityMeasure) l (𝓝 μ) := by
+  refine Tendsto.comp (g := fun Δ ↦ (isingKernel d β h Δ ω).toProbabilityMeasure) ?_ hΛ
+  refine tendsto_of_seq_tendsto fun Δ hΔ ↦ ?_
   refine tendsto_iff_forall_tendsto_cylinder.2 fun s t ↦ ?_
-  have hst := hμ Λ hΛ _ (cylinder_mem_measurableCylinders (α := fun _ : Site d ↦ Bool) s t
+  have hst := hμ Δ hΔ _ (cylinder_mem_measurableCylinders (α := fun _ : Site d ↦ Bool) s t
     (Set.to_countable t).measurableSet)
-  simp only [ProbabilityMeasure.coeFn_def, Measure.coe_toProbabilityMeasure]
+  simp only [Function.comp_apply, ProbabilityMeasure.coeFn_def, Measure.coe_toProbabilityMeasure]
   exact (ENNReal.tendsto_toNNReal (measure_ne_top _ _)).comp hst
 
 -- A limit of the kernels is a Gibbs measure, because the specification is quasilocal.
@@ -239,17 +242,17 @@ private theorem IsingKernelLimit.map_translate {ω : IsingConfig d} {μ : Measur
     (congrArg (fun ν : ProbabilityMeasure (IsingConfig d) ↦ (ν : Measure (IsingConfig d))) heq)
 
 /-- The kernels with the plus boundary condition converge weakly to the plus state along every
-sequence of finite volumes tending to `ℤ^d`. -/
+net of finite volumes tending to `ℤ^d`. -/
 theorem IsPlusState.tendsto {μ : ProbabilityMeasure (IsingConfig d)} (hμ : IsPlusState d β h μ)
-    {Λ : ℕ → Finset (Site d)} (hΛ : Tendsto Λ atTop atTop) :
-    Tendsto (fun n ↦ (isingKernel d β h (Λ n) (plusConfig d)).toProbabilityMeasure) atTop (𝓝 μ) :=
+    {ι : Type*} {l : Filter ι} {Λ : ι → Finset (Site d)} (hΛ : Tendsto Λ l atTop) :
+    Tendsto (fun n ↦ (isingKernel d β h (Λ n) (plusConfig d)).toProbabilityMeasure) l (𝓝 μ) :=
   IsingKernelLimit.tendsto hμ.2 hΛ
 
 /-- The kernels with the minus boundary condition converge weakly to the minus state along every
-sequence of finite volumes tending to `ℤ^d`. -/
+net of finite volumes tending to `ℤ^d`. -/
 theorem IsMinusState.tendsto {μ : ProbabilityMeasure (IsingConfig d)} (hμ : IsMinusState d β h μ)
-    {Λ : ℕ → Finset (Site d)} (hΛ : Tendsto Λ atTop atTop) :
-    Tendsto (fun n ↦ (isingKernel d β h (Λ n) (minusConfig d)).toProbabilityMeasure) atTop (𝓝 μ) :=
+    {ι : Type*} {l : Filter ι} {Λ : ι → Finset (Site d)} (hΛ : Tendsto Λ l atTop) :
+    Tendsto (fun n ↦ (isingKernel d β h (Λ n) (minusConfig d)).toProbabilityMeasure) l (𝓝 μ) :=
   IsingKernelLimit.tendsto hμ.2 hΛ
 
 /-- The plus state is an Ising Gibbs measure. -/

@@ -71,8 +71,11 @@ theorem IsLocal.sub (hf : IsLocal f) (hg : IsLocal g) : IsLocal (f - g) :=
 theorem isLocal_indicator_plusOn (A : Finset (Site d)) :
     IsLocal ((plusOn A).indicator (1 : IsingConfig d → ℝ)) := by
   rw [plusOn_eq_preimage_cylinder]
-  exact ⟨A, fun ω ω' hω ↦ dependsOn_cylinder_indicator_const
-    (α := fun _ : Site d ↦ Bool) {fun _ ↦ false} (1 : ℝ) hω⟩
+  refine ⟨A, fun ω ω' hω ↦ ?_⟩
+  rw [← Pi.one_comp (Subtype.val : IsingConfig d → Site d → Bool),
+    Set.indicator_comp_right, Set.indicator_comp_right]
+  exact dependsOn_cylinder_indicator_const
+    (α := fun _ : Site d ↦ Bool) {fun _ ↦ false} (1 : ℝ) hω
 
 /-! ### Integration -/
 

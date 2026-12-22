@@ -512,25 +512,39 @@ theorem map_gibbsDistribution_eq {Ψ : Potential I S} {e : (I → S) → (I → 
 variable {Γ : Type*} [Group Γ] [MulAction Γ I]
 variable [MeasurableSingletonClass S] [Countable I] [TopologicalSpace S]
 
-/-- **Symmetries of the Gibbs kernels.** A map `F` of the full shift that acts on the underlying
-configurations by a measurable map `e` sending the completions of `ω` in `Λ` bijectively onto
-those of `ω'` in `Λ'`, and on them carrying `H_Λ` of `Φ` to `H_{Λ'}` of `Ψ`, maps `γ_Λ(· | ω)` for
-`Φ` to `γ_{Λ'}(· | ω')` for `Ψ`. -/
+/-- **Symmetries of the Gibbs kernels.** Suppose `F` acts on the completions of `ω` in `Λ` by a
+bijection `e` onto the completions of `ω'` in `Λ'` that carries `H_Λ` of `Φ` to `H_{Λ'}` of `Ψ`.
+Then `F` maps `γ_Λ(· | ω)` for `Φ` to `γ_{Λ'}(· | ω')` for `Ψ`. -/
 theorem map_gibbsKernel_eq {Ψ : Potential I S} (hΦ : Φ.IsAbsSummable) (hΨ : Ψ.IsAbsSummable)
-    {e : (I → S) → (I → S)} (he : Measurable e)
-    {F : (⊤ : Subshift Γ I S) → (⊤ : Subshift Γ I S)} (hF : ∀ ω, (F ω).val = e ω.val)
+    {e : (I → S) → (I → S)} {F : (⊤ : Subshift Γ I S) → (⊤ : Subshift Γ I S)}
     {Λ Λ' : Finset I} {ω ω' : (⊤ : Subshift Γ I S)}
+    (hF : ∀ x : (⊤ : Subshift Γ I S), (∀ i ∉ Λ, x.val i = ω.val i) → (F x).val = e x.val)
     (hbij : Set.BijOn e {x | ∀ i ∉ Λ, x i = ω.val i} {x | ∀ i ∉ Λ', x i = ω'.val i})
     (hH : ∀ x, (∀ i ∉ Λ, x i = ω.val i) → Ψ.hamiltonian Λ' (e x) = Φ.hamiltonian Λ x) :
     (gibbsKernel Γ hΦ Λ ω).map F = gibbsKernel Γ hΨ Λ' ω' := by
-  have hval : Subtype.val ∘ F = e ∘ Subtype.val := funext hF
-  have hFm : Measurable F :=
-    (MeasurableEmbedding.subtypeVal Subshift.measurableSet_coe_top).measurable_comp_iff.1
-      (hval ▸ he.comp measurable_subtypeVal)
+  classical
+  -- Extend the bijection measurably off the finite set supporting the kernel.
+  let C := {x : I → S | ∀ i ∉ Λ, x i = ω.val i}
+  let f := C.piecewise e (fun _ ↦ ω'.val)
+  have hef : Set.EqOn e f C := fun x hx ↦ (Set.piecewise_eq_of_mem _ _ _ hx).symm
+  have hf : Measurable f := by
+    refine (measurable_const (a := ω'.val)).measurable_of_countable_ne
+      ((Λ.finite_setOf_forall_notMem_eq ω.val).countable.mono ?_)
+    exact fun x hx ↦ by_contra fun h ↦ hx (Set.piecewise_eq_of_notMem C e (fun _ ↦ ω'.val) h).symm
+  let G : (⊤ : Subshift Γ I S) → (⊤ : Subshift Γ I S) :=
+    fun x ↦ ⟨f x.val, Subshift.mem_top _⟩
+  have hG : Measurable G := (hf.comp measurable_subtypeVal).subtype_mk
+  have hae : ∀ᵐ x ∂gibbsKernel Γ hΦ Λ ω, x.val ∈ C := by
+    rw [ae_iff]
+    exact (gibbsKernel_apply_preimage Γ hΦ Λ ω Cᶜ).trans
+      (Φ.gibbsDistribution_compl_setOf_forall_notMem_eq_eq_zero Λ ω.val)
+  rw [Measure.map_congr (show F =ᵐ[gibbsKernel Γ hΦ Λ ω] G from
+    hae.mono fun x hx ↦ Subtype.ext ((hF x hx).trans (hef hx)))]
   refine (MeasurableEmbedding.subtypeVal Subshift.measurableSet_coe_top).map_injective ?_
-  refine (Measure.map_map measurable_subtypeVal hFm).trans ?_
-  rw [hval, ← Measure.map_map he measurable_subtypeVal, map_val_gibbsKernel, map_val_gibbsKernel]
-  exact map_gibbsDistribution_eq he hbij hH
+  refine (Measure.map_map measurable_subtypeVal hG).trans ?_
+  rw [show Subtype.val ∘ G = f ∘ Subtype.val from rfl,
+    ← Measure.map_map hf measurable_subtypeVal, map_val_gibbsKernel, map_val_gibbsKernel]
+  exact map_gibbsDistribution_eq hf (hbij.congr hef) fun x hx ↦ by rw [← hef hx, hH x hx]
 
 open scoped Pointwise in
 /-- **The specification of an invariant potential is equivariant.** If `Φ_{g • B}(g • x) = Φ_B(x)`
@@ -544,12 +558,9 @@ theorem isEquivariant_gibbsSpecification [DecidableEq I] (hΦ : Φ.IsAbsSummable
   let e : (I → S) ≃ (I → S) := Equiv.piCongrLeft' (fun _ ↦ S) (MulAction.toPerm g)
   have he (x : I → S) (i : I) : e x i = x (g⁻¹ • i) := by simp [e]
   have he' : ⇑e = fun x i ↦ x (g⁻¹ • i) := funext fun x ↦ funext (he x)
-  have hem : Measurable e := by
-    rw [he']
-    exact measurable_pi_iff.2 fun i ↦ measurable_pi_apply _
-  refine map_gibbsKernel_eq (e := e) hΦ hΦ hem
-    (fun ω ↦ funext fun i ↦ by rw [he, Subshift.smul_apply]) (e.bijOn fun x ↦ ?_)
-    fun x _ ↦ by rw [he', hamiltonian_smul_finset hinv g Λ x]
+  refine map_gibbsKernel_eq (e := e) hΦ hΦ
+    (fun ω _ ↦ funext fun i ↦ by rw [he, Subshift.smul_apply]) (e.bijOn fun x ↦ ?_)
+    fun x _ ↦ by rw [he', hamiltonian_smul_finset g (hinv g) Λ x]
   simp only [Set.mem_ofPred_eq, he, Subshift.smul_apply]
   refine ⟨fun hx i hi ↦ ?_, fun hx i hi ↦ hx _ fun h ↦ hi (Finset.inv_smul_mem_iff.1 h)⟩
   simpa using hx (g • i) (by rwa [Finset.smul_mem_smul_finset_iff])
