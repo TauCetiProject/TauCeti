@@ -40,9 +40,9 @@ same character `χ`.
 * `TauCeti.CMType.IsTameFor.inv`, `TauCeti.CMType.IsTameFor.mul`: closure under inverses and under
   products with characters of trivial tame part.
 * `TauCeti.exists_isUnit_one_add_mul_tamePartCharacter_ne_one` and
-  `TauCeti.CMType.IsTameFor.exists_isUnit_one_add_mul_ne_one`: for a squarefree `𝔪` and nontrivial
-  `ψ_v`, the character is primitive: for each nonzero `a ∈ R ⧸ 𝔪` some `1 + c a` is a unit at which
-  it is not `1`.
+  `TauCeti.CMType.IsTameFor.exists_isUnit_one_add_mul_and_apply_ne_one`: for a squarefree `𝔪`
+  and nontrivial `ψ_v`, the character is primitive: for each nonzero `a ∈ R ⧸ 𝔪` some `1 + c a`
+  is a unit at which it is not `1`.
 
 ## References
 
@@ -102,27 +102,17 @@ theorem exists_isUnit_one_add_mul_tamePartCharacter_ne_one {M : Type*} [CommMono
   obtain ⟨v, hv𝔪, hrv⟩ := Ideal.exists_heightOneSpectrum_notMem_of_squarefree h𝔪
     fun h ↦ ha (Ideal.Quotient.eq_zero_iff_mem.2 h)
   have hvQ := (hQ v).2 hv𝔪
+  -- a prime `v` of `Q` with `r ∉ v`, and a residue `x` at `v` with `ψ_v(x) ≠ 1`
   obtain ⟨x, hx⟩ : ∃ x, ψ ⟨v, hvQ⟩ x ≠ 1 := by
     by_contra! h
     exact hψ _ (MonoidHom.ext h)
   obtain ⟨y, hy⟩ := v.residue_algebraMap_adicCompletionIntegers_surjective (K := K) x
   dsimp only at hy
-  -- an element `e` of the other primes of `Q` that is not in `v`
-  obtain ⟨e, he, hev⟩ := not_le_iff_exists_mem_notMem.1
-    ((HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff (s := Q.erase v)).not.2
-      (Finset.notMem_erase v Q))
-  obtain ⟨t, i, hi, hti⟩ := v.isMaximal.exists_inv (x := e * r)
-    fun h ↦ (v.isPrime.mem_or_mem h).elim hev hrv
-  set z := 1 + t * (y - 1) * e * r with hz
-  have hzv : z - y ∈ v.asIdeal := by
-    have : z - y = -((y - 1) * i) := by linear_combination (y - 1) * hti
-    rw [this]
-    exact neg_mem (Ideal.mul_mem_left _ _ hi)
+  -- `z = 1 + c r` reduces to `x` at `v` and to `1` at the other primes of `Q`
+  obtain ⟨c, hzv, hcr⟩ := HeightOneSpectrum.exists_one_add_mul_sub_mem_and_mul_mem Q hrv y
+  set z := 1 + c * r with hz
   have hzw (w : HeightOneSpectrum R) (hw : w ∈ Q) (hwv : w ≠ v) : z - 1 ∈ w.asIdeal := by
-    have : z - 1 = t * (y - 1) * e * r := by rw [hz]; ring
-    rw [this]
-    exact Ideal.mul_mem_right _ _ (Ideal.mul_mem_left _ _
-      (HeightOneSpectrum.prod_asIdeal_le_asIdeal_iff.2 (Finset.mem_erase.2 ⟨hwv, hw⟩) he))
+    simpa [hz] using hcr w hw hwv
   have hzQ (w : HeightOneSpectrum R) (hw : w ∈ Q) : z ∉ w.asIdeal := by
     intro hzw'
     by_cases hwv : w = v
@@ -133,16 +123,13 @@ theorem exists_isUnit_one_add_mul_tamePartCharacter_ne_one {M : Type*} [CommMono
       exact x.ne_zero this
     · exact w.isPrime.ne_top ((Ideal.eq_top_iff_one _).2 (by
         simpa using sub_mem hzw' (hzw w hw hwv)))
-  have hmk : 1 + Ideal.Quotient.mk 𝔪 (t * (y - 1) * e) * Ideal.Quotient.mk 𝔪 r =
-      Ideal.Quotient.mk 𝔪 z := by
+  have hmk : 1 + Ideal.Quotient.mk 𝔪 c * Ideal.Quotient.mk 𝔪 r = Ideal.Quotient.mk 𝔪 z := by
     simp [hz]
-  have hzu : IsUnit (Ideal.Quotient.mk 𝔪 z) :=
-    (Ideal.Quotient.isUnit_mk_iff_forall_heightOneSpectrum_notMem h𝔪0).2 fun w hw ↦
-      hzQ w ((hQ w).2 hw)
-  have hc : IsUnit (1 + Ideal.Quotient.mk 𝔪 (t * (y - 1) * e) * Ideal.Quotient.mk 𝔪 r) := by
-    rw [hmk]
-    exact hzu
+  have hc : IsUnit (1 + Ideal.Quotient.mk 𝔪 c * Ideal.Quotient.mk 𝔪 r) := by
+    rw [hmk, Ideal.Quotient.isUnit_mk_iff_forall_heightOneSpectrum_notMem h𝔪0]
+    exact fun w hw ↦ hzQ w ((hQ w).2 hw)
   refine ⟨_, hc, ?_⟩
+  -- the character at `1 + c r` is the product of the `ψ_w` at the residues of `z`
   have hres (w : Q) : (Units.map (w.val.quotientResidue K ((hQ w).1 w.property)).toMonoidHom
       hc.unit : IsLocalRing.ResidueField (w.val.adicCompletionIntegers K)) =
       IsLocalRing.residue _ (algebraMap R (w.val.adicCompletionIntegers K) z) := by
@@ -241,7 +228,7 @@ theorem mul (h : Φ.IsTameFor 𝔪 ν d χ) {ν' : U →ₜ* Circle} {d' : Infin
 
 /-- If `ν` is tame for a squarefree ideal `𝔪` with character `χ`, then `χ` is primitive: for every
 nonzero `a ∈ 𝓞_E ⧸ 𝔪` there is `c` such that `1 + c a` is a unit with `χ(1 + c a) ≠ 1`. -/
-theorem exists_isUnit_one_add_mul_ne_one (h : Φ.IsTameFor 𝔪 ν d χ) (h𝔪 : Squarefree 𝔪)
+theorem exists_isUnit_one_add_mul_and_apply_ne_one (h : Φ.IsTameFor 𝔪 ν d χ) (h𝔪 : Squarefree 𝔪)
     {a : 𝓞 E ⧸ 𝔪} (ha : a ≠ 0) : ∃ (c : 𝓞 E ⧸ 𝔪) (hc : IsUnit (1 + c * a)), χ hc.unit ≠ 1 := by
   obtain ⟨-, Q, hQ, ψ, -, hψ, rfl⟩ := isTameFor_iff.1 h
   exact exists_isUnit_one_add_mul_tamePartCharacter_ne_one h𝔪 hQ hψ ha
