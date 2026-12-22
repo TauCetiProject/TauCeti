@@ -117,6 +117,7 @@ namespace TauCeti.MonoidalFunctor
 
 /-- Restriction of strong monoidal functors along `P`, followed by the forgetful functor to lax
 monoidal functors, is restriction of the underlying lax monoidal functors. -/
+@[simp]
 theorem whiskeringLeft_comp_forget (P : MonoidalFunctor C D) (E : Type*) [Category* E]
     [MonoidalCategory E] :
     whiskeringLeft P E ⋙ forget C E = forget D E ⋙ P.toFunctor.precomposeLaxMonoidal :=
