@@ -25,7 +25,7 @@ defining function of `M` near `q ∈ ∂M`. A geodesic `γ` of `N` with `γ 0 = 
 * if `γ'(0) = dj dι u` is tangent to the boundary, `(ρ ∘ γ)''(0) = -|grad ρ| II_q(u, u)`
   (`TauCeti.IsBoundaryDefiningFunctionOn.hasDerivWithinAt_derivWithin_comp_geodesic_of_comp`), and
   `ρ (γ t) = -½ |grad ρ| II_q(u, u) t² + O(t³)`
-  (`TauCeti.IsBoundaryDefiningFunctionOn.isBigO_comp_geodesic_sub_boundarySecondFundamentalForm_of_comp`).
+  (`IsBoundaryDefiningFunctionOn.isBigO_comp_geodesic_sub_boundarySecondFundamentalForm_of_comp`).
 
 Hence the boundary is strictly convex at `q` exactly when `(ρ ∘ γ)''(0) < 0` for every geodesic `γ`
 of `N` through `j q` with nonzero velocity tangent to the boundary
