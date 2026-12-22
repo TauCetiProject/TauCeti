@@ -597,14 +597,14 @@ theorem contDiffOn_two_solution (hu₀ : ContDiff ℝ 2 u₀) (hΩ : IsOpen Ω)
     simp only [charMap_apply] at h
     exact ⟨h ▸ hp.2.1, mem_univ _⟩
   rw [show (2 : WithTop ℕ∞) = 1 + 1 by norm_num]
-  refine (contDiffOn_succ_iff_hasFDerivWithinAt (by simp)).2 fun p hp ↦
+  refine (contDiffOn_succ_iff_hasFDerivWithinAt (by simp)).2 fun p₀ hp₀ ↦
     ⟨_, self_mem_nhdsWithin, by simp, fun p ↦
       hamiltonJacobiCovector H (ψ p).1 (hH.charFlow t₀ u₀ (ψ p)), fun p hp ↦ ?_, ?_⟩
-  · rw [insert_eq_of_mem ‹_›] at hp ⊢
+  · rw [insert_eq_of_mem hp₀] at hp ⊢
     have h := hH.hasFDerivAt_solution t₀ hu₀ hΩ hinj (hmem p hp.1).1 (hinv _ (hmem p hp.1).1)
     rw [(hmem p hp.1).2] at h
     exact h.hasFDerivWithinAt
-  · rw [insert_eq_of_mem hp]
+  · rw [insert_eq_of_mem hp₀]
     exact hcov
 
 end Solution
@@ -684,11 +684,11 @@ theorem bijOn_charMap (hL : LipschitzWith L (gradient u₀))
   · rintro ⟨t, y⟩ hq ⟨t', y'⟩ - h
     obtain ⟨rfl, h⟩ := Prod.mk.inj h
     exact congrArg _ ((hH.approximatesLinearOn_charFlow t₀ hL (habs hq.1)).injOn
-      (ContinuousLinearEquiv.lt_inv_nnnorm_refl_symm (Real.toNNReal_lt_one.2 hτ)) (mem_univ y)
-      (mem_univ y') h)
+      (ContinuousLinearEquiv.subsingleton_or_lt_inv_nnNorm_refl_symm (Real.toNNReal_lt_one.2 hτ))
+      (mem_univ y) (mem_univ y') h)
   · rintro ⟨t, x⟩ hq
     obtain ⟨y, hy⟩ := (hH.approximatesLinearOn_charFlow t₀ hL (habs hq.1)).surjective
-      (ContinuousLinearEquiv.lt_inv_nnnorm_refl_symm (Real.toNNReal_lt_one.2 hτ)) x
+      (ContinuousLinearEquiv.subsingleton_or_lt_inv_nnNorm_refl_symm (Real.toNNReal_lt_one.2 hτ)) x
     exact ⟨(t, y), ⟨hq.1, mem_univ _⟩, Prod.ext rfl hy⟩
 
 /-- On the slab of `bijOn_charMap` the spacetime position map has invertible derivative. -/
@@ -701,12 +701,14 @@ theorem isInvertible_fderiv_charMap (hu₀ : ContDiff ℝ 2 u₀) (hL : Lipschit
   rw [(hH.hasFDerivAt_charMap t₀ hu₀ q).fderiv,
     ContinuousLinearMap.isInvertible_iff_of_fst_comp_eq (ContinuousLinearMap.fst_comp_prod _ _),
     ← ContinuousLinearMap.comp_assoc, ContinuousLinearMap.snd_comp_prod]
-  rcases ContinuousLinearEquiv.lt_inv_nnnorm_refl_symm (𝕜 := ℝ) (E := E)
-    (Real.toNNReal_lt_one.2 hτ) with hE | hc
-  · exact ⟨.refl ℝ E, by ext x; exact Subsingleton.elim _ _⟩
-  · refine ContinuousLinearMap.isInvertible_of_norm_sub_lt (.refl ℝ E) (lt_of_le_of_lt ?_ hc)
-    exact (hH.approximatesLinearOn_charFlow t₀ hL habs).norm_sub_le_of_hasFDerivAt univ_mem
-      (hH.hasFDerivAt_charFlow_slice t₀ hu₀ q.1 q.2).fst
+  have hslice (y : E) := (hH.hasFDerivAt_charFlow_slice t₀ hu₀ q.1 y).fst
+  have h := (convex_univ.injOn_and_isInvertible_of_norm_fderiv_sub_id_le
+    (NNReal.coe_lt_one.2 (Real.toNNReal_lt_one.2 hτ)) (fun y _ ↦ (hslice y).differentiableAt)
+    fun y _ ↦ by
+      rw [(hslice y).fderiv]
+      exact (hH.approximatesLinearOn_charFlow t₀ hL habs).norm_sub_le_of_hasFDerivAt univ_mem
+        (hslice y)).2 q.2 (mem_univ _)
+  rwa [(hslice q.2).fderiv] at h
 
 include hH in
 /-- **Classical solutions of the Hamilton–Jacobi equation for a short uniform time.** For a

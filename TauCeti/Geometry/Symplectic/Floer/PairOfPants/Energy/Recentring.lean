@@ -288,12 +288,12 @@ private theorem approximatesLinearOn_exchangeMap (hc : |c| ≤ 1) :
 /-- For `|c| ≤ 1` the map `Φ_c` is injective. -/
 theorem injective_exchangeMap (hc : |c| ≤ 1) : Injective (exchangeMap c) :=
   injOn_univ.1 <| (approximatesLinearOn_exchangeMap hc).injOn
-    (ContinuousLinearEquiv.lt_inv_nnnorm_refl_symm (by norm_num))
+    (ContinuousLinearEquiv.subsingleton_or_lt_inv_nnNorm_refl_symm (by norm_num))
 
 /-- For `|c| ≤ 1` the map `Φ_c` is surjective. -/
 theorem surjective_exchangeMap (hc : |c| ≤ 1) : Surjective (exchangeMap c) :=
   (approximatesLinearOn_exchangeMap hc).surjective
-    (ContinuousLinearEquiv.lt_inv_nnnorm_refl_symm (by norm_num))
+    (ContinuousLinearEquiv.subsingleton_or_lt_inv_nnNorm_refl_symm (by norm_num))
 
 /-- For `|c| ≤ 1` the diffeomorphism `Φ_c` preserves orientation: its Jacobian determinant is
 `1 + ∂_s` of the displacement, which is at least `1/2`. -/
