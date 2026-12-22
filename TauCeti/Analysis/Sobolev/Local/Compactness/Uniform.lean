@@ -28,9 +28,9 @@ convergence on compact subsets in the precise-representative form.
 
 The argument is an interpolation between the `W^{1,p}` bound and the `Lᵖ` convergence. The local
 Morrey sup bound `TauCeti.MemWkpLoc.exists_norm_preciseRepresentative_le` states that for
-`w ∈ W^{1,p}_loc` with weak derivative `D` and `closedBall x (2 r) ⊆ Ω`,
+`w ∈ W^{1,p}_loc` with weak derivative `D` and `closedBall x r ⊆ Ω`,
 
-`‖w*(x)‖ ≤ r^{-2/p} ‖w‖_{Lᵖ(B(x, r))} + C ‖D‖_{Lᵖ(B(x, 2 r))} r^{1 - 2/p}`.
+`‖w*(x)‖ ≤ C (r^{-2/p} ‖w‖_{Lᵖ(B(x, r))} + r^{1 - 2/p} ‖D‖_{Lᵖ(B(x, r))})`.
 
 Applied to differences of members of a sequence whose derivatives are bounded in `Lᵖ` on compact
 sets, the second term is made small by choosing `r` small, and the first by the `Lᵖ` Cauchy
@@ -96,6 +96,7 @@ private theorem memWkpLoc_one_of_forall_eLpNorm_le {f : ℕ → ℂ → F} {D : 
       memLp_iff_eLpNorm_of_isFiniteMeasure.2
         (((hDbdd K hK hKΩ).choose_spec m).trans_lt ENNReal.coe_lt_top)⟩
 
+omit [FiniteDimensional ℝ F] in
 /-- **Uniform Cauchy property from `Lᵖ` Cauchy property and `W^{1,p}` bounds.** Let `2 < p ≤ ∞`.
 Let `f m` be locally `Lᵖ` on `Ω` with weak derivatives `D m` on `Ω` which are bounded in `Lᵖ(K)`
 uniformly in `m` for every compact `K ⊆ Ω`, and suppose that `‖f m - f n‖_{Lᵖ(K)} → 0` as
@@ -129,24 +130,23 @@ theorem uniformCauchySeqOn_preciseRepresentative_of_tendsto_eLpNorm_sub (hp : 2 
   set T := r ^ (-(2 / p.toReal))
   have hT : 0 < T := Real.rpow_pos_of_pos hr0 _
   have hev := (hfc _ hK.cthickening hRK).eventually
-    (gt_mem_nhds (ENNReal.ofReal_pos.2 (show 0 < ε / (2 * T) by positivity)))
+    (gt_mem_nhds (ENNReal.ofReal_pos.2 (show 0 < ε / (2 * (C * T)) by positivity)))
   rw [prod_atTop_atTop_eq] at hev
   obtain ⟨N, hN⟩ := eventually_atTop_prod_self.1 hev
   refine ⟨N, fun m hm n hn x hx => ?_⟩
-  have hxr : closedBall x (2 * r) ⊆ cthickening R K :=
+  have hxr : closedBall x r ⊆ cthickening R K :=
     (closedBall_subset_cthickening hx _).trans (cthickening_mono (by linarith) K)
-  have hball : ball x (2 * r) ⊆ cthickening R K := ball_subset_closedBall.trans hxr
+  have hball : ball x r ⊆ cthickening R K := ball_subset_closedBall.trans hxr
   have hb := hsup ((hf1 m).sub (hf1 n)) ((hD m).sub (hD n)) hr0 (hxr.trans hRK)
   rw [(hf1 m).eqOn_preciseRepresentative_sub hp (hf1 n) (hRK (self_subset_cthickening K hx))]
     at hb
   -- The `Lᵖ` term.
-  have h1 : (eLpNorm (f m - f n) p (volume.restrict (ball x r))).toReal ≤ ε / (2 * T) :=
+  have h1 : (eLpNorm (f m - f n) p (volume.restrict (ball x r))).toReal ≤ ε / (2 * (C * T)) :=
     ENNReal.toReal_le_of_le_ofReal (by positivity) ((eLpNorm_mono_measure _
-      (Measure.restrict_mono ((ball_subset_ball (by linarith)).trans hball) le_rfl)).trans
-        (hN m n hm hn).le)
+      (Measure.restrict_mono hball le_rfl)).trans (hN m n hm hn).le)
   -- The derivative term.
-  have h2 : (eLpNorm (D m - D n) p (volume.restrict (ball x (2 * r)))).toReal ≤ 2 * M := by
-    have hle : eLpNorm (D m - D n) p (volume.restrict (ball x (2 * r))) ≤ 2 * (M : ℝ≥0∞) :=
+  have h2 : (eLpNorm (D m - D n) p (volume.restrict (ball x r))).toReal ≤ 2 * M := by
+    have hle : eLpNorm (D m - D n) p (volume.restrict (ball x r)) ≤ 2 * (M : ℝ≥0∞) :=
       calc _ ≤ eLpNorm (D m - D n) p (volume.restrict (cthickening R K)) :=
             eLpNorm_mono_measure _ (Measure.restrict_mono hball le_rfl)
         _ ≤ eLpNorm (D m) p (volume.restrict (cthickening R K)) +
@@ -157,11 +157,12 @@ theorem uniformCauchySeqOn_preciseRepresentative_of_tendsto_eLpNorm_sub (hp : 2 
     simpa only [ENNReal.toReal_mul, ENNReal.toReal_ofNat, ENNReal.coe_toReal] using
       ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofNat_ne_top ENNReal.coe_ne_top) hle
   rw [dist_eq_norm]
-  calc _ ≤ T * (eLpNorm (f m - f n) p (volume.restrict (ball x r))).toReal +
-        C * (eLpNorm (D m - D n) p (volume.restrict (ball x (2 * r)))).toReal * r ^ α := hb
-    _ ≤ T * (ε / (2 * T)) + C * (2 * M) * r ^ α := by gcongr
+  calc _ ≤ C * (T * (eLpNorm (f m - f n) p (volume.restrict (ball x r))).toReal +
+        r ^ α * (eLpNorm (D m - D n) p (volume.restrict (ball x r))).toReal) := hb
+    _ ≤ C * (T * (ε / (2 * (C * T))) + r ^ α * (2 * M)) := by gcongr
     _ < ε / 2 + ε / 2 := by
-        rw [show T * (ε / (2 * T)) = ε / 2 by field_simp]
+        rw [mul_add, show C * (T * (ε / (2 * (C * T)))) = ε / 2 by field_simp,
+          show C * (r ^ α * (2 * M)) = C * (2 * M) * r ^ α by ring]
         gcongr
     _ = ε := add_halves ε
 

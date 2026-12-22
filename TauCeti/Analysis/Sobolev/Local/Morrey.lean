@@ -11,8 +11,6 @@ public import TauCeti.MeasureTheory.Function.PreciseRepresentative
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Morrey
 import TauCeti.Analysis.Sobolev.WeakDeriv.Classical
-import TauCeti.MeasureTheory.Function.LpSeminorm.Const
-import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Morrey's embedding for local Sobolev maps on planar domains
@@ -31,8 +29,7 @@ Applied to the weak derivative, this shows that a continuous map in `W^{2,p}_loc
 
 These are the planar cases, through `TauCeti.memWkpLoc_one_iff_memW1pLoc`, of the estimates for
 domains of any finite dimension and Banach targets in
-`TauCeti.Analysis.Sobolev.Local.FirstOrder.Morrey`. The sup bound
-`TauCeti.MemWkpLoc.exists_norm_preciseRepresentative_le` and the results on `W^{2,p}_loc` assume
+`TauCeti.Analysis.Sobolev.Local.FirstOrder.Morrey`. Only the results on `W^{2,p}_loc` assume
 that `F` is finite-dimensional.
 
 ## Main declarations
@@ -41,8 +38,7 @@ that `F` is finite-dimensional.
   on `Ω`.
 * `TauCeti.MemWkpLoc.exists_dist_preciseRepresentative_le`: the local Morrey inequality.
 * `TauCeti.MemWkpLoc.exists_norm_preciseRepresentative_le`: the local Morrey sup bound
-  `‖u*(x)‖ ≤ r^{-2/p} ‖u‖_{Lᵖ(B(x, r))} + C ‖Du‖_{Lᵖ(B(x, 2 r))} r^α`, obtained by averaging the
-  local Morrey inequality over `B(x, r)`.
+  `‖u*(x)‖ ≤ C (r^{-2/p} ‖u‖_{Lᵖ(B(x, r))} + r^α ‖Du‖_{Lᵖ(B(x, r))})`.
 * `TauCeti.MemWkpLoc.eqOn_preciseRepresentative_sub`: precise representatives of members of
   `MemWkpLoc p Ω 1` subtract on `Ω`.
 * `TauCeti.MemWkpLoc.exists_holderOnWith_preciseRepresentative_of_isCompact`: Hölder continuity
@@ -116,58 +112,34 @@ theorem MemWkpLoc.exists_dist_preciseRepresentative_le (hp : 2 < p) :
     hdist hD (hu.memLpLoc_of_hasWeakFDerivOn hD) hxy
 
 /-- **The local Morrey sup bound.** Let `2 < p ≤ ∞` and `α = 1 - 2 / p`. There is a constant
-`C > 0`, depending only on `p` and `F`, such that the following holds. Let `u ∈ MemWkpLoc p Ω 1`
-with weak derivative `D` on `Ω`, let `r > 0` and let `x` be a point with `closedBall x (2 r) ⊆ Ω`.
-Then the precise representative `u*` of `u` satisfies
+`C > 0`, depending only on `p`, such that the following holds. Let `u ∈ MemWkpLoc p Ω 1` with weak
+derivative `D` on `Ω`, let `r > 0` and let `x` be a point with `closedBall x r ⊆ Ω`. Then the
+precise representative `u*` of `u` satisfies
 
-`‖u*(x)‖ ≤ r^{-2/p} ‖u‖_{Lᵖ(B(x, r))} + C ‖D‖_{Lᵖ(B(x, 2 r))} r^α`.
+`‖u*(x)‖ ≤ C (r^{-2/p} ‖u‖_{Lᵖ(B(x, r))} + r^α ‖D‖_{Lᵖ(B(x, r))})`.
 
-The proof averages the local Morrey inequality
-`TauCeti.MemWkpLoc.exists_dist_preciseRepresentative_le` over `B(x, r)`, through
-`Complex.le_rpow_neg_mul_toReal_eLpNorm_restrict_ball_of_ae_le`. -/
-theorem MemWkpLoc.exists_norm_preciseRepresentative_le [FiniteDimensional ℝ F] (hp : 2 < p) :
+This is the planar case of `TauCeti.HasWeakFDerivOn.exists_enorm_preciseRepresentative_le`. -/
+theorem MemWkpLoc.exists_norm_preciseRepresentative_le (hp : 2 < p) :
     ∃ C : ℝ, 0 < C ∧ ∀ {Ω : Opens ℂ} {u : ℂ → F} {D : ℂ → ℂ →L[ℝ] F}, MemWkpLoc p Ω 1 u →
-      HasWeakFDerivOn volume Ω u D → ∀ {x : ℂ} {r : ℝ}, 0 < r → closedBall x (2 * r) ⊆ Ω →
+      HasWeakFDerivOn volume Ω u D → ∀ {x : ℂ} {r : ℝ}, 0 < r → closedBall x r ⊆ Ω →
         ‖preciseRepresentative volume u x‖ ≤
-          r ^ (-(2 / p.toReal)) * (eLpNorm u p (volume.restrict (ball x r))).toReal +
-            C * (eLpNorm D p (volume.restrict (ball x (2 * r)))).toReal *
-              r ^ (((1 : ℝ≥0∞) - 2 / p).toNNReal : ℝ) := by
-  obtain ⟨C, hC, hdist⟩ := MemWkpLoc.exists_dist_preciseRepresentative_le (F := F) hp
+          C * (r ^ (-(2 / p.toReal)) * (eLpNorm u p (volume.restrict (ball x r))).toReal +
+            r ^ (((1 : ℝ≥0∞) - 2 / p).toNNReal : ℝ) *
+              (eLpNorm D p (volume.restrict (ball x r))).toReal) := by
+  obtain ⟨C, hC, hsup⟩ := HasWeakFDerivOn.exists_enorm_preciseRepresentative_le
+    (μ := (volume : Measure ℂ)) (finrank_real_complex_lt hp)
   refine ⟨C, hC, fun {Ω u D} hu hD x r hr hxr => ?_⟩
-  have hp1 : 1 ≤ p := one_le_two.trans hp.le
-  set α : ℝ := (((1 : ℝ≥0∞) - 2 / p).toNNReal : ℝ)
-  set B := ball x r
-  set N := (eLpNorm D p (volume.restrict (ball x (2 * r)))).toReal
-  set c := preciseRepresentative volume u x
-  have hBK : B ⊆ closedBall x (2 * r) :=
-    ball_subset_closedBall.trans (closedBall_subset_closedBall (by linarith))
-  have hDfin : eLpNorm D p (volume.restrict (ball x (2 * r))) ≠ ∞ :=
-    ((memLpLoc_iff.1 (hu.memLpLoc_of_hasWeakFDerivOn hD) _ hxr
-      (isCompact_closedBall _ _)).mono_measure
-        (Measure.restrict_mono ball_subset_closedBall le_rfl)).eLpNorm_ne_top
-  -- Pointwise: `‖u*(x)‖ - C N r ^ α ≤ ‖u*(y)‖` for `y ∈ B`.
-  have hpt : ∀ y ∈ B, ‖c‖ - C * N * r ^ α ≤ ‖preciseRepresentative volume u y‖ := by
-    intro y hy
-    have hxy : dist x y ≤ r := (dist_comm x y ▸ mem_ball.1 hy).le
-    have hN : (eLpNorm D p (volume.restrict (ball x (2 * dist x y)))).toReal ≤ N :=
-      ENNReal.toReal_mono hDfin (eLpNorm_mono_measure _
-        (Measure.restrict_mono (ball_subset_ball (by linarith)) le_rfl))
-    have h : dist c (preciseRepresentative volume u y) ≤ C * N * r ^ α :=
-      (hdist hu hD ((closedBall_subset_closedBall (by linarith)).trans hxr)).trans (by gcongr)
-    rw [dist_eq_norm] at h
-    linarith [norm_le_norm_add_norm_sub' c (preciseRepresentative volume u y)]
-  have hae : ∀ᵐ y ∂volume.restrict B, ‖c‖ - C * N * r ^ α ≤ ‖u y‖ := by
-    filter_upwards [ae_restrict_of_ae_restrict_of_subset (hBK.trans hxr)
-      (hu.memLpLoc.ae_eq_preciseRepresentative hp1), self_mem_ae_restrict measurableSet_ball]
-      with y hy hyB
-    rw [hy]
-    exact hpt y hyB
-  -- Average the pointwise bound over `B`.
-  have := Complex.le_rpow_neg_mul_toReal_eLpNorm_restrict_ball_of_ae_le
-    (zero_lt_one.trans_le hp1).ne' hr
-    ((memLpLoc_iff.1 hu.memLpLoc _ hxr (isCompact_closedBall _ _)).mono_measure
-      (Measure.restrict_mono hBK le_rfl)).eLpNorm_ne_top hae
-  linarith
+  have hfin : ∀ {G : Type _} [NormedAddCommGroup G] {g : ℂ → G}, MemLpLoc p Ω g →
+      eLpNorm g p (volume.restrict (ball x r)) ≠ ∞ := fun hg =>
+    ((memLpLoc_iff.1 hg _ hxr (isCompact_closedBall _ _)).mono_measure
+      (Measure.restrict_mono ball_subset_closedBall le_rfl)).eLpNorm_ne_top
+  have hU := hfin hu.memLpLoc
+  have hD' := hfin (hu.memLpLoc_of_hasWeakFDerivOn hD)
+  have h := ENNReal.toReal_mono (by finiteness) (hsup hD hr (ball_subset_closedBall.trans hxr))
+  rw [toReal_eNorm, ENNReal.toReal_mul, ENNReal.toReal_add (by finiteness) (by finiteness),
+    ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_ofReal (by positivity),
+    ENNReal.toReal_ofReal (by positivity), ENNReal.coe_toReal] at h
+  simpa only [Complex.finrank_real_complex, Nat.cast_ofNat] using h
 
 /-- **Morrey's embedding for `W^{1,p}_loc` maps on compact sets.** If `2 < p ≤ ∞`, the precise
 representative of `u ∈ MemWkpLoc p Ω 1` is Hölder continuous with exponent `1 - 2 / p` on every

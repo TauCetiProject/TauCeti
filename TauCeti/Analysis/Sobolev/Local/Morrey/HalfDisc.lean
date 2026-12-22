@@ -18,9 +18,11 @@ Let `Ω ⊆ ℂ` be open and let `U = Ω ∩ {0 ≤ im}` be the corresponding re
 the closed upper half-plane. The local Sobolev class `TauCeti.MemWkpLoc p U k` tests weak
 derivatives on the interior `Ω ∩ {0 < im}` and imposes `Lᵖ` bounds on compact subsets of `U`,
 which may reach the real axis. This file proves Morrey's embedding up to the real axis: for
-`2 < p ≤ ∞` and a finite-dimensional codomain, a map in `MemWkpLoc p U 1` has a representative
-that is continuous on `U` and Hölder continuous with exponent `1 - 2 / p` on compact subsets
-of `U`, with the local Morrey inequality across the axis.
+`2 < p ≤ ∞` and a real normed codomain (a Banach space, since weak derivatives force
+completeness), a map in `MemWkpLoc p U 1` has a representative that is continuous on `U` and
+Hölder continuous with exponent `1 - 2 / p` on compact subsets of `U`, with the local Morrey
+inequality across the axis. Only the local boundedness up to the axis, the embedding into
+`W^{k,∞}` and the higher-order results below assume that the codomain is finite-dimensional.
 
 The representative is `TauCeti.halfPlanePreciseRepresentative u`, the precise representative of
 the even reflection `TauCeti.planarReflection (higherReflectionCoeff 1) u` of `u` across the real
