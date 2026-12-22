@@ -100,6 +100,10 @@ lemma gmGrpPowHom_eq_map_powHom [(𝟭 (Over S)).IsContinuous (J.over S) (fpqcTo
       (((𝟭 (Over S)).sheafPushforwardContinuous AddCommGrpCat.{u} (J.over S)
         (fpqcTopology.over S)).map (powHom S n)) := by
   rw [gmGrpPowHom]
+  -- Pushforward along `𝟭` is precomposition with `𝟭.op`, so it leaves the values of the sheaf
+  -- `Gm S` and of `powHom S n` unchanged, and both sides agree definitionally. No rewrite applies:
+  -- the sheaves on the two sides are different terms, so the identification changes the type of
+  -- the morphism.
   rfl
 
 /-- The multiplicative group on the big `J`-site, with coefficients in the object universe. -/

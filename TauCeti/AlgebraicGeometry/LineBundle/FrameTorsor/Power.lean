@@ -52,18 +52,12 @@ lemma framePow_succ (T : (Over S)ᵒᵖ) (p : (frameSheaf L.obj hJ).obj.obj T) (
       (p, framePow L T p n) := (rfl)
 
 /-- Tensor powers of frames commute with restriction. -/
-lemma framePow_map {T T' : (Over S)ᵒᵖ} (f : T ⟶ T')
+lemma frameSheaf_map_framePow {T T' : (Over S)ᵒᵖ} (f : T ⟶ T')
     (p : (frameSheaf L.obj hJ).obj.obj T) (n : ℕ) :
     (frameSheaf (tensorPow L n).obj hJ).obj.map f (framePow L T p n) =
       framePow L T' ((frameSheaf L.obj hJ).obj.map f p) n := by
   induction n with
-  | zero =>
-    apply (frameSheafObjEquiv (𝟙_ S.Modules) T'.unop).injective
-    apply Iso.ext
-    rw [framePow_zero, framePow_zero]
-    exact (frameSheafObjEquiv_map_hom (𝟙_ S.Modules) f.unop _).trans (by
-      rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-      exact Pseudofunctor.pullHom_id_self _ _ _ _)
+  | zero => exact frameSheaf_map_frameSheafObjEquiv_symm_refl f
   | succ n ih =>
     rw [framePow_succ, framePow_succ, ← ih]
     exact (NatTrans.naturality_apply (frameSheafTensor L.obj (tensorPow L n).obj hJ).hom f
@@ -134,7 +128,7 @@ def frameSheafPow (n : ℕ) : frameSheaf L.obj hJ ⟶ frameSheaf (tensorPow L n)
     { app T := ↾fun p ↦ framePow L T p n
       naturality T T' f := by
         ext p
-        exact (framePow_map L f p n).symm }
+        exact (frameSheaf_map_framePow L f p n).symm }
 
 @[simp]
 lemma frameSheafPow_hom_app (n : ℕ) (T : (Over S)ᵒᵖ) (p : (frameSheaf L.obj hJ).obj.obj T) :

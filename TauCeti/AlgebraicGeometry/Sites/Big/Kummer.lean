@@ -260,10 +260,9 @@ lemma kummerSequence_g : (kummerSequence S J n).g =
   (rfl)
 
 /-- The power homomorphism in the Kummer sequence, viewed as a morphism of sheaves of groups. -/
-lemma gmGrpPowHom_eq_kummerSequence_g (hJ : J ≤ fpqcTopology) :
-    gmGrpPowHom hJ n = (abelianSheafToGrpSheaf (J.over S)).map (kummerSequence S J n).g := by
-  rw [gmGrpPowHom_eq_map_powHom, kummerSequence_g]
-  rfl
+lemma gmGrpPowHom_eq_map_kummerSequence_g (hJ : J ≤ fpqcTopology) :
+    gmGrpPowHom hJ n = (abelianSheafToGrpSheaf (J.over S)).map (kummerSequence S J n).g :=
+  (gmGrpPowHom_eq_map_powHom hJ n).trans (congrArg _ (kummerSequence_g S J n).symm)
 
 /-- **The Kummer sequence is exact.** For `n` invertible on `S` and a topology `J` on schemes
 between the étale and the fpqc topology, such as the étale topology itself, the Kummer sequence
