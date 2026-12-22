@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Chains
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Chains
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperStandard.Chains
 
 /-!
 # Chains detected by extensions of simples
