@@ -50,6 +50,8 @@ does not suffice: `(1, 1; -3, -2) ∈ GL₂(ℤ)` is upper unitriangular modulo 
 
 * `TauCeti.AdelicPoints.IsNeatLevel`: every `Γ_{x,U}` consists of neat points.
 * `TauCeti.AdelicPoints.IsNeatLevel.mono`: a subgroup of a neat level is a neat level.
+* `TauCeti.AdelicPoints.IsNeatLevel.of_isAlgClosed`: a level neat over one algebraically closed
+  field is neat over every field.
 * `TauCeti.AdelicPoints.isNeatLevel_map_conj_iff`: a conjugate `y U y⁻¹` is a neat level exactly
   when `U` is.
 * `TauCeti.AdelicPoints.IsNeatLevel.eq_one_of_isOfFinOrder`,
@@ -107,6 +109,14 @@ theorem isNeatLevel_iff {U : Subgroup (FiniteAdelicPoints R K H)} :
 theorem IsNeatLevel.mono {U U' : Subgroup (FiniteAdelicPoints R K H)} (hU : IsNeatLevel L U)
     (h : U' ≤ U) : IsNeatLevel L U' :=
   fun x γ hγ ↦ hU x γ (levelArithmetic_mono x h hγ)
+
+variable (L) in
+/-- **Neatness of a level does not depend on the algebraically closed field.** A level that is
+neat over one algebraically closed field `Ω` over `K` is neat over every field `L` over `K`, by
+`TauCeti.HopfAlgebra.IsNeatPoint.mapValue_ofId`. -/
+theorem IsNeatLevel.of_isAlgClosed {Ω : Type*} [Field Ω] [Algebra K Ω] [IsAlgClosed Ω]
+    {U : Subgroup (FiniteAdelicPoints R K H)} (hU : IsNeatLevel Ω U) : IsNeatLevel L U :=
+  fun x γ hγ ↦ (hU x γ hγ).mapValue_ofId L
 
 /-- **Conjugates of neat levels are neat.** `y U y⁻¹` is a neat level exactly when `U` is, since
 `Γ_{x, yUy⁻¹} = Γ_{xy,U}`. -/
@@ -197,7 +207,7 @@ theorem isNeatLevel_of_isNeat_closureLocalProjection
   have h : IsNeatLevel (AlgebraicClosure K) U :=
     IsAdelicallyNeatSubgroup.isNeatLevel (ι := fun _ ↦ IsAlgClosed.lift) (T := {v}) hM
       (isAdelicallyNeatSubgroup_def.mpr fun g hg ↦ .of_isNeat (Set.mem_singleton v) (hU g hg))
-  isNeatLevel_iff.mpr fun x γ hγ ↦ (isNeatLevel_iff.mp h x γ hγ).mapValue_ofId L
+  h.of_isAlgClosed L
 
 /-- **Two pro-`p` factors of distinct residue characteristics force neatness.** Let `M` be a
 faithful representation, `v, v'` finite places and `q ≠ q'` primes. Suppose that, in a basis `b`

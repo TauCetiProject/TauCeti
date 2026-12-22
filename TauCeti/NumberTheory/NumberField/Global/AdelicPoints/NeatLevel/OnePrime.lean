@@ -68,7 +68,7 @@ open scoped TensorProduct
 
 namespace TauCeti.AdelicPoints
 
-universe u w
+universe u
 
 variable {R : Type*} {K H : Type u} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] [CommRing H] [HopfAlgebra K H]
@@ -201,10 +201,9 @@ theorem isNeatLevel_comap_principalLevel (L : Type*) [Field L] [Algebra K L] (n 
   refine isNeatLevel_of_forall_pointToGeneralLinear_sub_one L hp hpv hpK he fun g hg i j ↦ ?_
   obtain ⟨hint, -, h⟩ := FiniteAdeleRing.mem_principalLevel_iff.mp hg
   have hle : FiniteAdeleRing.completedIdeal K N ≤
-      Ideal.span {(p : FiniteAdeleRing.integralAdeles R K) ^ e} := by
-    rw [FiniteAdeleRing.completedIdeal_def]
-    refine (Ideal.map_mono hN).trans_eq ?_
-    rw [Ideal.map_span, Set.image_singleton, map_pow, map_natCast]
+      Ideal.span {(p : FiniteAdeleRing.integralAdeles R K) ^ e} :=
+    (FiniteAdeleRing.completedIdeal_mono K hN).trans_eq
+      (by rw [FiniteAdeleRing.completedIdeal_span_singleton, map_pow, map_natCast])
   obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp (hle (h i j))
   refine ⟨⟨(c : FiniteAdeleRing R K) v, FiniteAdeleRing.mem_integralAdeles.mp c.property v⟩, ?_⟩
   -- Read the congruence modulo `p ^ e` in the integral finite adeles at the place `v`.
@@ -224,15 +223,16 @@ variable [Algebra.FiniteType K H]
 
 /-- **Neat levels exist**, by a congruence at a chosen place. Let `G` be of finite type and let
 `v` be a finite place above a prime `p` that is nonzero in `K`. Then every compact open level `U`
-contains a compact open level that is normal and of finite index in `U` and is neat over every
-field over `K`. -/
+contains a compact open level that is normal and of finite index in `U` and is neat over an
+algebraic closure of `K`, hence over every field over `K`
+(`TauCeti.AdelicPoints.IsNeatLevel.of_isAlgClosed`). -/
 theorem exists_isNeatLevel_le_of_mem_asIdeal {v : HeightOneSpectrum R} {p : ℕ} (hp : p.Prime)
     (hpv : (p : R) ∈ v.asIdeal) (hpK : (p : K) ≠ 0) {U : Subgroup (FiniteAdelicPoints R K H)}
     (hUc : IsCompact (U : Set (FiniteAdelicPoints R K H)))
     (hUo : IsOpen (U : Set (FiniteAdelicPoints R K H))) :
     ∃ U' ≤ U, (U'.subgroupOf U).Normal ∧ IsCompact (U' : Set (FiniteAdelicPoints R K H)) ∧
       IsOpen (U' : Set (FiniteAdelicPoints R K H)) ∧ U'.relIndex U ≠ 0 ∧
-      ∀ (L : Type w) [Field L] [Algebra K L], IsNeatLevel L U' := by
+      IsNeatLevel (AlgebraicClosure K) U' := by
   obtain ⟨M, hM⟩ := Comodule.exists_isFaithful (k := K) (H := H)
   let b := Module.finBasis K M
   -- The coefficient of `g` at `v`, minus that of the identity, divided by `p ^ 2`.
@@ -259,8 +259,8 @@ theorem exists_isNeatLevel_le_of_mem_asIdeal {v : HeightOneSpectrum R} {p : ℕ}
   obtain ⟨V, hVc, hVU, hVn, hVW⟩ :=
     OpenSubgroup.exists_isCompact_le_normal_of_mem_nhds_one (U₀ := ⟨U, hUo⟩) hUc hW
   refine ⟨V.toSubgroup, hVU, hVn, hVc, V.isOpen,
-    Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact V.isOpen hUc, fun L _ _ ↦ ?_⟩
-  refine isNeatLevel_of_forall_toMatrix_sub_one L hM hp hpv hpK (e := 2)
+    Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact V.isOpen hUc, ?_⟩
+  refine isNeatLevel_of_forall_toMatrix_sub_one _ hM hp hpv hpK (e := 2)
     (by nlinarith [hp.two_le]) (b.baseChange (v.adicCompletion K)) fun g hg i j ↦
       ⟨⟨f i j g, Set.mem_iInter.mp (Set.mem_iInter.mp (hVW hg) i) j⟩, ?_⟩
   rw [Comodule.toMatrix_endOfPoint]
@@ -269,8 +269,8 @@ theorem exists_isNeatLevel_le_of_mem_asIdeal {v : HeightOneSpectrum R} {p : ℕ}
 /-- **Neat subgroups of arithmetic subgroups exist**, by a congruence at a chosen place. Let `G`
 be of finite type, let `v` be a finite place above a prime `p` that is nonzero in `K`, and let
 `Γ ≤ G(K)` be commensurable with the arithmetic group `Γ_{x,U}` of a compact open level `U`. Then
-there is a compact open level `U' ≤ U`, neat over every field over `K`, such that `Γ ∩ Γ_{x,U'}`
-has finite index in `Γ`. -/
+there is a compact open level `U' ≤ U`, neat over an algebraic closure of `K` and hence over every
+field over `K`, such that `Γ ∩ Γ_{x,U'}` has finite index in `Γ`. -/
 theorem exists_isNeatLevel_le_of_commensurable_of_mem_asIdeal {v : HeightOneSpectrum R} {p : ℕ}
     (hp : p.Prime) (hpv : (p : R) ∈ v.asIdeal) (hpK : (p : K) ≠ 0)
     {U : Subgroup (FiniteAdelicPoints R K H)}
@@ -279,9 +279,9 @@ theorem exists_isNeatLevel_le_of_commensurable_of_mem_asIdeal {v : HeightOneSpec
     {Γ : Subgroup (WithConv (H →ₐ[K] K))} (hΓ : Γ.Commensurable (levelArithmetic x U)) :
     ∃ U' ≤ U, IsCompact (U' : Set (FiniteAdelicPoints R K H)) ∧
       IsOpen (U' : Set (FiniteAdelicPoints R K H)) ∧ (levelArithmetic x U').relIndex Γ ≠ 0 ∧
-      ∀ (L : Type w) [Field L] [Algebra K L], IsNeatLevel L U' := by
+      IsNeatLevel (AlgebraicClosure K) U' := by
   obtain ⟨U', hU', -, hc, ho, -, hneat⟩ :=
-    exists_isNeatLevel_le_of_mem_asIdeal.{u, w} hp hpv hpK hUc hUo
+    exists_isNeatLevel_le_of_mem_asIdeal hp hpv hpK hUc hUo
   exact ⟨U', hU', hc, ho,
     (hΓ.trans (commensurable_levelArithmetic x x hUc hUo hc ho)).2.relIndex_ne_zero, hneat⟩
 
@@ -296,13 +296,14 @@ variable {F H : Type u} [Field F] [NumberField F] [CommRing H] [HopfAlgebra F H]
 
 /-- **Neat levels exist.** For an affine group `G` of finite type over a number field `F`, every
 compact open level `U ≤ G(𝔸_{F,f})` contains a compact open level that is normal and of finite
-index in `U` and is neat over every field over `F`. -/
+index in `U` and is neat over an algebraic closure of `F`, hence over every field over `F`
+(`TauCeti.AdelicPoints.IsNeatLevel.of_isAlgClosed`). -/
 theorem exists_isNeatLevel_le {U : Subgroup (FiniteAdelicPoints (𝓞 F) F H)}
     (hUc : IsCompact (U : Set (FiniteAdelicPoints (𝓞 F) F H)))
     (hUo : IsOpen (U : Set (FiniteAdelicPoints (𝓞 F) F H))) :
     ∃ U' ≤ U, (U'.subgroupOf U).Normal ∧ IsCompact (U' : Set (FiniteAdelicPoints (𝓞 F) F H)) ∧
       IsOpen (U' : Set (FiniteAdelicPoints (𝓞 F) F H)) ∧ U'.relIndex U ≠ 0 ∧
-      ∀ (L : Type w) [Field L] [Algebra F L], IsNeatLevel L U' := by
+      IsNeatLevel (AlgebraicClosure F) U' := by
   -- Some finite place of `F` lies above `3`.
   have ⟨v, hv⟩ := HeightOneSpectrum.under_surjective ℤ (𝓞 F)
     (.ofPrime (Ideal.prime_span_singleton_iff.mpr Int.prime_three))
@@ -316,8 +317,9 @@ theorem exists_isNeatLevel_le {U : Subgroup (FiniteAdelicPoints (𝓞 F) F H)}
 /-- **Arithmetic subgroups contain neat congruence subgroups of finite index.** Let `G` be an
 affine group of finite type over a number field `F` and let `Γ ≤ G(F)` be an arithmetic subgroup:
 one commensurable with the arithmetic group `Γ_{x,U}` of a compact open level `U`. Then there is a
-compact open level `U' ≤ U`, neat over every field over `F`, such that the subgroup `Γ ∩ Γ_{x,U'}`
-of `Γ`, cut out by congruence conditions, has finite index in `Γ`. -/
+compact open level `U' ≤ U`, neat over an algebraic closure of `F` and hence over every field over
+`F`, such that the subgroup `Γ ∩ Γ_{x,U'}` of `Γ`, cut out by congruence conditions, has finite
+index in `Γ`. -/
 theorem exists_isNeatLevel_le_of_commensurable {U : Subgroup (FiniteAdelicPoints (𝓞 F) F H)}
     (hUc : IsCompact (U : Set (FiniteAdelicPoints (𝓞 F) F H)))
     (hUo : IsOpen (U : Set (FiniteAdelicPoints (𝓞 F) F H)))
@@ -325,8 +327,8 @@ theorem exists_isNeatLevel_le_of_commensurable {U : Subgroup (FiniteAdelicPoints
     (hΓ : Γ.Commensurable (levelArithmetic x U)) :
     ∃ U' ≤ U, IsCompact (U' : Set (FiniteAdelicPoints (𝓞 F) F H)) ∧
       IsOpen (U' : Set (FiniteAdelicPoints (𝓞 F) F H)) ∧ (levelArithmetic x U').relIndex Γ ≠ 0 ∧
-      ∀ (L : Type w) [Field L] [Algebra F L], IsNeatLevel L U' := by
-  obtain ⟨U', hU', -, hc, ho, -, hneat⟩ := exists_isNeatLevel_le.{u, w} hUc hUo
+      IsNeatLevel (AlgebraicClosure F) U' := by
+  obtain ⟨U', hU', -, hc, ho, -, hneat⟩ := exists_isNeatLevel_le hUc hUo
   exact ⟨U', hU', hc, ho,
     (hΓ.trans (commensurable_levelArithmetic x x hUc hUo hc ho)).2.relIndex_ne_zero, hneat⟩
 
