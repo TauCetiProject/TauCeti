@@ -27,17 +27,17 @@ all `B` and `N`. Unlike freeness, rapid decrease is preserved when the first row
 
 * `YoungDiagram.IsFree`: `μ.IsFree B N` says that `μ` has at most `N` rows and that its
   beta-numbers relative to `N` have no small relations up to `B`.
-* `YoungDiagram.IsRapidlyDecreasing`: `IsRapidlyDecreasing B d` says that the row lengths
+* `TauCeti.IsRapidlyDecreasingRowLens`: `IsRapidlyDecreasingRowLens B d` says that the row lengths
   `d : Fin N → ℕ` are weakly decreasing and that their beta-numbers decrease by a factor of more
   than `B` at each step.
 
 ## Main results
 
-* `YoungDiagram.IsRapidlyDecreasing.isFree_ofRowLensFin`: a diagram with rapidly decreasing row
+* `TauCeti.IsRapidlyDecreasingRowLens.isFree_ofRowLensFin`: a diagram with rapidly decreasing row
   lengths is free.
-* `YoungDiagram.IsRapidlyDecreasing.add_single_zero`: rapidly decreasing row lengths stay so when
+* `TauCeti.IsRapidlyDecreasingRowLens.add_single_zero`: rapidly decreasing row lengths stay so when
   the first one is raised by one.
-* `YoungDiagram.exists_isRapidlyDecreasing`: rapidly decreasing row lengths exist.
+* `TauCeti.exists_isRapidlyDecreasingRowLens`: rapidly decreasing row lengths exist.
 * `YoungDiagram.exists_isFree`: for all `B` and `N` there is a free diagram.
 
 ## References
@@ -79,26 +79,33 @@ theorem isFree_zero_right : μ.IsFree B 0 ↔ μ = ⊥ := by
   · rintro rfl
     exact ⟨by simp, hasNoSmallRelations_iff.2 fun _ _ _ _ _ ↦ Subsingleton.elim _ _⟩
 
+end YoungDiagram
+
+namespace TauCeti
+
+variable {B N : ℕ}
+
 /-- Row lengths `d : Fin N → ℕ` are **rapidly decreasing** for `B` if they are weakly decreasing and
 their beta-numbers `d j + (N - 1 - j)` decrease by a factor of more than `B` at each step. -/
-@[mk_iff isRapidlyDecreasing_iff]
-structure IsRapidlyDecreasing (B : ℕ) (d : Fin N → ℕ) : Prop where
+@[mk_iff isRapidlyDecreasingRowLens_iff]
+structure IsRapidlyDecreasingRowLens (B : ℕ) (d : Fin N → ℕ) : Prop where
   /-- Rapidly decreasing row lengths are weakly decreasing. -/
   antitone : Antitone d
   /-- Each beta-number is more than `B` times every later one. -/
   mul_lt (i j : Fin N) (hij : i < j) : B * (d j + (N - 1 - j)) < d i + (N - 1 - i)
 
-namespace IsRapidlyDecreasing
+namespace IsRapidlyDecreasingRowLens
 
 variable {d : Fin N → ℕ}
 
 /-- Rapid decrease passes to smaller bounds. -/
-theorem mono {B' : ℕ} (hd : IsRapidlyDecreasing B d) (h : B' ≤ B) : IsRapidlyDecreasing B' d :=
+theorem mono {B' : ℕ} (hd : IsRapidlyDecreasingRowLens B d) (h : B' ≤ B) :
+    IsRapidlyDecreasingRowLens B' d :=
   ⟨hd.antitone, fun i j hij ↦ (Nat.mul_le_mul_right _ h).trans_lt (hd.mul_lt i j hij)⟩
 
 /-- Raising the first row length by one keeps the row lengths rapidly decreasing. -/
-theorem add_single_zero [NeZero N] (hd : IsRapidlyDecreasing B d) :
-    IsRapidlyDecreasing B (d + Pi.single 0 1) := by
+theorem add_single_zero [NeZero N] (hd : IsRapidlyDecreasingRowLens B d) :
+    IsRapidlyDecreasingRowLens B (d + Pi.single 0 1) := by
   have hle (i : Fin N) : d i ≤ (d + Pi.single 0 1 : Fin N → ℕ) i := Nat.le_add_right _ _
   have heq {i j : Fin N} (hij : i < j) : (d + Pi.single 0 1 : Fin N → ℕ) j = d j := by
     simp [((Fin.zero_le i).trans_lt hij).ne']
@@ -111,23 +118,25 @@ theorem add_single_zero [NeZero N] (hd : IsRapidlyDecreasing B d) :
 
 /-- **Diagrams with rapidly decreasing row lengths are free.** If the row lengths `d` are rapidly
 decreasing for `B`, then the diagram with row lengths `d` is free up to `B`. -/
-theorem isFree_ofRowLensFin (hd : IsRapidlyDecreasing B d) :
-    (ofRowLensFin d hd.antitone).IsFree B N := by
-  refine ⟨colLen_zero_ofRowLensFin_le d hd.antitone,
+theorem isFree_ofRowLensFin (hd : IsRapidlyDecreasingRowLens B d) :
+    (YoungDiagram.ofRowLensFin d hd.antitone).IsFree B N := by
+  refine ⟨YoungDiagram.colLen_zero_ofRowLensFin_le d hd.antitone,
     hasNoSmallRelations_of_rapid_decrease (fun _ ↦ Int.natCast_nonneg _) fun i j hij ↦ ?_⟩
-  simp only [betaNumber_def, rowLen_ofRowLensFin]
+  simp only [YoungDiagram.betaNumber_def, YoungDiagram.rowLen_ofRowLensFin]
   exact_mod_cast hd.mul_lt i j hij
 
 /-- Rapidly decreasing row lengths are the row lengths of a free diagram. -/
-theorem exists_isFree_rowLen_eq (hd : IsRapidlyDecreasing B d) :
+theorem exists_isFree_rowLen_eq (hd : IsRapidlyDecreasingRowLens B d) :
     ∃ μ : YoungDiagram, μ.IsFree B N ∧ ∀ i : Fin N, μ.rowLen i = d i :=
-  ⟨ofRowLensFin d hd.antitone, hd.isFree_ofRowLensFin, rowLen_ofRowLensFin d hd.antitone⟩
+  ⟨YoungDiagram.ofRowLensFin d hd.antitone, hd.isFree_ofRowLensFin,
+    YoungDiagram.rowLen_ofRowLensFin d hd.antitone⟩
 
-end IsRapidlyDecreasing
+end IsRapidlyDecreasingRowLens
 
 /-- **Rapidly decreasing row lengths exist** for all `B` and `N`, for example the powers
 `(B * (N + 1) + 1) ^ (N - i)`. -/
-theorem exists_isRapidlyDecreasing (B N : ℕ) : ∃ d : Fin N → ℕ, IsRapidlyDecreasing B d := by
+theorem exists_isRapidlyDecreasingRowLens (B N : ℕ) :
+    ∃ d : Fin N → ℕ, IsRapidlyDecreasingRowLens B d := by
   let c := B * (N + 1) + 1
   have hc : 1 ≤ c := Nat.le_add_left _ _
   refine ⟨fun i ↦ c ^ (N - (i : ℕ)), fun i j hij ↦ Nat.pow_le_pow_right hc (by grind),
@@ -143,9 +152,9 @@ theorem exists_isRapidlyDecreasing (B N : ℕ) : ∃ d : Fin N → ℕ, IsRapidl
     _ ≤ c ^ (N - (i : ℕ)) := Nat.pow_le_pow_right hc (by grind)
     _ ≤ c ^ (N - (i : ℕ)) + (N - 1 - i) := Nat.le_add_right _ _
 
-/-- **Free diagrams exist** for all `B` and `N`. -/
-theorem exists_isFree (B N : ℕ) : ∃ μ : YoungDiagram, μ.IsFree B N :=
-  let ⟨_, hd⟩ := exists_isRapidlyDecreasing B N
-  ⟨_, hd.isFree_ofRowLensFin⟩
+end TauCeti
 
-end YoungDiagram
+/-- **Free diagrams exist** for all `B` and `N`. -/
+theorem YoungDiagram.exists_isFree (B N : ℕ) : ∃ μ : YoungDiagram, μ.IsFree B N :=
+  let ⟨_, hd⟩ := exists_isRapidlyDecreasingRowLens B N
+  ⟨_, hd.isFree_ofRowLensFin⟩

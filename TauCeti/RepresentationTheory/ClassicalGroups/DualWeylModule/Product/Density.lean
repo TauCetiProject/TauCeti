@@ -151,12 +151,12 @@ theorem mem_topologicalClosure_span_prodSchurMatrix (z : C(X, Φ → Matrix (Fin
   -- the lower triangular matrix with the entry `v b` at each place `s ≤ b` of row `b`
   let y : Matrix (Fin N) (Fin N) k := Matrix.of fun b s ↦ if s ≤ b then v b else 0
   have hy : y.IsLowerTriangular := fun b s (hbs : b < s) ↦ by simp [y, hbs]
-  obtain ⟨d, hd⟩ := YoungDiagram.exists_isRapidlyDecreasing B N
+  obtain ⟨d, hd⟩ := exists_isRapidlyDecreasingRowLens B N
   obtain ⟨μ, hμ, hμd⟩ := hd.exists_isFree_rowLen_eq
   have hμN := hμ.colLen_zero_le
   refine Submodule.topologicalClosure_mono (fun f hf ↦ ?_)
     (mem_topologicalClosure_evalMulLeftSubmodule_of_isUnit z (fun _ ↦ y)
-      (D := {d | ∀ τ, YoungDiagram.IsRapidlyDecreasing B (d τ)}) (fun d hd τ σ ↦ ?_) hL hv
+      (D := {d | ∀ τ, IsRapidlyDecreasingRowLens B (d τ)}) (fun d hd τ σ ↦ ?_) hL hv
       (fun _ b ↦ by simp [y]) φ (fun _ _ h ↦ hφ h) hz (d := fun _ ↦ d) (fun _ ↦ hd)
       (w := ∏ τ : Φ, rename (Sigma.mk τ)
         (bideterminant k μ hμN (ssytFilling (BoundedSSYT.highestWeight μ hμN)))) ?_ ?_)
