@@ -373,6 +373,14 @@ theorem extChartPartialDiffeomorph_target (x : M) :
     PartialEquiv.IsImage.restr_target,
     inter_eq_right.2 interior_subset]
 
+/-- On a boundaryless model, the restricted extended chart has the target of the extended chart.
+This takes priority over `extChartPartialDiffeomorph_target`, so that `simp` puts the target in the
+same form as `extChartPartialDiffeomorph_source_of_boundaryless` puts the source. -/
+@[simp high]
+theorem extChartPartialDiffeomorph_target_of_boundaryless [I.Boundaryless] (x : M) :
+    (extChartPartialDiffeomorph I n x).target = (extChartAt I x).target := by
+  rw [extChartPartialDiffeomorph_target, (isOpen_extChartAt_target x).interior_eq]
+
 /-- The forward function of the restricted extended chart agrees with the original extended
 chart. -/
 @[simp]
