@@ -59,6 +59,14 @@ surfaces read in local coordinates
 is computed for a map of `ℂ` agreeing with `φ` near `j x`
 (`TauCeti.HomologicalOrientation.exists_eventuallyEq_and_localIndex_comap_eq`).
 
+The proof of the general statement counts preimages. Choose a closed disc `D` around `z₀` on which
+`f` is analytic, `z₀` is the only solution of `f z = f z₀`, and `f'` vanishes nowhere except
+possibly at `z₀`. The local index of `f` at `z₀` is then the number of solutions in the disc of
+`f z = w`, for any value `w` close to `f z₀` at whose solutions `f'` does not vanish
+(`TauCeti.HomologicalOrientation.localIndex_eq_ncard_of_hasFDerivAt`). For `w ≠ f z₀` these are
+the `m` distinct simple solutions of `f z = w` in the disc, with `m` the order of `f - f z₀` at
+`z₀` (`TauCeti.localDegree_card`, a Rouché argument).
+
 For a continuous map `g : M → ℂ` on any surface `M`, vanishing at `x`, the power law of the
 local index holds with no analyticity: `g ^ m` has `m` times the local index of `g` at `x`
 (`TauCeti.HomologicalOrientation.localIndex_pow_of_apply_eq_zero`), by multiplicativity of local
@@ -67,14 +75,6 @@ for `m ≠ 0` and `u` continuous and nonzero at `x`
 (`TauCeti.HomologicalOrientation.localIndex_eq_mul_localIndex_of_eventually_eq_mul_pow`),
 multiplication by `u` being a change of frame of `ℂ` of positive determinant. This is the local
 index of a section vanishing to order `m` along the zero set of a defining function `g`.
-
-The proof of the general statement counts preimages. Choose a closed disc `D` around `z₀` on which
-`f` is analytic, `z₀` is the only solution of `f z = f z₀`, and `f'` vanishes nowhere except
-possibly at `z₀`. The local index of `f` at `z₀` is then the number of solutions in the disc of
-`f z = w`, for any value `w` close to `f z₀` at whose solutions `f'` does not vanish
-(`TauCeti.HomologicalOrientation.localIndex_eq_ncard_of_hasFDerivAt`). For `w ≠ f z₀` these are
-the `m` distinct simple solutions of `f z = w` in the disc, with `m` the order of `f - f z₀` at
-`z₀` (`TauCeti.localDegree_card`, a Rouché argument).
 
 ## Main results
 
