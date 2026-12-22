@@ -19,13 +19,13 @@ is spanned by the `ℓ_i α_i` for the simple roots `α_i`
 (`RootPairing.IsSymmetrizer.levelLattice_eq_closure_support`).
 
 Let `u` have order `ℓ`, where `ℓ = 0` means that the order is infinite; for a quantum group at `q`,
-`u = q²`. Consider a pairing `B` of `M` with a monoid `G` of evaluation points, with `B(α_i, g) = u
-^ (d_i y_i(g))` for integers `y_i(g)`. The example is `B(x, ν) = q ^ (2 (x, ν))` for weights `ν`,
-where `y_i(ν) = ⟨ν, α_i^∨⟩`. The number `2 (x, ν)` can be a fraction, with a denominator `e` that
-does not depend on `x` and `ν`, so this `B` is defined after the choice of an `e`-th root of `q`.
-Suppose that for each `i` there is a point `g` with `y_j(g) ≡ δ_ij` modulo `ℓ`; for weights `ν` this
-holds when the fundamental weights are among the points. Then an element of the root lattice pairs
-trivially with every point exactly when it lies in `M_ℓ`
+`u = q²`. Consider a pairing `B` of `M` with a monoid `G` of evaluation points, with
+`B(α_i, g) = u ^ (d_i y_i(g))` for integers `y_i(g)`. The example is `B(x, ν) = q ^ (2 (x, ν))` for
+weights `ν`, where `y_i(ν) = ⟨ν, α_i^∨⟩`. The number `2 (x, ν)` can be a fraction, with a
+denominator `e` that does not depend on `x` and `ν`, so this `B` is defined after the choice of an
+`e`-th root of `q`. Suppose that for each `i` there is a point `g` with `y_j(g) ≡ δ_ij` modulo `ℓ`;
+for weights `ν` this holds when the fundamental weights are among the points. Then an element of the
+root lattice pairs trivially with every point exactly when it lies in `M_ℓ`
 (`RootPairing.IsSymmetrizer.pairing_eq_one_iff_mem_levelLattice`).
 
 So the evaluations `e^x ↦ r(x) B(x, g)` detect whether an element of the group algebra supported on
