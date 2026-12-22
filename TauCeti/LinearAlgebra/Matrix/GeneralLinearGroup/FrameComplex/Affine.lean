@@ -19,8 +19,8 @@ free coordinate than for linear frames of the same length.
 
 * `TauCeti.rowFixingAffineFrameSystem` equips the carriers of `TauCeti.affineFrameSystem`
   with this larger action, including translations.
-* `TauCeti.HasStableRangeLE.exists_smul_eq_rowFixingAffineFrameSystem` gives transitivity
-  by elements of the elementary subgroup.
+* `TauCeti.HasStableRangeLE.exists_mem_elementarySubgroup_smul_eq_rowFixingAffineFrameSystem`
+  gives transitivity by elements of the elementary subgroup.
 * `TauCeti.stabilizer_standardAffineFrame` identifies the stabilizer needed to compute
   the homology of the resulting permutation modules.
 
@@ -87,8 +87,8 @@ theorem coe_standardAffineFrame (R : Type*) [Ring R] (f : Fin p ↪ m) :
 
 end Ring
 
-/-- Fixing the origin kills the translation part, and fixing each remaining vertex
-then fixes the corresponding basis column. -/
+/-- Within the group fixing the last row, the stabilizer of the standard affine frame on `f`
+is the subgroup fixing the last column and every column indexed by `Sum.inl (f j)`. -/
 theorem stabilizer_standardAffineFrame (R : Type*) [Ring R] (f : Fin p ↪ m) :
     MulAction.stabilizer (columnRowFixingSubgroup R ∅ {(Sum.inr () : m ⊕ Unit)})
       (standardAffineFrame R f) =
@@ -116,7 +116,8 @@ variable {R : Type*} [Ring R] {s : ℕ}
 
 /-- In stable range an elementary matrix fixing the last row moves an affine
 frame to any prescribed standard affine frame. -/
-theorem HasStableRangeLE.exists_smul_eq_standardAffineFrame (hR : HasStableRangeLE R s)
+theorem HasStableRangeLE.exists_mem_elementarySubgroup_smul_eq_standardAffineFrame
+    (hR : HasStableRangeLE R s)
     (hp : p + s ≤ Fintype.card m) (f : Fin p ↪ m)
     (A : (rowFixingAffineFrameSystem R m).carrier (p + 1)) :
     ∃ g : columnRowFixingSubgroup R ∅ {(Sum.inr () : m ⊕ Unit)},
@@ -147,15 +148,16 @@ theorem HasStableRangeLE.exists_smul_eq_standardAffineFrame (hR : HasStableRange
         Matrix.one_apply]
 
 /-- Transitivity of the affine action in the stable range, with an elementary transporter. -/
-theorem HasStableRangeLE.exists_smul_eq_rowFixingAffineFrameSystem (hR : HasStableRangeLE R s)
+theorem HasStableRangeLE.exists_mem_elementarySubgroup_smul_eq_rowFixingAffineFrameSystem
+    (hR : HasStableRangeLE R s)
     (hp : p + s ≤ Fintype.card m)
     (A B : (rowFixingAffineFrameSystem R m).carrier (p + 1)) :
     ∃ g : columnRowFixingSubgroup R ∅ {(Sum.inr () : m ⊕ Unit)},
       (g : GL (m ⊕ Unit) R) ∈ elementarySubgroup (m ⊕ Unit) R ∧ g • A = B := by
   obtain ⟨f⟩ := Function.Embedding.nonempty_of_card_le
     (show Fintype.card (Fin p) ≤ Fintype.card m by simpa using (Nat.le_add_right p s).trans hp)
-  obtain ⟨g, hg, h⟩ := hR.exists_smul_eq_standardAffineFrame hp f A
-  obtain ⟨g', hg', h'⟩ := hR.exists_smul_eq_standardAffineFrame hp f B
+  obtain ⟨g, hg, h⟩ := hR.exists_mem_elementarySubgroup_smul_eq_standardAffineFrame hp f A
+  obtain ⟨g', hg', h'⟩ := hR.exists_mem_elementarySubgroup_smul_eq_standardAffineFrame hp f B
   exact ⟨g'⁻¹ * g, mul_mem (inv_mem hg') hg, by rw [mul_smul, h, ← h', inv_smul_smul]⟩
 
 end TauCeti
