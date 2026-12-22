@@ -8,7 +8,6 @@ module
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Basic
 public import TauCeti.Dynamics.Flow.InvariantProbabilities.Basic
 public import Mathlib.MeasureTheory.Group.Action
-import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Dynamics.Ergodic.Action.Koopman
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.FinitePartition
