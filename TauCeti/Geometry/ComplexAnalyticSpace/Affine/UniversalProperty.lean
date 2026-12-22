@@ -88,19 +88,15 @@ private theorem toSpecΓ_comp_Γ_map_apply_mk {J : Ideal ((𝒪).obj (op ⊤))}
       (closedAnalyticSubspace J).uliftΓIso.{u}.inv (ULift.up (sectionsHom f p)) :=
   (((closedAnalyticSubspace J).uliftΓIso.{u}).hom_inv_id_apply _).symm
 
-/-- Lifting global sections to universe `u` is injective. -/
-private theorem uliftΓIso_inv_up_injective (Y : LocallyRingedSpace.{0}) :
-    Function.Injective fun s : Y.presheaf.obj (op ⊤) ↦ Y.uliftΓIso.{u}.inv (ULift.up s) :=
-  (ConcreteCategory.bijective_of_isIso Y.uliftΓIso.{u}.inv).1.comp ULift.up_injective
-
 /-- Pulling back along a morphism over `Spec ℂ` sends polynomials in `I` to zero. -/
 private theorem sectionsHom_eq_zero {J : Ideal ((𝒪).obj (op ⊤))}
     (f : (toOver.{u} J).left ⟶
       Spec.locallyRingedSpaceObj (CommRingCat.of (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I))))
     {p : MvPolynomial (Fin n) ℂ} (hp : p ∈ I) : sectionsHom f p = 0 :=
-  uliftΓIso_inv_up_injective.{u} _ ((toSpecΓ_comp_Γ_map_apply_mk f p).symm.trans (by
-    rw [Ideal.Quotient.eq_zero_iff_mem.mpr hp]
-    exact (map_zero _).trans (map_zero _).symm))
+  LocallyRingedSpace.uliftΓIso_inv_up_injective.{u} _
+    ((toSpecΓ_comp_Γ_map_apply_mk f p).symm.trans (by
+      rw [Ideal.Quotient.eq_zero_iff_mem.mpr hp]
+      exact (map_zero _).trans (map_zero _).symm))
 
 /-- Pulling back along a morphism over `Spec ℂ` preserves constants. -/
 private theorem sectionsHom_C {J : Ideal ((𝒪).obj (op ⊤))}
@@ -109,19 +105,25 @@ private theorem sectionsHom_C {J : Ideal ((𝒪).obj (op ⊤))}
     sectionsHom f.left (MvPolynomial.C c) = constRingHom J c := by
   let a : CommRingCat.of (ULift.{u} ℂ) ⟶ CommRingCat.of (ULift.{u} (MvPolynomial (Fin n) ℂ ⧸ I)) :=
     CommRingCat.ofHom (algebraMap ℂ (MvPolynomial (Fin n) ℂ ⧸ I)).ulift
+  -- The structure morphism of the local model pulls constants back to constant sections.
   have h₁ : toSpecΓ _ ≫ LocallyRingedSpace.Γ.map (toOver.{u} J).hom.op =
-      CommRingCat.ofHom (constRingHom J).ulift ≫ ((closedAnalyticSubspace J).uliftΓIso.{u}).inv :=
-    (congrArg (fun k ↦ toSpecΓ _ ≫ LocallyRingedSpace.Γ.map (Quiver.Hom.op k))
-      (closedAnalyticSubspace.toOver_hom J)).trans (LocallyRingedSpace.Γ_map_toΓSpec_comp _ _)
+      CommRingCat.ofHom (constRingHom J).ulift ≫
+        ((closedAnalyticSubspace J).uliftΓIso.{u}).inv := by
+    rw [closedAnalyticSubspace.toOver_hom J]
+    exact LocallyRingedSpace.Γ_map_toΓSpec_comp _ _
+  -- `Spec` of the structure map of `ℂ[X] ⧸ I` is natural in the global sections.
   have h₂ : toSpecΓ _ ≫ LocallyRingedSpace.Γ.map (f.left ≫ Spec.locallyRingedSpaceMap a).op =
-      a ≫ toSpecΓ _ ≫ LocallyRingedSpace.Γ.map f.left.op :=
-    (congrArg (toSpecΓ _ ≫ ·) ((congrArg LocallyRingedSpace.Γ.map op_comp).trans
-      (Functor.map_comp _ _ _))).trans (Spec_Γ_naturality_assoc a _).symm
+      a ≫ toSpecΓ _ ≫ LocallyRingedSpace.Γ.map f.left.op := by
+    rw [Spec_Γ_naturality_assoc]
+    -- The `op` of a composite is by definition the composite of the `op`s.
+    exact congrArg (toSpecΓ _ ≫ ·)
+      (LocallyRingedSpace.Γ.map_comp (Spec.locallyRingedSpaceMap a).op f.left.op)
+  -- As `f` lies over `Spec ℂ`, it pulls constants back to constant sections as well.
   have h₃ : a ≫ toSpecΓ _ ≫ LocallyRingedSpace.Γ.map f.left.op =
       CommRingCat.ofHom (constRingHom J).ulift ≫ ((closedAnalyticSubspace J).uliftΓIso.{u}).inv :=
     h₂.symm.trans ((congrArg (fun k ↦ toSpecΓ _ ≫ LocallyRingedSpace.Γ.map (Quiver.Hom.op k))
       (Over.w f)).trans h₁)
-  exact uliftΓIso_inv_up_injective.{u} _
+  exact LocallyRingedSpace.uliftΓIso_inv_up_injective.{u} _
     ((toSpecΓ_comp_Γ_map_apply_mk f.left (MvPolynomial.C c)).symm.trans
       (ConcreteCategory.congr_hom h₃ (ULift.up c)))
 
@@ -136,9 +138,10 @@ private theorem toSpecΓ_comp_Γ_map_uliftMap_comp_apply {J : Ideal ((𝒪).obj 
         Y.uliftΓIso.{u}.inv (ULift.up (LocallyRingedSpace.Γ.map m.op (sectionsHom f p))) := by
   have h : toSpecΓ _ ≫ LocallyRingedSpace.Γ.map (LocallyRingedSpace.uliftMap.{u} m ≫ f).op =
       (toSpecΓ _ ≫ LocallyRingedSpace.Γ.map f.op) ≫
-        LocallyRingedSpace.Γ.map (LocallyRingedSpace.uliftMap.{u} m).op :=
-    (congrArg (toSpecΓ _ ≫ ·) ((congrArg LocallyRingedSpace.Γ.map op_comp).trans
-      (Functor.map_comp _ _ _))).trans (Category.assoc _ _ _).symm
+        LocallyRingedSpace.Γ.map (LocallyRingedSpace.uliftMap.{u} m).op := by
+    rw [Category.assoc]
+    -- The `op` of a composite is by definition the composite of the `op`s.
+    exact congrArg (toSpecΓ _ ≫ ·) (LocallyRingedSpace.Γ.map_comp _ _)
   refine (ConcreteCategory.congr_hom h _).trans ?_
   exact (congrArg (LocallyRingedSpace.Γ.map (LocallyRingedSpace.uliftMap.{u} m).op)
     (toSpecΓ_comp_Γ_map_apply_mk f p)).trans
@@ -157,7 +160,7 @@ private def localModelToSpec (I : Ideal (MvPolynomial (Fin n) ℂ)) :
 private theorem sectionsHom_localModelToSpec (p : MvPolynomial (Fin n) ℂ) :
     sectionsHom (localModelToSpec.{u} I) p =
       Ideal.polynomialQuotientToSections I (Ideal.Quotient.mk I p) :=
-  uliftΓIso_inv_up_injective.{u} _ ((toSpecΓ_comp_Γ_map_apply_mk _ p).symm.trans
+  LocallyRingedSpace.uliftΓIso_inv_up_injective.{u} _ ((toSpecΓ_comp_Γ_map_apply_mk _ p).symm.trans
     ((ConcreteCategory.congr_hom (LocallyRingedSpace.Γ_map_toΓSpec_comp _
       (Ideal.polynomialQuotientToLiftedSections I)) _).trans
       (ConcreteCategory.congr_hom (Ideal.polynomialQuotientToLiftedSections_def I)
@@ -255,13 +258,19 @@ theorem exists_hom_comp_toSpecQuotient_eq {A : ComplexAnalyticSpace.{u}}
     -- The local models are only definitionally the universe lifts of the closed subspaces.
     exact inferInstanceAs (LocallyRingedSpace.IsOpenImmersion
       (LocallyRingedSpace.uliftMap.{u} (closedAnalyticSubspace.map (J := J) _ le_rfl)))
-  have hrc : LocallyRingedSpace.IsOpenImmersion (r ≫ c).left :=
-    inferInstanceAs (LocallyRingedSpace.IsOpenImmersion (r.left ≫ c.left))
+  have hrc : LocallyRingedSpace.IsOpenImmersion (r ≫ c).left := by
+    rw [Over.comp_left]
+    infer_instance
   refine ⟨⟨_, A.property.of_isOpenImmersion (r ≫ c)⟩, ObjectProperty.homMk (r ≫ c),
     ObjectProperty.homMk l, hrc, ⟨ULift.up ⟨⟨z.val, hzV⟩, ?_⟩, ?_⟩, ?_⟩
   · rw [closedAnalyticSubspace.zeroLocus_map_precompTop]
     exact z.property
-  · refine congrArg c.left.base (?_ : r.left.base _ = ULift.up z)
+  · -- The point `z` of the open subspace on `V` lies over `z` in the chart. The underlying map of
+    -- `r ≫ c` applies that of `r`, then that of `c`. This holds only by definition: the local
+    -- models are universe lifts of closed subspaces only up to unfolding, so
+    -- `ConcreteCategory.comp_apply` does not match.
+    rw [ObjectProperty.homMk_hom, Over.comp_left, LocallyRingedSpace.comp_base]
+    refine congrArg c.left.base (?_ : r.left.base _ = ULift.up z)
     rw [closedAnalyticSubspace.mapOver_left]
     exact LocallyRingedSpace.uliftMap_base_apply _ _
   · exact hl.trans (Category.assoc _ _ _).symm

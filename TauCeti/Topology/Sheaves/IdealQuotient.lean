@@ -115,7 +115,7 @@ theorem stalkIdeal_bot (x : X) : F.stalkIdeal ⊥ x = ⊥ :=
 variable {F J} in
 /-- Restricting a section in the extension of `J` to an open subset gives a section in the
 extension of `J`. -/
-private theorem map_mem_map_of_le {V W : Opens X} (i : V ≤ W) {g : F.obj (op W)}
+theorem map_mem_map_of_le {V W : Opens X} (i : V ≤ W) {g : F.obj (op W)}
     (hg : g ∈ J.map (F.map (homOfLE (le_top : W ≤ ⊤)).op).hom) :
     F.map (homOfLE i).op g ∈ J.map (F.map (homOfLE (le_top : V ≤ ⊤)).op).hom := by
   have h : (F.map (homOfLE (le_top : V ≤ ⊤)).op).hom =

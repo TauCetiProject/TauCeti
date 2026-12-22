@@ -10,13 +10,7 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Restrict
 import Mathlib.RingTheory.Finiteness.Ideal
 
 /-!
-# Holomorphic maps to `ℂⁿ` from sections of a closed analytic subspace
-
-Global holomorphic functions `g 0, …, g (n - 1)` on a complex manifold `X` are the coordinates of a
-holomorphic map `X → ℂⁿ` (`TauCeti.holomorphicStructureSheaf.toAffineSpace`), along which the
-holomorphic function of a polynomial `p` pulls back to `p(g)`. If substituting `g` maps an ideal `I`
-of polynomials into an ideal `K` of holomorphic functions on `X`, this map sends the closed analytic
-subspace `V(K)` to the one cut out by `I` (`TauCeti.ComplexAnalyticSpace.map_toHolomorphic_le`).
+# Ring maps from polynomial rings to sections of a closed analytic subspace lift locally
 
 Sections of the structure sheaf of a closed analytic subspace `V(J)` of `X` are only locally the
 restrictions of holomorphic functions on open subsets of `X`. The main result
@@ -41,60 +35,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 
 local notation "𝒪" => TopCat.Sheaf.presheaf (C := CommRingCat) (holomorphicStructureSheaf 𝓜 X)
 
-namespace holomorphicStructureSheaf
-
-variable (g : Fin n → (holomorphicStructureSheaf 𝓜 X).presheaf.obj (op ⊤))
-
-/-- **The map to `ℂⁿ` with given holomorphic coordinates.** Global holomorphic functions
-`g 0, …, g (n - 1)` on `X` are the coordinates of a map from `X` to `ℂⁿ`, regarded as the open
-subset `⊤` on which the holomorphic functions of polynomials are defined. For the functions of
-polynomials on `ℂᵐ`, this is `TauCeti.ComplexAnalyticSpace.polynomialMapTop`. -/
-def toAffineSpace (x : X) : (⊤ : Opens (Fin n → ℂ)) :=
-  ⟨fun i ↦ g i ⟨x, trivial⟩, trivial⟩
-
-/-- The coordinates of `toAffineSpace g` are the functions `g i`. -/
-@[simp]
-theorem coe_toAffineSpace (x : X) :
-    (toAffineSpace g x : Fin n → ℂ) = fun i ↦ g i ⟨x, trivial⟩ := (rfl)
-
-/-- The map with holomorphic coordinates `g i` is holomorphic. -/
-theorem contMDiff_toAffineSpace : ContMDiff 𝓜 𝓘(ℂ, Fin n → ℂ) ω (toAffineSpace g) :=
-  (ContMDiff.subtypeVal_comp_iff ⊤ _).mp (contMDiff_pi_module_iff.mpr fun i ↦
-    (contMDiff (g i)).comp 
-      ((ContMDiff.subtypeVal_comp_iff ⊤ fun x ↦ ⟨x, trivial⟩).mp contMDiff_id))
-
-open ComplexAnalyticSpace in
-/-- Pulling the holomorphic function of a polynomial `p` back along the map with coordinates `g i`
-gives `p(g 0, …, g (n - 1))`. -/
-theorem precompTop_toAffineSpace_polynomialToHolomorphic (p : MvPolynomial (Fin n) ℂ) :
-    precompTop 𝓜 X (toAffineSpace g) (contMDiff_toAffineSpace g) (polynomialToHolomorphic n p) =
-      MvPolynomial.aeval (R := ℂ) g p := by
-  have h : (precompTop 𝓜 X (toAffineSpace g) (contMDiff_toAffineSpace g)).comp
-      (polynomialToHolomorphic n).toRingHom = (MvPolynomial.aeval (R := ℂ) g).toRingHom := by
-    refine MvPolynomial.ringHom_ext (fun c ↦ ?_) fun i ↦ ?_
-    · refine (congrArg _ ((polynomialToHolomorphic n).commutes c)).trans
-        (Eq.trans ?_ (MvPolynomial.aeval_C g c).symm)
-      exact holomorphicStructureSheaf.ext fun x ↦ (precompTop_apply 𝓜 X _ _ _ x).trans
-        ((algebraMap_apply _ c _).trans (algebraMap_apply _ c x).symm)
-    · refine (congrArg _ (polynomialToHolomorphic_X i)).trans
-        (Eq.trans ?_ (MvPolynomial.aeval_X g i).symm)
-      exact holomorphicStructureSheaf.ext fun x ↦ (precompTop_apply 𝓜 X _ _ _ x).trans
-        (holomorphicCoordinate_apply i _)
-  exact DFunLike.congr_fun h p
-end holomorphicStructureSheaf
-
 open holomorphicStructureSheaf
-
-/-- If substituting holomorphic functions `g i` on `X` maps the polynomial ideal `I` into `K`, the
-extension of `I` to holomorphic functions, pulled back along the map with coordinates `g i`, lies in
-`K`. So this map induces a morphism between the closed analytic subspaces of `K` and `I`. -/
-theorem ComplexAnalyticSpace.map_toHolomorphic_le
-    {I : Ideal (MvPolynomial (Fin n) ℂ)} {K : Ideal ((𝒪).obj (op ⊤))}
-    {g : Fin n → (𝒪).obj (op ⊤)} (h : I.map (MvPolynomial.aeval (R := ℂ) g).toRingHom ≤ K) :
-    I.toHolomorphic.map (precompTop 𝓜 X (toAffineSpace g) (contMDiff_toAffineSpace g)) ≤ K := by
-  rw [Ideal.toHolomorphic_def, Ideal.map_map]
-  refine le_trans (le_of_eq (congrArg (Ideal.map · I) (RingHom.ext fun p ↦ ?_))) h
-  exact precompTop_toAffineSpace_polynomialToHolomorphic g p
 
 namespace closedAnalyticSubspace
 
@@ -113,43 +54,29 @@ private theorem stalkEquiv_germ_eq_mk_aeval {Θ : MvPolynomial (Fin n) ℂ →+*
     (p : MvPolynomial (Fin n) ℂ) :
     stalkEquiv J w ((closedAnalyticSubspace J).presheaf.germ ⊤ w trivial (Θ p)) =
       Ideal.Quotient.mk _ ((𝒪).germ S w.val hw (MvPolynomial.aeval (R := ℂ) g p)) := by
+  -- `Θ` is an arbitrary ring map, so compare both sides as ring maps on constants and variables.
   have h : ((stalkEquiv J w).toRingHom.comp
       ((closedAnalyticSubspace J).presheaf.germ ⊤ w trivial).hom).comp Θ =
       ((Ideal.Quotient.mk _).comp ((𝒪).germ S w.val hw).hom).comp
         (MvPolynomial.aeval (R := ℂ) g).toRingHom := by
     refine MvPolynomial.ringHom_ext (fun c ↦ ?_) fun i ↦ ?_
-    · refine (congrArg (fun t ↦ stalkEquiv J w
+    · -- `Θ (C c)` is the constant section `c` of `V(J)`, the class of the constant function `c`.
+      refine (congrArg (fun t ↦ stalkEquiv J w
         ((closedAnalyticSubspace J).presheaf.germ ⊤ w trivial t))
         ((hC c).trans (constRingHom_apply J c))).trans ?_
       refine ((stalkEquiv_germ (Opens.mem_top w) _).trans
         (quotientIdealSheaf.sectionsEquiv_restrictRingHom_apply (F := 𝒪) (J := J)
           (Z := zeroLocus J) ⊤ (algebraMap ℂ _ c) ⟨w, Opens.mem_top _⟩)).trans
           (congrArg (Ideal.Quotient.mk _) ?_)
+      -- The germ of the constant function `c` is that of its restriction to `S`, again `c`.
       refine ((𝒪).germ_res_apply (homOfLE le_top) w.val hw _).symm.trans
-        (congrArg ((𝒪).germ S w.val hw) ((map_algebraMap 𝓜 X le_top c).trans
-          (MvPolynomial.aeval_C g c).symm))
-    · refine (hg i).trans (congrArg (fun t ↦ Ideal.Quotient.mk _ ((𝒪).germ S w.val hw t)) ?_)
+        (congrArg ((𝒪).germ S w.val hw) (((DFunLike.congr_fun
+          (coe_restrictAlgHom_ringHom 𝓜 le_top) _).symm.trans
+            ((restrictAlgHom 𝓜 le_top).commutes c)).trans (MvPolynomial.aeval_C g c).symm))
+    · -- On variables this is the hypothesis `hg`.
+      refine (hg i).trans (congrArg (fun t ↦ Ideal.Quotient.mk _ ((𝒪).germ S w.val hw t)) ?_)
       exact (MvPolynomial.aeval_X g i).symm
   exact DFunLike.congr_fun h p
-
-/-- Substituting functions `g i` on an open subset `S` into a polynomial commutes with restricting
-to a smaller open subset `V`, viewed as a manifold. -/
-private theorem restrictTop_map_aeval {S V : Opens X} (h : V ≤ S) (g : Fin n → (𝒪).obj (op S))
-    (p : MvPolynomial (Fin n) ℂ) :
-    restrictTop 𝓜 X V ((𝒪).map (homOfLE h).op (MvPolynomial.aeval (R := ℂ) g p)) =
-      MvPolynomial.aeval (R := ℂ)
-        (fun i ↦ restrictTop 𝓜 X V ((𝒪).map (homOfLE h).op (g i))) p := by
-  let r : (𝒪).obj (op S) →+* (holomorphicStructureSheaf 𝓜 V).presheaf.obj (op ⊤) :=
-    (restrictTop 𝓜 X V).comp ((𝒪).map (homOfLE h).op).hom
-  have hr : r.comp (MvPolynomial.aeval (R := ℂ) g).toRingHom =
-      (MvPolynomial.aeval (R := ℂ) fun i ↦ r (g i)).toRingHom := by
-    refine MvPolynomial.ringHom_ext (fun c ↦ ?_) fun i ↦ ?_
-    · refine (congrArg r (MvPolynomial.aeval_C g c)).trans ?_
-      exact ((congrArg (restrictTop 𝓜 X V) (map_algebraMap 𝓜 X h c)).trans
-        (restrictTop_algebraMap 𝓜 X V c)).trans (MvPolynomial.aeval_C (fun i ↦ r (g i)) c).symm
-    · exact (congrArg r (MvPolynomial.aeval_X g i)).trans
-        (MvPolynomial.aeval_X (fun i ↦ r (g i)) i).symm
-  exact DFunLike.congr_fun hr p
 
 /-- **Ring maps out of polynomial rings lift locally to holomorphic functions.** Let `Θ` be a ring
 map from `ℂ[X₀, …, Xₙ₋₁]` to the global sections of the closed analytic subspace `V(J)` of `X`
@@ -178,33 +105,41 @@ theorem exists_map_aeval_le_and_map_c_app_eq (Θ : MvPolynomial (Fin n) ℂ →+
       have hz := hp p z hzS
       rw [hI p hpI, map_zero, map_zero] at hz
       exact Ideal.mem_comap.mpr (Ideal.mem_comap.mpr (Ideal.Quotient.eq_zero_iff_mem.mp hz.symm)))
-  let r : (𝒪).obj (op S) →+* (holomorphicStructureSheaf 𝓜 V).presheaf.obj (op ⊤) :=
-    (restrictTop 𝓜 X V).comp ((𝒪).map (homOfLE hVS).op).hom
-  have hr : r.comp (MvPolynomial.aeval (R := ℂ) g).toRingHom =
+  -- Restriction to `V`, viewed on the manifold `V`, commutes with substitution into polynomials.
+  let r := (restrictTop 𝓜 X V).comp (restrictAlgHom 𝓜 hVS)
+  have hr : ((restrictTop 𝓜 X V).toRingHom.comp ((𝒪).map (homOfLE hVS).op).hom).comp
+      (MvPolynomial.aeval (R := ℂ) g).toRingHom =
       (MvPolynomial.aeval (R := ℂ) fun i ↦ r (g i)).toRingHom :=
-    RingHom.ext (restrictTop_map_aeval hVS g)
+    RingHom.ext fun p ↦ (congrArg (restrictTop 𝓜 X V)
+      (DFunLike.congr_fun (coe_restrictAlgHom_ringHom 𝓜 hVS) _)).symm.trans
+        (MvPolynomial.comp_aeval_apply g r p)
   refine ⟨V, hzV, fun i ↦ r (g i), ?_, fun p ↦ ?_⟩
   · rw [← hr, ← Ideal.map_map, ← Ideal.map_map]
     refine (Ideal.map_mono hV).trans ?_
     rw [Ideal.map_map]
-    refine Ideal.map_le_iff_le_comap.mpr fun j hj ↦ ?_
-    exact Ideal.mem_comap.mpr ((congrArg (· ∈ _) (restrictTop_map 𝓜 X V j)).mpr
-      (Ideal.mem_map_of_mem _ hj))
+    exact Ideal.map_le_iff_le_comap.mpr fun j hj ↦ Ideal.mem_comap.mpr
+      ((congrArg (· ∈ _) (restrictTop_map 𝓜 X V j)).mpr (Ideal.mem_map_of_mem _ hj))
   · let m := map (J := J) (K := J.map (precompTop 𝓜 V Subtype.val contMDiff_subtypeVal))
       contMDiff_subtypeVal le_rfl
+    -- Compare both sides at the stalk of each point `w` of `V(J) ∩ V`.
     refine quotientIdealSheaf.ext fun w ↦ ?_
     have hw : w.val.val.val ∈ S := hVS w.val.val.property
+    -- The left side at `w` is the stalk map of `m` (`h₁`), that is, of the holomorphic structure
+    -- sheaf (`h₂`), applied to the germ of `Θ p` at `m w`.
     have h₁ := congrArg (stalkEquiv _ w.val)
       (LocallyRingedSpace.stalkMap_germ_apply m ⊤ w.val (Opens.mem_top _) (Θ p))
     have h₂ := stalkEquiv_stalkMap_map (J := J) contMDiff_subtypeVal le_rfl w.val
       ((closedAnalyticSubspace J).presheaf.germ ⊤ (m.base w.val) trivial (Θ p))
     refine (stalkEquiv_germ (Opens.mem_top w.val) _).symm.trans (h₁.symm.trans (h₂.trans ?_))
+    -- At `m w`, the germ of `Θ p` is the class of the germ of `p(g)` (`hp`).
     refine (congrArg _ (hp p (m.base w.val) hw)).trans (Ideal.quotientMap_mk.trans ?_)
+    -- The right side at `w` is the class of the germ of `p(r ∘ g)` on the manifold `V`.
     refine Eq.trans (congrArg (Ideal.Quotient.mk _) ?_)
       (quotientIdealSheaf.sectionsEquiv_restrictRingHom_apply
         (F := (holomorphicStructureSheaf 𝓜 V).presheaf)
         (J := J.map (precompTop 𝓜 V Subtype.val contMDiff_subtypeVal)) (Z := zeroLocus _) ⊤
         (MvPolynomial.aeval (R := ℂ) (fun i ↦ r (g i)) p) ⟨w.val, Opens.mem_top _⟩).symm
+    -- Pass from germs on `S` to germs on `V`, then to germs on the manifold `V`, and use `hr`.
     refine (congrArg (stalkPrecomp 𝓜 V Subtype.val contMDiff_subtypeVal w.val.val)
       ((𝒪).germ_res_apply (homOfLE hVS) w.val.val.val w.val.val.property _).symm).trans ?_
     refine (stalkPrecomp_subtypeVal_germ 𝓜 X V w.val.val _).trans ?_
