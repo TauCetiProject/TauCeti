@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.InformationTheory.Channel.Basic
 public import TauCeti.InformationTheory.Channel.Code
+import TauCeti.Algebra.Order.BigOperators.Sum.Union
 
 /-!
 # Feinstein's lemma
@@ -79,10 +81,7 @@ private theorem IsDecodingFamily.exists_card_lt [DecidableEq X] [DecidableEq Y] 
     {E : X → Finset Y} {θ : ℝ} (hθ : 0 < θ) {U : Finset Y} {d : Y → X}
     (hU : IsDecodingFamily V E θ U d) {x : X} (hx : θ ≤ ∑ y ∈ E x \ U, V x y) :
     ∃ U' d', IsDecodingFamily V E θ U' d' ∧ U.card < U'.card := by
-  have hne : (E x \ U).Nonempty := by
-    by_contra h
-    rw [not_nonempty_iff_eq_empty.1 h, sum_empty] at hx
-    exact hθ.not_ge hx
+  have hne : (E x \ U).Nonempty := nonempty_of_sum_ne_zero (hθ.trans_le hx).ne'
   -- The decoding set of `z` is the old one, with the unused part of `E x` if `z = x`.
   have hfib (z : X) : ∑ y ∈ U ∪ E x with (if y ∈ U then d y else x) = z, V z y =
       ∑ y ∈ U with d y = z, V z y + if x = z then ∑ y ∈ E x \ U, V z y else 0 := by
@@ -146,27 +145,15 @@ private theorem one_le_sum_add_sum_add_sum [DecidableEq Y] {p : X → ℝ} {V : 
     (hV : IsChannel V) (γ : ℝ) (U : Finset Y) (x : X) :
     1 ≤ ∑ y with informationDensity p V x y < Real.log γ, V x y +
       ∑ y ∈ goodOutputs p V γ x \ U, V x y + ∑ y ∈ U, V x y := by
-  calc (1 : ℝ) = ∑ y, V x y := (hV.sum_eq_one x).symm
-    _ ≤ ∑ y, ((if informationDensity p V x y < Real.log γ then V x y else 0) +
-        (if y ∈ goodOutputs p V γ x \ U then V x y else 0) + (if y ∈ U then V x y else 0)) :=
-      sum_le_sum fun y _ => ?_
-    _ = _ := by simp only [sum_add_distrib, ← sum_filter, filter_mem_eq_inter, univ_inter]
-  have h0 := hV.nonneg x y
-  have n1 : 0 ≤ if informationDensity p V x y < Real.log γ then V x y else 0 :=
-    ite_nonneg h0 le_rfl
-  have n2 : 0 ≤ if y ∈ goodOutputs p V γ x \ U then V x y else 0 := ite_nonneg h0 le_rfl
-  have n3 : 0 ≤ if y ∈ U then V x y else 0 := ite_nonneg h0 le_rfl
-  by_cases h3 : y ∈ U
-  · rw [ite_eq_left h3]
-    linarith
-  by_cases h2 : y ∈ goodOutputs p V γ x
-  · rw [ite_eq_left (mem_sdiff.2 ⟨h2, h3⟩)]
-    linarith
-  rw [mem_goodOutputs, not_and_or, not_lt, not_le] at h2
-  rcases h2 with h2 | h2
-  · linarith
-  · rw [ite_eq_left h2]
-    linarith
+  have hcover (y : Y) (hy : V x y ≠ 0) :
+      y ∈ (({y | informationDensity p V x y < Real.log γ} : Finset Y) ∪
+        goodOutputs p V γ x \ U) ∪ U := by
+    have hpos := (hV.nonneg x y).lt_of_ne' hy
+    simp only [mem_union, mem_sdiff, mem_goodOutputs, mem_filter_univ, hpos, true_and]
+    grind
+  rw [← hV.sum_eq_one x, ← Fintype.sum_subset hcover]
+  exact (sum_union_le fun y _ => hV.nonneg x y).trans
+    (add_le_add_left (sum_union_le fun y _ => hV.nonneg x y) _)
 
 /-- For a valid family that no codeword extends, averaging the stopping condition over `p`
 bounds the number of codewords from below. -/
@@ -211,15 +198,11 @@ theorem exists_errorProb_le_sum {p : X → ℝ} (hp : ∀ x, 0 ≤ p x) (hp1 : �
     ∃ c : ChannelCode M X Y, ∀ m, c.errorProb V m ≤
       ∑ x, ∑ y with informationDensity p V x y < Real.log γ, p x * V x y + M / γ := by
   classical
-  obtain ⟨x₀⟩ : Nonempty X := by
-    by_contra h
-    rw [not_nonempty_iff] at h
-    simp at hp1
-  have : Nonempty X := ⟨x₀⟩
+  have : Nonempty X := univ_nonempty_iff.1 (nonempty_of_sum_ne_zero (hp1.trans_ne one_ne_zero))
   set P := ∑ x, ∑ y with informationDensity p V x y < Real.log γ, p x * V x y with hP
   rcases le_or_gt (1 - (P + M / γ)) 0 with hθ | hθ
-  · exact ⟨⟨fun _ => x₀, fun _ => ⟨0, hM⟩⟩, fun m => (ChannelCode.errorProb_le_one hV _ m).trans
-      (by linarith)⟩
+  · exact ⟨⟨fun _ => Classical.arbitrary X, fun _ => ⟨0, hM⟩⟩,
+      fun m => (ChannelCode.errorProb_le_one hV _ m).trans (by linarith)⟩
   obtain ⟨U, d, hU, hstop⟩ := exists_isDecodingFamily V (goodOutputs p V γ) hθ
   have hcount := one_le_of_isDecodingFamily hp hp1 hV hγ hU hstop
   rw [← hP, div_eq_mul_inv] at hcount

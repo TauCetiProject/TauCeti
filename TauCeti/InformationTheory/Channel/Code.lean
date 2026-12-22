@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.InformationTheory.Channel.Basic
+public import TauCeti.InformationTheory.Channel.Defs
+import Mathlib.Algebra.Order.BigOperators.Expect
+import TauCeti.Algebra.Order.BigOperators.Expect
 
 /-!
 # Codes for one use of a channel
@@ -43,6 +45,7 @@ likely messages.
 public section
 
 open Finset
+open scoped BigOperators
 
 namespace TauCeti
 
@@ -89,39 +92,36 @@ theorem errorProb_eq_zero (V : X → Y → ℝ) (c : ChannelCode 1 X Y) (m : Fin
 
 /-- The average error probability `M⁻¹ * ∑ m, errorProb V c m` over equally likely messages. -/
 noncomputable def avgErrorProb (V : X → Y → ℝ) (c : ChannelCode M X Y) : ℝ :=
-  (M : ℝ)⁻¹ * ∑ m, errorProb V c m
+  𝔼 m, errorProb V c m
 
 /-- The average error probability, written out. -/
 theorem avgErrorProb_def (V : X → Y → ℝ) (c : ChannelCode M X Y) :
-    avgErrorProb V c = (M : ℝ)⁻¹ * ∑ m, errorProb V c m :=
-  (rfl)
+    avgErrorProb V c = (M : ℝ)⁻¹ * ∑ m, errorProb V c m := by
+  rw [avgErrorProb, Fintype.expect_eq_sum_div_card, Fintype.card_fin, div_eq_inv_mul]
 
 /-- The average error probability for a matrix with nonnegative entries is nonnegative. -/
 theorem avgErrorProb_nonneg {V : X → Y → ℝ} (hV : ∀ x y, 0 ≤ V x y) (c : ChannelCode M X Y) :
     0 ≤ avgErrorProb V c :=
-  mul_nonneg (inv_nonneg.2 M.cast_nonneg) (sum_nonneg fun m _ => errorProb_nonneg hV c m)
+  Finset.expect_nonneg fun m _ => errorProb_nonneg hV c m
 
 /-- The average error probability is at most every bound on all the error probabilities. -/
 theorem avgErrorProb_le_of_forall_errorProb_le {V : X → Y → ℝ} {c : ChannelCode M X Y}
-    (hM : M ≠ 0) {e : ℝ} (h : ∀ m, errorProb V c m ≤ e) : avgErrorProb V c ≤ e := by
-  rw [avgErrorProb_def, inv_mul_le_iff₀ (Nat.cast_pos.2 (Nat.pos_of_ne_zero hM))]
-  calc ∑ m, errorProb V c m ≤ ∑ _m : Fin M, e := sum_le_sum fun m _ => h m
-    _ = M * e := by simp
+    (hM : M ≠ 0) {e : ℝ} (h : ∀ m, errorProb V c m ≤ e) : avgErrorProb V c ≤ e :=
+  have : NeZero M := ⟨hM⟩
+  Finset.expect_le univ_nonempty fun m _ => h m
 
 /-- The average error probability of a code for a channel is at most `1`. -/
 theorem avgErrorProb_le_one {V : X → Y → ℝ} (hV : IsChannel V) (c : ChannelCode M X Y) :
-    avgErrorProb V c ≤ 1 := by
-  rcases eq_or_ne M 0 with rfl | hM
-  · simp [avgErrorProb_def]
-  · exact avgErrorProb_le_of_forall_errorProb_le hM fun m => errorProb_le_one hV c m
+    avgErrorProb V c ≤ 1 :=
+  expect_le_of_nonneg zero_le_one fun m _ => errorProb_le_one hV c m
 
 /-- For at least one message, the average error probability is at most the largest error
 probability. -/
 theorem exists_avgErrorProb_le_errorProb (V : X → Y → ℝ) (c : ChannelCode M X Y) (hM : M ≠ 0) :
     ∃ m, avgErrorProb V c ≤ errorProb V c m := by
-  obtain ⟨m, -, hm⟩ := exists_max_image univ (errorProb V c)
-    (univ_nonempty_iff.2 ⟨⟨0, Nat.pos_of_ne_zero hM⟩⟩)
-  exact ⟨m, avgErrorProb_le_of_forall_errorProb_le hM fun m' => hm m' (mem_univ _)⟩
+  have : NeZero M := ⟨hM⟩
+  obtain ⟨m, -, hm⟩ := Finset.exists_le_of_le_expect univ_nonempty (le_refl (avgErrorProb V c))
+  exact ⟨m, hm⟩
 
 end ChannelCode
 

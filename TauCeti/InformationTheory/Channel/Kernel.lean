@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.InformationTheory.Channel.Basic
+public import TauCeti.InformationTheory.Channel.Defs
 public import TauCeti.Probability.Kernel.Matrix.Basic
 
 /-!

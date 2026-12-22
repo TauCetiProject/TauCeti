@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Measure.Dirac.Basic
 public import Mathlib.MeasureTheory.Measure.Real
+public import TauCeti.InformationTheory.Channel.Defs
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # Channels on finite alphabets
@@ -19,7 +21,6 @@ file defines the joint law of input and output, the output law and the informati
 
 ## Main definitions
 
-* `TauCeti.IsChannel W`: the entries of `W` are nonnegative and each row sums to `1`.
 * `TauCeti.jointMeasure p W`: the measure on `A × B` with mass `p a * W a b` at `(a, b)`.
 * `TauCeti.outputLaw p W b = ∑ a, p a * W a b`, the law `q` of the output.
 * `TauCeti.informationDensity p W a b = log (W a b / q b)`. For nonnegative `p` and `W`, where
@@ -28,7 +29,6 @@ file defines the joint law of input and output, the output law and the informati
 
 ## Main statements
 
-* `TauCeti.isChannel_iff`: `IsChannel W` as the conjunction of its two conditions.
 * `TauCeti.sum_indicator_le_jointMeasure_real`: the sum of the masses `p a * W a b` over a set
   is at most the joint measure of the set, for every measurable structure on `A` and `B`.
 * `TauCeti.jointMeasure_singleton`: with measurable singletons, the joint law gives `(a, b)`
@@ -56,19 +56,6 @@ namespace TauCeti
 
 variable {A B : Type*}
 
-/-- A channel from `A` to `B`: a matrix with nonnegative entries whose rows sum to `1`;
-`W a b` is the probability of the output `b` when the input is `a`. -/
-structure IsChannel [Fintype B] (W : A → B → ℝ) : Prop where
-  /-- Each transition probability is nonnegative. -/
-  nonneg : ∀ a b, 0 ≤ W a b
-  /-- Each row of the matrix sums to `1`. -/
-  sum_eq_one : ∀ a, ∑ b, W a b = 1
-
-/-- A matrix is a channel exactly when its entries are nonnegative and each row sums to `1`. -/
-theorem isChannel_iff [Fintype B] {W : A → B → ℝ} :
-    IsChannel W ↔ (∀ a b, 0 ≤ W a b) ∧ ∀ a, ∑ b, W a b = 1 :=
-  ⟨fun h => ⟨h.nonneg, h.sum_eq_one⟩, fun h => ⟨h.1, h.2⟩⟩
-
 section jointMeasure
 
 variable [Fintype A] [Fintype B] [MeasurableSpace A] [MeasurableSpace B]
@@ -84,10 +71,11 @@ theorem jointMeasure_apply (p : A → ℝ) (W : A → B → ℝ) (s : Set (A × 
   simp [jointMeasure]
 
 instance isFiniteMeasure_jointMeasure (p : A → ℝ) (W : A → B → ℝ) :
-    IsFiniteMeasure (jointMeasure p W) :=
-  ⟨by
-    rw [jointMeasure_apply, ENNReal.sum_lt_top]
-    exact fun x _ => ENNReal.mul_lt_top ENNReal.ofReal_lt_top (measure_lt_top _ _)⟩
+    IsFiniteMeasure (jointMeasure p W) := by
+  have (x : A × B) : IsFiniteMeasure (ENNReal.ofReal (p x.1 * W x.1 x.2) • Measure.dirac x) :=
+    Measure.smul_finite _ ENNReal.ofReal_ne_top
+  rw [jointMeasure]
+  infer_instance
 
 /-- The sum of the masses `p a * W a b` over a set is at most its joint measure. No
 measurability of the set and no sign condition is needed. -/
@@ -102,39 +90,36 @@ theorem sum_indicator_le_jointMeasure_real (p : A → ℝ) (W : A → B → ℝ)
   · rw [Set.indicator_of_notMem hx]
     positivity
 
-/-- With measurable singletons and nonnegative masses, the joint measure of a set is the sum of
-the masses `p a * W a b` over the set. -/
-theorem jointMeasure_real_eq_sum [MeasurableSingletonClass A] [MeasurableSingletonClass B]
-    {p : A → ℝ} {W : A → B → ℝ} (h : ∀ a b, 0 ≤ p a * W a b) (s : Set (A × B)) :
-    (jointMeasure p W).real s = ∑ x, s.indicator (fun x => p x.1 * W x.1 x.2) x := by
-  rw [measureReal_def, jointMeasure_apply,
-    ENNReal.toReal_sum fun x _ => ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top _ _)]
-  refine sum_congr rfl fun x _ => ?_
-  by_cases hx : x ∈ s
-  · rw [Set.indicator_of_mem hx, Measure.dirac_apply_of_mem hx, mul_one,
-      ENNReal.toReal_ofReal (h x.1 x.2)]
-  · rw [Set.indicator_of_notMem hx, Measure.dirac_apply, Set.indicator_of_notMem hx,
-      mul_zero, ENNReal.toReal_zero]
-
 /-- With measurable singletons, the joint law gives the point `(a, b)` the mass
 `p a * W a b` (or `0` if this product is negative). -/
 @[simp]
 theorem jointMeasure_singleton [MeasurableSingletonClass A] [MeasurableSingletonClass B]
     (p : A → ℝ) (W : A → B → ℝ) (x : A × B) :
     jointMeasure p W {x} = ENNReal.ofReal (p x.1 * W x.1 x.2) := by
+  rw [jointMeasure, ← Measure.sum_fintype, Measure.sum_smul_dirac_singleton]
+
+/-- With measurable singletons and nonnegative masses, the joint measure of a set is the sum of
+the masses `p a * W a b` over the set. -/
+theorem jointMeasure_real_eq_sum [MeasurableSingletonClass A] [MeasurableSingletonClass B]
+    {p : A → ℝ} {W : A → B → ℝ} (h : ∀ a b, 0 ≤ p a * W a b) (s : Set (A × B)) :
+    (jointMeasure p W).real s = ∑ x, s.indicator (fun x => p x.1 * W x.1 x.2) x := by
   classical
-  simp [jointMeasure_apply, Set.indicator_apply]
+  have hx (x : A × B) : (jointMeasure p W).real {x} = p x.1 * W x.1 x.2 := by
+    rw [measureReal_def, jointMeasure_singleton, ENNReal.toReal_ofReal (h x.1 x.2)]
+  calc (jointMeasure p W).real s = ∑ x ∈ s.toFinset, (jointMeasure p W).real {x} := by
+        rw [sum_measureReal_singleton, Set.coe_toFinset]
+    _ = ∑ x, s.indicator (fun x => p x.1 * W x.1 x.2) x := by
+        simp [hx, Set.indicator_apply, ← sum_filter, Set.filter_mem_univ_eq_toFinset]
 
 /-- For an input law `p` and a channel `W`, the joint law is a probability measure. -/
 theorem isProbabilityMeasure_jointMeasure {p : A → ℝ} (hp : ∀ a, 0 ≤ p a)
     (hp1 : ∑ a, p a = 1) {W : A → B → ℝ} (hW : IsChannel W) :
     IsProbabilityMeasure (jointMeasure p W) := by
-  refine ⟨?_⟩
   have hsum : ∑ x : A × B, p x.1 * W x.1 x.2 = 1 := by
     simp [Fintype.sum_prod_type, ← mul_sum, hW.sum_eq_one, hp1]
-  rw [jointMeasure_apply, ← ENNReal.ofReal_one, ← hsum,
-    ENNReal.ofReal_sum_of_nonneg fun x _ => mul_nonneg (hp x.1) (hW.nonneg x.1 x.2)]
-  simp
+  rw [jointMeasure, ← Measure.sum_fintype]
+  exact HasSum.isProbabilityMeasure_sum_dirac (fun x => mul_nonneg (hp x.1) (hW.nonneg x.1 x.2))
+    (hsum ▸ hasSum_fintype _)
 
 end jointMeasure
 
@@ -143,19 +128,19 @@ section outputLaw
 variable [Fintype A]
 
 /-- The output law `q b = ∑ a, p a * W a b` of the channel `W` with input law `p`. -/
-noncomputable def outputLaw (p : A → ℝ) (W : A → B → ℝ) (b : B) : ℝ :=
-  ∑ a, p a * W a b
+noncomputable def outputLaw (p : A → ℝ) (W : A → B → ℝ) : B → ℝ :=
+  Matrix.vecMul p (Matrix.of W)
 
 /-- The output law at `b`, written out. -/
 @[simp]
 theorem outputLaw_apply (p : A → ℝ) (W : A → B → ℝ) (b : B) :
     outputLaw p W b = ∑ a, p a * W a b :=
-  (rfl)
+  Matrix.vecMul_apply_eq_sum p (Matrix.of W) b
 
 /-- The output law of nonnegative weights through a nonnegative matrix is nonnegative. -/
 theorem outputLaw_nonneg {p : A → ℝ} (hp : ∀ a, 0 ≤ p a) {W : A → B → ℝ}
     (hW : ∀ a b, 0 ≤ W a b) (b : B) : 0 ≤ outputLaw p W b :=
-  sum_nonneg fun a _ => mul_nonneg (hp a) (hW a b)
+  dotProduct_nonneg_of_nonneg hp fun a => hW a b
 
 /-- The output law has the total mass of the input law when the rows of `W` sum to `1`. -/
 theorem sum_outputLaw [Fintype B] (p : A → ℝ) {W : A → B → ℝ} (hW : ∀ a, ∑ b, W a b = 1) :
