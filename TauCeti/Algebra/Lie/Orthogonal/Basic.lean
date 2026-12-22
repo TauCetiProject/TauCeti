@@ -74,6 +74,8 @@ Gram matrix `LieAlgebra.Orthogonal.JB ι R`.
   `LieAlgebra.Orthogonal.JD_mul_JD` and `LieAlgebra.Orthogonal.isUnit_JD`: the split even
   orthogonal Gram matrix is symmetric, Hermitian, squares to one, and is invertible.
 * `LieAlgebra.Orthogonal.JD_map`: a ring homomorphism applied entrywise keeps it.
+* `LieAlgebra.Orthogonal.fromCols_mul_JD` and `LieAlgebra.Orthogonal.mul_fromBlocks_JD`:
+  multiplying by it on the right exchanges the two blocks of columns.
 * `LieAlgebra.Orthogonal.toBilin'_JD_comp_sumMap`: the split even orthogonal form is unchanged by
   renaming its hyperbolic pairs along an equivalence.
 * `LieAlgebra.Orthogonal.isSymm_JB` and `LieAlgebra.Orthogonal.isUnit_JB_iff`: the split odd
@@ -317,6 +319,26 @@ theorem isUnit_JD [Fintype ι] : IsUnit (JD ι R) :=
 @[simp]
 theorem JD_map {S : Type*} [CommRing S] (f : R →+* S) : (JD ι R).map f = JD ι S := by
   simp [JD, fromBlocks_map]
+
+/-- Multiplying by the hyperbolic Gram matrix `(0 1; 1 0)` on the right exchanges the two blocks of
+columns. -/
+@[simp]
+theorem fromCols_mul_JD {m : Type*} [Fintype ι] (L K : Matrix m ι R) :
+    fromCols L K * JD ι R = fromCols K L := by
+  simp [JD, fromCols_mul_fromBlocks]
+
+/-- Multiplying by `diag((0 1; 1 0), B)` on the right exchanges the first two blocks of columns and
+multiplies the third by `B`. -/
+theorem mul_fromBlocks_JD {m n l : Type*} [Fintype ι] [Fintype n] (M : Matrix m ((ι ⊕ ι) ⊕ n) R)
+    (B : Matrix n l R) :
+    M * fromBlocks (JD ι R) 0 0 B =
+      fromCols (fromCols (M.submatrix id (Sum.inl ∘ Sum.inr)) (M.submatrix id (Sum.inl ∘ Sum.inl)))
+        (M.submatrix id Sum.inr * B) := by
+  obtain ⟨M₁, M₂, rfl⟩ : ∃ M₁ M₂, M = fromCols M₁ M₂ := ⟨_, _, (fromCols_toCols M).symm⟩
+  obtain ⟨L, K, rfl⟩ : ∃ L K, M₁ = fromCols L K := ⟨_, _, (fromCols_toCols M₁).symm⟩
+  rw [fromCols_mul_fromBlocks, fromCols_mul_JD, Matrix.mul_zero, Matrix.mul_zero, add_zero,
+    zero_add]
+  ext i ((j | j) | j) <;> simp [Matrix.mul_apply]
 
 /-- The split even orthogonal form does not depend on the names of the hyperbolic pairs:
 renaming both isotropic blocks along an equivalence preserves its values. -/
