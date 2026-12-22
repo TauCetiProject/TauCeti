@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.BilinearMap
 import Mathlib.Algebra.CubicDiscriminant
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
 import TauCeti.LinearAlgebra.QuadraticForm.Real
@@ -88,25 +89,20 @@ private theorem abs_le_of_forall_cubic {A B C D M x y : ℝ} (h : x ^ 2 + 3 * y 
 /-- Every `c ∈ (-1, 1)` is `4 x ^ 3 - 3 x` for a point `(x, y)` of the ellipse
 `x ^ 2 + 3 y ^ 2 = 1` with `y (4 x ^ 2 - 1) ≠ 0`. In the coordinates `(a, √3 b)` the ellipse is the
 unit circle, and `(x, y)` and its rotations through `2π / 3` and `-2π / 3` are the three points of
-`weighted`. -/
+`weighted`; `c` is the cosine of three times the angle of `(x, y)`. -/
 private theorem exists_coordinates {c : ℝ} (hc : -1 < c) (hc' : c < 1) :
     ∃ x y : ℝ, x ^ 2 + 3 * y ^ 2 = 1 ∧ 4 * x ^ 3 - 3 * x = c ∧ y * (4 * x ^ 2 - 1) ≠ 0 ∧
       3 * (y * (4 * x ^ 2 - 1)) ^ 2 = 1 - c ^ 2 := by
-  have hmem : c ∈ Set.Icc (4 * ((1 : ℝ) / 2) ^ 3 - 3 * (1 / 2)) (4 * 1 ^ 3 - 3 * 1) :=
-    Set.mem_Icc.mpr ⟨by norm_num; linarith, by norm_num; linarith⟩
-  have himage := intermediate_value_Icc (f := fun a : ℝ ↦ 4 * a ^ 3 - 3 * a)
-    (show (1 : ℝ) / 2 ≤ 1 by norm_num) (by fun_prop) hmem
-  obtain ⟨x, hx, he⟩ := (Set.mem_image _ _ _).mp himage
-  rw [Set.mem_Icc] at hx
-  have hl : 0 ≤ (1 - x ^ 2) / 3 := by nlinarith [hx.1, hx.2]
-  have hy : x ^ 2 + 3 * (√((1 - x ^ 2) / 3)) ^ 2 = 1 := by
-    rw [Real.sq_sqrt hl]
+  obtain ⟨θ, hθ⟩ : ∃ θ, Real.cos (3 * θ) = c :=
+    ⟨Real.arccos c / 3, by rw [mul_div_cancel₀ _ three_ne_zero, Real.cos_arccos hc.le hc'.le]⟩
+  rw [Real.cos_three_mul] at hθ
+  have hy : (Real.sin θ / √3) ^ 2 = (1 - Real.cos θ ^ 2) / 3 := by
+    rw [div_pow, Real.sq_sqrt zero_le_three, Real.sin_sq]
+  have hsq : 3 * (Real.sin θ / √3 * (4 * Real.cos θ ^ 2 - 1)) ^ 2 = 1 - c ^ 2 := by
+    rw [mul_pow, hy, ← hθ]
     ring
-  have hsq : 3 * (√((1 - x ^ 2) / 3) * (4 * x ^ 2 - 1)) ^ 2 = 1 - c ^ 2 := by
-    rw [← he]
-    linear_combination (4 * x ^ 2 - 1) ^ 2 * hy
-  refine ⟨x, √((1 - x ^ 2) / 3), hy, he, fun hzero ↦ ?_, hsq⟩
-  rw [hzero] at hsq
+  refine ⟨Real.cos θ, Real.sin θ / √3, by rw [hy]; ring, hθ, fun h ↦ ?_, hsq⟩
+  rw [h] at hsq
   nlinarith
 
 /-! ### The trilinear form -/
@@ -303,7 +299,8 @@ private theorem apply_eq_zero_of_apply_self_lt_zero
         ((infinite_of_mem_nhds (0 : ℝ) (Filter.eventually_iff.mp hneg)).mono fun s hs ↦ ?_)
       have := hvan s (Set.mem_ofPred.mp hs)
       simp only [cubic] at this
-      simp [Cubic.toPoly, p]
+      simp only [p, Cubic.toPoly, Set.mem_ofPred_eq, Polynomial.IsRoot.def, Polynomial.eval_add,
+        Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X]
       linear_combination this
     have ha : p.toPoly.coeff 3 = T w w w := Cubic.coeff_eq_a
     rw [hp, Polynomial.coeff_zero] at ha

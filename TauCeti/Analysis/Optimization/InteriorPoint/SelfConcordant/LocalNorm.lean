@@ -73,10 +73,12 @@ theorem localNorm_def (f : E → ℝ) (x h : E) :
   (rfl)
 
 /-- The local norm is nonnegative. -/
-@[simp, grind .]
+@[simp]
 theorem localNorm_nonneg (f : E → ℝ) (x h : E) : 0 ≤ localNorm f x h := by
   rw [localNorm_def]
   exact Real.sqrt_nonneg _
+
+grind_pattern localNorm_nonneg => localNorm f x h
 
 /-- The local norm of the zero direction is zero. -/
 @[simp]
