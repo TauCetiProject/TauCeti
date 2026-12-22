@@ -10,6 +10,7 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Sum
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
 import Mathlib.Tactic
+import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 
 /-!
 # When identities between the generators of a quantized enveloping algebra hold
@@ -19,8 +20,9 @@ parameter `q`. The generators `Eᵢ` and `Fᵢ` are nonzero exactly when `q ≠ 
 decomposition. This file uses that fact, and the linear independence of the toral generators `K_y`,
 to decide when some identities between generators hold.
 
-It also contains the coproduct of `Eᵢ²`, for every parameter, and the multiple of the quantum Serre
-sum by the quantum factorial of its length, when that factorial is nonzero.
+It also contains the coproducts of the powers of `Eᵢ` and `Fᵢ`, for every parameter,
+and the multiple of the quantum Serre sum by the quantum factorial of its length, when that
+factorial is nonzero.
 
 ## Main results
 
@@ -36,7 +38,8 @@ sum by the quantum factorial of its length, when that factorial is nonzero.
 * `TauCeti.QuantizedEnvelopingAlgebra.mul'_rTensor_antipodeLinearEquiv_symm_comulAlgHom_e`: the
   inverse of the antipode sends `Δ(Eᵢ)` to `(1 - qᵢ²) Kᵢ⁻¹ Eᵢ` in place of the antipode in
   `m (S ⊗ id) Δ(Eᵢ) = 0`.
-* `TauCeti.QuantizedEnvelopingAlgebra.comulAlgHom_e_sq`: the coproduct of `Eᵢ²`.
+* `TauCeti.QuantizedEnvelopingAlgebra.comulAlgHom_e_pow`,
+  `TauCeti.QuantizedEnvelopingAlgebra.comulAlgHom_f_pow`: the coproducts of `Eᵢⁿ` and `Fᵢⁿ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumFactorial_smul_serreSum`: the quantum Serre sum of
   length `m`, multiplied by `[m]_(qᵢ)!`, has the quantum binomials as coefficients.
 
@@ -51,12 +54,6 @@ public section
 namespace TauCeti
 
 open Finset TensorProduct
-
-/-- Over a nontrivial ring, the generators of the half algebra are nonzero. -/
-theorem halfGenerator_ne_zero {R I : Type*} [CommRing R] [Nontrivial R] [DecidableEq I]
-    (χ : I → I → R) (hχ : ∀ i j, χ i j = χ j i) (i : I) : halfGenerator χ hχ i ≠ 0 := by
-  intro h
-  simpa [h] using halfPairing_generator_generator χ hχ i i
 
 namespace QuantizedEnvelopingAlgebra
 
@@ -180,6 +177,49 @@ theorem mul'_rTensor_antipodeLinearEquiv_symm_comulAlgHom_e (i : ι) :
         ((antipodeLinearEquiv D q).symm.toLinearMap.rTensor _ (comulAlgHom D q (e D q i))) =
       (1 - (q ^ D.symmetrizer i) ^ 2) • (simpleKInv D q i * e D q i) := by
   simp [e_mul_simpleKInv, sub_smul, zpow_ofNat, neg_add_eq_sub]
+
+/-- The coproduct of the powers of `Eᵢ`, for every parameter `q`:
+`Δ(Eᵢⁿ) = ∑_(a ≤ n) qᵢ^(a(n - a)) [n choose a]_(qᵢ) Eᵢ^a Kᵢ^(n - a) ⊗ Eᵢ^(n - a)`. -/
+theorem comulAlgHom_e_pow (i : ι) (n : ℕ) :
+    comulAlgHom D q (e D q i ^ n) = ∑ a ∈ range (n + 1),
+      ((q ^ D.symmetrizer i) ^ (a * (n - a)) * quantumBinomial (q ^ D.symmetrizer i) n a) •
+        ((e D q i ^ a * simpleK D q i ^ (n - a)) ⊗ₜ[K] (e D q i ^ (n - a))) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · rcases n with _ | n
+    · simp [Algebra.TensorProduct.one_def]
+    · rw [e_zero, zero_pow n.succ_ne_zero, map_zero]
+      refine (sum_eq_zero fun a _ ↦ ?_).symm
+      rcases a with _ | a <;> simp
+  · have h : simpleK D q i ⊗ₜ[K] e D q i * e D q i ⊗ₜ[K] 1 =
+        (q ^ D.symmetrizer i) ^ 2 • (e D q i ⊗ₜ[K] 1 * simpleK D q i ⊗ₜ[K] e D q i) := by
+      simp only [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+      rw [simpleK_mul_e, D.cartan_apply_self, zpow_ofNat, TensorProduct.smul_tmul']
+    rw [map_pow, comulAlgHom_e, add_pow_of_mul_eq_smul_mul (pow_ne_zero _ hq) h]
+    simp [Algebra.TensorProduct.tmul_pow]
+
+/-- The coproduct of the powers of `Fᵢ`, for every parameter `q`:
+`Δ(Fᵢⁿ) = ∑_(a ≤ n) qᵢ^(a(n - a)) [n choose a]_(qᵢ) Fᵢ^a ⊗ Fᵢ^(n - a) Kᵢ^(-a)`. -/
+theorem comulAlgHom_f_pow (i : ι) (n : ℕ) :
+    comulAlgHom D q (f D q i ^ n) = ∑ a ∈ range (n + 1),
+      ((q ^ D.symmetrizer i) ^ (a * (n - a)) * quantumBinomial (q ^ D.symmetrizer i) n a) •
+        ((f D q i ^ a) ⊗ₜ[K] (f D q i ^ (n - a) * simpleKInv D q i ^ a)) := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · rcases n with _ | n
+    · simp [Algebra.TensorProduct.one_def]
+    · rw [f_zero, zero_pow n.succ_ne_zero, map_zero]
+      refine (sum_eq_zero fun a _ ↦ ?_).symm
+      rcases a with _ | a <;> simp
+  · have h : f D q i ⊗ₜ[K] simpleKInv D q i * 1 ⊗ₜ[K] f D q i =
+        (q ^ D.symmetrizer i) ^ 2 • (1 ⊗ₜ[K] f D q i * f D q i ⊗ₜ[K] simpleKInv D q i) := by
+      simp only [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
+      rw [simpleKInv_mul_f, D.cartan_apply_self, zpow_ofNat, TensorProduct.tmul_smul]
+    rw [map_pow, comulAlgHom_f, add_comm, add_pow_of_mul_eq_smul_mul (pow_ne_zero _ hq) h,
+      ← sum_range_reflect]
+    refine sum_congr rfl fun a ha ↦ ?_
+    have ha' : a ≤ n := Nat.lt_succ_iff.1 (mem_range.1 ha)
+    rw [show n + 1 - 1 - a = n - a by omega, Nat.sub_sub_self ha', quantumBinomial_symm _ ha',
+      mul_comm (n - a) a]
+    simp [Algebra.TensorProduct.tmul_pow]
 
 /-- The coproduct of `Eᵢ²`, for every parameter `q`: the middle coefficient is `1 + qᵢ²`. -/
 theorem comulAlgHom_e_sq (i : ι) :

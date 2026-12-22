@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Constructions
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.GeneratorIdentities
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Torus
 
 import Mathlib.Tactic
 
@@ -15,12 +16,15 @@ import Mathlib.Tactic
 
 These are checks from §1.1 and §1.2 of the roadmap QuantumEnvelopingAlgebras.
 
+* §1.1, empty `ι` and `Y = ℤ`: the toral generators give an isomorphism from the Laurent polynomial
+  algebra to the quantized enveloping algebra.
 * §1.1, rank one at `q = 2`: for the adjoint datum the coweight `ϖ = 1` gives `K_ϖ E K_(-ϖ) = 2E`,
   while `K₁ = K_h` gives `K₁ E K₁⁻¹ = 4E`. For the simply connected datum no `K_y` acts on `E` by
   the scalar `2`.
 * §1.1, type `B₂` with `a₁₂ = -2`: the Serre element multiplied by `[3]_q!` has coefficients
-  `1, -[3]_q, [3]_q, -1`. At `q = 1` the quantum binomials `[3 choose r]_q` are the classical
-  `1, 3, 3, 1`. The case `aᵢⱼ = 0` of this check is
+  `1, -[3]_q, [3]_q, -1`. At `q = 1` these are the classical `1, -3, 3, -1`, and the coefficients
+  `1, -1, 1, -1` of the sum without divided powers are not proportional to them unless `2 = 0`. The
+  case `aᵢⱼ = 0` of this check is
   `TauCeti.CartanDatum.serreLength_of_cartan_eq_zero` and
   `TauCeti.QuantizedEnvelopingAlgebra.serreSum_of_cartan_eq_zero`.
 * §1.1, type `B₂` with `d₂ = 2`: `E₂F₂ - F₂E₂ = (K_(2h₂) - K_(-2h₂))/(q² - q⁻²)`, which is not
@@ -40,6 +44,17 @@ open scoped TensorProduct
 namespace TauCeti.QuantizedEnvelopingAlgebraChecks
 
 open QuantizedEnvelopingAlgebra
+
+/-! ### The empty index set -/
+
+/-- For empty `ι` and `Y = ℤ`, the quantized enveloping algebra is the Laurent polynomial algebra,
+with `K_n` corresponding to `T ^ n`. -/
+example {K ι X : Type*} [Field K] [DecidableEq ι] [IsEmpty ι] [AddCommGroup X]
+    (D : CartanDatum ι X ℤ) (q : K) :
+    ∃ φ : LaurentPolynomial K ≃ₐ[K] QuantizedEnvelopingAlgebra D q,
+      ∀ n, φ (LaurentPolynomial.T n) = k D q n :=
+  ⟨.ofBijective (torusAlgHom D q) (torusAlgHom_bijective_of_isEmpty D q),
+    fun n ↦ (torusAlgHom_single D q n 1).trans (one_smul K _)⟩
 
 /-! ### The adjoint and the simply connected datum of rank one -/
 
@@ -97,10 +112,22 @@ theorem quantumFactorial_smul_serreSum_of_cartan_eq_neg_two {A : Type*} [Ring A]
   simp [sum_range_succ, h1, h2, h3]
   abel
 
-/-- At `q = 1` the quantum binomials `[3 choose r]_q` are `1, 3, 3, 1`. -/
-example : (fun r : Fin 4 ↦ quantumBinomial (1 : K) 3 r) = ![1, 3, 3, 1] := by
+/-- At `q = 1` the coefficients `(-1)^r [3 choose r]_q` are `1, -3, 3, -1`. -/
+theorem neg_one_pow_mul_quantumBinomial_one_three :
+    (fun r : Fin 4 ↦ (-1) ^ (r : ℕ) * quantumBinomial (1 : K) 3 r) = ![1, -3, 3, -1] := by
   ext r
-  fin_cases r <;> simp [Nat.choose]
+  fin_cases r <;> simp [Nat.choose, Odd.neg_one_pow (by decide : Odd 3)]
+
+/-- If `2 ≠ 0`, the coefficients `(-1)^r` of the sum `∑_r (-1)^r xᵢ^r xⱼ xᵢ^(3 - r)` without divided
+powers are not proportional to the coefficients `(-1)^r [3 choose r]_q` at `q = 1`. -/
+example (h2 : (2 : K) ≠ 0) :
+    ¬ ∃ c : K, (fun r : Fin 4 ↦ (-1 : K) ^ (r : ℕ)) =
+      c • fun r : Fin 4 ↦ (-1) ^ (r : ℕ) * quantumBinomial (1 : K) 3 r := by
+  rintro ⟨c, hc⟩
+  rw [neg_one_pow_mul_quantumBinomial_one_three] at hc
+  have h₀ : 1 = c := by simpa using congrFun hc 0
+  have h₁ : -1 = c * -3 := by simpa using congrFun hc 1
+  exact h2 (by linear_combination h₁ + 3 * h₀)
 
 variable [DecidableEq ι]
 
