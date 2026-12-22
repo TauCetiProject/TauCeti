@@ -52,7 +52,7 @@ theorem MeasureTheory.Martingale.IccExtend {ι Ω E : Type*} {mΩ : MeasurableSp
     rwa [Filtration.comp_apply, hs] at h
   · have he : Set.IccExtend bot_le M t = Set.IccExtend bot_le M s := by
       rw [IccExtend_of_right_le _ _ hbs, IccExtend_of_right_le _ _ (hbs.trans hst)]
-    rw [he, condExp_of_stronglyMeasurable (ℱ.le s) (hadp s) (hM.integrable_apply _)]
+    rw [he, condExp_of_stronglyMeasurable (ℱ.le s) (hadp s) (hM.integrable' _)]
 
 /-- The restriction to `[⊥, b]` of a process of class DL is of class D for the restricted
 filtration. -/

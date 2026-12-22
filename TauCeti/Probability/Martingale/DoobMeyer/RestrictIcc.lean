@@ -11,6 +11,7 @@ public import TauCeti.Probability.Process.Filtration.RestrictIcc
 import Mathlib.Order.Filter.AtTopBot.CountablyGenerated
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Martingale.RestrictIcc
+import TauCeti.Probability.Process.StochasticInterval
 import TauCeti.Topology.Order.Cadlag
 
 /-!
@@ -24,11 +25,11 @@ hypothesis is class DL, and the restriction of a process of class DL to every in
 of class D (`TauCeti.IsClassDL.isClassD_restrictIcc`).
 
 This file proves that a process has a Doob–Meyer decomposition if and only if its restriction to
-`[⊥, b]` has one for every `b` (`TauCeti.exists_doobMeyer_iff_forall_restrictIcc`), when the measure
-is σ-finite relative to the filtration and the time set has a countable cofinal sequence of times,
-that is, `atTop` is countably generated. The decompositions on the different intervals need not be
-compatible with each other, and no uniqueness is used: only their increments between consecutive
-horizons `b 0 ≤ b 1 ≤ ⋯` are kept, and these are summed.
+`[⊥, b]` has one for every `b` (`TauCeti.exists_doob_meyer_iff_forall_restrictIcc`), when the
+measure is σ-finite relative to the filtration and the time set has a countable cofinal sequence of
+times, that is, `atTop` is countably generated. The decompositions on the different
+intervals need not be compatible with each other, and no uniqueness is used: only their increments
+between consecutive horizons `b 0 ≤ b 1 ≤ ⋯` are kept, and these are summed.
 
 ## Provenance
 
@@ -95,7 +96,8 @@ private theorem glue_add_glue (hb : Monotone b) (hbt : Tendsto b atTop atTop) {S
     S = glue X + glue Y := by
   have hE (n : ℕ) (t : ι) :
       IccExtend bot_le (X n) t + IccExtend bot_le (Y n) t = S (min (b n) t) := by
-    simpa [IccExtend, coe_projIcc] using (congrFun (hS n) (projIcc ⊥ (b n) bot_le t)).symm
+    simpa [IccExtend_apply] using
+      (congrFun (hS n) ⟨min (b n) t, bot_le, min_le_left _ _⟩).symm
   have hsum (k : ℕ) (t : ι) : ∑ n ∈ Finset.range (k + 1), (increment X n t + increment Y n t) =
       S (min (b k) t) := by
     rw [Finset.eq_sum_range_sub' (fun n ↦ S (min (b n) t)) k]
@@ -130,7 +132,14 @@ private theorem isStronglyPredictable_glue {mΩ : MeasurableSpace Ω} {ℱ : Fil
     (hX : ∀ n, IsStronglyPredictable (ℱ.restrictIcc (b n)) (X n)) :
     IsStronglyPredictable ℱ (glue X) := by
   have hinc : ∀ n, IsStronglyPredictable ℱ (increment X n) :=
-    increment_induction .sub (fun w h ↦ h.const_min w) fun n ↦ (hX n).IccExtend
+    increment_induction .sub (fun w h ↦ by
+      -- freezing at the date `w` is stopping at the constant time `w`
+      convert h.stoppedProcess (isStoppingTime_const ℱ w) using 1
+      ext t ω
+      simp only [stoppedProcess, ← WithTop.coe_min, WithTop.untopD_coe, min_comm w])
+      fun n ↦ (hX n).IccExtend
+  -- `IsStronglyPredictable` is by definition strong measurability of the uncurried process, and the
+  -- uncurried `glue X` is by definition the pointwise sum of the uncurried increments.
   let : MeasurableSpace (ι × Ω) := ℱ.predictable
   exact StronglyMeasurable.tsum hinc
 
@@ -139,7 +148,9 @@ private theorem isCadlag_glue [TopologicalSpace ι] [OrderClosedTopology ι] (hb
     IsCadlag (glue X · ω) := by
   -- `continuous_projIcc` assumes the order topology, which is not needed
   have hproj (n : ℕ) : Continuous (projIcc ⊥ (b n) bot_le) :=
-    (continuous_const.max (continuous_const.min continuous_id)).subtype_mk _
+    continuous_induced_rng.2 (by
+      simpa only [Function.comp_def, coe_projIcc, id_eq] using
+        continuous_const.max (continuous_const.min continuous_id))
   have hsum (k : ℕ) : IsCadlag ((∑ n ∈ Finset.range (k + 1), increment X n) · ω) :=
     sum_increment_induction (P := fun Y ↦ IsCadlag (Y · ω)) IsCadlag.const .add .sub
       (fun w h ↦ by simpa only [min_comm w] using h.comp_min_const w)
@@ -173,7 +184,7 @@ to the filtration. A real process `S` is the sum of a martingale
 with càdlàg paths and of a strongly predictable process with càdlàg nondecreasing paths started
 from `0` if and only if, for every `b`, its restriction to `[⊥, b]` is such a sum for the restricted
 filtration. The decompositions on the intervals `[⊥, b]` are not assumed to be compatible. -/
-theorem exists_doobMeyer_iff_forall_restrictIcc {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+theorem exists_doob_meyer_iff_forall_restrictIcc {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
     [TopologicalSpace ι] [OrderClosedTopology ι] [(atTop : Filter ι).IsCountablyGenerated]
     {ℱ : Filtration ι mΩ} [SigmaFiniteFiltration μ ℱ] {S : ι → Ω → ℝ} :
     (∃ M A : ι → Ω → ℝ, S = M + A ∧ Martingale M ℱ μ ∧ (∀ ω, IsCadlag (M · ω)) ∧
@@ -196,6 +207,6 @@ theorem exists_doobMeyer_iff_forall_restrictIcc {mΩ : MeasurableSpace Ω} {μ :
       isCadlag_glue hb hbt hMc, isStronglyPredictable_glue hA, isCadlag_glue hb hbt hAc,
       monotone_glue hb hbt hAm, ?_⟩
     rw [glue_eq_sum hb (k := 0) bot_le]
-    simpa [increment, IccExtend] using hA0 0
+    simpa [increment, IccExtend_left] using hA0 0
 
 end TauCeti

@@ -63,7 +63,7 @@ with the same filtration and values
 (`MeasureTheory.Martingale.exists_finiteDimensional_martingale_up_to`).
 
 The following results need only a preordered time index. The values of a martingale are integrable,
-also when the codomain is not complete (`MeasureTheory.Martingale.integrable_apply`).
+also when the codomain is not complete (`MeasureTheory.Martingale.integrable'`).
 Sampling along a monotone time map
 preserves martingales, supermartingales, and submartingales with respect to the sampled
 filtration (`MeasureTheory.Martingale.comp`, `MeasureTheory.Supermartingale.comp`, and
@@ -154,7 +154,7 @@ end OfSucc
 
 /-- The values of a martingale are integrable. Unlike `MeasureTheory.Martingale.integrable`, this
 does not require the codomain to be complete. -/
-theorem Martingale.integrable_apply {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+theorem Martingale.integrable' {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
     [Preorder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] {ℱ : Filtration ι m} {X : ι → Ω → E}
     (hX : Martingale X ℱ μ) (t : ι) : Integrable (X t) μ := by
   -- otherwise the conditional expectation of `X t` would vanish, forcing `X t = 0`
@@ -717,7 +717,7 @@ theorem Martingale.const_min [SigmaFiniteFiltration μ ℱ] (hX : Martingale X �
   rcases le_or_gt w s with hws | hsw
   · rw [min_eq_left (hws.trans hst), min_eq_left hws,
       condExp_of_stronglyMeasurable (ℱ.le s) ((hX.stronglyAdapted w).mono (ℱ.mono hws))
-        (hX.integrable_apply w)]
+        (hX.integrable' w)]
   · rw [min_eq_right hsw.le]
     exact hX.condExp_ae_eq (le_min hsw.le hst)
 

@@ -113,6 +113,8 @@ restricted filtration. -/
 theorem IsStronglyPredictable.restrictIcc [TopologicalSpace E] {X : ι → Ω → E}
     (hX : IsStronglyPredictable ℱ X) (b : ι) :
     IsStronglyPredictable (ℱ.restrictIcc b) (fun t : Icc ⊥ b ↦ X t) :=
+  -- `IsStronglyPredictable` is by definition strong measurability of the uncurried process, and the
+  -- uncurried restriction is by definition `uncurry X` composed with the inclusion.
   StronglyMeasurable.comp_measurable hX (ℱ.measurable_subtypeVal_predictable b)
 
 end Inclusion
@@ -158,14 +160,9 @@ predictable. -/
 theorem IsStronglyPredictable.IccExtend {Y : Icc ⊥ b → Ω → E}
     (hY : IsStronglyPredictable (ℱ.restrictIcc b) Y) :
     IsStronglyPredictable ℱ (Set.IccExtend bot_le Y) :=
+  -- `IsStronglyPredictable` is by definition strong measurability of the uncurried process, and the
+  -- uncurried extension is by definition `uncurry Y` composed with the projection.
   StronglyMeasurable.comp_measurable hY (ℱ.measurable_projIcc_predictable b)
-
-/-- A strongly predictable process frozen at a fixed date `w`, `t ↦ X (min w t)`, is strongly
-predictable. -/
-theorem IsStronglyPredictable.const_min {X : ι → Ω → E} (hX : IsStronglyPredictable ℱ X) (w : ι) :
-    IsStronglyPredictable ℱ (fun t ↦ X (min w t)) := by
-  convert (hX.restrictIcc w).IccExtend using 2 with t
-  simp [Set.IccExtend_apply]
 
 end Projection
 
