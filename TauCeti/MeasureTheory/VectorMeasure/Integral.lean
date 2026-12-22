@@ -23,8 +23,9 @@ Convergence in L¹ of the variation measure gives convergence of set integrals u
 over all sets (`tendstoUniformly_setIntegral_of_L1`). In particular this controls an entire
 indefinite integral, including all its observation times, with one error estimate.
 
-The measure can also vary: if the variation of `ν i - μ` on a set tends to `0`, then the integrals
-over this set of a bounded function against `ν i` converge to its integral against `μ`
+The measure can also vary: if the variation of `ν i - μ` on a set tends to `0`, and `f` is bounded
+on this set and integrable there against `μ` and eventually against `ν i`, then its integrals over
+this set against `ν i` converge to its integral against `μ`
 (`tendsto_setIntegral_of_tendsto_variation_sub`).
 
 ## Main declarations
@@ -41,7 +42,8 @@ over this set of a bounded function against `ν i` converge to its integral agai
 * `MeasureTheory.VectorMeasure.tendstoUniformly_setIntegral_of_L1`: uniform convergence of
   set integrals under L¹ convergence for the variation measure.
 * `MeasureTheory.VectorMeasure.tendsto_setIntegral_of_tendsto_variation_sub`: convergence of the
-  integrals of a bounded function against vector measures which converge in variation.
+  integrals of a bounded function, integrable against the limit and eventually against the
+  approximating measures, when the vector measures converge in variation.
 -/
 
 public section
@@ -181,8 +183,9 @@ theorem tendstoUniformly_setIntegral_of_L1
   exact variation_restrict_le.trans Measure.restrict_le_self
 
 /-- **Convergence of integrals against measures converging in variation.** If the variation of
-`ν i - μ` on `s` tends to `0`, then the integrals on `s` against `ν i` of a function bounded on `s`
-converge to its integral against `μ`. -/
+`ν i - μ` on `s` tends to `0`, and `f` is bounded on `s` and integrable on `s` against `μ` and
+eventually against `ν i`, then the integrals of `f` on `s` against `ν i` converge to its integral
+against `μ`. -/
 theorem tendsto_setIntegral_of_tendsto_variation_sub
     {X E F G ι : Type*} [MeasurableSpace X]
     [NormedAddCommGroup E] [NormedSpace ℝ E]

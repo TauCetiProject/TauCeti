@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
+public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.Order.Cadlag
+import Mathlib.Analysis.Normed.Group.Continuity
+import TauCeti.Order.Interval.Set.Subdivision
 
 /-!
 # Left values of a function and left-endpoint step functions
@@ -20,6 +23,10 @@ is the left limit of `f` at `s`. So it is the right notion on an order which may
 
 * `TauCeti.isLeftContinuous_indicator_Ioc`: the function of the left values of `f` on `(a, b]`,
   extended by `0`, is left-continuous.
+* `TauCeti.norm_le_of_tendsto_coe_Iio_atTop`: a bound on the norm of `f` on `[a, b)` also bounds its
+  left values on `(a, b]`.
+* `MonotoneOn.exists_mem_Ioc_sum_indicator_eq`: a function constant on the cells of a grid takes at
+  a point the value given by the cell of this point.
 * `TauCeti.tendsto_sum_indicator_Ioc`: for finer and finer grids `a = u 0 ≤ ⋯ ≤ u N = b`, the step
   functions equal to `f (u i)` on the cell `(u i, u (i + 1)]` converge to the left values of `f` at
   every point of `(a, b]`. Here the grids become fine in the sense that every interval `[c, d)` with
@@ -67,25 +74,27 @@ theorem isLeftContinuous_indicator_Ioc [TopologicalSpace X] [OrderTopology X] [T
     · filter_upwards [mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hbs)] with r hr
       exact indicator_of_notMem (fun h : r ∈ Ioc a b ↦ h.2.not_gt hr) _
 
+/-- A bound on the norm of `f` on `[a, b)` also bounds its left values on `(a, b]`. The order may
+have gaps. -/
+theorem norm_le_of_tendsto_coe_Iio_atTop [SeminormedAddCommGroup E] {f : X → E} {a b s : X} {y : E}
+    {C : ℝ} (hC : ∀ x ∈ Ico a b, ‖f x‖ ≤ C) (hs : s ∈ Ioc a b)
+    (hy : Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 y)) : ‖y‖ ≤ C := by
+  have : Nonempty (Iio s) := ⟨⟨a, hs.1⟩⟩
+  refine le_of_tendsto hy.norm ?_
+  filter_upwards [eventually_ge_atTop (⟨a, hs.1⟩ : Iio s)] with x hx
+  exact hC x ⟨hx, x.property.trans_le hs.2⟩
+
 /-- A point `s` of `(u 0, u N]` lies in exactly one cell `(u i, u (i + 1)]` of the grid `u`, so that
 a function which is constant on the cells takes at `s` the value given by that cell. -/
-theorem exists_mem_Ioc_sum_indicator_eq [AddCommMonoid E] {N : ℕ} {u : ℕ → X}
+theorem _root_.MonotoneOn.exists_mem_Ioc_sum_indicator_eq [AddCommMonoid E] {N : ℕ} {u : ℕ → X}
     (hu : MonotoneOn u (Iic N)) (y : ℕ → E) {s : X} (hs : s ∈ Ioc (u 0) (u N)) :
     ∃ i < N, s ∈ Ioc (u i) (u (i + 1)) ∧
       ∑ j ∈ Finset.range N, (Ioc (u j) (u (j + 1))).indicator (fun _ ↦ y j) s = y i := by
-  set i := Nat.findGreatest (u · < s) N
-  have hlt : u i < s := Nat.findGreatest_spec (P := (u · < s)) N.zero_le hs.1
-  have hiN : i < N :=
-    (Nat.findGreatest_le N).lt_of_ne fun h ↦ (hlt.trans_le hs.2).ne (congrArg u h)
-  have hle : s ≤ u (i + 1) :=
-    not_lt.1 (Nat.findGreatest_is_greatest (Nat.lt_succ_self i) hiN)
-  refine ⟨i, hiN, ⟨hlt, hle⟩, ?_⟩
-  rw [Finset.sum_eq_single_of_mem i (Finset.mem_range.2 hiN) fun j hj hji ↦ ?_,
-    indicator_of_mem (show s ∈ Ioc (u i) (u (i + 1)) from ⟨hlt, hle⟩)]
-  refine indicator_of_notMem (fun hsj ↦ hji ?_) _
-  have hjN := Finset.mem_range.1 hj
-  refine (Nat.le_findGreatest hjN.le hsj.1).antisymm (not_lt.1 fun h ↦ ?_)
-  exact (hsj.2.trans (hu (mem_Iic.2 hjN) (mem_Iic.2 hiN.le) h)).not_gt hlt
+  obtain ⟨i, hiN, hi⟩ := exists_lt_mem_Ioc_of_mem_Ioc hs
+  refine ⟨i, hiN, hi, ?_⟩
+  rw [Finset.sum_eq_single_of_mem i (Finset.mem_range.2 hiN) fun j hj hji ↦
+    indicator_of_notMem (hu.notMem_Ioc_of_mem_Ioc_of_ne (Finset.mem_range.1 hj) hiN hji hi) _,
+    indicator_of_mem hi]
 
 variable {l : Filter κ} {N : κ → ℕ} {u : κ → ℕ → X} {a b : X}
 
@@ -104,7 +113,7 @@ theorem tendsto_sum_indicator_Ioc [AddCommMonoid E] [TopologicalSpace E] {f : X 
   obtain ⟨c, hc⟩ := mem_atTop_sets.1 (hy hU)
   filter_upwards [hfine (max a c) s (le_max_left _ _) (max_lt hs.1 c.property) hs.2]
     with k ⟨j, hjN, hj⟩
-  obtain ⟨i, hiN, hi, hsum⟩ := exists_mem_Ioc_sum_indicator_eq (hu k) (fun i ↦ f (u k i))
+  obtain ⟨i, hiN, hi, hsum⟩ := (hu k).exists_mem_Ioc_sum_indicator_eq (fun i ↦ f (u k i))
     (s := s) (by rwa [h0, hN])
   -- The grid point `u k j ∈ [c, s)` is at most the left end `u k i` of the cell containing `s`.
   have hji : j ≤ i := not_lt.1 fun h ↦

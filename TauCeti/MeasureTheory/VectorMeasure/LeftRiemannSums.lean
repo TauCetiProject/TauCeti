@@ -9,17 +9,19 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.MeasureTheory.Measure.Stieltjes.Gaps
 public import TauCeti.MeasureTheory.VectorMeasure.BoundedVariation
 import Mathlib.MeasureTheory.Integral.IntegrableOn
-import Mathlib.Topology.Order.AtTopBotIxx
+import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.LeftStepFunction
 
 /-!
 # Riemann–Stieltjes sums of càdlàg integrands
 
 Let `μ` be a vector measure of finite variation on an interval `(a, b]` of a linear order, `f` a
-càdlàg function and `B` a continuous bilinear map. This file proves that the left-endpoint sums
-`∑ i, B (f (u i)) (μ (u i, u (i + 1)])` over finer and finer grids `a = u 0 ≤ ⋯ ≤ u N = b` converge
-to `∫ᵛ s in (a, b], f s⁻ ∂[B; μ]`, the integral of the left values of `f`. If `μ` is the Stieltjes
-measure of a right-continuous function `g` of bounded variation, these are the sums
+function bounded on `[a, b)` which has left values on `(a, b]`, and `B` a continuous bilinear map.
+This file proves that the left-endpoint sums `∑ i, B (f (u i)) (μ (u i, u (i + 1)])` over finer and
+finer grids `a = u 0 ≤ ⋯ ≤ u N = b` converge to `∫ᵛ s in (a, b], f s⁻ ∂[B; μ]`, the integral of the
+left values of `f`. If the closed intervals of the order are compact, then this applies to every
+càdlàg function `f`, since `f` is then bounded on `[a, b]`. If `μ` is the Stieltjes measure of a
+right-continuous function `g` of bounded variation, these are the sums
 `∑ i, B (f (u i)) (g (u (i + 1)) - g (u i))`.
 
 For a continuous integrand and arbitrary tags, see `BoundedVariationOn.tendsto_sum_tagged_sub`. If
@@ -33,7 +35,8 @@ left value `f s⁻` in place of `f s`.
 * `MeasureTheory.VectorMeasure.tendsto_sum_left_Ioc`: convergence of the left-endpoint sums for a
   bounded integrand which has left values.
 * `IsCadlag.integrableOn_Ioc_of_tendsto_coe_Iio_atTop`, `IsCadlag.tendsto_sum_left_Ioc`: the case
-  of a càdlàg integrand.
+  of a càdlàg integrand, on an order whose closed intervals are compact. This is also assumed in the
+  results below.
 * `IsCadlag.tendsto_sum_left_sub_vectorMeasure`: Riemann–Stieltjes sums against a right-continuous
   function of bounded variation on a densely ordered index.
 * `IsCadlag.tendsto_setIntegral_leftLim_vectorMeasure_of_tendsto_eVariationOn`: convergence of the
@@ -77,23 +80,14 @@ open scoped ENNReal Topology
 variable {κ X E F G : Type*} [LinearOrder X] {f f' : X → E} {a b : X}
   {l : Filter κ} {N : κ → ℕ} {u : κ → ℕ → X}
 
-/-- Left values obey the bounds of the function. -/
-private theorem norm_leftValue_le [SeminormedAddCommGroup E] {y : E} {s : X} {C : ℝ}
-    (hC : ∀ x ∈ Ico a b, ‖f x‖ ≤ C) (hs : s ∈ Ioc a b)
-    (hy : Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 y)) : ‖y‖ ≤ C := by
-  have : Nonempty (Iio s) := ⟨⟨a, hs.1⟩⟩
-  refine le_of_tendsto hy.norm ?_
-  filter_upwards [eventually_ge_atTop (⟨a, hs.1⟩ : Iio s)] with x hx
-  exact hC x ⟨hx, x.property.trans_le hs.2⟩
-
 /-- The points of a grid `a = v 0 ≤ ⋯ ≤ v n = b` belong to `[a, b]`. -/
 private theorem grid_mem_Icc {v : ℕ → X} {n i : ℕ} (hv : MonotoneOn v (Iic n)) (h0 : v 0 = a)
     (hn : v n = b) (hi : i ≤ n) : v i ∈ Icc a b := by
   simpa only [h0, hn] using (hv.mono Icc_subset_Iic_self).mapsTo_Icc ⟨i.zero_le, hi⟩
 
-variable [TopologicalSpace X] [OrderTopology X] [MeasurableSpace X] [BorelSpace X]
-  [NormedAddCommGroup E]
+variable [TopologicalSpace X] [OrderTopology X] [MeasurableSpace X] [NormedAddCommGroup E]
 
+variable [OpensMeasurableSpace X] in
 /-- The step function equal to `f (u i)` on the cell `(u i, u (i + 1)]` is strongly measurable. -/
 private theorem stronglyMeasurable_sum_indicator_Ioc (n : ℕ) (v : ℕ → X) (f : X → E) :
     StronglyMeasurable fun s ↦ ∑ i ∈ Finset.range n,
@@ -103,7 +97,7 @@ private theorem stronglyMeasurable_sum_indicator_Ioc (n : ℕ) (v : ℕ → X) (
 
 namespace MeasureTheory
 
-variable [NormedAddCommGroup F]
+variable [OpensMeasurableSpace X] [NormedAddCommGroup F]
 
 namespace VectorMeasure
 
@@ -120,22 +114,19 @@ theorem integrableOn_Ioc_of_tendsto_coe_Iio_atTop [SecondCountableTopology X] {C
     measurableSet_Ioc).1 (TauCeti.isLeftContinuous_indicator_Ioc
       hf').stronglyMeasurable.aestronglyMeasurable) C ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with s hs
-  exact norm_leftValue_le hC hs (hf' s hs)
+  exact TauCeti.norm_le_of_tendsto_coe_Iio_atTop hC hs (hf' s hs)
 
 variable [NormedSpace ℝ E] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
   [CompleteSpace G]
 
 /-- The integral on `(a, b]` of the step function equal to `f (u i)` on the cell
 `(u i, u (i + 1)]` of a grid of `[a, b]`. -/
-private theorem setIntegral_sum_indicator_Ioc (hμ : μ.variation (Ioc a b) ≠ ∞)
+private theorem setIntegral_sum_indicator_Ioc [IsFiniteMeasure (μ.restrict (Ioc a b)).variation]
     (B : E →L[ℝ] F →L[ℝ] G) {n : ℕ} {v : ℕ → X} (hv : MonotoneOn v (Iic n)) (h0 : v 0 = a)
     (hn : v n = b) :
     ∫ᵛ s in Ioc a b, ∑ i ∈ Finset.range n,
       (Ioc (v i) (v (i + 1))).indicator (fun _ ↦ f (v i)) s ∂[B; μ] =
       ∑ i ∈ Finset.range n, B (f (v i)) (μ (Ioc (v i) (v (i + 1)))) := by
-  have hfin : IsFiniteMeasure (μ.restrict (Ioc a b)).variation := by
-    rw [variation_restrict measurableSet_Ioc]
-    exact isFiniteMeasure_restrict.2 hμ
   rw [integral_finsetSum _ fun i _ ↦
     MeasureTheory.Integrable.indicator (integrable_const (f (v i))) measurableSet_Ioc]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
@@ -143,10 +134,8 @@ private theorem setIntegral_sum_indicator_Ioc (hμ : μ.variation (Ioc a b) ≠ 
   have hsub : Ioc (v i) (v (i + 1)) ⊆ Ioc a b := Ioc_subset_Ioc
     (grid_mem_Icc hv h0 hn hin.le).1
     (grid_mem_Icc hv h0 hn hin).2
-  have : IsFiniteMeasure (μ.variation.restrict (Ioc (v i) (v (i + 1)))) :=
-    isFiniteMeasure_restrict.2 (measure_ne_top_of_subset hsub hμ)
-  rw [setIntegral_indicator measurableSet_Ioc measurableSet_Ioc, inter_eq_right.2 hsub,
-    setIntegral_const]
+  rw [integral_indicator_const _ measurableSet_Ioc,
+    restrict_eq_self _ measurableSet_Ioc measurableSet_Ioc hsub]
 
 /-- **Convergence of left-endpoint Riemann–Stieltjes sums.** Let `μ` be a vector measure of finite
 variation on `(a, b]` and let `f` be bounded on `[a, b)`, with left values `f'` on `(a, b]`. If the
@@ -166,12 +155,12 @@ theorem tendsto_sum_left_Ioc [l.IsCountablyGenerated] {C : ℝ}
   have hmem : ∀ᵐ s ∂(μ.restrict (Ioc a b)).variation, s ∈ Ioc a b := by
     rw [variation_restrict measurableSet_Ioc]
     exact ae_restrict_mem measurableSet_Ioc
-  simp_rw [← fun k ↦ setIntegral_sum_indicator_Ioc (f := f) hμ B (hu k) (h0 k) (hN k)]
+  simp_rw [← fun k ↦ setIntegral_sum_indicator_Ioc (μ := μ) (f := f) B (hu k) (h0 k) (hN k)]
   refine tendsto_integral_filter_of_norm_le_const (.of_forall fun k ↦
     (stronglyMeasurable_sum_indicator_Ioc _ _ f).aestronglyMeasurable)
     ⟨C, .of_forall fun k ↦ ?_⟩ ?_
   · filter_upwards [hmem] with s hs
-    obtain ⟨i, hiN, hi, hsum⟩ := TauCeti.exists_mem_Ioc_sum_indicator_eq (hu k)
+    obtain ⟨i, hiN, hi, hsum⟩ := (hu k).exists_mem_Ioc_sum_indicator_eq
       (fun i ↦ f (u k i)) (s := s) (by rwa [h0, hN])
     rw [hsum]
     exact hC _ ⟨(grid_mem_Icc (hu k) (h0 k) (hN k) hiN.le).1, hi.1.trans_le hs.2⟩
@@ -184,36 +173,27 @@ end MeasureTheory
 
 namespace IsCadlag
 
-omit [OrderTopology X] [MeasurableSpace X] [BorelSpace X] in
-/-- A càdlàg function is bounded on `[a, b)` if `[a, b]` is compact. -/
-private theorem exists_norm_le_Ico [CompactIccSpace X] (hf : IsCadlag f) (a b : X) :
-    ∃ C, ∀ s ∈ Ico a b, ‖f s‖ ≤ C := by
-  obtain ⟨C, hC⟩ :=
-    (isBounded_image_of_isCadlag_of_isCompact hf (isCompact_Icc (a := a) (b := b))).exists_norm_le
-  exact ⟨C, fun s hs ↦ hC _ (mem_image_of_mem f (Ico_subset_Icc_self hs))⟩
-
-omit [MeasurableSpace X] [BorelSpace X] in
-/-- On a densely ordered index, the left value of a càdlàg function is its left limit. -/
-private theorem tendsto_coe_Iio_atTop_leftLim [DenselyOrdered X] (hf : IsCadlag f) (s : X) :
-    Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f.leftLim s)) :=
-  (tendsto_comp_coe_Iio_atTop (.of_dense s)).2 (hf.tendsto_nhdsLT_leftLim s)
-
 variable [CompactIccSpace X]
 
-/-- The left values `f'` of a càdlàg function are integrable on `(a, b]` against every vector
-measure of finite variation on `(a, b]`. -/
+section OpensMeasurableSpace
+
+variable [OpensMeasurableSpace X]
+
+/-- If closed intervals are compact, then the left values `f'` of a càdlàg function are integrable
+on `(a, b]` against every vector measure of finite variation on `(a, b]`. -/
 theorem integrableOn_Ioc_of_tendsto_coe_Iio_atTop [SecondCountableTopology X] [NormedAddCommGroup F]
     {μ : VectorMeasure X F} (hf : IsCadlag f) (hμ : μ.variation (Ioc a b) ≠ ∞)
     (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))) :
     μ.IntegrableOn f' (Ioc a b) := by
-  obtain ⟨C, hC⟩ := hf.exists_norm_le_Ico a b
-  exact VectorMeasure.integrableOn_Ioc_of_tendsto_coe_Iio_atTop hμ hC hf'
+  obtain ⟨C, hC⟩ := hf.exists_norm_le_of_isCompact (isCompact_Icc (a := a) (b := b))
+  exact VectorMeasure.integrableOn_Ioc_of_tendsto_coe_Iio_atTop hμ
+    (fun s hs ↦ hC s (Ico_subset_Icc_self hs)) hf'
 
 variable [NormedSpace ℝ E]
 
-/-- **Convergence of left-endpoint Riemann–Stieltjes sums of a càdlàg function.** Let `μ` be a
-vector measure of finite variation on `(a, b]` and let `f` be càdlàg, with left values `f'` on
-`(a, b]`. If the grids `u k` of `[a, b]` become fine, then the sums
+/-- **Convergence of left-endpoint Riemann–Stieltjes sums of a càdlàg function.** Assume that closed
+intervals are compact. Let `μ` be a vector measure of finite variation on `(a, b]` and let `f` be
+càdlàg, with left values `f'` on `(a, b]`. If the grids `u k` of `[a, b]` become fine, then the sums
 `∑ i, B (f (u k i)) (μ (u k i, u k (i + 1)])` converge to the integral of `f'` on `(a, b]`. -/
 theorem tendsto_sum_left_Ioc [l.IsCountablyGenerated] [NormedAddCommGroup F] [NormedSpace ℝ F]
     [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G] {μ : VectorMeasure X F}
@@ -224,12 +204,17 @@ theorem tendsto_sum_left_Ioc [l.IsCountablyGenerated] [NormedAddCommGroup F] [No
     (B : E →L[ℝ] F →L[ℝ] G) :
     Tendsto (fun k ↦ ∑ i ∈ Finset.range (N k), B (f (u k i)) (μ (Ioc (u k i) (u k (i + 1))))) l
       (𝓝 (∫ᵛ s in Ioc a b, f' s ∂[B; μ])) := by
-  obtain ⟨C, hC⟩ := hf.exists_norm_le_Ico a b
-  exact VectorMeasure.tendsto_sum_left_Ioc hμ hC hf' hu h0 hN hfine B
+  obtain ⟨C, hC⟩ := hf.exists_norm_le_of_isCompact (isCompact_Icc (a := a) (b := b))
+  exact VectorMeasure.tendsto_sum_left_Ioc hμ (fun s hs ↦ hC s (Ico_subset_Icc_self hs)) hf' hu h0
+    hN hfine B
 
-/-- **Riemann–Stieltjes sums against a function of bounded variation.** On a densely ordered index,
-let `f` be càdlàg and let `g` have bounded variation and be right-continuous on `[a, b]`. If the
-grids `u k` of `[a, b]` become fine, then the sums
+end OpensMeasurableSpace
+
+variable [BorelSpace X] [NormedSpace ℝ E]
+
+/-- **Riemann–Stieltjes sums against a function of bounded variation.** On a densely ordered index
+whose closed intervals are compact, let `f` be càdlàg and let `g` have bounded variation and be
+right-continuous on `[a, b]`. If the grids `u k` of `[a, b]` become fine, then the sums
 `∑ i, B (f (u k i)) (g (u k (i + 1)) - g (u k i))` converge to the integral on `(a, b]` of the left
 limits of `f` against the Stieltjes measure of `g`. -/
 theorem tendsto_sum_left_sub_vectorMeasure [l.IsCountablyGenerated] [DenselyOrdered X]
@@ -243,7 +228,7 @@ theorem tendsto_sum_left_sub_vectorMeasure [l.IsCountablyGenerated] [DenselyOrde
     Tendsto (fun k ↦ ∑ i ∈ Finset.range (N k), B (f (u k i)) (g (u k (i + 1)) - g (u k i))) l
       (𝓝 (∫ᵛ s in Ioc a b, f.leftLim s ∂[B; hg.vectorMeasure])) := by
   refine (hf.tendsto_sum_left_Ioc (measure_ne_top hg.vectorMeasure.variation _)
-    (fun s _ ↦ hf.tendsto_coe_Iio_atTop_leftLim s) hu h0 hN hfine B).congr
+    (fun s _ ↦ hf.tendsto_coe_Iio_atTop_leftLim (.of_dense s)) hu h0 hN hfine B).congr
       fun k ↦ Finset.sum_congr rfl fun i hi ↦ ?_
   have hiN := Finset.mem_range.1 hi
   have hmem {j : ℕ} (hj : j ≤ N k) : u k j ∈ Icc a b :=
@@ -252,31 +237,33 @@ theorem tendsto_sum_left_sub_vectorMeasure [l.IsCountablyGenerated] [DenselyOrde
     (hgr _ (hmem hiN)).rightLim_eq, (hgr _ (hmem hiN.le)).rightLim_eq]
 
 /-- **Stieltjes integrals of a càdlàg function against integrators converging in variation.** On a
-densely ordered index, let `f` be càdlàg, and let `h i` and `g` have bounded variation and be
-right-continuous on `(a, b]`. If the variation of `h i - g` on `(a, b]` tends to `0`, then the
-integrals on `(a, b]` of the left limits of `f` against the Stieltjes measures of `h i` converge to
-the integral against the Stieltjes measure of `g`. -/
+densely ordered index whose closed intervals are compact, let `f` be càdlàg, and let `h i` and `g`
+have bounded variation, with `h i - g` eventually right-continuous at `b`. If the variation of
+`h i - g` on `(a, b]` tends to `0`, then the integrals on `(a, b]` of the left limits of `f` against
+the Stieltjes measures of `h i` converge to the integral against the Stieltjes measure of `g`. -/
 theorem tendsto_setIntegral_leftLim_vectorMeasure_of_tendsto_eVariationOn [DenselyOrdered X]
     [SecondCountableTopology X] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
     [NormedAddCommGroup G] [NormedSpace ℝ G] {h : κ → X → F} {g : X → F}
     (hf : IsCadlag f) (hg : BoundedVariationOn g univ) (hh : ∀ k, BoundedVariationOn (h k) univ)
-    (hgr : ∀ x ∈ Ioc a b, ContinuousWithinAt g (Ici x) x)
-    (hhr : ∀ k, ∀ x ∈ Ioc a b, ContinuousWithinAt (h k) (Ici x) x)
+    (hb : ∀ᶠ k in l, ContinuousWithinAt (h k - g) (Ici b) b)
     (hlim : Tendsto (fun k ↦ eVariationOn (h k - g) (Ioc a b)) l (𝓝 0))
     (B : E →L[ℝ] F →L[ℝ] G) :
     Tendsto (fun k ↦ ∫ᵛ s in Ioc a b, f.leftLim s ∂[B; (hh k).vectorMeasure]) l
       (𝓝 (∫ᵛ s in Ioc a b, f.leftLim s ∂[B; hg.vectorMeasure])) := by
-  obtain ⟨C, hC⟩ := hf.exists_norm_le_Ico a b
-  have hf' := fun s (_ : s ∈ Ioc a b) ↦ hf.tendsto_coe_Iio_atTop_leftLim s
-  exact hg.tendsto_setIntegral_vectorMeasure_of_tendsto_eVariationOn hh hgr hhr
-    (fun s hs ↦ norm_leftValue_le hC hs (hf' s hs))
+  obtain ⟨C, hC⟩ := hf.exists_norm_le_of_isCompact (isCompact_Icc (a := a) (b := b))
+  have hf' := fun s (_ : s ∈ Ioc a b) ↦ hf.tendsto_coe_Iio_atTop_leftLim (.of_dense s)
+  exact hg.tendsto_setIntegral_vectorMeasure_of_tendsto_eVariationOn hh hb
+    (fun s hs ↦ TauCeti.norm_le_of_tendsto_coe_Iio_atTop
+      (fun x hx ↦ hC x (Ico_subset_Icc_self hx)) hs (hf' s hs))
     (hf.integrableOn_Ioc_of_tendsto_coe_Iio_atTop (measure_ne_top _ _) hf')
-    (fun k ↦ hf.integrableOn_Ioc_of_tendsto_coe_Iio_atTop (measure_ne_top _ _) hf') hlim B
+    (.of_forall fun k ↦ hf.integrableOn_Ioc_of_tendsto_coe_Iio_atTop (measure_ne_top _ _) hf')
+    hlim B
 
-/-- **Riemann–Stieltjes sums against a monotone function.** Let `f` be càdlàg, with left values `f'`
-on `(a, b]`, and let `g` be monotone and right-continuous. If the grids `u k` of `[a, b]` become
-fine, then the sums `∑ i, (g (u k (i + 1)) - g (u k i)) • f (u k i)` converge to the integral of
-`f'` on `(a, b]` against the Stieltjes measure of `g`. The index may have gaps. -/
+/-- **Riemann–Stieltjes sums against a monotone function.** Assume that closed intervals are
+compact. Let `f` be càdlàg, with left values `f'` on `(a, b]`, and let `g` be monotone and
+right-continuous. If the grids `u k` of `[a, b]` become fine, then the sums
+`∑ i, (g (u k (i + 1)) - g (u k i)) • f (u k i)` converge to the integral of `f'` on `(a, b]`
+against the Stieltjes measure of `g`. The index may have gaps. -/
 theorem tendsto_sum_left_sub_smul [l.IsCountablyGenerated] [SecondCountableTopology X]
     [CompleteSpace E] {g : X → ℝ} (hf : IsCadlag f) (hg : Monotone g) (hgr : IsRightContinuous g)
     (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s)))
@@ -300,9 +287,9 @@ theorem tendsto_sum_left_sub_smul [l.IsCountablyGenerated] [SecondCountableTopol
   have hsub : Ioc (u k i) (u k (i + 1)) ⊆ Ioc a b := Ioc_subset_Ioc
     (grid_mem_Icc (hu k) (h0 k) (hN k) hiN.le).1
     (grid_mem_Icc (hu k) (h0 k) (hN k) hiN).2
-  rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply,
-    Measure.toSignedMeasure_apply_measurable measurableSet_Ioc, measureReal_def, hm,
-    Measure.restrict_apply measurableSet_Ioc, inter_eq_left.2 hsub,
-    hg.stieltjesMeasureOfMono_Ioc hgr, ENNReal.toReal_ofReal (sub_nonneg.2 (hg hle))]
+  have hmass : m.real (Ioc (u k i) (u k (i + 1))) = g (u k (i + 1)) - g (u k i) := by
+    rw [measureReal_def, Measure.restrict_eq_self _ hsub, hg.stieltjesMeasureOfMono_Ioc hgr,
+      ENNReal.toReal_ofReal (sub_nonneg.2 (hg hle))]
+  simp [Measure.toSignedMeasure_apply_measurable measurableSet_Ioc, hmass]
 
 end IsCadlag

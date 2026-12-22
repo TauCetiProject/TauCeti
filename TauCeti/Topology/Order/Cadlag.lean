@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Group.Basic
+public import Mathlib.Order.SuccPred.Limit
 public import Mathlib.Topology.Order.Cadlag
+import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Topology.Instances.Nat
+import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Topology.Order.LeftRightLim
 
 /-!
@@ -28,6 +32,10 @@ limit is one less than its current value (`Monotone.leftLim_add_one_eq_of_not_co
 Conversely, a function into a discrete space is right-continuous exactly when it is constant on a
 right neighbourhood of each point (`TauCeti.isRightContinuous_iff_eventually_eq`,
 `IsRightContinuous.eventually_eq`), as for counting paths.
+
+At a point `s` without predecessor, the strict left limit of a càdlàg path is also its limit along
+`atTop` on `Iio s` (`IsCadlag.tendsto_coe_Iio_atTop_leftLim`). A càdlàg path into a seminormed group
+is bounded in norm on compact sets (`IsCadlag.exists_norm_le_of_isCompact`).
 
 For a càdlàg path into a regular space, its strict left limit converges from the right to `f x`
 (`IsCadlag.tendsto_nhdsGT_leftLim`). Consequently, the first time at which a path or its left
@@ -135,6 +143,21 @@ theorem tendsto_nhdsGT_leftLim {X Y : Type*} [LinearOrder X] [TopologicalSpace X
     [OrderTopology X] [TopologicalSpace Y] [RegularSpace Y] {f : X → Y} (hf : IsCadlag f)
     (x : X) : Tendsto f.leftLim (𝓝[>] x) (𝓝 (f x)) :=
   (hf.isRightContinuous x).tendsto.leftLim_nhdsGT
+
+/-- At a point `s` which has no predecessor, for instance any point of a densely ordered index, the
+values of a càdlàg function along `atTop` on `Iio s` converge to its left limit at `s`. -/
+theorem tendsto_coe_Iio_atTop_leftLim {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] [TopologicalSpace Y] {f : X → Y} (hf : IsCadlag f) {s : X}
+    (hs : Order.IsSuccPrelimit s) :
+    Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f.leftLim s)) :=
+  (tendsto_comp_coe_Iio_atTop hs).2 (hf.tendsto_nhdsLT_leftLim s)
+
+/-- A càdlàg function into a seminormed group is bounded in norm on every compact set. -/
+theorem exists_norm_le_of_isCompact {X E : Type*} [LinearOrder X] [TopologicalSpace X]
+    [SeminormedAddCommGroup E] {f : X → E} (hf : IsCadlag f) {s : Set X} (hs : IsCompact s) :
+    ∃ C, ∀ x ∈ s, ‖f x‖ ≤ C := by
+  simpa only [forall_mem_image] using
+    (isBounded_image_of_isCadlag_of_isCompact hf hs).exists_norm_le
 
 /-- Stopping a càdlàg path at a deterministic horizon preserves the càdlàg property. -/
 theorem comp_min_const {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [OrderClosedTopology X]
