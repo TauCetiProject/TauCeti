@@ -47,12 +47,13 @@ theorem average_one : average 1 = 1 := by
   norm_num [average_apply]
 
 /-- The coordinate average has norm one for the sup norm. -/
+@[simp]
 theorem norm_average : ‖average‖ = 1 := by
   refine le_antisymm (opNorm_le_bound _ zero_le_one fun x ↦ ?_) ?_
-  · rw [average_apply, norm_div, RCLike.norm_ofNat, one_mul, div_le_iff₀ three_pos]
-    calc ‖x 0 + x 1 + x 2‖ ≤ ‖x 0‖ + ‖x 1‖ + ‖x 2‖ := norm_add₃_le
-      _ ≤ ‖x‖ + ‖x‖ + ‖x‖ := by gcongr <;> exact norm_le_pi_norm x _
-      _ = ‖x‖ * 3 := by ring
+  · rw [average_apply, norm_div, RCLike.norm_ofNat, one_mul, div_le_iff₀ three_pos,
+      ← Fin.sum_univ_three x]
+    simpa [mul_comm] using
+      norm_sum_le_of_le (n := fun _ ↦ ‖x‖) Finset.univ fun i _ ↦ norm_le_pi_norm x i
   · simpa only [average_one, norm_one, mul_one] using average.le_opNorm 1
 
 /-- The splitting of `Fin 3 → ℂ` along the identity and the coordinate average, whose norm is
@@ -62,6 +63,10 @@ noncomputable abbrev averageSplitting : (Fin 3 → ℂ) ≃L[ℂ] WithLp 1 (ℂ 
 
 /-- The triple `(1, -1, 0)`. -/
 def a : Fin 3 → ℂ := ![1, -1, 0]
+
+/-- The coordinates of `a` are those of the triple `(1, -1, 0)`. -/
+@[simp]
+theorem a_apply (i : Fin 3) : a i = ![1, -1, 0] i := (rfl)
 
 /-- The sum norm of `a` is `1`. -/
 theorem norm_averageSplitting_a : ‖averageSplitting a‖ = 1 := by

@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Lp.ProdLp
-public import Mathlib.Analysis.Normed.Module.HahnBanach
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 
 /-!
@@ -22,7 +21,8 @@ Pulling back the `ℓ¹` norm gives the *sum norm* `‖φ a‖ + ‖a - φ a •
 `‖P‖ + ‖1 - P‖` times it when `1 ≤ ‖e‖`, and it dominates it when `‖e‖ ≤ 1`
 (`ContinuousLinearMap.norm_le_norm_sumNormEquiv`). Over `ℝ` or `ℂ`, the Hahn–Banach theorem
 provides, for every `e` of nonzero norm, a functional `φ` with `φ e = 1` and `‖φ‖ = ‖e‖⁻¹`
-(`TauCeti.exists_dual_apply_eq_one_norm_eq_inv`).
+(`TauCeti.exists_dual_apply_eq_one_norm_eq_inv`, in
+`TauCeti/Analysis/Normed/Module/HahnBanach/Basic.lean`).
 
 For a unital normed algebra and `e = 1` this splits off the scalars, but the sum norm need not be
 submultiplicative; `TauCeti/Analysis/Normed/Algebra/SumNormCounterexample.lean` gives an example.
@@ -38,7 +38,9 @@ open WithLp
 
 namespace ContinuousLinearMap
 
-variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+section NormedField
+
+variable {𝕜 E : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
 
 /-- For `φ e = 1`, the splitting `a ↦ (φ a, a - φ a • e)` of `E` into the scalars and `ker φ`,
 with the `ℓ¹` norm on the pair. The norm of the image is the sum norm
@@ -52,7 +54,8 @@ variable (φ : StrongDual 𝕜 E) (e : E) (h : φ e = 1)
 
 /-- The scalar coordinate of the splitting is the value of the functional. -/
 @[simp]
-theorem sumNormEquiv_fst (a : E) : (sumNormEquiv φ e h a).fst = φ a := (rfl)
+theorem sumNormEquiv_fst (a : E) : (sumNormEquiv φ e h a).fst = φ a := by
+  simp [sumNormEquiv]
 
 /-- The kernel coordinate of the splitting is `a - φ a • e`. -/
 @[simp]
@@ -73,11 +76,17 @@ theorem norm_sumNormEquiv (a : E) :
 /-- When `‖e‖ ≤ 1`, the sum norm dominates the original norm. -/
 theorem norm_le_norm_sumNormEquiv (he : ‖e‖ ≤ 1) (a : E) : ‖a‖ ≤ ‖sumNormEquiv φ e h a‖ := by
   rw [norm_sumNormEquiv]
-  calc ‖a‖ = ‖φ a • e + (a - φ a • e)‖ := by rw [add_sub_cancel]
-    _ ≤ ‖φ a‖ * ‖e‖ + ‖a - φ a • e‖ := (norm_add_le _ _).trans_eq (by rw [norm_smul])
-    _ ≤ ‖φ a‖ + ‖a - φ a • e‖ := by
-      gcongr
-      exact mul_le_of_le_one_right (norm_nonneg _) he
+  refine (norm_le_norm_add_norm_sub' a (φ a • e)).trans ?_
+  rw [norm_smul]
+  gcongr
+  exact mul_le_of_le_one_right (norm_nonneg _) he
+
+end NormedField
+
+section NontriviallyNormedField
+
+variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  (φ : StrongDual 𝕜 E) (e : E) (h : φ e = 1)
 
 /-- The sum norm is at most `‖φ‖ + ‖1 - P‖` times the original norm, where `P = φ.smulRight e`
 is the projection `a ↦ φ a • e`. -/
@@ -97,20 +106,6 @@ theorem norm_sumNormEquiv_le_norm_smulRight_add (he : 1 ≤ ‖e‖) (a : E) :
   rw [norm_smulRight_apply]
   exact le_mul_of_one_le_right (norm_nonneg _) he
 
+end NontriviallyNormedField
+
 end ContinuousLinearMap
-
-namespace TauCeti
-
-variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-
-/-- Hahn–Banach: a vector of nonzero norm is sent to `1` by a functional of norm `‖e‖⁻¹`. This
-extends the functional `c • e ↦ c` on the line through `e` without increasing its norm. -/
-theorem exists_dual_apply_eq_one_norm_eq_inv {e : E} (he : ‖e‖ ≠ 0) :
-    ∃ φ : StrongDual 𝕜 E, φ e = 1 ∧ ‖φ‖ = ‖e‖⁻¹ := by
-  obtain ⟨g, hg, hge⟩ := exists_dual_vector 𝕜 e he
-  refine ⟨((‖e‖⁻¹ : ℝ) : 𝕜) • g, ?_, ?_⟩
-  · rw [smul_apply, hge, smul_eq_mul, ← RCLike.ofReal_mul, inv_mul_cancel₀ he,
-      RCLike.ofReal_one]
-  · rw [norm_smul, hg, mul_one, RCLike.norm_ofReal, abs_inv, abs_norm]
-
-end TauCeti
