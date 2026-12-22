@@ -60,6 +60,9 @@ over `E` into linear factors.
   most `Fintype.card n` distinct characteristic roots.
 * `Matrix.roots_charpoly_map_eq_aroots`: the roots of the characteristic polynomial of the image
   of `A` in a domain `K` are the characteristic roots `A.charpoly.aroots K`.
+* `Matrix.aroots_charpoly_map` and `Matrix.aroots_charpoly_map_intCast`: the characteristic roots
+  of the image of `A` in an intermediate algebra, in particular of the real image of an integer
+  matrix, are those of `A`.
 * `Matrix.card_roots_charpoly_of_isAlgClosed` — over an algebraically closed field the
   characteristic polynomial has `Fintype.card n` roots counted with multiplicity.
 * `Matrix.nonempty_roots_charpoly` — a square matrix of positive size over an algebraically closed
@@ -175,6 +178,21 @@ theorem roots_charpoly_map_eq_aroots {n R K : Type*} [Fintype n] [DecidableEq n]
     [CommRing K] [IsDomain K] [Algebra R K] (A : Matrix n n R) :
     (A.map (algebraMap R K)).charpoly.roots = A.charpoly.aroots K := by
   rw [charpoly_map, aroots_def]
+
+/-- The characteristic roots in `K` of the image of `A` in an intermediate `R`-algebra `S` are
+those of `A`, counted with algebraic multiplicity. -/
+theorem aroots_charpoly_map {n R S K : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [CommRing S] [CommRing K] [IsDomain K] [Algebra R S] [Algebra S K] [Algebra R K]
+    [IsScalarTower R S K] (A : Matrix n n R) :
+    (A.map (algebraMap R S)).charpoly.aroots K = A.charpoly.aroots K := by
+  rw [charpoly_map, aroots_map]
+
+/-- The characteristic roots in `K` of the entrywise cast of an integer matrix `A` to a ring `S`
+are those of `A`, counted with algebraic multiplicity. -/
+theorem aroots_charpoly_map_intCast {n S K : Type*} [Fintype n] [DecidableEq n] [CommRing S]
+    [CommRing K] [IsDomain K] [Algebra S K] (A : Matrix n n ℤ) :
+    (A.map (Int.cast : ℤ → S)).charpoly.aroots K = A.charpoly.aroots K := by
+  rw [← Int.coe_castRingHom, ← algebraMap_int_eq, aroots_charpoly_map]
 
 section Splits
 

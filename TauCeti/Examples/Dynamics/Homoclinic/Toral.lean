@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.CatMap
 public import TauCeti.Dynamics.Homoclinic.Toral
-import Mathlib.Algebra.Polynomial.Roots
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 
 /-!
 # Worked example: the homoclinic group of the cat map
@@ -31,8 +31,7 @@ theorem exists_injective_addMonoidHom_range_eq_homoclinicSet_catMap :
     ∃ φ : (Fin 2 → ℤ) →+ UnitAddTorus (Fin 2), Injective φ ∧
       Set.range φ = homoclinicSet catMap :=
   exists_injective_addMonoidHom_range_eq_homoclinicSet (det_catMap ▸ isUnit_one) fun z hz ↦
-    norm_ne_one_of_mem_aroots_catMap (by
-      rwa [← Int.coe_castRingHom, charpoly_map, ← algebraMap_int_eq, Polynomial.aroots_map])
+    norm_ne_one_of_mem_aroots_catMap (by rwa [aroots_charpoly_map_intCast])
 
 /-- **Check.** The cat map has infinitely many homoclinic points. -/
 example : (homoclinicSet catMap).Infinite := by

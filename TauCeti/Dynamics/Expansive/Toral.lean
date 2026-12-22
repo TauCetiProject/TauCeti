@@ -12,6 +12,7 @@ import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Analysis.Normed.Group.AddCircle.Basic
 import TauCeti.Analysis.Normed.Operator.BoundedOrbit
 import TauCeti.Analysis.Normed.Operator.SpectralPower
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Expansive toral endomorphisms and automorphisms
@@ -127,10 +128,7 @@ theorem exists_isExpansive_toralAutomorphism (A : Matrix ι ι ℤ) (hA : IsUnit
   set f := (A.map ((↑) : ℤ → ℝ)).toLin'
   set g := (A⁻¹.map ((↑) : ℤ → ℝ)).toLin'
   -- For `det A = ±1`, the real matrices of `A` and `A⁻¹` give mutually inverse linear maps.
-  have hfg : f * g = 1 := by
-    rw [Module.End.mul_eq_comp, show f ∘ₗ g = _ from (Matrix.mulVecLin_mul _ _).symm]
-    simp only [← Int.coe_castRingHom, ← Matrix.map_mul, A.mul_nonsing_inv hA, Matrix.map_one,
-      map_zero, map_one, Matrix.mulVecLin_one, Module.End.one_eq_id]
+  have hfg : f * g = 1 := Matrix.mulVecLin_map_intCast_mul_mulVecLin_map_intCast_nonsing_inv hA
   obtain ⟨δ, hδ, hδA, hδB⟩ := exists_pos_mul_lt_half
     (norm_nonneg (LinearMap.toContinuousLinearMap (f ^ 1)))
     (norm_nonneg (LinearMap.toContinuousLinearMap (g ^ 1)))

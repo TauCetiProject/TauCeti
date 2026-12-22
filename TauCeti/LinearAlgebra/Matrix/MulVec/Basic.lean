@@ -63,7 +63,9 @@ every power of `A` acts trivially on the quotient `Rⁿ / (1 - A) Rⁿ`.
 Casting the entries of an integer matrix and of an integer vector into a ring commutes with both
 matrix-vector and vector-matrix multiplication. Consequently, by Cramer's rule, if an integer
 square matrix `B` has determinant `±1`, the solution of `B z = v` for an integer vector `v` over
-any commutative ring is the integer vector `B⁻¹ v`.
+any commutative ring is the integer vector `B⁻¹ v`. The powers of the linear map of the cast of an
+integer matrix `A` act on cast integer vectors through the powers of `A`, and when `det A = ±1`
+the linear maps of the casts of `A` and of `A⁻¹` compose to the identity.
 
 A matrix invariant under row and column reindexing sends vectors invariant under the column
 permutation to vectors invariant under the row map.
@@ -132,6 +134,10 @@ An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` w
   with matrix-vector and vector-matrix multiplication.
 * `Matrix.map_intCast_mulVec_eq_intCast_iff`: Cramer's rule for an integer square matrix with
   unit determinant and an integer right-hand side.
+* `Matrix.pow_mulVecLin_map_intCast_apply`: the `k`-th power of the linear map of the cast of an
+  integer matrix `A` sends the cast of an integer vector `v` to the cast of `Aᵏ v`.
+* `Matrix.mulVecLin_map_intCast_mul_mulVecLin_map_intCast_nonsing_inv`: for `det A = ±1`, the
+  linear maps of the casts of `A` and `A⁻¹` compose to the identity.
 * `Matrix.toLinProd_apply`: explicit coordinate formula for `Matrix.toLinProd M q`.
 * `Matrix.toLinProd_finTwoArrowEquiv`: transport of `Matrix.toLinProd` along
   `finTwoArrowEquiv`.
@@ -408,6 +414,24 @@ theorem map_intCast_vecMul [Fintype m] (v : m → ℤ) (A : Matrix m n ℤ) :
     (fun i => (v i : R)) ᵥ* A.map (Int.cast : ℤ → R) = fun j => ((v ᵥ* A) j : R) :=
   -- `RingHom.map_vecMul` for `Int.castRingHom R`, whose coercion is `Int.cast`.
   funext fun j => ((Int.castRingHom R).map_vecMul A v j).symm
+
+/-- The powers of the linear map of the entrywise cast of an integer matrix `A` act on cast integer
+vectors through the powers of `A`. -/
+theorem pow_mulVecLin_map_intCast_apply [DecidableEq n] {K : Type*} [CommRing K]
+    (A : Matrix n n ℤ) (k : ℕ) (v : n → ℤ) :
+    ((A.map (Int.cast : ℤ → K)).mulVecLin ^ k) (fun j => (v j : K)) =
+      fun i => ((A ^ k *ᵥ v) i : K) := by
+  rw [← mulVecLin_pow, mulVecLin_apply, ← Int.coe_castRingHom, ← RingHom.mapMatrix_apply,
+    ← map_pow, RingHom.mapMatrix_apply, Int.coe_castRingHom, map_intCast_mulVec]
+
+/-- For `det A = ±1`, the linear maps of the entrywise casts of an integer matrix `A` and of its
+inverse compose to the identity. -/
+theorem mulVecLin_map_intCast_mul_mulVecLin_map_intCast_nonsing_inv [DecidableEq n] {K : Type*}
+    [CommRing K] {A : Matrix n n ℤ} (hA : IsUnit A.det) :
+    (A.map (Int.cast : ℤ → K)).mulVecLin * (A⁻¹.map (Int.cast : ℤ → K)).mulVecLin = 1 := by
+  rw [Module.End.mul_eq_comp, ← mulVecLin_mul, ← Int.coe_castRingHom, ← Matrix.map_mul,
+    A.mul_nonsing_inv hA, Matrix.map_one _ (map_zero _) (map_one _), mulVecLin_one,
+    Module.End.one_eq_id]
 
 end IntCast
 

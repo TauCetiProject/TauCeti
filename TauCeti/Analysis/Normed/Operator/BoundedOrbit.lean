@@ -43,8 +43,8 @@ of `W`, and the two subspaces are complementary
   has no nonzero bounded backward orbits.
 * `LinearMap.eq_zero_of_forall_norm_pow_apply_le_of_hyperbolic`: a hyperbolic invertible map has
   no nonzero bounded two-sided orbits.
-* `LinearMap.tendsto_pow_apply_of_one_lt_aroots_restrict`: a left inverse of a map that expands an
-  invariant subspace contracts the orbits of that subspace to `0`.
+* `LinearMap.tendsto_pow_apply_of_one_lt_aroots_restrict`: a right inverse of a map that expands
+  an invariant subspace contracts the orbits of that subspace to `0`.
 * `LinearMap.exists_isCompl_tendsto_pow_apply_iff_of_hyperbolic`: the stable and unstable
   subspaces of a hyperbolic invertible map are complementary.
 -/
@@ -145,9 +145,10 @@ theorem eq_zero_of_forall_norm_pow_apply_le_of_hyperbolic {f g : End ℝ E} (hfg
     exact congrArg Subtype.val hu
   rw [← Submodule.projection_add_projection_eq_self hUW v, hPv, hQv, add_zero]
 
-/-- **Contraction by a left inverse.** If `f * g = 1` and the restriction of `f` to an invariant
-subspace `W` has only expanding complex characteristic roots, then the orbit `gᵏ x` of every
-`x ∈ W` converges to `0`: on `W`, `g` is the inverse of the restriction of `f`. -/
+/-- **Contraction by a right inverse.** If `g` is a right inverse of `f`, `f * g = 1`, and the
+restriction of `f` to an invariant subspace `W` has only expanding complex characteristic roots,
+then the orbit `gᵏ x` of every `x ∈ W` converges to `0`: on `W`, `g` is the inverse of the
+restriction of `f`. -/
 theorem tendsto_pow_apply_of_one_lt_aroots_restrict {f g : End ℝ E} (hfg : f * g = 1)
     {W : Submodule ℝ E} (hW : ∀ x ∈ W, f x ∈ W)
     (hf : ∀ z ∈ (f.restrict hW).charpoly.aroots ℂ, 1 < ‖z‖) {x : E} (hx : x ∈ W) :
