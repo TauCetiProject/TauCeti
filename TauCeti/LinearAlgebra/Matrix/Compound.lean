@@ -55,6 +55,8 @@ finite free module `F`, `LinearMap.det φ` multiplies `⋀[R]^r F` into
 * `Matrix.compound_zero`, `Matrix.compound_one`, `Matrix.compound_diagonal`,
   `Matrix.compound_zero_right`, `Matrix.compound_ofSingleton`, `Matrix.compound_two_eq_pairMinor`,
   `Matrix.compound_card`: the zero, unit, and diagonal rules and the cases `r = 0, 1, 2, #ι`.
+* `Matrix.compound_apply_self`: the diagonal entries of a compound matrix are the principal minors
+  `Matrix.principalMinor`.
 * `Matrix.trace_compound`: the trace of the `r`-th compound matrix is the sum of the `r × r`
   principal minors.
 * `Matrix.sum_sign_compound_mul_compound_compl`, `Matrix.sum_compound_mul_compound_compl`,
@@ -117,6 +119,17 @@ theorem compound_apply (A : Matrix ι κ R) (r : ℕ)
     (S : Set.powersetCard ι r) (T : Set.powersetCard κ r) :
     A.compound r S T = (A.submatrix (ofFinEmbEquiv.symm S) (ofFinEmbEquiv.symm T)).det := by
   rfl
+
+/-- The diagonal entry of `A.compound r` at an `r`-subset `S` is the principal minor of `A` on
+`S`. -/
+@[simp]
+theorem compound_apply_self (A : Matrix ι ι R) (r : ℕ) (S : Set.powersetCard ι r) :
+    A.compound r S S = A.principalMinor S := by
+  rw [compound_apply, principalMinor_def]
+  refine det_submatrix_eq_of_range_eq (s := ((S : Finset ι) : Set ι))
+    (ofFinEmbEquiv.symm S).injective ?_ A
+  ext a
+  rw [mem_range_ofFinEmbEquiv_symm_iff_mem, ← mem_coe_iff, Finset.mem_coe]
 
 /-- Compound matrices commute with transposition. -/
 theorem compound_transpose (A : Matrix ι κ R) (r : ℕ) :
@@ -203,7 +216,7 @@ theorem compound_diagonal (d : ι → R) (r : ℕ) :
   ext S T
   by_cases hST : S = T
   · subst hST
-    simp [compound_apply, submatrix_diagonal d _ (ofFinEmbEquiv.symm S).injective]
+    rw [compound_apply_self, principalMinor_diagonal, diagonal_apply_eq]
   · simp only [compound_apply, diagonal_apply_ne _ hST]
     -- Since `S ≠ T` have the same cardinality, some element of `S` does not belong to `T`,
     -- giving a zero row of the submatrix of `diagonal d`.
@@ -293,7 +306,8 @@ theorem compound_card [Fintype ι] (A : Matrix ι ι R) :
     A.compound (Fintype.card ι) = A.det • 1 := by
   ext S T
   obtain rfl : S = T := Subsingleton.elim S T
-  simp [compound_card_apply]
+  rw [compound_card_apply]
+  simp
 
 /-- When `d = Fintype.card ι`, every entry of `A.compound d` equals `A.det`. -/
 theorem compound_eq_det_of_card_eq [Fintype ι] {d : ℕ} (hd : d = Fintype.card ι)
@@ -328,11 +342,7 @@ theorem trace_compound [Fintype ι] (A : Matrix ι ι R) (r : ℕ) :
   rw [trace, Finset.sum_subtype (Finset.univ.powersetCard r)
     (p := (· ∈ Set.powersetCard ι r)) (by simp [Set.powersetCard])]
   refine Fintype.sum_congr _ _ fun S ↦ ?_
-  -- the increasing enumeration of `S` is the inclusion of `S` after an order isomorphism
-  rw [diag_apply, compound_apply, ofFinEmbEquiv_symm_apply,
-    ← det_submatrix_equiv_self (S.val.orderIsoOfFin S.prop).toEquiv, submatrix_submatrix]
-  exact congrArg (fun g ↦ (A.submatrix g g).det)
-    (funext fun a ↦ (Finset.coe_orderIsoOfFin_apply S.val S.prop a).symm)
+  rw [diag_apply, compound_apply_self, principalMinor_def]
 
 -- Check: `C_1(A)_{{i},{k}} = A i k` for a `2 × 3` matrix.
 example (A : Matrix (Fin 2) (Fin 3) R) (i : Fin 2) (k : Fin 3) :
