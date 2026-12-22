@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.MahlerBasis
 
 import Mathlib.Topology.Algebra.InfiniteSum.Module
+import TauCeti.Algebra.Group.ForwardDiff
 
 /-!
 # Mahler's theorem in several variables
@@ -27,32 +28,37 @@ functions by the exponential decay of these coefficients.
 The one-variable theorem is Mathlib's `PadicInt.mahlerEquiv`, whose construction of the isometric
 equivalence from the coefficient bound, the decay of the coefficients and interpolation at the
 natural points we follow. We do not iterate the one-variable theorem formally. Instead the
-coefficients are given by the closed formula `PadicInt.mvMahlerCoeff`. Recovering the
+coefficients are given by the closed formula `TauCeti.PadicInt.mvMahlerCoeff`. Recovering the
 coefficients of a single term and the Gregory–Newton interpolation formula reduce, coordinate by
-coordinate, to the one-variable binomial identities of `Mathlib.Algebra.Group.ForwardDiff`. The
-only analytic input is the decay of the coefficients of a continuous function. In the
-direction of a coordinate `i`, `Δ^α f (0)` is a mixed difference in the other coordinates of the
-`α i`-th forward difference of `f` along `i`
-(`PadicInt.mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter`), so it is bounded by the one-variable
-Mahler coefficients of `f`, viewed as a continuous function of the `i`-th coordinate with values
-in `C(ℤ_[p]^ι, E)`. These tend to zero by Mahler's theorem, for every coordinate.
+coordinate, to the one-variable binomial identities
+`TauCeti.sum_range_neg_one_pow_sub_mul_choose_mul_choose` and
+`TauCeti.sum_range_choose_mul_neg_one_pow_sub_mul_choose`, proved from
+`Mathlib.Algebra.Group.ForwardDiff`. The only analytic input is the decay of the coefficients
+of a continuous function. In the direction of a coordinate `i`, `Δ^α f (0)` is a mixed difference
+in the other coordinates of the `α i`-th forward difference of `f` along `i`
+(`TauCeti.PadicInt.mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter`), so it is bounded by the
+one-variable Mahler coefficients of `f`, viewed as a continuous function of the `i`-th coordinate
+with values in `C(ℤ_[p]^ι, E)`. These tend to zero by Mahler's theorem, for every coordinate.
 
 ## Main definitions
 
-* `PadicInt.mvMahler α`: the binomial function `x ↦ ∏ i, (x i choose α i)`.
-* `PadicInt.mvMahlerTerm a α` and `PadicInt.mvMahlerSeries a`: a term and a series in these
-  functions.
-* `PadicInt.mvMahlerCoeff f α`: the mixed iterated forward difference `Δ^α f (0)`.
-* `PadicInt.mvMahlerEquiv E : C(ι → ℤ_[p], E) ≃ₗᵢ[ℤ_[p]] C₀(ι → ℕ, E)`: Mahler's theorem.
+* `TauCeti.PadicInt.mvMahler α`: the binomial function `x ↦ ∏ i, (x i choose α i)`.
+* `TauCeti.PadicInt.mvMahlerTerm a α` and `TauCeti.PadicInt.mvMahlerSeries a`: a term and a
+  series in these functions.
+* `TauCeti.PadicInt.mvMahlerCoeff f α`: the mixed iterated forward difference `Δ^α f (0)`.
+* `TauCeti.PadicInt.mvMahlerEquiv S E : C(ι → ℤ_[p], E) ≃ₗᵢ[S] C₀(ι → ℕ, E)`: Mahler's theorem,
+  linear over any semiring `S` acting on `E`.
 
 ## Main results
 
-* `PadicInt.mvMahlerCoeff_mvMahlerTerm`: the coefficients of a single term.
-* `PadicInt.apply_natCast_eq_sum_mvMahlerCoeff`: the Gregory–Newton formula at natural points.
-* `PadicInt.tendsto_mvMahlerCoeff`: the coefficients of a continuous function tend to zero.
-* `PadicInt.hasSum_mvMahler`: a continuous function is the sum of its Mahler series.
-* `PadicInt.norm_eq_iSup_norm_mvMahlerCoeff`: its norm is the supremum of the norms of its
-  coefficients.
+* `TauCeti.PadicInt.mvMahlerCoeff_mvMahlerTerm`: the coefficients of a single term.
+* `TauCeti.PadicInt.apply_natCast_eq_sum_mvMahlerCoeff`: the Gregory–Newton formula at natural
+  points.
+* `TauCeti.PadicInt.tendsto_mvMahlerCoeff`: the coefficients of a continuous function tend to
+  zero.
+* `TauCeti.PadicInt.hasSum_mvMahler`: a continuous function is the sum of its Mahler series.
+* `TauCeti.PadicInt.norm_eq_iSup_norm_mvMahlerCoeff`: its norm is the supremum of the norms of
+  its coefficients.
 
 ## References
 
@@ -63,12 +69,12 @@ in `C(ℤ_[p]^ι, E)`. These tend to zero by Mahler's theorem, for every coordin
 
 public section
 
-open Finset Filter Function Topology
+open Finset Filter Function Topology PadicInt
 open scoped fwdDiff ZeroAtInfty
 
 variable {p : ℕ} [Fact p.Prime] {ι : Type*} [Fintype ι]
 
-namespace PadicInt
+namespace TauCeti.PadicInt
 
 /-! ### The binomial functions -/
 
@@ -102,6 +108,17 @@ difference `Δ^α f (0)`, the alternating sum
 noncomputable def mvMahlerCoeff (f : (ι → ℤ_[p]) → E) (α : ι → ℕ) : E :=
   ∑ β ∈ Fintype.piFinset fun i ↦ range (α i + 1),
     (∏ i, (-1 : ℤ) ^ (α i - β i) * (α i).choose (β i)) • f fun i ↦ (β i : ℤ_[p])
+
+/-- The defining alternating sum of `mvMahlerCoeff f α` over the natural points `β ≤ α`. -/
+theorem mvMahlerCoeff_def (f : (ι → ℤ_[p]) → E) (α : ι → ℕ) :
+    mvMahlerCoeff f α = ∑ β ∈ Fintype.piFinset fun i ↦ range (α i + 1),
+      (∏ i, (-1 : ℤ) ^ (α i - β i) * (α i).choose (β i)) • f fun i ↦ (β i : ℤ_[p]) :=
+  (rfl)
+
+/-- The `0`-th Mahler coefficient of `f` is its value at `0`. -/
+@[simp]
+theorem mvMahlerCoeff_zero_right (f : (ι → ℤ_[p]) → E) : mvMahlerCoeff f 0 = f 0 := by
+  simp [mvMahlerCoeff_def, Pi.zero_def]
 
 @[simp]
 theorem mvMahlerCoeff_add (f g : (ι → ℤ_[p]) → E) (α : ι → ℕ) :
@@ -159,29 +176,6 @@ theorem mvMahlerCoeff_eq_mvMahlerCoeff_fwdDiff_iter (f : (ι → ℤ_[p]) → E)
       · simp [hβi]
       · simp [hj]
 
-/-- The one-variable identity `∑ b ≤ n, (-1) ^ (n - b) (n choose b) (b choose j) = [n = j]`,
-which recovers the coefficients of a single Mahler term. -/
-private theorem sum_range_mul_choose (n j : ℕ) :
-    ∑ b ∈ range (n + 1), (-1 : ℤ) ^ (n - b) * n.choose b * b.choose j =
-      if n = j then 1 else 0 := by
-  simpa [fwdDiff_iter_eq_sum_shift, smul_eq_mul] using fwdDiff_iter_choose_zero (R := ℤ) j n
-
-/-- The one-variable identity `∑ a ≤ n, (n choose a) (-1) ^ (a - b) (a choose b) = [n = b]`,
-which is Gregory–Newton interpolation of the indicator function of `b`. -/
-private theorem sum_range_choose_mul (n b : ℕ) :
-    ∑ a ∈ range (n + 1), (n.choose a : ℤ) * ((-1) ^ (a - b) * a.choose b) =
-      if n = b then 1 else 0 := by
-  have h := shift_eq_sum_fwdDiff_iter 1 (fun x : ℕ ↦ if x = b then (1 : ℤ) else 0) n 0
-  simp only [zero_add, smul_eq_mul, mul_one] at h
-  rw [h]
-  refine sum_congr rfl fun a _ ↦ ?_
-  rw [fwdDiff_iter_eq_sum_shift, nsmul_eq_mul]
-  congr 1
-  simp only [zero_add, smul_eq_mul, mul_one, mul_ite, mul_zero, sum_ite_eq', mem_range]
-  split_ifs with hb
-  · rfl
-  · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, mul_zero]
-
 /-- **Gregory–Newton formula** in several variables: the value of `f` at a natural point `n` is
 `∑ α ≤ n, (∏ i, n i choose α i) • Δ^α f (0)`. -/
 theorem apply_natCast_eq_sum_mvMahlerCoeff (f : (ι → ℤ_[p]) → E) (n : ι → ℕ) :
@@ -208,7 +202,7 @@ theorem apply_natCast_eq_sum_mvMahlerCoeff (f : (ι → ℤ_[p]) → E) (n : ι 
       ((-1) ^ (α i - β i) * (α i).choose (β i)) = if n = β then 1 else 0 := by
     rw [← prod_univ_sum (t := fun i ↦ range (n i + 1))
       (f := fun i a ↦ ((n i).choose a : ℤ) * ((-1) ^ (a - β i) * a.choose (β i)))]
-    simp [sum_range_choose_mul, Fintype.prod_boole, funext_iff]
+    simp [sum_range_choose_mul_neg_one_pow_sub_mul_choose, Fintype.prod_boole, funext_iff]
   simp [hw, B]
 
 end Coeff
@@ -264,7 +258,8 @@ theorem mvMahlerCoeff_mvMahlerTerm [DecidableEq ι] (a : E) (γ α : ι → ℕ)
   simp only [← Nat.cast_smul_eq_nsmul ℤ, smul_smul, ← sum_smul, Nat.cast_prod, ← prod_mul_distrib]
   rw [← prod_univ_sum (t := fun i ↦ range (α i + 1))
     (f := fun i b ↦ (-1 : ℤ) ^ (α i - b) * (α i).choose b * b.choose (γ i))]
-  simp [sum_range_mul_choose, Fintype.prod_boole, funext_iff, ite_smul]
+  simp [sum_range_neg_one_pow_sub_mul_choose_mul_choose, Fintype.prod_boole, funext_iff,
+    ite_smul]
 
 /-- A multivariable Mahler series `∑ α, (∏ i, x i choose α i) • a α`. -/
 noncomputable def mvMahlerSeries (a : (ι → ℕ) → E) : C(ι → ℤ_[p], E) :=
@@ -366,11 +361,15 @@ theorem norm_eq_iSup_norm_mvMahlerCoeff (f : C(ι → ℤ_[p], E)) :
   simpa only [norm_mvMahlerTerm] using IsUltrametricDist.norm_tsum_le
     fun α ↦ mvMahlerTerm (p := p) (mvMahlerCoeff f α) α
 
-variable (E) in
+end Theorem
+
 /-- **Mahler's theorem** in several variables: sending a continuous function `f` on `ℤ_[p]^ι` to
 its family of Mahler coefficients `Δ^α f (0)` is an isometric isomorphism onto the families
-tending to zero, with inverse the Mahler series. -/
-noncomputable def mvMahlerEquiv : C(ι → ℤ_[p], E) ≃ₗᵢ[ℤ_[p]] C₀(ι → ℕ, E) where
+tending to zero, with inverse the Mahler series. It is linear over any semiring `S` acting on `E`,
+such as `ℤ_[p]` or, for a `ℚ_[p]`-Banach space `E`, the field `ℚ_[p]`. -/
+noncomputable def mvMahlerEquiv [DecidableEq ι] (S E : Type*) [Semiring S] [NormedAddCommGroup E]
+    [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E] [IsUltrametricDist E] [CompleteSpace E] [Module S E]
+    [ContinuousConstSMul S E] : C(ι → ℤ_[p], E) ≃ₗᵢ[S] C₀(ι → ℕ, E) where
   toFun f := ⟨⟨mvMahlerCoeff f, continuous_of_discreteTopology⟩,
     cocompact_eq_cofinite (ι → ℕ) ▸ tendsto_mvMahlerCoeff f⟩
   invFun a := mvMahlerSeries a
@@ -389,13 +388,22 @@ noncomputable def mvMahlerEquiv : C(ι → ℤ_[p], E) ≃ₗᵢ[ℤ_[p]] C₀(�
     -- The family built in `toFun` takes the value `mvMahlerCoeff f α` at `α` by construction.
     rfl
 
-theorem mvMahlerEquiv_apply (f : C(ι → ℤ_[p], E)) : ⇑(mvMahlerEquiv E f) = mvMahlerCoeff f :=
+section Equiv
+
+variable {E : Type*} [NormedAddCommGroup E] [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E]
+  [IsUltrametricDist E] [CompleteSpace E] [DecidableEq ι]
+  {S : Type*} [Semiring S] [Module S E] [ContinuousConstSMul S E]
+
+@[simp]
+theorem mvMahlerEquiv_apply (f : C(ι → ℤ_[p], E)) :
+    ⇑(mvMahlerEquiv S E f) = mvMahlerCoeff f :=
   (rfl)
 
+@[simp]
 theorem mvMahlerEquiv_symm_apply (a : C₀(ι → ℕ, E)) :
-    (mvMahlerEquiv E).symm a = mvMahlerSeries (p := p) a :=
+    (mvMahlerEquiv S E).symm a = mvMahlerSeries (p := p) a :=
   (rfl)
 
-end Theorem
+end Equiv
 
-end PadicInt
+end TauCeti.PadicInt
