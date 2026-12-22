@@ -129,7 +129,9 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
 * `MvPolynomial.sq_dvd_aeval_add_smul_sub_sum_pderiv`: the first-order estimate modulo `d ^ 2`
   along the translates `a + d • b` at points of an algebra over the coefficient ring.
 * `MvPolynomial.aeval_add_smul_of_sq_eq_zero`: the exact first-order expansion
-  `p(a + d b) = p(a) + d ∑ⱼ ∂ⱼp(a) bⱼ` when `d ^ 2 = 0`.
+  `p(a + d b) = p(a) + d ∑ⱼ ∂ⱼp(a) bⱼ` when `d ^ 2 = 0`; by
+  `MvPolynomial.aeval_add_smul_eq_self_of_sq_eq_zero`, `p(a + d b) = p(a)` when moreover `d`
+  annihilates every partial derivative `∂ⱼp(a)`.
 * `MvPolynomial.mem_range_expand_of_forall_pderiv_eq_zero`: over a commutative semiring of
   characteristic `p` without zero divisors, a polynomial with zero partial derivatives is a
   polynomial in the `X i ^ p`.
@@ -743,6 +745,18 @@ theorem aeval_add_smul_of_sq_eq_zero {R S : Type*} [CommSemiring R] [CommRing S]
     aeval (a + d • b) p = aeval a p + d * ∑ j, aeval a (pderiv j p) * b j := by
   have h := sq_dvd_aeval_add_smul_sub_sum_pderiv p d a b
   rwa [hd, zero_dvd_iff, sub_sub, sub_eq_zero] at h
+
+/-- **Invariance along a square-zero direction killing the gradient.** For a polynomial `p` over
+`R`, points `a, b` of a commutative `R`-algebra `S` and `d ∈ S` with `d ^ 2 = 0` and
+`d ∂ⱼp(a) = 0` for every `j`, the linear term of the Taylor expansion vanishes:
+`p(a + d b) = p(a)`. -/
+theorem aeval_add_smul_eq_self_of_sq_eq_zero {R S : Type*} [CommSemiring R] [CommRing S]
+    [Algebra R S] [Finite σ] (p : MvPolynomial σ R) {d : S} (hd : d ^ 2 = 0) {a : σ → S}
+    (ha : ∀ j, d * aeval a (pderiv j p) = 0) (b : σ → S) :
+    aeval (a + d • b) p = aeval a p := by
+  cases nonempty_fintype σ
+  simp only [aeval_add_smul_of_sq_eq_zero p hd, Finset.mul_sum, ← mul_assoc, ha, zero_mul,
+    Finset.sum_const_zero, add_zero]
 
 end CommRing
 

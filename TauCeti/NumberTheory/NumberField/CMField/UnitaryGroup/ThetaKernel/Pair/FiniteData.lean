@@ -56,6 +56,8 @@ rational vectors of `Hom(X, V)`, for instance a theta functional.
   `TauCeti.FramedHermitianSpace.ThetaKernel.thetaIntegral` of pair theta kernels.
 * `TauCeti.WeilData.thetaLarge_apply`, `TauCeti.WeilData.thetaSmall_apply`: the integrals of the
   theta kernel that define them.
+* `TauCeti.WeilData.thetaLarge_smul_left`, `TauCeti.WeilData.thetaSmall_smul_left`: they are
+  homogeneous in the Fock vector.
 
 ## References
 
@@ -141,6 +143,16 @@ theorem thetaLarge_apply {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
   rw [thetaLarge, FramedHermitianSpace.ThetaKernel.thetaIntegral_def, pairThetaKernel_omega,
     pairThetaKernel_theta]
 
+/-- The large theta integral is homogeneous in the Fock vector. -/
+theorem thetaLarge_smul_left {θ : W.spaceOfData (pairSigns t s) →L[ℂ] ℂ}
+    (hθ : IsLatticeInvariant (X.hom V).rationalVectors θ)
+    [MeasurableSpace (adelicUnitaryGroup E t)] (μ : Measure (adelicUnitaryGroup E t)) (c : ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns t s)))
+    (f : LocallyConstant.compactlySupported ℂ (r × n → ∀ w : S, w.val.adicCompletion E) ℂ) :
+    W.thetaLarge h₄ h₇ ν hSf hS hθ μ (c • v) f = c • W.thetaLarge h₄ h₇ ν hSf hS hθ μ v f := by
+  rw [thetaLarge_def, thetaLarge_def, localDatum_smul_right,
+    FramedHermitianSpace.ThetaKernel.thetaIntegral_smul]
+
 /-- The **small theta integral** `I_small(y, f')` on `U(X)(𝔸)`: the theta integral over `[U(U)]`,
 for the measure `Γ_U.cutoffMeasure μ` and the form `θ`, of the datum with real part `y`, the
 function `x ↦ f'(π(conj x)ᵀ)` of the components of `x` at the conjugates of the places of `S`, and
@@ -205,6 +217,16 @@ theorem thetaSmall_apply {θ : W.spaceOfData (pairSigns u s) →L[ℂ] ℂ}
         ∂U.rationalPoints.cutoffMeasure μ := by
   rw [thetaSmall, FramedHermitianSpace.ThetaKernel.thetaIntegral_def, pairThetaKernel_omega,
     pairThetaKernel_theta]
+
+/-- The small theta integral is homogeneous in the Fock vector. -/
+theorem thetaSmall_smul_left {θ : W.spaceOfData (pairSigns u s) →L[ℂ] ℂ}
+    (hθ : IsLatticeInvariant (X.hom U).rationalVectors θ)
+    [MeasurableSpace (adelicUnitaryGroup E u)] (μ : Measure (adelicUnitaryGroup E u)) (c : ℂ)
+    (y : Fock.FockSpace (Fock.blockSign (InfinitePlace E) (pairSigns u s)))
+    (f' : LocallyConstant.compactlySupported ℂ (n × b → ∀ w : S, w.val.adicCompletion E) ℂ) :
+    W.thetaSmall h₄ h₇ ν hSf hS hθ μ (c • y) f' = c • W.thetaSmall h₄ h₇ ν hSf hS hθ μ y f' := by
+  rw [thetaSmall_def, thetaSmall_def, localDatum_smul_right,
+    FramedHermitianSpace.ThetaKernel.thetaIntegral_smul]
 
 end WeilData
 
