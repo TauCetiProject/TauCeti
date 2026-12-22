@@ -46,6 +46,8 @@ the adapted frame read through `π`.
 
 * `TauCeti.IsotropicSplitting.adaptedFrame_dualI_eq_transpose`: the dual rows `I^∨` of the adapted
   frame read through `π` are the transpose of the block `I` read through `π ∘ conj`.
+* `TauCeti.IsotropicSplitting.adaptedFrame_dualL_eq_transpose`: likewise for `L^∨` and the block
+  `K`.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.apply_localDatum_homSource`: the slice of a local
   datum standard in the adapted frame.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.apply_localDatum_homSource_standardColDatum`: the
@@ -149,6 +151,16 @@ theorem adaptedFrame_dualI_eq_transpose :
   ext i j
   simp only [adaptedFrame_dualI, adaptedFrame_I, map_apply, transpose_apply, RingHom.comp_apply,
     starRingEnd_apply, ιCoord_def, inv_one, Matrix.one_mul, Matrix.mul_one]
+  rw [← conjTranspose_apply]
+
+/-- The dual rows `L^∨` of the adapted frame read through `π` are the transpose of the block `K` of
+the adapted frame read through `π ∘ conj`: both are read from `x⁻¹ k`, whose dual coordinates are
+its conjugate transpose. -/
+theorem adaptedFrame_dualL_eq_transpose :
+    (adaptedFrame hD h).dualL = (adaptedFrame hD h.comp_star).Kᵀ := by
+  ext i j
+  simp only [adaptedFrame_dualL, adaptedFrame_K, map_apply, transpose_apply, RingHom.comp_apply,
+    starRingEnd_apply, lCoord_def, Matrix.mul_one]
   rw [← conjTranspose_apply]
 
 end AdaptedFrame

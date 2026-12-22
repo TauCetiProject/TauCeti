@@ -39,6 +39,8 @@ under integral changes of frame, and evaluates it on block triangular matrices.
 * `Subring.standardRowDatum_mul_mul`: the datum in new frames of the rows and columns.
 * `Subring.standardRowDatum_triangular`: the datum at a block triangular matrix.
 * `Subring.exists_standardRowDatum_eq_stdDatum`: the datum of a block of an integral frame.
+* `Subring.exists_mul_fromCols_mul_eq_one_of_standardRowDatum_ne_zero`: on the support of the datum
+  of the block `L^∨`, the matrix `x (K | I)` has a right inverse.
 
 ## References
 
@@ -259,5 +261,53 @@ theorem exists_standardRowDatum_eq_stdDatum (F : TauCeti.IntegralFrame O (p ⊕ 
   · rfl
 
 end IntegralFrame
+
+/-! ### The support of the datum of a block of an integral frame -/
+
+section Support
+
+variable {p a m n : Type*} [Fintype p] [DecidableEq p] [Fintype a] [DecidableEq a] [Fintype m]
+  [DecidableEq m] [Fintype n] [DecidableEq n]
+
+omit [DecidableEq p] [DecidableEq a] [DecidableEq m] in
+/-- Let `B` over `O` be `B'` with its columns reordered by `σ`, and reorder the rows of `C` by
+`σ⁻¹`. Then the product of `B'` and `C` over `A` is that of `B` and `C` over `O`. -/
+private theorem mul_map_submatrix_symm {k l : Type*} (σ : p ⊕ a ≃ m) {B : Matrix k (p ⊕ a) O}
+    {B' : Matrix k m A} (hB : B.map Subtype.val = B'.submatrix id σ) (C : Matrix (p ⊕ a) l O) :
+    B' * (C.map Subtype.val).submatrix σ.symm id = (B * C).map Subtype.val := by
+  have hB' : B' = (B.map Subtype.val).submatrix id σ.symm := by
+    rw [hB]
+    ext
+    simp
+  rw [hB', submatrix_mul_equiv, submatrix_id_id, map_val_mul]
+
+/-- **The support of the datum of a block of an integral frame.** Let `(K | I | L)` be an integral
+frame with dual rows `K^∨, I^∨, L^∨`. If the standard row datum of `s = L^∨`, for an ordering `σ`
+of the columns, does not vanish at `x`, then `x (K | I)` has a right inverse. -/
+theorem exists_mul_fromCols_mul_eq_one_of_standardRowDatum_ne_zero
+    (F : TauCeti.IntegralFrame O m n p) (σ : p ⊕ a ≃ m) {s : Matrix p m O}
+    (hs : s.map Subtype.val = F.dualL) {x : Matrix a m A}
+    (hx : O.standardRowDatum χ (s.submatrix id σ) (x.submatrix id σ) ≠ 0) :
+    ∃ R : Matrix (p ⊕ n) a A, x * fromCols F.K F.I * R = 1 := by
+  obtain ⟨x₀, hx₀, hdet⟩ := (O.standardRowDatum_ne_zero_iff χ _).1 hx
+  -- The last columns `C` of the inverse of `(s; x)` satisfy `s C = 0` and `x C = 1`.
+  obtain ⟨C, hsC, hxC⟩ : ∃ C : Matrix (p ⊕ a) a O, s.submatrix id σ * C = 0 ∧ x₀ * C = 1 := by
+    have h := mul_nonsing_inv _ hdet
+    rw [← fromCols_toCols (fromRows (s.submatrix id σ) x₀)⁻¹, fromRows_mul_fromCols,
+      ← fromBlocks_one, fromBlocks_inj] at h
+    exact ⟨_, h.2.1, h.2.2.2⟩
+  have hL := O.mul_map_submatrix_symm σ (B := s.submatrix id σ) (B' := F.dualL)
+    (by rw [← hs, submatrix_map]) C
+  have h_one := O.mul_map_submatrix_symm σ hx₀ C
+  rw [hsC, Matrix.map_zero _ O.coe_zero] at hL
+  rw [hxC, Matrix.map_one _ O.coe_zero O.coe_one] at h_one
+  -- Expand `x` in the frame: the component along `L^∨` kills `C`.
+  refine ⟨fromRows F.dualK F.dualI * (C.map Subtype.val).submatrix σ.symm id, ?_⟩
+  have h := congrArg (· * (C.map Subtype.val).submatrix σ.symm id)
+    (F.mul_K_mul_dualK_add_mul_I_mul_dualI_add_mul_L_mul_dualL x)
+  simp only [Matrix.add_mul, Matrix.mul_assoc, hL, h_one, Matrix.mul_zero, add_zero] at h
+  simpa only [mul_fromCols, ← Matrix.mul_assoc, fromCols_mul_fromRows, Matrix.add_mul] using h
+
+end Support
 
 end Subring
