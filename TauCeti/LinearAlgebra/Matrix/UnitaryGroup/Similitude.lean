@@ -63,6 +63,8 @@ nondegenerate.
 * `Matrix.mk_scalar_mem_similitudeGroupOf`: a scalar matrix `a` is a similitude with multiplier
   `σ(a) a`.
 * `Matrix.mem_similitudeGroupOf_id_iff`: for `σ` the identity, membership is `gᵀ Q g = c Q`.
+* `Matrix.similitudeGroupOf.mem_range_toGL_id_iff`: for `σ` the identity, the matrices of the
+  similitudes are the `g` with `gᵀ Q g = c Q` for some unit `c`.
 * `Matrix.mem_similitudeGroupOf_transpose_mul_mul_iff`,
   `Matrix.natCard_similitudeGroupOf_transpose_mul_mul`, `Matrix.natCard_similitudeGroupOf_reindex`:
   for `σ` the identity, congruence by an invertible `P` conjugates the similitudes by `P`, and the
@@ -217,6 +219,14 @@ theorem mem_similitudeGroupOf_id_iff {p : GL n A × Aˣ} :
     p ∈ similitudeGroupOf A (RingHom.id A) Q ↔
       (p.1 : Matrix n n A)ᵀ * Q * p.1 = (p.2 : A) • Q := by
   rw [mem_similitudeGroupOf_iff, RingHom.coe_id, map_id]
+
+/-- For the identity in place of the conjugation, the matrices of the similitudes of `Q` are the
+invertible `g` with `gᵀ Q g = c Q` for some unit `c`. -/
+theorem similitudeGroupOf.mem_range_toGL_id_iff {g : GL n A} :
+    g ∈ (toGL A (RingHom.id A) Q).range ↔ ∃ c : Aˣ, (g : Matrix n n A)ᵀ * Q * g = (c : A) • Q := by
+  refine ⟨?_, fun ⟨c, hc⟩ ↦ ⟨⟨(g, c), mem_similitudeGroupOf_id_iff.2 hc⟩, rfl⟩⟩
+  rintro ⟨p, rfl⟩
+  exact ⟨multiplier A (RingHom.id A) Q p, mem_similitudeGroupOf_id_iff.1 p.property⟩
 
 /-- **Congruence transports similitudes.** For an invertible `P`, `(g, c)` is a similitude of
 `Pᵀ Q P` exactly when `(P g P⁻¹, c)` is a similitude of `Q`. -/

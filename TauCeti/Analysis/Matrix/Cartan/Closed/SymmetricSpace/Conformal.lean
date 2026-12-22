@@ -8,26 +8,30 @@ module
 public import TauCeti.Analysis.Matrix.Cartan.Closed.GeneralLinear
 public import TauCeti.Analysis.Matrix.Cartan.Closed.SymmetricSpace
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Similitude
-import TauCeti.Analysis.Matrix.Exponential.Diagonal
+import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Orthogonal.Basic
 
 /-!
-# The symmetric space of a matrix-cover model modulo the positive scalars
+# The quotient of a matrix-cover model by `K` and the positive scalars
 
 Let `G` be a topological group with a global matrix-cover model
 (`TauCeti.FiniteCartanMatrixModel G`): a finite central covering `π : G → H` of a closed subgroup
 `H ≤ GL(N, ℝ)`, stable under the transpose and with finitely many connected components, with
 maximal compact subgroup `K = π⁻¹(H ∩ O(N))` and symmetric part `𝔭_H` of the Lie algebra of `H`.
-Suppose that `H` contains the positive scalar matrices, equivalently that the identity matrix lies
-in `𝔭_H` (`TauCeti.FiniteCartanMatrixModel.one_mem_hermitianLieSubmodule_iff`). This is the case
-for `GL(N, ℝ)` and for the real points of `Res_{F/ℚ} GL_n`, whose positive scalars
-`A = ℝ_{>0} · 1` are the connected real points of the `ℚ`-split centre.
+Suppose that `H` contains the positive scalar matrices `A = ℝ_{>0} · 1`, equivalently that the
+identity matrix lies in `𝔭_H` (`TauCeti.FiniteCartanMatrixModel.one_mem_hermitianLieSubmodule_iff`).
 
-The symmetric space of `G` with the split centre removed is `G ⧸ K A`. Here `K A` is the preimage
-under `π` of the orthogonal similitudes `{h ∈ H | hᵀ h ∈ ℝˣ · 1}`
+This file studies the quotient `G ⧸ K A` of `G` by `K` and the positive scalars. Here `K A` is the
+preimage under `π` of the orthogonal similitudes `{h ∈ H | hᵀ h ∈ ℝˣ · 1}`
 (`TauCeti.FiniteCartanMatrixModel.conformalCompactSubgroup`), which is `K` times the lift
 `t ↦ exp~ (t • 1)` of the positive scalars
 (`TauCeti.FiniteCartanMatrixModel.mem_conformalCompactSubgroup_iff_exists_mul_coverExp`).
+When the positive scalars are the connected real points `A_∞` of the `ℚ`-split centre, as for
+`GL(N, ℝ)` and for the real points of `Res_{F/ℚ} GL_n` in their standard realizations, `G ⧸ K A`
+is the symmetric space `G(F_∞) ⧸ K_∞ A_∞` with the split-centre correction. This is not so in
+general, since a model carries no `ℚ`-structure: for `H` the positive diagonal matrices of
+`GL(2, ℝ)`, the real points of `𝔾_m²`, the quotient `G ⧸ K A` is a line, whereas the symmetric
+space of `𝔾_m²` is a point.
 
 The Cartan decomposition identifies `G ⧸ K` with `𝔭_H`
 (`TauCeti.FiniteCartanMatrixModel.quotientHomeomorph`), and right multiplication by
@@ -59,7 +63,7 @@ of traceless symmetric matrices. For `N = 2` the quotient is the upper half-plan
 * `TauCeti.FiniteCartanMatrixModel.conformalCompactSubgroup_eq_compactSubgroup`: without positive
   scalars in `H`, `K A = K`.
 * `TauCeti.FiniteCartanMatrixModel.contractibleSpace_quotient_conformalCompactSubgroup`: the
-  symmetric space `G ⧸ K A` is contractible.
+  quotient `G ⧸ K A` is contractible.
 
 ## References
 
@@ -74,6 +78,8 @@ public section
 noncomputable section
 
 open Matrix
+
+open scoped Matrix.Norms.Operator
 
 namespace TauCeti.FiniteCartanMatrixModel
 
@@ -92,15 +98,8 @@ theorem mem_conformalCompactSubgroup_iff {g : G} :
     g ∈ M.conformalCompactSubgroup ↔ ∃ c : ℝˣ,
       ((M.π g : GL (Fin M.N) ℝ) : Matrix (Fin M.N) (Fin M.N) ℝ)ᵀ * (M.π g : GL (Fin M.N) ℝ) =
         (c : ℝ) • 1 := by
-  rw [conformalCompactSubgroup, Subgroup.mem_comap, Subgroup.mem_subgroupOf, MonoidHom.mem_range]
-  constructor
-  · rintro ⟨p, hp⟩
-    refine ⟨similitudeGroupOf.multiplier ℝ (RingHom.id ℝ) 1 p, ?_⟩
-    have h := similitudeGroupOf.transpose_map_mul_mul_eq_smul p
-    rwa [hp, RingHom.coe_id, map_id, Matrix.mul_one] at h
-  · rintro ⟨c, hc⟩
-    exact ⟨⟨(_, c), mem_similitudeGroupOf_id_iff.2 (by rwa [Matrix.mul_one])⟩,
-      similitudeGroupOf.toGL_apply _⟩
+  rw [conformalCompactSubgroup, Subgroup.mem_comap, Subgroup.mem_subgroupOf,
+    similitudeGroupOf.mem_range_toGL_id_iff, Matrix.mul_one]
 
 /-- An invertible real matrix is orthogonal exactly when `kᵀ k = 1`. -/
 private theorem mem_unitarySubgroup_iff_transpose_mul_self {N : ℕ} {k : GL (Fin N) ℝ} :
@@ -122,10 +121,10 @@ theorem one_mem_hermitianLieSubmodule_iff :
   rw [Subgroup.mem_hermitianLieSubmodule_iff M.isClosed]
   refine ⟨fun h c hc ↦ ?_, fun h ↦ ⟨isHermitian_one, fun t ↦ ?_⟩⟩
   · obtain ⟨g, hg, he⟩ := h.2 (Real.log c)
-    refine ⟨g, hg, he.trans ?_⟩
-    rw [Matrix.exp_real_smul_one, Real.exp_log hc]
+    rw [← Real.exp_log hc]
+    exact ⟨g, hg, he.trans (NormedSpace.exp_real_smul_one _)⟩
   · obtain ⟨g, hg, he⟩ := h (Real.exp t) (Real.exp_pos t)
-    exact ⟨g, hg, he.trans (Matrix.exp_real_smul_one t).symm⟩
+    exact ⟨g, hg, he.trans (NormedSpace.exp_real_smul_one t).symm⟩
 
 /-- The scalar `c` of an orthogonal similitude `hᵀ h = c • 1` is positive. -/
 private theorem pos_of_transpose_mul_self_eq_smul_one {N : ℕ} [NeZero N]
@@ -156,8 +155,9 @@ theorem conformalCompactSubgroup_eq_compactSubgroup
   -- `(π g)ᴴ (π g) = c • 1 = exp (log c • 1)` lies in `H`, hence so does its real line
   have he : ((star (M.π g : GL (Fin M.N) ℝ) * M.π g : GL (Fin M.N) ℝ) :
       Matrix (Fin M.N) (Fin M.N) ℝ) = NormedSpace.exp (Real.log c • 1) := by
-    rw [Matrix.exp_real_smul_one, Real.exp_log hc0, Units.val_mul, Units.coe_star,
-      Matrix.star_eq_conjTranspose, conjTranspose_eq_transpose_of_trivial, hc]
+    refine Eq.trans ?_ (NormedSpace.exp_real_smul_one _).symm
+    rw [Real.exp_log hc0, Units.val_mul, Units.coe_star, Matrix.star_eq_conjTranspose,
+      conjTranspose_eq_transpose_of_trivial, hc]
   rw [Subgroup.mem_hermitianLieSubmodule_iff M.isClosed]
   refine ⟨isHermitian_one, fun t ↦ ?_⟩
   have hlog : Real.log c ≠ 0 := fun h ↦ hne (Real.eq_one_of_pos_of_log_eq_zero hc0 h)
@@ -174,7 +174,8 @@ variable {M} (h1 : (1 : Matrix (Fin M.N) (Fin M.N) ℝ) ∈ M.H.hermitianLieSubm
 theorem val_map_coverExp_smul_one (t : ℝ) :
     ((M.π (M.coverExp (t • ⟨1, h1⟩)) : GL (Fin M.N) ℝ) : Matrix (Fin M.N) (Fin M.N) ℝ) =
       Real.exp t • 1 := by
-  rw [val_map_coverExp, SetLike.val_smul, Matrix.exp_real_smul_one]
+  rw [val_map_coverExp, SetLike.val_smul]
+  exact NormedSpace.exp_real_smul_one t
 
 /-- The image of `exp~ (t • 1)` in `H` is central. -/
 private theorem map_coverExp_smul_one_mul (t : ℝ) (x : M.H) :
@@ -309,8 +310,8 @@ private theorem tracelessPart_of_trace_eq_zero
   have hX : (X : Matrix (Fin M.N) (Fin M.N) ℝ).trace = 0 := X.property.2
   rw [coe_tracelessPart, hX, zero_div, zero_smul, sub_zero]
 
-/-- **The symmetric space of a model with the positive scalars removed is a vector space**: if `H`
-contains the positive scalar matrices, `G ⧸ K A` is homeomorphic to the traceless part
+/-- **The quotient by `K` and the positive scalars is a vector space**: if `H` contains the
+positive scalar matrices, `G ⧸ K A` is homeomorphic to the traceless part
 `𝔭_H⁰ = {X ∈ 𝔭_H | tr X = 0}` of `𝔭_H`, through `exp~ X • K A ↤ X`. -/
 def conformalQuotientHomeomorph : G ⧸ M.conformalCompactSubgroup ≃ₜ
     ↥(M.H.hermitianLieSubmodule ⊓ LinearMap.ker (traceLinearMap (Fin M.N) ℝ ℝ)) where
@@ -367,7 +368,7 @@ theorem coe_conformalQuotientHomeomorph_mk (g : G) :
 
 end PositiveScalars
 
-/-- **The symmetric space `G ⧸ K A` is contractible**, being homeomorphic to a real vector space:
+/-- **The quotient `G ⧸ K A` is contractible**, being homeomorphic to a real vector space:
 to `𝔭_H⁰` if `H` contains the positive scalars, and to `𝔭_H` otherwise, when `K A = K`. -/
 theorem contractibleSpace_quotient_conformalCompactSubgroup [IsTopologicalGroup G] :
     ContractibleSpace (G ⧸ M.conformalCompactSubgroup) := by
@@ -392,11 +393,8 @@ theorem generalLinear_conformalCompactSubgroup :
     (generalLinear N).conformalCompactSubgroup =
       (similitudeGroupOf.toGL ℝ (RingHom.id ℝ) (1 : Matrix (Fin N) (Fin N) ℝ)).range := by
   ext g
-  rw [mem_generalLinear_conformalCompactSubgroup_iff, MonoidHom.mem_range]
-  refine ⟨fun ⟨c, hc⟩ ↦ ⟨⟨(g, c), mem_similitudeGroupOf_id_iff.2 (by rwa [Matrix.mul_one])⟩,
-    similitudeGroupOf.toGL_apply _⟩, fun ⟨p, hp⟩ ↦ ⟨similitudeGroupOf.multiplier ℝ _ _ p, ?_⟩⟩
-  have h := similitudeGroupOf.transpose_map_mul_mul_eq_smul p
-  rwa [hp, RingHom.coe_id, map_id, Matrix.mul_one] at h
+  rw [mem_generalLinear_conformalCompactSubgroup_iff, similitudeGroupOf.mem_range_toGL_id_iff,
+    Matrix.mul_one]
 
 /-- The identity matrix lies in `𝔭_H` for the model `GL(N, ℝ)`, whose `𝔭_H` consists of all
 symmetric matrices. -/

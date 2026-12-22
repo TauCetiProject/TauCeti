@@ -119,19 +119,6 @@ theorem stabilizer_I_eq_conformalCompactSubgroup :
         linear_combination h₀₀ + h₁₁ - 2 * hdu
       constructor <;> nlinarith [h₁, sq_nonneg (g 0 0 - g 1 1), sq_nonneg (g 0 1 + g 1 0)]
 
-/-- The continuous section `x + i y ↦ !![y, x; 0, 1]` of the orbit map `g ↦ g • i` on `ℍ`. -/
-private theorem sectionGL_ofUpperHalfPlane_smul_I (z : ℍ) :
-    UpperLowerHalfPlane.sectionGL (UpperLowerHalfPlane.ofUpperHalfPlane z) • UpperHalfPlane.I =
-      z := by
-  have hpos : 0 < (UpperLowerHalfPlane.sectionGL (UpperLowerHalfPlane.ofUpperHalfPlane z)).det.val
-    := by simpa [UpperLowerHalfPlane.det_sectionGL] using z.im_pos
-  refine UpperLowerHalfPlane.ofUpperHalfPlane_injective ?_
-  have hI : UpperLowerHalfPlane.ofUpperHalfPlane UpperHalfPlane.I = UpperLowerHalfPlane.I :=
-    UpperLowerHalfPlane.ext <| by
-      rw [UpperLowerHalfPlane.coe_ofUpperHalfPlane, UpperLowerHalfPlane.coe_I, UpperHalfPlane.coe_I]
-  rw [UpperLowerHalfPlane.ofUpperHalfPlane_smul_of_det_pos hpos, hI]
-  exact UpperLowerHalfPlane.sectionGL_smul_I _
-
 /-- **The upper half-plane is the symmetric space of `GL(2, ℝ)`**: the orbit map `g ↦ g • i` of
 `UpperHalfPlane.glAction` induces a homeomorphism `GL(2, ℝ) ⧸ ℝ^× · O(2) ≃ₜ ℍ`. -/
 def symmetricSpaceHomeomorph :
@@ -149,8 +136,8 @@ def symmetricSpaceHomeomorph :
     refine QuotientGroup.eq.2 <| (SetLike.ext_iff.1 stabilizer_I_eq_conformalCompactSubgroup _).1 ?_
     rw [MulAction.mem_stabilizer_iff, mul_smul, inv_smul_eq_iff]
     -- the lift evaluates on the class of `g` to `g • i`
-    exact (sectionGL_ofUpperHalfPlane_smul_I (g • UpperHalfPlane.I)).symm
-  right_inv z := sectionGL_ofUpperHalfPlane_smul_I z
+    exact (UpperLowerHalfPlane.sectionGL_ofUpperHalfPlane_smul_I (g • UpperHalfPlane.I)).symm
+  right_inv z := UpperLowerHalfPlane.sectionGL_ofUpperHalfPlane_smul_I z
   continuous_toFun := (continuous_id.smul continuous_const).quotient_lift _
   continuous_invFun := continuous_quot_mk.comp <| UpperLowerHalfPlane.continuous_sectionGL.comp <|
     UpperLowerHalfPlane.isEmbedding_coe.continuous_iff.2 <| by
