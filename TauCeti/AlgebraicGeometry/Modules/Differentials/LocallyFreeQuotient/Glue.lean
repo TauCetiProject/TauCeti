@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.LocallyFreeQuotient.Stalk
 import TauCeti.AlgebraicGeometry.Modules.Differentials.LocallyFreeQuotient.Unique
+import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.VectorBundle.GlueQuotient
 
 /-!
@@ -21,7 +22,9 @@ glue to one on `X`, and `HasLocallyFreeQuotientOfDifferentials k X d` is a local
 Since a surjection `Ω[𝒪_{X,x}⁄k] → 𝒪_{X,x}^d` spreads out to a neighbourhood of `x`, the condition
 can be tested on stalks: it holds if and only if such a surjection exists at every point of `X`.
 
-Over a field `k`, the finiteness hypothesis is that `X` is locally of finite type.
+Over a field `k`, the finiteness hypothesis is that `X` is locally of finite type: Mathlib then
+derives `LocallyOfFinitePresentation` from `LocallyOfFiniteType` by an instance, since `Spec k` is
+locally Noetherian (`AlgebraicGeometry.LocallyOfFinitePresentation.iff_locallyOfFiniteType`).
 
 ## Main results
 
@@ -65,11 +68,8 @@ private theorem injective_stalkₗ_restrictIso_hom_comp {k : Type u} [CommRing k
   have hy' : y ∈ smoothLocusOfDim k U d := by
     rwa [← preimage_smoothLocusOfDim_eq k X f d]
   rw [Scheme.Modules.Hom.stalkₗ_comp, LinearMap.coe_comp]
-  refine (stalkₗ_bijective_of_mem_smoothLocusOfDim E q hy').injective.comp ?_
-  refine Function.LeftInverse.injective
-    (g := (relativeDifferentialsRestrictIso k f).inv.stalkₗ y) fun m ↦ ?_
-  rw [← LinearMap.comp_apply, ← Scheme.Modules.Hom.stalkₗ_comp, Iso.hom_inv_id,
-    Scheme.Modules.Hom.stalkₗ_id, LinearMap.id_apply]
+  exact (stalkₗ_bijective_of_mem_smoothLocusOfDim E q hy').injective.comp
+    (Scheme.Modules.Hom.stalkₗ_injective_of_mono _ y)
 
 /-- **Glueing locally free quotients of the differentials.** On a reduced scheme `X` whose smooth
 locus of dimension `d` is dense, `Ω_{X/k}` admits a locally free quotient of rank `d` if and only if
