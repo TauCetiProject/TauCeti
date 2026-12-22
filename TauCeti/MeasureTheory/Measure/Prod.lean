@@ -18,6 +18,7 @@ public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Prod
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Finite
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.MeasureTheory.Measure.Atom
+import TauCeti.MeasureTheory.Measure.Prod.Extension
 import TauCeti.MeasureTheory.Measure.Typeclasses.NoAtoms
 
 /-!
@@ -337,16 +338,8 @@ theorem count_prod_count_real_singleton {α β : Type*} [MeasurableSpace α]
 theorem prod_count_eq_sum_map {α ι : Type*} [MeasurableSpace α] [MeasurableSpace ι] [Countable ι]
     (μ : Measure α) :
     μ.prod (count : Measure ι) = sum fun i ↦ μ.map fun x ↦ (x, i) := by
-  ext s hs
-  rw [prod_apply hs, Measure.sum_apply _ hs]
-  simp_rw [map_apply measurable_prodMk_right hs, count,
-    Measure.sum_apply _ (measurable_prodMk_left hs), dirac_apply' _ (measurable_prodMk_left hs)]
-  rw [lintegral_tsum fun i ↦ ?_]
-  · refine tsum_congr fun i ↦ ?_
-    rw [← lintegral_indicator_one (measurable_prodMk_right hs)]
-    classical
-    simp only [Set.indicator_apply, Set.mem_preimage, Pi.one_apply]
-  · exact (measurable_one.indicator (measurable_prodMk_right hs)).aemeasurable
+  rw [count, prod_sum_right]
+  simp_rw [prod_dirac_eq_map]
 
 /-- The image of `μ` under the slice `x ↦ (x, i)` is dominated by `μ ⊗ count`. -/
 theorem map_prodMk_right_le_prod_count {α ι : Type*} [MeasurableSpace α] [MeasurableSpace ι]
