@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Bicategory.FunctorBicategory.Precomp
 public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.HomGroupoid
 public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Restriction
+public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 /-!
 # Band-preserving transformations on slice sites
@@ -15,7 +16,9 @@ public import TauCeti.CategoryTheory.Sites.Descent.BandedMorphism.Restriction
 A band-preserving transformation restricts to every slice of the site, and a modification between
 two such restrictions restricts further along the arrows of the site. Restriction respects
 identities and composites both of arrows and of modifications, so the modifications between the
-slice restrictions of two band-preserving transformations form a presheaf.
+slice restrictions of two band-preserving transformations form a presheaf. If the target is a
+prestack this is a sheaf: the components of compatible local modifications glue by descent of
+morphisms in the target. No object of the source is chosen.
 
 ## Main declarations
 
@@ -23,14 +26,16 @@ In the namespace `CategoryTheory.Pseudofunctor.BandedMorphism`:
 
 * `over`: the restriction of a band-preserving transformation to a slice site.
 * `overComponent`: the component of a modification on the slice over `U` at an arrow `T ⟶ U`, with
-  `overComponent_id`, `overComponent_comp`, `overComponent_restrictModification` and
-  `restrictionIso_hom_overComponent`.
+  `overComponent_id`, `overComponent_comp`, `overComponent_restrictModification`,
+  `restrictionIso_hom_overComponent` and `pullHom_overComponent`.
 * `restrictModification`: restriction of a modification on a slice along an arrow, with
   `restrictModification_id` and `restrictModification_comp` for the arrow, and
   `restrictModification_id_modification` and `restrictModification_comp_modification` for the
   modification.
 * `modificationPresheaf`: the presheaf of modifications between the slice restrictions, with
   restriction maps `modificationPresheaf_map`.
+* `isSheaf_modificationPresheaf` and `modificationSheaf`: the sheaf of modifications into a
+  prestack.
 
 ## References
 
@@ -46,6 +51,8 @@ open CategoryTheory Opposite Bicategory
 open scoped Pseudofunctor.StrongTrans
 
 namespace CategoryTheory.Pseudofunctor.BandedMorphism
+
+open LocallyDiscreteOpToCat
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   {A : Sheaf J AddCommGrpCat.{w}} {F G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
@@ -103,6 +110,41 @@ lemma restrictionIso_hom_overComponent {U T W : C} (m : over X U ⟶ over Y U) (
   rw [restrictionIso_hom r, restrictionIso_hom r] at h
   rw [restrictionIso_hom, restrictionIso_hom]
   exact h
+
+/-- Pulling back the component of a modification at the base of a slice, conjugated by the
+restriction comparisons, gives the conjugated component at the arrow of the pullback. -/
+lemma pullHom_overComponent {U V W : C} (x : F.obj (.mk (op U))) (f : V ⟶ U) (g : W ⟶ V)
+    (m : over X V ⟶ over Y V) (gf : W ⟶ U) (hgf : g ≫ f = gf) :
+    pullHom ((restrictionIso f X.obj x).hom ≫
+        (overComponent m (𝟙 V)).app ((F.map f.op.toLoc).toFunctor.obj x) ≫
+          (restrictionIso f Y.obj x).inv) g gf gf hgf hgf =
+      (restrictionIso gf X.obj x).hom ≫
+        (overComponent m g).app ((F.map gf.op.toLoc).toFunctor.obj x) ≫
+          (restrictionIso gf Y.obj x).inv := by
+  subst gf
+  let z := (F.map f.op.toLoc).toFunctor.obj x
+  let c := F.compIso f.op g.op (g ≫ f).op op_comp.symm x
+  let mV := (overComponent m (𝟙 V)).app z
+  have hn : (G.map g.op.toLoc).toFunctor.map mV ≫ (restrictionIso g Y.obj z).hom =
+      (restrictionIso g X.obj z).hom ≫
+        (overComponent m g).app ((F.map g.op.toLoc).toFunctor.obj z) := by
+    simpa only [Category.comp_id] using restrictionIso_hom_overComponent m (𝟙 V) g z
+  have hp :
+      pullHom ((restrictionIso f X.obj x).hom ≫ mV ≫ (restrictionIso f Y.obj x).inv)
+          g (g ≫ f) (g ≫ f) =
+        (restrictionIso (g ≫ f) X.obj x).hom ≫
+          (X.obj.app (.mk (op W))).toFunctor.map c.hom ≫
+          (restrictionIso g X.obj z).inv ≫ (G.map g.op.toLoc).toFunctor.map mV ≫
+          (restrictionIso g Y.obj z).hom ≫
+          (Y.obj.app (.mk (op W))).toFunctor.map c.inv ≫
+          (restrictionIso (g ≫ f) Y.obj x).inv := by
+    simpa only [restrictionIso_hom, restrictionIso_inv, StrongTrans.naturalityObjIso_hom,
+      StrongTrans.naturalityObjIso_inv] using
+      StrongTrans.pullHom_naturalityObjIso X.obj Y.obj f g x mV
+  rw [hp, reassoc_of% hn]
+  simp only [Iso.inv_hom_id_assoc]
+  rw [(overComponent m g).naturality_assoc c.hom]
+  simp only [← Functor.map_comp_assoc, Iso.hom_inv_id, Functor.map_id, Category.id_comp]
 
 /-- Restriction of a modification on a slice site along an arrow of the original site. -/
 def restrictModification {U V : C} (f : V ⟶ U) (m : over X U ⟶ over Y U) :
@@ -162,6 +204,154 @@ of `X` and `Y` to the slice site over `U`. Its objects reduce to modification ty
 @[simp]
 lemma modificationPresheaf_map {U V : Cᵒᵖ} (f : U ⟶ V) (m : over X U.unop ⟶ over Y U.unop) :
     (modificationPresheaf X Y).map f m = restrictModification f.unop m :=
+  (rfl)
+
+/-! ### Descent of modifications -/
+
+section Descent
+
+variable {U : C} {R : Sieve U} (m : ∀ ⦃V : C⦄ (p : V ⟶ U), R p → (over X V ⟶ over Y V))
+  (hm : ∀ ⦃V W : C⦄ (h : W ⟶ V) (p : V ⟶ U) (q : W ⟶ U) (hp : R p) (hq : R q), h ≫ p = q →
+    m q hq = restrictModification h (m p hp))
+  [G.IsPrestack J] (hR : R ∈ J U)
+
+include hm hR in
+-- The components of the local modifications at the pullbacks of an object glue in the target.
+private lemma exists_glueComponent {T : C} (s : T ⟶ U) (z : F.obj (.mk (op T))) :
+    ∃ q : (X.obj.app (.mk (op T))).toFunctor.obj z ⟶ (Y.obj.app (.mk (op T))).toFunctor.obj z,
+      ∀ ⦃W : C⦄ (g : W ⟶ T) (hg : R (g ≫ s)),
+        (G.map g.op.toLoc).toFunctor.map q =
+          (restrictionIso g X.obj z).hom ≫
+            (overComponent (m (g ≫ s) hg) (𝟙 W)).app ((F.map g.op.toLoc).toFunctor.obj z) ≫
+              (restrictionIso g Y.obj z).inv := by
+  refine IsPrestack.exists_map_eq (J.pullback_stable s hR)
+    (fun W g hg ↦ (restrictionIso g X.obj z).hom ≫
+      (overComponent (m (g ≫ s) hg) (𝟙 W)).app ((F.map g.op.toLoc).toFunctor.obj z) ≫
+        (restrictionIso g Y.obj z).inv) fun W g hg W' h g' hg' e ↦ ?_
+  rw [pullHom_overComponent, hm h (g ≫ s) (g' ≫ s) hg hg' (by rw [← e, Category.assoc]),
+    overComponent_restrictModification, Category.id_comp]
+
+-- The glued component at the object `z` over `s`.
+private noncomputable def glueComponent {T : C} (s : T ⟶ U) (z : F.obj (.mk (op T))) :
+    (X.obj.app (.mk (op T))).toFunctor.obj z ⟶ (Y.obj.app (.mk (op T))).toFunctor.obj z :=
+  (exists_glueComponent m hm hR s z).choose
+
+private lemma map_glueComponent {T W : C} (s : T ⟶ U) (z : F.obj (.mk (op T))) (g : W ⟶ T)
+    (hg : R (g ≫ s)) :
+    (G.map g.op.toLoc).toFunctor.map (glueComponent m hm hR s z) =
+      (restrictionIso g X.obj z).hom ≫
+        (overComponent (m (g ≫ s) hg) (𝟙 W)).app ((F.map g.op.toLoc).toFunctor.obj z) ≫
+          (restrictionIso g Y.obj z).inv :=
+  (exists_glueComponent m hm hR s z).choose_spec g hg
+
+private lemma glueComponent_naturality {T : C} (s : T ⟶ U) {y z : F.obj (.mk (op T))}
+    (a : y ⟶ z) :
+    (X.obj.app (.mk (op T))).toFunctor.map a ≫ glueComponent m hm hR s z =
+      glueComponent m hm hR s y ≫ (Y.obj.app (.mk (op T))).toFunctor.map a := by
+  refine IsPrestack.hom_ext (J.pullback_stable s hR) fun W g hg ↦ ?_
+  rw [Functor.map_comp, Functor.map_comp, map_glueComponent m hm hR s z g hg,
+    map_glueComponent m hm hR s y g hg, restrictionIso_hom_naturality_assoc,
+    ← cancel_mono (restrictionIso g Y.obj z).hom]
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id, restrictionIso_hom_naturality,
+    Iso.inv_hom_id_assoc, NatTrans.naturality]
+
+private lemma glueComponent_restrictionIso {T T' : C} (k : T' ⟶ T) (s : T ⟶ U) (s' : T' ⟶ U)
+    (hs : k ≫ s = s') (z : F.obj (.mk (op T))) :
+    (G.map k.op.toLoc).toFunctor.map (glueComponent m hm hR s z) ≫
+        (restrictionIso k Y.obj z).hom =
+      (restrictionIso k X.obj z).hom ≫
+        glueComponent m hm hR s' ((F.map k.op.toLoc).toFunctor.obj z) := by
+  subst s'
+  refine IsPrestack.hom_ext (J.pullback_stable (k ≫ s) hR) fun W g hg ↦ ?_
+  have hg' : R ((g ≫ k) ≫ s) := by rwa [Category.assoc]
+  have hq := map_glueComponent m hm hR s z (g ≫ k) hg'
+  simp only [Category.assoc g k s] at hq
+  let n := overComponent (m (g ≫ k ≫ s) hg) (𝟙 W)
+  have hX := restrictionIso_comp_hom_comp_map_mapComp'_hom k g X.obj z
+  have hY := restrictionIso_comp_hom_comp_map_mapComp'_hom k g Y.obj z
+  have hc := (G.mapComp' k.op.toLoc g.op.toLoc (g ≫ k).op.toLoc).hom.toNatTrans.naturality
+    (glueComponent m hm hR s z)
+  simp only [Cat.Hom.comp_toFunctor, Functor.comp_map] at hc
+  rw [Functor.map_comp, Functor.map_comp, map_glueComponent m hm hR (k ≫ s) _ g hg,
+    ← cancel_epi ((G.mapComp' k.op.toLoc g.op.toLoc (g ≫ k).op.toLoc).hom.toNatTrans.app _),
+    ← cancel_mono (restrictionIso g Y.obj ((F.map k.op.toLoc).toFunctor.obj z)).hom]
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  rw [← reassoc_of% hc, ← hY, hq, ← reassoc_of% hX]
+  simp only [Category.assoc, Iso.inv_hom_id_assoc]
+  exact congrArg _ (n.naturality _).symm
+
+-- The same compatibility, in the form of the modification condition.
+private lemma glueComponent_naturality_hom {T T' : C} (k : T' ⟶ T) (s : T ⟶ U) (s' : T' ⟶ U)
+    (hs : k ≫ s = s') (z : F.obj (.mk (op T))) :
+    glueComponent m hm hR s' ((F.map k.op.toLoc).toFunctor.obj z) ≫
+        (Y.obj.naturality k.op.toLoc).hom.toNatTrans.app z =
+      (X.obj.naturality k.op.toLoc).hom.toNatTrans.app z ≫
+        (G.map k.op.toLoc).toFunctor.map (glueComponent m hm hR s z) := by
+  rw [← restrictionIso_inv, ← restrictionIso_inv, Iso.comp_inv_eq, Category.assoc,
+    glueComponent_restrictionIso m hm hR k s s' hs z, Iso.inv_hom_id_assoc]
+
+-- The glued components form a modification on the slice.
+private noncomputable def glueModification : over X U ⟶ over Y U :=
+  ObjectProperty.homMk ⟨{
+    app a := ⟨{ app z := glueComponent m hm hR a.as.unop.hom z
+                naturality _ _ a := glueComponent_naturality m hm hR _ a }⟩
+    naturality {a b} f := Cat.whiskerLeft_comp_eq_comp_whiskerRight _ _ _ _ fun z ↦
+      glueComponent_naturality_hom m hm hR f.as.unop.left a.as.unop.hom b.as.unop.hom
+        (Over.w f.as.unop) z }⟩
+
+private lemma overComponent_glueModification {T : C} (s : T ⟶ U) (z : F.obj (.mk (op T))) :
+    (overComponent (glueModification m hm hR) s).app z = glueComponent m hm hR s z :=
+  -- Both sides are the component given in the definition of `glueModification`.
+  rfl
+
+private lemma restrictModification_glueModification {V : C} (p : V ⟶ U) (hp : R p) :
+    restrictModification p (glueModification m hm hR) = m p hp := by
+  refine over_hom_ext fun T s ↦ NatTrans.ext (funext fun z ↦ ?_)
+  refine IsPrestack.hom_ext (J.top_mem T) fun W g _ ↦ ?_
+  have hg : R (g ≫ s ≫ p) := R.downward_closed (R.downward_closed hp s) g
+  rw [overComponent_restrictModification, overComponent_glueModification,
+    map_glueComponent m hm hR (s ≫ p) z g hg, hm (g ≫ s) p _ hp hg (Category.assoc _ _ _),
+    overComponent_restrictModification, Category.id_comp,
+    ← restrictionIso_hom_overComponent_assoc, Iso.hom_inv_id, Category.comp_id]
+
+private lemma eq_glueModification (n : over X U ⟶ over Y U)
+    (hn : ∀ ⦃V : C⦄ (p : V ⟶ U) (hp : R p), restrictModification p n = m p hp) :
+    n = glueModification m hm hR := by
+  refine over_hom_ext fun T s ↦ NatTrans.ext (funext fun z ↦ ?_)
+  refine IsPrestack.hom_ext (J.pullback_stable s hR) fun W g hg ↦ ?_
+  rw [overComponent_glueModification, map_glueComponent m hm hR s z g hg, ← hn (g ≫ s) hg,
+    overComponent_restrictModification, Category.id_comp,
+    ← restrictionIso_hom_overComponent_assoc, Iso.hom_inv_id, Category.comp_id]
+
+end Descent
+
+variable (X Y) in
+/-- **Modifications descend**: the modifications between the slice restrictions of two
+band-preserving transformations form a sheaf when the target is a prestack. No object of the
+source, and no condition on its fibres, is needed. -/
+theorem isSheaf_modificationPresheaf [G.IsPrestack J] :
+    Presheaf.IsSheaf J (modificationPresheaf X Y) := by
+  refine (isSheaf_iff_isSheaf_of_type J _).2 fun U R hR x hx ↦ ?_
+  have hm ⦃V W : C⦄ (h : W ⟶ V) (p : V ⟶ U) (q : W ⟶ U) (hp : R p) (hq : R q)
+      (e : h ≫ p = q) : x q hq = restrictModification h (x p hp) := by
+    subst q
+    exact (Presieve.compatible_iff_sieveCompatible x).1 hx p h hp
+  exact ⟨glueModification x hm hR, fun V p hp ↦ restrictModification_glueModification x hm hR p hp,
+    fun n hn ↦ eq_glueModification x hm hR n hn⟩
+
+variable (X Y) in
+/-- The sheaf of modifications between the slice restrictions of two band-preserving
+transformations into a prestack. Its body is exposed to identify its sections with
+modifications. -/
+@[expose] def modificationSheaf [G.IsPrestack J] : Sheaf J (Type (max u v u' v')) where
+  obj := modificationPresheaf X Y
+  property := isSheaf_modificationPresheaf X Y
+
+/-- The restriction maps of the sheaf of modifications are `restrictModification`. -/
+@[simp]
+lemma modificationSheaf_map [G.IsPrestack J] {U V : Cᵒᵖ} (f : U ⟶ V)
+    (m : over X U.unop ⟶ over Y U.unop) :
+    (modificationSheaf X Y).obj.map f m = restrictModification f.unop m :=
   (rfl)
 
 end CategoryTheory.Pseudofunctor.BandedMorphism

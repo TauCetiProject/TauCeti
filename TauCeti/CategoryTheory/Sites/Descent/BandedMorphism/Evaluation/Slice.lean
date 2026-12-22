@@ -17,21 +17,22 @@ public import Mathlib.CategoryTheory.HomCongr
 
 Let `X` and `Y` be band-preserving transformations into a banded prestack in groupoids, and let the
 source have groupoid fibres in which any two objects over a site object mapping to `U` are locally
-isomorphic. A choice of object over `U` identifies the presheaf of modifications between the slice
-restrictions of `X` and `Y` (`modificationPresheaf`) on the slice over `U` with the sheaf of
-morphisms between the two images of the object. When the images are locally isomorphic, this is an
-isomorphism torsor. Evaluation is compatible with composition of modifications, with the
+isomorphic. A choice of object over `U` identifies the sheaf of modifications between the slice
+restrictions of `X` and `Y` (`modificationSheaf`), restricted to the slice over `U`, with the sheaf
+of morphisms between the two images of the object. When the images are locally isomorphic, this is
+an isomorphism torsor. Evaluation is compatible with composition of modifications, with the
 restriction comparisons of the two transformations and with the action of the band.
 
 The local isomorphy is the hypothesis `hF` below. A gerbe `F` satisfies it by
 `fun _ _ ↦ GerbeLocalCovers.isomCover_mem`, and its fibres are groupoids by
-`IsGerbe.isGroupoid`; no descent of objects in the source is used.
+`IsGerbe.isGroupoid`; no descent of objects in the source is used. The sheaf `modificationSheaf`
+itself is defined on the whole site without a chosen object and without `hF`.
 
 ## Main declarations
 
 * `modificationEvaluationEquiv` and `modificationSheafIso`: evaluation at the restricted object,
-  sectionwise and as an isomorphism of sheaves, with `modificationEvaluationEquiv_id`,
-  `modificationEvaluationEquiv_comp` and `modificationEvaluationEquiv_restrict`.
+  sectionwise and as an isomorphism of sheaves on the slice, with `modificationEvaluationEquiv_id`,
+  `modificationEvaluationEquiv_comp` and `modificationEvaluationEquiv_restrictModification`.
 * `evaluationBaseChangeIso_hom_app_modificationEvaluationEquiv`: evaluation is compatible with the
   comparison `evaluationBaseChangeIso` of the image Hom sheaves under a change of slice.
 * `modificationTorsor` and `modificationTorsorIso`: the torsor of modifications and its
@@ -123,36 +124,12 @@ lemma modificationEvaluationEquiv_comp {V : C} (f : V ⟶ U) (m : over X V ⟶ o
 
 /-- Evaluation of restricted modifications is restriction of the evaluated morphism, with the
 composition comparisons of the pseudofunctor at the two endpoints. -/
-lemma modificationEvaluationEquiv_restrict {V W : C} (f : V ⟶ U) (g : W ⟶ V)
+lemma modificationEvaluationEquiv_restrictModification {V W : C} (f : V ⟶ U) (g : W ⟶ V)
     (m : over X V ⟶ over Y V) (gf : W ⟶ U) (hgf : g ≫ f = gf) :
     modificationEvaluationEquiv x hF gf (restrictModification g m) =
       pullHom (modificationEvaluationEquiv x hF f m) g gf gf hgf hgf := by
-  subst gf
-  let z := (F.map f.op.toLoc).toFunctor.obj x
-  let c := F.compIso f.op g.op (g ≫ f).op op_comp.symm x
-  let mV := (overComponent m (𝟙 V)).app z
-  have hn : (G.map g.op.toLoc).toFunctor.map mV ≫ (restrictionIso g Y.obj z).hom =
-      (restrictionIso g X.obj z).hom ≫
-        (overComponent m g).app ((F.map g.op.toLoc).toFunctor.obj z) := by
-    simpa only [Category.comp_id] using restrictionIso_hom_overComponent m (𝟙 V) g z
   rw [modificationEvaluationEquiv_apply, modificationEvaluationEquiv_apply,
-    overComponent_restrictModification, Category.id_comp]
-  have hp :
-      pullHom ((restrictionIso f X.obj x).hom ≫ mV ≫ (restrictionIso f Y.obj x).inv)
-          g (g ≫ f) (g ≫ f) =
-        (restrictionIso (g ≫ f) X.obj x).hom ≫
-          (X.obj.app (.mk (op W))).toFunctor.map c.hom ≫
-          (restrictionIso g X.obj z).inv ≫ (G.map g.op.toLoc).toFunctor.map mV ≫
-          (restrictionIso g Y.obj z).hom ≫
-          (Y.obj.app (.mk (op W))).toFunctor.map c.inv ≫
-          (restrictionIso (g ≫ f) Y.obj x).inv := by
-    simpa only [restrictionIso_hom, restrictionIso_inv, StrongTrans.naturalityObjIso_hom,
-      StrongTrans.naturalityObjIso_inv] using
-      StrongTrans.pullHom_naturalityObjIso X.obj Y.obj f g x mV
-  rw [hp, reassoc_of% hn]
-  simp only [Iso.inv_hom_id_assoc]
-  rw [(overComponent m g).naturality_assoc c.hom]
-  simp only [← Functor.map_comp_assoc, Iso.hom_inv_id, Functor.map_id, Category.id_comp]
+    overComponent_restrictModification, Category.id_comp, pullHom_overComponent]
 
 variable (X Y) in
 /-- Evaluation identifies the presheaf of modifications on the slice over `U` with the
@@ -166,8 +143,8 @@ def modificationPresheafIso :
     (fun {T T'} g ↦ by
       refine ConcreteCategory.hom_ext _ _ fun m ↦ ?_
       apply ULift.ext
-      exact modificationEvaluationEquiv_restrict x hF T.unop.hom g.unop.left m T'.unop.hom
-        (Over.w g.unop))
+      exact modificationEvaluationEquiv_restrictModification x hF T.unop.hom g.unop.left m
+        T'.unop.hom (Over.w g.unop))
 
 -- The section types in the formulas below are written in simp normal form, so that they rewrite.
 /-- The forward comparison on a section is the lifted evaluation. -/
@@ -197,31 +174,10 @@ lemma modificationPresheafIso_inv_app (T : (Over U)ᵒᵖ)
   (rfl)
 
 variable (X Y) in
-/-- The presheaf of modifications is a sheaf on the slice over `U`, given an object `x` of the
-source over `U`, when any two objects of the source over a site object mapping to `U` are locally
-isomorphic (`hF`), the fibres of source and target are groupoids and the target is a prestack.
-Its body is exposed to identify sections with modifications. -/
-@[expose] def modificationSheaf : Sheaf (J.over U) (Type (max u v u' v')) where
-  obj := (Over.forget U).op ⋙ modificationPresheaf X Y
-  property := (Presheaf.isSheaf_of_iso_iff (modificationPresheafIso X Y x hF)).2
-    (GrothendieckTopology.HasSheafCompose.isSheaf (J := J.over U)
-      (F := uliftFunctor.{max u v u', v'}) _
-      (G.sheafHom J ((X.obj.app (.mk (op U))).toFunctor.obj x)
-        ((Y.obj.app (.mk (op U))).toFunctor.obj x)).property)
-
-/-- The restriction maps of the sheaf of modifications are `restrictModification` along the
-underlying arrows of the site. -/
-@[simp]
-lemma modificationSheaf_map {T T' : (Over U)ᵒᵖ} (g : T ⟶ T')
-    (m : over X T.unop.left ⟶ over Y T.unop.left) :
-    (modificationSheaf X Y x hF).obj.map g m = restrictModification g.unop.left m :=
-  (rfl)
-
-variable (X Y) in
-/-- The sheaf of modifications over the slice is isomorphic to the lifted sheaf of morphisms
-between the images of the chosen object. -/
+/-- A chosen object `x` over `U` identifies the restriction to the slice over `U` of the sheaf of
+modifications with the lifted sheaf of morphisms between the two images of `x`. -/
 def modificationSheafIso :
-    modificationSheaf X Y x hF ≅
+    (modificationSheaf X Y).over U ≅
       (sheafCompose (J.over U) uliftFunctor.{max u v u', v'}).obj
         (G.sheafHom J ((X.obj.app (.mk (op U))).toFunctor.obj x)
           ((Y.obj.app (.mk (op U))).toFunctor.obj x)) :=
@@ -241,7 +197,7 @@ lemma modificationSheafIso_inv_hom :
 @[simp]
 lemma modificationSheafIso_hom_hom_app (T : (Over U)ᵒᵖ)
     (m : over X T.unop.left ⟶ over Y T.unop.left) :
-    ConcreteCategory.hom (X := (modificationSheaf X Y x hF).obj.obj T)
+    ConcreteCategory.hom (X := ((modificationSheaf X Y).over U).obj.obj T)
       (Y := ULift.{max u v u'} ((G.sheafHom J ((X.obj.app (.mk (op U))).toFunctor.obj x)
         ((Y.obj.app (.mk (op U))).toFunctor.obj x)).obj.obj T))
       ((modificationSheafIso X Y x hF).hom.hom.app T) m =
@@ -257,7 +213,7 @@ lemma modificationSheafIso_inv_hom_app (T : (Over U)ᵒᵖ)
     ConcreteCategory.hom
       (X := ULift.{max u v u'} ((G.sheafHom J ((X.obj.app (.mk (op U))).toFunctor.obj x)
         ((Y.obj.app (.mk (op U))).toFunctor.obj x)).obj.obj T))
-      (Y := (modificationSheaf X Y x hF).obj.obj T)
+      (Y := ((modificationSheaf X Y).over U).obj.obj T)
       ((modificationSheafIso X Y x hF).inv.hom.app T) p =
       (modificationEvaluationEquiv x hF T.unop.hom).symm p.down := by
   rw [modificationSheafIso_inv_hom]
@@ -319,7 +275,7 @@ variable {A' : Sheaf J AddCommGrpCat.{v'}} {bF' : F.AbelianBanding J A'}
 the two images of the object, lifted to the universe of modifications. The images are locally
 isomorphic, as is automatic when the target is a gerbe. -/
 def modificationSheafTorsorIso :
-    modificationSheaf X' Y' x hF ≅
+    (modificationSheaf X' Y').over U ≅
       ((bG'.sheafHomTorsor
           ((X'.obj.app (.mk (op U))).toFunctor.obj x)
           ((Y'.obj.app (.mk (op U))).toFunctor.obj x)
@@ -368,7 +324,7 @@ Its body is exposed so its sections reduce to the actual modifications on the sl
 
 @[simp]
 lemma modificationTorsor_sheaf :
-    (modificationTorsor x hF X' Y' h).sheaf = modificationSheaf X' Y' x hF :=
+    (modificationTorsor x hF X' Y' h).sheaf = (modificationSheaf X' Y').over U :=
   (rfl)
 
 /-- Evaluation at the local object identifies the modification torsor with the Isom torsor
