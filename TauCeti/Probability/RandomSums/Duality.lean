@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.RandomSums.Norm
 public import TauCeti.Probability.Independence.Biorthogonal
 public import TauCeti.Probability.RandomSums.CoefficientLaw
+public import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Holder
 
@@ -18,7 +19,10 @@ Biorthogonal scalar coordinates recover the diagonal pairing of vector and dual-
 tuples. Hölder's inequality bounds this pairing by the two conjugate random moments,
 including the exponents one and infinity. For independent centered coefficients with
 second absolute moment one, the dual sum uses conjugated coefficients. Its coefficient
-law is the conjugate pushforward of the primal law.
+law is the conjugate pushforward of the primal law. A unit probability law equals its conjugate
+pushforward (`MeasureTheory.Measure.IsUnitLaw.map_star`). In an inner product space the
+conjugate-linear Riesz embedding into the dual exchanges the two laws
+(`MeasureTheory.Measure.lawNorm_toDualMap`).
 
 Independent coordinates with a common unit probability law, such as real signs or uniform
 complex phases, are their own biorthogonal tests at every exponent, including both endpoints
@@ -113,6 +117,25 @@ theorem lawNorm_map_star (x : ι → E) :
   simpa only [Function.comp_def, RCLike.star_def] using
     eLpNorm_map_measure hsum.aestronglyMeasurable hm.aemeasurable
 
+variable (ν) in
+/-- The conjugate-linear Riesz embedding of an inner product space into its dual turns a random
+sum with coefficient law `ν` into a random sum with the conjugate law, at every moment. -/
+theorem lawNorm_toDualMap {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+    (x : ι → H) :
+    lawNorm ν s (fun i ↦ InnerProductSpace.toDualMap 𝕜 H (x i)) = lawNorm (ν.map star) s x := by
+  rw [lawNorm_map_star ν, lawNorm_def]
+  have hconj : Continuous (fun z : ι → 𝕜 ↦ ∑ i, conj (z i) • x i) :=
+    continuous_finsetSum _ fun i _ ↦
+      (RCLike.continuous_conj.comp (continuous_apply i)).smul continuous_const
+  have hdual : Continuous
+      (fun z : ι → 𝕜 ↦ ∑ i, z i • InnerProductSpace.toDualMap 𝕜 H (x i)) := by fun_prop
+  refine eLpNorm_congr_norm_ae hdual.aestronglyMeasurable hconj.aestronglyMeasurable
+    (.of_forall fun z ↦ ?_)
+  have hsum : ∑ i, z i • InnerProductSpace.toDualMap 𝕜 H (x i) =
+      InnerProductSpace.toDualMap 𝕜 H (∑ i, conj (z i) • x i) := by
+    simp [LinearIsometry.map_smulₛₗ]
+  rw [hsum, LinearIsometry.norm_map]
+
 /-- Centered independent coefficients of second absolute moment one give a dual pairing
 bound with conjugate moments. Conjugation of the coefficient law is required on the dual
 side unless the law is conjugation invariant. -/
@@ -150,6 +173,20 @@ theorem IsUnitLaw.biorthogonalAt_self [IsProbabilityMeasure ν] (hν : IsUnitLaw
     TauCeti.BiorthogonalAt ξ ξ p μ :=
   hi.biorthogonalAt_self_of_hasLaw hξ (hν.memLp_id p) (hν.memLp_id _) hν.integral_id
     hν.integral_norm_sq
+
+/-- A unit probability law is invariant under complex conjugation. Over `ℂ` this is the
+reflection invariance of the uniform phase law. -/
+theorem IsUnitLaw.map_star [IsProbabilityMeasure ν] (hν : IsUnitLaw ν) : ν.map star = ν := by
+  have hstar : Measurable (star : 𝕜 → 𝕜) := continuous_star.measurable
+  refine IsUnitLaw.unique (isUnitLaw_iff.2 ⟨?_, fun a ha ↦ ?_⟩) hν
+  · rw [ae_map_iff hstar.aemeasurable (measurableSet_eq_fun measurable_norm measurable_const)]
+    exact hν.ae_norm_eq_one.mono fun z hz ↦ by simpa using hz
+  · -- Rotating after conjugating is conjugating after the conjugate rotation.
+    have hcomm : (a * ·) ∘ star = star ∘ (conj a * ·) := by
+      funext z
+      simp [RCLike.star_def]
+    rw [Measure.map_map (measurable_const_mul a) hstar, hcomm,
+      ← Measure.map_map hstar (measurable_const_mul _), hν.map_const_mul (by simpa using ha)]
 
 /-- Pairwise independent coordinates with a common standard Gaussian law are their own
 biorthogonal tests at every exponent strictly between one and infinity. At either endpoint one
