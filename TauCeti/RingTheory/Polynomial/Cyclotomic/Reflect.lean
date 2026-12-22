@@ -26,6 +26,7 @@ and `b` for `n ≠ 1`.
 * `Polynomial.coeff_cyclotomic_totient_sub`: for `n ≠ 1` and `k ≤ φ(n)`, the coefficients of
   `cyclotomic n R` of index `φ(n) - k` and `k` agree.
 * `Polynomial.reverse_cyclotomic`: `(cyclotomic n R).reverse = cyclotomic n R` for `n ≠ 1`.
+* `Polynomial.reverse_cyclotomic_one` gives the opposite sign for the first cyclotomic polynomial.
 * `Polynomial.reverse_prod_cyclotomic`: a finite product of `cyclotomic (m i) R` with
   `m i ≠ 1` is reciprocal.
 -/
@@ -101,6 +102,12 @@ theorem reverse_cyclotomic {R : Type*} [Ring R] {n : ℕ} (hn : n ≠ 1) :
   nontriviality R
   rw [reverse, natDegree_cyclotomic, ← map_cyclotomic_int n R, reflect_map,
     reflect_cyclotomic hn]
+
+/-- The first cyclotomic polynomial is anti-reciprocal. -/
+@[simp↓]
+theorem reverse_cyclotomic_one {R : Type*} [Ring R] :
+    (cyclotomic 1 R).reverse = -cyclotomic 1 R := by
+  simpa [neg_sub] using reverse_X_pow_sub_C 1 (1 : R)
 
 /-- A finite product of cyclotomic polynomials of orders different from `1` is reciprocal. -/
 theorem reverse_prod_cyclotomic {R ι : Type*} [CommRing R] (s : Finset ι) (m : ι → ℕ)

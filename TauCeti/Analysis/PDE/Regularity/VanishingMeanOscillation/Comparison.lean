@@ -536,7 +536,8 @@ theorem exists_memLp_and_setAverage_norm_indicator_gradient_rpow_le (K : ℝ) {�
     rw [← ofReal_setAverage_norm_rpow zero_le_two hint2]
     exact ENNReal.ofReal_ne_top
   have hmem : MemLp g (ENNReal.ofReal (2 + ε)) (volume.restrict (ball x₀ (R / 2))) := by
-    rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by simpa using hε2)
+    rw [memLp_iff_eLpNorm_of_ne_zero (by simpa using hε2),
+      eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (by simpa using hε2)
       ENNReal.ofReal_ne_top (hg2.restrict _).aestronglyMeasurable, ENNReal.toReal_ofReal hε2.le]
     rw [setLAverage_eq] at hfin
     refine lt_top_iff_ne_top.2 fun htop => hfin ?_

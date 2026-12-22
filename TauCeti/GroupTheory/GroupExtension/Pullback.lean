@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.GroupExtension.Basic
 public import TauCeti.GroupTheory.GroupExtension.Basic
+import TauCeti.GroupTheory.GroupExtension.Splitting
 
 /-!
 # Pulling a group extension back along a homomorphism
@@ -24,6 +25,8 @@ into the question whether an extension of `G` splits. If `S` is central, so is i
   `G × E`.
 * `GroupExtension.pullback S q`: the pulled-back extension `1 → N → G ×_Q E → G → 1`.
 * `GroupExtension.pullbackSnd S q`: the projection of the fibre product to `E`, covering `q`.
+* `GroupExtension.pullbackSubgroupProdInl`: for a second extension `T` of `Q`, the inclusion of the
+  product of the two kernels into the fibre product of the two projections.
 * `GroupExtension.pullbackSectionComap`: a section of the pullback along `q`, read along
   `f : G' →* G`, as a section of the pullback along `q.comp f`.
 
@@ -33,7 +36,10 @@ into the question whether an extension of `G` splits. If `S` is central, so is i
   identifies its source with the pullback over its base.
 * `GroupExtension.pullbackSplittingEquiv`: splittings of the pullback are the homomorphisms
   `ℓ : G →* E` with `S.rightHom ∘ ℓ = q`.
+* `GroupExtension.Splitting.restrictOfPullback`: restriction of a splitting across a map of
+  extensions identifying their kernels. It preserves kernel conjugacy.
 * `GroupExtension.nonempty_splitting_pullback_iff`: the pullback splits exactly when `q` lifts.
+* `GroupExtension.InducesAction.pullback`: the pullback induces the action through `q`.
 * `GroupExtension.range_pullback_inl_le_center`: the pullback of a central extension is central.
 -/
 
@@ -111,6 +117,39 @@ theorem pullbackSnd_comp_inl : (S.pullbackSnd q).comp (S.pullback q).inl = S.inl
   ext n
   rfl
 
+/-- For a second extension `T : GroupExtension N' E' Q`, the inclusion
+`(n', n) ↦ (T.inl n', S.inl n)` of the product of the two kernels into the fibre product
+`E' ×_Q E` of the two projections. -/
+def pullbackSubgroupProdInl {N' E' : Type*} [Group N'] [Group E'] (T : GroupExtension N' E' Q) :
+    N' × N →* S.pullbackSubgroup T.rightHom :=
+  (T.inl.prodMap S.inl).codRestrict _ fun p => by simp [rightHom_inl]
+
+@[simp]
+theorem coe_pullbackSubgroupProdInl {N' E' : Type*} [Group N'] [Group E']
+    (T : GroupExtension N' E' Q) (p : N' × N) :
+    (S.pullbackSubgroupProdInl T p : E' × E) = (T.inl p.1, S.inl p.2) :=
+  (rfl)
+
+/-- If an extension induces an action of `Q` on its kernel, then its pullback along `q : G →* Q`
+induces the action of `G` through `q`. -/
+theorem InducesAction.pullback {S : GroupExtension N E Q} [MulDistribMulAction Q N]
+    (hact : S.InducesAction) (q : G →* Q) :
+    letI := MulDistribMulAction.compHom N q
+    (S.pullback q).InducesAction := by
+  let := MulDistribMulAction.compHom N q
+  rw [inducesAction_iff]
+  intro x n
+  -- The element `g` of `G` acts as `q g`, by the definition of `MulDistribMulAction.compHom`.
+  have h : (S.pullback q).rightHom x • n = S.conjAct x.val.2 n := by
+    rw [pullback_rightHom_apply]
+    exact (congrArg (· • n) ((S.mem_pullbackSubgroup q).1 x.property)).trans
+      (S.inducesAction_iff.1 hact _ n).symm
+  apply (S.pullback q).inl_injective
+  rw [inl_conjAct_comm, h]
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · simp
+  · simp [inl_conjAct_comm]
+
 section Comparison
 
 variable {N' E' : Type*} [Group N'] [Group E'] (T : GroupExtension N' E' G)
@@ -166,6 +205,73 @@ theorem coe_pullbackSplittingEquiv_symm_apply (ℓ : {ℓ : G →* E // S.rightH
     ((S.pullbackSplittingEquiv q).symm ℓ g : G × E) = (g, ℓ.val g) :=
   (rfl)
 
+section Restriction
+
+variable {S} {N' E' : Type*} [Group N'] [Group E'] (T : GroupExtension N' E' G)
+  (φ : E' →* E) (e : N' ≃* N) (hinl : φ.comp T.inl = S.inl.comp e.toMonoidHom)
+  (hπ : S.rightHom.comp φ = q.comp T.rightHom) (s : S.Splitting)
+
+/-- Restrict a splitting across a square of extensions identifying their kernels. In the
+pullback coordinates of `GroupExtension.equivPullback` this sends `g` to `(g, s (q g))`. -/
+noncomputable def Splitting.restrictOfPullback : T.Splitting :=
+  let t := (S.pullbackSplittingEquiv q).symm ⟨s.toMonoidHom.comp q, by ext; simp⟩
+  (S.equivPullback q T φ e hinl hπ).splittingEquiv.symm
+    ⟨t.toMonoidHom, by rw [relabelKer_rightHom]; exact t.rightInverse_rightHom⟩
+
+/-- The two coordinates determine each value of the restricted splitting. -/
+theorem Splitting.restrictOfPullback_apply_eq_iff (g : G) (x : E') :
+    s.restrictOfPullback q T φ e hinl hπ g = x ↔ T.rightHom x = g ∧ φ x = s (q g) := by
+  let F := S.equivPullback q T φ e hinl hπ
+  rw [← F.injective.eq_iff, ← Subtype.val_injective.eq_iff]
+  simp [F, restrictOfPullback, Prod.ext_iff, eq_comm]
+
+/-- Restriction recovers the original splitting along the base map. -/
+@[simp]
+theorem Splitting.map_restrictOfPullback_apply (g : G) :
+    φ (s.restrictOfPullback q T φ e hinl hπ g) = s (q g) :=
+  ((s.restrictOfPullback_apply_eq_iff q T φ e hinl hπ g _).mp rfl).2
+
+/-- A splitting is the restriction precisely when the square of splittings commutes. -/
+theorem Splitting.restrictOfPullback_eq_iff (t : T.Splitting) :
+    s.restrictOfPullback q T φ e hinl hπ = t ↔ ∀ g, φ (t g) = s (q g) := by
+  simp [DFunLike.ext_iff, restrictOfPullback_apply_eq_iff]
+
+/-- A local splitting represents the restricted conjugacy class exactly when its image and
+`s ∘ q` are conjugate by a single element of the target kernel. -/
+theorem Splitting.isConj_restrictOfPullback_iff (t : T.Splitting) :
+    T.IsConj (s.restrictOfPullback q T φ e hinl hπ) t ↔
+      ∃ n : N, ∀ g, s (q g) = S.inl n * φ (t g) * (S.inl n)⁻¹ := by
+  have h (n : N') : φ (T.inl n) = S.inl (e n) := DFunLike.congr_fun hinl n
+  rw [IsConj, e.surjective.exists]
+  simp [funext_iff, restrictOfPullback_apply_eq_iff, rightHom_inl, h, eq_comm]
+
+/-- Restriction preserves kernel conjugacy. -/
+theorem IsConj.restrictOfPullback {s u : S.Splitting} (h : S.IsConj s u) :
+    T.IsConj (s.restrictOfPullback q T φ e hinl hπ) (u.restrictOfPullback q T φ e hinl hπ) := by
+  obtain ⟨n, hn⟩ := h
+  rw [Splitting.isConj_restrictOfPullback_iff]
+  exact ⟨n, fun g ↦ by rw [Splitting.map_restrictOfPullback_apply]; exact congrFun hn (q g)⟩
+
+/-- Conjugating the comparison of total groups changes the restricted splitting only up to
+kernel conjugacy. The two base maps need not coincide. -/
+theorem Splitting.isConj_restrictOfPullback_of_conj
+    {q' : G →* Q} {φ' : E' →* E} {e' : N' ≃* N}
+    (hinl' : φ'.comp T.inl = S.inl.comp e'.toMonoidHom)
+    (hπ' : S.rightHom.comp φ' = q'.comp T.rightHom)
+    (b : E) (hb : ∀ x, φ' x = b * φ x * b⁻¹) :
+    T.IsConj (s.restrictOfPullback q' T φ' e' hinl' hπ')
+      (s.restrictOfPullback q T φ e hinl hπ) := by
+  rw [isConj_restrictOfPullback_iff]
+  -- The discrepancy between the two lifts of `S.rightHom b` is `s (S.rightHom b) * b⁻¹`.
+  refine ⟨(s.semidirectProductMulEquiv.symm b).left⁻¹, fun g ↦ ?_⟩
+  have hq : q' g = S.rightHom b * q g * (S.rightHom b)⁻¹ := by
+    obtain ⟨x, rfl⟩ := T.rightHom_surjective g
+    have hp : S.rightHom (φ x) = q (T.rightHom x) := DFunLike.congr_fun hπ x
+    simpa [hb, hp] using (DFunLike.congr_fun hπ' x).symm
+  simp [hq, hb, mul_assoc]
+
+end Restriction
+
 section Comap
 
 variable {G' : Type*} [Group G'] (f : G' →* G)
@@ -203,5 +309,27 @@ theorem range_pullback_inl_le_center (hS : S.inl.range ≤ Subgroup.center E) :
   refine Subgroup.mem_center_iff.2 fun x => Subtype.ext (Prod.ext ?_ ?_)
   · simp
   · exact Subgroup.mem_center_iff.1 (hS ⟨n, rfl⟩) (x : G × E).2
+
+section SectionComap
+
+variable {M E Q G G' : Type*} [Group M] [Group E] [Group Q] [Group G] [Group G']
+  (S : GroupExtension M E Q) (q : G →* Q) (f : G' →* G)
+
+variable [MulDistribMulAction G M] [MulDistribMulAction G' M]
+
+/-- If the pullbacks of an extension along `q` and along `q.comp f` induce the actions of `G` and of
+`G'` on the kernel, then `G'` acts through `f`. -/
+theorem smul_eq_smul_of_inducesAction_pullback (hact : (S.pullback q).InducesAction)
+    (hact' : (S.pullback (q.comp f)).InducesAction) (g : G') (m : M) : g • m = f g • m := by
+  let σ := (S.pullback q).surjInvRightHom
+  have h₁ := congrArg (S.pullbackSnd (q.comp f))
+    ((S.pullbackSectionComap q f σ).inl_smul hact' g m)
+  have h₂ := congrArg (S.pullbackSnd q) (σ.inl_smul hact (f g) m)
+  simp only [map_mul, map_inv, ← MonoidHom.comp_apply, pullbackSnd_comp_inl] at h₁ h₂
+  apply S.inl_injective
+  rw [h₁, h₂]
+  simp only [pullbackSnd_apply, coe_pullbackSectionComap_apply]
+
+end SectionComap
 
 end GroupExtension

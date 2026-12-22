@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.Sum
+public import TauCeti.Algebra.GroupAction.TypeTags
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 public import TauCeti.NumberTheory.NumberField.SUnits.LogEmbedding
 public import TauCeti.NumberTheory.NumberField.Units.SUnit.Basic
 public import TauCeti.NumberTheory.RamificationInertia.Galois
 import TauCeti.LinearAlgebra.Dimension.Prod
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Mult
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.SUnits.Lattice
 
@@ -197,13 +200,6 @@ private theorem eq_of_sum_mul_placeLog_eq_zero {g : InfinitePlace L ⊕ T → �
     · exact hg' (.inl ⟨w, hw⟩)
   · simpa [g'] using hg' (.inr (placeEquivToFinset T v))
 
-/-- Over `ℤ`, adding a factor `ℤ` raises the rank by one; `M` need not be free. This is
-`TauCeti.rank_prod_of_hasRankNullity` with `ℤ` lifted to the universe of `M`. -/
-private theorem rank_prod_int (M : Type*) [AddCommGroup M] :
-    Module.rank ℤ (M × ℤ) = Module.rank ℤ M + 1 := by
-  rw [← ((LinearEquiv.refl ℤ M).prodCongr ULift.moduleEquiv).rank_eq,
-    rank_prod_of_hasRankNullity, rank_ulift, rank_self, Cardinal.lift_one]
-
 /-- **The `S`-unit theorem, rank of `T`-units `× ℤ`**: it is the number of infinite places of `L`
 and places of `T`, the number of the forms `placeLogForm T z`. -/
 theorem finrank_additive_unit_prod_int :
@@ -214,7 +210,8 @@ theorem finrank_additive_unit_prod_int :
     omega
   rw [← hrank]
   refine Module.finrank_eq_of_rank_eq ?_
-  rw [rank_prod_int, Nat.cast_add, Module.finrank_eq_rank, Nat.cast_one]
+  rw [rank_prod_ring_of_hasRankNullity, Cardinal.lift_uzero, Nat.cast_add,
+    Module.finrank_eq_rank, Nat.cast_one]
 
 end Fintype
 
@@ -290,12 +287,6 @@ private theorem coe_toMul_smul (σ : L ≃ₐ[K] L)
     (((σ • u).toMul : Lˣ) : L) = σ ((u.toMul : Lˣ) : L) := by
   simp
 
-omit [NumberField K] [NumberField L] in
-/-- The multiplicity of an infinite place is invariant under `Aut(L/K)`: `σ • w` is real exactly
-when `w` is. -/
-private theorem mult_smul (σ : L ≃ₐ[K] L) (w : InfinitePlace L) : (σ • w).mult = w.mult := by
-  rw [mult, mult, isReal_smul_iff]
-
 /-- **Equivariance**: the logarithm at a translated place of a Galois translate of a unit above
 `S` is the logarithm at the original place. -/
 @[simp]
@@ -303,7 +294,7 @@ theorem placeLog_smul (σ : L ≃ₐ[K] L) (z : InfinitePlace L ⊕ primesAbove 
     (u : Additive ((primesAbove (𝓞 K) (𝓞 L) S).unit L)) :
     placeLog _ (σ • z) (σ • u) = placeLog _ z u := by
   rcases z with w | v
-  · simp [mult_smul]
+  · simp
   · rw [Sum.smul_inr, placeLog_inr, placeLog_inr, coe_toMul_smul,
       finitePlace_mk_apply_eq_of_asIdeal_eq_smul σ
         (asIdeal_smul_primesAbove_ringOfIntegers K L S σ v)]

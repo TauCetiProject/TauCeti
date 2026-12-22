@@ -36,7 +36,11 @@ on `∂D` and has `|u|`, `‖Du‖`, `‖D²u‖` bounded by `N` there satisfies
 `[D²u]_{α; closedBall x₀ ρ ∩ closure D} ≤ C ([L u]_{α; ball x₀ R ∩ D} + N)`,
 
 with `C` depending on the dimension, `α`, `G`, the ellipticity constants of `a` at `x₀`, the
-Hölder constant and bound of `a`, `R` and `ρ`, but not on `u`, `x₀` or `a` otherwise. This is the
+Hölder constant and bound of `a`, `R` and `ρ`, but not on `u`, `x₀` or `a` otherwise. Dividing `a`
+by its lower ellipticity constant `λ` gives the same estimate with `C` depending on the ellipticity
+constants only through the ratio `Λ / λ`, the Hölder constant and bound of `a` and the Hölder
+constant of `L u` being measured relative to `λ`
+(`exists_holderOnWith_iteratedFDeriv_two_closedBall_inter_of_graph_of_le_mul`). This is the
 curved counterpart of the estimate on half-balls at a flat boundary
 (`exists_holderOnWith_iteratedFDeriv_two_closedBall_inter_of_sum_smul_fderiv_fderiv_of_halfSpace`),
 and, together with the interior estimate, the local estimate from which the global Schauder
@@ -137,11 +141,11 @@ private theorem sum_sum_smul_fderiv_fderiv_comp_shearAlong (hγν : ∀ x (t : �
   simp only [fderiv_fderiv_comp_shearAlong_apply hu hγ, hS, smul_eq_mul, mul_add,
     Finset.sum_add_distrib, Finset.sum_mul, mul_assoc]
   congr 1
-  have h := Matrix.sum_sum_transpose_mul_mul_apply_mul A (shearRows γ ν y)
+  have h := Matrix.sum_sum_transpose_mul_mul_smul_apply A (shearRows γ ν y)
     ((fderiv ℝ (fderiv ℝ u) (shearAlong γ ν y)).bilinearComp S S).toLinearMap₁₂
     fun k => EuclideanSpace.single k 1
   simp only [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
-    ContinuousLinearMap.bilinearComp_apply, hrow, Matrix.mul_assoc] at h
+    ContinuousLinearMap.bilinearComp_apply, hrow, Matrix.mul_assoc, smul_eq_mul] at h
   exact h
 
 /-- The vector `W ξ`, for the matrix `W = shearRows γ ν y` with rows `eᵢ - Dγ(y) eᵢ ν`, is
@@ -673,5 +677,71 @@ theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_inter_of_sum_smul_fder
     funext fun x => by simp only [Function.comp_apply, shearAlong_shearAlong_neg hγν x]
   rw [hvu] at hback
   exact hback.mono_const (hF K N)
+
+/-! ### Normalization by the ellipticity constant
+
+Dividing the coefficients `a` by `λ > 0` divides `L u` by `λ` and leaves `u` unchanged, so the
+estimate near a curved boundary holds with constants depending on the ellipticity constants only
+through the ratio `Λ / λ`, once the Hölder constant and bound of `a` and the Hölder constant of
+`L u` are measured relative to `λ`. -/
+
+/-- **The Schauder estimate near a curved boundary, normalized by the ellipticity constant.** Let
+`0 < α < 1`, let `ν` be a unit vector and let `γ : ℝ^{n+1} → ℝ` be `C²`, invariant under
+translation along `ν`, with `‖Dγ‖ ≤ G`, `‖D²γ‖ ≤ G` and `D²γ` `α`-Hölder with constant `G`, so that
+`D = {x | γ x < ⟪x, ν⟫}` is the region above the graph of a `C^{2,α}` function over the hyperplane
+`ν^⊥`. Let `ratio`, `L` and `M` be given. Then there is `R₀ > 0` such that for all `R ≤ R₀` and `ρ`
+with `2 (1 + G)² ρ < R` there is `C`, independent of the solution, with the following property.
+Let `x₀ ∈ closure D` and `λ > 0`, let `a x₀` have ellipticity bounds `λ, ratio · λ`, and let `a` be
+`α`-Hölder entrywise with constant `L λ` on `closedBall x₀ R ∩ closure D` and bounded entrywise by
+`M λ` on `ball x₀ R ∩ closure D`. Put `L u = ∑ᵢⱼ aᵢⱼ ∂ᵢⱼu`. Let `u` be `C²` on an open set
+containing `ball x₀ R ∩ closure D`, vanishing on `ball x₀ R ∩ ∂D`, with `|u|`, `‖Du‖` and `‖D²u‖`
+bounded by `N` on `ball x₀ R ∩ closure D` and with `D²u` `α`-Hölder there (with any constant). If
+`L u` is `α`-Hölder on `ball x₀ R ∩ D` with constant `K`, then `D²u` is `α`-Hölder on
+`closedBall x₀ ρ ∩ closure D` with constant `C (K / λ + N)`.
+
+The radius `R₀` and the constant `C` depend only on the dimension, `α`, `G`, `ratio`, `L`, `M`, `R`
+and `ρ`, and not on `λ`. Compare
+`exists_holderOnWith_iteratedFDeriv_two_closedBall_inter_of_sum_smul_fderiv_fderiv_of_graph`, whose
+constants depend on `λ`, `Λ`, `L` and `M` separately. -/
+theorem exists_holderOnWith_iteratedFDeriv_two_closedBall_inter_of_graph_of_le_mul
+    {α : ℝ≥0} (hα : 0 < α) (hα1 : α < 1) {ν : E} (hν : ‖ν‖ = 1) {γ : E → ℝ} {G : ℝ≥0}
+    (hγ : ContDiff ℝ 2 γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
+    (hG1 : ∀ x, ‖fderiv ℝ γ x‖ ≤ G) (hG2 : ∀ x, ‖fderiv ℝ (fderiv ℝ γ) x‖ ≤ G)
+    (hG3 : HolderWith G α (fderiv ℝ (fderiv ℝ γ))) (ratio : ℝ) (L M : ℝ≥0) :
+    ∃ R₀ : ℝ, 0 < R₀ ∧ ∀ {R ρ : ℝ}, R ≤ R₀ → 2 * (1 + G) ^ 2 * ρ < R → ∃ C : ℝ≥0,
+      ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {x₀ : E} {lam : ℝ≥0}, 0 < lam →
+      γ x₀ ≤ ⟪x₀, ν⟫_ℝ →
+      (∀ ξ : E, lam * ‖ξ‖ ^ 2 ≤ (a x₀).toQuadraticForm' ξ) →
+      (∀ ξ : E, (a x₀).toQuadraticForm' ξ ≤ ratio * lam * ‖ξ‖ ^ 2) →
+      (∀ i j, HolderOnWith (L * lam) α (fun x => a x i j)
+        (closedBall x₀ R ∩ {x | γ x ≤ ⟪x, ν⟫_ℝ})) →
+      (∀ x ∈ ball x₀ R ∩ {x | γ x ≤ ⟪x, ν⟫_ℝ}, ∀ i j, |a x i j| ≤ M * lam) →
+      ∀ {U : Set E} {u : E → ℝ} {N K V : ℝ≥0}, IsOpen U →
+        ball x₀ R ∩ {x | γ x ≤ ⟪x, ν⟫_ℝ} ⊆ U → ContDiffOn ℝ 2 u U →
+        (∀ x ∈ ball x₀ R, ⟪x, ν⟫_ℝ = γ x → u x = 0) →
+        (∀ x ∈ ball x₀ R ∩ {x | γ x ≤ ⟪x, ν⟫_ℝ}, |u x| ≤ N) →
+        (∀ x ∈ ball x₀ R ∩ {x | γ x ≤ ⟪x, ν⟫_ℝ}, ‖fderiv ℝ u x‖ ≤ N) →
+        (∀ x ∈ ball x₀ R ∩ {x | γ x ≤ ⟪x, ν⟫_ℝ}, ‖iteratedFDeriv ℝ 2 u x‖ ≤ N) →
+        HolderOnWith V α (iteratedFDeriv ℝ 2 u) (ball x₀ R ∩ {x | γ x ≤ ⟪x, ν⟫_ℝ}) →
+        HolderOnWith K α (fun x => ∑ i, ∑ j, a x i j • fderiv ℝ (fderiv ℝ u) x
+          (EuclideanSpace.single i 1) (EuclideanSpace.single j 1))
+          (ball x₀ R ∩ {x | γ x < ⟪x, ν⟫_ℝ}) →
+        HolderOnWith (C * (K / lam + N)) α (iteratedFDeriv ℝ 2 u)
+          (closedBall x₀ ρ ∩ {x | γ x ≤ ⟪x, ν⟫_ℝ}) := by
+  obtain ⟨R₀, hR₀, hest⟩ :=
+    exists_holderOnWith_iteratedFDeriv_two_closedBall_inter_of_sum_smul_fderiv_fderiv_of_graph
+      hα hα1 hν hγ hγν hG1 hG2 hG3 ratio L M one_pos
+  refine ⟨R₀, hR₀, fun {R ρ} hR hρR => ?_⟩
+  obtain ⟨C, hC⟩ := hest hR hρR
+  refine ⟨C, fun {a x₀ lam} hlam hx₀ hEll hEll' hL hM {U u N K V} hU hBU hu hu0 hN0 hN1 hN2 hV
+    hK => ?_⟩
+  obtain ⟨h1, h2, h3, h4⟩ := inv_smul_principal_coefficients_of_le_mul (s := {x₀}) hlam
+    (fun z hz => by rwa [mem_singleton_iff.1 hz]) (fun z hz => by rwa [mem_singleton_iff.1 hz])
+    hL hM
+  -- `L u` for the coefficients `a / λ` is `L u / λ`, with Hölder constant `K / λ`.
+  have hK₁ := hK.smul (lam : ℝ)⁻¹
+  rw [← sum_smul_fderiv_fderiv_smul_coefficients, ← NNReal.coe_inv, NNReal.nnNorm_eq,
+    ← div_eq_mul_inv] at hK₁
+  exact hC hx₀ (h1 x₀ rfl) (h2 x₀ rfl) h3 h4 hU hBU hu hu0 hN0 hN1 hN2 hV hK₁
 
 end TauCeti.PDE

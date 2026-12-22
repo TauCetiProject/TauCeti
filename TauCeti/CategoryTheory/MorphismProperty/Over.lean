@@ -47,14 +47,14 @@ def overEquivFullSubcategory : P.Over ⊤ X ≌ Q.FullSubcategory where
   unitIso := NatIso.ofComponents (fun Y ↦ Iso.refl Y) (by
     intros
     ext
-    simp [Comma.lift, ObjectProperty.lift, Over.forget, Comma.forget])
+    simp [Comma.lift, ObjectProperty.lift, Comma.forget])
   counitIso := NatIso.ofComponents (fun Y ↦ Iso.refl Y) (by
     intros
     ext
-    simp [Comma.lift, ObjectProperty.lift, Over.forget, Comma.forget])
+    simp [Comma.lift, ObjectProperty.lift, Comma.forget])
   functor_unitIso_comp Y := by
     ext
-    simp [NatIso.ofComponents, Comma.lift, ObjectProperty.lift, Over.forget, Comma.forget]
+    simp [NatIso.ofComponents, Comma.lift, ObjectProperty.lift, Comma.forget]
 
 /-- The comparison does not change the underlying object over the base. -/
 @[simp]

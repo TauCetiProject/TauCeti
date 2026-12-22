@@ -232,6 +232,22 @@ theorem IsCriticalBand.lt {s t : ℝ} (h : IsCriticalBand I f s t) : s < t := by
   obtain ⟨_, hc, _⟩ := h.exists_mem_Ioo_forall_eq
   exact hc.1.trans hc.2
 
+/-- The lower end of a critical band is a regular value, since any critical value in the band
+lies strictly inside it. -/
+theorem IsCriticalBand.isRegularValue_left {s t : ℝ} (h : IsCriticalBand I f s t) :
+    IsRegularValue I 𝓘(ℝ) f s := by
+  obtain ⟨c, hc, hcrit⟩ := h.exists_mem_Ioo_forall_eq
+  exact isRegularValue_iff_notMem_image_criticalPoints.2 fun ⟨x, hx, hfx⟩ ↦
+    hc.1.ne <| hfx.symm.trans <| hcrit x hx ⟨hfx.ge, hfx.le.trans h.lt.le⟩
+
+/-- The upper end of a critical band is a regular value, since any critical value in the band
+lies strictly inside it. -/
+theorem IsCriticalBand.isRegularValue_right {s t : ℝ} (h : IsCriticalBand I f s t) :
+    IsRegularValue I 𝓘(ℝ) f t := by
+  obtain ⟨c, hc, hcrit⟩ := h.exists_mem_Ioo_forall_eq
+  exact isRegularValue_iff_notMem_image_criticalPoints.2 fun ⟨x, hx, hfx⟩ ↦
+    hc.2.ne' <| hfx.symm.trans <| hcrit x hx ⟨h.lt.le.trans hfx.ge, hfx.le⟩
+
 /-- The values of a critical-band cut are strictly increasing. -/
 theorem IsCriticalBandCut.strictMono {a : ℤ → ℝ} (h : IsCriticalBandCut I f a) : StrictMono a :=
   strictMono_int_of_lt_succ fun q ↦ (h.isCriticalBand q).lt
@@ -446,14 +462,7 @@ theorem exists_monotone_isCriticalBand_of_finite_image_criticalPoints [CompactSp
     simpa [add_assoc] using ha.isCriticalBand (q₀ + j)
   refine ⟨fun j ↦ a (q₀ + j), (q₁ - q₀).toNat, fun j k hjk ↦ ha.monotone (by lia),
     fun x ↦ by simpa using hq₀ x, fun x ↦ (hq₁ x).trans (ha.monotone (by lia)), hband,
-    fun j ↦ ?_⟩
-  rcases j with _ | j
-  · exact isRegularValue_of_notMem_range fun ⟨x, hx⟩ ↦ (by simpa using hq₀ x : _ < f x).ne' hx
-  -- The critical value of a critical band lies strictly inside it, so its upper end is regular.
-  obtain ⟨c, hc, hcrit⟩ := (hband j).exists_mem_Ioo_forall_eq
-  refine isRegularValue_iff_notMem_image_criticalPoints.2 fun ⟨x, hx, hfx⟩ ↦ hc.2.ne ?_
-  replace hfx : f x = a (q₀ + (j + 1)) := by simpa using hfx
-  rw [← hcrit x hx ⟨hfx ▸ hc.1.le.trans hc.2.le, hfx.le⟩, hfx]
+    fun j ↦ (hband j).isRegularValue_left⟩
 
 /-- **Critical-band cuts exist for Morse functions on compact manifolds.** A Morse function `f` on
 a compact manifold has a critical-band cut `a : ℤ → ℝ` which starts below and ends above all values

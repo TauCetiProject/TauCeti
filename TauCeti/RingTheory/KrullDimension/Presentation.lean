@@ -7,8 +7,10 @@ module
 
 public import Mathlib.RingTheory.Extension.Presentation.Basic
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
+public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
 public import TauCeti.RingTheory.KrullDimension.FiniteType
 public import TauCeti.RingTheory.KrullDimension.Quotient
+import TauCeti.Data.Set.Card
 import TauCeti.RingTheory.Ideal.MinimalPrime.Finite
 
 /-!
@@ -26,14 +28,24 @@ ideal avoids `g`, and its height is preserved by the localization. This is the a
 the stability of relative global complete intersections, and hence of standard syntomic algebras,
 under localization on the source.
 
+The same height bound gives the affine form of the dimension of a hypersurface section: in the
+spectrum of a finitely generated algebra over a field, an irreducible closed subset `Z` and an
+element `a` with `Z ∩ V(a)` nonempty satisfy `dim Z ≤ dim (Z ∩ V(a)) + 1`. Indeed `Z = V(P)` for a
+prime `P`, and a minimal prime over the image of `a` in `A ⧸ P` has height at most one.
+
 Such an `A` is moreover equidimensional: for every minimal prime `Q`, the quotient `A ⧸ Q` has
 dimension `m - c`. Choose `g ∉ Q` lying in every other minimal prime. Then every prime of `A[1/g]`
 contains `Q`, so `dim A[1/g] ≤ dim (A ⧸ Q)`, while `A[1/g]` is nonzero and so has dimension `m - c`.
 
 ## Main results
 
+* `TauCeti.topologicalKrullDim_le_topologicalKrullDim_inter_zeroLocus_singleton_add_one`: in the
+  spectrum of a finitely generated algebra over a field, one equation lowers the dimension of an
+  irreducible closed subset that it meets by at most one.
 * `Algebra.Presentation.dimension_le_height_of_isMaximal`: every maximal ideal of a finitely
   presented algebra over a field has height at least the dimension `m - c` of the presentation.
+* `Algebra.Presentation.le_ringKrullDim_fiber`: over any commutative base, a presentation with
+  `n + c` generators and `c` relations gives dimension at least `n` on each nontrivial fibre.
 * `Algebra.Presentation.ringKrullDim_eq_of_isLocalization_away`: if `dim A ≤ m - c`, every nonzero
   localization `A[1/g]` has Krull dimension `m - c`.
 * `Algebra.Presentation.ringKrullDim_quotient_of_mem_minimalPrimes` and
@@ -48,6 +60,79 @@ contains `Q`, so `dim A[1/g] ≤ dim (A ⧸ Q)`, while `A[1/g]` is nonzero and s
 -/
 
 public section
+
+namespace TauCeti
+
+/-- In an irreducible affine scheme of finite type over a field, each component cut out by
+a finite family of equations has dimension at least the ambient dimension minus the number
+of equations. -/
+theorem ringKrullDim_le_ringKrullDim_quotient_add_of_mem_minimalPrimes_span_range
+    (K : Type*) [Field K] {A ι : Type*} [CommRing A] [Algebra K A] [Algebra.FiniteType K A]
+    [IrreducibleSpace (PrimeSpectrum A)] [Finite ι] {g : ι → A} {P : Ideal A}
+    (hP : P ∈ (Ideal.span (Set.range g)).minimalPrimes) :
+    ringKrullDim A ≤ ringKrullDim (A ⧸ P) + ↑(Nat.card ι) := by
+  have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing K A
+  have : P.IsPrime := hP.1.1
+  have hheight : P.height ≤ ↑(Nat.card ι) := by
+    have h := (Ideal.height_le_encard_of_mem_minimalPrimes_span hP).trans (Set.encard_range_le _)
+    simpa only [ENat.card_eq_coe_natCard] using h
+  rw [← Ideal.height_add_ringKrullDim_quotient_of_finiteType K P, add_comm]
+  exact add_le_add le_rfl (by exact_mod_cast hheight)
+
+/-- Each component of the common zero locus of a finite family of polynomials over a field
+has dimension at least the number of variables minus the number of equations. -/
+theorem natCard_le_ringKrullDim_quotient_add_of_mem_minimalPrimes_span_range
+    {K σ ι : Type*} [Field K] [Finite σ] [Finite ι] {g : ι → MvPolynomial σ K}
+    {P : Ideal (MvPolynomial σ K)} (hP : P ∈ (Ideal.span (Set.range g)).minimalPrimes) :
+    ↑(Nat.card σ) ≤ ringKrullDim (MvPolynomial σ K ⧸ P) + ↑(Nat.card ι) := by
+  simpa only [MvPolynomial.ringKrullDim_of_isNoetherianRing_of_finite,
+    ringKrullDim_eq_zero_of_field, zero_add] using
+    ringKrullDim_le_ringKrullDim_quotient_add_of_mem_minimalPrimes_span_range K hP
+
+open PrimeSpectrum Topology in
+/-- **Krull's principal ideal theorem for closed subsets.** In the spectrum of a finitely
+generated algebra over a field, cutting an irreducible closed subset `Z` by one equation `a = 0`
+lowers its dimension by at most one, provided the cut `Z ∩ V(a)` is nonempty. -/
+theorem topologicalKrullDim_le_topologicalKrullDim_inter_zeroLocus_singleton_add_one
+    (K : Type*) [Field K] {A : Type*} [CommRing A] [Algebra K A] [Algebra.FiniteType K A]
+    {Z : Set (PrimeSpectrum A)} (hZ : IsIrreducible Z) (hZc : IsClosed Z) (a : A)
+    (hne : (Z ∩ zeroLocus {a}).Nonempty) :
+    topologicalKrullDim Z ≤ topologicalKrullDim ↥(Z ∩ zeroLocus {a}) + 1 := by
+  -- `Z` is `V(P)` for a prime `P`. In the domain `A ⧸ P`, a minimal prime `q` over the image `b`
+  -- of `a` has height at most one, so `dim (A ⧸ P) ≤ dim ((A ⧸ P) ⧸ q) + 1`, and `V(q)` embeds
+  -- into `Z ∩ V(a)`.
+  set P := vanishingIdeal Z
+  have : P.IsPrime := isIrreducible_iff_vanishingIdeal_isPrime.mp hZ
+  have hZP : zeroLocus (P : Set A) = Z := by
+    rw [zeroLocus_vanishingIdeal_eq_closure, hZc.closure_eq]
+  set b := Ideal.Quotient.mk P a
+  obtain ⟨x, hxZ, hxa⟩ := hne
+  have hPx : P ≤ x.asIdeal := (hZP ▸ hxZ : x ∈ zeroLocus (P : Set A))
+  have : (x.asIdeal.map (Ideal.Quotient.mk P)).IsPrime :=
+    Ideal.isPrime_map_quotientMk_of_isPrime hPx
+  obtain ⟨q, hq, -⟩ := Ideal.exists_minimalPrimes_le
+    (I := Ideal.span {b}) (J := x.asIdeal.map (Ideal.Quotient.mk P))
+    ((Ideal.span_singleton_le_iff_mem _).mpr (Ideal.mem_map_of_mem _ (hxa rfl)))
+  have : q.IsPrime := hq.1.1
+  calc topologicalKrullDim Z = ringKrullDim (A ⧸ P) := by
+        rw [← hZP, Ideal.topologicalKrullDim_zeroLocus]
+    _ ≤ ringKrullDim ((A ⧸ P) ⧸ q) + 1 := by
+        simpa using ringKrullDim_le_ringKrullDim_quotient_add_of_mem_minimalPrimes_span_range K
+          (g := fun _ : Unit ↦ b) (by simpa using hq)
+    _ ≤ topologicalKrullDim ↥(Z ∩ zeroLocus {a}) + 1 := by
+        gcongr
+        rw [← Ideal.topologicalKrullDim_zeroLocus]
+        refine ((isClosedEmbedding_comap_of_surjective _ _
+          Ideal.Quotient.mk_surjective).isEmbedding.comp
+            IsEmbedding.subtypeVal).isInducing.codRestrict
+              (s := Z ∩ zeroLocus {a}) (fun y ↦ ⟨?_, ?_⟩) |>.topologicalKrullDim_le
+        · rw [← hZP]
+          intro c hc
+          simp [Ideal.Quotient.eq_zero_iff_mem.mpr hc]
+        · rintro _ rfl
+          exact y.property (hq.1.2 (Ideal.mem_span_singleton_self b))
+
+end TauCeti
 
 namespace Algebra.Presentation
 
@@ -79,7 +164,7 @@ theorem dimension_le_height_of_isMaximal (m : Ideal A) [m.IsMaximal] :
     have he : (e : _ →+* A).comp (Ideal.Quotient.mk (RingHom.ker φ)) = φ := by
       refine RingHom.ext fun x ↦ ?_
       exact RingHom.quotientKerEquivOfSurjective_apply_mk hφ x
-    rw [← e.height_map, ← Ideal.map_coe, Ideal.map_map, he, Ideal.map_comap_of_surjective φ hφ]
+    rw [← e.height_map, Ideal.map_map, he, Ideal.map_comap_of_surjective φ hφ]
   rw [hm, MvPolynomial.height_eq_natCard_of_isMaximal] at hM
   -- Conclude by arithmetic in `ℕ∞`.
   rcases eq_or_ne m.height ⊤ with h | h
@@ -88,6 +173,19 @@ theorem dimension_le_height_of_isMaximal (m : Ideal A) [m.IsMaximal] :
     norm_cast at hM ⊢
     simp only [dimension]
     omega
+
+/-- Krull's height theorem bounds the dimension of every nontrivial fibre from below by
+the number of generators minus the number of relations. -/
+theorem le_ringKrullDim_fiber {n : ℕ} {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    {ι σ : Type*} [Finite ι] [Finite σ] (P : Presentation R S ι σ)
+    (hP : Nat.card ι = n + Nat.card σ) (p : Ideal R) [p.IsPrime] [Nontrivial (p.Fiber S)] :
+    ↑n ≤ ringKrullDim (p.Fiber S) := by
+  obtain ⟨m, hm⟩ := Ideal.exists_maximal (p.Fiber S)
+  have hdim : (P.baseChange p.ResidueField).dimension = n := by
+    rw [dimension, hP, Nat.add_sub_cancel]
+  have h := (P.baseChange p.ResidueField).dimension_le_height_of_isMaximal m
+  rw [hdim] at h
+  exact (WithBot.coe_le_coe.mpr h).trans Ideal.height_le_ringKrullDim_of_isPrime
 
 /-- Let `A` be an algebra over a field with a finite presentation by `m` generators and `c`
 relations, such that `dim A ≤ m - c`. Then every nonzero localization `A[1/g]` has Krull dimension

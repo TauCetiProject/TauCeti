@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.Fourier.RieszTransform.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
-import TauCeti.Analysis.Distribution.TemperedDistribution.Deriv
+import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.Analysis.Fourier.Postcomposition
 import TauCeti.Analysis.InnerProductSpace.Adjoint.SubAdjoint
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Complexification
@@ -102,7 +102,7 @@ theorem IsSolenoidalOn.compLp_weakFDeriv_eq_neg_sum_rieszTransform
     ((Complex.ofRealCLM ∘L innerSL ℝ w) ∘L apply ℝ E y).compLp (hU₂.toLp U)
   have hg (w y : E) : (𝓕 (g w y) : Lp ℂ 2 (volume : Measure E)) =ᵐ[volume]
       fun ξ ↦ (2 * π * Complex.I * ⟪ξ, y⟫) • 𝓕 (f w) ξ :=
-    Lp.coeFn_fourier_of_lineDerivOp_eq
+    Lp.fourier_ae_eq_of_lineDerivOp_eq (Lp.fourier_toTemperedDistribution_eq (f w))
       (hU.lineDerivOp_toTemperedDistribution_compLp_eq hU₂ (Complex.ofRealCLM ∘L innerSL ℝ w) y)
   simp only [rieszTransform_rieszTransform_apply, Finset.sum_neg_distrib, neg_neg]
   suffices h : 𝓕 (g e v) = ∑ k, (hessianSymbolLp v (b k) • (𝓕 (g e (b k)) - 𝓕 (g (b k) e)) :
@@ -157,8 +157,8 @@ private theorem eLpNorm_inner_weakFDeriv_le {p : ℝ≥0∞} (hp : 1 ≤ p) {C :
     hU₂.eLpNorm_compLp_sub_compLp_le he (b.norm_eq_one k) p
   have hR (k : ι) : eLpNorm (rieszTransform ℂ v (rieszTransform ℂ (b k) (ω k))) p volume ≤
       C * C * eLpNorm Ω p volume := by
-    have hv' : ‖v‖₊ = 1 := Subtype.ext hv
-    have hb' : ‖b k‖₊ = 1 := Subtype.ext (b.norm_eq_one k)
+    have hv' : ‖v‖₊ = 1 := NNReal.eq hv
+    have hb' : ‖b k‖₊ = 1 := NNReal.eq (b.norm_eq_one k)
     calc _ ≤ C * ‖v‖₊ * (C * ‖b k‖₊ * eLpNorm (ω k) p volume) :=
           (hC v _).trans (by gcongr; exact hC (b k) (ω k))
       _ ≤ C * C * eLpNorm Ω p volume := by
@@ -233,6 +233,7 @@ theorem IsSolenoidalOn.memLp_weakFDeriv_of_memLp_sub_adjoint {p : ℝ≥0∞} (h
     (hU₂ : MemLp U 2 volume) (hΩ : MemLp (fun x ↦ U x - adjoint (U x)) p volume) :
     MemLp U p volume := by
   obtain ⟨C, hC⟩ := exists_eLpNorm_weakFDeriv_le_eLpNorm_sub_adjoint (E := E) hp hp_top
-  exact (hC hdiv hU hU₂).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hΩ)
+  exact (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans hp).ne').2
+    ((hC hdiv hU hU₂).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hΩ.eLpNorm_lt_top))
 
 end TauCeti

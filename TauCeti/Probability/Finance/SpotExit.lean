@@ -41,11 +41,12 @@ variable {Ω : Type*} {S : ℝ≥0 → Ω → ℝ} {ω : Ω}
 /-- The first exit of a spot process from `(1 / (n + 1), n + 1)`, with infinity when there
 is no exit. The index shift avoids a zero denominator. -/
 def spotExitTime (S : ℝ≥0 → Ω → ℝ) (n : ℕ) : Ω → WithTop ℝ≥0 :=
-  hittingAfter S (Ioo ((n + 1 : ℝ)⁻¹) (n + 1))ᶜ 0
+  fun ω ↦ Function.hittingAfter (S · ω) (Ioo ((n + 1 : ℝ)⁻¹) (n + 1))ᶜ 0
 
 /-- `spotExitTime` is the native first hitting time of the complement of the spot domain. -/
 theorem spotExitTime_def (S : ℝ≥0 → Ω → ℝ) (n : ℕ) :
-    spotExitTime S n = hittingAfter S (Ioo ((n + 1 : ℝ)⁻¹) (n + 1))ᶜ 0 := (rfl)
+    spotExitTime S n = fun ω ↦ Function.hittingAfter (S · ω) (Ioo ((n + 1 : ℝ)⁻¹) (n + 1))ᶜ 0 :=
+      (rfl)
 
 /-- Exit strictly before a finite horizon means that the path leaves the open spot domain
 at some time strictly before that horizon. This characterization needs no continuity. -/
@@ -53,20 +54,20 @@ at some time strictly before that horizon. This characterization needs no contin
 theorem spotExitTime_lt_iff {n : ℕ} {T : ℝ≥0} :
     spotExitTime S n ω < (T : ℝ≥0∞) ↔
       ∃ t ∈ Ico (0 : ℝ≥0) T, S t ω ≤ (n + 1 : ℝ)⁻¹ ∨ (n + 1 : ℝ) ≤ S t ω := by
-  rw [spotExitTime_def, ← ENNReal.some_eq_coe' T, hittingAfter_lt_iff (i := T)]
+  rw [spotExitTime_def, ← ENNReal.withTopSome_eq_ofNNReal T, Function.hittingAfter_lt_iff (t := T)]
   simp only [mem_compl_iff, mem_Ioo, not_and_or, not_lt]
 
 /-- There is no exit exactly when the whole path stays in the open spot domain. -/
 @[simp]
 theorem spotExitTime_eq_top_iff {n : ℕ} :
     spotExitTime S n ω = ⊤ ↔ ∀ t, S t ω ∈ Ioo ((n + 1 : ℝ)⁻¹) (n + 1) := by
-  simp [spotExitTime_def, hittingAfter_eq_top_iff]
+  simp [spotExitTime_def, Function.hittingAfter_eq_top_iff]
 
 /-- The first domain is empty, so its exit occurs at time zero on every path. -/
 @[simp]
 theorem spotExitTime_zero (S : ℝ≥0 → Ω → ℝ) : spotExitTime S 0 = 0 := by
   ext ω
-  simp [spotExitTime_def, hittingAfter_univ]
+  simp [spotExitTime_def, Function.hittingAfter_univ]
 
 private theorem monotone_spotDomain :
     Monotone (fun n : ℕ ↦ Ioo ((n + 1 : ℝ)⁻¹) (n + 1)) := by
@@ -79,7 +80,8 @@ private theorem monotone_spotDomain :
 theorem monotone_spotExitTime (S : ℝ≥0 → Ω → ℝ) (ω : Ω) :
     Monotone (fun n ↦ spotExitTime S n ω) := by
   intro m n hmn
-  exact hittingAfter_apply_anti S 0 ω (compl_subset_compl.mpr (monotone_spotDomain hmn))
+  exact Function.hittingAfter_set_antitone (S · ω) 0
+    (compl_subset_compl.mpr (monotone_spotDomain hmn))
 
 /-- On a strictly positive continuous path, spot-domain exits eventually exceed any fixed
 finite horizon. In particular, capping the exits at that horizon eventually gives the horizon. -/

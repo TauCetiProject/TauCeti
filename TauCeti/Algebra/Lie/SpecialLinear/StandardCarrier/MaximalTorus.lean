@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.SpecialLinear.StandardCarrier.DeterminantOne
 
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PartialProd
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
@@ -51,7 +51,7 @@ theorem torusCharacter_weight (K : Type u) [CommRing K]
         (if hk : 0 < (k : ℕ) then (s ⟨k - 1, by omega⟩)⁻¹ else 1) := by
   rw [weight_eq_dite_single_sub_dite_single, torusCharacter_sub]
   split_ifs <;>
-    simp only [← weightChar_apply, weightChar_single, weightChar_zero, MonoidHom.one_apply,
+    simp only [← weightChar_apply, weightChar_single, weightChar_zero, one_apply,
       div_eq_mul_inv, inv_one]
 
 /-- On a determinant-one diagonal tuple, the partial products evaluate under the standard weight
@@ -134,7 +134,7 @@ standard weight-torus parametrization. -/
 theorem coe_weightTorusPoints_partialProd {K : Type u} [CommRing K]
     (t : Fin (r + 1) → Kˣ) (ht : ∏ i, t i = 1) :
     (weightTorusPoints r K (fun i : Fin r ↦ Fin.partialProd t i.succ.castSucc) :
-        Matrix.GeneralLinearGroup (Fin (r + 1)) K) = diagGL t := by
+        Matrix.GeneralLinearGroup (Fin (r + 1)) K) = Matrix.GeneralLinearGroup.diagonal t := by
   rw [coe_weightTorusPoints]
   congr 1
   exact funext (torusCharacter_partialProd r t ht)
@@ -162,7 +162,7 @@ theorem centralizer_range_weightTorusPoints_eq_diagonalPoints_of_weightChar_weig
       (hcomm.map (points r K).subtype).map (Units.coeHom _)
     have hd : d = weightTorusPoints r K s := rfl
     rw [hd] at hmatrix
-    rw [coe_weightTorusPoints, diagGL_coe] at hmatrix
+    rw [coe_weightTorusPoints, Matrix.GeneralLinearGroup.coe_diagonal_apply] at hmatrix
     apply apply_eq_zero_of_commute_diagonal hmatrix
     rw [weightChar_apply, weightChar_apply] at hs
     exact fun h ↦ hs (Units.ext h)

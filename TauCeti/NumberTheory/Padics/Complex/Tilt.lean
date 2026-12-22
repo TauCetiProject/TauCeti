@@ -124,7 +124,7 @@ theorem mu_sq_dvd_smul_mu_sub (ε : PreTilt 𝓞_ℂ_[p] p)
       (cyclotomicCharacter_integer p g)
   have hmap (h : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) (x : PreTilt 𝒪[ℂ_[p]] p) :
       (E.symm : PreTilt 𝒪[ℂ_[p]] p →+* PreTilt 𝓞_ℂ_[p] p) (h • x) = h • E.symm x := by
-    rw [RingEquiv.coe_toRingHom, PreTilt.mapEquiv_symm, PreTilt.mapEquiv_apply,
+    rw [RingHom.coe_coe, PreTilt.mapEquiv_symm, PreTilt.mapEquiv_apply,
       PreTilt.mapEquiv_apply]
     exact PreTilt.map_smul_of_map_smul PadicComplexInt.integerEquiv_symm_smul h x
   have key := map_dvd (WittVector.map (E.symm : PreTilt 𝒪[ℂ_[p]] p →+* PreTilt 𝓞_ℂ_[p] p))
@@ -132,7 +132,7 @@ theorem mu_sq_dvd_smul_mu_sub (ε : PreTilt 𝓞_ℂ_[p] p)
   rw [hχ] at key
   simpa only [map_pow, map_sub, map_mul, mu_eq, map_one, WittVector.map_teichmuller,
     WittVector.map_smul_of_map_smul hmap, TauCeti.WittVector.map_padicIntHom,
-    RingEquiv.coe_toRingHom, RingEquiv.symm_apply_apply] using key
+    RingHom.coe_coe, RingEquiv.symm_apply_apply] using key
 
 end NormValuation
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.Normed
+public import TauCeti.Analysis.Normed.Ring.UnitBall
 public import TauCeti.Topology.Algebra.Valued.Integer
 public import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
@@ -29,6 +30,11 @@ nontrivially normed, the canonical reduction of any nonarchimedean topological `
 continuous scalar multiplication inherits a natural `𝓀[K]`-algebra structure, under which
 `CanonicalReduction K ≃ₐ[𝓀[K]] 𝓀[K]`.
 
+For an ultrametric seminormed ring with a power-multiplicative norm, `A°°` consists of the
+power-bounded elements of norm less than one. When `A°` is moreover the closed unit ball, as it is
+in the presence of a pseudouniformiser, `A°°` is the open-ball ideal `TauCeti.unitBallIdeal A`, so
+the canonical reduction is the residue ring of the norm.
+
 ## Main definitions
 
 * `TauCeti.Huber.CanonicalReduction`: the quotient `A° / A°°`.
@@ -41,6 +47,12 @@ continuous scalar multiplication inherits a natural `𝓀[K]`-algebra structure,
 * `TauCeti.Huber.instAlgebraResidueFieldCanonicalReduction` and
   `TauCeti.Huber.canonicalReductionAlgEquivResidueField`: the natural `𝓀[K]`-algebra structure on
   `CanonicalReduction A` and `CanonicalReduction K ≃ₐ[𝓀[K]] 𝓀[K]`.
+
+## Main results
+
+* `TauCeti.Huber.mem_topologicallyNilpotentIdeal_iff_norm_lt_one_of_isPowMul` and
+  `TauCeti.Huber.map_topologicallyNilpotentIdeal_eq_unitBallIdeal_of_isPowMul`: for a
+  power-multiplicative norm, `A°°` is the ideal of elements of norm less than one.
 
 ## References
 
@@ -196,6 +208,32 @@ theorem canonicalReductionRingEquivResidueField_symm_residue (c : 𝒪[K]) :
       (congrArg (residue 𝒪[K]) (powerBoundedSubringEquivInteger.apply_symm_apply c))).symm)
 
 end NormedField
+
+section PowMul
+
+variable {R : Type*} [SeminormedCommRing R]
+
+/-- **`R°°` for a power-multiplicative norm.** If `‖x ^ n‖ = ‖x‖ ^ n` for all `n ≥ 1`, a
+power-bounded element lies in `R°°` exactly when its norm is less than one. -/
+theorem mem_topologicallyNilpotentIdeal_iff_norm_lt_one_of_isPowMul [NonarchimedeanAddGroup R]
+    (hR : IsPowMul (‖·‖ : R → ℝ)) {a : powerBoundedSubring R} :
+    a ∈ topologicallyNilpotentIdeal R ↔ ‖(a : R)‖ < 1 :=
+  mem_topologicallyNilpotentIdeal.trans (isTopologicallyNilpotent_iff_norm_lt_one_of_isPowMul hR)
+
+/-- **`R°°` is the open-ball ideal for a power-multiplicative norm.** If `‖1‖ = 1`, the norm is
+power-multiplicative and `R°` is the closed unit ball `R⁰` (for instance when `R` has a
+pseudouniformiser, `TauCeti.Huber.IsPseudoUniformizer.coe_powerBoundedSubring_eq_closedBall`),
+then transporting `R°°` to `R⁰` gives the ideal `TauCeti.unitBallIdeal R` of elements of norm
+less than one, so `Ideal.quotientEquiv` identifies `R° ⧸ R°°` with `R⁰ ⧸ R⁰⁰`. -/
+theorem map_topologicallyNilpotentIdeal_eq_unitBallIdeal_of_isPowMul [IsUltrametricDist R]
+    [NormOneClass R] (hR : IsPowMul (‖·‖ : R → ℝ))
+    (h : powerBoundedSubring R = Subring.unitClosedBall R) :
+    (topologicallyNilpotentIdeal R).map (RingEquiv.subringCongr h : _ →+* _) =
+      unitBallIdeal R := by
+  ext x
+  simp [Ideal.map_comap_of_equiv, mem_topologicallyNilpotentIdeal_iff_norm_lt_one_of_isPowMul hR]
+
+end PowMul
 
 section Algebra
 

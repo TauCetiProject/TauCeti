@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Determinantal.Count
-public import TauCeti.Probability.Determinantal.KernelMatrix
+public import TauCeti.Probability.Determinantal.Kernel.Matrix
 public import Mathlib.Analysis.Fourier.AddCircle
 public import Mathlib.LinearAlgebra.Vandermonde
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
@@ -301,7 +301,7 @@ theorem integral_cueKernel_mul_cueFunction {k : ℕ} (hk : k < n) (θ : ℝ) :
 theorem integral_cueKernel_self (n : ℕ) :
     ∫ θ in Set.Ico 0 (2 * Real.pi), cueKernel n θ θ = n := by
   simp_rw [cueKernel_def]
-  simpa using integral_finiteRankKernel_self (fun k : Fin n ↦ memLp_two_cueFunction k)
+  simpa using integral_finiteRankKernel_self (ι := Fin n)
     fun i ↦ by simpa using integral_cueFunction_mul_star i i
 
 /-! ### Determinants and the eigenangle density -/

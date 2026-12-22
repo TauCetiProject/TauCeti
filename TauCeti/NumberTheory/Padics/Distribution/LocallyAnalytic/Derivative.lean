@@ -241,7 +241,7 @@ theorem norm_eval_add_sub_sub_smul_eval_discDerivative_le (c : AnalyticStage p h
   rw [← hsum.tsum_eq]
   refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (by positivity) fun n ↦ ?_
   -- By the binomial expansion, `(w + d)ⁿ - wⁿ - d (n wⁿ⁻¹) = k d²` with `k ∈ ℤ_p`.
-  obtain ⟨k, hk⟩ := Polynomial.binomExpansion (Polynomial.X ^ n) w d
+  obtain ⟨k, hk⟩ := Polynomial.binom_expansion (Polynomial.X ^ n) w d
   simp only [Polynomial.eval_pow, Polynomial.eval_X, Polynomial.derivative_X_pow,
     Polynomial.eval_mul, Polynomial.eval_C] at hk
   have hrem : (w + d) ^ n - w ^ n - d * ((n : ℤ_[p]) * w ^ (n - 1)) = k * d ^ 2 := by
@@ -330,7 +330,7 @@ theorem exists_norm_eval_sub_sub_smul_eval_derivative_le (f : LocallyAnalytic p 
     norm_ne_zero_iff.mpr (pow_ne_zero h (Nat.cast_ne_zero.mpr hp.out.ne_zero))
   refine ⟨h, ‖c‖ / ‖(p : ℤ_[p]) ^ h‖ ^ 2, fun x y hxy ↦ ?_⟩
   simp only [derivative_ofStage, eval_ofStage, AnalyticStage.derivative_def, map_smul,
-    ContinuousMap.smul_apply]
+    smul_apply]
   -- Write `x = a + pʰ w` and `y - x = d pʰ`.
   obtain ⟨⟨a, w⟩, rfl⟩ := (PadicInt.discHomeomorph p h).surjective x
   obtain ⟨d, hd⟩ :=

@@ -6,22 +6,31 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Moments.Basic
+import TauCeti.Analysis.SpecialFunctions.Exp.Chord
 import TauCeti.Analysis.SpecialFunctions.Exp.Taylor
 
 /-!
-# Lower moment-generating-function bounds for bounded variables
+# Moment-generating-function bounds for bounded variables
 
-These are lower counterparts of Bernstein's upper MGF bounds. The integrated Taylor
+The first results are lower counterparts of Bernstein's upper MGF bounds. The integrated Taylor
 bound retains the mean and requires square integrability, an almost sure lower bound,
 and integrability of the exponential at a nonnegative tilt. For an almost everywhere
 measurable centred variable with an almost sure absolute bound, the exponential lower
 bound applies at every real tilt. Independence lifts it to finite sums.
+The next result is an upper bound: for a variable with values in `[0, 1]`, the moment generating
+function is at most that of a Bernoulli variable with the same mean. Finally, the moments of a
+variable bounded by `r` are bounded by the powers of `r`.
 
 ## Main results
 
 * `MeasureTheory.MemLp.one_add_mul_le_mgf_of_neg_le`: the integrated Taylor lower bound.
 * `AEMeasurable.exp_le_mgf_of_abs_le`: the exponential lower bound for a centred bounded variable.
 * `ProbabilityTheory.iIndepFun.exp_le_mgf_sum_of_abs_le`: the bound for independent sums.
+* `TauCeti.Probability.mgf_le_one_add_integral_mul_of_mem_Icc`: for `X` with values in `[0, 1]`
+  under a measure of total mass at most `1`, `E exp (t X) ≤ 1 + (E X) (e^t - 1)` for every real
+  `t`.
+* `TauCeti.Probability.abs_integral_pow_le`: if `|X| ≤ r` almost surely under a probability
+  measure, then `|E Xᵏ| ≤ r ^ k`.
 -/
 
 public section
@@ -131,3 +140,42 @@ theorem iIndepFun.exp_le_mgf_sum_of_abs_le {ι : Type*} {X : ι → Ω → ℝ}
     fun i hi ↦ (hX i hi).exp_le_mgf_of_abs_le (hmean i hi) (hb i hi)
 
 end ProbabilityTheory
+
+namespace TauCeti.Probability
+
+/-- For a variable `X` with values in `[0, 1]` almost surely under a measure of total mass at
+most `1`, the moment generating function is at most that of a Bernoulli variable with the same
+mean: `E exp (t X) ≤ 1 + (E X) (e^t - 1)` for every real `t`. No measurability is assumed: if `X` is
+not almost everywhere measurable, then both `E X` and `E exp (t X)` for `t ≠ 0` are `0`. -/
+theorem mgf_le_one_add_integral_mul_of_mem_Icc (hμ : μ Set.univ ≤ 1)
+    {X : Ω → ℝ} (h01 : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc (0 : ℝ) 1) (t : ℝ) :
+    mgf X μ t ≤ 1 + (∫ ω, X ω ∂μ) * (exp t - 1) := by
+  have : IsFiniteMeasure μ := ⟨hμ.trans_lt ENNReal.one_lt_top⟩
+  have hreal : μ.real Set.univ ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa)
+  by_cases hX : AEMeasurable X μ
+  swap
+  · rcases eq_or_ne t 0 with rfl | ht
+    · simpa [mgf_zero'] using hreal
+    rw [mgf_undef fun h ↦ hX (aemeasurable_of_aemeasurable_exp_mul ht h.aemeasurable),
+      integral_undef fun h ↦ hX h.aemeasurable]
+    simp
+  have hint : Integrable X μ := .of_mem_Icc 0 1 hX h01
+  have hint' : Integrable (fun ω ↦ 1 + X ω * (exp t - 1)) μ :=
+    (integrable_const 1).add (hint.mul_const _)
+  calc mgf X μ t ≤ ∫ ω, 1 + X ω * (exp t - 1) ∂μ := by
+        rw [mgf]
+        exact integral_mono_ae (integrable_exp_mul_of_mem_Icc hX h01) hint'
+          (h01.mono fun ω hω ↦ by linarith [exp_mul_le_one_sub_mul hω t])
+    _ ≤ 1 + (∫ ω, X ω ∂μ) * (exp t - 1) := by
+        rw [integral_add (integrable_const 1) (hint.mul_const _), integral_mul_const,
+          integral_const, smul_eq_mul, mul_one]
+        linarith
+
+/-- If `|X| ≤ r` almost surely under a probability measure, then the moments of `X` satisfy
+`|E Xᵏ| ≤ r ^ k`. No measurability is assumed. -/
+theorem abs_integral_pow_le [IsProbabilityMeasure μ] {X : Ω → ℝ} {r : ℝ}
+    (hX : ∀ᵐ ω ∂μ, |X ω| ≤ r) (k : ℕ) : |∫ ω, X ω ^ k ∂μ| ≤ r ^ k := by
+  simpa using norm_integral_le_of_norm_le_const (f := fun ω ↦ X ω ^ k) (hX.mono fun ω hω ↦ by
+    simpa [Real.norm_eq_abs, abs_pow] using pow_le_pow_left₀ (abs_nonneg _) hω k)
+
+end TauCeti.Probability

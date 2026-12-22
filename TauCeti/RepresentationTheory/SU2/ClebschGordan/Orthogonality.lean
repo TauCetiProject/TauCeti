@@ -11,7 +11,9 @@ import Mathlib.LinearAlgebra.Matrix.InvariantBasisNumber
 import Mathlib.RingTheory.FiniteType
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Nat.Choose.Sum
+import TauCeti.RepresentationTheory.SU2.ClebschGordan.Ladder
 import TauCeti.RepresentationTheory.SU2.ClebschGordan.Recursion
+import TauCeti.RepresentationTheory.SU2.ClebschGordan.SpecialValues
 
 /-!
 # Orthogonality of the Clebsch–Gordan coefficients
@@ -29,6 +31,12 @@ Edmonds [Edmonds]:
   triple `(j₁, j₂, j)`; it says that the coupled vectors are orthonormal.
 * `TauCeti.SU2.sum_clebschGordan_mul_clebschGordan_right`: orthogonality in the product indices
   [Edmonds, (3.5.3)], `Σ_{j m} (j₁ m₁ j₂ m₂ | j m) (j₁ m₁' j₂ m₂' | j m) = δ_{m₁ m₁'} δ_{m₂ m₂'}`.
+* `TauCeti.SU2.sum_clebschGordan_mul_raising`: the raising operator is adjoint to the lowering
+  operator, which maps the coefficients `c_{j, m+1}` to `√((j + m + 1)(j - m)) c_{jm}`, against any
+  vector `F`.
+* `TauCeti.SU2.sum_mul_clebschGordan_mul_eq_of_raising`: a vector of weight `j` killed by raising
+  is determined by its component along the top coefficients `(j₁ m₁ j₂ m₂ | j j)`, read at
+  `m₁ = j₁`.
 
 Spins and magnetic quantum numbers are encoded by natural numbers as in
 `TauCeti.RepresentationTheory.SU2.ClebschGordan.Basic`: `j = d / 2` and `m = i - d / 2`.
@@ -60,9 +68,9 @@ columns.
 * N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
   Kluwer, 1991, §8.1.2, (10)–(11).
 
-The statements follow the prior formalization lean-SFVK of B. J. Braams
-(<https://github.com/bjbraams/lean-SFVK>, Apache-2.0), file `SFVK/ClebschGordan/Coefficients.lean`,
-where they are stated without proof.
+The statements of the two orthogonality relations follow the prior formalization lean-SFVK of
+B. J. Braams (<https://github.com/bjbraams/lean-SFVK>, Apache-2.0), commit `2a512fe`, file
+`SFVK/ClebschGordan/Coefficients.lean`, where they are stated without proof.
 -/
 
 public section
@@ -73,48 +81,38 @@ open Finset
 
 /-! ### The ladder operators on the coefficients -/
 
-/-- Summation by parts on the box `[0, d₁] × [0, d₂]`: the lowering operator
-`e ↦ a₁ p e (p + 1) q + a₂ q e p (q + 1)` is adjoint to the raising operator, and a family `c`
-that the raising operator maps to `A c'` (with the boundary cases at `p = 0` and `q = 0`) satisfies
-`⟪c, J₋ e⟫ = A ⟪c', e⟫`. -/
-private theorem sum_mul_ladder {d₁ d₂ : ℕ} {a₁ a₂ : ℕ → ℝ} (ha₁ : a₁ d₁ = 0) (ha₂ : a₂ d₂ = 0)
-    {A : ℝ} {c c' e : ℕ → ℕ → ℝ} (h₀₀ : A * c' 0 0 = 0)
-    (h₀ : ∀ q, A * c' 0 (q + 1) = a₂ q * c 0 q) (h₁ : ∀ p, A * c' (p + 1) 0 = a₁ p * c p 0)
-    (h : ∀ p q, A * c' (p + 1) (q + 1) = a₁ p * c p (q + 1) + a₂ q * c (p + 1) q) :
-    ∑ p ∈ range (d₁ + 1), ∑ q ∈ range (d₂ + 1),
-        c p q * (a₁ p * e (p + 1) q + a₂ q * e p (q + 1)) =
-      A * ∑ p ∈ range (d₁ + 1), ∑ q ∈ range (d₂ + 1), c' p q * e p q := by
-  -- Both sides are rewritten as the same four sums over the shifted box.
-  have hR : A * ∑ p ∈ range (d₁ + 1), ∑ q ∈ range (d₂ + 1), c' p q * e p q =
-      ∑ p ∈ range d₁, ∑ q ∈ range d₂, a₁ p * c p (q + 1) * e (p + 1) (q + 1) +
-        ∑ p ∈ range d₁, a₁ p * c p 0 * e (p + 1) 0 +
-        (∑ p ∈ range d₁, ∑ q ∈ range d₂, a₂ q * c (p + 1) q * e (p + 1) (q + 1) +
-          ∑ q ∈ range d₂, a₂ q * c 0 q * e 0 (q + 1)) := by
-    simp only [mul_sum, ← mul_assoc]
-    rw [sum_range_succ']
-    simp only [sum_range_succ' (fun q ↦ A * c' _ q * e _ q), h, h₀, h₁, h₀₀, add_mul,
-      sum_add_distrib, zero_mul, add_zero]
-    ring
-  have hL₁ : ∑ p ∈ range (d₁ + 1), ∑ q ∈ range (d₂ + 1), c p q * (a₁ p * e (p + 1) q) =
-      ∑ p ∈ range d₁, ∑ q ∈ range d₂, a₁ p * c p (q + 1) * e (p + 1) (q + 1) +
-        ∑ p ∈ range d₁, a₁ p * c p 0 * e (p + 1) 0 := by
-    rw [sum_range_succ, ha₁]
-    simp only [zero_mul, mul_zero, sum_const_zero, add_zero, sum_range_succ' _ d₂,
-      ← sum_add_distrib]
-    refine sum_congr rfl fun p _ ↦ ?_
-    congr 1
-    · exact sum_congr rfl fun q _ ↦ by ring
-    · ring
-  have hL₂ : ∑ p ∈ range (d₁ + 1), ∑ q ∈ range (d₂ + 1), c p q * (a₂ q * e p (q + 1)) =
-      ∑ p ∈ range d₁, ∑ q ∈ range d₂, a₂ q * c (p + 1) q * e (p + 1) (q + 1) +
-        ∑ q ∈ range d₂, a₂ q * c 0 q * e 0 (q + 1) := by
-    simp only [sum_range_succ _ d₂, ha₂, zero_mul, mul_zero, add_zero]
-    rw [sum_range_succ']
-    congr 1
-    · exact sum_congr rfl fun p _ ↦ sum_congr rfl fun q _ ↦ by ring
-    · exact sum_congr rfl fun q _ ↦ by ring
-  rw [hR, ← hL₁, ← hL₂, ← sum_add_distrib]
-  exact sum_congr rfl fun p _ ↦ by rw [← sum_add_distrib]; simp only [mul_add]
+/-- **Raising is adjoint to lowering**: against any vector `F` on the box `[0, x] × [0, y]`, the
+coefficients of weight `m` paired with `J₊ F` are the lowered coefficients `√((j + m)(j - m + 1))`
+times those of weight `m - 1`, paired with `F`; at `m = -j` both sides are `0`. -/
+theorem sum_clebschGordan_mul_raising (x y g l : ℕ) (F : ℕ → ℕ → ℝ) :
+    ∑ q ∈ range (x + 1), ∑ r ∈ range (y + 1), clebschGordan x y g q r l *
+        (Real.sqrt ((q * (x + 1 - q) : ℕ) : ℝ) * F (q - 1) r +
+          Real.sqrt ((r * (y + 1 - r) : ℕ) : ℝ) * F q (r - 1)) =
+      Real.sqrt ((l * (g + 1 - l) : ℕ) : ℝ) *
+        ∑ q ∈ range (x + 1), ∑ r ∈ range (y + 1), clebschGordan x y g q r (l - 1) * F q r := by
+  have h₁ : ∑ q ∈ range (x + 1), ∑ r ∈ range (y + 1), clebschGordan x y g q r l *
+      (Real.sqrt ((q * (x + 1 - q) : ℕ) : ℝ) * F (q - 1) r) =
+        ∑ q ∈ range (x + 1), ∑ r ∈ range (y + 1), F q r *
+          (Real.sqrt (((q + 1) * (x - q) : ℕ) : ℝ) * clebschGordan x y g (q + 1) r l) := by
+    conv_lhs => rw [sum_comm]
+    conv_rhs => rw [sum_comm]
+    refine sum_congr rfl fun r _ ↦ ?_
+    rw [sum_mul_sqrt_mul_succ x (fun q ↦ F q r) (fun q ↦ clebschGordan x y g q r l)]
+    exact sum_congr rfl fun q _ ↦ by ring
+  have h₂ : ∑ q ∈ range (x + 1), ∑ r ∈ range (y + 1), clebschGordan x y g q r l *
+      (Real.sqrt ((r * (y + 1 - r) : ℕ) : ℝ) * F q (r - 1)) =
+        ∑ q ∈ range (x + 1), ∑ r ∈ range (y + 1), F q r *
+          (Real.sqrt (((r + 1) * (y - r) : ℕ) : ℝ) * clebschGordan x y g q (r + 1) l) := by
+    refine sum_congr rfl fun q _ ↦ ?_
+    rw [sum_mul_sqrt_mul_succ y (fun r ↦ F q r) (fun r ↦ clebschGordan x y g q r l)]
+    exact sum_congr rfl fun r _ ↦ by ring
+  simp only [mul_add, sum_add_distrib]
+  rw [h₁, h₂, ← sum_add_distrib, mul_sum]
+  refine sum_congr rfl fun q _ ↦ ?_
+  rw [← sum_add_distrib, mul_sum]
+  refine sum_congr rfl fun r _ ↦ ?_
+  rw [← mul_add, ← clebschGordan_lowering_truncated]
+  ring
 
 /-- The ladder step: `√((j' + m' + 1)(j' - m')) ⟪c_{jm}, c_{j'm'}⟫` equals
 `√((j + m + 1)(j - m)) ⟪c_{j,m+1}, c_{j',m'+1}⟫`, for all indices. -/
@@ -125,23 +123,10 @@ private theorem sqrt_mul_sum_clebschGordan_mul (d₁ d₂ d d' i i' : ℕ) :
       Real.sqrt (((i + 1) * (d - i) : ℕ) : ℝ) *
         ∑ i₁ ∈ range (d₁ + 1), ∑ i₂ ∈ range (d₂ + 1),
           clebschGordan d₁ d₂ d i₁ i₂ (i + 1) * clebschGordan d₁ d₂ d' i₁ i₂ (i' + 1) := by
-  have h₀₀ : Real.sqrt (((i + 1) * (d - i) : ℕ) : ℝ) * clebschGordan d₁ d₂ d 0 0 (i + 1) = 0 := by
-    by_cases h : IsTriad d₁ d₂ d
-    · rw [clebschGordan_eq_zero_of_ne (by have := h.le_add; omega), mul_zero]
-    · rw [clebschGordan_eq_zero_of_not_isTriad h, mul_zero]
-  have key := sum_mul_ladder (d₁ := d₁) (d₂ := d₂)
-    (a₁ := fun p ↦ Real.sqrt (((p + 1) * (d₁ - p) : ℕ) : ℝ))
-    (a₂ := fun q ↦ Real.sqrt (((q + 1) * (d₂ - q) : ℕ) : ℝ))
-    (A := Real.sqrt (((i + 1) * (d - i) : ℕ) : ℝ)) (c := fun p q ↦ clebschGordan d₁ d₂ d p q i)
-    (c' := fun p q ↦ clebschGordan d₁ d₂ d p q (i + 1))
-    (e := fun p q ↦ clebschGordan d₁ d₂ d' p q (i' + 1)) (by simp) (by simp) h₀₀
-    (fun q ↦ clebschGordan_raising_zero_left d₁ d₂ d q i)
-    (fun p ↦ clebschGordan_raising_zero_right d₁ d₂ d p i)
-    (fun p q ↦ clebschGordan_raising d₁ d₂ d p q i)
-  rw [← key, mul_sum]
-  exact sum_congr rfl fun p _ ↦ by
-    rw [mul_sum]
-    exact sum_congr rfl fun q _ ↦ by rw [mul_left_comm, clebschGordan_lowering]
+  have h := sum_clebschGordan_mul_raising d₁ d₂ d' (i' + 1) fun q r ↦ clebschGordan d₁ d₂ d q r i
+  simp only [← clebschGordan_raising_truncated, Nat.add_sub_cancel, Nat.add_sub_add_right] at h
+  simp only [mul_comm (clebschGordan d₁ d₂ d _ _ _), ← h, mul_sum]
+  exact sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by ring
 
 /-- The ladder step applied in both orders: the inner product `⟪c_{jm}, c_{j'm'}⟫` is annihilated
 by the difference of the eigenvalues `(j' + m' + 1)(j' - m')` and `(j + m + 1)(j - m)` of
@@ -176,41 +161,20 @@ private theorem sum_clebschGordan_mul_clebschGordan_of_ne {d₁ d₂ d d' i i' :
 
 /-- Coefficients of different spins `j ≠ j'` are orthogonal. -/
 private theorem sum_clebschGordan_mul_clebschGordan_of_ne_left {d₁ d₂ d d' i i' : ℕ}
-    (hd : d ≠ d') (hi : i ≤ d) (hi' : i' ≤ d') :
+    (hd : d ≠ d') :
     ∑ i₁ ∈ range (d₁ + 1), ∑ i₂ ∈ range (d₂ + 1),
       clebschGordan d₁ d₂ d i₁ i₂ i * clebschGordan d₁ d₂ d' i₁ i₂ i' = 0 := by
+  by_cases hr : i ≤ d ∧ i' ≤ d'
+  swap
+  · -- Out of range every term vanishes.
+    rcases not_and_or.1 hr with h | h <;> simp [clebschGordan_eq_zero_of_lt (not_le.1 h)]
+  obtain ⟨hi, hi'⟩ := hr
   by_cases hm : 2 * i + d' = 2 * i' + d
   · -- At equal weights the two eigenvalues `j (j + 1) - m (m + 1)` differ.
     refine (mul_eq_zero.1 (sub_mul_sum_clebschGordan_mul d₁ d₂ d d' i i')).resolve_left
       (sub_ne_zero.2 fun heq ↦ hd ?_)
-    rw [Nat.cast_inj] at heq
-    zify [hi, hi'] at heq hm
-    have h0 : ((i' : ℤ) - i) * (d + 1 + i' - i) = 0 := by linear_combination heq - (i' + 1) * hm
-    rcases mul_eq_zero.1 h0 with h0 | h0 <;> omega
+    exact (eq_and_eq_of_succ_mul_sub_eq hi hi' hm (Nat.cast_inj.1 heq).symm).1
   · exact sum_clebschGordan_mul_clebschGordan_of_ne hm
-
-/-- At the top weight of the admissible triple `(a + L, b + L, a + b)`, the coefficient at the
-indices `(a + i, b + j)` with `i + j = L` is a single term of Racah's sum [Edmonds, (3.6.5)]; its
-square is `(a + b + 1)! L! / (a + b + 1 + L)!` times `C(a + i, a) C(b + j, b)`. -/
-private theorem mul_self_clebschGordan_top {a b L i j : ℕ} (hij : i + j = L) :
-    clebschGordan (a + L) (b + L) (a + b) (a + i) (b + j) (a + b) *
-        clebschGordan (a + L) (b + L) (a + b) (a + i) (b + j) (a + b) =
-      ((a + b + 1).factorial * L.factorial / (a + b + 1 + L).factorial : ℝ) *
-        (((a + i).choose a * (b + j).choose b : ℕ) : ℝ) := by
-  have hT : IsTriad (a + L) (b + L) (a + b) :=
-    isTriad_iff.2 ⟨by omega, by omega, by omega, ⟨a + b + L, by ring⟩⟩
-  rw [clebschGordan_eq_sqrt_mul_clebschGordanTerm hT (by omega) (by omega) le_rfl (by omega)
-      (z₀ := j) (by omega) fun z _ _ ↦ clebschGordanTerm_eq_zero (by omega),
-    clebschGordanTerm_eq (a := i) (b := 0) (c := b) (e := a) (f := 0) (by omega) (by omega)
-      (by omega) (by omega) (by omega) (by omega),
-    clebschGordanPrefactor_eq (a := L) (b := a) (c := b) (s := a + b + L) (by omega) (by omega)
-      (by omega) (by omega),
-    mul_mul_mul_comm, Real.mul_self_sqrt (by positivity), show a + L - (a + i) = j by omega,
-    show b + L - (b + j) = i by omega, Nat.sub_self, show a + b + 1 + L = a + b + L + 1 by omega]
-  push_cast [Nat.cast_add_choose, Nat.factorial_succ, Nat.factorial_zero]
-  field_simp
-  rw [← pow_mul]
-  exact Even.neg_one_pow ⟨j, by omega⟩
 
 /-- At the top weight, the coefficients of the admissible triple `(a + L, b + L, a + b)` have
 squared norm `1`. -/
@@ -260,8 +224,8 @@ private theorem sum_mul_self_clebschGordan_eq_top {d₁ d₂ d : ℕ} (k : ℕ) 
   | zero => rw [← hk, add_zero]
   | succ k ih =>
     rw [← ih (i := i + 1) (by omega)]
-    exact mul_left_cancel₀ (Real.sqrt_pos.2 (Nat.cast_pos.2 (Nat.mul_pos i.succ_pos
-      (Nat.sub_pos_of_lt (by omega))))).ne' (sqrt_mul_sum_clebschGordan_mul d₁ d₂ d d i i)
+    exact mul_left_cancel₀ (sqrt_succ_mul_sub_pos (p := i) (n := d) (by omega)).ne'
+      (sqrt_mul_sum_clebschGordan_mul d₁ d₂ d d i i)
 
 /-- **Orthogonality in the coupled indices** [Edmonds, (3.5.4)]: for an admissible triple
 `(j₁, j₂, j)` and `|m| ≤ j`,
@@ -282,9 +246,47 @@ theorem sum_clebschGordan_mul_clebschGordan {d₁ d₂ d d' i i' : ℕ} (h : IsT
   · by_cases hi' : i' ≤ d'
     · by_cases hd : d = d'
       · exact sum_clebschGordan_mul_clebschGordan_of_ne fun hm ↦ hdi ⟨hd, by omega⟩
-      · exact sum_clebschGordan_mul_clebschGordan_of_ne_left hd hi hi'
+      · exact sum_clebschGordan_mul_clebschGordan_of_ne_left hd
     · exact sum_eq_zero fun _ _ ↦ sum_eq_zero fun _ _ ↦ by
         rw [clebschGordan_eq_zero_of_lt (not_le.1 hi'), mul_zero]
+
+/-! ### Highest-weight vectors -/
+
+/-- **A highest-weight vector at the top of the first spin**: let `Y` on the box `[0, d₁] × [0, d₂]`
+be killed by raising, `√(p (d₁ + 1 - p)) Y(p - 1, l) + √(l (d₂ + 1 - l)) Y(p, l - 1) = 0`, and
+vanish unless `m₂ ≤ j₂` and `m₁ + m₂ = j`. Its component along the top coefficients
+`(j₁ m₁ j₂ m₂ | j j)`, times the coefficient at `m₁ = j₁`, is `Y` at `m₁ = j₁`. With an
+inadmissible triple `(j₁, j₂, j)` both sides are `0`. -/
+theorem sum_mul_clebschGordan_mul_eq_of_raising {d₁ d₂ d : ℕ} {Y : ℕ → ℕ → ℝ}
+    (hY : ∀ p l, Real.sqrt ((p * (d₁ + 1 - p) : ℕ) : ℝ) * Y (p - 1) l +
+      Real.sqrt ((l * (d₂ + 1 - l) : ℕ) : ℝ) * Y p (l - 1) = 0)
+    (hw : ∀ p l, Y p l ≠ 0 → l ≤ d₂ ∧ 2 * d + d₁ + d₂ = 2 * p + 2 * l + d) :
+    (∑ p ∈ range (d₁ + 1), ∑ l ∈ range (d₂ + 1), Y p l * clebschGordan d₁ d₂ d p l d) *
+      clebschGordan d₁ d₂ d d₁ ((d + d₂ - d₁) / 2) d = Y d₁ ((d + d₂ - d₁) / 2) := by
+  have hY' : ∀ p l, Real.sqrt (((p + 1) * (d₁ - p) : ℕ) : ℝ) * Y p (l + 1) +
+      Real.sqrt (((l + 1) * (d₂ - l) : ℕ) : ℝ) * Y (p + 1) l = 0 := fun p l ↦ by
+    simpa only [Nat.add_sub_cancel, Nat.add_sub_add_right] using hY (p + 1) (l + 1)
+  by_cases h : IsTriad d₁ d₂ d
+  · have := isTriad_iff_mod_two.1 h
+    refine sum_mul_mul_eq_of_ladder hY' (clebschGordan_raising_top d₁ d₂ d) (fun p l _ hc ↦ ?_)
+      (by rw [sum_clebschGordan_mul_clebschGordan h le_rfl]; simp)
+    have := weight_eq_of_clebschGordan_ne_zero hc
+    omega
+  rw [clebschGordan_eq_zero_of_not_isTriad h, mul_zero, eq_comm]
+  rw [isTriad_iff_mod_two] at h
+  by_cases hm : d₁ + d < d₂ ∧ (d₁ + d₂ + d) % 2 = 0
+  · -- Raising kills `Y` at the bottom of the first spin, and the zero propagates to its top.
+    have h₀ := hY 0 ((d + d₂ + d₁) / 2 + 1)
+    simp only [zero_mul, Nat.cast_zero, Real.sqrt_zero, zero_add, Nat.add_sub_cancel,
+      Nat.add_sub_add_right] at h₀
+    have := eq_zero_of_ladder hY'
+      ((mul_eq_zero.1 h₀).resolve_left (sqrt_succ_mul_sub_pos (by omega)).ne') (by omega)
+      (by omega) d₁ le_rfl
+    rwa [show (d + d₂ + d₁) / 2 - d₁ = (d + d₂ - d₁) / 2 by omega] at this
+  -- Otherwise the top of the first spin is off the support of `Y`.
+  by_contra hne
+  have := hw _ _ hne
+  omega
 
 /-! ### Orthogonality in the product indices -/
 

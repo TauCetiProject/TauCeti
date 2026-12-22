@@ -196,12 +196,12 @@ theorem iteratedTotalDeriv_single (i : ι) (k : ℕ) :
     iteratedTotalDeriv (R := R) (α := α) (Finsupp.single i k) =
       (totalDeriv (R := R) (α := α) i : Module.End R (PolynomialJet R ι α)) ^ k := by
   classical
-  simp [iteratedTotalDeriv, Finsupp.single_eq_pi_single]
+  simp [iteratedTotalDeriv, Finsupp.coe_single]
 
 theorem iteratedTotalDeriv_add_single_one (I : ι →₀ ℕ) (i : ι) (p : PolynomialJet R ι α) :
     iteratedTotalDeriv (I + Finsupp.single i 1) p = totalDeriv i (iteratedTotalDeriv I p) := by
   classical
-  simp [iteratedTotalDeriv, Finsupp.single_eq_pi_single, multiIndexDeriv_add_single']
+  simp [iteratedTotalDeriv, Finsupp.coe_single, multiIndexDeriv_add_single']
 
 /-- Total derivatives commute with iterated total derivatives. -/
 theorem totalDeriv_iteratedTotalDeriv_comm (i : ι) (I : ι →₀ ℕ) (p : PolynomialJet R ι α) :

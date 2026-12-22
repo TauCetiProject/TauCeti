@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified
+import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 import TauCeti.CategoryTheory.Comma.Over
 
 /-!
@@ -24,6 +24,8 @@ develops further API for these functors.
 Base change of a morphism of `Y.Etale` is a pullback square of schemes, so its set-theoretic range
 is the preimage of the original range and jointly surjective étale families stay jointly
 surjective. When `f` is surjective, `f.smallEtaleBaseChange` is faithful.
+For `V : Y.Etale`, if the projection `V ×_Y X ⟶ V` is surjective, a sieve on `V` covers
+exactly when its pushforward along `f.smallEtaleBaseChange` covers.
 
 When `f : X ⟶ Y` is étale, `f.smallEtaleMap` is faithful and preserves compatible families for any
 Grothendieck topology on `Y.Etale`; if `f` is also a monomorphism (for instance an open immersion),
@@ -54,6 +56,8 @@ commutative-square comparisons, and `smallEtalePseudofunctor` are proved in
   `AlgebraicGeometry.Scheme.Hom.range_smallEtaleBaseChange_map_left`: base change of a `Y.Etale`
   morphism is a scheme pullback square, so its set-theoretic range is the preimage of the original
   range; in particular jointly surjective étale families remain jointly surjective.
+* `AlgebraicGeometry.Scheme.Hom.smallEtaleBaseChange_functorPushforward_mem_iff`:
+  base change preserves and reflects covering sieves on `V` when `V ×_Y X ⟶ V` is surjective.
 * `AlgebraicGeometry.Scheme.Hom.faithful_smallEtaleBaseChange`: `f.smallEtaleBaseChange` is
   faithful when `f` is surjective.
 * `AlgebraicGeometry.Scheme.Hom.faithful_smallEtaleMap` and
@@ -64,6 +68,8 @@ commutative-square comparisons, and `smallEtalePseudofunctor` are proved in
 
 * The Stacks Project, [Tag 021I](https://stacks.math.columbia.edu/tag/021I) and
   [Tag 021J](https://stacks.math.columbia.edu/tag/021J), the small étale site and functoriality.
+* The Stacks Project, [Tag 04DY](https://stacks.math.columbia.edu/tag/04DY), for the
+  universal homeomorphism case of the covering criterion.
 -/
 
 public section
@@ -178,6 +184,22 @@ theorem iUnion_range_smallEtaleBaseChange_map_left_eq_univ {V : Y.Etale} {ι : T
     ⋃ i, Set.range (f.smallEtaleBaseChange.map (g i)).left = Set.univ :=
   (f.iUnion_range_smallEtaleBaseChange_map_left g).trans
     ((congrArg (pullback.fst V.hom f ⁻¹' ·) hg).trans Set.preimage_univ)
+
+/-- If `pullback.fst V.hom f` is surjective, base change along `f` preserves and reflects
+covering sieves on `V`. This holds for every `V` when `f` is surjective, in particular when
+`f` is a universal homeomorphism. -/
+@[simp↓]
+theorem smallEtaleBaseChange_functorPushforward_mem_iff {V : Y.Etale}
+    [Surjective (pullback.fst V.hom f)] (R : Sieve V) :
+    R.functorPushforward f.smallEtaleBaseChange ∈
+      X.smallEtaleTopology (f.smallEtaleBaseChange.obj V) ↔ R ∈ Y.smallEtaleTopology V := by
+  obtain ⟨ι, Z, g, rfl⟩ := R.exists_eq_ofArrows
+  simp only [Sieve.functorPushforward_ofArrows, ofArrows_mem_smallEtaleTopology_iff,
+    iUnion_range_smallEtaleBaseChange_map_left]
+  -- The domain of the surjective projection is (f.smallEtaleBaseChange.obj V).left,
+  -- definitionally the pullback of V.hom along f.
+  simpa only [Set.preimage_univ] using!
+    Set.preimage_eq_preimage (t := Set.univ) (pullback.fst V.hom f).surjective
 
 /-- Base change along a surjective morphism `f : X ⟶ Y` is faithful on schemes étale over `Y`. -/
 instance faithful_smallEtaleBaseChange [Surjective f] : f.smallEtaleBaseChange.Faithful where

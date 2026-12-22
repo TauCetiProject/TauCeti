@@ -176,7 +176,7 @@ theorem exists_hom_gen_mul {N : Type v} [CommMonoid N] [TopologicalSpace N] [Con
     ∃ ψ : zHat.{u} →ₜ* N, ψ gen = a * b := by
   obtain ⟨ψa, rfl⟩ := ha
   obtain ⟨ψb, rfl⟩ := hb
-  exact ⟨ψa * ψb, ContinuousMonoidHom.mul_apply ψa ψb gen⟩
+  exact ⟨ψa * ψb, mul_apply ψa ψb gen⟩
 
 /-- If `n ↦ a ^ n` extends to a continuous homomorphism `ℤ̂ → M`, then for a continuous
 homomorphism `f : M → N`, `n ↦ f a ^ n` extends to `ℤ̂ → N`, as the composite with `f`. -/
@@ -263,7 +263,7 @@ theorem lift_one : (lift (1 : P) : zHat.{u} →ₜ* P) = 1 :=
 /-- The lift of `1` is constant equal to `1`. -/
 @[simp]
 theorem lift_one_apply (x : zHat.{u}) : (lift (1 : P) : zHat.{u} →ₜ* P) x = 1 := by
-  rw [lift_one, ContinuousMonoidHom.coe_one, Pi.one_apply]
+  rw [lift_one, FunLike.coe_one, Pi.one_apply]
 
 section Naturality
 
@@ -288,7 +288,7 @@ theorem continuous_lift : Continuous fun q : P × zHat.{u} ↦ (lift q.1 : zHat.
   refine continuous_iff_forall_continuous_mk.mpr fun U ↦ ?_
   -- Modulo an open normal subgroup `U` the lift of `a` only depends on the class of `a`, by
   -- naturality along the quotient map, and the finite quotient `P ⧸ U` is discrete.
-  let π : P →ₜ* P ⧸ U.toSubgroup := ⟨QuotientGroup.mk' U.toSubgroup, QuotientGroup.continuous_mk⟩
+  let π : P →ₜ* P ⧸ U.toSubgroup := QuotientTopGroup.mk U.toSubgroup
   have h : (fun q : P × zHat.{u} ↦ ((lift q.1 : zHat.{u} →ₜ* P) q.2 : P ⧸ U.toSubgroup)) =
       (fun r : (P ⧸ U.toSubgroup) × zHat.{u} ↦ (lift r.1 : zHat.{u} →ₜ* P ⧸ U.toSubgroup) r.2) ∘
         Prod.map π id :=

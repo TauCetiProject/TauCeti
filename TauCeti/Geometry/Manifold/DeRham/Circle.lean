@@ -142,7 +142,7 @@ theorem circleAngularForm_apply (z : Circle) (v : Fin 1 → TangentSpace (𝓡 1
     circleAngularForm z v =
       (z : ℂ).re * (mvfderiv (𝓡 1) (fun w : Circle ↦ (w : ℂ)) z (v 0)).im -
         (z : ℂ).im * (mvfderiv (𝓡 1) (fun w : Circle ↦ (w : ℂ)) z (v 0)).re := by
-  rw [circleAngularForm_def, mpullback_apply, mvfderiv_apply_eq_mfderiv_apply]
+  rw [circleAngularForm_def, mpullback_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   -- `planeAngularForm` evaluates on `TangentSpace 𝓘(ℝ, ℂ) (z : ℂ) = ℂ`, and
   -- `NormedSpace.fromTangentSpace` is the identity on `ℂ`.
   exact planeAngularForm_apply (z : ℂ) _

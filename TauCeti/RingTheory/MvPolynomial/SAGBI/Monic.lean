@@ -115,9 +115,10 @@ theorem aeval_monomial_degree_comp_rescale :
 /-- The relations among the leading terms of `b` are the preimages under the rescaling
 `Y i ↦ m.leadingCoeff (b i) * Y i` of the toric ideal of the leading exponents. -/
 theorem ker_aeval_leadingTerm :
-    RingHom.ker (aeval fun i ↦ m.leadingTerm (b i)) =
+    RingHom.ker (aeval (R := R) fun i ↦ m.leadingTerm (b i) :
+      MvPolynomial ι R →+* MvPolynomial σ R) =
       (TauCeti.toricIdeal R fun i ↦ m.degree (b i)).comap
-        (rescale fun i ↦ m.leadingCoeff (b i)) := by
+        (rescale fun i ↦ m.leadingCoeff (b i) : MvPolynomial ι R →+* MvPolynomial ι R) := by
   rw [← aeval_monomial_degree_comp_rescale, ← AlgHom.comap_ker,
     TauCeti.toricIdeal_eq_ker_aeval_monomial]
 
@@ -157,9 +158,10 @@ include hb
 of the toric ideal of the leading exponents under the rescaling
 `Y i ↦ (m.leadingCoeff (b i))⁻¹ * Y i`. -/
 theorem ker_aeval_leadingTerm_eq_map :
-    RingHom.ker (aeval fun i ↦ m.leadingTerm (b i)) =
+    RingHom.ker (aeval (R := k) fun i ↦ m.leadingTerm (b i) :
+      MvPolynomial ι k →+* MvPolynomial σ k) =
       (TauCeti.toricIdeal k fun i ↦ m.degree (b i)).map
-        (rescale fun i ↦ (m.leadingCoeff (b i))⁻¹) := by
+        (rescale fun i ↦ (m.leadingCoeff (b i))⁻¹ : MvPolynomial ι k →+* MvPolynomial ι k) := by
   rw [ker_aeval_leadingTerm, comap_rescale fun i ↦
     mul_inv_cancel₀ (m.leadingCoeff_ne_zero_iff.2 (hb i))]
 
@@ -167,9 +169,10 @@ theorem ker_aeval_leadingTerm_eq_map :
 relations among their normalizations under the rescaling
 `Y i ↦ (m.leadingCoeff (b i))⁻¹ * Y i`. -/
 theorem ker_aeval_eq_map :
-    RingHom.ker (aeval b) =
-      (RingHom.ker (aeval fun i ↦ m.monicNormalize (b i))).map
-        (rescale fun i ↦ (m.leadingCoeff (b i))⁻¹) := by
+    RingHom.ker (aeval (R := k) b : MvPolynomial ι k →+* MvPolynomial σ k) =
+      (RingHom.ker (aeval (R := k) fun i ↦ m.monicNormalize (b i) :
+        MvPolynomial ι k →+* MvPolynomial σ k)).map
+        (rescale fun i ↦ (m.leadingCoeff (b i))⁻¹ : MvPolynomial ι k →+* MvPolynomial ι k) := by
   rw [← aeval_monicNormalize_comp_rescale m b, ← AlgHom.comap_ker, comap_rescale fun i ↦
     mul_inv_cancel₀ (m.leadingCoeff_ne_zero_iff.2 (hb i))]
 
@@ -177,10 +180,11 @@ theorem ker_aeval_eq_map :
 polynomials `b`, then their rescalings by `Y i ↦ (m.leadingCoeff (b i))⁻¹ * Y i` generate the
 relations among the `b i`. -/
 theorem ker_aeval_eq_span_image {F : Set (MvPolynomial ι k)}
-    (hF : RingHom.ker (aeval fun i ↦ m.monicNormalize (b i)) = Ideal.span F) :
-    RingHom.ker (aeval b) =
+    (hF : RingHom.ker (aeval (R := k) fun i ↦ m.monicNormalize (b i) :
+      MvPolynomial ι k →+* MvPolynomial σ k) = Ideal.span F) :
+    RingHom.ker (aeval (R := k) b : MvPolynomial ι k →+* MvPolynomial σ k) =
       Ideal.span ((rescale fun i ↦ (m.leadingCoeff (b i))⁻¹) '' F) := by
-  rw [ker_aeval_eq_map m hb, hF, Ideal.map_span]
+  rw [ker_aeval_eq_map m hb, hF, Ideal.map_span, RingHom.coe_coe]
 
 end Field
 

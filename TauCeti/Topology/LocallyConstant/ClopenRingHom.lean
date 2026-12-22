@@ -41,6 +41,8 @@ idempotents, for instance the rank section of projective `K₀`.
 
 * `LocallyConstant.sum_zsmul_charFn_fiberClopens`: a locally constant integer function is the sum
   of its values times the characteristic functions of its fibres.
+* `LocallyConstant.closure_range_charFn`: on a compact space, the characteristic functions of
+  clopen sets generate `LocallyConstant X ℤ` as an additive group.
 * `LocallyConstant.addMonoidHom_ext_charFn`, `LocallyConstant.ringHom_ext_charFn`: on a compact
   space, homomorphisms out of `LocallyConstant X ℤ` agreeing on characteristic functions of clopen
   sets are equal.
@@ -67,16 +69,21 @@ theorem sum_zsmul_charFn_fiberClopens (f : LocallyConstant X ℤ) {s : Finset �
       (f.finset_sup_fiberClopens_of_forall_mem fun x ↦ hs ⟨x, rfl⟩)
       fun _ _ _ hx ↦ mem_fiberClopens.1 hx).symm
 
+/-- On a compact space, the characteristic functions of clopen sets generate the locally constant
+integer functions as an additive group. -/
+theorem closure_range_charFn [CompactSpace X] :
+    AddSubgroup.closure (Set.range fun U : Clopens X ↦ charFn ℤ U.isClopen) = ⊤ :=
+  eq_top_iff.2 fun f _ ↦ by
+    rw [← f.sum_zsmul_charFn_fiberClopens (s := f.range_finite.toFinset) (by simp)]
+    refine sum_mem fun n _ ↦ zsmul_mem (AddSubgroup.subset_closure ?_) n
+    exact ⟨_, rfl⟩
+
 /-- On a compact space, additive homomorphisms out of the locally constant integer functions are
 determined by their values on the characteristic functions of clopen sets. -/
 theorem addMonoidHom_ext_charFn [CompactSpace X] {A : Type*} [AddCommGroup A]
     {φ ψ : LocallyConstant X ℤ →+ A}
-    (h : ∀ U : Clopens X, φ (charFn ℤ U.isClopen) = ψ (charFn ℤ U.isClopen)) : φ = ψ := by
-  ext f
-  rw [← f.sum_zsmul_charFn_fiberClopens (s := f.range_finite.toFinset) (by simp), map_sum,
-    map_sum]
-  refine Finset.sum_congr rfl fun n _ ↦ ?_
-  rw [map_zsmul, map_zsmul, h]
+    (h : ∀ U : Clopens X, φ (charFn ℤ U.isClopen) = ψ (charFn ℤ U.isClopen)) : φ = ψ :=
+  AddMonoidHom.eq_of_eqOn_dense closure_range_charFn (Set.forall_mem_range.2 h)
 
 /-- On a compact space, ring homomorphisms out of the locally constant integer functions are
 determined by their values on the characteristic functions of clopen sets. -/

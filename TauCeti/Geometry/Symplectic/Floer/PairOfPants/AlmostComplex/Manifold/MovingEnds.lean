@@ -330,8 +330,7 @@ private theorem almostComplexStructureAt_plumbedAlmostComplex_update_base
     (h₀.plumbedAlmostComplex h₀ (update Ja inf fun _ => J₀) (update Jb q fun _ => J₀) hJa hJb q L
         w hw).almostComplexStructureAt x =
       Floer.puncturedSphereAlmostComplex (M := Unit) (h₀.compatibleAt x)
-        ![q.endCenter, q.plumbingMap L 1, r.endCenter]
-        ![q.plumbingFactor L, -q.plumbingFactor L, 2 * r.endScale]
+        (plumbedCenters q r L) (plumbedScales q r L)
         ![fun t _ => (Ja zero t).almostComplexStructureAt x,
           fun t _ => (Ja one t).almostComplexStructureAt x,
           fun t _ => (Jb r t).almostComplexStructureAt x]
@@ -344,7 +343,8 @@ private theorem almostComplexStructureAt_plumbedAlmostComplex_update_base
         fun p t (_ : Unit) => h₀.isNondegenerate.tames_iff.mp (hJa p t) x)
       (by simpa [← SmoothAlmostComplexStructure.almostComplexStructureAt_update] using
         fun p t (_ : Unit) => h₀.isNondegenerate.tames_iff.mp (hJb p t) x)) w) ()
-  rw [almostComplexStructureAt_plumbedAlmostComplex]
+  rw [almostComplexStructureAt_plumbedAlmostComplex, plumbedCenters_def,
+    plumbedScales_def]
   convert key using 2
   · exact SmoothAlmostComplexStructure.almostComplexStructureAt_update Ja inf _ x
   · exact SmoothAlmostComplexStructure.almostComplexStructureAt_update Jb q _ x
@@ -354,11 +354,12 @@ output end of a pair of pants with end structures `Ja` into the input end `q ≠
 structures `Jb`, along a neck of length `L ≥ 0`, over the same base structure `J₀`, with the
 structures of the two glued ends replaced by `J₀`. On the four-punctured sphere the plumbed
 structure (`TauCeti.SmoothTwoForm.Compatible.plumbedAlmostComplex`) is the structure on the sphere
-with the three input ends of centers `c_q`, `ψ(1)` and `c_r`, scales `f`, `-f` and `2 b_r`, and
-structures `Ja 0`, `Ja 1` and `Jb r`, and with output structure `Jb ∞`. Here `r` is the other
-input, `ψ` the plumbing map, `f` the plumbing factor and `b_r` the scale of the end `r`. This is the
-counterpart for almost complex structures of
-`TauCeti.Floer.plumbedPerturbation_update_zero_eq_puncturedSpherePerturbation`. -/
+with the three input ends of centers `c_q`, `ψ(1)` and `c_r`
+(`TauCeti.ThricePuncturedSphere.Puncture.plumbedCenters`), scales `f`, `-f` and `2 b_r`
+(`TauCeti.ThricePuncturedSphere.Puncture.plumbedScales`), and structures `Ja 0`, `Ja 1` and `Jb r`,
+and with output structure `Jb ∞`. Here `r` is the other input, `ψ` the plumbing map, `f` the
+plumbing factor and `b_r` the scale of the end `r`. This is the counterpart for almost complex
+structures of `TauCeti.Floer.plumbedPerturbation_update_zero_eq_puncturedSpherePerturbation`. -/
 theorem plumbedAlmostComplex_update_base_eq_puncturedSphereAlmostComplex
     {Ja Jb : Puncture → ℝ → SmoothAlmostComplexStructure I M} {q r : Puncture} (hq : q ≠ inf)
     (hrq : r ≠ q) (hr : r ≠ inf) {L : ℝ} (hL : 0 ≤ L)
@@ -373,10 +374,9 @@ theorem plumbedAlmostComplex_update_base_eq_puncturedSphereAlmostComplex
           exacts [by simpa using hJa zero t, by simpa using hJa one t,
             by simpa [update_of_ne hrq] using hJb r t])
         (Jb inf) (fun t => by simpa [update_of_ne hq.symm] using hJb inf t)
-        ![q.endCenter, q.plumbingMap L 1, r.endCenter]
-        ![q.plumbingFactor L, -q.plumbingFactor L, 2 * r.endScale]
-        (Floer.pairwise_mul_exp_add_le_norm_plumbingMap_sub hq hrq hr hL)
-        (Floer.norm_plumbingMap_add_mul_exp_le hq hrq hr hL) w :=
+        (plumbedCenters q r L) (plumbedScales q r L)
+        (Floer.pairwise_mul_exp_add_le_norm_plumbedCenters_sub hq hrq hr hL)
+        (Floer.norm_plumbedCenters_add_mul_exp_le hq hrq hr hL) w :=
   SmoothAlmostComplexStructure.ext_almostComplexStructureAt fun x => by
     rw [almostComplexStructureAt_plumbedAlmostComplex_update_base h₀ hq hrq hr hL hJa hJb hw,
       almostComplexStructureAt_puncturedSphereAlmostComplex]
@@ -477,8 +477,8 @@ theorem puncturedSphereAlmostComplex_associativity_of_nonpos {τ L : ℝ} (hτ :
   SmoothAlmostComplexStructure.ext_almostComplexStructureAt fun x => by
     rw [almostComplexStructureAt_plumbedAlmostComplex_update_base h₀ (r := one) (by simp) (by simp)
       (by simp) hL hJa hJb hw, almostComplexStructureAt_puncturedSphereAlmostComplex,
-      Floer.associativityCenter_eq_plumbingMap_of_nonpos hτ,
-      Floer.associativityScale_eq_plumbingFactor_of_nonpos hτ]
+      Floer.associativityCenter_eq_plumbedCenters_of_nonpos hτ,
+      Floer.associativityScale_eq_plumbedScales_of_nonpos hτ]
     -- The configurations agree; it remains to match the end structures entry by entry.
     congr 1
     funext i

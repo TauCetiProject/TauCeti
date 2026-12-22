@@ -148,13 +148,14 @@ theorem isFiltered_iff_Q_mem_weightFiltration : P.IsFiltered ↔
   have hright : Finsupp.single (1 : Fin 2) (edgeDegree A j i) ≠ m := by
     simp [m, Finsupp.ext_iff, Fin.forall_fin_two, q.isLt.ne']
   have heq (p' : Fin (edgeDegree A i j)) (q' : Fin (edgeDegree A j i)) :
-      Finsupp.single (0 : Fin 2) (p' : ℕ) + Finsupp.single 1 (q' : ℕ) = m ↔
+      m = Finsupp.single (0 : Fin 2) (p' : ℕ) + Finsupp.single 1 (q' : ℕ) ↔
         p' = p ∧ q' = q := by
+    rw [eq_comm]
     simp [m, Finsupp.ext_iff, Fin.forall_fin_two, Fin.val_inj]
   have hc := notMem_support_iff.mp hm
   rw [P.Q_of_cartan_ne_zero h hz] at hc
   simpa [C_mul_X_pow_eq_monomial, ← monomial_add_single, coeff_monomial,
-    hleft, hright, heq, ite_and] using hc
+    hleft.symm, hright.symm, heq, ite_and] using hc
 
 /-- The braid defect has weight at most the leading quadratic weight minus the weight of
 one first-colour variable. Equal or disconnected colours have zero defect. -/
@@ -168,11 +169,9 @@ theorem IsFiltered.braidPolynomial_mem_weightFiltration {P : Parameters A k}
     simp
   by_cases hz : A.cartan i j = 0
   · simp [P.braidPolynomial_of_cartan_eq_zero h hz]
-  have hm : 0 < edgeDegree A i j :=
-    Nat.pos_of_ne_zero (fun he ↦ hz ((edgeDegree_eq_zero_iff A h).mp he))
-  have he : 2 * A.symmetrizer i * (edgeDegree A i j - 1) + 2 * A.symmetrizer i =
-      2 * A.symmetrizer i * edgeDegree A i j := by
-    nlinarith [Nat.sub_add_cancel hm]
+  have hm : 0 < edgeDegree A i j := edgeDegree_pos A h hz
+  have he := (two_mul_symmetrizer_mul_edgeDegree A hm).symm
+  simp only [← mul_assoc] at he
   rw [braidPolynomial_def]
   apply firstDividedDifference_mem_weightFiltration
   simpa only [he] using hP.Q_mem_weightFiltration i j

@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.IrwinHall.Cdf
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
@@ -228,7 +228,7 @@ theorem hasPDF_of_hasLaw_irwinHallMeasure {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {X : Ω → ℝ} {n : ℕ} (hn : 0 < n)
     (hX : HasLaw X (irwinHallMeasure n) P) : HasPDF X P := by
   rw [irwinHallMeasure_eq_withDensity hn] at hX
-  exact hasPDF_of_hasLaw_withDensity (measurable_irwinHallPDF n).aemeasurable hX
+  exact hX.hasPDF (measurable_irwinHallPDF n).aemeasurable
 
 /-- The Radon–Nikodym derivative is the named density, including zero at the atomic order. -/
 theorem rnDeriv_irwinHallMeasure (n : ℕ) :

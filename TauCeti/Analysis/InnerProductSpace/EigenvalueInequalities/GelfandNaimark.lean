@@ -7,16 +7,18 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.SingularValues
 import TauCeti.Analysis.InnerProductSpace.EigenvalueInequalities.Wielandt
+import TauCeti.Analysis.InnerProductSpace.SingularValues
 import TauCeti.Analysis.InnerProductSpace.SingularValues.Compression
 
 /-!
-# The Gelfand–Naimark inequality for singular values of products
+# The Gelfand–Naimark inequalities for singular values of products
 
 For linear maps `B : E →ₗ[𝕜] F` and `A : F →ₗ[𝕜] G` between finite-dimensional inner product
 spaces and indices `i 0 < ⋯ < i (k-1)`, the singular values satisfy
 `∏ⱼ s_{i j}(A B) ≤ ∏ⱼ s_{i j}(B) · ∏_{j < k} sⱼ(A)`.
 For `i j = j` this is Horn's product inequality `LinearMap.prod_singularValues_comp_le`, which the
-proof uses. Indices at or beyond `dim E` give `0` on the left.
+proof uses. Indices at or beyond `dim E` give `0` on the left. Applied to the adjoints, it gives
+the companion bound `∏ⱼ s_{i j}(A B) ≤ ∏ⱼ s_{i j}(A) · ∏_{j < k} sⱼ(B)`.
 
 The squares `s_l(T) ^ 2` are the eigenvalues of `T† T`. Wielandt's principle for compressions
 (`LinearMap.IsSymmetric.wielandt_minimax_compression`), with `Φ` the product, applied to
@@ -30,6 +32,8 @@ an orthonormal family `x` in `M` with the determinant of the compression of `Q` 
 ## Main results
 
 * `LinearMap.prod_singularValues_comp_le_of_strictMono`: the Gelfand–Naimark inequality.
+* `LinearMap.prod_singularValues_comp_le_of_strictMono_left`: the same inequality with the indices
+  on the left factor `A`.
 
 ## References
 
@@ -106,5 +110,15 @@ theorem prod_singularValues_comp_le_of_strictMono (A : F →ₗ[𝕜] G) (B : E 
       _ = _ := by ring
   exact (pow_le_pow_iff_left₀ (prod_nonneg fun j _ ↦ T.singularValues_nonneg _) hR
     two_ne_zero).1 hsq
+
+/-- **The Gelfand–Naimark inequality, with the indices on the left factor.** For
+`B : E →ₗ[𝕜] F`, `A : F →ₗ[𝕜] G` and indices `i 0 < ⋯ < i (k-1)`,
+`∏ⱼ s_{i j}(A B) ≤ ∏ⱼ s_{i j}(A) · ∏_{j < k} sⱼ(B)`. -/
+theorem prod_singularValues_comp_le_of_strictMono_left (A : F →ₗ[𝕜] G) (B : E →ₗ[𝕜] F) {k : ℕ}
+    {i : Fin k → ℕ} (hi : StrictMono i) :
+    ∏ j, (A ∘ₗ B).singularValues (i j) ≤
+      (∏ j, A.singularValues (i j)) * ∏ j ∈ Finset.range k, B.singularValues j := by
+  simpa only [← adjoint_comp, singularValues_adjoint] using
+    prod_singularValues_comp_le_of_strictMono (adjoint B) (adjoint A) hi
 
 end LinearMap

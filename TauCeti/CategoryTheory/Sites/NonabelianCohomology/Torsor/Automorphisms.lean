@@ -45,6 +45,12 @@ lemma translationHom_hom_app (s : (G.obj ⋙ forget GrpCat).sections) (U : Cᵒ�
     (p : P.sheaf.obj.obj U) : (P.translationHom s).hom.hom.app U p =
       GrpCat.sectionsπMonoidHom G.obj U s • p := (rfl)
 
+/-- Translation by the unit section is the identity. -/
+@[simp]
+lemma translationHom_one : P.translationHom 1 = 𝟙 P := by
+  ext U p
+  simp
+
 /-- Equivariant morphisms commute with translation by a global section. -/
 @[reassoc]
 lemma translationHom_naturality {Q : Torsor G} (f : P ⟶ Q) (s : (G.obj ⋙ forget GrpCat).sections) :
@@ -55,7 +61,7 @@ lemma translationHom_naturality {Q : Torsor G} (f : P ⟶ Q) (s : (G.obj ⋙ for
 /-- Translation gives a homomorphism into the automorphism group of an abelian torsor. -/
 def translation : (G.obj ⋙ forget GrpCat).sections →* Aut P where
   toFun s := .of (asIso (P.translationHom s))
-  map_one' := by ext U p; simp [translationHom]
+  map_one' := by ext1; exact Iso.ext P.translationHom_one
   map_mul' s t := by ext U p; simp [translationHom, mul_smul]
 
 /-- The arrow underlying the automorphism `P.translation s` is positive translation by `s`. -/
@@ -67,6 +73,16 @@ lemma translation_hom_app (s : (G.obj ⋙ forget GrpCat).sections) (U : Cᵒᵖ)
     (p : P.sheaf.obj.obj U) : (P.translation s).asIso.hom.hom.hom.app U p =
       GrpCat.sectionsπMonoidHom G.obj U s • p := by
   rw [translation_asIso_hom, translationHom_hom_app]
+
+/-- Conjugation by an isomorphism of torsors `e : P ≅ Q` sends the translation of `P` by a
+compatible global section to the translation of `Q` by the same section. -/
+@[simp]
+lemma autMulEquivOfIso_translation {Q : Torsor G} (e : P ≅ Q)
+    (s : (G.obj ⋙ forget GrpCat).sections) :
+    Aut.autMulEquivOfIso e (P.translation s) = Q.translation s := by
+  ext1
+  refine Iso.ext ?_
+  simp [translationHom_naturality]
 
 omit [∀ U, IsMulCommutative (G.obj.obj U)] in
 /-- The displacement of a local section `p` under `f`: the difference of `f p` and `p`. -/
