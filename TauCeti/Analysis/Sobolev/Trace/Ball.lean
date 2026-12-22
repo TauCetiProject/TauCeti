@@ -16,21 +16,24 @@ import TauCeti.Analysis.Sobolev.Trace.Cube
 /-!
 # A pointwise `L²` Sobolev inequality on a ball
 
-Let `V` be a real normed space with a finite basis `b` of vectors of norm at most `1`, and give `V`
-the measure `ν` that is Lebesgue measure in the coordinates of `b`. This file bounds the squared
+Let `V` be a real normed space with a finite basis `b`, and give `V` the measure `ν` that is
+Lebesgue measure in the coordinates of `b`. This file bounds the squared
 `L²` norm in a parameter `ω` of a function at the center of a ball of `V` by the integrals over the
 ball and over `ω` of the squared norms of the function and of its iterated derivatives in the
 directions of `b`, taken in any order, for all words of length at most the dimension `|D|`.
 
 The derivatives are given by a family of functions indexed by words in a finite alphabet: a
 derivative of the function for the word `i` is bounded by the functions for the words `l :: i`. The
-proof reads the ball in the coordinates of `b`, where it contains a cube with a corner at the
-center, and applies the inequality on the cube
-(`TauCeti.lintegral_eNorm_sq_le_ofReal_pow_mul_of_mem_Icc`).
+ball is assumed to contain a cube in the coordinates of `b` with a corner at the center; the proof
+reads the ball in these coordinates and applies the inequality on the cube
+(`TauCeti.lintegral_eNorm_sq_le_ofReal_pow_mul_of_mem_Icc`). The cube of side `ε` lies in the ball
+of radius `ρ` when the vectors of `b` have norm at most `1` and `ε |D| < ρ`.
 
 ## Main results
 
 * `TauCeti.lintegral_eNorm_sq_le_ofReal_pow_mul_of_ball`: the inequality at the center of a ball.
+* `TauCeti.norm_basis_equivFun_symm_lt`: the cube of side `ε` lies in the ball of radius `ρ` for a
+  basis of vectors of norm at most `1` when `ε |D| < ρ`.
 
 ## References
 
@@ -50,26 +53,27 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- The points `x₀ + ∑ d, z d • b d` with `0 ≤ z d ≤ ε` lie in the ball of radius `ρ` at `x₀`, if
-the vectors `b d` have norm at most `1` and `ε` times their number is less than `ρ`. -/
-private theorem add_equivFun_symm_mem_ball {D V : Type*} [Fintype D] [NormedAddCommGroup V]
+/-- The points `∑ d, z d • b d` with `0 ≤ z d ≤ ε` have norm less than `ρ`, if the vectors `b d`
+have norm at most `1` and `ε` times their number is less than `ρ`. -/
+theorem norm_basis_equivFun_symm_lt {D V : Type*} [Fintype D] [SeminormedAddCommGroup V]
     [NormedSpace ℝ V] (b : Module.Basis D ℝ V) (hb_norm : ∀ d, ‖b d‖ ≤ 1) {ρ ε : ℝ}
-    (hρ : ε * Fintype.card D < ρ) (x₀ : V) {z : D → ℝ} (hz : z ∈ Icc 0 fun _ ↦ ε) :
-    x₀ + b.equivFun.symm z ∈ ball x₀ ρ := by
-  rw [mem_ball_iff_norm, add_sub_cancel_left, Module.Basis.equivFun_symm_apply]
+    (hρ : ε * Fintype.card D < ρ) {z : D → ℝ} (hz : z ∈ Icc 0 fun _ ↦ ε) :
+    ‖b.equivFun.symm z‖ < ρ := by
+  rw [Module.Basis.equivFun_symm_apply]
   refine (norm_sum_le _ _).trans_lt (lt_of_le_of_lt (Finset.sum_le_sum (g := fun _ ↦ ε)
     fun d _ ↦ ?_) (by simpa [mul_comm] using hρ))
   have h0 : 0 ≤ z d := hz.1 d
   rw [norm_smul, Real.norm_of_nonneg h0]
   exact (mul_le_of_le_one_right h0 (hb_norm d)).trans (hz.2 d)
 
-/-- **Pointwise `L²` Sobolev inequality on a ball.** Let `b` be a basis of `V`, indexed by `D`, with
-vectors of norm at most `1`, and let `ν` be Lebesgue measure in the coordinates of `b`. Let `f i`,
+/-- **Pointwise `L²` Sobolev inequality on a ball.** Let `b` be a basis of `V`, indexed by `D`,
+and let `ν` be Lebesgue measure in the coordinates of `b`. Let `f i`,
 for the words `i` in a finite alphabet `L`, be measurable functions of `x ∈ V` and `ω ∈ Ω`. Suppose
 that for almost every `ω`, at every `x` in the ball of radius `ρ` at `x₀` and in every direction
 `b d`, the function `f i` has a derivative of norm at most `Λ ∑ l, ‖f (l :: i) x ω‖`, for the words
 `i` shorter than `|D|`. If the integrals of `‖f i‖²` over the ball and `Ω` are at most `K` for the
-words of length at most `|D|`, then for `0 < ε` with `ε |D| < ρ`,
+words of length at most `|D|`, then for `0 < ε` such that the points `∑ d, z d • b d` with
+`0 ≤ z d ≤ ε` have norm less than `ρ` (see `TauCeti.norm_basis_equivFun_symm_lt`),
 `∫ ‖f [] x₀ ω‖² dω ≤ (2 / ε * (1 + (ε |L| Λ) ^ 2)) ^ |D| * K`. -/
 theorem lintegral_eNorm_sq_le_ofReal_pow_mul_of_ball {Ω E L D V : Type*} [MeasurableSpace Ω]
     {σ : Measure Ω} [SFinite σ] [SeminormedAddCommGroup E] [NormedSpace ℝ E]
@@ -77,9 +81,10 @@ theorem lintegral_eNorm_sq_le_ofReal_pow_mul_of_ball {Ω E L D V : Type*} [Measu
     [NormedAddCommGroup V] [NormedSpace ℝ V] [MeasurableSpace V] [OpensMeasurableSpace V]
     {ν : Measure V}
     (b : Module.Basis D ℝ V) (hb : MeasurePreserving b.equivFun.symm volume ν)
-    (hb_norm : ∀ d, ‖b d‖ ≤ 1) (f : List L → V → Ω → E)
+    (f : List L → V → Ω → E)
     (hmeas : ∀ i : List L, i.length ≤ Fintype.card D → Measurable ↿(f i))
-    {x₀ : V} {ρ ε Λ : ℝ} {K : ℝ≥0∞} (hε : 0 < ε) (hρ : ε * Fintype.card D < ρ)
+    {x₀ : V} {ρ ε Λ : ℝ} {K : ℝ≥0∞} (hε : 0 < ε)
+    (hcube : ∀ z ∈ Icc (0 : D → ℝ) fun _ ↦ ε, ‖b.equivFun.symm z‖ < ρ)
     (hderiv : ∀ᵐ ω ∂σ, ∀ i : List L, i.length < Fintype.card D → ∀ x ∈ ball x₀ ρ, ∀ d,
       ∃ f' : E, HasDerivAt (fun r : ℝ ↦ f i (x + r • b d) ω) f' 0 ∧
         ‖f'‖ ≤ ∑ l : L, Λ * ‖f (l :: i) x ω‖)
@@ -93,9 +98,9 @@ theorem lintegral_eNorm_sq_le_ofReal_pow_mul_of_ball {Ω E L D V : Type*} [Measu
     convert hb.comp (measurePreserving_add_left volume (b.equivFun x₀)) using 1
     ext z
     simp only [T, Function.comp_apply, map_add, LinearEquiv.symm_apply_apply]
-  have hcube {z : D → ℝ} (hz : z ∈ Icc (0 : D → ℝ) fun j ↦ (0 : D → ℝ) j + ε) :
-      T z ∈ ball x₀ ρ :=
-    add_equivFun_symm_mem_ball b hb_norm hρ x₀ (by simpa using hz)
+  have hmem {z : D → ℝ} (hz : z ∈ Icc (0 : D → ℝ) fun j ↦ (0 : D → ℝ) j + ε) :
+      T z ∈ ball x₀ ρ := by
+    simpa [T, mem_ball_iff_norm] using hcube z (by simpa using hz)
   have hline (z : D → ℝ) (d : D) (t r : ℝ) :
       T (update z d r) = T (update z d t) + (r - t) • b d := by
     have h : update z d r = update z d t + (r - t) • Pi.single d 1 := by
@@ -117,7 +122,7 @@ theorem lintegral_eNorm_sq_le_ofReal_pow_mul_of_ball {Ω E L D V : Type*} [Measu
     simpa only [Function.comp_def, ← hline z d t] using h
   have hupdate {z : D → ℝ} (hz : z ∈ Icc (0 : D → ℝ) fun j ↦ (0 : D → ℝ) j + ε) (d : D) {t : ℝ}
       (ht : t ∈ Icc ((0 : D → ℝ) d) ((0 : D → ℝ) d + ε)) : T (update z d t) ∈ ball x₀ ρ :=
-    hcube ⟨le_update_iff.2 ⟨ht.1, fun j _ ↦ hz.1 j⟩, update_le_iff.2 ⟨ht.2, fun j _ ↦ hz.2 j⟩⟩
+    hmem ⟨le_update_iff.2 ⟨ht.1, fun j _ ↦ hz.1 j⟩, update_le_iff.2 ⟨ht.2, fun j _ ↦ hz.2 j⟩⟩
   have h := lintegral_eNorm_sq_le_ofReal_pow_mul_of_mem_Icc (σ := σ) (fun i z ω ↦ f i (T z) ω)
     (fun i hi ↦ (hmeas i hi).comp ((hT.measurable.comp measurable_fst).prodMk measurable_snd))
     (x₀ := 0) (x := 0) (Λ := Λ) (K := K) hε ⟨le_rfl, fun _ ↦ by simp [hε.le]⟩ ?_ fun i hi ↦ ?_
@@ -130,7 +135,7 @@ theorem lintegral_eNorm_sq_le_ofReal_pow_mul_of_ball {Ω E L D V : Type*} [Measu
       ((hmeas i hi).eNorm.pow_const 2).lintegral_prod_right'
     calc
       _ ≤ ∫⁻ z in T ⁻¹' ball x₀ ρ, ∫⁻ ω, ‖f i (T z) ω‖ₑ ^ 2 ∂σ :=
-        lintegral_mono_set fun z hz ↦ hcube hz
+        lintegral_mono_set fun z hz ↦ hmem hz
       _ = ∫⁻ x in ball x₀ ρ, ∫⁻ ω, ‖f i x ω‖ₑ ^ 2 ∂σ ∂ν :=
         hT.setLIntegral_comp_preimage measurableSet_ball hg
       _ ≤ K := hball i hi
