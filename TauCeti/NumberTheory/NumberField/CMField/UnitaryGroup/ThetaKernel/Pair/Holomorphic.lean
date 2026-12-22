@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Holomorphic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Laws
-public import TauCeti.RepresentationTheory.DiscreteSeries.DualPairHolomorphic
 
 /-!
 # Vectors with holomorphic coefficients and their theta kernels
@@ -29,8 +29,6 @@ Fock vector is holomorphic in the archimedean variable of the first group, at ev
 
 ## Main results
 
-* `TauCeti.realPairWeil_mk_one_eq`: the action of the first group does not depend on the weight of
-  the second.
 * `TauCeti.realPairWeil_one_mem_holomorphicVectors`: the subspace is stable under the second group.
 * `TauCeti.apply_mem_holomorphicVectors_of_span_eq_top`: a linear map that intertwines an action
   of the second group takes values in it if the image of one cyclic vector lies in it.
@@ -72,12 +70,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Infin
   (Φ : CMType E) (s : n → ℤˣ) (s' : n' → ℤˣ) (γ' : InfinitePlace E → ℤ) (o : n → ℤ)
   (u : InfinitePlace E → n → ℤ)
 
-variable {Φ s s'} in
-/-- The action of the first group alone does not depend on the weight of the second group. -/
-theorem realPairWeil_mk_one_eq (γ δ γ' : InfinitePlace E → ℤ) (x : infiniteAdelicUnitaryGroup E s) :
-    realPairWeil Φ s s' γ γ' (x, 1) = realPairWeil Φ s s' δ γ' (x, 1) := by
-  simp [realPairWeil_apply, piPairWeil_def, piPairCharacter_apply, pairCharacter_apply]
-
 /-- The subspace of **Fock vectors with holomorphic coefficients** of weight `u` for the order `o`:
 the `v` such that `x ↦ ℓ(ω_∞(x, 1) v)` is holomorphic of weight `u` on `G_∞(s)`, read through `Φ`,
 for every bounded linear form `ℓ`. The action is taken with weights `0`, `γ′`: the weight of the
@@ -89,11 +81,8 @@ def holomorphicVectors :
   zero_mem' ℓ := by
     simp only [map_zero]
     exact isHolOfWeight_zero s o u
-  add_mem' {v w} hv hw ℓ := by
-    have h := IsHolOfWeight.sum (T := Finset.univ) (fun _ : Bool ↦ (1 : ℂ))
-      (f := fun i x ↦ ℓ (realPairWeil Φ s s' 0 γ' ((fockUnitaryEquiv Φ s).symm x, 1)
-        (cond i v w))) fun i _ ↦ by cases i <;> [exact hw ℓ; exact hv ℓ]
-    simpa only [Fintype.sum_bool, one_mul, Bool.cond_true, Bool.cond_false, map_add] using h
+  add_mem' hv hw ℓ := by
+    simpa [Pi.add_def] using (hv ℓ).add (hw ℓ)
   smul_mem' c v hv ℓ := by
     simpa using hv (c • ℓ)
 
@@ -107,7 +96,7 @@ theorem mem_holomorphicVectors_iff (γ : InfinitePlace E → ℤ)
       ∀ ℓ : FockSpace (blockSign (InfinitePlace E) (pairSigns s' s)) →L[ℂ] ℂ,
         IsHolOfWeight s o u fun x ↦
           ℓ (realPairWeil Φ s s' γ γ' ((fockUnitaryEquiv Φ s).symm x, 1) v) := by
-  simp only [realPairWeil_mk_one_eq γ 0]
+  simp only [realPairWeil_mk_one_eq Φ s s' γ γ' 0]
   exact Iff.rfl
 
 /-- The second group preserves the vectors with holomorphic coefficients, as it commutes with the

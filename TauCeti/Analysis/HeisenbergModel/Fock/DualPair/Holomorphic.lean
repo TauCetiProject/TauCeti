@@ -155,13 +155,14 @@ theorem isHolOfWeight_piPairWeil_right {T : Type*} [Fintype T] [DecidableEq T] {
         (polyVector _ (∏ τ, rename (fun i ↦ (τ, i)) (P τ)))) := by
   simp only [← piTensor_polyVector, piPairWeil_piTensor]
   refine isHolOfWeight_coeffMap (ρ := fun τ ↦ pairColHom (1 : R → ℤˣ) ε' (γ' τ)) (x := P)
-    (c := fun τ g ↦ ((ContinuousLinearMap.id ℂ _ ∘L
-      ((pairWeil (1 : R → ℤˣ) ε' (γ τ) (γ' τ)).comp (MonoidHom.inr _ _)) g).toLinearMap ∘ₗ
-        polyVector _))
-    (isPosFirstOrder_iff.1 ho).1 (fun τ ↦ ?_)
-    (fun τ ↦ (isDerivedAction_pairWeil_right (γ τ) (γ' τ)).isCoeffMap _) (fun τ Q ↦ ?_)
+    (c := fun τ g ↦ ContinuousLinearMap.toLinearMap
+      ((pairWeil (1 : R → ℤˣ) ε' (γ τ) (γ' τ)).comp (MonoidHom.inr _ _) g) ∘ₗ
+        polyVector (pairSigns (1 : R → ℤˣ) ε'))
+    (isPosFirstOrder_iff.1 ho).1 (fun τ ↦ ?_) (fun τ ↦ ?_) (fun τ Q ↦ ?_)
     (ℓ.compContinuousMultilinearMap (piTensor _ T))
   · simpa [hu] using isKHighest_pairColHom ho (hm τ) (γ' τ) (hP τ) (hlow τ)
+  · simpa using (isDerivedAction_pairWeil_right (ε := (1 : R → ℤˣ)) (γ τ) (γ' τ)).isCoeffMap
+      (.id ℂ _)
   · exact (continuous_pairWeil (ε := (1 : R → ℤˣ)) (ε' := ε') (γ τ) (γ' τ)).comp
       (f := fun g ↦ ((1, g), polyVector _ Q)) (by fun_prop)
 
