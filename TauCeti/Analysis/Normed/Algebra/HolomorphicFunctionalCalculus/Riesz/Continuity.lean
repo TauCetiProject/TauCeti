@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz.OpenSet
 public import TauCeti.Analysis.Contour.Cycle.Circle
 public import TauCeti.Analysis.Normed.Operator.IdempotentRange
-import TauCeti.Analysis.Normed.Algebra.Spectrum
 
 /-!
 # Continuity of Riesz idempotents
