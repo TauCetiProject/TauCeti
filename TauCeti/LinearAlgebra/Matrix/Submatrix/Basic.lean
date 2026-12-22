@@ -23,7 +23,8 @@ and packages them as the subgroup `TauCeti.matrixSymmetryGroup` of `Equiv.Perm`.
 off the entries of a reindexed matrix: `A.reindex eₘ eₙ = A'` gives `A' (eₘ a) (eₙ b) = A a b`
 (`Matrix.apply_apply_of_reindex_eq`), restricts triple products to chosen rows and columns
 (`Matrix.submatrix_mul_mul_submatrix`), evaluates triple products through a reindexed middle factor
-(`Matrix.submatrix_mul_reindex_mul_submatrix`), and shows that the `n × m` matrix of an injection
+(`Matrix.submatrix_mul_reindex_mul_submatrix`), restricts `M *ᵥ v` to chosen rows
+(`Matrix.submatrix_id_mulVec`), and shows that the `n × m` matrix of an injection
 `f : m ↪ n` has a left inverse, its transpose (`Matrix.submatrix_one_mul_submatrix_one`), and
 therefore has injective `mulVec` (`Matrix.mulVec_submatrix_one_injective`). A left
 inverse of a matrix restricts to a left inverse of any injectively indexed family of its columns
@@ -55,6 +56,9 @@ indices `e (β)` of a splitting `e : β ⊕ α ≃ ν` only sees the columns `e 
   `Matrix.apply_eq_zero_of_sub_one_eq_submatrix_one_mul`,
   `Matrix.diagonal_mul_submatrix_one_eq_zero`: row/column support vanishing and diagonal
   annihilation for coordinate-inclusion matrices `(1 : Matrix n n α).submatrix id σ`.
+* `Matrix.submatrix_mul_sub_one_of_sub_one_eq_submatrix_one_mul`: if `K - 1` is `u - 1` placed on
+  the coordinates in the image of an injective `σ`, then the `σ × σ` block of `K * A - 1` is `u`
+  times that of `A`, minus `1`.
 
 ## Provenance
 
@@ -122,6 +126,12 @@ theorem mul_submatrix_id_left {ι κ ρ σ α : Type*} [Fintype κ] [Mul α] [Ad
     (X : Matrix ι κ α) (T : Matrix κ ρ α) (e : σ → ρ) :
     X * T.submatrix id e = (X * T).submatrix id e := by
   rw [submatrix_mul _ _ id id e Function.bijective_id, submatrix_id_id]
+
+/-- Selecting rows of a matrix before multiplying by a vector selects the same entries of the
+product. The selector `e` may repeat or omit rows. -/
+theorem submatrix_id_mulVec {ι κ σ α : Type*} [Fintype κ] [NonUnitalNonAssocSemiring α]
+    (M : Matrix ι κ α) (e : σ → ι) (v : κ → α) : M.submatrix e id *ᵥ v = (M *ᵥ v) ∘ e :=
+  submatrix_mulVec_equiv M v e (Equiv.refl κ)
 
 /-- **A product restricted to some rows and columns** is the product of the first factor
 restricted to those rows and the last factor restricted to those columns:
@@ -255,6 +265,30 @@ theorem apply_eq_zero_of_sub_one_eq_submatrix_one_mul {m n α : Type*} [Fintype 
   · rw [Matrix.mul_apply]
     exact Finset.sum_eq_zero fun y _ ↦ by
       rw [mul_submatrix_one_apply_eq_zero u y hj, mul_zero]
+
+/-- If `K - 1` is `u - 1` placed on the block `σ(m) × σ(m)`, for an injective `σ`, then the block of
+`K * A - 1` on these coordinates is `u * a - 1`, for the block `a = A.submatrix σ σ` of `A`. -/
+theorem submatrix_mul_sub_one_of_sub_one_eq_submatrix_one_mul {m n α : Type*} [Fintype m]
+    [Fintype n] [DecidableEq m] [DecidableEq n] [Ring α] {σ : m → n}
+    (hσ : Function.Injective σ) {u : Matrix m m α} {K : Matrix n n α}
+    (hK : K - 1 =
+      (1 : Matrix n n α).submatrix id σ * ((u - 1) * (1 : Matrix n n α).submatrix σ id))
+    (A : Matrix n n α) : (K * A - 1).submatrix σ σ = u * A.submatrix σ σ - 1 := by
+  -- `P * B * Q` is the block of `B`, and `P * Q = 1`
+  let P := (1 : Matrix n n α).submatrix σ id
+  let Q := (1 : Matrix n n α).submatrix id σ
+  have h_sel (B : Matrix n n α) : P * B * Q = B.submatrix σ σ := by
+    rw [submatrix_mul_mul_submatrix, Matrix.one_mul, Matrix.mul_one]
+  have h_one : P * Q = 1 := submatrix_one_mul_submatrix_one ⟨σ, hσ⟩
+  calc (K * A - 1).submatrix σ σ
+      = P * ((K - 1) * A + A - 1) * Q := by
+        rw [h_sel, Matrix.sub_mul, Matrix.one_mul, sub_add_cancel]
+    _ = P * Q * ((u - 1) * (P * A * Q)) + P * A * Q - P * Q := by
+        rw [hK]
+        simp only [P, Q, Matrix.mul_add, Matrix.mul_sub, Matrix.add_mul, Matrix.sub_mul,
+          Matrix.mul_one, Matrix.mul_assoc]
+    _ = u * A.submatrix σ σ - 1 := by
+        rw [h_one, h_sel, Matrix.one_mul, Matrix.sub_mul, Matrix.one_mul, sub_add_cancel]
 
 /-- A diagonal matrix vanishing on `σ(m)` annihilates `(1 : Matrix n n α).submatrix id σ` on the
 left. -/

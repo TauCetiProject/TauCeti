@@ -20,7 +20,9 @@ cotype tests. A finite scalar moment makes every finite-vector test finite
 (`MeasureTheory.MemLp.lawNorm_ne_top`), a tuple supported at one coordinate has the scalar
 moment times the norm of its vector (`MeasureTheory.Measure.lawNorm_single`), and a tuple of
 multiples of one vector has the random norm of its scalar coefficients times the norm of that
-vector (`MeasureTheory.Measure.lawNorm_smul_const`).
+vector (`MeasureTheory.Measure.lawNorm_smul_const`). Keeping the entries of one fiber of a map
+and replacing the others by zero leaves the random sum over that fiber
+(`MeasureTheory.Measure.lawNorm_ite_eq_eLpNorm_sum_fiber`).
 
 The definition and its basic API adapt an earlier formalization by Emiel Lorist in Tau Ceti pull
 request 61691.
@@ -53,6 +55,14 @@ def lawNorm (ν : Measure 𝕜) (s : ℝ≥0∞) (x : ι → E) : ℝ≥0∞ :=
 theorem lawNorm_def (ν : Measure 𝕜) (s : ℝ≥0∞) (x : ι → E) :
     lawNorm ν s x = eLpNorm (fun z : ι → 𝕜 ↦ ∑ i, z i • x i) s
       (Measure.pi fun _ : ι ↦ ν) := (rfl)
+
+/-- Keeping the entries of one fiber of a map `σ : ι → κ` and replacing the others by zero
+leaves the random sum over that fiber. -/
+theorem lawNorm_ite_eq_eLpNorm_sum_fiber {κ : Type*} [DecidableEq κ] (σ : ι → κ) (y : ι → E)
+    (j : κ) :
+    lawNorm ν s (fun i ↦ if σ i = j then y i else 0) =
+      eLpNorm (fun z : ι → 𝕜 ↦ ∑ i with σ i = j, z i • y i) s (Measure.pi fun _ ↦ ν) := by
+  simp only [lawNorm_def, Finset.sum_filter, smul_ite_zero]
 
 end
 
