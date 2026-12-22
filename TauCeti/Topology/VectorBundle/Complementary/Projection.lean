@@ -22,7 +22,9 @@ import TauCeti.Topology.VectorBundle.Trivialization
 In a finite-dimensional real vector bundle, the projections onto one family of fibre subspaces
 along a complementary family are continuous in every linear trivialization as soon as both
 families have carriers that are closed in the part of the total space over the indexing subset.
-The rank of the first subspace is then locally constant on the indexing subset.
+The rank of the first subspace is then locally constant on the indexing subset, and the fibrewise
+projection is a continuous map on the part of the total space over that subset
+(`TauCeti.BundleSubspace.continuous_mk_projection`).
 
 The proof first shows that the coordinate projections are locally bounded. If their norms were
 unbounded near a point, the normalized projections would accumulate, by compactness of the unit
@@ -268,6 +270,39 @@ theorem continuousOn_projectionInCoordinates
     (e : Trivialization F (π F E)) [e.IsLinear ℝ] :
     ContinuousOn (projectionInCoordinates V W hcompl e) {x : Λ | (x : B) ∈ e.baseSet} :=
   fun _ hx ↦ (continuousAt_projectionInCoordinates V W hcompl hV hW e hx).continuousWithinAt
+
+include hV hW in
+/-- **The fibrewise projection is continuous on the total space.** If both complementary families
+have closed carriers over the indexing subset, then `v ↦ P_x v`, where `P_x` is the projection of
+the fibre over `x` onto the first subspace along the second, is continuous on the part of the total
+space over that subset. -/
+theorem continuous_mk_projection :
+    Continuous fun v : {v : TotalSpace F E // v.proj ∈ Λ} ↦
+      TotalSpace.mk' F v.val.proj (projection F V W hcompl ⟨v.val.proj, v.property⟩ v.val.snd) := by
+  refine continuous_iff_continuousAt.2 fun v₀ ↦ ?_
+  let e := trivializationAt F E v₀.val.proj
+  let U : Set {v : TotalSpace F E // v.proj ∈ Λ} := {v | v.val.proj ∈ e.baseSet}
+  have hp : Continuous fun v : {v : TotalSpace F E // v.proj ∈ Λ} ↦ v.val.proj :=
+    (FiberBundle.continuous_proj F E).comp continuous_subtypeVal
+  have hU : U ∈ 𝓝 v₀ :=
+    (e.open_baseSet.preimage hp).mem_nhds (mem_baseSet_trivializationAt F E v₀.val.proj)
+  refine ContinuousOn.continuousAt ?_ hU
+  -- Over the base set of `e` the map is `v ↦ e⁻¹ (P^e_x (e v))`.
+  have hP : ContinuousOn (fun v : {v : TotalSpace F E // v.proj ∈ Λ} ↦
+      projectionInCoordinates V W hcompl e ⟨v.val.proj, v.property⟩ (e v.val).2) U :=
+    ((continuousOn_projectionInCoordinates V W hcompl hV hW e).comp
+      (hp.subtype_mk _).continuousOn fun _ hv ↦ hv).clm_apply
+      (continuous_snd.comp_continuousOn (e.continuousOn.comp continuous_subtypeVal.continuousOn
+        fun v hv ↦ e.mem_source.2 hv))
+  rw [continuousOn_iff_continuous_domRestrict] at hP ⊢
+  refine (e.continuous_mk_symmL (𝕜 := ℝ) (hp.comp continuous_subtypeVal) hP
+    fun v ↦ v.property).congr fun v ↦ ?_
+  refine congrArg (TotalSpace.mk' F v.val.val.proj) ?_
+  have hv : v.val.val.proj ∈ e.baseSet := v.property
+  refine (symmL_projectionInCoordinates_apply V W hcompl e
+    (x := ⟨v.val.val.proj, v.val.property⟩) hv (e v.val.val).2).trans (congrArg _ ?_)
+  -- `e⁻¹ (e v) = v` over the base set of `e`.
+  rw [← e.continuousLinearMapAt_apply_of_mem (R := ℝ) hv, e.symmL_continuousLinearMapAt hv]
 
 include hcompl hV hW in
 /-- If both complementary families have closed carriers over the indexing subset, the first
