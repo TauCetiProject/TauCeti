@@ -7,11 +7,14 @@ module
 
 public import Mathlib.Analysis.AbsoluteValue.Equivalence
 public import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
+public import Mathlib.RingTheory.Localization.FractionRing
+public import Mathlib.RingTheory.PrincipalIdealDomain
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.Analysis.AbsoluteValue.Action
 public import TauCeti.Analysis.AbsoluteValue.Nonarchimedean
 public import TauCeti.RingTheory.Valuation.AbsoluteValue
 public import TauCeti.Topology.Algebra.Valued.NormedValued
+import Mathlib.RingTheory.Localization.NumDen
 
 /-!
 # The valuation subring of a nonarchimedean absolute value
@@ -43,6 +46,9 @@ explicit argument, as in `AbsoluteValue.nonarchRpow`, rather than an instance.
   `w p < 1` for a prime `p`.
 * `AbsoluteValue.valuationSubring_eq_top_iff`: the valuation subring is the whole field if and only
   if `w` is trivial.
+* `AbsoluteValue.exists_mul_algebraMap_eq_of_mem_valuationSubring`: if `K` is the field of
+  fractions of a principal ideal domain `A` contained in the valuation subring, then every element
+  of the valuation subring is a fraction `a / b` with `a b : A` and `w b = 1`.
 * `AbsoluteValue.isEquiv_iff_valuationSubring`: two nonarchimedean absolute values are equivalent
   if and only if they have the same valuation subring. This is the analogue of Mathlib's
   `Valuation.isEquiv_iff_valuationSubring`, and needs no nontriviality hypothesis.
@@ -150,6 +156,29 @@ theorem valuationSubring_eq_top_iff (hw : IsNonarchimedean w) :
   · rcases eq_or_ne x 0 with rfl | hx
     · simp
     · exact (h x hx).le
+
+/-- Let `A` be a principal ideal domain with field of fractions `K`. If the valuation subring of `w`
+contains `A`, then each of its elements is a fraction of elements of `A` whose denominator has
+absolute value `1`. -/
+theorem exists_mul_algebraMap_eq_of_mem_valuationSubring {A : Type*} [CommRing A]
+    [IsPrincipalIdealRing A] [Algebra A K] [IsFractionRing A K] (hw : IsNonarchimedean w)
+    (hA : ∀ a, algebraMap A K a ∈ w.valuationSubring hw) {x : K}
+    (hx : x ∈ w.valuationSubring hw) :
+    ∃ a b : A, w (algebraMap A K b) = 1 ∧ x * algebraMap A K b = algebraMap A K a := by
+  have : IsDomain A :=
+    Function.Injective.isDomain (algebraMap A K) (IsFractionRing.injective A K)
+  simp only [mem_valuationSubring_iff] at hA hx
+  obtain ⟨a, b, hab, rfl⟩ := IsFractionRing.exists_reduced_fraction (A := A) x
+  have hmul := IsLocalization.mk'_spec K a b
+  refine ⟨a, b, (hA _).antisymm (not_lt.mp fun hb ↦ ?_), hmul⟩
+  have ha : w (algebraMap A K a) < 1 := by
+    rw [← hmul, map_mul]
+    exact (mul_le_of_le_one_left (w.nonneg _) hx).trans_lt hb
+  obtain ⟨r, s, hrs⟩ := hab.isCoprime
+  have h1 := hw (algebraMap A K (r * a)) (algebraMap A K (s * b))
+  rw [← map_add, hrs, map_one, map_one, map_mul, map_mul, map_mul, map_mul] at h1
+  exact h1.not_gt (max_lt ((mul_le_of_le_one_left (w.nonneg _) (hA r)).trans_lt ha)
+    ((mul_le_of_le_one_left (w.nonneg _) (hA s)).trans_lt hb))
 
 /-- Two nonarchimedean absolute values are equivalent if and only if they have the same
 valuation subring. -/
