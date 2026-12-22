@@ -221,23 +221,20 @@ theorem mextDeriv_standardContactForm_standardReebField (p : ℝ × ℝ × ℝ)
   rw [mextDeriv_standardContactForm_apply]
   simp [standardReebField]
 
-/-- For the standard contact form `dz - x dy` on `ℝ³`, the vector field corresponding to the form
-itself under the contact flat equivalence is its Reeb vector field `∂_z`. -/
-theorem contactFlatEquiv_symm_standardContactForm :
-    ⇑(isContactForm_standardContactForm.contactFlatEquiv.symm standardContactForm) =
-      standardReebField :=
-  funext fun p ↦ (isContactForm_standardContactForm.isInvertible_contactFlat p).injective <| by
-    rw [SmoothForm.IsContactForm.contactFlat_contactFlatEquiv_symm,
-      isContactForm_standardContactForm.contactFlat_apply_eq_iff.2
-        ⟨standardContactForm_apply_standardReebField p,
-          mextDeriv_standardContactForm_standardReebField p⟩]
-
 /-- The Reeb vector field of the standard contact form `dz - x dy` is `∂_z`. -/
 theorem reebVectorField_standardContactForm (p : ℝ × ℝ × ℝ) :
     standardContactForm.reebVectorField p = standardReebField p :=
   (isContactForm_standardContactForm.eq_reebVectorField_iff.2
     ⟨standardContactForm_apply_standardReebField p,
       mextDeriv_standardContactForm_standardReebField p⟩).symm
+
+/-- For the standard contact form `dz - x dy` on `ℝ³`, the vector field corresponding to the form
+itself under the contact flat equivalence is its Reeb vector field `∂_z`. -/
+theorem contactFlatEquiv_symm_standardContactForm :
+    ⇑(isContactForm_standardContactForm.contactFlatEquiv.symm standardContactForm) =
+      standardReebField :=
+  isContactForm_standardContactForm.contactFlatEquiv_symm_self.trans
+    (funext reebVectorField_standardContactForm)
 
 /-- For the contact form `eˣ (dz - x dy)`, the correction term `eˣ R_(eˣ α) - R_α` of the
 normalized rescaling law

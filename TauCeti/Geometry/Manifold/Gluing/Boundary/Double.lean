@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Gluing.Boundary.Diffeomorph
 public import TauCeti.Topology.Constructions.DoubleAlong.Basic
-import TauCeti.Topology.Category.TopCat.Pushout
+import TauCeti.Geometry.Manifold.RegularValue
 
 /-!
 # The double of a manifold with collared boundary
@@ -24,6 +24,8 @@ Hausdorff and second countable pieces apply to the double directly.
 * `TauCeti.BoundaryDouble`: the double `D(M) = M ∪_{id} M`, as a topological space.
 * `TauCeti.SmoothCollar.doubleChartedSpace`: the atlas of `D(M)` induced by a collar of `M`.
 * `TauCeti.BoundaryDouble.inl`, `TauCeti.BoundaryDouble.inr`: the two inclusions `M → D(M)`.
+* `TauCeti.SmoothCollar.doubleReflection`: the reflection of `D(M)`, the `C^k` involution
+  exchanging the two copies of `M`.
 
 ## Main results
 
@@ -37,6 +39,15 @@ Hausdorff and second countable pieces apply to the double directly.
   `TauCeti.BoundaryDouble.range_inl_inter_range_inr`: the two copies of `M` cover `D(M)` and meet
   exactly along `∂M`.
 * The double of an empty manifold is empty, by the `IsEmpty` instance of `BoundaryPushout`.
+* `TauCeti.SmoothCollar.doubleReflection_inl`, `TauCeti.SmoothCollar.doubleReflection_inr`,
+  `TauCeti.SmoothCollar.doubleReflection_doubleReflection`: the reflection exchanges the two
+  inclusions and is an involution.
+* `TauCeti.SmoothCollar.homeomorphDoubleAlong_doubleReflection`: read in `TauCeti.DoubleAlong ∂M`,
+  the reflection is the sheet exchange `TauCeti.DoubleAlong.swap`.
+* `TauCeti.SmoothCollar.fixedPoints_doubleReflection`: its fixed points are the seam `∂M`.
+* `TauCeti.SmoothCollar.isInvertible_mfderiv_double_inl` (and the `inr` version): for `1 ≤ k`,
+  the derivative of each inclusion is invertible, so it identifies the tangent spaces of `M` and of
+  `D(M)` along each copy.
 
 ## References
 
@@ -210,7 +221,7 @@ variable {n : ℕ} {k : ℕ∞ω} {M : Type u} [TopologicalSpace M]
 /-- **The atlas of the double** `D(M)`, modelled on `ℝⁿ⁺¹`, induced by a collar `c` of `∂M`: it is
 the atlas of the boundary pushout of `M` with itself, glued along the identity with the collar `c`
 on both sides. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def doubleChartedSpace :
     ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) (BoundaryDouble n M) :=
   BoundaryPushout.chartedSpace c c (Diffeomorph.refl (𝓡 n) ↥((𝓡∂ (n + 1)).boundary M) k)
@@ -252,6 +263,133 @@ theorem isSmoothEmbedding_double_inr (hk : 1 ≤ k) :
       (BoundaryDouble.inr (n := n) (M := M)) :=
   BoundaryPushout.isSmoothEmbedding_inr c c
     (Diffeomorph.refl (𝓡 n) ↥((𝓡∂ (n + 1)).boundary M) k) hk
+
+/-- Exchanging the two copies of the glued double is smooth, for any form `e'` of the inverse of the
+identity of `∂M`. -/
+private theorem contMDiff_swap_double {e' : ↥((𝓡∂ (n + 1)).boundary M) ≃ₘ^k⟮𝓡 n, 𝓡 n⟯
+    ↥((𝓡∂ (n + 1)).boundary M)} (he : e' = (Diffeomorph.refl (𝓡 n) _ k).symm) :
+    letI := c.doubleChartedSpace
+    letI := BoundaryPushout.chartedSpace c c e'
+    ContMDiff (𝓡 (n + 1)) (𝓡 (n + 1)) k
+      (BoundaryPushout.swap (Homeomorph.refl ↥((𝓡∂ (n + 1)).boundary M)) (e' := e'.toHomeomorph)
+        (by subst he; ext; simp)) := by
+  subst he
+  exact BoundaryPushout.contMDiff_swap c c (Diffeomorph.refl (𝓡 n) _ k)
+
+/-- Exchanging back the two copies of the glued double is smooth, for any form `e'` of the inverse
+of the identity of `∂M`. -/
+private theorem contMDiff_swap_double_symm {e' : ↥((𝓡∂ (n + 1)).boundary M) ≃ₘ^k⟮𝓡 n, 𝓡 n⟯
+    ↥((𝓡∂ (n + 1)).boundary M)} (he : e' = (Diffeomorph.refl (𝓡 n) _ k).symm) :
+    letI := c.doubleChartedSpace
+    letI := BoundaryPushout.chartedSpace c c e'
+    ContMDiff (𝓡 (n + 1)) (𝓡 (n + 1)) k
+      (BoundaryPushout.swap (Homeomorph.refl ↥((𝓡∂ (n + 1)).boundary M)) (e' := e'.toHomeomorph)
+        (by subst he; ext; simp)).symm := by
+  subst he
+  exact BoundaryPushout.contMDiff_swap_symm c c (Diffeomorph.refl (𝓡 n) _ k)
+
+/-- **The reflection of the double**: the `C^k` involution of `D(M)` exchanging the two copies of
+`M`, the diffeomorphism `TauCeti.BoundaryPushout.swapDiffeomorph` of the gluing of `M` to itself
+along the identity of `∂M`. -/
+def doubleReflection :
+    letI := c.doubleChartedSpace
+    BoundaryDouble n M ≃ₘ^k⟮𝓡 (n + 1), 𝓡 (n + 1)⟯ BoundaryDouble n M :=
+  letI := c.doubleChartedSpace
+  { toEquiv := (BoundaryPushout.swap (Homeomorph.refl ↥((𝓡∂ (n + 1)).boundary M))
+      (e' := Homeomorph.refl _) Homeomorph.refl_symm.symm).toEquiv
+    contMDiff_toFun := contMDiff_swap_double c Diffeomorph.symm_refl.symm
+    contMDiff_invFun := contMDiff_swap_double_symm c Diffeomorph.symm_refl.symm }
+
+/-- The reflection sends the first copy of `M` to the second. -/
+@[simp]
+theorem doubleReflection_inl (x : M) :
+    letI := c.doubleChartedSpace
+    c.doubleReflection (BoundaryDouble.inl x) = BoundaryDouble.inr x := by
+  rw [BoundaryDouble.inl_eq_pushout_inl, BoundaryDouble.inr_eq_pushout_inr]
+  exact BoundaryPushout.swap_inl _ _ x
+
+/-- The reflection sends the second copy of `M` to the first. -/
+@[simp]
+theorem doubleReflection_inr (x : M) :
+    letI := c.doubleChartedSpace
+    c.doubleReflection (BoundaryDouble.inr x) = BoundaryDouble.inl x := by
+  rw [BoundaryDouble.inl_eq_pushout_inl, BoundaryDouble.inr_eq_pushout_inr]
+  exact BoundaryPushout.swap_inr _ _ x
+
+/-- Read in the topological double `TauCeti.DoubleAlong ∂M`, the reflection is the sheet exchange
+`TauCeti.DoubleAlong.swap`. -/
+@[simp]
+theorem homeomorphDoubleAlong_doubleReflection (y : BoundaryDouble n M) :
+    letI := c.doubleChartedSpace
+    BoundaryDouble.homeomorphDoubleAlong n M (c.doubleReflection y) =
+      DoubleAlong.swap _ (BoundaryDouble.homeomorphDoubleAlong n M y) := by
+  let := c.doubleChartedSpace
+  obtain ⟨x, rfl⟩ | ⟨x, rfl⟩ :=
+    (BoundaryDouble.range_inl_union_range_inr (n := n) (M := M)).symm ▸ mem_univ y
+  · simp
+  · simp
+
+/-- **The reflection is an involution**: applying it twice is the identity. -/
+@[simp]
+theorem doubleReflection_doubleReflection (y : BoundaryDouble n M) :
+    letI := c.doubleChartedSpace
+    c.doubleReflection (c.doubleReflection y) = y := by
+  let := c.doubleChartedSpace
+  refine (BoundaryDouble.homeomorphDoubleAlong n M).injective ?_
+  rw [c.homeomorphDoubleAlong_doubleReflection, c.homeomorphDoubleAlong_doubleReflection,
+    DoubleAlong.swap_swap]
+
+/-- The inverse of the reflection is the reflection. -/
+@[simp]
+theorem doubleReflection_symm :
+    letI := c.doubleChartedSpace
+    c.doubleReflection.symm = c.doubleReflection := by
+  let := c.doubleChartedSpace
+  ext y
+  exact c.doubleReflection.injective
+    ((c.doubleReflection.apply_symm_apply y).trans (c.doubleReflection_doubleReflection y).symm)
+
+/-- **The fixed points of the reflection are the seam** `∂M`. -/
+theorem fixedPoints_doubleReflection :
+    letI := c.doubleChartedSpace
+    {y | c.doubleReflection y = y} = BoundaryDouble.inl '' (𝓡∂ (n + 1)).boundary M := by
+  let := c.doubleChartedSpace
+  let h := BoundaryDouble.homeomorphDoubleAlong n M
+  have hρ : {y | c.doubleReflection y = y} =
+      h ⁻¹' {z | DoubleAlong.swap ((𝓡∂ (n + 1)).boundary M) z = z} := by
+    ext y
+    rw [mem_ofPred_eq, mem_preimage, mem_ofPred_eq, ← c.homeomorphDoubleAlong_doubleReflection,
+      h.injective.eq_iff]
+  rw [hρ, DoubleAlong.fixed_locus, ← h.image_symm, image_image]
+  simp [h]
+
+omit [IsManifold (𝓡∂ (n + 1)) k M] in
+/-- The derivative of a smooth embedding `M → D(M)` is invertible at every point, for `1 ≤ k`:
+it is injective, and `M` and `D(M)` have the same dimension. -/
+private theorem isInvertible_mfderiv_of_isSmoothEmbedding (hk : 1 ≤ k) {f : M → BoundaryDouble n M}
+    (hf : letI := c.doubleChartedSpace; Manifold.IsSmoothEmbedding (𝓡∂ (n + 1)) (𝓡 (n + 1)) k f)
+    (x : M) :
+    letI := c.doubleChartedSpace
+    (mfderiv (𝓡∂ (n + 1)) (𝓡 (n + 1)) f x).IsInvertible := by
+  let := c.doubleChartedSpace
+  exact (isRegularPoint_iff_isInvertible_mfderiv rfl).1 <|
+    (isRegularPoint_iff_injective_mfderiv rfl).2 <|
+      hf.isImmersion.mfderiv_injective (ENat.one_le_iff_ne_zero_withTop.mp hk) x
+
+/-- **The derivative of the first inclusion is invertible**: for `1 ≤ k`, the derivative of
+`ι₁ : M → D(M)` is invertible at every point, so it identifies the tangent spaces of `M` and of
+`D(M)` along the first copy. -/
+theorem isInvertible_mfderiv_double_inl (hk : 1 ≤ k) (x : M) :
+    letI := c.doubleChartedSpace
+    (mfderiv (𝓡∂ (n + 1)) (𝓡 (n + 1)) (BoundaryDouble.inl (n := n) (M := M)) x).IsInvertible :=
+  c.isInvertible_mfderiv_of_isSmoothEmbedding hk (c.isSmoothEmbedding_double_inl hk) x
+
+/-- **The derivative of the second inclusion is invertible**: for `1 ≤ k`, the derivative of
+`ι₂ : M → D(M)` is invertible at every point. -/
+theorem isInvertible_mfderiv_double_inr (hk : 1 ≤ k) (x : M) :
+    letI := c.doubleChartedSpace
+    (mfderiv (𝓡∂ (n + 1)) (𝓡 (n + 1)) (BoundaryDouble.inr (n := n) (M := M)) x).IsInvertible :=
+  c.isInvertible_mfderiv_of_isSmoothEmbedding hk (c.isSmoothEmbedding_double_inr hk) x
 
 end SmoothCollar
 

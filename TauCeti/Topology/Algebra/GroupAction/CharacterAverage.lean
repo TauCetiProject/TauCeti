@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.TietzeExtension
 public import TauCeti.RepresentationTheory.Compact.Averaging
-public import TauCeti.Topology.Algebra.GroupAction.OrbitTrivialization
+public import TauCeti.Topology.Algebra.GroupAction.Orbit.Trivialization
 import Mathlib.Analysis.Complex.Tietze
 import TauCeti.Topology.Circle.Normalize
 
@@ -62,6 +62,8 @@ are extended from an orbit and averaged; for a torus the coordinate characters s
 * `TauCeti.exists_continuousMap_apply_smul_eq`: a continuous function on a compact group,
   constant on the cosets of the stabilizer of a point, extends from its orbit to the whole normal
   space.
+* `TauCeti.nonvanishingSubMulAction`: the invariant set where a function of weight `χ` does not
+  vanish.
 * `TauCeti.exists_continuousOn_phase_smul_eq_mul`: the phase of a continuous equivariant function
   is a continuous equivariant circle map where the function does not vanish.
 * `TauCeti.exists_continuous_smul_eq_mul_ne_zero_iff`: a continuous character is the weight of a
@@ -167,6 +169,29 @@ theorem exists_continuousMap_apply_smul_eq {x₀ : X} (h : C(T, Y))
     (DFunLike.congr_fun (hq.lift_comp h hfac) t)⟩
 
 end Extension
+
+section Nonvanishing
+
+variable {T X : Type*} [Monoid T] [MulAction T X] {χ : T →* Circle} {F : X → ℂ}
+
+/-- The invariant set `{F ≠ 0}` of a function `F : X → ℂ` of weight `χ`, that is
+`F (g • x) = χ g * F x`, as a `SubMulAction`. -/
+def nonvanishingSubMulAction (hFχ : ∀ (g : T) (x : X), F (g • x) = χ g * F x) :
+    SubMulAction T X where
+  carrier := {x | F x ≠ 0}
+  smul_mem' g x hx := by simpa [hFχ] using hx
+
+@[simp]
+theorem mem_nonvanishingSubMulAction (hFχ : ∀ (g : T) (x : X), F (g • x) = χ g * F x) {x : X} :
+    x ∈ nonvanishingSubMulAction hFχ ↔ F x ≠ 0 :=
+  Iff.rfl
+
+@[simp]
+theorem coe_nonvanishingSubMulAction (hFχ : ∀ (g : T) (x : X), F (g • x) = χ g * F x) :
+    (nonvanishingSubMulAction hFχ : Set X) = {x | F x ≠ 0} :=
+  Set.ext fun _ ↦ mem_nonvanishingSubMulAction hFχ
+
+end Nonvanishing
 
 section Phase
 
