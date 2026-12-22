@@ -115,6 +115,7 @@ theorem ext {μ ν : RapidSymbol ι} (h : ∀ z, μ z = ν z) : μ = ν :=
   DFunLike.ext _ _ h
 
 /-- The underlying function of an element is a rapid symbol. -/
+@[simp]
 theorem coe_mem_rapidSymbols (μ : RapidSymbol ι) : ⇑μ ∈ rapidSymbols ι :=
   μ.mem_rapidSymbols'
 
@@ -309,19 +310,22 @@ strips are holomorphic there, so the limit is entire, and it is a rapid symbol. 
 
 section Complete
 
-variable {u : ℕ → RapidSymbol ι}
-
-/-- A Cauchy sequence is Cauchy for every seminorm `p_{M,r}`, with real width and exponent. -/
-private theorem exists_seminorm_sub_lt (hu : CauchySeq u) (M r : ℝ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ N, ∀ m ≥ N, ∀ n ≥ N, RapidSymbol.seminorm M r (u m - u n) < ε := by
-  obtain ⟨N, hN⟩ := withSeminorms.cauchySeq_iff.1 hu (⌈M⌉₊, ⌈r⌉₊) ε hε
-  exact ⟨N, fun m hm n hn ↦ (seminorm_le_seminormFamily M r _).trans_lt (hN m hm n hn)⟩
-
 /-- The pointwise limit of a sequence of rapid symbols. -/
 private def limitFun (u : ℕ → RapidSymbol ι) (z : ι → ℂ) : ℂ :=
   limUnder atTop fun n ↦ u n z
 
-private theorem tendsto_limitFun (hu : CauchySeq u) (z : ι → ℂ) :
+variable {u : ℕ → RapidSymbol ι}
+  (hu : ∀ i, ∀ ε > 0, ∃ N, ∀ m ≥ N, ∀ n ≥ N, seminormFamily ι i (u m - u n) < ε)
+include hu
+
+/-- A sequence that is Cauchy for the countable family is Cauchy for every seminorm `p_{M,r}`,
+with real width and exponent. -/
+private theorem exists_seminorm_sub_lt (M r : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ N, ∀ m ≥ N, ∀ n ≥ N, RapidSymbol.seminorm M r (u m - u n) < ε := by
+  obtain ⟨N, hN⟩ := hu (⌈M⌉₊, ⌈r⌉₊) ε hε
+  exact ⟨N, fun m hm n hn ↦ (seminorm_le_seminormFamily M r _).trans_lt (hN m hm n hn)⟩
+
+private theorem tendsto_limitFun (z : ι → ℂ) :
     Tendsto (fun n ↦ u n z) atTop (𝓝 (limitFun u z)) := by
   refine tendsto_nhds_limUnder (cauchySeq_tendsto_of_complete (Metric.cauchySeq_iff.2 ?_))
   intro ε hε
@@ -331,8 +335,7 @@ private theorem tendsto_limitFun (hu : CauchySeq u) (z : ι → ℂ) :
   exact ((u m - u n).norm_apply_le_seminorm le_rfl).trans_lt (hN m hm n hn)
 
 /-- The sequence converges to its pointwise limit in every extended seminorm `p_{M,r}`. -/
-private theorem eventually_eVerticalStripSeminorm_le (hu : CauchySeq u) (M r : ℝ) {ε : ℝ}
-    (hε : 0 < ε) :
+private theorem eventually_eVerticalStripSeminorm_le (M r : ℝ) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ n in atTop, eVerticalStripSeminorm M r (limitFun u - ⇑(u n)) ≤ ENNReal.ofReal ε := by
   obtain ⟨N, hN⟩ := exists_seminorm_sub_lt hu M r hε
   refine eventually_atTop.2 ⟨N, fun n hn ↦ eVerticalStripSeminorm_le_of_tendsto
@@ -341,7 +344,7 @@ private theorem eventually_eVerticalStripSeminorm_le (hu : CauchySeq u) (M r : �
   · rw [← ofReal_seminorm]
     exact ENNReal.ofReal_le_ofReal (hN m hm n hn).le
 
-private theorem differentiable_limitFun (hu : CauchySeq u) : Differentiable ℂ (limitFun u) := by
+private theorem differentiable_limitFun : Differentiable ℂ (limitFun u) := by
   intro x
   -- On the open strip `‖Re z‖ < M` around `x`, the convergence is uniform.
   set M := ‖fun i ↦ (x i).re‖ + 1
@@ -359,7 +362,7 @@ private theorem differentiable_limitFun (hu : CauchySeq u) : Differentiable ℂ 
   exact ((hT.differentiableOn (Eventually.of_forall fun n ↦ (u n).differentiable.differentiableOn)
     hU).differentiableAt (hU.mem_nhds (by simp only [Set.mem_ofPred_eq, M, lt_add_one])))
 
-private theorem limitFun_mem_rapidSymbols (hu : CauchySeq u) : limitFun u ∈ rapidSymbols ι := by
+private theorem limitFun_mem_rapidSymbols : limitFun u ∈ rapidSymbols ι := by
   refine mem_rapidSymbols_iff.2 ⟨differentiable_limitFun hu, fun M r ↦ ?_⟩
   obtain ⟨n, hn⟩ := (eventually_eVerticalStripSeminorm_le hu M r one_pos).exists
   have h := eVerticalStripSeminorm_add_le M r (limitFun u - ⇑(u n)) (u n)
@@ -368,10 +371,10 @@ private theorem limitFun_mem_rapidSymbols (hu : CauchySeq u) : limitFun u ∈ ra
     ⟨ne_top_of_le_ne_top ENNReal.ofReal_ne_top hn, (u n).eVerticalStripSeminorm_ne_top M r⟩) h
 
 /-- The limit of a Cauchy sequence of rapid symbols. -/
-private def limit (hu : CauchySeq u) : RapidSymbol ι :=
+private def limit : RapidSymbol ι :=
   ⟨limitFun u, limitFun_mem_rapidSymbols hu⟩
 
-private theorem tendsto_limit (hu : CauchySeq u) : Tendsto u atTop (𝓝 (limit hu)) := by
+private theorem tendsto_limit : Tendsto u atTop (𝓝 (limit hu)) := by
   refine tendsto_nhds.2 fun M r ↦ Metric.tendsto_atTop.2 fun ε hε ↦ ?_
   obtain ⟨N, hN⟩ := eventually_atTop.1 (eventually_eVerticalStripSeminorm_le hu M r (half_pos hε))
   refine ⟨N, fun n hn ↦ ?_⟩
@@ -384,10 +387,8 @@ private theorem tendsto_limit (hu : CauchySeq u) : Tendsto u atTop (𝓝 (limit 
   linarith
 
 /-- The rapid symbols form a complete space, hence a Fréchet space. -/
-instance instCompleteSpace : CompleteSpace (RapidSymbol ι) := by
-  have : (uniformity (RapidSymbol ι)).IsCountablyGenerated :=
-    IsUniformAddGroup.uniformity_countably_generated
-  exact UniformSpace.complete_of_cauchySeq_tendsto fun u hu ↦ ⟨limit hu, tendsto_limit hu⟩
+instance instCompleteSpace : CompleteSpace (RapidSymbol ι) :=
+  withSeminorms.completeSpace_iff.2 fun _ hu ↦ ⟨limit hu, tendsto_limit hu⟩
 
 end Complete
 
@@ -515,6 +516,7 @@ symbols. They form a closed subspace (`TauCeti.RapidSymbol.isClosed_invariants`)
 def invariants (W : Subgroup (GL ι ℝ)) : Submodule ℂ (RapidSymbol ι) :=
   (Subalgebra.toSubmodule (invariantFunctions W)).comap (FunLike.coeLinearMap ℂ (RapidSymbol ι))
 
+@[simp]
 theorem mem_invariants_iff {W : Subgroup (GL ι ℝ)} {μ : RapidSymbol ι} :
     μ ∈ invariants W ↔ ⇑μ ∈ invariantFunctions W :=
   Iff.rfl
@@ -523,7 +525,7 @@ theorem mem_invariants_iff {W : Subgroup (GL ι ℝ)} {μ : RapidSymbol ι} :
 `TauCeti.RapidSymbol.compGLCLM w` of the elements `w ∈ W`. -/
 theorem mem_invariants_iff_compGLCLM {W : Subgroup (GL ι ℝ)} {μ : RapidSymbol ι} :
     μ ∈ invariants W ↔ ∀ w ∈ W, compGLCLM w μ = μ := by
-  simp [mem_invariants_iff, mem_invariantFunctions_iff, RapidSymbol.ext_iff]
+  simp [mem_invariantFunctions_iff, RapidSymbol.ext_iff]
 
 /-- The invariant rapid symbols form a closed subspace: they are the common fixed points of the
 continuous linear maps `TauCeti.RapidSymbol.compGLCLM w`, `w ∈ W`. -/
@@ -531,7 +533,8 @@ theorem isClosed_invariants (W : Subgroup (GL ι ℝ)) :
     IsClosed (invariants W : Set (RapidSymbol ι)) := by
   have h : (invariants W : Set (RapidSymbol ι)) = ⋂ w ∈ W, {μ | compGLCLM w μ = μ} := by
     ext μ
-    simp [mem_invariants_iff_compGLCLM]
+    rw [SetLike.mem_coe, mem_invariants_iff_compGLCLM]
+    simp
   rw [h]
   exact isClosed_biInter fun w _ ↦ isClosed_eq (compGLCLM w).continuous continuous_id
 
