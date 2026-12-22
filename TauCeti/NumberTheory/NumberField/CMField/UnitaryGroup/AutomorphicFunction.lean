@@ -124,6 +124,30 @@ theorem BoundedAutomorphicFunction.isAutomorphicFunction (f : V.BoundedAutomorph
     V.IsAutomorphicFunction f :=
   ⟨f.continuous, fun _ hγ ↦ f.rationalPoint_mul hγ⟩
 
+namespace IsAutomorphicFunction
+
+variable {X : Type*} [TopologicalSpace X] {f f' : adelicUnitaryGroup E s → X}
+
+/-- A sum of automorphic functions is automorphic. -/
+theorem add [Add X] [ContinuousAdd X] (hf : V.IsAutomorphicFunction f)
+    (hf' : V.IsAutomorphicFunction f') : V.IsAutomorphicFunction (f + f') :=
+  ⟨hf.continuous.add hf'.continuous, fun _ hγ g ↦ by
+    simp only [Pi.add_apply, hf.rationalPoint_mul hγ g, hf'.rationalPoint_mul hγ g]⟩
+
+/-- A difference of automorphic functions is automorphic. -/
+theorem sub [Sub X] [ContinuousSub X] (hf : V.IsAutomorphicFunction f)
+    (hf' : V.IsAutomorphicFunction f') : V.IsAutomorphicFunction (f - f') :=
+  ⟨hf.continuous.sub hf'.continuous, fun _ hγ g ↦ by
+    simp only [Pi.sub_apply, hf.rationalPoint_mul hγ g, hf'.rationalPoint_mul hγ g]⟩
+
+/-- A constant multiple of an automorphic function is automorphic. -/
+theorem const_smul {R : Type*} [SMul R X] [ContinuousConstSMul R X]
+    (hf : V.IsAutomorphicFunction f) (c : R) : V.IsAutomorphicFunction (c • f) :=
+  ⟨hf.continuous.const_smul c, fun _ hγ g ↦ by
+    simp only [Pi.smul_apply, hf.rationalPoint_mul hγ g]⟩
+
+end IsAutomorphicFunction
+
 /-- Every bounded automorphic function is fixed by an open finite subgroup. -/
 theorem BoundedAutomorphicFunction.exists_openSubgroup (f : V.BoundedAutomorphicFunction) :
     ∃ K : OpenSubgroup (finiteAdelicUnitaryGroup E ι),

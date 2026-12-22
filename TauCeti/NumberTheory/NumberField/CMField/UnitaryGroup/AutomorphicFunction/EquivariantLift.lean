@@ -29,6 +29,8 @@ theta integrals of matched functions are of this kind.
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.IsEquivariantLift.add`, `.sub`, `.smul`: equivariant lifts are
+  closed under sums, differences and constant multiples.
 * `TauCeti.FramedHermitianSpace.IsEquivariantLift.sub_smul`: a combination `𝒟 - c 𝒟'` of
   equivariant lifts is one.
 
@@ -100,20 +102,44 @@ variable {X : FramedHermitianSpace E s} {S : Set (HeightOneSpectrum (𝓞 E))}
   {𝒟 𝒟' : LocallyConstant.compactlySupported ℂ (m × b → ∀ w : S, w.val.adicCompletion E) ℂ →ₗ[ℂ]
     adelicUnitaryGroup E s → ℂ}
 
-/-- A combination `𝒟 - c 𝒟'` of equivariant lifts on `M` is one. -/
-theorem sub_smul (h : X.IsEquivariantLift S ξ M 𝒟) (h' : X.IsEquivariantLift S ξ M 𝒟') (c : ℂ) :
-    X.IsEquivariantLift S ξ M (𝒟 - c • 𝒟') where
+/-- A sum of equivariant lifts on `M` is one. -/
+theorem add (h : X.IsEquivariantLift S ξ M 𝒟) (h' : X.IsEquivariantLift S ξ M 𝒟') :
+    X.IsEquivariantLift S ξ M (𝒟 + 𝒟') where
   mem_unimodularFrames := h.mem_unimodularFrames
-  isAutomorphicFunction hΨ :=
-    ⟨(h.isAutomorphicFunction hΨ).continuous.sub
-      ((h'.isAutomorphicFunction hΨ).continuous.const_smul c), fun γ hγ g ↦ by
-      simp [(h.isAutomorphicFunction hΨ).rationalPoint_mul hγ g,
-        (h'.isAutomorphicFunction hΨ).rationalPoint_mul hγ g]⟩
+  isAutomorphicFunction hΨ := by
+    simpa only [LinearMap.add_apply] using
+      (h.isAutomorphicFunction hΨ).add (h'.isAutomorphicFunction hΨ)
   translate_mem := h.translate_mem
   map_translate hΨ g hg x := by
-    simp only [LinearMap.sub_apply, LinearMap.smul_apply, Pi.sub_apply, Pi.smul_apply,
-      h.map_translate hΨ hg, h'.map_translate hΨ hg, smul_eq_mul]
+    simp only [LinearMap.add_apply, Pi.add_apply, h.map_translate hΨ hg, h'.map_translate hΨ hg]
     ring
+
+/-- A difference of equivariant lifts on `M` is one. -/
+theorem sub (h : X.IsEquivariantLift S ξ M 𝒟) (h' : X.IsEquivariantLift S ξ M 𝒟') :
+    X.IsEquivariantLift S ξ M (𝒟 - 𝒟') where
+  mem_unimodularFrames := h.mem_unimodularFrames
+  isAutomorphicFunction hΨ := by
+    simpa only [LinearMap.sub_apply] using
+      (h.isAutomorphicFunction hΨ).sub (h'.isAutomorphicFunction hΨ)
+  translate_mem := h.translate_mem
+  map_translate hΨ g hg x := by
+    simp only [LinearMap.sub_apply, Pi.sub_apply, h.map_translate hΨ hg, h'.map_translate hΨ hg]
+    ring
+
+/-- A constant multiple of an equivariant lift on `M` is one. -/
+theorem smul (h : X.IsEquivariantLift S ξ M 𝒟) (c : ℂ) : X.IsEquivariantLift S ξ M (c • 𝒟) where
+  mem_unimodularFrames := h.mem_unimodularFrames
+  isAutomorphicFunction hΨ := by
+    simpa only [LinearMap.smul_apply] using (h.isAutomorphicFunction hΨ).const_smul c
+  translate_mem := h.translate_mem
+  map_translate hΨ g hg x := by
+    simp only [LinearMap.smul_apply, Pi.smul_apply, h.map_translate hΨ hg, smul_eq_mul]
+    ring
+
+/-- A combination `𝒟 - c 𝒟'` of equivariant lifts on `M` is one. -/
+theorem sub_smul (h : X.IsEquivariantLift S ξ M 𝒟) (h' : X.IsEquivariantLift S ξ M 𝒟') (c : ℂ) :
+    X.IsEquivariantLift S ξ M (𝒟 - c • 𝒟') :=
+  h.sub (h'.smul c)
 
 end IsEquivariantLift
 
