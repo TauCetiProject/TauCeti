@@ -54,10 +54,6 @@ Harder–Narasimhan filtration. A zero object has the empty filtration. -/
 abbrev HasHNProperty : Prop :=
   Abelian.HasHNProperty W.IsSemistable W.slope
 
-/-- Semistable objects are closed under isomorphisms, so they admit one-factor filtrations. -/
-instance : ObjectProperty.IsClosedUnderIsomorphisms W.IsSemistable :=
-  ⟨fun e h ↦ (isSemistable_iff_of_iso e).1 h⟩
-
 /-- All semistable factors are nonzero, including those of charge zero. -/
 instance : ObjectProperty.NotIsZero W.IsSemistable :=
   ⟨fun _ h ↦ h.not_isZero⟩
@@ -86,38 +82,10 @@ lemma muMinus_def (X : C) : W.muMinus X =
     sInf {μ | ∃ (B : C) (f : X ⟶ B), W.IsSemistable B ∧ f ≠ 0 ∧ W.slope B = μ} :=
   (rfl)
 
-/-- The first factor realizes the largest slope of a semistable object mapping nontrivially
-to the filtered object. -/
-theorem isGreatest_slope_factor_zero (F : W.HNFiltration X) (hn : 0 < F.n) :
-    IsGreatest {μ | ∃ (A : C) (f : A ⟶ X), W.IsSemistable A ∧ f ≠ 0 ∧ W.slope A = μ}
-      (W.slope (F.factor 0)) := by
-  obtain ⟨m, hm⟩ := F.exists_mono_factor_zero
-  have h₀ := F.isSemistable_factor 0 hn
-  refine ⟨⟨_, m, h₀, fun h ↦ h₀.not_isZero (IsZero.of_mono_eq_zero m h), rfl⟩, ?_⟩
-  rintro _ ⟨A, f, hA, hf, rfl⟩
-  let G : W.HNFiltration A := Abelian.HNFiltration.single hA
-  obtain ⟨p, hp⟩ := G.exists_epi_factor_last
-  exact (hA.slope_le_of_epi p).trans (G.phase_factor_last_le_phase_factor_zero_of_ne_zero F hf)
-
-/-- The last factor realizes the smallest slope of a semistable object receiving a nonzero
-morphism from the filtered object. -/
-theorem isLeast_slope_factor_last (F : W.HNFiltration X) (hn : 0 < F.n) :
-    IsLeast {μ | ∃ (B : C) (f : X ⟶ B), W.IsSemistable B ∧ f ≠ 0 ∧ W.slope B = μ}
-      (W.slope (F.factor (F.n - 1))) := by
-  obtain ⟨p, hp⟩ := F.exists_epi_factor_last
-  have hlast := F.isSemistable_factor (F.n - 1) (by omega)
-  refine ⟨⟨_, p, hlast, fun h ↦ hlast.not_isZero (IsZero.of_epi_eq_zero p h), rfl⟩, ?_⟩
-  rintro _ ⟨B, f, hB, hf, rfl⟩
-  let G : W.HNFiltration B := Abelian.HNFiltration.single hB
-  obtain ⟨m, hm⟩ := G.exists_mono_factor_zero
-  have h₀ := G.isSemistable_factor 0 (by simp [G])
-  exact (F.phase_factor_last_le_phase_factor_zero_of_ne_zero G hf).trans
-    (hB.slope_le_of_mono m h₀.not_isZero)
-
 /-- The upper extreme slope is the slope of the first factor of any nonempty filtration. -/
 theorem muPlus_eq_slope_factor_zero (F : W.HNFiltration X) (hn : 0 < F.n) :
     W.muPlus X = W.slope (F.factor 0) :=
-  (W.muPlus_def X).trans (W.isGreatest_slope_factor_zero F hn).csSup_eq
+  (W.muPlus_def X).trans (F.isGreatest_phase_factor_zero hn).csSup_eq
 
 /-- The empty set of incoming slopes gives the default value `0` at a zero object. -/
 @[simp]
@@ -154,7 +122,7 @@ theorem muMinus_eq_slope_factor_last (F : W.HNFiltration X) :
   · have hX := F.n_eq_zero_iff.mp hn
     obtain ⟨p, hp⟩ := F.exists_epi_factor_last
     rw [W.muMinus_eq_top_of_isZero hX, W.slope_eq_top_of_isZero (IsZero.of_epi p hX)]
-  exact (W.muMinus_def X).trans (W.isLeast_slope_factor_last F hn).csInf_eq
+  exact (W.muMinus_def X).trans (F.isLeast_phase_factor_last hn).csInf_eq
 
 /-- Isomorphic objects have the same upper extreme slope. -/
 theorem muPlus_eq_of_iso (e : X ≅ Y) : W.muPlus X = W.muPlus Y := by
@@ -176,31 +144,49 @@ variable {W} in
 /-- A semistable object's upper extreme slope is its own slope. -/
 @[simp]
 theorem IsSemistable.muPlus_eq (hX : W.IsSemistable X) : W.muPlus X = W.slope X := by
-  rw [muPlus_def]
-  apply IsGreatest.csSup_eq
-  refine ⟨⟨X, 𝟙 X, hX, (IsZero.iff_id_eq_zero X).not.mp hX.not_isZero, rfl⟩, ?_⟩
-  rintro _ ⟨_, _, hA, hf, rfl⟩
-  exact hA.slope_le_of_ne_zero hX hf
+  let F : W.HNFiltration X := Abelian.HNFiltration.single hX
+  obtain ⟨m, hm⟩ := F.exists_mono_factor_zero
+  obtain ⟨p, hp⟩ := F.exists_epi_factor_last
+  have hn : 0 < F.n := by simp [F]
+  rw [W.muPlus_eq_slope_factor_zero F hn]
+  refine le_antisymm (hX.slope_le_of_mono m (F.isSemistable_factor 0 hn).not_isZero) ?_
+  simpa only [show F.n = 1 by simp [F], Nat.sub_self] using hX.slope_le_of_epi p
 
 variable {W} in
 /-- A semistable object's lower extreme slope is its own slope. -/
 @[simp]
 theorem IsSemistable.muMinus_eq (hX : W.IsSemistable X) : W.muMinus X = W.slope X := by
-  rw [muMinus_def]
-  apply IsLeast.csInf_eq
-  refine ⟨⟨X, 𝟙 X, hX, (IsZero.iff_id_eq_zero X).not.mp hX.not_isZero, rfl⟩, ?_⟩
-  rintro _ ⟨_, _, hB, hf, rfl⟩
-  exact hX.slope_le_of_ne_zero hB hf
+  let F : W.HNFiltration X := Abelian.HNFiltration.single hX
+  rw [← hX.muPlus_eq, W.muPlus_eq_slope_factor_zero F (by simp [F]),
+    W.muMinus_eq_slope_factor_last F, show F.n = 1 by simp [F], Nat.sub_self]
+
+/-- A monomorphism preserves nonzero incoming maps, so the upper extreme slope cannot decrease
+when the source admits such a map from a semistable object. -/
+theorem muPlus_le_of_mono_of_nonempty (i : X ⟶ Y) [Mono i]
+    (h : {μ | ∃ (A : C) (f : A ⟶ X), W.IsSemistable A ∧ f ≠ 0 ∧ W.slope A = μ}.Nonempty) :
+    W.muPlus X ≤ W.muPlus Y := by
+  rw [muPlus_def, muPlus_def]
+  refine csSup_le_csSup (OrderTop.bddAbove _) h ?_
+  rintro _ ⟨A, f, hA, hf, he⟩
+  exact ⟨A, f ≫ i, hA, (comp_eq_zero_iff_of_mono i).not.mpr hf, he⟩
+
+/-- An epimorphism preserves nonzero outgoing maps by precomposition, so the lower extreme
+slope cannot decrease when the outgoing slopes of the source are bounded below. -/
+theorem muMinus_le_of_epi_of_bddBelow (p : X ⟶ Y) [Epi p]
+    (h : BddBelow {μ | ∃ (B : C) (f : X ⟶ B), W.IsSemistable B ∧ f ≠ 0 ∧ W.slope B = μ}) :
+    W.muMinus X ≤ W.muMinus Y := by
+  have hsub : {μ | ∃ (B : C) (f : Y ⟶ B), W.IsSemistable B ∧ f ≠ 0 ∧ W.slope B = μ} ⊆
+      {μ | ∃ (B : C) (f : X ⟶ B), W.IsSemistable B ∧ f ≠ 0 ∧ W.slope B = μ} := by
+    rintro _ ⟨B, f, hB, hf, he⟩
+    exact ⟨B, p ≫ f, hB, (comp_eq_zero_iff_of_epi p).not.mpr hf, he⟩
+  exact (WithTop.isGLB_sInf' (h.mono hsub)).mono (WithTop.isGLB_sInf' h) hsub
 
 /-- The upper extreme slope cannot decrease along a monomorphism with nonzero source.
 Only the source needs a filtration. -/
 theorem muPlus_le_of_mono (F : W.HNFiltration X) (hX : ¬ IsZero X) (i : X ⟶ Y) [Mono i] :
     W.muPlus X ≤ W.muPlus Y := by
   have hn := Nat.pos_of_ne_zero (F.n_eq_zero_iff.not.mpr hX)
-  obtain ⟨A, f, hA, hf, he⟩ := (W.isGreatest_slope_factor_zero F hn).1
-  rw [W.muPlus_eq_slope_factor_zero F hn, muPlus_def]
-  exact le_csSup (OrderTop.bddAbove _)
-    ⟨A, f ≫ i, hA, (comp_eq_zero_iff_of_mono i).not.mpr hf, he⟩
+  exact W.muPlus_le_of_mono_of_nonempty i (F.isGreatest_phase_factor_zero hn).nonempty
 
 /-- The lower extreme slope cannot decrease along an epimorphism. Only the source needs a
 filtration. This includes the zero quotient, whose lower extreme slope is `⊤`. -/
@@ -210,13 +196,7 @@ theorem muMinus_le_of_epi (F : W.HNFiltration X) (p : X ⟶ Y) [Epi p] :
   · rw [W.muMinus_eq_top_of_isZero (IsZero.of_epi p hX)]
     exact le_top
   have hn := Nat.pos_of_ne_zero (F.n_eq_zero_iff.not.mpr hX)
-  rw [W.muMinus_eq_slope_factor_last F, muMinus_def]
-  have hb : W.slope (F.factor (F.n - 1)) ∈ lowerBounds
-      {μ | ∃ (B : C) (f : Y ⟶ B), W.IsSemistable B ∧ f ≠ 0 ∧ W.slope B = μ} := by
-    rintro _ ⟨B, f, hB, hf, he⟩
-    exact (W.isLeast_slope_factor_last F hn).2
-      ⟨B, p ≫ f, hB, (comp_eq_zero_iff_of_epi p).not.mpr hf, he⟩
-  exact (WithTop.isGLB_sInf' ⟨_, hb⟩).2 hb
+  exact W.muMinus_le_of_epi_of_bddBelow p (F.isLeast_phase_factor_last hn).bddBelow
 
 /-- Every factor slope lies between the two extreme slopes. -/
 theorem slope_factor_mem_Icc (F : W.HNFiltration X) {i : ℕ} (hi : i < F.n) :
