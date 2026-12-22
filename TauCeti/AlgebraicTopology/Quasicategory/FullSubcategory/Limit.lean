@@ -33,24 +33,6 @@ namespace SSet
 
 variable {C K : SSet.{u}} (P : C _⦋0⦌ → Prop)
 
-/-- A map over the full-subcategory inclusion has range the full subcategory on the
-ambient projection's vertex predicate if the inclusion of that subcategory lifts through it. -/
-private lemma range_eq_fullEnhancedSubcategory_of_lift {X Y : SSet.{u}}
-    (m : X ⟶ Y) (a : X ⟶ (C.fullEnhancedSubcategory P : SSet)) (b : Y ⟶ C)
-    (h : m ≫ b = a ≫ (C.fullEnhancedSubcategory P).ι)
-    (hlift : ∃ g : (Y.fullEnhancedSubcategory (fun y ↦ P (b.app _ y)) : SSet) ⟶ X,
-      g ≫ m = (Y.fullEnhancedSubcategory (fun y ↦ P (b.app _ y))).ι) :
-    Subcomplex.range m = Y.fullEnhancedSubcategory (fun y ↦ P (b.app _ y)) := by
-  refine le_antisymm ((range_le_fullEnhancedSubcategory_iff _ _).2 fun x ↦ ?_) ?_
-  · have hx := ConcreteCategory.congr_hom (NatTrans.congr_app h _) x
-    simp only [NatTrans.comp_app, ConcreteCategory.comp_apply] at hx
-    rw [hx]
-    exact (mem_fullEnhancedSubcategory_obj_zero_iff P _).1 (a.app _ x).property
-  · obtain ⟨g, hg⟩ := hlift
-    have hr : Subcomplex.range (g ≫ m) ≤ Subcomplex.range m := Subfunctor.range_comp_le g m
-    rw [hg] at hr
-    simpa only [Subfunctor.range_ι] using hr
-
 namespace slice
 
 variable (p : K ⟶ (C.fullEnhancedSubcategory P : SSet))
@@ -65,8 +47,10 @@ lemma range_map_fullEnhancedSubcategory_ι :
     map (𝟙 K) (C.fullEnhancedSubcategory P).ι (by simp)
   let A := (slice (p ≫ (C.fullEnhancedSubcategory P).ι)).fullEnhancedSubcategory
     (fun c ↦ P ((π (p ≫ (C.fullEnhancedSubcategory P).ι)).app _ c))
-  refine range_eq_fullEnhancedSubcategory_of_lift P m (π p) (π (p ≫
-    (C.fullEnhancedSubcategory P).ι)) (map_π (𝟙 K) _ (Category.id_comp _)) ?_
+  have hm : Subcomplex.range (m ≫ π (p ≫ (C.fullEnhancedSubcategory P).ι)) ≤
+      C.fullEnhancedSubcategory P := by
+    rw [map_π]
+    exact (Subfunctor.range_comp_le _ _).trans_eq (Subfunctor.range_ι _)
   have hF : Subcomplex.range (homEquiv A.ι).val ≤ C.fullEnhancedSubcategory P := by
     rw [join.range_le_fullEnhancedSubcategory_iff P, ← comp_π, (homEquiv A.ι).property]
     constructor
@@ -80,10 +64,10 @@ lemma range_map_fullEnhancedSubcategory_ι :
     apply (cancel_mono (C.fullEnhancedSubcategory P).ι).1
     rw [Category.assoc, Subcomplex.lift_ι, (homEquiv A.ι).property]
   let g := homEquiv.symm ⟨F, hbase⟩
-  refine ⟨g, ?_⟩
-  change g ≫ m = A.ι
+  refine range_eq_fullEnhancedSubcategory_of_lift _ m
+    ((range_le_fullEnhancedSubcategory_iff P _).1 hm) g ?_
   apply hom_ext
-  simp [g, m, F]
+  simp [g, m, F, A]
 
 /-- The slice of a full subcategory over a diagram is the full subcategory of the ambient
 slice on cones whose apices satisfy the vertex predicate. -/
@@ -152,9 +136,8 @@ lemma isLimit_of_map_fullEnhancedSubcategory_ι (c : (slice p) _⦋0⦌)
   rw [isLimit_iff] at hc ⊢
   rw [← isTerminalVertex_iff_of_iso e c]
   apply fullEnhancedSubcategory.isTerminalVertex_of_app
-  change (slice (p ≫ (C.fullEnhancedSubcategory P).ι)).IsTerminalVertex
-    (dsimp% (e.hom.app _ c).val)
-  simpa only [e, fullSubcategoryIso_hom_app_val] using hc
+  have h := fullSubcategoryIso_hom_app_val P p c
+  simpa only [Subfunctor.ι_app, TypeCat.ofHom_apply, e, h] using hc
 
 /-- A limit cone whose apex lies in the full subcategory lifts to a limit cone on the original
 diagram, with exactly the given image in the ambient category. -/
@@ -183,10 +166,19 @@ theorem isLimit_map_fullEnhancedSubcategory_ι_iff [C.Quasicategory]
   rw [isLimit_iff] at ht
   rw [isLimit_iff, isLimit_iff, ← h c, ← isTerminalVertex_iff_of_iso e c]
   apply fullEnhancedSubcategory.isTerminalVertex_app_iff (t := e.hom.app _ d)
-  change (slice (p ≫ (C.fullEnhancedSubcategory P).ι)).IsTerminalVertex
-    (dsimp% (e.hom.app _ d).val)
-  rw [h d, hd]
-  exact ht
+  simpa only [Subfunctor.ι_app, TypeCat.ofHom_apply, e, h d, hd] using ht
+
+/-- An ambient limit cone whose diagram and apex lie in the full subcategory lifts
+together with its diagram, with exactly the prescribed ambient image. -/
+theorem exists_lift_isLimit (r : K ⟶ C) (hr : ∀ x : K _⦋0⦌, P (r.app _ x))
+    (c : (slice r) _⦋0⦌) (hc : IsLimit r c) (hP : P ((π r).app _ c)) :
+    ∃ (q : K ⟶ (C.fullEnhancedSubcategory P : SSet))
+      (h : 𝟙 K ≫ q ≫ (C.fullEnhancedSubcategory P).ι = r)
+      (d : (slice q) _⦋0⦌), IsLimit q d ∧
+      (map (𝟙 K) (C.fullEnhancedSubcategory P).ι h).app _ d = c := by
+  -- The lift of `r` composed with the inclusion is `r` definitionally, so `c` is a cone on it.
+  let q := Subcomplex.lift r ((range_le_fullEnhancedSubcategory_iff P r).2 hr)
+  exact ⟨q, Category.id_comp _, exists_isLimit_map_fullEnhancedSubcategory_ι_eq P q c hc hP⟩
 
 end slice
 
@@ -204,8 +196,10 @@ lemma range_map_fullEnhancedSubcategory_ι :
     map (𝟙 K) (C.fullEnhancedSubcategory P).ι (by simp)
   let A := (coslice (p ≫ (C.fullEnhancedSubcategory P).ι)).fullEnhancedSubcategory
     (fun c ↦ P ((π (p ≫ (C.fullEnhancedSubcategory P).ι)).app _ c))
-  refine range_eq_fullEnhancedSubcategory_of_lift P m (π p) (π (p ≫
-    (C.fullEnhancedSubcategory P).ι)) (map_π (𝟙 K) _ (Category.id_comp _)) ?_
+  have hm : Subcomplex.range (m ≫ π (p ≫ (C.fullEnhancedSubcategory P).ι)) ≤
+      C.fullEnhancedSubcategory P := by
+    rw [map_π]
+    exact (Subfunctor.range_comp_le _ _).trans_eq (Subfunctor.range_ι _)
   have hF : Subcomplex.range (homEquiv A.ι).val ≤ C.fullEnhancedSubcategory P := by
     rw [join.range_le_fullEnhancedSubcategory_iff P, ← comp_π, (homEquiv A.ι).property]
     constructor
@@ -219,10 +213,10 @@ lemma range_map_fullEnhancedSubcategory_ι :
     apply (cancel_mono (C.fullEnhancedSubcategory P).ι).1
     rw [Category.assoc, Subcomplex.lift_ι, (homEquiv A.ι).property]
   let g := homEquiv.symm ⟨F, hbase⟩
-  refine ⟨g, ?_⟩
-  change g ≫ m = A.ι
+  refine range_eq_fullEnhancedSubcategory_of_lift _ m
+    ((range_le_fullEnhancedSubcategory_iff P _).1 hm) g ?_
   apply hom_ext
-  simp [g, m, F]
+  simp [g, m, F, A]
 
 /-- The coslice of a full subcategory over a diagram is the full subcategory of the ambient
 coslice on cocones whose apices satisfy the vertex predicate. -/
@@ -291,9 +285,8 @@ lemma isColimit_of_map_fullEnhancedSubcategory_ι (c : (coslice p) _⦋0⦌)
   rw [isColimit_iff] at hc ⊢
   rw [← isInitialVertex_iff_of_iso e c]
   apply fullEnhancedSubcategory.isInitialVertex_of_app
-  change (coslice (p ≫ (C.fullEnhancedSubcategory P).ι)).IsInitialVertex
-    (dsimp% (e.hom.app _ c).val)
-  simpa only [e, fullSubcategoryIso_hom_app_val] using hc
+  have h := fullSubcategoryIso_hom_app_val P p c
+  simpa only [Subfunctor.ι_app, TypeCat.ofHom_apply, e, h] using hc
 
 /-- A colimit cocone whose apex lies in the full subcategory lifts to a colimit cocone on the
 original diagram, with exactly the given image in the ambient category. -/
@@ -322,10 +315,7 @@ theorem isColimit_map_fullEnhancedSubcategory_ι_iff [C.Quasicategory]
   rw [isColimit_iff] at ht
   rw [isColimit_iff, isColimit_iff, ← h c, ← isInitialVertex_iff_of_iso e c]
   apply fullEnhancedSubcategory.isInitialVertex_app_iff (t := e.hom.app _ d)
-  change (coslice (p ≫ (C.fullEnhancedSubcategory P).ι)).IsInitialVertex
-    (dsimp% (e.hom.app _ d).val)
-  rw [h d, hd]
-  exact ht
+  simpa only [Subfunctor.ι_app, TypeCat.ofHom_apply, e, h d, hd] using ht
 
 /-- An ambient colimit cocone whose diagram and apex lie in the full subcategory lifts
 together with its diagram, with exactly the prescribed ambient image. -/
@@ -335,14 +325,9 @@ theorem exists_lift_isColimit (r : K ⟶ C) (hr : ∀ x : K _⦋0⦌, P (r.app _
       (h : 𝟙 K ≫ q ≫ (C.fullEnhancedSubcategory P).ι = r)
       (d : (coslice q) _⦋0⦌), IsColimit q d ∧
       (map (𝟙 K) (C.fullEnhancedSubcategory P).ι h).app _ d = c := by
+  -- The lift of `r` composed with the inclusion is `r` definitionally, so `c` is a cocone on it.
   let q := Subcomplex.lift r ((range_le_fullEnhancedSubcategory_iff P r).2 hr)
-  have hq : q ≫ (C.fullEnhancedSubcategory P).ι = r := Subcomplex.lift_ι _ _
-  generalize hs : r = s at c hc hP ⊢
-  have he := hq.trans hs
-  clear hs hq
-  subst s
-  obtain ⟨d, hd, he⟩ := exists_isColimit_map_fullEnhancedSubcategory_ι_eq P q c hc hP
-  exact ⟨q, Category.id_comp _, d, hd, he⟩
+  exact ⟨q, Category.id_comp _, exists_isColimit_map_fullEnhancedSubcategory_ι_eq P q c hc hP⟩
 
 /-- A coproduct in the ambient quasicategory of a family of vertices in a full subcategory,
 whose coproduct vertex also lies in the full subcategory, is a coproduct in that subcategory.

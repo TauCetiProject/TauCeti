@@ -179,6 +179,28 @@ lemma isPushoutSquare_iff_isColimit {σ : Δ[1] ⊗ Δ[1] ⟶ X} {q : (Λ[2, 0] 
   subst h
   rfl
 
+/-- The image of a square `σ` under a map `f` is a pullback square exactly when the image under `f`
+of the cone of `σ` is a limit cone over the image of its cospan. -/
+lemma isPullbackSquare_comp_iff_isLimit {Y : SSet.{u}} (σ : Δ[1] ⊗ Δ[1] ⟶ X) (f : X ⟶ Y) :
+    IsPullbackSquare (σ ≫ f) ↔ slice.IsLimit (square.cospan σ ≫ f)
+      ((slice.map (𝟙 _) f (Category.id_comp _)).app _ (square.cone σ)) := by
+  have h : square.cospan (σ ≫ f) = square.cospan σ ≫ f := by simp [square.cospan_def]
+  rw [isPullbackSquare_iff_isLimit h]
+  refine iff_of_eq (congrArg (slice.IsLimit _) (slice.objEquiv.injective (Subtype.ext ?_)))
+  rw [slice.objEquiv_map_app_coe, square.objEquiv_cone]
+  simp
+
+/-- The image of a square `σ` under a map `f` is a pushout square exactly when the image under `f`
+of the cocone of `σ` is a colimit cocone under the image of its span. -/
+lemma isPushoutSquare_comp_iff_isColimit {Y : SSet.{u}} (σ : Δ[1] ⊗ Δ[1] ⟶ X) (f : X ⟶ Y) :
+    IsPushoutSquare (σ ≫ f) ↔ coslice.IsColimit (square.span σ ≫ f)
+      ((coslice.map (𝟙 _) f (Category.id_comp _)).app _ (square.cocone σ)) := by
+  have h : square.span (σ ≫ f) = square.span σ ≫ f := by simp [square.span_def]
+  rw [isPushoutSquare_iff_isColimit h]
+  refine iff_of_eq (congrArg (coslice.IsColimit _) (coslice.objEquiv.injective (Subtype.ext ?_)))
+  rw [coslice.objEquiv_map_app_coe, square.objEquiv_cocone]
+  simp
+
 /-- Every limit cone over a cospan `q : Λ[2, 2] ⟶ X` is a pullback square with cospan `q`. -/
 lemma exists_isPullbackSquare_of_isLimit {q : (Λ[2, 2] : SSet.{u}) ⟶ X} {c : (slice q) _⦋0⦌}
     (hc : slice.IsLimit q c) :
