@@ -295,13 +295,8 @@ theorem _root_.IsPRadical.of_isIntegral_of_bijective_comap_of_residueField {A B 
     (hres : ∀ (Q : PrimeSpectrum B) (b : B), ∃ (n : ℕ) (t a : A),
       φ t ∉ Q.asIdeal ∧ φ t * b ^ p ^ n - φ a ∈ Q.asIdeal) :
     IsPRadical φ p := by
-  have hker : RingHom.ker φ ≤ nilradical A := by
-    intro x hx
-    rw [mem_nilradical, nilpotent_iff_mem_prime]
-    intro q hq
-    obtain ⟨Q, hQ⟩ := hbij.2 ⟨q, hq⟩
-    obtain rfl : Q.asIdeal.comap φ = q := congrArg PrimeSpectrum.asIdeal hQ
-    simp [RingHom.mem_ker.mp hx]
+  have hker : RingHom.ker φ ≤ nilradical A :=
+    (PrimeSpectrum.denseRange_comap_iff_ker_le_nilRadical φ).mp hbij.2.denseRange
   refine ⟨fun b ↦ ?_, hker.trans (pNilradical_eq_nilradical hp.out.one_lt).ge⟩
   rcases subsingleton_or_nontrivial B with hB | hB
   · exact ⟨0, 0, Subsingleton.elim _ _⟩
@@ -321,10 +316,7 @@ theorem _root_.IsPRadical.of_isIntegral_of_bijective_comap_of_residueField {A B 
   have hAC : Function.Bijective (PrimeSpectrum.comap (algebraMap A C)) := by
     have hbij' : Function.Bijective (PrimeSpectrum.comap (algebraMap A B)) := hbij
     rw [hcomp] at hbij'
-    exact ⟨fun x y h ↦ by
-      obtain ⟨x, rfl⟩ := hCB x
-      obtain ⟨y, rfl⟩ := hCB y
-      rw [hbij'.1 h], hbij'.2.of_comp⟩
+    exact ⟨hbij'.1.of_comp_right hCB, hbij'.2.of_comp⟩
   have : Module.Finite A C := Module.Finite.iff_fg.mpr (IsIntegral.fg_adjoin_singleton (hint b))
   let c : C := ⟨b, Algebra.self_mem_adjoin_singleton A b⟩
   have hc : Algebra.adjoin A {c} = ⊤ := by

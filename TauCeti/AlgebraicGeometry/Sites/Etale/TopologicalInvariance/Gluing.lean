@@ -91,17 +91,16 @@ theorem mem_essImage_smallEtaleBaseChange_of_isBasis (V : X.Etale)
     Functor.essImage.liftFunctor G f.smallEtaleBaseChange fun W ↦ W.property
   let e : L ⋙ f.smallEtaleBaseChange ≅ G := Functor.essImage.liftFunctorCompIso _ _ _
   let D : Subtype P ⥤ Scheme.{u} := L ⋙ Etale.forget Y ⋙ CategoryTheory.Over.forget Y
-  let i (W : Subtype P) : W.val.toScheme ⟶ pullback (L.obj W).hom f := (e.inv.app W).left
-  have hi (W : Subtype P) : IsIso (i W) :=
-    inferInstanceAs (IsIso ((Etale.forget X ⋙ CategoryTheory.Over.forget X).map (e.inv.app W)))
-  let s (W : Subtype P) : W.val.toScheme ⟶ D.obj W := i W ≫ pullback.fst (L.obj W).hom f
+  let i (W : Subtype P) : W.val.toScheme ≅ pullback (L.obj W).hom f :=
+    (Etale.forget X ⋙ CategoryTheory.Over.forget X).mapIso (e.app W).symm
+  let s (W : Subtype P) : W.val.toScheme ⟶ D.obj W := (i W).hom ≫ pullback.fst (L.obj W).hom f
   have hs' (W : Subtype P) : IsUniversalHomeomorphism (s W) :=
-    MorphismProperty.comp_mem @IsUniversalHomeomorphism (i W) (pullback.fst (L.obj W).hom f)
+    MorphismProperty.comp_mem @IsUniversalHomeomorphism (i W).hom (pullback.fst (L.obj W).hom f)
       inferInstance inferInstance
   have hs {W W' : Subtype P} (h : W ⟶ W') :
       s W ≫ D.map h = V.left.homOfLE (leOfHom h) ≫ s W' := by
-    have h₁ : V.left.homOfLE (leOfHom h) ≫ i W' =
-        i W ≫ (f.smallEtaleBaseChange.map (L.map h)).left :=
+    have h₁ : V.left.homOfLE (leOfHom h) ≫ (i W').hom =
+        (i W).hom ≫ (f.smallEtaleBaseChange.map (L.map h)).left :=
       congrArg (·.left) (e.inv.naturality h)
     have h₂ : (f.smallEtaleBaseChange.map (L.map h)).left ≫ pullback.fst (L.obj W').hom f =
         pullback.fst (L.obj W).hom f ≫ D.map h := f.smallEtaleBaseChange_map_left_fst (L.map h)
@@ -111,7 +110,7 @@ theorem mem_essImage_smallEtaleBaseChange_of_isBasis (V : X.Etale)
       naturality W W' h := (MorphismProperty.Over.w (L.map h)).trans (Category.comp_id _).symm }
   have hd' (W : Subtype P) : AlgebraicGeometry.Etale (d.app W) := (L.obj W).prop
   have hd (W : Subtype P) : s W ≫ d.app W = W.val.ι ≫ V.hom ≫ f := by
-    have h₁ : i W ≫ pullback.snd (L.obj W).hom f = W.val.ι ≫ V.hom :=
+    have h₁ : (i W).hom ≫ pullback.snd (L.obj W).hom f = W.val.ι ≫ V.hom :=
       MorphismProperty.Over.w (e.inv.app W)
     exact (comp_fst_comp_eq_of_comp_snd_eq h₁).trans (Category.assoc _ _ _)
   have hDmap {W W' : Subtype P} (h : W ⟶ W') : IsOpenImmersion (D.map h) := by
