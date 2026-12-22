@@ -33,6 +33,8 @@ measure on `G(s)`).
   Petersson product is conjugate symmetric and `⟨F, F⟩ = ∫ ‖F‖²`.
 * `TauCeti.FramedHermitianSpace.peterssonForm_self_eq_zero_iff`: for finite `ν`, `⟨F, F⟩ = 0`
   exactly when `F` vanishes `ν`-almost everywhere.
+* `TauCeti.FramedHermitianSpace.peterssonForm_cutoffMeasure_self_eq_zero_iff`: definiteness over
+  `Γ_V \ G(s)`.
 * `TauCeti.FramedHermitianSpace.peterssonForm_boundedAutomorphicRepresentation`: right
   translation by `G_f` preserves the Petersson product over `Γ_V \ G(s)`, for the cutoff measure
   `Γ_V.cutoffMeasure μ` of a right invariant, left `Γ_V`-invariant `μ` with an orbit cutoff, when
@@ -189,6 +191,34 @@ private theorem measurableInv_rationalPoints [Countable V.rationalPoints] :
   ⟨measurable_of_countable _⟩
 
 attribute [local instance] measurableInv_rationalPoints
+
+/-- **The Petersson product over `Γ_V \ G(s)` is definite.** The product taken against
+`ν = Γ_V.cutoffMeasure μ`, for a measure `μ` on `G(s)` that is invariant under `Γ_V` and positive on
+nonempty open sets and such that `ν` is finite: a bounded automorphic function `F` has `⟨F, F⟩ = 0`
+exactly when `F = 0`. -/
+theorem peterssonForm_cutoffMeasure_self_eq_zero_iff [MeasurableMul₂ (adelicUnitaryGroup E s)]
+    [Countable V.rationalPoints] {μ : Measure (adelicUnitaryGroup E s)} [SFinite μ]
+    [μ.IsOpenPosMeasure] [SMulInvariantMeasure V.rationalPoints (adelicUnitaryGroup E s) μ]
+    [HasOrbitCutoff (Measure.count : Measure V.rationalPoints) (adelicUnitaryGroup E s)]
+    [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)] (F : V.BoundedAutomorphicFunction) :
+    V.peterssonForm (V.rationalPoints.cutoffMeasure μ) F F = 0 ↔ F = 0 := by
+  have : MeasurableSMul₂ V.rationalPoints (adelicUnitaryGroup E s) :=
+    ⟨measurable_fst.subtypeVal.mul measurable_snd⟩
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
+  rw [peterssonForm_self_eq_zero_iff] at h
+  have hU : IsOpen {g | F g ≠ 0} := isOpen_ne_fun F.continuous continuous_const
+  -- unfold the indicator of the open set `F ≠ 0`, which is invariant under the rational points
+  have h_null : μ {g | F g ≠ 0} = 0 := by
+    rw [← lintegral_indicator_one hU.measurableSet,
+      ← lintegral_cutoffMeasure_lintegral (ν := (Measure.count : Measure V.rationalPoints))
+        (measurable_one.indicator hU.measurableSet)]
+    refine (lintegral_congr_ae ?_).trans lintegral_zero
+    filter_upwards [h] with g hg
+    simp [Set.indicator, Subgroup.smul_def, F.rationalPoint_mul (SetLike.coe_mem _), hg]
+  have h_empty := (hU.measure_eq_zero_iff μ).1 h_null
+  ext g
+  by_contra hg
+  exact Set.notMem_empty g (h_empty ▸ hg)
 
 /-- Right translation by `G_f` preserves the Petersson product over `Γ_V \ G(s)`: the product
 taken against `ν = Γ_V.cutoffMeasure μ` (`Subgroup.cutoffMeasure`), the measure computing integrals
