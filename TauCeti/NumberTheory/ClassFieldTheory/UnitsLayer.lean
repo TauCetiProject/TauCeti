@@ -63,6 +63,8 @@ layer is cut out by a subextension that need not be normal.
   `TauCeti.ClassFieldTheory.unitsLevelEquiv` identifies it with `Lˣ`.
 * `TauCeti.ClassFieldTheory.eq_top_of_fixedField_toSubgroup_eq`: the only open subgroup of `G_K`
   with fixed field `K` is `G_K`.
+* `TauCeti.ClassFieldTheory.degree_ofOpenNormal_fixingOpenNormalSubgroup`: the layer of `L/K` has
+  degree `[L : K]`.
 * `TauCeti.ClassFieldTheory.abelianizationCongr_layerGalEquiv`: the identification of the
   abelianized Galois group does not depend on the embedding.
 * `TauCeti.ClassFieldTheory.levelNorm_unitsLevelEquiv`: for a finite extension `E/K` embedded in
@@ -150,6 +152,13 @@ def layerGalEquiv (ι : L →ₐ[K] SeparableClosure K) :
   (NormalLayer.galOfOpenNormalEquiv _).trans <|
     (QuotientGroup.quotientMulEquivOfEq (fixingOpenNormalSubgroup_toSubgroup ι)).trans
       (quotientFixingSubgroupFieldRangeEquiv K L ι)
+
+variable (K L) in
+/-- The layer of a finite Galois extension `L/K` has degree `[L : K]`. -/
+theorem degree_ofOpenNormal_fixingOpenNormalSubgroup :
+    (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)).degree = Module.finrank K L := by
+  rw [NormalLayer.degree_eq_natCard_gal, ← IsGalois.card_aut_eq_finrank]
+  exact Nat.card_congr (layerGalEquiv (IsSepClosed.lift : L →ₐ[K] SeparableClosure K)).toEquiv
 
 /-- `layerGalEquiv ι` sends the class of `σ ∈ G_K` to the restriction of `σ` along `ι`. -/
 @[simp]

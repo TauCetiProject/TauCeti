@@ -67,7 +67,8 @@ isomorphism `G_K ⧸ Gal(Kˢ/σ(L)) ≃* Gal(L/K)`. This part uses normality but
 * `TauCeti.quotientGaloisSubgroupEquiv K L σ`: for a finite normal `L/K`, the isomorphism of
   topological groups `G_K ⧸ galoisSubgroup K L σ ≃ₜ* Gal(L/K)`.
 * `TauCeti.fixingOpenNormalSubgroup K L`: for a finite `L/K`, the open normal subgroup of `G_K`
-  fixing the normal closure of `L` in `Kˢ`, with no embedding chosen.
+  fixing the normal closure of `L` in `Kˢ`, with no embedding chosen; isomorphic extensions give
+  the same subgroup (`TauCeti.fixingOpenNormalSubgroup_eq_of_algEquiv`).
 * `TauCeti.absoluteGaloisGroupExtend K L σ`: the injective continuous homomorphism
   `Field.absoluteGaloisGroup L →* Field.absoluteGaloisGroup K` between Mathlib's absolute Galois
   groups, `galoisSubgroupEquiv K L σ` followed by the inclusion of `galoisSubgroup K L σ`;
@@ -605,6 +606,20 @@ def fixingOpenNormalSubgroup : OpenNormalSubgroup (AbsoluteGaloisGroup K) where
   toSubgroup := (normalClosure K L (SeparableClosure K)).fixingSubgroup
   isOpen' := (normalClosure K L (SeparableClosure K)).fixingSubgroup_isOpen
   isNormal' := (InfiniteGalois.normal_iff_isGalois _).2 inferInstance
+
+variable {K L} in
+/-- Isomorphic finite extensions of `K` cut out the same open normal subgroup of `G_K`. -/
+theorem fixingOpenNormalSubgroup_eq_of_algEquiv {M : Type*} [Field M] [Algebra K M]
+    [FiniteDimensional K M] (e : L ≃ₐ[K] M) :
+    fixingOpenNormalSubgroup K L = fixingOpenNormalSubgroup K M := by
+  have h : normalClosure K L (SeparableClosure K) = normalClosure K M (SeparableClosure K) := by
+    rw [normalClosure_def, normalClosure_def]
+    exact (e.arrowCongr AlgEquiv.refl).iSup_congr fun f ↦
+      SetLike.coe_injective (e.symm.surjective.range_comp f)
+  refine OpenNormalSubgroup.toSubgroup_injective ?_
+  -- The subgroup underlying `fixingOpenNormalSubgroup` is by definition the fixing subgroup of the
+  -- normal closure; the lemma that states this assumes that the extension is normal.
+  exact congrArg IntermediateField.fixingSubgroup h
 
 variable {K L} [Normal K L]
 
