@@ -104,7 +104,7 @@ theorem of_lie_of {j k : ℕ} (x : gradedPiece p G j) (y : gradedPiece p G k) :
 /-- **Skew-symmetry** of the graded bracket on the direct sum: `[y, x] = -[x, y]`. -/
 theorem gradedLieBracket_flip : (gradedLieBracket p G).flip = -gradedLieBracket p G :=
   addHom_ext fun j x => addHom_ext fun k y => by
-    rw [AddMonoidHom.flip_apply, AddMonoidHom.neg_apply, AddMonoidHom.neg_apply,
+    rw [AddMonoidHom.flip_apply, _root_.neg_apply (gradedLieBracket p G), _root_.neg_apply,
       gradedLieBracket_apply, gradedLieBracket_apply, of_lie_of, of_lie_of,
       ← of_gradedCast (by omega : k + j + 1 = j + k + 1), gradedCast_gradedBracket_swap, map_neg]
 
@@ -112,7 +112,7 @@ theorem gradedLieBracket_flip : (gradedLieBracket p G).flip = -gradedLieBracket 
 alternating and satisfy the Jacobi identity degree by degree, hence so does their biadditive
 extension to the direct sum. -/
 instance : LieRing (⨁ k, gradedPiece p G k) where
-  add_lie x y z := by simp only [← gradedLieBracket_apply, map_add, AddMonoidHom.add_apply]
+  add_lie x y z := by simp only [← gradedLieBracket_apply, map_add, _root_.add_apply]
   lie_add x y z := by simp only [← gradedLieBracket_apply, map_add]
   lie_self x := by
     simp only [← gradedLieBracket_apply]
@@ -120,39 +120,39 @@ instance : LieRing (⨁ k, gradedPiece p G k) where
     | zero => simp only [map_zero]
     | of k a => rw [gradedLieBracket_apply, of_lie_of, gradedBracket_self, map_zero]
     | add x y hx hy =>
-      simp only [map_add, AddMonoidHom.add_apply, hx, hy, zero_add, add_zero]
+      simp only [map_add, _root_.add_apply, hx, hy, zero_add, add_zero]
       rw [← AddMonoidHom.flip_apply (gradedLieBracket p G) x y, gradedLieBracket_flip,
-        AddMonoidHom.neg_apply, AddMonoidHom.neg_apply, add_neg_cancel]
+        _root_.neg_apply (gradedLieBracket p G), _root_.neg_apply, add_neg_cancel]
   leibniz_lie x y z := by
     simp only [← gradedLieBracket_apply]
     -- By skew-symmetry, the Leibniz rule is the Jacobi identity
     -- `[[x, y], z] + [[y, z], x] + [[z, x], y] = 0`, which is triadditive and so reduces to
     -- homogeneous elements, where it is the graded Jacobi identity `gradedBracket_jacobi`.
     have swap (a b) : gradedLieBracket p G b a = -gradedLieBracket p G a b := by
-      rw [← AddMonoidHom.flip_apply, gradedLieBracket_flip, AddMonoidHom.neg_apply,
-        AddMonoidHom.neg_apply]
+      rw [← AddMonoidHom.flip_apply, gradedLieBracket_flip,
+        _root_.neg_apply (gradedLieBracket p G), _root_.neg_apply]
     suffices jacobi : gradedLieBracket p G (gradedLieBracket p G x y) z +
         gradedLieBracket p G (gradedLieBracket p G y z) x +
         gradedLieBracket p G (gradedLieBracket p G z x) y = 0 by
       rw [swap (gradedLieBracket p G y z) x, swap (gradedLieBracket p G x z) y, swap z x, map_neg,
-        AddMonoidHom.neg_apply]
+        _root_.neg_apply]
       linear_combination (norm := abel) -jacobi
     induction x using DirectSum.induction_on with
-    | zero => simp only [map_zero, AddMonoidHom.zero_apply, add_zero]
+    | zero => simp only [map_zero, _root_.zero_apply, add_zero]
     | add x x' hx hx' =>
-      simp only [map_add, AddMonoidHom.add_apply] at *
+      simp only [map_add, _root_.add_apply] at *
       linear_combination (norm := abel) hx + hx'
     | of i a =>
       induction y using DirectSum.induction_on with
-      | zero => simp only [map_zero, AddMonoidHom.zero_apply, add_zero]
+      | zero => simp only [map_zero, _root_.zero_apply, add_zero]
       | add y y' hy hy' =>
-        simp only [map_add, AddMonoidHom.add_apply] at *
+        simp only [map_add, _root_.add_apply] at *
         linear_combination (norm := abel) hy + hy'
       | of j b =>
         induction z using DirectSum.induction_on with
-        | zero => simp only [map_zero, AddMonoidHom.zero_apply, add_zero]
+        | zero => simp only [map_zero, _root_.zero_apply, add_zero]
         | add z z' hz hz' =>
-          simp only [map_add, AddMonoidHom.add_apply] at *
+          simp only [map_add, _root_.add_apply] at *
           linear_combination (norm := abel) hz + hz'
         | of k c =>
           -- Move the three homogeneous terms to the common degree `i + j + k + 2`.
@@ -185,8 +185,8 @@ def gradedLieHom (f : G →* H) (hf : Continuous f) :
   map_lie' {x y} := by
     simp only [LinearMap.toFun_eq_coe, AddMonoidHom.coe_toZModLinearMap, ← gradedLieBracket_apply]
     induction x using DirectSum.induction_on with
-    | zero => simp only [map_zero, AddMonoidHom.zero_apply]
-    | add x x' hx hx' => simp only [map_add, AddMonoidHom.add_apply, hx, hx']
+    | zero => simp only [map_zero, _root_.zero_apply]
+    | add x x' hx hx' => simp only [map_add, _root_.add_apply, hx, hx']
     | of j a =>
       induction y using DirectSum.induction_on with
       | zero => simp only [map_zero]
@@ -245,8 +245,8 @@ noncomputable def IsProP.gradedLieAlgebra (hG : IsProP ℓ G) :
   { lie_smul u x y := by
       simp only [← gradedLieBracket_apply]
       induction x using DirectSum.induction_on with
-      | zero => simp only [map_zero, AddMonoidHom.zero_apply, smul_zero]
-      | add x x' hx hx' => simp only [map_add, AddMonoidHom.add_apply, hx, hx', smul_add]
+      | zero => simp only [map_zero, _root_.zero_apply, smul_zero]
+      | add x x' hx hx' => simp only [map_add, _root_.add_apply, hx, hx', smul_add]
       | of j a =>
         induction y using DirectSum.induction_on with
         | zero => simp only [smul_zero, map_zero]

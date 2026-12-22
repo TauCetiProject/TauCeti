@@ -424,7 +424,7 @@ theorem gradedDeviation_gradedBracket_zero_zero (x y : gradedPiece p G 0) :
   have hy : gradedMap p θ hθc 0 y = y + gradedDeviation θ hθc hθ 0 y := by
     rw [gradedDeviation_zero_eq_gradedMap_sub, add_sub_cancel]
   rw [gradedDeviation_one_eq_gradedMap_sub, gradedMap_gradedBracket_zero_zero, hx, hy]
-  simp only [map_add, AddMonoidHom.add_apply]
+  simp only [map_add, add_apply]
   rw [hswap]
   abel
 
