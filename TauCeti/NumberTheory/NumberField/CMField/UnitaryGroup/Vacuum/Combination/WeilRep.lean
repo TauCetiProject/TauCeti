@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Combi
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Index
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FiniteVacuum.Torsion
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data.Torsion
 
 /-!
 # Moved translates of the vacuum as bounded combinations
@@ -85,14 +84,7 @@ theorem isBoundedCombination_dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuu
   let ζ (q : piIntegralAdeles (𝓞 E) E n ⧸ K) : ℂ :=
     (W.semichar (g • x) * W.semichar (g • r q) / W.semichar (g • x + g • r q) : Circle) *
       W.finiteDatum n (g • x) (g • r q)
-  have hζ q : IsOfFinOrder (ζ q) := by
-    have h : IsOfFinOrder (W.semichar (g • x) * W.semichar (g • r q) /
-        W.semichar (g • x + g • r q)) := by
-      rw [div_eq_mul_inv]
-      exact ((W.isOfFinOrder_semichar _).mul (W.isOfFinOrder_semichar _)).mul
-        (W.isOfFinOrder_semichar _).inv
-    have h' := Circle.coeHom.isOfFinOrder h
-    exact h'.mul (W.isOfFinOrder_finiteDatum _ _)
+  have hζ q : IsOfFinOrder (ζ q) := W.isOfFinOrder_finHeisenbergOp_scalar _ _
   have hcoeff : (W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)⁻¹ = c / L * C := by
     rw [W.inv_finMultiplier_coe_inv, div_mul_eq_mul_div, hcC]
   have hsum : W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g)

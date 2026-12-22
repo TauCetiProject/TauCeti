@@ -15,8 +15,9 @@ Let `E` be a CM field with Weil data `W`. The finite Heisenberg datum `β_f(x, y
 (`TauCeti.WeilData.finiteDatum`) is a value of the self-dual character `ψ₀`, so it is a root of
 unity (`TauCeti.WeilData.isOfFinOrder_finiteDatum`). With the semicharacter
 (`TauCeti.WeilData.isOfFinOrder_semichar`), every scalar in the composition law
-`TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp` is a root of unity: it is integral at every
-prime, and all its conjugates have absolute value `1`.
+`TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp` is a root of unity
+(`TauCeti.WeilData.isOfFinOrder_finHeisenbergOp_scalar`): it is integral at every prime, and all
+its conjugates have absolute value `1`.
 
 ## Provenance
 
@@ -40,5 +41,18 @@ theorem isOfFinOrder_finiteDatum {n : Type*} [Fintype n] [DecidableEq n] (x y : 
     IsOfFinOrder (W.finiteDatum n x y) := by
   rw [finiteDatum_apply]
   exact W.isOfFinOrder_coe_selfDualAddChar _
+
+/-- The scalar `(σ(x) σ(y) / σ(x + y)) β_f(x, y)` of the composition law
+`TauCeti.WeilData.finHeisenbergOp_finHeisenbergOp`, with `σ` the semicharacter, is a root of
+unity. -/
+theorem isOfFinOrder_finHeisenbergOp_scalar {n : Type*} [Fintype n] [DecidableEq n]
+    (x y : n → 𝔸ᶠ[E]) :
+    IsOfFinOrder (((W.semichar x * W.semichar y / W.semichar (x + y) : Circle) : ℂ) *
+      W.finiteDatum n x y) := by
+  have h : IsOfFinOrder (W.semichar x * W.semichar y / W.semichar (x + y)) := by
+    rw [div_eq_mul_inv]
+    exact ((W.isOfFinOrder_semichar _).mul (W.isOfFinOrder_semichar _)).mul
+      (W.isOfFinOrder_semichar _).inv
+  exact (Circle.coeHom.isOfFinOrder h).mul (W.isOfFinOrder_finiteDatum _ _)
 
 end TauCeti.WeilData
