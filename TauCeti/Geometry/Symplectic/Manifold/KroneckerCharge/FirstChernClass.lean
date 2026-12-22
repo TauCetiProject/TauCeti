@@ -103,7 +103,8 @@ on the cores beyond those above. When the cores are closed connected oriented `p
 (`TauCeti.tubeShriek_intFundamentalClass_eq_or_eq_neg`), for a sign depending on the
 orientations, so `PD(c₁(E)) = ∑ i, εᵢ wᵢ • (f i)_*[S i]_ℤ` for signs `εᵢ = ±1`
 (`TauCeti.exists_poincareDualEquiv_uliftIntegralCohomologyEquiv_lineFirstChernClass_eq_sum`). This
-is the integral comparison `PD(c₁(E)) = Σ wᵢ [Cᵢ]` for cores whose normal bundles need not be
+is the integral comparison `PD(c₁(E)) = Σ wᵢ [Cᵢ]` up to signs `εᵢ = ±1`, fixed by the orientations
+of `Y`, `N i` and `S i` but not determined here, for cores whose normal bundles need not be
 trivial, such as exceptional spheres.
 
 ## Main results
