@@ -13,8 +13,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 Let `W` be Weil data for a CM type of a CM field `E`, and let `FramedHermitianSpace.standard E n`
 be the standard hermitian space of rank `#n` with signs `1 : n → ℤˣ` and trivial adelic frame.
 Its rational vectors `Λ = E^n` split coordinatewise along any bijection `e : n₁ ⊕ n₂ ≃ n`, so
-`TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd` shows that any theta
-functional `θ` of `FramedHermitianSpace.standard E n` factors over `W.boxProd` with a
+`TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd_of_blocks` shows that
+any theta functional `θ` of `FramedHermitianSpace.standard E n` factors over `W.boxProd` with a
 unit-modulus constant (`TauCeti.WeilData.exists_norm_eq_one_apply_boxProd_standard`).
 
 Inducting on `#n` by peeling off one coordinate at a time shows that `θ` agrees on all Heisenberg
@@ -85,20 +85,8 @@ theorem exists_norm_eq_one_apply_boxProd_standard
     ∃ u : ℂ, ‖u‖ = 1 ∧ ∀ f₁ f₂,
       θ (W.boxProd (e := e) (s := 1) (s₁ := 1) (s₂ := 1) Sum.elim_one_one.symm f₁ f₂) =
         u * θ₁ f₁ * θ₂ f₂ := by
-  let ψ : (n₁ → E) × (n₂ → E) ≃ (n → E) :=
-    (Equiv.sumArrowEquivProdArrow n₁ n₂ E).symm.trans (Equiv.arrowCongr e (Equiv.refl E))
-  have hψ (p : (n₁ → E) × (n₂ → E)) :
-      (FramedHermitianSpace.standard E n).rationalVectors (ψ p) =
-        adelicSplitEquiv E e
-          ((FramedHermitianSpace.standard E n₁).rationalVectors p.1,
-            (FramedHermitianSpace.standard E n₂).rationalVectors p.2) := by
-    rcases p with ⟨p₁, p₂⟩
-    rw [adelicSplitEquiv_apply]
-    ext i <;>
-      · obtain ⟨j, rfl⟩ := e.surjective i
-        cases j <;> simp [ψ, FramedHermitianSpace.rationalVectors_standard,
-          Equiv.sumArrowEquivProdArrow_symm_apply_inl, Equiv.sumArrowEquivProdArrow_symm_apply_inr]
-  exact hθ.exists_norm_eq_one_apply_boxProd Sum.elim_one_one.symm ψ hψ hθ₁ hθ₂
+  exact hθ.exists_norm_eq_one_apply_boxProd_of_blocks Sum.elim_one_one.symm
+    (by simp [← Prod.one_eq_mk]) hθ₁ hθ₂
 
 /-- **Theta functionals of the standard space factor on vacuum translates over any splitting**
 `e : n₁ ⊕ n₂ ≃ n`, with a unit-modulus constant. -/
