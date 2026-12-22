@@ -67,7 +67,7 @@ representation of a group, from the eigenvalues alone, with no invariant inner p
 * `FDRep.conj_char`: over `ℂ`, **inversion conjugates character values**,
   `conj (χ g) = χ g⁻¹`. This is what makes the character pairing agree with the Hermitian inner
   product on complex class functions. The variant
-  `Representation.conj_char_eq_char_inv_of_pow_eq_one` asks only that `ρ g` have finite order.
+  `Representation.conj_char_eq_char_inv_of_apply_pow_eq_one` asks only that `ρ g` have finite order.
 * `Representation.isSemisimple_apply` and `FDRep.isSemisimple_ρ`: if the
   characteristic of `k` does not divide `|G|`, then `ρ g` is a semisimple endomorphism; over `ℂ`
   the hypothesis is found by instance search.
@@ -266,7 +266,7 @@ order**: if `ρ g ^ n = 1` with `n ≠ 0`, then `conj (χ g) = χ g⁻¹`. Unlik
 `Representation.conj_char_eq_char_inv`, this asks only that the operator `ρ g` have finite order,
 not the group element `g`, so it applies to representations of infinite groups with finite
 image, such as Artin representations of a profinite Galois group. -/
-theorem conj_char_eq_char_inv_of_pow_eq_one (ρ : Representation ℂ G V) {g : G} {n : ℕ}
+theorem conj_char_eq_char_inv_of_apply_pow_eq_one (ρ : Representation ℂ G V) {g : G} {n : ℕ}
     (hn : n ≠ 0) (hf : ρ g ^ n = 1) : (starRingEnd ℂ) (ρ.character g) = ρ.character g⁻¹ := by
   -- The power `ρ g ^ (n - 1)` and `ρ g⁻¹` are both inverses of `ρ g`.
   have hinv : ρ g ^ (n - 1) = ρ g⁻¹ :=

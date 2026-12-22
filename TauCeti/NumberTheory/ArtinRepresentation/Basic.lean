@@ -404,7 +404,7 @@ theorem character_apply_inv (ρ : ArtinRep F V) (g : Field.absoluteGaloisGroup F
   -- The operator `ρ g` has finite order, dividing the index of the kernel.
   rw [character_apply, character_apply, ← toRepresentation_apply_eq_coe,
     ← toRepresentation_apply_eq_coe]
-  exact (Representation.conj_char_eq_char_inv_of_pow_eq_one ρ.toRepresentation
+  exact (Representation.conj_char_eq_char_inv_of_apply_pow_eq_one ρ.toRepresentation
     Subgroup.index_ne_zero_of_finite (ρ.toRepresentation_pow_index_ker g)).symm
 
 /-- The character of the trivial Artin representation is the constant function at the dimension
