@@ -195,6 +195,13 @@ lemma map_sdiv {U V : Cᵒᵖ} (f : U ⟶ V) (p q : P.sheaf.obj.obj U) :
     G.obj.map f (P.sdiv p q) = P.sdiv (P.sheaf.obj.map f p) (P.sheaf.obj.map f q) :=
   P.eq_sdiv_of_smul_eq (by rw [← P.map_smul, sdiv_smul])
 
+/-- If the group of sections of `G` over `U` is trivial, a `G`-torsor has at most one section over
+`U`. -/
+lemma subsingleton_obj [Subsingleton (G.obj.obj U)] : Subsingleton (P.sheaf.obj.obj U) where
+  allEq p q := by
+    obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq (G.obj.obj U) p q
+    rw [Subsingleton.elim g 1, one_smul]
+
 end Action
 
 /-- A morphism of `G`-torsors: a `G`-equivariant morphism of the underlying sheaves. -/
@@ -216,6 +223,14 @@ variable {P Q R : Torsor G}
 @[ext]
 lemma hom_ext {f g : P ⟶ Q} (h : f.hom = g.hom) : f = g :=
   Hom.ext h
+
+/-- If every group of sections of `G` is trivial, there is at most one morphism between two
+`G`-torsors. -/
+instance [∀ U, Subsingleton (G.obj.obj U)] : Subsingleton (P ⟶ Q) where
+  allEq _ _ := by
+    have := Q.subsingleton_obj
+    ext U p
+    exact Subsingleton.elim _ _
 
 @[simp]
 lemma id_hom (P : Torsor G) : Hom.hom (𝟙 P) = 𝟙 P.sheaf := rfl
@@ -427,9 +442,7 @@ lemma isoOfSection_hom_app_apply {D : Type*} [Category D] (P : Torsor G) (u : D 
 sections are subsingletons, and the local sections glue. -/
 lemma nonempty_sections_of_subsingleton (P : Torsor G) [∀ U, Subsingleton (G.obj.obj U)] :
     P.sheaf.obj.sections.Nonempty := by
-  have (U : Cᵒᵖ) : Subsingleton (P.sheaf.obj.obj U) := ⟨fun p q ↦ by
-    obtain ⟨g, rfl⟩ := MulAction.exists_smul_eq (G.obj.obj U) p q
-    rw [Subsingleton.elim g 1, one_smul]⟩
+  have := P.subsingleton_obj
   obtain ⟨s, -, -⟩ := Presheaf.FamilyOfElementsOnObjects.IsCompatible.existsUnique_section
     (x := fun i : {U : C // Nonempty (P.sheaf.obj.obj (op U))} ↦ i.property.some)
     (fun _ _ _ _ _ ↦ Subsingleton.elim _ _) P.coversTop P.sheaf.property

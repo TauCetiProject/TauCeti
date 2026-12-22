@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Abelian.ContractedProduct
 public import TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Over
 
-import TauCeti.CategoryTheory.Monoidal.Functor
 import TauCeti.CategoryTheory.Monoidal.NaturalTransformation
 
 /-!
@@ -44,9 +43,6 @@ torsors, as needed for the action of a torsor on the stack of torsors by contrac
 * The instances `Functor.Braided (Torsor.overMapPullback a)`,
   `NatTrans.IsMonoidal (Torsor.overMapPullbackId G U).hom` and
   `NatTrans.IsMonoidal (Torsor.overMapPullbackCompSymm G a b ab h).hom`.
-* Checks: `Torsor.restrictMulIso_hom_mulMap_trivialMulIso` on two trivial torsors, and
-  `Torsor.restrictMulIso_eq_of_subsingleton`: if the restriction of `G` is a sheaf of trivial
-  groups, `restrictMulIso` is the only such isomorphism.
 
 ## References
 
@@ -218,21 +214,6 @@ lemma restrictMulIso_inv_mulTrivialIso :
       restrictMap_hom_hom_app, mulTrivialIso_hom_hom_hom_app_mulMk]
     exact (restrict_smul J u P a p).symm
 
-variable {P} in
-/-- If the restriction of `G` is a sheaf of trivial groups, `Torsor.restrictMulIso` is the only
-isomorphism `u_*(P ∧ Q) ≅ u_* P ∧ u_* Q`: two sections of a torsor under a trivial group over the
-same object agree. -/
-theorem restrictMulIso_eq_of_subsingleton [∀ U : Cᵒᵖ, Subsingleton (G.obj.obj (u.op.obj U))]
-    (e : (P.mul Q).restrict J u ≅ (P.restrict J u).mul (Q.restrict J u)) :
-    restrictMulIso J u P Q = e := by
-  ext U x
-  let G' := (u.sheafPushforwardContinuous GrpCat.{w} J K).obj G
-  have : Subsingleton (G'.obj.obj U) := inferInstanceAs (Subsingleton (G.obj.obj (u.op.obj U)))
-  obtain ⟨g, hg⟩ := MulAction.exists_smul_eq (G'.obj.obj U)
-    ((restrictMulIso J u P Q).hom.hom.hom.app U x) (e.hom.hom.hom.app U x)
-  rw [Subsingleton.elim g 1, one_smul] at hg
-  exact hg
-
 variable (G)
 
 /-- Restriction of torsors along a continuous and cocontinuous functor is a monoidal functor for
@@ -285,17 +266,6 @@ symmetric, monoidal functor: `Torsor.restrictMulIso` is compatible with the comm
 isomorphisms `Torsor.mulCommIso`. -/
 instance : (restrictFunctor J u G).Braided where
   braided _ _ := restrictMulIso_inv_mulCommIso J u
-
-/-- On two trivial torsors, `Torsor.restrictMulIso` followed by the trivializations
-`Torsor.restrictTrivialIso` of the restrictions and by `Torsor.trivialMulIso` is the restriction
-of `Torsor.trivialMulIso` followed by `Torsor.restrictTrivialIso`. -/
-theorem restrictMulIso_hom_mulMap_trivialMulIso :
-    (restrictMulIso J u (trivial G) (trivial G)).hom ≫
-        mulMap (restrictTrivialIso J u G).hom (restrictTrivialIso J u G).hom ≫
-          (trivialMulIso (trivial _)).hom =
-      restrictMap J u (trivialMulIso (trivial G)).hom ≫ (restrictTrivialIso J u G).hom :=
-  Functor.OplaxMonoidal.δ_comp_η_tensorHom_comp_leftUnitor_hom (restrictFunctor J u G)
-    (Functor.OplaxMonoidal.η (restrictFunctor J u G))
 
 end Restrict
 
