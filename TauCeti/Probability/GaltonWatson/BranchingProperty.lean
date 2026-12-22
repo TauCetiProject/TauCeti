@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.Probability.GaltonWatson.Tree
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.ProductMeasure
 
 /-!
@@ -33,7 +34,7 @@ cylinders determine a finite measure (`MeasureTheory.Measure.ext_of_truncate`).
   truncation at height `h + 1` is `node () ts` with probability `ν {ts.length}` times the product
   of the probabilities that the truncation at height `h` is `ts[i]`.
 * `MeasureTheory.Measure.IsBGW.unique`: two measures with the branching property for the same
-  finite offspring law are equal.
+  offspring law are equal.
 * `MeasureTheory.Measure.map_restrict_rootDegree_bgwLaw`: on the event that the root of the BGW
   tree has `k` children, the subtrees at these children are independent BGW trees.
 * `MeasureTheory.Measure.isBGW_bgwLaw`: the BGW law has the branching property.
@@ -46,6 +47,9 @@ cylinders determine a finite measure (`MeasureTheory.Measure.ext_of_truncate`).
   (1986), 199–207, §3, Proposition and its proof, pp. 202–203.
 * R. Abraham, J.-F. Delmas, *An introduction to Galton–Watson trees and their local limits*,
   arXiv:1506.05571, §2.2, Definition 2.2, p. 6.
+* I. Kortchemski, *random-trees-lean* v1.0.1, github.com/igor-kortchemski/random-trees-lean: an
+  earlier Lean formalization of these results, in the modules `BGW.LocallyFinite.Branching`
+  (`IsBienayme`, `isBienayme_bienaymeLaw`) and `BGW.LocallyFinite.Unique` (`IsBienayme.unique`).
 -/
 
 public section
@@ -99,9 +103,29 @@ theorem measure_preimage_rootDegree_singleton (hμ : μ.IsBGW ν) (k : ℕ) :
 theorem measure_univ_eq (hμ : μ.IsBGW ν) : μ Set.univ = ν Set.univ := by
   rw [← hμ.map_rootDegree, map_apply measurable_rootDegree MeasurableSet.univ, Set.preimage_univ]
 
-/-- A measure with the branching property for a finite offspring law is finite. -/
-theorem isFiniteMeasure [IsFiniteMeasure ν] (hμ : μ.IsBGW ν) : IsFiniteMeasure μ :=
-  ⟨hμ.measure_univ_eq ▸ measure_lt_top ν _⟩
+/-- A measure with the branching property is finite: conditional laws are finite, so the product
+of `k ≥ 1` copies of `μ` is finite as soon as the root can have `k` children. -/
+theorem isFiniteMeasure (hμ : μ.IsBGW ν) : IsFiniteMeasure μ := by
+  obtain rfl | hμ0 := eq_zero_or_neZero μ
+  · infer_instance
+  have hpi {k : ℕ} (hk : ν {k} ≠ 0) : IsFiniteMeasure (Measure.pi fun _ : Fin k ↦ μ) :=
+    hμ.map_cond_rootDegree hk ▸ inferInstance
+  by_cases h : ∃ k, ν {k + 1} ≠ 0
+  · obtain ⟨k, hk⟩ := h
+    have := hpi hk
+    exact isFiniteMeasure_of_pi (μ := fun _ : Fin (k + 1) ↦ μ) 0
+  · -- Almost surely the root has no child, and conditioning on this event is not degenerate.
+    push Not at h
+    have hν : ν {0}ᶜ = 0 :=
+      (measure_null_iff_singleton (Set.to_countable _)).2 fun k hk ↦
+        Nat.succ_pred_eq_of_ne_zero hk ▸ h k.pred
+    have huniv : μ Set.univ = ν {0} := by
+      rw [hμ.measure_univ_eq, ← measure_add_measure_compl (measurableSet_singleton 0), hν, add_zero]
+    refine ⟨huniv ▸ lt_top_iff_ne_top.2 fun htop ↦ ?_⟩
+    have hcond := hμ.map_cond_rootDegree (k := 0) (htop ▸ ENNReal.top_ne_zero)
+    rw [cond_eq_zero.2 (.inl ((hμ.measure_preimage_rootDegree_singleton 0).trans htop)),
+      Measure.map_zero, pi_of_empty] at hcond
+    exact IsProbabilityMeasure.ne_zero _ hcond.symm
 
 /-- A measure with the branching property for a probability offspring law is a probability
 measure. -/
@@ -112,8 +136,7 @@ theorem isProbabilityMeasure [IsProbabilityMeasure ν] (hμ : μ.IsBGW ν) :
 /-- **The cylinder recursion.** Under the branching property, the truncation at height `h + 1` is
 the root with children `ts` with probability `ν {ts.length}` times the product over `i` of the
 probabilities that the truncation at height `h` is `ts[i]`. -/
-theorem measure_truncate_succ [IsFiniteMeasure ν] (hμ : μ.IsBGW ν) (h : ℕ)
-    (ts : List (PlaneTree Unit)) :
+theorem measure_truncate_succ (hμ : μ.IsBGW ν) (h : ℕ) (ts : List (PlaneTree Unit)) :
     μ {T : LocallyFiniteTree | T.truncate (h + 1) = .node () ts} =
       ν {ts.length} * ∏ i : Fin ts.length, μ {T : LocallyFiniteTree | T.truncate h = ts[i]} := by
   have := hμ.isFiniteMeasure
@@ -138,10 +161,10 @@ theorem measure_truncate_succ [IsFiniteMeasure ν] (hμ : μ.IsBGW ν) (h : ℕ)
   · rw [← cond_mul_eq_inter hA, ← map_apply hc hS, hμ.map_cond_rootDegree hk, pi_pi,
       hμ.measure_preimage_rootDegree_singleton, mul_comm]
 
-/-- Two measures with the branching property for the same finite offspring law give the same
+/-- Two measures with the branching property for the same offspring law give the same
 mass to every truncation cylinder. -/
-private theorem measure_setOf_truncate_eq [IsFiniteMeasure ν] (hμ : μ.IsBGW ν) (hμ' : μ'.IsBGW ν)
-    (h : ℕ) (t : PlaneTree Unit) :
+private theorem measure_setOf_truncate_eq (hμ : μ.IsBGW ν) (hμ' : μ'.IsBGW ν) (h : ℕ)
+    (t : PlaneTree Unit) :
     μ {T : LocallyFiniteTree | T.truncate h = t} =
       μ' {T : LocallyFiniteTree | T.truncate h = t} := by
   induction h generalizing t with
@@ -154,8 +177,8 @@ private theorem measure_setOf_truncate_eq [IsFiniteMeasure ν] (hμ : μ.IsBGW �
     simp_rw [hμ.measure_truncate_succ, hμ'.measure_truncate_succ, ih]
 
 /-- **Uniqueness of the BGW law** (Neveu, Proposition): two measures with the branching property
-for the same finite offspring law are equal. -/
-theorem unique [IsFiniteMeasure ν] (hμ : μ.IsBGW ν) (hμ' : μ'.IsBGW ν) : μ = μ' :=
+for the same offspring law are equal. -/
+theorem unique (hμ : μ.IsBGW ν) (hμ' : μ'.IsBGW ν) : μ = μ' :=
   have := hμ.isFiniteMeasure
   ext_of_truncate (hμ.measure_setOf_truncate_eq hμ')
 
@@ -191,6 +214,15 @@ private theorem map_offspringField_root_children (ν : Measure ℕ) [IsProbabili
     ← map_prod_map _ _ measurable_id (MeasurableEquiv.measurable _), map_id,
     infinitePi_map_curry (fun (_ : Fin k) (_ : List ℕ) ↦ ν)]
 
+/-- Restricting a product measure to the slab `s ×ˢ univ` and forgetting the first coordinate
+multiplies the second factor by the mass of `s`. -/
+private theorem map_snd_restrict_prod_univ {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (μ : Measure α) (m : Measure β) [SFinite m] (s : Set α) :
+    ((μ.prod m).restrict (s ×ˢ Set.univ)).map Prod.snd = μ s • m := by
+  ext t ht
+  rw [map_apply measurable_snd ht, restrict_apply (measurable_snd ht), ← Set.univ_prod,
+    Set.prod_inter_prod, Set.univ_inter, Set.inter_univ, prod_prod, smul_apply, smul_eq_mul]
+
 /-- **The branching property of the BGW law, at the root.** On the event that the root of the BGW
 tree has `k` children, the subtrees at the children `[1], …, [k]` are independent BGW trees: the
 image of the restricted law is `ν {k}` times the product of `k` copies of the BGW law. -/
@@ -219,12 +251,24 @@ theorem map_restrict_rootDegree_bgwLaw (ν : Measure ℕ) [IsProbabilityMeasure 
     funext i
     have hd : d [] = k := by simpa [Ψ] using hd
     simpa only [Function.comp_apply, G, Ψ] using child_prune ⟨by omega, by omega⟩
-  rw [bgwLaw_def, restrict_map measurable_prune (measurable_rootDegree (measurableSet_singleton k)),
-    hpre, map_map (by fun_prop) measurable_prune, map_congr hae,
-    ← map_map (hG.comp measurable_snd) hΨ, ← restrict_map hΨ hB,
-    map_offspringField_root_children ν k, ← map_map hG measurable_snd, ← prod_restrict,
-    restrict_univ, map_snd_prod, restrict_apply_univ, Measure.map_smul _ hG.aemeasurable,
-    infinitePi_map_pi _ fun _ ↦ measurable_prune, infinitePi_eq_pi]
+  calc ((bgwLaw ν).restrict (rootDegree ⁻¹' {k})).map (fun T (i : Fin k) ↦ T.child ((i : ℕ) + 1))
+      -- Read the event and the subtrees on the offspring field.
+      _ = ((infinitePi fun _ : List ℕ ↦ ν).restrict (Ψ ⁻¹' ({k} ×ˢ Set.univ))).map
+            ((G ∘ Prod.snd) ∘ Ψ) := by
+        rw [bgwLaw_def, restrict_map measurable_prune
+          (measurable_rootDegree (measurableSet_singleton k)), hpre,
+          map_map (by fun_prop) measurable_prune, map_congr hae]
+      -- The root and the fields of the subtrees are independent.
+      _ = (((ν.prod (infinitePi fun _ : Fin k ↦ infinitePi fun _ : List ℕ ↦ ν)).restrict
+            ({k} ×ˢ Set.univ)).map Prod.snd).map G := by
+        rw [← map_map (hG.comp measurable_snd) hΨ, ← restrict_map hΨ hB,
+          map_offspringField_root_children ν k, map_map hG measurable_snd]
+      -- Forget the root.
+      _ = ν {k} • (infinitePi fun _ : Fin k ↦ infinitePi fun _ : List ℕ ↦ ν).map G := by
+        rw [map_snd_restrict_prod_univ, Measure.map_smul _ hG.aemeasurable]
+      -- Prune the field of each subtree separately.
+      _ = ν {k} • Measure.pi fun _ : Fin k ↦ bgwLaw ν := by
+        rw [infinitePi_map_pi _ fun _ ↦ measurable_prune, infinitePi_eq_pi, bgwLaw_def]
 
 /-- **The BGW law has the branching property** (Neveu, Proposition): the root of the BGW tree
 has `ν` children, and given that it has `k` children, the subtrees at these children are

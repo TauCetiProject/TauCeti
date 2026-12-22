@@ -105,6 +105,10 @@ probability measure is zero or a probability measure. The factors `Fin.tail μ i
 the tail of a family of σ-finite or probability measures are again σ-finite or probability
 measures.
 
+**Finite products.** If a finite product of nonzero measures is finite, then every factor is finite,
+for arbitrary factors. This is the converse of Mathlib's instance that a finite product of finite
+measures is finite.
+
 **Boxes without σ-finiteness.** A finite product measure gives a box `Set.univ.pi s` at most the
 product of the measures of its sides, for arbitrary factors and sides. Mathlib's
 `MeasureTheory.Measure.pi_pi` computes the measure of a box exactly, but only for σ-finite factors.
@@ -202,6 +206,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   σ-finiteness assumption;
 * `MeasureTheory.Measure.pi_eq_zero_of_eq_zero` — a product measure with a zero factor is zero,
   with no σ-finiteness assumption;
+* `MeasureTheory.Measure.isFiniteMeasure_of_pi` — the factors of a finite product of nonzero
+  measures are finite, with no σ-finiteness assumption;
 * `MeasureTheory.Measure.restrict_pi_pi_of_measurableSet` — the restriction of a product measure
   to a box with measurable sides is the product of the restrictions, with no σ-finiteness
   assumption;
@@ -986,6 +992,51 @@ theorem pi_eq_zero_of_eq_zero {ι : Type*} [Fintype ι] {α : ι → Type*}
   rw [← measure_univ_eq_zero, ← Set.pi_univ univ]
   refine le_antisymm ((pi_pi_le _ _).trans_eq ?_) bot_le
   exact Finset.prod_eq_zero (Finset.mem_univ k) (by simp [hk])
+
+/-- **The factors of a finite product measure are finite.** If `Measure.pi μ` is a finite measure
+and no factor is zero, then every factor `μ i` is finite, for arbitrary factors. A zero factor has
+to be excluded, since it makes the product zero whatever the other factors are. -/
+theorem isFiniteMeasure_of_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} [∀ i, NeZero (μ i)]
+    [IsFiniteMeasure (Measure.pi μ)] (i : ι) : IsFiniteMeasure (μ i) := by
+  classical
+  have hprod {a : ι → ℝ≥0∞} (h0 : ∀ i, a i ≠ 0) (h : ∏ i, a i ≠ ∞) (i : ι) : a i ≠ ∞ := by
+    intro hi
+    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), hi] at h
+    exact h (ENNReal.top_mul (Finset.prod_ne_zero_iff.2 fun j _ ↦ h0 j))
+  -- The space is covered by countably many sets `t n`, the product of whose projections is finite.
+  obtain ⟨t, ht, hsum⟩ : ∃ t : ℕ → Set (∀ i, α i), univ ⊆ ⋃ n, t n ∧
+      ∑' n, ⨆ _ : (t n).Nonempty, piPremeasure (fun i ↦ (μ i).toOuterMeasure) (t n) < ∞ := by
+    have h := measure_lt_top (Measure.pi μ) univ
+    rw [Measure.pi, toMeasure_apply _ _ .univ, OuterMeasure.pi, OuterMeasure.boundedBy_apply] at h
+    simpa only [iInf_lt_iff, exists_prop] using h
+  have hfin {n : ℕ} (hn : (t n).Nonempty) (h0 : ∀ i, μ i (eval i '' t n) ≠ 0) (i : ι) :
+      μ i (eval i '' t n) ≠ ∞ := by
+    refine hprod h0 (ne_top_of_le_ne_top hsum.ne ?_) i
+    refine le_trans ?_ (le_tsum _ n)
+    simp only [hn, iSup_pos]
+    exact le_rfl
+  -- The point `x` avoids every null projection.
+  have hx (i : ι) : ∃ x : α i, ∀ n, x ∈ eval i '' t n → μ i (eval i '' t n) ≠ 0 := by
+    by_contra! h
+    refine NeZero.ne (μ i) (measure_univ_eq_zero.1 (measure_mono_null (fun x _ ↦ ?_)
+      ((measure_biUnion_null_iff (to_countable {n | μ i (eval i '' t n) = 0})).2 fun _ hn ↦ hn)))
+    obtain ⟨n, hn, h0⟩ := h x
+    exact mem_biUnion h0 hn
+  choose x hx using hx
+  -- Moving `x` along the coordinate `i` covers `α i` by projections of finite measure.
+  have (i : ι) : SigmaFinite (μ i) := by
+    refine sigmaFinite_of_countable (S := {s | μ i s ≠ ∞} ∩ range fun n ↦ eval i '' t n)
+      ((countable_range _).mono inter_subset_right) (fun s hs ↦ hs.1.lt_top)
+      (eq_univ_of_forall fun y ↦ ?_)
+    obtain ⟨n, hn⟩ := mem_iUnion.1 (ht (mem_univ (update x i y)))
+    refine ⟨_, ⟨fun htop ↦ ?_, n, rfl⟩, _, hn, update_self i y x⟩
+    refine hfin ⟨_, hn⟩ (fun j ↦ ?_) i htop
+    obtain rfl | hj := eq_or_ne j i
+    · exact htop ▸ ENNReal.top_ne_zero
+    · exact hx j n ⟨_, hn, update_of_ne hj y x⟩
+  refine ⟨(hprod (fun i ↦ (measure_univ_ne_zero.2 (NeZero.ne (μ i)))) ?_ i).lt_top⟩
+  exact Measure.pi_univ μ ▸ measure_ne_top (Measure.pi μ) univ
 
 /-- **Restricting a product measure to a box.** For arbitrary factors and measurable sides `s i`,
 the restriction of `Measure.pi μ` to the box `univ.pi s` is the product of the restrictions of the
