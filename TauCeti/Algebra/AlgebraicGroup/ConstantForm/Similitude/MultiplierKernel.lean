@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Basic
-public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude
+public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.QuotientKernel
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HopfIdealPoints.Functor
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.QuotientIso
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Exact
 
@@ -121,15 +120,18 @@ end KerPoints
 /-! ### The kernel Hopf ideal of the multiplier -/
 
 /-- The Hopf ideal of `GSim(C)` cutting out the kernel of the multiplier `ν : GSim(C) → 𝔾_m`: the
-kernel Hopf ideal of the multiplier coordinate morphism. -/
+kernel Hopf ideal of the multiplier coordinate morphism (`multiplierKernelHopfIdeal_def`). -/
+-- Exposed so that the kernel is recognized as an instance of `quotientMultiplierKernel`.
+@[expose]
 noncomputable def multiplierKernelHopfIdeal : HopfIdeal R (coordinateHopfAlgebra R n C) :=
-  CommHopfAlgCat.kernelHopfIdeal (multiplierCoordinateMap R n C)
+  quotientMultiplierKernelHopfIdeal R n (definingHopfIdeal R n C)
 
 /-- `multiplierKernelHopfIdeal` is the kernel Hopf ideal of the multiplier coordinate morphism. -/
 theorem multiplierKernelHopfIdeal_def :
     multiplierKernelHopfIdeal R n C =
-      CommHopfAlgCat.kernelHopfIdeal (multiplierCoordinateMap R n C) :=
-  (rfl)
+      CommHopfAlgCat.kernelHopfIdeal (multiplierCoordinateMap R n C) := by
+  rw [multiplierKernelHopfIdeal, quotientMultiplierKernelHopfIdeal_def,
+    multiplierCoordinateMap_def, coordinateMap_def]
 
 /-- A point of `GSim(C)` lies in the kernel of the multiplier, as cut out by
 `multiplierKernelHopfIdeal`, exactly when its similitude has multiplier `1`. -/
@@ -140,11 +142,8 @@ theorem mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff {A : Type u} [C
     f ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R n C)
         (multiplierKernelHopfIdeal R n C) (CommAlgCat.of R A) ↔
       pointsMulEquiv R n C (A := A) f ∈ (multiplierPoints R n C A).ker := by
-  rw [multiplierKernelHopfIdeal_def, ← CommHopfAlgCat.mapPointsFunctor_app_eq_one_iff,
-    ← MulEquiv.map_eq_one_iff MultiplicativeGroup.pointsMulEquiv, mem_ker_multiplierPoints_iff]
-  simp only [Units.ext_iff, Units.val_one]
-  rw [pointsMulEquiv_snd]
-  simp [MultiplicativeGroup.pointsMulEquiv_apply]
+  rw [multiplierKernelHopfIdeal, mem_quotientPointsSubgroup_quotientMultiplierKernelHopfIdeal_iff,
+    pointsMulEquiv_coe, mem_ker_multiplierPoints_iff]
 
 /-! ### The functor of points of the kernel -/
 
@@ -344,10 +343,11 @@ theorem isShortExact_multiplierCoordinateMap_iff :
     CommHopfAlgCat.IsShortExact (multiplierCoordinateMap R n C)
         (kernelInclusionCoordinateMap R n C) ↔
       (multiplierCoordinateMap R n C).hom.toAlgHom.toRingHom.FaithfullyFlat := by
-  rw [CommHopfAlgCat.isShortExact_iff_exists_iso, and_iff_left_iff_imp]
-  -- The type of `multiplierKernelCoordinateIso` names `multiplierKernelHopfIdeal`, which is
-  -- `kernelHopfIdeal ν` (`multiplierKernelHopfIdeal_def`); a rewrite would break that dependency,
-  -- so the required equation is read off `kernelInclusionCoordinateMap_def` up to it.
+  rw [CommHopfAlgCat.isShortExact_iff_exists_iso, and_iff_left_iff_imp, multiplierCoordinateMap_def,
+    coordinateMap_def]
+  -- The type of `multiplierKernelCoordinateIso` names `multiplierKernelHopfIdeal`, which unfolds
+  -- to the kernel Hopf ideal of `inr ≫ mkQuotient`; a rewrite would break that dependency, so the
+  -- required equation is read off `kernelInclusionCoordinateMap_def` up to it.
   exact fun _ ↦ ⟨(multiplierKernelCoordinateIso R n C).symm,
     (kernelInclusionCoordinateMap_def R n C).symm⟩
 

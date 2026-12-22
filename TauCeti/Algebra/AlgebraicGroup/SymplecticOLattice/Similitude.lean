@@ -9,7 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.Equivariant
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.MultiplierKernel
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.Similitude
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
+public import TauCeti.LinearAlgebra.SymplecticOLattice.Matrix
 public import TauCeti.LinearAlgebra.SymplecticOLattice.Similitude
 import Mathlib.RingTheory.TensorProduct.Free
 import TauCeti.Algebra.Group.Subgroup.Map
@@ -37,7 +37,8 @@ algebras (`SymplecticOLattice.similitudeCoordinateIso`).
   `L.similitudePoints R`, naturally in `R` (`coordinatePoints_mapValue`) and compatibly with the
   multiplier character (`similitudeMultiplier_coordinatePoints`).
 * `SymplecticOLattice.isometryCoordinate` and `SymplecticOLattice.isometryCoordinatePoints`: the
-  kernel of the multiplier, representing the `O`-linear isometries.
+  kernel of the multiplier, representing the `O`-linear isometries, naturally in the ring
+  (`isometryCoordinatePoints_mapValue`).
 * `SymplecticOLattice.similitudeCoordinateIso`: independence of the basis.
 * `SymplecticOLattice.definingHopfIdeal_eq_symplecticSimilitude`: for `O = ℤ` and a lattice with
   standard Gram matrix, the similitude group scheme is `GSp₂ₘ`, as a closed subgroup scheme of
@@ -61,32 +62,6 @@ namespace TauCeti.SymplecticOLattice
 
 variable {O V : Type*} [Ring O] [StarRing O] [AddCommGroup V] [Module ℚ V] [Module O V]
   (L : SymplecticOLattice O V) {n : ℕ} (b : Module.Basis (Fin n) ℤ L.lattice)
-
-/-! ### Matrices of the pairing and of the order -/
-
-/-- The Gram matrix of the integral pairing. -/
-def gramMatrix : Matrix (Fin n) (Fin n) ℤ := LinearMap.BilinForm.toMatrix b L.integralPairing
-
-@[simp]
-theorem gramMatrix_apply (i j : Fin n) : L.gramMatrix b i j = L.integralPairing (b i) (b j) :=
-  LinearMap.BilinForm.toMatrix_apply ..
-
-/-- The matrices of the elements of the order acting on the lattice. -/
-def actionMatrices : Set (Matrix (Fin n) (Fin n) ℤ) :=
-  Set.range fun a : O ↦ LinearMap.toMatrix b b (DistribSMul.toLinearMap ℤ L.lattice a)
-
-theorem mem_actionMatrices_iff {s : Matrix (Fin n) (Fin n) ℤ} :
-    s ∈ L.actionMatrices b ↔
-      ∃ a : O, LinearMap.toMatrix b b (DistribSMul.toLinearMap ℤ L.lattice a) = s :=
-  Iff.rfl
-
-/-- Integers in the order act by scalar matrices. -/
-@[simp]
-theorem toMatrix_toLinearMap_intCast (a : ℤ) :
-    LinearMap.toMatrix b b (DistribSMul.toLinearMap ℤ L.lattice (a : O)) = a • 1 := by
-  have h : DistribSMul.toLinearMap ℤ L.lattice (a : O) = a • LinearMap.id :=
-    LinearMap.ext fun x ↦ Int.cast_smul_eq_zsmul O a x
-  rw [h, map_zsmul, LinearMap.toMatrix_id]
 
 /-! ### Similitudes as matrices -/
 
@@ -237,11 +212,21 @@ def isometryCoordinatePoints :
     (Subgroup.congrOfMapEq (L.similitudePointsEquivMatrix b) (Subgroup.ext fun p ↦ by
       obtain ⟨q, rfl⟩ := (L.similitudePointsEquivMatrix b).surjective p
       refine Subgroup.mem_map_equiv.trans ?_
-      rw [MulEquiv.symm_apply_apply, MonoidHom.mem_ker, MonoidHom.mem_ker,
-        EquivariantSimilitude.multiplierPoints_apply, coe_similitudePointsEquivMatrix,
-        similitudeMultiplier_apply])).symm.trans (L.isometryPointsEquivKer R).symm
+      rw [MulEquiv.symm_apply_apply, mem_ker_similitudeMultiplier_iff,
+        EquivariantSimilitude.mem_ker_multiplierPoints_iff, coe_similitudePointsEquivMatrix])).symm.trans
+    (L.isometryPointsEquivKer R).symm
 
 variable {R}
+
+/-- The isometry attached to a point is the automorphism whose matrix is that of the point. -/
+theorem coe_isometryCoordinatePoints
+    (f : HopfAlgebra.points (R := ℤ) (H := L.isometryCoordinate b) (CommAlgCat.of ℤ R)) :
+    (L.isometryCoordinatePoints b R f : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) =
+      ((L.similitudePointsEquivMatrix b).symm (EquivariantSimilitude.isometryPointsMulEquiv ℤ n
+        (L.gramMatrix b) (L.actionMatrices b) (A := R) f) :
+          (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ).1 := by
+  rw [isometryCoordinatePoints, MulEquiv.trans_apply, MulEquiv.trans_apply,
+    coe_isometryPointsEquivKer_symm, Subgroup.coe_congrOfMapEq_symm_apply]
 
 /-- The inclusion of the isometry group scheme into the similitude group scheme is `g ↦ (g, 1)` on
 points. -/
@@ -251,11 +236,29 @@ theorem coe_coordinatePoints_quotientPointsHom
         (EquivariantSimilitude.isometryHopfIdeal ℤ n (L.gramMatrix b) (L.actionMatrices b))
         (CommAlgCat.of ℤ R) f) : (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ) =
       ((L.isometryCoordinatePoints b R f : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice), 1) := by
-  rw [← coe_isometryPointsEquivKer]
-  refine congrArg Subtype.val ((L.similitudePointsEquivMatrix b).injective ?_)
-  rw [similitudePointsEquivMatrix_coordinatePoints,
-    ← EquivariantSimilitude.coe_isometryPointsMulEquiv]
-  simp [isometryCoordinatePoints]
+  have h := L.similitudePointsEquivMatrix_coordinatePoints b
+    (CommHopfAlgCat.quotientPointsHom (L.similitudeCoordinate b)
+      (EquivariantSimilitude.isometryHopfIdeal ℤ n (L.gramMatrix b) (L.actionMatrices b))
+      (CommAlgCat.of ℤ R) f)
+  rw [← EquivariantSimilitude.coe_isometryPointsMulEquiv] at h
+  refine Prod.ext ?_ ?_
+  · rw [coe_isometryCoordinatePoints, ← h, MulEquiv.symm_apply_apply]
+  · have h₂ := (EquivariantSimilitude.mem_ker_multiplierPoints_iff _).mp
+      (EquivariantSimilitude.isometryPointsMulEquiv ℤ n (L.gramMatrix b) (L.actionMatrices b)
+        (A := R) f).property
+    rwa [← h, coe_similitudePointsEquivMatrix] at h₂
+
+/-- **The identification of the points of the isometry group scheme is natural in the ring.** -/
+theorem isometryCoordinatePoints_mapValue {S : Type*} [CommRing S] (φ : R →+* S)
+    (f : HopfAlgebra.points (R := ℤ) (H := L.isometryCoordinate b) (CommAlgCat.of ℤ R)) :
+    L.isometryCoordinatePoints b S
+        (AlgHom.mapValue (H := L.isometryCoordinate b) φ.toIntAlgHom f) =
+      L.isometryMap φ (L.isometryCoordinatePoints b R f) := by
+  have h := congrArg Prod.fst (L.coe_coordinatePoints_quotientPointsHom b
+    (AlgHom.mapValue (H := L.isometryCoordinate b) φ.toIntAlgHom f))
+  rw [← CommHopfAlgCat.mapValue_quotientPointsHom, coordinatePoints_mapValue, coe_similitudeMap,
+    coe_coordinatePoints_quotientPointsHom] at h
+  exact Subtype.ext (h.symm.trans (L.coe_isometryMap φ _).symm)
 
 end IsometryPoints
 
@@ -265,36 +268,13 @@ section Basis
 
 variable (b' : Module.Basis (Fin n) ℤ L.lattice)
 
-/-- The change-of-basis matrix from `b'` to `b`. -/
-private def basisGL : GL (Fin n) ℤ :=
-  ⟨b.toMatrix b', b'.toMatrix b, b.toMatrix_mul_toMatrix_flip b', b'.toMatrix_mul_toMatrix_flip b⟩
-
-private theorem gramMatrix_basisGL :
-    (basisGL L b b' : Matrix (Fin n) (Fin n) ℤ)ᵀ * L.gramMatrix b * basisGL L b b' =
-      L.gramMatrix b' :=
-  LinearMap.BilinForm.toMatrix_mul_basis_toMatrix b b' L.integralPairing
-
-private theorem mem_actionMatrices_basisGL (s : Matrix (Fin n) (Fin n) ℤ) :
-    s ∈ L.actionMatrices b' ↔
-      (basisGL L b b' : Matrix (Fin n) (Fin n) ℤ) * s * ((basisGL L b b')⁻¹ : GL (Fin n) ℤ) ∈
-        L.actionMatrices b := by
-  have h (f : L.lattice →ₗ[ℤ] L.lattice) : (basisGL L b b' : Matrix (Fin n) (Fin n) ℤ) *
-      LinearMap.toMatrix b' b' f * ((basisGL L b b')⁻¹ : GL (Fin n) ℤ) = LinearMap.toMatrix b b f :=
-    basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix ..
-  constructor
-  · rintro ⟨a, rfl⟩
-    exact ⟨a, (h _).symm⟩
-  · rintro ⟨a, ha⟩
-    refine ⟨a, ?_⟩
-    simp only [← h] at ha
-    exact (Units.mul_right_inj _).mp ((Units.mul_left_inj _).mp ha)
-
 /-- **The coordinate Hopf algebra does not depend on the basis**: the canonical isomorphism between
 those of two bases, inducing the identity on similitudes
 (`coordinatePoints_similitudeCoordinateIso`). -/
 def similitudeCoordinateIso : L.similitudeCoordinate b' ≅ L.similitudeCoordinate b :=
-  EquivariantSimilitude.coordinateIso (basisGL L b b') (L.gramMatrix_basisGL b b')
-    (L.mem_actionMatrices_basisGL b b')
+  EquivariantSimilitude.coordinateIso (b.toMatrixGL b')
+    (L.transpose_toMatrixGL_mul_gramMatrix_mul_toMatrixGL b b')
+    (L.mem_actionMatrices_iff_toMatrixGL_mul_mul_inv_mem b b')
 
 /-- Change of basis induces the identity on similitudes. -/
 @[simp]
@@ -314,50 +294,16 @@ theorem coordinatePoints_similitudeCoordinateIso {R : Type} [CommRing R]
   rw [mul_assoc, inv_mul_eq_iff_eq_mul]
   -- Both sides are the matrix of the same map from the basis `b'` to the basis `b`.
   refine Units.ext ?_
-  have hP : (Matrix.GeneralLinearGroup.map (algebraMap ℤ R) (basisGL L b b') :
+  have hP : (Matrix.GeneralLinearGroup.map (algebraMap ℤ R) (b.toMatrixGL b') :
       Matrix (Fin n) (Fin n) R) = (b.baseChange R).toMatrix (b'.baseChange R) := by
     ext i j
-    simp [basisGL, Module.Basis.toMatrix_apply]
+    simp [Module.Basis.toMatrix_apply]
   rw [Units.val_mul, Units.val_mul, hP, Module.Basis.coe_toGL, Module.Basis.coe_toGL,
     linearMap_toMatrix_mul_basis_toMatrix, basis_toMatrix_mul_linearMap_toMatrix]
 
 end Basis
 
 /-! ### Comparison with `GSp` and `Sp` -/
-
-section KernelQuotient
-
-open ConstantFormSimilitude (ambientHopfAlgebra inr)
-
-variable {m : ℕ} {I J : HopfIdeal ℤ (ambientHopfAlgebra ℤ m)}
-  {K : HopfIdeal ℤ (CommHopfAlgCat.quotient (ambientHopfAlgebra ℤ m) I)}
-  {K' : HopfIdeal ℤ (CommHopfAlgCat.quotient (ambientHopfAlgebra ℤ m) J)}
-
-/-- Equal Hopf ideals of `O(GLₘ × 𝔾_m)` give the same multiplier kernel. -/
-private def multiplierKernelCongr (h : I = J)
-    (hK : K = CommHopfAlgCat.kernelHopfIdeal (inr ℤ m ≫ CommHopfAlgCat.mkQuotient _ I))
-    (hK' : K' = CommHopfAlgCat.kernelHopfIdeal (inr ℤ m ≫ CommHopfAlgCat.mkQuotient _ J)) :
-    CommHopfAlgCat.quotient (CommHopfAlgCat.quotient (ambientHopfAlgebra ℤ m) I) K ≅
-      CommHopfAlgCat.quotient (CommHopfAlgCat.quotient (ambientHopfAlgebra ℤ m) J) K' :=
-  eqToIso (by subst h hK hK'; rfl)
-
-private theorem mkQuotient_multiplierKernelCongr_hom (h : I = J)
-    (hK : K = CommHopfAlgCat.kernelHopfIdeal (inr ℤ m ≫ CommHopfAlgCat.mkQuotient _ I))
-    (hK' : K' = CommHopfAlgCat.kernelHopfIdeal (inr ℤ m ≫ CommHopfAlgCat.mkQuotient _ J)) :
-    CommHopfAlgCat.mkQuotient _ I ≫ CommHopfAlgCat.mkQuotient _ K ≫
-        (multiplierKernelCongr h hK hK').hom =
-      CommHopfAlgCat.mkQuotient _ J ≫ CommHopfAlgCat.mkQuotient _ K' := by
-  subst h hK hK'
-  simp [multiplierKernelCongr]
-
-end KernelQuotient
-
-/-- For `O = ℤ` the matrices of the order are scalar. -/
-private theorem exists_eq_smul_one_of_mem_actionMatrices {V : Type*} [AddCommGroup V] [Module ℚ V]
-    (L : SymplecticOLattice ℤ V) {n : ℕ} (b : Module.Basis (Fin n) ℤ L.lattice)
-    {s : Matrix (Fin n) (Fin n) ℤ} (hs : s ∈ L.actionMatrices b) : ∃ a : ℤ, s = a • 1 := by
-  obtain ⟨a, rfl⟩ := hs
-  exact ⟨a, L.toMatrix_toLinearMap_intCast b a⟩
 
 /-- **For a symplectic `ℤ`-lattice with standard Gram matrix the similitude group scheme is
 `GSp₂ₘ`**, as a closed subgroup scheme of `GL₂ₘ × 𝔾_m`. -/
@@ -387,15 +333,8 @@ variable {V : Type*} [AddCommGroup V] [Module ℚ V] (L : SymplecticOLattice ℤ
 `Sp₂ₘ`.** -/
 def isometryCoordinateIsoSymplectic :
     L.isometryCoordinate b ≅ Symplectic.coordinateHopfAlgebra ℤ m :=
-  multiplierKernelCongr
-      (K' := ConstantFormSimilitude.multiplierKernelHopfIdeal ℤ (m + m) (JFin m ℤ))
-      (L.definingHopfIdeal_eq_symplecticSimilitude b hb)
-      (by rw [EquivariantSimilitude.isometryHopfIdeal_def,
-        EquivariantSimilitude.multiplierCoordinateMap_def,
-        EquivariantSimilitude.coordinateMap_def])
-      (by rw [ConstantFormSimilitude.multiplierKernelHopfIdeal_def,
-        ConstantFormSimilitude.multiplierCoordinateMap_def,
-        ConstantFormSimilitude.coordinateMap_def]) ≪≫
+  eqToIso (congrArg (ConstantFormSimilitude.quotientMultiplierKernel ℤ (m + m))
+      (L.definingHopfIdeal_eq_symplecticSimilitude b hb)) ≪≫
     (ConstantFormSimilitude.multiplierKernelCoordinateIso ℤ (m + m) (JFin m ℤ)).symm
 
 /-- The identification of the isometry group scheme with `Sp₂ₘ` is compatible with the closed
@@ -413,7 +352,9 @@ theorem coordinateMap_isometryCoordinateIsoSymplectic_hom :
     isometryCoordinateIsoSymplectic, Iso.trans_hom, Iso.symm_hom]
   simp only [← Category.assoc]
   congr 1
-  simpa only [Category.assoc] using mkQuotient_multiplierKernelCongr_hom ..
+  simpa only [Category.assoc, eqToIso.hom] using
+    ConstantFormSimilitude.mkQuotient_comp_mkQuotient_comp_eqToHom
+      (L.definingHopfIdeal_eq_symplecticSimilitude b hb)
 
 end Symplectic
 

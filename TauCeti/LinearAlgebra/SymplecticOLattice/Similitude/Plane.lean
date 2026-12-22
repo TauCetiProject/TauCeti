@@ -37,6 +37,12 @@ is not a similitude for any multiplier.
   similitude of `plane d`.
 * `SymplecticOLattice.exists_forall_notMem_similitudePoints_plane_one_prod`: an automorphism of a
   lattice of rank four which is not a similitude.
+
+## References
+
+* K.-W. Lan, *Errata to the thesis version of* Arithmetic compactifications of PEL-type Shimura
+  varieties, https://www.kwlan.org/articles/cpt-PEL-type-thesis-errata.pdf, p. 4, for the example of
+  a multiplier which is not unique (`SymplecticOLattice.exists_ne_mem_similitudePoints_plane_five`).
 -/
 
 public section
@@ -102,9 +108,8 @@ theorem mem_similitudePoints_plane_one_iff
     p ∈ (plane 1 one_ne_zero).similitudePoints R ↔ p.2 = LinearEquiv.det p.1 := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨x, y, hxy⟩ := exists_integralPairing_plane_one_eq_one
-    have e := ((mem_similitudePoints_int_iff _).mp h (1 ⊗ₜ x) (1 ⊗ₜ y)).symm.trans
-      (baseChange_apply_apply_eq_det_mul (finrank_lattice_plane 1 one_ne_zero) p.1 _ _)
-    exact Units.ext (by simpa [hxy] using e)
+    exact similitudeMultiplier_unique_of_isSMulRegular _ (hxy ▸ IsSMulRegular.one R) h
+      (mk_det_mem_similitudePoints (finrank_lattice_plane 1 one_ne_zero) p.1)
   · obtain ⟨g, r⟩ := p
     rintro (rfl : r = LinearEquiv.det g)
     exact mk_det_mem_similitudePoints (finrank_lattice_plane 1 one_ne_zero) g
@@ -176,8 +181,9 @@ theorem similitudePoints_plane_eq_top {R : Type*} [CommRing R] {d : ℤ} (hd : d
     simp [baseChange_plane_eq_zero hd hR]
 
 /-- The multiplier is not determined by the automorphism over `𝔽₅`: for the form of weight `5` the
-identity has the distinct multipliers `1` and `2`. Compare
-`SymplecticOLattice.similitudeMultiplier_unique`, which assumes flatness. -/
+identity has the distinct multipliers `1` and `2`. This is the example in Lan's errata to
+Definition 1.2.1.5. Compare `SymplecticOLattice.similitudeMultiplier_unique`, which assumes
+flatness. -/
 theorem exists_ne_mem_similitudePoints_plane_five :
     ∃ r r' : (ZMod 5)ˣ, r ≠ r' ∧ (1, r) ∈ (plane 5 (by decide)).similitudePoints (ZMod 5) ∧
       (1, r') ∈ (plane 5 (by decide)).similitudePoints (ZMod 5) := by

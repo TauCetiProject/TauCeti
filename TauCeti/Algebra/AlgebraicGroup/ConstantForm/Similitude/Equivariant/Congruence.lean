@@ -50,11 +50,12 @@ private theorem conjEquiv_symm_mem_iff
   have hp : (conjEquiv P A).symm p = (Q * p.1 * Q⁻¹, p.2) := by
     simp [conjEquiv, Prod.ext_iff, hQ]
   have hQP : (Q : Matrix (Fin n) (Fin n) A) =
-      (P : Matrix (Fin n) (Fin n) R).map (algebraMap R A) := rfl
+      (P : Matrix (Fin n) (Fin n) R).map (algebraMap R A) :=
+    Matrix.ext fun i j ↦ GeneralLinearGroup.map_apply (algebraMap R A) i j P
   have hQP' : ((Q⁻¹ : GL (Fin n) A) : Matrix (Fin n) (Fin n) A) =
       ((P⁻¹ : GL (Fin n) R) : Matrix (Fin n) (Fin n) R).map (algebraMap R A) := by
     rw [hQ, ← map_inv]
-    rfl
+    exact Matrix.ext fun i j ↦ GeneralLinearGroup.map_apply (algebraMap R A) i j P⁻¹
   -- Conjugation carries the matrix `s ∈ S'` to `P s P⁻¹ ∈ S`.
   have hconj (s : Matrix (Fin n) (Fin n) R) (g : GL (Fin n) A) :
       Commute (((P : Matrix (Fin n) (Fin n) R) * s * (P⁻¹ : GL (Fin n) R)).map (algebraMap R A))

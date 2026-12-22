@@ -23,6 +23,8 @@ It also describes bases of `ι → k` as translates of the standard basis by inv
 ## Main definitions
 
 * `Module.Basis.toGL`: the group isomorphism `(V ≃ₗ[k] V) ≃* GL ι k` given by a basis.
+* `Module.Basis.toMatrixGL`: the change-of-basis matrix `b.toMatrix b'` as an element of `GL ι k`,
+  with `Module.Basis.inv_toMatrixGL` and `Module.Basis.toMatrixGL_mul_toMatrixGL`.
 
 ## Main statements
 
@@ -66,6 +68,31 @@ end Matrix
 namespace Module.Basis
 
 variable {k V ι : Type*} [CommRing k] [AddCommGroup V] [Module k V] [Fintype ι] [DecidableEq ι]
+
+/-- The invertible matrix of a change of basis. Its columns are the coordinates of the vectors of
+`b'` in the basis `b`. -/
+def toMatrixGL (b b' : Module.Basis ι k V) : GL ι k :=
+  ⟨b.toMatrix b', b'.toMatrix b, b.toMatrix_mul_toMatrix_flip b', b'.toMatrix_mul_toMatrix_flip b⟩
+
+@[simp]
+theorem coe_toMatrixGL (b b' : Module.Basis ι k V) :
+    (b.toMatrixGL b' : Matrix ι ι k) = b.toMatrix b' :=
+  (rfl)
+
+@[simp]
+theorem inv_toMatrixGL (b b' : Module.Basis ι k V) : (b.toMatrixGL b')⁻¹ = b'.toMatrixGL b :=
+  inv_eq_of_mul_eq_one_right <| Units.ext <| by
+    rw [Units.val_mul, coe_toMatrixGL, coe_toMatrixGL, b.toMatrix_mul_toMatrix_flip, Units.val_one]
+
+@[simp]
+theorem toMatrixGL_self (b : Module.Basis ι k V) : b.toMatrixGL b = 1 :=
+  Units.ext <| by rw [coe_toMatrixGL, b.toMatrix_self, Units.val_one]
+
+@[simp]
+theorem toMatrixGL_mul_toMatrixGL (b b' b'' : Module.Basis ι k V) :
+    b.toMatrixGL b' * b'.toMatrixGL b'' = b.toMatrixGL b'' :=
+  Units.ext <| by rw [Units.val_mul, coe_toMatrixGL, coe_toMatrixGL, coe_toMatrixGL,
+    b.toMatrix_mul_toMatrix]
 
 /-- The invertible matrix of a linear automorphism in the basis `b`, as a group isomorphism
 between the linear automorphisms of `V` and `GL ι k`. -/
@@ -215,13 +242,10 @@ theorem smul_basisFun_repr_smul_basisFun (P Q : GL ι k) (i j : ι) :
 /-- Each basis of `ι → k` consists of the columns of an invertible matrix. -/
 theorem smul_basisFun_surjective :
     Function.Surjective (fun P : GL ι k ↦ P • Pi.basisFun k ι) := fun b ↦ by
-  let P : GL ι k := ⟨(Pi.basisFun k ι).toMatrix b, b.toMatrix (Pi.basisFun k ι),
-    (Pi.basisFun k ι).toMatrix_mul_toMatrix_flip b,
-    b.toMatrix_mul_toMatrix_flip (Pi.basisFun k ι)⟩
-  refine ⟨P, ?_⟩
+  refine ⟨(Pi.basisFun k ι).toMatrixGL b, ?_⟩
   ext i j
   rw [smul_apply, Units.smul_def, Matrix.smul_eq_mulVec, Pi.basisFun_apply,
     Matrix.mulVec_single_one, Matrix.col_apply]
-  simp [P, Module.Basis.toMatrix_apply, Pi.basisFun_repr]
+  simp [Module.Basis.toMatrix_apply, Pi.basisFun_repr]
 
 end Matrix.GeneralLinearGroup
