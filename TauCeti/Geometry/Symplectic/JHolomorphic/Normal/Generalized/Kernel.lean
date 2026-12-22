@@ -175,7 +175,7 @@ def generalizedNormalKernel :
 
 /-- A section of `N_u` lies in the kernel of the normal operator exactly when it is smooth and
 solves `D_u^N ν = 0`. -/
-theorem mem_generalizedNormalKernel_iff
+@[simp] theorem mem_generalizedNormalKernel_iff
     {ν : letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
       letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
       letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
