@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 public import Mathlib.Data.ZMod.Units
-import Mathlib.Data.Nat.Totient
-import Mathlib.Data.Nat.Squarefree
 import TauCeti.Data.Int.GCD
 import TauCeti.Data.Nat.GCD
 import TauCeti.Data.Nat.Totient
@@ -315,41 +313,23 @@ theorem gamma0Cusps_mul {m n : ℕ} (h : m.Coprime n) :
   rw [← Nat.div_mul_div_comm hd he, Nat.gcd_comm, h.gcd_div_mul_div_mul hd he,
     Nat.totient_mul hgg, Nat.cast_mul, Nat.gcd_comm d, Nat.gcd_comm e]
 
-/-- The lower `k + 1` summands of the cusp count at `p ^ e`, for `2 k ≤ e`, sum to `p ^ k`: the
-summand at `p ^ i` is `φ(p ^ i)`. -/
-private theorem sum_range_totient_gcd_prime_pow {p e k : ℕ} (hp : p.Prime) (hk : 2 * k ≤ e) :
-    ∑ i ∈ range (k + 1), (((p ^ i).gcd (p ^ e / p ^ i)).totient : ℚ) = (p : ℚ) ^ k := by
-  rw [← Nat.cast_pow, ← Nat.sum_range_totient_prime_pow hp k, Nat.cast_sum]
-  refine sum_congr rfl fun i hi ↦ ?_
-  have hi := mem_range_succ_iff.1 hi
-  rw [Nat.pow_div (by omega) hp.pos, Nat.gcd_eq_left (Nat.pow_dvd_pow p (by omega))]
-
-/-- The upper `k + 1` summands of the cusp count at `p ^ (j + k)`, for `k ≤ j`, sum to `p ^ k`:
-the summand at `p ^ (j + i)` is `φ(p ^ (k - i))`. -/
-private theorem sum_range_totient_gcd_prime_pow_add {p j k : ℕ} (hp : p.Prime) (hkj : k ≤ j) :
-    ∑ i ∈ range (k + 1), (((p ^ (j + i)).gcd (p ^ (j + k) / p ^ (j + i))).totient : ℚ) =
-      (p : ℚ) ^ k := by
-  rw [← sum_range_reflect, ← Nat.cast_pow, ← Nat.sum_range_totient_prime_pow hp k, Nat.cast_sum]
-  refine sum_congr rfl fun i hi ↦ ?_
-  have hi := mem_range_succ_iff.1 hi
-  rw [Nat.pow_div (by omega) hp.pos, Nat.gcd_eq_right (Nat.pow_dvd_pow p (by omega))]
-  congr 3
-  omega
-
 /-- The cusp count at an odd prime power: `ε∞(p ^ (2k + 1)) = 2 p ^ k`. -/
 theorem gamma0Cusps_prime_pow_two_mul_add_one {p : ℕ} (hp : p.Prime) (k : ℕ) :
     gamma0Cusps (p ^ (2 * k + 1)) = 2 * (p : ℚ) ^ k := by
-  rw [gamma0Cusps_def, Nat.sum_divisors_prime_pow hp, show 2 * k + 1 + 1 = (k + 1) + (k + 1) by
-    ring, sum_range_add, sum_range_totient_gcd_prime_pow hp (by omega),
-    show 2 * k + 1 = k + 1 + k by ring, sum_range_totient_gcd_prime_pow_add hp (by omega)]
+  rw [gamma0Cusps_def, ← Nat.cast_sum, Nat.sum_divisors_prime_pow hp,
+    show 2 * k + 1 + 1 = (k + 1) + (k + 1) by ring, sum_range_add,
+    Nat.sum_range_totient_gcd_prime_pow hp (by omega), show 2 * k + 1 = k + 1 + k by ring,
+    Nat.sum_range_totient_gcd_prime_pow_add hp (by omega)]
+  push_cast
   ring
 
 /-- The cusp count at an even prime power: `ε∞(p ^ (2k + 2)) = p ^ k (p + 1)`. -/
 theorem gamma0Cusps_prime_pow_two_mul_add_two {p : ℕ} (hp : p.Prime) (k : ℕ) :
     gamma0Cusps (p ^ (2 * k + 2)) = (p : ℚ) ^ k * (p + 1) := by
-  rw [gamma0Cusps_def, Nat.sum_divisors_prime_pow hp, show 2 * k + 2 + 1 = (k + 2) + (k + 1) by
-    ring, sum_range_add, sum_range_succ, sum_range_totient_gcd_prime_pow hp (by omega),
-    show 2 * k + 2 = k + 2 + k by ring, sum_range_totient_gcd_prime_pow_add hp (by omega),
+  rw [gamma0Cusps_def, ← Nat.cast_sum, Nat.sum_divisors_prime_pow hp,
+    show 2 * k + 2 + 1 = (k + 2) + (k + 1) by ring, sum_range_add, sum_range_succ,
+    Nat.sum_range_totient_gcd_prime_pow hp (by omega), show 2 * k + 2 = k + 2 + k by ring,
+    Nat.sum_range_totient_gcd_prime_pow_add hp (by omega),
     Nat.pow_div (by omega) hp.pos, show k + 2 + k - (k + 1) = k + 1 by omega, Nat.gcd_self,
     Nat.totient_prime_pow_succ hp]
   push_cast [hp.one_le]

@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.ModularForms.CongruenceSubgroups.Gamma0Di
 public import TauCeti.NumberTheory.ModularForms.Newforms.Dimension
 public import TauCeti.NumberTheory.ModularForms.Newforms.MartinValue
 import TauCeti.NumberTheory.ArithmeticFunction.DedekindPsi
+import TauCeti.NumberTheory.LegendreSymbol.Three
 
 /-!
 # The dimension of the trivial-nebentypus newspace in closed form
@@ -238,16 +239,10 @@ private theorem moebius_mul_moebius_mul_ellipticThreeFun :
   -- the Legendre symbol `(p | 3)` at a prime `p`
   have hleg {p : ℕ} (hp : p.Prime) :
       (legendreSym 3 p : ℚ) = if p = 3 then 0 else if p % 3 = 1 then 1 else -1 := by
-    rw [legendreSym.mod, show (p : ℤ) % ((3 : ℕ) : ℤ) = ((p % 3 : ℕ) : ℤ) by push_cast; rfl]
-    by_cases h3 : p = 3
-    · subst h3
-      simp
-    have h0 : p % 3 ≠ 0 := fun h ↦ h3 ((Nat.prime_dvd_prime_iff_eq Nat.prime_three hp).1
-      (Nat.dvd_of_mod_eq_zero h)).symm
-    rcases (by omega : p % 3 = 1 ∨ p % 3 = 2) with h | h
-    · simp [h, h3]
-    · have h2 : legendreSym 3 2 = -1 := by decide
-      simp [h, h3, h2]
+    have h3 : p % 3 = 0 ↔ p = 3 := ⟨fun h ↦ ((Nat.prime_dvd_prime_iff_eq Nat.prime_three hp).1
+      (Nat.dvd_of_mod_eq_zero h)).symm, fun h ↦ by rw [h]⟩
+    simp only [legendreSym_three_natCast, h3]
+    split_ifs <;> simp
   refine moebius_mul_moebius_mul_eq_of_elliptic isMultiplicative_ellipticThreeFun
     (isMultiplicative_martinCoord 3) 3 3 (fun p k hp hk ↦ ?_) fun p k hp hk ↦ ?_
   · rw [ellipticThreeFun_apply, gamma0EllipticThree_prime_pow hp hk, hleg hp]
@@ -295,9 +290,9 @@ theorem newDimension_eq_martinValue : (newDimension N : ℚ) = martinValue N := 
     rw [← hconv, moebius_mul_moebius_mul_ellipticThreeFun, martinCoord_apply _ hN]
   have e5 : ∑ M ∈ N.divisors, ((μ * μ) (N / M) : ℚ) * cuspsFun M = martinTerms N 1 := by
     rw [← hconv, moebius_mul_moebius_mul_cuspsFun, martinCoord_apply _ hN]
-  rw [newDimension_eq_sum_gamma0Genus, sum_congr rfl hgenus, sum_sub_distrib, sum_sub_distrib,
-    sum_sub_distrib, sum_add_distrib, ← sum_div, ← sum_div, ← sum_div, ← sum_div, e1, e2, e3, e4,
-    e5, martinValue_of_ne_zero hN]
+  rw [newDimension_eq_sum_gamma0Genus, sum_congr rfl hgenus]
+  simp only [sum_sub_distrib, sum_add_distrib, ← sum_div]
+  rw [e1, e2, e3, e4, e5, martinValue_of_ne_zero hN]
   ring
 
 /-- **Martin's bound on the weight-two newspace**: `12 g⁺(N) ≤ N + 1` (Martin, Theorem 2). -/

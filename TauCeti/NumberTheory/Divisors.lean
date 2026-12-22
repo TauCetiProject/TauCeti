@@ -648,7 +648,7 @@ theorem Coprime.divisors_filter_pow_dvd_mul {m n : ℕ} (hmn : m.Coprime n) (k :
 summand `f (d * e)`, for `d ∣ m` and `e ∣ n`, factors as `g d * h e`, then the sum of `f` over the
 divisors of `m * n` is the product of the sums of `g` over the divisors of `m` and of `h` over the
 divisors of `n`. -/
-theorem Coprime.sum_divisors_mul_eq_mul {R : Type*} [CommSemiring R] {m n : ℕ}
+theorem Coprime.sum_divisors_mul_eq_mul {R : Type*} [NonUnitalNonAssocSemiring R] {m n : ℕ}
     (hmn : m.Coprime n) {f g h : ℕ → R}
     (hfgh : ∀ d ∈ m.divisors, ∀ e ∈ n.divisors, f (d * e) = g d * h e) :
     ∑ d ∈ (m * n).divisors, f d = (∑ d ∈ m.divisors, g d) * ∑ e ∈ n.divisors, h e := by
