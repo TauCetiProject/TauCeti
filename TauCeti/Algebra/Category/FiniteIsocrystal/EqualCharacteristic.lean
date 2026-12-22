@@ -7,11 +7,10 @@ module
 
 public import TauCeti.Algebra.Category.FiniteIsocrystal.Splitting
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Multiple
+public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Reduced
 public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Simple
-public import TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Tensor
 public import TauCeti.RingTheory.LaurentSeries.DifferenceEquation.Frobenius
 import Mathlib.LinearAlgebra.Matrix.Permutation
-import TauCeti.Data.Rat.NumDenDvd
 import TauCeti.RingTheory.LaurentSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Matrix.Frobenius
 
@@ -37,10 +36,10 @@ with `B (m + 1) j = σ ^ r (B m j)`, indices modulo `g`. Lang's theorem over `k�
 (`PowerSeries.exists_isUnit_mul_map_iterateFrobenius_eq`), applied to the matrix of the cyclic
 permutation, gives such a `B` with entries in `k⟦X⟧`. In particular, with `q = s / r`, the block
 `D(s, r)` is the direct sum of `r / q.den` copies of `D(q.num, q.den)`, whose parameters are
-coprime (`Rat.reduced`): for `π = X` this is a simple block. Combined with the tensor products
-of standard blocks (`TauCeti.FiniteIsocrystal.standardBlockTensorIso`), this gives the tensor
+coprime (`Rat.reduced`): for `π = X` this is a simple block. The same matrices give the tensor
 product of the blocks `D_a = D(a.num, a.den)` and `D_b` of slopes `a` and `b` as the direct sum of
-`a.den * b.den / (a + b).den` copies of `D_(a + b)`.
+`a.den * b.den / (a + b).den` copies of `D_(a + b)`. Both isomorphisms are those of
+`TauCeti.Algebra.Category.FiniteIsocrystal.StandardBlock.Reduced` for these matrices.
 
 ## Main definitions
 
@@ -163,10 +162,9 @@ noncomputable def standardBlockReducedPiIso {π : k⸨X⸩} (hπ : π ≠ 0) (h�
         standardBlock σ hπ ((s : ℚ) / r).num ((s : ℚ) / r).den) ≅
       standardBlock σ hπ s r :=
   haveI : NeZero ((s : ℚ) / r).den := ⟨Rat.den_ne_zero _⟩
-  -- `r / q.den * q.num = s` and `r / q.den * q.den = r`.
-  standardBlockPiIso hσ hf hπ hσπ _ _ _ ≪≫ eqToIso (by
-    rw [Rat.natCast_div_den_mul_num s (NeZero.ne r), Nat.div_mul_cancel
-      ((Rat.den_dvd_iff_exists_eq_intCast_div (NeZero.ne r)).2 ⟨s, rfl⟩)])
+  standardBlockReducedPiIsoOfMatrix hσπ _
+    (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.1
+    (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.2
 
 /-- **Tensor products of standard blocks with coprime parameters.** Over `k((X))` with `k`
 algebraically closed, let `σ` raise each coefficient to `p ^ f` for `f > 0` and fix `π ≠ 0`. For a
@@ -178,28 +176,10 @@ noncomputable def standardBlockTensorReducedIso {π : k⸨X⸩} (hπ : π ≠ 0)
     pi (fun _ : Fin (a.den * b.den / (a + b).den) =>
         standardBlock σ hπ (a + b).num (a + b).den) ≅
       standardBlock σ hπ a.num a.den ⊗ standardBlock σ hπ b.num b.den :=
-  haveI : NeZero a.den := ⟨a.den_ne_zero⟩
-  haveI : NeZero b.den := ⟨b.den_ne_zero⟩
-  haveI : NeZero (a.den.lcm b.den) := ⟨Nat.lcm_ne_zero a.den_ne_zero b.den_ne_zero⟩
-  -- The summand `D(t, lcm)` of `standardBlockTensorIso` has slope `t / lcm = a + b`.
-  have hslope : (((a.num * (a.den.lcm b.den / a.den : ℕ) +
-      b.num * (a.den.lcm b.den / b.den : ℕ) : ℤ) : ℚ) / (a.den.lcm b.den : ℕ)) = a + b := by
-    rw [Int.cast_add, add_div,
-      Rat.intCast_num_mul_div_den_div (Nat.dvd_lcm_left _ _) (NeZero.ne _),
-      Rat.intCast_num_mul_div_den_div (Nat.dvd_lcm_right _ _) (NeZero.ne _)]
-  -- `a.den * b.den / (a + b).den = gcd * (lcm / (a + b).den)`; regroup the summands into `gcd`
-  -- groups of `lcm / (a + b).den`, and each group is `D(t, lcm)`.
-  eqToIso (by
-      rw [← Nat.gcd_mul_lcm a.den b.den, Nat.mul_div_assoc _ (Rat.add_den_dvd_lcm a b)]) ≪≫
-    (biproductIsoPi _).symm ≪≫
-    Limits.biproduct.whiskerEquiv (finProdFinEquiv.symm.trans (Equiv.sigmaEquivProd _ _).symm)
-      (fun _ => Iso.refl _) ≪≫
-    (Limits.biproductBiproductIso (fun _ : Fin (a.den.gcd b.den) =>
-      Fin (a.den.lcm b.den / (a + b).den))
-      (fun _ _ => standardBlock σ hπ (a + b).num (a + b).den)).symm ≪≫
-    Limits.biproduct.mapIso (fun _ => biproductIsoPi _ ≪≫ eqToIso (by rw [hslope]) ≪≫
-      standardBlockReducedPiIso hσ hf hπ hσπ _ _) ≪≫
-    biproductIsoPi _ ≪≫ standardBlockTensorIso hπ hσπ a.num b.num a.den b.den
+  haveI : NeZero (a + b).den := ⟨(a + b).den_ne_zero⟩
+  standardBlockTensorReducedIsoOfMatrix hσπ _
+    (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.1
+    (exists_isUnit_apply_finRotate_eq hσ hf _ _).choose_spec.2
 
 end Multiple
 
