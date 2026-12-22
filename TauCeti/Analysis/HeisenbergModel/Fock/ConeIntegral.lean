@@ -44,10 +44,8 @@ integrand is Bochner integrable and the cone integral again has finite moments.
 
 ## Main results
 
-* `TauCeti.Fock.coneCharacter_eq_prod_mul_rpow`, `TauCeti.Fock.norm_coneCharacter`: explicit
-  formula and modulus of the character.
-* `TauCeti.Fock.exists_moment_smul_weilRep_le`: the moments of `χ k • ω(u k) v` are bounded
-  uniformly over a compact space.
+* `TauCeti.Fock.coe_coneCharacter_apply_eq_prod_mul_rpow`,
+  `TauCeti.Fock.norm_coe_coneCharacter_apply`: explicit formula and modulus of the character.
 * `TauCeti.Fock.MixedModel.continuous_coneIntegrand`: continuity of the cone integrand for every
   real exponent `z`.
 * `TauCeti.Fock.MixedModel.moment_coneIntegrand`: exact formula for the `N`-th moment of the cone
@@ -84,7 +82,6 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 public noncomputable section
 
 open MeasureTheory Measure Complex
-open scoped ENNReal
 
 namespace TauCeti.Fock
 
@@ -103,75 +100,35 @@ def coneCharacter (μ : Φ → ℤ) (z : ℝ) : (Φ → ℂˣ) →ₜ* ℂˣ whe
     continuous_finsetProd _ fun w _ ↦ (map_continuous _).comp (continuous_apply w)
 
 /-- The value of `coneCharacter` in `ℂ` as a product of values of characters of `ℂˣ`. -/
-theorem coneCharacter_def (μ : Φ → ℤ) (z : ℝ) (a : Φ → ℂˣ) :
+theorem coe_coneCharacter_apply (μ : Φ → ℤ) (z : ℝ) (a : Φ → ℂˣ) :
     (coneCharacter μ z a : ℂ) =
       ∏ w : Φ, (complexUnitsCharacter ((2 * z : ℝ) : ℂ) (2 * μ w) (a w) : ℂ) :=
   Units.coe_prod _ _
 
 /-- `coneCharacter μ z a` is the product of the angular factors `(a w / ‖a w‖) ^ (2 * μ w)` and of
 the real power `(∏ w, ‖a w‖ ^ 2) ^ z`. -/
-theorem coneCharacter_eq_prod_mul_rpow (μ : Φ → ℤ) (z : ℝ) (a : Φ → ℂˣ) :
+theorem coe_coneCharacter_apply_eq_prod_mul_rpow (μ : Φ → ℤ) (z : ℝ) (a : Φ → ℂˣ) :
     (coneCharacter μ z a : ℂ) = (∏ w : Φ, ((a w : ℂ) / (‖(a w : ℂ)‖ : ℂ)) ^ (2 * μ w)) *
       (((∏ w : Φ, ‖(a w : ℂ)‖ ^ 2) ^ z : ℝ) : ℂ) := by
-  rw [Real.finsetProd_sq_rpow _ fun _ _ ↦ norm_nonneg _, ofReal_prod,
-    ← Finset.prod_mul_distrib, coneCharacter_def]
+  rw [Real.finsetProd_pow_rpow _ fun _ _ ↦ norm_nonneg _, ofReal_prod,
+    ← Finset.prod_mul_distrib, coe_coneCharacter_apply]
   exact Finset.prod_congr rfl fun w _ ↦ by
-    rw [coe_complexUnitsCharacter_apply, ofReal_cpow (norm_nonneg _), mul_comm]
+    rw [coe_complexUnitsCharacter_apply, ofReal_cpow (norm_nonneg _), mul_comm, Nat.cast_ofNat]
 
 /-- The modulus of `coneCharacter μ z a` is `(∏ w, ‖a w‖ ^ 2) ^ z`. -/
 @[simp]
-theorem norm_coneCharacter (μ : Φ → ℤ) (z : ℝ) (a : Φ → ℂˣ) :
+theorem norm_coe_coneCharacter_apply (μ : Φ → ℤ) (z : ℝ) (a : Φ → ℂˣ) :
     ‖(coneCharacter μ z a : ℂ)‖ = (∏ w : Φ, ‖(a w : ℂ)‖ ^ 2) ^ z := by
-  simp only [coneCharacter_def, norm_prod, norm_coe_complexUnitsCharacter_apply, ofReal_re,
-    Real.finsetProd_sq_rpow _ fun _ _ ↦ norm_nonneg _]
+  simp only [coe_coneCharacter_apply, norm_prod, norm_coe_complexUnitsCharacter_apply, ofReal_re,
+    Real.finsetProd_pow_rpow _ fun _ _ ↦ norm_nonneg _, Nat.cast_ofNat]
 
 /-- The extended norm of `coneCharacter μ z a` is `‖(∏ w, ‖a w‖ ^ 2) ^ z‖ₑ`. -/
 @[simp]
-theorem eNorm_coneCharacter (μ : Φ → ℤ) (z : ℝ) (a : Φ → ℂˣ) :
+theorem eNorm_coe_coneCharacter_apply (μ : Φ → ℤ) (z : ℝ) (a : Φ → ℂˣ) :
     ‖(coneCharacter μ z a : ℂ)‖ₑ = ‖(∏ w : Φ, ‖(a w : ℂ)‖ ^ 2) ^ z‖ₑ := by
-  rw [← norm_coneCharacter μ z a, eNorm_norm]
+  rw [← norm_coe_coneCharacter_apply μ z a, eNorm_norm]
 
 end ConeCharacter
-
-open scoped Matrix.Norms.Operator in
-/-- For continuous maps `χ : K → ℂ` and `u : K → U(ε)` on a compact space `K` and a Fock vector `v`
-with finite moments, the `N`-th moments of the vectors `χ k • ω(u k) v` have a finite bound that
-does not depend on `k`. -/
-theorem exists_moment_smul_weilRep_le {ι K : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
-    [TopologicalSpace K] [CompactSpace K] {χ : K → ℂ} {u : K → unitaryGroup ε}
-    (hχ : Continuous χ) (hu : Continuous u) {v : FockSpace ε} (hv : HasFiniteMoments v) (N : ℕ) :
-    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ k, moment N (χ k • weilRep ε (u k) v) ≤ C := by
-  -- The operator bound for the Weil representation is continuous in `k`, so bounded.
-  let b (k : K) : ℝ := ‖χ k‖ * (‖multiplier ε (u k)‖ *
-    (1 + ‖((u k : GL ι ℂ) : Matrix ι ι ℂ)‖) ^ N)
-  have hb : Continuous b := by
-    have h_mult : Continuous fun k ↦ ‖multiplier ε (u k)‖ :=
-      ((multiplier ε).continuous.comp hu).norm
-    have h_coe : Continuous fun k ↦ ‖((u k : GL ι ℂ) : Matrix ι ι ℂ)‖ :=
-      (Units.continuous_val.comp (continuous_subtypeVal.comp hu)).norm
-    exact hχ.norm.mul (h_mult.mul ((h_coe.const_add 1).pow N))
-  obtain ⟨B, hB⟩ := isCompact_univ.exists_bound_of_continuousOn hb.continuousOn
-  let m : ℝ≥0∞ := moment N (ReproducingModel.vacuum : FockSpace ε) * moment N v
-  refine ⟨ENNReal.ofReal B * m, ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-    (ENNReal.mul_ne_top (hasFiniteMoments_vacuum.moment_ne_top N) (hv.moment_ne_top N)),
-    fun k ↦ ?_⟩
-  have h_one_add : 1 + ‖((u k : GL ι ℂ) : Matrix ι ι ℂ)‖ₑ =
-      ‖1 + ‖((u k : GL ι ℂ) : Matrix ι ι ℂ)‖‖ₑ := by
-    rw [Real.eNorm_eq_ofReal (by positivity), ENNReal.ofReal_add zero_le_one (norm_nonneg _),
-      ENNReal.ofReal_one, ofReal_norm]
-  calc moment N (χ k • weilRep ε (u k) v)
-      ≤ ‖χ k‖ₑ * (‖multiplier ε (u k)‖ₑ * ((1 + ‖((u k : GL ι ℂ) : Matrix ι ι ℂ)‖ₑ) ^ N *
-          moment N (ReproducingModel.vacuum : FockSpace ε) * moment N v)) := by
-        rw [moment_smul]
-        gcongr
-        exact moment_weilRep_le N (u k) v
-    _ = ‖b k‖ₑ * m := by
-        simp only [b, m, eNorm_mul, eNorm_norm, eNorm_pow, h_one_add]
-        ring
-    _ ≤ ENNReal.ofReal B * m := by
-        rw [← ofReal_norm]
-        gcongr
-        exact hB k (Set.mem_univ k)
 
 namespace MixedModel
 
@@ -263,7 +220,8 @@ theorem moment_coneIntegrand (χ : K → ℂ) (u : K → unitaryGroup ε') (μ :
     moment N (h.coneIntegrand emb χ u μ z v (k, a)) =
       ‖χ k‖ₑ * ‖(∏ w : Φ, ‖(a w : ℂ)‖ ^ 2) ^ z‖ₑ *
         moment N (h.slice (emb fun w ↦ (a w : ℂ)) (weilRep ε' (u k) v)) := by
-  rw [coneIntegrand_def, map_smul, smul_smul, moment_smul, eNorm_mul, eNorm_coneCharacter]
+  rw [coneIntegrand_def, map_smul, smul_smul, moment_smul, eNorm_mul,
+    eNorm_coe_coneCharacter_apply]
   dsimp only
   ring
 
@@ -309,7 +267,7 @@ theorem exists_integrable_moment_coneIntegrand_le [TopologicalSpace K] [CompactS
   -- The slice decay absorbs the polynomial growth of the character, leaving the weight `L`.
   calc moment N (h.coneIntegrand emb χ u μ z v (k, a))
       = ‖(∏ w : Φ, ‖a' w‖ ^ 2) ^ z‖ₑ * moment N (h.slice (emb a') v') := by
-        rw [coneIntegrand_def, moment_smul, eNorm_coneCharacter]
+        rw [coneIntegrand_def, moment_smul, eNorm_coe_coneCharacter_apply]
     _ ≤ (1 + ‖a'‖ₑ) ^ M * ‖L a‖ₑ * moment N (h.slice (emb a') v') := by
         gcongr
         exact eNorm_prod_norm_sq_rpow_le hz a'

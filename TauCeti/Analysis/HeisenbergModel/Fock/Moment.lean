@@ -55,6 +55,8 @@ derivatives of polynomial vectors and induction on `N`.
   `TauCeti.Fock.HasFiniteMoments.weilRep`, `TauCeti.Fock.hasFiniteMoments_integral`: polynomial
   vectors have finite moments, and so do sums, multiples, translates, Weil transforms and
   integrals of vectors with finite moments.
+* `TauCeti.Fock.exists_moment_smul_weilRep_le`: the moments of `χ k • ω(u k) v` are bounded
+  uniformly over a compact space.
 * `TauCeti.Fock.lintegral_moment_smul_le`, `TauCeti.Fock.pow_mul_norm_gaussian_le`: integrating a
   family of vectors of polynomially growing moments against `v` costs a moment of `v`, and the
   Gaussian absorbs polynomial weights.
@@ -75,6 +77,10 @@ PBC), file `src/Lib/Weil/Fock/WeightedNorms.lean` (`New.Fock.fockMoment`,
 `New.Fock.hasDerivAt_realHeisenbergOp_realHeisenbergOp`,
 `New.Fock.exists_norm_realHeisenbergOp_polyVector_le`,
 `New.Fock.exists_enorm_le_mul_fockMoment_of_norm_sub_le`).
+`TauCeti.Fock.exists_moment_smul_weilRep_le` generalizes a step of the proof of
+`New.Exchange.exists_integrable_fockMoment_coneIntegrand_le` in
+`grh/src/Lib/SiegelWeil/Tower/RealConeIntegral.lean` of the same repository (commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`).
 
 ## References
 
@@ -329,6 +335,46 @@ theorem HasFiniteMoments.weilRep {v : FockSpace ε} (hv : HasFiniteMoments v)
     (ENNReal.mul_ne_top (ENNReal.pow_ne_top (ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top,
       eNorm_ne_top⟩)) (hasFiniteMoments_vacuum N)) (hv N)))
     (moment_weilRep_le N g v)
+
+open scoped Matrix.Norms.Operator in
+/-- For continuous maps `χ : K → ℂ` and `u : K → U(ε)` on a compact space `K` and a Fock vector `v`
+with finite moments, the `N`-th moments of the vectors `χ k • ω(u k) v` have a finite bound that
+does not depend on `k`. -/
+theorem exists_moment_smul_weilRep_le {K : Type*} [TopologicalSpace K] [CompactSpace K]
+    {χ : K → ℂ} {u : K → unitaryGroup ε} (hχ : Continuous χ) (hu : Continuous u) {v : FockSpace ε}
+    (hv : HasFiniteMoments v) (N : ℕ) :
+    ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ k, moment N (χ k • weilRep ε (u k) v) ≤ C := by
+  -- The operator bound for the Weil representation is continuous in `k`, so bounded.
+  let b (k : K) : ℝ := ‖χ k‖ * (‖multiplier ε (u k)‖ *
+    (1 + ‖((u k : GL ι ℂ) : Matrix ι ι ℂ)‖) ^ N)
+  have hb : Continuous b := by
+    have h_mult : Continuous fun k ↦ ‖multiplier ε (u k)‖ :=
+      ((multiplier ε).continuous.comp hu).norm
+    have h_coe : Continuous fun k ↦ ‖((u k : GL ι ℂ) : Matrix ι ι ℂ)‖ :=
+      (Units.continuous_val.comp (continuous_subtypeVal.comp hu)).norm
+    exact hχ.norm.mul (h_mult.mul ((h_coe.const_add 1).pow N))
+  obtain ⟨B, hB⟩ := isCompact_univ.exists_bound_of_continuousOn hb.continuousOn
+  let m : ℝ≥0∞ := moment N (ReproducingModel.vacuum : FockSpace ε) * moment N v
+  refine ⟨ENNReal.ofReal B * m, ENNReal.mul_ne_top ENNReal.ofReal_ne_top
+    (ENNReal.mul_ne_top (hasFiniteMoments_vacuum.moment_ne_top N) (hv.moment_ne_top N)),
+    fun k ↦ ?_⟩
+  have h_one_add : 1 + ‖((u k : GL ι ℂ) : Matrix ι ι ℂ)‖ₑ =
+      ‖1 + ‖((u k : GL ι ℂ) : Matrix ι ι ℂ)‖‖ₑ := by
+    rw [Real.eNorm_eq_ofReal (by positivity), ENNReal.ofReal_add zero_le_one (norm_nonneg _),
+      ENNReal.ofReal_one, ofReal_norm]
+  calc moment N (χ k • weilRep ε (u k) v)
+      ≤ ‖χ k‖ₑ * (‖multiplier ε (u k)‖ₑ * ((1 + ‖((u k : GL ι ℂ) : Matrix ι ι ℂ)‖ₑ) ^ N *
+          moment N (ReproducingModel.vacuum : FockSpace ε) * moment N v)) := by
+        rw [moment_smul]
+        gcongr
+        exact moment_weilRep_le N (u k) v
+    _ = ‖b k‖ₑ * m := by
+        simp only [b, m, eNorm_mul, eNorm_norm, eNorm_pow, h_one_add]
+        ring
+    _ ≤ ENNReal.ofReal B * m := by
+        rw [← ofReal_norm]
+        gcongr
+        exact hB k (Set.mem_univ k)
 
 /-! ### Approximation by polynomial vectors -/
 

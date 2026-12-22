@@ -26,7 +26,7 @@ log-Cauchy product majorant.
 
 ## Main results
 
-* `Real.finsetProd_sq_rpow`: `(∏ i ∈ s, a i ^ 2) ^ z = ∏ i ∈ s, a i ^ (2 * z)` for `a i ≥ 0`.
+* `Real.finsetProd_pow_rpow`: `(∏ i ∈ s, a i ^ n) ^ z = ∏ i ∈ s, a i ^ (n * z)` for `a i ≥ 0`.
 * `Real.rpow_mul_one_add_log_sq_le`: for `0 < z` and `0 ≤ y`,
   `y ^ z * (1 + Real.log y ^ 2) ≤ (1 + 4 / z ^ 2) * (1 + y) ^ (⌈z⌉₊ + 2)`.
 * `Real.rpow_le_one_add_pow_mul_inv_one_add_log_sq`: equivalent form isolating
@@ -52,12 +52,12 @@ public section
 
 namespace Real
 
-/-- `(∏ i ∈ s, a i ^ 2) ^ z = ∏ i ∈ s, a i ^ (2 * z)` for a family `a` that is nonnegative on `s`
-and a real exponent `z`. -/
-theorem finsetProd_sq_rpow {ι : Type*} (s : Finset ι) {a : ι → ℝ} (ha : ∀ i ∈ s, 0 ≤ a i) (z : ℝ) :
-    (∏ i ∈ s, a i ^ 2) ^ z = ∏ i ∈ s, a i ^ (2 * z) := by
-  rw [← finsetProd_rpow s _ fun i _ ↦ sq_nonneg (a i)]
-  exact Finset.prod_congr rfl fun i hi ↦ by rw [← rpow_natCast_mul (ha i hi), Nat.cast_ofNat]
+/-- `(∏ i ∈ s, a i ^ n) ^ z = ∏ i ∈ s, a i ^ (n * z)` for a family `a` that is nonnegative on `s`,
+a natural number `n` and a real exponent `z`. -/
+theorem finsetProd_pow_rpow {ι : Type*} (s : Finset ι) {a : ι → ℝ} (ha : ∀ i ∈ s, 0 ≤ a i) (n : ℕ)
+    (z : ℝ) : (∏ i ∈ s, a i ^ n) ^ z = ∏ i ∈ s, a i ^ (n * z) := by
+  rw [← finsetProd_rpow s _ fun i hi ↦ pow_nonneg (ha i hi) n]
+  exact Finset.prod_congr rfl fun i hi ↦ (rpow_natCast_mul (ha i hi) n z).symm
 
 /-- For `z > 0` and `y ≥ 0`, `y ^ z * (1 + log² y) ≤ (1 + 4 / z²) * (1 + y) ^ (⌈z⌉₊ + 2)`. -/
 theorem rpow_mul_one_add_log_sq_le {z y : ℝ} (hz : 0 < z) (hy : 0 ≤ y) :
@@ -146,8 +146,8 @@ theorem prod_norm_sq_rpow_le_one_add_norm_pow_mul_prod_inv_one_add_log_sq {ι : 
       (1 + z⁻¹ ^ 2) ^ Fintype.card ι * (1 + ‖a‖) ^ ((⌈2 * z⌉₊ + 2) * Fintype.card ι) *
         ∏ i : ι, (1 + Real.log ‖a i‖ ^ 2)⁻¹ := by
   have h_eq : (∏ i : ι, ‖a i‖ ^ 2) ^ z = (∏ i : ι, ‖a i‖) ^ (2 * z) := by
-    rw [Real.finsetProd_sq_rpow _ fun i _ ↦ norm_nonneg (a i),
-      Real.finsetProd_rpow _ _ fun i _ ↦ norm_nonneg (a i)]
+    rw [Real.finsetProd_pow_rpow _ fun i _ ↦ norm_nonneg (a i),
+      Real.finsetProd_rpow _ _ fun i _ ↦ norm_nonneg (a i), Nat.cast_ofNat]
   have h_const : (4 : ℝ) / (2 * z) ^ 2 = z⁻¹ ^ 2 := by
     field_simp
     norm_num
