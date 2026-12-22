@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Leibniz
+import TauCeti.Algebra.BigOperators.AlternatingSum
 import TauCeti.Combinatorics.Tiling.Lozenge.Torus.Sign
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
@@ -109,15 +110,6 @@ theorem torusDetSign_eq_neg_one_pow (a b : Fin 2) :
 @[simp] theorem torusDetSign_mul_self (a b : Fin 2) :
     torusDetSign n₁ n₂ a b * torusDetSign n₁ n₂ a b = 1 := by
   rw [← abs_mul_abs_self, abs_torusDetSign, one_mul]
-
-/-- As `(a, b)` runs over `{0, 1}²`, the parities of `(x + a, y + b)` run over all four pairs, and
-`(−1)^{(x + a)(y + b)}` is `−1` for the odd-odd pair only. -/
-private theorem sum_neg_one_pow_add_mul_add (x y : ℕ) :
-    ∑ a : Fin 2, ∑ b : Fin 2, (-1 : ℝ) ^ ((x + (a : ℕ)) * (y + (b : ℕ))) = 2 := by
-  simp only [Fin.sum_univ_two, Fin.val_zero, Fin.val_one, add_zero]
-  rcases Nat.even_or_odd x with hx | hx <;> rcases Nat.even_or_odd y with hy | hy <;>
-    simp [pow_mul, hx.neg_one_pow, hy.neg_one_pow, hx.add_one.neg_one_pow,
-      hy.add_one.neg_one_pow] <;> norm_num
 
 variable [NeZero n₁] [NeZero n₂]
 
