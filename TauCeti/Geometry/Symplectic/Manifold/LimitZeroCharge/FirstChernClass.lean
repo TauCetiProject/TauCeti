@@ -243,6 +243,34 @@ theorem exists_singularCohomologyπ_eq_and_limitSectionZeroCharge_eq [l.NeBot]
       (h.eventually_sectionZeroCharge_eq_limitSectionZeroCharge hρ hρ₁ hρ₀ hσ)).exists
   exact ⟨c, hc, hk.symm.trans (hcharge _ hσS)⟩
 
+omit [∀ y, Module ℝ (L y)] [∀ y, IsScalarTower ℝ ℂ (L y)] in
+/-- Let `U ⊆ N` be an open neighbourhood of the support `Z` of a section zero-charge limit in a
+compact space, and `σ i` finitely many discs meeting `Z` only in their subdiscs of radius `r i < 1`
+and meeting `N` only in their closed subdiscs of that radius. Eventually along the limit, a section
+vanishes nowhere off `N`, and its zero charges on the `σ i` are the limit zero charges: its zeros
+on `σ i` lie in the subdisc of radius `r i`, where the cut-off of the limit does not move them. -/
+private theorem eventually_forall_ne_zero_and_sectionZeroCharge_eq_of_norm_le [CompactSpace Y]
+    {κ : Type*} [Finite κ] [l.NeBot]
+    (h : IsSectionZeroChargeLimit l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z)
+    {U N : Set Y} (hU : IsOpen U) (hZU : Z ⊆ U) (hUN : U ⊆ N) (σ : κ → C(𝔻, Y)) {r : κ → ℝ}
+    (hr₀ : ∀ i, 0 ≤ r i) (hr₁ : ∀ i, r i < 1) (hσZ : ∀ i z, σ i z ∈ Z → ‖(z : ℂ)‖ < r i)
+    (hσN : ∀ i z, σ i z ∈ N → ‖(z : ℂ)‖ ≤ r i) :
+    ∀ᶠ k in l, (∀ y ∉ N, s k y ≠ 0) ∧
+      ∀ i, (⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩ : C(Y, TotalSpace ℂ L)).sectionZeroCharge
+          (σ i) =
+        limitSectionZeroCharge l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z (σ i) := by
+  -- The charges of `σ i` cut off at radius `(r i + 1) / 2` converge.
+  have hcut (i : κ) := h.eventually_sectionZeroCharge_eq_limitSectionZeroCharge (σ := σ i)
+    (ρ₀ := r i) (ρ := (r i + 1) / 2) (by linarith [hr₀ i]) (by linarith [hr₁ i])
+    (by linarith [hr₁ i]) (hσZ i)
+  filter_upwards [h.eventually_forall_ne_zero hU.isClosed_compl.isCompact hZU,
+    eventually_all.2 hcut] with k hk hk'
+  refine ⟨fun y hy ↦ hk y fun hyU ↦ hy (hUN hyU), fun i ↦ (Eq.trans ?_ (hk' i))⟩
+  -- The zeros of the section on `σ i` lie in `N`, so in the subdisc of radius `r i`.
+  refine (ContinuousMap.sectionZeroCharge_comp_discRetraction _ _ _ fun z hz ↦ ?_).symm
+  have hz' : σ i z ∈ N := by_contra fun hzN ↦ hk _ (fun hzU ↦ hzN (hUN hzU)) hz
+  linarith [hσN i z hz', hr₁ i]
+
 section FramedTube
 
 variable {κ : Type*} {S : κ → Type} [∀ i, TopologicalSpace (S i)] {f : ∀ i, S i → Y}
@@ -273,22 +301,15 @@ private theorem eventually_forall_ne_zero_and_sectionZeroCharge_normalDisc_eq [C
     (ht i).range_subset_image_preimage_snd (Metric.mem_ball_self (by norm_num)))
   have hUN : U ⊆ ⋃ i, τ i '' (Prod.snd ⁻¹' Metric.closedBall 0 (1 / 4)) :=
     iUnion_mono fun i ↦ image_mono (preimage_mono Metric.ball_subset_closedBall)
-  -- A normal disc meets `Z` only at its centre, so its cut-off charges at radius `1 / 2` converge.
-  have hcut (i : κ) := h.eventually_sectionZeroCharge_eq_limitSectionZeroCharge (σ :=
-    (ht i).normalDisc (x i)) (ρ₀ := 1 / 4) (ρ := 1 / 2) (by norm_num) (by norm_num) (by norm_num)
-    fun z hz ↦ by
-      have hz0 := hZ hz
-      rw [← mem_preimage, preimage_normalDisc_iUnion_range ht hd' i (x i), mem_singleton_iff] at hz0
-      simp [hz0]
-  filter_upwards [h.eventually_forall_ne_zero hU.isClosed_compl.isCompact hZU,
-    eventually_all.2 hcut] with k hk hk'
-  refine ⟨fun y hy ↦ hk y fun hyU ↦ hy (hUN hyU), fun i ↦ (Eq.trans ?_ (hk' i))⟩
-  -- The zeros of the section on the normal disc lie in its subdisc of radius `1 / 4`.
-  refine (ContinuousMap.sectionZeroCharge_comp_discRetraction _ _ _ fun z hz ↦ ?_).symm
-  have hz' : (ht i).normalDisc (x i) z ∈ ⋃ j, τ j '' (Prod.snd ⁻¹' Metric.closedBall 0 (1 / 4)) :=
-    by_contra fun hzN ↦ hk _ (fun hzU ↦ hzN (hUN hzU)) hz
-  rw [← mem_preimage, preimage_normalDisc_iUnion_image_closedBall ht hd] at hz'
-  exact lt_of_le_of_lt hz' (by norm_num)
+  -- A normal disc meets `Z` only at its centre, and the closed tubes in its subdisc of radius
+  -- `1 / 4`.
+  refine h.eventually_forall_ne_zero_and_sectionZeroCharge_eq_of_norm_le hU hZU hUN
+    (fun i ↦ (ht i).normalDisc (x i)) (r := fun _ ↦ 1 / 4) (fun _ ↦ by norm_num)
+    (fun _ ↦ by norm_num) (fun i z hz ↦ ?_) fun i z hz ↦ ?_
+  · have hz0 := hZ hz
+    rw [← mem_preimage, preimage_normalDisc_iUnion_range ht hd' i (x i), mem_singleton_iff] at hz0
+    simp [hz0]
+  · rwa [← mem_preimage, preimage_normalDisc_iUnion_image_closedBall ht hd] at hz
 
 variable [∀ i, CompactSpace (S i)] [∀ i, PathConnectedSpace (S i)] [CompactSpace Y] [T2Space Y]
   [Fintype κ] [l.NeBot]
@@ -437,25 +458,18 @@ private theorem eventually_forall_ne_zero_and_sectionZeroCharge_tubeNormalDisc_e
   have hr₀ (i : κ) : 0 < r i := by
     simpa using hr i (show ρ i (TotalSpace.mk' ℂ (x i) (φ i 0)) ≤ 1 from
       ((hρ i).eq_zero_of_snd_eq_zero (by simp)).trans_le zero_le_one)
-  -- A normal disc meets `Z` only at its centre, so its cut-off charges at radius `(r i + 1) / 2`
-  -- converge.
-  have hcut (i : κ) := h.eventually_sectionZeroCharge_eq_limitSectionZeroCharge
-    (σ := (Φ i).tubeNormalDisc (x i) (φ i)) (ρ₀ := r i) (ρ := (r i + 1) / 2)
-    (by linarith [hr₀ i]) (by linarith [hr₁ i]) (by linarith [hr₁ i]) fun z hz ↦ by
-      have hz0 := hZ hz
-      rw [← mem_preimage, preimage_tubeNormalDisc_iUnion_range (fun i ↦ (hΦ i).injective) hΦf hdf i
-        (x i) (φ i), mem_singleton_iff] at hz0
-      simp [hz0, hr₀ i]
-  filter_upwards [h.eventually_forall_ne_zero hU.isClosed_compl.isCompact hZU,
-    eventually_all.2 hcut] with k hk hk'
-  refine ⟨fun y hy ↦ hk y fun hyU ↦ hy (hUN hyU), fun i ↦ (Eq.trans ?_ (hk' i))⟩
-  -- The zeros of the section on the normal disc lie in its subdisc of radius `r i`.
-  refine (ContinuousMap.sectionZeroCharge_comp_discRetraction _ _ _ fun z hz ↦ ?_).symm
-  have hz' : (Φ i).tubeNormalDisc (x i) (φ i) z ∈ ⋃ j, Φ j '' gaugeDiscBundle (ρ j) :=
-    by_contra fun hzN ↦ hk _ (fun hzU ↦ hzN (hUN hzU)) hz
-  rw [← mem_preimage, preimage_tubeNormalDisc_iUnion_image_gaugeDiscBundle
-    (fun i ↦ (hΦ i).injective) hd i (x i) (φ i)] at hz'
-  linarith [mem_ball_zero_iff.1 (hr i hz'), hr₁ i]
+  -- A normal disc meets `Z` only at its centre, and the closed disc bundles in its subdisc of
+  -- radius `r i`.
+  refine h.eventually_forall_ne_zero_and_sectionZeroCharge_eq_of_norm_le hU hZU hUN
+    (fun i ↦ (Φ i).tubeNormalDisc (x i) (φ i)) (fun i ↦ (hr₀ i).le) hr₁ (fun i z hz ↦ ?_)
+    fun i z hz ↦ ?_
+  · have hz0 := hZ hz
+    rw [← mem_preimage, preimage_tubeNormalDisc_iUnion_range (fun i ↦ (hΦ i).injective) hΦf hdf i
+      (x i) (φ i), mem_singleton_iff] at hz0
+    simp [hz0, hr₀ i]
+  · rw [← mem_preimage, preimage_tubeNormalDisc_iUnion_image_gaugeDiscBundle
+      (fun i ↦ (hΦ i).injective) hd i (x i) (φ i)] at hz
+    exact (mem_ball_zero_iff.1 (hr i hz)).le
 
 /-- **The first Chern class of a line along a zero-charge limit supported on the cores of tubes.**
 Let `Φ i` be finitely many tubes with path-connected cores `f i (S i)` on oriented plane bundles
