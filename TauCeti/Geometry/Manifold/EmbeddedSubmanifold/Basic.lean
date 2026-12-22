@@ -179,6 +179,16 @@ embedded `k`-dimensional submanifold. -/
 def singularLocus (I : ModelWithCorners 𝕜 E H) (r : ℕ∞ω) (k : ℕ) (A : Set M) : Set M :=
   A \ regularLocus I r k A
 
+variable (I r k A) in
+/-- The defining formula of `TauCeti.regularLocus`. -/
+theorem regularLocus_def : regularLocus I r k A = {x ∈ A | IsEmbeddedSubmanifoldAt I r k A x} :=
+  (rfl)
+
+variable (I r k A) in
+/-- The singular locus is the complement in `A` of the regular locus. -/
+theorem singularLocus_def : singularLocus I r k A = A \ regularLocus I r k A :=
+  (rfl)
+
 @[simp]
 theorem mem_regularLocus :
     x ∈ regularLocus I r k A ↔ x ∈ A ∧ IsEmbeddedSubmanifoldAt I r k A x :=
@@ -187,7 +197,7 @@ theorem mem_regularLocus :
 @[simp]
 theorem mem_singularLocus :
     x ∈ singularLocus I r k A ↔ x ∈ A ∧ ¬ IsEmbeddedSubmanifoldAt I r k A x := by
-  rw [singularLocus, Set.mem_sdiff, mem_regularLocus]
+  rw [singularLocus_def, Set.mem_sdiff, mem_regularLocus]
   tauto
 
 variable (I r k A) in
@@ -306,6 +316,6 @@ theorem _root_.Diffeomorph.image_regularLocus (f : M ≃ₘ^r⟮I, J⟯ N) :
 theorem _root_.Diffeomorph.image_singularLocus (f : M ≃ₘ^r⟮I, J⟯ N) :
     f '' singularLocus I r k A = singularLocus J r k (f '' A) := by
   have hf : Function.Injective f := f.injective
-  rw [singularLocus, singularLocus, image_sdiff hf, f.image_regularLocus]
+  rw [singularLocus_def, singularLocus_def, image_sdiff hf, f.image_regularLocus]
 
 end TauCeti

@@ -19,9 +19,10 @@ import TauCeti.MeasureTheory.Function.AreaFormula.Graph
 /-!
 # Checks for the regular and the singular set of a varifold
 
-* **Lines.** The varifold of a line, with any constant multiplicity, for instance `1/2`, is regular
-  at every point (`TauCeti.Examples.VarifoldRegular.regularSet_smul_lineVarifold`): regularity of
-  the support ignores the multiplicity.
+* **Lines.** The varifold of a line through `0`, with any nonzero constant multiplicity, for
+  instance `1/2`, is regular at every point of the line
+  (`TauCeti.Examples.VarifoldRegular.regularSet_smul_lineVarifold`): regularity of the support
+  ignores the multiplicity.
 * **Two crossing lines** through `0` have singular set `{0}`, for every class `r ≥ 1`
   (`TauCeti.Examples.VarifoldRegular.singularSet_crossingLines`).
 * **The triple junction**, three half-lines from `0` in directions `a`, `b` and `-(a + b)`, has
@@ -47,28 +48,18 @@ section Lines
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {r : ℕ∞ω} {a b : E}
 
-/-- The third direction `-(a + b)` of a triple junction does not vanish. -/
-private theorem neg_add_ne_zero_of_linearIndependent (hab : LinearIndependent ℝ ![a, b]) :
-    -(a + b) ≠ 0 := by
-  intro h
-  have h' : (1 : ℝ) • a + (1 : ℝ) • b = 0 := by simpa only [one_smul] using neg_eq_zero.1 h
-  exact one_ne_zero (LinearIndependent.pair_iff.1 hab 1 1 h').1
-
 /-- **The triple junction**: the three half-lines from `0` in directions `a`, `b` and `-(a + b)`,
 for linearly independent `a` and `b`, form a set that is singular exactly at `0`. -/
 theorem singularLocus_tripleJunction (hr : 1 ≤ r) (hab : LinearIndependent ℝ ![a, b]) :
     singularLocus 𝓘(ℝ, E) r 1 (⋃ i, halfLine 0 (![a, b, -(a + b)] i)) = {0} := by
-  have ha : a ≠ 0 := hab.ne_zero 0
-  have hb : b ≠ 0 := hab.ne_zero 1
-  have hc : -(a + b) ≠ 0 := neg_add_ne_zero_of_linearIndependent hab
-  have h1 : ¬ SameRay ℝ a b := fun h ↦
-    sameRay_or_sameRay_neg_iff_not_linearIndependent.1 (.inl h) hab
-  have h2 : ¬ SameRay ℝ a (-(a + b)) := fun h ↦ by
-    obtain ⟨s, t, -, ht, h⟩ := h.exists_pos ha hc
-    exact ht.ne' (LinearIndependent.pair_iff.1 hab (s + t) t (by rw [add_smul, h]; module)).2
-  have h3 : ¬ SameRay ℝ b (-(a + b)) := fun h ↦ by
-    obtain ⟨s, t, -, ht, h⟩ := h.exists_pos hb hc
-    exact ht.ne' (LinearIndependent.pair_iff.1 hab t (s + t) (by rw [add_smul, h]; module)).1
+  have hnot {x y : E} (h : LinearIndependent ℝ ![x, y]) : ¬ SameRay ℝ x y := fun hxy ↦
+    sameRay_or_sameRay_neg_iff_not_linearIndependent.1 (.inl hxy) h
+  have h1 : ¬ SameRay ℝ a b := hnot hab
+  have h2 : ¬ SameRay ℝ a (-(a + b)) :=
+    hnot (LinearIndependent.pair_neg_right_iff.2 (by simpa using hab))
+  have h3 : ¬ SameRay ℝ b (-(a + b)) :=
+    hnot (LinearIndependent.pair_neg_right_iff.2
+      (by simpa [add_comm a b] using LinearIndependent.pair_symm_iff.1 hab))
   refine singularLocus_iUnion_halfLine hr (fun i j hij ↦ ?_) (i := 0) (j := 1) hab
   fin_cases i <;> fin_cases j <;>
     first
