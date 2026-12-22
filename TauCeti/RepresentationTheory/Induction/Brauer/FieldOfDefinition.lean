@@ -30,7 +30,7 @@ along `K → L` with `TauCeti.ClassFunction.indVirtualCharacters_eq_map_of_isPri
   **Brauer's induction theorem over a field of definition**, in virtual-character lattice form.
 * `TauCeti.ClassFunction.one_mem_indVirtualCharacters_isElementary_of_isPrimitiveRoot`: the
   constant function `1` is induced from the elementary subgroups.
-* `TauCeti.one_mem_iSup_repRingInd_range_of_isPrimitiveRoot`: **Brauer's induction
+* `TauCeti.one_mem_iSup_repRingInd_range_isElementary_of_isPrimitiveRoot`: **Brauer's induction
   theorem in the representation ring**: the unit of `repRing K G` is induced from the
   elementary subgroups.
 * `ClassFunction.indVirtualCharacterDirectSumAddHom_isElementary_surjective_of_isPrimitiveRoot`:
@@ -111,8 +111,8 @@ the exponent of the finite group `G` divides `n`. Then
 character-level Brauer induction theorem
 `ClassFunction.one_mem_indVirtualCharacters_isElementary_of_isPrimitiveRoot` transported
 along the character homomorphism `TauCeti.repRingCharacter`. -/
-theorem one_mem_iSup_repRingInd_range_of_isPrimitiveRoot [CharZero K] {n : ℕ} [NeZero n]
-    {ζ : K} (hζ : IsPrimitiveRoot ζ n) (hG : Monoid.exponent G ∣ n) :
+theorem one_mem_iSup_repRingInd_range_isElementary_of_isPrimitiveRoot [CharZero K] {n : ℕ}
+    [NeZero n] {ζ : K} (hζ : IsPrimitiveRoot ζ n) (hG : Monoid.exponent G ∣ n) :
     (1 : repRing K G) ∈
       ⨆ (E : Subgroup G) (_ : IsElementary E), (repRingInd K E).range := by
   have hBrauer := ClassFunction.one_mem_indVirtualCharacters_isElementary_of_isPrimitiveRoot

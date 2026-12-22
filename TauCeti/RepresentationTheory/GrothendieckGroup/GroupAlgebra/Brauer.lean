@@ -16,7 +16,7 @@ For a finite group `G` and a field `K` of characteristic zero containing a primi
 `n`-th root of unity, where the exponent of `G` divides `n`, Brauer's induction theorem
 holds at the level of `G₀(K[G])`: the unit of `G₀(K[G])` is an integral combination of
 classes induced from elementary subgroups. The representation-ring form of Brauer's
-theorem (`TauCeti.one_mem_iSup_repRingInd_range_of_isPrimitiveRoot`) is transported
+theorem (`TauCeti.one_mem_iSup_repRingInd_range_isElementary_of_isPrimitiveRoot`) is transported
 along `TauCeti.repRingToGroupAlgebraK0`, which commutes with induction.
 
 ## Main results
@@ -45,7 +45,7 @@ characteristic zero containing a primitive `n`-th root of unity, where the expon
 finite group `G` divides `n`. Then the unit of `G₀(K[G])` is an integral combination of
 classes induced from elementary subgroups: `(1 : G₀(K[G]))` lies in
 `TauCeti.indClassesK0 K G (fun E ↦ IsElementary E)`. The representation-ring form of
-Brauer's theorem (`TauCeti.one_mem_iSup_repRingInd_range_of_isPrimitiveRoot`) is
+Brauer's theorem (`TauCeti.one_mem_iSup_repRingInd_range_isElementary_of_isPrimitiveRoot`) is
 transported along `TauCeti.repRingToGroupAlgebraK0`, which commutes with induction. -/
 theorem one_mem_indClassesK0_isElementary_of_isPrimitiveRoot {n : ℕ} [NeZero n] {ζ : K}
     (hζ : IsPrimitiveRoot ζ n) (hG : Monoid.exponent G ∣ n) :
@@ -59,7 +59,8 @@ theorem one_mem_indClassesK0_isElementary_of_isPrimitiveRoot {n : ℕ} [NeZero n
     rw [AddSubgroup.mem_comap, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
       repRingToGroupAlgebraK0_repRingInd]
     exact indK0_mem_indClassesK0 K hE _
-  have h := hle (one_mem_iSup_repRingInd_range_of_isPrimitiveRoot (K := K) (G := G) hζ hG)
+  have h := hle
+    (one_mem_iSup_repRingInd_range_isElementary_of_isPrimitiveRoot (K := K) (G := G) hζ hG)
   rwa [AddSubgroup.mem_comap, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
     map_one] at h
 
