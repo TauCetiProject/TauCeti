@@ -11,6 +11,9 @@ public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Algebra.Algebra.IdempotentCut
 public import TauCeti.RingTheory.Idempotents.Radical
 
+-- Non-public: `linear_combination` is used only in the proof of `val_det_cutGL`.
+import Mathlib.Tactic.LinearCombination
+
 /-!
 # Cutting general linear groups along idempotents
 
@@ -86,9 +89,9 @@ theorem val_det_cutGL (he : IsIdempotentElem e) (g : GL n A) :
     key he (by simp [smul_smul, he.eq, he.mul_one_sub_self])
   have h₂ : (1 - e) * (he.cutGL g).val.det = (1 - e) * (1 : Matrix n n A).det :=
     key he.one_sub (by simp [smul_smul, he.one_sub.eq, he.one_sub_mul_self])
-  rw [GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_det_apply, ← h₁]
-  rw [det_one, mul_one] at h₂
-  rw [← h₂, ← add_mul, add_sub_cancel, one_mul]
+  simp only [det_one, mul_one] at h₂
+  rw [GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_det_apply]
+  linear_combination h₁ + h₂
 
 /-- On vectors of the form `e • v` the cut of `g` along `e` acts as `g`. -/
 @[simp↓]

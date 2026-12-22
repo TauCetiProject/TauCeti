@@ -161,7 +161,7 @@ theorem exists_isEquivariantLift_normPow_ne_zero (X : FramedHermitianSpace E s)
   let M : Submodule ℂ
       (LocallyConstant.compactlySupported ℂ (m × b → ∀ w : S, w.val.adicCompletion E) ℂ) :=
     { carrier := {Ψ | ∀ y, Ψ.val y ≠ 0 → y ∈ U}
-      zero_mem' y hy := absurd rfl hy
+      zero_mem' y hy := by simp at hy
       add_mem' {Ψ Φ} hΨ hΦ y hy := by
         by_cases h : Ψ.val y = 0
         · exact hΦ y fun h' ↦ hy (by simp [h, h'])
