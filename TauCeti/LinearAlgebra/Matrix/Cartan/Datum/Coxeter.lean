@@ -383,8 +383,8 @@ theorem neg_weightAction_root_mem_closure {w : D.weylGroup} {i : ι}
     -D.weightAction w (D.root i) ∈ AddSubmonoid.closure (Set.range D.root) :=
   (D.neg_weightAction_root_mem_closure_iff w i).mpr h
 
-/-- **A simple reflection permutes the positive real roots other than its own root**: if `w αⱼ` is
-positive and is not `αᵢ`, then `sᵢ w αⱼ` is positive. -/
+/-- **A simple reflection keeps the positive real roots other than its own root positive**: if
+`w αⱼ` is positive and is not `αᵢ`, then `sᵢ w αⱼ` is positive. -/
 theorem reflection_weightAction_root_mem_closure {w : D.weylGroup} {i j : ι}
     (h : D.weightAction w (D.root j) ∈ AddSubmonoid.closure (Set.range D.root))
     (hne : D.weightAction w (D.root j) ≠ D.root i) :

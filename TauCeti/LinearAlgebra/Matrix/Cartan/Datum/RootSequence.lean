@@ -34,7 +34,8 @@ The corresponding sequence of reflections is Mathlib's `CoxeterSystem.leftInvSeq
 
 * `TauCeti.CartanDatum.getElem_rootSeq`: `β_k = s_{i₁} ⋯ s_{i_{k-1}} α_{i_k}`.
 * `TauCeti.CartanDatum.nodup_rootSeq`: the roots of a reduced word are pairwise distinct.
-* `TauCeti.CartanDatum.mem_rootSeq_iff`: they are exactly the inversions of `w⁻¹`.
+* `TauCeti.CartanDatum.mem_rootSeq_iff_mem_inversionSet`: the roots of a reduced word with product
+  `w` are exactly the inversions of `w⁻¹`.
 * `TauCeti.CartanDatum.ncard_inversionSet`: the number of inversions of `w` is its length.
 
 ## References
@@ -174,7 +175,8 @@ theorem mem_rootSeq_of_mem_inversionSet (ω : List ι) {β : X}
 
 /-- **The roots of a reduced word are the inversions.** For a reduced word with product `w`, the
 roots `β_k` are exactly the positive real roots `β` with `w⁻¹ β` negative. -/
-theorem mem_rootSeq_iff {ω : List ι} (hω : D.weylCoxeterSystem.IsReduced ω) {β : X} :
+theorem mem_rootSeq_iff_mem_inversionSet {ω : List ι}
+    (hω : D.weylCoxeterSystem.IsReduced ω) {β : X} :
     β ∈ D.rootSeq ω ↔ β ∈ D.inversionSet (D.weylCoxeterSystem.wordProd ω)⁻¹ :=
   ⟨fun h ↦ mem_inversionSet_iff.mpr ⟨D.mem_realRoots_of_mem_rootSeq h,
     D.mem_closure_of_mem_rootSeq hω h, D.neg_weightAction_inv_mem_closure_of_mem_rootSeq hω h⟩,
@@ -187,7 +189,7 @@ private theorem finite_inversionSet_and_ncard_eq (w : D.weylGroup) :
   obtain ⟨ω, hω, h⟩ := D.weylCoxeterSystem.exists_isReduced w⁻¹
   have hset : D.inversionSet w = ((D.rootSeq ω).toFinset : Set X) := by
     ext β
-    rw [Finset.mem_coe, List.mem_toFinset, D.mem_rootSeq_iff hω, ← h, inv_inv]
+    rw [Finset.mem_coe, List.mem_toFinset, D.mem_rootSeq_iff_mem_inversionSet hω, ← h, inv_inv]
   refine ⟨hset ▸ Finset.finite_toSet _, ?_⟩
   rw [hset, ncard_coe_finset, List.toFinset_card_of_nodup (D.nodup_rootSeq hω), length_rootSeq,
     ← hω.eq, ← h, CoxeterSystem.length_inv]
