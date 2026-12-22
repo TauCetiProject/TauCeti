@@ -78,8 +78,6 @@ theorem Group.ResiduallyFinite.eq_one_of_forall_exists_pow_eq {G : Type*} [Group
 
 /-- In a residually finite abelian group the intersection of the images of all positive power
 maps is trivial. -/
-@[to_additive /-- In a residually finite additive abelian group the images of multiplication
-by positive integers have trivial intersection. -/]
 theorem TauCeti.iInf_range_powMonoidHom_eq_bot (A : Type*) [CommGroup A]
     [Group.ResiduallyFinite A] :
     ⨅ n : ℕ+, (powMonoidHom (n : ℕ) : A →* A).range = ⊥ := by
