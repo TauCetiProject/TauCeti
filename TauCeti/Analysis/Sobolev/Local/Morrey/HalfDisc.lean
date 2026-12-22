@@ -21,8 +21,9 @@ which may reach the real axis. This file proves Morrey's embedding up to the rea
 `2 < p ≤ ∞` and a real normed codomain (a Banach space, since weak derivatives force
 completeness), a map in `MemWkpLoc p U 1` has a representative that is continuous on `U` and
 Hölder continuous with exponent `1 - 2 / p` on compact subsets of `U`, with the local Morrey
-inequality across the axis. Only the local boundedness up to the axis, the embedding into
-`W^{k,∞}` and the higher-order results below assume that the codomain is finite-dimensional.
+inequality across the axis. Such a map is locally bounded up to the axis, and `W^{k+1,p}` embeds in
+`W^{k,∞}` up to the axis. Only the `Cᵏ` results below assume that the codomain is
+finite-dimensional.
 
 The representative is `TauCeti.halfPlanePreciseRepresentative u`, the precise representative of
 the even reflection `TauCeti.planarReflection (higherReflectionCoeff 1) u` of `u` across the real
@@ -138,9 +139,6 @@ theorem MemWkpLoc.ae_eq_halfPlanePreciseRepresentative [CompleteSpace F] (hp : 1
     (hV.memLpLoc.ae_eq_preciseRepresentative hp), ae_restrict_mem hU] with z hz hzU
   rw [halfPlanePreciseRepresentative_def, ← hz, planarReflection_of_nonneg _ _ hzU.2]
 
-variable [FiniteDimensional ℝ F]
-
-omit [FiniteDimensional ℝ F] in
 /-- **Continuity up to the real axis.** For `2 < p`, the representative
 `TauCeti.halfPlanePreciseRepresentative u` of `u ∈ MemWkpLoc p (Ω ∩ {0 ≤ im}) 1` is continuous on
 `Ω ∩ {0 ≤ im}`. -/
@@ -157,6 +155,7 @@ agrees almost everywhere with the continuous representative
 theorem MemWkpLoc.memLpLoc_top_inter_setOf_im_nonneg (hp : 2 < p)
     (hu : MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) 1 u) :
     MemLpLoc ⊤ ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) u :=
+  have := hu.completeSpace
   (hu.continuousOn_halfPlanePreciseRepresentative hp).memLpLoc.congr_ae
     (hu.ae_eq_halfPlanePreciseRepresentative (one_le_two.trans hp.le)).symm
 
@@ -173,7 +172,6 @@ theorem MemWkpLoc.memWkpLoc_top_inter_setOf_im_nonneg {k : ℕ} (hp : 2 < p)
     exact memWkpLoc_succ_iff.2 ⟨(hu.of_le (by omega)).memLpLoc_top_inter_setOf_im_nonneg hp,
       D, hD, ih hDk⟩
 
-omit [FiniteDimensional ℝ F] in
 /-- **Morrey's embedding up to the real axis.** For `2 < p ≤ ∞`, the representative
 `TauCeti.halfPlanePreciseRepresentative u` of `u ∈ MemWkpLoc p (Ω ∩ {0 ≤ im}) 1` is Hölder
 continuous with exponent `1 - 2 / p` on every compact subset of `Ω ∩ {0 ≤ im}`, including compact
@@ -187,7 +185,6 @@ theorem MemWkpLoc.exists_holderOnWith_halfPlanePreciseRepresentative_of_isCompac
     |>.exists_holderOnWith_preciseRepresentative_of_isCompact hp hK
       (hKU.trans Ω.inter_setOf_im_nonneg_subset_reflectionCore)
 
-omit [FiniteDimensional ℝ F] in
 /-- **`W^{1,∞}` maps on half-discs are Lipschitz up to the real axis.** At `p = ∞` the
 representative `TauCeti.halfPlanePreciseRepresentative u` is Lipschitz on every compact subset of
 `Ω ∩ {0 ≤ im}`. -/
@@ -201,9 +198,8 @@ theorem MemWkpLoc.exists_lipschitzOnWith_halfPlanePreciseRepresentative_of_isCom
 
 /-! ### The local Morrey inequality across the real axis -/
 
-omit [FiniteDimensional ℝ F] in
 /-- **The local Morrey inequality across the real axis.** Let `2 < p ≤ ∞` and `α = 1 - 2 / p`.
-There is a constant `C > 0`, depending only on `p` and `F`, such that the following holds. Let
+There is a constant `C > 0`, depending only on `p`, such that the following holds. Let
 `Ω` be open and invariant under complex conjugation, let `u ∈ MemWkpLoc p (Ω ∩ {0 ≤ im}) 1` with
 weak derivative `D` on `Ω ∩ {0 < im}`, and let `x, y` be points with `closedBall x ρ ⊆ Ω`,
 `ρ = 2 |x - y|`. Then the representative `u* = TauCeti.halfPlanePreciseRepresentative u` satisfies
@@ -305,7 +301,6 @@ section Higher
 
 variable {k : ℕ} {g g₁ g₂ : ℂ → F}
 
-omit [FiniteDimensional ℝ F] in
 /-- **Representatives up to the real axis are unique, with their derivatives.** If `g₁` and `g₂`
 are `Cᵏ` on open sets containing `Ω ∩ {0 ≤ im}` and agree almost everywhere on `Ω ∩ {0 ≤ im}`, then
 their derivatives of every order `i ≤ k` agree at every point of `Ω ∩ {0 ≤ im}`, including the
@@ -318,6 +313,8 @@ theorem eqOn_iteratedFDeriv_inter_setOf_im_nonneg_of_ae_eq {V₁ V₂ : Set ℂ}
     EqOn (iteratedFDeriv ℝ i g₁) (iteratedFDeriv ℝ i g₂) ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) :=
   eqOn_iteratedFDeriv_of_ae_eq (subset_closure_interior_inter_setOf_im_nonneg Ω.isOpen) hV₁ hV₂
     hUV₁ hUV₂ hg₁ hg₂ h (by exact_mod_cast hi)
+
+variable [FiniteDimensional ℝ F]
 
 /-- The reflection of `u ∈ MemWkpLoc p (Ω ∩ {0 ≤ im}) (k + 1)` lies in `W^{k+1,p}_loc` of an open
 set `V` between `Ω ∩ {0 ≤ im}` and `Ω`, and has a `Cᵏ` representative on `V`, which is also a

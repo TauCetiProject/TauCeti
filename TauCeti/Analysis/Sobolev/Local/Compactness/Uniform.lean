@@ -79,10 +79,9 @@ namespace TauCeti
 
 section Morrey
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {p : ℝ≥0∞} {Ω : Opens ℂ}
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {p : ℝ≥0∞}
+  {Ω : Opens ℂ}
 
-omit [FiniteDimensional ℝ F] in
 /-- Locally `Lᵖ` maps `f m` with weak derivatives `D m` on `Ω` bounded in `Lᵖ(K)` uniformly in `m`
 for every compact `K ⊆ Ω` lie in `MemWkpLoc p Ω 1`. -/
 private theorem memWkpLoc_one_of_forall_eLpNorm_le {f : ℕ → ℂ → F} {D : ℕ → ℂ → ℂ →L[ℝ] F}
@@ -96,7 +95,6 @@ private theorem memWkpLoc_one_of_forall_eLpNorm_le {f : ℕ → ℂ → F} {D : 
       memLp_iff_eLpNorm_of_isFiniteMeasure.2
         (((hDbdd K hK hKΩ).choose_spec m).trans_lt ENNReal.coe_lt_top)⟩
 
-omit [FiniteDimensional ℝ F] in
 /-- **Uniform Cauchy property from `Lᵖ` Cauchy property and `W^{1,p}` bounds.** Let `2 < p ≤ ∞`.
 Let `f m` be locally `Lᵖ` on `Ω` with weak derivatives `D m` on `Ω` which are bounded in `Lᵖ(K)`
 uniformly in `m` for every compact `K ⊆ Ω`, and suppose that `‖f m - f n‖_{Lᵖ(K)} → 0` as
@@ -181,6 +179,7 @@ theorem tendstoLocallyUniformlyOn_preciseRepresentative_of_tendsto_eLpNorm (hp :
       Tendsto (fun m => eLpNorm (f m - g) p (volume.restrict K)) atTop (𝓝 0)) :
     TendstoLocallyUniformlyOn (fun m => preciseRepresentative volume (f m))
       (preciseRepresentative volume g) atTop Ω := by
+  have := (hD 0).completeSpace
   have hp1 : 1 ≤ p := one_le_two.trans hp.le
   -- `Lᵖ` convergence to `g` makes `g` locally `Lᵖ` and the sequence `Lᵖ` Cauchy.
   have hg : MemLpLoc p Ω g := memLpLoc_iff.2 fun K hKΩ hK => by

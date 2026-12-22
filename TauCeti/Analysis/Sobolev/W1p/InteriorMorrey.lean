@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.W1p.DirichletGrowth
 public import TauCeti.Analysis.Sobolev.W1p.Morrey
 import TauCeti.Analysis.Sobolev.Local.FirstOrder.Morrey
+import TauCeti.Analysis.Sobolev.Local.W1p
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
 import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -176,25 +177,12 @@ theorem W1p.exists_holderOnWith_preciseRepresentative (hp : (finrank ℝ E : ℝ
 
 /-- **Continuity of `W^{1,p}` functions for `p` above the dimension.** If `n < p ≤ ∞`, where `n`
 is the dimension, the precise representative of any `u ∈ W^{1,p}(Ω)`, which agrees with `u` almost
-everywhere on `Ω`, is continuous on `Ω`. -/
+everywhere on `Ω`, is continuous on `Ω`. This is the scalar case of
+`TauCeti.MemW1pLoc.continuousOn_preciseRepresentative`. -/
 theorem W1p.continuousOn_preciseRepresentative (hp : (finrank ℝ E : ℝ≥0∞) < p)
     {Omega : Opens E} (u : W1p mu Omega p) :
-    ContinuousOn (preciseRepresentative mu (W1p.value u)) Omega := by
-  obtain ⟨C, -, hhol⟩ := W1p.exists_holderOnWith_preciseRepresentative (mu := mu) hp
-  intro x hx
-  obtain ⟨ε, hε, hsub⟩ := nhds_basis_closedBall.mem_iff.1 (Omega.isOpen.mem_nhds hx)
-  have hε5 : 0 < ε / 5 := by positivity
-  -- On `closedBall x (ε / 5)`, of diameter at most `2ε / 5`, whose closed `4ε / 5`-thickening
-  -- is `closedBall x ε ⊆ Ω`, the precise representative is Hölder continuous.
-  have hK := hhol u (K := closedBall x (ε / 5)) (R := 2 * (ε / 5))
-    (fun a ha b hb => by
-      rw [mem_closedBall] at ha hb
-      linarith [dist_triangle a x b, dist_comm b x])
-    (by
-      rw [cthickening_closedBall (by positivity) hε5.le]
-      exact (closedBall_subset_closedBall (by linarith)).trans hsub)
-  exact ((hK.continuousOn (ENNReal.toNNReal_one_sub_div_pos hp)).continuousAt
-    (closedBall_mem_nhds x hε5)).continuousWithinAt
+    ContinuousOn (preciseRepresentative mu (W1p.value u)) Omega :=
+  (W1p.memW1pLoc_value u).continuousOn_preciseRepresentative hp
 
 /-- The continuous precise representative of a `W^{1,∞}(Ω)` function is bounded
 pointwise on `Ω` by the essential supremum of its value. -/
@@ -299,14 +287,12 @@ theorem W1p.exists_holderOnWith_preciseRepresentative_of_isCompact
   ⟨C * ‖u‖₊, hC u⟩
 
 /-- **`W^{1,∞}` functions are locally Lipschitz.** The precise representative of any
-`u ∈ W^{1,∞}(Ω)` is Lipschitz on every compact subset of `Ω`. -/
+`u ∈ W^{1,∞}(Ω)` is Lipschitz on every compact subset of `Ω`. This is the scalar case of
+`TauCeti.MemW1pLoc.exists_lipschitzOnWith_preciseRepresentative_of_isCompact`. -/
 theorem W1p.exists_lipschitzOnWith_preciseRepresentative_of_isCompact {Omega : Opens E}
     (u : W1p mu Omega ∞) {K : Set E} (hK : IsCompact K) (hKΩ : K ⊆ (Omega : Set E)) :
-    ∃ C : ℝ≥0, LipschitzOnWith C (preciseRepresentative mu (W1p.value u)) K := by
-  obtain ⟨C, hC⟩ := W1p.exists_holderOnWith_preciseRepresentative_of_isCompact
-    (ENNReal.natCast_lt_top _) u hK hKΩ
-  simp only [ENNReal.div_top, tsub_zero, ENNReal.toNNReal_one] at hC
-  exact ⟨C, holderOnWith_one.1 hC⟩
+    ∃ C : ℝ≥0, LipschitzOnWith C (preciseRepresentative mu (W1p.value u)) K :=
+  (W1p.memW1pLoc_value u).exists_lipschitzOnWith_preciseRepresentative_of_isCompact hK hKΩ
 
 /-- On the whole space, for finite `p` above the dimension, the precise representative of
 `u ∈ W^{1,p}(ℝⁿ)` is the canonical Morrey representative `TauCeti.W1p.morreyRepresentative`: both

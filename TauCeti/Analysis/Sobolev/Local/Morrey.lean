@@ -23,8 +23,8 @@ has a representative that is continuous on `Ω` and Hölder continuous with expo
 `‖u*(x) - u*(y)‖ ≤ C ‖Du‖_{Lᵖ(B(x, 2|x - y|))} |x - y|^α` whenever `closedBall x (2|x - y|) ⊆ Ω`.
 
 The representative is the precise representative `u*` of `u`, the limit of its averages over
-shrinking balls; it agrees with `u` almost everywhere on `Ω`. The constant `C` depends only on `p`
-and `F`. At the endpoint `p = ∞` the exponent is `1` and `u*` is Lipschitz on compact subsets.
+shrinking balls; it agrees with `u` almost everywhere on `Ω`. The constant `C` depends only on `p`.
+At the endpoint `p = ∞` the exponent is `1` and `u*` is Lipschitz on compact subsets.
 Applied to the weak derivative, this shows that a continuous map in `W^{2,p}_loc` is `C¹`.
 
 These are the planar cases, through `TauCeti.memWkpLoc_one_iff_memW1pLoc`, of the estimates for
@@ -94,7 +94,7 @@ theorem MemWkpLoc.eqOn_preciseRepresentative_sub (hp : 2 < p) {f g : ℂ → F}
     (memWkpLoc_one_iff_memW1pLoc.1 hg)
 
 /-- **The local Morrey inequality for `W^{1,p}_loc` maps.** Let `2 < p ≤ ∞` and `α = 1 - 2 / p`.
-There is a constant `C > 0`, depending only on `p` and `F`, such that the following holds. Let
+There is a constant `C > 0`, depending only on `p`, such that the following holds. Let
 `u ∈ MemWkpLoc p Ω 1` with weak derivative `D` on `Ω`, and let `x, y` be points with
 `closedBall x (2 |x - y|) ⊆ Ω`. Then the precise representative `u*` of `u` satisfies
 
