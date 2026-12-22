@@ -59,6 +59,13 @@ is `t⁻ᵐ B_dR⁺`.
 * `TauCeti.PhiNLatticeModule.lattice_dual_trivialLine`: the dual of the lattice `A (u ⊗ 1)` on
   the unit isocrystal is `A (u⁻¹ ⊗ id)`.
 
+## Implementation notes
+
+The `ExactPairing` and rigid structure follow `TauCeti.FiniteIsocrystal.exactPairing` and
+Mathlib's `FGModuleCat.exactPairing`: the evaluation and coevaluation are Mathlib's
+`contractLeft` and `coevaluation`, and the triangle identities are
+`contractLeft_assoc_coevaluation` and `contractLeft_assoc_coevaluation'`.
+
 ## References
 
 * P. Colmez and W. Nizioł, *On the cohomology of p-adic analytic spaces, II: The
@@ -128,6 +135,7 @@ theorem toFiniteIsocrystal_dual : (dual M).toFiniteIsocrystal = M.toFiniteIsocry
   (rfl)
 
 /-- The Frobenius of the dual is `ℓ ↦ σ ∘ ℓ ∘ φ⁻¹`. -/
+@[simp]
 theorem dual_frobenius : (dual M).frobenius = M.dualFrobenius := (rfl)
 
 /-- The monodromy of the dual is minus the transpose of the monodromy. -/
@@ -154,27 +162,34 @@ theorem mem_lattice_dual_iff (y : B ⊗[L] Module.Dual L M) :
     simpa [← baseChangeEvaluationEquiv_apply] using hφ
   · simp [← baseChangeEvaluationEquiv_apply]
 
+/-- The integral dual of the lattice is carried onto the lattice of the dual by
+`Dual B (B ⊗[L] M) ≃ B ⊗[L] Dual L M`. -/
+private noncomputable def dualLatticeEquiv : M.lattice.dualLattice B ≃ₗ[A] (dual M).lattice :=
+  Submodule.equivMapOfInjective
+    ((baseChangeEvaluationEquiv (R := L) (A := B) (M := M)).symm.toLinearMap.restrictScalars A)
+    (baseChangeEvaluationEquiv (R := L) (A := B) (M := M)).symm.injective _
+
+/-- `dualLatticeEquiv` is `Submodule.equivMapOfInjective`, stated at the subtype
+`(dual M).lattice`, where the general lemma does not rewrite. -/
+private theorem coe_dualLatticeEquiv_apply (φ : M.lattice.dualLattice B) :
+    (dualLatticeEquiv M φ : B ⊗[L] Module.Dual L M) =
+      (baseChangeEvaluationEquiv (R := L) (A := B) (M := M)).symm φ :=
+  Submodule.coe_equivMapOfInjective_apply ..
+
 /-- The lattice of the dual is the `A`-linear dual of the lattice: `y` is sent to the functional
 `x ↦ ⟨y, x⟩` (`TauCeti.PhiNLatticeModule.algebraMap_latticeDualEquiv_apply`). -/
 noncomputable def latticeDualEquiv : (dual M).lattice ≃ₗ[A] Module.Dual A M.lattice :=
-  (Submodule.equivMapOfInjective
-    ((baseChangeEvaluationEquiv (R := L) (A := B) (M := M)).symm.toLinearMap.restrictScalars A)
-    (baseChangeEvaluationEquiv (R := L) (A := B) (M := M)).symm.injective
-    (M.lattice.dualLattice B)).symm.trans (M.lattice.dualLatticePairing B).toPerfPair
+  (dualLatticeEquiv M).symm.trans (M.lattice.dualLatticePairing B).toPerfPair
 
 /-- The functional attached to a vector `y` of the dual lattice is the pairing `x ↦ ⟨y, x⟩`. -/
 @[simp]
 theorem algebraMap_latticeDualEquiv_apply (y : (dual M).lattice) (x : M.lattice) :
     algebraMap A B (latticeDualEquiv M y x) =
       baseChangeEvaluation (y : B ⊗[L] Module.Dual L M) x := by
-  obtain ⟨y, φ, hφ, rfl⟩ := y
-  have h : (Submodule.equivMapOfInjective
-      ((baseChangeEvaluationEquiv (R := L) (A := B) (M := M)).symm.toLinearMap.restrictScalars A)
-      (baseChangeEvaluationEquiv (R := L) (A := B) (M := M)).symm.injective
-      (M.lattice.dualLattice B)).symm ⟨_, Submodule.mem_map_of_mem hφ⟩ = ⟨φ, hφ⟩ :=
-    (LinearEquiv.symm_apply_eq _).2 rfl
-  rw [latticeDualEquiv, LinearEquiv.trans_apply, h, LinearMap.toPerfPair_apply,
-    algebraMap_dualLatticePairing, ← baseChangeEvaluationEquiv_apply]
+  obtain ⟨φ, rfl⟩ := (dualLatticeEquiv M).surjective y
+  rw [latticeDualEquiv, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
+    LinearMap.toPerfPair_apply, algebraMap_dualLatticePairing, coe_dualLatticeEquiv_apply,
+    ← baseChangeEvaluationEquiv_apply]
   simp
 
 /-! ### Evaluation and coevaluation -/
@@ -188,10 +203,11 @@ theorem baseChange_contractLeft_mem_lattice_tensorUnit {z : B ⊗[L] (Module.Dua
   refine mem_comap.1 ((map₂_le (r := comap
     (((contractLeft L M).baseChange B).restrictScalars A) _)).2 (fun y hy x hx => ?_) hz)
   obtain ⟨a, ha⟩ := mem_one.mp ((mem_lattice_dual_iff M y).1 hy x hx)
-  rw [mem_comap, LinearMap.restrictScalars₁₂_apply_apply, LinearMap.restrictScalars_apply,
-    TauCeti.Module.Dual.baseChange_contractLeft_tmulBaseChange, ← ha, lattice_tensorUnit,
-    Algebra.algebraMap_eq_smul_one, ← smul_tmul']
-  exact smul_mem _ a (subset_span rfl)
+  rw [mem_comap, lattice_tensorUnit, mem_span_singleton]
+  refine ⟨a, ?_⟩
+  simp only [LinearMap.restrictScalars₁₂_apply_apply, LinearMap.restrictScalars_apply,
+    TauCeti.Module.Dual.baseChange_contractLeft_tmulBaseChange, ← ha, smul_tmul',
+    Algebra.smul_def, mul_one]
 
 /-- The scalar extension of the coevaluation sends `1 ⊗ 1` into the lattice of `M ⊗ M^∨`: for an
 `A`-basis `fᵢ` of the lattice of `M`, it is `∑ fᵢ fᵢ^∨`, with `fᵢ^∨` the dual basis. -/
@@ -285,11 +301,9 @@ theorem lattice_dual_trivialLine (u : Bˣ) :
       baseChangeEvaluation y ((1 : B) ⊗ₜ[L] (1 : L)) ⊗ₜ[L] LinearMap.id = y := by
     induction y using TensorProduct.inductionOn with
     | tmul b ℓ =>
-      rw [TauCeti.Module.Dual.baseChangeEvaluation_tmul, mul_one, mul_comm, ← Algebra.smul_def,
-        smul_tmul]
-      congr 1
-      ext
-      simp
+      have hℓ : ℓ 1 • LinearMap.id = ℓ := by ext; simp
+      simp [TauCeti.Module.Dual.baseChangeEvaluation_tmul, mul_comm b, ← Algebra.smul_def,
+        smul_tmul, hℓ]
     | add y y' hy hy' => rw [map_add, LinearMap.add_apply, add_tmul, hy, hy']
   ext y
   rw [mem_lattice_dual_iff, lattice_trivialLine, mem_span_singleton]
@@ -301,7 +315,7 @@ theorem lattice_dual_trivialLine (u : Bˣ) :
     refine ⟨a, ?_⟩
     rw [hu, map_smul, smul_eq_mul] at ha
     conv_rhs => rw [← hy y]
-    rw [smul_tmul', Algebra.smul_def, ha, mul_comm, ← mul_assoc, Units.inv_mul, one_mul]
+    simp [smul_tmul', Algebra.smul_def, ha, mul_right_comm (u : B), u.ne_zero]
   · rintro ⟨a, rfl⟩ x hx
     obtain ⟨b, rfl⟩ := mem_span_singleton.mp hx
     refine mem_one.mpr ⟨b * a, ?_⟩
