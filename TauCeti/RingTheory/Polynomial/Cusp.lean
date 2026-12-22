@@ -36,7 +36,7 @@ theorem Polynomial.mem_adjoin_X_sq_X_pow_three_iff {R : Type*} [CommSemiring R] 
       rcases hx with rfl | rfl <;> simp [coeff_X_pow]
     | algebraMap => simp
     | add _ _ _ _ h₁ h₂ => simp [h₁, h₂]
-    | mul _ _ _ _ h₁ h₂ => simp [coeff_mul, Finset.Nat.sum_antidiagonal_succ, h₁, h₂]
+    | mul _ _ _ _ h₁ h₂ => simp [mul_coeff_one, h₁, h₂]
   · intro hp
     have hpow (n : ℕ) (hn : n ≠ 1) : (X : R[X]) ^ n ∈ Algebra.adjoin R {X ^ 2, X ^ 3} := by
       induction n using Nat.twoStepInduction with
