@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Basic
 public import TauCeti.Geometry.Manifold.LocallyFlat.Smooth
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
-import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # The image of an embedding is an embedded submanifold near each point
@@ -52,9 +52,7 @@ theorem Topology.IsEmbedding.isEmbeddedSubmanifoldAt_range [I.Boundaryless] [J.B
     Φ.transHomeomorph h.equiv.toHomeomorph, ?_, hx, isSliceChart_iff.2 fun y hy ↦ ?_,
     h.equiv.contDiff.contMDiff.comp_contMDiffOn hs,
     hs'.comp h.equiv.symm.contDiff.contMDiff.contMDiffOn fun y hy ↦ hy⟩
-  · have := lift_rank_range_of_injective ι hι
-    rw [hk, Cardinal.lift_natCast] at this
-    exact Cardinal.lift_eq_natCast_iff.1 this
+  · exact (LinearEquiv.ofInjective ι hι).rank_eq_natCast_iff.1 hk
   · rw [hΦ.mem_iff hy]
     constructor
     · intro hy0

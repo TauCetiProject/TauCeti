@@ -16,6 +16,7 @@ import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Basic
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.Analysis.Calculus.TangentCone.Chart
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Embedded submanifolds of a normed space near a point
@@ -166,9 +167,7 @@ theorem IsEmbeddedSubmanifoldAt.preimage_continuousLinearEquiv {A : Set E'} (e :
   refine isEmbeddedSubmanifoldAt_iff.2 ⟨L.map (e.symm : E' →ₗ[𝕜] E),
     (e.toHomeomorph.transOpenPartialHomeomorph φ).transHomeomorph e.symm.toHomeomorph, ?_, hx,
     isSliceChart_iff.2 fun y hy ↦ ?_, ?_, ?_⟩
-  · have := (e.symm.toLinearEquiv.submoduleMap L).lift_rank_eq
-    rw [hL, Cardinal.lift_natCast] at this
-    exact Cardinal.lift_eq_natCast_iff.1 this.symm
+  · exact (e.symm.toLinearEquiv.submoduleMap L).rank_eq_natCast_iff.1 hL
   · refine (hA.mem_iff (y := e y) hy).trans ?_
     exact (e.symm.injective.mem_set_image (s := (L : Set E')) (a := φ (e y))).symm
   · exact (e.symm.contDiff.comp_contDiffOn
@@ -213,9 +212,7 @@ theorem _root_.ContDiffOn.isEmbeddedSubmanifoldAt_graph {f : F → G} {U : Set F
       continuousOn_invFun := h2.continuousOn }
   refine isEmbeddedSubmanifoldAt_iff.2 ⟨LinearMap.range (LinearMap.inl 𝕜 F G), φ, ?_,
     ⟨hx, mem_univ _⟩, isSliceChart_iff.2 fun p _ ↦ ?_, h1.contMDiffOn, h2.contMDiffOn⟩
-  · have := lift_rank_range_of_injective (LinearMap.inl 𝕜 F G) LinearMap.inl_injective
-    rw [hF, Cardinal.lift_natCast] at this
-    exact Cardinal.lift_eq_natCast_iff.1 this
+  · exact (LinearEquiv.ofInjective _ LinearMap.inl_injective).rank_eq_natCast_iff.1 hF
   · simp [φ, LinearMap.range_inl, sub_eq_zero]
 
 /-- The graph `{(y, f y)}` of a `C^r` function `f : F → G` on a `k`-dimensional normed space `F` is

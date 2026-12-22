@@ -22,8 +22,9 @@ is a `C^r` submanifold for `r ≤ r'`), and invariant under `C^r` diffeomorphism
 The points of `A` with this property form the **regular locus** `TauCeti.regularLocus I r k A`, the
 others the **singular locus** `TauCeti.singularLocus I r k A`. The regular locus is open in `A`
 and the singular locus is closed when `A` is. Both are compatible with restriction to open
-submanifolds. No regularity of `A` is assumed: these are the regular and the singular set of an
-analytic set, of a closed limit of submanifolds, or of the support of a varifold.
+submanifolds. No regularity of `A` is assumed: it can be a closed limit of submanifolds or the
+support of a varifold. The dimension `k` is fixed, so a point near which `A` is a submanifold of
+another dimension belongs to the singular locus.
 
 The class `r` is part of every statement: a `C^1` curve in the plane that is not `C^2` has regular
 points for `r = 1` that are singular for `r = 2`.
@@ -31,7 +32,7 @@ points for `r = 1` that are singular for `r = 2`.
 The image of a `C^r` embedding consists of regular points
 (`TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Embedding`). Tangent spaces, affine subspaces and
 graphs in normed spaces are in `TauCeti.Geometry.Manifold.EmbeddedSubmanifold.NormedSpace`, crossing
-lines and half-lines in `TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Ray`.
+lines and half-lines in `TauCeti.Geometry.Manifold.EmbeddedSubmanifold.HalfLine`.
 
 ## Main definitions
 

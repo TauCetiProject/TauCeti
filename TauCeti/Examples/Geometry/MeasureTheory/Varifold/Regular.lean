@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.Ray
+public import TauCeti.Geometry.Manifold.EmbeddedSubmanifold.HalfLine
 public import TauCeti.Geometry.MeasureTheory.Varifold.Current.Basic
 public import TauCeti.Geometry.MeasureTheory.Varifold.LineVarifold
 public import TauCeti.Geometry.MeasureTheory.Varifold.Regular
@@ -57,20 +57,19 @@ private theorem neg_add_ne_zero_of_linearIndependent (hab : LinearIndependent �
 /-- **The triple junction**: the three half-lines from `0` in directions `a`, `b` and `-(a + b)`,
 for linearly independent `a` and `b`, form a set that is singular exactly at `0`. -/
 theorem singularLocus_tripleJunction (hr : 1 ≤ r) (hab : LinearIndependent ℝ ![a, b]) :
-    singularLocus 𝓘(ℝ, E) r 1 (⋃ i, ray (![a, b, -(a + b)] i)) = {0} := by
+    singularLocus 𝓘(ℝ, E) r 1 (⋃ i, halfLine 0 (![a, b, -(a + b)] i)) = {0} := by
   have ha : a ≠ 0 := hab.ne_zero 0
   have hb : b ≠ 0 := hab.ne_zero 1
   have hc : -(a + b) ≠ 0 := neg_add_ne_zero_of_linearIndependent hab
-  have h1 : ¬ SameRay ℝ a b := fun h ↦ by
-    obtain ⟨s, t, hs, -, h⟩ := h.exists_pos ha hb
-    exact hs.ne' (LinearIndependent.pair_iff.1 hab s (-t) (by rw [h]; module)).1
+  have h1 : ¬ SameRay ℝ a b := fun h ↦
+    sameRay_or_sameRay_neg_iff_not_linearIndependent.1 (.inl h) hab
   have h2 : ¬ SameRay ℝ a (-(a + b)) := fun h ↦ by
     obtain ⟨s, t, -, ht, h⟩ := h.exists_pos ha hc
     exact ht.ne' (LinearIndependent.pair_iff.1 hab (s + t) t (by rw [add_smul, h]; module)).2
   have h3 : ¬ SameRay ℝ b (-(a + b)) := fun h ↦ by
     obtain ⟨s, t, -, ht, h⟩ := h.exists_pos hb hc
     exact ht.ne' (LinearIndependent.pair_iff.1 hab t (s + t) (by rw [add_smul, h]; module)).1
-  refine singularLocus_iUnion_ray hr (fun i j hij ↦ ?_) (i := 0) (j := 1) hab
+  refine singularLocus_iUnion_halfLine hr (fun i j hij ↦ ?_) (i := 0) (j := 1) hab
   fin_cases i <;> fin_cases j <;>
     first
       | exact absurd rfl hij
@@ -97,7 +96,7 @@ theorem regularSet_smul_lineVarifold (hu : u ≠ 0) (P : grassmannian ℝ E 1) {
     (hc : c ≠ 0) : regularSet r (c • lineVarifold 0 u P) = (ℝ ∙ u : Set E) := by
   ext x
   rw [regularSet_smul hc, mem_regularSet, support_weight_lineVarifold_zero]
-  refine ⟨fun h ↦ h.1, fun h ↦ ⟨h, mem_univ x, ?_⟩⟩
+  refine ⟨fun h ↦ h.1, fun h ↦ ⟨h, by simp, ?_⟩⟩
   exact isEmbeddedSubmanifoldAt_span_singleton hu r h
 
 /-- **Two crossing lines**: the varifold of two lines through `0` with positive constant
@@ -105,17 +104,10 @@ multiplicities `c` and `d` is singular exactly at `0`, for every class `r ≥ 1`
 theorem singularSet_crossingLines (hr : 1 ≤ r) (hab : LinearIndependent ℝ ![a, b])
     (P Q : grassmannian ℝ E 1) {c d : ℝ≥0∞} (hc : c ≠ 0) (hd : d ≠ 0) :
     singularSet r (c • lineVarifold 0 a P + d • lineVarifold 0 b Q) = {0} := by
-  rw [singularSet_def, weight_add, weight_smul, weight_smul, Measure.support_add,
+  simp only [singularSet_def, weight_add, weight_smul, Measure.support_add,
     Measure.support_smul_measure _ _ hc, Measure.support_smul_measure _ _ hd,
-    support_weight_lineVarifold_zero, support_weight_lineVarifold_zero, Opens.coe_top,
-    inter_univ]
+    support_weight_lineVarifold_zero, Opens.coe_top, inter_univ]
   exact singularLocus_span_union_span hr hab
-
-/-- The support of the weight of the varifold of the half-line from `0` in the direction `u` is this
-half-line. -/
-private theorem support_weight_rayVarifold_zero (u : E) (P : grassmannian ℝ E 1) :
-    (weight (rayVarifold 0 u P)).support = ray u := by
-  simp only [support_weight_rayVarifold, zero_add, ray_def]
 
 /-- **The triple junction**: the varifold of the three half-lines from `0` in directions `a`, `b`
 and `-(a + b)`, for linearly independent `a` and `b`, is singular exactly at `0`, for every class
@@ -123,11 +115,11 @@ and `-(a + b)`, for linearly independent `a` and `b`, is singular exactly at `0`
 theorem singularSet_tripleJunction (hr : 1 ≤ r) (hab : LinearIndependent ℝ ![a, b])
     (P : Fin 3 → grassmannian ℝ E 1) :
     singularSet r
-      (rayVarifold 0 a (P 0) + rayVarifold 0 b (P 1) + rayVarifold 0 (-(a + b)) (P 2)) = {0} := by
-  rw [singularSet_def, weight_add, weight_add, Measure.support_add, Measure.support_add,
-    support_weight_rayVarifold_zero, support_weight_rayVarifold_zero,
-    support_weight_rayVarifold_zero, Opens.coe_top, inter_univ,
-    ← singularLocus_tripleJunction hr hab]
+      (halfLineVarifold 0 a (P 0) + halfLineVarifold 0 b (P 1) +
+        halfLineVarifold 0 (-(a + b)) (P 2)) = {0} := by
+  simp only [singularSet_def, weight_add, Measure.support_add, support_weight_halfLineVarifold,
+    Opens.coe_top, inter_univ]
+  rw [← singularLocus_tripleJunction hr hab]
   congr 1
   ext x
   simp [Fin.exists_fin_succ, or_assoc]
@@ -142,6 +134,12 @@ def powGraph : Set (WithLp 2 (ℝ × ℝ)) :=
 
 theorem mem_powGraph {y : WithLp 2 (ℝ × ℝ)} : y ∈ powGraph ↔ y.fst = ‖y.snd‖ ^ (3 / 2 : ℝ) :=
   Iff.rfl
+
+/-- `powGraph` is the graph of `t ↦ |t|^{3/2}`, with the height as first coordinate. -/
+private theorem range_normalGraphEmbedding_abs_rpow :
+    range (normalGraphEmbedding fun t : ℝ ↦ ‖t‖ ^ (3 / 2 : ℝ)) = powGraph := by
+  ext y
+  rw [range_normalGraphEmbedding, mem_ofPred_eq, mem_powGraph]
 
 /-- The function `t ↦ |t|^{3/2}` is of class `C^1`. -/
 private theorem contDiff_abs_rpow : ContDiff ℝ 1 fun t : ℝ ↦ ‖t‖ ^ (3 / 2 : ℝ) :=
@@ -259,9 +257,8 @@ theorem weight_powGraphVarifold :
 theorem support_weight_powGraphVarifold_inter :
     (weight (powGraphVarifold W)).support ∩ W = powGraph ∩ W := by
   have h := contDiff_abs_rpow.continuous.support_restrict_range_normalGraphEmbedding
-  rw [range_normalGraphEmbedding, Module.finrank_self] at h
-  rw [weight_powGraphVarifold, Measure.support_restrict_inter_of_isOpen _ W.isOpen]
-  exact congrArg (· ∩ (W : Set _)) h
+  rw [range_normalGraphEmbedding_abs_rpow, Module.finrank_self] at h
+  rw [weight_powGraphVarifold, Measure.support_restrict_inter_of_isOpen _ W.isOpen, h]
 
 /-- **The classes differ, `C^1`**: the varifold of the graph of `|t|^{3/2}` is `C^1`-regular at
 every point of the graph. -/
