@@ -18,15 +18,19 @@ import TauCeti.LinearAlgebra.TensorProduct.Tower
 /-!
 # Scalar extension of quadratic forms without inverting two
 
-Pull the form back to a free presentation and extend a bilinear representative there.
-The kernel of the extended presentation lies in the radical of the extended form,
-so the form descends to the tensor product. This works even for nonprojective modules
-and in characteristic two.
+For a quadratic form `Q` on an `R`-module `M` and a commutative `R`-algebra `A`,
+`Q.scalarExtension A` is the unique quadratic form on `A ⊗[R] M` taking the value
+`algebraMap R A (Q m)` on each `1 ⊗ₜ m`. Its value on `a ⊗ₜ m` is `Q m • (a * a)`.
+
+This extends forms over rings such as the 2-adic integers where division by two
+is unavailable. In characteristic two the polar form alone need not determine the
+quadratic form. The construction extends a bilinear representative on a free
+presentation and descends the resulting quadratic form to the tensor product.
 
 * `QuadraticForm.eq_scalarExtension_iff` characterizes the result independently of
   the presentation by its values on `1 ⊗ₜ m`.
 * `QuadraticForm.polarBilin_scalarExtension` identifies the full polar with the
-  scalar extension of the original pairing, including in residue characteristic two.
+  scalar extension of the pairing over any commutative ring, with no assumption on `2`.
 * `QuadraticMap.IsometryEquiv.scalarExtension` transports isometries along the
   same scalar extension.
 * `LinearMap.BilinForm.toQuadraticMap_baseChange` relates extension of bilinear forms
@@ -55,9 +59,6 @@ section Free
 
 variable [Module.Free R M]
 
--- The construction and scalar laws adapt the proofs in
--- TauCeti/LinearAlgebra/QuadraticForm/FreeBaseChange.lean at
--- c3f54c2e8b4c61f172fb7429e824067a355e3128.
 variable (A) in
 private def freeBaseChange (Q : QuadraticForm R M) : QuadraticForm A (A ⊗[R] M) :=
   (LinearMap.BilinForm.baseChange A
@@ -84,7 +85,10 @@ private theorem ker_baseChange_le_radical [Module.Free R N] (Q : QuadraticForm R
     simp [QuadraticMap.polar, ← tmul_add, freeBaseChange_tmul, h]
 
 variable (A) in
-/-- Extend a quadratic form along any commutative `R`-algebra without inverting two. -/
+/-- The scalar extension of `Q` to a commutative `R`-algebra `A` takes the value
+`Q m • (a * a)` on `a ⊗ₜ m` (`scalarExtension_tmul`). It is the unique quadratic form
+taking the value `algebraMap R A (Q m)` on every `1 ⊗ₜ m` (`eq_scalarExtension_iff`).
+When `2` is invertible in `R`, it agrees with `Q.baseChange A` (`scalarExtension_eq_baseChange`). -/
 def scalarExtension (Q : QuadraticForm R M) : QuadraticForm A (A ⊗[R] M) :=
   let f := Finsupp.linearCombination R (id : M → M)
   have hf := Finsupp.linearCombination_id_surjective R M
@@ -112,15 +116,15 @@ theorem eq_scalarExtension_iff {Q : QuadraticForm R M} {P : QuadraticForm A (A �
     exact scalarExtension_one_tmul Q
   · exact fun h ↦ baseChange_ext fun m ↦ (h m).trans (scalarExtension_one_tmul Q m).symm
 
-/-- The base change of `Q` takes the value `algebraMap R A (Q (b i))` on the base change of a
-basis vector `b i`. -/
+/-- The scalar extension of `Q` takes the value `algebraMap R A (Q (b i))` on the extended
+basis vector `b.baseChange A i`. -/
 theorem scalarExtension_basis_baseChange (Q : QuadraticForm R M) {ι : Type*}
     (b : Module.Basis ι R M) (i : ι) :
     Q.scalarExtension A (b.baseChange A i) = algebraMap R A (Q (b i)) := by
   rw [Module.Basis.baseChange_apply, scalarExtension_one_tmul]
 
-/-- The quadratic form of the base change of a bilinear form `B` is the base
-change of the quadratic form of `B`. -/
+/-- The quadratic form of the base change of a bilinear form `B` is the scalar
+extension of the quadratic form of `B`. -/
 theorem _root_.LinearMap.BilinForm.toQuadraticMap_baseChange
     (B : LinearMap.BilinForm R M) :
     (B.baseChange A).toQuadraticMap = scalarExtension A B.toQuadraticMap :=
@@ -168,7 +172,7 @@ theorem polarBilin_scalarExtension (Q : QuadraticForm R M) :
   ext m n
   simp [QuadraticMap.polar, ← tmul_add, Algebra.smul_def]
 
-/-- Polarization after base change, evaluated on pure tensors. -/
+/-- Polarization after scalar extension, evaluated on pure tensors. -/
 @[simp]
 theorem polar_scalarExtension_tmul (Q : QuadraticForm R M) (a a' : A) (m m' : M) :
     QuadraticMap.polar (Q.scalarExtension A) (a ⊗ₜ m) (a' ⊗ₜ m') =
@@ -252,9 +256,9 @@ theorem nondegenerate_scalarExtension_iff [Nontrivial A] (Q : QuadraticForm K V)
 
 end Radical
 
-/-- On a finite free module, along an injective map of integral domains, base change preserves
-and reflects nondegeneracy of the polar form. In particular, it preserves and reflects the
-perfectness of the polar form over any field extension. -/
+/-- On a finite free module, scalar extension along an injective map of integral domains
+preserves and reflects nondegeneracy of the polar form. In particular, it preserves and
+reflects the perfectness of the polar form over any field extension. -/
 theorem nondegenerate_polarBilin_scalarExtension_iff [Module.Free R M]
     [Module.Finite R M] [IsDomain A]
     [FaithfulSMul R A] (Q : QuadraticForm R M) :
@@ -294,7 +298,7 @@ theorem scalarExtension_tmul (e : Q.IsometryEquiv P) (a : A) (m : M) :
 end QuadraticMap.IsometryEquiv
 
 variable {Q : QuadraticForm R M} {P : QuadraticForm R N} (A) in
-/-- Isometric quadratic forms remain isometric after base change. -/
+/-- Isometric quadratic forms remain isometric after scalar extension. -/
 theorem QuadraticMap.Equivalent.scalarExtension (h : Q.Equivalent P) :
     (Q.scalarExtension A).Equivalent (P.scalarExtension A) :=
   h.elim fun e ↦ ⟨e.scalarExtension A⟩
