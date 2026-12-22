@@ -135,14 +135,14 @@ theorem isLocallyConstant_piIntegersQuotient (hN₀ : N ≠ ⊥) :
     piIntegersQuotient_eq_mk hN fun v hv ↦ Subtype.ext <| by
       rw [integralProj_piIntegersExtendByZero_of_mem _ (show v ∈ T from hv),
         coe_piIntegersEval_apply, coe_piIntegersEval_apply]
-  refine (piIntegersQuotient (K := K) hN).toAddMonoidHom.isLocallyConstant_of_isOpen_ker ?_
-  have hker : ((piIntegersQuotient (K := K) hN).toAddMonoidHom.ker : Set (piIntegers K S)) =
-      g ⁻¹' completedIdeal K N := by
-    ext y
-    rw [SetLike.mem_coe, AddMonoidHom.mem_ker, Set.mem_preimage, SetLike.mem_coe,
-      ← Ideal.Quotient.eq_zero_iff_mem, ← hgy, RingHom.toAddMonoidHom_eq_coe,
-      AddMonoidHom.coe_ofClass]
-  rw [hker]
-  exact (isOpen_completedIdeal K hN₀).preimage hg
+  -- The reduction is the quotient map after `g`, and the kernel `NÔ` of the quotient map is open.
+  have hmk : IsLocallyConstant (Ideal.Quotient.mk (completedIdeal K N)) := by
+    refine (Ideal.Quotient.mk
+      (completedIdeal K N)).toAddMonoidHom.isLocallyConstant_of_isOpen_ker ?_
+    convert isOpen_completedIdeal K hN₀
+    ext x
+    simp [Ideal.Quotient.eq_zero_iff_mem]
+  rw [funext hgy]
+  exact hmk.comp_continuous hg
 
 end IsDedekindDomain.FiniteAdeleRing
