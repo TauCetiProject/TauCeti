@@ -68,10 +68,7 @@ private theorem colourMap_y (c : I) : colourMap P Λ n c (y 0) = X := by
 
 private theorem colourMap_e (c d : I) :
     colourMap P Λ n c (e fun _ ↦ d) = if c = d then 1 else 0 := by
-  by_cases hcd : c = d
-  · subst hcd
-    simp [colourMap, mapAlg_eq_map]
-  · simp [colourMap, mapAlg_eq_map, hcd]
+  simp +contextual [colourMap, mapAlg_eq_map, Pi.single_apply, apply_ite]
 
 /-- The colour-`c` coordinate of `Rₙ ⊗ R₁`: `z ⊗ w ↦ [z]ᵒᵖ · w_c(X)`, where `[z]` is the class
 of `z` in `R^Λₙ`. -/
@@ -161,17 +158,14 @@ include hι₁ in
 private theorem coord_eq_zero_of_mem {x : QuiverHeckeAlgebra P m}
     (hx : x ∈ QuiverHeckeAlgebra.blockCyclotomicRelations P Λ a n m h) :
     coord P Λ Φ x = 0 := by
-  suffices ∀ r, coord P Λ Φ (r * x) = 0 by simpa using this 1
   rw [QuiverHeckeAlgebra.blockCyclotomicRelations_def] at hx
-  induction hx using Submodule.span_induction with
-  | mem x hx =>
+  induction hx using Submodule.closure_induction with
+  | smul_mem r x hx =>
     obtain ⟨z, hz, rfl⟩ := hx
-    intro r
-    rw [coord_mul_blockMap P Λ h ι Φ hΦ hι₁,
+    rw [smul_eq_mul, coord_mul_blockMap P Λ h ι Φ hΦ hι₁,
       (CyclotomicQuiverHeckeAlgebra.mkAlgHom_eq_zero_iff z).mpr hz, op_zero, C_0, zero_smul]
-  | zero => intro r; rw [mul_zero, map_zero]
-  | add x y _ _ hx hy => intro r; rw [mul_add, map_add, hx r, hy r, add_zero]
-  | smul s x _ hx => intro r; rw [smul_eq_mul, ← mul_assoc, hx]
+  | zero => exact map_zero _
+  | add x y _ _ hx hy => rw [map_add, hx, hy, add_zero]
 
 /-- The coordinates on the partial cyclotomic quotient. -/
 private def coordQ :
@@ -239,10 +233,7 @@ private theorem coordQ_basisVec [Fintype U] (uc : Σ _ : U, I) :
     LinearEquiv.symm_apply_apply, LinearMap.apply_single (fun _ ↦ LinearMap.pi (coeffMap P Λ n))]
   congr 1
   funext c'
-  by_cases hc : c' = c
-  · subst hc
-    simp [coeffMap_tmul, colourMap_e]
-  · simp [coeffMap_tmul, colourMap_e, hc]
+  simp [coeffMap_tmul, colourMap_e, Pi.single_apply]
 
 include hι₁ hι₂ in
 /-- The image of `z ⊗ q(y) e(c)` at a single index `u` is the image of `1 ⊗ e(c)` there,
