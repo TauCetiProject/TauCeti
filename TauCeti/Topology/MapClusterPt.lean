@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.ClusterPt
+public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Separation.Hausdorff
 public import TauCeti.Topology.Continuum
+import Mathlib.Topology.Algebra.Ring.Real
+import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Topology.Compactness.Compact
 
 /-!
@@ -16,6 +19,8 @@ import TauCeti.Topology.Compactness.Compact
 For a map converging along a nontrivial filter in a Hausdorff space,
 `Filter.Tendsto.mapClusterPt_iff_eq` characterizes its cluster points, and
 `Filter.Tendsto.setOf_mapClusterPt_eq_singleton` gives their set.
+In a pseudometric space, `MapClusterPt.tendsto_of_tendsto_dist` shows that a map whose distance to
+each point of a set `D` converges tends to each of its cluster points in the closure of `D`.
 For a map eventually taking values in a compact set,
 `IsCompact.exists_mapClusterPt_of_comp` lifts cluster points through continuous postcomposition.
 If a relation `p x i` frequently holds along a filter for some point `x` of a compact set `K`,
@@ -49,6 +54,25 @@ theorem Filter.Tendsto.setOf_mapClusterPt_eq_singleton {ι X : Type*}
     (h : Tendsto u f (𝓝 p)) : {q | MapClusterPt q f u} = {p} := by
   ext q
   exact h.mapClusterPt_iff_eq.trans mem_singleton_iff.symm
+
+/-- **Convergence to a cluster point.** Let `x` be a family in a pseudometric space whose distance
+to each point of a set `D` converges along a filter `l`. Then `x` converges along `l` to each of its
+cluster points in the closure of `D`. For a Fejér monotone sequence, whose distances to the points
+of `D` decrease, one convergent subsequence with limit in `closure D` thus gives convergence of the
+whole sequence. -/
+theorem MapClusterPt.tendsto_of_tendsto_dist {ι X : Type*} [PseudoMetricSpace X] {l : Filter ι}
+    {x : ι → X} {D : Set X} {z : X} (hclu : MapClusterPt z l x) (hz : z ∈ closure D)
+    (hD : ∀ c ∈ D, ∃ a : ℝ, Tendsto (fun i ↦ dist (x i) c) l (𝓝 a)) : Tendsto x l (𝓝 z) := by
+  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+  obtain ⟨c, hcD, hzc⟩ := Metric.mem_closure_iff.1 hz (ε / 4) (by positivity)
+  obtain ⟨a, ha⟩ := hD c hcD
+  -- Infinitely often `x i` is within `ε / 4` of `z`, hence within `ε / 2` of `c`, so `a ≤ ε / 2`.
+  have hfreq : ∃ᶠ i in l, dist (x i) z < ε / 4 :=
+    hclu.frequently (Metric.eventually_nhds_iff_ball.2 ⟨ε / 4, by positivity, fun _ hy ↦ hy⟩)
+  have ha' : a ≤ ε / 2 :=
+    le_of_tendsto_of_frequently ha (hfreq.mono fun i hi ↦ by linarith [dist_triangle (x i) z c])
+  filter_upwards [ha.eventually (gt_mem_nhds (show a < 3 * ε / 4 by linarith))] with i hi
+  linarith [dist_triangle (x i) c z, dist_comm z c]
 
 /-- Every cluster point of `g ∘ u` lifts to a cluster point of `u` in the compact set `K`,
 provided `u` eventually takes values in `K` and `g` is continuous on `K` with Hausdorff codomain. -/
