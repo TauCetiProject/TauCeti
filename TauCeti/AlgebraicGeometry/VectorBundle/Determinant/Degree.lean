@@ -7,14 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.Degree
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.Basic
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.TensorSequence
-import TauCeti.AlgebraicGeometry.Modules.SchemeTheoreticSupport
-import TauCeti.AlgebraicGeometry.Modules.Stalk.Exact
 import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Length
-import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
-import TauCeti.RingTheory.FittingIdeal.ExteriorPower
 
 /-!
 # The degree of the determinant of a vector bundle on a curve
@@ -32,8 +27,8 @@ The proof compares both sides along monomorphisms. A monomorphism `φ : E ⟶ F`
 the same rank on a Noetherian integral scheme of dimension at most one is an isomorphism at the
 generic point, so its cokernel is supported on finitely many points
 (`FiniteLocallyFreeSheaf.finite_setOf_nontrivial_stalk_cokernel`). Its top exterior power
-`⋀ʳ φ : det E ⟶ det F` is again a monomorphism, since over a domain the top exterior power of an
-injective map of free modules of the same rank is injective
+`⋀ʳ φ : det E ⟶ det F` is again a monomorphism, since over a domain the exterior powers of an
+injective map out of a free module are injective
 (`FiniteLocallyFreeSheaf.FixedRank.mono_determinant_map_hom`), and its cokernel has the same
 Euler characteristic as that of `φ` (`Scheme.Modules.eulerCharBelow_cokernel_exteriorPower_top`).
 So both `deg` and `deg ∘ det` increase by `χ(X, F ⧸ E)` along `φ`
@@ -49,11 +44,6 @@ vanish.
 
 ## Main declarations
 
-* `FiniteLocallyFreeSheaf.finite_setOf_nontrivial_stalk_cokernel`: on a Noetherian integral scheme
-  of dimension at most one, a monomorphism of vector bundles of the same rank has finitely
-  supported cokernel;
-* `FiniteLocallyFreeSheaf.FixedRank.mono_determinant_map_hom`: when the local rings are domains,
-  the determinant of a monomorphism of vector bundles of constant rank is a monomorphism;
 * `FiniteLocallyFreeSheaf.FixedRank.eulerDegree_determinant_obj_eq_add_eulerCharBelow_cokernel`:
   on a proper integral curve, `deg det F = deg det E + χ(X, F ⧸ E)` for a monomorphism `E ⟶ F` of
   vector bundles of constant rank `r`;
@@ -83,60 +73,9 @@ namespace FiniteLocallyFreeSheaf
 
 variable {X : Scheme.{u}}
 
-/-- **Monomorphisms of vector bundles of the same rank on a curve.** On a Noetherian integral scheme
-of dimension at most one, a monomorphism `f : E ⟶ F` of vector bundles with the same rank at the
-generic point is an isomorphism away from finitely many points: at the generic point it is an
-injective map of vector spaces of the same finite dimension over the function field, so the
-coherent sheaf `F ⧸ E` vanishes there. -/
-theorem finite_setOf_nontrivial_stalk_cokernel [IsIntegral X] [TopologicalSpace.NoetherianSpace X]
-    (hX : topologicalKrullDim X ≤ 1) {E F : FiniteLocallyFreeSheaf X} (f : E ⟶ F) [Mono f.hom]
-    (hr : E.rank (genericPoint X) = F.rank (genericPoint X)) :
-    {x : X | Nontrivial ((cokernel f.hom).presheaf.stalk x)}.Finite := by
-  have : (cokernel f.hom).IsQuasicoherent := isQuasicoherent_cokernel f.hom
-  have : (cokernel f.hom).IsFiniteType := isFiniteType_of_epi (cokernel.π f.hom)
-  refine finite_setOf_nontrivial_stalk_of_subsingleton_stalk_genericPoint (cokernel f.hom)
-    (fun A ↦ finite_sections_of_isAffineOpen _ A.val A.property) hX
-    (f.hom.subsingleton_stalk_cokernel_of_surjective_stalkₗ ?_)
-  -- The local ring at the generic point is the function field.
-  let _ : Field (X.presheaf.stalk (genericPoint X)) := inferInstanceAs (Field X.functionField)
-  refine (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).mp
-    (f.hom.stalkₗ_injective_of_mono _)
-  exact (E.finrank_stalk _).trans (hr.trans (F.finrank_stalk _).symm)
-
 namespace FixedRank
 
 variable {r : ℕ}
-
-/-- **The determinant of a monomorphism is a monomorphism.** If the local rings of `X` are domains,
-the top exterior power `⋀ʳ φ : det E ⟶ det F` of a monomorphism `φ : E ⟶ F` of vector bundles of
-constant rank `r` is a monomorphism: on stalks it is the top exterior power of an injective map
-between free modules of rank `r` over a domain. -/
-theorem mono_determinant_map_hom [∀ x : X, IsDomain (X.presheaf.stalk x)] {E F : FixedRank X r}
-    (φ : E ⟶ F) [Mono φ.hom.hom] : Mono ((determinant X r).map φ).hom := by
-  let E₀ : X.Modules := (SheafOfModules.exteriorPower X.sheaf r).obj E.obj.obj
-  let F₀ : X.Modules := (SheafOfModules.exteriorPower X.sheaf r).obj F.obj.obj
-  let g : E₀ ⟶ F₀ := (SheafOfModules.exteriorPower X.sheaf r).map φ.hom.hom
-  -- `determinant` is a lift of the exterior power, so its action on `φ` is `g`.
-  suffices Mono g by
-    have hid {A B : X.Modules} (h : A = B) : Mono (eqToHom h) := by subst h; infer_instance
-    rw [determinant_map_hom]
-    exact @mono_comp _ _ _ _ _ _ (hid _) _ (@mono_comp _ _ _ _ _ g this _ (hid _))
-  refine Preadditive.mono_of_isZero_kernel _ ((isZero_iff_forall_subsingleton_stalk _).mpr
-    fun x ↦ g.subsingleton_stalk_kernel_of_injective_stalkₗ ?_)
-  let eE : E₀.presheaf.stalk x ≃ₗ[X.presheaf.stalk x]
-      ⋀[X.presheaf.stalk x]^r (E.obj.obj.presheaf.stalk x) := E.obj.obj.exteriorPowerStalkEquiv x r
-  let eF : F₀.presheaf.stalk x ≃ₗ[X.presheaf.stalk x]
-      ⋀[X.presheaf.stalk x]^r (F.obj.obj.presheaf.stalk x) := F.obj.obj.exteriorPowerStalkEquiv x r
-  have hnat : eF.toLinearMap ∘ₗ Hom.stalkₗ g x =
-      exteriorPower.map r (φ.hom.hom.stalkₗ x) ∘ₗ eE.toLinearMap := by
-    rw [Hom.stalkₗ_eq_stalkMapCommRing, Hom.stalkₗ_eq_stalkMapCommRing]
-    exact E.obj.obj.exteriorPowerStalkEquiv_naturality x r φ.hom.hom
-  have h : Function.Injective (exteriorPower.map r (φ.hom.hom.stalkₗ x) ∘ₗ eE.toLinearMap) :=
-    (LinearMap.injective_exteriorPower_map_top ((E.obj.finrank_stalk x).trans (E.rank_apply x))
-      ((F.obj.finrank_stalk x).trans (F.rank_apply x)) (φ.hom.hom.stalkₗ_injective_of_mono x)).comp
-      eE.injective
-  rw [← hnat, LinearMap.coe_comp] at h
-  exact h.of_comp
 
 variable (k : Type u) [Field k] [X.Over (Spec (.of k))]
 
@@ -228,8 +167,9 @@ private theorem eulerDegree_determinant_obj_sub_vectorBundleDegree_twist [X.IsCu
       rw [LineBundleClass.mk_tensorProduct, hD₁.mk_toInvertibleSheaf_sectionsIdealSheaf,
         hD₂.mk_toInvertibleSheaf_sectionsIdealSheaf, ← hD, mul_right_comm, mul_inv_cancel, one_mul])
   let e' := twistTensorProductIso E L _ ≪≫ twistCongr (Iso.refl E) (ObjectProperty.isoMk _ e)
-  have : Mono e'.hom.hom.hom := inferInstanceAs (Mono
-    ((toFiniteLocallyFree X r ⋙ (Scheme.Modules.isFiniteLocallyFree X).ι).mapIso e').hom)
+  have : IsIso e'.hom.hom.hom := by
+    rw [← ObjectProperty.ι_map, ← ObjectProperty.ι_map]
+    infer_instance
   linear_combination htwist (E.twist L) hI₁ -
     eulerDegree_determinant_obj_sub_vectorBundleDegree_of_mono k e'.hom - htwist E hI₂
 

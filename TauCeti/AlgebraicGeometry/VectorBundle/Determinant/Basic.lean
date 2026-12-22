@@ -7,6 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.FixedRank
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExteriorPower.Stalk
+import TauCeti.AlgebraicGeometry.VectorBundle.Stalk
+import TauCeti.LinearAlgebra.ExteriorPower.BaseChange
 
 /-!
 # The determinant of a vector bundle of fixed rank
@@ -17,12 +20,15 @@ packages the top exterior power as the determinant functor
 `FiniteLocallyFreeSheaf.determinant X r : FixedRank X r ⥤ InvertibleSheaf X`, and computes it in
 the basic cases: the determinant of the free sheaf of rank `r` is the trivial line bundle, the
 determinant of a sheaf of constant rank one is the sheaf itself, and every sheaf of rank zero has
-trivial determinant.
+trivial determinant. When the local rings of `X` are domains, the determinant of a monomorphism is
+a monomorphism.
 
 ## Main declarations
 
 * `FiniteLocallyFreeSheaf.determinant X r`: the determinant `E ↦ ⋀ʳ E` of finite locally free
   sheaves of constant rank `r`, with values in invertible sheaves;
+* `FiniteLocallyFreeSheaf.FixedRank.mono_determinant_map_hom`: when the local rings are domains,
+  the determinant of a monomorphism of vector bundles of constant rank is a monomorphism;
 * `FiniteLocallyFreeSheaf.determinantFreeIso`: the determinant of the free sheaf of rank `r` is
   the trivial invertible sheaf;
 * `FiniteLocallyFreeSheaf.determinantOneIso`: on sheaves of constant rank one, the determinant is
@@ -83,6 +89,33 @@ theorem determinant_map_hom {r : ℕ} {E F : FixedRank X r} (φ : E ⟶ F) :
   -- Both `eqToHom`s are identities, since `determinant` is a lift of the exterior power; they only
   -- record `determinant_obj_obj`, which is not a syntactic equality outside this file.
   ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- **The determinant of a monomorphism is a monomorphism.** If the local rings of `X` are domains,
+the top exterior power `⋀ʳ φ : det E ⟶ det F` of a monomorphism `φ : E ⟶ F` of vector bundles of
+constant rank `r` is a monomorphism: on stalks it is the exterior power of an injective map out of
+a free module over a domain (`exteriorPower.map_injective_of_isDomain`). -/
+theorem FixedRank.mono_determinant_map_hom [∀ x : X, IsDomain (X.presheaf.stalk x)] {r : ℕ}
+    {E F : FixedRank X r} (φ : E ⟶ F) [Mono φ.hom.hom] : Mono ((determinant X r).map φ).hom := by
+  have : Mono ((SheafOfModules.exteriorPower X.sheaf r).map φ.hom.hom) := by
+    refine (SheafOfModules.mono_iff_forall_injective_stalkMapCommRing _).mpr fun x ↦ ?_
+    -- The stalk maps are stated for the underlying presheaves of `X.sheaf` and `E`, whose stalks
+    -- are those of `X.presheaf` and `E.obj.obj.presheaf`; restate the instances there.
+    have : IsDomain (TopCat.Presheaf.stalk (C := CommRingCat) X.sheaf.obj x) :=
+      inferInstanceAs (IsDomain (X.presheaf.stalk x))
+    have : Module.Free (TopCat.Presheaf.stalk (C := CommRingCat) X.sheaf.obj x)
+        (TopCat.Presheaf.stalk (C := AddCommGrpCat.{u}) E.obj.obj.val.presheaf x) :=
+      inferInstanceAs (Module.Free (X.presheaf.stalk x) (E.obj.obj.presheaf.stalk x))
+    -- On stalks, `⋀ʳ φ` is `⋀ʳ` of the stalk map of `φ`, up to `exteriorPowerStalkEquiv`.
+    have hnat := SheafOfModules.exteriorPowerStalkEquiv_naturality E.obj.obj x r φ.hom.hom
+    intro a b hab
+    refine (E.obj.obj.exteriorPowerStalkEquiv x r).injective
+      (exteriorPower.map_injective_of_isDomain
+        ((SheafOfModules.mono_iff_forall_injective_stalkMapCommRing φ.hom.hom).mp ‹_› x) r ?_)
+    exact (LinearMap.congr_fun hnat a).symm.trans
+      ((congrArg (F.obj.obj.exteriorPowerStalkEquiv x r) hab).trans (LinearMap.congr_fun hnat b))
+  -- The transports in `determinant_map_hom` are identities (`determinant` is a lift of the exterior
+  -- power), so the morphism is definitionally `⋀ʳ φ` itself.
+  exact this
 
 variable (X) in
 /-- The determinant of the free sheaf of rank `r` is the trivial invertible sheaf: the top
