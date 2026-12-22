@@ -36,7 +36,7 @@ completed function field.
   base change at `t` is good reduction at `g t`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.hasGoodReduction_comap_iff_hasGoodReductionAt`: over a
   local base, good reduction of the base change is good reduction at the image of the closed point.
-* `AlgebraicGeometry.Scheme.IdealSheafData.hasGoodReductionAt_iff_hasGoodReduction_completion`:
+* `Scheme.IdealSheafData.hasGoodReductionAt_iff_hasGoodReduction_comap_adicCompletion`:
   good reduction at `s` is smoothness of the closure over the completed local ring at `s`.
 
 ## References
@@ -110,7 +110,7 @@ valuation ring, for instance a closed point of a Dedekind scheme that is not the
 field. Let `X'` be the base change of `X` to the completed local ring at `s`. A closed subscheme
 `V(J)` of `X_η` has good reduction at `s` exactly when the closure in `X'` of its base change to the
 completed function field is smooth over the completed local ring. -/
-theorem hasGoodReductionAt_iff_hasGoodReduction_completion {s : S}
+theorem hasGoodReductionAt_iff_hasGoodReduction_comap_adicCompletion {s : S}
     [IsDiscreteValuationRing (S.presheaf.stalk s)] [UniversallyClosed p]
     {p' : X' ⟶ Spec (.of (AdicCompletion (maximalIdeal (S.presheaf.stalk s))
       (S.presheaf.stalk s)))}

@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Image
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
 
@@ -165,27 +164,3 @@ theorem exists_isPullback_subschemeι_map_comap (J : Xη.IdealSheafData)
 end Scheme.IdealSheafData
 
 end AlgebraicGeometry
-
-namespace TauCeti.AlgebraicGeometry
-
-open _root_.AlgebraicGeometry
-
-variable {X S Xη X' T Xη' : Scheme.{u}} {p : X ⟶ S} {ι : Xη ⟶ X} {p' : X' ⟶ T} {ι' : Xη' ⟶ X'}
-  {g : T ⟶ S} {g' : X' ⟶ X} [IsIntegral S] [IsIntegral T]
-  {q : Xη ⟶ Spec S.functionField} {q' : Xη' ⟶ Spec T.functionField}
-
-/-- **The map of generic fibres.** Let `X' = X ×_S T` be the base change of `X` along a dominant
-morphism `g : T ⟶ S` of integral schemes. The projection `X' ⟶ X` restricts to a unique morphism
-from the generic fibre of `X'` over `T` to the generic fibre of `X` over `S`. -/
-theorem existsUnique_comp_eq_comp_of_isPullback [IsDominant g] (hX : IsPullback g' p' p g)
-    (h : IsPullback ι q p (S.fromSpecStalk (genericPoint S)))
-    (h' : IsPullback ι' q' p' (T.fromSpecStalk (genericPoint T))) :
-    ∃! γ : Xη' ⟶ Xη, γ ≫ ι = ι' ≫ g' := by
-  have : Mono ι := h.mono_fst_of_mono
-  refine ⟨h.lift (ι' ≫ g') (q' ≫ Spec.map g.functionFieldMap) ?_, h.lift_fst _ _ _,
-    fun γ hγ ↦ ?_⟩
-  · rw [Category.assoc, hX.w, reassoc_of% h'.w, Category.assoc,
-      g.SpecMap_functionFieldMap_fromSpecStalk]
-  · rw [← cancel_mono ι, hγ, h.lift_fst]
-
-end TauCeti.AlgebraicGeometry
