@@ -155,7 +155,8 @@ theorem isTensorStringAction (h : IsTensorLadder Q l m p F E) (hQ : IsGenericQua
     congr 1
     · rw [add_assoc a s 1]
       congr 1
-      have e := quantumBinomial_add_succ_mul hQ a s
+      have e : quantumBinomial Q (a + (s + 1)) (s + 1) * _ = _ :=
+        quantumBinomial_succ_succ_mul Q (a + s) s
       have hz : Q ^ ((r : ℤ)) * Q ^ (((s + 1 : ℕ) : ℤ) * r - (s + 1 : ℕ) * (m - 2 * b)) =
           Q ^ ((s : ℤ) * r - s * (m - 2 * b)) * Q ^ (-((m : ℤ) - 2 * (b + r : ℕ))) := by
         rw [← zpow_add₀ hQ0, ← zpow_add₀ hQ0]
@@ -170,7 +171,8 @@ theorem isTensorStringAction (h : IsTensorLadder Q l m p F E) (hQ : IsGenericQua
           quantumBinomial Q (b + r) r) * e
     · rw [add_assoc b r 1]
       congr 1
-      have e := quantumBinomial_add_succ_mul hQ b r
+      have e : quantumBinomial Q (b + (r + 1)) (r + 1) * _ = _ :=
+        quantumBinomial_succ_succ_mul Q (b + r) r
       have hz : Q ^ (-(s : ℤ)) * Q ^ ((s : ℤ) * (r + 1 : ℕ) - s * (m - 2 * b)) =
           Q ^ ((s : ℤ) * r - s * (m - 2 * b)) := by
         rw [← zpow_add₀ hQ0]

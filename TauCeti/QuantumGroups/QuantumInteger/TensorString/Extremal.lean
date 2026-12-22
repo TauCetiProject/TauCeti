@@ -62,17 +62,14 @@ theorem tensorHighestCoeff_def (Q : K) (l m k b : ℕ) :
       (quantumBinomial Q (l - k + b) b / quantumBinomial Q m b) := by
   rw [tensorHighestCoeff]
 
-/-- `[a + s + 1, s + 1] [s + 1] = [a + s, s] [a + s + 1]` for quantum binomial coefficients. -/
-theorem quantumBinomial_add_succ_mul {Q : K} (hQ : IsGenericQuantumParameter Q) (a s : ℕ) :
-    quantumBinomial Q (a + (s + 1)) (s + 1) * quantumInteger Q ((s : ℤ) + 1) =
-      quantumBinomial Q (a + s) s * quantumInteger Q ((a : ℤ) + s + 1) := by
-  have hf := quantumFactorial_ne_zero hQ
-  have hi : quantumInteger Q ((s : ℤ) + 1) ≠ 0 := quantumInteger_ne_zero hQ (by omega)
-  rw [quantumBinomial_eq_div (hf _) (by omega), quantumBinomial_eq_div (hf _) (by omega),
-    Nat.add_sub_cancel, Nat.add_sub_cancel, ← add_assoc, quantumFactorial_succ,
-    quantumFactorial_succ Q s]
-  push_cast
-  field_simp [hf, hi]
+/-- `[n + 1, k + 1] [k + 1] = [n, k] [n + 1]` for quantum binomial coefficients. -/
+theorem quantumBinomial_succ_succ_mul (Q : K) (n k : ℕ) :
+    quantumBinomial Q (n + 1) (k + 1) * quantumInteger Q ((k : ℤ) + 1) =
+      quantumBinomial Q n k * quantumInteger Q ((n : ℤ) + 1) := by
+  have h := quantumInteger_add Q ((n : ℤ) - k) ((k : ℤ) + 1)
+  rw [show (n : ℤ) - k + (k + 1) = n + 1 by ring] at h
+  rw [quantumBinomial_succ_succ_zpow, h]
+  linear_combination Q ^ (-((k : ℤ) + 1)) * quantumBinomial_succ_right_eq Q n k
 
 /-- The recurrence for the coefficients of a vector killed by the raising generator. -/
 theorem tensorHighestCoeff_succ {Q : K} (hQ : IsGenericQuantumParameter Q) {l m k b : ℕ}
@@ -91,8 +88,8 @@ theorem tensorHighestCoeff_succ {Q : K} (hQ : IsGenericQuantumParameter Q) {l m 
     congr 1
     push_cast
     ring
-  have e1 := quantumBinomial_add_succ_mul hQ c b
-  rw [← Nat.cast_add] at e1
+  have e1 : quantumBinomial Q (c + (b + 1)) (b + 1) * _ = _ :=
+    quantumBinomial_succ_succ_mul Q (c + b) b
   have e2 := quantumBinomial_succ_right_eq Q (b + 1 + d) b
   have n1 : quantumBinomial Q (b + 1 + d) b ≠ 0 := by
     rw [quantumBinomial_eq_div (hf _) (by omega)]
