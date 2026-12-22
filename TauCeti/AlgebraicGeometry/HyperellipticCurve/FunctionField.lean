@@ -10,6 +10,10 @@ public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.BranchPlaces
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Genus.Basic
 -- Proof-only: a polynomial of degree two without roots is irreducible.
 import Mathlib.Algebra.Polynomial.SpecificDegree
+-- Proof-only: a squarefree non-unit is not a square.
+import TauCeti.Algebra.Squarefree
+-- Proof-only: a square in the fraction field of an integrally closed domain is a square in it.
+import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 -- Proof-only: the degree over `k⟮x⟯` is the degree over `k(x)`.
 import TauCeti.FieldTheory.RatFunc.Transcendental
 -- Proof-only: an extension of degree two is separable away from characteristic two.
@@ -37,7 +41,7 @@ squarefree and nonconstant, so the theory of the fields `w² = G(x)` applies:
 * for `g ≥ 2` it is a hyperelliptic function field;
 * the places ramified over `k(x)` are those over the roots of `G`, together with those over the
   place at infinity when `deg G = 2g + 1`; over an algebraically closed field there are
-  `2g + 2` branch places of `x`, the roots of `G` viewed as a binary form of degree `2g + 2`.
+  `2g + 2` branch places of `x`, matching the degree of `G` viewed as a binary form.
 
 These statements connect the equation theory of hyperelliptic models with the function-field
 theory of curves, where genus, Weierstrass gaps and automorphisms are developed intrinsically.
@@ -54,7 +58,8 @@ Artin–Schreier extension of `k(x)` instead; the results above that need `2 ≠
 
 ## Main results
 
-* `Model.genY_sq_add_aeval_h_mul`: the coordinates satisfy `y² + h(x) y = f(x)`.
+* `Model.aeval_genY_equationPolynomial` and `Model.genY_sq_add_aeval_h_mul`: `y` is a root of the
+  equation, so the coordinates satisfy `y² + h(x) y = f(x)`.
 * `Model.two_mul_genY_add_sq`: `(2y + h(x))² = (4f + h²)(x)`.
 * `Model.irreducible_equationPolynomial`: the equation of a smooth model is irreducible away from
   characteristic `2`.
@@ -128,14 +133,18 @@ theorem genY_def : W.genY = AdjoinRoot.root W.equationPolynomial :=
 
 /-- A polynomial in the variable of `k(x)` maps to the same polynomial in `x`. -/
 theorem algebraMap_algebraMap_eq_aeval_genX (p : k[X]) :
-    algebraMap (RatFunc k) W.FunctionField (algebraMap k[X] (RatFunc k) p) = aeval W.genX p := by
-  rw [genX_def, aeval_algebraMap_apply, RatFunc.aeval_X_left_eq_algebraMap]
+    algebraMap (RatFunc k) W.FunctionField (algebraMap k[X] (RatFunc k) p) = aeval W.genX p :=
+  algebraMap_algebraMap_eq_aeval_algebraMap_X p
+
+/-- The coordinate `y` is a root of the equation `Y² + h Y - f`. -/
+@[simp]
+theorem aeval_genY_equationPolynomial : aeval W.genY W.equationPolynomial = 0 := by
+  rw [genY_def, AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
 
 /-- **The equation of the model**: the coordinates satisfy `y² + h(x) y = f(x)`. -/
 @[simp]
 theorem genY_sq_add_aeval_h_mul : W.genY ^ 2 + aeval W.genX W.h * W.genY = aeval W.genX W.f := by
-  have h : aeval W.genY W.equationPolynomial = 0 := by
-    rw [genY_def, AdjoinRoot.aeval_eq, AdjoinRoot.mk_self]
+  have h := W.aeval_genY_equationPolynomial
   simp only [equationPolynomial_def, map_sub, map_add, map_mul, map_pow, aeval_X, aeval_C,
     algebraMap_algebraMap_eq_aeval_genX] at h
   rwa [sub_eq_zero] at h
@@ -159,36 +168,23 @@ theorem finrank_functionField : Module.finrank (RatFunc k) W.FunctionField = 2 :
 
 /-! ### Irreducibility of the equation -/
 
-/-- Away from characteristic `2`, the Weierstrass form of a smooth model is squarefree. -/
-private theorem squarefree_weierstrassForm (h2 : (2 : k) ≠ 0) [W.IsSmooth] :
-    Squarefree W.weierstrassForm :=
-  ((isSmooth_iff_separable h2 W).1 ‹_›).1.squarefree
-
-/-- Away from characteristic `2`, the Weierstrass form of a smooth model has degree at least
-`2g + 1`. -/
-private theorem two_mul_add_one_le_natDegree_weierstrassForm (h2 : (2 : k) ≠ 0) [W.IsSmooth] :
-    2 * g + 1 ≤ W.weierstrassForm.natDegree :=
-  ((isSmooth_iff_separable h2 W).1 ‹_›).2
-
 /-- **The equation of a smooth model is irreducible** away from characteristic `2`: a root
 `r ∈ k(x)` of `Y² + h Y - f` would make the squarefree nonconstant Weierstrass form
-`4f + h² = (2r + h)²` a square in `k(x)`. This holds in every genus, including `g = 0`. -/
+`4f + h² = (2r + h)²` a square in `k(x)`, hence in the integrally closed ring `k[x]`, which a
+squarefree non-unit is not. This holds in every genus, including `g = 0`. -/
 theorem irreducible_equationPolynomial (h2 : (2 : k) ≠ 0) [W.IsSmooth] :
     Irreducible W.equationPolynomial := by
   refine irreducible_of_degree_le_three_of_not_isRoot (by simp) fun r hr ↦ ?_
-  have hsq : (2 * r + algebraMap k[X] (RatFunc k) W.h) ^ 2 =
-      algebraMap (RatFunc k) (RatFunc k) (algebraMap k[X] (RatFunc k) W.weierstrassForm) := by
+  have hsq : IsSquare (algebraMap k[X] (RatFunc k) W.weierstrassForm) := by
+    refine ⟨2 * r + algebraMap k[X] (RatFunc k) W.h, ?_⟩
     rw [IsRoot, equationPolynomial_def] at hr
     simp only [eval_sub, eval_add, eval_mul, eval_pow, eval_X, eval_C] at hr
-    simp only [Algebra.algebraMap_self, RingHom.id_apply, weierstrassForm_def, map_add, map_mul,
-      map_pow, map_ofNat]
-    linear_combination 4 * hr
-  have htop : (RatFunc k)⟮2 * r + algebraMap k[X] (RatFunc k) W.h⟯ = ⊤ :=
-    eq_top_iff.mpr fun z _ ↦ IntermediateField.algebraMap_mem _ z
-  have h := finrank_ratFunc_eq_two_of_sq_eq (W.squarefree_weierstrassForm h2)
-    (by have := W.two_mul_add_one_le_natDegree_weierstrassForm h2; omega) htop hsq
-  rw [Module.finrank_self] at h
-  exact absurd h (by norm_num)
+    simp only [weierstrassForm_def, map_add, map_mul, map_pow, map_ofNat]
+    linear_combination -4 * hr
+  refine (W.squarefree_weierstrassForm h2).not_isSquare (not_isUnit_of_natDegree_pos _ ?_)
+    (IsIntegrallyClosedIn.isSquare_algebraMap_iff.mp hsq)
+  have := W.two_mul_add_one_le_natDegree_weierstrassForm h2
+  omega
 
 /-- Away from characteristic `2`, the function field of a smooth model is a field. -/
 instance [NeZero (2 : k)] [W.IsSmooth] : Fact (Irreducible W.equationPolynomial) :=
@@ -234,8 +230,7 @@ theorem isFunctionField_functionField : IsFunctionField k W.FunctionField :=
 
 /-- The coordinate `x` is transcendental over `k`. -/
 theorem transcendental_genX : Transcendental k W.genX :=
-  (transcendental_algebraMap_iff (FaithfulSMul.algebraMap_injective (RatFunc k) _)).mpr
-    RatFunc.transcendental_X
+  transcendental_algebraMap_X
 
 /-- The function field has degree two over the subfield `k⟮x⟯` generated by `x`. -/
 theorem finrank_adjoin_genX : Module.finrank k⟮W.genX⟯ W.FunctionField = 2 := by
@@ -290,7 +285,8 @@ theorem genus_functionField (h2 : (2 : k) ≠ 0) : genus k W.FunctionField = g :
   omega
 
 /-- **A smooth model of genus `g ≥ 2` defines a hyperelliptic function field** away from
-characteristic `2`, with `k(x)` as its rational subfield of index two. -/
+characteristic `2`. The rational subfield `k⟮x⟯` has index two in it
+(`Model.finrank_adjoin_genX`). -/
 theorem isHyperellipticFunctionField_functionField (h2 : (2 : k) ≠ 0) (hg : 2 ≤ g) :
     IsHyperellipticFunctionField k W.FunctionField :=
   isHyperellipticFunctionField_of_sq_eq h2 (W.squarefree_weierstrassForm h2)
@@ -318,8 +314,7 @@ theorem one_lt_ramificationIdx_iff (h2 : (2 : k) ≠ 0) (P : Place k W.FunctionF
 
 /-- **A smooth model has `2g + 2` branch places** over an algebraically closed field of
 characteristic other than `2`: the places of `k⟮x⟯` over which the function field ramifies number
-`2g + 2`, one for each root of the Weierstrass form `4f + h²` viewed as a binary form of degree
-`2g + 2`. -/
+`2g + 2`, the degree of the Weierstrass form `4f + h²` viewed as a binary form. -/
 theorem card_branchPlaces_functionField [IsAlgClosed k] [NeZero (2 : k)] :
     (branchPlaces W.transcendental_genX).card = 2 * g + 2 := by
   rw [card_branchPlaces W.transcendental_genX W.finrank_adjoin_genX,
@@ -351,25 +346,6 @@ example [NeZero (2 : k)] [NeZero (3 : k)] : genus k (cubicModel k).FunctionField
     ¬IsHyperellipticFunctionField k (cubicModel k).FunctionField := by
   have h := (cubicModel k).genus_functionField (NeZero.ne 2)
   exact ⟨h, fun hF ↦ by simpa [h] using hF.two_le_genus⟩
-
-/-- The genus-two model `y² = x⁵ - 1`. -/
-private noncomputable def quinticModel : Model k 2 :=
-  ⟨X ^ 5 - 1, 0, by compute_degree!, by simp⟩
-
-/-- `y² = x⁵ - 1` is smooth away from characteristic `2` and `5`: `x⁵ - 1` is separable of
-degree `5`. -/
-private instance [NeZero (2 : k)] [NeZero (5 : k)] : (quinticModel k).IsSmooth := by
-  refine (isSmooth_iff_separable_of_h_eq_zero (NeZero.ne 2) rfl).mpr ⟨?_, ?_⟩
-  · simpa [quinticModel] using separable_X_pow_sub_C (n := 5) (1 : k) (NeZero.ne _) one_ne_zero
-  · have h5 : (X ^ 5 - 1 : k[X]).natDegree = 5 := by compute_degree!
-    simp [quinticModel, h5]
-
-/-- Away from characteristic `2` and `5`, the smooth quintic `y² = x⁵ - 1` has a hyperelliptic
-function field of genus two. -/
-example [NeZero (2 : k)] [NeZero (5 : k)] : genus k (quinticModel k).FunctionField = 2 ∧
-    IsHyperellipticFunctionField k (quinticModel k).FunctionField :=
-  ⟨(quinticModel k).genus_functionField (NeZero.ne 2),
-    (quinticModel k).isHyperellipticFunctionField_functionField (NeZero.ne 2) le_rfl⟩
 
 end Examples
 
