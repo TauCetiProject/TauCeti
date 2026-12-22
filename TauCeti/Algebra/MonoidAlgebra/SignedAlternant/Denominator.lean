@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.Algebra.MonoidAlgebra.SignedAlternant
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Alternant
 
 /-!
@@ -50,15 +51,9 @@ open Finset
 
 namespace TauCeti
 
-open AddMonoidAlgebra Equiv Function
+open _root_.AddMonoidAlgebra Equiv Function
 
 variable {ι S R A : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq S] [CommRing R]
-
-omit [DecidableEq S] in
-/-- The monomial `x ^ γ` is the product of the powers `x_a ^ γ a`. -/
-private theorem prod_single_piSingle [AddCommMonoid A] (γ : ι → A) :
-    ∏ a, (single (Pi.single a (γ a)) 1 : AddMonoidAlgebra R (ι → A)) = single γ 1 := by
-  rw [prod_single, prod_const_one, univ_sum_single]
 
 /-- **Signed alternants are determinants.** The signed alternant of `κ` for the labelling `ε` is
 the determinant of the matrix with entry the monomial `x_a ^ κ b` at `(a, b)` if `ε a = ε b`, and
