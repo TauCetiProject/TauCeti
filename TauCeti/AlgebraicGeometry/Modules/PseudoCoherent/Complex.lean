@@ -38,8 +38,8 @@ The local derived categories `D(𝒪_U)` are Mathlib's standard model
 * `IsPseudoCoherentComplex.restrict`: pseudo-coherence is preserved by derived restriction along
   open immersions, and `isPseudoCoherentComplex_iff_of_isOpenCover`: it is local on `X`. It may
   be tested on open immersions into `X` (`isPseudoCoherentComplex_iff_exists_isOpenImmersion`).
-* `IsPseudoCoherentComplex.exists_iso_derivedRestrict_restrict`: a bounded above complex of free
-  modules of finite rank representing the restriction of `K` along an open immersion restricts,
+* `exists_iso_derivedRestrict_of_iso_derivedRestrict`: a bounded above complex of free modules
+  of finite rank representing the restriction of `K` along an open immersion restricts,
   along a further open immersion, to such a complex representing the restriction of `K` there.
 * `IsPseudoCoherentComplex.exists_isAffineOpen`: the open neighbourhoods on which `K` is
   represented by a bounded above complex of free modules of finite rank may be taken affine.
@@ -97,12 +97,10 @@ theorem isPseudoCoherentComplex_iff : IsPseudoCoherentComplex K ↔
       Nonempty (U.ι.derivedRestrict.obj K ≅ Q.obj P) :=
   Iff.rfl
 
-namespace IsPseudoCoherentComplex
-
 /-- A bounded above complex `P` of free modules of finite rank on `V` that represents the derived
 restriction of `K` along an open immersion `g : V ⟶ X` restricts, along an open immersion
 `φ : W ⟶ V`, to such a complex on `W` representing the restriction of `K` along `φ ≫ g`. -/
-theorem exists_iso_derivedRestrict_restrict {V W : Scheme.{u}}
+theorem exists_iso_derivedRestrict_of_iso_derivedRestrict {V W : Scheme.{u}}
     [HasDerivedCategory.{w'} V.Modules] [HasDerivedCategory.{w''} W.Modules] (g : V ⟶ X)
     [IsOpenImmersion g] (φ : W ⟶ V) [IsOpenImmersion φ] (k : W ⟶ X) [IsOpenImmersion k]
     (hk : φ ≫ g = k) {P : CochainComplex V.Modules ℤ} (hP : ∃ n : ℤ, P.IsStrictlyLE n)
@@ -122,8 +120,6 @@ theorem exists_iso_derivedRestrict_restrict {V W : Scheme.{u}}
     exact ⟨ι, hι, ⟨G.mapIso e' ≪≫ restrictFreeIso _ ι⟩⟩
   · exact (Scheme.Hom.restrictIsoDerivedRestrict g φ k hk e.symm).symm
 
-end IsPseudoCoherentComplex
-
 /-- The pseudo-coherence of `K` may be tested on open immersions into `X`: every point lies in the
 image of an open immersion `g : V ⟶ X` along which the derived restriction of `K` is represented
 by a bounded above complex of free modules of finite rank. -/
@@ -141,7 +137,7 @@ theorem isPseudoCoherentComplex_iff_exists_isOpenImmersion : IsPseudoCoherentCom
     let := HasDerivedCategory.standard V.Modules
     let := HasDerivedCategory.standard g.opensRange.toScheme.Modules
     -- Transport the complex along the isomorphism of `V` with the open image of `g`.
-    obtain ⟨P', hP', hfree', he'⟩ := IsPseudoCoherentComplex.exists_iso_derivedRestrict_restrict
+    obtain ⟨P', hP', hfree', he'⟩ := exists_iso_derivedRestrict_of_iso_derivedRestrict
       g g.isoOpensRange.inv _ g.isoOpensRange_inv_comp hP hfree e
     exact ⟨g.opensRange, hx, P', hP', hfree', he'⟩
 
@@ -183,8 +179,8 @@ theorem restrict [HasDerivedCategory.{w'} Y.Modules] (h : IsPseudoCoherentComple
   let := HasDerivedCategory.standard U.toScheme.Modules
   let := HasDerivedCategory.standard (f ⁻¹ᵁ U).toScheme.Modules
   -- Both restrictions of `K` to `f ⁻¹ᵁ U` factor through `U`, along `f ∣_ U`.
-  obtain ⟨P', hP', hfree', ⟨e'⟩⟩ := exists_iso_derivedRestrict_restrict U.ι (f ∣_ U) _
-    (morphismRestrict_ι f U) hP hfree e
+  obtain ⟨P', hP', hfree', ⟨e'⟩⟩ := exists_iso_derivedRestrict_of_iso_derivedRestrict U.ι
+    (f ∣_ U) _ (morphismRestrict_ι f U) hP hfree e
   exact ⟨f ⁻¹ᵁ U, hy, P', hP', hfree',
     ⟨(Scheme.Hom.derivedRestrictComp (f ⁻¹ᵁ U).ι f _ rfl).app K ≪≫ e'⟩⟩
 
@@ -204,8 +200,8 @@ theorem exists_isAffineOpen (h : IsPseudoCoherentComplex K) (x : X) :
   let := HasDerivedCategory.standard U.toScheme.Modules
   let := HasDerivedCategory.standard V.toScheme.Modules
   -- Restrict the complex representing `K|_U` to the affine open `V ⊆ U`.
-  obtain ⟨P', hP', hfree', he'⟩ := exists_iso_derivedRestrict_restrict U.ι (X.homOfLE hVU) V.ι
-    (X.homOfLE_ι hVU) hP hfree e
+  obtain ⟨P', hP', hfree', he'⟩ := exists_iso_derivedRestrict_of_iso_derivedRestrict U.ι
+    (X.homOfLE hVU) V.ι (X.homOfLE_ι hVU) hP hfree e
   exact ⟨V, hV, hxV, P', hP', hfree', he'⟩
 
 /-- Pseudo-coherence is preserved by shifts. -/

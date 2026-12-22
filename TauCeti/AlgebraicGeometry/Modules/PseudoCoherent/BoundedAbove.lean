@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Modules.PseudoCoherent.Complex
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import Mathlib.Algebra.Homology.HomotopyCategory.KProjective
-import TauCeti.Algebra.Category.ModuleCat.Localization
 import TauCeti.Algebra.Homology.DerivedCategory.KProjective
 import TauCeti.Algebra.Homology.ModuleCat.FiniteFreeResolution
 import TauCeti.Algebra.Homology.ModuleCat.FiniteFreeResolution.LocalizationSpan
@@ -147,13 +146,6 @@ private theorem exists_quasiIso_localizedModule (g : A) (M : CochainComplex (Mod
   let B : CommRingCat.{u} := .of (Localization.Away g)
   let φ : A ⟶ B := CommRingCat.ofHom (algebraMap A (Localization.Away g))
   let := HasDerivedCategory.standard (ModuleCat.{u} B)
-  -- the restriction of `N~` to `Spec A_g` is `N_g~`, naturally in the `A`-module `N`
-  let η : tilde.functor A ⋙ restrictFunctor (Spec.map φ) ≅
-      ModuleCat.localizedModuleFunctor (Submonoid.powers g) ⋙ tilde.functor B :=
-    Functor.isoWhiskerLeft _ (restrictFunctorIsoPullback (Spec.map φ)) ≪≫
-      tildeFunctorCompPullbackIso φ ≪≫
-      Functor.isoWhiskerRight
-        (ModuleCat.localizedModuleFunctorIsoExtendScalars.{u, u} (Submonoid.powers g)).symm _
   have hqc (i : ℤ) : (P.X i).IsQuasicoherent := by
     obtain ⟨ι, -, ⟨e'⟩⟩ := hP i
     exact (isQuasicoherent _).prop_of_iso e'.symm
@@ -167,14 +159,15 @@ private theorem exists_quasiIso_localizedModule (g : A) (M : CochainComplex (Mod
     obtain ⟨ι, hι, ⟨e'⟩⟩ := hP i
     let f := (moduleSpecΓFunctor.mapIso e' ≪≫ moduleSpecΓFunctorFreeIso ι).toLinearEquiv
     exact ⟨Module.Free.of_equiv f.symm, Module.Finite.equiv f.symm⟩
-  -- in `D(A_g)`, `L` and `M_g` become isomorphic, since `M ↦ M~` is fully faithful on `D(A_g)`
+  -- in `D(A_g)`, `L` and `M_g` become isomorphic, since `M ↦ M~` is fully faithful on `D(A_g)`;
+  -- the restriction of `M~` to `Spec A_g` is `M_g~` (`tildeFunctorCompRestrictFunctorAwayIso`)
   let F := (tilde.functor B).mapDerivedCategory
   let e' : F.obj (Q.obj L) ≅ F.obj (Q.obj
       (((ModuleCat.localizedModuleFunctor (Submonoid.powers g)).mapHomologicalComplex _).obj M)) :=
     (tilde.functor B).mapDerivedCategoryFactors.app L ≪≫ Q.mapIso (tildeΓComplexIso P hqc) ≪≫
       e.symm ≪≫ (restrictFunctor (Spec.map φ)).mapDerivedCategoryFactors.app _ ≪≫
       Q.mapIso ((Functor.mapHomologicalComplexCompIso (Iso.refl _) _).app M ≪≫
-        (NatIso.mapHomologicalComplex η _).app M ≪≫
+        (NatIso.mapHomologicalComplex (tildeFunctorCompRestrictFunctorAwayIso g) _).app M ≪≫
         ((Functor.mapHomologicalComplexCompIso (Iso.refl _) _).app M).symm) ≪≫
       ((tilde.functor B).mapDerivedCategoryFactors.app _).symm
   have (i : ℤ) : Projective (L.X i) := have := (hL i).1; inferInstance
@@ -191,14 +184,7 @@ variable [HasDerivedCategory.{w} (Spec A).Modules]
 
 /-- **Pseudo-coherent complexes on an affine scheme are global** (Stacks, Lemma 36.10.2,
 Tag 08E7). A pseudo-coherent object `K` of `D(𝒪_{Spec A})` is represented by the sheafification
-`P~` of a bounded above complex `P` of finite free `A`-modules.
-
-By definition such a model exists only locally. Since `K` has quasi-coherent cohomology, it is
-`M~` for a complex `M` of `A`-modules (`DQCoh.mem_essImage_mapDerivedCategory_tildeFunctor_iff`).
-On a basic open `D(g)` inside an open carrying a local model, the full faithfulness of
-`M ↦ M~` on `D(A_g)` turns the local model into a finite free model of `M_g`, and finite free
-models of complexes of modules glue along standard open covers
-(`CochainComplex.exists_quasiIso_finite_free_of_localizationSpan`). -/
+`P~` of a bounded above complex `P` of finite free `A`-modules. -/
 theorem IsPseudoCoherentComplex.exists_iso_Q_obj_tilde {K : DerivedCategory (Spec A).Modules}
     (h : IsPseudoCoherentComplex K) :
     ∃ (P : CochainComplex (ModuleCat.{u} A) ℤ) (b : ℤ), P.IsStrictlyLE b ∧
@@ -231,7 +217,7 @@ theorem IsPseudoCoherentComplex.exists_iso_Q_obj_tilde {K : DerivedCategory (Spe
     let := HasDerivedCategory.standard (Spec (.of (Localization.Away g))).Modules
     -- restrict the local model from `U` to `Spec A_g`
     obtain ⟨P', ⟨b, hb⟩, hfree', ⟨e''⟩⟩ :=
-      IsPseudoCoherentComplex.exists_iso_derivedRestrict_restrict U.ι
+      exists_iso_derivedRestrict_of_iso_derivedRestrict U.ι
         (IsOpenImmersion.lift U.ι k (by rwa [Scheme.Opens.range_ι])) k
         (IsOpenImmersion.lift_fac _ _ _) ⟨n, hn⟩ hfree e'
     exact ⟨g, exists_quasiIso_localizedModule g M P' b hfree'
@@ -246,10 +232,10 @@ theorem IsPseudoCoherentComplex.exists_iso_Q_obj_tilde {K : DerivedCategory (Spe
   have : QuasiIso (T.map φ) := HomologicalComplex.quasiIso_map_of_preservesHomology φ _
   exact ⟨P, b, hP, hfree, ⟨asIso (Q.map (T.map φ)) ≪≫ eK⟩⟩
 
-/-- **Pseudo-coherent complexes on an affine scheme** (Stacks, Lemmas 36.10.1 and 36.10.2,
-Tag 08E7). An object `K` of `D(𝒪_{Spec A})` is pseudo-coherent exactly when it is represented by
-the sheafification `P~` of a bounded above complex `P` of finitely generated projective
-`A`-modules. The complex `P` may moreover be taken with free terms
+/-- **Pseudo-coherent complexes on an affine scheme** (Stacks, Lemma 36.10.1, Tag 08E5, and
+Lemma 36.10.2, Tag 08E7). An object `K` of `D(𝒪_{Spec A})` is pseudo-coherent exactly when it is
+represented by the sheafification `P~` of a bounded above complex `P` of finitely generated
+projective `A`-modules. The complex `P` may moreover be taken with free terms
 (`IsPseudoCoherentComplex.exists_iso_Q_obj_tilde`). -/
 theorem isPseudoCoherentComplex_affine_iff (K : DerivedCategory (Spec A).Modules) :
     IsPseudoCoherentComplex K ↔
