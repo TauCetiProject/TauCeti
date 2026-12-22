@@ -1000,10 +1000,8 @@ theorem isFiniteMeasure_of_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
     [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} [∀ i, NeZero (μ i)]
     [IsFiniteMeasure (Measure.pi μ)] (i : ι) : IsFiniteMeasure (μ i) := by
   classical
-  have hprod {a : ι → ℝ≥0∞} (h0 : ∀ i, a i ≠ 0) (h : ∏ i, a i ≠ ∞) (i : ι) : a i ≠ ∞ := by
-    intro hi
-    rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), hi] at h
-    exact h (ENNReal.top_mul (Finset.prod_ne_zero_iff.2 fun j _ ↦ h0 j))
+  have hprod {a : ι → ℝ≥0∞} (h0 : ∀ i, a i ≠ 0) (h : ∏ i, a i ≠ ∞) (i : ι) : a i ≠ ∞ :=
+    fun hi ↦ h (WithTop.prod_eq_top (Finset.mem_univ i) hi fun j _ ↦ h0 j)
   -- The space is covered by countably many sets `t n`, the product of whose projections is finite.
   obtain ⟨t, ht, hsum⟩ : ∃ t : ℕ → Set (∀ i, α i), univ ⊆ ⋃ n, t n ∧
       ∑' n, ⨆ _ : (t n).Nonempty, piPremeasure (fun i ↦ (μ i).toOuterMeasure) (t n) < ∞ := by
@@ -1014,8 +1012,7 @@ theorem isFiniteMeasure_of_pi {ι : Type*} [Fintype ι] {α : ι → Type*}
       μ i (eval i '' t n) ≠ ∞ := by
     refine hprod h0 (ne_top_of_le_ne_top hsum.ne ?_) i
     refine le_trans ?_ (le_tsum _ n)
-    simp only [hn, iSup_pos]
-    exact le_rfl
+    simp only [hn, iSup_pos, piPremeasure, Measure.coe_toOuterMeasure, le_refl]
   -- The point `x` avoids every null projection.
   have hx (i : ι) : ∃ x : α i, ∀ n, x ∈ eval i '' t n → μ i (eval i '' t n) ≠ 0 := by
     by_contra! h
