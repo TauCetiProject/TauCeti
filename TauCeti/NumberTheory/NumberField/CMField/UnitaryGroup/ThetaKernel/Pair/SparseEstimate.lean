@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.PlaceProduct
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.RealCoordinates
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.CharacterSum
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.MovedSpace
 
 /-!
@@ -21,7 +20,7 @@ the first minimum of `Hom(S, T)` moved by `p`, and let `c ≠ 0` be such that `c
 for `z ∈ 𝔪 Ô`. If `m > 0` satisfies `m |c|_w ≤ √(2π |j|_w) λ` at every infinite place `w`, then
 every nonzero lattice vector `p⁻¹ q` divisible by `𝔪` has real coordinates of norm at least `m`,
 so the estimate for the character sum modulo `𝔪` applies. Normalising the character sum by the
-number of characters and choosing the exponents gives the form of §4.4 (c): a function `Ψ` modulo
+number of characters and choosing the exponents gives a function `Ψ` modulo
 `𝔪` with `|θ[Ψ, P](p (x, y)) - ⟨v, Ω(x, y) v⟩| ≤ (100 (d + 2q) / m²)^q (‖x‖ ‖y‖)^{3q} |⟨v, v⟩|`
 for all real points `x`, `y`, where `q` exceeds the number `#(Φ × n′ × n)` of complex variables.
 
@@ -30,9 +29,9 @@ for all real points `x`, `y`, where `q` exceeds the number `#(Φ × n′ × n)` 
 * `TauCeti.WeilData.norm_modKernel_sum_conj_smul_completedIdealAddChar_sub_le_of_firstMinimum`:
   the estimate for the character sum, with its short-vector hypothesis derived from the first
   minimum by `TauCeti.WeilData.le_norm_realCoord_symm_rationalVectors_of_mem_completedIdeal`.
-* `TauCeti.WeilData.norm_piPairHom_fockUnitaryAt_pow_le`: `‖σ‖^{#(Φ × n′ × n) + 2q}` is at most
-  `(‖x‖ ‖y‖)^{3q}` for the unitary `σ` of `z ↦ y_w z x_w⁻¹`.
-* `TauCeti.WeilData.exists_norm_modKernel_sub_innerSL_realPairWeil_le`: the roadmap form.
+* `TauCeti.WeilData.exists_norm_modKernel_sub_innerSL_realPairWeil_le`: the estimate with the
+  explicit constant `(100 (d + 2q) / m²)^q (‖x‖ ‖y‖)^{3q}`, using `Fock.norm_piPairHom_pow_le` for
+  the operator norm of the unitary `σ` of `z ↦ y_w z x_w⁻¹`.
 
 ## Attribution
 
@@ -73,7 +72,7 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
 
 open scoped Matrix.Norms.L2Operator in
 open scoped Classical in
-/-- **Sparse theta sums from the first minimum** (§4.4 (c)): the estimate of
+/-- **Sparse theta sums from the first minimum**: the estimate of
 `norm_modKernel_sum_conj_smul_completedIdealAddChar_sub_le`, with the short-vector hypothesis
 derived from `m |c|_w ≤ √(2π |j|_w) λ` at every infinite place, where `λ` is the first minimum of
 `Hom(S, T)` moved by `p` and `c ≠ 0` is such that `c α z` is integral for `z ∈ 𝔪 Ô`. -/
@@ -122,31 +121,8 @@ theorem norm_modKernel_sum_conj_smul_completedIdealAddChar_sub_le_of_firstMinimu
       rwa [FramedHermitianSpace.rationalVectors_smul, MulOpposite.unop_op,
           ← map_inv] at h
 
-open scoped Matrix.Norms.L2Operator in
-/-- For `q > #(Φ × n′ × n)`, the power `‖σ‖^{#(Φ × n′ × n) + 2q}` of the operator norm of the
-unitary `σ` of `z ↦ y_w z x_w⁻¹` is at most `(‖x‖ ‖y‖)^{3q}`, where `‖x‖` is the largest operator
-norm of `x` at an infinite place. -/
-theorem norm_piPairHom_fockUnitaryAt_pow_le [Nonempty n] [Nonempty n'] {q : ℕ}
-    (hq : Fintype.card (InfinitePlace E × n' × n) < q)
-    (x : infiniteAdelicUnitaryGroup E s) (y : infiniteAdelicUnitaryGroup E s') :
-    ‖((Fock.piPairHom s' s (InfinitePlace E)
-        (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s x) :
-          GL (InfinitePlace E × n' × n) ℂ) :
-            Matrix (InfinitePlace E × n' × n) (InfinitePlace E × n' × n) ℂ)‖ ^
-        (Fintype.card (InfinitePlace E × n' × n) + 2 * q) ≤
-      (‖fun w ↦ ((fockUnitaryAt Φ w s x : GL n ℂ) : Matrix n n ℂ)‖ *
-        ‖fun w ↦ ((fockUnitaryAt Φ w s' y : GL n' ℂ) : Matrix n' n' ℂ)‖) ^ (3 * q) := by
-  have hσ := Fock.norm_piPairHom_le s' s (InfinitePlace E)
-    (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s x)
-  have hσ₁ := Matrix.one_le_norm_val_of_mem_unitaryGroupOf Fock.signMatrix_mem_unitary
-    (Fock.piPairHom s' s (InfinitePlace E)
-      (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s x)).property
-  dsimp only at hσ hσ₁
-  exact (pow_le_pow_right₀ hσ₁ (by omega)).trans
-    (pow_le_pow_left₀ (by positivity) (hσ.trans_eq (mul_comm _ _)) _)
-
-/-- The constant of §4.4 (c): with `A = d + q` and `N = q`,
-`(4 (A + N))^N (5 / m)^{2N} = (100 (d + 2q) / m²)^q`. -/
+/-- With `A = d + q` and `N = q`, the constant `(4 (A + N))^N (5 / m)^{2N}` of the character sum
+estimate is `(100 (d + 2q) / m²)^q`. -/
 private theorem four_mul_pow_mul_five_div_pow_eq (d q : ℕ) {m : ℝ} (hm : m ≠ 0) :
     (4 * (((d + q : ℕ) : ℝ) + q)) ^ q * (5 / m) ^ (2 * q) =
       (100 * (d + 2 * q) / m ^ 2) ^ q := by
@@ -157,7 +133,7 @@ private theorem four_mul_pow_mul_five_div_pow_eq (d q : ℕ) {m : ℝ} (hm : m �
   ring
 
 open scoped Matrix.Norms.L2Operator in
-/-- **Sparse theta sums from the first minimum, roadmap form** (§4.4 (c)): let `p = (g, h)`, `λ`
+/-- **Sparse theta sums from the first minimum, with explicit constant**: let `p = (g, h)`, `λ`
 the first minimum of `Hom(S, T)` moved by `p`, `c ≠ 0` such that `c α z` is integral for
 `z ∈ 𝔪 Ô`, `m > 0` with `m |c|_w ≤ √(2π |j|_w) λ` at every infinite place, and `q` larger than the
 number of complex variables `#(Φ × n′ × n)`. For `P` homogeneous of degree `d` with Fock vector
@@ -204,7 +180,11 @@ theorem exists_norm_modKernel_sub_innerSL_realPairWeil_le [Nonempty n] [Nonempty
   have key := W.norm_modKernel_sum_conj_smul_completedIdealAddChar_sub_le_of_firstMinimum
     (h₄ := h₄) (h₇ := h₇) h𝔪 ht
     hθ ha hb hP p x y (A := d + q) (by have := hq.le; omega) hq hc₀ hc hm hmc
-  have hpow := norm_piPairHom_fockUnitaryAt_pow_le (Φ := Φ) hq x y
+  have hpow : _ ≤ (‖fun w ↦ ((fockUnitaryAt Φ w s x : GL n ℂ) : Matrix n n ℂ)‖ *
+      ‖fun w ↦ ((fockUnitaryAt Φ w s' y : GL n' ℂ) : Matrix n' n' ℂ)‖) ^ (3 * q) :=
+    (Fock.norm_piPairHom_pow_le s' s (InfinitePlace E)
+      (fun w ↦ fockUnitaryAt Φ w s' y, fun w ↦ fockUnitaryAt Φ w s x) hq.le).trans_eq
+      (by dsimp only; rw [mul_comm])
   have hsplit (u K V : ℂ) (hu : u ≠ 0) : u⁻¹ * K - V = u⁻¹ * (K - u * V) := by
     field_simp
   rw [modKernel_smul_left, hsplit _ _ _ hk, norm_mul, norm_inv, norm_pow,
