@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Dimension.RankNullity
 
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Module.Submodule.Finite
 
 /-!
 # Exact sequences of linear maps
@@ -290,32 +291,9 @@ theorem moduleFinite {R M N P : Type*} [Semiring R] [AddCommMonoid M] [Module R 
     [AddCommGroup N] [Module R N] [AddCommMonoid P] [Module R P] {f : M →ₗ[R] N}
     {g : N →ₗ[R] P} (h : Exact f g) [Module.Finite R (LinearMap.range f)]
     [Module.Finite R (LinearMap.range g)] : Module.Finite R N := by
-  classical
-  obtain ⟨s, hs⟩ := Module.finite_def.mp ‹Module.Finite R (LinearMap.range g)›
-  obtain ⟨t, ht⟩ := Module.finite_def.mp ‹Module.Finite R (LinearMap.range f)›
-  -- Choose preimages in `N` for the generators of `range g`.
-  choose u hu using fun y : LinearMap.range g ↦ y.property
-  refine Module.finite_def.mpr ⟨s.image u ∪ t.image Subtype.val, eq_top_iff.mpr fun x _ ↦ ?_⟩
-  have hgx : g.rangeRestrict x ∈ Submodule.span R (s : Set (LinearMap.range g)) := by
-    rw [hs]; trivial
-  obtain ⟨c, -, hc⟩ := Submodule.mem_span_finset.mp hgx
-  let x₁ : N := ∑ y ∈ s, c y • u y
-  have hgx₁ : g x₁ = g x := by
-    have := congrArg Subtype.val hc
-    simpa [x₁, map_sum, map_smul, hu] using this
-  have hker : x - x₁ ∈ LinearMap.range f :=
-    (h _).1 ((g.toAddMonoidHom.sub_mem_ker_iff).2 hgx₁.symm)
-  have hmem₁ : x₁ ∈ Submodule.span R ((s.image u : Finset N) : Set N) :=
-    Submodule.sum_mem _ fun y hy ↦ Submodule.smul_mem _ _ <|
-      Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image_of_mem u hy))
-  have hmem₂ : x - x₁ ∈ Submodule.span R ((t.image Subtype.val : Finset N) : Set N) := by
-    have hsub : (⟨x - x₁, hker⟩ : LinearMap.range f) ∈
-        Submodule.span R (t : Set (LinearMap.range f)) := by
-      rw [ht]; trivial
-    rw [Finset.coe_image, ← Submodule.coe_subtype (LinearMap.range f), ← Submodule.map_span]
-    exact ⟨⟨x - x₁, hker⟩, hsub, rfl⟩
-  rw [Finset.coe_union, Submodule.span_union, ← add_sub_cancel x₁ x]
-  exact Submodule.add_mem_sup hmem₁ hmem₂
+  apply Module.Finite.of_fg_range_of_fg_ker g (Module.Finite.iff_fg.mp inferInstance)
+  rw [h.linearMap_ker_eq]
+  exact Module.Finite.iff_fg.mp inferInstance
 
 section TwoTermComplex
 
@@ -536,8 +514,7 @@ theorem exists_surjective_ker_exact [Module.Projective R P₂] {f : M₁ →ₗ[
   · obtain ⟨y, hy⟩ := y
     obtain ⟨x, hx⟩ := hlift (m := σ y) (by rwa [hgσ, ← mem_ker])
     refine ⟨⟨(-x, y), ?_⟩, rfl⟩
-    change (f ∘ₗ π₁) (-x) + σ y = 0
-    rw [map_neg, hx, neg_add_cancel]
+    rw [mem_ker, coprod_apply, map_neg, hx, neg_add_cancel]
 
 end ShortExact
 
