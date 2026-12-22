@@ -149,7 +149,10 @@ theorem exists_pair_heckeCoeff_finitePart_normOneTwist_ne (Φ : CMType E) (υ : 
   refine ⟨μ, hμ, _, hc, fun i v ↦ ?_, fun ϖ w k j j' hw hϖ heq ↦ ?_⟩
   · have h0 : (0 : ℤ) ≤ if v = v₀ then (i : ℤ) else 0 := by split_ifs <;> simp
     have h1 : (0 : ℤ) ≤ ((-e v).toNat : ℤ) := by positivity
-    change t * -(((-e v).toNat : ℤ) + _) ≤ e v -- unfold the chosen weight `c i v`
+    -- The goal is the chosen weight `c i v` applied as a lambda, with `torsionOrder` spelled out:
+    -- `set` only abbreviated `t` before `choose`. `change` beta-reduces it and folds `t` back in,
+    -- the linear form `nlinarith` needs.
+    change t * -(((-e v).toNat : ℤ) + _) ≤ e v
     nlinarith [Int.self_le_toNat (-e v), h0, h1]
   -- Equal values make the base change of `ν = μ 0 / μ 1` trivial at `ϖ_w`.
   rw [MonoidHom.heckeCoeff_def, MonoidHom.heckeCoeff_def] at heq
