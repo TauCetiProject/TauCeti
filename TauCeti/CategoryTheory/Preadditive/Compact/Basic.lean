@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Linear.Basic
+public import Mathlib.CategoryTheory.ObjectProperty.ColimitsOfShape
+public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 public import Mathlib.CategoryTheory.Preadditive.Yoneda.Basic
 public import Mathlib.CategoryTheory.Shift.Basic
 public import TauCeti.Algebra.Category.Grp.Products
@@ -23,6 +25,8 @@ Hom group into the coproduct is then an additive equivalence. Compactness is inv
 isomorphism and additive equivalences in the same morphism universe, and more generally an
 additive left adjoint whose right adjoint preserves coproducts carries compact objects to compact
 objects. It is closed under finite coproducts, retracts and additive shifts.
+
+The objects right orthogonal to a class of compact objects are closed under small coproducts.
 
 A small coproduct with infinitely many nonzero summands cannot be compact, since its identity
 has infinitely many nonzero projections.
@@ -251,6 +255,20 @@ theorem IsCompactForCoproducts.eq_zero_of_comp_π {G : C} (hG : IsCompactForCopr
   obtain ⟨a, rfl⟩ := hG.sigmaComparisonAddHom_surjective X u
   have ha : a = 0 := DFinsupp.ext fun j ↦ (sigmaComparisonAddHom_comp_π G X a j).symm.trans (h j)
   rw [ha, _root_.map_zero]
+
+/-- The right orthogonal of a class of compact objects is closed under small coproducts. -/
+theorem isClosedUnderColimitsOfShape_rightOrthogonal {P : ObjectProperty C}
+    (hP : P ≤ IsCompactForCoproducts) (J : Type w) [Small.{v} J] :
+    P.rightOrthogonal.IsClosedUnderColimitsOfShape (Discrete J) := by
+  classical
+  refine .mk' ?_
+  rintro _ ⟨F, hF⟩ G f hG
+  have : HasColimit (Discrete.functor (F.obj ∘ Discrete.mk)) :=
+    hasColimit_of_iso Discrete.natIsoFunctor.symm
+  let e := HasColimit.isoOfNatIso (Discrete.natIsoFunctor (F := F))
+  obtain ⟨a, ha⟩ := (hP G hG).sigmaComparisonAddHom_surjective (F.obj ∘ Discrete.mk) (f ≫ e.hom)
+  have h₀ : a = 0 := DFinsupp.ext fun j ↦ hF ⟨j⟩ (a j) hG
+  rw [← cancel_mono e.hom, ← ha, h₀, _root_.map_zero, zero_comp]
 
 /-- Let `p` be a morphism from the coproduct of the stages of a sequential diagram `D` that is zero
 after the telescope map. Then a finite sum of morphisms through the stages has the same image under
