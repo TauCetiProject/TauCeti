@@ -25,13 +25,17 @@ vectors are vectors of `E`, and the Levi form of a function `u ∘ coe` is that 
 ## Main definitions
 
 * `TauCeti.ComplexUnitBall E`: the open unit ball as a complex manifold.
+* `TauCeti.ComplexUnitBall.map`: the map of balls induced by a linear isometry.
 
 ## Main results
 
 * `TauCeti.ComplexUnitBall.contMDiff_coe` and `TauCeti.ComplexUnitBall.contMDiff_coe_comp_iff`:
   the inclusion is smooth, and smoothness of maps into the ball is tested in `E`.
-* `TauCeti.ComplexUnitBall.mfderiv_apply`: the differential of a self-map of balls which is the
-  restriction of a map `A` between the ambient spaces is the derivative of `A`.
+* `TauCeti.ComplexUnitBall.mfderiv_apply`: the differential of a map of balls
+  `ComplexUnitBall E → ComplexUnitBall F` which is the restriction of a map `A : E → F` is the
+  derivative of `A`.
+* `TauCeti.ComplexUnitBall.contMDiff_map`, `TauCeti.ComplexUnitBall.mfderiv_map_apply`: the map of
+  balls induced by a linear isometry `L` is smooth, with differential `L`.
 * `TauCeti.ComplexUnitBall.manifoldLeviForm_comp_coe`: the Levi form of `u ∘ coe` is that of `u`.
 -/
 
@@ -201,6 +205,34 @@ theorem contMDiff_comp_coe {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 
   (hf x x.norm_coe_lt_one).contMDiffAt.comp x (contMDiff_coe x)
 
 end Manifold
+
+section Map
+
+variable [NormedSpace ℂ E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
+
+/-- The map of unit balls induced by a linear isometry `L : E → F`. For an inclusion of a subspace
+it is the inclusion of a sub-ball through the origin. -/
+def map (L : E →ₗᵢ[ℂ] F) (x : ComplexUnitBall E) : ComplexUnitBall F :=
+  mk (L x) (by rw [L.norm_map]; exact x.norm_coe_lt_one)
+
+@[simp]
+theorem coe_map (L : E →ₗᵢ[ℂ] F) (x : ComplexUnitBall E) : (map L x : F) = L x :=
+  coe_mk _ _
+
+/-- The map of balls induced by a linear isometry is smooth. -/
+theorem contMDiff_map (L : E →ₗᵢ[ℂ] F) : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, F) ∞ (map L) := by
+  rw [← contMDiff_coe_comp_iff, show coe ∘ map L = fun x : ComplexUnitBall E ↦ L x from
+    funext (coe_map L)]
+  exact contMDiff_comp_coe (f := L) fun _ _ ↦
+    (L.toContinuousLinearMap.restrictScalars ℝ).contDiff.contDiffAt
+
+/-- The differential of the map of balls induced by a linear isometry `L` is `L`. -/
+@[simp]
+theorem mfderiv_map_apply (L : E →ₗᵢ[ℂ] F) (x : ComplexUnitBall E) (v : E) :
+    mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) (map L) x v = L v :=
+  mfderiv_apply (L.toContinuousLinearMap.restrictScalars ℝ).hasFDerivAt (coe_map L) v
+
+end Map
 
 section Levi
 

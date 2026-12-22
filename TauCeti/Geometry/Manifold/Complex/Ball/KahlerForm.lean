@@ -25,8 +25,11 @@ so it is a Kähler potential of the Kähler form `ω = -i∂∂bar log (1 - ‖x
 `g_x(v, w) = ω_x(v, i w) = 2 Re h_x(v, w)` is the metric of complex hyperbolic space with
 holomorphic sectional curvature `-2`; at the origin it is twice the Euclidean metric.
 
-The determinant of `h` in an orthonormal basis of `ℂⁿ` is `(1 - ‖x‖²)^(-(n + 1))`, so the Ricci form
-`-i∂∂bar log det h` is `-(n + 1) ω`: the metric is Kähler–Einstein with negative constant.
+The determinant of `h` in an orthonormal basis of `ℂⁿ` is `(1 - ‖x‖²)^(-(n + 1))`, so
+`-i∂∂bar log det h = -(n + 1) ω`. By the standard coordinate formula for the Ricci form of a Kähler
+metric, this says that the Ricci form of `ω` is `-(n + 1) ω`; the identification of
+`-i∂∂bar log det h` with the Ricci curvature, and so the Kähler–Einstein property, is not
+formalized here.
 
 ## Main definitions
 
@@ -34,7 +37,6 @@ The determinant of `h` in an orthonormal basis of `ℂⁿ` is `(1 - ‖x‖²)^(
 * `TauCeti.ComplexUnitBall.kahlerForm`: the Kähler form `ω = -i∂∂bar log (1 - ‖x‖²)`.
 * `TauCeti.ComplexUnitBall.riemannianMetric`: its Riemannian metric, which is installed as the
   metric of the tangent bundle of the ball.
-* `TauCeti.ComplexUnitBall.map`: the map of balls induced by a linear isometry.
 
 ## Main results
 
@@ -42,7 +44,8 @@ The determinant of `h` in an orthonormal basis of `ℂⁿ` is `(1 - ‖x‖²)^(
   of `ω` and `g`.
 * `TauCeti.ComplexUnitBall.isKahler_kahlerForm`, `TauCeti.ComplexUnitBall.isKahlerMetric`: `ω` is a
   Kähler form, in particular closed, and `g` is a Kähler metric with fundamental form `ω`.
-* `TauCeti.ComplexUnitBall.ddbarForm_neg_log_det`: the Ricci form of `ω` is `-(n + 1) ω`.
+* `TauCeti.ComplexUnitBall.ddbarForm_neg_log_det`: `-i∂∂bar log det h = -(n + 1) ω`, for `h` the
+  matrix of the Levi form of the potential in an orthonormal basis.
 * `TauCeti.ComplexUnitBall.mpullback_map_kahlerForm`: the restriction of `ω` to a sub-ball through
   the origin is the Kähler form of the sub-ball.
 
@@ -80,14 +83,23 @@ theorem contMDiff_kahlerPotential :
   contMDiff_comp_coe (f := fun x : E ↦ -Real.log (1 - ‖x‖ ^ 2)) fun _ hx ↦
     contDiffAt_neg_log_one_sub_norm_sq ℂ contDiffAt_id hx
 
+omit [InnerProductSpace ℂ E] in
+/-- The Levi form of the Kähler potential of the ball at `x` is the Levi form of
+`z ↦ -log (1 - ‖z‖²)` on `E` at `x`. -/
+theorem manifoldLeviForm_kahlerPotential_eq [NormedSpace ℂ E] (x : ComplexUnitBall E) :
+    manifoldLeviForm E kahlerPotential x =
+      leviForm (fun z : E ↦ -Real.log (1 - ‖z‖ ^ 2)) (x : E) := by
+  rw [← manifoldLeviForm_comp_coe]
+  exact congrArg (manifoldLeviForm E · x) (funext kahlerPotential_def)
+
 /-- **The Levi form of the Kähler potential of the ball**:
 `h_x(v, w) = ⟪v, w⟫ / (1 - ‖x‖²) + ⟪v, x⟫ ⟪x, w⟫ / (1 - ‖x‖²)²`. -/
 theorem manifoldLeviForm_kahlerPotential (x : ComplexUnitBall E) (v w : E) :
     manifoldLeviForm E kahlerPotential x v w =
       inner ℂ v w / (1 - ‖(x : E)‖ ^ 2 : ℂ) +
         inner ℂ v (x : E) * inner ℂ (x : E) w / (1 - ‖(x : E)‖ ^ 2 : ℂ) ^ 2 := by
-  rw [← leviForm_neg_log_one_sub_norm_sq_apply x.norm_coe_lt_one, ← manifoldLeviForm_comp_coe]
-  rfl
+  rw [manifoldLeviForm_kahlerPotential_eq,
+    leviForm_neg_log_one_sub_norm_sq_apply x.norm_coe_lt_one]
 
 /-- On the diagonal the Levi form of the Kähler potential of the ball is the real number
 `‖v‖² / (1 - ‖x‖²) + ‖⟪x, v⟫‖² / (1 - ‖x‖²)²`. -/
@@ -98,8 +110,8 @@ theorem re_manifoldLeviForm_kahlerPotential_self (x : ComplexUnitBall E) (v : E)
     rw [← inner_conj_symm v (x : E), conj_mul', ofReal_pow]
   have h0 : inner ℂ v v = ((‖v‖ ^ 2 : ℝ) : ℂ) := by simp [inner_self_eq_norm_sq_to_K]
   have h1 : (1 - ‖(x : E)‖ ^ 2 : ℂ) = ((1 - ‖(x : E)‖ ^ 2 : ℝ) : ℂ) := by simp
-  rw [manifoldLeviForm_kahlerPotential, h, h0, h1, ← ofReal_pow, ← ofReal_div, ← ofReal_div,
-    ← ofReal_add, ofReal_re]
+  rw [manifoldLeviForm_kahlerPotential, h, h0, h1]
+  norm_cast
 
 /-- The function `-log (1 - ‖x‖²)` is strictly plurisubharmonic on the ball. -/
 theorem isManifoldStrictlyPlurisubharmonicAt_kahlerPotential (x : ComplexUnitBall E) :
@@ -232,17 +244,14 @@ theorem det_toMatrix₂_manifoldLeviForm_kahlerPotential {ι : Type*} [Fintype �
     (b : OrthonormalBasis ι ℂ E) (x : ComplexUnitBall E) :
     (LinearMap.toMatrix₂ b.toBasis b.toBasis (manifoldLeviForm E kahlerPotential x)).det =
       (((1 - ‖(x : E)‖ ^ 2) ^ (Fintype.card ι + 1))⁻¹ : ℝ) := by
-  have h : manifoldLeviForm E kahlerPotential x =
-      leviForm (fun z : E ↦ -Real.log (1 - ‖z‖ ^ 2)) (x : E) :=
-    manifoldLeviForm_comp_coe (fun z : E ↦ -Real.log (1 - ‖z‖ ^ 2)) x
-  rw [h, det_toMatrix₂_leviForm_neg_log_one_sub_norm_sq b x.norm_coe_lt_one]
-  push_cast
-  rfl
+  rw [manifoldLeviForm_kahlerPotential_eq,
+    det_toMatrix₂_leviForm_neg_log_one_sub_norm_sq b x.norm_coe_lt_one]
+  norm_cast
 
-/-- **The Ricci form of the ball is `-(n + 1) ω`**, where `n = dim_ℂ E`. The Ricci form of a Kähler
-metric is `-i∂∂bar log det h`, where `det h` is the determinant of the matrix of its Hermitian form
-in holomorphic coordinates; here the coordinates are those of an orthonormal basis of `E`. In
-particular the complex hyperbolic metric is Kähler–Einstein. -/
+/-- **`-i∂∂bar log det h = -(n + 1) ω`**, where `n = dim_ℂ E` and `h` is the matrix of the Levi form
+of the Kähler potential in an orthonormal basis of `E`. By the standard coordinate formula
+`Ric = -i∂∂bar log det h` for the Ricci form of a Kähler metric in holomorphic coordinates, this
+expresses that the Ricci form of the ball is `-(n + 1) ω`; that formula is not formalized here. -/
 theorem ddbarForm_neg_log_det {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : OrthonormalBasis ι ℂ E) :
     ddbarForm E (fun x : ComplexUnitBall E ↦ -Real.log
@@ -263,35 +272,17 @@ section Map
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
 
-/-- The map of unit balls induced by a linear isometry `L : E → F`. For an inclusion of a subspace
-it is the inclusion of a sub-ball through the origin. -/
-def map (L : E →ₗᵢ[ℂ] F) (x : ComplexUnitBall E) : ComplexUnitBall F :=
-  mk (L x) (by rw [L.norm_map]; exact x.norm_coe_lt_one)
-
-@[simp]
-theorem coe_map (L : E →ₗᵢ[ℂ] F) (x : ComplexUnitBall E) : (map L x : F) = L x :=
-  coe_mk _ _
-
-/-- The map of balls induced by a linear isometry is smooth. -/
-theorem contMDiff_map (L : E →ₗᵢ[ℂ] F) : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, F) ∞ (map L) := by
-  rw [← contMDiff_coe_comp_iff, show coe ∘ map L = fun x : ComplexUnitBall E ↦ L x from
-    funext (coe_map L)]
-  exact contMDiff_comp_coe (f := L) fun _ _ ↦
-    (L.toContinuousLinearMap.restrictScalars ℝ).contDiff.contDiffAt
-
 /-- **The restriction of the Kähler form to a sub-ball**: for a linear isometry `L : E → F`, the
 pullback of the Kähler form of the ball of `F` along the induced map of balls is the Kähler form of
 the ball of `E`. -/
 theorem mpullback_map_kahlerForm (L : E →ₗᵢ[ℂ] F) :
     SmoothForm.mpullback (map L) (contMDiff_map L) kahlerForm = kahlerForm := by
-  have hd (x : ComplexUnitBall E) (v : E) : mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) (map L) x v = L v :=
-    mfderiv_apply (L.toContinuousLinearMap.restrictScalars ℝ).hasFDerivAt (coe_map L) v
   have hω (x : ComplexUnitBall E) (v w : E) :
       kahlerForm.eval₂ (map L x) (L v) (L w) = kahlerForm.eval₂ x v w := by
     rw [eval₂_kahlerForm, eval₂_kahlerForm]
     simp only [coe_map, L.norm_map, L.inner_map_map]
   refine SmoothBundleForm.ext_eval₂ fun x v w ↦ ?_
-  rw [SmoothForm.eval₂_mpullback, hd x v, hd x w]
+  rw [SmoothForm.eval₂_mpullback, mfderiv_map_apply L x v, mfderiv_map_apply L x w]
   exact hω x v w
 
 end Map

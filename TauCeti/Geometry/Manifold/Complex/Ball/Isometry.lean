@@ -109,12 +109,7 @@ private theorem manifoldLeviForm_smul (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
         (fderiv ℂ (ballMap (g : Matrix.GeneralLinearGroup _ ℂ)) x v)
         (fderiv ℂ (ballMap (g : Matrix.GeneralLinearGroup _ ℂ)) x w) =
       manifoldLeviForm (EuclideanSpace ℂ q) kahlerPotential x v w := by
-  have h (y : ComplexUnitBall (EuclideanSpace ℂ q)) :
-      manifoldLeviForm (EuclideanSpace ℂ q) kahlerPotential y =
-        leviForm (fun z ↦ -Real.log (1 - ‖z‖ ^ 2)) (y : EuclideanSpace ℂ q) := by
-    rw [← manifoldLeviForm_comp_coe]
-    exact congrArg (manifoldLeviForm _ · y) (funext kahlerPotential_def)
-  rw [h, h, coe_smul]
+  rw [manifoldLeviForm_kahlerPotential_eq, manifoldLeviForm_kahlerPotential_eq, coe_smul]
   exact leviForm_neg_log_one_sub_norm_sq_ballMap g.property x.norm_coe_lt_one v w
 
 /-- **The Kähler form of the ball is `U(1, q)`-invariant**: `g^* ω = ω` for `g ∈ U(1, q)`. -/

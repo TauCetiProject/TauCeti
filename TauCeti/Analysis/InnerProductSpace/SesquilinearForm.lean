@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Complex.Order
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 public import Mathlib.LinearAlgebra.SesquilinearForm.Star
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+import TauCeti.LinearAlgebra.Complex.Determinant
 
 /-!
 # Sesquilinear forms on inner product spaces
@@ -20,7 +22,9 @@ equivalence `LinearMap.toSesqForm`, the algebraic counterpart of Mathlib's
 `ContinuousLinearMap.toSesqForm`. A sesquilinear form on `E` is Hermitian (`LinearMap.IsSymm`)
 exactly when its operator is symmetric (`LinearMap.isSymm_toSesqForm_iff`). In a basis with Gram
 matrix `g`, the matrix of the operator `A_a` of a form `a` is `g⁻¹[a]`
-(`LinearMap.gram_mul_toMatrix_toSesqForm_symm`).
+(`LinearMap.gram_mul_toMatrix_toSesqForm_symm`). In a real orthonormal basis of `ℂⁿ`, the
+determinant of the real part of a sesquilinear form `L` is the squared modulus of the determinant
+of the matrix of `L` in a complex orthonormal basis (`LinearMap.det_re_eq_normSq_det_toMatrix₂`).
 
 ## Sesquilinear forms with prescribed adjoints
 
@@ -121,6 +125,37 @@ theorem gram_mul_toMatrix_toSesqForm_symm {ι : Type*} [Fintype ι] [DecidableEq
   simp [Matrix.gram, LinearMap.toMatrix_apply, inner_smul_right, mul_comm]
 
 end ToSesqFormEnd
+
+section RealPart
+
+/-- **The Gram determinant of the real part of a sesquilinear form.** In a real orthonormal basis
+`b` of `ℂⁿ`, the determinant of the real part of a sesquilinear form `L` is the squared modulus of
+the determinant of the matrix of `L` in a complex orthonormal basis `c`. -/
+theorem det_re_eq_normSq_det_toMatrix₂ {ι κ ι' : Type*} [Fintype ι] [Fintype κ] [DecidableEq κ]
+    [Fintype ι'] [DecidableEq ι'] (b : OrthonormalBasis κ ℝ (EuclideanSpace ℂ ι))
+    (c : OrthonormalBasis ι' ℂ (EuclideanSpace ℂ ι))
+    (L : EuclideanSpace ℂ ι →ₗ⋆[ℂ] EuclideanSpace ℂ ι →ₗ[ℂ] ℂ) :
+    (Matrix.of fun i j ↦ (L (b i) (b j)).re).det =
+      Complex.normSq (LinearMap.toMatrix₂ c.toBasis c.toBasis L).det := by
+  -- The operator `A` with `L v w = ⟪v, A w⟫`; `Re L` is the real inner product of `v` and `A w`.
+  set A := (toSesqForm ℂ _ _).symm L
+  have hA (v w : EuclideanSpace ℂ ι) : L v w = inner ℂ v (A w) :=
+    (inner_toSesqForm_symm_apply L v w).symm
+  have hM : (Matrix.of fun i j ↦ (L (b i) (b j)).re) =
+      LinearMap.toMatrix b.toBasis b.toBasis (A.restrictScalars ℝ) := by
+    ext i j
+    rw [Matrix.of_apply, hA, LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis,
+      OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply]
+    simp [PiLp.inner_apply]
+  have hc :
+      LinearMap.toMatrix c.toBasis c.toBasis A = LinearMap.toMatrix₂ c.toBasis c.toBasis L := by
+    ext i j
+    rw [LinearMap.toMatrix_apply, LinearMap.toMatrix₂_apply, OrthonormalBasis.coe_toBasis,
+      OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply, hA]
+  rw [hM, LinearMap.det_toMatrix, LinearMap.det_restrictScalars_eq_normSq,
+    ← LinearMap.det_toMatrix c.toBasis, hc]
+
+end RealPart
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [FiniteDimensional 𝕜 E]

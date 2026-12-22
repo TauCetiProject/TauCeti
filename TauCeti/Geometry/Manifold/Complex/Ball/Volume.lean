@@ -9,7 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Geometry.Manifold.Complex.Ball.KahlerForm
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
-import TauCeti.LinearAlgebra.Complex.Determinant
+import TauCeti.Analysis.InnerProductSpace.SesquilinearForm
 
 /-!
 # The volume of the complex hyperbolic metric of the unit ball
@@ -44,36 +44,6 @@ namespace TauCeti.ComplexUnitBall
 
 variable {ι : Type*} [Fintype ι]
 
-/-- **The Gram determinant of the real part of a sesquilinear form.** In a real orthonormal basis of
-`ℂⁿ`, the determinant of the real part of a sesquilinear form `L` is the squared norm of the
-determinant of the matrix of `L` in the standard basis. -/
-private theorem det_re_sesquilinear [DecidableEq ι] {κ : Type*} [Fintype κ] [DecidableEq κ]
-    (b : OrthonormalBasis κ ℝ (EuclideanSpace ℂ ι))
-    (L : EuclideanSpace ℂ ι →ₗ⋆[ℂ] EuclideanSpace ℂ ι →ₗ[ℂ] ℂ) :
-    (Matrix.of fun i j ↦ (L (b i) (b j)).re).det =
-      Complex.normSq (LinearMap.toMatrix₂ (EuclideanSpace.basisFun ι ℂ).toBasis
-        (EuclideanSpace.basisFun ι ℂ).toBasis L).det := by
-  set c := EuclideanSpace.basisFun ι ℂ
-  -- The endomorphism `A` with `L v w = ⟪v, A w⟫`.
-  let A : EuclideanSpace ℂ ι →ₗ[ℂ] EuclideanSpace ℂ ι :=
-    Matrix.toLin c.toBasis c.toBasis (LinearMap.toMatrix₂ c.toBasis c.toBasis L)
-  have hA (v w : EuclideanSpace ℂ ι) : L v w = inner ℂ v (A w) := by
-    have h : L = (innerₛₗ ℂ).compl₂ A := by
-      refine LinearMap.ext_basis c.toBasis c.toBasis fun i j ↦ ?_
-      rw [LinearMap.compl₂_apply, innerₛₗ_apply_apply, Matrix.toLin_self]
-      simp only [OrthonormalBasis.coe_toBasis, inner_sum, inner_smul_right,
-        orthonormal_iff_ite.1 c.orthonormal, LinearMap.toMatrix₂_apply]
-      simp
-    rw [h, LinearMap.compl₂_apply, innerₛₗ_apply_apply]
-  have hM : (Matrix.of fun i j ↦ (L (b i) (b j)).re) =
-      LinearMap.toMatrix b.toBasis b.toBasis (A.restrictScalars ℝ) := by
-    ext i j
-    rw [Matrix.of_apply, hA, LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis,
-      OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.repr_apply_apply]
-    simp [PiLp.inner_apply]
-  rw [hM, LinearMap.det_toMatrix, LinearMap.det_restrictScalars_eq_normSq,
-    ← LinearMap.det_toMatrix c.toBasis A, LinearMap.toMatrix_toLin]
-
 /-- The Gram determinant of the complex hyperbolic metric at `x`, in a real orthonormal basis of
 `ℂⁿ`, is `(2ⁿ (1 - ‖x‖²)^(-(n + 1)))²`. -/
 private theorem det_riemannianMetric {κ : Type*} [Fintype κ] [DecidableEq κ]
@@ -88,9 +58,9 @@ private theorem det_riemannianMetric {κ : Type*} [Fintype κ] [DecidableEq κ]
     rw [Matrix.of_apply, Matrix.of_apply, riemannianMetric_inner,
       ← manifoldLeviForm_kahlerPotential]
     simp
-  rw [h, det_re_sesquilinear, map_smul, Matrix.det_smul,
-    det_toMatrix₂_manifoldLeviForm_kahlerPotential, Complex.normSq_mul, ← Complex.ofReal_ofNat,
-    ← Complex.ofReal_pow, Complex.normSq_ofReal, Complex.normSq_ofReal]
+  rw [h, LinearMap.det_re_eq_normSq_det_toMatrix₂ b (EuclideanSpace.basisFun ι ℂ), map_smul,
+    Matrix.det_smul, det_toMatrix₂_manifoldLeviForm_kahlerPotential, Complex.normSq_mul]
+  simp only [map_pow, Complex.normSq_ofNat, Complex.normSq_ofReal, mul_pow]
   ring
 
 /-- The parametrization of the ball by the points of `ℂⁿ` of norm less than `1`. -/
@@ -158,6 +128,17 @@ private theorem riemannianVolume_preimage_coe_of_measurableSet {s : Set (Euclide
   congr 1
   exact hJ.trans <| (congrArg Real.sqrt hdet).trans (Real.sqrt_sq (by positivity))
 
+/-- A Lebesgue integral over a set `s` of points of norm less than `1` is the integral of the
+restriction to the ball over `coe ⁻¹' s`, for Lebesgue measure pulled back to the ball. -/
+private theorem setLIntegral_eq_setLIntegral_comap_coe {s : Set (EuclideanSpace ℂ ι)}
+    (hs : s ⊆ Metric.ball 0 1) (f : EuclideanSpace ℂ ι → ℝ≥0∞) :
+    ∫⁻ x in s, f x =
+      ∫⁻ x in coe ⁻¹' s, f x ∂(volume : Measure (EuclideanSpace ℂ ι)).comap
+        (coe : ComplexUnitBall (EuclideanSpace ℂ ι) → EuclideanSpace ℂ ι) := by
+  have he := isOpenEmbedding_coe (E := EuclideanSpace ℂ ι) |>.measurableEmbedding
+  rw [← Measure.restrict_restrict_of_subset hs, ← range_coe (E := EuclideanSpace ℂ ι),
+    ← he.map_comap, he.restrict_map, he.lintegral_map]
+
 /-- **The volume of the complex hyperbolic metric of the ball** is `2ⁿ (1 - ‖x‖²)^(-(n + 1))` times
 Lebesgue measure. -/
 theorem riemannianVolume_eq_withDensity :
@@ -171,9 +152,8 @@ theorem riemannianVolume_eq_withDensity :
     range_coe (E := EuclideanSpace ℂ ι) ▸ image_subset_range _ _
   have h := riemannianVolume_preimage_coe_of_measurableSet (he.measurableSet_image.2 ht) hrange
   rw [preimage_image_eq _ coe_injective] at h
-  rw [h, withDensity_apply _ ht, ← Measure.restrict_restrict_of_subset hrange,
-    ← range_coe (E := EuclideanSpace ℂ ι), ← he.map_comap, he.restrict_map,
-    preimage_image_eq _ coe_injective, he.lintegral_map]
+  rw [h, withDensity_apply _ ht, setLIntegral_eq_setLIntegral_comap_coe hrange,
+    preimage_image_eq _ coe_injective]
 
 /-- **The volume of a subset of the ball for the complex hyperbolic metric**: for a set `s` of
 points of norm less than `1` it is the Lebesgue integral over `s` of `2ⁿ (1 - ‖x‖²)^(-(n + 1))`. -/
@@ -187,7 +167,6 @@ theorem riemannianVolume_preimage_coe {s : Set (EuclideanSpace ℂ ι)}
   have : SigmaFinite ((volume : Measure (EuclideanSpace ℂ ι)).comap coe) :=
     .of_map _ he.measurable.aemeasurable (by rw [he.map_comap]; infer_instance)
   rw [riemannianVolume_eq_withDensity, withDensity_apply',
-    ← Measure.restrict_restrict_of_subset hs, ← range_coe (E := EuclideanSpace ℂ ι),
-    ← he.map_comap, he.restrict_map, he.lintegral_map]
+    setLIntegral_eq_setLIntegral_comap_coe hs]
 
 end TauCeti.ComplexUnitBall
