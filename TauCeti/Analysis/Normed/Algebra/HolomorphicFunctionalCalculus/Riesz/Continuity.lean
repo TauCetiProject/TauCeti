@@ -110,6 +110,13 @@ theorem disjoint_sphere_spectrum_of_inter_closedBall_eq_singleton {a : A} {μ : 
   rw [hz', mem_sphere, dist_self] at hz
   exact hr.ne hz
 
+/-- If `μ` is the only spectral value of `a` in the closed disc `closedBall μ r` with `0 < r`, it is
+the only one in the open disc. -/
+theorem spectrum_inter_ball_eq_singleton_of_inter_closedBall_eq_singleton {a : A} {μ : ℂ} {r : ℝ}
+    (hr : 0 < r) (hiso : spectrum ℂ a ∩ closedBall μ r = {μ}) : spectrum ℂ a ∩ ball μ r = {μ} :=
+  ((inter_subset_inter_right _ ball_subset_closedBall).trans hiso.subset).antisymm
+    (singleton_subset_iff.2 ⟨(hiso.superset rfl).1, mem_ball_self hr⟩)
+
 /-- If `μ` is the only spectral value of `a` in the closed disc `closedBall μ r` with `0 < r`, the
 part of the spectrum inside the circle `sphere μ r` is `{μ}`. -/
 theorem mem_spectrumBallClopens_iff_eq_of_inter_closedBall_eq_singleton {a : A} {μ : ℂ} {r : ℝ}
