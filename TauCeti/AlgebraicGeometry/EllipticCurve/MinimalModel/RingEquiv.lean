@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
+import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
 import TauCeti.AlgebraicGeometry.EllipticCurve.Weierstrass
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
@@ -47,13 +48,6 @@ variable {R R' : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [C
 
 include hσ
 
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsDomain R'] [IsDiscreteValuationRing R']
-  [IsFractionRing R K] [IsFractionRing R' K'] in
-/-- The inverse isomorphisms are compatible as well. -/
-private theorem symm_algebraMap (r : R') :
-    σ.symm (algebraMap R' K' r) = algebraMap R K (e.symm r) := by
-  rw [RingEquiv.symm_apply_eq, hσ, RingEquiv.apply_symm_apply]
-
 /-- `σ` is an isometry for the valuations of the two discrete valuation rings. -/
 private theorem valuation_map (x : K) :
     valuation K' (maximalIdeal R') (σ x) = valuation K (maximalIdeal R) x :=
@@ -67,7 +61,7 @@ theorem IsMinimal.map_ringEquiv (W : WeierstrassCurve K) [IsMinimal R W] :
   set M := (W.map (σ : K →+* K')).minimal R'
   -- pulled back along `σ`, the minimal equation `M` is an integral model of `W`, so its
   -- discriminant is no closer to a unit than that of `W`
-  have := IsIntegral.map_ringEquiv e.symm (symm_algebraMap e hσ) M
+  have := IsIntegral.map_ringEquiv e.symm (RingEquiv.symm_apply_algebraMap_of_compat hσ) M
   have hM : D.map (σ.symm : K' →+* K) • W = M.map (σ.symm : K' →+* K) := by
     conv_lhs => rw [← map_map_symm σ W]
     rw [map_variableChange, hD]
@@ -84,7 +78,7 @@ theorem isMinimal_map_ringEquiv_iff (W : WeierstrassCurve K) :
     IsMinimal R' (W.map (σ : K →+* K')) ↔ IsMinimal R W := by
   refine ⟨fun h ↦ ?_, fun h ↦ IsMinimal.map_ringEquiv e hσ W⟩
   rw [← map_map_symm σ W]
-  exact IsMinimal.map_ringEquiv e.symm (symm_algebraMap e hσ) _
+  exact IsMinimal.map_ringEquiv e.symm (RingEquiv.symm_apply_algebraMap_of_compat hσ) _
 
 /-- **Good reduction is unchanged by `σ`.** -/
 theorem hasGoodReduction_map_ringEquiv_iff (W : WeierstrassCurve K) :

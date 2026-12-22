@@ -244,12 +244,14 @@ variable {S : Type*} [CommRing S]
 
 /-- Mapping along a ring isomorphism `σ` and then along `σ.symm` gives back the original
 equation. -/
+@[simp]
 theorem map_map_symm (σ : R ≃+* S) (W : WeierstrassCurve R) :
     (W.map (σ : R →+* S)).map (σ.symm : S →+* R) = W := by
   rw [map_map, RingEquiv.symm_comp, map_id]
 
 /-- Mapping along `σ.symm` and then along a ring isomorphism `σ` gives back the original
 equation. -/
+@[simp]
 theorem map_symm_map (σ : R ≃+* S) (W : WeierstrassCurve S) :
     (W.map (σ.symm : S →+* R)).map (σ : R →+* S) = W := by
   rw [map_map, RingEquiv.comp_symm, map_id]

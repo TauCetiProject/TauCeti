@@ -60,9 +60,8 @@ theorem map_baseChange_adicCompletion_padicEquiv :
     (E.baseChange (v.adicCompletion ℚ)).map
         ((adicCompletion.padicEquiv v : v.adicCompletion ℚ ≃+* ℚ_[primesEquiv v]) :
           v.adicCompletion ℚ →+* ℚ_[primesEquiv v]) =
-      E.baseChange ℚ_[primesEquiv v] := by
-  rw [baseChange, baseChange, map_map]
-  exact congrArg _ (RingHom.ext fun x ↦ by simp)
+      E.baseChange ℚ_[primesEquiv v] :=
+  map_baseChange E (adicCompletion.padicEquiv v : v.adicCompletion ℚ →ₐ[ℚ] ℚ_[primesEquiv v])
 
 variable [E.IsElliptic]
 
