@@ -196,7 +196,7 @@ theorem _root_.MeasureTheory.Measure.markovChainLaw_setOf_forall_apply_eq_and_me
 
 section Process
 
-variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → α}
+variable {ν κ} {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : ℕ → Ω → α}
 
 /-- **The `k`-step transition law of a Markov chain.** If the path of `X` has law
 `markovChainLaw ν κ`, then the pair `(X n, X (n + k))` has law `((κ ^ n) ∘ₘ ν) ⊗ₘ κ ^ k`. -/
