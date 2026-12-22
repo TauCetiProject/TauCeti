@@ -84,13 +84,14 @@ theorem convolutionWeight_nil (R : ℝ) (φ : unitaryGroupOf A → 𝕜) :
     convolutionWeight R φ [] = φ := by
   rw [convolutionWeight]
 
-/-- One more letter `((a, b), c, d)` multiplies the weight at `y` by
+/-- One more letter `l = ((a, b), c, d)` multiplies the weight at `y` by
 `(y⁻¹)_{a d} y_{c b} / R ^ 2`. -/
 @[simp]
-theorem convolutionWeight_cons (R : ℝ) (φ : unitaryGroupOf A → 𝕜) (a b c d : n)
+theorem convolutionWeight_cons (R : ℝ) (φ : unitaryGroupOf A → 𝕜) (l : (n × n) × n × n)
     (w : List ((n × n) × n × n)) (y : unitaryGroupOf A) :
-    convolutionWeight R φ (((a, b), c, d) :: w) y =
-      convolutionWeight R φ w y * (mat(y⁻¹) a d * mat(y) c b / (R : 𝕜) ^ 2) := by
+    convolutionWeight R φ (l :: w) y =
+      convolutionWeight R φ w y * (mat(y⁻¹) l.1.1 l.2.2 * mat(y) l.2.1 l.1.2 / (R : 𝕜) ^ 2) := by
+  obtain ⟨⟨a, b⟩, c, d⟩ := l
   rw [convolutionWeight]
 
 /-- For a unitary matrix `A`, if `φ` vanishes at every `y` with `‖y‖ > R`, then every weight is at
@@ -102,15 +103,14 @@ theorem norm_convolutionWeight_le {R : ℝ} (hA : A ∈ unitary (Matrix n n 𝕜
   induction w with
   | nil => simp
   | cons l w ih =>
-    obtain ⟨⟨a, b⟩, c, d⟩ := l
     rw [convolutionWeight_cons, norm_mul]
     by_cases hy : φ y = 0
     · have h0 : convolutionWeight R φ w y = 0 := norm_le_zero_iff.1 (by simpa [hy] using ih)
       simp [h0]
     have hR : 0 ≤ R := (norm_nonneg _).trans (hφ y hy)
-    have h₁ : ‖mat(y) c b‖ ≤ R := (norm_apply_le_l2_opNorm _ c b).trans (hφ y hy)
-    have h₂ : ‖mat(y⁻¹) a d‖ ≤ R := by
-      refine (norm_apply_le_l2_opNorm _ a d).trans ?_
+    have h₁ : ‖mat(y) l.2.1 l.1.2‖ ≤ R := (norm_apply_le_l2_opNorm _ _ _).trans (hφ y hy)
+    have h₂ : ‖mat(y⁻¹) l.1.1 l.2.2‖ ≤ R := by
+      refine (norm_apply_le_l2_opNorm _ _ _).trans ?_
       rw [Subgroup.coe_inv, norm_val_inv_of_mem_unitaryGroupOf hA y.property]
       exact hφ y hy
     refine (mul_le_of_le_one_right (norm_nonneg _) ?_).trans ih
