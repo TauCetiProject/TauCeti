@@ -350,8 +350,8 @@ theorem IsBesselTriangularFrame.isBesselNegativeFrame {hi : i ≤ r} {γ y : G}
     have hZx : Zᴴ *ᵥ x = 0 := by
       have hZc : Zᴴ = (γ.val.val * F)ᴴ * J * F := by
         rw [hZ_def, frameGram_eq]
-        simp only [conjTranspose_mul, conjTranspose_conjTranspose, conjTranspose_splitGram_middleGram_one,
-          Matrix.mul_assoc]
+        simp only [conjTranspose_mul, conjTranspose_conjTranspose,
+          conjTranspose_splitGram_middleGram_one, Matrix.mul_assoc]
       rw [hZc, ← mulVec_mulVec, hshare, mulVec_mulVec, conjTranspose_mul_splitGram_mul_frame,
         frame_selfGram, single_mulVec, hx', mul_zero]
       simp
@@ -409,7 +409,8 @@ theorem IsBesselTriangularFrame.norm_det_mul_le_besselFrameVolumeRatio {hi : i �
   -- The products of the frame with the image of the subframe are `Z E = (Z E B⁻¹) B`.
   have hVB : (J * V).submatrix besselFrame id = Z.submatrix id (besselSubframe hi) * B⁻¹ * B := by
     rw [Matrix.mul_assoc, nonsing_inv_mul _ hB, Matrix.mul_one, ← Matrix.mul_one Z,
-      ← mul_submatrix_id_left, ← conjTranspose_submatrix_one_besselFrame_mul, hZ_def, frameGram_eq, hV]
+      ← mul_submatrix_id_left, ← conjTranspose_submatrix_one_besselFrame_mul, hZ_def,
+      frameGram_eq, hV]
     simp only [Matrix.mul_assoc, E]
   have key := Matrix.norm_det_mul_le_of_besselFrame_pairing (N := 1) ω V B L
     (C := Z.submatrix id (besselSubframe hi) * B⁻¹)
