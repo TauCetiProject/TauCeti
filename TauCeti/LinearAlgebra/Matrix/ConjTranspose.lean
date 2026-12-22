@@ -41,7 +41,6 @@ weights `d` by `d ∘ e`.
 * `Matrix.conjTranspose_eq_neg_iff_exists_eq_smul_one`: over a field with involution, a square
   matrix on one index is skew-hermitian exactly when it is `j⁻¹ β` for a self-adjoint `β`, for a
   fixed nonzero skew `j`.
-* `Matrix.isUnit_of_anisotropic`: a matrix with no nonzero isotropic vector is invertible.
 * `Matrix.conjTranspose_zero_of_starMul` and `Matrix.conjTranspose_smul_one_of_starMul`:
   conjugate transpose fixes zero and conjugates scalar matrices using
   `TauCeti.star_zero_of_starMul`.
@@ -460,13 +459,5 @@ theorem conjTranspose_eq_neg_iff_exists_eq_smul_one {j : K} (hj : star j = -j) (
     simp [Unique.eq_default a, Unique.eq_default b, hj, hβ, mul_comm]
 
 end OneIndex
-
-/-- **An anisotropic form is nondegenerate**: a square matrix `J` over a field with involution such
-that `x* J x = 0` only for `x = 0` is invertible. -/
-theorem isUnit_of_anisotropic {K n : Type*} [Field K] [StarRing K] [Fintype n] [DecidableEq n]
-    {J : Matrix n n K} (hJa : ∀ x : n → K, star x ⬝ᵥ J *ᵥ x = 0 → x = 0) : IsUnit J := by
-  -- `J x = J y` makes `x - y` isotropic.
-  refine mulVec_injective_iff_isUnit.1 fun x y hxy ↦ sub_eq_zero.1 (hJa _ ?_)
-  rw [mulVec_sub, hxy, sub_self, dotProduct_zero]
 
 end Matrix
