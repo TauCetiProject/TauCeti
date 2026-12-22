@@ -1,0 +1,88 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.SemilocalCharacter.TamePart
+public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.TameModulus
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal.MulChar
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers.Quotient
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
+
+/-!
+# The local character of a tame character, read modulo the modulus
+
+Let `ν` be a character of the norm-one ideles that is tame for `(𝔪, χ)`, and let `S`, the set of
+places dividing `𝔪`, contain no place together with its conjugate. Then the local character of `ν`
+on `∏_{v ∈ S} 𝒪_v` is `χ`, extended by zero, at the reduction modulo `𝔪`
+(`TauCeti.CMType.IsTameFor.coe_semilocalIntegerCharacter`,
+`TauCeti.CMType.IsTameFor.semilocalIntegerCharacter_apply`).
+
+## References
+
+Adapted from `New.Exchange.isLocalHom_and_semilocalChar_eq_of_modulusResidue` in
+`src/New/Determinant/Exchange/TheoremForPartners.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean).
+-/
+
+public section
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField
+
+namespace TauCeti
+
+namespace CMType
+
+open GlobalNumberFields GlobalNumberFields.HeckeCharacter
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {𝔪 : Ideal (𝓞 E)}
+  {ν : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle} {d : InfinitePlace E → ℤ}
+  {χ : (𝓞 E ⧸ 𝔪)ˣ →* Circle}
+
+namespace IsTameFor
+
+/-- If `ν` is tame for `(𝔪, χ)` and `S`, the set of places dividing `𝔪`, contains no place together
+with its conjugate, then the local character of `ν` on `∏_{v ∈ S} 𝒪_v` is `χ`, extended by zero,
+composed with the reduction modulo `𝔪`. -/
+theorem coe_semilocalIntegerCharacter (h : Φ.IsTameFor 𝔪 ν d χ)
+    {S : Finset (HeightOneSpectrum (𝓞 E))} (hS : ∀ v, v ∈ S ↔ 𝔪 ≤ v.asIdeal)
+    (hconj : ∀ v ∈ S, v.conjPlace ∉ S) :
+    ⇑(semilocalIntegerCharacter S.finite_toSet ν) =
+      quotientCompletedIdealMulChar E h.ne_bot χ ∘ piIntegersQuotient fun v hv ↦ (hS v).2 hv := by
+  have := isLocalHom_piIntegersQuotient (K := E) (S := S) (fun v hv ↦ (hS v).2 hv)
+    fun v hv ↦ (hS v).1 hv
+  -- both sides vanish off the units, so it suffices to compare them on units
+  suffices heq : semilocalIntegerCharacter S.finite_toSet ν = (quotientCompletedIdealMulChar E
+      h.ne_bot χ).compLocalHom (piIntegersQuotient (K := E) (S := S) fun v hv ↦ (hS v).2 hv) by
+    rw [heq]; rfl
+  obtain ⟨-, Q, hQ, ψ, hν, -, rfl⟩ := CMType.isTameFor_iff.1 h
+  obtain rfl : Q = S := Finset.ext fun v ↦ (hQ v).trans (hS v).symm
+  refine MulChar.ext fun t ↦ ?_
+  rw [hν.semilocalIntegerCharacter_apply_units hconj, MulChar.compLocalHom_apply]
+  have hu := t.isUnit.map (piIntegersQuotient (K := E) (S := Q) fun v hv ↦ (hS v).2 hv)
+  rw [← hu.unit_spec, quotientCompletedIdealMulChar_apply_units, tamePartCharacter_apply]
+  refine .trans (Finset.prod_congr rfl fun v _ ↦ ?_) (map_prod Circle.coeHom _ _).symm
+  refine congrArg _ (congrArg _ (Units.ext ?_))
+  -- both sides are the residue at `v` of the component of `t` at `v`
+  have hv := (hS v).1 v.property
+  exact ((v.val.quotientResidue_quotientEquivQuotientCompletedIdeal_symm h.ne_bot hv _).trans
+    (quotientCompletedIdealResidue_piIntegersQuotient (fun v hv ↦ (hS v).2 hv) hv t.val)).symm
+
+/-- If `ν` is tame for `(𝔪, χ)` and `S`, the set of places dividing `𝔪`, contains no place together
+with its conjugate, then the local character of `ν` at `x ∈ ∏_{v ∈ S} 𝒪_v` is `χ`, extended by
+zero, at the reduction of `x` modulo `𝔪`. -/
+theorem semilocalIntegerCharacter_apply (h : Φ.IsTameFor 𝔪 ν d χ)
+    {S : Finset (HeightOneSpectrum (𝓞 E))} (hS : ∀ v, v ∈ S ↔ 𝔪 ≤ v.asIdeal)
+    (hconj : ∀ v ∈ S, v.conjPlace ∉ S) (x : piIntegers E (S : Set (HeightOneSpectrum (𝓞 E)))) :
+    semilocalIntegerCharacter S.finite_toSet ν x =
+      quotientCompletedIdealMulChar E h.ne_bot χ (piIntegersQuotient (fun v hv ↦ (hS v).2 hv) x) :=
+  congrFun (h.coe_semilocalIntegerCharacter hS hconj) x
+
+end IsTameFor
+
+end CMType
+
+end TauCeti
