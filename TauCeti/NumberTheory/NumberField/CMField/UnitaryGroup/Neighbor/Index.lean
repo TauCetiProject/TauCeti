@@ -88,6 +88,13 @@ theorem relIndexLattice_def (g : finiteAdelicUnitaryGroup E ι) :
         (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι) := by
   rfl
 
+/-- The index of `L ∩ g⁻¹L`, as a subgroup of `L`, is the lattice index of `g`. -/
+theorem index_addSubgroupOf_comap_piIntegralAdeles (g : finiteAdelicUnitaryGroup E ι) :
+    (((FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι).comap
+      (((g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom)).addSubgroupOf
+        (FiniteAdeleRing.piIntegralAdeles (𝓞 E) E ι)).index = relIndexLattice g := by
+  rw [relIndexLattice_def, AddSubgroup.relIndex]
+
 /-- `x` lies in the preimage of the standard lattice `L = Ôⁱ` under the matrix of `g` if and
 only if `g • x ∈ L`. -/
 theorem mem_comap_piIntegralAdeles_iff (g : finiteAdelicUnitaryGroup E ι) (x : ι → 𝔸ᶠ[E]) :

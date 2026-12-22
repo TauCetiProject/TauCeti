@@ -48,6 +48,8 @@ multiple of `ω_V(g) vac`.
   `K₀` fixes the vacuum.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_dataVacuum_eq_finsum`: `ω_V(g) vac` as a sum over
   `Ôⁿ / (Ôⁿ ∩ g⁻¹Ôⁿ)`.
+* `TauCeti.WeilData.dataWeilRep_ofFinite_dataVacuum_eq_finsum_units_smul`: the same sum with the
+  representatives multiplied by a unit of `Ô`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum_eq_finsum`:
   `ω_V(g) (ϱ_f(x) (c • vac))` as `Δ_f(g⁻¹)⁻¹ • ϱ_f(g x) (Σ_q ϱ_f(g (r q)) (c • vac))`.
 * `TauCeti.WeilData.dataWeilRep_ofFinite_mem_finitePart`,
@@ -68,6 +70,10 @@ descends from https://github.com/lsernau/grh-lean). There `ω` integral at `S` c
 through the component of `g` on `S ∪ conj S`; here through the cut of `g_f` along `S ∪ conj S`
 (`TauCeti.finiteAdelicUnitaryGroup.cut`), and the sum over the cosets is computed with
 `MeasureTheory.card_smul_setIntegral_eq_measureReal_smul_sum`.
+
+`dataWeilRep_ofFinite_dataVacuum_eq_finsum_units_smul` is adapted from
+`New.Space.finsum_finHeisenbergOp_unit_smul` in `src/Lib/Weil/DualPair/GaloisLaw.lean` of the
+community Riemann Hypothesis repository at the same commit.
 
 `dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum_eq_finsum` is adapted from
 `New.Parameters.omega_finHeisenbergOp_intVacuum` in
@@ -265,7 +271,7 @@ theorem dataWeilRep_ofFinite_dataVacuum_eq_finsum (g : finiteAdelicUnitaryGroup 
     rw [← hK, AddSubgroup.mem_addSubgroupOf,
       finiteAdelicUnitaryGroup.mem_comap_piIntegralAdeles_iff]
   have hidx : K.index = finiteAdelicUnitaryGroup.relIndexLattice g := by
-    rw [← hK, finiteAdelicUnitaryGroup.relIndexLattice_def, AddSubgroup.relIndex]
+    rw [← hK, finiteAdelicUnitaryGroup.index_addSubgroupOf_comap_piIntegralAdeles]
   let : Fintype (Ôⁿ ⧸ K) := AddSubgroup.fintypeOfIndexNeZero <| by
     rw [hidx]
     exact finiteAdelicUnitaryGroup.relIndexLattice_ne_zero g
@@ -309,6 +315,52 @@ theorem dataWeilRep_ofFinite_dataVacuum_eq_finsum (g : finiteAdelicUnitaryGroup 
     norm_finMultiplier_sq_eq_relIndexLattice, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul,
     Complex.ofReal_natCast, div_mul_cancel₀ _
       (Nat.cast_ne_zero.2 (finiteAdelicUnitaryGroup.relIndexLattice_ne_zero g))]
+
+/-- **The moved vacuum as a sum over scaled representatives**: for `g ∈ G_f`, a unit `a` of `Ô`,
+and representatives `r q ∈ Ôⁿ` of the classes `q ∈ Ôⁿ / (Ôⁿ ∩ g⁻¹Ôⁿ)`,
+`ω_V(g) vac = (Δ_f(g) / |Δ_f(g)|²) · Σ_q ϱ_f(g (a (r q))) vac`. -/
+theorem dataWeilRep_ofFinite_dataVacuum_eq_finsum_units_smul (g : finiteAdelicUnitaryGroup E n)
+    (a : (integralAdeles (𝓞 E) E)ˣ)
+    {r : Ôⁿ ⧸ (Ôⁿ.comap
+      ((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).addSubgroupOf Ôⁿ → Ôⁿ}
+    (hr : ∀ q, (r q : Ôⁿ ⧸ (Ôⁿ.comap
+      ((g : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).addSubgroupOf Ôⁿ) = q) :
+    W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g) (W.dataVacuum s) =
+      (W.finMultiplier (g : GL n 𝔸ᶠ[E]) /
+          ((‖W.finMultiplier (g : GL n 𝔸ᶠ[E])‖ ^ 2 : ℝ) : ℂ)) •
+        ∑ᶠ q, W.finHeisenbergOp s (g • a • (r q : n → 𝔸ᶠ[E])) (W.dataVacuum s) := by
+  let K := (Ôⁿ.comap ((g : GL n 𝔸ᶠ[E]) :
+    Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).addSubgroupOf Ôⁿ
+  -- multiplication by `a` is an automorphism of `Ôⁿ` that keeps `Ôⁿ ∩ g⁻¹Ôⁿ`
+  let e : Ôⁿ ≃+ Ôⁿ :=
+    { toFun x := ⟨a • (x : n → 𝔸ᶠ[E]), (a.smul_mem_piIntegralAdeles_iff _).2 x.property⟩
+      invFun x := ⟨a⁻¹ • (x : n → 𝔸ᶠ[E]), (a⁻¹.smul_mem_piIntegralAdeles_iff _).2 x.property⟩
+      left_inv x := Subtype.ext (inv_smul_smul a _)
+      right_inv x := Subtype.ext (smul_inv_smul a _)
+      map_add' x y := Subtype.ext (smul_add a _ _) }
+  have he (x : Ôⁿ) : (e x : n → 𝔸ᶠ[E]) = a • (x : n → 𝔸ᶠ[E]) := rfl
+  have hmem (x : Ôⁿ) : e x ∈ K ↔ x ∈ K := by
+    have hcomm : g • a • (x : n → 𝔸ᶠ[E]) = a • g • (x : n → 𝔸ᶠ[E]) := by
+      simp only [Subgroup.smul_def, Units.smul_def, Matrix.smul_eq_mulVec, Subalgebra.smul_def,
+        mulVec_smul]
+    simp only [K, AddSubgroup.mem_addSubgroupOf, he,
+      finiteAdelicUnitaryGroup.mem_comap_piIntegralAdeles_iff, hcomm,
+      a.smul_mem_piIntegralAdeles_iff]
+  have hK : K.map (e : Ôⁿ →+ Ôⁿ) = K := by
+    ext x
+    refine ⟨?_, fun hx ↦ ⟨e.symm x, (hmem _).1 (by rwa [e.apply_symm_apply]),
+      e.apply_symm_apply x⟩⟩
+    rintro ⟨y, hy, rfl⟩
+    exact (hmem y).2 hy
+  -- so it permutes the classes, and `a (r q)` represents the image of the class `q`
+  let π : Ôⁿ ⧸ K ≃+ Ôⁿ ⧸ K := QuotientAddGroup.congr K K e hK
+  have hπ (q : Ôⁿ ⧸ K) : (e (r q) : Ôⁿ ⧸ K) = π q := by
+    conv_rhs => rw [← hr q]
+    exact (QuotientAddGroup.congr_mk K K e hK (r q)).symm
+  rw [W.dataWeilRep_ofFinite_dataVacuum_eq_finsum h₄ h₇ g (r := fun q ↦ e (r (π.symm q)))
+    fun q ↦ by rw [hπ, π.apply_symm_apply], ← finsum_comp_equiv π.toEquiv]
+  refine congrArg _ (finsum_congr fun q ↦ ?_)
+  simp only [AddEquiv.toEquiv_eq_coe, EquivLike.coe_coe, π.symm_apply_apply, he]
 
 /-- **The Weil operator on a Heisenberg translate of a scaled vacuum**: for `g ∈ G_f`,
 `x ∈ 𝔸_fⁿ`, `c ∈ ℂ`, and representatives `r q ∈ Ôⁿ` of the classes `q ∈ Ôⁿ / (Ôⁿ ∩ g⁻¹Ôⁿ)`,
