@@ -109,17 +109,8 @@ theorem difference_self_schurPoly (q : R) (r : ℕ) (μ : n.Partition) :
   swap
   · simp [schurPoly_eq_zero_of_card_lt (σ := Fin N) (R := R) μ (by simpa using hcard)]
   have hμ : (ofPartition μ).colLen 0 ≤ N := (colLen_zero_ofPartition μ).trans_le hcard
-  -- The bialternant formula for the increasing staircase.
-  have hs : alternant (Fin N) R (fun j ↦ (j : ℕ)) * schurPoly (Fin N) R μ =
-      Equiv.Perm.sign (Fin.revPerm : Equiv.Perm (Fin N)) •
-        alternant (Fin N) R fun j ↦ (ofPartition μ).betaNumber N j := by
-    have hrev : (fun i : Fin N ↦ (Fin.rev i : ℕ)) = fun j : Fin N ↦ N - 1 - (j : ℕ) := by
-      ext i
-      rw [Fin.val_rev]
-      omega
-    rw [← diagramSchurPoly_mul_alternant N _ hμ, ← hrev, alternant_rev_fin_val_eq_sign_smul,
-      ← schurPoly_fin_toPartition N (card_ofPartition μ), toPartition_ofPartition,
-      mul_smul_comm, smul_smul, Int.units_mul_self, one_smul, mul_comm]
+  have hs := alternant_fin_val_mul_diagramSchurPoly (R := R) N _ hμ
+  rw [← schurPoly_fin_toPartition N (card_ofPartition μ), toPartition_ofPartition] at hs
   refine mul_left_cancel₀ ((map_ne_zero_iff _ (IsFractionRing.injective
     (MvPolynomial (Fin N) R) (FractionRing (MvPolynomial (Fin N) R)))).2
     (alternant_ne_zero_of_injective (α := fun j : Fin N ↦ (j : ℕ)) Fin.val_injective)) ?_
@@ -303,6 +294,24 @@ section Specialization
 variable {S k : Type*} [CommRing S] [Field k] [Algebra S k]
 variable {A B : Type*} [CommRing A] [IsDomain A] [CommRing B] [IsDomain B]
 
+omit [IsDomain A] in
+/-- For `r = 1`, the difference `e_μ - e_ν` of the diagonal coefficients of `D_N^1` is a unit of
+`A` when `μ` strictly dominates `ν`, for a local homomorphism `ψ` to a field under which the
+specialized eigenvalues `∑_i (ψ q)^{μ_i} (ψ t)^{N - 1 - i}` separate the diagrams of `μ` and `ν`. -/
+private theorem isUnit_esymm_one_sub (ψ : A →+* k) [IsLocalHom ψ] {q t : A} {μ ν : n.Partition}
+    (hμν : μ.StrictlyDominates ν)
+    (h : ∑ i : Fin N, ψ q ^ (ofPartition μ).rowLen i * ψ t ^ (N - 1 - (i : ℕ)) =
+        ∑ i : Fin N, ψ q ^ (ofPartition ν).rowLen i * ψ t ^ (N - 1 - (i : ℕ)) →
+      ofPartition μ = ofPartition ν) :
+    IsUnit (((univ : Finset (Fin N)).val.map fun i : Fin N ↦
+          q ^ (ofPartition μ).rowLen i * t ^ (N - 1 - (i : ℕ))).esymm 1 -
+        ((univ : Finset (Fin N)).val.map fun i : Fin N ↦
+          q ^ (ofPartition ν).rowLen i * t ^ (N - 1 - (i : ℕ))).esymm 1) := by
+  refine isUnit_of_map_unit ψ _ (IsUnit.mk0 _ fun h0 ↦
+    (Nat.Partition.strictlyDominates_iff.1 hμν).2 (ofPartition_injective (h ?_)))
+  simpa only [Multiset.esymm_one, sum_map_val, map_sub, map_sum, map_mul, map_pow, sub_eq_zero]
+    using h0
+
 /-- **The Macdonald polynomials at `t = q` are the Schur polynomials.** Let `P` be the Macdonald
 polynomial of `μ` in `N` variables with parameters `φ q, φ t`, that is, an eigenvector of `D_N^1` of
 the form `m_μ + ∑_{ν ◁ μ} c_ν m_ν`. If `ψ` is a local homomorphism to a field with `ψ t = ψ q`
@@ -321,12 +330,9 @@ theorem exists_map_eq_and_map_eq_schurPoly (φ : A →+* B) (ψ : A →+* k) [Is
     ⟨fun ν ↦ (kostkaNumber μ ν : k), by simp, fun ν h ↦ dominates_of_kostkaNumber_ne_zero
       fun h0 ↦ h (by simp [h0]), schurPoly_eq_sum_kostkaNumber_smul_msymm k μ⟩
     ⟨_, by rw [hqt]; exact difference_self_schurPoly (ψ q) 1 μ⟩
-  refine isUnit_of_map_unit ψ _ (IsUnit.mk0 _ fun h ↦
-    (Nat.Partition.strictlyDominates_iff.1 hμν).2 (ofPartition_injective
-      (eq_of_sum_pow_betaNumber_eq hq ((colLen_zero_ofPartition μ).trans_le hμ)
-        ((colLen_zero_ofPartition ν).trans_le hν) ?_)))
-  simpa only [Multiset.esymm_one, sum_map_val, betaNumber_def, map_sub, map_sum, map_mul, map_pow,
-    hqt, ← pow_add, sub_eq_zero] using h
+  exact isUnit_esymm_one_sub ψ hμν fun h ↦ eq_of_sum_pow_betaNumber_eq hq
+    ((colLen_zero_ofPartition μ).trans_le hμ) ((colLen_zero_ofPartition ν).trans_le hν)
+    (by simpa only [betaNumber_def, hqt, ← pow_add] using h)
 
 /-- **The Macdonald polynomials at `t = 1` are the monomial symmetric polynomials.** Let `P` be the
 Macdonald polynomial of `μ` in `N` variables with parameters `φ q, φ t`, that is, an eigenvector of
@@ -346,12 +352,9 @@ theorem exists_map_eq_and_map_eq_msymm [CharZero S] (φ : A →+* B) (ψ : A →
   refine exists_map_eq_and_map_eq_of_difference_eq φ ψ hμ (fun ν hμν hν ↦ ?_) hP hPe
     ⟨Pi.single μ 1, by simp, fun ν h ↦ ?_, by simp [Pi.single_apply]⟩
     ⟨_, by rw [ht]; exact difference_one_msymm (ψ q) 1 μ⟩
-  · refine isUnit_of_map_unit ψ _ (IsUnit.mk0 _ fun h ↦
-      (Nat.Partition.strictlyDominates_iff.1 hμν).2 (ofPartition_injective
-        (eq_of_sum_pow_rowLen_eq hq ((colLen_zero_ofPartition μ).trans_le hμ)
-          ((colLen_zero_ofPartition ν).trans_le hν) ?_)))
-    simpa only [Multiset.esymm_one, sum_map_val, map_sub, map_sum, map_mul, map_pow, ht, one_pow,
-      mul_one, sub_eq_zero] using h
+  · exact isUnit_esymm_one_sub ψ hμν fun h ↦ eq_of_sum_pow_rowLen_eq hq
+      ((colLen_zero_ofPartition μ).trans_le hμ) ((colLen_zero_ofPartition ν).trans_le hν)
+      (by simpa only [ht, one_pow, mul_one] using h)
   · obtain rfl : ν = μ := by_contra fun hne ↦ h (Pi.single_eq_of_ne hne _)
     exact ν.dominates_refl
 
