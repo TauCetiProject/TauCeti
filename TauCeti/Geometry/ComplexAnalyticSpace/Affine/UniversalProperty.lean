@@ -115,9 +115,8 @@ private theorem sectionsHom_C {J : Ideal ((𝒪).obj (op ⊤))}
   have h₂ : toSpecΓ _ ≫ LocallyRingedSpace.Γ.map (f.left ≫ Spec.locallyRingedSpaceMap a).op =
       a ≫ toSpecΓ _ ≫ LocallyRingedSpace.Γ.map f.left.op := by
     rw [Spec_Γ_naturality_assoc]
-    -- The `op` of a composite is by definition the composite of the `op`s.
     exact congrArg (toSpecΓ _ ≫ ·)
-      (LocallyRingedSpace.Γ.map_comp (Spec.locallyRingedSpaceMap a).op f.left.op)
+      ((congrArg LocallyRingedSpace.Γ.map op_comp).trans (Functor.map_comp _ _ _))
   -- As `f` lies over `Spec ℂ`, it pulls constants back to constant sections as well.
   have h₃ : a ≫ toSpecΓ _ ≫ LocallyRingedSpace.Γ.map f.left.op =
       CommRingCat.ofHom (constRingHom J).ulift ≫ ((closedAnalyticSubspace J).uliftΓIso.{u}).inv :=
@@ -140,8 +139,8 @@ private theorem toSpecΓ_comp_Γ_map_uliftMap_comp_apply {J : Ideal ((𝒪).obj 
       (toSpecΓ _ ≫ LocallyRingedSpace.Γ.map f.op) ≫
         LocallyRingedSpace.Γ.map (LocallyRingedSpace.uliftMap.{u} m).op := by
     rw [Category.assoc]
-    -- The `op` of a composite is by definition the composite of the `op`s.
-    exact congrArg (toSpecΓ _ ≫ ·) (LocallyRingedSpace.Γ.map_comp _ _)
+    exact congrArg (toSpecΓ _ ≫ ·)
+      ((congrArg LocallyRingedSpace.Γ.map op_comp).trans (Functor.map_comp _ _ _))
   refine (ConcreteCategory.congr_hom h _).trans ?_
   exact (congrArg (LocallyRingedSpace.Γ.map (LocallyRingedSpace.uliftMap.{u} m).op)
     (toSpecΓ_comp_Γ_map_apply_mk f p)).trans

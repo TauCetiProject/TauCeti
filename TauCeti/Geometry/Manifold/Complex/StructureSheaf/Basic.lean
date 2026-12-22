@@ -368,6 +368,13 @@ theorem precomp_apply (f : X → Y) (hf : ContMDiff I J ω f) (U : (Opens Y)ᵒ�
       ((Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj (unop U))))
       (no_index (precomp I X f hf U g)) x = toFun J Y U g ⟨f x.val, x.property⟩ := (rfl)
 
+/-- Precomposition by a complex analytic map preserves constant functions. -/
+@[simp]
+theorem precomp_algebraMap (f : X → Y) (hf : ContMDiff I J ω f) (U : (Opens Y)ᵒᵖ) (c : ℂ) :
+    precomp I X f hf U (algebraMap ℂ _ c) = algebraMap ℂ _ c :=
+  ext fun x ↦ (precomp_apply I X f hf U _ x).trans
+    ((algebraMap_apply U c _).trans (algebraMap_apply _ c x).symm)
+
 /-- Precomposition by a complex analytic map, on the rings of global holomorphic functions. Unlike
 `precomp I X f hf (op ⊤)`, whose codomain is the ring of sections over the preimage of `⊤`, its
 codomain is the ring of global sections, so that it maps ideals of global sections to ideals of
@@ -382,6 +389,13 @@ def precompTop (f : X → Y) (hf : ContMDiff I J ω f) :
 theorem precompTop_apply (f : X → Y) (hf : ContMDiff I J ω f)
     (g : (holomorphicStructureSheaf J Y).presheaf.obj (op ⊤)) (x : ↥(⊤ : Opens X)) :
     toFun I X (op ⊤) (precompTop I X f hf g) x = toFun J Y (op ⊤) g ⟨f x.val, trivial⟩ := (rfl)
+
+/-- Precomposition of global holomorphic functions preserves constants. -/
+@[simp]
+theorem precompTop_algebraMap (f : X → Y) (hf : ContMDiff I J ω f) (c : ℂ) :
+    precompTop I X f hf (algebraMap ℂ _ c) = algebraMap ℂ _ c :=
+  ext fun x ↦ (precompTop_apply I X f hf _ x).trans
+    ((algebraMap_apply (op ⊤) c _).trans (algebraMap_apply _ c x).symm)
 
 /-- A complex analytic map induces a morphism `𝒪_Y ⟶ f_*𝒪_X` by precomposition. -/
 def homOfContMDiff (f : X → Y) (hf : ContMDiff I J ω f) :

@@ -145,15 +145,15 @@ theorem contMDiff_toAffineSpace : ContMDiff 𝓜 𝓘(ℂ, Fin n → ℂ) ω (to
 
 /-- Pulling the holomorphic function of a polynomial `p` back along the map with coordinates `g i`
 gives `p(g 0, …, g (n - 1))`. -/
+@[simp]
 theorem precompTop_toAffineSpace_polynomialToHolomorphic (p : MvPolynomial (Fin n) ℂ) :
     precompTop 𝓜 X (toAffineSpace g) (contMDiff_toAffineSpace g) (polynomialToHolomorphic n p) =
       MvPolynomial.aeval (R := ℂ) g p := by
-  -- Pulling back preserves constants, so it is a `ℂ`-algebra map and commutes with `aeval`; it
-  -- sends the coordinate functions to the `g i`.
+  -- Pulling back is a `ℂ`-algebra map, so it commutes with `aeval`; it sends the coordinate
+  -- functions to the `g i`.
   let φ : _ →ₐ[ℂ] (holomorphicStructureSheaf 𝓜 X).presheaf.obj (op ⊤) :=
     { precompTop 𝓜 X (toAffineSpace g) (contMDiff_toAffineSpace g) with
-      commutes' c := ext fun x ↦ (precompTop_apply 𝓜 X _ _ _ x).trans
-        ((algebraMap_apply _ c _).trans (algebraMap_apply _ c x).symm) }
+      commutes' := precompTop_algebraMap 𝓜 X _ _ }
   refine (MvPolynomial.comp_aeval_apply _ φ p).trans
     (congrArg (MvPolynomial.aeval · p) (funext fun i ↦ ext fun x ↦ ?_))
   exact (precompTop_apply 𝓜 X _ _ _ x).trans (holomorphicCoordinate_apply i _)
