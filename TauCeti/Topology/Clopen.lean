@@ -10,7 +10,17 @@ public import Mathlib.Topology.Basic
 /-!
 # Clopen sets from finite closed covers
 
-The complement of each member of a finite disjoint closed cover is a finite union of closed sets.
+Every member of a finite pairwise disjoint closed cover is clopen
+(`TauCeti.isClopen_of_finite_pairwiseDisjoint_closed_cover`).
+
+## Applications
+
+* If a set meets only finitely many orbits and each is relatively closed, every orbit is clopen
+  in that set (`Set.Finite.isClopen_preimage_val_orbit`).
+* If the members of a finite pairwise disjoint closed cover are connected, their number equals
+  the number of connected components (`TauCeti.natCard_connectedComponents_eq_of_iUnion_eq_univ`).
+* Pairwise disjoint irreducible components of a Noetherian space are clopen
+  (`TauCeti.isClopen_of_mem_irreducibleComponents_of_pairwiseDisjoint`).
 -/
 
 public section

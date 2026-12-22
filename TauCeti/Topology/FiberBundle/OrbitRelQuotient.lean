@@ -48,6 +48,9 @@ fibre, but the induced map `M/G → N/G` has one point in its fibre.
 * `Bundle.Trivialization.orbitRelQuotient_apply_mk`,
   `Bundle.Trivialization.orbitRelQuotient_symm_apply_mk`: the trivialization and its inverse on
   representatives over `U`.
+* `Bundle.Trivialization.coe_orbitRelQuotient_eq_comp` and
+  `Bundle.Trivialization.coe_orbitRelQuotient_symm_eq_comp` express both maps through quotient
+  charts, even when the spaces are empty.
 * `Bundle.Trivialization.coe_orbitRelQuotient`, `Bundle.Trivialization.coe_orbitRelQuotient_symm`:
   the trivialization and its inverse as composites of `e`, its inverse, the orbit projections and
   their inverses on `φ⁻¹(U)` and `U`.
@@ -141,15 +144,29 @@ theorem orbitRelQuotient_source :
     (e.orbitRelQuotient hinj hfree).source = Quotient.mk (MulAction.orbitRel G M) '' e.source :=
   (e.orbitRelQuotient hinj hfree).source_eq.trans e.image_quotientMk_source.symm
 
+/-- In quotient charts the descended map first lifts to the source of `e`, then applies `e`
+and projects the base coordinate to its orbit. -/
+theorem coe_orbitRelQuotient_eq_comp :
+    ⇑(e.orbitRelQuotient hinj hfree) =
+      Prod.map (e.open_baseSet.quotientMkOn hinj) id ∘ e ∘
+        (e.open_source.quotientMkOn (e.injOn_quotientMk_source hinj hfree)).symm :=
+  (rfl)
+
+/-- The inverse lifts the base coordinate through its quotient chart, applies the inverse of
+`e`, and projects the resulting point to its orbit. -/
+theorem coe_orbitRelQuotient_symm_eq_comp :
+    ⇑(e.orbitRelQuotient hinj hfree).toOpenPartialHomeomorph.symm =
+      (e.open_source.quotientMkOn (e.injOn_quotientMk_source hinj hfree)) ∘
+        e.toOpenPartialHomeomorph.symm ∘ Prod.map (e.open_baseSet.quotientMkOn hinj).symm id :=
+  (rfl)
+
 /-- The descended trivialization is `e`, read through the inverse of the orbit projection of `M`
 on the source of `e` and the orbit projection of `N`. -/
 theorem coe_orbitRelQuotient [Nonempty M] :
     ⇑(e.orbitRelQuotient hinj hfree) =
       Prod.map (Quotient.mk (MulAction.orbitRel G N)) id ∘ e ∘
         invFunOn (Quotient.mk (MulAction.orbitRel G M)) e.source := by
-  change Prod.map (e.open_baseSet.quotientMkOn hinj) id ∘ e ∘
-    (e.open_source.quotientMkOn (e.injOn_quotientMk_source hinj hfree)).symm = _
-  rw [IsOpen.coe_quotientMkOn, IsOpen.coe_quotientMkOn_symm]
+  rw [coe_orbitRelQuotient_eq_comp, IsOpen.coe_quotientMkOn, IsOpen.coe_quotientMkOn_symm]
 
 /-- The inverse of the descended trivialization is the inverse of `e`, read through the inverse
 of the orbit projection of `N` on the base set of `e` and the orbit projection of `M`. -/
@@ -157,19 +174,15 @@ theorem coe_orbitRelQuotient_symm [Nonempty N] :
     ⇑(e.orbitRelQuotient hinj hfree).toOpenPartialHomeomorph.symm =
       Quotient.mk (MulAction.orbitRel G M) ∘ e.toOpenPartialHomeomorph.symm ∘
         Prod.map (invFunOn (Quotient.mk (MulAction.orbitRel G N)) e.baseSet) id := by
-  change (e.open_source.quotientMkOn (e.injOn_quotientMk_source hinj hfree)) ∘
-    e.toOpenPartialHomeomorph.symm ∘ Prod.map (e.open_baseSet.quotientMkOn hinj).symm id = _
-  rw [IsOpen.coe_quotientMkOn, IsOpen.coe_quotientMkOn_symm]
+  rw [coe_orbitRelQuotient_symm_eq_comp, IsOpen.coe_quotientMkOn, IsOpen.coe_quotientMkOn_symm]
 
 /-- The descended trivialization sends the orbit of a point `x` over the base set of `e` to the
 orbit of `φ x` and the fibre coordinate of `x` in `e`. -/
 @[simp]
 theorem orbitRelQuotient_apply_mk {x : M} (hx : x ∈ e.source) :
     e.orbitRelQuotient hinj hfree (Quotient.mk _ x) = (Quotient.mk _ (φ x), (e x).2) := by
-  change Prod.map (e.open_baseSet.quotientMkOn hinj) id
-    (e ((e.open_source.quotientMkOn (e.injOn_quotientMk_source hinj hfree)).symm
-      (Quotient.mk _ x))) = _
-  rw [IsOpen.quotientMkOn_symm_apply _ _ hx, IsOpen.coe_quotientMkOn]
+  rw [coe_orbitRelQuotient_eq_comp, comp_apply, comp_apply,
+    IsOpen.quotientMkOn_symm_apply _ _ hx, IsOpen.coe_quotientMkOn]
   exact Prod.ext (congrArg (Quotient.mk _) (e.proj_toFun x hx)) rfl
 
 /-- The inverse of the descended trivialization sends the orbit of a point `y` of the base set of
@@ -178,9 +191,7 @@ theorem orbitRelQuotient_apply_mk {x : M} (hx : x ∈ e.source) :
 theorem orbitRelQuotient_symm_apply_mk {y : N} (hy : y ∈ e.baseSet) (f : F) :
     (e.orbitRelQuotient hinj hfree).toOpenPartialHomeomorph.symm (Quotient.mk _ y, f) =
       Quotient.mk _ (e.toOpenPartialHomeomorph.symm (y, f)) := by
-  change (e.open_source.quotientMkOn (e.injOn_quotientMk_source hinj hfree))
-    (e.toOpenPartialHomeomorph.symm ((e.open_baseSet.quotientMkOn hinj).symm
-      (Quotient.mk _ y), f)) = _
-  rw [IsOpen.quotientMkOn_symm_apply _ _ hy, IsOpen.coe_quotientMkOn]
+  rw [coe_orbitRelQuotient_symm_eq_comp, comp_apply, comp_apply, Prod.map_apply, id_eq,
+    IsOpen.quotientMkOn_symm_apply _ _ hy, IsOpen.coe_quotientMkOn]
 
 end Bundle.Trivialization

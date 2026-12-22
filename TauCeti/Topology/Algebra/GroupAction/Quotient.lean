@@ -213,7 +213,10 @@ theorem quotientMkOn_symm_apply {x : X} (hx : x ∈ s) :
 /-- The inverse of `IsOpen.addQuotientMkOn` picks the representative in the open set. -/]
 theorem coe_quotientMkOn_symm [Nonempty X] :
     ⇑(hs.quotientMkOn hinj).symm = Function.invFunOn (Quotient.mk (MulAction.orbitRel G X)) s := by
-  simp [IsOpen.quotientMkOn, ‹Nonempty X›]
+  unfold IsOpen.quotientMkOn
+  rw [dite_eq_left ‹Nonempty X›]
+  -- In the nonempty branch, the inverse of `hinj.toPartialEquiv` is `invFunOn` by definition.
+  rfl
 
 end QuotientMkOn
 
