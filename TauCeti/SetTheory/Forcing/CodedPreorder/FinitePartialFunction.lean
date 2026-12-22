@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.SetTheory.Finite
-public import TauCeti.SetTheory.Forcing.CodedPreorder
+public import TauCeti.SetTheory.Forcing.CodedPreorder.ChainCondition
 public import TauCeti.SetTheory.Forcing.FinitePartialFunction
+public import TauCeti.SetTheory.Forcing.FinitePartialFunction.ChainCondition
+import TauCeti.ModelTheory.SetTheory.Cofinality
 
 /-!
 # Finite partial functions as a preorder coded in a ground model
@@ -40,7 +42,21 @@ notion of the ground must be.
 The order isomorphism transports the external theory of finite partial functions, such as their
 compatibility and genericity, to the coded preorder. It does not transport the chain conditions
 computed in `M` (`TauCeti.Forcing.CodedPreorder.IsChainCondition`): the antichains and injections
-seen by `M` are only those that belong to `M`.
+seen by `M` are only those that belong to `M`, and if `M` is externally countable, then the
+external chain condition says nothing about them. The chain condition in `M` is proved separately:
+
+* **The chain condition in the ground.** For `J` finite and `κ ∈ M` a nonzero ordinal of
+  uncountable cofinality in `M`, every function in `M` from `ω` to `κ` being bounded below `κ`,
+  the coded finite partial functions have the `κ`-chain condition in `M`
+  (`TauCeti.Forcing.CodedPreorder.isChainCondition_finitePartialFunction`). Given an antichain of
+  `M` indexed injectively by `κ` in `M`, the pigeonhole principle computed in `M`
+  (`ZFSet.IsTransitive.exists_forall_mem_exists_mem_of_forall_mem_exists_mem`) gives a natural
+  number `n` such that the conditions with at most `n` elements have unboundedly many indices,
+  and two of these are compatible
+  (`TauCeti.Forcing.FinitePartialFunction.exists_ne_agree_of_frequently`). Applied to the `ℵ₁` of
+  a model `M` of ZFC, a regular cardinal of `M`, it gives the countable chain condition of Cohen
+  forcing `Fn(I, 2)` computed in `M`, the form of the chain condition by which a forcing preserves
+  the cardinals of `M`.
 
 ## Main declarations
 
@@ -53,12 +69,19 @@ seen by `M` are only those that belong to `M`.
 * `TauCeti.Forcing.CodedPreorder.finitePartialFunctionOrderIso`: its conditions are the finite
   partial functions, characterized by
   `TauCeti.Forcing.CodedPreorder.lookup_finitePartialFunctionOrderIso_eq_some_iff`.
+* `TauCeti.Forcing.CodedPreorder.mk_keys_finitePartialFunctionOrderIso`: a condition decides as
+  many coordinates as it has elements.
+* `TauCeti.Forcing.CodedPreorder.exists_ne_exists_le_le_of_frequently`: conditions of bounded size
+  along a filter containing the cofinite sets include two compatible ones.
+* `TauCeti.Forcing.CodedPreorder.isChainCondition_finitePartialFunction`: the `κ`-chain condition
+  in the ground, for `κ` of uncountable cofinality in the ground.
 
 ## References
 
 * Kenneth Kunen, *Set Theory: An Introduction to Independence Proofs*, North-Holland (1980),
   Chapter VII, §5 (the forcing `Fn(I, J)` of finite partial functions over a countable transitive
-  model, and its absoluteness for transitive models of ZF).
+  model, and its absoluteness for transitive models of ZF; Lemma 5.4, the countable chain
+  condition of `Fn(I, J)` for countable `J`, applied in the ground).
 -/
 
 public section
@@ -67,7 +90,9 @@ universe u
 
 namespace TauCeti.Forcing
 
-open ZFSet FirstOrder Language
+open ZFSet FirstOrder Language Cardinal
+
+open scoped Ordinal
 
 variable {I J f p q : ZFSet.{u}}
 
@@ -330,6 +355,110 @@ theorem val_finitePartialFunctionOrderIso_symm_top :
   (eq_empty _).2 fun z hz ↦ by
     obtain ⟨x, hx, -⟩ := mem_ofFun.1 hz
     exact Multiset.notMem_zero x hx
+
+omit [DecidableEq I] in
+/-- The finite partial function corresponding to a coded condition `p` decides as many
+coordinates as `p` has elements. -/
+theorem mk_keys_finitePartialFunctionOrderIso (p : (finitePartialFunction hM hI hJ).Cond) :
+    #(finitePartialFunctionOrderIso hM hI hJ p).keys = lift.{u + 1} (card p.val) := by
+  classical
+  rw [← cardinalMk_coe_sort]
+  -- A decided coordinate `a`, with value `b`, corresponds to the pair `⟨a, b⟩ ∈ p`.
+  have hval (i : (finitePartialFunctionOrderIso hM hI hJ p).keys) :
+      ∃ b : J, pair i.val.val b.val ∈ p.val :=
+    (FinitePartialFunction.mem_keys_iff_exists.1 i.property).imp fun _ hb ↦
+      lookup_finitePartialFunctionOrderIso_eq_some_iff.1 hb
+  choose b hb using hval
+  refine mk_congr (Equiv.ofBijective (fun i ↦ ⟨_, hb i⟩) ⟨fun i i' h ↦ ?_, fun z ↦ ?_⟩)
+  · exact Subtype.ext (Subtype.ext (pair_inj.1 (congrArg Subtype.val h)).1)
+  · obtain ⟨a, ha, c, hc, hz⟩ :=
+      mem_prod.1 ((mem_finitePartialFunctions.1 p.mem_carrier).1 z.property)
+    have hac : pair a c ∈ p.val := hz ▸ z.property
+    have hi : (⟨a, ha⟩ : I) ∈ (finitePartialFunctionOrderIso hM hI hJ p).keys :=
+      FinitePartialFunction.mem_keys_iff_exists.2
+        ⟨⟨c, hc⟩, lookup_finitePartialFunctionOrderIso_eq_some_iff.2 hac⟩
+    refine ⟨⟨_, hi⟩, Subtype.ext ?_⟩
+    dsimp only
+    rw [hz, (mem_finitePartialFunctions.1 p.mem_carrier).2.2 _ _ _ (hb ⟨_, hi⟩) hac]
+
+/-! ### The chain condition in the ground -/
+
+omit [DecidableEq I] in
+/-- **Two compatible coded conditions along a filter.** Let `J` be finite, `F` a filter
+containing the cofinite sets, and `c` a family of conditions of the coded finite partial functions
+from `I` to `J`. If `c a` frequently has at most `n` elements along `F`, then two of the conditions
+with distinct indices are compatible. -/
+theorem exists_ne_exists_le_le_of_frequently (hJfin : (J : Set ZFSet.{u}).Finite) {α : Type*}
+    {F : Filter α} (hF : F ≤ Filter.cofinite) (c : α → (finitePartialFunction hM hI hJ).Cond)
+    {n : ℕ} (hc : ∃ᶠ a in F, card (c a).val ≤ n) :
+    ∃ a b, a ≠ b ∧ ∃ r, r ≤ c a ∧ r ≤ c b := by
+  have : Finite J := hJfin.to_subtype
+  obtain ⟨a, b, -, -, hne, hag⟩ := FinitePartialFunction.exists_ne_agree_of_frequently hF
+    (fun a ↦ finitePartialFunctionOrderIso hM hI hJ (c a)) hc fun a ha ↦ by
+      have hkeys : (((finitePartialFunctionOrderIso hM hI hJ (c a)).keys.card : ℕ) :
+          Cardinal.{u + 1}) ≤ n := by
+        rw [← mk_coe_finset, mk_keys_finitePartialFunctionOrderIso]
+        simpa using lift_le.{u + 1}.2 ha
+      exact_mod_cast hkeys
+  obtain ⟨r, hra, hrb⟩ := FinitePartialFunction.exists_le_le_iff_agree.2 hag
+  exact ⟨a, b, hne, _, (OrderIso.symm_apply_le _).2 hra, (OrderIso.symm_apply_le _).2 hrb⟩
+
+omit [DecidableEq I] in
+/-- **The chain condition of finite partial functions in the ground.** Let `M` be a transitive
+model of ZF, `I` and `J` elements of `M` with `J` finite, and `κ ∈ M` a nonzero ordinal such that
+every function in `M` from `ω` to `κ` has its values bounded below `κ`: an ordinal of uncountable
+cofinality in `M`, such as a regular uncountable cardinal of `M`. Then the finite partial functions
+from `I` to `J` have the `κ`-chain condition in `M`: no antichain coded in `M` admits an injection
+of `κ` whose graph belongs to `M`. -/
+theorem isChainCondition_finitePartialFunction (hJfin : (J : Set ZFSet.{u}).Finite)
+    {κ : ZFSet.{u}} (hκ : κ.IsOrdinal) (hκM : κ ∈ M) (hκ0 : κ ≠ ∅)
+    (hcf : ∀ g ∈ M, IsFunc (ω : Ordinal.{u}).toZFSet κ g →
+      ∃ γ ∈ κ, ∀ ξ η, pair ξ η ∈ g → η ∈ γ) :
+    (finitePartialFunction hM hI hJ).IsChainCondition κ := by
+  rw [isChainCondition_iff]
+  intro A hAM hA hanti f hfM hf
+  obtain ⟨o, rfl⟩ : ∃ o : Ordinal.{u}, o.toZFSet = κ := ⟨_, hκ.toZFSet_rank_eq⟩
+  -- The condition `y a` indexed by `a < o`.
+  have hex (a : Set.Iio o) : ∃ y, pair a.val.toZFSet y ∈ f :=
+    (hf.isFunc.2 _ (Ordinal.toZFSet_mem_toZFSet_iff.2 a.property)).exists
+  choose y hy using hex
+  have hyA (a : Set.Iio o) : y a ∈ A := (pair_mem_prod.1 (hf.isFunc.1 (hy a))).2
+  -- By the pigeonhole principle in `M`, for some `m ∈ ω` the indices of conditions with at most
+  -- `m` elements, as counted by `M`, are unbounded.
+  obtain ⟨m, hm, hmκ⟩ := hM.exists_forall_mem_exists_mem_of_forall_mem_exists_mem hκ hκM hcf
+    (p := fun m ξ ↦ ∃ x ∈ A, pair ξ x ∈ f ∧ ∃ h : M, IsInjFunc x m h)
+    (hM.definable_exists_mem hAM <|
+      (hM.definable_pair_mem_const hfM (Sum.inl 1) (Sum.inr ())).inter <|
+      Set.Definable.ofPred_exists (L := Language.set) (p := fun v (h : M) ↦
+        IsInjFunc (v (Sum.inr ()) : ZFSet.{u}) (v (Sum.inl 0)) h)
+        (hM.definable_isInjFunc _ (Sum.inl (Sum.inr ())) (Sum.inl (Sum.inl (0 : Fin 2)))
+          (Sum.inr ())))
+    fun ξ hξ ↦ by
+      obtain ⟨a, ha, rfl⟩ := Ordinal.mem_toZFSet_iff.1 hξ
+      obtain ⟨m, hm, h, hhM, hh⟩ := (hM.finite_coe_iff_exists_mem_isInjFunc
+        (hM.mem_trans (hyA ⟨a, ha⟩) hAM)).1
+        (mem_finitePartialFunctions.1 (hA (hyA ⟨a, ha⟩))).2.1
+      exact ⟨m, hm, _, hyA ⟨a, ha⟩, hy ⟨a, ha⟩, ⟨h, hhM⟩, hh⟩
+  obtain ⟨n', hn', rfl⟩ := Ordinal.mem_toZFSet_iff.1 hm
+  obtain ⟨n, rfl⟩ := Ordinal.lt_omega0.1 hn'
+  -- Unboundedness is frequency along the final segments of `o`.
+  have hmκ' (b : Set.Iio o) : ∃ a : Set.Iio o, b < a ∧ card (y a) ≤ n := by
+    obtain ⟨ξ, hξ, hbξ, x, -, hx, h, hinj⟩ :=
+      hmκ _ (Ordinal.toZFSet_mem_toZFSet_iff.2 b.property)
+    obtain ⟨a, ha, rfl⟩ := Ordinal.mem_toZFSet_iff.1 hξ
+    refine ⟨⟨a, ha⟩, Ordinal.toZFSet_mem_toZFSet_iff.1 hbξ, ?_⟩
+    rw [← (hf.isFunc.2 _ hξ).unique hx (hy ⟨a, ha⟩)]
+    simpa using hinj.card_le
+  have : NoMaxOrder (Set.Iio o) := ⟨fun b ↦ (hmκ' b).imp fun _ ↦ And.left⟩
+  have : Nonempty (Set.Iio o) :=
+    ⟨⟨0, pos_iff_ne_zero.2 fun h : o = 0 ↦ hκ0 (by rw [h, Ordinal.toZFSet_zero])⟩⟩
+  -- Two of these conditions are compatible, while they are distinct elements of the antichain.
+  obtain ⟨a, b, hne, hab⟩ := exists_ne_exists_le_le_of_frequently hJfin Filter.atTop_le_cofinite
+    (fun a ↦ (⟨y a, hA (hyA a)⟩ : (finitePartialFunction hM hI hJ).Cond)) (n := n)
+    (Filter.frequently_atTop'.2 fun b ↦ (hmκ' b).imp fun _ ⟨h, h'⟩ ↦ ⟨h, h'⟩)
+  refine hanti (mem_decode.2 (hyA a)) (mem_decode.2 (hyA b)) (fun he ↦ hne ?_) hab
+  have hyab : y a = y b := congrArg Cond.val he
+  exact Subtype.ext (Ordinal.toZFSet_injective (hf.eq_of_pair_mem (hy a) (hyab ▸ hy b)))
 
 end CodedPreorder
 

@@ -16,7 +16,8 @@ the pre-sets `PSet.ofNat n`, and independently reads every ordinal `o` as the vo
 von Neumann ordinal of `ω`, its members are the von Neumann ordinals of the natural numbers, and
 its rank is `ω`. This is what lets statements about `ZFSet.omega`, such as the axiom of Infinity,
 be compared with statements about the ordinal `ω`, such as its position in the cumulative
-hierarchy `V_ α`.
+hierarchy `V_ α`. It also records that a union of von Neumann ordinals is one, the supremum of a set
+of ordinals.
 
 ## Main declarations
 
@@ -26,6 +27,7 @@ hierarchy `V_ α`.
 * `ZFSet.mem_omega_iff`: the members of `ZFSet.omega` are the von Neumann ordinals of the
   natural numbers.
 * `ZFSet.rank_omega`: the rank of `ZFSet.omega` is `ω`.
+* `ZFSet.isOrdinal_sUnion`: a union of von Neumann ordinals is a von Neumann ordinal.
 -/
 
 public section
@@ -77,5 +79,12 @@ theorem mem_omega_iff {x : ZFSet.{u}} : x ∈ omega ↔ ∃ n : ℕ, (n : Ordina
 @[simp]
 theorem rank_omega : rank omega.{u} = ω := by
   rw [← toZFSet_omega0, rank_toZFSet]
+
+/-- A union of von Neumann ordinals is a von Neumann ordinal. -/
+theorem isOrdinal_sUnion {x : ZFSet.{u}} (h : ∀ y ∈ x, y.IsOrdinal) : (⋃₀ x).IsOrdinal :=
+  isOrdinal_iff_forall_mem_isOrdinal.2 ⟨IsTransitive.sUnion' fun y hy ↦ (h y hy).isTransitive,
+    fun z hz ↦ by
+      obtain ⟨y, hy, hzy⟩ := mem_sUnion.1 hz
+      exact (h y hy).mem hzy⟩
 
 end ZFSet
