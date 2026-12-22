@@ -75,11 +75,11 @@ remaining off-diagonal block is killed by `D` (respectively `A`) in the form-pre
 * `Matrix.unitaryGroupOf.toCols₁_eq_toCols₁_mul_iff_exists_mul_fromBlocksHom`: for left-regular `A`
   and `c ∈ U(A)`, the first block of columns of `g` is that of `h` times `c` if and only if
   `g = h * diag(c, d)` for some `d ∈ U(D)`.
-* `Matrix.unitaryGroupOf.exists_coe_eq_of_toCols₁_eq_toCols₁_mul`: over a commutative ring, if the
-  first block of columns of `g` is that of `h` times a square matrix `c`, then `c ∈ U(A)`.
+* `Matrix.unitaryGroupOf.exists_coe_eq_of_toCols₁_eq_toCols₁_mul`: over a stably finite ring, if
+  the first block of columns of `g` is that of `h` times a square matrix `c`, then `c ∈ U(A)`.
 * `Matrix.unitaryGroupOf.exists_toCols₁_eq_toCols₁_mul_iff_inv_mul_mem_range_fromBlocksHom`: over a
-  commutative ring and for left-regular `A`, the first block of columns of `g` is that of `h` times
-  some square matrix if and only if `h⁻¹ * g` lies in the image of `U(A) × U(D)`.
+  stably finite ring and for left-regular `A`, the first block of columns of `g` is that of `h`
+  times some square matrix if and only if `h⁻¹ * g` lies in the image of `U(A) × U(D)`.
 
 ## Attribution
 
@@ -455,27 +455,28 @@ theorem toCols₁_eq_toCols₁_mul_iff_exists_mul_fromBlocksHom (hA : IsLeftRegu
   rw [fromBlocksInr_apply, eq_inv_mul_iff_mul_eq, mul_assoc, ← map_mul] at hd
   simpa using hd
 
-section CommRing
+section StablyFinite
 
-variable {R : Type*} [CommRing R] [StarRing R] {A : Matrix m m R} {D : Matrix n n R}
+variable [IsStablyFiniteRing R]
 
-/-- Over a commutative ring, if the first block of columns of `g` is that of `h` times a square
-matrix `c`, then `c` is an element of `U(A)`. -/
+/-- Over a stably finite ring, for example a commutative one, if the first block of columns of `g`
+is that of `h` times a square matrix `c`, then `c` is an element of `U(A)`. -/
 theorem exists_coe_eq_of_toCols₁_eq_toCols₁_mul {g h : unitaryGroupOf (fromBlocks A 0 0 D)}
     {c : Matrix m m R}
     (hc : ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ =
       ((h : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ * c) :
     ∃ u : unitaryGroupOf A, ((u : GL m R) : Matrix m m R) = c := by
-  -- `h⁻¹ * g` has first columns `(c, 0)`, so it is block triangular and `c` is invertible
-  have hcols : (((h⁻¹ * g : unitaryGroupOf (fromBlocks A 0 0 D)) : GL (m ⊕ n) R) :
-      Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ = fromRows c 0 := by
-    rw [Subgroup.coe_mul, Units.val_mul, toCols₁_mul, hc, ← Matrix.mul_assoc, ← toCols₁_mul,
-      Subgroup.coe_inv, Units.inv_mul, toCols₁_one, fromRows_mul, Matrix.one_mul, Matrix.zero_mul]
-  obtain ⟨h₁₁, h₂₁⟩ := toCols₁_eq_fromRows_iff.1 hcols
-  have hdet := isUnits_det_units ((h⁻¹ * g : unitaryGroupOf (fromBlocks A 0 0 D)) : GL (m ⊕ n) R)
-  rw [← fromBlocks_toBlocks (((h⁻¹ * g : unitaryGroupOf (fromBlocks A 0 0 D)) : GL (m ⊕ n) R) :
-    Matrix (m ⊕ n) (m ⊕ n) R), h₁₁, h₂₁, det_fromBlocks_zero₂₁] at hdet
-  obtain ⟨u, rfl⟩ := (isUnit_iff_isUnit_det c).2 (isUnit_of_mul_isUnit_left hdet)
+  -- the last rows of `h⁻¹` kill the first columns of `g`, so these and those of `h` differ by an
+  -- invertible matrix, which is `c`
+  have hzero : ((h : GL (m ⊕ n) R)⁻¹).val.toRows₂ * (g : GL (m ⊕ n) R).val.toCols₁ = 0 := by
+    rw [hc, ← Matrix.mul_assoc, GeneralLinearGroup.toRows₂_inv_mul_toCols₁, Matrix.zero_mul]
+  obtain ⟨v, -, hv, -⟩ :=
+    (GeneralLinearGroup.exists_toCols₁_eq_mul_and_toRows₂_inv_eq_mul_iff _ _).2 hzero
+  obtain ⟨u, rfl⟩ : ∃ u : GL m R, (u : Matrix m m R) = c := by
+    refine ⟨v⁻¹, Matrix.mul_right_injective_of_inv _ _
+      (GeneralLinearGroup.toRows₁_coe_inv_mul_toCols₁ (h : GL (m ⊕ n) R)) ?_⟩
+    dsimp only
+    rw [← hc, hv, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
   refine ⟨⟨u, mem_unitaryGroupOf_iff.2 ?_⟩, rfl⟩
   -- the first columns of `g` and of `h` both have Gram matrix `A`
   have hg := conjTranspose_toCols₁_mul_fromBlocks_mul_toCols₁ g
@@ -487,10 +488,10 @@ theorem exists_coe_eq_of_toCols₁_eq_toCols₁_mul {g h : unitaryGroupOf (fromB
         rw [conjTranspose_toCols₁_mul_fromBlocks_mul_toCols₁, star_eq_conjTranspose]
     _ = A := by simpa only [Matrix.mul_assoc] using hg
 
-/-- Over a commutative ring, let `A` be left-regular. The first block of columns of `g` is that of
-`h` times some square matrix if and only if `h⁻¹ * g` is block diagonal, that is, lies in the image
-of `U(A) × U(D)`. By `exists_coe_eq_of_toCols₁_eq_toCols₁_mul` the square matrix is then an element
-of `U(A)`. -/
+/-- Over a stably finite ring, for example a commutative one, let `A` be left-regular. The first
+block of columns of `g` is that of `h` times some square matrix if and only if `h⁻¹ * g` is block
+diagonal, that is, lies in the image of `U(A) × U(D)`. By
+`exists_coe_eq_of_toCols₁_eq_toCols₁_mul` the square matrix is then an element of `U(A)`. -/
 theorem exists_toCols₁_eq_toCols₁_mul_iff_inv_mul_mem_range_fromBlocksHom (hA : IsLeftRegular A)
     (g h : unitaryGroupOf (fromBlocks A 0 0 D)) :
     (∃ c : Matrix m m R, ((g : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ =
@@ -505,7 +506,7 @@ theorem exists_toCols₁_eq_toCols₁_mul_iff_inv_mul_mem_range_fromBlocksHom (h
     exact ⟨_, (toCols₁_eq_toCols₁_mul_iff_exists_mul_fromBlocksHom hA g h c).2
       ⟨d, mul_eq_of_eq_inv_mul hcd⟩⟩
 
-end CommRing
+end StablyFinite
 
 end unitaryGroupOf
 
