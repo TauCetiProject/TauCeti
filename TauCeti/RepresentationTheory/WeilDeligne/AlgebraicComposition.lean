@@ -77,7 +77,7 @@ omit [SeparatelyContinuousMul W] in
 @[simp]
 theorem coe_matrixHom (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V)
     (w : W) : (D.matrixHom b w : Matrix (Fin n) (Fin n) E) = LinearMap.toMatrix b b (D.r w) :=
-  (rfl)
+  LinearMap.coe_unitsMap_toMatrixAlgEquiv b _
 
 omit [SeparatelyContinuousMul W] in
 /-- The kernel of the Weil action acts trivially on coordinates. -/
@@ -137,9 +137,10 @@ theorem exp_smul_algebraicComp_N [Algebra ℚ E] [Module ℚ V] [Module ℚ M] (
   have hN : IsNilpotent (LinearMap.toMatrix b b D.N) :=
     D.isNilpotent_N.map (LinearMap.toMatrixAlgEquiv b)
   rw [algebraicComp_N, ← matrixAction_expSMulHom M hN]
-  congr 1
-  exact (map_expSMulHom E D.isNilpotent_N (LinearMap.toMatrixAlgEquiv b).toRingHom (RingHom.id E)
-    (fun r a ↦ map_smul (LinearMap.toMatrixAlgEquiv b) r a) (Multiplicative.ofAdd t)).symm
+  refine congrArg (matrixAction M) (Units.ext ?_)
+  rw [LinearMap.coe_unitsMap_toMatrixAlgEquiv, coe_expSMulHom, coe_expSMulHom, toAdd_ofAdd,
+    ← map_smul, ← LinearMap.toMatrixAlgEquiv_eq_toMatrix,
+    ← LinearMap.toMatrixAlgEquiv_eq_toMatrix, IsNilpotent.map_exp (D.isNilpotent_N.smul t)]
 
 /-- **Composition preserves Frobenius semisimplicity**, over a perfect field. -/
 theorem IsFrobeniusSemisimple.algebraicComp [PerfectField E]
@@ -181,6 +182,7 @@ theorem algebraicCompMap_apply (f : Comodule.Hom E (coordinateHopfAlgebra E n) M
   (rfl)
 
 /-- The identity of a representation gives the identity of the composite. -/
+@[simp]
 theorem algebraicCompMap_id :
     D.algebraicCompMap b (Comodule.Hom.id (R := E) (C := coordinateHopfAlgebra E n) (M := M)) =
       Hom.id _ :=
@@ -206,24 +208,13 @@ def Iso.algebraicComp (f : Iso D D') : Iso (D.algebraicComp b M) (D'.algebraicCo
       isIntertwining' w := by
         rw [algebraicComp_r, algebraicComp_r, ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp,
           ← map_mul, ← map_mul]
-        congr 1
-        refine Units.ext ?_
-        rw [Units.val_mul, Units.val_mul, coe_matrixHom, coe_matrixHom, LinearEquiv.coe_toMatrixGL,
-          ← LinearMap.toMatrix_comp b b b', ← LinearMap.toMatrix_comp b b' b']
-        exact congrArg _ (f.comp_r w)
+        refine congrArg (matrixAction M) (Units.ext ?_)
+        rw [Units.val_mul, Units.val_mul, coe_matrixHom, coe_matrixHom,
+          LinearEquiv.toMatrixGL_mul_toMatrix_of_comp_eq b b' (f.comp_r w)]
       comp_N := by
-        have hN : (LinearEquiv.toMatrixGL b b' f.toLinearEquiv : Matrix (Fin n) (Fin n) E) *
-              LinearMap.toMatrix b b D.N =
-            LinearMap.toMatrix b' b' D'.N * LinearEquiv.toMatrixGL b b' f.toLinearEquiv := by
-          rw [LinearEquiv.coe_toMatrixGL, ← LinearMap.toMatrix_comp b b b',
-            ← LinearMap.toMatrix_comp b b' b']
-          exact congrArg _ f.comp_N
-        have h := matrixAction_mul_matrixDifferential_mul M
-          (LinearEquiv.toMatrixGL b b' f.toLinearEquiv) (LinearMap.toMatrix b b D.N)
-        rw [hN, Units.mul_inv_cancel_right] at h
-        rw [algebraicComp_N, algebraicComp_N, ← h, ← Module.End.mul_eq_comp,
-          ← Module.End.mul_eq_comp, mul_assoc _ _ (matrixAction M _), ← map_mul, inv_mul_cancel,
-          map_one, mul_one] }
+        rw [algebraicComp_N, algebraicComp_N, ← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp]
+        exact matrixAction_mul_matrixDifferential_of_mul_eq M
+          (LinearEquiv.toMatrixGL_mul_toMatrix_of_comp_eq b b' f.comp_N) }
     ((Module.End.isUnit_iff _).1 ((Group.isUnit _).map (matrixAction M)))
 
 variable (M) in
@@ -233,6 +224,35 @@ theorem Iso.algebraicComp_apply (f : Iso D D') (m : M) :
     f.algebraicComp b M b' m =
       matrixAction M (LinearEquiv.toMatrixGL b b' f.toLinearEquiv) m :=
   congrFun (Iso.coe_ofBijective _ _) m
+
+variable (b M) in
+/-- The identity of a parameter, read in one basis, induces the identity of the composite. -/
+@[simp]
+theorem Iso.algebraicComp_refl :
+    (Iso.refl D).algebraicComp b M b = Iso.refl (D.algebraicComp b M) := by
+  ext1
+  refine LinearEquiv.ext fun m ↦ ?_
+  simp
+
+variable {V'' : Type*} [AddCommGroup V''] [Module E V''] {D'' : WeilDeligneParameter E W V'' deg q}
+
+variable (b M) in
+/-- A composite of isomorphisms of parameters induces the composite of the isomorphisms. -/
+theorem Iso.algebraicComp_trans (f : Iso D D') (g : Iso D' D'')
+    (b'' : Module.Basis (Fin n) E V'') :
+    (f.trans g).algebraicComp b M b'' =
+      (f.algebraicComp b M b').trans (g.algebraicComp b' M b'') := by
+  ext1
+  refine LinearEquiv.ext fun m ↦ ?_
+  simp [LinearEquiv.toMatrixGL_trans b b' b'']
+
+variable (b M) in
+/-- The inverse of an isomorphism of parameters induces the inverse isomorphism. -/
+@[simp]
+theorem Iso.algebraicComp_symm (f : Iso D D') :
+    (f.algebraicComp b M b').symm = f.symm.algebraicComp b' M b := by
+  rw [← (f.algebraicComp b M b').symm.trans_refl, ← Iso.algebraicComp_refl, ← f.self_trans_symm,
+    Iso.algebraicComp_trans b M b', ← Iso.trans_assoc, Iso.symm_trans_self, Iso.refl_trans]
 
 end Functoriality
 
@@ -280,9 +300,9 @@ theorem algebraicComp_algebraicComp :
     Corestrict (coordinateBialgHom (H := coordinateHopfAlgebra E n) c).toCoalgHom
   refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) ?_
   · rw [algebraicComp_r, algebraicComp_r, matrixAction_corestrict c]
-    refine congrArg _ (Units.ext (Matrix.ext fun i j ↦ ?_))
-    rw [coe_matrixHom, LinearMap.toMatrix_apply, algebraicComp_r, Units.coe_map,
-      MonoidHom.coe_ofClass, LinearMap.toMatrixAlgEquiv_apply, MonoidHom.coe_toHomUnits]
+    refine congrArg _ (Units.ext ?_)
+    rw [coe_matrixHom, algebraicComp_r, LinearMap.coe_unitsMap_toMatrixAlgEquiv,
+      MonoidHom.coe_toHomUnits]
   · rw [algebraicComp_N, algebraicComp_N, algebraicComp_N, matrixDifferential_corestrict c]
 
 end Associativity

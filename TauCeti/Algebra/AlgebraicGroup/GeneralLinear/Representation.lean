@@ -23,6 +23,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Representation
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.Equivariance
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
 
 /-!
 # Algebraic representations of `GLₙ` on invertible matrices and on matrices
@@ -35,7 +36,7 @@ coordinate Hopf algebra of `GLₙ`. This file reads it on matrices: an invertibl
 * `dρ(X)` is nilpotent when `X` is nilpotent and `M` is finitely generated, with no hypothesis on
   the characteristic;
 * `ρ(exp(tX)) = exp(t dρ(X))` for nilpotent `X` and finitely generated `M`, over a `ℚ`-algebra;
-* over a perfect field, `ρ(g)` is semisimple when `g` is and `M` is finite-dimensional.
+* over a perfect field, `ρ(g)` is semisimple when `g` is.
 
 ## Main definitions
 
@@ -45,6 +46,7 @@ coordinate Hopf algebra of `GLₙ`. This file reads it on matrices: an invertibl
 ## Main results
 
 * `TauCeti.GeneralLinear.matrixAction_mul_matrixDifferential_mul`: compatibility with conjugation.
+* `TauCeti.GeneralLinear.matrixAction_mul_matrixDifferential_of_mul_eq`: intertwining relations.
 * `TauCeti.GeneralLinear.isNilpotent_matrixDifferential`: `dρ` preserves nilpotence.
 * `TauCeti.GeneralLinear.matrixAction_expSMulHom`: `ρ(exp(tX)) = exp(t dρ(X))`.
 * `TauCeti.GeneralLinear.isSemisimple_matrixAction`: `ρ` preserves semisimplicity.
@@ -124,6 +126,15 @@ theorem matrixAction_mul_matrixDifferential_mul (g : Matrix.GeneralLinearGroup (
     basePointsRepresentation_mul_differential_mul, ← matrixDifferential_tangentMatrix,
     tangentMatrix_adDerivation, hg]
 
+/-- **An intertwining relation passes to a representation**: if `g X = Y g`, then
+`ρ(g) dρ(X) = dρ(Y) ρ(g)`. -/
+theorem matrixAction_mul_matrixDifferential_of_mul_eq {g : Matrix.GeneralLinearGroup (Fin n) R}
+    {X Y : Matrix (Fin n) (Fin n) R} (h : (g : Matrix (Fin n) (Fin n) R) * X = Y * g) :
+    matrixAction M g * matrixDifferential M X = matrixDifferential M Y * matrixAction M g := by
+  have key := matrixAction_mul_matrixDifferential_mul M g X
+  rw [h, Units.mul_inv_cancel_right] at key
+  rw [← key, mul_assoc _ _ (matrixAction M g), ← map_mul, inv_mul_cancel, map_one, mul_one]
+
 /-- **The differential of a finitely generated algebraic representation preserves nilpotence**, with
 no hypothesis on the characteristic. -/
 theorem isNilpotent_matrixDifferential [Module.Finite R M] {X : Matrix (Fin n) (Fin n) R}
@@ -141,6 +152,8 @@ theorem matrixAction_expSMulHom [Module.Finite R M] [Algebra ℚ R] [Module ℚ 
     {X : Matrix (Fin n) (Fin n) R} (hX : IsNilpotent X) (t : R) :
     matrixAction M (expSMulHom R hX (Multiplicative.ofAdd t)) =
       IsNilpotent.exp (t • matrixDifferential M X) := by
+  -- `basePointsRepresentation_expPointAt_of_isNilpotent` needs rational scalars on the coordinate
+  -- algebra, which inherits them from `R`.
   let : Algebra ℚ (coordinateHopfAlgebra R n) := Algebra.compHom _ (algebraMap ℚ R)
   obtain ⟨d, rfl⟩ := tangentMatrix_surjective (R := R) (B := R) n X
   have hd := exists_iterate_leftInvariantDerivation_eq_zero n d hX
@@ -151,7 +164,9 @@ theorem matrixAction_expSMulHom [Module.Finite R M] [Algebra ℚ R] [Module ℚ 
   apply (pointsMulEquiv (R := R) n).injective
   rw [pointsMulEquiv_expPointAt n d hd hX t, ← pointsMulEquiv_symm_apply,
     MulEquiv.apply_symm_apply]
-  congr 1
+  refine Units.ext ?_
+  rw [coe_expSMulHom, coe_expSMulHom, Algebra.algebraMap_self, RingHom.mapMatrix_id,
+    RingHom.id_apply]
 
 end Action
 
@@ -291,9 +306,8 @@ theorem matrixAction_corestrict (g : Matrix.GeneralLinearGroup (Fin n) R) :
   ext i j
   rw [BialgHom.mapDomain_apply, AlgHom.pointsMulEquiv_comp_coordinateBialgHom,
     ← pointsMulEquiv_symm_apply (R := R) m, MulEquiv.apply_symm_apply, Matrix.map_apply,
-    coefficientMatrix_apply, Units.coe_map]
-  simp only [MonoidHom.coe_ofClass, LinearMap.toMatrixAlgEquiv_apply, MonoidHom.coe_toHomUnits]
-  rw [matrixAction_apply]
+    coefficientMatrix_apply, LinearMap.coe_unitsMap_toMatrixAlgEquiv, LinearMap.toMatrix_apply,
+    MonoidHom.coe_toHomUnits, matrixAction_apply]
   exact apply_matrixCoefficient (generalLinearToPoint n g) (c.coord i) (c j)
 
 /-- The composite of `ρ : GLₙ → GL(M) ≅ GLₘ`, for a basis `c` of `M`, with an algebraic
@@ -315,25 +329,17 @@ end Composition
 
 section Semisimple
 
-/-- **A finite-dimensional algebraic representation carries semisimple matrices to semisimple
-operators**, over a perfect field. -/
+/-- **An algebraic representation carries semisimple matrices to semisimple operators**, over a
+perfect field. -/
 theorem isSemisimple_matrixAction {k : Type*} (M : Type*) [Field k] [PerfectField k]
-    [AddCommGroup M] [Module k M] [Comodule k (coordinateHopfAlgebra k n) M] [Module.Finite k M]
+    [AddCommGroup M] [Module k M] [Comodule k (coordinateHopfAlgebra k n) M]
     {g : Matrix.GeneralLinearGroup (Fin n) k}
     (hg : Module.End.IsSemisimple (Matrix.toLin' (g : Matrix (Fin n) (Fin n) k))) :
     (matrixAction M g).IsSemisimple := by
-  -- Transport to a coordinate space, which lives in the universe of the field.
-  let e := (Module.finBasis k M).equivFun
-  let _ : Comodule k (coordinateHopfAlgebra k n) (Fin (Module.finrank k M) → k) :=
-    Transport (R := k) (C := coordinateHopfAlgebra k n) e
-  refine (LinearEquiv.isSemisimple_iff _ (matrixAction (Fin (Module.finrank k M) → k) g) e
-    (LinearMap.ext fun m ↦ ?_)).2 ?_
-  · simpa only [transportToHom_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
-      (transportToHom (R := k) (C := coordinateHopfAlgebra k n) e).map_matrixAction g m
-  · rw [matrixAction_apply]
-    refine HopfAlgebra.IsSemisimplePoint.isSemisimple_basePointsRepresentation
-      (isSemisimplePoint_iff_isSemisimple_toLin'.2 ?_)
-    rwa [pointToGeneralLinear_generalLinearToPoint]
+  rw [matrixAction_apply]
+  refine HopfAlgebra.IsSemisimplePoint.isSemisimple_basePointsRepresentation
+    (isSemisimplePoint_iff_isSemisimple_toLin'.2 ?_)
+  rwa [pointToGeneralLinear_generalLinearToPoint]
 
 end Semisimple
 
