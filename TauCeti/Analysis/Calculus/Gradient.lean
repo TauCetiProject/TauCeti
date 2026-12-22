@@ -709,10 +709,10 @@ theorem _root_.ContinuousLinearMap.norm_gradient_comp_le {G : Type*} [Seminormed
 theorem norm_gradient_piLp_apply_le_norm_fderiv {ι : Type*} [Fintype ι] {q : ENNReal} [Fact (1 ≤ q)]
     {u : F → PiLp q (fun _ : ι => 𝕜)} (hu : DifferentiableAt 𝕜 u x) (i : ι) :
     ‖∇ (fun y => u y i) x‖ ≤ ‖fderiv 𝕜 u x‖ := by
-  calc ‖∇ (fun y => u y i) x‖
-      ≤ ‖(PiLp.proj q (fun _ : ι => 𝕜) i : PiLp q (fun _ : ι => 𝕜) →L[𝕜] 𝕜)‖ *
-          ‖fderiv 𝕜 u x‖ :=
-        (PiLp.proj q (fun _ : ι => 𝕜) i).norm_gradient_comp_le hu
+  let L : PiLp q (fun _ : ι => 𝕜) →L[𝕜] 𝕜 := PiLp.proj q (fun _ : ι => 𝕜) i
+  rw [show (fun y => u y i) = L ∘ u from funext fun y => (PiLp.proj_apply q _ i (u y)).symm]
+  calc ‖∇ (L ∘ u) x‖
+      ≤ ‖L‖ * ‖fderiv 𝕜 u x‖ := L.norm_gradient_comp_le hu
     _ ≤ 1 * ‖fderiv 𝕜 u x‖ := by
         gcongr
         exact PiLp.norm_proj_le_one i
@@ -750,10 +750,10 @@ theorem eLpNorm_gradient_piLp_apply_le_eLpNorm_fderiv {ι : Type*} [Fintype ι] 
     {u : F → PiLp q (fun _ : ι => 𝕜)} (hu : ∀ᵐ x ∂μ, DifferentiableAt 𝕜 u x)
     (p : ENNReal) (i : ι) :
     MeasureTheory.eLpNorm (∇ (fun y => u y i)) p μ ≤ MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := by
-  calc MeasureTheory.eLpNorm (∇ (fun y => u y i)) p μ
-      ≤ ‖(PiLp.proj q (fun _ : ι => 𝕜) i : PiLp q (fun _ : ι => 𝕜) →L[𝕜] 𝕜)‖ₑ *
-          MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ :=
-        (PiLp.proj q (fun _ : ι => 𝕜) i).eLpNorm_gradient_comp_le hu p
+  let L : PiLp q (fun _ : ι => 𝕜) →L[𝕜] 𝕜 := PiLp.proj q (fun _ : ι => 𝕜) i
+  rw [show (fun y => u y i) = L ∘ u from funext fun y => (PiLp.proj_apply q _ i (u y)).symm]
+  calc MeasureTheory.eLpNorm (∇ (L ∘ u)) p μ
+      ≤ ‖L‖ₑ * MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := L.eLpNorm_gradient_comp_le hu p
     _ ≤ 1 * MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := by
         gcongr
         exact PiLp.eNorm_proj_le_one i
