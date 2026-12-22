@@ -32,8 +32,15 @@ regular section `s` of `G → Q`, induction from `N` to `G` preserves epimorphis
 theorem preservesEpimorphisms_inducedFunctor [Module.Flat R G]
     (h : IsShortExact p i) (s : G →ₐ[R] Q) (hs : s.comp p.hom.toAlgHom = AlgHom.id R Q) :
     (ComoduleCat.inducedFunctor.{u, v, v, y} i.hom.toCoalgHom).PreservesEpimorphisms := by
+  -- The linear map `(i ⊗ s) ∘ Δ` underlies the bijective algebra map `sectionProductAlgHom i s`.
+  have hmap : (i.hom.toCoalgHom : G →ₗ[R] N).mapComul s.toLinearMap =
+      (sectionProductAlgHom i s).toLinearMap := by
+    ext x
+    simp [sectionProductAlgHom_def, LinearMap.mapComul_apply,
+      TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_eq_coe i.hom.toAlgHom,
+      BialgHom.toAlgHom_toLinearMap, BialgHom.toCoalgHom_toLinearMap]
   apply ComoduleCat.preservesEpimorphisms_inducedFunctor_of_bijective (g := s.toLinearMap)
-  rw [← sectionProductAlgHom_toLinearMap, AlgHom.coe_toLinearMap]
+  rw [hmap, AlgHom.coe_toLinearMap]
   exact h.sectionProductAlgHom_bijective s hs
 
 end CommHopfAlgCat.IsShortExact
