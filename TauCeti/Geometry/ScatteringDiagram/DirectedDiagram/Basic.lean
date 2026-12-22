@@ -292,6 +292,17 @@ theorem isLevelConsistent_iff (k : ℕ) :
       ∀ ⦃x y : WallComplement (D.levelSupport k)⦄ (p q : AdmissiblePLPath x y),
         D.levelPathProduct k p = D.levelPathProduct k q := (Iff.rfl)
 
+/-- Every directed diagram is consistent at order zero: the order-zero truncation is trivial. -/
+@[simp]
+theorem isLevelConsistent_zero : D.IsLevelConsistent 0 := by
+  rw [isLevelConsistent_iff]
+  intro x y p q
+  have : Subsingleton ↑((d.bchTower (fun n => (ℒ n).restrictScalars ℚ)).obj (op 0)) := by
+    rw [PositiveDegrees.bchTower_obj]
+    exact (BCHGroup.log
+      (L := d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) 0)).injective.subsingleton
+  exact Subsingleton.elim (D.levelPathProduct 0 p) (D.levelPathProduct 0 q)
+
 /-- Consistency at a cutoff makes the transport independent of the chosen admissible path. -/
 theorem IsLevelConsistent.levelPathProduct_eq {D : DirectedDiagram (d := d) h H ι} {k : ℕ}
     (hD : D.IsLevelConsistent k) {x y : WallComplement (D.levelSupport k)}
