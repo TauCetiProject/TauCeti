@@ -327,10 +327,13 @@ theorem exists_isSymbolAtInfinity_sub_of_pullback (hE : 1 < Module.finrank ℝ E
 
 end
 
-/-- Coordinate-matrix form of rigidity for a pullback between two asymptotically Euclidean metrics
-of order `t > 0` in dimension at least two. The transition map differs near infinity from a
-Euclidean rigid motion by a symbol of order `σ ≥ 1 - t` (with `σ > 0` when `t = 1`) and regularity
-`2`. No symmetry assumption on `g₁` or `g₂` is needed. -/
+/-- Coordinate-matrix form of rigidity for a change of asymptotically Euclidean coordinates.
+Let `g₁` and `g₂` be coordinate metric coefficient fields on `EuclideanSpace ℝ ι` of dimension at
+least two whose entries differ from the identity matrix by symbols of order `-t < 0` and
+regularity `1` at infinity, and let `ψ` be `C²` near infinity with `‖x‖ = O(‖ψ x‖)` pulling `g₂`
+back to `g₁` via `TauCeti.coordinatePullback`. Then `ψ` differs near infinity from a Euclidean
+rigid motion by a symbol of order `σ ≥ 1 - t` (with `σ > 0` when `t = 1`) and regularity `2`. No
+symmetry assumption on `g₁` or `g₂` is needed. -/
 theorem exists_forall_isSymbolAtInfinity_sub_of_coordinatePullback
     {ι : Type*} [Fintype ι] [DecidableEq ι] {t : ℝ}
     {g₁ g₂ : EuclideanSpace ℝ ι → Matrix ι ι ℝ}

@@ -38,9 +38,10 @@ In namespace `TauCeti.IsAsymptoticallyEuclideanEnd`:
   near infinity.
 * `pullbackMetricCoeff_eventuallyEq_coordinatePullback_toPartialDiffeomorph_symm_comp`: the
   transition map pulls back the metric coefficients of `φ₂` to those of `φ₁` near infinity.
-* `tendsto_cobounded_toPartialDiffeomorph_symm_comp` and
-  `isEquivalent_norm_toPartialDiffeomorph_symm_comp`: the transition map tends to infinity and
-  satisfies `‖φ₂⁻¹ (φ₁ x)‖ ~ ‖x‖`.
+* `tendsto_cobounded_toPartialDiffeomorph_symm_comp`: composing any map tending to infinity in `M`
+  and eventually landing in the image of `φ₂` with `φ₂⁻¹` tends to infinity in Euclidean space.
+* `isEquivalent_norm_toPartialDiffeomorph_symm_comp`: for two ends of positive order, the
+  transition map satisfies `‖φ₂⁻¹ (φ₁ x)‖ ~ ‖x‖`.
 * `exists_forall_isSymbolAtInfinity_sub_toPartialDiffeomorph_symm_comp` and
   `exists_isSymbolAtInfinity_sub_toPartialDiffeomorph_symm_comp`: two parametrizations of the same
   end differ near infinity by a Euclidean rigid motion plus an `O₂(‖x‖ ^ σ)` error (sharp for
@@ -89,8 +90,8 @@ theorem eventually_contDiffAt_toPartialDiffeomorph_symm_comp {t₁ t₂ R₁ R�
   exact contMDiffAt_iff_contDiffAt.1 ((h₂.contMDiffAt_toPartialDiffeomorph_symm hx).comp x hφ₁)
 
 /-- The transition map `φ₂⁻¹ ∘ φ₁` pulls back the metric coefficients of `φ₂` to those of `φ₁`
-near infinity. Holds for any map `φ₁` from `EuclideanSpace ℝ (Fin m)` without any
-differentiability assumption on `φ₁`. -/
+near infinity whenever `φ₁ x` eventually lies in the image of `φ₂`. Holds for any map `φ₁` from
+`EuclideanSpace ℝ (Fin m)` without any differentiability assumption on `φ₁`. -/
 theorem pullbackMetricCoeff_eventuallyEq_coordinatePullback_toPartialDiffeomorph_symm_comp
     {m : ℕ} {t₂ R₂ : ℝ} {φ₁ : EuclideanSpace ℝ (Fin m) → M}
     {φ₂ : EuclideanSpace ℝ (Fin n) → M}
@@ -128,17 +129,18 @@ section Metric
 variable {M : Type*} [MetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
 
-/-- The transition map `φ₂⁻¹ ∘ φ₁` tends to infinity along the cobounded filter when `φ₁` has
-positive order and eventually lands in the image of `φ₂`. -/
-theorem tendsto_cobounded_toPartialDiffeomorph_symm_comp {t₁ t₂ R₁ R₂ : ℝ}
-    {φ₁ φ₂ : EuclideanSpace ℝ (Fin n) → M}
+/-- Composing a map `φ₁ : α → M` that tends to infinity along `l` and eventually lands in the
+image of an asymptotically Euclidean end `φ₂` with the inverse `φ₂⁻¹` gives a map tending to
+infinity in Euclidean space. -/
+theorem tendsto_cobounded_toPartialDiffeomorph_symm_comp {α : Type*} {l : Filter α}
+    {t₂ R₂ : ℝ} {φ₁ : α → M} {φ₂ : EuclideanSpace ℝ (Fin n) → M}
     (h₂ : IsAsymptoticallyEuclideanEnd I t₂ R₂ φ₂)
-    (h₁ : IsAsymptoticallyEuclideanEnd I t₁ R₁ φ₁) (ht₁ : 0 < t₁)
-    (hsub : ∀ᶠ x in cobounded _, φ₁ x ∈ φ₂ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₂)ᶜ) :
-    Tendsto (h₂.toPartialDiffeomorph.symm ∘ φ₁) (cobounded _) (cobounded _) := by
+    (hφ₁ : Tendsto φ₁ l (cobounded M))
+    (hsub : ∀ᶠ x in l, φ₁ x ∈ φ₂ '' (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₂)ᶜ) :
+    Tendsto (h₂.toPartialDiffeomorph.symm ∘ φ₁) l (cobounded _) := by
   refine tendsto_norm_atTop_iff_cobounded.1 (tendsto_atTop.2 fun b ↦ ?_)
   have hb := h₂.isBounded_image_inter_closedBall b
-  filter_upwards [hsub, (h₁.tendsto_cobounded ht₁) (isBounded_def.1 hb)] with x hx hnot
+  filter_upwards [hsub, hφ₁ (isBounded_def.1 hb)] with x hx hnot
   by_contra hlt
   push Not at hlt
   exact hnot ⟨(h₂.toPartialDiffeomorph.symm ∘ φ₁) x,
@@ -160,7 +162,7 @@ theorem isEquivalent_norm_toPartialDiffeomorph_symm_comp {t₁ t₂ R₁ R₂ : 
   have h2 : (fun x ↦ dist p (φ₂ ((h₂.toPartialDiffeomorph.symm ∘ φ₁) x))) ~[cobounded _]
       fun x ↦ ‖(h₂.toPartialDiffeomorph.symm ∘ φ₁) x‖ :=
     (h₂.isLittleO_dist_sub_norm ht₂ p).isEquivalent.comp_tendsto
-      (h₂.tendsto_cobounded_toPartialDiffeomorph_symm_comp h₁ ht₁ hsub)
+      (h₂.tendsto_cobounded_toPartialDiffeomorph_symm_comp (h₁.tendsto_cobounded ht₁) hsub)
   have h2' : (fun x ↦ dist p (φ₁ x)) ~[cobounded _]
       fun x ↦ ‖(h₂.toPartialDiffeomorph.symm ∘ φ₁) x‖ :=
     h2.congr_left (hsub.mono fun _ hx ↦ congrArg (dist p)

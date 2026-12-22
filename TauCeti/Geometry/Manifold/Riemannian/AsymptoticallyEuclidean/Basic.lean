@@ -56,8 +56,9 @@ inside the ball carry no data. The size of the derivatives is measured by the op
 
 * `TauCeti.norm_mfderiv_sq_eq_sum_pullbackMetricCoeff`: the squared length `‖dφ_x v‖²` is the
   quadratic form `Σᵢⱼ g_ij(x) vᵢ vⱼ` of the pulled-back metric coefficients.
-* `TauCeti.pullbackMetricCoeff_comp_eq_coordinatePullback`: reparametrizing by a differentiable map
-  `ψ` pulls back the metric coefficients via `TauCeti.coordinatePullback` (adapted from
+* `TauCeti.pullbackMetricCoeff_comp_eq_coordinatePullback`: reparametrizing `φ` by a map `ψ`
+  differentiable at `x`, when `φ` is manifold-differentiable at `ψ x`, pulls back the metric
+  coefficients via `TauCeti.coordinatePullback` (adapted from
   https://github.com/TauCetiProject/TauCeti/pull/59837); entrywise this is
   `TauCeti.pullbackMetricCoeff_comp_of_differentiableAt`, and
   `TauCeti.pullbackMetricCoeff_comp_continuousLinearMap` is its case of a continuous linear map.
@@ -163,8 +164,8 @@ theorem norm_mfderiv_sq_eq_sum_pullbackMetricCoeff (φ : EuclideanSpace ℝ (Fin
   simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
 
-/-- Reparametrizing by a differentiable map `ψ` pulls back the metric coefficients by its
-coordinate derivative. -/
+/-- Reparametrizing `φ` by a map `ψ` differentiable at `x` pulls back the metric coefficients by
+its coordinate derivative, when `φ` is manifold-differentiable at `ψ x`. -/
 theorem pullbackMetricCoeff_comp_eq_coordinatePullback {m : ℕ}
     {φ : EuclideanSpace ℝ (Fin n) → M}
     {ψ : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin n)} {x : EuclideanSpace ℝ (Fin m)}
@@ -215,7 +216,6 @@ theorem pullbackMetricCoeff_comp_of_differentiableAt {m : ℕ}
       fderiv ℝ ψ x (EuclideanSpace.single i 1) k * pullbackMetricCoeff I φ (ψ x) k l *
         fderiv ℝ ψ x (EuclideanSpace.single j 1) l := by
   rw [pullbackMetricCoeff_comp_eq_coordinatePullback hφ hψ, coordinatePullback_apply]
-  exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
 
 /-- **Pulled-back coefficients in linearly changed coordinates.** For a continuous linear map `L`
 from `ℝᵐ` to `ℝⁿ` with matrix `aₖᵢ = (L eᵢ)ₖ`, the metric coefficients pulled back along `φ ∘ L`
