@@ -34,6 +34,8 @@ differences bounds the leading coefficients of Hilbert polynomials.
   `deg P ≤ deg Q`, then `P(x) / Q(x) → P_{deg Q} / lc Q` as `x → +∞`.
 * `Polynomial.coeff_nonneg_of_eventually_eval_natCast_nonneg`: if `deg P ≤ r` and `P(n) ≥ 0` for
   all large natural numbers `n`, then `0 ≤ P_r`.
+* `Polynomial.coeff_le_coeff_of_eventually_eval_natCast_le`: if `deg P, deg Q ≤ r` and
+  `P(n) ≤ Q(n)` for all large natural numbers `n`, then `P_r ≤ Q_r`.
 * `Polynomial.natDegree_le_of_eventually_eval_add_le`,
   `Polynomial.coeff_le_of_eventually_eval_add_le`: if `deg f ≤ r + 1` and
   `0 ≤ g(n)`, `g(n + c) + f(n) ≤ f(n + c)` for all large natural numbers `n`, then `deg g ≤ r` and
@@ -90,6 +92,15 @@ theorem coeff_nonneg_of_eventually_eval_natCast_nonneg {P : F[X]} {r : ℕ} (hr 
     rw [eq_C_of_degree_le_zero hdeg, eval_C] at hn
     rw [leadingCoeff, natDegree_eq_zero_iff_degree_le_zero.2 hdeg] at hneg
     exact hneg.not_ge hn
+
+/-- If `P ≤ Q` at all large natural numbers and both have degree at most `r`, then the
+coefficient of `X ^ r` in `P` is at most that in `Q`. -/
+theorem coeff_le_coeff_of_eventually_eval_natCast_le {P Q : F[X]} {r : ℕ} (hP : P.natDegree ≤ r)
+    (hQ : Q.natDegree ≤ r) (h : ∀ᶠ n : ℕ in atTop, P.eval (n : F) ≤ Q.eval (n : F)) :
+    P.coeff r ≤ Q.coeff r :=
+  sub_nonneg.mp <| coeff_sub Q P r ▸ coeff_nonneg_of_eventually_eval_natCast_nonneg
+    ((natDegree_sub_le_of_le hQ hP).trans_eq (max_self r))
+    (h.mono fun _ hn ↦ by rwa [eval_sub, sub_nonneg])
 
 omit [LinearOrder F] [IsStrictOrderedRing F] [Archimedean F] in
 /-- The coefficients above degree `r` of `f(X + c) - f(X) - g(X + c)` are those of `-g`, when

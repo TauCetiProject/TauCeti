@@ -5,10 +5,8 @@ Authors: Kim Morrison
 -/
 module
 
-public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Algebra.Polynomial.Eval.Degree
 public import Mathlib.Basic.Sign.Defs
-public import Mathlib.Order.Filter.AtTopBot.Defs
 import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Algebra.Polynomial.Degree.Lemmas
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -22,10 +20,7 @@ Over a linearly ordered field, a polynomial eventually has the sign of its leadi
 to the right, and the sign of `leadingCoeff * (-1) ^ natDegree` to the left. The bounds are
 elements of the field itself, so no Archimedean or topological assumption is needed. In
 particular a polynomial that is nonnegative everywhere has nonnegative leading coefficient, and a
-polynomial of odd degree takes values of opposite signs at two points. Over an Archimedean field
-the sign at infinity is already seen at large natural numbers, so an inequality between
-polynomials of degree at most `d` holding at all large natural numbers compares their coefficients
-of `X ^ d`. The `List` versions
+polynomial of odd degree takes values of opposite signs at two points. The `List` versions
 give a single bound working for every polynomial in a list, as needed for sign variations of Sturm
 chains at infinity.
 -/
@@ -104,36 +99,6 @@ theorem exists_lt_and_eval_mul_eval_neg_of_odd_natDegree {p : R[X]} (hp : Odd p.
   · rw [sign_neg (neg_neg_of_pos h), sign_eq_neg_one_iff] at ha
     rw [sign_pos h, sign_eq_one_iff] at hb
     exact mul_neg_of_neg_of_pos ha hb
-
-section Archimedean
-
-open Filter
-
-variable [Archimedean R]
-
-/-- Over an Archimedean ordered field, a polynomial that is nonnegative at all large natural
-numbers has nonnegative leading coefficient. -/
-theorem leadingCoeff_nonneg_of_eventually_natCast_eval_nonneg {p : R[X]}
-    (hp : ∀ᶠ n : ℕ in atTop, 0 ≤ p.eval (n : R)) : 0 ≤ p.leadingCoeff := by
-  obtain ⟨B, hB⟩ := p.exists_sign_atTop
-  obtain ⟨m, hm⟩ := exists_nat_gt B
-  obtain ⟨n, hmn, hn⟩ := ((eventually_ge_atTop m).and hp).exists
-  rw [← sign_nonneg_iff, ← hB n (hm.trans_le (Nat.cast_le.mpr hmn)), sign_nonneg_iff]
-  exact hn
-
-/-- Over an Archimedean ordered field, if `p ≤ q` at all large natural numbers and both have
-degree at most `d`, then the coefficient of `X ^ d` in `p` is at most that in `q`. -/
-theorem coeff_le_coeff_of_eventually_natCast_eval_le {p q : R[X]} {d : ℕ}
-    (hp : p.natDegree ≤ d) (hq : q.natDegree ≤ d)
-    (h : ∀ᶠ n : ℕ in atTop, p.eval (n : R) ≤ q.eval (n : R)) : p.coeff d ≤ q.coeff d := by
-  have hlc := leadingCoeff_nonneg_of_eventually_natCast_eval_nonneg (p := q - p)
-    (h.mono fun n hn ↦ by rwa [eval_sub, sub_nonneg])
-  rw [← sub_nonneg, ← coeff_sub]
-  rcases ((natDegree_sub_le_of_le hq hp).trans_eq (max_self d)).lt_or_eq with hlt | heq
-  · rw [coeff_eq_zero_of_natDegree_lt hlt]
-  · rwa [← heq]
-
-end Archimedean
 
 end Polynomial
 

@@ -15,7 +15,6 @@ import TauCeti.Algebra.Algebra.Tower
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Group.ForwardDiff
 import TauCeti.Algebra.Module.GradedModule.HilbertSerre
-import TauCeti.Algebra.Polynomial.Eval.Infinity
 import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.Analysis.Polynomial.Basic
@@ -26,6 +25,7 @@ import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.SMulTop
 import TauCeti.RingTheory.Polynomial.HilbertPoly
 import TauCeti.RingTheory.PowerSeries.Basic
+import TauCeti.Topology.Algebra.Order.Polynomial
 
 /-!
 # The Hilbert–Samuel series, polynomial and multiplicity of an ideal-adic filtration
@@ -494,9 +494,9 @@ theorem natCast_hilbertSamuelMultiplicity {d : ℕ} (hd : (I.hilbertSamuelPoly M
   obtain ⟨m, hm⟩ := Polynomial.exists_intCast_eq_factorial_mul_coeff hd
     ((I.eventually_exists_eval_hilbertSamuelPoly_eq_natCast (M := M)).mono fun _ ⟨m, hm⟩ ↦
       ⟨m, hm.trans (Int.cast_natCast m).symm⟩)
-  have hc : (0 : ℚ) ≤ (I.hilbertSamuelPoly M).coeff d := by
-    simpa using Polynomial.coeff_le_coeff_of_eventually_natCast_eval_le (p := 0) (by simp) hd
-      (by simpa using I.eventually_nonneg_eval_hilbertSamuelPoly (M := M))
+  have hc : (0 : ℚ) ≤ (I.hilbertSamuelPoly M).coeff d :=
+    Polynomial.coeff_nonneg_of_eventually_eval_natCast_nonneg hd
+      (I.eventually_nonneg_eval_hilbertSamuelPoly (M := M))
   have hm0 : (0 : ℚ) ≤ m := hm ▸ mul_nonneg (Nat.cast_nonneg _) hc
   lift m to ℕ using Int.cast_nonneg_iff.mp hm0
   rw [hilbertSamuelMultiplicity_def, hm, Int.cast_natCast, Nat.floor_natCast]
@@ -526,8 +526,8 @@ theorem hilbertSamuelMultiplicity_pos_iff (hI : I.FG)
   refine ⟨fun h ↦ ?_, fun ⟨hne, hdeg⟩ ↦ ?_⟩
   · have hc : (I.hilbertSamuelPoly M).coeff d ≠ 0 := fun h0 ↦ by simp [h0] at h
     exact ⟨fun h0 ↦ by simp [h0] at hc, le_antisymm hd (Polynomial.le_natDegree_of_ne_zero hc)⟩
-  · rw [← hdeg, Polynomial.coeff_natDegree]
-    exact mul_pos (by positivity) ((Polynomial.leadingCoeff_nonneg_of_eventually_natCast_eval_nonneg
+  · rw [← hdeg]
+    exact mul_pos (by positivity) ((Polynomial.coeff_nonneg_of_eventually_eval_natCast_nonneg le_rfl
       (I.eventually_nonneg_eval_hilbertSamuelPoly (M := M))).lt_of_ne'
         (Polynomial.leadingCoeff_ne_zero.mpr hne))
 
@@ -648,11 +648,11 @@ theorem hilbertSamuelMultiplicity_eq_add [IsNoetherianRing R] [Module.Finite R M
   obtain ⟨hle, k, hge⟩ := I.exists_eventually_hilbertSamuelPoly_sub N hM
   -- The coefficient of `X ^ d` in `P_M - P_{M/N}` is squeezed between those of `P_N` and of
   -- its translate, which agree.
-  have hge' := Polynomial.coeff_le_coeff_of_eventually_natCast_eval_le
+  have hge' := Polynomial.coeff_le_coeff_of_eventually_eval_natCast_le
     ((Polynomial.natDegree_taylor _ _).trans_le hNd) hPQd hge
   rw [Polynomial.coeff_taylor_eq_coeff_of_natDegree_le hNd] at hge'
   have hcoeff :=
-    le_antisymm (Polynomial.coeff_le_coeff_of_eventually_natCast_eval_le hPQd hNd hle) hge'
+    le_antisymm (Polynomial.coeff_le_coeff_of_eventually_eval_natCast_le hPQd hNd hle) hge'
   rw [Polynomial.coeff_sub, sub_eq_iff_eq_add] at hcoeff
   apply Nat.cast_injective (R := ℚ)
   rw [Nat.cast_add, I.natCast_hilbertSamuelMultiplicity hd, I.natCast_hilbertSamuelMultiplicity hNd,
