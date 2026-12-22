@@ -63,6 +63,9 @@ The biproduct triangles are distinguished, so the class map is additive on bipro
   shift, `[X⟦1⟧] = -[X]` and `[X⟦n⟧] = (-1)ⁿ[X]`; `AddMonoidHom.map_map_triangulatedK0_of_shift`:
   its image `Z(v[X⟦n⟧]) = (-1)ⁿ Z(v[X])` under additive maps `v : K₀ →+ Λ` and `Z : Λ →+ M`, for
   any `Λ` with `[AddZero Λ]` and any `M` with `[SubtractionMonoid M]`.
+* `TauCeti.TriangulatedK0.apply_of_obj_of_comp_map_eq` and `TauCeti.TriangulatedK0.comp_map_comp`:
+  if `b ∘ K₀(F) = g ∘ a` for homomorphisms `a` out of `K₀(C)` and `b` out of `K₀(D)`, then
+  `b [F(X)] = g (a [X])`, and such squares compose.
 * `TauCeti.TriangulatedK0.of_surjective`: every element of triangulated `K₀` is the class of a
   single object, with `TauCeti.TriangulatedK0.mem_range_map_iff` and
   `TauCeti.TriangulatedK0.mem_range_map_ι_iff` characterizing the ranges of `map F` and `map P.ι`.
@@ -387,6 +390,26 @@ theorem map_comp {K : Type u''} [Category.{v''} K] [Preadditive K] [HasZeroObjec
 theorem map_congr {F' : C ⥤ D} [F'.CommShift ℤ] [F'.IsTriangulated]
     (h : ∀ X : C, Nonempty (F.obj X ≅ F'.obj X)) : map F = map F' :=
   PresentedK0.map_congr h _ _
+
+variable {F} in
+/-- If homomorphisms `a` and `b` out of the triangulated Grothendieck groups of `C` and `D` satisfy
+`b ∘ K₀(F) = g ∘ a`, then `b [F(X)] = g (a [X])` for every object `X` of `C`. -/
+theorem apply_of_obj_of_comp_map_eq {Λ Λ' : Type*} [AddZero Λ] [AddZero Λ']
+    {a : TriangulatedK0 C →+ Λ} {b : TriangulatedK0 D →+ Λ'} {g : Λ →+ Λ'}
+    (h : b.comp (map F) = g.comp a) (X : C) : b (of (F.obj X)) = g (a (of X)) := by
+  simpa using DFunLike.congr_fun h (of X)
+
+variable {F} in
+/-- If `b ∘ K₀(F) = g ∘ a` and `c ∘ K₀(H) = g' ∘ b`, then `c ∘ K₀(F ⋙ H) = (g' ∘ g) ∘ a`. -/
+theorem comp_map_comp {K : Type u''} [Category.{v''} K] [Preadditive K] [HasZeroObject K]
+    [HasShift K ℤ] [∀ n : ℤ, (shiftFunctor K n).Additive] [Pretriangulated K]
+    [EssentiallySmall.{w''} K] {H : D ⥤ K} [H.CommShift ℤ] [H.IsTriangulated] {Λ Λ' Λ'' : Type*}
+    [AddZero Λ] [AddZero Λ'] [AddZero Λ''] {a : TriangulatedK0 C →+ Λ} {b : TriangulatedK0 D →+ Λ'}
+    {c : TriangulatedK0 K →+ Λ''} {g : Λ →+ Λ'} {g' : Λ' →+ Λ''} (h : b.comp (map F) = g.comp a)
+    (h' : c.comp (map H) = g'.comp b) : c.comp (map (F ⋙ H)) = (g'.comp g).comp a := by
+  ext x
+  obtain ⟨X, rfl⟩ := of_surjective x
+  simp [apply_of_obj_of_comp_map_eq h', apply_of_obj_of_comp_map_eq h]
 
 /-- An element of `TriangulatedK0 D` lies in the range of `map F` if and only if it is the class
 of `F.obj X` for some object `X : C`. -/
