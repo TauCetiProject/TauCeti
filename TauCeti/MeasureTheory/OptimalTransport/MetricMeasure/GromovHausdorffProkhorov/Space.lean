@@ -100,6 +100,8 @@ def toGHPSpace (X : Type u) [MetricSpace X] [CompactSpace X] [Nonempty X] [Measu
     [BorelSpace X] (μ : ProbabilityMeasure X) : GHPSpace :=
   letI := borel ↥(NonemptyCompacts.kuratowskiEmbedding X)
   haveI : BorelSpace ↥(NonemptyCompacts.kuratowskiEmbedding X) := ⟨rfl⟩
+  -- The pair is `μ.map (kuratowskiMap X)`, with a proof that uses `[BorelSpace X]`. That hypothesis
+  -- makes the map measurable; without it `Measure.map` may return an arbitrary Dirac mass.
   Quotient.mk _ ⟨NonemptyCompacts.kuratowskiEmbedding X, (μ : Measure X).map (kuratowskiMap X),
     ((kuratowskiMap X).areMeasuredIsometric_map (μ : Measure X)).isProbabilityMeasure⟩
 
@@ -219,6 +221,10 @@ namespace GHPSpace
 which forgets the measure. -/
 def toGHSpace (p : GHPSpace) : GromovHausdorff.GHSpace :=
   GromovHausdorff.toGHSpace p.Rep
+
+/-- Forgetting the measure of a class gives the Gromov–Hausdorff class of its chosen space. -/
+theorem toGHSpace_def (p : GHPSpace) : p.toGHSpace = GromovHausdorff.toGHSpace p.Rep :=
+  (rfl)
 
 /-- Forgetting the measure sends the class of `(X, μ)` to the Gromov–Hausdorff class of `X`. -/
 @[simp]
