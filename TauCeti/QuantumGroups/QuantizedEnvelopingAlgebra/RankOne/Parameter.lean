@@ -20,8 +20,9 @@ This file shows that `qᵢ` is the only such `t` when `qᵢ² ≠ 1`: an algebra
 `E ↦ Eᵢ`, `F ↦ Fᵢ` and `K ↦ Kᵢ` exists exactly for `t = qᵢ`. The relation `KE = t²EK` determines
 `t` up to sign, and the commutator of `E` and `F` determines the sign.
 
-So for generic `q` the parameter is `q` itself exactly at the simple roots with `dᵢ = 1`. For
-`B₂` with `dᵢ = 1` at the short simple root, the long simple root needs the parameter `q²`.
+So for generic `q` the parameter is `q` itself exactly at the simple roots with `dᵢ = 1`. At a
+double bond with `dᵢ = 1` at the short simple root, as in type `B₂`, the long simple root needs the
+parameter `q²`.
 
 The hypothesis `qᵢ² ≠ 1` is needed. If `qᵢ = 1`, then `(qᵢ - qᵢ⁻¹)⁻¹ = 0` in Lean, `Eᵢ` commutes
 with `Fᵢ` and `Kᵢ`, and both `t = 1` and `t = -1` admit such a map. The hypothesis `q ≠ 0` is needed
@@ -32,8 +33,8 @@ too: for `q = 0` one has `Eᵢ = Fᵢ = 0`, and `t = 1` admits such a map althou
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_algHom_uqSl2_iff`: the parameter is `q^(dᵢ)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.exists_algHom_uqSl2_self_iff`: for generic `q`, the parameter
   is `q` exactly when `dᵢ = 1`.
-* `TauCeti.QuantizedEnvelopingAlgebra.exists_algHom_uqSl2_iff_of_cartan_eq_B₂`: the long simple root
-  of `B₂`.
+* `TauCeti.QuantizedEnvelopingAlgebra.exists_algHom_uqSl2_iff_of_cartan_eq_neg_two`: the long simple
+  root of a double bond.
 
 ## References
 
@@ -103,19 +104,19 @@ theorem exists_algHom_uqSl2_self_iff (hq : IsGenericQuantumParameter q) {i : ι}
   rw [exists_algHom_uqSl2_iff hq.ne_zero ((hq.pow (D.symmetrizer_pos i)).pow_ne_one two_pos)]
   exact ⟨fun h => (hq.pow_injective (by simpa using h)).symm, fun h => by rw [h, pow_one]⟩
 
-/-- **The long simple root of `B₂`.** If `q ≠ 0` and `q⁴ ≠ 1`, then for a datum with Cartan matrix
-`(2, -2; -1, 2)`, whose short simple root is `α₀` and whose long one is `α₁`, and with `d₀ = 1`,
-the elements `E₁`, `F₁` and `K₁` satisfy the relations of `U_t(sl₂)` exactly for `t = q²`. -/
-theorem exists_algHom_uqSl2_iff_of_cartan_eq_B₂ {D : CartanDatum (Fin 2) X Y}
-    (hD : D.cartan = !![2, -2; -1, 2]) (hd : D.symmetrizer 0 = 1) (hq : q ≠ 0) (hq4 : q ^ 4 ≠ 1)
-    {t : ℂ} :
+/-- **The long simple root of a double bond.** Let `aᵢⱼ = -2` and `aⱼᵢ = -1`, so that `αᵢ` is the
+short simple root and `αⱼ` the long one, as in type `B₂`, and let `dᵢ = 1`. If `q ≠ 0` and
+`q⁴ ≠ 1`, then the elements `Eⱼ`, `Fⱼ` and `Kⱼ` satisfy the relations of `U_t(sl₂)` exactly for
+`t = q²`. -/
+theorem exists_algHom_uqSl2_iff_of_cartan_eq_neg_two {i j : ι} (hij : D.cartan i j = -2)
+    (hji : D.cartan j i = -1) (hd : D.symmetrizer i = 1) (hq : q ≠ 0) (hq4 : q ^ 4 ≠ 1) {t : ℂ} :
     (∃ φ : UqSl2 t →ₐ[ℂ] QuantizedEnvelopingAlgebra D q,
-      φ (UqSl2.e t) = e D q 1 ∧ φ (UqSl2.f t) = f D q 1 ∧ φ (UqSl2.k t) = simpleK D q 1) ↔
+      φ (UqSl2.e t) = e D q j ∧ φ (UqSl2.f t) = f D q j ∧ φ (UqSl2.k t) = simpleK D q j) ↔
       t = q ^ 2 := by
-  have hd1 : D.symmetrizer 1 = 2 := by
-    have h : (D.symmetrizer 1 : ℤ) = 2 := by
-      simpa [CartanDatum.pairing_root_coroot, hD, hd] using (D.symmetrizer_mul_pairing 0 1).symm
-    exact_mod_cast h
-  rw [exists_algHom_uqSl2_iff hq (by rwa [hd1, ← pow_mul]), hd1]
+  have hdj : D.symmetrizer j = 2 := by
+    have h := D.symmetrizer_mul_cartan i j
+    rw [hij, hji, hd] at h
+    omega
+  rw [exists_algHom_uqSl2_iff hq (by rwa [hdj, ← pow_mul]), hdj]
 
 end TauCeti.QuantizedEnvelopingAlgebra
