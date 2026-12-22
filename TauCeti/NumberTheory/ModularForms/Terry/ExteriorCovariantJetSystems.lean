@@ -348,8 +348,7 @@ public theorem derivation_solutionMinorRing_exteriorSystem [CommRing S]
       simp [M, Matrix.updateRow_ne hne, hp']
     rw [hzero]
     simp
-  ·
-    rw [solutionMinor_updateRow_eq_replacementSign v I p l hl]
+  · rw [solutionMinor_updateRow_eq_replacementSign v I p l hl]
     rw [dite_eq_right hl]
     unfold solutionMinorRing
     ring
@@ -421,7 +420,9 @@ public theorem exteriorSystemMatrix_serreWeightCorrection (k : ℤ) (s r : ℕ) 
   funext I
   apply Subtype.ext
   funext _z
-  simp [serreWeightCorrection, constantMDiff, eisensteinE2MDiff]
+  simp only [serreWeightCorrection, constantMDiff, Int.cast_add, Int.cast_mul, Int.cast_ofNat,
+    Int.cast_natCast, eisensteinE2MDiff, AddSubmonoidClass.coe_finsetSum, MulMemClass.coe_mul,
+    Finset.sum_apply, Pi.mul_apply]
   simp_rw [mul_assoc]
   rw [← Finset.sum_mul, ← sum_orderEmb I]
   have hweight := congrArg (fun w : ℤ => (w : ℂ))
