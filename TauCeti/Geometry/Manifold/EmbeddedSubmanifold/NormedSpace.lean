@@ -26,11 +26,12 @@ for `A` to be a `C^r` embedded `k`-submanifold near `x` (`TauCeti.IsEmbeddedSubm
 
 * **Tangent space.** If `A` is a `C^r` embedded `k`-submanifold near `x ∈ A`, with `1 ≤ r` and
   complete scalars `𝕜`, then the tangent cone `tangentConeAt 𝕜 A x` is a `k`-dimensional subspace,
-  and each of its vectors is the velocity of a `C^r` curve in `A`
-  (`TauCeti.IsEmbeddedSubmanifoldAt.exists_tangentSpace`). So a subset `A` of a real normed space is
-  not a submanifold at `x` if it contains curves leaving `x` with more than `k` linearly independent
-  velocities (`TauCeti.IsEmbeddedSubmanifoldAt.card_le_of_linearIndependent`): a crossing point or a
-  corner is singular (`TauCeti.not_isEmbeddedSubmanifoldAt_one_of_linearIndependent`).
+  and each of its vectors is the velocity at `0` of a curve `γ` with `γ 0 = x`, of class `C^r` at
+  `0`, with `γ t ∈ A` for `t` near `0` (`TauCeti.IsEmbeddedSubmanifoldAt.exists_tangentSpace`).
+  So a subset `A` of a real normed space is not a submanifold at `x` if it contains curves leaving
+  `x` with more than `k` linearly independent velocities
+  (`TauCeti.IsEmbeddedSubmanifoldAt.card_le_of_linearIndependent`): a crossing point or a corner is
+  singular (`TauCeti.not_isEmbeddedSubmanifoldAt_one_of_linearIndependent`).
 * **Affine subspaces** are submanifolds near each of their points
   (`AffineSubspace.isEmbeddedSubmanifoldAt`), in particular lines
   (`TauCeti.isEmbeddedSubmanifoldAt_span_singleton`).
@@ -56,7 +57,8 @@ variable {r : ℕ∞ω} {k : ℕ}
 
 /-- **The tangent space of a submanifold at a point.** If `A ⊆ E` is near `x ∈ A` a `C^r` embedded
 `k`-submanifold, `1 ≤ r`, then its tangent cone at `x` is a `k`-dimensional subspace `T` of `E`, and
-every `v ∈ T` is the velocity at `x` of a curve in `A` of class `C^r`. -/
+every `v ∈ T` is the velocity at `0` of a curve `γ` with `γ 0 = x`, of class `C^r` at `0`, with
+`γ t ∈ A` for `t` near `0`. -/
 theorem IsEmbeddedSubmanifoldAt.exists_tangentSpace {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
     [CompleteSpace 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {A : Set E} {x : E}
     (h : IsEmbeddedSubmanifoldAt 𝓘(𝕜, E) r k A x) (hr : 1 ≤ r) (hx : x ∈ A) :
