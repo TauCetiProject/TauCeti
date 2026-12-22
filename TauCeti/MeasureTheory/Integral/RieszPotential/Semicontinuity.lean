@@ -30,7 +30,7 @@ mean over a ball bounds the infimum over the ball minus its centre.
 
 * `TauCeti.lowerSemicontinuous_rieszPotential`: the Riesz potential is lower semicontinuous.
 * `TauCeti.exists_setLAverage_enorm_sub_rpow_le_ofReal_mul`: ball means of the Riesz kernel are
-  uniformly bounded by its value at the centre.
+  bounded by a fixed constant multiple of its value at the centre.
 * `TauCeti.tendsto_setLAverage_rieszPotential_const`: ball means of a finite potential converge to
   its value.
 * `TauCeti.rieszPotential_const_eq_liminf_nhdsNE`: the potential equals its punctured lower limit.
@@ -85,6 +85,30 @@ theorem lowerSemicontinuous_rieszPotential (μ : Measure E) (α : ℝ) {f : E �
           simpa using h
 
 end Semicontinuity
+
+section SigmaFinite
+
+variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E]
+
+/-- A measure against which a nonpositive power of the distance to some point has finite integral
+is σ-finite. -/
+theorem sigmaFinite_of_lintegral_enorm_sub_rpow_ne_top {μ : Measure E} {s : ℝ} (hs : s ≤ 0)
+    {x : E} (hU : ∫⁻ z, ‖x - z‖ₑ ^ s ∂μ ≠ ∞) : SigmaFinite μ := by
+  have hpos : {z : E | 0 < ‖x - z‖ₑ ^ s} = Set.univ := by
+    rw [Set.eq_univ_iff_forall]
+    intro z
+    by_cases hz : x - z = 0
+    · rcases hs.eq_or_lt with rfl | hs
+      · simp
+      · simp [hz, ENNReal.zero_rpow_of_neg hs]
+    · exact ENNReal.rpow_pos (eNorm_pos.2 hz) eNorm_ne_top
+  have hσ := sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (μ := μ)
+    (f := fun z ↦ ‖x - z‖ₑ ^ s) (p := 1)
+    (by fun_prop : Continuous fun z : E ↦ ‖x - z‖ₑ ^ s).measurable.aemeasurable
+    zero_lt_one (by simpa using hU)
+  rwa [hpos, Measure.restrict_univ] at hσ
+
+end SigmaFinite
 
 section PuncturedLiminf
 
@@ -261,23 +285,6 @@ theorem exists_setLAverage_enorm_sub_rpow_le_ofReal_mul {ν : Measure E} [ν.IsA
       _ ≤ _ := mul_le_mul_left (ENNReal.ofReal_le_ofReal
         (le_add_of_nonneg_left (by dsimp [C₁, C₀]; positivity))) _
 
-/-- A measure against which the Riesz kernel centred at some point has finite integral is
-σ-finite. -/
-theorem sigmaFinite_of_lintegral_enorm_sub_rpow_ne_top {μ : Measure E} {α : ℝ}
-    (hαn : α < Module.finrank ℝ E) {x : E}
-    (hU : ∫⁻ z, ‖x - z‖ₑ ^ (α - Module.finrank ℝ E) ∂μ ≠ ∞) : SigmaFinite μ := by
-  have hs : α - (Module.finrank ℝ E : ℝ) < 0 := sub_neg.2 hαn
-  have hpos : {z : E | 0 < ‖x - z‖ₑ ^ (α - Module.finrank ℝ E)} = Set.univ := by
-    rw [Set.eq_univ_iff_forall]
-    intro z
-    by_cases hz : x - z = 0
-    · simp [hz, ENNReal.zero_rpow_of_neg hs]
-    · exact ENNReal.rpow_pos (eNorm_pos.2 hz) eNorm_ne_top
-  have hσ := sigmaFinite_restrict_pos_of_lintegral_rpow_ne_top (μ := μ)
-    (f := fun z ↦ ‖x - z‖ₑ ^ (α - Module.finrank ℝ E)) (p := 1)
-    (by fun_prop) zero_lt_one (by simpa using hU)
-  rwa [hpos, Measure.restrict_univ] at hσ
-
 /-- **Convergence of ball means of a finite Riesz potential.** At a point where the potential
 is finite, its means over balls centred there converge to the potential as the radius tends to
 zero from the right. -/
@@ -288,7 +295,7 @@ theorem tendsto_setLAverage_rieszPotential_const {ν : Measure E} [ν.IsAddHaarM
       (𝓝[>] 0) (𝓝 (rieszPotential μ α (fun _ : E ↦ (1 : ℝ)) x)) := by
   rw [rieszPotential_def] at hU
   simp only [eNorm_one, mul_one] at hU
-  have := sigmaFinite_of_lintegral_enorm_sub_rpow_ne_top hαn hU
+  have := sigmaFinite_of_lintegral_enorm_sub_rpow_ne_top (sub_neg.2 hαn).le hU
   obtain ⟨C, -, hbound⟩ := exists_setLAverage_enorm_sub_rpow_le_ofReal_mul (ν := ν) hα hαn
   have hm : Measurable (Function.uncurry fun z y : E ↦
       ‖y - z‖ₑ ^ (α - Module.finrank ℝ E)) := by fun_prop
