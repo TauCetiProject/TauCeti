@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
+public import Mathlib.Geometry.Manifold.VectorBundle.Basic
 public import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
@@ -48,6 +49,8 @@ manifold consequences of that fact, for a model without boundary.
   manifolds is `C^n` for every `n`.
 * `MDifferentiable.contMDiff_real`: it is also `C^n` for every `n` as a map between the underlying
   real manifolds.
+* `MDifferentiable.contMDiff_section_real`: a holomorphic section of a holomorphic vector bundle is
+  `C^n` for every `n` as a section of the underlying real bundle.
 * `TauCeti.contMDiffOn_iff_mdifferentiableOn`, `TauCeti.contMDiff_iff_mdifferentiable`,
   `TauCeti.contMDiffAt_iff_eventually_mdifferentiableAt`: the corresponding characterizations of
   holomorphy.
@@ -216,6 +219,19 @@ every `n`, as a map between the underlying real manifolds modelled on `𝓘(ℝ,
 theorem _root_.MDifferentiable.contMDiff_real (hf : MDifferentiable 𝓘(ℂ, E) 𝓘(ℂ, E') f) :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E') n f := by
   simpa only [modelWithCornersSelf_restrictScalars] using (hf.contMDiff (n := n)).restrictScalars ℝ
+
+/-- **Holomorphic sections are smooth.** A section `σ` of a holomorphic vector bundle for which
+`x ↦ (x, σ x)` is holomorphic is `C^n`, for every `n`, as a section of the underlying real
+bundle. This is the section form of `MDifferentiable.contMDiff_real`. -/
+theorem _root_.MDifferentiable.contMDiff_section_real {V : N → Type*}
+    [TopologicalSpace (Bundle.TotalSpace E' V)] [∀ x, TopologicalSpace (V x)]
+    [∀ x, AddCommMonoid (V x)] [∀ x, Module ℂ (V x)] [FiberBundle E' V] [VectorBundle ℂ E' V]
+    [ContMDiffVectorBundle 1 E' V 𝓘(ℂ, E)] {σ : Π x : N, V x}
+    (hσ : MDifferentiable 𝓘(ℂ, E) (𝓘(ℂ, E).prod 𝓘(ℂ, E')) (T% σ)) :
+    ContMDiff 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E')) n (T% σ) := by
+  have := FiniteDimensional.completeSpace ℂ E
+  simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
+    (hσ.contMDiff (n := n)).restrictScalars ℝ
 
 end RealMaps
 

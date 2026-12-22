@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RingTheory.HopfAlgebra.MonoidAlgebra
 public import TauCeti.Algebra.HopfAlgebra.Antipode
+public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.SubgroupCharSum
+import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Augmentation
 
 /-!
 # The antipode of a group algebra
@@ -16,8 +18,9 @@ The group algebra `k[G]` of a group is a Hopf algebra whose antipode `S` is the 
 of inversion, `S(g) = g⁻¹` (`MonoidAlgebra.antipode_single`); it reverses products and squares
 to the identity. This file records how `S` interacts with the operations that move elements
 between group algebras: it commutes with mapping the coefficients along a ring homomorphism
-`k → K` and with transporting along an isomorphism of groups, and it fixes the character sum
-`∑_{h ∈ H} χ(h) h` of a character that takes the same value on `h` and `h⁻¹`.
+`k → K` and with transporting along an isomorphism of groups, it preserves the coefficient-sum
+augmentation, and it fixes the character sum `∑_{h ∈ H} χ(h) h` of a character that takes the
+same value on `h` and `h⁻¹`.
 
 Through `v · g = g⁻¹ v`, a representation becomes a right module over `k[G]`, and an element `x`
 acts on the right as `S(x)` acts on the left. This is how the antipode enters tensor products
@@ -31,6 +34,7 @@ the two factors of a Young symmetrizer, are both fixed by `S`.
 * `MonoidAlgebra.antipode_mapRingHom`, `MonoidAlgebra.antipode_mapAlgHom` and
   `MonoidAlgebra.antipode_domCongr`: the antipode commutes with mapping the coefficients and with
   transport along a group isomorphism.
+* `MonoidAlgebra.augmentation_antipode`: the antipode preserves the augmentation.
 * `TauCeti.antipode_subgroupCharSum`: the antipode fixes `∑_{h ∈ H} χ(h) h` when `χ(h⁻¹) = χ(h)`
   on `H`.
 -/
@@ -90,6 +94,15 @@ theorem antipode_domCongr {R S A G H : Type*} [CommSemiring R] [CommSemiring S] 
   | zero => simp
   | add x y hx hy => simp only [map_add, hx, hy]
   | single g r => simp
+
+/-- The antipode of a group algebra preserves the augmentation: it only inverts the group
+elements, leaving the coefficients unchanged. This is `HopfAlgebra.counit_antipode` read through
+`TauCeti.MonoidAlgebra.counitAlgHom_toRingHom`. -/
+@[simp]
+theorem augmentation_antipode {R G : Type*} [CommSemiring R] [Group G] (x : MonoidAlgebra R G) :
+    augmentation R G (HopfAlgebra.antipode R x) = augmentation R G x := by
+  rw [← TauCeti.MonoidAlgebra.counitAlgHom_toRingHom]
+  exact HopfAlgebra.counit_antipode x
 
 end MonoidAlgebra
 

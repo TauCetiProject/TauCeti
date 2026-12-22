@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.Algebra.Module.GradedModule.Quotient
+import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
 # The positive part and the indecomposables of a `ℤ`-graded algebra
@@ -75,6 +76,10 @@ a canonically ordered monoid such as `ℕ`, and its cotangent space `Ideal.Cotan
   when `A` vanishes in negative degrees.
 * `TauCeti.exists_sub_algebraMap_mem_positivePart`: when `A` vanishes in negative degrees and
   `A⁰ = R · 1`, every element is a scalar modulo `A⁺`.
+* `AlgHom.forall_sub_algebraMap_apply_mem_positivePart_iff_ker_eq`: an augmentation `ε` satisfies
+  `a - algebraMap R A (ε a) ∈ A⁺` for every `a` exactly when its kernel is `A⁺`;
+  `LinearMap.map_mul_eq_zero_of_mem_positivePart`: for an `ε` vanishing on `A⁺`, a linear map
+  satisfying the augmentation Leibniz rule kills `A⁺ · A⁺`.
 * `TauCeti.Indecomposables.map_id`, `TauCeti.Indecomposables.map_comp`: functoriality of the
   induced maps.
 * `TauCeti.Indecomposables.map_eq_zero_iff`: the induced map vanishes exactly when it carries
@@ -92,6 +97,11 @@ a canonically ordered monoid such as `ℕ`, and its cotangent space `Ideal.Cotan
   carries `Qᵖ(A)` into `Qᵖ⁺ⁿ(B)`; `TauCeti.Indecomposables.homogeneousMap_id` and
   `TauCeti.Indecomposables.homogeneousMap_comp`: functoriality of the maps induced by graded
   algebra maps.
+* `TauCeti.Indecomposables.proj_mul`: for an augmentation `ε` such that
+  `a - algebraMap R A (ε a)` lies in `A⁺` for every `a`, the extended class map satisfies the
+  augmentation Leibniz rule `proj (a * b) = ε a • proj b + ε b • proj a`;
+  `TauCeti.Indecomposables.augmentationLeibniz_iff_existsUnique_lift`: for such `ε`, a linear map
+  satisfies that rule exactly when it factors uniquely through `proj`.
 
 ## References
 
@@ -278,6 +288,47 @@ theorem exists_sub_algebraMap_mem_positivePart (hneg : ∀ p < 0, 𝒜 p = ⊥)
   · rw [DirectSum.decompose_of_mem_ne 𝒜 hc1 hp.ne', sub_zero]
     simpa [hneg p hp] using (DirectSum.decompose 𝒜 a p).property
   · rw [DirectSum.decompose_of_mem_same 𝒜 hc1, Algebra.algebraMap_eq_smul_one, hc, sub_self]
+
+/-- An augmentation that splits off the scalar term vanishes on the positive part. -/
+theorem _root_.AlgHom.apply_eq_zero_of_mem_positivePart (ε : A →ₐ[R] R)
+    (hsplit : ∀ a, a - algebraMap R A (ε a) ∈ positivePart 𝒜) {a : A}
+    (ha : a ∈ positivePart 𝒜) : ε a = 0 := by
+  have hc : algebraMap R A (ε a) ∈ positivePart 𝒜 :=
+    (Submodule.sub_mem_iff_right _ ha).mp (hsplit a)
+  have hc0 : algebraMap R A (ε a) = 0 := by
+    have hgrade : algebraMap R A (ε a) ∈ 𝒜 0 :=
+      SetLike.algebraMap_mem_graded 𝒜 (ε a)
+    rw [← DirectSum.decompose_of_mem_same 𝒜 hgrade]
+    exact mem_positivePart_iff.1 hc 0 le_rfl
+  simpa using congrArg ε hc0
+
+/-- Splitting off the scalar term is equivalent to identifying the augmentation kernel with the
+positive part. -/
+theorem _root_.AlgHom.forall_sub_algebraMap_apply_mem_positivePart_iff_ker_eq (ε : A →ₐ[R] R) :
+    (∀ a, a - algebraMap R A (ε a) ∈ positivePart 𝒜) ↔
+      LinearMap.ker ε.toLinearMap = positivePart 𝒜 := by
+  constructor
+  · intro hsplit
+    apply le_antisymm
+    · intro a ha
+      rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply] at ha
+      simpa [ha] using hsplit a
+    · intro a ha
+      rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply]
+      exact ε.apply_eq_zero_of_mem_positivePart hsplit ha
+  · intro hker a
+    rw [← hker, LinearMap.mem_ker]
+    simp
+
+omit [GradedAlgebra 𝒜] in
+/-- For an augmentation vanishing on the positive part, a linear map satisfying the augmentation
+Leibniz rule kills the products of two positive-part elements. -/
+theorem _root_.LinearMap.map_mul_eq_zero_of_mem_positivePart {M : Type*} [AddCommMonoid M]
+    [Module R M] (D : A →ₗ[R] M) (ε : A →ₐ[R] R) (hε : ∀ a ∈ positivePart 𝒜, ε a = 0)
+    (hD : ∀ a b, D (a * b) = ε a • D b + ε b • D a) :
+    ∀ a ∈ positivePart 𝒜, ∀ b ∈ positivePart 𝒜, D (a * b) = 0 := fun _ ha _ hb =>
+  D.map_mul_eq_zero_of_augmentationLeibniz ε hD (hε _ ha) (hε _ hb)
+
 
 end Connected
 
@@ -626,6 +677,16 @@ theorem proj_of_mem {p : ℤ} (hp : 0 < p) {a : A} (ha : a ∈ 𝒜 p) :
 theorem proj_of_mem_of_nonpos {p : ℤ} (hp : p ≤ 0) {a : A} (ha : a ∈ 𝒜 p) : proj 𝒜 a = 0 := by
   simp [proj, DirectSum.homogeneousExtend_of_mem 𝒜 _ ha, not_lt.2 hp]
 
+/-- The extended class map kills the unit. -/
+@[simp]
+theorem proj_one : proj 𝒜 (1 : A) = 0 :=
+  proj_of_mem_of_nonpos (p := 0) le_rfl (SetLike.one_mem_graded 𝒜)
+
+/-- The extended class map kills scalars. -/
+@[simp]
+theorem proj_algebraMap (r : R) : proj 𝒜 (algebraMap R A r) = 0 :=
+  proj_of_mem_of_nonpos (p := 0) le_rfl (SetLike.algebraMap_mem_graded 𝒜 r)
+
 /-- On `A⁺` the extended class map is the class map. -/
 @[simp]
 theorem proj_coe (a : positivePart 𝒜) : proj 𝒜 a = mk 𝒜 a :=
@@ -635,6 +696,70 @@ theorem proj_coe (a : positivePart 𝒜) : proj 𝒜 a = mk 𝒜 a :=
 /-- The extended class map kills the decomposables `A⁺ · A⁺`. -/
 theorem proj_eq_zero {a : A} (ha : a ∈ positivePart 𝒜 * positivePart 𝒜) : proj 𝒜 a = 0 :=
   (proj_coe ⟨a, positivePart_mul_positivePart_le ha⟩).trans (mk_eq_zero_iff.2 ha)
+
+/-- For an augmentation splitting off the scalar term, the projection to indecomposables
+satisfies the augmentation Leibniz rule. -/
+theorem proj_mul (ε : A →ₐ[R] R)
+    (hsplit : ∀ a, a - algebraMap R A (ε a) ∈ positivePart 𝒜) (a b : A) :
+    proj 𝒜 (a * b) = ε a • proj 𝒜 b + ε b • proj 𝒜 a := by
+  have hker (x : A) (hx : x ∈ RingHom.ker (ε : A →+* R)) : x ∈ positivePart 𝒜 := by
+    rw [← ε.forall_sub_algebraMap_apply_mem_positivePart_iff_ker_eq.1 hsplit, LinearMap.mem_ker,
+      AlgHom.toLinearMap_apply]
+    simpa using hx
+  exact (proj 𝒜).map_mul_eq_smul_add_smul ε (fun r => proj_algebraMap r)
+    (fun x hx y hy => proj_eq_zero (Submodule.mul_mem_mul (hker x hx) (hker y hy))) a b
+
+/-- The quotient lift of an augmentation derivation composes with the projection to give the
+original derivation, provided the augmentation splits off the scalar term. -/
+theorem lift_comp_proj_of_augmentationLeibniz {M : Type*} [AddCommGroup M] [Module R M]
+    (ε : A →ₐ[R] R)
+    (hsplit : ∀ a, a - algebraMap R A (ε a) ∈ positivePart 𝒜) (D : A →ₗ[R] M)
+    (hD : ∀ a b, D (a * b) = ε a • D b + ε b • D a) :
+    lift D (D.map_mul_eq_zero_of_mem_positivePart ε
+      (fun _ ha => ε.apply_eq_zero_of_mem_positivePart hsplit ha) hD) ∘ₗ proj 𝒜 = D := by
+  have hD1 : D (1 : A) = 0 := by simpa using hD 1 1
+  apply LinearMap.ext
+  intro a
+  have ha : proj 𝒜 a = mk 𝒜 ⟨a - algebraMap R A (ε a), hsplit a⟩ := by
+    rw [← proj_coe, map_sub, proj_algebraMap, sub_zero]
+  rw [LinearMap.comp_apply, ha, lift_mk, map_sub, Algebra.algebraMap_eq_smul_one, map_smul, hD1,
+    smul_zero, sub_zero]
+
+/-- An augmentation derivation with values in a module factors uniquely through the projection to
+indecomposables, provided the augmentation splits off the scalar term
+(`a - algebraMap R A (ε a) ∈ A⁺` for every `a`). -/
+theorem existsUnique_lift_of_augmentationLeibniz {M : Type*} [AddCommGroup M] [Module R M]
+    (ε : A →ₐ[R] R)
+    (hsplit : ∀ a, a - algebraMap R A (ε a) ∈ positivePart 𝒜) (D : A →ₗ[R] M)
+    (hD : ∀ a b, D (a * b) = ε a • D b + ε b • D a) :
+    ∃! φ : Indecomposables 𝒜 →ₗ[R] M, φ ∘ₗ proj 𝒜 = D := by
+  refine ⟨lift D (D.map_mul_eq_zero_of_mem_positivePart ε
+      (fun _ ha => ε.apply_eq_zero_of_mem_positivePart hsplit ha) hD),
+    lift_comp_proj_of_augmentationLeibniz ε hsplit D hD, fun φ hφ => ?_⟩
+  apply hom_ext
+  intro a
+  have h := LinearMap.congr_fun hφ (a : A)
+  simpa only [LinearMap.comp_apply, proj_coe, lift_mk] using h
+
+/-- For an augmentation whose scalar remainder lies in the positive part, satisfying the
+augmentation Leibniz rule is equivalent to factoring uniquely through the projection to
+indecomposables. -/
+theorem augmentationLeibniz_iff_existsUnique_lift {M : Type*} [AddCommGroup M] [Module R M]
+    (ε : A →ₐ[R] R)
+    (hsplit : ∀ a, a - algebraMap R A (ε a) ∈ positivePart 𝒜) (D : A →ₗ[R] M) :
+    (∀ a b, D (a * b) = ε a • D b + ε b • D a) ↔
+      ∃! φ : Indecomposables 𝒜 →ₗ[R] M, φ ∘ₗ proj 𝒜 = D := by
+  constructor
+  · exact existsUnique_lift_of_augmentationLeibniz ε hsplit D
+  · rintro ⟨φ, hφ, _⟩ a b
+    have hab := LinearMap.congr_fun hφ (a * b)
+    have ha := LinearMap.congr_fun hφ a
+    have hb := LinearMap.congr_fun hφ b
+    simp only [LinearMap.comp_apply, proj_mul ε hsplit, map_add, map_smul] at hab
+    rw [LinearMap.comp_apply] at ha hb
+    rw [ha, hb] at hab
+    exact hab.symm
+
 
 end Indecomposables
 
