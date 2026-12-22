@@ -12,6 +12,7 @@ public import TauCeti.Probability.LatticeFieldTheory.SingleSite
 
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Matrix.DiagonallyDominant
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Pi
 import TauCeti.Analysis.SpecialFunctions.Gaussian.QuadraticForm
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Tilted
@@ -91,9 +92,7 @@ omit [DecidableEq V] in
 /-- The weight of the product of the Gaussian single-site measures is integrable. -/
 private theorem integrable_exp_sum_mul_sq (hb : b < 0) :
     Integrable fun φ : V → ℝ ↦ Real.exp (∑ x, b * φ x ^ 2) := by
-  simp_rw [Real.exp_sum]
-  exact Integrable.fintype_prod (f := fun _ t ↦ Real.exp (b * t ^ 2)) fun _ ↦ by
-    simpa using integrable_exp_neg_mul_sq (neg_pos.mpr hb)
+  simpa using integrable_exp_neg_sum_mul_sq (c := fun _ : V ↦ -b) fun _ ↦ neg_pos.mpr hb
 
 /-- The exponent of the Gaussian lattice field is the quadratic form of `2 |b| I - J⁰`. -/
 private theorem sum_mul_sq_sub_hamiltonian (hb : b < 0) (J : Sym2 V → ℝ) (φ : V → ℝ) :
