@@ -38,8 +38,8 @@ which `G` acts by translations through `π : G ⟶ Q`. -/
         ext
         exact (map_one (Q.obj.map f).hom).symm }
 
-/-- If `K` acts trivially on `Q` through `ι` and `π`, the orbit map of the unit section is a morphism
-of action groupoids. -/
+/-- If `K` acts trivially on `Q` through `ι` and `π`, the orbit map of the unit section is a
+morphism of action groupoids. -/
 @[expose] def orbitHom (hιπ : ∀ (U : Cᵒᵖ) (k : K.obj.obj U), π.hom.app U (ι.hom.app U k) = 1) :
     GroupoidObject.Hom (point K).actionGroupoid (mulRight π).actionGroupoid :=
   actionGroupoid.hom ι (unitSection π) fun U k _ ↦ by

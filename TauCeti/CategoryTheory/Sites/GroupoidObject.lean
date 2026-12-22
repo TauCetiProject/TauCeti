@@ -465,8 +465,8 @@ variable {H G : Sheaf J GrpCat.{w}} {X : MulActionSheaf H} {Y : MulActionSheaf G
 /-- The morphism from the action groupoid of `H` on `X` to that of `G` on `Y` induced by a morphism
 `τ : H ⟶ G` of sheaves of groups and a morphism `f : X ⟶ Y` with `f (h • x) = τ h • f x`: it is `f`
 on objects and `(h, x) ↦ (τ h, f x)` on arrows. -/
--- The body is exposed because statements about it apply the actions to sections of the presheaves of
--- objects and arrows, as for `actionGroupoid`.
+-- The body is exposed because statements about it apply the actions to sections of the presheaves
+-- of objects and arrows, as for `actionGroupoid`.
 @[expose] def hom (τ : H ⟶ G) (f : X.sheaf ⟶ Y.sheaf)
     (hf : ∀ (U : Cᵒᵖ) (h : H.obj.obj U) (x : X.sheaf.obj.obj U),
       f.hom.app U (h • x) = τ.hom.app U h • f.hom.app U x) :
