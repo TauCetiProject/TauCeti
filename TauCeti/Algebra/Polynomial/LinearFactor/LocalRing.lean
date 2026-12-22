@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.Algebra.Polynomial.BigOperators
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # Products of linear factors over a local ring
@@ -53,44 +55,7 @@ open IsLocalRing
 
 namespace Polynomial
 
-variable {R : Type*} [CommRing R]
-
-/-- The image of a product of linear factors under a ring homomorphism is the product of the linear
-factors at the images. -/
-theorem map_multiset_prod_X_sub_C {S : Type*} [CommRing S] (f : R →+* S) (s : Multiset R) :
-    ((s.map fun a ↦ X - C a).prod).map f = ((s.map f).map fun a ↦ X - C a).prod := by
-  rw [Polynomial.map_multiset_prod, Multiset.map_map, Multiset.map_map]
-  exact congrArg Multiset.prod (Multiset.map_congr rfl fun a _ ↦ by simp)
-
-/-- Every element of `s` is a root of `∏_{a ∈ s} (X - a)`, over any commutative ring. -/
-theorem isRoot_multiset_prod_X_sub_C_of_mem {s : Multiset R} {b : R} (hb : b ∈ s) :
-    ((s.map fun a ↦ X - C a).prod).IsRoot b :=
-  dvd_iff_isRoot.1 (Multiset.dvd_prod (Multiset.mem_map_of_mem _ hb))
-
-section Map
-
-variable {K : Type*} [CommRing K] [IsDomain K] (f : R →+* K)
-
-/-- **Images of roots.** If `f` maps into a domain, then a root of
-`∏_{a ∈ s} (X - a)` has the same image under `f` as some element of `s`. -/
-theorem exists_mem_map_eq_of_isRoot_multiset_prod_X_sub_C {s : Multiset R}
-    {b : R} (hb : ((s.map fun a ↦ X - C a).prod).IsRoot b) : ∃ a ∈ s, f b = f a := by
-  have h := congrArg f (eval_multiset_prod _ b ▸ hb.eq_zero)
-  rw [map_zero, map_multiset_prod, Multiset.prod_eq_zero_iff, Multiset.map_map,
-    Multiset.map_map] at h
-  obtain ⟨a, ha, h0⟩ := Multiset.mem_map.1 h
-  exact ⟨a, ha, sub_eq_zero.1 (by simpa using h0)⟩
-
-/-- If `f` maps into a domain, two factorizations into linear factors have the same multiset of
-images of roots under `f`. -/
-theorem map_eq_of_multiset_prod_X_sub_C_eq {s t : Multiset R}
-    (h : (s.map fun a ↦ X - C a).prod = (t.map fun a ↦ X - C a).prod) : s.map f = t.map f := by
-  have h' := congrArg (fun p ↦ (p.map f).roots) h
-  simpa only [map_multiset_prod_X_sub_C, roots_multiset_prod_X_sub_C] using h'
-
-end Map
-
-variable [IsLocalRing R]
+variable {R : Type*} [CommRing R] [IsLocalRing R]
 
 /-- **Root matching over a local ring.** Let `s` be a multiset whose elements have pairwise
 distinct residues. A root `b` of `∏_{a ∈ s} (X - a)` with the same residue as some `a ∈ s`
@@ -100,15 +65,14 @@ theorem eq_of_isRoot_multiset_prod_X_sub_C {s : Multiset R} (hs : (s.map (residu
     (hab : residue R b = residue R a) : b = a := by
   obtain ⟨t, rfl⟩ := Multiset.exists_cons_of_mem ha
   rw [Multiset.map_cons, Multiset.nodup_cons] at hs
-  rw [IsRoot.def, Multiset.map_cons, Multiset.prod_cons, eval_mul, eval_multiset_prod,
-    eval_sub, eval_X, eval_C] at hb
+  rw [IsRoot.def, eval_multiset_prod_X_sub_C, Multiset.map_cons, Multiset.prod_cons] at hb
   -- Every factor `b - a'` with `a' ∈ t` has residue `residue a - residue a' ≠ 0`.
-  have hu : IsUnit ((t.map fun x ↦ X - C x).map (eval b)).prod := by
+  have hu : IsUnit (t.map fun x ↦ b - x).prod := by
     rw [← residue_ne_zero_iff_isUnit, map_multiset_prod, Ne, Multiset.prod_eq_zero_iff,
-      Multiset.map_map, Multiset.map_map]
+      Multiset.map_map]
     rintro h
     obtain ⟨x, hx, h0⟩ := Multiset.mem_map.1 h
-    simp only [Function.comp_apply, eval_sub, eval_X, eval_C, map_sub, hab, sub_eq_zero] at h0
+    simp only [Function.comp_apply, map_sub, hab, sub_eq_zero] at h0
     exact hs.1 (h0 ▸ Multiset.mem_map_of_mem _ hx)
   exact sub_eq_zero.1 (hu.mul_left_eq_zero.1 hb)
 
@@ -143,8 +107,7 @@ theorem eq_comp_of_prod_X_sub_C_eq (ha : Function.Injective (residue R ∘ a))
     rw [Multiset.map_map]
     exact Finset.univ.nodup.map ha
   have hprod : ((Finset.univ.val.map a).map fun x ↦ X - C x).prod = ∏ i, (X - C (b i)) := by
-    rw [Multiset.map_map, ← h]
-    rfl
+    rw [← h, Finset.prod_eq_multiset_prod, Multiset.map_map, Function.comp_def]
   funext i
   refine eq_of_isRoot_multiset_prod_X_sub_C hs (Multiset.mem_map_of_mem _ (Finset.mem_univ _))
     ?_ (hτ i)
@@ -156,26 +119,17 @@ pairwise distinct residues and `∏ᵢ (X - aᵢ) = ∏ᵢ (X - bᵢ)`. Then `b`
 permutation. -/
 theorem existsUnique_perm_of_prod_X_sub_C_eq (ha : Function.Injective (residue R ∘ a))
     (h : ∏ i, (X - C (a i)) = ∏ i, (X - C (b i))) : ∃! σ : Equiv.Perm ι, b = a ∘ σ := by
-  -- The residues of `b` are those of `a`, so each `bᵢ` reduces to the residue of some `a_{τ i}`.
+  -- The residues of `b` are those of `a`, so a permutation of the indices matches them.
   have hres : Finset.univ.val.map (residue R ∘ b) = Finset.univ.val.map (residue R ∘ a) := by
     have hprod : ((Finset.univ.val.map b).map fun x ↦ X - C x).prod =
         ((Finset.univ.val.map a).map fun x ↦ X - C x).prod := by
       simpa only [Multiset.map_map, Function.comp_def, Finset.prod_eq_multiset_prod] using h.symm
     simpa only [Multiset.map_map] using map_eq_of_multiset_prod_X_sub_C_eq (residue R) hprod
-  have hτ (i : ι) : ∃ j, residue R (b i) = residue R (a j) := by
-    obtain ⟨j, -, hj⟩ := Multiset.mem_map.1
-      (hres ▸ Multiset.mem_map_of_mem (residue R ∘ b) (Finset.mem_univ_val i))
-    exact ⟨j, hj.symm⟩
-  choose τ hτ using hτ
-  have hb : b = a ∘ τ := eq_comp_of_prod_X_sub_C_eq ha h hτ
-  have hτinj : Function.Injective τ := by
-    intro i j hij
-    have hinj := (Multiset.nodup_map_iff_inj_on Finset.univ.nodup).1
-      (hres ▸ Finset.univ.nodup.map ha)
-    exact hinj i (Finset.mem_univ_val i) j (Finset.mem_univ_val j) (by simp [hτ, hij])
-  refine ⟨Equiv.ofBijective τ (Finite.injective_iff_bijective.1 hτinj), hb, fun σ hσ ↦ ?_⟩
+  obtain ⟨σ, hσ⟩ := Function.exists_perm_of_map_univ_eq hres
+  have hb : b = a ∘ σ := eq_comp_of_prod_X_sub_C_eq ha h fun i ↦ (congrFun hσ i).symm
+  refine ⟨σ, hb, fun σ' hσ' ↦ ?_⟩
   ext i
-  exact congrArg (· i) (ha.of_comp.comp_left (hσ.symm.trans hb))
+  exact congrArg (· i) (ha.of_comp.comp_left (hσ'.symm.trans hb))
 
 /-- Over a local ring, if the family `a` has pairwise distinct residues, then
 `∏ᵢ (X - aᵢ) = ∏ᵢ (X - bᵢ)` exactly when `b` is `a` composed with a permutation. -/
