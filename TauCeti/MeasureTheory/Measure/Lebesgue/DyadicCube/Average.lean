@@ -7,19 +7,23 @@ module
 
 public import TauCeti.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.Topology.Instances.RealVectorSpace
 
 /-!
 # Dyadic conditional expectations and martingale differences
 
-On `ℝⁿ = ι → ℝ` with Lebesgue measure, the **level-`k` dyadic average** of `f : (ι → ℝ) → E` is
+On `ℝⁿ = ι → ℝ` with Lebesgue measure, `dyadicCube k m` has side length `2 ^ k`, so increasing `k`
+produces a coarser dyadic partition. The **level-`k` dyadic average** of `f : (ι → ℝ) → E` is
 
 `dyadicExpectation k f x = ⨍ y in dyadicCube k (dyadicIndex k x), f y ∂volume`,
 
-and the **level-`k` dyadic martingale difference** is
+and the **level-`k` dyadic martingale difference** (finer child average minus coarser parent
+average) is
 
 `dyadicDifference k f x = dyadicExpectation k f x - dyadicExpectation (k + 1) f x`.
+
+Under the reverse indexing convention where generation `j` has side length `2 ^ (-j)` and
+`D_j = E_{j + 1} - E_j`, the generation-`j` expectation is `dyadicExpectation (-j)` and the
+generation-`j` martingale difference is `dyadicDifference (-j - 1)`.
 
 This file provides the foundational definitions and basic algebraic, norm, and measurability
 properties of `dyadicExpectation` and `dyadicDifference`, in preparation for dyadic
@@ -27,7 +31,7 @@ orthogonality, Carleson packing, and adapted square function bounds.
 
 ## Main declarations
 
-* `TauCeti.dyadicExpectation`: the level-`k` dyadic average `E_k f`.
+* `TauCeti.dyadicExpectation`: the level-`k` dyadic average `E_k f` on cubes of side length `2 ^ k`.
 * `TauCeti.dyadicDifference`: the level-`k` dyadic difference `D_k f = E_k f - E_{k+1} f`.
 -/
 
@@ -45,7 +49,8 @@ section DyadicAverage
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- The **level-`k` dyadic average** of `f : (ι → ℝ) → E`: at each point `x`, the Bochner
-average of `f` over the dyadic cube of level `k` containing `x`. -/
+average of `f` over the dyadic cube `dyadicCube k (dyadicIndex k x)` of side length `2 ^ k`
+containing `x` (so level `k + 1` is coarser than level `k`). -/
 noncomputable def dyadicExpectation (k : ℤ) (f : (ι → ℝ) → E) (x : ι → ℝ) : E :=
   ⨍ y in dyadicCube k (dyadicIndex k x), f y ∂volume
 
@@ -73,46 +78,31 @@ theorem dyadicExpectation_const [CompleteSpace E] (k : ℤ) (c : E) (x : ι → 
 
 theorem dyadicExpectation_neg (k : ℤ) (f : (ι → ℝ) → E) (x : ι → ℝ) :
     dyadicExpectation k (fun y ↦ -f y) x = -dyadicExpectation k f x := by
-  rw [dyadicExpectation_def, dyadicExpectation_def, setAverage_eq, setAverage_eq, integral_neg,
-    smul_neg]
+  rw [dyadicExpectation_def, dyadicExpectation_def, average_fun_neg]
 
 theorem dyadicExpectation_add {k : ℤ} {f g : (ι → ℝ) → E} {x : ι → ℝ}
     (hf : IntegrableOn f (dyadicCube k (dyadicIndex k x)))
     (hg : IntegrableOn g (dyadicCube k (dyadicIndex k x))) :
     dyadicExpectation k (fun y ↦ f y + g y) x =
       dyadicExpectation k f x + dyadicExpectation k g x := by
-  rw [dyadicExpectation_def, dyadicExpectation_def, dyadicExpectation_def, setAverage_eq,
-    setAverage_eq, setAverage_eq, integral_add hf hg, smul_add]
+  rw [dyadicExpectation_def, dyadicExpectation_def, dyadicExpectation_def]
+  exact setAverage_fun_add hf hg
 
 theorem dyadicExpectation_sub {k : ℤ} {f g : (ι → ℝ) → E} {x : ι → ℝ}
     (hf : IntegrableOn f (dyadicCube k (dyadicIndex k x)))
     (hg : IntegrableOn g (dyadicCube k (dyadicIndex k x))) :
     dyadicExpectation k (fun y ↦ f y - g y) x =
       dyadicExpectation k f x - dyadicExpectation k g x := by
-  rw [dyadicExpectation_def, dyadicExpectation_def, dyadicExpectation_def, setAverage_eq,
-    setAverage_eq, setAverage_eq, integral_sub hf hg, smul_sub]
+  rw [dyadicExpectation_def, dyadicExpectation_def, dyadicExpectation_def]
+  exact setAverage_fun_sub hf hg
 
-/-- `dyadicExpectation k` commutes with scalar multiplication by a division ring acting
-continuously on `E`. -/
-theorem dyadicExpectation_smul {𝕜 : Type*} [DivisionRing 𝕜] [Module 𝕜 E]
-    [ContinuousConstSMul 𝕜 E] (k : ℤ) (c : 𝕜) (f : (ι → ℝ) → E) (x : ι → ℝ) :
+/-- `dyadicExpectation k` commutes with scalar multiplication by a normed division ring. -/
+theorem dyadicExpectation_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E]
+    [NormSMulClass 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+    (k : ℤ) (c : 𝕜) (f : (ι → ℝ) → E) (x : ι → ℝ) :
     dyadicExpectation k (fun y ↦ c • f y) x = c • dyadicExpectation k f x := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp [dyadicExpectation_def]
-  · let L : E ≃L[ℝ] E :=
-      { toFun := (c • ·)
-        invFun := (c⁻¹ • ·)
-        left_inv := inv_smul_smul₀ hc
-        right_inv := smul_inv_smul₀ hc
-        map_add' := smul_add c
-        map_smul' := fun r v ↦
-          map_real_smul (DistribSMul.toAddMonoidHom E c) (continuous_const_smul c) r v
-        continuous_toFun := continuous_const_smul c
-        continuous_invFun := continuous_const_smul c⁻¹ }
-    rw [dyadicExpectation_def, dyadicExpectation_def, setAverage_eq, setAverage_eq]
-    exact (congrArg ((volume.real (dyadicCube k (dyadicIndex k x)))⁻¹ • ·)
-      (L.integral_comp_comm (μ := volume.restrict (dyadicCube k (dyadicIndex k x))) f)).trans
-      (L.map_smul _ _).symm
+  rw [dyadicExpectation_def, dyadicExpectation_def, setAverage_eq, setAverage_eq, integral_smul,
+    smul_comm]
 
 theorem enorm_dyadicExpectation_le_setLAverage (k : ℤ) (f : (ι → ℝ) → E) {m : ι → ℤ} {x : ι → ℝ}
     (hx : x ∈ dyadicCube k m) :
@@ -120,7 +110,10 @@ theorem enorm_dyadicExpectation_le_setLAverage (k : ℤ) (f : (ι → ℝ) → E
   rw [dyadicExpectation_eq_setAverage hx]
   exact enorm_setAverage_le_setLAverage volume f (dyadicCube k m)
 
-/-- The **level-`k` dyadic martingale difference** `D_k f = E_k f - E_{k+1} f`. -/
+/-- The **level-`k` dyadic martingale difference** `D_k f = E_k f - E_{k+1} f`, subtracting the
+coarser parent average (side length `2 ^ (k + 1)`) from the finer child average (side length
+`2 ^ k`). Under the reverse indexing where generation `j` has side length `2 ^ (-j)` and
+`D_j = E_{j + 1} - E_j`, the generation-`j` difference is `dyadicDifference (-j - 1)`. -/
 noncomputable def dyadicDifference (k : ℤ) (f : (ι → ℝ) → E) (x : ι → ℝ) : E :=
   dyadicExpectation k f x - dyadicExpectation (k + 1) f x
 
@@ -182,11 +175,33 @@ theorem dyadicDifference_sub {k : ℤ} {f g : (ι → ℝ) → E} {x : ι → �
     dyadicExpectation_sub (hf.mono_set hsub) (hg.mono_set hsub),
     dyadicExpectation_sub hf hg, sub_sub_sub_comm]
 
-theorem dyadicDifference_smul {𝕜 : Type*} [DivisionRing 𝕜] [Module 𝕜 E]
-    [ContinuousConstSMul 𝕜 E] (k : ℤ) (c : 𝕜) (f : (ι → ℝ) → E) (x : ι → ℝ) :
+theorem dyadicDifference_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 E]
+    [NormSMulClass 𝕜 E] [SMulCommClass ℝ 𝕜 E]
+    (k : ℤ) (c : 𝕜) (f : (ι → ℝ) → E) (x : ι → ℝ) :
     dyadicDifference k (fun y ↦ c • f y) x = c • dyadicDifference k f x := by
   rw [dyadicDifference_def, dyadicDifference_def, dyadicExpectation_smul, dyadicExpectation_smul,
     smul_sub]
+
+/-- `dyadicExpectation k f` is strongly measurable, as it factors through the measurable
+level-`k` dyadic index into the countable discrete space `ι → ℤ`. -/
+@[fun_prop]
+theorem stronglyMeasurable_dyadicExpectation (k : ℤ) (f : (ι → ℝ) → E) :
+    StronglyMeasurable (dyadicExpectation k f) :=
+  (StronglyMeasurable.of_discrete
+      (f := fun m : ι → ℤ ↦ ⨍ y in dyadicCube k m, f y ∂volume)).comp_measurable
+    (measurable_dyadicIndex k)
+
+/-- `dyadicDifference k f` is strongly measurable, as the difference of two strongly measurable
+dyadic expectations. -/
+@[fun_prop]
+theorem stronglyMeasurable_dyadicDifference (k : ℤ) (f : (ι → ℝ) → E) :
+    StronglyMeasurable (dyadicDifference k f) := by
+  have h : dyadicDifference k f = fun x ↦
+      dyadicExpectation k f x - dyadicExpectation (k + 1) f x :=
+    funext (dyadicDifference_def k f)
+  rw [h]
+  exact (stronglyMeasurable_dyadicExpectation k f).sub
+    (stronglyMeasurable_dyadicExpectation (k + 1) f)
 
 /-- `dyadicExpectation k f` is measurable, as it factors through the measurable level-`k`
 dyadic index. -/
