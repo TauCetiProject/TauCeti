@@ -306,6 +306,20 @@ theorem mul_add_mul_le_mul {R : Type*} [CommRing R] [PartialOrder R] [IsOrderedR
   rw [← sub_nonneg, e]
   exact add_nonneg h₁ h₂
 
+/-- Binary rearrangement inequality over a linearly ordered semiring, without cancellation of
+addition. Mathlib's `mul_add_mul_le_mul_add_mul` is the version over a partial order in which
+addition reflects the order. -/
+theorem mul_add_mul_le_mul_add_mul_of_linearOrder {R : Type*}
+    [NonUnitalNonAssocSemiring R] [LinearOrder R]
+    [AddLeftMono R] [MulPosMono R] [ExistsAddOfLE R] {a b c d : R} (hab : a ≤ b) (hcd : c ≤ d) :
+    a * d + b * c ≤ a * c + b * d := by
+  obtain ⟨e, rfl⟩ := exists_add_of_le hcd
+  rcases le_total 0 e with he | he
+  · rw [mul_add, mul_add, add_right_comm, ← add_assoc]
+    gcongr
+  · -- A nonpositive increment leaves `c` unchanged.
+    rw [← hcd.antisymm (add_le_of_nonpos_right he)]
+
 end TauCeti
 
 namespace Monotone

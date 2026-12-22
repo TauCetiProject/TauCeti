@@ -383,6 +383,22 @@ theorem eq_of_prod_pow_mul_eq {ι R : Type*} [Fintype ι] [CommRing R] [IsAddTor
     sub_eq_zero.mp (by_contra fun hne ↦ hr ((IsAddTorsionFree.zsmul_eq_zero_iff_right hne).mp heq))
   exact pow_right_injective₀ (by decide : (0 : ℤ) < 2) (by decide) hpow
 
+/-- If `a` is constant where the weights are nonzero, the weighted Chebyshev inequality is an
+equality. -/
+theorem sum_mul_sum_eq_sum_mul_sum_of_const_on_support {ι R : Type*} [CommSemiring R]
+    (s : Finset ι) {w a : ι → R} (b : ι → R) {c : R}
+    (ha : ∀ i ∈ s, w i ≠ 0 → a i = c) :
+    (∑ i ∈ s, w i * a i) * (∑ i ∈ s, w i * b i) =
+      (∑ i ∈ s, w i * (a i * b i)) * ∑ i ∈ s, w i := by
+  have hwa : ∀ i ∈ s, w i * a i = w i * c := fun i hi ↦ by
+    rcases eq_or_ne (w i) 0 with h0 | h0
+    · simp [h0]
+    · rw [ha i hi h0]
+  have hwab : ∀ i ∈ s, w i * (a i * b i) = c * (w i * b i) := fun i hi ↦ by
+    rw [← mul_assoc, hwa i hi]; ring
+  rw [sum_congr rfl hwa, sum_congr rfl hwab, ← sum_mul, ← mul_sum]
+  ring
+
 end Finset
 
 /-- The sum of a family that equals `1` outside a finset `s` is the number of indices plus the

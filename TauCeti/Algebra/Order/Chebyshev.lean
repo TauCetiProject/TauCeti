@@ -15,6 +15,9 @@ import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Data.Multiset.Fintype
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Ring.Finset
+import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Algebra.Order.Ring.Basic
 
 /-!
 # Chebyshev and Cauchy–Schwarz inequalities for finite sums
@@ -37,8 +40,9 @@ the product of their weighted sums is bounded by the weighted sum of their point
 times the total weight (`MonovaryOn.sum_mul_sum_le_sum_mul_sum`). With weights summing to one this
 gives `MonovaryOn.sum_mul_sum_le_sum_mul_of_sum_eq_one`. For functions satisfying `AntivaryOn` both
 inequalities are reversed (`AntivaryOn.sum_mul_sum_le_sum_mul_sum`,
-`AntivaryOn.sum_mul_le_sum_mul_sum_of_sum_eq_one`). In either case equality holds exactly when one
-of the two functions is constant on the indices of nonzero weight
+`AntivaryOn.sum_mul_le_sum_mul_sum_of_sum_eq_one`). With `[IsStrictOrderedRing R]`, equality
+in either case holds exactly when one of the two functions is constant on the indices of
+nonzero weight
 (`MonovaryOn.sum_mul_sum_eq_sum_mul_sum_iff`, `AntivaryOn.sum_mul_sum_eq_sum_mul_sum_iff`).
 
 These inequalities compare two products of sums over the same index set, and follow from the
@@ -110,72 +114,6 @@ theorem sum_div_card_sq_le_sum_sq_div_card (m : Multiset α) :
 
 end Multiset
 
-section Symmetrization
-
-open Finset
-
-variable {ι R : Type*} [NonUnitalNonAssocSemiring R]
-
-/-- Splitting one index off a product of two sums over the same index set. -/
-private theorem sum_insert_mul_sum_insert [DecidableEq ι] {s : Finset ι} {m : ι} (hm : m ∉ s)
-    (f g : ι → R) :
-    (∑ i ∈ insert m s, f i) * ∑ i ∈ insert m s, g i =
-      f m * g m + ∑ i ∈ s, (f m * g i + f i * g m) + (∑ i ∈ s, f i) * ∑ i ∈ s, g i := by
-  rw [sum_insert hm, sum_insert hm, sum_add_distrib, ← mul_sum, ← sum_mul, add_mul, mul_add,
-    mul_add]
-  simp only [add_assoc]
-
-/-- Two products of sums over the same index set compare as soon as their diagonal terms
-`f i * g i` compare for every index and their symmetrized terms `f i * g j + f j * g i` compare
-for every pair of distinct indices. -/
-theorem Finset.sum_mul_sum_le_sum_mul_sum_of_pairwise [Preorder R] [IsOrderedAddMonoid R]
-    {s : Finset ι} {f g f' g' : ι → R} (hd : ∀ i ∈ s, f i * g i ≤ f' i * g' i)
-    (h : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → f i * g j + f j * g i ≤ f' i * g' j + f' j * g' i) :
-    (∑ i ∈ s, f i) * ∑ i ∈ s, g i ≤ (∑ i ∈ s, f' i) * ∑ i ∈ s, g' i := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert m s hm ih =>
-    rw [forall_mem_insert] at hd h
-    rw [sum_insert_mul_sum_insert hm, sum_insert_mul_sum_insert hm]
-    refine add_le_add (add_le_add hd.1 (sum_le_sum fun i hi ↦ ?_))
-      (ih hd.2 fun i hi j hj ↦ h.2 i hi j (mem_insert_of_mem hj))
-    exact h.1 i (mem_insert_of_mem hi) (ne_of_mem_of_not_mem hi hm).symm
-
-/-- Strict form of `Finset.sum_mul_sum_le_sum_mul_sum_of_pairwise`: a strict comparison of the
-symmetrized terms for one pair of distinct indices suffices. -/
-theorem Finset.sum_mul_sum_lt_sum_mul_sum_of_pairwise [PartialOrder R]
-    [IsOrderedCancelAddMonoid R] {s : Finset ι} {f g f' g' : ι → R}
-    (hd : ∀ i ∈ s, f i * g i ≤ f' i * g' i)
-    (h : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → f i * g j + f j * g i ≤ f' i * g' j + f' j * g' i)
-    (hlt : ∃ i ∈ s, ∃ j ∈ s, i ≠ j ∧ f i * g j + f j * g i < f' i * g' j + f' j * g' i) :
-    (∑ i ∈ s, f i) * ∑ i ∈ s, g i < (∑ i ∈ s, f' i) * ∑ i ∈ s, g' i := by
-  classical
-  obtain ⟨m, hm, j, hj, hmj, hlt⟩ := hlt
-  have herase {i : ι} (hi : i ∈ s.erase m) : i ∈ s := mem_of_mem_erase hi
-  rw [← insert_erase hm, sum_insert_mul_sum_insert (notMem_erase m s),
-    sum_insert_mul_sum_insert (notMem_erase m s)]
-  refine add_lt_add_of_lt_of_le (add_lt_add_of_le_of_lt (hd m hm) ?_) ?_
-  · exact sum_lt_sum (fun i hi ↦ h m hm i (herase hi) (ne_of_mem_erase hi).symm)
-      ⟨j, mem_erase.2 ⟨hmj.symm, hj⟩, hlt⟩
-  · exact sum_mul_sum_le_sum_mul_sum_of_pairwise (fun i hi ↦ hd i (herase hi))
-      fun i hi j hj ↦ h i (herase hi) j (herase hj)
-
-end Symmetrization
-
-/-- Binary rearrangement inequality over a linearly ordered semiring, without cancellation of
-addition. Mathlib's `mul_add_mul_le_mul_add_mul` is the version over a partial order in which
-addition reflects the order. -/
-theorem TauCeti.mul_add_mul_le_mul_add_mul_of_linearOrder {R : Type*} [Semiring R] [LinearOrder R]
-    [AddLeftMono R] [MulPosMono R] [ExistsAddOfLE R] {a b c d : R} (hab : a ≤ b) (hcd : c ≤ d) :
-    a * d + b * c ≤ a * c + b * d := by
-  obtain ⟨e, rfl⟩ := exists_add_of_le hcd
-  rcases le_total 0 e with he | he
-  · rw [mul_add, mul_add, add_right_comm, ← add_assoc]
-    gcongr
-  · -- A nonpositive increment leaves `c` unchanged.
-    rw [← hcd.antisymm (add_le_of_nonpos_right he)]
-
 section WeightedChebyshev
 
 open Finset
@@ -198,21 +136,6 @@ private theorem weighted_cross_add (w a b : ι → R) (i j : ι) :
 private theorem weighted_diag_add (w a b : ι → R) (i j : ι) :
     (w i * (a i * b i)) * w j + (w j * (a j * b j)) * w i =
       (w i * w j) * (a i * b i + a j * b j) := by
-  ring
-
-/-- If `a` is constant where the weights are nonzero, the weighted Chebyshev inequality is an
-equality. -/
-private theorem weighted_sum_mul_sum_eq {s : Finset ι} {w a : ι → R} (b : ι → R) {c : R}
-    (ha : ∀ i ∈ s, w i ≠ 0 → a i = c) :
-    (∑ i ∈ s, w i * a i) * (∑ i ∈ s, w i * b i) =
-      (∑ i ∈ s, w i * (a i * b i)) * ∑ i ∈ s, w i := by
-  have hwa : ∀ i ∈ s, w i * a i = w i * c := fun i hi ↦ by
-    rcases eq_or_ne (w i) 0 with h0 | h0
-    · simp [h0]
-    · rw [ha i hi h0]
-  have hwab : ∀ i ∈ s, w i * (a i * b i) = c * (w i * b i) := fun i hi ↦ by
-    rw [← mul_assoc, hwa i hi]; ring
-  rw [sum_congr rfl hwa, sum_congr rfl hwab, ← sum_mul, ← mul_sum]
   ring
 
 /-- The equality case of the weighted Chebyshev inequality, for both orderings: it is enough that
@@ -242,8 +165,8 @@ private theorem weighted_sum_mul_sum_eq_iff {s : Finset ι} {w a b : ι → R}
       exact h k hk j hj hwk hwj hne (hbj ▸ hbk) heq
     exact haj (hakj ▸ haki)
   · rintro (⟨c, hc⟩ | ⟨c, hc⟩)
-    · exact weighted_sum_mul_sum_eq b hc
-    · rw [mul_comm, weighted_sum_mul_sum_eq a hc]
+    · exact s.sum_mul_sum_eq_sum_mul_sum_of_const_on_support b hc
+    · rw [mul_comm, s.sum_mul_sum_eq_sum_mul_sum_of_const_on_support a hc]
       simp only [mul_comm (a _)]
 
 variable [LinearOrder R] [ExistsAddOfLE R]
@@ -252,6 +175,16 @@ section IsOrderedRing
 
 variable [IsOrderedRing R]
 
+private theorem weighted_rearrangement_le {a b c d w : R} (hw : 0 ≤ w)
+    (h : c < d → a ≤ b) (h' : d < c → b ≤ a) :
+    w * (a * d + b * c) ≤ w * (a * c + b * d) := by
+  refine mul_le_mul_of_nonneg_left ?_ hw
+  rcases lt_trichotomy c d with hcd | hcd | hcd
+  · exact TauCeti.mul_add_mul_le_mul_add_mul_of_linearOrder (h hcd) hcd.le
+  · rw [hcd]
+  · rw [add_comm (a * d), add_comm (a * c)]
+    exact TauCeti.mul_add_mul_le_mul_add_mul_of_linearOrder (h' hcd) hcd.le
+
 /-- The symmetrized terms of the weighted Chebyshev inequality compare for every pair of indices. -/
 private theorem MonovaryOn.weighted_pair_le {s : Finset ι} {w a b : ι → R}
     (hab : MonovaryOn a b (s : Set ι)) (hw : ∀ i ∈ s, 0 ≤ w i) {i j : ι} (hi : i ∈ s)
@@ -259,12 +192,7 @@ private theorem MonovaryOn.weighted_pair_le {s : Finset ι} {w a b : ι → R}
     (w i * a i) * (w j * b j) + (w j * a j) * (w i * b i) ≤
       (w i * (a i * b i)) * w j + (w j * (a j * b j)) * w i := by
   rw [weighted_cross_add, weighted_diag_add]
-  refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (hw i hi) (hw j hj))
-  rcases lt_trichotomy (b i) (b j) with hij | hij | hij
-  · exact TauCeti.mul_add_mul_le_mul_add_mul_of_linearOrder (hab hi hj hij) hij.le
-  · rw [hij]
-  · rw [add_comm (a i * b j), add_comm (a i * b i)]
-    exact TauCeti.mul_add_mul_le_mul_add_mul_of_linearOrder (hab hj hi hij) hij.le
+  exact weighted_rearrangement_le (mul_nonneg (hw i hi) (hw j hj)) (hab hi hj) (hab hj hi)
 
 /-- The symmetrized terms of the weighted Chebyshev inequality for oppositely ordered functions
 compare for every pair of indices. -/
@@ -274,12 +202,7 @@ private theorem AntivaryOn.weighted_pair_le {s : Finset ι} {w a b : ι → R}
     (w i * (a i * b i)) * w j + (w j * (a j * b j)) * w i ≤
       (w i * a i) * (w j * b j) + (w j * a j) * (w i * b i) := by
   rw [weighted_cross_add, weighted_diag_add]
-  refine mul_le_mul_of_nonneg_left ?_ (mul_nonneg (hw i hi) (hw j hj))
-  rcases lt_trichotomy (b i) (b j) with hij | hij | hij
-  · rw [add_comm (a i * b i), add_comm (a i * b j)]
-    exact TauCeti.mul_add_mul_le_mul_add_mul_of_linearOrder (hab hi hj hij) hij.le
-  · rw [hij]
-  · exact TauCeti.mul_add_mul_le_mul_add_mul_of_linearOrder (hab hj hi hij) hij.le
+  exact weighted_rearrangement_le (mul_nonneg (hw i hi) (hw j hj)) (hab hj hi) (hab hi hj)
 
 namespace MonovaryOn
 
@@ -290,7 +213,7 @@ theorem sum_mul_sum_le_sum_mul_sum {s : Finset ι} {w a b : ι → R}
     (hab : MonovaryOn a b (s : Set ι)) (hw : ∀ i ∈ s, 0 ≤ w i) :
     (∑ i ∈ s, w i * a i) * (∑ i ∈ s, w i * b i) ≤
       (∑ i ∈ s, w i * (a i * b i)) * ∑ i ∈ s, w i :=
-  sum_mul_sum_le_sum_mul_sum_of_pairwise (fun i _ ↦ (weighted_diag_term w a b i).le)
+  s.sum_mul_sum_le_sum_mul_sum_of_pairwise (fun i _ ↦ (weighted_diag_term w a b i).le)
     fun _ hi _ hj _ ↦ hab.weighted_pair_le hw hi hj
 
 /-- **Weighted Chebyshev inequality for weights summing to one**
@@ -314,7 +237,7 @@ theorem sum_mul_sum_le_sum_mul_sum {s : Finset ι} {w a b : ι → R}
     (hab : AntivaryOn a b (s : Set ι)) (hw : ∀ i ∈ s, 0 ≤ w i) :
     (∑ i ∈ s, w i * (a i * b i)) * ∑ i ∈ s, w i ≤
       (∑ i ∈ s, w i * a i) * (∑ i ∈ s, w i * b i) :=
-  sum_mul_sum_le_sum_mul_sum_of_pairwise (fun i _ ↦ (weighted_diag_term w a b i).ge)
+  s.sum_mul_sum_le_sum_mul_sum_of_pairwise (fun i _ ↦ (weighted_diag_term w a b i).ge)
     fun _ hi _ hj _ ↦ hab.weighted_pair_le hw hi hj
 
 /-- **Weighted Chebyshev inequality for oppositely ordered functions and weights summing to one.**
@@ -334,6 +257,15 @@ section IsStrictOrderedRing
 
 variable [IsStrictOrderedRing R]
 
+private theorem weighted_rearrangement_lt {a b c d u v : R} (hu : 0 ≤ u) (hv : 0 ≤ v)
+    (hu' : u ≠ 0) (hv' : v ≠ 0) (hab : a ≠ b) (hcd : c ≠ d)
+    (h : c < d → a ≤ b) (h' : d < c → b ≤ a) :
+    (u * v) * (a * d + b * c) < (u * v) * (a * c + b * d) := by
+  refine mul_lt_mul_of_pos_left ?_ (mul_pos (hu.lt_of_ne' hu') (hv.lt_of_ne' hv'))
+  rcases hcd.lt_or_gt with hij | hij
+  · exact mul_add_mul_lt_mul_add_mul ((h hij).lt_of_ne hab) hij
+  · exact mul_add_mul_lt_mul_add_mul' ((h' hij).lt_of_ne' hab) hij
+
 /-- **Equality case of the weighted Chebyshev inequality.** For similarly ordered functions on `s`
 and nonnegative weights, the product of the weighted sums equals the weighted sum of the pointwise
 products times the total weight exactly when one of the two functions is constant on the indices
@@ -344,15 +276,11 @@ theorem MonovaryOn.sum_mul_sum_eq_sum_mul_sum_iff {s : Finset ι} {w a b : ι �
         (∑ i ∈ s, w i * (a i * b i)) * ∑ i ∈ s, w i ↔
       (∃ c, ∀ i ∈ s, w i ≠ 0 → a i = c) ∨ ∃ c, ∀ i ∈ s, w i ≠ 0 → b i = c := by
   refine weighted_sum_mul_sum_eq_iff fun i hi j hj hwi hwj ha hb ↦ ne_of_lt <|
-    sum_mul_sum_lt_sum_mul_sum_of_pairwise (fun i _ ↦ (weighted_diag_term w a b i).le)
+    s.sum_mul_sum_lt_sum_mul_sum_of_pairwise (fun i _ ↦ (weighted_diag_term w a b i).le)
       (fun _ hi _ hj _ ↦ hab.weighted_pair_le hw hi hj)
       ⟨i, hi, j, hj, fun hij ↦ ha (congrArg a hij), ?_⟩
   rw [weighted_cross_add, weighted_diag_add]
-  refine mul_lt_mul_of_pos_left ?_
-    (mul_pos ((hw i hi).lt_of_ne' hwi) ((hw j hj).lt_of_ne' hwj))
-  rcases hb.lt_or_gt with hij | hij
-  · exact mul_add_mul_lt_mul_add_mul ((hab hi hj hij).lt_of_ne ha) hij
-  · exact mul_add_mul_lt_mul_add_mul' ((hab hj hi hij).lt_of_ne' ha) hij
+  exact weighted_rearrangement_lt (hw i hi) (hw j hj) hwi hwj ha hb (hab hi hj) (hab hj hi)
 
 /-- **Equality case of the weighted Chebyshev inequality for oppositely ordered functions.** For
 oppositely ordered functions on `s` and nonnegative weights, the product of the weighted sums
@@ -364,15 +292,11 @@ theorem AntivaryOn.sum_mul_sum_eq_sum_mul_sum_iff {s : Finset ι} {w a b : ι �
         (∑ i ∈ s, w i * (a i * b i)) * ∑ i ∈ s, w i ↔
       (∃ c, ∀ i ∈ s, w i ≠ 0 → a i = c) ∨ ∃ c, ∀ i ∈ s, w i ≠ 0 → b i = c := by
   refine weighted_sum_mul_sum_eq_iff fun i hi j hj hwi hwj ha hb ↦ ne_of_gt <|
-    sum_mul_sum_lt_sum_mul_sum_of_pairwise (fun i _ ↦ (weighted_diag_term w a b i).ge)
+    s.sum_mul_sum_lt_sum_mul_sum_of_pairwise (fun i _ ↦ (weighted_diag_term w a b i).ge)
       (fun _ hi _ hj _ ↦ hab.weighted_pair_le hw hi hj)
       ⟨i, hi, j, hj, fun hij ↦ ha (congrArg a hij), ?_⟩
   rw [weighted_cross_add, weighted_diag_add]
-  refine mul_lt_mul_of_pos_left ?_
-    (mul_pos ((hw i hi).lt_of_ne' hwi) ((hw j hj).lt_of_ne' hwj))
-  rcases hb.lt_or_gt with hij | hij
-  · exact mul_add_mul_lt_mul_add_mul' ((hab hi hj hij).lt_of_ne' ha) hij
-  · exact mul_add_mul_lt_mul_add_mul ((hab hj hi hij).lt_of_ne ha) hij
+  exact weighted_rearrangement_lt (hw i hi) (hw j hj) hwi hwj ha hb.symm (hab hj hi) (hab hi hj)
 
 end IsStrictOrderedRing
 

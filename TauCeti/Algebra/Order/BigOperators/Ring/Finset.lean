@@ -13,6 +13,8 @@ import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Order.BigOperators.Ring.Multiset
 import TauCeti.Algebra.Order.Ring.Basic
 import TauCeti.Data.Finset.Max
+import Mathlib.SetTheory.Cardinal.Order
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 
 /-!
 # Finite sums: squares, growth, poles, signs, weighted means, bipartition gaps, Bergström equality
@@ -255,6 +257,46 @@ theorem sum_mul_sum_le_sum_mul_sum_of_nonneg_minors {ι R : Type*} [CommRing R] 
   have h0 : 0 ≤ 2 * ∑ i ∈ s, ∑ j ∈ s, G i j :=
     hsum ▸ sum_nonneg fun i hi ↦ sum_nonneg fun j hj ↦ h i hi j hj
   exact sub_nonneg.1 (hG ▸ nonneg_of_mul_nonneg_right h0 two_pos)
+
+section Symmetrization
+
+variable {ι R : Type*} [NonUnitalNonAssocSemiring R]
+
+/-- Two products of sums over the same index set compare as soon as their diagonal terms
+`f i * g i` compare for every index and their symmetrized terms `f i * g j + f j * g i` compare
+for every pair of distinct indices. -/
+theorem sum_mul_sum_le_sum_mul_sum_of_pairwise [Preorder R] [IsOrderedAddMonoid R]
+    (s : Finset ι) {f g f' g' : ι → R} (hd : ∀ i ∈ s, f i * g i ≤ f' i * g' i)
+    (h : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → f i * g j + f j * g i ≤ f' i * g' j + f' j * g' i) :
+    (∑ i ∈ s, f i) * ∑ i ∈ s, g i ≤ (∑ i ∈ s, f' i) * ∑ i ∈ s, g' i := by
+  let : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
+  rw [sum_mul_sum_eq_sum_add_sum_filter_lt, sum_mul_sum_eq_sum_add_sum_filter_lt]
+  refine add_le_add (sum_le_sum hd) (sum_le_sum fun i hi ↦ sum_le_sum fun j hj ↦ ?_)
+  obtain ⟨hj, hij⟩ := mem_filter.mp hj
+  exact h i hi j hj hij.ne
+
+/-- Strict form of `Finset.sum_mul_sum_le_sum_mul_sum_of_pairwise`: a strict comparison of the
+symmetrized terms for one pair of distinct indices suffices. -/
+theorem sum_mul_sum_lt_sum_mul_sum_of_pairwise [Preorder R] [AddLeftStrictMono R]
+    [IsOrderedCancelAddMonoid R] (s : Finset ι) {f g f' g' : ι → R}
+    (hd : ∀ i ∈ s, f i * g i ≤ f' i * g' i)
+    (h : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → f i * g j + f j * g i ≤ f' i * g' j + f' j * g' i)
+    (hlt : ∃ i ∈ s, ∃ j ∈ s, i ≠ j ∧ f i * g j + f j * g i < f' i * g' j + f' j * g' i) :
+    (∑ i ∈ s, f i) * ∑ i ∈ s, g i < (∑ i ∈ s, f' i) * ∑ i ∈ s, g' i := by
+  let : LinearOrder ι := IsWellOrder.linearOrder WellOrderingRel
+  rw [sum_mul_sum_eq_sum_add_sum_filter_lt, sum_mul_sum_eq_sum_add_sum_filter_lt]
+  have hle (i : ι) (hi : i ∈ s) (j : ι) (hj : j ∈ s.filter (i < ·)) :
+      f i * g j + f j * g i ≤ f' i * g' j + f' j * g' i := by
+    obtain ⟨hj, hij⟩ := mem_filter.mp hj
+    exact h i hi j hj hij.ne
+  refine add_lt_add_of_le_of_lt (sum_le_sum hd) (sum_lt_sum (fun i hi ↦ sum_le_sum (hle i hi)) ?_)
+  obtain ⟨i, hi, j, hj, hij, hlt⟩ := hlt
+  rcases hij.lt_or_gt with hij | hij
+  · exact ⟨i, hi, sum_lt_sum (hle i hi) ⟨j, mem_filter.mpr ⟨hj, hij⟩, hlt⟩⟩
+  · rw [add_comm, add_comm (f' i * g' j)] at hlt
+    exact ⟨j, hj, sum_lt_sum (hle j hj) ⟨i, mem_filter.mpr ⟨hi, hij⟩, hlt⟩⟩
+
+end Symmetrization
 
 end Finset
 

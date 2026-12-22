@@ -12,6 +12,7 @@ import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Integral.OddSymmetric
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # Covariances and covariance matrices
@@ -73,6 +74,15 @@ theorem MeasureTheory.MemLp.inner_toLp_eq_covariance_of_integral_eq_zero
     ⟪hf.toLp f, hg.toLp g⟫ = cov[f, g; μ] := by
   simp only [L2.toLp_inner_of_ae_eq hf hg.coeFn_toLp, Real.inner_apply, covariance, hf0, hg0,
     sub_zero]
+
+/-- **Cauchy–Schwarz for covariances.** The square of the covariance of two square-integrable
+functions under a finite measure is at most the product of their variances. -/
+theorem MeasureTheory.MemLp.sq_covariance_le_variance_mul_variance
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsFiniteMeasure μ] {X Y : Ω → ℝ}
+    (hX : MemLp X 2 μ) (hY : MemLp Y 2 μ) : cov[X, Y; μ] ^ 2 ≤ Var[X; μ] * Var[Y; μ] := by
+  rw [covariance, variance_eq_integral hX.aemeasurable, variance_eq_integral hY.aemeasurable]
+  exact TauCeti.sq_integral_mul_le_integral_sq_mul_integral_sq (hX.sub (memLp_const _))
+    (hY.sub (memLp_const _))
 
 namespace TauCeti
 

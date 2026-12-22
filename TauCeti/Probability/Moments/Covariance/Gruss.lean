@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Probability.UniformOn
-import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
+import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
@@ -25,8 +25,8 @@ some pair of functions on `Bool` with the uniform probability measure.
 
 ## Main results
 
-* `TauCeti.sq_covariance_le_variance_mul_variance`: `cov[X, Y] ^ 2 ≤ Var[X] * Var[Y]`;
-* `TauCeti.abs_integral_mul_sub_le`: the Grüss inequality;
+* `MeasureTheory.MemLp.sq_covariance_le_variance_mul_variance`: `cov[X, Y] ^ 2 ≤ Var[X] * Var[Y]`;
+* `MeasureTheory.AEStronglyMeasurable.abs_integral_mul_sub_le`: the Grüss inequality;
 * `TauCeti.exists_abs_integral_mul_sub_eq`: the Grüss inequality is sharp for all bounds.
 
 ## References
@@ -38,22 +38,14 @@ public section
 
 open MeasureTheory ProbabilityTheory Set
 
-namespace TauCeti
-
 variable {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 
-/-- **Cauchy–Schwarz for covariances.** The square of the covariance of two square-integrable
-functions under a finite measure is at most the product of their variances. -/
-theorem sq_covariance_le_variance_mul_variance [IsFiniteMeasure μ] {X Y : Ω → ℝ}
-    (hX : MemLp X 2 μ) (hY : MemLp Y 2 μ) : cov[X, Y; μ] ^ 2 ≤ Var[X; μ] * Var[Y; μ] := by
-  rw [covariance, variance_eq_integral hX.aemeasurable, variance_eq_integral hY.aemeasurable]
-  exact sq_integral_mul_le_integral_sq_mul_integral_sq (hX.sub (memLp_const _))
-    (hY.sub (memLp_const _))
-
-/-- **The Grüss inequality.** If `f` has values in `[m, M]` and `g` in `[r, R]` almost everywhere
+/-- **The Grüss inequality.** Suppose `f` and `g` are almost everywhere strongly measurable.
+If `f` has values in `[m, M]` and `g` in `[r, R]` almost everywhere
 for a probability measure `μ`, then the integral of `f * g` differs from the product of the
 integrals of `f` and `g` by at most `(M - m) * (R - r) / 4`. -/
-theorem abs_integral_mul_sub_le [IsProbabilityMeasure μ] {f g : Ω → ℝ}
+theorem MeasureTheory.AEStronglyMeasurable.abs_integral_mul_sub_le
+    [IsProbabilityMeasure μ] {f g : Ω → ℝ}
     (hf : AEStronglyMeasurable f μ) (hg : AEStronglyMeasurable g μ) {m M r R : ℝ}
     (hfb : ∀ᵐ a ∂μ, f a ∈ Icc m M) (hgb : ∀ᵐ a ∂μ, g a ∈ Icc r R) :
     |∫ a, f a * g a ∂μ - (∫ a, f a ∂μ) * ∫ a, g a ∂μ| ≤ (M - m) * (R - r) / 4 := by
@@ -65,7 +57,7 @@ theorem abs_integral_mul_sub_le [IsProbabilityMeasure μ] {f g : Ω → ℝ}
   refine abs_le_of_sq_le_sq ?_ (by positivity)
   calc (∫ a, f a * g a ∂μ - (∫ a, f a ∂μ) * ∫ a, g a ∂μ) ^ 2
       = cov[f, g; μ] ^ 2 := by simp only [covariance_eq_sub hf2 hg2, Pi.mul_apply]
-    _ ≤ Var[f; μ] * Var[g; μ] := sq_covariance_le_variance_mul_variance hf2 hg2
+    _ ≤ Var[f; μ] * Var[g; μ] := hf2.sq_covariance_le_variance_mul_variance hg2
     _ ≤ ((M - m) / 2) ^ 2 * ((R - r) / 2) ^ 2 := by
         gcongr
         · exact variance_le_sq_of_bounded hfb hf.aemeasurable
@@ -74,8 +66,9 @@ theorem abs_integral_mul_sub_le [IsProbabilityMeasure μ] {f g : Ω → ℝ}
 
 /-- **The Grüss inequality is sharp.** For all `m ≤ M` and `r ≤ R` there are functions on `Bool`,
 with values in `[m, M]` and `[r, R]`, for which equality holds in
-`TauCeti.abs_integral_mul_sub_le` under the uniform probability measure. -/
-theorem exists_abs_integral_mul_sub_eq {m M r R : ℝ} (hm : m ≤ M) (hr : r ≤ R) :
+`MeasureTheory.AEStronglyMeasurable.abs_integral_mul_sub_le` under the uniform
+probability measure. -/
+theorem TauCeti.exists_abs_integral_mul_sub_eq {m M r R : ℝ} (hm : m ≤ M) (hr : r ≤ R) :
     ∃ f g : Bool → ℝ, (∀ a, f a ∈ Icc m M) ∧ (∀ a, g a ∈ Icc r R) ∧
       |∫ a, f a * g a ∂uniformOn univ - (∫ a, f a ∂uniformOn univ) * ∫ a, g a ∂uniformOn univ| =
         (M - m) * (R - r) / 4 := by
@@ -92,5 +85,3 @@ theorem exists_abs_integral_mul_sub_eq {m M r R : ℝ} (hm : m ≤ M) (hr : r �
   refine congrArg _ ?_
   simp only [hint, ite_true, Bool.false_eq_true, ite_false]
   ring
-
-end TauCeti
