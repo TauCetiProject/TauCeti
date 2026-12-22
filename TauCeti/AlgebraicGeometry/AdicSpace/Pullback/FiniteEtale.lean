@@ -7,10 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.AdicSpace.Morphisms.Finite.Etale
 public import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.WeaklyFiniteType
-public import TauCeti.RingTheory.Huber.TensorProduct.Finite.Pushout
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StablySheafy
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Points
-import TauCeti.Topology.Algebra.Module.Finite
 
 /-!
 # Base change of finite étale morphisms of adic spaces
@@ -23,7 +21,8 @@ On affinoids the fibre product is given by an uncompleted tensor product. If `f`
 finite `A`-algebra `B` and `Y = Spa(C, C⁺)`, then `X ×_S Y = Spa(C ⊗[A] B, (C ⊗[A] B)⁺)`, where
 `C ⊗[A] B` carries its natural topology over `C` and the plus ring is the integral closure of the
 image of `C⁺`. This formula holds when `A` and `C` are complete and Hausdorff, `B` and `C ⊗[A] B`
-are Hausdorff for their natural topologies, and the Huber pairs that occur are sheafy. Pasting it
+are Hausdorff for their natural topologies, and the Huber pairs that occur are sheafy
+(`TauCeti.AdicSpace.isPullback_comapOfPair_finiteAlgebra`). Pasting it
 with a chart square of `f` (`CategoryTheory.IsPullback.paste_horiz`, then
 `CategoryTheory.IsPullback.of_right'`) identifies the preimage of an affinoid open of `Y` lying
 over the chart.
@@ -33,7 +32,6 @@ chart of `f` at `g y` and a stably sheafy affinoid open neighbourhood of `y` lyi
 
 ## Main results
 
-* `TauCeti.AdicSpace.isPullback_comapOfPair_finiteAlgebra`: the affinoid formula.
 * `TauCeti.AdicSpace.exists_isPullback_comapOfPair_of_isFiniteEtale`: the base change of a finite
   étale morphism of affinoids along a stably sheafy affinoid is finite étale, and compatible points
   lift to it.
@@ -72,33 +70,6 @@ variable {A B C : Type u}
   [CompleteSpace C] [T2Space C]
   [CommRing B]
 
-/-- **The affinoid formula for the base change of a finite morphism.** Let `B` be a finite
-`A`-algebra and `f : (A, A⁺) → (C, C⁺)` a morphism of Huber pairs, where `A` and `C` are complete
-and Hausdorff, and `B` and `C ⊗[A] B` are Hausdorff, hence complete, for their natural topologies
-over `A` and `C`.
-If the Huber pairs that occur are sheafy, then `Spa(C ⊗[A] B, (C ⊗[A] B)⁺)` is the fibre product of
-`Spa(B, B⁺)` and `Spa(C, C⁺)` over `Spa(A, A⁺)`. The tensor product is not completed. -/
-theorem isPullback_comapOfPair_finiteAlgebra [IsHuberRing A] [TopologicalSpace B]
-    [IsTopologicalRing B] [IsHuberRing B] [T2Space B] [Algebra A B] [Algebra A C]
-    [Module.Finite A B] [IsModuleTopology A B] [TopologicalSpace (C ⊗[A] B)]
-    [IsTopologicalRing (C ⊗[A] B)] [IsHuberRing (C ⊗[A] B)] [T2Space (C ⊗[A] B)]
-    [IsModuleTopology C (C ⊗[A] B)] {S : Pair A} {T : Pair C}
-    (f : Pair.Hom S T) (hf : f.toRingHom = algebraMap A C)
-    (hS : IsSheafyForEveryPresentation S.plus) (hT : IsSheafyForEveryPresentation T.plus)
-    (hB : IsSheafyForEveryPresentation (S.finiteAlgebra B).plus)
-    (hE : IsSheafyForEveryPresentation (T.finiteAlgebra (C ⊗[A] B)).plus) :
-    IsPullback (comapOfPair hB hE (Pair.finiteAlgebra.includeRight f hf))
-      (comapOfPair hT hE (Pair.finiteAlgebra.algebraHom T (C ⊗[A] B)))
-      (comapOfPair hS hB (Pair.finiteAlgebra.algebraHom S B)) (comapOfPair hS hT f) := by
-  let : UniformSpace B := IsTopologicalAddGroup.rightUniformSpace B
-  have : IsUniformAddGroup B := isUniformAddGroup_of_addCommGroup
-  let : UniformSpace (C ⊗[A] B) := IsTopologicalAddGroup.rightUniformSpace _
-  have : IsUniformAddGroup (C ⊗[A] B) := isUniformAddGroup_of_addCommGroup
-  have : CompleteSpace B := completeSpace_of_isModuleTopology (A := A)
-  have : CompleteSpace (C ⊗[A] B) := completeSpace_of_isModuleTopology (A := C)
-  exact isPullback_ofPair_of_isCompletedPushout hS hB hT hE
-    (Pair.finiteAlgebra.isCompletedPushout f hf)
-
 /-- **Affinoid base change of finite étale morphisms along a stably sheafy affinoid.** Over a
 complete Hausdorff Tate ring `A`, let `φ : (A, A⁺) → (B, B⁺)` be finite étale and
 `ψ : (A, A⁺) → (C, C⁺)` a morphism with `C` complete, Hausdorff and stably sheafy. Then the base
@@ -121,14 +92,8 @@ theorem exists_isPullback_comapOfPair_of_isFiniteEtale [IsTateRing A] [Topologic
     ⟨φ.toRingHom.toAlgebra, (RingHom.algebraMap_toAlgebra _).symm⟩
   obtain ⟨_, hψA⟩ : ∃ _ : Algebra A C, ψ.toRingHom = algebraMap A C :=
     ⟨ψ.toRingHom.toAlgebra, (RingHom.algebraMap_toAlgebra _).symm⟩
-  have : Module.Finite A B := RingHom.finite_algebraMap.mp (hφA ▸ hφ.finite)
-  have : Algebra.Etale A B := RingHom.etale_algebraMap.mp (hφA ▸ hφ.etale)
-  have : IsModuleTopology A B := by
-    have h := hφ.isModuleTopology
-    rwa [hφA, _root_.toAlgebra_algebraMap] at h
   have : T2Space B := hφ.completeSpace_and_t2Space.2
-  obtain rfl : T = S.finiteAlgebra B :=
-    Pair.ext (by rw [Pair.finiteAlgebra_plus, hφ.plus_eq, hφA])
+  obtain ⟨_, _, _, rfl⟩ := (Pair.Hom.isFiniteEtale_iff_exists_eq_finiteAlgebra hφA).mp hφ
   obtain rfl : φ = Pair.finiteAlgebra.algebraHom S B :=
     Pair.Hom.ext (hφA.trans (Pair.finiteAlgebra.algebraHom_toRingHom S B).symm)
   -- the finite étale `C`-algebra `C ⊗[A] B` with its natural topology
@@ -162,28 +127,6 @@ end Affinoid
 variable {X Y Z S : AdicSpace.{u}}
 
 /-! ### Charts -/
-
-/-- **Stably sheafy affinoid neighbourhoods as open immersions.** Every neighbourhood `U` of a point
-`y` of a locally stably sheafy adic space contains the image of an open immersion from `Spa(C, C⁺)`
-through `y`, for a complete Hausdorff Huber pair `(C, C⁺)` with `C` stably sheafy. -/
-theorem IsLocallyStablySheafy.exists_ofPair_isOpenImmersion (hY : Y.IsLocallyStablySheafy)
-    {y : Y.obj} {U : Opens Y.obj} (hy : y ∈ U) :
-    ∃ (C : Type u) (_ : CommRing C) (_ : UniformSpace C) (_ : IsUniformAddGroup C)
-      (_ : IsTopologicalRing C) (_ : CompleteSpace C) (_ : T2Space C) (_ : IsHuberRing C)
-      (_ : IsStablySheafyRing.{u, u} C) (R : Pair C) (hR : IsSheafyForEveryPresentation R.plus)
-      (i : ofPair R hR ⟶ Y), PreAdicSpace.IsOpenImmersion i.hom ∧
-        y ∈ Set.range i.hom.base ∧ Set.range i.hom.base ⊆ U := by
-  obtain ⟨W, hW, hyW, hWU⟩ := Opens.isBasis_iff_nbhd.mp hY.isBasis_stablySheafyAffinoidOpens hy
-  obtain ⟨C, _, _, _, _, _, _, _, hC, R, P, hP, ⟨e₀⟩⟩ :=
-    (isStablySheafyAffinoid_iff _).mp ((mem_propOpens_iff _).mp hW)
-  have hR := hC.isSheafyRing.isSheafyForEveryPresentation R.isRingOfIntegralElements
-  let e : ofPair R hR ≅ Y.restrict W :=
-    ofPairIsoOfPresentation R hR P hP ≪≫ (ObjectProperty.isoMk PreAdicSpace.isAdic e₀).symm
-  have hrange : Set.range (e.hom ≫ Y.ofRestrict W).hom.base = W := by
-    rw [comp_hom_base, (isHomeomorph_hom_base_of_isIso e.hom).surjective.range_comp,
-      range_ofRestrict]
-  exact ⟨C, _, _, ‹_›, ‹_›, ‹_›, ‹_›, ‹_›, hC, R, hR, e.hom ≫ Y.ofRestrict W, inferInstance,
-    hrange.symm.subset hyW, hrange.trans_subset hWU⟩
 
 /-- **Base change of a finite étale chart along a locally stably sheafy adic space.** Let
 `i : Spa(A, A⁺) ⟶ S` be an open immersion from a complete Hausdorff Tate affinoid, `φ` a finite

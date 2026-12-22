@@ -8,11 +8,12 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Affinoid.Basic
 public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Sheafy
-public import TauCeti.RingTheory.Huber.TensorProduct.Pushout
+public import TauCeti.RingTheory.Huber.TensorProduct.Finite.Pushout
 
 import TauCeti.AlgebraicGeometry.AdicSpace.PreAdicSpace.GlueMorphisms
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Points
 import TauCeti.RingTheory.Huber.TensorProduct.TopologicallyFiniteType
+import TauCeti.Topology.Algebra.Module.Finite
 
 /-!
 # Fibre products of affinoid adic spaces
@@ -51,6 +52,11 @@ unconditional affinoid fibre product
 Theorem 8.56). Over a Tate base (`TauCeti.Huber.IsTateRing A`), compatible points of the two factors
 lift to a point of the fibre product (`TauCeti.AdicSpace.exists_ofPair_completedTensor_point`).
 
+For a finite `A`-algebra `B` with its natural topology no completion is needed: the fibre product is
+`Spa(C ⊗[A] B, (C ⊗[A] B)⁺)`, where `C ⊗[A] B` carries its natural topology over `C` and the plus
+ring is the integral closure of the image of `C⁺`
+(`TauCeti.AdicSpace.isPullback_comapOfPair_finiteAlgebra`).
+
 ## Main results
 
 * `TauCeti.ValuationSpectrum.existsUnique_presentationLimitPreAdicSpace_lift_of_isCompletedPushout`:
@@ -58,6 +64,8 @@ lift to a point of the fibre product (`TauCeti.AdicSpace.exists_ofPair_completed
 * `TauCeti.AdicSpace.isPullback_ofPresentation_of_isCompletedPushout`,
   `TauCeti.AdicSpace.isPullback_ofPair_of_isCompletedPushout`: any sheafy complete Hausdorff
   completed pushout gives a pullback square in `AdicSpace`.
+* `TauCeti.AdicSpace.isPullback_comapOfPair_finiteAlgebra`: the uncompleted affinoid formula
+  `Spa(C ⊗[A] B, (C ⊗[A] B)⁺)` for the base change of `Spa` of a finite `A`-algebra `B`.
 * `TauCeti.AdicSpace.affinoid_isPullback`: `Spa((B, B⁺) ⊗̂_A (C, C⁺))` is the pullback of
   `Spa(B, B⁺)` and `Spa(C, C⁺)` over `Spa(A, A⁺)` in `AdicSpace` whenever it is sheafy.
 * `TauCeti.AdicSpace.affinoid_isPullback_of_isStablySheafyRing_left`,
@@ -76,12 +84,14 @@ lift to a point of the fibre product (`TauCeti.AdicSpace.exists_ofPair_completed
   (1994), §3, Proposition 3.7 and Lemma 3.9(i).
 * R. Huber, *Étale cohomology of rigid analytic varieties and adic spaces*, Aspects of
   Mathematics E30 (1996), §1.2, Proposition 1.2.2.
+* P. Scholze, *Perfectoid spaces*, Publ. Math. IHÉS 116 (2012), §7, Lemma 7.3(ii).
 * [T. Wedhorn, *Adic Spaces*][wedhorn_adic] (arXiv:1910.05934v1), §8.6, Theorem 8.56.
 -/
 
 public section
 
 open CategoryTheory CategoryTheory.Limits TopologicalSpace
+open scoped TensorProduct
 
 namespace TauCeti.ValuationSpectrum
 
@@ -412,6 +422,44 @@ theorem isPullback_ofPair_of_isCompletedPushout
     (ofPairIsoOfPresentation_hom_comapOfPresentation hS hU PA hPA PC hPC g)
 
 end CompletedPushout
+
+section FiniteAlgebra
+
+variable {A B C : Type u}
+  [CommRing A] [UniformSpace A] [IsUniformAddGroup A] [IsTopologicalRing A]
+  [CompleteSpace A] [T2Space A] [IsHuberRing A]
+  [CommRing C] [UniformSpace C] [IsUniformAddGroup C] [IsTopologicalRing C]
+  [CompleteSpace C] [T2Space C] [IsHuberRing C]
+  [CommRing B]
+
+/-- **The affinoid formula for the base change of a finite morphism.** Let `B` be a finite
+`A`-algebra and `f : (A, A⁺) → (C, C⁺)` a morphism of Huber pairs, where `A` and `C` are complete
+and Hausdorff, and `B` and `C ⊗[A] B` are Hausdorff, hence complete, for their natural topologies
+over `A` and `C`.
+If the Huber pairs that occur are sheafy, then `Spa(C ⊗[A] B, (C ⊗[A] B)⁺)` is the fibre product of
+`Spa(B, B⁺)` and `Spa(C, C⁺)` over `Spa(A, A⁺)`. The tensor product is not completed. -/
+theorem isPullback_comapOfPair_finiteAlgebra [TopologicalSpace B] [IsTopologicalRing B]
+    [IsHuberRing B] [T2Space B] [Algebra A B] [Algebra A C]
+    [Module.Finite A B] [IsModuleTopology A B] [TopologicalSpace (C ⊗[A] B)]
+    [IsTopologicalRing (C ⊗[A] B)] [IsHuberRing (C ⊗[A] B)] [T2Space (C ⊗[A] B)]
+    [IsModuleTopology C (C ⊗[A] B)] {S : Pair A} {T : Pair C}
+    (f : Pair.Hom S T) (hf : f.toRingHom = algebraMap A C)
+    (hS : IsSheafyForEveryPresentation S.plus) (hT : IsSheafyForEveryPresentation T.plus)
+    (hB : IsSheafyForEveryPresentation (S.finiteAlgebra B).plus)
+    (hE : IsSheafyForEveryPresentation (T.finiteAlgebra (C ⊗[A] B)).plus) :
+    IsPullback (comapOfPair hB hE (Pair.finiteAlgebra.includeRight f hf))
+      (comapOfPair hT hE (Pair.finiteAlgebra.algebraHom T (C ⊗[A] B)))
+      (comapOfPair hS hB (Pair.finiteAlgebra.algebraHom S B)) (comapOfPair hS hT f) := by
+  let : UniformSpace B := IsTopologicalAddGroup.rightUniformSpace B
+  have : IsUniformAddGroup B := isUniformAddGroup_of_addCommGroup
+  let : UniformSpace (C ⊗[A] B) := IsTopologicalAddGroup.rightUniformSpace _
+  have : IsUniformAddGroup (C ⊗[A] B) := isUniformAddGroup_of_addCommGroup
+  have : CompleteSpace B := completeSpace_of_isModuleTopology (A := A)
+  have : CompleteSpace (C ⊗[A] B) := completeSpace_of_isModuleTopology (A := C)
+  exact isPullback_ofPair_of_isCompletedPushout hS hB hT hE
+    (Pair.finiteAlgebra.isCompletedPushout f hf)
+
+end FiniteAlgebra
 
 section CompletedTensor
 
