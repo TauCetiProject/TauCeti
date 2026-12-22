@@ -86,7 +86,7 @@ theorem finite_profileBases {M : Set (GL ι 𝔸[K])} (hM : IsCompact M) (x : ι
       GeneralLinearGroup.diagonal fun i ↦ twoInf K ^ x i : GL ι 𝔸[K]) : Matrix ι ι 𝔸[K])) '' M) :=
     hM.image (Units.continuous_val.comp (by fun_prop))
   refine ((finite_setOf_map_mem_of_isCompact hC).preimage Units.val_injective.injOn).subset
-    fun Y hY ↦ ⟨_, hY, ?_⟩
+    fun Y hY ↦ ⟨_, mem_profileBases.1 hY, ?_⟩
   simp only [mul_assoc, inv_mul_cancel, mul_one, mul_inv_cancel_left]
   ext i j
   simp
@@ -180,7 +180,7 @@ theorem exists_isCompact_forall_two_pow_le_mul_encard_profileBases {M : Set (GL 
       refine ⟨Y * A, ?_, funext fun p ↦ by simp [hA]⟩
       rw [mem_profileBases, map_mul, show ∀ a b c d : GL ι 𝔸[K], a * (b * c) * d⁻¹ =
         a * b * d⁻¹ * (d * c * d⁻¹) from fun a b c d ↦ by group]
-      exact Set.mul_mem_mul hY
-        (Set.mem_ofPred.2 ⟨hbox, by simp [GeneralLinearGroup.map_det, hdetA]⟩)
+      exact Set.mul_mem_mul (mem_profileBases.1 hY)
+        (Set.mem_ofPred.2 ⟨Set.mem_matrix.2 hbox, by simp [GeneralLinearGroup.map_det, hdetA]⟩)
 
 end Matrix.GeneralLinearGroup

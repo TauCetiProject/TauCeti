@@ -154,7 +154,8 @@ theorem exists_forall_lt_eq_zero_of_twoInf_zpow_mul_mem {B : Set 𝔸[K]} (hB : 
     have h := hR _ ha w
     rwa [norm_fst_twoInf_zpow_mul_algebraMap_apply, zpow_neg, inv_mul_le_iff₀ (by positivity),
       mul_comm] at h
-  refine Set.encard_le_one_iff.1 hcard a 0 ⟨hw, .inr ⟨_, ha, ?_⟩⟩ ⟨fun w ↦ ?_, .inl (map_zero _)⟩
+  refine Set.encard_le_one_iff.1 hcard a 0 ⟨hw, Set.mem_insert_of_mem _ ⟨_, ha, ?_⟩⟩
+    ⟨fun w ↦ ?_, Set.mem_insert_iff.2 (.inl (map_zero _))⟩
   · exact (snd_twoInf_zpow_mul _ _).trans (AdeleRing.algebraMap_snd_def _ _ _)
   · rw [map_zero]
     exact (apply_nonneg w a).trans (hw w)
