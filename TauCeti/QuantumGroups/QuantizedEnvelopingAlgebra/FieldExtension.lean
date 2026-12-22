@@ -7,7 +7,9 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 
+import TauCeti.Algebra.FreeAlgebra
 import TauCeti.QuantumGroups.HalfAlgebra.BaseChange
+import TauCeti.QuantumGroups.QuantumInteger.DividedPowerMap
 
 /-!
 # Quantized enveloping algebras under homomorphisms of the field of parameters
@@ -29,6 +31,8 @@ nontrivial endomorphism, such as `v ↦ -v` on `ℚ(v)`.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.mapRingHom_id`,
   `TauCeti.QuantizedEnvelopingAlgebra.mapRingHom_mapRingHom`: functoriality.
+* `TauCeti.QuantizedEnvelopingAlgebra.mapRingHom_map`: compatibility with the maps attached to
+  morphisms of Cartan data.
 * `TauCeti.QuantizedEnvelopingAlgebra.mapRingHom_quantumDividedPower`,
   `TauCeti.QuantizedEnvelopingAlgebra.mapRingHom_toralBinomial`: the values on divided powers and
   on toral binomials.
@@ -60,8 +64,8 @@ private theorem lift_eq_zero_of_mem_halfRadical {A : Type*} [Ring A] [Algebra K 
     simp [← hq]
   have h : ((FreeAlgebra.lift L g).restrictScalars K).comp
       (FreeAlgebra.lift K (FreeAlgebra.ι L)) = FreeAlgebra.lift K g := by
-    ext i
-    simp
+    simpa only [Function.comp_def, AlgHom.restrictScalars_apply, FreeAlgebra.lift_ι_apply] using
+      FreeAlgebra.comp_lift ((FreeAlgebra.lift L g).restrictScalars K) (FreeAlgebra.ι L)
   rw [← h]
   exact hg _ (hχ ▸ lift_ι_mem_halfRadical L (cartanBraiding D q) hx)
 
@@ -81,8 +85,8 @@ def mapAlg (hq : algebraMap K L q = q') :
       conjugate_f := fun y i => by
         rw [k_mul_f_mul_k_neg, ← hq, ← map_zpow₀, algebraMap_smul]
       commutator_self := fun i => by
-        rw [e_mul_f_sub_f_mul_e_self, simpleK_def, simpleKInv_def, ← hq, ← map_pow, ← map_inv₀,
-          ← map_sub, ← map_inv₀, algebraMap_smul]
+        rw [e_mul_f_sub_f_mul_e_self, simpleK_def, simpleKInv_def]
+        simp only [← hq, ← map_pow, ← map_inv₀, ← map_sub, algebraMap_smul]
       commutator_ne := fun hij => e_mul_f_sub_f_mul_e_of_ne D q' hij
       radical_e := fun _ => lift_eq_zero_of_mem_halfRadical hq
         fun _ => freeAlgebraLift_e_eq_zero_of_mem_halfRadical
@@ -103,12 +107,9 @@ def mapRingHom (σ : K →+* L) (hq : σ q = q') :
 
 @[simp] theorem mapAlg_apply [a : Algebra K L] (hq : algebraMap K L q = q')
     (x : QuantizedEnvelopingAlgebra D q) : mapAlg hq x = mapRingHom (algebraMap K L) hq x := by
-  have h (b : Algebra K L) (hb : b = a) (hq' : @algebraMap K L _ _ b q = q') :
-      @mapAlg ι X Y _ _ _ D K L _ _ a q q' hq x =
-        @mapAlg ι X Y _ _ _ D K L _ _ b q q' hq' x := by
-    subst hb
-    rfl
-  exact h (algebraMap K L).toAlgebra (Algebra.algebra_ext _ _ fun _ => rfl) hq
+  simp only [mapRingHom]
+  rw! [toAlgebra_algebraMap]
+  rfl
 
 variable (σ : K →+* L) (hq : σ q = q')
 
@@ -127,6 +128,12 @@ variable (σ : K →+* L) (hq : σ q = q')
 @[simp] theorem mapRingHom_simpleKInv (i : ι) :
     mapRingHom σ hq (simpleKInv D q i) = simpleKInv D q' i := by
   rw [simpleKInv_def, mapRingHom_k, ← simpleKInv_def]
+@[simp] theorem mapRingHom_normalizedE (i : ι) :
+    mapRingHom σ hq (normalizedE D q i) = normalizedE D q' i := by
+  rw [normalizedE_def, map_mul, mapRingHom_simpleKInv, mapRingHom_e, ← normalizedE_def]
+@[simp] theorem mapRingHom_normalizedF (i : ι) :
+    mapRingHom σ hq (normalizedF D q i) = normalizedF D q' i := by
+  rw [normalizedF_def, map_mul, mapRingHom_f, mapRingHom_simpleK, ← normalizedF_def]
 
 /-- The homomorphism `mapRingHom σ` is semilinear along `σ`. -/
 @[simp] theorem mapRingHom_smul (c : K) (x : QuantizedEnvelopingAlgebra D q) :
@@ -159,13 +166,22 @@ composite. -/
   | mul a b ha hb => simp only [map_mul, ha, hb]
   | _ => simp
 
+/-- The maps attached to homomorphisms of fields commute with the maps `map φ` attached to morphisms
+of Cartan data. -/
+theorem mapRingHom_map {X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y']
+    {D' : CartanDatum ι X' Y'} (φ : CartanDatum.Hom D D') (x : QuantizedEnvelopingAlgebra D q) :
+    mapRingHom σ hq (map φ q x) = map φ q' (mapRingHom σ hq x) := by
+  induction x using QuantizedEnvelopingAlgebra.induction with
+  | add a b ha hb => simp only [map_add, ha, hb]
+  | mul a b ha hb => simp only [map_mul, ha, hb]
+  | _ => simp
+
 /-- The homomorphism `mapRingHom σ` sends the divided powers of `x` at a parameter `t` to the
 divided powers of the image of `x` at `σ t`. -/
 @[simp] theorem mapRingHom_quantumDividedPower (t : K) (x : QuantizedEnvelopingAlgebra D q)
     (n : ℕ) : mapRingHom σ hq (quantumDividedPower t x n) =
-      quantumDividedPower (σ t) (mapRingHom σ hq x) n := by
-  rw [quantumDividedPower_def, quantumDividedPower_def, mapRingHom_smul, map_pow, map_inv₀,
-    RingHom.map_quantumFactorial]
+      quantumDividedPower (σ t) (mapRingHom σ hq x) n :=
+  map_quantumDividedPower_of_map_smul σ _ (mapRingHom_smul σ hq) t x n
 
 /-- The homomorphism `mapRingHom σ` sends the toral binomial `[K_y; c choose m]` at a parameter `u`
 to the one at `σ u`. -/
@@ -174,6 +190,12 @@ to the one at `σ u`. -/
   induction m with
   | zero => simp
   | succ m ih => simp [toralBinomial_succ, ih]
+
+/-- The homomorphism `mapRingHom σ` sends the simple toral binomial `[Kᵢ; 0 choose m]` at `qᵢ` to
+the one at `q'ᵢ`. -/
+@[simp] theorem mapRingHom_simpleToralBinomial (i : ι) (m : ℕ) :
+    mapRingHom σ hq (simpleToralBinomial D q i m) = simpleToralBinomial D q' i m := by
+  rw [simpleToralBinomial_def, mapRingHom_toralBinomial, map_pow, hq, ← simpleToralBinomial_def]
 
 end QuantizedEnvelopingAlgebra
 
