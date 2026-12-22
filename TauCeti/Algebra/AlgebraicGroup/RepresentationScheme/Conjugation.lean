@@ -61,8 +61,8 @@ theorem mapValue_conjugationCoactAlgHom_universalHom (γ : Γ) :
           A →ₐ[k] RepresentationAlgebra k A s ⊗[k] A))⁻¹ *
         AlgHom.mapValue Algebra.TensorProduct.includeLeft (universalHom k A hs γ) *
         toConv Algebra.TensorProduct.includeRight := by
-  have h : homEquiv hs (conjugationCoactAlgHom k A hs) = _ := Equiv.apply_symm_apply _ _
-  rw [← MonoidHom.comp_apply, ← homEquiv_apply, h]
+  rw [← MonoidHom.comp_apply, ← homEquiv_apply, conjugationCoactAlgHom, ← homEquiv_symm_apply hs,
+    Equiv.apply_symm_apply]
   simp only [MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
     MulAut.conj_apply, inv_inv]
 
@@ -118,10 +118,6 @@ theorem homEquiv_productMap_comp_conjugationCoactAlgHom
     Algebra.TensorProduct.productMap_left, Algebra.TensorProduct.productMap_right, toConv_ofConv]
   simp [homEquiv_apply]
 
-private theorem conj_conj_eq {M : Type*} [Group M] (x y m : M) :
-    y⁻¹ * (x⁻¹ * m * x) * y = (x * y)⁻¹ * m * (x * y) := by
-  simp only [mul_inv_rev, mul_assoc]
-
 private theorem coassoc_conjugationCoactAlgHom :
     ((Algebra.TensorProduct.assoc k k k (RepresentationAlgebra k A s) A A).toAlgHom.comp
         (Algebra.TensorProduct.map (conjugationCoactAlgHom k A hs) (AlgHom.id k A))).comp
@@ -152,8 +148,12 @@ private theorem coassoc_conjugationCoactAlgHom :
     Algebra.TensorProduct.map_comp_includeLeft, Algebra.TensorProduct.map_comp_includeRight,
     AlgHom.comp_id, Algebra.TensorProduct.map_comp_includeLeft,
     Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id, AlgHom.toConv_comp_comulAlgHom]
-  exact conj_conj_eq
-    (M := WithConv (A →ₐ[k] RepresentationAlgebra k A s ⊗[k] (A ⊗[k] A))) _ _ _
+  -- The identity is proved in a general group: the rewriting does not see through the group
+  -- structure of the convolution points.
+  have h {M : Type _} [Group M] (x y m : M) :
+      y⁻¹ * (x⁻¹ * m * x) * y = (x * y)⁻¹ * m * (x * y) := by
+    simp only [mul_inv_rev, mul_assoc]
+  exact h (M := WithConv (A →ₐ[k] RepresentationAlgebra k A s ⊗[k] (A ⊗[k] A))) _ _ _
 
 private theorem counit_conjugationCoactAlgHom :
     (Algebra.TensorProduct.map (AlgHom.id k _) (Bialgebra.counitAlgHom k A)).comp
@@ -178,9 +178,20 @@ noncomputable def conjugationComoduleAlgebra :
     ComoduleAlgebra k A (RepresentationAlgebra k A s) where
   coact := (conjugationCoactAlgHom k A hs).toLinearMap
   coassoc := by
-    exact congrArg AlgHom.toLinearMap (coassoc_conjugationCoactAlgHom (k := k) (A := A) hs)
+    simpa only [AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
+      TensorProduct.AlgebraTensorModule.map_eq, AlgEquiv.toAlgHom_toLinearMap,
+      Algebra.TensorProduct.assoc_toLinearEquiv, TensorProduct.AlgebraTensorModule.assoc_eq,
+      AlgHom.toLinearMap_id, Bialgebra.toLinearMap_comulAlgHom, LinearMap.comp_assoc,
+      ← LinearMap.rTensor_def, ← LinearMap.lTensor_def] using
+      congrArg AlgHom.toLinearMap (coassoc_conjugationCoactAlgHom (k := k) (A := A) hs)
   lTensor_counit_comp_coact := by
-    exact congrArg AlgHom.toLinearMap (counit_conjugationCoactAlgHom (k := k) (A := A) hs)
+    have h := congrArg AlgHom.toLinearMap (counit_conjugationCoactAlgHom (k := k) (A := A) hs)
+    rw [AlgHom.comp_toLinearMap, Algebra.TensorProduct.toLinearMap_map,
+      TensorProduct.AlgebraTensorModule.map_eq, AlgHom.toLinearMap_id,
+      Bialgebra.toLinearMap_counitAlgHom, ← LinearMap.lTensor_def] at h
+    rw [h]
+    ext x
+    simp
   coact_one := map_one (conjugationCoactAlgHom k A hs)
   coact_mul := map_mul (conjugationCoactAlgHom k A hs)
 
@@ -196,7 +207,8 @@ theorem conjugationComoduleAlgebra_coactAlgHom :
 /-- **Class functions give invariant functions on the representation scheme.** If `a` is a
 conjugation-invariant function on `G`, then `ρ ↦ a (ρ γ)` is invariant under conjugation for every
 `γ : Γ`. -/
-theorem universalHom_mem_coinvariants (γ : Γ) {a : A} (ha : a ∈ HopfAlgebra.conjugationInvariants k A) :
+theorem universalHom_mem_coinvariants (γ : Γ) {a : A}
+    (ha : a ∈ HopfAlgebra.conjugationInvariants k A) :
     letI := conjugationComoduleAlgebra (k := k) (A := A) hs
     (universalHom k A hs γ).ofConv a ∈
       ComoduleAlgebra.coinvariants k A (RepresentationAlgebra k A s) := by

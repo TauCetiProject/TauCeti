@@ -33,8 +33,8 @@ theorem eq_top_of_forall_range_singleAlgHom_le [DecidableEq ι] {U : Subalgebra 
   let g : (⨂[R] i, A i) →ₐ[R] U := productMap fun i ↦
     (singleAlgHom (R := R) (A := A) i).codRestrict U fun a ↦ h i ⟨a, rfl⟩
   have hg : U.val.comp g = AlgHom.id R _ := algHom_ext fun i ↦ by
-    rw [AlgHom.comp_assoc, productMap_comp_singleAlgHom]
-    rfl
+    rw [AlgHom.comp_assoc, productMap_comp_singleAlgHom, AlgHom.val_comp_codRestrict,
+      AlgHom.id_comp]
   exact top_le_iff.mp fun x _ ↦ by
     have hx := AlgHom.congr_fun hg x
     rw [AlgHom.comp_apply, AlgHom.id_apply, Subalgebra.val_apply] at hx

@@ -40,7 +40,7 @@ private theorem baseChange_algHom_ext {R : Type*} [CommRing R] [Algebra K R]
       g (1 ⊗ₜ (universalHom k A hs γ).ofConv a)) : f = g := by
   let : Algebra k R := Algebra.compHom R (algebraMap k K)
   have : IsScalarTower k K R := .of_algebraMap_eq' rfl
-  apply (AlgHom.liftEquiv k K _ R).symm.injective
+  apply Algebra.TensorProduct.ext_ring
   exact algHom_ext_universalHom hs fun γ a ↦ by simpa using h γ a
 
 /-- Two homomorphisms of `K`-algebras out of the representing algebra of the base change of `G` are
@@ -54,9 +54,7 @@ private theorem algHom_ext_one_tmul {R : Type*} [CommRing R] [Algebra K R]
   refine algHom_ext_universalHom hs fun γ x ↦ ?_
   have hγ : f.comp (universalHom K (K ⊗[k] A) hs γ).ofConv =
       g.comp (universalHom K (K ⊗[k] A) hs γ).ofConv :=
-    Algebra.TensorProduct.ext' fun c a ↦ by
-      rw [TensorProduct.tmul_eq_smul_one_tmul, map_smul, map_smul]
-      exact congrArg (c • ·) (h γ a)
+    Algebra.TensorProduct.ext_ring (AlgHom.ext fun a ↦ h γ a)
   exact AlgHom.congr_fun hγ x
 
 private noncomputable def baseChangeHom :

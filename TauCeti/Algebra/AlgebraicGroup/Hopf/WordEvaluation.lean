@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
+public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Tuple
 public import TauCeti.RingTheory.PiTensorProduct.Equiv
 public import TauCeti.RingTheory.PiTensorProduct.Map
 
@@ -30,6 +31,8 @@ of values `(w_j (g))`. In general it is not a map of Hopf algebras.
 
 ## Main results
 
+* `TauCeti.HopfAlgebra.mapValue_tupleEval_universalWordPoint`: the value of the universal word
+  point at a tuple of points is the word in the tuple.
 * `TauCeti.HopfAlgebra.wordEvalAlgHom_tprod`: the value of `wordEvalAlgHom` on a pure tensor.
 * `TauCeti.HopfAlgebra.wordEvalAlgHom_comp_singleAlgHom`: the restriction of `wordEvalAlgHom`
   to the `j`-th factor is the evaluation of the `j`-th word.
@@ -97,6 +100,12 @@ theorem mapValue_universalWordPoint {A : Type*} [CommSemiring A] [Algebra R A]
     fun i ↦ by
       rw [MonoidHom.comp_apply, universalWordPoint_of, AlgHom.mapValue_apply,
         WithConv.ofConv_toConv]
+
+/-- The value of the universal word point at a tuple of points is the word in the tuple. -/
+theorem mapValue_tupleEval_universalWordPoint {A : Type*} [CommSemiring A] [Algebra R A]
+    [Fintype I] (x : I → WithConv (B →ₐ[R] A)) (w : FreeGroup I) :
+    AlgHom.mapValue (tupleEval x) (universalWordPoint R B w) = FreeGroup.lift x w := by
+  simp only [mapValue_universalWordPoint, tupleEval_comp_singleAlgHom, toConv_ofConv]
 
 variable (R B) in
 /-- The algebra map `⨂[R] _ : J, B → ⨂[R] _ : I, B` induced by a finite family of words `w` in

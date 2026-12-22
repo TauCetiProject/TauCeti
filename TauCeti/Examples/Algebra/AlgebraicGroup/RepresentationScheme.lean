@@ -69,9 +69,9 @@ noncomputable def intEquiv :
     A ≃ₐ[k] RepresentationAlgebra k A fun _ : Unit ↦ ofAdd (1 : ℤ) :=
   AlgEquiv.ofAlgHom (universalHom k A closure_range_ofAdd_one (ofAdd 1)).ofConv
     (ofHom _ (zpowersHom _ (toConv (AlgHom.id k A))))
-    (algHom_ext fun i a ↦ by
-      rw [← universalHom_apply_generator closure_range_ofAdd_one, AlgHom.comp_apply,
-        ofHom_universalHom]
+    (algHom_ext <| PiTensorProduct.algHom_ext fun i ↦ AlgHom.ext fun a ↦ by
+      simp only [AlgHom.comp_apply, AlgHom.id_apply]
+      rw [← universalHom_apply_generator closure_range_ofAdd_one, ofHom_universalHom]
       simp)
     (AlgHom.ext fun a ↦ by
       rw [AlgHom.comp_apply, ofHom_universalHom]
@@ -79,6 +79,7 @@ noncomputable def intEquiv :
 
 /-- The identification of `G` with the representation scheme of the infinite cyclic group is
 evaluation at the generator. -/
+@[simp]
 theorem intEquiv_apply (a : A) :
     intEquiv k A a = (universalHom k A closure_range_ofAdd_one (ofAdd 1)).ofConv a := (rfl)
 
@@ -139,7 +140,7 @@ variable {S : Type*} [Fintype S] [DecidableEq S] {s : S → Multiplicative (ZMod
 
 /-- **The representation scheme of the group of order two in the multiplicative group is not
 reduced in characteristic two.** -/
-theorem not_isReduced_two [CharP k 2] [Nontrivial k] (hs : Subgroup.closure (Set.range s) = ⊤) :
+theorem not_isReduced_two [CharP k 2] (hs : Subgroup.closure (Set.range s) = ⊤) :
     ¬ IsReduced (RepresentationAlgebra k (MonoidAlgebra k (Multiplicative ℤ)) s) := by
   let u := universalHom k (MonoidAlgebra k (Multiplicative ℤ)) hs (ofAdd 1)
   let t : RepresentationAlgebra k (MonoidAlgebra k (Multiplicative ℤ)) s :=
@@ -157,6 +158,7 @@ theorem not_isReduced_two [CharP k 2] [Nontrivial k] (hs : Subgroup.closure (Set
       (congrArg _ CharTwo.two_eq_zero).trans (map_zero _)
   have hnil : IsNilpotent (t - 1) := ⟨2, by linear_combination ht + (1 - t) * h2⟩
   intro _
+  have : Nontrivial k := CharP.nontrivial_of_char_ne_one (v := 2) (by decide)
   have ht1 : t = 1 := sub_eq_zero.mp hnil.eq_zero
   have hε : (1 + ε : k[ε]) * (1 + ε) = 1 := by
     ext <;> simp [CharTwo.add_self_eq_zero]
