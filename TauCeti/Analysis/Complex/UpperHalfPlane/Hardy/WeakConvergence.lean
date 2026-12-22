@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.Module.Spaces.WeakDual
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Boundary.Basic
+public import TauCeti.Analysis.Normed.Group.LocallyBounded
 import TauCeti.Analysis.Complex.Conformal.Vitali
 import TauCeti.Analysis.Normed.Module.WeakSpace.Bounded
 import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
@@ -15,13 +16,13 @@ import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 # Weak convergence in Hardy spaces of the upper half-plane
 
 Let `1 < p < ∞`. Taking boundary functions identifies `H^p(ℂ₊)` isometrically with a subspace of
-`L^p(ℝ)`. If the boundary functions `uₙ` of `Fₙ ∈ H^p(ℂ₊)` converge weakly in `L^p(ℝ)` to the
-boundary function `v` of `F ∈ H^p(ℂ₊)`, then `Fₙ → F` locally uniformly on `ℂ₊`
+`L^p(ℝ)`. If the boundary functions `u n` of `F n ∈ H^p(ℂ₊)` converge weakly in `L^p(ℝ)` to the
+boundary function `v` of `G ∈ H^p(ℂ₊)`, then `F n → G` locally uniformly on `ℂ₊`
 (`TauCeti.MemUpperHalfPlaneHardy.tendstoLocallyUniformlyOn_of_tendsto_toWeakSpace`).
 
 Evaluation at `z ∈ ℂ₊` is the pairing of the boundary function with the Poisson kernel `P(z, ·)`,
-which is in the conjugate space, so `Fₙ → F` pointwise. A weakly convergent sequence is bounded, and
-by the point bound a norm-bounded family in `H^p(ℂ₊)` is locally bounded on `ℂ₊`
+which is in the conjugate space, so `F n → G` pointwise. A weakly convergent sequence is bounded,
+and by the point bound a norm-bounded family in `H^p(ℂ₊)` is locally bounded on `ℂ₊`
 (`TauCeti.isLocallyBoundedOn_of_upperHalfPlaneHardyNorm_le`), so Vitali's argument applies.
 
 ## References
@@ -64,8 +65,8 @@ theorem isLocallyBoundedOn_of_upperHalfPlaneHardyNorm_le {ι : Type*} {F : ι �
   gcongr
 
 /-- **Weak convergence in `H^p(ℂ₊)` implies locally uniform convergence**, `1 < p < ∞`. If
-`Fₙ, F ∈ H^p(ℂ₊)` have boundary functions `uₙ`, `v`, and `uₙ → v` weakly in `L^p(ℝ)`, then `Fₙ → F`
-locally uniformly on `ℂ₊`. -/
+`F n, G ∈ H^p(ℂ₊)` have boundary functions `u n`, `v`, and `u n → v` weakly in `L^p(ℝ)`, then
+`F n → G` locally uniformly on `ℂ₊`. -/
 theorem MemUpperHalfPlaneHardy.tendstoLocallyUniformlyOn_of_tendsto_toWeakSpace [Fact (1 ≤ p)]
     (hp : 1 < p) (hp_top : p ≠ ∞) {F : ℕ → ℂ → ℂ} {G : ℂ → ℂ}
     (hF : ∀ n, MemUpperHalfPlaneHardy p (F n)) (hG : MemUpperHalfPlaneHardy p G)

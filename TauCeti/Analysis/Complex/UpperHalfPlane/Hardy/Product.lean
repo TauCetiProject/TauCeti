@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Cauchy
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Multiplier
+import TauCeti.MeasureTheory.Integral.CauchyKernelLimit
 
 /-!
 # The product law for `H²` of the upper half-plane
@@ -18,9 +20,10 @@ If `F, G ∈ H²(ℂ₊)` have boundary functions `f`, `g`, then `∫ f(x) g(x) 
 boundary functions of `H²(ℂ₋)`.
 
 If `G` is bounded, then `H = G F ∈ H²(ℂ₊)` has boundary function `h = f g ∈ L¹(ℝ)`, and the Cauchy
-formula gives `∫ h(x) / (x + in) dx = 0`. Multiplying by `in` and letting `n → ∞` gives
-`∫ h = 0`. In general this applies to the translates `G(· + is)`, whose restrictions to `ℝ` tend to
-`g` in `L²(ℝ)` as `s → 0⁺`.
+formula gives `∫ h(x) / (x + it) dx = 0` for `t > 0`. Multiplying by `it` and letting `t → ∞`
+gives `∫ h = 0` (`TauCeti.integral_eq_zero_of_eventually_integral_div_ofReal_add_mul_I_eq_zero`).
+In general this applies to the translates `G(· + is)`, whose restrictions to `ℝ` tend to `g` in
+`L²(ℝ)` as `s → 0⁺`.
 -/
 
 public section
@@ -30,47 +33,6 @@ open scoped ENNReal NNReal Real
 open UpperHalfPlane (upperHalfPlaneSet)
 
 namespace TauCeti
-
-/-- If `h` is integrable and `∫ h(x) / (x + in) dx = 0` for every `n ≥ 1`, then `∫ h = 0`. -/
-private theorem integral_eq_zero_of_integral_div_add_natCast_mul_I {h : ℝ → ℂ} (hh : Integrable h)
-    (h0 : ∀ n : ℕ, ∫ x : ℝ, h x / ((x : ℂ) + (n + 1 : ℝ) * I) = 0) : ∫ x, h x = 0 := by
-  have hne (n : ℕ) (x : ℝ) : (x : ℂ) + (n + 1 : ℝ) * I ≠ 0 := fun h ↦ by
-    have := congrArg im h
-    simp only [add_im, ofReal_im, mul_I_im, ofReal_re, zero_im, zero_add] at this
-    exact absurd this (by positivity)
-  have hlim : Tendsto (fun n : ℕ ↦ ∫ x : ℝ, h x * (((n + 1 : ℝ) * I) / (x + (n + 1 : ℝ) * I)))
-      atTop (𝓝 (∫ x, h x)) := by
-    refine tendsto_integral_of_dominated_convergence (fun x ↦ ‖h x‖) (fun n ↦ ?_) hh.norm
-      (fun n ↦ .of_forall fun x ↦ ?_) (.of_forall fun x ↦ ?_)
-    · exact hh.1.mul (Continuous.div₀ (by fun_prop) (by fun_prop)
-        (hne n)).aestronglyMeasurable
-    · rw [norm_mul, norm_div]
-      refine mul_le_of_le_one_right (norm_nonneg _) (div_le_one_of_le₀ ?_ (norm_nonneg _))
-      calc ‖((n + 1 : ℝ) : ℂ) * I‖ = |((x : ℂ) + (n + 1 : ℝ) * I).im| := by
-            simp only [norm_mul, norm_I, mul_one, norm_real, Real.norm_eq_abs, add_im, ofReal_im,
-              mul_I_im, ofReal_re, zero_add]
-        _ ≤ _ := abs_im_le_norm _
-    · have h1 : Tendsto (fun n : ℕ ↦ (x : ℂ) / ((n + 1 : ℝ) * I)) atTop (𝓝 0) := by
-        rw [tendsto_zero_iff_norm_tendsto_zero]
-        have : Tendsto (fun n : ℕ ↦ |x| / ((n : ℝ) + 1)) atTop (𝓝 0) :=
-          tendsto_const_nhds.div_atTop
-            (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop)
-        refine this.congr fun n ↦ ?_
-        rw [norm_div, norm_mul, norm_I, mul_one, norm_real, norm_real, Real.norm_eq_abs,
-          Real.norm_of_nonneg (by positivity)]
-      have h2 : Tendsto (fun n : ℕ ↦ h x * ((x : ℂ) / ((n + 1 : ℝ) * I) + 1)⁻¹) atTop
-          (𝓝 (h x)) := by
-        simpa using ((h1.add_const 1).inv₀ (by simp)).const_mul (h x)
-      refine h2.congr fun n ↦ ?_
-      have hn : ((n + 1 : ℝ) : ℂ) * I ≠ 0 :=
-        mul_ne_zero (ofReal_ne_zero.2 (by positivity)) I_ne_zero
-      rw [div_add_one hn, inv_div]
-  refine tendsto_nhds_unique hlim (tendsto_const_nhds.congr fun n ↦ ?_)
-  calc (0 : ℂ) = ((n + 1 : ℝ) * I) * ∫ x : ℝ, h x / ((x : ℂ) + (n + 1 : ℝ) * I) := by
-        rw [h0 n, mul_zero]
-    _ = _ := by
-        rw [← integral_const_mul]
-        exact integral_congr_ae (.of_forall fun x ↦ by ring)
 
 namespace MemUpperHalfPlaneHardy
 
@@ -106,11 +68,12 @@ private theorem integral_mul_slice_eq_zero (hF : MemUpperHalfPlaneHardy 2 F)
       (Continuous.tendsto' (by fun_prop) _ _ (by simp)).mono_left nhdsWithin_le_nhds
     rw [mul_comm (f x)]
     exact (hc.tendsto.comp ht).mul hx
-  refine integral_eq_zero_of_integral_div_add_natCast_mul_I
+  refine integral_eq_zero_of_eventually_integral_div_ofReal_add_mul_I_eq_zero
     ((hF.memLp_of_ae_tendsto_slice two_ne_zero hf).integrable_mul (hG.memLp_slice two_ne_zero hs))
-    fun n ↦ ?_
-  have h := hH.integral_div_ofReal_sub_conj_eq_zero hlim (z := (n + 1 : ℝ) * I)
-    (by simp only [mul_I_im, ofReal_re]; positivity)
+    ?_
+  filter_upwards [eventually_gt_atTop 0] with t ht
+  have h := hH.integral_div_ofReal_sub_conj_eq_zero hlim (z := t * I)
+    (by simpa only [mul_I_im, ofReal_re] using ht)
   simpa only [map_mul, conj_ofReal, conj_I, mul_neg, sub_neg_eq_add] using h
 
 /-- **The product law for `H²(ℂ₊)`**: if `F, G ∈ H²(ℂ₊)` have boundary functions `f`, `g`, then
