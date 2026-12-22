@@ -22,7 +22,7 @@ Checks of `TauCeti.mfderivNorm` and of the `Lᵖ` characterization of Sobolev ma
   may be infinite-dimensional, as for `t ↦ t e₁` in `ℓ²`.
 * The first projection of `ℝ × ℝ` with the norm `max |v₁| |v₂|`, which comes from no inner product,
   has `‖Df‖ = 1` (`mfderivNorm_fst`).
-* `t ↦ |t|^{1/2}` on the line has the weak differential norm `1 / (2 |t|^{1/2})`
+* `t ↦ |t|^{1/2}` on the line has the weak differential norm `1 / (2 |t|^{1/2})` for `t ≠ 0`
   (`mfderivNorm_sqrtAbs`), and it is in `W^{1,p}_loc`, `1 ≤ p`, exactly for `p < 2`
   (`isSobolevMap_sqrtAbs_iff`). Hence this norm is locally `Lᵖ` exactly for `p < 2`
   (`memLpLocM_mfderivNorm_sqrtAbs_iff`).
@@ -96,11 +96,10 @@ noncomputable def sqrtAbsDeriv (t : ℝ) :
   -- The tangent spaces of `ℝ` are type synonyms for `ℝ`.
   show ℝ →L[ℝ] ℝ from ((1 / 2 : ℝ) * ‖t‖ ^ ((1 / 2 : ℝ) - 2)) • innerSL ℝ t
 
-/-- `sqrtAbsDeriv` as a family of linear maps `ℝ →L[ℝ] ℝ`. The equation holds by `rfl` because the
-tangent spaces of `ℝ` are type synonyms for `ℝ`; the proofs below use it to pass between the
-two. -/
+/-- `sqrtAbsDeriv t` is the map `v ↦ (1/2) |t|^{-3/2} t v`, read as a map `ℝ →L[ℝ] ℝ`. -/
 theorem sqrtAbsDeriv_eq : (sqrtAbsDeriv : ℝ → ℝ →L[ℝ] ℝ) =
     fun t ↦ ((1 / 2 : ℝ) * ‖t‖ ^ ((1 / 2 : ℝ) - 2)) • innerSL ℝ t := by
+  -- The tangent spaces of `ℝ` are type synonyms for `ℝ`.
   rfl
 
 /-- The classical derivative of `t ↦ |t|^{1/2}` is a weak differential. -/
