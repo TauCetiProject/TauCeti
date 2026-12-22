@@ -9,7 +9,6 @@ public import Mathlib.NumberTheory.NumberField.FiniteAdeleRing
 public import Mathlib.RingTheory.FractionalIdeal.Norm
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.One
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.FiniteIndexIdeal
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.LocalUnits
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 import TauCeti.Algebra.Algebra.Subalgebra.Matrix
@@ -36,10 +35,8 @@ invertible over `Ô` has index `1`.
 
 * `NumberField.FiniteAdeleRing.genIndex`: the generalised index `𝔸_f →*₀ ℚ`.
 * `NumberField.FiniteAdeleRing.genIndex_units_eq_inv_norm`: `[t] = ‖t‖⁻¹` for a finite idele `t`.
-* `NumberField.FiniteAdeleRing.genIndex_unitsOfAdicCompletion`,
-  `NumberField.FiniteAdeleRing.genIndex_det_ofAdicCompletionGL`: the generalised index of a finite
-  idele that is `1` away from one place, and of the determinant of an element of `GL_n(𝔸_f)` that
-  is `1` away from one place.
+* `NumberField.FiniteAdeleRing.genIndex_unitsOfAdicCompletion`: the generalised index of a finite
+  idele that is `1` away from one place.
 * `TauCeti.GlobalNumberFields.coe_ideleClassNorm_ofFiniteIdele`: the idele class with finite part
   `t` and infinite part `1` has norm `[t]⁻¹`.
 * `NumberField.FiniteAdeleRing.genIndex_algebraMap`: `[x] = |N_{K/ℚ} x|` for `x ∈ K`.
@@ -111,15 +108,6 @@ theorem genIndex_unitsOfAdicCompletion (v : HeightOneSpectrum (𝓞 K)) (u : (v.
       (v.asIdeal.absNorm : ℚ) ^ (-WithZero.log (Valued.v (u : v.adicCompletion K))) := by
   rw [genIndex_units, toFractionalIdeal_unitsOfAdicCompletion, Units.val_zpow_eq_zpow_val,
     map_zpow₀, HeightOneSpectrum.coe_unitOfPrime, FractionalIdeal.coeIdeal_absNorm]
-
-/-- The generalised index of the determinant of the element of `GL_n(𝔸_f)` with component `g` at
-`v` and `1` elsewhere is the power of the norm of `v` given by the order of `det g`. -/
-theorem genIndex_det_ofAdicCompletionGL {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (v : HeightOneSpectrum (𝓞 K)) (g : Matrix.GeneralLinearGroup ι (v.adicCompletion K)) :
-    genIndex K (Matrix.GeneralLinearGroup.det (ofAdicCompletionGL K v g) : 𝔸ᶠ[K]) =
-      (v.asIdeal.absNorm : ℚ) ^
-        (-WithZero.log (Valued.v (Matrix.GeneralLinearGroup.det g : v.adicCompletion K))) := by
-  rw [det_ofAdicCompletionGL, genIndex_unitsOfAdicCompletion]
 
 /-- The generalised index of a finite idele `t` is the inverse of its norm,
 `[t] = ‖t‖⁻¹ = (∏ᶠ v, ‖t_v‖)⁻¹`. -/

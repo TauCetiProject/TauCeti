@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Saturating
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Neighbor.Index
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 import TauCeti.NumberTheory.NumberField.Global.Adeles.GeneralizedIndex
@@ -29,8 +28,10 @@ Let `y ∈ GL_n(𝔸_f)` be `g` at `w` and `1` elsewhere, so that `ι_w(g) = y (
 and of `y*` are integral and `y*` is `1` away from `conj w`. So `L ∩ ι_w(g)⁻¹L = y* L`: at `conj w`
 the condition `ι_w(g) x ∈ L` says `x ∈ y* L`, and at the other places it holds for all `x ∈ L`. In
 other words `y*` is saturating for `ι_w(g)` (`Matrix.GeneralLinearGroup.IsSaturating`), and the
-index is that of `det y*`, which is `q_w ^ k` by
-`NumberField.FiniteAdeleRing.genIndex_det_ofAdicCompletionGL`.
+index is that of `det y*`, which equals that of `det y`. This determinant is the finite idele with
+component `det g` at `w` and `1` elsewhere
+(`IsDedekindDomain.FiniteAdeleRing.det_ofAdicCompletionGL`), so its index is `q_w ^ k`
+(`NumberField.FiniteAdeleRing.genIndex_unitsOfAdicCompletion`).
 
 ## Main results
 
@@ -70,8 +71,9 @@ theorem isSaturating_ofSplitPlace (hw : w.conjPlace ≠ w) {g : GL ι (w.adicCom
     (hg : ∀ i j, (g : Matrix ι ι (w.adicCompletion E)) i j ∈ w.adicCompletionIntegers E) :
     IsSaturating (integralAdeles (𝓞 E) E) (ofSplitPlace E ι w hw g : GL ι 𝔸ᶠ[E])
       (star (ofAdicCompletionGL E w g)) := by
-  have hy : (ofAdicCompletionGL E w g : Matrix ι ι 𝔸ᶠ[E]) ∈ (integralAdeles (𝓞 E) E).matrix :=
-    ofAdicCompletionGL_apply_mem_integralAdeles hg
+  have hy : (ofAdicCompletionGL E w g : Matrix ι ι 𝔸ᶠ[E]) ∈ (integralAdeles (𝓞 E) E).matrix := by
+    rw [coe_ofAdicCompletionGL]
+    exact ofAdicCompletionMatrix_apply_mem_integralAdeles hg
   -- The idempotent adele `e` that is `1` at `conj w` and `0` elsewhere cuts out the place where
   -- `ι_w(g)` is not integral.
   let e : 𝔸ᶠ[E] := indicatorOne {w.conjPlace}
@@ -83,7 +85,7 @@ theorem isSaturating_ofSplitPlace (hw : w.conjPlace ≠ w) {g : GL ι (w.adicCom
   refine ⟨fun i j ↦ ?_, ?_, (1 - e) • 1, hsmul (sub_mem (one_mem _) he),
     e • 1, hsmul he, ?_⟩
   · rw [Units.coe_star, Matrix.star_apply]
-    exact star_mem_integralAdeles_iff.2 (ofAdicCompletionGL_apply_mem_integralAdeles hg j i)
+    exact star_mem_integralAdeles_iff.2 (hy j i)
   · rwa [← Units.val_mul, coe_ofSplitPlace, inv_mul_cancel_right]
   · -- `(y*)⁻¹ = (1 - e) + e ι_w(g)`, as `y* = 1` away from `conj w` and `y = 1` at `conj w`.
     rw [Matrix.smul_mul, Matrix.one_mul, coe_ofSplitPlace]
@@ -100,12 +102,13 @@ theorem isSaturating_ofSplitPlace (hw : w.conjPlace ≠ w) {g : GL ι (w.adicCom
       simp [Matrix.one_apply, apply_ite (fun a : 𝔸ᶠ[E] ↦ a v)]
 
 omit [IsCMField E] in
-/-- `genIndex_det_ofAdicCompletionGL` for a determinant of order `k ≥ 0`, with a natural number as
-exponent. -/
+/-- If `det g` has order `k ≥ 0`, the determinant of the element of `GL_n(𝔸_f)` with component `g`
+at `w` and `1` elsewhere has generalised index `q_w ^ k`. -/
 private theorem genIndex_det_ofAdicCompletionGL_eq_pow {g : GL ι (w.adicCompletion E)} {k : ℕ}
     (hk : Valued.v (det g : w.adicCompletion E) = WithZero.exp (-(k : ℤ))) :
     genIndex E (det (ofAdicCompletionGL E w g) : 𝔸ᶠ[E]) = (w.asIdeal.absNorm : ℚ) ^ k := by
-  rw [genIndex_det_ofAdicCompletionGL, hk, WithZero.log_exp, neg_neg, zpow_natCast]
+  rw [det_ofAdicCompletionGL, genIndex_unitsOfAdicCompletion, hk, WithZero.log_exp, neg_neg,
+    zpow_natCast]
 
 /-- **The lattice index at a split place.** For `g ∈ GL_n(E_w)` with integral entries and
 determinant of order `k`, at a place `w` with `conj w ≠ w`, the lattice `L ∩ ι_w(g)⁻¹L` has index
@@ -151,8 +154,8 @@ theorem relIndexLattice_ofSplitPlace_scalar_zpow (hw : w.conjPlace ≠ w)
   have hdet (n : ℕ) :
       Valued.v (GeneralLinearGroup.det (GeneralLinearGroup.scalar ι (ϖ ^ (n : ℤ))) :
         w.adicCompletion E) = WithZero.exp (-((Fintype.card ι * n : ℕ) : ℤ)) := by
-    rw [valuation_det_scalar, Units.val_zpow_eq_zpow_val, map_zpow₀, hϖ, ← WithZero.exp_zsmul,
-      ← WithZero.exp_nsmul]
+    rw [det_scalar, Units.val_pow_eq_pow_val, map_pow, Units.val_zpow_eq_zpow_val, map_zpow₀, hϖ,
+      ← WithZero.exp_zsmul, ← WithZero.exp_nsmul]
     simp
   obtain ⟨n, rfl | rfl⟩ := z.eq_nat_or_neg
   · rw [Int.natAbs_natCast]

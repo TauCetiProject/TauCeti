@@ -6,14 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import Mathlib.RingTheory.Valuation.Basic
 
 /-!
 # Multiplying by a scalar element of the general linear group
-
-This file is about the scalar matrix `Matrix.GeneralLinearGroup.scalar n u` of a unit `u`. Its
-determinant is `u ^ n`, so a valuation `v` takes the value `v(u) ^ n` on it
-(`Matrix.GeneralLinearGroup.valuation_det_scalar`).
 
 Multiplying an element of `GL n R` by the scalar matrix `Matrix.GeneralLinearGroup.scalar n u` of
 a unit `u` scales its underlying matrix by `u`: on the left over any semiring, and on the right
@@ -48,12 +43,6 @@ identity. -/
 theorem scalar_mul_cancel_left_of_sq_eq_one [Semiring R] {u : Rˣ} (hu : u ^ 2 = 1)
     (g : GL n R) : scalar n u * (scalar n u * g) = g := by
   rw [← mul_assoc, scalar_mul_scalar_eq_one_of_sq_eq_one hu, one_mul]
-
-/-- The determinant of the scalar matrix of `u` of size `n` has valuation `v(u) ^ n`, for any
-valuation `v`. -/
-theorem valuation_det_scalar [CommRing R] {Γ₀ : Type*} [LinearOrderedCommMonoidWithZero Γ₀]
-    (v : Valuation R Γ₀) (u : Rˣ) : v (det (scalar n u) : R) = v (u : R) ^ Fintype.card n := by
-  rw [det_scalar, Units.val_pow_eq_pow_val, map_pow]
 
 /-- Left multiplication of `g` by the scalar matrix of `u` rescales the congruate `g M gᵀ` by
 `u²`. -/
