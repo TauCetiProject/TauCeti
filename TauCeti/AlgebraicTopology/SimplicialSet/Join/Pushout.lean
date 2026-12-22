@@ -23,7 +23,13 @@ Consequently slices and coslices turn pushouts of diagrams into pullbacks
 the pushout of `B` and `D` along `A`, then the slice over a diagram `p : K ⟶ C` is the fibre product
 of the slices over the restrictions of `p` to `B` and to `D`, over the slice over its restriction to
 `A`. In other words, a cone over `p` is a pair of cones over its restrictions to `B` and `D` which
-agree on `A`. Since the horn `Λ[2, 2]` is the pushout of two edges along their common target, the
+agree on `A`. For subcomplexes `D` and `W` of `K`, restricting cocones from `D ⊔ W` to `D`
+(`SSet.coslice.restrict`) is therefore a trivial fibration whenever restricting them from `W` to
+`D ⊓ W` is (`SSet.coslice.rlp_restrict_of_inf`). The latter holds if restriction along `J ⟶ L` is a
+trivial fibration for some monomorphisms `J ⟶ L ⟶ K` such that `L` has range `W` and `J` has range
+`D ⊓ W` in `K` (`SSet.coslice.rlp_restrict_of_range`).
+
+Since the horn `Λ[2, 2]` is the pushout of two edges along their common target, the
 slice over a cospan `Λ[2, 2] ⟶ C` is the fibre product of the slices over its two edges, over the
 slice over the vertex `2` (`SSet.slice.isPullback_horn₂₂`); dually, the coslice under a span
 `Λ[2, 0] ⟶ C` is the fibre product of the coslices under its two edges

@@ -46,6 +46,11 @@ the cocone through `Δ[2] ⋆ Δ[0] ≅ Δ[3]`.
   associator of the join.
 * `SSet.square.inr_comp_spanIso_hom_comp_inl_comp_coconeIso_hom`: under these descriptions, `∂Δ[1]`
   consists of the vertices `(1, 0)` and `(0, 1)`.
+* `SSet.square.vertex_flip`, `SSet.square.edgeFst_flip_edge`, `SSet.square.edgeSnd_flip_edge`:
+  transposing a square interchanges the coordinates of its vertices and its edges in the two
+  directions.
+* `SSet.square.δ_rev_tensorHom_id_comp_eq_iff`: two squares agree along sides with fixed first
+  coordinate exactly when their edges along these sides are equal.
 
 ## Implementation notes
 

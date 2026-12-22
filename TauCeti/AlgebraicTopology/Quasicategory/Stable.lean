@@ -33,6 +33,19 @@ and every colimit cocone under a span `Λ[2, 0] ⟶ X` a pushout square with tha
 (`SSet.exists_isPushoutSquare_of_isColimit`). A square with corners `p : ∂Δ[1] ⟶ X` is a cocone
 under its span read as a cone over `p` (`SSet.square.toUnder`).
 
+A square is a pushout square exactly when restricting cocones from the square to its span is a
+trivial fibration (`SSet.square.isPushoutSquare_iff_rlp_span`), and a pullback square exactly when
+restricting cones from the square to its cospan is one
+(`SSet.square.isPullbackSquare_iff_rlp_cospan`). Reversing both coordinates exchanges the pushout
+squares in `X` with the pullback squares in `Xᵒᵖ`
+(`SSet.square.isPushoutSquare_iff_isPullbackSquare_op`) and the pullback squares in `X` with the
+pushout squares in `Xᵒᵖ` (`SSet.square.isPullbackSquare_iff_isPushoutSquare_op`). Both notions are
+invariant under transposing the square (`SSet.square.isPushoutSquare_flip_iff`,
+`SSet.square.isPullbackSquare_flip_iff`) and under isomorphisms of the target
+(`SSet.square.isPushoutSquare_comp_iff`, `SSet.square.isPullbackSquare_comp_iff`). The span and the
+cospan of a monomorphic square are monomorphisms (`SSet.square.mono_span`,
+`SSet.square.mono_cospan`).
+
 A quasicategory is *stable* (`SSet.IsStable`) if it is pointed (`SSet.HasZeroVertex`), has
 limits and colimits of all diagrams indexed by finite simplicial sets, and a square in it is a
 pullback square exactly when it is a pushout square. This is the characterization of Lurie's

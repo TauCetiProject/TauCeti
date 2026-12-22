@@ -39,6 +39,8 @@ projections are right and left fibrations.
   `SSet.join.joinVertexIso_zero` identifies `joinVertexIso ⦋0⦌` with `coneIso 0`.
 * `SSet.join.coneEdgeEquiv x y`: maps `Δ[0] ⋆ Δ[0] ⟶ X` sending the cone point to `y` and the base
   to `x` are the edges from `y` to `x`.
+* `SSet.join.lastCocone n`: the cocone `Δ[n] ⋆ Δ[0] ⟶ Δ[n]` that is the identity on the base
+  (`SSet.join.lastCocone_inl`) and has the last vertex as its apex (`SSet.join.lastCocone_inr`).
 
 ## Main results
 

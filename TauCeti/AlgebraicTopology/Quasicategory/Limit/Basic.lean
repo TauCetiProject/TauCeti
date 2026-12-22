@@ -45,9 +45,11 @@ colimit cocones are invariant under isomorphisms of diagrams
 (`SSet.slice.isLimit_map_iff_of_isIso`, `SSet.coslice.isColimit_map_iff_of_isIso`). In a
 terminal simplicial set, such as `Δ[0]`, every cone is a limit cone and every cocone a colimit
 cocone (`SSet.slice.isLimit_of_isTerminal`, `SSet.coslice.isColimit_of_isTerminal`).
-Restricting cocones along the base `K ⟶ K ⋆ Δ[0]` of a colimit cocone is a trivial fibration
-(`SSet.coslice.isColimit_iff_rlp_map_inl`), and in a quasicategory so is restricting cocones along
-the apex `Δ[0] ⟶ K ⋆ Δ[0]` (`SSet.coslice.rlp_map_inr_stdSimplex_zero`).
+A cocone is a colimit cocone exactly when restricting cocones along its base `K ⟶ K ⋆ Δ[0]` is a
+trivial fibration (`SSet.coslice.isColimit_iff_rlp_map_inl`), and dually a cone is a limit cone
+exactly when restricting cones along its base `K ⟶ Δ[0] ⋆ K` is a trivial fibration
+(`SSet.slice.isLimit_iff_rlp_map_inr`). In a quasicategory, restricting cocones along the apex
+`Δ[0] ⟶ K ⋆ Δ[0]` is always a trivial fibration (`SSet.coslice.rlp_map_inr_stdSimplex_zero`).
 Maps into the cocones under `p` are determined by their cone point and their restrictions along a
 family of maps `L i ⟶ K` along which maps out of `K` are determined
 (`SSet.coslice.hom_ext_of_restrict`), and cocones under the restrictions with a common cone point,

@@ -24,8 +24,8 @@ source of the first edge.
 * `SSet.IsCofiberSquare.suspensionIsoOfAdjacentCofiberSquares` and
   `SSet.Edge.suspensionIsoCofiberToCofiber` identify the second cofibre with suspension. They are
   computed from the outer square by
-  `SSet.IsCofiberSquare.suspensionIsoOfAdjacentCofiberSquares_eq` and
-  `SSet.Edge.suspensionIsoCofiberToCofiber_eq`.
+  `SSet.IsCofiberSquare.suspensionIsoOfAdjacentCofiberSquares_def` and
+  `SSet.Edge.suspensionIsoCofiberToCofiber_def`.
 
 ## References
 
@@ -74,7 +74,7 @@ variable [Quasicategory C] [IsStable C]
 /-- In a stable quasicategory, if two cofibre squares with zero corner `o` have matching side
 from `y` to the cofibre of `f : x ⟶ y`, the second cofibre is the suspension of `x` in the
 homotopy category. The supplied rectangle `p` determines the comparison via its outer
-pushout square (`suspensionIsoOfAdjacentCofiberSquares_eq`). Such a rectangle exists by
+pushout square (`suspensionIsoOfAdjacentCofiberSquares_def`). Such a rectangle exists by
 `IsCofiberSquare.exists_rectangle`. -/
 noncomputable def suspensionIsoOfAdjacentCofiberSquares (hs : IsCofiberSquare f σ)
     (ht : IsCofiberSquare hs.toCofiber τ) (ho : C.IsZeroVertex o)
@@ -90,7 +90,7 @@ noncomputable def suspensionIsoOfAdjacentCofiberSquares (hs : IsCofiberSquare f 
 
 /-- The comparison of the second cofibre with the suspension is the comparison given by the outer
 square of the rectangle, transported along the equalities of its vertices. -/
-lemma suspensionIsoOfAdjacentCofiberSquares_eq (hs : IsCofiberSquare f σ)
+lemma suspensionIsoOfAdjacentCofiberSquares_def (hs : IsCofiberSquare f σ)
     (ht : IsCofiberSquare hs.toCofiber τ) (ho : C.IsZeroVertex o)
     (h₀ : square.vertex σ 0 1 = o) (h₁ : square.vertex τ 0 1 = o)
     (p : Δ[2] ⊗ Δ[1] ⟶ C) (hp₁ : rectangle.face 2 ≫ p = σ)
@@ -139,7 +139,7 @@ noncomputable def suspensionIsoCofiberToCofiber (f : C.Edge x y) (ho : C.IsZeroV
 
 /-- The comparison for the chosen cofibres is the comparison for adjacent cofibre squares,
 transported along the definition of the chosen cofibre. -/
-lemma suspensionIsoCofiberToCofiber_eq (f : C.Edge x y) (ho : C.IsZeroVertex o)
+lemma suspensionIsoCofiberToCofiber_def (f : C.Edge x y) (ho : C.IsZeroVertex o)
     (p : Δ[2] ⊗ Δ[1] ⟶ C) (hp₁ : rectangle.face 2 ≫ p = f.cofiberSquare ho)
     (hp₂ : rectangle.face 0 ≫ p = (β_ _ _).hom ≫ (f.toCofiber ho).cofiberSquare ho) :
     f.suspensionIsoCofiberToCofiber ho p hp₁ hp₂ =
