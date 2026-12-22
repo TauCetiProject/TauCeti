@@ -43,7 +43,8 @@ its limiting point is fixed by the flow.  Time reversal exchanges the two constr
 * `Flow.fixed_of_mem_stableSet` and `Flow.fixed_of_mem_unstableSet`: a limiting
   point of a trajectory is fixed.
 * `Flow.disjoint_stableSet` and `Flow.disjoint_unstableSet`: stable (respectively unstable) sets
-  of distinct points are disjoint.
+  of distinct points are disjoint, and `Flow.eq_of_mem_stableSet_of_mem_stableSet`: a trajectory
+  converges to at most one point.
 * `Flow.subset_biUnion_stableSet` and `Flow.subset_biUnion_unstableSet`: a set of fixed points
   lies in the union of the stable (respectively unstable) sets of its points, and
   `Flow.limUnder_atTop_mem_of_mem_biUnion_stableSet` and
@@ -242,6 +243,12 @@ theorem self_mem_unstableSet_iff [T2Space α] {φ : _root_.Flow ℝ α} {x : α}
 theorem disjoint_stableSet [T2Space α] {φ : _root_.Flow ℝ α} {x y : α} (hxy : x ≠ y) :
     Disjoint (stableSet φ x) (stableSet φ y) :=
   disjoint_left.2 fun _ hx hy ↦ hxy (tendsto_nhds_unique (mem_stableSet.1 hx) (mem_stableSet.1 hy))
+
+/-- A trajectory converges to at most one point: a point lying on the stable sets of `z` and `z'`
+forces `z = z'`. -/
+theorem eq_of_mem_stableSet_of_mem_stableSet [T2Space α] {φ : _root_.Flow ℝ α} {p z z' : α}
+    (hz : p ∈ stableSet φ z) (hz' : p ∈ stableSet φ z') : z = z' :=
+  by_contra fun hne ↦ disjoint_left.1 (disjoint_stableSet hne) hz hz'
 
 /-- Unstable sets of distinct points are disjoint: a trajectory has at most one backward limit. -/
 theorem disjoint_unstableSet [T2Space α] {φ : _root_.Flow ℝ α} {x y : α} (hxy : x ≠ y) :

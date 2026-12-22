@@ -35,7 +35,8 @@ the wedge of complex-valued forms given by complex multiplication.
 ## Main declarations
 
 * `TauCeti.RoughForm.mapCoeff`, `TauCeti.SmoothForm.mapCoeff`: coefficient maps of forms.
-* `TauCeti.IsSmoothForm.mapCoeff`: coefficient maps preserve regularity.
+* `TauCeti.IsSmoothForm.mapCoeff`, `ContMDiffWithinAt.compContinuousAlternatingMap_sectionAlong`:
+  coefficient maps preserve regularity, also for forms along a map.
 * `TauCeti.SmoothForm.mapCoeff_add_left`, `TauCeti.SmoothForm.mapCoeff_smul_left`,
   `TauCeti.SmoothForm.mapCoeff_sum_left`: the coefficient map is linear in the map of
   coefficient spaces.
@@ -159,6 +160,29 @@ theorem IsSmoothForm.mapCoeff [IsManifold I 1 M] {n : WithTop ℕ∞} {φ : Roug
     rw [RoughForm.inChartAt_mapCoeff]
     exact (ContinuousLinearMap.compContinuousAlternatingMapCLM ℝ E F G (Fin k) L).contDiff
       |>.comp_contDiffWithinAt (hφ.contDiffWithinAt_inChartAt_self x)
+
+/-- Applying a fixed linear map to the values of forms along a map `b : N → M` preserves `C^n`
+regularity. For `b` the projection of the bundle of forms, this is the coefficient map as a map of
+total spaces. -/
+theorem _root_.ContMDiffWithinAt.compContinuousAlternatingMap_sectionAlong [IsManifold I 1 M]
+    {EN HN N : Type*} [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
+    {IN : ModelWithCorners ℝ EN HN} [TopologicalSpace N] [ChartedSpace HN N] {n : WithTop ℕ∞}
+    {b : N → M} {s : Set N} {z₀ : N} (L : F →L[ℝ] G)
+    {φ : ∀ z, TangentSpace I (b z) [⋀^Fin k]→L[ℝ] Bundle.Trivial M F (b z)}
+    (hφ : ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+      (fun z ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Bundle.Trivial M F x) (b z) (φ z))
+      s z₀) :
+    ContMDiffWithinAt IN (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] G)) n
+      (fun z ↦ Bundle.TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] G)
+        (E := fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Bundle.Trivial M G x) (b z)
+        (L.compContinuousAlternatingMap (φ z))) s z₀ := by
+  rw [contMDiffWithinAt_continuousAlternatingMap_bundle] at hφ ⊢
+  refine ⟨hφ.1, ((ContinuousLinearMap.compContinuousAlternatingMapCLM ℝ E F G (Fin k)
+    L).contDiff.comp_contMDiffWithinAt hφ.2).congr (fun z _ ↦ ?_) ?_⟩ <;>
+  · ext v
+    simp [ContinuousAlternatingMap.inCoordinates, Bundle.Trivial.fiberBundle_trivializationAt',
+      Bundle.Trivial.continuousLinearMapAt_trivialization]
 
 /-- The exterior derivative is natural in the coefficient space, at a point where the
 coordinate expression of the form is differentiable within the set. -/

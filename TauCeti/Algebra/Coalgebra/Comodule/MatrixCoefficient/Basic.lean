@@ -238,6 +238,15 @@ theorem matrixCoefficient_counit_self (c : C) :
   simpa [matrixCoefficient_def, LinearMap.rTensor] using
     congrArg (TensorProduct.lid R C) (Coalgebra.rTensor_counit_comul (R := R) (A := C) c)
 
+/-- For a comodule morphism `Φ` to the regular comodule, the matrix coefficient of a vector
+against the functional `counit ∘ Φ` is its image under `Φ`. -/
+@[simp]
+theorem matrixCoefficient_counit_comp (Φ : Hom R C M C) (m : M) :
+    matrixCoefficient (R := R) (C := C)
+      ((Coalgebra.counit (R := R) (A := C)).comp Φ.toLinearMap) m = Φ m := by
+  rw [← matrixCoefficient_map Φ (Coalgebra.counit (R := R) (A := C)) m,
+    matrixCoefficient_counit_self]
+
 section GroupLike
 
 variable {M : Type w} [AddCommMonoid M] [Module R M]

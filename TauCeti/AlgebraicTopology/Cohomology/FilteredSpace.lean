@@ -404,6 +404,18 @@ lemma filteredSpaceCohomologySpectralSequenceFirstPageXIso_hom (p q a b : ℤ) (
         (extendHomologyIso _ ComplexShape.embeddingUpNat hn.symm).hom :=
   (rfl)
 
+/-- The identifications of the first page with relative singular cohomology for two presentations
+of the same indices differ by the transport along the equality of the pairs. This is the
+cohomological counterpart of `TauCeti.filteredSpaceSpectralSequenceFirstPageXIso_inv_congr`. -/
+lemma filteredSpaceCohomologySpectralSequenceFirstPageXIso_inv_congr (p q a b a' b' : ℤ)
+    (ha : a = p - 1) (hb : b = p) (ha' : a' = p - 1) (hb' : b' = p) (n : ℕ) (hn : p + q = n) :
+    (filteredSpaceCohomologySpectralSequenceFirstPageXIso R k M hX p q a b ha hb n hn).inv =
+      eqToHom (by subst ha hb ha' hb'; rfl) ≫
+        (filteredSpaceCohomologySpectralSequenceFirstPageXIso R k M hX p q a' b' ha' hb' n
+          hn).inv := by
+  subst ha hb ha' hb'
+  rw [eqToHom_refl, Category.id_comp]
+
 /-- The first page of the cohomology spectral sequence of a filtered space vanishes in negative
 total degree `p + q`, since singular cochains are concentrated in nonnegative degrees. -/
 lemma isZero_filteredSpaceCohomologySpectralSequence_page_one_X (p q : ℤ) (h : p + q < 0) :
