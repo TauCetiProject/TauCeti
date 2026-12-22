@@ -7,6 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.MeasurableSpace.Projection
 public import TauCeti.Probability.Process.Filtration.Progressive
+public import TauCeti.Probability.Process.StochasticInterval
 public import Mathlib.Probability.Process.Stopping
 public import Mathlib.Order.WellFoundedSet
 import TauCeti.Topology.Order.WithTop
@@ -28,6 +29,9 @@ algebra. For standard Borel time with a first-countable order topology, right co
 of the filtration then makes the debut a stopping time. This proof uses measurable
 projection alone and does not select a point of the set or use an
 optional/predictable section theorem.
+
+When the debut is attained wherever it is finite, its graph consists of the points of the set
+which are not strictly after the debut. For a predictable set this graph is then predictable.
 
 ## References
 
@@ -111,6 +115,21 @@ theorem isLeast_of_debut_eq {s : Set (ι × Ω)} {ω : Ω} {t : ι}
   have hmin : IsLeast {u | (u, ω) ∈ s} (hs.min hne) :=
     ⟨hs.min_mem hne, fun _ hu ↦ hs.min_le hne hu⟩
   rwa [WithTop.coe_injective (h.symm.trans (debut_eq_of_isLeast hmin))]
+
+/-- If the time fibers of `s` are well-founded, `s` contains the graph of its debut. -/
+theorem stochGraph_debut_subset {s : Set (ι × Ω)} (hs : ∀ ω, {u | (u, ω) ∈ s}.IsWF) :
+    stochGraph (debut s) ⊆ s :=
+  fun p hp ↦ (isLeast_of_debut_eq (hs p.2) (mem_stochGraph.1 hp).symm).1
+
+/-- If `s` contains the graph of its debut, that is if the debut is attained wherever it is finite,
+this graph consists of the points of `s` which are not strictly after the debut. The hypothesis
+holds for well-founded time fibers by `TauCeti.stochGraph_debut_subset`. -/
+theorem stochGraph_debut {s : Set (ι × Ω)} (hs : stochGraph (debut s) ⊆ s) :
+    stochGraph (debut s) = s \ stochIoo (debut s) fun _ ↦ ⊤ := by
+  ext ⟨t, ω⟩
+  simp only [stochIoo_top_eq, mem_sdiff, mem_ofPred_eq, not_lt]
+  exact ⟨fun h ↦ ⟨hs h, (mem_stochGraph.1 h).le⟩,
+    fun h ↦ mem_stochGraph.2 (h.2.antisymm (debut_le_of_mem h.1))⟩
 
 /-- Enlarging a time fiber can only bring its debut earlier. -/
 theorem debut_le_debut {s r : Set (ι × Ω)} {ω : Ω}
@@ -220,5 +239,16 @@ theorem isStoppingTime_debut [OrderTopology ι] [FirstCountableTopology ι]
   convert hle.diff (hs.measurableSet_debut_lt P t) using 1
   ext ω
   simp only [mem_ofPred_eq, mem_sdiff, not_lt, le_antisymm_iff]
+
+/-- If a predictable set contains the graph of its debut, that is if the debut is attained wherever
+it is finite, this graph is predictable, for a right-continuous filtration with complete trims of an
+s-finite measure `P`, in particular under `ℱ.IsComplete P`. -/
+theorem measurableSet_predictable_stochGraph_debut [OrderTopology ι] [SecondCountableTopology ι]
+    (hs : MeasurableSet[ℱ.predictable] s) (hs_graph : stochGraph (debut s) ⊆ s) (P : Measure Ω)
+    [SFinite P] [ℱ.IsRightContinuous] [∀ t, (P.trim (ℱ.le t)).IsComplete] :
+    MeasurableSet[ℱ.predictable] (stochGraph (debut s)) := by
+  rw [stochGraph_debut hs_graph, stochIoo_top_eq]
+  exact hs.diff
+    ((ℱ.predictable_le_progressive _ hs).isStoppingTime_debut P).measurableSet_predictable_lt
 
 end MeasurableSet

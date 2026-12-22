@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.Debut
-public import TauCeti.Probability.Process.StochasticInterval
+public import Mathlib.Data.Set.Card
 import TauCeti.Order.WellFounded.Set
 
 /-!
@@ -22,15 +22,21 @@ If `E` is progressive and the filtration satisfies the usual conditions, the suc
 stopping times by the debut theorem. Hence a *thin* set, that is a countable union of progressive
 sets with finitely many points before each time over every outcome, is the disjoint union of the
 graphs of countably many stopping times. If the sets are predictable, so are the graphs. The set of
-jump times of a càdlàg process is the typical thin set: the jumps whose size lies in a given
-compact subset of `(0, ∞)` do not accumulate at a finite time. A consequence is that a thin set is
-evanescent as soon as it meets the graph of every stopping time in an evanescent set.
+jump times of an adapted càdlàg real-valued process indexed by `ℝ≥0` is the typical thin set: the
+jumps whose size lies in a given compact subset of `(0, ∞)` do not accumulate at a finite time. A
+consequence is that a thin set is evanescent as soon as it meets the graph of every stopping time in
+an evanescent set.
 
-Time is any conditionally complete linear order with a least element, with no density assumption.
+The pathwise results hold when time is any conditionally complete linear order with a least element.
+The stopping time, predictability, exhaustion and evanescence results also assume that time is a
+standard Borel space with measurable open sets and a second-countable order topology. No density of
+the order is assumed.
 
 ## Main definitions and results
 
 * `TauCeti.nthDebut E n`: the `n`-th debut of `E`.
+* `TauCeti.nthDebut_eq_top_iff`: the `n`-th debut is `⊤` if and only if the section has at most `n`
+  points.
 * `TauCeti.iUnion_stochGraph_nthDebut`, `TauCeti.pairwise_disjoint_stochGraph_nthDebut`: the graphs
   of the successive debuts partition a set with finitely many points before each time over every
   outcome.
@@ -38,11 +44,12 @@ Time is any conditionally complete linear order with a least element, with no de
   times.
 * `MeasurableSet.measurableSet_predictable_stochGraph_nthDebut`: for a predictable set with
   well-founded sections, their graphs are predictable.
-* `TauCeti.exists_isStoppingTime_iUnion_stochGraph_eq`: exhaustion of thin sets by stopping times.
-* `TauCeti.exists_isStoppingTime_predictable_iUnion_stochGraph_eq`: exhaustion of predictable thin
-  sets by stopping times with predictable graphs.
-* `TauCeti.measure_snd_image_iUnion_eq_zero_iff`: a thin set is evanescent if and only if its
-  intersection with the graph of every stopping time is.
+* `MeasureTheory.Measure.exists_isStoppingTime_iUnion_stochGraph_eq`: exhaustion of thin sets by
+  stopping times.
+* `MeasureTheory.Measure.exists_isStoppingTime_predictable_iUnion_stochGraph_eq`: exhaustion of
+  predictable thin sets by stopping times with predictable graphs.
+* `MeasureTheory.Measure.measure_snd_image_iUnion_eq_zero_iff`: a thin set is evanescent if and only
+  if its intersection with the graph of every stopping time is.
 
 ## References
 
@@ -88,6 +95,21 @@ theorem nthDebut_zero (E : Set (ι × Ω)) : nthDebut E 0 = debut E := (rfl)
 theorem nthDebut_succ (E : Set (ι × Ω)) (n : ℕ) :
     nthDebut E (n + 1) = debut (E ∩ stochIoo (nthDebut E n) fun _ ↦ ⊤) := (rfl)
 
+/-- All the successive debuts of the empty set are infinite. -/
+@[simp]
+theorem nthDebut_empty (n : ℕ) : nthDebut (∅ : Set (ι × Ω)) n = fun _ ↦ ⊤ := by
+  cases n <;> simp [nthDebut_succ]
+
+/-- The next debut is infinite exactly when no point of `E` is strictly after the current one. -/
+theorem nthDebut_succ_eq_top_iff :
+    nthDebut E (n + 1) ω = ⊤ ↔ ∀ t, (t, ω) ∈ E → (t : WithTop ι) ≤ nthDebut E n ω := by
+  simp [nthDebut_succ, stochIoo_top_eq]
+
+/-- Once a debut is infinite, so is the next one. -/
+@[simp]
+theorem nthDebut_succ_eq_top (h : nthDebut E n ω = ⊤) : nthDebut E (n + 1) ω = ⊤ :=
+  nthDebut_succ_eq_top_iff.2 fun _ _ ↦ h ▸ le_top
+
 /-- The successive debuts of any set are nondecreasing. -/
 theorem monotone_nthDebut (E : Set (ι × Ω)) : Monotone (nthDebut E) :=
   monotone_nat_of_le_succ fun n _ ↦ by
@@ -100,15 +122,12 @@ theorem nthDebut_succ_le_of_mem (ht : (t, ω) ∈ E) (hn : nthDebut E n ω < t) 
   rw [nthDebut_succ]
   exact debut_le_of_mem ⟨ht, mem_stochIoo.2 ⟨hn, WithTop.coe_lt_top t⟩⟩
 
-/-- The sections of a subset of a set with well-founded sections are well-founded. -/
-private theorem isWF_section_inter (hE : {s | (s, ω) ∈ E}.IsWF) (A : Set (ι × Ω)) :
-    {s | (s, ω) ∈ E ∩ A}.IsWF :=
-  hE.mono fun _ hs ↦ hs.1
-
 /-- A finite successor debut is a point of `E` strictly after the preceding debut. -/
 private theorem mem_of_nthDebut_succ_eq (hE : {s | (s, ω) ∈ E}.IsWF)
-    (h : nthDebut E (n + 1) ω = t) : (t, ω) ∈ E ∩ stochIoo (nthDebut E n) fun _ ↦ ⊤ :=
-  (isLeast_of_debut_eq (isWF_section_inter hE _) h).1
+    (h : nthDebut E (n + 1) ω = t) : (t, ω) ∈ E ∩ stochIoo (nthDebut E n) fun _ ↦ ⊤ := by
+  rw [nthDebut_succ] at h
+  refine (isLeast_of_debut_eq ?_ h).1
+  exact hE.mono fun _ hs ↦ hs.1
 
 /-- If the section of `E` over `ω` is well-founded, every finite debut belongs to it. -/
 theorem mem_of_nthDebut_eq (hE : {s | (s, ω) ∈ E}.IsWF) (h : nthDebut E n ω = t) :
@@ -126,6 +145,47 @@ theorem nthDebut_lt_of_lt (hE : {s | (s, ω) ∈ E}.IsWF) (hnm : n < m) (h : nth
   | top => exact lt_top_iff_ne_top.2 h
   | coe t => exact (mem_stochIoo.1 (mem_of_nthDebut_succ_eq hE h').2).1
 
+/-- If the section of `E` over `ω` is well-founded, its successive debuts are pairwise distinct as
+long as they are finite. -/
+theorem injOn_nthDebut (hE : {s | (s, ω) ∈ E}.IsWF) :
+    InjOn (fun n ↦ nthDebut E n ω) {n | nthDebut E n ω ≠ ⊤} :=
+  StrictMonoOn.injOn fun _ hn _ _ hnm ↦ nthDebut_lt_of_lt hE hnm hn
+
+/-- Every point of `E` strictly before the `n`-th debut is an earlier debut. -/
+theorem exists_lt_nthDebut_eq_of_lt (ht : (t, ω) ∈ E) (hn : t < nthDebut E n ω) :
+    ∃ k < n, nthDebut E k ω = t := by
+  induction n with
+  | zero => exact absurd (debut_le_of_mem ht) hn.not_ge
+  | succ n ih =>
+    rcases lt_trichotomy (t : WithTop ι) (nthDebut E n ω) with h | h | h
+    · obtain ⟨k, hk, hkt⟩ := ih h
+      exact ⟨k, hk.trans n.lt_succ_self, hkt⟩
+    · exact ⟨n, n.lt_succ_self, h.symm⟩
+    · exact absurd (nthDebut_succ_le_of_mem ht h) hn.not_ge
+
+/-- The `n`-th debut, counted from `0`, is infinite exactly when the section has at most `n`
+points. -/
+theorem nthDebut_eq_top_iff : nthDebut E n ω = ⊤ ↔ {s | (s, ω) ∈ E}.encard ≤ n := by
+  have hcard : (Iio n).encard = n := by simp [← Finset.coe_Iio]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- The points of the section are among the first `n` debuts.
+    rw [← WithTop.coe_injective.injOn.encard_image, ← hcard]
+    refine (encard_le_encard ?_).trans (encard_image_le (fun k ↦ nthDebut E k ω) _)
+    rintro _ ⟨t, ht, rfl⟩
+    exact exists_lt_nthDebut_eq_of_lt ht (h ▸ WithTop.coe_lt_top t)
+  · -- Otherwise the first `n + 1` debuts are distinct points of the section.
+    by_contra hn
+    have hwf : {s | (s, ω) ∈ E}.IsWF := (finite_of_encard_le_coe h).isWF
+    have hne {k : ℕ} (hk : k ∈ Iic n) : nthDebut E k ω ≠ ⊤ :=
+      ne_top_of_le_ne_top hn (monotone_nthDebut E hk ω)
+    have hle : (Iic n).encard ≤ (((↑) : ι → WithTop ι) '' {s | (s, ω) ∈ E}).encard := by
+      refine encard_le_encard_of_injOn (fun k hk ↦ ?_) ((injOn_nthDebut hwf).mono fun _ ↦ hne)
+      obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 (hne hk)
+      exact ⟨s, mem_of_nthDebut_eq hwf hs.symm, hs⟩
+    have := hle.trans ((encard_image_le _ _).trans h)
+    rw [← Finset.coe_Iic, encard_coe_eq_coe_finsetCard, Nat.card_Iic] at this
+    exact n.not_succ_le_self (by exact_mod_cast this)
+
 /-- If the section of `E` over `ω` has finitely many points before each time, only finitely many
 successive debuts occur before each time. -/
 theorem finite_setOf_nthDebut_le (hE : ∀ b, ({s | (s, ω) ∈ E} ∩ Iic b).Finite) (t : ι) :
@@ -133,14 +193,10 @@ theorem finite_setOf_nthDebut_le (hE : ∀ b, ({s | (s, ω) ∈ E} ∩ Iic b).Fi
   have hwf : {s | (s, ω) ∈ E}.IsWF := (IsPWO.of_finite_inter_Iic fun b _ ↦ hE b).isWF
   have hne {n : ℕ} (hn : nthDebut E n ω ≤ t) : nthDebut E n ω ≠ ⊤ :=
     ne_top_of_le_ne_top WithTop.coe_ne_top hn
-  refine Finite.of_injOn (f := fun n ↦ nthDebut E n ω) (fun n hn ↦ ?_) (fun n hn m hm h ↦ ?_)
-    ((hE t).image ((↑) : ι → WithTop ι))
-  · obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 (hne hn)
-    exact ⟨s, ⟨mem_of_nthDebut_eq hwf hs.symm, WithTop.coe_le_coe.1 (hs.trans_le hn)⟩, hs⟩
-  · rcases lt_trichotomy n m with hnm | hnm | hnm
-    · exact absurd h (nthDebut_lt_of_lt hwf hnm (hne hn)).ne
-    · exact hnm
-    · exact absurd h (nthDebut_lt_of_lt hwf hnm (hne hm)).ne'
+  refine Finite.of_injOn (f := fun n ↦ nthDebut E n ω) (fun n hn ↦ ?_)
+    ((injOn_nthDebut hwf).mono fun _ ↦ hne) ((hE t).image ((↑) : ι → WithTop ι))
+  obtain ⟨s, hs⟩ := WithTop.ne_top_iff_exists.1 (hne hn)
+  exact ⟨s, ⟨mem_of_nthDebut_eq hwf hs.symm, WithTop.coe_le_coe.1 (hs.trans_le hn)⟩, hs⟩
 
 /-- If the section of `E` over `ω` has finitely many points before each time, its points are exactly
 the finite successive debuts. -/
@@ -157,15 +213,6 @@ theorem exists_nthDebut_eq_iff (hE : ∀ b, ({s | (s, ω) ∈ E} ∩ Iic b).Fini
   exact infinite_univ ((finite_setOf_nthDebut_le hE t).subset fun n _ ↦ (hlt n).le)
 
 /-! ### Graphs of the successive debuts -/
-
-/-- If the sections of `E` are well-founded, the graph of its debut consists of the points of `E`
-which are not strictly after the debut. -/
-theorem stochGraph_debut (hE : ∀ ω, {s | (s, ω) ∈ E}.IsWF) :
-    stochGraph (debut E) = E \ stochIoo (debut E) fun _ ↦ ⊤ := by
-  ext ⟨t, ω⟩
-  simp only [mem_stochGraph, stochIoo_top_eq, mem_sdiff, mem_ofPred_eq, not_lt]
-  exact ⟨fun h ↦ ⟨(isLeast_of_debut_eq (hE ω) h.symm).1, h.le⟩,
-    fun h ↦ h.2.antisymm (debut_le_of_mem h.1)⟩
 
 /-- If the sections of `E` are well-founded, `E` contains the graphs of its successive debuts. -/
 theorem stochGraph_nthDebut_subset (hE : ∀ ω, {s | (s, ω) ∈ E}.IsWF) (n : ℕ) :
@@ -272,23 +319,24 @@ theorem measurableSet_predictable_stochGraph_nthDebut (hE : MeasurableSet[ℱ.pr
     (hE_wf : ∀ ω, {s | (s, ω) ∈ E}.IsWF) (P : Measure Ω) [SFinite P] [ℱ.IsRightContinuous]
     [∀ t, (P.trim (ℱ.le t)).IsComplete] (n : ℕ) :
     MeasurableSet[ℱ.predictable] (stochGraph (nthDebut E n)) := by
-  have hT := (ℱ.predictable_le_progressive _ hE).isStoppingTime_nthDebut P
-  have hray (n : ℕ) : MeasurableSet[ℱ.predictable] (stochIoo (nthDebut E n) fun _ ↦ ⊤) := by
-    rw [stochIoo_top_eq]
-    exact (hT n).measurableSet_predictable_lt
   cases n with
-  | zero =>
-    rw [nthDebut_zero, stochGraph_debut hE_wf]
-    exact hE.diff (hray 0)
+  | zero => exact hE.measurableSet_predictable_stochGraph_debut (stochGraph_debut_subset hE_wf) P
   | succ n =>
-    rw [nthDebut_succ, stochGraph_debut fun ω ↦ isWF_section_inter (hE_wf ω) _, ← nthDebut_succ]
-    exact (hE.inter (hray n)).diff (hray (n + 1))
+    have hray : MeasurableSet[ℱ.predictable] (stochIoo (nthDebut E n) fun _ ↦ ⊤) := by
+      rw [stochIoo_top_eq]
+      exact ((ℱ.predictable_le_progressive _ hE).isStoppingTime_nthDebut P n)
+        |>.measurableSet_predictable_lt
+    rw [nthDebut_succ]
+    exact (hE.inter hray).measurableSet_predictable_stochGraph_debut
+      (stochGraph_debut_subset fun ω ↦ (hE_wf ω).mono fun _ hs ↦ hs.1) P
 
 end MeasurableSet
 
 /-! ### Exhaustion of thin sets -/
 
-namespace TauCeti
+namespace MeasureTheory.Measure
+
+open TauCeti
 
 variable {ι Ω κ : Type*} [ConditionallyCompleteLinearOrderBot ι] [TopologicalSpace ι]
   [OrderTopology ι] [SecondCountableTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
@@ -343,4 +391,4 @@ theorem measure_snd_image_iUnion_eq_zero_iff (P : Measure Ω) [SFinite P]
   have hn := h (T n) (hT n)
   rwa [← hTF, inter_eq_left.2 (subset_iUnion (fun n ↦ stochGraph (T n)) n)] at hn
 
-end TauCeti
+end MeasureTheory.Measure
