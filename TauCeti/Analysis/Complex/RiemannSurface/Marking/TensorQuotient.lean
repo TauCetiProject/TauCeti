@@ -17,8 +17,8 @@ related by a pullback along a diffeomorphism smoothly ambient isotopic to the id
 
 ## Main declarations
 
-* `TauCeti.MarkedRiemannSurface.toTensorIsotopyQuotient` embeds marked classes into the quotient of
-  smooth almost complex structures by isotopy.
+* `TauCeti.MarkedRiemannSurface.toTensorIsotopyQuotient` embeds marked classes into the quotient
+  by `I.almostComplexIsotopySetoid S` on the reference surface `S`.
 * `TauCeti.MarkedRiemannSurface.toTensorIsotopyQuotient_mk` computes the image of a representative.
 
 ## References
@@ -37,8 +37,6 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.MarkedRiemannSurface
 
-open SmoothAlmostComplexStructure
-
 universe v uE uH uS
 
 variable {E : Type uE} {H : Type uH} {S : Type uS}
@@ -48,11 +46,14 @@ variable {E : Type uE} {H : Type uH} {S : Type uS}
 
 /-- Pullback along the marking embeds the marked-surface quotient into the isotopy orbit quotient
 of smooth almost complex structures on the reference surface. -/
-def toTensorIsotopyQuotient : Quotient (setoid.{v} o) ↪ Quotient (isotopySetoid I S) := by
+def toTensorIsotopyQuotient :
+    Quotient (setoid.{v} o) ↪ Quotient (I.almostComplexIsotopySetoid S) := by
   have hRel (X Y : MarkedRiemannSurface.{v} o) :
       (setoid o).r X Y ↔
-        (isotopySetoid I S).r X.pullbackComplexStructure Y.pullbackComplexStructure := by
-    rw [setoid_r_iff, isotopySetoid_r_iff, ← equivalent_iff_pullbackComplexStructure Y X]
+        (I.almostComplexIsotopySetoid S).r
+          X.pullbackComplexStructure Y.pullbackComplexStructure := by
+    rw [setoid_r_iff, ModelWithCorners.almostComplexIsotopySetoid_r_iff,
+      ← equivalent_iff_pullbackComplexStructure Y X]
     exact ⟨Equivalent.symm, Equivalent.symm⟩
   refine ⟨Quotient.map pullbackComplexStructure (fun {X Y} hXY ↦ (hRel X Y).mp hXY), ?_⟩
   intro p q
@@ -64,7 +65,7 @@ def toTensorIsotopyQuotient : Quotient (setoid.{v} o) ↪ Quotient (isotopySetoi
 @[simp]
 theorem toTensorIsotopyQuotient_mk (X : MarkedRiemannSurface.{v} o) :
     toTensorIsotopyQuotient o (Quotient.mk (setoid o) X) =
-      Quotient.mk (isotopySetoid I S) X.pullbackComplexStructure :=
+      Quotient.mk (I.almostComplexIsotopySetoid S) X.pullbackComplexStructure :=
   (rfl)
 
 end TauCeti.MarkedRiemannSurface

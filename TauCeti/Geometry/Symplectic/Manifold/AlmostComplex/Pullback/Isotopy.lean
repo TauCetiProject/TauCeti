@@ -19,15 +19,17 @@ identity gives an orbit relation. If `f` pulls `J` back to `K` and `g` pulls `K`
 
 ## Main declarations
 
-* `TauCeti.SmoothAlmostComplexStructure.isotopySetoid` is the setoid of these orbits.
-* `TauCeti.SmoothAlmostComplexStructure.isotopySetoid_r_iff` gives the relation on representatives.
+* `ModelWithCorners.almostComplexIsotopySetoid` is the setoid of these orbits.
+* `ModelWithCorners.almostComplexIsotopySetoid_r_iff` gives the relation on representatives.
 -/
 
 public section
 
 open scoped Manifold ContDiff
 
-namespace TauCeti.SmoothAlmostComplexStructure
+namespace ModelWithCorners
+
+open TauCeti TauCeti.SmoothAlmostComplexStructure
 
 universe uE uH uM
 
@@ -37,7 +39,7 @@ variable {E : Type uE} {H : Type uH} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- Two smooth almost complex structures are related when the second is the pullback of the first
 along a diffeomorphism smoothly ambient isotopic to the identity. -/
-def isotopySetoid : Setoid (SmoothAlmostComplexStructure I M) where
+def almostComplexIsotopySetoid : Setoid (SmoothAlmostComplexStructure I M) where
   r J K := ∃ f : M ≃ₘ⟮I, I⟯ M,
     SmoothAmbientIsotopic f.toContMDiffMap (Diffeomorph.refl I M ∞).toContMDiffMap ∧
       pullback f J = K
@@ -59,10 +61,10 @@ variable {I M} in
 /-- The isotopy relation from `J` to `K` is witnessed by a diffeomorphism isotopic to the identity
 whose pullback sends `J` to `K`. -/
 @[simp]
-theorem isotopySetoid_r_iff {J K : SmoothAlmostComplexStructure I M} :
-    (isotopySetoid I M).r J K ↔ ∃ f : M ≃ₘ⟮I, I⟯ M,
+theorem almostComplexIsotopySetoid_r_iff {J K : SmoothAlmostComplexStructure I M} :
+    (I.almostComplexIsotopySetoid M).r J K ↔ ∃ f : M ≃ₘ⟮I, I⟯ M,
       SmoothAmbientIsotopic f.toContMDiffMap (Diffeomorph.refl I M ∞).toContMDiffMap ∧
         pullback f J = K :=
   Iff.rfl
 
-end TauCeti.SmoothAlmostComplexStructure
+end ModelWithCorners
