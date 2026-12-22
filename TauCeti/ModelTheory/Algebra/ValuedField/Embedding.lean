@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.Algebra.ValuedField.Language
 public import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.ModelTheory.Algebra.Ring.Hom
 
 /-!
@@ -58,10 +59,8 @@ def valEmbeddingEquiv :
     rw [mem_comap, ← W.valStructure_relMap_valDvd_one_iff,
       ← V.valStructure_relMap_valDvd_one_iff]
     have h : e ∘ ![1, x] = ![1, f x] := by
-      funext i
-      fin_cases i
-      · exact map_one f
-      · rfl
+      change f ∘ ![1, x] = ![1, f x]
+      rw [Matrix.comp_vec2, map_one]
     rw [← h, e.map_rel]
   invFun f := by
     letI := Ring.compatibleRingOfRing K
