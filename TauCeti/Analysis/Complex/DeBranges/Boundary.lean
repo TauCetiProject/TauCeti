@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.DeBranges.Basic
-import Mathlib.Analysis.Analytic.Order
-import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.CauchyIntegral
+import TauCeti.Analysis.Complex.IsolatedZero
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Boundary.Basic
 
 /-!
@@ -47,17 +46,6 @@ namespace TauCeti
 
 variable {E F : ℂ → ℂ}
 
-/-- An entire function that is not identically zero is nonzero at almost every real point. -/
-theorem ae_ofReal_ne_zero (hE : Differentiable ℂ E) (hE0 : E ≠ 0) : ∀ᵐ x : ℝ, E x ≠ 0 := by
-  obtain ⟨z, hz⟩ := Function.ne_iff.1 hE0
-  have hcod := (Complex.analyticOnNhd_univ_iff_differentiable.2 hE).preimage_zero_mem_codiscrete hz
-  have hd : DiscreteTopology ↑((E ⁻¹' {0}ᶜ)ᶜ ∩ univ) := isDiscrete_iff_discreteTopology.1
-    (isDiscrete_of_codiscreteWithin (by rwa [compl_compl]))
-  have hc : ((E ⁻¹' {0}ᶜ)ᶜ ∩ univ).Countable :=
-    TopologicalSpace.separableSpace_iff_countable.1 inferInstance
-  filter_upwards [(hc.preimage ofReal_injective).ae_notMem volume] with x hx h
-  exact hx (by simp [h])
-
 namespace MemDeBranges
 
 /-- The quotient `F / E` has vertical boundary values `F(x) / E(x)` at almost every real `x`. -/
@@ -65,7 +53,7 @@ theorem ae_tendsto_div (hF : MemDeBranges E F) (hE : Differentiable ℂ E) :
     ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I) / E (x + y * I)) (𝓝[>] 0) (𝓝 (F x / E x)) := by
   rcases eq_or_ne E 0 with rfl | hE0
   · simp
-  filter_upwards [ae_ofReal_ne_zero hE hE0] with x hx
+  filter_upwards [hE.ae_ofReal_ne_zero hE0] with x hx
   have hF' := hF.differentiable.continuous
   have hE' := hE.continuous
   have h : ContinuousAt (fun y : ℝ ↦ F (x + y * I) / E (x + y * I)) 0 :=

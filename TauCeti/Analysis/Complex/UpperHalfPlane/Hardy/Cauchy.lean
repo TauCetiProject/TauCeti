@@ -11,6 +11,7 @@ import Mathlib.Analysis.Complex.Convex
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.RealDeriv
+import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Multiplier
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Function
 
 /-!
@@ -33,6 +34,9 @@ constant on the lower half-plane, and the bound
 `F(z) = (1 / (2πi)) ∫ F*(x) / (x - z) dx` with `∫ F*(x) / (x - conj z) dx = 0` for `F ∈ H²(ℂ₊)`
 with boundary function `F*`, and hence the point bound `|F(z)|² ≤ ‖F‖² / (4π Im z)`.
 
+For `a` in the lower half-plane the Cauchy kernel `z ↦ 1 / (z - a)` is itself in `H²(ℂ₊)`, so a
+holomorphic function on `ℂ₊` that is `O(1 / |z - a|)` is in `H²(ℂ₊)`.
+
 ## Main results
 
 * `TauCeti.norm_integral_div_ofReal_sub_le`: `|∫ f(x) / (x - w) dx| ≤ √(π / |Im w|) ‖f‖₂`.
@@ -44,6 +48,10 @@ with boundary function `F*`, and hence the point bound `|F(z)|² ≤ ‖F‖² /
   `TauCeti.MemUpperHalfPlaneHardy.integral_div_ofReal_sub_conj_eq_zero`: the Cauchy formula
   for `H²(ℂ₊)`.
 * `TauCeti.MemUpperHalfPlaneHardy.norm_sq_le`: `|F(z)|² ≤ ‖F‖² / (4π Im z)` for `F ∈ H²(ℂ₊)`.
+* `TauCeti.memUpperHalfPlaneHardy_two_inv_sub`: the Cauchy kernel of a point of the lower half-plane
+  is in `H²(ℂ₊)`.
+* `TauCeti.MemUpperHalfPlaneHardy.of_norm_mul_sub_le`: a holomorphic function on `ℂ₊` that is
+  `O(1 / |z - a|)`, for some `a` in the lower half-plane, is in `H²(ℂ₊)`.
 
 ## References
 
@@ -262,5 +270,35 @@ theorem norm_sq_le (hF : MemUpperHalfPlaneHardy 2 F) (hz : 0 < z.im) :
   exact norm_upperHalfPlanePoissonIntegralFun_sq_le (Lp.memLp f) hd hz
 
 end MemUpperHalfPlaneHardy
+
+/-! ### The Cauchy kernel in `H²(ℂ₊)` -/
+
+/-- For `a` in the lower half-plane, the Cauchy kernel `z ↦ 1 / (z - a)` is in `H²(ℂ₊)`. -/
+theorem memUpperHalfPlaneHardy_two_inv_sub {a : ℂ} (ha : a.im < 0) :
+    MemUpperHalfPlaneHardy 2 fun z ↦ (z - a)⁻¹ := by
+  refine .of_eLpNorm_le (C := ENNReal.ofReal √(π / |a.im|)) (fun z hz ↦ ?_)
+    ENNReal.ofReal_lt_top fun y hy ↦ ?_
+  · have : z - a ≠ 0 := sub_ne_zero.2 fun h ↦ (ha.trans hz).ne (congrArg im h.symm)
+    exact ((differentiableAt_id.sub_const a).inv this).differentiableWithinAt
+  · have him : (a - y * I).im = a.im - y := by simp
+    have h := eLpNorm_inv_ofReal_sub (w := a - y * I) (by rw [him]; linarith)
+    simp_rw [sub_sub_eq_add_sub] at h
+    rw [h, him, abs_of_neg ha, abs_of_neg (by linarith)]
+    refine ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt ?_)
+    exact div_le_div_of_nonneg_left Real.pi_pos.le (by linarith) (by linarith)
+
+/-- **A decay criterion for `H²(ℂ₊)`**: a function `F` holomorphic on `ℂ₊` with `|F(z) (z - a)| ≤ C`
+there, for some `a` in the lower half-plane, is in `H²(ℂ₊)`. -/
+theorem MemUpperHalfPlaneHardy.of_norm_mul_sub_le {a : ℂ} (ha : a.im < 0) {C : ℝ}
+    (hF : DifferentiableOn ℂ F upperHalfPlaneSet)
+    (hC : ∀ z ∈ upperHalfPlaneSet, ‖F z * (z - a)‖ ≤ C) : MemUpperHalfPlaneHardy 2 F := by
+  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC I (by simp [upperHalfPlaneSet]))
+  refine ((memUpperHalfPlaneHardy_two_inv_sub ha).bdd_mul (G := fun z ↦ F z * (z - a))
+    (C := C.toNNReal) (hF.mul (differentiableOn_id.sub_const a)) fun z hz ↦ ?_).congr
+      fun z hz ↦ ?_
+  · rw [Real.coe_toNNReal _ hC0]
+    exact hC z hz
+  · have : z - a ≠ 0 := sub_ne_zero.2 fun h ↦ (ha.trans hz).ne (congrArg im h.symm)
+    simp [mul_assoc, mul_inv_cancel₀ this]
 
 end TauCeti

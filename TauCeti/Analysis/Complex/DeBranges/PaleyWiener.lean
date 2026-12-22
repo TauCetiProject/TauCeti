@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.DeBranges.Kernel
 public import TauCeti.Analysis.Fourier.PaleyWiener.Space
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Analysis.Complex.DeBranges.Boundary
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Multiplier
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.PaleyWiener
@@ -47,12 +46,6 @@ open UpperHalfPlane (upperHalfPlaneSet)
 namespace TauCeti
 
 variable {t : ℝ} {F : ℂ → ℂ}
-
-/-- `|e^{-itz}| = e^{t Im z}`. -/
-private theorem norm_cexp_neg_I_mul (t : ℝ) (z : ℂ) :
-    ‖cexp (-I * t * z)‖ = Real.exp (t * z.im) := by
-  rw [norm_exp]
-  simp
 
 /-- The exponential `e^{-itz}` is entire. -/
 private theorem differentiable_cexp_neg_I_mul (t : ℝ) :
@@ -149,31 +142,23 @@ end MemDeBranges
 /-- **The de Branges space of `e^{-itz}` is the Paley–Wiener space** `PW_t`. -/
 theorem memDeBranges_cexp_iff_mem_paleyWienerSpace (ht : 0 ≤ t) :
     MemDeBranges (fun z ↦ cexp (-I * t * z)) F ↔ F ∈ paleyWienerSpace t ht := by
-  rw [mem_paleyWienerSpace_iff]
   constructor
   · intro hF
     obtain ⟨B, hB0, hB⟩ := hF.exists_norm_le_mul_exp_of_cexp
     rw [abs_of_nonneg ht] at hB
-    refine exists_paleyWienerFunction_of_exp_type ht hF.differentiable hF.memLp_ofReal_of_cexp
-      fun ε hε ↦ ⟨B, fun z ↦ (hB z).trans ?_⟩
+    refine (mem_paleyWienerSpace_iff ht).2 <| exists_paleyWienerFunction_of_exp_type ht
+      hF.differentiable hF.memLp_ofReal_of_cexp fun ε hε ↦ ⟨B, fun z ↦ (hB z).trans ?_⟩
     gcongr
     linarith
-  · rintro ⟨φ, hφ, rfl⟩
-    have key {ψ : ℝ → ℂ} (hψ : MemLp ψ 2 (volume.restrict (Ioc (-t) t))) :
-        MemUpperHalfPlaneHardy 2 fun z ↦ paleyWienerFunction t ψ z / cexp (-I * t * z) := by
-      refine (memUpperHalfPlaneHardy_cexp_mul_paleyWienerFunction ht hψ).congr fun z _ ↦ ?_
+  · intro hF
+    have key {G : ℂ → ℂ} (hG : G ∈ paleyWienerSpace t ht) :
+        MemUpperHalfPlaneHardy 2 fun z ↦ G z / cexp (-I * t * z) := by
+      obtain ⟨φ, hφ, rfl⟩ := (mem_paleyWienerSpace_iff ht).1 hG
+      refine (memUpperHalfPlaneHardy_cexp_mul_paleyWienerFunction ht hφ).congr fun z _ ↦ ?_
       simp only [neg_mul, Complex.exp_neg, div_inv_eq_mul]
       exact mul_comm _ _
-    refine memDeBranges_iff.2 ⟨differentiable_paleyWienerFunction t φ, key hφ, ?_⟩
-    simp_rw [conj_paleyWienerFunction_conj]
-    refine key ?_
-    have hr : MeasurePreserving (fun s : ℝ ↦ -s) (volume.restrict (Ioo (-t) t))
-        (volume.restrict (Ioo (-t) t)) := by
-      have h := (Measure.measurePreserving_neg (volume : Measure ℝ)).restrict_preimage
-        (measurableSet_Ioo (a := -t) (b := t))
-      simpa using h
-    rw [← restrict_Ioo_eq_restrict_Ioc] at hφ ⊢
-    exact (hφ.comp_measurePreserving hr).star
+    exact memDeBranges_iff.2 ⟨differentiable_of_mem_paleyWienerSpace ht hF, key hF,
+      key (conj_mem_paleyWienerSpace ht hF)⟩
 
 /-- The de Branges kernel of `e^{-itz}` is the Paley–Wiener kernel
 `sin(t(z - conj w)) / (π(z - conj w))`. -/

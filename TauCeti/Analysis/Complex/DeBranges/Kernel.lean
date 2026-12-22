@@ -11,8 +11,8 @@ import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.Deriv.Star
 import Mathlib.Analysis.Complex.RemovableSingularity
 import TauCeti.Analysis.Complex.DeBranges.Boundary
+import TauCeti.Analysis.Complex.IsolatedZero
 import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Cauchy
-import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Multiplier
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 import TauCeti.Analysis.InnerProductSpace.Reproducing
 
@@ -88,7 +88,7 @@ theorem deBrangesKernel_conj_self (hE : Differentiable ℂ E) (w : ℂ) :
   ring
 
 /-- The de Branges kernel is Hermitian: `conj (K_z(w)) = K_w(z)`. -/
-theorem deBrangesKernel_conj_right (hE : Differentiable ℂ E) (w z : ℂ) :
+theorem deBrangesKernel_conj_symm (hE : Differentiable ℂ E) (w z : ℂ) :
     conj (deBrangesKernel E z w) = deBrangesKernel E w z := by
   by_cases h : z = conj w
   · subst h
@@ -111,8 +111,9 @@ theorem differentiable_deBrangesKernel (hE : Differentiable ℂ E) (w : ℂ) :
   exact (differentiableOn_univ.1 ((Complex.differentiableOn_dslope univ_mem).2
     h.differentiableOn)).const_mul _
 
-/-- The kernel in terms of the real and imaginary parts of `E`: if `E = A - i C` with `A` and `C`
-real on the real axis, then `K_w(z) = (A(z) conj (C(w)) - C(z) conj (A(w))) / (π (conj w - z))`. -/
+/-- The kernel in terms of the real and imaginary parts of `E`: if `E = A - i C` with `A# = A` and
+`C# = C`, where `A#(z) = conj (A (conj z))`, then
+`K_w(z) = (A(z) conj (C(w)) - C(z) conj (A(w))) / (π (conj w - z))` for `z ≠ conj w`. -/
 theorem deBrangesKernel_eq_of_eq_sub_I_mul {A C : ℂ → ℂ} (hA : ∀ z, conj (A (conj z)) = A z)
     (hC : ∀ z, conj (C (conj z)) = C z) (hE : ∀ z, E z = A z - I * C z) {w z : ℂ}
     (h : z ≠ conj w) :
@@ -246,7 +247,7 @@ private theorem inner_of_deBrangesKernel {w : ℂ} (hw : 0 < w.im) (F : DeBrange
           conj (E (conj w)) * (conj (conj (toFun F x) / E x) / ((x : ℂ) - w))) := by
         rw [inner_eq]
         refine integral_congr_ae ?_
-        filter_upwards [ae_ofReal_ne_zero hEd hE0] with x hx
+        filter_upwards [hEd.ae_ofReal_ne_zero hE0] with x hx
         have hxw : (x : ℂ) - w ≠ 0 := fun h ↦ hw' (by simpa using congrArg im h)
         have hxc : (x : ℂ) ≠ conj w := fun h ↦ hw' (by simpa using congrArg im h)
         have hcx : conj (E x) ≠ 0 := by simpa using hx
@@ -278,7 +279,7 @@ theorem toFun_kerFun_one (w : ℂ) :
   have hsymm {z : ℂ} (hz : 0 < z.im) :
       toFun (RKHS.kerFun (DeBrangesSpace E) w 1) z = deBrangesKernel E w z := by
     rw [← kerFun_one_inner, ← inner_conj_symm, kerFun_one_inner, hup hz, toFun_of,
-      deBrangesKernel_conj_right hE.out.differentiable]
+      deBrangesKernel_conj_symm hE.out.differentiable]
   exact (Complex.analyticOnNhd_univ_iff_differentiable.2
     (memDeBranges_toFun _).differentiable).eq_of_eventuallyEq
     (Complex.analyticOnNhd_univ_iff_differentiable.2
@@ -287,6 +288,7 @@ theorem toFun_kerFun_one (w : ℂ) :
       fun z hz ↦ hsymm hz)
 
 /-- The reproducing kernel of `B(E)`, in Mathlib's operator-valued form, is `K(z, w) = K_w(z)`. -/
+@[simp]
 theorem kernel_apply_one (z w : ℂ) :
     RKHS.kernel (DeBrangesSpace E) z w 1 = deBrangesKernel E w z := by
   rw [← RKHS.kerFun_apply, coe_eq_toFun, toFun_kerFun_one]
@@ -294,7 +296,8 @@ theorem kernel_apply_one (z w : ℂ) :
 /-- `‖K_w‖² = K_w(w)`: the square of the norm of evaluation at `w` is the diagonal value. -/
 theorem norm_kerFun_one_sq (w : ℂ) :
     ((‖RKHS.kerFun (DeBrangesSpace E) w 1‖ ^ 2 : ℝ) : ℂ) = deBrangesKernel E w w := by
-  simp [← kernel_apply_one, RKHS.kernel_self_one_eq_norm_sq]
+  rw [← kernel_apply_one, RKHS.kernel_self_one_eq_norm_sq, ofReal_pow,
+    RCLike.ofReal_eq_complex_ofReal]
 
 /-- **The extremal property of the kernel**: `K_w(w)` is the maximum of `|F(w)|²` over the unit ball
 of `B(E)`. -/

@@ -165,22 +165,14 @@ theorem exists_forall_norm_toFun_le (E : ℂ → ℂ) [hE : Fact (IsHermiteBiehl
     (fun _ ↦ hE.out.ne_zero) R
   exact ⟨C, hC, fun F z hz ↦ norm_eq F ▸ h _ (memDeBranges_toFun F) z hz⟩
 
-/-- Evaluation at `z` as a continuous linear functional on `B(E)`. -/
-def evalCLM (z : ℂ) : DeBrangesSpace E →L[ℂ] ℂ :=
-  LinearMap.mkContinuousOfExistsBound (LinearMap.proj z ∘ₗ toFun) <| by
-    obtain ⟨C, -, hC⟩ := exists_forall_norm_toFun_le E ‖z‖
-    exact ⟨C, fun F ↦ hC F z le_rfl⟩
-
-/-- `evalCLM z F` is the value `F(z)`. -/
-@[simp]
-theorem evalCLM_apply (z : ℂ) (F : DeBrangesSpace E) : evalCLM z F = toFun F z := (rfl)
-
 /-- **A de Branges space is a reproducing kernel Hilbert space** of functions on `ℂ`: point
-evaluations are continuous (`TauCeti.DeBrangesSpace.evalCLM`). -/
+evaluations are continuous. -/
 instance instRKHS : RKHS ℂ (DeBrangesSpace E) ℂ ℂ where
-  coeCLM := ContinuousLinearMap.pi evalCLM
-  coeCLM_injective F G h := toFun_injective <| funext fun z ↦ by
-    simpa only [ContinuousLinearMap.pi_apply, evalCLM_apply] using congrFun h z
+  coeCLM := ContinuousLinearMap.pi fun z ↦
+    LinearMap.mkContinuousOfExistsBound (LinearMap.proj z ∘ₗ toFun) <| by
+      obtain ⟨C, -, hC⟩ := exists_forall_norm_toFun_le E ‖z‖
+      exact ⟨C, fun F ↦ hC F z le_rfl⟩
+  coeCLM_injective F G h := ext fun z ↦ congrFun h z
 
 /-- The coercion to functions given by the `RKHS` structure is the underlying function. -/
 theorem coe_eq_toFun (F : DeBrangesSpace E) : ⇑F = toFun F := (rfl)
@@ -202,6 +194,17 @@ def reflection : DeBrangesSpace E ≃ₗᵢ⋆[ℂ] DeBrangesSpace E where
 @[simp]
 theorem toFun_reflection (F : DeBrangesSpace E) (z : ℂ) :
     toFun (reflection F) z = conj (toFun F (conj z)) := (rfl)
+
+/-- Schwarz reflection is an involution. -/
+@[simp]
+theorem reflection_reflection (F : DeBrangesSpace E) : reflection (reflection F) = F :=
+  ext fun z ↦ by simp
+
+/-- Schwarz reflection is its own inverse. -/
+@[simp]
+theorem reflection_symm : (reflection (E := E)).symm = reflection :=
+  LinearIsometryEquiv.ext fun F ↦ by
+    rw [LinearIsometryEquiv.symm_apply_eq, reflection_reflection]
 
 /-- The Hardy norm of `F / E - G / E` is the distance of `F` and `G` in `B(E)`. -/
 private theorem upperHalfPlaneHardyNorm_div_sub_div (F G : DeBrangesSpace E) :

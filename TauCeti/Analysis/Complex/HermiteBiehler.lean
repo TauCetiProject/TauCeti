@@ -83,22 +83,24 @@ end IsHermiteBiehler
 theorem not_isHermiteBiehler_const (c : ℂ) : ¬ IsHermiteBiehler fun _ ↦ c := fun h ↦
   (h.norm_lt (z := Complex.I) (by simp)).false
 
+/-- `|e^{-itz}| = e^{t Im z}` for real `t`. -/
+theorem norm_cexp_neg_I_mul (t : ℝ) (z : ℂ) :
+    ‖Complex.exp (-Complex.I * t * z)‖ = Real.exp (t * z.im) := by
+  rw [Complex.norm_exp]
+  simp
+
 /-- `e^{-itz}` is Hermite–Biehler exactly when `t > 0`: at `z = x + iy`,
 `|e^{-itz}| = e^{ty}` and `|e^{-it conj z}| = e^{-ty}`. -/
 theorem isHermiteBiehler_cexp_iff (t : ℝ) :
     (IsHermiteBiehler fun z ↦ Complex.exp (-Complex.I * t * z)) ↔ 0 < t := by
-  have hn (z : ℂ) : ‖Complex.exp (-Complex.I * t * z)‖ = Real.exp (t * z.im) := by
-    rw [Complex.norm_exp]
-    congr 1
-    simp
   constructor
   · intro h
     have := h.norm_lt (z := Complex.I) (by simp)
-    simp only [hn, Complex.conj_I, Complex.neg_im, Complex.I_im] at this
+    simp only [norm_cexp_neg_I_mul, Complex.conj_I, Complex.neg_im, Complex.I_im] at this
     nlinarith [Real.exp_lt_exp.1 this]
   · intro ht
     refine isHermiteBiehler_iff.2 ⟨by fun_prop, fun z hz ↦ ?_⟩
-    simp only [hn, Complex.conj_im]
+    simp only [norm_cexp_neg_I_mul, Complex.conj_im]
     exact Real.exp_lt_exp.2 (by nlinarith)
 
 end TauCeti
