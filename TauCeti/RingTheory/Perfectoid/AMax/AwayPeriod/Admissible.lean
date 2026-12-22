@@ -42,16 +42,22 @@ twists `ℤ_p(c)`.
 
 ## Main results
 
-* `TauCeti.Perfectoid.maxAdmissibleAlong_iff_periodComparisonFilter_surjective`: admissibility along
-  a filter is surjectivity of the comparison map.
+* `TauCeti.Perfectoid.maxAdmissibleAlong_iff_periodComparisonFilter_surjective`,
+  `TauCeti.Perfectoid.maxAdmissible_iff_periodComparison_surjective`: admissibility is surjectivity
+  of the comparison map.
+* `TauCeti.Perfectoid.maxPeriodsAlong_top`, `TauCeti.Perfectoid.maxPeriodsAlong_antitone`,
+  `TauCeti.Perfectoid.maxPeriodsAlong_comp`: the periods along `⊤`, under a change of filter and
+  under a change of monoid.
 * `TauCeti.Perfectoid.maxAdmissibleAlong_comp_iff`,
   `TauCeti.Perfectoid.MaxAdmissibleAlong.of_tendsto`: admissibility of `ρ ∘ φ` for a homomorphism
   `φ : Γ' →* Γ`, for instance the inclusion of a subgroup.
 * `TauCeti.Perfectoid.maxAdmissibleAlong_of_zpow`: a representation by the scalars `χ ^ c` is
   admissible.
-* `TauCeti.PadicComplexInt.maxAdmissible_of_cyclotomicCharacter_zpow`: a representation by the
-  scalars `χ ^ c`, for `χ` the cyclotomic character, is `MaxAdmissible`.
-* `TauCeti.PadicComplexInt.dPcris_ne_bot_of_cyclotomicCharacter_zpow`: `D_pcris(ℤ_p(c)) ≠ 0`.
+* `TauCeti.PadicComplexInt.maxAdmissibleAlong_of_cyclotomicCharacter_zpow`,
+  `TauCeti.PadicComplexInt.maxAdmissible_of_cyclotomicCharacter_zpow`: a representation by the
+  scalars `χ ^ c`, for `χ` the cyclotomic character, is admissible.
+* `TauCeti.PadicComplexInt.maxPeriodsAlong_ne_bot_of_cyclotomicCharacter_zpow`,
+  `TauCeti.PadicComplexInt.dPcris_ne_bot_of_cyclotomicCharacter_zpow`: `D_pcris(ℤ_p(c)) ≠ 0`.
 
 ## Provenance
 
@@ -83,58 +89,6 @@ variable {p : ℕ} [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p] [PerfectR
     (BMaxPlus.mapMonoidHom hG g (toBMaxPlus p ε (bCrisPlusPeriod p ε)))))
   {Γ : Type*} [Monoid Γ] (j : Γ →* G) {T : Type*} [AddCommGroup T] [Module ℤ_[p] T]
 
-namespace BMaxAwayPeriod
-
-/-- The action of `Γ` on `B_max` through a homomorphism `j : Γ →* G` to a monoid acting on
-`B_max`. -/
-@[instance_reducible]
-noncomputable def mulSemiringActionComp : MulSemiringAction Γ (BMaxAwayPeriod p ε) :=
-  MulSemiringAction.compHom (BMaxAwayPeriod p ε) ((mapMonoidHom hG ht).comp j)
-
-/-- `γ` acts on `B_max` as `j γ`. -/
-theorem smulComp_def (γ : Γ) (x : BMaxAwayPeriod p ε) :
-    letI := mulSemiringActionComp hG ht j
-    γ • x = mapMonoidHom hG ht (j γ) x :=
-  (rfl)
-
-/-- The action on `B_max` through `j` is `ℤ_p`-linear. -/
-theorem smulCommClassComp :
-    letI := mulSemiringActionComp hG ht j
-    SMulCommClass Γ ℤ_[p] (BMaxAwayPeriod p ε) :=
-  letI := mulSemiringActionComp hG ht j
-  ⟨fun γ c x ↦ by
-    have h (y : BMaxAwayPeriod p ε) : c • y = algebraMap _ _ c * y := Algebra.smul_def c y
-    rw [smulComp_def, smulComp_def, h, h, map_mul, mapMonoidHom_algebraMap_padicInt]⟩
-
-variable (p ε) in
-/-- The period `t = log[ε]` as a unit of `B_max`. -/
-noncomputable def periodUnit : (BMaxAwayPeriod p ε)ˣ :=
-  (IsLocalization.Away.algebraMap_isUnit (S := BMaxAwayPeriod p ε)
-    (toBMaxPlus p ε (bCrisPlusPeriod p ε))).unit
-
-@[simp]
-theorem coe_periodUnit : (periodUnit p ε : BMaxAwayPeriod p ε) =
-    algebraMap (BMaxPlus p ε) (BMaxAwayPeriod p ε) (toBMaxPlus p ε (bCrisPlusPeriod p ε)) :=
-  IsUnit.unit_spec _
-
-/-- If `g` multiplies `t` by `a ∈ ℤ_pˣ`, then it multiplies `t ^ c` by `a ^ c` for `c : ℤ`. -/
-theorem mapMonoidHom_periodUnit_zpow {g : G} {a : ℤ_[p]ˣ}
-    (ha : BMaxPlus.mapMonoidHom hG g (toBMaxPlus p ε (bCrisPlusPeriod p ε)) =
-      algebraMap ℤ_[p] (BMaxPlus p ε) a * toBMaxPlus p ε (bCrisPlusPeriod p ε)) (c : ℤ) :
-    mapMonoidHom hG ht g ((periodUnit p ε ^ c : (BMaxAwayPeriod p ε)ˣ) : BMaxAwayPeriod p ε) =
-      algebraMap ℤ_[p] (BMaxAwayPeriod p ε) ((a ^ c : ℤ_[p]ˣ) : ℤ_[p]) *
-        ((periodUnit p ε ^ c : (BMaxAwayPeriod p ε)ˣ) : BMaxAwayPeriod p ε) := by
-  have h : Units.map (mapMonoidHom hG ht g).toMonoidHom (periodUnit p ε) =
-      Units.map (algebraMap ℤ_[p] (BMaxAwayPeriod p ε)).toMonoidHom a * periodUnit p ε := by
-    ext
-    simp [ha, IsScalarTower.algebraMap_apply ℤ_[p] (BMaxPlus p ε) (BMaxAwayPeriod p ε)]
-  have hc := congrArg (fun u : (BMaxAwayPeriod p ε)ˣ ↦ ((u ^ c : (BMaxAwayPeriod p ε)ˣ) :
-    BMaxAwayPeriod p ε)) h
-  simpa only [mul_zpow, ← map_zpow, Units.val_mul, Units.coe_map, RingHom.toMonoidHom_eq_coe,
-    MonoidHom.coe_ofClass] using hc
-
-end BMaxAwayPeriod
-
 open BMaxAwayPeriod
 
 /-- The periods of `ρ` along the filter `l`: the elements of `B_max ⊗ T` fixed by `j(γ) ⊗ ρ(γ)` for
@@ -147,6 +101,7 @@ noncomputable def maxPeriodsAlong (ρ : Representation ℤ_[p] Γ T) (l : Filter
 
 /-- The periods of `ρ` along `l` are the elements of `B_max ⊗ T` fixed by the diagonal action of
 `l`-almost all `γ`. -/
+@[simp]
 theorem mem_maxPeriodsAlong_iff {ρ : Representation ℤ_[p] Γ T} {l : Filter Γ}
     {x : BMaxAwayPeriod p ε ⊗[ℤ_[p]] T} :
     letI := mulSemiringActionComp hG ht j
@@ -207,6 +162,43 @@ theorem maxAdmissibleAlong_iff_periodComparisonFilter_surjective :
   haveI := smulCommClassComp hG ht j
   (ρ.periodComparisonFilter_surjective_iff_span_eq_top l).symm
 
+/-- `ρ` is admissible if and only if its comparison map for `B_max` is surjective. -/
+theorem maxAdmissible_iff_periodComparison_surjective :
+    letI := mulSemiringActionComp hG ht j
+    haveI := smulCommClassComp hG ht j
+    MaxAdmissible hG ht j ρ ↔
+      Function.Surjective (ρ.periodComparison (BMaxAwayPeriod p ε) ℤ_[p]) :=
+  letI := mulSemiringActionComp hG ht j
+  haveI := smulCommClassComp hG ht j
+  (maxAdmissibleAlong_iff_periodComparisonFilter_surjective hG ht j).trans
+    ρ.periodComparisonFilter_surjective_top_iff
+
+/-- The periods along `⊤` are the elements of `B_max ⊗ T` fixed by every `γ`. -/
+theorem maxPeriodsAlong_top :
+    letI := mulSemiringActionComp hG ht j
+    haveI := smulCommClassComp hG ht j
+    maxPeriodsAlong hG ht j ρ ⊤ = ρ.periodInvariants (BMaxAwayPeriod p ε) ℤ_[p] :=
+  letI := mulSemiringActionComp hG ht j
+  haveI := smulCommClassComp hG ht j
+  ρ.periodInvariantsFilter_top
+
+/-- The periods along a finer filter contain the periods along a coarser one. -/
+theorem maxPeriodsAlong_antitone : Antitone (maxPeriodsAlong hG ht j ρ) :=
+  letI := mulSemiringActionComp hG ht j
+  haveI := smulCommClassComp hG ht j
+  ρ.periodInvariantsFilter_antitone
+
+/-- For a homomorphism `φ : Γ' →* Γ`, the periods of `ρ ∘ φ` along `l'` are the periods of `ρ`
+along the image filter `l'.map φ`. -/
+theorem maxPeriodsAlong_comp {Γ' : Type*} [Monoid Γ'] (φ : Γ' →* Γ) (l' : Filter Γ') :
+    maxPeriodsAlong hG ht (j.comp φ) (ρ.comp φ) l' = maxPeriodsAlong hG ht j ρ (l'.map φ) :=
+  letI := mulSemiringActionComp hG ht j
+  haveI := smulCommClassComp hG ht j
+  letI := mulSemiringActionComp hG ht (j.comp φ)
+  haveI := smulCommClassComp hG ht (j.comp φ)
+  ρ.periodInvariantsFilter_comp φ (fun γ b ↦ (mulSemiringActionComp_smul_def hG ht _ γ b).trans
+    (mulSemiringActionComp_smul_def hG ht j (φ γ) b).symm) l'
+
 variable {hG ht j}
 
 /-- A representation admissible along `l` is admissible along every finer filter. -/
@@ -227,13 +219,7 @@ only if `ρ` is admissible along the image filter `l'.map φ`. -/
 theorem maxAdmissibleAlong_comp_iff {Γ' : Type*} [Monoid Γ'] {l' : Filter Γ'} (φ : Γ' →* Γ) :
     MaxAdmissibleAlong hG ht (j.comp φ) (ρ.comp φ) l' ↔
       MaxAdmissibleAlong hG ht j ρ (l'.map φ) := by
-  rw [maxAdmissibleAlong_iff_periodComparisonFilter_surjective,
-    maxAdmissibleAlong_iff_periodComparisonFilter_surjective]
-  let := mulSemiringActionComp hG ht j
-  have := smulCommClassComp hG ht j
-  let := mulSemiringActionComp hG ht (j.comp φ)
-  have := smulCommClassComp hG ht (j.comp φ)
-  exact ρ.periodComparisonFilter_surjective_comp_iff φ (fun _ _ ↦ rfl) l'
+  rw [maxAdmissibleAlong_iff_span_eq_top, maxAdmissibleAlong_iff_span_eq_top, maxPeriodsAlong_comp]
 
 /-- If `ρ` is admissible along `l` and `φ : Γ' →* Γ` tends to `l` along `l'`, then `ρ ∘ φ` is
 admissible along `l'`. -/
@@ -250,8 +236,7 @@ variable {χ : G → ℤ_[p]ˣ}
 
 include hχ
 
-/-- If `G` multiplies `t` by `χ`, then `j γ` multiplies `t ^ (-c)` by the inverse of
-`χ (j γ) ^ c`. -/
+/-- If `G` multiplies `t` by `χ`, then `g` multiplies `t ^ (-c)` by the inverse of `χ g ^ c`. -/
 theorem zpow_smul_mapMonoidHom_periodUnit_zpow_neg (c : ℤ) (g : G) :
     ((χ g ^ c : ℤ_[p]ˣ) : ℤ_[p]) • mapMonoidHom hG ht g
         ((periodUnit p ε ^ (-c) : (BMaxAwayPeriod p ε)ˣ) : BMaxAwayPeriod p ε) =
@@ -270,7 +255,9 @@ theorem periodUnit_zpow_neg_tmul_mem_maxPeriodsAlong {c : ℤ} {x : T}
   letI := mulSemiringActionComp hG ht j
   haveI := smulCommClassComp hG ht j
   Representation.tmul_mem_periodInvariantsFilter hρ
-    (.of_forall fun γ ↦ zpow_smul_mapMonoidHom_periodUnit_zpow_neg hχ c (j γ))
+    (.of_forall fun γ ↦ by
+      rw [mulSemiringActionComp_smul_def]
+      exact zpow_smul_mapMonoidHom_periodUnit_zpow_neg hχ c (j γ))
 
 /-- **Powers of the period character are admissible.** If `G` multiplies `t` by `χ`, then a
 representation in which `γ` acts by the scalar `χ (j γ) ^ c`, for `l`-almost all `γ`, is
@@ -283,7 +270,9 @@ theorem maxAdmissibleAlong_of_zpow {c : ℤ}
   have := smulCommClassComp hG ht j
   exact Representation.periodComparisonFilter_surjective_of_smul_smul_eq _ _
     (periodUnit p ε ^ (-c)).isUnit hρ
-    (.of_forall fun γ ↦ zpow_smul_mapMonoidHom_periodUnit_zpow_neg hχ c (j γ))
+    (.of_forall fun γ ↦ by
+      rw [mulSemiringActionComp_smul_def]
+      exact zpow_smul_mapMonoidHom_periodUnit_zpow_neg hχ c (j γ))
 
 end PeriodCharacter
 
@@ -299,47 +288,53 @@ variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
   (hε : ε.IsPrimitiveRootSystem) {Γ : Type*} [Monoid Γ] (j : Γ →* (PadicAlgCl p ≃ₐ[K] PadicAlgCl p))
   {T : Type*} [AddCommGroup T] [Module ℤ_[p] T] {ρ : Representation ℤ_[p] Γ T}
 
-include hε in
-/-- `B_max` is not the zero ring. -/
-theorem nontrivial_bMaxAwayPeriod : Nontrivial (BMaxAwayPeriod p ε) := by
-  have hker := ker_fontaineTheta_eq_span_xi hε
-  have h1 : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt 𝓞_ℂ_[p] p) p).symm ε) ≠ 1 :=
-    (hε.isPrimitiveRoot_untilt_iterate_frobeniusEquiv_symm 1).ne_one (by simpa using
-      (Fact.out : p.Prime).one_lt)
-  have hθ : fontaineTheta 𝓞_ℂ_[p] p (xi p ε) = 0 := by
-    rw [← RingHom.mem_ker, hker]
-    exact Ideal.mem_span_singleton_self _
-  have := nontrivial_of_ne _ _ (toBMaxPlus_cyclotomicLogarithm_ne_zero p ε
-    (ε.isSMulRegular_xi_of_untilt_ne_one h1) hθ h1)
-  exact (BMaxAwayPeriod.algebraMap_injective p ε hker h1).nontrivial
+/-- **Tate twists are admissible.** For a monoid `Γ` over `Gal(PadicAlgCl p / K)`, a representation
+of `Γ` in which `γ` acts by the scalar `χ(j γ) ^ c` for `l`-almost all `γ`, with `χ` the cyclotomic
+character and `c : ℤ`, is `B_max`-admissible along `l`. -/
+theorem maxAdmissibleAlong_of_cyclotomicCharacter_zpow {l : Filter Γ} {c : ℤ}
+    (hρ : ∀ᶠ γ in l, ∀ x, ρ γ x =
+      ((cyclotomicCharacter (PadicAlgCl p) p (j γ).toRingEquiv ^ c : ℤ_[p]ˣ) : ℤ_[p]) • x) :
+    MaxAdmissibleAlong (smul_xi_mem_span_pair (ker_fontaineTheta_eq_span_xi hε))
+      (isUnit_algebraMap_mapMonoidHom_period hε) j ρ l :=
+  maxAdmissibleAlong_of_zpow (χ := fun σ ↦ cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv)
+    (mapMonoidHom_toBMaxPlus_bCrisPlusPeriod hε) hρ
 
-/-- **Tate twists are admissible.** For a group `Γ` over `Gal(PadicAlgCl p / K)`, a representation
-of `Γ` by the scalars `χ ^ c`, with `χ` the cyclotomic character and `c : ℤ`, is
-`B_max`-admissible. -/
+/-- For a monoid `Γ` over `Gal(PadicAlgCl p / K)`, a representation of `Γ` by the scalars `χ ^ c`,
+with `χ` the cyclotomic character and `c : ℤ`, is `B_max`-admissible. -/
 theorem maxAdmissible_of_cyclotomicCharacter_zpow {c : ℤ}
     (hρ : ∀ γ x, ρ γ x =
       ((cyclotomicCharacter (PadicAlgCl p) p (j γ).toRingEquiv ^ c : ℤ_[p]ˣ) : ℤ_[p]) • x) :
     MaxAdmissible (smul_xi_mem_span_pair (ker_fontaineTheta_eq_span_xi hε))
       (isUnit_algebraMap_mapMonoidHom_period hε) j ρ :=
-  maxAdmissibleAlong_of_zpow (χ := fun σ ↦ cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv)
-    (mapMonoidHom_toBMaxPlus_bCrisPlusPeriod hε) (.of_forall hρ)
+  maxAdmissibleAlong_of_cyclotomicCharacter_zpow hε j (.of_forall hρ)
 
-/-- For a representation of `Γ` on `ℤ_p` by the scalars `χ ^ c`, with `χ` the cyclotomic character,
-`D_pcris(ℤ_p(c))` is not zero: it contains `t ^ (-c) ⊗ 1`. -/
-theorem dPcris_ne_bot_of_cyclotomicCharacter_zpow [TopologicalSpace Γ]
+/-- For a representation of a monoid `Γ` over `Gal(PadicAlgCl p / K)` on `ℤ_p` in which `γ` acts by
+`χ(j γ) ^ c` for `l`-almost all `γ`, with `χ` the cyclotomic character, the periods along `l` are
+not zero: they contain `t ^ (-c) ⊗ 1`. -/
+theorem maxPeriodsAlong_ne_bot_of_cyclotomicCharacter_zpow {l : Filter Γ}
     {ρ : Representation ℤ_[p] Γ ℤ_[p]} {c : ℤ}
-    (hρ : ∀ γ x, ρ γ x =
-      ((cyclotomicCharacter (PadicAlgCl p) p (j γ).toRingEquiv ^ c : ℤ_[p]ˣ) : ℤ_[p]) • x) :
-    dPcris (smul_xi_mem_span_pair (ker_fontaineTheta_eq_span_xi hε))
-      (isUnit_algebraMap_mapMonoidHom_period hε) j ρ ≠ ⊥ := by
+    (hρ : ∀ᶠ γ in l, ρ γ 1 =
+      ((cyclotomicCharacter (PadicAlgCl p) p (j γ).toRingEquiv ^ c : ℤ_[p]ˣ) : ℤ_[p]) • 1) :
+    maxPeriodsAlong (smul_xi_mem_span_pair (ker_fontaineTheta_eq_span_xi hε))
+      (isUnit_algebraMap_mapMonoidHom_period hε) j ρ l ≠ ⊥ := by
   have := nontrivial_bMaxAwayPeriod hε
   have hmem := periodUnit_zpow_neg_tmul_mem_maxPeriodsAlong
     (hG := smul_xi_mem_span_pair (ker_fontaineTheta_eq_span_xi hε))
-    (ht := isUnit_algebraMap_mapMonoidHom_period hε) (j := j) (l := 𝓝 1)
+    (ht := isUnit_algebraMap_mapMonoidHom_period hε) (j := j)
     (χ := fun σ ↦ cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv)
-    (mapMonoidHom_toBMaxPlus_bCrisPlusPeriod hε) (.of_forall fun γ ↦ hρ γ 1)
-  rw [dPcris_def]
+    (mapMonoidHom_toBMaxPlus_bCrisPlusPeriod hε) hρ
   refine (Submodule.ne_bot_iff _).mpr ⟨_, hmem, fun h ↦ (periodUnit p ε ^ (-c)).ne_zero ?_⟩
   simpa using congrArg (TensorProduct.rid ℤ_[p] (BMaxAwayPeriod p ε)) h
+
+/-- For a representation of a monoid `Γ` over `Gal(PadicAlgCl p / K)` on `ℤ_p` in which `γ` acts by
+`χ(j γ) ^ c` for all `γ` near `1`, with `χ` the cyclotomic character, `D_pcris(ℤ_p(c))` is not zero:
+it contains `t ^ (-c) ⊗ 1`. -/
+theorem dPcris_ne_bot_of_cyclotomicCharacter_zpow [TopologicalSpace Γ]
+    {ρ : Representation ℤ_[p] Γ ℤ_[p]} {c : ℤ}
+    (hρ : ∀ᶠ γ in 𝓝 1, ρ γ 1 =
+      ((cyclotomicCharacter (PadicAlgCl p) p (j γ).toRingEquiv ^ c : ℤ_[p]ˣ) : ℤ_[p]) • 1) :
+    dPcris (smul_xi_mem_span_pair (ker_fontaineTheta_eq_span_xi hε))
+      (isUnit_algebraMap_mapMonoidHom_period hε) j ρ ≠ ⊥ :=
+  maxPeriodsAlong_ne_bot_of_cyclotomicCharacter_zpow hε j hρ
 
 end TauCeti.PadicComplexInt

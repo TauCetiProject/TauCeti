@@ -36,6 +36,7 @@ nonzerodivisor of `B⁺_max`, so `B⁺_max → B⁺_max[1/t]` is injective.
 
 * `TauCeti.Perfectoid.BMaxAwayPeriod`: the principal localization `B⁺_max[1/t]`.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.frobenius`: the Frobenius endomorphism of `B⁺_max[1/t]`.
+* `TauCeti.Perfectoid.BMaxAwayPeriod.periodUnit`: the period `t` as a unit of `B⁺_max[1/t]`.
 
 ## Main results
 
@@ -89,6 +90,16 @@ theorem frobenius_period (ε : S) :
       p * algebraMap (BMaxPlus p ε) (BMaxAwayPeriod p ε)
         (toBMaxPlus p ε (bCrisPlusPeriod p ε)) := by
   simp
+
+/-- The period `t = log[ε]` as a unit of `B⁺_max[1/t]`. -/
+noncomputable def periodUnit (ε : S) : (BMaxAwayPeriod p ε)ˣ :=
+  (IsLocalization.Away.algebraMap_isUnit (S := BMaxAwayPeriod p ε)
+    (toBMaxPlus p ε (bCrisPlusPeriod p ε))).unit
+
+@[simp]
+theorem coe_periodUnit (ε : S) : (periodUnit p ε : BMaxAwayPeriod p ε) =
+    algebraMap (BMaxPlus p ε) (BMaxAwayPeriod p ε) (toBMaxPlus p ε (bCrisPlusPeriod p ε)) :=
+  IsUnit.unit_spec _
 
 end BMaxAwayPeriod
 

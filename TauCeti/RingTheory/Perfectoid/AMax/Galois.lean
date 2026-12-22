@@ -35,6 +35,7 @@ the action of `G_K` preserves the multiples of `t` by units, which is what is ne
 * `TauCeti.PadicComplexInt.mapMonoidHom_toBMaxPlus_bCrisPlusPeriod`: `σ t = χ(σ) t` in `B⁺_max`.
 * `TauCeti.PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period`: every `σ` carries `t` to a unit
   of `B_max`, so `G_K` acts on `B_max` (`TauCeti.Perfectoid.BMaxAwayPeriod.mapMonoidHom`).
+* `TauCeti.PadicComplexInt.nontrivial_bMaxAwayPeriod`: `B_max` is not the zero ring.
 
 ## Provenance
 
@@ -142,6 +143,20 @@ theorem isUnit_algebraMap_mapMonoidHom_period (σ : PadicAlgCl p ≃ₐ[K] Padic
   rw [mapMonoidHom_toBMaxPlus_bCrisPlusPeriod hε, map_mul]
   exact (((cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).isUnit.map
     (algebraMap ℤ_[p] (BMaxPlus p ε))).map _).mul (IsLocalization.Away.algebraMap_isUnit _)
+
+include hε in
+/-- `B_max` is not the zero ring. -/
+theorem nontrivial_bMaxAwayPeriod : Nontrivial (BMaxAwayPeriod p ε) := by
+  have hker := ker_fontaineTheta_eq_span_xi hε
+  have h1 : PreTilt.untilt ((_root_.frobeniusEquiv (PreTilt 𝓞_ℂ_[p] p) p).symm ε) ≠ 1 :=
+    (hε.isPrimitiveRoot_untilt_iterate_frobeniusEquiv_symm 1).ne_one (by simpa using
+      (Fact.out : p.Prime).one_lt)
+  have hθ : fontaineTheta 𝓞_ℂ_[p] p (xi p ε) = 0 := by
+    rw [← RingHom.mem_ker, hker]
+    exact Ideal.mem_span_singleton_self _
+  have := nontrivial_of_ne _ _ (toBMaxPlus_cyclotomicLogarithm_ne_zero p ε
+    (ε.isSMulRegular_xi_of_untilt_ne_one h1) hθ h1)
+  exact (BMaxAwayPeriod.algebraMap_injective p ε hker h1).nontrivial
 
 end PadicComplexInt
 
