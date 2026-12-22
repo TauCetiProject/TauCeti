@@ -61,9 +61,8 @@ at most `|x - Re e| ^ s`.
 * `TauCeti.integrableOn_norm_rpow_compl_closedBall_iff`,
   `TauCeti.memLp_norm_rpow_compl_closedBall_iff`: integrability and `Lᵖ` membership outside a
   ball, `TauCeti.integrableAtFilter_norm_rpow_cobounded`: integrability at infinity for
-  `s < -d`, `TauCeti.integral_norm_rpow_compl_closedBall`: the exact integral there for
-  `s < -d`, and `TauCeti.setLIntegral_ofReal_rpow_div_add_norm_rpow_compl_closedBall_le`:
-  the exterior-ball `lintegral` bound for `r ^ δ / (r + ‖y‖) ^ (d + δ)`.
+  `s < -d`, and `TauCeti.integral_norm_rpow_compl_closedBall`: the exact integral there for
+  `s < -d`.
 * `TauCeti.lintegral_min_rpow_div_lt_top`: for `0 < s < 1` and `q > 0`, the truncated kernel
   `min (K ‖h‖, L) ^ q / ‖h‖ ^ (d + s q)` has finite Haar integral.
 * `MeasureTheory.Measure.not_integrable_norm_sub_rpow`: a power of the distance to a point is
@@ -344,44 +343,6 @@ theorem integral_norm_rpow_compl_closedBall {s : ℝ} (hs : s < -(Module.finrank
   rw [hconv, integral_fun_norm_addHaar mu f, hradial, nsmul_eq_mul, smul_eq_mul, div_neg,
     neg_div]
   ring
-
-/-- Exterior tail `lintegral` bound for `y ↦ r ^ δ / (r + ‖y‖) ^ (n + δ)` outside
-`closedBall 0 r` with respect to any additive Haar measure `mu` on a finite-dimensional real
-normed space of dimension `n`. -/
-theorem setLIntegral_ofReal_rpow_div_add_norm_rpow_compl_closedBall_le {δ r : ℝ} (hδ : 0 < δ)
-    (hr : 0 ≤ r) :
-    ∫⁻ y in (closedBall (0 : E) r)ᶜ,
-        ENNReal.ofReal (r ^ δ / (r + ‖y‖) ^ ((Module.finrank ℝ E : ℝ) + δ)) ∂mu ≤
-      ENNReal.ofReal (mu.real (ball (0 : E) 1) * ((Module.finrank ℝ E : ℝ) / δ)) := by
-  rcases hr.eq_or_lt with rfl | hr
-  · simp [Real.zero_rpow hδ.ne']
-  -- `integrableOn_norm_rpow_compl_closedBall_iff` needs `[Nontrivial E]`.
-  rcases subsingleton_or_nontrivial E with _ | _
-  · have h : (closedBall (0 : E) r)ᶜ = ∅ :=
-      eq_empty_of_forall_notMem fun y ↦ by simp [Subsingleton.elim y 0, hr.le]
-    simp [h]
-  set n : ℝ := (Module.finrank ℝ E : ℝ)
-  have hle : ∀ y ∈ (closedBall (0 : E) r)ᶜ,
-      ENNReal.ofReal (r ^ δ / (r + ‖y‖) ^ (n + δ)) ≤
-        ENNReal.ofReal (r ^ δ * ‖y‖ ^ (-(n + δ))) := fun y hy ↦ by
-    have hypos : 0 < ‖y‖ := hr.trans (not_le.1 (by simpa [mem_closedBall] using hy))
-    refine ENNReal.ofReal_le_ofReal <| (div_le_div_of_nonneg_left (by positivity)
-      (Real.rpow_pos_of_pos hypos _)
-      (Real.rpow_le_rpow hypos.le (by linarith) (by positivity))).trans_eq ?_
-    rw [Real.rpow_neg hypos.le, div_eq_mul_inv]
-  have hint : IntegrableOn (fun y : E ↦ r ^ δ * ‖y‖ ^ (-(n + δ))) (closedBall 0 r)ᶜ mu :=
-    ((integrableOn_norm_rpow_compl_closedBall_iff (mu := mu) hr).2 (by linarith)).const_mul _
-  calc ∫⁻ y in (closedBall (0 : E) r)ᶜ, ENNReal.ofReal (r ^ δ / (r + ‖y‖) ^ (n + δ)) ∂mu
-      ≤ ∫⁻ y in (closedBall (0 : E) r)ᶜ, ENNReal.ofReal (r ^ δ * ‖y‖ ^ (-(n + δ))) ∂mu :=
-        setLIntegral_mono' measurableSet_closedBall.compl hle
-    _ = ENNReal.ofReal (∫ y in (closedBall (0 : E) r)ᶜ, r ^ δ * ‖y‖ ^ (-(n + δ)) ∂mu) :=
-        (ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun _ ↦ by positivity)).symm
-    _ = ENNReal.ofReal (mu.real (ball (0 : E) 1) * (n / δ)) := by
-        rw [integral_const_mul, integral_norm_rpow_compl_closedBall (by linarith) hr,
-          show n + -(n + δ) = -δ by ring, neg_neg]
-        have hr1 : r ^ δ * r ^ (-δ) = 1 := by
-          rw [← Real.rpow_add hr, add_neg_cancel, Real.rpow_zero]
-        congr 1; linear_combination mu.real (ball (0 : E) 1) * (n / δ) * hr1
 
 /-- The exact integral of the kernel `x ↦ ‖x‖ ^ s` on a ball centred at the origin, for
 `-dim E < s`. The coefficient is stated using the chosen additive Haar measure, so the result

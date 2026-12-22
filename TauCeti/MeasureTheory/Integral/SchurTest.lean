@@ -381,8 +381,7 @@ theorem measurable_uncurry_indicator_ball {γ : Type*} [PseudoMetricSpace γ] [M
 /-- **Schur's test for a convolution kernel on a countable group**: for `w, y, z : G → ℝ≥0∞`,
 `∑_{k, l} w(k - l) yₖ zₗ ≤ (∑ₘ w(m)) (∑ₖ yₖ²)^{1/2} (∑ₗ zₗ²)^{1/2}`. This is
 `TauCeti.lintegral_lintegral_mul_mul_le_of_le` for the counting measure, whose rows and columns
-all have
-sum `∑ₘ w(m)`. -/
+all have sum `∑ₘ w(m)`. -/
 theorem tsum_tsum_mul_mul_le {G : Type*} [AddGroup G] [Countable G] (w y z : G → ℝ≥0∞) :
     ∑' k, ∑' l, w (k - l) * (y k * z l) ≤
       (∑' m, w m) * (∑' k, y k ^ 2) ^ (2⁻¹ : ℝ) * (∑' l, z l ^ 2) ^ (2⁻¹ : ℝ) := by
