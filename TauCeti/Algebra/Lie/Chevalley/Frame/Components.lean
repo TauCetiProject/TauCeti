@@ -402,8 +402,8 @@ namespace RootPairing.ChevalleyLieAlgebra
 variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {P : RootPairing ι ℤ X Y}
   (c : P.ChevalleyConstants)
 
-/-- The derived ideal of the Chevalley Lie algebra of a finite root datum, over a commutative ring in
-which two is invertible, is finitely generated as a module: it is spanned by the coroots and the
+/-- The derived ideal of the Chevalley Lie algebra of a finite root datum, over a commutative ring
+in which two is invertible, is finitely generated as a module: it is spanned by the coroots and the
 root vectors. -/
 theorem finite_derivedSeries (A : Type*) [CommRing A] [Invertible (2 : A)] :
     Module.Finite A (derivedSeries A (A ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c) 1) :=
