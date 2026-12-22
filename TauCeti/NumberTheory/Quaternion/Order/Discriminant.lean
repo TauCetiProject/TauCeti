@@ -51,9 +51,15 @@ quaternion algebras preserve it in characteristic other than two.
 * `TauCeti.QuaternionAlgebra.latticeDiscr_map_algEquiv`: invariance under algebra equivalences.
 * `TauCeti.QuaternionAlgebra.isFractional_latticeDiscr` and
   `TauCeti.QuaternionAlgebra.fg_latticeDiscr`: the trace discriminant of a finitely generated
-  submodule is a fractional ideal, finitely generated over a noetherian ring.
+  submodule is a fractional ideal, finitely generated over a noetherian ring. Both rest on
+  `TauCeti.QuaternionAlgebra.exists_smul_mem_span_range_basisOneIJK`, which clears the denominators
+  of a finitely generated submodule against the basis `1, i, j, k`.
 * `TauCeti.QuaternionAlgebra.latticeDiscr_ne_bot`: it is nonzero for a spanning submodule when the
   reduced trace pairing is nondegenerate.
+* `TauCeti.QuaternionAlgebra.coe_basis_eq_sum_toMatrix_smul` and
+  `TauCeti.QuaternionAlgebra.relIndex_eq_natAbs_det_toMatrix`: for `ℤ`-lattices `I ≤ J` with
+  bases, the basis of `I` in terms of that of `J`, and `[J : I]` as the determinant of the change
+  of basis.
 * `TauCeti.QuaternionAlgebra.latticeDiscr_eq_relIndex_sq_smul`: over `ℤ`,
   `disc I = [J : I]² disc J` for lattices `I ≤ J` with bases, and
   `TauCeti.QuaternionAlgebra.eq_of_le_of_latticeDiscr_eq`: such lattices with the same nonzero
@@ -165,6 +171,15 @@ theorem latticeDiscr_map_algEquiv {d₁ d₂ d₃ : K} (h2 : (2 : K) ≠ 0)
 
 section Localization
 
+/-- **Clearing the denominators of a finitely generated submodule.** Over a localization `K` of
+`R` at `S`, a single `r ∈ S` carries a finitely generated `R`-submodule `I` of `ℍ[K,c₁,c₂,c₃]`
+into the `R`-span of the basis `1, i, j, k`. -/
+theorem exists_smul_mem_span_range_basisOneIJK (S : Submonoid R) [IsLocalization S K]
+    (hI : I.FG) : ∃ r ∈ S, ∀ x ∈ I, r • x ∈ span R (Set.range (basisOneIJK c₁ c₂ c₃)) := by
+  refine hI.exists_smul_mem_of_le_span (F := K) S fun x _ => ?_
+  rw [span_span_of_tower, (basisOneIJK c₁ c₂ c₃).span_eq]
+  exact mem_top
+
 /-- The trace discriminant of a finitely generated submodule lies in a cyclic submodule of `K`:
 clearing the denominators of `I` against the basis `1, i, j, k` bounds the discriminants of its
 quadruples. -/
@@ -172,10 +187,7 @@ private theorem exists_latticeDiscr_le_span_singleton (S : Submonoid R) [IsLocal
     (hI : I.FG) :
     ∃ g : K, latticeDiscr I ≤ span R {g} := by
   set e := basisOneIJK c₁ c₂ c₃
-  have hle : (I : Set ℍ[K,c₁,c₂,c₃]) ⊆ span K (span R (Set.range e) : Set ℍ[K,c₁,c₂,c₃]) := by
-    rw [span_span_of_tower, e.span_eq]
-    exact fun _ _ => mem_top
-  obtain ⟨r, hr, hrI⟩ := hI.exists_smul_mem_of_le_span S hle
+  obtain ⟨r, hr, hrI⟩ := exists_smul_mem_span_range_basisOneIJK S hI
   have hu : algebraMap R K r ≠ 0 := (IsLocalization.map_units K ⟨r, hr⟩).ne_zero
   refine ⟨(algebraMap R K r ^ 8)⁻¹ * discr ⇑e, latticeDiscr_le_iff.2 fun x hx => ?_⟩
   obtain ⟨t, ht⟩ := mem_span_singleton.1
@@ -222,25 +234,40 @@ section Int
 
 variable {I J : Submodule ℤ ℍ[K,c₁,c₂,c₃]}
 
+/-- **The change of basis to a sublattice.** If `I ≤ J` are `ℤ`-lattices in `ℍ[K,c₁,c₂,c₃]` with
+bases `bI` and `bJ`, then `bI j = ∑ i, P i j • bJ i`, where `P` is the matrix of `bI` in the basis
+`bJ`. Its determinant computes the index
+(`TauCeti.QuaternionAlgebra.relIndex_eq_natAbs_det_toMatrix`). -/
+theorem coe_basis_eq_sum_toMatrix_smul (h : I ≤ J) (bI : Basis (Fin 4) ℤ I)
+    (bJ : Basis (Fin 4) ℤ J) (j : Fin 4) :
+    (bI j : ℍ[K,c₁,c₂,c₃]) =
+      ∑ i, bJ.toMatrix (fun i => (⟨bI i, h (bI i).property⟩ : J)) i j • (bJ i : ℍ[K,c₁,c₂,c₃]) := by
+  have hj := congrArg Subtype.val
+    (bJ.sum_toMatrix_smul_self (fun i => (⟨bI i, h (bI i).property⟩ : J)) j)
+  simp only [Submodule.coe_sum, Submodule.coe_smul] at hj
+  exact hj.symm
+
+/-- **The index of a sublattice is a determinant.** If `I ≤ J` are `ℤ`-lattices in
+`ℍ[K,c₁,c₂,c₃]` with bases `bI` and `bJ`, then `[J : I] = |det P|`, where `P` is the matrix of `bI`
+in the basis `bJ`. -/
+theorem relIndex_eq_natAbs_det_toMatrix (h : I ≤ J) (bI : Basis (Fin 4) ℤ I)
+    (bJ : Basis (Fin 4) ℤ J) :
+    I.toAddSubgroup.relIndex J.toAddSubgroup =
+      (bJ.toMatrix fun i => (⟨bI i, h (bI i).property⟩ : J)).det.natAbs := by
+  rw [AddSubgroup.relIndex_eq_natAbs_det _ _ h bI bJ]
+  exact congrArg Int.natAbs (bJ.det_apply _)
+
 /-- **The trace discriminant and the index.** If `I ≤ J` are `ℤ`-lattices in `ℍ[K,c₁,c₂,c₃]` with
 bases, then `disc I = [J : I]² disc J`, the index being that of the additive subgroups. -/
 theorem latticeDiscr_eq_relIndex_sq_smul (h : I ≤ J) (bI : Basis (Fin 4) ℤ I)
     (bJ : Basis (Fin 4) ℤ J) :
     latticeDiscr I = ((I.toAddSubgroup.relIndex J.toAddSubgroup : ℤ) ^ 2) • latticeDiscr J := by
   set P := bJ.toMatrix fun i => (⟨bI i, h (bI i).property⟩ : J)
-  have hidx : I.toAddSubgroup.relIndex J.toAddSubgroup = P.det.natAbs := by
-    rw [AddSubgroup.relIndex_eq_natAbs_det _ _ h bI bJ]
-    exact congrArg Int.natAbs (bJ.det_apply _)
-  have hcoe : (fun j => (bI j : ℍ[K,c₁,c₂,c₃])) = fun j => ∑ i, P i j • (bJ i : ℍ[K,c₁,c₂,c₃]) :=
-    funext fun j => by
-      have hj := congrArg Subtype.val
-        (bJ.sum_toMatrix_smul_self (fun i => (⟨bI i, h (bI i).property⟩ : J)) j)
-      simp only [Submodule.coe_sum, Submodule.coe_smul] at hj
-      exact hj.symm
   have hsq : (((P.det.natAbs : ℤ) ^ 2 : ℤ) : K) = algebraMap ℤ K P.det ^ 2 := by
     simp
-  rw [latticeDiscr_eq_span_singleton bI, latticeDiscr_eq_span_singleton bJ, hcoe, discr_sum_smul,
-    smul_span, Set.smul_set_singleton, hidx, zsmul_eq_mul, hsq]
+  rw [latticeDiscr_eq_span_singleton bI, latticeDiscr_eq_span_singleton bJ,
+    funext (coe_basis_eq_sum_toMatrix_smul h bI bJ), discr_sum_smul, smul_span,
+    Set.smul_set_singleton, relIndex_eq_natAbs_det_toMatrix h bI bJ, zsmul_eq_mul, hsq]
 
 /-- **A sublattice with the same trace discriminant is the whole lattice.** If `I ≤ J` are
 `ℤ`-lattices with bases in `ℍ[K,c₁,c₂,c₃]`, `K` of characteristic zero, and `disc I = disc J ≠ 0`,

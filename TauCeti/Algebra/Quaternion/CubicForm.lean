@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Quaternion.Discriminant
 -- `QuaternionAlgebra.reducedTrace_eq_of_algEquiv`, used for the invariance under algebra
 -- equivalences.
 import TauCeti.Algebra.Quaternion.AlgEquiv
+-- `Matrix.det_succ_eq_mul_det_submatrix_of_column_zero`, used to expand a determinant.
+import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 /-!
 # The alternating cubic form of a quaternion algebra
@@ -180,8 +182,8 @@ theorem discr_eq_neg_cubicForm_sq (v : Fin 4 → ℍ[R,c₁,c₂,c₃]) (h0 : v 
   have hP : P.det = !![(v 1).imI, (v 1).imJ, (v 1).imK; (v 2).imI, (v 2).imJ, (v 2).imK;
       (v 3).imI, (v 3).imJ, (v 3).imK].det := by
     -- expand along the first column, which is the coordinate vector of `v 0 = 1`
-    rw [det_succ_column_zero, Fin.sum_univ_four]
-    simp [P, e, h0, Fin.succAbove, Fin.lt_def, det_fin_three]
+    rw [det_succ_eq_mul_det_submatrix_of_column_zero P fun i => by fin_cases i <;> simp [P, e, h0]]
+    simp [P, e, h0, det_fin_three]
     ring
   rw [hv, discr_sum_smul, discr_basisOneIJK, ← hv, cubicForm_eq_det, Algebra.algebraMap_self,
     RingHom.id_apply, hP]
