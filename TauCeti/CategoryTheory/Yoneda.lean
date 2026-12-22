@@ -80,6 +80,8 @@ corepresented by its algebra.
   with the maps of the presheaves.
 * `CategoryTheory.Functor.RepresentableBy.homOfNatTrans`: the morphism of representing objects
   classified by a natural transformation, with its action on points and its functoriality.
+* `CategoryTheory.Functor.RepresentableBy.exists_comp_eq_of_homEquiv_comp`: surjectivity at a
+  test object gives lifts through the morphism between representing objects.
 * `CategoryTheory.Functor.RepresentableBy.ofShrink`: transport a representation of a presheaf with
   shrunken values back to the original presheaf, with computation rule
   `CategoryTheory.Functor.RepresentableBy.ofShrink_homEquiv_apply`.
@@ -170,6 +172,20 @@ end CategoryTheory
 
 namespace CategoryTheory.Functor.RepresentableBy
 
+open Opposite
+
+/-- If a natural transformation is surjective at a test object, every morphism from that
+object to the target representing object lifts through the morphism inducing the transformation. -/
+theorem exists_comp_eq_of_homEquiv_comp {C : Type u} [Category.{v} C]
+    {D P : C} {F G : Cᵒᵖ ⥤ Type w} (rD : F.RepresentableBy D) (rP : G.RepresentableBy P)
+    (α : F ⟶ G) (φ : D ⟶ P) {T : C} (hφ : ∀ x : T ⟶ D,
+      rP.homEquiv (x ≫ φ) = α.app (op T) (rD.homEquiv x)) (q : T ⟶ P)
+    (hα : Function.Surjective (α.app (op T))) : ∃ x : T ⟶ D, x ≫ φ = q := by
+  obtain ⟨a, ha⟩ := hα (rP.homEquiv q)
+  refine ⟨rD.homEquiv.symm a, rP.homEquiv.injective ?_⟩
+  rw [hφ, Equiv.apply_symm_apply]
+  exact ha
+
 /-- A presheaf with exactly one element at each object is represented by a terminal object. -/
 noncomputable def ofIsTerminal {C : Type u} [Category.{v} C] (F : Cᵒᵖ ⥤ Type w)
     {Y : C} (hY : Limits.IsTerminal Y) [∀ T, Unique (F.obj T)] :
@@ -177,8 +193,6 @@ noncomputable def ofIsTerminal {C : Type u} [Category.{v} C] (F : Cᵒᵖ ⥤ Ty
   homEquiv := Equiv.ofBijective (fun _ ↦ default)
     ⟨fun _ _ _ ↦ hY.hom_ext _ _, fun x ↦ ⟨hY.from _, Subsingleton.elim _ x⟩⟩
   homEquiv_comp _ _ := Subsingleton.elim _ _
-
-open Opposite
 
 variable {C : Type u} [Category.{v} C] {F : Cᵒᵖ ⥤ Type w} {Y : C} (R : F.RepresentableBy Y)
 
