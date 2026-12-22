@@ -109,9 +109,13 @@ variable {β : AddChar Y (AddChar Y M)}
 theorem bichar_degreeTorus_left {y : Y}
     (hβ : ∀ i, β (D.simpleTorus i) y = ↑(u ^ D.pairing (D.root i) y)) (ν : ι →₀ ℕ) :
     β (D.degreeTorus ν) y = ↑(u ^ D.pairing (Finsupp.linearCombination ℤ D.root
-      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) y) :=
-  let ev : AddChar Y M →* M := ⟨⟨fun χ => χ y, rfl⟩, fun _ _ => rfl⟩
-  addChar_degreeTorus (χ := ev.compAddChar β) hβ ν
+      (Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ) ν)) y) := by
+  -- `ev χ = χ y`, so `ev ∘ β` is the character `x ↦ β(x, y)`.
+  let ev : AddChar Y M →* M := ⟨⟨fun χ => χ y, one_apply y⟩, fun χ χ' =>
+    mul_apply χ χ' y⟩
+  have hev (x : Y) : ev.compAddChar β x = β x y := congrFun (MonoidHom.coe_compAddChar ev β) x
+  rw [← hev]
+  exact addChar_degreeTorus (fun i => (hev _).trans (hβ i)) ν
 
 /-- If `β(y, dᵢhᵢ) = u^⟨αᵢ, y⟩` for every `i`, then `β(y, κ(ν)) = u^⟨Σ νᵢ αᵢ, y⟩`. -/
 theorem bichar_degreeTorus_right {y : Y}

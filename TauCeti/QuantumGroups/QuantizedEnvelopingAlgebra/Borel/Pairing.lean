@@ -27,7 +27,8 @@ with `β(dᵢhᵢ, y) = q^(-⟨αᵢ, y⟩) = β(y, dᵢhᵢ)`. The **Borel pair
 
   `φ(E(x) K_y, F(z) K_w) = B(x, z) β(y, w)`.
 
-This is the skew form of Jantzen's pairing `(F K_μ, E K_ν) = (F, E) q^(-(μ, ν))`.
+For `γᵢ = (qᵢ⁻¹ - qᵢ)⁻¹` this is the form of Jantzen's pairing
+`(F K_μ, E K_ν) = (F, E) q^(-(μ, ν))`, with its two arguments exchanged.
 
 The skew-Hopf axioms hold for every choice of norms, since they are homogeneous in each simple
 root; the norms only rescale `Eᵢ` against `Fᵢ`. The cross rule of the Drinfeld double recovers the
@@ -117,6 +118,7 @@ theorem borelPairing_positiveBorelEquiv_negativeBorelEquiv (v w : H ⊗[K] AddMo
 variable {D}
 
 /-- **Pairing with the unit of `B₊` is the counit of `B₋`.** -/
+@[simp]
 theorem borelPairing_one_left (b : negativeBorel D q) :
     borelPairing D hq γ β 1 b = Coalgebra.counit (R := K) b := by
   obtain ⟨w, rfl⟩ := (negativeBorelEquiv hq).surjective b
@@ -125,10 +127,11 @@ theorem borelPairing_one_left (b : negativeBorel D q) :
     borelPairing_positiveBorelEquiv_negativeBorelEquiv]
   induction w using TensorProduct.inductionOn with
   | tmul z a =>
-    simp [AddChar.addMonoidAlgebraBilinForm_one_left]
+    simp
   | add v w hv hw => simp only [map_add, hv, hw]
 
 /-- **Pairing with the unit of `B₋` is the counit of `B₊`.** -/
+@[simp]
 theorem borelPairing_one_right (a : positiveBorel D q) :
     borelPairing D hq γ β a 1 = Coalgebra.counit (R := K) a := by
   obtain ⟨v, rfl⟩ := (positiveBorelEquiv hq).surjective a
@@ -137,7 +140,7 @@ theorem borelPairing_one_right (a : positiveBorel D q) :
     borelPairing_positiveBorelEquiv_negativeBorelEquiv]
   induction v using TensorProduct.inductionOn with
   | tmul z a =>
-    simp [AddChar.addMonoidAlgebraBilinForm_one_right]
+    simp
   | add v w hv hw => simp only [map_add, LinearMap.add_apply, hv, hw]
 
 /-! ### Values on generators -/
@@ -148,7 +151,7 @@ theorem borelPairing_e_f (i j : ι) :
     borelPairing D hq γ β ⟨e D q i, e_mem_positiveBorel D q i⟩
         ⟨f D q j, f_mem_negativeBorel D q j⟩ =
       if i = j then γ i else 0 := by
-  simp [borelPairing_apply, AddChar.addMonoidAlgebraBilinForm_one_left]
+  simp [borelPairing_apply]
 
 /-- `φ(K_y, K_w) = β(y, w)`. -/
 @[simp]
@@ -315,6 +318,21 @@ local notation "hψq" => AddChar.finsuppBichar_single_single (cartanBraiding D q
 variable (hβl : ∀ i y, β (D.simpleTorus i) y = q ^ (-D.pairing (D.root i) y))
 variable (hβr : ∀ i y, β y (D.simpleTorus i) = q ^ (-D.pairing (D.root i) y))
 
+omit [DecidableEq ι] in
+/-- `CartanDatum.bichar_degreeTorus_left` and `CartanDatum.bichar_degreeTorus_right` for the unit
+`q⁻¹`, with values in the field: `β(κ(ν), y) = q^(-⟨Σ νᵢ αᵢ, y⟩) = β(y, κ(ν))` if this holds for the
+simple roots. -/
+private theorem bichar_degreeTorus_eq_zpow (hq : q ≠ 0) (ν : ι →₀ ℕ) (y : Y) :
+    ((∀ i, β (D.simpleTorus i) y = q ^ (-D.pairing (D.root i) y)) →
+        β (D.degreeTorus ν) y = q ^ (-D.pairing (wt ν) y)) ∧
+      ((∀ i, β y (D.simpleTorus i) = q ^ (-D.pairing (D.root i) y)) →
+        β y (D.degreeTorus ν) = q ^ (-D.pairing (wt ν) y)) := by
+  have hu (n : ℤ) : q ^ (-n) = ((Units.mk0 q hq)⁻¹ ^ n : Kˣ) := by
+    rw [inv_zpow', Units.val_zpow_eq_zpow_val, Units.val_mk0]
+  simp only [hu]
+  exact ⟨fun h => CartanDatum.bichar_degreeTorus_left h ν,
+    fun h => CartanDatum.bichar_degreeTorus_right h ν⟩
+
 private theorem extLeft_positiveBorelMap (b : negativeBorel D q) (v : H ⊗[K] AddMonoidAlgebra K Y) :
     extLeft (hq := hq) (γ := γ) (β := β) b (positiveBorelMap D q v) =
       borelPairing D hq γ β (positiveBorelEquiv hq v) b := by
@@ -387,11 +405,9 @@ private theorem mul_right_homogeneous (x : H) (y : Y) (z : H) {m : ι →₀ ℕ
   simp only [LinearMap.coe_comp, Function.comp_apply, AlgHom.toLinearMap_apply,
     LinearMap.mulRight_apply, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap,
     BraidedTensorProduct.ofLinearEquiv_symm_apply] at h
-  have hβm : β (D.degreeTorus m) w = q ^ (-D.pairing (wt m) w) := by
-    simpa using CartanDatum.bichar_degreeTorus_left (β := β) (u := (Units.mk0 q hq)⁻¹) (y := w)
-      (fun i => by simpa using hβl i w) m
   rw [map_flip_comul, coe_positiveBorelEquiv_apply, hcomul, h, ← halfPairingWithNorms_mul_left,
-    hsymm, hβm, negativeBorelEquiv_mul_negativeBorelEquiv hq z hz']
+    hsymm (z * z') x, (bichar_degreeTorus_eq_zpow β hq m w).1 (hβl · w),
+    negativeBorelEquiv_mul_negativeBorelEquiv hq z hz']
   simp only [map_smul, borelPairing_positiveBorelEquiv_negativeBorelEquiv, borelPairingCoord_tmul,
     AddChar.addMonoidAlgebraBilinForm_single, AddChar.map_add_eq_mul, smul_eq_mul]
   ring
@@ -453,10 +469,8 @@ private theorem mul'_comp_map_extRight_negativeBorelComul (x : H) (y : Y) {n : �
     smul_eq_mul]
   by_cases hj : j = n
   · subst hj
-    have hβj : β y (D.degreeTorus j) = q ^ (-D.pairing (wt j) y) := by
-      simpa using CartanDatum.bichar_degreeTorus_right (β := β) (u := (Units.mk0 q hq)⁻¹) (y := y)
-        (fun i => by simpa using hβr i y) j
-    rw [AddChar.map_add_eq_mul, AddChar.map_neg_eq_inv, hβj, zpow_neg, inv_inv]
+    rw [AddChar.map_add_eq_mul, AddChar.map_neg_eq_inv,
+      (bichar_degreeTorus_eq_zpow β hq j y).2 (hβr · y), zpow_neg, inv_inv]
     linear_combination (Bf x a₁ * Bf x' a₂ * (β y) w * (β y') w *
       q ^ D.pairing (wt j) y) * hscalar
   · rw [halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne _ _ _ (Ne.symm hj) hx' ha₂]

@@ -40,6 +40,7 @@ theorem addMonoidAlgebraBilinForm_single (a b : A) (r s : R) :
   simp [addMonoidAlgebraBilinForm, mul_assoc]
 
 /-- Pairing with `e_0 = 1` on the left is the augmentation `e_b ↦ 1`. -/
+@[simp]
 theorem addMonoidAlgebraBilinForm_one_left (x : AddMonoidAlgebra R A) :
     addMonoidAlgebraBilinForm β 1 x = AddMonoidAlgebra.lift R R A 1 x := by
   induction x using AddMonoidAlgebra.induction_linear with
@@ -48,6 +49,7 @@ theorem addMonoidAlgebraBilinForm_one_left (x : AddMonoidAlgebra R A) :
   | single b s => simp [AddMonoidAlgebra.one_def]
 
 /-- Pairing with `e_0 = 1` on the right is the augmentation `e_a ↦ 1`. -/
+@[simp]
 theorem addMonoidAlgebraBilinForm_one_right (x : AddMonoidAlgebra R A) :
     addMonoidAlgebraBilinForm β x 1 = AddMonoidAlgebra.lift R R A 1 x := by
   induction x using AddMonoidAlgebra.induction_linear with
