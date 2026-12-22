@@ -26,8 +26,9 @@ Let `K` be a field with an additive valuation `v : K → ℤ ∪ {∞}`, let `h 
 `e_{i+h} = ϖ e_i` for an element `ϖ` of valuation `1`. Every nonzero `x = ∑_j x_j e_j` then has a
 *leading index* `TauCeti.ADLV.leadingIndex v x`, the least of the integers `h v(x_j) + j`: writing
 `x` in the basis `(e_i)` with coefficients of valuation zero, it is the first index that occurs.
-The leading index behaves like a valuation: it is `∞` only at `0`, adding vectors can only raise it,
-it is unchanged by adding a vector of larger leading index, and multiplying by `c` adds `h v(c)`.
+The leading index behaves like a valuation: it is `∞` only at `0`, the leading index of a sum is
+at least the smaller of the two leading indices, it is unchanged by adding a vector of larger
+leading index, and multiplying by `c` adds `h v(c)`.
 
 For a natural number `m` (coprime to `h` in Viehmann's setting, though nothing here needs it) and
 a ring endomorphism `σ` of `K` preserving `v`, such as the Frobenius of `L = W(k)[1/p]` or of
