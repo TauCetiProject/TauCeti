@@ -21,6 +21,13 @@ public section
 
 open MeasureTheory Set
 
+private theorem integral_indicator_prodMk {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {ν : Measure β} [NormedAddCommGroup E] [NormedSpace ℝ E] {F : α × β → E} {S : Set (α × β)}
+    (hS : MeasurableSet S) (x : α) :
+    ∫ y, S.indicator F (x, y) ∂ν = ∫ y in Prod.mk x ⁻¹' S, F (x, y) ∂ν := by
+  simp_rw [← Set.indicator_comp_right (Prod.mk x), Function.comp_def,
+    integral_indicator (measurable_prodMk_left hS)]
+
 namespace MeasureTheory.IntegrableOn
 
 /-- If `F` is integrable on a measurable subset `S` of a product `α × β` (with `ν` s-finite), then
@@ -29,10 +36,8 @@ theorem integral_prod_left_preimage {α β E : Type*} [MeasurableSpace α] [Meas
     {μ : Measure α} {ν : Measure β} [SFinite ν] [NormedAddCommGroup E] [NormedSpace ℝ E]
     {F : α × β → E} {S : Set (α × β)} (hF : IntegrableOn F S (μ.prod ν)) (hS : MeasurableSet S) :
     Integrable (fun x ↦ ∫ y in Prod.mk x ⁻¹' S, F (x, y) ∂ν) μ :=
-  (hF.integrable_indicator hS).integral_prod_left.congr (.of_forall fun x ↦ by
-    dsimp only
-    rw [← integral_indicator (measurable_prodMk_left hS)]
-    rfl)
+  (hF.integrable_indicator hS).integral_prod_left.congr
+    (.of_forall fun x ↦ integral_indicator_prodMk hS x)
 
 end MeasureTheory.IntegrableOn
 
@@ -45,9 +50,6 @@ theorem integral_setIntegral_preimage {α β E : Type*} [MeasurableSpace α] [Me
     {F : α × β → E} {S : Set (α × β)} (hS : MeasurableSet S) (hF : IntegrableOn F S (μ.prod ν)) :
     ∫ x, ∫ y in Prod.mk x ⁻¹' S, F (x, y) ∂ν ∂μ = ∫ p in S, F p ∂(μ.prod ν) := by
   rw [← integral_indicator hS, ← integral_integral_eq_integral_prod (hF.integrable_indicator hS)]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  dsimp only
-  rw [← integral_indicator (measurable_prodMk_left hS)]
-  rfl
+  exact integral_congr_ae (.of_forall fun x ↦ (integral_indicator_prodMk hS x).symm)
 
 end TauCeti

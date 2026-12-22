@@ -210,6 +210,9 @@ globally strongly measurable representative to `[0, 1]`. The set `s` needs no me
   `Continuous.integrable_mul_sum_sq_of_continuousOn`: the same for the coordinatewise pairing of a
   family of coordinate vectors continuous on `U` with a continuous one compactly supported in `U`,
   and for the squared length of the latter weighted by a function continuous on `U`.
+* `TauCeti.locallyIntegrableOn_piecewise`: a function glued from pieces continuous on the two
+  closed sides of a continuous curve inside a measurable set `W ⊆ ℝ × ℝ` is locally integrable on
+  `W` for any locally finite measure.
 
 A function locally integrable for a measure `ν` becomes locally integrable for any measure `ρ`
 dominating `ν`, when `ν` has a Lebesgue decomposition with respect to `ρ`, after multiplication
@@ -1316,3 +1319,33 @@ theorem exists_lintegral_ofReal_mul_enorm_eq_top_of_not_locallyIntegrable {μ : 
 end NotLocallyIntegrable
 
 end MeasureTheory
+
+namespace TauCeti
+
+/-- A function equal to `aL` on `x < s t` and to `aR` on `x ≥ s t`, where `s` is continuous and
+`aL`, `aR` are continuous on the closed sides `W ∩ {x ≤ s t}` and `W ∩ {x ≥ s t}` of a measurable
+set `W`, is locally integrable on `W` for any locally finite measure `μ` on `ℝ × ℝ`. -/
+theorem locallyIntegrableOn_piecewise {E : Type*} [NormedAddCommGroup E] {μ : Measure (ℝ × ℝ)}
+    [IsLocallyFiniteMeasure μ] {W : Set (ℝ × ℝ)} {s : ℝ → ℝ} (hW : MeasurableSet W)
+    (hs : Continuous s) {aL aR : ℝ × ℝ → E}
+    (haL : ContinuousOn aL (W ∩ {p | p.2 ≤ s p.1}))
+    (haR : ContinuousOn aR (W ∩ {p | s p.1 ≤ p.2})) :
+    LocallyIntegrableOn (fun p ↦ if p.2 < s p.1 then aL p else aR p) W μ := by
+  let S : Set (ℝ × ℝ) := {p | p.2 < s p.1}
+  have hS : MeasurableSet S := (isOpen_lt continuous_snd (hs.comp continuous_fst)).measurableSet
+  have hSle : IsClosed {p : ℝ × ℝ | p.2 ≤ s p.1} :=
+    isClosed_le continuous_snd (hs.comp continuous_fst)
+  have hSge : IsClosed {p : ℝ × ℝ | s p.1 ≤ p.2} :=
+    isClosed_le (hs.comp continuous_fst) continuous_snd
+  have hSc : Sᶜ = {p : ℝ × ℝ | s p.1 ≤ p.2} := by ext p; simp [S, not_lt]
+  have hL := ((haL.locallyIntegrableOn (μ := μ) (hW.inter hSle.measurableSet)).mono_set
+    (inter_subset_inter_right W (closure_minimal (fun _ h ↦ show _ ≤ _ from le_of_lt h) hSle)))
+    |>.indicator_of_closure hS.nullMeasurableSet
+  have hR := ((haR.locallyIntegrableOn (μ := μ) (hW.inter hSge.measurableSet)).mono_set
+    (by rw [hSc, hSge.closure_eq]))
+    |>.indicator_of_closure hS.compl.nullMeasurableSet
+  convert hL.add hR using 1
+  funext p
+  by_cases hp : p.2 < s p.1 <;> simp [S, Set.indicator, hp]
+
+end TauCeti

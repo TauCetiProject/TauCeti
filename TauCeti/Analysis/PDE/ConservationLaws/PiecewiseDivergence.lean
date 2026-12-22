@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
-public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
@@ -51,8 +50,6 @@ derivative vanishes. Without a curve, the identity reduces directly to
 
 ## Main statements
 
-* `TauCeti.locallyIntegrableOn_piecewise`: a function glued from pieces continuous on the two
-  closed sides of a continuous curve inside a measurable set `W` is locally integrable on `W`.
 * `TauCeti.integral_integral_fderiv_mul_piecewise_eq`: the identity above.
 * `TauCeti.integral_integral_fderiv_mul_eq_neg`: without a curve, integration by parts
   `∫∫ (a ∂ₜφ + b ∂ₓφ) = -∫ (∂ₜa + ∂ₓb) φ` for `a`, `b` that are `C¹` on `W`.
@@ -64,9 +61,10 @@ Adapted from
 `PDE.Hyperbolic.ConservationLaw.Scalar.Shock.integral_rightRegion_fderiv` of PDEAtlas
 (https://github.com/lean-dojo/PDEAtlas), commit `3109340`,
 `PDE/Hyperbolic/ConservationLaw/Scalar/Shock/Jump.lean` and `Shock/Interface.lean`, Apache-2.0.
-The fields here need only be `C¹` on an open set containing the support of the test function,
-the bulk residuals are kept instead of being assumed to vanish, and the shear is done slice by
-slice rather than by a change of variables on the plane.
+The fields need only be `C¹` on each open side of the curve within `W`, with continuous extensions
+to the curve, and the test function is supported in `W`; the bulk residuals are kept instead of
+being assumed to vanish, and the shear is done slice by slice rather than by a change of variables
+on the plane.
 
 ## References
 
@@ -152,6 +150,17 @@ private theorem integral_integral_fderiv_fst_comp_shear (hs : ContDiff ℝ 1 s)
   simp_rw [hslice]
   rw [integral_sub (hint_res hDc hDs) hDK, hswap, zero_sub]
 
+/-- Integrating the space derivative of a compactly supported `C¹` function `g` on the half-line
+`x > x₀` recovers `-g (t, x₀)`. -/
+private theorem integral_Ioi_fderiv_snd (hg : ContDiff ℝ 1 g) (hgc : HasCompactSupport g)
+    (t x₀ : ℝ) :
+    ∫ x in Ioi x₀, fderiv ℝ g (t, x) (0, 1) = -g (t, x₀) := by
+  have htr := (integral_comp_add_right_Ioi (fun x ↦ fderiv ℝ g (t, x) (0, 1)) 0 x₀).symm
+  rw [zero_add] at htr
+  rw [htr]
+  simpa [Prod.smul_mk, Prod.mk_add_mk, add_comm] using
+    hgc.integral_Ioi_fderiv_apply_ray hg (t, x₀) (e := (0, 1)) (by simp)
+
 /-- The time derivative integrated to the right of the curve is the trace on the curve weighted by
 the speed: `∫ₜ ∫_{x > s t} ∂ₜg = ∫ₜ s'(t) g(t, s t)`. -/
 private theorem integral_integral_Ioi_fderiv_fst (hs : ContDiff ℝ 1 s) (hg : ContDiff ℝ 1 g)
@@ -160,11 +169,8 @@ private theorem integral_integral_Ioi_fderiv_fst (hs : ContDiff ℝ 1 s) (hg : C
   have htr (t : ℝ) (v : ℝ × ℝ) :
       ∫ x in Ioi (s t), fderiv ℝ g (t, x) v = ∫ y in Ioi 0, fderiv ℝ g (t, y + s t) v := by
     simpa [zero_add] using (integral_comp_add_right_Ioi (fun x ↦ fderiv ℝ g (t, x) v) 0 (s t)).symm
-  have hray (t : ℝ) : ∫ x in Ioi (s t), fderiv ℝ g (t, x) (0, 1) = -g (t, s t) := by
-    rw [htr]
-    simpa [Prod.smul_mk, Prod.mk_add_mk, add_comm] using
-      hgc.integral_Ioi_fderiv_apply_ray hg (t, s t) (e := (0, 1)) (by simp)
-  simp_rw [htr, integral_integral_fderiv_fst_comp_shear hs hg hgc, ← htr, hray, ← integral_neg]
+  simp_rw [htr, integral_integral_fderiv_fst_comp_shear hs hg hgc, ← htr,
+    integral_Ioi_fderiv_snd hg hgc, ← integral_neg]
   simp
 
 /-! ### Products with a test function -/
@@ -274,16 +280,8 @@ private theorem integral_integral_Ioi_fderiv_mul_of_contDiff (hs : ContDiff ℝ 
       (hb.continuous_fderiv_apply_const one_ne_zero (0, 1))).mul hφ.continuous) hφc.mul_left
   have j₁ : Integrable fun t ↦ deriv s t * (a (t, s t) * φ (t, s t)) :=
     hcurve ((hs.continuous_deriv le_rfl).mul (hga.continuous.comp hγ)) fun t h ↦ by simp [h]
-  have hray (t : ℝ) : ∫ x in Ioi (s t), fderiv ℝ (fun q ↦ b q * φ q) (t, x) (0, 1) =
-      -(b (t, s t) * φ (t, s t)) := by
-    have htr := (integral_comp_add_right_Ioi
-      (fun x ↦ fderiv ℝ (fun q ↦ b q * φ q) (t, x) (0, 1)) 0 (s t)).symm
-    rw [zero_add] at htr
-    rw [htr]
-    simpa [Prod.smul_mk, Prod.mk_add_mk, add_comm] using
-      (hφc.mul_left (f := b)).integral_Ioi_fderiv_apply_ray (u := fun q ↦ b q * φ q) hgb (t, s t)
-        (e := (0, 1)) (by simp)
-  simp_rw [setIntegral_weakIntegrand_of_contDiff ha hb hφ hφc _ (Ioi _), hray]
+  simp_rw [setIntegral_weakIntegrand_of_contDiff ha hb hφ hφc _ (Ioi _),
+    integral_Ioi_fderiv_snd hgb hφc.mul_left]
   rw [integral_sub (by exact i₁.add i₂) i₃, integral_add i₁ i₂,
     integral_integral_Ioi_fderiv_fst hs hga hφc.mul_left,
     show ∫ t, (-b (t, s t) + deriv s t * a (t, s t)) * φ (t, s t) =
@@ -382,12 +380,10 @@ private theorem tendsto_integral_integral_Ioi_add (hs : Continuous s) {F : ℝ �
     · refine tendsto_const_nhds.congr' ?_
       filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 hp)] with ε hε
       have hpε : p ∈ Sε ε := by dsimp [Sε]; linarith [hε.2]
-      change S.indicator F p = (Sε ε).indicator F p
-      rw [Set.indicator_of_mem hpε, Set.indicator_of_mem hp]
+      simp only [Set.indicator_of_mem hpε, Set.indicator_of_mem hp]
     · refine tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun ε hε ↦ ?_)
       have hpε : p ∉ Sε ε := fun h ↦ hp (hsub hε h)
-      change S.indicator F p = (Sε ε).indicator F p
-      rw [Set.indicator_of_notMem hpε, Set.indicator_of_notMem hp]
+      simp only [Set.indicator_of_notMem hpε, Set.indicator_of_notMem hp]
 
 /-- Passing to the limit `ε → 0⁺` in the curve integral along `x = s t + ε`. -/
 private theorem tendsto_integral_curve_add (hs : Continuous s) (hW : IsOpen W)
@@ -483,6 +479,7 @@ private theorem integral_integral_Iio_fderiv_mul_eq (hs : ContDiff ℝ 1 s) (hW 
           (fderiv ℝ a (t, x) (1, 0) + fderiv ℝ b (t, x) (0, 1)) * φ (t, x) := by
   let e : (ℝ × ℝ) ≃L[ℝ] (ℝ × ℝ) :=
     ContinuousLinearEquiv.prodCongr (.refl ℝ ℝ) (ContinuousLinearEquiv.neg ℝ)
+  have he (p : ℝ × ℝ) : e p = (p.1, -p.2) := by simp [e]
   have hf_fst (f : ℝ × ℝ → ℝ) (p : ℝ × ℝ) :
       fderiv ℝ (f ∘ e) p (1, 0) = fderiv ℝ f (e p) (1, 0) := by
     rw [e.comp_right_fderiv]; simp [e]
@@ -491,7 +488,9 @@ private theorem integral_integral_Iio_fderiv_mul_eq (hs : ContDiff ℝ 1 s) (hW 
     rw [e.comp_right_fderiv]
     simpa [e] using (fderiv ℝ f (e p)).map_neg ((0 : ℝ), (1 : ℝ))
   have hf_b' (p : ℝ × ℝ) : fderiv ℝ (fun q ↦ -b (e q)) p (0, 1) = fderiv ℝ b (e p) (0, 1) := by
-    rw [show (fun q ↦ -b (e q)) = fun q ↦ -(b ∘ e) q from rfl, fderiv_fun_neg]; simp [hf_snd]
+    rw [show (fun q ↦ -b (e q)) = fun q ↦ -(b ∘ e) q by simp only [Function.comp_def],
+      fderiv_fun_neg]
+    simp [hf_snd]
   have he_mp : MeasurePreserving e volume volume := by
     rw [Measure.volume_eq_prod]
     exact (MeasurePreserving.id volume).prod (Measure.measurePreserving_neg volume)
@@ -515,8 +514,8 @@ private theorem integral_integral_Iio_fderiv_mul_eq (hs : ContDiff ℝ 1 s) (hW 
     ((tsupport_comp_subset_preimage φ e.continuous).trans (preimage_mono hφW)) hr'
   have hIoi (F : ℝ × ℝ → ℝ) (t : ℝ) :
       ∫ x in Ioi (-s t), F (e (t, x)) = ∫ x in Iio (s t), F (t, x) := by
-    rw [show (fun x ↦ F (e (t, x))) = fun x ↦ F (t, -x) from rfl,
-      integral_comp_neg_Ioi (-s t) (fun x ↦ F (t, x)), neg_neg, integral_Iic_eq_integral_Iio]
+    simp_rw [he]
+    rw [integral_comp_neg_Ioi (-s t) (fun x ↦ F (t, x)), neg_neg, integral_Iic_eq_integral_Iio]
   simp_rw [hf_fst, hf_snd, hf_b', neg_mul_neg, Function.comp_apply] at h
   simp_rw [show ∀ t, (-(-b (e (t, -s t))) + deriv (fun t ↦ -s t) t * a (e (t, -s t))) *
       φ (e (t, -s t)) = (b (t, s t) - deriv s t * a (t, s t)) * φ (t, s t) from
@@ -527,33 +526,6 @@ private theorem integral_integral_Iio_fderiv_mul_eq (hs : ContDiff ℝ 1 s) (hW 
 end Cutoff
 
 /-! ### The identity -/
-
-/-- A function equal to `aL` on `x < s t` and to `aR` on `x ≥ s t`, where `s` is continuous and
-`aL`, `aR` are continuous on the closed sides `W ∩ {x ≤ s t}` and `W ∩ {x ≥ s t}` of a measurable
-set `W`, is locally integrable on `W`. -/
-theorem locallyIntegrableOn_piecewise {E : Type*} [NormedAddCommGroup E] {W : Set (ℝ × ℝ)}
-    {s : ℝ → ℝ} (hW : MeasurableSet W) (hs : Continuous s) {aL aR : ℝ × ℝ → E}
-    (haL : ContinuousOn aL (W ∩ {p | p.2 ≤ s p.1}))
-    (haR : ContinuousOn aR (W ∩ {p | s p.1 ≤ p.2})) :
-    LocallyIntegrableOn (fun p ↦ if p.2 < s p.1 then aL p else aR p) W := by
-  let S : Set (ℝ × ℝ) := {p | p.2 < s p.1}
-  have hS : MeasurableSet S := (isOpen_lt continuous_snd (hs.comp continuous_fst)).measurableSet
-  have hSle : IsClosed {p : ℝ × ℝ | p.2 ≤ s p.1} :=
-    isClosed_le continuous_snd (hs.comp continuous_fst)
-  have hSge : IsClosed {p : ℝ × ℝ | s p.1 ≤ p.2} :=
-    isClosed_le (hs.comp continuous_fst) continuous_snd
-  have hL := ((haL.locallyIntegrableOn (μ := volume)
-      (hW.inter hSle.measurableSet)).mono_set
-    (inter_subset_inter_right W (closure_minimal (fun _ h ↦ show _ ≤ _ from le_of_lt h) hSle)))
-    |>.indicator_of_closure hS.nullMeasurableSet
-  have hR := ((haR.locallyIntegrableOn (μ := volume)
-      (hW.inter hSge.measurableSet)).mono_set
-    (by
-      rw [show Sᶜ = {p : ℝ × ℝ | s p.1 ≤ p.2} by ext p; simp [S, not_lt], hSge.closure_eq]))
-    |>.indicator_of_closure hS.compl.nullMeasurableSet
-  convert hL.add hR using 1
-  funext p
-  by_cases hp : p.2 < s p.1 <;> simp [S, Set.indicator, hp]
 
 variable {W : Set (ℝ × ℝ)} {aL aR bL bR φ : ℝ × ℝ → ℝ}
 
