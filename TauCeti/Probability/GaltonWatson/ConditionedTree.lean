@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.GaltonWatson.TiltedLaw
+public import TauCeti.Probability.GaltonWatson.TiltedLaw.Basic
 public import TauCeti.Combinatorics.Tree.Plane.SimplyGenerated
 public import Mathlib.Probability.Distributions.Geometric
 
