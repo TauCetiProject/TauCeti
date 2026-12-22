@@ -98,7 +98,7 @@ theorem finiteDimensional_formsOfTypeOfLevel_of_decay (V : FramedHermitianSpace 
 end Decay
 
 /-- **Forms of a type at a level on a definite space make up a finite-dimensional space.** For a
-space whose signs are all equal, such as `(1, …, 1)` or `(-1, …, -1)`, an integrable `e` and an
+space whose signs are all equal, that is `(1, …, 1)` or `(-1, …, -1)`, an integrable `e` and an
 open subgroup `K` of `G_f`, the forms of type `e` and level `K` make up a finite-dimensional
 space. -/
 theorem finiteDimensional_formsOfTypeOfLevel_of_definite {s : ι → ℤˣ}

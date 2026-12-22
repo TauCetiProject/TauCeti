@@ -17,8 +17,8 @@ Let `V` be a hermitian space over a CM field `E` with an adelic frame whose sign
 for instance `(1, …, 1)`. Its truncated first minimum is one
 (`TauCeti.FramedHermitianSpace.firstMinimum_eq_one_of_forall_eq`). For a nonzero lattice vector
 `y`, the Hermitian norm `y* J y` is a nonzero algebraic integer, so some conjugate has absolute
-value at least one. At the corresponding infinite place it is bounded
-by the squared length of the archimedean coordinates of `y`, so `y` has length at least one.
+value at least one. At the corresponding infinite place it is bounded by the squared length of
+the archimedean coordinates of `y`, so `y` has length at least one.
 
 In particular the standard space has first minimum one
 (`TauCeti.FramedHermitianSpace.firstMinimum_standard`), and the height of a definite space is
@@ -57,7 +57,8 @@ theorem firstMinimum_eq_one_of_forall_eq {s : ι → ℤˣ} (V : FramedHermitian
       simp [hs, Units.smul_def]
     rw [ha, map_zero, Rat.cast_zero, hsign, real_inner_smul_right, real_inner_self_eq_norm_sq,
       ← vectorLength_def] at h
-    rcases Int.units_eq_one_or u with rfl | rfl <;> norm_num at h <;> exact hy₀ h
+    have hu : ((u : ℤ) : ℝ) ≠ 0 := by simp
+    exact mul_ne_zero two_ne_zero (mul_ne_zero hu (pow_pos hlen 2).ne') h.symm
   obtain ⟨σ, hσ⟩ := NumberField.exists_conjugate_one_le_norm
     (α := ⟨_, V.isIntegral_star_dotProduct_gram_mulVec hy hy⟩)
     (fun h ↦ ha₀ (congrArg Subtype.val h))
