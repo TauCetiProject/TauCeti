@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.TwoSidedIdeal.Kernel
-public import TauCeti.RingTheory.Jacobson.Semilocal
 public import TauCeti.RingTheory.TwoSidedIdeal.Operations
 
 /-!
@@ -23,7 +22,7 @@ diamond free there: its module structure is not defeq at instance transparency t
 quotient.
 
 The third isomorphism theorem identifies the quotient by the image of `J` in `A ⧸ I`
-with `A ⧸ J` for `I ≤ J`. In the unital case semilocality passes to further quotients.
+with `A ⧸ J` for `I ≤ J`.
 
 ## Main definitions and results
 
@@ -394,6 +393,7 @@ theorem map_quotientBotEquiv (K : TwoSidedIdeal A) :
 
 /-- Under the canonical quotient isomorphism, the opposite of the image of an ideal
 is the image of the opposite ideal. -/
+@[simp]
 theorem map_opEquiv_op_map_mk
     (I J : TwoSidedIdeal A) :
     (J.map (mk I)).op.map (opEquiv I) = J.op.map (mk I.op) := by
@@ -409,6 +409,43 @@ theorem map_opEquiv_op_map_mk
     exact ⟨MulOpposite.op (mk I a.unop), mem_op_iff.mpr
       ((mem_map_iff_of_surjective (mk_surjective I)).mpr ⟨a.unop, mem_op_iff.mp ha, rfl⟩),
       by rw [opEquiv_op_mk, MulOpposite.op_unop]⟩
+
+section Equiv
+
+variable [NonUnitalRing B]
+
+/-- A ring equivalence identifies the quotients by corresponding ideals. -/
+noncomputable def congr (e : A ≃+* B) (I : TwoSidedIdeal A) :
+    A ⧸ I ≃+* B ⧸ I.map e := by
+  let f := (mk (I.map e)).comp e.toNonUnitalRingHom
+  have hf : ∀ a, f a = 0 ↔ a ∈ I := by
+    intro a
+    change mk (I.map e) (e a) = 0 ↔ a ∈ I
+    rw [eq_zero_iff_mem, map_equiv_eq_mapTwoSidedIdeal, RingEquiv.mapTwoSidedIdeal_apply,
+      mem_comap, e.symm_apply_apply]
+  have hz : ∀ a ∈ I, f a = 0 := fun a ↦ (hf a).mpr
+  exact RingEquiv.ofBijective (lift I f hz)
+    ⟨lift_injective_of_ker_le hz (fun a ha ↦ (hf a).mp ((mem_ker f).mp ha)),
+      lift_surjective_of_surjective hz ((mk_surjective (I.map e)).comp e.surjective)⟩
+
+/-- The induced equivalence acts on representatives by the original equivalence. -/
+@[simp]
+theorem congr_mk (e : A ≃+* B) (I : TwoSidedIdeal A) (a : A) :
+    congr e I (mk I a) = mk (I.map e) (e a) := by
+  unfold congr
+  exact (RingEquiv.ofBijective_apply _ _ _).trans (lift_mk _ _ _ _)
+
+/-- Mapping an ideal into the quotient commutes with the induced equivalence. -/
+@[simp]
+theorem map_congr_map_mk (e : A ≃+* B) (I J : TwoSidedIdeal A) :
+    (J.map (mk I)).map (congr e I) = (J.map e).map (mk (I.map e)) := by
+  apply SetLike.coe_injective
+  rw [coe_map_of_surjective (congr e I).surjective, coe_map_of_surjective (mk_surjective _),
+    coe_map_of_surjective (mk_surjective _), coe_map_of_surjective e.surjective,
+    Set.image_image, Set.image_image]
+  exact Set.image_congr fun a _ ↦ congr_mk e I a
+
+end Equiv
 
 variable {I J : TwoSidedIdeal A}
 
@@ -537,17 +574,6 @@ theorem asIdeal_map_mk (I J : TwoSidedIdeal A) :
   have he : (f : A → A ⧸ I) = mk I := funext (idealQuotientMk_asIdeal_eq_mk I)
   refine Eq.trans ?_ (asIdeal_map_of_surjective hf J)
   exact congrArg (fun g : A → A ⧸ I ↦ (span (g '' J)).asIdeal) he.symm
-
-open TauCeti in
-/-- Every further quotient of a semilocal quotient is semilocal. -/
-theorem isSemilocalRing_of_le {I U : TwoSidedIdeal A} (h : I ≤ U)
-    [IsSemilocalRing (A ⧸ I)] : IsSemilocalRing (A ⧸ U) := by
-  -- Use the unital factor map on the definitionally equal left-ideal quotients.
-  -- The two-sided factor map above is only a nonunital homomorphism.
-  have : IsSemilocalRing (A ⧸ I.asIdeal) := ‹IsSemilocalRing (A ⧸ I)›
-  have hle := asIdeal_le_asIdeal.mpr h
-  exact (Ideal.Quotient.factor hle).isSemilocalRing_of_surjective
-    (Ideal.Quotient.factor_surjective hle)
 
 end Quotient
 

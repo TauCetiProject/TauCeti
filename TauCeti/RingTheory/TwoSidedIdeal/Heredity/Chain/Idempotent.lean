@@ -38,7 +38,7 @@ theorem IsHeredityChain.asIdeal_mul_self (h : IsHeredityChain I J l)
   refine List.IsChain.induction (fun K : TwoSidedIdeal A ↦ K.asIdeal * K.asIdeal = K.asIdeal)
     _ h.isChain ?_ (fun _ ↦ hi) J h.end_mem
   intro U V e hu
-  exact asIdeal_mul_self_of_map_mk e.lt.le hu e.isLeftHeredity.idempotent
+  exact asIdeal_mul_self_of_map_mk e.lt.le hu e.isLeftHeredity_map_mk.idempotent
 
 /-- In particular, every term of a heredity chain starting at zero is idempotent. -/
 theorem IsHeredityChain.asIdeal_mul_self_of_mem (h : IsHeredityChain ⊥ J l)

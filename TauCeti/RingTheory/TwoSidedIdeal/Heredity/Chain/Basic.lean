@@ -64,7 +64,7 @@ theorem isHeredityChain_iff :
 theorem IsHeredityStep.lt (e : IsHeredityStep I J) : I < J := e.1
 
 /-- The layer of a heredity step is a left heredity ideal. -/
-theorem IsHeredityStep.isLeftHeredity (e : IsHeredityStep I J) :
+theorem IsHeredityStep.isLeftHeredity_map_mk (e : IsHeredityStep I J) :
     (J.map (Quotient.mk I)).IsLeftHeredity := e.2
 
 /-- Consecutive terms form heredity steps. -/
@@ -113,12 +113,12 @@ theorem isHeredityChain_nil_iff : IsHeredityChain I J [] ↔ I = J := by
   simp [IsHeredityChain]
 
 /-- Separate the first heredity layer from the remaining chain. -/
+@[simp]
 theorem isHeredityChain_cons_iff :
     IsHeredityChain I J (K :: l) ↔ IsHeredityStep I K ∧ IsHeredityChain K J l := by
   simp only [IsHeredityChain, List.isChain_cons_cons, List.getLast?_cons_cons, and_assoc]
 
 /-- A single step gives a chain of length one and conversely. -/
-@[simp]
 theorem isHeredityChain_singleton_iff : IsHeredityChain I J [K] ↔ IsHeredityStep I K ∧ K = J :=
   isHeredityChain_cons_iff.trans (and_congr_right' isHeredityChain_nil_iff)
 
@@ -138,7 +138,7 @@ theorem le (h : IsHeredityChain I J l) : I ≤ J := by
     (fun _ ↦ le_rfl) J (List.mem_of_getLast? h.getLast?_eq)
 
 /-- A chain returns to its starting ideal only when it has no steps. -/
-theorem eq_iff_nil (h : IsHeredityChain I J l) : I = J ↔ l = [] := by
+theorem eq_iff_eq_nil (h : IsHeredityChain I J l) : I = J ↔ l = [] := by
   cases l with
   | nil => simp [isHeredityChain_nil_iff.mp h]
   | cons K l =>

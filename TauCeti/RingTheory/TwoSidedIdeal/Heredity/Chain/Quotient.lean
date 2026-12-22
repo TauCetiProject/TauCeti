@@ -24,7 +24,47 @@ open TauCeti
 
 variable {A : Type*} [Ring A] {I J K : TwoSidedIdeal A}
 
+section Equiv
+
+variable {B : Type*} [Ring B]
+
+/-- A ring equivalence preserves and reflects heredity steps. -/
+@[simp]
+theorem isHeredityStep_map_equiv_iff (e : A ≃+* B) :
+    IsHeredityStep (I.map e) (J.map e) ↔ IsHeredityStep I J := by
+  rw [isHeredityStep_iff, isHeredityStep_iff,
+    ← RingEquiv.isLeftHeredity_map_equiv_iff (Quotient.congr e I),
+    Quotient.map_congr_map_mk]
+  apply and_congr_left'
+  rw [map_equiv_eq_mapTwoSidedIdeal, map_equiv_eq_mapTwoSidedIdeal]
+  exact e.mapTwoSidedIdeal.lt_iff_lt
+
+/-- A ring equivalence transports the endpoints and every layer of a heredity chain. -/
+@[simp]
+theorem isHeredityChain_map_equiv_iff (e : A ≃+* B) {l : List (TwoSidedIdeal A)} :
+    IsHeredityChain (I.map e) (J.map e) (l.map (map e)) ↔ IsHeredityChain I J l := by
+  refine isHeredityChain_map_iff (map e) ?_ (fun _ _ _ ↦ isHeredityStep_map_equiv_iff e)
+  rw [show map e = e.mapTwoSidedIdeal from funext (map_equiv_eq_mapTwoSidedIdeal e)]
+  exact e.mapTwoSidedIdeal.injective
+
+/-- A full heredity chain transfers along a ring equivalence. -/
+theorem _root_.RingEquiv.hasHeredityChain (e : A ≃+* B) (h : HasHeredityChain A) :
+    HasHeredityChain B := by
+  obtain ⟨l, hl⟩ := hasHeredityChain_iff.mp h
+  refine hasHeredityChain_iff.mpr ⟨l.map (map e), ?_⟩
+  have hc := (isHeredityChain_map_equiv_iff e).mpr hl
+  rwa [map_equiv_eq_mapTwoSidedIdeal, map_equiv_eq_mapTwoSidedIdeal,
+    OrderIso.map_bot, OrderIso.map_top] at hc
+
+/-- Existence of a full heredity chain is invariant under ring equivalence. -/
+theorem _root_.RingEquiv.hasHeredityChain_iff (e : A ≃+* B) :
+    HasHeredityChain A ↔ HasHeredityChain B :=
+  ⟨e.hasHeredityChain, e.symm.hasHeredityChain⟩
+
+end Equiv
+
 /-- The first layer can be tested in the original ring. -/
+@[simp]
 theorem isHeredityStep_bot_iff :
     IsHeredityStep ⊥ J ↔ J ≠ ⊥ ∧ J.IsLeftHeredity := by
   rw [isHeredityStep_iff, bot_lt_iff_ne_bot,
