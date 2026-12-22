@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import TauCeti.CategoryTheory.GradedObject.Twisted.Comap
 public import TauCeti.CategoryTheory.GradedObject.Twisted.Equivalence
+import TauCeti.LinearAlgebra.QuadraticForm.OfParallelogram
 
 /-!
 # Abelian three-cocycles and their quadratic maps
@@ -293,21 +294,15 @@ private def doubleBraid (j : I) : I →+ Additive Rˣ where
 
 private lemma braid_zsmul_self (n : ℤ) (i : I) :
     Additive.ofMul (c.braid (n • i) (n • i)) = (n * n) • Additive.ofMul (c.braid i i) := by
-  have step (m : ℤ) : Additive.ofMul (c.braid ((m + 1) • i) ((m + 1) • i)) =
-      Additive.ofMul (c.braid (m • i) (m • i)) + (2 * m + 1) • Additive.ofMul (c.braid i i) := by
-    have h : Additive.ofMul (c.braid (m • i) i * c.braid i (m • i)) =
-        m • Additive.ofMul (c.braid i i * c.braid i i) := map_zsmul (c.doubleBraid i) m i
-    rw [add_smul, one_smul, c.braid_add_self, ofMul_mul, ofMul_mul, h, ofMul_mul]
-    module
-  induction n using Int.induction_on with
-  | zero => simp
-  | succ n ih => rw [step, ih]; module
-  | pred n ih =>
-    have h := step (-n - 1)
-    rw [sub_add_cancel, ih] at h
-    rw [← sub_eq_iff_eq_add] at h
-    rw [← h]
-    module
+  refine TauCeti.QuadraticMap.map_zsmul_of_parallelogram
+    (f := fun i ↦ Additive.ofMul (c.braid i i)) (by simp) (fun x y ↦ ?_) n i
+  have h : Additive.ofMul (c.braid (x - y) y * c.braid y (x - y)) =
+      Additive.ofMul (c.braid x y * c.braid y x) - Additive.ofMul (c.braid y y * c.braid y y) :=
+    map_sub (c.doubleBraid y) x y
+  have hsub := c.polar_braid (x - y) y
+  rw [h, ← polar_braid] at hsub
+  simp only [QuadraticMap.polar, sub_add_cancel, ofMul_mul] at hsub ⊢
+  linear_combination (norm := abel) -hsub
 
 /-- The quadratic map of an abelian `3`-cocycle on a group: its value at `i` is the scalar
 `braid i i` multiplying the self-braiding of a homogeneous object of degree `i`. -/
