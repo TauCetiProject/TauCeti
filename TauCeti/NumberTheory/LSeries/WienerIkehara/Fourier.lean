@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.MeasureTheory.Group.Circle
-public import TauCeti.NumberTheory.LSeries.Continuity
+public import Mathlib.NumberTheory.LSeries.Basic
 
 import TauCeti.Analysis.Fourier.RiemannLebesgue
 import TauCeti.NumberTheory.LSeries.VerticalIntegral
@@ -38,8 +38,9 @@ The proofs are adapted from `PrimeNumberTheoremAnd/Wiener.lean` in the Apache-2.
 `2667e414c38e5a5dc9aa1946f16f13001e5cd3ed`. The source declarations are `first_fourier`,
 `second_fourier`, and `limiting_fourier_aux`. The statements here use Mathlib's
 `LSeriesSummable` directly, remove the source project's local `nterm` wrapper, and rely on
-Mathlib's APIs together with the local vertical-line integrability theorem
-`TauCeti.LSeries.integrable_vertical_mul`.
+Mathlib's APIs together with the local vertical-line theorems
+`TauCeti.LSeries.integrable_vertical_mul` and
+`TauCeti.LSeries.integral_vertical_mul_eq_tsum_integral`.
 
 ## References
 
@@ -54,12 +55,6 @@ open Complex Filter FourierTransform MeasureTheory Real Set
 open scoped ComplexConjugate Real Topology
 
 variable {a : ℕ → ℂ} {psi : ℝ → ℂ} {x sigma t : ℝ}
-
-private lemma fourierIntegrand_aemeasurable (hpsi : AEStronglyMeasurable psi)
-    (x : ℝ) (n : ℕ) :
-    AEMeasurable fun u : ℝ ↦
-      (‖fourierChar (-(u * (1 / (2 * π) * Real.log (n / x)))) • psi u‖ₑ : ENNReal) := by
-  fun_prop
 
 private lemma two_pi_mul_neg_log_scale (y x : ℝ) (n : ℕ) :
     (2 : ℂ) * π * -(y * (1 / (2 * π) * Real.log (n / x))) =
@@ -99,11 +94,12 @@ private lemma term_mul_fourierChar (hx : 0 < x) (a : ℕ → ℂ) (n : ℕ) (y s
       ring
     _ = _ := by simp; ring
 
-private lemma summable_enorm_term_ne_top (hsigma : LSeriesSummable a (sigma : ℂ)) :
-    ∑' n, (‖_root_.LSeries.term a sigma n‖₊ : ENNReal) ≠ ⊤ := by
-  simp_rw [ENNReal.tsum_coe_ne_top_iff_summable_coe, ← norm_toNNReal]
-  norm_cast
-  exact Summable.toNNReal (summable_norm_iff.mpr hsigma)
+/-- The kernel `t ↦ psi t * x ^ (t * I)` is integrable once `psi` is, since `x ^ (t * I)` has
+norm one. -/
+private lemma integrable_mul_cpow_mul_I (hpsi : Integrable psi) (hx : 0 < x) :
+    Integrable fun t : ℝ ↦ psi t * x ^ (t * I) :=
+  hpsi.mul_bdd (continuous_cpow_mul_I hx).aestronglyMeasurable
+    (.of_forall fun t ↦ (norm_cpow_mul_I hx t).le)
 
 /-- Testing an absolutely convergent Dirichlet series against an integrable function on the
 vertical line `Re s = sigma` can be done term by term. The Fourier transform is evaluated at the
@@ -114,39 +110,17 @@ theorem tsum_term_mul_fourier_eq_integral (hpsi : Integrable psi) (hx : 0 < x)
         FourierTransform.fourier psi (1 / (2 * π) * Real.log (n / x)) =
       ∫ t : ℝ, LSeries a (sigma + t * I) * psi t * x ^ (t * I) := by
   calc
-    _ = ∑' n : ℕ, _root_.LSeries.term a sigma n *
-        ∫ u : ℝ, fourierChar (-(u * (1 / (2 * π) * Real.log (n / x)))) • psi u := by
-      simp only [Real.fourier_eq, one_div, mul_inv_rev, RCLike.inner_apply', conj_trivial]
     _ = ∑' n : ℕ, ∫ u : ℝ,
-        _root_.LSeries.term a sigma n *
-          fourierChar (-(u * (1 / (2 * π) * Real.log (n / x)))) • psi u := by
-      simp only [integral_const_mul]
-    _ = ∫ u : ℝ, ∑' n : ℕ,
-        _root_.LSeries.term a sigma n *
-          fourierChar (-(u * (1 / (2 * π) * Real.log (n / x)))) • psi u := by
-      refine (integral_tsum (fun _ ↦ ?_) ?_).symm
-      · apply AEMeasurable.aestronglyMeasurable
-        apply AEMeasurable.mul
-        · exact aemeasurable_const
-        · exact (by fun_prop : Measurable fun u : ℝ ↦
-            fourierChar (-(u * (1 / (2 * π) * Real.log (_ / x))))).aemeasurable.smul
-              hpsi.aemeasurable
-      · simp only [eNorm_mul]
-        simp_rw [lintegral_const_mul'' _ (fourierIntegrand_aemeasurable hpsi.aestronglyMeasurable
-          x _)]
-        calc
-          _ = (∑' n : ℕ, ‖_root_.LSeries.term a sigma n‖ₑ) *
-              ∫⁻ u : ℝ, ‖psi u‖ₑ := by
-            simp [ENNReal.tsum_mul_right, eNorm_eq_nnNorm]
-          _ ≠ ⊤ := ENNReal.mul_ne_top (summable_enorm_term_ne_top hsigma)
-            (ne_top_of_lt hpsi.2)
-    _ = _ := by
-      congr 1
-      ext y
-      simp_rw [mul_assoc (LSeries a _), ← smul_eq_mul (a := LSeries a _), _root_.LSeries]
-      rw [← Summable.tsum_smul_const]
-      · simp_rw [term_mul_fourierChar hx]
-      · exact hsigma.of_re_le_re (by simp)
+        _root_.LSeries.term a (sigma + u * I) n * (psi u * x ^ (u * I)) := by
+      refine tsum_congr fun n ↦ ?_
+      simp only [Real.fourier_eq, one_div, mul_inv_rev, RCLike.inner_apply', conj_trivial,
+        ← integral_const_mul]
+      refine integral_congr_ae (.of_forall fun u ↦ ?_)
+      simpa only [one_div, mul_inv_rev, smul_eq_mul] using
+        term_mul_fourierChar (psi := psi) hx a n u sigma
+    _ = ∫ t : ℝ, LSeries a (sigma + t * I) * (psi t * x ^ (t * I)) :=
+      (integral_vertical_mul_eq_tsum_integral (integrable_mul_cpow_mul_I hpsi hx) hsigma).symm
+    _ = _ := integral_congr_ae (.of_forall fun t ↦ by simp only [mul_assoc])
 
 /-! ### The simple-pole term -/
 
@@ -236,14 +210,12 @@ theorem integral_exp_mul_fourier_eq (hpsi : Integrable psi) (hx : 0 < x) (hsigma
 
 /-! ### Subtracting the pole -/
 
-/-- The integrand of the Dirichlet-series side is integrable once `psi` is: `t ↦ x ^ (t * I)` has
-norm one, so this is `TauCeti.LSeries.integrable_vertical_mul` for the kernel
-`t ↦ psi t * x ^ (t * I)`. -/
+/-- The integrand of the Dirichlet-series side is integrable once `psi` is: this is
+`TauCeti.LSeries.integrable_vertical_mul` for the kernel `t ↦ psi t * x ^ (t * I)`. -/
 private lemma integrable_LSeries_mul_mul_cpow (hpsi : Integrable psi) (hx : 0 < x) :
     Integrable fun t : ℝ ↦ LSeries a (sigma + t * I) * psi t * x ^ (t * I) :=
-  (integrable_vertical_mul a (sigma : ℂ)
-    (hpsi.bdd_mul (continuous_cpow_mul_I hx).aestronglyMeasurable
-      (.of_forall fun t ↦ (norm_cpow_mul_I hx t).le))).congr (.of_forall fun t ↦ by ring)
+  (integrable_vertical_mul a (sigma : ℂ) (integrable_mul_cpow_mul_I hpsi hx)).congr
+    (.of_forall fun t ↦ by ring)
 
 /-- Subtracting the simple-pole Fourier identity from the Dirichlet-series identity leaves exactly
 the integral of the pole-subtracted remainder `G`. Only the values of `G` on the vertical line
