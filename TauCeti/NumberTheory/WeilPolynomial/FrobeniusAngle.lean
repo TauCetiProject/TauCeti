@@ -36,6 +36,8 @@ half the degree (`TauCeti.two_mul_angleRank_le_natDegree`), and it is subadditiv
 (`TauCeti.angleRank_mul_le`). Every complex root `z` of `P`, in either half-plane, has `arg z / π`
 in this span (`TauCeti.arg_div_pi_mem_span_frobeniusAngles`), and the angle rank is unchanged by the
 Weil power transport `TauCeti.weilPower` with positive exponent (`TauCeti.angleRank_weilPower`).
+The angles of a Weil power are computed from the angles of `P`
+(`TauCeti.frobeniusAngles_weilPower`).
 
 ## References
 
@@ -329,6 +331,53 @@ theorem angleRank_weilPower {P : ℤ[X]} (hP : P.Monic) {r : ℕ} (hr : 0 < r) :
       rw [hk, add_sub_cancel_right] at h
       exact (Submodule.smul_mem_iff _ (Nat.cast_ne_zero.mpr hr.ne')).mp h
   rw [angleRank_def, angleRank_def, hspan]
+
+/-- The Frobenius angles of the `r`-th Weil power of a monic `P`, from those of `P`: each angle `θ`
+of `P` gives the representative of `r * θ` modulo `2` in `(-1, 1]`, in absolute value. This entry
+occurs twice if `0 < θ < 1` and `r * θ` is an integer, and once otherwise. -/
+theorem frobeniusAngles_weilPower {P : ℤ[X]} (hP : P.Monic) (r : ℕ) :
+    frobeniusAngles (weilPower hP r) = (frobeniusAngles P).bind fun θ ↦
+      if (0 < θ ∧ θ < 1) ∧ Int.fract (r * θ) = 0 then
+        {|toIocMod two_pos (-1) (r * θ)|, |toIocMod two_pos (-1) (r * θ)|}
+      else {|toIocMod two_pos (-1) (r * θ)|} := by
+  -- the angle contributed by a complex number `w`, which is none below the real axis
+  let h (w : ℂ) : Multiset ℝ := if 0 ≤ w.im then {arg w / Real.pi} else 0
+  have hh (s : Multiset ℂ) : (s.filter fun w => 0 ≤ w.im).map (fun w => arg w / Real.pi) =
+      s.bind h := by
+    rw [← Multiset.bind_singleton, Multiset.bind_filter]
+  have habs (α : ℂ) : |toIocMod two_pos (-1) (r * (arg α / Real.pi))| =
+      |arg (α ^ r)| / Real.pi := by
+    rw [← arg_pow_div_pi_eq_toIocMod, abs_div, abs_of_pos Real.pi_pos]
+  have hsplit := aroots_eq_filter_add (P.map (algebraMap ℤ ℝ))
+  rw [aroots_map] at hsplit
+  set U := (P.aroots ℂ).filter fun z => 0 < z.im
+  set R := (P.aroots ℂ).filter fun z => z.im = 0
+  have hP' : frobeniusAngles P = (U + R).map fun z => arg z / Real.pi := by
+    rw [frobeniusAngles_def, ← Multiset.filter_im_pos_add_filter_im_eq_zero]
+  rw [frobeniusAngles_def, hh, aroots_weilPower, hP', Multiset.bind_map, Multiset.bind_map]
+  conv_lhs => rw [hsplit]
+  simp only [Multiset.add_bind, Multiset.bind_map]
+  rw [add_right_comm, ← Multiset.bind_add]
+  congr 1
+  · refine Multiset.bind_congr fun α hα => ?_
+    have hθ := (arg_div_pi_mem_Ioo_iff (Multiset.mem_filter.mp hα).2.le).mpr
+      (Multiset.mem_filter.mp hα).2
+    simp only [h, hθ, fract_mul_arg_div_pi_eq_zero_iff, habs, true_and, ← map_pow,
+      conj_im, Left.nonneg_neg_iff]
+    rcases lt_trichotomy (α ^ r).im 0 with him | him | him
+    · have harg := arg_neg_iff.mpr him
+      have hconj : arg (starRingEnd ℂ (α ^ r)) = -arg (α ^ r) := by
+        rw [arg_conj, ite_eq_right (harg.trans Real.pi_pos).ne]
+      simp only [him.not_ge, him.le, him.ne, ↓reduceIte, zero_add, hconj, abs_of_neg harg]
+    · simp [him, conj_eq_iff_im.mpr him, abs_of_nonneg (arg_nonneg_iff.mpr him.ge)]
+    · simp [him.le, him.ne', him.not_ge, abs_of_nonneg (arg_nonneg_iff.mpr him.le)]
+  · refine Multiset.bind_congr fun α hα => ?_
+    have him : α.im = 0 := (Multiset.mem_filter.mp hα).2
+    have hθ : ¬(0 < arg α / Real.pi ∧ arg α / Real.pi < 1) := fun hc =>
+      ((arg_div_pi_mem_Ioo_iff him.ge).mp hc).ne' him
+    have hpow : (α ^ r).im = 0 := by
+      rw [← conj_eq_iff_im, map_pow, conj_eq_iff_im.mpr him]
+    simp [h, hθ, habs, hpow, abs_of_nonneg (arg_nonneg_iff.mpr hpow.ge)]
 
 /-- The zero polynomial, with no Frobenius angles, has angle rank zero. -/
 @[simp]
