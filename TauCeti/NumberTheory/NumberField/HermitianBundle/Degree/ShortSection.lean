@@ -106,8 +106,10 @@ private theorem minkowskiBound_le_volume_box (hE : Module.finrank K (K ⊗[𝓞 
       (FractionalIdeal.absNorm (ofSection hE ht) : ℝ)⁻¹ * Real.exp (-h.lineDegree) := by
     have hdeg := h.lineDegree_eq_neg_log_absNorm_ofSection_sub_sum_log_genericNorm hE ht
     simp only [genericNorm_one_tmul, ← hsum] at hdeg
-    rw [← Real.exp_log hN, ← Real.exp_neg, ← Real.exp_add, hdeg, neg_sub, sub_neg_eq_add,
-      neg_add_cancel_comm_assoc, Real.exp_sum]
+    have hexp : -Real.log (FractionalIdeal.absNorm (ofSection hE ht) : ℝ) + -h.lineDegree =
+        ∑ w : InfinitePlace K, (w.mult : ℝ) * Real.log (h.placeNorm w s) := by
+      linarith
+    rw [← Real.exp_log hN, ← Real.exp_neg, ← Real.exp_add, hexp, Real.exp_sum]
     exact Finset.prod_congr rfl fun w _ ↦ by rw [Real.exp_natCast_mul, Real.exp_log (hp w)]
   have hr (w : InfinitePlace K) : 0 ≤ c / h.placeNorm w s := div_nonneg hc0 (hp w).le
   rw [minkowskiBound_eq_ofReal, volume_setOf_forall_normAtPlace_le,
