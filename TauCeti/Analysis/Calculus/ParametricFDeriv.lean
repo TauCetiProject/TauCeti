@@ -33,6 +33,8 @@ over a general nontrivially normed field, it is analyticity.
 
 * `hasDerivAt_parameterCurve`: the parameter velocity differentiates the corresponding parameter
   curve.
+* `timeFDeriv_uncurry_mul`: the time derivative of a product from a joint derivative of the
+  first factor and the product, and a parameter-curve derivative of the second factor.
 * `hasFDerivAt_timeSlice`: the spatial Jacobian differentiates the corresponding fixed-parameter
   slice.
 * `hasFDerivAt_timeSlice_of_differentiableWithinAt`: on a product with open spatial factor, the
@@ -72,8 +74,8 @@ over a general nontrivially normed field, it is analyticity.
   derivative of the parameter-velocity field.
 * `deriv_deriv_comm`: for a map of two scalar variables, the two iterated partial derivatives
   agree.
-* `TauCeti.contDiffAt_deriv_slice_left`: the partial derivative in the first variable of a
-  `C^(n+1)` map is `C^n`.
+* `TauCeti.contDiffAt_deriv_slice_left`, `TauCeti.contDiff_deriv_slice_left`: the partial
+  derivative in the first variable of a `C^(n+1)` map is `C^n`.
 * `TauCeti.contDiffWithinAt_deriv_slice_left`: the same within a set.
 * `TauCeti.deriv_deriv_slice_left`: **symmetry of the mixed partial derivatives**, the derivative
   in the second variable of the partial derivative in the first variable is the mixed second
@@ -166,6 +168,17 @@ theorem hasDerivAt_parameterCurve {F : 𝕜 × E → F'} {t : 𝕜} {x : E}
     HasDerivAt (fun s => F (s, x)) (timeFDeriv F t x) t := by
   simpa only [timeFDeriv_apply, Function.comp_def, ContinuousLinearMap.inl_apply] using
     hF.hasFDerivAt.comp_hasDerivAt t (hasFDerivAt_prodMk_left t x).hasDerivAt
+
+/-- The time derivative of a product of two parametric maps. The second factor need only
+have a derivative along the parameter curve, provided the product is jointly differentiable. -/
+theorem timeFDeriv_uncurry_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A]
+    {f g : 𝕜 → E → A} {t : 𝕜} {x : E} {g' : A}
+    (hf : DifferentiableAt 𝕜 (Function.uncurry f) (t, x))
+    (hfg : DifferentiableAt 𝕜 (Function.uncurry fun t x ↦ f t x * g t x) (t, x))
+    (hg : HasDerivAt (fun s ↦ g s x) g' t) :
+    timeFDeriv (Function.uncurry fun t x ↦ f t x * g t x) t x =
+      timeFDeriv (Function.uncurry f) t x * g t x + f t x * g' :=
+  (hasDerivAt_parameterCurve hfg).unique ((hasDerivAt_parameterCurve hf).mul hg)
 
 /-- The spatial Jacobian is the derivative of the fixed-parameter slice `fun y ↦ F (t, y)`. -/
 theorem hasFDerivAt_timeSlice {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
@@ -640,6 +653,12 @@ theorem contDiffAt_deriv_slice_left {n : ℕ∞ω} {u : 𝕜 × E → F'} {a : �
   rw [timeFDeriv_eq]
   exact ((hu.fderiv_right le_rfl).comp b (contDiff_prodMk_right a).contDiffAt).clm_apply
     contDiffAt_const
+
+/-- If `u` is `C^(n+1)`, then its partial derivative in the first variable along every vertical
+line is `C^n`. -/
+theorem contDiff_deriv_slice_left {n : ℕ∞ω} {u : 𝕜 × E → F'} (hu : ContDiff 𝕜 (n + 1) u)
+    (a : 𝕜) : ContDiff 𝕜 n (fun y ↦ _root_.deriv (fun s ↦ u (s, y)) a) :=
+  contDiff_iff_contDiffAt.2 fun _ ↦ contDiffAt_deriv_slice_left hu.contDiffAt
 
 /-- **The parameter derivative loses one derivative, within a set.** If `G` is `C^n` on `ℝ × s` at
 `(t, u₀)`, then the parameter derivative `u ↦ ∂ᵣ G (r, u)` at `r = t` is `C^m` within `s` at `u₀`,

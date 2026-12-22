@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Homology
 public import TauCeti.Algebra.Homology.DerivedCategory.SpectralObject
+public import TauCeti.Algebra.Homology.SpectralObject.Edge
 public import TauCeti.Algebra.Homology.SpectralObject.StrongConvergence
 
 /-!
@@ -42,6 +43,15 @@ spectral sequence of a composite of right derived functors (`H = H⁰ ∘ RG`) a
   edge morphism `E₂^{n,0} ↠ E_∞^{n,0} ↪ (H.shift n)(RF(X[0]))` from the bottom row, read
   through `Φ(F(X)) ⟶ Φ(R⁰F(X)) ≅ E₂^{n,0}`, is `H.shift n` applied to the comparison
   `F(X)[0] ⟶ RF(X[0])`.
+* `CategoryTheory.Functor.isZero_rightDerivedSpectralSequence_page_two_X`: when the spectral object
+  is first quadrant, `E₂^{p,q}` vanishes when `RᵠF(X)` does. So the spectral sequence collapses
+  onto its bottom row when the `RᵠF(X)` vanish for `q > 0`: it degenerates at `E₂`
+  (`CategoryTheory.Functor.rightDerivedSpectralSequence_degeneratesAt_two`), and in total degree
+  `n` both halves of the edge morphism `E₂^{n,0} ↠ E_∞^{n,0} ↪ (H.shift n)(RF(X[0]))` are
+  isomorphisms as soon as `RᵠF(X) = 0` for `0 < q ≤ n`
+  (`CategoryTheory.Functor.isIso_rightDerivedSpectralObject_spectralSequencePageXToEInfty`, which
+  only needs `0 < q < n`, and
+  `CategoryTheory.Functor.isIso_rightDerivedSpectralObject_EInftyToAbutment`).
 -/
 
 public section
@@ -253,5 +263,62 @@ theorem map_toRightDerivedZero_app_comp_rightDerivedSpectralSequenceSecondPageXI
   rw [F.singleFunctor_map_comp_truncLTι X]
 
 end Edge
+
+section FirstQuadrant
+
+/-! ### Collapse onto the bottom row -/
+
+variable (H) (X : C) [(F.rightDerivedSpectralObject H X).IsFirstQuadrant]
+
+/-- **`E₂^{p,q}` vanishes with `RᵠF(X)`.** When the spectral object of the truncations of
+`RF(X[0])` under `H` is first quadrant, the term `E₂^{p,q} = (H.shift p)(RᵠF(X)[0])` of its
+spectral sequence vanishes when `RᵠF(X)` does, for all integers `p` and `q`. For `q < 0` the
+hypothesis is about `R⁰F(X)`, through `Int.toNat`, but then `E₂^{p,q}` vanishes anyway. -/
+lemma isZero_rightDerivedSpectralSequence_page_two_X (p q : ℤ)
+    (h : IsZero ((F.rightDerived q.toNat).obj X)) :
+    IsZero (((F.rightDerivedSpectralSequence H X).page 2).X (p, q)) := by
+  by_cases hpq : p < 0 ∨ q < 0
+  · exact (F.rightDerivedSpectralObject H X).isZero_spectralSequence_page_X_of_isFirstQuadrant 2
+      le_rfl _ hpq
+  obtain ⟨p, rfl⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ p by lia)
+  obtain ⟨q, rfl⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ q by lia)
+  rw [Int.toNat_natCast] at h
+  exact ((singleFunctor D 0 ⋙ H.shift (p : ℤ)).map_isZero h).of_iso
+    (F.rightDerivedSpectralSequenceSecondPageXIso X p q (Iso.refl _))
+
+/-- **Degeneration at `E₂`.** If `RᵠF(X)` vanishes for all `q > 0`, the spectral sequence of the
+truncations of `RF(X[0])` under `H`, when first quadrant, degenerates at `E₂`: it is concentrated
+on the bottom row, and all its differentials from the page `2` on vanish. -/
+theorem rightDerivedSpectralSequence_degeneratesAt_two
+    (hF : ∀ q : ℕ, 0 < q → IsZero ((F.rightDerived q).obj X)) :
+    (F.rightDerivedSpectralSequence H X).DegeneratesAt 2 :=
+  (F.rightDerivedSpectralObject H X).spectralSequence_degeneratesAt_two_of_isFirstQuadrant
+    fun pq hq ↦ F.isZero_rightDerivedSpectralSequence_page_two_X H X pq.1 pq.2 (hF _ (by lia))
+
+/-- **No differential reaches `E₂^{n,0}`.** If `RᵠF(X)` vanishes for `0 < q < n`, the epimorphism
+`E₂^{n,0} ↠ E_∞^{n,0}` of the spectral sequence of the truncations of `RF(X[0])` under `H`, when
+first quadrant, is an isomorphism. -/
+theorem isIso_rightDerivedSpectralObject_spectralSequencePageXToEInfty (n : ℕ)
+    (hF : ∀ q : ℕ, 0 < q → q < n → IsZero ((F.rightDerived q).obj X)) :
+    IsIso ((F.rightDerivedSpectralObject H X).spectralSequencePageXToEInfty 2 le_rfl ((n : ℤ), 0)
+      n (add_zero _).symm ((F.rightDerivedSpectralObject H X).isZero₁_of_isFirstQuadrant _ _ _
+        (by simp) _)) :=
+  (F.rightDerivedSpectralObject H X).isIso_spectralSequencePageXToEInfty_of_isFirstQuadrant n
+    fun q hq hqn ↦ F.isZero_rightDerivedSpectralSequence_page_two_X H X _ q
+      (hF _ (by lia) (by lia))
+
+/-- **`E_∞^{n,0}` is the whole abutment.** If `RᵠF(X)` vanishes for `0 < q ≤ n`, the edge map
+`E_∞^{n,0} ↪ (H.shift n)(RF(X[0]))` from the bottom row of the spectral sequence of the truncations
+of `RF(X[0])` under `H`, when first quadrant, into its abutment is an isomorphism. -/
+theorem isIso_rightDerivedSpectralObject_EInftyToAbutment (n : ℕ)
+    (hF : ∀ q : ℕ, 0 < q → q ≤ n → IsZero ((F.rightDerived q).obj X)) :
+    IsIso ((F.rightDerivedSpectralObject H X).EInftyToAbutment 0 n
+      ((F.rightDerivedSpectralObject H X).isZero_abutmentFiltration
+        ((F.rightDerivedSpectralObject H X).isZero₁_of_isFirstQuadrant _ _ _ le_rfl _))) :=
+  (F.rightDerivedSpectralObject H X).isIso_EInftyToAbutment_of_isFirstQuadrant n
+    fun q hq hqn ↦ F.isZero_rightDerivedSpectralSequence_page_two_X H X _ q
+      (hF _ (by lia) (by lia))
+
+end FirstQuadrant
 
 end CategoryTheory.Functor

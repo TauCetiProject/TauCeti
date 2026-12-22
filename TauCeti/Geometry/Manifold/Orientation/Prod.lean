@@ -30,10 +30,18 @@ when the product `m * n` of the dimensions is even, and reverses it when `m * n`
 `TauCeti.Manifold.Orientation.isOrientationReversingAt_swap_prod`). The two products are indexed by
 `Fin (m + n)` and `Fin (n + m)`, identified by `TauCeti.Manifold.Orientation.reindex`.
 
+Reassociating `(M × M') × M'' → M × (M' × M'')` preserves the product orientations at every point,
+the index types `Fin (m + n + p)` and `Fin (m + (n + p))` being identified by `reindex`
+(`TauCeti.Manifold.Orientation.isOrientationPreservingAt_prodAssoc`).
+
 When the factors are modelled on normed spaces `E` and `E'`, the same product charts with values in
 the normed space `E × E'` (`TauCeti.chartedSpaceProd`) make `M × M'` a manifold for the model
 `𝓘(ℝ, E × E')`, which is orientable as soon as the factors are
-(`TauCeti.orientable_chartedSpaceProd`).
+(`TauCeti.orientable_chartedSpaceProd`). For this model the product of orientations `o` and `o'`
+is `o.prodChartedSpaceProd o'` (`TauCeti.Manifold.Orientation.prodChartedSpaceProd`), indexed by
+`Fin (finrank ℝ (E × E'))` like every orientation of a manifold modelled on `E × E'`; its tangent
+orientation at `x` is the ordered product of those of `o` at `x.1` and `o'` at `x.2`
+(`TauCeti.Manifold.Orientation.orientationAt_prodChartedSpaceProd`).
 
 A product `Prod.map f g` of maps preserving orientations at `p.1` and at `p.2` preserves the
 product orientations at `p` (`TauCeti.Manifold.Orientation.IsOrientationPreservingAt.prodMap`).
@@ -352,6 +360,57 @@ theorem isOrientationReversingAt_swap_prod (o : Orientation I M (Fin m))
   rw [isOrientationReversingAt_iff_of_coe_eq _ _ _ _ _ (coe_mfderivSwapEquiv x),
     map_mfderivSwapEquiv_orientationAt_prod, h.neg_one_pow, Module.Ray.neg_units_smul, one_smul]
 
+section Assoc
+
+variable {E'' H'' M'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
+  [FiniteDimensional ℝ E''] [TopologicalSpace H''] {I'' : ModelWithCorners ℝ E'' H''}
+  [TopologicalSpace M''] [ChartedSpace H'' M''] [IsManifold I'' 1 M''] {p : ℕ}
+
+/-- The derivative of `Equiv.prodAssoc M M' M''` at `x`, as a continuous linear equivalence of
+tangent spaces. -/
+private def mfderivAssocEquiv (x : (M × M') × M'') :
+    TangentSpace ((I.prod I').prod I'') x ≃L[ℝ]
+      TangentSpace (I.prod (I'.prod I'')) (Equiv.prodAssoc M M' M'' x) :=
+  -- The tangent spaces of the products are the products of the model spaces `E`, `E'`, `E''`.
+  ContinuousLinearEquiv.prodAssoc ℝ E E' E''
+
+omit [IsManifold I 1 M] [IsManifold I' 1 M'] [FiniteDimensional ℝ E] [FiniteDimensional ℝ E']
+  [FiniteDimensional ℝ E''] [IsManifold I'' 1 M''] in
+private theorem coe_mfderivAssocEquiv (x : (M × M') × M'') :
+    (mfderivAssocEquiv (I := I) (I' := I') (I'' := I'') x :
+      TangentSpace ((I.prod I').prod I'') x →L[ℝ]
+        TangentSpace (I.prod (I'.prod I'')) (Equiv.prodAssoc M M' M'' x)) =
+      mfderiv ((I.prod I').prod I'') (I.prod (I'.prod I'')) (Equiv.prodAssoc M M' M'') x :=
+  (mfderiv_prodAssoc x).symm
+
+/-- Reassociating carries the tangent orientation of `(o × o') × o''` at `x` to that of
+`o × (o' × o'')`, up to the identification of the index types. -/
+private theorem map_mfderivAssocEquiv_orientationAt_prod (o : Orientation I M (Fin m))
+    (o' : Orientation I' M' (Fin n)) (o'' : Orientation I'' M'' (Fin p))
+    (x : (M × M') × M'') :
+    _root_.Orientation.map (Fin (m + n + p))
+        (mfderivAssocEquiv (I := I) (I' := I') (I'' := I'') x).toLinearEquiv
+        (((o.prod o').prod o'').orientationAt x) =
+      ((o.prod (o'.prod o'')).reindex (finCongr (add_assoc m n p).symm)).orientationAt
+        (Equiv.prodAssoc M M' M'' x) := by
+  rw [orientationAt_reindex, orientationAt_prod, orientationAt_prod, orientationAt_prod,
+    orientationAt_prod]
+  exact _root_.Orientation.map_prodAssoc_prod _ _ _ _ _ _
+
+/-- **Associativity of product orientations.** Reassociating `(M × M') × M''` as `M × (M' × M'')`
+preserves the product orientations at every point, once the index types `Fin (m + n + p)` and
+`Fin (m + (n + p))` are identified. -/
+theorem isOrientationPreservingAt_prodAssoc (o : Orientation I M (Fin m))
+    (o' : Orientation I' M' (Fin n)) (o'' : Orientation I'' M'' (Fin p))
+    (x : (M × M') × M'') :
+    IsOrientationPreservingAt ((o.prod o').prod o'')
+      ((o.prod (o'.prod o'')).reindex (finCongr (add_assoc m n p).symm))
+      (Equiv.prodAssoc M M' M'') x := by
+  rw [isOrientationPreservingAt_iff_of_coe_eq _ _ _ _ _ (coe_mfderivAssocEquiv x),
+    map_mfderivAssocEquiv_orientationAt_prod]
+
+end Assoc
+
 end TauCeti.Manifold.Orientation
 
 namespace TauCeti
@@ -381,6 +440,54 @@ theorem orientable_chartedSpaceProd [Orientable 𝓘(ℝ, E) N] [Orientable 𝓘
     Orientable 𝓘(ℝ, E × E') (N × N') := by
   obtain ⟨o⟩ := Orientable.nonempty_orientation (I := 𝓘(ℝ, E).prod 𝓘(ℝ, E')) (M := N × N')
   exact ⟨⟨o.congrModel modelWithCornersSelf_prod.symm⟩⟩
+
+namespace Manifold.Orientation
+
+attribute [local instance] isManifold_chartedSpaceProd
+
+/-- **The product orientation in the product charts with values in `E × E'`**: the product
+orientation `o.prod o'`, read for the model `𝓘(ℝ, E × E')` of the charts
+`TauCeti.chartedSpaceProd` and indexed by `Fin (finrank ℝ (E × E'))`, the index type of
+orientations of a manifold modelled on `E × E'`. It lists the tangent directions of `N` before
+those of `N'` (`TauCeti.Manifold.Orientation.orientationAt_prodChartedSpaceProd`). -/
+def prodChartedSpaceProd (o : Orientation 𝓘(ℝ, E) N (Fin (Module.finrank ℝ E)))
+    (o' : Orientation 𝓘(ℝ, E') N' (Fin (Module.finrank ℝ E'))) :
+    Orientation 𝓘(ℝ, E × E') (N × N') (Fin (Module.finrank ℝ (E × E'))) :=
+  ((o.prod o').congrModel modelWithCornersSelf_prod.symm).reindex
+    (finCongr Module.finrank_prod.symm)
+
+/-- The product orientation in the product charts induces at `x` the ordered product of the tangent
+orientations at `x.1` and `x.2`. -/
+@[simp]
+theorem orientationAt_prodChartedSpaceProd
+    (o : Orientation 𝓘(ℝ, E) N (Fin (Module.finrank ℝ E)))
+    (o' : Orientation 𝓘(ℝ, E') N' (Fin (Module.finrank ℝ E'))) (x : N × N') :
+    (o.prodChartedSpaceProd o').orientationAt x =
+      _root_.Orientation.reindex ℝ (TangentSpace 𝓘(ℝ, E) x.1 × TangentSpace 𝓘(ℝ, E') x.2)
+        (finCongr Module.finrank_prod.symm)
+        ((o.orientationAt x.1).prod (o'.orientationAt x.2) rfl rfl) := by
+  rw [prodChartedSpaceProd, orientationAt_reindex,
+    orientationAt_congrModel (I := 𝓘(ℝ, E).prod 𝓘(ℝ, E')) (J := 𝓘(ℝ, E × E')),
+    orientationAt_prod]
+  -- The tangent spaces at `x` for the two models are both `E × E'`; the rank proofs are
+  -- proof-irrelevant.
+  rfl
+
+/-- Reversing the first factor reverses the product orientation in the product charts. -/
+@[simp]
+theorem prodChartedSpaceProd_neg_left (o : Orientation 𝓘(ℝ, E) N (Fin (Module.finrank ℝ E)))
+    (o' : Orientation 𝓘(ℝ, E') N' (Fin (Module.finrank ℝ E'))) :
+    (-o).prodChartedSpaceProd o' = -o.prodChartedSpaceProd o' := by
+  rw [prodChartedSpaceProd, prod_neg_left, neg_congrModel, reindex_neg, prodChartedSpaceProd]
+
+/-- Reversing the second factor reverses the product orientation in the product charts. -/
+@[simp]
+theorem prodChartedSpaceProd_neg_right (o : Orientation 𝓘(ℝ, E) N (Fin (Module.finrank ℝ E)))
+    (o' : Orientation 𝓘(ℝ, E') N' (Fin (Module.finrank ℝ E'))) :
+    o.prodChartedSpaceProd (-o') = -o.prodChartedSpaceProd o' := by
+  rw [prodChartedSpaceProd, prod_neg_right, neg_congrModel, reindex_neg, prodChartedSpaceProd]
+
+end Manifold.Orientation
 
 end ChartedSpaceProd
 

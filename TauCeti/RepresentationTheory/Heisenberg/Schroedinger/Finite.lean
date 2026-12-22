@@ -12,6 +12,7 @@ import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.LinearAlgebra.Dual.Basis
 import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 import Mathlib.RepresentationTheory.Maschke
+import TauCeti.LinearAlgebra.PerfectPairing.Finite
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!
@@ -162,7 +163,7 @@ theorem isIrreducible_polarizedSchroedinger (hψ : ψ ≠ 1) :
   let := Fintype.ofFinite k
   let e : Y ≃ X :=
     (B.flip.toPerfPair.trans (Module.Free.chooseBasis k X).toDualEquiv.symm).toEquiv
-  have : Finite Y := Finite.of_equiv X e.symm
+  have := IsPerfPair.finite_right B
   let := Fintype.ofFinite Y
   let := Fintype.ofFinite α.Extension
   apply Representation.isIrreducible_of_finrank_intertwiningMap_self_eq_one

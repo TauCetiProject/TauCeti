@@ -17,6 +17,8 @@ import Mathlib.Algebra.Algebra.Rat
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Nat.Factorization.Induction
 import Mathlib.Data.Nat.Prime.Int
+import Mathlib.Data.Nat.Prime.Pow
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Noetherian
@@ -53,6 +55,7 @@ to Habiro's restriction theorem.
 
 * `TauCeti.cycloAdjIndex_eq_zero_iff`, `TauCeti.cycloAdjIndex_eq_iff_of_prime`,
   `TauCeti.cycloAdjIndex_eq_one_iff`: the three possible values of the adjacency index.
+* `TauCeti.eval_one_cyclotomic_eq_cycloAdjIndex` computes the value of `Φ_n` at one.
 * `TauCeti.cycloAdjIndex_one_left`, `TauCeti.cycloAdjIndex_eq_one_of_coprime`: the adjacency index
   of the order one and `n` is `0`, the prime `p`, or `1`, as `n` is one, a power of `p`, or neither;
   two coprime orders other than one have adjacency index one.
@@ -62,6 +65,8 @@ to Habiro's restriction theorem.
   index one lies in a single chain `d, d p, d p ², …` of a prime `p`.
 * `TauCeti.cycloAdjacent_iff`: the adjacency relation in elementary terms, over any ring.
 * `TauCeti.cycloAdjacent_iff_eq`: over a nonzero `ℚ`-algebra adjacency is equality.
+* `TauCeti.cycloAdjacent_iff_of_charP`: over a ring of prime characteristic `p`, distinct orders
+  are adjacent exactly when their ratio is a positive power of `p`.
 * `TauCeti.cycloAdjacent_iff_of_isNoetherianRing`, `TauCeti.cycloAdjacent_int_iff`: over a
   Noetherian domain adjacency is equality or a prime-power ratio at a nonunit prime; over `ℤ`
   it is equality or any prime-power ratio.
@@ -96,6 +101,15 @@ def cycloAdjIndex (m n : ℕ) : ℕ :=
   else if m ∣ n ∧ IsPrimePow (n / m) then (n / m).minFac
   else if n ∣ m ∧ IsPrimePow (m / n) then (m / n).minFac
   else 1
+
+/-- The adjacency index as its case split, for instance to compute it with `decide`. -/
+theorem cycloAdjIndex_def (m n : ℕ) :
+    cycloAdjIndex m n =
+      if m = n then 0
+      else if m ∣ n ∧ IsPrimePow (n / m) then (n / m).minFac
+      else if n ∣ m ∧ IsPrimePow (m / n) then (m / n).minFac
+      else 1 := by
+  rw [cycloAdjIndex]
 
 /-- The three cases of the adjacency index. -/
 private theorem cycloAdjIndex_cases (m n : ℕ) :
@@ -214,6 +228,23 @@ theorem cycloAdjIndex_one_left (n : ℕ) :
   rcases eq_or_ne n 1 with rfl | hn
   · simp
   · simp [hn, Ne.symm hn, Nat.dvd_one]
+
+open Polynomial in
+/-- Evaluating a cyclotomic polynomial at one gives the adjacency index with order one. -/
+theorem eval_one_cyclotomic_eq_cycloAdjIndex (R : Type*) [Ring R] (n : ℕ) :
+    (cyclotomic n R).eval 1 = (cycloAdjIndex 1 n : R) := by
+  rw [cycloAdjIndex_one_left]
+  rcases eq_or_ne n 1 with rfl | hn
+  · simp
+  rw [ite_eq_right hn]
+  by_cases h : IsPrimePow n
+  · rw [ite_eq_left h]
+    obtain ⟨p, k, hp, rfl⟩ := (isPrimePow_iff_pow_succ _).mp h
+    have hp' := Nat.prime_iff.mpr hp
+    have : Fact p.Prime := ⟨hp'⟩
+    rw [← map_cyclotomic_int _ R, eval_one_map, eval_one_cyclotomic_prime_pow,
+      map_natCast, hp'.pow_minFac (Nat.succ_ne_zero _)]
+  · rw [ite_eq_right h, eval_one_cyclotomic_of_not_isPrimePow hn h, Nat.cast_one]
 
 /-- Two coprime orders, neither of them one, have adjacency index one: neither divides the
 other. -/
@@ -411,6 +442,22 @@ theorem cycloAdjacent_iff {m n : ℕ} :
     · rw [cycloAdjacent_iff_of_ne hmn]
       simp [hmn, not_subsingleton R]
 
+/-- Over a ring of prime characteristic `p`, distinct orders are adjacent exactly when one is the
+other times a positive power of `p`. -/
+theorem cycloAdjacent_iff_of_charP {p : ℕ} [CharP R p] (hp : p.Prime) {m n : ℕ} (hmn : m ≠ n) :
+    CycloAdjacent R m n ↔ ∃ a, 0 < a ∧ (m = n * p ^ a ∨ n = m * p ^ a) := by
+  have := CharP.nontrivial_of_char_ne_one (R := R) hp.ne_one
+  rw [cycloAdjacent_iff_of_ne hmn]
+  -- Every prime other than `p` is a unit, and `p = 0`.
+  refine ⟨fun ⟨q, hq, hrat, hH⟩ ↦ ?_, fun hrat ↦ ⟨p, hp, hrat, ?_⟩⟩
+  · obtain rfl : q = p := by
+      by_contra hqp
+      exact hH.not_isUnit_of_span_singleton ((CharP.isUnit_natCast_iff hp).2
+        fun h ↦ hqp ((Nat.prime_dvd_prime_iff_eq hp hq).1 h).symm)
+    exact hrat
+  · rw [CharP.cast_eq_zero, Ideal.span_singleton_eq_bot.2 rfl]
+    infer_instance
+
 /-- Over a nonzero `ℚ`-algebra, two orders are adjacent only when they are equal: every prime is
 a unit, so no ring of this kind is `p`-adically separated. -/
 @[simp]
@@ -492,7 +539,7 @@ theorem isCycloAdjConnected_divisors_iff {n : ℕ} (hn : n ≠ 0) :
     have hc := h.reflTransGen (a := 1) (b := n) (by simp [hn]) (by simp [hn])
     refine isHausdorff_of_reflTransGen_cycloAdjacent
       (ReflTransGen.mono (fun _ _ h ↦ h.2.2) _ _ hc) ?_
-    rw [Nat.factorization_one, Finsupp.zero_apply]
+    rw [Nat.factorization_one, zero_apply]
     exact (Nat.Prime.factorization_pos_of_dvd (Nat.prime_of_mem_primeFactors hp) hn
       (Nat.dvd_of_mem_primeFactors hp)).ne
   · intro h

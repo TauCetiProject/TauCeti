@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.PowerSeries.Substitution
 import Mathlib.RingTheory.Adjoin.Singleton
 import TauCeti.RingTheory.PowerSeries.Trunc
 public import TauCeti.RingTheory.Nilpotent.Exp.Basic
+import TauCeti.RingTheory.Nilpotent.Pi
+import TauCeti.Algebra.Module.Rat
 
 /-!
 # Finite logarithms of unipotent elements
@@ -22,6 +24,8 @@ from one is nilpotent are in bijection. The bijection respects nilpotency bounds
 then `(exp a - 1) ^ n = 0` (`IsNilpotent.pow_exp_sub_one_eq_zero`), and if `(u - 1) ^ n = 0` then
 `log u ^ n = 0`, so for each `n` the exponential maps `{a | a ^ n = 0}` onto `{u | (u - 1) ^ n = 0}`
 (`IsNilpotent.image_exp_setOf_pow_eq_zero`).
+On a product of rings the finite logarithm is computed componentwise (`IsNilpotent.log_prodMk`),
+as is the exponential (`IsNilpotent.exp_prodMk`).
 These polynomial identities apply in particular to strictly upper-triangular and
 upper-unitriangular matrices, without topology or convergence assumptions.
 
@@ -36,7 +40,7 @@ These two formulas are adapted from `yuma-mizuno-lean/Mei`, commit
 (Apache 2.0).
 Conjugation by a unit commutes with the finite logarithm (`Units.log_conj`), and the logarithm of
 an integral power of a unipotent unit is the corresponding multiple of its logarithm
-(`Units.log_zpow`).
+(`Units.log_zpow`, and `Units.log_pow` for natural exponents).
 
 ## References
 
@@ -87,6 +91,13 @@ theorem map_log {B F : Type*} [Ring B] [Module ℚ B]
   obtain ⟨n, hn⟩ := ha
   have hn' : (f a - 1) ^ n = 0 := by simpa using congrArg f hn
   simp [log_eq_sum hn, log_eq_sum hn', map_rat_smul]
+
+/-- The finite logarithm of a pair of unipotent elements is computed componentwise. -/
+theorem log_prodMk {B : Type*} [Ring B] [Module ℚ B] {a : A} {b : B}
+    (ha : IsNilpotent (a - 1)) (hb : IsNilpotent (b - 1)) :
+    log (a, b) = (log a, log b) := by
+  have h : IsNilpotent ((a, b) - 1) := Prod.isNilpotent_iff.2 ⟨ha, hb⟩
+  exact Prod.ext (map_log h (RingHom.fst A B)) (map_log h (RingHom.snd A B))
 
 /-- The finite logarithm of a unipotent element is nilpotent. -/
 theorem isNilpotent_log {a : A} (ha : IsNilpotent (a - 1)) : IsNilpotent (log a) := by
@@ -227,17 +238,17 @@ theorem image_exp_setOf_pow_eq_zero (n : ℕ) :
 
 end IsNilpotent
 
+/-- Commutation is preserved by taking the finite logarithm on the right. -/
+theorem Commute.nilpotentLog_right {A : Type*} [Ring A] [Module ℚ A] {a b : A}
+    (h : Commute a b) : Commute a (IsNilpotent.log b) := by
+  rw [IsNilpotent.log_def]
+  exact Commute.sum_right _ _ _ fun i _ ↦
+    ((h.sub_right (Commute.one_right _)).pow_right i).smul_right _
+
 /-- Finite logarithms of commuting elements commute. -/
-theorem Commute.nilpotentLog {A : Type*} [Ring A] [Algebra ℚ A] {a b : A}
+theorem Commute.nilpotentLog {A : Type*} [Ring A] [Module ℚ A] {a b : A}
     (h : Commute a b) : Commute (IsNilpotent.log a) (IsNilpotent.log b) := by
-  rw [IsNilpotent.log_def, IsNilpotent.log_def]
-  apply Commute.sum_left
-  intro i _
-  apply Commute.sum_right
-  intro j _
-  have hab : Commute (a - 1) (b - 1) :=
-    (h.sub_left (Commute.one_left b)).sub_right (Commute.one_right (a - 1))
-  exact ((hab.pow_pow i j).smul_left _).smul_right _
+  exact h.symm.nilpotentLog_right.symm.nilpotentLog_right
 
 /-- The finite logarithm takes commuting unipotent products to sums. -/
 theorem IsNilpotent.log_mul_of_commute {A : Type*} [Ring A] [Algebra ℚ A]
@@ -292,5 +303,25 @@ theorem log_zpow {A : Type*} [Ring A] [Algebra ℚ A]
     (u : Aˣ) (hu : IsNilpotent ((u : A) - 1)) (n : ℤ) :
     IsNilpotent.log ((u ^ n : Aˣ) : A) = n • IsNilpotent.log (u : A) := by
   rw [← exp_zsmul_log u hu n, IsNilpotent.log_exp ((IsNilpotent.isNilpotent_log hu).smul n)]
+
+/-- The finite logarithm of the inverse of a unipotent unit is the negative logarithm. -/
+theorem log_inv {A : Type*} [Ring A] [Algebra ℚ A] (u : Aˣ) (hu : IsNilpotent ((u : A) - 1)) :
+    IsNilpotent.log ((u⁻¹ : Aˣ) : A) = -IsNilpotent.log (u : A) := by
+  simpa only [_root_.zpow_neg_one, neg_one_zsmul] using log_zpow u hu (-1)
+
+/-- The finite logarithm of a power of a unipotent unit is the corresponding multiple of its
+logarithm. -/
+theorem log_pow {A : Type*} [Ring A] [Algebra ℚ A]
+    (u : Aˣ) (hu : IsNilpotent ((u : A) - 1)) (n : ℕ) :
+    IsNilpotent.log ((u ^ n : Aˣ) : A) = n • IsNilpotent.log (u : A) := by
+  rw [← zpow_natCast, log_zpow u hu, natCast_zsmul]
+
+/-- The normalized logarithm of a unipotent power is unchanged on passing to a nonzero multiple
+of its exponent. -/
+theorem inv_smul_log_pow_mul {A : Type*} [Ring A] [Algebra ℚ A] {u : Aˣ} {m k : ℕ}
+    (hk : k ≠ 0) (h : IsNilpotent (((u ^ m : Aˣ) : A) - 1)) :
+    ((m * k : ℕ) : ℚ)⁻¹ • IsNilpotent.log ((u ^ (m * k) : Aˣ) : A) =
+      (m : ℚ)⁻¹ • IsNilpotent.log ((u ^ m : Aˣ) : A) := by
+  rw [pow_mul, log_pow _ h, Nat.mul_comm m k, TauCeti.inv_natCast_mul_smul_nsmul hk]
 
 end Units

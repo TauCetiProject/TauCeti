@@ -127,7 +127,7 @@ private theorem leadingRatio_eq_mul_of_cartan_eq_zero (P P' : Parameters A k) (�
       P.leadingRatio i j h * (μ j ^ edgeDegree A j i / μ i ^ edgeDegree A i j) := by
   rw [leadingRatio_of_cartan_eq_zero _ h hz, leadingRatio_of_cartan_eq_zero _ h hz,
     (edgeDegree_eq_zero_iff A h).mpr hz,
-    (edgeDegree_eq_zero_iff A (Ne.symm h)).mpr ((A.zero_comm i j).mp hz)]
+    (edgeDegree_eq_zero_iff A (Ne.symm h)).mpr ((A.isGeneralizedCartan.zero_comm i j).mp hz)]
   simp
 
 /-- Change of coefficient ring maps the leading ratios. -/
@@ -276,10 +276,11 @@ theorem exists_rescale_ofUnits_eq_iff_ratioClass_eq (hA : A.cartan.IsSimplyLaced
     by_cases hz : A.cartan i j = 0
     · exact leadingRatio_eq_mul_of_cartan_eq_zero _ _ φ h hz
     · have hadj : (diagramGraph A.cartan).Adj i j :=
-        diagramGraph_adj.mpr ⟨h, hz, fun hz' ↦ hz ((A.zero_comm i j).mpr hz')⟩
+        diagramGraph_adj.mpr ⟨h, hz, fun hz' ↦ hz ((A.isGeneralizedCartan.zero_comm i j).mpr hz')⟩
       have := congrFun (congrArg Subtype.val hφ) ⟨(i, j), hadj⟩
       simpa [edgeDegree_eq_one A hA h hz,
-        edgeDegree_eq_one A hA (Ne.symm h) fun hz' ↦ hz ((A.zero_comm i j).mpr hz')] using this
+        edgeDegree_eq_one A hA (Ne.symm h) fun hz' ↦
+          hz ((A.isGeneralizedCartan.zero_comm i j).mpr hz')] using this
 
 /-- **For a simply laced datum, two homogeneous families are rescalings of one another exactly
 when their leading ratios have the same class** in the first cohomology of the Dynkin diagram. -/
@@ -353,7 +354,7 @@ theorem exists_rescale_ofUnits_eq_of_isRooting {height : I → ℕ}
   by_cases hz : A.cartan i j = 0
   · exact leadingRatio_eq_mul_of_cartan_eq_zero _ _ μ h hz
   have hadj : (diagramGraph A.cartan).Adj i j :=
-    diagramGraph_adj.mpr ⟨h, hz, fun hz' ↦ hz ((A.zero_comm i j).mpr hz')⟩
+    diagramGraph_adj.mpr ⟨h, hz, fun hz' ↦ hz ((A.isGeneralizedCartan.zero_comm i j).mpr hz')⟩
   rcases lt_or_gt_of_ne (hroot.ne_of_adj hadj) with hlt | hlt
   · exact hedge i j h hadj hlt
   · have := hedge j i (Ne.symm h) hadj.symm hlt

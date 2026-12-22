@@ -48,10 +48,10 @@ theorem _root_.TauCeti.ExteriorAlgebra.baseChangeEquiv_symm_map_endOfPoint (g : 
     (x : ExteriorAlgebra A (A ⊗[R] M)) :
     (ExteriorAlgebra.baseChangeEquiv R M A).symm (ExteriorAlgebra.map (endOfPoint M g) x) =
       endOfPoint (ExteriorAlgebra R M) g ((ExteriorAlgebra.baseChangeEquiv R M A).symm x) := by
-  rw [← exteriorAlgebraEndOfPoint_apply]
+  rw [← (isRightComoduleAlgebra_exteriorAlgebra R H M).endOfPointAlgHom_apply]
   suffices h : (ExteriorAlgebra.baseChangeEquiv R M A).symm.toAlgHom.comp
       (ExteriorAlgebra.map (endOfPoint M g)) =
-        (exteriorAlgebraEndOfPoint g).comp
+        ((isRightComoduleAlgebra_exteriorAlgebra R H M).endOfPointAlgHom g).comp
           (ExteriorAlgebra.baseChangeEquiv R M A).symm.toAlgHom from
     AlgHom.congr_fun h x
   apply ExteriorAlgebra.hom_ext

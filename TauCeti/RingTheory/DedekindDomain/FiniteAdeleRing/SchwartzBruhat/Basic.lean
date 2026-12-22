@@ -11,6 +11,8 @@ public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
 public import TauCeti.Topology.Algebra.Group.OpenSubgroup.CosetDecomposition
 public import TauCeti.Topology.LocallyConstant.CompactSupport
 import Mathlib.Data.Set.Pointwise.Support
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 import TauCeti.Topology.Algebra.Group.Neighborhood
 
@@ -50,7 +52,11 @@ compactly supported function on the whole adelic vector space whenever the local
 outside `S` are compact (`hasCompactSupport_indicator_integralBox_compl`). The two
 complementary boxes `integralBox S` and `integralBox Sᶜ` intersect in the integral lattice
 `piIntegralAdeles R K ι` (`coe_integralBox_inter_coe_integralBox_compl`), and `projectPlaces S`
-maps into `integralBox Sᶜ` (`projectPlaces_mem_integralBox_compl`).
+maps into `integralBox Sᶜ` (`projectPlaces_mem_integralBox_compl`). A matrix with entries in the
+integral finite adeles maps `integralBox S` into itself (`Matrix.mulVec_mem_integralBox`), and
+`g ∈ GL_ι(Ô)` preserves it in both directions
+(`Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff`,
+`Matrix.GeneralLinearGroup.indicator_integralBox_map_mulVec`).
 
 The definitions, expansion and criterion follow `New.IsSchwartzBruhat`, `New.integralBox`,
 `New.IsSchwartzBruhat.eq_sum_cosetIndicator` and `New.IsSchwartzBruhat.mem_of_cosets`, while the
@@ -106,6 +112,69 @@ theorem mem_integralBox_iff_forall_mem (S : Set (HeightOneSpectrum R))
   by_cases hv : v ∈ S
   · simpa [hv] using h v hv
   · simp [hv]
+
+/-- A matrix with entries in the integral finite adeles keeps the vectors integral at `S`. -/
+theorem _root_.Matrix.mulVec_mem_integralBox {m : Type*} [Finite m] [Fintype ι]
+    {M : Matrix m ι (FiniteAdeleRing R K)} (hM : ∀ i j, M i j ∈ integralAdeles R K)
+    {S : Set (HeightOneSpectrum R)} {x : ι → FiniteAdeleRing R K} (hx : x ∈ integralBox S) :
+    M.mulVec x ∈ integralBox S := by
+  rw [mem_integralBox_iff, projectPlaces_eq_smul] at hx ⊢
+  intro i
+  rw [← Matrix.mulVec_smul]
+  exact Matrix.mulVec_apply_mem hM hx i
+
+open Matrix in
+/-- `g ∈ GL_ι(Ô)` preserves the box `B_S` in both directions. -/
+theorem _root_.Matrix.GeneralLinearGroup.map_mulVec_mem_integralBox_iff [Fintype ι]
+    [DecidableEq ι] (g : GL ι (integralAdeles R K)) {S : Set (HeightOneSpectrum R)}
+    {x : ι → FiniteAdeleRing R K} :
+    (g : Matrix ι ι (integralAdeles R K)).map (integralAdeles R K).val.toRingHom *ᵥ x ∈
+      integralBox S ↔ x ∈ integralBox S := by
+  have hM (M : Matrix ι ι (integralAdeles R K)) (i j : ι) :
+      M.map (integralAdeles R K).val.toRingHom i j ∈ integralAdeles R K :=
+    (M i j).property
+  refine ⟨fun h ↦ ?_, Matrix.mulVec_mem_integralBox (hM _)⟩
+  rw [← GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec (integralAdeles R K).val.toRingHom g x]
+  exact Matrix.mulVec_mem_integralBox (hM _) h
+
+open Matrix in
+/-- For `g ∈ GL_ι(Ô)`, the indicator of `B_S` at `g x` is the indicator of `B_S` of `f ∘ g` at
+`x`. -/
+theorem _root_.Matrix.GeneralLinearGroup.indicator_integralBox_map_mulVec [Fintype ι]
+    [DecidableEq ι] {M : Type*} [Zero M] (g : GL ι (integralAdeles R K))
+    {S : Set (HeightOneSpectrum R)} (f : (ι → FiniteAdeleRing R K) → M)
+    (x : ι → FiniteAdeleRing R K) :
+    (integralBox (K := K) (ι := ι) S : Set (ι → FiniteAdeleRing R K)).indicator f
+        ((g : Matrix ι ι (integralAdeles R K)).map (integralAdeles R K).val.toRingHom *ᵥ x) =
+      (integralBox (K := K) (ι := ι) S : Set _).indicator
+        (fun y ↦ f ((g : Matrix ι ι _).map (integralAdeles R K).val.toRingHom *ᵥ y)) x := by
+  have hiff := GeneralLinearGroup.map_mulVec_mem_integralBox_iff g (S := S) (x := x)
+  by_cases hx : x ∈ integralBox S
+  · rw [Set.indicator_of_mem (hiff.2 hx), Set.indicator_of_mem hx]
+  · rw [Set.indicator_of_notMem (hiff.not.2 hx), Set.indicator_of_notMem hx]
+
+/-- Membership in a box splits along `e : ι₁ ⊕ ι₂ ≃ ι`. -/
+theorem mem_integralBox_iff_comp_inl_and_comp_inr {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂]
+    {e : ι₁ ⊕ ι₂ ≃ ι} (S : Set (HeightOneSpectrum R)) (x : ι → FiniteAdeleRing R K) :
+    x ∈ integralBox S ↔ x ∘ e ∘ Sum.inl ∈ integralBox S ∧ x ∘ e ∘ Sum.inr ∈ integralBox S := by
+  simp only [mem_integralBox_iff, projectPlaces_eq_smul, Pi.smul_apply, Function.comp_apply]
+  rw [← e.forall_congr_right, Sum.forall]
+
+/-- The indicator of the box `B_S` in `𝔸_f^ι` is the product of the indicators of the boxes
+in the parts along `e : ι₁ ⊕ ι₂ ≃ ι`. -/
+theorem indicator_integralBox_comp {ι₁ ι₂ : Type*} [Finite ι₁] [Finite ι₂] {e : ι₁ ⊕ ι₂ ≃ ι}
+    {M : Type*} [MulZeroOneClass M] (S : Set (HeightOneSpectrum R))
+    (x : ι → FiniteAdeleRing R K) :
+    (integralBox (K := K) (ι := ι₁) S : Set (ι₁ → FiniteAdeleRing R K)).indicator
+        (fun _ ↦ (1 : M)) (x ∘ e ∘ Sum.inl) *
+      (integralBox (K := K) (ι := ι₂) S : Set (ι₂ → FiniteAdeleRing R K)).indicator
+        (fun _ ↦ 1) (x ∘ e ∘ Sum.inr) =
+      (integralBox (K := K) (ι := ι) S : Set (ι → FiniteAdeleRing R K)).indicator
+        (fun _ ↦ 1) x := by
+  classical
+  simp only [Set.indicator_apply, SetLike.mem_coe,
+    mem_integralBox_iff_comp_inl_and_comp_inr (e := e) S x]
+  split_ifs <;> simp_all
 
 /-- The integral box over the empty set of places is the whole space. -/
 @[simp]
@@ -222,6 +291,12 @@ theorem isCompact_projectPlaces_piIntegralAdeles (T : Set (HeightOneSpectrum R))
 theorem mem_integralBox_of_projectPlaces_eq_zero {S : Set (HeightOneSpectrum R)}
     {x : ι → FiniteAdeleRing R K} (hx : projectPlaces S x = 0) : x ∈ integralBox S := by
   simp [mem_integralBox_iff, hx]
+
+/-- Removing the projection onto `S` leaves a vector in the integral box of `S`. -/
+theorem sub_projectPlaces_mem_integralBox (S : Set (HeightOneSpectrum R))
+    (x : ι → FiniteAdeleRing R K) : x - projectPlaces S x ∈ integralBox S :=
+  mem_integralBox_of_projectPlaces_eq_zero (by
+    rw [projectPlaces_sub, projectPlaces_projectPlaces, sub_self])
 
 /-- The box scaled by a finite idele `t`, namely the vectors `x` with `t⁻¹ x` integral
 at every place in `S`. -/

@@ -73,6 +73,20 @@ abbrev SpecialFiberCohomologyFiniteDimensional {R : Type u} [CommRing R] [IsLoca
     FiniteDimensional (ResidueField R) (Cohomology (InvertibleSheaf.trivial
       (vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme).obj n)
 
+namespace HasFiniteDimensionalSpecialFiberComponentTrivialCohomologyOne
+
+/-- `HasFiniteDimensionalSpecialFiberComponentTrivialCohomologyOne` restated as
+`SpecialFiberCohomologyFiniteDimensional 1`. The kernel needs several seconds to identify the two
+types, so pass this lemma instead of `hC.finiteDimensional_one` where the latter is expected; the
+identification is then checked only once. -/
+theorem specialFiberCohomologyFiniteDimensional_one
+    {R : Type u} [CommRing R] [IsLocalRing R] {X : Scheme.{u}} {toBase : X ⟶ Spec (.of R)}
+    (hC : toBase.HasFiniteDimensionalSpecialFiberComponentTrivialCohomologyOne) :
+    toBase.SpecialFiberCohomologyFiniteDimensional 1 :=
+  hC.finiteDimensional_one
+
+end HasFiniteDimensionalSpecialFiberComponentTrivialCohomologyOne
+
 /-! ### Multidegrees across `X`, `X_s`, and `(X_s)_red`, and the weighted intersection matrix -/
 
 section Multidegree

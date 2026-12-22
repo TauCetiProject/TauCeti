@@ -49,6 +49,10 @@ defined on `H¹(G, N)` (`TauCeti.ContCohomology.H1.relationValue`). Then:
 * `TauCeti.ContCohomology.H1.exists_mem_cocyclesOf_comp_eq_iff_mem_map_explicitCoeff1`: for a
   surjective `q`, the reductions `q ∘ z` of the members of `Z_L` are the continuous cocycles whose
   classes lie in `L(N)`.
+* `TauCeti.ContCohomology.H1.relationValue_eq_zero_of_mem_iSup_map_explicitCoeff1`: for
+  continuous equivariant `q_i : X → N` compatible with the action of `End_O X`, the value `λ_f`
+  of a relation that holds on `Z_L` and vanishes on the coboundaries of `N` vanishes on the
+  supremum of the images of `L` under the coefficient maps of the `q_i`.
 * `TauCeti.ContCohomology.H1.isClosed_saturation_cocyclesOf`: `Z_L` is saturated when `H¹ / L`
   is torsion-free and the nonzero divisors of `O` act on `X` by embeddings.
 * `TauCeti.ContCohomology.H1.linearCombination_comp_eq_zero_of_mem_cocyclesOf`: for `q`
@@ -237,6 +241,40 @@ theorem H1.exists_mem_cocyclesOf_comp_eq_iff_mem_map_explicitCoeff1 (q : X →+[
       simp [d0_apply, hg]
 
 end Lifting
+
+section Values
+
+variable {G : Type*} [Monoid G] [TopologicalSpace G] {O X : Type*} [Ring O] [AddCommGroup X]
+  [Module O X] [TopologicalSpace X] [IsTopologicalAddGroup X] [DistribMulAction G X]
+  [ContinuousSMul G X] [SMulCommClass G O X] [ContinuousConstSMul O X]
+  {L : Submodule O (H1 G X)} {N : Type*} [AddCommGroup N] [TopologicalSpace N]
+  [IsTopologicalAddGroup N] [DistribMulAction G N] [ContinuousSMul G N] {ι : Type*}
+  (q : ι → X →+[G] N) (hqc : ∀ i, Continuous (q i)) [Module (Module.End O X) N]
+  (hqA : ∀ i (e : Module.End O X) (x : X), q i (e • x) = e • q i x)
+
+include hqA in
+/-- **The values of the relations vanish on the images of `L`.** Let `q_i : X → N` be continuous
+equivariant additive maps compatible with the action of `End_O X`, and `f` a relation that holds
+on `Z_L` and vanishes on the coboundaries with values in `N` (`hd`). Then its value `λ_f`
+vanishes on the supremum of the images of `L` under the coefficient maps of the `q_i`. -/
+theorem H1.relationValue_eq_zero_of_mem_iSup_map_explicitCoeff1 {f : G →₀ Module.End O X}
+    (hf : ∀ c ∈ H1.cocyclesOf L, Finsupp.linearCombination (Module.End O X) c f = 0)
+    (hd : ∀ n : N, Finsupp.linearCombination (Module.End O X) (d0 G N n) f = 0)
+    {x : H1 G N} (hx : x ∈ ⨆ i, L.toAddSubgroup.map (explicitCoeff1 G X (q i) (hqc i))) :
+    H1.relationValue (R := ℕ) f hd x = 0 := by
+  -- each image of `L` lies in the kernel of `λ_f`
+  refine (iSup_le (fun i ↦ ?_) : _ ≤ (H1.relationValue (R := ℕ) f hd).toAddMonoidHom.ker) hx
+  rintro _ ⟨y, hyL, rfl⟩
+  rw [AddMonoidHom.mem_ker, LinearMap.toAddMonoidHom_coe]
+  induction y using QuotientAddGroup.induction_on with
+  | H z =>
+    have hc : _ = ⇑(q i) ∘ (z : G → X) := coe_cocyclesMap1_id_eq_comp G X N (q i : X →+ N)
+      (hqc i) (fun g m ↦ map_smul (q i) g m) z
+    rw [explicitCoeff1_mk, H1.relationValue_mk, hc]
+    exact H1.linearCombination_comp_eq_zero_of_mem_cocyclesOf (q i : X →+ N) (hqA i) hf
+      ((H1.coe_mem_cocyclesOf_iff z).2 hyL)
+
+end Values
 
 section Reduction
 

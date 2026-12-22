@@ -247,7 +247,7 @@ theorem multiPolynomialWeylRepGL_apply (e : Φ → ℤ) (g : ∀ τ, GL (Fin (N 
   have hg : (MonoidHom.piMap fun τ ↦ Units.coeHom (Matrix (Fin (N τ)) (Fin (N τ)) R)) g =
       fun τ ↦ (g τ : Matrix (Fin (N τ)) (Fin (N τ)) R) :=
     funext fun τ ↦ by simp
-  simp [multiPolynomialWeylRepGL, MonoidHom.finsetProd_apply, hg]
+  simp [multiPolynomialWeylRepGL, hg]
 
 end GeneralLinear
 

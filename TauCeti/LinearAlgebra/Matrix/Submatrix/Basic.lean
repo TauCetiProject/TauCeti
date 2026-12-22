@@ -115,6 +115,13 @@ end TauCeti
 
 namespace Matrix
 
+/-- Selecting columns of the right factor before multiplication gives the same columns
+of the product. The selector `e` may repeat or omit columns. -/
+theorem mul_submatrix_id_left {ι κ ρ σ α : Type*} [Fintype κ] [Mul α] [AddCommMonoid α]
+    (X : Matrix ι κ α) (T : Matrix κ ρ α) (e : σ → ρ) :
+    X * T.submatrix id e = (X * T).submatrix id e := by
+  rw [submatrix_mul _ _ id id e Function.bijective_id, submatrix_id_id]
+
 /-- **A product restricted to some rows and columns** is the product of the first factor
 restricted to those rows and the last factor restricted to those columns:
 `(X A Y).submatrix f g = X.submatrix f id * A * Y.submatrix id g`. -/
@@ -169,6 +176,13 @@ theorem mulVec_eq_mulVec_comp_of_comp_eq_zero {A ν β α m : Type*} [NonUnitalN
       exact (congrFun hx b).symm
     · exact hinj.extend_apply _ _ a
   rw [← mulVec_extend_zero hinj, hext]
+
+/-- Mapping the coefficients of a submatrix of the identity preserves that submatrix. -/
+theorem map_submatrix_one {k m n R S F : Type*} [DecidableEq k]
+    [Zero R] [One R] [Zero S] [One S] [FunLike F R S] [ZeroHomClass F R S] [OneHomClass F R S]
+    (σ : F) (f : m → k) (g : n → k) :
+    ((1 : Matrix k k R).submatrix f g).map σ = (1 : Matrix k k S).submatrix f g := by
+  rw [← Matrix.submatrix_map, Matrix.map_one _ (map_zero σ) (map_one σ)]
 
 /-- The `n × m` matrix of an injection `f : m ↪ n` and its transpose compose to the identity of
 `m`: the columns of the first are distinct standard basis vectors. -/

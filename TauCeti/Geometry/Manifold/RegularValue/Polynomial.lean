@@ -188,7 +188,8 @@ theorem injective_mvfderiv_toLp_coe_affineZeroLocus (x : affineZeroLocus p) :
   rw [toLp_coe_affineZeroLocus_eq] at hvw
   set e := (EuclideanSpace.equiv σ ℂ).symm
   simp only [mvfderiv_comp_apply_of_differentiableAt e.differentiableAt
-    (hval.mdifferentiableAt two_ne_zero), e.fderiv, mvfderiv_apply_eq_mfderiv_apply] at hvw
+    (hval.mdifferentiableAt two_ne_zero), e.fderiv,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply] at hvw
   exact injective_mfderiv_coe_affineZeroLocus hp x (e.injective hvw)
 
 /-- **Milnor's index bound on a smooth affine complete intersection.** On the common zero set in

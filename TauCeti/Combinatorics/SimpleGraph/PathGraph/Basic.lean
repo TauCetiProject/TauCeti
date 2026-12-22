@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Acyclic
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Combinatorics.SimpleGraph.Hamiltonian
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
+public import Mathlib.Combinatorics.SimpleGraph.Maps
+import TauCeti.Combinatorics.SimpleGraph.Paths
 
 /-!
 # A finite tree of maximum degree two is a path graph
@@ -33,6 +36,8 @@ of `p`. The subgraph spanned by `p` is therefore all of `G`, and Mathlib's
 * `SimpleGraph.neighborFinset_pathGraph`, `SimpleGraph.prod_neighborFinset_pathGraph`,
   `SimpleGraph.sum_neighborFinset_pathGraph`, `SimpleGraph.degree_pathGraph`: the neighbour finset
   of a vertex of `pathGraph n`, products or sums over it, and its degree.
+* `SimpleGraph.reachable_induce_pathGraph`: two vertices of an induced subgraph of a path graph
+  are reachable when the whole interval between them lies in the vertex set.
 * `SimpleGraph.IsTree.nonempty_iso_pathGraph_of_degree_le_two`: a finite tree of maximum degree two
   is isomorphic to the path graph on its vertices.
 * `SimpleGraph.Iso.adj_iff_of_pathGraph`: adjacency read through such a numbering is
@@ -104,6 +109,59 @@ theorem degree_pathGraph {n : ℕ} (v : Fin n) [Fintype ((pathGraph n).neighborS
   rw [← card_neighborFinset_eq_degree, Finset.card_eq_sum_ones, sum_neighborFinset_pathGraph]
   split_ifs <;> rfl
 
+/-! ## Reachability in induced subgraphs of a path graph -/
+
+/-- Walking right along the path from `a` to `m` stays inside an induced subgraph when every
+intermediate vertex lies in its vertex set. -/
+private lemma reachable_induce_pathGraph_of_le {n : ℕ} {D : Set (Fin n)} {a : Fin n}
+    (ha : a ∈ D) :
+    ∀ (m : ℕ) (ham : (a : ℕ) ≤ m) (hm : m < n)
+      (hseg : ∀ k : ℕ, (a : ℕ) ≤ k → k ≤ m → ∀ hk : k < n, (⟨k, hk⟩ : Fin n) ∈ D),
+      ((pathGraph n).induce D).Reachable ⟨a, ha⟩ ⟨⟨m, hm⟩, hseg m ham le_rfl hm⟩ := by
+  intro m ham
+  induction m, ham using Nat.le_induction with
+  | base =>
+    intro hm hseg
+    exact ⟨Walk.nil⟩
+  | succ m ham ih =>
+    intro hm hseg
+    have hm' : m < n := by omega
+    have hstep := ih hm' (fun k hk1 hk2 hk ↦ hseg k hk1 (by omega) hk)
+    have hadj : ((pathGraph n).induce D).Adj
+        ⟨⟨m, hm'⟩, hseg m ham (Nat.le_succ m) hm'⟩
+        ⟨⟨m + 1, hm⟩, hseg (m + 1) (ham.trans (Nat.le_succ m)) le_rfl hm⟩ := by
+      rw [induce_adj, pathGraph_adj]
+      exact Or.inl (by simp)
+    exact hstep.trans hadj.reachable
+
+/-- **Reachability in an induced subgraph of a path graph**: if the whole interval between two
+vertices `a` and `b` of `pathGraph n` lies in `D`, then `a` and `b` are reachable in the induced
+subgraph on `D`, by walking along the path. -/
+theorem reachable_induce_pathGraph {n : ℕ} {D : Set (Fin n)} {a b : Fin n}
+    (ha : a ∈ D) (hb : b ∈ D) (hseg : Set.uIcc a b ⊆ D) :
+    ((pathGraph n).induce D).Reachable ⟨a, ha⟩ ⟨b, hb⟩ := by
+  obtain ⟨m, hm⟩ := b
+  rcases le_total (a : ℕ) m with hab | hab
+  · exact reachable_induce_pathGraph_of_le ha m hab hm
+      (fun k hk1 hk2 hk => hseg (Set.mem_uIcc.2 (Or.inl ⟨hk1, hk2⟩)))
+  · exact (reachable_induce_pathGraph_of_le hb (a : ℕ) hab a.isLt
+      (fun k hk1 hk2 hk => hseg (Set.mem_uIcc.2 (Or.inr ⟨hk1, hk2⟩)))).symm
+
+/-- **An order-connected induced subgraph of a path graph is connected**: a nonempty
+`OrdConnected` set of vertices of `pathGraph n` induces a connected subgraph, since
+the whole interval between any two of its vertices lies in the set. -/
+theorem connected_induce_pathGraph_of_ordConnected {n : ℕ} {D : Set (Fin n)}
+    (hD : D.OrdConnected) (hne : D.Nonempty) :
+    ((pathGraph n).induce D).Connected := by
+  obtain ⟨a, ha⟩ := hne
+  rw [SimpleGraph.connected_iff_exists_forall_reachable]
+  refine ⟨⟨a, ha⟩, fun ⟨y, hy⟩ => reachable_induce_pathGraph ha hy ?_⟩
+  intro z hz
+  rw [Set.mem_uIcc] at hz
+  rcases hz with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · exact hD.out ha hy ⟨h1, h2⟩
+  · exact hD.out hy ha ⟨h1, h2⟩
+
 variable {V : Type*} {G : SimpleGraph V}
 
 /-! ## Numbering a graph as a path -/
@@ -115,16 +173,6 @@ theorem Iso.adj_iff_of_pathGraph {n : ℕ} (f : G ≃g pathGraph n) (i j : V) :
   simpa only [pathGraph_adj] using f.map_adj_iff.symm
 
 /-! ## A finite tree of maximum degree two -/
-
-/-- **A neighbour of the first vertex of a longest path lies on that path**: otherwise it could be
-prepended, and the path was not longest. -/
-private lemma mem_support_of_adj_start {u v x : V} {p : G.Walk u v} (hp : p.IsPath)
-    (hmax : ∀ (a b : V) (q : G.Walk a b), q.IsPath → q.length ≤ p.length) (hadj : G.Adj x u) :
-    x ∈ p.support := by
-  by_contra hx
-  have hle := hmax x v _ ((Walk.cons_isPath_iff hadj p).mpr ⟨hp, hx⟩)
-  rw [Walk.length_cons] at hle
-  omega
 
 /-- **Every vertex of a connected graph of maximum degree two lies on a longest path.** An interior
 vertex of the path already has two neighbours on it, an endpoint has all of its neighbours on it by
@@ -144,12 +192,12 @@ private lemma forall_mem_support_of_degree_le_two [G.LocallyFinite] (hconn : G.C
   obtain ⟨i, hi, hile⟩ := Walk.mem_support_iff_exists_getVert.mp ha
   rcases Nat.eq_zero_or_pos i with rfl | hipos
   · rw [Walk.getVert_zero] at hi
-    exact hb (mem_support_of_adj_start hp hmax (hi ▸ hab.symm))
+    exact hb (hp.mem_support_of_forall_length_le_of_adj (hmax _ _) (hi ▸ hab.symm))
   rcases eq_or_lt_of_le hile with hlast | hlt
   · -- `a` is the last vertex of `p`, so `b` could be appended to the reversed path.
     rw [hlast, Walk.getVert_length] at hi
-    have hbmem := mem_support_of_adj_start hp.reverse
-      (by simpa only [Walk.length_reverse] using hmax) (hi ▸ hab.symm)
+    have hbmem := hp.reverse.mem_support_of_forall_length_le_of_adj
+      (by simpa only [Walk.length_reverse] using hmax _ _) (hi ▸ hab.symm)
     exact hb (by simpa using hbmem)
   -- `a` is an interior vertex: its two neighbours along `p`, together with `b`, are three.
   obtain ⟨k, rfl⟩ : ∃ k, i = k + 1 := ⟨i - 1, by omega⟩

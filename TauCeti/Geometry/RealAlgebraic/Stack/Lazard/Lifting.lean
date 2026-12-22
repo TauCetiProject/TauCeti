@@ -66,8 +66,8 @@ private theorem nonempty_lazardDelineation_of_coeff_zero_ne_zero
     rename finSuccEquivLast.symm ((optionEquivLeft ℝ (Fin n)).symm p)
   let q : MvPolynomial (Fin n) ℝ[X] :=
     optionEquivRight ℝ (Fin n) ((optionEquivLeft ℝ (Fin n)).symm p)
-  have hswap : optionEquivRight ℝ (Fin n) (rename finSuccEquivLast F) = q := by
-    simp only [F, q, rename_rename, Equiv.self_comp_symm, rename_id_apply]
+  have hswap : optionEquivRight ℝ (Fin n) (rename finSuccEquivLast F) = q :=
+    optionEquivRight_rename_rename_symm finSuccEquivLast p
   apply TauCeti.nonempty_lazardDelineation_of_locally hconn hS.nonempty
   intro x
   -- In chart coordinates the three global valuation hypotheses become the eventual

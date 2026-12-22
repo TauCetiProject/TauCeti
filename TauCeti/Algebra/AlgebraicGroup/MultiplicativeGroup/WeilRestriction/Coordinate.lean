@@ -8,8 +8,8 @@ module
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.Algebra.AlgebraicGroup.NormTorus.Basic
 public import TauCeti.RingTheory.Norm.CharP
-public import TauCeti.RingTheory.Norm.NonZeroDivisors
 
+public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.Points
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
@@ -49,6 +49,10 @@ allow any exponential characteristic `p`; in characteristic zero they concern on
 In the namespace `TauCeti.Algebra.WeilRestriction`:
 
 * `isUnit_sum_tmul_iff`: `∑ᵢ bᵢ ⊗ xᵢ` is a unit exactly when `N(x)` is.
+* `multiplicativeGroupUnitEquiv`: the coordinate algebra of the Weil restriction
+  is the unit-group localization at the generic norm.
+* `multiplicativeGroupPoints_comp_multiplicativeGroupUnitEquiv`: this isomorphism
+  preserves the unit classified by a point.
 * `multiplicativeGroupAlgEquiv`: **`Res_{B/A} 𝔾ₘ ≅ Spec A[X][1 / N]`**, for every localization of
   `A[X]` away from the norm form `N`.
 * `multiplicativeGroupPoints_comp_multiplicativeGroupAlgEquiv`: the point attached to a
@@ -85,6 +89,65 @@ open scoped LaurentPolynomial TensorProduct
 
 namespace TauCeti.Algebra.WeilRestriction
 
+section UnitGroup
+
+variable {A B ι : Type*} [CommRing A] [CommRing B] [Algebra A B]
+    [Module.Finite A B] [Module.Projective A B] [Finite ι] (b : Module.Basis ι A B)
+
+open TauCeti.UnitGroup
+
+private noncomputable def coordinatePoints (R : Type*) [CommRing R] [Algebra A R] :
+    (WeilRestriction A B B[T;T⁻¹] →ₐ[A] R) ≃ (CoordinateRing b →ₐ[A] R) :=
+  (WithConv.equiv _).symm.trans
+    ((multiplicativeGroupPoints A B R).toEquiv.trans (pointsEquiv b R).symm)
+
+private theorem pointsEquiv_coordinatePoints {R : Type*} [CommRing R] [Algebra A R]
+    (f : WeilRestriction A B B[T;T⁻¹] →ₐ[A] R) :
+    pointsEquiv b R (coordinatePoints b R f) = multiplicativeGroupPoints A B R (toConv f) := by
+  rw [coordinatePoints, Equiv.trans_apply, Equiv.trans_apply, Equiv.apply_symm_apply,
+    WithConv.symm_equiv_apply]
+  exact congrFun (MulEquiv.coe_toEquiv (multiplicativeGroupPoints A B R)) (toConv f)
+
+private theorem coordinatePoints_comp {R S : Type*} [CommRing R] [CommRing S]
+    [Algebra A R] [Algebra A S] (g : R →ₐ[A] S) (f : WeilRestriction A B B[T;T⁻¹] →ₐ[A] R) :
+    coordinatePoints b S (g.comp f) = g.comp (coordinatePoints b R f) := by
+  apply (pointsEquiv b S).injective
+  rw [pointsEquiv_coordinatePoints, pointsEquiv_comp, pointsEquiv_coordinatePoints]
+  exact multiplicativeGroupPoints_naturality g (toConv f)
+
+private noncomputable def coordinateHom :
+    WeilRestriction A B B[T;T⁻¹] →ₐ[A] CoordinateRing b :=
+  (coordinatePoints b _).symm (AlgHom.id _ _)
+
+private noncomputable def coordinateInv :
+    CoordinateRing b →ₐ[A] WeilRestriction A B B[T;T⁻¹] :=
+  coordinatePoints b _ (AlgHom.id _ _)
+
+/-- The coordinate algebra of `Res_{B/A} 𝔾ₘ` is isomorphic as an `A`-algebra to the
+coordinate ring `A[X][1 / N]` of the unit group in the basis `b`, where `N` is its norm form. -/
+noncomputable def multiplicativeGroupUnitEquiv :
+    WeilRestriction A B B[T;T⁻¹] ≃ₐ[A] CoordinateRing b := by
+  refine AlgEquiv.ofAlgHom (coordinateHom b) (coordinateInv b) ?_ ?_
+  · rw [coordinateInv, ← coordinatePoints_comp, AlgHom.comp_id, coordinateHom,
+      Equiv.apply_symm_apply]
+  · apply (coordinatePoints b _).injective
+    rw [coordinatePoints_comp, coordinateHom, Equiv.apply_symm_apply, AlgHom.comp_id, coordinateInv]
+
+private theorem multiplicativeGroupUnitEquiv_toAlgHom :
+    (multiplicativeGroupUnitEquiv b).toAlgHom =
+      (coordinatePoints b _).symm (AlgHom.id _ _) := by
+  rw [multiplicativeGroupUnitEquiv, AlgEquiv.toAlgHom_ofAlgHom, coordinateHom]
+
+/-- Pullback along the coordinate comparison preserves the unit classified by a point. -/
+theorem multiplicativeGroupPoints_comp_multiplicativeGroupUnitEquiv
+    {R : Type*} [CommRing R] [Algebra A R] (f : CoordinateRing b →ₐ[A] R) :
+    multiplicativeGroupPoints A B R
+      (toConv (f.comp (multiplicativeGroupUnitEquiv b).toAlgHom)) = pointsEquiv b R f := by
+  rw [← pointsEquiv_coordinatePoints b, coordinatePoints_comp,
+    multiplicativeGroupUnitEquiv_toAlgHom, Equiv.apply_symm_apply, AlgHom.comp_id]
+
+end UnitGroup
+
 section Coordinates
 
 variable (A B : Type*) [CommRing A] [CommRing B] [Algebra A B] [Module.Free A B]
@@ -108,66 +171,10 @@ variable (L : Type*) [CommRing L] [Algebra A L] [Algebra (MvPolynomial ι A) L]
   [IsLocalization.Away
     (Algebra.norm (MvPolynomial ι A) (∑ i, (X i : MvPolynomial ι A) ⊗ₜ[A] b i)) L]
 
-/-- The point of `Res_{B/A} 𝔾ₘ` over `A[X][1 / N]` whose coordinates are the variables. -/
-private noncomputable def localizationPoint : (B ⊗[A] L)ˣ :=
-  ((isUnit_sum_tmul_iff A B b fun i ↦ algebraMap (MvPolynomial ι A) L (X i)).2 <| by
-    have : (aeval fun i ↦ algebraMap (MvPolynomial ι A) L (X i)) =
-        IsScalarTower.toAlgHom A (MvPolynomial ι A) L := MvPolynomial.algHom_ext fun i ↦ by simp
-    rw [this, IsScalarTower.coe_toAlgHom']
-    exact IsLocalization.Away.algebraMap_isUnit _).unit
-
-private theorem coe_localizationPoint :
-    (localizationPoint (A := A) (B := B) b L : B ⊗[A] L) =
-      ∑ i, b i ⊗ₜ[A] algebraMap (MvPolynomial ι A) L (X i) :=
-  rfl
-
-/-- The coordinates of the universal point have invertible norm form. -/
-private theorem isUnit_aeval_universalCoefficient :
-    IsUnit (aeval (fun i ↦ universalCoefficient (b.coord i) (LaurentPolynomial.T 1 : B[T;T⁻¹]))
-      (Algebra.norm (MvPolynomial ι A) (∑ i, (X i : MvPolynomial ι A) ⊗ₜ[A] b i))) := by
-  refine (isUnit_sum_tmul_iff A B b _).1 ?_
-  rw [sum_tmul_universalCoefficient_T]
-  exact Units.isUnit _
-
-/-- The homomorphism `Res_{B/A} 𝔾ₘ → A[X][1 / N]` classifying `localizationPoint`. -/
-private noncomputable def toLocalization : WeilRestriction A B B[T;T⁻¹] →ₐ[A] L :=
-  ((multiplicativeGroupPoints A B L).symm (localizationPoint b L)).ofConv
-
-private theorem multiplicativeGroupPoints_toLocalization :
-    multiplicativeGroupPoints A B L (toConv (toLocalization b L)) = localizationPoint b L := by
-  rw [toLocalization, toConv_ofConv, MulEquiv.apply_symm_apply]
-
-/-- The homomorphism `A[X][1 / N] → Res_{B/A} 𝔾ₘ` sending `Xᵢ` to the universal coefficients. -/
-private noncomputable def ofLocalization : L →ₐ[A] WeilRestriction A B B[T;T⁻¹] :=
-  IsLocalization.Away.liftAlgHom _ (isUnit_aeval_universalCoefficient b)
-
-private theorem ofLocalization_algebraMap_X (i : ι) :
-    ofLocalization b L (algebraMap (MvPolynomial ι A) L (X i)) =
-      universalCoefficient (b.coord i) (LaurentPolynomial.T 1 : B[T;T⁻¹]) := by
-  rw [ofLocalization, IsLocalization.Away.liftAlgHom_apply, IsLocalization.Away.lift_eq]
-  exact aeval_X _ i
-
-private theorem toLocalization_comp_ofLocalization :
-    (toLocalization b L).comp (ofLocalization b L) = AlgHom.id A L := by
-  -- both sides fix the variables `Xᵢ`, the coordinates of `localizationPoint`
-  refine IsLocalization.algHom_ext (Submonoid.powers
-    (Algebra.norm (MvPolynomial ι A) (∑ i, (X i : MvPolynomial ι A) ⊗ₜ[A] b i))) ?_
-  refine MvPolynomial.algHom_ext fun i ↦ ?_
-  have key : toLocalization b L (ofLocalization b L (algebraMap (MvPolynomial ι A) L (X i))) =
-      algebraMap (MvPolynomial ι A) L (X i) := by
-    rw [ofLocalization_algebraMap_X, map_universalCoefficient, ← multiplicativeGroupPoints_apply,
-      multiplicativeGroupPoints_toLocalization, coe_localizationPoint, map_sum]
-    simpa only [TensorProduct.comm_tmul] using b.tensorComponent_coord_sum_tmul _ i
-  exact key
-
-private theorem ofLocalization_comp_toLocalization :
-    (ofLocalization b L).comp (toLocalization b L) = AlgHom.id A _ := by
-  -- both sides classify the universal point
-  refine toConv_injective ((multiplicativeGroupPoints A B _).injective (Units.ext ?_))
-  rw [toLocalization, multiplicativeGroupPoints_naturality, MulEquiv.apply_symm_apply,
-    Units.coe_map, MonoidHom.coe_ofClass, coe_localizationPoint,
-    ← sum_tmul_universalCoefficient_T A B b]
-  simp [ofLocalization_algebraMap_X]
+omit [Module.Free A B] [Module.Finite A B] [Algebra A L] [IsScalarTower A (MvPolynomial ι A) L] in
+private theorem normForm_isLocalizationAway : IsLocalization.Away b.normForm L := by
+  rw [b.normForm_def]
+  infer_instance
 
 variable (A B)
 
@@ -176,17 +183,35 @@ basis `b`, `Res_{B/A} 𝔾ₘ` is the open subscheme `Spec A[X][1 / N]` of the a
 `N = Norm(∑ᵢ Xᵢ ⊗ bᵢ)` is the norm form of `B` in the basis `b`. Here `L` is any localization of
 `A[X]` away from `N`. The isomorphism sends the `i`-th universal coefficient of the universal point
 to `Xᵢ` (`multiplicativeGroupAlgEquiv_universalCoefficient`). -/
-noncomputable def multiplicativeGroupAlgEquiv : WeilRestriction A B B[T;T⁻¹] ≃ₐ[A] L :=
-  AlgEquiv.ofAlgHom (toLocalization b L) (ofLocalization b L)
-    (toLocalization_comp_ofLocalization b L) (ofLocalization_comp_toLocalization b L)
+noncomputable def multiplicativeGroupAlgEquiv : WeilRestriction A B B[T;T⁻¹] ≃ₐ[A] L := by
+  letI := normForm_isLocalizationAway b L
+  exact (multiplicativeGroupUnitEquiv b).trans
+    ((IsLocalization.algEquiv (Submonoid.powers b.normForm)
+        (UnitGroup.CoordinateRing b) L).restrictScalars A)
+
+private theorem multiplicativeGroupAlgEquiv_toAlgHom :
+    let := normForm_isLocalizationAway b L
+    (multiplicativeGroupAlgEquiv A B b L).toAlgHom =
+      ((IsLocalization.algEquiv (Submonoid.powers b.normForm)
+        (UnitGroup.CoordinateRing b) L).restrictScalars A).toAlgHom.comp
+        (multiplicativeGroupUnitEquiv b).toAlgHom := by
+  rw [multiplicativeGroupAlgEquiv]
+  apply AlgHom.ext
+  intro x
+  simp only [AlgEquiv.toAlgHom_apply, AlgEquiv.trans_apply, AlgHom.comp_apply]
 
 /-- The point of `Res_{B/A} 𝔾ₘ` over `A[X][1 / N]` classified by `multiplicativeGroupAlgEquiv` is
 the unit `∑ᵢ bᵢ ⊗ Xᵢ`. -/
 theorem multiplicativeGroupPoints_multiplicativeGroupAlgEquiv :
     (multiplicativeGroupPoints A B L (toConv (multiplicativeGroupAlgEquiv A B b L).toAlgHom) :
       B ⊗[A] L) = ∑ i, b i ⊗ₜ[A] algebraMap (MvPolynomial ι A) L (X i) := by
-  rw [multiplicativeGroupAlgEquiv, AlgEquiv.toAlgHom_ofAlgHom,
-    multiplicativeGroupPoints_toLocalization, coe_localizationPoint]
+  let := normForm_isLocalizationAway b L
+  let e := IsLocalization.algEquiv (Submonoid.powers b.normForm) (UnitGroup.CoordinateRing b) L
+  rw [multiplicativeGroupAlgEquiv_toAlgHom]
+  refine (congrArg Units.val (multiplicativeGroupPoints_comp_multiplicativeGroupUnitEquiv b
+    (e.restrictScalars A).toAlgHom)).trans ?_
+  simp only [UnitGroup.coe_pointsEquiv, AlgEquiv.toAlgHom_apply, AlgEquiv.restrictScalars_apply]
+  exact Finset.sum_congr rfl fun i _ ↦ congrArg (fun x ↦ b i ⊗ₜ[A] x) (e.commutes (X i))
 
 /-- The point of `Res_{B/A} 𝔾ₘ` attached to an `A`-algebra map `g : A[X][1 / N] →ₐ[A] R` is the unit
 `∑ᵢ bᵢ ⊗ g(Xᵢ)` of `B ⊗[A] R`. -/
@@ -207,8 +232,13 @@ coefficient of the universal point. -/
 @[simp]
 theorem multiplicativeGroupAlgEquiv_symm_algebraMap_X (i : ι) :
     (multiplicativeGroupAlgEquiv A B b L).symm (algebraMap (MvPolynomial ι A) L (X i)) =
-      universalCoefficient (b.coord i) (LaurentPolynomial.T 1 : B[T;T⁻¹]) :=
-  ofLocalization_algebraMap_X b L i
+      universalCoefficient (b.coord i) (LaurentPolynomial.T 1 : B[T;T⁻¹]) := by
+  apply (multiplicativeGroupAlgEquiv A B b L).injective
+  rw [AlgEquiv.apply_symm_apply]
+  symm
+  rw [← AlgEquiv.toAlgHom_apply, map_universalCoefficient, ← multiplicativeGroupPoints_apply,
+    multiplicativeGroupPoints_multiplicativeGroupAlgEquiv, map_sum]
+  simpa only [TensorProduct.comm_tmul] using b.tensorComponent_coord_sum_tmul _ i
 
 /-- `multiplicativeGroupAlgEquiv` sends the `i`-th universal coefficient of the universal point to
 the variable `Xᵢ`. -/
