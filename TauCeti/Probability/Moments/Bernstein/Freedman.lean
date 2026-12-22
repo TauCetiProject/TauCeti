@@ -81,8 +81,6 @@ theorem condExp_exp_mul_le_exp_of_ae_le {m : MeasurableSpace Ω} {X : Ω → ℝ
     · linarith [one_le_exp (show 0 ≤ t + t * X ω by nlinarith), sq_nonneg (X ω)]
     · nlinarith [exp_pos (t + t * X ω)]
   have hXi : Integrable X μ := hX.integrable one_le_two
-  rcases eq_zero_or_neZero μ with rfl | _
-  · simp [EventuallyLE]
   set k : ℝ := t ^ 2 / (2 * (1 - t * b / 3))
   have hpt : ∀ᵐ ω ∂μ, exp (t * X ω) ≤ 1 + t * X ω + k * X ω ^ 2 :=
     hb.mono fun ω hω ↦ exp_mul_le_one_add_mul_add_mul_sq_of_le hω ht htb

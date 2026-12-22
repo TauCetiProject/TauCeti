@@ -11,7 +11,6 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Convex.Deriv
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # Quadratic upper bounds for the real exponential
@@ -82,19 +81,6 @@ theorem hasSum_pow_add_two_div_factorial (x : ℝ) :
   simpa [Finset.sum_range_succ, Nat.factorial_zero, Nat.factorial_one, sub_sub] using
     hasSum_pow_add_div_factorial 2 x
 
-/-- For `x ≤ 0`, the exponential lies below its second-order Taylor polynomial at `0`. -/
-theorem exp_le_one_add_add_sq_div_two_of_nonpos {x : ℝ} (hx : x ≤ 0) :
-    exp x ≤ 1 + x + x ^ 2 / 2 := by
-  -- `p = 1 - x + x ^ 2 / 2 ≤ exp (-x)` and `p * (1 + x + x ^ 2 / 2) = 1 + x ^ 4 / 4 ≥ 1`.
-  have hp : 0 < 1 + -x + (-x) ^ 2 / 2 := by nlinarith
-  have hle := quadratic_le_exp_of_nonneg (neg_nonneg.2 hx)
-  have hmul : exp x * exp (-x) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
-  refine le_of_mul_le_mul_right ?_ hp
-  calc exp x * (1 + -x + (-x) ^ 2 / 2) ≤ exp x * exp (-x) :=
-        mul_le_mul_of_nonneg_left hle (exp_pos x).le
-    _ = 1 := hmul
-    _ ≤ (1 + x + x ^ 2 / 2) * (1 + -x + (-x) ^ 2 / 2) := by nlinarith [pow_two_nonneg (x ^ 2)]
-
 /-- The Padé-type bound `6 + 2 t ≤ exp t * (6 - 4 t + t ^ 2)` for every real `t`: the difference of
 the two sides is convex, with second derivative `exp t * t ^ 2`, and is critical at `0`, where it
 vanishes. -/
@@ -113,9 +99,7 @@ private theorem six_add_two_mul_le_exp_mul (t : ℝ) :
   have hconv : ConvexOn ℝ Set.univ fun t ↦ exp t * (6 - 4 * t + t ^ 2) - 6 - 2 * t := by
     refine Monotone.convexOn_univ_of_deriv (fun t ↦ (hd2 t).differentiableAt) ?_
     rw [funext fun t ↦ (hd2 t).deriv]
-    refine monotone_of_deriv_nonneg (fun t ↦ (hd1 t).differentiableAt) fun t ↦ ?_
-    rw [(hd1 t).deriv]
-    positivity
+    exact monotone_of_hasDerivAt_nonneg hd1 fun t ↦ mul_nonneg (exp_pos t).le (sq_nonneg t)
   have hmin := hconv.isMinOn_of_rightDeriv_eq_zero (x := 0) (by simp) (by
     rw [(hd2 0).hasDerivWithinAt.derivWithin (uniqueDiffWithinAt_Ioi 0)]
     simp) (Set.mem_univ t)
@@ -141,6 +125,11 @@ theorem exp_le_one_add_add_sq_div_of_le {x c : ℝ} (hxc : x ≤ c) (hc3 : c < 3
     _ ≤ 1 + x + x ^ 2 / (2 * (1 - c / 3)) := by
       have : 0 < 1 - c / 3 := by linarith
       gcongr
+
+/-- For `x ≤ 0`, the exponential lies below its second-order Taylor polynomial at `0`. -/
+theorem exp_le_one_add_add_sq_div_two_of_nonpos {x : ℝ} (hx : x ≤ 0) :
+    exp x ≤ 1 + x + x ^ 2 / 2 := by
+  simpa using exp_le_one_add_add_sq_div_of_le hx (by norm_num)
 
 /-- **Scaled Bernstein bound.** For `x ≤ b`, `0 ≤ t` and `t * b < 3`, the
 exponential `exp (t * x)` is bounded by a quadratic in `x`. -/

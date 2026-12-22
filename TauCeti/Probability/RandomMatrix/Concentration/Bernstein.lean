@@ -157,7 +157,7 @@ end MeasureTheory.AEStronglyMeasurable
 
 namespace ProbabilityTheory.iIndepFun
 
-variable [IsProbabilityMeasure μ] {X : ι → Ω → Matrix n n ℂ}
+variable {X : ι → Ω → Matrix n n ℂ}
 
 /-- **The matrix Bernstein bound in Laplace-transform form** (Tropp 2012, proof of Theorem 6.1).
 Let `Xᵢ` be independent random Hermitian `d × d` matrices with mean zero, integrable squares and
@@ -165,13 +165,14 @@ eigenvalues at most `b`, and let `∑ᵢ E Xᵢ² ≤ σ2` in the Loewner order.
 `θ * b < 3` and every `t`, the probability that `∑ᵢ Xᵢ` has an eigenvalue at least `t` is at most
 `d exp ((θ² / (2 (1 - θ b / 3))) σ2 - θ t)`. -/
 theorem measureReal_exists_le_mem_spectrum_sum_le_of_integral_eq_zero (hind : iIndepFun X μ)
-    (hXm : ∀ i, AEMeasurable (X i) μ) (hX : ∀ i, ∀ᵐ ω ∂μ, (X i ω).IsHermitian)
-    (hX2 : ∀ i, Integrable (fun ω ↦ X i ω * X i ω) μ) (hmean : ∀ i, ∫ ω, X i ω ∂μ = 0)
+    (hXm : ∀ i, AEMeasurable (X i) μ) (hX : ∀ i, ∀ᵐ ω ∂μ, (X i ω).IsHermitian) (s : Finset ι)
+    (hX2 : ∀ i ∈ s, Integrable (fun ω ↦ X i ω * X i ω) μ) (hmean : ∀ i ∈ s, ∫ ω, X i ω ∂μ = 0)
     {b θ σ2 : ℝ} (hXb : ∀ i, ∀ᵐ ω ∂μ, ∀ x ∈ spectrum ℝ (X i ω), x ≤ b)
-    (hθ : 0 < θ) (hθb : θ * b < 3) (s : Finset ι)
+    (hθ : 0 < θ) (hθb : θ * b < 3)
     (hσ : ∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ ≤ σ2 • (1 : Matrix n n ℂ)) (t : ℝ) :
     μ.real {ω | ∃ x ∈ spectrum ℝ (∑ i ∈ s, X i ω), t ≤ x} ≤
       Fintype.card n * Real.exp (θ ^ 2 / (2 * (1 - θ * b / 3)) * σ2 - θ * t) := by
+  have := hind.isProbabilityMeasure
   have hk : 0 ≤ θ ^ 2 / (2 * (1 - θ * b / 3)) := by
     have : 0 < 1 - θ * b / 3 := by linarith
     positivity
@@ -179,8 +180,8 @@ theorem measureReal_exists_le_mem_spectrum_sum_le_of_integral_eq_zero (hind : iI
   have hle : ∑ i ∈ s, cfc Real.log (∫ ω, NormedSpace.exp (θ • X i ω) ∂μ) ≤
       algebraMap ℝ (Matrix n n ℂ) (θ ^ 2 / (2 * (1 - θ * b / 3)) * σ2) := by
     rw [Algebra.algebraMap_eq_smul_one, mul_smul]
-    refine (Finset.sum_le_sum fun i _ ↦ (hXs i).cfc_log_integral_exp_smul_le_smul
-      (hX i) (hX2 i) (hmean i) (hXb i) hθ.le hθb).trans ?_
+    refine (Finset.sum_le_sum fun i hi ↦ (hXs i).cfc_log_integral_exp_smul_le_smul
+      (hX i) (hX2 i hi) (hmean i hi) (hXb i) hθ.le hθb).trans ?_
     rw [← Finset.smul_sum]
     exact smul_le_smul_of_nonneg_left hσ hk
   have hsa : (∑ i ∈ s, cfc Real.log (∫ ω, NormedSpace.exp (θ • X i ω) ∂μ)).IsHermitian :=
@@ -205,51 +206,51 @@ theorem measureReal_exists_le_mem_spectrum_sum_le_of_integral_eq_zero (hind : iI
 `Xᵢ` be independent random Hermitian `d × d` matrices with mean zero, integrable squares and
 eigenvalues at most `b`, and let `∑ᵢ E Xᵢ² ≤ σ2` in the Loewner order. Then for `t > 0` the
 probability that `∑ᵢ Xᵢ` has an eigenvalue at least `t` is at most
-`d exp (-t² / (2 (σ2 + b t / 3)))`. -/
+`d exp (-t² / (2 (σ2 + b t / 3)))`. The bound `b` may have either sign: if `σ2 + b t / 3 ≤ 0` the
+right-hand side is at least `d`. -/
 theorem measureReal_exists_le_mem_spectrum_sum_le_bernstein (hind : iIndepFun X μ)
-    (hXm : ∀ i, AEMeasurable (X i) μ) (hX : ∀ i, ∀ᵐ ω ∂μ, (X i ω).IsHermitian)
-    (hX2 : ∀ i, Integrable (fun ω ↦ X i ω * X i ω) μ) (hmean : ∀ i, ∫ ω, X i ω ∂μ = 0)
-    {b σ2 : ℝ} (hXb : ∀ i, ∀ᵐ ω ∂μ, ∀ x ∈ spectrum ℝ (X i ω), x ≤ b) (hb : 0 ≤ b)
-    (s : Finset ι) (hσ0 : 0 ≤ σ2)
+    (hXm : ∀ i, AEMeasurable (X i) μ) (hX : ∀ i, ∀ᵐ ω ∂μ, (X i ω).IsHermitian) (s : Finset ι)
+    (hX2 : ∀ i ∈ s, Integrable (fun ω ↦ X i ω * X i ω) μ) (hmean : ∀ i ∈ s, ∫ ω, X i ω ∂μ = 0)
+    {b σ2 : ℝ} (hXb : ∀ i, ∀ᵐ ω ∂μ, ∀ x ∈ spectrum ℝ (X i ω), x ≤ b) (hσ0 : 0 ≤ σ2)
     (hσ : ∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ ≤ σ2 • (1 : Matrix n n ℂ)) {t : ℝ} (ht : 0 < t) :
     μ.real {ω | ∃ x ∈ spectrum ℝ (∑ i ∈ s, X i ω), t ≤ x} ≤
       Fintype.card n * Real.exp (-t ^ 2 / (2 * (σ2 + b * t / 3))) := by
+  have := hind.isProbabilityMeasure
+  rcases le_or_gt (σ2 + b * t / 3) 0 with h0 | hpos
+  · -- Degenerate denominator: the right-hand side is at least `card n`.
+    rcases isEmpty_or_nonempty n
+    · simp [spectrum.of_subsingleton]
+    refine measureReal_le_one.trans (one_le_mul_of_one_le_of_one_le
+      (Nat.one_le_cast.2 Fintype.card_pos) (Real.one_le_exp ?_))
+    exact div_nonneg_of_nonpos (neg_nonpos.2 (sq_nonneg t)) (by linarith)
   -- For a variance proxy `v > 0`, optimise the Chernoff bound at `θ = t / (v + b t / 3)`.
   have key {v : ℝ} (hv : 0 < v) (hσv : σ2 ≤ v) :
       μ.real {ω | ∃ x ∈ spectrum ℝ (∑ i ∈ s, X i ω), t ≤ x} ≤
         Fintype.card n * Real.exp (-t ^ 2 / (2 * (v + b * t / 3))) := by
-    have hD : 0 < v + b * t / 3 := by positivity
+    have hD : 0 < v + b * t / 3 := by linarith
     have hθb : t / (v + b * t / 3) * b < 3 := by
       rw [div_mul_eq_mul_div, div_lt_iff₀ hD]
       nlinarith
     have h3 : 1 - t / (v + b * t / 3) * b / 3 = v / (v + b * t / 3) := by
-      field_simp
-      ring
+      rw [eq_div_iff hD.ne']
+      linear_combination (-b / 3) * div_mul_cancel₀ t hD.ne'
     have hσv' : ∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ ≤ v • (1 : Matrix n n ℂ) :=
       hσ.trans (smul_le_smul_of_nonneg_right hσv zero_le_one)
-    refine (hind.measureReal_exists_le_mem_spectrum_sum_le_of_integral_eq_zero hXm hX hX2 hmean
-      hXb (div_pos ht hD) hθb s hσv' t).trans_eq ?_
+    refine (hind.measureReal_exists_le_mem_spectrum_sum_le_of_integral_eq_zero hXm hX s hX2 hmean
+      hXb (div_pos ht hD) hθb hσv' t).trans_eq ?_
     rw [h3]
     congr 2
     field_simp
     ring
-  have hbt : 0 ≤ b * t / 3 := by positivity
-  rcases (add_nonneg hσ0 hbt).eq_or_lt with h0 | hpos
-  · -- Degenerate denominator: the right-hand side is `card n`.
-    rw [← h0, mul_zero, div_zero, Real.exp_zero, mul_one]
-    refine (key zero_lt_one (by linarith)).trans
-      (mul_le_of_le_one_right (Nat.cast_nonneg _) (Real.exp_le_one_iff.2 ?_))
-    have : 0 < 2 * (1 + b * t / 3) := by positivity
-    exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (sq_nonneg t)) this.le
-  · -- Let the variance proxy decrease to `σ2`.
-    have hcont : ContinuousAt (fun ε : ℝ ↦
-        Fintype.card n * Real.exp (-t ^ 2 / (2 * (σ2 + ε + b * t / 3)))) 0 := by
-      have hne : 2 * (σ2 + 0 + b * t / 3) ≠ 0 := by rw [add_zero]; positivity
-      fun_prop (disch := exact hne)
-    have hlim := hcont.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0))
-    simp only [add_zero] at hlim
-    exact ge_of_tendsto hlim (eventually_mem_nhdsWithin.mono fun ε hε ↦
-      key (add_pos_of_nonneg_of_pos hσ0 hε) (le_add_of_nonneg_right (le_of_lt hε)))
+  -- Let the variance proxy decrease to `σ2`.
+  have hcont : ContinuousAt (fun ε : ℝ ↦
+      Fintype.card n * Real.exp (-t ^ 2 / (2 * (σ2 + ε + b * t / 3)))) 0 := by
+    have hne : 2 * (σ2 + 0 + b * t / 3) ≠ 0 := by rw [add_zero]; positivity
+    fun_prop (disch := exact hne)
+  have hlim := hcont.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Ioi 0))
+  simp only [add_zero] at hlim
+  exact ge_of_tendsto hlim (eventually_mem_nhdsWithin.mono fun ε hε ↦
+    key (add_pos_of_nonneg_of_pos hσ0 hε) (le_add_of_nonneg_right (le_of_lt hε)))
 
 /-- **The Hermitian matrix Bernstein inequality** (Tropp 2012, Theorem 1.4 applied to `±Xᵢ`). Let
 `Xᵢ` be independent random Hermitian `d × d` matrices with mean zero and `‖Xᵢ‖ ≤ L` almost surely,
@@ -262,12 +263,7 @@ theorem measureReal_le_norm_sum_le_bernstein (hind : iIndepFun X μ)
     μ.real {ω | t ≤ ‖∑ i ∈ s, X i ω‖} ≤
       2 * Fintype.card n * Real.exp (-t ^ 2 /
         (2 * (‖∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ‖ + L * t / 3))) := by
-  rcases s.eq_empty_or_nonempty with rfl | ⟨i₀, -⟩
-  · simp only [Finset.sum_empty, norm_zero, ht.not_ge, Set.ofPred_false, measureReal_empty]
-    positivity
-  have hL : 0 ≤ L := by
-    obtain ⟨ω, hω⟩ := (hXL i₀).exists
-    exact (norm_nonneg _).trans hω
+  have := hind.isProbabilityMeasure
   have hX2 (i : ι) : Integrable (fun ω ↦ X i ω * X i ω) μ :=
     (Integrable.of_bound (hXm i).aestronglyMeasurable L (hXL i)).bdd_mul
       (hXm i).aestronglyMeasurable (hXL i)
@@ -286,13 +282,14 @@ theorem measureReal_le_norm_sum_le_bernstein (hind : iIndepFun X μ)
   have hneg : iIndepFun (fun i ω ↦ -X i ω) μ := hind.comp (fun _ A ↦ -A) fun _ ↦ measurable_neg
   have hσ' : ∑ i ∈ s, ∫ ω, -X i ω * -X i ω ∂μ ≤
       ‖∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ‖ • (1 : Matrix n n ℂ) := by simpa only [neg_mul_neg]
-  have h₁ := hind.measureReal_exists_le_mem_spectrum_sum_le_bernstein hXm hX hX2 hmean hXb hL s
-    (norm_nonneg _) hσ ht
+  have h₁ := hind.measureReal_exists_le_mem_spectrum_sum_le_bernstein hXm hX s (fun i _ ↦ hX2 i)
+    (fun i _ ↦ hmean i) hXb (norm_nonneg _) hσ ht
   have h₂ := hneg.measureReal_exists_le_mem_spectrum_sum_le_bernstein (fun i ↦ (hXm i).neg)
-    (fun i ↦ (hX i).mono fun ω hω ↦ hω.neg) (fun i ↦ by simpa only [neg_mul_neg] using hX2 i)
-    (fun i ↦ by rw [integral_neg, hmean i, neg_zero])
+    (fun i ↦ (hX i).mono fun ω hω ↦ hω.neg) s
+    (fun i _ ↦ by simpa only [neg_mul_neg] using hX2 i)
+    (fun i _ ↦ by rw [integral_neg, hmean i, neg_zero])
     (fun i ↦ hspec ((hXL i).mono fun ω hω ↦ by rwa [norm_neg]))
-    hL s (norm_nonneg _) hσ' ht
+    (norm_nonneg _) hσ' ht
   have hsub : {ω | t ≤ ‖∑ i ∈ s, X i ω‖} ≤ᵐ[μ]
       {ω | ∃ x ∈ spectrum ℝ (∑ i ∈ s, X i ω), t ≤ x} ∪
         {ω | ∃ x ∈ spectrum ℝ (∑ i ∈ s, -X i ω), t ≤ x} := by
@@ -309,7 +306,6 @@ theorem measureReal_le_norm_sum_le_bernstein (hind : iIndepFun X μ)
         ENNReal.toReal_mono (measure_ne_top _ _) (measure_mono_ae hsub)
     _ ≤ _ := (measureReal_union_le _ _).trans (by linarith)
 
-omit [IsProbabilityMeasure μ] in
 open scoped Matrix in
 /-- The second moments of the Hermitian dilations `[[0, Zᵢᴴ], [Zᵢ, 0]]` of bounded random
 rectangular matrices are block diagonal with the Gram moments `E Zᵢᴴ Zᵢ` and `E Zᵢ Zᵢᴴ`, so their
@@ -352,7 +348,6 @@ private theorem sum_integral_fromBlocks_zero_conjTranspose_mul_self_le [IsFinite
     h₂₂.isSelfAdjoint.le_norm_smul_one.trans
       (smul_le_smul_of_nonneg_right (le_max_left _ _) zero_le_one)⟩
 
-omit [IsProbabilityMeasure μ] in
 open scoped Matrix in
 /-- **The rectangular matrix Bernstein inequality** (Tropp 2012, Theorem 1.6). Let `Zᵢ` be
 independent random complex `d₁ × d₂` matrices with mean zero and `‖Zᵢ‖ ≤ L` almost surely, and let
@@ -367,12 +362,6 @@ theorem measureReal_le_norm_sum_le_bernstein_rectangular {m : Type*} [Fintype m]
         (2 * (max ‖∑ i ∈ s, ∫ ω, Z i ω * (Z i ω)ᴴ ∂μ‖ ‖∑ i ∈ s, ∫ ω, (Z i ω)ᴴ * Z i ω ∂μ‖ +
           L * t / 3))) := by
   have := hind.isProbabilityMeasure
-  rcases s.eq_empty_or_nonempty with rfl | ⟨i₀, -⟩
-  · simp only [Finset.sum_empty, norm_zero, ht.not_ge, Set.ofPred_false, measureReal_empty]
-    positivity
-  have hL : 0 ≤ L := by
-    obtain ⟨ω, hω⟩ := (hZL i₀).exists
-    exact (norm_nonneg _).trans hω
   -- The Hermitian dilations `Xᵢ = [[0, Zᵢᴴ], [Zᵢ, 0]]` satisfy the hypotheses of the
   -- largest-eigenvalue inequality, with the same bound `L` and the variance proxy `v`.
   let X : ι → Ω → Matrix (n ⊕ m) (n ⊕ m) ℂ := fun i ω ↦ Matrix.fromBlocks 0 (Z i ω)ᴴ (Z i ω) 0
@@ -392,11 +381,11 @@ theorem measureReal_le_norm_sum_le_bernstein_rectangular {m : Type*} [Fintype m]
     rw [hX]
     exact hind.comp _ fun _ ↦ Matrix.hermitianDilationCLM.continuous.measurable
   have h := hindX.measureReal_exists_le_mem_spectrum_sum_le_bernstein hXm
-    (fun i ↦ ae_of_all _ fun ω ↦ Matrix.isHermitian_fromBlocks_zero_conjTranspose _)
-    (fun i ↦ (Integrable.of_bound (hXm i).aestronglyMeasurable L (hXL i)).bdd_mul
-      (hXm i).aestronglyMeasurable (hXL i)) hmeanX
+    (fun i ↦ ae_of_all _ fun ω ↦ Matrix.isHermitian_fromBlocks_zero_conjTranspose _) s
+    (fun i _ ↦ (Integrable.of_bound (hXm i).aestronglyMeasurable L (hXL i)).bdd_mul
+      (hXm i).aestronglyMeasurable (hXL i)) (fun i _ ↦ hmeanX i)
     (fun i ↦ (hXL i).mono fun ω hω x hx ↦
-      (le_abs_self x).trans ((spectrum.norm_le_norm_of_mem hx).trans hω)) hL s
+      (le_abs_self x).trans ((spectrum.norm_le_norm_of_mem hx).trans hω))
     ((norm_nonneg _).trans (le_max_left _ _))
     (sum_integral_fromBlocks_zero_conjTranspose_mul_self_le hZm hZL s) ht
   rw [Fintype.card_sum, Nat.cast_add, add_comm] at h
@@ -415,7 +404,7 @@ namespace MeasureTheory.Measure
 entrywise expectations. For independent measurable random Hermitian `d × d` matrices `Xₖ` with
 entrywise mean zero and `‖Xₖ‖ ≤ L` everywhere, and `v = ‖∑ₖ E Xₖ²‖`, the Euclidean operator norm of
 `∑ₖ Xₖ` is at least `t > 0` with probability at most `2 d exp (-(t² / 2) / (v + L t / 3))`. -/
-theorem matrix_bernstein {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+theorem matrix_bernstein {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω)
     {d m : ℕ} (X : Fin m → Ω → Matrix (Fin d) (Fin d) ℂ) (hmeas : ∀ k, Measurable (X k))
     (hindep : iIndepFun X P) (hherm : ∀ k ω, (X k ω).IsHermitian)
     (hmean : ∀ k i j, ∫ ω, X k ω i j ∂P = 0) (L : ℝ) (hbound : ∀ k ω, ‖X k ω‖ ≤ L)
@@ -423,6 +412,7 @@ theorem matrix_bernstein {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) [IsP
     P.real {ω | t ≤ ‖∑ k, X k ω‖} ≤
       2 * d * Real.exp (-(t ^ 2 / 2) /
         (‖Matrix.of fun i j ↦ ∑ k, ∫ ω, (X k ω * X k ω) i j ∂P‖ + L * t / 3)) := by
+  have := hindep.isProbabilityMeasure
   have hXi (k : Fin m) : Integrable (X k) P :=
     (integrable_const L).mono' (hmeas k).aestronglyMeasurable
       (ae_of_all _ fun ω ↦ hbound k ω)
