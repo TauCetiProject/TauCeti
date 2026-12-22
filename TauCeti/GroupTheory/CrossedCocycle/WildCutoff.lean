@@ -226,8 +226,8 @@ theorem isOpen_wildCutoff_subgroupOf_of_hasNoSmallSubgroups [NonarchimedeanGroup
   obtain ⟨N, hN, hker⟩ := f.exists_mem_nhds_one_forall_le_ker_of_hasNoSmallSubgroups hH
   obtain ⟨V, hV⟩ := NonarchimedeanGroup.is_nonarchimedean _
     (hη.isOpenMap_subtypeVal.image_mem_nhds hN)
-  have hVN : ((V : Subgroup P).subgroupOf K : Set K) ⊆ N := fun x hx ↦
-    Subtype.val_injective.mem_set_image.mp (hV (Subgroup.mem_subgroupOf.mp hx))
+  have hVN : ((V : Subgroup P).subgroupOf K : Set K) ⊆ N :=
+    Set.preimage_subset_of_surjOn Subtype.val_injective hV
   refine Subgroup.isOpen_mono (fun p hp ↦ ?_) V.isOpen
   obtain ⟨x, -, rfl⟩ := hV hp
   have hx : c (x : P) = 1 := MonoidHom.mem_ker.mp (hker _ hVN (Subgroup.mem_subgroupOf.mpr hp))
@@ -244,10 +244,6 @@ theorem finite_image_of_hasNoSmallSubgroups {α : Γ →* MulAut H} {d : Crossed
     (d '' P).Finite := by
   let d' : CrossedCocycle ((MonoidHom.id (MulAut H)).comp α) := d
   have : CompactSpace P := isCompact_iff_compactSpace.mp hP
-  have hvD : LocallyCompactSpace P ∧ TotallyDisconnectedSpace P ↔
-      LocallyCompactSpace P ∧ NonarchimedeanGroup P :=
-    IsTopologicalGroup.locallyCompact_totallyDisconnected_tfae.out 1 2
-  have : NonarchimedeanGroup P := (hvD.mp ⟨inferInstance, inferInstance⟩).2
   exact finite_image_of_isOpen_wildCutoff_subgroupOf (c := d') hP
     (isOpen_wildCutoff_subgroupOf_of_hasNoSmallSubgroups hd hα hH)
 
