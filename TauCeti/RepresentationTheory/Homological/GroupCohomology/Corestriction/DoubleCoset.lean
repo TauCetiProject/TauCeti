@@ -292,8 +292,10 @@ private theorem corestriction_comp_map_subtype_eq_sum_doubleCosetTerm
           (𝟙 (res K.subtype ((coindFunctor k H.subtype).obj (res H.subtype M)))) n ≫
         map (MonoidHom.id K)
           ((resFunctor K.subtype).map ((coindResAdjunction.{u, u, u} k H).counit.app M)) n := by
-        exact (_root_.groupCohomology.resNatTrans k K.subtype n).naturality
-          ((coindResAdjunction.{u, u, u} k H).counit.app M)
+        -- Restriction to `K` is natural in the coefficients: both sides are `map K.subtype` of
+        -- the counit.
+        rw [← map_comp, ← map_comp]
+        exact map_congr rfl (by ext; simp) n
     _ = _ := by
         rw [resMap_counit_eq_sum H K M r hr, map_id_sum, Preadditive.comp_sum]
         exact Finset.sum_congr rfl fun D _ ↦
