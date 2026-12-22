@@ -164,10 +164,10 @@ theorem evalLinearMap_apply_apply (A : Type*) {M : Type*} [CommRing A] [AddCommG
     [Module A M] (m : M) (y : CharacterModule M) : evalLinearMap A M m y = y m :=
   (rfl)
 
-/-- `CharacterModule.evalLinearMap` is injective: characters separate points. -/
-theorem evalLinearMap_injective (A M : Type*) [CommRing A] [AddCommGroup M] [Module A M] :
-    Function.Injective (evalLinearMap A M) :=
-  TauCeti.CharacterModule.eval_injective M
+/-- As a function, `CharacterModule.evalLinearMap` is Mathlib's `AddMonoidHom.eval`. -/
+theorem coe_evalLinearMap (A M : Type*) [CommRing A] [AddCommGroup M] [Module A M] :
+    ⇑(evalLinearMap A M) = AddMonoidHom.eval :=
+  (rfl)
 
 /-- Evaluation `m ↦ (y ↦ y m)` from a finite module to its double character module, as an
 isomorphism of `A`-modules. -/

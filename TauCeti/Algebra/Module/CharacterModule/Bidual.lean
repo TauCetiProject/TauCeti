@@ -175,7 +175,7 @@ theorem dual_discreteEval_comp_adicEval (hM : I.primaryComponent M = ⊤) :
 /-- Discrete evaluation is injective since all characters are available. -/
 theorem discreteEval_injective (hM : I.primaryComponent M = ⊤) :
     Function.Injective (discreteEval hM) :=
-  (LinearMap.injective_codRestrict_iff _).mpr (evalLinearMap_injective R M)
+  (LinearMap.injective_codRestrict_iff _).mpr (coe_evalLinearMap R M ▸ eval_injective M)
 
 /-- The full character module of an ideal-power torsion module is adically separated. -/
 theorem isHausdorff_of_primaryComponent_eq_top (hM : I.primaryComponent M = ⊤) :
