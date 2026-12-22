@@ -105,12 +105,10 @@ theorem adelicFramesAt_homTarget_one_homTargetScaling_snd_map_mulVec {R : Type*}
         D.finiteSplitting.k.map π * of (fun c j ↦ b (c, j)) +
           D.finiteSplitting.ι.map π * of (fun d j ↦ y (d, j))) q.1 q.2 := by
   rw [adelicFramesAt_homTarget_one_homTargetScaling]
+  simp only [Matrix.fromCols_map, Matrix.fromCols_mulVec_sumElim]
   ext ⟨i, j⟩
-  simp only [mulVec, dotProduct, map_apply, Fintype.sum_sum_type, fromCols_apply_inl,
-    Sum.elim_inl, kroneckerMap_apply, Matrix.one_apply, mul_ite, mul_one, mul_zero,
-    apply_ite π, map_zero, Fintype.sum_prod_type, ite_mul, zero_mul, Finset.sum_ite_eq,
-    Finset.mem_univ, ↓reduceIte, fromCols_apply_inr, Sum.elim_inr, Matrix.add_apply,
-    Matrix.mul_apply, of_apply]
+  simp [Matrix.map_kronecker, Matrix.map_one _ (map_zero π) (map_one π), Matrix.mulVec,
+    dotProduct, Matrix.mul_apply, Fintype.sum_prod_type, Matrix.one_apply]
 
 /-- **The induced splitting of maps into a base-adapted space is adapted**: if `D` is
 base-adapted, the point `1` is adapted to the scaling `t = 1 ⊗ (x_T*)ᵀ` for the induced splitting

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.NamedVacuum
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ReadsAt
 public import TauCeti.Topology.LocallyConstant.CompactSupport
@@ -47,6 +48,9 @@ slice of a named datum (`TauCeti.IsotropicSplitting.sliceDatum`) is carried to `
 
 * `TauCeti.IsotropicSplitting.sliceDatum_comp_apply_eq_integral`: the value at `y` of the slice of
   the function `x ↦ Ψ (π ∘ x)`, as an integral over `F^p`.
+* `TauCeti.IsotropicSplitting.sliceDatum_comp_apply_eq_prod_setIntegral_mul_of_mulVec`: the value
+  at `y` of the slice of the function `x ↦ Ψ (π ∘ x)`, when `Ψ` factors in the coordinates `u` of
+  the frame variable `V u` for an integral frame `V ∈ GL_p(O)`.
 * `TauCeti.IsotropicSplitting.sliceDatum_comp_apply_eq_prod_setIntegral_mul`: the value at `y` of
   the slice of the function `x ↦ Ψ (π ∘ x)`, when `Ψ` factors at the points with last part `π ∘ y`.
 * `TauCeti.IsotropicSplitting.sliceDatum_comp_eq_prod_setIntegral_smul`: the slice of the function
@@ -64,7 +68,12 @@ with the mixed law at any adapted point, and `μ` any left invariant measure wit
 `μ O = 1`. The source factors the function for every last part `y`; the value at one `y`
 (`TauCeti.IsotropicSplitting.sliceDatum_comp_apply_eq_prod_setIntegral_mul`) only needs the
 factorization at that `y`, as for the standard row data of the terms along a line in
-`New.Exchange.exists_lineTerm_localDatum` (`src/Lib/SiegelWeil/Tower/LineGaussSums.lean`).
+`New.Exchange.exists_lineTerm_localDatum` (`src/Lib/SiegelWeil/Tower/LineGaussSums.lean`). There
+the datum factors in the adapted frame of one composite splitting
+`New.Exchange.lineTermSplitting`; here the frame variable may first be changed by any integral
+frame `V ∈ GL_p(O)`
+(`TauCeti.IsotropicSplitting.sliceDatum_comp_apply_eq_prod_setIntegral_mul_of_mulVec`), which
+preserves `μ^p`.
 -/
 
 public section
@@ -176,18 +185,18 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
   {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
   {D : IsotropicSplitting V.gram V₀.gram p} {Φ : CMType E} (W : WeilData Φ)
   {g : adelicUnitaryGroup E s} {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
-  {F : Type*} [Ring F] [TopologicalSpace F] [IsTopologicalRing F] [MeasurableSpace F]
+  {F : Type*} [Ring F] [TopologicalSpace F] [MeasurableSpace F]
   [BorelSpace F] {O : Subring F} {A : Set (HeightOneSpectrum (𝓞 E))}
   {π : 𝔸ᶠ[E] →+* F} (μ : Measure F) [μ.IsAddLeftInvariant]
 
 /-- **The slice of a function read through `π`, as an integral over `F^p`.** Let `π` read `A`,
-and `μ` be a left invariant measure on `F` with `μ O = 1`. For a continuous function `Ψ` on `Fⁿ`,
+and `μ` be a left invariant measure on `F` with `μ O = 1`. For a measurable function `Ψ` on `Fⁿ`,
 the slice of `u ↦ Ψ (π ∘ u)` at `x` takes at `y` the value
 `∫ Π_i ψ_F(π(star x_i) w_i) Ψ(F_f^π(π ∘ x, w, π ∘ y)) dμ^p(w)`, where `F_f^π` is the finite frame
 of `D` seen from `g` and scaled by `t`, read through `π`, and `ψ_F` the character of `F` induced
 by `π`. -/
 theorem sliceDatum_comp_apply_eq_integral (h : ReadsAt O A π) (hμ : μ O = 1)
-    {Ψ : (n → F) → ℂ} (hΨ : Continuous Ψ) (x : p → 𝔸ᶠ[E]) (y : n₀ → 𝔸ᶠ[E]) :
+    {Ψ : (n → F) → ℂ} (hΨ : Measurable Ψ) (x : p → 𝔸ᶠ[E]) (y : n₀ → 𝔸ᶠ[E]) :
     D.sliceDatum g t W A (fun u ↦ Ψ (π ∘ u)) x y =
       ∫ w, (∏ i, (h.addChar W.selfDualAddChar (π (star (x i)) * w i) : ℂ)) *
         Ψ ((D.adelicFramesAt g t).2.map π *ᵥ Sum.elim (Sum.elim (π ∘ x) w) (π ∘ y))
@@ -197,14 +206,16 @@ theorem sliceDatum_comp_apply_eq_integral (h : ReadsAt O A π) (hμ : μ O = 1)
   have := h.isTopologicalAddGroup
   set ψ := h.addChar W.selfDualAddChar
   set M := (D.adelicFramesAt g t).2.map π
-  -- The integrand of the slice is `G ∘ (π ∘ ·)`, with `G` continuous on `F^p`.
+  have := h.isTopologicalRing
+  -- The integrand of the slice is `G ∘ (π ∘ ·)`, with `G` measurable on `F^p`.
   set G : (p → F) → ℂ := fun w ↦ (∏ i, (ψ (π (star (x i)) * w i) : ℂ)) *
     Ψ (M *ᵥ Sum.elim (Sum.elim (π ∘ x) w) (π ∘ y))
   have hψ : Continuous fun a : F ↦ (ψ a : ℂ) :=
     continuous_subtypeVal.comp (h.continuous_addChar _ W.continuous_selfDualAddChar)
-  have hG : Continuous G := by
-    refine (continuous_finsetProd _ fun i _ ↦
-      hψ.comp (continuous_const.mul (continuous_apply i))).mul (hΨ.comp ?_)
+  have hG : Measurable G := by
+    refine ((continuous_finsetProd _ fun i _ ↦
+      hψ.comp (continuous_const.mul (continuous_apply i))).measurable).mul
+        (hΨ.comp (Continuous.measurable ?_))
     refine continuous_const.matrix_mulVec (continuous_pi fun j ↦ ?_)
     rcases j with (j | j) | j
     · exact continuous_const
@@ -233,45 +244,99 @@ theorem sliceDatum_comp_apply_eq_integral (h : ReadsAt O A π) (hμ : μ O = 1)
         (h.measurePreserving_comp μ hμ).hasLaw.integral_comp hG.aestronglyMeasurable
 
 open scoped Classical in
+/-- **The slice of a function read through `π`, in an integral frame of the frame variable.** Let
+`π` read `A`, and `μ` be a left invariant measure on `F` with `μ O = 1`. Suppose that the
+measurable function `Ψ` on `Fⁿ` factors in the finite frames `F_f` of `D` seen from `g` and scaled
+by `t`, read through `π`, at the points with first part `π ∘ x`, last part `π ∘ y` and frame
+variable `V u` for some `V ∈ GL_p(O)`: `Ψ(F_f^π(π ∘ x, V u, π ∘ y)) = Π_i 1_O(u_i) f_i(u_i) · c`.
+Then the slice of `w ↦ Ψ (π ∘ w)` at `x` takes the value
+`Π_j ∫_O ψ_F(x′_j w) f_j(w) dμ(w) · c` at `y`, where `x′_j = Σ_i π(star x_i) V_{ij}` and `ψ_F`
+is the character of `F` induced by `π`. -/
+theorem sliceDatum_comp_apply_eq_prod_setIntegral_mul_of_mulVec (h : ReadsAt O A π)
+    (hμ : μ O = 1) {Ψ : (n → F) → ℂ} (hΨ : Measurable Ψ) (V : GL p O) (f : p → F → ℂ)
+    (x : p → 𝔸ᶠ[E]) (y : n₀ → 𝔸ᶠ[E]) (c : ℂ) (h_prod : ∀ u : p → F,
+      Ψ ((D.adelicFramesAt g t).2.map π *ᵥ Sum.elim (Sum.elim (π ∘ x)
+          ((V : Matrix p p O).map O.subtype *ᵥ u)) (π ∘ y)) =
+        (∏ i, if u i ∈ O then f i (u i) else 0) * c) :
+    D.sliceDatum g t W A (fun w ↦ Ψ (π ∘ w)) x y =
+      (∏ j, ∫ w in (O : Set F), (h.addChar W.selfDualAddChar
+        ((∑ i, π (star (x i)) * (V i j : F)) * w) : ℂ) * f j w ∂μ) * c := by
+  have := h.secondCountableTopology
+  have := h.isTopologicalRing
+  have := h.sigmaFinite μ (by rw [hμ]; exact ENNReal.one_ne_top)
+  -- `F` is commutative and `μ` is a Haar measure, so `u ↦ V u` preserves `μ^p`.
+  let : CommRing F := { ‹Ring F› with mul_comm := fun a b ↦ (h.commute a b).eq }
+  have : LocallyCompactSpace F := h.isCompact.locallyCompactSpace_of_mem_nhds_of_addGroup
+    (h.isOpen.mem_nhds O.zero_mem)
+  have : μ.IsAddHaarMeasure := Measure.isAddHaarMeasure_of_isCompact_nonempty_interior μ _
+    h.isCompact ⟨0, by rw [h.isOpen.interior_eq]; exact O.zero_mem⟩ (by simp [hμ]) (by simp [hμ])
+  set M : Matrix p p F := (V : Matrix p p O).map O.subtype
+  have he : MeasurePreserving (M *ᵥ ·) (Measure.pi fun _ : p ↦ μ) (Measure.pi fun _ : p ↦ μ) :=
+    measurePreserving_map_subtype_mulVec h.isCompact h.isOpen _ V
+  -- `M` is invertible, with inverse read from `V⁻¹`, so `u ↦ M u` is a measurable equivalence.
+  have h_inv (A B : GL p O) (hAB : A * B = 1) :
+      (A : Matrix p p O).map O.subtype * (B : Matrix p p O).map O.subtype = 1 := by
+    rw [← Matrix.map_mul, ← Units.val_mul, hAB, Units.val_one,
+      Matrix.map_one _ (map_zero _) (map_one _)]
+  let e : (p → F) ≃ᵐ (p → F) :=
+    { toFun := (M *ᵥ ·)
+      invFun := (((V⁻¹ : GL p O) : Matrix p p O).map O.subtype *ᵥ ·)
+      left_inv := fun u ↦ by simp only [M, mulVec_mulVec, h_inv _ _ (inv_mul_cancel V), one_mulVec]
+      right_inv := fun u ↦ by simp only [M, mulVec_mulVec, h_inv _ _ (mul_inv_cancel V), one_mulVec]
+      measurable_toFun := he.measurable
+      measurable_invFun := (continuous_const.matrix_mulVec continuous_id).measurable }
+  -- The character at `M u` is the product of the characters of the coordinates of `u`.
+  have h_char (u : p → F) : (∏ i, (h.addChar W.selfDualAddChar (π (star (x i)) * (M *ᵥ u) i) : ℂ)) =
+      ∏ j, (h.addChar W.selfDualAddChar ((∑ i, π (star (x i)) * (V i j : F)) * u j) : ℂ) := by
+    rw [← Circle.coe_prod, ← Circle.coe_prod, ← AddChar.map_sum_eq_prod,
+      ← AddChar.map_sum_eq_prod]
+    congr 2
+    exact dotProduct_mulVec (fun i ↦ π (star (x i))) M u
+  have h_factor (u : p → F) :
+      (∏ i, (h.addChar W.selfDualAddChar (π (star (x i)) * (M *ᵥ u) i) : ℂ)) *
+      Ψ ((D.adelicFramesAt g t).2.map π *ᵥ Sum.elim (Sum.elim (π ∘ x) (M *ᵥ u)) (π ∘ y)) =
+        (∏ j, (O : Set F).indicator (fun a ↦
+          (h.addChar W.selfDualAddChar ((∑ i, π (star (x i)) * (V i j : F)) * a) : ℂ) * f j a)
+            (u j)) * c := by
+    rw [h_char, h_prod]
+    simp only [Set.indicator_apply, SetLike.mem_coe, mul_ite, mul_zero, ← mul_assoc,
+      ← Finset.prod_mul_distrib]
+  rw [sliceDatum_comp_apply_eq_integral W μ h hμ hΨ, ← he.integral_comp' (f := e)]
+  simp only [e, MeasurableEquiv.coe_mk, Equiv.coe_fn_mk, h_factor, integral_mul_const,
+    integral_fintype_prod_eq_prod, integral_indicator h.isOpen.measurableSet]
+
+open scoped Classical in
 /-- **The slice of a function read through `π`, at one point.** Let `π` read `A`, and `μ` be a
-left invariant measure on `F` with `μ O = 1`. Suppose that the continuous function `Ψ` on `Fⁿ`
+left invariant measure on `F` with `μ O = 1`. Suppose that the measurable function `Ψ` on `Fⁿ`
 factors in the finite frames `F_f` of `D` seen from `g` and scaled by `t`, read through `π`, at the
 points with first part `π ∘ x` and last part `π ∘ y`:
 `Ψ(F_f^π(π ∘ x, w, π ∘ y)) = Π_i 1_O(w_i) f_i(w_i) · c`. Then the slice of `u ↦ Ψ (π ∘ u)` at `x`
 takes the value `Π_i ∫_O ψ_F(π(star x_i) w) f_i(w) dμ(w) · c` at `y`, with `ψ_F` the character of
 `F` induced by `π`. -/
 theorem sliceDatum_comp_apply_eq_prod_setIntegral_mul (h : ReadsAt O A π) (hμ : μ O = 1)
-    {Ψ : (n → F) → ℂ} (hΨ : Continuous Ψ) (f : p → F → ℂ) (x : p → 𝔸ᶠ[E]) (y : n₀ → 𝔸ᶠ[E])
+    {Ψ : (n → F) → ℂ} (hΨ : Measurable Ψ) (f : p → F → ℂ) (x : p → 𝔸ᶠ[E]) (y : n₀ → 𝔸ᶠ[E])
     (c : ℂ) (h_prod : ∀ w : p → F,
       Ψ ((D.adelicFramesAt g t).2.map π *ᵥ Sum.elim (Sum.elim (π ∘ x) w) (π ∘ y)) =
         (∏ i, if w i ∈ O then f i (w i) else 0) * c) :
     D.sliceDatum g t W A (fun u ↦ Ψ (π ∘ u)) x y =
       (∏ i, ∫ w in (O : Set F), (h.addChar W.selfDualAddChar (π (star (x i)) * w) : ℂ) * f i w ∂μ) *
         c := by
-  -- `μ` is σ-finite, `O` being open with finite mass.
-  have := h.secondCountableTopology
-  have := h.isTopologicalAddGroup
-  have := h.sigmaFinite μ (by rw [hμ]; exact ENNReal.one_ne_top)
-  -- The integrand factors over the coordinates by `h_prod`.
-  have h_factor (w : p → F) : (∏ i, (h.addChar W.selfDualAddChar (π (star (x i)) * w i) : ℂ)) *
-      Ψ ((D.adelicFramesAt g t).2.map π *ᵥ Sum.elim (Sum.elim (π ∘ x) w) (π ∘ y)) =
-        (∏ i, (O : Set F).indicator (fun a ↦
-          (h.addChar W.selfDualAddChar (π (star (x i)) * a) : ℂ) * f i a) (w i)) * c := by
-    simp only [h_prod, Set.indicator_apply, SetLike.mem_coe, mul_ite, mul_zero, ← mul_assoc,
-      ← Finset.prod_mul_distrib]
-  rw [sliceDatum_comp_apply_eq_integral W μ h hμ hΨ]
-  simp only [h_factor, integral_mul_const, integral_fintype_prod_eq_prod,
-    integral_indicator h.isOpen.measurableSet]
+  -- This is the case `V = 1` of the change of frame.
+  have h_one : ((1 : GL p O) : Matrix p p O).map O.subtype = 1 := by
+    rw [Units.val_one, Matrix.map_one _ (map_zero _) (map_one _)]
+  rw [sliceDatum_comp_apply_eq_prod_setIntegral_mul_of_mulVec W μ h hμ hΨ 1 f x y c
+    (by simpa only [h_one, one_mulVec] using h_prod)]
+  simp [Matrix.one_apply, apply_ite]
 
 open scoped Classical in
 /-- **The slice of a function read through `π`.** Let `π` read `A`, and `μ` be a left invariant
-measure on `F` with `μ O = 1`. Suppose that the continuous function `Ψ` on `Fⁿ` factors
+measure on `F` with `μ O = 1`. Suppose that the measurable function `Ψ` on `Fⁿ` factors
 in the finite frames `F_f` of `D` seen from `g` and scaled by `t`, read through `π`, at the points
 with first part `π ∘ x`: `Ψ(F_f^π(π ∘ x, w, y)) = Π_i 1_O(w_i) f_i(w_i) · Ψ₀(y)`. Then the slice
 of `u ↦ Ψ (π ∘ u)` at `x` is `Π_i ∫_O ψ_F(π(star x_i) w) f_i(w) dμ(w)` times `y ↦ Ψ₀ (π ∘ y)`, with
 `ψ_F` the character of `F` induced by `π`. -/
 theorem sliceDatum_comp_eq_prod_setIntegral_smul (h : ReadsAt O A π) (hμ : μ O = 1)
-    {Ψ : (n → F) → ℂ} (hΨ : Continuous Ψ) (Ψ₀ : (n₀ → F) → ℂ) (f : p → F → ℂ) (x : p → 𝔸ᶠ[E])
+    {Ψ : (n → F) → ℂ} (hΨ : Measurable Ψ) (Ψ₀ : (n₀ → F) → ℂ) (f : p → F → ℂ) (x : p → 𝔸ᶠ[E])
     (h_prod : ∀ (y : n₀ → F) (w : p → F),
       Ψ ((D.adelicFramesAt g t).2.map π *ᵥ Sum.elim (Sum.elim (π ∘ x) w) y) =
         (∏ i, if w i ∈ O then f i (w i) else 0) * Ψ₀ y) :
@@ -317,6 +382,7 @@ theorem IsAdapted.apply_dataWeilRep_localDatum [DecidableEq (InfinitePlace E)]
         W.localDatum s₀ hc h Ψ₀ ((hg.mixedModel W h₄ h₇ hT hT0).slice a v) := by
   set k := ∏ i, ∫ w in (O : Set F),
     (h.addChar W.selfDualAddChar (π (star (z i)) * w) : ℂ) * f i w ∂μ
+  have := h.secondCountableTopology
   have hΨ := h.isSchwartzBruhatAbove_comp (Φ := Ψ.val) Ψ.val.isLocallyConstant
     (LocallyConstant.mem_compactlySupported.1 Ψ.property)
   -- The named vacuum lies in the finite part, so the real mixed model splits off `v[a]`.
@@ -335,7 +401,7 @@ theorem IsAdapted.apply_dataWeilRep_localDatum [DecidableEq (InfinitePlace E)]
       k • ⟨fun x ↦ Ψ₀.val (π ∘ x), W.mem_range_schrodingerCombination hc
         (h.isSchwartzBruhatAbove_comp Ψ₀.val.isLocallyConstant
           (LocallyConstant.mem_compactlySupported.1 Ψ₀.property))⟩ :=
-    Subtype.ext (sliceDatum_comp_eq_prod_setIntegral_smul W μ h hμ Ψ.val.continuous
+    Subtype.ext (sliceDatum_comp_eq_prod_setIntegral_smul W μ h hμ Ψ.val.continuous.measurable
       (fun y ↦ Ψ₀.val y) f z h_prod)
   -- The real mixed model splits off `v[a]`; the named vacuum then has slice `k` times that of
   -- `Ψ₀`.
