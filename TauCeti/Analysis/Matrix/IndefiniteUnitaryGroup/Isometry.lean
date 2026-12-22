@@ -79,22 +79,6 @@ open Matrix.GeneralLinearGroup Metric Real
 
 variable {𝕜 : Type*} [RCLike 𝕜] {q : Type*} [Fintype q] {x y z w w' : EuclideanSpace 𝕜 q}
 
-section Transitive
-
-variable [DecidableEq q]
-
-/-- Every pair of points of the ball is the image under an element of `U(1, q)` of a pair whose
-first point is the origin. -/
-private theorem exists_eq_ballMap (hy : ‖y‖ < 1) (hx : ‖x‖ < 1) :
-    ∃ g : indefiniteUnitaryGroup (Fin 1) q 𝕜, ∃ x' : EuclideanSpace 𝕜 q, ‖x'‖ < 1 ∧
-      ballMap (g : Matrix.GeneralLinearGroup (Fin 1 ⊕ q) 𝕜) 0 = y ∧
-      ballMap (g : Matrix.GeneralLinearGroup (Fin 1 ⊕ q) 𝕜) x' = x := by
-  obtain ⟨g, hg⟩ := indefiniteUnitaryGroup.exists_ballMap_zero_eq hy
-  exact ⟨g, _, mem_ball_zero_iff.1 (mapsTo_ballMap_ball (inv_mem g.property)
-    (mem_ball_zero_iff.2 hx)), hg, ballMap_ballMap_inv_of_mem g.property hx.le⟩
-
-end Transitive
-
 /-- **The triangle inequality** for the distance on the open unit ball. The first point may lie on
 the unit sphere and the third point need not lie in the ball: then their distance is the junk
 value `0`. -/
@@ -103,27 +87,26 @@ theorem ballDist_triangle (hx : ‖x‖ ≤ 1) (hy : ‖y‖ < 1) (z : Euclidean
   classical
   by_cases hxz : ‖x‖ < 1 ∧ ‖z‖ < 1
   swap
-  · have hp : (1 - ‖x‖ ^ 2) * (1 - ‖z‖ ^ 2) ≤ 0 := by
-      rcases not_and_or.1 hxz with h | h <;> rw [not_lt] at h
-      · simp [le_antisymm hx h]
-      · exact mul_nonpos_of_nonneg_of_nonpos (by nlinarith [norm_nonneg x]) (by nlinarith)
-    rw [ballDist_eq_zero_of_mul_nonpos hp]
+  · rw [ballDist_eq_zero_of_not_lt hx hxz]
     exact add_nonneg (ballDist_nonneg hx y) (ballDist_nonneg hy.le z)
   obtain ⟨hx, hz⟩ := hxz
-  obtain ⟨g, x', hx', rfl, rfl⟩ := exists_eq_ballMap hy hx
-  have hd {w : EuclideanSpace 𝕜 q} (hw : ‖w‖ < 1) := ballMapDenom_ne_zero g.property hw.le
-  have hz' :=
-    mem_ball_zero_iff.1 (mapsTo_ballMap_ball (inv_mem g.property) (mem_ball_zero_iff.2 hz))
-  have h0 : ‖(0 : EuclideanSpace 𝕜 q)‖ < 1 := by simp
-  rw [← ballMap_ballMap_inv_of_mem g.property hz.le, ballDist_ballMap g.property (hd hx') (hd hz'),
-    ballDist_ballMap g.property (hd hx') (hd h0), ballDist_ballMap g.property (hd h0) (hd hz')]
-  exact ballDist_triangle_zero hx'.le _
+  obtain ⟨g, rfl⟩ := indefiniteUnitaryGroup.exists_ballMap_zero_eq hy
+  obtain ⟨x', hx', rfl⟩ := surjOn_ballMap_ball g.property (mem_ball_zero_iff.2 hx)
+  obtain ⟨z', hz', rfl⟩ := surjOn_ballMap_ball g.property (mem_ball_zero_iff.2 hz)
+  have hd {w : EuclideanSpace 𝕜 q} (hw : w ∈ ball 0 1) :=
+    ballMapDenom_ne_zero g.property (mem_ball_zero_iff.1 hw).le
+  have h0 : (0 : EuclideanSpace 𝕜 q) ∈ ball 0 1 := mem_ball_self one_pos
+  rw [ballDist_ballMap g.property (hd hx') (hd hz'), ballDist_ballMap g.property (hd hx') (hd h0),
+    ballDist_ballMap g.property (hd h0) (hd hz')]
+  exact ballDist_triangle_zero (mem_ball_zero_iff.1 hx').le _
 
 /-- **The distance on the open unit ball separates points.** -/
 theorem ballDist_eq_zero_iff (hw : ‖w‖ < 1) (hw' : ‖w'‖ < 1) : ballDist w w' = 0 ↔ w = w' := by
   classical
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ ballDist_self w⟩
-  obtain ⟨g, x, hx, rfl, rfl⟩ := exists_eq_ballMap hw hw'
+  obtain ⟨g, rfl⟩ := indefiniteUnitaryGroup.exists_ballMap_zero_eq hw
+  obtain ⟨x, hx, rfl⟩ := surjOn_ballMap_ball g.property (mem_ball_zero_iff.2 hw')
+  rw [mem_ball_zero_iff] at hx
   have h0 : ‖(0 : EuclideanSpace 𝕜 q)‖ < 1 := by simp
   rw [ballDist_ballMap g.property (ballMapDenom_ne_zero g.property h0.le)
     (ballMapDenom_ne_zero g.property hx.le), ballDist_zero_left] at h
@@ -145,7 +128,9 @@ theorem exists_ballMap_eq_tanh_smul [DecidableEq q] [Nonempty q] (hw : ‖w‖ <
       ballMap (g : Matrix.GeneralLinearGroup (Fin 1 ⊕ q) 𝕜) 0 = w ∧
       ballMap (g : Matrix.GeneralLinearGroup (Fin 1 ⊕ q) 𝕜)
         ((tanh (ballDist w w' / √2) : 𝕜) • v) = w' := by
-  obtain ⟨g, x, hx, rfl, rfl⟩ := exists_eq_ballMap hw hw'
+  obtain ⟨g, rfl⟩ := indefiniteUnitaryGroup.exists_ballMap_zero_eq hw
+  obtain ⟨x, hx, rfl⟩ := surjOn_ballMap_ball g.property (mem_ball_zero_iff.2 hw')
+  rw [mem_ball_zero_iff] at hx
   have h0 : ‖(0 : EuclideanSpace 𝕜 q)‖ < 1 := by simp
   obtain ⟨v, hv, hvx⟩ : ∃ v : EuclideanSpace 𝕜 q, ‖v‖ = 1 ∧ (‖x‖ : 𝕜) • v = x := by
     rcases eq_or_ne x 0 with rfl | hx0
