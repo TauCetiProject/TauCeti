@@ -1,0 +1,69 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Analysis.Optimization.Adam
+
+/-!
+# Examples of Adam and RMSProp
+
+On constant gradients `g t = c` the bias-corrected moments of Adam are exactly `c` and `c ^ 2`,
+so Adam moves by `α * c / (|c| + ε)` at every round. For `t = 1` and `β₁ = 0` the constant of
+the step bound of Adam is the one the bias corrections predict, and the step bound of RMSProp is
+attained in its first step.
+-/
+
+open TauCeti Finset
+
+/-- On constant gradients, the bias-corrected first moment of Adam is the gradient itself. -/
+example {ι : Type*} {β₁ : ℝ} (h₀ : 0 ≤ β₁) (h₁ : β₁ < 1) (c : ι → ℝ) {t : ℕ} (ht : t ≠ 0) :
+    (1 - β₁ ^ t)⁻¹ • adamFirstMoment β₁ (fun _ ↦ c) t = c := by
+  have : 1 - β₁ ^ t ≠ 0 := (sub_pos.2 (pow_lt_one₀ h₀ h₁ ht)).ne'
+  rw [adamFirstMoment_eq_sum, ← sum_smul, ← mul_sum, mul_neg_geom_sum, inv_smul_smul₀ this]
+
+/-- Adam with a constant gradient oracle moves by `α * c / (|c| + ε)` at every round. -/
+example {ι : Type*} {α β₁ β₂ ε : ℝ} (h₁₀ : 0 ≤ β₁) (h₁₁ : β₁ < 1) (h₂₀ : 0 ≤ β₂) (h₂₁ : β₂ < 1)
+    (c x₀ : ι → ℝ) (t : ℕ) (i : ι) :
+    (adam α β₁ β₂ ε (fun _ _ ↦ c) x₀ t).point i = x₀ i - t * (α * c i / (|c i| + ε)) := by
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    have hg : adamGradient α β₁ β₂ ε (fun _ _ ↦ c) x₀ = fun _ ↦ c :=
+      funext fun _ ↦ adamGradient_apply _
+    have hm₁ : 1 - β₁ ^ (t + 1) ≠ 0 := (sub_pos.2 (pow_lt_one₀ h₁₀ h₁₁ t.succ_ne_zero)).ne'
+    have hm₂ : 1 - β₂ ^ (t + 1) ≠ 0 := (sub_pos.2 (pow_lt_one₀ h₂₀ h₂₁ t.succ_ne_zero)).ne'
+    rw [adam_point_succ, hg, Pi.sub_apply, ih, adamUpdate_apply, adamFirstMoment_eq_sum,
+      adamSecondMoment_eq_sum, Finset.sum_apply]
+    simp only [Pi.smul_apply, smul_eq_mul, ← sum_mul, ← mul_sum, mul_neg_geom_sum]
+    rw [mul_div_cancel_left₀ _ hm₁, mul_div_cancel_left₀ _ hm₂, Real.sqrt_sq_eq_abs]
+    push_cast
+    ring
+
+/-- At `t = 1` the constant of the step bound of Adam is `1`. -/
+example {β₁ β₂ : ℝ} (hβ₂ : β₂ < 1) (hβ : β₁ ^ 2 < β₂) :
+    (1 - β₁) / (1 - β₁ ^ 1) * √((1 - β₂ ^ 1) / (1 - β₂)) *
+      √((1 - (β₁ ^ 2 / β₂) ^ 1) / (1 - β₁ ^ 2 / β₂)) = 1 := by
+  have hβ₂0 : 0 < β₂ := (sq_nonneg β₁).trans_lt hβ
+  have h1 : 1 - β₁ ≠ 0 := by
+    have := (sq_lt_one_iff_abs_lt_one β₁).1 (hβ.trans hβ₂)
+    exact (sub_pos.2 ((le_abs_self _).trans_lt this)).ne'
+  have h2 : 1 - β₂ ≠ 0 := (sub_pos.2 hβ₂).ne'
+  have h3 : 1 - β₁ ^ 2 / β₂ ≠ 0 := (sub_pos.2 ((div_lt_one hβ₂0).2 hβ)).ne'
+  simp [h1, h2, h3]
+
+/-- The step bound of RMSProp is attained in its first step when `ε = 0` and the first gradient
+is nonzero. -/
+example {ι : Type*} {α β₂ : ℝ} (h₁ : β₂ < 1) (G : ℕ → (ι → ℝ) → ι → ℝ) (x₀ : ι → ℝ) (i : ι)
+    (hg : G 1 x₀ i ≠ 0) :
+    |(rmsProp α β₂ 0 G x₀ 1).point i - x₀ i| = |α| / √(1 - β₂) := by
+  rw [rmsProp_point_succ, rmsProp_zero, adamSecondMoment_succ, adamSecondMoment_zero,
+    rmsPropGradient_succ, rmsProp_zero]
+  have hpos : 0 < 1 - β₂ := sub_pos.2 h₁
+  simp only [Pi.zero_apply, mul_zero, zero_add, add_zero, sub_sub_cancel_left, abs_neg]
+  rw [Real.sqrt_mul hpos.le, Real.sqrt_sq_eq_abs, abs_div, abs_mul, abs_mul,
+    abs_of_pos (Real.sqrt_pos.2 hpos), abs_abs]
+  field_simp
