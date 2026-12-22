@@ -34,6 +34,8 @@ submanifold inside the ball of radius `r` about `p`.
 * `TauCeti.tendsto_radialCutoffDeriv`: `radialCutoffDeriv k t` tends to the indicator of
   `(-∞, 1)` at `t`.
 * `TauCeti.antitone_radialCutoffDeriv`: each `radialCutoffDeriv k` is nonincreasing.
+* `TauCeti.radialCutoffDeriv_eventuallyEq_one`: for `k ≠ 0`, `radialCutoffDeriv k` is `1` near
+  `0`.
 * `TauCeti.monotone_radialCutoffDeriv_apply`: `radialCutoffDeriv k t` is nondecreasing in `k`.
 * `TauCeti.contDiff_radialCutoffDeriv`: each `radialCutoffDeriv k` is smooth.
 * `TauCeti.hasDerivAt_radialCutoff` and `TauCeti.contDiff_radialCutoff`: `radialCutoff k` is a
@@ -93,6 +95,13 @@ theorem radialCutoffDeriv_eq_one {k : ℕ} {t : ℝ} (ht : 1 ≤ (k + 1 : ℝ) *
 @[simp, grind =]
 theorem radialCutoffDeriv_zero (k : ℕ) : radialCutoffDeriv k 0 = 1 :=
   radialCutoffDeriv_eq_one (by simp)
+
+/-- For `k ≠ 0`, the cutoff derivative is identically one near `0` (on `(-∞, 1 / 2]`). -/
+theorem radialCutoffDeriv_eventuallyEq_one {k : ℕ} (hk : k ≠ 0) :
+    radialCutoffDeriv k =ᶠ[𝓝 0] fun _ ↦ 1 := by
+  filter_upwards [Iic_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2)] with t (ht : t ≤ 1 / 2)
+  have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hk
+  exact radialCutoffDeriv_eq_one (by nlinarith)
 
 /-- The cutoff derivative vanishes exactly on `[1, ∞)`. -/
 @[simp]
