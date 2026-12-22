@@ -129,12 +129,14 @@ noncomputable def halfBarEquiv (hinv : Function.Involutive τ) : Half χ hχ ≃
 
 @[simp]
 theorem halfBarEquiv_apply (hinv : Function.Involutive τ) (x : Half χ hχ) :
-    halfBarEquiv χ hχ τ hτ hinv x = halfBar χ hχ τ hτ x := (rfl)
+    halfBarEquiv χ hχ τ hτ hinv x = halfBar χ hχ τ hτ x := by
+  simp only [halfBarEquiv, RingEquiv.ofRingHom_apply]
 
 /-- The bar involution is its own inverse. -/
 @[simp]
 theorem halfBarEquiv_symm (hinv : Function.Involutive τ) :
-    (halfBarEquiv χ hχ τ hτ hinv).symm = halfBarEquiv χ hχ τ hτ hinv := (rfl)
+    (halfBarEquiv χ hχ τ hτ hinv).symm = halfBarEquiv χ hχ τ hτ hinv := by
+  simp only [halfBarEquiv, RingEquiv.ofRingHom_symm]
 
 /-- The bar map conjugates a scaling of the generators into the scaling by the images under `τ`. -/
 theorem halfBar_halfScale (c : I → R) (x : Half χ hχ) :
