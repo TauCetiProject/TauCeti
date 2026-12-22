@@ -18,7 +18,8 @@ even between different coefficient universes.
 
 The shared constructor `ofSections` generalizes the original private `ofSections`
 in `Torsor/ULift.lean` by Axel Delaval, Jie Xu and Shitan Xu. The transport
-`ofSheafIso` specializes it to an isomorphism without universe lifting.
+`ofSheafIso` specializes it to an isomorphism without universe lifting, and `Torsor.ulift`
+to the universe lift.
 -/
 
 public section
@@ -101,7 +102,9 @@ lemma ofSheafIso_smul (U : Cᵒᵖ) (g : G.obj.obj U) (p : (ofSheafIso e).sheaf.
 
 /-- The given sheaf isomorphism identifies the transported torsor with the original torsor. -/
 def ofSheafIsoIso : ofSheafIso e ≅ P :=
-  isoMk e (fun U _g _p ↦ (((sheafToPresheaf J _).mapIso e).app U).toEquiv.apply_symm_apply _)
+  isoMk e fun U g p ↦ by
+    rw [ofSheafIso_smul]
+    exact (((sheafToPresheaf J _).mapIso e).app U).toEquiv.apply_symm_apply _
 
 @[simp]
 lemma ofSheafIsoIso_hom_hom : (ofSheafIsoIso e).hom.hom = e.hom :=

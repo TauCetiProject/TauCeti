@@ -22,8 +22,10 @@ by restriction, transport along local isomorphisms, and descent for morphisms.
 
 * `componentFunctorFullyFaithful`: evaluation at an object over the terminal object of a site
   is fully faithful on band-preserving transformations from a gerbe.
-* `componentFunctorFullyFaithfulOfIsomCover`: the version using only local isomorphy to the
-  pullbacks of the chosen object in the source.
+* `componentFunctorFullyFaithfulOfIsomCover`: the version for a source with groupoid fibres in
+  which every object is locally isomorphic to a pullback of the chosen object.
+* `componentFunctor_faithful_of_isomCover`: faithfulness of evaluation under the same local
+  isomorphy, without assuming that the fibres are groupoids.
 * `componentFunctorFullyFaithfulOfIsomCover_preimage_app`: the formula for the lift of an
   evaluated morphism along any isomorphism chart.
 
@@ -88,8 +90,6 @@ private lemma pullHom_localComponent {U T W : C}
     {y : F.obj (.mk (op U))} {g : T ⟶ U}
     (e : (F.map (hS.from T).op.toLoc).toFunctor.obj x ≅ (F.map g.op.toLoc).toFunctor.obj y)
     (r : W ⟶ T) :
-    letI : IsIso (pullHom e.hom r (hS.from W) (r ≫ g) (hS.hom_ext _ _) rfl) :=
-      (isIso_pullHom_iff e.hom r (hS.from W) (r ≫ g) (hS.hom_ext _ _) rfl).2 inferInstance
     pullHom (localComponent hS p e) r (r ≫ g) (r ≫ g) =
       localComponent hS p (asIso (pullHom e.hom r (hS.from W) (r ≫ g)
         (hS.hom_ext _ _) rfl)) := by
@@ -182,35 +182,16 @@ private lemma extendComponent_modification {U V : C} (f : V ⟶ U) (y : F.obj (.
         (Y.obj.naturality f.op.toLoc).hom.toNatTrans.app y =
       (X.obj.naturality f.op.toLoc).hom.toNatTrans.app y ≫
         (G.map f.op.toLoc).toFunctor.map (extendComponent hS p hcover y) := by
-  let z := (F.map f.op.toLoc).toFunctor.obj y
-  let i := F.mapId' (𝟙 V).op.toLoc rfl
-  let j := G.mapId' (𝟙 V).op.toLoc rfl
-  have h := extendComponent_naturality hS p hcover (f := f) (g := 𝟙 V) (y := y) (z := z)
-    (i.inv.toNatTrans.app z)
-  have hu (Z : HomCategory bF bG) :
-      Z.obj.mapPullHom (f₁ := f) (f₂ := 𝟙 V) (M₁ := y) (M₂ := z)
-          (i.inv.toNatTrans.app z) =
-        (Z.obj.naturality f.op.toLoc).inv.toNatTrans.app y ≫
-          j.inv.toNatTrans.app ((Z.obj.app (.mk (op V))).toFunctor.obj z) := by
-    rw [StrongTrans.mapPullHom_def, ← cancel_mono (j.hom.toNatTrans.app _)]
-    simp only [Category.assoc, j, i, Cat.Hom.inv_hom_id_toNatTrans_app]
-    rw [StrongTrans.naturality_id'_hom_app_comp_mapId'_hom_app Z.obj (𝟙 V).op.toLoc rfl z,
-      ← Functor.map_comp, Cat.Hom.inv_hom_id_toNatTrans_app]
-    -- The identity functor in Cat reduces to the identity only after unfolding.
-    erw [Functor.map_id]
-    rfl
-  rw [hu X, hu Y] at h
-  have hn := j.inv.toNatTrans.naturality (extendComponent hS p hcover z)
-  simp only [Cat.Hom.id_toFunctor, Functor.id_map] at hn
-  simp only [Category.assoc] at h
-  rw [← hn] at h
-  have h' : (G.map f.op.toLoc).toFunctor.map (extendComponent hS p hcover y) ≫
-      (Y.obj.naturality f.op.toLoc).inv.toNatTrans.app y =
-      (X.obj.naturality f.op.toLoc).inv.toNatTrans.app y ≫ extendComponent hS p hcover z :=
-    (cancel_mono (j.inv.toNatTrans.app _)).1 (by simpa only [Category.assoc] using h)
-  rw [← cancel_epi ((X.obj.naturality f.op.toLoc).inv.toNatTrans.app y)]
-  rw [← reassoc_of% h']
-  simp
+  refine IsPrestack.hom_ext (J.top_mem V) fun W g _ ↦ ?_
+  have h := extendComponent_naturality hS p hcover (f := g) (g := g ≫ f)
+    (y := (F.map f.op.toLoc).toFunctor.obj y) (z := y)
+    ((F.mapComp' f.op.toLoc g.op.toLoc (g ≫ f).op.toLoc rfl).inv.toNatTrans.app y)
+  rw [StrongTrans.mapPullHom_mapComp'_inv X.obj f g (g ≫ f) rfl,
+    StrongTrans.mapPullHom_mapComp'_inv Y.obj f g (g ≫ f) rfl, Category.assoc,
+    ← G.mapComp'_inv_naturality f.op.toLoc g.op.toLoc (g ≫ f).op.toLoc rfl] at h
+  rw [Functor.map_comp, Functor.map_comp]
+  exact (cancel_mono ((G.mapComp' f.op.toLoc g.op.toLoc (g ≫ f).op.toLoc rfl).inv.toNatTrans.app
+    _)).1 (by simpa only [Category.assoc] using h)
 
 private def extendModification : X ⟶ Y :=
   ObjectProperty.homMk ⟨{
@@ -233,8 +214,11 @@ private lemma extendModification_eval :
 omit [∀ U : C, IsGroupoid (F.obj (.mk (op U)))]
   [∀ U : C, IsGroupoid (G.obj (.mk (op U)))] in
 include hcover in
-private lemma componentFunctor_map_injective {m n : X ⟶ Y}
-    (h : (componentFunctor bF bG S x).map m = (componentFunctor bF bG S x).map n) : m = n := by
+/-- Evaluation at an object over a terminal site object is faithful on band-preserving
+transformations if every object of the source is locally isomorphic to a pullback of that object.
+Neither the source nor the target needs groupoid fibres. -/
+theorem componentFunctor_faithful_of_isomCover : (componentFunctor bF bG S x).Faithful := by
+  refine ⟨fun {X Y m n} h ↦ ?_⟩
   refine BandedMorphism.hom_ext fun U ↦ ?_
   refine NatTrans.ext (funext fun y ↦ IsPrestack.hom_ext (hcover U y) fun T g hg ↦ ?_)
   let e := chartIso hS hg
@@ -245,12 +229,13 @@ private lemma componentFunctor_map_injective {m n : X ⟶ Y}
   exact (cancel_epi (X.obj.mapPullHom e.hom)).1 (hm.symm.trans hn)
 
 /-- Evaluation at an object over a terminal site object is fully faithful for band-preserving
-transformations if every object is locally isomorphic to a restriction of that object. -/
+transformations if the source has groupoid fibres and every object of the source is locally
+isomorphic to a pullback of that object. The target is a banded prestack in groupoids. -/
 def componentFunctorFullyFaithfulOfIsomCover :
     (componentFunctor bF bG S x).FullyFaithful where
   preimage := fun p ↦ extendModification hS p hcover
   map_preimage := fun p ↦ extendModification_eval hS p hcover
-  preimage_map := fun m ↦ componentFunctor_map_injective hS hcover
+  preimage_map := fun m ↦ (componentFunctor_faithful_of_isomCover hS hcover).map_injective
     (extendModification_eval hS ((componentFunctor bF bG S x).map m) hcover)
 
 /-- On a local isomorphism chart, the extension of an arrow at the neutralization is obtained by
