@@ -79,7 +79,7 @@ theorem klingenWeight_eq_zero_iff {a b : l ⊕ l} : klingenWeight a b = 0 ↔ b 
 
 /-- The weight of `μ_a` at `a.swap` is `0`. -/
 @[simp]
-theorem klingenWeight_swap_right (a : l ⊕ l) : klingenWeight a a.swap = 0 :=
+theorem klingenWeight_self_swap (a : l ⊕ l) : klingenWeight a a.swap = 0 :=
   klingenWeight_eq_zero_iff.2 rfl
 
 /-- The weight of `μ_a` at the indices different from `a` and `a.swap` is `1`. -/
