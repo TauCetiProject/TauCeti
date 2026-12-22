@@ -25,7 +25,7 @@ open scoped Distributions NNReal Topology
 
 namespace Distribution
 
-/-- If the pushforward of a compactly supported normal current to a connected top-degree domain
+/-- If the pushforward of a compactly supported normal current to a preconnected top-degree domain
 is nonzero and the projected boundary avoids the domain, every base point is the image of a
 point in the support of the current. -/
 theorem subset_image_dsupport_of_lipschitzPushforward_ne_zero
@@ -36,7 +36,7 @@ theorem subset_image_dsupport_of_lipschitzPushforward_ne_zero
     (hT : IsNormal T) (hTc : IsCompact (dsupport T)) (hTΩ : dsupport T ⊆ Ω)
     {f : E → V} {L : ℝ≥0} {s : Set E} (hf : LipschitzOnWith L f s)
     (hs : s ∈ 𝓝ˢ (dsupport T)) (hV : finrank ℝ V = k + 1)
-    (hU : IsConnected (U : Set V))
+    (hU : IsPreconnected (U : Set V))
     (hboundary : Disjoint (U : Set V) (f '' dsupport (T ∘L extDerivCLM)))
     (hpush : (lipschitzPushforward T f : 𝓓(U, V [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ) ≠ 0) :
     (U : Set V) ⊆ f '' dsupport T := by
