@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Galois
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.MultiplicativeType.Splitting
+import TauCeti.FieldTheory.IntermediateField.Algebraic
 
 /-!
 # Cocharacters of groups of multiplicative type over field extensions
@@ -71,28 +73,6 @@ theorem coeff_hom_one_tmul_mem_range_of_span_groupLike {k E K : Type u} [CommRin
     rw [TensorProduct.tmul_smul, ← algebraMap_smul K c ((1 : K) ⊗ₜ[E] x), map_smul, map_smul]
     simp only [map_mul, ha, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul]
 
-/-- Extending the scalars of a cocharacter from `K` to `Ω` maps the coefficients of its values on
-`H` along `K → Ω`. -/
-private theorem exists_coeff_hom_one_tmul_eq_algebraMap {k K Ω : Type u} [CommRing k] [CommRing K]
-    [CommRing Ω] [Algebra k K] [Algebra k Ω] [Algebra K Ω] [IsScalarTower k K Ω]
-    {H : CommHopfAlgCat.{u} k}
-    (μ : baseChange (K := K) H ⟶ CommHopfAlgCat.of K (LaurentPolynomial K)) :
-    ∃ ν : baseChange (K := Ω) H ⟶ CommHopfAlgCat.of Ω (LaurentPolynomial Ω),
-      ∀ (h : H) (n : ℤ),
-        (ν.hom (1 ⊗ₜ h)).coeff n = algebraMap K Ω ((μ.hom (1 ⊗ₜ h)).coeff n) := by
-  refine ⟨(baseChangeTowerIso (E := K) k Ω H).inv ≫ baseChangeMap (K := Ω) μ ≫
-    CommHopfAlgCat.ofHom (AddMonoidAlgebra.scalarTensorBialgEquiv K Ω (G := ℤ)).toBialgHom,
-    fun h n ↦ ?_⟩
-  have hν : ((baseChangeTowerIso (E := K) k Ω H).inv ≫ baseChangeMap (K := Ω) μ ≫
-      CommHopfAlgCat.ofHom
-        (AddMonoidAlgebra.scalarTensorBialgEquiv K Ω (G := ℤ)).toBialgHom).hom (1 ⊗ₜ h) =
-      AddMonoidAlgebra.scalarTensorBialgEquiv K Ω (G := ℤ) (1 ⊗ₜ[K] μ.hom (1 ⊗ₜ h)) :=
-    congrArg (AddMonoidAlgebra.scalarTensorBialgEquiv K Ω (G := ℤ))
-      ((congrArg _ (baseChangeTowerIso_inv_apply k Ω H 1 h)).trans
-        (baseChangeMap_apply_tmul μ 1 (1 ⊗ₜ h)))
-  rw [hν]
-  simp
-
 /-- Suppose that the characters over `E` span the coordinate algebra `E ⊗[k] H`, and that `E` and
 `K` both map to an integral domain `Ω`. An automorphism of `K` over `k` fixing every element of `K`
 whose image in `Ω` comes from `E` fixes every cocharacter class over `K`. -/
@@ -105,9 +85,8 @@ theorem smul_eq_self_of_span_groupLike {k E K : Type u} (Ω : Type u) [CommRing 
   refine CocharacterClass.induction_on X fun μ ↦ ?_
   rw [smul_ofHom]
   refine congrArg ofHom (scalarConjCocharacter_eq_self_iff.mpr fun h n ↦ hσ _ ?_)
-  obtain ⟨ν, hν⟩ := exists_coeff_hom_one_tmul_eq_algebraMap (Ω := Ω) μ
-  rw [← hν]
-  exact coeff_hom_one_tmul_mem_range_of_span_groupLike hE ν h n
+  rw [← coeff_extendScalarsCocharacter_hom_one_tmul]
+  exact coeff_hom_one_tmul_mem_range_of_span_groupLike hE (extendScalarsCocharacter Ω μ) h n
 
 section FiniteType
 
@@ -148,9 +127,7 @@ theorem exists_finiteDimensional_fixingSubgroup_le_stabilizer
   let j : K →ₐ[k] Ω := IsScalarTower.toAlgHom k K Ω
   have : FiniteDimensional k i.fieldRange :=
     (AlgEquiv.ofInjectiveField i).toLinearEquiv.finiteDimensional
-  let f : i.fieldRange.comap j →ₐ[k] i.fieldRange :=
-    (j.comp (i.fieldRange.comap j).val).codRestrict i.fieldRange.toSubalgebra fun x ↦ x.property
-  refine ⟨i.fieldRange.comap j, FiniteDimensional.of_injective f.toLinearMap f.injective,
+  refine ⟨i.fieldRange.comap j, IntermediateField.finiteDimensional_comap i.fieldRange j,
     fun X σ hσ ↦ MulAction.mem_stabilizer_iff.mpr ?_⟩
   exact smul_eq_self_of_span_groupLike Ω hspan
     (fun x hx ↦ (IntermediateField.mem_fixingSubgroup_iff _ _).mp hσ x hx) X

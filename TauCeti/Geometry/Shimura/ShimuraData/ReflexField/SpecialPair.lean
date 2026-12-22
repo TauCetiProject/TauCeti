@@ -57,18 +57,13 @@ theorem isOpen_stabilizer_cocharacterClass (hx : IsSpecial x) :
 
 /-- The reflex field of a pure Shimura datum with a special point is a number field. -/
 theorem numberField_reflexField (hx : IsSpecial x) : NumberField D.reflexField :=
-  have : FiniteDimensional ℚ D.reflexField := by
-    rw [reflexField_def]
-    exact CocharacterClass.finiteDimensional_fieldOfDefinition_of_isOpen
-      hx.isOpen_stabilizer_cocharacterClass
-  ⟨⟩
+  numberField_reflexField_of_isOpen hx.isOpen_stabilizer_cocharacterClass
 
 /-- For a pure Shimura datum with a special point, the automorphisms of `ℂ` fixing the reflex field
 are exactly those preserving the cocharacter class. -/
 theorem fixingSubgroup_reflexField (hx : IsSpecial x) :
-    D.reflexField.fixingSubgroup = MulAction.stabilizer Gal(ℂ/ℚ) D.cocharacterClass := by
-  rw [reflexField_def, CocharacterClass.fixingSubgroup_fieldOfDefinition_of_isOpen
-    hx.isOpen_stabilizer_cocharacterClass]
+    D.reflexField.fixingSubgroup = MulAction.stabilizer Gal(ℂ/ℚ) D.cocharacterClass :=
+  fixingSubgroup_reflexField_of_isOpen hx.isOpen_stabilizer_cocharacterClass
 
 /-- For a pure Shimura datum with a special point, the reflex field is the smallest subfield `F` of
 `ℂ` such that every automorphism of `ℂ` over `F` preserves the cocharacter class. -/

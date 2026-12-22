@@ -7,14 +7,17 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Galois
 public import TauCeti.Geometry.Shimura.ShimuraData.Cocharacter
+import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 
 /-!
 # The reflex field of a pure Shimura datum
 
-The cocharacters `μ_h(z) = h_ℂ(z, 1)` of the points `h` of a pure Shimura datum `(G, X)` form one
-conjugacy class of cocharacters of the complex group `G_ℂ`, and since `G` is defined over `ℚ` the
-group `Aut(ℂ/ℚ)` acts on such classes. The reflex field `E(G, X)` is the
-subfield of `ℂ` fixed by the automorphisms preserving the class.
+The cocharacters `μ_h(z) = h_ℂ(z, 1)` of the points `h` of a pure Shimura datum `(G, X)` lie in a
+single conjugacy class of cocharacters of the complex group `G_ℂ`, and since `G` is defined over `ℚ`
+the group `Aut(ℂ/ℚ)` acts on such classes. The reflex field `E(G, X)` is the
+subfield of `ℂ` fixed by the automorphisms preserving the class. If these automorphisms form an open
+subgroup, `E(G, X)` is a number field and they are exactly the automorphisms fixing it.
 
 A morphism of data `(G, X) → (G', X')` carries the class of `X` to that of `X'`, so
 `E(G', X') ⊆ E(G, X)`.
@@ -23,6 +26,9 @@ A morphism of data `(G, X) → (G', X')` carries the class of `X` to that of `X'
 
 * `TauCeti.Shimura.PureDatum.reflexField`: the reflex field, as a subfield of `ℂ`.
 * `TauCeti.Shimura.PureDatum.Hom.reflexField_le`: a morphism of data shrinks the reflex field.
+* `TauCeti.Shimura.PureDatum.numberField_reflexField_of_isOpen` and
+  `TauCeti.Shimura.PureDatum.fixingSubgroup_reflexField_of_isOpen`: the consequences of an open
+  class stabilizer.
 
 ## References
 
@@ -66,6 +72,23 @@ theorem Hom.reflexField_le (f : D ⟶ E) : E.reflexField ≤ D.reflexField := by
 /-- Isomorphic pure Shimura data have the same reflex field. -/
 theorem reflexField_eq_of_iso (e : D ≅ E) : D.reflexField = E.reflexField :=
   le_antisymm (Hom.reflexField_le e.inv) (Hom.reflexField_le e.hom)
+
+/-- If the automorphisms of `ℂ` preserving the cocharacter class form an open subgroup, the reflex
+field is a number field. -/
+theorem numberField_reflexField_of_isOpen
+    (hD : IsOpen (MulAction.stabilizer Gal(ℂ/ℚ) D.cocharacterClass : Set Gal(ℂ/ℚ))) :
+    NumberField D.reflexField :=
+  have : FiniteDimensional ℚ D.reflexField := by
+    rw [reflexField_def]
+    exact CocharacterClass.finiteDimensional_fieldOfDefinition_of_isOpen hD
+  ⟨⟩
+
+/-- If the automorphisms of `ℂ` preserving the cocharacter class form an open subgroup, they are
+exactly the automorphisms fixing the reflex field. -/
+theorem fixingSubgroup_reflexField_of_isOpen
+    (hD : IsOpen (MulAction.stabilizer Gal(ℂ/ℚ) D.cocharacterClass : Set Gal(ℂ/ℚ))) :
+    D.reflexField.fixingSubgroup = MulAction.stabilizer Gal(ℂ/ℚ) D.cocharacterClass := by
+  rw [reflexField_def, CocharacterClass.fixingSubgroup_fieldOfDefinition_of_isOpen hD]
 
 end
 

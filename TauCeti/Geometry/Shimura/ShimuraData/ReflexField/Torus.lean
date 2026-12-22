@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.NumberField.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.ReflexField.Basic
 public import TauCeti.Geometry.Shimura.ShimuraData.Torus
 import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -52,11 +51,7 @@ theorem isOpen_stabilizer_cocharacterClass_ofTorus :
 
 /-- The reflex field `E(T, h)` of a torus datum is a number field. -/
 instance numberField_reflexField_ofTorus : NumberField (ofTorus T h).reflexField :=
-  have : FiniteDimensional ℚ (ofTorus T h).reflexField := by
-    rw [reflexField_def]
-    exact CocharacterClass.finiteDimensional_fieldOfDefinition_of_isOpen
-      (isOpen_stabilizer_cocharacterClass_ofTorus T h)
-  ⟨⟩
+  numberField_reflexField_of_isOpen (isOpen_stabilizer_cocharacterClass_ofTorus T h)
 
 /-- The automorphisms of `ℂ` fixing the reflex field `E(T, h)` of a torus datum are exactly those
 fixing the cocharacter `μ_h`. -/
@@ -64,9 +59,8 @@ theorem mem_fixingSubgroup_reflexField_ofTorus_iff (σ : Gal(ℂ/ℚ)) :
     σ ∈ (ofTorus T h).reflexField.fixingSubgroup ↔
       CocharacterClass.scalarConjCocharacter σ (cocharacter (ofTorus.point T h)) =
         cocharacter (ofTorus.point T h) := by
-  rw [reflexField_def, CocharacterClass.fixingSubgroup_fieldOfDefinition_of_isOpen
-    (isOpen_stabilizer_cocharacterClass_ofTorus T h), MulAction.mem_stabilizer_iff,
-    smul_cocharacterClass_ofTorus_eq_self_iff]
+  rw [fixingSubgroup_reflexField_of_isOpen (isOpen_stabilizer_cocharacterClass_ofTorus T h),
+    MulAction.mem_stabilizer_iff, smul_cocharacterClass_ofTorus_eq_self_iff]
 
 /-- The reflex field of the datum of a split rational torus is `ℚ`. -/
 theorem reflexField_ofTorus_eq_bot (hT : splitTorusCommHopfAlgProperty ℚ T.obj) :

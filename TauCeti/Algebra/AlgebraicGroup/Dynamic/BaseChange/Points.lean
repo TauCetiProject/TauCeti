@@ -33,27 +33,6 @@ public section
 
 open TensorProduct WithConv TauCeti
 
-namespace BialgHom
-
-variable {R H : Type*} (S : Type*) [CommSemiring R] [CommSemiring S] [Algebra R S]
-variable [Semiring H] [Bialgebra R H]
-
-/-- Extend a cocharacter along a homomorphism of base semirings, using the canonical
-identification of the scalar-extended Laurent coordinate algebra. -/
-noncomputable def baseChangeCocharacter (l : H →ₐc[R] LaurentPolynomial R) :
-    S ⊗[R] H →ₐc[S] LaurentPolynomial S :=
-  (AddMonoidAlgebra.scalarTensorBialgEquiv R S (G := ℤ)).toBialgHom.comp
-    (_root_.Bialgebra.TensorProduct.map (BialgHom.id S S) l)
-
-/-- The base-changed cocharacter on a pure tensor. -/
-@[simp]
-theorem baseChangeCocharacter_tmul (l : H →ₐc[R] LaurentPolynomial R) (s : S) (h : H) :
-    l.baseChangeCocharacter S (s ⊗ₜ[R] h) =
-      s • _root_.AddMonoidAlgebra.mapAlgHom ℤ (Algebra.ofId R S) (l h) := by
-  simp [baseChangeCocharacter]
-
-end BialgHom
-
 namespace TauCeti.Cocharacter
 
 variable {R S H A : Type*} [CommSemiring R] [CommSemiring S] [Algebra R S]
