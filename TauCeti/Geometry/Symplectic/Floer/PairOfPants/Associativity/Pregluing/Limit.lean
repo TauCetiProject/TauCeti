@@ -75,6 +75,11 @@ namespace `TauCeti.SymplecticForm`, the two surjectivity theorems in its sub-nam
 
 In the namespace `TauCeti.SymplecticForm`:
 
+* `isComplexLinearMap_perturbedFDeriv_comp_movingEndChart_of_associativity`: beyond the height `2`
+  of every end, the reading of a solution of `K_τ` in the chart of the end solves the Floer
+  equation of the end data. The a priori estimates at the output end here and at the input ends
+  (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Pregluing.InputEnd.Limit`) take
+  this as their end equations.
 * `eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueEnd_of_associativity_of_tendsto`:
   the orthonormal jets of `w_k - w_{R_k}` tend to zero in `Lᵖ(U, ρ ds dt)`.
 
@@ -120,7 +125,7 @@ sphere with moving input ends of the member `τ`, be a family `J_e(t)` beyond th
 then beyond the height `max R₁ 2` its reading in the chart of the end `e` solves the Floer equation
 of the end data: `(J_i, 0, H_i)` on the input end `i` and `(J_∞, 0, H'_∞)`,
 `H'_∞(t, y) = -Hout(-t, y)`, on the output end. -/
-private theorem isComplexLinearMap_perturbedFDeriv_comp_movingEndChart_of_associativity
+theorem isComplexLinearMap_perturbedFDeriv_comp_movingEndChart_of_associativity
     (ω : SymplecticForm V) (hL : 2 < L) (τ : ℝ) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContDiff ℝ 2 (uncurry (H i))) (hHout : Periodic Hout 1)
     (hHouts : ContDiff ℝ 2 (uncurry Hout)) {J : ℝ × ℝ → V → AlmostComplexStructure V}
