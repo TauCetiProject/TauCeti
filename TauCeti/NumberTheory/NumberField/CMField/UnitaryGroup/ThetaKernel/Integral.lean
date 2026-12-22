@@ -45,6 +45,8 @@ it is continuous and left invariant under `Γ_S`.
   set.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.thetaIntegral_omega`: over `Γ_T \ G(t)`,
   `I(ω (k, k') φ)(g) = I(φ)(g k)`.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.thetaIntegral_integral`: for an integrable family
+  `φ_y` whose kernel is integrable on `G(t) × Y`, `I(∫ φ_y dρ(y))(g) = ∫ I(φ_y)(g) dρ(y)`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.exists_linearMap_eq_thetaIntegral`: a linear map of the
   datum agrees with the theta integral on target-bounded data.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.exists_continuousLinearMap_thetaIntegral`: if the
@@ -70,7 +72,11 @@ spaces and target-boundedness quantifies over its characters; here the kernel is
 and the measure is a parameter. The bound on compact sets modulo rational points
 (`TauCeti.FramedHermitianSpace.ThetaKernel.IsTargetBounded.exists_norm_le_of_isCompact`) follows the
 bound in `New.Exchange.integral_thetaIntegral_lineRadical` in
-`src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the same repository and revision.
+`src/Lib/SiegelWeil/Tower/ConstantTerm.lean` of the same repository and revision. The theta
+integral of an integral of data (`TauCeti.FramedHermitianSpace.ThetaKernel.thetaIntegral_integral`)
+is adapted from `New.Exchange.integral_coneKernel` in
+`src/Lib/SiegelWeil/Tower/LargeSideConstantTerm.lean` there, where the data are the local data of
+the cone integrand.
 The comparison of two constant theta integrals
 (`TauCeti.FramedHermitianSpace.ThetaKernel.measureReal_univ_mul_eq_of_thetaIntegral_ae_eq`) is
 adapted from `New.Exchange.eq_mul_of_integral_pairTheta` in
@@ -222,6 +228,34 @@ theorem thetaIntegral_omega [OpensMeasurableSpace (adelicUnitaryGroup E t)]
   simp only [swap_omega_apply] at h
   rw [thetaIntegral_eq_swap_lift, thetaIntegral_eq_swap_lift]
   exact h
+
+section Integral
+
+variable [CompleteSpace X] [SFinite ν] {Y : Type*} [MeasurableSpace Y] {ρ : Measure Y} [SFinite ρ]
+  {φ : Y → X}
+
+/-- **The theta integral of an integral of data, over the product.** Let `ν` and `ρ` be s-finite,
+`φ_y` an integrable family of data over `(Y, ρ)`, and `(h, y) ↦ θ(ω(g, h) φ_y)` integrable on
+`G(t) × Y`. Then `I(∫ φ_y dρ(y))(g)` is the integral of this kernel over `G(t) × Y`. -/
+theorem thetaIntegral_integral_eq_integral_prod (hφ : Integrable φ ρ) {g : adelicUnitaryGroup E s}
+    (hK : Integrable (fun p : adelicUnitaryGroup E t × Y ↦ Θ.θ (Θ.ω (g, p.1) (φ p.2))) (ν.prod ρ)) :
+    Θ.thetaIntegral ν (∫ y, φ y ∂ρ) g = ∫ p, Θ.θ (Θ.ω (g, p.1) (φ p.2)) ∂ν.prod ρ := by
+  rw [integral_prod _ hK, thetaIntegral_def]
+  refine integral_congr_ae (.of_forall fun h ↦ ?_)
+  simpa only [ContinuousLinearMap.comp_apply, ContinuousRep.toContRepresentation_apply] using
+    ((Θ.θ.comp (Θ.ω.toContRepresentation (g, h))).integral_comp_comm hφ).symm
+
+/-- **The theta integral of an integral of data** is the integral of the theta integrals. Let `ν`
+and `ρ` be s-finite, `φ_y` an integrable family of data over `(Y, ρ)`, and
+`(h, y) ↦ θ(ω(g, h) φ_y)` integrable on `G(t) × Y`. Then
+`I(∫ φ_y dρ(y))(g) = ∫ I(φ_y)(g) dρ(y)`. -/
+theorem thetaIntegral_integral (hφ : Integrable φ ρ) {g : adelicUnitaryGroup E s}
+    (hK : Integrable (fun p : adelicUnitaryGroup E t × Y ↦ Θ.θ (Θ.ω (g, p.1) (φ p.2))) (ν.prod ρ)) :
+    Θ.thetaIntegral ν (∫ y, φ y ∂ρ) g = ∫ y, Θ.thetaIntegral ν (φ y) g ∂ρ := by
+  rw [Θ.thetaIntegral_integral_eq_integral_prod ν hφ hK, integral_prod_symm _ hK]
+  simp only [thetaIntegral_def]
+
+end Integral
 
 section Finite
 
