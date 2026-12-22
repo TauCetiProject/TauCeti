@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Subst
 public import TauCeti.RingTheory.MvPolynomial.Block.Subst
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
@@ -31,6 +32,8 @@ defined via `MvPolynomial.blockLinearForm`.
 
 * `Matrix.mvPolynomialSubst_eq_linearSubst`: bridge between `mvPolynomialSubst A B` and
   `MvPolynomial.linearSubst (A ⊗ₖ Bᵀ)`.
+* `Matrix.mvPolynomialMulLeft_eq_linearSubst`: bridge between `mvPolynomialMulLeft g` for a square
+  matrix `g` and `MvPolynomial.linearSubst (g ⊗ₖ 1)`.
 * `TauCeti.familyMvPolynomialSubst_eq_aeval_blockLinearForm`, `TauCeti.familyMvPolynomialSubst_X`,
   `TauCeti.mvPolynomialX_map_familyMvPolynomialSubst`, `TauCeti.familyMvPolynomialSubst_one_one`,
   `TauCeti.familyMvPolynomialSubst_rename`, `TauCeti.familyMvPolynomialSubst_comp`,
@@ -66,6 +69,15 @@ theorem mvPolynomialSubst_eq_linearSubst [Fintype N] [Fintype L]
   refine algHom_ext fun ⟨p, q⟩ ↦ ?_
   rw [mvPolynomialSubst_X, linearSubst_X, mul_mul_apply_eq_sum_kronecker_transpose]
   simp [mvPolynomialX_apply]
+
+/-- For a square matrix `g` the substitution `mvPolynomialMulLeft g` (`X ↦ g * X`) equals the linear
+substitution `MvPolynomial.linearSubst (g ⊗ₖ 1)`. -/
+theorem mvPolynomialMulLeft_eq_linearSubst [Fintype N] [Fintype L] [DecidableEq L]
+    (g : Matrix N N R) :
+    mvPolynomialMulLeft g = linearSubst (g ⊗ₖ (1 : Matrix L L R)) := by
+  rw [← transpose_one (n := L) (α := R), ← mvPolynomialSubst_eq_linearSubst]
+  exact algHom_ext fun a ↦ by
+    simp [mvPolynomialSubst_X, Matrix.mul_apply, Matrix.one_apply, apply_ite C]
 
 end LinearSubstBridge
 

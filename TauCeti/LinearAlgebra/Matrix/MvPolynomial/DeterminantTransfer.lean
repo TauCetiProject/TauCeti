@@ -12,10 +12,8 @@ public import TauCeti.RingTheory.MvPolynomial.Quotient.Truncated
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.GroupTheory.Perm.Basic
-import TauCeti.LinearAlgebra.Matrix.MvPolynomial.FamilySubst
 import TauCeti.RingTheory.MvPolynomial.FrobeniusTopCoefficient
 import TauCeti.RingTheory.MvPolynomial.Ideal
-import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
 # The determinant transfer in positive characteristic
@@ -41,6 +39,8 @@ group in characteristic `p`.
 ## Main results
 
 * `MvPolynomial.detTransfer_apply`: the entries as coefficients.
+* `MvPolynomial.detTransfer_det_pow_mulVec_single`: for `0 < q` the value at `det ^ (q - 1)` fixes
+  the standard basis vector at `MvPolynomial.staircaseExponent`.
 * `MvPolynomial.det_one_sub_detTransfer_det_pow`: for `0 < q`, the determinant of `1 - M` is zero,
   where `M` is the value at `det ^ (q - 1)`.
 * `Matrix.GeneralLinearGroup.exists_detTransfer_mul_eq`: equivariance under left multiplication in
@@ -202,19 +202,27 @@ section Fixed
 
 variable {n : ℕ} {R : Type*} [CommRing R] {q : ℕ}
 
-/-- The staircase exponents: `q - 1` strictly above the diagonal and `0` elsewhere. -/
-private def stair (n : ℕ) (hq : 0 < q) (a : Fin n × Fin n) : Fin q :=
+/-- The staircase exponents: `q - 1` strictly above the diagonal and `0` elsewhere. They index the
+basis vector that the transfer of `det ^ (q - 1)` fixes
+(`MvPolynomial.detTransfer_det_pow_mulVec_single`). -/
+def staircaseExponent (n : ℕ) (hq : 0 < q) (a : Fin n × Fin n) : Fin q :=
   if a.1 < a.2 then ⟨q - 1, Nat.sub_lt hq one_pos⟩ else ⟨0, hq⟩
 
+/-- The value of the staircase exponents at a matrix entry. -/
+theorem staircaseExponent_apply (hq : 0 < q) (a : Fin n × Fin n) :
+    staircaseExponent n hq a = if a.1 < a.2 then ⟨q - 1, Nat.sub_lt hq one_pos⟩ else ⟨0, hq⟩ :=
+  (rfl)
+
 private theorem monomial_stair (hq : 0 < q) :
-    (monomial (truncatedExponent _ _ (stair n hq)) 1 : MvPolynomial (Fin n × Fin n) R) =
+    (monomial (truncatedExponent _ _ (staircaseExponent n hq)) 1 : MvPolynomial (Fin n × Fin n) R) =
       ∏ j, ∏ i : Fin n, if i < j then X (i, j) ^ (q - 1) else 1 := by
   rw [← prod_X_pow_eq_monomial_truncatedExponent, Fintype.prod_prod_type, Finset.prod_comm]
   refine Finset.prod_congr rfl fun j _ ↦ Finset.prod_congr rfl fun i _ ↦ ?_
-  by_cases h : i < j <;> simp [stair, h]
+  by_cases h : i < j <;> simp [staircaseExponent, h]
 
 private theorem diagonal_mul_stair (hq : 0 < q) :
-    ((∏ i : Fin n, X (i, i)) ^ (q - 1) * monomial (truncatedExponent _ _ (stair n hq)) 1 :
+    ((∏ i : Fin n, X (i, i)) ^ (q - 1) *
+        monomial (truncatedExponent _ _ (staircaseExponent n hq)) 1 :
       MvPolynomial (Fin n × Fin n) R) =
       ∏ j, ∏ i : Fin n, if i ≤ j then X (i, j) ^ (q - 1) else 1 := by
   rw [monomial_stair, ← Finset.prod_pow, ← Finset.prod_mul_distrib]
@@ -225,9 +233,10 @@ private theorem diagonal_mul_stair (hq : 0 < q) :
 /-- The shift moves the staircase with its diagonal to the staircase, times the top monomial in the
 new variables. -/
 private theorem shift_diagonal_mul_stair (hq : 0 < q) :
-    shift ((∏ i : Fin n, X (i, i)) ^ (q - 1) * monomial (truncatedExponent _ _ (stair n hq)) 1 :
+    shift ((∏ i : Fin n, X (i, i)) ^ (q - 1) *
+        monomial (truncatedExponent _ _ (staircaseExponent n hq)) 1 :
       MvPolynomial (Fin n × Fin n) R) =
-      C (monomial (truncatedExponent _ _ (stair n hq)) 1) *
+      C (monomial (truncatedExponent _ _ (staircaseExponent n hq)) 1) *
         monomial (Finsupp.equivFunOnFinite.symm fun _ ↦ q - 1) 1 := by
   have htop : (monomial (Finsupp.equivFunOnFinite.symm fun _ ↦ q - 1) 1 :
       MvPolynomial (Fin n) (MvPolynomial (Fin n × Fin n) R)) =
@@ -258,7 +267,7 @@ private theorem shift_diagonal_mul_stair (hq : 0 < q) :
 `q`-th powers of the entries. -/
 private theorem det_sub_diagonal_mul_stair_mem (hq : 0 < q) :
     ((mvPolynomialX (Fin n) (Fin n) R).det ^ (q - 1) - (∏ i : Fin n, X (i, i)) ^ (q - 1)) *
-      monomial (truncatedExponent _ _ (stair n hq)) 1 ∈
+      monomial (truncatedExponent _ _ (staircaseExponent n hq)) 1 ∈
         Ideal.span (Set.range fun i ↦ (X i : MvPolynomial (Fin n × Fin n) R) ^ q) := by
   obtain ⟨Q, hQ⟩ := sub_dvd_pow_sub_pow (mvPolynomialX (Fin n) (Fin n) R).det
     (∏ i : Fin n, X (i, i)) (q - 1)
@@ -278,13 +287,15 @@ private theorem det_sub_diagonal_mul_stair_mem (hq : 0 < q) :
     (Finset.dvd_prod_of_mem (fun j ↦ X (π j, j)) (Finset.mem_univ j)) _) _) ?_
   rw [X_pow_eq_monomial, monomial_dvd_monomial]
   refine ⟨Or.inr (Finsupp.single_le_iff.mpr ?_), dvd_rfl⟩
-  simp [stair, hj]
+  simp [staircaseExponent, hj]
 
 /-- The transfer of the determinant power fixes the staircase modulo `q`-th powers. -/
-private theorem transfer_det_stair (hq : 0 < q) (a : Fin n × Fin n → Fin q) :
+private theorem transfer_det_staircase (hq : 0 < q) (a : Fin n × Fin n → Fin q) :
     (transfer q ((mvPolynomialX (Fin n) (Fin n) R).det ^ (q - 1))
-      (monomial (truncatedExponent _ _ (stair n hq)) 1)).coeff (truncatedExponent _ _ a) =
-      (monomial (truncatedExponent _ _ (stair n hq)) (1 : R)).coeff (truncatedExponent _ _ a) := by
+      (monomial (truncatedExponent _ _ (staircaseExponent n hq)) 1)).coeff
+        (truncatedExponent _ _ a) =
+      (monomial (truncatedExponent _ _ (staircaseExponent n hq)) (1 : R)).coeff
+        (truncatedExponent _ _ a) := by
   have h := (mem_ideal_span_range_X_pow_iff_coeff_eq_zero (n := fun _ ↦ _)).mp
     (transfer_mem hq 1 _ (det_sub_diagonal_mul_stair_mem (n := n) (R := R) hq))
     (truncatedExponent _ _ a) fun i ↦ (truncatedExponent_apply _ a i).trans_lt (a i).isLt
@@ -294,35 +305,31 @@ private theorem transfer_det_stair (hq : 0 < q) (a : Fin n × Fin n → Fin q) :
   rw [sub_eq_zero.mp h, transfer_apply, shift_diagonal_mul_stair]
   simp only [coeff_C_mul, coeff_monomial, ↓reduceIte, mul_one]
 
+/-- For `0 < q` the determinant transfer of the determinant power `det ^ (q - 1)` fixes the standard
+basis vector at the staircase exponents. -/
+theorem detTransfer_det_pow_mulVec_single (hq : 0 < q) :
+    detTransfer q ((mvPolynomialX (Fin n) (Fin n) R).det ^ (q - 1)) *ᵥ
+      Pi.single (staircaseExponent n hq) 1 = Pi.single (staircaseExponent n hq) 1 := by
+  refine _root_.funext fun a ↦ ?_
+  rw [mulVec_single_one, col_apply, detTransfer_eq, truncatedMatrix_apply,
+    transfer_det_staircase hq a, coeff_monomial, Pi.single_apply]
+  exact if_congr ⟨fun h ↦ (truncatedExponent _ _).injective h, fun h ↦ h ▸ rfl⟩ rfl rfl
+
 /-- For `0 < q` let `M` be the determinant transfer of the determinant power `det ^ (q - 1)`. Then
 the determinant of `1 - M` is zero, because `M` fixes a standard basis vector. -/
 @[simp]
 theorem det_one_sub_detTransfer_det_pow (hq : 0 < q) :
     (1 - detTransfer q ((mvPolynomialX (Fin n) (Fin n) R).det ^ (q - 1))).det = 0 := by
-  refine det_eq_zero_of_column_eq_zero (stair n hq) fun a ↦ ?_
-  rw [Matrix.sub_apply, sub_eq_zero, Matrix.one_apply, detTransfer_eq, truncatedMatrix_apply]
-  refine Eq.trans ?_ (transfer_det_stair hq a).symm
-  rw [coeff_monomial]
-  exact if_congr ⟨fun h ↦ h ▸ rfl, fun h ↦ (truncatedExponent _ _).injective h⟩ rfl rfl
+  refine det_eq_zero_of_column_eq_zero (staircaseExponent n hq) fun a ↦ ?_
+  have h := congrFun (detTransfer_det_pow_mulVec_single (n := n) (R := R) hq) a
+  rw [mulVec_single_one, col_apply, Pi.single_apply] at h
+  rw [Matrix.sub_apply, h, Matrix.one_apply, sub_self]
 
 end Fixed
 
 section Equivariant
 
 variable {n : ℕ} {R : Type*} [CommRing R] (p r : ℕ) [Fact p.Prime] [CharP R p]
-
-private theorem mulLeft_mem (g : Matrix (Fin n) (Fin n) R) :
-    ∀ P ∈ Ideal.span (Set.range fun i ↦ (X i : MvPolynomial (Fin n × Fin n) R) ^ p ^ r),
-      (mvPolynomialMulLeft (n := Fin n) g).toLinearMap P ∈
-        Ideal.span (Set.range fun i ↦ (X i : MvPolynomial (Fin n × Fin n) R) ^ p ^ r) := by
-  intro P hP
-  have h : mvPolynomialMulLeft (n := Fin n) g =
-      linearSubst (g ⊗ₖ (1 : Matrix (Fin n) (Fin n) R)ᵀ) := by
-    rw [← mvPolynomialSubst_eq_linearSubst]
-    exact algHom_ext fun a ↦ by
-      simp [mvPolynomialSubst_X, Matrix.mul_apply, Matrix.one_apply, apply_ite C]
-  rw [h]
-  exact linearSubst_mem_ideal_span_range_X_pow p r _ hP
 
 private theorem truncatedMatrix_mulLeft_mul {g h : Matrix (Fin n) (Fin n) R} (hgh : g * h = 1) :
     truncatedMatrix (q := p ^ r) (mvPolynomialMulLeft (n := Fin n) h).toLinearMap *
@@ -331,7 +338,8 @@ private theorem truncatedMatrix_mulLeft_mul {g h : Matrix (Fin n) (Fin n) R} (hg
       (mvPolynomialMulLeft (n := Fin n) g).toLinearMap = LinearMap.id := by
     rw [← AlgHom.comp_toLinearMap, ← mvPolynomialMulLeft_mul, hgh, mvPolynomialMulLeft_one,
       AlgHom.toLinearMap_id]
-  rw [truncatedMatrix_mul (mulLeft_mem p r h), e, truncatedMatrix_id]
+  rw [← truncatedMatrix_comp (L := (mvPolynomialMulLeft (n := Fin n) h).toLinearMap) fun _ hP ↦
+    mvPolynomialMulLeft_mem_ideal_span_range_X_pow p r h hP, e, truncatedMatrix_id]
 
 /-- **The determinant transfer is equivariant.** If left multiplication by an invertible matrix `g`
 takes `F` to `det g ^ (p ^ r - 1)` times `H`, then the transfers of `F` and `H` are similar, by a
@@ -348,8 +356,9 @@ theorem _root_.Matrix.GeneralLinearGroup.exists_detTransfer_mul_eq (g : GL (Fin 
   have hu : IsUnit (C (g.val.det ^ (p ^ r - 1)) : MvPolynomial (Fin n × Fin n) R) :=
     (((isUnit_iff_isUnit_det _).mp g.isUnit).pow _).map C
   simp only [detTransfer_eq]
-  rw [truncatedMatrix_mul (transfer_mem (pow_pos (Fact.out : p.Prime).pos r) H),
-    truncatedMatrix_mul (mulLeft_mem p r g.val)]
+  rw [← truncatedMatrix_comp (transfer_mem (pow_pos (Fact.out : p.Prime).pos r) H),
+    ← truncatedMatrix_comp (L := (mvPolynomialMulLeft (n := Fin n) g.val).toLinearMap) fun _ hP ↦
+      mvPolynomialMulLeft_mem_ideal_span_range_X_pow p r g.val hP]
   congr 1
   refine LinearMap.ext fun P ↦ hu.mul_left_cancel ?_
   simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply]

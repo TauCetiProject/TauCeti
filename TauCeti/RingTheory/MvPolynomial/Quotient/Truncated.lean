@@ -49,7 +49,7 @@ induced operator on the truncated algebra, so it is multiplicative.
 * `TauCeti.MvPolynomial.truncatedMatrix`: the matrix of a linear operator at the monomials with
   exponents below `q`, with `TauCeti.MvPolynomial.sum_truncatedMatrix_mul_coeff` for its action on
   coefficients, `TauCeti.MvPolynomial.truncatedMatrix_id` for the identity and
-  `TauCeti.MvPolynomial.truncatedMatrix_mul` for composites.
+  `TauCeti.MvPolynomial.truncatedMatrix_comp` for composites.
 -/
 
 public section
@@ -161,16 +161,16 @@ theorem sum_truncatedMatrix_mul_coeff {L : MvPolynomial σ R →ₗ[R] MvPolynom
     simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply, mul_add, Finset.sum_add_distrib, hP,
       hQ]
 
-/-- On operators `L` that preserve the ideal of `q`-th powers, `truncatedMatrix` takes the composite
+/-- If the operator `L` preserves the ideal of `q`-th powers, `truncatedMatrix` takes the composite
 `L ∘ₗ M` to the product of the matrices. -/
-theorem truncatedMatrix_mul {L M : MvPolynomial σ R →ₗ[R] MvPolynomial σ R}
+theorem truncatedMatrix_comp {L M : MvPolynomial σ R →ₗ[R] MvPolynomial σ R}
     (hL : ∀ P ∈ Ideal.span (Set.range fun i ↦ (X i : MvPolynomial σ R) ^ q),
       L P ∈ Ideal.span (Set.range fun i ↦ (X i : MvPolynomial σ R) ^ q)) :
-    truncatedMatrix (q := q) L * truncatedMatrix M = truncatedMatrix (L ∘ₗ M) := by
+    truncatedMatrix (q := q) (L ∘ₗ M) = truncatedMatrix L * truncatedMatrix M := by
   ext a b
   simp only [Matrix.mul_apply, truncatedMatrix_apply M, truncatedMatrix_apply (L ∘ₗ M),
     LinearMap.comp_apply]
-  exact sum_truncatedMatrix_mul_coeff hL a _
+  exact (sum_truncatedMatrix_mul_coeff hL a _).symm
 
 end Matrix
 
