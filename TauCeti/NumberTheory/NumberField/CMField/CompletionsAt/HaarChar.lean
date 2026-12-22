@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.NormalizedHaar
-import Mathlib.NumberTheory.NumberField.ProductFormula
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.NormedField
 import TauCeti.NumberTheory.LocalField.Haar.AdicCompletion
@@ -81,14 +81,8 @@ theorem distribHaarChar_map_restrict (a : 𝔸ᶠ[E]ˣ)
       distribHaarChar 𝔸ᶠ[E] a := by
   simp only [distribHaarChar_eq_prod_nnnorm, Units.coe_map, MonoidHom.coe_ofClass, restrict_apply,
     GlobalNumberFields.distribHaarChar_finiteAdeleRing]
-  rw [finprod_subtype_eq_finprod_cond (· ∈ conjClosure S) (f := fun w ↦ ‖(a : 𝔸ᶠ[E]) w‖₊)]
-  refine finprod_congr fun w ↦ ?_
-  by_cases hw : w ∈ conjClosure S
-  · have := uniqueProp hw
-    exact finprod_unique _
-  · have : IsEmpty (w ∈ conjClosure S) := ⟨hw⟩
-    rw [finprod_of_isEmpty]
-    exact (NNReal.coe_eq_one.1 (ha w hw)).symm
+  exact finprod_comp_eq_of_injective Subtype.val_injective (fun w ↦ ‖(a : 𝔸ᶠ[E]) w‖₊)
+    fun w hw ↦ NNReal.coe_eq_one.1 (ha w (by simpa using hw))
 
 /-- Let `x` be a nonzero element of `E` with `‖x‖_w = 1` at every finite place `w` off `T`. Then
 `x` scales the Haar measure of `E_T` by `|N_{E/ℚ}(x)|⁻¹`. -/
@@ -97,25 +91,12 @@ theorem coe_distribHaarChar_algebraMap (x : Eˣ)
     (distribHaarChar (CompletionsAt E S)
         (Units.map (algebraMap E (CompletionsAt E S) : E →* CompletionsAt E S) x) : ℝ) =
       |(Algebra.norm ℚ (x : E) : ℝ)|⁻¹ := by
-  let f (w : HeightOneSpectrum (𝓞 E)) : ℝ≥0 := ‖algebraMap E (w.adicCompletion E) x‖₊
-  have h_off : ∏ᶠ w : ↥(conjClosure S), f w = ∏ᶠ w, f w := by
-    rw [finprod_subtype_eq_finprod_cond (· ∈ conjClosure S)]
-    refine finprod_congr fun w ↦ ?_
-    by_cases hw : w ∈ conjClosure S
-    · have := uniqueProp hw
-      exact finprod_unique _
-    · have : IsEmpty (w ∈ conjClosure S) := ⟨hw⟩
-      rw [finprod_of_isEmpty]
-      exact (NNReal.coe_eq_one.1 (hx w hw)).symm
-  have h_real := (NNReal.toRealHom : ℝ≥0 →* ℝ).map_finprod_of_injective NNReal.coe_injective f
-  simp only [distribHaarChar_eq_prod_nnnorm, Units.coe_map, MonoidHom.coe_ofClass, algebraMap_apply]
-  rw [h_off]
-  refine h_real.trans ?_
-  rw [← Rat.cast_abs, ← Rat.cast_inv, ← FinitePlace.prod_eq_inv_abs_norm x.ne_zero,
-    ← finprod_comp_equiv (FinitePlace.equivHeightOneSpectrum (K := E)).symm]
-  refine finprod_congr fun w ↦ ?_
-  rw [FinitePlace.equivHeightOneSpectrum_symm_apply]
-  -- `FinitePlace.embedding w` is the structure map `E → E_w`, by definition
-  rfl
+  have h : Units.map (algebraMap E (CompletionsAt E S) : E →* CompletionsAt E S) x =
+      Units.map (restrict S : 𝔸ᶠ[E] →* CompletionsAt E S)
+        (Units.map (algebraMap E 𝔸ᶠ[E] : E →* 𝔸ᶠ[E]) x) :=
+    Units.ext (algebraMap_def (x : E))
+  rw [h, distribHaarChar_map_restrict _ fun w hw ↦ by
+      simpa [HeightOneSpectrum.algebraMap_adicCompletion] using hx w hw,
+    GlobalNumberFields.coe_distribHaarChar_finiteAdeleRing_algebraMap]
 
 end NumberField.IsCMField.CompletionsAt
