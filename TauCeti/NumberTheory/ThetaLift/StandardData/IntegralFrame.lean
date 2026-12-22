@@ -15,8 +15,8 @@ Let `O` be a subring of a commutative ring `A` and `χ` a multiplicative charact
 `Q_A = (K_A | I_A | L_A)` be an integral frame of `n′` with core `n`, with dual frame
 `(K_A^∨; I_A^∨; L_A^∨)`, and `Q_X = (K | I | L)` an integral frame of `m′` with core `m`, both of
 rank `p`. This file first evaluates the standard row datum of `y I_A^∨`, for an integral `b × n`
-matrix `y`, at a matrix `Q_X T Q_A^∨` for any `T`: it is a constant `χ⁻¹(u)`, depending only on
-the frames, times the standard row datum of `(y_b, 0, y_m, 0)` at `T`, where `(y_b, y_m)` is `y`
+matrix `y`, at a matrix `Q_X T Q_A^∨` for any `T`: it is a constant `χ⁻¹(u)`, independent of
+`T`, times the standard row datum of `(y_b, 0, y_m, 0)` at `T`, where `(y_b, y_m)` is `y`
 read in coordinates `b ⊕ m ≃ n`. It then specialises to frames along a line (`p = Unit`) and `T`
 block upper triangular in the blocks of lines and cores: the datum is `χ⁻¹(u)` times `χ⁻¹` of the
 two corner entries of `T` times the standard row datum of `y` at the core block of `T`, provided
@@ -58,7 +58,7 @@ variable {b m n p : Type*}
 
 /-- The reindexing `b ⊕ (p ⊕ (m ⊕ p)) ≃ p ⊕ (n ⊕ p)` that moves `b` next to `m` and applies the
 coordinates `σ : b ⊕ m ≃ n`, fixing both copies of `p`. -/
-@[expose] def frameCore (σ : b ⊕ m ≃ n) : b ⊕ (p ⊕ (m ⊕ p)) ≃ p ⊕ (n ⊕ p) :=
+def frameCore (σ : b ⊕ m ≃ n) : b ⊕ (p ⊕ (m ⊕ p)) ≃ p ⊕ (n ⊕ p) :=
   (Equiv.sumAssoc b p (m ⊕ p)).symm.trans <|
     ((Equiv.sumComm b p).sumCongr (Equiv.refl _)).trans <|
       (Equiv.sumAssoc p b (m ⊕ p)).trans <|
@@ -68,22 +68,22 @@ coordinates `σ : b ⊕ m ≃ n`, fixing both copies of `p`. -/
 @[simp]
 theorem frameCore_apply_inl (σ : b ⊕ m ≃ n) (j : b) :
     frameCore (p := p) σ (.inl j) = .inr (.inl (σ (.inl j))) :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem frameCore_apply_inr_inl (σ : b ⊕ m ≃ n) (k : p) :
     frameCore σ (.inr (.inl k)) = .inl k :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem frameCore_apply_inr_inr_inl (σ : b ⊕ m ≃ n) (i : m) :
     frameCore (p := p) σ (.inr (.inr (.inl i))) = .inr (.inl (σ (.inr i))) :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem frameCore_apply_inr_inr_inr (σ : b ⊕ m ≃ n) (l : p) :
     frameCore σ (.inr (.inr (.inr l))) = .inr (.inr l) :=
-  rfl
+  (rfl)
 
 end Equiv
 

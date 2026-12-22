@@ -19,8 +19,9 @@ line, with core `m`, and `σ_X : b ⊕ m ≃ n` coordinates of `S`.
 
 This file evaluates the plane row datum of `y` at the matrices
 `K α K_A^∨ + (K r + I Y) I_A^∨ + (K c₂ + I v + L c₃) L_A^∨`, the points at which the terms along a
-line read it: it is a constant `χ⁻¹(u)` depending only on the frames, times `χ⁻¹(α) χ⁻¹(c₃)`, times
-the standard row datum of `y` at `Y`, when `r`, `c₂` and `v` are integral, and `0` otherwise.
+line read it: it is a constant `χ⁻¹(u)`, independent of `α, c₂, c₃, r, Y, v`, times
+`χ⁻¹(α) χ⁻¹(c₃)`, times the standard row datum of `y` at `Y`, when `r`, `c₂` and `v` are
+integral, and `0` otherwise.
 
 ## Main results
 
