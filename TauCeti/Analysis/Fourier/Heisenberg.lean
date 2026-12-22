@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
-import Mathlib.Analysis.InnerProductSpace.Calculus
-import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
-import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 
 /-!
 # Heisenberg's uncertainty inequality
@@ -70,31 +68,21 @@ private theorem norm_position_apply_sq (v y : V) (f : 𝓢(V, F)) (x : V) :
 private noncomputable def momentum (v z : V) (f : 𝓢(V, F)) : 𝓢(V, F) :=
   ∂_{v} f - (2 * π * Complex.I * ⟪z, v⟫_ℝ : ℂ) • f
 
-/-- The defining formula of `momentum`. -/
-private theorem momentum_apply (v z : V) (f : 𝓢(V, F)) (x : V) :
-    momentum v z f x = fderiv ℝ f x v - (2 * π * Complex.I * ⟪z, v⟫_ℝ : ℂ) • f x := by
-  rw [momentum, sub_apply, smul_apply, lineDerivOp_apply_eq_fderiv]
-
-/-- The directional derivative of `x ↦ ⟪x - y, v⟫ ‖f(x)‖²` is
-`‖v‖² ‖f‖² + 2 Re ⟪X f, D f⟫`, for every centre `z` in `D f`. -/
-private theorem fderiv_inner_mul_norm_sq_apply (f : 𝓢(V, H)) (v y z x : V) :
-    fderiv ℝ (fun x ↦ ⟪x - y, v⟫_ℝ * ‖f x‖ ^ 2) x v =
-      ‖v‖ ^ 2 * ‖f x‖ ^ 2 + 2 * (⟪position v y f x, momentum v z f x⟫_ℂ).re := by
-  let _ : InnerProductSpace ℝ H := .rclikeToReal ℂ H
-  have h₁ : HasFDerivAt (fun x ↦ ⟪x - y, v⟫_ℝ) (innerSL ℝ v) x := by
-    have h := (innerSL ℝ v).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const y)
-    simpa [Function.comp_def, real_inner_comm] using h
-  have h₂ : HasFDerivAt (fun x ↦ ⟪x - y, v⟫_ℝ * ‖f x‖ ^ 2) _ x := h₁.mul (f.hasFDerivAt x).norm_sq
-  rw [h₂.fderiv]
-  -- The term with `z` is `⟪x - y, v⟫ · 2πi ⟪z, v⟫ ‖f x‖²`, with zero real part.
-  have hD : (⟪position v y f x, momentum v z f x⟫_ℂ).re =
-      ⟪x - y, v⟫_ℝ * (⟪f x, fderiv ℝ f x v⟫_ℂ).re := by
-    rw [position_apply, momentum_apply, ← Complex.coe_smul, inner_smul_left, inner_sub_right,
-      inner_smul_right, inner_self_eq_norm_sq_to_K]
-    simp [← Complex.ofReal_pow]
-  rw [hD]
-  simp [real_inner_eq_re_inner ℂ]
-  ring
+/-- The line derivative of `X f` in the direction `v` is `‖v‖² f + X ∂_v f`. -/
+private theorem lineDerivOp_position (v y : V) (f : 𝓢(V, F)) :
+    ∂_{v} (position v y f) = (‖v‖ ^ 2 : ℝ) • f + position v y (∂_{v} f) := by
+  have hg : (fun x ↦ ⟪x - y, v⟫_ℝ).HasTemperateGrowth := by
+    simp only [inner_sub_left]; fun_prop
+  have hd (x : V) : fderiv ℝ (fun x ↦ ⟪x - y, v⟫_ℝ) x v = ‖v‖ ^ 2 := by
+    have h : HasFDerivAt (fun x ↦ ⟪x - y, v⟫_ℝ) (innerSL ℝ v) x := by
+      have h := (innerSL ℝ v).hasFDerivAt.comp x ((hasFDerivAt_id x).sub_const y)
+      simpa [Function.comp_def, real_inner_comm] using h
+    rw [h.fderiv]
+    simp
+  ext x
+  rw [position, lineDerivOp_smulLeftCLM f hg, add_apply, add_apply, smul_apply,
+    smulLeftCLM_apply_apply (hg.fderiv_apply v), hd]
+  rfl
 
 variable [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
 
@@ -108,28 +96,41 @@ private theorem integrable_inner_sq_mul_norm_sq (f : 𝓢(V, F)) (v y : V) :
 private theorem norm_sq_mul_integral_norm_sq_eq (f : 𝓢(V, H)) (v y z : V) :
     ‖v‖ ^ 2 * ∫ x, ‖f x‖ ^ 2 =
       -(2 * (⟪(position v y f).toLp 2, (momentum v z f).toLp 2⟫_ℂ).re) := by
-  -- `u = ⟪· - y, v⟫ ‖f‖²` has integrable directional derivative `‖v‖² ‖f‖² + 2 Re ⟪X f, D f⟫`.
-  have hf : Integrable fun x ↦ ‖v‖ ^ 2 * ‖f x‖ ^ 2 := by
-    simpa using (f.integrable_norm_pow_mul_norm_sq (μ := volume) 0).const_mul (‖v‖ ^ 2)
-  have hXD : Integrable fun x ↦ ⟪position v y f x, momentum v z f x⟫_ℂ :=
-    integrable_inner (μ := volume) (position v y f) (momentum v z f)
-  have hu : Integrable fun x ↦ ⟪x - y, v⟫_ℝ * ‖f x‖ ^ 2 := by
-    refine (integrable_inner (𝕜 := ℂ) (μ := volume) (position v y f) f).re.congr
-      (.of_forall fun x ↦ ?_)
-    simp only [position_apply, ← Complex.coe_smul, inner_smul_left, inner_self_eq_norm_sq_to_K]
+  set X := position v y f with hX
+  -- `∫ ⟪X f, ∂_v f⟫ = -∫ ⟪∂_v (X f), f⟫`, and `⟪∂_v (X f), f⟫ = ‖v‖² ‖f‖² + conj ⟪X f, ∂_v f⟫`.
+  have hibp := integral_inner_lineDerivOp_right_eq_neg_left (𝕜 := ℂ) (μ := volume) X f v
+  have hpt (x : V) : ⟪∂_{v} X x, f x⟫_ℂ =
+      ((‖v‖ ^ 2 * ‖f x‖ ^ 2 : ℝ) : ℂ) + (starRingEnd ℂ) ⟪X x, ∂_{v} f x⟫_ℂ := by
+    rw [lineDerivOp_position, add_apply, smul_apply, inner_add_left, ← Complex.coe_smul,
+      inner_smul_left, inner_self_eq_norm_sq_to_K, hX, position_apply, position_apply,
+      ← Complex.coe_smul, ← Complex.coe_smul, inner_smul_left, inner_smul_left,
+      ← inner_conj_symm (f x)]
     simp [← Complex.ofReal_pow]
-  have h0 := TauCeti.integral_fderiv_apply_eq_zero_of_integrable (v := v)
-    (by let _ : InnerProductSpace ℝ H := .rclikeToReal ℂ H
-        exact ((differentiable_id.sub_const y).inner ℝ (differentiable_const v)).mul
-          (f.differentiable.norm_sq ℝ)) hu (by
-      simp_rw [fderiv_inner_mul_norm_sq_apply f v y z]
-      exact hf.add (hXD.re.const_mul 2))
-  simp_rw [fderiv_inner_mul_norm_sq_apply f v y z] at h0
-  have hre : ∫ x, (⟪position v y f x, momentum v z f x⟫_ℂ).re =
-      (∫ x, ⟪position v y f x, momentum v z f x⟫_ℂ).re := integral_re hXD
-  have hadd := integral_add hf (hXD.re.const_mul 2)
-  simp only [RCLike.re_eq_complex_re, integral_const_mul] at hadd
-  rw [inner_toL2_toL2_eq _ _ volume, ← hre]
+  have hf : Integrable fun x ↦ ‖f x‖ ^ 2 := by
+    simpa using f.integrable_norm_pow_mul_norm_sq (μ := volume) 0
+  simp_rw [hpt] at hibp
+  rw [integral_add (hf.const_mul _).ofReal
+    ((integrable_inner (∂_{v} f) X).congr
+      (.of_forall fun x ↦ (inner_conj_symm _ _).symm)), integral_conj, integral_complex_ofReal,
+    integral_const_mul] at hibp
+  -- The term of `D f` with the centre `z` is `2πi ⟪z, v⟫ ∫ ⟪X f, f⟫`, with zero real part.
+  have hc : (∫ x, ⟪X x, f x⟫_ℂ) = ((∫ x, ⟪x - y, v⟫_ℝ * ‖f x‖ ^ 2 : ℝ) : ℂ) := by
+    rw [← integral_complex_ofReal]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    simp only [hX, position_apply, ← Complex.coe_smul, inner_smul_left,
+      inner_self_eq_norm_sq_to_K]
+    simp [← Complex.ofReal_pow]
+  have hmom : ⟪X.toLp 2, (momentum v z f).toLp 2⟫_ℂ = (∫ x, ⟪X x, ∂_{v} f x⟫_ℂ) -
+      (2 * π * Complex.I * ⟪z, v⟫_ℝ : ℂ) * ∫ x, ⟪X x, f x⟫_ℂ := by
+    rw [inner_toL2_toL2_eq _ _ volume, ← integral_const_mul, ← integral_sub
+      (integrable_inner X (∂_{v} f)) ((integrable_inner X f).const_mul _)]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    dsimp only
+    rw [momentum, sub_apply, smul_apply, inner_sub_right, inner_smul_right]
+  rw [hmom, hc]
+  have hre := congrArg Complex.re hibp
+  simp only [Complex.neg_re, Complex.add_re, Complex.ofReal_re, Complex.conj_re] at hre
+  simp
   linarith
 
 /-- **Plancherel's theorem** for `D f`. -/
