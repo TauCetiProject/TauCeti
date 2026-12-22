@@ -22,9 +22,9 @@ import TauCeti.NumberTheory.NumberField.Units.Basic
 
 Let `E` be a CM field with CM type `Φ`, and `U(1)` the ideles of `E` whose norm to the maximal
 real subfield is one. A character `μ` of `U(1)`, trivial on the principal ideles, has a base change
-`y ↦ μ(y / conj y)` to the ideles of `E`. At a split finite place `w` (`conj w ≠ w`) the idele
-`x / conj x`, for `x ∈ E_wˣ`, is not principal, and a weight concentrated at one infinite place
-already forces `μ(x / conj x) ≠ 1` whenever `x` is not a unit of the local integers: a power of
+`y ↦ μ(y / conj y)` to the ideles of `E`. At a split finite place `w` (`conj w ≠ w`), a weight
+concentrated at one infinite place already forces `μ(x / conj x) ≠ 1` for `x ∈ E_wˣ` whenever
+`x` is not a unit of the local integers: a power of
 `μ(x / conj x)` is the monomial `∏_τ τ(γ)^{-n_τ}` of an element `γ` of `E` with the valuations of a
 power of `x`, and this monomial is `(conj γ / γ)^a` read through one embedding, which can only be a
 root of unity if `γ` has the same valuation at `w` and at `conj w`.
@@ -41,7 +41,9 @@ strings of values `θ_{k,j}(μ₀)(ϖ_w)` and `θ_{k,j'}(μ₁)(ϖ_w)` are disjo
 
 The two facts used, `IsDedekindDomain.HeightOneSpectrum.valuation_conjPlace_eq_of_isOfFinOrder`
 and `TauCeti.GlobalNumberFields.HeckeCharacter.prod_zpow_neg_normOneInfinityType_of_eq_zero`, are
-in the files of finite places of CM fields and of the norm-one infinity type.
+in the files of finite places of CM fields and of the norm-one infinity type; the weights are
+admissible because norm-one units are roots of unity
+(`TauCeti.GlobalNumberFields.exists_isOfFinOrder_of_ideleNormMap_unitEmbedding_eq_one`).
 
 ## Main results
 
@@ -172,13 +174,8 @@ theorem exists_pair_hasWeightTamePart_apply_ideleDivConj_ne (Φ : CMType E)
         x.val ∈ IdeleGroup.principalSubgroup (𝓞 E) E → μ x = 1) ∧
         Φ.HasWeightTamePart (Q := ∅) (c i) 1 μ := by
     refine exists_hasWeightTamePart Φ (c i) 1 fun u hU hu ↦ ?_
-    obtain ⟨u', rfl⟩ := MonoidHom.mem_range.mp
-      ((FiniteAdeleRing.comap_unitEmbedding_integralUnits (𝓞 E) E).le hu)
-    have htor :=
-      u'.ideleNormMap_unitEmbedding_ringOfIntegers_eq_one_iff.mp (MonoidHom.mem_ker.mp hU)
-    have hfin : IsOfFinOrder ((u' : 𝓞 E) : E) :=
-      (algebraMap (𝓞 E) E).toMonoidHom.isOfFinOrder
-        ((Units.coeHom _).isOfFinOrder ((CommGroup.mem_torsion _).mp htor))
+    obtain ⟨u', rfl, hfin⟩ :=
+      exists_isOfFinOrder_of_ideleNormMap_unitEmbedding_eq_one (MonoidHom.mem_ker.mp hU) hu
     have hpow := hfin.pow_torsionOrder_eq_one
     simp only [Finset.univ_eq_empty, Finset.prod_empty, mul_one]
     refine Finset.prod_eq_one fun v _ ↦ ?_
