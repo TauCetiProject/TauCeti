@@ -628,8 +628,9 @@ theorem col_eq_zero_of_isIntegral_of_forall_lt_one {y : Matrix κ ι E} {i : ι}
   have hlt (z : InfinitePlace E) : z ((yᴴ * y) i i) < 1 := by
     rw [apply_conjTranspose_mul_self_apply]
     exact h_short z
-  have ha : (⟨_, h_int⟩ : 𝓞 E) ≠ 0 :=
-    fun ha ↦ (w.pos_iff.1 (apply_conjTranspose_mul_self_apply_pos hi w)) (congrArg Subtype.val ha)
+  have ha : (⟨_, h_int⟩ : 𝓞 E) ≠ 0 := fun h ↦
+    w.pos_iff.1 (apply_conjTranspose_mul_self_apply_pos hi w)
+      ((RingOfIntegers.map_mk _ h_int).symm.trans (RingOfIntegers.coe_eq_zero_iff.2 h))
   exact (hlt w).not_ge (InfinitePlace.one_le_of_lt_one ha fun z _ ↦ hlt z)
 
 /-- If the columns of `y` are orthogonal, `yᴴ y = diagonal q`, then at every infinite place `w`
