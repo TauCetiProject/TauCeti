@@ -28,8 +28,8 @@ The main results are:
 
 * `TauCeti.CompressibleEuler.IsCenteredRarefaction.comp_smul_add`: the composite of a dilation by a
   positive integer and an angular translation;
-* `TauCeti.CompressibleEuler.IsCenteredRarefaction.dilation` and
-  `TauCeti.CompressibleEuler.IsCenteredRarefaction.translation`: the two special cases;
+* `TauCeti.CompressibleEuler.IsCenteredRarefaction.comp_smul` and
+  `TauCeti.CompressibleEuler.IsCenteredRarefaction.comp_sub`: the dilation and the translation;
 * `TauCeti.CompressibleEuler.IsRarefactionFoliation.exists_isCenteredRarefaction_reparam`: the
   normalisation of the acoustical function.
 
@@ -369,7 +369,7 @@ theorem IsCenteredRarefaction.comp_smul_add
 /-- **Families of centered rarefaction waves are invariant under the dilations
 `(t, x) ↦ (t / k, x / k)`**, `k` a positive integer: `t*` becomes `t* / k` and the lift of the
 chart `(t, u, ϑ) ↦ k⁻¹ X(k t, u, k ϑ)`. -/
-theorem IsCenteredRarefaction.dilation (h : IsCenteredRarefaction e N tstar ustar Ur W U' X Y)
+theorem IsCenteredRarefaction.comp_smul (h : IsCenteredRarefaction e N tstar ustar Ur W U' X Y)
     (hk : 0 < k) :
     IsCenteredRarefaction e N (tstar / k) ustar (fun q ↦ Ur ((k : ℝ) • q))
       ((fun q ↦ (k : ℝ) • q) ⁻¹' W) (fun q ↦ U' ((k : ℝ) • q))
@@ -384,7 +384,7 @@ theorem IsCenteredRarefaction.dilation (h : IsCenteredRarefaction e N tstar usta
 
 /-- **Families of centered rarefaction waves are invariant under translations** in the angular
 variables `x², …, xⁿ`. The translate by `a` of a solution `U` is `U(t, x - (0, a))`. -/
-theorem IsCenteredRarefaction.translation (h : IsCenteredRarefaction e N tstar ustar Ur W U' X Y)
+theorem IsCenteredRarefaction.comp_sub (h : IsCenteredRarefaction e N tstar ustar Ur W U' X Y)
     (a : EuclideanSpace ℝ (Fin m)) :
     IsCenteredRarefaction e N tstar ustar (fun q ↦ Ur (q - (0, consEquivL ℝ m (0, a))))
       ((fun q ↦ q - (0, consEquivL ℝ m (0, a))) ⁻¹' W)

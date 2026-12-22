@@ -35,10 +35,11 @@ translations by `Λ`. The lift is a bijection onto `W` exactly when the chart is
 `W/Λ`, since the chart is equivariant for the identity of `Λ`. The equation of state is a general
 one; the barotropic case is `BarotropicEquationOfState.toEquationOfState`.
 
+The spacing `κ′` is `TauCeti.CompressibleEuler.frontSpacing` and the null generator `L` is
+`TauCeti.CompressibleEuler.nullGenerator`.
+
 The main declarations are:
 
-* `TauCeti.CompressibleEuler.frontSpacing` and `TauCeti.CompressibleEuler.nullGenerator`: `κ′` and
-  `L`;
 * `TauCeti.CompressibleEuler.IsRarefactionFoliation`: conditions 1–3;
 * `TauCeti.CompressibleEuler.IsCenteredRarefaction`: conditions 1–4;
 * `TauCeti.CompressibleEuler.IsRarefactionFoliation.le_of_isCausalCurve` and
@@ -53,85 +54,10 @@ Definition 2.13 and Remark 2.14.
 
 public section
 
-open Set Filter Topology InnerProductSpace EuclideanSpace
-open scoped ContDiff RealInnerProductSpace
+open Set Filter Topology EuclideanSpace
+open scoped ContDiff
 
 namespace TauCeti.CompressibleEuler
-
-/-! ### The spacing and the null generator of a family of fronts -/
-
-section Fronts
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The spacing `1 / |∇u|` at `p` of the level sets of a function `u` on `W ⊆ ℝ × E`, where `∇u` is
-the spatial gradient within `W`. -/
-noncomputable def frontSpacing (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (p : ℝ × E) : ℝ :=
-  ‖(fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)‖⁻¹
-
-/-- The spacing is the inverse of the norm of the spatial differential. -/
-theorem frontSpacing_def (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (p : ℝ × E) : frontSpacing W u p =
-    ‖(fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)‖⁻¹ := (rfl)
-
-/-- If the spatial differential of `u` at `p` is `w ↦ ⟪g, w⟫`, then the spacing is `‖g‖⁻¹`. -/
-theorem frontSpacing_eq_inv_norm {W : Set (ℝ × E)} {u : ℝ × E → ℝ} {p : ℝ × E} {g : E}
-    (hg : ∀ w, fderivWithin ℝ u W p (0, w) = ⟪g, w⟫) : frontSpacing W u p = ‖g‖⁻¹ := by
-  rw [frontSpacing_def, ← innerSL_apply_norm (𝕜 := ℝ) g]
-  congr 2
-  ext w
-  simpa using hg w
-
-variable [CompleteSpace E]
-
-/-- The null generator `L = ∂ₜ + v - c |∇u|⁻¹ ∇u` at `p` of the level sets of an acoustical
-function `u` on `W` of the field `κ = (c, v)`, normalised by `L t = 1`. The spatial gradient `∇u`
-within `W` is `(toDual ℝ E).symm (du ∘ ι)`. It is tangent to the level sets by
-`IsAcousticalFunction.fderivWithin_apply_generator_eq_zero`. -/
-noncomputable def nullGenerator (κ : ℝ × E → ℝ × E) (W : Set (ℝ × E)) (u : ℝ × E → ℝ)
-    (p : ℝ × E) : ℝ × E :=
-  let grad : E :=
-    (toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E))
-  (1, (κ p).2 - ((κ p).1 * ‖grad‖⁻¹) • grad)
-
-/-- If the spatial differential of `u` at `p` is `w ↦ ⟪g, w⟫`, then the null generator is
-`(1, v - c ‖g‖⁻¹ g)`. -/
-theorem nullGenerator_eq {κ : ℝ × E → ℝ × E} {W : Set (ℝ × E)} {u : ℝ × E → ℝ} {p : ℝ × E}
-    {g : E} (hg : ∀ w, fderivWithin ℝ u W p (0, w) = ⟪g, w⟫) :
-    nullGenerator κ W u p = (1, (κ p).2 - ((κ p).1 * ‖g‖⁻¹) • g) := by
-  have h : (toDual ℝ E).symm
-      ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)) = g := by
-    rw [LinearIsometryEquiv.symm_apply_eq]
-    ext w
-    simpa using hg w
-  rw [nullGenerator, h]
-
-omit [CompleteSpace E] in
-/-- If the differentials of `u` at `p` and of `u'` at `p'` are related by `du' = a du`, then the
-spacings are related by `κ' = a⁻¹ κ` for `a > 0`. -/
-theorem frontSpacing_of_fderivWithin_eq_smul {W W' : Set (ℝ × E)} {u u' : ℝ × E → ℝ}
-    {p p' : ℝ × E} {a : ℝ} (ha : 0 < a) (h : fderivWithin ℝ u' W' p' = a • fderivWithin ℝ u W p) :
-    frontSpacing W' u' p' = a⁻¹ * frontSpacing W u p := by
-  rw [frontSpacing_def, frontSpacing_def, h, ContinuousLinearMap.smul_comp, norm_smul,
-    Real.norm_of_nonneg ha.le, mul_inv]
-
-/-- If the cones at `p` and `p'` agree and the differentials are related by `du' = a du`, `a > 0`,
-then the null generators agree: they depend only on the direction of the gradient. -/
-theorem nullGenerator_of_fderivWithin_eq_smul {κ κ' : ℝ × E → ℝ × E} {W W' : Set (ℝ × E)}
-    {u u' : ℝ × E → ℝ} {p p' : ℝ × E} {a : ℝ} (ha : 0 < a) (hκ : κ' p' = κ p)
-    (h : fderivWithin ℝ u' W' p' = a • fderivWithin ℝ u W p) :
-    nullGenerator κ' W' u' p' = nullGenerator κ W u p := by
-  have hg (w : E) : fderivWithin ℝ u W p (0, w) = ⟪(toDual ℝ E).symm
-      ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)), w⟫ := by
-    rw [InnerProductSpace.toDual_symm_apply]; simp
-  have hg' (w : E) : fderivWithin ℝ u' W' p' (0, w) = ⟪a • (toDual ℝ E).symm
-      ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)), w⟫ := by
-    rw [h, real_inner_smul_left, ← hg, smul_apply, smul_eq_mul]
-  rw [nullGenerator_eq hg, nullGenerator_eq hg', hκ, norm_smul, Real.norm_of_nonneg ha.le,
-    smul_smul]
-  congr 3
-  field_simp
-
-end Fronts
 
 /-! ### Families of centered rarefaction waves -/
 

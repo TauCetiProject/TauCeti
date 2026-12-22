@@ -51,7 +51,10 @@ The main declarations are:
 
 * `TauCeti.CompressibleEuler.IsAcousticalFunction`: acoustical functions of a sound-cone field
   on a set of spacetime;
-* `TauCeti.CompressibleEuler.IsAcousticalFunction.fderivWithin_apply_generator_eq_zero`: `L u = 0`;
+* `TauCeti.CompressibleEuler.frontSpacing` and `TauCeti.CompressibleEuler.nullGenerator`: the
+  spacing `κ` and the generator `L` of the level sets, with derivatives taken within a set;
+* `TauCeti.CompressibleEuler.IsAcousticalFunction.fderivWithin_apply_nullGenerator_eq_zero`:
+  `L u = 0`;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.transport_kappa`: the propagation equation
   for `κ`;
 * `TauCeti.CompressibleEuler.IsAcousticalFunction.transport_kappa_polytropic`: its form
@@ -108,24 +111,101 @@ private theorem IsAcousticalFunction.toDual_symm_ne_zero [CompleteSpace E]
   rw [← norm_ne_zero_iff, LinearIsometryEquiv.norm_map, norm_ne_zero_iff]
   exact hu.fderivWithin_comp_inr_ne_zero p hp
 
-/-- The generator `L = B − c T̂ = (1, v − c |∇u|⁻¹ ∇u)` of the level sets of an acoustical function
-is tangent to them: `L u = 0`. Here `∇u` is the gradient of the spatial differential `du ∘ ι`
-of `u`, written as `(toDual ℝ E).symm (du ∘ ι)`. At an interior point where `u` is
-differentiable, `fderivWithin_of_mem_nhds` and `TauCeti.gradient_slice_right` identify it with the
-gradient of `x ↦ u (t, x)` used in `IsAcousticalFunction.transport_kappa`. -/
-theorem IsAcousticalFunction.fderivWithin_apply_generator_eq_zero [CompleteSpace E]
+/-! ### The spacing and the null generator of a family of fronts -/
+
+section Fronts
+
+/-- The spacing `1 / |∇u|` at `p` of the level sets of a function `u` on `W ⊆ ℝ × E`, where `∇u` is
+the spatial gradient within `W`. -/
+noncomputable def frontSpacing (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (p : ℝ × E) : ℝ :=
+  ‖(fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)‖⁻¹
+
+/-- The spacing is the inverse of the norm of the spatial differential. -/
+theorem frontSpacing_def (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (p : ℝ × E) : frontSpacing W u p =
+    ‖(fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)‖⁻¹ := (rfl)
+
+/-- If the spatial differential of `u` at `p` is `w ↦ ⟪g, w⟫`, then the spacing is `‖g‖⁻¹`. -/
+theorem frontSpacing_eq_inv_norm {W : Set (ℝ × E)} {u : ℝ × E → ℝ} {p : ℝ × E} {g : E}
+    (hg : ∀ w, fderivWithin ℝ u W p (0, w) = ⟪g, w⟫) : frontSpacing W u p = ‖g‖⁻¹ := by
+  rw [frontSpacing_def, ← innerSL_apply_norm (𝕜 := ℝ) g]
+  congr 2
+  ext w
+  simpa using hg w
+
+variable [CompleteSpace E]
+
+/-- The null generator `L = B − c T̂ = (1, v − c |∇u|⁻¹ ∇u)` at `p` of the level sets of an
+acoustical function `u` on `W` of the field `κ = (c, v)`, normalised by `L t = 1`. Here `∇u` is the
+gradient of the spatial differential `du ∘ ι` of `u` within `W`, written as
+`(toDual ℝ E).symm (du ∘ ι)`. It is tangent to the level sets by
+`IsAcousticalFunction.fderivWithin_apply_nullGenerator_eq_zero`. -/
+noncomputable def nullGenerator (κ : ℝ × E → ℝ × E) (W : Set (ℝ × E)) (u : ℝ × E → ℝ)
+    (p : ℝ × E) : ℝ × E :=
+  let grad : E :=
+    (toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E))
+  (1, (κ p).2 - ((κ p).1 * ‖grad‖⁻¹) • grad)
+
+/-- The formula `(1, v - c |∇u|⁻¹ ∇u)` for the null generator, with `∇u` written as
+`(toDual ℝ E).symm (du ∘ ι)`. -/
+theorem nullGenerator_def (κ : ℝ × E → ℝ × E) (W : Set (ℝ × E)) (u : ℝ × E → ℝ) (p : ℝ × E) :
+    nullGenerator κ W u p = (1, (κ p).2 - ((κ p).1 *
+      ‖(toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E))‖⁻¹) •
+        (toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E))) := (rfl)
+
+/-- If the spatial differential of `u` at `p` is `w ↦ ⟪g, w⟫`, then the null generator is
+`(1, v - c ‖g‖⁻¹ g)`. -/
+theorem nullGenerator_eq {κ : ℝ × E → ℝ × E} {W : Set (ℝ × E)} {u : ℝ × E → ℝ} {p : ℝ × E}
+    {g : E} (hg : ∀ w, fderivWithin ℝ u W p (0, w) = ⟪g, w⟫) :
+    nullGenerator κ W u p = (1, (κ p).2 - ((κ p).1 * ‖g‖⁻¹) • g) := by
+  have h : (toDual ℝ E).symm
+      ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)) = g := by
+    rw [LinearIsometryEquiv.symm_apply_eq]
+    ext w
+    simpa using hg w
+  rw [nullGenerator_def, h]
+
+omit [CompleteSpace E] in
+/-- If the differentials of `u` at `p` and of `u'` at `p'` are related by `du' = a du`, then the
+spacings are related by `κ' = a⁻¹ κ` for `a > 0`. -/
+theorem frontSpacing_of_fderivWithin_eq_smul {W W' : Set (ℝ × E)} {u u' : ℝ × E → ℝ}
+    {p p' : ℝ × E} {a : ℝ} (ha : 0 < a) (h : fderivWithin ℝ u' W' p' = a • fderivWithin ℝ u W p) :
+    frontSpacing W' u' p' = a⁻¹ * frontSpacing W u p := by
+  rw [frontSpacing_def, frontSpacing_def, h, ContinuousLinearMap.smul_comp, norm_smul,
+    Real.norm_of_nonneg ha.le, mul_inv]
+
+/-- If the cones at `p` and `p'` agree and the differentials are related by `du' = a du`, `a > 0`,
+then the null generators agree: they depend only on the direction of the gradient. -/
+theorem nullGenerator_of_fderivWithin_eq_smul {κ κ' : ℝ × E → ℝ × E} {W W' : Set (ℝ × E)}
+    {u u' : ℝ × E → ℝ} {p p' : ℝ × E} {a : ℝ} (ha : 0 < a) (hκ : κ' p' = κ p)
+    (h : fderivWithin ℝ u' W' p' = a • fderivWithin ℝ u W p) :
+    nullGenerator κ' W' u' p' = nullGenerator κ W u p := by
+  have hg (w : E) : fderivWithin ℝ u W p (0, w) = ⟪(toDual ℝ E).symm
+      ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)), w⟫ := by
+    rw [InnerProductSpace.toDual_symm_apply]; simp
+  have hg' (w : E) : fderivWithin ℝ u' W' p' (0, w) = ⟪a • (toDual ℝ E).symm
+      ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)), w⟫ := by
+    rw [h, real_inner_smul_left, ← hg, smul_apply, smul_eq_mul]
+  rw [nullGenerator_eq hg, nullGenerator_eq hg', hκ, norm_smul, Real.norm_of_nonneg ha.le,
+    smul_smul]
+  congr 3
+  field_simp
+
+end Fronts
+
+/-- The null generator `L` of the level sets of an acoustical function is tangent to them:
+`L u = 0`. At an interior point where `u` is differentiable, `fderivWithin_of_mem_nhds` and
+`TauCeti.gradient_slice_right` identify the gradient in `nullGenerator_def` with the gradient of
+`x ↦ u (t, x)` used in `IsAcousticalFunction.transport_kappa`. -/
+theorem IsAcousticalFunction.fderivWithin_apply_nullGenerator_eq_zero [CompleteSpace E]
     (hu : IsAcousticalFunction κ W u) {p : ℝ × E} (hp : p ∈ W) :
-    let du := fderivWithin ℝ u W p
-    let grad : E := (toDual ℝ E).symm (du.comp (ContinuousLinearMap.inr ℝ ℝ E))
-    du (1, (κ p).2 - ((κ p).1 * ‖grad‖⁻¹) • grad) = 0 := by
-  intro du grad
-  have hgrad : du (0, grad) = ‖grad‖ ^ 2 := by
-    rw [← inner_toDual_symm_comp_inr, real_inner_self_eq_norm_sq]
-  have hnorm : ‖grad‖ = ‖du.comp (ContinuousLinearMap.inr ℝ ℝ E)‖ :=
-    LinearIsometryEquiv.norm_map _ _
-  have : ‖grad‖ ≠ 0 := norm_ne_zero_iff.2 (hu.toDual_symm_ne_zero hp)
-  rw [Prod.mk_sub_smul, map_sub, map_smul, hgrad, hu.fderivWithin_apply_eq p hp, ← hnorm,
-    smul_eq_mul]
+    fderivWithin ℝ u W p (nullGenerator κ W u p) = 0 := by
+  obtain ⟨g, hg⟩ : ∃ g : E, ∀ w, fderivWithin ℝ u W p (0, w) = ⟪g, w⟫ :=
+    ⟨_, fun w ↦ (inner_toDual_symm_comp_inr _ w).symm⟩
+  have hnorm : ‖(fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)‖ = ‖g‖ :=
+    inv_injective ((frontSpacing_def W u p).symm.trans (frontSpacing_eq_inv_norm hg))
+  have : ‖g‖ ≠ 0 := hnorm ▸ norm_ne_zero_iff.2 (hu.fderivWithin_comp_inr_ne_zero p hp)
+  rw [nullGenerator_eq hg, Prod.mk_sub_smul, map_sub, map_smul, hg, real_inner_self_eq_norm_sq,
+    hu.fderivWithin_apply_eq p hp, hnorm, smul_eq_mul]
   field_simp
   ring
 
@@ -355,8 +435,9 @@ theorem IsAcousticalFunction.exists_null_curve_of_mem_slab {c : ℝ × E → ℝ
     have h := (hu.contDiffOn.differentiableOn one_ne_zero _ hxt).hasFDerivWithinAt
       |>.comp_hasDerivWithinAt t ((hasDerivWithinAt_id t _).prodMk
         (hx t (Ico_subset_Icc_self ht))) hxS
-    have hL : fderivWithin ℝ u S (t, x t) (1, w (t, x t)) = 0 :=
-      hu.fderivWithin_apply_generator_eq_zero hxt
+    have hL : fderivWithin ℝ u S (t, x t) (1, w (t, x t)) = 0 := by
+      have hL := hu.fderivWithin_apply_nullGenerator_eq_zero hxt
+      rwa [nullGenerator_def] at hL
     rw [hL] at h
     exact h.mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem ht)
   have hconst := constant_of_has_deriv_right_zero

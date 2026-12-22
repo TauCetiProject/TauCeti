@@ -60,6 +60,11 @@ private theorem inner_single_zero (x : EuclideanSpace ℝ (Fin (m + 1))) :
 
 private theorem norm_single_zero : ‖single (0 : Fin (m + 1)) (1 : ℝ)‖ = 1 := by simp
 
+/-- The norm of the spatial gradient `-t⁻¹ ν` of `σ - x¹ / t`. -/
+private theorem norm_neg_inv_smul_single_zero {t : ℝ} (ht : 0 < t) :
+    ‖-t⁻¹ • single (0 : Fin (m + 1)) (1 : ℝ)‖ = t⁻¹ := by
+  simp [norm_smul, abs_of_pos ht]
+
 /-- The first coordinate of the velocity `v ν`. -/
 private theorem smul_single_zero_apply (v : ℝ) : (v • single (0 : Fin (m + 1)) (1 : ℝ)) 0 = v := by
   simp
@@ -233,8 +238,8 @@ private theorem fderivWithin_planeChartSymm_inr {W : Set (ℝ × EuclideanSpace 
 theorem frontSpacing_planeChartSymm {W : Set (ℝ × EuclideanSpace ℝ (Fin (m + 1)))}
     {q : ℝ × EuclideanSpace ℝ (Fin (m + 1))} (hW : UniqueDiffWithinAt ℝ W q) (ht : 0 < q.1) :
     frontSpacing W (fun p ↦ (planeChartSymm σ p).2.1) q = q.1 := by
-  rw [frontSpacing_eq_inv_norm (fderivWithin_planeChartSymm_inr hW ht.ne'), norm_smul,
-    norm_single_zero, mul_one, norm_neg, norm_inv, inv_inv, Real.norm_of_nonneg ht.le]
+  rw [frontSpacing_eq_inv_norm (fderivWithin_planeChartSymm_inr hW ht.ne'),
+    norm_neg_inv_smul_single_zero ht, inv_inv]
 
 /-- The acoustical cone field of the plane rarefaction wave where its sound speed is positive. -/
 private theorem acousticalCone_planeRarefaction (hdom : ∀ ρ, 0 < ρ → (ρ, s₀) ∈ e.domain)
@@ -258,8 +263,8 @@ theorem nullGenerator_planeRarefaction (hdom : ∀ ρ, 0 < ρ → (ρ, s₀) ∈
         (fun p ↦ (planeChartSymm σ p).2.1) q =
       (1, (q.2 0 / q.1) • single (0 : Fin (m + 1)) (1 : ℝ)) := by
   rw [nullGenerator_eq (fderivWithin_planeChartSymm_inr hW ht.ne'),
-    acousticalCone_planeRarefaction hdom hP hγ hc, norm_smul, norm_single_zero, mul_one, norm_neg,
-    norm_inv, inv_inv, Real.norm_of_nonneg ht.le, smul_smul, ← sub_smul, inner_single_zero]
+    acousticalCone_planeRarefaction hdom hP hγ hc, norm_neg_inv_smul_single_zero ht, inv_inv,
+    smul_smul, ← sub_smul, inner_single_zero]
   congr 2
   field_simp
   ring
