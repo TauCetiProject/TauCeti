@@ -27,9 +27,14 @@ A ring is von Neumann regular when each element `a` has an inner inverse `b`
 satisfying `a * b * a = a`. The categorical criterion applies to both
 `SingleObj A` and `SingleObj Aᵐᵒᵖ`, the latter being the source category
 for left modules. In particular, regularity is preserved by reversing
-multiplication, and regular rings have zero Jacobson radical.
+multiplication, and regular rings have zero Jacobson radical. Over a regular
+ring, every finitely generated submodule of a projective module is a direct summand
+(`Submodule.FG.exists_isCompl`), and hence projective (`Submodule.FG.projective`);
+both are deduced from the statement for modules over `SingleObj Aᵐᵒᵖ`.
 
-See T. Y. Lam, *A First Course in Noncommutative Rings*, §4, (4.23)–(4.24).
+See T. Y. Lam, *A First Course in Noncommutative Rings*, §4, (4.23)–(4.24), and
+R. Wisbauer, *Foundations of Module and Ring Theory*, Gordon and Breach, 1991, 37.4, p. 315,
+for direct summands of projective modules.
 
 The comparison between ring regularity and regularity of `SingleObj A` adapts the argument from
 [Tau Ceti PR #47044](https://github.com/TauCetiProject/TauCeti/pull/47044).
@@ -140,6 +145,43 @@ theorem _root_.Ideal.exists_isIdempotentElem_span_singleton_eq_of_fg {A : Type*}
   · rw [← hβ]
     exact Submodule.span_le.mpr fun _ ⟨j, hj⟩ ↦
       Ideal.mem_span_singleton'.mpr ⟨β j, (hfix j).trans hj⟩
+
+section Projective
+
+variable {A : Type u} [Ring A] [IsVonNeumannRegularRing A] {P : Type u} [AddCommGroup P]
+  [Module A P] [Module.Projective A P] {N : Submodule A P}
+
+/-- Over a von Neumann regular ring, the inclusion of a finitely generated submodule of a
+projective module has a linear retraction. -/
+private theorem exists_comp_subtype_eq_id (hN : N.FG) :
+    ∃ r : P →ₗ[A] N, r ∘ₗ N.subtype = LinearMap.id := by
+  have := (isVonNeumannRegularCategory_singleObj_mulOpposite_iff A).mpr ‹_›
+  have : Module.Finite A N := Module.Finite.iff_fg.mpr hN
+  let E := moduleCatEquivModCat.{u} A
+  let i : ModuleCat.of A N ⟶ ModuleCat.of A P := ModuleCat.ofHom N.subtype
+  have : Mono i := (ModuleCat.mono_iff_injective i).mpr N.injective_subtype
+  have : Projective (E.functor.obj (ModuleCat.of A P)) :=
+    (E.map_projective_iff _).mpr ((IsProjective.iff_projective P).mp ‹_›)
+  have := ModCat.isSplitMono_of_isFinitelyGeneratedFunctor (E.functor.map i)
+    ((ModuleCat.isFinitelyGeneratedFunctor_moduleCatEquivModCat_iff _).mpr ‹_›)
+  refine ⟨(E.functor.preimage (retraction (E.functor.map i))).hom, ?_⟩
+  have : i ≫ E.functor.preimage (retraction (E.functor.map i)) = 𝟙 _ :=
+    E.functor.map_injective (by simp)
+  exact congrArg ModuleCat.Hom.hom this
+
+/-- **Finitely generated submodules of projective modules are direct summands** over a von
+Neumann regular ring. -/
+theorem _root_.Submodule.FG.exists_isCompl (hN : N.FG) : ∃ N' : Submodule A P, IsCompl N N' :=
+  have ⟨r, hr⟩ := exists_comp_subtype_eq_id hN
+  ⟨LinearMap.ker r, LinearMap.isCompl_of_proj fun x ↦ LinearMap.congr_fun hr x⟩
+
+/-- Over a von Neumann regular ring, a finitely generated submodule of a projective module is
+projective. -/
+theorem _root_.Submodule.FG.projective (hN : N.FG) : Module.Projective A N :=
+  have ⟨r, hr⟩ := exists_comp_subtype_eq_id hN
+  .of_split N.subtype r hr
+
+end Projective
 
 /-- Boolean rings are von Neumann regular. -/
 instance {A : Type*} [BooleanRing A] : IsVonNeumannRegularRing A := by
