@@ -72,6 +72,7 @@ theorem isWeinstein_norm_sq (ω : SymplecticForm E) :
       _ = ‖x‖ ^ 2 := by ring
       _ = 2 * inner ℝ x ((2⁻¹ : ℝ) • x) := by
         rw [real_inner_smul_right, real_inner_self_eq_norm_sq, mul_inv_cancel_left₀ two_ne_zero]
-      _ = _ := (mvfderiv_norm_sq_model_space_apply x Z).symm
+      _ = mvfderiv 𝓘(ℝ, E) (fun y : E ↦ ‖y‖ ^ 2) x Z := by
+        rw [mvfderiv_norm_sq_model_space_apply, NormedSpace.fromTangentSpace_apply]
 
 end TauCeti.SymplecticForm

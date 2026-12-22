@@ -30,7 +30,8 @@ of the stable sets of the zeros of `Z` (`TauCeti.IsWeinstein.liouvilleSkeleton_e
 point lies in the unstable set of a zero, since `φ` is proper and bounded below
 (`TauCeti.IsWeinstein.exists_tendsto_flowOf_atBot`), so the unstable sets of the zeros partition
 the manifold. A limit of points of the stable set of `p` lies in the stable set of a zero at a level
-at most `φ p` (`TauCeti.IsWeinstein.closure_setOf_tendsto_subset`).
+at most `φ p` (`TauCeti.IsWeinstein.closure_setOf_tendsto_subset`). These results on trajectories
+assume that the manifold is Hausdorff and has no boundary.
 
 The metric is a Mathlib `Bundle.RiemannianBundle` instance, a family of inner products on the
 tangent spaces with no continuity condition, and nothing here needs it to be continuous. Some such
@@ -45,8 +46,8 @@ hyperbolic.
 ## Main results
 
 * `TauCeti.IsWeinstein.eq_zero_iff`: the zeros of `Z` are the critical points of `φ`.
-* `TauCeti.IsWeinstein.locallyCompactSpace`: a Weinstein manifold is locally compact, so its model
-  space is finite-dimensional if it is nonempty.
+* `TauCeti.IsWeinstein.locallyCompactSpace`: an R₁ (for instance Hausdorff) Weinstein manifold is
+  locally compact, so its model space is finite-dimensional if it is nonempty.
 * `TauCeti.IsWeinstein.strictMono_apply_flowOf`: `φ` strictly increases along the trajectory of a
   point which is not a zero of `Z`.
 * `TauCeti.IsWeinstein.mem_liouvilleSkeleton_iff`,
@@ -152,9 +153,9 @@ theorem isCompact_preimage_Iic (h : IsWeinstein σ α Z φ) (c : ℝ) : IsCompac
   exact (h.isProperMap.isCompact_preimage isCompact_Icc).of_isClosed_subset
     (isClosed_Iic.preimage h.isProperMap.continuous) fun x hx ↦ ⟨hb (mem_range_self x), hx⟩
 
-/-- A Weinstein manifold is locally compact, since the sublevel sets of its function are compact
-neighbourhoods. If it is nonempty, its model space is therefore finite-dimensional, by
-`FiniteDimensional.of_locallyCompact_manifold`. -/
+/-- An R₁ (for instance Hausdorff) Weinstein manifold is locally compact, since the sublevel sets of
+its function are compact neighbourhoods. If it is nonempty, its model space is therefore
+finite-dimensional, by `FiniteDimensional.of_locallyCompact_manifold`. -/
 theorem locallyCompactSpace [R1Space M] (h : IsWeinstein σ α Z φ) : LocallyCompactSpace M :=
   have : WeaklyLocallyCompactSpace M := ⟨fun x ↦ ⟨_, h.isCompact_preimage_Iic (φ x + 1),
     h.isProperMap.continuous.continuousAt.preimage_mem_nhds (Iic_mem_nhds (lt_add_one (φ x)))⟩⟩
