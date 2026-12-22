@@ -194,7 +194,12 @@ theorem map_tilted {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
 /-- **Tilts of the factors of a finite product.** Tilting each factor `μ i` of a finite product
 of σ-finite measures by `f i` is tilting the product measure by `x ↦ ∑ i, f i (x i)`. Neither
 measurability nor integrability is needed: if some `exp ∘ f i` is not integrable, both sides are
-zero. -/
+zero.
+
+Adapted from LML (https://github.com/anhhuyalex/LML at commit
+f5adb9c714b7b0527d02aa8de8c77786ab12a332, Apache 2.0), file
+`LeanMachineLearning/ForMathlib/Probability/Gibbs/ReplicaProduct.lean`
+(`Measure.pi_tilted_eq_tilted_sum`). -/
 theorem pi_tilted {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
     (μ : ∀ i, Measure (α i)) [∀ i, SigmaFinite (μ i)] (f : ∀ i, α i → ℝ) :
     Measure.pi (fun i ↦ (μ i).tilted (f i)) = (Measure.pi μ).tilted fun x ↦ ∑ i, f i (x i) := by
