@@ -773,10 +773,33 @@ attribute [local instance] halfOpenCylinderChartedSpace
 private theorem continuous_depthOfNormal : Continuous depthOfNormal :=
   (contMDiff_depthOfNormal (k := 0)).continuous
 
+/-- The rearrangement `ℝⁿ × H¹ ≃ H^(n+1)` of the charts of the half-open cylinder puts the normal
+coordinate first. -/
+private theorem coe_euclideanSpaceProdEuclideanHalfSpaceHomeomorph_zero
+    (z : EuclideanSpace ℝ (Fin n) × EuclideanHalfSpace 1) :
+    (euclideanSpaceProdEuclideanHalfSpaceHomeomorph n 0 z).val =
+      euclideanHalfSpaceBoundaryNormalEquiv n (z.1, z.2.val 0) := by
+  ext i
+  refine Fin.cases ?_ (fun i ↦ ?_) i
+  · rw [euclideanHalfSpaceBoundaryNormalEquiv_apply_zero]
+    exact euclideanSpaceProdEuclideanHalfSpaceHomeomorph_apply_zero (p := n) (q := 0) z
+  · rw [euclideanHalfSpaceBoundaryNormalEquiv_apply_succ]
+    have h := congrArg (· i)
+      (euclideanHalfSpaceBoundaryProj_euclideanSpaceProdEuclideanHalfSpaceHomeomorph_apply
+        (p := n) (q := 0) z)
+    simp only [euclideanHalfSpaceBoundaryProj_apply] at h
+    rw [h]
+    simp only [Nat.add_zero, ContinuousLinearEquiv.symm_trans_apply,
+      WithLp.prodContinuousLinearEquiv_symm_apply,
+      LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv, LinearIsometryEquiv.piLpCongrLeft_symm,
+      Equiv.symm_symm, LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply,
+      PiLp.sumPiLpEquivProdLpPiLp_symm_apply_ofLp, WithLp.toLp_fst, WithLp.toLp_snd]
+    rw [show (finSumFinEquiv (m := n) (n := 0)).symm i = Sum.inl i from
+      finSumFinEquiv_symm_apply_castAdd i]
+
 /-- Read in the charts `TauCeti.halfOpenCylinderChartedSpace` of the collar domain and in the
-charts of the cylinder in `ℝⁿ⁺¹`, the map
-`(x, t) ↦ (x, t)` from `∂M × [0, 1)` to `∂M × (-1, 1)` is the identity of the half-space, so it is
-an immersion. -/
+charts of the cylinder in `ℝⁿ⁺¹`, the map `(x, t) ↦ (x, t)` from `∂M × [0, 1)` to `∂M × (-1, 1)`
+is the identity of the half-space, so it is an immersion. -/
 private theorem isImmersionAt_prodMap_depthOfNormal
     (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
     Manifold.IsImmersionAt (𝓡∂ (n + 1)) (𝓡 (n + 1)) k (Prod.map id depthOfNormal) p := by
@@ -814,24 +837,8 @@ private theorem isImmersionAt_prodMap_depthOfNormal
     ContinuousLinearEquiv.prodUnique_apply, modelWithCornersSelf_coe, id_eq,
     EuclideanSpace.swapConsDiffeomorph_apply, Prod.map_fst, Prod.map_snd, coe_depthOfNormal,
     modelWithCornersEuclideanHalfSpace_apply]
-  ext i
-  refine Fin.cases ?_ (fun i ↦ ?_) i
-  · rw [euclideanHalfSpaceBoundaryNormalEquiv_apply_zero]
-    exact (euclideanSpaceProdEuclideanHalfSpaceHomeomorph_apply_zero (p := n) (q := 0)
-      (chartAt _ p.1 q.1, (q.2 : EuclideanHalfSpace 1))).symm
-  · rw [euclideanHalfSpaceBoundaryNormalEquiv_apply_succ]
-    have h := congrArg (· i)
-      (euclideanHalfSpaceBoundaryProj_euclideanSpaceProdEuclideanHalfSpaceHomeomorph_apply
-        (p := n) (q := 0) (chartAt _ p.1 q.1, (q.2 : EuclideanHalfSpace 1)))
-    simp only [euclideanHalfSpaceBoundaryProj_apply] at h
-    rw [h]
-    simp only [Nat.add_zero, ContinuousLinearEquiv.symm_trans_apply,
-      WithLp.prodContinuousLinearEquiv_symm_apply,
-      LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv, LinearIsometryEquiv.piLpCongrLeft_symm,
-      Equiv.symm_symm, LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply,
-      PiLp.sumPiLpEquivProdLpPiLp_symm_apply_ofLp, WithLp.toLp_fst, WithLp.toLp_snd]
-    rw [show (finSumFinEquiv (m := n) (n := 0)).symm i = Sum.inl i from
-      finSumFinEquiv_symm_apply_castAdd i]
+  exact (coe_euclideanSpaceProdEuclideanHalfSpaceHomeomorph_zero
+    (chartAt _ p.1 q.1, (q.2 : EuclideanHalfSpace 1))).symm
 
 /-- At a point of the collar of `M`, the inclusion of `M` into `M ∪_e N` is an immersion: composed
 with the collar, read in the half-space of `ℝⁿ⁺¹`, it is the seam collar, a local diffeomorphism,
