@@ -1,0 +1,456 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Minimal
+public import TauCeti.Geometry.Manifold.Riemannian.Induced
+public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
+import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
+import TauCeti.Geometry.Manifold.Riemannian.Immersion.Weingarten.Sphere
+
+/-!
+# Products of two spheres in a sphere
+
+Let `E` and `F` be Euclidean spaces of dimensions `p + 1` and `q + 1`, and let `a² + b² = 1` with
+`a, b ≠ 0`. The map `(x, y) ↦ (a x, b y)` embeds `S^p × S^q` in the unit sphere of `E × F`, with
+image `S^p(|a|) × S^q(|b|)`. It is a hypersurface, with unit normal `ν(x, y) = (b x, -a y)`. In the
+direction `ν` its shape operator is `-b/a` on the first factor and `a/b` on the second, so
+
+* `|A|² = p (b/a)² + q (a/b)²`;
+* it is minimal exactly when `p b² = q a²`, that is `a² = p/(p+q)` and `b² = q/(p+q)`, and then
+  `|A|² = p + q`.
+
+The minimal ones with `p, q ≥ 1` are the products
+`S^p(√(p/(p+q))) × S^q(√(q/(p+q))) ⊂ S^(p+q+1)`, the links of the cones `C_{p,q}`. The case
+`p = q = 1` is the Clifford torus and the case `p = q = 3` is the link of the Simons cone.
+
+The product `S^p × S^q` carries the metric induced by the embedding,
+`a² g_{S^p} + b² g_{S^q}` (`TauCeti.Manifold.sphereProdMetric`), installed locally in each
+statement.
+
+## Main declarations
+
+* `TauCeti.Manifold.sphereProdMap`: the map `(x, y) ↦ (a x, b y)` into the unit sphere.
+* `TauCeti.Manifold.sphereProdEmbedding`: it is a smooth embedding.
+* `TauCeti.Manifold.sphereProdMetric`: the induced metric on `S^p × S^q`.
+* `TauCeti.Manifold.immersionShapeOperatorAt_sphereProdMap`: the shape operator.
+* `TauCeti.Manifold.immersionSecondFundamentalFormNormSq_sphereProdMap`: the formula for `|A|²`.
+* `TauCeti.Manifold.isMinimalImmersion_sphereProdMap_iff`: minimality is `p b² = q a²`.
+* `TauCeti.Manifold.immersionSecondFundamentalFormNormSq_sphereProdMap_of_minimal`: `|A|² = p + q`
+  in the minimal case.
+
+## References
+
+* J. Simons, *Minimal varieties in riemannian manifolds*, Ann. of Math. (2) 88 (1968), 62–105.
+* L. Simon, *A Liouville-type theorem for stable minimal hypersurfaces*, Ars Inveniendi Analytica
+  (2021), Paper No. 5, §3.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle CovariantDerivative Metric Module Set
+open scoped ContDiff InnerProductSpace Manifold
+
+namespace TauCeti.Manifold
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [NormedAddCommGroup F] [InnerProductSpace ℝ F] {a b : ℝ}
+
+local notation "SE" => sphere (0 : E) 1
+local notation "SF" => sphere (0 : F) 1
+local notation "W" => WithLp 2 (E × F)
+local notation "SW" => sphere (0 : W) 1
+
+/-! ### The embedding -/
+
+/-- The map `(x, y) ↦ (a x, b y)` from the product of the unit spheres of `E` and `F` to the unit
+sphere of the Euclidean product `E × F`, for `a² + b² = 1`. -/
+def sphereProdMap (hab : a ^ 2 + b ^ 2 = 1) (z : SE × SF) : SW :=
+  ⟨WithLp.toLp 2 (a • (z.1 : E), b • (z.2 : F)), by
+    rw [mem_sphere_zero_iff_norm, ← sq_eq_sq₀ (norm_nonneg _) zero_le_one,
+      WithLp.prod_norm_sq_eq_of_L2]
+    simp [norm_smul, hab]⟩
+
+@[simp]
+theorem coe_sphereProdMap (hab : a ^ 2 + b ^ 2 = 1) (z : SE × SF) :
+    (sphereProdMap hab z : W) = WithLp.toLp 2 (a • (z.1 : E), b • (z.2 : F)) := (rfl)
+
+theorem sphereProdMap_injective (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0) :
+    Function.Injective (sphereProdMap (E := E) (F := F) hab) := by
+  intro z w h
+  have h' := congrArg (fun u : SW ↦ WithLp.ofLp (u : W)) h
+  simp only [coe_sphereProdMap, Prod.mk.injEq, smul_right_inj ha, smul_right_inj hb,
+    Subtype.coe_inj] at h'
+  exact Prod.ext h'.1 h'.2
+
+/-- The image of `(x, y) ↦ (a x, b y)` consists of the unit vectors `(u, v)` with `‖u‖ = |a|` and
+`‖v‖ = |b|`. -/
+theorem mem_range_sphereProdMap_iff (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0) {u : SW} :
+    u ∈ range (sphereProdMap (E := E) (F := F) hab) ↔
+      ‖(u : W).fst‖ = |a| ∧ ‖(u : W).snd‖ = |b| := by
+  constructor
+  · rintro ⟨z, rfl⟩
+    simp [norm_smul]
+  · rintro ⟨h₁, h₂⟩
+    refine ⟨(⟨a⁻¹ • (u : W).fst, ?_⟩, ⟨b⁻¹ • (u : W).snd, ?_⟩), Subtype.ext ?_⟩
+    · simp [norm_smul, h₁, ha]
+    · simp [norm_smul, h₂, hb]
+    · rw [coe_sphereProdMap, smul_inv_smul₀ ha, smul_inv_smul₀ hb]
+      exact WithLp.ofLp_injective 2 rfl
+
+variable {p q : ℕ} [Fact (finrank ℝ E = p + 1)] [Fact (finrank ℝ F = q + 1)]
+
+local notation "Ipq" => ModelWithCorners.prod (𝓡 p) (𝓡 q)
+local notation "ιE" => (((↑) : SE → E))
+local notation "ιF" => (((↑) : SF → F))
+
+/-- The differential of `(x, y) ↦ (c x, d y)` on a product of unit spheres. -/
+private theorem mvfderiv_toLp_smul_prod (c d : ℝ) (z : SE × SF) (v : TangentSpace Ipq z) :
+    mvfderiv Ipq (fun z : SE × SF ↦ WithLp.toLp 2 (c • (z.1 : E), d • (z.2 : F))) z v =
+      WithLp.toLp 2 (c • mvfderiv (𝓡 p) ιE z.1 (tangentSpaceProdEquiv z v).1,
+        d • mvfderiv (𝓡 q) ιF z.2 (tangentSpaceProdEquiv z v).2) := by
+  have h₁ : MDifferentiableAt Ipq 𝓘(ℝ, E) (ιE ∘ Prod.fst) z :=
+    (((contMDiff_coe_sphere (m := 1)).comp contMDiff_fst).mdifferentiable one_ne_zero) z
+  have h₂ : MDifferentiableAt Ipq 𝓘(ℝ, F) (ιF ∘ Prod.snd) z :=
+    (((contMDiff_coe_sphere (m := 1)).comp contMDiff_snd).mdifferentiable one_ne_zero) z
+  let L : E × F →L[ℝ] W := (WithLp.prodContinuousLinearEquiv 2 ℝ E F).symm.toContinuousLinearMap ∘L
+    (c • ContinuousLinearMap.id ℝ E).prodMap (d • ContinuousLinearMap.id ℝ F)
+  have hL : (fun z : SE × SF ↦ WithLp.toLp 2 (c • (z.1 : E), d • (z.2 : F))) =
+      L ∘ fun z ↦ ((ιE ∘ Prod.fst) z, (ιF ∘ Prod.snd) z) := rfl
+  rw [hL, L.mvfderiv_comp_apply (h₁.prodMk_space h₂), h₁.mvfderiv_prodMk_apply h₂,
+    mvfderiv_comp_fst_apply, mvfderiv_comp_snd_apply, tangentSpaceProdEquiv_apply]
+  simp [L]
+
+private theorem contMDiff_toLp_smul_prod {k : ℕ∞ω} (c d : ℝ) :
+    ContMDiff Ipq 𝓘(ℝ, W) k
+      (fun z : SE × SF ↦ WithLp.toLp 2 (c • (z.1 : E), d • (z.2 : F))) :=
+  (WithLp.prodContinuousLinearEquiv 2 ℝ E F).symm.contDiff.contMDiff.comp
+    ((contDiff_const_smul c).contMDiff.comp (contMDiff_coe_sphere.comp contMDiff_fst)
+      |>.prodMk_space
+        ((contDiff_const_smul d).contMDiff.comp (contMDiff_coe_sphere.comp contMDiff_snd)))
+
+/-- The differential of `(x, y) ↦ (a x, b y)`, read in `E × F`, is `(v, w) ↦ (a v, b w)`. -/
+theorem mvfderiv_coe_comp_sphereProdMap (hab : a ^ 2 + b ^ 2 = 1) (z : SE × SF)
+    (v : TangentSpace Ipq z) :
+    mvfderiv Ipq (((↑) : SW → W) ∘ sphereProdMap hab) z v =
+      WithLp.toLp 2 (a • mvfderiv (𝓡 p) ιE z.1 (tangentSpaceProdEquiv z v).1,
+        b • mvfderiv (𝓡 q) ιF z.2 (tangentSpaceProdEquiv z v).2) :=
+  mvfderiv_toLp_smul_prod a b z v
+
+/-- The metric induced on tangent vectors by `(x, y) ↦ (a x, b y)` is `a² g_{S^p} + b² g_{S^q}`. -/
+theorem inner_mvfderiv_coe_comp_sphereProdMap (hab : a ^ 2 + b ^ 2 = 1) (z : SE × SF)
+    (v w : TangentSpace Ipq z) :
+    ⟪mvfderiv Ipq (((↑) : SW → W) ∘ sphereProdMap hab) z v,
+        mvfderiv Ipq (((↑) : SW → W) ∘ sphereProdMap hab) z w⟫_ℝ =
+      a ^ 2 * ⟪(tangentSpaceProdEquiv z v).1, (tangentSpaceProdEquiv z w).1⟫_ℝ +
+        b ^ 2 * ⟪(tangentSpaceProdEquiv z v).2, (tangentSpaceProdEquiv z w).2⟫_ℝ := by
+  rw [mvfderiv_coe_comp_sphereProdMap, mvfderiv_coe_comp_sphereProdMap, WithLp.prod_inner_apply,
+    inner_tangentSpace_sphere, inner_tangentSpace_sphere]
+  simp only [real_inner_smul_left, real_inner_smul_right]
+  ring
+
+private theorem mvfderiv_coe_comp_sphereProdMap_injective (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0)
+    (hb : b ≠ 0) (z : SE × SF) :
+    Function.Injective (mvfderiv Ipq (((↑) : SW → W) ∘ sphereProdMap hab) z) := by
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
+  have h := inner_mvfderiv_coe_comp_sphereProdMap hab z v v
+  rw [hv, inner_zero_left, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq] at h
+  have h₁ : ‖(tangentSpaceProdEquiv z v).1‖ = 0 := by
+    by_contra h0
+    have : 0 < a ^ 2 * ‖(tangentSpaceProdEquiv z v).1‖ ^ 2 := by positivity
+    nlinarith [sq_nonneg (b * ‖(tangentSpaceProdEquiv z v).2‖)]
+  have h₂ : ‖(tangentSpaceProdEquiv z v).2‖ = 0 := by
+    by_contra h0
+    have : 0 < b ^ 2 * ‖(tangentSpaceProdEquiv z v).2‖ ^ 2 := by positivity
+    nlinarith [sq_nonneg (a * ‖(tangentSpaceProdEquiv z v).1‖)]
+  exact (map_eq_zero_iff _ (tangentSpaceProdEquiv z).injective).1
+    (Prod.ext (norm_eq_zero.1 h₁) (norm_eq_zero.1 h₂))
+
+/-- **The induced metric** `a² g_{S^p} + b² g_{S^q}` on `S^p × S^q`, for the embedding
+`(x, y) ↦ (a x, b y)` in the unit sphere. -/
+def sphereProdMetric (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0) :
+    ContMDiffRiemannianMetric Ipq ∞ (EuclideanSpace ℝ (Fin p) × EuclideanSpace ℝ (Fin q))
+      (fun z : SE × SF ↦ TangentSpace Ipq z) :=
+  inducedRiemannianMetric (((↑) : SW → W) ∘ sphereProdMap hab) (contMDiff_toLp_smul_prod a b)
+    (mvfderiv_coe_comp_sphereProdMap_injective hab ha hb)
+
+/-- The induced metric of a product of spheres is `a² g_{S^p} + b² g_{S^q}`. -/
+theorem sphereProdMetric_inner (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0) (z : SE × SF)
+    (v w : TangentSpace Ipq z) :
+    (sphereProdMetric hab ha hb).inner z v w =
+      a ^ 2 * ⟪(tangentSpaceProdEquiv z v).1, (tangentSpaceProdEquiv z w).1⟫_ℝ +
+        b ^ 2 * ⟪(tangentSpaceProdEquiv z v).2, (tangentSpaceProdEquiv z w).2⟫_ℝ :=
+  (inducedRiemannianMetric_inner _ _ _ z v w).trans
+    (inner_mvfderiv_coe_comp_sphereProdMap hab z v w)
+
+variable {n : ℕ} [Fact (finrank ℝ (WithLp 2 (E × F)) = n + 1)]
+
+omit [Fact (finrank ℝ E = p + 1)] [Fact (finrank ℝ F = q + 1)]
+  [Fact (finrank ℝ (WithLp 2 (E × F)) = n + 1)] in
+variable (E F p q n) in
+/-- The product `S^p × S^q` is a hypersurface of the unit sphere `Sⁿ` of `E × F`:
+`n = p + q + 1`. -/
+theorem eq_add_add_one_of_finrank_withLp [Fact (finrank ℝ E = p + 1)] [Fact (finrank ℝ F = q + 1)]
+    [Fact (finrank ℝ (WithLp 2 (E × F)) = n + 1)] : n = p + q + 1 := by
+  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ p
+  have : FiniteDimensional ℝ F := .of_fact_finrank_eq_succ q
+  have h := (WithLp.linearEquiv 2 ℝ (E × F)).finrank_eq
+  rw [finrank_prod, (Fact.out : finrank ℝ E = p + 1), (Fact.out : finrank ℝ F = q + 1),
+    (Fact.out : finrank ℝ W = n + 1)] at h
+  omega
+
+theorem contMDiff_sphereProdMap {k : ℕ∞ω} (hab : a ^ 2 + b ^ 2 = 1) :
+    ContMDiff Ipq (𝓡 n) k (sphereProdMap (E := E) (F := F) hab) :=
+  (contMDiff_toLp_smul_prod a b).codRestrict_sphere fun z ↦ (sphereProdMap hab z).property
+
+/-- The embedding `(x, y) ↦ (a x, b y)` is isometric for the metric `a² g_{S^p} + b² g_{S^q}`. -/
+theorem inner_mfderiv_sphereProdMap (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0)
+    (z : SE × SF) (v w : TangentSpace Ipq z) :
+    ⟪mfderiv Ipq (𝓡 n) (sphereProdMap hab) z v, mfderiv Ipq (𝓡 n) (sphereProdMap hab) z w⟫_ℝ =
+      (sphereProdMetric hab ha hb).inner z v w := by
+  rw [inner_mfderiv_sphere ((contMDiff_sphereProdMap hab).mdifferentiable one_ne_zero z),
+    sphereProdMetric_inner]
+  exact inner_mvfderiv_coe_comp_sphereProdMap hab z v w
+
+theorem mfderiv_sphereProdMap_injective (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0)
+    (z : SE × SF) : Function.Injective (mfderiv Ipq (𝓡 n) (sphereProdMap hab) z) := by
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦ ?_
+  by_contra h0
+  have h := (sphereProdMetric hab ha hb).pos z v h0
+  rw [← inner_mfderiv_sphereProdMap (n := n), hv, inner_zero_left] at h
+  exact lt_irrefl _ h
+
+/-- **The product of spheres `S^p(|a|) × S^q(|b|)` in the unit sphere**, for `a² + b² = 1`: the
+smooth embedding `(x, y) ↦ (a x, b y)` of `S^p × S^q`. -/
+def sphereProdEmbedding (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0) :
+    SmoothEmbedding Ipq (𝓡 n) ∞ (SE × SF) SW :=
+  .ofIsSmoothEmbedding (sphereProdMap hab) <| by
+    have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ p
+    have : FiniteDimensional ℝ F := .of_fact_finrank_eq_succ q
+    have hs : ContMDiff Ipq (𝓡 n) ∞ (sphereProdMap (E := E) (F := F) hab) :=
+      contMDiff_sphereProdMap hab
+    exact ⟨hs.isImmersion_of_injective_mfderiv (by simp)
+      (mfderiv_sphereProdMap_injective hab ha hb),
+      (hs.continuous.isClosedEmbedding (sphereProdMap_injective hab ha hb)).isEmbedding⟩
+
+@[simp]
+theorem coe_sphereProdEmbedding (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0) :
+    ⇑(sphereProdEmbedding (E := E) (F := F) (p := p) (q := q) (n := n) hab ha hb) =
+      sphereProdMap hab :=
+  SmoothEmbedding.coe_ofIsSmoothEmbedding _ _
+
+/-! ### The unit normal and the shape operator -/
+
+/-- The unit normal `ν(x, y) = (b x, -a y)` of the product of spheres `S^p(|a|) × S^q(|b|)` in the
+unit sphere. -/
+def sphereProdNormal (hab : a ^ 2 + b ^ 2 = 1) (z : SE × SF) :
+    TangentSpace (𝓡 n) (sphereProdMap hab z) :=
+  sphereTangentProj (sphereProdMap hab z) (WithLp.toLp 2 (b • (z.1 : E), -a • (z.2 : F)))
+
+private theorem inner_sphereProdMap_normal (hab : a ^ 2 + b ^ 2 = 1) (z : SE × SF) :
+    ⟪(sphereProdMap hab z : W), WithLp.toLp 2 (b • (z.1 : E), -a • (z.2 : F))⟫_ℝ = 0 := by
+  rw [coe_sphereProdMap, WithLp.prod_inner_apply]
+  simp only [real_inner_smul_left, real_inner_smul_right, real_inner_self_eq_norm_sq,
+    norm_eq_of_mem_sphere]
+  ring
+
+/-- The unit normal of a product of spheres, read in `E × F`, is `(b x, -a y)`. -/
+@[simp]
+theorem mvfderiv_coe_sphereProdNormal (hab : a ^ 2 + b ^ 2 = 1) (z : SE × SF) :
+    mvfderiv (𝓡 n) ((↑) : SW → W) (sphereProdMap hab z) (sphereProdNormal hab z) =
+      WithLp.toLp 2 (b • (z.1 : E), -a • (z.2 : F)) := by
+  rw [sphereProdNormal, mvfderiv_subtypeVal_sphere_eq_sphereTangentEquiv,
+    sphereTangentEquiv_sphereTangentProj, Submodule.coe_orthogonalProjectionOnto_apply,
+    Submodule.starProjection_eq_self_iff, Submodule.mem_orthogonal_singleton_iff_inner_right]
+  exact inner_sphereProdMap_normal hab z
+
+theorem norm_sphereProdNormal (hab : a ^ 2 + b ^ 2 = 1) (z : SE × SF) :
+    ‖sphereProdNormal (n := n) hab z‖ = 1 := by
+  rw [norm_tangentSpace_sphere, mvfderiv_coe_sphereProdNormal, ← sq_eq_sq₀ (norm_nonneg _)
+    zero_le_one, WithLp.prod_norm_sq_eq_of_L2]
+  simp [norm_smul, add_comm (b ^ 2), hab]
+
+private theorem inner_mvfderiv_sphereProdMap_normal (hab : a ^ 2 + b ^ 2 = 1) (z : SE × SF)
+    (v : TangentSpace Ipq z) :
+    ⟪mvfderiv Ipq (((↑) : SW → W) ∘ sphereProdMap hab) z v,
+      WithLp.toLp 2 (b • (z.1 : E), -a • (z.2 : F))⟫_ℝ = 0 := by
+  rw [mvfderiv_coe_comp_sphereProdMap, WithLp.prod_inner_apply]
+  simp only [real_inner_smul_left, real_inner_smul_right]
+  rw [real_inner_comm, inner_coe_mvfderiv_subtypeVal_sphere, real_inner_comm,
+    inner_coe_mvfderiv_subtypeVal_sphere]
+  ring
+
+theorem sphereProdNormal_mem_orthogonalNormalSpace (hab : a ^ 2 + b ^ 2 = 1) (z : SE × SF) :
+    sphereProdNormal hab z ∈ orthogonalNormalSpace Ipq (𝓡 n) (sphereProdMap hab) z := by
+  refine mem_orthogonalNormalSpace_iff.2 fun u ↦ ?_
+  have hi : ContMDiff (𝓡 n) 𝓘(ℝ, W) 1 ((↑) : SW → W) := contMDiff_coe_sphere
+  rw [inner_tangentSpace_sphere, mvfderiv_coe_sphereProdNormal, ← ContinuousLinearMap.comp_apply,
+    ← mvfderiv_comp z (hi.mdifferentiable one_ne_zero _)
+      ((contMDiff_sphereProdMap hab).mdifferentiable one_ne_zero z)]
+  exact inner_mvfderiv_sphereProdMap_normal hab z u
+
+private theorem finrank_orthogonalNormalSpace_sphereProdMap (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0)
+    (hb : b ≠ 0) (z : SE × SF) :
+    finrank ℝ (orthogonalNormalSpace Ipq (𝓡 n) (sphereProdMap hab) z) = 1 :=
+  finrank_orthogonalNormalSpace_eq_one (mfderiv_sphereProdMap_injective hab ha hb z) (by
+    rw [finrank_prod, finrank_euclideanSpace_fin, finrank_euclideanSpace_fin,
+      finrank_euclideanSpace_fin, eq_add_add_one_of_finrank_withLp E F p q n])
+
+/-- The second fundamental form of a product of spheres in the direction of its unit normal
+`ν = (b x, -a y)`: `⟪B(v, w), ν⟫ = -a b ⟪v₁, w₁⟫ + a b ⟪v₂, w₂⟫`, for the round metrics of the
+factors. -/
+theorem inner_immersionSecondFundamentalFormAt_sphereProdMap (hab : a ^ 2 + b ^ 2 = 1)
+    (z : SE × SF) (v w : TangentSpace Ipq z) :
+    ⟪immersionSecondFundamentalFormAt (I := Ipq) (leviCivitaConnection (𝓡 n) SW)
+        (sphereProdMap hab) z v w, sphereProdNormal hab z⟫_ℝ =
+      -(a * b) * ⟪(tangentSpaceProdEquiv z v).1, (tangentSpaceProdEquiv z w).1⟫_ℝ +
+        a * b * ⟪(tangentSpaceProdEquiv z v).2, (tangentSpaceProdEquiv z w).2⟫_ℝ := by
+  rw [inner_tangentSpace_sphere, mvfderiv_coe_sphereProdNormal]
+  have hf : ContMDiff Ipq (𝓡 n) 2 (sphereProdMap (E := E) (F := F) hab) :=
+    contMDiff_sphereProdMap hab
+  have hN : ContMDiff Ipq 𝓘(ℝ, W) 1
+      (fun z : SE × SF ↦ WithLp.toLp 2 (b • (z.1 : E), -a • (z.2 : F))) :=
+    contMDiff_toLp_smul_prod b (-a)
+  refine (inner_mvfderiv_immersionSecondFundamentalFormAt_sphere hf hN
+    (inner_sphereProdMap_normal hab) (inner_mvfderiv_sphereProdMap_normal hab) z v w).trans ?_
+  rw [mvfderiv_toLp_smul_prod, mvfderiv_coe_comp_sphereProdMap, WithLp.prod_inner_apply,
+    inner_tangentSpace_sphere, inner_tangentSpace_sphere]
+  simp only [real_inner_smul_left, real_inner_smul_right]
+  ring
+
+/-- **The shape operator of a product of spheres** in the direction `ν = (b x, -a y)`: it is
+multiplication by `-b/a` on the tangent space of the first factor and by `a/b` on that of the
+second. These are the principal curvatures, `p` and `q` of each. -/
+theorem immersionShapeOperatorAt_sphereProdMap (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0)
+    (z : SE × SF) :
+    letI : RiemannianBundle (fun z : SE × SF ↦ TangentSpace Ipq z) :=
+      ⟨(sphereProdMetric hab ha hb).toRiemannianMetric⟩
+    immersionShapeOperatorAt (I := Ipq) (leviCivitaConnection (𝓡 n) SW) (sphereProdMap hab) z
+        (sphereProdNormal hab z) =
+      (tangentSpaceProdEquiv (I := 𝓡 p) (J := 𝓡 q) z).symm.toLinearEquiv.conj
+        ((-(b / a) • LinearMap.id).prodMap ((a / b) • LinearMap.id)) := by
+  let : RiemannianBundle (fun z : SE × SF ↦ TangentSpace Ipq z) :=
+    ⟨(sphereProdMetric hab ha hb).toRiemannianMetric⟩
+  refine ((eq_immersionShapeOperatorAt_iff _ _).2 fun v w ↦ ?_).symm
+  rw [inner_immersionSecondFundamentalFormAt_sphereProdMap]
+  -- The inner product of the installed metric is its value `inner z`.
+  refine (sphereProdMetric_inner hab ha hb z _ w).trans ?_
+  have hS : tangentSpaceProdEquiv z
+      ((tangentSpaceProdEquiv (I := 𝓡 p) (J := 𝓡 q) z).symm.toLinearEquiv.conj
+        ((-(b / a) • LinearMap.id).prodMap ((a / b) • LinearMap.id)) v) =
+      (-(b / a) • (tangentSpaceProdEquiv z v).1, (a / b) • (tangentSpaceProdEquiv z v).2) := by
+    rw [LinearEquiv.conj_apply_apply]
+    exact ContinuousLinearEquiv.apply_symm_apply _ _
+  rw [hS, real_inner_smul_left, real_inner_smul_left]
+  field_simp
+
+private theorem trace_conj_prodMap (z : SE × SF) (c d : ℝ) :
+    LinearMap.trace ℝ _ ((tangentSpaceProdEquiv (I := 𝓡 p) (J := 𝓡 q) z).symm.toLinearEquiv.conj
+      ((c • LinearMap.id).prodMap (d • LinearMap.id))) = p * c + q * d := by
+  rw [LinearMap.trace_conj', LinearMap.trace_prodMap', map_smul, map_smul, LinearMap.trace_id,
+    LinearMap.trace_id, finrank_tangentSpace, finrank_tangentSpace, finrank_euclideanSpace_fin,
+    finrank_euclideanSpace_fin, smul_eq_mul, smul_eq_mul, mul_comm c, mul_comm d]
+
+/-- **The squared norm of the second fundamental form of a product of spheres** is constant:
+`|A|² = p (b/a)² + q (a/b)²` for `S^p(|a|) × S^q(|b|)` in the unit sphere. -/
+theorem immersionSecondFundamentalFormNormSq_sphereProdMap (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0)
+    (hb : b ≠ 0) (z : SE × SF) :
+    letI : RiemannianBundle (fun z : SE × SF ↦ TangentSpace Ipq z) :=
+      ⟨(sphereProdMetric hab ha hb).toRiemannianMetric⟩
+    immersionSecondFundamentalFormNormSq (I := Ipq) (leviCivitaConnection (𝓡 n) SW)
+        (sphereProdMap hab) z =
+      p * (b / a) ^ 2 + q * (a / b) ^ 2 := by
+  let : RiemannianBundle (fun z : SE × SF ↦ TangentSpace Ipq z) :=
+    ⟨(sphereProdMetric hab ha hb).toRiemannianMetric⟩
+  rw [immersionSecondFundamentalFormNormSq_eq_trace_mul_self
+    ((isTorsionFree_iff_torsion_eq_zero _).2
+      (isLeviCivitaConnection_leviCivitaConnection (𝓡 n)).torsion)
+    (finrank_orthogonalNormalSpace_sphereProdMap hab ha hb z)
+    (sphereProdNormal_mem_orthogonalNormalSpace hab z) (norm_sphereProdNormal hab z),
+    immersionShapeOperatorAt_sphereProdMap hab ha hb z, Module.End.mul_eq_comp,
+    ← LinearEquiv.conj_comp, LinearMap.prodMap_comp, LinearMap.smul_comp, LinearMap.smul_comp,
+    LinearMap.id_comp, LinearMap.id_comp, smul_smul, smul_smul, trace_conj_prodMap]
+  ring
+
+/-- **The mean curvature vector of a product of spheres**, averaged over the dimension `p + q`, is
+`(q (a/b) - p (b/a)) / (p + q)` times the unit normal `(b x, -a y)`. -/
+theorem immersionMeanCurvatureVector_sphereProdMap (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0)
+    (hb : b ≠ 0) (z : SE × SF) :
+    letI : RiemannianBundle (fun z : SE × SF ↦ TangentSpace Ipq z) :=
+      ⟨(sphereProdMetric hab ha hb).toRiemannianMetric⟩
+    immersionMeanCurvatureVector (I := Ipq) (leviCivitaConnection (𝓡 n) SW) (sphereProdMap hab) z =
+      ((q * (a / b) - p * (b / a)) / (p + q)) • sphereProdNormal hab z := by
+  let : RiemannianBundle (fun z : SE × SF ↦ TangentSpace Ipq z) :=
+    ⟨(sphereProdMetric hab ha hb).toRiemannianMetric⟩
+  rw [immersionMeanCurvatureVector_eq_trace_div_smul
+    (finrank_orthogonalNormalSpace_sphereProdMap hab ha hb z)
+    (sphereProdNormal_mem_orthogonalNormalSpace hab z) (norm_sphereProdNormal hab z),
+    immersionShapeOperatorAt_sphereProdMap hab ha hb z, trace_conj_prodMap, finrank_prod,
+    finrank_euclideanSpace_fin, finrank_euclideanSpace_fin, Nat.cast_add]
+  congr 2
+  ring
+
+/-! ### Minimality -/
+
+/-- **The product of spheres `S^p(|a|) × S^q(|b|)` is minimal in the unit sphere exactly when
+`p b² = q a²`.** -/
+theorem isMinimalImmersion_sphereProdMap_iff (hab : a ^ 2 + b ^ 2 = 1) (ha : a ≠ 0) (hb : b ≠ 0) :
+    letI : RiemannianBundle (fun z : SE × SF ↦ TangentSpace Ipq z) :=
+      ⟨(sphereProdMetric hab ha hb).toRiemannianMetric⟩
+    IsMinimalImmersion Ipq (leviCivitaConnection (𝓡 n) SW) (sphereProdMap hab) ↔
+      p * b ^ 2 = q * a ^ 2 := by
+  let : RiemannianBundle (fun z : SE × SF ↦ TangentSpace Ipq z) :=
+    ⟨(sphereProdMetric hab ha hb).toRiemannianMetric⟩
+  have hH (z : SE × SF) : immersionMeanCurvatureVector (I := Ipq) (leviCivitaConnection (𝓡 n) SW)
+      (sphereProdMap hab) z = 0 ↔ p * b ^ 2 = q * a ^ 2 := by
+    have hν : sphereProdNormal (n := n) hab z ≠ 0 := by
+      rw [← norm_ne_zero_iff, norm_sphereProdNormal]
+      exact one_ne_zero
+    rw [immersionMeanCurvatureVector_sphereProdMap hab ha hb z, smul_eq_zero_iff_left hν,
+      div_eq_zero_iff]
+    have hpq : ((p : ℝ) + q = 0) → p * b ^ 2 = q * a ^ 2 := fun h ↦ by
+      have hp : (p : ℝ) = 0 := by linarith [p.cast_nonneg (α := ℝ), q.cast_nonneg (α := ℝ)]
+      have hq : (q : ℝ) = 0 := by linarith
+      simp [hp, hq]
+    have key : (q : ℝ) * (a / b) - p * (b / a) = 0 ↔ p * b ^ 2 = q * a ^ 2 := by
+      rw [sub_eq_zero]
+      field_simp
+      exact eq_comm
+    rw [key]
+    exact ⟨fun h ↦ h.elim id hpq, Or.inl⟩
+  constructor
+  · intro h
+    have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ p
+    have : FiniteDimensional ℝ F := .of_fact_finrank_eq_succ q
+    have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ)
+      ((Fact.out : finrank ℝ E = p + 1) ▸ p.succ_pos)
+    have : Nontrivial F := Module.nontrivial_of_finrank_pos (R := ℝ)
+      ((Fact.out : finrank ℝ F = q + 1) ▸ q.succ_pos)
+    obtain ⟨x, hx⟩ := NormedSpace.sphere_nonempty (x := (0 : E)).2 zero_le_one
+    obtain ⟨y, hy⟩ := NormedSpace.sphere_nonempty (x := (0 : F)).2 zero_le_one
+    exact (hH (⟨x, hx⟩, ⟨y, hy⟩)).1 (h.meanCurvatureVector_eq_zero _)
+  · exact fun h ↦ ⟨isLeviCivitaConnection_leviCivitaConnection (𝓡 n), contMDiff_sphereProdMap hab,
+      inner_mfderiv_sphereProdMap hab ha hb, fun z ↦ (hH z).2 h⟩
+
+/-- **A minimal product of spheres has `|A|² = p + q`**, its dimension. -/
+theorem immersionSecondFundamentalFormNormSq_sphereProdMap_of_minimal (hab : a ^ 2 + b ^ 2 = 1)
+    (ha : a ≠ 0) (hb : b ≠ 0) (hmin : p * b ^ 2 = q * a ^ 2) (z : SE × SF) :
+    letI : RiemannianBundle (fun z : SE × SF ↦ TangentSpace Ipq z) :=
+      ⟨(sphereProdMetric hab ha hb).toRiemannianMetric⟩
+    immersionSecondFundamentalFormNormSq (I := Ipq) (leviCivitaConnection (𝓡 n) SW)
+        (sphereProdMap hab) z = p + q := by
+  refine (immersionSecondFundamentalFormNormSq_sphereProdMap hab ha hb z).trans ?_
+  have h₁ : p * (b / a) ^ 2 = q := by field_simp; linarith
+  have h₂ : q * (a / b) ^ 2 = p := by field_simp; linarith
+  rw [h₁, h₂, add_comm]
+
+end TauCeti.Manifold
