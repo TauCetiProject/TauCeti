@@ -11,12 +11,12 @@ public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+public import TauCeti.Algebra.Algebra.Equiv
 public import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
 public import TauCeti.RepresentationTheory.Cyclic.Affine
 public import TauCeti.RingTheory.TensorProduct.Twist
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
-import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Periodic
@@ -43,8 +43,11 @@ since `p * b = Tr b` for every fixed `b`, so the quotient is an `𝔽_p`-algebra
 
 If `A` is an algebra over a commutative semiring `R` and `σ` is an `R`-algebra automorphism, the
 fixed subring is the equalizer `AlgHom.equalizer σ (AlgHom.id R A)`, so the quotient
-`A^σ / Tr(A)` is an `R`-algebra. The Tate diagonal is then semilinear for the `p`-th power map of
-`R` (in general not `R`-linear): `Δ (r • a) = r ^ p • Δ a`.
+`A^σ / Tr(A)` is an `R`-algebra. The Tate diagonal then satisfies the Frobenius scalar law
+`Δ (r • a) = r ^ p • Δ a`, so it is in general not `R`-linear; it is semilinear for the `p`-th
+power map of `R` when that map is a ring endomorphism. An `R`-algebra homomorphism `f` with
+`f ∘ σ = τ ∘ f` induces an `R`-algebra homomorphism of the quotients commuting with the Tate
+diagonals (`AlgHom.tateQuotientMap`).
 
 Now let `σ` be a `k`-algebra automorphism of a `k`-algebra `A`. When the `p`-th power map of `k`
 is a ring endomorphism `φ`, for instance when `k` has characteristic `p`, the Tate diagonal is
@@ -714,10 +717,10 @@ def transferIdeal : Ideal ((σ : A →+* A).eqLocus (RingHom.id A)) :=
   (σ : A ≃+* A).transferIdeal p
 
 variable {σ p} in
-/-- The underlying ring automorphism of `σ` has period dividing `p` along with `σ`. -/
-private theorem toRingEquiv_pow_eq_one (hσ : σ ^ p = 1) : (σ : A ≃+* A) ^ p = 1 := by
-  rw [← toRingEquiv_pow, hσ]
-  rfl
+/-- The elements of the transfer ideal are exactly the transfers lying in the fixed subring. -/
+theorem mem_transferIdeal_iff {b : (σ : A →+* A).eqLocus (RingHom.id A)} :
+    b ∈ σ.transferIdeal p ↔ ∃ a, (σ : A ≃+* A).cyclicTransfer p a = b :=
+  RingEquiv.mem_transferIdeal_iff
 
 variable {p} [Fact p.Prime]
 
@@ -729,6 +732,13 @@ def tateDiagonal (hσ : σ ^ p = 1) :
   (σ : A ≃+* A).tateDiagonal (toRingEquiv_pow_eq_one hσ)
 
 variable {σ}
+
+/-- The Tate diagonal sends `a` to the class of its norm `Nm a`. -/
+theorem tateDiagonal_apply (hσ : σ ^ p = 1) (a : A) :
+    σ.tateDiagonal hσ a = Ideal.Quotient.mk (σ.transferIdeal p)
+      ⟨(σ : A ≃+* A).cyclicNorm p a,
+        RingEquiv.cyclicNorm_mem_eqLocus (toRingEquiv_pow_eq_one hσ) a⟩ :=
+  (rfl)
 
 /-- On a fixed element `b`, the Tate diagonal is the `p`-th power of the class of `b`. -/
 theorem tateDiagonal_of_apply_eq (hσ : σ ^ p = 1) {b : A} (hb : σ b = b) :
@@ -744,14 +754,49 @@ theorem tateDiagonal_algebraMap (hσ : σ ^ p = 1) (r : R) :
   rw [tateDiagonal_of_apply_eq hσ (σ.commutes r), ← Ideal.Quotient.mk_algebraMap]
   rfl
 
-/-- **The Frobenius scalar law.** The Tate diagonal of an `R`-algebra automorphism is semilinear
-for the `p`-th power map of `R`: `Δ (r • a) = r ^ p • Δ a`. -/
+/-- **The Frobenius scalar law.** The Tate diagonal of an `R`-algebra automorphism satisfies
+`Δ (r • a) = r ^ p • Δ a`. -/
 @[simp]
 theorem tateDiagonal_smul (hσ : σ ^ p = 1) (r : R) (a : A) :
     σ.tateDiagonal hσ (r • a) = r ^ p • σ.tateDiagonal hσ a := by
   rw [Algebra.smul_def, map_mul, tateDiagonal_algebraMap, ← map_pow, ← Algebra.smul_def]
 
 end Scalars
+
+end AlgEquiv
+
+namespace AlgHom
+
+variable {R A B : Type*} [CommSemiring R] [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
+  {σ : A ≃ₐ[R] A} {τ : B ≃ₐ[R] B} {p : ℕ} (f : A →ₐ[R] B) (hf : ∀ a, f (σ a) = τ (f a))
+
+/-- An `R`-algebra homomorphism `f` with `f ∘ σ = τ ∘ f` induces an `R`-algebra homomorphism
+between the fixed subrings modulo transfers: `RingHom.tateQuotientMap` of the underlying ring
+homomorphism. -/
+def tateQuotientMap :
+    (σ : A →+* A).eqLocus (RingHom.id A) ⧸ σ.transferIdeal p →ₐ[R]
+      (τ : B →+* B).eqLocus (RingHom.id B) ⧸ τ.transferIdeal p where
+  __ := (f : A →+* B).tateQuotientMap (σ := (σ : A ≃+* A)) (τ := (τ : B ≃+* B)) hf
+  commutes' r := by
+    rw [← Ideal.Quotient.mk_algebraMap, ← Ideal.Quotient.mk_algebraMap]
+    exact congrArg _ (Subtype.ext (f.commutes r))
+
+/-- The induced map sends the class of a fixed element `b` to the class of `f b`. -/
+@[simp]
+theorem tateQuotientMap_mk (b : (σ : A →+* A).eqLocus (RingHom.id A)) :
+    f.tateQuotientMap hf (Ideal.Quotient.mk (σ.transferIdeal p) b) =
+      Ideal.Quotient.mk _ ⟨f b,
+        (f : A →+* B).map_mem_eqLocus (σ := (σ : A ≃+* A)) (τ := (τ : B ≃+* B)) hf b.property⟩ :=
+  (f : A →+* B).tateQuotientMap_mk (σ := (σ : A ≃+* A)) (τ := (τ : B ≃+* B)) hf b
+
+/-- Equivariant `R`-algebra homomorphisms commute with the Tate diagonal. -/
+theorem tateQuotientMap_tateDiagonal [Fact p.Prime] (hσ : σ ^ p = 1) (hτ : τ ^ p = 1) (a : A) :
+    f.tateQuotientMap hf (σ.tateDiagonal hσ a) = τ.tateDiagonal hτ (f a) :=
+  (f : A →+* B).tateQuotientMap_tateDiagonal (σ := (σ : A ≃+* A)) (τ := (τ : B ≃+* B)) hf _ _ a
+
+end AlgHom
+
+namespace AlgEquiv
 
 /-! ### The Tate diagonal on the Frobenius twist, and its linearization along a form -/
 
