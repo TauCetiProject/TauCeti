@@ -480,7 +480,7 @@ theorem IsRegularProjection.subsingleton_setOf_mem_edgeSet (hs : poly.IsSimple R
   · subst x'
     rw [hπ.injOn_edgeSet j hy hy' (hxy.symm.trans hxy')]
   · obtain ⟨hxy₀, hxy₁⟩ := hπ.eq_of_two_edgePairs hx hy hxy hx' hy' hxy' hxx
-    have : NeZero n := ⟨i.pos.ne'⟩
+    have := i.neZero
     exact False.elim (hxx (hs.subsingleton_edgeSet_inter hs.three_le hij
       ⟨hx, hxy₀ ▸ hy⟩ ⟨hx', hxy₁ ▸ hy'⟩))
 

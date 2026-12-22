@@ -96,16 +96,13 @@ theorem IsSimple.insertVertex_edgePath {poly : Polygon P n} (hp : poly.IsSimple 
     rw [edgePath, ne_eq, AffineMap.lineMap_eq_right_iff]
     exact not_or.mpr ⟨hp.hasNondegenerateEdges i, hs.2.ne⟩
   apply hp.insertVertex hleft hright
-  · refine Subset.antisymm ?_ ?_
-    · rintro x ⟨⟨u, hu, rfl⟩, v, hv, he⟩
-      rw [edgePath, AffineMap.lineMap_lineMap_right, AffineMap.lineMap_lineMap_left] at he
-      have hev := hinj he
-      have heu : u * s = s := by
-        nlinarith [mul_nonneg hv.1 (sub_nonneg.mpr hs.2.le),
-          mul_nonneg (sub_nonneg.mpr hu.2) hs.1.le]
-      simp only [edgePath, AffineMap.lineMap_lineMap_right, heu, mem_singleton_iff]
-    · rintro x rfl
-      exact ⟨right_mem_affineSegment _ _ _, left_mem_affineSegment _ _ _⟩
+  · rintro x ⟨⟨u, hu, rfl⟩, v, hv, he⟩
+    rw [edgePath, AffineMap.lineMap_lineMap_right, AffineMap.lineMap_lineMap_left] at he
+    have hev := hinj he
+    have heu : u * s = s := by
+      nlinarith [mul_nonneg hv.1 (sub_nonneg.mpr hs.2.le),
+        mul_nonneg (sub_nonneg.mpr hu.2) hs.1.le]
+    simp only [edgePath, AffineMap.lineMap_lineMap_right, heu, mem_singleton_iff]
   · intro k hk x hx
     have hxold : x ∈ poly.edgeSet R i := by
       rw [poly.edgeSet_eq_affineSegment_union i ⟨hs.1.le, hs.2.le⟩]
