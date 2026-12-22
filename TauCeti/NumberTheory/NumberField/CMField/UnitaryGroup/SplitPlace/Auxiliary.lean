@@ -19,16 +19,14 @@ and an open subgroup `H` of `G_f`, at almost all split places `w` the components
 split place, outside any given finite set, at which `C` and `H` are unramified. An argument that
 changes a level at one place can be made at such a place.
 
-## Main results
+## Main result
 
-* `TauCeti.finiteAdelicUnitaryGroup.eventually_forall_mem_proj_mem_integralGL`: at almost all finite
-  places, the components of the elements of a compact set are in `GL_n(𝒪_w)`.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_conjPlace_ne_and_sphericalSubgroup_le`: the split place
   outside a finite set, for `C` and `H`.
 
 ## Attribution
 
-Adapted from `New.eventually_mem_spanOn_atPlace_mem_localIntGL` and `New.exists_auxiliary_place` in
+Adapted from `New.exists_auxiliary_place` in
 `src/Lib/Adelic/TraceFormula/CuspidalComparison.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC), descended from https://github.com/lsernau/grh-lean. There `E`
@@ -48,22 +46,6 @@ namespace finiteAdelicUnitaryGroup
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- **The elements of a compact set are integral at almost all places**: for a compact subset `C` of
-`G_f` and all but finitely many finite places `w`, the component at `w` of every element of `C` lies
-in `GL_n(𝒪_w)`. -/
-theorem eventually_forall_mem_proj_mem_integralGL {C : Set (finiteAdelicUnitaryGroup E ι)}
-    (hC : IsCompact C) :
-    ∀ᶠ w in cofinite, ∀ g ∈ C,
-      proj E ι w g ∈ integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι := by
-  refine (FiniteAdeleRing.eventually_forall_mem_map_proj_mem_range
-    (hC.image continuous_subtypeVal)).mono fun w h g hg ↦ ?_
-  have h_mem : proj E ι w g ∈
-      (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
-    convert h g ⟨g, hg, rfl⟩ using 1
-    exact GeneralLinearGroup.ext fun i j ↦ by simp
-  -- `integralGL` is this range, as `algebraMap` from `𝒪_w` to `E_w` is the inclusion
-  exact h_mem
-
 /-- **An auxiliary split place.** For a compact subset `C` and an open subgroup `H` of `G_f` and a
 finite set `S` of finite places, there is a split place `w` with `w, conj w ∉ S` such that `H`
 contains the image `K_w` of `GL_n(𝒪_w)` in `G_f` and the component at `w` of every element of `C`
@@ -75,13 +57,14 @@ theorem exists_conjPlace_ne_and_sphericalSubgroup_le {C : Set (finiteAdelicUnita
     ∃ (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w), w ∉ S ∧ w.conjPlace ∉ S ∧
       sphericalSubgroup E ι w hw ≤ H ∧
       ∀ g ∈ C, proj E ι w g ∈ integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι := by
-  have hS' : ∀ᶠ w in cofinite, w ∉ S := hS.compl_mem_cofinite
-  have h_conj := (Function.Involutive.injective
-    (conjPlace_conjPlace : Function.Involutive (conjPlace (E := E)))).tendsto_cofinite
-  obtain ⟨w, hw, hwS, hwS', hwH, hwC⟩ :=
+  have h_notMem : ∀ᶠ w in cofinite, w ∉ S ∪ conjPlace ⁻¹' S :=
+    hS.union_preimage_conjPlace.compl_mem_cofinite
+  obtain ⟨w, hw, hwS, hwH, hwC⟩ :=
     ((frequently_cofinite_iff_infinite.2 (NumberField.IsCMField.infinite_setOf_conjPlace_ne E)
-      ).and_eventually (hS'.and ((h_conj.eventually hS').and ((eventually_inf_supportedOn_le hH).and
-        (eventually_forall_mem_proj_mem_integralGL hC))))).exists
+      ).and_eventually (h_notMem.and ((eventually_inf_supportedOn_le hH).and
+        (eventually_forall_mem_proj_mem_range hC)))).exists
+  obtain ⟨hwS, hwS'⟩ := not_or.1 hwS
+  -- `integralGL` is the range in `hwC`, as `algebraMap` from `𝒪_w` to `E_w` is the inclusion
   exact ⟨w, hw, hwS, hwS', (sphericalSubgroup_eq hw).trans_le hwH, hwC⟩
 
 end finiteAdelicUnitaryGroup

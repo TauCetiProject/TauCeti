@@ -31,6 +31,8 @@ places `w` with `conj w ≠ w` lie above the places of the maximal real subfield
 
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace`: the conjugate of a finite place.
 * `IsDedekindDomain.HeightOneSpectrum.valuation_conjPlace`: `|conj x|_{conj w} = |x|_w`.
+* `IsDedekindDomain.HeightOneSpectrum.valuation_conjPlace_eq_of_isOfFinOrder`: if `conj γ / γ` is
+  a root of unity, `γ` has the same valuation at `w` and at `conj w`.
 * `IsDedekindDomain.HeightOneSpectrum.conjPlace_eq_smul`: `conj w` is `complexConj E • w`; so a
   set of places disjoint from its conjugate set contains no conjugate of its places
   (`IsDedekindDomain.HeightOneSpectrum.conjPlace_notMem_of_disjoint`).
@@ -376,6 +378,21 @@ theorem eq_or_eq_conjPlace_of_finrank_eq_two
       rw [Ideal.under_under, Ideal.under_under, ← Ideal.over_def Q (u.asIdeal.under ℤ)]
     exact Ideal.comap_injective_of_surjective _ hsurj hunder
   exact eq_or_eq_conjPlace_of_liesOver_under_maximalRealSubfield u
+
+/-- If `conj γ / γ` is a root of unity, then `γ` has the same valuation at a finite place `w` and
+at its conjugate. -/
+theorem valuation_conjPlace_eq_of_isOfFinOrder {γ : E}
+    (h : IsOfFinOrder (complexConj E γ / γ)) (w : HeightOneSpectrum (𝓞 E)) :
+    w.conjPlace.valuation E γ = w.valuation E γ := by
+  obtain ⟨n, hn, hδn⟩ := isOfFinOrder_iff_pow_eq_one.mp h
+  have hγ : γ ≠ 0 := by
+    rintro rfl
+    simp [zero_pow hn.ne'] at hδn
+  have h' := congrArg (w.valuation E) hδn
+  rw [map_pow, map_one, pow_eq_one_iff_left hn.ne', map_div₀,
+    div_eq_one_iff_eq ((Valuation.ne_zero_iff _).mpr hγ)] at h'
+  rw [← h']
+  simpa [w.conjPlace_conjPlace] using (w.conjPlace.valuation_conjPlace γ).symm
 
 section Extension
 

@@ -104,6 +104,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   is a totally real unit times an `n`-th power if and only if `x / conj x` is an `n`-th power.
 * `NumberField.IsCMField.exists_ringOfIntegersComplexConj_ne`: complex conjugation moves some
   integer of a CM number field.
+* `NumberField.IsCMField.finrank_eq_two_mul_finrank_maximalRealSubfield`: a CM field has twice
+  the degree of its maximal real subfield over `ℚ`.
 * `NumberField.IsCMField.finrank_maximalRealSubfield_eq_one_of_finrank_eq_two`: the maximal real
   subfield of a degree-`2` CM field has degree `1` over `ℚ`.
 * `NumberField.IsCMField.map_mem_unitaryGroup`: a matrix with `γᴴ * γ = 1` over a CM field is
@@ -469,6 +471,12 @@ end NumberField.IsCMField
 
 namespace NumberField.IsCMField
 
+/-- A CM field has twice the degree of its maximal real subfield: `[K : ℚ] = 2 [K⁺ : ℚ]`. -/
+theorem finrank_eq_two_mul_finrank_maximalRealSubfield (K : Type*) [Field K] [CharZero K]
+    [IsCMField K] : Module.finrank ℚ K = 2 * Module.finrank ℚ (maximalRealSubfield K) := by
+  rw [← Module.finrank_mul_finrank ℚ (maximalRealSubfield K) K,
+    Algebra.IsQuadraticExtension.finrank_eq_two (maximalRealSubfield K) K, mul_comm]
+
 variable {K : Type*} [Field K] [CharZero K] [Algebra.IsIntegral ℚ K] [IsCMField K]
 
 /-- Complex conjugations of CM fields are compatible along the map of rings of integers induced
@@ -519,8 +527,7 @@ theorem complexConj_algebraMap_mem_one (x : 𝓞 K) :
 subfield has degree `1` over `ℚ`. -/
 theorem finrank_maximalRealSubfield_eq_one_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) :
     Module.finrank ℚ (maximalRealSubfield K) = 1 := by
-  have h := Module.finrank_mul_finrank ℚ (maximalRealSubfield K) K
-  rw [Algebra.IsQuadraticExtension.finrank_eq_two (maximalRealSubfield K) K, hK] at h
+  have := finrank_eq_two_mul_finrank_maximalRealSubfield K
   omega
 
 end NumberField.IsCMField

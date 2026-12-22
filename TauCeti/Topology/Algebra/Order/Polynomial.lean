@@ -36,6 +36,8 @@ differences bounds the leading coefficients of Hilbert polynomials.
   `deg P ≤ deg Q`, then `P(x) / Q(x) → P_{deg Q} / lc Q` as `x → +∞`.
 * `Polynomial.coeff_nonneg_of_eventually_eval_natCast_nonneg`: if `deg P ≤ r` and `P(n) ≥ 0` for
   all large natural numbers `n`, then `0 ≤ P_r`.
+* `Polynomial.coeff_le_coeff_of_eventually_eval_natCast_le`: if `deg P, deg Q ≤ r` and
+  `P(n) ≤ Q(n)` for all large natural numbers `n`, then `P_r ≤ Q_r`.
 * `Polynomial.natDegree_le_of_eventually_eval_le`, `Polynomial.coeff_le_of_eventually_eval_le`: if
   `deg f ≤ r` and `0 ≤ g(n) ≤ f(n)` for all large natural numbers `n`, then `deg g ≤ r` and
   `g_r ≤ f_r`.
@@ -96,6 +98,15 @@ theorem coeff_nonneg_of_eventually_eval_natCast_nonneg {P : F[X]} {r : ℕ} (hr 
     rw [leadingCoeff, natDegree_eq_zero_iff_degree_le_zero.2 hdeg] at hneg
     exact hneg.not_ge hn
 
+/-- If `P ≤ Q` at all large natural numbers and both have degree at most `r`, then the
+coefficient of `X ^ r` in `P` is at most that in `Q`. -/
+theorem coeff_le_coeff_of_eventually_eval_natCast_le {P Q : F[X]} {r : ℕ} (hP : P.natDegree ≤ r)
+    (hQ : Q.natDegree ≤ r) (h : ∀ᶠ n : ℕ in atTop, P.eval (n : F) ≤ Q.eval (n : F)) :
+    P.coeff r ≤ Q.coeff r :=
+  sub_nonneg.mp <| coeff_sub Q P r ▸ coeff_nonneg_of_eventually_eval_natCast_nonneg
+    ((natDegree_sub_le_of_le hQ hP).trans_eq (max_self r))
+    (h.mono fun _ hn ↦ by rwa [eval_sub, sub_nonneg])
+
 /-- **Degree bound from an eventual upper bound.** Let `deg f ≤ r`. If `0 ≤ g(n) ≤ f(n)` at all
 large natural numbers `n`, then `deg g ≤ r`. -/
 theorem natDegree_le_of_eventually_eval_le {f g : F[X]} {r : ℕ} (hf : f.natDegree ≤ r)
@@ -119,13 +130,8 @@ theorem natDegree_le_of_eventually_eval_le {f g : F[X]} {r : ℕ} (hf : f.natDeg
 all large natural numbers `n`, then the coefficient of `X ^ r` in `g` is at most that in `f`. -/
 theorem coeff_le_of_eventually_eval_le {f g : F[X]} {r : ℕ} (hf : f.natDegree ≤ r)
     (hg : ∀ᶠ n : ℕ in atTop, 0 ≤ g.eval (n : F))
-    (hfg : ∀ᶠ n : ℕ in atTop, g.eval (n : F) ≤ f.eval (n : F)) : g.coeff r ≤ f.coeff r := by
-  have h := coeff_nonneg_of_eventually_eval_natCast_nonneg (r := r)
-    ((natDegree_sub_le_of_le hf (natDegree_le_of_eventually_eval_le hf hg hfg)).trans
-      (max_self _).le)
-    (hfg.mono fun n hn ↦ by simpa [eval_sub] using hn)
-  rw [coeff_sub] at h
-  linarith
+    (hfg : ∀ᶠ n : ℕ in atTop, g.eval (n : F) ≤ f.eval (n : F)) : g.coeff r ≤ f.coeff r :=
+  coeff_le_coeff_of_eventually_eval_natCast_le (natDegree_le_of_eventually_eval_le hf hg hfg) hf hfg
 
 omit [Archimedean F] in
 /-- The bounds `0 ≤ g(n)` and `g(n + c) + f(n) ≤ f(n + c)` at all large natural numbers `n` say
