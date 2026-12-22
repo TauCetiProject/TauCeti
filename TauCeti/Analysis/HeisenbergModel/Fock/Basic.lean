@@ -83,6 +83,7 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
 * `TauCeti.Fock.norm_multiplier_le`, `TauCeti.Fock.norm_weilRep_le`,
   `TauCeti.Fock.continuous_weilRep`: the bounds `|Δ_∞(u)| ≤ ‖u‖^{|ι|}` and
   `‖ω_ε(u)‖ ≤ ‖e‖ ‖u‖^{|ι|}`, and the joint continuity of `ω_ε`.
+* `TauCeti.Fock.weilRep_eq_integral`: the Weil operator of `g` as an integral of coherent states.
 * `TauCeti.Fock.weilRep_vacuum_apply_zero`: the overlap of `ω_ε(u) e` with the vacuum is
   `(ω_ε(u) e)(0) = det(u₋₋)⁻¹`.
 * `TauCeti.Fock.mem_blockDiagonalSubalgebra_iff_exists_fromBlocks`: the block diagonal matrices
@@ -110,6 +111,8 @@ formula in place of the source's accretive Gaussian integral.
 `src/Lib/Weil/MixedModel/RealTheta.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from grh-lean).
+`weilRep_eq_integral` is adapted from a step of `New.Fock.fockMoment_realWeil_le` in
+`src/Lib/Weil/Fock/WeightedNorms.lean` of the same repository and commit.
 The subalgebra `blockDiagonalSubalgebra` and the diagonal torus `diagTorus` below follow
 `New.blockDiagAlg` and `New.diagTorus` in `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`
 (grh-lean at 72fead1), and `mem_blockDiagonalSubalgebra_iff_exists_fromBlocks` follows
@@ -1161,6 +1164,14 @@ theorem norm_weilRep_le (g : unitaryGroup ε) :
 theorem continuous_weilRep :
     Continuous fun p : unitaryGroup ε × FockSpace ε ↦ weilRep ε p.1 p.2 :=
   ReproducingModel.continuous_weilRep _ _
+
+/-- The Weil operator as an integral: `ω(g) v = Δ_∞(g) ∫ v(y) ϱ(g y) e dμ(y)`. -/
+theorem weilRep_eq_integral (g : unitaryGroup ε) (v : FockSpace ε) :
+    weilRep ε g v = multiplier ε g • ∫ y, v y •
+      ReproducingModel.heisenbergRep (g • y) ReproducingModel.vacuum ∂measure ι := by
+  rw [ReproducingModel.weilRep_apply_eq, ReproducingModel.weilOp_apply_eq,
+    HeisenbergDatum.Representation.integrated_apply]
+  simp only [HeisenbergDatum.Representation.twist_apply]
 
 /-- The overlap of `ω_ε(u) e` with the vacuum is the inverse of the determinant of the block
 `u₋₋` of `u` on the coordinates of sign `-1`. -/
