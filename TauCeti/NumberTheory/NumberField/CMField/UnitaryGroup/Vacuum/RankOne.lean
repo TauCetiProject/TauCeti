@@ -9,9 +9,9 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IntegralOn
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.LatticeIndex
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Modulus
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unique
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Determinant
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -32,9 +32,6 @@ geometric series in both directions, with value `(1 - q_w ^ (-M)) / (1 - q_w ^ (
 
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.mem_range_map_adicCompletionIntegers_iff_valued_det_eq_one`:
-  a matrix of size one over `K_v` is invertible over `𝒪_v` exactly when its determinant has
-  valuation `1`.
 * `TauCeti.finiteAdelicUnitaryGroup.mk_eq_mk_iff_valued_det_proj_eq`: in rank one, two elements have
   the same coset exactly when their determinants at `w` have the same valuation.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_top_of_conjPlace_eq`: if `conj w = w`,
@@ -47,7 +44,7 @@ geometric series in both directions, with value `(1 - q_w ^ (-M)) / (1 - q_w ^ (
 
 ## Attribution
 
-Adapted from `New.mem_localIntGL_unit_iff`, `New.vacuumCoeff_ofSplitPlace_uniformizer_zpow` and
+Adapted from `New.vacuumCoeff_ofSplitPlace_uniformizer_zpow` and
 `New.exists_hasSum_vacuumCoeff_at_place` in `src/Lib/SiegelWeil/RallisInner/SharpData.lean` of
 leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0), which
@@ -62,27 +59,6 @@ noncomputable section
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix NumberField
   NumberField.IsCMField
 open scoped NumberField.AdeleRing
-
-namespace IsDedekindDomain.HeightOneSpectrum
-
-/-- A matrix `x ∈ GL_1(K_v)` lies in `GL_1(𝒪_v)` exactly when its determinant has valuation `1`. -/
-theorem mem_range_map_adicCompletionIntegers_iff_valued_det_eq_one
-    {R K ι : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K] [IsFractionRing R K]
-    [Fintype ι] [DecidableEq ι] [Unique ι] {v : HeightOneSpectrum R}
-    {x : GL ι (v.adicCompletion K)} :
-    x ∈ (GeneralLinearGroup.map (n := ι) (v.adicCompletionIntegers K).subtype).range ↔
-      Valued.v (GeneralLinearGroup.det x : v.adicCompletion K) = 1 := by
-  rw [GeneralLinearGroup.mem_range_map_iff_det_mem_range]
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨u, hu⟩
-    rw [← hu, Units.coe_map]
-    simpa using adicCompletionIntegers.isUnit_iff_valued_eq_one.1 u.isUnit
-  · obtain ⟨u, hu⟩ := (adicCompletionIntegers.isUnit_iff_valued_eq_one
-      (a := ⟨GeneralLinearGroup.det x, (mem_adicCompletionIntegers _ _ _).2 h.le⟩)).2
-      (by rwa [Subtype.coe_mk])
-    exact ⟨u, Units.ext (by rw [Units.coe_map, hu]; simp)⟩
-
-end IsDedekindDomain.HeightOneSpectrum
 
 namespace TauCeti.finiteAdelicUnitaryGroup
 

@@ -55,8 +55,7 @@ noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum Matrix
   Matrix.GeneralLinearGroup NumberField NumberField.FiniteAdeleRing NumberField.IsCMField
-  TauCeti.GlobalNumberFields
-open scoped NumberField.AdeleRing nonZeroDivisors
+open scoped NumberField.AdeleRing
 
 namespace TauCeti.finiteAdelicUnitaryGroup
 
