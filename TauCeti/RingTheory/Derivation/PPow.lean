@@ -18,11 +18,11 @@ public import TauCeti.RingTheory.Derivation.Localization
 public import TauCeti.RingTheory.Kaehler.DualDerivation
 -- Non-public: `TauCeti.Algebra.CharP.Lemmas`, `TauCeti.Algebra.Polynomial.Derivative`, and
 -- `TauCeti.RingTheory.Derivation.MapCoeffs` support Hochschild's formula; `FirstOrder` supports
--- unit conjugation; `LocallyNilpotent` supplies the Leibniz rule for the `p`-th iterate.
+-- unit conjugation; `Leibniz` supplies the Leibniz rule for the `p`-th iterate.
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.RingTheory.Derivation.FirstOrder
-import TauCeti.RingTheory.Derivation.LocallyNilpotent
+import TauCeti.RingTheory.Derivation.Leibniz
 import TauCeti.RingTheory.Derivation.MapCoeffs
 
 /-!

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.RingTheory.Derivation.Basic
-import TauCeti.RingTheory.Derivation.LocallyNilpotent
+import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
 # Basic properties of derivations

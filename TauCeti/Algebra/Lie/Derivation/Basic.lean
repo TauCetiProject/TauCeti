@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Lie.NonUnitalNonAssocAlgebra
 public import Mathlib.Algebra.Lie.Submodule
 public import Mathlib.RingTheory.Derivation.Lie
 import TauCeti.Algebra.Lie.AdjointAction.Basic
-import TauCeti.RingTheory.Derivation.LocallyNilpotent
+import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
 # Derivations of a non-associative algebra
