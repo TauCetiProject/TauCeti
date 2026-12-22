@@ -84,6 +84,8 @@ presentation, so the geometric results about `TauCeti.FiniteSlopeData.slopeMulti
   coefficients have finite valuation, every finite slope equals `m` exactly when the leading
   point lies on the line of slope `m` through the trailing point and no coefficient point lies
   below that line.
+* `Polynomial.nonneg_of_mem_newtonSlopes`: if no coefficient has smaller valuation than the
+  trailing coefficient, every finite slope is nonnegative.
 * `Polynomial.newtonSlopes_eq_replicate_of_eisenstein`: an Eisenstein polynomial of degree `d`
   has `d` finite slopes, all equal to `-1 / d`.
 * `Polynomial.newtonSlopes_X_pow_sub_C` and `Polynomial.newtonSlopes_X_sub_C`: for `c` of finite
@@ -551,6 +553,30 @@ theorem forall_mem_newtonSlopes_eq_iff (htr : v f.trailingCoeff ≠ ⊤)
         exact le_top
   · rintro ⟨hlead, hle⟩
     exact forall_mem_newtonSlopes_eq_of_forall_le htr hld hlead hle
+
+/-- If no coefficient of `f` has smaller valuation than the trailing coefficient, every finite
+Newton slope of `f` is nonnegative. -/
+theorem nonneg_of_mem_newtonSlopes (h : ∀ n, v f.trailingCoeff ≤ v (f.coeff n)) {m : ℝ}
+    (hm : m ∈ f.newtonSlopes v) : 0 ≤ m := by
+  obtain ⟨k, hk, rfl⟩ := (mem_newtonSlopes f v).mp hm
+  have hk' := mem_finiteEdges.mp hk
+  have hak : f.natTrailingDegree ≤ k := le_of_not_gt fun hka =>
+    hk'.1 (f.newtonPolygon_eq_top_of_lt_natTrailingDegree v hka)
+  have htr : v f.trailingCoeff ≠ ⊤ := fun htr =>
+    hk'.1 (top_le_iff.mp (le_newtonPolygon isConvexSeq_top (fun n => htr.symm.le.trans (h n)) k))
+  obtain ⟨c, hc⟩ := WithTop.ne_top_iff_exists.mp htr
+  have hle : v f.trailingCoeff ≤ f.newtonPolygon v (f.natTrailingDegree + 1) := by
+    have hline : (fun n : ℕ => ((c + 0 * n : ℝ) : WithTop ℝ)) ≤ f.newtonPolygon v :=
+      le_newtonPolygon (isConvexSeq_affine c 0) fun n => by simpa [hc] using h n
+    simpa [hc] using hline (f.natTrailingDegree + 1)
+  have ha : f.newtonPolygon v f.natTrailingDegree ≠ ⊤ := by
+    rwa [newtonPolygon_natTrailingDegree]
+  have ha1 : f.newtonPolygon v (f.natTrailingDegree + 1) ≠ ⊤ :=
+    (f.isConvexSeq_newtonPolygon v).ordConnected.out ha hk'.2 ⟨by omega, by omega⟩
+  refine le_trans ?_ ((f.isConvexSeq_newtonPolygon v).monotoneOn
+    (mem_finiteEdges.mpr ⟨ha, ha1⟩) hk hak)
+  rw [unitSlope_def, sub_nonneg, newtonPolygon_natTrailingDegree]
+  exact WithTop.untop₀_le_untop₀ ha1 hle
 
 /-- The line from `(0, 1)` to `(d, 0)` lies on or below every coefficient point of an Eisenstein
 polynomial. -/

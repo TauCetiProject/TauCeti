@@ -1,0 +1,178 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NewtonPolygon.Slopes
+public import TauCeti.NumberTheory.Padics.LogGauge
+public import TauCeti.NumberTheory.WeilPolynomial.Basic
+import TauCeti.NumberTheory.WeilPolynomial.Reciprocal
+import Mathlib.Tactic.Linarith
+
+/-!
+# Newton slopes of Weil polynomials
+
+The Newton slopes of a Weil `q`-polynomial `P` are the finite slopes of the Newton polygon of
+`reverse P`. Here `v` is an additive valuation on `ℤ` and `c = v q` is finite; for `q = p ^ r` and
+`v` the `p`-adic valuation, `c = r`, and dividing the slopes by `r` gives the usual normalisation
+`v q = 1`. These results are for comparing the slopes of Frobenius with `p`-divisibility of the
+coefficients of `P`.
+
+## Main results
+
+* `TauCeti.IsWeilPolynomial.card_newtonSlopes_reverse`: there are `natDegree P` slopes.
+* `TauCeti.IsWeilPolynomial.map_sub_newtonSlopes_reverse`: the slopes are stable under
+  `s ↦ c - s`.
+* `TauCeti.IsWeilPolynomial.mem_Icc_of_mem_newtonSlopes_reverse`: every slope lies in `[0, c]`.
+* `TauCeti.IsWeilPolynomial.sum_newtonSlopes_reverse`: the slopes add up to `natDegree P * c / 2`.
+* `TauCeti.IsWeilPolynomial.forall_mem_newtonSlopes_reverse_eq_iff` and
+  `TauCeti.IsWeilPolynomial.forall_mem_newtonSlopes_reverse_padic_eq_iff`: all slopes equal
+  `c / 2` exactly when every coefficient is divisible enough.
+
+## References
+
+* W. C. Waterhouse, *Abelian varieties over finite fields*, Ann. Sci. ÉNS (4) 2 (1969), 521–560.
+-/
+
+public section
+
+namespace TauCeti
+
+open Polynomial
+
+namespace IsWeilPolynomial
+
+variable {q : ℕ} {P : ℤ[X]} {v : AddValuation ℤ (WithTop ℝ)} {c : ℝ}
+
+/-- The constant term of a Weil `q`-polynomial is nonzero when `q` is. -/
+private theorem coeff_zero_ne_zero (hP : IsWeilPolynomial q P) (hq : q ≠ 0) : P.coeff 0 ≠ 0 :=
+  fun h =>
+  pow_ne_zero P.natDegree (Int.natCast_ne_zero.mpr hq) (by simpa [h] using hP.coeff_zero_sq.symm)
+
+/-- The constant term has valuation `natDegree P * c / 2`. -/
+private theorem addValuation_coeff_zero (hP : IsWeilPolynomial q P) (hc : v q = c) :
+    v (P.coeff 0) = ((P.natDegree * c / 2 : ℝ) : WithTop ℝ) := by
+  have h := congrArg v hP.coeff_zero_sq
+  rw [v.map_pow, v.map_pow, hc, ← WithTop.coe_nsmul] at h
+  cases h0 : v (P.coeff 0) with
+  | top =>
+    rw [h0, two_nsmul, top_add] at h
+    exact absurd h WithTop.top_ne_coe
+  | coe x =>
+    rw [h0, ← WithTop.coe_nsmul, WithTop.coe_eq_coe, nsmul_eq_mul,
+      nsmul_eq_mul, Nat.cast_ofNat] at h
+    rw [WithTop.coe_eq_coe]
+    linarith
+
+/-- A Weil `q`-polynomial has `natDegree P` Newton slopes for every additive valuation `v` on `ℤ`
+with `v q` finite. -/
+theorem card_newtonSlopes_reverse (hP : IsWeilPolynomial q P) (hq : v q ≠ ⊤) :
+    (P.reverse.newtonSlopes v).card = P.natDegree := by
+  obtain ⟨c, hc⟩ := WithTop.ne_top_iff_exists.mp hq
+  have h0 : P.natTrailingDegree = 0 :=
+    natTrailingDegree_eq_zero.mpr (Or.inr (hP.coeff_zero_ne_zero (by rintro rfl; simp at hq)))
+  have htr : v P.trailingCoeff ≠ ⊤ := by
+    simp [trailingCoeff, h0, hP.addValuation_coeff_zero hc.symm]
+  rw [newtonSlopes_reverse, Multiset.card_map, card_newtonSlopes_of_ne_top P v htr
+    (by simp [hP.monic.leadingCoeff]), h0, Nat.sub_zero]
+
+/-- **Symmetry of the slopes.** If `v q = c` is finite, the Newton slopes of a Weil
+`q`-polynomial are stable under `s ↦ c - s`, with multiplicities. -/
+theorem map_sub_newtonSlopes_reverse (hP : IsWeilPolynomial q P) (hc : v q = c) :
+    (P.reverse.newtonSlopes v).map (c - ·) = P.reverse.newtonSlopes v := by
+  have h0 : v (P.coeff 0) ≠ ⊤ := by simp [hP.addValuation_coeff_zero hc]
+  have h : P.reverse.newtonSlopes v = (P.newtonSlopes v).map (· + c) := by
+    have h := congrArg (·.newtonSlopes v) hP.C_coeff_zero_mul_reverse
+    rw [newtonSlopes_C_mul _ v h0, ← map_natCast (C : ℤ →+* ℤ[X]),
+      newtonSlopes_comp_C_mul_X _ v (by simp [hc])] at h
+    simpa [hc] using h
+  conv_rhs => rw [h]
+  rw [newtonSlopes_reverse, Multiset.map_map]
+  exact Multiset.map_congr rfl fun s _ => by simp [add_comm]
+
+/-- If `v q = c` is finite, every Newton slope of a Weil `q`-polynomial lies in `[0, c]`. -/
+theorem mem_Icc_of_mem_newtonSlopes_reverse (hP : IsWeilPolynomial q P) (hc : v q = c) {s : ℝ}
+    (hs : s ∈ P.reverse.newtonSlopes v) : s ∈ Set.Icc 0 c := by
+  have hnonneg (x : ℤ) : 0 ≤ v x := by
+    obtain ⟨n, rfl | rfl⟩ := x.eq_nat_or_neg <;> simpa using v.le_map_nsmul n 1
+  have h : ∀ t ∈ P.reverse.newtonSlopes v, 0 ≤ t := fun t ht =>
+    nonneg_of_mem_newtonSlopes (fun n => by
+      rw [reverse_trailingCoeff, hP.monic.leadingCoeff, v.map_one]
+      exact hnonneg _) ht
+  refine ⟨h s hs, sub_nonneg.mp (h (c - s) ?_)⟩
+  rw [← hP.map_sub_newtonSlopes_reverse hc]
+  exact Multiset.mem_map_of_mem _ hs
+
+/-- The Newton slopes of a Weil `q`-polynomial add up to `natDegree P * c / 2`, where `c = v q`. -/
+theorem sum_newtonSlopes_reverse (hP : IsWeilPolynomial q P) (hc : v q = c) :
+    (P.reverse.newtonSlopes v).sum = P.natDegree * c / 2 := by
+  have h := congrArg Multiset.sum (hP.map_sub_newtonSlopes_reverse hc)
+  rw [Multiset.sum_map_sub, Multiset.map_const', Multiset.sum_replicate, Multiset.map_id',
+    hP.card_newtonSlopes_reverse (by simp [hc]), nsmul_eq_mul] at h
+  linarith
+
+/-- **All slopes equal `c / 2`**, where `c = v q` is finite, exactly when
+`(natDegree P - j) * c ≤ 2 * v (P.coeff j)` for every `j ≤ natDegree P`. -/
+theorem forall_mem_newtonSlopes_reverse_eq_iff (hP : IsWeilPolynomial q P) (hc : v q = c) :
+    (∀ s ∈ P.reverse.newtonSlopes v, s = c / 2) ↔
+      ∀ j ≤ P.natDegree,
+        ((((P.natDegree - j : ℕ) : ℝ) * c : ℝ) : WithTop ℝ) ≤ 2 • v (P.coeff j) := by
+  have hq : q ≠ 0 := by
+    rintro rfl
+    simp at hc
+  have h0 := hP.coeff_zero_ne_zero hq
+  have htr : P.reverse.trailingCoeff = 1 := by rw [reverse_trailingCoeff, hP.monic.leadingCoeff]
+  have hld : P.reverse.leadingCoeff = P.coeff 0 := by
+    rw [reverse_leadingCoeff, trailingCoeff,
+      natTrailingDegree_eq_zero.mpr (Or.inr h0)]
+  have hdeg : P.reverse.natDegree = P.natDegree := by
+    rw [reverse_natDegree, natTrailingDegree_eq_zero.mpr (Or.inr h0), Nat.sub_zero]
+  have hhalf (k : ℕ) (x : WithTop ℝ) :
+      ((c / 2 * k : ℝ) : WithTop ℝ) ≤ x ↔ (((k : ℝ) * c : ℝ) : WithTop ℝ) ≤ 2 • x := by
+    cases x with
+    | top => simp [two_nsmul]
+    | coe x =>
+      rw [← WithTop.coe_nsmul, WithTop.coe_le_coe, WithTop.coe_le_coe, nsmul_eq_mul,
+        Nat.cast_ofNat]
+      constructor <;> intro h <;> linarith
+  rw [forall_mem_newtonSlopes_eq_iff (f := P.reverse) (v := v) (by simp [htr]) (by
+    simp [hld, hP.addValuation_coeff_zero hc]), htr, hld, hdeg,
+    natTrailingDegree_reverse, hP.addValuation_coeff_zero hc]
+  simp only [v.map_one, WithTop.untop₀_zero, WithTop.untop₀_coe, zero_add, Nat.cast_zero,
+    sub_zero, coeff_reverse]
+  rw [and_iff_right (by ring)]
+  constructor
+  · intro h j hj
+    have := (hhalf _ _).mp (h (P.natDegree - j))
+    rwa [revAt_le (Nat.sub_le _ _), Nat.sub_sub_self hj] at this
+  · intro h k
+    rcases le_or_gt k P.natDegree with hk | hk
+    · rw [revAt_le hk, hhalf]
+      simpa [Nat.sub_sub_self hk] using h _ (Nat.sub_le P.natDegree k)
+    · rw [revAt_eq_self_of_lt hk, coeff_eq_zero_of_natDegree_lt hk, v.map_zero]
+      exact le_top
+
+/-- **All `p`-adic slopes of a Weil `p ^ r`-polynomial equal `r / 2`** exactly when
+`(p ^ r) ^ (natDegree P - j)` divides `(P.coeff j) ^ 2` for every `j ≤ natDegree P`. -/
+theorem forall_mem_newtonSlopes_reverse_padic_eq_iff {p r : ℕ} [Fact p.Prime]
+    (hP : IsWeilPolynomial (p ^ r) P) :
+    (∀ s ∈ (P.reverse.map (Int.castRingHom ℚ_[p])).newtonSlopes (padicRealValuation p),
+        s = r / 2) ↔
+      ∀ j ≤ P.natDegree, ((p : ℤ) ^ r) ^ (P.natDegree - j) ∣ P.coeff j ^ 2 := by
+  set w := (padicRealValuation p).comap (Int.castRingHom ℚ_[p])
+  -- Mathlib has no evaluation lemma for `AddValuation.comap`; it holds by definition.
+  have hw (x : ℤ) : w x = padicRealValuation p (x : ℚ_[p]) := rfl
+  have hc : w ((p ^ r : ℕ) : ℤ) = ((r : ℝ) : WithTop ℝ) := by
+    rw [hw, Int.cast_natCast, Nat.cast_pow, AddValuation.map_pow, padicRealValuation_p, nsmul_one,
+      WithTop.coe_natCast]
+  rw [newtonSlopes_map P.reverse w (Int.castRingHom ℚ_[p]) fun _ => (hw _).symm,
+    hP.forall_mem_newtonSlopes_reverse_eq_iff hc]
+  refine forall₂_congr fun j _ => ?_
+  rw [hw, ← AddValuation.map_pow, ← Int.cast_pow, ← pow_mul,
+    pow_dvd_iff_le_padicRealValuation_intCast, Nat.mul_comm, Nat.cast_mul]
+
+end IsWeilPolynomial
+
+end TauCeti
