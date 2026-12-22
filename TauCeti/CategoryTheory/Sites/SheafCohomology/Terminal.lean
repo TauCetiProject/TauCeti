@@ -185,6 +185,16 @@ lemma H.equiv₀_cohomologyPresheafObjIsoH_hom_apply (F : Sheaf J AddCommGrpCat.
     ((constantSheafAdj J AddCommGrpCat.{v} hT).homEquiv _ _ a))
     (TauCeti.ext_addEquiv₀_mk₀_comp _ _)
 
+/-- The global degree-zero class of a section over a terminal object is its
+sectionwise degree-zero class transported by the terminal comparison. -/
+lemma H.equiv₀_symm_eq_cohomologyPresheafObjIsoH_hom (F : Sheaf J AddCommGrpCat.{v})
+    {T : C} (hT : IsTerminal T) (p : F.obj.obj (op T)) :
+    (H.equiv₀ F hT).symm p = (F.cohomologyPresheafObjIsoH 0 hT).hom
+      ((TauCeti.CategoryTheory.cohomologyZeroSectionsEquiv F T).symm p) := by
+  apply (H.equiv₀ F hT).injective
+  rw [AddEquiv.apply_symm_apply, H.equiv₀_cohomologyPresheafObjIsoH_hom_apply,
+    AddEquiv.apply_symm_apply]
+
 end CategoryTheory.Sheaf
 
 /-! ### Terminal comparison and its actual global-sections component -/
@@ -218,7 +228,7 @@ end CategoryTheory.Limits.IsTerminal
 namespace CategoryTheory.Sheaf
 variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
   [HasSheafify J AddCommGrpCat.{v}]
-variable [HasExt.{w} (Sheaf J AddCommGrpCat.{v})]
+variable [HasExt.{w} (Sheaf J AddCommGrpCat.{v})] in
 variable {J} in
 /-- Changing the terminal object transports cohomology by the actual restriction map. -/
 lemma cohomologyPresheafObjIsoH_terminal_change (F : Sheaf J AddCommGrpCat.{v})
@@ -236,4 +246,18 @@ lemma cohomologyPresheafObjIsoH_terminal_change (F : Sheaf J AddCommGrpCat.{v})
   congr 1
   rw [← hS.freeYonedaSheafIsoConstant_naturality (J := J) hT i, Category.assoc,
     Iso.hom_inv_id, Category.comp_id]
+
+omit [HasSheafify J AddCommGrpCat.{v}] in
+variable {J} in
+/-- Restricting a section between terminal objects preserves its global degree-zero class. -/
+lemma H.equiv₀_symm_map_terminal_change [HasSheafify J AddCommGrpCat.{w}]
+    [HasExt.{v'} (Sheaf J AddCommGrpCat.{w})] (F : Sheaf J AddCommGrpCat.{w}) {U V : C}
+    (hU : IsTerminal U) (hV : IsTerminal V) (i : U ⟶ V) (p : F.obj.obj (op V)) :
+    (H.equiv₀ F hU).symm (F.obj.map i.op p) = (H.equiv₀ F hV).symm p := by
+  obtain ⟨x, rfl⟩ := (H.equiv₀ F hV).surjective p
+  apply (H.equiv₀ F hU).injective
+  rw [AddEquiv.apply_symm_apply, AddEquiv.symm_apply_apply]
+  exact ConcreteCategory.congr_hom
+    (constantSheafAdj_homEquiv_comp_map J hU hV i
+      (AddCommGrpCat.of (ULift ℤ)) F (Ext.addEquiv₀ x)) (ULift.up (1 : ℤ))
 end CategoryTheory.Sheaf

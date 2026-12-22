@@ -10,7 +10,9 @@ public import Mathlib.AlgebraicGeometry.ResidueField
 public import TauCeti.AlgebraicGeometry.Modules.Localization
 public import TauCeti.RingTheory.FittingIdeal.BaseChange
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
+public import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
+import TauCeti.RingTheory.FittingIdeal.Matrix
 
 /-!
 # Fitting ideal sheaves of quasi-coherent modules
@@ -36,6 +38,8 @@ a relative curve, the first Fitting ideal defines the relative singular locus.
 * `AlgebraicGeometry.Scheme.Modules.fittingIdeal_ideal`: over an affine open `U`, it is the
   Fitting ideal `Fitt_k(Γ(M, U))`.
 * `AlgebraicGeometry.Scheme.Modules.fittingIdeal_monotone`: `Fitt₀(M) ≤ Fitt₁(M) ≤ ⋯`.
+* `AlgebraicGeometry.Scheme.Modules.fittingIdeal_ideal_fg`: the Fitting ideal sheaves of a module
+  of finite presentation are of finite type: their ideals over affine opens are finitely generated.
 * `AlgebraicGeometry.Scheme.Modules.fittingIdeal_congr`: invariance under module isomorphisms.
 * `AlgebraicGeometry.Scheme.Modules.fittingIdeal_Spec`: the affine global-sections description.
 * `AlgebraicGeometry.Scheme.Modules.mem_support_fittingIdeal_iff`: a point `x` of an affine open
@@ -56,6 +60,8 @@ affine open `U`. For quasi-coherent modules this is equivalent to being of finit
   finite type quasi-coherent module.
 * [Stacks Project, Tag 0C3D](https://stacks.math.columbia.edu/tag/0C3D): the zero loci of the
   Fitting ideals.
+* [Stacks Project, Tag 0C3E](https://stacks.math.columbia.edu/tag/0C3E): the Fitting ideals of a
+  module of finite presentation are of finite type.
 -/
 
 public section
@@ -115,6 +121,16 @@ theorem mem_support_fittingIdeal_iff {x : X}
   simp [IsMemLE.le_iff_mem_imp_mem, RingHom.algebraMap_toAlgebra]
 
 end
+
+/-- If `M` is of finite presentation, its Fitting ideal sheaves are of finite type: over every
+affine open `U`, the ideal of `Fitt_k(M)` is finitely generated. -/
+@[stacks 0C3E]
+theorem fittingIdeal_ideal_fg {X : Scheme.{u}} (M : X.Modules) [M.IsFinitePresentation]
+    (hM : ∀ U : X.affineOpens, Module.Finite Γ(X, U) Γ(M, U)) (k : ℕ) (U : X.affineOpens) :
+    ((M.fittingIdeal hM k).ideal U).FG := by
+  have := M.finitePresentation_sections_of_isAffineOpen U.val U.property
+  rw [fittingIdeal_ideal]
+  exact TauCeti.fittingIdeal_fg k
 
 /-- Isomorphic quasicoherent modules have the same Fitting ideal sheaves. -/
 theorem fittingIdeal_congr

@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Archimedean.Defs
 public import Mathlib.Algebra.Ring.Periodic
+public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Topology.Order.IntermediateValue
+import Mathlib.Algebra.AddConstMap.Basic
+import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Topology.Order.Compact
 import Mathlib.Topology.Order.MonotoneConvergence
+import TauCeti.Algebra.Order.Archimedean.Basic
 import TauCeti.Topology.Order.ProjIcc
 import TauCeti.Topology.Separation.InvFunOn
 
@@ -33,6 +38,9 @@ uniform order statements:
 * `ContinuousOn.nonneg_or_nonpos_of_monotoneOn_abs` and its antitone counterpart: a continuous
   function whose absolute value is monotone on a preconnected subset of a linearly ordered space
   has constant weak sign.
+* `ContinuousOn.forall_eq_mul_or_forall_eq_neg_mul_of_abs_eq_mul`: a continuous function with
+  `|g x| = k * x` on a preconnected set is `x ↦ k * x` on the whole set or `x ↦ -k * x` on the
+  whole set.
 * `IsPreconnected.subsingleton_of_interior_eq_empty`: a preconnected subset of a linearly ordered
   space with empty interior has at most one point.
 * `IsPreconnected.subsingleton_image_of_interior_eq_empty`: a continuous function on `s` with values
@@ -47,10 +55,12 @@ A continuous function on `Ioo a b` which lies above `c` just to the right of `a`
 over a densely ordered domain it takes the value `c` there,
 `ContinuousOn.exists_mem_Ioo_eq_and_forall_gt`.
 
-A continuous function on `[a, b]` which starts at or below a level and finishes above it has
-a last crossing, `ContinuousOn.exists_last_eq_of_le_of_lt`. A continuous function, antitone on
-`(a, ∞)`, tending to `∞` at `a⁺` and to `b` at `∞`, attains an antitone family of values above
-`b` along a monotone family of points of `(a, ∞)`,
+A continuous function on `[a, b]` which starts at or below a level and finishes at or above it
+has a last crossing, `ContinuousOn.exists_last_eq_of_le_of_le`. One which starts at or above a
+level and finishes at or below it has a first crossing, `ContinuousOn.exists_first_eq_of_le_of_le`,
+the mirror image on the order dual.
+A continuous function, antitone on `(a, ∞)`, tending to `∞` at `a⁺` and to `b` at `∞`, attains
+an antitone family of values above `b` along a monotone family of points of `(a, ∞)`,
 `ContinuousOn.exists_monotone_eq_of_antitoneOn`.
 
 If `[a, b]` is covered by `P ∪ N`, `a` is adherent to `P` and `b` is not, then some point of
@@ -67,6 +77,12 @@ A continuous strictly monotone function on a preconnected linearly ordered space
 points, with limits `a` and `b` at its two ends, has range the open interval between them,
 `StrictMono.range_eq_Ioo_of_tendsto` and `StrictAnti.range_eq_Ioo_of_tendsto`.
 
+The inverse of a continuous bijection from a conditionally complete densely ordered linear order
+to a linearly ordered space with closed order relation is continuous,
+`Continuous.continuous_symm_of_orderTopology`. For a family of strictly increasing surjections,
+continuity in the parameter at each fixed input gives joint continuity of the inverses,
+`TauCeti.continuous_parametric_invFun_of_strictMono`.
+
 A function continuous and strictly monotone on a neighbourhood `s` of `x` maps it onto a
 neighbourhood of `f x`, `StrictMonoOn.image_mem_nhds`. On `[a, b]`, the inverse
 `invFunOn f (Icc a b)` of a continuous, strictly increasing `f` is continuous on `[f a, f b]`,
@@ -80,6 +96,14 @@ A continuous antiperiodic function, `f (x + c) = -f x`, vanishes somewhere on `[
 every `a`, `Function.Antiperiodic.exists_mem_uIcc_eq_zero`. A continuous function on the subtype
 `[a, b]` whose values at `p ≤ q` have a nonpositive product vanishes somewhere in `[p, q]`,
 `Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos`.
+
+A continuous map from a preconnected additive group to an Archimedean linearly ordered additive
+group that shifts by a nonzero constant over a fixed step is surjective,
+`Continuous.surjective_of_forall_add_eq_add`.
+
+A function `G : ℝ → ℝ` whose difference quotients lie between two positive constants `μ ≤ P`
+takes every integer value `n` at a point `s n`, and consecutive points are at least `1 / P` apart,
+`TauCeti.exists_eq_intCast_of_slope_mem_Icc`.
 -/
 
 public section
@@ -95,19 +119,19 @@ theorem Continuous.strictMono_of_inj_of_lt {α δ : Type*}
     StrictMono f :=
   (hf.strictMono_of_inj hinj).resolve_right fun h ↦ (not_lt_of_ge (h hab).le) hfab
 
-/-- If a continuous function starts at or below `c` and ends above it, there is a point
+/-- If a continuous function starts at or below `c` and ends at or above it, there is a point
 where it equals `c` and stays at or above `c` for the rest of the interval. -/
-theorem ContinuousOn.exists_last_eq_of_le_of_lt {α β : Type*}
+theorem ContinuousOn.exists_last_eq_of_le_of_le {α β : Type*}
     [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
     [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β} {a b : α} {c : β}
-    (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : f a ≤ c) (hb : c < f b) :
+    (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : f a ≤ c) (hb : c ≤ f b) :
     ∃ t ∈ Icc a b, f t = c ∧ ∀ s ∈ Icc t b, c ≤ f s := by
   let S := Icc a b ∩ f ⁻¹' Iic c
   have hS : IsCompact S := isCompact_Icc.of_isClosed_subset
     (hf.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Iic) inter_subset_left
   obtain ⟨t, ht, hmax⟩ := hS.exists_isGreatest ⟨a, left_mem_Icc.2 hab, ha⟩
   have hsub : Icc t b ⊆ Icc a b := Icc_subset_Icc_left ht.1.1
-  obtain ⟨u, hu, huc⟩ := intermediate_value_Icc ht.1.2 (hf.mono hsub) ⟨ht.2, hb.le⟩
+  obtain ⟨u, hu, huc⟩ := intermediate_value_Icc ht.1.2 (hf.mono hsub) ⟨ht.2, hb⟩
   have hut : u ≤ t := hmax ⟨hsub hu, huc.le⟩
   have htc : f t = c := le_antisymm hut hu.1 ▸ huc
   refine ⟨t, ht.1, htc, fun s hs ↦ ?_⟩
@@ -115,6 +139,20 @@ theorem ContinuousOn.exists_last_eq_of_le_of_lt {α β : Type*}
   have hst : s = t := le_antisymm (hmax ⟨hsub hs, hsc.le⟩) hs.1
   rw [hst, htc] at hsc
   exact lt_irrefl _ hsc
+
+/-- If a continuous function starts at or above `c` and ends at or below it, there is a point
+where it equals `c` and stays at or above `c` before it on the interval. -/
+theorem ContinuousOn.exists_first_eq_of_le_of_le {α β : Type*}
+    [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : α → β} {a b : α} {c : β}
+    (hf : ContinuousOn f (Icc a b)) (hab : a ≤ b) (ha : c ≤ f a) (hb : f b ≤ c) :
+    ∃ t ∈ Icc a b, f t = c ∧ ∀ s ∈ Icc a t, c ≤ f s := by
+  -- the last crossing of `f` on the order dual, where `[a, b]` is traversed from `b` to `a`
+  obtain ⟨t, ht, htc, hle⟩ := ContinuousOn.exists_last_eq_of_le_of_le (α := αᵒᵈ)
+    (f := f ∘ OrderDual.ofDual) (a := OrderDual.toDual b) (b := OrderDual.toDual a)
+    (hf.comp continuous_ofDual.continuousOn fun _ hx ↦ ⟨hx.2, hx.1⟩) hab hb ha
+  exact ⟨OrderDual.ofDual t, ⟨ht.2, ht.1⟩, htc,
+    fun s hs ↦ hle (OrderDual.toDual s) ⟨hs.2, hs.1⟩⟩
 
 /-- **Level points.** Let `F` be continuous and antitone on `(a, ∞)`, tending to `∞` at `a⁺`
 and to `b` at `∞`. Then every antitone family `y` of values above `b` is attained along a monotone
@@ -251,6 +289,23 @@ theorem ContinuousOn.nonneg_or_nonpos_of_antitoneOn_abs
     (hm : AntitoneOn (fun x ↦ |g x|) s) :
     (∀ x ∈ s, 0 ≤ g x) ∨ (∀ x ∈ s, g x ≤ 0) :=
   ContinuousOn.nonneg_or_nonpos_of_monotoneOn_abs (X := Xᵒᵈ) hg hs hm.dual_left
+
+/-- A continuous function `g` on a preconnected set `s` with `|g x| = k * x` for `x ∈ s` is the
+linear function `x ↦ k * x` on all of `s` or `x ↦ -k * x` on all of `s`. -/
+theorem ContinuousOn.forall_eq_mul_or_forall_eq_neg_mul_of_abs_eq_mul
+    {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] [TopologicalSpace R]
+    [OrderClosedTopology R] {s : Set R} {g : R → R} {k : R} (hg : ContinuousOn g s)
+    (hs : IsPreconnected s) (h : ∀ x ∈ s, |g x| = k * x) :
+    (∀ x ∈ s, g x = k * x) ∨ ∀ x ∈ s, g x = -k * x := by
+  have hsign : (∀ x ∈ s, 0 ≤ g x) ∨ ∀ x ∈ s, g x ≤ 0 := by
+    rcases le_total 0 k with hk | hk
+    · refine hg.nonneg_or_nonpos_of_monotoneOn_abs hs fun x hx y hy hxy ↦ ?_
+      simpa only [h x hx, h y hy] using mul_le_mul_of_nonneg_left hxy hk
+    · refine hg.nonneg_or_nonpos_of_antitoneOn_abs hs fun x hx y hy hxy ↦ ?_
+      simpa only [h x hx, h y hy] using mul_le_mul_of_nonpos_left hxy hk
+  refine hsign.imp (fun hg0 x hx ↦ ?_) fun hg0 x hx ↦ ?_
+  · rw [← h x hx, abs_of_nonneg (hg0 x hx)]
+  · rw [neg_mul, ← h x hx, abs_of_nonpos (hg0 x hx), neg_neg]
 
 /-- A preconnected subset with empty interior of a linearly ordered space has at most one
 point. -/
@@ -431,6 +486,21 @@ theorem Continuous.exists_mem_Icc_eq_zero_of_mul_nonpos [ConditionallyCompleteLi
   rw [Function.comp_apply, projIcc_of_mem hab htab] at ht0
   exact ⟨⟨t, htab⟩, ht, ht0⟩
 
+/-- A continuous function from a preconnected additive group to an Archimedean linearly ordered
+additive group satisfying `f (x + T) = f x + a` with `a ≠ 0` is surjective. -/
+theorem Continuous.surjective_of_forall_add_eq_add [AddGroup X] [PreconnectedSpace X]
+    [AddCommGroup α] [IsOrderedAddMonoid α] [Archimedean α] {f : X → α} {T : X} {a : α}
+    (hf : Continuous f) (ha : a ≠ 0) (hper : ∀ x, f (x + T) = f x + a) :
+    Function.Surjective f := fun y ↦ by
+  have hshift (k : ℤ) : f (k • T) = f 0 + k • a := by
+    simpa only [AddConstMap.coe_mk] using
+      AddConstMapClass.map_zsmul_const (⟨f, hper⟩ : AddConstMap X α T a) k
+  obtain ⟨k, hk⟩ := TauCeti.exists_lt_zsmul ha |y - f 0|
+  refine intermediate_value_univ ((-k) • T) (k • T) hf ?_
+  rw [hshift, hshift, neg_zsmul, ← sub_eq_add_neg]
+  exact ⟨sub_le_comm.1 ((le_abs_self (f 0 - y)).trans (by rw [abs_sub_comm]; exact hk.le)),
+    sub_le_iff_le_add'.1 ((le_abs_self (y - f 0)).trans hk.le)⟩
+
 namespace TauCeti
 
 /-- If `[a, b]` is covered by `P ∪ N`, `a` is adherent to `P` and `b` is not, then some point
@@ -466,6 +536,48 @@ theorem exists_mem_closure_inter_closure_Ico_subset [ConditionallyCompleteLinear
     (b := OrderDual.toDual a) hab hb ha (by rw [Icc_toDual]; exact preimage_mono hcover)
   refine ⟨OrderDual.ofDual c, ⟨hc.2, hc.1⟩, hcPN, fun t ht ↦ ?_⟩
   exact hN (a := OrderDual.toDual t) ⟨ht.2, ht.1⟩
+
+end TauCeti
+
+/-- The inverse of a continuous bijection from a conditionally complete densely ordered linear
+order to a linearly ordered space with closed order relation is continuous. -/
+theorem Continuous.continuous_symm_of_orderTopology.{u, v} {α : Type u} {β : Type v}
+    [ConditionallyCompleteLinearOrder α] [DenselyOrdered α] [TopologicalSpace α] [OrderTopology α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {e : α ≃ β} (he : Continuous e) :
+    Continuous e.symm := by
+  have hopen {s : Set α} {t : Set β} (ht : IsOpen t) (hst : e ⁻¹' t = s) :
+      IsOpen (e.symm ⁻¹' s) := by
+    rw [← hst, e.symm_preimage_preimage]
+    exact ht
+  refine OrderTopology.continuous_iff.2 fun a ↦ ?_
+  rcases he.strictMono_of_inj e.injective with hm | ha
+  · refine ⟨hopen (isOpen_Ioi (a := e a)) ?_, hopen (isOpen_Iio (a := e a)) ?_⟩ <;>
+      ext x <;> simp only [mem_preimage, mem_Ioi, mem_Iio, hm.lt_iff_lt]
+  · refine ⟨hopen (isOpen_Iio (a := e a)) ?_, hopen (isOpen_Ioi (a := e a)) ?_⟩ <;>
+      ext x <;> simp only [mem_preimage, mem_Ioi, mem_Iio, ha.lt_iff_gt]
+
+namespace TauCeti
+
+/-- The inverses of a family of strictly increasing surjections are jointly continuous in
+the parameter and the target value. For each fixed input `x`, only continuity of
+`s ↦ f s x` is required. -/
+theorem continuous_parametric_invFun_of_strictMono {P α β : Type*} [TopologicalSpace P]
+    [LinearOrder α] [TopologicalSpace α] [OrderTopology α] [Nonempty α]
+    [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] {f : P → α → β}
+    (hc : ∀ x, Continuous fun s ↦ f s x) (hm : ∀ s, StrictMono (f s))
+    (hs : ∀ s, Function.Surjective (f s)) :
+    Continuous fun p : P × β ↦ Function.invFun (f p.1) p.2 := by
+  refine OrderTopology.continuous_iff.2 fun a ↦ ?_
+  have ha : Continuous fun p : P × β ↦ f p.1 a := (hc a).comp continuous_fst
+  constructor
+  · convert isOpen_lt ha continuous_snd using 1
+    ext p
+    simp only [mem_preimage, mem_Ioi, mem_ofPred_eq]
+    rw [← (hm p.1).lt_iff_lt, Function.rightInverse_invFun (hs p.1) p.2]
+  · convert isOpen_lt continuous_snd ha using 1
+    ext p
+    simp only [mem_preimage, mem_Iio, mem_ofPred_eq]
+    rw [← (hm p.1).lt_iff_lt, Function.rightInverse_invFun (hs p.1) p.2]
 
 end TauCeti
 
@@ -521,3 +633,56 @@ theorem Set.EqOn.image_uIcc_subset_image {α δ X : Type*} [ConditionallyComplet
     Γ '' uIcc (θ a) (θ b) ⊆ γ '' uIcc a b := by
   rw [h.image_eq, image_comp]
   exact image_mono (intermediate_value_uIcc hθ)
+
+namespace TauCeti
+
+/-- A function `G : ℝ → ℝ` whose difference quotients lie in `[μ, P]`, `0 < μ`, takes every
+integer value `n` at a point `s n`, and consecutive points are at least `1 / P` apart. Such a `G`
+is `P`-Lipschitz, hence continuous. -/
+theorem exists_eq_intCast_of_slope_mem_Icc {G : ℝ → ℝ} {μ P : ℝ} (hμ : 0 < μ)
+    (hslope : ∀ s s', s ≤ s' → μ * (s' - s) ≤ G s' - G s ∧ G s' - G s ≤ P * (s' - s)) :
+    ∃ s : ℤ → ℝ, (∀ n : ℤ, G (s n) = n) ∧ ∀ n : ℤ, s n + P⁻¹ ≤ s (n + 1) := by
+  have hμP : μ ≤ P := by
+    have := hslope 0 1 zero_le_one
+    simp only [sub_zero, mul_one] at this
+    linarith
+  have hG : Continuous G := by
+    refine (LipschitzWith.of_dist_le_mul (K := P.toNNReal) fun s s' ↦ ?_).continuous
+    rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal _ (hμ.le.trans hμP)]
+    rcases le_total s s' with h | h
+    · have := hslope s s' h
+      rw [abs_sub_comm (G s), abs_sub_comm s, abs_of_nonneg (sub_nonneg.2 h),
+        abs_of_nonneg ((mul_nonneg hμ.le (sub_nonneg.2 h)).trans this.1)]
+      exact this.2
+    · have := hslope s' s h
+      rw [abs_of_nonneg (sub_nonneg.2 h),
+        abs_of_nonneg ((mul_nonneg hμ.le (sub_nonneg.2 h)).trans this.1)]
+      exact this.2
+  have htop : Tendsto G atTop atTop := by
+    refine tendsto_atTop_mono' atTop ((eventually_ge_atTop 0).mono fun s hs ↦ ?_)
+      (tendsto_atTop_add_const_left _ (G 0) (tendsto_id.const_mul_atTop hμ))
+    have := (hslope 0 s hs).1
+    simp only [id, sub_zero] at this ⊢
+    linarith
+  have hbot : Tendsto G atBot atBot := by
+    refine tendsto_atBot_mono' atBot ((eventually_le_atBot 0).mono fun s hs ↦ ?_)
+      (tendsto_atBot_add_const_left _ (G 0) (tendsto_id.const_mul_atBot hμ))
+    have := (hslope s 0 hs).1
+    simp only [id, zero_sub] at this ⊢
+    linarith
+  choose s hs using fun n : ℤ ↦ hG.surjective htop hbot n
+  refine ⟨s, hs, fun n ↦ ?_⟩
+  have h1 : G (s (n + 1)) - G (s n) = 1 := by
+    rw [hs, hs]
+    push_cast
+    ring
+  have hle : s n ≤ s (n + 1) := by
+    by_contra! hlt
+    have := (hslope _ _ hlt.le).1
+    nlinarith
+  have := (hslope _ _ hle).2
+  rw [h1] at this
+  rw [← le_sub_iff_add_le', inv_le_iff_one_le_mul₀ (hμ.trans_le hμP), mul_comm]
+  exact this
+
+end TauCeti

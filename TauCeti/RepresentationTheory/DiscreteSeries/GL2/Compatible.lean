@@ -1,0 +1,49 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RepresentationTheory.DiscreteSeries.GL2.GKModule
+public import TauCeti.RepresentationTheory.GL2.CompactWeight.Compatible
+
+/-!
+# Compatibility of the discrete series of `GL₂(ℝ)`
+
+The `(𝔤𝔩₂(ℂ), O(2))`-module `D_k(μ)` is a submodule of the module of all compact weights, so its
+action of `O(2)` is smooth, with differential the action of `Lie O(2) ⊆ 𝔤𝔩₂(ℂ)`: the derivative of
+`r_θ v_ℓ = e^{iℓθ} v_ℓ` at `θ = 0` is `J v_ℓ = iℓ v_ℓ`.
+
+## Main results
+
+* `TauCeti.isCompatible_discreteSeriesGKModule`: `D_k(μ)` is a compatible `(𝔤𝔩₂(ℂ), O(2))`-module.
+
+## References
+
+* A. W. Knapp, *Local Langlands correspondence: the Archimedean case*, in *Motives*, Proc. Sympos.
+  Pure Math. 55, part 2, Amer. Math. Soc., 1994, pp. 393–410, §2, pp. 398–400.
+-/
+
+public section
+
+open scoped Matrix.Norms.Operator
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+attribute [local instance] NormedAddCommGroup.toSeminormedAddCommGroup
+attribute [local instance] Matrix.linftyOpTopologicalSpace Matrix.linftyOpContinuousStar
+
+namespace TauCeti
+
+/-- **`D_k(μ)` is a compatible `(𝔤𝔩₂(ℂ), O(2))`-module**, for every `k`, including the limit `k = 1`
+of the discrete series: the action of `O(2)` is smooth with differential the action of
+`Lie O(2) ⊆ 𝔤𝔩₂(ℂ)`. -/
+theorem isCompatible_discreteSeriesGKModule (k : ℕ) (μ : ℂ) :
+    (discreteSeriesGKModule k μ).IsCompatible (orthogonalLieInclusion (Fin 2)) :=
+  (CompactWeightModule.isCompatible_gkModule (k : ℂ) μ).of_injective
+    ⟨(discreteSeries k μ).incl, fun g v ↦ by
+      rw [CompactWeightModule.gkModule_ρ]
+      exact discreteSeriesGKModule_ρ_apply_coe k μ g v⟩
+    Subtype.val_injective
+
+end TauCeti

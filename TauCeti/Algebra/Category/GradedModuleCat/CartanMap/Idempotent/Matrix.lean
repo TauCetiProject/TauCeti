@@ -152,7 +152,7 @@ theorem finrank_end_mul_coeff_gradedCartanMatrix_gradedIdempotentProjectiveBasis
         (gradedFiniteProjectiveModules_ofIdeal_span_singleton (he.idem j) (hI j))⟩) i)
   rw [gradedIdempotentCoordinate_of, ← LaurentPolynomial.smul_eq_C_mul,
     GradedModuleCat.coeff_smulGradedDimension_ofIdeal_span_singleton (he₀ i) (hI j)] at h
-  simpa only [AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul] using h.symm
+  simpa only [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul] using h.symm
 
 /-- Negative coefficients of the Cartan matrix in primitive-idempotent bases vanish over any
 field, not only a splitting field. -/

@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.Convex.StdSimplex
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
 public import TauCeti.MeasureTheory.Function.NormalizeWeights
 public import TauCeti.Probability.Distributions.Gamma.Pi
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
+import TauCeti.Geometry.Convex.ConvexSpace.Topology
 
 /-!
 # The Dirichlet distribution
@@ -33,6 +35,8 @@ resulting measure is a probability measure, and it is concentrated on the standa
   one-element coordinate type.
 * `TauCeti.Probability.isProbabilityMeasure_dirichletMeasure_iff` characterizes exactly when this
   totalized measure is a probability measure.
+* `TauCeti.Probability.isFiniteMeasure_dirichletMeasure`: the totalized measure is finite for every
+  parameter.
 * `TauCeti.Probability.ae_pos_sum_pi_gammaMeasure` shows that the zero-denominator locus is null.
 * `TauCeti.Probability.ae_mem_stdSimplex_dirichletMeasure` and
   `TauCeti.Probability.ae_sum_eq_one_dirichletMeasure` give the standard-simplex support.
@@ -170,6 +174,16 @@ theorem isProbabilityMeasure_dirichletMeasure_iff {a : ι → ℝ} :
   · rintro ⟨hι, ha⟩
     let _ : Nonempty ι := hι
     exact isProbabilityMeasure_dirichletMeasure ha
+
+/-- Every Dirichlet law is a finite measure: a probability measure for valid parameters and the
+zero measure otherwise. -/
+instance isFiniteMeasure_dirichletMeasure (a : ι → ℝ) : IsFiniteMeasure (dirichletMeasure a) := by
+  by_cases h : Nonempty ι ∧ ∀ i, 0 < a i
+  · have := h.1
+    have := isProbabilityMeasure_dirichletMeasure h.2
+    infer_instance
+  · rw [dirichletMeasure_eq_zero_of_invalid h]
+    infer_instance
 
 /-- Every coordinate is almost everywhere strictly positive under a Dirichlet law. For concentration
 vectors outside the valid range the law is zero and the statement is vacuous. -/

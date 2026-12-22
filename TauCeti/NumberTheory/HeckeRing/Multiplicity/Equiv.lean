@@ -9,18 +9,21 @@ public import TauCeti.NumberTheory.HeckeRing.Associativity
 
 import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.Coset.Basic
+import TauCeti.GroupTheory.DoubleCoset.Inv
 import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
 import TauCeti.NumberTheory.HeckeRing.StabConjugation
 
 /-!
-# Transporting Hecke multiplicities along group equivalences and inclusions
+# Transporting Hecke multiplicities along group equivalences, inclusions and inversion
 
 The double-coset multiplicity is unchanged when the ambient group, its three subgroups, and
 the three elements are transported along an injective group homomorphism, in particular along a
 group equivalence, when representatives are varied
 within their double cosets (including along `HeckeCoset.map`), or when a subgroup `H'` is
 intersected with an ambient subgroup `P` containing the representatives and meeting all
-stabilizer cosets.
+stabilizer cosets. Inversion `g ↦ g⁻¹`, an anti-automorphism of `G`, transports it too, with the
+two factors and the outer subgroups exchanged.
 
 ## Main results
 
@@ -31,6 +34,10 @@ stabilizer cosets.
   with `HeckeCoset.multiplicity_map_rep` for chosen representatives of mapped cosets.
 * `DoubleCoset.multiplicity_eq_of_inf`: equality of Shimura's multiplicities for `H = H' ⊓ P` and
   `H'` on elements of `P`.
+* `DoubleCoset.multiplicity_inv`: inversion transports Shimura's multiplicity,
+  `m_{H₁H₂H₃}(g, h; d) = m_{H₃H₂H₁}(h⁻¹, g⁻¹; d⁻¹)`. Both sides count left cosets of `H₂`: the
+  right side those `y H₂ ⊆ H₃ h⁻¹ H₂` with `y⁻¹ d⁻¹ ∈ H₂ g⁻¹ H₁`, the left side those
+  `x H₂ ⊆ H₁ g H₂` with `x⁻¹ d ∈ H₂ h H₃`, and left multiplication by `d⁻¹` matches the two.
 -/
 
 public section
@@ -213,6 +220,35 @@ theorem multiplicity_eq_of_inf {H H' P : Subgroup G} (hHP : H = H' ⊓ P) {g h d
     ((((eg i).out : G) * g * ((q.out : G) * h) : G ⧸ H') = (d : G ⧸ H'))
   rw [hprodH', QuotientGroup.eq, QuotientGroup.eq, hmem_iff]
   exact and_iff_left hzP
+
+/-- **Inversion transports Shimura's multiplicity**, exchanging the two factors and the outer
+subgroups: `m_{Γ₃Γ₂Γ₁}(h⁻¹, g⁻¹; d⁻¹) = m_{Γ₁Γ₂Γ₃}(g, h; d)`. No finiteness hypothesis is needed:
+the two count sets are matched by an explicit bijection. -/
+theorem multiplicity_inv (Γ₁ Γ₂ Γ₃ : Subgroup G) (g h d : G) :
+    multiplicity Γ₃ Γ₂ Γ₁ h⁻¹ g⁻¹ d⁻¹ = multiplicity Γ₁ Γ₂ Γ₃ g h d := by
+  -- Both multiplicities count left cosets of `Γ₂`, in `Γ₁gΓ₂ ∩ S` and `Γ₃h⁻¹Γ₂ ∩ T`.
+  set S : Set G := {x | x⁻¹ * d ∈ doubleCoset h (Γ₂ : Set G) Γ₃}
+  set T : Set G := {y | y⁻¹ * d⁻¹ ∈ doubleCoset g⁻¹ (Γ₂ : Set G) Γ₁}
+  have hS : ∀ x ∈ S, ∀ k ∈ Γ₂, x * k ∈ S := fun x hx k hk ↦ by
+    simpa [S, mul_assoc] using (mul_mem_doubleCoset_iff (inv_mem hk)).mpr hx
+  have hT : ∀ y ∈ T, ∀ k ∈ Γ₂, y * k ∈ T := fun y hy k hk ↦ by
+    simpa [T, mul_assoc] using (mul_mem_doubleCoset_iff (inv_mem hk)).mpr hy
+  -- left multiplication by `d⁻¹` carries the first set onto the second
+  have hset : (d⁻¹ * ·) '' (doubleCoset g (Γ₁ : Set G) Γ₂ ∩ S) =
+      doubleCoset h⁻¹ (Γ₃ : Set G) Γ₂ ∩ T := by
+    rw [Set.image_mul_left, inv_inv]
+    ext y
+    simp only [Set.mem_preimage, Set.mem_inter_iff, S, T, Set.mem_ofPred_eq, mul_inv_rev,
+      inv_mul_cancel_right]
+    rw [← inv_mem_doubleCoset_inv_iff (x := d * y), mul_inv_rev, and_comm,
+      ← inv_mem_doubleCoset_inv_iff (g := h⁻¹) (x := y), inv_inv]
+  have hcard := Nat.card_image_of_injective (MulAction.injective d⁻¹ : Function.Injective
+    fun q : G ⧸ Γ₂ ↦ d⁻¹ • q) (QuotientGroup.mk '' (doubleCoset g (Γ₁ : Set G) Γ₂ ∩ S))
+  simp only [Set.image_image, MulAction.Quotient.smul_mk, smul_eq_mul] at hcard
+  rw [← Set.image_image QuotientGroup.mk (d⁻¹ * ·), hset] at hcard
+  rw [multiplicity_eq_card_filter, multiplicity_eq_card_filter]
+  exact ((isCosetSystem_out_mul Γ₃ Γ₂ h⁻¹).natCard_setOf_mem hT).trans <| hcard.trans
+    ((isCosetSystem_out_mul Γ₁ Γ₂ g).natCard_setOf_mem hS).symm
 
 end DoubleCoset
 

@@ -58,6 +58,8 @@ equation of `Γ` turns the result into `hₙ`.
   variable `t = (1 + x) / 2`, with weight `(1 - t) ^ α * t ^ β`.
 * `Polynomial.jacobiNormSq_natCast_right`: for a natural number `β = d`,
   `hₙ = 2 ^ (α + d + 1) / (2n + α + d + 1) * (n + d)! (α + 1)ₙ / ((α + 1)ₙ₊d n!)`.
+* `Polynomial.mul_jacobiNormSq_add_one_add_one`: the norms for the raised parameters,
+  `(n + α + β + 2) hₙ^{(α+1,β+1)} = 4 (n + 1) hₙ₊₁^{(α,β)}` for `2n + α + β + 3 ≠ 0`.
 
 Integrability of the integrands is `Polynomial.integrable_eval_jacobiMeasure`, applied to the
 product polynomial.
@@ -387,5 +389,33 @@ theorem jacobiNormSq_natCast_right {α : ℝ} (hα : ∀ m : ℕ, α + 1 ≠ -m)
   have hP := TauCeti.ascPochhammer_eval_ne_zero hα (n + d)
   rw [jacobiNormSq_eq_div h0, h₁, h₂, h₃]
   field_simp
+
+/-- **The norms for the raised parameters.** For `2n + α + β + 3 ≠ 0`, the norm of
+`Pₙ^{(α+1,β+1)}` and the norm of `Pₙ₊₁^{(α,β)}` are related by
+`(n + α + β + 2) hₙ^{(α+1,β+1)} = 4 (n + 1) hₙ₊₁^{(α,β)}`, the factor `(n + α + β + 2) / 2` being
+the one in the derivative relation `(Pₙ₊₁^{(α,β)})' = ((n + α + β + 2) / 2) Pₙ^{(α+1,β+1)}`. At
+`n + α + β + 2 = 0` both sides are `0`. For `2n + α + β + 3 = 0` the identity fails: at
+`α = β = -3/2` and `n = 0` the left side is `-π` and the right side is the junk value `0`. -/
+theorem mul_jacobiNormSq_add_one_add_one {α β : ℝ} {n : ℕ} (h : 2 * (n : ℝ) + α + β + 3 ≠ 0) :
+    ((n : ℝ) + α + β + 2) * jacobiNormSq (α + 1) (β + 1) n =
+      4 * ((n : ℝ) + 1) * jacobiNormSq α β (n + 1) := by
+  rw [jacobiNormSq_eq_div (by convert h using 1; ring),
+    jacobiNormSq_eq_div (by push_cast; convert h using 1; ring)]
+  push_cast
+  -- Bring the Gamma arguments of the two sides to a common form; the only remaining difference
+  -- is `Γ(n + α + β + 3) = (n + α + β + 2) Γ(n + α + β + 2)`.
+  rw [show (n : ℝ) + (α + 1) + 1 = n + 1 + α + 1 by ring,
+    show (n : ℝ) + (β + 1) + 1 = n + 1 + β + 1 by ring,
+    show (n : ℝ) + (α + 1) + (β + 1) + 1 = n + α + β + 2 + 1 by ring,
+    show (n : ℝ) + 1 + α + β + 1 = n + α + β + 2 by ring,
+    show α + 1 + (β + 1) + 1 = α + β + 1 + 2 by ring, rpow_add two_pos, Nat.factorial_succ]
+  rcases eq_or_ne ((n : ℝ) + α + β + 2) 0 with h0 | h0
+  · simp [h0]
+  rw [Gamma_add_one h0]
+  have : (n.factorial : ℝ) ≠ 0 := by positivity
+  push_cast
+  field_simp
+  norm_num
+  ring
 
 end Polynomial

@@ -56,6 +56,8 @@ the full faithfulness of `f`.
   categorical equivalence `X ⟶ Y` is a categorical equivalence.
 * `SSet.QCat.IsCategoricalEquivalence.of_rlp_monomorphisms`: a trivial fibration between
   quasicategories is a categorical equivalence.
+* `SSet.HomotopyCategory.nonempty_iso_mk_of_rlp_monomorphisms`: vertices with the same image under a
+  trivial fibration are isomorphic in the homotopy category.
 * `SSet.QCat.IsCategoricalEquivalence.isEquivalence_mapHomotopyCategory`: a categorical
   equivalence induces an equivalence of homotopy categories.
 * `SSet.QCat.IsCategoricalEquivalence.exists_isEquivalence`: a categorical equivalence is
@@ -68,6 +70,9 @@ the full faithfulness of `f`.
   equivalences of `Fun(X, Y)`.
 * `SSet.QCat.nonempty_iso_of_isEquivalence`: conversely, an equivalence of `Fun(X, Y)` between the
   vertices corresponding to `f` and `g` gives an invertible `2`-morphism `f ≅ g`.
+* `SSet.QCat.isCategoricalEquivalence_of_isEquivalence_comp`: a map is a categorical equivalence
+  when both composites with some map back are equivalent to the identities in the functor
+  quasicategories.
 * `SSet.QCat.IsCategoricalEquivalence.of_iso`,
   `SSet.QCat.IsCategoricalEquivalence.of_isEquivalence`: categorical equivalences are invariant
   under invertible `2`-morphisms, that is under equivalences of `Fun(X, Y)`.
@@ -99,6 +104,11 @@ namespace SSet.QCat
 /-- The hom-categories of the bicategory of quasicategories, made available to instance
 search on the type `X ⟶ Y` of maps of quasicategories. -/
 instance homCategory (X Y : QCat.{u}) : Category (X ⟶ Y) := Bicategory.homCategory X Y
+
+/-- The underlying simplicial set of an object of the category of quasicategories is a
+quasicategory. -/
+instance quasicategory_obj (X : QCat.{u}) : X.obj.Quasicategory :=
+  X.property
 
 variable {X Y Z : QCat.{u}}
 
@@ -152,7 +162,6 @@ equivalence of `Fun(X, Y)` between the vertices corresponding to `f` and `g`. -/
 lemma exists_isEquivalence_of_iso {f g : X ⟶ Y} (e : f ≅ g) :
     ∃ α : Edge ((ihomObj₀Equiv X.obj Y.obj).symm f.hom) ((ihomObj₀Equiv X.obj Y.obj).symm g.hom),
       α.IsEquivalence := by
-  have := Y.property
   let φ : HomotopyCategory.mk ((ihomObj₀Equiv X.obj Y.obj).symm f.hom) ≅
       HomotopyCategory.mk ((ihomObj₀Equiv X.obj Y.obj).symm g.hom) :=
     eqToIso (homEquiv_eq_mk f).symm ≪≫ CatEnrichedOrdinary.isoEquiv e ≪≫
@@ -164,7 +173,6 @@ invertible `2`-morphism `f ≅ g` of the bicategory of quasicategories. -/
 lemma nonempty_iso_of_isEquivalence {f g : X ⟶ Y}
     {α : Edge ((ihomObj₀Equiv X.obj Y.obj).symm f.hom) ((ihomObj₀Equiv X.obj Y.obj).symm g.hom)}
     (hα : α.IsEquivalence) : Nonempty (f ≅ g) := by
-  have := Y.property
   obtain ⟨φ⟩ := HomotopyCategory.nonempty_iso_mk_iff.2 ⟨α, hα⟩
   let ψ : CatEnrichedOrdinary.homEquiv f ≅ CatEnrichedOrdinary.homEquiv g :=
     eqToIso (homEquiv_eq_mk f) ≪≫ φ ≪≫ eqToIso (homEquiv_eq_mk g).symm
@@ -175,7 +183,6 @@ equivalences of right mapping spaces together. -/
 private lemma isWeakHomotopyEquivalence_map_of_iso {f g : X ⟶ Y} (e : f ≅ g) (x y : X.obj _⦋0⦌)
     (hf : IsWeakHomotopyEquivalence (rightMappingSpace.map x y f.hom)) :
     IsWeakHomotopyEquivalence (rightMappingSpace.map x y g.hom) := by
-  have := Y.property
   obtain ⟨α, hα⟩ := exists_isEquivalence_of_iso e
   have h := rightMappingSpace.isWeakHomotopyEquivalence_map_iff_of_isEquivalence hα x y
   rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply] at h
@@ -186,7 +193,6 @@ isomorphic in the hom-category `X ⟶ Y` of the bicategory of quasicategories, t
 faithful exactly when `g` is. -/
 lemma isFullyFaithful_iff_of_iso {f g : X ⟶ Y} (e : f ≅ g) :
     IsFullyFaithful f.hom ↔ IsFullyFaithful g.hom := by
-  have := Y.property
   obtain ⟨α, hα⟩ := exists_isEquivalence_of_iso e
   simpa only [Equiv.apply_symm_apply] using isFullyFaithful_iff_of_isEquivalence hα
 
@@ -224,6 +230,17 @@ lemma isCategoricalEquivalence_iff_exists_equivalence (f : X ⟶ Y) :
   ⟨fun ⟨_, ⟨η⟩, ⟨ε⟩⟩ ↦ ⟨.mkOfAdjointifyCounit η ε, rfl⟩,
     fun ⟨e, he⟩ ↦ he ▸ ⟨e.inv, ⟨e.unit⟩, ⟨e.counit⟩⟩⟩
 
+/-- A map `f : X ⟶ Y` of quasicategories is a categorical equivalence when some `g : Y ⟶ X` has
+both composites `f ≫ g` and `g ≫ f` related to the identities by equivalences of the functor
+quasicategories. -/
+lemma isCategoricalEquivalence_of_isEquivalence_comp {f : X ⟶ Y} (g : Y ⟶ X)
+    {α : Edge ((ihomObj₀Equiv X.obj X.obj).symm (f ≫ g).hom)
+      ((ihomObj₀Equiv X.obj X.obj).symm (𝟙 X : X ⟶ X).hom)} (hα : α.IsEquivalence)
+    {β : Edge ((ihomObj₀Equiv Y.obj Y.obj).symm (g ≫ f).hom)
+      ((ihomObj₀Equiv Y.obj Y.obj).symm (𝟙 Y : Y ⟶ Y).hom)} (hβ : β.IsEquivalence) :
+    IsCategoricalEquivalence f :=
+  ⟨g, ⟨(nonempty_iso_of_isEquivalence hα).some.symm⟩, nonempty_iso_of_isEquivalence hβ⟩
+
 namespace IsCategoricalEquivalence
 
 /-- The identity of a quasicategory is a categorical equivalence. -/
@@ -249,7 +266,6 @@ theorem of_rlp_monomorphisms {p : X ⟶ Y}
   -- A section `s` of `p` is a quasi-inverse: `s ≫ p` is the identity, and a homotopy over `Y` from
   -- the identity of `X` to `p ≫ s` is an equivalence of `Fun(X, X)`, since its components lie over
   -- identities.
-  have := X.property
   have := (rlp_monomorphisms_iff.1 hp).1
   have := isSplitEpi_of_rlp_monomorphisms hp
   have hs : section_ p.hom ≫ p.hom = 𝟙 _ := IsSplitEpi.id p.hom
@@ -301,6 +317,25 @@ lemma of_comp_right {f : X ⟶ Y} {g : Y ⟶ Z} (hg : IsCategoricalEquivalence g
     Bicategory.rightUnitor f)
     (hfg.comp ((isCategoricalEquivalence_iff_exists_equivalence _).2 ⟨e.symm, rfl⟩))
 
+/-- Two out of six for categorical equivalences, in its middle-map form. -/
+lemma of_comp_of_comp {W : QCat.{u}} {f : W ⟶ X} {g : X ⟶ Y} {h : Y ⟶ Z}
+    (hfg : IsCategoricalEquivalence (f ≫ g)) (hgh : IsCategoricalEquivalence (g ≫ h)) :
+    IsCategoricalEquivalence g := by
+  obtain ⟨e₁, h₁⟩ := (isCategoricalEquivalence_iff_exists_equivalence _).mp hfg
+  let a := e₁.inv
+  have ha : a ≫ (f ≫ g) ≅ 𝟙 Y := Bicategory.whiskerLeftIso _ (eqToIso h₁.symm) ≪≫ e₁.counit
+  obtain ⟨e₂, h₂⟩ := (isCategoricalEquivalence_iff_exists_equivalence _).mp hgh
+  let b := e₂.inv
+  have hb : 𝟙 X ≅ (g ≫ h) ≫ b := e₂.unit ≪≫ Bicategory.whiskerRightIso (eqToIso h₂) _
+  have e : (a ≫ f) ≫ g ≅ 𝟙 Y := Bicategory.associator _ _ _ ≪≫ ha
+  have d : 𝟙 X ≅ g ≫ h ≫ b := hb ≪≫ Bicategory.associator _ _ _
+  have i : a ≫ f ≅ h ≫ b :=
+    (Bicategory.rightUnitor _).symm ≪≫ Bicategory.whiskerLeftIso _ d ≪≫
+      (Bicategory.associator _ _ _).symm ≪≫ Bicategory.whiskerRightIso e _ ≪≫
+        Bicategory.leftUnitor _
+  exact (isCategoricalEquivalence_iff_exists_equivalence _).mpr
+    ⟨.mkOfAdjointifyCounit (d ≪≫ Bicategory.whiskerLeftIso _ i.symm) e, rfl⟩
+
 /-- Precomposition `Fun(Y, E) ⟶ Fun(X, E)` with a categorical equivalence `g : X ⟶ Y` is a
 categorical equivalence, with quasi-inverse the precomposition with a quasi-inverse of `g`. -/
 lemma pre_app {g : X ⟶ Y} (hg : IsCategoricalEquivalence g) (E : SSet.{u}) [Quasicategory E] :
@@ -331,19 +366,15 @@ categories. -/
 lemma isEquivalence_mapHomotopyCategory {f : X ⟶ Y} (hf : IsCategoricalEquivalence f) :
     (mapHomotopyCategory f.hom).IsEquivalence := by
   obtain ⟨g, ⟨η⟩, ⟨ε⟩⟩ := hf
-  have hid (Z : QCat.{u}) : mapHomotopyCategory (𝟙 Z.obj) = 𝟭 _ :=
-    congrArg Cat.Hom.toFunctor (hoFunctor.map_id Z.obj)
-  have hcomp {Z W V : QCat.{u}} (h : Z ⟶ W) (h' : W ⟶ V) :
-      mapHomotopyCategory (h.hom ≫ h'.hom) =
-        mapHomotopyCategory h.hom ⋙ mapHomotopyCategory h'.hom :=
-    congrArg Cat.Hom.toFunctor (hoFunctor.map_comp h.hom h'.hom)
   let e {Z W : QCat.{u}} {h h' : Z ⟶ W} (α : h ≅ h') :
       mapHomotopyCategory h.hom ≅ mapHomotopyCategory h'.hom :=
     eqToIso (homotopyCategoryFunctor_obj h).symm ≪≫ (homotopyCategoryFunctor Z W).mapIso α ≪≫
       eqToIso (homotopyCategoryFunctor_obj h')
   exact (CategoryTheory.Equivalence.mk (mapHomotopyCategory f.hom) (mapHomotopyCategory g.hom)
-    (eqToIso (hid X).symm ≪≫ e η ≪≫ eqToIso (hcomp f g))
-    (eqToIso (hcomp g f).symm ≪≫ e ε ≪≫ eqToIso (hid Y))).isEquivalence_functor
+    (eqToIso (mapHomotopyCategory_id X.obj).symm ≪≫ e η ≪≫
+      eqToIso (mapHomotopyCategory_comp f.hom g.hom))
+    (eqToIso (mapHomotopyCategory_comp g.hom f.hom).symm ≪≫ e ε ≪≫
+      eqToIso (mapHomotopyCategory_id Y.obj))).isEquivalence_functor
 
 open modelCategoryQuillen in
 /-- **A categorical equivalence of quasicategories is fully faithful**: for all vertices `x` and
@@ -377,7 +408,6 @@ theorem isFullyFaithful {f : X ⟶ Y} (hf : IsCategoricalEquivalence f) : IsFull
 target is joined by an equivalence to a vertex in its image. -/
 lemma exists_isEquivalence {f : X ⟶ Y} (hf : IsCategoricalEquivalence f) (y : Y.obj _⦋0⦌) :
     ∃ (x : X.obj _⦋0⦌) (e : Edge (f.hom.app _ x) y), e.IsEquivalence :=
-  have := Y.property
   have := hf.isEquivalence_mapHomotopyCategory
   (essSurj_mapHomotopyCategory_iff f.hom).1 inferInstance y
 
@@ -385,8 +415,6 @@ lemma exists_isEquivalence {f : X ⟶ Y} (hf : IsCategoricalEquivalence f) (y : 
 faithful (`SSet.Edge.isEquivalence_map_iff_of_isFullyFaithful`). -/
 lemma isEquivalence_map_iff {f : X ⟶ Y} (hf : IsCategoricalEquivalence f) {x₀ x₁ : X.obj _⦋0⦌}
     (e : Edge x₀ x₁) : (e.map f.hom).IsEquivalence ↔ e.IsEquivalence :=
-  have := X.property
-  have := Y.property
   have := hf.isFullyFaithful
   Edge.isEquivalence_map_iff_of_isFullyFaithful f.hom e
 
@@ -487,3 +515,34 @@ lemma isCategoricalEquivalence_homMk_nerveMap_iff (F : C ⥤ D) :
 end SSet.QCat
 
 end nerve
+
+namespace SSet.HomotopyCategory
+
+/-- Vertices of a simplicial set with the same image under a trivial fibration are isomorphic in the
+homotopy category. -/
+lemma nonempty_iso_mk_of_rlp_monomorphisms {X Y : SSet.{u}} {q : X ⟶ Y}
+    (hq : (MorphismProperty.monomorphisms SSet.{u}).rlp q) {a b : X _⦋0⦌}
+    (h : q.app _ a = q.app _ b) : Nonempty (mk a ≅ mk b) := by
+  -- The vertices lie in a fiber of `q`, which is trivially fibrant over a point.
+  let T := Subcomplex.ofSimplex (q.app _ b)
+  have : Quasicategory T := quasicategory_of_isTerminal (Subcomplex.isTerminalOfSimplex _)
+  let r : ((T.preimage q : X.Subcomplex) : SSet.{u}) ⟶ T := T.fromPreimage q
+  have hr : (MorphismProperty.monomorphisms SSet.{u}).rlp r := fun _ _ i hi ↦
+    have := hq i hi
+    inferInstanceAs (HasLiftingProperty i (T.fromPreimage q))
+  have : InnerFibration r := ⟨fun _ _ i hi ↦ by
+    obtain ⟨hj₀, hj₁⟩ := hi
+    exact hr _ (MorphismProperty.monomorphisms.infer_property _)⟩
+  have : Quasicategory (T.preimage q) := quasicategory_of_innerFibration r
+  have : (mapHomotopyCategory r).IsEquivalence :=
+    (QCat.IsCategoricalEquivalence.of_rlp_monomorphisms (X := ⟨T.preimage q, ‹_›⟩)
+      (Y := ⟨T, ‹_›⟩) (p := ObjectProperty.homMk r) hr).isEquivalence_mapHomotopyCategory
+  let a' : ((T.preimage q : X.Subcomplex) : SSet.{u}) _⦋0⦌ :=
+    ⟨a, by simpa [T, h] using Subcomplex.mem_ofSimplex_obj (q.app _ b)⟩
+  let b' : ((T.preimage q : X.Subcomplex) : SSet.{u}) _⦋0⦌ :=
+    ⟨b, Subcomplex.mem_ofSimplex_obj (q.app _ b)⟩
+  have e : r.app _ a' = r.app _ b' := Subtype.ext h
+  exact ⟨(mapHomotopyCategory (T.preimage q).ι).mapIso
+    ((mapHomotopyCategory r).preimageIso (X := mk a') (Y := mk b') (eqToIso (congrArg mk e)))⟩
+
+end SSet.HomotopyCategory

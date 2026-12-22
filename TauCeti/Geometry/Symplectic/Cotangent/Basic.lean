@@ -67,14 +67,12 @@ def cotangentFiber : Submodule ℝ (V × Module.Dual ℝ V) :=
 @[simp]
 lemma mem_cotangentZeroSection_iff {x : V × Module.Dual ℝ V} :
     x ∈ cotangentZeroSection ↔ x.2 = 0 := by
-  rw [cotangentZeroSection, LinearMap.range_inl, LinearMap.mem_ker]
-  rfl
+  rw [cotangentZeroSection, LinearMap.range_inl, Submodule.mem_fst]
 
 @[simp]
 lemma mem_cotangentFiber_iff {x : V × Module.Dual ℝ V} :
     x ∈ cotangentFiber ↔ x.1 = 0 := by
-  rw [cotangentFiber, LinearMap.range_inr, LinearMap.mem_ker]
-  rfl
+  rw [cotangentFiber, LinearMap.range_inr, Submodule.mem_snd]
 
 namespace SymplecticForm
 

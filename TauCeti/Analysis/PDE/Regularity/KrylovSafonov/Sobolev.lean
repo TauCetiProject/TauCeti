@@ -8,13 +8,16 @@ module
 public import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.PowerDecay
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.PreciseRepresentative
+import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Analysis.Convex.HarnackChain
 import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Sobolev
 import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.Holder
 import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.LocalMaximumPrinciple
 import TauCeti.Analysis.PDE.Regularity.KrylovSafonov.WeakHarnack
 import TauCeti.Analysis.Sobolev.Wkp.InteriorMorrey
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompactExhaustion
 import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Euclidean
 import TauCeti.MeasureTheory.Measure.OpenPos
 import TauCeti.Topology.Order.OrderClosed
@@ -90,6 +93,17 @@ Such a `u` need not lie in `W^{2,n}(B(x₀, 2 r))`. The estimates on the balls `
 whose closures are compact in `B(x₀, 2 r)`, give these; for the Hölder estimate the constant
 `C s^(-α) (M + r ‖f‖ / λ)` tends to the claimed one as `s → r`.
 
+So does the weak Harnack inequality on concentric balls: if `u ∈ W^{2,n}_loc(B(c, 2 R))` is
+nonnegative, with `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu ≤ f` almost everywhere in `B(c, 2 R)`, then for every
+`y ∈ closedBall c R`
+
+`‖ū‖_{Lᵖ(B(c, R))} ≤ C R^(n / p) (ū(y) + R ‖f⁺‖_{Lⁿ(B(c, 2 R))} / λ)`
+
+(`TauCeti.PDE.exists_eLpNorm_ball_le_mul_rpow_mul_add_eLpNorm_posPart_of_wkpLoc`), with `p` and
+`C` depending only on `n` and `κ`. The estimate on `B(c, s)`, `s < R`, bounds the `Lᵖ` seminorm
+of `ū` over every compact subset of `B(c, R)`, hence over `B(c, R)`, for `y ∈ B(c, R)`; the
+continuity of `ū` on `closedBall c R` gives the points of the sphere.
+
 ## The argument
 
 Given `ζ > 0`, take a smooth `w` with `ū / (1 + 3 ζ) ≤ w ≤ (ū + 2 ζ) / (1 + 3 ζ)` on
@@ -119,7 +133,8 @@ and `δ ‖f‖ₙ / λ`, and the weak Harnack inequality on `B(z, r)` bounds `�
 `r^(n/p) (ū(w) + r ‖f‖ₙ / λ)` for every `w ∈ B(z, r / 4)`. Since `δ^(-n/p) r^(n/p) = (16 √n)^(n/p)`,
 this gives `ū(z) ≤ C₀ (ū(w) + r ‖f‖ₙ / λ)` for `z, w ∈ B(x₀, r)` at distance at most `r / 5`. Two
 points of `B(x₀, r)` are at distance less than `10 (r / 5)`, and a Harnack chain of ten steps along
-the segment joining them gives the estimate with `C = 10 C₀¹⁰`.
+the segment joining them (`Convex.le_pow_mul_add_mul_of_dist_le_mul`) gives the estimate with
+`C = 10 C₀¹⁰`.
 
 ## Main declarations
 
@@ -139,8 +154,9 @@ the segment joining them gives the estimate with `C = 10 C₀¹⁰`.
 * `TauCeti.PDE.exists_ae_value_le_mul_add_of_sum_mul_iteratedGradient_eq` and
   `TauCeti.PDE.exists_ae_value_le_mul_add_of_abs_sum_mul_iteratedGradient_le`: the same Harnack
   inequalities for `u` itself, at almost every pair of points.
-* The Hölder estimate and the Harnack inequality for local strong solutions in
-  `W^{2,n}_loc(B(x₀, 2 r))`, in the `TauCeti.PDE` namespace:
+* The weak Harnack inequality, the Hölder estimate and the Harnack inequality for local strong
+  solutions in `W^{2,n}_loc(B(x₀, 2 r))`, in the `TauCeti.PDE` namespace:
+  `exists_eLpNorm_ball_le_mul_rpow_mul_add_eLpNorm_posPart_of_wkpLoc`,
   `exists_holderOnWith_preciseRepresentative_of_abs_sum_mul_iteratedGradient_le_of_wkpLoc`,
   `exists_holderOnWith_preciseRepresentative_of_sum_mul_iteratedGradient_eq_of_wkpLoc`,
   `exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_le_of_wkpLoc` and
@@ -151,7 +167,8 @@ the segment joining them gives the estimate with `C = 10 C₀¹⁰`.
 * D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
   Section 9.7 (the Krylov–Safonov estimates for `W^{2,n}` solutions), Corollary 9.24.
 * D. Gilbarg and N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
-  Theorem 9.20 (the local maximum principle) and Corollary 9.25 (the Harnack inequality).
+  Theorem 9.20 (the local maximum principle), Theorem 9.22 (the weak Harnack inequality) and
+  Corollary 9.25 (the Harnack inequality).
 * L. A. Caffarelli and X. Cabré, *Fully Nonlinear Elliptic Equations*, AMS Colloquium
   Publications **43** (1995), Lemma 4.6, Theorem 4.3 and Proposition 4.10.
 -/
@@ -181,16 +198,6 @@ private theorem le_ofReal_mul_rpow_neg_mul_of_forall_div {C ε t : ℝ} (ht : 0 
   have hg := (ENNReal.continuous_mul_const hV).continuousAt.comp
     (ENNReal.continuous_ofReal.continuousAt.comp hφ)
   simpa using hg.continuousWithinAt.le_of_forall_gt_le h
-
-omit [DecidableEq ι] in
-/-- In dimension `n ≥ 1`, the exponent `n` of `W^{2,n}` exceeds half the dimension, so the precise
-representative of a `W^{2,n}` function is continuous
-(`TauCeti.Wkp.continuousOn_preciseRepresentative`). -/
-private theorem finrank_lt_two_mul_card [Fact (1 ≤ (Fintype.card ι : ℝ≥0∞))] :
-    (Module.finrank ℝ (EuclideanSpace ℝ ι) : ℝ≥0∞) < 2 * Fintype.card ι := by
-  have h : 1 ≤ Fintype.card ι := by exact_mod_cast (Fact.out : (1 : ℝ≥0∞) ≤ Fintype.card ι)
-  rw [finrank_euclideanSpace]
-  exact_mod_cast (by omega : Fintype.card ι < 2 * Fintype.card ι)
 
 /-- **Power decay of the superlevel sets of a strong supersolution** (Gilbarg–Trudinger,
 Section 9.7; Caffarelli–Cabré, Lemma 4.6). Let `κ > 0`. There are constants `C > 0`, `ε > 0` and
@@ -454,7 +461,8 @@ theorem exists_holderOnWith_preciseRepresentative_of_abs_sum_mul_iteratedGradien
   set Q := M + r * (eLpNorm f (Fintype.card ι) (volume.restrict B)).toReal / lam
   have hlam : 0 < lam := ha.pos
   have hMū (x : EuclideanSpace ℝ ι) (hx : x ∈ B) : |ū x| ≤ M :=
-    Wkp.abs_preciseRepresentative_le (finrank_lt_two_mul_card (ι := ι)) u isOpen_ball hΩ hM hx
+    Wkp.abs_preciseRepresentative_le (finrank_euclideanSpace_lt_two_mul_card (ι := ι)) u isOpen_ball
+      hΩ hM hx
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hMū x₀ (mem_ball_self (by linarith)))
   have hQ : 0 ≤ Q := add_nonneg hM0 (by positivity)
   -- Points of `B(x₀, r)` closer than `s = r / 4` are compared by the estimate on `B(x, s)`, where
@@ -475,7 +483,7 @@ theorem exists_holderOnWith_preciseRepresentative_of_abs_sum_mul_iteratedGradien
       linarith [dist_triangle z x x₀, mem_closedBall.1 hz, mem_ball.1 hx, hs_def])
     have hSB : ball x (2 * s) ⊆ B := ball_subset_closedBall.trans hxB
     have h0 := (H u hs (hxB.trans hΩ) (ha.mono_set hSB) hLam
-      (Wkp.continuousOn_preciseRepresentative (finrank_lt_two_mul_card (ι := ι)) u)
+      (Wkp.continuousOn_preciseRepresentative (finrank_euclideanSpace_lt_two_mul_card (ι := ι)) u)
       (Wkp.ae_eq_preciseRepresentative 2 u)
       (fun z hz ↦ hMū z (hSB hz)) (ae_restrict_of_ae_restrict_of_subset hSB hu)
       (hf.mono_measure (Measure.restrict_mono hSB le_rfl))).dist_le (mem_ball_self hs)
@@ -560,43 +568,6 @@ private theorem le_max_mul_add_of_le_of_le {Cl Cw s n p r lam uc uw L F₁ F₂ 
         nlinarith [mul_nonneg hCl.le huw]
     _ ≤ max 1 (Cl * (s ^ (n / p) * Cw + 1)) * (uw + r * F / lam) :=
         mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)
-
-/-- The Harnack chain on a ball. If `g z ≤ C (g w + K)` for all points `z, w` of `B(x₀, r)` at
-distance at most `r / 5`, with `C ≥ 1` and `K ≥ 0`, then `g x ≤ C ^ N (g y + N K)` for all
-`x, y ∈ B(x₀, r)` at distance at most `N r / 5`: cut the segment from `x` to `y`, which lies in
-the ball, into `N` pieces. -/
-private theorem le_pow_mul_add_mul_of_dist_le_div_five {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {g : E → ℝ} {C K r : ℝ} {x₀ : E} (hC : 1 ≤ C) (hK : 0 ≤ K)
-    (h : ∀ z ∈ ball x₀ r, ∀ w ∈ ball x₀ r, dist z w ≤ r / 5 → g z ≤ C * (g w + K)) (N : ℕ)
-    {x y : E} (hx : x ∈ ball x₀ r) (hy : y ∈ ball x₀ r) (hxy : dist x y ≤ N * (r / 5)) :
-    g x ≤ C ^ N * (g y + N * K) := by
-  induction N generalizing x with
-  | zero =>
-    rw [Nat.cast_zero, zero_mul, dist_le_zero] at hxy
-    simp [hxy]
-  | succ N ih =>
-    -- The first piece ends at `w = x + (y - x) / (N + 1)`, at distance at most `N r / 5` from `y`.
-    have hN : (0 : ℝ) < N + 1 := by positivity
-    set θ : ℝ := ((N : ℝ) + 1)⁻¹
-    have hθ : θ ∈ Icc (0 : ℝ) 1 := ⟨by positivity, inv_le_one_of_one_le₀ (by simp)⟩
-    have hxy' : dist x y ≤ (N + 1) * (r / 5) := by exact_mod_cast hxy
-    have hw : AffineMap.lineMap x y θ ∈ ball x₀ r := (convex_ball x₀ r).lineMap_mem hx hy hθ
-    have hxw : dist x (AffineMap.lineMap x y θ) ≤ r / 5 := by
-      rw [dist_left_lineMap, Real.norm_of_nonneg hθ.1]
-      exact (inv_mul_le_iff₀ hN).2 hxy'
-    have hwy : dist (AffineMap.lineMap x y θ) y ≤ N * (r / 5) := by
-      rw [dist_lineMap_right, Real.norm_of_nonneg (sub_nonneg.2 hθ.2)]
-      calc (1 - θ) * dist x y ≤ (1 - θ) * ((N + 1) * (r / 5)) :=
-            mul_le_mul_of_nonneg_left hxy' (sub_nonneg.2 hθ.2)
-        _ = N * (r / 5) := by
-            linear_combination (-(r / 5)) * (inv_mul_cancel₀ hN.ne' : θ * (N + 1) = 1)
-    have : 0 ≤ C := zero_le_one.trans hC
-    calc g x ≤ C * (g (AffineMap.lineMap x y θ) + K) := h x hx _ hw hxw
-      _ ≤ C * (C ^ N * (g y + N * K) + K) := by gcongr; exact ih hw hwy
-      _ ≤ C * (C ^ N * (g y + N * K) + C ^ N * K) := by
-          gcongr
-          exact le_mul_of_one_le_left hK (one_le_pow₀ hC)
-      _ = C ^ (N + 1) * (g y + (N + 1 : ℕ) * K) := by push_cast; ring
 
 /-- The weak Harnack inequality, in real form, for `u ∈ W^{2,n}(Ω)` with a representative `ū`
 continuous on `Ω ⊇ closedBall c R` and nonnegative on `closedBall c R`, and with
@@ -757,14 +728,14 @@ theorem exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_
   intro lam Lam r x₀ Ω a f u hΩ ha hLam hnonneg habs hf x hx y hy
   set ū := preciseRepresentative volume (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ)
   have hcont : ContinuousOn ū Ω :=
-    Wkp.continuousOn_preciseRepresentative (finrank_lt_two_mul_card (ι := ι)) u
+    Wkp.continuousOn_preciseRepresentative (finrank_euclideanSpace_lt_two_mul_card (ι := ι)) u
   have hū : (Wkp.value 2 u : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict Ω] ū :=
     Wkp.ae_eq_preciseRepresentative 2 u
   -- `ū ≥ 0` on the ball: there it is continuous and nonnegative almost everywhere.
-  have hū0 : ∀ z ∈ ball x₀ (2 * r), 0 ≤ ū z :=
-    ContinuousOn.le_of_ae_le (f := fun _ ↦ 0) isOpen_ball continuousOn_const (hcont.mono hΩ) (by
-      filter_upwards [hnonneg, ae_restrict_of_ae_restrict_of_subset hΩ hū] with z hz hz'
-      exact hz' ▸ hz)
+  have hū0 : ∀ z ∈ ball x₀ (2 * r), 0 ≤ ū z := fun _ ↦
+    Wkp.le_preciseRepresentative_of_wkpLoc (finrank_euclideanSpace_lt_two_mul_card (ι := ι))
+      isOpen_ball
+      (fun _ hK _ ↦ ⟨Ω, u, hK.trans hΩ, EventuallyEq.rfl⟩) hnonneg
   have hr : 0 < r := pos_of_mem_ball hx
   have hlam : 0 < lam := ha.pos
   set F := (eLpNorm f (Fintype.card ι) (volume.restrict (ball x₀ (2 * r)))).toReal
@@ -774,7 +745,7 @@ theorem exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_
     rw [mem_ball] at hx hy
     push_cast
     linarith
-  have hchain := le_pow_mul_add_mul_of_dist_le_div_five hC₀ (by positivity)
+  have hchain := (convex_ball x₀ r).le_pow_mul_add_mul_of_dist_le_mul hC₀ (by positivity)
     (H u hΩ ha hLam hcont hū hū0 habs hf) 10 hx hy hxy
   have huy : 0 ≤ ū y := hū0 y (ball_subset_ball (by linarith) hy)
   have hC10 : 0 ≤ C₀ ^ 10 := by positivity
@@ -900,20 +871,22 @@ point. -/
 
 /-- For `s < r`, a local strong solution on `B(x₀, 2 r)` is, near `closedBall x₀ (2 s)`, a strong
 solution in some `W^{2,n}(V)` with `B(x₀, 2 s) ⊆ V`, satisfying the hypotheses of the estimates
-above on `B(x₀, 2 s)`, and its precise representative is that of `u` on `B(x₀, 2 s)`. -/
+above on `B(x₀, 2 s)`, and its precise representative is that of `u` on `B(x₀, 2 s)`. The relation
+`P x t` between the point `x` and the value `t` of the principal part, such as `|t| ≤ f x` or
+`t ≤ f x`, is arbitrary. -/
 private theorem exists_wkp_of_wkpLoc [Fact (1 ≤ (Fintype.card ι : ℝ≥0∞))] {r s : ℝ}
     {x₀ : EuclideanSpace ℝ ι} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-    {f u : EuclideanSpace ℝ ι → ℝ} (hsr : s < r)
+    {u : EuclideanSpace ℝ ι → ℝ} (P : EuclideanSpace ℝ ι → ℝ → Prop) (hsr : s < r)
     (hloc : ∀ K ⊆ ball x₀ (2 * r), IsCompact K → ∃ (V : Opens (EuclideanSpace ℝ ι))
       (v : Wkp volume V (Fintype.card ι) 2), K ⊆ V ∧
       (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict V] u ∧
       ∀ᵐ x ∂volume.restrict ((V : Set (EuclideanSpace ℝ ι)) ∩ ball x₀ (2 * r)),
-        |∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 v x (EuclideanSpace.single j 1) i| ≤ f x) :
+        P x (∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 v x (EuclideanSpace.single j 1) i)) :
     ∃ (V : Opens (EuclideanSpace ℝ ι)) (v : Wkp volume V (Fintype.card ι) 2),
       ball x₀ (2 * s) ⊆ V ∧ ball x₀ (2 * s) ⊆ ball x₀ (2 * r) ∧
       (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict (ball x₀ (2 * s))] u ∧
       (∀ᵐ x ∂volume.restrict (ball x₀ (2 * s)),
-        |∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 v x (EuclideanSpace.single j 1) i| ≤ f x) ∧
+        P x (∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 v x (EuclideanSpace.single j 1) i)) ∧
       EqOn (preciseRepresentative volume (Wkp.value 2 v)) (preciseRepresentative volume u)
         (ball x₀ (2 * s)) := by
   have hK : closedBall x₀ (2 * s) ⊆ ball x₀ (2 * r) := closedBall_subset_ball (by linarith)
@@ -923,6 +896,133 @@ private theorem exists_wkp_of_wkpLoc [Fact (1 ≤ (Fintype.card ι : ℝ≥0∞)
   exact ⟨V, v, hBV, hBB, ae_restrict_of_ae_restrict_of_subset hBV hvu,
     ae_restrict_of_ae_restrict_of_subset (subset_inter hBV hBB) hv,
     fun x hx ↦ preciseRepresentative_congr_ae_nhds (V.isOpen.mem_nhds (hBV hx)) hvu⟩
+
+/-- The weak Harnack inequality on `B(c, s)`, `0 < s < R`, for a local strong supersolution on
+`B(c, 2 R)`, with the constants of `B(c, R)`. Near `closedBall c (2 s)` it is a strong supersolution
+in some `v ∈ W^{2,n}(V)` with `B(c, 2 s) ⊆ V`, whose precise representative is that of `u` on
+`B(c, 2 s)`. -/
+private theorem exists_eLpNorm_ball_le_of_lt_of_wkpLoc
+    [Fact (1 ≤ (Fintype.card ι : ℝ≥0∞))] {κ : ℝ} (hκ : 0 < κ) :
+    ∃ p C : ℝ, 0 < p ∧ 0 < C ∧
+      ∀ ⦃lam Lam R s : ℝ⦄ ⦃c : EuclideanSpace ℝ ι⦄ ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄
+        ⦃f u : EuclideanSpace ℝ ι → ℝ⦄,
+        UniformlyEllipticOn (ball c (2 * R)) a lam Lam → Lam ≤ κ * lam →
+        (∀ K ⊆ ball c (2 * R), IsCompact K → ∃ (V : Opens (EuclideanSpace ℝ ι))
+          (v : Wkp volume V (Fintype.card ι) 2), K ⊆ V ∧
+          (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict V] u ∧
+          ∀ᵐ x ∂volume.restrict ((V : Set (EuclideanSpace ℝ ι)) ∩ ball c (2 * R)),
+            ∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 v x (EuclideanSpace.single j 1) i ≤
+              f x) →
+        (∀ᵐ x ∂volume.restrict (ball c (2 * R)), 0 ≤ u x) → 0 < s → s < R →
+        ∀ z ∈ closedBall c s,
+          eLpNorm (preciseRepresentative volume u) (ENNReal.ofReal p)
+              (volume.restrict (ball c s)) ≤
+            ENNReal.ofReal (C * R ^ ((Fintype.card ι : ℝ) / p)) *
+              (ENNReal.ofReal (preciseRepresentative volume u z) + ENNReal.ofReal (R / lam) *
+                eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (volume.restrict (ball c (2 * R)))) := by
+  obtain ⟨p, C, hp, hC, H⟩ :=
+    exists_eLpNorm_ball_le_mul_rpow_mul_add_eLpNorm_posPart_of_wkp (ι := ι) hκ
+  refine ⟨p, C, hp, hC, fun lam Lam R s c a f u ha hLam hloc hnonneg hs0 hsR z hz ↦ ?_⟩
+  have hlam : 0 < lam := ha.pos
+  obtain ⟨V, v, hBV, hBB, hvu, hv, hū⟩ := exists_wkp_of_wkpLoc (fun x t ↦ t ≤ f x) hsR hloc
+  set w := preciseRepresentative volume (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ)
+  have hw : (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict V] w :=
+    Wkp.ae_eq_preciseRepresentative 2 v
+  have hwcont : ContinuousOn w V :=
+    Wkp.continuousOn_preciseRepresentative (finrank_euclideanSpace_lt_two_mul_card (ι := ι)) v
+  -- `w ≥ 0` on `B(c, 2 s)`: there it is continuous and equal to `u ≥ 0` almost everywhere.
+  have hw0 : ∀ x ∈ ball c (2 * s), 0 ≤ w x := fun _ ↦
+    Wkp.le_preciseRepresentative_of_wkpLoc (finrank_euclideanSpace_lt_two_mul_card (ι := ι))
+      isOpen_ball
+      (fun _ hK _ ↦ ⟨V, v, hK.trans hBV, EventuallyEq.rfl⟩) (by
+        filter_upwards [ae_restrict_of_ae_restrict_of_subset hBB hnonneg, hvu] with x hx hvx
+        rwa [hvx])
+  have hsub : closedBall c s ⊆ ball c (2 * s) := closedBall_subset_ball (by linarith)
+  have h := H v hBV (ha.mono_set hBB) hLam hwcont hw hw0 hv z hz
+  rw [hū (hsub hz), eLpNorm_congr_ae (ae_restrict_of_forall_mem measurableSet_ball
+    fun x hx ↦ hū (hsub (ball_subset_closedBall hx)))] at h
+  have hE : eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (volume.restrict (ball c (2 * s))) ≤
+      eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (volume.restrict (ball c (2 * R))) :=
+    eLpNorm_mono_measure _ (Measure.restrict_mono hBB le_rfl)
+  refine h.trans ?_
+  gcongr
+
+/-- **The weak Harnack inequality of Krylov and Safonov for local strong supersolutions**
+(Gilbarg–Trudinger, Theorem 9.22). For every `κ` there are `p > 0` and `C > 0`, depending only on
+the dimension `n ≥ 1` and on `κ`, with the following property. Let `a` be uniformly elliptic on
+`B(c, 2 R)` with constants `λ ≤ Λ ≤ κ λ`, and let `u ∈ W^{2,n}_loc(B(c, 2 R))` be nonnegative almost
+everywhere in `B(c, 2 R)`, with `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼu ≤ f` almost everywhere there for the weak Hessian:
+every compact `K ⊆ B(c, 2 R)` lies in an open set `V` carrying some `v ∈ W^{2,n}(V)` with value `u`
+almost everywhere on `V`, and `∑ᵢⱼ aⁱʲ ∂ᵢ∂ⱼv ≤ f` almost everywhere on `V ∩ B(c, 2 R)`. Then the
+precise representative `ū` of `u` satisfies, for every `y ∈ closedBall c R`,
+
+`‖ū‖_{Lᵖ(B(c, R))} ≤ C R^(n / p) (ū(y) + R ‖f⁺‖_{Lⁿ(B(c, 2 R))} / λ)`.
+
+No integrability of `f` is assumed: the right-hand side is infinite when `f⁺ ∉ Lⁿ(B(c, 2 R))`. The
+coefficients need be neither measurable nor symmetric. -/
+theorem exists_eLpNorm_ball_le_mul_rpow_mul_add_eLpNorm_posPart_of_wkpLoc
+    [Fact (1 ≤ (Fintype.card ι : ℝ≥0∞))] (κ : ℝ) :
+    ∃ p C : ℝ, 0 < p ∧ 0 < C ∧
+      ∀ ⦃lam Lam R : ℝ⦄ ⦃c : EuclideanSpace ℝ ι⦄ ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄
+        ⦃f u : EuclideanSpace ℝ ι → ℝ⦄,
+        UniformlyEllipticOn (ball c (2 * R)) a lam Lam → Lam ≤ κ * lam →
+        (∀ K ⊆ ball c (2 * R), IsCompact K → ∃ (V : Opens (EuclideanSpace ℝ ι))
+          (v : Wkp volume V (Fintype.card ι) 2), K ⊆ V ∧
+          (Wkp.value 2 v : EuclideanSpace ℝ ι → ℝ) =ᵐ[volume.restrict V] u ∧
+          ∀ᵐ x ∂volume.restrict ((V : Set (EuclideanSpace ℝ ι)) ∩ ball c (2 * R)),
+            ∑ i, ∑ j, a x i j * Wkp.iteratedGradient 1 v x (EuclideanSpace.single j 1) i ≤
+              f x) →
+        (∀ᵐ x ∂volume.restrict (ball c (2 * R)), 0 ≤ u x) →
+        ∀ y ∈ closedBall c R,
+          eLpNorm (preciseRepresentative volume u) (ENNReal.ofReal p)
+              (volume.restrict (ball c R)) ≤
+            ENNReal.ofReal (C * R ^ ((Fintype.card ι : ℝ) / p)) *
+              (ENNReal.ofReal (preciseRepresentative volume u y) + ENNReal.ofReal (R / lam) *
+                eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (volume.restrict (ball c (2 * R)))) := by
+  -- For `κ ≤ 0` no coefficients satisfy `0 < λ ≤ Λ ≤ κ λ`.
+  rcases le_or_gt κ 0 with hκ | hκ
+  · refine ⟨1, 1, one_pos, one_pos, fun lam Lam R c a f u ha hLam _ _ ↦ absurd hLam ?_⟩
+    have := ha.pos
+    nlinarith [ha.le]
+  obtain ⟨p, C, hp, hC, H⟩ := exists_eLpNorm_ball_le_of_lt_of_wkpLoc (ι := ι) hκ
+  refine ⟨p, C, hp, hC, fun lam Lam R c a f u ha hLam hloc hnonneg y hy ↦ ?_⟩
+  -- For `R ≤ 0` the ball `B(c, R)` is empty.
+  rcases le_or_gt R 0 with hR | hR
+  · rw [ball_eq_empty.2 hR, Measure.restrict_empty, eLpNorm_measure_zero]
+    exact zero_le
+  set ū := preciseRepresentative volume u
+  set D := ENNReal.ofReal (C * R ^ ((Fintype.card ι : ℝ) / p))
+  set T := ENNReal.ofReal (R / lam) *
+    eLpNorm (fun x ↦ (f x)⁺) (Fintype.card ι) (volume.restrict (ball c (2 * R)))
+  -- `ū` is continuous on `closedBall c R ⊆ B(c, 3 R / 2)`, where it is the precise representative
+  -- of some `v ∈ W^{2,n}(V)`.
+  have hcont : ContinuousOn ū (closedBall c R) := by
+    obtain ⟨V, v, hBV, -, -, -, hū⟩ :=
+      exists_wkp_of_wkpLoc (fun x t ↦ t ≤ f x) (s := 3 * R / 4) (by linarith) hloc
+    exact (((Wkp.continuousOn_preciseRepresentative
+      (finrank_euclideanSpace_lt_two_mul_card (ι := ι)) v).mono hBV).congr hū.symm).mono
+      (closedBall_subset_ball (by linarith))
+  -- The bound at `z ∈ B(c, R)`: a compact subset of `B(c, R)` lies in some `B(c, s)`, `s < R`, and
+  -- `s` may be taken with `z ∈ closedBall c s`.
+  have hball : ∀ z ∈ ball c R, eLpNorm ū (ENNReal.ofReal p) (volume.restrict (ball c R)) ≤
+      D * (ENNReal.ofReal (ū z) + T) := by
+    intro z hz
+    refine eLpNorm_restrict_le_of_forall_isCompact isOpen_ball ENNReal.ofReal_ne_top
+      ((hcont.mono ball_subset_closedBall).aestronglyMeasurable measurableSet_ball)
+      fun K hK hKc ↦ ?_
+    obtain ⟨s, hsR, hKs⟩ := exists_lt_subset_ball hKc.isClosed hK
+    have hs : max (max s (dist z c)) (R / 2) < R :=
+      max_lt (max_lt hsR (mem_ball.1 hz)) (by linarith)
+    refine (eLpNorm_mono_measure _ (Measure.restrict_mono (hKs.trans (ball_subset_ball
+      ((le_max_left _ _).trans (le_max_left _ _)))) le_rfl)).trans
+      (H ha hLam hloc hnonneg ((half_pos hR).trans_le (le_max_right _ _)) hs z ?_)
+    exact mem_closedBall.2 ((le_max_right _ _).trans (le_max_left _ _))
+  -- Continuity of `ū` up to the boundary of `B(c, R)` gives the bound at `y ∈ closedBall c R`.
+  have hg : ContinuousOn (fun z ↦ D * (ENNReal.ofReal (ū z) + T)) (closedBall c R) :=
+    (ENNReal.continuous_const_mul ENNReal.ofReal_ne_top).comp_continuousOn
+      ((ENNReal.continuous_ofReal.comp_continuousOn hcont).add continuousOn_const)
+  rw [← closure_ball c hR.ne'] at hg hy
+  exact le_on_closure hball continuousOn_const hg hy
 
 /-- **The interior Hölder estimate of Krylov and Safonov for local strong solutions**
 (Gilbarg–Trudinger, Corollary 9.24). For every `κ` there are `0 < α ≤ 1` and `C > 0`, depending
@@ -969,7 +1069,7 @@ theorem exists_holderOnWith_preciseRepresentative_of_abs_sum_mul_iteratedGradien
       dist (ū x) (ū y) ≤ (C * s ^ (-(α : ℝ)) * (M + r * F / lam)).toNNReal *
         dist x y ^ (α : ℝ) := by
     intro s hs0 hsr x hx y hy
-    obtain ⟨V, v, hBV, hBB, hvu, hv, hū⟩ := exists_wkp_of_wkpLoc hsr hloc
+    obtain ⟨V, v, hBV, hBB, hvu, hv, hū⟩ := exists_wkp_of_wkpLoc (fun x t ↦ |t| ≤ f x) hsr hloc
     have hsub : ball x₀ s ⊆ ball x₀ (2 * s) := ball_subset_ball (by linarith)
     have h := (H v hs0 hBV (ha.mono_set hBB) hLam
       (by filter_upwards [hvu, ae_restrict_of_ae_restrict_of_subset hBB hM] with z hz hz'
@@ -1078,7 +1178,7 @@ theorem exists_preciseRepresentative_le_mul_add_of_abs_sum_mul_iteratedGradient_
   have hxs : x ∈ ball x₀ s := mem_ball.2 ((le_max_left _ _).trans_lt hs)
   have hys : y ∈ ball x₀ s := mem_ball.2 ((le_max_right _ _).trans_lt hs)
   have hs0 : 0 ≤ s := (dist_nonneg.trans (le_max_left _ _)).trans hs.le
-  obtain ⟨V, v, hBV, hBB, hvu, hv, hū⟩ := exists_wkp_of_wkpLoc hsr hloc
+  obtain ⟨V, v, hBV, hBB, hvu, hv, hū⟩ := exists_wkp_of_wkpLoc (fun x t ↦ |t| ≤ f x) hsr hloc
   have hsub : ball x₀ s ⊆ ball x₀ (2 * s) := ball_subset_ball (by linarith)
   have h := H v hBV (ha.mono_set hBB) hLam
     (by filter_upwards [hvu, ae_restrict_of_ae_restrict_of_subset hBB hnonneg] with z hz hz'

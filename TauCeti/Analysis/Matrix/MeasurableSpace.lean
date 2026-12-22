@@ -7,18 +7,23 @@ module
 
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Vec
+public import TauCeti.Analysis.Matrix.RowMajor
 public import TauCeti.LinearAlgebra.Matrix.BlockSucc
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 public import TauCeti.LinearAlgebra.Matrix.Triangular.Coordinates
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Measurability of matrix operations
 
 The column-stacking vectorization `Matrix.vec` is a measurable equivalence between `m × n`
 matrices and functions on `n × m`. It is packaged with target `WithLp p (n × m → α)`, so that for
-real entries and `p = 2` it identifies matrices with `EuclideanSpace ℝ (n × m)`.
+real entries and `p = 2` it identifies matrices with `EuclideanSpace ℝ (n × m)`. The row-major
+flattening, reading entry `(i, j)` at coordinate `(i, j)`, is packaged the same way with target
+`WithLp p (m × n → α)`.
 
 Matrix inversion is not continuous: it jumps at the singular matrices, where Mathlib's totalized
 inverse takes the value `0`. It is still measurable, because Cramer's rule writes it as the
@@ -29,6 +34,9 @@ of scalars is measurable even at zero.
 
 * `TauCeti.measurable_matrix_vec` — vectorization is measurable.
 * `TauCeti.matrixVecMeasurableEquiv` — vectorization as a measurable equivalence.
+* `TauCeti.matrixRowMajorMeasurableEquiv` — row-major flattening as a measurable equivalence.
+* `TauCeti.coe_matrixRowMajorMeasurableEquiv_two_symm` — for `p = 2` its inverse is the
+  reshaping `EuclideanSpace.toMatrix`.
 * `TauCeti.instMeasurableAddMatrix` — entrywise addition of matrices is measurable.
 * `TauCeti.instOpensMeasurableSpaceMatrix` — open sets of matrices are measurable when open
   sets of the second-countable entry space are.
@@ -40,6 +48,8 @@ of scalars is measurable even at zero.
 * `TauCeti.measurable_unitDiagonalMatrixOfEntries` — assembly from prescribed off-diagonal
   entries is measurable.
 * `Measurable.matrix_det` — the determinant of a measurable family of matrices is measurable.
+* `Matrix.measurable_charpoly_coeff` — the coefficients of the characteristic polynomial are
+  measurable.
 * `TauCeti.measurable_det_submatrix` — the kernel determinants `det [K (xᵢ, xⱼ)]` of a jointly
   measurable kernel are measurable functions of the tuple of points.
 * `TauCeti.measurable_matrix_inv` — matrix inversion is measurable, and the `MeasurableInv`
@@ -82,6 +92,38 @@ theorem matrixVecMeasurableEquiv_symm_apply {m n α : Type*} [MeasurableSpace α
     (x : WithLp p (n × m → α)) :
     (matrixVecMeasurableEquiv p).symm x = Matrix.of fun i j => x.ofLp (j, i) :=
   (rfl)
+
+/-- The row-major flattening of matrices as a measurable equivalence onto the `L^p` copy of
+functions on the index pairs: entry `(i, j)` is read at coordinate `(i, j)`. For real entries and
+`p = 2` it identifies matrices with `EuclideanSpace ℝ (m × n)`. -/
+def matrixRowMajorMeasurableEquiv {m n α : Type*} [MeasurableSpace α] (p : ENNReal) :
+    Matrix m n α ≃ᵐ WithLp p (m × n → α) :=
+  (Matrix.ofMeasurableEquiv m n α).symm.trans <|
+    (MeasurableEquiv.curry m n α).symm.trans (MeasurableEquiv.toLp p _)
+
+@[simp]
+theorem matrixRowMajorMeasurableEquiv_apply {m n α : Type*} [MeasurableSpace α] (p : ENNReal)
+    (A : Matrix m n α) : matrixRowMajorMeasurableEquiv p A = WithLp.toLp p fun ij => A ij.1 ij.2 :=
+  (rfl)
+
+/-- As a function, the row-major flattening reads entry `(i, j)` at coordinate `(i, j)`. -/
+theorem coe_matrixRowMajorMeasurableEquiv {m n α : Type*} [MeasurableSpace α] (p : ENNReal) :
+    ⇑(matrixRowMajorMeasurableEquiv (m := m) (n := n) (α := α) p) =
+      fun A => WithLp.toLp p fun ij => A ij.1 ij.2 :=
+  (rfl)
+
+@[simp]
+theorem matrixRowMajorMeasurableEquiv_symm_apply {m n α : Type*} [MeasurableSpace α]
+    (p : ENNReal) (x : WithLp p (m × n → α)) :
+    (matrixRowMajorMeasurableEquiv p).symm x = Matrix.of fun i j => x.ofLp (i, j) :=
+  (rfl)
+
+/-- For `p = 2`, the inverse of the row-major flattening is the reshaping
+`EuclideanSpace.toMatrix` of Euclidean vectors into matrices. -/
+theorem coe_matrixRowMajorMeasurableEquiv_two_symm {m n α : Type*} [MeasurableSpace α] :
+    ⇑(matrixRowMajorMeasurableEquiv (m := m) (n := n) (α := α) 2).symm =
+      EuclideanSpace.toMatrix :=
+  funext fun x => Matrix.ext fun i j => by simp
 
 section Triangular
 
@@ -215,6 +257,15 @@ theorem _root_.Measurable.matrix_det {m R α : Type*} [Fintype m] [DecidableEq m
     [SecondCountableTopology R] [MeasurableSpace α] {A : α → Matrix m m R} (hA : Measurable A) :
     Measurable fun x ↦ (A x).det :=
   (Continuous.matrix_det continuous_id).measurable.comp hA
+
+/-- Every characteristic coefficient is a measurable function of the matrix, since it is a
+polynomial in the entries. -/
+@[fun_prop]
+theorem _root_.Matrix.measurable_charpoly_coeff {m R : Type*} [Fintype m] [DecidableEq m]
+    [CommRing R] [TopologicalSpace R] [IsTopologicalRing R] [MeasurableSpace R] [BorelSpace R]
+    [SecondCountableTopology R] (k : ℕ) :
+    Measurable fun A : Matrix m m R ↦ A.charpoly.coeff k :=
+  (Matrix.continuous_charpoly_coeff k).measurable
 
 /-- The kernel determinant `det [K (xᵢ, xⱼ)]` of a jointly measurable kernel is a measurable
 function of the tuple of points `x`. -/

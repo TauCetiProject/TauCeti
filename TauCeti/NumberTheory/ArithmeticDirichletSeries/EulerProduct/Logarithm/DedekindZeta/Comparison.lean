@@ -50,7 +50,8 @@ theorem abs_log_norm_primeEulerProduct_le_log_dedekindZeta_re
   have hlocal (P : HeightOneSpectrum (𝓞 K)) :
       |(-log (1 - a P / (Ideal.absNorm P.asIdeal : ℂ) ^ s)).re| ≤
         -Real.log (1 - (Ideal.absNorm P.asIdeal : ℝ) ^ (-s.re)) := by
-    have hz := norm_div_absNorm_cpow_le_rpow_neg (s := s) (ha P)
+    have hz := norm_div_absNorm_cpow_le_rpow_neg (𝔭 := P) (s := s)
+      ((ha P).trans_eq (Real.rpow_zero _).symm) (add_zero _).le
     have hr := P.absNorm_rpow_neg_le_half hs.le
     refine (abs_re_le_norm _).trans ?_
     rw [norm_neg]
