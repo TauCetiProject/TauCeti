@@ -315,11 +315,7 @@ theorem exists_unital_eq_sqrt_mul_mul_sqrt_of_finite_spectrum [Nontrivial A] (φ
     TauCeti.exists_support_projection_of_finite_spectrum (map_nonneg φ zero_le_one) hφ
   have hq : IsStarProjection (1 - p) := hp.one_sub
   -- a state `ω` of `A`
-  obtain ⟨f, hf⟩ := TauCeti.stateSpace_nonempty (A := A)
-  obtain ⟨ω, -, hω⟩ := TauCeti.mem_stateSpace_iff_exists_positiveLinearMap.mp hf
-  have hω1 : ω 1 = 1 := by
-    rw [← (TauCeti.mem_stateSpace_iff_map_one.mp hf).2, ← hω]
-    simp
+  obtain ⟨ω, hω1⟩ := TauCeti.exists_positiveLinearMap_map_one (A := A)
   -- `ψ(a) = g φ(a) g + ω(a)(1 - p)` for the support projection `p` of `h`, the inverse `g` of `h`
   -- on the range of `p`, and a state `ω`.
   let ψ : A →CP B := (conj g).comp φ + (conj (1 - p)).comp

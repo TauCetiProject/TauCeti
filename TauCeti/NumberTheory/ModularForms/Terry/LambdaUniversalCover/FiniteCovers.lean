@@ -4,7 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
-public import TauCeti.NumberTheory.ModularForms.Terry.LambdaUniversalCover
+public import Mathlib.Algebra.Group.Equiv.Opposite
+public import TauCeti.NumberTheory.ModularForms.Terry.LambdaUniversalCover.Basic
 public import TauCeti.Topology.Homotopy.Monodromy.Basic
 public import TauCeti.Topology.Homotopy.Monodromy.Full
 public import TauCeti.Topology.Covering.Quotient
@@ -25,65 +26,20 @@ open Complex Filter MulAction OnePoint Set Subgroup Topology UpperHalfPlane
 open TauCeti.RiemannSurface
 open scoped ContDiff Manifold MatrixGroups
 namespace TauCeti.ModularForm
-section RecoveredFundamentalSubgroup
-variable {E X : Type*} [TopologicalSpace E] [TopologicalSpace X]
-  {q : E → X} {x : X}
-/-- The based subgroup recovered from a connected covering map by monodromy. -/
-def recoveredFundamentalSubgroup (hq : IsCoveringMap q) (e : q ⁻¹' {x}) :
-    Subgroup (FundamentalGroup X x) :=
-  (FundamentalGroup.mapOfEq ⟨q, hq.continuous⟩ e.property).range
-/-- The fibre of a connected cover is the coset space of its recovered based subgroup. -/
-def coveringFiberEquivRecoveredCosets [PathConnectedSpace E]
-    (hq : IsCoveringMap q) (e : q ⁻¹' {x}) :
-    q ⁻¹' {x} ≃ FundamentalGroup X x ⧸ recoveredFundamentalSubgroup hq e :=
-  hq.fiberEquivQuotientRange e
-/-- The exact sheet number of a connected cover is the index of its recovered subgroup. -/
-theorem natCard_coveringFiber_eq_index_recoveredFundamentalSubgroup
-    [PathConnectedSpace E] (hq : IsCoveringMap q) (e : q ⁻¹' {x}) :
-    Nat.card (q ⁻¹' {x}) = (recoveredFundamentalSubgroup hq e).index :=
-  hq.card_fiber_eq_index e
-/-- Changing the point above the basepoint conjugates the recovered subgroup.  Thus an unpointed
-connected cover determines a conjugacy class, rather than a distinguished subgroup. -/
-theorem exists_recoveredFundamentalSubgroup_eq_map_conj
-    [PathConnectedSpace E] (hq : IsCoveringMap q) (e e' : q ⁻¹' {x}) :
-    ∃ γ : FundamentalGroup X x,
-      recoveredFundamentalSubgroup hq e' =
-        (recoveredFundamentalSubgroup hq e).map (MulAut.conj γ).toMonoidHom :=
-  hq.exists_range_eq_map_conj e e'
-/-- The recovered subgroup is the stabilizer of the chosen point for native monodromy. -/
-theorem monodromyStabilizer_eq_recoveredFundamentalSubgroup
-    (hq : IsCoveringMap q) (e : q ⁻¹' {x}) :
-    letI := hq.fundamentalGroupMulAction x
-    MulAction.stabilizer (FundamentalGroup X x) e = recoveredFundamentalSubgroup hq e :=
-  hq.stabilizer_eq_range e
-end RecoveredFundamentalSubgroup
 /-! ### Transport to the effective level-two group -/
 /-- The preferred point `i` of the upper half-plane. -/
 abbrev lambdaUpperHalfPlaneBasePoint : ℍ := ⟨Complex.I, by simp⟩
 /-- The preferred basepoint of the twice-punctured lambda line, namely `λ(i) = 1 / 2`. -/
 abbrev lambdaPuncturedBasePoint : LambdaPuncturedPlane :=
   modularLambdaToPuncturedPlane lambdaUpperHalfPlaneBasePoint
-/-- We turn a right action, encoded as an action of the opposite group, into the corresponding
-left-action convention by inversion.  Writing this equivalence explicitly prevents the subgroup
-transport from silently dropping the opposite convention in `fundamentalGroupEquiv`. -/
-def oppositeInverseMulEquiv (G : Type*) [Group G] : Gᵐᵒᵖ ≃* G where
-  toFun g := g.unop⁻¹
-  invFun g := MulOpposite.op g⁻¹
-  left_inv g := by simp
-  right_inv g := by simp
-  map_mul' g h := by simp
-@[simp] private theorem oppositeInverseMulEquiv_apply_inv
-    {G : Type*} [Group G] (g : Gᵐᵒᵖ) : ((oppositeInverseMulEquiv G) g)⁻¹ = g.unop := by
-  change (g.unop⁻¹)⁻¹ = g.unop
-  exact inv_inv _
 /-- The fundamental group of the lambda line at `λ(i)` is the effective level-two deck group.
-The native quotient-cover equivalence lands in the opposite group; `oppositeInverseMulEquiv`
-records the required inversion convention. -/
+The native quotient-cover equivalence lands in the opposite group; the inverse of
+Mathlib's `MulEquiv.inv'` records the required inversion convention. -/
 def modularLambdaFundamentalGroupEquivEffective :
     FundamentalGroup LambdaPuncturedPlane lambdaPuncturedBasePoint ≃* GammaTwoEffective :=
   (isQuotientCoveringMap_modularLambdaToPuncturedPlane.fundamentalGroupEquiv
       ⟨lambdaUpperHalfPlaneBasePoint, rfl⟩).trans
-    (oppositeInverseMulEquiv GammaTwoEffective)
+    (MulEquiv.inv' GammaTwoEffective).symm
 /-- The explicit endpoint formula for the opposite/inversion convention: the lift of a loop
 ends at the inverse of its transported effective deck transformation applied to `i`. -/
 theorem modularLambdaFundamentalGroupEquivEffective_inv_smul_I
@@ -99,41 +55,17 @@ theorem modularLambdaFundamentalGroupEquivEffective_inv_smul_I
         isQuotientCoveringMap_modularLambdaToPuncturedPlane.fundamentalGroupToMulOpposite
           ⟨lambdaUpperHalfPlaneBasePoint, rfl⟩ γ := rfl
   rw [show modularLambdaFundamentalGroupEquivEffective γ =
-      (oppositeInverseMulEquiv GammaTwoEffective)
+      (MulEquiv.inv' GammaTwoEffective).symm
         ((isQuotientCoveringMap_modularLambdaToPuncturedPlane.fundamentalGroupEquiv
           ⟨lambdaUpperHalfPlaneBasePoint, rfl⟩) γ) from rfl, hγ]
-  rw [oppositeInverseMulEquiv_apply_inv]
+  simp only [MulEquiv.inv'_symm_apply, Function.comp_apply, inv_inv]
   exact IsQuotientCoveringMap.unop_fundamentalGroupToMulOpposite_smul
     (hp := isQuotientCoveringMap_modularLambdaToPuncturedPlane)
     (e := ⟨lambdaUpperHalfPlaneBasePoint, rfl⟩) (γ := γ)
 /-! ### Quotient covers by subgroups of the effective deck group -/
-/-- Inclusion identifies an effective subgroup with its image in `PSL(2, ℝ)`. -/
-private def effectiveSubgroupToPSLImageHom (H : Subgroup GammaTwoEffective) :
-    H →* H.map GammaTwoEffective.subtype where
-  toFun h := ⟨(h : GammaTwoEffective), ⟨h, h.property, rfl⟩⟩
-  map_one' := rfl
-  map_mul' _ _ := rfl
-private theorem effectiveSubgroupToPSLImageHom_bijective
-    (H : Subgroup GammaTwoEffective) :
-    Function.Bijective (effectiveSubgroupToPSLImageHom H) := by
-  constructor
-  · intro a b hab
-    apply Subtype.ext
-    exact Subtype.ext <| congrArg
-      (fun y : H.map GammaTwoEffective.subtype ↦ (y : PSL(2, ℝ))) hab
-  · intro y
-    obtain ⟨g, hg, hgy⟩ := y.property
-    refine ⟨⟨g, hg⟩, ?_⟩
-    apply Subtype.ext
-    exact hgy
-/-- The effective subgroup and its `PSL(2, ℝ)` image are canonically isomorphic. -/
-def effectiveSubgroupEquivPSLImage (H : Subgroup GammaTwoEffective) :
-    H ≃* H.map GammaTwoEffective.subtype :=
-  MulEquiv.ofBijective (effectiveSubgroupToPSLImageHom H)
-    (effectiveSubgroupToPSLImageHom_bijective H)
 theorem effectiveSubgroupPSLImage_le (H : Subgroup GammaTwoEffective) :
     H.map GammaTwoEffective.subtype ≤ GammaTwoEffective := by
-  rintro g ⟨h, hh, rfl⟩
+  rintro g ⟨h, _, rfl⟩
   exact h.property
 private noncomputable instance (H : Subgroup GammaTwoEffective) :
     DiscreteTopology (H.map GammaTwoEffective.subtype) :=
@@ -155,7 +87,8 @@ def gammaTwoFiniteCoverDeckGroupPSLImageEquiv (H : Subgroup GammaTwoEffective) :
 underlying orbit space. -/
 def effectiveSubgroupOrbitEquivPSLImage (H : Subgroup GammaTwoEffective) :
     orbitRel.Quotient H ℍ ≃ orbitRel.Quotient (H.map GammaTwoEffective.subtype) ℍ :=
-  MulAction.orbitRelQuotientCongr (effectiveSubgroupEquivPSLImage H) (Equiv.refl ℍ)
+  MulAction.orbitRelQuotientCongr
+    (H.equivMapOfInjective GammaTwoEffective.subtype Subtype.val_injective) (Equiv.refl ℍ)
     fun _ _ ↦ rfl
 /-- The preceding orbit-space equivalence is a homeomorphism. -/
 def effectiveSubgroupOrbitHomeomorphPSLImage (H : Subgroup GammaTwoEffective) :
@@ -207,9 +140,9 @@ theorem gammaTwoSubgroupCoverMap_comp_quotientMk
 theorem isCoveringMap_gammaTwoSubgroupCoverMap
     {Δ : Subgroup PSL(2, ℝ)} (h : Δ ≤ GammaTwoEffective) :
     IsCoveringMap (gammaTwoSubgroupCoverMap h) := by
-  letI : DiscreteTopology Δ := DiscreteTopology.of_subset
+  let : DiscreteTopology Δ := DiscreteTopology.of_subset
     (inferInstance : DiscreteTopology GammaTwoEffective) h
-  letI : IsCancelSMul Δ ℍ := {
+  let : IsCancelSMul Δ ℍ := {
     left_cancel' a b c hab := by
       exact IsCancelSMul.left_cancel
         (⟨a, h a.property⟩ : GammaTwoEffective) b c hab
@@ -322,52 +255,40 @@ def modularLambdaContinuousMap : C(ℍ, LambdaPuncturedPlane) :=
   ⟨modularLambdaToPuncturedPlane,
     isCoveringMap_modularLambdaToPuncturedPlane.continuous⟩
 /-! ### The canonical normalizer-quotient deck action -/
-/-- The canonical action of `N(H) / H` on the standard effective-subgroup cover. -/
-def gammaTwoEffectiveSubgroupDeckPermHom (H : Subgroup GammaTwoEffective) :
-    H.normalizerQuotient →* Equiv.Perm (orbitRel.Quotient H ℍ) :=
-  MulAction.normalizerQuotientOrbitRelQuotientPermHom (X := ℍ) H
-@[simp]
-theorem gammaTwoEffectiveSubgroupDeckPermHom_mk_apply
-    (H : Subgroup GammaTwoEffective)
-    (g : Subgroup.normalizer (H : Set GammaTwoEffective)) (τ : ℍ) :
-    gammaTwoEffectiveSubgroupDeckPermHom H (g : H.normalizerQuotient)
-        (Quotient.mk'' τ) =
-      Quotient.mk'' ((g : GammaTwoEffective) • τ) :=
-  MulAction.normalizerQuotientOrbitRelQuotientPermHom_mk_apply H g τ
 /-- Every element of the canonical normalizer-quotient action lies over the identity of the
 lambda line. -/
 theorem gammaTwoEffectiveSubgroupDeckPermHom_over
     (H : Subgroup GammaTwoEffective) (a : H.normalizerQuotient) :
     gammaTwoEffectiveSubgroupCoverMap H ∘
-        gammaTwoEffectiveSubgroupDeckPermHom H a =
+        MulAction.normalizerQuotientOrbitRelQuotientPermHom (X := ℍ) H a =
       gammaTwoEffectiveSubgroupCoverMap H := by
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective a
   funext z
   refine Quotient.inductionOn z ?_
   intro τ
   simp only [Function.comp_apply]
-  rw [gammaTwoEffectiveSubgroupDeckPermHom_mk_apply]
+  rw [MulAction.normalizerQuotientOrbitRelQuotientPermHom_mk_apply]
   rw [gammaTwoEffectiveSubgroupCoverMap_mk, gammaTwoEffectiveSubgroupCoverMap_mk]
   exact modularLambdaToPuncturedPlane_smul (g : GammaTwoEffective) τ
 /-- The canonical normalizer-quotient permutations are continuous. -/
 theorem continuous_gammaTwoEffectiveSubgroupDeckPermHom
     (H : Subgroup GammaTwoEffective) (a : H.normalizerQuotient) :
-    Continuous (gammaTwoEffectiveSubgroupDeckPermHom H a) := by
+    Continuous (MulAction.normalizerQuotientOrbitRelQuotientPermHom (X := ℍ) H a) := by
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective a
   apply isQuotientMap_quotient_mk'.continuous_iff.mpr
   have hg : Continuous (fun x : ℍ ↦ (g : GammaTwoEffective) • x) :=
     continuous_const_smul (g : GammaTwoEffective)
   convert continuous_quotient_mk'.comp hg using 1
   funext x
-  exact gammaTwoEffectiveSubgroupDeckPermHom_mk_apply H g x
+  exact MulAction.normalizerQuotientOrbitRelQuotientPermHom_mk_apply H g x
 /-- The normalizer quotient acts faithfully on the standard cover.  This is the injective half
 of the deck-group identification; surjectivity onto all deck automorphisms is proved separately
 from monodromy fullness. -/
 theorem gammaTwoEffectiveSubgroupDeckPermHom_injective
     (H : Subgroup GammaTwoEffective) :
-    Function.Injective (gammaTwoEffectiveSubgroupDeckPermHom H) := by
+    Function.Injective (MulAction.normalizerQuotientOrbitRelQuotientPermHom (X := ℍ) H) := by
   intro a b hab
-  letI := MulAction.normalizerQuotientOrbitRelQuotientMulAction (X := ℍ) H
+  let := MulAction.normalizerQuotientOrbitRelQuotientMulAction (X := ℍ) H
   let τ₀ : ℍ := lambdaUpperHalfPlaneBasePoint
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective a
   obtain ⟨k, rfl⟩ := QuotientGroup.mk_surjective b
@@ -376,17 +297,17 @@ theorem gammaTwoEffectiveSubgroupDeckPermHom_injective
       (k : H.normalizerQuotient) • (Quotient.mk'' τ₀ : orbitRel.Quotient H ℍ) := by
     calc
       (g : H.normalizerQuotient) • (Quotient.mk'' τ₀ : orbitRel.Quotient H ℍ) =
-          gammaTwoEffectiveSubgroupDeckPermHom H (g : H.normalizerQuotient)
+          MulAction.normalizerQuotientOrbitRelQuotientPermHom (X := ℍ) H (g : H.normalizerQuotient)
             (Quotient.mk'' τ₀) := by
               rw [MulAction.normalizerQuotientOrbitRelQuotient_smul_mk,
-                gammaTwoEffectiveSubgroupDeckPermHom_mk_apply]
-      _ = gammaTwoEffectiveSubgroupDeckPermHom H (k : H.normalizerQuotient)
+                MulAction.normalizerQuotientOrbitRelQuotientPermHom_mk_apply]
+      _ = MulAction.normalizerQuotientOrbitRelQuotientPermHom (X := ℍ) H (k : H.normalizerQuotient)
             (Quotient.mk'' τ₀) :=
               congrFun (congrArg Equiv.toFun hab) (Quotient.mk'' τ₀)
       _ = (k : H.normalizerQuotient) •
           (Quotient.mk'' τ₀ : orbitRel.Quotient H ℍ) := by
               rw [MulAction.normalizerQuotientOrbitRelQuotient_smul_mk,
-                gammaTwoEffectiveSubgroupDeckPermHom_mk_apply]
+                MulAction.normalizerQuotientOrbitRelQuotientPermHom_mk_apply]
   exact (MulAction.normalizerQuotientOrbitRelQuotient_smul_eq_smul_iff H
     (g : H.normalizerQuotient) (k : H.normalizerQuotient)
     (Quotient.mk'' τ₀)).mp hsmul
@@ -412,68 +333,65 @@ def gammaTwoEffectiveSubgroupDeckGroup (H : Subgroup GammaTwoEffective) :
     simpa using h.symm
 theorem continuous_gammaTwoEffectiveSubgroupDeckPermHom_symm
     (H : Subgroup GammaTwoEffective) (a : H.normalizerQuotient) :
-    Continuous (gammaTwoEffectiveSubgroupDeckPermHom H a).symm := by
+    Continuous (MulAction.normalizerQuotientOrbitRelQuotientPermHom (X := ℍ) H a).symm := by
   have h := continuous_gammaTwoEffectiveSubgroupDeckPermHom H a⁻¹
-  have heq : (gammaTwoEffectiveSubgroupDeckPermHom H a).symm =
-      gammaTwoEffectiveSubgroupDeckPermHom H a⁻¹ := by
-    exact ((gammaTwoEffectiveSubgroupDeckPermHom H).map_inv a).symm
+  have heq : (MulAction.normalizerQuotientOrbitRelQuotientPermHom (X := ℍ) H a).symm =
+      MulAction.normalizerQuotientOrbitRelQuotientPermHom (X := ℍ) H a⁻¹ := by
+    exact ((MulAction.normalizerQuotientOrbitRelQuotientPermHom (X := ℍ) H).map_inv a).symm
   rw [heq]
   exact h
 /-- The canonical normalizer action as a homomorphism into the actual deck-transformation
 group. -/
 def gammaTwoEffectiveSubgroupDeckGroupHom (H : Subgroup GammaTwoEffective) :
     H.normalizerQuotient →* gammaTwoEffectiveSubgroupDeckGroup H where
-  toFun a := ⟨gammaTwoEffectiveSubgroupDeckPermHom H a, ⟨
+  toFun a := ⟨MulAction.normalizerQuotientOrbitRelQuotientPermHom (X := ℍ) H a, ⟨
     continuous_gammaTwoEffectiveSubgroupDeckPermHom H a,
     continuous_gammaTwoEffectiveSubgroupDeckPermHom_symm H a,
     gammaTwoEffectiveSubgroupDeckPermHom_over H a⟩⟩
   map_one' := by
     apply Subtype.ext
-    exact (gammaTwoEffectiveSubgroupDeckPermHom H).map_one
+    exact (MulAction.normalizerQuotientOrbitRelQuotientPermHom (X := ℍ) H).map_one
   map_mul' a b := by
     apply Subtype.ext
-    exact (gammaTwoEffectiveSubgroupDeckPermHom H).map_mul a b
+    exact (MulAction.normalizerQuotientOrbitRelQuotientPermHom (X := ℍ) H).map_mul a b
 theorem gammaTwoEffectiveSubgroupDeckGroupHom_injective
     (H : Subgroup GammaTwoEffective) :
     Function.Injective (gammaTwoEffectiveSubgroupDeckGroupHom H) := by
   intro a b hab
   apply gammaTwoEffectiveSubgroupDeckPermHom_injective H
   exact congrArg Subtype.val hab
-/-- Every actual deck transformation of the standard subgroup cover is induced by a normalizer
-element.  The proof lifts the transformation to the universal lambda cover, identifies that lift
-with translation by its value at `i`, and then uses bijectivity to obtain both normalizer
-inclusions. -/
-theorem gammaTwoEffectiveSubgroupDeckGroupHom_surjective
-    (H : Subgroup GammaTwoEffective) :
-    Function.Surjective (gammaTwoEffectiveSubgroupDeckGroupHom H) := by
-  intro f
+/-- A deck transformation lifts to one effective translation on the universal lambda cover. -/
+private theorem exists_deckGroup_lift_translation
+    (H : Subgroup GammaTwoEffective) (f : gammaTwoEffectiveSubgroupDeckGroup H) :
+    ∃ g : GammaTwoEffective, ∀ τ : ℍ,
+      f.val (Quotient.mk'' τ : orbitRel.Quotient H ℍ) = Quotient.mk'' (g • τ) := by
   let τ₀ : ℍ := lambdaUpperHalfPlaneBasePoint
   let z₀ : orbitRel.Quotient H ℍ := Quotient.mk'' τ₀
-  let y : ℍ := Quotient.out (f.1 z₀)
-  have hy : (Quotient.mk'' y : orbitRel.Quotient H ℍ) = f.1 z₀ :=
-    Quotient.out_eq (f.1 z₀)
+  let y : ℍ := Quotient.out (f.val z₀)
+  have hy : (Quotient.mk'' y : orbitRel.Quotient H ℍ) = f.val z₀ :=
+    Quotient.out_eq (f.val z₀)
   have hbase : modularLambdaToPuncturedPlane τ₀ = modularLambdaToPuncturedPlane y := by
     calc
       modularLambdaToPuncturedPlane τ₀ = gammaTwoEffectiveSubgroupCoverMap H z₀ :=
         (gammaTwoEffectiveSubgroupCoverMap_mk H τ₀).symm
-      _ = gammaTwoEffectiveSubgroupCoverMap H (f.1 z₀) :=
+      _ = gammaTwoEffectiveSubgroupCoverMap H (f.val z₀) :=
         (congrFun f.property.2.2 z₀).symm
       _ = gammaTwoEffectiveSubgroupCoverMap H (Quotient.mk'' y) := congrArg _ hy.symm
       _ = modularLambdaToPuncturedPlane y := gammaTwoEffectiveSubgroupCoverMap_mk H y
   obtain ⟨g, hg⟩ := modularLambda_eq_iff_gammaTwoEffective_orbit.mp
     (by simpa only [modularLambdaToPuncturedPlane_coe] using congrArg Subtype.val hbase)
   let F : C(ℍ, orbitRel.Quotient H ℍ) :=
-    ⟨fun τ ↦ f.1 (Quotient.mk'' τ), f.property.1.comp continuous_quotient_mk'⟩
+    ⟨fun τ ↦ f.val (Quotient.mk'' τ), f.property.1.comp continuous_quotient_mk'⟩
   let G : C(ℍ, orbitRel.Quotient H ℍ) :=
     ⟨fun τ ↦ Quotient.mk'' (g • τ),
       continuous_quotient_mk'.comp (continuous_const_smul g)⟩
   have hFbase : F τ₀ = G τ₀ := by
-    change f.1 z₀ = Quotient.mk'' (g • τ₀)
+    change f.val z₀ = Quotient.mk'' (g • τ₀)
     rw [← hy, hg]
   have hFcomp : gammaTwoEffectiveSubgroupCoverMap H ∘ F =
       modularLambdaToPuncturedPlane := by
     funext τ
-    change gammaTwoEffectiveSubgroupCoverMap H (f.1 (Quotient.mk'' τ)) =
+    change gammaTwoEffectiveSubgroupCoverMap H (f.val (Quotient.mk'' τ)) =
       modularLambdaToPuncturedPlane τ
     exact (congrFun f.property.2.2 (Quotient.mk'' τ)).trans
       (gammaTwoEffectiveSubgroupCoverMap_mk H τ)
@@ -492,15 +410,22 @@ theorem gammaTwoEffectiveSubgroupDeckGroupHom_surjective
       |>.existsUnique_continuousMap_lifts modularLambdaContinuousMap τ₀ (F τ₀) hstart).unique
         ⟨rfl, by simpa [modularLambdaContinuousMap] using hFcomp⟩
         ⟨hFbase.symm, by simpa [modularLambdaContinuousMap] using hGcomp⟩
-  have hformula (τ : ℍ) :
-      f.1 (Quotient.mk'' τ : orbitRel.Quotient H ℍ) = Quotient.mk'' (g • τ) :=
-    congrArg (fun K : C(ℍ, orbitRel.Quotient H ℍ) ↦ K τ) hFG
+  refine ⟨g, fun τ ↦ ?_⟩
+  exact congrArg (fun K : C(ℍ, orbitRel.Quotient H ℍ) ↦ K τ) hFG
+/-- Bijectivity of a lifted deck transformation supplies both normalizer inclusions. -/
+private theorem mem_normalizer_of_deckGroup_translation
+    (H : Subgroup GammaTwoEffective) (f : gammaTwoEffectiveSubgroupDeckGroup H)
+    (g : GammaTwoEffective)
+    (hformula : ∀ τ : ℍ,
+      f.val (Quotient.mk'' τ : orbitRel.Quotient H ℍ) = Quotient.mk'' (g • τ)) :
+    g ∈ Subgroup.normalizer (H : Set GammaTwoEffective) := by
+  let τ₀ : ℍ := lambdaUpperHalfPlaneBasePoint
   have hforward (h : GammaTwoEffective) (hh : h ∈ H) : g * h * g⁻¹ ∈ H := by
     have horbit :
         (Quotient.mk'' (h • (g⁻¹ • τ₀)) : orbitRel.Quotient H ℍ) =
           Quotient.mk'' (g⁻¹ • τ₀) :=
       (MulAction.orbitRelQuotient_smul_eq_base_iff H h (g⁻¹ • τ₀)).mpr hh
-    have happ := congrArg f.1 horbit
+    have happ := congrArg f.val horbit
     rw [hformula, hformula] at happ
     have hquot :
         (Quotient.mk'' ((g * h * g⁻¹) • τ₀) : orbitRel.Quotient H ℍ) =
@@ -513,29 +438,38 @@ theorem gammaTwoEffectiveSubgroupDeckGroupHom_surjective
           Quotient.mk'' (g • τ₀) :=
       (MulAction.orbitRelQuotient_smul_eq_base_iff H h (g • τ₀)).mpr hh
     have happ :
-        f.1 (Quotient.mk'' ((g⁻¹ * h * g) • τ₀) : orbitRel.Quotient H ℍ) =
-          f.1 (Quotient.mk'' τ₀) := by
+        f.val (Quotient.mk'' ((g⁻¹ * h * g) • τ₀) : orbitRel.Quotient H ℍ) =
+          f.val (Quotient.mk'' τ₀) := by
       rw [hformula, hformula]
       simpa [mul_smul] using horbit
-    have hquot := f.1.injective happ
+    have hquot := f.val.injective happ
     exact (MulAction.orbitRelQuotient_smul_eq_base_iff H (g⁻¹ * h * g) τ₀).mp hquot
-  have hgnorm : g ∈ Subgroup.normalizer (H : Set GammaTwoEffective) := by
-    rw [Subgroup.mem_normalizer_iff]
-    intro h
-    constructor
-    · exact hforward h
-    · intro hh
-      have := hbackward (g * h * g⁻¹) hh
-      simpa [mul_assoc] using this
-  let ng : Subgroup.normalizer (H : Set GammaTwoEffective) := ⟨g, hgnorm⟩
+  rw [Subgroup.mem_normalizer_iff]
+  intro h
+  constructor
+  · exact hforward h
+  · intro hh
+    have := hbackward (g * h * g⁻¹) hh
+    simpa [mul_assoc] using this
+/-- Every actual deck transformation of the standard subgroup cover is induced by a normalizer
+element.  The proof lifts the transformation to the universal lambda cover, identifies that lift
+with translation by its value at `i`, and then uses bijectivity to obtain both normalizer
+inclusions. -/
+theorem gammaTwoEffectiveSubgroupDeckGroupHom_surjective
+    (H : Subgroup GammaTwoEffective) :
+    Function.Surjective (gammaTwoEffectiveSubgroupDeckGroupHom H) := by
+  intro f
+  obtain ⟨g, hformula⟩ := exists_deckGroup_lift_translation H f
+  let ng : Subgroup.normalizer (H : Set GammaTwoEffective) :=
+    ⟨g, mem_normalizer_of_deckGroup_translation H f g hformula⟩
   refine ⟨(ng : H.normalizerQuotient), ?_⟩
   apply Subtype.ext
   ext z
   refine Quotient.inductionOn z ?_
   intro τ
-  change gammaTwoEffectiveSubgroupDeckPermHom H (ng : H.normalizerQuotient)
-      (Quotient.mk'' τ) = f.1 (Quotient.mk'' τ)
-  rw [gammaTwoEffectiveSubgroupDeckPermHom_mk_apply]
+  change MulAction.normalizerQuotientOrbitRelQuotientPermHom (X := ℍ) H (ng : H.normalizerQuotient)
+      (Quotient.mk'' τ) = f.val (Quotient.mk'' τ)
+  rw [MulAction.normalizerQuotientOrbitRelQuotientPermHom_mk_apply]
   exact (hformula τ).symm
 /-- The exact deck group of the standard connected subgroup cover is its normalizer quotient. -/
 def gammaTwoEffectiveSubgroupDeckGroupEquiv (H : Subgroup GammaTwoEffective) :
@@ -567,7 +501,8 @@ variable {E : Type*} [TopologicalSpace E]
 line. -/
 def lambdaCoverEffectiveSubgroup (hq : IsCoveringMap q)
     (e : q ⁻¹' {lambdaPuncturedBasePoint}) : Subgroup GammaTwoEffective :=
-  (recoveredFundamentalSubgroup hq e).map modularLambdaFundamentalGroupEquivEffective
+  ((FundamentalGroup.mapOfEq ⟨q, hq.continuous⟩ e.property).range).map
+    modularLambdaFundamentalGroupEquivEffective
 /-- The same recovered subgroup, embedded in `PSL(2, ℝ)` so that it can act on the upper
 half-plane through the native Fuchsian-group quotient API. -/
 def lambdaCoverPSLSubgroup (hq : IsCoveringMap q)
@@ -576,35 +511,17 @@ def lambdaCoverPSLSubgroup (hq : IsCoveringMap q)
 theorem lambdaCoverPSLSubgroup_le (hq : IsCoveringMap q)
     (e : q ⁻¹' {lambdaPuncturedBasePoint}) :
     lambdaCoverPSLSubgroup hq e ≤ GammaTwoEffective := by
-  rintro g ⟨γ, hγ, rfl⟩
+  rintro g ⟨γ, _, rfl⟩
   exact γ.property
-/-- The untransported subgroup has exact index equal to the sheet number.  This is kept alongside
-the transported subgroup so that the later `MulEquiv` index invariance proof is transparent. -/
-theorem natCard_lambdaCoverFiber_eq_index_recovered
-    [PathConnectedSpace E] (hq : IsCoveringMap q)
-    (e : q ⁻¹' {lambdaPuncturedBasePoint}) :
-    Nat.card (q ⁻¹' {lambdaPuncturedBasePoint}) =
-      (recoveredFundamentalSubgroup hq e).index :=
-  natCard_coveringFiber_eq_index_recoveredFundamentalSubgroup hq e
 /-- The actual sheet number is also the index of the transported effective level-two subgroup. -/
 theorem natCard_lambdaCoverFiber_eq_index_effective
     [PathConnectedSpace E] (hq : IsCoveringMap q)
     (e : q ⁻¹' {lambdaPuncturedBasePoint}) :
     Nat.card (q ⁻¹' {lambdaPuncturedBasePoint}) =
       (lambdaCoverEffectiveSubgroup hq e).index := by
-  rw [natCard_lambdaCoverFiber_eq_index_recovered hq e,
+  rw [hq.card_fiber_eq_index e,
     lambdaCoverEffectiveSubgroup]
   exact (Subgroup.index_map_equiv _ modularLambdaFundamentalGroupEquivEffective).symm
-/-- Changing the chosen point above `λ(i)` changes the recovered fundamental subgroup only by
-conjugacy.  Transporting this equality gives the corresponding unpointed conjugacy statement in
-`GammaTwoEffective`. -/
-theorem exists_recoveredLambdaFundamentalSubgroup_eq_map_conj
-    [PathConnectedSpace E] (hq : IsCoveringMap q)
-    (e e' : q ⁻¹' {lambdaPuncturedBasePoint}) :
-    ∃ γ : FundamentalGroup LambdaPuncturedPlane lambdaPuncturedBasePoint,
-      recoveredFundamentalSubgroup hq e' =
-        (recoveredFundamentalSubgroup hq e).map (MulAut.conj γ).toMonoidHom :=
-  exists_recoveredFundamentalSubgroup_eq_map_conj hq e e'
 /-- After transport across the explicit opposite/inversion equivalence, changing the chosen point
 over `λ(i)` conjugates the effective level-two subgroup.  This is the precise unpointed-cover
 ambiguity on the `GammaTwoEffective` side. -/
@@ -614,7 +531,7 @@ theorem exists_lambdaCoverEffectiveSubgroup_eq_map_conj
     ∃ g : GammaTwoEffective,
       lambdaCoverEffectiveSubgroup hq e' =
         (lambdaCoverEffectiveSubgroup hq e).map (MulAut.conj g).toMonoidHom := by
-  obtain ⟨γ, hγ⟩ := exists_recoveredLambdaFundamentalSubgroup_eq_map_conj hq e e'
+  obtain ⟨γ, hγ⟩ := hq.exists_range_eq_map_conj e e'
   refine ⟨modularLambdaFundamentalGroupEquivEffective γ, ?_⟩
   have hcomm :
       modularLambdaFundamentalGroupEquivEffective.toMonoidHom.comp
@@ -626,7 +543,7 @@ theorem exists_lambdaCoverEffectiveSubgroup_eq_map_conj
   rw [lambdaCoverEffectiveSubgroup, lambdaCoverEffectiveSubgroup, hγ,
     Subgroup.map_map, Subgroup.map_map]
   exact congrArg
-    (fun φ ↦ (recoveredFundamentalSubgroup hq e).map φ) hcomm
+    (fun φ ↦ ((FundamentalGroup.mapOfEq ⟨q, hq.continuous⟩ e.property).range).map φ) hcomm
 /-- The lambda universal cover lifts uniquely through every cover once a point over `λ(i)` is
 chosen.  This is the map `ℍ → E` used to compare the given cover with the subgroup quotient. -/
 theorem existsUnique_modularLambdaLift
@@ -751,19 +668,19 @@ theorem lambdaCoverEffectiveSubgroup_eq_modularLambdaLiftStabilizer
     (hq : IsCoveringMap q) (e : q ⁻¹' {lambdaPuncturedBasePoint}) :
     lambdaCoverEffectiveSubgroup hq e = modularLambdaLiftStabilizer hq e := by
   ext g
-  change (∃ γ, γ ∈ recoveredFundamentalSubgroup hq e ∧
+  change (∃ γ, γ ∈ (FundamentalGroup.mapOfEq ⟨q, hq.continuous⟩ e.property).range ∧
     modularLambdaFundamentalGroupEquivEffective γ = g) ↔ _
   constructor
   · rintro ⟨γ, hγ, rfl⟩
     rw [← inv_mem_iff, mem_modularLambdaLiftStabilizer_iff_I]
-    rw [← monodromyStabilizer_eq_recoveredFundamentalSubgroup hq e] at hγ
+    rw [← hq.stabilizer_eq_range e] at hγ
     change hq.monodromy γ.toPath e = e at hγ
     exact (modularLambdaLift_fundamentalGroupEquivEffective_inv_smul_I hq e γ).trans
       ((congrArg Subtype.val hγ).trans (modularLambdaLift_I hq e).symm)
   · intro hg
     let γ := modularLambdaFundamentalGroupEquivEffective.symm g
     refine ⟨γ, ?_, by simp [γ]⟩
-    rw [← monodromyStabilizer_eq_recoveredFundamentalSubgroup hq e]
+    rw [← hq.stabilizer_eq_range e]
     apply Subtype.ext
     have := (mem_modularLambdaLiftStabilizer_iff_I hq e g⁻¹).mp
       ((modularLambdaLiftStabilizer hq e).inv_mem hg)
@@ -988,7 +905,7 @@ theorem modularLambdaPSLStabilizerQuotientHomeomorph_over [PathConnectedSpace E]
       modularLambdaStabilizerQuotientHomeomorph_over_effectiveSubgroupCover hq e _
     _ = gammaTwoSubgroupCoverMap (effectiveSubgroupPSLImage_le H) z := by
       rw [gammaTwoEffectiveSubgroupCoverMap_eq_PSLImageCoverMap]
-      simp [Function.comp_def]
+      simp
 /-- An analytic unramified cover is biholomorphic to the standard subgroup cover. -/
 def modularLambdaPSLStabilizerQuotientBiholomorph [PathConnectedSpace E]
     [ChartedSpace ℂ E] [IsManifold 𝓘(ℂ) 1 E]
@@ -1118,33 +1035,38 @@ theorem index_lambdaCoverEffectiveSubgroup_eq_index_geometricStabilizer
 punctured lambda line is isomorphic over the base to the quotient by a finite-index subgroup of
 the effective level-two group, and its subgroup index is the exact number of sheets. -/
 theorem finiteConnectedCover_exists_effectiveSubgroup_homeomorph_over
-    [PathConnectedSpace E] (hq : IsFiniteCover q)
+    [ConnectedSpace E] (hq : IsFiniteCover q)
     (e : q ⁻¹' {lambdaPuncturedBasePoint}) :
     ∃ H : Subgroup GammaTwoEffective,
       Finite (GammaTwoEffective ⧸ H) ∧
       H.index = Nat.card (q ⁻¹' {lambdaPuncturedBasePoint}) ∧
       ∃ Φ : orbitRel.Quotient H ℍ ≃ₜ E,
         ∀ z, q (Φ z) = gammaTwoEffectiveSubgroupCoverMap H z := by
+  let : LocallyPathConnectedSpace LambdaPuncturedPlane :=
+    lambdaPuncturedPlaneOpens.isOpen.locallyPathConnectedSpace
+  let : LocallyPathConnectedSpace E := by
+    constructor
+    intro x
+    rw [Filter.hasBasis_self]
+    intro t ht
+    obtain ⟨e, hx, _he⟩ := hq.isCoveringMap.isLocalHomeomorph x
+    let : LocallyPathConnectedSpace e.target := e.open_target.locallyPathConnectedSpace
+    let : LocallyPathConnectedSpace e.source :=
+      e.toHomeomorphSourceTarget.symm.locallyPathConnectedSpace
+    let x' : e.source := ⟨x, hx⟩
+    have ht' : Subtype.val ⁻¹' t ∈ 𝓝 x' :=
+      continuous_subtypeVal.continuousAt.preimage_mem_nhds ht
+    obtain ⟨s, ⟨hs, hpath⟩, hst⟩ := (path_connected_basis x').mem_iff.mp ht'
+    refine ⟨Subtype.val '' s, ?_, hpath.image continuous_subtypeVal, ?_⟩
+    · exact e.open_source.isOpenEmbedding_subtypeVal.isOpenMap.image_mem_nhds hs
+    · exact image_subset_iff.mpr hst
+  let : PathConnectedSpace E := PathConnectedSpace.of_locallyPathConnectedSpace
   let H := modularLambdaLiftStabilizer hq.isCoveringMap e
   refine ⟨H, finite_quotient_modularLambdaLiftStabilizer hq e,
     index_modularLambdaLiftStabilizer_eq_natCard_fiber hq.isCoveringMap e,
     modularLambdaStabilizerQuotientHomeomorph hq.isCoveringMap e, ?_⟩
   exact modularLambdaStabilizerQuotientHomeomorph_over_effectiveSubgroupCover
     hq.isCoveringMap e
-
-/-- The connected, locally path-connected form used for finite analytic covers.  A complex
-manifold is locally path connected, so connectedness supplies the `PathConnectedSpace` instance
-used internally by monodromy; it is not an extra classification hypothesis. -/
-theorem finiteConnectedLocallyPathConnectedCover_exists_effectiveSubgroup_homeomorph_over
-    [ConnectedSpace E] [LocallyPathConnectedSpace E] (hq : IsFiniteCover q)
-    (e : q ⁻¹' {lambdaPuncturedBasePoint}) :
-    ∃ H : Subgroup GammaTwoEffective,
-      Finite (GammaTwoEffective ⧸ H) ∧
-      H.index = Nat.card (q ⁻¹' {lambdaPuncturedBasePoint}) ∧
-      ∃ Φ : orbitRel.Quotient H ℍ ≃ₜ E,
-        ∀ z, q (Φ z) = gammaTwoEffectiveSubgroupCoverMap H z := by
-  letI : PathConnectedSpace E := PathConnectedSpace.of_locallyPathConnectedSpace
-  exact finiteConnectedCover_exists_effectiveSubgroup_homeomorph_over hq e
 
 /-- **Reverse finite analytic-cover classification.** Every connected finite analytic unramified
 cover is biholomorphic over the lambda line to the quotient by its recovered finite-index
@@ -1162,9 +1084,9 @@ theorem finiteConnectedAnalyticCover_exists_effectiveSubgroup_biholomorph_over
           ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ E,
         ∀ z, q (Φ z) =
           gammaTwoSubgroupCoverMap (effectiveSubgroupPSLImage_le H) z := by
-  letI : LocallyPathConnectedSpace E :=
+  let : LocallyPathConnectedSpace E :=
     ChartedSpace.locallyPathConnectedSpace (H := ℂ) (M := E)
-  letI : PathConnectedSpace E := PathConnectedSpace.of_locallyPathConnectedSpace
+  let : PathConnectedSpace E := PathConnectedSpace.of_locallyPathConnectedSpace
   obtain ⟨e₀, he₀⟩ := hq.surjective lambdaPuncturedBasePoint
   let e : q ⁻¹' {lambdaPuncturedBasePoint} := ⟨e₀, by simpa using he₀⟩
   let H := modularLambdaLiftStabilizer hq.isCoveringMap e

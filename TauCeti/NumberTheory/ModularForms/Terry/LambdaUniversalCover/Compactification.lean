@@ -151,7 +151,7 @@ theorem degree_gammaFourCompactifiedCover :
 def gammaTwoEffectiveSubgroupCoverBasePoint (H : Subgroup GammaTwoEffective) :
     gammaTwoEffectiveSubgroupCoverMap H ⁻¹' {lambdaPuncturedBasePoint} :=
   ⟨Quotient.mk (orbitRel H ℍ) lambdaUpperHalfPlaneBasePoint, by
-    simpa using gammaTwoEffectiveSubgroupCoverMap_mk H lambdaUpperHalfPlaneBasePoint⟩
+    simp⟩
 
 /-- The effective-subgroup orbit projection, as a continuous map. -/
 def gammaTwoEffectiveSubgroupOrbitContinuousMap (H : Subgroup GammaTwoEffective) :
@@ -201,7 +201,7 @@ theorem mdifferentiable_effectiveSubgroupCompactifiedCover
     MDifferentiable 𝓘(ℂ) 𝓘(ℂ)
       (_root_.Subgroup.compactifiedQuotientMap
         (effectiveSubgroupPSLImage_le H)) := by
-  letI : DiscreteTopology (H.map GammaTwoEffective.subtype) :=
+  let : DiscreteTopology (H.map GammaTwoEffective.subtype) :=
     DiscreteTopology.of_subset
       (Subgroup.discreteTopology_map_sl2zToPSL2R (CongruenceSubgroup.Gamma 2))
       (effectiveSubgroupPSLImage_le H)
@@ -217,8 +217,7 @@ theorem degree_effectiveSubgroupCompactifiedCover (H : Subgroup GammaTwoEffectiv
         (effectiveSubgroupPSLImage_le H)
     degree (_root_.Subgroup.compactifiedQuotientMap
       (effectiveSubgroupPSLImage_le H)) = H.index := by
-  simpa [effectiveSubgroupPSLImage_subgroupOf] using
-    degree_gammaTwoCompactifiedCover (effectiveSubgroupPSLImage_le H)
+  simp [effectiveSubgroupPSLImage_subgroupOf]
 
 /-- At a cusp of the recovered effective-subgroup cover, compactification ramification is the
 relative index of the primitive effective cusp stabilizers, hence the native cusp-width ratio. -/
@@ -253,7 +252,7 @@ theorem localMultiplicity_gammaFourCompactifiedCover_ofCuspInfty :
           gammaFourEffective_le_gammaTwoEffective)
         (_root_.Subgroup.CompactifiedQuotient.ofCusp
           (TauCeti.cuspDatumInftyGamma 4).cuspOrbit) = 2 := by
-  letI : DiscreteTopology GammaFourEffective :=
+  let : DiscreteTopology GammaFourEffective :=
     DiscreteTopology.of_subset
       (Subgroup.discreteTopology_map_sl2zToPSL2R (CongruenceSubgroup.Gamma 2))
       gammaFourEffective_le_gammaTwoEffective
@@ -278,12 +277,11 @@ def gammaTwoSubgroupOrbitContinuousMap (Δ : Subgroup PSL(2, ℝ)) :
   ⟨Quotient.mk (orbitRel Δ ℍ), continuous_quotient_mk'⟩
 
 /-- The orbit of `i` is the distinguished point over `λ(i)` in the subgroup cover. -/
-def gammaTwoSubgroupCoverBasePoint { Δ : Subgroup PSL(2, ℝ)}
+def gammaTwoSubgroupCoverBasePoint {Δ : Subgroup PSL(2, ℝ)}
     (h : Δ ≤ GammaTwoEffective) :
     gammaTwoSubgroupCoverMap h ⁻¹' {lambdaPuncturedBasePoint} :=
   ⟨Quotient.mk (orbitRel Δ ℍ) lambdaUpperHalfPlaneBasePoint, by
-    simpa using congrFun (gammaTwoSubgroupCoverMap_comp_quotientMk h)
-      lambdaUpperHalfPlaneBasePoint⟩
+    simp⟩
 
 /-- Lifting native lambda through the subgroup cover recovers the original orbit projection. -/
 theorem modularLambdaLift_gammaTwoSubgroupCover_eq_quotientMk
