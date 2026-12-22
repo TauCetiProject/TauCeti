@@ -9,7 +9,6 @@ public import TauCeti.Algebra.AlgebraicGroup.Tangent.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.CentralPoint
 public import Mathlib.RepresentationTheory.Basic
 import TauCeti.Algebra.DualNumber.Convolution
-import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # The adjoint action on the tangent space
@@ -40,7 +39,8 @@ computation appears; inverses come from the group of points.
   induces the adjoint action on their infinitesimal coefficients.
 * `Derivation.dualNumberConstantPoint_mul_tangentPoint`: the result above, restated as an identity
   between dual-number points, `g * (1 + ε d) = (1 + ε (Ad g d)) * g`.
-* `Derivation.tangentPoint_mul_dualNumberConstantPoint_mul`: the product of two dual-number points.
+* `Derivation.derivationMulEquivTangentKer_adDerivation`: `x ↦ 1 + ε x` is equivariant for the
+  adjoint action and conjugation by constant points.
 * `Derivation.adDerivation_eq_self_iff_commute_tangentPoint`: a point fixes a tangent
   vector exactly when its constant lift commutes with the tangent point.
 * `Derivation.adDerivation_eq_self_of_isCentralPoint`: universally central points
@@ -291,18 +291,16 @@ theorem dualNumberConstantPoint_mul_tangentPoint
   · exact (snd_conjugate_tangentPoint d g a).trans
       (derivationMulEquivTangentKer_apply_snd (Multiplicative.ofAdd (adDerivation B g d)) a).symm
 
-/-- The product of two points `(1 + ε x) g` and `(1 + ε y) h` is `(1 + ε (Ad(g) y + x)) (g h)`. -/
-theorem tangentPoint_mul_dualNumberConstantPoint_mul
-    (x y : Derivation R A (Bialgebra.CounitAlgebra R A B))
-    (g h : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
-    (derivationMulEquivTangentKer R A B (.ofAdd x)).val * dualNumberConstantPoint R A B g *
-        ((derivationMulEquivTangentKer R A B (.ofAdd y)).val * dualNumberConstantPoint R A B h) =
-      (derivationMulEquivTangentKer R A B (.ofAdd (y.adDerivation B g + x))).val *
-        dualNumberConstantPoint R A B (g * h) := by
-  rw [add_comm, ofAdd_add, map_mul, map_mul, Subgroup.coe_mul]
-  exact SemiconjBy.mul_mul_mul_comm
-    (S := WithConv (A →ₐ[R] DualNumber (Bialgebra.CounitAlgebra R A B)))
-    (by simpa only [SemiconjBy] using Derivation.dualNumberConstantPoint_mul_tangentPoint y g) _ _
+/-- The isomorphism `x ↦ 1 + ε x` onto `tangentKer` carries the adjoint action of `g` to
+conjugation by the constant point of `g`. -/
+theorem derivationMulEquivTangentKer_adDerivation
+    (d : Derivation R A (Bialgebra.CounitAlgebra R A B))
+    (g : WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)) :
+    derivationMulEquivTangentKer R A B (.ofAdd (adDerivation B g d)) =
+      MulAut.conjNormal (dualNumberConstantPoint R A B g)
+        (derivationMulEquivTangentKer R A B (.ofAdd d)) :=
+  Subtype.ext <| (eq_mul_inv_of_mul_eq (dualNumberConstantPoint_mul_tangentPoint d g).symm).trans
+    (MulAut.conjNormal_apply _ _).symm
 
 end Derivation
 

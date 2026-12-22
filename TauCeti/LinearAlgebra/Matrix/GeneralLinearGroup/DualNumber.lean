@@ -23,6 +23,7 @@ matrix `Q` over `A`. This file sets up this description of `GL n A[ε]`.
 * `TauCeti.glDualNumberKernel n A`: its kernel, the matrices congruent to `1` modulo `ε`.
 * `TauCeti.dualNumberMatrix P Q`: the matrix with entries `P i j + ε Q i j`.
 * `TauCeti.firstOrderMatrix P Q`: the invertible matrix `(1 + εQ) P`, for `P ∈ GL n A`.
+* `TauCeti.firstOrderMatrixEquiv n A`: the isomorphism `Y ↦ 1 + εY` from matrices to the kernel.
 
 ## Main results
 
@@ -189,6 +190,45 @@ theorem firstOrderMatrix_one_surjective :
   rintro ⟨β, hβ⟩
   obtain ⟨Y, rfl⟩ := (mem_glDualNumberKernel_iff β).1 hβ
   exact ⟨Y, rfl⟩
+
+/-- The matrix `(1 + ε0) P` is `P`, viewed over the dual numbers. -/
+theorem firstOrderMatrix_zero_right (P : GL n A) :
+    firstOrderMatrix P 0 = GeneralLinearGroup.map (inlHom A A) P := by
+  simp [firstOrderMatrix]
+
+/-- The matrix `(1 + εQ) P` is the product of `1 + εQ` and `P`. -/
+theorem firstOrderMatrix_one_mul_map (P : GL n A) (Q : Matrix n n A) :
+    firstOrderMatrix 1 Q * GeneralLinearGroup.map (inlHom A A) P = firstOrderMatrix P Q := by
+  simp [firstOrderMatrix]
+
+/-- The isomorphism `Y ↦ 1 + εY` from the additive group of matrices to the kernel of the reduction
+modulo `ε`. -/
+noncomputable def firstOrderMatrixEquiv (n A : Type*) [CommRing A] [Fintype n] [DecidableEq n] :
+    Multiplicative (Matrix n n A) ≃* glDualNumberKernel n A :=
+  MulEquiv.ofBijective
+    (MonoidHom.mk' (fun Y ↦ ⟨firstOrderMatrix 1 Y.toAdd,
+      firstOrderMatrix_one_mem_glDualNumberKernel _⟩) fun Y Z ↦ Subtype.ext <| by
+        simp [firstOrderMatrix_mul])
+    ⟨fun _ _ h ↦ Multiplicative.toAdd.injective
+      (firstOrderMatrix_injective 1 (congrArg Subtype.val h)),
+      firstOrderMatrix_one_surjective.comp Multiplicative.toAdd.surjective⟩
+
+/-- The isomorphism `firstOrderMatrixEquiv` has the value `1 + εY` at `Y`. -/
+@[simp]
+theorem firstOrderMatrixEquiv_ofAdd (Y : Matrix n n A) :
+    firstOrderMatrixEquiv n A (.ofAdd Y) =
+      ⟨firstOrderMatrix 1 Y, firstOrderMatrix_one_mem_glDualNumberKernel Y⟩ :=
+  (rfl)
+
+/-- The isomorphism `Y ↦ 1 + εY` carries `Y ↦ P Y P⁻¹` to conjugation by `P`. -/
+theorem firstOrderMatrixEquiv_conj (P : GL n A) (Y : Matrix n n A) :
+    firstOrderMatrixEquiv n A (.ofAdd (P * Y * (P⁻¹ : GL n A))) =
+      MulAut.conjNormal (GeneralLinearGroup.map (inlHom A A) P)
+        (firstOrderMatrixEquiv n A (.ofAdd Y)) := by
+  refine Subtype.ext ?_
+  rw [MulAut.conjNormal_apply, eq_mul_inv_iff_mul_eq, firstOrderMatrixEquiv_ofAdd,
+    firstOrderMatrixEquiv_ofAdd, firstOrderMatrix_one_mul_map, ← firstOrderMatrix_zero_right,
+    firstOrderMatrix_mul, mul_one, zero_add]
 
 /-- The determinant of `(1 + εQ) P` is `det P + ε tr(Q) det P`. -/
 theorem det_firstOrderMatrix (P : GL n A) (Q : Matrix n n A) :

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.DualNumber
-public import TauCeti.Algebra.Group.Hom.Lift.Through
+public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Crossed
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle.Orbit
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.InnerConjugation
@@ -177,48 +177,38 @@ namespace DualNumberLift
 
 variable {ρ : G →* GL n A}
 
+/-- The constant lift `g ↦ ρ(g)` reduces to `ρ` modulo `ε`. -/
+private theorem reduction_comp_map_inlHom_comp (ρ : G →* GL n A) :
+    (glDualNumberReduction n A).comp ((GeneralLinearGroup.map (inlHom A A)).comp ρ) = ρ := by
+  ext1 g
+  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, ← firstOrderMatrix_zero_right,
+    glDualNumberReduction_firstOrderMatrix]
+
+/-- The isomorphism `Y ↦ 1 + εY` carries `ad ρ` to conjugation by the constant lift. -/
+private theorem firstOrderMatrixEquiv_adRepresentation (ρ : G →* GL n A) (g : G)
+    (Y : Matrix n n A) :
+    firstOrderMatrixEquiv n A (.ofAdd ((Rep.of (adRepresentation ρ)).ρ g Y)) =
+      MulAut.conjNormal ((GeneralLinearGroup.map (inlHom A A)).comp ρ g)
+        (firstOrderMatrixEquiv n A (.ofAdd Y)) := by
+  rw [Rep.of_ρ, adRepresentation_apply, firstOrderMatrixEquiv_conj, MonoidHom.comp_apply]
+
+variable (ρ) in
+/-- Lifts of `ρ` to the dual numbers are the same as `1`-cocycles of `ad ρ`: the case of
+`MonoidHom.LiftThrough.cocycles₁Equiv` for the isomorphism `Y ↦ 1 + εY` from matrices to the kernel
+of the reduction. -/
+noncomputable def cocycleEquiv : cocycles₁ (Rep.of (adRepresentation ρ)) ≃ DualNumberLift ρ :=
+  MonoidHom.LiftThrough.cocycles₁Equiv rfl (reduction_comp_map_inlHom_comp ρ)
+    (firstOrderMatrixEquiv n A) (firstOrderMatrixEquiv_adRepresentation ρ)
+
 variable (ρ) in
 /-- The lift `g ↦ (1 + ε X(g)) ρ(g)` of `ρ` attached to a `1`-cocycle `X` of the adjoint
 representation. -/
-def ofCocycle (X : cocycles₁ (Rep.of (adRepresentation ρ))) : DualNumberLift ρ :=
-  ⟨{ toFun g := firstOrderMatrix (ρ g) (X g)
-     map_one' := by simp
-     map_mul' g h := by
-       rw [firstOrderMatrix_mul, map_mul, (mem_cocycles₁_iff X).1 X.property g h, add_comm,
-         Rep.of_ρ, adRepresentation_apply] }, by ext1 g; simp⟩
-
-/-- The lift of a cocycle `X` has the value `(1 + ε X(g)) ρ(g)` at `g`. -/
-@[simp]
-theorem coe_ofCocycle_apply (X : cocycles₁ (Rep.of (adRepresentation ρ))) (g : G) :
-    (ofCocycle ρ X).val g = firstOrderMatrix (ρ g) (X g) :=
-  (rfl)
+noncomputable def ofCocycle (X : cocycles₁ (Rep.of (adRepresentation ρ))) : DualNumberLift ρ :=
+  cocycleEquiv ρ X
 
 /-- The cocycle `X` of a lift `g ↦ (1 + ε X(g)) ρ(g)`. -/
-def cocycleFun (σ : DualNumberLift ρ) (g : G) : Matrix n n A :=
-  (dualNumberEquiv (σ.val g : Matrix n n (DualNumber A))).snd * ((ρ g)⁻¹ : GL n A)
-
-/-- A lift is recovered from its cocycle `X`: its value at `g` is `(1 + ε X(g)) ρ(g)`. -/
-theorem coe_eq_firstOrderMatrix (σ : DualNumberLift ρ) (g : G) :
-    σ.val g = firstOrderMatrix (ρ g) (σ.cocycleFun g) := by
-  conv_lhs => rw [eq_firstOrderMatrix (σ.val g)]
-  simp only [MonoidHom.LiftThrough.apply_coe, cocycleFun]
-
-theorem cocycleFun_mem_cocycles₁ (σ : DualNumberLift ρ) :
-    σ.cocycleFun ∈ cocycles₁ (Rep.of (adRepresentation ρ)) := by
-  refine (mem_cocycles₁_iff _).2 fun g h ↦ firstOrderMatrix_injective (ρ (g * h)) ?_
-  have := σ.val.map_mul g h
-  rw [coe_eq_firstOrderMatrix, coe_eq_firstOrderMatrix, coe_eq_firstOrderMatrix,
-    firstOrderMatrix_mul, ← map_mul] at this
-  rw [this, add_comm, Rep.of_ρ, adRepresentation_apply]
-
-variable (ρ) in
-/-- Lifts of `ρ` to the dual numbers are the same as `1`-cocycles of `ad ρ`. -/
-def cocycleEquiv : cocycles₁ (Rep.of (adRepresentation ρ)) ≃ DualNumberLift ρ where
-  toFun := ofCocycle ρ
-  invFun σ := ⟨σ.cocycleFun, σ.cocycleFun_mem_cocycles₁⟩
-  left_inv X := cocycles₁_ext fun g ↦
-    firstOrderMatrix_injective (ρ g) ((ofCocycle ρ X).coe_eq_firstOrderMatrix g).symm
-  right_inv σ := MonoidHom.LiftThrough.ext fun g ↦ (σ.coe_eq_firstOrderMatrix g).symm
+noncomputable def cocycleFun (σ : DualNumberLift ρ) (g : G) : Matrix n n A :=
+  (cocycleEquiv ρ).symm σ g
 
 @[simp]
 theorem cocycleEquiv_apply (X : cocycles₁ (Rep.of (adRepresentation ρ))) :
@@ -230,26 +220,40 @@ theorem cocycleEquiv_symm_apply (σ : DualNumberLift ρ) (g : G) :
     (cocycleEquiv ρ).symm σ g = σ.cocycleFun g :=
   (rfl)
 
+/-- The lift of a cocycle `X` has the value `(1 + ε X(g)) ρ(g)` at `g`. -/
+@[simp]
+theorem coe_ofCocycle_apply (X : cocycles₁ (Rep.of (adRepresentation ρ))) (g : G) :
+    (ofCocycle ρ X).val g = firstOrderMatrix (ρ g) (X g) := by
+  rw [← firstOrderMatrix_one_mul_map]
+  refine (MonoidHom.LiftThrough.coe_cocycles₁Equiv_apply rfl (reduction_comp_map_inlHom_comp ρ)
+    (firstOrderMatrixEquiv n A) (firstOrderMatrixEquiv_adRepresentation ρ) X g).trans ?_
+  exact congrArg (fun β : glDualNumberKernel n A ↦
+    β.val * GeneralLinearGroup.map (inlHom A A) (ρ g)) (firstOrderMatrixEquiv_ofAdd (X g))
+
 @[simp]
 theorem cocycleFun_ofCocycle (X : cocycles₁ (Rep.of (adRepresentation ρ))) :
     (ofCocycle ρ X).cocycleFun = X :=
   funext fun g ↦ congr_arg (· g) ((cocycleEquiv ρ).symm_apply_apply X)
+
+/-- A lift is recovered from its cocycle `X`: its value at `g` is `(1 + ε X(g)) ρ(g)`. -/
+theorem coe_eq_firstOrderMatrix (σ : DualNumberLift ρ) (g : G) :
+    σ.val g = firstOrderMatrix (ρ g) (σ.cocycleFun g) := by
+  rw [← cocycleEquiv_symm_apply, ← coe_ofCocycle_apply, ← cocycleEquiv_apply,
+    Equiv.apply_symm_apply]
+
+theorem cocycleFun_mem_cocycles₁ (σ : DualNumberLift ρ) :
+    σ.cocycleFun ∈ cocycles₁ (Rep.of (adRepresentation ρ)) :=
+  ((cocycleEquiv ρ).symm σ).property
 
 /-- Conjugating a lift by `1 + εY` subtracts the coboundary of `Y` from its cocycle. -/
 theorem cocycleFun_firstOrderMatrix_smul (σ : DualNumberLift ρ) (Y : Matrix n n A) :
     ((⟨firstOrderMatrix 1 Y, firstOrderMatrix_one_mem_glDualNumberKernel Y⟩ :
         glDualNumberKernel n A) • σ).cocycleFun =
       σ.cocycleFun - (d₀₁ (Rep.of (adRepresentation ρ))).hom Y := by
-  funext g
-  apply firstOrderMatrix_injective (ρ g)
-  rw [← coe_eq_firstOrderMatrix, MonoidHom.LiftThrough.coe_smul_apply,
-    coe_eq_firstOrderMatrix, firstOrderMatrix_one_inv,
-    firstOrderMatrix_mul, firstOrderMatrix_mul]
-  simp only [one_mul, mul_one, Units.val_one, inv_one, Pi.sub_apply]
-  congr 1
-  rw [d₀₁_hom_apply, Rep.of_ρ, adRepresentation_apply]
-  simp only [mul_neg, neg_mul]
-  abel
+  rw [← firstOrderMatrixEquiv_ofAdd]
+  exact MonoidHom.LiftThrough.coe_cocycles₁Equiv_symm_smul
+    (M := Rep.of (adRepresentation ρ)) rfl (reduction_comp_map_inlHom_comp ρ)
+    (firstOrderMatrixEquiv n A) (firstOrderMatrixEquiv_adRepresentation ρ) σ Y
 
 /-- Two lifts are equivalent exactly when their cocycles differ by a coboundary. -/
 theorem orbitRel_iff (σ τ : DualNumberLift ρ) :
@@ -277,8 +281,10 @@ theorem restrict_smul (f : G' →* G) (β : glDualNumberKernel n A) (σ : DualNu
 
 @[simp]
 theorem cocycleFun_restrict (f : G' →* G) (σ : DualNumberLift ρ) :
-    (restrict f σ).cocycleFun = σ.cocycleFun ∘ f :=
-  (rfl)
+    (restrict f σ).cocycleFun = σ.cocycleFun ∘ f := by
+  refine funext fun g ↦ firstOrderMatrix_injective (ρ.comp f g) ?_
+  rw [← coe_eq_firstOrderMatrix, coe_restrict_apply, coe_eq_firstOrderMatrix,
+    MonoidHom.comp_apply, Function.comp_apply]
 
 /-- A lift `σ` of `ρ` has *constant determinant* when `det σ(g) = det ρ(g)` for every `g`, the
 determinant of `ρ(g)` being viewed over the dual numbers. -/
@@ -335,7 +341,7 @@ noncomputable def const : DualNumberLift ρ :=
 /-- The constant lift has the value `ρ(g)` at `g`, without an infinitesimal part. -/
 @[simp]
 theorem coe_const_apply (g : G) : (const ρ).val g = firstOrderMatrix (ρ g) 0 :=
-  (rfl)
+  coe_ofCocycle_apply 0 g
 
 @[simp]
 theorem cocycleFun_const : (const ρ).cocycleFun = 0 :=
