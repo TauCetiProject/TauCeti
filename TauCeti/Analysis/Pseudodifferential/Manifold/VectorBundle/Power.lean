@@ -140,6 +140,8 @@ the isomorphism is the one for `r + k m` conjugated by the isomorphisms
   `exists_norm_le_mul_norm_posPow` in the namespace `TauCeti.IsSectionClassicalElliptic`: for real
   `s ≥ 0`, `A^{-s}` is an isomorphism of `L²(E, μ)` onto `H^{s m}(M; E)`, and the norm of
   `H^{s m}(M; E)` is equivalent to `‖A^s x‖`.
+* `TauCeti.IsSectionClassicalElliptic.exists_norm_sq_le_mul_re_inner_and_re_inner_le_mul_norm_sq`:
+  the quadratic form `re ⟪A f, f⟫` is equivalent to the squared norm of `H^{m/2}(M; E)`.
 * `exists_continuousLinearEquiv_sectionChartSobolevSpace_eq_negPow` and
   `negPow_sectionChartSobolevRealization_mem_range_iff` in the namespace
   `TauCeti.IsSectionClassicalElliptic`: for real `σ, τ ≥ 0`, `A^{-σ}` is an isomorphism of
@@ -665,6 +667,33 @@ theorem exists_norm_le_mul_norm_posPow
     hPe.exists_continuousLinearEquiv_sectionChartSobolevToLpSection_eq_negPow hA h hpos hP hker s
   obtain ⟨C, hC⟩ := LinearPMap.exists_norm_le_mul_norm_posPow_of_negPow_eq hpos hker L hL
   exact ⟨C, fun x ↦ hC x _⟩
+
+include hA h in
+/-- **The quadratic form of `A` is equivalent to the squared norm of `H^{m/2}(M; E)`.** Let
+`P : Γ(E) → Γ(E)` be elliptic of order `m ≥ 0`, with a strictly positive self-adjoint realization
+`A` in `L²(E, μ)` that has compact resolvent, and let `r + r = m`. There is a constant `C` such
+that whenever `f` in the domain `H^m(M; E)` of `A` is the image in `L²(E, μ)` of `y ∈ H^r(M; E)`,
+`‖y‖²_{H^r} ≤ C re ⟪A f, f⟫` and `re ⟪A f, f⟫ ≤ C ‖y‖²_{H^r}`: both sides are equivalent to
+`‖A^{1/2} f‖² = re ⟪A f, f⟫`. -/
+theorem exists_norm_sq_le_mul_re_inner_and_re_inner_le_mul_norm_sq {r : ℝ} (hr : r + r = m) :
+    ∃ C, ∀ (f : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+        hm).domain) (y : sectionChartSobolevSpace he ψ t ρ hρ b r),
+      sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ (by linarith) y = f →
+        ‖y‖ ^ 2 ≤ C * RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ
+          hρ b hψ hρψ P hm f, (f : LpSection ℂ V E 2 μ)⟫_ℂ ∧
+        RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P hm
+          f, (f : LpSection ℂ V E 2 μ)⟫_ℂ ≤ C * ‖y‖ ^ 2 := by
+  -- The orders `r` and `(1 / 2) m` are equal but not definitionally so.
+  obtain rfl : r = ((1 / 2 : ℝ≥0) : ℝ) * m := by push_cast; linarith
+  obtain ⟨C, hC⟩ := hPe.exists_norm_le_mul_norm_posPow hA h hpos hP hker (1 / 2)
+  refine ⟨C ^ 2, fun f y hy ↦ ?_⟩
+  -- `re ⟪A f, f⟫ = ‖A^{1/2} f‖²`, and `f` is the image of `y`.
+  obtain ⟨hu, hAu⟩ := LinearPMap.re_inner_apply_eq_norm_posPow_half_sq hpos hker f
+  obtain ⟨h₁, h₂⟩ := hC y
+  rw [show (⟨_, hA.sectionChartSobolevToLpSection_mem_domain_posPow h hpos hP hker y⟩ :
+      (LinearPMap.posPow _ hA h (1 / 2)).domain) = ⟨f, hu⟩ from Subtype.ext hy] at h₁ h₂
+  rw [hAu, ← mul_pow, ← mul_pow]
+  exact ⟨pow_le_pow_left₀ (norm_nonneg _) h₁ 2, pow_le_pow_left₀ (norm_nonneg _) h₂ 2⟩
 
 /-! ### Shifting the Sobolev order -/
 

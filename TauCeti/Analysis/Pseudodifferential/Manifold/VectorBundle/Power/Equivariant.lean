@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Equivari
 public import TauCeti.RepresentationTheory.Continuous.FunctionalCalculus
 
 /-!
-# The spectral powers of an invariant elliptic operator on a vector bundle
+# The spectral and complex powers of an invariant elliptic operator on a vector bundle
 
 Let `M` be a compact manifold modelled on `ℝⁿ`, `μ` a finite measure on `M` with a smooth positive
 density, and `E` a smooth complex vector bundle over `M` with Hermitian fibres. Let a group `G` act
@@ -34,9 +34,14 @@ In the strictly positive case these powers change the order of an equivariant el
 while preserving equivariance. In general the negative powers are powers of the Green operator,
 zero outside the nonnegative cone. Their graph inverses act as zero on the range whenever the
 corresponding Green power is noninjective.
-The complex powers `A^{-s}`, `s ∈ ℂ` (`LinearPMap.negCpow`), commute with the representation as
-well (`TauCeti.IsSectionClassicalElliptic.commute_negCpow_sectionChartSobolevRealization`). For
-strictly positive `A` and `0 < re s < 1` they are Seeley's contour integrals of the resolvent.
+
+The same invariance holds for the complex powers of Seeley's construction: every complex negative
+power `A^{-s}`, `s ∈ ℂ` (`LinearPMap.negCpow`), commutes with the representation
+(`TauCeti.IsSectionClassicalElliptic.commute_negCpow_sectionChartSobolevRealization`), and the
+action preserves the domain of every positive complex power `A^s` and commutes with `A^s` there
+(`TauCeti.IsSectionClassicalElliptic.isEquivariant_posCpow_sectionChartSobolevRealization`).
+For strictly positive `A` and `0 < re s < 1` the negative powers are Seeley's contour integrals
+of the resolvent.
 
 ## Main results
 
@@ -47,8 +52,9 @@ strictly positive `A` and `0 < re s < 1` they are Seeley's contour integrals of 
   resolvent, its negative powers commute with the representation.
 * `TauCeti.IsSectionClassicalElliptic.isEquivariant_posPow_sectionChartSobolevRealization`: for
   compact resolvent, its positive powers are equivariant.
-* `TauCeti.IsSectionClassicalElliptic.commute_negCpow_sectionChartSobolevRealization`: for compact
-  resolvent, its complex negative powers commute with the representation.
+* `TauCeti.IsSectionClassicalElliptic.commute_negCpow_sectionChartSobolevRealization`,
+  `TauCeti.IsSectionClassicalElliptic.isEquivariant_posCpow_sectionChartSobolevRealization`: so are
+  its complex powers.
 
 ## References
 
@@ -150,5 +156,20 @@ theorem IsSectionClassicalElliptic.isEquivariant_posPow_sectionChartSobolevReali
       (Φ.lpSectionRepresentation hμG 2) :=
   (hPe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
     hm Φ Φ hμG hP hΦ hPG).posPow s
+
+/-- **The positive complex powers of an invariant elliptic operator are invariant.** Let a group
+`G` act on a compact manifold, preserving `μ`, and on a Hermitian bundle `E` by fibrewise linear
+isometries `Φ`, mapping smooth sections to smooth sections. If an elliptic classical
+pseudodifferential operator `P : Γ(E) → Γ(E)` of order `m ≥ 0` commutes with the action and its
+realization `A` in `L²(E, μ)` is self-adjoint with compact resolvent, then the representation of
+`G` on `L²(E, μ)` preserves the domain of every positive complex power `A^s` and commutes with
+`A^s` there. -/
+theorem IsSectionClassicalElliptic.isEquivariant_posCpow_sectionChartSobolevRealization
+    (s : ℂ) :
+    ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ P
+      hm).posCpow hA h s).IsEquivariant (Φ.lpSectionRepresentation hμG 2)
+      (Φ.lpSectionRepresentation hμG 2) :=
+  (hPe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+    hm Φ Φ hμG hP hΦ hPG).posCpow s
 
 end TauCeti
