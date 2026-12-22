@@ -78,8 +78,8 @@ theorem norm_ofMatrix_replicateRow {ι : Type*} [Unique ι] (v : C⋆ᵐᵒᵈ(�
         toOneByOne ι ℂ ℂ ((∑ i, ‖v i‖ ^ 2 : ℝ) : ℂ) := by
     ext i j
     simp [mul_apply, RCLike.mul_conj]
-  have : Fintype ι := Unique.fintype
-  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sq_eq_sum, ← norm_conjTranspose, sq,
+  refine (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).1 ?_
+  rw [norm_sq_eq_sum, ← norm_conjTranspose, sq,
     ← norm_conjTranspose_mul_self, h, norm_toOneByOne, Complex.norm_real,
     Real.norm_of_nonneg (by positivity)]
 
