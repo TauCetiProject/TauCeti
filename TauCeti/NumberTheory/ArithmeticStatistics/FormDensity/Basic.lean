@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.Algebra.Order.Antidiag.Finsupp.Basic
 
 /-!
 # Homogeneous forms by their coefficient vectors
@@ -51,8 +52,8 @@ def Monomials : Finset (σ →₀ ℕ) :=
 
 /-- An exponent vector lies in `Monomials σ d` exactly when its total degree is `d`. -/
 @[simp]
-theorem mem_monomials {m : σ →₀ ℕ} : m ∈ Monomials σ d ↔ m.degree = d := by
-  simp [Monomials, Finsupp.degree_eq_sum]
+theorem mem_monomials {m : σ →₀ ℕ} : m ∈ Monomials σ d ↔ m.degree = d :=
+  Finset.mem_finsuppAntidiag_univ
 
 variable (σ d) in
 /-- **Stars and bars.** There are `binom(#σ + d - 1, d)` monomials of degree `d` in the

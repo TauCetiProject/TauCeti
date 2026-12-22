@@ -9,6 +9,7 @@ public import Mathlib.Data.ENat.Basic
 public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.Finsupp.Order
 public import TauCeti.Data.Finsupp.Weight
+public import TauCeti.Algebra.Order.Antidiag.Finsupp.Basic
 import TauCeti.Data.Finsupp.MapDomain
 
 /-!
@@ -100,12 +101,6 @@ theorem degree_eq_of_mem_monomialUpShadow {A : Finset (σ →₀ ℕ)} {d : ℕ}
     v.degree = d + 1 := by
   obtain ⟨u, hu, i, rfl⟩ := mem_monomialUpShadow.1 hv
   simp [hA u hu]
-
-/-- Over a finite set of variables, `univ.finsuppAntidiag d` is the finset of monomials of degree
-`d`. -/
-theorem mem_finsuppAntidiag_univ {u : σ →₀ ℕ} {d : ℕ} :
-    u ∈ (univ : Finset σ).finsuppAntidiag d ↔ u.degree = d := by
-  simp [mem_finsuppAntidiag, Finsupp.degree_eq_sum]
 
 /-- The upper shadow of all monomials of degree `d` is the set of all monomials of degree
 `d + 1`: every monomial of positive degree is divisible by a variable. -/

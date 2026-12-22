@@ -233,13 +233,13 @@ private theorem card_sdiff_monomialUpShadow_succ_of_forall {k : ℕ}
     calc _ < #((univ : Finset (Fin (n + 1))).finsuppAntidiag k) :=
           card_lt_card (sdiff_ssubset (isLexSegment_divX0 hL).subset_finsuppAntidiag_univ hne)
       _ = _ := by
-          rw [card_finsuppAntidiag_nat_eq_multichoose, card_univ, Fintype.card_fin,
-            Nat.multichoose_eq, show n + 1 + k - 1 = n + k by omega]
+          rw [card_finsuppAntidiag_nat_eq_choose, card_univ, Fintype.card_fin,
+            show n + 1 + k - 1 = n + k by omega]
   rw [card_sdiff_eq_add L.monomialUpShadow (k + 1), card_sdiff_eq_add L k,
     withoutX0_monomialUpShadow, divX0_monomialUpShadow, h00, monomialUpShadow_empty, sdiff_empty,
-    sdiff_empty, union_eq_right.2 hLsub, ih, card_finsuppAntidiag_nat_eq_multichoose,
-    card_finsuppAntidiag_nat_eq_multichoose, card_univ, Fintype.card_fin, Nat.multichoose_eq,
-    Nat.multichoose_eq, show n + (k + 1) - 1 = n + k by omega,
+    sdiff_empty, union_eq_right.2 hLsub, ih, card_finsuppAntidiag_nat_eq_choose,
+    card_finsuppAntidiag_nat_eq_choose, card_univ, Fintype.card_fin,
+    show n + (k + 1) - 1 = n + k by omega,
     show n + (k + 1 + 1) - 1 = n + k + 1 by omega, Nat.macaulayUpper_choose_add ha]
 
 /-- The count in `Fin n` variables for a nonempty lex segment, by induction on `n` and `d`. -/
