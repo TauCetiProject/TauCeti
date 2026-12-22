@@ -50,12 +50,6 @@ theorem frameCoords_smul_symm_apply (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) (w :
   rw [frameCoords_symm_apply, frameCoords_symm_apply, adelicUnitaryGroup.smul_def, frame_smul]
   simp [Subgroup.smul_def, Units.smul_def, mulVec_mulVec, _root_.mul_inv_rev]
 
-/-- The rational embedding takes values in the rational points. -/
-theorem rationalEmbedding_mem_rationalPoints (γ : unitaryGroupOf V.gram) :
-    V.rationalEmbedding γ ∈ V.rationalPoints := by
-  rw [rationalPoints_def]
-  exact ⟨γ, rfl⟩
-
 /-- In frame coordinates the rational point `x⁻¹ γ x` acts by the matrix `γ`:
 `(x⁻¹ γ x) (x⁻¹ a) = x⁻¹ (γ a)`. -/
 theorem rationalEmbedding_smul_frameCoords_symm (γ : unitaryGroupOf V.gram) (a : ι → 𝔸[E]) :

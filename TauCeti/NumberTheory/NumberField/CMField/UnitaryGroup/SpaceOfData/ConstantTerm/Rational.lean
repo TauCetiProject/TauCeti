@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.RaisesDegree
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ConstantTerm
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
-import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.MovedSpace
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.RationalInvariance
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Rational
@@ -42,9 +41,10 @@ not lower the degrees, the constant term of `ω_{a,b}(γ g, δ h) f` at `w` is t
 Adapted from `New.Grading.constTerm_mul_of_mem_ratBessel` in
 `src/Lib/Weil/Periods/ConstantTerm.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
-descended from https://github.com/lsernau/grh-lean). There `γ` lies in a Bessel group, `θ` is the
-canonical theta functional and the proof passes through the zero term of a splitting; here `γ` is
-any rational isometry that does not lower the degree, `θ` is arbitrary and no splitting is used.
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
+There `γ` lies in a Bessel group, `θ` is the canonical theta functional and the proof passes through
+the zero term of a splitting; here `γ` is any rational isometry that does not lower the degree, `θ`
+is arbitrary and no splitting is used.
 -/
 
 public section
@@ -85,7 +85,7 @@ theorem subspaceMean_dataWeilRep_rationalEmbedding {Z : Submodule E (n → E)}
         Z).finrank_eq.symm
   have hmap' := Z.adelicPoints_map_mulVecLin γ.val.val
   rw [hmap] at hmap'
-  -- The automorphism `a ↦ γ a` of `Z(𝔸)`, and the map it induces on `Z(𝔸) / Z(E)`.
+  -- The automorphism `a ↦ γ a` of `Z(𝔸)`.
   let g : Z.adelicPoints →+ Z.adelicPoints :=
     { toFun a := ⟨γ.val.val.map (algebraMap E 𝔸[E]) *ᵥ a,
         hmap'.ge (Submodule.mem_map_of_mem a.property)⟩
@@ -102,24 +102,13 @@ theorem subspaceMean_dataWeilRep_rationalEmbedding {Z : Submodule E (n → E)}
   have hsurj : Function.Surjective g := fun a ↦ by
     obtain ⟨b, hb, h⟩ := hmap'.le a.property
     exact ⟨⟨b, hb⟩, Subtype.ext h⟩
-  let φ := QuotientAddGroup.map _ Z.rationalPoints g hle
-  have hφ : Continuous φ := QuotientAddGroup.isOpenQuotientMap_mk.continuous_comp_iff.1
-    (QuotientAddGroup.continuous_mk.comp hcont)
-  have hφs : Function.Surjective φ := QuotientAddGroup.map_surjective_of_surjective _ _ _
-    (QuotientAddGroup.mk_surjective.comp hsurj) hle
-  rw [subspaceMean_apply, subspaceMean_apply,
-    ← Measure.integral_comp_eq_of_isAddRightInvariant ν ν φ hφ.measurable hφs
-      (V.integrable_apply_dataHeisenbergRep_out W hZ (fun z _ ↦ hθ z) ν _).aestronglyMeasurable]
+  rw [V.subspaceMean_eq_integral_comp W hZ (fun z _ ↦ hθ z) ν ν hcont hsurj hle, subspaceMean_apply]
   congr with q
-  have hq : φ q = (g q.out : Z.adelicPoints ⧸ Z.rationalPoints) := by
-    conv_lhs => rw [← QuotientAddGroup.out_eq' q]
-    exact QuotientAddGroup.map_mk _ _ _ hle _
   have hθ' := (W.isLatticeInvariant_rationalVectors_iff V).2 hθ
   have hx : (V.rationalEmbedding γ)⁻¹ • V.frameCoords.symm (g q.out) = V.frameCoords.symm q.out :=
     inv_smul_eq_iff.2 (V.rationalEmbedding_smul_frameCoords_symm γ q.out).symm
-  rw [hq, V.apply_dataHeisenbergRep_out_mk W hZ (fun z _ ↦ hθ z),
-    hθ'.apply_dataHeisenbergRep_dataWeilRep_of_mem_rationalPoints W h₄ h₇
-      (V.rationalEmbedding_mem_rationalPoints γ), hx]
+  rw [hθ'.apply_dataHeisenbergRep_dataWeilRep_of_mem_rationalPoints W h₄ h₇
+    (V.rationalEmbedding_mem_rationalPoints γ), hx]
 
 variable {deg : n → ℤ} (hdeg : ∀ r r', 0 < deg r + deg r' → V.gram r r' = 0)
   (hθ : ∀ z f, θ (W.dataHeisenbergRep s (V.rationalVectors z) f) = θ f)
