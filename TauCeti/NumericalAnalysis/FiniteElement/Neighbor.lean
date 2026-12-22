@@ -30,9 +30,12 @@ each of its two cells. This is the bookkeeping behind the jumps and averages acr
 nonconforming and discontinuous Galerkin methods, and behind the continuity of normal components
 across facets that characterizes the global Raviart–Thomas space.
 
-Uniqueness of the partner is where conformity enters: two cells other than `i` containing the
-facet would both lie on the side of its hyperplane opposite to `i`, so their open cells would
-meet near the facet (`Affine.Simplex.nonempty_interior_inter_of_inner_facetNormal_ne`).
+Uniqueness of the partner comes from the disjointness of the open cells
+(`TauCeti.SimplicialMesh.disjoint_interior`), not from conformity: two cells other than `i`
+containing the facet would both lie on the side of its hyperplane opposite to `i`, so their open
+cells would meet near the facet (`Affine.Simplex.nonempty_interior_inter_of_inner_facetNormal_ne`).
+Conformity is what lets the neighbour be characterised by containment of the closed facet
+(`TauCeti.SimplicialMesh.neighbor_eq_some_iff_closedInterior_subset`).
 
 ## References
 
@@ -61,7 +64,7 @@ private theorem facetNormal_eq_neg_of_range_eq {i j : Fin M.numCells} {a b : Fin
   Affine.Simplex.facetNormal_eq_neg_of_disjoint_interior (M.affineSpan_cell_eq_top i)
     (M.affineSpan_cell_eq_top j) h.symm (M.disjoint_interior_closedInterior hj.symm)
 
-/-- In a conforming mesh at most one cell other than `i` has the facet of `i` opposite `a` as one
+/-- In a mesh at most one cell other than `i` has the facet of `i` opposite `a` as one
 of its facets, and that facet is opposite a unique vertex of it. -/
 private theorem eq_of_range_faceOpposite_eq_of_range_faceOpposite_eq {i j j' : Fin M.numCells}
     {a b b' : Fin (d + 1)} (hj : j ≠ i) (hj' : j' ≠ i)
@@ -198,43 +201,6 @@ theorem neighbor_eq_some_iff {i j : Fin M.numCells} {a : Fin (d + 1)} :
 theorem neighbor_eq_none_iff {i : Fin M.numCells} {a : Fin (d + 1)} :
     M.neighbor i a = none ↔ M.IsBoundaryFacet i a := by
   rw [neighbor_def, Option.map_eq_none_iff, neighborFacet_eq_none_iff]
-
-omit [NeZero d] in
-/-- A vertex of one cell lying in another closed cell is a vertex of the latter: by conformity it
-is a convex combination of the common vertices of the two cells. -/
-theorem points_mem_range_of_mem_closedInterior {i j : Fin M.numCells} {m : Fin (d + 1)}
-    (h : (M.cell i).points m ∈ (M.cell j).closedInterior) :
-    (M.cell i).points m ∈ range (M.cell j).points := by
-  set b := (M.cell i).affineBasis (M.affineSpan_cell_eq_top i)
-  have hb : ⇑b = (M.cell i).points := (M.cell i).coe_affineBasis _
-  have hmem : (M.cell i).points m ∈
-      convexHull ℝ (range (M.cell i).points ∩ range (M.cell j).points) := by
-    rw [← M.conforming]
-    exact ⟨(M.cell i).point_mem_closedInterior m, h⟩
-  -- Otherwise the common vertices lie in the hyperplane where the `m`-th coordinate vanishes.
-  by_contra hnot
-  have hsub : range (M.cell i).points ∩ range (M.cell j).points ⊆ b.coord m ⁻¹' {0} := by
-    rintro _ ⟨⟨m', rfl⟩, hm'⟩
-    have hmm' : m ≠ m' := by
-      rintro rfl
-      exact hnot hm'
-    rw [mem_preimage, mem_singleton_iff, ← hb, AffineBasis.coord_apply_ne _ hmm']
-  have h0 := convexHull_min hsub ((convex_singleton (0 : ℝ)).affine_preimage (b.coord m)) hmem
-  rw [mem_preimage, mem_singleton_iff, ← hb, AffineBasis.coord_apply_eq] at h0
-  exact one_ne_zero h0
-
-/-- A cell contains the closed facet of another cell iff it has all the vertices of that facet. -/
-theorem closedInterior_faceOpposite_subset_iff {i j : Fin M.numCells} {a : Fin (d + 1)} :
-    ((M.cell i).faceOpposite a).closedInterior ⊆ (M.cell j).closedInterior ↔
-      range ((M.cell i).faceOpposite a).points ⊆ range (M.cell j).points := by
-  rw [← convexHull_eq_closedInterior]
-  refine ⟨fun h x hx => ?_, fun h => ?_⟩
-  · have hxj := h (subset_convexHull ℝ _ hx)
-    rw [range_faceOpposite_points] at hx
-    obtain ⟨m, -, rfl⟩ := hx
-    exact M.points_mem_range_of_mem_closedInterior hxj
-  · rw [← convexHull_eq_closedInterior]
-    exact convexHull_mono h
 
 /-- The cell across the facet of the cell `i` opposite `a` is `j` iff `j` is another cell
 containing that closed facet. -/

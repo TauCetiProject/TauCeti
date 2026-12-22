@@ -214,9 +214,9 @@ theorem nonempty_interior_inter_of_inner_facetNormal_ne
   -- Move from `w` against the sum of the two normals.
   set ν := K₁.facetNormal i₁ + K₂.facetNormal i₂
   have hc : 0 < 1 + ⟪K₁.facetNormal i₁, K₂.facetNormal i₂⟫ := by
-    have := neg_le_of_abs_le (abs_real_inner_le_norm (K₁.facetNormal i₁) (K₂.facetNormal i₂))
-    rw [norm_facetNormal, norm_facetNormal, mul_one] at this
-    exact neg_lt_iff_pos_add'.1 (lt_of_le_of_ne this hn.symm)
+    have := (neg_one_le_real_inner_of_norm_eq_one (K₁.norm_facetNormal i₁)
+      (K₂.norm_facetNormal i₂)).lt_of_ne hn.symm
+    linarith
   have hlim : Tendsto (fun t : ℝ => w - t • ν) (𝓝[>] 0) (𝓝 w) :=
     ((by fun_prop : Continuous fun t : ℝ => w - t • ν).tendsto' 0 w (by simp)).mono_left
       nhdsWithin_le_nhds
@@ -230,8 +230,7 @@ theorem nonempty_interior_inter_of_inner_facetNormal_ne
     ring
   have hneg : ∀ m : E, ⟪ν, m⟫ = 1 + ⟪K₁.facetNormal i₁, K₂.facetNormal i₂⟫ →
       ⟪w - t • ν - w, m⟫ < 0 := fun m hm => by
-    rw [sub_sub_cancel_left, inner_neg_left, inner_smul_left, hm, RCLike.conj_to_real,
-      neg_neg_iff_pos]
+    rw [sub_sub_cancel_left, inner_neg_left, real_inner_smul_left, hm, neg_neg_iff_pos]
     exact mul_pos ht hc
   exact ⟨_, ht₁.2 (hneg _ hν₁), ht₂.2 (hneg _ hν₂)⟩
 
@@ -246,11 +245,9 @@ theorem facetNormal_eq_neg_of_disjoint_interior
   have hn : ⟪K₁.facetNormal i₁, K₂.facetNormal i₂⟫ = -1 := by
     by_contra hn
     exact (nonempty_interior_inter_of_inner_facetNormal_ne hK₁ hK₂ h hn).not_disjoint hd
-  have hsq : ‖K₁.facetNormal i₁ + K₂.facetNormal i₂‖ ^ 2 = 0 := by
-    rw [norm_add_sq_real, hn, norm_facetNormal, norm_facetNormal]
-    norm_num
-  rw [eq_neg_iff_add_eq_zero, add_comm, ← norm_eq_zero]
-  exact pow_eq_zero_iff two_ne_zero |>.1 hsq
+  rw [real_inner_comm, inner_eq_neg_one_iff_of_norm_eq_one (K₂.norm_facetNormal i₂)
+    (K₁.norm_facetNormal i₁)] at hn
+  exact hn
 
 end SharedFacet
 
