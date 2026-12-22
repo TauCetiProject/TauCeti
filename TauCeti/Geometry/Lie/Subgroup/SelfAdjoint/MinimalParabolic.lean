@@ -147,17 +147,6 @@ namespace IsMaximalAbelianSymmetric
 variable (h𝔞 : G.IsMaximalAbelianSymmetric 𝔞)
 include h𝔞
 
-/-- The elements of `𝔞` are Hermitian. -/
-theorem isHermitian {H : Matrix m m ℝ} (hH : H ∈ 𝔞) : H.IsHermitian :=
-  (conjTranspose_eq_transpose_of_trivial H).trans (h𝔞.isSymm H hH)
-
-/-- The elements of `𝔞` are self-adjoint. -/
-theorem isSelfAdjoint {H : Matrix m m ℝ} (hH : H ∈ 𝔞) : IsSelfAdjoint H :=
-  Matrix.isHermitian_iff_isSelfAdjoint.1 (h𝔞.isHermitian hH)
-
-theorem expUnit_mem {H : Matrix m m ℝ} (hH : H ∈ 𝔞) : TauCeti.expUnit H ∈ G := by
-  simpa using mem_linearLieAlgebra_iff.1 (h𝔞.mem_linearLieAlgebra H hH) 1
-
 /-- `M * exp 𝔞` commutes with `𝔞`. -/
 private theorem commute_mul_expUnit {k : GL m ℝ} (hk : k ∈ G.orthogonalCentralizer 𝔞)
     {H H' : Matrix m m ℝ} (hH : H ∈ 𝔞) (hH' : H' ∈ 𝔞) :

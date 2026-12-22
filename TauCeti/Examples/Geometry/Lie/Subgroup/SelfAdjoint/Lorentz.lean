@@ -390,12 +390,7 @@ theorem horosphericalMatrix_add (v w : ι → ℝ) :
   · ext i j
     fin_cases i <;> fin_cases j
     · simp [vecMul]
-    · simp only [dotProduct_add, add_dotProduct, dotProduct_comm w v, neg_add_rev, Fin.zero_eta,
-        Fin.isValue, Fin.mk_one, of_apply, cons_val', cons_val_one, cons_val_fin_one, cons_val_zero,
-        cons_mul, Nat.succ_eq_add_one, Nat.reduceAdd, Matrix.symm_of, zero_vecMul, empty_mul,
-        coe_rowEquiv, row_of, vecMul_cons, head_cons, one_smul, tail_cons, smul_cons, smul_eq_mul,
-        mul_zero, mul_one, smul_empty, empty_vecMul, add_zero, add_cons, empty_add_empty, zero_smul,
-        zero_add, Matrix.add_apply, vecMul, neg_dotProduct, Pi.zero_apply]
+    · simp [vecMul, dotProduct_add, add_dotProduct, dotProduct_comm w v]
       ring
     · simp [vecMul]
     · simp [vecMul]

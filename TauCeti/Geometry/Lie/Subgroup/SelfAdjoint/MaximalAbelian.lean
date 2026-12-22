@@ -121,6 +121,18 @@ theorem isSymm (H : Matrix m m ℝ) (hH : H ∈ 𝔞) : H.IsSymm :=
 theorem mem_linearLieAlgebra (H : Matrix m m ℝ) (hH : H ∈ 𝔞) : H ∈ G.linearLieAlgebra :=
   (mem_hermitianLieSubmodule_iff_isSymm.1 (Submodule.IsMaximalAbelianIn.le h𝔞 hH)).2
 
+/-- The elements of `𝔞` are Hermitian. -/
+theorem isHermitian {H : Matrix m m ℝ} (hH : H ∈ 𝔞) : H.IsHermitian :=
+  (conjTranspose_eq_transpose_of_trivial H).trans (h𝔞.isSymm H hH)
+
+/-- The elements of `𝔞` are self-adjoint. -/
+theorem isSelfAdjoint {H : Matrix m m ℝ} (hH : H ∈ 𝔞) : IsSelfAdjoint H :=
+  Matrix.isHermitian_iff_isSelfAdjoint.1 (h𝔞.isHermitian hH)
+
+/-- The exponential of an element of `𝔞` lies in `G`. -/
+theorem expUnit_mem {H : Matrix m m ℝ} (hH : H ∈ 𝔞) : TauCeti.expUnit H ∈ G := by
+  simpa using mem_linearLieAlgebra_iff.1 (h𝔞.mem_linearLieAlgebra H hH) 1
+
 /-- The elements of `𝔞` commute with each other. -/
 theorem commute (H : Matrix m m ℝ) (hH : H ∈ 𝔞) (H' : Matrix m m ℝ) (hH' : H' ∈ 𝔞) :
     Commute H H' :=
