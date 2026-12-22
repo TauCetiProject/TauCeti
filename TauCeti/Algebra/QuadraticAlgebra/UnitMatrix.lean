@@ -135,6 +135,22 @@ theorem coe_periodUnitMatrixEquiv_symm (M : periodMatrixGroup a b) :
   obtain ⟨u, rfl⟩ := periodUnitMatrixEquiv.surjective M
   simp [periodMulMatrix_eq]
 
+/-- A quadratic multiplication matrix is determined by its bottom row. -/
+theorem periodMatrixGroup.ext {M M' : periodMatrixGroup a b}
+    (h₁₀ : (M : GL (Fin 2) R) 1 0 = (M' : GL (Fin 2) R) 1 0)
+    (h₁₁ : (M : GL (Fin 2) R) 1 1 = (M' : GL (Fin 2) R) 1 1) : M = M' := by
+  apply periodUnitMatrixEquiv.symm.injective
+  apply Units.ext
+  rw [coe_periodUnitMatrixEquiv_symm, coe_periodUnitMatrixEquiv_symm, h₁₀, h₁₁]
+
+/-- A quadratic multiplication matrix is determined by its bottom row `![0, 1] ᵥ* M`. -/
+theorem periodMatrixGroup.ext_of_vecMul_eq {M M' : periodMatrixGroup a b}
+    (h : ![0, 1] ᵥ* ((M : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R) =
+      ![0, 1] ᵥ* ((M' : GL (Fin 2) R) : Matrix (Fin 2) (Fin 2) R)) : M = M' :=
+  periodMatrixGroup.ext
+    (by simpa [Matrix.vecMul, dotProduct, Fin.sum_univ_two] using congrFun h 0)
+    (by simpa [Matrix.vecMul, dotProduct, Fin.sum_univ_two] using congrFun h 1)
+
 /-- Coefficient change on the algebra's units is the entrywise coefficient change on matrices. -/
 @[simp]
 theorem periodUnitMatrix_mapRingHom {S : Type*} [CommRing S] (f : R →+* S)

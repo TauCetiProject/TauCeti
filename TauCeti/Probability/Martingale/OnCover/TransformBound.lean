@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.OnCover.OneSplitApproximation
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.Basic.ENNReal.Approximation
 
 /-!
 # Transferring finite one-split transform bounds
@@ -66,29 +68,14 @@ theorem eLpNorm_scalarTransform_le_of_oneSplit
     have : SigmaFinite (μ.trim (ℱ.le j)) :=
       sigmaFiniteTrim_mono (ℱ.le j) (ℱ.mono (Nat.zero_le j))
     exact hf.memLp_of_le hj hp hL
-  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
-  obtain ⟨δ, hδ, hδε⟩ := ENNReal.exists_pos_mul_lt (a := 1 + (C : ℝ≥0∞))
-    (by simp) (ENNReal.coe_pos.2 hε).ne'
+  refine ENNReal.le_of_forall_ne_zero_le_add_mul (K := 1 + (C : ℝ≥0∞)) (by simp) fun δ hδ ↦ ?_
   obtain ⟨s, N, P, g, w, t, hs, hμs, hP, -, htN, hoff, hwB, hgP, hw0, hw,
     herr, -, -⟩ := hf.exists_oneSplitPartitions_eLpNorm_scalarTransform_sub_lt
-      hp hp' hlevels hv0 hv hB hδ.ne'
+      hp hp' hlevels hv0 hv hB hδ
   have hg := (herr (Fin.last n)).1
   have hT := (herr (Fin.last n)).2
   simp only [Fin.val_last, htN] at hg hT
   have htest := hbound s N P g w (ℱ.le 0 _ hs) hμs hP hoff hwB hgP hw0 hw
-  calc
-    eLpNorm (scalarTransform v f n) p μ =
-        eLpNorm ((scalarTransform v f n - scalarTransform w g N) +
-          scalarTransform w g N) p μ := by rw [sub_add_cancel]
-    _ ≤ eLpNorm (scalarTransform v f n - scalarTransform w g N) p μ +
-          eLpNorm (scalarTransform w g N) p μ := eLpNorm_add_le hp
-    _ ≤ δ + C * eLpNorm (g N) p μ := add_le_add hT.le htest
-    _ ≤ δ + C * (eLpNorm (f n) p μ + δ) := by
-      gcongr
-      have htri := eLpNorm_sub_le (f := f n) (g := f n - g N) (μ := μ) hp
-      simp only [sub_sub_cancel] at htri
-      exact htri.trans (add_le_add_right hg.le _)
-    _ = C * eLpNorm (f n) p μ + δ * (1 + C) := by ring
-    _ ≤ C * eLpNorm (f n) p μ + ε := add_le_add_right hδε.le _
+  exact (eLpNorm_le_mul_add_of_approx hp hg.le hT.le htest).trans_eq (by ring)
 
 end TauCeti.MartingaleOnCover

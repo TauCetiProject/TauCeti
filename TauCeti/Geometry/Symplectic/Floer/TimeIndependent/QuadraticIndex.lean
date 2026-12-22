@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Neck
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Algebra.Order.Floor.Ring
-import TauCeti.Analysis.Normed.Operator.RotationLoop
+import TauCeti.Analysis.Normed.Operator.Rotation.Loop
 import TauCeti.Analysis.Sobolev.Cylinder.Frame
 import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.MorseIndex
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
@@ -184,18 +184,6 @@ section Quadratic
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
 
-/-- **The origin is nondegenerate for a non-resonant rate.** If `c ∉ 2π ℤ`, the origin is a
-nondegenerate fixed point of the time-one map of `(c / 2) ‖y‖²`. -/
-private theorem isNondegenerateFixedPt_div_two_mul_norm_sq {c : ℝ}
-    (hc : ∀ k : ℤ, c ≠ 2 * π * k) {K : ℝ≥0}
-    (hX : LipschitzWith K
-      ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension fun _ y ↦ c / 2 * ‖y‖ ^ 2)) :
-    IsNondegenerateFixedPt 𝓘(ℝ, F)
-      ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (fun _ y ↦ c / 2 * ‖y‖ ^ 2) hX 0 1)
-      0 :=
-  isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (c / 2) hX fun k hk ↦
-    hc k (by linarith)
-
 /-- The data `(i, 0, (c(s) / 2) ‖y‖²)` of a coefficient `c` equal to `c₋` for `s ≤ -R` and to
 `c₊` for `s ≥ R` are cylindrical near the ends, with the Hamiltonians `(c± / 2) ‖y‖²`. -/
 private theorem isCylindricalNearEnds_div_two_mul_norm_sq {c : ℝ → ℝ} (hc : ContDiff ℝ 2 c)
@@ -264,8 +252,9 @@ theorem index_floerSobolevOperator_div_two_mul_norm_sq {cm cp : ℝ}
   have h := index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub_of_fderiv_eq_zero
     (ω := imInnerSymplecticForm F) imInnerSymplecticForm_apply
     (contDiff_div_two_mul_norm_sq ℂ cm) (contDiff_div_two_mul_norm_sq ℂ cp) hXm hXp
-    (hpm cm) (isNondegenerateFixedPt_div_two_mul_norm_sq hcm hXm) (hpm cp)
-    (isNondegenerateFixedPt_div_two_mul_norm_sq hcp hXp) hcyl hJ hKs hKt hJc hu hum hδm hup hδp
+    (hpm cm) (isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero hXm hcm)
+    (hpm cp) (isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero hXp hcp)
+    hcyl hJ hKs hKt hJc hu hum hδm hup hδp
   -- The Conley–Zehnder index of the origin of `(c / 2) ‖y‖²` is `-n (2 ⌊c / 2π⌋ + 1)`.
   have hCZ (c : ℝ) :=
     orbitConleyZehnderIndex_mul_norm_sq (G := F) (c / 2)
@@ -339,12 +328,12 @@ theorem isFredholm_scalarCauchyRiemannOperator {c : ℝ → ℝ} (hc : ContDiff 
     (fun _ _ ↦ imInnerSymplecticForm_compatible) contDiff_const
     hXm ((contDiff_div_two_mul_norm_sq ℂ cm).comp contDiff_snd) (fun _ ↦ rfl)
     (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (cm / 2)) (fun _ ↦ rfl)
-    (SymplecticForm.isNondegenerateFixedPt_div_two_mul_norm_sq hcm' hXm)
+    (isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero hXm hcm')
     (tendstoUniformlyOn_const _ _ _)
     (SymplecticForm.tendstoUniformlyOn_sliceDefect_const_zero _ _)
     hXp ((contDiff_div_two_mul_norm_sq ℂ cp).comp contDiff_snd) (fun _ ↦ rfl)
     (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (cp / 2)) (fun _ ↦ rfl)
-    (SymplecticForm.isNondegenerateFixedPt_div_two_mul_norm_sq hcp' hXp)
+    (isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero hXp hcp')
     (tendstoUniformlyOn_const _ _ _)
     (SymplecticForm.tendstoUniformlyOn_sliceDefect_const_zero _ _)
 

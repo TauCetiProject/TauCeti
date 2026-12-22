@@ -54,18 +54,18 @@ variable {ρ : FunctionNorm μ} {f g : α →ₘ[μ] ℝ≥0∞}
 `t > 0`. -/
 def IsFullySymmetric (ρ : FunctionNorm μ) : Prop :=
   ∀ ⦃f g : α →ₘ[μ] ℝ≥0∞⦄, (∀ t : ℝ, 0 < t →
-    ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement g s ≤
-      ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s) → ρ g ≤ ρ f
+    μ.integratedDecreasingRearrangement g t ≤
+      μ.integratedDecreasingRearrangement f t) → ρ g ≤ ρ f
 
 theorem isFullySymmetric_iff : ρ.IsFullySymmetric ↔
     ∀ ⦃f g : α →ₘ[μ] ℝ≥0∞⦄, (∀ t : ℝ, 0 < t →
-      ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement g s ≤
-        ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s) → ρ g ≤ ρ f :=
+      μ.integratedDecreasingRearrangement g t ≤
+        μ.integratedDecreasingRearrangement f t) → ρ g ≤ ρ f :=
   Iff.rfl
 
 theorem IsFullySymmetric.map_le (hρ : ρ.IsFullySymmetric)
-    (h : ∀ t : ℝ, 0 < t → ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement g s ≤
-      ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s) : ρ g ≤ ρ f :=
+    (h : ∀ t : ℝ, 0 < t → μ.integratedDecreasingRearrangement g t ≤
+      μ.integratedDecreasingRearrangement f t) : ρ g ≤ ρ f :=
   hρ h
 
 /-- A fully symmetric function norm is **rearrangement invariant**: it takes the same value on
@@ -73,16 +73,15 @@ two classes whose decreasing rearrangements agree on `(0, ∞)`. -/
 theorem IsFullySymmetric.map_eq_of_eqOn (hρ : ρ.IsFullySymmetric)
     (h : EqOn (μ.decreasingRearrangement f) (μ.decreasingRearrangement g) (Ioi 0)) :
     ρ f = ρ g := by
-  have hint (t : ℝ) : ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s =
-      ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement g s :=
-    setLIntegral_congr_fun measurableSet_Ioc fun s hs ↦ h hs.1
-  exact le_antisymm (hρ.map_le fun t _ ↦ (hint t).le) (hρ.map_le fun t _ ↦ (hint t).ge)
+  exact le_antisymm
+    (hρ.map_le fun t _ ↦ (μ.integratedDecreasingRearrangement_congr h t).le)
+    (hρ.map_le fun t _ ↦ (μ.integratedDecreasingRearrangement_congr h t).ge)
 
 /-- The integral is a fully symmetric function norm. -/
 theorem isFullySymmetric_lintegral : (lintegral μ).IsFullySymmetric := fun f g h ↦ by
   rw [lintegral_apply, lintegral_apply,
-    ← μ.iSup_setLIntegral_Ioc_decreasingRearrangement g.aemeasurable,
-    ← μ.iSup_setLIntegral_Ioc_decreasingRearrangement f.aemeasurable]
+    ← μ.iSup_integratedDecreasingRearrangement g.aemeasurable,
+    ← μ.iSup_integratedDecreasingRearrangement f.aemeasurable]
   refine iSup_mono fun n ↦ ?_
   rcases n.eq_zero_or_pos with rfl | hn
   · simp

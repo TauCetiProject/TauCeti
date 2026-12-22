@@ -1,0 +1,263 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Cartan.DiscreteValuationRing
+import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.GroupTheory.DoubleCoset.Basic
+import TauCeti.GroupTheory.DoubleCoset.Identity
+import TauCeti.GroupTheory.DoubleCoset.Inv
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+import TauCeti.RingTheory.DiscreteValuationRing.FractionRing
+
+/-!
+# Canonical Cartan exponents of `GLₙ` over a discretely valued field
+
+Let `R` be a discrete valuation ring with fraction field `K`. By the Cartan decomposition
+(`TauCeti.existsUnique_monotone_mem_doubleCoset_diagGL_zpow`), for any uniformizer `ϖ` of `R` with
+image `π` in `Kˣ`, every `g ∈ GLₙ(K)` lies in a unique double coset
+`GLₙ(R) · diag(π^(a₀), …, π^(aₙ₋₁)) · GLₙ(R)` with `a₀ ≤ a₁ ≤ ⋯ ≤ aₙ₋₁`.
+
+Because any two uniformizers of `R` differ by a unit of `R`, this monotone exponent vector is
+independent of the choice of uniformizer. It defines `Matrix.GeneralLinearGroup.cartanExponents g R`
+(equivalently, the Smith exponents of `g` relative to the standard `R`-lattice).
+
+## Main definitions
+
+* `Matrix.GeneralLinearGroup.cartanExponents`: the canonical monotone tuple `Fin n → ℤ` of
+  Cartan/Smith exponents of `g : GL (Fin n) K` over a discrete valuation ring `R` with fraction
+  field `K`.
+
+## Main results
+
+* `Matrix.GeneralLinearGroup.monotone_cartanExponents`: the exponents are monotone.
+* `Matrix.GeneralLinearGroup.mem_doubleCoset_diagGL_zpow_cartanExponents` and
+  `Matrix.GeneralLinearGroup.cartanExponents_eq_iff`: characterization via the `GLₙ(R)` double
+  coset of `diag(π^(g.cartanExponents R))` for any uniformizer `ϖ`.
+* `Matrix.GeneralLinearGroup.cartanExponents_mul_map_left`,
+  `Matrix.GeneralLinearGroup.cartanExponents_mul_map_right`,
+  `Matrix.GeneralLinearGroup.cartanExponents_one`,
+  `Matrix.GeneralLinearGroup.cartanExponents_diagGL_zpow`, and
+  `Matrix.GeneralLinearGroup.cartanExponents_scalar_zpow_mul`: invariance and normalization rules.
+* `Matrix.GeneralLinearGroup.cartanExponents_eq_zero_iff` and
+  `Matrix.GeneralLinearGroup.cartanExponents_nonneg_iff`: vanishing iff `g ∈ GLₙ(R)`, and
+  nonnegativity iff `g` has all entries in `R`.
+* `Matrix.GeneralLinearGroup.cartanExponents_inv`: inversion negates and reverses the exponents.
+* `Matrix.GeneralLinearGroup.exists_unit_det_eq_mul_zpow_sum_cartanExponents`: the determinant
+  is a unit of `R` times `π^(∑ i, g.cartanExponents R i)`.
+* `Matrix.GeneralLinearGroup.cartanExponents_eq_ite_of_nonneg_of_sum_eq_one`: a matrix
+  with nonnegative exponents summing to `1` has exponents `(0, …, 0, 1)`.
+-/
+
+public section
+
+open DoubleCoset TauCeti
+
+namespace Matrix.GeneralLinearGroup
+
+variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R]
+  {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] {ϖ : R} {π : Kˣ} {n : ℕ}
+
+private theorem exists_cartanExponents (g : GL (Fin n) K) (R : Type*)
+    [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Algebra R K] [IsFractionRing R K] :
+    ∃ a : Fin n → ℤ, Monotone a ∧ ∀ {ϖ : R} {π : Kˣ}, Irreducible ϖ → algebraMap R K ϖ = π →
+      g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π ^ a i)
+        (map (n := Fin n) (algebraMap R K)).range
+        (map (n := Fin n) (algebraMap R K)).range := by
+  obtain ⟨ϖ₀, π₀, hϖ₀, hπ₀⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
+  obtain ⟨a, ha, hmem⟩ := exists_monotone_mem_doubleCoset_diagGL_zpow hϖ₀ hπ₀ g
+  refine ⟨a, ha, fun {ϖ π} hϖ hπ ↦ ?_⟩
+  rw [← doubleCoset_diagGL_zpow_eq_of_associated
+    (IsDiscreteValuationRing.associated_of_irreducible R hϖ₀ hϖ) hπ₀ hπ]
+  exact hmem
+
+/-- The canonical monotone tuple of Cartan (Smith) exponents of `g : GL (Fin n) K` over a discrete
+valuation ring `R` with fraction field `K`. It is independent of the choice of uniformizer. -/
+noncomputable def cartanExponents (g : GL (Fin n) K) (R : Type*)
+    [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [Algebra R K] [IsFractionRing R K] :
+    Fin n → ℤ :=
+  (exists_cartanExponents g R).choose
+
+/-- The Cartan exponents of `g` are monotone. -/
+theorem monotone_cartanExponents (g : GL (Fin n) K) : Monotone (g.cartanExponents R) :=
+  (exists_cartanExponents g R).choose_spec.1
+
+/-- For any uniformizer `ϖ` of `R` with image `π` in `Kˣ`, `g` lies in the `GLₙ(R)` double coset
+of `diag(π^(g.cartanExponents R))`. -/
+theorem mem_doubleCoset_diagGL_zpow_cartanExponents (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) (g : GL (Fin n) K) :
+    g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π ^ g.cartanExponents R i)
+      (map (n := Fin n) (algebraMap R K)).range
+      (map (n := Fin n) (algebraMap R K)).range :=
+  (exists_cartanExponents g R).choose_spec.2 hϖ hπ
+
+/-- Characterization of `g.cartanExponents R` via monotonicity and double-coset membership for
+any uniformizer `ϖ` of `R`. -/
+theorem cartanExponents_eq_iff (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    (g : GL (Fin n) K) (a : Fin n → ℤ) :
+    g.cartanExponents R = a ↔
+      Monotone a ∧ g ∈ doubleCoset (GeneralLinearGroup.diagonal fun i ↦ π ^ a i)
+        (map (n := Fin n) (algebraMap R K)).range
+        (map (n := Fin n) (algebraMap R K)).range :=
+  ⟨fun h ↦ h ▸ ⟨monotone_cartanExponents g, mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g⟩,
+    fun ⟨ha, hga⟩ ↦ eq_of_monotone_of_mem_doubleCoset_diagGL_zpow hϖ hπ
+      (monotone_cartanExponents g) ha (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g) hga⟩
+
+/-- A Cartan factorization using the canonical ordered exponents of `g`. -/
+theorem exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) (g : GL (Fin n) K) :
+    ∃ x y : GL (Fin n) R, g = map (algebraMap R K) x *
+      GeneralLinearGroup.diagonal (fun i ↦ π ^ g.cartanExponents R i) * map (algebraMap R K) y := by
+  obtain ⟨_, ⟨x, rfl⟩, _, ⟨y, rfl⟩, hg⟩ := mem_doubleCoset.mp
+    (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
+  exact ⟨x, y, hg⟩
+
+private theorem cartanExponents_mul_map_left_right (u v : GL (Fin n) R) (g : GL (Fin n) K) :
+    (map (algebraMap R K) u * g * map (algebraMap R K) v).cartanExponents R =
+      g.cartanExponents R := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
+  exact (cartanExponents_eq_iff hϖ hπ _ _).mpr ⟨monotone_cartanExponents g,
+    mul_mul_mem_doubleCoset ⟨u, rfl⟩ (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
+      ⟨v, rfl⟩⟩
+
+/-- Left multiplication by an element of `GLₙ(R)` preserves the Cartan exponents. -/
+@[simp] theorem cartanExponents_mul_map_left (u : GL (Fin n) R) (g : GL (Fin n) K) :
+    (map (algebraMap R K) u * g).cartanExponents R = g.cartanExponents R := by
+  simpa [map_one] using cartanExponents_mul_map_left_right u 1 g
+
+/-- Right multiplication by an element of `GLₙ(R)` preserves the Cartan exponents. -/
+@[simp] theorem cartanExponents_mul_map_right (g : GL (Fin n) K) (v : GL (Fin n) R) :
+    (g * map (algebraMap R K) v).cartanExponents R = g.cartanExponents R := by
+  simpa [map_one] using cartanExponents_mul_map_left_right 1 v g
+
+/-- The Cartan exponents of a diagonal matrix `diag(π^a)` with monotone `a` are `a`. -/
+theorem cartanExponents_diagGL_zpow (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    {a : Fin n → ℤ} (ha : Monotone a) :
+    (GeneralLinearGroup.diagonal fun i ↦ π ^ a i).cartanExponents R = a :=
+  (cartanExponents_eq_iff hϖ hπ _ a).mpr ⟨ha, mem_doubleCoset_self _ _ _⟩
+
+/-- The Cartan exponents of the identity matrix are all zero. -/
+@[simp] theorem cartanExponents_one : (1 : GL (Fin n) K).cartanExponents R = 0 := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
+  simpa [map_one] using cartanExponents_diagGL_zpow (n := n) hϖ hπ (a := 0) monotone_const
+
+/-- Multiplying `g` by the scalar `π^m` shifts every Cartan exponent by `m`. -/
+theorem cartanExponents_scalar_zpow_mul (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
+    (m : ℤ) (g : GL (Fin n) K) (i : Fin n) :
+    (scalar (Fin n) (π ^ m) * g).cartanExponents R i = g.cartanExponents R i + m := by
+  have hvec : (scalar (Fin n) (π ^ m) * g).cartanExponents R =
+      fun j ↦ g.cartanExponents R j + m := by
+    refine (cartanExponents_eq_iff hϖ hπ _ _).mpr
+      ⟨fun _ _ hj ↦ Int.add_le_add_right (monotone_cartanExponents g hj) m, ?_⟩
+    rw [diagGL_zpow_add_const,
+      mul_mem_doubleCoset_mul_iff_of_mem_center (TauCeti.scalar_mem_center (π ^ m))]
+    exact mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g
+  exact congrFun hvec i
+
+/-- The Cartan exponents of `g` are all zero if and only if `g` lies in the image of `GLₙ(R)`. -/
+theorem cartanExponents_eq_zero_iff (g : GL (Fin n) K) :
+    g.cartanExponents R = 0 ↔ g ∈ (map (n := Fin n) (algebraMap R K)).range := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
+  rw [cartanExponents_eq_iff hϖ hπ]
+  have h1 : (GeneralLinearGroup.diagonal fun _ : Fin n ↦ (1 : Kˣ)) = 1 := map_one _
+  simp only [Pi.zero_apply, zpow_zero, h1, TauCeti.doubleCoset_one_self]
+  exact ⟨And.right, fun hg ↦ ⟨monotone_const, hg⟩⟩
+
+/-- An integral automorphism has vanishing Cartan exponents. -/
+@[simp]
+theorem cartanExponents_map (u : GL (Fin n) R) :
+    (map (algebraMap R K) u).cartanExponents R = 0 :=
+  (cartanExponents_eq_zero_iff _).mpr ⟨u, rfl⟩
+
+/-- The Cartan exponents of `g` are all nonnegative if and only if every entry of `g` lies in the
+image of `R`. -/
+theorem cartanExponents_nonneg_iff (g : GL (Fin n) K) :
+    (∀ i, 0 ≤ g.cartanExponents R i) ↔
+      ∀ i j, (g : Matrix (Fin n) (Fin n) K) i j ∈ Set.range (algebraMap R K) := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
+  set a := g.cartanExponents R with ha_def
+  obtain ⟨x, y, hg⟩ := exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ g
+  rw [← ha_def] at hg
+  refine ⟨fun hnn i j ↦ ?_,
+    fun hent i ↦ nonneg_of_mem_range_of_eq_map_mul_diagGL_zpow_mul_map hent hϖ.not_isUnit hπ hg i⟩
+  let D : Matrix (Fin n) (Fin n) R := Matrix.diagonal fun k ↦ ϖ ^ (a k).toNat
+  have hD : D.map (algebraMap R K) =
+      ((GeneralLinearGroup.diagonal fun k ↦ π ^ a k : GL (Fin n) K) :
+        Matrix (Fin n) (Fin n) K) := by
+    have h := (coe_diagGL_zpow_natCast hπ (fun k ↦ (a k).toNat)).symm
+    simpa only [Int.toNat_of_nonneg (hnn _)] using h
+  refine ⟨((x : Matrix (Fin n) (Fin n) R) * D * (y : Matrix (Fin n) (Fin n) R)) i j, ?_⟩
+  rw [← Matrix.map_apply (f := algebraMap R K), Matrix.map_mul, Matrix.map_mul, hD, hg]
+  simp [val_map_apply]
+
+/-- Inversion negates and reverses the Cartan exponents. -/
+@[simp] theorem cartanExponents_inv (g : GL (Fin n) K) (i : Fin n) :
+    g⁻¹.cartanExponents R i = -g.cartanExponents R (Fin.rev i) := by
+  obtain ⟨ϖ, π, hϖ, hπ⟩ := IsDiscreteValuationRing.exists_irreducible_algebraMap_eq_unit R K
+  let a := g.cartanExponents R
+  let H := (map (n := Fin n) (algebraMap R K)).range
+  have hmem := inv_mem_doubleCoset_inv_iff.mpr
+    (mem_doubleCoset_diagGL_zpow_cartanExponents hϖ hπ g)
+  have hdinv : (GeneralLinearGroup.diagonal fun j ↦ π ^ a j)⁻¹ =
+      GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j) := by
+    rw [← map_inv]; congr 1; funext j; rw [Pi.inv_apply, _root_.zpow_neg]
+  have hrev := permutationGL_mul_diagGL_mul_inv Fin.revPerm (fun j ↦ π ^ (-a j.rev))
+  have hinv : (Fin.revPerm (n := n))⁻¹ = Fin.revPerm := Fin.revPerm_symm
+  simp only [hinv, Fin.revPerm_apply, Fin.rev_rev] at hrev
+  let P := TauCeti.permutationGL (k := R) (Fin.revPerm (n := n))
+  have hP : map (algebraMap R K) P ∈ H := ⟨P, rfl⟩
+  have hdiag : (GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j)) ∈
+      doubleCoset (GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j.rev)) H H := by
+    rw [← hrev, ← map_permutationGL (algebraMap R K), ← map_inv]
+    exact mul_mul_mem_doubleCoset hP (mem_doubleCoset_self H H _) ⟨P⁻¹, rfl⟩
+  have htarget : g⁻¹ ∈
+      doubleCoset (GeneralLinearGroup.diagonal fun j ↦ π ^ (-a j.rev)) H H := by
+    rw [← doubleCoset_eq_of_mem hdiag, ← hdinv]
+    exact hmem
+  have hvec : g⁻¹.cartanExponents R = fun j ↦ -a j.rev :=
+    (cartanExponents_eq_iff hϖ hπ _ _).mpr
+      ⟨fun _ _ hj ↦ neg_le_neg (monotone_cartanExponents g (Fin.rev_le_rev.mpr hj)), htarget⟩
+  exact congrFun hvec i
+
+/-- The determinant of `g` is a unit of `R` times `π^(∑ i, g.cartanExponents R i)`. -/
+theorem exists_unit_det_eq_mul_zpow_sum_cartanExponents (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) (g : GL (Fin n) K) :
+    ∃ u : Rˣ, (g : Matrix (Fin n) (Fin n) K).det =
+      algebraMap R K u * (π : K) ^ (∑ i, g.cartanExponents R i) := by
+  set a := g.cartanExponents R with ha_def
+  obtain ⟨x, y, hg⟩ := exists_eq_map_mul_diagGL_zpow_cartanExponents_mul_map hϖ hπ g
+  rw [← ha_def] at hg
+  refine ⟨det x * det y, ?_⟩
+  rw [← val_det_apply, hg, map_mul, map_mul, GeneralLinearGroup.map_det,
+    GeneralLinearGroup.map_det, TauCeti.det_diagGL, Finset.prod_zpow_eq_zpow_sum]
+  simp only [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, Units.val_zpow_eq_zpow_val,
+    map_mul]
+  ring
+
+/-- A matrix whose Cartan exponents are all nonnegative and sum to `1` has exponents
+`(0, …, 0, 1)`. -/
+theorem cartanExponents_eq_ite_of_nonneg_of_sum_eq_one {g : GL (Fin n) K}
+    (hnonneg : ∀ i, 0 ≤ g.cartanExponents R i) (hsum : ∑ i, g.cartanExponents R i = 1) :
+    g.cartanExponents R = fun i ↦ if i.val + 1 = n then 1 else 0 := by
+  cases n with
+  | zero => simp at hsum
+  | succ m =>
+    have hlt_zero : ∀ i : Fin (m + 1), i ≠ Fin.last m → g.cartanExponents R i = 0 := by
+      intro i hi; by_contra hne
+      have h1 : 1 ≤ g.cartanExponents R i := by have := hnonneg i; omega
+      have hlast : 1 ≤ g.cartanExponents R (Fin.last m) :=
+        h1.trans (monotone_cartanExponents g (Fin.le_last i))
+      have hadd := Finset.add_le_sum (fun j _ ↦ hnonneg j) (Finset.mem_univ i)
+        (Finset.mem_univ _) hi
+      omega
+    have hlast : g.cartanExponents R (Fin.last m) = 1 := by
+      rw [← hsum, Finset.sum_eq_single (Fin.last m) (fun i _ hi ↦ hlt_zero i hi) (by simp)]
+    funext i; by_cases hi : i = Fin.last m
+    · subst hi; simp [hlast]
+    · have hne : i.val ≠ m := fun h ↦ hi (Fin.ext h)
+      simp [hlt_zero i hi, hne]
+
+end Matrix.GeneralLinearGroup

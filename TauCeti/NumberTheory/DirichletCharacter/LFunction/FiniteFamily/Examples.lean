@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.DirichletCharacter.LFunction.FiniteFamily.Bas
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Cotangent
 import TauCeti.NumberTheory.DirichletCharacter.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Dyadic.Classification
-import TauCeti.NumberTheory.LegendreSymbol.QuadraticChar.Basic
+import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 
 /-!
 # Small bounded families of Dirichlet L-functions
@@ -79,11 +79,8 @@ example : ∃ δ : ℝ, 0 < δ ∧ ∀ χ₃ : DirichletCharacter ℂ 3, χ₃ �
 
 /-- Every nonprincipal complex character modulo four is the cast of the native quadratic one. -/
 example (χ : DirichletCharacter ℂ 4) (hχ : χ ≠ 1) :
-    χ = ZMod.χ₄.ringHomComp (Int.castRingHom ℂ) := by
-  have hcard : Nat.totient 4 = 2 := by decide
-  have hquad : χ.IsQuadratic := MulChar.isQuadratic_iff_sq_eq_one.mpr (by
-    simpa only [ZMod.card_units_eq_totient, hcard] using χ.pow_card_eq_one)
-  exact (eq_one_or_eq_χ₄_of_isQuadratic hquad).resolve_left hχ
+    χ = ZMod.χ₄.ringHomComp (Int.castRingHom ℂ) :=
+  (eq_one_or_eq_χ₄ χ).resolve_left hχ
 
 /-- The complex cast of `quadraticChar (ZMod 3)` is odd and equals every nonprincipal
 complex character modulo three. -/
@@ -95,10 +92,6 @@ example : Odd ((quadraticChar (ZMod 3)).ringHomComp (Int.castRingHom ℂ)) ∧
     exact ZMod.χ₄_nat_three_mod_four (by decide)
   constructor
   · simp only [Odd, MulChar.ringHomComp_apply, hneg, map_neg, map_one]
-  · intro χ hχ
-    have hquad : χ.IsQuadratic := MulChar.isQuadratic_iff_sq_eq_one.mpr (by
-      simpa only [ZMod.card_units_eq_totient, Nat.totient_prime Nat.prime_three] using
-        χ.pow_card_eq_one)
-    exact ((MulChar.isQuadratic_iff_eq_one_or_eq_quadraticChar χ).mp hquad).resolve_left hχ
+  · exact fun χ hχ ↦ (eq_one_or_eq_quadraticChar_zmod_three χ).resolve_left hχ
 
 end DirichletCharacter

@@ -32,6 +32,8 @@ recorded once here rather than reconstructed at each use site.
 ## Main results
 
 * `NumberField.algebraMap_smul_eq_apply`: `algebraMap (𝓞 K) K (σ • z) = σ (algebraMap (𝓞 K) K z)`.
+* `NumberField.RingOfIntegers.int_smulCommClass`: the action on `𝓞 K` commutes with multiplication
+  by integers.
 * `NumberField.smul_ideal_eq_map_mapRingEquiv`: `σ • I` is the image of the ideal `I` of `𝓞 K`
   under the restriction `RingOfIntegers.mapRingEquiv σ`.
 * `NumberField.algebraMap_restrictNormal_smul`: mapping the action of a restricted automorphism
@@ -45,6 +47,8 @@ recorded once here rather than reconstructed at each use site.
   isomorphisms `(eK, eL)`.
 * `AlgEquiv.mapAlgEquiv_symm_autCongr_smul`: its special case of conjugation along an algebra
   equivalence, where the base isomorphism is the identity.
+* `AlgEquiv.restrictScalars_smul_ringOfIntegers`: restricting scalars preserves the action
+  on the ring of integers.
 * `AlgEquiv.restrictScalars_smul_ideal`: `σ.restrictScalars R` acts on the ideals of `𝓞 L` as
   `σ` does.
 -/
@@ -68,6 +72,12 @@ Not named `algebraMap_smul`: that is Mathlib's unrelated `algebraMap R A r • m
   -- `RingOfIntegers.val` is an `abbrev` for `algebraMap`, and `AlgEquiv.smul_def` is `rfl`.
   haveI : SMulCommClass (K ≃ₐ[R] K) ℤ K := ⟨fun σ n x ↦ map_zsmul σ n x⟩
   integralClosure.coe_smul σ z
+
+/-- The automorphisms of `K` act on `𝓞 K` by ring automorphisms, so their action commutes with
+multiplication by integers. Instance search does not find this through
+`AddGroup.int_smulCommClass'`. -/
+instance RingOfIntegers.int_smulCommClass : SMulCommClass (K ≃ₐ[R] K) ℤ (𝓞 K) :=
+  ⟨fun σ n x ↦ map_zsmul (MulSemiringAction.toRingHom (K ≃ₐ[R] K) (𝓞 K) σ) n x⟩
 
 /-- **An automorphism acts on the ideals of `𝓞 K` by extension along its restriction.** The
 pointwise action `σ • I` of `σ` on an ideal `I` of `𝓞 K` is the image of `I` under the restriction
@@ -159,14 +169,21 @@ namespace AlgEquiv
 variable {R K L : Type*} [CommSemiring R] [CommSemiring K] [Field L] [Algebra R K] [Algebra K L]
   [Algebra R L] [IsScalarTower R K L]
 
+/-- Restricting scalars preserves the action on the ring of integers of the top field. -/
+@[simp]
+theorem restrictScalars_smul_ringOfIntegers (σ : L ≃ₐ[K] L) (x : 𝓞 L) :
+    σ.restrictScalars R • x = σ • x := by
+  apply NumberField.RingOfIntegers.ext
+  simp only [NumberField.RingOfIntegers.coe_eq_algebraMap, NumberField.algebraMap_smul_eq_apply,
+    AlgEquiv.restrictScalars_apply]
+
 /-- **Restricting scalars does not change the action on ideals.** `σ.restrictScalars R` is `σ`
 with its base ring changed, so it induces the same action on the ideals of `𝓞 L`. -/
 @[simp]
 theorem restrictScalars_smul_ideal (σ : L ≃ₐ[K] L) (Q : Ideal (𝓞 L)) :
     σ.restrictScalars R • Q = σ • Q := by
   rw [Ideal.pointwise_smul_def, Ideal.pointwise_smul_def]
-  refine congrArg (Ideal.map · Q) (RingHom.ext fun x ↦ NumberField.RingOfIntegers.ext ?_)
-  simp only [MulSemiringAction.toRingHom_apply, NumberField.algebraMap_smul_eq_apply,
-    restrictScalars_apply]
+  refine congrArg (Ideal.map · Q) (RingHom.ext fun x ↦ ?_)
+  simpa only [MulSemiringAction.toRingHom_apply] using restrictScalars_smul_ringOfIntegers σ x
 
 end AlgEquiv

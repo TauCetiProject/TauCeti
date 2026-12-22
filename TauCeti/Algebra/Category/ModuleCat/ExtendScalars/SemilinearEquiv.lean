@@ -96,4 +96,25 @@ variable {M N}
   exact ((extendScalarsIsoEquivSemilinearEquiv_symm_hom_tmul e g 1 _).trans
     (by simp)).symm
 
+/-- Along a ring isomorphism the unit of scalar extension is a semilinear equivalence. -/
+noncomputable def extendScalarsSemilinearEquivOfRingEquiv (P : ModuleCat.{max w v} R) :
+    P ≃ₛₗ[(e : R →+* S)] (extendScalars (e : R →+* S)).obj P :=
+  extendScalarsIsoEquivSemilinearEquiv e P _ (Iso.refl _)
+
+@[simp] theorem extendScalarsSemilinearEquivOfRingEquiv_apply (P : ModuleCat.{max w v} R) (m : P) :
+    extendScalarsSemilinearEquivOfRingEquiv e P m = (1 : S) ⊗ₜ[R,(e : R →+* S)] m := by
+  rw [extendScalarsSemilinearEquivOfRingEquiv, extendScalarsIsoEquivSemilinearEquiv_apply,
+    Iso.refl_hom]
+  exact ModuleCat.id_apply _ _
+
+/-- The inverse sends a pure tensor to the vector scaled by the inverse image of its scalar. -/
+@[simp] theorem extendScalarsSemilinearEquivOfRingEquiv_symm_tmul
+    (P : ModuleCat.{max w v} R) (s : S) (m : P) :
+    (extendScalarsSemilinearEquivOfRingEquiv e P).symm (s ⊗ₜ[R,(e : R →+* S)] m) =
+      e.symm s • m := by
+  apply (extendScalarsSemilinearEquivOfRingEquiv e P).symm_apply_eq.mpr
+  rw [map_smulₛₗ, RingHom.coe_coe, RingEquiv.apply_symm_apply,
+    extendScalarsSemilinearEquivOfRingEquiv_apply]
+  exact (ExtendScalars.smul_one_tmul (e : R →+* S) s m).symm
+
 end ModuleCat
