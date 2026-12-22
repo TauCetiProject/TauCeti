@@ -79,8 +79,6 @@ In the namespace `TauCeti.Floer`, facts about the data of the family shared with
 * `periodic_elim_neg_comp_neg`, `contDiff_uncurry_elim_neg_comp_neg`: the end Hamiltonians,
   `H'_∞(t, y) = -Hout(-t, y)` on the output end and `H_i` on the input end `i`, are of period one
   and jointly `C^n`.
-* `contDiffOn_uncurry_associativityPerturbation`: the components of `K_τ` are `C^n` off the
-  centers.
 
 In the namespace `TauCeti.SymplecticForm`:
 
@@ -120,11 +118,9 @@ open scoped ENNReal NNReal Manifold
 
 namespace TauCeti.Floer
 
-open Real
-
 section EndData
 
-variable {V : Type*} {H : Fin 3 → ℝ → V → ℝ} {Hout G G' : ℝ → V → ℝ} {L : ℝ}
+variable {V : Type*} {H : Fin 3 → ℝ → V → ℝ} {Hout : ℝ → V → ℝ}
 
 /-- The end Hamiltonians of the associativity family, `H'_∞(t, y) = -Hout(-t, y)` on the output end
 `none` and `H_i` on the input end `some i`, are of period one when the `H i` and `Hout` are. -/
@@ -146,22 +142,6 @@ theorem contDiff_uncurry_elim_neg_comp_neg {n : WithTop ℕ∞}
   cases e with
   | none => exact hHouts.uncurry_neg_comp_neg
   | some i => exact hHs i
-
-/-- Off the three input punctures of the configuration at `τ`, the components of the associativity
-family on a normed space are `C^n` jointly in the domain point, in real coordinates, and the target
-point, for period-one `C^n` Hamiltonians and neck length `L > 4`. This is
-`contDiffAt_uncurry_associativityPerturbation` on the whole product of the plane minus the punctures
-with the target. -/
-theorem contDiffOn_uncurry_associativityPerturbation {n : ℕ∞} (hH : ∀ i, Periodic (H i) 1)
-    (hHs : ∀ i, ContDiff ℝ n (uncurry (H i))) (hHout : Periodic Hout 1)
-    (hHouts : ContDiff ℝ n (uncurry Hout)) (hG : Periodic G 1) (hGs : ContDiff ℝ n (uncurry G))
-    (hG' : Periodic G' 1) (hG's : ContDiff ℝ n (uncurry G')) (hL : 4 < L) (τ : ℝ) (v : ℂ) :
-    ContDiffOn ℝ n (uncurry fun z y ↦
-        associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y v)
-      ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
-        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} ×ˢ univ) := fun q hq ↦
-  (contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's hL hq.1 q.2
-    v).contDiffWithinAt
 
 end EndData
 

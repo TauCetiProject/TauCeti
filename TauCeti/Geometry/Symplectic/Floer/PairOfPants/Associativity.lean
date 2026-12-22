@@ -81,7 +81,9 @@ stated, and `N`, `N'` are the neck data of the two compositions
   `TauCeti.Floer.differentiableAt_associativityPerturbation_domain` for their differentiability in
   the domain point, and
   `TauCeti.Floer.contDiffAt_uncurry_associativityPerturbation` for its components on a normed
-  space target, in real coordinates on the domain, with
+  space target, in real coordinates on the domain,
+  `TauCeti.Floer.contDiffOn_uncurry_associativityPerturbation` for the same off all three
+  punctures at once, and
   `TauCeti.Floer.contDiffAt_uncurry_associativityPerturbation_comp` jointly in a smooth family of
   parameters);
 * for `L > 4` its integrated curvature along any map is bounded uniformly in `τ` and `L`, by
@@ -790,6 +792,22 @@ theorem contDiffAt_uncurry_associativityPerturbation {n : ℕ∞} (hH : ∀ i, P
   exact (hp.comp (f := fun p : (ℝ × ℝ) × V ↦ (Complex.equivRealProdCLM.symm p.1, p.2)) (z, x)
     ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk
       contDiff_snd).contDiffAt).clm_apply contDiffAt_const
+
+/-- Off the three input punctures of the configuration at `τ`, the components of the associativity
+family on a normed space are `C^n` jointly in the domain point, in real coordinates, and the target
+point, for period-one `C^n` Hamiltonians and neck length `L > 4`. This is
+`contDiffAt_uncurry_associativityPerturbation` on the whole product of the plane minus the punctures
+with the target. -/
+theorem contDiffOn_uncurry_associativityPerturbation {n : ℕ∞} (hH : ∀ i, Periodic (H i) 1)
+    (hHs : ∀ i, ContDiff ℝ n (uncurry (H i))) (hHout : Periodic Hout 1)
+    (hHouts : ContDiff ℝ n (uncurry Hout)) (hG : Periodic G 1) (hGs : ContDiff ℝ n (uncurry G))
+    (hG' : Periodic G' 1) (hG's : ContDiff ℝ n (uncurry G')) (hL : 4 < L) (τ : ℝ) (v : ℂ) :
+    ContDiffOn ℝ n (uncurry fun z y ↦
+        associativityPerturbation H Hout G G' L τ (Complex.equivRealProdCLM.symm z) y v)
+      ({z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} ×ˢ univ) := fun q hq ↦
+  (contDiffAt_uncurry_associativityPerturbation hH hHs hHout hHouts hG hGs hG' hG's hL hq.1 q.2
+    v).contDiffWithinAt
 
 /-- Along a family of parameters `τ p`, `C^n` in `p` from a normed space, the components of the
 associativity family on a normed space are `C^n` jointly in `p`, the domain point, in real
