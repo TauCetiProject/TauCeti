@@ -36,6 +36,11 @@ of a bundle into orthogonal subbundles.
 * `TauCeti.OrthonormalFrameLift.directSum`: the direct sum of two lifts.
 * `TauCeti.OrthonormalFrameLift.Equiv.directSum`: the direct sum of two equivalences of lifts.
 * `TauCeti.OrthonormalFrameLift.directSumPullbackEquiv`: direct sums commute with pullback.
+
+## References
+
+* H. B. Lawson, M.-L. Michelsohn, *Spin Geometry*, Princeton University Press, 1989, Chapter II,
+  §1 (lifts of orthonormal frame bundles).
 -/
 
 public section

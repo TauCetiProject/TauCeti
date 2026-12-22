@@ -21,6 +21,10 @@ The block sum `TauCeti.realCliffordSpinCBlockSum m n` is continuous for the quot
 * `TauCeti.continuous_realCliffordSpinCBlockSum`: continuity of the block sum.
 * `TauCeti.realCliffordSpinCBlockSumContinuousMonoidHom`: the block sum as a continuous monoid
   homomorphism.
+
+## References
+
+* H. B. Lawson and M.-L. Michelsohn, *Spin Geometry* (1989), Chapter I §2 and Appendix D.
 -/
 
 public section
@@ -37,7 +41,7 @@ variable (m n : ℕ) [NeZero m] [NeZero n]
 topologies. -/
 @[fun_prop]
 theorem continuous_realCliffordSpinCBlockSum : Continuous (realCliffordSpinCBlockSum m n) :=
-  (((realCliffordAppendIsometry m n).toIsometry.continuous_spinCGroupMap _ _).comp
+  (((realCliffordSplitIsometry m n 0 0).symm.toIsometry.continuous_spinCGroupMap _ _).comp
     (continuous_spinCGroupProd (realCliffordForm m 0) (realCliffordForm n 0) _ _)).congr
     fun x ↦ (realCliffordSpinCBlockSum_apply m n x).symm
 
