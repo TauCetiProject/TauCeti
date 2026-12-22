@@ -71,18 +71,30 @@ noncomputable def kroneckerProjTgtEquiv :
 variable {k A}
 
 omit [Unique A] in
+/-- `TauCeti.kroneckerProjSrcEquiv` reads off the coordinate at the trivial path. -/
+theorem kroneckerProjSrcEquiv_def : kroneckerProjSrcEquiv k A =
+    (indecProjRepBasis k src src).repr.trans (Finsupp.uniqueLinearEquiv k k Quiver.Path.nil) :=
+  (rfl)
+
+/-- `TauCeti.kroneckerProjTgtEquiv` reads off the coordinate at the arrow. -/
+theorem kroneckerProjTgtEquiv_def : kroneckerProjTgtEquiv k A =
+    (indecProjRepBasis k src tgt).repr.trans
+      (Finsupp.uniqueLinearEquiv k k (arrowPath default)) :=
+  (rfl)
+
+omit [Unique A] in
 /-- The identification of `(P₁)₁` with the base field sends its basis vector to `1`. -/
 @[simp]
 theorem kroneckerProjSrcEquiv_basis (p : Quiver.Path (src : Quiver.Kronecker A) src) :
     kroneckerProjSrcEquiv k A (indecProjRepBasis k src src p) = 1 := by
-  rw [kroneckerProjSrcEquiv]
+  rw [kroneckerProjSrcEquiv_def]
   simp [Subsingleton.elim p Quiver.Path.nil]
 
 /-- The identification of `(P₁)₂` with the base field sends its basis vector to `1`. -/
 @[simp]
 theorem kroneckerProjTgtEquiv_basis (p : Quiver.Path (src : Quiver.Kronecker A) tgt) :
     kroneckerProjTgtEquiv k A (indecProjRepBasis k src tgt p) = 1 := by
-  rw [kroneckerProjTgtEquiv]
+  rw [kroneckerProjTgtEquiv_def]
   simp [Subsingleton.elim p (arrowPath default)]
 
 /-- **The arrow of the `A₂` quiver acts on `P₁` by the identity**, read through the two
@@ -97,8 +109,7 @@ theorem kroneckerProjTgtEquiv_map (a : A)
         = (kroneckerProjSrcEquiv k A).toLinearMap :=
     Module.Basis.ext (indecProjRepBasis k src src) fun p ↦ by
       simp [indecProjRep_map_basis]
-  -- the composite of linear maps in `h` evaluates by definition to the composite of its factors
-  exact LinearMap.congr_fun h x
+  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using LinearMap.congr_fun h x
 
 /-! ### The two maps of the sequence -/
 
@@ -113,28 +124,35 @@ noncomputable def kroneckerSimpleTgtToIndecProjRep :
       (simpleRepSelfEquiv k tgt).toLinearMap))
     fun _ ↦ (isZero_simpleRep_obj src_ne_tgt).eq_of_src _ _
 
+/-- The inclusion `S₂ ↪ P₁` is given by its maps at the two vertices. -/
+theorem kroneckerSimpleTgtToIndecProjRep_def : kroneckerSimpleTgtToIndecProjRep k A =
+    kroneckerHom 0
+      (ModuleCat.ofHom ((kroneckerProjTgtEquiv k A).symm.toLinearMap ∘ₗ
+        (simpleRepSelfEquiv k tgt).toLinearMap))
+      fun _ ↦ (isZero_simpleRep_obj src_ne_tgt).eq_of_src _ _ :=
+  (rfl)
+
 /-- At the source, the inclusion `S₂ ↪ P₁` is the zero map, its source vertex space being zero. -/
 @[simp]
 theorem kroneckerSimpleTgtToIndecProjRep_app_src :
-    (kroneckerSimpleTgtToIndecProjRep k A).app src = 0 :=
-  kroneckerHom_app_src _ _ _
+    (kroneckerSimpleTgtToIndecProjRep k A).app src = 0 := by
+  rw [kroneckerSimpleTgtToIndecProjRep_def, kroneckerHom_app_src]
 
 /-- At the target, the inclusion `S₂ ↪ P₁` identifies the two lines. -/
 @[simp]
 theorem kroneckerSimpleTgtToIndecProjRep_app_tgt :
     (kroneckerSimpleTgtToIndecProjRep k A).app tgt
       = ModuleCat.ofHom ((kroneckerProjTgtEquiv k A).symm.toLinearMap ∘ₗ
-        (simpleRepSelfEquiv k tgt).toLinearMap) :=
-  kroneckerHom_app_tgt _ _ _
+        (simpleRepSelfEquiv k tgt).toLinearMap) := by
+  rw [kroneckerSimpleTgtToIndecProjRep_def, kroneckerHom_app_tgt]
 
 /-- The value of the inclusion `S₂ ↪ P₁` at the target, on an element. -/
 theorem kroneckerSimpleTgtToIndecProjRep_app_tgt_apply
     (x : (simpleRep k (Quiver.Kronecker A) tgt).obj tgt) :
     (kroneckerSimpleTgtToIndecProjRep k A).app tgt x
       = (kroneckerProjTgtEquiv k A).symm (simpleRepSelfEquiv k tgt x) := by
-  rw [kroneckerSimpleTgtToIndecProjRep_app_tgt]
-  -- the linear map of `ModuleCat.ofHom f` is `f` by definition, and a composite evaluates in turn
-  rfl
+  rw [kroneckerSimpleTgtToIndecProjRep_app_tgt, ModuleCat.ofHom_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap]
 
 /-- The inclusion `S₂ ↪ P₁` followed by the surjection `P₁ ↠ S₁` is zero: at each of the two
 vertices, one of the two simples vanishes. -/
@@ -156,6 +174,14 @@ variable (k A) in
 @[expose] noncomputable def kroneckerARSequence : ShortComplex (QuiverRep k (Quiver.Kronecker A)) :=
   ShortComplex.mk (kroneckerSimpleTgtToIndecProjRep k A) (indecProjRepToSimpleRep k src)
     kroneckerSimpleTgtToIndecProjRep_comp_indecProjRepToSimpleRep
+
+variable (k A) in
+/-- The Auslander--Reiten sequence is made of the inclusion `S₂ ↪ P₁` and the surjection
+`P₁ ↠ S₁`. -/
+theorem kroneckerARSequence_def : kroneckerARSequence k A =
+    ShortComplex.mk (kroneckerSimpleTgtToIndecProjRep k A) (indecProjRepToSimpleRep k src)
+      kroneckerSimpleTgtToIndecProjRep_comp_indecProjRepToSimpleRep :=
+  (rfl)
 
 /-- The left-hand end of the sequence is the vertex simple at the target. -/
 @[simp]

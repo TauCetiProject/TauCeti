@@ -147,9 +147,9 @@ instance : Projective (projSrc k A) :=
 /-- **`P₁` is indecomposable** in `FinDimRep k A`. Among all representations this is
 `TauCeti.indecomposable_indecProjRep_of_isAcyclic`. -/
 theorem indecomposable_projSrc : Indecomposable (projSrc k A) := by
-  -- as in the forward direction of `TauCeti.FGModuleCat.indecomposable_obj_iff`, for representations
-  -- in place of modules: the inclusion of the subcategory is additive and fully faithful, so it
-  -- reflects indecomposability
+  -- as in the forward direction of `TauCeti.FGModuleCat.indecomposable_obj_iff`, for
+  -- representations in place of modules: the inclusion of the subcategory is additive and fully
+  -- faithful, so it reflects indecomposability
   have := preservesBinaryBiproducts_of_preservesBiproducts
     (ObjectProperty.ι (IsFinDim.{max w x, 0, w, max w x} k (Quiver.Kronecker A)))
   refine (ObjectProperty.ι _).indecomposable_of_indecomposable_obj_of_reflects_isZero_retract ?_

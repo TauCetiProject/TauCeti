@@ -124,12 +124,17 @@ def stableCharge : StabilityFunction.{u} (FinDimRep k Unit) :=
   quiverRepStabilityFunction k _ (fun | .src => -1 + Complex.I | .tgt => 1 + Complex.I)
     fun i ↦ by cases i <;> exact Complex.arg_pos_of_im_pos (by simp)
 
+/-- `stableCharge k` is `TauCeti.quiverRepStabilityFunction` at `z₁ = -1 + i` and `z₂ = 1 + i`. -/
+theorem stableCharge_def : stableCharge k =
+    quiverRepStabilityFunction k _ (fun | .src => -1 + Complex.I | .tgt => 1 + Complex.I)
+      fun i ↦ by cases i <;> exact Complex.arg_pos_of_im_pos (by simp) := (rfl)
+
 /-- The charge of a representation of dimension vector `(d₁, d₂)` is `d₁ (-1 + i) + d₂ (1 + i)`. -/
 @[simp]
 theorem stableCharge_centralCharge_of (M : FinDimRep k Unit) :
     (stableCharge k).centralCharge (AbelianK0.of M) =
       dimVector M.obj src * (-1 + Complex.I) + dimVector M.obj tgt * (1 + Complex.I) := by
-  rw [stableCharge, quiverRepStabilityFunction_centralCharge_of, Quiver.Kronecker.sum_univ]
+  rw [stableCharge_def, quiverRepStabilityFunction_centralCharge_of, Quiver.Kronecker.sum_univ]
 
 variable (k) in
 /-- The stability function with `Z(S₁) = 1 + i` and `Z(S₂) = -1 + i`. -/
@@ -137,12 +142,18 @@ def exchangedCharge : StabilityFunction.{u} (FinDimRep k Unit) :=
   quiverRepStabilityFunction k _ (fun | .src => 1 + Complex.I | .tgt => -1 + Complex.I)
     fun i ↦ by cases i <;> exact Complex.arg_pos_of_im_pos (by simp)
 
+/-- `exchangedCharge k` is `TauCeti.quiverRepStabilityFunction` at `z₁ = 1 + i` and
+`z₂ = -1 + i`. -/
+theorem exchangedCharge_def : exchangedCharge k =
+    quiverRepStabilityFunction k _ (fun | .src => 1 + Complex.I | .tgt => -1 + Complex.I)
+      fun i ↦ by cases i <;> exact Complex.arg_pos_of_im_pos (by simp) := (rfl)
+
 /-- The charge of a representation of dimension vector `(d₁, d₂)` is `d₁ (1 + i) + d₂ (-1 + i)`. -/
 @[simp]
 theorem exchangedCharge_centralCharge_of (M : FinDimRep k Unit) :
     (exchangedCharge k).centralCharge (AbelianK0.of M) =
       dimVector M.obj src * (1 + Complex.I) + dimVector M.obj tgt * (-1 + Complex.I) := by
-  rw [exchangedCharge, quiverRepStabilityFunction_centralCharge_of, Quiver.Kronecker.sum_univ]
+  rw [exchangedCharge_def, quiverRepStabilityFunction_centralCharge_of, Quiver.Kronecker.sum_univ]
 
 /-- **`Z(S₁) = -1 + i`, `Z(S₂) = 1 + i`: `φ(S₂) = 1/4`, `φ(P₁) = 1/2`, `φ(S₁) = 3/4`.** -/
 theorem phase_stableCharge :

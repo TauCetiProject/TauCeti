@@ -40,20 +40,24 @@ section LE
 
 variable [LE α] [BoundedOrder α] (a : α)
 
+/-- The value of the two-step filtration, by cases on the sign of the degree. -/
+theorem twoStepFiltration_def (p : ℤ) :
+    twoStepFiltration a p = if p < 0 then ⊥ else if p = 0 then a else ⊤ := (rfl)
+
 /-- The two-step filtration is `⊥` in negative degrees. -/
 @[simp]
 theorem twoStepFiltration_of_neg {p : ℤ} (hp : p < 0) : twoStepFiltration a p = ⊥ := by
-  simp [twoStepFiltration, hp]
+  simp [twoStepFiltration_def, hp]
 
 /-- The two-step filtration of `a` is `a` in degree `0`. -/
 @[simp]
 theorem twoStepFiltration_zero : twoStepFiltration a 0 = a := by
-  simp [twoStepFiltration]
+  simp [twoStepFiltration_def]
 
 /-- The two-step filtration is `⊤` in positive degrees. -/
 @[simp]
 theorem twoStepFiltration_of_pos {p : ℤ} (hp : 0 < p) : twoStepFiltration a p = ⊤ := by
-  simp [twoStepFiltration, hp.not_gt, hp.ne']
+  simp [twoStepFiltration_def, hp.not_gt, hp.ne']
 
 end LE
 
