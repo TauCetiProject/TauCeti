@@ -180,6 +180,14 @@ theorem cocycleInvariantsMap_comp (f : Δ →* Δ') (h : η'.comp f = η) (g : �
   AlgHom.ext fun F ↦ Subtype.ext <| funext fun _ ↦ funext fun c ↦
     cocycleInvariantsMap_apply_eq N φ hφ _ _ F c _ fun δ ↦ by simp [restrict_apply]
 
+/-- The pullback along `g` of the pullback along `f` is the pullback along `g.comp f`. -/
+@[simp]
+theorem cocycleInvariantsMap_cocycleInvariantsMap (f : Δ →* Δ') (h : η'.comp f = η) (g : Δ' →* Δ'')
+    (h' : η''.comp g = η') (F : cocycleInvariants N φ hφ η) :
+    cocycleInvariantsMap N φ hφ g h' (cocycleInvariantsMap N φ hφ f h F) =
+      cocycleInvariantsMap N φ hφ (g.comp f) (by rw [← MonoidHom.comp_assoc, h', h]) F :=
+  (AlgHom.congr_fun (cocycleInvariantsMap_comp N φ hφ f h g h') F).symm
+
 variable {Γ : Type w} [Group Γ] (q : Γ →* Q)
 
 /-- The diagram of the algebras of invariant functions on the crossed cocycles of finite free groups
