@@ -5,14 +5,16 @@ Authors: The Tau Ceti contributors, jcguu95
 -/
 module
 
-public import TauCeti.CategoryTheory.Enriched.NaturalTransformation
+public import TauCeti.CategoryTheory.Enriched.NaturalTransformation.Composition
+public import Mathlib.CategoryTheory.Enriched.EnrichedCat
 
 /-!
 # Precomposition of graded natural transformations
 
-The stored graded naturality square is pulled back along the entire hom-object map of an
-arbitrary enriched functor. The construction works for every central grading object; the
-identity, composition, and forgetful laws then specialize it to the monoidal unit.
+Left whiskering precomposes a graded natural transformation by an enriched functor,
+with the same central grading object. This module gives its component formula and
+unit-graded identity, composition, and forgetful compatibility laws. These operations
+make restriction along enriched functors act on graded transformations.
 -/
 
 public section
@@ -27,7 +29,8 @@ variable {V : Type v} [Category.{w} V] [MonoidalCategory V]
 variable {C : Type u₁} {D : Type u₂} {E : Type u₃}
 variable [EnrichedCategory V C] [EnrichedCategory V D] [EnrichedCategory V E]
 
-/-- Precomposition retains the full naturality square at every central grading object. -/
+/-- Precompose a degree-`A` graded natural transformation by an enriched functor `J`.
+The result goes from `J.comp V F` to `J.comp V G`, with components `α.app (J.obj X)`. -/
 noncomputable def gradedWhiskerLeft (J : EnrichedFunctor V C D)
     {A : Center V} {F G : EnrichedFunctor V D E} (α : GradedNatTrans A F G) :
     GradedNatTrans A (J.comp V F) (J.comp V G) where
@@ -36,13 +39,8 @@ noncomputable def gradedWhiskerLeft (J : EnrichedFunctor V C D)
     have h := congrArg (fun f => (A.1 ◁ J.map X Y) ≫ f)
       (α.naturality (J.obj X) (J.obj Y))
     dsimp [EnrichedFunctor.comp]
-    conv_lhs at h => rw [tensorHom_def]
-    conv_rhs at h => rw [tensorHom_def']
-    conv_lhs => rw [tensorHom_def, comp_whiskerRight]
-    conv_rhs => rw [tensorHom_def', whiskerLeft_comp]
-    simp only [Category.assoc] at h ⊢
-    rw [← A.2.naturality_assoc]
-    exact h
+    simpa only [A.2.naturality_assoc, whiskerRight_comp_tensorHom_assoc,
+      whiskerLeft_comp_tensorHom_assoc] using h
 
 /-- A component of precomposition is the original component at the image object. -/
 @[simp]
@@ -70,26 +68,22 @@ theorem unitGradedWhiskerLeft_comp [BraidedCategory V] (J : EnrichedFunctor V C 
       TauCeti.UnitGradedNatTrans.comp (J.gradedWhiskerLeft α) (J.gradedWhiskerLeft γ) := by
   ext X
   simp only [gradedWhiskerLeft_app, TauCeti.UnitGradedNatTrans.comp_app]
-  dsimp [EnrichedFunctor.comp]
+  -- Composite functors have the same object function as iterated application.
   rfl
 
-/-- Forgetting a unit-graded precomposition agrees with ordinary left whiskering,
-transported across the canonical forgetful composition isomorphisms. -/
+/-- Forgetting unit-graded precomposition agrees with Mathlib's enriched left whiskering. -/
 @[simp]
 theorem unitGradedToOrdinary_whiskerLeft [BraidedCategory V]
     (J : EnrichedFunctor V C D) {F G : EnrichedFunctor V D E}
     (α : TauCeti.UnitGradedNatTrans F G) :
     TauCeti.UnitGradedNatTrans.toOrdinary (J.gradedWhiskerLeft α) =
-      (J.forgetComp F).hom ≫ J.forget.whiskerLeft
-        (TauCeti.UnitGradedNatTrans.toOrdinary α) ≫ (J.forgetComp G).inv := by
+      (EnrichedCat.whiskerLeft J ⟨TauCeti.UnitGradedNatTrans.toOrdinary α⟩).out := by
   ext X
-  have hX := TauCeti.UnitGradedNatTrans.toOrdinary_app (J.gradedWhiskerLeft α)
-    (ForgetEnrichment.to V X)
-  simp only [gradedWhiskerLeft_app, ForgetEnrichment.of_to] at hX
-  simp only [NatTrans.comp_app, Functor.whiskerLeft_app,
-    EnrichedFunctor.forgetComp_hom_app, EnrichedFunctor.forgetComp_inv_app,
-    EnrichedFunctor.forget_obj, TauCeti.UnitGradedNatTrans.toOrdinary_app]
-  erw [Category.id_comp, Category.comp_id]
-  exact hX
+  simp only [TauCeti.UnitGradedNatTrans.toOrdinary_app', gradedWhiskerLeft_app,
+    EnrichedCat.whiskerLeft_out_app, ForgetEnrichment.to_of]
+  -- The composite object projections are F.obj (J.obj (ForgetEnrichment.to V X)) and
+  -- G.obj (J.obj (ForgetEnrichment.to V X)). The forgetful object projection wraps these
+  -- in ForgetEnrichment.of, so both sides are homOf of the same component at J.obj (to V X).
+  rfl
 
 end CategoryTheory.EnrichedFunctor

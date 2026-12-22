@@ -10,10 +10,10 @@ public import TauCeti.CategoryTheory.Enriched.NaturalTransformation
 /-!
 # Composition laws for unit-graded natural transformations
 
-Forgetting enrichment preserves the existing whole unit-graded transformations and their
-composition. Component extensionality reflects equality, so ordinary composition laws imply
-the corresponding graded laws. A left and a right inverse of the same whole transformation
-therefore agree. No inverse constructor or category instance is required.
+`toOrdinary` preserves identity and composition and is injective. These bridges give
+associativity, unit laws, and uniqueness of left and right inverses for unit-graded natural
+transformations. The composition laws support restriction and extension along enriched
+functors and the category of DG functors.
 -/
 
 public section
@@ -28,17 +28,18 @@ variable {V : Type v} [Category.{w} V] [MonoidalCategory V] [BraidedCategory V]
 variable {C' : Type u₁} {D' : Type u₂} [EnrichedCategory V C'] [EnrichedCategory V D']
 variable {F G H K : EnrichedFunctor V C' D'}
 
+/-- The ordinary component at any object is the underlying unit-graded component. -/
+theorem toOrdinary_app' (α : UnitGradedNatTrans F G) (X : ForgetEnrichment V C') :
+    (toOrdinary α).app X = ForgetEnrichment.homOf V (α.app (ForgetEnrichment.to V X)) := by
+  simpa only [ForgetEnrichment.of_to] using
+    toOrdinary_app α (ForgetEnrichment.to V X)
+
 /-- Forgetting enrichment preserves composition of whole unit-graded transformations. -/
 @[simp]
 theorem toOrdinary_comp (α : UnitGradedNatTrans F G) (β : UnitGradedNatTrans G H) :
     toOrdinary (comp α β) = toOrdinary α ≫ toOrdinary β := by
   ext X
-  have hX : (toOrdinary (comp α β)).app
-      (ForgetEnrichment.of V (ForgetEnrichment.to V X)) =
-      (toOrdinary α ≫ toOrdinary β).app
-        (ForgetEnrichment.of V (ForgetEnrichment.to V X)) := by
-    simp only [NatTrans.comp_app, toOrdinary_app, comp_app_homOf]
-  simpa only [ForgetEnrichment.of_to] using hX
+  simp only [NatTrans.comp_app, toOrdinary_app', comp_app_homOf]
 
 end TauCeti.UnitGradedNatTrans
 
@@ -52,14 +53,9 @@ variable {C' : Type u₁} {D' : Type u₂} [EnrichedCategory V C'] [EnrichedCate
 theorem unitGradedToOrdinary_id (F : EnrichedFunctor V C' D') :
     TauCeti.UnitGradedNatTrans.toOrdinary (TauCeti.UnitGradedNatTrans.id F) = 𝟙 F.forget := by
   ext X
-  have hX : (TauCeti.UnitGradedNatTrans.toOrdinary (TauCeti.UnitGradedNatTrans.id F)).app
-      (ForgetEnrichment.of V (ForgetEnrichment.to V X)) =
-      (𝟙 F.forget : F.forget ⟶ F.forget).app
-        (ForgetEnrichment.of V (ForgetEnrichment.to V X)) := by
-    simp only [TauCeti.UnitGradedNatTrans.toOrdinary_app,
-      TauCeti.UnitGradedNatTrans.id_app, ForgetEnrichment.homOf_eId, NatTrans.id_app,
-      forget_obj, ForgetEnrichment.to_of]
-  simpa only [ForgetEnrichment.of_to] using hX
+  simp only [TauCeti.UnitGradedNatTrans.toOrdinary_app',
+    TauCeti.UnitGradedNatTrans.id_app, ForgetEnrichment.homOf_eId, NatTrans.id_app,
+    forget_obj]
 
 end CategoryTheory.EnrichedFunctor
 
@@ -74,18 +70,9 @@ theorem toOrdinary_injective :
     Function.Injective (toOrdinary (V := V) (F := F) (G := G)) := by
   intro α β h
   ext X
-  -- First identify the ordinary components in their explicit underlying D' hom type.
-  have hOf :
-      ForgetEnrichment.homOf (C := D') V (α.app X) =
-        ForgetEnrichment.homOf (C := D') V (β.app X) := by
-    simpa only [toOrdinary_app, EnrichedFunctor.forget_obj, ForgetEnrichment.to_of] using
-      NatTrans.congr_app h (ForgetEnrichment.of V X)
-  -- Only after the endpoints have normalized do we return to enriched components.
-  have hTo := congrArg
-    (fun f : ForgetEnrichment.of V (F.obj X) ⟶ ForgetEnrichment.of V (G.obj X) =>
-      ForgetEnrichment.homTo (C := D') V f) hOf
-  dsimp [Center.ofBraided, Center.ofBraidedObj] at hTo ⊢
-  simpa only [ForgetEnrichment.to_of, ForgetEnrichment.homTo_homOf] using hTo
+  apply (Function.LeftInverse.injective (ForgetEnrichment.homTo_homOf (C := D') V))
+  simpa only [toOrdinary_app', ForgetEnrichment.to_of] using
+    NatTrans.congr_app h (ForgetEnrichment.of V X)
 
 /-- Composition of whole unit-graded transformations is associative. -/
 @[simp]

@@ -5,15 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Enriched.NaturalTransformation
-import Mathlib.Tactic.ApplyFun
+public import TauCeti.CategoryTheory.Enriched.NaturalTransformation.Composition
+public import Mathlib.CategoryTheory.Enriched.EnrichedCat
 
 /-!
 # Postcomposition of graded natural transformations
 
-The enriched functor composition axioms transport the entire hom-object
-naturality equation at every central grading object. The identity, composition,
-and forgetful laws then specialize the construction to the monoidal unit.
+Right whiskering postcomposes a graded natural transformation by an enriched functor,
+with the same central grading object. This module gives its component formula and
+unit-graded identity, composition, and forgetful compatibility laws. These operations
+make extension along enriched functors act on graded transformations.
 -/
 
 public section
@@ -35,11 +36,10 @@ noncomputable def whiskerRight
     GradedNatTrans A (F.comp V J) (G.comp V J) where
   app X := α.app X ≫ J.map (F.obj X) (G.obj X)
   naturality X Y := by
-    have h := congrArg (fun f => f ≫ J.map (F.obj X) (G.obj Y)) (α.naturality X Y)
     dsimp [EnrichedFunctor.comp]
     simp only [← tensorHom_comp_tensorHom, Category.assoc]
     rw [← J.map_comp, ← J.map_comp]
-    simpa only [Category.assoc] using h
+    exact α.naturality_assoc X Y (J.map (F.obj X) (G.obj Y))
 
 /-- Postcomposition maps the graded component by the enriched hom map. -/
 @[simp]
@@ -57,6 +57,15 @@ namespace CategoryTheory.EnrichedFunctor
 variable {V : Type v} [Category.{w} V] [MonoidalCategory V] [BraidedCategory V]
 variable {C : Type u₁} {D : Type u₂} {E : Type u₃}
 variable [EnrichedCategory V C] [EnrichedCategory V D] [EnrichedCategory V E]
+
+omit [BraidedCategory V] in
+/-- The forgetful functor maps an underlying enriched morphism by the enriched hom map. -/
+private theorem forget_map_homOf (J : EnrichedFunctor V D E) {X Y : D}
+    (f : 𝟙_ V ⟶ X ⟶[V] Y) :
+    J.forget.map (ForgetEnrichment.homOf V f) =
+      ForgetEnrichment.homOf V (f ≫ J.map X Y) := by
+  simp only [EnrichedFunctor.forget_map, ForgetEnrichment.to_of,
+    ForgetEnrichment.homTo_homOf]
 
 /-- Postcomposition preserves the identity whole unit-graded transformation. -/
 @[simp]
@@ -79,28 +88,23 @@ variable {V : Type v} [Category.{w} V] [MonoidalCategory V] [BraidedCategory V]
 variable {C : Type u₁} {D : Type u₂} {E : Type u₃}
 variable [EnrichedCategory V C] [EnrichedCategory V D] [EnrichedCategory V E]
 
-/-- Forgetting a unit-graded postcomposition agrees with ordinary right whiskering,
-transported across the canonical forgetful composition isomorphisms. -/
+/-- Forgetting unit-graded postcomposition agrees with Mathlib's enriched right whiskering. -/
 @[simp]
 theorem toOrdinary_whiskerRight
     {F G : EnrichedFunctor V C D} (α : UnitGradedNatTrans F G)
     (J : EnrichedFunctor V D E) :
     toOrdinary (GradedNatTrans.whiskerRight α J) =
-      (F.forgetComp J).hom ≫ Functor.whiskerRight (toOrdinary α) J.forget ≫
-        (G.forgetComp J).inv := by
+      (EnrichedCat.whiskerRight ⟨toOrdinary α⟩ J).out := by
   ext X
-  have hL := toOrdinary_app (GradedNatTrans.whiskerRight α J)
-    (ForgetEnrichment.to V X)
-  simp only [GradedNatTrans.whiskerRight_app, ForgetEnrichment.of_to] at hL
-  have hα := toOrdinary_app α (ForgetEnrichment.to V X)
-  simp only [ForgetEnrichment.of_to] at hα
-  simp only [NatTrans.comp_app, Functor.whiskerRight_app,
-    EnrichedFunctor.forgetComp_hom_app, EnrichedFunctor.forgetComp_inv_app]
-  erw [Category.id_comp, Category.comp_id]
-  rw [EnrichedFunctor.forget_map, hα]
-  erw [ForgetEnrichment.homTo_homOf]
-  simp only [EnrichedFunctor.forget_obj, ForgetEnrichment.to_of]
-  exact hL
+  simp only [toOrdinary_app', GradedNatTrans.whiskerRight_app,
+    EnrichedCat.whiskerRight_out_app]
+  -- Composite object projections are J.obj (F.obj (to V X)) and J.obj (G.obj (to V X));
+  -- forget wraps them in of, and to_of identifies the argument of the ordinary map.
+  change ForgetEnrichment.homOf V
+      (α.app (ForgetEnrichment.to V X) ≫
+        J.map (F.obj (ForgetEnrichment.to V X)) (G.obj (ForgetEnrichment.to V X))) =
+    J.forget.map (ForgetEnrichment.homOf V (α.app (ForgetEnrichment.to V X)))
+  exact (EnrichedFunctor.forget_map_homOf J _).symm
 
 /-- Postcomposition preserves vertical composition of whole transformations. -/
 @[simp]
@@ -110,20 +114,10 @@ theorem whiskerRight_comp
     (J : EnrichedFunctor V D E) :
     GradedNatTrans.whiskerRight (comp α γ) J =
       comp (GradedNatTrans.whiskerRight α J) (GradedNatTrans.whiskerRight γ J) := by
-  apply GradedNatTrans.ext
-  funext X
-  apply_fun ForgetEnrichment.homOf (C := E) V
-  · rw [comp_app_homOf]
-    simp only [GradedNatTrans.whiskerRight_app]
-    erw [← ForgetEnrichment.homTo_homOf V ((comp α γ).app X),
-      ← ForgetEnrichment.homTo_homOf V (α.app X),
-      ← ForgetEnrichment.homTo_homOf V (γ.app X)]
-    erw [← EnrichedFunctor.forget_map, ← EnrichedFunctor.forget_map,
-      ← EnrichedFunctor.forget_map]
-    rw [comp_app_homOf]
-    exact J.forget.map_comp (ForgetEnrichment.homOf V (α.app X))
-      (ForgetEnrichment.homOf V (γ.app X))
-  · intro a b hab
-    simpa using congrArg (ForgetEnrichment.homTo V) hab
+  apply toOrdinary_injective
+  rw [toOrdinary_whiskerRight, toOrdinary_comp, toOrdinary_comp,
+    toOrdinary_whiskerRight, toOrdinary_whiskerRight]
+  exact congrArg EnrichedNatTrans.out
+    (EnrichedCat.comp_whiskerRight ⟨toOrdinary α⟩ ⟨toOrdinary γ⟩ J)
 
 end TauCeti.UnitGradedNatTrans
