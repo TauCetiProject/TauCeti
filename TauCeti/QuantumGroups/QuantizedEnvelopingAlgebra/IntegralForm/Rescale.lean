@@ -43,6 +43,18 @@ theorem rescale_simpleToralBinomial {K : Type*} [Field K] (q : K) (s : ι → K�
     rescale D q s (simpleToralBinomial D q i m) = simpleToralBinomial D q i m := by
   simp [simpleToralBinomial_def]
 
+/-- Rescaling the generators multiplies `Eᵢ^(n)` by `sᵢⁿ`. -/
+theorem rescale_quantumDividedPower_e {K : Type*} [Field K] (q : K) (s : ι → Kˣ) (p : K) (i : ι)
+    (n : ℕ) : rescale D q s (quantumDividedPower p (e D q i) n) =
+      (s i : K) ^ n • quantumDividedPower p (e D q i) n := by
+  rw [map_quantumDividedPower, rescale_e, quantumDividedPower_smul]
+
+/-- Rescaling the generators multiplies `Fᵢ^(n)` by `sᵢ⁻ⁿ`. -/
+theorem rescale_quantumDividedPower_f {K : Type*} [Field K] (q : K) (s : ι → Kˣ) (p : K) (i : ι)
+    (n : ℕ) : rescale D q s (quantumDividedPower p (f D q i) n) =
+      (s i : K)⁻¹ ^ n • quantumDividedPower p (f D q i) n := by
+  rw [map_quantumDividedPower, rescale_f, quantumDividedPower_smul]
+
 section Integral
 
 variable {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K] (c : ι → ℤ[T;T⁻¹]ˣ)
@@ -50,21 +62,21 @@ variable {K : Type*} [Field K] [Algebra ℤ[T;T⁻¹] K] (c : ι → ℤ[T;T⁻�
 /-- The images in `K` of units of `ℤ[v, v⁻¹]`. -/
 local notation "cK" => fun i => Units.map (algebraMap ℤ[T;T⁻¹] K : ℤ[T;T⁻¹] →* K) (c i)
 
-theorem rescale_quantumDividedPower_e (i : ι) (n : ℕ) :
+private theorem rescale_units_e (i : ι) (n : ℕ) :
     rescale D (laurentParameter K) cK
         (quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (e D _ i) n) =
       ((c i ^ n : ℤ[T;T⁻¹]ˣ) : ℤ[T;T⁻¹]) •
         quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (e D _ i) n := by
-  rw [map_quantumDividedPower, rescale_e, quantumDividedPower_smul,
+  rw [rescale_quantumDividedPower_e,
     ← algebraMap_smul K ((c i ^ n : ℤ[T;T⁻¹]ˣ) : ℤ[T;T⁻¹]), Units.val_pow_eq_pow_val, map_pow]
   rfl
 
-theorem rescale_quantumDividedPower_f (i : ι) (n : ℕ) :
+private theorem rescale_units_f (i : ι) (n : ℕ) :
     rescale D (laurentParameter K) cK
         (quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (f D _ i) n) =
       (((c i)⁻¹ ^ n : ℤ[T;T⁻¹]ˣ) : ℤ[T;T⁻¹]) •
         quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (f D _ i) n := by
-  rw [map_quantumDividedPower, rescale_f, quantumDividedPower_smul,
+  rw [rescale_quantumDividedPower_f,
     ← algebraMap_smul K (((c i)⁻¹ ^ n : ℤ[T;T⁻¹]ˣ) : ℤ[T;T⁻¹]),
     ← Units.val_inv_eq_inv_val, ← map_inv, Units.val_pow_eq_pow_val, map_pow]
   rfl
@@ -74,9 +86,9 @@ theorem rescale_mem_integralForm {x : QuantizedEnvelopingAlgebra D (laurentParam
     (hx : x ∈ integralForm D K) : rescale D (laurentParameter K) cK x ∈ integralForm D K := by
   refine integralForm_induction (fun i m => ?_) (fun i m => ?_) (fun y => ?_) (fun i m => ?_)
     (fun y b m => ?_) (fun a => ?_) (fun x y hx hy => ?_) (fun x y hx hy => ?_) hx
-  · rw [rescale_quantumDividedPower_e]
+  · rw [rescale_units_e]
     exact Subalgebra.smul_mem _ (quantumDividedPower_e_mem_integralForm i m) _
-  · rw [rescale_quantumDividedPower_f]
+  · rw [rescale_units_f]
     exact Subalgebra.smul_mem _ (quantumDividedPower_f_mem_integralForm i m) _
   · simpa using k_mem_integralForm y
   · simpa using simpleToralBinomial_mem_integralForm i m
@@ -129,8 +141,9 @@ variable (D R) in
 def specializedRescale : IntegralFormBaseChange D R ≃ₐ[R] IntegralFormBaseChange D R :=
   Algebra.TensorProduct.congr AlgEquiv.refl (integralFormRescale D _ c)
 
-theorem specializedRescale_one_tmul (x : integralForm D (FractionRing ℤ[T;T⁻¹])) :
-    specializedRescale D R c (1 ⊗ₜ x) = 1 ⊗ₜ integralFormRescale D _ c x := (rfl)
+@[simp]
+theorem specializedRescale_tmul (r : R) (x : integralForm D (FractionRing ℤ[T;T⁻¹])) :
+    specializedRescale D R c (r ⊗ₜ x) = r ⊗ₜ integralFormRescale D _ c x := (rfl)
 
 @[simp]
 theorem specializedRescale_symm :
@@ -140,34 +153,34 @@ theorem specializedRescale_symm :
 theorem specializedRescale_specializedDividedE (i : ι) (n : ℕ) :
     specializedRescale D R c (specializedDividedE D R i n) =
       algebraMap ℤ[T;T⁻¹] R (c i ^ n : ℤ[T;T⁻¹]ˣ) • specializedDividedE D R i n := by
-  rw [specializedDividedE_def, specializedRescale_one_tmul, algebraMap_smul, ← tmul_smul]
-  exact congrArg _ (Subtype.ext (rescale_quantumDividedPower_e c i n))
+  rw [specializedDividedE_def, specializedRescale_tmul, algebraMap_smul, ← tmul_smul]
+  exact congrArg _ (Subtype.ext (rescale_units_e c i n))
 
 @[simp]
 theorem specializedRescale_specializedDividedF (i : ι) (n : ℕ) :
     specializedRescale D R c (specializedDividedF D R i n) =
       algebraMap ℤ[T;T⁻¹] R ((c i)⁻¹ ^ n : ℤ[T;T⁻¹]ˣ) • specializedDividedF D R i n := by
-  rw [specializedDividedF_def, specializedRescale_one_tmul, algebraMap_smul, ← tmul_smul]
-  exact congrArg _ (Subtype.ext (rescale_quantumDividedPower_f c i n))
+  rw [specializedDividedF_def, specializedRescale_tmul, algebraMap_smul, ← tmul_smul]
+  exact congrArg _ (Subtype.ext (rescale_units_f c i n))
 
 @[simp]
 theorem specializedRescale_specializedK (y : Y) :
     specializedRescale D R c (specializedK D R y) = specializedK D R y := by
-  rw [specializedK_def, specializedRescale_one_tmul]
+  rw [specializedK_def, specializedRescale_tmul]
   exact congrArg _ (Subtype.ext (rescale_k ..))
 
 @[simp]
 theorem specializedRescale_specializedToralBinomial (y : Y) (b : ℤ) (n : ℕ) :
     specializedRescale D R c (specializedToralBinomial D R y b n) =
       specializedToralBinomial D R y b n := by
-  rw [specializedToralBinomial_def, specializedRescale_one_tmul]
+  rw [specializedToralBinomial_def, specializedRescale_tmul]
   exact congrArg _ (Subtype.ext (by simp))
 
 @[simp]
 theorem specializedRescale_specializedSimpleToralBinomial (i : ι) (n : ℕ) :
     specializedRescale D R c (specializedSimpleToralBinomial D R i n) =
       specializedSimpleToralBinomial D R i n := by
-  rw [specializedSimpleToralBinomial_def, specializedRescale_one_tmul]
+  rw [specializedSimpleToralBinomial_def, specializedRescale_tmul]
   exact congrArg _ (Subtype.ext (by simp))
 
 end TauCeti.QuantizedEnvelopingAlgebra
