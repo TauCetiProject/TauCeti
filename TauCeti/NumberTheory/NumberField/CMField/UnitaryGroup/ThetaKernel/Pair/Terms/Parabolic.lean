@@ -7,8 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.LocalDatum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.Terms
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.CentralPhase
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Unipotent
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.CenterCoeff
 
 /-!
 # Terms of the theta kernel on the parabolic subgroup of a splitting
@@ -19,7 +18,9 @@ second framed hermitian space. The elements `n(c, z) m(m, g₀)` form the parabo
 theta kernel of `(V, T)` at a rational matrix `ξ` for `g = n(c, z) m(m, g₀)`: with `X = x_T⁻¹ ξ`,
 it is the product of `ψ(½ tr(z ξ* J_T ξ))`, a character and a power of the absolute value of
 `det m`, and the value of `θ₀` at `ϱ(X c* ε₀) ω(g₀, h) f[h⁻¹ X m]`. So the dependence on `f` is
-only through its matrix slice at `h⁻¹ X m`.
+only through its matrix slice at `h⁻¹ X m`. This combines the term at `n(c, z) g` for any `g`
+(`TauCeti.IsotropicSplitting.thetaTerm_adelicUnipotent_mul`) with the action of `m(m, g₀)` on the
+matrix slices.
 
 For a local datum `v ⊗ (Ψ ∘ π)·vac` with `Ψ` standard in the adapted frame of `D`, that slice is
 a multiple of the local datum of a value of `v` in the real mixed model and of a slice of `Ψ`, or
@@ -28,7 +29,6 @@ zero if the finite part of `h⁻¹ X m` is not integral
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.thetaTerm_adelicUnipotent_mul`: the term at `n(c, z) g`.
 * `TauCeti.IsotropicSplitting.thetaTerm_adelicUnipotent_mul_adelicLevi`: the term at
   `n(c, z) m(m, g₀)`.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.thetaTerm_localDatum`: the terms of a local datum
@@ -39,9 +39,9 @@ zero if the finite part of `h⁻¹ X m` is not integral
 Ported from `New.Exchange.thetaTerm_localDatum_of_eq_stdDatum` in
 `src/New/Determinant/Exchange/LargeTriple.lean` of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0,
-Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean). There the formula is stated for local data of
-the form `ε 1_O(y) χ⁻¹(det (y (K | I) N))`; here the first two results hold for every datum, and
-the last one for any function of `y (K | I)`.
+Copyright 2026 Anthropic, PBC; it descends from https://github.com/lsernau/grh-lean). There the
+formula is stated for local data of the form `ε 1_O(y) χ⁻¹(det (y (K | I) N))`; here the first
+result holds for every datum, and the second for any function of `y (K | I)`.
 -/
 
 public section
@@ -74,36 +74,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ n' p : Type*
   (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
 
 /-! ### The terms of a general datum -/
-
-include hθ hθ₀ in
-/-- **The term of the kernel at a unipotent translate.** For adelic matrices `c`, `z`, with
-`X = x_T⁻¹ ξ`,
-`θ_ξ(f; n(c, z) g, h) = ψ(½ tr(z ξ* J_T ξ)) θ₀(ϱ(X c* ε₀) (ω_{a,b}(g, h) f)[X])`, where `ε₀` is
-`diag(s₀)` at the infinite places and `1` at the finite places. Here `θ` is invariant under the
-rational vectors of `Hom(V, T)`, `θ₀` is a theta functional of `Hom(V₀, T)` for a finite
-right-invariant measure on its core quotient, and `μ` is right-invariant. -/
-theorem thetaTerm_adelicUnipotent_mul
-    (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
-    (z : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) (f : W.spaceOfData (pairSigns s' s))
-    (g : adelicUnitaryGroup E s) (ξ : Matrix n' p E) (h : adelicUnitaryGroup E s') :
-    D.thetaTerm T W μ θ θ₀ a b h₄ h₇ f
-        (D.adelicUnipotent (j := Units.mk0 W.j W.j_ne_zero) W.star_j c z * g) ξ h =
-      (adeleAddChar E (⅟2 * (z.1 * (ξᴴ * T.gram * ξ).map (algebraMap E _)).trace,
-        ⅟2 * (z.2 * (ξᴴ * T.gram * ξ).map (algebraMap E _)).trace) : ℂ) *
-      θ₀ (W.dataHeisenbergRep (pairSigns s' s₀) (adelicUncurry E n' n₀
-          ((((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) * c.1ᴴ *
-              diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)),
-            (((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) * c.2ᴴ))
-        (D.homSlice T W μ θ θ₀
-          (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
-            ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _))
-          (W.pairWeilRep s s' a b h₄ h₇ (g, h) f))) := by
-  have h_split (u : adelicUnitaryGroup E s) : W.pairWeilRep s s' a b h₄ h₇ (u * g, h) f =
-      W.pairWeilRep s s' a b h₄ h₇ (u, 1) (W.pairWeilRep s s' a b h₄ h₇ (g, h) f) := by
-    rw [show (u * g, h) = (u, 1) * (g, h) by simp, map_mul, mul_apply_eq_comp]
-  rw [thetaTerm_def, h_split, D.homSlice_pairWeilRep_adelicUnipotent T W μ hθ hθ₀ h₄ h₇ a b,
-    map_smul, smul_eq_mul, T.pairing_rationalFrameCoords_fst, T.pairing_rationalFrameCoords_snd,
-    adeleAddChar_apply, Circle.coe_mul]
 
 include hθ hθ₀ in
 /-- **The terms of the kernel on the parabolic subgroup.** For adelic matrices `c`, `z`,

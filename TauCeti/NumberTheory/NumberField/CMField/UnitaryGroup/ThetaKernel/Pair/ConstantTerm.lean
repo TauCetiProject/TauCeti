@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.CentralPhase
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RankOneMap
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Bound
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.Unipotent
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Cocompact
 
 /-!
@@ -225,9 +224,12 @@ theorem thetaTerm_adelicUnipotent_zero (ξ : Matrix n' p E) (f : W.spaceOfData (
         (D.homSlice T W μ θ θ₀
           (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
             ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) f)) := by
-  rw [thetaTerm_def, D.homSlice_pairWeilRep_adelicUnipotent T W μ hθ hθ₀ h₄ h₇ a b]
+  have h := D.thetaTerm_adelicUnipotent_mul T W μ a b h₄ h₇ hθ hθ₀ c 0 f 1 ξ 1
+  rw [mul_one] at h
+  rw [h]
   simp only [Prod.fst_zero, Prod.snd_zero, Matrix.zero_mul, trace_zero, mul_zero,
-    AddChar.map_zero_eq_one, Circle.coe_one, one_mul, one_smul, Matrix.mul_assoc]
+    Prod.mk_zero_zero, AddChar.map_zero_eq_one, Circle.coe_one, one_mul, Prod.mk_one_one, map_one,
+    one_apply_eq_self, Matrix.mul_assoc]
 
 include hθ hθ₀ in
 /-- **The term of an isotropic matrix is periodic along the radical.** For a rational `n′ × p`
@@ -252,10 +254,13 @@ theorem thetaTerm_adelicUnipotent_add_of_isotropic {ξ : Matrix n' p E}
     (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _),
       ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ξ.map (algebraMap E _)) with hX
   -- `ξ` is isotropic in the frame coordinates of `T`.
+  have hG := congrArg (Matrix.prodEquiv _ _ _ _) (T.pairing_rationalFrameCoords ξ ξ)
+  rw [Equiv.apply_symm_apply, prodEquiv_map_algebraMap, hξ] at hG
+  simp only [rationalFrameCoords_fst, rationalFrameCoords_snd, Prod.mk.injEq,
+    Matrix.map_zero _ (map_zero _)] at hG
   have hX₁ : X.1ᴴ * diagonal (fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) * X.1 = 0 := by
-    rw [hX, T.pairing_rationalFrameCoords_fst, hξ, Matrix.map_zero _ (map_zero _)]
-  have hX₂ : X.2ᴴ * X.2 = 0 := by
-    rw [hX, T.pairing_rationalFrameCoords_snd, hξ, Matrix.map_zero _ (map_zero _)]
+    simpa only [hX, coe_units_inv] using hG.1
+  have hX₂ : X.2ᴴ * X.2 = 0 := by simpa only [hX, coe_units_inv] using hG.2
   set d : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E] :=
     (((V₀.frame.1⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * q.map (algebraMap E _),
       ((V₀.frame.2⁻¹ : GL n₀ _) : Matrix n₀ n₀ _) * q.map (algebraMap E _)) with hd
