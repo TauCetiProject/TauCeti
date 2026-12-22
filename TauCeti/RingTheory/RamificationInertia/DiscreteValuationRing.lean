@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
+import TauCeti.RingTheory.DiscreteValuationRing.Flat
 
 /-!
 # Ramification and inertia over local rings and discrete valuation rings
@@ -210,6 +211,18 @@ theorem addVal_algebraMap (s : S) :
     simp [he]
   obtain ⟨n, u, rfl⟩ := eq_unit_mul_pow_irreducible hs hπ
   simp [hπ, hval, addVal_eq_zero_iff.2 (u.isUnit.map (algebraMap S T)), nsmul_eq_mul, mul_comm]
+
+omit [IsLocalHom (algebraMap S T)] [FaithfulSMul S T] in
+/-- A map of discrete valuation rings preserving a uniformizer preserves normalized
+additive valuations, including the value at zero. -/
+theorem addVal_algebraMap_of_map_maximalIdeal_eq
+    (hm : (maximalIdeal S).map (algebraMap S T) = maximalIdeal T) (x : S) :
+    _root_.IsDiscreteValuationRing.addVal T (algebraMap S T x) =
+      _root_.IsDiscreteValuationRing.addVal S x := by
+  have := faithfullyFlat_of_map_maximalIdeal_eq hm
+  have he : (maximalIdeal T).ramificationIdx S = 1 :=
+    ramificationIdx_eq_of_map_maximalIdeal_eq_pow (by rw [pow_one, hm])
+  rw [addVal_algebraMap, he, one_smul]
 
 end Extension
 

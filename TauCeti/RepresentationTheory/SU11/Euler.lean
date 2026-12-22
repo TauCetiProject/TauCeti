@@ -19,9 +19,16 @@ when the off-diagonal entry is nonzero, which is equivalent to `t > 0`.
 `SU11.continuous_euler` gives the measurability needed to push forward the Euler Haar
 density from the positive-boost domain to the group. `SU11.bijOn_euler` gives each element
 with nonzero upper-right entry exactly one parameter triple in that domain.
+`SU11.cosh_of_boost_mul_euler` reads the boost parameter of a product `b_{t₁} k_φ b_{t₂}` off
+its upper-left entry: `cosh t = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ`.
 
 The order of the factors and the half-angle convention follow Vilenkin and Klimyk,
-*Representation of Lie Groups and Special Functions*, Vol. 1, §6.1.1, (10)–(12).
+*Representation of Lie Groups and Special Functions*, Vol. 1, §6.1.1, (10)–(12). The formula
+for the boost parameter of a product is their §6.6.1, p. 326.
+
+`SU11.cosh_of_boost_mul_euler` is adapted from B. Braams, `lean-SFVK`
+(<https://github.com/bjbraams/lean-SFVK>), file `SFVK/SU11/MatrixElements.lean`
+(`cosh_of_boost_mul_euler`).
 -/
 
 public section
@@ -162,6 +169,12 @@ theorem mem_eulerDomain {α t γ : ℝ} :
     (α, t, γ) ∈ eulerDomain ↔ α ∈ Ico 0 (2 * π) ∧ 0 < t ∧ γ ∈ Ico (-(2 * π)) (2 * π) :=
   Iff.rfl
 
+/-- `eulerDomain` is the product of the intervals of the three Euler coordinates. -/
+theorem eulerDomain_eq_prod :
+    eulerDomain = Ico 0 (2 * π) ×ˢ Ioi 0 ×ˢ Ico (-(2 * π)) (2 * π) := by
+  ext ⟨α, t, γ⟩
+  simp only [mem_eulerDomain, mem_prod, mem_Ioi]
+
 /-- Every element has Euler angles in the stated ranges, including the case `t = 0`. -/
 theorem exists_euler_eq (g : SU11) :
     ∃ α t γ : ℝ, α ∈ Ico 0 (2 * π) ∧ 0 ≤ t ∧ γ ∈ Ico (-(2 * π)) (2 * π) ∧
@@ -181,6 +194,32 @@ theorem exists_euler_eq (g : SU11) :
   · ext
     · rw [entryA_euler, hcosh, hpA, Circle.coe_exp, Complex.norm_mul_exp_arg_mul_I]
     · rw [entryB_euler, hsinh, hpB, Circle.coe_exp, Complex.norm_mul_exp_arg_mul_I]
+
+/-- **The boost parameter of a product.** If `b_{t₁} g(φ, t₂, 0) = g(α, t, γ)`, then
+`cosh t = cosh t₁ cosh t₂ + sinh t₁ sinh t₂ cos φ`. Both sides are `2 |a|² - 1` for the
+upper-left entry `a` of the product; this is the hyperbolic law of cosines for the triangle
+with sides `t₁`, `t₂` and angle `π - φ` between them. -/
+theorem cosh_of_boost_mul_euler (t₁ t₂ φ α t γ : ℝ)
+    (h : boost t₁ * euler φ t₂ 0 = euler α t γ) :
+    cosh t = cosh t₁ * cosh t₂ + sinh t₁ * sinh t₂ * cos φ := by
+  have hA := congrArg (fun g : SU11 ↦ Complex.normSq g.entryA) h
+  simp only [entryA_mul, entryA_boost, entryB_boost, entryA_euler, entryB_euler, Circle.coe_exp,
+    Complex.normSq_apply, Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im,
+    Complex.ofReal_re, Complex.ofReal_im, Complex.exp_ofReal_mul_I_re,
+    Complex.exp_ofReal_mul_I_im, Complex.star_def, Complex.conj_re, Complex.conj_im, add_zero,
+    zero_mul, sub_zero, mul_neg, neg_zero] at hA
+  rw [show t = 2 * (t / 2) by ring, show t₁ = 2 * (t₁ / 2) by ring,
+    show t₂ = 2 * (t₂ / 2) by ring, show φ = 2 * (φ / 2) by ring, cosh_two_mul, cosh_two_mul,
+    cosh_two_mul, sinh_two_mul, sinh_two_mul, cos_two_mul]
+  -- `hA` is `|a|² = cosh² (t/2)` with `a` expanded in the half-angles; what remains is algebra
+  -- with `cosh² - sinh² = 1` and `sin² + cos² = 1`.
+  linear_combination (-2 * cosh (t / 2) ^ 2) * sin_sq_add_cos_sq ((α + γ) / 2) - 2 * hA -
+    cosh_sq_sub_sinh_sq (t / 2) +
+    (2 * (cosh (t₁ / 2) ^ 2 * cosh (t₂ / 2) ^ 2 + sinh (t₁ / 2) ^ 2 * sinh (t₂ / 2) ^ 2) -
+      4 * cosh (t₁ / 2) * cosh (t₂ / 2) * sinh (t₁ / 2) * sinh (t₂ / 2)) *
+      sin_sq_add_cos_sq (φ / 2) +
+    (cosh (t₂ / 2) ^ 2 - sinh (t₂ / 2) ^ 2) * cosh_sq_sub_sinh_sq (t₁ / 2) +
+    cosh_sq_sub_sinh_sq (t₂ / 2)
 
 private theorem injOn_euler : InjOn (fun p : ℝ × ℝ × ℝ ↦ euler p.1 p.2.1 p.2.2) eulerDomain := by
   rintro ⟨α, t, γ⟩ hmem ⟨α', t', γ'⟩ hmem' h
