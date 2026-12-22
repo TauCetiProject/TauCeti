@@ -14,6 +14,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Algebra.UnitaryGroup
 public import TauCeti.Topology.Instances.Matrix
+import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
@@ -21,6 +22,8 @@ import TauCeti.Analysis.RCLike.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Diagonal
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # The indefinite unitary group `U(p, q)` over `ℝ` and `ℂ`
@@ -82,6 +85,8 @@ that use the topology or the order of `ℝ` and `ℂ`.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.instLocallyCompactSpace` and
   `TauCeti.Matrix.indefiniteUnitaryGroup.instSecondCountableTopology`: over `ℝ` or `ℂ`, `U(p, q)`
   is locally compact and second countable.
+* `TauCeti.Matrix.finite_connectedComponents_indefiniteUnitaryGroup_inf_ker_det`: over `ℝ` or `ℂ`,
+  if `U(p, q)` has finitely many connected components then so does `SU(p, q)`.
 * `Matrix.unitaryGroupOf.instLocallyCompactSpaceDiagonal`: over `ℝ` or `ℂ`, for a sign vector
   `s`, the unitary group `U(diag s)` of the diagonal form is locally compact, so it carries Haar
   measures.
@@ -418,6 +423,48 @@ instance instSecondCountableTopology {𝕜 : Type*} [RCLike 𝕜] :
     LieAlgebra.Orthogonal.isUnit_indefiniteDiagonal).isEmbedding.secondCountableTopology
 
 end indefiniteUnitaryGroup
+
+variable {p q : Type*} [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
+
+open _root_.Matrix.GeneralLinearGroup in
+/-- Over `ℝ` or `ℂ`, if `U(p, q)` has finitely many connected components then so does `SU(p, q)`,
+the subgroup of elements of determinant `1`: it is a continuous image of `U(p, q)`, by dividing
+one column of a matrix by its determinant. -/
+theorem finite_connectedComponents_indefiniteUnitaryGroup_inf_ker_det {𝕜 : Type*} [RCLike 𝕜]
+    (h : Finite (ConnectedComponents (indefiniteUnitaryGroup p q 𝕜))) :
+    Finite (ConnectedComponents ↥(indefiniteUnitaryGroup p q 𝕜 ⊓
+      MonoidHom.ker (det : GL (p ⊕ q) 𝕜 →* 𝕜ˣ))) := by
+  rcases isEmpty_or_nonempty (p ⊕ q) with _ | ⟨⟨i₀⟩⟩
+  · have : Subsingleton (GL (p ⊕ q) 𝕜) := ⟨fun g h ↦ Units.ext (Subsingleton.elim _ _)⟩
+    infer_instance
+  let D (g : GL (p ⊕ q) 𝕜) : GL (p ⊕ q) 𝕜 :=
+    GeneralLinearGroup.diagonal (Pi.mulSingle i₀ (det g)⁻¹)
+  have hDdet (g) : det (D g) = (det g)⁻¹ := det_diagGL_mulSingle _ _
+  have hD (g) (hg : g ∈ indefiniteUnitaryGroup p q 𝕜) : D g ∈ indefiniteUnitaryGroup p q 𝕜 := by
+    have h1 : ‖(g : _root_.Matrix (p ⊕ q) (p ⊕ q) 𝕜).det‖ = 1 :=
+      _root_.Matrix.norm_det_eq_one_of_mem_unitaryGroupOf
+        LieAlgebra.Orthogonal.isUnit_indefiniteDiagonal hg
+    have h2 : star (g : _root_.Matrix (p ⊕ q) (p ⊕ q) 𝕜).det *
+        (g : _root_.Matrix (p ⊕ q) (p ⊕ q) 𝕜).det = 1 := by
+      rw [RCLike.star_def, RCLike.conj_mul, h1]
+      simp
+    rw [_root_.Matrix.mem_unitaryGroupOf_iff, coe_diagonal_apply,
+      star_diagonal_mul_indefiniteDiagonal_mul_diagonal_eq_iff]
+    intro i
+    rcases eq_or_ne i i₀ with rfl | hi
+    · rw [Pi.mulSingle_eq_same, Units.val_inv_eq_inv_val, val_det_apply, star_inv₀, ← mul_inv, h2,
+        inv_one]
+    · simp [hi]
+  let f (g : indefiniteUnitaryGroup p q 𝕜) : ↥(indefiniteUnitaryGroup p q 𝕜 ⊓
+      MonoidHom.ker (det : GL (p ⊕ q) 𝕜 →* 𝕜ˣ)) :=
+    ⟨g * D g, mul_mem g.property (hD _ g.property),
+      MonoidHom.mem_ker.2 (by rw [map_mul, hDdet, mul_inv_cancel])⟩
+  have hf : Continuous f :=
+    (continuous_subtypeVal.mul (continuous_diagGL.comp ((continuous_mulSingle i₀).comp
+      (GeneralLinearGroup.continuous_det.comp continuous_subtypeVal).inv))).subtype_mk _
+  refine hf.finite_connectedComponents_of_surjective fun g ↦ ⟨⟨g, g.property.1⟩, ?_⟩
+  refine Subtype.ext ?_
+  simp only [f, D, MonoidHom.mem_ker.1 g.property.2, inv_one, Pi.mulSingle_one, map_one, mul_one]
 
 end Matrix
 

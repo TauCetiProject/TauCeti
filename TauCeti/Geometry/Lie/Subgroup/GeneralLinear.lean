@@ -12,6 +12,8 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.Algebra.Lie.CartanInvolution.Reductive.Matrix
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
 # The linear Lie algebra of a matrix subgroup
@@ -20,6 +22,9 @@ For a subgroup `G` of `GL(n, ℝ)`, `Subgroup.linearLieAlgebra G` is the set of 
 whole exponential line stays in `G`. For closed `G` the coordinate equivalence
 `TauCeti.Lie.unitsLieAlgebraLieEquiv` identifies this set with the abstract subgroup Lie algebra.
 The identification shows that the set is closed under addition and matrix commutators.
+
+For any `G`, `K = G ∩ O(n)` is the fixed group in `G` of `θ g = (gᵀ)⁻¹`
+(`Subgroup.mem_inf_unitarySubgroup_iff_inverseTranspose_eq`).
 
 Inverse-transpose stability of `G` implies transpose stability of its linear Lie algebra, without
 a closedness hypothesis. For closed `G` the same holds for the bundled Lie subalgebra
@@ -45,6 +50,14 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 namespace Subgroup
 
 variable {G : Subgroup (Matrix.GeneralLinearGroup n ℝ)} {X : Matrix n n ℝ}
+
+/-- `K = G ∩ O(n)` is the fixed group in `G` of the involution `θ g = (gᵀ)⁻¹`. -/
+theorem mem_inf_unitarySubgroup_iff_inverseTranspose_eq {g : Matrix.GeneralLinearGroup n ℝ} :
+    g ∈ G ⊓ unitarySubgroup (Matrix.GeneralLinearGroup n ℝ) ↔
+      g ∈ G ∧ Matrix.GeneralLinearGroup.inverseTranspose g = g := by
+  rw [mem_inf, TauCeti.mem_unitarySubgroup_GL_iff_inverseTranspose_eq]
+  have h : Matrix.GeneralLinearGroup.map (starRingEnd ℝ) g = g := by ext; simp
+  rw [h]
 
 /-- Inverse-transpose stability of a matrix subgroup implies transpose stability of its linear
 Lie algebra. This implication needs no closedness assumption. -/

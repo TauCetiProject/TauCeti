@@ -143,6 +143,11 @@ theorem zero_mem_linearLieAlgebra : (0 : R) ∈ G.linearLieAlgebra := by
   intro t
   simpa only [smul_zero, TauCeti.expUnit_zero] using G.one_mem
 
+/-- The linear Lie algebra of the whole unit group is the whole algebra. -/
+@[simp]
+theorem linearLieAlgebra_top : (⊤ : Subgroup Rˣ).linearLieAlgebra = Set.univ :=
+  Set.eq_univ_of_forall fun _ _ ↦ mem_top _
+
 /-- Scalar multiplication preserves the exponential-line condition for any subgroup. -/
 theorem smul_mem_linearLieAlgebra (c : ℝ) (hx : x ∈ G.linearLieAlgebra) :
     c • x ∈ G.linearLieAlgebra := by

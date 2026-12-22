@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.Immersed.Basic
 public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
+public import TauCeti.Geometry.Lie.Subgroup.Units
 
 import TauCeti.Topology.Algebra.Group.Separation
 
@@ -29,6 +30,8 @@ In particular, every exponential curve contained in a countable subgroup is cons
 * `TauCeti.Lie.IsImmersedLieSubgroup.eq_bot_of_countable`: a countable immersed subgroup is trivial.
 * `TauCeti.Lie.lieSubalgebraOfSubgroup_eq_bot_of_countable`: a countable subgroup has zero
   canonical Lie algebra.
+* `Subgroup.eq_zero_of_mem_linearLieAlgebra_of_countable`: the linear Lie algebra of a countable
+  closed subgroup of the units of a finite dimensional real normed algebra is zero.
 
 ## References
 
@@ -77,3 +80,20 @@ theorem lieSubalgebraOfSubgroup_eq_bot_of_countable {K : Subgroup G} (hK : (K : 
 
 
 end TauCeti.Lie
+
+namespace Subgroup
+
+variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
+
+local instance finiteDimensionalCompleteSpaceCountable : CompleteSpace R :=
+  FiniteDimensional.completeSpace ℝ R
+
+/-- The linear Lie algebra of a countable closed subgroup of the units is zero. -/
+theorem eq_zero_of_mem_linearLieAlgebra_of_countable {G : Subgroup Rˣ}
+    (hG : IsClosed (G : Set Rˣ)) (hc : (G : Set Rˣ).Countable) {x : R}
+    (hx : x ∈ G.linearLieAlgebra) : x = 0 := by
+  rw [← mem_linearLieSubalgebra_iff hG, mem_linearLieSubalgebra,
+    TauCeti.Lie.lieSubalgebraOfSubgroup_eq_bot_of_countable hc, LieSubalgebra.mem_bot] at hx
+  simpa using hx
+
+end Subgroup
