@@ -71,6 +71,7 @@ end
 
 /-- `σ ∈ Gal(PadicAlgCl p / K)` acts on `W(𝓞_ℂ_[p]♭)` by the map induced by its action
 `galoisEquiv σ` on `𝓞_ℂ_[p]`. -/
+@[simp]
 theorem toRingHom_wittVector_eq_map (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
     MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[K] PadicAlgCl p)
         (WittVector p (PreTilt 𝓞_ℂ_[p] p)) σ =
