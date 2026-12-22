@@ -758,7 +758,7 @@ theorem tateDiagonal_apply (hσ : σ ^ p = 1) (a : A) :
     σ.tateDiagonal hσ a = Ideal.Quotient.mk (σ.transferIdeal p)
       ⟨(σ : A ≃+* A).cyclicNorm p a,
         RingEquiv.cyclicNorm_mem_eqLocus (toRingEquiv_pow_eq_one hσ) a⟩ :=
-  (rfl)
+  RingEquiv.tateDiagonal_apply (toRingEquiv_pow_eq_one hσ) a
 
 /-- On a fixed element `b`, the Tate diagonal is the `p`-th power of the class of `b`. -/
 theorem tateDiagonal_of_apply_eq (hσ : σ ^ p = 1) {b : A} (hb : σ b = b) :

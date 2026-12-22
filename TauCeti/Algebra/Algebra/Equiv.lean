@@ -91,8 +91,7 @@ theorem toRingEquiv_pow (σ : A ≃ₐ[R] A) (n : ℕ) :
 `n`-th power `1`. -/
 theorem toRingEquiv_pow_eq_one {σ : A ≃ₐ[R] A} {n : ℕ} (hσ : σ ^ n = 1) :
     (σ : A ≃+* A) ^ n = 1 := by
-  rw [← toRingEquiv_pow, hσ]
-  rfl
+  rw [← toRingEquiv_pow, hσ, toRingEquiv_one, RingAut.one_eq_refl]
 
 /-- The multiplicative order of an algebra automorphism agrees with that of its underlying ring
 automorphism. -/
