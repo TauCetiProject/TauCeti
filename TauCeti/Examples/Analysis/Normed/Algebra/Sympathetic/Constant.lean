@@ -13,14 +13,14 @@ public import TauCeti.CategoryTheory.Preadditive.Projective.FunctorCategory
 /-!
 # The constant sympathetic Vector Space `ℚ_p` is projective
 
-Checks for `TauCeti.SympatheticVectorSpace.constHomEquiv` and the projectivity of constant
+Checks for `TauCeti.SympatheticVectorSpace.constHomLinearEquiv` and the projectivity of constant
 sympathetic Vector Spaces, over a complete algebraically closed normed field `C`.
 
 * Every constant Vector Space is projective, so `Ext` out of it vanishes in positive degrees, in
   whichever universe `Ext` is taken; `Ext` groups exist in the universe of the objects and
   morphisms of sympathetic Vector Spaces (`CategoryTheory.HasExt.standard`).
 * For `𝕍¹ : Λ ↦ Λ`, maps from the constant `ℚ_p` are the elements of `C`, through evaluation at
-  `1` over the point (`TauCeti.SympatheticVectorSpace.constUnitHomEquiv`), and
+  `1` over the point (`TauCeti.SympatheticVectorSpace.constUnitHomLinearEquiv`), and
   `Ext¹_VS(ℚ_p, 𝕍¹) = 0`.
 -/
 
@@ -53,22 +53,22 @@ example [HasExt.{w} (SympatheticVectorSpace.{u, u} p C)] (V : ModuleCat.{u} ℚ_
 variable [Algebra ℚ_[p] C]
 
 /-- **`Hom_VS(ℚ_p, 𝕍¹) ≃ C`**: evaluation at `1` over the point
-(`TauCeti.SympatheticVectorSpace.constUnitHomEquiv` at `𝕍¹`). -/
+(`TauCeti.SympatheticVectorSpace.constUnitHomLinearEquiv` at `𝕍¹`). -/
 noncomputable example :
     ((Functor.const (SympatheticAlgebra.{u, u} p C)).obj (ModuleCat.of ℚ_[p] (ULift.{u} ℚ_[p])) ⟶
         SympatheticVectorSpace.affine.{u, u} p C 1) ≃ₗ[ℚ_[p]]
       (SympatheticVectorSpace.affine.{u, u} p C 1).obj (SympatheticAlgebra.point p C) :=
-  SympatheticVectorSpace.constUnitHomEquiv p C _
+  SympatheticVectorSpace.constUnitHomLinearEquiv p C _
 
 /-- The bijection `Hom_VS(ℚ_p, 𝕍¹) ≃ C` evaluates at `1` over the point. -/
 example
     (f : (Functor.const (SympatheticAlgebra.{u, u} p C)).obj
       (ModuleCat.of ℚ_[p] (ULift.{u} ℚ_[p])) ⟶ SympatheticVectorSpace.affine.{u, u} p C 1) :
-    SympatheticVectorSpace.constUnitHomEquiv p C _ f =
+    SympatheticVectorSpace.constUnitHomLinearEquiv p C _ f =
       (f.app (SympatheticAlgebra.point p C)).hom (ULift.up 1) := by
   -- `simp only`: full `simp` first rewrites `𝕍¹(C)` in the types with `Functor.comp_obj`, as
   -- `𝕍¹` is an abbreviation for a composite, after which the general lemma no longer matches.
-  simp only [SympatheticVectorSpace.constUnitHomEquiv_apply]
+  simp only [SympatheticVectorSpace.constUnitHomLinearEquiv_apply]
 
 /-- `Ext¹_VS(ℚ_p, 𝕍¹) = 0`. -/
 example [HasExt.{w} (SympatheticVectorSpace.{u, u} p C)]

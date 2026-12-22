@@ -34,7 +34,7 @@ algebraically closed, `C` itself is a sympathetic algebra (`TauCeti.SympatheticA
 point at which those functors are evaluated to recover their `C`-points. It is an initial object
 (`TauCeti.SympatheticAlgebra.isInitialPoint`): the structure map `C → Λ` is the only continuous
 `C`-algebra map, so a natural transformation out of a constant functor on sympathetic algebras
-is determined by its component at the point (`TauCeti.SympatheticVectorSpace.constHomEquiv`).
+is determined by its component at the point (`TauCeti.SympatheticVectorSpace.constHomLinearEquiv`).
 
 ## Main definitions
 
