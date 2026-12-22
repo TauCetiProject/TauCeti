@@ -35,7 +35,8 @@ the Gaussian exponents of the coherent states bounds the moments of `Φ`.
 
 * `TauCeti.Fock.exists_contDiff_exp_eq_heisenbergRep_vacuum_apply`,
   `TauCeti.Fock.norm_heisenbergRep_vacuum_apply_le`: the values of coherent states are exponentials
-  of a smooth function homogeneous of degree two, and decay like a Gaussian.
+  of a smooth function homogeneous of degree two, and decay faster than any power
+  of `1 + ‖w‖`.
 * `TauCeti.Fock.exists_norm_fourier_heisenbergRep_vacuum_apply_le`,
   `TauCeti.Fock.exists_norm_fourier_smul_heisenbergRep_vacuum_apply_le`: rapid decay of the Fourier
   transforms of smooth compactly supported families of coherent states.
@@ -108,8 +109,8 @@ theorem exists_contDiff_exp_eq_heisenbergRep_vacuum_apply
 
 omit [DecidableEq ι] in
 open scoped Matrix.Norms.Operator in
-/-- Gaussian decay of a coherent state centred at `A y`, for `‖A‖ ≤ B` in the operator norm of the
-sup norms: for every `m`,
+/-- Rapid decay of a coherent state centred at `A y`, faster than any power of `1 + ‖w‖`, for
+`‖A‖ ≤ B` in the operator norm of the sup norms: for every `m`,
 `|(ϱ(A y) e)(w)| ≤ exp (m²) (1 + B) ^ m (1 + ‖y‖) ^ m / (1 + ‖y‖ + ‖w‖) ^ m`. -/
 theorem norm_heisenbergRep_vacuum_apply_le {A : Matrix ι' ι ℂ} {B : ℝ} (hA : ‖A‖ ≤ B)
     (m : ℕ) (y : ι → ℂ) (w : ι' → ℂ) :
