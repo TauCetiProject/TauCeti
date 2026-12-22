@@ -17,6 +17,7 @@ public import TauCeti.Topology.Sheaves.KSheaf.Total
 public import Mathlib.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import Mathlib.CategoryTheory.Limits.FunctorCategory.BinaryBiproducts
 import Mathlib.Algebra.Category.ModuleCat.AB
+import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Ordered.Extend
 
 /-!
 # Global sections compute compact-cover Čech hypercohomology

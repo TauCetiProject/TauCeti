@@ -81,6 +81,8 @@ taking invariants under it.
   with that of the group elements.
 * `Representation.IntertwiningMap.comp_centralAlgebraMul`: an intertwining map commutes with the
   action of a central monoid-algebra element, as intertwining maps.
+* `Representation.IntertwiningMap.centralMul_apply`: the intertwining map `centralMul ρ g hg`
+  given by a central element `g` acts as `ρ g`.
 * `Representation.IsIntertwiningMap.dualMap`: the transpose of an intertwining map intertwines
   the dual representations.
 * `Representation.Equiv.ker_eq`: equivalent representations have the same kernel.
@@ -88,6 +90,9 @@ taking invariants under it.
   representation acts trivially in each of its quotients.
 * `Representation.IntertwiningMap.ker_le_ker_of_injective`: an element acting trivially in a
   representation acts trivially in each of its subrepresentations.
+* `Representation.IntertwiningMap.eq_zero_of_forall_apply_eq_smul`: over a ring with cancellation
+  (for example a field), there are no nonzero intertwining maps into a torsion-free representation
+  on which some element acts by a different scalar than on the source.
 * `Representation.prod_apply`: the direct sum `ρ.prod σ` acts by `(ρ g).prodMap (σ g)`.
 * `Representation.mul_mul_inv_eq_smul_of_mul_eq_smul_mul`: a relation `ρ g * f = c • (f * ρ g)`
   says that conjugation by `ρ g` scales `f` by `c`.
@@ -257,6 +262,13 @@ theorem comp_centralAlgebraMul (f : IntertwiningMap ρ σ) {z : MonoidAlgebra A 
     (hz : z ∈ Submonoid.center (MonoidAlgebra A G)) :
     f.comp (centralAlgebraMul ρ hz) = (centralAlgebraMul σ hz).comp f :=
   DFunLike.ext _ _ fun v ↦ f.apply_asAlgebraHom z v
+
+/-- The intertwining map given by a central element acts as that element: `centralMul ρ g hg` is
+`ρ g` bundled as an intertwining map. -/
+@[simp]
+theorem centralMul_apply (ρ : Representation A G V) (g : G) (hg : g ∈ Submonoid.center G)
+    (v : V) : centralMul ρ g hg v = ρ g v :=
+  (rfl)
 
 section lcomp
 
@@ -437,6 +449,25 @@ theorem ker_le_ker_of_injective (f : IntertwiningMap ρ σ) (hf : Function.Injec
   rw [isIntertwining _ _ f g v, hg, one_apply_eq_self, one_apply_eq_self]
 
 end Kernel
+
+section Scalar
+
+variable {A G V W : Type*} [Ring A] [IsCancelMulZero A] [Monoid G] [AddCommGroup V]
+  [AddCommGroup W] [Module A V] [Module A W] [Module.IsTorsionFree A W]
+  {ρ : Representation A G V} {σ : Representation A G W}
+
+/-- **Intertwining maps between distinct scalar actions vanish.** If `g` acts on `V` as the scalar
+`a` and on a torsion-free `W` as a different scalar `b`, every intertwining map from `V` to `W` is
+zero, since `a • f v = f (ρ g v) = σ g (f v) = b • f v`. -/
+theorem eq_zero_of_forall_apply_eq_smul (f : IntertwiningMap ρ σ) {g : G} {a b : A}
+    (hρ : ∀ v, ρ g v = a • v) (hσ : ∀ w, σ g w = b • w) (hab : a ≠ b) : f = 0 := by
+  ext v
+  by_contra hv
+  have h := isIntertwining _ _ f g v
+  rw [hρ, map_smul, hσ] at h
+  exact hab (smul_left_injective A hv h)
+
+end Scalar
 
 end Representation.IntertwiningMap
 
