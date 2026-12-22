@@ -317,7 +317,6 @@ theorem pairRingMap_comp {P Q W : HodgeTatePair p R} (f : P ⟶ Q) (g : Q ⟶ W)
       pairRingMap_apply_val_snd, sqZeroMap_comp, RingHom.comp_apply]
 
 /-- The projection `B_{S,M} → T` is natural. -/
-@[simp]
 theorem pairRingToGeneric_pairRingMap {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x : P.pairRing) :
     Q.pairRingToGeneric (pairRingMap hker hτ f x) =
       genericRingMap (c := P.test) f.testHom (P.pairRingToGeneric x) := by
@@ -345,7 +344,6 @@ theorem pairRingAlgebraMap_apply_val (P : HodgeTatePair p R) (t : k) :
 
 omit [Perfectoid.IsIntegralPerfectoid p R] in
 /-- The projection `B_{S,M} → T` carries the `k`-algebra structure of `B_{S,M}` to that of `T`. -/
-@[simp]
 theorem pairRingToGeneric_pairRingAlgebraMap (P : HodgeTatePair p R) (t : k) :
     P.pairRingToGeneric (pairRingAlgebraMap ρ P t) =
       P.test.genericStructureMap (fontaineThickeningProj R p 2 two_ne_zero (ρ t)) := by
