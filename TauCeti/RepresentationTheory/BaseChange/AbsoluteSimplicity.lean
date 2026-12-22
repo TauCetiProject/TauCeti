@@ -24,17 +24,8 @@ module over `L[G]`
 The proof goes through absolute irreducibility, not semisimplicity. Simplicity
 of `ρ.asModule` is irreducibility of `ρ`
 (`Representation.irreducible_iff_isSimpleModule_asModule`), and the
-one-dimensionality hypothesis transports along
-`Representation.IntertwiningMap.equivAlgEnd` to the intertwining space
-`IntertwiningMap ρ ρ`, and Mathlib's
-`Algebra.finrank_eq_one_iff_bijective_algebraMap` then says that
-`algebraMap k (IntertwiningMap ρ ρ)` is surjective, so every intertwiner is a
-scalar. Jacobson density in spanning form (over any field) then says the
-operators `ρ g` span `Module.End k V`, which is `ρ.IsAbsolutelyIrreducible`
-(the general lemma
-`Representation.IsIrreducible.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective`
-in `Irreducible/Absolute.lean`). This step is
-`Representation.IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one`.
+one-dimensionality hypothesis makes `ρ` absolutely irreducible
+(`Representation.IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one`).
 Absolute irreducibility is invariant under extension of scalars
 (`Representation.isAbsolutelyIrreducible_baseChange_iff`),
 and an absolutely irreducible representation is irreducible, hence simple as a
@@ -43,9 +34,6 @@ density route never asks scalar extension to preserve semisimplicity.
 
 ## Main results
 
-* `Representation.IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one`:
-  an irreducible representation whose endomorphism ring is one-dimensional over
-  the ground field is absolutely irreducible.
 * `Representation.isSimpleModule_asModule_baseChange_of_finrank_end_eq_one`:
   a Schurian simple representation over any field stays simple under
   scalar extension to any field extension.
@@ -65,17 +53,6 @@ namespace Representation
 
 variable {k L G V : Type*} [Field k] [Field L] [Algebra k L] [Monoid G]
   [AddCommGroup V] [Module k V] [FiniteDimensional k V]
-
-/-- **An irreducible representation with one-dimensional endomorphism ring is absolutely
-irreducible.** The hypothesis is stated for the `k[G]`-linear endomorphisms of `ρ.asModule`, which
-are the self-intertwiners of `ρ` (`Representation.IntertwiningMap.equivAlgEnd`). -/
-theorem IsIrreducible.isAbsolutelyIrreducible_of_finrank_end_eq_one {ρ : Representation k G V}
-    (hρ : ρ.IsIrreducible) (h : Module.finrank k (Module.End k[G] ρ.asModule) = 1) :
-    ρ.IsAbsolutelyIrreducible :=
-  hρ.isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective fun f ↦
-    let ⟨c, hc⟩ := (Algebra.finrank_eq_one_iff_bijective_algebraMap.mp h).2
-      (IntertwiningMap.equivAlgEnd ρ f)
-    ⟨c, (IntertwiningMap.equivAlgEnd ρ).injective (by rw [AlgEquiv.commutes, hc])⟩
 
 /-- **Absolute simplicity of a Schurian simple representation.** Let `ρ` be a
 finite-dimensional representation of a monoid `G` over a field `k`,

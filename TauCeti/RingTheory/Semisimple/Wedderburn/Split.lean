@@ -5,20 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Jacobson.Radical
 public import Mathlib.RingTheory.TensorProduct.Basic
 -- `Algebra.TensorProduct.piRight` and `TauCeti.Algebra.matrixBaseChangeAlgEquiv` appear in the
 -- exposed body of `TauCeti.SplitWedderburnAlgebraPresentation.baseChange`.
 public import Mathlib.RingTheory.TensorProduct.Pi
 public import TauCeti.Algebra.Matrix.BaseChange
 public import TauCeti.RingTheory.Semisimple.Wedderburn.Presentation
-import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.Data.Matrix.Basis
 import Mathlib.LinearAlgebra.Dimension.Free
-import Mathlib.RingTheory.Jacobson.Semiprimary
 import Mathlib.RingTheory.SimpleRing.Matrix
-import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
-import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.RingTheory.SimpleRing.Pi
 import TauCeti.RingTheory.Semisimple.IsotypicEnd
 import TauCeti.RingTheory.Semisimple.MatrixDivisionRing
@@ -42,10 +37,7 @@ positive characteristic. A central element of a split algebra is a scalar matrix
 factor (`TauCeti.SplitWedderburnAlgebraPresentation.exists_equiv_apply_eq_scalar`).
 
 Splitting passes to field extensions of the base
-(`TauCeti.SplitWedderburnAlgebraPresentation.baseChange`). A split presentation of the quotient of
-an algebra by its Jacobson radical makes the endomorphism algebra of every simple module of the
-algebra one-dimensional (`TauCeti.SplitWedderburnAlgebraPresentation.finrank_end_eq_one`), since
-the radical acts as zero on simple modules.
+(`TauCeti.SplitWedderburnAlgebraPresentation.baseChange`).
 
 ## References
 
@@ -163,12 +155,11 @@ variable {k A : Type*} [Field k] [Ring A] [Algebra k A]
 field `L` over `k`, with the same number of blocks and the same degrees
 (`TauCeti.SplitWedderburnAlgebraPresentation.baseChange_blockCount`,
 `TauCeti.SplitWedderburnAlgebraPresentation.baseChange_degree`); each block is extended entrywise
-(`TauCeti.SplitWedderburnAlgebraPresentation.baseChange_equiv_tmul`).
-
-The body is exposed so that the block count and degrees of the base change are definitionally
-those of `P` in every module: the dependent fields `degree` and `equiv` are indexed by
-`Fin blockCount`, so stating `baseChange_degree`, or reusing `P.degree` for a presentation built
-from `P.baseChange L`, needs this definitional equality. -/
+(`TauCeti.SplitWedderburnAlgebraPresentation.baseChange_equiv_tmul`). -/
+-- The body is exposed so that the block count and degrees of the base change are definitionally
+-- those of `P` in every module: the dependent fields `degree` and `equiv` are indexed by
+-- `Fin blockCount`, so stating `baseChange_degree`, or reusing `P.degree` for a presentation built
+-- from `P.baseChange L`, needs this definitional equality.
 @[expose] noncomputable def baseChange (L : Type*) [Field L] [Algebra k L]
     (P : SplitWedderburnAlgebraPresentation k A) :
     SplitWedderburnAlgebraPresentation L (L ⊗[k] A) where
@@ -203,32 +194,5 @@ theorem baseChange_equiv_tmul (l : L) (a : A) (i : Fin P.blockCount) :
   exact TauCeti.Algebra.matrixBaseChangeAlgEquiv_tmul k L _ l (P.equiv a i)
 
 end BaseChange
-
-/-- **Simple modules of an algebra whose radical quotient is split.** If the quotient of `A` by
-its Jacobson radical is a product of matrix algebras over `k`, then every simple `A`-module has a
-one-dimensional space of `A`-linear endomorphisms. -/
-theorem finrank_end_eq_one (P : SplitWedderburnAlgebraPresentation k (A ⧸ Ring.jacobson A))
-    (M : Type*) [AddCommGroup M] [Module A M] [Module k M] [IsScalarTower k A M]
-    [IsSimpleModule A M] : Module.finrank k (Module.End A M) = 1 := by
-  -- The radical acts as zero on `M`, so `M` is a simple module over the quotient.
-  have hM : Module.IsTorsionBySet A M (Ring.jacobson A : Set A) :=
-    (Module.isTorsionBySet_iff_subset_annihilator A M).2
-      (IsSemisimpleModule.jacobson_le_annihilator A M)
-  let _ : Module (A ⧸ Ring.jacobson A) M := hM.module
-  have : IsScalarTower k (A ⧸ Ring.jacobson A) M := hM.isScalarTower
-  have : IsSimpleModule (A ⧸ Ring.jacobson A) M :=
-    isSimpleModule_iff_of_isScalarTower_quotient (I := Ring.jacobson A) |>.1 inferInstance
-  have : IsSemisimpleRing (A ⧸ Ring.jacobson A) := P.equiv.symm.toRingEquiv.isSemisimpleRing
-  obtain ⟨S, ⟨e⟩⟩ := IsSemisimpleRing.exists_linearEquiv_ideal_of_isSimpleModule
-    (A ⧸ Ring.jacobson A) M
-  have : IsSimpleModule (A ⧸ Ring.jacobson A) S := .congr e.symm
-  -- `A`-linear endomorphisms and endomorphisms over the quotient agree.
-  let E : Module.End A M ≃ₗ[k] Module.End (A ⧸ Ring.jacobson A) M :=
-    { (Ring.jacobson A).linearMapEquivLinearMapQuotient M M with
-      map_add' _ _ := by ext; simp
-      map_smul' _ _ := by ext; simp }
-  rw [E.finrank_eq, (e.conjAlgEquiv k).toLinearEquiv.finrank_eq]
-  exact (IsSemisimpleRing.nonempty_splitWedderburnAlgebraPresentation_iff_finrank_end_eq_one
-    k (A ⧸ Ring.jacobson A)).mp ⟨P⟩ S inferInstance
 
 end TauCeti.SplitWedderburnAlgebraPresentation

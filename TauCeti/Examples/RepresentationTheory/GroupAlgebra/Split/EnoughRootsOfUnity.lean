@@ -11,7 +11,8 @@ public import TauCeti.RepresentationTheory.GroupAlgebra.Split.EnoughRootsOfUnity
 /-!
 # Examples: fields with enough roots of unity split finite groups
 
-Examples of `TauCeti.scalarSchur_of_hasEnoughRootsOfUnity`, over finite fields such as `𝔽₄`.
+Examples of `TauCeti.scalarSchur_of_hasEnoughRootsOfUnity`, including the finite fields `𝔽₅` and
+`𝔽₄`.
 
 * `C₅` at `p = 5`: `e' = 1`, so `𝔽₅` splits `C₅`: every simple representation of `C₅` over `𝔽₅`
   has a one-dimensional endomorphism space (`scalarSchur_zmod_five`).
@@ -25,7 +26,7 @@ public section
 
 open CategoryTheory
 
-namespace TauCeti.Examples.FiniteFieldSplitting
+namespace TauCeti.Examples.EnoughRootsOfUnitySplitting
 
 /-- The cyclic group of order `5`. -/
 abbrev C₅ := Multiplicative (ZMod 5)
@@ -52,4 +53,4 @@ theorem scalarSchur_cyclicThree {K : Type} [Field K] [CharP K 2]
   scalarSchur_of_hasEnoughRootsOfUnity 2 (m := 3) fun g _ ↦ by
     simpa using orderOf_dvd_card (x := g)
 
-end TauCeti.Examples.FiniteFieldSplitting
+end TauCeti.Examples.EnoughRootsOfUnitySplitting
