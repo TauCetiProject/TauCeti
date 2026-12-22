@@ -34,7 +34,7 @@ makes the coaction coassociative.
 
 public section
 
-open HopfAlgebra PiTensorProduct WithConv
+open PiTensorProduct WithConv
 open scoped TensorProduct
 
 namespace TauCeti
@@ -77,7 +77,7 @@ theorem conjugationCoactAlgHom_universalHom (γ : Γ) (a : A) :
         (toConv (HopfAlgebra.conjugationCoactAlgHom k A)) := by
     rw [mapValue_conjugationCoactAlgHom_universalHom, HopfAlgebra.toConv_conjugationCoactAlgHom,
       map_mul, map_mul, map_inv]
-    simp only [AlgHom.mapValue_apply, ofConv_toConv, Algebra.TensorProduct.map_comp_includeLeft,
+    simp only [AlgHom.mapValue_apply, Algebra.TensorProduct.map_comp_includeLeft,
       Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id]
   simpa only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply] using
     AlgHom.congr_fun (congrArg WithConv.ofConv h) a
@@ -178,8 +178,7 @@ noncomputable def conjugationComoduleAlgebra :
     ComoduleAlgebra k A (RepresentationAlgebra k A s) where
   coact := (conjugationCoactAlgHom k A hs).toLinearMap
   coassoc := by
-    simpa only [← Algebra.TensorProduct.toLinearMap_map, LinearMap.rTensor, LinearMap.lTensor]
-      using congrArg AlgHom.toLinearMap (coassoc_conjugationCoactAlgHom (k := k) (A := A) hs)
+    exact congrArg AlgHom.toLinearMap (coassoc_conjugationCoactAlgHom (k := k) (A := A) hs)
   lTensor_counit_comp_coact := by
     exact congrArg AlgHom.toLinearMap (counit_conjugationCoactAlgHom (k := k) (A := A) hs)
   coact_one := map_one (conjugationCoactAlgHom k A hs)
@@ -197,14 +196,14 @@ theorem conjugationComoduleAlgebra_coactAlgHom :
 /-- **Class functions give invariant functions on the representation scheme.** If `a` is a
 conjugation-invariant function on `G`, then `ρ ↦ a (ρ γ)` is invariant under conjugation for every
 `γ : Γ`. -/
-theorem universalHom_mem_coinvariants (γ : Γ) {a : A} (ha : a ∈ conjugationInvariants k A) :
+theorem universalHom_mem_coinvariants (γ : Γ) {a : A} (ha : a ∈ HopfAlgebra.conjugationInvariants k A) :
     letI := conjugationComoduleAlgebra (k := k) (A := A) hs
     (universalHom k A hs γ).ofConv a ∈
       ComoduleAlgebra.coinvariants k A (RepresentationAlgebra k A s) := by
   let := conjugationComoduleAlgebra (k := k) (A := A) hs
   rw [ComoduleAlgebra.mem_coinvariants, ← ComoduleAlgebra.coactAlgHom_apply,
     conjugationComoduleAlgebra_coactAlgHom, conjugationCoactAlgHom_universalHom,
-    mem_conjugationInvariants.mp ha, Algebra.TensorProduct.map_tmul, map_one]
+    HopfAlgebra.mem_conjugationInvariants.mp ha, Algebra.TensorProduct.map_tmul, map_one]
 
 end RepresentationScheme
 
