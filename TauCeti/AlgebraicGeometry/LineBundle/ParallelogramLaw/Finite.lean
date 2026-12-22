@@ -21,7 +21,7 @@ Pullback along the `n`-th power map `[n] = 𝟙 G ^ n` is `c ^ (n ^ 2) · (1^* c
 fixes `1`, the class `c · (1^* c) ^ (n ^ 2 - 1)` pulls back to `c ^ (n ^ 2)`, which is ample for
 an ample `c` and `n ≠ 0`. A proper endomorphism along which some class pulls back to an ample
 class up to a power of `1^* c` is finite
-(`TauCeti.AlgebraicGeometry.LineBundleClass.isFinite_of_pullback_eq_mul_pullback_one_zpow`), so
+(`CategoryTheory.Over.Hom.isFinite_of_pullback_eq_mul_pullback_one_zpow`), so
 `[n]` is finite when the structure morphism of `G` is proper. No condition is put on the
 characteristic of the base.
 
@@ -68,7 +68,7 @@ theorem isFinite_zpow_id_left_of_isAmple [IsProper G.hom] (hc : ParallelogramLaw
   -- `[n]^* c = c ^ (n ^ 2) · (1^* c) ^ (1 - n ^ 2)`, and `c ^ (n ^ 2)` is ample.
   have h := hc.pullback_zpow_point (𝟙 G) n
   rw [Over.id_left, pullback_id] at h
-  refine isFinite_of_pullback_eq_mul_pullback_one_zpow _ ?_ h
+  refine (𝟙 G ^ n).isFinite_of_pullback_eq_mul_pullback_one_zpow ?_ h
   rw [← Int.natAbs_sq, ← Nat.cast_pow, zpow_natCast]
   exact hample.pow (pow_pos (Int.natAbs_pos.mpr hn) 2)
 

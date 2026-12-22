@@ -27,7 +27,7 @@ If the structure morphism of `G` is proper, every morphism of `S`-schemes from `
 proper, and a proper morphism along which some class pulls back to an ample class is finite
 (`AlgebraicGeometry.Scheme.Hom.isFinite_of_isAmple_pullback`). Since `[n]` fixes the constant map
 `1`, the factor `(1^* c) ^ (1 - n²)` is cancelled by pulling back `c · (1^* c) ^ (n² - 1)` instead
-of `c` (`TauCeti.AlgebraicGeometry.LineBundleClass.isFinite_of_pullback_eq_mul_pullback_one_zpow`),
+of `c` (`CategoryTheory.Over.Hom.isFinite_of_pullback_eq_mul_pullback_one_zpow`),
 so `[n]` is finite for every `n ≠ 0` without any condition along the unit section. This
 includes the characteristic of the base: on an abelian variety over a field of characteristic `p`,
 multiplication by `p` acts as zero on the tangent space, and its finiteness comes from the ample
@@ -103,7 +103,7 @@ cube.** If the structure morphism of `G` is proper and `G` carries an ample clas
 cube class, then the `n`-th power map `[n] = 𝟙 G ^ n` is finite for every `n ≠ 0`. -/
 theorem isFinite_zpow_id_left_of_isAmple [IsProper G.hom] (hample : c.IsAmple)
     (hc : cubeClass c = 1) {n : ℤ} (hn : n ≠ 0) : IsFinite (𝟙 G ^ n).left :=
-  isFinite_of_pullback_eq_mul_pullback_one_zpow _ (isAmple_pow_mul_pullback_inv_pow hample hn)
-    (pullback_zpow_id_left_of_cubeClass_eq_one hc n)
+  (𝟙 G ^ n).isFinite_of_pullback_eq_mul_pullback_one_zpow
+    (isAmple_pow_mul_pullback_inv_pow hample hn) (pullback_zpow_id_left_of_cubeClass_eq_one hc n)
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
