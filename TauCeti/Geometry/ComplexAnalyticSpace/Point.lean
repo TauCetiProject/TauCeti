@@ -28,11 +28,14 @@ As elsewhere, `ℂ` is replaced by its lift to the universe of the spaces.
 ## Main definitions
 
 * `TauCeti.ComplexAnalyticSpace.point`: `Spec ℂ` as a complex analytic space.
+* `TauCeti.ComplexAnalyticSpace.pointIso`: the isomorphism of this analytic space with the scheme
+  `Spec ℂ`, as locally ringed spaces over `Spec ℂ`.
 * `TauCeti.ComplexAnalyticSpace.pointHomEquiv`: the bijection between the morphisms from `Spec ℂ`
   to `X` and the points of `X`.
 
 ## Main results
 
+* `TauCeti.ComplexAnalyticSpace.bijective_comp_pointIso_hom`: `Spec ℂ` is its own analytification.
 * `TauCeti.ComplexAnalyticSpace.pointHomEquiv_symm_map`: the bijection is natural in `X`.
 -/
 
@@ -45,7 +48,7 @@ open scoped Manifold ContDiff
 
 namespace TauCeti
 
-open AlgebraicGeometry.LocallyRingedSpace
+open AlgebraicGeometry.LocallyRingedSpace AlgebraicGeometry.LocallyRingedSpace.Hom
 
 /-! ### `Spec ℂ` as a complex analytic space -/
 
@@ -84,15 +87,14 @@ private instance isIso_pointModel_hom : IsIso pointModel.{u}.hom := by
   let e : pointModel.{u}.left ≃ₜ (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace :=
     Homeomorph.homeomorphOfUnique _ _
   have (z : pointModel.{u}.left) : IsIso (pointModel.{u}.hom.stalkMap z) := by
-    refine (ConcreteCategory.isIso_iff_bijective _).mpr
-      ((Function.Bijective.of_comp_iff _ (StructureSheaf.toStalk_bijective _)).mp ?_)
     have h := constantGerm_pointModel_bijective z
-    rw [funext (constantGerm_apply pointModel.{u}.hom z)] at h
-    exact h
+    rw [coe_constantGerm] at h
+    exact (ConcreteCategory.isIso_iff_bijective _).mpr ((Function.Bijective.of_comp_iff _
+      (TauCeti.AlgebraicGeometry.StructureSheaf.toStalk_bijective _)).mp h)
   have hbase : (pointModel.{u}.hom.base : _ → _) = e :=
     funext fun _ ↦ Subsingleton.elim _ _
   have := LocallyRingedSpace.IsOpenImmersion.of_stalk_iso pointModel.{u}.hom
-    (hbase ▸ e.isOpenEmbedding)
+    (by rw [hbase]; exact e.isOpenEmbedding)
   have : Epi pointModel.{u}.hom.base := by
     rw [TopCat.epi_iff_surjective, hbase]
     exact e.surjective
@@ -103,13 +105,17 @@ private def pointModelIso : pointModel.{u} ≅
     Over.mk (𝟙 (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace) :=
   Over.isoMk (asIso pointModel.{u}.hom)
 
+private theorem pointModelIso_hom_left : pointModelIso.{u}.hom.left = pointModel.{u}.hom :=
+  Over.isoMk_hom_left _ _
+
 /-- `Spec ℂ` satisfies the local-model condition: it is the local model of the zero ideal on
 `ℂ⁰`. -/
 theorem isComplexAnalyticSpace_id : IsComplexAnalyticSpace.{u}
     (Over.mk (𝟙 (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace)) :=
   (isComplexAnalyticSpace_iff_exists_isOpenImmersion _).mpr fun _ ↦
-    ⟨0, ⊤, ⊥, Submodule.fg_bot, pointModelIso.hom,
-      inferInstanceAs (LocallyRingedSpace.IsOpenImmersion pointModel.{u}.hom),
+    ⟨0, ⊤, ⊥, Submodule.fg_bot, pointModelIso.hom, by
+      rw [pointModelIso_hom_left]
+      exact (inferInstance : LocallyRingedSpace.IsOpenImmersion pointModel.{u}.hom),
       pointModelPoint, Subsingleton.elim (α := PrimeSpectrum (ULift.{u} ℂ)) _ _⟩
 
 namespace ComplexAnalyticSpace
@@ -125,6 +131,18 @@ theorem point_obj_hom :
     point.{u}.obj.hom = Scheme.Hom.toLRSHom (𝟙 (Spec (CommRingCat.of (ULift.{u} ℂ)))) :=
   -- The identity morphism of a scheme is by definition that of its locally ringed space.
   (rfl)
+
+/-- The analytic space `Spec ℂ` is the scheme `Spec ℂ`, as a locally ringed space over itself. -/
+def pointIso : (point.{u}).obj ≅
+    Over.mk (Scheme.Hom.toLRSHom (𝟙 (Spec (CommRingCat.of (ULift.{u} ℂ))))) :=
+  Over.isoMk (Iso.refl _) ((Category.id_comp _).trans point_obj_hom.symm)
+
+/-- **`Spec ℂ` is its own analytification**: as an analytic space, it has the universal property of
+the analytification of the scheme `Spec ℂ`. -/
+theorem bijective_comp_pointIso_hom (A : ComplexAnalyticSpace.{u}) :
+    Function.Bijective fun l : A ⟶ point ↦ l.hom ≫ pointIso.hom :=
+  ⟨fun _ _ h ↦ ObjectProperty.hom_ext _ ((cancel_mono pointIso.hom).mp h),
+    fun l ↦ ⟨ObjectProperty.homMk (l ≫ pointIso.inv), by simp⟩⟩
 
 variable (X : ComplexAnalyticSpace.{u})
 

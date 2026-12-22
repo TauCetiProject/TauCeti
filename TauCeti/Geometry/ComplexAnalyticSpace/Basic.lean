@@ -89,7 +89,7 @@ namespace TauCeti
 
 namespace closedAnalyticSubspace
 
-open AlgebraicGeometry.LocallyRingedSpace (constantGerm constantGerm_apply)
+open AlgebraicGeometry.LocallyRingedSpace.Hom (constantGerm constantGerm_apply)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H}
@@ -225,9 +225,9 @@ theorem isUnit_sub_constantGerm_iff {z : zeroLocus J}
     IsUnit (t - constantGerm (toOver.{u} J).hom (ULift.up z) c) ↔
       holomorphicStructureSheaf.eval I X z.val g ≠ c.down := by
   rw [← isUnit_map_iff (toOverStalkEquiv J z), map_sub, ht, toOverStalkEquiv_constantGerm,
-    ← map_sub, isUnit_quotient_mk_stalkIdeal_iff, map_sub, sub_ne_zero,
-    holomorphicStructureSheaf.eval_germ]
-  exact Iff.of_eq (congrArg (_ ≠ ·) (holomorphicStructureSheaf.algebraMap_apply _ _ _))
+    ← map_sub, isUnit_quotient_mk_stalkIdeal_iff]
+  simp [sub_eq_zero, holomorphicStructureSheaf.eval_germ,
+    holomorphicStructureSheaf.algebraMap_apply]
 
 /-- **Nilpotents survive in the local model.** If `f` has a nonzero germ at a point `z` of the
 zero locus of `f ^ 2`, then the stalk at `z` of the local model cut out by `f ^ 2` in universe `u`

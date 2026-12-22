@@ -16,7 +16,6 @@ import TauCeti.Topology.Algebra.PointTopology.Scheme.Separation
 import TauCeti.Analysis.Normed.Ring.Units
 import TauCeti.Topology.Algebra.PointTopology.Scheme.FiniteType
 import TauCeti.FieldTheory.IsAlgClosed.ULift
-import TauCeti.Geometry.RingedSpace.LocallyRingedSpace.GammaSpecAdjunction
 import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 
@@ -73,7 +72,8 @@ public noncomputable section
 universe u
 
 open CategoryTheory Opposite TopologicalSpace AlgebraicGeometry Topology
-open AlgebraicGeometry.LocallyRingedSpace TauCeti.SchemePointTopology
+open AlgebraicGeometry.LocallyRingedSpace AlgebraicGeometry.LocallyRingedSpace.Hom
+open TauCeti.SchemePointTopology
 open scoped Manifold ContDiff TauCeti.PointTopology TauCeti.SchemePointTopology
 
 namespace TauCeti.ComplexAnalyticSpace
@@ -89,33 +89,7 @@ private def pointHom (x : Points (R := ULift.{u} ℂ) f) :
       (congrArg Scheme.Hom.toLRSHom (x.property.trans (Spec.algebraMap_self _))).trans
         point_obj_hom.symm
 
-/-! ### Values of regular functions -/
-
-private theorem constantGerm_eq_germ (x : X) (c : ULift.{u} ℂ) :
-    constantGerm f.toLRSHom x c =
-      X.presheaf.germ (f ⁻¹ᵁ ⊤) x trivial
-        (f.app ⊤ ((Scheme.ΓSpecIso (CommRingCat.of (ULift.{u} ℂ))).inv c)) :=
-  -- The germ on the right is by definition that of a global section of the locally ringed space
-  -- underlying `X`.
-  (constantGerm_apply _ _ _).trans (LocallyRingedSpace.stalkMap_toStalk_apply f.toLRSHom x c)
-
-/-- The value of `s` at a complex point is the constant from which its germ differs by a
-non-unit. -/
-private theorem sectionValue_eq_of_not_isUnit (x : Points (R := ULift.{u} ℂ) f) {y : X}
-    (hy : x.val (IsLocalRing.closedPoint (ULift.{u} ℂ)) = y) {U : X.Opens} (hU : y ∈ U)
-    (s : Γ(X, U)) (c : ULift.{u} ℂ)
-    (h : ¬ IsUnit (X.presheaf.germ U y hU s - constantGerm f.toLRSHom y c)) :
-    x.val.sectionValue s = c := by
-  subst hy
-  by_contra hne
-  refine h ((isUnit_map_iff (Scheme.stalkClosedPointTo x.val).hom _).mp ?_)
-  have h1 := Scheme.Hom.sectionValue_of_apply_closedPoint_mem x.val hU s
-  have h2 := (Scheme.Hom.sectionValue_of_apply_closedPoint_mem x.val (U := f ⁻¹ᵁ ⊤) trivial
-    (f.app ⊤ ((Scheme.ΓSpecIso (CommRingCat.of (ULift.{u} ℂ))).inv c))).symm.trans
-    (x.sectionValue_app_top_ΓSpecIso_inv c)
-  rw [CommRingCat.hom_comp, RingHom.comp_apply] at h1 h2
-  rw [map_sub, constantGerm_eq_germ]
-  exact (sub_ne_zero.mpr fun h3 ↦ hne (h1.trans (h3.trans h2))).isUnit
+/-! ### Values of regular functions along a morphism from a local model -/
 
 section LocalModel
 
@@ -142,18 +116,21 @@ private theorem continuousAt_sectionValue_toOver
       ⟨z.down, hz⟩
   have hval (w : V) : (x (ULift.up w.val)).val.sectionValue s = ULift.up (h ⟨w.val.val, hO w⟩) := by
     have hwU : ψ.left.base (ULift.up w.val) ∈ U := i.le w.property
-    refine sectionValue_eq_of_not_isUnit (x _) (hx _) hwU s _ fun hu ↦ ?_
+    -- Otherwise the germ of `s` differs from the constant by a unit, and so does its pullback.
+    by_contra hne
+    have hu := ((x _).isUnit_germ_sub_germ_app_iff (hx _) hwU s _).mpr (sub_ne_zero.mpr hne).isUnit
+    rw [← Scheme.Hom.constantGerm_toLRSHom] at hu
     have hu' := hu.map (ψ.left.stalkMap (ULift.up w.val)).hom
-    rw [map_sub] at hu'
     have ht : ψ.left.stalkMap (ULift.up w.val) (X.presheaf.germ U _ hwU s) =
         (closedAnalyticSubspace.toOver.{u} J).left.presheaf.germ W (ULift.up w.val) hwU t :=
       LocallyRingedSpace.stalkMap_germ_apply ψ.left U _ hwU s
     have hc := stalkMap_constantGerm ψ.left f.toLRSHom (ULift.up w.val)
       (ULift.up (h ⟨w.val.val, hO w⟩))
     rw [show ψ.left ≫ f.toLRSHom = (closedAnalyticSubspace.toOver.{u} J).hom from Over.w ψ] at hc
+    rw [map_sub, ht, hc] at hu'
     refine (closedAnalyticSubspace.isUnit_sub_constantGerm_iff
       ((closedAnalyticSubspace.toOverStalkEquiv_germ (z := w.val) hwU t).trans (hh w)) _).mp
-      ((congrArg₂ (fun a b ↦ a - b) ht hc) ▸ hu') ?_
+      hu' ?_
     exact holomorphicStructureSheaf.eval_germ _ _ O _ (hO w) h
   let V' : Set (ULift.{u} (closedAnalyticSubspace.zeroLocus J)) := {w | w.down ∈ V}
   have hV' : ContinuousOn (fun w : ULift.{u} (closedAnalyticSubspace.zeroLocus J) ↦
@@ -213,7 +190,7 @@ theorem continuous_complexPoint (φ : A.obj ⟶ Over.mk f.toLRSHom) :
   obtain ⟨U, hU, haU, -⟩ := exists_isAffineOpen_mem_and_subset (x := φ.left.base a)
     (U := (⊤ : X.Opens)) trivial
   refine (continuousAt_iff_of_isAffineOpen hU
-    ((complexPoint_val_closedPoint φ a).symm ▸ haU)).mpr fun s ↦ ?_
+    (by rwa [complexPoint_val_closedPoint])).mpr fun s ↦ ?_
   obtain ⟨n, U', J, -, c, hc, ⟨z, rfl⟩⟩ :=
     (isComplexAnalyticSpace_iff_exists_isOpenImmersion A.obj).mp A.property a
   refine hc.base_open.continuousAt_iff.mp ?_
@@ -243,7 +220,7 @@ theorem complexPoint_bijective : Function.Bijective (complexPoint φ) := by
 include hφ in
 /-- The comparison of the analytification of a scheme with the scheme is injective on points. -/
 theorem base_injective_of_bijective_comp : Function.Injective φ.left.base := fun a b hab ↦
-  (complexPoint_bijective φ hφ).injective <| Points.ext_of_apply_closedPoint <| by
+  (complexPoint_bijective φ hφ).injective <| Points.ext_of_apply_closedPoint_eq <| by
     rw [complexPoint_val_closedPoint, complexPoint_val_closedPoint, hab]
 
 include hφ in
@@ -273,7 +250,7 @@ private theorem affineComparison_left :
 
 private theorem complexPoint_affineComparison (a : (I.toComplexAnalyticSpace.{u}).obj.left) :
     complexPoint (affineComparison I) a = I.toComplexAnalyticSpacePointHomeomorph a := by
-  refine Points.ext_of_apply_closedPoint ?_
+  refine Points.ext_of_apply_closedPoint_eq ?_
   rw [complexPoint_val_closedPoint, Ideal.toComplexAnalyticSpacePointHomeomorph_apply_val,
     Ideal.toComplexAnalyticSpacePointEquiv_apply_closedPoint]
   exact congrArg (fun m ↦ m.base a) (affineComparison_left I)
@@ -350,8 +327,10 @@ theorem bijective_comp_homEquiv_of_representableBy
     {S : Over (Spec (CommRingCat.of (ULift.{u} ℂ))).toLocallyRingedSpace}
     (r : (IsComplexAnalyticSpace.{u}.ι.op ⋙ yoneda.obj S).RepresentableBy B)
     (A : ComplexAnalyticSpace.{u}) :
-    Function.Bijective fun l : A ⟶ B ↦ l.hom ≫ (r.homEquiv (𝟙 B) : B.obj ⟶ S) :=
-  (funext fun l ↦ (r.homEquiv_eq l).symm :
-    (fun l : A ⟶ B ↦ l.hom ≫ (r.homEquiv (𝟙 B) : B.obj ⟶ S)) = r.homEquiv) ▸ r.homEquiv.bijective
+    Function.Bijective fun l : A ⟶ B ↦ l.hom ≫ (r.homEquiv (𝟙 B) : B.obj ⟶ S) := by
+  have h : (fun l : A ⟶ B ↦ l.hom ≫ (r.homEquiv (𝟙 B) : B.obj ⟶ S)) = r.homEquiv :=
+    funext fun l ↦ (r.homEquiv_eq l).symm
+  rw [h]
+  exact r.homEquiv.bijective
 
 end TauCeti.ComplexAnalyticSpace

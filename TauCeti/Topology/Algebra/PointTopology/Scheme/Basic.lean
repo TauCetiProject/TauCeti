@@ -73,7 +73,7 @@ noncomputable instance [IsIso f] : Unique (Points (R := R) f) where
 
 /-- The rational points of a scheme over a field are determined by their images. No finiteness
 assumption on the scheme is needed. -/
-theorem Points.ext_of_apply_closedPoint {K : Type u} [Field K] {f : X ⟶ Spec (.of K)}
+theorem Points.ext_of_apply_closedPoint_eq {K : Type u} [Field K] {f : X ⟶ Spec (.of K)}
     {x y : Points (R := K) f}
     (h : x.val (IsLocalRing.closedPoint K) = y.val (IsLocalRing.closedPoint K)) : x = y := by
   have := AlgebraicGeometry.isIso_residueFieldMap_of_section
@@ -266,6 +266,24 @@ theorem Points.sectionValue_app_top_ΓSpecIso_inv {f : X ⟶ Spec (.of k)} (x : 
     (c : k) :
     x.val.sectionValue (f.app ⊤ ((Scheme.ΓSpecIso (.of k)).inv c)) = algebraMap k R c := by
   rw [Points.sectionValue_app_top, Iso.inv_hom_id_apply]
+
+/-- **The germ of a function minus a constant.** Let `x` be an `R`-point of `X`, for a local
+`k`-algebra `R`, with closed point mapping to `y`. The germ at `y` of a regular function `s` differs
+from that of a constant `c` by a unit exactly when the value `s(x)` differs from `c` by a unit. -/
+theorem Points.isUnit_germ_sub_germ_app_iff [IsLocalRing R] {f : X ⟶ Spec (.of k)}
+    (x : Points (R := R) f) {y : X} (hy : x.val (IsLocalRing.closedPoint R) = y) {U : X.Opens}
+    (hU : y ∈ U) (s : Γ(X, U)) (c : k) :
+    IsUnit (X.presheaf.germ U y hU s - X.presheaf.germ (f ⁻¹ᵁ ⊤) y trivial
+      (f.app ⊤ ((Scheme.ΓSpecIso (.of k)).inv c))) ↔
+        IsUnit (x.val.sectionValue s - algebraMap k R c) := by
+  subst hy
+  -- evaluation at `x` is a local homomorphism from the stalk to `R`
+  have hs := Scheme.Hom.sectionValue_of_apply_closedPoint_mem x.val hU s
+  have hc := Scheme.Hom.sectionValue_of_apply_closedPoint_mem x.val (U := f ⁻¹ᵁ ⊤) trivial
+    (f.app ⊤ ((Scheme.ΓSpecIso (.of k)).inv c))
+  rw [CommRingCat.comp_apply] at hs hc
+  rw [← isUnit_map_iff (Scheme.stalkClosedPointTo x.val).hom, map_sub, ← hs, ← hc,
+    Points.sectionValue_app_top_ΓSpecIso_inv]
 
 /-- Apply an affine chart to a point of its coordinate algebra. The equality `hi` says
 that the chart is a morphism over the base. -/
