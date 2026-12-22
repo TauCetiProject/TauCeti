@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model
+public import TauCeti.CategoryTheory.Monoidal.FSymbols.Model.Basic
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Transport
 
 /-!
