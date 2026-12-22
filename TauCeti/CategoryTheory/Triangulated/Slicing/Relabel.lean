@@ -23,7 +23,7 @@ filtration for `s` is one for `f • s` once its phases are moved along `f`.
 
 ## Main results
 
-* `TauCeti.Slicing.P_smul`, `TauCeti.Slicing.P_smul_apply`: `(f • s).P φ = s.P (f⁻¹ φ)` and
+* `TauCeti.Slicing.P_smul`, `TauCeti.Slicing.P_smul_apply_apply`: `(f • s).P φ = s.P (f⁻¹ φ)` and
   `(f • s).P (f φ) = s.P φ`.
 * `TauCeti.Slicing.phiPlus_smul`, `TauCeti.Slicing.phiMinus_smul`: for nonzero `E`, the extreme
   phases of `E` for `f • s` are the images under `f` of those for `s`.
@@ -37,7 +37,9 @@ filtration for `s` is one for `f • s` once its phases are moved along `f`.
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
   `0f72cbc2`, file `GLTilde/Action/Slicing.lean` of the folder
   `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Symmetry/` (MIT licence), whose
-  `relabel` is the counterpart of the action here.
+  `relabel` is the counterpart of the action here, and file `GLTilde/Action/Continuous.lean` of the
+  same folder, whose `relabel_phiPlus` and `relabel_phiMinus` are the counterparts of
+  `phiPlus_smul` and `phiMinus_smul`.
 -/
 
 public section
@@ -73,7 +75,7 @@ lemma P_smul (φ : ℝ) : (f • s).P φ = s.P ((f⁻¹ : CircleDeg1Liftˣ) φ) 
   (rfl)
 
 /-- The slice of `f • s` of phase `f φ` is the slice of `s` of phase `φ`. -/
-lemma P_smul_apply (φ : ℝ) : (f • s).P (f φ) = s.P φ := by
+lemma P_smul_apply_apply (φ : ℝ) : (f • s).P (f φ) = s.P φ := by
   rw [P_smul, CircleDeg1Lift.units_inv_apply_apply]
 
 /-- Relabelling phases is a left action of the invertible lifts on slicings. -/
@@ -87,7 +89,7 @@ instance : MulAction CircleDeg1Liftˣ (Slicing C) where
 theorem phiPlus_smul (hE : ¬ IsZero E) : (f • s).phiPlus E = f (s.phiPlus E) := by
   obtain ⟨A, g, hA, hg⟩ := (s.isGreatest_phiPlus hE).1
   refine ((f • s).isGreatest_phiPlus hE).unique
-    ⟨⟨A, g, by rwa [P_smul_apply], hg⟩, fun φ ⟨B, k, hB, hk⟩ ↦ ?_⟩
+    ⟨⟨A, g, by rwa [P_smul_apply_apply], hg⟩, fun φ ⟨B, k, hB, hk⟩ ↦ ?_⟩
   rw [P_smul] at hB
   simpa only [CircleDeg1Lift.units_apply_inv_apply] using
     (f : CircleDeg1Lift).monotone (s.le_phiPlus_of_hom_ne_zero hB hk)
@@ -96,7 +98,7 @@ theorem phiPlus_smul (hE : ¬ IsZero E) : (f • s).phiPlus E = f (s.phiPlus E) 
 theorem phiMinus_smul (hE : ¬ IsZero E) : (f • s).phiMinus E = f (s.phiMinus E) := by
   obtain ⟨B, g, hB, hg⟩ := (s.isLeast_phiMinus hE).1
   refine ((f • s).isLeast_phiMinus hE).unique
-    ⟨⟨B, g, by rwa [P_smul_apply], hg⟩, fun φ ⟨A, k, hA, hk⟩ ↦ ?_⟩
+    ⟨⟨B, g, by rwa [P_smul_apply_apply], hg⟩, fun φ ⟨A, k, hA, hk⟩ ↦ ?_⟩
   rw [P_smul] at hA
   simpa only [CircleDeg1Lift.units_apply_inv_apply] using
     (f : CircleDeg1Lift).monotone (s.phiMinus_le_of_hom_ne_zero hA hk)

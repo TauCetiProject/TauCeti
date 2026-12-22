@@ -22,9 +22,10 @@ of `(T, f) · σ` are those of `σ`, with their phases relabelled by `f`.
 The real-linear extensions of `T ∘ Z` and of `Z` have the same kernel, so the action preserves the
 support property with the same quadratic form, and it restricts to stability conditions. The complex
 numbers act through the embedding `λ ↦ (exp (-iπλ), φ ↦ φ - Re λ)`, by
-`λ · (Z, P) = (exp (-iπλ) Z, φ ↦ P (φ + Re λ))`. This action does not factor through `exp (-iπλ)`:
-`2` fixes every central charge, but it moves every stability condition on a category with a nonzero
-object.
+`λ · (Z, P) = (exp (-iπλ) Z, φ ↦ P (φ + Re λ))`. The number `2` fixes every
+central charge but moves every stability condition on a category with a nonzero object. So on such a
+category, as soon as there is a stability condition, the action does not factor through
+`exp (-iπλ)`.
 
 The category is not assumed to satisfy the octahedral axiom, and `Λ` is not assumed to be finitely
 generated.
@@ -46,8 +47,10 @@ generated.
 * `TauCeti.PreStabilityCondition.Z_vadd_apply`, `TauCeti.PreStabilityCondition.slicing_vadd`, and
   `TauCeti.StabilityCondition.Z_vadd`, `TauCeti.StabilityCondition.slicing_vadd`: the formulas for
   the action of `ℂ`.
-* `TauCeti.PreStabilityCondition.vadd_ne_self`: when `C` has a nonzero object, `l +ᵥ σ ≠ σ` for
-  `Re l ≠ 0`.
+* `TauCeti.PreStabilityCondition.vadd_left_injective`, `TauCeti.PreStabilityCondition.vadd_ne_self`,
+  `TauCeti.StabilityCondition.vadd_ne_self`: when `C` has a nonzero object, the action of `ℂ` is
+  free: `l +ᵥ σ ≠ σ` for `l ≠ 0`.
+* `TauCeti.PreStabilityCondition.slicing_intCast_vadd_P`: an integer `n` sends `P φ` to `P(φ)[n]`.
 * `TauCeti.PreStabilityCondition.Z_two_vadd`, `TauCeti.PreStabilityCondition.slicing_two_vadd_P`,
   `TauCeti.StabilityCondition.two_vadd_ne_self`: `2` fixes the central charge, sends `P φ` to
   `P(φ)[2]`, and fixes no stability condition when `C` has a nonzero object.
@@ -112,15 +115,16 @@ lemma slicing_smul : (g • σ).slicing = GL2PlusCover.phaseMapHom g • σ.slic
 lemma Z_smul : (g • σ).Z = (Matrix.GLPos.toComplexEnd g.proj).toAddMonoidHom.comp σ.Z :=
   (rfl)
 
+/-- The central charge of `g • σ` at `x` is the matrix of `g` applied to that of `σ` at `x`. -/
 @[simp]
-lemma Z_smul_apply (x : Λ) : (g • σ).Z x = Matrix.GLPos.toComplexEnd g.proj (σ.Z x) :=
-  (rfl)
+lemma Z_smul_apply (x : Λ) : (g • σ).Z x = Matrix.GLPos.toComplexEnd g.proj (σ.Z x) := by
+  rw [Z_smul, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe]
 
 /-- The action of `g` relabels the phases of semistable objects: the slice of `g • σ` of phase
 `g.phaseMap φ` is the slice of `σ` of phase `φ`. -/
 lemma slicing_smul_P_phaseMap (φ : ℝ) :
     (g • σ).slicing.P (g.phaseMap φ) = σ.slicing.P φ := by
-  rw [slicing_smul, ← GL2PlusCover.coe_phaseMapHom, Slicing.P_smul_apply]
+  rw [slicing_smul, ← GL2PlusCover.coe_phaseMapHom, Slicing.P_smul_apply_apply]
 
 /-- The left action of the universal cover of `GL⁺(2, ℝ)` on pre-stability conditions (Bayer,
 Proposition 2.3). -/
@@ -154,16 +158,26 @@ lemma Z_vadd_apply (x : Λ) :
 /-- The slicing of `l +ᵥ σ` is `φ ↦ P (φ + Re l)`, where `P` is the slicing of `σ`. -/
 @[simp]
 lemma slicing_vadd : (l +ᵥ σ).slicing = σ.slicing.shift l.re := by
-  have h : GL2PlusCover.phaseMapHom (GL2PlusCover.ofComplex l) =
-      CircleDeg1Lift.translate (Multiplicative.ofAdd (-l.re)) :=
-    Units.ext (by rw [GL2PlusCover.coe_phaseMapHom, GL2PlusCover.ofComplex_phaseMap])
-  rw [vadd_def, slicing_smul, h, Slicing.translate_smul, neg_neg]
+  rw [vadd_def, slicing_smul, GL2PlusCover.phaseMapHom_ofComplex, Slicing.translate_smul, neg_neg]
 
-/-- When `C` has a nonzero object, `l +ᵥ σ` differs from `σ` for every `l` that is not purely
-imaginary. -/
-theorem vadd_ne_self {l : ℂ} (hl : l.re ≠ 0) {E : C} (hE : ¬ IsZero E) : l +ᵥ σ ≠ σ := fun h ↦
-  σ.slicing.shift_ne_self hl hE
-    ((slicing_vadd l σ).symm.trans (congrArg PreStabilityCondition.slicing h))
+/-- When `C` has a nonzero object, different complex numbers move `σ` to different pre-stability
+conditions: the slicing determines `Re l`, and the absolute value of the central charge of a
+semistable object determines `Im l`. -/
+theorem vadd_left_injective {E : C} (hE : ¬ IsZero E) :
+    Function.Injective (fun l : ℂ ↦ l +ᵥ σ) := fun a b h ↦ by
+  have h : a +ᵥ σ = b +ᵥ σ := h
+  have hre : a.re = b.re := σ.slicing.shift_injective hE (by
+    simpa using congrArg PreStabilityCondition.slicing h)
+  obtain ⟨A, g, hA, hg⟩ := (σ.slicing.isGreatest_phiPlus hE).1
+  have hZ := σ.Z_ne_zero_of_mem hA fun h0 ↦ hg (h0.eq_of_src _ _)
+  have hnorm := congrArg (fun τ : PreStabilityCondition v ↦ ‖τ.Z (v (TriangulatedK0.of A))‖) h
+  simp only [Z_vadd_apply, norm_mul, Complex.norm_exp] at hnorm
+  have hexp := Real.exp_injective (mul_right_cancel₀ (norm_ne_zero_iff.2 hZ) hnorm)
+  exact Complex.ext hre (by simpa [Real.pi_ne_zero] using hexp)
+
+/-- When `C` has a nonzero object, `l +ᵥ σ` differs from `σ` for every `l ≠ 0`. -/
+theorem vadd_ne_self {l : ℂ} (hl : l ≠ 0) {E : C} (hE : ¬ IsZero E) : l +ᵥ σ ≠ σ := fun h ↦
+  hl (vadd_left_injective σ hE (h.trans (zero_vadd ℂ σ).symm))
 
 /-- `2` fixes the central charge. -/
 @[simp]
@@ -172,13 +186,19 @@ theorem Z_two_vadd : ((2 : ℂ) +ᵥ σ).Z = σ.Z := by
     Complex.exp_eq_one_iff.2 ⟨-1, by push_cast; ring⟩
   exact AddMonoidHom.ext fun x ↦ by rw [Z_vadd_apply, h, one_mul]
 
+/-- For an integer `n`, the slice of `n +ᵥ σ` of phase `φ` is `P(φ)[n]`, where `P` is the slicing
+of `σ`: it contains `X` exactly when `P φ` contains `X⟦-n⟧`. -/
+theorem slicing_intCast_vadd_P (n : ℤ) (φ : ℝ) :
+    ((n : ℂ) +ᵥ σ).slicing.P φ = (σ.slicing.P φ).shift (-n) := by
+  rw [slicing_vadd, Slicing.shift_def, Slicing.shift_P, Complex.intCast_re]
+  push_cast
+  rw [sub_neg_eq_add]
+
 /-- The slice of `2 +ᵥ σ` of phase `φ` is `P(φ)[2]`, where `P` is the slicing of `σ`: it contains
 `X` exactly when `P φ` contains `X⟦-2⟧`. -/
 theorem slicing_two_vadd_P (φ : ℝ) :
-    ((2 : ℂ) +ᵥ σ).slicing.P φ = (σ.slicing.P φ).shift (-2 : ℤ) := by
-  rw [slicing_vadd, Slicing.shift_def, Slicing.shift_P, Complex.re_ofNat]
-  push_cast
-  rw [sub_neg_eq_add]
+    ((2 : ℂ) +ᵥ σ).slicing.P φ = (σ.slicing.P φ).shift (-2 : ℤ) :=
+  mod_cast slicing_intCast_vadd_P σ 2 φ
 
 end AddZero
 
@@ -210,17 +230,26 @@ theorem supportProperty_smul_iff {g : GL2PlusCover} :
     (g • σ).SupportProperty Q ↔ σ.SupportProperty Q :=
   ⟨fun h ↦ by simpa only [inv_smul_smul] using h.smul g⁻¹, fun h ↦ h.smul g⟩
 
+/-- The real-linear extension of the central charge of `l +ᵥ σ` is that of `σ` multiplied by
+`exp (-iπl)`. -/
+@[simp]
+lemma realCharge_vadd (l : ℂ) (σ : PreStabilityCondition v) :
+    (l +ᵥ σ).realCharge =
+      LinearMap.mul ℝ ℂ (Complex.exp (-(Real.pi : ℂ) * l * Complex.I)) ∘ₗ σ.realCharge := by
+  ext x
+  simp
+
+/-- `l +ᵥ σ` has the support property with respect to `Q` exactly when `σ` does. -/
+@[simp]
+theorem supportProperty_vadd_iff {l : ℂ} :
+    (l +ᵥ σ).SupportProperty Q ↔ σ.SupportProperty Q := by
+  rw [vadd_def, supportProperty_smul_iff]
+
 end PreStabilityCondition
 
 namespace StabilityCondition
 
 variable {Λ : Type*} [AddCommGroup Λ] {v : TriangulatedK0.{w} C →+ Λ}
-
-/-- A stability condition is determined by its pre-stability condition. -/
-theorem toPreStabilityCondition_injective :
-    Function.Injective (toPreStabilityCondition : StabilityCondition v → _) := fun _ _ h ↦
-  StabilityCondition.ext (congrArg PreStabilityCondition.slicing h)
-    (congrArg PreStabilityCondition.Z h)
 
 /-- The universal cover of `GL⁺(2, ℝ)` acts on stability conditions through its action on
 pre-stability conditions, which preserves the support property. -/
@@ -243,15 +272,15 @@ noncomputable instance : AddAction ℂ (StabilityCondition v) :=
 
 variable (l : ℂ) (σ : StabilityCondition v)
 
-@[simp]
-lemma toPreStabilityCondition_vadd :
-    (l +ᵥ σ).toPreStabilityCondition = l +ᵥ σ.toPreStabilityCondition :=
-  (rfl)
-
 /-- The complex number `l` acts as the element `GL2PlusCover.ofComplex l`. -/
 lemma vadd_def : l +ᵥ σ = GL2PlusCover.ofComplex l • σ :=
-  toPreStabilityCondition_injective (by
-    rw [toPreStabilityCondition_vadd, PreStabilityCondition.vadd_def, toPreStabilityCondition_smul])
+  (AddAction.compHom_vadd_def GL2PlusCover.ofComplexHom l σ).trans (by
+    rw [GL2PlusCover.ofComplexHom_apply, ofMul_vadd])
+
+@[simp]
+lemma toPreStabilityCondition_vadd :
+    (l +ᵥ σ).toPreStabilityCondition = l +ᵥ σ.toPreStabilityCondition := by
+  rw [vadd_def, toPreStabilityCondition_smul, PreStabilityCondition.vadd_def]
 
 /-- The central charge of `l +ᵥ σ` is `exp (-iπl) • Z`, where `Z` is that of `σ`. -/
 theorem Z_vadd : (l +ᵥ σ).Z = Complex.exp (-(Real.pi : ℂ) * l * Complex.I) • σ.Z :=
@@ -263,12 +292,17 @@ theorem Z_vadd : (l +ᵥ σ).Z = Complex.exp (-(Real.pi : ℂ) * l * Complex.I) 
 theorem slicing_vadd : (l +ᵥ σ).slicing = σ.slicing.shift l.re := by
   rw [toPreStabilityCondition_vadd, PreStabilityCondition.slicing_vadd]
 
+variable {l} in
+/-- When `C` has a nonzero object, `l +ᵥ σ` differs from `σ` for every `l ≠ 0`. -/
+theorem vadd_ne_self (hl : l ≠ 0) {E : C} (hE : ¬ IsZero E) : l +ᵥ σ ≠ σ := fun h ↦
+  σ.toPreStabilityCondition.vadd_ne_self hl hE
+    ((toPreStabilityCondition_vadd l σ).symm.trans (congrArg toPreStabilityCondition h))
+
 /-- When `C` has a nonzero object, `2 +ᵥ σ` differs from `σ`, although both have the same central
 charge (`TauCeti.PreStabilityCondition.Z_two_vadd`): the action of `ℂ` does not factor through
 `λ ↦ exp (-iπλ)`. -/
-theorem two_vadd_ne_self {E : C} (hE : ¬ IsZero E) : (2 : ℂ) +ᵥ σ ≠ σ := fun h ↦
-  σ.toPreStabilityCondition.vadd_ne_self (l := 2) (by simp) hE
-    ((toPreStabilityCondition_vadd 2 σ).symm.trans (congrArg toPreStabilityCondition h))
+theorem two_vadd_ne_self {E : C} (hE : ¬ IsZero E) : (2 : ℂ) +ᵥ σ ≠ σ :=
+  σ.vadd_ne_self two_ne_zero hE
 
 end StabilityCondition
 

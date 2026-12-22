@@ -28,8 +28,8 @@ of the invertible lifts of degree one circle maps on slicings
 
 * `TauCeti.Slicing.shift_zero`, `TauCeti.Slicing.shift_shift`: `s.shift 0 = s` and
   `(s.shift a).shift b = s.shift (a + b)`.
-* `TauCeti.Slicing.translate_smul`: relabelling by the translation `φ ↦ c + φ` gives
-  `s.shift (-c)`.
+* `TauCeti.Slicing.translate_smul`, `TauCeti.Slicing.translate_inv_smul`: relabelling by the
+  translation `φ ↦ c + φ` gives `s.shift (-c)`, and by its inverse `s.shift c`.
 * `TauCeti.Slicing.shift_phiPlus`, `TauCeti.Slicing.shift_phiMinus`: for nonzero `E`, the extreme
   phases of `E` for `s.shift c` are those for `s` decreased by `c`.
 * `TauCeti.Slicing.shift_injective`, `TauCeti.Slicing.shift_ne_self`: when `C` has a nonzero
@@ -69,6 +69,12 @@ lemma shift_def (c φ : ℝ) : (s.shift c).P φ = s.P (φ + c) := by
 lemma translate_smul (c : ℝ) :
     CircleDeg1Lift.translate (Multiplicative.ofAdd c) • s = s.shift (-c) := by
   rw [shift, neg_neg]
+
+/-- Relabelling the phases by the inverse of the translation `φ ↦ c + φ` gives `s.shift c`. -/
+@[simp]
+lemma translate_inv_smul (c : ℝ) :
+    (CircleDeg1Lift.translate (Multiplicative.ofAdd c))⁻¹ • s = s.shift c := by
+  rw [← map_inv, ← ofAdd_neg, translate_smul, neg_neg]
 
 /-- Moving the phases by `0` gives back `s`. -/
 @[simp]
