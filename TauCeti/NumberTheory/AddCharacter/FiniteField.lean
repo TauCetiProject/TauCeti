@@ -175,13 +175,13 @@ theorem stdAddChar_algebraMap (E : Type*) [Field E] [Finite E] [Algebra F E] (a 
 additive character of `E` to `F` is trivial exactly when the characteristic divides `n`. -/
 theorem stdAddChar_compAddMonoidHom_algebraMap_eq_one_iff (E : Type*) [Field E] [Finite E]
     [Algebra F E] :
-    (stdAddChar E).compAddMonoidHom (algebraMap F E).toAddMonoidHom = 1 ↔
+    (stdAddChar E).compAddMonoidHom (algebraMap F E : F →+ E) = 1 ↔
       ringChar F ∣ Module.finrank F E := by
-  have h : (stdAddChar E).compAddMonoidHom (algebraMap F E).toAddMonoidHom =
+  have h : (stdAddChar E).compAddMonoidHom (algebraMap F E : F →+ E) =
       (stdAddChar F).mulShift (Module.finrank F E : F) := by
     ext a
     rw [← AddChar.pow_mulShift, pow_apply, ← stdAddChar_algebraMap, AddChar.compAddMonoidHom_apply,
-      RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass]
+      AddMonoidHom.coe_ofClass]
   rw [h, (isPrimitive_stdAddChar F).mulShift_eq_one_iff, ringChar.spec]
 
 variable {F}

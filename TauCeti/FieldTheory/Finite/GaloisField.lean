@@ -24,33 +24,34 @@ polynomial `X ^ 1 - X`, that is `ZMod p`, so it has degree one over `ZMod p`, no
 
 ## Main results
 
-* `GaloisField.finrank_galoisField`: for `m, m' ≠ 0` and any algebra structure of `𝔽_{p^{m'}}`
-  over `𝔽_{p^m}`, the degree is `m' / m`.
-* `GaloisField.nonempty_algHom_iff_dvd`: for `m, m' ≠ 0`, there is a `ZMod p`-algebra embedding
-  `𝔽_{p^m} → 𝔽_{p^{m'}}` exactly when `m ∣ m'`.
+* `TauCeti.FiniteField.finrank_galoisField_galoisField`: for `m, m' ≠ 0` and any algebra
+  structure of `𝔽_{p^{m'}}` over `𝔽_{p^m}`, the degree is `m' / m`.
+* `TauCeti.FiniteField.nonempty_algHom_galoisField_iff_dvd`: for `m, m' ≠ 0`, there is a
+  `ZMod p`-algebra embedding `𝔽_{p^m} → 𝔽_{p^{m'}}` exactly when `m ∣ m'`.
 -/
 
 public section
 
-namespace GaloisField
+namespace TauCeti.FiniteField
 
 variable (p : ℕ) [Fact p.Prime] {m m' : ℕ}
 
 /-- For positive `m` and `m'`, `𝔽_{p^{m'}}` has degree `m' / m` over `𝔽_{p^m}`, for any algebra
 structure (that is, along any embedding `𝔽_{p^m} → 𝔽_{p^{m'}}`). -/
-theorem finrank_galoisField [Algebra (GaloisField p m) (GaloisField p m')] (hm : m ≠ 0)
-    (hm' : m' ≠ 0) : Module.finrank (GaloisField p m) (GaloisField p m') = m' / m := by
+theorem finrank_galoisField_galoisField [Algebra (GaloisField p m) (GaloisField p m')]
+    (hm : m ≠ 0) (hm' : m' ≠ 0) : Module.finrank (GaloisField p m) (GaloisField p m') = m' / m := by
   -- Any two ring homomorphisms out of `ZMod p` agree, so the prime field is a common base.
   have : IsScalarTower (ZMod p) (GaloisField p m) (GaloisField p m') :=
     .of_algebraMap_eq' (RingHom.ext_zmod _ _)
   have h := Module.finrank_mul_finrank (ZMod p) (GaloisField p m) (GaloisField p m')
-  rw [finrank p hm, finrank p hm'] at h
+  rw [GaloisField.finrank p hm, GaloisField.finrank p hm'] at h
   exact (Nat.div_eq_of_eq_mul_right (Nat.pos_of_ne_zero hm) h.symm).symm
 
 /-- For positive `m` and `m'`, there is a `ZMod p`-algebra embedding `𝔽_{p^m} → 𝔽_{p^{m'}}`
 exactly when `m ∣ m'`. -/
-theorem nonempty_algHom_iff_dvd (hm : m ≠ 0) (hm' : m' ≠ 0) :
+theorem nonempty_algHom_galoisField_iff_dvd (hm : m ≠ 0) (hm' : m' ≠ 0) :
     Nonempty (GaloisField p m →ₐ[ZMod p] GaloisField p m') ↔ m ∣ m' := by
-  rw [FiniteField.nonempty_algHom_iff_finrank_dvd, finrank p hm, finrank p hm']
+  rw [_root_.FiniteField.nonempty_algHom_iff_finrank_dvd, GaloisField.finrank p hm,
+    GaloisField.finrank p hm']
 
-end GaloisField
+end TauCeti.FiniteField

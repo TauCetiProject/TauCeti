@@ -18,7 +18,8 @@ These are the characters against which Kloosterman sums over all the extensions 
 are formed, and the facts below are what makes this family compatible with extension of scalars.
 
 Let `m, m' ≥ 1` and let `𝔽_{p^{m'}}` be an algebra over `𝔽_{p^m}`, for instance through an
-embedding `ι`, which exists exactly when `m ∣ m'` (`GaloisField.nonempty_algHom_iff_dvd`).
+embedding `ι`, which exists exactly when `m ∣ m'`
+(`TauCeti.FiniteField.nonempty_algHom_galoisField_iff_dvd`).
 
 * **Tower law.** `ψ_{m'} = ψ_m ∘ Tr_{𝔽_{p^{m'}}/𝔽_{p^m}}`. This is the case of Galois fields of
   `TauCeti.FiniteField.liftTrace_stdAddChar`, which holds for every extension of finite fields.
@@ -54,16 +55,17 @@ restricts on `𝔽_{p^m}` to the `(m' / m)`-th power of that of `𝔽_{p^m}`, wh
 theorem stdAddChar_galoisField_algebraMap (hm : m ≠ 0) (hm' : m' ≠ 0) (x : GaloisField p m) :
     stdAddChar (GaloisField p m') (algebraMap (GaloisField p m) (GaloisField p m') x) =
       stdAddChar (GaloisField p m) x ^ (m' / m) := by
-  rw [stdAddChar_algebraMap, GaloisField.finrank_galoisField p hm hm']
+  rw [stdAddChar_algebraMap, finrank_galoisField_galoisField p hm hm']
 
 /-- For positive `m` and `m'`, the canonical additive character of `𝔽_{p^{m'}}` is trivial on
 `𝔽_{p^m}` exactly when `p` divides the relative degree `m' / m`. -/
 theorem stdAddChar_galoisField_compAddMonoidHom_algebraMap_eq_one_iff (hm : m ≠ 0)
     (hm' : m' ≠ 0) :
     (stdAddChar (GaloisField p m')).compAddMonoidHom
-        (algebraMap (GaloisField p m) (GaloisField p m')).toAddMonoidHom = 1 ↔
+        (algebraMap (GaloisField p m) (GaloisField p m') :
+          GaloisField p m →+ GaloisField p m') = 1 ↔
       p ∣ m' / m := by
-  rw [stdAddChar_compAddMonoidHom_algebraMap_eq_one_iff, GaloisField.finrank_galoisField p hm hm',
+  rw [stdAddChar_compAddMonoidHom_algebraMap_eq_one_iff, finrank_galoisField_galoisField p hm hm',
     ringChar.eq (GaloisField p m) p]
 
 end TauCeti.FiniteField
