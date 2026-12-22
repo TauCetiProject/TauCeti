@@ -11,8 +11,9 @@ import Mathlib.MeasureTheory.Measure.WithDensity
 /-!
 # Pushing a product measure forward by a product of scaling maps
 
-If measurable maps `e` and `f` scale measures, `μ.map e = c • μ` and `ν.map f = d • ν` with `ν`
-s-finite, then `Prod.map e f` scales the product measure by `c * d`
+If almost everywhere measurable maps `e` and `f` push measures forward to multiples of other
+measures, `μ.map e = c • μ'` and `ν.map f = d • ν'` with `ν` and `ν'` s-finite, then `Prod.map e f`
+pushes the product measure forward to `(c * d) • μ'.prod ν'`
 (`MeasureTheory.Measure.map_prodMap_eq_smul`).
 -/
 
@@ -22,13 +23,15 @@ open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
-/-- If measurable maps `e` and `f` scale measures `μ` and `ν` by `c` and `d`, with `ν`
-s-finite, then `Prod.map e f` scales `μ.prod ν` by `c * d`. -/
-theorem map_prodMap_eq_smul {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {μ : Measure α} {ν : Measure β} [SFinite ν] {e : α → α} {f : β → β}
-    (he' : Measurable e) (hf' : Measurable f) {c d : ℝ≥0∞} (he : μ.map e = c • μ)
-    (hf : ν.map f = d • ν) :
-    (μ.prod ν).map (Prod.map e f) = (c * d) • μ.prod ν := by
-  rw [← map_prod_map _ _ he' hf', he, hf, prod_smul_left, prod_smul_right, smul_smul]
+/-- If almost everywhere measurable maps `e` and `f` push `μ` and `ν` forward to `c • μ'` and
+`d • ν'`, with `ν` and `ν'` s-finite, then `Prod.map e f` pushes `μ.prod ν` forward to
+`(c * d) • μ'.prod ν'`. -/
+theorem map_prodMap_eq_smul {α β γ δ : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [MeasurableSpace γ] [MeasurableSpace δ] {μ : Measure α} {ν : Measure β} {μ' : Measure γ}
+    {ν' : Measure δ} [SFinite ν] [SFinite ν'] {e : α → γ} {f : β → δ} (he' : AEMeasurable e μ)
+    (hf' : AEMeasurable f ν) {c d : ℝ≥0∞} (he : μ.map e = c • μ') (hf : ν.map f = d • ν') :
+    (μ.prod ν).map (Prod.map e f) = (c * d) • μ'.prod ν' := by
+  rw [← map_prod_map_of_aemeasurable _ _ he' hf', he, hf, prod_smul_left, prod_smul_right,
+    smul_smul]
 
 end MeasureTheory.Measure

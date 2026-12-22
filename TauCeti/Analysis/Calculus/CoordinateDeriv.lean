@@ -166,24 +166,6 @@ theorem _root_.ContDiff.coordinateDeriv {f : CoordinateSpace n → A} (hf : Cont
     (α : List (Fin n)) : ContDiff ℝ ∞ (coordinateDeriv α f) :=
   hf.coordinateDeriv_of_le α (by simp)
 
-/-- A coordinate derivative of a `C^k` function along a word of length `k` is its `k`-th Fréchet
-derivative, evaluated on the standard basis vectors named by the word, in the same order. -/
-theorem coordinateDeriv_eq_iteratedFDeriv (α : List (Fin n)) {f : CoordinateSpace n → A}
-    (hf : ContDiff ℝ α.length f) (x : CoordinateSpace n) :
-    coordinateDeriv α f x =
-      iteratedFDeriv ℝ α.length f x fun i => EuclideanSpace.single (α.get i) 1 := by
-  induction α generalizing x with
-  | nil => simp
-  | cons j js ih =>
-    have hf' : ContDiff ℝ (js.length + 1 : ℕ) f := hf
-    have hd : DifferentiableAt ℝ (iteratedFDeriv ℝ js.length f) x :=
-      (hf'.differentiable_iteratedFDeriv (by exact_mod_cast Nat.lt_succ_self _)) x
-    rw [coordinateDeriv_cons,
-      funext (ih (hf'.of_le (by exact_mod_cast Nat.le_succ _))),
-      fderiv_continuousMultilinear_apply_const_apply hd]
-    exact (iteratedFDeriv_succ_apply_left (𝕜 := ℝ) (f := f) (x := x) (n := js.length)
-      fun i => EuclideanSpace.single ((j :: js).get i) 1).symm
-
 /-- Coordinate derivatives are the iterated directional derivatives along the standard basis
 vectors named by the word. -/
 theorem coordinateDeriv_eq_iteratedFDerivAlong (α : List (Fin n)) (f : CoordinateSpace n → A) :
@@ -195,15 +177,23 @@ theorem coordinateDeriv_eq_iteratedFDerivAlong (α : List (Fin n)) (f : Coordina
     rw [coordinateDeriv_cons, ih, List.map_cons, iteratedFDerivAlong_cons_apply]
 
 /-- A coordinate derivative along a word of length `k`, at a point where the function is `C^k`, is
+its `k`-th Fréchet derivative, evaluated on the standard basis vectors named by the word, in the
+same order. -/
+theorem coordinateDeriv_eq_iteratedFDeriv (α : List (Fin n)) {f : CoordinateSpace n → A}
+    {x : CoordinateSpace n} (hf : ContDiffAt ℝ α.length f x) :
+    coordinateDeriv α f x =
+      iteratedFDeriv ℝ α.length f x fun i => EuclideanSpace.single (α.get i) 1 := by
+  rw [coordinateDeriv_eq_iteratedFDerivAlong, ← List.ofFn_getElem_eq_map]
+  exact hf.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv le_rfl _
+
+/-- A coordinate derivative along a word of length `k`, at a point where the function is `C^k`, is
 bounded by the norm of its `k`-th Fréchet derivative. -/
 theorem norm_coordinateDeriv_le (α : List (Fin n)) {f : CoordinateSpace n → A}
     {x : CoordinateSpace n} (hf : ContDiffAt ℝ α.length f x) :
     ‖coordinateDeriv α f x‖ ≤ ‖iteratedFDeriv ℝ α.length f x‖ := by
-  have h := hf.norm_iteratedFDerivAlong_le (α.map fun j => EuclideanSpace.single j (1 : ℝ))
-    (by simp)
-  rw [List.length_map] at h
-  rw [coordinateDeriv_eq_iteratedFDerivAlong]
-  simpa [Function.comp_def] using h
+  rw [coordinateDeriv_eq_iteratedFDeriv α hf]
+  refine ((iteratedFDeriv ℝ α.length f x).le_opNorm _).trans (le_of_eq ?_)
+  simp
 
 /-- The coordinate derivative along the word `[r 0, …, r (k - 1)]`, at a point where the function
 is `C^k`, is its `k`-th Fréchet derivative evaluated on the standard basis vectors
@@ -212,9 +202,15 @@ theorem coordinateDeriv_ofFn_eq_iteratedFDeriv {k : ℕ} (r : Fin k → Fin n)
     {f : CoordinateSpace n → A} {x : CoordinateSpace n} (hf : ContDiffAt ℝ k f x) :
     coordinateDeriv (List.ofFn r) f x =
       iteratedFDeriv ℝ k f x fun i => EuclideanSpace.single (r i) 1 := by
-  rw [coordinateDeriv_eq_iteratedFDerivAlong, List.map_ofFn,
-    hf.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv le_rfl]
-  rfl
+  rw [coordinateDeriv_eq_iteratedFDeriv _ (by simpa using hf)]
+  -- Transport `coordinateDeriv_eq_iteratedFDeriv` along `(List.ofFn r).length = k`.
+  suffices ∀ (l : List (Fin n)) (hl : l.length = k), (∀ i, l.get i = r (Fin.cast hl i)) →
+      iteratedFDeriv ℝ l.length f x (fun i => EuclideanSpace.single (l.get i) 1) =
+        iteratedFDeriv ℝ k f x fun i => EuclideanSpace.single (r i) 1 from
+    this _ List.length_ofFn fun i => List.get_ofFn r i
+  rintro l rfl hl
+  congr 1 with i
+  rw [hl, Fin.cast_eq_self]
 
 /-- A continuous multilinear map has norm at most the sum of the norms of its values on tuples
 from a finite family `e`, if every vector `v` is the combination `∑ d, c d v • e d` with
@@ -258,8 +254,9 @@ theorem _root_.ContinuousLinearMap.coordinateDeriv_comp_left {B : Type*} [Normed
     [NormedSpace ℝ B] (L : A →L[ℝ] B) (α : List (Fin n)) {f : CoordinateSpace n → A}
     (hf : ContDiff ℝ α.length f) (x : CoordinateSpace n) :
     coordinateDeriv α (L ∘ f) x = L (coordinateDeriv α f x) := by
-  rw [coordinateDeriv_eq_iteratedFDeriv α (L.contDiff.comp hf),
-    coordinateDeriv_eq_iteratedFDeriv α hf, L.iteratedFDeriv_comp_left hf.contDiffAt le_rfl,
+  rw [coordinateDeriv_eq_iteratedFDeriv α (L.contDiff.comp hf).contDiffAt,
+    coordinateDeriv_eq_iteratedFDeriv α hf.contDiffAt,
+    L.iteratedFDeriv_comp_left hf.contDiffAt le_rfl,
     ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply]
 
 /-- The Leibniz bound for a coordinate derivative along a word of length `k` of the product
@@ -314,8 +311,9 @@ theorem coordinateDeriv_add (α : List (Fin n)) {f g : CoordinateSpace n → A}
     (hf : ContDiff ℝ α.length f) (hg : ContDiff ℝ α.length g) :
     coordinateDeriv α (f + g) = coordinateDeriv α f + coordinateDeriv α g := by
   funext x
-  rw [Pi.add_apply, coordinateDeriv_eq_iteratedFDeriv α (f := f + g) (hf.add hg),
-    coordinateDeriv_eq_iteratedFDeriv α hf, coordinateDeriv_eq_iteratedFDeriv α hg,
+  rw [Pi.add_apply, coordinateDeriv_eq_iteratedFDeriv α (f := f + g) (hf.add hg).contDiffAt,
+    coordinateDeriv_eq_iteratedFDeriv α hf.contDiffAt,
+    coordinateDeriv_eq_iteratedFDeriv α hg.contDiffAt,
     iteratedFDeriv_add_apply hf.contDiffAt hg.contDiffAt, add_apply]
 
 /-- Scalar multiples commute with coordinate derivatives, with no smoothness assumption. -/
@@ -366,9 +364,10 @@ theorem coordinateDeriv_sum {ι : Type*} {s : Finset ι} (α : List (Fin n))
   have hsum : ContDiff ℝ α.length (∑ i ∈ s, f i) := by
     convert ContDiff.sum hf using 1
     exact Finset.sum_fn s f
-  rw [Finset.sum_apply, coordinateDeriv_eq_iteratedFDeriv α hsum,
+  rw [Finset.sum_apply, coordinateDeriv_eq_iteratedFDeriv α hsum.contDiffAt,
     iteratedFDeriv_sum_apply fun i hi => (hf i hi).contDiffAt, sum_apply]
-  exact Finset.sum_congr rfl fun i hi => (coordinateDeriv_eq_iteratedFDeriv α (hf i hi) x).symm
+  exact Finset.sum_congr rfl fun i hi =>
+    (coordinateDeriv_eq_iteratedFDeriv α (hf i hi).contDiffAt).symm
 
 /-- Coordinate derivatives of a finite sum, indexed by a list, of `C^k` functions, along a word of
 length `k`, are the sum of the coordinate derivatives. -/
@@ -406,7 +405,7 @@ theorem coordinateDeriv_const (c : A) {α : List (Fin n)} (hα : α ≠ []) :
     coordinateDeriv α (fun _ : CoordinateSpace n => c) = 0 := by
   obtain ⟨j, js, rfl⟩ := List.exists_cons_of_ne_nil hα
   funext x
-  rw [coordinateDeriv_eq_iteratedFDeriv _ contDiff_const,
+  rw [coordinateDeriv_eq_iteratedFDeriv _ contDiffAt_const,
     iteratedFDeriv_const_of_ne (n := (j :: js).length) (List.length_pos_of_ne_nil hα).ne',
     Pi.zero_apply, Pi.zero_apply, zero_apply]
 

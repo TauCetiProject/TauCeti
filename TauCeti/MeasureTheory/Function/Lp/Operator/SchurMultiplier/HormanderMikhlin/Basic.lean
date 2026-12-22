@@ -13,6 +13,7 @@ import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.MeasureTheory.Measure.Support
+import TauCeti.Analysis.Calculus.ContDiff.OffDiagonal
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.Analysis.Calculus.IteratedFDeriv.WeightedENorm
@@ -52,7 +53,8 @@ The same sums with only one of the two derivatives are the **row part**
   operators has norm at most `|||M||| / 2`
   (`TauCeti.eNorm_schurMultiplierOperator_toLp_le_hmsNorm_div_two`).
 * The norm is absolutely homogeneous (`TauCeti.hmsNorm_const_smul`) and subadditive on symbols
-  of class `C^σ` off the diagonal (`TauCeti.hmsNorm_add_le`).
+  of class `C^σ` off the diagonal (`TauCeti.hmsNorm_add_le`), and so are its row and column parts
+  (`TauCeti.hmsRowNorm_add_le`, `TauCeti.hmsColNorm_add_le`).
 * The norm is unchanged by transposing the symbol (`TauCeti.hmsNorm_swap`), by conjugating it
   (`TauCeti.hmsNorm_conj`), by a common similarity `(x, y) ↦ (t x + a, t y + a)`
   (`TauCeti.hmsNorm_comp_smul_add`) and by a common linear isometry
@@ -117,32 +119,7 @@ private theorem colTerm_toeplitz (k : ℕ) (m : E → F) (q : E × E) :
   simp only [colTerm, iteratedFDeriv_comp_const_sub, eNorm_smul, eNorm_pow, eNorm_neg, eNorm_one,
     one_pow, one_mul]
 
-/-- **A function of class `C^N` off the diagonal is `C^N` in each variable almost everywhere**,
-for a product measure whose second factor gives no mass to points. -/
-theorem _root_.ContDiffOn.ae_contDiffAt_slices_prod {𝕜 X Y : Type*} [NontriviallyNormedField 𝕜]
-    [NormedAddCommGroup X] [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
-    [MeasurableSpace X] [MeasurableEq X] {N : WithTop ℕ∞} {M : X × X → Y}
-    (hM : ContDiffOn 𝕜 N M {q | q.1 ≠ q.2}) (μ ν : Measure X) [NullSingletonClass ν] :
-    ∀ᵐ q : X × X ∂μ.prod ν,
-      ContDiffAt 𝕜 N (fun x ↦ M (x, q.2)) q.1 ∧ ContDiffAt 𝕜 N (fun y ↦ M (q.1, y)) q.2 := by
-  filter_upwards [Measure.ae_fst_ne_snd_prod μ ν] with q hq
-  have h := hM.contDiffAt ((isOpen_ne_fun continuous_fst continuous_snd).mem_nhds hq)
-  exact ⟨h.comp q.1 (contDiffAt_id.prodMk contDiffAt_const),
-    h.comp q.2 (contDiffAt_const.prodMk contDiffAt_id)⟩
-
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-
-/-- **A symbol of class `C^N` off the diagonal is `C^N` in each variable almost everywhere.** -/
-theorem _root_.ContDiffOn.ae_contDiffAt_slices {N : WithTop ℕ∞} {M : E × E → F}
-    (hM : ContDiffOn ℝ N M {q | q.1 ≠ q.2}) :
-    ∀ᵐ q : E × E ∂(volume : Measure E).prod volume,
-      ContDiffAt ℝ N (fun x ↦ M (x, q.2)) q.1 ∧ ContDiffAt ℝ N (fun y ↦ M (q.1, y)) q.2 := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · have h (f : E → F) (x : E) : ContDiffAt ℝ N f x :=
-      (contDiff_const (c := f 0)).contDiffAt.congr_of_eventuallyEq
-        (.of_forall fun y ↦ congrArg f (Subsingleton.elim y 0))
-    exact .of_forall fun q ↦ ⟨h _ _, h _ _⟩
-  exact hM.ae_contDiffAt_slices_prod _ _
 
 /-! ### Definitions -/
 
@@ -403,24 +380,56 @@ theorem hmsNorm_const_smul {𝕜' : Type*} [NormedField 𝕜'] [NormedSpace 𝕜
     hmsNorm (c • M) = ‖c‖ₑ * hmsNorm M :=
   (hms_const_smul c M).2.2
 
+private theorem hms_add_le {M N : E × E → F}
+    (hM : ContDiffOn ℝ (finrank ℝ E / 2 + 1 : ℕ) M {q | q.1 ≠ q.2})
+    (hN : ContDiffOn ℝ (finrank ℝ E / 2 + 1 : ℕ) N {q | q.1 ≠ q.2}) :
+    hmsRowNorm (M + N) ≤ hmsRowNorm M + hmsRowNorm N ∧
+      hmsColNorm (M + N) ≤ hmsColNorm M + hmsColNorm N ∧
+        hmsNorm (M + N) ≤ hmsNorm M + hmsNorm N := by
+  have h (k : ℕ) (hk : k ∈ Finset.range (finrank ℝ E / 2 + 2)) :
+      ∀ᵐ q ∂(volume : Measure E).prod volume,
+        rowTerm k (M + N) q ≤ rowTerm k M q + rowTerm k N q ∧
+          colTerm k (M + N) q ≤ colTerm k M q + colTerm k N q := by
+    have hk' : (k : WithTop ℕ∞) ≤ (finrank ℝ E / 2 + 1 : ℕ) := by
+      exact_mod_cast Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+    filter_upwards [hM.ae_contDiffAt_slices, hN.ae_contDiffAt_slices] with q hMq hNq
+    have h₁ := fun_iteratedFDeriv_add_apply (hMq.1.of_le hk') (hNq.1.of_le hk')
+    have h₂ := fun_iteratedFDeriv_add_apply (hMq.2.of_le hk') (hNq.2.of_le hk')
+    simp only [Pi.add_apply, rowTerm, colTerm, h₁, h₂, ← mul_add]
+    have hadd (A B : E [×k]→L[ℝ] F) : ‖A + B‖ₑ ≤ ‖A‖ₑ + ‖B‖ₑ := eNorm_add_le A B
+    exact ⟨mul_le_mul_right (hadd _ _) _, mul_le_mul_right (hadd _ _) _⟩
+  simp only [hmsRowNorm_eq, hmsColNorm_eq, hmsNorm_eq, ← Finset.sum_add_distrib]
+  refine ⟨?_, ?_, ?_⟩ <;> refine Finset.sum_le_sum fun k hk ↦
+    (essSup_mono_ae ?_).trans (ENNReal.essSup_add_le _ _)
+  · exact (h k hk).mono fun q hq ↦ hq.1
+  · exact (h k hk).mono fun q hq ↦ hq.2
+  · filter_upwards [h k hk] with q hq
+    simp only [Pi.add_apply]
+    rw [add_add_add_comm]
+    exact add_le_add hq.1 hq.2
+
+/-- The row part is subadditive on symbols of class `C^σ` off the diagonal,
+`σ = ⌊n / 2⌋ + 1`. -/
+theorem hmsRowNorm_add_le {M N : E × E → F}
+    (hM : ContDiffOn ℝ (finrank ℝ E / 2 + 1 : ℕ) M {q | q.1 ≠ q.2})
+    (hN : ContDiffOn ℝ (finrank ℝ E / 2 + 1 : ℕ) N {q | q.1 ≠ q.2}) :
+    hmsRowNorm (M + N) ≤ hmsRowNorm M + hmsRowNorm N :=
+  (hms_add_le hM hN).1
+
+/-- The column part is subadditive on symbols of class `C^σ` off the diagonal,
+`σ = ⌊n / 2⌋ + 1`. -/
+theorem hmsColNorm_add_le {M N : E × E → F}
+    (hM : ContDiffOn ℝ (finrank ℝ E / 2 + 1 : ℕ) M {q | q.1 ≠ q.2})
+    (hN : ContDiffOn ℝ (finrank ℝ E / 2 + 1 : ℕ) N {q | q.1 ≠ q.2}) :
+    hmsColNorm (M + N) ≤ hmsColNorm M + hmsColNorm N :=
+  (hms_add_le hM hN).2.1
+
 /-- **Subadditivity** on symbols of class `C^σ` off the diagonal, `σ = ⌊n / 2⌋ + 1`. -/
 theorem hmsNorm_add_le {M N : E × E → F}
     (hM : ContDiffOn ℝ (finrank ℝ E / 2 + 1 : ℕ) M {q | q.1 ≠ q.2})
     (hN : ContDiffOn ℝ (finrank ℝ E / 2 + 1 : ℕ) N {q | q.1 ≠ q.2}) :
-    hmsNorm (M + N) ≤ hmsNorm M + hmsNorm N := by
-  rw [hmsNorm_eq, hmsNorm_eq, hmsNorm_eq, ← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun k hk ↦ (essSup_mono_ae ?_).trans (ENNReal.essSup_add_le _ _)
-  have hk' : (k : WithTop ℕ∞) ≤ (finrank ℝ E / 2 + 1 : ℕ) := by
-    exact_mod_cast Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
-  filter_upwards [hM.ae_contDiffAt_slices, hN.ae_contDiffAt_slices] with q hMq hNq
-  have h₁ := fun_iteratedFDeriv_add_apply (hMq.1.of_le hk')
-    (hNq.1.of_le hk')
-  have h₂ := fun_iteratedFDeriv_add_apply (hMq.2.of_le hk')
-    (hNq.2.of_le hk')
-  simp only [Pi.add_apply, rowTerm, colTerm, h₁, h₂, ← mul_add]
-  rw [add_add_add_comm]
-  have hadd (A B : E [×k]→L[ℝ] F) : ‖A + B‖ₑ ≤ ‖A‖ₑ + ‖B‖ₑ := eNorm_add_le A B
-  exact mul_le_mul_right (add_le_add (hadd _ _) (hadd _ _)) _
+    hmsNorm (M + N) ≤ hmsNorm M + hmsNorm N :=
+  (hms_add_le hM hN).2.2
 
 /-! ### Invariances -/
 
@@ -537,8 +546,8 @@ private theorem hms_comp_smul_add {t : ℝ} (ht : t ≠ 0) (a : E) (M : E × E �
   have hd (x y : E) : ‖t • x + a - (t • y + a)‖ₑ = ‖t‖ₑ * ‖x - y‖ₑ := by
     rw [add_sub_add_right_eq_sub, ← smul_sub, eNorm_smul]
   refine hms_congr (hem.prodMap hem) (mul_ne_zero hc hc)
-    (Measure.map_prodMap_eq_smul hem.measurable hem.measurable he he) (fun k q ↦ ?_)
-    fun k q ↦ ?_
+    (Measure.map_prodMap_eq_smul hem.measurable.aemeasurable hem.measurable.aemeasurable he he)
+    (fun k q ↦ ?_) fun k q ↦ ?_
   · simp only [rowTerm, hD k (fun x ↦ M (x, t • q.2 + a))]
     simp only [Prod.map_fst, Prod.map_snd, hd, mul_pow]
     ring
@@ -574,8 +583,8 @@ private theorem hms_comp_linearIsometryEquiv (U : E ≃ₗᵢ[ℝ] E) (M : E × 
   have hU : (volume : Measure E).map U = (1 : ℝ≥0∞) • volume := by
     simpa using U.measurePreserving.map_eq
   refine hms_congr (U.toHomeomorph.measurableEmbedding.prodMap U.toHomeomorph.measurableEmbedding)
-    (by simp) (Measure.map_prodMap_eq_smul U.toHomeomorph.measurable U.toHomeomorph.measurable
-      hU hU) (fun k q ↦ ?_) fun k q ↦ ?_
+    (by simp) (Measure.map_prodMap_eq_smul U.toHomeomorph.measurable.aemeasurable
+      U.toHomeomorph.measurable.aemeasurable hU hU) (fun k q ↦ ?_) fun k q ↦ ?_
   · simp [rowTerm, hD k (fun x ↦ M (x, U q.2)), hd]
   · simp [colTerm, hD k (fun y ↦ M (U q.1, y)), hd]
 

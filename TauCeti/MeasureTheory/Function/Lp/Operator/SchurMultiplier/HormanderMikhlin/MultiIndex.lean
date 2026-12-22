@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Order.Antidiag.Pi
 public import TauCeti.Algebra.BigOperators.Fin
 public import TauCeti.Analysis.Calculus.CoordinateDeriv
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.HormanderMikhlin.Basic
+import TauCeti.Analysis.Calculus.ContDiff.OffDiagonal
 import TauCeti.Analysis.Calculus.CoordinateDeriv.MultiIndex
 
 /-!
