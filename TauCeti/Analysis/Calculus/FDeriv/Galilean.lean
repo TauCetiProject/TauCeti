@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import TauCeti.Analysis.Normed.Affine.Galilean
-import TauCeti.Analysis.Calculus.FDeriv.Equiv.Affine
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 
 /-!
 # Derivatives under Galilean transformations of spacetime
