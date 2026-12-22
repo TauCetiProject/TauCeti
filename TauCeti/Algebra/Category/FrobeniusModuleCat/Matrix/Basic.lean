@@ -86,17 +86,21 @@ theorem repr_frobenius (x : M.carrier) :
   rw [coe_systemMatrix_inv, ← hc, frobenius_apply]
   exact (LinearMap.toMatrix_mulVec_repr bσ b M.linearization.hom.hom t).symm
 
-/-- The Frobenius of a basis vector is the corresponding column of the inverse system matrix. -/
-theorem frobenius_basis (i : ι) :
-    M.frobenius (b i) = ∑ j, ((M.systemMatrix b)⁻¹).val j i • b j := by
+/-- The inverse system matrix is the matrix of the images of the basis under Frobenius. -/
+theorem coe_systemMatrix_inv_eq_toMatrix :
+    ((M.systemMatrix b)⁻¹).val = b.toMatrix (M.frobenius ∘ b) := by
+  ext j i
   have hσ : σ ∘ (b.repr (b i) : ι → R) = Pi.single i 1 := by
     funext j
     by_cases h : j = i <;> simp [b.repr_self, h]
-  have hcoord : (b.repr (M.frobenius (b i)) : ι → R) = fun j ↦ ((M.systemMatrix b)⁻¹).val j i := by
-    rw [repr_frobenius, hσ, Matrix.mulVec_single_one]
-    ext j
-    exact Matrix.transpose_apply _ _ _
-  rw [← b.equivFun_symm_apply, ← hcoord, ← b.equivFun_apply, LinearEquiv.symm_apply_apply]
+  rw [Basis.toMatrix_apply, Function.comp_apply, repr_frobenius, hσ, Matrix.mulVec_single_one]
+  rfl
+
+/-- The Frobenius of a basis vector is the corresponding column of the inverse system matrix. -/
+theorem frobenius_basis (i : ι) :
+    M.frobenius (b i) = ∑ j, ((M.systemMatrix b)⁻¹).val j i • b j := by
+  rw [coe_systemMatrix_inv_eq_toMatrix]
+  exact (b.sum_repr (M.frobenius (b i))).symm
 
 /-- The system matrix in a basis is characterized by the Frobenius of the basis vectors: it is
 `A` exactly when the Frobenius of each basis vector is the corresponding column of `A⁻¹`. -/
