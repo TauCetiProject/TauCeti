@@ -155,7 +155,7 @@ theorem mem_tangentSpace_iff_forall {J : ContMDiffAlmostComplexStructure I n M}
   simp only [mem_tangentSpace, AlmostComplexStructure.mem_tangentSpace_iff_apply,
     almostComplexStructureAt_apply, ContinuousLinearMap.coe_coe, ContMDiffSection.ext_iff,
     ContinuousLinearMap.ext_iff, EndomorphismField.mul_apply, ContMDiffSection.coe_neg,
-    Pi.neg_apply, mul_apply_eq_comp, ContinuousLinearMap.neg_apply]
+    Pi.neg_apply, mul_apply_eq_comp, neg_apply]
 
 /-- The variations of `J` are stable under composition with `J`. -/
 theorem mul_mem_tangentSpace {J : ContMDiffAlmostComplexStructure I n M}
@@ -185,9 +185,15 @@ def compatibleTangentSpace (J : ContMDiffAlmostComplexStructure I n M) :
     Submodule ℝ (EndomorphismField I n M) where
   carrier := {Y | ∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
     (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x)}
-  add_mem' hY hZ x := Submodule.add_mem _ (hY x) (hZ x)
-  zero_mem' _ := Submodule.zero_mem _
-  smul_mem' c _ hY x := Submodule.smul_mem _ c (hY x)
+  add_mem' hY hZ x := by
+    rw [ContMDiffSection.coe_add, Pi.add_apply, ContinuousLinearMap.toLinearMap_add]
+    exact Submodule.add_mem _ (hY x) (hZ x)
+  zero_mem' x := by
+    rw [ContMDiffSection.coe_zero, Pi.zero_apply, ContinuousLinearMap.toLinearMap_zero]
+    exact Submodule.zero_mem _
+  smul_mem' c _ hY x := by
+    rw [ContMDiffSection.coe_smul, Pi.smul_apply, ContinuousLinearMap.toLinearMap_smul]
+    exact Submodule.smul_mem _ c (hY x)
 
 /-- The compatible variations of `J` are the fields whose values lie in the compatible tangent
 spaces of the complex structures of the tangent spaces. -/
