@@ -47,6 +47,8 @@ Over the valuation ring of a nonarchimedean local field with residue field of or
   for formally smooth `H` and `J`-adically complete `R`.
 * `TauCeti.HopfAlgebra.congruenceSubgroupEquivCotangentHom`: for `I * I = ⊥`, the isomorphism
   `G(R)_I ≃* Hom_k(ker ε / (ker ε)², I)`.
+* `TauCeti.HopfAlgebra.bijective_pow_congruenceSubgroup_of_isUnit`: for `I * I = ⊥`, the power map
+  of an invertible exponent is bijective on `G(R)_I`.
 * `TauCeti.HopfAlgebra.congruenceQuotientEquiv`: the resulting isomorphism
   `G(R)_I / G(R)_J ≃* Hom_k(ker ε / (ker ε)², I / J)`.
 * `TauCeti.HopfAlgebra.natCard_quotient_congruenceSubgroup_pow_succ`: over a complete discrete
@@ -273,6 +275,22 @@ theorem coe_congruenceSubgroupEquivCotangentHom_apply_cotangentMap (hI : I * I �
   refine (AlgEquiv.coe_idealMapEquiv_symm_apply (AlgEquiv.quotientBot k R).symm I _).trans ?_
   exact (congrArg _ (coe_congruenceCotangentHom_apply_cotangentMap hI x h)).trans
     (AlgEquiv.quotientBot_mk _)
+
+/-- If `I * I = ⊥` and `n` is a unit in `R`, then each point of `G(R)` over the identity of
+`G(R ⧸ I)` has exactly one `n`-th root among these points. -/
+theorem bijective_pow_congruenceSubgroup_of_isUnit (hI : I * I ≤ ⊥) {n : ℕ}
+    (hn : IsUnit (n : R)) : Function.Bijective fun x : congruenceSubgroup k H I ↦ x ^ n := by
+  let e := congruenceSubgroupEquivCotangentHom k H hI
+  obtain ⟨u, hu⟩ := hn
+  have h : (fun x : congruenceSubgroup k H I ↦ x ^ n) =
+      e.symm ∘ (fun y ↦ .ofAdd (u • y.toAdd)) ∘ e := by
+    funext x
+    apply e.injective
+    rw [Function.comp_apply, Function.comp_apply, e.apply_symm_apply, map_pow, Units.smul_def, hu,
+      Nat.cast_smul_eq_nsmul, ofAdd_nsmul, ofAdd_toAdd]
+  rw [h]
+  exact e.symm.bijective.comp ((Multiplicative.ofAdd.bijective.comp
+    ((MulAction.bijective u).comp Multiplicative.toAdd.bijective)).comp e.bijective)
 
 variable (k H) in
 /-- **The successive quotients of the congruence filtration.** If `J ≤ I`, `I * I ≤ J` and points
