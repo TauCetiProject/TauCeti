@@ -13,7 +13,7 @@ import Mathlib.Tactic.Positivity
 # Checks for soluble binary quartic forms
 
 * `-x⁴ - y⁴` is negative definite, hence not `ℝ`-soluble, while the positive definite
-  `x⁴ + y⁴` is.
+  `x⁴ + y⁴` is, and indeed `x⁴ + y⁴` is soluble over every field.
 * `x³ y + y⁴` vanishes at `(1, 0)`, so it is `ℚ`-soluble and everywhere locally soluble.
 * `(x² + y²)(x² + 2 y²) = x⁴ + 3 x² y² + 2 y⁴` has no zero in `ℙ¹(ℚ)`, but its leading
   coefficient is the square `1`, so it is `ℚ`-soluble all the same.
@@ -41,6 +41,10 @@ example : ¬ IsSoluble (![-1, 0, 0, 0, -1] : TauCeti.BinaryQuartic ℝ) := by
 
 /-- The positive definite form `x⁴ + y⁴` is `ℝ`-soluble. -/
 example : IsSoluble (![1, 0, 0, 0, 1] : TauCeti.BinaryQuartic ℝ) :=
+  .of_isSquare_coeff_zero (by simp)
+
+/-- More generally, `x⁴ + y⁴` has leading coefficient `1`, so it is soluble over every field. -/
+example {K : Type*} [Field K] : IsSoluble (![1, 0, 0, 0, 1] : TauCeti.BinaryQuartic K) :=
   .of_isSquare_coeff_zero (by simp)
 
 /-- `x³ y + y⁴` vanishes at `(1, 0)`, so it is soluble over `ℚ`. -/
