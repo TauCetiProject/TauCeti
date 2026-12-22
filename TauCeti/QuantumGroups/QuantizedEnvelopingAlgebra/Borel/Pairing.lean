@@ -13,7 +13,8 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.NegativeCop
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Borel.Triangular
 
 import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
-import TauCeti.Algebra.MonoidAlgebra.TensorProduct
+import TauCeti.Algebra.HopfAlgebra.Subalgebra.Comul
+import TauCeti.Algebra.MonoidAlgebra.TensorProduct.Induction
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.ToralForm
 
 /-!
