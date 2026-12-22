@@ -18,7 +18,7 @@ nonzero period, and the evaluation and linearity lemmas describe how the mean ac
 `PeriodicAveraging.norm_mean_le` and `PeriodicAveraging.norm_mean_le_of_forall_norm_le` bound
 the mean by the mean of the norm and by a uniform bound on the function, and
 `PeriodicAveraging.lipschitzWith_mean` transfers a uniform Lipschitz bound in a parameter to the
-mean.
+mean. `PeriodicAveraging.mean_comp_div` rescales time and the averaging interval together.
 -/
 
 public section
@@ -47,6 +47,15 @@ theorem mean_eq_smul_integral (P : ℝ) (f : ℝ → E) : mean P f = P⁻¹ • 
 theorem integral_eq_smul_mean {P : ℝ} (hP : P ≠ 0) (f : ℝ → E) :
     ∫ t in 0..P, f t = P • mean P f := by
   rw [mean_eq_smul_integral, smul_smul, mul_inv_cancel₀ hP, one_smul]
+
+/-- Stretching time and the averaging interval by the same nonzero factor preserves the
+mean. A negative factor also reverses the orientation of the interval. -/
+@[simp]
+theorem mean_comp_div (P : ℝ) (f : ℝ → E) {c : ℝ} (hc : c ≠ 0) :
+    mean (c * P) (fun t => f (t / c)) = mean P f := by
+  rw [mean_eq_smul_integral, intervalIntegral.integral_comp_div f hc, zero_div,
+    mul_div_cancel_left₀ _ hc, smul_smul, mean_eq_smul_integral]
+  simp only [mul_inv_rev, mul_assoc, inv_mul_cancel₀ hc, mul_one]
 
 /-- The mean of the zero function is zero. -/
 @[simp]

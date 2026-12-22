@@ -13,11 +13,9 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 /-!
 # Stability of the period mean
 
-A change of the initial phase or of the time scale leaves the averaged equation unchanged.
 For a periodic function, `Function.Periodic.intervalAverage_eq_mean` and
 `Function.Periodic.mean_comp_add_left` express phase invariance in the two forms used for
-translated intervals and translated fields. `PeriodicAveraging.mean_comp_div` rescales time
-and the averaging interval together, even for a nonperiodic integrand.
+translated intervals and translated fields.
 
 `TendstoUniformlyOn.tendsto_mean` allows uniform approximation on just one period before
 taking the mean. It applies to interval-integrable functions without continuity assumptions.
@@ -44,20 +42,31 @@ theorem _root_.Function.Periodic.mean_comp_add_left (hf : Function.Periodic f P)
   rw [mean_eq_smul_integral, intervalIntegral.integral_comp_add_left, add_zero,
     ← hf.intervalAverage_eq_mean α, interval_average_eq, add_sub_cancel_left]
 
-/-- Stretching time and the averaging interval by the same nonzero factor preserves the
-mean. A negative factor also reverses the orientation of the interval. -/
-theorem mean_comp_div (P : ℝ) (f : ℝ → E) {c : ℝ} (hc : c ≠ 0) :
-    mean (c * P) (fun t => f (t / c)) = mean P f := by
-  rw [mean_eq_smul_integral, intervalIntegral.integral_comp_div f hc, zero_div,
-    mul_div_cancel_left₀ _ hc, smul_smul, mean_eq_smul_integral]
-  simp only [mul_inv_rev, mul_assoc, inv_mul_cancel₀ hc, mul_one]
-
-/-- Uniform convergence on one period implies convergence of the means when the limit
-and eventually the approximants are integrable over that period. -/
+/-- Uniform convergence on one period implies convergence of the means when the
+approximants are eventually integrable over that period. -/
 theorem _root_.TendstoUniformlyOn.tendsto_mean {ι : Type*} {l : Filter ι} {F : ι → ℝ → E}
-    (h : TendstoUniformlyOn F f l [[0, P]]) (hf : IntervalIntegrable f volume 0 P)
+    (h : TendstoUniformlyOn F f l [[0, P]])
     (hF : ∀ᶠ i in l, IntervalIntegrable (F i) volume 0 P) :
     Tendsto (fun i => mean P (F i)) l (𝓝 (mean P f)) := by
+  rcases l.eq_or_neBot with rfl | hl
+  · exact tendsto_bot
+  have hf : IntervalIntegrable f volume 0 P := by
+    -- A sequence suffices for measurability even when the filter is not countably generated.
+    choose i hi hdist using fun n : ℕ =>
+      (hF.and (Metric.tendstoUniformlyOn_iff.mp h (1 / (n + 1 : ℝ)) (by positivity))).exists
+    rw [intervalIntegrable_iff]
+    have hint := fun n => intervalIntegrable_iff.mp (hi n)
+    refine ((hint 0).norm.add
+      (intervalIntegrable_iff.mp (intervalIntegrable_const (c := (1 : ℝ))))).mono' ?_ ?_
+    · apply aestronglyMeasurable_of_tendsto_ae atTop (fun n => (hint n).aestronglyMeasurable)
+      filter_upwards [ae_restrict_mem measurableSet_uIoc] with t ht
+      apply tendsto_iff_dist_tendsto_zero.mpr
+      exact squeeze_zero (fun n => dist_nonneg)
+        (fun n => (dist_comm _ _).le.trans (hdist n t (Set.uIoc_subset_uIcc ht)).le)
+        tendsto_one_div_add_atTop_nhds_zero_nat
+    · filter_upwards [ae_restrict_mem measurableSet_uIoc] with t ht
+      apply norm_le_norm_add_const_of_dist_le
+      simpa using (hdist 0 t (Set.uIoc_subset_uIcc ht)).le
   have hsub := h.sub (TauCeti.tendstoUniformlyOn_const f l [[0, P]])
   rw [sub_self] at hsub
   simp_rw [mean_eq_smul_integral]
