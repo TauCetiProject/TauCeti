@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Basic
+import Mathlib.AlgebraicGeometry.Morphisms.Descent
+import Mathlib.AlgebraicGeometry.Morphisms.LocalIso
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.CyclicSubgroup.Descent
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Limit
 import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.ExactOrder.Locus
@@ -75,6 +77,14 @@ open CategoryTheory Limits AlgebraicGeometry MonoidalCategory MonObj
 
 namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom
 
+/- Instance search does not find these instances of `HasRingHomProperty.instIsZariskiLocalAtSource`
+on its own. -/
+local instance : IsZariskiLocalAtSource @Flat.{u} :=
+  HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
+
+local instance : IsZariskiLocalAtSource @LocallyOfFinitePresentation.{u} :=
+  HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.FinitePresentation)
+
 section Generator
 
 variable {B : Scheme.{u}} (E : EllipticCurveGeom B) (K : E.carrier.IdealSheafData) (N : ℕ)
@@ -89,6 +99,17 @@ private def IsGen {T : Scheme.{u}} (σ : T ⟶ E.carrier) : Prop :=
     P.left ≫ g = σ ∧ E'.IsOfExactOrder P N ∧ K.comap g = E'.multiplesDivisor P N
 
 variable {E K N}
+
+/-- The point defined by a morphism `σ : T ⟶ E` on the base change of `E` along
+`σ ≫ E.structureMap`. -/
+private noncomputable def genPoint {T : Scheme.{u}} (σ : T ⟶ E.carrier) :
+    𝟙_ (Over T) ⟶ Over.mk (E.baseChange (σ ≫ E.structureMap)).structureMap :=
+  (pointsBaseChangeEquiv (E.isPullback_baseChange _) (by simp)).symm (Over.homMk σ rfl)
+
+/-- The point `genPoint σ`, followed by the projection from the base change to `E`, is `σ`. -/
+private theorem genPoint_left_comp {T : Scheme.{u}} (σ : T ⟶ E.carrier) :
+    (genPoint σ).left ≫ (E.baseChangeIso _).hom ≫ pullback.fst _ _ = σ :=
+  pointsBaseChangeEquiv_symm_apply_left_comp _ _ _
 
 /-- A generator gives, on every base change square lying over a morphism to its source, a point of
 exact order `N` generating the inverse image of `K`. -/
@@ -130,20 +151,18 @@ private theorem isGen_of_isPullback {T : Scheme.{u}} {E' : EllipticCurveGeom T}
 `σ ≫ E.structureMap` has exact order `N` and generates the inverse image of `K`. -/
 private theorem isGen_iff {T : Scheme.{u}} (σ : T ⟶ E.carrier) :
     IsGen E K N σ ↔
-      (E.baseChange (σ ≫ E.structureMap)).IsOfExactOrder
-          ((pointsBaseChangeEquiv (E.isPullback_baseChange _) (by simp)).symm
-            (Over.homMk σ rfl)) N ∧
+      (E.baseChange (σ ≫ E.structureMap)).IsOfExactOrder (genPoint σ) N ∧
         K.comap ((E.baseChangeIso _).hom ≫ pullback.fst _ _) =
-          (E.baseChange (σ ≫ E.structureMap)).multiplesDivisor
-            ((pointsBaseChangeEquiv (E.isPullback_baseChange _) (by simp)).symm
-              (Over.homMk σ rfl)) N := by
-  refine ⟨fun h ↦ h.of_isPullback (E.isPullback_baseChange _) (by simp) (𝟙 T) _ (by simp),
-    fun h ↦ ⟨_, _, E.isPullback_baseChange _, by simp, _, by simp, h⟩⟩
+          (E.baseChange (σ ≫ E.structureMap)).multiplesDivisor (genPoint σ) N := by
+  refine ⟨fun h ↦ h.of_isPullback (E.isPullback_baseChange _) (by simp) (𝟙 T) _
+      (by rw [genPoint_left_comp, Category.id_comp]),
+    fun h ↦ ⟨_, _, E.isPullback_baseChange _, by simp, _, genPoint_left_comp σ, h⟩⟩
 
 /-- Generators are stable under base change. -/
 private theorem IsGen.comp {T : Scheme.{u}} {σ : T ⟶ E.carrier} (hσ : IsGen E K N σ)
     {T' : Scheme.{u}} (h : T' ⟶ T) : IsGen E K N (h ≫ σ) :=
-  (isGen_iff _).mpr <| hσ.of_isPullback (E.isPullback_baseChange _) (by simp) h _ (by simp)
+  (isGen_iff _).mpr <| hσ.of_isPullback (E.isPullback_baseChange _) (by simp) h _
+    (genPoint_left_comp _)
 
 /-- Being a generator is local on the source for open covers. -/
 private theorem isGen_of_iSup_opensRange_eq_top {T : Scheme.{u}} {σ : T ⟶ E.carrier}
@@ -151,10 +170,8 @@ private theorem isGen_of_iSup_opensRange_eq_top {T : Scheme.{u}} {σ : T ⟶ E.c
     (hu : ⨆ k, (u k).opensRange = ⊤) (h : ∀ k, IsGen E K N (u k ≫ σ)) : IsGen E K N σ := by
   set f := σ ≫ E.structureMap
   set E' := E.baseChange f
-  set P := (pointsBaseChangeEquiv (E.isPullback_baseChange f) (by simp)).symm
-    (Over.homMk σ rfl : Over.mk f ⟶ Over.mk E.structureMap)
-  have hP : P.left ≫ (E.baseChangeIso f).hom ≫ pullback.fst _ _ = σ :=
-    pointsBaseChangeEquiv_symm_apply_left_comp _ _ _
+  set P := genPoint σ
+  have hP : P.left ≫ (E.baseChangeIso f).hom ≫ pullback.fst _ _ = σ := genPoint_left_comp σ
   have hk (k : κ) : u k ≫ f = (u k ≫ σ) ≫ E.structureMap := (Category.assoc _ _ _).symm
   have hg (k : κ) := E.isPullback_baseChangeMap (u k) (hk k)
   have h0 (k : κ) := E.zero_baseChangeMap (u k) (hk k)
@@ -218,20 +235,15 @@ private theorem isGen_comp_iff {X T : Scheme.{u}} (σ : X ⟶ E.carrier) (u : T 
     IsGen E K N (u ≫ σ) ↔
       ((E.baseChange (σ ≫ E.structureMap)).baseChange u).IsOfExactOrder
           (pointsPullback ((E.baseChange (σ ≫ E.structureMap)).isPullback_baseChange u) (by simp)
-            ((pointsBaseChangeEquiv (E.isPullback_baseChange _) (by simp)).symm
-              (Over.homMk σ rfl))) N ∧
+            (genPoint σ)) N ∧
         (K.comap ((E.baseChangeIso (σ ≫ E.structureMap)).hom ≫ pullback.fst _ _)).comap
             (pullback.fst (E.baseChange (σ ≫ E.structureMap)).structureMap u) =
-          ((E.baseChange (σ ≫ E.structureMap)).multiplesDivisor
-            ((pointsBaseChangeEquiv (E.isPullback_baseChange _) (by simp)).symm
-              (Over.homMk σ rfl)) N).comap
+          ((E.baseChange (σ ≫ E.structureMap)).multiplesDivisor (genPoint σ) N).comap
             (pullback.fst (E.baseChange (σ ≫ E.structureMap)).structureMap u) := by
   set t := σ ≫ E.structureMap
   set E' := E.baseChange t
-  set P := (pointsBaseChangeEquiv (E.isPullback_baseChange t) (by simp)).symm
-    (Over.homMk σ rfl : Over.mk t ⟶ Over.mk E.structureMap)
-  have hP : P.left ≫ (E.baseChangeIso t).hom ≫ pullback.fst _ _ = σ :=
-    pointsBaseChangeEquiv_symm_apply_left_comp _ _ _
+  set P := genPoint σ
+  have hP : P.left ≫ (E.baseChangeIso t).hom ≫ pullback.fst _ _ = σ := genPoint_left_comp σ
   -- The base change of `E_X` to `T` is a base change of `E` along `u ≫ t`.
   have hsq : IsPullback (((E'.baseChangeIso u).hom ≫ pullback.fst _ _) ≫
       (E.baseChangeIso t).hom ≫ pullback.fst _ _) (E'.baseChange u).structureMap
@@ -276,15 +288,12 @@ private theorem exists_isGen_of_isCyclicSubgroup {T : Scheme.{u}} [CompactSpace 
         (by simp [reassoc_of% h0₁]) P hP (by rw [Scheme.IdealSheafData.comap_comp, hI])⟩
     simp [(E.isPullback_baseChange t).w, reassoc_of% hg₁.w]
   choose σ hσ hgen using hgen
-  have : IsZariskiLocalAtSource @Flat.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
-  have : IsZariskiLocalAtSource @LocallyOfFinitePresentation.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.FinitePresentation)
   -- Finitely many affine opens of members of the covering cover the quasi-compact `T`.
+  have := IsZariskiLocalAtSource.respectsLeft_isOpenImmersion (P := @Flat.{u})
+  have :=
+    IsZariskiLocalAtSource.respectsLeft_isOpenImmersion (P := @LocallyOfFinitePresentation.{u})
   have : (@Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u}).RespectsLeft
-      @IsOpenImmersion :=
-    @MorphismProperty.RespectsLeft.inf _ _ _ _ _ IsZariskiLocalAtSource.respectsLeft_isOpenImmersion
-      IsZariskiLocalAtSource.respectsLeft_isOpenImmersion
+      @IsOpenImmersion := .inf _ _ _
   have : QuasiCompactCover 𝒰.toPreZeroHypercover :=
     .of_isOpenMap (K := Scheme.precoverage (@Flat ⊓ @LocallyOfFinitePresentation)) fun a ↦ by
       obtain ⟨_, _⟩ := Scheme.Cover.map_prop (P := @Flat ⊓ @LocallyOfFinitePresentation) 𝒰 a
@@ -296,7 +305,7 @@ private theorem exists_isGen_of_isCyclicSubgroup {T : Scheme.{u}} [CompactSpace 
     IsZariskiLocalAtSource.sigmaDesc fun j ↦ (𝒱.map_prop j).2,
     Surjective.sigmaDesc_of_union_range_eq_univ 𝒱.cover.iUnion_range, Sigma.hom_ext _ _ fun j ↦ by
       rw [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc_assoc]
-      exact (Category.assoc _ _ _).trans ((congrArg (f.h₀ j ≫ ·) (hσ _)).trans (f.w₀_assoc j t)),
+      exact (Category.assoc _ _ _).trans (by rw [hσ]; exact f.w₀_assoc j t),
     isGen_of_iSup_opensRange_eq_top (Sigma.ι fun j ↦ Spec (𝒱.X j))
       (sigmaOpenCover _).iSup_opensRange fun j ↦ by rw [Sigma.ι_comp_desc]; exact (hgen _).comp _⟩
 
@@ -316,8 +325,7 @@ private theorem exists_isGen_map [LocallyOfFinitePresentation (K.subschemeι ≫
     ∃ (j : I) (g : j ⟶ i), IsGen E K N (D.map g ≫ σ) := by
   set t := σ ≫ E.structureMap
   set E' := E.baseChange t
-  set P := (pointsBaseChangeEquiv (E.isPullback_baseChange t) (by simp)).symm
-    (Over.homMk σ rfl : Over.mk t ⟶ Over.mk E.structureMap)
+  set P := genPoint σ
   set A := K.comap ((E.baseChangeIso t).hom ≫ pullback.fst _ _)
   set C := E'.multiplesDivisor P N
   have : LocallyOfFinitePresentation (A.subschemeι ≫ E'.structureMap) :=
@@ -527,16 +535,16 @@ theorem exists_isCyclicSubgroup_comap_baseChange [CompactSpace (D.obj i)]
       (K.comap ((E.baseChangeIso _).hom ≫ pullback.fst _ _)) N := by
   -- Finitely many affine opens of `Dᵢ` give a surjective flat morphism `p : U ⟶ Dᵢ` of finite
   -- presentation with `U` affine.
-  let 𝒰 := (D.obj i).affineCover.finiteSubcover
-  have (b : 𝒰.I₀) : IsAffine (𝒰.X b) :=
-    (Scheme.OpenCover.finiteSubcover_X (D.obj i).affineCover b).symm ▸ inferInstance
-  have : IsZariskiLocalAtSource @Flat.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
-  have : IsZariskiLocalAtSource @LocallyOfFinitePresentation.{u} :=
-    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.FinitePresentation)
-  let p : ∐ 𝒰.X ⟶ D.obj i := Sigma.desc 𝒰.f
-  have : Flat p := IsZariskiLocalAtSource.sigmaDesc fun _ ↦ inferInstance
-  have : LocallyOfFinitePresentation p := IsZariskiLocalAtSource.sigmaDesc fun _ ↦ inferInstance
+  have : MorphismProperty.ContainsIdentities @IsLocalIso.{u} :=
+    MorphismProperty.IsMultiplicative.toContainsIdentities
+  have : MorphismProperty.ContainsIdentities @Flat.{u} :=
+    MorphismProperty.IsMultiplicative.toContainsIdentities
+  have : MorphismProperty.ContainsIdentities @LocallyOfFinitePresentation.{u} :=
+    ⟨fun _ ↦ inferInstance⟩
+  obtain ⟨U, p, _, hp, _⟩ := (D.obj i).exists_hom_isAffine_of_isZariskiLocalAtSource @IsLocalIso
+  have : Flat p := IsLocalIso.le_of_isZariskiLocalAtSource @Flat _ _ p hp
+  have : LocallyOfFinitePresentation p :=
+    IsLocalIso.le_of_isZariskiLocalAtSource @LocallyOfFinitePresentation _ _ p hp
   -- Base change the diagram along `p`; its members are affine, so the previous case applies.
   let e₀ : Over i := Over.mk (𝟙 i)
   have (a : Over i) : IsAffine ((D.pullbackOver p).obj a) :=
