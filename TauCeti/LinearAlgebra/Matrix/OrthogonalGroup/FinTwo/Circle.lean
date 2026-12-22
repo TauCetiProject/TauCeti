@@ -50,11 +50,11 @@ def circleRotation : Circle →* orthogonalGroup (Fin 2) ℝ where
     simp
 
 /-- The rotation of phase `z` is the rotation by the angle `arg z`. -/
-@[simp]
 theorem circleRotation_apply (z : Circle) : circleRotation z = orthogonalRotation (arg z) := by
   rfl
 
 /-- The matrix of the rotation of phase `z = x + iy` is `!![x, y; -y, x]`. -/
+@[simp]
 theorem coe_circleRotation (z : Circle) :
     (circleRotation z : Matrix (Fin 2) (Fin 2) ℝ) =
       !![(z : ℂ).re, (z : ℂ).im; -(z : ℂ).im, (z : ℂ).re] := by
@@ -64,12 +64,9 @@ theorem coe_circleRotation (z : Circle) :
 
 /-- The rotation of phase `z` depends continuously on `z`. -/
 theorem continuous_circleRotation : Continuous circleRotation := by
-  refine continuous_induced_rng.2 ?_
-  refine continuous_matrix fun i j ↦ ?_
+  refine continuous_induced_rng.2 (continuous_matrix fun i j ↦ ?_)
   simp only [Function.comp_apply, coe_circleRotation]
-  fin_cases i <;> fin_cases j <;>
-    simp only [Fin.isValue, Fin.zero_eta, Fin.mk_one, of_apply, cons_val', cons_val_zero,
-      cons_val_one, cons_val_fin_one] <;> fun_prop
+  fin_cases i <;> fin_cases j <;> dsimp <;> fun_prop
 
 /-- Every rotation comes from the circle: it is the rotation of phase its phase. -/
 theorem exists_circleRotation_eq {g : orthogonalGroup (Fin 2) ℝ}

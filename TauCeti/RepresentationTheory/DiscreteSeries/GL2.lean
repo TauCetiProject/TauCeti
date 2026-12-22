@@ -166,13 +166,17 @@ private theorem negativeDiscreteSeriesWeights_lower {k : ℕ} :
       (k : ℂ) - ℓ = 0 := fun ℓ hℓ h ↦
   natCast_sub_intCast_eq_zero (by rw [mem_negativeDiscreteSeriesWeights] at hℓ h; omega)
 
-private theorem discreteSeriesWeights_raise {k : ℕ} :
+/-- If raising leaves the weights of `D_k` at `ℓ`, then the coefficient `(k + ℓ) / 2` of `X_c`
+vanishes there. -/
+theorem discreteSeriesWeights_raise {k : ℕ} :
     ∀ ℓ ∈ discreteSeriesWeights k, ℓ + 2 ∉ discreteSeriesWeights k → (k : ℂ) + ℓ = 0 := by
   simp only [discreteSeriesWeights_eq_union, Set.mem_union, not_or]
   rintro ℓ (hℓ | hℓ) ⟨hP, hN⟩
   exacts [positiveDiscreteSeriesWeights_raise ℓ hℓ hP, negativeDiscreteSeriesWeights_raise ℓ hℓ hN]
 
-private theorem discreteSeriesWeights_lower {k : ℕ} :
+/-- If lowering leaves the weights of `D_k` at `ℓ`, then the coefficient `(k - ℓ) / 2` of `Y_c`
+vanishes there. -/
+theorem discreteSeriesWeights_lower {k : ℕ} :
     ∀ ℓ ∈ discreteSeriesWeights k, ℓ - 2 ∉ discreteSeriesWeights k → (k : ℂ) - ℓ = 0 := by
   simp only [discreteSeriesWeights_eq_union, Set.mem_union, not_or]
   rintro ℓ (hℓ | hℓ) ⟨hP, hN⟩

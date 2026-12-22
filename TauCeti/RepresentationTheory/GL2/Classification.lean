@@ -172,14 +172,9 @@ private theorem exists_discreteSeriesHom {m : ℕ} (h : M.HasCompactWeights)
     (hμ : ∀ v : V, ⁅(1 : Matrix (Fin 2) (Fin 2) ℂ), v⁆ = μ • v) :
     ∃ φ : Hom (discreteSeriesGKModule m μ) M, ∀ x, φ x = (weightBasis m μ).constr ℂ w x := by
   have hS := fun ℓ ↦ neg_mem_discreteSeriesWeights_iff (k := m) (ℓ := ℓ)
-  have hS' : ∀ ℓ ∈ discreteSeriesWeights m, ℓ + 2 ∉ discreteSeriesWeights m → (m : ℂ) + ℓ = 0 := by
-    intro ℓ hℓ hℓ'
-    rw [mem_discreteSeriesWeights] at hℓ hℓ'
-    have : (m : ℤ) + ℓ = 0 := by
-      rcases abs_cases ℓ with h | h <;> rcases abs_cases (ℓ + 2) with h' | h' <;> omega
-    exact_mod_cast this
   refine ⟨{ (weightBasis m μ).constr ℂ w ∘ₗ (discreteSeries m μ).incl.toLinearMap with
-    map_lie' := fun {N x} ↦ lift_lie h hw hS hS' hμ N (mem_discreteSeries_iff.1 x.property)
+    map_lie' := fun {N x} ↦ lift_lie h hw hS discreteSeriesWeights_raise hμ N
+      (mem_discreteSeries_iff.1 x.property)
     map_ρ := fun g x ↦ ?_ }, fun _ ↦ rfl⟩
   refine (congrArg ((weightBasis m μ).constr ℂ w)
     (discreteSeriesGKModule_ρ_apply_coe m μ g x)).trans ?_
@@ -503,7 +498,7 @@ private theorem IsIrreducible.exists_ladder (hM : M.IsIrreducible)
   obtain ⟨c, hc⟩ := hM.exists_gl2Casimir_eq_smul hadm
   obtain ⟨k, m, δ, v, rfl, hk, hv0, hv, hclose, hcases⟩ := exists_ladderCloses h hc
   have hk' (n : ℕ) : k + n ≠ 0 :=
-    ne_zero_of_re_pos (by simp; linarith [n.cast_nonneg (α := ℝ)])
+    ne_zero_of_re_pos (by rw [add_re, natCast_re]; linarith [n.cast_nonneg (α := ℝ)])
   have hw := isWeightFamily_ladderFamily h hc hv (fun n ↦ hk' _) hclose
   rcases hcases with hm | ⟨rfl, rfl, -⟩
   · obtain ⟨φ, hφ, hspan⟩ := exists_surjective_principalSeriesHom hM h hμ hm hv0 hw
