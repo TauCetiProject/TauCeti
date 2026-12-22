@@ -159,13 +159,10 @@ theorem continuous_infiniteConv_of_measurable [IsLocallyFiniteMeasure μ]
   refine continuous_iff_continuousAt.2 fun g ↦ ?_
   rw [ContinuousAt, ← map_mul_left_nhds_one g, tendsto_map'_iff, Metric.tendsto_nhds]
   intro δ hδ
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC g)
-  filter_upwards [eventually_norm_infiniteConv_sub_le hk K (ε := δ / (C + 1)) (by positivity)]
-    with z hz
+  obtain ⟨ε, hε, hlt⟩ := exists_pos_mul_lt hδ C
+  filter_upwards [eventually_norm_infiniteConv_sub_le hk K hε] with z hz
   rw [Function.comp_apply, dist_eq_norm]
-  refine (hz F C hF hC hK g).trans_lt ?_
-  rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-  nlinarith
+  exact (hz F C hF hC hK g).trans_lt (by rwa [mul_comm])
 
 /-- For an idempotent kernel `e` and bounded measurable `F`, `R(e)R(e)F = R(e)F`. -/
 theorem infiniteConv_infiniteConv_of_measurable [SFinite μ]
