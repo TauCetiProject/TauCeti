@@ -1034,10 +1034,7 @@ private theorem setIntegral_mul_det_fderiv_smul_comp_level
 If `m` is almost everywhere measurable on `S` and its product with the Jacobian determinant is
 integrable there, then a measurable integrable integer density on the target represents the
 weighted integral, simultaneously for all almost everywhere bounded, almost everywhere strongly
-measurable tests with values in a real normed space. The density is the sum over the integer
-levels of `m` of the level times the signed fibre count of that level set;
-`MeasureTheory.exists_integrable_intCast_hasSum_of_tsum_lintegral_ne_top` turns this series into
-a measurable integer function. As in
+measurable tests with values in a real normed space. As in
 `TauCeti.setIntegral_det_fderiv_smul_comp_eq_integral_signedFiberCount_smul`, nothing is assumed
 about the map `f`. -/
 theorem exists_integrable_intCast_setIntegral_mul_det_fderiv_smul_comp_eq_integral_smul

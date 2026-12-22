@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Distribution.Rectifiable.Integer.Basic
 public import TauCeti.Analysis.Distribution.TestFunction.Cone
 import Mathlib.Analysis.Calculus.Rademacher
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 import TauCeti.MeasureTheory.Measure.Haar.EuclideanSpace
 import TauCeti.MeasureTheory.Function.AreaFormula.Multiplicity
 
@@ -123,9 +123,8 @@ private theorem ae_norm_det_fderiv_radialChart_le (p : D[k + 1])
         (mul_le_mul_of_nonneg_right (norm_fderiv_le_of_lipschitz ℝ hf) (norm_nonneg _))
     · exact (ContinuousLinearMap.norm_smulRight_apply _ _).le.trans
         (mul_le_mul_of_nonneg_left (hbound _ hx'.2) (norm_nonneg _))
-  rw [Real.norm_eq_abs, ContinuousLinearMap.det, ← LinearMap.normDet_eq_abs_det]
-  exact ((fderiv ℝ (radialChart p f) x).normDet_le_norm_pow.trans
-    (pow_le_pow_left₀ (norm_nonneg _) hn _)).trans_eq (by simp)
+  exact (fderiv ℝ (radialChart p f) x).norm_det_le_opNorm_pow.trans
+    ((pow_le_pow_left₀ (norm_nonneg _) hn _).trans_eq (by simp))
 
 private theorem integrableOn_radialDomain_comp_tail {B : Set D[k]} {w : D[k] → ℝ}
     (hw : IntegrableOn w B) :
