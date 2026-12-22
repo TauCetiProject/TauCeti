@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 public import TauCeti.Probability.RandomSums.Symmetry
 public import TauCeti.MeasureTheory.Function.Lorentz.Embedding
+import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Analysis.Normed.Module.TypeCotype.Bochner
 import TauCeti.Analysis.Normed.Operator.AbsolutelySumming.PisierDomination
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -301,20 +302,15 @@ private theorem eLpNorm_lawNorm_indicator_one_smul (hν : eLpNorm id (.ofReal q)
   have hg : (fun w ↦ lawNorm ν (.ofReal q) (fun i ↦ (s i).indicator (fun _ ↦ (1 : 𝕜)) w • x i)) =
       fun w ↦ ∑ i, (s i).indicator (fun _ ↦ ‖x i‖ₑ) w := by
     funext w
-    by_cases h : ∃ i, w ∈ s i
-    · obtain ⟨i, hi⟩ := h
-      have hj (j : Fin n) (hji : j ≠ i) : w ∉ s j := fun hj ↦ disjoint_left.1 (hsd hji) hj hi
-      have htuple : (fun j ↦ (s j).indicator (fun _ ↦ (1 : 𝕜)) w • x j) = Pi.single i (x i) := by
-        funext j
-        by_cases hji : j = i
-        · subst hji
-          simp [indicator_of_mem hi]
-        · simp [indicator_of_notMem (hj j hji), hji]
-      rw [Finset.sum_eq_single i (fun j _ hji ↦ indicator_of_notMem (hj j hji) _) (by simp),
-        indicator_of_mem hi, htuple, lawNorm_single, hν, one_mul]
-    · push Not at h
-      simp only [indicator_of_notMem (h _), zero_smul, Finset.sum_const_zero]
-      rw [← Pi.zero_def, lawNorm_zero]
+    have htuple : (fun j ↦ (s j).indicator (fun _ ↦ (1 : 𝕜)) w • x j) =
+        ∑ i, (s i).indicator (fun _ ↦ Pi.single i (x i)) w := by
+      funext j
+      rw [Finset.sum_apply, Finset.sum_eq_single j (fun i _ hij ↦ by
+        by_cases hw : w ∈ s i <;> simp [hw, hij.symm]) (by simp)]
+      by_cases hw : w ∈ s j <;> simp [hw]
+    rw [htuple, Finset.comp_sum_indicator hsd (fun i ↦ Pi.single i (x i))
+      (φ := lawNorm ν (.ofReal q)) lawNorm_zero w]
+    simp only [lawNorm_single, hν, one_mul]
   rw [hg, eLpNorm_sum_indicator_const hp0 ENNReal.ofReal_ne_top hsm hsd, ofReal_norm,
     ← eLpNorm_count_eq_enorm_toLp, eLpNorm_count_eq_tsum hp0 ENNReal.ofReal_ne_top, tsum_fintype]
   simp only [hs, ← Finset.mul_sum, ENNReal.toReal_ofReal (zero_le_one.trans hq), one_div]

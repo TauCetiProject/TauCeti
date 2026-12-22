@@ -544,7 +544,7 @@ theorem lintegral_ofReal_sub_eq_lintegral_measure (m : Measure α) [SFinite m] {
 
 /-- Against Lebesgue measure on `(0, ∞)`, the set of levels `s` with `ofReal s < a` has measure
 `a`. -/
-private theorem volume_restrict_Ioi_setOf_ofReal_lt (a : ℝ≥0∞) :
+theorem volume_restrict_Ioi_setOf_ofReal_lt (a : ℝ≥0∞) :
     volume.restrict (Ioi (0 : ℝ)) {s : ℝ | ENNReal.ofReal s < a} = a := by
   rw [Measure.restrict_apply (measurableSet_lt ENNReal.measurable_ofReal measurable_const)]
   rcases eq_or_ne a ∞ with rfl | ha

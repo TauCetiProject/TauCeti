@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.Lp.CountableFamily
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm.Interchange
+import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Measure.Typeclasses.SFinite
 
 /-!
@@ -117,16 +118,7 @@ theorem setLIntegral_iSup_measure_indicator_le {F : Type*} [TopologicalSpace F]
     _ = ‖a‖ₑ * b ^ (1 / q) := by
         have hm : MeasurableSet {t : ℝ | ENNReal.ofReal t < ‖a‖ₑ} :=
           measurableSet_lt ENNReal.measurable_ofReal measurable_const
-        rw [lintegral_indicator_const hm, Measure.restrict_apply hm, mul_comm]
-        congr 1
-        by_cases ha : ‖a‖ₑ = ∞
-        · simp [ha, ENNReal.ofReal_lt_top]
-        · have heq : {t : ℝ | ENNReal.ofReal t < ‖a‖ₑ} ∩ Ioi 0 = Ioo 0 ‖a‖ₑ.toReal := by
-            ext t
-            simp only [mem_inter_iff, mem_ofPred_eq, mem_Ioi, mem_Ioo]
-            exact ⟨fun h ↦ ⟨h.2, (ENNReal.ofReal_lt_iff_lt_toReal h.2.le ha).1 h.1⟩,
-              fun h ↦ ⟨(ENNReal.ofReal_lt_iff_lt_toReal h.1.le ha).2 h.2, h.1⟩⟩
-          rw [heq, Real.volume_Ioo, sub_zero, ENNReal.ofReal_toReal ha]
+        rw [lintegral_indicator_const hm, volume_restrict_Ioi_setOf_ofReal_lt, mul_comm]
 
 end TauCeti
 
