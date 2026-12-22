@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.QuadraticForm.Global.HasseSupport
 public import TauCeti.NumberTheory.QuadraticForm.Global.Invariants
 public import TauCeti.NumberTheory.QuadraticForm.Global.RealHasse
 import Mathlib.Algebra.FiniteSupport.Basic
+import TauCeti.Data.Fin.Basic
 import TauCeti.NumberTheory.QuadraticForm.Global.HilbertSymbol
 
 /-!
@@ -226,9 +227,8 @@ theorem globalInvariants_weightedSumSquares_const (n : ℕ) (c : Kˣ)
   · funext v
     -- The pairs `i < j` of `Fin n` number `n.choose 2`.
     have hpairs : ∑ i : Fin n, #(Ioi i) = n.choose 2 := by
-      simp only [Fin.card_Ioi]
-      rw [Fin.sum_univ_eq_sum_range (fun i => n - 1 - i), sum_range_reflect (fun i => i) n,
-        sum_range_id, Nat.choose_two_right]
+      simpa [Fin.card_Ioi, Fin.val_rev, Nat.sub_sub, Nat.add_comm] using
+        Fin.sum_rev_castLE n n le_rfl
     simp only [prod_const, prod_pow_eq_pow_sum, hpairs]
   · funext w
     dsimp only
@@ -243,12 +243,8 @@ theorem globalInvariants_weightedSumSquares_fin_one (c : Kˣ)
       { rank := 1, discr := squareClass c, finiteHasse := 1,
         realPositiveIndex := fun w => if 0 < embedding_of_isReal w.property (c : K) then 1 else 0 }
             := by
-  have hw : ![(c : K)] = fun _ : Fin 1 => (c : K) := by
-    funext i
-    fin_cases i
-    rfl
   revert h
-  rw [hw]
+  rw [Matrix.vec_single_eq_const]
   intro h
   rw [globalInvariants_weightedSumSquares_const]
   exact GlobalFormInvariants.ext rfl (one_nsmul _) (funext fun v => pow_zero _) rfl

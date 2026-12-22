@@ -23,9 +23,9 @@ ramification of Hamilton's quaternions `ℍ[ℚ,-1,-1]`
 sign is `(-1) ^ C(n, 2)` at the place above `2` and `1` at every other finite place.
 
 The real Hasse sign of a form of negative index `n` is `(-1) ^ C(n, 2)` as well, so the two
-nontrivial signs cancel in the Hasse product, as the product formula requires. For `n ≥ 1` the
-system is therefore admissible. In rank three it is `(3, [-1], s, 0)` with `s` equal to `-1`
-exactly at `2`, which differs from the system `(3, [1], 1, 3)` of the sum of three squares
+potentially nontrivial signs cancel in the Hasse product, as the product formula requires. For
+`n ≥ 1` the system is therefore admissible. In rank three it is `(3, [-1], s, 0)` with `s` equal
+to `-1` exactly at `2`, which differs from the system `(3, [1], 1, 3)` of the sum of three squares
 `⟨1, 1, 1⟩` (`QuadraticForm.globalInvariants_weightedSumSquares_one`) in every entry but the rank.
 
 ## Main results
