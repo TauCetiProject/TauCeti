@@ -280,13 +280,9 @@ private lemma card_filter_sdiff_pair_add [DecidableEq α] (hmaps : ∀ a ∈ S, 
       (if g b = π c then 1 else 0)) = {a ∈ S | π a = b}.card := by
   have hsub : ({c, f c} : Finset α) ⊆ S :=
     Finset.insert_subset hc (Finset.singleton_subset_iff.2 (hmaps c hc))
-  have hpair : {a ∈ ({c, f c} : Finset α) | π a = b}.card =
-      (if b = π c then 1 else 0) + (if g b = π c then 1 else 0) := by
-    rw [Finset.card_filter, Finset.sum_pair (hfree c hc).symm, hπ c hc]
-    simp only [eq_comm (b := b), hg.eq_iff]
-  rw [← hpair, ← Finset.card_union_of_disjoint
-      (Finset.disjoint_filter_filter Finset.sdiff_disjoint),
-    ← Finset.filter_union, Finset.sdiff_union_of_subset hsub]
+  rw [Finset.card_filter, Finset.card_filter, ← Finset.sum_sdiff hsub,
+    Finset.sum_pair (hfree c hc).symm, hπ c hc]
+  simp only [eq_comm (b := b), hg.eq_iff]
 
 /-- The existence half of `exists_isInvolutionTransversal_card_filter_eq_iff`. -/
 private lemma exists_isInvolutionTransversal_card_filter_eq (hmaps : ∀ a ∈ S, f a ∈ S)

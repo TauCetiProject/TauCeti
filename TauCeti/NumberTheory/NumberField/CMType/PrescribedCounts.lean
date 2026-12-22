@@ -48,7 +48,7 @@ theorem exists_coe_eq_iff_isInvolutionTransversal [Fintype (E →+* ℂ)]
     refine ⟨Finset.subset_univ _, fun φ _ => ?_⟩
     simp only [← Finset.mem_coe, ← hΦ, SetLike.mem_coe, star_mem_iff, not_not]
   · intro hT
-    refine ⟨⟨T, fun φ => ?_⟩, rfl⟩
+    refine ⟨⟨T, fun φ => ?_⟩, coe_mk _ _⟩
     simpa using hT.mem_iff_notMem (star φ) (Finset.mem_univ _)
 
 /-- **CM types with prescribed counts.** Suppose that `E` has finitely many complex embeddings,
@@ -62,17 +62,18 @@ theorem exists_ncard_inter_preimage_eq_iff [Finite (E →+* ℂ)]
       ∀ b, n b + n (g b) = (π ⁻¹' {b}).ncard := by
   classical
   have := Fintype.ofFinite (E →+* ℂ)
-  have hfib : ∀ b, (π ⁻¹' {b}).ncard = {φ | π φ = b}.toFinset.card := fun b => by
-    have h : π ⁻¹' {b} = {φ | π φ = b} := by ext; simp
-    rw [h, Set.ncard_eq_toFinset_card']
   have hinter : ∀ (T : Finset (E →+* ℂ)) b,
       ((T : Set (E →+* ℂ)) ∩ π ⁻¹' {b}).ncard = {φ ∈ T | π φ = b}.card := fun T b => by
-    rw [← Set.ncard_coe_finset, Finset.coe_filter]
-    exact congrArg Set.ncard (Set.ext fun _ => by simp)
+    rw [← Set.ncard_coe_finset, Finset.coe_filter,
+      Set.preimage_singleton, Set.inter_ofPred_eq_sep]
+    simp only [Finset.mem_coe]
+  have hfib : ∀ b, (π ⁻¹' {b}).ncard =
+      {φ ∈ (Finset.univ : Finset (E →+* ℂ)) | π φ = b}.card := fun b => by
+    rw [← hinter Finset.univ b, Finset.coe_univ, Set.univ_inter]
   have key := exists_isInvolutionTransversal_card_filter_eq_iff (f := star)
     (S := Finset.univ) (fun _ _ => Finset.mem_univ _) (fun φ _ => star_star φ)
     (fun φ _ => hreal φ) hg (fun φ _ => hπ φ) n
-  simp only [hfib, Set.toFinset_ofPred]
+  simp only [hfib]
   rw [← key]
   constructor
   · rintro ⟨Φ, hΦ⟩
