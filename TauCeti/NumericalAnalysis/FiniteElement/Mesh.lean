@@ -167,6 +167,12 @@ theorem interior_closedInterior_subset_domainOpens (i : Fin M.numCells) :
   rw [coe_domainOpens]
   exact interior_mono (M.closedInterior_subset_domain i)
 
+/-- The open mesh domain has finite Lebesgue measure. -/
+instance isFiniteMeasure_restrict_domainOpens :
+    IsFiniteMeasure ((volume : Measure (EuclideanSpace ℝ (Fin d))).restrict M.domainOpens) :=
+  isFiniteMeasure_restrict.2 (ne_top_of_le_ne_top M.isCompact_domain.measure_lt_top.ne
+    (measure_mono M.domainOpens_subset_domain))
+
 /-- The open cell of each cell of a mesh lies in the open mesh domain. -/
 theorem cellOpen_le_domainOpens (i : Fin M.numCells) : (M.cell i).cellOpen ≤ M.domainOpens := by
   rw [← SetLike.coe_subset_coe, Affine.Simplex.coe_cellOpen]

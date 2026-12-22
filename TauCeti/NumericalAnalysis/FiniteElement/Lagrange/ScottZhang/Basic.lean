@@ -123,6 +123,22 @@ theorem IsScottZhangNodeFunctional.apply_eq_of_value_ae_eq (h : M.IsScottZhangNo
     rw [hrep (M.cellPolynomial k i v) _ (M.value_restrictL_ae_cellPolynomial v hu i)]
     exact (M.eqOn_cellPolynomial k v i ha).symm
 
+/-- A Scott–Zhang nodal functional evaluates at its node every Sobolev function represented by a
+polynomial of degree at most `k`. -/
+theorem IsScottZhangNodeFunctional.apply_eq_of_value_ae_eq_polynomial
+    (h : M.IsScottZhangNodeFunctional hp a L) (q : polynomialsDegLE (Fin (n + 1)) k)
+    {u : W1p volume M.domainOpens p}
+    (hu : W1p.value u =ᵐ[volume.restrict M.domainOpens] q) : L u = q.val a := by
+  have hcell (i : Fin M.numCells) :
+      W1p.value (W1p.restrictL (M.cellOpen_le_domainOpens i) u) =ᵐ[
+        volume.restrict ((M.cell i).cellOpen : Set _)] q :=
+    (W1p.value_restrictL_ae (M.cellOpen_le_domainOpens i) u).trans
+      (ae_restrict_of_ae_restrict_of_subset
+        (SetLike.coe_subset_coe.mpr (M.cellOpen_le_domainOpens i)) hu)
+  cases h with
+  | facet i j _ _ _ T _ hrep => exact hrep q _ (hcell i)
+  | cell i _ _ _ T _ hrep => exact hrep q _ (hcell i)
+
 /-- A Scott–Zhang nodal functional vanishes on a zero-boundary Sobolev function
 if the node belongs to the mesh region's frontier. -/
 theorem IsScottZhangNodeFunctional.apply_eq_zero_of_mem_w1p0Submodule
