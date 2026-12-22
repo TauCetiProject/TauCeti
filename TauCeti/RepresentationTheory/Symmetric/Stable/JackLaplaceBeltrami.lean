@@ -360,7 +360,7 @@ private theorem two_nsmul_sum_X_sq_mul_hasseDeriv
     refine sum_congr rfl fun r _ => ?_
     obtain _ | r := r
     · simp
-    · rw [← mul_sum, ← sum_mul, ← psum, psum_eq_specialization_psumOrZero_add]
+    · rw [← mul_sum, ← sum_mul, sum_X_pow_eq_specialization_psumOrZero R r.add_one_ne_zero]
       simp [Algebra.smul_def]
   · simp_rw [map_sum]
     rw [sum_comm]
@@ -370,7 +370,7 @@ private theorem two_nsmul_sum_X_sq_mul_hasseDeriv
     refine sum_congr rfl fun r _ => ?_
     obtain _ | r := r
     · simp
-    · rw [← sum_mul, ← psum, psum_eq_specialization_psumOrZero_add]
+    · rw [← sum_mul, sum_X_pow_eq_specialization_psumOrZero R (r := r + 1 + s) (by omega)]
       simp
 
 omit [Algebra ℚ R] in
@@ -400,7 +400,7 @@ private theorem sum_range_psum_mul_psum (d : ℕ) {r : ℕ} (hr : r ≠ 0) :
       rw [ite_eq_right (by omega), mul_zero]]
     simp [mul_comm]
   simp_rw [hterm, sum_add_distrib, hleft, hright, map_sum, map_mul]
-  rw [psum_eq_specialization_psumOrZero_add R d r, ite_eq_right hr]
+  rw [psum, sum_X_pow_eq_specialization_psumOrZero R hr]
   ring
 
 omit [Algebra ℚ R] in
@@ -425,8 +425,7 @@ private theorem two_nsmul_sum_sum_Ioi_sum_pow_mul_pow (d : ℕ) {r : ℕ} (hr : 
     exact sum_congr rfl fun i _ => sum_comm
   rw [← sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi _ hsymm]
   simp_rw [sum_erase_eq_sub (mem_univ _), hdiag, sum_sub_distrib, hsq, ← mul_sum]
-  rw [← psum, sum_range_psum_mul_psum d hr, psum_eq_specialization_psumOrZero_add R d r,
-    ite_eq_right hr]
+  rw [sum_X_pow_eq_specialization_psumOrZero R hr, sum_range_psum_mul_psum d hr]
   ring
 
 /-- The first-order part of the operator in `d` variables, doubled. -/
@@ -479,7 +478,7 @@ theorem specialization_stableLaplaceBeltrami (α : R) (d : ℕ) (x : SymmetricFu
     obtain _ | r := r
     · simp
     · simp_rw [Nat.add_sub_cancel, ← mul_assoc, ← pow_succ', ← sum_mul]
-      rw [← psum, psum_eq_specialization_psumOrZero_add]
+      rw [sum_X_pow_eq_specialization_psumOrZero R r.add_one_ne_zero]
       simp
   have hC : ∑ r ∈ range N, (2 * (d : MvPolynomial (Fin d) R) - r - 1) *
       specialization R d (psumOrZero R r * skew R (psumOrZero R r) x) =

@@ -47,6 +47,8 @@ functions over a commutative ring. In finitely many variables this is Mathlib's
 * `TauCeti.SymmetricFunction.of_stablePsumPart`: `p_μ = p_(μ₁) p_(μ₂) ⋯` in `Λ_R`.
 * `TauCeti.SymmetricFunction.psum_eq_specialization_psumOrZero_add`: the power sum `p_r` in `d`
   variables is the specialization of `p_r` for `r ≥ 1`, and `d` for `r = 0`.
+* `TauCeti.SymmetricFunction.sum_X_pow_eq_specialization_psumOrZero`: `∑ᵢ Xᵢ ^ r` is the
+  specialization of `p_r` for `r ≠ 0`.
 * `TauCeti.SymmetricFunction.aeval_esymmAlgEquiv_symm`,
   `TauCeti.SymmetricFunction.eval₂_esymmAlgEquiv_symm`: substituting the elementary symmetric
   functions of `d` values into the polynomial representing a symmetric function `x` evaluates the
@@ -221,6 +223,12 @@ theorem psum_eq_specialization_psumOrZero_add (d r : ℕ) :
   obtain rfl | hr := eq_or_ne r 0
   · simp [psum]
   · simp [hr]
+
+/-- **The power sums of positive degree in `d` variables are specializations**:
+`∑ᵢ Xᵢ ^ r = p_r(X₀, …, X_(d-1))` for `r ≠ 0`. -/
+theorem sum_X_pow_eq_specialization_psumOrZero {d r : ℕ} (hr : r ≠ 0) :
+    ∑ i : Fin d, (X i ^ r : MvPolynomial (Fin d) R) = specialization R d (psumOrZero R r) := by
+  simp [hr, psum]
 
 /-- `e_0` is the unit of the ring of symmetric functions. -/
 theorem of_stableEsymm_zero : DirectSum.of _ 0 (stableEsymm R 0) = (1 : SymmetricFunction R) := by
