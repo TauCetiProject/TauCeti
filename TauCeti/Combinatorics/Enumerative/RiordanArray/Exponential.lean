@@ -112,7 +112,7 @@ theorem expRiordanArray_eq_of_factorial_smul_egf_eq {g f : A⟦X⟧} {k : ℕ} {
 
 /-- **The Lah array** (Shapiro et al., p. 170, in the signed form `[1, t/(t - 1)]`):
 `[1, t/(1 - t)]`, with `t/(1 - t)` written `X * mk 1`, has entries `L(n, k)`. -/
-theorem expRiordanArray_one_X_mul_mk_one (n k : ℕ) :
+@[simp] theorem expRiordanArray_one_X_mul_mk_one (n k : ℕ) :
     expRiordanArray 1 (X * mk 1) n k = (Nat.lah n k : A) := by
   refine expRiordanArray_eq_of_factorial_smul_egf_eq (c := fun n ↦ (Nat.lah n k : A)) ?_ n
   rw [one_mul, egf_lah]
