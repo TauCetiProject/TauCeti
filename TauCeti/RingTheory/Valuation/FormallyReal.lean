@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-import TauCeti.Algebra.Ring.IsFormallyReal
+import TauCeti.RingTheory.Ideal.RealRadical
 
 /-!
 # Valuations with formally real residue field
@@ -41,12 +41,12 @@ theorem lt_one_of_sum_mul_self_lt_one
   have hval : v ((∑ j, g j * g j : v.valuationSubring) : K) < 1 := by
     convert h using 2
     simp [g, Finset.sum_attach s fun j ↦ f j * f j]
-  have hsum : IsLocalRing.residue v.valuationSubring (∑ j, g j * g j) = 0 :=
-    (IsLocalRing.residue_eq_zero_iff _).2 (v.mem_maximalIdeal_iff.2 hval)
-  rw [map_sum, ← Finset.add_sum_erase _ _ (Finset.mem_univ ⟨i, hi⟩)] at hsum
-  simp only [map_mul] at hsum
-  exact v.mem_maximalIdeal_iff.1 <| (IsLocalRing.residue_eq_zero_iff (g ⟨i, hi⟩)).1 <|
-    IsFormallyReal.eq_zero_of_mul_self_add (.sum_mul_self _ _) hsum
+  have hreal : (IsLocalRing.maximalIdeal v.valuationSubring).IsReal :=
+    (Ideal.isReal_iff_isFormallyReal_quotient _).2 ‹_›
+  refine v.mem_maximalIdeal_iff.1 <| hreal.mem_of_sq_add_mem (a := g ⟨i, hi⟩)
+    (.sum_mul_self (Finset.univ.erase ⟨i, hi⟩) g) ?_
+  rw [sq, Finset.add_sum_erase _ (fun j ↦ g j * g j) (Finset.mem_univ _)]
+  exact v.mem_maximalIdeal_iff.2 hval
 
 /-- If the residue field has characteristic zero, then no nonzero integer is in the maximal
 ideal. -/
