@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.MeasureTheory.Density
 public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Measure
 public import TauCeti.Geometry.MeasureTheory.Varifold.Monotonicity.Basic
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.MeasureTheory.Integral.Lebesgue.BallComparison
 import TauCeti.Topology.MetricSpace.SeparatedBalls
 
@@ -115,7 +115,7 @@ private theorem firstVariation_radialCutoffField_le [IsFiniteMeasureOnCompacts V
       smul_eq_mul]
     exact hΛ t ht
   have hcmp := TauCeti.lintegral_ofReal_comp_dist_le_of_measure_ball_le
-    (ψ := fun t ↦ φ (t / s)) (hφ.comp (contDiff_id.div_const s))
+    (ψ := fun t ↦ φ (t / s)) (hφ.continuous.comp (continuous_id.div_const s)).lowerSemicontinuous
     (fun a b hab ↦ hφa (div_le_div_of_nonneg_right hab hs.le))
     (fun t ht ↦ hφ1 _ ((one_le_div hs).2 ht)) hball
   have hδ : ‖firstVariation V X‖ₑ ≤ ENNReal.ofReal (Λ * s * I) := calc
@@ -243,17 +243,6 @@ private theorem cutoffProfile_of_one_le {n : ℕ} {t : ℝ} (ht : 1 ≤ t) : cut
   Real.smoothTransition.zero_of_nonpos
     (mul_nonpos_of_nonneg_of_nonpos (by positivity) (by linarith))
 
-private theorem cutoffProfile_eventually_eq_one {t : ℝ} (ht : t < 1) :
-    ∀ᶠ n : ℕ in atTop, cutoffProfile n t = 1 := by
-  obtain ⟨N, hN⟩ := exists_nat_ge (1 - t)⁻¹
-  filter_upwards [eventually_ge_atTop N] with n hn
-  refine Real.smoothTransition.one_of_one_le ?_
-  have h1t : 0 < 1 - t := sub_pos.2 ht
-  calc (1 : ℝ) = (1 - t)⁻¹ * (1 - t) := (inv_mul_cancel₀ h1t.ne').symm
-    _ ≤ (n + 2) * (1 - t) := by
-      gcongr
-      exact hN.trans (by exact_mod_cast (Nat.le_succ_of_le (Nat.le_succ_of_le hn)))
-
 private theorem cutoffProfile_eventuallyEq (n : ℕ) :
     cutoffProfile n =ᶠ[𝓝 0] fun _ ↦ cutoffProfile n 0 := by
   have h (t : ℝ) (ht : t ≤ 1 / 2) : cutoffProfile n t = 1 :=
@@ -284,14 +273,16 @@ private theorem tendsto_integral_cutoffProfile [IsFiniteMeasureOnCompacts V] (hs
     · rw [indicator_of_notMem hy]
       rw [mem_closedBall, dist_eq_norm, not_le] at hy
       exact (cutoffProfile_of_one_le ((one_le_div hs).2 hy.le)).le
-  · by_cases hy : y ∈ ball x s
-    · rw [indicator_of_mem hy, Pi.one_apply]
-      rw [mem_ball, dist_eq_norm] at hy
-      exact tendsto_const_nhds.congr' ((cutoffProfile_eventually_eq_one
-        ((div_lt_one hs).2 hy)).mono fun n hn ↦ hn.symm)
-    · rw [indicator_of_notMem hy]
-      rw [mem_ball, dist_eq_norm, not_lt] at hy
-      simp only [cutoffProfile_of_one_le ((one_le_div hs).2 hy), tendsto_const_nhds]
+  · have hball : {y : E | 0 < 1 - ‖y - x‖ / s} = ball x s := by
+      ext y
+      rw [mem_ofPred_eq, sub_pos, div_lt_one hs, mem_ball, dist_eq_norm]
+    have h := (Real.smoothTransition.tendsto_indicator (fun y : E ↦ 1 - ‖y - x‖ / s) 0 y).comp
+      (tendsto_add_atTop_nat 1)
+    rw [hball] at h
+    refine h.congr fun n ↦ ?_
+    simp only [Function.comp_apply, cutoffProfile, sub_zero]
+    push_cast
+    ring_nf
 
 /-- The sharp-ball monotonicity in real form. -/
 private theorem monotoneOn_exp_mul_zpow_neg_mul_measureReal_ball [IsFiniteMeasureOnCompacts V]
@@ -309,12 +300,6 @@ private theorem monotoneOn_exp_mul_zpow_neg_mul_measureReal_ball [IsFiniteMeasur
       (contDiff_cutoffProfile n) (cutoffProfile_eventuallyEq n) (fun _ ↦ cutoffProfile_of_one_le)
       (antitone_cutoffProfile n) hσ hρ hσρ
 
-/-- The weight of a ball whose closure lies in `W` is finite. -/
-private theorem weight_ball_ne_top [IsFiniteMeasureOnCompacts V] (hsW : closedBall x s ⊆ W) :
-    weight V (ball x s) ≠ ∞ :=
-  ((measure_mono ball_subset_closedBall).trans_lt
-    (weight_lt_top_of_isCompact (isCompact_closedBall x s) hsW)).ne
-
 /-- **The monotonicity inequality.** Let `V` have locally bounded first variation, `B_ρ₀(x) ⊆ W`
 and `‖δV‖(B_t(x)) ≤ Λ ‖V‖(B_t(x))` for `0 < t < ρ₀`. Then `ρ ↦ e^{Λ ρ} ‖V‖(B_ρ(x)) / (ω_k ρᵏ)` is
 non-decreasing on `(0, ρ₀)` (Simon, *Lectures on Geometric Measure Theory*, 17.7 and 40.2). -/
@@ -331,13 +316,9 @@ theorem monotoneOn_ofReal_exp_mul_densityRatio_weight [IsFiniteMeasureOnCompacts
         ENNReal.ofReal (Real.exp (Λ * ρ) * (ρ ^ (-(k : ℤ)) * (weight V).real (ball x ρ)) /
           (TauCeti.unitBallVolume k).toReal) := by
     have hw := weight_ball_ne_top (V := V) ((closedBall_subset_ball hρ.2).trans hρ₀)
-    rw [Measure.densityRatio_def, Metric.eball_ofReal, ← ENNReal.ofReal_toReal hw,
-      ← ENNReal.ofReal_toReal (TauCeti.unitBallVolume_ne_top k), ← ENNReal.ofReal_pow hρ.1.le,
-      ← ENNReal.ofReal_mul ENNReal.toReal_nonneg,
-      ← ENNReal.ofReal_div_of_pos (mul_pos hω (pow_pos hρ.1 k)),
-      ← ENNReal.ofReal_mul (Real.exp_pos _).le, measureReal_def, zpow_neg, zpow_natCast]
+    rw [Measure.densityRatio_eq_ofReal k hw, ← ENNReal.ofReal_mul (Real.exp_pos _).le, zpow_neg,
+      zpow_natCast]
     congr 1
-    rw [ENNReal.toReal_ofReal ENNReal.toReal_nonneg]
     field_simp
   intro σ hσ ρ hρ hσρ
   simp only [heq σ hσ, heq ρ hρ]
@@ -370,7 +351,7 @@ theorem exists_hasDensity_weight_of_firstVariationMass_le [IsFiniteMeasureOnComp
   have hmem : ρ₀ / 2 ∈ Ioo 0 ρ₀ := ⟨half_pos hρ₀0, half_lt_self hρ₀0⟩
   refine ne_top_of_le_ne_top ?_ (sInf_le (mem_image_of_mem D hmem))
   refine ENNReal.mul_ne_top ENNReal.ofReal_ne_top ?_
-  rw [Measure.densityRatio_def, Metric.eball_ofReal]
+  rw [Measure.densityRatio_eq_measure_ball_div]
   exact (ENNReal.div_lt_top (weight_ball_ne_top ((closedBall_subset_ball hmem.2).trans hρ₀))
     (TauCeti.unitBallVolume_mul_ofReal_pow_ne_zero k hmem.1)).ne
 
