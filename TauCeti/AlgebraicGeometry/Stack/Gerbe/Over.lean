@@ -96,29 +96,14 @@ theorem IsGerbeOver.comp {p : Hom X Y} {q : Hom Y Z} (hp : p.IsGerbeOver) (hq : 
 /-- Being a gerbe over `Z` is invariant under equivalences of the source. -/
 theorem IsFiberwiseEquiv.isGerbeOver_vcomp_iff_left {e : Hom X Y} (he : e.IsFiberwiseEquiv)
     (p : Hom Y Z) :
-    IsGerbeOver (Pseudofunctor.StrongTrans.vcomp e p) ↔ p.IsGerbeOver := by
-  refine ⟨fun h ↦ ?_, fun h ↦ he.isGerbeOver.comp h⟩
-  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (e.app S).toFunctor.IsEquivalence :=
-    (isFiberwiseEquiv_iff e).1 he S.as.unop
-  -- `p` is the composite of an inverse of `e` with `e ≫ p`.
-  let E := Pseudofunctor.StrongTrans.equivalenceOfIsEquivalence e
-  have hinv : IsFiberwiseEquiv (X := Y) (Y := X) E.inv :=
-    (isFiberwiseEquiv_iff _).2 fun _ ↦ E.isEquivalence_inv_app _
-  exact (hinv.isGerbeOver.comp h).of_iso
-    ((α_ E.inv e p).symm ≪≫ whiskerRightIso E.counit p ≪≫
-      leftUnitor (a := Y.toSchPseudofunctor) p)
+    IsGerbeOver (Pseudofunctor.StrongTrans.vcomp e p) ↔ p.IsGerbeOver :=
+  Pseudofunctor.StrongTrans.isRelativeGerbe_comp_iff_left e p ((isFiberwiseEquiv_iff e).1 he)
 
 /-- Being a gerbe is invariant under equivalences of the target. -/
 theorem IsFiberwiseEquiv.isGerbeOver_vcomp_iff_right {e : Hom Y Z} (he : e.IsFiberwiseEquiv)
     (p : Hom X Y) :
     IsGerbeOver (Pseudofunctor.StrongTrans.vcomp p e) ↔ p.IsGerbeOver :=
-  ⟨fun h ↦
-    have : (p ≫ e : X.toSchPseudofunctor ⟶ Z.toSchPseudofunctor).IsRelativeGerbe
-        Scheme.fppfTopology := h
-    Pseudofunctor.StrongTrans.isRelativeGerbe_of_comp p e fun T ↦
-      have := (isFiberwiseEquiv_iff e).1 he T
-      .ofFullyFaithful _,
-    fun h ↦ h.comp he.isGerbeOver⟩
+  Pseudofunctor.StrongTrans.isRelativeGerbe_comp_iff_right p e ((isFiberwiseEquiv_iff e).1 he)
 
 /-- **A faithful gerbe is an equivalence.** If `p : X ⟶ Y` is a gerbe which is faithful on fibres,
 then `p` is a fiberwise equivalence. -/
@@ -179,8 +164,8 @@ theorem isGerbeOver_snd (hf : f.IsGerbeOver) :
 101.28.3). -/
 theorem isGerbeOver_fst (hg : g.IsGerbeOver) :
     Hom.IsGerbeOver (X := twoFiberProduct f g) (Stack.twoFiberProduct.fst.{u + 1, u} f g) :=
-  ((isFiberwiseEquiv_swap f g).isGerbeOver.comp (isGerbeOver_snd g f hg)).of_iso
-    (Stack.twoFiberProduct.swapCompSnd.{u + 1, u} f g)
+  have := hg
+  Pseudofunctor.StrongTrans.isRelativeGerbe_twoFiberProduct_fst f g
 
 /-- **Descent.** If `X ×_Z Y` is a gerbe over `Y` and `Y ⟶ Z` is fppf-locally essentially
 surjective, then `X` is a gerbe over `Z` (compare Stacks, Lemma 101.28.5). -/
@@ -195,8 +180,8 @@ surjective, then `Y` is a gerbe over `Z` (compare Stacks, Lemma 101.28.5). -/
 theorem isGerbeOver_of_fst [f.IsLocallyEssSurj Scheme.fppfTopology]
     (h : Hom.IsGerbeOver (X := twoFiberProduct f g)
       (Stack.twoFiberProduct.fst.{u + 1, u} f g)) : g.IsGerbeOver :=
-  isGerbeOver_of_snd g f (((isFiberwiseEquiv_swap g f).isGerbeOver.comp h).of_iso
-    (Stack.twoFiberProduct.swapCompFst.{u + 1, u} g f))
+  have : (Stack.twoFiberProduct.fst.{u + 1, u} f g).IsRelativeGerbe Scheme.fppfTopology := h
+  Pseudofunctor.StrongTrans.isRelativeGerbe_of_twoFiberProduct_fst f g
 
 end twoFiberProduct
 
