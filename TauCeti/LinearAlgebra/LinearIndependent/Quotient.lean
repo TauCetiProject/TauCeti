@@ -28,7 +28,7 @@ vector, the images of the other vectors form a basis indexed by `Fin n`
 
 For an ideal `I` of a commutative ring `R`, the classes of a family in `M ⧸ I M` are linearly
 independent over `R ⧸ I` if and only if every combination of the family that lies in `I M` has all
-its coefficients in `I` (`Submodule.linearIndependent_mk_smul_top_iff`).
+its coefficients in `I` (`Module.linearIndependent_mk_smul_top_iff`).
 
 ## Main results
 
@@ -36,7 +36,7 @@ its coefficients in `I` (`Submodule.linearIndependent_mk_smul_top_iff`).
 * `Submodule.span_image_comp_sdiff_eq_top`: the images of the remaining vectors span.
 * `Module.Basis.exists_basis_apply_eq_apply_succ`: modulo the line of the first vector of a basis,
   the images of the other vectors form a basis.
-* `Submodule.linearIndependent_mk_smul_top_iff`: independence modulo an ideal, in terms of
+* `Module.linearIndependent_mk_smul_top_iff`: independence modulo an ideal, in terms of
   coefficients.
 -/
 
@@ -107,25 +107,25 @@ variable {R M ι : Type*} [CommRing R] {I : Ideal R} [AddCommGroup M] [Module R 
 
 /-- The classes of the `v i` modulo `I • ⊤` are linearly independent over `R ⧸ I` if and only if
 every combination of the `v i` that lies in `I • ⊤` has all its coefficients in `I`. -/
-theorem Submodule.linearIndependent_mk_smul_top_iff :
+theorem Module.linearIndependent_mk_smul_top_iff :
     LinearIndependent (R ⧸ I) (fun i =>
-      (Quotient.mk (v i) : M ⧸ (I • ⊤ : Submodule R M))) ↔
+      (Submodule.Quotient.mk (v i) : M ⧸ (I • ⊤ : Submodule R M))) ↔
       ∀ c : ι →₀ R, (c.sum fun i a => a • v i) ∈ (I • ⊤ : Submodule R M) → ∀ i, c i ∈ I := by
   have key (c : ι →₀ R) : Finsupp.linearCombination (R ⧸ I)
-      (fun i => (Quotient.mk (v i) : M ⧸ (I • ⊤ : Submodule R M)))
+      (fun i => (Submodule.Quotient.mk (v i) : M ⧸ (I • ⊤ : Submodule R M)))
         (c.mapRange (Ideal.Quotient.mk I) (map_zero _)) =
-      Quotient.mk (c.sum fun i a => a • v i) := by
+      Submodule.Quotient.mk (c.sum fun i a => a • v i) := by
     rw [Finsupp.linearCombination_apply, Finsupp.sum_mapRange_index (by simp),
       ← mkQ_apply, map_finsuppSum]
     exact Finsupp.sum_congr fun i _ => Module.Quotient.mk_smul_mk M I (c i) (v i)
   rw [linearIndependent_iff]
   refine ⟨fun h c hc i => ?_, fun h l hl => ?_⟩
-  · have h0 := h _ ((key c).trans ((Quotient.mk_eq_zero _).mpr hc))
+  · have h0 := h _ ((key c).trans ((Submodule.Quotient.mk_eq_zero _).mpr hc))
     rw [← Ideal.Quotient.eq_zero_iff_mem, ← Finsupp.mapRange_apply (hf := map_zero _), h0,
       zero_apply]
   · obtain ⟨c, rfl⟩ := Finsupp.mapRange_surjective _ (map_zero _) Ideal.Quotient.mk_surjective l
     ext i
     rw [Finsupp.mapRange_apply, zero_apply, Ideal.Quotient.eq_zero_iff_mem]
-    exact h c ((Quotient.mk_eq_zero _).mp ((key c).symm.trans hl)) i
+    exact h c ((Submodule.Quotient.mk_eq_zero _).mp ((key c).symm.trans hl)) i
 
 end Ideal

@@ -81,7 +81,7 @@ private theorem linearIndependent_mk_of_forall {x : ι → V} (hx : ∀ i, x i �
     (h : ∀ c : ι →₀ R, (c.sum fun i a => a • x i) ∈ I • L → ∀ i, c i ∈ I) :
     LinearIndependent (R ⧸ I) fun i =>
       (Quotient.mk (⟨x i, hx i⟩ : L) : L ⧸ (I • ⊤ : Submodule R L)) := by
-  refine linearIndependent_mk_smul_top_iff.mpr fun c hc => h c ?_
+  refine Module.linearIndependent_mk_smul_top_iff.mpr fun c hc => h c ?_
   rw [mem_smul_top_iff, ← L.subtype_apply, map_finsuppSum] at hc
   simpa only [map_smul, subtype_apply] using hc
 
@@ -99,7 +99,7 @@ theorem mem_of_sum_smul_tmul_mem_smul [I.IsPrime] [Module.Flat R L] [Module.Flat
       I • map₂ ((TensorProduct.mk K V W).restrictScalars₁₂ R R) L L') (p : ι × κ) : c p ∈ I := by
   have hli := (linearIndependent_mk_of_forall hx hxI).mk_tmul_of_isPrime
     (linearIndependent_mk_of_forall hy hyI)
-  refine linearIndependent_mk_smul_top_iff.mp hli c ?_ p
+  refine Module.linearIndependent_mk_smul_top_iff.mp hli c ?_ p
   rw [← range_tensorProductMap, LinearMap.range_eq_map, ← map_smul''] at hc
   obtain ⟨z, hz, hzc⟩ := hc
   have hzeq : z = c.sum fun p a => a • ((⟨x p.1, hx p.1⟩ : L) ⊗ₜ[R] (⟨y p.2, hy p.2⟩ : L')) := by
