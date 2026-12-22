@@ -203,6 +203,7 @@ theorem entryA_transpose (g : SU11) : g.transpose.entryA = g.entryA := by simp [
 theorem entryB_transpose (g : SU11) : g.transpose.entryB = star g.entryB := by simp [transpose]
 
 /-- `SU11.transpose` is the transpose of the underlying matrix. -/
+@[simp, norm_cast]
 theorem coe_transpose (g : SU11) :
     (g.transpose : SL(2, ℂ)) = SpecialLinearGroup.transpose (g : SL(2, ℂ)) := by
   refine Subtype.ext ?_
@@ -219,6 +220,7 @@ theorem transpose_one : (1 : SU11).transpose = 1 := by
   ext <;> simp
 
 /-- Transposition reverses products. -/
+@[simp]
 theorem transpose_mul (g h : SU11) : (g * h).transpose = h.transpose * g.transpose := by
   ext <;> simp only [entryA_mul, entryB_mul, entryA_transpose, entryB_transpose, star_mul',
     star_add, star_star] <;> ring

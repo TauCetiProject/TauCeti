@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Group.Measure
+public import TauCeti.Algebra.Group.Subgroup.BiInvariant
 public import TauCeti.MeasureTheory.Group.Convolution.Basic
-public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandPair
 import TauCeti.MeasureTheory.Measure.Haar.Iterate
+import TauCeti.Topology.Algebra.Group.AntiInvolution
 
 /-!
 # Gel'fand pairs of topological groups and Gel'fand's criterion
@@ -25,7 +26,8 @@ continuous involutive anti-automorphism of `G` that maps every `x` into its doub
 then `(G, K)` is a Gel'fand pair. Indeed, `σ` reverses convolutions,
 `(f ⋆ₘ[μ] h) (σ x) = ((h ∘ σ) ⋆ₘ[μ] (f ∘ σ)) x` (`MeasureTheory.mconvolution_comp_antiAut_apply`),
 while it fixes every bi-invariant function. The change of variables behind the first identity
-is through the automorphism `z ↦ σ z⁻¹`, which has order two and therefore preserves the
+is through the automorphism `z ↦ σ z⁻¹` (`TauCeti.ContinuousMulEquiv.ofAntiInvolution`), which
+has order two and therefore preserves the
 integrals of continuous compactly supported functions
 (`MeasureTheory.integral_comp_mulEquiv_of_iterate_eq_id`). In particular neither unimodularity
 of `G`, nor compactness of `K`, nor regularity of `μ` is assumed. For **symmetric pairs**
@@ -67,13 +69,6 @@ section Group
 
 variable {G α : Type*} [Group G] {K : Subgroup G}
 
-/-- An anti-endomorphism `σ` of a group, `σ (x * y) = σ y * σ x`, commutes with inversion: it is a
-homomorphism to the opposite group. -/
-private theorem antiAut_inv {σ : G → G} (hσmul : ∀ x y, σ (x * y) = σ y * σ x) (z : G) :
-    σ z⁻¹ = (σ z)⁻¹ := by
-  simpa using congrArg MulOpposite.unop
-    (map_inv (MonoidHom.mk' (fun x ↦ MulOpposite.op (σ x)) fun a b ↦ by simp [hσmul]) z)
-
 /-- If `σ` maps every element `x` into its double coset `K x K`, then `f ∘ σ = f` for every
 `K`-bi-invariant function `f`. -/
 private theorem comp_antiAut_eq_of_biInvariant {σ : G → G}
@@ -92,27 +87,13 @@ variable {G 𝕜 : Type*} [Group G] [MeasurableSpace G] [RCLike 𝕜] {μ : Meas
 theorem Subgroup.BiInvariant.mconvolution [MeasurableMul G] [μ.IsMulLeftInvariant]
     {f h : G → 𝕜} (hf : K.BiInvariant f) (hh : K.BiInvariant h) :
     K.BiInvariant (f ⋆ₘ[μ] h) := Subgroup.biInvariant_iff.2 fun a b x ↦ by
-  simp only [mconvolution_def]
-  rw [← integral_mul_left_eq_self _ (a : G)]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  simp only [mul_inv_rev, ← mul_assoc, inv_mul_cancel_right, hf.mul_left y a.property]
-  rw [hh.mul_right _ b.property]
+  rw [congrFun (mconvolution_comp_mul_right (b : G)) (a * x),
+    congrFun (mconvolution_comp_mul_left (a : G)) x, funext (hh.mul_right · b.property),
+    funext (hf.mul_left · a.property)]
 
 namespace MeasureTheory
 
 variable [TopologicalSpace G] [IsTopologicalGroup G] [BorelSpace G]
-
-/-- A map `σ` with `σ (x * y) = σ y * σ x` and `σ (σ x) = x` gives the automorphism
-`z ↦ σ z⁻¹`, of order two, which is continuous when `σ` is. -/
-private def antiAutInvEquiv {σ : G → G} (hσc : Continuous σ)
-    (hσmul : ∀ x y, σ (x * y) = σ y * σ x) (hσσ : ∀ x, σ (σ x) = x) : G ≃ₜ* G where
-  toFun z := σ z⁻¹
-  invFun z := σ z⁻¹
-  left_inv z := by simp [antiAut_inv hσmul, hσσ]
-  right_inv z := by simp [antiAut_inv hσmul, hσσ]
-  map_mul' x y := by simp [hσmul]
-  continuous_toFun := hσc.comp continuous_inv
-  continuous_invFun := hσc.comp continuous_inv
 
 /-- **A continuous involutive anti-automorphism reverses convolutions.** If `σ (x * y) = σ y * σ x`
 and `σ (σ x) = x`, then for a Haar measure `μ`, a continuous compactly supported `f` and a
@@ -121,22 +102,24 @@ theorem mconvolution_comp_antiAut_apply [μ.IsHaarMeasure] {σ : G → G} (hσc 
     (hσmul : ∀ x y, σ (x * y) = σ y * σ x) (hσσ : ∀ x, σ (σ x) = x) {f h : G → 𝕜}
     (hf : Continuous f) (h'f : HasCompactSupport f) (hh : Continuous h) (x : G) :
     (f ⋆ₘ[μ] h) (σ x) = ((fun y ↦ h (σ y)) ⋆ₘ[μ] fun y ↦ f (σ y)) x := by
-  set φ := antiAutInvEquiv hσc hσmul hσσ
+  set φ := TauCeti.ContinuousMulEquiv.ofAntiInvolution hσc hσmul hσσ
   have hφ : (φ : G → G)^[2] = id := funext fun z ↦ by
-    simp [φ, antiAutInvEquiv, antiAut_inv hσmul, hσσ]
+    simp [φ, TauCeti.map_inv_of_map_mul_rev hσmul, hσσ]
   -- The integrand of the left side, translated by `σ x`, is continuous with compact support.
-  let F : G → 𝕜 := fun z ↦ f (σ x * z) * h ((σ x * z)⁻¹ * σ x)
-  have hF : Continuous F := by fun_prop
-  have h'F : HasCompactSupport F :=
-    (h'f.mul_right (f' := fun y ↦ h (y⁻¹ * σ x))).comp_homeomorph (Homeomorph.mulLeft (σ x))
+  have hF : Continuous fun z ↦ f (σ x * z) * h ((σ x * z)⁻¹ * σ x) := by fun_prop
+  have h'F : HasCompactSupport fun z ↦ f (σ x * z) * h ((σ x * z)⁻¹ * σ x) := by
+    simpa [Function.comp_def] using
+      (h'f.mul_right (f' := fun y ↦ h (y⁻¹ * σ x))).comp_homeomorph (Homeomorph.mulLeft (σ x))
   rw [mconvolution_def, ← integral_mul_left_eq_self _ (σ x),
     ← integral_comp_mulEquiv_of_iterate_eq_id μ φ two_ne_zero hφ hF h'F, mconvolution_def]
   refine integral_congr_ae (.of_forall fun z ↦ ?_)
   -- With `σ x * σ z⁻¹ = σ (z⁻¹ * x)`, the integrand is `h (σ z) * f (σ (z⁻¹ * x))`.
-  have hx : σ x * φ z = σ (z⁻¹ * x) := (hσmul _ _).symm
+  have hx : σ x * φ z = σ (z⁻¹ * x) := by
+    rw [TauCeti.ContinuousMulEquiv.ofAntiInvolution_apply, hσmul]
   have hz : (σ (z⁻¹ * x))⁻¹ * σ x = σ z := by
-    rw [← antiAut_inv hσmul, ← hσmul, mul_inv_rev, inv_inv, mul_inv_cancel_left]
-  simp only [F, hx, hz, mul_comm]
+    rw [← TauCeti.map_inv_of_map_mul_rev hσmul, ← hσmul, mul_inv_rev, inv_inv,
+      mul_inv_cancel_left]
+  simp only [hx, hz, mul_comm]
 
 /-- **Gel'fand's criterion, for functions.** Let `σ` be a continuous involutive
 anti-automorphism of `G` with `σ x ∈ K x K` for every `x`, and let `μ` be a Haar measure. Then

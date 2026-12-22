@@ -100,34 +100,14 @@ private theorem integral_comp_mulEquiv_of_iterate_eq_id_real (μ : Measure G) [�
     (h'f : HasCompactSupport f) : ∫ x, f (D x) ∂μ = ∫ x, f x ∂μ := by
   rcases h'f.eq_zero_or_locallyCompactSpace_of_group hf with rfl | _
   · simp
-  set c : ℝ := (Measure.haarScalarFactor (μ.map D) μ : ℝ)
-  -- Integrating against the image of `μ` under `D` multiplies the integral by `c`.
-  have key (g : G → ℝ) (hg : Continuous g) (h'g : HasCompactSupport g) :
-      ∫ x, g (D x) ∂μ = c * ∫ x, g x ∂μ := by
-    rw [← integral_map (by fun_prop : Measurable (D : G → G)).aemeasurable
-        hg.aestronglyMeasurable,
-      Measure.integral_isMulLeftInvariant_eq_smul_of_hasCompactSupport _ μ hg h'g,
-      integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
-  -- Hence the `k`th iterate multiplies it by `c ^ k`.
-  have iter (k : ℕ) : ∀ g : G → ℝ, Continuous g → HasCompactSupport g →
-      ∫ x, g (D^[k] x) ∂μ = c ^ k * ∫ x, g x ∂μ := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      intro g hg h'g
-      simp only [Function.iterate_succ_apply']
-      rw [ih (fun x ↦ g (D x)) (hg.comp D.continuous) (h'g.comp_homeomorph D.toHomeomorph),
-        key g hg h'g, pow_succ, mul_assoc]
-  -- Testing `D^[n] = id` on a function with positive integral gives `c ^ n = 1`.
-  obtain ⟨g, g_comp, g_nonneg, g_one⟩ := exists_continuous_nonneg_pos (1 : G)
-  have hpos : 0 < ∫ x, g x ∂μ :=
-    g.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero g_comp g_nonneg g_one
-  have hcn : c ^ n = 1 := by
-    have h := iter n g g.continuous g_comp
-    simp only [hD, id_eq] at h
-    exact (mul_eq_right₀ hpos.ne').1 h.symm
-  have hc : c = 1 := (pow_eq_one_iff_of_nonneg (NNReal.coe_nonneg _) hn).1 hcn
-  rw [key f hf h'f, hc, one_mul]
+  -- Both sides integrate against a multiple of the regular Haar measure `Measure.haar`, which `D`
+  -- preserves.
+  rw [Measure.integral_isMulLeftInvariant_eq_smul_of_hasCompactSupport μ Measure.haar
+      (f := fun x ↦ f (D x)) (hf.comp D.continuous) (h'f.comp_homeomorph D.toHomeomorph),
+    Measure.integral_isMulLeftInvariant_eq_smul_of_hasCompactSupport μ Measure.haar hf h'f,
+    integral_smul_nnreal_measure, integral_smul_nnreal_measure,
+    (measurePreserving_mulEquiv_of_iterate_eq_id Measure.haar D hn hD).integral_comp
+      D.toHomeomorph.measurableEmbedding]
 
 omit [LocallyCompactSpace G] in
 /-- A continuous group automorphism of finite order preserves the integral of every continuous
