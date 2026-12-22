@@ -68,6 +68,8 @@ composites, and commute with each other.
   with `R[q]/(f)`.
 * `TauCeti.CycloCompletionModule.ker_proj`, `TauCeti.CycloCompletionModule.proj_eq_zero_iff`: the
   completed kernel theorem.
+* `TauCeti.CycloCompletionModule.exists_of_add_smul_eq`: modulo `f M[q]^S`, every element of
+  `M[q]^S` comes from `M[q]`.
 * `TauCeti.CycloCompletionModule.hasBasis_nhds_zero_span_smul_top`: the submodules `f M[q]^S` form a
   neighborhood basis of `0`.
 * `TauCeti.CycloCompletionModule.denseRange_of`: the image of `M[q]` is dense.
@@ -120,6 +122,15 @@ theorem proj_eq_zero_iff (f : cycloIndex R S) (x : CycloCompletionModule R S M) 
     proj f x = 0 ↔ ∃ y, (f : R[X]) • y = x :=
   proj_eq_zero_iff_of_isSMulRegular (fun g ↦ ⟨f * g, Submonoid.coe_mul _ f g⟩)
     (PolynomialModule.isSMulRegular_of_monic (monic_of_mem_cycloIndex f.property)) x
+
+/-- For every index `f`, each element of `M[q]^S` is the sum of the image of an element of `M[q]`
+and of `f` times an element of `M[q]^S`. -/
+theorem exists_of_add_smul_eq (f : cycloIndex R S) (x : CycloCompletionModule R S M) :
+    ∃ v y, of _ (PolynomialModule R M) v + (f : R[X]) • y = x := by
+  obtain ⟨v, hv⟩ := Submodule.Quotient.mk_surjective _ (proj f x)
+  obtain ⟨y, hy⟩ := (proj_eq_zero_iff f (x + of _ (PolynomialModule R M) (-v))).1
+    (by rw [map_add, proj_of, Submodule.Quotient.mk_neg, hv, add_neg_cancel])
+  exact ⟨v, y, by rw [hy, add_left_comm, ← map_add, add_neg_cancel, map_zero, add_zero]⟩
 
 /-- The submodules `f M[q]^S`, for the indices `f`, form a neighborhood basis of `0` in `M[q]^S`. -/
 theorem hasBasis_nhds_zero_span_smul_top :

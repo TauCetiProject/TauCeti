@@ -9,11 +9,13 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Linear
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.IndexMonoid
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Localization.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Telescope
 import TauCeti.Algebra.Homology.DerivedCategory.Linear
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Sequence
+import TauCeti.RingTheory.Coprime.Lemmas
 
 /-!
 # Habiro-complete modules and complexes
@@ -71,6 +73,8 @@ for the fibre `C` of `R[X] → S⁻¹R[X]`, since `RHom_{R[X]}(-, M)` turns the 
   and only if it is a Habiro-complete module.
 * `TauCeti.IsHabiroComplete.of_isDerivedComplete`, `TauCeti.habiroComplete_of_derivedComplete`:
   derived completeness along some `X ^ m - 1` with `m ≥ 1` implies Habiro-completeness.
+* `TauCeti.IsHabiroComplete.of_mem_cycloIndex_of_smul_eq_zero`: a module killed by a product of
+  cyclotomic polynomials is Habiro-complete.
 * `TauCeti.IsHabiroComplete.subsingleton_of_surjective_cyclotomic_smul`: Nakayama's lemma for
   Habiro-complete modules.
 * `TauCeti.isZero_homology_of_habiroComplete_of_cyclotomic_quotient`: cyclotomic reductions detect
@@ -78,6 +82,9 @@ for the fibre `C` of `R[X] → S⁻¹R[X]`, since `RHom_{R[X]}(-, M)` turns the 
 * `TauCeti.isZero_of_habiroComplete_of_isIso_cyclotomic_smul`,
   `TauCeti.isIso_of_habiroComplete_of_isIso_cyclotomic_smul`: cyclotomic conservativity;
   cyclotomic reductions detect zero objects and isomorphisms between Habiro-complete objects.
+* `TauCeti.isLocal_singleFunctor_map_of_isLocalizedModule_powers_X`: a module and its localization
+  at the powers of `X` have the same maps to Habiro-complete objects, hence the same Habiro
+  completion.
 * `Reflective (TauCeti.habiroComplete R).ι`: the Habiro completion, the reflection of `D(R[X])` onto
   the Habiro-complete objects; as an endofunctor of `D(R[X])` it is
   `TauCeti.derivedCompletionAt (TauCeti.xPowSubOneSubmonoid R)`.
@@ -157,6 +164,21 @@ theorem IsHabiroComplete.of_smul_eq_zero {m : ℕ} (hm : 0 < m)
   obtain ⟨z, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hy
   exact (Submodule.mem_bot _).2 (h z)
 
+/-- A module killed by a product of cyclotomic polynomials, that is by an element of
+`TauCeti.cycloIndex R S` for some set of orders `S`, is Habiro-complete. -/
+theorem IsHabiroComplete.of_mem_cycloIndex_of_smul_eq_zero {S : Set ℕ} {f : R[X]}
+    (hf : f ∈ cycloIndex R S) (h : ∀ y : M, f • y = 0) : IsHabiroComplete R M := by
+  -- `f` divides a power of some `X ^ m - 1`.
+  obtain ⟨m, hm, hf⟩ := exists_mem_cycloIndex_divisors hf
+  obtain ⟨k, c, hc⟩ :=
+    exists_dvd_X_pow_sub_one_pow (fun n hn _ ↦ Nat.dvd_of_mem_divisors hn) hf
+  refine .of_isDerivedComplete (IsDerivedComplete.of_pow_smul_eq_bot (k := k) ?_) hm
+    (Ideal.mem_span_singleton_self _)
+  rw [Ideal.span_singleton_pow, Submodule.ideal_span_singleton_smul, eq_bot_iff]
+  intro y hy
+  obtain ⟨z, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hy
+  rw [Submodule.mem_bot, hc, mul_smul, h]
+
 /-- **Nakayama's lemma for Habiro-complete modules.** A Habiro-complete module on which every
 cyclotomic polynomial `Φ_d(X)`, `d ≥ 1`, acts surjectively is zero. Without completeness this
 fails: over `ℚ`, every `Φ_d(X)` acts bijectively on the nonzero module `ℚ(X)`. -/
@@ -210,6 +232,21 @@ instance : Reflective (habiroComplete R).ι :=
   inferInstanceAs (Reflective (derivedCompleteAt (xPowSubOneSubmonoid R)).ι)
 
 variable {R} {M : DerivedCategory (ModuleCat.{u} R[X])}
+
+/-- **Inverting `X` does not change the Habiro completion.** Let `f : Y ⟶ Z` be a localization of
+`R[X]`-modules at the powers of `X`. Then every map from `Y` to a Habiro-complete object, with `Y`
+placed in degree zero, factors uniquely through `f`. -/
+theorem isLocal_singleFunctor_map_of_isLocalizedModule_powers_X {Y Z : ModuleCat.{u} R[X]}
+    (f : Y ⟶ Z) [IsLocalizedModule (.powers (X : R[X])) f.hom] :
+    (derivedCompleteAt (xPowSubOneSubmonoid R)).isLocal
+      ((singleFunctor (ModuleCat.{u} R[X]) 0).map f) := by
+  refine isLocal_derivedCompleteAt_singleFunctor_map_of_isLocalizedModule
+    (T := .powers (X : R[X])) (fun s hs t ht ↦ ?_) f
+  rw [xPowSubOneSubmonoid_def] at hs
+  rw [Submonoid.powers_eq_closure] at ht
+  refine IsCoprime.of_mem_closure ?_ hs ht
+  rintro _ ⟨n, rfl⟩ _ rfl
+  exact ⟨-1, X ^ n, by ring⟩
 
 /-- `M` is Habiro-complete if and only if every map from the localization of `R[X]` at all
 `X ^ m - 1`, placed in degree zero, to every shift of `M` vanishes. -/

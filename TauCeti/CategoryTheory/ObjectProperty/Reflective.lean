@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Adjunction.Reflective
 public import Mathlib.CategoryTheory.Adjunction.Unique
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
+public import Mathlib.CategoryTheory.Localization.Bousfield
 public import Mathlib.CategoryTheory.ObjectProperty.Orthogonal
 
 /-!
@@ -26,6 +27,10 @@ isomorphisms the unit at `X` is an isomorphism exactly when `X` satisfies `P`
 (`CategoryTheory.ObjectProperty.isIso_unit_app_iff`). Two left adjoints of the inclusions of equal
 properties agree, compatibly with the units
 (`CategoryTheory.ObjectProperty.leftAdjointUniqOfEq`).
+
+A `P`-local morphism `f : X ⟶ Y` to an object satisfying `P`, that is, one through which every
+morphism from `X` to an object satisfying `P` factors uniquely, exhibits `Y` as the reflection of
+`X` (`CategoryTheory.ObjectProperty.isoOfIsLocal`), compatibly with the units and naturally in `f`.
 
 If `P` and `Q` are reflective and the reflection onto `Q` sends objects satisfying `P` to objects
 satisfying `P`, then `P ⊓ Q` is reflective
@@ -99,6 +104,55 @@ theorem unit_app_comp_leftAdjointUniqOfEq_inv_app {Q : ObjectProperty C}
     adj'.unit.app X ≫ (leftAdjointUniqOfEq adj adj' h).inv.app X = adj.unit.app X := by
   rw [← unit_app_comp_leftAdjointUniqOfEq_hom_app adj adj' h, Category.assoc,
     Iso.hom_inv_id_app, Category.comp_id]
+
+variable {X Y : C}
+
+/-- **Recognizing a reflection.** A `P`-local morphism `f : X ⟶ Y` to an object `Y` satisfying `P`
+identifies the reflection of `X` with `Y`. -/
+noncomputable def isoOfIsLocal (adj : L ⊣ P.ι) (f : X ⟶ Y) (hf : P.isLocal f) (hY : P Y) :
+    P.ι.obj (L.obj X) ≅ Y where
+  hom := (bijective_unit_app_comp adj X hY).2 f |>.choose
+  inv := (hf _ (L.obj X).property).2 (adj.unit.app X) |>.choose
+  hom_inv_id := (bijective_unit_app_comp adj X (L.obj X).property).1 <| by
+    have h₁ := ((bijective_unit_app_comp adj X hY).2 f).choose_spec
+    have h₂ := ((hf _ (L.obj X).property).2 (adj.unit.app X)).choose_spec
+    beta_reduce at h₁ h₂ ⊢
+    rw [← Category.assoc, h₁, h₂]
+    exact (Category.comp_id _).symm
+  inv_hom_id := (hf _ hY).1 <| by
+    have h₁ := ((bijective_unit_app_comp adj X hY).2 f).choose_spec
+    have h₂ := ((hf _ (L.obj X).property).2 (adj.unit.app X)).choose_spec
+    beta_reduce at h₁ h₂ ⊢
+    rw [← Category.assoc, h₂, h₁, Category.comp_id]
+
+/-- The identification of the reflection of `X` with `Y` along `f : X ⟶ Y` sends the unit to
+`f`. -/
+@[reassoc (attr := simp)]
+theorem unit_app_comp_isoOfIsLocal_hom (adj : L ⊣ P.ι) (f : X ⟶ Y) (hf : P.isLocal f) (hY : P Y) :
+    adj.unit.app X ≫ (isoOfIsLocal adj f hf hY).hom = f :=
+  ((bijective_unit_app_comp adj X hY).2 f).choose_spec
+
+/-- The inverse of the identification of the reflection of `X` with `Y` along `f : X ⟶ Y` sends
+`f` to the unit. -/
+@[reassoc (attr := simp)]
+theorem comp_isoOfIsLocal_inv (adj : L ⊣ P.ι) (f : X ⟶ Y) (hf : P.isLocal f) (hY : P Y) :
+    f ≫ (isoOfIsLocal adj f hf hY).inv = adj.unit.app X :=
+  ((hf _ (L.obj X).property).2 (adj.unit.app X)).choose_spec
+
+/-- The identification of the reflection along a local morphism is natural: a commutative square
+between local morphisms `f` and `f'` to objects satisfying `P` induces one between the
+identifications. -/
+@[reassoc]
+theorem map_comp_isoOfIsLocal_hom (adj : L ⊣ P.ι) {X' Y' : C} {f : X ⟶ Y} {f' : X' ⟶ Y'}
+    (hf : P.isLocal f) (hY : P Y) (hf' : P.isLocal f') (hY' : P Y') {u : X ⟶ X'} {v : Y ⟶ Y'}
+    (h : f ≫ v = u ≫ f') :
+    P.ι.map (L.map u) ≫ (isoOfIsLocal adj f' hf' hY').hom =
+      (isoOfIsLocal adj f hf hY).hom ≫ v := by
+  refine (bijective_unit_app_comp adj X hY').1 ?_
+  have hu : u ≫ adj.unit.app X' = adj.unit.app X ≫ P.ι.map (L.map u) := adj.unit.naturality u
+  beta_reduce
+  rw [← Category.assoc, ← hu, Category.assoc, unit_app_comp_isoOfIsLocal_hom, ← h]
+  exact (unit_app_comp_isoOfIsLocal_hom_assoc adj f hf hY v).symm
 
 end Unit
 

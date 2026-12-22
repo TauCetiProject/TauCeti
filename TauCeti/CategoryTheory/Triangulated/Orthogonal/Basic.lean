@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Localization.Bousfield
 public import Mathlib.CategoryTheory.Triangulated.Orthogonal
 import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 import TauCeti.CategoryTheory.Triangulated.HomExact
@@ -27,6 +28,10 @@ Dually, `X₃` has no nonzero morphism to any shift of an object `M` if and only
 with `X₁ ⟶ X₂` is a bijection `Hom(X₂, M⟦n⟧) → Hom(X₁, M⟦n⟧)` for every `n`
 (`CategoryTheory.Pretriangulated.forall_hom_shift_eq_zero_iff`), by the long exact sequence of
 `Hom(-, M)`.
+
+Consequently a morphism whose cone is left orthogonal to `P` is `P`-local: precomposition with it is
+bijective on morphisms to objects of `P`
+(`CategoryTheory.ObjectProperty.trW_leftOrthogonal_le_isLocal`).
 -/
 
 public section
@@ -61,6 +66,15 @@ theorem rightOrthogonal_obj₃_of_bijective (T : Triangle C) (hT : T ∈ distTri
   obtain ⟨ψ, rfl⟩ := Triangle.coyoneda_exact₃ T hT φ hφ
   obtain ⟨χ, rfl⟩ := (H K hK).2 ψ
   rw [Category.assoc, comp_distTriang_mor_zero₁₂ T hT, comp_zero]
+
+/-- A morphism whose cone has no nonzero morphism to an object of the shift-stable class `P` is
+`P`-local: precomposition with it is bijective on morphisms to objects of `P`. -/
+theorem trW_leftOrthogonal_le_isLocal : P.leftOrthogonal.trW ≤ P.isLocal := by
+  intro X Y f hf Z hZ
+  have h : P.leftOrthogonal.trW.isLocal Z := by
+    rw [isLocal_trW]
+    exact fun W φ hW ↦ hW φ hZ
+  exact h f hf
 
 end CategoryTheory.ObjectProperty
 
