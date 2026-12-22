@@ -12,17 +12,18 @@ public import Mathlib.Topology.Order.LocalExtr
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.Morse.Deformation
 import TauCeti.Geometry.Manifold.Topology
+import TauCeti.Topology.Order.Sublevel
 
 /-!
 # The mountain pass lemma
 
 Let `g` be a smooth real function on a boundaryless finite-dimensional manifold `M`, let `x` be a
 strict local minimum of `g`, and let `y` be a point with `g y < g x` in the same connected
-component of the open sublevel `{g < b}`. If the bands `g⁻¹[c, d]`, `a < c`, `d < b`, are compact
-for some `a < g y`, then `g` has a critical point `z` with `g x < g z < b` which is not a local
+component of the open sublevel `{g < b}`. If the bands `g⁻¹[c, d]` with `g x < c` and `d < b` are
+compact, then `g` has a critical point `z` with `g x < g z < b` which is not a local
 minimum (`TauCeti.exists_mfderiv_eq_zero_not_isLocalMin`).
 
-The critical point lies at the mountain pass level
+The proof uses the mountain pass level
 
 `c = inf { m | some compact connected set containing x and y lies in {g < m} }`.
 
@@ -58,39 +59,6 @@ open Set Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti
-
-/-- A strict local minimum `x` of a continuous function is enclosed by a ring of higher values:
-every preconnected set from `x` to a lower point `y` reaches a value `≥ μ` for some `μ > g x`. -/
-private theorem exists_gt_forall_isPreconnected_exists_le {X : Type*} [TopologicalSpace X]
-    [T2Space X] [LocallyCompactSpace X] {g : X → ℝ} (hgc : Continuous g) {x y : X}
-    (hx : ∀ᶠ z in 𝓝[≠] x, g x < g z) (hyx : g y < g x) :
-    ∃ μ, g x < μ ∧ ∀ K : Set X, IsPreconnected K → x ∈ K → y ∈ K → ∃ z ∈ K, μ ≤ g z := by
-  have hxV : x ∈ interior {z | z ≠ x → g x < g z} := by
-    rw [mem_interior_iff_mem_nhds]
-    exact eventually_nhdsWithin_iff.1 hx
-  obtain ⟨N, hN, hxN, hNV⟩ := exists_compact_subset isOpen_interior hxV
-  have hyN : y ∉ N := fun hyN ↦ by
-    have := interior_subset (hNV hyN) (fun h ↦ by rw [h] at hyx; exact lt_irrefl _ hyx)
-    linarith
-  have hring : ∀ K : Set X, IsPreconnected K → x ∈ K → y ∈ K → (K ∩ (N \ interior N)).Nonempty := by
-    intro K hKc hxK hyK
-    by_contra h
-    have hsub : K ⊆ interior N ∪ Nᶜ := fun z hz ↦ by
-      by_contra hz'
-      simp only [mem_union, mem_compl_iff, not_or, not_not] at hz'
-      exact h ⟨z, hz, hz'.2, hz'.1⟩
-    exact hyN (interior_subset (hKc.subset_left_of_subset_union isOpen_interior
-      hN.isClosed.isOpen_compl (disjoint_compl_right.mono_left interior_subset) hsub
-      ⟨x, hxK, hxN⟩ hyK))
-  rcases (N \ interior N).eq_empty_or_nonempty with he | hne
-  · refine ⟨g x + 1, by linarith, fun K hKc hxK hyK ↦ ?_⟩
-    obtain ⟨z, -, hz⟩ := hring K hKc hxK hyK
-    rw [he] at hz
-    exact absurd hz (notMem_empty z)
-  · obtain ⟨w, hwR, hwmin⟩ := (hN.diff isOpen_interior).exists_isMinOn hne hgc.continuousOn
-    refine ⟨g w, interior_subset (hNV hwR.1) fun h ↦ hwR.2 (h ▸ hxN), fun K hKc hxK hyK ↦ ?_⟩
-    obtain ⟨z, hzK, hzR⟩ := hring K hKc hxK hyK
-    exact ⟨z, hzK, hwmin hzR⟩
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
@@ -153,11 +121,11 @@ private theorem exists_pos_forall_isPreconnected_exists_lt (hg : ContMDiff I �
 
 /-- **The mountain pass lemma.** Let `g` be smooth on a boundaryless finite-dimensional manifold,
 let `x` be a strict local minimum of `g`, and let `y` lie in the connected component of `x` in
-`{g < b}`, with `g y < g x`. If the bands `g⁻¹[c, d]` with `a < c` and `d < b` are compact, where
-`a < g y`, then `g` has a critical point `z` with `g x < g z < b` which is not a local minimum. -/
-theorem exists_mfderiv_eq_zero_not_isLocalMin (hg : ContMDiff I 𝓘(ℝ) ∞ g) {a b : ℝ}
-    (hcpt : ∀ c d, a < c → d < b → IsCompact (g ⁻¹' Icc c d)) {x y : M}
-    (hx : ∀ᶠ z in 𝓝[≠] x, g x < g z) (hyx : g y < g x) (hay : a < g y)
+`{g < b}`, with `g y < g x`. If the bands `g⁻¹[c, d]` with `g x < c` and `d < b` are
+compact, then `g` has a critical point `z` with `g x < g z < b` which is not a local minimum. -/
+theorem exists_mfderiv_eq_zero_not_isLocalMin (hg : ContMDiff I 𝓘(ℝ) ∞ g) {b : ℝ}
+    {x y : M} (hcpt : ∀ c d, g x < c → d < b → IsCompact (g ⁻¹' Icc c d))
+    (hx : ∀ᶠ z in 𝓝[≠] x, g x < g z) (hyx : g y < g x)
     (hy : y ∈ connectedComponentIn {z | g z < b} x) :
     ∃ z, g x < g z ∧ g z < b ∧ mfderiv I 𝓘(ℝ) g z = 0 ∧ ¬ IsLocalMin g z := by
   have := I.locallyPathConnectedSpace_of_chartedSpace M
@@ -207,23 +175,21 @@ theorem exists_mfderiv_eq_zero_not_isLocalMin (hg : ContMDiff I 𝓘(ℝ) ∞ g)
 /-- **The mountain pass lemma for a function smooth below a level.** The conclusion of
 `TauCeti.exists_mfderiv_eq_zero_not_isLocalMin` holds when `g` is continuous and smooth only on
 the open sublevel `{g < b}`. -/
-theorem exists_mfderiv_eq_zero_not_isLocalMin_of_contMDiffOn (hgc : Continuous g) {a b : ℝ}
+theorem exists_mfderiv_eq_zero_not_isLocalMin_of_contMDiffOn (hgc : Continuous g) {b : ℝ}
     (hg : ContMDiffOn I 𝓘(ℝ) ∞ g {z | g z < b})
-    (hcpt : ∀ c d, a < c → d < b → IsCompact (g ⁻¹' Icc c d)) {x y : M}
-    (hx : ∀ᶠ z in 𝓝[≠] x, g x < g z) (hyx : g y < g x) (hay : a < g y)
+    {x y : M} (hcpt : ∀ c d, g x < c → d < b → IsCompact (g ⁻¹' Icc c d))
+    (hx : ∀ᶠ z in 𝓝[≠] x, g x < g z) (hyx : g y < g x)
     (hy : y ∈ connectedComponentIn {z | g z < b} x) :
     ∃ z, g x < g z ∧ g z < b ∧ mfderiv I 𝓘(ℝ) g z = 0 ∧ ¬ IsLocalMin g z := by
   have hxb : g x < b := connectedComponentIn_nonempty_iff.1 ⟨y, hy⟩
   set W : TopologicalSpace.Opens M := ⟨{z | g z < b}, isOpen_lt hgc continuous_const⟩
-  set g' : W → ℝ := g ∘ Subtype.val with hg'
+  let g' : W → ℝ := g ∘ Subtype.val
   have hg's : ContMDiff I 𝓘(ℝ) ∞ g' := fun z ↦
     (hg.contMDiffAt (W.isOpen.mem_nhds z.property)).comp z contMDiff_subtypeVal.contMDiffAt
-  have hcpt' : ∀ c d, a < c → d < b → IsCompact (g' ⁻¹' Icc c d) := fun c d hc hd ↦ by
-    rw [Subtype.isCompact_iff, hg', preimage_comp, image_preimage_eq_inter_range,
-      Subtype.range_coe_subtype]
-    convert hcpt c d hc hd using 1
-    exact inter_eq_left.2 fun z hz ↦ (show g z < b from hz.2.trans_lt hd)
   set x' : W := ⟨x, hxb⟩
+  have hcpt' : ∀ c d, g' x' < c → d < b → IsCompact (g' ⁻¹' Icc c d) :=
+    fun c d hc hd ↦ IsInducing.subtypeVal.isCompact_preimage' (hcpt c d hc hd)
+      fun z hz ↦ ⟨(⟨z, hz.2.trans_lt hd⟩ : W), rfl⟩
   have hx' : ∀ᶠ z in 𝓝[≠] x', g' x' < g' z := by
     have ht : Filter.Tendsto (Subtype.val : W → M) (𝓝[≠] x') (𝓝[≠] x) :=
       tendsto_nhdsWithin_of_tendsto_nhds_of_eventually_within _
@@ -240,7 +206,7 @@ theorem exists_mfderiv_eq_zero_not_isLocalMin_of_contMDiffOn (hgc : Continuous g
     have : w = ⟨y, hyW⟩ := Subtype.ext hwy
     exact this ▸ hw
   obtain ⟨z, hz₁, hz₂, hz, hz'⟩ :=
-    exists_mfderiv_eq_zero_not_isLocalMin hg's hcpt' hx' (y := ⟨y, hyW⟩) hyx hay hy'
+    exists_mfderiv_eq_zero_not_isLocalMin hg's hcpt' hx' (y := ⟨y, hyW⟩) hyx hy'
   refine ⟨z, hz₁, hz₂, ?_, fun hmin ↦
     hz' (hmin.comp_continuous continuous_subtypeVal.continuousAt)⟩
   rw [← mem_criticalPoints_iff_mfderiv_eq_zero, ← mem_criticalPoints_comp_subtypeVal (U := W),

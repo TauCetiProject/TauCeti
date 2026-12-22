@@ -43,6 +43,9 @@ through a point `y` close to `x`, on which `f` stays at most `f y`, lies in `U`
 dynamical system along which `f` does not increase are such sets, so this is the topological core
 of Lyapunov stability.
 
+A preconnected set joining a strict local minimum to a point of lower value must reach a
+uniformly higher value along the way (`TauCeti.exists_gt_forall_isPreconnected_exists_le`).
+
 Conversely, restricting a function to a set `S` which is not closed can destroy compactness of
 sublevels: if `S` accumulates at a point `p ∉ S` with `f p < r`, then `{x ∈ S | f x ≤ r}` is not
 compact (`TauCeti.not_isCompact_inter_preimage_Iic`). A compact sublevel `{f ≤ b}`, on which `f`
@@ -164,6 +167,40 @@ theorem exists_pos_sublevel_subset_of_mem_nhdsSet {X : Type*} [TopologicalSpace 
     ∃ δ > 0, {x | f x ≤ δ} ⊆ W :=
   exists_pos_sublevel_subset_of_isCompact_of_mem_nhdsSet zero_lt_one
     (isClosed_Iic.preimage hf).isCompact hf.continuousOn hpos hW
+
+open Filter Topology in
+/-- A strict local minimum `x` of a continuous function is enclosed by a ring of higher values:
+every preconnected set from `x` to a lower point `y` reaches a value `≥ μ` for some `μ > g x`. -/
+theorem exists_gt_forall_isPreconnected_exists_le {X : Type*} [TopologicalSpace X]
+    [T2Space X] [LocallyCompactSpace X] {g : X → ℝ} (hgc : Continuous g) {x y : X}
+    (hx : ∀ᶠ z in 𝓝[≠] x, g x < g z) (hyx : g y < g x) :
+    ∃ μ, g x < μ ∧ ∀ K : Set X, IsPreconnected K → x ∈ K → y ∈ K → ∃ z ∈ K, μ ≤ g z := by
+  have hxV : x ∈ interior {z | z ≠ x → g x < g z} := by
+    rw [mem_interior_iff_mem_nhds]
+    exact eventually_nhdsWithin_iff.1 hx
+  obtain ⟨N, hN, hxN, hNV⟩ := exists_compact_subset isOpen_interior hxV
+  have hyN : y ∉ N := fun hyN ↦ by
+    have := interior_subset (hNV hyN) (fun h ↦ by rw [h] at hyx; exact lt_irrefl _ hyx)
+    linarith
+  have hring : ∀ K : Set X, IsPreconnected K → x ∈ K → y ∈ K → (K ∩ (N \ interior N)).Nonempty := by
+    intro K hKc hxK hyK
+    by_contra h
+    have hsub : K ⊆ interior N ∪ Nᶜ := fun z hz ↦ by
+      by_contra hz'
+      simp only [mem_union, mem_compl_iff, not_or, not_not] at hz'
+      exact h ⟨z, hz, hz'.2, hz'.1⟩
+    exact hyN (interior_subset (hKc.subset_left_of_subset_union isOpen_interior
+      hN.isClosed.isOpen_compl (disjoint_compl_right.mono_left interior_subset) hsub
+      ⟨x, hxK, hxN⟩ hyK))
+  rcases (N \ interior N).eq_empty_or_nonempty with he | hne
+  · refine ⟨g x + 1, by linarith, fun K hKc hxK hyK ↦ ?_⟩
+    obtain ⟨z, -, hz⟩ := hring K hKc hxK hyK
+    rw [he] at hz
+    exact absurd hz (notMem_empty z)
+  · obtain ⟨w, hwR, hwmin⟩ := (hN.diff isOpen_interior).exists_isMinOn hne hgc.continuousOn
+    refine ⟨g w, interior_subset (hNV hwR.1) fun h ↦ hwR.2 (h ▸ hxN), fun K hKc hxK hyK ↦ ?_⟩
+    obtain ⟨z, hzK, hzR⟩ := hring K hKc hxK hyK
+    exact ⟨z, hzK, hwmin hzR⟩
 
 open Filter Topology in
 /-- **Stability of a strict local minimum.** Let `x` be a strict local minimum of a real function
