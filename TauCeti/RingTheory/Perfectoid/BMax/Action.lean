@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.AMax.Action
-public import TauCeti.RingTheory.Perfectoid.AMax.Galois
 public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod
 
 import TauCeti.RingTheory.Localization.Action
@@ -21,7 +20,8 @@ acts on `B⁺_max` (`TauCeti.Perfectoid.BMaxPlus.mapMonoidHom`). When every `g` 
 
 The main example is `S = 𝓞_ℂ_[p]♭` with the action of `Gal(PadicAlgCl p / K)`, for `ε` a compatible
 system of primitive `p`-power roots of unity: `σ` multiplies `t` by the value `χ(σ)` of the
-cyclotomic character.
+cyclotomic character, so the condition holds
+(`TauCeti.PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period`).
 
 ## Main definitions
 
@@ -33,9 +33,9 @@ cyclotomic character.
 
 * `TauCeti.Perfectoid.BMaxAwayPeriod.smulDistribClass`: the map `B⁺_max → B_max` is equivariant.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.smulCommClass_padicInt`: the action is `ℤ_p`-linear.
+* `TauCeti.Perfectoid.BMaxAwayPeriod.mapMonoidHom_unique`: an action on `B_max` by ring
+  endomorphisms extending the action on `B⁺_max` is `mapMonoidHom`.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.frobenius_mapMonoidHom`: the action commutes with Frobenius.
-* `TauCeti.PadicComplexInt.isUnit_algebraMap_mapMonoidHom_period`: the Galois group carries `t` to
-  units of `B_max`.
 
 ## Provenance
 
@@ -78,6 +78,16 @@ theorem mapMonoidHom_algebraMap (g : G) (x : BMaxPlus p ε) :
       algebraMap (BMaxPlus p ε) (BMaxAwayPeriod p ε) (BMaxPlus.mapMonoidHom hG g x) := by
   let := BMaxPlus.mulSemiringAction hG
   rw [mapMonoidHom, TauCeti.IsLocalization.localizationRingEnd_algebraMap, BMaxPlus.smul_def]
+
+/-- An action of `G` on `B_max` by ring endomorphisms extending the action on `B⁺_max` is
+`mapMonoidHom`. -/
+theorem mapMonoidHom_unique (ρ : G →* (BMaxAwayPeriod p ε →+* BMaxAwayPeriod p ε))
+    (hρ : ∀ (g : G) (x : BMaxPlus p ε), ρ g (algebraMap (BMaxPlus p ε) (BMaxAwayPeriod p ε) x) =
+      algebraMap (BMaxPlus p ε) (BMaxAwayPeriod p ε) (BMaxPlus.mapMonoidHom hG g x)) :
+    mapMonoidHom hG ht = ρ := by
+  let := BMaxPlus.mulSemiringAction hG
+  exact TauCeti.IsLocalization.localizationRingEnd_unique _ _ ρ fun g x ↦ by
+    rw [hρ, BMaxPlus.smul_def]
 
 /-- The action on `B_max` commutes with Frobenius. -/
 @[simp]
@@ -130,24 +140,3 @@ theorem smulCommClass_padicInt :
     rw [smul_def, smul_def, h, h, map_mul, mapMonoidHom_algebraMap_padicInt]⟩
 
 end TauCeti.Perfectoid.BMaxAwayPeriod
-
-namespace TauCeti.PadicComplexInt
-
-open TauCeti.Perfectoid
-
-variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
-  [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
-  [Algebra ℤ_[p] (WittVector p (PreTilt 𝓞_ℂ_[p] p))] {ε : PreTilt 𝓞_ℂ_[p] p}
-
-/-- Every `σ ∈ Gal(PadicAlgCl p / K)` carries the period `t = log[ε]` to a unit of `B_max`, so the
-Galois group acts on `B_max` through `BMaxAwayPeriod.mapMonoidHom`. -/
-theorem isUnit_algebraMap_mapMonoidHom_period (hε : ε.IsPrimitiveRootSystem)
-    (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
-    IsUnit (algebraMap (BMaxPlus p ε) (BMaxAwayPeriod p ε)
-      (BMaxPlus.mapMonoidHom (smul_xi_mem_span_pair (ker_fontaineTheta_eq_span_xi hε)) σ
-        (toBMaxPlus p ε (bCrisPlusPeriod p ε)))) := by
-  rw [mapMonoidHom_toBMaxPlus_bCrisPlusPeriod hε, map_mul]
-  exact (((cyclotomicCharacter (PadicAlgCl p) p σ.toRingEquiv).isUnit.map
-    (algebraMap ℤ_[p] (BMaxPlus p ε))).map _).mul (IsLocalization.Away.algebraMap_isUnit _)
-
-end TauCeti.PadicComplexInt
