@@ -271,6 +271,23 @@ theorem half_δ'Iter (k : ℕ) (i : ZMod 8) :
     D.half.δ'Iter k i = (⅟2 : R) ^ (k + 1) • D.δ'Iter k i := by
   rw [half_eq_rescale, rescale_δ'Iter, one_mul, pow_succ', mul_comm]
 
+/-- The square `v²` is `2⁻² ν²`. -/
+@[simp]
+theorem half_νSq (i : ZMod 8) : D.half.νSq i = (⅟2 : R) ^ 2 • D.νSq i := by
+  rw [half_eq_rescale, rescale_νSq, one_mul]
+
+/-- The maps `δⱼ` on homology of the normalization `v = ν / 2` are `2⁻ʲ δⱼ`. -/
+@[simp]
+theorem half_homologyδ (k : ℕ) (i : ZMod 8) :
+    D.half.homologyδ k i = (⅟2 : R) ^ k • D.homologyδ k i := by
+  rw [half_eq_rescale, rescale_homologyδ, one_mul, one_mul]
+
+/-- The classes `δ'ⱼ` of the normalization `v = ν / 2` are `2⁻ʲ⁻¹ δ'ⱼ`. -/
+@[simp]
+theorem half_homologyδ' (k : ℕ) (i : ZMod 8) :
+    D.half.homologyδ' k i = (⅟2 : R) ^ (k + 1) • D.homologyδ' k i := by
+  rw [half_eq_rescale, rescale_homologyδ', one_mul, pow_succ', mul_comm]
+
 /-- The point map `v = ν / 2` defines the same `Z(I)` as `ν`. -/
 @[simp]
 theorem reducedCycles_half (i : ZMod 8) : D.half.reducedCycles i = D.reducedCycles i :=
