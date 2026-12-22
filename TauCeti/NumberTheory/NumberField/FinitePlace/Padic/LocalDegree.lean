@@ -5,16 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Norm
-import Mathlib.FieldTheory.Perfect
-import Mathlib.FieldTheory.PrimitiveElement
+import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
 
 /-!
-# The number of `p`-adic embeddings of a number field at a place
+# The local degree of a place counts the `p`-adic embeddings
 
 Let `K` be a number field, `p` a prime and `Ω` a normed extension of `ℚ_[p]`. An embedding
 `σ : K →+* Ω` induces the finite place `σ.padicPrime p` of `K` over `p`. This file counts the
@@ -31,7 +29,7 @@ The complex embeddings of `K` can be counted in the same way after the choice of
   induce `v` are as many as the embeddings of `K_v` into `Ω` over `ℚ_[p]`.
 * `TauCeti.NumberField.ncard_setOf_padicPrime_eq`: for algebraically closed `Ω`, their number is
   `e(v ∣ p) f(v ∣ p)`.
-* `TauCeti.NumberField.ncard_setOf_padicPrime_comp_eq`: the same number for the embeddings
+* `RingHom.ncard_setOf_padicPrime_comp_eq`: the same number for the embeddings
   `φ : K →+* C` into an algebraically closed field `C` such that `ι ∘ φ` induces `v`, where `ι` is
   an embedding of `C` into `Ω`.
 
@@ -92,18 +90,15 @@ variable {Ω}
 algebraically closed field `C`, for example `ℂ`, into an algebraically closed normed extension of
 `ℚ_[p]`. The number of embeddings `φ` of `K` into `C` such that `ι ∘ φ` induces `v` is the local
 degree `e(v ∣ p) f(v ∣ p)`. -/
-theorem ncard_setOf_padicPrime_comp_eq {C : Type*} [Field C] [IsAlgClosed C] (ι : C →+* Ω)
+theorem _root_.RingHom.ncard_setOf_padicPrime_comp_eq {C : Type*} [Field C] [IsAlgClosed C]
+    (ι : C →+* Ω)
     (hv : (p : 𝓞 K) ∈ v.asIdeal) :
     {φ : K →+* C | (ι.comp φ).padicPrime p = v}.ncard =
       v.asIdeal.ramificationIdx ℤ * v.asIdeal.inertiaDeg ℤ := by
   have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap ℚ_[p] Ω).injective
   have : CharZero C := ι.charZero
-  -- Both fields contain `[K : ℚ]` embeddings of `K`, so composition with `ι` is bijective.
-  have hι : Function.Bijective fun φ : K →+* C ↦ ι.comp φ :=
-    (Fintype.bijective_iff_injective_and_card _).2
-      ⟨fun _ _ h ↦ RingHom.ext fun x ↦ ι.injective (DFunLike.congr_fun h x),
-        by rw [Embeddings.card, Embeddings.card]⟩
-  rw [← ncard_setOf_padicPrime_eq Ω hv]
+  have hι := ι.comp_left_bijective (K := K)
+  rw [← TauCeti.NumberField.ncard_setOf_padicPrime_eq Ω hv]
   exact Set.ncard_preimage_of_injective_subset_range (s := {σ : K →+* Ω | σ.padicPrime p = v})
     hι.1 fun σ _ ↦ hι.2 σ
 
