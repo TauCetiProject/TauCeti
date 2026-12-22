@@ -36,9 +36,9 @@ namespace MeasureTheory
 
 /-- The identity is measure preserving from `μ` to its restriction to a sub-σ-algebra. -/
 theorem measurePreserving_id_trim {α : Type*} {m mα : MeasurableSpace α} (hm : m ≤ mα)
-    (μ : Measure α) : @MeasurePreserving α α mα m id μ (μ.trim hm) where
-  measurable := measurable_id'' hm
-  map_eq := (trim_eq_map hm).symm
+    (μ : Measure α) : @MeasurePreserving α α mα m id μ (μ.trim hm) :=
+  -- Both σ-algebras live on `α` and are unnamed instance arguments, so they are given by position.
+  @MeasurePreserving.mk α α mα m id μ (μ.trim hm) (measurable_id'' hm) (trim_eq_map hm).symm
 
 variable {α ι : Type*} {m0 : MeasurableSpace α} {μ : Measure α} [Countable ι] {cell : α → ι}
 

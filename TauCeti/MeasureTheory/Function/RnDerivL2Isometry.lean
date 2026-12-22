@@ -65,7 +65,7 @@ def rnDerivL2Isometry (h : ν ≪ μ) : Lp E 2 ν →ₗᵢ[𝕜] Lp E 2 μ wher
 /-- The isometry `L²(ν; E) → L²(μ; E)` is multiplication by `√(dν/dμ)`. -/
 theorem coeFn_rnDerivL2Isometry (h : ν ≪ μ) (g : Lp E 2 ν) :
     rnDerivL2Isometry 𝕜 h g =ᵐ[μ] fun x ↦ √(ν.rnDeriv μ x).toReal • g x :=
-  MemLp.coeFn_toLp _
+  ((Measure.memLp_two_sqrt_toReal_rnDeriv_smul_iff h).2 (Lp.memLp g)).coeFn_toLp
 
 section Equiv
 
