@@ -40,11 +40,10 @@ since `A` can carry several actions. The invariants are its fixed points
 
 ## Main results
 
-* `TauCeti.ContinuousSemilinearAction.continuous_iff`: open stabilizers are the same as joint
+* `MonoidHom.continuous_action_iff_isOpen_stabilizer`: open stabilizers are the same as joint
   continuity for the discrete topology on `A`.
 * `TauCeti.ContinuousSemilinearAction.ρ_baseChangeEquiv`: the isomorphism is equivariant.
-* `TauCeti.ContinuousSemilinearAction.comp_baseChangeEquiv` and
-  `TauCeti.ContinuousSemilinearAction.map_baseChangeEquiv`: the isomorphism is natural in
+* `AlgHom.comp_baseChangeEquiv` and `AlgHom.map_baseChangeEquiv`: the isomorphism is natural in
   equivariant maps of `L`-algebras.
 * `TauCeti.galois_descent_affine`: a commutative algebra with a continuous semilinear action is
   equivariantly a scalar extension of a commutative `k`-algebra.
@@ -62,6 +61,17 @@ public section
 open scoped TensorProduct
 
 universe u v w
+
+/-- The stabilizers of an action of a topological group by ring automorphisms are open exactly when
+the action is jointly continuous for the discrete topology on the ring. -/
+theorem MonoidHom.continuous_action_iff_isOpen_stabilizer {G A : Type*} [Group G]
+    [TopologicalSpace G] [IsTopologicalGroup G] [Semiring A] [TopologicalSpace A]
+    [DiscreteTopology A] (ρ : G →* RingAut A) :
+    (Continuous fun p : G × A => ρ p.1 p.2) ↔ ∀ a : A, IsOpen {g : G | ρ g a = a} := by
+  let : MulAction G A := MulAction.compHom A ρ
+  exact ⟨fun h a ↦ have : ContinuousSMul G A := ⟨h⟩
+      (continuousSMul_iff_stabilizer_isOpen.mp this a),
+    fun h ↦ (continuousSMul_iff_stabilizer_isOpen.mpr h).continuous_smul⟩
 
 namespace TauCeti
 
@@ -84,18 +94,6 @@ variable {k : Type u} {L : Type v} {A : Type w} [Field k] [Field L] [Algebra k L
 section Semiring
 
 variable [Semiring A] [Algebra L A]
-
-omit [Algebra L A] in
-/-- The stabilizers of an action by ring automorphisms are open exactly when the action is jointly
-continuous for the discrete topology on the algebra. -/
-theorem continuous_iff [TopologicalSpace A] [DiscreteTopology A]
-    (ρ : (L ≃ₐ[k] L) →* RingAut A) :
-    (Continuous fun p : (L ≃ₐ[k] L) × A => ρ p.1 p.2) ↔
-      ∀ a : A, IsOpen {σ : L ≃ₐ[k] L | ρ σ a = a} := by
-  let : MulAction (L ≃ₐ[k] L) A := MulAction.compHom A ρ
-  exact ⟨fun h a ↦ have : ContinuousSMul (L ≃ₐ[k] L) A := ⟨h⟩
-      (continuousSMul_iff_stabilizer_isOpen.mp this a),
-    fun h ↦ (continuousSMul_iff_stabilizer_isOpen.mpr h).continuous_smul⟩
 
 /-- Every semilinear action of the Galois group of a finite extension is continuous. -/
 def ofFinite [FiniteDimensional k L] (ρ : (L ≃ₐ[k] L) →* RingAut A)
@@ -129,17 +127,6 @@ theorem standard_ρ_apply [Algebra.IsIntegral k L] {B : Type*} [Semiring B] [Alg
   (rfl)
 
 variable (act : ContinuousSemilinearAction k L A)
-
-/-- The action of an element `σ` of the Galois group as a `σ`-semilinear map. -/
-def semilinearMap (σ : L ≃ₐ[k] L) : A →ₛₗ[σ.toRingHom] A where
-  toFun := act.ρ σ
-  map_add' := map_add _
-  map_smul' := act.semilinear σ
-
-/-- The semilinear map of `σ` agrees pointwise with the action. -/
-@[simp]
-theorem semilinearMap_apply (σ : L ≃ₐ[k] L) (a : A) : act.semilinearMap σ a = act.ρ σ a :=
-  (rfl)
 
 /-- The action of the Galois group on the algebra as a `MulSemiringAction`. It is not an instance,
 since an algebra can carry several continuous semilinear actions. -/
@@ -310,12 +297,16 @@ theorem baseChangeEquiv_symm_apply_coe (b : act.invariants) :
 /-- The descent isomorphism carries the standard action on `L ⊗[k] A₀` to the given action. -/
 theorem ρ_baseChangeEquiv (σ : L ≃ₐ[k] L) (x : L ⊗[k] act.invariants) :
     act.ρ σ (act.baseChangeEquiv x) = act.baseChangeEquiv (σ • x) := by
-  refine (act.semilinearMap_apply σ _).symm.trans
-    (ScalarAut.map_smul_eq_of_forall_one_tmul σ act.baseChangeEquiv.toLinearMap
-      (act.semilinearMap σ) (fun b ↦ ?_) x).symm
+  let := act.toMulSemiringAction
+  have := act.smulDistribClass
+  have h := ScalarAut.map_smul_eq_of_forall_one_tmul σ act.baseChangeEquiv.toLinearMap
+    (TauCeti.DistribMulAction.toSemilinearMap L A σ) (fun b ↦ ?_) x
+  · exact (act.toMulSemiringAction_smul σ _).symm.trans
+      ((TauCeti.DistribMulAction.toSemilinearMap_apply L A σ _).symm.trans h.symm)
   have hb : act.baseChangeEquiv.toLinearMap (1 ⊗ₜ b) = (b : A) := by simp
   rw [hb]
-  exact (act.semilinearMap_apply σ b).trans (act.ρ_coe_invariants σ b)
+  exact (TauCeti.DistribMulAction.toSemilinearMap_apply L A σ _).trans
+    ((act.toMulSemiringAction_smul σ _).trans (act.ρ_coe_invariants σ b))
 
 section Map
 
@@ -324,19 +315,21 @@ variable {A' : Type*} [Semiring A'] [Algebra L A'] [Algebra k A'] [IsScalarTower
 
 /-- The descent isomorphism is natural in equivariant maps of `L`-algebras, as an equality of
 algebra homomorphisms. -/
-theorem comp_baseChangeEquiv (f : A →ₐ[L] A') (hf : ∀ σ a, f (act.ρ σ a) = act'.ρ σ (f a)) :
+theorem _root_.AlgHom.comp_baseChangeEquiv (f : A →ₐ[L] A')
+    (hf : ∀ σ a, f (act.ρ σ a) = act'.ρ σ (f a)) :
     f.comp (act.baseChangeEquiv : L ⊗[k] act.invariants →ₐ[L] A) =
       (act'.baseChangeEquiv : L ⊗[k] act'.invariants →ₐ[L] A').comp
         (Algebra.TensorProduct.map (AlgHom.id L L) (f.invariantsMap hf)) :=
   Algebra.TensorProduct.ext' fun c b ↦ by simp
 
 /-- The descent isomorphism is natural in equivariant maps of `L`-algebras. -/
-theorem map_baseChangeEquiv (f : A →ₐ[L] A') (hf : ∀ σ a, f (act.ρ σ a) = act'.ρ σ (f a))
+theorem _root_.AlgHom.map_baseChangeEquiv (f : A →ₐ[L] A')
+    (hf : ∀ σ a, f (act.ρ σ a) = act'.ρ σ (f a))
     (x : L ⊗[k] act.invariants) :
     f (act.baseChangeEquiv x) =
       act'.baseChangeEquiv
         (Algebra.TensorProduct.map (AlgHom.id L L) (f.invariantsMap hf) x) :=
-  DFunLike.congr_fun (comp_baseChangeEquiv f hf) x
+  DFunLike.congr_fun (f.comp_baseChangeEquiv hf) x
 
 end Map
 

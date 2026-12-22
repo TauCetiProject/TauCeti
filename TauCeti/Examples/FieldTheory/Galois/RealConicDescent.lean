@@ -7,7 +7,9 @@ module
 
 public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import TauCeti.FieldTheory.Galois.AlgebraDescent
+import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.Algebra.Ring.Semireal
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # The descent of a real conic without a real point
@@ -49,20 +51,15 @@ private theorem map_conicIdeal (σ : L ≃ₐ[k] L) :
   simp [conicIdeal_def, Ideal.map_span]
 
 /-- The action of the automorphisms of `L / k` on the coefficients of the coordinate ring. -/
-noncomputable def coefficientAction : (L ≃ₐ[k] L) →* RingAut (CoordinateRing L) where
-  toFun σ := Ideal.quotientEquiv _ _ (mapEquiv (Fin 2) σ.toRingEquiv) (map_conicIdeal k L σ)
-  map_one' := by
-    have h : (1 : L ≃ₐ[k] L).toRingEquiv = .refl L := RingEquiv.ext fun x ↦ by
-      rw [AlgEquiv.coe_toRingEquiv, AlgEquiv.one_apply, RingEquiv.refl_apply]
-    refine RingEquiv.ext fun a ↦ ?_
-    obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective a
-    simp [h]
-  map_mul' σ τ := by
-    have h : ((σ * τ).toRingEquiv : L →+* L) =
-        (σ.toRingEquiv : L →+* L).comp (τ.toRingEquiv : L →+* L) := RingHom.ext fun x ↦ by simp
-    refine RingEquiv.ext fun a ↦ ?_
-    obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective a
-    simp [h, MvPolynomial.map_map]
+noncomputable def coefficientAction : (L ≃ₐ[k] L) →* RingAut (CoordinateRing L) :=
+  MonoidHom.quotientRingAut
+    ({ toFun := fun σ ↦ mapEquiv (Fin 2) (σ : L ≃+* L)
+       map_one' := by rw [AlgEquiv.toRingEquiv_one, mapEquiv_refl, RingAut.one_eq_refl]
+       map_mul' := fun σ τ ↦ by
+         rw [AlgEquiv.toRingEquiv_mul]
+         exact (mapEquiv_trans _ _ _).symm } :
+      (L ≃ₐ[k] L) →* RingAut (MvPolynomial (Fin 2) L))
+    (conicIdeal L) fun σ ↦ (map_conicIdeal k L σ).symm
 
 /-- The coefficient action maps the coefficients of a representative. -/
 @[simp]
@@ -98,9 +95,7 @@ theorem isEmpty_invariants_algHom_real : IsEmpty (conjugation.invariants →ₐ[
   let x : conjugation.invariants := ⟨_, hX 0⟩
   let y : conjugation.invariants := ⟨_, hX 1⟩
   have h₀ : Ideal.Quotient.mk (conicIdeal ℂ) (X 0 ^ 2 + X 1 ^ 2 + 1) = 0 :=
-    Ideal.Quotient.eq_zero_iff_mem.mpr (by
-      rw [conicIdeal_def]
-      exact Ideal.mem_span_singleton_self _)
+    by rw [conicIdeal_def, Ideal.Quotient.mk_singleton_self]
   simp only [map_add, map_pow, map_one] at h₀
   have h : x ^ 2 + y ^ 2 + 1 = 0 := Subtype.ext <| by
     push_cast
