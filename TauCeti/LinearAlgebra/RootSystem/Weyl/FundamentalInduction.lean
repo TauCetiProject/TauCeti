@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.Chamber.CorootKer
-public import TauCeti.LinearAlgebra.RootSystem.Dominance.Rational
+public import TauCeti.LinearAlgebra.RootSystem.Dominance.WellFounded
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.DominantIntegral
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Barycenter
 
@@ -20,7 +19,11 @@ moreover `μ ≠ λ`.
 For a dominant weight `x` the sum of `x - w x` over the Weyl group `W` is a sum of simple roots, and
 `∑_w w x` pairs to `0` with every coroot (`RootPairing.sum_weylGroup_smul_mem_corootKer`). So if
 only `0` pairs to `0` with every coroot, that is if `P` is semisimple, then `|W| x` is a sum of
-simple roots (`RootPairing.card_nsmul_mem_posRootCone_of_mem_dominantChamber`), and `0 ≤_ℚ x`.
+simple roots (`RootPairing.card_nsmul_mem_posRootCone_of_mem_dominantChamber`), and `0 ≤_ℚ x`. These
+two statements are proved over a domain of characteristic zero, for a weight whose values on the
+simple coroots are natural numbers
+(`RootPairing.card_nsmul_mem_posRootCone_of_dominantIntegral`,
+`RootPairing.Base.ratLE_add_of_dominantIntegral`).
 
 The strict relation `<_ℚ` is well founded on the dominant weights
 (`RootPairing.Base.wellFounded_ratLE_ne_dominantChamber`), since the pairing with the sum of the
@@ -43,13 +46,19 @@ open TauCeti
 
 namespace RootPairing
 
-variable {ι M N : Type*} [Finite ι] [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι ℤ M N)
+section CharZero
+
+variable {ι R M N : Type*} [Finite ι] [CommRing R] [CharZero R] [IsDomain R] [AddCommGroup M]
+  [Module R M] [AddCommGroup N] [Module R N] (P : RootPairing ι R M N) [P.IsCrystallographic]
   [P.IsReduced] (b : P.Base)
 
-/-- **A multiple of a dominant weight of a reduced semisimple root datum is a sum of simple
-roots.** -/
-theorem card_nsmul_mem_posRootCone_of_mem_dominantChamber (hP : P.corootKer = ⊥) {x : M}
-    (hx : x ∈ dominantChamber P b) : Nat.card P.weylGroup • x ∈ posRootCone P b := by
+/-- **A multiple of a dominant integral weight is a sum of simple roots**, for a reduced
+crystallographic root pairing over a domain of characteristic zero in which only `0` pairs to `0`
+with every coroot. Here a weight is dominant integral when its values on the simple coroots are
+natural numbers. -/
+theorem card_nsmul_mem_posRootCone_of_dominantIntegral (hP : P.corootKer = ⊥) {x : M}
+    (hx : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = (n : R)) :
+    Nat.card P.weylGroup • x ∈ posRootCone P b := by
   have := P.finite_weylGroup_of_base b
   have := Fintype.ofFinite P.weylGroup
   have h0 := P.sum_weylGroup_smul_mem_corootKer x
@@ -57,9 +66,30 @@ theorem card_nsmul_mem_posRootCone_of_mem_dominantChamber (hP : P.corootKer = �
   have h : Nat.card P.weylGroup • x = ∑ w : P.weylGroup, (x - w • x) := by
     simp [Finset.sum_sub_distrib, h0, Nat.card_eq_fintype_card]
   rw [h]
-  refine sum_mem fun w _ ↦ sub_weylGroup_smul_mem_posRootCone_of_dominantIntegral
-    (P := P) (b := b) (fun i hi ↦ ?_) w
-  exact Int.eq_ofNat_of_zero_le ((mem_dominantChamber P b x).mp hx i hi)
+  exact sum_mem fun w _ ↦ sub_weylGroup_smul_mem_posRootCone_of_dominantIntegral hx w
+
+variable {P} in
+/-- For a reduced crystallographic root pairing over a domain of characteristic zero in which only
+`0` pairs to `0` with every coroot, `x ≤_ℚ x + y` for every weight `x` and every weight `y` whose
+values on the simple coroots are natural numbers. -/
+theorem Base.ratLE_add_of_dominantIntegral (hP : P.corootKer = ⊥) (x : M) {y : M}
+    (hy : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i y = (n : R)) : b.RatLE x (x + y) := by
+  have := P.finite_weylGroup_of_base b
+  refine b.ratLE_iff.mpr ⟨Nat.card P.weylGroup, Nat.card_pos, ?_⟩
+  rw [add_sub_cancel_left]
+  exact P.card_nsmul_mem_posRootCone_of_dominantIntegral b hP hy
+
+end CharZero
+
+variable {ι M N : Type*} [Finite ι] [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι ℤ M N)
+  [P.IsReduced] (b : P.Base)
+
+/-- **A multiple of a dominant weight of a reduced semisimple root datum is a sum of simple
+roots.** -/
+theorem card_nsmul_mem_posRootCone_of_mem_dominantChamber (hP : P.corootKer = ⊥) {x : M}
+    (hx : x ∈ dominantChamber P b) : Nat.card P.weylGroup • x ∈ posRootCone P b :=
+  P.card_nsmul_mem_posRootCone_of_dominantIntegral b hP fun i hi ↦
+    Int.eq_ofNat_of_zero_le ((mem_dominantChamber P b x).mp hx i hi)
 
 namespace Base
 
@@ -68,32 +98,9 @@ variable {P}
 /-- In a reduced semisimple root datum, `x ≤_ℚ x + y` for every weight `x` and every dominant weight
 `y`. -/
 theorem ratLE_add_of_mem_dominantChamber (hP : P.corootKer = ⊥) (x : M) {y : M}
-    (hy : y ∈ dominantChamber P b) : b.RatLE x (x + y) := by
-  have := P.finite_weylGroup_of_base b
-  refine b.ratLE_iff.mpr ⟨Nat.card P.weylGroup, Nat.card_pos, ?_⟩
-  rw [add_sub_cancel_left]
-  exact P.card_nsmul_mem_posRootCone_of_mem_dominantChamber b hP hy
-
-/-- **The strict rational dominance order is well founded on the dominant weights** of a reduced
-root datum. The pairing with the sum of the positive coroots is a nonnegative integer that decreases
-along it. -/
-theorem wellFounded_ratLE_ne_dominantChamber :
-    WellFounded fun x y : dominantChamber P b ↦ b.RatLE (x : M) y ∧ x ≠ y := by
-  have : Module.IsReflexive ℤ M := .of_isPerfPair P.toLinearMap
-  have : Module.IsReflexive ℤ N := .of_isPerfPair P.flip.toLinearMap
-  have : P.flip.IsReduced := P.instFlipIsReduced
-  let f (x : dominantChamber P b) : ℤ := P.toLinearMap x (twoWeylVector P.flip b.flip)
-  have hf (x : dominantChamber P b) : 0 ≤ f x := by
-    have h := sum_root_mem_posRootCone_of_subset P.flip b.flip subset_rfl
-    rw [← twoWeylVector_def] at h
-    exact P.flip.toLinearMap_apply_nonneg_of_mem_posRootCone (b := b.flip)
-      ((mem_dominantChamber P b x).mp x.property) h
-  refine Subrelation.wf (r := InvImage (· < ·) fun x ↦ (f x).toNat) (fun {x y} h ↦ ?_)
-    (InvImage.wf _ Nat.lt_wfRel.wf)
-  have h1 : f x < f y := h.1.toLinearMap_apply_lt (Subtype.coe_ne_coe.mpr h.2)
-    ((mem_openDominantChamber P.flip b.flip _).mp
-      (twoWeylVector_mem_openDominantChamber P.flip b.flip))
-  exact (Int.toNat_lt_toNat ((hf x).trans_lt h1)).mpr h1
+    (hy : y ∈ dominantChamber P b) : b.RatLE x (x + y) :=
+  b.ratLE_add_of_dominantIntegral hP x fun i hi ↦
+    Int.eq_ofNat_of_zero_le ((mem_dominantChamber P b y).mp hy i hi)
 
 /-- **A nonzero dominant weight is a dominant weight plus a fundamental weight**: if `P` is reduced
 and semisimple with fundamental weights `ωᵢ`, and `x ≠ 0` is dominant, then for some `i` the weight

@@ -36,8 +36,9 @@ by every coroot is fixed by `W`, its orbit is `{x}`, and `0` is not in its conve
   every reflection is `0`.
 * `RootPairing.eq_zero_of_forall_weylGroup_smul_eq_self`: a weight of a root system fixed by the
   Weyl group is `0`.
-* `RootPairing.sum_weylGroup_smul_mem_corootKer`: for any root pairing, the sum of the Weyl
-  translates of a weight is killed by every coroot.
+* `RootPairing.sum_weylGroup_smul_mem_corootKer`: for a root pairing with finite Weyl group over a
+  ring without zero divisors in which `2 ≠ 0`, the sum of the Weyl translates of a weight is killed
+  by every coroot.
 * `RootPairing.sum_weylGroup_smul_eq_zero`: the Weyl translates of a weight sum to `0`.
 * `RootPairing.zero_mem_convexHull_orbit_weylGroup`: `0` lies in the convex hull of every Weyl
   orbit of a root system with a finite Weyl group over a linearly ordered field. The Weyl group
@@ -58,8 +59,9 @@ namespace RootPairing
 
 variable {ι R M N : Type*}
 
-/-- The Weyl translates of a weight, counted with multiplicity, have a sum that every coroot kills:
-the sum is fixed by every reflection. Here the coroots need not span. -/
+/-- For a root pairing with finite Weyl group over a ring without zero divisors in which `2 ≠ 0`,
+the Weyl translates of a weight, counted with multiplicity, have a sum that every coroot kills: the
+sum is fixed by every reflection. Here the coroots need not span. -/
 theorem sum_weylGroup_smul_mem_corootKer [CommRing R] [NeZero (2 : R)] [NoZeroDivisors R]
     [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] (P : RootPairing ι R M N)
     [Fintype P.weylGroup] (x : M) : ∑ w : P.weylGroup, w • x ∈ P.corootKer :=

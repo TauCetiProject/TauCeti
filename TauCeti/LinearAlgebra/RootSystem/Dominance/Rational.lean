@@ -123,9 +123,7 @@ theorem toLinearMap_apply_lt [LinearOrder R] [IsStrictOrderedRing R] {x y : M} (
   have h0 : (0 : M) ≠ (n : R) • (y - x) :=
     (smul_ne_zero hn'.ne' (sub_ne_zero.mpr hne.symm)).symm
   have := P.toLinearMap_apply_lt_of_rootLE_of_ne b ((P.rootLE_zero_left_iff b _).mpr h) h0 hc
-  rw [map_zero, LinearMap.zero_apply, map_smul, LinearMap.smul_apply, smul_eq_mul,
-    mul_pos_iff_of_pos_left hn', map_sub, LinearMap.sub_apply, sub_pos] at this
-  exact this
+  simpa [smul_eq_mul, mul_pos_iff_of_pos_left hn', sub_pos] using this
 
 end RatLE
 
