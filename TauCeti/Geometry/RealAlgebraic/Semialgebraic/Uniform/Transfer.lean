@@ -11,6 +11,7 @@ public import Mathlib.FieldTheory.IsRealClosed.Basic
 import Mathlib.Algebra.MvPolynomial.Rename
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.MvPolynomial.IntegerModel
+import TauCeti.Algebra.MvPolynomial.ULift
 import TauCeti.Algebra.Order.Ring.ULift
 import TauCeti.FieldTheory.RealClosure.Basic
 import TauCeti.FieldTheory.RealClosure.ULift
@@ -77,31 +78,6 @@ private theorem isUniformlySemialgebraic_exists_sign_aeval_sumElim {σ κ ι : T
       ∃ y : κ → K, Φ fun i => sign (aeval (Sum.elim y c) (p i)) :=
   ((isUniformlySemialgebraic_sign p Φ).comp Sum.swap).exists_sumElim.congr
     fun K _ _ _ _ c => by simp only [Sum.elim_swap]
-
-/-- Passing from a linearly ordered commutative ring to its universe lift leaves the solvability
-of an integer system with parameters unchanged. -/
-private theorem exists_sign_aeval_sumElim_ulift_iff {K : Type u} [CommRing K] [LinearOrder K]
-    {σ κ ι : Type*} (p : ι → MvPolynomial (κ ⊕ σ) ℤ)
-    (Φ : (ι → SignType) → Prop) (x : σ → K) :
-    (∃ y : κ → ULift.{v} K, Φ fun i => sign (aeval (Sum.elim y (ULift.up ∘ x)) (p i))) ↔
-      ∃ y : κ → K, Φ fun i => sign (aeval (Sum.elim y x) (p i)) := by
-  -- `ULift.up` is the ring isomorphism `ULift.ringEquiv.symm` (by definition), which is strictly
-  -- monotone for the order through `ULift.down`, so it preserves the signs of values.
-  let e : K ≃+* ULift.{v} K := ULift.ringEquiv.symm
-  have he : StrictMono e := fun _ _ h ↦ h
-  have hsign (z : κ ⊕ σ → K) (i : ι) :
-      sign (aeval (ULift.up ∘ z) (p i)) = sign (aeval z (p i)) := by
-    rw [show (ULift.up ∘ z : κ ⊕ σ → ULift.{v} K) = e.toRingHom ∘ z from rfl, aeval_ringHom_comp]
-    exact he.sign_comp _
-  constructor
-  · rintro ⟨y, hy⟩
-    refine ⟨ULift.down ∘ y, ?_⟩
-    have hz : Sum.elim y (ULift.up ∘ x) = ULift.up ∘ Sum.elim (ULift.down ∘ y) x := by
-      ext (j | j) <;> rfl
-    simpa only [hz, hsign] using hy
-  · rintro ⟨y, hy⟩
-    refine ⟨ULift.up ∘ y, ?_⟩
-    simpa only [← Sum.comp_elim, hsign] using hy
 
 /-- Transfer of an integer system with parameters along a ring homomorphism of ordered real
 closed fields, possibly of different universes. -/

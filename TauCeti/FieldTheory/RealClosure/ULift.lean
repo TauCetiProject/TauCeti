@@ -42,11 +42,7 @@ theorem IsRealClosed.of_ringEquiv {R : Type u} {S : Type v} [Field R] [Field S]
   exists_isRoot_of_odd_natDegree {f} hf := by
     obtain ⟨r, hr⟩ := IsRealClosed.exists_isRoot_of_odd_natDegree (f := f.map e.symm.toRingHom)
       (by rwa [natDegree_map_eq_of_injective e.symm.injective])
-    refine ⟨e r, IsRoot.def.mpr (e.symm.injective ?_)⟩
-    rw [IsRoot.def, eval_map] at hr
-    have h := (eval₂_at_apply (p := f) e.symm.toRingHom (e r)).symm
-    simp only [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, RingEquiv.symm_apply_apply] at hr h
-    rw [h, hr, map_zero]
+    exact ⟨e r, by simpa [Polynomial.map_map] using hr.map e.toRingHom⟩
 
 /-- **The universe lift of a real closed field is real closed.** -/
 instance IsRealClosed.ulift {R : Type u} [Field R] [IsRealClosed R] :
