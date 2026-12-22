@@ -9,7 +9,6 @@ public import Mathlib.Topology.ContinuousMap.CompactlySupported
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Basic
 public import TauCeti.Topology.Algebra.Star.SkewAdjoint
-import Mathlib.Topology.UrysohnsLemma
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Constructions.Polish.Units
@@ -279,29 +278,8 @@ theorem IsDisintegration.ae_star_dotProduct_mulVec [ContinuousStar A] [T2Space A
   have h_open : IsOpen {x : ι → A | ¬ star x ⬝ᵥ J *ᵥ x = ↑P.δ⁻¹ * β} :=
     isOpen_ne_fun (continuous_star.dotProduct (continuous_const.matrix_mulVec continuous_id))
       continuous_const
-  -- it suffices to show that a compact set `K` off the quadric has measure zero
-  rw [ae_iff, h_open.measure_eq_iSup_isCompact]
-  simp only [ENNReal.iSup_eq_zero]
-  intro K hK hK_comp
-  -- take `f` equal to `1` on `K` with support off the quadric
-  obtain ⟨φ, hφ_one, hφ_comp, hφ_supp, -⟩ :=
-    exists_continuousMap_one_of_isCompact_subset_isOpen hK_comp h_open hK
-  let f : C_c(ι → A, ℝ≥0) :=
-    ⟨⟨fun x ↦ (φ x).toNNReal, by fun_prop⟩,
-      HasCompactSupport.comp_left (g := Real.toNNReal) hφ_comp Real.toNNReal_zero⟩
-  have hf_coe : ⇑f = Real.toNNReal ∘ φ := by
-    ext x
-    simp [f]
-  have hf_supp : tsupport f ⊆ tsupport φ := by
-    rw [hf_coe]
-    exact tsupport_comp_subset Real.toNNReal_zero φ
-  refine le_antisymm ?_ zero_le
-  calc
-    l β K = ∫⁻ _ in K, 1 ∂l β := by simp
-    _ ≤ ∫⁻ x in K, f x ∂l β :=
-      setLIntegral_mono' hK_comp.measurableSet fun x hx ↦ by simp [f, hφ_one hx]
-    _ ≤ ∫⁻ x, f x ∂l β := setLIntegral_le_lintegral K _
-    _ = 0 := hl.lintegral_eq_zero P fun x hx ↦ hφ_supp (hf_supp hx)
+  exact ae_iff.2 (measure_eq_zero_of_forall_lintegral_eq_zero h_open fun f hf ↦
+    hl.lintegral_eq_zero P fun x hx ↦ hf hx)
 
 /-- If `M` has a left inverse `L` and pulls the form `J` back to `T`, then the pushforwards of a
 disintegration `(l_β)` of `μ` along `T` disintegrate `μ.map M.mulVec` along `J`. -/
