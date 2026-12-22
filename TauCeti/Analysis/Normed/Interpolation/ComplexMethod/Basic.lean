@@ -770,10 +770,10 @@ namespace ComplexMethodSpace
 variable {C}
 
 variable (θ : ℝ) in
-/-- The inclusion of the intersection `X₀ ∩ X₁` into `[X₀, X₁]_θ`, the class of the admissible
-function `exp ((z - θ)²) x`. For `0 ≤ θ ≤ 1` it lies over the inclusion of the intersection into
-the sum space (`ComplexMethodSpace.toSum_ofInter`). It does not increase norms
-(`ComplexMethodSpace.norm_ofInter_le`). -/
+/-- The canonical map of the intersection `X₀ ∩ X₁` into `[X₀, X₁]_θ`, sending `x` to the class of
+the admissible function `exp ((z - θ)²) x`. For `0 ≤ θ ≤ 1` it is an inclusion, lying over the
+inclusion of the intersection into the sum space (`ComplexMethodSpace.toSum_ofInter`); for other
+`θ` it is zero. It does not increase norms (`ComplexMethodSpace.norm_ofInter_le`). -/
 def ofInter : C.inter →L[ℂ] C.ComplexMethodSpace θ := (mk θ).comp (C.gaussianTrace one_pos θ)
 
 /-- For `0 ≤ θ ≤ 1`, the inclusion of the intersection into `[X₀, X₁]_θ` lies over its inclusion
@@ -783,7 +783,7 @@ theorem toSum_ofInter {θ : ℝ} (hθ : θ ∈ Icc 0 1) (x : C.inter) :
     toSum (ofInter θ x) = C.fstToSum (C.interFst x) := by
   simpa [ofInter] using C.stripEval_gaussianTrace one_pos θ x (z := θ) (by simpa using hθ)
 
-/-- The inclusion of the intersection into `[X₀, X₁]_θ` does not increase norms:
+/-- The canonical map of the intersection into `[X₀, X₁]_θ` does not increase norms:
 `‖x‖_θ ≤ max ‖x‖_{X₀} ‖x‖_{X₁}`. For `θ` outside `[0, 1]` the left-hand side is zero. -/
 theorem norm_ofInter_le (θ : ℝ) (x : C.inter) : ‖ofInter θ x‖ ≤ ‖x‖ := by
   by_cases hθ : θ ∈ Icc 0 1
@@ -794,7 +794,7 @@ theorem norm_ofInter_le (θ : ℝ) (x : C.inter) : ‖ofInter θ x‖ ≤ ‖x�
     (norm_prod_le_iff.2 ⟨(BoundedContinuousFunction.norm_const_le _).trans (C.norm_interFst_le x),
       (BoundedContinuousFunction.norm_const_le _).trans (C.norm_interSnd_le x)⟩)
 
-/-- The inclusion of the intersection into `[X₀, X₁]_θ` has operator norm at most one. -/
+/-- The canonical map of the intersection into `[X₀, X₁]_θ` has operator norm at most one. -/
 theorem opNorm_ofInter_le (θ : ℝ) :
     ‖(ofInter θ : C.inter →L[ℂ] C.ComplexMethodSpace θ)‖ ≤ 1 :=
   ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x => by simpa using norm_ofInter_le θ x

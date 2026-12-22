@@ -793,7 +793,7 @@ theorem exists_norm_inclusion_le_mul_norm_inclusion_rpow_mul_norm_rpow (hp : 1 <
         e.toContinuousLinearMap.le_opNorm _
     _ ≤ ‖e.toContinuousLinearMap‖ * (‖C.interFst x‖ ^ (1 - θ) * ‖C.interSnd x‖ ^ θ) := by
         gcongr
-        exact ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow ⟨hθ.1.le, hθ.2.le⟩ x
+        exact ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow θ x
     _ = _ := by rw [interFst_apply, interSnd_apply, mul_assoc]
 
 end BesselPotentialSpace

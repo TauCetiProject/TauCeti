@@ -138,13 +138,14 @@ theorem denseRange_interToRealInterClosure : DenseRange (interToRealInterClosure
 variable {θ J₀ J₁}
 
 /-- **The interpolation inequality** on the real intersection:
-`‖x‖_θ ≤ ‖J₀ x‖_{Y₀} ^ (1 - θ) ‖J₁ x‖_{Y₁} ^ θ` for `x ∈ X₀ ∩ X₁` and `0 ≤ θ ≤ 1`. -/
-theorem norm_interToRealInterClosure_le_rpow_mul_rpow (hθ : θ ∈ Icc 0 1) (x : C.inter) :
+`‖x‖_θ ≤ ‖J₀ x‖_{Y₀} ^ (1 - θ) ‖J₁ x‖_{Y₁} ^ θ` for `x ∈ X₀ ∩ X₁`. For `θ` outside `[0, 1]`
+the left-hand side is zero. -/
+theorem norm_interToRealInterClosure_le_rpow_mul_rpow (x : C.inter) :
     ‖interToRealInterClosure θ J₀ J₁ hJ x‖ ≤
       ‖J₀ (C.interFst x)‖ ^ (1 - θ) * ‖J₁ (C.interSnd x)‖ ^ θ := by
   rw [← Submodule.norm_coe, coe_interToRealInterClosure, ← interFst_interOfReal J₀ J₁ hJ,
     ← interSnd_interOfReal J₀ J₁ hJ]
-  exact norm_ofInter_le_rpow_mul_rpow hθ _
+  exact norm_ofInter_le_rpow_mul_rpow θ _
 
 end RealInterClosure
 
@@ -341,6 +342,7 @@ theorem realInterClosureEquiv_symm_apply (u : realInterClosure θ J₀' J₁' hJ
 
 /-- On the real intersection, the isomorphism of real interpolation spaces is the identity of
 `X₀ ∩ X₁`. -/
+@[simp]
 theorem realInterClosureEquiv_interToRealInterClosure (x : C.inter) :
     realInterClosureEquiv θ hJ hJ' e₀ e₁ h hsymm he₀ (interToRealInterClosure θ J₀ J₁ hJ x) =
       interToRealInterClosure θ J₀' J₁' hJ' x := by
@@ -349,6 +351,7 @@ theorem realInterClosureEquiv_interToRealInterClosure (x : C.inter) :
 
 /-- On the real intersection, the inverse isomorphism of real interpolation spaces is the identity
 of `X₀ ∩ X₁`. -/
+@[simp]
 theorem realInterClosureEquiv_symm_interToRealInterClosure (x : C.inter) :
     (realInterClosureEquiv θ hJ hJ' e₀ e₁ h hsymm he₀).symm
         (interToRealInterClosure θ J₀' J₁' hJ' x) =
@@ -401,12 +404,12 @@ abbrev interToRealComplexMethod (θ : ℝ) : C.inter →L[ℝ] C.realComplexMeth
 variable {C}
 
 /-- **The interpolation inequality** on the real intersection:
-`‖x‖_θ ≤ ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ` for `x ∈ X₀ ∩ X₁` and `0 ≤ θ ≤ 1`. -/
-theorem norm_interToRealComplexMethod_le_rpow_mul_rpow {θ : ℝ} (hθ : θ ∈ Icc 0 1)
-    (x : C.inter) :
+`‖x‖_θ ≤ ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ` for `x ∈ X₀ ∩ X₁`. For `θ` outside `[0, 1]` the
+left-hand side is zero. -/
+theorem norm_interToRealComplexMethod_le_rpow_mul_rpow {θ : ℝ} (x : C.inter) :
     ‖C.interToRealComplexMethod θ x‖ ≤ ‖C.interFst x‖ ^ (1 - θ) * ‖C.interSnd x‖ ^ θ := by
   simpa using norm_interToRealInterClosure_le_rpow_mul_rpow
-    C.complexify_embed₀_ofRealLI_interFst hθ x
+    C.complexify_embed₀_ofRealLI_interFst x
 
 variable {X₀' X₁' V' : Type*} [NormedAddCommGroup X₀'] [NormedSpace ℝ X₀']
   [NormedAddCommGroup X₁'] [NormedSpace ℝ X₁'] [AddCommGroup V'] [Module ℝ V'] [TopologicalSpace V']

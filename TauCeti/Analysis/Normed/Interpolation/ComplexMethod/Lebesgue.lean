@@ -298,7 +298,7 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
   · have hone₁ : (refl ℂ ℂ).interFst one = 1 := by rw [interFst_apply]
     rw [ComplexMethodSpace.toSum_analyticFamilyMap, ComplexMethodSpace.toSum_ofInter hθ, hone₁]
     exact sumSpaceEmbed_sumFamily_self f hf hp_top g hfg
-  · refine (ComplexMethodSpace.norm_analyticFamilyMap_le hT hθ (M₀ := N ^ (1 + (0 - θ) * s))
+  · refine (ComplexMethodSpace.norm_analyticFamilyMap_le hT (M₀ := N ^ (1 + (0 - θ) * s))
       (M₁ := N ^ (1 + (1 - θ) * s)) (by positivity) (by positivity)
       (fun t c => by simpa only [interFst_fiberInter] using h₀ t c)
       (fun t c => by simpa only [interSnd_fiberInter] using h₁ t c) _).trans ?_
@@ -413,12 +413,14 @@ theorem exists_sumSpaceEmbed_toSum_eq_ofLp_and_norm_le_of_mem_Ioo (hθ : θ ∈ 
   exists_sumSpaceEmbed_toSum_eq_ofLp_and_norm_le (Ioo_subset_Icc_self hθ) hp
     (eq_top_iff_of_inv_eq hθ hp).1 f
 
+omit [Fact (1 ≤ p)] in
 /-- The complex interpolation norm of a common endpoint element is bounded by its
-intermediate Lebesgue norm, for `1 / p = (1 - θ) / p₀ + θ / p₁`, with `p < ∞` unless
-`p₀ = p₁ = ∞`. For `θ` outside `[0, 1]` the left-hand side is zero. -/
+intermediate Lebesgue norm, for `0 ≤ θ ≤ 1` and `1 / p = (1 - θ) / p₀ + θ / p₁`. For `θ` outside
+`[0, 1]` the left-hand side is zero; there `hp` reads with `ENNReal.ofReal`, which replaces a
+negative weight by zero. -/
 theorem ComplexMethodSpace.norm_ofInter_le_toReal_eLpNorm
     (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
-    (hp_top : p = ∞ → p₀ = ∞ ∧ p₁ = ∞) (x : (lebesgue ℂ E μ p₀ p₁).inter) :
+    (x : (lebesgue ℂ E μ p₀ p₁).inter) :
     ‖ComplexMethodSpace.ofInter θ x‖ ≤ (eLpNorm
       ((lebesgue ℂ E μ p₀ p₁).interFst x) p μ).toReal := by
   by_cases hθ : θ ∈ Icc (0 : ℝ) 1
@@ -427,6 +429,15 @@ theorem ComplexMethodSpace.norm_ofInter_le_toReal_eLpNorm
   have he : ((lebesgue ℂ E μ p₀ p₁).interFst x : α → E) =ᵐ[μ]
       (lebesgue ℂ E μ p₀ p₁).interSnd x := by
     simpa only [interFst_apply, interSnd_apply] using mem_lebesgue_inter_iff.1 x.property
+  -- at the endpoints the `θ` norm on the intersection is the `X₀` or `X₁` norm
+  rcases hθ.1.eq_or_lt with rfl | hθ₀
+  · obtain rfl : p = p₀ := by simpa using hp
+    rw [ComplexMethodSpace.norm_ofInter_zero, Lp.norm_def]
+  rcases hθ.2.eq_or_lt with rfl | hθ₁
+  · obtain rfl : p = p₁ := by simpa using hp
+    rw [ComplexMethodSpace.norm_ofInter_one, Lp.norm_def, eLpNorm_congr_ae he]
+  have : Fact (1 ≤ p) := ⟨one_le_of_inv_eq Fact.out Fact.out hθ hp⟩
+  have hp_top := (eq_top_iff_of_inv_eq ⟨hθ₀, hθ₁⟩ hp).1
   have h₀ := Lp.memLp ((lebesgue ℂ E μ p₀ p₁).interFst x)
   have h₁ := (Lp.memLp ((lebesgue ℂ E μ p₀ p₁).interSnd x)).ae_eq he.symm
   have hx : MemLp ((lebesgue ℂ E μ p₀ p₁).interFst x) p μ := by

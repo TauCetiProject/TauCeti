@@ -23,8 +23,9 @@ parameter `0 < θ < 1`. `TauCeti.FourierBound.of_le` restates it as the bound `A
 for `1 ≤ a ≤ p` and also covers the two endpoints `a = 1` and `a = p`.
 
 The argument interpolates the scalar integral pairing of a Fourier transform with a
-dual-valued test, using `TauCeti.CompatibleCouple.ComplexMethodSpace.bilin` and the
-contractive inclusion `TauCeti.CompatibleCouple.lpToLebesgueComplexMethod`.
+dual-valued test, using
+`TauCeti.CompatibleCouple.ComplexMethodSpace.norm_ofInter_apply_le` and the contractive inclusion
+`TauCeti.CompatibleCouple.lpToLebesgueComplexMethod`.
 The norming integral pairing and self-duality of Fourier type then recover the
 vector-valued estimate.
 
@@ -103,6 +104,7 @@ private theorem exists_fourierPairing (h : FourierBound X V p q A) :
         have hu := U₁.le_of_opNorm_le hU₁ (C.interSnd x)
         nlinarith [norm_nonneg (D.interSnd y)]
 
+omit [Fact (1 ≤ a)] in
 private theorem norm_integral_fourier_pairing_le (h : FourierBound X V p q A)
     (hθ : θ ∈ Ioo 0 1)
     (ha : a⁻¹ = ENNReal.ofReal (1 - θ) + ENNReal.ofReal θ * p⁻¹)
@@ -134,30 +136,25 @@ private theorem norm_integral_fourier_pairing_le (h : FourierBound X V p q A)
       ‖E.interSnd (T x y)‖ ≤ (A : ℝ) * (‖C.interSnd x‖ * ‖D.interSnd y‖) := by
     rw [interSnd_apply, hT]
     exact h₁ x y
-  have ht := ComplexMethodSpace.opNorm_bilin_le (T := T) (θ := θ)
-    zero_le_one A.coe_nonneg h₀' h₁'
-  have he := ComplexMethodSpace.bilin_ofInter_ofInter (T := T) (θ := θ)
-    zero_le_one A.coe_nonneg h₀' h₁' x y
   have hnorm : ‖ComplexMethodSpace.ofInter θ (T x y)‖ = ‖B x y‖ := by
     rw [ComplexMethodSpace.norm_refl, ← norm_refl_sumSpaceEmbed,
       ComplexMethodSpace.toSum_ofInter (Ioo_subset_Icc_self hθ),
       sumSpaceEmbed_fstToSum, refl_embed₀, ContinuousLinearMap.id_apply, interFst_apply, hT]
   have ha' : a⁻¹ = ENNReal.ofReal (1 - θ) * (1 : ℝ≥0∞)⁻¹ +
       ENNReal.ofReal θ * p⁻¹ := by simpa using ha
-  rw [← hB, ← hnorm, ← he]
-  calc ‖ComplexMethodSpace.bilin θ T (ComplexMethodSpace.ofInter θ x)
-        (ComplexMethodSpace.ofInter θ y)‖ ≤
-        (1 ^ (1 - θ) * (A : ℝ) ^ θ) * ‖ComplexMethodSpace.ofInter θ x‖ *
-          ‖ComplexMethodSpace.ofInter θ y‖ :=
-      ((ComplexMethodSpace.bilin θ T).le_opNorm₂ _ _).trans (by gcongr)
+  rw [← hB, ← hnorm]
+  calc ‖ComplexMethodSpace.ofInter θ (T x y)‖ ≤
+        1 ^ (1 - θ) * (A : ℝ) ^ θ *
+          (‖ComplexMethodSpace.ofInter θ x‖ * ‖ComplexMethodSpace.ofInter θ y‖) :=
+      ComplexMethodSpace.norm_ofInter_apply_le T zero_le_one A.coe_nonneg h₀' h₁' x y
     _ ≤ _ := by
       simp only [Real.one_rpow, one_mul]
+      rw [mul_assoc]
       gcongr
-      · exact ComplexMethodSpace.norm_ofInter_le_toReal_eLpNorm ha'
-          (eq_top_iff_of_inv_eq hθ ha').1 x
-      · exact ComplexMethodSpace.norm_ofInter_le_toReal_eLpNorm ha'
-          (eq_top_iff_of_inv_eq hθ ha').1 y
+      · exact ComplexMethodSpace.norm_ofInter_le_toReal_eLpNorm ha' x
+      · exact ComplexMethodSpace.norm_ofInter_le_toReal_eLpNorm ha' y
 
+omit [Fact (1 ≤ a)] in
 private theorem norm_integral_fourier_pairing_simpleFunc_le (h : FourierBound X V p q A)
     (hθ : θ ∈ Ioo 0 1)
     (ha : a⁻¹ = ENNReal.ofReal (1 - θ) + ENNReal.ofReal θ * p⁻¹)
@@ -178,6 +175,7 @@ private theorem norm_integral_fourier_pairing_simpleFunc_le (h : FourierBound X 
     rw [hξ, Real.fourier_congr_ae hg.coeFn_toL1]
   rwa [he] at hb
 
+omit [Fact (1 ≤ a)] in
 private theorem eLpNorm_fourier_simpleFunc_strongDual_le (h : FourierBound X V p q A)
     (hθ : θ ∈ Ioo 0 1)
     (ha : a⁻¹ = ENNReal.ofReal (1 - θ) + ENNReal.ofReal θ * p⁻¹)

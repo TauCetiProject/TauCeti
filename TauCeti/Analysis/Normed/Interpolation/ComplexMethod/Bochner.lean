@@ -255,7 +255,7 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
       ← map_smul (L1AddLinfty.ofLp : Lp C.SumSpace p μ →L[ℂ] L1AddLinfty ℂ C.SumSpace μ),
       weight_smul_indicatorConstLp (hA y) (hμA y)]
   · -- Stein's interpolation theorem with contractive boundary operators
-    refine (ComplexMethodSpace.norm_analyticFamilyMap_le hT hθ zero_le_one zero_le_one
+    refine (ComplexMethodSpace.norm_analyticFamilyMap_le hT zero_le_one zero_le_one
       (fun t x => ?_) (fun t x => ?_) _).trans ?_
     · rw [one_mul]
       simpa [indicatorConstLp_smul] using norm_sum_indicatorConstLp_smul_le hA hμA hd
@@ -373,7 +373,7 @@ theorem exists_lpToBochnerComplexMethod_eq_ofInter [T2Space V]
         ‖(C.bochnerCouple p₀ p₁ μ).interSnd u‖ ^ θ := by
   obtain ⟨v, hvu, hmem, hle⟩ := C.exists_interFst_ae_eq_and_memLp_comp hθ hp
     (ComplexMethodSpace.ofInter θ) (fun x ↦ (enorm_le_ofReal_mul_rpow_mul_rpow_iff zero_le_one hθ).2
-      ((ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow hθ x).trans_eq (one_mul _).symm)) u
+      ((ComplexMethodSpace.norm_ofInter_le_rpow_mul_rpow θ x).trans_eq (one_mul _).symm)) u
   rw [ENNReal.ofReal_one, one_mul, ← eLpNorm_congr_ae hmem.coeFn_toLp] at hle
   exact ⟨hmem.toLp _, (C.lpToBochnerComplexMethod_eq_ofInter_iff hθ hp hp_top _ u
     hvu).2 hmem.coeFn_toLp, Lp.norm_le_norm_rpow_mul_norm_rpow_of_eLpNorm_le hθ hle⟩
@@ -502,16 +502,13 @@ theorem norm_bochnerToPiLpComplexMethod_le (hA : ∀ i, MeasurableSet (A i))
     (hd : Pairwise (Function.onFun Disjoint A))
     (v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ) :
     ‖C.bochnerToPiLpComplexMethod p₀ p₁ hμA v‖ ≤ ‖v‖ := by
-  by_cases hθ : θ ∉ Icc (0 : ℝ) 1
-  · simp [ComplexMethodSpace.eq_zero_of_notMem hθ v]
-  rw [not_not] at hθ
   have hc₀ (i : ι) (t : ℝ) : μ.real (A i) ^ (1 - p₀.toReal⁻¹) *
       ‖weight (1 - p₀.toReal⁻¹) (1 - p₁.toReal⁻¹) (μ.real (A i)) (t * I)‖ ≤ 1 := by
     simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _
   have hc₁ (i : ι) (t : ℝ) : μ.real (A i) ^ (1 - p₁.toReal⁻¹) *
       ‖weight (1 - p₀.toReal⁻¹) (1 - p₁.toReal⁻¹) (μ.real (A i)) (1 + t * I)‖ ≤ 1 := by
     simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _
-  refine (ComplexMethodSpace.norm_analyticFamilyMap_le _ hθ zero_le_one zero_le_one
+  refine (ComplexMethodSpace.norm_analyticFamilyMap_le _ zero_le_one zero_le_one
     (fun t x => ?_) (fun t x => ?_) v).trans (by simp)
   · have h := TauCeti.norm_toLp_smul_setIntegral_le hA hμA hd (fun i => hc₀ i t) x
     rw [← PiLp.univ_sum_single (WithLp.toLp p₀ _)] at h
