@@ -30,7 +30,7 @@ word in the `Fᵢ^(n)`.
 
 ## Main results
 
-* `TauCeti.IsHighestWeightSystem.exists_linearEquiv`: the uniqueness theorem.
+* `TauCeti.IsHighestWeightSystem.existsUnique_linearEquiv`: the uniqueness theorem.
 -/
 
 public section
@@ -256,13 +256,28 @@ private theorem swap_mem_pairSpan {z : M × M'} (hz : z ∈ pairSpan F F' m m') 
   rintro _ ⟨a, rfl⟩
   exact Submodule.subset_span ⟨a, rfl⟩
 
+/-- The span of pairs lies in the graph of every map that sends `m` to `m'` and commutes with the
+`Fᵢ^(n)`. -/
+private theorem apply_fst_eq_snd {e : M →ₗ[k] M'} (he : e m = m')
+    (heF : ∀ i n x, e (F i n x) = F' i n (e x)) {z : M × M'} (hz : z ∈ pairSpan F F' m m') :
+    e z.1 = z.2 := by
+  suffices hle : pairSpan F F' m m' ≤
+      LinearMap.eqLocus (e ∘ₗ LinearMap.fst k M M') (LinearMap.snd k M M') from hle hz
+  refine Submodule.span_le.2 ?_
+  rintro _ ⟨a, rfl⟩
+  change e (word F m a) = word F' m' a
+  induction a with
+  | nil => exact he
+  | cons p a ih => rw [word_cons, word_cons, heF, ih]
+
 /-- **Uniqueness of simple highest-weight modules.** Two graded-simple vector spaces with operators
 `Eᵢ^(n)`, `Fᵢ^(n)` that have the same commutation coefficients and highest-weight vectors of the
-same degree are isomorphic, compatibly with the operators, the gradings and the vectors, if the
-degrees `αᵢ` of the operators are linearly independent. -/
-theorem exists_linearEquiv (hα : LinearIndependent ℤ α) (h : IsHighestWeightSystem α c G E F lam m)
+same degree are isomorphic, if the degrees `αᵢ` of the operators are linearly independent. There is
+exactly one isomorphism compatible with the operators, the gradings and the vectors. -/
+theorem existsUnique_linearEquiv (hα : LinearIndependent ℤ α)
+    (h : IsHighestWeightSystem α c G E F lam m)
     (h' : IsHighestWeightSystem α c G' E' F' lam m') :
-    ∃ e : M ≃ₗ[k] M', e m = m' ∧ (∀ i n x, e (E i n x) = E' i n (e x)) ∧
+    ∃! e : M ≃ₗ[k] M', e m = m' ∧ (∀ i n x, e (E i n x) = E' i n (e x)) ∧
       (∀ i n x, e (F i n x) = F' i n (e x)) ∧ ∀ μ x, x ∈ G.piece μ ↔ e x ∈ G'.piece μ := by
   let P := pairSpan F F' m m'
   have h1 : Function.Bijective (LinearMap.fst k M M' ∘ₗ P.subtype) := by
@@ -294,8 +309,10 @@ theorem exists_linearEquiv (hα : LinearIndependent ℤ α) (h : IsHighestWeight
     rfl
   have hdec (μ : Q) (x : M) : e (decompose G.piece x μ) = decompose G'.piece (e x) μ :=
     heq (pairSpan_decompose h h' μ (heP x))
-  refine ⟨e, heq (Submodule.subset_span ⟨[], rfl⟩), fun i n x => heq (pairSpan_e h h' i n (heP x)),
-    fun i n x => heq (pairSpan_f h h' i n (heP x)), fun μ x => ⟨fun hx => ?_, fun hx => ?_⟩⟩
+  refine ⟨e, ⟨heq (Submodule.subset_span ⟨[], rfl⟩), fun i n x => heq (pairSpan_e h h' i n (heP x)),
+    fun i n x => heq (pairSpan_f h h' i n (heP x)), fun μ x => ⟨fun hx => ?_, fun hx => ?_⟩⟩,
+    fun e' he' => LinearEquiv.ext fun x =>
+      apply_fst_eq_snd (e := e'.toLinearMap) he'.1 he'.2.2.1 (heP x)⟩
   · rw [← decompose_of_mem_same _ hx, hdec]
     exact (decompose G'.piece (e x) μ).property
   · have h3 := hdec μ x

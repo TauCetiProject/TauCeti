@@ -56,16 +56,32 @@ private theorem orderSign_mul_orderSign [LinearOrder ι] {σ : ι → kˣ} (hσ 
     exact_mod_cast (hσ i).symm
   · simp [orderSign, h, h.le, hsymm i j]
 
+private theorem zpow_sq_eq_one {H : Type*} [CommGroup H] {x : H} (hx : x ^ 2 = 1) (z : ℤ) :
+    (x ^ z) ^ 2 = 1 := by
+  rw [← zpow_natCast, zpow_comm, zpow_natCast, hx, one_zpow]
+
+private theorem orderSign_sq [LinearOrder ι] {σ : ι → kˣ} (hσ : ∀ i, σ i ^ 2 = 1)
+    {p : ι → Q →+ ℤ} (i j : ι) : orderSign α σ p i j ^ 2 = 1 := by
+  unfold orderSign
+  split_ifs
+  · exact zpow_sq_eq_one (hσ i) _
+  · exact one_pow 2
+
+private theorem prod_zpow_sq {H : Type*} [CommGroup H] {f : ι → H} (hf : ∀ j, f j ^ 2 = 1)
+    (n : ι →₀ ℤ) : (n.prod fun j z => f j ^ z) ^ 2 = 1 := by
+  rw [Finsupp.prod, ← Finset.prod_pow]
+  exact Finset.prod_eq_one fun j _ => zpow_sq_eq_one (hf j) _
+
 /-- Let the `αᵢ` be linearly independent, `σᵢ² = 1`, `pᵢ(αᵢ) = 2` and `σᵢ^(pᵢ(αⱼ)) = σⱼ^(pⱼ(αᵢ))`.
-There are functions `eᵢ`, `hᵢ` on `Q` with product `σᵢ^(pᵢ - 1)` and signs `θᵢⱼ`, `θᵢᵢ = 1`, such
-that `eᵢ` changes by `θᵢⱼ` and `hᵢ` by `θⱼᵢ` in the direction `αⱼ`. -/
+There are sign-valued functions `eᵢ`, `hᵢ` on `Q` with product `σᵢ^(pᵢ - 1)` and signs `θᵢⱼ`,
+`θᵢᵢ = 1`, such that `eᵢ` changes by `θᵢⱼ` and `hᵢ` by `θⱼᵢ` in the direction `αⱼ`. -/
 theorem exists_signs_mul_eq_zpow (hα : LinearIndependent ℤ α) {σ : ι → kˣ} (hσ : ∀ i, σ i ^ 2 = 1)
     {p : ι → Q →+ ℤ} (hp : ∀ i, p i (α i) = 2)
     (hsymm : ∀ i j, σ i ^ p i (α j) = σ j ^ p j (α i)) :
     ∃ (e h : ι → Q → kˣ) (θ : ι → ι → kˣ), (∀ i, θ i i = 1) ∧ (∀ i j, θ i j ^ 2 = 1) ∧
       (∀ i j μ (z : ℤ), e i (μ + z • α j) = e i μ * θ i j ^ z) ∧
       (∀ i j μ (z : ℤ), h i (μ + z • α j) = h i μ * θ j i ^ z) ∧
-      ∀ i μ, e i μ * h i μ = σ i ^ (p i μ - 1) := by
+      (∀ i μ, e i μ * h i μ = σ i ^ (p i μ - 1)) ∧ ∀ i μ, e i μ ^ 2 = 1 ∧ h i μ ^ 2 = 1 := by
   classical
   obtain ⟨_, -⟩ := exists_wellFoundedLT (α := ι)
   let S := Submodule.span ℤ (Set.range α)
@@ -97,13 +113,10 @@ theorem exists_signs_mul_eq_zpow (hα : LinearIndependent ℤ α) {σ : ι → k
     | single j z =>
       rw [hPs, hPs, ← mul_zpow, hθ, Finsupp.linearCombination_single, map_zsmul, ← zpow_mul,
         smul_eq_mul, mul_comm z]
+  have hθ2 (i j : ι) : θ i j ^ 2 = 1 := orderSign_sq hσ i j
   refine ⟨fun i μ => P (θ i) (n μ), fun i μ => σ i ^ (p i (r μ) - 1) * P (fun j => θ j i) (n μ), θ,
-    fun i => by simp [θ, orderSign], fun i j => ?_, fun i j μ z => ?_, fun i j μ z => ?_,
-    fun i μ => ?_⟩
-  · by_cases hij : i < j
-    · simp only [θ, orderSign, hij, ite_true]
-      rw [← zpow_natCast, zpow_comm, zpow_natCast, hσ, one_zpow]
-    · simp only [θ, orderSign, hij, ite_false, one_pow]
+    fun i => by simp [θ, orderSign], hθ2, fun i j μ z => ?_, fun i j μ z => ?_,
+    fun i μ => ?_, fun i μ => ⟨prod_zpow_sq (hθ2 i) _, ?_⟩⟩
   · dsimp only
     rw [hnadd, hP, hPs]
   · dsimp only
@@ -112,6 +125,7 @@ theorem exists_signs_mul_eq_zpow (hα : LinearIndependent ℤ α) {σ : ι → k
     rw [mul_left_comm, hPθ, hn', ← zpow_add, map_sub]
     congr 1
     ring
+  · rw [mul_pow, prod_zpow_sq (fun j => hθ2 j i), zpow_sq_eq_one (hσ i), one_mul]
 
 private theorem add_choose_two (a t : ℕ) :
     (a + t).choose 2 = a.choose 2 + t.choose 2 + a * t := by
@@ -234,15 +248,20 @@ variable [DecidableEq Q] {α : ι → Q} {c c' : ι → Q → ℕ → ℕ → �
 /-- **Change of signs.** Let `σᵢ` be signs and `pᵢ : Q → ℤ` additive with `pᵢ(αᵢ) = 2` and
 `σᵢ^(pᵢ(αⱼ)) = σⱼ^(pⱼ(αᵢ))`, and let the `αᵢ` be linearly independent. A highest-weight system with
 coefficients `σᵢ^(t (pᵢ(μ) + a - b - t)) c'` becomes one with coefficients `c'`, on the same graded
-space with the same highest-weight vector, after a change of the signs of the operators. -/
+space with the same highest-weight vector, when `Eᵢ^(n)` and `Fᵢ^(n)` are multiplied on the piece of
+degree `μ` by suitable signs `uᵢₙ(μ)` and `wᵢₙ(μ)`. -/
 theorem exists_signTwist (hα : LinearIndependent ℤ α) {σ : ι → kˣ} (hσ : ∀ i, σ i ^ 2 = 1)
     {p : ι → Q →+ ℤ} (hp : ∀ i, p i (α i) = 2)
     (hsymm : ∀ i j, σ i ^ p i (α j) = σ j ^ p j (α i))
     (hc : ∀ i μ a b t, c i μ a b t =
       ((σ i ^ ((t : ℤ) * (p i μ + (a : ℕ) - (b : ℕ) - t)) : kˣ) : k) * c' i μ a b t)
     (hs : IsHighestWeightSystem α c G E F lam m) :
-    ∃ E' F' : ι → ℕ → M →ₗ[k] M, IsHighestWeightSystem α c' G E' F' lam m := by
-  obtain ⟨e, h, θ, hθ, hθ2, he, hh, heh⟩ := exists_signs_mul_eq_zpow hα hσ hp hsymm
+    ∃ (u w : ι → ℕ → Q → kˣ) (E' F' : ι → ℕ → M →ₗ[k] M),
+      (∀ i n μ, u i n μ ^ 2 = 1 ∧ w i n μ ^ 2 = 1) ∧
+      (∀ i n μ, ∀ x ∈ G.piece μ, E' i n x = (u i n μ : k) • E i n x ∧
+        F' i n x = (w i n μ : k) • F i n x) ∧
+      IsHighestWeightSystem α c' G E' F' lam m := by
+  obtain ⟨e, h, θ, hθ, hθ2, he, hh, heh, hs2⟩ := exists_signs_mul_eq_zpow hα hσ hp hsymm
   let u (i : ι) (a : ℕ) (μ : Q) : kˣ := e i μ ^ a * σ i ^ a.choose 2
   let w (i : ι) (b : ℕ) (μ : Q) : kˣ := h i μ ^ b * σ i ^ b.choose 2
   have he' (i j : ι) (μ : Q) (b : ℕ) : e i (μ - b • α j) = e i μ * θ i j ^ (-(b : ℤ)) := by
@@ -261,7 +280,10 @@ theorem exists_signTwist (hα : LinearIndependent ℤ α) {σ : ι → kˣ} (hσ
   have hFE {μ : Q} {x : M} (hx : x ∈ G.piece μ) (i j : ι) (a b : ℕ) :
       F' j b (E' i a x) = ((u i a μ * w j b (μ + a • α i) : kˣ) : k) • F j b (E i a x) := by
     rw [hE hx, map_smul, hF (hs.e_mem hx i a), smul_smul, ← Units.val_mul]
-  refine ⟨E', F', fun i => signTwist_zero σ h (hs.f_zero i),
+  refine ⟨u, w, E', F', fun i n μ => ⟨?_, ?_⟩, fun i n μ x hx => ⟨hE hx i n, hF hx i n⟩, ?_⟩
+  · rw [mul_pow, pow_right_comm, (hs2 i μ).1, pow_right_comm, hσ, one_pow, one_pow, one_mul]
+  · rw [mul_pow, pow_right_comm, (hs2 i μ).2, pow_right_comm, hσ, one_pow, one_pow, one_mul]
+  refine ⟨fun i => signTwist_zero σ h (hs.f_zero i),
     fun i => signTwist_zero σ e (hs.e_zero i), ?_, ?_, ?_, ?_, hs.mem, hs.ne_zero, ?_, ?_⟩
   · exact fun hx i n => hE hx i n ▸ Submodule.smul_mem _ _ (hs.e_mem hx i n)
   · exact fun hx i n => hF hx i n ▸ Submodule.smul_mem _ _ (hs.f_mem hx i n)
