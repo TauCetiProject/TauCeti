@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 public import Mathlib.RingTheory.Unramified.Locus
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Basic
 import TauCeti.RingTheory.DedekindDomain.Different.Derivative
 import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 

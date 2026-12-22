@@ -15,7 +15,7 @@ import Mathlib.RingTheory.DedekindDomain.Different
 import TauCeti.Data.DFinsupp.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Brauer.Unramified
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.RamificationIndex
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Index
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 

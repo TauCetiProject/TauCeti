@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
-public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification
+public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Basic
 
 /-!
 # Valuations of rational primes in adic completions

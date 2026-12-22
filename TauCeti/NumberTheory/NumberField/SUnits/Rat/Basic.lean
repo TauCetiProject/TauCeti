@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.NumberField.SUnits.Regulator
 public import TauCeti.NumberTheory.NumberField.Units.Dirichlet
 public import TauCeti.NumberTheory.NumberField.Units.SUnit.Basic
 public import TauCeti.NumberTheory.NumberField.Units.SUnit.FundamentalSystem
-import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 
 /-!
 # The `S`-units of `ℚ`

@@ -13,7 +13,7 @@ import Mathlib.RingTheory.DedekindDomain.Different
 import TauCeti.NumberTheory.NumberField.CMField.GaussianNorm
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Basic
 import TauCeti.RingTheory.Ideal.LiesOver
 
 /-!
