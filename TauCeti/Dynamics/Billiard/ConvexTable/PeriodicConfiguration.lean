@@ -86,7 +86,7 @@ namespace IsPeriodicConfiguration
 variable (h : T.IsPeriodicConfiguration p q s)
 include h
 
-theorem pos : 0 < q := h.1
+theorem pos : 0 < q := (isPeriodicConfiguration_iff.1 h).1
 
 theorem mem_birkhoffConfigurations : s ∈ birkhoffConfigurations ℓ p q :=
   (isPeriodicConfiguration_iff.1 h).2.1

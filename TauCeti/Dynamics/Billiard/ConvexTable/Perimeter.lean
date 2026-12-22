@@ -175,10 +175,14 @@ variable [NeZero q]
 `∂W/∂s_j = ⟨τ(s_j), u_{j-1}⟩ - ⟨τ(s_j), u_j⟩`. -/
 theorem hasFDerivAt_configurationPerimeter_quasiPeriodicExtend {x : Fin q → ℝ}
     (hx : quasiPeriodicExtend ℓ p x ∈ birkhoffConfigurations ℓ p q) :
-    let s := quasiPeriodicExtend ℓ p x
     HasFDerivAt (fun y => T.configurationPerimeter q (quasiPeriodicExtend ℓ p y))
-      (∑ i : Fin q, (⟪deriv T (s (i : ℕ)), T.chordDir (s ((i : ℕ) - 1)) (s (i : ℕ))⟫ -
-        ⟪deriv T (s (i : ℕ)), T.chordDir (s (i : ℕ)) (s ((i : ℕ) + 1))⟫) •
+      (∑ i : Fin q,
+        (⟪deriv T (quasiPeriodicExtend ℓ p x (i : ℕ)),
+            T.chordDir (quasiPeriodicExtend ℓ p x ((i : ℕ) - 1))
+              (quasiPeriodicExtend ℓ p x (i : ℕ))⟫ -
+          ⟪deriv T (quasiPeriodicExtend ℓ p x (i : ℕ)),
+            T.chordDir (quasiPeriodicExtend ℓ p x (i : ℕ))
+              (quasiPeriodicExtend ℓ p x ((i : ℕ) + 1))⟫) •
           ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin q => ℝ) i) x := by
   have hS (j : ℤ) : HasFDerivAt (fun y : Fin q → ℝ => quasiPeriodicExtend ℓ p y j)
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin q => ℝ)

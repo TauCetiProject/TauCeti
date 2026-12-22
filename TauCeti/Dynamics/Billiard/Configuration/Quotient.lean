@@ -166,6 +166,7 @@ theorem configurationShiftHomeomorph_mul (m n m' n' : ℤ) :
       configurationShiftHomeomorph ℓ p q (m + m') (n + n') :=
   Homeomorph.ext fun s => Subtype.ext (configurationShift_configurationShift m n m' n' s)
 
+@[simp]
 theorem configurationShiftHomeomorph_zero_zero : configurationShiftHomeomorph ℓ p q 0 0 = 1 :=
   Homeomorph.ext fun s => Subtype.ext (configurationShift_zero_zero (s : ℤ → ℝ))
 
@@ -269,19 +270,28 @@ theorem exists_configurationGroup_generator (hℓ : ℓ ≠ 0) (hq : 0 < q) (hc 
       configurationMean_configurationShift hq (mem_birkhoffConfigurations.1 s.property).1,
       mul_assoc, mul_assoc, ← mul_add, hab, mul_one]
 
+/-- The powers of a homeomorphism adding `ℓ / q` to the mean act freely. -/
+private theorem eq_of_zpow_apply_eq_zpow_apply (hℓ : ℓ ≠ 0) (hq : 0 < q)
+    {g : birkhoffConfigurations ℓ p q ≃ₜ birkhoffConfigurations ℓ p q}
+    (hmean : ∀ (i : ℤ) (s : birkhoffConfigurations ℓ p q),
+      configurationMean q ((g ^ i) s : ℤ → ℝ) = configurationMean q s + i * (ℓ / q))
+    {i j : ℤ} {s : birkhoffConfigurations ℓ p q} (h : (g ^ i) s = (g ^ j) s) : i = j := by
+  have hℓq : ℓ / q ≠ 0 := div_ne_zero hℓ (by exact_mod_cast hq.ne')
+  have hs := hmean i s
+  rw [h, hmean, add_right_inj, mul_left_inj' hℓq, Int.cast_inj] at hs
+  exact hs.symm
+
 /-- **`Γ` is infinite cyclic**, for `0 < p < q` coprime. -/
 theorem nonempty_configurationGroup_mulEquiv (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q)
     (hc : p.Coprime q) : Nonempty (configurationGroup ℓ p q ≃* Multiplicative ℤ) := by
   have hq := hp.trans hpq
-  have hℓq : ℓ / q ≠ 0 := div_ne_zero hℓ.ne' (by exact_mod_cast hq.ne')
   obtain ⟨g, hg, hgen, hmean⟩ := exists_configurationGroup_generator hℓ.ne' hq hc
   refine ⟨(MulEquiv.ofBijective (zpowersHom (configurationGroup ℓ p q) ⟨g, hg⟩) ⟨?_, ?_⟩).symm⟩
   · intro i j hij
     have h : g ^ i.toAdd = g ^ j.toAdd := by
       simpa using congrArg Subtype.val hij
-    have hs := hmean i.toAdd ⟨_, equalGapConfiguration_mem hℓ hp hpq 0⟩
-    rw [h, hmean, add_right_inj, mul_left_inj' hℓq, Int.cast_inj] at hs
-    exact Multiplicative.toAdd.injective hs.symm
+    exact Multiplicative.toAdd.injective (eq_of_zpow_apply_eq_zpow_apply hℓ.ne' hq hmean
+      (s := ⟨_, equalGapConfiguration_mem hℓ hp hpq 0⟩) (by rw [h]))
   · rintro ⟨γ, hγ⟩
     obtain ⟨i, rfl⟩ := hgen γ hγ
     exact ⟨Multiplicative.ofAdd i, Subtype.ext (by simp)⟩
@@ -291,14 +301,11 @@ theorem isCancelSMul_configurationGroup (hℓ : ℓ ≠ 0) (hq : 0 < q) (hc : p.
     IsCancelSMul (configurationGroup ℓ p q) (birkhoffConfigurations ℓ p q) where
   right_cancel' := by
     rintro ⟨γ, hγ⟩ ⟨γ', hγ'⟩ s h
-    have hℓq : ℓ / q ≠ 0 := div_ne_zero hℓ (by exact_mod_cast hq.ne')
     obtain ⟨g, -, hgen, hmean⟩ := exists_configurationGroup_generator hℓ hq hc
     obtain ⟨i, rfl⟩ := hgen γ hγ
     obtain ⟨j, rfl⟩ := hgen γ' hγ'
     have h' : (g ^ i) s = (g ^ j) s := by simpa only [configurationGroup_smul_def] using h
-    have hs := hmean i s
-    rw [h', hmean, add_right_inj, mul_left_inj' hℓq, Int.cast_inj] at hs
-    exact Subtype.ext (congrArg (g ^ ·) hs.symm)
+    exact Subtype.ext (congrArg (g ^ ·) (eq_of_zpow_apply_eq_zpow_apply hℓ hq hmean h'))
 
 /-- **`Γ` acts properly discontinuously** on `D_{p,q}`, for coprime `p` and `q`. -/
 theorem properlyDiscontinuousSMul_configurationGroup (hℓ : 0 < ℓ) (hq : 0 < q)
@@ -371,6 +378,7 @@ def mean (hq : 0 < q) : C(ConfigurationQuotient ℓ p q, AddCircle (ℓ / q)) wh
       (continuous_configurationMean.comp continuous_subtypeVal))
 
 /-- The mean of the class of a configuration is its mean modulo `ℓ / q`. -/
+@[simp]
 theorem mean_mk (hq : 0 < q) (s : birkhoffConfigurations ℓ p q) :
     mean hq (mk s) = (configurationMean q s : AddCircle (ℓ / q)) :=
   (rfl)
@@ -398,6 +406,7 @@ def ofMean (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (hc : p.Coprime q) :
 
 /-- The image of `c` modulo `ℓ / q` is the class of the configuration with equal gaps and
 mean `c`. -/
+@[simp]
 theorem ofMean_coe (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (hc : p.Coprime q) (c : ℝ) :
     ofMean hℓ hp hpq hc (c : AddCircle (ℓ / q)) =
       mk ⟨meanConfiguration ℓ p q c, meanConfiguration_mem hℓ hp hpq c⟩ :=
