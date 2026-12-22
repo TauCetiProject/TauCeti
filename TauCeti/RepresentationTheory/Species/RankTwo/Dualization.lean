@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Species.FiniteDualization
-public import TauCeti.RepresentationTheory.Species.RankTwo.DoubleDual
 public import TauCeti.RepresentationTheory.Species.RankTwo.FiniteType
 public import TauCeti.RepresentationTheory.Species.RankTwo.LeftRank
 
@@ -49,7 +48,8 @@ invariant under a single left dual. -/
 theorem finite_indecomposable_leftDual_iff (h : M.FiniteLeft) (hl : M.leftDual.FiniteLeft) :
     Finite (M.leftDual.IndecomposableClasses hl) ↔ Finite (M.IndecomposableClasses h) := by
   rw [← finite_indecomposable_rightDual_iff hl (M.finiteRight_leftDual_iff.mpr h)]
-  exact Equiv.finite_iff (doubleDualIndecomposableEquiv h).symm
+  let e := CategoryTheory.Comma.mapLeftIso (CategoryTheory.Functor.id _) (leftRightTensorIso h)
+  exact Equiv.finite_iff e.indecomposableSkeletonEquiv.symm
 
 /-- Every iterated left dual is left finite and of finite representation type. -/
 theorem finiteLeft_and_finite_indecomposable_leftDualIterate_of_finite_indecomposable
