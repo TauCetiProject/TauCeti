@@ -150,7 +150,11 @@ private def uliftTensorIso :
       let := moduleRight R M
       let := moduleRight R M'
       refine tensorObj_hom_ext R fun m n ↦ ?_
-      -- The two composites are, by definition, the following maps of underlying elements.
+      -- `simp` and `rw` cannot evaluate the composites here: `ModuleCat.comp_apply` and
+      -- `ModuleCat.hom_comp` do not fire, since the values of the composite functors carry the
+      -- module structures of `ModuleCat.of` rather than the `R`-actions `moduleRight` on `M`
+      -- and `ULift M`, so the goal is not type-correct at instance transparency. By definition,
+      -- the two composites are the following maps of underlying elements.
       change ulift (tensorHom R ((ModuleCat.uliftFunctor.{u} Aᵐᵒᵖ).map f) (𝟙 _) (tmul R A m n)) =
         ULift.up (tensorHom R f (𝟙 N) (ulift (tmul R A m n)).down)
       -- `rw` cannot rewrite with `ulift_tmul` here: the `R`-actions on `ULift M` lifted from `M`
