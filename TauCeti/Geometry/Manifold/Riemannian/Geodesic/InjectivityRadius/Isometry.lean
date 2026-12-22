@@ -30,8 +30,8 @@ of a boundaryless Hausdorff source, the target injectivity radius is at most the
 
 * `TauCeti.RiemannianIsometry.injectivityRadiusAt_apply`,
   `TauCeti.RiemannianIsometry.injectivityRadius_eq`: invariance under Riemannian isometries.
-* `TauCeti.IsLocalRiemannianIsometry.isNormalDomain_ball_iff`: at a geodesically complete
-  source point, a normal ball in the target corresponds to a normal ball in the source on
+* `TauCeti.IsLocalRiemannianIsometry.isNormalDomain_ball_iff`: for a ball in the source
+  exponential domain, a normal ball in the target corresponds to a normal ball in the source on
   whose exponential image the local Riemannian isometry is injective.
 * `TauCeti.IsLocalRiemannianIsometry.injectivityRadiusAt_le`: comparison of the target and
   source injectivity radii at a geodesically complete source point.
@@ -141,23 +141,23 @@ theorem isNormalDomain_ball_of_injOn
 
 variable [I.Boundaryless] [T2Space M]
 
-/-- A normal ball on the target lifts to a normal ball at a geodesically complete source point.
+/-- A normal ball lifts if the corresponding ball lies in the source exponential domain.
 The projection is injective on the exponential image of the lifted ball. -/
 theorem isNormalDomain_ball_and_injOn_of_isNormalDomain_ball
-    (hf : IsLocalRiemannianIsometry I J f) (hp : IsGeodesicallyCompleteAt I M p)
+    (hf : IsLocalRiemannianIsometry I J f) (hp : Metric.ball 0 r ⊆ expDomain I M p)
     (hN : IsNormalDomain J N (f p) (Metric.ball 0 r)) :
     IsNormalDomain I M p (Metric.ball 0 r) ∧
       InjOn f (riemannianExp I M p '' Metric.ball 0 r) := by
   have hr : 0 < r := by simpa using hN.zero_mem
   obtain ⟨e, he⟩ := hf.exists_linearIsometryEquiv_eq_mfderiv p
   have heB := mem_ball_zero_iff_linearIsometryEquiv (r := r) e
-  have hcomm : riemannianExp J N (f p) ∘ e = f ∘ riemannianExp I M p := by
-    funext v
-    exact (congrArg (riemannianExp J N (f p)) (he v)).trans (hf.riemannianExp_mfderiv hp v)
+  have hcomm : EqOn (riemannianExp J N (f p) ∘ e) (f ∘ riemannianExp I M p) (Metric.ball 0 r) := by
+    intro v hv
+    exact (congrArg (riemannianExp J N (f p)) (he v)).trans
+      (hf.riemannianExp_mfderiv_of_mem (hp hv))
   have hinj : InjOn (f ∘ riemannianExp I M p) (Metric.ball 0 r) := by
-    rw [← hcomm]
+    refine InjOn.congr ?_ hcomm
     exact fun u hu v hv huv ↦ e.injective (hN.injOn ((heB u).2 hu) ((heB v).2 hv) huv)
-  have hdom : expDomain I M p = univ := expDomain_eq_univ_iff.2 hp
   refine ⟨⟨Metric.isOpen_ball, Metric.mem_ball_self hr,
     (convex_ball _ _).starConvex (Metric.mem_ball_self hr),
     fun u hu v hv huv ↦ hinj hu hv (congrArg f huv), ?_⟩, ?_⟩
@@ -168,18 +168,18 @@ theorem isNormalDomain_ball_and_injOn_of_isNormalDomain_ball
         e.toContinuousLinearEquiv.toDiffeomorph.isLocalDiffeomorph v
     have H := IsLocalDiffeomorphAt.comp (hf := He)
       (hg := hN.isLocalDiffeomorphOn ⟨e v, (heB v).2 hv⟩)
-    rw [hcomm] at H
-    exact H.of_comp_left
+    have heq := hcomm.eventuallyEq_of_mem (Metric.isOpen_ball.mem_nhds hv)
+    exact (H.congr_of_eventuallyEq heq.symm).of_comp_left
       (hf.isLocalDiffeomorph (n := ∞) (by simp) le_rfl (riemannianExp I M p v))
-      (continuousAt_riemannianExp (by rw [hdom]; trivial))
+      (continuousAt_riemannianExp (hp hv))
   · rintro _ ⟨u, hu, rfl⟩ _ ⟨v, hv, rfl⟩ h
     exact congrArg (riemannianExp I M p) (hinj hu hv h)
 
-/-- For a local Riemannian isometry at a geodesically complete source point, a normal ball
+/-- For a local Riemannian isometry and a ball in the source exponential domain, a normal ball
 in the target corresponds to a normal ball in the source on whose exponential image the map
 is injective. -/
 theorem isNormalDomain_ball_iff (hf : IsLocalRiemannianIsometry I J f)
-    (hp : IsGeodesicallyCompleteAt I M p) :
+    (hp : Metric.ball 0 r ⊆ expDomain I M p) :
     IsNormalDomain J N (f p) (Metric.ball 0 r) ↔
       IsNormalDomain I M p (Metric.ball 0 r) ∧
         InjOn f (riemannianExp I M p '' Metric.ball 0 r) :=
@@ -193,7 +193,8 @@ theorem injectivityRadiusAt_le (hf : IsLocalRiemannianIsometry I J f)
     injectivityRadiusAt J N (f p) ≤ injectivityRadiusAt I M p := by
   rw [injectivityRadiusAt_def]
   refine iSup₂_le fun s hs ↦ ?_
-  exact (hf.isNormalDomain_ball_and_injOn_of_isNormalDomain_ball hp hs).1
+  exact (hf.isNormalDomain_ball_and_injOn_of_isNormalDomain_ball
+    (by rw [expDomain_eq_univ_iff.2 hp]; exact subset_univ _) hs).1
     |>.ofReal_le_injectivityRadiusAt
 
 end TauCeti.IsLocalRiemannianIsometry

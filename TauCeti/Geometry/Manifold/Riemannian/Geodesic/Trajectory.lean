@@ -15,16 +15,16 @@ import TauCeti.Geometry.Manifold.IntegralCurve.Flow
 
 This file chooses a total curve for each initial position and velocity.
 The maximal geodesic through `p` with initial velocity `v` is the base projection of the maximal
-integral curve of the geodesic spray through `(p, v)`. The choice is made separately at each
-time. A `C²` manifold with a `C¹` metric suffices to identify the domain with
-`geodesicInterval`, to evaluate the curve at `p` outside that interval, and to show that
-it is constant at zero initial velocity. Indeed, the velocity of each projected witness
-then agrees with the parallel zero field, even without the Hausdorff property.
+integral curve of the geodesic spray through `(p, v)`.  Its integral-curve domain is proved to be
+exactly `geodesicInterval I M p v` for a `C²` manifold with `C¹` metric. At zero velocity
+the curve is constant, since each projected witness has velocity equal to the parallel zero
+field, even without the Hausdorff property.
 
-On a Hausdorff `C³` manifold with a `C²` metric, uniqueness and the flow law hold on the
-witness intervals, including on manifolds with boundary. For a boundaryless model, local
-existence guarantees that the maximal interval always contains zero. The Riemannian
-exponential evaluates the curve at time one.
+The definition is total and takes the value `p` outside its natural domain. The choice of a
+witness is made separately at each time. On a Hausdorff `C³` manifold with a `C²` metric,
+uniqueness and the flow law hold on the witness intervals, even with boundary. In a
+boundaryless model local existence guarantees that the maximal interval contains zero.
+The Riemannian exponential evaluates the curve at time one.
 
 ## Main definitions and results
 

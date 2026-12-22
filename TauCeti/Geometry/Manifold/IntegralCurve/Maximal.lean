@@ -28,12 +28,13 @@ common interval then makes the reading unambiguous, so the maximal curve restric
 witness, is itself an integral curve on the whole interval, and is the largest one: every integral
 curve through `x` on an open interval around `0` is one of its restrictions.
 
-The interval is open and `Set.OrdConnected`. On a boundaryless Banach manifold it contains
-`0` as soon as `v` is `C^1` at `x`. If the manifold is also Hausdorff and `v` is `C^1` everywhere,
-the extension criterion of `Extension.lean` shows that the maximal curve has no cluster point in
-`M` as a finite endpoint is approached. It therefore leaves every compact set there. Under these
-hypotheses a maximal curve confined to a compact set is defined for all time. In particular, every
-`C^1` vector field on a compact Hausdorff boundaryless manifold is complete.
+The interval is open and `Set.OrdConnected`, hence an interval in the order sense, and it contains
+`0` whenever `v` is `C^1` at `x` on a boundaryless Banach manifold. Assume in addition that
+the manifold is Hausdorff and `v` is `C^1` everywhere. At a finite endpoint the extension
+criterion of `Extension.lean` applies with its maximality hypothesis discharged: the maximal curve
+has no cluster point in `M` as the endpoint is approached, so in particular it leaves every compact
+set there. Consequently a maximal curve confined to a compact set is defined for all time, and
+every `C^1` vector field on a compact Hausdorff boundaryless manifold is complete.
 
 Only the initial time `0` is used, matching the intended geodesic application: for the geodesic
 spray on the tangent bundle, `maximalIntegralCurveInterval` is the maximal interval `J(p, v)` of

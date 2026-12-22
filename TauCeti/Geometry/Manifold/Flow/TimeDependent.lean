@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.Basic
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
+import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.MFDeriv.Translation
 import TauCeti.Geometry.Manifold.VectorField.Regularity
 
@@ -377,6 +378,36 @@ theorem uIcc_subset_setOf_mem_timeDependentFlowDomain
   (ordConnected_setOf_mem_timeDependentFlowDomain s x).uIcc_subset
     (mem_timeDependentFlowDomain_self_of_mem h) h
 
+/-- Translating the clock carries any integral curve of the shifted suspension to an
+integral curve of the original suspension. -/
+private theorem mem_timeDependentFlowDomain_of_comp_add_right (θ : ℝ)
+    (h : ((s, t), x) ∈ timeDependentFlowDomain (fun u ↦ X (u + θ))) :
+    ((s + θ, t + θ), x) ∈ timeDependentFlowDomain X := by
+  have hd : MDifferentiable 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ) (fun u : ℝ ↦ u + θ) :=
+    (contDiff_id.add contDiff_const).contMDiff.mdifferentiable one_ne_zero
+  rw [mem_timeDependentFlowDomain, mem_flowDomain, add_sub_add_right_eq_sub]
+  rw [mem_timeDependentFlowDomain, mem_flowDomain] at h
+  refine (hd.prodMap (mdifferentiable_id (I := I) (M := M))).maximalIntegralCurveInterval_subset
+    (X := timeDependentSuspensionField (fun u ↦ X (u + θ)))
+    (Y := timeDependentSuspensionField X) ?_ (s, x) h
+  intro p
+  rw [mfderiv_prodMap (hd p.1) mdifferentiableAt_id, mfderiv_id,
+    mfderiv_eq_fderiv, fderiv_add_const, fderiv_fun_id]
+  -- Clock translation and the identity both have identity derivative on their factors.
+  rfl
+
+/-- **Shifting time**, for the domain: the flow of the shifted field `u ↦ X (u + θ)` from `s` to
+`t` is defined at `x` exactly when the flow of `X` from `s + θ` to `t + θ` is. -/
+theorem mem_timeDependentFlowDomain_comp_add_right_iff (θ : ℝ) :
+    ((s, t), x) ∈ timeDependentFlowDomain (fun u ↦ X (u + θ)) ↔
+      ((s + θ, t + θ), x) ∈ timeDependentFlowDomain X := by
+  refine ⟨mem_timeDependentFlowDomain_of_comp_add_right θ, fun h ↦ ?_⟩
+  -- Translate the shifted field back by the opposite offset.
+  have h' := mem_timeDependentFlowDomain_of_comp_add_right
+    (X := fun u ↦ X (u + θ)) (-θ) (s := s + θ) (t := t + θ) (x := x)
+  simpa only [neg_add_cancel_right, add_neg_cancel_right] using h' (by
+    simpa only [neg_add_cancel_right] using h)
+
 section Flow
 
 variable [T2Space M] [IsManifold I 1 M]
@@ -503,18 +534,6 @@ theorem timeDependentFlowOf_comp_add_right_of_mem (θ : ℝ)
   simp only [timeDependentFlowOf_self] at hmem heq
   exact ⟨hmem, heq⟩
 
-/-- **Shifting time**, for the domain: the flow of the shifted field `u ↦ X (u + θ)` from `s` to
-`t` is defined at `x` exactly when the flow of `X` from `s + θ` to `t + θ` is. -/
-theorem mem_timeDependentFlowDomain_comp_add_right_iff (θ : ℝ) :
-    ((s, t), x) ∈ timeDependentFlowDomain (fun u ↦ X (u + θ)) ↔
-      ((s + θ, t + θ), x) ∈ timeDependentFlowDomain X := by
-  refine ⟨fun h ↦ ?_, fun h ↦ (timeDependentFlowOf_comp_add_right_of_mem hX θ h).1⟩
-  -- Shifting the shifted field back by `-θ` recovers `X`.
-  have h' := (timeDependentFlowOf_comp_add_right_of_mem
-    (contMDiff_comp_add_right_timeDependentField hX θ) (-θ)
-    (s := s + θ) (t := t + θ) (by simpa only [add_neg_cancel_right] using h)).1
-  simpa only [neg_add_cancel_right] using h'
-
 /-- **Shifting time.** The flow of the shifted field `u ↦ X (u + θ)` from time `s` to time `t` is
 the flow of `X` from `s + θ` to `t + θ`. Both sides take the junk value `x` outside the domains of
 the flows, which correspond by `TauCeti.mem_timeDependentFlowDomain_comp_add_right_iff`. -/
@@ -523,7 +542,7 @@ theorem timeDependentFlowOf_comp_add_right (θ s t : ℝ) (x : M) :
   by_cases h : ((s + θ, t + θ), x) ∈ timeDependentFlowDomain X
   · exact (timeDependentFlowOf_comp_add_right_of_mem hX θ h).2
   · rw [timeDependentFlowOf_of_notMem h, timeDependentFlowOf_of_notMem
-      (mt (mem_timeDependentFlowDomain_comp_add_right_iff hX θ).1 h)]
+      (mt (mem_timeDependentFlowDomain_comp_add_right_iff θ).1 h)]
 
 /-- On a boundaryless manifold with complete model space, the time-dependent flow of a
 `C¹` field has open domain. -/

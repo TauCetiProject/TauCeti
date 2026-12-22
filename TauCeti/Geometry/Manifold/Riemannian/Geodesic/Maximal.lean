@@ -18,8 +18,9 @@ geodesic witnesses with those initial data and proves that it is an open interva
 The interval, its rescaling law and the all-time witness at zero velocity need a `C²` manifold
 with a `C¹` metric. A `C³` manifold with a `C²` metric has a `C¹` spray, giving local existence
 at every interior initial state, hence everywhere in a boundaryless model.
-For `a ≠ 0` the interval of `a • v` is the preimage of the interval of `v` under `t ↦ a * t`.
-This is the domain statement used by the exponential map.
+For a nonzero scalar `a`, the homogeneity theorem identifies the interval for `a • v` with
+the inverse scalar image of the interval for `v`; this is the domain statement used later by the
+exponential map.
 
 The interval is defined as a union of geodesic witnesses, so the definition itself does not choose
 one geodesic on the union.  Its membership characterization is suitable for downstream arguments

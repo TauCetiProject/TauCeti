@@ -53,7 +53,7 @@ variable {E H M E' H' M' : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [To
   {s t : ℝ} {x : M}
 
 /-- Keeping the clock fixed lifts the relation between the fields to their suspensions. -/
-private theorem mfderiv_prodMap_timeDependentSuspensionField (hf : MDifferentiable I I' f)
+theorem mfderiv_prodMap_timeDependentSuspensionField (hf : MDifferentiable I I' f)
     (hXY : ∀ u x, mfderiv I I' f x (X u x) = Y u (f x)) (p : ℝ × M) :
     mfderiv (𝓘(ℝ, ℝ).prod I) (𝓘(ℝ, ℝ).prod I') (Prod.map id f) p
       (timeDependentSuspensionField X p) =

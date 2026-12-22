@@ -209,14 +209,14 @@ variable [IsManifold I 3 M]
   [I.Boundaryless] [T2Space M]
   {m k : ℕ∞ω} [IsManifold I m M] [IsContMDiffRiemannianBundle I k E (fun x : M ↦ TangentSpace I x)]
 
+omit [I.Boundaryless] in
 /-- At `s = 0`, every transverse curve `s ↦ exp_(γ t) (s • V t)` of the exponential variation has
 zero covariant acceleration. -/
 @[simp]
 theorem acceleration_exponentialVariation_zero (t : ℝ) :
     acceleration (leviCivitaConnection I M) (fun s ↦ exponentialVariation I γ V s t) 0 = 0 := by
-  unfold exponentialVariation
-  rw [funext (riemannianExp_smul (γ t) (V t))]
-  exact acceleration_maximalGeodesic_eq_zero zero_mem_geodesicInterval
+  obtain ⟨_, ho, h0, h⟩ := exists_isOpen_isGeodesicCurveOn_riemannianExp_smul (γ t) (V t)
+  exact ((isGeodesicCurveOn_iff_of_isOpen ho).mp h).2 0 h0
 
 /-- If `V` vanishes at `a` and `b` and its tangent-bundle lift is `ContMDiffAt` (`C^n`) at every
 point of `uIcc a b`, including both endpoints `a` and `b` (two-sided regularity rather than mere
@@ -501,15 +501,8 @@ theorem contMDiffOn_exponentialVariation_of_mem_expDomain {γ : ℝ → M}
     (hV : ContMDiffOn 𝓘(ℝ, ℝ) I.tangent n
       (fun t ↦ TotalSpace.mk' E (γ t) (V t)) S)
     {s : ℝ} (hs : ∀ t ∈ S, s • V t ∈ expDomain I M (γ t)) :
-    ContMDiffOn 𝓘(ℝ) I n (fun t ↦ exponentialVariation I γ V s t) S := by
-  intro t ht
-  have hjoint : ContMDiffWithinAt 𝓘(ℝ, ℝ × ℝ) I n
-      (fun z : ℝ × ℝ ↦ exponentialVariation I γ V z.1 z.2)
-      {z : ℝ × ℝ | z.2 ∈ S ∧ z.1 • V z.2 ∈ expDomain I M (γ z.2)} (s, t) :=
-    contMDiffOn_exponentialVariation (γ := γ) (V := V) (n := n) (S := S) hm hk hV
-      (s, t) ⟨ht, hs t ht⟩
-  have hφ : ContMDiffWithinAt 𝓘(ℝ) 𝓘(ℝ, ℝ × ℝ) n (fun r : ℝ ↦ (s, r)) S t :=
-    (contDiffWithinAt_const.prodMk contDiffWithinAt_id).contMDiffWithinAt
-  exact hjoint.comp t hφ fun r hr ↦ ⟨hr, hs r hr⟩
+    ContMDiffOn 𝓘(ℝ) I n (fun t ↦ exponentialVariation I γ V s t) S :=
+  (contMDiffOn_exponentialVariation γ V hm hk hV).comp
+    (contDiff_prodMk_right s).contMDiff.contMDiffOn (fun t ht ↦ ⟨ht, hs t ht⟩)
 
 end TauCeti.Manifold

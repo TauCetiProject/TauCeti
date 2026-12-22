@@ -11,6 +11,7 @@ import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Uniqueness
 import TauCeti.Geometry.Manifold.Riemannian.Submersion.Integrability
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Hom
 import TauCeti.Analysis.ODE.Gronwall
+import TauCeti.Geometry.Manifold.IntegralCurve.Interval
 
 /-!
 # Horizontal geodesics and horizontal lifting under Riemannian submersions
@@ -39,7 +40,8 @@ interaction between geodesics in the total space `M` and geodesics in the base `
 4. **Horizontal lifting of base geodesics.** For Hausdorff `M` and `N`, horizontal
    geodesic lifts of a base geodesic through a prescribed point in the fibre are unique on any
    preconnected parameter set (`eqOn_of_isGeodesicCurveOn_horizontalLift`), exist locally around any
-   interior parameter when `M` is boundaryless (`exists_Ioo_isGeodesicCurveOn_horizontalLift`),
+   interior parameter with interior lifted initial state
+   (`exists_Ioo_isGeodesicCurveOn_horizontalLift`, even without Hausdorffness),
    and exist globally on `ℝ` whenever `M` is geodesically complete at the starting point. This
    holds in particular for boundaryless, metrically complete `M`
    (`exists_isGeodesicCurve_horizontalLift_of_completeSpace`).
@@ -620,33 +622,31 @@ theorem eqOn_of_isGeodesicCurveOn_horizontalLift [T2Space M]
   rw [curveVelocityLiftWithin_apply, curveVelocityLiftWithin_apply] at htan ⊢
   exact h.totalSpace_eq_of_tangentMap_eq hpt hhor₁ hhor₂ htan
 
-private theorem exists_Ioo_horizontalLift_from [I.Boundaryless] [T2Space N]
+private theorem exists_Ioo_horizontalLift_from
     {c₀ : ℝ → N} {δ : ℝ} {p : M} {q : N} {w : TangentSpace J q}
-    (hq : f p = q) (hc₀ : IsGeodesicCurveOnFrom J c₀ (Ioo (-δ) δ) q w) :
+    (hq : f p = q) (hc₀ : IsGeodesicCurveOnFrom J c₀ (Ioo (-δ) δ) q w)
+    (hp : I.tangent.IsInteriorPoint (TotalSpace.mk' E p (h.horizontalLift p (hq ▸ w)))) :
     ∃ a₁ b₁ : ℝ, 0 ∈ Ioo a₁ b₁ ∧ Ioo a₁ b₁ ⊆ Ioo (-δ) δ ∧
       ∃ γ₀ : ℝ → M, IsGeodesicCurveOnFrom I γ₀ (Ioo a₁ b₁) p (h.horizontalLift p (hq ▸ w)) ∧
         EqOn (f ∘ γ₀) c₀ (Ioo a₁ b₁) ∧
         ∀ r ∈ Ioo a₁ b₁, curveVelocity I γ₀ r ∈ (mfderiv I J f (γ₀ r)).kerᗮ := by
   subst hq
   obtain ⟨a₀, b₀, _, h0, γ₀, hγ₀⟩ :=
-    exists_geodesicCurveOnFrom_Ioo (I := I) (M := M) p (h.horizontalLift p w)
-  let a₁ := max (-δ) a₀
-  let b₁ := min δ b₀
-  have h0u : (0 : ℝ) ∈ Ioo a₁ b₁ :=
-    ⟨max_lt hc₀.zero_mem.1 h0.1, lt_min hc₀.zero_mem.2 h0.2⟩
-  have hu₁ : Ioo a₁ b₁ ⊆ Ioo (-δ) δ :=
-    fun r hr ↦ ⟨(le_max_left _ _).trans_lt hr.1, hr.2.trans_le (min_le_left _ _)⟩
-  have hu₂ : Ioo a₁ b₁ ⊆ Ioo a₀ b₀ :=
-    fun r hr ↦ ⟨(le_max_right _ _).trans_lt hr.1, hr.2.trans_le (min_le_right _ _)⟩
-  have hγ₀u : IsGeodesicCurveOnFrom I γ₀ (Ioo a₁ b₁) p (h.horizontalLift p w) :=
-    hγ₀.mono (uniqueDiffOn_Ioo _ _) hu₂ h0u
-  have hc₀u : IsGeodesicCurveOnFrom J c₀ (Ioo a₁ b₁) (f p) w :=
-    hc₀.mono (uniqueDiffOn_Ioo _ _) hu₁ h0u
-  have hfγ₀u : IsGeodesicCurveOnFrom J (f ∘ γ₀) (Ioo a₁ b₁) (f p) w :=
-    h.isGeodesicCurveOnFrom_comp_horizontalLift hγ₀u isPreconnected_Ioo
-  have heq : EqOn (f ∘ γ₀) c₀ (Ioo a₁ b₁) := by
-    simpa only [inter_self] using hfγ₀u.eqOn_of_inter hc₀u (by simpa using isPreconnected_Ioo)
-  refine ⟨a₁, b₁, h0u, hu₁, γ₀, hγ₀u, heq, fun r hr ↦ ?_⟩
+    exists_geodesicCurveOnFrom_Ioo_of_isInteriorPoint hp
+  have hfγ₀ := h.isGeodesicCurveOnFrom_comp_horizontalLift hγ₀ isPreconnected_Ioo
+  obtain ⟨h₁, h₁₀⟩ := hfγ₀.isMIntegralCurveOn_lift
+  obtain ⟨h₂, h₂₀⟩ := hc₀.isMIntegralCurveOn_lift
+  have hnear := (h₁.mono inter_subset_left).eventuallyEq_of_isPreconnected
+    (h₂.mono inter_subset_right) (by rw [Ioo_inter_Ioo]; exact isPreconnected_Ioo)
+    ⟨h0, hc₀.zero_mem⟩ contMDiff_one_geodesicSpray.contMDiffAt (h₁₀.trans h₂₀.symm)
+  have hU := (isOpen_Ioo.inter isOpen_Ioo).mem_nhds
+    (show (0 : ℝ) ∈ Ioo a₀ b₀ ∩ Ioo (-δ) δ from ⟨h0, hc₀.zero_mem⟩)
+  rw [nhdsWithin_eq_nhds.2 hU] at hnear
+  obtain ⟨a₁, b₁, h0u, hu⟩ := mem_nhds_iff_exists_Ioo_subset.mp (inter_mem hU hnear)
+  have hγ₀u := hγ₀.mono (uniqueDiffOn_Ioo a₁ b₁) (fun _ hr ↦ (hu hr).1.1) h0u
+  refine ⟨a₁, b₁, h0u, fun _ hr ↦ (hu hr).1.2, γ₀, hγ₀u, ?_, fun r hr ↦ ?_⟩
+  · intro t ht
+    simpa only [curveVelocityLiftWithin_proj] using congrArg TotalSpace.proj (hu ht).2
   rw [← curveVelocityWithin_of_mem_nhds (isOpen_Ioo.mem_nhds hr)]
   exact h.mem_orthogonal_ker_curveVelocityWithin_of_isGeodesicCurveOn hγ₀u.isGeodesicCurveOn
     isPreconnected_Ioo h0u
@@ -654,12 +654,15 @@ private theorem exists_Ioo_horizontalLift_from [I.Boundaryless] [T2Space N]
       (h.horizontalLift_mem_orthogonal_ker p w)) hr
 
 /-- **Local horizontal lifting of base geodesics.** Let `c` be a geodesic in `N` on a parameter set
-`s` which is a neighbourhood of `t₀`, and let `p ∈ M` satisfy `f p = c t₀`. Then there exist an
+`s` which is a neighbourhood of `t₀`, and let `p ∈ M` satisfy `f p = c t₀`. If the horizontally
+lifted initial state is interior to the tangent bundle, then there exist an
 open interval `(a, b) ⊆ s` containing `t₀` and a horizontal geodesic `γ` in `M` on `(a, b)` with
 `γ t₀ = p` and `f ∘ γ = c` on `(a, b)`. -/
-theorem exists_Ioo_isGeodesicCurveOn_horizontalLift [I.Boundaryless] [T2Space N]
+theorem exists_Ioo_isGeodesicCurveOn_horizontalLift
     {c : ℝ → N} {s : Set ℝ} {t₀ : ℝ} {p : M}
-    (hc : IsGeodesicCurveOn J c s) (hs : s ∈ 𝓝 t₀) (hp : f p = c t₀) :
+    (hc : IsGeodesicCurveOn J c s) (hs : s ∈ 𝓝 t₀) (hp : f p = c t₀)
+    (hz : I.tangent.IsInteriorPoint
+      (TotalSpace.mk' E p (h.horizontalLift p (hp ▸ curveVelocity J c t₀)))) :
     ∃ a b : ℝ, t₀ ∈ Ioo a b ∧ Ioo a b ⊆ s ∧
       ∃ γ : ℝ → M, IsGeodesicCurveOn I γ (Ioo a b) ∧ γ t₀ = p ∧
         EqOn (f ∘ γ) c (Ioo a b) ∧
@@ -674,7 +677,7 @@ theorem exists_Ioo_isGeodesicCurveOn_horizontalLift [I.Boundaryless] [T2Space N]
     simpa only [sub_sub_cancel_left, add_sub_cancel_left] using
       hcIoo.isGeodesicCurveOnFrom_comp_add_const ht₀
   obtain ⟨a₁, b₁, h0u, hu₁, γ₀, hγ₀u, heq, hhor₀⟩ :=
-    h.exists_Ioo_horizontalLift_from hp hc₀
+    h.exists_Ioo_horizontalLift_from hp hc₀ hz
   let γ : ℝ → M := γ₀ ∘ fun r : ℝ ↦ 1 * r + (-t₀)
   have hmaps : MapsTo (fun r : ℝ ↦ 1 * r + (-t₀)) (Ioo (t₀ + a₁) (t₀ + b₁)) (Ioo a₁ b₁) :=
     fun r hr ↦ ⟨by linarith [hr.1], by linarith [hr.2]⟩

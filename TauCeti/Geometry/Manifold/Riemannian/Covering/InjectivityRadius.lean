@@ -101,7 +101,8 @@ theorem injectivityRadiusAt_le_ofReal_dist_smul_div_two (hq : IsQuotientCovering
     injectivityRadiusAt J N (q p) ≤ ENNReal.ofReal (dist p (g • p) / 2) := by
   rw [injectivityRadiusAt_def]
   refine iSup₂_le fun r hN ↦ ENNReal.ofReal_le_ofReal (le_of_not_gt fun hlt ↦ ?_)
-  obtain ⟨hM, hinj⟩ := hf.isNormalDomain_ball_and_injOn_of_isNormalDomain_ball hp hN
+  obtain ⟨hM, hinj⟩ := hf.isNormalDomain_ball_and_injOn_of_isNormalDomain_ball
+    (by rw [expDomain_eq_univ_iff.2 hp]; exact subset_univ _) hN
   rw [hM.image_riemannianExp_ball_eq_ball subset_rfl] at hinj
   obtain ⟨γ, hγ⟩ := exists_isGeodesicSegment_of_expDomain_eq_univ
     (expDomain_eq_univ_iff.2 hp) (g • p)

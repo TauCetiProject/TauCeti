@@ -21,7 +21,7 @@ pullback `g ∘ f` is the horizontal lift of the gradient of `g`
 negative gradient flows `V = -grad (g ∘ f)` on `M` and `W = -grad g` on `N`. For a Morse function
 `g` on the base of a fibre bundle, `g ∘ f` is the Morse–Bott function whose critical submanifolds
 are the fibres over the critical points of `g`, used to compare Morse–Bott and Morse homology of
-fibre bundles. The results here describe its trajectories: each is determined by its projection,
+fibre bundles. For Hausdorff `M` and `N`, each trajectory of `V` is determined by its projection,
 a trajectory of `W`, and its value at time `0` in a fibre. Suppose `M` is boundaryless. A trajectory
 of `V` over a trajectory of `W` between nondegenerate critical points `x` and `y` of `g` converges
 exponentially fast to a point of the fibre over `y` as `t → ∞` when it stays in a compact set,
@@ -34,7 +34,7 @@ and to a point of the fibre over `x` as `t → -∞` when `M` is compact.
   the same Riemannian length on every time interval
   (`TauCeti.IsRiemannianSubmersion.pathELength_maximalIntegralCurve`). Projection and lifting
   hold also for manifolds with boundary.
-* **Lifting.** When `V` is complete, as on a compact boundaryless `M`, its global trajectories
+* **Lifting.** Suppose `M` and `N` are Hausdorff. When `V` is complete, its global trajectories
   correspond bijectively to the pairs of a global trajectory `c` of `W` and a point of the fibre
   over `c 0` (`TauCeti.IsRiemannianSubmersion.liftIntegralCurveEquiv`): a trajectory `γ` of `V`
   goes to `(f ∘ γ, γ 0)`, and `(c, z)` to the trajectory of `V` through `z`, which lies over `c`.
@@ -211,7 +211,8 @@ theorem pathELength_maximalIntegralCurve (hg : ContMDiff J 𝓘(ℝ) 2 g) {z : M
 
 /-! ### Lifting trajectories -/
 
-/-- **Horizontal lifting of trajectories.** If `-grad (g ∘ f)` is complete, as on a compact
+/-- **Horizontal lifting of trajectories.** Suppose `M` and `N` are Hausdorff.
+If `-grad (g ∘ f)` is complete, as on a compact
 boundaryless manifold, its global trajectories correspond to the pairs of a global trajectory `c`
 of `-grad g` and a point of the fibre of `f` over `c 0`: a trajectory `γ` corresponds to
 `(f ∘ γ, γ 0)`, and `(c, z)` to the maximal trajectory through `z`, which lies over `c`. -/

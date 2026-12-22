@@ -45,7 +45,8 @@ map may lose injectivity or local invertibility, so no canonical smooth global i
   exponential map precomposed with a linear isomorphism carrying an open set into a normal domain
   is a partial diffeomorphism with that open set as source.
 * `TauCeti.Manifold.IsNormalDomain.image_of_isLocalDiffeomorphOn`: transport of a normal domain
-  along a local diffeomorphism on the exponential image and a linear equivalence intertwining `exp`.
+  along an injective local diffeomorphism on the exponential image and a linear equivalence
+  intertwining `exp`.
 * `TauCeti.Manifold.exists_isNormalDomain_ball`: balls of small enough radius are normal domains.
 * `TauCeti.Manifold.IsNormalDomain.ball`: a tangent ball contained in a normal domain is
   itself a normal domain.
@@ -657,17 +658,6 @@ variable [IsManifold I 2 M]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
 variable (I M) in
-/-- The raw radial geodesic contraction `H(s, x) = exp_q (s • log_q x)` centered at `q` using a
-tangent set `U`. -/
-def radialGeodesicHomotopy (q : M) (U : Set (TangentSpace I q)) (p : ℝ × M) : M :=
-  riemannianExp I M q (p.1 • riemannianLog I M q U p.2)
-
-theorem radialGeodesicHomotopy_def (q : M) (U : Set (TangentSpace I q)) (p : ℝ × M) :
-    radialGeodesicHomotopy I M q U p =
-      riemannianExp I M q (p.1 • riemannianLog I M q U p.2) := by
-  rw [radialGeodesicHomotopy]
-
-variable (I M) in
 /-- The natural domain of the raw radial geodesic homotopy centered at `q` on a tangent set `U`:
 pairs `(s, x) ∈ ℝ × M` with `x ∈ exp_q '' U` and `s • log_q x ∈ expDomain`. -/
 def radialGeodesicHomotopyDomain (q : M) (U : Set (TangentSpace I q)) : Set (ℝ × M) :=
@@ -679,6 +669,17 @@ theorem mem_radialGeodesicHomotopyDomain_iff {q : M} {U : Set (TangentSpace I q)
     p ∈ radialGeodesicHomotopyDomain I M q U ↔
       p.2 ∈ riemannianExp I M q '' U ∧ p.1 • riemannianLog I M q U p.2 ∈ expDomain I M q :=
   Iff.rfl
+
+variable (I M) in
+/-- The raw radial geodesic contraction `H(s, x) = exp_q (s • log_q x)` centered at `q` using a
+tangent set `U`. -/
+def radialGeodesicHomotopy (q : M) (U : Set (TangentSpace I q)) (p : ℝ × M) : M :=
+  riemannianExp I M q (p.1 • riemannianLog I M q U p.2)
+
+theorem radialGeodesicHomotopy_def (q : M) (U : Set (TangentSpace I q)) (p : ℝ × M) :
+    radialGeodesicHomotopy I M q U p =
+      riemannianExp I M q (p.1 • riemannianLog I M q U p.2) := by
+  rw [radialGeodesicHomotopy]
 
 @[simp]
 theorem radialGeodesicHomotopy_one_left {q : M} {U : Set (TangentSpace I q)} {x : M}

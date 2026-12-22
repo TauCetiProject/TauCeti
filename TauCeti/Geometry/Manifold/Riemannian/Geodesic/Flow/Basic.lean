@@ -15,14 +15,18 @@ import TauCeti.Geometry.Manifold.ContMDiff.Prod
 
 At an interior initial state `z`, the geodesic spray of a smooth finite-dimensional Riemannian
 manifold has a local family of integral curves through nearby states. The family is jointly smooth
-at the central pair `(z, 0)`.
-Projecting to the manifold gives a geodesic for each nearby initial state on a common open time
-neighbourhood.
+at the central pair `(z, 0)`. Projecting each spray
+trajectory to the manifold gives the geodesic with that initial position and velocity, on one
+common open time neighbourhood for all nearby initial data.
 
-On a `C²` manifold with a `C¹` metric, even with boundary, the geodesic flow has domain the
-pairs `(z, t)` of a tangent vector `z ∈ T_x M` and a time `t` in its geodesic interval.
-For a boundaryless Hausdorff manifold with a `C³` atlas and a `C²` metric, this domain is open
-and both the flow and its base projection are jointly C¹ in the initial state and time.
+Now consider a `C²` manifold with a `C¹` metric, possibly with boundary.
+Globally, the maximal integral curves of the spray form the *geodesic flow* on the tangent bundle.
+Its natural domain is the set of pairs `(z, t)` of a tangent vector `z ∈ T_x M` and a time `t` in
+the maximal geodesic interval of `z`. On a boundaryless Hausdorff manifold with a `C³` atlas
+and a `C²` metric this domain is open. The flow is jointly `C¹` on it, and so
+is its base projection, the maximal geodesic regarded as a function of its initial data and time.
+For a smooth atlas and metric, both maps are jointly smooth.
+This is the smooth-dependence input for smoothness of the exponential map on its natural domain.
 
 ## Main results
 

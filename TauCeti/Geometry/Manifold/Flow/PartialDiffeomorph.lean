@@ -20,9 +20,10 @@ let it carry a vector field `X` on `M` to a vector field `Y` on `M'` on its sour
 `dΦ_x (X x) = Y (Φ x)` for `x ∈ Φ.source`. Then `Φ⁻¹` carries `Y` back to `X` on the target
 (`PartialDiffeomorph.mfderiv_symm_apply_eq_of_mfderiv_apply_eq`), and so it carries the pieces of
 trajectories of `Y` that stay in the target to trajectories of `X`. Hence the flows correspond for
-as long as the trajectory of `Y` stays in the target:
+as long as the trajectory of `Y` stays in the target. For `C¹` fields on Hausdorff manifolds,
+assume `x ∈ Φ.source` and `(t, Φ x) ∈ flowDomain Y`. Then
 
-`flowOf X t x = Φ⁻¹ (flowOf Y t (Φ x))` if `flowOf Y s (Φ x) ∈ Φ.target` for `s ∈ [0, t]`
+`flowOf X t x = Φ⁻¹ (flowOf Y t (Φ x))` if `flowOf Y s (Φ x) ∈ Φ.target` for `s ∈ uIcc 0 t`
 
 (`PartialDiffeomorph.flowOf_eq_symm_flowOf`). In contrast with a global diffeomorphism
 (`Diffeomorph.apply_flowOf`), the flow of `X` may exist longer than the trajectory of `Y` stays in

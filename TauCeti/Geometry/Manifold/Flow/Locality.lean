@@ -13,7 +13,8 @@ import TauCeti.Topology.Order.Interval.Basic
 
 Let `v` and `w` be `C¹` vector fields on a Hausdorff manifold. If `w` agrees with
 `v` at the points of a trajectory of `v`, then this trajectory is also a trajectory of `w`, since
-it solves the same equation, and so by uniqueness it is the maximal trajectory of `w` through the
+it solves the same equation. By uniqueness it agrees on the given interval with the restriction
+of the maximal trajectory of `w` through the
 same point (`TauCeti.flowOf_eq_of_forall_mem_Ioo`).
 
 Now suppose the manifold is boundaryless and the model space is complete.
