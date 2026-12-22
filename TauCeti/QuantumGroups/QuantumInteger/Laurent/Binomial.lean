@@ -354,12 +354,12 @@ theorem algebraMap_laurentQuantumBinomial {K : Type*} [Field K] [Algebra ℤ[T;T
 /-- The signed Gaussian coefficient `[m choose r]` in the variable `v^d`, an element of
 `ℤ[v, v⁻¹]`. -/
 def powLaurentQuantumBinomial (d : ℕ) (m : ℤ) (r : ℕ) : ℤ[T;T⁻¹] :=
-  laurentEval (R := ℤ) ((isUnit_T (R := ℤ) 1).unit ^ d) (signedLaurentQuantumBinomial m r)
+  laurentEval (R := ℤ) (genericUnit ℤ ^ d) (signedLaurentQuantumBinomial m r)
 
 /-- `powLaurentQuantumBinomial d m r` is the value of `[m choose r]_v` at `v^d`. -/
 theorem powLaurentQuantumBinomial_def (d : ℕ) (m : ℤ) (r : ℕ) :
     powLaurentQuantumBinomial d m r =
-      laurentEval (R := ℤ) ((isUnit_T (R := ℤ) 1).unit ^ d) (signedLaurentQuantumBinomial m r) :=
+      laurentEval (R := ℤ) (genericUnit ℤ ^ d) (signedLaurentQuantumBinomial m r) :=
   (rfl)
 
 @[simp]
@@ -380,8 +380,8 @@ theorem algebraMap_powLaurentQuantumBinomial (K : Type*) [Field K] [Algebra ℤ[
     (d : ℕ) (m : ℤ) (r : ℕ) :
     algebraMap ℤ[T;T⁻¹] K (powLaurentQuantumBinomial d m r) =
       laurentEval (R := ℤ) (laurentParameterUnit K ^ d) (signedLaurentQuantumBinomial m r) := by
-  have hu : Units.map ((algebraMap ℤ[T;T⁻¹] K).toIntAlgHom : ℤ[T;T⁻¹] →* K)
-      ((isUnit_T (R := ℤ) 1).unit ^ d) = laurentParameterUnit K ^ d := by
+  have hu : Units.map ((algebraMap ℤ[T;T⁻¹] K).toIntAlgHom : ℤ[T;T⁻¹] →* K) (genericUnit ℤ ^ d) =
+      laurentParameterUnit K ^ d := by
     ext
     simp
   rw [← hu, ← comp_laurentEval, powLaurentQuantumBinomial_def]

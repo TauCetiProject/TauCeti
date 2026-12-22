@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.Eigenspace.Pi
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.ToralBinomial
 public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.Algebra.Module.Submodule.ISupRange
@@ -53,6 +53,9 @@ direct sums, and under submodules.
   and the divided powers `quantumDividedPower_e_smul_mem_weightSpace`,
   `quantumDividedPower_f_smul_mem_weightSpace`.
 * `TauCeti.QuantizedEnvelopingAlgebra.e_smul_f_pow_succ_smul`: `EᵢFᵢⁿ⁺¹` on `M_λ`.
+* `TauCeti.QuantizedEnvelopingAlgebra.toralBinomial_simpleTorus_smul`: for generic `v`, the
+  binomial `[Kᵢ; c choose n]` in `vᵢ` acts on `M_λ` by the Gaussian binomial
+  `[⟨λ, hᵢ⟩ + c choose n]` in `vᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.iSupIndep_weightSpace`: for generic `q` the weight spaces
   are independent.
 * `TauCeti.QuantizedEnvelopingAlgebra.inf_iSup_weightSpace`: a `U`-submodule meets `⨆ λ, M_λ` in
@@ -232,6 +235,21 @@ theorem simpleK_smul_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpac
     (i : ι) : simpleK D q i • m = (q ^ D.symmetrizer i) ^ D.pairing lam (D.coroot i) • m := by
   rw [simpleK_def, mem_weightSpace.mp hm, D.simpleTorus_def, map_nsmul, nsmul_eq_mul,
     ← zpow_natCast, ← zpow_mul]
+
+open LaurentPolynomial in
+/-- For generic `v`, the binomial `[Kᵢ; c choose n]` in `vᵢ = v^(dᵢ)` acts on a vector of weight `μ`
+by the Gaussian binomial `[⟨μ, hᵢ⟩ + c choose n]` in `vᵢ`. -/
+theorem toralBinomial_simpleTorus_smul [Algebra ℤ[T;T⁻¹] K] {N : Type*} [AddCommGroup N]
+    [Module K N] [Module (QuantizedEnvelopingAlgebra D (laurentParameter K)) N]
+    [IsScalarTower K (QuantizedEnvelopingAlgebra D (laurentParameter K)) N]
+    [Module ℤ[T;T⁻¹] N] [IsScalarTower ℤ[T;T⁻¹] K N]
+    (hv : IsGenericQuantumParameter (laurentParameter K)) {mu : X} {m : N}
+    (hm : m ∈ weightSpace D (laurentParameter K) N mu) (i : ι) (c : ℤ) (n : ℕ) :
+    toralBinomial D (laurentParameter K) (laurentParameter K ^ D.symmetrizer i)
+        (D.simpleTorus i) c n • m =
+      powLaurentQuantumBinomial (D.symmetrizer i) (D.coweight mu i + c) n • m := by
+  rw [toralBinomial_simpleTorus_smul_of_simpleK_smul_zpow D (simpleK_smul_of_mem_weightSpace hm i) c
+    (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) n), algebraMap_smul, D.coweight_def]
 
 /-- `Kᵢ⁻¹` acts on `M_λ` by `qᵢ^(-⟨λ, hᵢ⟩)`. -/
 theorem simpleKInv_smul_of_mem_weightSpace {lam : X} {m : M} (hm : m ∈ weightSpace D q M lam)

@@ -421,15 +421,6 @@ variable {M : Type*} [AddCommGroup M] [Module K M]
 
 variable [Module ℤ[T;T⁻¹] M] [IsScalarTower ℤ[T;T⁻¹] K M]
 
-/-- `[Kᵢ; c choose n]`, with binomials in `vᵢ`, acts on a vector of weight `μ` by
-`[⟨μ, hᵢ⟩ + c choose n]ᵢ`. -/
-theorem toralBinomial_simpleTorus_smul (hv : IsGenericQuantumParameter v) {mu : X}
-    (hm : m ∈ weightSpace D v M mu) (i : ι) (c : ℤ) (n : ℕ) :
-    toralBinomial D v (v ^ D.symmetrizer i) (D.simpleTorus i) c n • m =
-      powLaurentQuantumBinomial (D.symmetrizer i) (D.coweight mu i + c) n • m := by
-  rw [toralBinomial_simpleTorus_smul_of_simpleK_smul_zpow D (simpleK_smul_of_mem_weightSpace hm i) c
-    (quantumFactorial_ne_zero (hv.pow (D.symmetrizer_pos i)) n), algebraMap_smul, D.coweight_def]
-
 variable (D K lam) in
 /-- The `A`-span of the `Fᵢ^(n) m` with `n > ⟨λ, hᵢ⟩`. -/
 private noncomputable def singularSpan (m : M) : Submodule ℤ[T;T⁻¹] M :=
