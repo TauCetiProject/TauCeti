@@ -119,9 +119,8 @@ theorem configurationPerimeter_configurationShift (hs : s ∈ quasiPeriodicSeque
     -- The sum telescopes, and its last term `L(s_q, s_{q+1})` equals its first `L(s_0, s_1)`.
     have h := Finset.sum_range_sub (fun j : ℕ => T.chordLength (s j) (s (j + 1))) q
     have h₀ : T.chordLength (s q) (s (q + 1)) = T.chordLength (s 0) (s 1) := by
-      have h := T.chordLength_add_int_mul (s 0) (s 1) p p
-      rw [mem_quasiPeriodicSequences] at hs
-      rwa [Int.cast_natCast, ← hs 0, ← hs 1, zero_add, add_comm (1 : ℤ)] at h
+      simpa only [zero_add, add_comm (1 : ℤ)] using
+        T.chordLength_add_natCast_of_mem_quasiPeriodicSequences hs 0 1
     rw [Finset.sum_sub_distrib] at h
     push_cast at h
     simp only [configurationPerimeter_def, configurationShift_apply, Int.cast_zero, zero_mul,
@@ -142,18 +141,16 @@ theorem hasFDerivAt_configurationPerimeter_comp {E : Type*} [NormedAddCommGroup 
       (∑ j ∈ Finset.range q, (⟪deriv T (S x j), T.chordDir (S x (j - 1)) (S x j)⟫ -
         ⟪deriv T (S x j), T.chordDir (S x j) (S x (j + 1))⟫) • S' j) x := by
   obtain ⟨hper, hgap⟩ := mem_birkhoffConfigurations.1 hx
-  rw [mem_quasiPeriodicSequences] at hper
   have h := HasFDerivAt.fun_sum (u := Finset.range q) fun j _ =>
-    T.hasFDerivAt_chordLength_comp (hS j) (hS (j + 1)) (hgap j)
+    T.hasFDerivAt_chordLength_comp (hS j) (hS (j + 1)) (T.apply_ne_of_mem_Ioo (hgap j))
   refine h.congr_fderiv ?_
   let g : ℕ → StrongDual ℝ E := fun j =>
     ⟪deriv T (S x j), T.chordDir (S x (j - 1)) (S x j)⟫ • S' j
   have h₃ : g q = g 0 := by
-    have hd := T.chordDir_add_int_mul (S x (0 - 1)) (S x 0) p p
-    have hτ := (T.periodic_deriv.int_mul p (S x 0))
-    rw [Int.cast_natCast, ← hper 0, ← hper (0 - 1), zero_add,
-      show (0 - 1 + q : ℤ) = q - 1 by ring] at hd
-    rw [Int.cast_natCast, ← hper 0, zero_add] at hτ
+    have hd := T.chordDir_add_natCast_of_mem_quasiPeriodicSequences hper (0 - 1) 0
+    have hτ := T.deriv_add_natCast_of_mem_quasiPeriodicSequences hper 0
+    rw [zero_add, sub_add_eq_add_sub, zero_add] at hd
+    rw [zero_add] at hτ
     simp only [g, Nat.cast_zero]
     rw [hd, hτ, hS']
   have h₄ : ∑ j ∈ Finset.range q, g (j + 1) = ∑ j ∈ Finset.range q, g j := by

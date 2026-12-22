@@ -18,7 +18,10 @@ type `(p, q)` (`TauCeti.ConvexTable.IsPeriodicConfiguration`) is a configuration
 at every vertex, where `u_j` is the unit vector along the chord from `γ(s_j)` to `γ(s_{j+1})`
 (`TauCeti.ConvexTable.isPeriodicConfiguration_iff`). Shifts of the index and translations by
 multiples of `ℓ` preserve periodic configurations
-(`TauCeti.ConvexTable.IsPeriodicConfiguration.configurationShift`).
+(`TauCeti.ConvexTable.IsPeriodicConfiguration.configurationShift`). On every sequence with
+`s (j + q) = s j + p ℓ`, the length, the direction and the angle of the chord from `γ(s_i)` to
+`γ(s_j)` do not change when both indices increase by `q`
+(`TauCeti.ConvexTable.chordLength_add_natCast_of_mem_quasiPeriodicSequences` and its companions).
 
 Let `F` be the billiard lift of `γ` (`TauCeti.ConvexTable.billiardLift`), which descends to the
 billiard map on the phase cylinder (`TauCeti.ConvexTable.billiardMap`). A sequence of parameters
@@ -59,6 +62,47 @@ variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ) {p q 
 
 /-! ### Periodic configurations -/
 
+/-! ### Moving a chord forward by one period
+
+On a sequence with `s (j + q) = s j + p ℓ`, the data of the chord from `γ(s_i)` to `γ(s_j)` do not
+change when both indices increase by `q`. -/
+
+section QuasiPeriodic
+
+variable (hs : s ∈ quasiPeriodicSequences ℓ p q)
+include hs
+
+/-- The unit tangent at `γ(s_j)` is `q`-periodic in `j`. -/
+theorem deriv_add_natCast_of_mem_quasiPeriodicSequences (j : ℤ) :
+    deriv T (s (j + q)) = deriv T (s j) := by
+  rw [mem_quasiPeriodicSequences.1 hs]
+  exact T.periodic_deriv.nat_mul p (s j)
+
+/-- The length of the chord from `γ(s_i)` to `γ(s_j)` does not change when both indices increase by
+`q`. -/
+theorem chordLength_add_natCast_of_mem_quasiPeriodicSequences (i j : ℤ) :
+    T.chordLength (s (i + q)) (s (j + q)) = T.chordLength (s i) (s j) := by
+  rw [mem_quasiPeriodicSequences.1 hs, mem_quasiPeriodicSequences.1 hs]
+  exact_mod_cast T.chordLength_add_int_mul (s i) (s j) p p
+
+/-- The direction of the chord from `γ(s_i)` to `γ(s_j)` does not change when both indices increase
+by `q`. -/
+theorem chordDir_add_natCast_of_mem_quasiPeriodicSequences (i j : ℤ) :
+    T.chordDir (s (i + q)) (s (j + q)) = T.chordDir (s i) (s j) := by
+  rw [mem_quasiPeriodicSequences.1 hs, mem_quasiPeriodicSequences.1 hs]
+  exact_mod_cast T.chordDir_add_int_mul (s i) (s j) p p
+
+/-- The angle of the chord from `γ(s_i)` to `γ(s_j)` does not change when both indices increase by
+`q`. -/
+theorem chordAngle_add_natCast_of_mem_quasiPeriodicSequences (i j : ℤ) :
+    T.chordAngle (s (i + q)) (s (j + q)) = T.chordAngle (s i) (s j) := by
+  rw [mem_quasiPeriodicSequences.1 hs, mem_quasiPeriodicSequences.1 hs]
+  exact_mod_cast T.chordAngle_add_int_mul (s i) (s j) p p
+
+end QuasiPeriodic
+
+/-! ### Periodic configurations -/
+
 /-- A **periodic configuration** of type `(p, q)` of a convex table: for `q ≥ 1`, a sequence of
 parameters `s : ℤ → ℝ` with `s (j + q) = s j + p ℓ` and `s j < s (j + 1) < s j + ℓ` (which force
 `0 < p < q`), satisfying the reflection law at every vertex: the unit chords `u (j - 1)` and `u j`,
@@ -86,7 +130,8 @@ namespace IsPeriodicConfiguration
 variable (h : T.IsPeriodicConfiguration p q s)
 include h
 
-theorem pos : 0 < q := (isPeriodicConfiguration_iff.1 h).1
+/-- The number `q` of sides of a periodic configuration of type `(p, q)` is positive. -/
+theorem q_pos : 0 < q := (isPeriodicConfiguration_iff.1 h).1
 
 theorem mem_birkhoffConfigurations : s ∈ birkhoffConfigurations ℓ p q :=
   (isPeriodicConfiguration_iff.1 h).2.1
@@ -110,13 +155,13 @@ theorem inner_deriv_chordDir_eq (j : ℤ) : ⟪deriv T (s j), T.chordDir (s (j -
 
 /-- The type of a periodic configuration satisfies `0 < p < q`. -/
 theorem pos_and_lt : 0 < p ∧ p < q :=
-  pos_and_lt_of_mem_birkhoffConfigurations h.pos h.mem_birkhoffConfigurations
+  pos_and_lt_of_mem_birkhoffConfigurations h.q_pos h.mem_birkhoffConfigurations
 
 /-- **Shifts and translations of a periodic configuration** are periodic configurations of the same
 type. -/
 theorem configurationShift (m n : ℤ) :
     T.IsPeriodicConfiguration p q (configurationShift ℓ m n s) := by
-  refine isPeriodicConfiguration_iff.2 ⟨h.pos,
+  refine isPeriodicConfiguration_iff.2 ⟨h.q_pos,
     configurationShift_mem_birkhoffConfigurations m n h.mem_birkhoffConfigurations, fun j => ?_⟩
   have := h.inner_deriv_chordDir_eq (j + m)
   simp only [configurationShift_apply, chordDir_add_int_mul, T.periodic_deriv.int_mul n _]
@@ -124,7 +169,7 @@ theorem configurationShift (m n : ℤ) :
 
 /-- A periodic configuration of type `(p, q)` traversed `d` times is one of type `(d p, d q)`. -/
 theorem mul {d : ℕ} (hd : 0 < d) : T.IsPeriodicConfiguration (d * p) (d * q) s := by
-  refine isPeriodicConfiguration_iff.2 ⟨Nat.mul_pos hd h.pos,
+  refine isPeriodicConfiguration_iff.2 ⟨Nat.mul_pos hd h.q_pos,
     TauCeti.mem_birkhoffConfigurations.2 ⟨TauCeti.mem_quasiPeriodicSequences.2 fun j => ?_,
       h.apply_add_one_mem_Ioo⟩, h.inner_deriv_chordDir_eq⟩
   have := apply_add_mul_of_mem_quasiPeriodicSequences h.mem_quasiPeriodicSequences j d
@@ -201,9 +246,8 @@ theorem iterate_billiardLift_configurationState (h : T.IsPeriodicConfiguration p
 theorem iterate_billiardLift_configurationState_zero (h : T.IsPeriodicConfiguration p q s) :
     T.billiardLift^[q] (T.configurationState s 0) = T.configurationState s 0 + (p * ℓ, 0) := by
   have h₀ := h.apply_add_natCast 0
-  have h₁ := h.apply_add_natCast 1
-  have ha := T.chordAngle_add_int_mul (s 0) (s 1) p p
-  rw [Int.cast_natCast, ← h₀, ← h₁, zero_add] at ha
+  have ha := T.chordAngle_add_natCast_of_mem_quasiPeriodicSequences h.mem_quasiPeriodicSequences 0 1
+  rw [zero_add] at ha
   rw [h.iterate_billiardLift_configurationState, configurationState_def, configurationState_def,
     zero_add, zero_add, add_comm (q : ℤ) 1, ha, Prod.mk_add_mk, add_zero, ← h₀, zero_add]
 
@@ -237,7 +281,7 @@ theorem eq_of_configurationState_zero_eq (h : T.IsPeriodicConfiguration p q s)
       zero_add] at this
     exact congrArg Prod.fst this
   ext j
-  obtain ⟨i, -, hij⟩ := Int.existsUnique_equiv_nat j (by exact_mod_cast h.pos : (0 : ℤ) < q)
+  obtain ⟨i, -, hij⟩ := Int.existsUnique_equiv_nat j (by exact_mod_cast h.q_pos : (0 : ℤ) < q)
   obtain ⟨a, rfl⟩ := Int.modEq_iff_add_fac.1 hij
   rw [mul_comm, apply_add_mul_of_mem_quasiPeriodicSequences h.mem_quasiPeriodicSequences,
     apply_add_mul_of_mem_quasiPeriodicSequences h'.mem_quasiPeriodicSequences, hn]
@@ -266,7 +310,7 @@ theorem minimalPeriod_billiardMap (h : T.IsPeriodicConfiguration p q s) (hpq : p
   have hm := iterate_minimalPeriod (f := T.billiardMap) (x := T.configurationPhase s 0)
   rw [h.iterate_billiardMap_configurationPhase, zero_add] at hm
   obtain ⟨n, hn⟩ := h.exists_configurationShift_eq h hm
-  obtain ⟨a, ha, -⟩ := (configurationShift_eq_self_iff (Fact.out : 0 < ℓ).ne' h.pos hpq
+  obtain ⟨a, ha, -⟩ := (configurationShift_eq_self_iff (Fact.out : 0 < ℓ).ne' h.q_pos hpq
     h.mem_quasiPeriodicSequences).1 hn
   exact Int.natCast_dvd_natCast.1 ⟨a, by rw [ha, mul_comm]⟩
 
@@ -284,7 +328,7 @@ theorem exists_iterate_billiardMap_eq_iff (h : T.IsPeriodicConfiguration p q s)
   · rintro ⟨m, n, hs'⟩
     obtain rfl : s' = TauCeti.configurationShift ℓ m n s :=
       funext fun j => (hs' j).trans (configurationShift_apply m n s j).symm
-    have hq : (1 : ℤ) ≤ q := by exact_mod_cast h.pos
+    have hq : (1 : ℤ) ≤ q := by exact_mod_cast h.q_pos
     have hnonneg : 0 ≤ m + |m| * q := by
       nlinarith [neg_abs_le m, abs_nonneg m]
     obtain ⟨a, ha⟩ := Int.eq_ofNat_of_zero_le hnonneg

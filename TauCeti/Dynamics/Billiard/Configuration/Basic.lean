@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Topology.Algebra.Affine
 public import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Algebra.AddConstMap.Basic
@@ -25,11 +26,12 @@ sequences on which Birkhoff's construction of periodic billiard orbits takes pla
 * `TauCeti.closedBirkhoffConfigurations ℓ p q`: the space `cl D_{p,q}` of those with all gaps in
   `[0, ℓ]`.
 
-A nonempty `D_{p,q}` forces `0 < p < q` (`TauCeti.pos_and_lt_of_mem_birkhoffConfigurations`), and
+For `q ≥ 1`, a nonempty `D_{p,q}` forces `0 < p < q`
+(`TauCeti.pos_and_lt_of_mem_birkhoffConfigurations`), and
 then `cl D_{p,q}` is its closure (`TauCeti.closure_birkhoffConfigurations`). For `q ≥ 1` the values
 `s 0, …, s (q - 1)` are coordinates on the quasi-periodic sequences
 (`TauCeti.quasiPeriodicHomeomorph`), and in these coordinates `D_{p,q}` is an open subset of `ℝ^q`
-(`TauCeti.isOpen_setOf_quasiPeriodicExtend_mem`).
+(`TauCeti.isOpen_setOf_quasiPeriodicExtend_mem_birkhoffConfigurations`).
 
 The shift of the index by `m` and the translation by `n ℓ` combine into
 `TauCeti.configurationShift ℓ m n s = fun j ↦ s (j + m) + n ℓ`. These maps form an action of
@@ -37,9 +39,10 @@ The shift of the index by `m` and the translation by `n ℓ` combine into
 (`TauCeti.configurationShift_natCast_zero_eq_configurationShift_zero_natCast`). For coprime `p` and
 `q` an element `(m, n)` fixes a sequence only if it is a multiple of `(q, -p)`
 (`TauCeti.configurationShift_eq_self_iff`), so the quotient of `ℤ × ℤ` by these multiples acts
-freely. The configurations whose first vertex lies in `[0, ℓ]` form a compact set
-(`TauCeti.isCompact_closedBirkhoffConfigurations_inter`), and every configuration has a translate
-there (`TauCeti.exists_configurationShift_zero_mem_Icc`).
+freely. The possibly degenerate configurations, the points of `cl D_{p,q}`, whose first vertex lies
+in `[0, ℓ]` form a compact set
+(`TauCeti.isCompact_closedBirkhoffConfigurations_inter`), and every sequence has a translate with
+first vertex there (`TauCeti.exists_configurationShift_zero_mem_Icc`).
 
 ## References
 
@@ -96,6 +99,15 @@ theorem apply_add_mul_of_mem_quasiPeriodicSequences (hs : s ∈ quasiPeriodicSeq
     (j a : ℤ) : s (j + a * q) = s j + a * (p * ℓ) := by
   simpa using AddConstMapClass.map_add_zsmul
     (⟨s, mem_quasiPeriodicSequences.1 hs⟩ : AddConstMap ℤ ℝ (q : ℤ) (p * ℓ)) j a
+
+/-- The `q` gaps of a sequence with `s (j + q) = s j + p ℓ` over a full period add up to `p ℓ`. -/
+theorem sum_range_sub_of_mem_quasiPeriodicSequences (hs : s ∈ quasiPeriodicSequences ℓ p q) :
+    ∑ j ∈ Finset.range q, (s (j + 1) - s j) = p * ℓ := by
+  have h := Finset.sum_range_sub (fun j : ℕ => s j) q
+  have h₀ := mem_quasiPeriodicSequences.1 hs 0
+  rw [zero_add] at h₀
+  push_cast at h
+  rw [h, h₀, add_sub_cancel_left]
 
 /-- Over a full period, the gap conditions need only be checked at `0, …, q - 1`. -/
 theorem forall_iff_forall_lt_of_mem_quasiPeriodicSequences (hq : 0 < q)
@@ -154,7 +166,8 @@ theorem equalGapConfiguration_apply (c : ℝ) (j : ℤ) :
   (rfl)
 
 /-- For `0 < p < q` the configuration with equal gaps lies in `D_{p,q}`. -/
-theorem equalGapConfiguration_mem (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (c : ℝ) :
+theorem equalGapConfiguration_mem_birkhoffConfigurations (hℓ : 0 < ℓ) (hp : 0 < p)
+    (hpq : p < q) (c : ℝ) :
     equalGapConfiguration ℓ p q c ∈ birkhoffConfigurations ℓ p q := by
   have hq : (0 : ℝ) < q := by exact_mod_cast hp.trans hpq
   have hp' : (0 : ℝ) < p := by exact_mod_cast hp
@@ -212,7 +225,8 @@ theorem closure_birkhoffConfigurations (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < 
     simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
   refine mem_closure_of_tendsto hc ?_
   filter_upwards [Ioc_mem_nhdsGT (zero_lt_one' ℝ)] with t ht
-  exact lineMap_mem_birkhoffConfigurations hs (equalGapConfiguration_mem hℓ hp hpq 0) ht
+  exact lineMap_mem_birkhoffConfigurations hs
+    (equalGapConfiguration_mem_birkhoffConfigurations hℓ hp hpq 0) ht
 
 /-! ### Coordinates -/
 
@@ -240,7 +254,7 @@ theorem quasiPeriodicExtend_coe (x : Fin q → ℝ) (i : Fin q) :
   rw [quasiPeriodicExtend_apply, h₁, h₂]
   simp
 
-theorem quasiPeriodicExtend_mem (x : Fin q → ℝ) :
+theorem quasiPeriodicExtend_mem_quasiPeriodicSequences (x : Fin q → ℝ) :
     quasiPeriodicExtend ℓ p x ∈ quasiPeriodicSequences ℓ p q := by
   intro j
   have hq : (q : ℤ) ≠ 0 := by exact_mod_cast NeZero.ne q
@@ -271,7 +285,7 @@ theorem continuous_quasiPeriodicExtend :
 noncomputable def quasiPeriodicHomeomorph (ℓ : ℝ) (p q : ℕ) [NeZero q] :
     quasiPeriodicSequences ℓ p q ≃ₜ (Fin q → ℝ) where
   toFun s i := s.val (i : ℕ)
-  invFun x := ⟨quasiPeriodicExtend ℓ p x, quasiPeriodicExtend_mem x⟩
+  invFun x := ⟨quasiPeriodicExtend ℓ p x, quasiPeriodicExtend_mem_quasiPeriodicSequences x⟩
   left_inv s := Subtype.ext (quasiPeriodicExtend_restrict s.property)
   right_inv x := funext (quasiPeriodicExtend_coe x)
   continuous_toFun := continuous_pi fun _ => (continuous_apply _).comp continuous_subtypeVal
@@ -288,15 +302,16 @@ theorem coe_quasiPeriodicHomeomorph_symm_apply (x : Fin q → ℝ) :
   (rfl)
 
 /-- **`D_{p,q}` is an open subset of `ℝ^q`**, in the coordinates `s 0, …, s (q - 1)`. -/
-theorem isOpen_setOf_quasiPeriodicExtend_mem :
+theorem isOpen_setOf_quasiPeriodicExtend_mem_birkhoffConfigurations :
     IsOpen {x : Fin q → ℝ | quasiPeriodicExtend ℓ p x ∈ birkhoffConfigurations ℓ p q} := by
   have h : {x : Fin q → ℝ | quasiPeriodicExtend ℓ p x ∈ birkhoffConfigurations ℓ p q} =
       ⋂ i : Fin q, {x | quasiPeriodicExtend ℓ p x ((i : ℕ) + 1) -
         quasiPeriodicExtend ℓ p x (i : ℕ) ∈ Ioo 0 ℓ} := by
     ext x
     have h := forall_iff_forall_lt_of_mem_quasiPeriodicSequences (NeZero.pos q)
-      (quasiPeriodicExtend_mem (ℓ := ℓ) (p := p) x) (P := (· ∈ Ioo 0 ℓ))
-    simp only [mem_ofPred_eq, mem_iInter, mem_birkhoffConfigurations, quasiPeriodicExtend_mem,
+      (quasiPeriodicExtend_mem_quasiPeriodicSequences (ℓ := ℓ) (p := p) x) (P := (· ∈ Ioo 0 ℓ))
+    simp only [mem_ofPred_eq, mem_iInter, mem_birkhoffConfigurations,
+      quasiPeriodicExtend_mem_quasiPeriodicSequences,
       true_and, Fin.forall_iff]
     rw [← h]
     refine forall_congr' fun j => ?_

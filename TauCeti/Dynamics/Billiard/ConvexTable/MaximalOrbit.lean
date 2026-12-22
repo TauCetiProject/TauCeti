@@ -53,7 +53,7 @@ theorem exists_isMaxOn_configurationPerimeter (hp : 0 < p) (hpq : p < q) :
   have hℓ : 0 < ℓ := Fact.out
   have hne : (closedBirkhoffConfigurations ℓ p q ∩ {s | s 0 ∈ Icc 0 ℓ}).Nonempty :=
     ⟨equalGapConfiguration ℓ p q 0, birkhoffConfigurations_subset_closedBirkhoffConfigurations
-      (equalGapConfiguration_mem hℓ hp hpq 0), by simp [hℓ.le]⟩
+      (equalGapConfiguration_mem_birkhoffConfigurations hℓ hp hpq 0), by simp [hℓ.le]⟩
   obtain ⟨s, hs, hmax⟩ := isCompact_closedBirkhoffConfigurations_inter.exists_isMaxOn hne
     T.continuous_configurationPerimeter.continuousOn
   refine ⟨s, hs.1, fun s' hs' => ?_⟩
@@ -187,7 +187,7 @@ private theorem notMem_Ioo_of_isMaxOn (hq : 2 ≤ q) (hs : s ∈ closedBirkhoffC
         ((eventually_nhdsWithin_of_eventually_nhds (eventually_lt_nhds (by linarith))).and
           self_mem_nhdsWithin)
     obtain ⟨r, hr, h1, h2, h3⟩ :=
-      (((T.hasDerivWithinAt_chordLength_add_chordLength_Ici h₂).mono
+      (((T.hasDerivWithinAt_chordLength_add_chordLength_Ici (T.apply_ne_of_mem_Ioo h₂)).mono
         Ioi_subset_Ici_self).eventually_nhdsGT_lt_of_pos (by linarith [hc.2])).and hev |>.exists
     exact absurd (hle r ⟨by linarith, by linarith⟩ ⟨h1.le, by linarith [h₂.2]⟩) (not_le.2 hr)
   · rw [h01] at h₂ hle
@@ -197,7 +197,7 @@ private theorem notMem_Ioo_of_isMaxOn (hq : 2 ≤ q) (hs : s ∈ closedBirkhoffC
         ((eventually_nhdsWithin_of_eventually_nhds (eventually_gt_nhds (by linarith))).and
           self_mem_nhdsWithin)
     obtain ⟨r, hr, h1, h2, h3⟩ :=
-      (((T.hasDerivWithinAt_chordLength_add_chordLength_Iic h₂).mono
+      (((T.hasDerivWithinAt_chordLength_add_chordLength_Iic (T.apply_ne_of_mem_Ioo h₂)).mono
         Iio_subset_Iic_self).eventually_nhdsLT_lt_of_neg (by linarith [hc.1])).and hev |>.exists
     exact absurd (hle r ⟨by linarith, by linarith⟩ ⟨by linarith [h₂.1], by linarith⟩)
       (not_le.2 hr)
@@ -243,7 +243,7 @@ theorem mem_birkhoffConfigurations_of_isMaxOn (hp : 0 < p) (hpq : p < q)
     · rcases h'.2.eq_or_lt with h₂ | h₂
       · rw [h₂, chordLength_self_add_period]
       · exact absurd ⟨h₁, h₂⟩ h
-  have heq := equalGapConfiguration_mem hℓ hp hpq 0
+  have heq := equalGapConfiguration_mem_birkhoffConfigurations hℓ hp hpq 0
   have hpos := T.configurationPerimeter_pos (hp.trans hpq) heq
   have hle : T.configurationPerimeter q (equalGapConfiguration ℓ p q 0) ≤
       T.configurationPerimeter q s :=

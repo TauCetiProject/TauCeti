@@ -64,7 +64,7 @@ theorem hasFDerivAt_chordLength_billiardLift {s δ : ℝ} (hδ : δ ∈ Ioo 0 Re
       (Real.cos (T.billiardLift (s, δ)).2 • ContinuousLinearMap.snd ℝ ℝ ℝ -
         Real.cos δ • ContinuousLinearMap.fst ℝ ℝ ℝ) (s, (T.billiardLift (s, δ)).1) := by
   rw [← T.inner_deriv_chordDir_billiardLift_left hδ, ← T.inner_deriv_chordDir_billiardLift_right hδ]
-  exact T.hasFDerivAt_chordLength (T.billiardLift_fst_mem_Ioo hδ)
+  exact T.hasFDerivAt_chordLength (T.apply_ne_of_mem_Ioo (T.billiardLift_fst_mem_Ioo hδ))
 
 /-- **Exactness in the angle.** `∂_δ (L(s, F₁(s, δ))) = cos δ₁ ∂_δ F₁` on the strip `0 < δ < π`,
 for every table of class `C¹`, where `∂_δ F₁ = |γ(s₁) − γ(s)| / sin δ₁`

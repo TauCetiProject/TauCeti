@@ -56,6 +56,15 @@ theorem inner_deriv_chordDir_circle {s t : ℝ} (ht : t ∈ Ioo s (s + 2 * Real.
   exact ⟨StrictConvexBilliardTable.inner_circle_chord_deriv_left hsin,
     StrictConvexBilliardTable.inner_circle_chord_deriv_right hsin⟩
 
+/-- **The reflection law on the circle**: at a vertex between two equal gaps the incoming and the
+outgoing chord have the same tangential component. -/
+theorem inner_deriv_chordDir_circle_eq_of_sub_eq_sub {r s t : ℝ}
+    (hs : s ∈ Ioo r (r + 2 * Real.pi * R)) (ht : t ∈ Ioo s (s + 2 * Real.pi * R))
+    (h : s - r = t - s) :
+    ⟪deriv (circle R) s, (circle R).chordDir r s⟫ =
+      ⟪deriv (circle R) s, (circle R).chordDir s t⟫ := by
+  rw [(inner_deriv_chordDir_circle R hs).2, (inner_deriv_chordDir_circle R ht).1, h]
+
 /-- **The periodic configurations of the circle** of type `(p, q)`, `0 < p < q`, are exactly the
 configurations with equal gaps. -/
 theorem isPeriodicConfiguration_circle_iff (hp : 0 < p) (hpq : p < q) :
@@ -98,15 +107,15 @@ theorem isPeriodicConfiguration_circle_iff (hp : 0 < p) (hpq : p < q) :
     rw [zero_add, hlin q, add_right_inj, Int.cast_natCast] at h₀
     rw [hlin, equalGapConfiguration_apply, ← h₀, mul_div_cancel_left₀ _ hq]
   · rintro ⟨c, rfl⟩
-    have hD := equalGapConfiguration_mem (Fact.out : 0 < 2 * Real.pi * R) hp hpq c
+    have hD := equalGapConfiguration_mem_birkhoffConfigurations
+      (Fact.out : 0 < 2 * Real.pi * R) hp hpq c
     refine isPeriodicConfiguration_iff.2 ⟨hp.trans hpq, hD, fun j => ?_⟩
     replace hD := (mem_birkhoffConfigurations.1 hD).2
     have h₁ := hD (j - 1)
     rw [sub_add_cancel] at h₁
-    rw [(inner_deriv_chordDir_circle R h₁).2, (inner_deriv_chordDir_circle R (hD j)).1]
+    refine inner_deriv_chordDir_circle_eq_of_sub_eq_sub R h₁ (hD j) ?_
     simp only [equalGapConfiguration_apply]
     push_cast
-    congr 2
     ring
 
 /-- **The maximal perimeter on the circle**: every configuration of type `(p, q)` has perimeter at
@@ -128,12 +137,7 @@ theorem configurationPerimeter_circle_le (hq : 0 < q)
   have hjensen := strictConcaveOn_sin_Icc.concaveOn.le_map_sum (t := Finset.range q)
     (w := fun _ => (q : ℝ)⁻¹) (p := fun j : ℕ => (s (j + 1) - s j) / (2 * R))
     (fun _ _ => by positivity) (by simp [hq'.ne']) (fun j _ => hmem j)
-  have htel : ∑ j ∈ Finset.range q, (s (j + 1) - s j) = p * (2 * Real.pi * R) := by
-    have h := Finset.sum_range_sub (fun j : ℕ => s j) q
-    push_cast at h
-    have h₀ := mem_quasiPeriodicSequences.1 hs₁ 0
-    rw [zero_add] at h₀
-    rw [h, h₀, add_sub_cancel_left]
+  have htel := sum_range_sub_of_mem_quasiPeriodicSequences hs₁
   simp only [smul_eq_mul, ← Finset.mul_sum, ← Finset.sum_div, htel] at hjensen
   rw [hW, ← Finset.mul_sum, mul_assoc (2 * R)]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
@@ -157,7 +161,8 @@ theorem configurationPerimeter_circle_equalGapConfiguration (hp : 0 < p) (hpq : 
       field_simp
       ring
     have hD := (mem_birkhoffConfigurations.1
-      (equalGapConfiguration_mem (Fact.out : 0 < 2 * Real.pi * R) hp hpq c)).2 j
+      (equalGapConfiguration_mem_birkhoffConfigurations
+        (Fact.out : 0 < 2 * Real.pi * R) hp hpq c)).2 j
     rw [ConvexTableChordLength.chordLength_circle R (Ioo_subset_Icc_self hD), hg]
   rw [configurationPerimeter_def, Finset.sum_congr rfl fun j _ => hterm j, Finset.sum_const,
     Finset.card_range, nsmul_eq_mul]
@@ -234,13 +239,12 @@ example : let s : ℤ → ℝ := fun j => j * (Real.pi * √2)
     push_cast
     constructor <;> nlinarith [Real.pi_pos, Real.sqrt_pos.2 (two_pos : (0 : ℝ) < 2)]
   refine ⟨mem_birkhoffConfigurations.2 ⟨mem_quasiPeriodicSequences.2 fun j => by simp, hgap⟩,
-    fun j => ?_, fun h => h.pos.false⟩
+    fun j => ?_, fun h => h.q_pos.false⟩
   have h₁ := hgap (j - 1)
   rw [sub_add_cancel] at h₁
-  rw [(inner_deriv_chordDir_circle 1 h₁).2, (inner_deriv_chordDir_circle 1 (hgap j)).1]
+  refine inner_deriv_chordDir_circle_eq_of_sub_eq_sub 1 h₁ (hgap j) ?_
   simp only [s]
   push_cast
-  congr 2
   ring
 
 end UnitCircle
@@ -252,9 +256,9 @@ variable {k : ℕ∞} {ℓ : ℝ} [Fact (0 < ℓ)] (T : ConvexTable k ℓ)
 /-- Type `(1, 2)`: the perimeter is `W = 2 L(s₀, s₁)`. -/
 example (hs : s ∈ quasiPeriodicSequences ℓ p 2) :
     T.configurationPerimeter 2 s = 2 * T.chordLength (s 0) (s 1) := by
-  have h₀ := mem_quasiPeriodicSequences.1 hs 0
-  have h := T.chordLength_add_int_mul (s 1) (s 0) 0 p
-  rw [Int.cast_natCast, ← h₀, Int.cast_zero, zero_mul, add_zero, zero_add] at h
+  have h₀ : s 2 = s 0 + p * ℓ := by simpa using mem_quasiPeriodicSequences.1 hs 0
+  have h : T.chordLength (s 1) (s 2) = T.chordLength (s 1) (s 0) := by
+    rw [h₀, chordLength_def, T.periodic.nat_mul p (s 0), chordLength_def]
   rw [configurationPerimeter_def, Finset.sum_range_succ, Finset.sum_range_one, Nat.cast_one,
     Nat.cast_zero, zero_add, one_add_one_eq_two, two_mul]
   exact congrArg _ (h.trans (T.chordLength_comm _ _))
@@ -274,7 +278,8 @@ example : let s := quasiPeriodicExtend ℓ 1 (0 : Fin 3 → ℝ)
     have h := T.chordDir_add_int_mul 0 0 (i / 3) (j / 3)
     rw [zero_add, zero_add] at h
     rw [hs, hs, h, chordDir_eq_inv_norm_smul, sub_self, smul_zero]
-  refine ⟨mem_closedBirkhoffConfigurations.2 ⟨quasiPeriodicExtend_mem _, fun j => ?_⟩,
+  refine ⟨mem_closedBirkhoffConfigurations.2
+      ⟨quasiPeriodicExtend_mem_quasiPeriodicSequences _, fun j => ?_⟩,
     fun j => by rw [hz, hz], fun h => ?_⟩
   · rw [hs, hs]
     have h : (j + 1) / 3 = j / 3 ∨ (j + 1) / 3 = j / 3 + 1 := by omega

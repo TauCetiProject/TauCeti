@@ -76,12 +76,8 @@ theorem configurationMean_configurationShift (hq : 0 < q) (hs : s ∈ quasiPerio
     field_simp
   have hstep (s : ℤ → ℝ) (hs : s ∈ quasiPeriodicSequences ℓ p q) :
       configurationMean q (configurationShift ℓ 1 0 s) = configurationMean q s + p * ℓ / q := by
-    -- The sum telescopes: `∑ (s (j + 1) - s j) = s q - s 0 = p ℓ`.
-    have h := Finset.sum_range_sub (fun j : ℕ => s j) q
-    have h₀ := mem_quasiPeriodicSequences.1 hs 0
+    have h := sum_range_sub_of_mem_quasiPeriodicSequences hs
     rw [Finset.sum_sub_distrib] at h
-    rw [zero_add] at h₀
-    push_cast at h
     simp only [configurationMean_def, configurationShift_apply, Int.cast_zero, zero_mul, add_zero]
     rw [← add_div]
     congr 1
@@ -104,10 +100,11 @@ theorem meanConfiguration_def (c : ℝ) :
   (rfl)
 
 /-- For `0 < p < q` the configuration with equal gaps and mean `c` lies in `D_{p,q}`. -/
-theorem meanConfiguration_mem (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (c : ℝ) :
+theorem meanConfiguration_mem_birkhoffConfigurations (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q)
+    (c : ℝ) :
     meanConfiguration ℓ p q c ∈ birkhoffConfigurations ℓ p q := by
   rw [meanConfiguration_def]
-  exact equalGapConfiguration_mem hℓ hp hpq _
+  exact equalGapConfiguration_mem_birkhoffConfigurations hℓ hp hpq _
 
 /-- For `q ≥ 1` the mean of `meanConfiguration ℓ p q c` is `c`. -/
 theorem configurationMean_meanConfiguration (hq : 0 < q) (c : ℝ) :
@@ -291,7 +288,7 @@ theorem nonempty_configurationGroup_mulEquiv (hℓ : 0 < ℓ) (hp : 0 < p) (hpq 
     have h : g ^ i.toAdd = g ^ j.toAdd := by
       simpa using congrArg Subtype.val hij
     exact Multiplicative.toAdd.injective (eq_of_zpow_apply_eq_zpow_apply hℓ.ne' hq hmean
-      (s := ⟨_, equalGapConfiguration_mem hℓ hp hpq 0⟩) (by rw [h]))
+      (s := ⟨_, equalGapConfiguration_mem_birkhoffConfigurations hℓ hp hpq 0⟩) (by rw [h]))
   · rintro ⟨γ, hγ⟩
     obtain ⟨i, rfl⟩ := hgen γ hγ
     exact ⟨Multiplicative.ofAdd i, Subtype.ext (by simp)⟩
@@ -386,7 +383,7 @@ theorem mean_mk (hq : 0 < q) (s : birkhoffConfigurations ℓ p q) :
 /-- The configuration with equal gaps and mean `c`, as a point of `D_{p,q}`. -/
 private def equalGap (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (c : ℝ) :
     birkhoffConfigurations ℓ p q :=
-  ⟨meanConfiguration ℓ p q c, meanConfiguration_mem hℓ hp hpq c⟩
+  ⟨meanConfiguration ℓ p q c, meanConfiguration_mem_birkhoffConfigurations hℓ hp hpq c⟩
 
 private theorem periodic_mk_equalGap (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q)
     (hc : p.Coprime q) : Function.Periodic (fun c => mk (equalGap hℓ hp hpq c)) (ℓ / q) := by
@@ -409,7 +406,7 @@ mean `c`. -/
 @[simp]
 theorem ofMean_coe (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (hc : p.Coprime q) (c : ℝ) :
     ofMean hℓ hp hpq hc (c : AddCircle (ℓ / q)) =
-      mk ⟨meanConfiguration ℓ p q c, meanConfiguration_mem hℓ hp hpq c⟩ :=
+      mk ⟨meanConfiguration ℓ p q c, meanConfiguration_mem_birkhoffConfigurations hℓ hp hpq c⟩ :=
   (periodic_mk_equalGap hℓ hp hpq hc).lift_coe c
 
 /-- `ofMean` is a section of `mean`: the configurations with equal gaps and mean `c` have mean
@@ -432,7 +429,7 @@ private def straighten (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (t : I)
       exact s.property
     · exact lineMap_mem_birkhoffConfigurations
         (birkhoffConfigurations_subset_closedBirkhoffConfigurations s.property)
-        (meanConfiguration_mem hℓ hp hpq _) ⟨h, t.property.2⟩⟩
+        (meanConfiguration_mem_birkhoffConfigurations hℓ hp hpq _) ⟨h, t.property.2⟩⟩
 
 private theorem coe_straighten (hℓ : 0 < ℓ) (hp : 0 < p) (hpq : p < q) (t : I)
     (s : birkhoffConfigurations ℓ p q) :
