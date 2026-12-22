@@ -49,6 +49,11 @@ over commutative semirings, need commutativity.
 * `LaurentPolynomial.leadingCoeff_toLaurent` and `LaurentPolynomial.leadingCoeff_mul_T`: the
   polynomial inclusion and multiplication by a Laurent monomial preserve leading coefficients;
   `LaurentPolynomial.leadingCoeff_toLaurent_mul_T` combines them.
+
+## References
+
+* G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
+  Chapter 14.
 -/
 
 public section
@@ -160,7 +165,11 @@ theorem invert_T_mul_eq_self_iff {n : ℤ} {f : R[T;T⁻¹]} (hf : invert f = f)
     simpa [← mul_assoc, ← T_add] using congr_arg (T n * ·) h.symm
   exact (T_mul_eq_self_iff.mp h2).imp_left (by omega)
 
-/-- A Laurent polynomial that is fixed by `T ↦ T⁻¹` and has no positive exponents is a constant. -/
+/-- A Laurent polynomial that is fixed by `T ↦ T⁻¹` and has no positive exponents is a constant.
+
+This is the integrality step in Lusztig's characterization of the canonical basis of a quantum group
+up to signs: coefficients in `ℤ[v, v⁻¹]` that are fixed by the bar involution and have no pole at
+`v = ∞` are integers. -/
 theorem eq_C_of_invert_eq_self_of_coeff_eq_zero {p : R[T;T⁻¹]} (hp : invert p = p)
     (h : ∀ n, 0 < n → p.coeff n = 0) : p = C (p.coeff 0) := by
   ext n

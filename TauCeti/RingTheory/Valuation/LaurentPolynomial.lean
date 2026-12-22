@@ -19,18 +19,10 @@ most `1` have no positive exponents, as for the valuation at infinity of `R(T)`.
   (`TauCeti.one_lt_valuation_algebraMap_T`);
 * if `K` is nontrivial and every Laurent polynomial with no positive exponents has value at most
   `1`, those with only negative exponents have value less than `1`
-  (`TauCeti.valuation_algebraMap_lt_one_of_coeff_eq_zero`);
-* a Laurent polynomial of value at most `1` that is fixed by `T ↦ T⁻¹` is a constant
-  (`TauCeti.eq_C_of_invert_eq_self_of_valuation_le_one`).
+  (`TauCeti.valuation_algebraMap_lt_one_of_coeff_eq_zero`).
 
-The last statement is the integrality step in Lusztig's characterization of the canonical basis of a
-quantum group up to signs: it shows that coefficients in `ℤ[v, v⁻¹]` that are fixed by the bar
-involution and have no pole at `v = ∞` are integers.
-
-## References
-
-* G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser, 1993,
-  Chapter 14.
+A Laurent polynomial of value at most `1` that is fixed by `T ↦ T⁻¹` is a constant, by
+`LaurentPolynomial.eq_C_of_invert_eq_self_of_coeff_eq_zero`.
 -/
 
 public section
@@ -65,12 +57,5 @@ theorem valuation_algebraMap_lt_one_of_coeff_eq_zero [Nontrivial K]
   by_contra! h1
   exact h.not_gt ((one_lt_valuation_algebraMap_T (fun p ↦ (hw p).1) one_pos).trans_le
     (le_mul_of_one_le_right' h1))
-
-/-- If the Laurent polynomials of value at most `1` have no positive exponents, then such a Laurent
-polynomial that is fixed by `T ↦ T⁻¹` is a constant. -/
-theorem eq_C_of_invert_eq_self_of_valuation_le_one
-    (hw : ∀ p : R[T;T⁻¹], w (algebraMap _ K p) ≤ 1 → ∀ n, 0 < n → p.coeff n = 0) {p : R[T;T⁻¹]}
-    (hp : invert p = p) (h : w (algebraMap _ K p) ≤ 1) : p = C (p.coeff 0) :=
-  eq_C_of_invert_eq_self_of_coeff_eq_zero hp (hw p h)
 
 end TauCeti
