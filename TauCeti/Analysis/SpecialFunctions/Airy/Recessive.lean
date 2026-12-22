@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
 public import TauCeti.Analysis.SpecialFunctions.Airy.Zeta
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.Calculus.MeanValue
 import TauCeti.Analysis.SpecialFunctions.Airy.RayIntegral
@@ -33,9 +34,12 @@ point `x`, so `|Ai(x)| ≤ 2/(π x)` for `x > 0`, and `Ai(x) → 0` as `x → �
 * `Real.strictAntiOn_exp_airyZeta_mul_airyAi`, `Real.airyAi_le_airyAi_zero_mul_exp_neg_airyZeta`:
   `e^{ζ} Ai` is strictly decreasing on `[0, ∞)`, where `ζ = (2/3) x^{3/2}` is `Real.airyZeta`, so
   `Ai(x) ≤ Ai(0) e^{−ζ}` there.
+* `Real.airyAi_le_airyAi_zero_mul_exp_neg_mul`: `Ai(x) ≤ Ai(0) e^{−k x}` for every rate `k`, once
+  `√x ≥ 3k/2`.
 * `Real.tendsto_deriv_airyAi_atTop`: `Ai′(x) → 0` as `x → ∞`.
 * `Real.exists_abs_airyAi_le_mul_exp_neg`: `|Ai(x)|` and `|Ai′(x)|` are at most `C e^{−x}` on
   `[s, ∞)`, for a constant `C` depending on `s`.
+* `Real.exists_forall_abs_airyAi_le`: `Ai` is bounded on `ℝ`.
 * `TauCeti.eq_smul_real_airyAi`: a real solution of `w'' = x w` with `w(x) → 0` as `x → ∞` is
   `w(0) Ai(0)⁻¹ Ai`; by `TauCeti.eq_real_airy_combination` it is a combination of `Ai` and `Bi`,
   and `Bi → ∞`.
@@ -140,20 +144,14 @@ private theorem real_airyAi_ne_zero {x : ℝ} (hx : 0 ≤ x) : Real.airyAi x ≠
         rw [interior_Ici] at hy
         exact nonpos_of_monotoneOn_of_isBoundedUnder (f' := fun t => 2 * (A t * deriv A t))
           (le_of_lt hy) (fun t _ => hsq t) hmono hlim.isBoundedUnder_le)
-  -- A zero at `x` would make `Ai` vanish on `[x, ∞)`, against the Wronskian `𝒲{Ai, Bi} = 1/π`.
+  -- A zero at `x` would make `Ai` vanish on `[x, ∞)`, but `Ai` is not identically `0` near `x + 1`.
   intro h0
   have hzero (y : ℝ) (hy : x ≤ y) : A y = 0 := by
     have h := hanti (mem_Ici.mpr hx) (mem_Ici.mpr (hx.trans hy)) hy
     simp only [h0, mul_zero] at h
     exact mul_self_eq_zero.mp (le_antisymm h (mul_self_nonneg _))
-  have hev : A =ᶠ[𝓝 (x + 1)] fun _ => 0 :=
-    eventually_of_mem (Ioi_mem_nhds (by linarith : x < x + 1)) fun y hy => hzero y (le_of_lt hy)
-  have hd : deriv A (x + 1) = 0 :=
-    (hA (x + 1)).unique ((hasDerivAt_const _ _).congr_of_eventuallyEq hev)
-  have hW : A (x + 1) * deriv Real.airyBi (x + 1) - deriv A (x + 1) * Real.airyBi (x + 1) = π⁻¹ :=
-    Real.wronskian_airyAi_airyBi (x + 1)
-  rw [hzero (x + 1) (by linarith), hd] at hW
-  exact inv_ne_zero Real.pi_ne_zero (by linarith)
+  exact Real.frequently_airyAi_ne_zero (x + 1) <|
+    (eventually_ge_nhds (lt_add_one x)).mono fun y hy => not_not.2 (hzero y hy)
 
 /-- `Ai(x) > 0` for `x ≥ 0`. -/
 theorem _root_.Real.airyAi_pos {x : ℝ} (hx : 0 ≤ x) : 0 < Real.airyAi x := by
@@ -272,6 +270,18 @@ theorem _root_.Real.airyAi_le_airyAi_zero_mul_exp_neg_airyZeta {x : ℝ} (hx : 0
   rw [Real.exp_neg, ← div_eq_mul_inv, le_div_iff₀ (Real.exp_pos _)]
   simpa [mul_comm] using h
 
+/-- **`Ai` decays faster than every exponential**: `Ai(x) ≤ Ai(0) e^{−k x}` for every rate `k`, once
+`x ≥ 0` and `√x ≥ 3k/2`. -/
+theorem _root_.Real.airyAi_le_airyAi_zero_mul_exp_neg_mul {k x : ℝ} (hx : 0 ≤ x)
+    (hk : 3 * k / 2 ≤ √x) : Real.airyAi x ≤ Real.airyAi 0 * Real.exp (-(k * x)) := by
+  -- `ζ(x) = (2/3) x √x` is at least `k x`.
+  have hζ : k * x ≤ Real.airyZeta x := by
+    rw [Real.airyZeta_def, show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num,
+      Real.rpow_add' hx (by norm_num), Real.rpow_one, ← Real.sqrt_eq_rpow]
+    linarith [mul_le_mul_of_nonneg_left hk hx]
+  have := (Real.airyAi_pos le_rfl).le
+  exact (Real.airyAi_le_airyAi_zero_mul_exp_neg_airyZeta hx).trans (by gcongr)
+
 /-- `−Ai′(x) ≤ Ai(x − 1)` for `x ≥ 1`, by the convexity of `Ai` on `[0, ∞)`. -/
 theorem _root_.Real.neg_deriv_airyAi_le_airyAi_sub_one {x : ℝ} (hx : 1 ≤ x) :
     -deriv Real.airyAi x ≤ Real.airyAi (x - 1) := by
@@ -340,6 +350,36 @@ theorem _root_.Real.exists_abs_airyAi_le_mul_exp_neg (s : ℝ) :
     exact key
   exact ⟨(le_add_of_nonneg_right (abs_nonneg _)).trans hS,
     (le_add_of_nonneg_left (abs_nonneg _)).trans hS⟩
+
+/-- **`Ai` is bounded on the real line.** -/
+theorem _root_.Real.exists_forall_abs_airyAi_le : ∃ C, ∀ x, |Real.airyAi x| ≤ C := by
+  obtain ⟨C, hC⟩ := Real.exists_abs_airyAi_le_mul_exp_neg (-1)
+  -- For `x < 0` the energy `Ai(x)² - Ai′(x)² / x` has derivative `Ai′(x)² / x² ≥ 0`.
+  set E : ℝ → ℝ := fun x ↦ Real.airyAi x ^ 2 - deriv Real.airyAi x ^ 2 / x
+  have hE {x : ℝ} (hx : x < 0) : HasDerivAt E (deriv Real.airyAi x ^ 2 / x ^ 2) x := by
+    have h₀ := (Real.differentiable_airyAi x).hasDerivAt.pow 2
+    have h₁ := ((Real.hasDerivAt_deriv_airyAi x).pow 2).div (hasDerivAt_id x) hx.ne
+    refine (h₀.sub h₁).congr_deriv ?_
+    simp only [id_eq, Pi.pow_apply]
+    field_simp [hx.ne]
+    ring
+  have hmono : MonotoneOn E (Iio 0) :=
+    monotoneOn_of_deriv_nonneg (convex_Iio 0)
+      (fun x hx ↦ (hE hx).continuousAt.continuousWithinAt)
+      (fun x hx ↦ (hE (interior_subset hx)).differentiableAt.differentiableWithinAt)
+      fun x hx ↦ by rw [(hE (interior_subset hx)).deriv]; positivity
+  refine ⟨max (C * Real.exp 1) (√(E (-1))), fun x ↦ ?_⟩
+  rcases le_total (-1) x with hx | hx
+  · have hC0 : 0 ≤ C := by simpa using (abs_nonneg _).trans (hC 0 (by norm_num)).1
+    refine ((hC x hx).1.trans ?_).trans (le_max_left _ _)
+    gcongr
+    linarith
+  · refine le_trans (Real.abs_le_sqrt ?_) (le_max_right _ _)
+    have hx0 : x < 0 := by linarith
+    refine le_trans ?_ (hmono hx0 (by norm_num : (-1 : ℝ) ∈ Iio 0) hx)
+    have := div_nonpos_of_nonneg_of_nonpos (sq_nonneg (deriv Real.airyAi x)) hx0.le
+    simp only [E]
+    linarith
 
 /-! ### The recessive solution -/
 

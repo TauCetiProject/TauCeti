@@ -85,6 +85,8 @@ and the product topology on the coefficients, with discrete `A_m(R)`. Indeed `ι
   injective.
 * `TauCeti.CycloCompletion.iota_injective`: the joint Taylor map is injective over a ring that is
   torsion-free as a `ℤ`-module.
+* `TauCeti.CycloCompletion.mem_range_iota_iff_forall_exists_sub_mem`: over such a ring, a Taylor
+  collection lies in the image of `ι` exactly when it does modulo every `P_{R,N}`.
 * `TauCeti.CycloCompletion.gradedIota_surjective`,
   `TauCeti.CycloCompletion.exists_mem_factorialIdeal_sub_iota_mem_weightIdeal`: the graded Taylor
   map is surjective when `N!` is a unit.
@@ -322,6 +324,28 @@ theorem iota_injective [Module.IsTorsionFree ℤ R] : Function.Injective (iota R
   rw [← Ideal.mem_bot, ← iInf_factorialIdeal]
   exact Ideal.mem_iInf.2 fun N ↦ (iota_mem_weightIdeal_iff
     (isRegular_natCast_of_ne_zero (N - 1).factorial_ne_zero).left).1 (hx ▸ Ideal.zero_mem _)
+
+/-- **The image is determined at finite precision.** Over a ring that is torsion-free as a
+`ℤ`-module, a Taylor collection is the Taylor collection of an element of the completion exactly
+when it is one modulo `P_{R,N}` for every `N`. -/
+theorem mem_range_iota_iff_forall_exists_sub_mem [Module.IsTorsionFree ℤ R] {z : TaylorProduct R} :
+    z ∈ Set.range (iota R) ↔ ∀ N, ∃ x, z - iota R x ∈ weightIdeal R N := by
+  have : HasUniqueDiv R := .of_isTorsionFree ℤ R
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨x, rfl⟩ N
+    exact ⟨x, by simp⟩
+  choose x hx using h
+  -- The difference of `x (N + 1)` and `x N` has its Taylor collection in `P_{R,N}`, so it lies in
+  -- `H_{R,N}`, and the sequence has a limit.
+  obtain ⟨y, hy⟩ := (isCompleteFiltration_factorialIdeal R).exists_limit x fun N ↦ by
+    refine (iota_mem_weightIdeal_iff
+      (isRegular_natCast_of_ne_zero (N - 1).factorial_ne_zero).left).1 ?_
+    rw [map_sub, ← sub_sub_sub_cancel_left _ _ z]
+    exact sub_mem (hx N) (weightIdeal_antitone N.le_succ (hx (N + 1)))
+  refine ⟨y, (sub_eq_zero.1 (isCompleteFiltration_weightIdeal.eq_zero_of_forall_mem _
+    fun N ↦ ?_)).symm⟩
+  rw [← sub_sub_sub_cancel_right z (iota R y) (iota R (x N)), ← map_sub]
+  exact sub_mem (hx N) (iota_mem_weightIdeal (hy N))
 
 /-- **The joint Taylor map is surjective** when every factorial is a unit of `R`, for instance over
 a `ℚ`-algebra (`IsUnit.natCast_factorial_of_algebra`): it is surjective on the graded pieces, and
