@@ -261,13 +261,16 @@ private theorem coassoc_xi (n : ℕ) :
 /-- **The bialgebra structure of the Milnor Hopf algebra**: the comultiplication sends `ξₙ` to
 `∑_{i + j = n} ξᵢ ^ p ^ j ⊗ ξⱼ`, and the counit vanishes on `ξ (n + 1)`. -/
 noncomputable instance instBialgebra : Bialgebra R (MilnorHopfAlgebra R p) :=
-  -- The laws are checked on the generators.
+  -- The laws are checked on the generators, after unfolding the compositions.
   .ofAlgHom (comulAlgHom R p) (counitAlgHom R p)
-    (algHom_ext fun n ↦ by exact coassoc_xi (n + 1))
     (algHom_ext fun n ↦ by
-      exact (rTensor_counit_xi (n + 1)).trans (Algebra.TensorProduct.lid_symm_apply R _).symm)
+      simpa only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply] using coassoc_xi (n + 1))
     (algHom_ext fun n ↦ by
-      exact (lTensor_counit_xi (n + 1)).trans (Algebra.TensorProduct.rid_symm_apply R R _).symm)
+      simpa only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+        Algebra.TensorProduct.lid_symm_apply] using rTensor_counit_xi (n + 1))
+    (algHom_ext fun n ↦ by
+      simpa only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply,
+        Algebra.TensorProduct.rid_symm_apply] using lTensor_counit_xi (n + 1))
 
 /-- The comultiplication of the Milnor Hopf algebra is `comulAlgHom`. -/
 theorem comulAlgHom_toLinearMap :
@@ -354,9 +357,8 @@ private theorem sum_xi_pow_mul_antipodeSeq (n : ℕ) :
   | succ n =>
     rw [← Finset.Nat.sum_antidiagonal_swap]
     simp only [Prod.fst_swap, Prod.snd_swap]
-    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ xi j ^ p ^ i * antipodeSeq R p i),
-      sum_range_succ, Nat.sub_self, xi_zero, one_pow, one_mul, antipodeSeq_succ, add_neg_cancel,
-      ite_eq_right n.succ_ne_zero]
+    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j ↦ xi j ^ p ^ i * antipodeSeq R p i)]
+    simp [sum_range_succ, antipodeSeq_succ]
 
 /-- The mirrored recursion: `∑_{i + j = n} (χ' ξᵢ) ^ p ^ j ξⱼ` is `1` for `n = 0` and `0`
 otherwise. -/
@@ -366,9 +368,8 @@ private theorem sum_antipodeSeq'_pow_mul_xi (n : ℕ) :
   | zero => simp [antipodeSeq'_zero]
   | succ n =>
     rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-        (fun i j ↦ antipodeSeq' R p i ^ p ^ j * xi j),
-      sum_range_succ, Nat.sub_self, xi_zero, pow_zero, pow_one, mul_one, antipodeSeq'_succ,
-      add_neg_cancel, ite_eq_right n.succ_ne_zero]
+      (fun i j ↦ antipodeSeq' R p i ^ p ^ j * xi j)]
+    simp [sum_range_succ, antipodeSeq'_succ]
 
 private theorem lift_antipodeSeq_xi (n : ℕ) :
     lift (fun n ↦ antipodeSeq R p (n + 1)) (xi n : MilnorHopfAlgebra R p) = antipodeSeq R p n := by
@@ -426,7 +427,7 @@ private theorem lift_antipodeSeq'_eq :
 conjugation, determined by `∑_{i + j = n} ξᵢ ^ p ^ j χ(ξⱼ) = 0` for `n ≥ 1`. -/
 noncomputable instance instHopfAlgebra : HopfAlgebra R (MilnorHopfAlgebra R p) :=
   .ofAlgHom (lift fun n ↦ antipodeSeq R p (n + 1))
-    (by exact lift_antipodeSeq'_eq (R := R) (p := p) ▸ lift_antipodeSeq'_id_comp_comul)
+    (by rw [← lift_antipodeSeq'_eq]; exact lift_antipodeSeq'_id_comp_comul)
     (by exact lift_id_antipodeSeq_comp_comul)
 
 private theorem antipode_apply (x : MilnorHopfAlgebra R p) :
