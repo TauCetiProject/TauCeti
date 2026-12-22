@@ -153,8 +153,12 @@ section SupportProperty
 
 variable {Λ Λ' : Type*} [AddCommGroup Λ] [AddCommGroup Λ']
   {v : TriangulatedK0.{w} C →+ Λ} {v' : TriangulatedK0.{w'} D →+ Λ'}
-  (σ : PreStabilityCondition v) (F : C ⥤ D) [F.IsEquivalence] [F.CommShift ℤ] [F.IsTriangulated]
-  (g : Λ ≃+ Λ') (h : v'.comp (TriangulatedK0.map F) = (g : Λ →+ Λ').comp v)
+
+section
+
+variable (σ : PreStabilityCondition v)
+  (F : C ⥤ D) [F.IsEquivalence] [F.CommShift ℤ] [F.IsTriangulated] (g : Λ ≃+ Λ')
+  (h : v'.comp (TriangulatedK0.map F) = (g : Λ →+ Λ').comp v)
 
 /-- The real-linear extension of the central charge of `σ.map F g h` is `Z_ℝ ∘ g_ℝ⁻¹`. -/
 @[simp]
@@ -180,10 +184,13 @@ theorem supportProperty_map_iff {Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ')} :
     rw [← TriangulatedK0.of_congr e]
     simpa [TriangulatedK0.apply_of_obj_of_comp_map_eq h E] using H hE
 
-variable {σ} in
+end
+
 /-- If `σ` has the support property with respect to `Q`, then `σ.map F g h` has the support property
 with respect to `Q ∘ g_ℝ⁻¹`. -/
-theorem SupportProperty.map {Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ)} (hQ : σ.SupportProperty Q) :
+theorem SupportProperty.map {σ : PreStabilityCondition v} {Q : QuadraticForm ℝ (ℝ ⊗[ℤ] Λ)}
+    (hQ : σ.SupportProperty Q) (F : C ⥤ D) [F.IsEquivalence] [F.CommShift ℤ] [F.IsTriangulated]
+    (g : Λ ≃+ Λ') (h : v'.comp (TriangulatedK0.map F) = (g : Λ →+ Λ').comp v) :
     (σ.map F g h).SupportProperty (Q.comp
       ((g.toIntLinearEquiv.baseChange ℤ ℝ Λ Λ').symm : ℝ ⊗[ℤ] Λ' →ₗ[ℝ] ℝ ⊗[ℤ] Λ)) := by
   rw [supportProperty_map_iff]
