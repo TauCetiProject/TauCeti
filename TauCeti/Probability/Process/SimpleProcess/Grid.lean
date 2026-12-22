@@ -30,11 +30,6 @@ these are the holding `TauCeti.Finance.simpleHolding τ n a` and the gains
 `integral_ofGridSeq`), so that the results on simple strategies apply to the simple processes
 built on a grid, and conversely.
 
-The file also states the elementary integral of the simple processes `ofNat W n` on `ℕ` with
-real heights against a real process, in the form of the discrete martingale transforms of
-`MeasureTheory.Submartingale.sum_mul_sub'`: at time `t` it is
-`∑_{k < min n t} W (k + 1) (X (k + 1) - X k)` (`integral_real_ofNat_apply`).
-
 ## Main definitions
 
 * `TauCeti.SimpleProcess.ofGridSeq τ n a`: the simple process with height `a j` on
@@ -46,9 +41,6 @@ real heights against a real process, in the form of the discrete martingale tran
   process and the elementary integral of `ofGridSeq τ n a`.
 * `TauCeti.SimpleProcess.coe_ofGridSeq`, `TauCeti.SimpleProcess.integral_ofGridSeq`: for real
   heights, they are the simple holding and the simple gains of `TauCeti.Finance`.
-* `TauCeti.SimpleProcess.integral_real_ofNat`, `integral_real_ofNat_apply`,
-  `integral_real_ofNat_apply_self`: on `ℕ`, the elementary integral of `ofNat W n` against a real
-  process is the discrete martingale transform.
 
 ## References
 
@@ -179,38 +171,6 @@ theorem integral_ofGridSeq (X : ι → Ω → ℝ) :
   simp
 
 end Integral
-
-/-! ### Real simple processes on `ℕ` -/
-
-section Nat
-
-variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {𝓕 : Filtration ℕ mΩ}
-  (W : ℕ → Ω → ℝ) (n : ℕ) (hW0 : StronglyMeasurable[𝓕 0] (W 0))
-  (hW : ∀ k < n, StronglyMeasurable[𝓕 k] (W (k + 1))) {C : ℝ} (hC : ∀ k ≤ n, ∀ ω, ‖W k ω‖ ≤ C)
-
-/-- On `ℕ`, the elementary integral of the real simple process `ofNat W n` against a real process
-`X` is the discrete martingale transform `∑_{k < min n t} W (k + 1) ω (X (k + 1) ω - X k ω)`. -/
-theorem integral_real_ofNat_apply (X : ℕ → Ω → ℝ) (t : ℕ) (ω : Ω) :
-    (ofNat W n hW0 hW hC ● X) t ω =
-      ∑ k ∈ Finset.range (min n t), W (k + 1) ω * (X (k + 1) ω - X k ω) := by
-  simp [integral_ofNat_apply]
-
-/-- On `ℕ`, the elementary integral of the real simple process `ofNat W n` against a real process
-`X` is the discrete martingale transform `t ↦ ∑_{k < min n t} W (k + 1) (X (k + 1) - X k)`. -/
-theorem integral_real_ofNat (X : ℕ → Ω → ℝ) :
-    (ofNat W n hW0 hW hC ● X) =
-      fun t ↦ ∑ k ∈ Finset.range (min n t), W (k + 1) * (X (k + 1) - X k) := by
-  ext t ω
-  simp [integral_real_ofNat_apply]
-
-/-- On `ℕ`, at time `n` the elementary integral of the real simple process `ofNat W n` against a
-real process `X` is the discrete martingale transform `∑_{k < n} W (k + 1) (X (k + 1) - X k)`,
-as in `MeasureTheory.Submartingale.sum_mul_sub'`. -/
-theorem integral_real_ofNat_apply_self (X : ℕ → Ω → ℝ) :
-    (ofNat W n hW0 hW hC ● X) n = ∑ k ∈ Finset.range n, W (k + 1) * (X (k + 1) - X k) := by
-  simp only [integral_real_ofNat, min_self]
-
-end Nat
 
 end SimpleProcess
 
