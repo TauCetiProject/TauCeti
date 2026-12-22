@@ -47,7 +47,7 @@ variable {Γ Λ R L M : Type*} [AddCommGroup Γ] [AddCommMonoid Λ] [DecidableEq
 local notation "ℒℚ" => (fun n => Submodule.restrictScalars ℚ (ℒ n))
 
 /-- A completed wall-group element fixes every shifted coefficient whose ambient degree is
-tangent to the wall normal. -/
+annihilated by the wall normal. -/
 theorem shiftedCoefficientsAction_toLimQuotients_eq_self_of_normal_apply_eq_zero
     {w : SupportedRay d} {m : Λ →+ ℤ} {g : d.completedBCHGroup ℒℚ}
     (hg : g ∈ (H.restrictScalars ℚ).wallGroup d w m)
@@ -74,7 +74,7 @@ theorem shiftedCoefficientsAction_toLimQuotients_eq_self_of_direction_eq_zero
 
 omit [Algebra ℚ R] [LieAlgebra ℚ L] [IsScalarTower ℚ R L] in
 /-- At a finite order, a wall Lie element has no relative component in a degree whose ambient
-degree is tangent to the wall normal. -/
+degree is annihilated by the wall normal. -/
 private theorem quotientComponent_truncatedLieAction_eq_zero {w : SupportedRay d}
     {m : Λ →+ ℤ} {z : L} (hz : z ∈ H.raySubmodule w m) {n : Γ} (hn : m (ρ (p + n)) = 0)
     {k : ℕ} (hk : d.degree n ≤ k)
@@ -97,7 +97,7 @@ private theorem quotientComponent_truncatedLieAction_eq_zero {w : SupportedRay d
 attribute [local instance] PositiveDegrees.quotientRatModule
 
 /-- A completed wall-group element preserves every relative coefficient whose ambient degree is
-tangent to the wall normal. -/
+annihilated by the wall normal. -/
 theorem shiftedCompletionEquivPi_shiftedCoefficientsAction_of_normal_apply_eq_zero
     {w : SupportedRay d} {m : Λ →+ ℤ} {g : d.completedBCHGroup ℒℚ}
     (hg : g ∈ (H.restrictScalars ℚ).wallGroup d w m) (x : d.ShiftedCoefficients ℳ p)
@@ -142,7 +142,7 @@ theorem shiftedCompletionEquivPi_shiftedCoefficientsAction_of_normal_apply_eq_ze
   exact h.trans (congrArg _ (e.symm_apply_apply _))
 
 /-- A completed wall-group element has no component from a homogeneous shifted coefficient into
-a different relative degree whose ambient degree is tangent to the wall normal. -/
+a different relative degree whose ambient degree is annihilated by the wall normal. -/
 theorem shiftedCompletionEquivPi_shiftedCoefficientsAction_eq_zero_of_mem_of_ne
     {w : SupportedRay d} {m : Λ →+ ℤ} {g : d.completedBCHGroup ℒℚ}
     (hg : g ∈ (H.restrictScalars ℚ).wallGroup d w m) {n n' : Γ}
