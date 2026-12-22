@@ -326,16 +326,6 @@ theorem hasDerivAt_timeSlice_uncurry {P : Type*} [NormedAddCommGroup P] [NormedS
   simpa only [Function.uncurry_apply_pair, spatialFDeriv_apply] using
     (hasFDerivAt_timeSlice hu).hasDerivAt
 
-/-- **The chain rule along a curve.** If `F` is differentiable at `(t, γ t)` and `γ` has velocity
-`v` at `t`, then `s ↦ F (s, γ s)` has derivative the parameter velocity of `F` plus its spatial
-Jacobian applied to `v`. -/
-theorem hasDerivAt_comp_prodMk {F : 𝕜 × E → F'} {γ : 𝕜 → E} {v : E} {t : 𝕜}
-    (hF : DifferentiableAt 𝕜 F (t, γ t)) (hγ : HasDerivAt γ v t) :
-    HasDerivAt (fun s ↦ F (s, γ s))
-      (timeFDeriv F t (γ t) + spatialFDeriv (𝕜 := 𝕜) F (γ t) t v) t := by
-  refine (hF.hasFDerivAt.comp_hasDerivAt t ((hasDerivAt_id t).prodMk hγ)).congr_deriv ?_
-  rw [timeFDeriv_apply, spatialFDeriv_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
-
 /-- **The chain rule along a graph.** If `F` is differentiable at `(t, u t)` and `u` has
 derivative `u'` at `t`, then `s ↦ F (s, u s)` has derivative `∂_t F + ∂_x F ∘ u'` at `t`. -/
 theorem _root_.DifferentiableAt.hasFDerivAt_comp_graph {P : Type*} [NormedAddCommGroup P]
@@ -349,6 +339,15 @@ theorem _root_.DifferentiableAt.hasFDerivAt_comp_graph {P : Type*} [NormedAddCom
     hF.hasFDerivAt
   rw [TauCeti.parameterFDeriv_def, spatialFDeriv_def]
   exact hF'.superposition hu
+
+/-- **The chain rule along a curve.** If `F` is differentiable at `(t, γ t)` and `γ` has velocity
+`v` at `t`, then `s ↦ F (s, γ s)` has derivative the parameter velocity of `F` plus its spatial
+Jacobian applied to `v`. -/
+theorem hasDerivAt_comp_prodMk {F : 𝕜 × E → F'} {γ : 𝕜 → E} {v : E} {t : 𝕜}
+    (hF : DifferentiableAt 𝕜 F (t, γ t)) (hγ : HasDerivAt γ v t) :
+    HasDerivAt (fun s ↦ F (s, γ s))
+      (timeFDeriv F t (γ t) + spatialFDeriv (𝕜 := 𝕜) F (γ t) t v) t := by
+  simpa [timeFDeriv_apply] using (hF.hasFDerivAt_comp_graph hγ.hasFDerivAt).hasDerivAt
 
 /-- A scalar function `F(t, x)` of a parameter and a point, viewed as a function of
 `(x, (t, e))` that ignores the extra coordinate `e`, has derivative
