@@ -19,8 +19,6 @@ out by the kernel of the coordinate map of `μ`.
 
 ## Main results
 
-* `TauCeti.splitTorusCommHopfAlgProperty_laurentPolynomial`: the Laurent polynomials are the
-  coordinate ring of a split torus.
 * `TauCeti.HopfIdeal.torusCommHopfAlgProperty_quotient_ker`: the image of a cocharacter is a torus.
 
 ## References
@@ -35,17 +33,6 @@ open CategoryTheory
 namespace TauCeti
 
 universe u
-
-/-- The multiplicative group, whose coordinate ring is the ring of Laurent polynomials, is a split
-torus. -/
-theorem splitTorusCommHopfAlgProperty_laurentPolynomial (k : Type u) [CommRing k] :
-    splitTorusCommHopfAlgProperty k
-      ⟨CommHopfAlgCat.of k (LaurentPolynomial k),
-        (finiteTypeCommHopfAlgProperty_iff _).2 inferInstance⟩ :=
-  (splitTorusCommHopfAlgProperty_iff k _).mpr ⟨1, ⟨ObjectProperty.isoMk _
-    (CommHopfAlgCat.isoMk ((MonoidAlgebra.domCongrBialgEquiv k k (AddEquiv.toMultiplicative
-      (Finsupp.uniqueAddEquiv (ULift.up (0 : Fin 1))))).trans
-        (AddMonoidAlgebra.toMultiplicativeBialgEquiv k k ℤ).symm))⟩⟩
 
 /-- **The image of a cocharacter is a torus.** -/
 theorem HopfIdeal.torusCommHopfAlgProperty_quotient_ker {k : Type u} [Field k]

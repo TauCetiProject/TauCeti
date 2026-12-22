@@ -14,10 +14,10 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Solvable.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Solvable.MaximalTorus
 import TauCeti.Algebra.AlgebraicGroup.Torus.Characterization
-import TauCeti.Algebra.AlgebraicGroup.Torus.CocharacterImage
+import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Descent
+import TauCeti.Algebra.AlgebraicGroup.Torus.Cocharacter.Image
 import TauCeti.Algebra.AlgebraicGroup.Torus.Existence
 import TauCeti.Algebra.AlgebraicGroup.Torus.Maximal.BaseChange
-import TauCeti.Algebra.Bialgebra.GroupLike.Descent
 
 /-!
 # Descent of cocharacter classes along extensions of algebraically closed fields
@@ -40,13 +40,15 @@ of a class over `ℂ`, such as the reflex field of a Shimura datum, to be a numb
 
 ## Main results
 
-* `TauCeti.CocharacterClass.exists_ofHom_baseChangeCocharacter_eq`: over an algebraically closed
-  field, every cocharacter class of a base change is represented by the base change of a
-  cocharacter.
-* `TauCeti.CocharacterClass.exists_ofHom_eq_forall_isIntegral_coeff`: over a general field, every
-  class over an algebraically closed extension has a representative with algebraic coefficients.
-* `TauCeti.CocharacterClass.isOpen_stabilizer_of_isAlgClosed`: the stabilizer of a class over an
-  algebraically closed extension is open.
+* `TauCeti.CocharacterClass.exists_ofHom_baseChangeCocharacter_eq`: for a group of
+  finite type over an algebraically closed field of characteristic zero, every cocharacter class
+  over an algebraically closed extension is represented by the base change of a cocharacter.
+* `TauCeti.CocharacterClass.exists_ofHom_eq_forall_isIntegral_coeff`: for a group of
+  finite type over a field of characteristic zero, every class over an algebraically closed
+  extension has a representative with algebraic coefficients.
+* `TauCeti.CocharacterClass.isOpen_stabilizer_of_isAlgClosed`: for a group of finite type
+  over a field of characteristic zero, the stabilizer of a class over an algebraically closed
+  extension is open.
 
 ## References
 
@@ -81,23 +83,6 @@ private theorem exists_map_mkQuotient_eq {H : CommHopfAlgCat.{u} k} (J : HopfIde
     rwa [← CommHopfAlgCat.innerConjugationIso_hom_toAlgHom] at hx'
   refine ⟨baseChangeLiftQuotient J _ hle, ?_⟩
   rw [map_ofHom, baseChangeMap_mkQuotient_comp_baseChangeLiftQuotient, ofHom_innerConjugation]
-
-/-- Every cocharacter of the base change of a split torus is the base change of a cocharacter. -/
-private theorem exists_baseChangeCocharacter_eq {T : CommHopfAlgCat.{u} k}
-    (hT : Submodule.span k (Set.range (GroupLike.val (R := k) (A := T))) = ⊤)
-    (ν : baseChange (K := K) T ⟶ CommHopfAlgCat.of K (LaurentPolynomial K)) :
-    ∃ ν₀ : T →ₐc[k] LaurentPolynomial k,
-      CommHopfAlgCat.ofHom (ν₀.baseChangeCocharacter K) = ν := by
-  let e := AddMonoidAlgebra.scalarTensorBialgEquiv k K (G := ℤ)
-  obtain ⟨g, hg⟩ := exists_tensorProductMap_eq_of_span_groupLike_eq_top hT
-    ((Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top.mp
-      ((DiagonalizableGroup.groupLikeSpannedProperty_iff _ _).mp
-        ((splitTorusCommHopfAlgProperty_laurentPolynomial k).groupLikeSpanned k _))))
-    (e.symm.toBialgHom.comp ν.hom)
-  refine ⟨g, CommHopfAlgCat.hom_ext (BialgHom.coe_toAlgHom_injective
-    (Algebra.TensorProduct.ext' fun s x ↦ ?_))⟩
-  have hx := congrArg e (DFunLike.congr_fun hg (s ⊗ₜ x))
-  simpa [e] using hx
 
 variable [CharZero k] [IsAlgClosed k] [IsAlgClosed K]
 
@@ -138,11 +123,12 @@ theorem exists_ofHom_baseChangeCocharacter_eq {H : CommHopfAlgCat.{u} k} [Algebr
     ((torusCommHopfAlgProperty.split k _
       ((HopfIdeal.isMaximalTorus_iff _ _ _).mp hT).1).groupLikeSpanned k _)
   rw [Subcoalgebra.groupLikeSetSpan_eq_top_iff_span_eq_top] at hTspan
-  obtain ⟨ρ₀, rfl⟩ := exists_baseChangeCocharacter_eq hTspan ρ
+  obtain ⟨ρ₀, hρ₀⟩ := BialgHom.exists_baseChangeCocharacter_eq hTspan ρ.hom
   refine ⟨(ρ₀.comp (CommHopfAlgCat.mkQuotient S.obj T).hom).comp
     (CommHopfAlgCat.mkQuotient H B).hom, ?_⟩
   rw [BialgHom.baseChangeCocharacter_comp, BialgHom.baseChangeCocharacter_comp,
-    CommHopfAlgCat.ofHom_comp, CommHopfAlgCat.ofHom_comp, ← map_ofHom, ← map_ofHom, hρ, hν]
+    CommHopfAlgCat.ofHom_comp, CommHopfAlgCat.ofHom_comp, ← map_ofHom, ← map_ofHom, hρ₀,
+    CommHopfAlgCat.ofHom_hom, hρ, hν]
 
 end IsAlgClosed
 

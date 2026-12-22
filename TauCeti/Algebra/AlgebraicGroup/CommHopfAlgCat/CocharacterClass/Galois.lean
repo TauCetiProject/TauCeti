@@ -195,18 +195,17 @@ theorem exists_finiteDimensional_forall_coeff_mem [Algebra.FiniteType k H]
       ∀ h ∈ s, ∀ n, (μ.hom (1 ⊗ₜ h)).coeff n ∈ F := by
   classical
   obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := H)
-  let S : Finset K := s.biUnion fun h ↦
-    (μ.hom (1 ⊗ₜ h)).coeff.support.image (μ.hom (1 ⊗ₜ h)).coeff
+  let S : Finset K := s.biUnion fun h ↦ (μ.hom (1 ⊗ₜ h)).coeff.frange
   have hS : ∀ x ∈ S, IsIntegral k x := fun x hx ↦ by
     obtain ⟨h, -, hx⟩ := Finset.mem_biUnion.mp hx
-    obtain ⟨n, -, rfl⟩ := Finset.mem_image.mp hx
+    obtain ⟨n, rfl⟩ := (Finsupp.mem_frange.mp hx).2
     exact hμ h n
   refine ⟨IntermediateField.adjoin k (S : Set K), s,
     IntermediateField.finiteDimensional_adjoin hS, hs, fun h hh n ↦ ?_⟩
   by_cases hn : (μ.hom (1 ⊗ₜ h)).coeff n = 0
   · exact hn ▸ zero_mem _
   · exact IntermediateField.subset_adjoin _ _ (Finset.mem_biUnion.mpr
-      ⟨h, hh, Finset.mem_image_of_mem _ (Finsupp.mem_support_iff.mpr hn)⟩)
+      ⟨h, hh, Finsupp.mem_frange.mpr ⟨hn, n, rfl⟩⟩)
 
 /-- Over an integral field extension, the stabilizer of a cocharacter class of a finite-type
 group is open in the Krull topology. -/
