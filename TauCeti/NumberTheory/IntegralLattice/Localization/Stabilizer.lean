@@ -70,8 +70,10 @@ rational form of `L` and of its completions (`TauCeti.IntegralLattice.orthogonal
   of `L_p` onto itself.
 * `TauCeti.IntegralLattice.mem_localStabilizer_iff_localTranslate_eq`: `g ∈ K_p(L)` exactly when
   `g` maps the localization `L_p` onto itself.
-* `TauCeti.IntegralLattice.localStabilizer_eq_integralOrthogonalSubgroup`: in any basis of `L`,
-  the local stabilizer is the integral orthogonal subgroup.
+* `TauCeti.IntegralLattice.localStabilizer_eq_integralOrthogonalSubgroup_basis`: in any
+  `ℤ_p`-basis of `L_p`, the local stabilizer is the integral orthogonal subgroup.
+* `TauCeti.IntegralLattice.localStabilizer_eq_integralOrthogonalSubgroup`: the same in any basis
+  of `L`.
 * `TauCeti.IntegralLattice.isOpen_localStabilizer`,
   `TauCeti.IntegralLattice.isCompact_localStabilizer`: `K_p(L)` is compact and open.
 * `TauCeti.IntegralLattice.eventually_localStabilizer_eq`: for a fixed rational basis of `V`,
@@ -165,20 +167,30 @@ theorem mem_localStabilizer_iff_localTranslate_eq {k : orthogonalGroup (L.norm.b
     k ∈ L.localStabilizer p ↔ L.localTranslate p k = L.carrier.padicLocalization p := by
   rw [localTranslate_eq_iff, mem_localStabilizer_iff, L.range_localizationToCompletion]
 
-/-- **The local stabilizer is an integral orthogonal subgroup.** In the rational basis of any basis
-`e` of `L`, the local stabilizer `K_p(L)` consists of the isometries whose matrices, and those of
-their inverses, have `p`-adic integral entries. -/
-theorem localStabilizer_eq_integralOrthogonalSubgroup {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (e : Basis ι ℤ L) :
-    L.localStabilizer p =
-      integralOrthogonalSubgroup (L.norm.baseChange ℚ_[p])
-        ((e.extendOfIsFullLattice ℚ).baseChange ℚ_[p]) := by
-  have hspan : (Submodule.span (PadicInt.subring p)
-      (Set.range ((e.extendOfIsFullLattice ℚ).baseChange ℚ_[p])) : Set (ℚ_[p] ⊗[ℚ] V)) =
-        LinearMap.range (L.localizationToCompletion p) := Set.ext fun x ↦ by
-    rw [SetLike.mem_coe, SetLike.mem_coe, Basis.mem_span_iff_repr_mem,
-      L.mem_range_localizationToCompletion_iff p e]
-    exact forall_congr' fun i ↦ ⟨fun ⟨a, ha⟩ ↦ ha ▸ a.property, fun h ↦ ⟨⟨_, h⟩, rfl⟩⟩
+/-- **The local stabilizer is an integral orthogonal subgroup.** For any `ℤ_p`-basis `c` of the
+localization `L_p`, the local stabilizer `K_p(L)` consists of the isometries whose matrices in the
+`ℚ_p`-basis of `V_p` given by the image of `c`, and those of their inverses, have `p`-adic integral
+entries. -/
+theorem localStabilizer_eq_integralOrthogonalSubgroup_basis {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (c : Basis ι ℤ_[p] (L.LocalCarrier p)) :
+    L.localStabilizer p = integralOrthogonalSubgroup (L.norm.baseChange ℚ_[p])
+      ((L.isBaseChange_localizationToCompletion p).basis c) := by
+  set b := (L.isBaseChange_localizationToCompletion p).basis c
+  have hspan : (Submodule.span (PadicInt.subring p) (Set.range b) : Set (ℚ_[p] ⊗[ℚ] V)) =
+      LinearMap.range (L.localizationToCompletion p) := Set.ext fun x ↦ by
+    rw [SetLike.mem_coe, SetLike.mem_coe, Basis.mem_span_iff_repr_mem]
+    constructor
+    · intro h
+      have hint (i : ι) : ∃ z : ℤ_[p], (z : ℚ_[p]) = b.repr x i :=
+        let ⟨a, ha⟩ := h i
+        ⟨⟨a, (PadicInt.mem_subring_iff p).mp a.property⟩, ha⟩
+      choose a ha using hint
+      refine ⟨c.equivFun.symm a, b.ext_elem fun i ↦ ?_⟩
+      rw [IsBaseChange.basis_repr_comp_apply, ← c.equivFun_apply, LinearEquiv.apply_symm_apply,
+        PadicInt.algebraMap_apply, ha]
+    · rintro ⟨y, rfl⟩ i
+      rw [IsBaseChange.basis_repr_comp_apply]
+      exact ⟨c.repr y i, rfl⟩
   ext g
   rw [mem_localStabilizer_iff, mem_integralOrthogonalSubgroup_iff_mem_span]
   refine (Equiv.forall_apply_mem_iff_iff_mapsTo (g : ℚ_[p] ⊗[ℚ] V ≃ₗ[ℚ_[p]] ℚ_[p] ⊗[ℚ] V).toEquiv
@@ -188,6 +200,18 @@ theorem localStabilizer_eq_integralOrthogonalSubgroup {ι : Type*} [Fintype ι] 
     SetLike.mem_coe, Subgroup.coe_inv, LinearEquiv.coe_inv]
   -- The two sides now differ only in binder annotations.
   exact Iff.rfl
+
+/-- In the rational basis of any basis `e` of `L`, the local stabilizer `K_p(L)` consists of the
+isometries whose matrices, and those of their inverses, have `p`-adic integral entries. -/
+theorem localStabilizer_eq_integralOrthogonalSubgroup {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (e : Basis ι ℤ L) :
+    L.localStabilizer p =
+      integralOrthogonalSubgroup (L.norm.baseChange ℚ_[p])
+        ((e.extendOfIsFullLattice ℚ).baseChange ℚ_[p]) := by
+  rw [L.localStabilizer_eq_integralOrthogonalSubgroup_basis p (e.baseChange ℤ_[p])]
+  congr 1
+  exact Basis.eq_of_apply_eq fun i ↦ by
+    rw [IsBaseChange.basis_apply, localizationToCompletion_basis_baseChange]
 
 /-- The local stabilizer of `L` is open in the local orthogonal group. -/
 theorem isOpen_localStabilizer :

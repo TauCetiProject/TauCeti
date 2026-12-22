@@ -228,6 +228,13 @@ theorem mk_mem_unitSquareClasses_padic_iff (a : ℚ_[p]ˣ) :
       Even (a : ℚ_[p]).valuation := by
   rw [mk_mem_unitSquareClasses_iff, Padic.toAdd_normalizedValuation_eq_valuation]
 
+variable {p} in
+/-- The square class of a `p`-adic number of norm one is a unit square class. -/
+theorem mk_mem_unitSquareClasses_padic_of_norm_eq_one {a : ℚ_[p]ˣ} (ha : ‖(a : ℚ_[p])‖ = 1) :
+    (a : ℚ_[p]ˣ ⧸ Subgroup.square ℚ_[p]ˣ) ∈ unitSquareClasses ℚ_[p] := by
+  rw [unitSquareClasses_padic_eq_range]
+  exact ⟨PadicInt.mkUnits ha, congrArg (QuotientGroup.mk' _) (Units.ext (PadicInt.mkUnits_eq ha))⟩
+
 end Padic
 
 /-- The dyadic field `ℚ₂` has four unit square classes, rather than two. -/
