@@ -126,8 +126,8 @@ chain rule for the gradient of a real profile composed with a real function.
   a continuous linear functional `L` gives `‖∇ (L ∘ u) x‖ ≤ ‖L‖ * ‖fderiv 𝕜 u x‖` when `u` is
   differentiable at `x`, and `eLpNorm (∇ (L ∘ u)) p μ ≤ ‖L‖ₑ * eLpNorm (fderiv 𝕜 u) p μ` when
   `u` is `μ`-a.e. differentiable.
-* `TauCeti.norm_gradient_apply_le_norm_fderiv` and
-  `TauCeti.eLpNorm_gradient_apply_le_eLpNorm_fderiv`: the coordinate specializations for a
+* `TauCeti.norm_gradient_piLp_apply_le_norm_fderiv` and
+  `TauCeti.eLpNorm_gradient_piLp_apply_le_eLpNorm_fderiv`: the coordinate specializations for a
   `PiLp`-valued (in particular, `EuclideanSpace`-valued) map `u`, giving
   `‖∇ (fun y => u y i) x‖ ≤ ‖fderiv 𝕜 u x‖` when `u` is differentiable at `x` and
   `eLpNorm (∇ (fun y => u y i)) p μ ≤ eLpNorm (fderiv 𝕜 u) p μ` when `u` is `μ`-a.e.
@@ -705,7 +705,7 @@ theorem _root_.ContinuousLinearMap.norm_gradient_comp_le {G : Type*} [Seminormed
 
 /-- The gradient of any coordinate `y ↦ u y i` of a `PiLp`-valued (in particular,
 `EuclideanSpace`-valued) map differentiable at `x` has norm at most `‖fderiv 𝕜 u x‖`. -/
-theorem norm_gradient_apply_le_norm_fderiv {ι : Type*} [Fintype ι] {q : ENNReal} [Fact (1 ≤ q)]
+theorem norm_gradient_piLp_apply_le_norm_fderiv {ι : Type*} [Fintype ι] {q : ENNReal} [Fact (1 ≤ q)]
     {u : F → PiLp q (fun _ : ι => 𝕜)} (hu : DifferentiableAt 𝕜 u x) (i : ι) :
     ‖∇ (fun y => u y i) x‖ ≤ ‖fderiv 𝕜 u x‖ := by
   calc ‖∇ (fun y => u y i) x‖
@@ -745,7 +745,7 @@ theorem _root_.ContinuousLinearMap.eLpNorm_gradient_comp_le {G : Type*}
 /-- The `Lᵖ` seminorm of the gradient of any coordinate `y ↦ u y i` of a `μ`-a.e.
 differentiable `PiLp`-valued (in particular, `EuclideanSpace`-valued) map `u` is at most the
 `Lᵖ` seminorm of `fderiv 𝕜 u`. -/
-theorem eLpNorm_gradient_apply_le_eLpNorm_fderiv {ι : Type*} [Fintype ι] {q : ENNReal}
+theorem eLpNorm_gradient_piLp_apply_le_eLpNorm_fderiv {ι : Type*} [Fintype ι] {q : ENNReal}
     [Fact (1 ≤ q)] [MeasurableSpace F] {μ : MeasureTheory.Measure F}
     {u : F → PiLp q (fun _ : ι => 𝕜)} (hu : ∀ᵐ x ∂μ, DifferentiableAt 𝕜 u x)
     (p : ENNReal) (i : ι) :
