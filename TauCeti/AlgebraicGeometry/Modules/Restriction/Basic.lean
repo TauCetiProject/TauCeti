@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -35,7 +35,12 @@ agree when their restrictions to the members of an open cover agree
 Global sections of the restriction to an open `U` are sections over `U`
 (`AlgebraicGeometry.Scheme.Modules.restrictAppTopIso`), naturally in the module.
 Restriction along an open immersion factors through restriction to its open image
-(`AlgebraicGeometry.Scheme.Modules.restrictFunctorOpensRangeIso`).
+(`AlgebraicGeometry.Scheme.Modules.restrictFunctorOpensRangeIso`). Equivalently, restriction
+to the open image is the composite of pullback along the immersion and its image isomorphism
+(`AlgebraicGeometry.Scheme.Modules.restrictFunctorOpensRangeIsoPullback`). The equivalence from the
+slice site to the open subscheme preserves free modules on the same generators
+(`overEquivFunctorObjFreeIso`). Trivializations pass between the slice site and the open subscheme
+via `restrictIsoFreeOfOverIsoFree` and `overIsoFreeOfRestrictIsoFree`.
 Restriction to an open `U` only sees sections over opens contained in `U`: a morphism that is an
 isomorphism on those sections restricts to an isomorphism
 (`AlgebraicGeometry.Scheme.Modules.isIso_restrictFunctor_map_of_isIso_app`), and over them the
@@ -305,6 +310,41 @@ lemma restrictFunctorOpensRangeIso_inv_app_app {X Y : Scheme.{u}} (f : X ⟶ Y)
     Hom.comp_app, restrictFunctorComp_hom_app_app, restrictFunctorCongr_inv_app_app]
   exact (M.presheaf.map_comp _ _).symm
 
+section OpenImage
+
+variable {X Y : Scheme.{u}}
+
+/-- Restriction to the open image agrees naturally with pullback via the image isomorphism. -/
+noncomputable def restrictFunctorOpensRangeIsoPullback (f : X ⟶ Y) [IsOpenImmersion f] :
+    restrictFunctor f.opensRange.ι ≅ pullback f ⋙ pullback f.isoOpensRange.inv :=
+  restrictFunctorIsoPullback f.opensRange.ι ≪≫
+    (pullbackCongr f.isoOpensRange_inv_comp).symm ≪≫
+    (pullbackComp f.isoOpensRange.inv f).symm
+
+/-- The forward comparison along an open immersion is the composite of the
+restriction and pullback comparison maps. -/
+@[simp]
+theorem restrictFunctorOpensRangeIsoPullback_hom_app (f : X ⟶ Y) [IsOpenImmersion f]
+    (M : Y.Modules) : (restrictFunctorOpensRangeIsoPullback f).hom.app M =
+      (restrictFunctorIsoPullback f.opensRange.ι).hom.app M ≫
+        (pullbackCongr f.isoOpensRange_inv_comp).inv.app M ≫
+        (pullbackComp f.isoOpensRange.inv f).inv.app M := by
+  simp only [restrictFunctorOpensRangeIsoPullback, Iso.trans_hom, Iso.symm_hom,
+    NatTrans.comp_app]
+
+/-- The inverse comparison along an open immersion is the composite of the
+inverse pullback and restriction comparison maps. -/
+@[simp]
+theorem restrictFunctorOpensRangeIsoPullback_inv_app (f : X ⟶ Y) [IsOpenImmersion f]
+    (M : Y.Modules) : (restrictFunctorOpensRangeIsoPullback f).inv.app M =
+      (pullbackComp f.isoOpensRange.inv f).hom.app M ≫
+        (pullbackCongr f.isoOpensRange_inv_comp).hom.app M ≫
+        (restrictFunctorIsoPullback f.opensRange.ι).inv.app M := by
+  simp only [restrictFunctorOpensRangeIsoPullback, Iso.trans_inv, Iso.symm_inv,
+    NatTrans.comp_app, Category.assoc]
+
+end OpenImage
+
 /-- Restriction to an open subscheme preserves injective module sheaves. In particular,
 restricting the terms of an injective resolution gives injective terms. -/
 private instance restrictFunctorPreservesInjectiveObjectsInclusion {X : Scheme.{u}} (U : X.Opens) :
@@ -352,6 +392,38 @@ noncomputable def restrictFreeIso {X Y : Scheme.{u}} (f : Y ⟶ X) [IsOpenImmers
   have : PreservesColimitsOfShape (Discrete ι) G :=
     (restrictAdjunction f).leftAdjoint_preservesColimits.preservesColimitsOfShape
   (SheafOfModules.mapFreeIso G ι (restrictUnitIso f).symm).symm
+
+section FreeTrivialization
+
+variable {X : Scheme.{u}}
+
+/-- The identification of modules on the slice site over an open `U` with modules on the open
+subscheme `U` preserves free modules. -/
+noncomputable def overEquivFunctorObjFreeIso (U : X.Opens) (I : Type u) :
+    (overEquiv U).functor.obj (SheafOfModules.free I) ≅ SheafOfModules.free I :=
+  -- The functor is rebound with its type as a functor between categories of sheaves of modules,
+  -- where `SheafOfModules.mapFreeIso` seeks its colimit-preservation instance.
+  let F : SheafOfModules (X.ringCatSheaf.over U) ⥤ SheafOfModules (U : Scheme).ringCatSheaf :=
+    (overEquiv U).functor
+  have : PreservesColimitsOfShape (Discrete I) F :=
+    (overEquiv U).toAdjunction.leftAdjoint_preservesColimits.preservesColimitsOfShape
+  (SheafOfModules.mapFreeIso F I (U.sheafOfModulesEquivOverUnit X.ringCatSheaf).symm).symm
+
+/-- A trivialization of `M` on the slice site over an open `U` gives a trivialization of the
+restriction of `M` to the open subscheme `U`. -/
+noncomputable def restrictIsoFreeOfOverIsoFree (M : X.Modules) (U : X.Opens) {I : Type u}
+    (e : M.over U ≅ SheafOfModules.free I) : M.restrict U.ι ≅ SheafOfModules.free I :=
+  ((overFunctorEquiv U).app M).symm ≪≫ (overEquiv U).functor.mapIso e ≪≫
+    overEquivFunctorObjFreeIso U I
+
+/-- A trivialization of the restriction of `M` to the open subscheme `U` gives a trivialization
+of `M` on the slice site over `U`. -/
+noncomputable def overIsoFreeOfRestrictIsoFree (M : X.Modules) (U : X.Opens) {I : Type u}
+    (e : M.restrict U.ι ≅ SheafOfModules.free I) : M.over U ≅ SheafOfModules.free I :=
+  (overEquiv U).fullyFaithfulFunctor.preimageIso ((overFunctorEquiv U).app M ≪≫ e ≪≫
+    (overEquivFunctorObjFreeIso U I).symm)
+
+end FreeTrivialization
 
 /-- The restriction to an open is zero if and only if every smaller open has trivial
 sections. -/
