@@ -39,9 +39,10 @@ prescribed one, such that for all `s₀ ≠ t` and `s₁ ≠ t` in a common punc
 `t`, the iterates of the straight homotopy `τ ↦ φ (s₀ + τ (s₁ - s₀))` form a transcritical
 resonance of period `m` on `U` (`ContinuousMap.Homotopy.IsTranscritical`). That is, for `s ≠ t`
 near `t` the points of `U` fixed by `φ_s^m` are `p s` and the `m` points of one orbit of least
-period `m`, while along the homotopy no fixed point of the `m`-th iterate leaves a compact subset
-of `U`. Informally, when `s₀ < t < s₁`, the orbit shrinks onto `p s` as `s → t` and re-emerges on
-the other side, crossing the fixed point: this follows from the bound `C |s - t|` of
+period `m`, all nondegenerate (`1 - D(φ_s^m)` is invertible there), while along the homotopy no
+fixed point of the `m`-th iterate leaves a compact subset of `U`. Informally, when
+`s₀ < t < s₁`, the orbit shrinks onto `p s` as `s → t` and re-emerges on the other side, crossing
+the fixed point: this follows from the bound `C |s - t|` of
 `TauCeti.exists_pos_setOf_apply_eq_zero_transcritical`, but the theorems here do not state it.
 
 This is the generic bifurcation of a fixed point of an area-preserving map of the plane whose
@@ -58,17 +59,19 @@ point and of the orbit are then compared through the fixed-point index by
 exactly `m + 1` of them, `0` and `m` others, and all of them are within `C |s - t|` of `0`. A
 nonzero zero `y` gives a point `q = p s + y` fixed by `φ_s^m` but not by `φ s`, since `1 - P` is
 invertible; as `m` is prime, `q` has least period `m`. Its orbit stays near `p t`, so it consists of
-`m` points of `U` fixed by `φ_s^m` and different from `p s`: these are all the others. The bound
+`m` points of `U` fixed by `φ_s^m` and different from `p s`: these are all the others. At
+`z = p s + y`, `1 - D(φ_s^m)_z = -D(g s)_y`, which is invertible at every zero `y`. The bound
 `C |s - t|` keeps all fixed points of the `m`-th iterates along the homotopy in a closed ball inside
 `U`, which gives the compactness.
 
 ## Main results
 
 * `TauCeti.exists_setOf_iterate_eq_insert_range_transcritical`: for `s ≠ t` near `t`, the points of
-  a neighbourhood `U` of `p t` fixed by `φ_s^m` are `p s` and one orbit of least period `m`, and
-  for all `s` near `t` they lie in a fixed compact subset of `U`.
+  a neighbourhood `U` of `p t` fixed by `φ_s^m` are `p s` and one orbit of least period `m`, all
+  nondegenerate, and for all `s` near `t` they lie in a fixed compact subset of `U`.
 * `TauCeti.exists_isTranscritical_iterate`: the transcritical resonance of a family of maps at a
-  fixed point, from the derivatives of the displacement of the `m`-th iterate.
+  fixed point, from the derivatives of the displacement of the `m`-th iterate, with nondegenerate
+  fixed points and orbits at both ends.
 
 ## References
 
@@ -128,6 +131,22 @@ private theorem setOf_iterate_eq_image {f h : E → E} {x₀ c : E} {m : ℕ} {r
   refine ⟨mem_ball.2 ((hb y hy hhy).trans_le (by linarith [dist_nonneg (x := x₀) (y := c)])), ?_⟩
   rw [hh] at hhy
   exact sub_eq_zero.1 hhy
+
+/-- **Nondegeneracy through the displacement.** If `h y = f (x₀ + y) - (x₀ + y)` and `D h_y` is
+invertible, then so is `1 - D f_{x₀ + y}`. -/
+private theorem isInvertible_id_sub_fderiv_of_eq_sub {f h : E → E} {x₀ y : E}
+    (hh : ∀ y, h y = f (x₀ + y) - (x₀ + y)) (hinv : (fderiv ℝ h y).IsInvertible) :
+    (ContinuousLinearMap.id ℝ E - fderiv ℝ f (x₀ + y)).IsInvertible := by
+  -- Where `f` is not differentiable, `1 - D f = 1`.
+  by_cases hf : ¬DifferentiableAt ℝ f (x₀ + y)
+  · simp [fderiv_zero_of_not_differentiableAt hf]
+  -- Otherwise `D h_y = D f_{x₀ + y} - 1`.
+  rw [not_not] at hf
+  have hG : HasFDerivAt h (fderiv ℝ f (x₀ + y) - ContinuousLinearMap.id ℝ E) y := by
+    rw [show h = _ from funext hh]
+    exact ((hf.hasFDerivAt.comp y ((hasFDerivAt_id _).const_add x₀)).sub
+      ((hasFDerivAt_id _).const_add x₀)).congr_fderiv (by simp)
+  rwa [ContinuousLinearMap.isInvertible_sub_comm, ← hG.fderiv]
 
 omit [NormedSpace ℝ E] in
 /-- **One orbit of period `m` near the fixed point.** Suppose that the points of the ball of radius
@@ -215,7 +234,8 @@ of `H`, and that `H` has exactly `m + 1` zeros.
 
 Then `p t` has an open neighbourhood `U`, inside any prescribed neighbourhood `V`, and a compact
 `K ⊆ U` such that for `s` near `t` the points of `U` fixed by `φ_s^m` lie in `K`, and for `s ≠ t`
-near `t` they are `p s` and the points of one orbit of least period `m`. -/
+near `t` they are nondegenerate fixed points of `φ_s^m` (`1 - D(φ_s^m)` is invertible there),
+namely `p s` and the points of one orbit of least period `m`. -/
 theorem exists_setOf_iterate_eq_insert_range_transcritical [FiniteDimensional ℝ E] {m : ℕ}
     (hm : m.Prime)
     (hφ₂ : ContDiffAt ℝ 2 (uncurry φ) (t, p t))
@@ -231,8 +251,10 @@ theorem exists_setOf_iterate_eq_insert_range_transcritical [FiniteDimensional �
     {V : Set E} (hV : V ∈ 𝓝 (p t)) :
     ∃ U : Opens E, (U : Set E) ⊆ V ∧ p t ∈ U ∧ ∃ K, IsCompact K ∧ K ⊆ U ∧ ∀ᶠ s in 𝓝 t,
       φ s (p s) = p s ∧ (∀ z ∈ U, (φ s)^[m] z = z → z ∈ K) ∧
-      (s ≠ t → ∃ q, minimalPeriod (φ s) q = m ∧
-        {z | z ∈ U ∧ (φ s)^[m] z = z} = insert (p s) (range fun i : Fin m ↦ (φ s)^[i] q)) := by
+      (s ≠ t → (∀ z ∈ U, (φ s)^[m] z = z →
+          (ContinuousLinearMap.id ℝ E - fderiv ℝ (φ s)^[m] z).IsInvertible) ∧
+        ∃ q, minimalPeriod (φ s) q = m ∧
+          {z | z ∈ U ∧ (φ s)^[m] z = z} = insert (p s) (range fun i : Fin m ↦ (φ s)^[i] q)) := by
   have hpt : φ t (p t) = p t := hfix.self_of_nhds
   -- The zeros of `g s` near `0` (`TauCeti.exists_pos_setOf_apply_eq_zero_transcritical`).
   obtain ⟨r, hr, -, -, C, hprio, hbij⟩ := exists_pos_setOf_apply_eq_zero_transcritical
@@ -266,12 +288,18 @@ theorem exists_setOf_iterate_eq_insert_range_transcritical [FiniteDimensional �
   obtain ⟨hSeq, hSb⟩ := setOf_iterate_eq_image (hg s) hps (min_le_right _ _) (min_le_right _ _)
     fun y hy hgy ↦ (hpriors y hy hgy).trans_lt hCs
   refine ⟨hfs, fun z hz hfz ↦ mem_closedBall.2 (hSb z hz hfz).le, fun hst ↦ ?_⟩
-  -- For `s ≠ t` they are `p s` and one orbit of least period `m`.
-  obtain ⟨ψ, hψ, -⟩ := hbijs hst
+  obtain ⟨ψ, hψ, hψp⟩ := hbijs hst
+  refine ⟨fun z hz hfz ↦ ?_, ?_⟩
+  · -- At `z = p s + y`, `1 - D(φ_s^m)_z = -D(g s)_y`, invertible at the zeros of `g s`.
+    obtain ⟨y, hy, rfl⟩ : z ∈ (p s + ·) '' {y ∈ closedBall (0 : E) r | g s y = 0} :=
+      hSeq ▸ ⟨hz, hfz⟩
+    obtain ⟨w, hw, rfl⟩ := hψ.2.2 hy
+    exact isInvertible_id_sub_fderiv_of_eq_sub (hg s) (hψp w hw).2
   -- Within `b` of `p t`, `φ s` maps into `U` and fixes only `p s`.
   have hb₀z (z : E) (hz : dist z (p t) < b) := hb₀φ (show dist (s, z) (t, p t) < b₀ by
     rw [Prod.dist_eq, max_lt_iff]
     exact ⟨hb₀s, hz.trans_le (min_le_left _ _)⟩)
+  -- For `s ≠ t` they are `p s` and one orbit of least period `m`.
   refine exists_minimalPeriod_eq_and_setOf_eq hm hfs
     (hps.trans (by linarith [min_le_right b₀ (a / 2)])) hSeq (by rw [← hψ.ncard_eq, hcard]) hSb
     (fun z hz ↦ ?_) fun z hz ↦ (hb₀z z hz).2
@@ -286,7 +314,8 @@ both near `t` (in the product filter `𝓝[≠] t ×ˢ 𝓝[≠] t`, so on a com
 are points `q₀` and `q₁` for which the `m`-th iterates of the straight homotopy
 `Ψ (τ, z) = φ (s₀ + τ (s₁ - s₀)) z` from `φ s₀` to `φ s₁` form a transcritical resonance on `U`,
 from the fixed point `p s₀` and the orbit of `q₀` to the fixed point `p s₁` and the orbit of
-`q₁`. -/
+`q₁`. These four points are nondegenerate fixed points of the `m`-th iterates: `1 - D(φ_{s₀}^m)` is
+invertible at `p s₀` and `q₀`, and `1 - D(φ_{s₁}^m)` at `p s₁` and `q₁`. -/
 theorem exists_isTranscritical_iterate [FiniteDimensional ℝ E] {m : ℕ} (hm : m.Prime)
     (hφ : Continuous (uncurry φ))
     (hφ₂ : ContDiffAt ℝ 2 (uncurry φ) (t, p t))
@@ -303,7 +332,11 @@ theorem exists_isTranscritical_iterate [FiniteDimensional ℝ E] {m : ℕ} (hm :
     ∃ U : Opens E, (U : Set E) ⊆ V ∧ p t ∈ U ∧ ∀ᶠ s in 𝓝[≠] t ×ˢ 𝓝[≠] t,
       ∃ φ₀ φ₁ : C(E, E), ⇑φ₀ = φ s.1 ∧ ⇑φ₁ = φ s.2 ∧ ∃ (Ψ : φ₀.Homotopy φ₁) (q₀ q₁ : E),
         (∀ τ z, Ψ (τ, z) = φ (s.1 + τ * (s.2 - s.1)) z) ∧
-          (Ψ.iterate m).IsTranscritical U (p s.1) (p s.2) q₀ q₁ := by
+          (Ψ.iterate m).IsTranscritical U (p s.1) (p s.2) q₀ q₁ ∧
+          (ContinuousLinearMap.id ℝ E - fderiv ℝ (φ s.1)^[m] (p s.1)).IsInvertible ∧
+          (ContinuousLinearMap.id ℝ E - fderiv ℝ (φ s.2)^[m] (p s.2)).IsInvertible ∧
+          (ContinuousLinearMap.id ℝ E - fderiv ℝ (φ s.1)^[m] q₀).IsInvertible ∧
+          (ContinuousLinearMap.id ℝ E - fderiv ℝ (φ s.2)^[m] q₁).IsInvertible := by
   obtain ⟨U, hUV, hpU, K, hK, hKU, hev⟩ :=
     exists_setOf_iterate_eq_insert_range_transcritical hm hφ₂ hp hfix hP hg hD hB hH hcard hV
   obtain ⟨κ, hκ, hκP⟩ := Metric.eventually_nhds_iff.1 hev
@@ -313,10 +346,18 @@ theorem exists_isTranscritical_iterate [FiniteDimensional ℝ E] {m : ℕ} (hm :
       fun s h ↦ by rwa [mem_ball, Real.dist_eq] at h)).and self_mem_nhdsWithin
   refine ⟨U, hUV, hpU, ?_⟩
   filter_upwards [hball.prod_mk hball] with ⟨s₀, s₁⟩ ⟨⟨hs₀, hs₀t⟩, hs₁, hs₁t⟩
-  obtain ⟨q₀, hq₀, hS₀⟩ := (hκP' s₀ hs₀).2.2 hs₀t
-  obtain ⟨q₁, hq₁, hS₁⟩ := (hκP' s₁ hs₁).2.2 hs₁t
+  obtain ⟨hinv₀, q₀, hq₀, hS₀⟩ := (hκP' s₀ hs₀).2.2 hs₀t
+  obtain ⟨hinv₁, q₁, hq₁, hS₁⟩ := (hκP' s₁ hs₁).2.2 hs₁t
   obtain ⟨φ₀, φ₁, h₀, h₁, Ψ, hΨ, hΨT⟩ := exists_homotopy_isTranscritical hφ hm.one_lt hK hKU hs₀
     hs₁ (fun s hs ↦ (hκP' s hs).2.1) (hκP' s₀ hs₀).1 (hκP' s₁ hs₁).1 hq₀ hq₁ hS₀ hS₁
-  exact ⟨φ₀, φ₁, h₀, h₁, Ψ, q₀, q₁, hΨ, hΨT⟩
+  -- The fixed points and the first points of the orbits are points of `U` fixed by the iterates.
+  have hp₀ : p s₀ ∈ {z | z ∈ U ∧ (φ s₀)^[m] z = z} := hS₀ ▸ mem_insert _ _
+  have hp₁ : p s₁ ∈ {z | z ∈ U ∧ (φ s₁)^[m] z = z} := hS₁ ▸ mem_insert _ _
+  have hq₀U : q₀ ∈ {z | z ∈ U ∧ (φ s₀)^[m] z = z} :=
+    hS₀ ▸ mem_insert_of_mem _ ⟨⟨0, hm.pos⟩, rfl⟩
+  have hq₁U : q₁ ∈ {z | z ∈ U ∧ (φ s₁)^[m] z = z} :=
+    hS₁ ▸ mem_insert_of_mem _ ⟨⟨0, hm.pos⟩, rfl⟩
+  exact ⟨φ₀, φ₁, h₀, h₁, Ψ, q₀, q₁, hΨ, hΨT, hinv₀ _ hp₀.1 hp₀.2, hinv₁ _ hp₁.1 hp₁.2,
+    hinv₀ _ hq₀U.1 hq₀U.2, hinv₁ _ hq₁U.1 hq₁U.2⟩
 
 end TauCeti

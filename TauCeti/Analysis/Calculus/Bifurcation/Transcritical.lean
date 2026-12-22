@@ -35,8 +35,8 @@ every zero `w` of `H`. Then the zeros of `f s` near `0` are, to first order, the
 `(s - t) w` for the zeros `w` of `H` (`TauCeti.exists_pos_setOf_apply_eq_zero_transcritical`):
 there is a radius `r > 0`, inside any prescribed neighbourhood of `0`, and a constant `C` such that
 
-* every zero `y` of `f s` with `‖y‖ ≤ r` satisfies `‖y‖ ≤ C |s - t|`; in particular `0` is the only
-  zero of `f t` in the ball;
+* for `s` near `t`, every zero `y` of `f s` with `‖y‖ ≤ r` satisfies `‖y‖ ≤ C |s - t|`; in
+  particular `0` is the only zero of `f t` in the ball;
 * for `s ≠ t` near `t`, the zeros of `f s` in the ball are in bijection with the zeros of `H`, the
   zero matched with `w` lies within `ε |s - t|` of `(s - t) w`, for any prescribed `ε > 0`, and
   `D(f s)` is invertible there.
