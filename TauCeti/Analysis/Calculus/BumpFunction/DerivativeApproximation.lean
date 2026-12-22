@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 public import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.FDeriv.Smul
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.MeanValue.Lipschitz
 
 /-!
@@ -113,12 +114,7 @@ theorem ContDiff.exists_contDiff_hasCompactSupport_tendstoUniformly_fderiv
     simpa [Function.comp_def, iteratedFDeriv_zero_apply] using this
   · have := (continuousMultilinearCurryFin1 ℝ E F).isometry.uniformContinuous.comp_tendstoUniformly
       (hconv 1 le_rfl)
-    have hc (u : E → F) : (continuousMultilinearCurryFin1 ℝ E F) ∘ iteratedFDeriv ℝ 1 u =
-        fderiv ℝ u := by
-      funext x
-      ext v
-      simp [iteratedFDeriv_one_apply]
-    simpa only [hc] using this
+    simpa only [← TauCeti.fderiv_eq_continuousMultilinearCurryFin1_comp] using this
 
 /-- On a compact subset of an open domain, `C^N` data have smooth approximants converging
 uniformly in every derivative through order `N`. All approximants have support in one compact

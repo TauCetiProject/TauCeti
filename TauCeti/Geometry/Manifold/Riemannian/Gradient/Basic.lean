@@ -373,33 +373,24 @@ theorem mgradient_const_sub (a : ℝ) : mgradient I (fun y ↦ a - f y) x = -mgr
       mfderiv_zero_of_not_mdifferentiableAt hf']
 
 /-- The gradient is subtractive at a point where both functions are differentiable. -/
-theorem mgradient_sub_apply {g : M → ℝ} (hf : MDifferentiableAt I 𝓘(ℝ) f x)
+theorem _root_.MDifferentiableAt.mgradient_sub_apply {g : M → ℝ} (hf : MDifferentiableAt I 𝓘(ℝ) f x)
     (hg : MDifferentiableAt I 𝓘(ℝ) g x) :
     mgradient I (f - g) x = mgradient I f x - mgradient I g x := by
   rw [sub_eq_add_neg f g, mgradient_add_apply hf hg.neg, mgradient_neg, sub_eq_add_neg]
 
 /-- The gradient is subtractive on differentiable functions. -/
-theorem mgradient_sub {g : M → ℝ} (hf : MDifferentiable I 𝓘(ℝ) f)
+theorem _root_.MDifferentiable.mgradient_sub {g : M → ℝ} (hf : MDifferentiable I 𝓘(ℝ) f)
     (hg : MDifferentiable I 𝓘(ℝ) g) :
     mgradient I (f - g) = mgradient I f - mgradient I g :=
-  funext fun x ↦ mgradient_sub_apply (hf x) (hg x)
+  funext fun x ↦ (hf x).mgradient_sub_apply (hg x)
 
 /-- The gradient of a finite sum of functions differentiable at `x` is the sum of their
 gradients. -/
-theorem mgradient_sum {ι : Type*} (s : Finset ι) {u : ι → M → ℝ}
+theorem _root_.Finset.mgradient_sum {ι : Type*} (s : Finset ι) {u : ι → M → ℝ}
     (hu : ∀ i ∈ s, MDifferentiableAt I 𝓘(ℝ) (u i) x) :
     mgradient I (fun y ↦ ∑ i ∈ s, u i y) x = ∑ i ∈ s, mgradient I (u i) x := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    have hs : MDifferentiableAt I 𝓘(ℝ) (fun y ↦ ∑ i ∈ s, u i y) x := by
-      simpa only [Finset.sum_fn] using
-        MDifferentiableAt.sum fun i hi ↦ hu i (Finset.mem_insert_of_mem hi)
-    simp only [Finset.sum_insert ha]
-    rw [← ih fun i hi ↦ hu i (Finset.mem_insert_of_mem hi), ← mgradient_add_apply
-      (hu a (Finset.mem_insert_self a s)) hs]
-    rfl
+  simp only [mgradient, TauCeti.mvfderiv_fun_sum hu]
+  exact map_sum (rieszDual (I := I) x).toLinearEquiv _ _
 
 /-- **Reversing time in a negative gradient trajectory.** If `γ` is an integral curve of `-grad f`,
 then `t ↦ γ (-t)` is an integral curve of `-grad (-f)`. -/
