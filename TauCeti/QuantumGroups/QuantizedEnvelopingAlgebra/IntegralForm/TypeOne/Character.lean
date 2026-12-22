@@ -18,19 +18,18 @@ grading by weights. The **character** of `M` is
 
 `ch M = ∑_μ dim M_μ · [μ] ∈ ℤ[X]`,
 
-the formal character of the grading. Every `U_k`-linear map between type-1 modules is graded
+the formal character `TauCeti.InternalGrading.formalCharacter` of the grading. Its coefficients, its
+value from a basis of weight vectors and its additivity on products are the general results
+`TauCeti.InternalGrading.formalCharacter_coeff`,
+`TauCeti.InternalGrading.formalCharacter_eq_sum_of_basis` and
+`TauCeti.InternalGrading.formalCharacter_prod`.
+
+Every `U_k`-linear map between type-1 modules is graded
 (`SatisfiesWeightLaws.isHomogeneous`). So the character depends only on the `U_k`-module `M`, up to
 isomorphism, and it is additive on short exact sequences of `U_k`-linear maps.
 
-## Main definitions
-
-* `TauCeti.QuantizedEnvelopingAlgebra.SatisfiesWeightLaws.formalCharacter`: the character of a
-  finite-dimensional type-1 module.
-
 ## Main results
 
-* `SatisfiesWeightLaws.formalCharacter_eq_sum_of_basis`: the character is the sum of the weights of
-  a basis of weight vectors.
 * `SatisfiesWeightLaws.formalCharacter_congr`: isomorphic type-1 modules have the same character.
 * `SatisfiesWeightLaws.formalCharacter_unique`: the character does not depend on the grading.
 * `SatisfiesWeightLaws.formalCharacter_eq_add_of_exact`: additivity on short exact sequences.
@@ -61,40 +60,16 @@ variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] [De
   [IsScalarTower k (IntegralFormBaseChange D k) P] [FiniteDimensional k P]
   {G : InternalGrading k M X} {H : InternalGrading k N X} {L : InternalGrading k P X}
 
-/-- **The character** `∑_μ dim M_μ · [μ] ∈ ℤ[X]` of a finite-dimensional type-1 `U_k`-module `M`,
-for its given weight grading. -/
-noncomputable def SatisfiesWeightLaws.formalCharacter (_h : SatisfiesWeightLaws D M G.piece) :
-    AddMonoidAlgebra ℤ X :=
-  G.formalCharacter
-
-/-- The character of a type-1 module is the formal character of its grading. -/
-theorem SatisfiesWeightLaws.formalCharacter_def (h : SatisfiesWeightLaws D M G.piece) :
-    h.formalCharacter = G.formalCharacter :=
-  (rfl)
-
-/-- The coefficient of the character at `μ` is the dimension of the weight space `M_μ`. -/
-@[simp]
-theorem SatisfiesWeightLaws.formalCharacter_coeff (h : SatisfiesWeightLaws D M G.piece) (μ : X) :
-    h.formalCharacter.coeff μ = (Module.finrank k (G.piece μ) : ℤ) := by
-  rw [h.formalCharacter_def, InternalGrading.formalCharacter_coeff]
-
-/-- The character of a type-1 module is the sum of the weights of a basis of weight vectors. -/
-theorem SatisfiesWeightLaws.formalCharacter_eq_sum_of_basis (h : SatisfiesWeightLaws D M G.piece)
-    {α : Type*} [Fintype α] (b : Module.Basis α k M) (wt : α → X)
-    (hb : ∀ a, b a ∈ G.piece (wt a)) :
-    h.formalCharacter = ∑ a, AddMonoidAlgebra.single (wt a) 1 :=
-  G.formalCharacter_eq_sum_of_basis b wt hb
-
 /-- **Isomorphic type-1 modules have the same character**, whatever their gradings. -/
 theorem SatisfiesWeightLaws.formalCharacter_congr (hG : SatisfiesWeightLaws D M G.piece)
     (hH : SatisfiesWeightLaws D N H.piece) (e : M ≃ₗ[IntegralFormBaseChange D k] N) :
-    hG.formalCharacter = hH.formalCharacter :=
+    G.formalCharacter = H.formalCharacter :=
   LinearEquiv.formalCharacter_congr (e.restrictScalars k) (hG.isHomogeneous hH e.toLinearMap)
 
 /-- **The character of a type-1 module does not depend on its grading.** -/
 theorem SatisfiesWeightLaws.formalCharacter_unique {G' : InternalGrading k M X}
     (h : SatisfiesWeightLaws D M G.piece) (h' : SatisfiesWeightLaws D M G'.piece) :
-    h.formalCharacter = h'.formalCharacter :=
+    G.formalCharacter = G'.formalCharacter :=
   h.formalCharacter_congr h' (.refl _ M)
 
 /-- **The character is additive on short exact sequences** `0 → M → N → P → 0` of `U_k`-linear maps
@@ -104,7 +79,7 @@ theorem SatisfiesWeightLaws.formalCharacter_eq_add_of_exact (hG : SatisfiesWeigh
     (hH : SatisfiesWeightLaws D N H.piece) (hL : SatisfiesWeightLaws D P L.piece)
     {f : M →ₗ[IntegralFormBaseChange D k] N} {g : N →ₗ[IntegralFormBaseChange D k] P}
     (hinj : Function.Injective f) (hex : Function.Exact f g) (hsurj : Function.Surjective g) :
-    hH.formalCharacter = hG.formalCharacter + hL.formalCharacter :=
+    H.formalCharacter = G.formalCharacter + L.formalCharacter :=
   InternalGrading.formalCharacter_eq_add_of_exact
     (LinearMap.isHomogeneous_def.2 fun _ _ hm ↦ by
       rw [add_zero]; exact hG.map_mem_piece hH f hm)
@@ -115,8 +90,8 @@ theorem SatisfiesWeightLaws.formalCharacter_eq_add_of_exact (hG : SatisfiesWeigh
 it. Every `U_k`-submodule is graded, by `SatisfiesWeightLaws.isHomogeneous_submodule`. -/
 theorem SatisfiesWeightLaws.formalCharacter_submodule_add_quotient
     (h : SatisfiesWeightLaws D M G.piece) (U : Submodule (IntegralFormBaseChange D k) M) :
-    (h.submodule U (h.isHomogeneous_submodule U)).formalCharacter +
-        (h.quotient U (h.isHomogeneous_submodule U)).formalCharacter = h.formalCharacter :=
+    (G.submodule U (h.isHomogeneous_submodule U)).formalCharacter +
+        (G.quotient U (h.isHomogeneous_submodule U)).formalCharacter = G.formalCharacter :=
   G.formalCharacter_submodule_add_quotient U (h.isHomogeneous_submodule U)
 
 end QuantizedEnvelopingAlgebra
