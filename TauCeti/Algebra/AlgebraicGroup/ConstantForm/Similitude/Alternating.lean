@@ -108,8 +108,8 @@ private theorem isIsometry_transvection_of_similitudeHopfIdeal_le {G' : Matrix (
     have h := halt.symplecticTransvection_zpow v a m
     rw [zpow_natCast, Int.cast_natCast] at h
     rw [← halt.coe_symplecticTransvection, ← halt.coe_symplecticTransvection, ← h]
-    ext x : 1
-    simp [LinearMap.pow_apply]
+    exact (map_pow (LinearEquiv.automorphismGroup.toLinearMapMonoidHom (R := k) (M := Fin n → k))
+      (halt.symplecticTransvection v a : (Fin n → k) ≃ₗ[k] (Fin n → k)) m).symm
   refine BilinForm.isIsometry_iff.mpr fun x y ↦ ?_
   by_cases hn : (n : k) = 0
   · obtain ⟨r, -, hr⟩ :=
@@ -166,7 +166,8 @@ theorem mem_range_scalar_of_centralizerHopfIdeal_le (hG : IsUnit G.det)
   · exact ⟨0, Subsingleton.elim _ _⟩
   have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
   have hω : (Matrix.toBilin' G).flip ≠ 0 := fun h ↦ hG.ne_zero <| by
-    have h0 : Matrix.toBilin' G = 0 := by rw [← LinearMap.flip_flip (Matrix.toBilin' G), h]; rfl
+    have h0 : Matrix.toBilin' G = 0 := LinearMap.ext₂ fun x y ↦ by
+      simpa using LinearMap.congr_fun₂ h y x
     rw [(map_eq_zero_iff _ Matrix.toBilin'.injective).mp h0, Matrix.det_zero]
   -- `A` commutes with the symplectic transvections, which are rational points of `GSp(G)`
   obtain ⟨c, hc⟩ := LinearMap.BilinForm.exists_eq_smul_one_of_commute_smulRight_flip hω
@@ -183,7 +184,7 @@ theorem mem_range_scalar_of_centralizerHopfIdeal_le (hG : IsUnit G.det)
     rw [Matrix.mulVecLin_mul, Matrix.mulVecLin_mul, LinearMap.mulVecLin_toMatrix'] at hcomp
     have hsub : ((Matrix.toBilin' G).flip.flip v).smulRight v =
         LinearMap.transvection (Matrix.toBilin' G v) v - 1 := by
-      ext x : 1
+      refine LinearMap.ext fun x ↦ ?_
       simp [LinearMap.transvection.apply]
     rw [hsub]
     exact Commute.sub_right hcomp (Commute.one_right _)
