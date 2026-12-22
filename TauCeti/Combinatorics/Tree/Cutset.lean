@@ -154,14 +154,9 @@ theorem exists_isRay_iff : (∃ r, T.IsRay r) ↔ ¬T.IsFinite := by
 /-- A locally finite tree has at most one ray exactly when it is finite or has exactly one ray. -/
 theorem subsingleton_setOf_isRay_iff :
     {r | T.IsRay r}.Subsingleton ↔ T.IsFinite ∨ ∃! r, T.IsRay r := by
-  constructor
-  · intro h
-    refine or_iff_not_imp_left.2 fun hT ↦ ?_
-    obtain ⟨r, hr⟩ := T.exists_isRay_iff.2 hT
-    exact ⟨r, hr, fun r' hr' ↦ h hr' hr⟩
-  · rintro (hT | ⟨r, -, hr⟩) r₁ hr₁ r₂ hr₂
-    · exact absurd hT (T.exists_isRay_iff.1 ⟨r₁, hr₁⟩)
-    · rw [hr r₁ hr₁, hr r₂ hr₂]
+  rw [Set.subsingleton_iff_eq_empty_or_singleton, Set.singleton_iff_unique_mem,
+    ← Set.not_nonempty_iff_eq_empty, Set.nonempty_def]
+  simp only [Set.mem_ofPred_eq, T.exists_isRay_iff, not_not]
 
 /-! ### Cutsets -/
 

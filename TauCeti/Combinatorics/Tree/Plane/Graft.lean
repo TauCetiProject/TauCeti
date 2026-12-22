@@ -226,10 +226,9 @@ theorem mem_graftSet_iff_forall_isVertex :
 
 /-- At an address that is not a vertex, the only graft is the tree itself. -/
 @[simp] theorem graftSet_of_not_isVertex (hx : ¬T.IsVertex x) : T.graftSet x = {T} := by
-  ext S
-  rw [mem_graftSet_iff_exists, Set.mem_singleton_iff]
-  exact ⟨fun ⟨S', hS'⟩ ↦ hS' ▸ graft_of_not_isVertex hx S',
-    fun h ↦ ⟨T, h ▸ graft_of_not_isVertex hx T⟩⟩
+  have : Nonempty LocallyFiniteTree := ⟨T⟩
+  rw [graftSet]
+  exact Set.range_eq_singleton (graft_of_not_isVertex hx)
 
 /-- A graft of `T` at `x` has the vertex `x` exactly when `T` has it. -/
 theorem isVertex_iff_of_mem_graftSet (hS : S ∈ T.graftSet x) : S.IsVertex x ↔ T.IsVertex x :=

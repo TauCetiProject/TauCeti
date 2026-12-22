@@ -62,23 +62,18 @@ def regular (b : ℕ) : LocallyFiniteTree := prune fun _ ↦ b
 theorem regular_eq (b : ℕ) : regular b = prune fun _ ↦ b := by
   rw [regular]
 
+/-- The path with `n + 1` vertices is the truncation of the ray at height `n`. -/
+theorem path_eq_truncate (n : ℕ) : path n = (regular 1).truncate n := by
+  induction n with
+  | zero => simp [path_zero]
+  | succ n ih =>
+    rw [path_succ, ih, truncate_succ]
+    simp [regular_eq]
+
 /-- The path with `n + 1` vertices and the ray have the same truncation at every height `h ≤ n`. -/
 theorem truncate_path {h n : ℕ} (hn : h ≤ n) :
     (path n).toLocallyFinite.truncate h = (regular 1).truncate h := by
-  induction h generalizing n with
-  | zero => simp
-  | succ h ih =>
-    obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    have hroot : (path (n + 1)).toLocallyFinite.rootDegree = 1 := by simp [path_succ]
-    have hroot' : (regular 1).rootDegree = 1 := by simp [regular_eq]
-    have hchild : (path (n + 1)).toLocallyFinite.child 1 = (path n).toLocallyFinite :=
-      path_succ n ▸ PlaneTree.child_toLocallyFinite_node () (ts := [path n]) (j := 0) (by simp)
-    have hchild' : (regular 1).child 1 = regular 1 := child_prune_const (by simp)
-    refine truncate_succ h _ |>.trans ?_ |>.trans (truncate_succ h _).symm
-    congr 1
-    refine List.ext_getElem (by simp [hroot, hroot']) fun i hi _ ↦ ?_
-    obtain rfl : i = 0 := by simpa [hroot] using hi
-    simp [hchild, hchild', ih (n := n) (by omega)]
+  rw [path_eq_truncate, truncate_toLocallyFinite_truncate, min_eq_left hn]
 
 /-! ### Paths converge to the ray -/
 
