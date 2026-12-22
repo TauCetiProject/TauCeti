@@ -20,24 +20,25 @@ function `k` on the real points of either group acts on data by the vector integ
 * on the source, over `Γ_S \ G(s)`, `L_ψ y = L_φ (R(k') y)` for `ψ = ∫ k(z) ω(z, 1) φ dz` and
   `k'(z) = k(z⁻¹)`.
 
-So a form `y` of type `e` on `S` sees only the projection `∫ e(z⁻¹) ω(z, 1) φ dz` of the datum, and
-the lift by a datum which is fixed by `∫ e'(z) ω(1, z) dz` is of type `e'`.
+So the lifts of a form `y` of type `e` on `S`, of rapid decay, by `φ` and by the average
+`∫ e(z⁻¹) ω(z, 1) φ dz` of `φ` against `e` agree. If the average `∫ e'(z) ω(1, z) φ dz` is `φ`, a
+bounded automorphic function on `T` equal to the lift `L_φ y` of a function of rapid decay is a form
+of type `e'`. Here `e` and `e'` are any functions on the real points; the averages are projections
+only for special ones, such as idempotent kernels.
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.ThetaKernel.integrable_lift`,
-  `TauCeti.FramedHermitianSpace.ThetaKernel.lift_integral`: the lift by an integral of data is the
-  integral of the lifts.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.infiniteConv_lift`: convolution of the lift over the
   real points of the target.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.lift_integral_smul_omega_ofInfinite`: the lift by a
   datum averaged over the real points of the source.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.lift_integral_smul_omega_ofInfinite_of_mem_formsOfType`:
-  the lift of a form of type `e` depends only on the projection of the datum.
+  a form of type `e` and of rapid decay has the same lift by a datum and by its average against `e`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.isArrow_integral_smul_omega_ofInfinite_iff`: a datum is
-  an arrow from `e` to `e'` exactly when its projection is.
-* `TauCeti.FramedHermitianSpace.ThetaKernel.mem_formsOfType_of_coe_eq_lift`: the lift by a datum
-  fixed by the projection for `e'` is of type `e'`.
+  an arrow from `e` to `e'` exactly when its average against `e` is.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.mem_formsOfType_of_coe_eq_lift`: a bounded
+  automorphic function equal to the lift of a function of rapid decay, by a datum equal to its
+  average against `e'`, is a form of type `e'`.
 
 ## Attribution
 
@@ -66,28 +67,12 @@ variable {E ι κ : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] 
   [NormedAddCommGroup X] [NormedSpace ℂ X] (Θ : ThetaKernel S T X)
   [MeasurableSpace (adelicUnitaryGroup E s)] {y : adelicUnitaryGroup E s → ℂ}
 
-/-! ### Integrals of data and the target group -/
+/-! ### The target group -/
 
 section Target
 
 variable [OpensMeasurableSpace (adelicUnitaryGroup E s)] (ν : Measure (adelicUnitaryGroup E s))
-  [IsFiniteMeasure ν] {Z : Type*} [MeasurableSpace Z] {μ : Measure Z} {ψ : Z → X}
-
-/-- The lifts of a function of rapid decay by an integrable family of data are integrable. -/
-theorem integrable_lift (hy : S.HasRapidDecay y) (hym : AEStronglyMeasurable y ν)
-    (hψ : Integrable ψ μ) (h : adelicUnitaryGroup E t) :
-    Integrable (fun z ↦ Θ.lift ν (ψ z) y h) μ := by
-  obtain ⟨L, hL⟩ := Θ.exists_continuousLinearMap_lift ν hy hym
-  simpa only [hL] using (L h).integrable_comp hψ
-
-/-- The lift of a function of rapid decay by an integral of data is the integral of the lifts. -/
-theorem lift_integral [CompleteSpace X] (hy : S.HasRapidDecay y) (hym : AEStronglyMeasurable y ν)
-    (hψ : Integrable ψ μ) (h : adelicUnitaryGroup E t) :
-    Θ.lift ν (∫ z, ψ z ∂μ) y h = ∫ z, Θ.lift ν (ψ z) y h ∂μ := by
-  obtain ⟨L, hL⟩ := Θ.exists_continuousLinearMap_lift ν hy hym
-  simpa only [hL] using ((L h).integral_comp_comm hψ).symm
-
-variable [CompleteSpace X] [MeasurableSpace (infiniteAdelicUnitaryGroup E t)]
+  [IsFiniteMeasure ν] [CompleteSpace X] [MeasurableSpace (infiniteAdelicUnitaryGroup E t)]
   {μt : Measure (infiniteAdelicUnitaryGroup E t)} {k : infiniteAdelicUnitaryGroup E t → ℂ}
 
 /-- **Convolution of the lift over the real points of the target**: for `y` of rapid decay,
@@ -97,10 +82,11 @@ theorem infiniteConv_lift (hy : S.HasRapidDecay y) (hym : AEStronglyMeasurable y
     infiniteConv μt k (Θ.lift ν φ y) =
       Θ.lift ν (∫ z, k z • Θ.ω (1, ofInfinite E t z) φ ∂μt) y := by
   funext h
-  simp only [Θ.lift_integral ν hy hym hφ, infiniteConv_apply, lift_mul_right, lift_smul_datum]
+  simp only [Θ.lift_integral_datum ν hy hym hφ, infiniteConv_apply, lift_mul_right, lift_smul_datum]
 
-/-- If the datum `φ` is fixed by the projection `∫ e'(z) ω(1, z) dz`, then a bounded automorphic
-function on `T` which is the lift `L_φ y` of a function of rapid decay is a form of type `e'`. -/
+/-- If the datum `φ` equals its average `∫ e'(z) ω(1, z) φ dz` against `e'`, then a bounded
+automorphic function on `T` equal to the lift `L_φ y` of a function of rapid decay is a form of
+type `e'`. -/
 theorem mem_formsOfType_of_coe_eq_lift [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E t)]
     {e' : infiniteAdelicUnitaryGroup E t → ℂ}
     (hy : S.HasRapidDecay y) (hym : AEStronglyMeasurable y ν) {φ : X}
@@ -180,7 +166,7 @@ theorem lift_integral_smul_omega_ofInfinite (hk : AEStronglyMeasurable k μs)
     simpa only [mul_assoc, ← map_mul, inv_mul_cancel, map_one, mul_one] using h
   calc Θ.lift ν (∫ z, k z • Θ.ω (ofInfinite E s z, 1) φ ∂μs) y h
       = ∫ z, k z * Θ.lift ν (Θ.ω (ofInfinite E s z, 1) φ) y h ∂μs := by
-        simp only [Θ.lift_integral ν hy hym.aestronglyMeasurable hφ, lift_smul_datum]
+        simp only [Θ.lift_integral_datum ν hy hym.aestronglyMeasurable hφ, lift_smul_datum]
     _ = ∫ z, k z⁻¹ * Θ.lift ν (Θ.ω (ofInfinite E s z⁻¹, 1) φ) y h ∂μs :=
         (integral_inv_eq_self (fun z ↦ k z * Θ.lift ν (Θ.ω (ofInfinite E s z, 1) φ) y h) μs).symm
     _ = ∫ z, ∫ g, F z g ∂ν ∂μs := by
@@ -191,9 +177,9 @@ theorem lift_integral_smul_omega_ofInfinite (hk : AEStronglyMeasurable k μs)
 
 variable {e : infiniteAdelicUnitaryGroup E s → ℂ}
 
-/-- **The lift of a form of type `e` sees only the projection of the datum**: over `Γ_S \ G(s)`,
-for a form `y` of type `e` and of rapid decay, `L_ψ y = L_φ y` with
-`ψ = ∫ e(z⁻¹) ω(z, 1) φ dz`. -/
+/-- **Averaging the datum does not change the lift of a form of type `e`**: over `Γ_S \ G(s)`, for
+an integrable `e` and a form `y` of type `e` and of rapid decay, `L_ψ y = L_φ y` for the average
+`ψ = ∫ e(z⁻¹) ω(z, 1) φ dz` of `φ` against `e`. -/
 theorem lift_integral_smul_omega_ofInfinite_of_mem_formsOfType (he : Integrable e μs)
     {y : S.BoundedAutomorphicFunction} (hy : y ∈ S.formsOfType μs e) (hyd : S.HasRapidDecay y)
     {φ : X} (hφ : Integrable (fun z ↦ e z⁻¹ • Θ.ω (ofInfinite E s z, 1) φ) μs) :
@@ -209,8 +195,9 @@ variable [MeasurableSpace (infiniteAdelicUnitaryGroup E t)]
   [OpensMeasurableSpace (infiniteAdelicUnitaryGroup E t)]
   {μt : Measure (infiniteAdelicUnitaryGroup E t)} {e' : infiniteAdelicUnitaryGroup E t → ℂ}
 
-/-- Over `Γ_S \ G(s)`, the projection `∫ e(z⁻¹) ω(z, 1) φ dz` of a datum is an arrow from `e` to
-`e'` exactly when `φ` is: both have the same lifts of forms of type `e`. -/
+/-- Over `Γ_S \ G(s)`, for an integrable `e`, the average `∫ e(z⁻¹) ω(z, 1) φ dz` of a datum `φ`
+against `e` is an arrow from `e` to `e'` exactly when `φ` is: both have the same lifts of forms of
+type `e` and of rapid decay. -/
 theorem isArrow_integral_smul_omega_ofInfinite_iff (he : Integrable e μs) {φ : X}
     (hφ : Integrable (fun z ↦ e z⁻¹ • Θ.ω (ofInfinite E s z, 1) φ) μs) :
     Θ.IsArrow (S.rationalPoints.cutoffMeasure μ) μs μt e e'
