@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Surjective
 
-import TauCeti.Order.Chain
+import TauCeti.Order.Chain.Basic
 
 /-!
 # Injectivity of the barycentric-subdivision realization map

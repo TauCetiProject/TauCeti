@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Height
-import TauCeti.Order.Chain
+import TauCeti.Order.Chain.Basic
 import Mathlib.Order.SuccPred.ENat
 public import Mathlib.Data.Finset.Card
 

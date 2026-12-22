@@ -9,7 +9,7 @@ public import Mathlib.Topology.Algebra.Ring.Real
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Basic
 
-import TauCeti.Order.Chain
+import TauCeti.Order.Chain.Basic
 
 /-!
 # The realization map of a barycentric subdivision

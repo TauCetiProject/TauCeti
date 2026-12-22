@@ -14,7 +14,7 @@ import Mathlib.Data.Finset.Preimage
 import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Order.Antisymmetrization
 import Mathlib.Order.Preorder.Finite
-import TauCeti.Order.Chain
+import TauCeti.Order.Chain.Basic
 import TauCeti.Order.Partition.Finpartition
 
 /-!

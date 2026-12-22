@@ -12,7 +12,7 @@ public import Mathlib.Order.Interval.Finset.Nat
 
 public import TauCeti.Order.Partition.Finpartition
 
-import TauCeti.Order.Chain
+import TauCeti.Order.Chain.Basic
 import TauCeti.Order.Grade
 
 /-!
