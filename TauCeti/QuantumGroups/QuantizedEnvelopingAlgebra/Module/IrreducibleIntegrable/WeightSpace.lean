@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.IrreducibleIntegrable
 
-import Mathlib.Data.Fintype.List
+import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 
 /-!
 # The weight spaces of `V(λ)` are finite-dimensional
@@ -20,8 +20,6 @@ infinite.
 
 ## Main results
 
-* `TauCeti.CartanDatum.finite_setOf_list_sum_map_root_eq`: finitely many words of simple roots have
-  a given sum.
 * `TauCeti.QuantizedEnvelopingAlgebra.weightSpace_irreducibleIntegrable_eq_span`: the `F`-words on
   `u_λ` of weight `μ` span `V(λ)_μ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.finite_weightSpace_irreducibleIntegrable`: `V(λ)_μ` is
@@ -37,33 +35,10 @@ public section
 
 open Module
 
-namespace TauCeti
+namespace TauCeti.QuantizedEnvelopingAlgebra
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
-
-/-- Finitely many words `i₁ ⋯ iₙ` satisfy `αᵢ₁ + ⋯ + αᵢₙ = β`, since the simple roots are linearly
-independent. -/
-theorem CartanDatum.finite_setOf_list_sum_map_root_eq (D : CartanDatum ι X Y) (β : X) :
-    {w : List ι | (w.map D.root).sum = β}.Finite := by
-  classical
-  obtain h | ⟨w₀, hw₀⟩ := {w : List ι | (w.map D.root).sum = β}.eq_empty_or_nonempty
-  · rw [h]; exact Set.finite_empty
-  have hsum (w : List ι) : (w.map D.root).sum =
-      Finsupp.linearCombination ℕ D.root (Multiset.toFinsupp (w : Multiset ι)) := by
-    induction w with
-    | nil => simp
-    | cons i w ih =>
-      rw [List.map_cons, List.sum_cons, ih, ← Multiset.cons_coe, ← Multiset.singleton_add, map_add,
-        map_add, Multiset.toFinsupp_singleton, Finsupp.linearCombination_single, one_smul]
-  have hind : LinearIndependent ℕ D.root := D.linearIndependent_root.restrict_scalars' ℕ
-  refine (Multiset.lists (w₀ : Multiset ι)).toFinset.finite_toSet.subset fun w hw => ?_
-  rw [Finset.mem_coe, Multiset.mem_toFinset, Multiset.mem_lists_iff]
-  exact Multiset.toFinsupp.injective
-    (hind (((hsum w₀).symm.trans hw₀).trans (hw.symm.trans (hsum w))))
-
-namespace QuantizedEnvelopingAlgebra
-
-variable {K : Type*} [Field K] [DecidableEq ι] {D : CartanDatum ι X Y} {q : K} {lam : X}
+variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
+  {D : CartanDatum ι X Y} {q : K} {lam : X}
 
 /-- For generic `q`, the weight space `V(λ)_μ` is spanned by the vectors `Fᵢ₁ ⋯ Fᵢₙ u_λ` of
 weight `μ`. -/
@@ -71,38 +46,27 @@ theorem weightSpace_irreducibleIntegrable_eq_span (hq : IsGenericQuantumParamete
     weightSpace D q (IrreducibleIntegrable D q lam) mu =
       Submodule.span K ((fun w : List ι => (w.map (f D q)).prod • highestVector D q lam) ''
         {w | (w.map D.root).sum = lam - mu}) := by
-  set P := Submodule.span K ((fun w : List ι => (w.map (f D q)).prod • highestVector D q lam) ''
-    {w | (w.map D.root).sum = lam - mu})
-  have hP : P ≤ weightSpace D q (IrreducibleIntegrable D q lam) mu := by
+  let P (nu : X) := Submodule.span K
+    ((fun w : List ι => (w.map (f D q)).prod • highestVector D q lam) ''
+      {w | (w.map D.root).sum = lam - nu})
+  have hP : P ≤ weightSpace D q (IrreducibleIntegrable D q lam) := fun nu => by
     rw [Submodule.span_le]
     rintro _ ⟨w, hw, rfl⟩
     have h := list_prod_f_smul_mem_weightSpace
       (highestVector_mem_weightSpace (D := D) (q := q) (lam := lam)) w
     rwa [hw, sub_sub_cancel] at h
-  refine le_antisymm (fun v hv => ?_) hP
-  -- All other words have a weight different from `μ`.
-  have htop : v ∈ P ⊔ ⨆ (nu : X) (_ : nu ∈ {nu | nu ≠ mu}),
-      weightSpace D q (IrreducibleIntegrable D q lam) nu := by
-    refine (span_list_prod_f_smul_highestVector_eq_top hq.ne_zero).ge.trans
-      (Submodule.span_le.mpr ?_) (Submodule.mem_top (x := v))
+  have htop : iSup P = ⊤ := by
+    rw [eq_top_iff, ← span_list_prod_f_smul_highestVector_eq_top hq.ne_zero, Submodule.span_le]
     rintro _ ⟨w, rfl⟩
-    by_cases hw : (w.map D.root).sum = lam - mu
-    · exact Submodule.mem_sup_left (Submodule.subset_span ⟨w, hw, rfl⟩)
-    · refine Submodule.mem_sup_right (Submodule.mem_iSup_of_mem _ (Submodule.mem_iSup_of_mem ?_
-        (list_prod_f_smul_mem_weightSpace highestVector_mem_weightSpace w)))
-      exact fun h => hw (by rw [← h, sub_sub_cancel])
-  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp htop
-  have hd := (iSupIndep_weightSpace (D := D) (M := IrreducibleIntegrable D q lam) hq).disjoint_biSup
-    (x := mu) (y := {nu | nu ≠ mu}) (by simp)
-  rwa [Submodule.disjoint_def.mp hd b (by simpa using sub_mem hv (hP ha)) hb, add_zero]
+    exact Submodule.mem_iSup_of_mem (lam - (w.map D.root).sum)
+      (Submodule.subset_span ⟨w, (sub_sub_cancel _ _).symm, rfl⟩)
+  exact (congrFun (((iSupIndep_weightSpace hq).le_iff_eq_of_iSup_eq_top htop).mp hP) mu).symm
 
 /-- **The weight spaces of `V(λ)` are finite-dimensional**, for generic `q`. The set of simple
 roots may be infinite. -/
 theorem finite_weightSpace_irreducibleIntegrable (hq : IsGenericQuantumParameter q) (mu : X) :
     Module.Finite K (weightSpace D q (IrreducibleIntegrable D q lam) mu) := by
   rw [weightSpace_irreducibleIntegrable_eq_span hq]
-  exact .span_of_finite K ((D.finite_setOf_list_sum_map_root_eq _).image _)
+  exact .span_of_finite K ((D.linearIndependent_root.finite_setOf_sum_map_eq _).image _)
 
-end QuantizedEnvelopingAlgebra
-
-end TauCeti
+end TauCeti.QuantizedEnvelopingAlgebra
