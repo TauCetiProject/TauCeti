@@ -7,8 +7,7 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Ideal
 public import TauCeti.LinearAlgebra.Projectivization.ZeroLocus
-import Mathlib.RingTheory.MvPolynomial.Homogeneous
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.ProjectiveNullstellensatz
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Projective.Nullstellensatz
 
 /-!
 # Projective zero sets of ideals and the projective weak Nullstellensatz
@@ -89,11 +88,11 @@ theorem projectiveZeroLocus_span_range_eq_complexProjectiveZeroLocus {N : ℕ} {
     (p : ι → MvPolynomial (Fin N) ℂ) :
     projectiveZeroLocus (Ideal.span (Set.range p)) = complexProjectiveZeroLocus p := by
   ext L
-  rw [mem_complexProjectiveZeroLocus, mem_projectiveZeroLocus_iff]
-  refine ⟨fun h i v hv ↦ h (p i) (Ideal.subset_span ⟨i, rfl⟩) v hv, fun h f hf v hv ↦ ?_⟩
-  have hker : Ideal.span (Set.range p) ≤ RingHom.ker (eval v) :=
-    Ideal.span_le.mpr <| Set.range_subset_iff.mpr fun i ↦ h i v hv
-  exact hker hf
+  refine ⟨fun h ↦ mem_complexProjectiveZeroLocus.mpr fun i ↦
+    h (p i) (Ideal.subset_span ⟨i, rfl⟩), fun h f hf ↦ ?_⟩
+  exact mem_complexProjectiveZeroLocus.mp
+    (complexProjectiveZeroLocus_subset_of_forall_mem_span (p := p) (q := fun _ : Unit ↦ f)
+      (fun _ ↦ hf) h) ()
 
 attribute [local instance] MvPolynomial.gradedAlgebra in
 /-- For a homogeneous ideal `I` and `v ≠ 0`, the point of `v` lies in the projective zero set of
@@ -135,23 +134,17 @@ theorem projectiveZeroLocus_eq_empty_iff [IsAlgClosed k] [Finite σ]
     {I : Ideal (MvPolynomial σ k)} (hI : I.IsHomogeneous (homogeneousSubmodule σ k)) :
     projectiveZeroLocus I = ∅ ↔ ∃ r : ℕ, idealOfVars σ k ^ r ≤ I := by
   refine ⟨fun hV ↦ ?_, fun ⟨r, hr⟩ ↦ projectiveZeroLocus_eq_empty_of_pow_idealOfVars_le hr⟩
-  -- The homogeneous members of `I`; they have the same common zeros as `I`.
-  set S : Set (MvPolynomial σ k) := {P | P ∈ I ∧ ∃ e, P.IsHomogeneous e}
-  have hzero : zeroLocus k (Ideal.span S ⊔ Ideal.span (Set.range (Empty.elim : Empty → _))) ⊆
-      {0} := by
+  obtain ⟨S, rfl⟩ := (Ideal.IsHomogeneous.iff_exists _ _).mp hI
+  have hzero : zeroLocus k (Ideal.span (Subtype.val '' S) ⊔
+      Ideal.span (Set.range (Empty.elim : Empty → _))) ⊆ {0} := by
     intro v hv
     by_contra hv0
-    refine (Set.eq_empty_iff_forall_notMem.mp hV) (Projectivization.mk k v hv0)
-      ((mk_mem_projectiveZeroLocus_iff hI hv0).mpr fun f hf ↦ ?_)
-    rw [← sum_homogeneousComponent f, map_sum]
-    refine Finset.sum_eq_zero fun d _ ↦ hv _ (Ideal.mem_sup_left (Ideal.subset_span ?_))
-    exact ⟨homogeneousComponent_mem_of_mem hI hf d, d, homogeneousComponent_isHomogeneous d f⟩
-  obtain ⟨N, -, G, -, hG⟩ := exists_homogeneous_coordinate_certificate (L := k) S
-    (fun P hP ↦ hP.2) (d := 0) _ (fun j ↦ j.elim) hzero
+    exact (Set.eq_empty_iff_forall_notMem.mp hV) (Projectivization.mk k v hv0)
+      ((mk_mem_projectiveZeroLocus_iff hI hv0).mpr fun f hf ↦ hv f (Ideal.mem_sup_left hf))
+  obtain ⟨N, -, G, -, hG⟩ := exists_homogeneous_coordinate_certificate (L := k) (Subtype.val '' S)
+    (by rintro _ ⟨P, -, rfl⟩; exact P.property) (d := 0) _ (fun j ↦ j.elim) hzero
   refine Ideal.exists_pow_le_of_le_radical_of_fg ?_ (fg_idealOfVars σ k)
   refine Ideal.span_le.mpr (Set.range_subset_iff.mpr fun i ↦ ⟨N, ?_⟩)
-  have h := hG i
-  rw [Finset.univ_eq_empty, Finset.sum_empty, sub_zero] at h
-  exact Ideal.span_le.mpr (fun P (hP : P ∈ S) ↦ hP.1) h
+  simpa only [Finset.univ_eq_empty, Finset.sum_empty, sub_zero] using hG i
 
 end TauCeti
