@@ -27,7 +27,7 @@ adjunction, and shows that this identification is multiplicative. On underlying 
 identity, product and inverse of points of the base change project to those of `G`. Base change
 of group schemes preserves finite limits and affineness over the base. Homomorphisms of group
 schemes over `S` that agree after base change to the members of an open cover of `S` are equal,
-and a morphism of the underlying schemes that agrees there with homomorphisms is a homomorphism.
+and a morphism of monoid objects over `S` that agrees there with homomorphisms is a homomorphism.
 
 ## Main declarations
 
@@ -48,13 +48,11 @@ and a morphism of the underlying schemes that agrees there with homomorphisms is
   preserves affineness over the base.
 * `TauCeti.GroupScheme.mapGrp_map_pullback_eq_of_range_subset`: homomorphisms agreeing after base
   change along an open immersion agree after base change along any morphism with smaller image.
-* `TauCeti.GroupScheme.mapGrp_map_pullback_eq_of_isEmpty`: after base change to an empty scheme,
-  any two homomorphisms agree.
 * `AlgebraicGeometry.Scheme.OpenCover.grp_hom_ext`: homomorphisms of group schemes are determined
   by their base changes to the members of an open cover of the base.
-* `AlgebraicGeometry.Scheme.OpenCover.isMonHom_of_pullback_map_eq`: a morphism between the
-  underlying schemes of group schemes over `S` which agrees with homomorphisms after base change to
-  the members of an open cover of `S` is a homomorphism.
+* `AlgebraicGeometry.Scheme.OpenCover.isMonHom_of_pullback_map_eq`: a morphism between monoid
+  objects over `S` which agrees with homomorphisms after base change to the members of an open
+  cover of `S` is a homomorphism.
 
 The naturality lemma in the test scheme is adapted from Axel Delaval, Jie Xu, and Shitan Xu's
 Jacobian library, release `baef7723da528551b7d2f93bd9a9a53303b04dbc`,
@@ -231,14 +229,6 @@ theorem mapGrp_map_pullback_eq_of_range_subset {G H : Grp (Over X)} {a b : G ⟶
     (Over.mapGrp_map_pullback_comp_eq _ t
       (congrArg (Over.pullback (IsOpenImmersion.lift t t' hsub)).mapGrp.map h))
 
-/-- After base change to an empty scheme, any two homomorphisms of group schemes agree. -/
-theorem mapGrp_map_pullback_eq_of_isEmpty {G H : Grp (Over X)} (a b : G ⟶ H) {T : Scheme.{u}}
-    (t : T ⟶ X) [IsEmpty T] : (Over.pullback t).mapGrp.map a = (Over.pullback t).mapGrp.map b := by
-  have : IsEmpty ↥(Limits.pullback G.X.hom t) :=
-    ⟨fun z ↦ isEmptyElim (Limits.pullback.snd G.X.hom t z)⟩
-  exact Grp.hom_ext _ _ (Over.OverMorphism.ext
-    ((isInitialOfIsEmpty (X := Limits.pullback G.X.hom t)).hom_ext _ _))
-
 end TauCeti.GroupScheme
 
 namespace AlgebraicGeometry.Scheme.OpenCover
@@ -249,38 +239,30 @@ theorem grp_hom_ext {S : Scheme.{u}} (𝒰 : S.OpenCover.{v}) {G H : Grp (Over S
     (h : ∀ i, (Over.pullback (𝒰.f i)).mapGrp.map a = (Over.pullback (𝒰.f i)).mapGrp.map b) :
     a = b := by
   apply Grp.hom_ext
-  refine 𝒰.hom_ext_of_counit fun i ↦ ?_
-  have ha := (Over.mapPullbackAdj (𝒰.f i)).counit.naturality a.hom.hom
-  have hb := (Over.mapPullbackAdj (𝒰.f i)).counit.naturality b.hom.hom
-  rw [Functor.id_map] at ha hb
-  rw [← ha, ← hb]
-  exact congr((Over.map (𝒰.f i)).map $(h i).hom.hom ≫ _)
+  exact 𝒰.hom_ext_of_counit fun i ↦
+    (Over.pullback_map_eq_map_iff_counit_comp_eq _ _ _).mp congr($(h i).hom.hom)
 
-/-- A morphism `a : G ⟶ H` of the underlying schemes over `S` of two group schemes is a
-homomorphism as soon as, after base change to each member of an open cover `𝒰` of `S`, it agrees
-with the base change of some homomorphism `b i : G ⟶ H`. -/
-theorem isMonHom_of_pullback_map_eq {S : Scheme.{u}} (𝒰 : S.OpenCover.{v}) {G H : Grp (Over S)}
-    (a : G.X ⟶ H.X) (b : 𝒰.I₀ → (G ⟶ H))
-    (h : ∀ i, (Over.pullback (𝒰.f i)).map a = (Over.pullback (𝒰.f i)).map (b i).hom.hom) :
+/-- A morphism `a : G ⟶ H` between monoid objects over `S` is a homomorphism as soon as, after
+base change to each member of an open cover `𝒰` of `S`, it agrees with the base change of some
+homomorphism `b i : G ⟶ H`. -/
+theorem isMonHom_of_pullback_map_eq {S : Scheme.{u}} (𝒰 : S.OpenCover.{v}) {G H : Over S}
+    [MonObj G] [MonObj H] (a : G ⟶ H) (b : 𝒰.I₀ → (G ⟶ H)) [∀ i, IsMonHom (b i)]
+    (h : ∀ i, (Over.pullback (𝒰.f i)).map a = (Over.pullback (𝒰.f i)).map (b i)) :
     IsMonHom a := by
   -- On the restriction to `𝒰.f i` of any `S`-scheme mapping to `G`, `a` agrees with `b i`.
-  have key : ∀ i {Z : Over S} (c : Z ⟶ G.X),
+  have key : ∀ i {Z : Over S} (c : Z ⟶ G),
       (Over.mapPullbackAdj (𝒰.f i)).counit.app Z ≫ c ≫ a =
-        (Over.mapPullbackAdj (𝒰.f i)).counit.app Z ≫ c ≫ (b i).hom.hom := fun i Z c ↦ by
-    have ha := (Over.mapPullbackAdj (𝒰.f i)).counit.naturality a
-    have hb := (Over.mapPullbackAdj (𝒰.f i)).counit.naturality (b i).hom.hom
+        (Over.mapPullbackAdj (𝒰.f i)).counit.app Z ≫ c ≫ b i := fun i Z c ↦ by
     have hc := (Over.mapPullbackAdj (𝒰.f i)).counit.naturality c
-    rw [Functor.id_map] at ha hb hc
-    rw [← reassoc_of% hc, ← reassoc_of% hc, ← ha, ← hb]
-    exact congr((Over.map (𝒰.f i)).map ((Over.pullback (𝒰.f i)).map c) ≫
-      (Over.map (𝒰.f i)).map $(h i) ≫ _)
+    rw [Functor.id_map] at hc
+    rw [← reassoc_of% hc, ← reassoc_of% hc,
+      (Over.pullback_map_eq_map_iff_counit_comp_eq _ _ _).mp (h i)]
   constructor
   · refine 𝒰.hom_ext_of_counit fun i ↦ ?_
     rw [key, IsMonHom.one_hom]
   · refine 𝒰.hom_ext_of_counit fun i ↦ ?_
-    have ht : (Over.mapPullbackAdj (𝒰.f i)).counit.app (G.X ⊗ G.X) ≫ (a ⊗ₘ a) =
-        (Over.mapPullbackAdj (𝒰.f i)).counit.app (G.X ⊗ G.X) ≫
-          ((b i).hom.hom ⊗ₘ (b i).hom.hom) := by
+    have ht : (Over.mapPullbackAdj (𝒰.f i)).counit.app (G ⊗ G) ≫ (a ⊗ₘ a) =
+        (Over.mapPullbackAdj (𝒰.f i)).counit.app (G ⊗ G) ≫ (b i ⊗ₘ b i) := by
       ext1 <;> simp only [Category.assoc, CartesianMonoidalCategory.tensorHom_fst,
         CartesianMonoidalCategory.tensorHom_snd, key]
     rw [key, IsMonHom.mul_hom, reassoc_of% ht]
