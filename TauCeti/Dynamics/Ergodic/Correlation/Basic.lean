@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.Action.Mixing
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.Analysis.Normed.Operator.Dense
+import TauCeti.Analysis.InnerProductSpace.InnerLimit
 import TauCeti.Dynamics.Ergodic.Action.Mixing.L2
 
 /-!
@@ -200,39 +200,13 @@ theorem observableCorrelation_comp {S' : Y → Y} {π : X → Y} (hπ : MeasureP
   simp only [observableCorrelation, Function.comp_apply, h, key hf, key hg]
   exact congrArg (· - _) (key (hf'.mul (Complex.continuous_conj.comp_aestronglyMeasurable hg)))
 
-section Hilbert
-
-variable {ι E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E] {l : Filter ι}
-
-/-- If the matrix coefficients of a uniformly bounded family of operators tend to `0` on a set with
-dense span, they tend to `0`. -/
-private theorem tendsto_inner_zero_of_dense_span {D : Set E}
-    (hD : Dense (Submodule.span ℂ D : Set E)) {A : ι → E →L[ℂ] E} {C : ℝ} (hA : ∀ i, ‖A i‖ ≤ C)
-    (h : ∀ x ∈ D, ∀ y ∈ D, Tendsto (fun i ↦ ⟪y, A i x⟫_ℂ) l (𝓝 0)) (x y : E) :
-    Tendsto (fun i ↦ ⟪y, A i x⟫_ℂ) l (𝓝 0) := by
-  rcases l.eq_or_neBot with rfl | _
-  · exact tendsto_bot
-  -- First free the vector `x`, using that `x ↦ ⟪y, A i x⟫` is a bounded family of functionals.
-  have h₁ (y : E) (hy : y ∈ D) (x : E) : Tendsto (fun i ↦ ⟪y, A i x⟫_ℂ) l (𝓝 0) := by
-    obtain ⟨φ, hφ⟩ := ContinuousLinearMap.exists_tendsto_apply_of_dense_span hD
-      (f := fun i ↦ (innerSL ℂ y).comp (A i)) (l := l) (C := ‖y‖ * C) (.of_forall fun i ↦
-        ((innerSL ℂ y).opNorm_comp_le (A i)).trans (by
-          rw [innerSL_apply_norm]; gcongr; exact hA i)) fun x hx ↦ ⟨0, h x hx y hy⟩
-    have : φ = 0 := ContinuousLinearMap.ext_on hD fun x hx ↦
-      tendsto_nhds_unique (hφ x) (h x hx y hy)
-    simpa [this] using hφ x
-  -- Then free `y`, using the conjugate-linear functionals `y ↦ ⟪y, A i x⟫`.
-  obtain ⟨φ, hφ⟩ := ContinuousLinearMap.exists_tendsto_apply_of_dense_span hD
-    (f := fun i ↦ innerSLFlip ℂ (A i x)) (l := l) (C := C * ‖x‖) (.of_forall fun i ↦
-      ContinuousLinearMap.opNorm_le_bound _ (mul_nonneg ((norm_nonneg _).trans (hA i))
-        (norm_nonneg x)) fun y ↦ by
-        rw [innerSLFlip_apply_apply, mul_comm]
-        exact (norm_inner_le_norm y _).trans (by gcongr; exact (A i).le_of_opNorm_le (hA i) x))
-    fun y hy ↦ ⟨0, h₁ y hy x⟩
-  have : φ = 0 := ContinuousLinearMap.ext_on hD fun y hy ↦ tendsto_nhds_unique (hφ y) (h₁ y hy x)
-  simpa [this] using hφ y
-
-end Hilbert
+/-- Correlations are invariant under a measure-preserving conjugacy by a measurable equivalence. No
+measurability of the maps or observables is needed. -/
+theorem observableCorrelation_comp_measurableEquiv {S' : Y → Y} (e : X ≃ᵐ Y)
+    (he : MeasurePreserving e μ ν) (h : ∀ x, e (S x) = S' (e x)) (f g : Y → ℂ) :
+    observableCorrelation μ S (f ∘ e) (g ∘ e) = observableCorrelation ν S' f g := by
+  simp only [observableCorrelation, Function.comp_apply, h, he.integral_comp' f,
+    he.integral_comp' g, he.integral_comp' fun y ↦ f (S' y) * conj (g y)]
 
 section L2
 
@@ -271,9 +245,9 @@ private theorem inner_centeredPullback (hS : MeasurePreserving S μ μ) (F G : L
     refine integral_congr_ae ?_
     filter_upwards [h1] with x hx
     rw [RCLike.inner_apply, hx, Function.const_apply, one_mul]
-  change ⟪G, Lp.compMeasurePreservingₗᵢ ℂ S hS F -
-    ⟪Lp.const 2 μ (1 : ℂ), F⟫_ℂ • Lp.const 2 μ (1 : ℂ)⟫_ℂ = _
-  rw [inner_sub_right, inner_smul_right, hU, hF, hG, observableCorrelation_def]
+  rw [centeredPullback, _root_.sub_apply, ContinuousLinearMap.smulRight_apply,
+    innerSL_apply_apply, LinearIsometry.coe_toContinuousLinearMap, inner_sub_right,
+    inner_smul_right, hU, hF, hG, observableCorrelation_def]
 
 end L2
 
@@ -350,9 +324,11 @@ theorem mixingAlong_of_tendsto_observableCorrelation_of_dense_span {D : Set (Lp 
   have hS (m : M) := measurePreserving_smul m μ
   refine mixingAlong_iff_tendsto_observableCorrelation.2 fun f g hf hg ↦ ?_
   simp only [observableCorrelation_eq_inner_toLp (hS _) hf hg]
-  refine tendsto_inner_zero_of_dense_span hD (fun m ↦ norm_centeredPullback_le (hS m))
-    (fun F hF G hG ↦ ?_) _ _
-  simpa only [inner_centeredPullback] using h F hF G hG
+  have key := ContinuousLinearMap.tendsto_inner_apply_of_dense_span (l := l) hD hD (B := 0)
+    (.of_forall fun m ↦ norm_centeredPullback_le (hS m)) (fun F hF G hG ↦ by
+      simpa only [inner_centeredPullback, zero_apply, inner_zero_right] using h F hF G hG)
+    (hf.toLp f) (hg.toLp g)
+  simpa only [zero_apply, inner_zero_right] using key
 
 end Mixing
 
@@ -365,8 +341,9 @@ variable [VAdd ℝ X] [MeasurableConstVAdd ℝ X] [VAddInvariantMeasure ℝ X μ
 correlations of all square-integrable complex observables tend to `0` along `l`. -/
 theorem addMixingAlong_iff_tendsto_flowCorrelation :
     AddMixingAlong ℝ X μ l ↔ ∀ ⦃f g : X → ℂ⦄, MemLp f 2 μ → MemLp g 2 μ →
-      Tendsto (flowCorrelation μ f g) l (𝓝 0) :=
-  addMixingAlong_iff_tendsto_observableCorrelation
+      Tendsto (flowCorrelation μ f g) l (𝓝 0) := by
+  simp only [addMixingAlong_iff_tendsto_observableCorrelation,
+    ← flowCorrelation_eq_observableCorrelation]
 
 end Flow
 
@@ -380,7 +357,6 @@ theorem mixingAlong_iterateMulAct_iff_tendsto_mapCorrelation [IsProbabilityMeasu
   have : MeasurableSMul (IterateMulAct T) X := measurableSMul_iterateMulAct.2 hT.measurable
   have := hT.smulInvariantMeasure_iterateMulAct
   simp only [mixingAlong_iff_tendsto_observableCorrelation, tendsto_map'_iff, Function.comp_def,
-    IterateMulAct.mk_smul]
-  exact Iff.rfl
+    IterateMulAct.mk_smul, ← mapCorrelation_eq_observableCorrelation]
 
 end TauCeti

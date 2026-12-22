@@ -43,7 +43,8 @@ theorem flowCorrelation_fourier_one (t : ℝ) :
   have h (x : UnitAddCircle) : AddCircle.fourier 1 (t +ᵥ x) * conj (AddCircle.fourier 1 x) =
       exp (2 * Real.pi * I * t) := by
     induction x using QuotientAddGroup.induction_on with | H x =>
-    have hx : t +ᵥ (x : UnitAddCircle) = ((t + x : ℝ) : UnitAddCircle) := rfl
+    have hx : t +ᵥ (x : UnitAddCircle) = ((t + x : ℝ) : UnitAddCircle) := by
+      rw [AddAction.Quotient.vadd_coe, vadd_eq_add]
     rw [hx]
     simp only [AddCircle.fourier_coe_apply]
     rw [← exp_conj, ← exp_add]

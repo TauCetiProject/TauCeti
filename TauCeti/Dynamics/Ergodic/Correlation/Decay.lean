@@ -22,7 +22,8 @@ observables `f`, `g` and all `t ≥ 0`, where `‖f‖_θ` is the sum of the sup
 `TauCeti.HasMapCorrelationBound` and `TauCeti.IsExponentiallyMixingMap` are the analogues for the
 iterates of a map. On a compact space, where Hölder functions of positive exponent are bounded, the
 bounds quantify over all Hölder functions
-(`TauCeti.hasCorrelationBound_iff_forall_memHolder`).
+(`TauCeti.hasCorrelationBound_iff_forall_memHolder`,
+`TauCeti.hasMapCorrelationBound_iff_forall_memHolder`).
 
 Every statement reduces to the correlations with a single map `S`, the time-`t` map or the `n`-th
 iterate, for which `TauCeti.IsCorrelationBound μ θ S b` bounds them by `b ‖f‖_θ ‖g‖_θ`.
@@ -35,7 +36,7 @@ iterate, for which `TauCeti.IsCorrelationBound μ θ S b` bounds them by `b ‖f
   `ρ` multiplied by `9`; in particular exponential mixing passes to larger exponents with the same
   rate.
 * `TauCeti.HasCorrelationBound.of_pos` and `TauCeti.HasCorrelationBound.exp_of_pos`: a bound for one
-  exponent at most `1` gives one for every `θ ∈ (0, 1]`; a rate `κ` becomes `κ θ / 2`. Hence
+  exponent at most `1` gives one for every `θ > 0`; for `θ ≤ 2` a rate `κ` becomes `κ θ / 2`. Hence
   exponential mixing does not depend on the exponent in `(0, 1]`
   (`TauCeti.isExponentiallyMixing_iff_of_pos`).
 * `TauCeti.HasCorrelationBound.of_lipschitzWith`: the image of a flow with a correlation bound under
@@ -67,6 +68,28 @@ def IsCorrelationBound (μ : Measure X) (θ : ℝ≥0) (S : X → X) (b : ℝ) :
 theorem isCorrelationBound_iff : IsCorrelationBound μ θ S b ↔
     ∀ f g : HolderSpace θ X ℂ, ‖observableCorrelation μ S f g‖ ≤ b * ‖f‖ * ‖g‖ :=
   Iff.rfl
+
+/-- On a compact space, a correlation bound for a positive exponent is a bound for all `θ`-Hölder
+functions, with `‖f‖_θ = sup ‖f‖ + nnHolderNorm θ f`. -/
+theorem isCorrelationBound_iff_forall_memHolder [CompactSpace X] (hθ : 0 < θ) :
+    IsCorrelationBound μ θ S b ↔ ∀ f g : X → ℂ, MemHolder θ f → MemHolder θ g →
+      ‖observableCorrelation μ S f g‖ ≤
+        b * ((⨆ x, ‖f x‖) + nnHolderNorm θ f) * ((⨆ x, ‖g x‖) + nnHolderNorm θ g) := by
+  have hnorm (u : HolderSpace θ X ℂ) : ‖u‖ = (⨆ x, ‖u x‖) + nnHolderNorm θ (u : X → ℂ) := by
+    simp [HolderSpace.norm_def, BoundedContinuousFunction.norm_eq_iSup_norm]
+  -- Every `θ`-Hölder function on `X` is bounded and continuous.
+  have hlift {f : X → ℂ} (hf : MemHolder θ f) : ∃ F : HolderSpace θ X ℂ, (F : X → ℂ) = f := by
+    let φ := BoundedContinuousFunction.mkOfCompact ⟨f, hf.holderWith.continuous hθ⟩
+    have hφ : (φ : X → ℂ) = f := funext fun x ↦ by
+      rw [BoundedContinuousFunction.mkOfCompact_apply, ContinuousMap.coe_mk]
+    exact ⟨.ofBoundedContinuousFunction φ (hφ ▸ hf), funext fun x ↦ by
+      rw [HolderSpace.ofBoundedContinuousFunction_apply, hφ]⟩
+  rw [isCorrelationBound_iff]
+  refine ⟨fun h f g hf hg ↦ ?_, fun h f g ↦ ?_⟩
+  · obtain ⟨F, rfl⟩ := hlift hf
+    obtain ⟨G, rfl⟩ := hlift hg
+    simpa only [hnorm] using h F G
+  · simpa only [hnorm] using h f g (by simpa using f.memHolder) (by simpa using g.memHolder)
 
 namespace IsCorrelationBound
 
@@ -102,19 +125,19 @@ theorem of_le (h : IsCorrelationBound μ θ S b) (hθ : θ ≤ θ') :
     _ = 9 * b * ‖f‖ * ‖g‖ := by ring
 
 /-- A correlation bound passes from a measure-preserving map to its inverse. -/
-theorem of_leftInverse [BorelSpace X] (h : IsCorrelationBound μ θ S b)
+theorem of_leftInverse [OpensMeasurableSpace X] (h : IsCorrelationBound μ θ S b)
     (hS : MeasurePreserving S μ μ) (hS' : Measurable S') (hinv : Function.LeftInverse S' S) :
     IsCorrelationBound μ θ S' b := fun f g ↦ by
   rw [observableCorrelation_swap hS hinv g.continuous.aestronglyMeasurable
     (f.continuous.measurable.comp hS').aestronglyMeasurable, RCLike.norm_conj]
   exact (h g f).trans_eq (by ring)
 
-/-- A correlation bound passes to the image under a Lipschitz factor map, multiplied by a constant
-depending only on the Lipschitz constant and the exponent. -/
-theorem of_lipschitzWith [Nonempty X] [BorelSpace Y]
-    (h : IsCorrelationBound μ θ S b)
-    {S' : Y → Y} (hS' : Measurable S') {π : X → Y} {K : ℝ≥0} (hπ : LipschitzWith K π)
-    (hμ : MeasurePreserving π μ ν) (hconj : ∀ x, π (S x) = S' (π x)) :
+/-- If the correlations on `Y` are those of the pullbacks under a Lipschitz map `π : X → Y`, a
+correlation bound on `X` gives one on `Y`. -/
+private theorem of_lipschitzWith_of_comp [Nonempty X] (h : IsCorrelationBound μ θ S b)
+    {S' : Y → Y} {π : X → Y} {K : ℝ≥0} (hπ : LipschitzWith K π)
+    (hcomp : ∀ f g : HolderSpace θ Y ℂ,
+      observableCorrelation μ S (f ∘ π) (g ∘ π) = observableCorrelation ν S' f g) :
     IsCorrelationBound ν θ S' (max 1 ((K : ℝ) ^ (θ : ℝ)) ^ 2 * b) := by
   intro f g
   have hn (u : HolderSpace θ Y ℂ) :
@@ -123,20 +146,38 @@ theorem of_lipschitzWith [Nonempty X] [BorelSpace Y]
   have hcoe (u : HolderSpace θ Y ℂ) : (HolderSpace.compLipschitzL π hπ u : X → ℂ) = u ∘ π :=
     funext fun x ↦ by simp
   have key := h (HolderSpace.compLipschitzL π hπ f) (HolderSpace.compLipschitzL π hπ g)
-  rw [hcoe, hcoe, observableCorrelation_comp hμ hconj f.continuous.aestronglyMeasurable
-    (f.continuous.measurable.comp hS').aestronglyMeasurable g.continuous.aestronglyMeasurable]
-    at key
+  rw [hcoe, hcoe, hcomp] at key
   have := h.nonneg
   calc _ ≤ b * ‖HolderSpace.compLipschitzL π hπ f‖ * ‖HolderSpace.compLipschitzL π hπ g‖ := key
     _ ≤ b * (max 1 ((K : ℝ) ^ (θ : ℝ)) * ‖f‖) * (max 1 ((K : ℝ) ^ (θ : ℝ)) * ‖g‖) := by
       gcongr <;> exact hn _
     _ = _ := by ring
 
+/-- A correlation bound passes to the image under a Lipschitz factor map, multiplied by a constant
+depending only on the Lipschitz constant and the exponent. -/
+theorem of_lipschitzWith [Nonempty X] [OpensMeasurableSpace Y]
+    (h : IsCorrelationBound μ θ S b)
+    {S' : Y → Y} (hS' : Measurable S') {π : X → Y} {K : ℝ≥0} (hπ : LipschitzWith K π)
+    (hμ : MeasurePreserving π μ ν) (hconj : ∀ x, π (S x) = S' (π x)) :
+    IsCorrelationBound ν θ S' (max 1 ((K : ℝ) ^ (θ : ℝ)) ^ 2 * b) :=
+  h.of_lipschitzWith_of_comp hπ fun f g ↦
+    observableCorrelation_comp hμ hconj f.continuous.aestronglyMeasurable
+      (f.continuous.measurable.comp hS').aestronglyMeasurable g.continuous.aestronglyMeasurable
+
+/-- A correlation bound passes through a measure-preserving conjugacy by a Lipschitz measurable
+equivalence, multiplied by a constant depending only on the Lipschitz constant and the exponent. -/
+theorem of_measurableEquiv [Nonempty X] (h : IsCorrelationBound μ θ S b) {S' : Y → Y} (e : X ≃ᵐ Y)
+    {K : ℝ≥0} (he : LipschitzWith K e) (hμ : MeasurePreserving e μ ν)
+    (hconj : ∀ x, e (S x) = S' (e x)) :
+    IsCorrelationBound ν θ S' (max 1 ((K : ℝ) ^ (θ : ℝ)) ^ 2 * b) :=
+  h.of_lipschitzWith_of_comp he fun f g ↦
+    observableCorrelation_comp_measurableEquiv e hμ hconj f g
+
 end IsCorrelationBound
 
 section Interpolation
 
-variable [BorelSpace X] [IsProbabilityMeasure μ]
+variable [OpensMeasurableSpace X] [IsProbabilityMeasure μ]
 
 /-- Replacing two bounded continuous observables by approximations changes their correlation by at
 most twice the uniform errors times the bounds of the other factors. -/
@@ -181,8 +222,8 @@ private theorem IsCorrelationBound.of_lipschitz_scale (h : IsCorrelationBound μ
   intro f g
   have hX : Nonempty X := nonempty_of_isProbabilityMeasure μ
   have hb := h.nonneg
-  obtain ⟨f', hf', hfn⟩ := f.exists_norm_sub_le_and_norm_le hθ hε hε₁
-  obtain ⟨g', hg', hgn⟩ := g.exists_norm_sub_le_and_norm_le hθ hε hε₁
+  obtain ⟨f', hf', hfn⟩ := f.exists_norm_sub_le_and_norm_le hθ hε
+  obtain ⟨g', hg', hgn⟩ := g.exists_norm_sub_le_and_norm_le hθ hε
   have hpow : ε ^ (θ : ℝ) ≤ 1 := Real.rpow_le_one hε.le hε₁ θ.coe_nonneg
   -- The approximation `f'` is bounded by `3 ‖f‖`, since it is within `2 ‖f‖` of `f`.
   have hM (x : X) : ‖f' x‖ ≤ 3 * ‖f‖ := by
@@ -197,12 +238,16 @@ private theorem IsCorrelationBound.of_lipschitz_scale (h : IsCorrelationBound μ
   refine (add_le_add (add_le_add key le_rfl) le_rfl).trans_eq ?_
   ring
 
-/-- **Lowering the exponent.** A bound `b` on the correlations of `θ'`-Hölder observables with
-`θ' ≤ 1` gives the bound `52 max(b, b^(θ/2))` for the `θ`-Hölder ones, for every `θ ∈ (0, 1]`. -/
+/-- **Changing the exponent.** A bound `b` on the correlations of `θ'`-Hölder observables with
+`θ' ≤ 1` gives the bound `52 max(b, b^(θ/2))` for the `θ`-Hölder ones, for every `θ > 0`. -/
 theorem IsCorrelationBound.of_pos (h : IsCorrelationBound μ θ' S b) (hS : Measurable S)
-    (hθ' : θ' ≤ 1) (hθ₀ : 0 < θ) (hθ : θ ≤ 1) :
+    (hθ' : θ' ≤ 1) (hθ₀ : 0 < θ) :
     IsCorrelationBound μ θ S (52 * max b (b ^ ((θ : ℝ) / 2))) := by
   have hX : Nonempty X := nonempty_of_isProbabilityMeasure μ
+  rcases le_total 1 θ with hθ | hθ
+  · -- A larger exponent only costs the factor `9`.
+    refine (h.of_le (hθ'.trans hθ)).mono ?_
+    linarith [h.nonneg, le_max_left b (b ^ ((θ : ℝ) / 2))]
   have hθR : (0 : ℝ) < θ := hθ₀
   -- For positive `b`, interpolate at the scale `min 1 (√b)`.
   have hpos {c : ℝ} (hc : 0 < c) (h : IsCorrelationBound μ θ' S c) :
@@ -236,10 +281,10 @@ end Interpolation
 
 /-- The effect of `TauCeti.IsCorrelationBound.of_pos` on an exponential bound. -/
 private theorem max_mul_exp_rpow_le {C κ t : ℝ} (hC : 0 ≤ C) (hκ : 0 ≤ κ) (ht : 0 ≤ t)
-    (hθ : θ ≤ 1) :
+    (hθ : θ ≤ 2) :
     52 * max (C * Real.exp (-(κ * t))) ((C * Real.exp (-(κ * t))) ^ ((θ : ℝ) / 2)) ≤
       52 * max C (C ^ ((θ : ℝ) / 2)) * Real.exp (-(κ * θ / 2 * t)) := by
-  have hθR₁ : (θ : ℝ) ≤ 1 := by exact_mod_cast hθ
+  have hθR₂ : (θ : ℝ) ≤ 2 := by exact_mod_cast hθ
   have hκt : 0 ≤ κ * t := by positivity
   rw [mul_assoc, Real.mul_rpow hC (Real.exp_pos _).le, ← Real.exp_mul]
   refine mul_le_mul_of_nonneg_left (max_le ?_ ?_) (by norm_num)
@@ -343,21 +388,8 @@ theorem hasCorrelationBound_iff_forall_memHolder [CompactSpace X] (hθ : 0 < θ)
       ∀ t, 0 ≤ t → ∀ f g : X → ℂ, MemHolder θ f → MemHolder θ g →
         ‖flowCorrelation μ f g t‖ ≤
           ρ t * ((⨆ x, ‖f x‖) + nnHolderNorm θ f) * ((⨆ x, ‖g x‖) + nnHolderNorm θ g) := by
-  have hnorm (u : HolderSpace θ X ℂ) : ‖u‖ = (⨆ x, ‖u x‖) + nnHolderNorm θ (u : X → ℂ) := by
-    rw [HolderSpace.norm_def, BoundedContinuousFunction.norm_eq_iSup_norm]
-    simp
-  rw [hasCorrelationBound_iff]
-  refine and_congr_right fun _ ↦ forall₂_congr fun t _ ↦ ⟨fun h f g hf hg ↦ ?_, fun h f g ↦ ?_⟩
-  · let F : HolderSpace θ X ℂ := .ofBoundedContinuousFunction
-      (.mkOfCompact ⟨f, hf.holderWith.continuous hθ⟩) hf
-    let G : HolderSpace θ X ℂ := .ofBoundedContinuousFunction
-      (.mkOfCompact ⟨g, hg.holderWith.continuous hθ⟩) hg
-    have hF : (F : X → ℂ) = f := funext fun x ↦
-      (HolderSpace.ofBoundedContinuousFunction_apply _ _ x).trans (rfl)
-    have hG : (G : X → ℂ) = g := funext fun x ↦
-      (HolderSpace.ofBoundedContinuousFunction_apply _ _ x).trans (rfl)
-    simpa only [hnorm, hF, hG] using h F G
-  · simpa only [hnorm] using h f g (by simpa using f.memHolder) (by simpa using g.memHolder)
+  simp only [hasCorrelationBound_iff_isCorrelationBound, isCorrelationBound_iff_forall_memHolder hθ,
+    flowCorrelation_eq_observableCorrelation]
 
 /-- **Larger exponents.** A correlation bound `ρ` for the exponent `θ` gives the bound `9 ρ` for
 every larger exponent. In particular the rate of an exponential bound is unchanged. -/
@@ -368,7 +400,7 @@ theorem HasCorrelationBound.of_le (h : HasCorrelationBound (X := X) μ θ ρ) (h
 
 /-- **Lipschitz factors.** If an action of `ℝ` on `X` has the correlation bound `ρ`, its image under
 an equivariant `K`-Lipschitz map has the bound `max(1, K^θ)² ρ` for the same exponent. -/
-theorem HasCorrelationBound.of_lipschitzWith [Nonempty X] [BorelSpace Y]
+theorem HasCorrelationBound.of_lipschitzWith [Nonempty X] [OpensMeasurableSpace Y]
     [MeasurableConstVAdd ℝ Y] (h : HasCorrelationBound (X := X) μ θ ρ) {π : X → Y} {K : ℝ≥0}
     (hπ : LipschitzWith K π) (hμ : MeasurePreserving π μ ν)
     (hconj : ∀ (t : ℝ) x, π (t +ᵥ x) = t +ᵥ π x) :
@@ -386,7 +418,7 @@ theorem IsExponentiallyMixing.of_le (h : IsExponentiallyMixing (X := X) μ θ) (
 
 /-- Exponential mixing passes to the image under an equivariant Lipschitz map, with the same
 exponent and rate. -/
-theorem IsExponentiallyMixing.of_lipschitzWith [BorelSpace Y]
+theorem IsExponentiallyMixing.of_lipschitzWith [OpensMeasurableSpace Y]
     [MeasurableConstVAdd ℝ Y] (h : IsExponentiallyMixing (X := X) μ θ) {π : X → Y} {K : ℝ≥0}
     (hπ : LipschitzWith K π) (hμ : MeasurePreserving π μ ν)
     (hconj : ∀ (t : ℝ) x, π (t +ᵥ x) = t +ᵥ π x) : IsExponentiallyMixing (X := Y) ν θ := by
@@ -398,45 +430,55 @@ theorem IsExponentiallyMixing.of_lipschitzWith [BorelSpace Y]
   exact ⟨max 1 ((K : ℝ) ^ (θ : ℝ)) ^ 2 * C, κ, hκ, by
     simpa only [mul_assoc] using h.of_lipschitzWith hπ hμ hconj⟩
 
+/-- Exponential mixing passes through a measure-preserving conjugacy by a Lipschitz measurable
+equivalence. -/
+private theorem IsExponentiallyMixing.of_measurableEquiv (h : IsExponentiallyMixing (X := X) μ θ)
+    (e : X ≃ᵐ Y) {K : ℝ≥0} (he : LipschitzWith K e) (hμ : MeasurePreserving e μ ν)
+    (hconj : ∀ (t : ℝ) x, e (t +ᵥ x) = t +ᵥ e x) : IsExponentiallyMixing (X := Y) ν θ := by
+  rcases isEmpty_or_nonempty X with _ | _
+  · have hν : ν = 0 := by rw [← hμ.map_eq, μ.eq_zero_of_isEmpty, Measure.map_zero]
+    exact ⟨0, 1, one_pos, by simp [flowCorrelation_def, hν]⟩
+  rw [isExponentiallyMixing_iff_exists_hasCorrelationBound] at h ⊢
+  obtain ⟨C, κ, hκ, h⟩ := h
+  refine ⟨max 1 ((K : ℝ) ^ (θ : ℝ)) ^ 2 * C, κ, hκ, hasCorrelationBound_iff_isCorrelationBound.2
+    ⟨tendsto_mul_exp_neg_mul_atTop _ hκ, fun t ht ↦ ?_⟩⟩
+  rw [mul_assoc]
+  exact (h.isCorrelationBound ht).of_measurableEquiv e he hμ (hconj t)
+
 /-- **Bi-Lipschitz invariance.** Exponential mixing on `θ`-Hölder observables is invariant under
 measure-preserving bi-Lipschitz conjugacy. The rate is unchanged. -/
-theorem isExponentiallyMixing_congr [BorelSpace X] [BorelSpace Y] [MeasurableConstVAdd ℝ X]
-    (e : X ≃ᵐ Y) {K K' : ℝ≥0} (he : LipschitzWith K e) (he' : LipschitzWith K' e.symm)
-    (hμ : MeasurePreserving e μ ν)
+theorem isExponentiallyMixing_congr (e : X ≃ᵐ Y) {K K' : ℝ≥0} (he : LipschitzWith K e)
+    (he' : LipschitzWith K' e.symm) (hμ : MeasurePreserving e μ ν)
     (hconj : ∀ (t : ℝ) x, e (t +ᵥ x) = t +ᵥ e x) :
-    IsExponentiallyMixing (X := X) μ θ ↔ IsExponentiallyMixing (X := Y) ν θ := by
-  have : MeasurableConstVAdd ℝ Y := ⟨fun t ↦ by
-    have h : (t +ᵥ · : Y → Y) = e ∘ (t +ᵥ ·) ∘ e.symm := funext fun y ↦ by simp [hconj]
-    rw [h]
-    exact e.measurable.comp ((measurable_const_vadd t).comp e.symm.measurable)⟩
-  exact ⟨fun h ↦ h.of_lipschitzWith he hμ hconj, fun h ↦ h.of_lipschitzWith he' (hμ.symm e)
+    IsExponentiallyMixing (X := X) μ θ ↔ IsExponentiallyMixing (X := Y) ν θ :=
+  ⟨fun h ↦ h.of_measurableEquiv e he hμ hconj, fun h ↦ h.of_measurableEquiv e.symm he' (hμ.symm e)
     fun t y ↦ by rw [MeasurableEquiv.symm_apply_eq, hconj, e.apply_symm_apply]⟩
 
-variable [BorelSpace X] [IsProbabilityMeasure μ] [MeasurableConstVAdd ℝ X]
+variable [OpensMeasurableSpace X] [IsProbabilityMeasure μ] [MeasurableConstVAdd ℝ X]
 
 /-- **Smaller exponents.** A correlation bound `ρ` for an exponent at most `1` gives the bound
-`52 max(ρ, ρ^(θ/2))` for every `θ ∈ (0, 1]`. -/
+`52 max(ρ, ρ^(θ/2))` for every exponent `θ > 0`. -/
 theorem HasCorrelationBound.of_pos (h : HasCorrelationBound (X := X) μ θ' ρ) (hθ' : θ' ≤ 1)
-    (hθ₀ : 0 < θ) (hθ : θ ≤ 1) :
+    (hθ₀ : 0 < θ) :
     HasCorrelationBound (X := X) μ θ fun t ↦ 52 * max (ρ t) (ρ t ^ ((θ : ℝ) / 2)) := by
   refine hasCorrelationBound_iff_isCorrelationBound.2 ⟨?_, fun t ht ↦
-    (h.isCorrelationBound ht).of_pos (measurable_const_vadd t) hθ' hθ₀ hθ⟩
+    (h.isCorrelationBound ht).of_pos (measurable_const_vadd t) hθ' hθ₀⟩
   have hpow := h.1.rpow_const (p := (θ : ℝ) / 2) (.inr (by positivity))
   rw [Real.zero_rpow (by positivity)] at hpow
   simpa using (h.1.max hpow).const_mul 52
 
 /-- **Smaller exponents, exponential rate.** An exponential correlation bound with rate `κ` for an
-exponent at most `1` gives one with rate `κ θ / 2` for every `θ ∈ (0, 1]`. -/
+exponent at most `1` gives one with rate `κ θ / 2` for every `θ ∈ (0, 2]`. -/
 theorem HasCorrelationBound.exp_of_pos {C κ : ℝ} (hκ : 0 < κ)
     (h : HasCorrelationBound (X := X) μ θ' fun t ↦ C * Real.exp (-(κ * t))) (hθ' : θ' ≤ 1)
-    (hθ₀ : 0 < θ) (hθ : θ ≤ 1) :
+    (hθ₀ : 0 < θ) (hθ : θ ≤ 2) :
     HasCorrelationBound (X := X) μ θ fun t ↦
       52 * max C (C ^ ((θ : ℝ) / 2)) * Real.exp (-(κ * θ / 2 * t)) := by
   have hX : Nonempty X := nonempty_of_isProbabilityMeasure μ
   have hC : 0 ≤ C := by simpa using (h.isCorrelationBound le_rfl).nonneg
   exact hasCorrelationBound_iff_isCorrelationBound.2
     ⟨tendsto_mul_exp_neg_mul_atTop _ (by positivity), fun t ht ↦
-      ((h.of_pos hθ' hθ₀ hθ).isCorrelationBound ht).mono (max_mul_exp_rpow_le hC hκ.le ht hθ)⟩
+      ((h.of_pos hθ' hθ₀).isCorrelationBound ht).mono (max_mul_exp_rpow_le hC hκ.le ht hθ)⟩
 
 /-- **Independence of the exponent.** Exponential mixing on `θ`-Hölder observables does not depend
 on the exponent `θ ∈ (0, 1]`. -/
@@ -447,7 +489,7 @@ theorem isExponentiallyMixing_iff_of_pos (hθ₀ : 0 < θ) (hθ : θ ≤ 1) (hθ
       (h : IsExponentiallyMixing (X := X) μ η) : IsExponentiallyMixing (X := X) μ η' := by
     rw [isExponentiallyMixing_iff_exists_hasCorrelationBound] at h ⊢
     obtain ⟨C, κ, hκ, h⟩ := h
-    exact ⟨_, κ * η' / 2, by positivity, h.exp_of_pos hκ hη hη₀ hη'⟩
+    exact ⟨_, κ * η' / 2, by positivity, h.exp_of_pos hκ hη hη₀ (hη'.trans one_le_two)⟩
   exact ⟨key hθ hθ₀' hθ', key hθ' hθ₀ hθ⟩
 
 end VAdd
@@ -473,11 +515,16 @@ theorem HasCorrelationBound.addMixingAlong_atTop (h : HasCorrelationBound (X := 
     (hθ : θ ≤ 1) : AddMixingAlong ℝ X μ atTop :=
   (h.addMixingAlong_cocompact hθ).mono atTop_le_cocompact
 
-/-- An exponentially mixing measure-preserving flow is mixing. -/
+/-- An exponentially mixing measure-preserving flow is mixing, in both directions of time. -/
 theorem IsExponentiallyMixing.addMixingAlong_cocompact (h : IsExponentiallyMixing (X := X) μ θ)
     (hθ : θ ≤ 1) : AddMixingAlong ℝ X μ (cocompact ℝ) := by
   obtain ⟨C, κ, -, h⟩ := isExponentiallyMixing_iff_exists_hasCorrelationBound.1 h
   exact h.addMixingAlong_cocompact hθ
+
+/-- An exponentially mixing measure-preserving flow is mixing as `t → ∞`. -/
+theorem IsExponentiallyMixing.addMixingAlong_atTop (h : IsExponentiallyMixing (X := X) μ θ)
+    (hθ : θ ≤ 1) : AddMixingAlong ℝ X μ atTop :=
+  (h.addMixingAlong_cocompact hθ).mono atTop_le_cocompact
 
 end Flow
 
@@ -510,6 +557,16 @@ theorem hasMapCorrelationBound_iff_isCorrelationBound : HasMapCorrelationBound �
   simp only [hasMapCorrelationBound_iff, isCorrelationBound_iff,
     mapCorrelation_eq_observableCorrelation]
 
+/-- On a compact space, a correlation bound of a map for a positive exponent is a bound for all
+`θ`-Hölder functions, with `‖f‖_θ = sup ‖f‖ + nnHolderNorm θ f`. -/
+theorem hasMapCorrelationBound_iff_forall_memHolder [CompactSpace X] (hθ : 0 < θ) :
+    HasMapCorrelationBound μ T θ ρ ↔ Tendsto ρ atTop (𝓝 0) ∧
+      ∀ n, ∀ f g : X → ℂ, MemHolder θ f → MemHolder θ g →
+        ‖mapCorrelation μ T f g n‖ ≤
+          ρ n * ((⨆ x, ‖f x‖) + nnHolderNorm θ f) * ((⨆ x, ‖g x‖) + nnHolderNorm θ g) := by
+  simp only [hasMapCorrelationBound_iff_isCorrelationBound,
+    isCorrelationBound_iff_forall_memHolder hθ, mapCorrelation_eq_observableCorrelation]
+
 /-- A correlation bound for a map bounds the correlations with each iterate. -/
 theorem HasMapCorrelationBound.isCorrelationBound (h : HasMapCorrelationBound μ T θ ρ) (n : ℕ) :
     IsCorrelationBound μ θ T^[n] (ρ n) :=
@@ -538,7 +595,7 @@ theorem HasMapCorrelationBound.of_le (h : HasMapCorrelationBound μ T θ ρ) (h�
 
 /-- If a map has the correlation bound `ρ`, its image under a `K`-Lipschitz semiconjugacy has the
 bound `max(1, K^θ)² ρ` for the same exponent. -/
-theorem HasMapCorrelationBound.of_lipschitzWith [Nonempty X] [BorelSpace Y]
+theorem HasMapCorrelationBound.of_lipschitzWith [Nonempty X] [OpensMeasurableSpace Y]
     (h : HasMapCorrelationBound μ T θ ρ) (hT' : Measurable T') {π : X → Y} {K : ℝ≥0}
     (hπ : LipschitzWith K π) (hμ : MeasurePreserving π μ ν) (hconj : Function.Semiconj π T T') :
     HasMapCorrelationBound ν T' θ fun n ↦ max 1 ((K : ℝ) ^ (θ : ℝ)) ^ 2 * ρ n :=
@@ -555,7 +612,7 @@ theorem IsExponentiallyMixingMap.of_le (h : IsExponentiallyMixingMap μ T θ) (h
 
 /-- Exponential mixing of a map passes to its image under a Lipschitz semiconjugacy, with the same
 exponent and rate. -/
-theorem IsExponentiallyMixingMap.of_lipschitzWith [BorelSpace Y]
+theorem IsExponentiallyMixingMap.of_lipschitzWith [OpensMeasurableSpace Y]
     (h : IsExponentiallyMixingMap μ T θ) (hT' : Measurable T') {π : X → Y} {K : ℝ≥0}
     (hπ : LipschitzWith K π) (hμ : MeasurePreserving π μ ν) (hconj : Function.Semiconj π T T') :
     IsExponentiallyMixingMap ν T' θ := by
@@ -567,45 +624,55 @@ theorem IsExponentiallyMixingMap.of_lipschitzWith [BorelSpace Y]
   exact ⟨max 1 ((K : ℝ) ^ (θ : ℝ)) ^ 2 * C, κ, hκ, by
     simpa only [mul_assoc] using h.of_lipschitzWith hT' hπ hμ hconj⟩
 
+/-- Exponential mixing of a map passes through a measure-preserving conjugacy by a Lipschitz
+measurable equivalence. -/
+private theorem IsExponentiallyMixingMap.of_measurableEquiv (h : IsExponentiallyMixingMap μ T θ)
+    (e : X ≃ᵐ Y) {K : ℝ≥0} (he : LipschitzWith K e) (hμ : MeasurePreserving e μ ν)
+    (hconj : Function.Semiconj e T T') : IsExponentiallyMixingMap ν T' θ := by
+  rcases isEmpty_or_nonempty X with _ | _
+  · have hν : ν = 0 := by rw [← hμ.map_eq, μ.eq_zero_of_isEmpty, Measure.map_zero]
+    exact ⟨0, 1, one_pos, by simp [mapCorrelation_def, hν]⟩
+  rw [isExponentiallyMixingMap_iff_exists_hasMapCorrelationBound] at h ⊢
+  obtain ⟨C, κ, hκ, h⟩ := h
+  refine ⟨max 1 ((K : ℝ) ^ (θ : ℝ)) ^ 2 * C, κ, hκ, hasMapCorrelationBound_iff_isCorrelationBound.2
+    ⟨tendsto_mul_exp_neg_mul_natCast _ hκ, fun n ↦ ?_⟩⟩
+  rw [mul_assoc]
+  exact (h.isCorrelationBound n).of_measurableEquiv e he hμ (hconj.iterate_right n)
+
 /-- Exponential mixing of a map on `θ`-Hölder observables is invariant under measure-preserving
 bi-Lipschitz conjugacy. The rate is unchanged. -/
-theorem isExponentiallyMixingMap_congr [BorelSpace X] [BorelSpace Y] (hT : Measurable T)
-    (e : X ≃ᵐ Y) {K K' : ℝ≥0} (he : LipschitzWith K e) (he' : LipschitzWith K' e.symm)
-    (hμ : MeasurePreserving e μ ν)
+theorem isExponentiallyMixingMap_congr (e : X ≃ᵐ Y) {K K' : ℝ≥0} (he : LipschitzWith K e)
+    (he' : LipschitzWith K' e.symm) (hμ : MeasurePreserving e μ ν)
     (hconj : Function.Semiconj e T T') :
-    IsExponentiallyMixingMap μ T θ ↔ IsExponentiallyMixingMap ν T' θ := by
-  have hT' : Measurable T' := by
-    have h : T' = e ∘ T ∘ e.symm := funext fun y ↦ by simp [hconj.eq]
-    rw [h]
-    exact e.measurable.comp (hT.comp e.symm.measurable)
-  exact ⟨fun h ↦ h.of_lipschitzWith hT' he hμ hconj, fun h ↦ h.of_lipschitzWith hT he' (hμ.symm e)
+    IsExponentiallyMixingMap μ T θ ↔ IsExponentiallyMixingMap ν T' θ :=
+  ⟨fun h ↦ h.of_measurableEquiv e he hμ hconj, fun h ↦ h.of_measurableEquiv e.symm he' (hμ.symm e)
     fun y ↦ by rw [MeasurableEquiv.symm_apply_eq, hconj, e.apply_symm_apply]⟩
 
-variable [BorelSpace X] [IsProbabilityMeasure μ]
+variable [OpensMeasurableSpace X] [IsProbabilityMeasure μ]
 
 /-- A correlation bound `ρ` of a map for an exponent at most `1` gives the bound
-`52 max(ρ, ρ^(θ/2))` for every `θ ∈ (0, 1]`. -/
+`52 max(ρ, ρ^(θ/2))` for every exponent `θ > 0`. -/
 theorem HasMapCorrelationBound.of_pos (h : HasMapCorrelationBound μ T θ' ρ) (hT : Measurable T)
-    (hθ' : θ' ≤ 1) (hθ₀ : 0 < θ) (hθ : θ ≤ 1) :
+    (hθ' : θ' ≤ 1) (hθ₀ : 0 < θ) :
     HasMapCorrelationBound μ T θ fun n ↦ 52 * max (ρ n) (ρ n ^ ((θ : ℝ) / 2)) := by
   refine hasMapCorrelationBound_iff_isCorrelationBound.2
-    ⟨?_, fun n ↦ (h.isCorrelationBound n).of_pos (hT.iterate n) hθ' hθ₀ hθ⟩
+    ⟨?_, fun n ↦ (h.isCorrelationBound n).of_pos (hT.iterate n) hθ' hθ₀⟩
   have hpow := h.1.rpow_const (p := (θ : ℝ) / 2) (.inr (by positivity))
   rw [Real.zero_rpow (by positivity)] at hpow
   simpa using (h.1.max hpow).const_mul 52
 
 /-- An exponential correlation bound of a map with rate `κ` for an exponent at most `1` gives one
-with rate `κ θ / 2` for every `θ ∈ (0, 1]`. -/
+with rate `κ θ / 2` for every `θ ∈ (0, 2]`. -/
 theorem HasMapCorrelationBound.exp_of_pos {C κ : ℝ} (hκ : 0 < κ)
     (h : HasMapCorrelationBound μ T θ' fun n ↦ C * Real.exp (-(κ * n))) (hT : Measurable T)
-    (hθ' : θ' ≤ 1) (hθ₀ : 0 < θ) (hθ : θ ≤ 1) :
+    (hθ' : θ' ≤ 1) (hθ₀ : 0 < θ) (hθ : θ ≤ 2) :
     HasMapCorrelationBound μ T θ fun n ↦
       52 * max C (C ^ ((θ : ℝ) / 2)) * Real.exp (-(κ * θ / 2 * n)) := by
   have hX : Nonempty X := nonempty_of_isProbabilityMeasure μ
   have hC : 0 ≤ C := by simpa using (h.isCorrelationBound 0).nonneg
   exact hasMapCorrelationBound_iff_isCorrelationBound.2
     ⟨tendsto_mul_exp_neg_mul_natCast _ (by positivity),
-    fun n ↦ ((h.of_pos hT hθ' hθ₀ hθ).isCorrelationBound n).mono
+    fun n ↦ ((h.of_pos hT hθ' hθ₀).isCorrelationBound n).mono
       (max_mul_exp_rpow_le hC hκ.le n.cast_nonneg hθ)⟩
 
 /-- Exponential mixing of a map on `θ`-Hölder observables does not depend on the exponent
@@ -617,11 +684,12 @@ theorem isExponentiallyMixingMap_iff_of_pos (hT : Measurable T) (hθ₀ : 0 < θ
       (h : IsExponentiallyMixingMap μ T η) : IsExponentiallyMixingMap μ T η' := by
     rw [isExponentiallyMixingMap_iff_exists_hasMapCorrelationBound] at h ⊢
     obtain ⟨C, κ, hκ, h⟩ := h
-    exact ⟨_, κ * η' / 2, by positivity, h.exp_of_pos hκ hT hη hη₀ hη'⟩
+    exact ⟨_, κ * η' / 2, by positivity, h.exp_of_pos hκ hT hη hη₀ (hη'.trans one_le_two)⟩
   exact ⟨key hθ hθ₀' hθ', key hθ' hθ₀ hθ⟩
 
+omit [OpensMeasurableSpace X] in
 /-- A measure-preserving map with a correlation bound for one exponent `θ ≤ 1` is mixing. -/
-theorem HasMapCorrelationBound.mixingAlong (h : HasMapCorrelationBound μ T θ ρ)
+theorem HasMapCorrelationBound.mixingAlong [BorelSpace X] (h : HasMapCorrelationBound μ T θ ρ)
     (hT : MeasurePreserving T μ μ) (hθ : θ ≤ 1) :
     MixingAlong (IterateMulAct T) X μ (map IterateMulAct.mk atTop) := by
   have : MeasurableSMul (IterateMulAct T) X := measurableSMul_iterateMulAct.2 hT.measurable
@@ -630,8 +698,9 @@ theorem HasMapCorrelationBound.mixingAlong (h : HasMapCorrelationBound μ T θ �
   · exact tendsto_map'_iff.2 h.1
   · exact eventually_map.2 (.of_forall h.isCorrelationBound)
 
+omit [OpensMeasurableSpace X] in
 /-- An exponentially mixing measure-preserving map is mixing. -/
-theorem IsExponentiallyMixingMap.mixingAlong (h : IsExponentiallyMixingMap μ T θ)
+theorem IsExponentiallyMixingMap.mixingAlong [BorelSpace X] (h : IsExponentiallyMixingMap μ T θ)
     (hT : MeasurePreserving T μ μ) (hθ : θ ≤ 1) :
     MixingAlong (IterateMulAct T) X μ (map IterateMulAct.mk atTop) := by
   obtain ⟨C, κ, -, h⟩ := isExponentiallyMixingMap_iff_exists_hasMapCorrelationBound.1 h

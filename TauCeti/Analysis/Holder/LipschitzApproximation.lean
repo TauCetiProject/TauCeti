@@ -6,24 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.Normed
+public import Mathlib.Analysis.RCLike.Lemmas
 public import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import TauCeti.Analysis.Holder.Inclusion
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
+import TauCeti.Topology.ContinuousMap.Bounded.LipschitzApprox
 import TauCeti.Topology.MetricSpace.Holder
 import TauCeti.Topology.MetricSpace.Lipschitz.Envelope
 
 /-!
 # Approximation of bounded functions by Lipschitz functions
 
-For `θ ≤ 1`, a complex-valued bounded `θ`-Hölder function `f` is approximated at every scale
-`0 < ε ≤ 1` by a bounded Lipschitz function at uniform distance at most `2 ‖f‖ ε^θ`, whose
+For `θ ≤ 1`, a real- or complex-valued bounded `θ`-Hölder function `f` is approximated at every
+scale `ε > 0` by a bounded Lipschitz function at uniform distance at most `2 ‖f‖ ε^θ`, whose
 Lipschitz norm is at most `2 ‖f‖ ε^(θ - 1)`, the norms being supremum-plus-Hölder norms
 (`TauCeti.HolderSpace.exists_norm_sub_le_and_norm_le`). Balancing the two bounds turns an estimate
 for Lipschitz functions into one for Hölder functions.
 
 On a metric space with a finite Borel measure, the bounded `θ`-Hölder functions are dense in `Lᵖ`
 for `θ ≤ 1` and `1 ≤ p < ∞` (`TauCeti.HolderSpace.denseRange_toLp`): a bounded continuous function
-is the pointwise limit of the bounded sequence of its `n`-Lipschitz lower envelopes.
+is the pointwise limit of a bounded sequence of Lipschitz functions.
 
 ## Main results
 
@@ -39,81 +42,93 @@ open scoped NNReal ENNReal BoundedContinuousFunction
 
 namespace TauCeti.HolderSpace
 
-variable {X : Type*} [MetricSpace X] {θ : ℝ≥0}
+variable {𝕜 X : Type*} [RCLike 𝕜] [MetricSpace X] {θ : ℝ≥0}
+
+/-- The norm of `a + b I` is at most `|a| + |b|`. -/
+private theorem norm_ofReal_add_ofReal_mul_I_le (a b : ℝ) :
+    ‖(a + b * RCLike.I : 𝕜)‖ ≤ |a| + |b| := by
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_mul, RCLike.norm_ofReal, RCLike.norm_ofReal]
+  gcongr
+  exact mul_le_of_le_one_right (abs_nonneg b) RCLike.norm_I_le_one
+
+/-- The distance from `a + b I` to `a' + b' I` is at most `|a - a'| + |b - b'|`. -/
+private theorem norm_sub_ofReal_add_ofReal_mul_I_le (a b a' b' : ℝ) :
+    ‖(a + b * RCLike.I : 𝕜) - (a' + b' * RCLike.I)‖ ≤ |a - a'| + |b - b'| := by
+  refine le_of_eq_of_le ?_ (norm_ofReal_add_ofReal_mul_I_le (𝕜 := 𝕜) (a - a') (b - b'))
+  push_cast
+  ring_nf
 
 /-- Two real `L`-Lipschitz functions with values in `[-M, M]` are the real and imaginary parts of a
 bounded Lipschitz function. -/
 private theorem exists_lipschitz_re_im {g₁ g₂ : X → ℝ} {L : ℝ≥0} {M : ℝ}
     (h₁ : LipschitzWith L g₁) (h₂ : LipschitzWith L g₂) (hM₁ : ∀ x, |g₁ x| ≤ M)
     (hM₂ : ∀ x, |g₂ x| ≤ M) (hM : 0 ≤ M) :
-    ∃ g : HolderSpace 1 X ℂ, (∀ x, g x = g₁ x + g₂ x * Complex.I) ∧ (∀ x, ‖g x‖ ≤ 2 * M) ∧
+    ∃ g : HolderSpace 1 X 𝕜, (∀ x, g x = g₁ x + g₂ x * RCLike.I) ∧ (∀ x, ‖g x‖ ≤ 2 * M) ∧
       ‖g‖ ≤ 2 * M + 2 * L := by
-  have hlip : LipschitzWith (2 * L) fun x ↦ (g₁ x + g₂ x * Complex.I : ℂ) := by
+  have hlip : LipschitzWith (2 * L) fun x ↦ (g₁ x + g₂ x * RCLike.I : 𝕜) := by
     refine .of_dist_le_mul fun x y ↦ ?_
     have h₁' := h₁.dist_le_mul x y
     have h₂' := h₂.dist_le_mul x y
     rw [Real.dist_eq] at h₁' h₂'
     rw [dist_eq_norm]
-    refine (Complex.norm_le_abs_re_add_abs_im _).trans ?_
-    simp only [Complex.sub_re, Complex.sub_im, Complex.add_re, Complex.add_im, Complex.ofReal_re,
-      Complex.ofReal_im, Complex.re_ofReal_mul, Complex.im_ofReal_mul, Complex.I_re, Complex.I_im]
+    refine (norm_sub_ofReal_add_ofReal_mul_I_le _ _ _ _).trans ?_
     push_cast
-    simp only [mul_zero, mul_one, add_zero, zero_add]
     linarith
-  have hnorm (x : X) : ‖(g₁ x + g₂ x * Complex.I : ℂ)‖ ≤ 2 * M := by
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Complex.norm_real]
-    simp only [Real.norm_eq_abs]
-    linarith [hM₁ x, hM₂ x]
-  let φ : X →ᵇ ℂ := .ofNormedAddCommGroup _ hlip.continuous _ hnorm
-  have hφ : (φ : X → ℂ) = fun x ↦ (g₁ x + g₂ x * Complex.I : ℂ) := rfl
+  have hnorm (x : X) : ‖(g₁ x + g₂ x * RCLike.I : 𝕜)‖ ≤ 2 * M :=
+    (norm_ofReal_add_ofReal_mul_I_le _ _).trans (by linarith [hM₁ x, hM₂ x])
+  let φ : X →ᵇ 𝕜 := .ofNormedAddCommGroup _ hlip.continuous _ hnorm
+  have hφ : (φ : X → 𝕜) = fun x ↦ (g₁ x + g₂ x * RCLike.I : 𝕜) :=
+    BoundedContinuousFunction.coe_ofNormedAddCommGroup _ _ _ _
   have hφ' : HolderWith (2 * L) 1 φ := holderWith_one.2 (hφ ▸ hlip)
   have happly (x : X) : ofBoundedContinuousFunction φ hφ'.memHolder x =
-      g₁ x + g₂ x * Complex.I := by rw [ofBoundedContinuousFunction_apply, hφ]
+      g₁ x + g₂ x * RCLike.I := by rw [ofBoundedContinuousFunction_apply, hφ]
   have hbound (x : X) : ‖ofBoundedContinuousFunction φ hφ'.memHolder x‖ ≤ 2 * M := by
     rw [happly]
     exact hnorm x
   refine ⟨ofBoundedContinuousFunction φ hφ'.memHolder, happly, hbound, ?_⟩
-  refine (norm_le_of_norm_le_of_holderWith (K := 2 * L) (by positivity) hbound ?_).trans ?_
+  refine (norm_le_of_norm_le_of_holderWith (K := 2 * L) (by positivity) hbound ?_).trans_eq ?_
   · rwa [funext (ofBoundedContinuousFunction_apply φ hφ'.memHolder)]
-  push_cast
-  rfl
+  · push_cast
+    ring
 
-/-- **Lipschitz approximation of Hölder functions.** For `θ ≤ 1` and `0 < ε ≤ 1`, a bounded
+/-- **Lipschitz approximation of Hölder functions.** For `θ ≤ 1` and `ε > 0`, a bounded
 `θ`-Hölder function `f` is within `2 ‖f‖ ε^θ` of a bounded Lipschitz function of norm at most
 `2 ‖f‖ ε^(θ - 1)`. -/
-theorem exists_norm_sub_le_and_norm_le (f : HolderSpace θ X ℂ) (hθ : θ ≤ 1) {ε : ℝ} (hε : 0 < ε)
-    (hε₁ : ε ≤ 1) :
-    ∃ g : HolderSpace 1 X ℂ, (∀ x, ‖f x - g x‖ ≤ 2 * ‖f‖ * ε ^ (θ : ℝ)) ∧
+theorem exists_norm_sub_le_and_norm_le (f : HolderSpace θ X 𝕜) (hθ : θ ≤ 1) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ g : HolderSpace 1 X 𝕜, (∀ x, ‖f x - g x‖ ≤ 2 * ‖f‖ * ε ^ (θ : ℝ)) ∧
       ‖g‖ ≤ 2 * ‖f‖ * ε ^ ((θ : ℝ) - 1) := by
+  rcases le_total 1 ε with hε₁ | hε₁
+  · -- At scales above `1` the zero function is close enough.
+    refine ⟨0, fun x ↦ ?_, by rw [norm_zero]; positivity⟩
+    rw [zero_apply, sub_zero]
+    have h1 := mul_le_mul_of_nonneg_left (Real.one_le_rpow hε₁ θ.coe_nonneg) (norm_nonneg f)
+    linarith [f.norm_apply_le x, norm_nonneg f]
   lift ε to ℝ≥0 using hε.le
   set M : ℝ := ‖f.toBoundedContinuousFunction‖
-  set H : ℝ≥0 := nnHolderNorm θ (f : X → ℂ)
+  set H : ℝ≥0 := nnHolderNorm θ (f : X → 𝕜)
   have hM (x : X) : ‖f x‖ ≤ M := by
     simpa using f.toBoundedContinuousFunction.norm_coe_le_norm x
   have hfM : ‖f‖ = M + H := by rw [norm_def, coe_toBoundedContinuousFunction]
-  have hre : HolderWith H θ fun x ↦ (f x).re := by
-    simpa [Function.comp_def] using
-      (show LipschitzWith 1 Complex.re from .mk_one fun z w ↦ by
-        simpa [dist_eq_norm] using Complex.abs_re_le_norm (z - w)).comp_holderWith f.holderWith
-  have him : HolderWith H θ fun x ↦ (f x).im := by
-    simpa [Function.comp_def] using
-      (show LipschitzWith 1 Complex.im from .mk_one fun z w ↦ by
-        simpa [dist_eq_norm] using Complex.abs_im_le_norm (z - w)).comp_holderWith f.holderWith
-  have hreM (x : X) := abs_le.1 ((Complex.abs_re_le_norm (f x)).trans (hM x))
-  have himM (x : X) := abs_le.1 ((Complex.abs_im_le_norm (f x)).trans (hM x))
+  have hre : HolderWith H θ fun x ↦ RCLike.re (f x) := by
+    simpa [Function.comp_def] using RCLike.lipschitzWith_one_re.comp_holderWith f.holderWith
+  have him : HolderWith H θ fun x ↦ RCLike.im (f x) := by
+    simpa [Function.comp_def] using RCLike.lipschitzWith_one_im.comp_holderWith f.holderWith
+  have hreM (x : X) := abs_le.1 ((RCLike.abs_re_le_norm (f x)).trans (hM x))
+  have himM (x : X) := abs_le.1 ((RCLike.abs_im_le_norm (f x)).trans (hM x))
   obtain ⟨g₁, hg₁, hle₁, hge₁, hm₁⟩ := hre.exists_lipschitzWith_le hθ (by exact_mod_cast hε)
   obtain ⟨g₂, hg₂, hle₂, hge₂, hm₂⟩ := him.exists_lipschitzWith_le hθ (by exact_mod_cast hε)
-  obtain ⟨g, hg, -, hgn⟩ := exists_lipschitz_re_im hg₁ hg₂
+  obtain ⟨g, hg, -, hgn⟩ := exists_lipschitz_re_im (𝕜 := 𝕜) hg₁ hg₂
     (fun x ↦ abs_le.2 ⟨hm₁ _ (fun y ↦ (hreM y).1) x, (hle₁ x).trans (hreM x).2⟩)
     (fun x ↦ abs_le.2 ⟨hm₂ _ (fun y ↦ (himM y).1) x, (hle₂ x).trans (himM x).2⟩) (norm_nonneg _)
   refine ⟨g, fun x ↦ ?_, hgn.trans ?_⟩
-  · refine (Complex.norm_le_abs_re_add_abs_im _).trans ?_
-    have hpos : (0 : ℝ) ≤ M * (ε : ℝ) ^ (θ : ℝ) := by positivity
-    simp only [hg, Complex.sub_re, Complex.sub_im, Complex.add_re, Complex.add_im,
-      Complex.ofReal_re, Complex.ofReal_im, Complex.re_ofReal_mul, Complex.im_ofReal_mul,
-      Complex.I_re, Complex.I_im, mul_zero, mul_one, add_zero, zero_add]
-    rw [abs_of_nonneg (sub_nonneg.2 (hle₁ x)), abs_of_nonneg (sub_nonneg.2 (hle₂ x)), hfM]
+  · have hpos : (0 : ℝ) ≤ M * (ε : ℝ) ^ (θ : ℝ) := by positivity
+    have key := norm_sub_ofReal_add_ofReal_mul_I_le (𝕜 := 𝕜)
+      (RCLike.re (f x)) (RCLike.im (f x)) (g₁ x) (g₂ x)
+    rw [RCLike.re_add_im, ← hg, abs_of_nonneg (sub_nonneg.2 (hle₁ x)),
+      abs_of_nonneg (sub_nonneg.2 (hle₂ x))] at key
+    rw [hfM]
     linarith [hge₁ x, hge₂ x]
   · have h1 : (1 : ℝ) ≤ (ε : ℝ) ^ ((θ : ℝ) - 1) :=
       Real.one_le_rpow_of_pos_of_le_one_of_nonpos hε hε₁ (sub_nonpos.2 (by exact_mod_cast hθ))
@@ -122,63 +137,48 @@ theorem exists_norm_sub_le_and_norm_le (f : HolderSpace θ X ℂ) (hθ : θ ≤ 
     push_cast
     linarith
 
-/-- A bounded continuous real function is the pointwise limit of its `n`-Lipschitz lower envelopes,
-which obey the same bound. -/
-private theorem exists_lipschitzWith_tendsto {f : X → ℝ} (hf : Continuous f) {M : ℝ}
-    (hM : ∀ x, |f x| ≤ M) :
-    ∃ g : ℕ → X → ℝ, (∀ n, LipschitzWith (n : ℕ) (g n)) ∧ (∀ n x, |g n x| ≤ M) ∧
-      ∀ x, Tendsto (fun n ↦ g n x) atTop (𝓝 (f x)) := by
-  choose g hg hle hge using fun n : ℕ ↦
-    exists_lipschitzWith_le_of_forall_le_add (f := f) (L := n) (e := 2 * M) fun x y ↦ by
-      have : 0 ≤ ((n : ℝ≥0) : ℝ) * dist x y := by positivity
-      linarith [(abs_le.1 (hM x)).2, (abs_le.1 (hM y)).1]
-  refine ⟨g, hg, fun n x ↦ abs_le.2 ⟨hge n x _ fun y ↦ ?_, (hle n x).trans (abs_le.1 (hM x)).2⟩,
-    fun x ↦ tendsto_order.2 ⟨fun c hc ↦ ?_, fun c hc ↦ .of_forall fun n ↦ (hle n x).trans_lt hc⟩⟩
-  · exact (abs_le.1 (hM y)).1.trans (le_add_of_nonneg_right (by positivity))
-  · obtain ⟨c', hcc', hc'⟩ := exists_between hc
-    obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 (hf.continuousAt.eventually_const_lt hc')
-    filter_upwards [eventually_ge_atTop ⌈(c' + M) / δ⌉₊] with n hn
-    refine hcc'.trans_le (hge n x c' fun y ↦ ?_)
-    rcases lt_or_ge (dist y x) δ with h | h
-    · exact (hball h).le.trans (le_add_of_nonneg_right (by positivity))
-    · have h₁ : c' + M ≤ n * δ := (div_le_iff₀ hδ).1 (Nat.ceil_le.1 hn)
-      have h₂ : (n : ℝ) * δ ≤ n * dist x y := by rw [dist_comm]; gcongr
-      push_cast
-      linarith [(abs_le.1 (hM y)).1]
+/-- The real part, or the imaginary part, of a bounded continuous function `f` is the pointwise
+limit of `n`-Lipschitz functions with values in `[-‖f‖, ‖f‖]`. -/
+private theorem exists_lipschitzWith_tendsto_comp (f : X →ᵇ 𝕜) {π : 𝕜 → ℝ}
+    (hπ : LipschitzWith 1 π) (hπf : ∀ z, |π z| ≤ ‖z‖) :
+    ∃ g : ℕ → X → ℝ, (∀ n : ℕ, LipschitzWith n (g n)) ∧ (∀ n x, |g n x| ≤ ‖f‖) ∧
+      ∀ x, Tendsto (fun n ↦ g n x) atTop (𝓝 (π (f x))) := by
+  obtain ⟨g, hg, hle, hge, hlim⟩ := (f.comp π hπ).exists_seq_lipschitzWith_le_tendsto
+  have hF (x : X) : |π (f x)| ≤ ‖f‖ := (hπf _).trans (f.norm_coe_le_norm x)
+  have hn : ‖f.comp π hπ‖ ≤ ‖f‖ := (BoundedContinuousFunction.norm_le (norm_nonneg f)).2 hF
+  exact ⟨fun n ↦ g n, hg, fun n x ↦ abs_le.2 ⟨(neg_le_neg hn).trans (hge n x),
+    (hle n x).trans (abs_le.1 (hF x)).2⟩, hlim⟩
 
 /-- **Density of Hölder functions.** On a metric space with a finite Borel measure, the classes of
 bounded `θ`-Hölder functions are dense in `Lᵖ` for `θ ≤ 1` and `p < ∞`. -/
 theorem denseRange_toLp [MeasurableSpace X] [BorelSpace X] {μ : Measure X} [IsFiniteMeasure μ]
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) (hθ : θ ≤ 1) :
-    DenseRange fun f : HolderSpace θ X ℂ ↦
-      BoundedContinuousFunction.toLp p μ ℂ f.toBoundedContinuousFunction := by
+    DenseRange fun f : HolderSpace θ X 𝕜 ↦
+      BoundedContinuousFunction.toLp p μ 𝕜 f.toBoundedContinuousFunction := by
   intro F
-  refine (BoundedContinuousFunction.toLp_denseRange ℂ μ ℂ hp).induction_on
-    (p := fun F ↦ F ∈ closure (Set.range fun f : HolderSpace θ X ℂ ↦
-      BoundedContinuousFunction.toLp p μ ℂ f.toBoundedContinuousFunction)) F
+  refine (BoundedContinuousFunction.toLp_denseRange 𝕜 μ 𝕜 hp).induction_on
+    (p := fun F ↦ F ∈ closure (Set.range fun f : HolderSpace θ X 𝕜 ↦
+      BoundedContinuousFunction.toLp p μ 𝕜 f.toBoundedContinuousFunction)) F
     isClosed_closure fun f ↦ ?_
-  have hM (x : X) : ‖f x‖ ≤ ‖f‖ := f.norm_coe_le_norm x
-  obtain ⟨g₁, hg₁, hb₁, ht₁⟩ := exists_lipschitzWith_tendsto
-    (Complex.continuous_re.comp f.continuous) fun x ↦ (Complex.abs_re_le_norm (f x)).trans (hM x)
-  obtain ⟨g₂, hg₂, hb₂, ht₂⟩ := exists_lipschitzWith_tendsto
-    (Complex.continuous_im.comp f.continuous) fun x ↦ (Complex.abs_im_le_norm (f x)).trans (hM x)
+  obtain ⟨g₁, hg₁, hb₁, ht₁⟩ :=
+    exists_lipschitzWith_tendsto_comp f RCLike.lipschitzWith_one_re RCLike.abs_re_le_norm
+  obtain ⟨g₂, hg₂, hb₂, ht₂⟩ :=
+    exists_lipschitzWith_tendsto_comp f RCLike.lipschitzWith_one_im RCLike.abs_im_le_norm
   choose g hg hbound _ using fun n ↦
-    exists_lipschitz_re_im (hg₁ n) (hg₂ n) (hb₁ n) (hb₂ n) (norm_nonneg f)
+    exists_lipschitz_re_im (𝕜 := 𝕜) (hg₁ n) (hg₂ n) (hb₁ n) (hb₂ n) (norm_nonneg f)
   have hlim (x : X) : Tendsto (fun n ↦ g n x) atTop (𝓝 (f x)) := by
     simp only [hg]
-    have h₁ : Tendsto (fun n ↦ (g₁ n x : ℂ)) atTop (𝓝 ((f x).re : ℂ)) :=
-      (Complex.continuous_ofReal.tendsto _).comp (ht₁ x)
-    have h₂ : Tendsto (fun n ↦ (g₂ n x : ℂ)) atTop (𝓝 ((f x).im : ℂ)) :=
-      (Complex.continuous_ofReal.tendsto _).comp (ht₂ x)
-    simpa using h₁.add (h₂.mul_const Complex.I)
-  refine mem_closure_of_tendsto (f := fun n ↦ BoundedContinuousFunction.toLp p μ ℂ
+    have h₁ := (RCLike.continuous_ofReal (K := 𝕜)).tendsto _ |>.comp (ht₁ x)
+    have h₂ := (RCLike.continuous_ofReal (K := 𝕜)).tendsto _ |>.comp (ht₂ x)
+    simpa only [Function.comp_apply, RCLike.re_add_im] using h₁.add (h₂.mul_const RCLike.I)
+  refine mem_closure_of_tendsto (f := fun n ↦ BoundedContinuousFunction.toLp p μ 𝕜
     (inclusionL hθ (g n)).toBoundedContinuousFunction) (b := atTop) ?_
     (.of_forall fun n ↦ ⟨inclusionL hθ (g n), rfl⟩)
   rw [Lp.tendsto_Lp_iff_tendsto_eLpNorm']
   refine (tendsto_eLpNorm_sub_of_ae_norm_le hp (fun n ↦ (g n).continuous.aestronglyMeasurable)
     (fun n ↦ .of_forall (hbound n)) (.of_forall hlim)).congr fun n ↦ eLpNorm_congr_ae ?_
-  filter_upwards [BoundedContinuousFunction.coeFn_toLp p μ ℂ f, BoundedContinuousFunction.coeFn_toLp
-    p μ ℂ (inclusionL hθ (g n)).toBoundedContinuousFunction] with x hx hx'
+  filter_upwards [BoundedContinuousFunction.coeFn_toLp p μ 𝕜 f, BoundedContinuousFunction.coeFn_toLp
+    p μ 𝕜 (inclusionL hθ (g n)).toBoundedContinuousFunction] with x hx hx'
   rw [Pi.sub_apply, Pi.sub_apply, hx, hx']
   simp
 
