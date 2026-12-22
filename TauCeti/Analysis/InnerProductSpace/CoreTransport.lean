@@ -8,10 +8,14 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
-# Transporting inner-product cores
+# Pulling back and transporting inner-product cores
 
-A positive-definite Hermitian form over an `RCLike` field can be transported along an arbitrary
-linear equivalence. The equivalence is not required to be unitary with respect to the source form.
+A positive-definite Hermitian form over an `RCLike` field pulls back along any injective linear
+map (`InnerProductSpace.Core.comap`); this covers restriction to a subspace. As a special case it
+can be transported along an arbitrary linear equivalence (`InnerProductSpace.Core.transport`),
+which is not required to be unitary with respect to the source form.
+
+Both are built from Mathlib's `NormedAddCommGroup.induced` and `InnerProductSpace.induced`.
 -/
 
 public section
@@ -21,20 +25,28 @@ namespace InnerProductSpace.Core
 variable {𝕜 V W : Type*} [RCLike 𝕜]
   [AddCommGroup V] [Module 𝕜 V] [AddCommGroup W] [Module 𝕜 W]
 
-/-- Transport a positive-definite Hermitian form along a linear equivalence. -/
+/-- Pull back a positive-definite Hermitian form along an injective linear map. -/
 @[instance_reducible]
-def transport (H : InnerProductSpace.Core 𝕜 V) (P : V ≃ₗ[𝕜] W) :
-    InnerProductSpace.Core 𝕜 W where
-  inner x y := H.inner (P.symm x) (P.symm y)
-  conj_inner_symm x y := H.conj_inner_symm _ _
-  re_inner_nonneg x := H.re_inner_nonneg _
-  add_left x y z := by
-    simpa only [map_add] using H.add_left (P.symm x) (P.symm y) (P.symm z)
-  smul_left x y r := by
-    simpa only [map_smul] using H.smul_left (P.symm x) (P.symm y) r
-  definite x hx := by
-    apply P.symm.injective
-    simpa using H.definite (P.symm x) hx
+noncomputable def comap (H : InnerProductSpace.Core 𝕜 V) (f : W →ₗ[𝕜] V)
+    (hf : Function.Injective f) : InnerProductSpace.Core 𝕜 W :=
+  letI := H.toNormedAddCommGroup
+  letI : InnerProductSpace 𝕜 V := .ofCore H.toCore
+  letI := NormedAddCommGroup.induced W V f hf
+  letI : InnerProductSpace 𝕜 W := .induced f
+  InnerProductSpace.toCore
+
+@[simp]
+theorem comap_inner (H : InnerProductSpace.Core 𝕜 V) (f : W →ₗ[𝕜] V)
+    (hf : Function.Injective f) (x y : W) :
+    (H.comap f hf).inner x y = H.inner (f x) (f y) :=
+  (rfl)
+
+/-- Transport a positive-definite Hermitian form along a linear equivalence: the pullback along
+its inverse. -/
+@[instance_reducible]
+noncomputable def transport (H : InnerProductSpace.Core 𝕜 V) (P : V ≃ₗ[𝕜] W) :
+    InnerProductSpace.Core 𝕜 W :=
+  H.comap P.symm.toLinearMap P.symm.injective
 
 @[simp]
 theorem transport_inner (H : InnerProductSpace.Core 𝕜 V) (P : V ≃ₗ[𝕜] W) (x y : W) :
