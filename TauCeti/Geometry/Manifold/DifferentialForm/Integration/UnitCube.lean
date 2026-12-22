@@ -57,31 +57,21 @@ private theorem inChartAt_mpullback_unitCube (ω : RoughForm 𝓘(ℝ, F) F ℝ 
       ω (A z) (fun r ↦ (NormedSpace.fromTangentSpace (A z)).symm
         (fderivWithin ℝ A (Icc 0 1) z (Pi.single r 1))) := by
   have hzs := coe_extChartAt_modelWithCornersUnitCube_symm α hz
-  by_cases hd : DifferentiableWithinAt ℝ A (Icc 0 1) z
-  · have hz' : z ∈ (extChartAt (modelWithCornersUnitCube n) α).target := by
-      rwa [extChartAt_modelWithCornersUnitCube_target]
-    have hfd : fderivWithin ℝ ((fun u : Icc (0 : Fin n → ℝ) 1 ↦ A u) ∘
-        (extChartAt (modelWithCornersUnitCube n) α).symm) (range (modelWithCornersUnitCube n)) z =
-        fderivWithin ℝ A (Icc 0 1) z := by
-      rw [range_modelWithCornersUnitCube]
-      exact fderivWithin_congr (fun y hy ↦ by
-        rw [Function.comp_apply, coe_extChartAt_modelWithCornersUnitCube_symm α hy])
-        (by rw [Function.comp_apply, hzs])
-    rw [RoughForm.inChartAt_mpullback_modelSpace ω _ α hz'
-        ((mdifferentiableAt_unitCube_iff_differentiableWithinAt _).mpr (by rwa [hzs])), hfd,
-      ContinuousAlternatingMap.compContinuousLinearMap_apply, hzs]
-    congr 1
-    funext r
-    simp only [Function.comp_apply, Pi.basisFun_apply, ContinuousLinearMap.comp_apply,
-      ContinuousLinearEquiv.coe_coe]
-  · -- Both derivatives vanish: the manifold derivative because `A` is not differentiable as a
-    -- map of the unit cube manifold either.
-    rw [RoughForm.inChartAt_apply, mpullback_apply, mfderiv_zero_of_not_mdifferentiableAt
-      (by rwa [mdifferentiableAt_unitCube_iff_differentiableWithinAt, hzs]),
-      fderivWithin_zero_of_not_differentiableWithinAt hd, hzs]
-    -- Both sides evaluate `ω (A z)` on zero vectors; the tangent-space and model-space zeros
-    -- agree definitionally, and `simp` cannot see this through the tangent-space wrappers.
-    congr 1
+  have hz' : z ∈ (extChartAt (modelWithCornersUnitCube n) α).target := by
+    rwa [extChartAt_modelWithCornersUnitCube_target]
+  have hfd : fderivWithin ℝ ((fun u : Icc (0 : Fin n → ℝ) 1 ↦ A u) ∘
+      (extChartAt (modelWithCornersUnitCube n) α).symm) (range (modelWithCornersUnitCube n)) z =
+      fderivWithin ℝ A (Icc 0 1) z := by
+    rw [range_modelWithCornersUnitCube]
+    exact fderivWithin_congr (fun y hy ↦ by
+      rw [Function.comp_apply, coe_extChartAt_modelWithCornersUnitCube_symm α hy])
+      (by rw [Function.comp_apply, hzs])
+  rw [RoughForm.inChartAt_mpullback_modelSpace ω _ α hz', hfd,
+    ContinuousAlternatingMap.compContinuousLinearMap_apply, hzs]
+  congr 1
+  funext r
+  simp only [Function.comp_apply, Pi.basisFun_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearEquiv.coe_coe]
 
 /-- **The integral of a form over a parametrized cube is a manifold integral.** For an `n`-form
 `ω` on a real normed space `F` and any map `A : (Fin n → ℝ) → F`, the oriented integral over the
