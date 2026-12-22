@@ -35,8 +35,8 @@ is the topological entropy `log (card α)` of the full shift.
 
 * `TauCeti.topologicalPressure_shift_nat_comp_eval_zero`:
   `P(shift 1, f ∘ eval 0) = log (∑ a, exp (f a))`.
-* `TauCeti.topologicalPressure_shift_piNat`: the same formula for the metric `(1/2)^n` on `ℕ → α`,
-  where `n` is the first coordinate at which two sequences differ.
+* `TauCeti.topologicalPressure_shift_piNat_comp_eval_zero`: the same formula for the metric
+  `(1/2)^n` on `ℕ → α`, where `n` is the first coordinate at which two sequences differ.
 * `TauCeti.topologicalPressure_shift_nat_two`: the two-symbol case `log (exp a + exp b)`.
 -/
 
@@ -190,7 +190,8 @@ end Uniformity
 `PiNat.metricSpace`). It is `log (∑ a, exp (f a))`, as for the product uniformity
 (`TauCeti.topologicalPressure_shift_nat_comp_eval_zero`): the alphabet is finite, so the metric
 induces that uniformity. -/
-theorem topologicalPressure_shift_piNat [TopologicalSpace α] [DiscreteTopology α] (f : α → ℝ) :
+theorem topologicalPressure_shift_piNat_comp_eval_zero [TopologicalSpace α]
+    [DiscreteTopology α] (f : α → ℝ) :
     letI := PiNat.metricSpace (E := fun _ : ℕ ↦ α)
     topologicalPressure (shift (1 : ℕ)) (fun x : ℕ → α ↦ f (x 0)) =
       Real.log (∑ a, Real.exp (f a)) := by

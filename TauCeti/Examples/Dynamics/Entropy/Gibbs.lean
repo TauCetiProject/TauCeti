@@ -71,8 +71,8 @@ theorem isGibbsMeasure_infinitePi [Fintype α] (f : α → ℝ) (p : Measure α)
   have hexp : Real.exp (-(n * (topologicalPressure (shift (1 : ℕ))
       (fun x : ℕ → α ↦ f (x 0))).toReal) + birkhoffSum (shift (1 : ℕ)) (fun x ↦ f (x 0)) n x) =
         ∏ i ∈ Finset.range n, p.real {x i} := by
-    rw [topologicalPressure_shift_piNat, EReal.toReal_coe, Real.exp_add, Real.exp_neg,
-      Real.exp_natCast_mul, Real.exp_log hZ, birkhoffSum, Real.exp_sum]
+    rw [topologicalPressure_shift_piNat_comp_eval_zero, EReal.toReal_coe, Real.exp_add,
+      Real.exp_neg, Real.exp_natCast_mul, Real.exp_log hZ, birkhoffSum, Real.exp_sum]
     simp only [hp, Finset.prod_div_distrib, Finset.prod_const, Finset.card_range, shift_iterate,
       shift_apply, smul_eq_mul, mul_one, add_zero]
     rw [inv_mul_eq_div]
