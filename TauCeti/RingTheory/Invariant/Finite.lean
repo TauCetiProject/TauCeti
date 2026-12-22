@@ -54,7 +54,8 @@ private theorem exists_algebraMap_eq_trace {R A G : Type*} [CommRing R]
   obtain ⟨r, hr⟩ := Algebra.IsInvariant.isInvariant (A := R) (G := G)
     (∑ σ : Gal(L/K), g σ • a) fun h ↦ IsFractionRing.injective A L <| by
       rw [algebraMap.smul', ht]
-      exact (Algebra.trace K L (algebraMap A L a)).property h
+      rw [← Subfield.subtype_apply, ← FixedPoints.coe_algebraMap]
+      exact smul_algebraMap h _
   exact ⟨r, by rw [hr, ht]⟩
 
 /-- **Finiteness over a Noetherian ring of invariants.** Let a finite group `G` act on a domain `A`,
@@ -89,6 +90,8 @@ theorem moduleFinite (R A G : Type*) [CommRing R] [IsNoetherianRing R]
         Algebra.smul_def (s : A), mul_left_comm]
     rw [LinearMap.mulLeft_apply, hsum]
     exact sum_mem fun i _ ↦ Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-  · exact fun x y h ↦ mul_left_cancel₀ (nonZeroDivisors.ne_zero s.property) congr(($h : A))
+  · refine (LinearMap.injective_codRestrict_iff _).2 fun x y h ↦
+      mul_left_cancel₀ (nonZeroDivisors.ne_zero s.property) ?_
+    simpa only [LinearMap.mulLeft_apply] using h
 
 end TauCeti.Algebra.IsInvariant

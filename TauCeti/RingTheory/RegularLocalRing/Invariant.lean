@@ -162,12 +162,16 @@ theorem isRegularLocalRing_iff_closure_isPrincipal_eq_top (hG : IsUnit (Nat.card
   set S := {g : G | (span (Set.range fun a : A ↦ g • a - a)).IsPrincipal}
   set H := Subgroup.closure S
   have : H.Normal := normal_closure_isPrincipal_span_smul_sub G A
+  have hS : ((↑) : H → G) ⁻¹' S =
+      {h : H | (span (Set.range fun a : A ↦ h • a - a)).IsPrincipal} := by
+    ext h
+    simp only [S, Set.mem_preimage, Set.mem_ofPred_eq, Subgroup.smul_def]
   let C := FixedPoints.subalgebra R A H
   have : IsRegularLocalRing C := isRegularLocalRing_of_closure_isPrincipal_eq_top (G := H)
     (isUnit_of_dvd_unit (Nat.cast_dvd_cast H.card_subgroup_dvd_card) hG)
     (coinvariantIdeal_le_iff.2 fun h a ↦ by
       simpa only [Subgroup.smul_def] using hres (sub_mem_coinvariantIdeal (h : G) a))
-    (Subgroup.closure_closure_coe_preimage (k := S))
+    (hS ▸ Subgroup.closure_closure_coe_preimage (k := S))
   have := Algebra.IsInvariant.moduleFinite R A G
   have : Module.Finite R C := .of_injective C.val.toLinearMap Subtype.val_injective
   have := Algebra.free_of_isCohenMacaulay_of_finite R C IsRegularLocalRing.isCohenMacaulay
