@@ -89,7 +89,8 @@ theorem euclideanPoissonKernel_pos {t : ℝ} (ht : 0 < t) (x : EuclideanSpace �
 
 /-- Dilation scaling of the Euclidean Poisson kernel: for `t > 0`,
 `P_t(x) = (t ^ n)⁻¹ * P_1(t⁻¹ • x)`. -/
-theorem euclideanPoissonKernel_eq_dilate {t : ℝ} (ht : 0 < t) (x : EuclideanSpace ℝ (Fin n)) :
+theorem euclideanPoissonKernel_eq_inv_pow_mul_inv_smul {t : ℝ} (ht : 0 < t)
+    (x : EuclideanSpace ℝ (Fin n)) :
     euclideanPoissonKernel t x = (t ^ n)⁻¹ * euclideanPoissonKernel 1 (t⁻¹ • x) := by
   rw [euclideanPoissonKernel_def, euclideanPoissonKernel_def, one_pow, mul_one, norm_smul,
     Real.norm_eq_abs, abs_inv, abs_of_pos ht, mul_pow, inv_pow]
