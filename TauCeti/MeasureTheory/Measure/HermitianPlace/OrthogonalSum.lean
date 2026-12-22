@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.HermitianPlace.Disintegration
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Quadric
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.ContinuousFamily
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
 # Disintegration along an orthogonal sum of hermitian forms
@@ -21,18 +22,16 @@ This gives the measures `∫ (l_{β - δ z*J'z} × ε_z) dμ'(z)`, with `ε_z` t
 disintegrate `μ × μ'` along the sum. The form `J'` need only be hermitian. No disintegration along
 `J'` is assumed: it may be a form in one variable, or zero.
 
-The integral formula is Tonelli's theorem and the invariance of the Haar measure on the skew
-elements. The continuity in `β` for every test function, which makes the family unique, uses that
-the integral of `f (x, z)` against `l_β` is continuous in `(β, z)`
-(`TauCeti.continuous_lintegral_prodMk`).
+The integral formula is Tonelli's theorem (`MeasureTheory.Measure.lintegral_map_sumElim_compProd`)
+and the invariance of the Haar measure on the skew elements. The continuity in `β` for every test
+function, which makes the family unique, uses that the integral of `f (x, z)` against `l_β` is
+continuous in `(β, z)` (`TauCeti.continuous_lintegral_prodMk`).
 
 ## Main results
 
 * `TauCeti.HermitianPlace.IsDisintegration.fromBlocks`: the disintegration of `μ × μ'` along the
   orthogonal sum of `J` and `J'`.
 * `TauCeti.HermitianPlace.IsDisintegration.fromBlocks_volume`: the case of the Haar measures.
-* `TauCeti.lintegral_map_sumElim_compProd_comap`: integrals against the measures of
-  this family are iterated integrals, first over `x` and then over `z`.
 
 ## References
 
@@ -54,20 +53,6 @@ open MeasureTheory Matrix Set ProbabilityTheory
 open scoped ENNReal NNReal CompactlySupported ProbabilityTheory
 
 namespace TauCeti
-
-/-- Let `z` have distribution `μ'` and, given `z`, let `x` have distribution `l (b z)`. The integral
-of `f` against the resulting measure of the joined vector `(x, z)` is the iterated integral. -/
-theorem lintegral_map_sumElim_compProd_comap {X B ι κ : Type*} [MeasurableSpace X]
-    [MeasurableSpace B] {μ' : Measure (κ → X)} [SFinite μ'] {l : Kernel B (ι → X)}
-    [IsSFiniteKernel l] {b : (κ → X) → B} (hb : Measurable b) {f : (ι ⊕ κ → X) → ℝ≥0∞}
-    (hf : Measurable f) :
-    ∫⁻ x, f x ∂(μ' ⊗ₘ l.comap b hb).map (fun p ↦ Sum.elim p.2 p.1) =
-      ∫⁻ z, ∫⁻ x, f (Sum.elim x z) ∂l (b z) ∂μ' := by
-  have h_join : Measurable fun p : (κ → X) × (ι → X) ↦ (Sum.elim p.2 p.1 : ι ⊕ κ → X) :=
-    (MeasurableEquiv.sumPiEquivProdPi fun _ : ι ⊕ κ ↦ X).symm.measurable.comp measurable_swap
-  rw [lintegral_map hf h_join,
-    Measure.lintegral_compProd (f := fun p ↦ f (Sum.elim p.2 p.1)) (hf.comp h_join)]
-  simp only [Kernel.comap_apply]
 
 namespace HermitianPlace
 
@@ -95,18 +80,15 @@ private theorem IsDisintegration.lintegral_sumElim_lt_top_and_continuous [Finite
   have hK : IsCompact ((· ∘ Sum.inl) '' tsupport f : Set (ι → A)) := hfc.image (by fun_prop)
   have hK' : IsCompact ((· ∘ Sum.inr) '' tsupport f : Set (κ → A)) := hfc.image (by fun_prop)
   -- so the inner integral is continuous in `(β, z)`, and zero for `z` off a compact set
-  have h_inner := continuous_lintegral_prodMk hl.lintegral_lt_top hl.continuous_lintegral
-    (f := fun p : (ι → A) × (κ → A) ↦ f (Sum.elim p.1 p.2)) (f.continuous.comp h_join) hK
-    fun x hx z ↦ h_zero fun h ↦ hx ⟨_, h, Sum.elim_comp_inl x z⟩
+  have hF : Continuous fun p : (ι → A) × (κ → A) ↦ f (Sum.elim p.1 p.2) := f.continuous.comp h_join
+  have hFK (x : ι → A) (hx : x ∉ (· ∘ Sum.inl) '' tsupport f) (z : κ → A) :
+      f (Sum.elim x z) = 0 := h_zero fun h ↦ hx ⟨_, h, Sum.elim_comp_inl x z⟩
+  have h_inner := continuous_lintegral_prodMk hl.lintegral_lt_top hl.continuous_lintegral hF hK hFK
   let Φ (p : skewAdjoint A × (κ → A)) : ℝ≥0∞ := ∫⁻ x, f (Sum.elim x p.2) ∂l (p.1 - q p.2)
   have hΦ : Continuous Φ :=
     h_inner.comp (f := fun p : skewAdjoint A × (κ → A) ↦ (p.1 - q p.2, p.2)) (by fun_prop)
-  have hΦ_top (p : skewAdjoint A × (κ → A)) : Φ p ≠ ∞ := by
-    let g : C_c(ι → A, ℝ≥0) := ⟨⟨fun x ↦ f (Sum.elim x p.2),
-      f.continuous.comp (h_join.comp (Continuous.prodMk_left p.2))⟩,
-      .intro hK fun x hx ↦ h_zero fun h ↦ hx ⟨_, h, Sum.elim_comp_inl x p.2⟩⟩
-    have hg (x : ι → A) : g x = f (Sum.elim x p.2) := rfl -- `g` unfolds to its function
-    simpa only [hg] using (hl.lintegral_lt_top g (p.1 - q p.2)).ne
+  have hΦ_top (p : skewAdjoint A × (κ → A)) : Φ p ≠ ∞ :=
+    (lintegral_prodMk_lt_top (fun g ↦ hl.lintegral_lt_top g (p.1 - q p.2)) hF hK hFK p.2).ne
   have hΦ_zero (β : skewAdjoint A) (z : κ → A) (hz : z ∉ (· ∘ Sum.inr) '' tsupport f) :
       Φ (β, z) = 0 := by
     have (x : ι → A) : f (Sum.elim x z) = 0 := h_zero fun h ↦ hz ⟨_, h, Sum.elim_comp_inr x z⟩
@@ -136,9 +118,11 @@ theorem IsDisintegration.fromBlocks [ContinuousStar A] [PolishSpace A] [BorelSpa
   have h_join' : Continuous fun p : (κ → A) × (ι → A) ↦ (Sum.elim p.2 p.1 : ι ⊕ κ → A) :=
     h_join.comp continuous_swap
   refine ⟨fun f β ↦ ?_, fun f ↦ ?_, fun f hf ↦ ?_⟩
-  · rw [lintegral_map_sumElim_compProd_comap _ (by fun_prop)]
+  · rw [Measure.lintegral_map_sumElim_compProd (by fun_prop)]
+    simp only [Kernel.comap_apply]
     exact (hl.lintegral_sumElim_lt_top_and_continuous P hq f).1 β
-  · simp only [lintegral_map_sumElim_compProd_comap _ (f := fun x ↦ (f x : ℝ≥0∞)) (by fun_prop)]
+  · simp only [Measure.lintegral_map_sumElim_compProd (f := fun x ↦ (f x : ℝ≥0∞)) (by fun_prop),
+      Kernel.comap_apply]
     exact (hl.lintegral_sumElim_lt_top_and_continuous P hq f).2
   · -- the integral formula is that for the sum of two maps to the skew elements
     have h_meas : Measurable fun p : (ι → A) × (κ → A) ↦ (Sum.elim p.1 p.2 : ι ⊕ κ → A) :=

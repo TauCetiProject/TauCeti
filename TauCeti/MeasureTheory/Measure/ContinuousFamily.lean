@@ -24,7 +24,9 @@ set, this second integral is finite and continuous in `b`.
 ## Main results
 
 * `TauCeti.continuous_lintegral_prodMk`: the integral of `f (·, y)` against `l b` is continuous in
-  `(b, y)`.
+  `(b, y)`, and `TauCeti.lintegral_prodMk_lt_top`: it is finite.
+* `TauCeti.lintegral_eq_ofReal_setIntegral`: a continuous function with finite values that vanishes
+  off a compact set `K` has as integral the real integral over `K`.
 * `TauCeti.lintegral_lt_top_of_forall_notMem_eq_zero`: a continuous function with finite values that
   vanishes off a compact set has finite integral.
 * `TauCeti.continuous_lintegral_of_forall_notMem_eq_zero`: the integral of `Φ (b, ·)` against a
@@ -52,14 +54,23 @@ private theorem toReal_lintegral_le_add {X : Type*} [TopologicalSpace X] [Measur
   have := ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hg'.ne, h_mul⟩) h'
   rwa [ENNReal.toReal_add hg'.ne h_mul, ENNReal.toReal_mul, ENNReal.coe_toReal] at this
 
-/-- A continuous function of two variables is uniformly close to its value at `y₀` on a compact set
-of the other variable, when `y` is near `y₀`. -/
-private theorem eventually_forall_mem_dist_lt {X Y : Type*} [TopologicalSpace X]
+/-- Let `f : X × Y → ℝ≥0` be continuous and zero outside `K × Y`, with `K` compact. Then the
+functions `f (·, y)` are continuous with compact support. -/
+private theorem exists_compactlySupported_prodMk {X Y : Type*} [TopologicalSpace X] [R1Space X]
     [TopologicalSpace Y] {f : X × Y → ℝ≥0} (hf : Continuous f) {K : Set X} (hK : IsCompact K)
-    (y₀ : Y) {ε : ℝ} (hε : 0 < ε) : ∀ᶠ y in 𝓝 y₀, ∀ x ∈ K, dist (f (x, y)) (f (x, y₀)) < ε :=
-  hK.eventually_forall_of_forall_eventually fun x _ ↦ by
-    have h : Continuous fun z : Y × X ↦ dist (f (z.2, z.1)) (f (z.2, y₀)) := by fun_prop
-    exact h.tendsto (y₀, x) |>.eventually_lt_const (by simpa using hε)
+    (hfK : ∀ x ∉ K, ∀ y, f (x, y) = 0) : ∃ g : Y → C_c(X, ℝ≥0), ∀ y x, g y x = f (x, y) :=
+  ⟨fun y ↦ ⟨⟨fun x ↦ f (x, y), by fun_prop⟩, .intro hK fun x hx ↦ hfK x hx y⟩,
+    fun _ _ ↦ by rw [CompactlySupportedContinuousMap.coe_mk, ContinuousMap.coe_mk]⟩
+
+/-- Let the integrals of nonnegative compactly supported continuous functions against `m` be finite.
+For `f : X × Y → ℝ≥0` continuous and zero outside `K × Y`, with `K` compact, the integral of
+`f (·, y)` against `m` is finite. -/
+theorem lintegral_prodMk_lt_top {X Y : Type*} [TopologicalSpace X] [R1Space X] [MeasurableSpace X]
+    [TopologicalSpace Y] {m : Measure X} (h_top : ∀ f : C_c(X, ℝ≥0), ∫⁻ x, f x ∂m < ∞)
+    {f : X × Y → ℝ≥0} (hf : Continuous f) {K : Set X} (hK : IsCompact K)
+    (hfK : ∀ x ∉ K, ∀ y, f (x, y) = 0) (y : Y) : ∫⁻ x, f (x, y) ∂m < ∞ := by
+  obtain ⟨g, hg⟩ := exists_compactlySupported_prodMk hf hK hfK
+  simpa only [hg] using h_top (g y)
 
 /-- Let the integrals of nonnegative compactly supported continuous functions against `l b` be
 finite and continuous in `b`. For `f : X × Y → ℝ≥0` continuous and zero outside `K × Y`, with `K`
@@ -73,9 +84,7 @@ theorem continuous_lintegral_prodMk {X Y B : Type*} [TopologicalSpace X] [Locall
     (hfK : ∀ x ∉ K, ∀ y, f (x, y) = 0) :
     Continuous fun p : B × Y ↦ ∫⁻ x, f (x, p.2) ∂l p.1 := by
   -- the functions `f (·, y)`, and a function `χ` equal to `1` on `K`
-  let g (y : Y) : C_c(X, ℝ≥0) :=
-    ⟨⟨fun x ↦ f (x, y), by fun_prop⟩, .intro hK fun x hx ↦ hfK x hx y⟩
-  have hg (y : Y) (x : X) : g y x = f (x, y) := rfl -- `g y` unfolds to the function it is made of
+  obtain ⟨g, hg⟩ := exists_compactlySupported_prodMk hf hK hfK
   obtain ⟨φ, hφ_one, hφ_comp, -, -⟩ :=
     exists_continuousMap_one_of_isCompact_subset_isOpen hK isOpen_univ (subset_univ K)
   let χ : C_c(X, ℝ≥0) :=
@@ -106,16 +115,19 @@ theorem continuous_lintegral_prodMk {X Y B : Type*} [TopologicalSpace X] [Locall
       NNReal.coe_pos.1 (show (0 : ℝ) < δ / 2 / (C b₀ + 1) by positivity),
       div_mul_cancel₀ _ (by positivity)⟩
   -- `f (·, y)` is uniformly close to `f (·, y₀)` on `K`
-  have h_unif := eventually_forall_mem_dist_lt hf hK y₀ (NNReal.coe_pos.2 hε)
+  obtain ⟨v, hv, hvK⟩ := hK.mem_uniformity_of_prod (f := fun y x ↦ f (x, y))
+    (hf.comp continuous_swap).continuousOn (mem_univ y₀)
+    (Metric.dist_mem_uniformity (NNReal.coe_pos.2 hε))
+  rw [nhdsWithin_univ] at hv
   have h_b : ∀ᶠ b in 𝓝 b₀, C b < C b₀ + 1 ∧ dist (I b y₀) (I b₀ y₀) < δ / 2 :=
     (hC.tendsto b₀ |>.eventually_lt_const (lt_add_one _)).and
       (Metric.tendsto_nhds.1 ((hI y₀).tendsto b₀) _ (half_pos hδ))
   rw [nhds_prod_eq]
-  filter_upwards [h_b.prod_mk h_unif] with ⟨b, y⟩ ⟨⟨hb, hb'⟩, hy⟩
+  filter_upwards [h_b.prod_mk hv] with ⟨b, y⟩ ⟨⟨hb, hb'⟩, hy⟩
   have h_close : dist (I b y) (I b y₀) ≤ ε * C b := by
     rw [Real.dist_eq, abs_sub_le_iff, sub_le_iff_le_add', sub_le_iff_le_add']
     constructor <;> refine h_le (fun x hx ↦ ?_) b <;> rw [← NNReal.coe_le_coe, NNReal.coe_add] <;>
-      have := abs_lt.1 ((NNReal.dist_eq _ _).symm.trans_lt (hy x hx)) <;> linarith
+      have := abs_lt.1 ((NNReal.dist_eq _ _).symm.trans_lt (hvK y hy x hx)) <;> linarith
   calc
     dist (I b y) (I b₀ y₀) ≤ dist (I b y) (I b y₀) + dist (I b y₀) (I b₀ y₀) := dist_triangle _ _ _
     _ < ε * (C b₀ + 1) + δ / 2 := add_lt_add_of_le_of_lt (h_close.trans (by gcongr)) hb'
@@ -123,8 +135,8 @@ theorem continuous_lintegral_prodMk {X Y B : Type*} [TopologicalSpace X] [Locall
 
 /-- A function that vanishes off a compact set `K`, and is continuous with finite values, has as
 integral the real integral over `K`. -/
-private theorem lintegral_eq_ofReal_setIntegral {Y : Type*} [TopologicalSpace Y] [T2Space Y]
-    [MeasurableSpace Y] [OpensMeasurableSpace Y] {μ : Measure Y} [IsLocallyFiniteMeasure μ]
+theorem lintegral_eq_ofReal_setIntegral {Y : Type*} [TopologicalSpace Y] [T2Space Y]
+    [MeasurableSpace Y] [OpensMeasurableSpace Y] {μ : Measure Y} [IsFiniteMeasureOnCompacts μ]
     {φ : Y → ℝ≥0∞} (hφ : Continuous φ) (h_top : ∀ y, φ y ≠ ∞) {K : Set Y} (hK : IsCompact K)
     (hφK : ∀ y ∉ K, φ y = 0) :
     ∫⁻ y, φ y ∂μ = ENNReal.ofReal (∫ y in K, (φ y).toReal ∂μ) := by
@@ -138,13 +150,14 @@ private theorem lintegral_eq_ofReal_setIntegral {Y : Type*} [TopologicalSpace Y]
   · simp [hy, hφK y hy]
 
 /-- A continuous function with finite values that vanishes off a compact set has finite integral
-against a locally finite measure. -/
-theorem lintegral_lt_top_of_forall_notMem_eq_zero {Y : Type*} [TopologicalSpace Y] [T2Space Y]
-    [MeasurableSpace Y] [OpensMeasurableSpace Y] {μ : Measure Y} [IsLocallyFiniteMeasure μ]
+against a measure that is finite on compact sets. -/
+theorem lintegral_lt_top_of_forall_notMem_eq_zero {Y : Type*} [TopologicalSpace Y]
+    [MeasurableSpace Y] {μ : Measure Y} [IsFiniteMeasureOnCompacts μ]
     {φ : Y → ℝ≥0∞} (hφ : Continuous φ) (h_top : ∀ y, φ y ≠ ∞) {K : Set Y} (hK : IsCompact K)
     (hφK : ∀ y ∉ K, φ y = 0) : ∫⁻ y, φ y ∂μ < ∞ := by
-  rw [lintegral_eq_ofReal_setIntegral hφ h_top hK hφK]
-  exact ENNReal.ofReal_lt_top
+  rw [← setLIntegral_eq_of_support_subset (s := K) fun y hy ↦ by_contra fun h ↦ hy (hφK y h)]
+  simpa [ENNReal.coe_toNNReal (h_top _)] using setLIntegral_lt_top_of_isCompact hK.measure_ne_top hK
+    (ENNReal.continuousOn_toNNReal.comp_continuous hφ h_top)
 
 /-- Let `Φ : B × Y → ℝ≥0∞` be continuous with finite values, and zero outside `B × K` for a compact
 set `K`. Its integral over `Y` depends continuously on the parameter in `B`. -/
