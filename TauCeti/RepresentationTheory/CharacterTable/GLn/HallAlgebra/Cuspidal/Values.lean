@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.GreenTau.Basic
 import TauCeti.FieldTheory.Separable.SimpleRoot
+import TauCeti.LinearAlgebra.End.AdjoinRoot
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.End.Nilpotent.Basic
 import TauCeti.LinearAlgebra.Lagrange
@@ -59,9 +60,9 @@ of `f` in `K` are the `z ^ (q ^ j)`, `j < d`, for any one root `z`
 * P. Deligne and G. Lusztig, *Representations of reductive groups over finite fields*, Ann. of
   Math. 103 (1976), 103–161, for these values as those of `(-1) ^ (n - 1) R_T^G(θ)` for the Coxeter
   torus `T`.
-* The `AEval'`/`AdjoinRoot` construction in `greenCuspidal_ofEnd_of_aeval_eq_zero` adapts that of
-  `Module.End.exists_conj_lmul_eq_of_aeval_eq_zero`, itself from grh-lean's
-  `New.exists_conj_mulLeft_eq`.
+* The `AEval'`/`AdjoinRoot` construction in `greenCuspidal_ofEnd_of_aeval_eq_zero`
+  (`Module.AEval'.adjoinRootModule`) is that of `Module.End.exists_conj_lmul_eq_of_aeval_eq_zero`,
+  itself from grh-lean's `New.exists_conj_mulLeft_eq`.
 -/
 
 public section
@@ -74,8 +75,7 @@ variable {k : Type*} [Field k] [Finite k] {V : Type*} [AddCommGroup V] [Module k
   [Module.Finite k V] (K : Type*) [Field K] [Algebra k K] (η : K → ℂ)
 
 /-- If `f(g)` is nilpotent, Green's cuspidal function `C_η` takes the same value at `g` and at the
-restriction of `g` to any invariant subspace `U` containing the kernel of `f(g)`: the invariant
-subspaces on which `g` is semisimple, the only ones that contribute to `C_η(g)`, lie in `U`. -/
+restriction of `g` to any invariant subspace `U` containing the kernel of `f(g)`. -/
 theorem greenCuspidal_ofEnd_invtRestrict_of_ker_le {g : End k V} {f : k[X]}
     (hf : IsNilpotent (aeval g f)) {U : Submodule k V} (hU : U ∈ g.invtSubmodule)
     (hker : LinearMap.ker (aeval g f) ≤ U) :
@@ -107,34 +107,32 @@ theorem greenCuspidal_ofEnd_invtRestrict_of_ker_le {g : End k V} {f : k[X]}
 
 /-- Green's formula at a semisimple primary class: if `f` is irreducible of degree `d` and
 `f(g) = 0` on a nonzero space, then `C_η(g) = -(∏_{1 ≤ i < ℓ} (1 - q ^ (d i))) ∑_α η(α)` with
-`ℓ = dim_k V / d`. Here `g` is multiplication by a root of `f` on a vector space over `k[X]/(f)`. -/
+`ℓ = dim_k V / d`. -/
 private theorem greenCuspidal_ofEnd_of_aeval_eq_zero [Nontrivial V] {g : End k V} {f : k[X]}
     (hf : Irreducible f) (hg : aeval g f = 0) :
     greenCuspidal K η (ofEnd g) =
       -(∏ i ∈ Finset.Ico 1 (finrank k V / f.natDegree),
           (1 - (Nat.card k : ℂ) ^ (f.natDegree * i))) * ((f.aroots K).map η).sum := by
   -- Make `V` a vector space over `F = k[X]/(f)`, on which `g` is multiplication by the root
-  -- (adapting `Module.End.exists_conj_lmul_eq_of_aeval_eq_zero`).
+  -- (as in `Module.End.exists_conj_lmul_eq_of_aeval_eq_zero`).
   let V' : Type _ := AEval' g
   let e₀ : V ≃ₗ[k] V' := AEval'.of g
   have : Fact (Irreducible f) := ⟨hf⟩
-  have htor : IsTorsionBy k[X] V' f := LinearMap.congr_fun hg
-  let _ : Module (AdjoinRoot f) V' := htor.module
-  have : IsScalarTower k (AdjoinRoot f) V' := IsTorsionBySet.isScalarTower _
+  let _ : Module (AdjoinRoot f) V' := AEval'.adjoinRootModule hg
+  have : IsScalarTower k (AdjoinRoot f) V' := AEval'.isScalarTower_adjoinRoot hg
   have : Module.Finite k V' := Module.Finite.equiv e₀
   have : Module.Finite k (AdjoinRoot f) := (AdjoinRoot.powerBasis hf.ne_zero).finite
   have : Module.Finite (AdjoinRoot f) V' := .of_restrictScalars_finite k _ _
   have hclass : ofEnd g = ofEnd (Algebra.lsmul k k V' (AdjoinRoot.root f)) :=
     ofEnd_eq_of_apply_eq e₀ fun w ↦ by
-      -- `root f • v = X • v`, the action of `F` being induced by that of `k[X]`.
-      rw [Algebra.lsmul_apply, ← AdjoinRoot.mk_X]
-      exact ((htor.mk_smul X (e₀ w)).trans (AEval'.X_smul_of g w)).symm
+      rw [Algebra.lsmul_apply]
+      exact (AEval'.root_smul_of hg w).symm
   rw [hclass, greenCuspidal_ofEnd_lsmul (K := K) AdjoinRoot.adjoinRoot_eq_top η,
     AdjoinRoot.minpoly_root hf.ne_zero, mul_comm f, aroots_C_mul _ (inv_ne_zero
       (leadingCoeff_ne_zero.2 hf.ne_zero))]
   -- Compare the dimensions over `F` and over `k`, and the cardinality of `F`.
-  have hdeg : finrank k (AdjoinRoot f) = f.natDegree := by
-    rw [(AdjoinRoot.powerBasis hf.ne_zero).finrank, AdjoinRoot.powerBasis_dim]
+  -- `AdjoinRoot f` is `k[X] ⧸ (f)`, so Mathlib's dimension formula for such a quotient applies.
+  have hdeg : finrank k (AdjoinRoot f) = f.natDegree := finrank_quotient_span_eq_natDegree
   have hdim : finrank (AdjoinRoot f) V' = finrank k V / f.natDegree := by
     rw [e₀.finrank_eq, ← hdeg,
       Module.finrank_div_finrank_cancel_left_of_nontrivial k (AdjoinRoot f) V']
