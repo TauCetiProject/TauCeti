@@ -65,7 +65,7 @@ namespace TauCeti
 
 section Flat
 
-variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B] [Module.Flat A B]
+variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] [Module.Flat A B]
   [IsNoetherianRing B] {I : Ideal A}
   (hI : Function.Surjective
     (Ideal.quotientMap (I.map (algebraMap A B)) (algebraMap A B) Ideal.le_comap_map))
@@ -89,6 +89,23 @@ theorem ringKrullDim_localization_eq_of_quotientMap_surjective :
     ringKrullDim (Localization.AtPrime Q) = ringKrullDim (Localization.AtPrime p) :=
   ringKrullDim_eq_of_hasGoingDown_of_map_maximalIdeal_eq
     (Ideal.map_maximalIdeal_localization_eq_of_quotientMap_surjective hI p Q hQ)
+
+end Flat
+
+/-! The flat depth formula needs `A` and `B` in the same universe. -/
+
+section Depth
+
+variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B] [Module.Flat A B]
+  [IsNoetherianRing B] {I : Ideal A}
+  (hI : Function.Surjective
+    (Ideal.quotientMap (I.map (algebraMap A B)) (algebraMap A B) Ideal.le_comap_map))
+  (p : Ideal A) [p.IsPrime] (Q : Ideal B) [Q.IsPrime] [Q.LiesOver p]
+  [Algebra (Localization.AtPrime p) (Localization.AtPrime Q)]
+  [IsScalarTower A (Localization.AtPrime p) (Localization.AtPrime Q)]
+  (hQ : I.map (algebraMap A B) ≤ Q)
+
+include hI hQ
 
 /-- Let `A → B` be flat with `B` Noetherian and `A ⧸ I → B ⧸ IB` surjective. At a prime `Q` of
 `B` containing `IB`, lying over `p`, the local rings `B_Q` and `A_p` have the same depth. -/
@@ -129,7 +146,7 @@ private theorem serre_localization_of_quotientMap_surjective
   · rw [hdim, depth_localization_eq_of_quotientMap_surjective hI (Q.under A) Q hQ]
     exact IsLocalRing.min_two_ringKrullDim_le_depth_of_isIntegrallyClosed
 
-end Flat
+end Depth
 
 /-- **Normality along a flat map that is surjective modulo an ideal.** Let `A → B` be flat with
 `B` Noetherian and `A ⧸ I → B ⧸ IB` surjective. If `A` is normal at every prime containing `I`
