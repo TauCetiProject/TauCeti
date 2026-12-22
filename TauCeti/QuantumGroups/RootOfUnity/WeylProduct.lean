@@ -17,27 +17,29 @@ import TauCeti.Algebra.BigOperators.ZPow
 # The quantum Weyl product at a root of unity
 
 Let `P` be a finite reduced crystallographic root pairing with a base `b`, weights `M` and a
-symmetrizer `d`, and let `q` be a unit of a commutative ring. For a weight `x` that is integral on
-every coroot, the **quantum Weyl product** is
+symmetrizer `d`, such as the half square lengths `d_β = (β, β)/2`, and let `q` be a unit of a
+commutative ring. For a weight `x` that is integral on every coroot, the **quantum Weyl product** is
 
-`N_q(x) = ∏_{β > 0} [⟨x, β^∨⟩]_{q_β}`, with `q_β = q ^ d_β`
+`N_q(x) = ∏_{β > 0} [d_β ⟨x, β^∨⟩]_q`
 
-(`TauCeti.quantumWeylProduct`). Here `[n]_{q_β}` is the value at `q_β` of the Laurent polynomial
-`[n]_v`, so `[n]_{±1} = (±1)^(n-1) n`. The product `N_v(λ + ρ)` is the numerator of the quantum Weyl
-dimension `N_v(λ + ρ) / N_v(ρ)`.
+(`TauCeti.quantumWeylProduct`), where `[n]_q` is the value at `q` of the Laurent polynomial `[n]_v`.
+Here `d_β ⟨x, β^∨⟩ = (x, β)`, and `N_v(λ + ρ)` is the numerator of the quantum Weyl dimension
+`N_v(λ + ρ) / N_v(ρ)`.
 
-The product is alternating under the Weyl group for every `q`. Let now `q` lie in a domain, let `q²`
-be a primitive `ℓ`-th root of unity, and suppose that every level `ℓ_β = ℓ / gcd(ℓ, d_β)` is at
-least `2`. Then the product is alternating under the level-`ℓ` affine Weyl group `W_ℓ`, and it
-vanishes exactly on the walls `⟨x, β^∨⟩ ∈ ℓ_β ℤ` of `W_ℓ`.
+The product is alternating under the Weyl group for every `q`. Let now `q` lie in a domain, and let
+`q²` be a primitive `ℓ`-th root of unity with `ℓ ≠ 1`. Then the product is alternating under the
+level-`ℓ` affine Weyl group `W_ℓ`, and it vanishes exactly on the walls `⟨x, β^∨⟩ ∈ ℓ_β ℤ` of `W_ℓ`,
+where `ℓ_β = ℓ / gcd(ℓ, d_β)`.
 
-The hypothesis `ℓ_β ≠ 1` cannot be dropped. For the root system `B₂` at `ℓ = 2` the long roots have
+With `q_β = q ^ d_β`, the product is `∏_{β > 0} [d_β]_q` times `∏_{β > 0} [⟨x, β^∨⟩]_{q_β}`
+(`TauCeti.quantumWeylProduct_eq_mul_prod`). The second product has the same zeros when every `ℓ_β`
+is at least `2`, but not in general. For the root system `B₂` at `ℓ = 2` the long roots have
 `d_β = 2` and `ℓ_β = 1`, so every integral weight lies on a wall, while `q_β = -1` and
 `[n]_{q_β} = ±n` does not vanish for `n ≠ 0`.
 
-These statements are about the product `N_q` only. They need no lower bound on `ℓ` beyond
-`ℓ_β ≠ 1`. The corresponding statements for the value at `q` of the quantum Weyl dimension, which
-is a quotient, can fail when `N_q(ρ) = 0`.
+These statements are about the product `N_q` only, and need no lower bound on `ℓ` beyond `ℓ ≠ 1`.
+The corresponding statements for the value at `q` of the quantum Weyl dimension, which is a
+quotient, can fail when `N_q(ρ) = 0`.
 
 ## Main definitions
 
@@ -45,6 +47,7 @@ is a quotient, can fail when `N_q(ρ) = 0`.
 
 ## Main results
 
+* `TauCeti.quantumWeylProduct_eq_mul_prod`: the factor `∏_{β > 0} [d_β]_q`.
 * `TauCeti.quantumWeylProduct_smul`: `N_q(w x) = ε(w) N_q(x)` for `w` in the Weyl group.
 * `TauCeti.quantumWeylProduct_apply_of_mem_affineWeylGroup`: `N_q(f x) = ε(w) N_q(x)` for `f ∈ W_ℓ`
   with linear part `w`.
@@ -72,6 +75,24 @@ private theorem sub_inv_ne_zero_of_sq_ne_one {u : Aˣ} (hu : u ^ 2 ≠ 1) :
     (u : A) - (u⁻¹ : Aˣ) ≠ 0 := fun h ↦ hu <| by
   rw [pow_two, mul_eq_one_iff_eq_inv]
   exact Units.ext (sub_eq_zero.mp h)
+
+/-- `[m n]_u = [m]_u [n]_{u^m}`. -/
+private theorem laurentEval_laurentQuantumInteger_natCast_mul (u : Aˣ) (m : ℕ) (n : ℤ) :
+    laurentEval (R := ℤ) u (laurentQuantumInteger (m * n)) =
+      laurentEval (R := ℤ) u (laurentQuantumInteger m) *
+        laurentEval (R := ℤ) (u ^ m) (laurentQuantumInteger n) := by
+  -- It is enough to prove this for `u = T` in `ℤ[T;T⁻¹]`, where `T - T⁻¹` can be cancelled.
+  have hu (p : ℤ[T;T⁻¹]) : laurentEval (R := ℤ) u (laurentEval (genericUnit ℤ ^ m) p) =
+      laurentEval (u ^ m) p :=
+    DFunLike.congr_fun (laurentEval_unique (u ^ m)
+      ((laurentEval (R := ℤ) u).comp (laurentEval (genericUnit ℤ ^ m))) (by simp)) p
+  have h : laurentQuantumInteger (m * n) =
+      laurentQuantumInteger m * laurentEval (genericUnit ℤ ^ m) (laurentQuantumInteger n) := by
+    refine mul_left_cancel₀ (T_sub_T_ne_zero (R := ℤ) (show (1 : ℤ) ≠ -1 by decide)) ?_
+    have h1 := sub_inv_mul_laurentEval_laurentQuantumInteger (genericUnit ℤ ^ m) n
+    rw [← mul_assoc, T_sub_T_neg_mul_laurentQuantumInteger, T_sub_T_neg_mul_laurentQuantumInteger]
+    simpa [← zpow_natCast, ← zpow_mul, ← zpow_neg] using h1.symm
+  rw [h, map_mul, hu]
 
 variable [IsDomain A]
 
@@ -106,28 +127,38 @@ variable {ι R M N : Type*} [Finite ι] [CommRing R] [CharZero R] [AddCommGroup 
   [AddCommGroup N] [Module R N] (P : RootPairing ι R M N) (b : P.Base) (d : ι → ℕ)
   {A : Type*} [CommRing A]
 
-/-- The **quantum Weyl product** `N_u(x) = ∏_{β > 0} [⟨x, β^∨⟩]_{u_β}`, with `u_β = u ^ d_β`, of a
-weight `x` that is integral on every coroot. The integer `⟨x, β^∨⟩` is chosen among the preimages
+/-- The **quantum Weyl product** `N_u(x) = ∏_{β > 0} [d_β ⟨x, β^∨⟩]_u` of a weight `x` that is
+integral on every coroot. The integer `⟨x, β^∨⟩` is chosen among the preimages
 of `P.coroot' β x`; use `TauCeti.quantumWeylProduct_eq` for its value. -/
 noncomputable def quantumWeylProduct (u : Aˣ) (x : M) : A :=
-  ∏ i ∈ posRootsFinset P b, laurentEval (R := ℤ) (u ^ d i)
-    (laurentQuantumInteger (Function.invFun (Int.cast : ℤ → R) (P.coroot' i x)))
+  ∏ i ∈ posRootsFinset P b, laurentEval (R := ℤ) u
+    (laurentQuantumInteger (d i * Function.invFun (Int.cast : ℤ → R) (P.coroot' i x)))
 
 variable {P} in
 /-- The quantum Weyl product of a weight with the integer coordinates `n i = ⟨x, αᵢ^∨⟩`. -/
 theorem quantumWeylProduct_eq (u : Aˣ) {x : M} {n : ι → ℤ} (hn : ∀ i, P.coroot' i x = n i) :
     quantumWeylProduct P b d u x = ∏ i ∈ posRootsFinset P b,
-      laurentEval (R := ℤ) (u ^ d i) (laurentQuantumInteger (n i)) := by
+      laurentEval (R := ℤ) u (laurentQuantumInteger (d i * n i)) := by
   refine Finset.prod_congr rfl fun i _ ↦ ?_
   rw [hn i, Function.leftInverse_invFun Int.cast_injective]
+
+/-- The factor `∏_{β > 0} [d_β]_u` of the quantum Weyl product: the remaining factor is
+`∏_{β > 0} [⟨x, β^∨⟩]_{u_β}` with `u_β = u ^ d_β`. -/
+theorem quantumWeylProduct_eq_mul_prod (u : Aˣ) {x : M} {n : ι → ℤ}
+    (hn : ∀ i, P.coroot' i x = n i) :
+    quantumWeylProduct P b d u x =
+      (∏ i ∈ posRootsFinset P b, laurentEval (R := ℤ) u (laurentQuantumInteger (d i))) *
+        ∏ i ∈ posRootsFinset P b, laurentEval (R := ℤ) (u ^ d i) (laurentQuantumInteger (n i)) := by
+  rw [quantumWeylProduct_eq b d u hn, ← Finset.prod_mul_distrib]
+  exact Finset.prod_congr rfl fun i _ ↦ laurentEval_laurentQuantumInteger_natCast_mul u (d i) (n i)
 
 /-- Ring homomorphisms commute with the quantum Weyl product. -/
 theorem map_quantumWeylProduct {B : Type*} [CommRing B] (f : A →+* B) (u : Aˣ) (x : M) :
     f (quantumWeylProduct P b d u x) = quantumWeylProduct P b d (Units.map (f : A →* B) u) x := by
   rw [quantumWeylProduct, map_prod]
   refine Finset.prod_congr rfl fun i _ ↦ ?_
-  have h : (f.toIntAlgHom.comp (laurentEval (u ^ d i)) : ℤ[T;T⁻¹] →ₐ[ℤ] B) =
-      laurentEval (Units.map (f : A →* B) u ^ d i) := laurentEval_unique _ _ (by simp)
+  have h : (f.toIntAlgHom.comp (laurentEval u) : ℤ[T;T⁻¹] →ₐ[ℤ] B) =
+      laurentEval (Units.map (f : A →* B) u) := laurentEval_unique _ _ (by simp)
   exact DFunLike.congr_fun h _
 
 variable {P d} [IsDomain R] [P.IsCrystallographic] [P.IsReduced]
@@ -141,7 +172,7 @@ theorem quantumWeylProduct_smul (hd : P.IsSymmetrizer d) (u : Aˣ) (w : P.weylGr
   classical
   choose n hn using hx
   -- `F i` is the factor of `x` at the root `i`; it is odd in the root.
-  set F : ι → A := fun i ↦ laurentEval (R := ℤ) (u ^ d i) (laurentQuantumInteger (n i)) with hF
+  set F : ι → A := fun i ↦ laurentEval (R := ℤ) u (laurentQuantumInteger (d i * n i)) with hF
   have hd' (v : P.weylGroup) (i : ι) : d (P.weylGroupToPerm v i) = d i := by
     obtain ⟨v, hv⟩ := v
     induction hv using weylGroup.induction generalizing i with
@@ -153,7 +184,7 @@ theorem quantumWeylProduct_smul (hd : P.IsSymmetrizer d) (u : Aˣ) (w : P.weylGr
     have h1 : n (-i) = -n i := Int.cast_injective (α := R) (by
       rw [← hn, Int.cast_neg, ← hn, indexNeg_neg, coroot'_reflectionPerm_self]; rfl)
     have h2 : d (-i) = d i := hd.apply_reflectionPerm i i
-    simp only [hF, h1, h2, laurentQuantumInteger_neg, map_neg]
+    simp only [hF, h1, h2, mul_neg, laurentQuantumInteger_neg, map_neg]
   have hwx (i : ι) : P.coroot' i (w • x) = n (P.weylGroupToPerm w⁻¹ i) := by
     rw [coroot'_weylGroup_smul, hn]
   rw [quantumWeylProduct_eq b d u hwx, quantumWeylProduct_eq b d u hn,
@@ -192,27 +223,25 @@ private theorem intCast_rootLevel_dvd_iff (i : ι) (n : ℤ) :
 
 omit [Finite ι] [IsDomain A] in
 private theorem sq_pow_zpow_eq_one_iff (hu : IsPrimitiveRoot (u ^ 2) ℓ) (i : ι) (n : ℤ) :
-    ((u ^ d i) ^ 2) ^ n = 1 ↔ (rootLevel d ℓ i : ℤ) ∣ n := by
-  rw [intCast_rootLevel_dvd_iff, ← hu.zpow_eq_one_iff_dvd, zpow_mul, zpow_natCast, pow_right_comm]
+    (u ^ 2) ^ (d i * n) = 1 ↔ (rootLevel d ℓ i : ℤ) ∣ n := by
+  rw [intCast_rootLevel_dvd_iff, hu.zpow_eq_one_iff_dvd]
 
-omit [Finite ι] [IsDomain A] in
-private theorem sq_pow_ne_one (hu : IsPrimitiveRoot (u ^ 2) ℓ) {i : ι}
-    (hl : rootLevel d ℓ i ≠ 1) : (u ^ d i) ^ 2 ≠ 1 := fun h ↦ hl <| by
-  have h1 := (sq_pow_zpow_eq_one_iff hu i 1).mp (by rw [zpow_one, h])
-  exact Nat.dvd_one.mp (by exact_mod_cast h1)
+omit [IsDomain A] [NeZero ℓ] in
+private theorem sq_ne_one (hu : IsPrimitiveRoot (u ^ 2) ℓ) (hl : ℓ ≠ 1) : u ^ 2 ≠ 1 := fun h ↦
+  hl (hu.unique (h ▸ IsPrimitiveRoot.one))
 
 omit [P.IsReduced] in
 include hd in
 /-- **The quantum Weyl product vanishes exactly on the walls of the level-`ℓ` affine Weyl group**:
-if `u²` is a primitive `ℓ`-th root of unity and no `ℓ_β` is `1`, then `N_u(x) = 0` if and only if
+if `u²` is a primitive `ℓ`-th root of unity and `ℓ ≠ 1`, then `N_u(x) = 0` if and only if
 `⟨x, β^∨⟩ ∈ ℓ_β ℤ` for some root `β`. -/
 theorem quantumWeylProduct_eq_zero_iff (hu : IsPrimitiveRoot (u ^ 2) ℓ)
-    (hl : ∀ i, rootLevel d ℓ i ≠ 1) {x : M} (hx : ∀ i, ∃ n : ℤ, P.coroot' i x = n) :
+    (hl : ℓ ≠ 1) {x : M} (hx : ∀ i, ∃ n : ℤ, P.coroot' i x = n) :
     quantumWeylProduct P b d u x = 0 ↔ ∃ (i : ι) (n : ℤ), P.coroot' i x = n * rootLevel d ℓ i := by
   choose n hn using hx
-  have key (i : ι) : laurentEval (R := ℤ) (u ^ d i) (laurentQuantumInteger (n i)) = 0 ↔
+  have key (i : ι) : laurentEval (R := ℤ) u (laurentQuantumInteger (d i * n i)) = 0 ↔
       ∃ m : ℤ, P.coroot' i x = m * rootLevel d ℓ i := by
-    rw [laurentEval_laurentQuantumInteger_eq_zero_iff (sq_pow_ne_one hu (hl i)),
+    rw [laurentEval_laurentQuantumInteger_eq_zero_iff (sq_ne_one hu hl),
       sq_pow_zpow_eq_one_iff hu, dvd_def]
     refine exists_congr fun m ↦ ?_
     rw [hn, mul_comm]
@@ -231,7 +260,7 @@ theorem quantumWeylProduct_eq_zero_iff (hu : IsPrimitiveRoot (u ^ 2) ℓ)
 include hd in
 /-- The quantum Weyl product is invariant under the translation by `ℓ_β β`. -/
 private theorem quantumWeylProduct_add_rootLevel_smul_root (hu : IsPrimitiveRoot (u ^ 2) ℓ)
-    (hl : ∀ i, rootLevel d ℓ i ≠ 1) {x : M} (hx : ∀ i, ∃ n : ℤ, P.coroot' i x = n) (j : ι) :
+    (hl : ℓ ≠ 1) {x : M} (hx : ∀ i, ∃ n : ℤ, P.coroot' i x = n) (j : ι) :
     quantumWeylProduct P b d u (x + (rootLevel d ℓ j : K) • P.root j) =
       quantumWeylProduct P b d u x := by
   choose n hn using hx
@@ -245,16 +274,16 @@ private theorem quantumWeylProduct_add_rootLevel_smul_root (hu : IsPrimitiveRoot
   have he2 : e ^ 2 = 1 := by
     rw [he, ← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast]
     exact (hu.zpow_eq_one_iff_dvd _).mpr ((intCast_rootLevel_dvd_iff j _).mp dvd_rfl)
-  have hexp (i : ι) : (u ^ d i) ^ (rootLevel d ℓ j * P.pairingIn ℤ j i) =
+  have hexp (i : ι) : u ^ ((d i : ℤ) * (rootLevel d ℓ j * P.pairingIn ℤ j i)) =
       e ^ P.pairingIn ℤ i j := by
-    rw [he, ← zpow_natCast u, ← zpow_mul, ← zpow_mul]
+    rw [he, ← zpow_mul]
     congr 1
     linear_combination (rootLevel d ℓ j : ℤ) * hd.mul_pairingIn i j
-  have hfac (i : ι) : laurentEval (R := ℤ) (u ^ d i)
-      (laurentQuantumInteger (n i + rootLevel d ℓ j * P.pairingIn ℤ j i)) =
+  have hfac (i : ι) : laurentEval (R := ℤ) u
+      (laurentQuantumInteger (d i * (n i + rootLevel d ℓ j * P.pairingIn ℤ j i))) =
         ((e ^ P.pairingIn ℤ i j : Aˣ) : A) *
-          laurentEval (R := ℤ) (u ^ d i) (laurentQuantumInteger (n i)) := by
-    rw [laurentEval_laurentQuantumInteger_add (sq_pow_ne_one hu (hl i)), hexp]
+          laurentEval (R := ℤ) u (laurentQuantumInteger (d i * n i)) := by
+    rw [mul_add, laurentEval_laurentQuantumInteger_add (sq_ne_one hu hl), hexp]
     rw [← zpow_natCast, zpow_comm, hexp, zpow_comm, zpow_natCast, he2, one_zpow]
   -- The signs multiply to `e ^ ⟨2ρ, β^∨⟩`, and `⟨2ρ, β^∨⟩` is even.
   have hsum : ∑ i ∈ posRootsFinset P b, P.pairingIn ℤ i j = 2 * b.flip.height j := by
@@ -270,10 +299,10 @@ private theorem quantumWeylProduct_add_rootLevel_smul_root (hu : IsPrimitiveRoot
 
 include hd in
 /-- **The quantum Weyl product is invariant under the translations of `W_ℓ`**, the lattice spanned
-by the `ℓ_β β`: if `u²` is a primitive `ℓ`-th root of unity and no `ℓ_β` is `1`, then
+by the `ℓ_β β`: if `u²` is a primitive `ℓ`-th root of unity and `ℓ ≠ 1`, then
 `N_u(x + t) = N_u(x)`. -/
 theorem quantumWeylProduct_add_of_mem_span (hu : IsPrimitiveRoot (u ^ 2) ℓ)
-    (hl : ∀ i, rootLevel d ℓ i ≠ 1) {x t : M} (hx : ∀ i, ∃ n : ℤ, P.coroot' i x = n)
+    (hl : ℓ ≠ 1) {x t : M} (hx : ∀ i, ∃ n : ℤ, P.coroot' i x = n)
     (ht : t ∈ Submodule.span ℤ (range fun i ↦ (rootLevel d ℓ i : K) • P.root i)) :
     quantumWeylProduct P b d u (x + t) = quantumWeylProduct P b d u x := by
   suffices h : t ∈ P.flip.coweightLattice ∧ ∀ x ∈ P.flip.coweightLattice,
@@ -296,10 +325,10 @@ theorem quantumWeylProduct_add_of_mem_span (hu : IsPrimitiveRoot (u ^ 2) ℓ)
       rw [← h.2 _ (add_mem hx (neg_mem h.1)), neg_add_cancel_right]⟩
 
 /-- **The quantum Weyl product is alternating under the level-`ℓ` affine Weyl group**: if `u²` is a
-primitive `ℓ`-th root of unity and no `ℓ_β` is `1`, then `N_u(f x) = ε(w) N_u(x)` for `f ∈ W_ℓ`
+primitive `ℓ`-th root of unity and `ℓ ≠ 1`, then `N_u(f x) = ε(w) N_u(x)` for `f ∈ W_ℓ`
 with linear part `w ∈ W`. -/
 theorem quantumWeylProduct_apply_of_mem_affineWeylGroup (hu : IsPrimitiveRoot (u ^ 2) ℓ)
-    (hl : ∀ i, rootLevel d ℓ i ≠ 1) {f : M ≃ᵃ[K] M}
+    (hl : ℓ ≠ 1) {f : M ≃ᵃ[K] M}
     (hf : f ∈ (P.levelPairing hd ℓ).affineWeylGroup) {w : P.weylGroup}
     (hw : f.linear = Equiv.weightHom P w) {x : M} (hx : ∀ i, ∃ n : ℤ, P.coroot' i x = n) :
     quantumWeylProduct P b d u (f x) =
