@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 public import Mathlib.Analysis.InnerProductSpace.Subspace
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
+import TauCeti.Topology.Algebra.Module.Separable
 
 /-!
 # Approximation and expansion by orthogonal projections
@@ -17,7 +18,9 @@ vector is a limit along `l` of vectors `w i ∈ U i`; the subspaces need not be 
 sequence of finite-element spaces on refined meshes. By the best-approximation property, the
 orthogonal projections onto `U i` then converge pointwise to the identity, and since they have
 norm at most `1`, they also map convergent families to convergent families. Mathlib's
-`Submodule.starProjection_tendsto_self` is the case of a monotone family with dense union.
+`Submodule.starProjection_tendsto_self` is the case of a monotone family with dense union. For
+every separable set there is an increasing sequence of finite-dimensional subspaces whose
+projections converge pointwise to the identity on its closure.
 
 For mutually orthogonal subspaces `V i` that admit orthogonal projections, every vector in the
 closure of `⨆ i, V i` is the unconditional sum of its projections onto the `V i`. This expansion
@@ -32,6 +35,9 @@ to the Wiener chaoses.
   at `v` and `v i → v`, then the projections of `v i` converge to `v`.
 * `Submodule.tendsto_starProjection_self_of_tendsto_infDist`: if the distance of `v` to `U i`
   tends to `0`, the projections of `v` onto `U i` converge to `v`.
+* `TopologicalSpace.IsSeparable.exists_monotone_finiteDimensional_tendsto_starProjection`: a
+  separable set is approximated by the projections onto an increasing sequence of
+  finite-dimensional subspaces.
 * `OrthogonalFamily.hasSum_starProjection`: for an orthogonal family of subspaces `V i`, every
   vector in the closure of their span is the sum of its projections onto the `V i`.
 * `OrthogonalFamily.sum_norm_sq_starProjection_le` and
@@ -44,6 +50,12 @@ The lemmas `tendsto_starProjection_self_of_exists_tendsto` and
 `tendsto_starProjection_of_tendsto` are adapted from local steps of
 `tendsto_inner_galerkinCovariance` in
 `MSSS/Lattice/SPDE.lean` of https://github.com/bjbraams/lean-MSSS.
+
+`TopologicalSpace.IsSeparable.exists_monotone_finiteDimensional_tendsto_starProjection` is adapted
+from brownian-motion (https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/Ito/TraceQuadVariation.lean` by Rémy Degenne, declaration
+`exists_finiteDimensional_tendsto_starProjection`.
 -/
 
 public section
@@ -77,6 +89,18 @@ theorem tendsto_starProjection_self_of_tendsto_infDist {v : E}
     Tendsto (fun i ↦ (U i).starProjection v) l (𝓝 v) := by
   rw [tendsto_iff_dist_tendsto_zero]
   simpa only [dist_comm _ v, dist_starProjection_eq_infDist] using hv
+
+/-- **Finite-dimensional approximation of a separable set**: for a separable subset `S` of an inner
+product space, there is an increasing sequence of finite-dimensional subspaces such that the
+orthogonal projections onto them converge pointwise to the identity on the closure of `S`. -/
+theorem _root_.TopologicalSpace.IsSeparable.exists_monotone_finiteDimensional_tendsto_starProjection
+    (𝕜 : Type*) {E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {S : Set E}
+    (hS : TopologicalSpace.IsSeparable S) :
+    ∃ (V : ℕ → Submodule 𝕜 E) (_ : ∀ n, FiniteDimensional 𝕜 (V n)), Monotone V ∧
+      ∀ y ∈ closure S, Tendsto (fun n ↦ (V n).starProjection y) atTop (𝓝 y) := by
+  obtain ⟨V, hV, hfg, hSV⟩ := hS.exists_monotone_fg_tendsto_infDist 𝕜
+  have hfin (n : ℕ) : FiniteDimensional 𝕜 (V n) := (fg_iff_finiteDimensional _).1 (hfg n)
+  exact ⟨V, hfin, hV, fun y hy ↦ tendsto_starProjection_self_of_tendsto_infDist (hSV y hy)⟩
 
 /-- If the orthogonal projections onto `U i` converge to `v` at `v` and `v i → v`, then the
 projections of `v i` onto `U i` converge to `v`. -/

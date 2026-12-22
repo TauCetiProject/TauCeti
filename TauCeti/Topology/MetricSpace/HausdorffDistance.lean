@@ -31,7 +31,8 @@ mutual distance at least `δ`, the distances from any point to the two sets add 
 complement is bounded (`Bornology.IsBounded.exists_forall_infDist_compl_le`), and at a point of an
 open set with nonempty complement it is positive (`IsOpen.infDist_compl_pos`).
 The distance from the center to a nonempty sphere is its radius
-(`Metric.infDist_center_sphere`).
+(`Metric.infDist_center_sphere`). Along an increasing family of sets, the distance from any point
+of the closure of the union tends to `0` (`Monotone.tendsto_infDist_of_mem_closure_iUnion`).
 
 Hausdorff convergence to zero passes along chains of sets: if `A i` approaches `B i` and `B i`
 approaches `Z` in the Hausdorff extended distance, then `A i` approaches `Z`
@@ -79,6 +80,14 @@ For an isometry `ι : Z → E` and a dense set `D ⊆ Z`, every point `y : E` ha
 whose distance to each `s : Z` is at most `2 * dist (ι s) y` plus any prescribed positive slack
 (`Isometry.exists_mem_dist_le_two_mul_dist_add`). This brings an approximation made in the ambient
 space `E` back to `D`.
+
+## Provenance
+
+`Monotone.tendsto_infDist_of_mem_closure_iUnion` generalizes a step of the proof of
+`exists_finiteDimensional_tendsto_starProjection` in brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
+`BrownianMotion/Ito/TraceQuadVariation.lean` by Rémy Degenne.
 -/
 
 public section
@@ -163,6 +172,17 @@ theorem le_infDist_add_infDist {X : Type*} [PseudoMetricSpace X] {x : X} {s t : 
     δ ≤ infDist x s + infDist x t := by
   simpa using le_mul_infDist_add_mul_infDist (x' := x) (C := 1) (D := 1) hs ht
     fun y hy y' hy' ↦ by simpa using (h y hy y' hy').trans (dist_triangle_left y y' x)
+
+/-- Along an increasing family of sets `s i`, the distance to `s i` from any point of the closure
+of the union `⋃ i, s i` tends to `0`. -/
+theorem _root_.Monotone.tendsto_infDist_of_mem_closure_iUnion {X ι : Type*} [PseudoMetricSpace X]
+    [Preorder ι] {s : ι → Set X} (hs : Monotone s) {x : X} (hx : x ∈ closure (⋃ i, s i)) :
+    Tendsto (fun i ↦ infDist x (s i)) atTop (𝓝 0) := by
+  refine tendsto_order.2 ⟨fun a ha ↦ .of_forall fun i ↦ ha.trans_le infDist_nonneg, fun ε hε ↦ ?_⟩
+  obtain ⟨y, hy, hxy⟩ := mem_closure_iff.1 hx ε hε
+  obtain ⟨i, hi⟩ := mem_iUnion.1 hy
+  filter_upwards [eventually_ge_atTop i] with j hij
+  exact (infDist_le_dist_of_mem (hs hij hi)).trans_lt hxy
 
 /-- On a bounded set the distance to the complement is bounded. If the complement is empty the
 distance is `0`; otherwise it is at most the distance to any point of the complement. -/
