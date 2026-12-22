@@ -17,7 +17,8 @@ sections `Γ(Y, U) ⟶ Γ(X, f⁻¹ U)` are all monomorphisms is an epimorphism
 presheafed-space criterion `AlgebraicGeometry.PresheafedSpace.epi_of_base_surjective_of_c_app_mono`.
 We also record left/right cancellation of global-section maps of an isomorphism
 (`iso_inv_c_app_top_comp_hom`, `iso_hom_c_app_top_comp_inv`) and stalk locality inherited from a
-factorization (`isLocalHom_stalkMap_of_comp_eq`). Descent along quotient maps is in
+factorization (`isLocalHom_stalkMap_of_comp_eq`). The range on points of a composite is the image
+of the range of the first morphism (`range_comp_base`). Descent along quotient maps is in
 `TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Descent`.
 -/
 
@@ -28,6 +29,12 @@ open CategoryTheory Opposite
 namespace AlgebraicGeometry
 
 namespace LocallyRingedSpace
+
+/-- The range on points of a composite `f ≫ g` of morphisms of locally ringed spaces is the image
+under `g` of the range of `f`. -/
+theorem range_comp_base {X Y Z : LocallyRingedSpace} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    Set.range (f ≫ g).base = g.base '' Set.range f.base := by
+  rw [comp_base, TopCat.coe_comp, Set.range_comp]
 
 /-- **A morphism of locally ringed spaces which is surjective on points and a monomorphism on
 sections is an epimorphism.** -/
