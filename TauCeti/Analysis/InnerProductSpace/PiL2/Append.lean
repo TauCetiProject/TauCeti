@@ -91,8 +91,7 @@ theorem append_single_castAdd (i : Fin m) :
       ψ₁ (EuclideanSpace.single i 1) := by
   have hi : finAddEquivProd (EuclideanSpace.single (Fin.castAdd n i) (1 : 𝕜)) =
       (EuclideanSpace.single i 1, 0) := by
-    ext j <;> simp [Pi.single_apply, Fin.ext_iff]
-    omega
+    ext j <;> simp [Fin.ext_iff]
   rw [append_apply, hi, map_zero, add_zero]
 
 /-- The orthogonal sum sends the last coordinate vectors to the images under `ψ₂`. -/
@@ -102,8 +101,7 @@ theorem append_single_natAdd (i : Fin n) :
       ψ₂ (EuclideanSpace.single i 1) := by
   have hi : finAddEquivProd (EuclideanSpace.single (Fin.natAdd m i) (1 : 𝕜)) =
       (0, EuclideanSpace.single i 1) := by
-    ext j <;> simp [Pi.single_apply, Fin.ext_iff]
-    omega
+    ext j <;> simp [Fin.ext_iff]
   rw [append_apply, hi, map_zero, zero_add]
 
 end Append

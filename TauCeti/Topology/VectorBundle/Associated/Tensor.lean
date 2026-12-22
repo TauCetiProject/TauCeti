@@ -61,9 +61,9 @@ variable {𝕜 B G H F F₁ F₂ : Type*} [NontriviallyNormedField 𝕜] [Comple
   [FiberBundle H Q] [∀ b, MulAction Hᵐᵒᵖ (Q b)] [PrincipalBundle H Q]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
   [DistribMulAction (G × H) F] [SMulCommClass (G × H) 𝕜 F] [ContinuousSMul (G × H) F]
-  [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [FiniteDimensional 𝕜 F₁]
+  [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
   [DistribMulAction G F₁] [SMulCommClass G 𝕜 F₁] [ContinuousSMul G F₁]
-  [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] [FiniteDimensional 𝕜 F₂]
+  [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
   [DistribMulAction H F₂] [SMulCommClass H 𝕜 F₂] [ContinuousSMul H F₂]
   (e : F ≃ₗ[𝕜] F₁ ⊗[𝕜] F₂)
 
@@ -94,8 +94,9 @@ theorem fiberProdTensorEquiv_mk {b : B} (p : P b) (q : Q b) (w : F) :
         (mkContinuousLinearEquiv 𝕜 H (F := F₂) q).toLinearMap (e w) := by
   simp only [fiberProdTensorEquiv, LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology,
     LinearEquiv.trans_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
-    mkContinuousLinearEquiv_symm_apply_mk, FiberProd.division_mk, he, TensorProduct.congr_apply]
-  rw [← LinearMap.comp_apply, ← TensorProduct.map_comp]
+    mkContinuousLinearEquiv_symm_apply_mk, FiberProd.division_mk, he]
+  rw [← LinearEquiv.coe_toLinearMap, TensorProduct.toLinearMap_congr, ← LinearMap.comp_apply,
+    ← TensorProduct.map_comp]
   congr 2 <;> ext v <;> simp [← mk_smul, smul_division]
 
 /-- **The inverse tensor comparison on pure tensors**:
@@ -105,6 +106,8 @@ theorem fiberProdTensorEquiv_symm_tmul {b : B} (p : P b) (q : Q b) (v : F₁) (w
       mk (G × H) (FiberProd.mk p q) (e.symm (v ⊗ₜ[𝕜] w)) := by
   rw [ContinuousLinearEquiv.symm_apply_eq, fiberProdTensorEquiv_mk he]
   simp
+
+variable [FiniteDimensional 𝕜 F₁] [FiniteDimensional 𝕜 F₂]
 
 /-- **The tensor comparison is continuous** on total spaces. -/
 theorem continuous_fiberProdTensorEquiv :
@@ -127,15 +130,18 @@ theorem continuous_fiberProdTensorEquiv :
       TotalSpace.mk' F₂ (E := AssociatedBundle H Q F₂) y.1.proj (mk H y.1.snd.snd (b₂ j)) :=
     (FiberProd.continuous_totalSpaceMk_snd.comp continuous_fst).totalSpaceMk_associatedBundleMk
       continuous_const
-  have h := Continuous.sum_totalSpace 𝕜 Finset.univ
-    (fun i (y : TotalSpace (G × H) (FiberProd P Q) × F) ↦ (b₁.tensorProduct b₂).repr (e y.2) i •
-      (mk G y.1.snd.fst (b₁ i.1) ⊗ₜ[𝕜] mk H y.1.snd.snd (b₂ i.2)))
-    ((FiberBundle.continuous_proj (G × H) (FiberProd P Q)).comp continuous_fst) fun i _ ↦
-      ((hc i).comp continuous_snd).smul_totalSpace ((h₁ i.1).tmul_section (h₂ i.2))
+  have hterm (i) : Continuous fun y : TotalSpace (G × H) (FiberProd P Q) × F ↦
+      TotalSpace.mk' (ProjectiveTensor 𝕜 F₁ F₂)
+        (E := fun b ↦ AssociatedBundle G P F₁ b ⊗[𝕜] AssociatedBundle H Q F₂ b) y.1.proj
+        ((b₁.tensorProduct b₂).repr (e y.2) i •
+          (mk G y.1.snd.fst (b₁ i.1) ⊗ₜ[𝕜] mk H y.1.snd.snd (b₂ i.2))) :=
+    ((hc i).comp continuous_snd).smul_totalSpace ((h₁ i.1).tmul_section (h₂ i.2))
+  have h := Continuous.sum_totalSpace 𝕜 Finset.univ _
+    ((FiberBundle.continuous_proj (G × H) (FiberProd P Q)).comp continuous_fst) fun i _ ↦ hterm i
   refine h.congr fun y ↦ congrArg (TotalSpace.mk _) ?_
   refine Eq.trans ?_ (fiberProdTensorEquiv_mk he y.1.snd.fst y.1.snd.snd y.2).symm
-  conv_rhs => rw [← (b₁.tensorProduct b₂).sum_repr (e y.2)]
-  simp [Module.Basis.tensorProduct_apply]
+  conv_rhs => rw [← (b₁.tensorProduct b₂).sum_repr (e y.2), map_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by simp [Module.Basis.tensorProduct_apply']
 
 /-- **The inverse tensor comparison is continuous** on total spaces. -/
 theorem continuous_fiberProdTensorEquiv_symm :
