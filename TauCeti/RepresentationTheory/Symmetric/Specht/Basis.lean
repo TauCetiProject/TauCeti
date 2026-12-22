@@ -24,9 +24,6 @@ open CategoryTheory
 
 variable {n : ℕ}
 
-private noncomputable instance : Invertible ((Nat.card (Equiv.Perm (Fin n)) : ℂ)) :=
-  invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
-
 private instance : ∀ μ : n.Partition,
     Representation.IsIrreducible (spechtModuleℂ μ).ρ := fun μ =>
   (FDRep.simple_iff_isIrreducible (spechtModuleℂ μ)).mp inferInstance

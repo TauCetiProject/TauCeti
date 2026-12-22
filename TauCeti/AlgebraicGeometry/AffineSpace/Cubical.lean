@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.SuccAbove
 
 /-!
 # Faces and coordinate projections of algebraic cubes

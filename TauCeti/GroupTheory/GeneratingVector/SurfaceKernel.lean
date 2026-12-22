@@ -275,7 +275,7 @@ theorem surfaceKernelHomEquiv_symm_smul (g : G) (φ : SurfaceKernelHom G σ) :
 it satisfies the power relations, but sends `C j` to `1`, of order `1 < σ.m j`. -/
 example (φ : SurfaceKernelHom G σ) (hr : 0 < σ.r) : φ.val ≠ 1 := fun h => by
   have := φ.orderOf_C ⟨0, hr⟩
-  rw [h, MonoidHom.one_apply, orderOf_one] at this
+  rw [h, one_apply, orderOf_one] at this
   have := σ.two_le ⟨0, hr⟩
   omega
 

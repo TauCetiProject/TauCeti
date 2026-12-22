@@ -24,10 +24,17 @@ restricting to a predicate and pushing forward along the inclusion keeps the par
 on the predicate (`Finsupp.mapDomain_subtypeDomain_eq_filter`); for the complement of a pair
 `{x, y}` this subtracts the components at `x` and `y`
 (`Finsupp.mapDomain_subtypeDomain_compl_pair`); a function is the push-forward of its restriction
-to a set exactly when it is supported there (`Finsupp.mapDomain_subtypeDomain_eq_self_iff`). The
+to a set exactly when it is supported there (`Finsupp.mapDomain_subtypeDomain_eq_self_iff`).
+Restricting the push-forward from a set `s` to a set disjoint from `s` gives zero
+(`Finsupp.subtypeDomain_mapDomain_of_disjoint`), and a function vanishing on a set `t` is the sum
+of the push-forwards of its restrictions to `(s ∪ t)ᶜ` and to `s`
+(`Finsupp.mapDomain_subtypeDomain_compl_union_add_mapDomain_subtypeDomain`). The
 weight of the push-forward along `f` is the weight for the pulled-back weights
 (`Finsupp.weight_mapDomain`), and pushing forward does not increase a sum with a subadditive
-summand (`Finsupp.sum_mapDomain_index_le`).
+summand (`Finsupp.sum_mapDomain_index_le`). For a function `α` on a finite type, a sum of an
+additive summand over the push-forward along `x` of `α` is the sum of `g (x i) (α i)`
+(`Finsupp.sum_mapDomain_equivFunOnFinite_symm`). Applying this twice gives the corresponding
+identity for quadratic forms (`Finsupp.sum_sum_mapDomain_equivFunOnFinite_symm`).
 
 A finitely supported function on pairs is the diagonal push-forward of `α` exactly when it is
 supported on the diagonal and its push-forward along `Prod.fst` is `α`
@@ -120,6 +127,15 @@ theorem subtypeDomain_mapDomain_subtype {α M : Type*} [AddCommMonoid M] {p : α
   ext a
   rw [subtypeDomain_apply, mapDomain_apply_of_injective Subtype.val_injective]
 
+/-- Pushing forward a finitely supported function on a set `s` along the inclusion and restricting
+to a set `t` disjoint from `s` gives zero. -/
+theorem subtypeDomain_mapDomain_of_disjoint {α M : Type*} [AddCommMonoid M] {s t : Set α}
+    (hst : Disjoint s t) (f : s →₀ M) : (f.mapDomain Subtype.val).subtypeDomain (· ∈ t) = 0 := by
+  ext ⟨a, ha⟩
+  rw [subtypeDomain_apply, mapDomain_of_notMem_range _ _ (by
+    rintro ⟨b, rfl⟩
+    exact Set.disjoint_left.1 hst b.property ha), zero_apply]
+
 /-- Restricting a finitely supported function to a predicate `p` and pushing it forward along the
 inclusion keeps the part of the function on `p`. -/
 @[simp]
@@ -173,6 +189,22 @@ theorem mapDomain_subtypeDomain_compl_pair {α M : Type*} [AddCommGroup M] {x y 
       simp [single_eq_of_ne hxy]
     · obtain rfl : i = y := by simpa [hix] using hi
       simp [single_eq_of_ne hix]
+
+/-- A finitely supported function vanishing on a set `t` is the sum of the push-forwards along the
+inclusions of its restrictions to the complement of `s ∪ t` and to `s`. -/
+theorem mapDomain_subtypeDomain_compl_union_add_mapDomain_subtypeDomain {α M : Type*}
+    [AddCommMonoid M] {s t : Set α} {f : α →₀ M} (hf : f.subtypeDomain (· ∈ t) = 0) :
+    (f.subtypeDomain (· ∈ (s ∪ t)ᶜ)).mapDomain Subtype.val +
+      (f.subtypeDomain (· ∈ s)).mapDomain Subtype.val = f := by
+  classical
+  ext i
+  rw [add_apply, mapDomain_subtypeDomain_eq_filter, mapDomain_subtypeDomain_eq_filter]
+  by_cases his : i ∈ s
+  · simp [his]
+  by_cases hit : i ∈ t
+  · have hfi : f i = 0 := by simpa using congr($hf ⟨i, hit⟩)
+    simp [his, hit, hfi]
+  · simp [his, hit]
 
 /-- Restricting `single a m` to a predicate `p` which holds at `a` gives `single ⟨a, ha⟩ m`. -/
 @[simp]
@@ -265,5 +297,27 @@ theorem isChain_support_mapDomain {α β M : Type*} [LinearOrder α] [Preorder �
   refine hf.isChain_range.mono fun b hb ↦ ?_
   obtain ⟨a, -, rfl⟩ := Finset.mem_image.1 (mapDomain_support (Finset.mem_coe.1 hb))
   exact Set.mem_range_self a
+
+/-- Summing an additive function over the push-forward along `x` of the finitely supported
+function on a finite type with values `α` is summing over the indices, provided the summand
+`g b` is additive and satisfies `g b 0 = 0`. -/
+theorem sum_mapDomain_equivFunOnFinite_symm {ι β M N : Type*} [Fintype ι] [AddCommMonoid M]
+    [AddCommMonoid N] (α : ι → M) (x : ι → β) {g : β → M → N} (hg0 : ∀ b, g b 0 = 0)
+    (hgadd : ∀ b m₁ m₂, g b (m₁ + m₂) = g b m₁ + g b m₂) :
+    ((equivFunOnFinite.symm α).mapDomain x).sum g = ∑ i, g (x i) (α i) := by
+  rw [sum_mapDomain_index hg0 hgadd, sum_fintype _ _ fun i ↦ hg0 _]
+  simp only [coe_equivFunOnFinite_symm]
+
+/-- The quadratic form of `K` on the push-forward along `x` of a family `α` on a finite type is
+`∑ᵢ ∑ⱼ αᵢ K(xᵢ, xⱼ) αⱼ`. -/
+theorem sum_sum_mapDomain_equivFunOnFinite_symm {ι β R : Type*} [Fintype ι]
+    [NonUnitalNonAssocSemiring R] (α : ι → R) (x : ι → β) (K : β → β → R) :
+    (((equivFunOnFinite.symm α).mapDomain x).sum fun z a ↦
+      ((equivFunOnFinite.symm α).mapDomain x).sum fun w b ↦ a * K z w * b) =
+      ∑ i, ∑ j, α i * K (x i) (x j) * α j := by
+  rw [sum_mapDomain_equivFunOnFinite_symm α x (by simp)
+    fun _ _ _ ↦ by simp only [add_mul, sum_add]]
+  exact Finset.sum_congr rfl fun i _ ↦ sum_mapDomain_equivFunOnFinite_symm α x
+    (g := fun w b ↦ α i * K (x i) w * b) (by simp) fun _ _ _ ↦ mul_add _ _ _
 
 end Finsupp

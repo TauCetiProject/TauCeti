@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Ring.Action.Basic
 public import Mathlib.Algebra.Ring.Hom.Defs
 public import Mathlib.Algebra.Ring.Invertible
 import Mathlib.Algebra.GroupWithZero.Commute
@@ -23,6 +24,7 @@ and distributive negation, and the image of `⅟2` under ring homomorphisms:
 * `TauCeti.ringInverse_neg_one_pow_mul`: multiplying on the left by `(-1) ^ k` commutes with
   `Ring.inverse`.
 * `TauCeti.two_mul_map_invOf_two`: a ring homomorphism sends `⅟2` to a half of `1`.
+* `TauCeti.smul_invOf_natCast`: a ring action fixes the inverse of an invertible natural number.
 * `Commute.ringInverse_right`: an element commuting with `b` commutes with `Ring.inverse b`.
 * `Ring.inverse_one_sub_eq`: the resolvent identity
   `Ring.inverse (1 - x) = 1 + x * Ring.inverse (1 - x)` when `1 - x` is a unit.
@@ -64,6 +66,17 @@ namespace TauCeti
 theorem two_mul_map_invOf_two {R S F : Type*} [NonAssocSemiring R] [NonAssocSemiring S]
     [Invertible (2 : R)] [FunLike F R S] [RingHomClass F R S] (f : F) : 2 * f ⅟2 = 1 := by
   rw [← map_ofNat f 2, ← map_mul, mul_invOf_self, map_one]
+
+/-- An action of a monoid on a semiring by ring homomorphisms fixes the inverse of every natural
+number that is invertible in the semiring. -/
+@[simp]
+theorem smul_invOf_natCast {G R : Type*} [Monoid G] [Semiring R] [MulSemiringAction G R] (g : G)
+    (n : ℕ) [Invertible (n : R)] : g • ⅟(n : R) = ⅟(n : R) := by
+  have hn : g • (n : R) = n := by
+    rw [← MulSemiringAction.toRingHom_apply, map_natCast]
+  refine (invOf_eq_left_inv ?_).symm
+  calc g • ⅟(n : R) * n = g • (⅟(n : R) * n) := by rw [smul_mul', hn]
+    _ = 1 := by rw [invOf_mul_self, smul_one]
 
 end TauCeti
 

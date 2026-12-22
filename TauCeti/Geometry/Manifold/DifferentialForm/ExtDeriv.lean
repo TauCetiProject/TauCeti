@@ -300,6 +300,15 @@ theorem mextDerivWithin_sub (hs : UniqueMDiffWithinAt I s x)
   rw [sub_eq_add_neg, mextDerivWithin_add hs hφ (by simpa using hη.neg),
     mextDerivWithin_neg hs, sub_eq_add_neg]
 
+/-- The exterior derivative is subtractive on forms whose coordinate expressions in the chart at
+the point are differentiable within `range I` there. -/
+theorem mextDeriv_sub
+    (hφ : DifferentiableWithinAt ℝ (φ.inChartAt x) (range I) (extChartAt I x x))
+    (hη : DifferentiableWithinAt ℝ (η.inChartAt x) (range I) (extChartAt I x x)) :
+    mextDeriv (φ - η) x = mextDeriv φ x - mextDeriv η x := by
+  simp only [← mextDerivWithin_univ]
+  exact mextDerivWithin_sub (uniqueMDiffWithinAt_univ I) (by simpa using hφ) (by simpa using hη)
+
 /-- Swapping two tangent vectors negates the exterior derivative of a one-form. -/
 theorem mextDeriv_apply_swap (φ : RoughForm I M F 1) (x : M) (v w : TangentSpace I x) :
     mextDeriv φ x ![v, w] = -mextDeriv φ x ![w, v] :=
@@ -487,12 +496,21 @@ theorem mextDeriv_ofFunction_apply_eq_zero_iff {f : M → F} {x : M} :
     ext v
     simp [mvfderiv, h]
 
-/-- The exterior derivative of the `0`-form of the zero function vanishes. -/
-@[simp]
-theorem mextDeriv_ofFunction_zero : mextDeriv (RoughForm.ofFunction I (0 : M → F)) = 0 := by
-  funext x
+/-- If two functions are differentiable at `x` and their `0`-forms have the same exterior
+derivative at `x`, then the manifold derivative of their difference vanishes at `x`. -/
+theorem mfderiv_sub_eq_zero_of_mextDeriv_ofFunction_eq {f g : M → F} {x : M}
+    (hf : MDifferentiableAt I 𝓘(ℝ, F) f x) (hg : MDifferentiableAt I 𝓘(ℝ, F) g x)
+    (hfg : mextDeriv (RoughForm.ofFunction I f) x = mextDeriv (RoughForm.ofFunction I g) x) :
+    mfderiv I 𝓘(ℝ, F) (f - g) x = 0 := by
+  rw [mfderiv_sub hf hg]
   ext v
-  simp [mextDeriv_ofFunction]
+  have h := congrArg (fun φ ↦ φ ![v]) hfg
+  simp only [mextDeriv_ofFunction_apply] at h
+  exact sub_eq_zero.mpr h
+
+/-- The exterior derivative of the `0`-form of the zero function vanishes. -/
+theorem mextDeriv_ofFunction_zero : mextDeriv (RoughForm.ofFunction I (0 : M → F)) = 0 := by
+  simp
 
 /-- The exterior derivative of a function which is constant near a point vanishes there. -/
 theorem mextDeriv_ofFunction_eq_zero_of_eventuallyEq_const {g : M → F} {x : M}

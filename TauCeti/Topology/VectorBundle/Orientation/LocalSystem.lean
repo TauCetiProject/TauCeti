@@ -178,6 +178,15 @@ theorem signLocalSystem_def :
       (isCoveringMap_proj (F := F) (E := E) hι).signLocalSystem R _ proj_comp_deck :=
   (rfl)
 
+/-- The orientation local system indexed by `Fin n` is independent of the expression for `n`.
+Both indexing types have cardinality equal to the fibre dimension. -/
+theorem signLocalSystem_fin_congr {m n : ℕ}
+    (hm : Fintype.card (Fin m) = finrank ℝ F) (hn : Fintype.card (Fin n) = finrank ℝ F) :
+    signLocalSystem F E R hm = signLocalSystem F E R hn := by
+  have : m = n := by simpa using hm.trans hn.symm
+  subst n
+  rfl
+
 /-- The fibre of the orientation local system over `x` is the module of functions on the
 orientations over `x` that change sign under reversal. -/
 def signLocalSystemObjEquiv (x : FundamentalGroupoid (TopCat.of B)) :

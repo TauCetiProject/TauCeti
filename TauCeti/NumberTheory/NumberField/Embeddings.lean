@@ -36,13 +36,32 @@ to completions.
   dimensional subalgebra over any field.
 * `RingHom.finiteDimensional_intermediateFieldAdjoin_range`: the image of a number field in a field
   extension of `L` generates an intermediate field finite dimensional over `L`.
-* `RingHom.comp_left_bijective`: a ring homomorphism from an algebraically closed field of
-  characteristic zero to a field induces a bijection on the embeddings of a number field.
+* `RingHom.comp_left_bijective` and `RingHom.compLeftEquiv`: a ring homomorphism from an
+  algebraically closed field of characteristic zero to a field induces an equivalence on the
+  embeddings of a number field.
+* `Module.finrank_mul_finrank_of_numberField`: degrees multiply over a number field even if the
+  three embeddings do not form a commuting triangle.
 -/
 
 public section
 
 open Module
+
+/-- Over a number field `K`, the dimension formula for a division ring `L` acting on `M` holds
+without compatibility of the scalar actions. In particular, for fields `L` and `M`, the degree
+`[M : L]` can be computed using any embeddings of `K` into `L` and `M` when `[L : K]` is finite.
+As usual, `finrank` is zero in infinite dimension. -/
+theorem Module.finrank_mul_finrank_of_numberField (K L M : Type*) [Field K] [DivisionRing L]
+    [AddCommMonoid M] [NumberField K] [Module K L] [Module L M] [Module K M] :
+    finrank K L * finrank L M = finrank K M := by
+  -- Both scalar actions restrict to the unique rational action. Comparing dimensions here
+  -- avoids typeclass timeouts when applying the tower law directly to concrete class fields.
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup K
+  let := Module.compHom L (algebraMap ℚ K)
+  let := Module.compHom M (algebraMap ℚ K)
+  apply Nat.eq_of_mul_eq_mul_left (Module.finrank_pos (R := ℚ) (M := K))
+  rw [← mul_assoc, Module.finrank_mul_finrank, Module.finrank_mul_finrank,
+    Module.finrank_mul_finrank]
 
 namespace TauCeti.NumberField
 
@@ -96,6 +115,30 @@ theorem comp_left_bijective {A B : Type*} [Field A] [CharZero A] [IsAlgClosed A]
       ⟨fun σ τ h ↦ RingHom.ext fun x ↦ (j.comp ι).injective (DFunLike.congr_fun h x),
         by rw [NumberField.Embeddings.card, NumberField.Embeddings.card]⟩).2 (j.comp σ)
   exact ⟨τ, RingHom.ext fun x ↦ j.injective (DFunLike.congr_fun hτ x)⟩
+
+/-- Composition with a field homomorphism from an algebraically closed characteristic-zero
+field gives an equivalence on the embeddings of a number field. -/
+noncomputable def compLeftEquiv {A B : Type*} [Field A] [CharZero A] [IsAlgClosed A] [Field B]
+    (ι : A →+* B) : (K →+* A) ≃ (K →+* B) :=
+  Equiv.ofBijective _ (ι.comp_left_bijective (K := K))
+
+@[simp]
+theorem compLeftEquiv_apply {A B : Type*} [Field A] [CharZero A] [IsAlgClosed A] [Field B]
+    (ι : A →+* B) (σ : K →+* A) :
+    ι.compLeftEquiv σ = ι.comp σ := by
+  simp only [compLeftEquiv, Equiv.ofBijective_apply]
+
+@[simp]
+theorem compLeftEquiv_symm_apply_comp {A B : Type*} [Field A] [CharZero A] [IsAlgClosed A]
+    [Field B] (ι : A →+* B) (σ : K →+* A) :
+    (ι.compLeftEquiv (K := K)).symm (ι.comp σ) = σ := by
+  rw [← compLeftEquiv_apply, Equiv.symm_apply_apply]
+
+@[simp]
+theorem comp_compLeftEquiv_symm_apply {A B : Type*} [Field A] [CharZero A] [IsAlgClosed A]
+    [Field B] (ι : A →+* B) (σ : K →+* B) :
+    ι.comp ((ι.compLeftEquiv (K := K)).symm σ) = σ := by
+  rw [← compLeftEquiv_apply, Equiv.apply_symm_apply]
 
 /-- The image of a number field `K` in an `L`-algebra `A` generates a finite dimensional
 `L`-subalgebra: it is spanned by the images of a `ℚ`-basis of `K`. -/

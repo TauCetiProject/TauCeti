@@ -45,6 +45,8 @@ to every family of coCartesian projection lifts in the operad axiom.
 
 * `SSet.InfinityOperad.of_nerveMap`: a functor to `Fin_*` satisfying the three conditions above
   has an `∞`-operad as its nerve.
+* `CategoryTheory.nerve.isCoCartesian_of_inert`: if the morphisms over inert maps are strongly
+  coCartesian, then the edges of the nerve over inert maps are coCartesian.
 
 ## References
 
@@ -178,3 +180,25 @@ theorem of_nerveMap
 end InfinityOperad
 
 end SSet
+
+namespace CategoryTheory.nerve
+
+variable {E : Type u} [SmallCategory E]
+
+/-- **Edges over inert maps are coCartesian.** If every morphism of `E` over an inert map is
+strongly coCartesian for `F : E ⥤ Fin_*`, then every edge of `N(E)` over an inert map is coCartesian
+for `nerveMap F`. -/
+theorem isCoCartesian_of_inert (F : E ⥤ FinPointed.{u})
+    (hF : ∀ {a b : E} (φ : a ⟶ b), (F.map φ).IsInert → F.IsStronglyCocartesian (F.map φ) φ)
+    {x y : (nerve E) _⦋0⦌} (e : SSet.Edge x y)
+    (he : FinPointed.inert (e.map (nerveMap F)).edge.hom) : e.IsCoCartesian (nerveMap F) := by
+  -- The image of `e` in `N(Fin_*)` is the edge of the image of the morphism of `e`.
+  rw [nerve.edge_map_nerveMap, FinPointed.inert_iff] at he
+  obtain ⟨a, rfl⟩ := nerveEquiv.symm.surjective x
+  obtain ⟨b, rfl⟩ := nerveEquiv.symm.surjective y
+  obtain ⟨φ, rfl⟩ := nerve.edgeMk_surjective e
+  rw [nerve.homEquiv_edgeMk] at he
+  have := hF φ he
+  exact isCoCartesian_edgeMk_of_isStronglyCocartesian F (F.map φ) φ
+
+end CategoryTheory.nerve

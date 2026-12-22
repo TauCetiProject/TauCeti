@@ -91,7 +91,7 @@ theorem gueConjMatrix_mem_orthogonalGroup (U : unitaryGroup (Fin n) ℂ) :
 theorem gueMatrix_gueConjMatrix_mulVec (U : unitaryGroup (Fin n) ℂ) (g : Fin n × Fin n → ℝ) :
     gueMatrix n (gueConjMatrix n U *ᵥ g) = UnitaryGroup.hermitianConj U (gueMatrix n g) := by
   rw [gueMatrix_eq_smul_sum_orthonormalBasis, gueMatrix_eq_smul_sum_orthonormalBasis, map_smul,
-    ← OrthonormalBasis.coe_toBasis, Basis.map_sum_smul]
+    (hermitianOrthonormalBasis n).toBasis.map_sum_smul]
   simp_rw [OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.coe_toBasis, mulVec,
     dotProduct, gueConjMatrix_apply]
 
@@ -103,9 +103,10 @@ theorem gaussianEnsemble_gueConjMatrix_mulVec_of_ne_one {β : ℕ} (hβ : β ≠
     gaussianEnsemble β n (gueConjMatrix n U *ᵥ g) =
       (U : Matrix (Fin n) (Fin n) ℂ) * gaussianEnsemble β n g *
         (U : Matrix (Fin n) (Fin n) ℂ)ᴴ := by
+  -- `hermitianConj` is the abbreviation `selfAdjointConj` at `ℂ`, so the last rewrite applies.
   rw [gaussianEnsemble_eq_gaussianEnsemble_two_of_ne_one hβ,
     gaussianEnsemble_eq_gaussianEnsemble_two_of_ne_one hβ, ← coe_gueMatrix, ← coe_gueMatrix,
-    gueMatrix_gueConjMatrix_mulVec, UnitaryGroup.coe_hermitianConj_apply]
+    gueMatrix_gueConjMatrix_mulVec, UnitaryGroup.coe_selfAdjointConj_apply]
 
 /-! ### Orthogonal conjugation of the real symmetric ensemble -/
 
@@ -152,7 +153,7 @@ theorem goeConjMatrix_mulVec_apply_upperTriangle (U : orthogonalGroup (Fin n) �
 theorem goeMatrix_goeConjMatrix_mulVec (U : orthogonalGroup (Fin n) ℝ) (g : Fin n × Fin n → ℝ) :
     goeMatrix n (goeConjMatrix n U *ᵥ g) = UnitaryGroup.symmetricConj U (goeMatrix n g) := by
   rw [goeMatrix_eq_smul_sum_orthonormalBasis, goeMatrix_eq_smul_sum_orthonormalBasis, map_smul,
-    ← OrthonormalBasis.coe_toBasis, Basis.map_sum_smul]
+    (symmetricOrthonormalBasis n).toBasis.map_sum_smul]
   simp_rw [OrthonormalBasis.coe_toBasis_repr_apply, OrthonormalBasis.coe_toBasis,
     goeConjMatrix_mulVec_apply_upperTriangle]
 

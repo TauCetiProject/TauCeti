@@ -161,7 +161,7 @@ noncomputable def ofIsSymmetricGauge {n : ℕ} (g : Seminorm ℝ (Fin n → ℝ)
     (hg : g.IsSymmetricGauge) : UnitarilyInvariantSeminorm 𝕜 E F where
   toFun A := g fun i ↦ A.singularValues i
   map_zero' := by
-    simp only [LinearMap.singularValues_zero, Finsupp.coe_zero, Pi.zero_apply]
+    simp only [LinearMap.singularValues_zero, FunLike.coe_zero, Pi.zero_apply]
     exact map_zero g
   add_le' A B := by
     calc g (fun i ↦ (A + B).singularValues i)
@@ -175,7 +175,7 @@ noncomputable def ofIsSymmetricGauge {n : ℕ} (g : Seminorm ℝ (Fin n → ℝ)
     have h : (fun i : Fin n ↦ (c • A).singularValues i) =
         ‖c‖ • fun i : Fin n ↦ A.singularValues i := by
       ext i
-      rw [Pi.smul_apply, LinearMap.singularValues_smul, Finsupp.smul_apply]
+      rw [Pi.smul_apply, LinearMap.singularValues_smul, smul_apply]
     rw [h, map_smul_eq_mul, norm_norm]
   map_linearIsometryEquiv_comp_comp' U V A := congrArg g <| funext fun i ↦ by
     rw [LinearMap.singularValues_linearIsometryEquiv_comp,
@@ -255,5 +255,21 @@ theorem gauge_ofIsSymmetricGauge (g : Seminorm ℝ (Fin (min (finrank 𝕜 E) (f
   congr 1
   ext i
   exact singularValues_diagonalSum_stdFamily hy hy0 i
+
+/-- **Gauge representation by eigenvalues.** A unitarily invariant seminorm `N` takes at a
+symmetric operator `A` the value of its symmetric gauge at the decreasing eigenvalues of `A`,
+reindexed along `min (dim E) (dim E) = n`. -/
+theorem map_eq_gauge_eigenvalues (N : UnitarilyInvariantSeminorm 𝕜 E E) {A : E →ₗ[𝕜] E}
+    (hA : A.IsSymmetric) {n : ℕ} (hn : finrank 𝕜 E = n)
+    (e : Fin (min (finrank 𝕜 E) (finrank 𝕜 E)) ≃ Fin n) :
+    N A = N.gauge fun i ↦ hA.eigenvalues hn (e i) := by
+  have hv : Orthonormal 𝕜 fun i ↦ hA.eigenvectorBasis hn (e i) :=
+    (hA.eigenvectorBasis hn).orthonormal.comp _ e.injective
+  rw [N.gauge_apply hv hv]
+  congr 1
+  conv_lhs => rw [← hA.cfc_id, hA.cfc_eq_sum hn]
+  exact (e.sum_comp fun j ↦ ((hA.eigenvalues hn j : ℝ) : 𝕜) •
+    (InnerProductSpace.rankOne 𝕜 (hA.eigenvectorBasis hn j)
+      (hA.eigenvectorBasis hn j) : E →ₗ[𝕜] E)).symm
 
 end TauCeti.UnitarilyInvariantSeminorm

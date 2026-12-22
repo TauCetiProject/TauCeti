@@ -183,7 +183,7 @@ theorem exists_openPartialHomeomorph (hS : 𝒜.IsSmoothEnhancement N) {I J : Fi
       mem_inter_iff] at hy
     refine ⟨hy.2, ?_⟩
     simp [e₀, hΦ y (hW y hy.2).2]
-  refine ⟨e₀.lift_openEmbedding (𝒜.isOpen_regLocus J).isOpenEmbedding_subtypeVal, ?_, ?_, ?_⟩
+  refine ⟨e₀.liftOpenEmbedding (𝒜.isOpen_regLocus J).isOpenEmbedding_subtypeVal, ?_, ?_, ?_⟩
   · refine ⟨x', ?_, rfl⟩
     simp only [e₀, OpenPartialHomeomorph.restrOpen_source, OpenPartialHomeomorph.trans_source,
       mem_inter_iff, mem_preimage, OpenPartialHomeomorph.prod_source,
@@ -192,14 +192,14 @@ theorem exists_openPartialHomeomorph (hS : 𝒜.IsSmoothEnhancement N) {I J : Fi
     rw [PartialDiffeomorph.toFun'_toOpenPartialHomeomorph, hΦ x' hxΦ, hτx]
     exact mem_chart_source _ _
   · rintro _ ⟨y, hy, rfl⟩
-    rw [OpenPartialHomeomorph.lift_openEmbedding_apply, (he₀ y hy).2]
+    rw [OpenPartialHomeomorph.liftOpenEmbedding_apply, (he₀ y hy).2]
   · rintro y ⟨y', hy', hyy'⟩
     have hy'Z : y'.val ∈ kuranishiZeroSet 𝒜.kuranishi I J := hyy' ▸ y.property
     have hτy : (τ y' : T I) = 𝒜.footprintMap h y := by
       rw [(hW y' (he₀ y' hy').1).1 hy'Z]
       congr
     refine ⟨hτy ▸ (τ y').property, ?_⟩
-    rw [← hyy', OpenPartialHomeomorph.lift_openEmbedding_apply, (he₀ y' hy').2]
+    rw [← hyy', OpenPartialHomeomorph.liftOpenEmbedding_apply, (he₀ y' hy').2]
     exact congrArg c (Subtype.ext hτy)
 
 end IsSmoothEnhancement

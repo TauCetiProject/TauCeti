@@ -75,7 +75,7 @@ theorem _root_.Convex.mem_hull_heightOne_iff {P : Set V}
     | smul c z hz iz =>
       rcases iz with rfl | ⟨t, ht, p, hp, rfl⟩
       · exact Or.inl (smul_zero _)
-      rcases eq_or_lt_of_le c.property with hc | hc
+      rcases eq_or_lt_of_le c.val_nonneg with hc | hc
       · left
         simp only [← Nonneg.coe_smul, Prod.smul_mk, smul_eq_mul]
         simp [← hc]
@@ -148,15 +148,15 @@ theorem homogenization_height_nonneg {P : Set V} {z : V × ℝ}
     (t := {z : V × ℝ | 0 ≤ z.2}) ?_
     (isClosed_le continuous_const continuous_snd) hz
   have hcone : PointedCone.hull ℝ ((fun p : V => (p, (1 : ℝ))) '' P) ≤
-      (PointedCone.positive ℝ ℝ).comap (LinearMap.snd ℝ V ℝ) := by
+      (PointedCone.nonneg ℝ ℝ).comap (LinearMap.snd ℝ V ℝ) := by
     apply Submodule.span_le.mpr
     rintro _ ⟨p, _, rfl⟩
     simpa only [SetLike.mem_coe, PointedCone.mem_comap, LinearMap.snd_apply,
-      PointedCone.mem_positive, Set.mem_ofPred_eq]
+      PointedCone.mem_nonneg, Set.mem_ofPred_eq]
       using (zero_le_one : (0 : ℝ) ≤ 1)
   exact fun z hz => by
     simpa only [SetLike.mem_coe, PointedCone.mem_comap, LinearMap.snd_apply,
-      PointedCone.mem_positive, Set.mem_ofPred_eq] using hcone hz
+      PointedCone.mem_nonneg, Set.mem_ofPred_eq] using hcone hz
 
 /-- A point belongs to homogenization when its positive-height rescaling lies in the base. -/
 theorem mem_homogenization_of_inv_smul_mem {P : Set V} {x : V} {t : ℝ}

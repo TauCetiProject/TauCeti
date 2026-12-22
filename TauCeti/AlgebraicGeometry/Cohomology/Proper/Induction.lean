@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.LongExactSequence
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Over
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Quasicoherent
 public import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Affine
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Abelian
@@ -92,7 +93,6 @@ theorem finite_cohomology_of_generic_approximation (R : Type u) [CommRing R] [Is
     rcases isEmpty_or_nonempty I.subscheme with hEmpty | hNonempty
     · have := subsingleton_cohomology_of_isEmpty L q
       exact Module.Finite.of_finite
-    have : IsLocallyNoetherian I.subscheme := LocallyOfFiniteType.isLocallyNoetherian i
     obtain ⟨N, _, f, W, hW, hIso, hN⟩ := approximation I L
     have hDisjoint : Disjoint (U : Set X) (Set.range i) := by
       -- Unfold the inclusion to rewrite its range as the support of the ideal.

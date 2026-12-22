@@ -31,6 +31,8 @@ pointed maps `(Y, y₀) → (X, x)`, whose classes are the pointed homotopy clas
   relative to `S`, and free homotopy of precomposed maps with free homotopy.
 * `Homeomorph.homotopicQuotientCongr`: post-composition with a homeomorphism is a bijection of
   free homotopy classes.
+* `Homeomorph.homotopicRelQuotCongr`: precomposition with a homeomorphism is a bijection of
+  relative homotopy classes of maps satisfying transported predicates.
 * `ContinuousMap.HomotopicRel.comp`: relative homotopies compose.
 * `ContinuousMap.HomotopicRel.comp_id`: self-maps homotopic to the identity relative to `S` are
   closed under composition.
@@ -65,6 +67,23 @@ lemma HomotopyRel.mono_apply (F : HomotopyRel f₀ f₁ S) (hTS : T ⊆ S) (x : 
 /-- Maps homotopic relative to `S` are homotopic relative to every subset of `S`. -/
 theorem HomotopicRel.mono (h : HomotopicRel f₀ f₁ S) (hTS : T ⊆ S) : HomotopicRel f₀ f₁ T :=
   h.map (·.mono hTS)
+
+variable {x : X} {y : Y}
+
+/-- Every time slice of a pointed homotopy preserves the basepoint. -/
+theorem HomotopyRel.curry_apply_eq (F : HomotopyRel f₀ f₁ {x}) (hf : f₀ x = y) (t : I) :
+    F.toHomotopy.curry t x = y :=
+  (F.prop t x (Set.mem_singleton x)).trans hf
+
+/-- If the first endpoint of a pointed homotopy is based, so is the second. -/
+theorem HomotopicRel.snd_apply_eq (h : HomotopicRel f₀ f₁ {x}) (hf : f₀ x = y) : f₁ x = y :=
+  (h.fst_eq_snd (Set.mem_singleton x)).symm.trans hf
+
+/-- A pointed homotopy left inverse of a based map sends the basepoint back. -/
+theorem HomotopicRel.apply_eq_of_comp {f : C(X, Y)} {g : C(Y, X)}
+    (h : HomotopicRel (g.comp f) (ContinuousMap.id X) {x}) (hf : f x = y) : g y = x := by
+  rw [← hf]
+  exact h.fst_eq_snd (Set.mem_singleton x)
 
 variable {W : Type*} [TopologicalSpace W]
 
@@ -168,6 +187,55 @@ theorem _root_.Homeomorph.homotopicQuotientCongr_symm_mk {Y' : Type*} [Topologic
     (e.homotopicQuotientCongr X).symm (Quotient.mk _ f) =
       Quotient.mk _ (e.symm.toContinuousMap.comp f) :=
   (rfl)
+
+section
+
+variable {W : Type*} [TopologicalSpace W] {S : Set X} {T : Set W}
+  {P : C(X, Y) → Prop} {Q : C(W, Y) → Prop}
+
+/-- Precomposition with a homeomorphism gives a bijection on relative homotopy classes
+when the fixed sets and the predicates on representatives correspond under precomposition. -/
+def _root_.Homeomorph.homotopicRelQuotCongr (e : W ≃ₜ X) (hST : e ⁻¹' S = T)
+    (hPQ : ∀ f, P f ↔ Q (f.comp e.toContinuousMap)) :
+    Quot (fun f g : Subtype P ↦ f.val.HomotopicRel g.val S) ≃
+      Quot (fun f g : Subtype Q ↦ f.val.HomotopicRel g.val T) :=
+  Quot.congr
+    (Equiv.subtypeEquiv
+      { toFun f := f.comp e.toContinuousMap
+        invFun f := f.comp e.symm.toContinuousMap
+        left_inv f := by
+          dsimp only
+          rw [ContinuousMap.comp_assoc, e.toContinuousMap_comp_symm, ContinuousMap.comp_id]
+        right_inv f := by
+          dsimp only
+          rw [ContinuousMap.comp_assoc, e.symm_comp_toContinuousMap, ContinuousMap.comp_id] }
+      hPQ)
+    fun f g ↦ by
+      simp only [Equiv.subtypeEquiv_apply, Equiv.coe_fn_mk]
+      rw [← hST, ContinuousMap.homotopicRel_comp_homeomorph_iff]
+
+/-- On representatives, the relative class bijection precomposes with the homeomorphism. -/
+@[simp]
+theorem _root_.Homeomorph.homotopicRelQuotCongr_mk (e : W ≃ₜ X) (hST : e ⁻¹' S = T)
+    (hPQ : ∀ f, P f ↔ Q (f.comp e.toContinuousMap)) (f : Subtype P) :
+    e.homotopicRelQuotCongr hST hPQ (Quot.mk _ f) =
+      Quot.mk _ ⟨f.val.comp e.toContinuousMap, (hPQ f.val).mp f.property⟩ :=
+  Quot.congr_mk _ _ f
+
+/-- On representatives, the inverse relative class bijection precomposes with the
+inverse homeomorphism. -/
+@[simp]
+theorem _root_.Homeomorph.homotopicRelQuotCongr_symm_mk (e : W ≃ₜ X) (hST : e ⁻¹' S = T)
+    (hPQ : ∀ f, P f ↔ Q (f.comp e.toContinuousMap)) (f : Subtype Q) :
+    (e.homotopicRelQuotCongr hST hPQ).symm (Quot.mk _ f) =
+      Quot.mk _ ⟨f.val.comp e.symm.toContinuousMap, (hPQ _).mpr (by
+        simpa only [ContinuousMap.comp_assoc, e.symm_comp_toContinuousMap, ContinuousMap.comp_id]
+          using f.property)⟩ := by
+  rw [Equiv.symm_apply_eq, Homeomorph.homotopicRelQuotCongr_mk]
+  apply congrArg (Quot.mk _) (Subtype.ext ?_)
+  simp only [ContinuousMap.comp_assoc, e.symm_comp_toContinuousMap, ContinuousMap.comp_id]
+
+end
 
 /-- Pointed homotopy, homotopy relative to the base point, as an equivalence relation on the
 pointed maps `(Y, y₀) → (X, x)`.  Its classes are the pointed homotopy classes of maps. -/

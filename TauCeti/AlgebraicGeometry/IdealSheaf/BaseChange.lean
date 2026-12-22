@@ -128,6 +128,14 @@ theorem ker_eq_comap_of_isPullback {P Y Z : Scheme.{u}} {i' : P ⟶ X} {g : P �
     (i : Z ⟶ Y) [IsClosedImmersion i] (h : IsPullback i' g f i) : i'.ker = i.ker.comap f := by
   rw [← h.isoPullback_hom_fst, Scheme.Hom.ker_comp_of_isIso, ker_fst_of_isClosedImmersion]
 
+/-- The defining ideal of a nilpotent closed immersion remains nilpotent after base change. -/
+theorem isNilpotent_ker_of_isPullback {P Y Z : Scheme.{u}} {i' : P ⟶ X} {g : P ⟶ Z}
+    {f : X ⟶ Y} (i : Z ⟶ Y) [IsClosedImmersion i] (h : IsPullback i' g f i)
+    (hnil : IsNilpotent i.ker) : IsNilpotent i'.ker := by
+  obtain ⟨n, hn⟩ := hnil
+  refine ⟨n, ?_⟩
+  simp only [ker_eq_comap_of_isPullback i h, ← comap_pow, hn, zero_eq_bot, comap_bot]
+
 /-- Pulling a closed schematic image back along a monomorphism recovers the ideal sheaf. -/
 @[simp]
 theorem comap_map_of_isClosedImmersion_comp {Y : Scheme.{u}} (I : X.IdealSheafData) (j : X ⟶ Y)

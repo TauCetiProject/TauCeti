@@ -80,7 +80,7 @@ theorem StronglyAdapted.martingale_nullAugment_iff (hX : StronglyAdapted ℱ X) 
       Martingale X ℱ P := by
   -- Keep the original adaptation hX: no descent of strong measurability from the
   -- augmented σ-algebra is used. As above, the carrier tag leaves X unchanged.
-  refine ⟨fun h => ⟨hX, fun s t hst => ?_⟩, Martingale.nullAugment⟩
+  refine ⟨fun h => ⟨hX, fun {s t} hst => ?_⟩, Martingale.nullAugment⟩
   have hce := ℱ.condExp_nullAugment_completion (P := P) s
     ((hX t).mono (ℱ.le t)).aestronglyMeasurable
   have heq := hce.symm.trans (h.condExp_ae_eq hst)

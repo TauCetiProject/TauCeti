@@ -11,9 +11,11 @@ public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.TotallyRealComplex
 public import Mathlib.RingTheory.Ideal.Norm.AbsNorm
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.RingTheory.DedekindDomain.Different
 import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
+import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
 # Totally positive elements of a number field
@@ -78,6 +80,10 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   (via `Units.instFiniteIndexPosSubgroup` and the general `Subgroup.instFiniteIndexComap`), and
   so does its preimage `totallyPositiveIntegerUnits` in `(𝓞 K)ˣ`
   (`NumberField.finiteIndex_totallyPositiveIntegerUnits`).
+* `Submodule.multiplierUnits`: the totally positive multiplier units `U_M⁺` of a `ℤ`-submodule
+  `M` of `K`, the totally positive units `u` with `u M = M`, with membership criterion
+  `Submodule.mem_multiplierUnits`. They do not change when `M` is rescaled
+  (`Submodule.multiplierUnits_smul`).
 -/
 
 public section
@@ -474,3 +480,35 @@ instance finiteIndex_totallyPositiveIntegerUnits :
   infer_instance
 
 end NumberField
+
+/-! ### The totally positive multiplier units of a submodule -/
+
+open scoped Pointwise
+
+namespace Submodule
+
+variable {K : Type*} [Field K]
+
+/-- The **totally positive multiplier units** `U_M⁺` of a `ℤ`-submodule `M` of a field `K`: the
+totally positive units `u` of `K` with `u M = M`. -/
+noncomputable def multiplierUnits (M : Submodule ℤ K) : Subgroup Kˣ :=
+  NumberField.totallyPositiveUnits ⊓ MulAction.stabilizer Kˣ (M : Set K)
+
+/-- A unit `u` lies in `U_M⁺` exactly when it is totally positive and multiplication by `u`
+preserves membership in `M`. -/
+@[simp]
+theorem mem_multiplierUnits {M : Submodule ℤ K} {u : Kˣ} :
+    u ∈ M.multiplierUnits ↔
+      NumberField.IsTotallyPositive (u : K) ∧ ∀ m : K, m ∈ M ↔ (u : K) * m ∈ M := by
+  rw [multiplierUnits, Subgroup.mem_inf, NumberField.mem_totallyPositiveUnits,
+    TauCeti.mem_stabilizer_set_units_iff]
+  simp only [SetLike.mem_coe]
+
+/-- Scaling a submodule does not change its totally positive multiplier units. -/
+@[simp]
+theorem multiplierUnits_smul (a : Kˣ) (M : Submodule ℤ K) :
+    (a • M).multiplierUnits = M.multiplierUnits := by
+  rw [multiplierUnits, multiplierUnits, Units.smul_def, coe_pointwise_smul, ← Units.smul_def,
+    MulAction.stabilizer_smul_eq_right]
+
+end Submodule

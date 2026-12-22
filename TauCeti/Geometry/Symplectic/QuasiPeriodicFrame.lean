@@ -1,0 +1,191 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basic
+public import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.Matrix.Cartan.Realify.Basic
+import TauCeti.Analysis.Matrix.Exponential.Realify
+import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
+import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Geometry.Symplectic.ConleyZehnder
+import TauCeti.Geometry.Symplectic.WittExtension
+import TauCeti.LinearAlgebra.BilinearForm.Isometry
+import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
+import TauCeti.Topology.Algebra.Order.Floor
+
+/-!
+# Smooth paths of linear symplectic maps and quasi-periodic symplectic frames
+
+Let `(V, ω)` be a finite-dimensional symplectic vector space. Every linear map `Q` preserving `ω`
+is joined to the identity by a smooth path of linear maps preserving `ω`, which is the identity
+for times `s ≤ 0` and `Q` for times `s ≥ 1`
+(`TauCeti.SymplecticForm.exists_contDiff_symplectic_path`). In a symplectic basis, the matrix of
+`Q` factors as `exp X * realify U` with `X` symmetric in the symplectic Lie algebra and `U` unitary
+(`TauCeti.GLSymplectic.leftCartanHomeomorph`), and `U = exp (i H)` for a Hermitian `H`
+(`Matrix.UnitaryGroup.exists_expUnitary_eq`). Rescaling `X` and `H` by a smooth transition
+`β(s)` from `0` to `1` stays inside the symplectic group, and the path
+`s ↦ exp (β(s) X) * realify (exp (i β(s) H))` is smooth.
+
+Such a path gives frames that are periodic up to a fixed linear symplectic map. Let `F` be a
+complex inner product space of the same real dimension as `V`, with its symplectic form
+`Im ⟪·, ·⟫`, and `P` a linear map of `V` preserving `ω`. Then there is a smooth family
+`Ψ_t : F → V` of invertible maps carrying `Im ⟪·, ·⟫` to `ω`, with `P ∘ Ψ_{t + 1} = Ψ_t` for every
+`t` (`TauCeti.SymplecticForm.exists_contDiff_frame_comp_add_one`). It is `G_t ∘ Ψ₀` for a linear
+symplectomorphism `Ψ₀ : F ≃ V` and `G_t = (P⁻¹)^⌊t⌋ ∘ g(3 fract(t) - 1)`, where `g` is a smooth
+path from the identity to `P⁻¹` as above: `G` is constant near every integer, so it is smooth.
+
+Along a one-periodic orbit `x` of a time-dependent vector field on a manifold, with `P` the
+derivative of the return map at `x(0)`, the frames `dφ_{0, t}(x(0)) ∘ Ψ_t` along the orbit are
+then one-periodic. This is the frame in which the linearized Floer operator at a nondegenerate
+orbit becomes an invertible stationary cylinder operator
+(`TauCeti.Floer.exists_loop_isInvertible_jetOperator_stationaryJetCoeff_of_isNondegenerateFixedPt`).
+
+## Main results
+
+* `TauCeti.SymplecticForm.exists_contDiff_symplectic_path`: a smooth path of linear symplectic
+  maps from the identity to any linear symplectic map, constant near its ends.
+* `TauCeti.SymplecticForm.exists_contDiff_frame_comp_add_one`: a smooth family of symplectic
+  frames `Ψ_t : (F, Im ⟪·, ·⟫) → (V, ω)` with `P ∘ Ψ_{t + 1} = Ψ_t`.
+
+## References
+
+* D. McDuff and D. Salamon, *Introduction to Symplectic Topology*, third edition, Oxford
+  University Press, 2017, Section 2.2 (the polar decomposition and connectedness of the linear
+  symplectic group).
+* D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
+  Math. Ser. 7 (1999), Lecture 2 (trivializations along periodic orbits).
+-/
+
+public section
+
+noncomputable section
+
+open Matrix Module NormedSpace
+
+namespace TauCeti.SymplecticForm
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  (ω : SymplecticForm V)
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+open scoped Matrix.Norms.L2Operator in
+/-- **A smooth path of linear symplectic maps, constant near its ends.** Every linear map `Q`
+preserving a symplectic form `ω` on a finite-dimensional space is joined to the identity by a
+smooth path `g` of linear maps preserving `ω`, with `g s = 1` for `s ≤ 0` and `g s = Q` for
+`s ≥ 1`. -/
+theorem exists_contDiff_symplectic_path (Q : V →L[ℝ] V) (hQ : ∀ u v, ω (Q u) (Q v) = ω u v) :
+    ∃ g : ℝ → V →L[ℝ] V, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) g ∧
+      (∀ s u v, ω (g s u) (g s v) = ω u v) ∧ (∀ s ≤ 0, g s = 1) ∧ ∀ s, 1 ≤ s → g s = Q := by
+  obtain ⟨n, b, hb⟩ := ω.isAlt.exists_basis_toMatrix_eq_J ω.nondegenerate
+  -- The Cartan factors of the matrix of `Q`: `[Q]_b = exp X * realify (exp (i H))`.
+  set p := (GLSymplectic.leftCartanHomeomorph (Fin n)).symm
+    (ω.toGLSymplectic hb (Q : V →ₗ[ℝ] V) hQ)
+  obtain ⟨H, hH⟩ := Matrix.UnitaryGroup.exists_expUnitary_eq p.2
+  let X : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ :=
+    ((p.1 : selfAdjoint (Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ)) : Matrix _ _ ℝ)
+  let Y : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ :=
+    (Complex.I • (H : Matrix (Fin n) (Fin n) ℂ)).realify
+  -- Scaling both factors by `r` stays in the symplectic group.
+  have hpath (r : ℝ) : exp (r • X) * exp (r • Y) ∈ symplecticGroup (Fin n) ℝ := by
+    have hX : (r • (p.1 : selfAdjoint (Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ)) :
+        Matrix _ _ ℝ) ∈ LieAlgebra.Symplectic.sp (Fin n) ℝ :=
+      (LieAlgebra.Symplectic.sp (Fin n) ℝ).smul_mem r p.1.property
+    have h := (GLSymplectic.leftCartanHomeomorph (Fin n)
+      (⟨r • (p.1 : selfAdjoint _), hX⟩, selfAdjoint.expUnitary (r • H))).property
+    rw [GLSymplectic.mem_iff_mem_symplecticGroup, GLSymplectic.val_leftCartanHomeomorph_apply,
+      selfAdjoint.expUnitary_coe, ← exp_realify] at h
+    convert h using 3
+    simp [Y, smul_comm Complex.I r]
+  have hone : exp X * exp Y = LinearMap.toMatrix b b (Q : V →ₗ[ℝ] V) := by
+    have h := GLSymplectic.val_leftCartanHomeomorph_apply p
+    rw [Homeomorph.apply_symm_apply, coe_toGLSymplectic] at h
+    rw [h, ← hH, selfAdjoint.expUnitary_coe, ← exp_realify]
+  -- Matrices in the basis `b`, read as continuous linear maps.
+  let L : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ →L[ℝ] V →L[ℝ] V :=
+    LinearMap.toContinuousLinearMap
+      ((LinearMap.toContinuousLinearMap : (V →ₗ[ℝ] V) ≃ₗ[ℝ] V →L[ℝ] V).toLinearMap ∘ₗ
+        (Matrix.toLin b b).toLinearMap)
+  have hL (N : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ) (v : V) :
+      L N v = Matrix.toLin b b N v := by
+    simp [L]
+  have hexp : ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞)
+      (exp : Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℝ → _) :=
+    NormedSpace.contDiff_exp ℝ
+  have hβ := Real.smoothTransition.contDiff (n := ⊤)
+  refine ⟨fun s ↦ L (exp (Real.smoothTransition s • X) * exp (Real.smoothTransition s • Y)),
+    L.contDiff.comp ((hexp.comp (hβ.smul contDiff_const)).mul
+      (hexp.comp (hβ.smul contDiff_const))), fun s u v ↦ ?_, fun s hs ↦ ?_, fun s hs ↦ ?_⟩
+  · simpa only [hL] using ω.apply_toLin_of_mem_symplecticGroup hb (hpath _) u v
+  · ext v
+    simp [hL, Real.smoothTransition.zero_of_nonpos hs]
+  · ext v
+    simp [hL, Real.smoothTransition.one_of_one_le hs, hone]
+
+/-- **Smooth symplectic frames periodic up to a linear symplectic map.** Let `(V, ω)` be a
+finite-dimensional symplectic vector space, `F` a finite-dimensional complex inner product space
+of the same real dimension, and `P` a linear map of `V` preserving `ω`. Then there is a smooth
+family `Ψ_t : F → V` of invertible linear maps carrying `Im ⟪·, ·⟫` to `ω`, with
+`P ∘ Ψ_{t + 1} = Ψ_t` for every `t`. -/
+theorem exists_contDiff_frame_comp_add_one {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] (hF : finrank ℝ F = finrank ℝ V)
+    (P : V →L[ℝ] V) (hP : ∀ u v, ω (P u) (P v) = ω u v) :
+    ∃ Ψ : ℝ → F →L[ℝ] V, ContDiff ℝ ((⊤ : ℕ∞) : WithTop ℕ∞) Ψ ∧ (∀ t, (Ψ t).IsInvertible) ∧
+      (∀ t v w, ω (Ψ t v) (Ψ t w) = (inner ℂ v w).im) ∧ ∀ t, P ∘L Ψ (t + 1) = Ψ t := by
+  obtain ⟨e, he⟩ := exists_isSymplectomorphism (imInnerSymplecticForm F) ω hF
+  -- `P` in the isometry group of `ω`, which acts by continuous linear maps preserving `ω`.
+  let b : ω.toBilinForm.isometryGroup :=
+    (TauCeti.BilinForm.isIsometry_iff.2 hP).toIsometryGroup ω.nondegenerate.1
+  let ρ : ω.toBilinForm.isometryGroup →* V →L[ℝ] V :=
+    { toFun c := ((c : V ≃ₗ[ℝ] V).toContinuousLinearEquiv : V →L[ℝ] V)
+      map_one' := by ext; simp
+      map_mul' _ _ := by ext; simp }
+  have hρc (c : ω.toBilinForm.isometryGroup) :
+      ρ c = ((c : V ≃ₗ[ℝ] V).toContinuousLinearEquiv : V →L[ℝ] V) := by simp [ρ]
+  have hρa (c : ω.toBilinForm.isometryGroup) (v : V) : ρ c v = (c : V ≃ₗ[ℝ] V) v := by simp [hρc]
+  have hρ (c : ω.toBilinForm.isometryGroup) (u v : V) : ω (ρ c u) (ρ c v) = ω u v := by
+    simpa [hρa] using LinearMap.mem_isometryGroup_iff.1 c.property u v
+  have hP' : P = ρ b := by ext v; simp [hρa, b]
+  -- A smooth path `g` from the identity to `P⁻¹`.
+  obtain ⟨g, hg, hgω, hg₀, hg₁⟩ := ω.exists_contDiff_symplectic_path (ρ b⁻¹) (hρ b⁻¹)
+  let Ψ₀ : F ≃L[ℝ] V := e.toContinuousLinearEquiv
+  refine ⟨fun t ↦ ρ (b⁻¹ ^ ⌊t⌋) ∘L g (3 * Int.fract t - 1) ∘L (Ψ₀ : F →L[ℝ] V), ?_,
+    fun t ↦ ?_, fun t v w ↦ ?_, fun t ↦ ?_⟩
+  · -- The twisted periodization of `s ↦ g(3 s - 1)` by the permutation `σ b⁻¹ = (P⁻¹ ∘L ·)`.
+    simp_rw [← ContinuousLinearMap.comp_assoc]
+    refine ContDiff.clm_comp (contDiff_iff_contDiffAt.2 fun t ↦ ?_) contDiff_const
+    let σ : ω.toBilinForm.isometryGroup →* Equiv.Perm (V →L[ℝ] V) :=
+      (MulAction.toPermHom (V →L[ℝ] V)ˣ (V →L[ℝ] V)).comp ρ.toHomUnits
+    have hσ (c : ω.toBilinForm.isometryGroup) (A : V →L[ℝ] V) : σ c A = ρ c ∘L A := by
+      simp [σ, Units.smul_def, ContinuousLinearMap.mul_def]
+    have hloc := TauCeti.apply_zpow_floor_fract_snd_eventuallyEq (X := Unit) (ψ := σ b⁻¹)
+      (G := fun w ↦ g (3 * w.2 - 1)) (ε := 1 / 3) (by norm_num) (fun _ s hs₀ hs₁ ↦ by
+        rw [hσ, hg₀ (3 * s - 1) (by linarith), hg₁ (3 * (s + 1) - 1) (by linarith),
+          ← ContinuousLinearMap.mul_def, mul_one]) ((), t)
+    simp_rw [← map_zpow, hσ] at hloc
+    exact ((contDiff_const.clm_comp (hg.comp (by fun_prop))).contDiffAt).congr_of_eventuallyEq
+      (hloc.comp_tendsto (continuous_const.prodMk continuous_id).continuousAt)
+  · -- A composite of maps in the isometry group of `ω` and a linear symplectomorphism.
+    have hρi (c : ω.toBilinForm.isometryGroup) : (ρ c).IsInvertible :=
+      hρc c ▸ ContinuousLinearMap.isInvertible_equiv
+    have hgρ (s : ℝ) : ∃ c, ρ c = g s :=
+      ⟨(TauCeti.BilinForm.isIsometry_iff.2 (hgω s)).toIsometryGroup ω.nondegenerate.1, by
+        ext v; simp [hρa]⟩
+    obtain ⟨c, hc⟩ := hgρ (3 * Int.fract t - 1)
+    dsimp only
+    rw [← hc]
+    exact (hρi _).comp ((hρi c).comp ContinuousLinearMap.isInvertible_equiv)
+  · exact ((hρ _ _ _).trans (hgω _ _ _)).trans
+      ((he.apply v w).trans (imInnerSymplecticForm_apply v w))
+  · have h : b * b⁻¹ ^ (⌊t⌋ + 1) = b⁻¹ ^ ⌊t⌋ := by group
+    dsimp only
+    rw [hP', ← h, map_mul]
+    simp [Int.floor_add_one, Int.fract_add_one, ContinuousLinearMap.mul_def,
+      ContinuousLinearMap.comp_assoc]
+
+end TauCeti.SymplecticForm

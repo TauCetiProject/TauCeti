@@ -8,7 +8,8 @@ module
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import TauCeti.Topology.Algebra.Module.Equiv.Pi
-import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Normed.Module.ContinuousInverse
 import TauCeti.LinearAlgebra.Dual.Lemmas
@@ -25,6 +26,8 @@ bounded-convergence continuity nor continuous inversion of linear equivalences r
   `TauCeti.continuousAt_pi_clm_iff_apply_single_one`,
   `TauCeti.continuousOn_pi_clm_iff_apply_single_one`, and
   `TauCeti.continuous_pi_clm_iff_apply_single_one`;
+* `ContinuousLinearMap.coe_eq_sum_mul_apply_single` writes a continuous linear functional `L` on
+  `ι → R`, over any topological semiring `R`, in coordinates: `L v = ∑ i, v i * L (Pi.single i 1)`;
 * `LinearIndependent.continuousLinearMap_pi_surjective` shows that finitely many linearly
   independent continuous linear functionals `ℓ i` assemble into a surjective map
   `ContinuousLinearMap.pi ℓ` onto the coordinate space, and conversely
@@ -132,6 +135,22 @@ end
 end TauCeti
 
 end EvalBasis
+
+section CoordinateFunctional
+
+variable {R ι : Type*} [Semiring R] [TopologicalSpace R] [Fintype ι] [DecidableEq ι]
+
+/-- **Covectors in coordinates, pointwise.** A continuous linear functional `L` on `ι → R` maps
+`v` to `∑ⱼ vⱼ L(eⱼ)`. -/
+theorem ContinuousLinearMap.coe_eq_sum_mul_apply_single (L : (ι → R) →L[R] R) :
+    ⇑L = fun v ↦ ∑ j, v j * L (Pi.single j 1) := by
+  ext v
+  rw [← L.coe_coe, L.toLinearMap.pi_apply_eq_sum_univ v]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [smul_eq_mul]
+  exact congrArg (fun w ↦ v j * L w) (funext fun i ↦ by simp [Pi.single_apply, eq_comm])
+
+end CoordinateFunctional
 
 section Surjective
 
@@ -251,3 +270,24 @@ theorem ContinuousOn.pi_clm_inverse (hT : ContinuousOn T s)
 end Pointwise
 
 end Inverse
+
+/-- The matrix representation of continuous endomorphisms in standard coordinates. -/
+noncomputable def ContinuousLinearMap.toMatrix'RingHom (𝕜 ι : Type*)
+    [NontriviallyNormedField 𝕜] [Fintype ι] [DecidableEq ι] :
+    ((ι → 𝕜) →L[𝕜] ι → 𝕜) →+* Matrix ι ι 𝕜 :=
+  LinearMap.toMatrixAlgEquiv'.toRingHom.comp ContinuousLinearMap.toLinearMapRingHom
+
+@[simp] theorem ContinuousLinearMap.toMatrix'RingHom_apply {𝕜 ι : Type*}
+    [NontriviallyNormedField 𝕜] [Fintype ι] [DecidableEq ι] (f : (ι → 𝕜) →L[𝕜] ι → 𝕜) :
+    ContinuousLinearMap.toMatrix'RingHom 𝕜 ι f = LinearMap.toMatrix' f.toLinearMap := (rfl)
+
+/-- The matrix of the inverse operator is the inverse matrix. -/
+theorem ContinuousLinearMap.toMatrix'_units_inv {𝕜 ι : Type*}
+    [NontriviallyNormedField 𝕜] [Fintype ι] [DecidableEq ι]
+    (u : ((ι → 𝕜) →L[𝕜] ι → 𝕜)ˣ) :
+    LinearMap.toMatrix' u⁻¹.val.toLinearMap = (LinearMap.toMatrix' u.val.toLinearMap)⁻¹ := by
+  have h := congrArg Units.val
+    (map_inv (Units.map (ContinuousLinearMap.toMatrix'RingHom 𝕜 ι).toMonoidHom) u)
+  rw [Matrix.coe_units_inv] at h
+  simpa only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+    ContinuousLinearMap.toMatrix'RingHom_apply] using h

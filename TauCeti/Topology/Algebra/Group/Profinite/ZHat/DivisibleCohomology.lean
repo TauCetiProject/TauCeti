@@ -30,7 +30,7 @@ open ContCohomology
 universe u
 
 variable (M : Type u) [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
-  [DistribMulAction zHat.{u} M] [ContinuousSMul zHat.{u} M] [DivisibleBy M ℕ]
+  [DistribMulAction zHat.{u} M] [ContinuousSMul zHat.{u} M] [IsDivisibleBy M ℕ]
 
 /-- Second canonical continuous cohomology of the profinite integers vanishes for every
 divisible discrete coefficient module, with arbitrary continuous action. -/

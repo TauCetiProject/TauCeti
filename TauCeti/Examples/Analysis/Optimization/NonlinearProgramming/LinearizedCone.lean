@@ -9,7 +9,7 @@ import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.FDeriv.Pow
-import TauCeti.Analysis.Calculus.TangentCone.Basic
+import Mathlib.Analysis.Calculus.TangentCone.Deriv
 import TauCeti.Analysis.Optimization.NonlinearProgramming.LinearizedCone
 
 /-!
@@ -106,10 +106,9 @@ example (g : Fin 3 → ℝ × ℝ → ℝ)
         ((hasDerivAt_mul_const (x := (0 : ℝ)) d.1).fun_pow 4)
       rw [show d = (d.1, 0) from Prod.ext rfl hd₂]
       simpa using h.hasDerivWithinAt
-    have hfeas : ∃ᶠ τ in 𝓝[>] (0 : ℝ), (τ * d.1, (τ * d.1) ^ 4) ∈
+    have hfeas : ∀ᶠ τ in 𝓝[>] (0 : ℝ), (τ * d.1, (τ * d.1) ^ 4) ∈
         feasibleSet ![fun x ↦ x.2 - x.1 ^ 3, fun x ↦ x.1 ^ 5 - x.2, fun x ↦ -x.2]
           (Empty.elim : Empty → ℝ × ℝ → ℝ) := by
-      refine Eventually.frequently ?_
       have hcont : Continuous fun τ : ℝ ↦ τ * d.1 := by fun_prop
       have hsmall : ∀ᶠ τ in 𝓝[>] (0 : ℝ), τ * d.1 ≤ 1 :=
         ((hcont.tendsto' 0 0 (zero_mul _)).mono_left nhdsWithin_le_nhds).eventually
@@ -119,5 +118,5 @@ example (g : Fin 3 → ℝ × ℝ → ℝ)
       rw [hS]
       exact ⟨pow_le_pow_of_le_one h0 hτ (by norm_num), pow_le_pow_of_le_one h0 hτ (by norm_num),
         by positivity⟩
-    have := hγ.mem_posTangentConeAt hfeas
+    have := hγ.mem_posTangentConeAt rfl hfeas
     rwa [show ((0 : ℝ) * d.1, ((0 : ℝ) * d.1) ^ 4) = 0 by simp] at this

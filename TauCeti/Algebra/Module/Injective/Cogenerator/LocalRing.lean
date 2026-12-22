@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Module.Injective.Cogenerator.Basic
 public import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
+import TauCeti.RingTheory.Ideal.Quotient.Defs
 
 /-!
 # Injective cogenerators over a commutative local ring
@@ -91,7 +92,7 @@ theorem annihilator_torsionBySet_of_injective [Module.Injective R E]
   rw [← Ideal.Quotient.eq_zero_iff_mem]
   refine (injective_iff_map_eq_zero _).mp
     (injective_applyₗ_of_injective (M := R ⧸ J) hι) _ (LinearMap.ext fun f => ?_)
-  simpa [f.apply_quotient_mk_eq_smul_apply_one] using
+  simpa [TauCeti.map_idealQuotient_mk_eq_smul_map_one f] using
     Submodule.mem_annihilator.mp hr _ (J.quotientLinearMapEquivTorsionBySet E f).prop
 
 end TauCeti

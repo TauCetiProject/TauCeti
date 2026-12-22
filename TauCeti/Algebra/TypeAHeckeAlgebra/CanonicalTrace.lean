@@ -48,8 +48,8 @@ open Classical in
 theorem canonicalTrace_Tw (w : W) :
     canonicalTrace cs (Tw q cs w) = if w = 1 then (1 : R) else 0 := by
   classical
-  rw [canonicalTrace_apply, ← coe_basisTw, Module.Basis.repr_self]
-  simp [Finsupp.single_apply]
+  rw [canonicalTrace_apply, ← coe_basisTw, Module.Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 @[simp]
 theorem canonicalTrace_one : canonicalTrace cs (1 : TypeAHeckeAlgebra R q n) = 1 := by
@@ -178,7 +178,7 @@ theorem canonicalTrace_Tw_inv_mul (w : W) (x : TypeAHeckeAlgebra R q n) :
     simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, Module.Basis.coord_apply,
       coe_basisTw, canonicalTrace_Tw_mul_Tw]
     conv_rhs => rw [← coe_basisTw, Module.Basis.repr_self]
-    simp [Finsupp.single_apply, inv_mul_eq_one, eq_comm]
+    simp [Finsupp.single_apply, inv_mul_eq_one]
   exact LinearMap.congr_fun h x
 
 open scoped Classical in
@@ -213,7 +213,7 @@ theorem forall_canonicalTrace_mul_eq_zero_iff (x : TypeAHeckeAlgebra R q n) :
   · intro hx
     apply (basisTw q cs).repr.injective
     ext w
-    simpa only [map_zero, Finsupp.zero_apply, ← canonicalTrace_Tw_inv_mul,
+    simpa only [map_zero, zero_apply, ← canonicalTrace_Tw_inv_mul,
       canonicalTrace_mul_comm cs (Tw q cs w⁻¹)] using hx (Tw q cs w⁻¹)
   · rintro rfl
     simp

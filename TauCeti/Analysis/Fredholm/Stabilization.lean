@@ -44,7 +44,10 @@ family; see `ContinuousLinearMap.isTopCompl_of_isInvertible_prod_coprod` and
 `ContinuousLinearMap.contDiffAt_snd_comp_kerSection_coprod`.
 
 An invertible operator has the kernel chart with zero stabilization and coordinate spaces
-(`ContinuousLinearMap.IsInvertible.prod_coprod_of_subsingleton`).
+(`ContinuousLinearMap.IsInvertible.prod_coprod_of_subsingleton`). Two kernel charts give a
+chart of the composite via `ContinuousLinearMap.compKerCoord` and
+`ContinuousLinearMap.IsInvertible.prod_coprod_compKerCoord`. The coordinate varies continuously
+with the first operator (`ContinuousWithinAt.compKerCoord`).
 
 Surjective stabilizations also compute indices. If `D₁` and `D₂` become onto after adjoining
 `S₁` and `S₂`, and an operator `D` becomes onto after adjoining `S₁ × S₂` with a stabilized kernel
@@ -86,6 +89,100 @@ theorem IsInvertible.prod_coprod_of_subsingleton {T : E →L[𝕜] F} {D₂ : Λ
   simp [Subsingleton.elim l 0]
 
 end Subsingleton
+
+section Coordinate
+
+/-! ### The composite kernel coordinate -/
+
+variable {𝕜 E F P Λ₁ Λ₂ G₁ G₂ : Type*} [Semiring 𝕜] [AddCommMonoid E] [Module 𝕜 E]
+  [TopologicalSpace E] [AddCommMonoid F] [Module 𝕜 F] [TopologicalSpace F] [ContinuousAdd F]
+  [AddCommMonoid P] [Module 𝕜 P] [TopologicalSpace P] [ContinuousAdd P] [AddCommMonoid Λ₁]
+  [Module 𝕜 Λ₁] [TopologicalSpace Λ₁] [AddCommMonoid Λ₂] [Module 𝕜 Λ₂] [TopologicalSpace Λ₂]
+  [AddCommMonoid G₁] [Module 𝕜 G₁] [TopologicalSpace G₁] [AddCommMonoid G₂] [Module 𝕜 G₂]
+  [TopologicalSpace G₂]
+  {f : E →L[𝕜] F} {D₁ : Λ₁ →L[𝕜] F} {q₁ : E × Λ₁ →L[𝕜] G₁}
+  {g : F →L[𝕜] P} {D₂ : Λ₂ →L[𝕜] P} {q₂ : F × Λ₂ →L[𝕜] G₂}
+
+variable (f D₁ q₁ q₂) in
+/-- **The kernel coordinate of a composite of kernel charts.** Kernel coordinates
+`q₁ : E × Λ₁ → G₁` and `q₂ : F × Λ₂ → G₂` of stabilizations of `f` by `D₁` and of `g` by `D₂`
+give the coordinate `(x, (l₁, l₂)) ↦ (q₁ (x, l₁), q₂ (f x + D₁ l₁, l₂))` of the stabilization of
+`g ∘ f` by `(l₁, l₂) ↦ g (D₁ l₁) + D₂ l₂`. -/
+def compKerCoord : E × (Λ₁ × Λ₂) →L[𝕜] G₁ × G₂ :=
+  (q₁ ∘L (ContinuousLinearMap.id 𝕜 E).prodMap (fst 𝕜 Λ₁ Λ₂)).prod
+    (q₂ ∘L ((f.coprod D₁ ∘L (ContinuousLinearMap.id 𝕜 E).prodMap (fst 𝕜 Λ₁ Λ₂)).prod
+      (snd 𝕜 Λ₁ Λ₂ ∘L snd 𝕜 E (Λ₁ × Λ₂))))
+
+@[simp]
+theorem compKerCoord_apply (x : E) (l : Λ₁ × Λ₂) :
+    compKerCoord f D₁ q₁ q₂ (x, l) = (q₁ (x, l.1), q₂ (f x + D₁ l.1, l.2)) :=
+  (rfl)
+
+/-- **The composite of kernel charts is a kernel chart.** If `(D₁, q₁)` is a kernel chart of `f`
+and `(D₂, q₂)` one of `g`, then the stabilizer `(l₁, l₂) ↦ g (D₁ l₁) + D₂ l₂` with the coordinate
+`ContinuousLinearMap.compKerCoord f D₁ q₁ q₂` is a kernel chart of `g ∘ f`: up to reordering the
+factors, its pair is the pair of `g` applied after the pair of `f`. -/
+theorem IsInvertible.prod_coprod_compKerCoord (h₁ : ((f.coprod D₁).prod q₁).IsInvertible)
+    (h₂ : ((g.coprod D₂).prod q₂).IsInvertible) :
+    (((g ∘L f).coprod ((g ∘L D₁).coprod D₂)).prod (compKerCoord f D₁ q₁ q₂)).IsInvertible := by
+  obtain ⟨e₁, he₁⟩ := h₁
+  obtain ⟨e₂, he₂⟩ := h₂
+  -- Apply the first chart, then place its coordinate last so the second chart can act.
+  let first := (ContinuousLinearEquiv.prodAssoc 𝕜 E Λ₁ Λ₂).symm.trans
+    (e₁.prodCongr (ContinuousLinearEquiv.refl 𝕜 Λ₂))
+  let reorder := (ContinuousLinearEquiv.prodAssoc 𝕜 F G₁ Λ₂).trans
+    (((ContinuousLinearEquiv.refl 𝕜 F).prodCongr (ContinuousLinearEquiv.prodComm 𝕜 G₁ Λ₂)).trans
+      (ContinuousLinearEquiv.prodAssoc 𝕜 F Λ₂ G₁).symm)
+  let second := e₂.prodCongr (ContinuousLinearEquiv.refl 𝕜 G₁)
+  let finish := (ContinuousLinearEquiv.prodAssoc 𝕜 P G₂ G₁).trans
+    ((ContinuousLinearEquiv.refl 𝕜 P).prodCongr (ContinuousLinearEquiv.prodComm 𝕜 G₂ G₁))
+  refine ⟨first.trans (reorder.trans (second.trans finish)), ?_⟩
+  refine ContinuousLinearMap.ext fun ⟨x, ⟨l₁, l₂⟩⟩ ↦ ?_
+  have h₁ := DFunLike.congr_fun he₁ (x, l₁)
+  simp only [ContinuousLinearEquiv.coe_coe] at h₁
+  have h₂ := DFunLike.congr_fun he₂ (f x + D₁ l₁, l₂)
+  simp only [ContinuousLinearEquiv.coe_coe] at h₂
+  simp [first, reorder, second, finish, h₁, h₂, map_add, add_assoc]
+
+end Coordinate
+
+section Continuity
+
+/-! ### Continuity of the composite coordinate -/
+
+variable {𝕜 X E F Λ₁ Λ₂ G₁ G₂ : Type*} [NormedField 𝕜] [TopologicalSpace X]
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+  [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F]
+  [IsTopologicalAddGroup F] [ContinuousConstSMul 𝕜 F]
+  [AddCommGroup Λ₁] [Module 𝕜 Λ₁] [TopologicalSpace Λ₁]
+  [AddCommGroup Λ₂] [Module 𝕜 Λ₂] [TopologicalSpace Λ₂]
+  [AddCommGroup G₁] [Module 𝕜 G₁] [TopologicalSpace G₁]
+  [IsTopologicalAddGroup G₁] [ContinuousConstSMul 𝕜 G₁]
+  [AddCommGroup G₂] [Module 𝕜 G₂] [TopologicalSpace G₂]
+  [IsTopologicalAddGroup G₂] [ContinuousConstSMul 𝕜 G₂]
+
+/-- The composite kernel coordinate depends continuously on the first operator for the
+topology of bounded convergence. Only composition with fixed maps is needed. -/
+theorem _root_.ContinuousWithinAt.compKerCoord {f : X → E →L[𝕜] F} {s : Set X} {x₀ : X}
+    {D₁ : Λ₁ →L[𝕜] F} {q₁ : E × Λ₁ →L[𝕜] G₁} {q₂ : F × Λ₂ →L[𝕜] G₂}
+    (hf : ContinuousWithinAt f s x₀) :
+    ContinuousWithinAt (fun x ↦ compKerCoord (f x) D₁ q₁ q₂) s x₀ := by
+  let π := fst 𝕜 E (Λ₁ × Λ₂)
+  let Q := q₂ ∘L inl 𝕜 F Λ₂
+  have h : ContinuousWithinAt (fun x ↦ Q ∘L (f x ∘L π)) s x₀ :=
+    (Q.postcomp (E × (Λ₁ × Λ₂))).continuous.continuousAt.comp_continuousWithinAt
+      ((π.precomp F).continuous.continuousAt.comp_continuousWithinAt hf)
+  -- Split off the variable part after applying q₂, avoiding extra hypotheses on Λ₂.
+  let c := ContinuousLinearMap.compKerCoord 0 D₁ q₁ q₂
+  have hc := (prodL 𝕜).continuous.continuousAt.comp_continuousWithinAt
+    ((continuousWithinAt_const (b := fst 𝕜 G₁ G₂ ∘L c)).prodMk
+      (h.add (continuousWithinAt_const (b := snd 𝕜 G₁ G₂ ∘L c))))
+  convert hc using 1
+  funext x
+  refine ContinuousLinearMap.ext fun ⟨y, l⟩ ↦ ?_
+  simp [π, Q, c, ← map_add]
+
+end Continuity
 
 section Dense
 

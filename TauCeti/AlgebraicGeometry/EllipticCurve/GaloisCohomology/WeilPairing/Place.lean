@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.WeilPairi
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.WeilPairing.Local
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.BaseChange.Degree
 public import TauCeti.NumberTheory.NumberField.Global.Places.Completion
+import TauCeti.Algebra.Module.ZMod.Annihilator
 import TauCeti.Algebra.Module.ZMod.Dual
 import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Finiteness.Place
 import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.Isogeny.Torsion
@@ -143,7 +144,21 @@ theorem placeTateKerWeilPairing_flip_injective (v : GlobalNumberFields.Place K) 
     (φ.degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero (L := v.Completion))
     (φ.placeTateKerWeilPairing v).flip hbij).1
   exact (injective_iff_map_eq_zero _).mpr fun y hy ↦ hsep y fun x ↦ by
-    rw [hy, AddMonoidHom.zero_apply]
+    rw [hy, zero_apply]
+
+/-- The local pairing at `v` is perfect on the right as well: every homomorphism
+`H¹(K_v, E₁[φ]) → ℤ/deg φ` is pairing with a class of `H¹(K_v, E₂[φ̂])`. -/
+theorem placeTateKerWeilPairing_flip_surjective (v : GlobalNumberFields.Place K) :
+    Function.Surjective (φ.placeTateKerWeilPairing v).flip := by
+  have : NeZero φ.degree := ⟨φ.degree_ne_zero⟩
+  -- `AddMonoidHom.flip` is an involution by definition, so `Φ.flip.flip` is `Φ` itself
+  have hbij : Function.Bijective (φ.placeTateKerWeilPairing v).flip.flip :=
+    φ.placeTateKerWeilPairing_bijective v
+  intro χ
+  obtain ⟨y, hy⟩ := (forall_eq_zero_and_exists_eq_of_bijective_flip
+    (φ.degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero (L := v.Completion))
+    (φ.placeTateKerWeilPairing v).flip hbij).2 χ
+  exact ⟨y, AddMonoidHom.ext hy⟩
 
 /-- The local conditions of `φ` and `φ̂` are orthogonal under the local pairing at every place. -/
 theorem placeTateKerWeilPairing_eq_zero_of_mem_localKummerCondition
@@ -187,6 +202,19 @@ theorem localKummerCondition_eq_ker_compl₂_placeTateKerWeilPairing_dual_subtyp
   rw [placeTateKerWeilPairing, AddMonoidHom.ker_compl₂_compr₂_of_injective _ _ _
     (ZMod.ringEquivCongr (degree_baseChange (K := v.Completion) φ)).injective]
   exact localKummerCondition_eq_ker_compl₂_basePairing_dual_subtype φ v
+
+/-- **Exact local annihilation at every place, dual form**: the local condition of `φ̂` at `v` is
+the set of classes whose local pairing with the local condition of `φ` vanishes. -/
+theorem dual_localKummerCondition_eq_ker_compl₂_placeTateKerWeilPairing_flip_subtype
+    (v : GlobalNumberFields.Place K) :
+    (φ.baseChange v.Completion).dual.localKummerCondition =
+      ((φ.placeTateKerWeilPairing v).flip.compl₂
+        (φ.baseChange v.Completion).localKummerCondition.subtype).ker := by
+  have : NeZero φ.degree := ⟨φ.degree_ne_zero⟩
+  rw [φ.localKummerCondition_eq_ker_compl₂_placeTateKerWeilPairing_dual_subtype v,
+    AddMonoidHom.ker_flip_compl₂_subtype_ker_compl₂_subtype_zmod _
+      (φ.placeTateKerWeilPairing_bijective v)
+      (φ.degree_nsmul_H1_kerCoeff_baseChange_dual_eq_zero (L := v.Completion))]
 
 /-- **Global reciprocity over a finite set of places.** Let `S` be a finite set of places of `K`,
 finite or infinite, and let `c ∈ H¹(K, E₁[φ])` and `d ∈ H¹(K, E₂[φ̂])` be global classes whose

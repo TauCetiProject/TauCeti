@@ -27,28 +27,32 @@ side `[0, T] × frontier K`; the top `{T} × interior K` is *not* part of it. Th
 principle says that a subsolution which is continuous on the closed cylinder is bounded on the
 whole cylinder by any bound it satisfies on the parabolic boundary.
 
-The proof is the classical one. For `ε > 0` the function `u - εt` is a strict subsolution, so it
-cannot attain its maximum over `[0, τ] × K` (for `τ < T`) at a point `(t₀, x₀)` with `t₀ > 0` and
-`x₀ ∈ interior K`: there `Δ(u t₀) x₀ ≤ 0` and `∇(u t₀) x₀ = 0` because `x₀` is a spatial local
-maximum, while `∂ₜu(t₀, x₀) ≥ ε` because `t₀` is a maximum from the left. Letting `ε → 0` gives
-the bound for `t < T`, and continuity carries it to the top `t = T`. Unlike the elliptic
-principle for `Δ + b·∇`, no bound on the drift is needed, because the perturbation `εt` does not
-depend on the space variable. This perturbation argument only uses, at an interior maximizer, that
-a spatial local maximum above the bound forces `∂ₜu ≤ 0`; it is stated in that form, for a compact
-subset of any topological space, so that other parabolic operators can share it. Applied to the
-weighted difference `e^{-Lt} (u - φ)`, it compares `u` with a time-dependent bound `φ` when the
-growth of `u - φ` at its spatial maxima is controlled by `L (u - φ)`, as for a reaction term
-which is Lipschitz with constant `L`.
+The proof perturbs `u` to `u - εt` for `ε > 0` and considers its maximum over `[0, τ] × K` for
+`τ < T`. The general comparison applies to a compact subset of any topological space. At each
+spatial local maximum `(t, x)` in the open cylinder with `u t x > m`, it requires a backward-time
+lower barrier `ψ`, with `ψ s ≤ u s x` for `s ≤ t` near `t`, `ψ t = u t x`, and left derivative
+`v ≤ 0` at `t`. If the perturbed maximum were above `m` at such a point, `ψ s - ε * s` would
+have a local maximum from the left with negative left derivative `v - ε`, a contradiction.
+Letting `ε → 0` gives the bound for `t < T`, and continuity carries it to `t = T`.
 
-Regularity is only required on the open cylinder `(0, T) × interior K` (`C²` in space,
-differentiable in time), together with continuity on the closed cylinder `[0, T] × K`.
+For the differentiable comparison, take `ψ s = u s x` and use `∂ₜu(t, x) ≤ 0` at the spatial
+maximum. For the drift subsolution this follows from `Δ(u t) x ≤ 0` and `∇(u t) x = 0` at that
+point. No bound on the drift is needed, because the perturbation depends only on time. Applied to
+the weighted difference `e^{-Lt} (u - φ)`, the differentiable comparison gives a time-dependent
+bound `φ` when the growth of `u - φ` at its spatial maxima is controlled by `L (u - φ)`, as for
+a reaction term which is Lipschitz with constant `L`.
+
+For the drift subsolution, `C²` regularity in space and differentiability in time are only
+required on the open cylinder, together with continuity on `[0, T] × K`.
 
 ## Main declarations
 
 * `TauCeti.le_of_hasDerivAt_nonpos_of_isLocalMax_Icc`: compact-domain weak comparison on an
   arbitrary closed time interval.
-* `TauCeti.le_of_deriv_nonpos_of_isLocalMax_le_parabolicBoundary`: the perturbation argument,
-  for any operator for which `∂ₜu ≤ 0` at a spatial local maximum above the bound.
+* `IsCompact.le_of_hasDerivWithinAt_lower_contact_le_parabolicBoundary`: the perturbation argument
+  using a backward-time lower barrier at an excessive spatial maximum.
+* `TauCeti.le_of_deriv_nonpos_of_isLocalMax_le_parabolicBoundary`: the differentiable comparison
+  when `∂ₜu ≤ 0` at a spatial local maximum above the bound.
 * `TauCeti.le_of_deriv_sub_deriv_le_mul_of_isLocalMax_le_parabolicBoundary`: comparison on an
   arbitrary closed time interval with a time-dependent bound `φ`, when `∂ₜu - φ' ≤ L (u - φ)` at
   spatial local maxima above `φ`; this is the form used for comparison with an ODE
@@ -106,25 +110,22 @@ theorem le_of_continuousOn_of_forall_mem_Ico_le {m : ℝ} {x : X}
       Ico_subset_Icc_self
   exact hcw.closure_le (by rw [closure_Ico hpos.ne]; exact ht) continuousWithinAt_const hlt
 
-/-- **The perturbation argument behind the weak parabolic maximum principle.**
-
-Let `K` be compact, and let `u` be continuous on the closed cylinder `[0, T] × K` and
-differentiable in time on the open cylinder `(0, T) × interior K`. Suppose that `∂ₜu ≤ 0` at
-every point `(t, x)` of the open cylinder at which `x` is a spatial local maximum of `u t` and
-`u t x > m`. If `u ≤ m` on the parabolic boundary, then `u ≤ m` on all of `[0, T] × K`.
-
-Each concrete weak maximum principle supplies the interior hypothesis from its own operator. -/
-theorem le_of_deriv_nonpos_of_isLocalMax_le_parabolicBoundary (hK : IsCompact K) {m : ℝ}
+open Filter in
+open scoped Topology in
+/-- A continuous function bounded on the parabolic boundary of a compact cylinder is bounded
+throughout it when every excessive spatial local maximum admits a backward-time lower barrier
+with nonpositive left derivative. -/
+theorem _root_.IsCompact.le_of_hasDerivWithinAt_lower_contact_le_parabolicBoundary
+    (hK : IsCompact K) {m : ℝ}
     (hcont : ContinuousOn (Function.uncurry u) (Icc 0 T ×ˢ K))
-    (hdiff : ∀ ⦃t⦄, t ∈ Ioo 0 T → ∀ ⦃x⦄, x ∈ interior K →
-      DifferentiableAt ℝ (fun s ↦ u s x) t)
-    (hloc : ∀ ⦃t⦄, t ∈ Ioo 0 T → ∀ ⦃x⦄, x ∈ interior K → IsLocalMax (u t) x → m < u t x →
-      deriv (fun s ↦ u s x) t ≤ 0)
-    (hinit : ∀ ⦃x⦄, x ∈ K → u 0 x ≤ m)
-    (hlat : ∀ ⦃t⦄, t ∈ Icc 0 T → ∀ ⦃x⦄, x ∈ frontier K → u t x ≤ m) :
-    ∀ ⦃t⦄, t ∈ Icc 0 T → ∀ ⦃x⦄, x ∈ K → u t x ≤ m := by
+    (hinit : ∀ x ∈ K, u 0 x ≤ m)
+    (hside : ∀ t ∈ Icc 0 T, ∀ x ∈ K \ interior K, u t x ≤ m)
+    (hcontact : ∀ t ∈ Ioo 0 T, ∀ x ∈ interior K, IsLocalMax (u t) x → m < u t x →
+      ∃ (ψ : ℝ → ℝ) (v : ℝ), ψ t = u t x ∧ (∀ᶠ s in 𝓝[≤] t, ψ s ≤ u s x) ∧
+        HasDerivWithinAt ψ v (Iic t) t ∧ v ≤ 0) :
+    ∀ t ∈ Icc 0 T, ∀ x ∈ K, u t x ≤ m := by
   intro t ht x hx
-  refine le_of_continuousOn_of_forall_mem_Ico_le hcont hx (hinit hx) (fun τ hτ ↦ ?_) ht
+  refine le_of_continuousOn_of_forall_mem_Ico_le hcont hx (hinit x hx) (fun τ hτ ↦ ?_) ht
   -- Below the top, let `ε → 0` in the perturbed bound `u - εt ≤ m` on `[0, τ] × K`.
   refine le_of_forall_pos_mul_le (C := τ) fun ε hε ↦ ?_
   suffices h : u τ x - ε * τ ≤ m by linarith
@@ -142,27 +143,53 @@ theorem le_of_deriv_nonpos_of_isLocalMax_le_parabolicBoundary (hK : IsCompact K)
   -- The maximizer lies on the parabolic boundary, where `u ≤ m`.
   rcases ht₀.1.eq_or_lt with h0 | hpos
   · rw [← h0, mul_zero, sub_zero]
-    exact hinit hx₀
-  by_cases hfr : x₀ ∈ frontier K
-  · have := hlat ⟨ht₀.1, ht₀.2.trans hτ.2.le⟩ hfr
-    nlinarith
+    exact hinit x₀ hx₀
+  by_cases hint : x₀ ∈ interior K
+  swap
+  · exact (sub_le_self _ (mul_nonneg hε.le ht₀.1)).trans
+      (hside t₀ ⟨ht₀.1, ht₀.2.trans hτ.2.le⟩ x₀ ⟨hx₀, hint⟩)
   -- Otherwise `(t₀, x₀)` is a point of the open cylinder, where the maximum cannot exceed `m`.
   by_contra hlt
   have ht₀T : t₀ ∈ Ioo 0 T := ⟨hpos, ht₀.2.trans_lt hτ.2⟩
-  have hint : x₀ ∈ interior K := by
-    rw [← self_sdiff_frontier]
-    exact ⟨hx₀, hfr⟩
   -- In space, `x₀` is a local maximum of `u t₀`.
   have hlocmax : IsLocalMax (u t₀) x₀ :=
     Filter.eventually_of_mem (isOpen_interior.mem_nhds hint) fun y hy ↦ by
       linarith [hmax' ht₀ (interior_subset hy)]
-  -- In time, `t₀` maximizes `s ↦ u s x₀ - ε s` from the left, so `∂ₜu ≥ ε > 0`.
-  have hg : HasDerivAt (fun s ↦ u s x₀ - ε * s) (deriv (fun s ↦ u s x₀) t₀ - ε) t₀ := by
-    simpa using (hdiff ht₀T hint).hasDerivAt.fun_sub ((hasDerivAt_id t₀).const_mul ε)
-  have hleft : IsLocalMaxOn (fun s ↦ u s x₀ - ε * s) (Iic t₀) t₀ :=
-    Filter.mem_of_superset (Icc_mem_nhdsLE hpos) fun s hs ↦ hmax' ⟨hs.1, hs.2.trans ht₀.2⟩ hx₀
-  linarith [hleft.hasDerivWithinAt_Iic_nonneg hg.hasDerivWithinAt,
-    hloc ht₀T hint hlocmax (by nlinarith)]
+  obtain ⟨ψ, v, heq, hψ, hd, hv⟩ := hcontact t₀ ht₀T x₀ hint hlocmax (by nlinarith)
+  -- The perturbed lower barrier has a left maximum but a strictly negative derivative.
+  have hg : HasDerivWithinAt (fun s ↦ ψ s - ε * s) (v - ε) (Iic t₀) t₀ := by
+    simpa using hd.fun_sub (((hasDerivAt_id t₀).const_mul ε).hasDerivWithinAt)
+  have hleft : IsLocalMaxOn (fun s ↦ ψ s - ε * s) (Iic t₀) t₀ := by
+    filter_upwards [Icc_mem_nhdsLE hpos, hψ] with s hs hsψ
+    calc
+      ψ s - ε * s ≤ u s x₀ - ε * s := sub_le_sub_right hsψ _
+      _ ≤ u t₀ x₀ - ε * t₀ := hmax' ⟨hs.1, hs.2.trans ht₀.2⟩ hx₀
+      _ = ψ t₀ - ε * t₀ := congrArg (· - ε * t₀) heq.symm
+  linarith [hleft.hasDerivWithinAt_Iic_nonneg hg]
+
+/-- **The differentiable comparison behind the weak parabolic maximum principle.**
+
+Let `K` be compact, and let `u` be continuous on the closed cylinder `[0, T] × K` and
+differentiable in time on the open cylinder `(0, T) × interior K`. Suppose that `∂ₜu ≤ 0` at
+every point `(t, x)` of the open cylinder at which `x` is a spatial local maximum of `u t` and
+`u t x > m`. If `u ≤ m` on the parabolic boundary, then `u ≤ m` on all of `[0, T] × K`. -/
+theorem le_of_deriv_nonpos_of_isLocalMax_le_parabolicBoundary (hK : IsCompact K) {m : ℝ}
+    (hcont : ContinuousOn (Function.uncurry u) (Icc 0 T ×ˢ K))
+    (hdiff : ∀ ⦃t⦄, t ∈ Ioo 0 T → ∀ ⦃x⦄, x ∈ interior K →
+      DifferentiableAt ℝ (fun s ↦ u s x) t)
+    (hloc : ∀ ⦃t⦄, t ∈ Ioo 0 T → ∀ ⦃x⦄, x ∈ interior K → IsLocalMax (u t) x → m < u t x →
+      deriv (fun s ↦ u s x) t ≤ 0)
+    (hinit : ∀ ⦃x⦄, x ∈ K → u 0 x ≤ m)
+    (hlat : ∀ ⦃t⦄, t ∈ Icc 0 T → ∀ ⦃x⦄, x ∈ frontier K → u t x ≤ m) :
+    ∀ ⦃t⦄, t ∈ Icc 0 T → ∀ ⦃x⦄, x ∈ K → u t x ≤ m := by
+  intro t ht x hx
+  refine hK.le_of_hasDerivWithinAt_lower_contact_le_parabolicBoundary hcont
+    (fun _ hy ↦ hinit hy) (fun s hs y hy ↦ hlat hs ?_) ?_ t ht x hx
+  · rw [frontier]
+    exact ⟨subset_closure hy.1, hy.2⟩
+  · intro s hs y hy hmax hlarge
+    exact ⟨fun r ↦ u r y, _, rfl, Filter.Eventually.of_forall fun _ ↦ le_rfl,
+      (hdiff hs hy).hasDerivAt.hasDerivWithinAt, hloc hs hy hmax hlarge⟩
 
 end Cylinder
 

@@ -9,6 +9,8 @@ public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.RingTheory.SimpleModule.Isotypic
 public import TauCeti.RepresentationTheory.Admissible
 public import TauCeti.RingTheory.SimpleModule.Isotypic
+import TauCeti.RepresentationTheory.AsModule
+import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
 
 /-!
 # Isotypic components of a representation
@@ -39,6 +41,11 @@ of `M.ρ` are `K`-stable but not `𝔤`-stable in general, since `𝔤` moves `K
   of `σ` is at most the dimension of the isotypic component.
 * `Representation.hasFiniteMultiplicities_of_finiteDimensional_isotypicComponent`: a
   representation whose isotypic components are finite-dimensional has finite multiplicities.
+* `Representation.iSupIndep_isotypicComponent`: the isotypic components of pairwise inequivalent
+  irreducible representations are independent.
+* `Representation.iSup_isotypicComponent_eq_top`: a semisimple representation is the sum of the
+  isotypic components of a family containing every irreducible subrepresentation up to
+  equivalence.
 
 ## References
 
@@ -139,9 +146,11 @@ theorem mem_isotypicComponent_iff [σ.IsIrreducible] {v : V} :
     · rintro f _ ⟨w, rfl⟩
       exact (IntertwiningMap.equivLinearMapAsModule σ ρ f).apply_mem_isotypicComponent
         (σ.asModuleEquiv.symm w)
-    · simp
+    · rw [map_zero]
+      exact zero_mem _
     · intro v v' hv hv'
-      simpa using add_mem hv hv'
+      rw [map_add]
+      exact add_mem hv hv'
   · intro hv
     rw [_root_.isotypicComponent, sSup_eq_iSup'] at hv
     rw [← ρ.asModuleEquiv.apply_symm_apply v]
@@ -158,9 +167,11 @@ theorem mem_isotypicComponent_iff [σ.IsIrreducible] {v : V} :
         rfl
       rw [this]
       exact apply_mem_isotypicComponent f _
-    · simp
+    · rw [map_zero]
+      exact zero_mem _
     · intro x y hx hy
-      simpa using add_mem hx hy
+      rw [map_add]
+      exact add_mem hx hy
 
 /-- For irreducible `σ`, evaluation at a nonzero vector is injective on `Hom_G(σ, ρ)`: a nonzero
 equivariant map from an irreducible representation is injective. -/
@@ -201,6 +212,46 @@ theorem hasFiniteMultiplicities_of_finiteDimensional_isotypicComponent
     have := h U hU
     finiteDimensional_intertwiningMap_of_finiteDimensional_isotypicComponent
       (σ := U.toRepresentation)
+
+section Family
+
+variable {ι : Type*} {W : ι → Type*} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
+  {σ : ∀ i, Representation k G (W i)}
+
+open scoped MonoidAlgebra in
+/-- **The isotypic components of pairwise inequivalent irreducible representations are
+independent.** This is `TauCeti.iSupIndep_isotypicComponent` for the modules over the group
+algebra. -/
+theorem iSupIndep_isotypicComponent [∀ i, (σ i).IsIrreducible]
+    (hσ : ∀ i j, Nonempty ((σ i).Equiv (σ j)) → i = j) :
+    iSupIndep fun i ↦ ρ.isotypicComponent (σ i) := by
+  have h := TauCeti.iSupIndep_isotypicComponent k[G] ρ.asModule (fun i ↦ (σ i).asModule)
+    fun i j hij ↦ hσ i j (TauCeti.Representation.nonempty_equiv_iff.2 hij)
+  have hres : iSupIndep fun i ↦
+      (_root_.isotypicComponent k[G] ρ.asModule (σ i).asModule).restrictScalars k := fun i ↦ by
+    simpa only [← Submodule.restrictScalars_iSup, Submodule.disjoint_restrictScalars_iff]
+      using h i
+  convert hres.map_orderIso (Submodule.orderIsoMapComap ρ.asModuleEquiv) with i
+  ext v
+  simp only [Function.comp_apply, Submodule.orderIsoMapComap_apply, mem_isotypicComponent_iff,
+    Submodule.mem_map_equiv]
+  exact (Submodule.restrictScalars_mem k _ _).symm
+
+/-- **A semisimple representation is the sum of the isotypic components** of a family of
+representations to one of which each irreducible subrepresentation is equivalent. -/
+theorem iSup_isotypicComponent_eq_top [ρ.IsSemisimpleRepresentation]
+    (hσ : ∀ U : Subrepresentation ρ, U.toRepresentation.IsIrreducible →
+      ∃ i, Nonempty (U.toRepresentation.Equiv (σ i))) :
+    ⨆ i, ρ.isotypicComponent (σ i) = ⊤ := by
+  rw [eq_top_iff, ← (isSemisimpleRepresentation_iff_iSup_atoms_eq_top (ρ := ρ)).1 ‹_›]
+  refine iSup_le fun U ↦ ?_
+  obtain ⟨i, ⟨e⟩⟩ := hσ U (isIrreducible_toRepresentation_of_isAtom U.property)
+  refine le_iSup_of_le i fun v hv ↦ ?_
+  have hf := apply_mem_isotypicComponent ((U.val.subtype).comp e.symm.toIntertwiningMap)
+    (e ⟨v, hv⟩)
+  simpa using hf
+
+end Family
 
 end Field
 

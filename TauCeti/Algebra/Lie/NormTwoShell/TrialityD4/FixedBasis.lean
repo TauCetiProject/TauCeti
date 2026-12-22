@@ -246,10 +246,10 @@ private theorem monodromy_fixedBasisRep (j : Fin 2 ⊕ (Bool × Fin 6)) :
     exact monodromy_root_eq_one negative (representative o)
 
 /-- `TauCeti.D4Triality.orbitSign` as a unit. -/
-private def orbitSignUnit : Fin 6 → ℤˣ := ![1, 1, -1, 1, -1, 1]
+private def orbitSignUnit (o : Fin 6) : ℤˣ :=
+  ⟨orbitSign o, orbitSign o, orbitSign_mul_self o, orbitSign_mul_self o⟩
 
-private theorem coe_orbitSignUnit (o : Fin 6) : (orbitSignUnit o : ℤ) = orbitSign o := by
-  decide +revert
+private theorem coe_orbitSignUnit (o : Fin 6) : (orbitSignUnit o : ℤ) = orbitSign o := rfl
 
 /-- **The concrete fourteen-element integral basis of the `D₄` triality fixed Lie subring**,
 sending `.inl k` to the Cartan orbit sum `invariantCartan k` (`k : Fin 2`) and

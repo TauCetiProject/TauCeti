@@ -7,14 +7,14 @@ module
 
 public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import TauCeti.Dynamics.Ergodic.Factor
-import Mathlib.Probability.Kernel.Composition.Lemmas
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
 # Factor maps of a joint kernel law
 
 Under the product of the identity on the parameter and a state transformation, the coordinate
-projections of a joint kernel law are factor maps. The joint law and its state marginal are
-invariant when almost every kernel measure is invariant.
+projections of a joint kernel law are factor maps. The state marginal (the kernel mixture)
+is invariant when almost every kernel measure is invariant.
 -/
 
 public section
@@ -25,15 +25,6 @@ namespace TauCeti
 
 variable {S X : Type*} [MeasurableSpace S] [MeasurableSpace X]
   {ρ : Measure S} [SFinite ρ] {κ : Kernel S X} [IsSFiniteKernel κ] {T : X → X}
-
-/-- If almost every kernel measure is invariant, the joint kernel law is invariant under the
-product of the identity with the state map. -/
-theorem measurePreserving_compProd_of_ae (hT : Measurable T)
-    (hκ : ∀ᵐ s ∂ρ, MeasurePreserving T (κ s) (κ s)) :
-    MeasurePreserving (Prod.map id T) (ρ ⊗ₘ κ) (ρ ⊗ₘ κ) := by
-  refine ⟨measurable_id.prodMap hT, ?_⟩
-  rw [← Measure.compProd_map hT]
-  exact Measure.compProd_congr (hκ.mono fun s hs ↦ (Kernel.map_apply _ hT _).trans hs.map_eq)
 
 omit [IsSFiniteKernel κ] in
 /-- The first projection is a factor of the joint law, with identity dynamics on the
@@ -52,6 +43,6 @@ theorem IsFactorMap.snd_compProd :
 theorem measurePreserving_kernel_comp_of_ae (hT : Measurable T)
     (hκ : ∀ᵐ s ∂ρ, MeasurePreserving T (κ s) (κ s)) :
     MeasurePreserving T (κ ∘ₘ ρ) (κ ∘ₘ ρ) :=
-  IsFactorMap.snd_compProd.measurePreserving_target (measurePreserving_compProd_of_ae hT hκ) hT
+  IsFactorMap.snd_compProd.measurePreserving_target ((MeasurePreserving.id ρ).compProd hT hκ) hT
 
 end TauCeti

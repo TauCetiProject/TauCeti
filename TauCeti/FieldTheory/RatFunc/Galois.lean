@@ -129,24 +129,16 @@ theorem mem_range_mapRingHom_iff_fixed (z : RatFunc K) :
         mapRingHom (Polynomial.mapRingHom σ.toRingHom)
           (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
             (Polynomial.map_injective _ σ.injective)) z = z := by
-  constructor
-  · rintro ⟨w, rfl⟩ σ
-    let : Algebra (RatFunc F) (RatFunc K) := (TauCeti.ratFuncMapRingHom F K).toAlgebra
-    have : IsScalarTower F (RatFunc F) (RatFunc K) :=
-      TauCeti.RatFunc.isScalarTower_of_algebraMap_C fun c ↦ by
-        simpa only [RingHom.algebraMap_toAlgebra] using TauCeti.ratFuncMapRingHom_C F K c
-    have hX : algebraMap (RatFunc F) (RatFunc K) X = X := by
-      simpa only [RingHom.algebraMap_toAlgebra] using TauCeti.ratFuncMapRingHom_X F K
-    have h := mapRingEquiv_algebraMap_ratFunc hX (σ := σ.toRingEquiv) σ.commutes w
-    simpa only [TauCeti.RatFunc.coe_mapRingEquiv, RingHom.algebraMap_toAlgebra,
-      RingEquiv.toRingHom_eq_coe] using h
-  · intro hz
-    apply z.mem_range_mapRingHom_of_forall_fixed
-      (S := Set.range (fun σ : K ≃ₐ[F] K ↦ σ.toRingHom))
-    · intro c hc
-      exact (InfiniteGalois.mem_range_algebraMap_iff_fixed c).mpr fun σ ↦ hc _ ⟨σ, rfl⟩
-    · rintro _ ⟨σ, rfl⟩
-      exact hz σ
+  let _ := TauCeti.ratFuncMapAlgebra F K
+  have := TauCeti.isScalarTower_ratFuncMapAlgebra F K
+  let S := Set.range (fun σ : K ≃ₐ[F] K ↦ σ.toRingEquiv)
+  have hS (c : K) : (∀ σ ∈ S, σ c = c) ↔ c ∈ Set.range (algebraMap F K) := by
+    simpa only [S, Set.forall_mem_range, AlgEquiv.coe_toRingEquiv] using
+      (InfiniteGalois.mem_range_algebraMap_iff_fixed c).symm
+  simpa only [S, Set.forall_mem_range, TauCeti.RatFunc.coe_mapRingEquiv,
+    TauCeti.algebraMap_ratFuncMapAlgebra, RingEquiv.toRingHom_eq_coe] using
+    (TauCeti.RatFunc.forall_mapRingEquiv_eq_iff_mem_range
+      (TauCeti.ratFuncMapRingHom_X F K) hS (z := z)).symm
 
 end RatFunc
 

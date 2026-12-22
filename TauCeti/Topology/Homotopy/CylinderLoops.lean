@@ -70,6 +70,12 @@ theorem cylinderLoops_apply (u : ℝ × ℝ → M) (hu : Continuous u) (s : ℝ)
 
 variable {u : ℝ × ℝ → M} {a b : M} {γ₀ : Path a a} {γ₁ : Path b b}
 
+/-- A map of the plane of period one in its second coordinate agrees on the two edges `t = 0` and
+`t = 1` of the strip `ℝ × [0, 1]`, so its loops `t ↦ u(s, t)` are closed. -/
+theorem apply_mk_zero_eq_apply_mk_one {X : Type*} {u : ℝ × ℝ → X}
+    (hup : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z) (s : ℝ) : u (s, 0) = u (s, 1) := by
+  simpa only [zero_add] using (hup (s, 0)).symm
+
 /-- The loops of a map of the cylinder with `u(s, 0) = u(s, 1)` are closed. -/
 theorem cylinderLoops_apply_zero_eq_apply_one (hu : Continuous u)
     (hper : ∀ s, u (s, 0) = u (s, 1)) (s : ℝ) :

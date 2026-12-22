@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.WittVector.Complete
 public import TauCeti.RingTheory.DeltaRing.Basic
 public import TauCeti.RingTheory.WittVector.Truncated.Ghost
 
+import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Units
 
 /-!
@@ -86,7 +87,6 @@ namespace TruncatedWittVector
 variable {p : ℕ} [hp : Fact p.Prime]
 variable {A B C : Type*} [CommRing A] [CommRing B] [CommRing C]
 
-omit hp in
 /-- The coordinates of the lift `x.out` beyond the truncation length vanish. -/
 theorem coeff_out_eq_zero_of_le {n : ℕ} (x : TruncatedWittVector p n A) {i : ℕ} (hi : n ≤ i) :
     x.out.coeff i = 0 := by
@@ -121,10 +121,8 @@ theorem map_coeff (n : ℕ) (f : A →+* B) (x : TruncatedWittVector p n A) (i :
 theorem ghostComponent_map {n : ℕ} (f : A →+* B) (i : Fin n) (x : TruncatedWittVector p n A) :
     ghostComponent i (map n f x) = f (ghostComponent i x) := by
   obtain ⟨x, rfl⟩ := WittVector.truncate_surjective p n A x
-  simp only [map_wittVector_truncate, ghostComponent_wittVector_truncate,
-    WittVector.ghostComponent_apply, funext (WittVector.map_coeff f x)]
-  simpa only [RingHom.toIntAlgHom_apply] using
-    (MvPolynomial.comp_aeval_apply x.coeff f.toIntAlgHom (wittPolynomial p ℤ i.val)).symm
+  rw [map_wittVector_truncate, ghostComponent_wittVector_truncate,
+    ghostComponent_wittVector_truncate, WittVector.ghostComponent_map]
 
 /-- Changing coefficients by the identity is the identity. -/
 @[simp]
@@ -137,6 +135,16 @@ theorem map_comp (n : ℕ) (f : A →+* B) (g : B →+* C) :
     map (p := p) n (g.comp f) = (map n g).comp (map n f) := by
   ext x i
   simp only [map_coeff, RingHom.comp_apply]
+
+/-- An `A`-algebra map `B → C` sends the truncated Witt vectors coming from `A` over `B` to the
+same truncated Witt vectors over `C`; in particular an `A`-algebra automorphism of `B` fixes
+them. -/
+@[simp]
+theorem map_map_algebraMap {F : Type*} [Algebra A B] [Algebra A C] [FunLike F B C]
+    [AlgHomClass F A B C] (n : ℕ) (σ : F) (a : TruncatedWittVector p n A) :
+    map n (σ : B →+* C) (map n (algebraMap A B) a) = map n (algebraMap A C) a := by
+  ext i
+  simp [AlgHomClass.commutes]
 
 /-- The map of truncated Witt vectors induced by an injection is injective. -/
 theorem map_injective (n : ℕ) (f : A →+* B) (hf : Function.Injective f) :

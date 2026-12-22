@@ -134,7 +134,7 @@ example : brauerProjection C3 t = 0 ∧ (brauerProjection C3 (t * t)).coeff 1 = 
       h (Equiv.swap 1 2) (by decide), add_zero, add_zero]
   · rw [coeff_brauerProjection, OneMemClass.coe_one]
     simp only [t, mul_add, add_mul, single_mul_single, mul_one, coeff_add, coeff_single,
-      Finsupp.add_apply, Finsupp.single_apply]
+      add_apply, Finsupp.single_apply]
     decide
 
 /-! ### The relative trace -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.DistanceRegular.Basic
-public import TauCeti.Combinatorics.SimpleGraph.Johnson
+public import TauCeti.Combinatorics.SimpleGraph.Johnson.Basic
 
 /-!
 # Johnson graphs are distance-regular

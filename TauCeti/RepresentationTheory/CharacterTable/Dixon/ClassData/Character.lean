@@ -10,10 +10,10 @@ public import TauCeti.RepresentationTheory.CharacterTable.Dixon.ClassData.Fusion
 /-!
 # Characters at the class representatives
 
-Characters are class functions, and class data `d : TauCeti.ClassData G` lists one representative
-`d.rep i` of every conjugacy class. So two characters of `G` agree as soon as they agree at the
-representatives `d.rep i`: an identity of characters reduces to finitely many checks, one per
-numbered class.
+Characters over any commutative ring are class functions. Class data `d : TauCeti.ClassData G`
+lists one representative `d.rep i` of every conjugacy class. So two characters of `G` agree as
+soon as they agree at the representatives `d.rep i`: an identity of characters reduces to finitely
+many checks, one per numbered class.
 
 ## Main results
 
@@ -32,17 +32,19 @@ public section
 
 namespace TauCeti.ClassData
 
-variable {k G V W : Type*} [Field k] [Group G] [AddCommGroup V] [Module k V] [AddCommGroup W]
-  [Module k W]
+variable {k G V W : Type*}
+
+section CommRing
+
+variable [CommRing k] [Group G] [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
 
 /-- A character takes at each element `g` its value at the representative `d.rep (d.index g)`
 of the class of `g`, since characters are class functions. -/
 theorem character_rep_index [DecidableRel (IsConj : G → G → Prop)] (d : ClassData G)
     (ρ : Representation k G V) (g : G) :
     ρ.character (d.rep (d.index g)) = ρ.character g := by
-  obtain ⟨τ, hτ⟩ := isConj_iff.mp (d.isConj_rep_index g)
-  conv_rhs => rw [← hτ]
-  rw [Representation.char_conj]
+  simpa only [ClassFunction.ofCharacter_apply] using
+    ClassFunction.eq_of_isConj (ClassFunction.ofCharacter ρ) (d.isConj_rep_index g)
 
 /-- **Character restriction along a fusion map**: the character of `ρ.comp φ` at the `i`-th
 representative of `dH` equals the character of `ρ` at the fused representative in `dG`. -/
@@ -61,6 +63,10 @@ theorem character_eq_of_rep (d : ClassData G) {ρ : Representation k G V}
   classical
   funext g
   rw [← d.character_rep_index ρ, ← d.character_rep_index ρ', h]
+
+end CommRing
+
+variable [Field k] [Group G] [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
 
 /-- **Hom-dimensions from the characters at the class representatives**: in characteristic zero,
 if the characters of `ρ` and `σ` take the integer values `a` and `b` at the class representatives

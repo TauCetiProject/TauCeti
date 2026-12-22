@@ -15,20 +15,21 @@ import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.HsymmPart
 /-!
 # Young's rule
 
-The Young permutation module `M^ν` of a partition `ν` of `n`, the permutation representation of
-`Sₙ` on the `ν`-tabloids, decomposes into Specht modules according to the Kostka numbers: the
-multiplicity of `S^λ` in `M^ν` is the number `K_{λν}` of semistandard tableaux of shape `λ` and
-content `ν`. This is **Young's rule**, proved here in three equivalent forms:
+Over `ℚ`, the Young permutation module `M^ν` of a partition `ν` of `n`, the permutation
+representation of `Sₙ` on the `ν`-tabloids, decomposes into Specht modules according to the
+Kostka numbers: the multiplicity of `S^λ` in `M^ν` is the number `K_{λν}` of semistandard
+tableaux of shape `λ` and content `ν`. This is **Young's rule**
+(`TauCeti.spechtMultiplicity_eq_kostkaNumber`).
 
-* `TauCeti.spechtMultiplicity_eq_kostkaNumber`: the dimension of the space of intertwiners from
-  `S^λ` to `M^ν`, `TauCeti.spechtMultiplicity`, is `K_{λν}`;
-* `TauCeti.sum_spechtChar_mul_char_permutationModule`: the character pairing of `χ^λ` with the
-  permutation character `ψ^ν` of `M^ν` is `K_{λν}`;
+The character identities hold over every commutative ring, with `ψ^ν` the character of `M^ν`
+over that ring and `χ^λ` the ordinary integer Specht character cast into it:
+
+* `TauCeti.sum_spechtChar_mul_char_permutationModule`: `∑_π χ^λ(π) ψ^ν(π) = n! K_{λν}`;
 * `TauCeti.char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar`: `ψ^ν = ∑_λ K_{λν} χ^λ`.
 
 ## The argument
 
-Write `m_{λν} = ⟨χ^λ, ψ^ν⟩` for the multiplicities. Both matrices `m` and `K` are unitriangular
+Over `ℚ`, write `m_{λν} = ⟨χ^λ, ψ^ν⟩` for the multiplicities. Both `m` and `K` are unitriangular
 for the dominance order: `K_{λν}` vanishes unless `λ` dominates `ν` and `K_{νν} = 1`
 (`TauCeti.kostkaNumber_eq_zero_of_not_dominates`, `TauCeti.kostkaNumber_self`), and the same holds
 for `m` (`TauCeti.spechtMultiplicity_eq_zero_of_not_dominates`, `TauCeti.spechtMultiplicity_self`).
@@ -40,13 +41,18 @@ coefficient at the monomial of `ξ` is `n! ⟨ψ^ν, ψ^ξ⟩` on the left and, 
 (`TauCeti.sum_char_permutationModule_mul_char_permutationModule`). A unitriangular matrix is
 determined by its Gram matrix (`Matrix.transpose_mul_self_inj`), so `m = K`.
 
+The permutation character counts fixed tabloids (`TauCeti.char_permutationModule`), so the
+expansion of `ψ^ν` descends to `ℤ` and hence holds over any commutative ring. Integral row
+orthogonality (`TauCeti.sum_perm_spechtChar_mul_spechtChar`) then gives the unnormalized pairing
+without dividing by `n!`.
+
 ## Main results
 
 * `TauCeti.sum_char_permutationModule_mul_char_permutationModule`: **`∑_π ψ^ν(π) ψ^ξ(π)` is
   `n! ∑_μ K_{μν} K_{μξ}`**.
-* `TauCeti.sum_spechtChar_shapePartition_mul_char_permutationModule`: the pairing of the Specht
-  character of a diagram with a permutation character is the Specht multiplicity.
-* `TauCeti.sum_spechtChar_mul_char_permutationModule`: **`⟨χ^λ, ψ^ν⟩ = K_{λν}`**.
+* `TauCeti.sum_spechtChar_shapePartition_mul_char_permutationModule`: the unnormalized pairing of
+  a diagram's Specht character with a permutation character is `n!` times the Specht multiplicity.
+* `TauCeti.sum_spechtChar_mul_char_permutationModule`: **`∑_π χ^λ(π) ψ^ν(π) = n! K_{λν}`**.
 * `TauCeti.spechtMultiplicity_eq_kostkaNumber`: **Young's rule**, the Specht multiplicity in a
   Young permutation module is a Kostka number.
 * `TauCeti.char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar`: **`ψ^ν = ∑_λ K_{λν} χ^λ`**.
@@ -129,12 +135,10 @@ private theorem sum_spechtChar_mul_char_permutationModule_self (l : n.Partition)
     spechtMultiplicity_self, Nat.cast_one, mul_one]
 
 open scoped DominanceOrder in
-/-- **Young's rule, as a character pairing**: `∑_π χ^λ(π) ψ^ν(π) = n! K_{λν}`, that is, the
-multiplicity `⟨χ^λ, ψ^ν⟩` of the Specht character `χ^λ` in the permutation character `ψ^ν` of
-`M^ν` is the Kostka number `K_{λν}`. -/
-theorem sum_spechtChar_mul_char_permutationModule (l ν : n.Partition) :
-    ∑ π, (spechtChar l π : ℚ) * (permutationModule (R := ℚ) ν).ρ.character π =
-      n.factorial * kostkaNumber l ν := by
+/-- The coefficient of `χ^λ` in the rational character expansion of `ψ^ν` is `K_{λν}`. -/
+private theorem inv_factorial_mul_sum_char_permutationModule_mul_spechtChar (l ν : n.Partition) :
+    (n.factorial : ℚ)⁻¹ * ∑ π, (permutationModule (R := ℚ) ν).ρ.character π * spechtChar l π =
+      kostkaNumber l ν := by
   have hfac : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_pos n).ne'
   -- the matrix of multiplicities `m_{λν} = ⟨χ^λ, ψ^ν⟩` and the Kostka matrix
   let U : Matrix n.Partition n.Partition ℚ := Matrix.of fun l ν =>
@@ -176,31 +180,53 @@ theorem sum_spechtChar_mul_char_permutationModule (l ν : n.Partition) :
         exact Finset.sum_congr rfl fun l _ => by ring
       rw [hL, sum_char_permutationModule_mul_char_permutationModule, inv_mul_cancel_left₀ hfac]
       rfl
-  rw [hU, hUV]
-  rfl
+  exact congr($hUV l ν)
 
 /-- **Young's rule**: the multiplicity of the Specht module `S^λ` in the Young permutation module
-`M^μ`, the dimension of the space of intertwiners `TauCeti.spechtMultiplicity λ μ`, is the Kostka
-number `K_{λμ}`, the number of semistandard tableaux of shape `λ` and content `μ`. -/
+`M^μ` over `ℚ`, the dimension of the space of intertwiners `TauCeti.spechtMultiplicity λ μ`, is
+the Kostka number `K_{λμ}`, the number of semistandard tableaux of shape `λ` and content `μ`. -/
 theorem spechtMultiplicity_eq_kostkaNumber (lam : YoungDiagram) (μ : lam.card.Partition) :
     spechtMultiplicity lam μ = kostkaNumber (shapePartition lam) μ := by
-  have hfac : (lam.card.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_pos _).ne'
-  have h := (sum_spechtChar_shapePartition_mul_char_permutationModule lam μ).symm.trans
-    (sum_spechtChar_mul_char_permutationModule (shapePartition lam) μ)
-  exact_mod_cast mul_left_cancel₀ hfac h
+  have h := inv_factorial_mul_sum_char_permutationModule_mul_spechtChar (shapePartition lam) μ
+  rw [Finset.sum_congr rfl fun π _ => mul_comm _ _,
+    sum_spechtChar_shapePartition_mul_char_permutationModule,
+    inv_mul_cancel_left₀ (Nat.cast_ne_zero.mpr lam.card.factorial_ne_zero)] at h
+  exact_mod_cast h
 
-/-- **Young's rule, on characters**: the permutation character of `M^ν` is
-`ψ^ν = ∑_λ K_{λν} χ^λ`. -/
+variable {R : Type*} [CommRing R]
+
+/-- **Young's rule, on characters**: over any commutative ring the permutation character of
+`M^ν` is `ψ^ν = ∑_λ K_{λν} χ^λ`, with the ordinary integer characters `χ^λ` cast into `R`. -/
 theorem char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar (ν : n.Partition)
     (σ : Perm (Fin n)) :
-    (permutationModule (R := ℚ) ν).ρ.character σ =
+    (permutationModule (R := R) ν).ρ.character σ =
+      ∑ l : n.Partition, (kostkaNumber l ν : R) * spechtChar l σ := by
+  have h : (permutationModule (R := ℚ) ν).ρ.character σ =
       ∑ l : n.Partition, (kostkaNumber l ν : ℚ) * spechtChar l σ := by
-  have hfac : (n.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_pos n).ne'
-  have h := eq_sum_spechtChar (ClassFunction.ofCharacter (permutationModule (R := ℚ) ν).ρ) σ
-  simp only [ClassFunction.ofCharacter_apply] at h
-  rw [h]
-  refine Finset.sum_congr rfl fun l _ => ?_
-  rw [Finset.sum_congr rfl fun π _ => mul_comm _ _, sum_spechtChar_mul_char_permutationModule,
-    inv_mul_cancel_left₀ hfac]
+    have hχ := eq_sum_spechtChar (ClassFunction.ofCharacter (permutationModule (R := ℚ) ν).ρ) σ
+    simp only [ClassFunction.ofCharacter_apply] at hχ
+    rw [hχ]
+    exact Finset.sum_congr rfl fun l _ => by
+      rw [inv_factorial_mul_sum_char_permutationModule_mul_spechtChar]
+  rw [char_permutationModule] at h ⊢
+  norm_cast at h
+  simpa only [Int.cast_natCast, Int.cast_sum, Int.cast_mul] using congrArg (Int.cast : ℤ → R) h
+
+/-- **Young's rule, as an unnormalized character pairing**: `∑_π χ^λ(π) ψ^ν(π) = n! K_{λν}`.
+This identity holds even when `n!` vanishes in `R`. -/
+theorem sum_spechtChar_mul_char_permutationModule (l ν : n.Partition) :
+    ∑ π, (spechtChar l π : R) * (permutationModule (R := R) ν).ρ.character π =
+      (n.factorial : R) * kostkaNumber l ν := by
+  have horth (μ : n.Partition) := congrArg (Int.cast : ℤ → R)
+    (sum_perm_spechtChar_mul_spechtChar l μ)
+  push_cast at horth
+  conv_lhs =>
+    enter [2, π]
+    rw [char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar, Finset.mul_sum]
+    enter [2, μ]
+    rw [mul_left_comm]
+  rw [Finset.sum_comm]
+  simp_rw [← Finset.mul_sum, horth, mul_ite, mul_zero]
+  simp [mul_comm]
 
 end TauCeti

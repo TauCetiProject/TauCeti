@@ -159,7 +159,7 @@ def projection : KZero (Unitization R A) →+ relativeKZero R A :=
   (AddMonoidHom.id _ - (KZero.map (algebraMap R (Unitization R A))).comp
     (KZero.map (fstHom R A : Unitization R A →+* R))).codRestrict _
     fun x ↦ by
-      rw [mem_relativeKZero_iff, AddMonoidHom.sub_apply, map_sub, AddMonoidHom.comp_apply,
+      rw [mem_relativeKZero_iff, sub_apply, map_sub, AddMonoidHom.comp_apply,
         KZero.map_fstHom_map_algebraMap, AddMonoidHom.id_apply, sub_self]
 
 /-- The relative part of a class `x` of `A⁺` is `x - s(ε(x))`. -/

@@ -104,7 +104,7 @@ theorem keplerRadialAction_apply (m κ : ℝ) (x : V × V) :
 `(E, ℓ) ↦ κ √(m / (-2E)) - |ℓ|` of the energy and the angular momentum. -/
 theorem keplerRadialAction_eq_comp (m κ : ℝ) :
     keplerRadialAction b m κ = (fun c : Fin 2 → ℝ ↦ κ * √(m / (-2 * c 0)) - |c 1|) ∘
-      centralForceEnergyMomentum b m (fun r ↦ -κ / r) := by
+      centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) := by
   ext x
   simp [keplerRadialAction_apply]
 
@@ -369,11 +369,11 @@ theorem exists_forall_hasDerivAt_keplerRadialAction (hm : 0 < m) {x : V × V}
   -- and the angular momentum.
   obtain ⟨η, hη0, hη⟩ := SymplecticForm.exists_forall_hasDerivAt_of_isCompleteVectorField
     stdSymplecticForm (U := keplerBoundPhaseSpace b m κ)
-    (f := fun y ↦ centralForceEnergyMomentum b m (fun r ↦ -κ / r) y 0)
-    (contMDiff_pi_module_iff.1 (contMDiff_centralForceEnergyMomentum_keplerBoundPhaseSpace b) 0
+    (f := fun y ↦ centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) y 0)
+    (contMDiff_pi_module_iff.1 (contMDiff_centralForceEnergyMomentumMap_keplerBoundPhaseSpace b) 0
       |>.of_le (by simp))
     (isCompleteVectorField_hamiltonianVectorField_keplerBoundPhaseSpace b hm hκ 0) hx
-  simp only [centralForceEnergyMomentum_zero] at hη
+  simp only [centralForceEnergyMomentumMap_zero] at hη
   have hηq (t : ℝ) : (η t).1 ≠ 0 := ((mem_keplerBoundPhaseSpace b).1 (hη t).1).1
   have hcons := energy_angularMomentum_eq_of_hasDerivAt b (a := fun _ ↦ 1) (c := fun _ ↦ 0)
     (fun t ↦ by simpa only [one_smul, zero_smul, add_zero] using (hη t).2) hηq

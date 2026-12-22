@@ -135,7 +135,7 @@ private theorem counit_equivFinsuppOfBasisLeft (y : K ⊗[k] H) (j : κ) :
       b.repr (Coalgebra.counit (R := K) y) j := by
   induction y using TensorProduct.inductionOn with
   | tmul s h => simp [mul_comm]
-  | add y z hy hz => simp only [map_add, Finsupp.add_apply, hy, hz]
+  | add y z hy hz => simp only [map_add, add_apply, hy, hz]
 
 /-- Taking a coefficient commutes with the antipode. -/
 private theorem antipode_equivFinsuppOfBasisLeft (y : K ⊗[k] H) (j : κ) :
@@ -143,7 +143,7 @@ private theorem antipode_equivFinsuppOfBasisLeft (y : K ⊗[k] H) (j : κ) :
       equivFinsuppOfBasisLeft b (HopfAlgebra.antipode K y) j := by
   induction y using TensorProduct.inductionOn with
   | tmul s h => simp [TensorProduct.antipode_def]
-  | add y z hy hz => simp only [map_add, Finsupp.add_apply, hy, hz]
+  | add y z hy hz => simp only [map_add, add_apply, hy, hz]
 
 /-- A base-changed morphism acts as `LinearMap.lTensor` of the original one. -/
 private theorem hom_baseChangeMap_apply {L : _root_.CommHopfAlgCat.{v} k}
@@ -214,7 +214,7 @@ noncomputable def _root_.Module.Basis.coefficientHopfIdeal
     (fun _ hx ↦ comul_mem_of_mem_coefficientSet b I hx)
     (by
       rintro _ ⟨z, hz, j, rfl⟩
-      rw [counit_equivFinsuppOfBasisLeft, I.counit_eq_zero hz, map_zero, Finsupp.zero_apply])
+      rw [counit_equivFinsuppOfBasisLeft, I.counit_eq_zero hz, map_zero, zero_apply])
     (by
       rintro _ ⟨z, hz, j, rfl⟩
       rw [antipode_equivFinsuppOfBasisLeft]

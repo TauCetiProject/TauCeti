@@ -19,7 +19,8 @@ import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Growth
   gives a function of order at most one, which is entire by
   `differentiable_poleClearedContinuedL` and `riemannZetaData_continuedL_cleared_by_X_sub_one`.
 * `riemannZetaData_poleClearedContinuedL_X_sub_one_apply_one`: its value at `1` is the residue
-  `1`, whereas the raw product `(1 - 1) · riemannZeta 1` is `0`.
+  `1`, whereas the raw product `(1 - 1) · riemannZeta 1` is `0`. Elsewhere it is `(s - 1) ζ(s)`
+  (`riemannZetaData_poleClearedContinuedL_X_sub_one_apply_of_ne_one`).
 -/
 
 public section
@@ -70,6 +71,13 @@ theorem riemannZetaData_poleClearedContinuedL_X_sub_one_apply_one :
   filter_upwards [AnalyticLFunctionData.poleClearedContinuedL_eventuallyEq (d := riemannZetaData)
     (P := X - C 1) 1] with z hz
   rw [hz, eval_sub, eval_X, eval_C, riemannZetaData_continuedL]
+
+/-- **Off the pole the cleared zeta function is `(s - 1) ζ(s)`.** -/
+theorem riemannZetaData_poleClearedContinuedL_X_sub_one_apply_of_ne_one {s : ℂ} (hs : s ≠ 1) :
+    riemannZetaData.poleClearedContinuedL (X - C 1) s = (s - 1) * riemannZeta s := by
+  rw [AnalyticLFunctionData.poleClearedContinuedL_eq_of_eval_ne_zero (by simpa [sub_eq_zero]),
+    riemannZetaData_continuedL]
+  simp
 
 /-! ### Checks -/
 

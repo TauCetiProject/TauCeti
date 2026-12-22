@@ -23,6 +23,8 @@ torsion-freeness assumption on `M` (`PolynomialModule.isSMulRegular_of_isSMulReg
 * `PolynomialModule.isSMulRegular_iff`: McCoy's theorem for polynomial modules.
 * `PolynomialModule.isSMulRegular_of_isSMulRegular_leadingCoeff`: a polynomial whose leading
   coefficient is `M`-regular acts injectively on `PolynomialModule R M`.
+* `PolynomialModule.isSMulRegular_of_monic`: a monic polynomial acts injectively on
+  `PolynomialModule R M`.
 
 ## Implementation notes
 
@@ -74,7 +76,7 @@ private theorem exists_ne_zero_forall_coeff_smul_eq_zero {f : R[X]} {x : Polynom
   have hgt : ∀ i, l < i → f.coeff i • x = 0 := fun i hi ↦
     by_contra fun h ↦ (T.le_max' i (hT i h)).not_gt hi
   have hld : f.coeff l • x.coeff d = 0 := by
-    rw [← coeff_smul_add_of_forall_lt hgt hxgt, hfx, coeff_zero, Finsupp.zero_apply]
+    rw [← coeff_smul_add_of_forall_lt hgt hxgt, hfx, coeff_zero, zero_apply]
   -- So `f.coeff l • x` is killed by `f`, and its support is that of `x` without `d`, at most.
   refine ih _ ?_ hl (by rw [smul_comm, hfx, smul_zero]) rfl
   rw [← h, coeff_smul]
@@ -100,5 +102,12 @@ theorem isSMulRegular_iff {f : R[X]} :
 theorem isSMulRegular_of_isSMulRegular_leadingCoeff {f : R[X]}
     (hf : IsSMulRegular M f.leadingCoeff) : IsSMulRegular (PolynomialModule R M) f :=
   isSMulRegular_iff.2 fun _ hm ↦ hf.right_eq_zero_of_smul (hm _)
+
+/-- A monic polynomial acts injectively on `PolynomialModule R M`. -/
+theorem isSMulRegular_of_monic {f : R[X]} (hf : f.Monic) :
+    IsSMulRegular (PolynomialModule R M) f :=
+  isSMulRegular_of_isSMulRegular_leadingCoeff <| by
+    rw [hf.leadingCoeff]
+    exact .one M
 
 end PolynomialModule

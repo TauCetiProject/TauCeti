@@ -15,10 +15,10 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 /-!
 # Flat distance between pushforwards along nearby maps
 
-Let `Ω ⊆ E` and `Ω' ⊆ E'` be open subsets of real normed spaces, with `E` finite-dimensional, and
-let `T` be a normal current on `Ω` whose support is a compact subset of `Ω`. Maps `f` and `g`
-smooth on `Ω` push `T` forward to `f_# T = T ∘ (χ f^*)` and `g_# T = T ∘ (χ g^*)`, for a test
-function `χ` equal to one near the support of `T` (`TestFunction.cutoffPullbackCLM`). The
+Let `Ω ⊆ E` and `Ω' ⊆ E'` be open subsets of real normed spaces, and
+let `T` be a normal current on `Ω`. Given a test function `χ` equal to one near the support of
+`T`, maps `f` and `g` smooth on `Ω` push `T` forward to `f_# T = T ∘ (χ f^*)` and
+`g_# T = T ∘ (χ g^*)` (`TestFunction.cutoffPullbackCLM`). The
 straight-line homotopy `H (x, t) = AffineMap.lineMap (f x) (g x) t = f x + t • (g x - f x)` and the
 homotopy formula for currents with compact support give the decomposition
 
@@ -70,13 +70,12 @@ open scoped Distributions Topology NNReal ENNReal
 
 namespace ContinuousLinearMap
 
-variable {E E' F V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E E' F V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [CompleteSpace F] [NormedAddCommGroup V] [NormedSpace ℝ V] {Ω : Opens E} {Ω' : Opens E'}
   {k : ℕ} {χ : 𝓓(Ω, ℝ)} {f g : E → E'} {hf : ContDiffOn ℝ (⊤ : ℕ∞) f Ω}
   {hg : ContDiffOn ℝ (⊤ : ℕ∞) g Ω}
 
-omit [FiniteDimensional ℝ E] in
 /-- The straight-line homotopy `(x, t) ↦ AffineMap.lineMap (f x) (g x) t` from `f` to `g` is
 smooth near `Ω × [0, 1]`. -/
 private theorem contDiffAt_lineMap (hf : ContDiffOn ℝ (⊤ : ℕ∞) f Ω)
@@ -86,7 +85,6 @@ private theorem contDiffAt_lineMap (hf : ContDiffOn ℝ (⊤ : ℕ∞) f Ω)
   fun p hp ↦ ContDiffAt.lineMap ((hf.contDiffAt (Ω.isOpen.mem_nhds hp.1)).comp p contDiffAt_fst)
     ((hg.contDiffAt (Ω.isOpen.mem_nhds hp.1)).comp p contDiffAt_fst) contDiffAt_snd
 
-omit [FiniteDimensional ℝ E] in
 /-- On `K × [0, 1]`, the time derivative of the straight-line homotopy is bounded by any bound for
 `‖g - f‖` on `K`, and its spatial derivative by any common bound for `Df` and `Dg` on `K`. -/
 private theorem norm_fderiv_lineMap_le (hf : ContDiffOn ℝ (⊤ : ℕ∞) f Ω)
@@ -107,14 +105,13 @@ private theorem norm_fderiv_lineMap_le (hf : ContDiffOn ℝ (⊤ : ℕ∞) f Ω)
     exact hA x hx
   · exact norm_fderiv_lineMap_comp_inl_le (hd hx).1 (hd hx).2 ht (hfL x hx) (hgL x hx)
 
-omit [FiniteDimensional ℝ E] in
 /-- The derivative of a map smooth on `Ω` is bounded on the compact support of `χ`. -/
 private theorem exists_norm_fderiv_le_of_contDiffOn (hf : ContDiffOn ℝ (⊤ : ℕ∞) f Ω) :
     ∃ M : ℝ≥0, ∀ x ∈ tsupport χ, ‖fderiv ℝ f x‖ ≤ M :=
   χ.hasCompactSupport.isCompact.exists_norm_fderiv_le (by simp) fun x hx ↦
     hf.contDiffAt (Ω.isOpen.mem_nhds (χ.tsupport_subset hx))
 
-omit [FiniteDimensional ℝ E] [CompleteSpace F] in
+omit [CompleteSpace F] in
 /-- A slice `x ↦ H (x, t)` of a homotopy that agrees with a map `Φ` has the same pullback with
 cutoff. -/
 private theorem cutoffPullbackCLM_slice_eq {m : ℕ} {H : E × ℝ → E'} {t : ℝ} {Φ : E → E'}
@@ -125,7 +122,7 @@ private theorem cutoffPullbackCLM_slice_eq {m : ℕ} {H : E × ℝ → E'} {t : 
   obtain rfl : (fun x ↦ H (x, t)) = Φ := funext h
   rfl
 
-omit [FiniteDimensional ℝ E] [CompleteSpace F] in
+omit [CompleteSpace F] in
 /-- The support of a homotopy current `S ∘ K_ψ` of the straight-line homotopy is compact and lies in
 the union of the segments from `f x` to `g x` over any set `U` containing the support of `S`. -/
 private theorem isCompact_dsupport_comp_cutoffHomotopyPullbackCLM_lineMap {j : ℕ}
@@ -165,7 +162,7 @@ theorem exists_comp_cutoffPullbackCLM_sub_eq_add_comp_extDerivCLM
           T ∘L cutoffPullbackCLM χ f hf = R + S ∘L extDerivCLM ∧
         mass R ≤ A * L ^ k * mass (T ∘L extDerivCLM) ∧ mass S ≤ A * L ^ (k + 1) * mass T := by
   -- Replace `χ` by a cutoff `ψ` with `|ψ| ≤ 1`; this does not change the pushforwards.
-  obtain ⟨ψ, hψ1, hψ, hψχ, hχψ⟩ := exists_cutoff_abs_le_one hχ
+  obtain ⟨ψ, hψ1, hψ, hψχ, -, hχψ⟩ := exists_cutoff_abs_le_one hχ univ_mem
   obtain ⟨hA', hL'⟩ := norm_fderiv_lineMap_le hf hg ψ.tsupport_subset
     (fun x hx ↦ hA x (hψχ hx)) (fun x hx ↦ hfL x (hψχ hx)) fun x hx ↦ hgL x (hψχ hx)
   obtain ⟨hRc, hRs⟩ := isCompact_dsupport_comp_cutoffHomotopyPullbackCLM_lineMap (Ω' := Ω')
@@ -201,7 +198,7 @@ theorem exists_comp_cutoffPullbackCLM_sub_finZero_eq_comp_extDerivCLM
         T ∘L (cutoffPullbackCLM χ g hg : 𝓓(Ω', E' [⋀^Fin 0]→L[ℝ] F) →L[ℝ] _) -
           T ∘L cutoffPullbackCLM χ f hf = S ∘L extDerivCLM ∧
         mass S ≤ A * mass T := by
-  obtain ⟨ψ, hψ1, hψ, hψχ, hχψ⟩ := exists_cutoff_abs_le_one hχ
+  obtain ⟨ψ, hψ1, hψ, hψχ, -, hχψ⟩ := exists_cutoff_abs_le_one hχ univ_mem
   -- Only the time derivative enters the mass bound in degree zero; the spatial one is bounded on
   -- the compact support of `ψ`.
   obtain ⟨Mf, hMf⟩ := exists_norm_fderiv_le_of_contDiffOn (χ := ψ) hf

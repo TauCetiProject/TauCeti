@@ -135,17 +135,10 @@ private theorem PartialIsometryBetween.bddAbove_of_isChain {p q : H →L[ℂ] H}
     (fun i => i.val.mem) (fun i => i.val.isStarProjection)
     (fun i j hij => le_iff.1 (Subtype.coe_le_coe.2 hij))
   -- The limit inherits `w * p = w` and `q * w = w` from the chain.
-  have hwp : w * p = w := by
-    have h := ContinuousLinearMap.comp_eq_comp_of_tendsto hlim (a := .id ℂ H) (b := p)
-      fun i : c => by
-        rw [ContinuousLinearMap.id_comp, ← ContinuousLinearMap.mul_def, i.val.mul_right]
-    rw [ContinuousLinearMap.id_comp, ← ContinuousLinearMap.mul_def] at h
-    exact h.symm
-  have hqw : q * w = w := by
-    have h := ContinuousLinearMap.comp_eq_comp_of_tendsto hlim (a := q) (b := .id ℂ H)
-      fun i : c => by
-        rw [ContinuousLinearMap.comp_id, ← ContinuousLinearMap.mul_def, i.val.mul_left]
-    rwa [ContinuousLinearMap.comp_id, ← ContinuousLinearMap.mul_def] at h
+  have hwp : w * p = w :=
+    ContinuousLinearMap.mul_eq_left_of_tendsto hlim fun i : c => i.val.mul_right
+  have hqw : q * w = w :=
+    ContinuousLinearMap.mul_eq_right_of_tendsto hlim fun i : c => i.val.mul_left
   exact ⟨⟨w, hwM, hw, hwp, hqw⟩, fun a ha => le_iff.2 (hwP ⟨a, ha⟩)⟩
 
 /-- There is a partial isometry `v ∈ M` with initial projection under `p` and final projection

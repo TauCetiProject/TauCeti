@@ -44,7 +44,7 @@ example :
 
 -- Baire space is perfect and Polish, so it has cardinality continuum.
 example : #(univ : Set (ℕ → ℕ)) = 𝔠 :=
-  (PerfectSpace.univ_perfect (α := ℕ → ℕ)).mk_eq_continuum univ_nonempty
+  (PerfectSpace.univ_perfect (X := ℕ → ℕ)).mk_eq_continuum univ_nonempty
 
 -- Every quotient of `ℝ` has at most continuum many classes.
 example (E : Setoid ℝ) : #(Quotient E) ≤ 𝔠 :=

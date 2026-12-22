@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.LinearAlgebra.Dual.Lemmas
+import TauCeti.LinearAlgebra.AffineSpace.Span
+import TauCeti.Algebra.DirectSum.Internal
 public import TauCeti.Algebra.Lie.Graded.BCHGroup
 public import TauCeti.Algebra.Lie.Graded.Orthogonal
 public import TauCeti.Geometry.ScatteringDiagram.KS.Space
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
+public import TauCeti.Analysis.Convex.Polyhedron.Rational.Basic
 
 /-!
 # Finite Kontsevich–Soibelman complexes
@@ -38,6 +42,33 @@ noncomputable section
 open Set
 
 namespace TauCeti
+
+namespace KSSpace
+
+variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
+  {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i} (s : KSSpace h)
+
+section Rational
+
+variable [TopologicalSpace V] [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] [T2Space V]
+
+/-- The kernel of any degree normal is a rational polyhedron. -/
+theorem isRationalNormalPolyhedron_ker_normal (n : N) :
+    IsRationalNormalPolyhedron h (LinearMap.ker (s.normal n) : Set V) := by
+  let := h.finiteDimensional
+  let ℓ : V →L[ℝ] ℝ := ⟨s.normal n, (s.normal n).continuous_of_finiteDimensional⟩
+  have hℓ : Toric.IsRationalFunctional h ℓ.toLinearMap := by
+    have heq : ℓ.toLinearMap = h.realCharacter (AddMonoidHom.eval n) :=
+      s.normal_eq_realCharacter n
+    rw [heq]
+    exact Toric.IsRationalFunctional.realCharacter h (AddMonoidHom.eval n).toIntLinearMap
+  have he : (LinearMap.ker (s.normal n) : Set V) = {x | ℓ x = 0} := by ext; simp [ℓ]
+  rw [he]
+  exact isRationalNormalPolyhedron_setOf_eq_const ℓ hℓ 0
+
+end Rational
+
+end KSSpace
 
 variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
   [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -141,6 +172,37 @@ theorem ker_normal (P : C.walls) :
     have hwall := (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).2
     omega
 
+/-- Equal nonidentity wall labels have coorientations with the same sign on every vector, even
+when the walls belong to different complexes. -/
+theorem normal_pos_iff_of_label_eq {C' : FinitePolyhedralComplex h} (E : KSComplex s d ℒ C' k)
+    (P : C.walls) (Q : C'.walls) (hne : D.label P ≠ 1)
+    (heq : D.label P = E.label Q) (v : V) :
+    0 < s.normal (D.degree P) v ↔ 0 < s.normal (E.degree Q) v := by
+  have hlog : BCHGroup.log (D.label P) ≠ 0 := fun hz =>
+    hne (BCHGroup.log.injective (hz.trans BCHGroup.log_one.symm))
+  classical
+  obtain ⟨m, hmem⟩ :=
+    (DirectSum.support_decompose_nonempty_iff (d.truncatedGrading ℒ k)).mpr hlog
+  have hm := (DirectSum.mem_support_decompose_iff _).mp hmem
+  have hm_pos : m ∈ d.monoid ∧ m ≠ 0 := by
+    by_contra hnot
+    have hbot := IsPositiveGrading.eq_bot (d := d) (ℒ := d.truncatedGrading ℒ k) m
+      ((not_and_or.mp hnot).imp_right not_not.mp)
+    have hx := (DirectSum.decompose (d.truncatedGrading ℒ k) (BCHGroup.log (D.label P)) m).property
+    simp only [hbot, Submodule.mem_bot] at hx
+    exact hm hx
+  have hker {C'' : FinitePolyhedralComplex h} (F : KSComplex s d ℒ C'' k) (R' : C''.walls)
+      (hR : D.label P = F.label R') :
+      LinearMap.ker (s.normal (F.degree R')) ≤ LinearMap.ker (s.normal m) := by
+    rw [F.ker_normal R', direction_affineSpan]
+    exact LinearMap.vectorSpan_le_ker_of_forall_eq_zero (s.normal m) fun x hx => by
+      rw [KSSpace.normal_apply]
+      by_contra hne0
+      exact hm ((s.mem_labelSubgroup_iff d ℒ).mp (hR ▸ F.label_mem R') x hx m hne0)
+  have hdm := s.normal_degreePoint_pos d hm_pos.1 hm_pos.2
+  exact (Module.Dual.pos_iff_of_ker_le_ker v (D.normal_degreePoint_pos P) hdm (hker D P rfl)).trans
+    (Module.Dual.pos_iff_of_ker_le_ker v (E.normal_degreePoint_pos Q) hdm (hker E Q heq)).symm
+
 include D in
 /-- The positive degree point avoids every wall. -/
 theorem degreePoint_not_mem (P : C.walls) : s.degreePoint d ∉ (P : Set V) :=
@@ -154,15 +216,41 @@ theorem neg_degreePoint_not_mem (P : C.walls) : -s.degreePoint d ∉ (P : Set V)
   rw [map_neg, neg_eq_zero] at hz
   exact (D.normal_degreePoint_pos P).ne' hz
 
-/-- Lower the cutoff without changing the underlying complex or the coorientations. -/
-def truncate (D : KSComplex s d ℒ C l) (hkl : k ≤ l) : KSComplex s d ℒ C k where
+variable {L' : Type*} [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L'] [IsScalarTower ℚ R L']
+  {ℳ : N → Submodule R L'} [GradedLieAlgebra ℳ] [IsPositiveGrading d ℳ]
+
+/-- Change labels by a homomorphism preserving the allowed subgroup on every support. -/
+def mapLabels (D : KSComplex s d ℒ C l)
+    (φ : BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℳ k))
+    (hφ : ∀ S, (s.labelSubgroup d ℒ S l).map φ ≤ s.labelSubgroup d ℳ S k) :
+    KSComplex s d ℳ C k where
   isConical := D.isConical
   degree := D.degree
   normal_eq_zero := D.normal_eq_zero
-  label P := BCHGroup.truncationMap d ℒ hkl (D.label P)
-  label_mem P := by
-    rw [← s.map_labelSubgroup d ℒ (P : Set V) hkl]
-    exact Subgroup.mem_map_of_mem _ (D.label_mem P)
+  label P := φ (D.label P)
+  label_mem P := hφ _ (Subgroup.mem_map_of_mem _ (D.label_mem P))
+
+/-- Changing labels preserves the coorienting degrees. -/
+@[simp] theorem mapLabels_degree (D : KSComplex s d ℒ C l)
+    (φ : BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℳ k))
+    (hφ : ∀ S, (s.labelSubgroup d ℒ S l).map φ ≤ s.labelSubgroup d ℳ S k) :
+    (D.mapLabels φ hφ).degree = D.degree := (rfl)
+
+/-- Each new label is the image of the original wall label. -/
+@[simp] theorem mapLabels_label (D : KSComplex s d ℒ C l)
+    (φ : BCHGroup (d.truncatedLie ℒ l) →* BCHGroup (d.truncatedLie ℳ k))
+    (hφ : ∀ S, (s.labelSubgroup d ℒ S l).map φ ≤ s.labelSubgroup d ℳ S k) (P : C.walls) :
+    (D.mapLabels φ hφ).label P = φ (D.label P) := (rfl)
+
+/-- Lower the cutoff without changing the underlying complex or the coorientations. -/
+def truncate (D : KSComplex s d ℒ C l) (hkl : k ≤ l) : KSComplex s d ℒ C k :=
+  D.mapLabels (BCHGroup.truncationMap d ℒ hkl)
+    (fun S => (s.map_labelSubgroup d ℒ S hkl).le)
+
+/-- Truncation changes labels by the transition homomorphism. -/
+theorem truncate_eq_mapLabels (D : KSComplex s d ℒ C l) (hkl : k ≤ l) :
+    D.truncate hkl = D.mapLabels (BCHGroup.truncationMap d ℒ hkl)
+    (fun S => (s.map_labelSubgroup d ℒ S hkl).le) := (rfl)
 
 /-- Truncation keeps the coorienting degrees. -/
 @[simp]

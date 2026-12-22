@@ -28,6 +28,9 @@ preserves `B` (`TauCeti.IsotropicSplitting.conjTranspose_mul_mul_frameScaling`).
   columns `(l, k, ι)` to `(l, k, ι) diag((t⁻¹)*, t, 1)`.
 * `TauCeti.IsotropicSplitting.conjTranspose_mul_mul_frameScaling`: for `g` preserving `B`, the
   columns `g (l, k, ι) diag((t⁻¹)*, t, 1)` have the Gram matrix `diag((0 1; 1 0), B₀)`.
+* `TauCeti.IsotropicSplitting.mulVec_inv_mul_fromCols_mul_frameScaling_mulVec`: the columns
+  `g⁻¹ (l, k, ι) diag((t⁻¹)*, t, 1)`, moved back by `g`, send `(a, b, w)` to
+  `l (t⁻¹)* a + ι w + k t b`.
 
 ## Attribution
 
@@ -114,5 +117,17 @@ theorem conjTranspose_mul_mul_frameScaling (D : IsotropicSplitting B B₀ p) {g 
     simp only [conjTranspose_mul, Matrix.mul_assoc]
   rw [h, hg, conjTranspose_fromCols_mul_mul_fromCols,
     conjTranspose_frameScaling_mul_mul_frameScaling]
+
+/-- The columns `(l, k, ι)` of a splitting, moved by `g⁻¹` and scaled by `diag((t⁻¹)*, t, 1)`, and
+then moved back by `g`, send the parts `a`, `b`, `w` to `l (t⁻¹)* a + ι w + k t b`. -/
+theorem mulVec_inv_mul_fromCols_mul_frameScaling_mulVec [DecidableEq n]
+    (D : IsotropicSplitting B B₀ p) (g : GL n R) (t : GL p R) (a b : p → R) (w : n₀ → R) :
+    (g : Matrix n n R) *ᵥ (((↑g⁻¹ : Matrix n n R) * fromCols (fromCols D.l D.k) D.ι *
+        frameScaling n₀ t) *ᵥ Sum.elim (Sum.elim a b) w) =
+      D.l *ᵥ ((↑t⁻¹ : Matrix p p R)ᴴ *ᵥ a) + D.ι *ᵥ w + D.k *ᵥ ((t : Matrix p p R) *ᵥ b) := by
+  simp only [mulVec_mulVec, ← Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one,
+    Matrix.one_mul, frameScaling_def, fromCols_mul_fromBlocks, fromCols_mulVec, Matrix.mul_zero,
+    add_zero, zero_add, Matrix.mul_one, Sum.elim_comp_inl, Sum.elim_comp_inr]
+  abel
 
 end TauCeti.IsotropicSplitting

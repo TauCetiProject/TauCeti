@@ -79,7 +79,7 @@ private theorem exists_isFramedTube_diffeomorph (f : SmoothEmbedding I J ∞ M N
       ∃ Φ : TotalSpace P (fun x ↦ f.isImmersion.NormalSpace x hn) ≃ₘ^∞⟮I.prod 𝓘(ℝ, P), J⟯ W,
         IsFramedTube f fun p ↦ (Φ (φ.toOpenPartialHomeomorph.symm p) : N) := by
   let := f.normalSpaceFiberBundle hn hdim
-  obtain ⟨W, hWO, Φ, hΦ⟩ := f.exists_diffeomorph_normalBundle_subset (P := P) hdim hO hfO
+  obtain ⟨W, hWO, Φ, hΦ, -⟩ := f.exists_diffeomorph_normalBundle_subset (P := P) hdim hO hfO
   have hbase (x : M) : x ∈ φ.baseSet := hφ ▸ mem_univ x
   have hψ (x : M) :
       φ.toOpenPartialHomeomorph.symm (x, 0) = zeroSection P
