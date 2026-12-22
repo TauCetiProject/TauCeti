@@ -21,7 +21,8 @@ This enriches Tau Ceti's `CommRingCat.wittVector p` with the `W(k)`-algebra stru
 ## Main definitions and results
 
 * `CommAlgCat.wittVectorObj`, `CommAlgCat.wittVectorMap`, `CommAlgCat.wittVector`: the Witt
-  vector functor from `k`-algebras to `W(k)`-algebras, on objects and on maps.
+  vector functor from `k`-algebras to `W(k)`-algebras, on objects and on maps, with
+  `CommAlgCat.wittVector_obj` and `CommAlgCat.wittVector_map`.
 * `CommAlgCat.algebraMap_wittVectorObj`, `CommAlgCat.wittVectorMap_hom_apply`: the structure map
   of `W(A)` is `WittVector.map (algebraMap k A)`, and `W(f)` is `WittVector.map f`.
 -/
@@ -50,9 +51,8 @@ theorem algebraMap_wittVectorObj (A : CommAlgCat.{v} k) :
     algebraMap (WittVector p k) (wittVectorObj p k A) = WittVector.map (algebraMap k A) :=
   (rfl)
 
--- The body is exposed so that `wittVectorMap p k f` is seen to act by `WittVector.map f`.
 /-- The `W(k)`-algebra map `W(f) : W(A) → W(B)` induced by a map `f` of `k`-algebras. -/
-@[expose] noncomputable def wittVectorMap {A B : CommAlgCat.{v} k} (f : A ⟶ B) :
+noncomputable def wittVectorMap {A B : CommAlgCat.{v} k} (f : A ⟶ B) :
     wittVectorObj p k A ⟶ wittVectorObj p k B :=
   ConcreteCategory.ofHom (C := CommAlgCat.{v} (WittVector p k))
     { toRingHom := WittVector.map (p := p) f.hom.toRingHom
@@ -66,12 +66,13 @@ theorem wittVectorMap_hom_apply {A B : CommAlgCat.{v} k} (f : A ⟶ B) (x : witt
     (wittVectorMap p k f).hom x = WittVector.map (p := p) f.hom.toRingHom x :=
   (rfl)
 
--- The body is exposed so that the objects and maps of the functor unfold to `wittVectorObj` and
--- `wittVectorMap`, as the period algebras of `p`-adic tests require.
+-- The body is exposed so that the objects of the functor unfold to `wittVectorObj`, which the
+-- period algebras of `p`-adic tests use to see `W(A)` with its structure map.
 /-- The Witt vector functor `A ↦ W(A)` from `k`-algebras to `W(k)`-algebras: `W(A)` is a
 `W(k)`-algebra through `WittVector.map (algebraMap k A)`, and a map `f` of `k`-algebras acts by
 `WittVector.map f`. -/
-@[expose] noncomputable def wittVector : CommAlgCat.{v} k ⥤ CommAlgCat.{v} (WittVector p k) where
+@[expose, simps obj map]
+noncomputable def wittVector : CommAlgCat.{v} k ⥤ CommAlgCat.{v} (WittVector p k) where
   obj := wittVectorObj p k
   map := wittVectorMap p k
   map_id A := by

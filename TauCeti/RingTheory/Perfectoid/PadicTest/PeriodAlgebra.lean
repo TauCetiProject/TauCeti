@@ -12,7 +12,7 @@ public import TauCeti.Algebra.Category.ModuleCat.AdicCompletion
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Partitions
 import Mathlib.CategoryTheory.Preadditive.Biproducts
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
-import TauCeti.RingTheory.AdicCompletion.Extended
+import TauCeti.Algebra.Category.CommAlgCat.AdicCompletionModule
 
 /-!
 # Period algebras of tilts of `p`-adic tests and their partitions
@@ -28,7 +28,7 @@ Tilting, Witt vectors, base change and `p`-adic completion commute with finite p
 functor isomorphic to `periodCoeff Λ K` turns a decomposition of a test as a product of two tests
 into a product decomposition (`TauCeti.PadicTest.hasPartitions_of_periodCoeff_iso`). The proof
 writes the underlying `Λ`-module of `P_Λ(S♭)` as the module-level `p`-adic completion of
-`Λ ⊗_{A_inf} W(S♭)` (`AdicCompletion.mapAlgebraMapLinearEquiv`), so that `periodCoeff Λ K` is the
+`Λ ⊗_{A_inf} W(S♭)` (`CommAlgCat.completedExtendScalarsModuleIso`), so that `periodCoeff Λ K` is the
 Witt vectors of the tilt followed by additive functors of modules, which preserve binary
 products.
 
@@ -97,7 +97,8 @@ noncomputable abbrev periodCoeff : PadicTest p R ⥤ ModuleCat.{u} K :=
     forget₂ (AlgCat.{u} Λ) (ModuleCat.{u} Λ) ⋙ ModuleCat.extendScalars (algebraMap Λ K)
 
 /-- The underlying `Λ`-module of `P_Λ(S♭)` is the module-level `p`-adic completion of
-`Λ ⊗_{A_inf} W(S♭)`, naturally in the test. -/
+`Λ ⊗_{A_inf} W(S♭)`, naturally in the test: `CommAlgCat.completedExtendScalarsModuleIso` at
+`W(S♭)`. -/
 private noncomputable def periodAlgModuleIso :
     wittTiltModule p R ⋙
         ModuleCat.extendScalars (algebraMap (WittVector p (PreTilt R p)) Λ) ⋙
@@ -106,36 +107,8 @@ private noncomputable def periodAlgModuleIso :
             (algebraMap (WittVector p (PreTilt R p)) Λ)) ≅
       periodAlg Λ ⋙ forget₂ (CommAlgCat.{u} Λ) (AlgCat.{u} Λ) ⋙
         forget₂ (AlgCat.{u} Λ) (ModuleCat.{u} Λ) :=
-  NatIso.ofComponents
-    (fun c ↦ (ModuleCat.adicCompletion _).mapIso (ModuleCat.extendScalarsAlgebraMapIso _) ≪≫
-      (AdicCompletion.mapAlgebraMapLinearEquiv _
-        ((CommAlgCat.extendScalars (WittVector p (PreTilt R p)) Λ).obj ((wittTilt p R).obj c))
-        ((CommAlgCat.extendScalars (WittVector p (PreTilt R p)) Λ).obj
-          ((wittTilt p R).obj c))).toModuleIso)
-    fun {c d} f ↦ by
-      -- Move the base change of `W(f)` across `extendScalarsAlgebraMapIso` inside the completion,
-      -- then compare the module and algebra completions of `Λ ⊗ W(f)`.
-      have hφ := congrArg ModuleCat.Hom.hom
-        (ModuleCat.extendScalarsAlgebraMapIso_hom_naturality (S := Λ) ((wittTiltModule p R).map f))
-      refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ ?_)
-      simp only [Iso.trans_hom, Functor.mapIso_hom, Functor.comp_map, ModuleCat.hom_comp,
-        LinearMap.comp_apply, ModuleCat.hom_ofHom, LinearMap.restrictScalars_apply,
-        LinearEquiv.toModuleIso_hom]
-      simp only [Functor.comp_map, ModuleCat.hom_comp, ModuleCat.hom_ofHom] at hφ
-      rw [AdicCompletion.map_comp_apply, hφ, ← AdicCompletion.map_comp_apply]
-      have hb : LinearMap.baseChange Λ (ModuleCat.Hom.hom ((wittTiltModule p R).map f)) =
-          (Algebra.TensorProduct.map (AlgHom.id Λ Λ)
-            ((CommAlgCat.wittVector p (PreTilt R p)).map (tilt.map f)).hom).toLinearMap :=
-        LinearMap.ext fun t ↦ by
-          induction t using TensorProduct.inductionOn with
-          | tmul => rfl
-          | add _ _ h₁ h₂ => rw [map_add, map_add, h₁, h₂]
-      simp only [Functor.comp_map] at hb
-      rw [hb]
-      -- The remaining right side is `mapₐ` of the same algebra map, up to unfolding the functors.
-      exact (AdicCompletion.mapAlgebraMapLinearEquiv_map_algHom _
-        (Algebra.TensorProduct.map (AlgHom.id Λ Λ)
-          ((CommAlgCat.wittVector p (PreTilt R p)).map (tilt.map f)).hom) (x := _)).trans rfl
+  Functor.isoWhiskerLeft (wittTilt p R)
+    (CommAlgCat.completedExtendScalarsModuleIso _ Λ _ (Submodule.fg_span_singleton _))
 
 /-- **Partitions of period coefficients.** Every functor `Ψ` from `p`-adic tests to `K`-modules
 that is isomorphic to `S ↦ K ⊗_Λ P_Λ(S♭)` turns two maps of tests exhibiting a test as a product
@@ -147,9 +120,19 @@ theorem hasPartitions_of_periodCoeff_iso {Ψ : PadicTest p R ⥤ ModuleCat.{u} K
   have hW : HasPartitions (ringFunctor (p := p) (R := R))
       (wittTiltModule p R ⋙
         forget₂ (ModuleCat.{u} (WittVector p (PreTilt R p))) AddCommGrpCat) :=
-    -- The forgetful functors keep the underlying map `WittVector.map (tiltAlgHom π)`.
     { exists_quotient := (hasPartitions_ringFunctor p R).exists_quotient
-      bijective_prod := fun π₁ π₂ hπ ↦ bijective_prod_wittVector_tilt π₁ π₂ hπ }
+      bijective_prod := fun {A _ _} π₁ π₂ hπ ↦ by
+        -- `W(π)` acts by `WittVector.map (tiltAlgHom π)`, and the forgetful functors keep it.
+        have e (x : WittVector p A.TiltRing) :
+            ((CommAlgCat.wittVectorMap p (PreTilt R p) (tilt.map π₁)).hom x,
+              (CommAlgCat.wittVectorMap p (PreTilt R p) (tilt.map π₂)).hom x) =
+            (WittVector.map (tiltAlgHom (c := A) π₁).toRingHom x,
+              WittVector.map (tiltAlgHom (c := A) π₂).toRingHom x) :=
+          Prod.ext (CommAlgCat.wittVectorMap_hom_apply p (PreTilt R p) (tilt.map π₁) x)
+            (CommAlgCat.wittVectorMap_hom_apply p (PreTilt R p) (tilt.map π₂) x)
+        have h := bijective_prod_wittVector_tilt π₁ π₂ hπ
+        rw [← funext e] at h
+        exact h }
   let U := ModuleCat.extendScalars (algebraMap (WittVector p (PreTilt R p)) Λ) ⋙
     ModuleCat.adicCompletion ((Ideal.span {(p : WittVector p (PreTilt R p))}).map
       (algebraMap (WittVector p (PreTilt R p)) Λ)) ⋙

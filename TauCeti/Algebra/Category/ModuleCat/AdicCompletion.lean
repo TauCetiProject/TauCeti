@@ -56,7 +56,6 @@ theorem adicCompletion_map_hom {M N : ModuleCat.{v} R} (f : M ⟶ N) :
 /-- The completion functor is additive. -/
 instance adicCompletion_additive : (adicCompletion.{u, v} I).Additive where
   map_add {_ _ f g} := hom_ext (by
-    simp only [hom_add, _root_.map_add]
-    rfl)
+    simp only [hom_add, _root_.map_add, LinearMap.restrictScalars_add, hom_ofHom])
 
 end ModuleCat
