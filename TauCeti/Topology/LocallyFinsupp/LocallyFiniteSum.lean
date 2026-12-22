@@ -160,9 +160,11 @@ lemma linearCombination_single [DecidableEq X] (c : X → locallyFinsupp X Y)
 
 /-- The linear extension is additive in the family. -/
 lemma linearCombination_add (c d : X → locallyFinsupp X Y)
-    (hc : ∀ x, (c x).support ⊆ closure {x}) (hd : ∀ x, (d x).support ⊆ closure {x})
-    (hcd : ∀ x, (c x + d x).support ⊆ closure {x}) :
-    linearCombination (fun x ↦ c x + d x) hcd =
+    (hc : ∀ x, (c x).support ⊆ closure {x}) (hd : ∀ x, (d x).support ⊆ closure {x}) :
+    linearCombination (fun x ↦ c x + d x)
+        (fun x ↦ Function.locallyFinsuppWithin.mem_supported.mp
+          (add_mem (Function.locallyFinsuppWithin.mem_supported.mpr (hc x))
+            (Function.locallyFinsuppWithin.mem_supported.mpr (hd x)))) =
       linearCombination c hc + linearCombination d hd := by
   ext D y
   have hc' := finite_support_apply _ (locallyFinite_support_zsmul c hc D) y

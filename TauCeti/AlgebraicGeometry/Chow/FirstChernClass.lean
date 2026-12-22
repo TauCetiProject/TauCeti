@@ -135,9 +135,8 @@ theorem cartierIntersection_single [DecidableEq X] (v : X) (n : ℤ) :
 theorem cartierIntersection_add :
     cartierIntersection (D + E) = cartierIntersection D + cartierIntersection E := by
   rw [cartierIntersection, cartierIntersection, cartierIntersection,
-    ← Function.locallyFinsupp.linearCombination_add _ _ _ _ fun v ↦ by
-      rw [← AlgebraicCycle.map_add, ← map_add]
-      exact support_map_toAlgebraicCycle_subset (D + E) v]
+    ← Function.locallyFinsupp.linearCombination_add _ _ (support_map_toAlgebraicCycle_subset D)
+      (support_map_toAlgebraicCycle_subset E)]
   congr 1
   exact funext fun v ↦ by rw [Pi.add_apply, map_add, AlgebraicCycle.map_add]
 
