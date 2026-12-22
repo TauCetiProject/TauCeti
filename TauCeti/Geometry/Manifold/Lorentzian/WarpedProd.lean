@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Lorentzian.TimeOrientation
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.ModelSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.WarpedProd
 public import TauCeti.Geometry.Manifold.VectorField.Prod
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -32,11 +33,13 @@ all times, and Riemannian fibre `(N, h)` is the warped product of the time line 
 `(N, h)` and warping function `a`, carrying the metric `-dt² + a(t)² h`. It is time oriented by
 `∂_t`, the lift of the time orientation `[∂_t]` of the time line, and a tangent vector is
 future-directed causal exactly when it is causal and its time component is positive. With
-`a = cosh` and the round sphere as fibre this is de Sitter space, and with `a = 1` the static
+`a = cosh` and the round sphere as fibre this is de Sitter space
+(`TauCeti.Geometry.Manifold.Lorentzian.Model.DeSitter`), and with `a = 1` the static
 spacetime `ℝ × N`. The fibre is an arbitrary Riemannian manifold, so these are the generalized
 Robertson–Walker spacetimes whose time interval is all of `ℝ`; O'Neill's Robertson–Walker
 spacetimes with time interval `ℝ` are the special case of a connected three-dimensional fibre of
-constant curvature. Models over a proper time interval, such as the Milne region, are not covered.
+constant curvature. Models over a proper open time interval are in
+`TauCeti.Geometry.Manifold.Lorentzian.RobertsonWalker.Interval`.
 
 ## Main definitions
 
@@ -67,6 +70,9 @@ constant curvature. Models over a proper time interval, such as the Milne region
   `TauCeti.Manifold.isFutureTimelike_robertsonWalkerTimeOrientation_iff`: a tangent vector of a
   Robertson–Walker spacetime is future-directed causal (timelike) exactly when it is causal
   (timelike) with positive time component.
+
+* `TauCeti.Manifold.signature_robertsonWalkerMetric`: a Robertson–Walker spacetime with
+  `n`-dimensional fibre has signature `(n, 1)`.
 
 ## References
 
@@ -315,6 +321,14 @@ theorem timeLineMetric_apply (t : ℝ) (v w : TangentSpace 𝓘(ℝ) t) :
     rw [← NormedSpace.fromTangentSpace_apply t v, ← NormedSpace.fromTangentSpace_apply t w]
   rw [neg_apply, neg_apply, ContinuousLinearMap.mul_apply']
 
+/-- The time line has signature `(0, 1)`. -/
+@[simp]
+theorem signature_timeLineMetric (t : ℝ) : (timeLineMetric k).val.signature t = (0, 1) := by
+  have h := ((timeLineMetric k).isLorentzian t).sigPos_add_one
+  rw [finrank_tangentSpace, Module.finrank_self, ← LorentzianMetric.val_apply] at h
+  exact Prod.ext ((ContMDiffNondegenerateMetric.signature_fst _ _).trans (by simpa using h))
+    ((timeLineMetric k).val.isLorentzian_iff_signature.mp (timeLineMetric k).property t)
+
 /-- The pairing of a tangent vector of the time line with `∂_t = 1` is minus the vector. -/
 private theorem timeLineMetric_apply_one (t : ℝ) (v : TangentSpace 𝓘(ℝ) t) :
     timeLineMetric k t v (1 : ℝ) = -NormedSpace.fromTangentSpace t v := by
@@ -403,6 +417,14 @@ theorem robertsonWalkerMetric_apply (p : ℝ × N) (v w : TangentSpace (𝓘(ℝ
         a p.1 ^ 2 * h.inner p.2 (tangentSpaceProdEquiv p v).2 (tangentSpaceProdEquiv p w).2 := by
   rw [robertsonWalkerMetric_eq, LorentzianMetric.warpedProdTangentSpace_apply,
     timeLineMetric_apply]
+
+/-- A Robertson–Walker spacetime with `n`-dimensional fibre has signature `(n, 1)`. -/
+@[simp]
+theorem signature_robertsonWalkerMetric (p : ℝ × N) :
+    (robertsonWalkerMetric a ha ha₀ h).val.signature p = (Module.finrank ℝ F, 1) := by
+  rw [robertsonWalkerMetric_eq, LorentzianMetric.val_warpedProdTangentSpace,
+    ContMDiffNondegenerateMetric.signature_warpedProdTangentSpace, signature_timeLineMetric,
+    ContMDiffRiemannianMetric.signature_toNondegenerateMetric, Prod.mk_add_mk, zero_add, add_zero]
 
 /-- The time orientation `[∂_t]` of a Robertson–Walker spacetime: the lift of the time orientation
 `[∂_t]` of the time line, the class of the timelike vector field `∂_t = (1, 0)`. -/
