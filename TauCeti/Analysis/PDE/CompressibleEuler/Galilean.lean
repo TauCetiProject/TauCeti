@@ -99,7 +99,7 @@ theorem IsSolution.galilean (h : e.IsSolution D U)
         (ContinuousLinearMap.inr ℝ ℝ _)))).toLinearMap R.toLinearEquiv
     rw [LinearMap.trace_eq_sum_apply_euclideanSpace_single,
       LinearMap.trace_eq_sum_apply_euclideanSpace_single] at hA
-    exact hA.symm
+    simpa [LinearEquiv.conj_apply] using hA.symm
   · rintro _ ⟨q, hq, rfl⟩ y
     simp only [hU q hq, hP q hq, φ.symm_apply_apply, hG, hG₀, ← h.momentum q hq]
     rw [← R.inner_map_map _ (R.symm y), R.apply_symm_apply]
