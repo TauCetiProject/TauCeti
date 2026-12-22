@@ -13,8 +13,8 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.InverseParameter
 
 When every `qᵢ` is generic, the isomorphism `U_q ≃ U_(q⁻¹)` with `Eᵢ ↦ Fᵢ`, `Fᵢ ↦ Eᵢ` and
 `K_y ↦ K_y` carries Lusztig's braid operator `Tᵢ` of `U_q` to the inverse `Tᵢ⁻¹` of the braid
-operator of `U_(q⁻¹)`. So it carries a product of operators `Tᵢ` applied to `Fⱼ` to the product of
-the operators `Tᵢ⁻¹`, in the same order, applied to `Eⱼ`.
+operator of `U_(q⁻¹)`. So it carries a product of operators `Tᵢ` of `U_q` applied to `Fⱼ` to the
+product of the operators `Tᵢ⁻¹` of `U_(q⁻¹)`, in the same order, applied to `Eⱼ`.
 
 ## Main results
 
@@ -38,6 +38,7 @@ namespace TauCeti.QuantizedEnvelopingAlgebra
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   {D : CartanDatum ι X Y} {q : K} (hgen : ∀ i, IsGenericQuantumParameter (q ^ D.symmetrizer i))
 
+omit [DecidableEq ι] in
 include hgen in
 /-- If every `qᵢ` is generic, then so is every `qᵢ⁻¹`. -/
 theorem isGenericQuantumParameter_inv_pow_symmetrizer (i : ι) :
