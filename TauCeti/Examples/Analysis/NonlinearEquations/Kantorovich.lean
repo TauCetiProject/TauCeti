@@ -18,8 +18,8 @@ This file checks the hypotheses and the constants of the Newton–Kantorovich th
 `TauCeti.newtonSeq_kantorovich` and `TauCeti.newtonSeq_kantorovich_quadratic` on two examples.
 
 The first is the scalar majorant `p(t) = L t² / 2 - t + b` (`majorant`), with `x₀ = 0` and
-`A = p'(0) = -1`. Its Newton map is `t ↦ t - p t / (L t - 1)` at every `t`, including the critical
-point `1 / L`, which it fixes (`newtonMap_majorant`).
+`A = p'(0) = -1`. Its Newton map is `t ↦ t - p t / (L t - 1)` at every `t` (`newtonMap_majorant`).
+For `L ≠ 0` this includes the critical point `1 / L`, which it fixes.
 
 * For `0 < L`, `0 < b` and `2 b L ≤ 1` the majorant satisfies the hypotheses of the theorem with
   these `L` and `b`, and its Newton iterates converge to its smaller root `kantorovichRadius L b`
@@ -80,8 +80,8 @@ theorem hasFDerivAt_majorant (L b t : ℝ) :
   ext
   simp
 
-/-- The Newton map of the majorant, at every point. At the critical point `1 / L` both sides
-are the point itself. -/
+/-- The Newton map of the majorant, at every point. For `L ≠ 0`, at the critical point `1 / L`
+both sides are the point itself. -/
 theorem newtonMap_majorant (L b t : ℝ) :
     newtonMap (majorant L b) t = t - majorant L b t / (L * t - 1) := by
   rw [newtonMap_def, (hasFDerivAt_majorant L b t).fderiv, inverse_smul, inverse_id]
@@ -103,10 +103,8 @@ theorem newtonSeq_majorant_kantorovich (hL : 0 < L) (hb : 0 < b) (hbL : 2 * b * 
         L * ‖x - y‖ := by
     intro x _ y _
     refine opNorm_le_bound _ (by positivity) fun v ↦ le_of_eq ?_
-    simp only [comp_apply, sub_apply, smul_apply, id_apply, ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.symm_neg, ContinuousLinearEquiv.coe_neg, smul_eq_mul, Real.norm_eq_abs]
-    rw [Pi.neg_apply, id_eq, abs_neg, show (L * y - 1) * v - (L * x - 1) * v = -(L * (x - y) * v)
-      by ring, abs_neg, abs_mul, abs_mul, abs_of_pos hL]
+    have hfac : -((L * y - 1) * v) + (L * x - 1) * v = L * (x - y) * v := by ring
+    simp [hfac, Real.norm_eq_abs, abs_of_pos hL]
   have hb' : ‖(ContinuousLinearEquiv.neg ℝ : ℝ ≃L[ℝ] ℝ).symm (majorant L b 0)‖ ≤ b := by
     simp [majorant_def, abs_of_pos hb]
   obtain ⟨hmem, xStar, -, -, ht, huniq, -⟩ := newtonSeq_kantorovich
@@ -143,7 +141,7 @@ theorem kantorovichRadius_sub_newtonSeq_majorant (h : 2 * b * L = 1) (x₀ : ℝ
   | zero => simp
   | succ k ih =>
     rw [newtonSeq_succ, newtonMap_majorant_of_two_mul_mul_eq_one h,
-      kantorovichRadius_eq_inv_of_two_mul_mul_eq_one h] at *
+      kantorovichRadius_eq_inv_of_one_le_two_mul_mul h.ge] at *
     rw [pow_succ, ← div_div, ← ih]
     ring
 
@@ -159,9 +157,9 @@ theorem not_exists_quadratic_bound_newtonSeq_majorant (h : 2 * b * L = 1) {x₀ 
   obtain ⟨k, hk⟩ := pow_unbounded_of_one_lt (2 * c * |kantorovichRadius L b - x₀|) one_lt_two
   have h2 : (0 : ℝ) < 2 ^ k := by positivity
   have hck := hc k
-  rw [kantorovichRadius_sub_newtonSeq_majorant h, kantorovichRadius_sub_newtonSeq_majorant h,
-    abs_div, abs_div, abs_of_pos h2, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ (k + 1)),
-    pow_succ, div_pow, mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)] at hck
+  simp only [kantorovichRadius_sub_newtonSeq_majorant h, abs_div, abs_mul, abs_pow, abs_two,
+    pow_succ] at hck
+  field_simp at hck
   nlinarith [mul_lt_mul_of_pos_left hk (mul_pos he h2)]
 
 /-! ### No root: `2 b L > 1` -/
@@ -223,9 +221,7 @@ theorem not_tendsto_newtonSeq_majorant_three_fifths (z : ℝ) :
       · have h5 : IsSquare (5 : ℚ) := ⟨5 * (q - 1), by
           field_simp at h
           linear_combination (-5) * h⟩
-        rw [Rat.isSquare_iff] at h5
-        norm_num at h5
-        exact Nat.prime_five.prime.not_isSquare h5
+        exact Nat.prime_five.prime.not_isSquare (Rat.isSquare_ofNat_iff.mp h5)
   rw [hq, one_mul]
   exact_mod_cast hq1
 
