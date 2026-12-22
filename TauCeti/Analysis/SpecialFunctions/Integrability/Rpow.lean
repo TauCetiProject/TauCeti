@@ -34,10 +34,8 @@ if and only if `-1 < s`. On an upper ray `(a, ∞)`,
 `a > 0`, a power `t ^ p` with `p < -1` stays integrable after multiplication by the fractional part
 `{t} ∈ [0, 1)` (`TauCeti.integrableOn_rpow_mul_fract`).
 
-At infinity, the inverse natural power `t ↦ t⁻¹ ^ k` is integrable on `(c, ∞)` for `0 < c` and
-`2 ≤ k` (`TauCeti.integrableOn_Ioi_inv_pow`), the natural-power form of Mathlib's
-`integrableOn_Ioi_rpow_of_lt`. At the origin it is not integrable for `1 ≤ k`: its integral over
-`(0, c)` is infinite (`TauCeti.lintegral_Ioo_inv_pow_eq_top`).
+At the origin, the inverse natural power `t ↦ t⁻¹ ^ k` is not integrable for `1 ≤ k`.
+Its integral over `(0, c)` is infinite for `0 < c` (`TauCeti.lintegral_Ioo_inv_pow_eq_top`).
 
 On bounded intervals, the even power `x ↦ |x| ^ p` is interval integrable for every `p > -1`
 (`TauCeti.intervalIntegrable_abs_rpow`), the two-sided form of Mathlib's
@@ -110,15 +108,6 @@ theorem integrableOn_Ioo_sub_rpow_iff {a b s : ℝ} (hab : a < b) :
     (measurableEmbedding_addRight a)]
   simpa [Function.comp_def, add_sub_cancel_right] using
     intervalIntegral.integrableOn_Ioo_rpow_iff (sub_pos.mpr hab)
-
-/-- On `(c, ∞)` with `0 < c`, the inverse power `t ↦ t⁻¹ ^ k` is integrable for `2 ≤ k`. -/
-theorem integrableOn_Ioi_inv_pow {k : ℕ} {c : ℝ} (hk : 2 ≤ k) (hc : 0 < c) :
-    IntegrableOn (fun t : ℝ => t⁻¹ ^ k) (Ioi c) := by
-  refine (integrableOn_Ioi_rpow_of_lt (a := -(k : ℝ)) ?_ hc).congr_fun (fun t ht => ?_)
-    measurableSet_Ioi
-  · have : (2 : ℝ) ≤ k := by exact_mod_cast hk
-    linarith
-  · simp only [Real.rpow_neg (hc.trans ht).le, Real.rpow_natCast, inv_pow]
 
 /-- On `(0, c)` with `0 < c`, the inverse power `t ↦ t⁻¹ ^ k` has infinite integral for `1 ≤ k`. -/
 theorem lintegral_Ioo_inv_pow_eq_top {k : ℕ} {c : ℝ} (hk : 1 ≤ k) (hc : 0 < c) :

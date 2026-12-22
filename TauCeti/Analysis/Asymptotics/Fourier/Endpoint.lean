@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 public import TauCeti.Analysis.Calculus.IteratedDeriv.Within
 import TauCeti.Analysis.Calculus.Deriv.InvPow
 import TauCeti.Analysis.MellinTransform.Basic
-import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
+import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.NonIntegrable
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Sinc
 
@@ -565,11 +565,14 @@ private theorem tailSmall_oscPow {ν : ℝ} (hν : ν = 1 ∨ ν = -1) {k : ℕ}
   have h0 : Tendsto (fun t : ℝ => ((t⁻¹ ^ k : ℝ) : ℂ)) atTop (𝓝 0) := by
     simpa [Function.comp_def, zero_pow (by omega : k ≠ 0)] using
       (continuous_ofReal.tendsto _).comp ((tendsto_inv_atTop_zero (𝕜 := ℝ)).pow k)
+  have hint : IntegrableOn (fun t : ℝ ↦ t⁻¹ ^ (k + 1)) (Ioi 1) := by
+    simp_rw [inv_pow]
+    exact TauCeti.integrableOn_Ioi_inv_pow_succ_iff.mpr ⟨hk, one_pos⟩
   obtain ⟨c, hc⟩ := exists_forall_norm_integral_cexp_smul_le (a := 1)
     (r := fun t : ℝ => ((t⁻¹ ^ k : ℝ) : ℂ))
     (r' := fun t : ℝ => (((-(k : ℝ) * t⁻¹ ^ (k + 1) : ℝ)) : ℂ))
     (fun t ht => (TauCeti.hasDerivAt_inv_pow k (one_pos.trans ht).ne').ofReal_comp)
-    h0 (((TauCeti.integrableOn_Ioi_inv_pow (by omega) one_pos).const_mul _).ofReal) hε
+    h0 (hint.const_mul _).ofReal hε
   refine ⟨max c 1, le_max_right _ _, fun x hx T hT T' hT' => ?_⟩
   have hfreq : x + ν ≥ 1 := by rcases hν with rfl | rfl <;> linarith
   refine le_of_eq_of_le ?_ (hc (x + ν) hfreq T ((le_max_left _ _).trans hT) T' hT')
