@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Data.Set.Finite.List
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import Mathlib.LinearAlgebra.Isomorphisms
+import Mathlib.RingTheory.Ideal.Quotient.PowTransition
 import TauCeti.LinearAlgebra.FreeAlgebra
 
 /-!
@@ -60,6 +61,8 @@ multiplicative filtration of the free algebra.
   vanishing of the coefficients on the shorter words.
 * `TauCeti.TruncatedMagnusAlgebra.filtration_eq_pow`: the filtration is the filtration by the
   powers of the augmentation ideal.
+* `TauCeti.TruncatedMagnusAlgebra.ker_truncate`: the kernel of the truncation to level `e` is
+  `filtration (e + 1)`.
 * `TauCeti.TruncatedMagnusAlgebra.map_truncate_filtration`,
   `TauCeti.TruncatedMagnusAlgebra.mapAlg_mem_filtration` and
   `TauCeti.TruncatedMagnusAlgebra.rename_mem_filtration`: truncation, change of coefficients and
@@ -392,6 +395,12 @@ private noncomputable def reprEquiv :
 
 private theorem reprEquiv_mk (x : FreeAlgebra R X) :
     reprEquiv R X d (mk R X d x) = shortCoeffs R X d x := by
+  -- `TruncatedMagnusAlgebra R X d` is a type synonym for the quotient by
+  -- `wordLengthIdeal R X (d + 1)`, and `mk` is its quotient map `Ideal.Quotient.mkₐ`. Rewriting
+  -- with `LinearEquiv.trans_apply` or `Ideal.Quotient.mkₐ_eq_mk` does not see through the
+  -- synonym, so we unfold `reprEquiv` and state `mk x` as the submodule quotient class
+  -- `Submodule.Quotient.mk x`, the form in which the three component equivalences have their
+  -- evaluation lemmas.
   change (shortCoeffs R X d).quotKerEquivOfSurjective (shortCoeffs_surjective R X d)
     (Submodule.quotEquivOfEq _ _ (ker_shortCoeffs R X d).symm
       ((Submodule.Quotient.restrictScalarsEquiv R _).symm (Submodule.Quotient.mk x))) = _
@@ -528,24 +537,10 @@ private theorem list_prod_map_ι_mem_filtration_one_pow (l : List X) :
 `filtration 1`. -/
 theorem filtration_eq_pow (q : ℕ) :
     filtration (R := R) (X := X) (d := d) q = filtration 1 ^ q := by
-  refine le_antisymm (fun x hx ↦ ?_) ?_
-  · obtain ⟨y, hy, rfl⟩ := mem_filtration_iff_exists.1 hx
-    clear hx
-    rw [FreeAlgebra.mem_wordLengthIdeal_iff_mem_span] at hy
-    induction hy using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨w, hw, rfl⟩ := hy
-      simp only [Set.mem_ofPred_eq] at hw
-      rw [TauCeti.basisFreeMonoid_apply,
-        ← List.take_append_drop (w.toList.length - q) w.toList, List.map_append,
-        List.prod_append, map_mul]
-      refine Ideal.mul_mem_left _ _ ?_
-      have h := list_prod_map_ι_mem_filtration_one_pow (R := R) (d := d)
-        (w.toList.drop (w.toList.length - q))
-      rwa [List.length_drop, Nat.sub_sub_self hw, ← mk_list_prod_map_ι] at h
-    | zero => simp
-    | add y z _ _ hy hz => simpa using add_mem hy hz
-    | smul r y _ hy => simpa using Submodule.smul_of_tower_mem _ r hy
+  refine le_antisymm (Ideal.map_le_iff_le_comap.2 <| FreeAlgebra.wordLengthIdeal_le_iff.2
+    fun l hl ↦ ?_) ?_
+  · rw [Ideal.mem_comap, RingHom.coe_coe, mk_list_prod_map_ι, ← hl]
+    exact list_prod_map_ι_mem_filtration_one_pow l
   · induction q with
     | zero => simp
     | succ q ih =>
@@ -570,17 +565,15 @@ theorem map_mem_filtration {S Y : Type*} [CommRing S] [Algebra R S] {e : ℕ}
     (hφ : ∀ i, φ (ι R X d i) ∈ filtration 1) {q : ℕ} {x : TruncatedMagnusAlgebra R X d}
     (hx : x ∈ filtration q) : φ x ∈ filtration q := by
   obtain ⟨y, hy, rfl⟩ := mem_filtration_iff_exists.1 hx
-  clear hx
-  rw [FreeAlgebra.mem_wordLengthIdeal_iff_mem_span] at hy
-  induction hy using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨w, hw, rfl⟩ := hy
-    rw [TauCeti.basisFreeMonoid_apply, mk_list_prod_map_ι, map_list_prod]
-    refine filtration_antitone (by simpa using hw) (list_prod_mem_filtration ?_)
-    simpa using fun i _ ↦ hφ i
-  | zero => simp
-  | add y z _ _ hy hz => simpa using add_mem hy hz
-  | smul r y _ hy => simpa using Submodule.smul_of_tower_mem _ r hy
+  have hle : wordLengthIdeal R X q ≤
+      (filtration q).comap ((φ.comp (mk R X d) : FreeAlgebra R X →ₐ[R] _) :
+        FreeAlgebra R X →+* TruncatedMagnusAlgebra S Y e) :=
+    FreeAlgebra.wordLengthIdeal_le_iff.2 fun l hl ↦ by
+      rw [Ideal.mem_comap, RingHom.coe_coe, AlgHom.comp_apply, mk_list_prod_map_ι,
+        map_list_prod, ← hl]
+      simpa using list_prod_mem_filtration (l := (l.map (ι R X d)).map φ)
+        (by simpa using fun i _ ↦ hφ i)
+  exact hle hy
 
 end Filtration
 
@@ -619,6 +612,22 @@ theorem truncate_truncate (h₁ : e ≤ d) (h₂ : f ≤ e) (x : TruncatedMagnus
 theorem truncate_self (x : TruncatedMagnusAlgebra R X d) : truncate le_rfl x = x := by
   obtain ⟨x, rfl⟩ := mk_surjective x
   simp
+
+/-- Truncation acts on the coefficients in the word basis by restriction to the shorter words. -/
+@[simp]
+theorem basisWords_repr_truncate (h : e ≤ d) (x : TruncatedMagnusAlgebra R X d)
+    (w : {w : FreeMonoid X // w.toList.length ≤ e}) :
+    (basisWords R X e).repr (truncate h x) w =
+      (basisWords R X d).repr x ⟨w.val, w.property.trans h⟩ := by
+  obtain ⟨x, rfl⟩ := mk_surjective x
+  rw [truncate_mk, basisWords_repr_mk, basisWords_repr_mk]
+
+/-- The kernel of the truncation to level `e` is the step `filtration (e + 1)` of the word-length
+filtration. -/
+theorem ker_truncate (h : e ≤ d) :
+    RingHom.ker (truncate (R := R) (X := X) h :
+      TruncatedMagnusAlgebra R X d →+* TruncatedMagnusAlgebra R X e) = filtration (e + 1) :=
+  Ideal.Quotient.factor_ker (FreeAlgebra.wordLengthIdeal_antitone R X (by omega))
 
 /-- Truncation maps the word-length filtration onto the word-length filtration. -/
 theorem map_truncate_filtration (h : e ≤ d) (q : ℕ) :
