@@ -21,13 +21,13 @@ coordinates are rational vectors `r`, independent over `ℚ`, and let
 `A = ℤ·r ∩ L` have finite index `[ℤ·r : A]` in `ℤ·r`. Then `y` has index at most
 `log [ℤ·r : A]`: at every pair, the matrix expressing a `ℤ`-basis of `A` in `r` (from the Smith
 normal form) makes `y` integral, and its determinant is `±[ℤ·r : A]`, whose norm at a pair over
-`ℓ` is `ℓ ^ (-v_ℓ [ℤ·r : A])` (`TauCeti.PrimePadicIso.norm_intCast_eq`).
+`ℓ` is `ℓ ^ (-v_ℓ [ℤ·r : A])` (`TauCeti.norm_intCast_eq_inv_pow_factorization`).
 
 When `y` is a basis of the ambient space, the lower bound for covolume and index
-(`TauCeti.TwistedLattice.CovolumeLE.add_two_mul_index_nonneg_of_span_union_eq_top`) applies with
-no auxiliary vectors and the trivial twist at every pair, and gives `0 ≤ c + 2 δ` whenever `y`
-has covolume at most `c` and index at most `δ`. For `y` with rational coordinates `r`, the
-covolume of `y` is the Gram determinant `disc(ℤ·r) = det (rᵀ G r)`
+(`TauCeti.TwistedLattice.CovolumeLE.add_two_mul_index_nonneg_of_span_eq_top`) applies, since the
+trivial twist is allowed at every prime of the twisted lattice of `L`, and gives `0 ≤ c + 2 δ`
+whenever `y` has covolume at most `c` and index at most `δ`. For `y` with rational coordinates
+`r`, the covolume of `y` is the Gram determinant `disc(ℤ·r) = det (rᵀ G r)`
 (`TauCeti.TwistedLattice.covolumeLE_iff_det_le`), so with the index bound above this lower
 bound gives `disc(ℤ·r) [ℤ·r : A] ^ 2 ≥ 1`, that is `disc(A) ≥ 1`.
 
@@ -106,7 +106,8 @@ theorem indexLe_ofLattice_log_relIndex {y : n → V} {r : n → C → ℚ}
     have hdetC : ((U.map (Int.castRingHom ι.integers)).det : ℂ) = (U.det : ℂ) := by
       rw [← RingHom.mapMatrix_apply, ← RingHom.map_det]
       simp
-    rw [hdetC, ι.norm_intCast_eq hU0, hU, hdet]
+    rw [hdetC, map_intCast, TauCeti.norm_intCast_eq_inv_pow_factorization (p := ι.prime) hU0, hU,
+      hdet, Real.rpow_neg (Nat.cast_nonneg _), Real.rpow_natCast, inv_pow]
   · rw [mem_integralVectors_ofLattice_iff]
     refine Submodule.subset_span ⟨(bN i : M), (bN i).property, ?_⟩
     rw [← hrow i, map_sum, map_sum]
@@ -135,25 +136,9 @@ theorem ofLattice_add_two_mul_index_nonneg (hlift : Function.Injective lift) {y 
     (hy : LinearIndependent ℂ y) (hspan : Submodule.span ℂ (Set.range y) = ⊤) {c δ : ℝ}
     (hc : (ofLattice lift coord G hpos hinner L hL).CovolumeLE y c)
     (hδ : IndexLe (ofLattice lift coord G hpos hinner L hL).integralVectors y δ) :
-    0 ≤ c + 2 * δ := by
-  have hl : Function.Injective ((ofLattice lift coord G hpos hinner L hL).lift 1) := by
-    rwa [ofLattice_lift]
-  have hvol : HeightLe (fun _ ↦ ((((ofLattice lift coord G hpos hinner L hL).lift 1).normDet ^ 2 /
-      ((ofLattice lift coord G hpos hinner L hL).lift 1).normDet ^ 2 : ℝ) : ℂ)) 0 := by
-    rcases eq_or_ne lift.normDet 0 with h0 | h0
-    · convert heightLe_zero 0 using 1
-      funext
-      simp [h0]
-    · convert heightLe_one using 1
-      funext
-      simp [h0]
-  have h := hc.add_two_mul_index_nonneg_of_span_union_eq_top hδ hy (A := ∅) (by simpa using hspan)
-    (fun _ ↦ 1) (fun _ ↦ ofLattice_allowed ..) (fun _ ↦ 1) hl (fun _ ↦ hl) (by simp)
-    (short := 0) (by simp) (denom := 0) (by convert heightLe_one using 1; funext; simp) hvol
-  have hcard : (Fintype.card n : ℝ) = finrank ℂ V := by
-    rw [← finrank_span_eq_card hy, hspan, finrank_top]
-  rw [hcard, sub_self, zero_mul, add_zero, add_zero] at h
-  exact h
+    0 ≤ c + 2 * δ :=
+  hc.add_two_mul_index_nonneg_of_span_eq_top hδ hy hspan (fun _ ↦ ofLattice_allowed ..)
+    (by rwa [ofLattice_lift])
 
 end Basis
 
