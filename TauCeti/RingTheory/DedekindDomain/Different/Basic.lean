@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import Mathlib.RingTheory.DedekindDomain.Factorization
+import TauCeti.RingTheory.IntegralClosure.IntegralRestrict
 
 /-!
 # The different ideal
@@ -20,7 +21,7 @@ extension is the unit ideal, which is used to compute the relative discriminant 
 extension. The trace criterion `TauCeti.dvd_differentIdeal_iff_forall_intTrace_mem` decides when an
 `I * Q = p · B` divides the different ideal of an extension of Dedekind domains; as the integral
 trace is nonzero for separable fraction fields (`TauCeti.intTrace_ne_zero`) and takes the value
-`[Frac B : Frac A]` at `1` (`TauCeti.intTrace_one`), it is surjective when no prime of `B` above a
+`[Frac B : Frac A]` at `1` (`Algebra.intTrace_one`), it is surjective when no prime of `B` above a
 prime containing the degree divides the different ideal
 (`TauCeti.intTrace_surjective_of_forall_not_dvd_differentIdeal`), in particular when the different
 ideal is the unit ideal (`TauCeti.intTrace_surjective_of_differentIdeal_eq_top`).
@@ -440,16 +441,6 @@ theorem intTrace_ne_zero [Algebra.IsSeparable (FractionRing A) (FractionRing B)]
     map_eq_zero_iff _ (IsFractionRing.injective A K)] at htr
   exact nonZeroDivisors.ne_zero ha htr
 
-/-- **The integral trace of `1` is the degree**: for an extension `B / A` of Dedekind domains,
-`Tr_{B/A}(1) = [Frac B : Frac A]`. -/
-@[simp]
-theorem intTrace_one :
-    Algebra.intTrace A B 1 = (finrank (FractionRing A) (FractionRing B) : A) := by
-  apply IsFractionRing.injective A (FractionRing A)
-  rw [Algebra.algebraMap_intTrace_fractionRing, map_one, map_natCast,
-    ← map_one (algebraMap (FractionRing A) (FractionRing B)), Algebra.trace_algebraMap,
-    nsmul_eq_mul, mul_one]
-
 /-- **Unramified above the degree, surjective trace.** For an extension `B / A` of Dedekind
 domains with separable fraction fields of degree `n`, if no maximal ideal of `B` over a prime of
 `A` containing `n` divides the different ideal, then the integral trace `B → A` is surjective. -/
@@ -471,7 +462,7 @@ theorem intTrace_surjective_of_forall_not_dvd_differentIdeal
     (Ideal.mul_top _)).mpr fun x _ ↦ hIp ⟨x, rfl⟩
   obtain ⟨P, hP, hPp⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral (S := B) p
   refine h P hP ?_ ((Ideal.dvd_iff_le.mpr (Ideal.map_le_iff_le_comap.mpr hPp.over.le)).trans hdvd)
-  rw [← hPp.over, ← intTrace_one]
+  rw [← hPp.over, ← Algebra.intTrace_one]
   exact hIp ⟨1, rfl⟩
 
 /-- **Trivial different, surjective trace.** For an extension `B / A` of Dedekind domains with
