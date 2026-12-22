@@ -9,7 +9,9 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.QExpansion
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.RingTheory.LaurentSeries.CoeffSubfield
+import Mathlib.FieldTheory.PrimeField
 import TauCeti.Algebra.Field.Subfield.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Transcendental
 import TauCeti.RingTheory.LaurentSeries.Transcendence
 
@@ -143,13 +145,8 @@ viewed as a subfield. -/
 theorem lambdaField_eq_toSubfield_adjoin (N : ℕ) :
     lambdaField N = (IntermediateField.adjoin ℚ
       {TauCeti.UpperHalfPlane.laurentQExpansion (2 * N)
-        fun τ : ℍ ↦ modularLambda τ}).toSubfield := by
-  rw [IntermediateField.adjoin_toSubfield, lambdaField]
-  refine le_antisymm (Subfield.closure_mono Set.subset_union_right) (Subfield.closure_le.mpr ?_)
-  rintro _ (⟨q, rfl⟩ | hx)
-  · rw [eq_ratCast]
-    exact SubfieldClass.ratCast_mem _ q
-  · exact Subfield.subset_closure hx
+        fun τ : ℍ ↦ modularLambda τ}).toSubfield :=
+  (IntermediateField.adjoin_toSubfield_of_subsingleton _).symm
 
 /-- **`lambdaField N` is a rational function field over `ℚ`**: the isomorphism `ℚ(X) ≃ ℚ(λ)`
 sending `X` to the expansion of `λ` at period `2 N`. -/

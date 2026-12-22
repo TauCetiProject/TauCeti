@@ -20,7 +20,8 @@ The *map degree* `RatFunc.mapDegree f = max (deg f.num) (deg f.denom)` of a rati
 (`RatFunc.finrank_eq_mapDegree`), and it vanishes exactly on the constants
 (`RatFunc.mapDegree_eq_zero_iff`). A polynomial has map degree equal to its degree, and a quotient
 `p / q` of polynomials has map degree at most `max (deg p) (deg q)`, because reducing the fraction
-to lowest terms does not increase degrees (`RatFunc.mapDegree_div_le`). This bounds the degree of
+to lowest terms does not increase degrees (`RatFunc.mapDegree_div_le`), with equality when `p` and
+`q` are relatively prime (`RatFunc.mapDegree_div_of_isCoprime`). This bounds the degree of
 a functional `j`-invariant `c₄³ / Δ` by the degrees of its numerator and denominator.
 -/
 
@@ -100,5 +101,22 @@ theorem mapDegree_div_le (p q : k[X]) :
     · simp
     exact natDegree_le_of_dvd (num_div_dvd p hq) hp
   · exact natDegree_le_of_dvd (denom_div_dvd p q) hq
+
+/-- A fraction `p / q` of relatively prime polynomials is already in lowest terms, so its map degree
+is `max (deg p) (deg q)`. -/
+theorem mapDegree_div_of_isCoprime {p q : k[X]} (h : IsCoprime p q) :
+    (algebraMap k[X] (RatFunc k) p / algebraMap k[X] (RatFunc k) q).mapDegree =
+      max p.natDegree q.natDegree := by
+  rcases eq_or_ne q 0 with rfl | hq
+  · have hp : IsUnit p := isCoprime_zero_right.mp h
+    simp [natDegree_eq_zero_of_isUnit hp]
+  set f := algebraMap k[X] (RatFunc k) p / algebraMap k[X] (RatFunc k) q with hf
+  have hcross : f.num * q = p * f.denom := (num_mul_eq_mul_denom_iff hq).2 hf
+  have hnum : Associated f.num p := associated_of_dvd_dvd (num_div_dvd p hq)
+    (h.dvd_of_dvd_mul_right (hcross ▸ dvd_mul_right p _))
+  have hdenom : Associated f.denom q := associated_of_dvd_dvd (denom_div_dvd p q)
+    (h.symm.dvd_of_dvd_mul_left (hcross ▸ dvd_mul_left q _))
+  rw [mapDegree_def, natDegree_eq_of_degree_eq (degree_eq_degree_of_associated hnum),
+    natDegree_eq_of_degree_eq (degree_eq_degree_of_associated hdenom)]
 
 end RatFunc

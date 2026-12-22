@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.UnboundedDenominators.BoundedDen
 import Mathlib.FieldTheory.PrimeField
 import TauCeti.Algebra.Field.Subfield.Basic
 import TauCeti.FieldTheory.FunctionField.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Defs
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.Degree
 import TauCeti.NumberTheory.ModularForms.ModularLambda.WeakForm
 import TauCeti.NumberTheory.ModularForms.WeakForm.BoundedDenominators
@@ -274,11 +275,8 @@ private theorem lambdaField_le_fieldRange_expansionHom (N : ℕ+) :
 `lambdaField N`. -/
 private theorem map_expansionHom_adjoin (N : ℕ+) :
     ((⊥ : Subfield ℂ)⟮lambdaFunction N⟯).toSubfield.map (expansionHom N) = lambdaField N := by
-  rw [IntermediateField.adjoin_toSubfield, RingHom.map_field_closure, Set.image_union,
-    Set.image_singleton, expansionHom_lambdaFunction, Subfield.closure_union, ← Set.range_comp,
-    ← RingHom.coe_comp, ← RingHom.coe_fieldRange, Subfield.closure_eq, RingHom.fieldRange_eq_map,
-    -- the scalars are a prime field, so they contribute only the prime subfield
-    Subsingleton.elim (⊤ : Subfield (⊥ : Subfield ℂ)) ⊥, Subfield.map_bot, bot_sup_eq]
+  rw [IntermediateField.adjoin_toSubfield_of_subsingleton, RingHom.map_field_closure,
+    Set.image_singleton, expansionHom_lambdaFunction]
   exact le_antisymm (Subfield.closure_le.mpr <| Set.singleton_subset_iff.mpr <|
     laurentQExpansion_modularLambda_mem_lambdaField N)
     (lambdaField_le_iff.mpr <| Subfield.subset_closure rfl)
