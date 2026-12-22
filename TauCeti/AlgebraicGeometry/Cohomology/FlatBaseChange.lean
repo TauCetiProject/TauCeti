@@ -111,19 +111,7 @@ namespace TauCeti.AlgebraicGeometry
 section FlatBaseChange
 
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
-  {R' : Type u} [CommRing R']
-
-/-- Pullback on the cohomology of an open respects the change of scalars
-along `φ` in any commuting square. -/
-private lemma cohomologyOnPullback_base_smul
-    {Y : Scheme.{u}} [Y.Over (Spec (.of R'))] {g : Y ⟶ X} {φ : R →+* R'}
-    (h : g ≫ (X ↘ Spec (.of R)) = (Y ↘ Spec (.of R')) ≫ Spec.map (CommRingCat.ofHom φ))
-    (M : X.Modules) (n : ℕ) (U : X.Opens) (r : R) (x : cohomologyOn M n U) :
-    g.cohomologyOnPullback M n U (r • x) = φ r • g.cohomologyOnPullback M n U x := by
-  rw [base_smul_cohomologyOn, base_smul_cohomologyOn, g.cohomologyOnPullback_smul,
-    Scheme.Hom.appTop_baseRingToGlobalSections_of_comp_eq h]
-
-variable [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
+  {R' : Type u} [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
   {g : Y ⟶ X}
   (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
     (Spec.map (CommRingCat.ofHom (algebraMap R R'))))
@@ -231,7 +219,7 @@ def cohomologyOnBaseChange (n : ℕ) (U : X.Opens) :
   LinearMap.liftBaseChange R'
     { toFun := g.cohomologyOnPullback M n U
       map_add' := map_add _
-      map_smul' := cohomologyOnPullback_base_smul H.w M n U }
+      map_smul' := g.cohomologyOnPullback_base_smul H.w M n U }
 
 /-- The flat base change map on an open sends `r' ⊗ x` to `r'` times the pullback of `x`. -/
 @[simp]
