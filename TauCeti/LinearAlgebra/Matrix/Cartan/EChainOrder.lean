@@ -155,6 +155,14 @@ theorem eChain_eChainEquiv_symm_apply (n : ℕ) (i j : Fin n) :
     eChain n ((eChainEquiv n).symm i) ((eChainEquiv n).symm j) = E n i j := by
   rw [← E_eChainEquiv_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
 
+/-- The first `n` nodes of type `E` in chain order give the type `A` matrix. -/
+theorem E_eChainEquiv_castSucc_apply {n : ℕ} (i j : Fin n) :
+    E (n + 1) (eChainEquiv (n + 1) i.castSucc) (eChainEquiv (n + 1) j.castSucc) =
+      A n i j := by
+  rw [E_eChainEquiv_apply, eChain_apply]
+  simp only [A, Matrix.of_apply, Fin.ext_iff, Fin.val_castSucc]
+  split_ifs <;> omega
+
 /-- The Cartan matrix of type `E₆` in chain order: the chain `0 — 1 — 2 — 3 — 4` with node `5`
 attached to node `2`. -/
 lemma eChain_six_eq :

@@ -19,9 +19,9 @@ functions by `g` (Mathlib's `TestFunction.smulLeftCLM`), and on a locally integr
 it is the pointwise product `g f`. Mathlib packages it as a continuous linear map
 `Distribution.smulLeftCLM` on `𝓓'^{n}(Ω, F)`; this file develops its API.
 
-In a finite-dimensional space the multiplier only needs to be `C^n` on `Ω`
-(`Distribution.smulLeftCLMOfContDiffOn`), the transpose of `TestFunction.smulLeftCLMOfContDiffOn`,
-so a distribution on `Ω` can be multiplied by any function smooth on `Ω`.
+The multiplier only needs to be `C^n` on `Ω` (`Distribution.smulLeftCLMOfContDiffOn`), the
+transpose of `TestFunction.smulLeftCLMOfContDiffOn`, so a distribution on `Ω` can be multiplied by
+any function smooth on `Ω`.
 
 A complex multiplier `g + i h` acts on a complex distribution as `g T + i (h T)`; on complex test
 functions the product pairs as `(g T) ψ = T (g ψ)` (`Distribution.complexPairing_smulLeftCLM`).
@@ -38,8 +38,6 @@ compactly supported distribution `g T` from `Ω` to the whole space.
   by `g`.
 * `Distribution.smulLeftCLM_const`: a constant `c` acts as the scalar `c`.
 * `Distribution.mapCLM_smulLeftCLM`: multiplying by `g` commutes with a linear map of the values.
-* `Distribution.dsupport_smulLeftCLM_subset_inter`: the support of `g T` lies in the supports of `g`
-  and of `T`.
 * `Distribution.complexPairing_eq_of_coe_eq_comp`: a multiplication operator pairs with complex
   test functions through multiplication of complex test functions.
 * `Distribution.complexPairing_smulLeftCLM`: the pairing of `g T` with a complex test function.
@@ -108,25 +106,21 @@ theorem mapCLM_smulLeftCLM {F' : Type*} [AddCommGroup F'] [Module ℝ F'] [Topol
   ext φ
   simp
 
-/-- The support of `g T` lies both in the support of `g` and in the support of `T`. -/
-theorem dsupport_smulLeftCLM_subset_inter (g : E → ℝ) (T : 𝓓'^{n}(Ω, F)) :
-    dsupport (smulLeftCLM Ω F n g T) ⊆ tsupport g ∩ dsupport T := by
-  rw [coe_smulLeftCLM]
-  exact dsupport_comp_smulLeftCLM_subset T g
-
 /-- The complex-linear extension of `g T` to complex test functions pairs `g T` with `ψ` as `T`
-with `g ψ`. -/
+with `g ψ`. This holds for every `g`, since both sides are zero when `g` is not `C^n`. -/
 @[simp]
-theorem complexPairing_smulLeftCLM (hg : ContDiff ℝ n g) (T : 𝓓'^{n}(Ω, ℂ))
-    (ψ : 𝓓^{n}(Ω, ℂ)) :
+theorem complexPairing_smulLeftCLM (g : E → ℝ) (T : 𝓓'^{n}(Ω, ℂ)) (ψ : 𝓓^{n}(Ω, ℂ)) :
     (smulLeftCLM Ω ℂ n g T).complexPairing ψ =
-      T.complexPairing (TestFunction.smulLeftCLM Ω ℂ n g ψ) :=
-  complexPairing_eq_of_coe_eq_comp (coe_smulLeftCLM g T)
-    (TestFunction.smulLeftCLM_apply_apply hg) (TestFunction.smulLeftCLM_apply_apply hg ψ)
+      T.complexPairing (TestFunction.smulLeftCLM Ω ℂ n g ψ) := by
+  by_cases hg : ContDiff ℝ n g
+  · exact complexPairing_eq_of_coe_eq_comp (coe_smulLeftCLM g T)
+      (TestFunction.smulLeftCLM_apply_apply hg) (TestFunction.smulLeftCLM_apply_apply hg ψ)
+  · have hT : smulLeftCLM Ω ℂ n g T = 0 := by
+      ext φ
+      simp [TestFunction.smulLeftCLM_of_not_contDiff hg]
+    simp [hT, TestFunction.smulLeftCLM_of_not_contDiff hg]
 
 section SmulLeftOfContDiffOn
-
-variable [FiniteDimensional ℝ E]
 
 /-- The product `g T` of a distribution `T` on `Ω` with a function `g` that is `C^n` on `Ω` only,
 defined by `(g T) φ = T (g φ)`, as a continuous linear map on distributions of order at most `n`.

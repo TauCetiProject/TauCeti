@@ -52,6 +52,12 @@ lemma IsCellular.comp {C'' : Set Z} [RelCWComplex C'' F]
     (hf : IsCellular C C' f) (hg : IsCellular C' C'' g) :
     IsCellular C C'' (f ≫ g) := fun n _ hx ↦ hg n (hf n hx)
 
+variable {C C'} in
+/-- A cellular map sends the `m`-skeleton into the `m`-skeleton. -/
+lemma IsCellular.mapsTo_skeleton {f : TopCat.of C ⟶ TopCat.of C'} (hf : IsCellular C C' f)
+    (m : ℕ) : Set.MapsTo f {x : C | x.val ∈ skeleton C m} {y : C' | y.val ∈ skeleton C' m} :=
+  fun _ hx ↦ by simpa [skeleton] using hf (m + 1) (by simpa [skeleton] using hx)
+
 /-- A map of relative CW complexes carrying the base into the base and the characteristic map of
 every cell onto the characteristic map of a cell of the same dimension, on the closed unit ball,
 is cellular. -/

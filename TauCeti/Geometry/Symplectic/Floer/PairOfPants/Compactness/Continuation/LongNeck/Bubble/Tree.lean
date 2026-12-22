@@ -1,0 +1,606 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Energy
+public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Shift
+import TauCeti.Order.Filter.AtTopBot
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
+
+/-!
+# Bubble trees on the four pieces at the long-neck end of the pair-of-pants continuation family
+
+Continuation maps intertwine the pair-of-pants products of two choices of end Hamiltonians, and the
+homotopy that proves it counts the pairs of pants `S = ℂ ∖ {0, 1}` with continuation necks on their
+ends: the perturbations `K_L = TauCeti.Floer.pairOfPantsContinuationPerturbation G H L`, with necks
+at the positions `L_q` from the inner Hamiltonians `G_q` to the outer ones `H_q`, and the structures
+`J_L = TauCeti.SmoothTwoForm.Compatible.pairOfPantsContinuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂ L`.
+As every `L_q → ∞`, in a closed manifold `M`, smooth solutions of bounded topological energy
+converge, along one subsequence, in `C¹` off finite sets of bubbling points: on a window `Ω` of the
+truncation `S_T` of the pair of pants to a Floer solution `v` of the pair-of-pants data of `G`,
+and, read through the translations `χ_{q,k} = TauCeti.ThricePuncturedSphere.Puncture.endShift q
+(L_k q - c)` which move the neck of `q` to a fixed position `c`, on a window `Ω'_q` of each neck to
+a Floer solution `v'_q` of the data with every neck at `c`. Every bubbling point carries a mass,
+and the energies of the four limits and all the masses together are at most
+`A + ∑ q, (B_q + Δ_q)`
+(`exists_pos_forall_tendsto_setIntegral_ball_and_sum_le_pantsContinuation_longNeck`, in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Energy`).
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Bubble` finds a
+single bubble at each bubbling point.
+
+This file proves that a further subsequence carries at every bubbling point of each of the four
+pieces a bubble tree of the mass lost there (`TauCeti.SmoothTwoForm.IsBubbleTree`), for the
+structure frozen at that point: the pair-of-pants structure of `J₁` on the pair of pants, and the
+structure of the family with every neck at `c` on the necks
+(`exists_pos_forall_exists_isBubbleTree_pantsContinuation_longNeck`, in the namespace
+`TauCeti.SmoothTwoForm.Compatible`). A bubble tree is a finite tree of spheres, found by rescaling
+the solutions at the point level by level, with a mass gap.
+
+On each piece the solutions solve the Floer equation of fixed data: on `S_T`, once every neck is at
+`T` or beyond, the pair-of-pants data of `G` with the structures of the family with every neck at
+`T`; on the window of the neck of `q`, read through `χ_{q,k}`, the data and the structures of the
+family with every neck at `c`. These structures are smooth almost complex structures depending
+`C²` on the point of `S`, so the trees on each piece are the bubble trees of a sequence of Floer
+solutions with fixed data on an open set
+(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_strictMono_forall_mem_exists_isBubbleTree`), and the
+four extractions are chained into one subsequence. This is the counterpart, at the long-neck end of
+the continuation family, of the bubble trees on the two pieces of plumbed four-punctured spheres
+(`TauCeti.SmoothTwoForm.IsNondegenerate.`
+`exists_pos_forall_exists_isBubbleTree_and_setIntegral_add_sum_le_plumbedPerturbation`).
+
+The bubble trees at the bubbling points of the chains of Floer cylinders that break off on both
+sides of the necks
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck.Levels`), and the
+assembly of the levels and the trees into one stable limit, are not treated here.
+
+## Main results
+
+* `exists_pos_forall_exists_isBubbleTree_pantsContinuation_longNeck`, in the namespace
+  `TauCeti.SmoothTwoForm.Compatible`: the conclusions of the energy theorem at the long-neck end,
+  and a bubble tree at every bubbling point of the pair of pants and of the three necks.
+* `exists_strictMono_forall_isBubbleTree_pantsContinuation_pants`, in the same namespace: the trees
+  on the pair of pants alone, for any solutions of the family with every neck beyond a truncation
+  `S_T` and any masses at finitely many points of an open part of `S_T`.
+
+## References
+
+* M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
+  ETH Zürich (1995), on the compatibility of the pair-of-pants product with continuation maps.
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., AMS
+  Colloquium Publications **52**, 2012, Section 4.6 (bubbling off at the points where energy
+  concentrates), Section 8.1 (bubbles of inhomogeneous equations for the frozen structure) and the
+  proof of Theorem 5.3.1 (the bubble tree).
+-/
+
+public section
+
+open Bundle Complex Filter Function MeasureTheory Metric Set Topology
+open TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
+open scoped Manifold
+open TauCeti.Complex (realChart)
+
+namespace TauCeti.SmoothTwoForm.Compatible
+
+open Floer
+
+variable {E X M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace X] {I : ModelWithCorners ℝ E X} [I.Boundaryless] [TopologicalSpace M]
+  [ChartedSpace X M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
+  [NormedSpace ℝ F]
+  {G H : Puncture → ℝ → M → ℝ} {σ : SmoothTwoForm I M} {J₀ : SmoothAlmostComplexStructure I M}
+  {e : M → F}
+
+/-- **Bubble trees for the structures of the continuation family with fixed neck positions.** Let
+`U ⊆ S` be open, with the structures of the family with every neck at `c₀` uniformly tame on `U`,
+and let `K_s`, `K_t` be data whose Hamiltonian vector fields are `C²` in every chart over `U` and
+bounded. Let `wₙ` be smooth solutions on `U` of the Floer equation of `K_s`, `K_t` for those
+structures, with integrable energy densities, and let the points of a finite set `Z ⊆ U` carry
+masses `m z > 0`. Then a subsequence carries at every `z ∈ Z` a bubble tree of mass `m z` for the
+structure of the family with every neck at `c₀` frozen at `z`. -/
+private theorem exists_strictMono_forall_isBubbleTree_continuationAlmostComplex
+    (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
+    (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t))
+    (hJ₁p : ∀ q, Periodic (J₁ q) 1) (hJ₂p : ∀ q, Periodic (J₂ q) 1)
+    (hJ₁s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J₁ q p.1).toEndomorphism p.2)))
+    (hJ₂s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J₂ q p.1).toEndomorphism p.2)))
+    (c₀ : ℝ) {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hUS : U ⊆ thricePuncturedSphereReal)
+    {Ks Kt : ℝ × ℝ → M → ℝ}
+    (hXs : ∀ α, ContDiffOn ℝ 2 (σ.hamiltonianVectorFieldInChartAt α Ks)
+      (U ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ 2 (σ.hamiltonianVectorFieldInChartAt α Kt)
+      (U ×ˢ (extChartAt I α).target))
+    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {κ L' : ℝ} (hκ : 0 < κ)
+    (hJc : ∀ z (hz : z ∈ U), ∀ x v, κ * ‖mvfderiv I e x v‖ ^ 2 ≤
+      σ.eval₂ x v (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c₀)
+        ⟨equivRealProdCLM.symm z, hUS hz⟩ x v))
+    (hLs : ∀ z ∈ U, ∀ x, ‖mvfderiv I e x (σ.hamiltonianVectorField (Ks z) x)‖ ≤ L')
+    (hLt : ∀ z ∈ U, ∀ x, ‖mvfderiv I e x (σ.hamiltonianVectorField (Kt z) x)‖ ≤ L')
+    {w : ℕ → ℝ × ℝ → M} (hw : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (w n) U)
+    (hfl : ∀ n y (hy : y ∈ thricePuncturedSphereReal), y ∈ U →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c₀)
+          ⟨equivRealProdCLM.symm y, hy⟩).almostComplexStructureAt (w n y))
+        (σ.perturbedMFDeriv Ks Kt (w n) y).toLinearMap)
+    (hint : ∀ n, IntegrableOn (σ.floerEnergyDensity Ks Kt (w n)) U)
+    {Z : Finset (ℝ × ℝ)} (hZ : ↑Z ⊆ U) {m f : ℝ × ℝ → ℝ} (hf : IntegrableOn f (U \ ↑Z))
+    (hm : ∀ z ∈ Z, ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z r,
+      σ.floerEnergyDensity Ks Kt (w n) y) atTop (𝓝 (m z + ∫ y in ball z r \ {z}, f y)))
+    (hm₀ : ∀ z ∈ Z, 0 < m z) :
+    ∃ χ : ℕ → ℕ, StrictMono χ ∧ ∀ z (hz : z ∈ thricePuncturedSphereReal), z ∈ Z → ∃ η > 0,
+      IsBubbleTree σ (fun _ ↦ Ks) (fun _ ↦ Kt)
+        (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c₀)
+          ⟨equivRealProdCLM.symm z, hz⟩) e η (w ∘ χ) (fun _ ↦ 0) (fun _ ↦ 1) z (m z) := by
+  have hω := h₀.isNondegenerate
+  -- The structures of the family with every neck at `c₀`, extended off `S`.
+  obtain ⟨Jf, hJf, hJfC, hJft, hJfσ⟩ :=
+    h₀.exists_eq_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s fun _ ↦ c₀
+  obtain ⟨χ, hχ, htree⟩ := hω.exists_strictMono_forall_mem_exists_isBubbleTree
+    (J := fun z ↦ (Jf z).almostComplexStructureAt) he he_inj hU
+    (fun α ↦ (hJfC α).mono (prod_mono hUS subset_rfl)) hXs hXt
+    (fun z hz x ↦ hω.tames_iff.1 (hJft z (hUS hz)) x)
+    (fun D _ hDU ↦ ⟨κ, hκ, fun z hz x v ↦
+      (hJc z (hDU hz) x v).trans_eq (hJfσ z (hUS (hDU hz)) x v).symm⟩)
+    (fun D _ hDU ↦ ⟨L', fun z hz x ↦ ⟨hLs z (hDU hz) x, hLt z (hDU hz) x⟩⟩) hw
+    (fun n y hy ↦ by rw [hJf y (hUS hy)]; exact hfl n y _ hy) hint hZ
+    (fun z _ ↦ ⟨Jf z, (Jf z).almostComplexStructureAt_apply⟩) hf hm hm₀
+  refine ⟨χ, hχ, fun z hz hzZ ↦ ?_⟩
+  obtain ⟨J', hJ', η, hη, hT⟩ := htree z hzZ
+  -- The frozen structure of the tree is the structure of the family at `z`.
+  have hJ'z : J' = h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c₀)
+      ⟨equivRealProdCLM.symm z, hz⟩ :=
+    SmoothAlmostComplexStructure.ext fun x v ↦ by
+      rw [← hJ' x v, SmoothAlmostComplexStructure.almostComplexStructureAt_apply, hJf z hz]
+  exact ⟨η, hη, hJ'z ▸ hT⟩
+
+/-- **Bubble trees on the pair of pants at the long-neck end.** On a window `D₀` of the truncation
+`S_T` on which the pair-of-pants structures of `J₁` are uniformly tame and the Hamiltonian vector
+fields of the pair-of-pants perturbation of `G` bounded, let `uₖ` be smooth solutions of the
+continuation family for neck positions `Lₖ` with `T ≤ Lₖ q` on every end, with integrable energy
+densities. If the points of a finite set `Z` in an open `Ω ⊆ D₀` carry masses `m z > 0` for the
+pair-of-pants energy densities, then a subsequence carries at every `z ∈ Z` a bubble tree of mass
+`m z` for the pair-of-pants structure of `J₁` frozen at `z`. -/
+theorem exists_strictMono_forall_isBubbleTree_pantsContinuation_pants (h₀ : σ.Compatible J₀)
+    (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
+    (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t))
+    (hJ₁p : ∀ q, Periodic (J₁ q) 1) (hJ₂p : ∀ q, Periodic (J₂ q) 1)
+    (hJ₁s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J₁ q p.1).toEndomorphism p.2)))
+    (hJ₂s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J₂ q p.1).toEndomorphism p.2)))
+    (hG : ∀ q, Periodic (G q) 1)
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (G q)))
+    (T : ℝ) {D₀ : Set (ℝ × ℝ)} (hD₀T : D₀ ⊆ equivRealProdCLM.symm ⁻¹' truncation T)
+    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {κ L' : ℝ} (hκ : 0 < κ)
+    (hJcT : ∀ z (hz : z ∈ D₀), ∀ x v, κ * ‖mvfderiv I e x v‖ ^ 2 ≤
+      σ.eval₂ x v (h₀.pairOfPantsAlmostComplex J₁ hJ₁ ⟨equivRealProdCLM.symm z,
+        preimage_truncation_subset_thricePuncturedSphereReal T (hD₀T hz)⟩ x v))
+    (hLsT : ∀ z ∈ D₀, ∀ x, ‖mvfderiv I e x (σ.hamiltonianVectorField
+      (fun y ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) y 1) x)‖ ≤ L')
+    (hLtT : ∀ z ∈ D₀, ∀ x, ‖mvfderiv I e x (σ.hamiltonianVectorField
+      (fun y ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) y Complex.I) x)‖ ≤ L')
+    {Ω : Set (ℝ × ℝ)} (hΩ : IsOpen Ω) (hΩD : Ω ⊆ D₀) {L : ℕ → Puncture → ℝ}
+    (hLT : ∀ k q, T ≤ L k q) {u : ℕ → ℝ × ℝ → M}
+    (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) thricePuncturedSphereReal)
+    (hfl : ∀ k z (hz : z ∈ thricePuncturedSphereReal),
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (L k)
+          ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt (u k z))
+        (σ.perturbedMFDeriv
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
+            Complex.I)
+          (u k) z).toLinearMap)
+    (hint : ∀ k, IntegrableOn (σ.floerEnergyDensity
+      (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
+        Complex.I) (u k)) thricePuncturedSphereReal)
+    {Z : Finset (ℝ × ℝ)} (hZ : ↑Z ⊆ Ω) {m : ℝ × ℝ → ℝ} {v : ℝ × ℝ → M}
+    (hv : IntegrableOn (σ.floerEnergyDensity
+      (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) v) (Ω \ ↑Z))
+    (hm : ∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, σ.floerEnergyDensity
+        (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) (u n) y)
+      atTop (𝓝 (m z + ∫ y in ball z ε \ {z}, σ.floerEnergyDensity
+        (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) v y)))
+    (hm₀ : ∀ z ∈ Z, 0 < m z) :
+    ∃ χ : ℕ → ℕ, StrictMono χ ∧ ∀ z (hz : z ∈ thricePuncturedSphereReal), z ∈ Z → ∃ η > 0,
+      IsBubbleTree σ (fun _ z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+        (fun _ z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
+        (h₀.pairOfPantsAlmostComplex J₁ hJ₁ ⟨equivRealProdCLM.symm z, hz⟩) e η (u ∘ χ)
+        (fun _ ↦ 0) (fun _ ↦ 1) z (m z) := by
+  have hΩS : Ω ⊆ thricePuncturedSphereReal :=
+    hΩD.trans (hD₀T.trans (preimage_truncation_subset_thricePuncturedSphereReal T))
+  -- On `S_T` the structures of the family with every neck at `T` or beyond are the pair-of-pants
+  -- structures of `J₁`.
+  have hJT {L₀ : Puncture → ℝ} (hL₀ : ∀ q, T ≤ L₀ q) {z : ℝ × ℝ} (hzD : z ∈ D₀)
+      (hz : z ∈ thricePuncturedSphereReal) :
+      h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L₀ ⟨equivRealProdCLM.symm z, hz⟩ =
+        h₀.pairOfPantsAlmostComplex J₁ hJ₁ ⟨equivRealProdCLM.symm z, hz⟩ :=
+    h₀.pairOfPantsContinuationAlmostComplex_eq_pairOfPantsAlmostComplex_of_forall_le J₁ J₂ hJ₁ hJ₂
+      fun q ↦ ((mem_truncation.1 (hD₀T hzD)).2.2 q).trans (hL₀ q)
+  have hX (w : ℂ) (α : M) :=
+    (h₀.isNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hG hGs
+      w α).mono (prod_mono hΩS subset_rfl)
+  obtain ⟨χ, hχ, htree⟩ := exists_strictMono_forall_isBubbleTree_continuationAlmostComplex h₀ J₁ J₂
+    hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s T hΩ hΩS (hX 1) (hX Complex.I) he he_inj hκ
+    (fun z hz x v ↦ by rw [hJT (fun _ ↦ le_rfl) (hΩD hz)]; exact hJcT z (hΩD hz) x v)
+    (fun z hz ↦ hLsT z (hΩD hz)) (fun z hz ↦ hLtT z (hΩD hz)) (fun n ↦ (hu n).mono hΩS)
+    (fun n y hy hyΩ ↦ by
+      -- On `S_T` the solutions solve the Floer equation of the pair-of-pants data.
+      rw [hJT (fun _ ↦ le_rfl) (hΩD hyΩ) hy]
+      exact (h₀.isComplexLinearMap_perturbedMFDeriv_pantsContinuation_iff_of_mem_truncation J₁ J₂
+        hJ₁ hJ₂ (hLT n) (u n) (hD₀T (hΩD hyΩ)) hy).1 (hfl n y hy))
+    (fun n ↦ ((hint n).mono_set hΩS).congr_fun (fun y hy ↦
+      σ.floerEnergyDensity_pairOfPantsContinuationPerturbation_eq_of_mem_truncation (hLT n) (u n)
+        (hD₀T (hΩD hy))) hΩ.measurableSet)
+    hZ hv hm hm₀
+  refine ⟨χ, hχ, fun z hz hzZ ↦ ?_⟩
+  rw [← hJT (fun _ ↦ le_rfl) (hΩD (hZ hzZ)) hz]
+  exact htree z hz hzZ
+
+/-- **Bubble trees on a neck at the long-neck end.** For an end `q`, a position `c` of the necks and
+a compact window `D` of points whose signed longitudinal coordinate on `q` is at least `2`, on
+which the structures of the family with every neck at `c` are uniformly tame and the Hamiltonian
+vector fields of the datum with every neck at `c` bounded, let `uₖ` be smooth solutions of the
+continuation family for neck positions `Lₖ` with `c ≤ Lₖ q`. If the points of a finite set `Z` in
+an open `Ω ⊆ D` carry masses `m z > 0` for the energy densities of the translations
+`uₖ ∘ χ_{q,k}`, then a subsequence carries at every `z ∈ Z` a bubble tree of mass `m z` along
+these translations, for the structure of the family with every neck at `c` frozen at `z`. -/
+private theorem exists_strictMono_forall_isBubbleTree_neck (h₀ : σ.Compatible J₀)
+    (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
+    (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t))
+    (hJ₁p : ∀ q, Periodic (J₁ q) 1) (hJ₂p : ∀ q, Periodic (J₂ q) 1)
+    (hJ₁s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J₁ q p.1).toEndomorphism p.2)))
+    (hJ₂s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J₂ q p.1).toEndomorphism p.2)))
+    (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q))) (q : Puncture) (c : ℝ)
+    {D : Set (ℝ × ℝ)} (hD : IsCompact D)
+    (hDq : ∀ w ∈ D, 2 ≤ q.endSign * (q.endCoord (equivRealProdCLM.symm w)).re)
+    (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {κ L' : ℝ} (hκ : 0 < κ)
+    (hJc : ∀ w (hw : w ∈ D), ∀ x v, κ * ‖mvfderiv I e x v‖ ^ 2 ≤
+      σ.eval₂ x v (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c)
+        ⟨equivRealProdCLM.symm w,
+          q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos (two_pos.trans_le (hDq w hw))⟩
+        x v))
+    (hLs : ∀ w ∈ D, ∀ x, ‖mvfderiv I e x (σ.hamiltonianVectorField (fun y ↦
+      pairOfPantsContinuationPerturbation G H (fun _ ↦ c) (equivRealProdCLM.symm w) y 1) x)‖ ≤ L')
+    (hLt : ∀ w ∈ D, ∀ x, ‖mvfderiv I e x (σ.hamiltonianVectorField (fun y ↦
+      pairOfPantsContinuationPerturbation G H (fun _ ↦ c) (equivRealProdCLM.symm w) y Complex.I)
+        x)‖ ≤ L')
+    {Ω : Set (ℝ × ℝ)} (hΩ : IsOpen Ω) (hΩD : Ω ⊆ D) {L : ℕ → Puncture → ℝ}
+    (hLc : ∀ k, c ≤ L k q) {u : ℕ → ℝ × ℝ → M}
+    (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) thricePuncturedSphereReal)
+    (hfl : ∀ k z (hz : z ∈ thricePuncturedSphereReal),
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (L k)
+          ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt (u k z))
+        (σ.perturbedMFDeriv
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
+            Complex.I)
+          (u k) z).toLinearMap)
+    {Z : Finset (ℝ × ℝ)} (hZ : ↑Z ⊆ Ω) {m : ℝ × ℝ → ℝ} {v : ℝ × ℝ → M}
+    (hv : IntegrableOn (σ.floerEnergyDensity
+      (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c) (equivRealProdCLM.symm z) x
+        Complex.I) v) (Ω \ ↑Z))
+    (hm : ∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, σ.floerEnergyDensity
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+          (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+          (equivRealProdCLM.symm z) x Complex.I)
+        (u n ∘ realChart (q.endShift (L n q - c))) y)
+      atTop (𝓝 (m z + ∫ y in ball z ε \ {z}, σ.floerEnergyDensity
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+          (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+          (equivRealProdCLM.symm z) x Complex.I) v y)))
+    (hm₀ : ∀ z ∈ Z, 0 < m z) :
+    ∃ χ : ℕ → ℕ, StrictMono χ ∧ ∀ z (hz : z ∈ thricePuncturedSphereReal), z ∈ Z → ∃ η > 0,
+      IsBubbleTree σ
+        (fun _ z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+          (equivRealProdCLM.symm z) x 1)
+        (fun _ z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+          (equivRealProdCLM.symm z) x Complex.I)
+        (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c)
+          ⟨equivRealProdCLM.symm z, hz⟩) e η
+        (fun n ↦ u (χ n) ∘ realChart (q.endShift (L (χ n) q - c))) (fun _ ↦ 0) (fun _ ↦ 1) z
+        (m z) := by
+  have hDS : D ⊆ thricePuncturedSphereReal := fun w hw ↦
+    q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos (two_pos.trans_le (hDq w hw))
+  have hΩS := hΩD.trans hDS
+  have hGs1 (r : Puncture) : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G r)) :=
+    (hGs r).of_le (by norm_num)
+  have hHs1 (r : Puncture) : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)) :=
+    (hHs r).of_le (by norm_num)
+  have hX (w : ℂ) (α : M) :=
+    (IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsContinuationPerturbation
+      h₀.isNondegenerate (n := 2) hG hH hGs hHs (fun _ ↦ c) w α).mono (prod_mono hΩS subset_rfl)
+  -- The translations `χₖ` carry `D` into `S`.
+  have hχS (k : ℕ) {w : ℝ × ℝ} (hw : w ∈ D) :=
+    q.realChart_endShift_mem_thricePuncturedSphereReal (sub_nonneg.2 (hLc k))
+      (two_pos.trans_le (hDq w hw))
+  refine exists_strictMono_forall_isBubbleTree_continuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p
+    hJ₂p hJ₁s hJ₂s c hΩ hΩS (hX 1) (hX Complex.I) he he_inj hκ (fun z hz ↦ hJc z (hΩD hz))
+    (fun z hz ↦ hLs z (hΩD hz)) (fun z hz ↦ hLt z (hΩD hz))
+    (w := fun k ↦ u k ∘ realChart (q.endShift (L k q - c)))
+    (fun k ↦ (hu k).comp (q.contDiff_realChart_endShift _).contMDiff.contMDiffOn
+      fun w hw ↦ hχS k (hΩD hw))
+    -- Beyond the neck the translated solutions solve the Floer equation of the datum with every
+    -- neck at `c`.
+    (fun n y hy hyΩ ↦
+      isComplexLinearMap_perturbedMFDeriv_comp_realChart_endShift_pantsContinuationAlmostComplex h₀
+        J₁ J₂ hJ₁ hJ₂ hG hH hGs1 hHs1 (hLc n) (hDq y (hΩD hyΩ)) hy (hχS n (hΩD hyΩ))
+        (((hu n).contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds
+          (hχS n (hΩD hyΩ)))).mdifferentiableAt
+          (by simp)) (hfl n _ (hχS n (hΩD hyΩ))))
+    (fun k ↦ (integrableOn_floerEnergyDensity_comp_realChart_endShift_pantsContinuation
+      h₀.isNondegenerate hG hH hGs1 hHs1 c (sub_nonneg.2 (hLc k)) hD hDq
+      ((hu k).of_le (by norm_cast))).mono_set hΩD)
+    hZ hv hm hm₀
+
+section LongNeckTree
+
+variable
+  (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
+  (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t))
+  (hJ₁p : ∀ q, Periodic (J₁ q) 1) (hJ₂p : ∀ q, Periodic (J₂ q) 1)
+  (hJ₁s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+    (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+      p.2 ((J₁ q p.1).toEndomorphism p.2)))
+  (hJ₂s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+    (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+      (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+      p.2 ((J₂ q p.1).toEndomorphism p.2)))
+  (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+  (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (G q)))
+  (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
+  {B Δ : Puncture → ℝ} (hGB : ∀ q t x, |G q t x| ≤ B q) (hHB : ∀ q t x, |H q t x| ≤ B q)
+  (hΔ : ∀ q t x, |H q t x - G q t x| ≤ Δ q) (T c : ℝ) {D₀ : Set (ℝ × ℝ)}
+  {D : Puncture → Set (ℝ × ℝ)} (hD₀ : IsCompact D₀)
+  (hD₀T : D₀ ⊆ equivRealProdCLM.symm ⁻¹' truncation T) (hD : ∀ q, IsCompact (D q))
+  (hDq : ∀ q, ∀ w ∈ D q, 2 ≤ q.endSign * (q.endCoord (equivRealProdCLM.symm w)).re)
+  (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {κ L' : ℝ} (hκ : 0 < κ)
+  (hJcT : ∀ z (hz : z ∈ D₀), ∀ x v, κ * ‖mvfderiv I e x v‖ ^ 2 ≤
+    σ.eval₂ x v (h₀.pairOfPantsAlmostComplex J₁ hJ₁ ⟨equivRealProdCLM.symm z,
+      preimage_truncation_subset_thricePuncturedSphereReal T (hD₀T hz)⟩ x v))
+  (hLsT : ∀ z ∈ D₀, ∀ x, ‖mvfderiv I e x (σ.hamiltonianVectorField
+    (fun y ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) y 1) x)‖ ≤ L')
+  (hLtT : ∀ z ∈ D₀, ∀ x, ‖mvfderiv I e x (σ.hamiltonianVectorField
+    (fun y ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) y Complex.I) x)‖ ≤ L')
+  (hJc : ∀ q, ∀ w (hw : w ∈ D q), ∀ x v, κ * ‖mvfderiv I e x v‖ ^ 2 ≤
+    σ.eval₂ x v (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c)
+      ⟨equivRealProdCLM.symm w,
+        q.ne_zero_and_ne_one_of_endSign_mul_re_endCoord_pos (two_pos.trans_le (hDq q w hw))⟩
+      x v))
+  (hLs : ∀ q, ∀ w ∈ D q, ∀ x, ‖mvfderiv I e x (σ.hamiltonianVectorField (fun y ↦
+    pairOfPantsContinuationPerturbation G H (fun _ ↦ c) (equivRealProdCLM.symm w) y 1) x)‖ ≤ L')
+  (hLt : ∀ q, ∀ w ∈ D q, ∀ x, ‖mvfderiv I e x (σ.hamiltonianVectorField (fun y ↦
+    pairOfPantsContinuationPerturbation G H (fun _ ↦ c) (equivRealProdCLM.symm w) y Complex.I)
+      x)‖ ≤ L')
+
+include h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hG hH hGs hHs hGB hHB hΔ T c hD₀ hD₀T hD hDq he he_inj
+  hκ hJcT hLsT hLtT hJc hLs hLt
+
+/-- **A bubble tree at every bubbling point at the long-neck end of the pair-of-pants continuation
+family.** Under the hypotheses of
+`exists_pos_forall_tendsto_setIntegral_ball_and_sum_le_pantsContinuation_longNeck`, with a compact
+window `D₀` of the truncation `S_T` of the pair of pants and, for a position `c` of the necks,
+compact windows `D_q` of points whose signed longitudinal coordinate on the end `q` is at least
+`2`, there is a threshold `δ > 0` with the following property. Let `uₖ` be smooth solutions of the
+continuation family for neck positions `Lₖ` with `T ≤ Lₖ q`, `c ≤ Lₖ q` and `T < Lₖ q - c + 2` on
+every end, with topological energy at most `A`, and let `Ω ⊆ D₀` and `Ω'_q ⊆ D_q` be open. Then
+there are a subsequence `φ`, finite sets `Z ⊆ Ω` and `Z'_q ⊆ Ω'_q` of bubbling points, limits `v`
+and `v'_q` and masses `m` and `m'_q` for which all the conclusions of that theorem hold, and
+moreover:
+
+* every `z ∈ Z` carries a bubble tree of mass `m z` along `u ∘ φ`, for the pair-of-pants structure
+  of `J₁` frozen at `z`, with a mass gap `η > 0` (`TauCeti.SmoothTwoForm.IsBubbleTree`, for the
+  trivial rescaling `w ↦ 0 + 1 • w`);
+* for each end `q`, every `z ∈ Z'_q` carries a bubble tree of mass `m'_q z` along the translated
+  maps `u_{φ n} ∘ χ_{q, φ n}`, for the structure of the family with every neck at `c` frozen at
+  `z`, with a mass gap. -/
+theorem exists_pos_forall_exists_isBubbleTree_pantsContinuation_longNeck :
+    ∃ δ > 0, ∀ ⦃Ω : Set (ℝ × ℝ)⦄ ⦃Ω' : Puncture → Set (ℝ × ℝ)⦄ ⦃L : ℕ → Puncture → ℝ⦄
+      ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃x : ℕ → Puncture → ℝ → M⦄ ⦃A : ℝ⦄, IsOpen Ω → Ω ⊆ D₀ →
+      (∀ q, IsOpen (Ω' q)) → (∀ q, Ω' q ⊆ D q) → (∀ k q, T ≤ L k q) → (∀ k q, c ≤ L k q) →
+      (∀ k q, T < L k q - c + 2) →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) thricePuncturedSphereReal) →
+      (∀ k z (hz : z ∈ thricePuncturedSphereReal),
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+          ((h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (L k)
+            ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt (u k z))
+          (σ.perturbedMFDeriv
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (L k) (equivRealProdCLM.symm z) x
+              Complex.I)
+            (u k) z).toLinearMap) →
+      (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
+        (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
+      (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
+      (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ σ (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+          ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) →
+      ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (Z' : Puncture → Finset (ℝ × ℝ)) (v : ℝ × ℝ → M)
+        (v' : Puncture → ℝ × ℝ → M) (m : ℝ × ℝ → ℝ) (m' : Puncture → ℝ × ℝ → ℝ), StrictMono φ ∧
+        ↑Z ⊆ Ω ∧
+        (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω, σ.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
+          (u (φ n)) y) ∧
+        ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (Ω \ ↑Z) ∧
+        TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop (Ω \ ↑Z) ∧
+        (∀ z ∈ Ω \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z))) ∧
+        (∀ α, TendstoLocallyUniformlyOn (fun n ↦ fderiv ℝ (extChartAt I α ∘ u (φ n)))
+          (fderiv ℝ (extChartAt I α ∘ v)) atTop ((Ω \ ↑Z) ∩ v ⁻¹' (extChartAt I α).source)) ∧
+        (∀ y (hy : y ∈ thricePuncturedSphereReal), y ∈ Ω \ ↑Z →
+          IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+            ((h₀.pairOfPantsAlmostComplex J₁ hJ₁
+              ⟨equivRealProdCLM.symm y, hy⟩).almostComplexStructureAt (v y))
+            (σ.perturbedMFDeriv
+              (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
+              v y).toLinearMap) ∧
+        IntegrableOn (σ.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) v)
+          (Ω \ ↑Z) ∧
+        (∀ z ∈ Z, δ ≤ m z) ∧
+        (∀ z ∈ Z, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, σ.floerEnergyDensity
+            (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
+            (u (φ n)) y) atTop
+          (𝓝 (m z + ∫ y in ball z ε \ {z}, σ.floerEnergyDensity
+            (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) v y))) ∧
+        (∀ q, ↑(Z' q) ⊆ Ω' q ∧
+          (∀ z ∈ Z' q, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ Ω' q, σ.floerEnergyDensity
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+              (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+              (equivRealProdCLM.symm z) x Complex.I)
+            (u (φ n) ∘ realChart (q.endShift (L (φ n) q - c))) y) ∧
+          ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (v' q) (Ω' q \ ↑(Z' q)) ∧
+          TendstoLocallyUniformlyOn
+            (fun n ↦ e ∘ (u (φ n) ∘ realChart (q.endShift (L (φ n) q - c)))) (e ∘ v' q) atTop
+            (Ω' q \ ↑(Z' q)) ∧
+          (∀ z ∈ Ω' q \ ↑(Z' q),
+            Tendsto (fun n ↦ (u (φ n) ∘ realChart (q.endShift (L (φ n) q - c))) z) atTop
+              (𝓝 (v' q z))) ∧
+          (∀ α, TendstoLocallyUniformlyOn
+            (fun n ↦ fderiv ℝ (extChartAt I α ∘ (u (φ n) ∘ realChart (q.endShift (L (φ n) q - c)))))
+            (fderiv ℝ (extChartAt I α ∘ v' q)) atTop
+            ((Ω' q \ ↑(Z' q)) ∩ v' q ⁻¹' (extChartAt I α).source)) ∧
+          (∀ y (hy : y ∈ thricePuncturedSphereReal), y ∈ Ω' q \ ↑(Z' q) →
+            IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+              ((h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c)
+                ⟨equivRealProdCLM.symm y, hy⟩).almostComplexStructureAt (v' q y))
+              (σ.perturbedMFDeriv
+                (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+                  (equivRealProdCLM.symm z) x 1)
+                (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+                  (equivRealProdCLM.symm z) x Complex.I)
+                (v' q) y).toLinearMap) ∧
+          IntegrableOn (σ.floerEnergyDensity
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+              (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+              (equivRealProdCLM.symm z) x Complex.I) (v' q))
+            (Ω' q \ ↑(Z' q)) ∧
+          (∀ z ∈ Z' q, δ ≤ m' q z) ∧
+          ∀ z ∈ Z' q, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε, σ.floerEnergyDensity
+              (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+                (equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+                (equivRealProdCLM.symm z) x Complex.I)
+              (u (φ n) ∘ realChart (q.endShift (L (φ n) q - c))) y) atTop
+            (𝓝 (m' q z + ∫ y in ball z ε \ {z}, σ.floerEnergyDensity
+              (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+                (equivRealProdCLM.symm z) x 1)
+              (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+                (equivRealProdCLM.symm z) x Complex.I)
+              (v' q) y))) ∧
+        (∫ y in Ω \ ↑Z, σ.floerEnergyDensity
+            (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) v y) +
+          ∑ z ∈ Z, m z +
+          ∑ q, ((∫ y in Ω' q \ ↑(Z' q), σ.floerEnergyDensity
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+              (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+              (equivRealProdCLM.symm z) x Complex.I)
+            (v' q) y) + ∑ z ∈ Z' q, m' q z) ≤ A + ∑ q, (B q + Δ q) ∧
+        (∀ z (hz : z ∈ thricePuncturedSphereReal), z ∈ Z → ∃ η > 0,
+          IsBubbleTree σ (fun _ z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+            (fun _ z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
+            (h₀.pairOfPantsAlmostComplex J₁ hJ₁ ⟨equivRealProdCLM.symm z, hz⟩) e η (u ∘ φ)
+            (fun _ ↦ 0) (fun _ ↦ 1) z (m z)) ∧
+        ∀ q z (hz : z ∈ thricePuncturedSphereReal), z ∈ Z' q → ∃ η > 0,
+          IsBubbleTree σ
+            (fun _ z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+              (equivRealProdCLM.symm z) x 1)
+            (fun _ z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+              (equivRealProdCLM.symm z) x Complex.I)
+            (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c)
+              ⟨equivRealProdCLM.symm z, hz⟩) e η
+            (fun n ↦ u (φ n) ∘ realChart (q.endShift (L (φ n) q - c))) (fun _ ↦ 0) (fun _ ↦ 1) z
+            (m' q z) := by
+  obtain ⟨δ, hδ, h0⟩ :=
+    exists_pos_forall_tendsto_setIntegral_ball_and_sum_le_pantsContinuation_longNeck h₀ J₁ J₂ hJ₁
+      hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hG hH hGs hHs hGB hHB hΔ T c hD₀ hD₀T hD hDq he he_inj hκ hJcT hLsT
+      hLtT hJc hLs hLt
+  refine ⟨δ, hδ, fun Ω Ω' L u x A hΩ hΩD hΩ' hΩ'D hLT hLc hTc hu hfl hx harea htop ↦ ?_⟩
+  obtain ⟨φ, Z, Z', v, v', m, m', hφ, hZ, hconc, hvC, hv, hvp, hvd, hvfl, hvint, hδm, hm, hneck,
+    hsum⟩ := h0 hΩ hΩD hΩ' hΩ'D hLT hLc hTc hu hfl hx harea htop
+  choose hZ' hconc' hvC' hv' hvp' hvd' hvfl' hvint' hδm' hm' using hneck
+  -- The energy densities of the solutions are integrable on `S`.
+  have hint (k : ℕ) := h₀.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation J₁ J₂
+    hJ₁ hJ₂ hG hH (fun r ↦ (hGs r).of_le (by norm_num)) (fun r ↦ (hHs r).of_le (by norm_num)) hHB
+    ((hu k).of_le (by norm_cast)) (hx k) (harea k) (hfl k)
+  -- The trees on the pair of pants, along a further subsequence `χ`.
+  obtain ⟨χ, hχ, htree⟩ :=
+    exists_strictMono_forall_isBubbleTree_pantsContinuation_pants h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p
+      hJ₁s hJ₂s hG hGs T hD₀T he he_inj hκ hJcT hLsT hLtT hΩ hΩD (fun k ↦ hLT (φ k))
+      (fun k ↦ hu (φ k)) (fun k ↦ hfl (φ k)) (fun k ↦ hint (φ k)) hZ hvint hm
+      fun z hz ↦ hδ.trans_le (hδm z hz)
+  -- The trees on the three necks, along a further subsequence `χ'` common to the three ends.
+  obtain ⟨χ', hχ', htree'⟩ := extraction_forall_of_finite
+    (P := fun q ψ ↦ ∀ z (hz : z ∈ thricePuncturedSphereReal), z ∈ Z' q → ∃ η > 0,
+      IsBubbleTree σ
+        (fun _ z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+          (equivRealProdCLM.symm z) x 1)
+        (fun _ z x ↦ pairOfPantsContinuationPerturbation G H (fun _ ↦ c)
+          (equivRealProdCLM.symm z) x Complex.I)
+        (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c)
+          ⟨equivRealProdCLM.symm z, hz⟩) e η
+        (fun n ↦ u (φ (χ (ψ n))) ∘ realChart (q.endShift (L (φ (χ (ψ n))) q - c)))
+        (fun _ ↦ 0) (fun _ ↦ 1) z (m' q z))
+    (fun q ψ hψ ↦ exists_strictMono_forall_isBubbleTree_neck h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s
+      hG hH hGs hHs q c (hD q) (hDq q) he he_inj hκ (hJc q) (hLs q) (hLt q) (hΩ' q) (hΩ'D q)
+      (fun k ↦ hLc (φ (χ (ψ k))) q) (fun k ↦ hu (φ (χ (ψ k)))) (fun k ↦ hfl (φ (χ (ψ k))))
+      (hZ' q) (hvint' q)
+      (fun z hz ↦ (hm' q z hz).mono fun _ h ↦ h.comp (hχ.comp hψ).tendsto_atTop)
+      fun z hz ↦ hδ.trans_le (hδm' q z hz))
+    fun q ψ ψ' hψ' h z hz hzZ ↦ (h z hz hzZ).imp fun _ ⟨hη, hT⟩ ↦ ⟨hη, hT.comp_strictMono hψ'⟩
+  -- Everything persists along the subsequence `φ ∘ χ ∘ χ'`.
+  have hχχ := (hχ.comp hχ').tendsto_atTop
+  refine ⟨φ ∘ χ ∘ χ', Z, Z', v, v', m, m', hφ.comp (hχ.comp hχ'), hZ,
+    fun z hz ε hε ↦ hχχ.eventually (hconc z hz ε hε), hvC, hv.comp_tendsto hχχ,
+    fun z hz ↦ (hvp z hz).comp hχχ, fun α ↦ (hvd α).comp_tendsto hχχ, hvfl, hvint, hδm,
+    fun z hz ↦ (hm z hz).mono fun _ h ↦ h.comp hχχ,
+    fun q ↦ ⟨hZ' q, fun z hz ε hε ↦ hχχ.eventually (hconc' q z hz ε hε), hvC' q,
+      (hv' q).comp_tendsto hχχ, fun z hz ↦ (hvp' q z hz).comp hχχ,
+      fun α ↦ (hvd' q α).comp_tendsto hχχ, hvfl' q, hvint' q, hδm' q,
+      fun z hz ↦ (hm' q z hz).mono fun _ h ↦ h.comp hχχ⟩, hsum,
+    fun z hz hzZ ↦ (htree z hz hzZ).imp fun _ ⟨hη, hT⟩ ↦ ⟨hη, hT.comp_strictMono hχ'⟩, htree'⟩
+
+end LongNeckTree
+
+end TauCeti.SmoothTwoForm.Compatible

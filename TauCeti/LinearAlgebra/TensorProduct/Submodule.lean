@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Algebra.Operations
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 public import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+public import Mathlib.RingTheory.Flat.Basic
 import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.LinearAlgebra.Exact
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
@@ -51,6 +52,13 @@ consequently any `B`-linear map into `B ⊗[F] V` whose range contains every `1 
 Tensor injectivity of a submodule descends along a surjection under a kernel condition.
 Tensor-kernel elements lift through a smaller submodule if the quotient image inclusion
 stays injective after tensoring.
+
+Let `e : M ≃ₗ[R] N ⊗[R] W` be a linear equivalence with `W` flat, and let `p` and `q` be
+submodules of `M` and `N` such that `e` carries `p` onto the image of `q ⊗ W` in `N ⊗ W`. Since
+`W` is flat, `q ⊗ W → N ⊗ W` is injective, so `e` restricts to an identification
+`p ≃ₗ[R] q ⊗[R] W` (`LinearEquiv.ofSubmodulesRTensor`), which followed by that inclusion is `e`
+(`LinearEquiv.rTensor_subtype_ofSubmodulesRTensor`). This is the counterpart of Mathlib's
+`LinearEquiv.ofSubmodules` when the target submodule is a tensor product.
 -/
 
 public section
@@ -388,3 +396,31 @@ theorem surjective_of_one_tmul_mem_range {F B V M : Type*} [CommSemiring F]
   exact Submodule.span_le.mpr (Set.range_subset_iff.mpr h)
 
 end LinearMap
+
+namespace LinearEquiv
+
+variable {R M N W : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] [AddCommMonoid W] [Module R W] [Module.Flat R W]
+
+/-- **The restriction of an identification `M ≅ N ⊗ W` to submodules**: if `e` carries `p` onto
+the image of `q ⊗ W` in `N ⊗ W`, for `W` flat, then `e` restricts to `p ≃ₗ[R] q ⊗[R] W`
+(`LinearEquiv.rTensor_subtype_ofSubmodulesRTensor`). -/
+noncomputable def ofSubmodulesRTensor (e : M ≃ₗ[R] N ⊗[R] W) (p : Submodule R M)
+    (q : Submodule R N) (h : p.map e.toLinearMap = LinearMap.range (q.subtype.rTensor W)) :
+    p ≃ₗ[R] q ⊗[R] W :=
+  (e.ofSubmodules _ _ h).trans
+    (LinearEquiv.ofInjective _ (Module.Flat.rTensor_preserves_injective_linearMap _
+      q.injective_subtype)).symm
+
+/-- The restriction `p ≃ₗ[R] q ⊗[R] W` of `e`, followed by the inclusion of `q ⊗ W` into `N ⊗ W`,
+is `e`. -/
+@[simp]
+theorem rTensor_subtype_ofSubmodulesRTensor (e : M ≃ₗ[R] N ⊗[R] W) (p : Submodule R M)
+    (q : Submodule R N) (h : p.map e.toLinearMap = LinearMap.range (q.subtype.rTensor W))
+    (v : p) :
+    q.subtype.rTensor W (e.ofSubmodulesRTensor p q h v) = e v := by
+  rw [ofSubmodulesRTensor, LinearEquiv.trans_apply,
+    ← LinearEquiv.ofInjective_apply (h := Module.Flat.rTensor_preserves_injective_linearMap _
+      q.injective_subtype), LinearEquiv.apply_symm_apply, LinearEquiv.ofSubmodules_apply]
+
+end LinearEquiv

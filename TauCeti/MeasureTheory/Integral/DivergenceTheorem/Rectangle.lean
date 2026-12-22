@@ -105,4 +105,23 @@ theorem setIntegral_divergence_withLp_prod_Ioo {Φ₁ Φ₂ : WithLp 2 (ℝ × �
   simp only [hL, ContinuousLinearMap.comp_apply] at key
   rw [← key, ← hT.setIntegral_preimage_emb hE, hpre, Measure.restrict_congr_set hae]
 
+/-- The periodic first coordinate contributes no boundary flux to the rectangle integral. -/
+theorem integral_divergence_periodic_fst {F G : ℝ × ℝ → E}
+    {F' G' : ℝ × ℝ → (ℝ × ℝ) →L[ℝ] E} {a b : ℝ × ℝ} (hab : a ≤ b)
+    {S : Set (ℝ × ℝ)} (hS : S.Countable)
+    (hcF : ContinuousOn F (Icc a b)) (hcG : ContinuousOn G (Icc a b))
+    (hdF : ∀ p ∈ Ioo a.1 b.1 ×ˢ Ioo a.2 b.2 \ S, HasFDerivAt F (F' p) p)
+    (hdG : ∀ p ∈ Ioo a.1 b.1 ×ˢ Ioo a.2 b.2 \ S, HasFDerivAt G (G' p) p)
+    (hF : ∀ y ∈ Icc a.2 b.2, F (b.1, y) = F (a.1, y))
+    (hi : IntegrableOn (fun p ↦ F' p (1, 0) + G' p (0, 1)) (Icc a b)) :
+    (∫ p in Icc a b, F' p (1, 0) + G' p (0, 1)) =
+      (∫ x in a.1..b.1, G (x, b.2)) - ∫ x in a.1..b.1, G (x, a.2) := by
+  have hcut : (∫ y in a.2..b.2, F (b.1, y)) = ∫ y in a.2..b.2, F (a.1, y) := by
+    apply intervalIntegral.integral_congr
+    rw [uIcc_of_le hab.2]
+    intro y hy
+    exact hF y hy
+  rw [integral_divergence_prod_Icc_of_hasFDerivAt_off_countable_of_le F G F' G' a b hab S hS
+    hcF hcG hdF hdG hi, hcut, add_sub_cancel_right]
+
 end TauCeti

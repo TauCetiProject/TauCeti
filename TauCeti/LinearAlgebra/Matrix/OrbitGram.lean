@@ -8,14 +8,30 @@ module
 public import TauCeti.LinearAlgebra.Matrix.OfMulAction
 public import TauCeti.RepresentationTheory.OfMulAction.OrbitBasis
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Gram geometry of orbit averages
 
-An invariant rational matrix induces a rational bilinear form on a permutation
-representation. Its restriction to the invariant subspace has an explicit Gram
-matrix in the basis of normalized orbit sums. Positive definiteness descends to
-that matrix, and the orbit projection preserves pairing against invariant vectors.
+An invariant matrix over a commutative ring `R` induces an `R`-bilinear form on the permutation
+representation `R[I]`. Whenever every orbit size is a unit in `R`, its restriction to the
+invariant subspace has Gram matrix `Matrix.orbitColumnAvg` in the basis of normalized orbit sums,
+and the orbit projection preserves pairing against invariant vectors and moves between the two
+arguments. Moreover, over any partially ordered star-ring `R` in which every orbit size is a unit,
+Hermitianness, positive semidefiniteness, and positive definiteness descend to
+`Matrix.orbitColumnAvg`.
+
+## Main declarations
+
+* `Matrix.toBilin_ofMulActionOrbitBasis`: Gram entry of two normalized orbit-average basis
+  vectors.
+* `Matrix.toMatrix_restrict_ofMulActionOrbitBasis`: the matrix of the restricted bilinear form in
+  the orbit-average basis is `Matrix.orbitColumnAvg`.
+* `Matrix.toBilin_ofMulActionOrbitProjection`, `Matrix.toBilin_ofMulActionOrbitProjection_eq`:
+  interaction of the bilinear form with the orbit projection.
+* `Matrix.isHermitian_orbitColumnAvg`, `Matrix.posSemidef_orbitColumnAvg`,
+  `Matrix.posDef_orbitColumnAvg`: descent of Hermitianness, positive semidefiniteness, and
+  positive definiteness to `Matrix.orbitColumnAvg`.
 -/
 
 public noncomputable section
@@ -24,210 +40,205 @@ open MonoidAlgebra MulAction Module Representation TauCeti
 
 namespace Matrix
 
-variable {Γ I : Type*} [Group Γ] [MulAction Γ I] [Fintype I]
+section BilinForm
 
-open Classical in
-/-- The sum of one column over a row orbit, evaluated at a representative of the column orbit. -/
-def orbitColumnSum {M : Type*} [AddCommMonoid M]
-    (A : Matrix I I M) (O P : orbitRel.Quotient Γ I) : M :=
-  ∑ i ∈ Finset.univ.filter (fun i ↦ Quotient.mk (orbitRel Γ I) i = O), A i P.out
+variable {R Γ I : Type*} [CommRing R] [Group Γ] [MulAction Γ I] [Fintype I]
 
-open Classical in
-/-- The orbit column sum is the filtered row sum at the chosen column representative. -/
-theorem orbitColumnSum_def {M : Type*} [AddCommMonoid M]
-    (A : Matrix I I M) (O P : orbitRel.Quotient Γ I) :
-    orbitColumnSum A O P =
-      ∑ i ∈ Finset.univ.filter (fun i ↦ Quotient.mk (orbitRel Γ I) i = O), A i P.out :=
-  (rfl)
-
-open Classical in
-/-- Invariance of the original matrix makes its orbit column sum independent of the
-chosen representative of the column orbit. -/
-theorem orbitColumnSum_eq_sum {M : Type*} [AddCommMonoid M] (A : Matrix I I M)
-    (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j)
-    (O P : orbitRel.Quotient Γ I) (j : I) (hj : Quotient.mk (orbitRel Γ I) j = P) :
-    orbitColumnSum A O P =
-      ∑ i ∈ Finset.univ.filter (fun i ↦ Quotient.mk (orbitRel Γ I) i = O), A i j := by
-  classical
-  obtain ⟨g, hg⟩ : ∃ g : Γ, g • j = (Quotient.mk (orbitRel Γ I) j).out :=
-    Quotient.mk_out (s := orbitRel Γ I) j
-  rw [hj] at hg
-  rw [orbitColumnSum_def]
-  rw [← hg]
-  symm
-  apply Finset.sum_bij (fun i _ ↦ g • i)
-  · intro i hi
-    simpa only [Finset.mem_filter, Finset.mem_univ, true_and,
-      orbitRel.Quotient.quotient_smul_eq] using hi
-  · intro i _ k _ h
-    exact MulAction.injective g h
-  · intro i hi
-    refine ⟨g⁻¹ • i, ?_, by simp⟩
-    simpa only [Finset.mem_filter, Finset.mem_univ, true_and,
-      orbitRel.Quotient.quotient_smul_eq] using hi
-  · intro i _
-    exact (hact g i j).symm
-
-open Classical in
 /-- Pairing an orbit-average basis vector with a standard basis vector gives the normalized
 orbit column sum. -/
-theorem toBilin_ofMulActionOrbitBasis_single [DecidableEq I] (A : Matrix I I ℚ)
-    (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j)
-    (O : orbitRel.Quotient Γ I) (j : I) :
-    toBilin (MonoidAlgebra.basis I ℚ) A
-        (ofMulActionOrbitBasis Γ I O).val (MonoidAlgebra.single j 1) =
-      (orbitColumnSum A O (Quotient.mk (orbitRel Γ I) j) : ℚ) /
-        (Nat.card O.orbit : ℚ) := by
+theorem toBilin_ofMulActionOrbitBasis_single [DecidableEq I]
+    {hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R)}
+    (A : Matrix I I R) (O : orbitRel.Quotient Γ I) (j : I)
+    (hact : ∀ (g : Γ) (i : I), A (g • i) (g • j) = A i j) :
+    toBilin (MonoidAlgebra.basis I R) A
+        (ofMulActionOrbitBasis R Γ I hcard O).val (MonoidAlgebra.single j 1) =
+      Ring.inverse (Nat.card O.orbit : R) *
+        orbitColumnSum A O (Quotient.mk (orbitRel Γ I) j) := by
   classical
   have hs (i : I) :
-      toBilin (MonoidAlgebra.basis I ℚ) A
+      toBilin (MonoidAlgebra.basis I R) A
           (MonoidAlgebra.single i 1) (MonoidAlgebra.single j 1) = A i j := by
-    simpa only [LinearMap.BilinForm.toMatrix_apply, MonoidAlgebra.basis_apply] using
-      congr_fun (congr_fun (LinearMap.BilinForm.toMatrix_toBilin
-        (MonoidAlgebra.basis I ℚ) A) i) j
+    rw [← MonoidAlgebra.basis_apply, ← MonoidAlgebra.basis_apply,
+      ← LinearMap.BilinForm.toMatrix_apply, LinearMap.BilinForm.toMatrix_toBilin]
   rw [ofMulActionOrbitBasis_eq_sum]
   simp only [map_smul, map_sum, LinearMap.smul_apply, LinearMap.sum_apply, smul_eq_mul, hs]
-  rw [← orbitColumnSum_eq_sum A hact O _ j rfl]
-  ring
+  rw [← orbitColumnSum_eq_sum A O _ j rfl hact]
 
-open Classical in
-/-- The actual Gram entry of two orbit averages is the orbit column sum divided by the
-size of the row orbit. This formula does not require symmetry or positive definiteness. -/
-theorem toBilin_ofMulActionOrbitBasis [DecidableEq I] (A : Matrix I I ℚ)
+/-- The Gram entry of two orbit averages is the orbit column sum scaled by the ring inverse
+of the size of the row orbit. This formula does not require symmetry or positive definiteness. -/
+theorem toBilin_ofMulActionOrbitBasis [DecidableEq I]
+    {hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R)}
+    (A : Matrix I I R)
     (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j)
     (O P : orbitRel.Quotient Γ I) :
-    toBilin (MonoidAlgebra.basis I ℚ) A
-        (ofMulActionOrbitBasis Γ I O).val (ofMulActionOrbitBasis Γ I P).val =
-      (orbitColumnSum A O P : ℚ) / (Nat.card O.orbit : ℚ) := by
+    toBilin (MonoidAlgebra.basis I R) A
+        (ofMulActionOrbitBasis R Γ I hcard O).val (ofMulActionOrbitBasis R Γ I hcard P).val =
+      Ring.inverse (Nat.card O.orbit : R) * orbitColumnSum A O P := by
   classical
-  rw [ofMulActionOrbitBasis_eq_sum Γ I P, map_smul, map_sum]
-  simp only [smul_eq_mul, toBilin_ofMulActionOrbitBasis_single A hact]
+  rw [ofMulActionOrbitBasis_eq_sum (O := P), map_smul, map_sum]
+  simp only [smul_eq_mul]
   calc
-    _ = (Nat.card P.orbit : ℚ)⁻¹ *
+    _ = Ring.inverse (Nat.card P.orbit : R) *
         ∑ _j ∈ Finset.univ.filter (fun j ↦ Quotient.mk (orbitRel Γ I) j = P),
-          (orbitColumnSum A O P : ℚ) / (Nat.card O.orbit : ℚ) := by
+          Ring.inverse (Nat.card O.orbit : R) * orbitColumnSum A O P := by
       congr 1
-      apply Finset.sum_congr rfl
-      intro j hj
-      rw [(Finset.mem_filter.mp hj).2]
+      refine Finset.sum_congr rfl fun j hj ↦ ?_
+      rw [toBilin_ofMulActionOrbitBasis_single A O j (fun g i ↦ hact g i j),
+        (Finset.mem_filter.mp hj).2]
     _ = _ := by
       rw [Finset.sum_const, P.card_filter_quotient_mk, nsmul_eq_mul, ← mul_assoc,
-        inv_mul_cancel₀ (Nat.cast_ne_zero.mpr P.card_orbit_ne_zero), one_mul]
+        Ring.inverse_mul_cancel _ (hcard P), one_mul]
 
-open Classical in
-/-- The matrix of the restricted bilinear form in the orbit-average basis is the
-normalized orbit column-sum matrix. -/
+/-- The matrix of the restricted bilinear form in the orbit-average basis is
+`Matrix.orbitColumnAvg Γ A`. -/
 theorem toMatrix_restrict_ofMulActionOrbitBasis [DecidableEq I]
     [Fintype (orbitRel.Quotient Γ I)] [DecidableEq (orbitRel.Quotient Γ I)]
-    (A : Matrix I I ℚ)
+    {hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R)}
+    (A : Matrix I I R)
     (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j) :
-    ((toBilin (MonoidAlgebra.basis I ℚ) A).restrict
-      (ofMulAction ℚ Γ I).invariants).toMatrix (ofMulActionOrbitBasis Γ I) =
-      fun O P ↦ (orbitColumnSum A O P : ℚ) / (Nat.card O.orbit : ℚ) := by
-  classical
+    ((toBilin (MonoidAlgebra.basis I R) A).restrict
+      (ofMulAction R Γ I).invariants).toMatrix (ofMulActionOrbitBasis R Γ I hcard) =
+      orbitColumnAvg Γ A := by
   ext O P
-  rw [LinearMap.BilinForm.toMatrix_apply]
+  rw [LinearMap.BilinForm.toMatrix_apply, orbitColumnAvg_apply]
   exact toBilin_ofMulActionOrbitBasis A hact O P
 
-open Classical in
-/-- Positive definiteness of an invariant rational matrix descends to the actual Gram
-matrix of the normalized orbit sums. -/
-theorem posDef_orbitColumnSum (A : Matrix I I ℚ)
+/-- Orbit projection preserves the pairing against every invariant vector whenever every orbit
+size is a unit in `R`. Neither symmetry nor positive definiteness of the matrix is required. -/
+theorem toBilin_ofMulActionOrbitProjection [DecidableEq I]
+    (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R))
+    (A : Matrix I I R)
+    (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j)
+    (x : R[I]) (w : (ofMulAction R Γ I).invariants) :
+    toBilin (MonoidAlgebra.basis I R) A
+        (ofMulActionOrbitProjection R Γ I x).val w.val =
+      toBilin (MonoidAlgebra.basis I R) A x w.val :=
+  apply_ofMulActionOrbitProjection_val hcard ((toBilin (MonoidAlgebra.basis I R) A).flip w.val)
+    (fun g i ↦ by
+      simpa only [LinearMap.BilinForm.flip_apply, ofMulAction_single, w.property g] using
+        toBilin_ofMulAction A (hact g) (MonoidAlgebra.single i 1) w.val)
+    x
+
+/-- Orbit projection can be moved between the two arguments of an invariant bilinear form
+whenever every orbit size is a unit in `R`. No symmetry or nondegeneracy hypothesis on the
+matrix is required. -/
+theorem toBilin_ofMulActionOrbitProjection_eq [DecidableEq I]
+    (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R))
+    (A : Matrix I I R)
+    (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j)
+    (x y : R[I]) :
+    toBilin (MonoidAlgebra.basis I R) A
+        (ofMulActionOrbitProjection R Γ I x).val y =
+      toBilin (MonoidAlgebra.basis I R) A
+        x (ofMulActionOrbitProjection R Γ I y).val := by
+  let B := toBilin (MonoidAlgebra.basis I R) A
+  have hright :
+      B (ofMulActionOrbitProjection R Γ I x).val (ofMulActionOrbitProjection R Γ I y).val =
+        B (ofMulActionOrbitProjection R Γ I x).val y :=
+    apply_ofMulActionOrbitProjection_val hcard (B (ofMulActionOrbitProjection R Γ I x).val)
+      (fun g j ↦ by
+        simpa only [B, ofMulAction_single, (ofMulActionOrbitProjection R Γ I x).property g] using
+          toBilin_ofMulAction A (hact g) (ofMulActionOrbitProjection R Γ I x).val
+            (MonoidAlgebra.single j 1))
+      y
+  exact hright.symm.trans
+    (toBilin_ofMulActionOrbitProjection hcard A hact x (ofMulActionOrbitProjection R Γ I y))
+
+end BilinForm
+
+section Descent
+
+variable {Γ I : Type*} [Group Γ] [MulAction Γ I] [Fintype I]
+
+/-- The matrix whose columns are the normalized orbit indicators. -/
+private def orbitAvgMatrix (R Γ I : Type*) [Semiring R] [Group Γ] [MulAction Γ I]
+    [DecidableEq (orbitRel.Quotient Γ I)] : Matrix I (orbitRel.Quotient Γ I) R :=
+  Matrix.of fun i O ↦
+    if Quotient.mk (orbitRel Γ I) i = O then Ring.inverse (Nat.card O.orbit : R) else 0
+
+/-- Conjugating an invariant matrix by `orbitAvgMatrix` yields `Matrix.orbitColumnAvg Γ A`. -/
+private theorem conjTranspose_orbitAvgMatrix_mul_mul {R : Type*} [Semiring R] [StarRing R]
+    [DecidableEq (orbitRel.Quotient Γ I)]
+    (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R))
+    (A : Matrix I I R) (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j) :
+    (orbitAvgMatrix R Γ I)ᴴ * A * orbitAvgMatrix R Γ I = orbitColumnAvg Γ A := by
+  ext O P
+  simp only [Matrix.mul_apply, conjTranspose_apply, orbitAvgMatrix, orbitColumnAvg_apply, of_apply,
+    apply_ite, star_zero, ← Ring.inverse_star, star_natCast, ite_mul, zero_mul, mul_zero,
+    Finset.sum_mul]
+  have hinner (j : I) (hj : Quotient.mk (orbitRel Γ I) j = P) :
+      ∑ i ∈ Finset.univ.filter (fun i ↦ Quotient.mk (orbitRel Γ I) i = O),
+          Ring.inverse (Nat.card O.orbit : R) * A i j * Ring.inverse (Nat.card P.orbit : R) =
+        Ring.inverse (Nat.card O.orbit : R) * orbitColumnSum A O P *
+          Ring.inverse (Nat.card P.orbit : R) := by
+    rw [← Finset.sum_mul, ← Finset.mul_sum, orbitColumnSum_eq_sum A O P j hj (fun g i ↦ hact g i j)]
+  calc
+    _ = ∑ j ∈ Finset.univ.filter (fun j ↦ Quotient.mk (orbitRel Γ I) j = P),
+        ∑ i ∈ Finset.univ.filter (fun i ↦ Quotient.mk (orbitRel Γ I) i = O),
+          Ring.inverse (Nat.card O.orbit : R) * A i j * Ring.inverse (Nat.card P.orbit : R) := by
+      rw [← Finset.sum_filter]
+      refine Finset.sum_congr rfl fun j _ ↦ ?_
+      rw [← Finset.sum_filter]
+    _ = ∑ _j ∈ Finset.univ.filter (fun j ↦ Quotient.mk (orbitRel Γ I) j = P),
+        Ring.inverse (Nat.card O.orbit : R) * orbitColumnSum A O P *
+          Ring.inverse (Nat.card P.orbit : R) :=
+      Finset.sum_congr rfl fun j hj ↦ hinner j (Finset.mem_filter.mp hj).2
+    _ = _ := by
+      rw [Finset.sum_const, P.card_filter_quotient_mk, nsmul_eq_mul,
+        ← mul_assoc, (Nat.cast_commute (Nat.card P.orbit) _).eq, mul_assoc,
+        Ring.mul_inverse_cancel _ (hcard P), mul_one]
+
+omit [Fintype I] in
+/-- Left multiplication by `orbitAvgMatrix` is injective whenever every orbit size is a unit. -/
+private theorem mulVec_injective_orbitAvgMatrix {R : Type*} [Semiring R]
+    [Fintype (orbitRel.Quotient Γ I)] [DecidableEq (orbitRel.Quotient Γ I)]
+    (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R)) :
+    Function.Injective (orbitAvgMatrix R Γ I).mulVec := by
+  intro x y hxy
+  funext O
+  have hO := congr_fun hxy O.out
+  simp only [mulVec, dotProduct, orbitAvgMatrix, of_apply, Quotient.out_eq, ite_mul, zero_mul,
+    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte] at hO
+  exact (hcard O).ringInverse.mul_left_cancel hO
+
+/-- Hermitianness of an invariant matrix descends to `Matrix.orbitColumnAvg` whenever every orbit
+size is a unit in `R`. -/
+theorem isHermitian_orbitColumnAvg {R : Type*} [Semiring R] [StarRing R]
+    (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R))
+    (A : Matrix I I R)
+    (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j)
+    (hA : A.IsHermitian) :
+    (orbitColumnAvg Γ A).IsHermitian := by
+  classical
+  rw [← conjTranspose_orbitAvgMatrix_mul_mul hcard A hact]
+  exact isHermitian_conjTranspose_mul_mul _ hA
+
+/-- Positive semidefiniteness of an invariant matrix descends to `Matrix.orbitColumnAvg` whenever
+every orbit size is a unit in `R`. -/
+theorem posSemidef_orbitColumnAvg {R : Type*} [Ring R] [PartialOrder R] [StarRing R]
+    (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R))
+    (A : Matrix I I R)
+    (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j)
+    (hA : A.PosSemidef) :
+    (orbitColumnAvg Γ A).PosSemidef := by
+  classical
+  have := Fintype.ofFinite (orbitRel.Quotient Γ I)
+  rw [← conjTranspose_orbitAvgMatrix_mul_mul hcard A hact]
+  exact hA.conjTranspose_mul_mul_same _
+
+/-- Positive definiteness of an invariant matrix descends to `Matrix.orbitColumnAvg` whenever
+every orbit size is a unit in `R`. -/
+theorem posDef_orbitColumnAvg {R : Type*} [Ring R] [PartialOrder R] [StarRing R]
+    (hcard : ∀ O : orbitRel.Quotient Γ I, IsUnit (Nat.card O.orbit : R))
+    (A : Matrix I I R)
     (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j)
     (hA : A.PosDef) :
-    Matrix.PosDef (fun O P : orbitRel.Quotient Γ I ↦
-      (orbitColumnSum A O P : ℚ) / (Nat.card O.orbit : ℚ)) := by
+    (orbitColumnAvg Γ A).PosDef := by
   classical
-  let B := toBilin (MonoidAlgebra.basis I ℚ) A
-  have hB : B.IsSymm := by
-    simpa only [B, isSymm_toBilin_iff_isSymm] using
-      (isHermitian_iff_isSymm.mp hA.isHermitian)
-  have hpos : B.toQuadraticMap.PosDef := by
-    apply (LinearMap.BilinForm.posDef_toQuadraticMap_iff_matrix
-      (MonoidAlgebra.basis I ℚ) B hB).mpr
-    simpa only [B, LinearMap.BilinForm.toMatrix_toBilin] using hA
-  have hres : (B.restrict (ofMulAction ℚ Γ I).invariants).toQuadraticMap.PosDef := by
-    intro w hw
-    exact hpos w.val (fun h ↦ hw (Subtype.ext h))
-  rw [← toMatrix_restrict_ofMulActionOrbitBasis A hact]
-  exact (LinearMap.BilinForm.posDef_toQuadraticMap_iff_matrix
-    (ofMulActionOrbitBasis Γ I) (B.restrict (ofMulAction ℚ Γ I).invariants)
-    (hB.restrict _)).mp hres
+  have := Fintype.ofFinite (orbitRel.Quotient Γ I)
+  rw [← conjTranspose_orbitAvgMatrix_mul_mul hcard A hact]
+  exact hA.conjTranspose_mul_mul_same (mulVec_injective_orbitAvgMatrix hcard)
 
-open Classical in
-/-- Orbit projection preserves the pairing against every invariant vector. Neither
-symmetry nor positive definiteness of the original matrix is required. -/
-theorem toBilin_ofMulActionOrbitProjection [DecidableEq I] (A : Matrix I I ℚ)
-    (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j)
-    (x : ℚ[I]) (w : (ofMulAction ℚ Γ I).invariants) :
-    toBilin (MonoidAlgebra.basis I ℚ) A
-        (ofMulActionOrbitProjection Γ I x).val w.val =
-      toBilin (MonoidAlgebra.basis I ℚ) A x w.val := by
-  classical
-  let B := toBilin (MonoidAlgebra.basis I ℚ) A
-  have hconst (i j : I) (hij : Quotient.mk (orbitRel Γ I) i =
-      Quotient.mk (orbitRel Γ I) j) :
-      B (MonoidAlgebra.single i 1) w.val = B (MonoidAlgebra.single j 1) w.val := by
-    obtain ⟨g, hg⟩ : ∃ g : Γ, g • j = i := Quotient.exact hij
-    have h := toBilin_ofMulAction A (hact g) (MonoidAlgebra.single j 1) w.val
-    simpa only [ofMulAction_single, hg, w.property g] using h
-  have hav (i : I) :
-      B (ofMulActionOrbitBasis Γ I (Quotient.mk (orbitRel Γ I) i)).val w.val =
-        B (MonoidAlgebra.single i 1) w.val := by
-    let O : orbitRel.Quotient Γ I := Quotient.mk (orbitRel Γ I) i
-    rw [ofMulActionOrbitBasis_eq_sum]
-    simp only [map_smul, map_sum, LinearMap.smul_apply, LinearMap.sum_apply, smul_eq_mul]
-    calc
-      _ = (Nat.card O.orbit : ℚ)⁻¹ *
-          ∑ _j ∈ Finset.univ.filter (fun j ↦ Quotient.mk (orbitRel Γ I) j = O),
-            B (MonoidAlgebra.single i 1) w.val := by
-        congr 1
-        exact Finset.sum_congr rfl fun j hj ↦ hconst j i (Finset.mem_filter.mp hj).2
-      _ = _ := by
-        rw [Finset.sum_const, O.card_filter_quotient_mk, nsmul_eq_mul, ← mul_assoc,
-          inv_mul_cancel₀ (Nat.cast_ne_zero.mpr O.card_orbit_ne_zero), one_mul]
-  induction x using induction_linear with
-  | zero => simp
-  | add x y hx hy =>
-      simp only [map_add, Submodule.coe_add, LinearMap.add_apply, hx, hy]
-  | single i r =>
-      have hs : MonoidAlgebra.single i r = r • MonoidAlgebra.single i (1 : ℚ) := by simp
-      rw [ofMulActionOrbitProjection_single, Submodule.coe_smul, map_smul,
-        LinearMap.smul_apply, hs, map_smul, LinearMap.smul_apply]
-      exact congrArg (r • ·) (hav i)
-
-open Classical in
-/-- Orbit projection can be moved between the two arguments of an invariant bilinear form.
-No symmetry or nondegeneracy hypothesis on the matrix is required. -/
-theorem toBilin_ofMulActionOrbitProjection_eq [DecidableEq I] (A : Matrix I I ℚ)
-    (hact : ∀ (g : Γ) i j, A (g • i) (g • j) = A i j)
-    (x y : ℚ[I]) :
-    toBilin (MonoidAlgebra.basis I ℚ) A
-        (ofMulActionOrbitProjection Γ I x).val y =
-      toBilin (MonoidAlgebra.basis I ℚ) A
-        x (ofMulActionOrbitProjection Γ I y).val := by
-  classical
-  let B := toBilin (MonoidAlgebra.basis I ℚ) A
-  have htranspose : toBilin (MonoidAlgebra.basis I ℚ) A.transpose = B.flip := by
-    apply (LinearMap.BilinForm.ext_iff_basis (MonoidAlgebra.basis I ℚ)).mpr
-    intro i j
-    -- Unfold the local form B; evaluating flip exchanges its two arguments.
-    change toBilin (MonoidAlgebra.basis I ℚ) A.transpose
-        (MonoidAlgebra.basis I ℚ i) (MonoidAlgebra.basis I ℚ j) =
-      toBilin (MonoidAlgebra.basis I ℚ) A
-        (MonoidAlgebra.basis I ℚ j) (MonoidAlgebra.basis I ℚ i)
-    rw [← LinearMap.BilinForm.toMatrix_apply, ← LinearMap.BilinForm.toMatrix_apply,
-      LinearMap.BilinForm.toMatrix_toBilin, LinearMap.BilinForm.toMatrix_toBilin]
-    rfl
-  have hactT (g : Γ) (i j : I) : A.transpose (g • i) (g • j) = A.transpose i j :=
-    hact g j i
-  -- Applying the first-slot result to the transpose gives the second-slot identity.
-  have hright := toBilin_ofMulActionOrbitProjection A.transpose hactT y
-    (ofMulActionOrbitProjection Γ I x)
-  rw [htranspose] at hright
-  calc
-    _ = B (ofMulActionOrbitProjection Γ I x).val
-        (ofMulActionOrbitProjection Γ I y).val := hright.symm
-    _ = _ := toBilin_ofMulActionOrbitProjection A hact x (ofMulActionOrbitProjection Γ I y)
+end Descent
 
 end Matrix

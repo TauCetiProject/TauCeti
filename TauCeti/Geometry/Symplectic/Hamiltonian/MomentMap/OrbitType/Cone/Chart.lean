@@ -42,11 +42,23 @@ A compact subgroup of a Lie group is conjugate to no proper subgroup of itself
 (`TauCeti.Lie.eq_of_le_of_map_conj_eq_map_conj`), and `K` is compact because the action is
 proper, so `G_x` is conjugate to `K` exactly when `K_v = K`, that is, when `v` is fixed by `K`.
 
+**At a locally closed coadjoint orbit.** The value `ν` need not be fixed by the coadjoint action:
+when its coadjoint orbit `O` is locally closed in `𝔤*` and `G` is σ-compact, the reduced space
+`μ⁻¹(O) / G` has a slice chart onto an open subset of `μ_V⁻¹(0) / K` with the same two properties
+(`TauCeti.CotangentBundle.`
+`exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_of_isLocallyClosed`),
+and composing it with the same homeomorphism gives the conical chart of `μ⁻¹(O) / G` at `G · p`
+(`TauCeti.CotangentBundle.`
+`exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone_of_isLocallyClosed`).
+
 ## Main results
 
 * `TauCeti.CotangentBundle.exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone`:
   the conical chart of the singular reduced space at `G · p`, carrying the orbit-type stratum of
   `p` to the apex.
+* `TauCeti.CotangentBundle.`
+  `exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone_of_isLocallyClosed`: the conical
+  chart of the reduced space `μ⁻¹(O) / G` at a locally closed coadjoint orbit `O`.
 
 ## References
 
@@ -93,6 +105,62 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {𝔮 : Submodule ℝ (GroupLieAlgebra I G)} {j : 𝔪 →ₗ[ℝ] GroupLieAlgebra I G} {p : M}
   {ωV : SymplecticForm V} {ν : E →L[ℝ] ℝ} {P : E →L[ℝ] 𝔪}
   {R : E →L[ℝ] GroupLieAlgebra 𝓘(ℝ, F) K}
+
+omit [I.Boundaryless] [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G] [ProperSMul G M] in
+include I in
+/-- Composing a slice chart of a reduced space with the homeomorphism
+`μ_V⁻¹(0) / K ≃ₜ V^K × C(L / K)` gives a conical chart carrying the orbit-type stratum of `p` to
+the apex, when the slice chart sends `G · p` to `K · 0` and preserves orbit types. -/
+private theorem exists_openPartialHomeomorph_prod_openCone_of_openPartialHomeomorph
+    (hω : ∀ (k : K) (u w : V), ωV (k • u) (k • w) = ωV u w) (hKc : IsCompact (K : Set G))
+    {ρ : V → ℝ} (hρ : (SymplecticForm.normalZeroLevel 𝓘(ℝ, F) hω).IsConeGauge ρ)
+    {Z : SubMulAction G M}
+    (χ : OpenPartialHomeomorph (orbitRel.Quotient G Z) (orbitRel.Quotient K
+      ((ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F))
+        hω).orbitPreimageSubMulAction 0)))
+    (hχp : ∀ (hp : p ∈ Z) (h0 : (0 : V) ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap
+        (I := 𝓘(ℝ, F)) hω).orbitPreimageSubMulAction 0),
+      Quotient.mk _ ⟨p, hp⟩ ∈ χ.source ∧ χ (Quotient.mk _ ⟨p, hp⟩) = Quotient.mk _ ⟨0, h0⟩)
+    (hχ : ∀ (x : M) (hx : x ∈ Z) (v : V) (hv : v ∈ (ωV.isEquivariantMomentMap_linearActionMomentMap
+        (I := 𝓘(ℝ, F)) hω).orbitPreimageSubMulAction 0),
+      Quotient.mk _ ⟨x, hx⟩ ∈ χ.source → χ (Quotient.mk _ ⟨x, hx⟩) = Quotient.mk _ ⟨v, hv⟩ →
+        ∃ g : G, stabilizer G x =
+          ((stabilizer K v).map K.subtype).map (MulAut.conj g).toMonoidHom) :
+    ∃ χ' : OpenPartialHomeomorph (orbitRel.Quotient G Z)
+        ((Representation.ofDistribMulAction ℝ K V).invariants ×
+          OpenCone (orbitRel.Quotient K hρ.link)),
+      (∀ hp : p ∈ Z,
+        Quotient.mk _ ⟨p, hp⟩ ∈ χ'.source ∧ χ' (Quotient.mk _ ⟨p, hp⟩) = (0, OpenCone.apex _)) ∧
+      ∀ (x : M) (hx : x ∈ Z), Quotient.mk _ ⟨x, hx⟩ ∈ χ'.source →
+        ((χ' (Quotient.mk _ ⟨x, hx⟩)).2 = OpenCone.apex _ ↔
+          ∃ g : G, stabilizer G x = K.map (MulAut.conj g).toMonoidHom) := by
+  have : ContinuousSMul K V := ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, V)) ∞
+  have : CompactSpace K := isCompact_iff_compactSpace.mp hKc
+  have : IsTopologicalGroup K := topologicalGroup_of_lieGroup 𝓘(ℝ, F) ∞
+  -- `V^K` is symplectic, as `K` is compact.
+  have hfix := SymplecticForm.isSymplectic_invariants_ofDistribMulAction hω
+  set Ψ := SymplecticForm.linearActionZeroLevelHomeomorphProdOpenCone 𝓘(ℝ, F) hω hfix hρ
+  refine ⟨χ.transHomeomorph Ψ, fun hp ↦ ?_, fun x hx hxχ ↦ ?_⟩
+  · have h0 := (SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero
+      (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F)) hω)).2
+        (SymplecticForm.linearActionMomentMap_zero ωV)
+    obtain ⟨hps, hp0⟩ := hχp hp h0
+    rw [OpenPartialHomeomorph.transHomeomorph_source, OpenPartialHomeomorph.transHomeomorph_apply,
+      Function.comp_apply, hp0, SymplecticForm.linearActionZeroLevelHomeomorphProdOpenCone_mk_zero]
+    exact ⟨hps, rfl⟩
+  · -- `χ` sends `G · x` to some `K · v`, with `G_x` conjugate to `K_v`.
+    rw [OpenPartialHomeomorph.transHomeomorph_source] at hxχ
+    rw [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply]
+    obtain ⟨v, hv⟩ := Quotient.exists_rep (χ (Quotient.mk _ ⟨x, hx⟩))
+    obtain ⟨g, hg⟩ := hχ x hx v v.property hxχ hv.symm
+    rw [← hv, SymplecticForm.snd_linearActionZeroLevelHomeomorphProdOpenCone_mk_eq_apex_iff]
+    have hKv : ((stabilizer K (v : V)).map K.subtype = K ↔ stabilizer K (v : V) = ⊤) := by
+      rw [← Subgroup.map_injective K.subtype_injective |>.eq_iff, ← MonoidHom.range_eq_map,
+        Subgroup.range_subtype]
+    refine ⟨fun htop ↦ ⟨g, by rw [hg, hKv.2 htop]⟩, fun ⟨g', hg'⟩ ↦ hKv.1 ?_⟩
+    -- `K_v ≤ K` is conjugate to `K`, so it is all of `K`.
+    refine Lie.eq_of_le_of_map_conj_eq_map_conj (I := I) hKc ?_ (hg.symm.trans hg')
+    exact (Subgroup.map_le_range _ _).trans_eq (Subgroup.range_subtype K)
 
 variable
   (hfK : ∀ (k : K) (z : StrongDual ℝ 𝔪 × V), localModelMap ωV ν P R (k • z) =
@@ -151,44 +219,79 @@ theorem exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone
             ∃ g : G, stabilizer G x = K.map (MulAut.conj g).toMonoidHom) := by
   have hω (k : K) : ∀ u w : V, ωV (k • u) (k • w) = ωV u w :=
     (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
-  have : ContinuousSMul K V := ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, V)) ∞
-  -- The stabilizer `K` of a point of a proper action is compact, hence closed, and `V^K` is
-  -- symplectic.
+  -- The stabilizer `K` of a point of a proper action is compact, hence closed.
   have hKc : IsCompact (K : Set G) := hK ▸ ProperSMul.isCompact_stabilizer p
-  have : CompactSpace K := isCompact_iff_compactSpace.mp hKc
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsClosed (K : Set G) := hKc.isClosed
   -- `ν` is fixed by `Ad*`, so it vanishes on brackets.
   have hjν (m : 𝔪) (ζ : GroupLieAlgebra I G) : ν (⁅j m, ζ⁆ : GroupLieAlgebra I G) = 0 :=
     apply_lie_eq_zero_of_lieAnnihilator_eq_top
       (Module.Dual.lieAnnihilator_eq_top_of_mem_invariants hν) (j m) ζ
-  have : IsTopologicalGroup K := topologicalGroup_of_lieGroup 𝓘(ℝ, F) ∞
-  have hfix := SymplecticForm.isSymplectic_invariants_ofDistribMulAction hω
   obtain ⟨χ, hχp, hχ⟩ := exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction
     (hf := (contDiff_localModelMap ωV ν P R).contMDiff) (hfK := hfK) (hσK := hσK) (hμ := hμ)
     hσc hσ hμM hnd hνp hν hK hj hP𝔮 hC hjν e he he𝔪 he𝔮 heK
-  set Ψ := SymplecticForm.linearActionZeroLevelHomeomorphProdOpenCone 𝓘(ℝ, F) hω hfix hρ
-  refine ⟨χ.transHomeomorph Ψ, fun hp ↦ ?_, fun x hx hxχ ↦ ?_⟩
-  · have h0 := (SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero
-      (ωV.isEquivariantMomentMap_linearActionMomentMap (I := 𝓘(ℝ, F)) hω)).2
-        (SymplecticForm.linearActionMomentMap_zero ωV)
-    obtain ⟨hps, hp0⟩ := hχp hp h0
-    rw [OpenPartialHomeomorph.transHomeomorph_source, OpenPartialHomeomorph.transHomeomorph_apply,
-      Function.comp_apply, hp0, SymplecticForm.linearActionZeroLevelHomeomorphProdOpenCone_mk_zero]
-    exact ⟨hps, rfl⟩
-  · -- `χ` sends `G · x` to some `K · v`, with `G_x` conjugate to `K_v`.
-    rw [OpenPartialHomeomorph.transHomeomorph_source] at hxχ
-    rw [OpenPartialHomeomorph.transHomeomorph_apply, Function.comp_apply]
-    obtain ⟨v, hv⟩ := Quotient.exists_rep (χ (Quotient.mk _ ⟨x, hx⟩))
-    obtain ⟨g, hg⟩ := hχ x hx v v.property hxχ hv.symm
-    rw [← hv, SymplecticForm.snd_linearActionZeroLevelHomeomorphProdOpenCone_mk_eq_apex_iff]
-    have hKv : ((stabilizer K (v : V)).map K.subtype = K ↔ stabilizer K (v : V) = ⊤) := by
-      rw [← Subgroup.map_injective K.subtype_injective |>.eq_iff, ← MonoidHom.range_eq_map,
-        Subgroup.range_subtype]
-    refine ⟨fun htop ↦ ⟨g, by rw [hg, hKv.2 htop]⟩, fun ⟨g', hg'⟩ ↦ hKv.1 ?_⟩
-    -- `K_v ≤ K` is conjugate to `K`, so it is all of `K`.
-    refine Lie.eq_of_le_of_map_conj_eq_map_conj (I := I) hKc ?_ (hg.symm.trans hg')
-    exact (Subgroup.map_le_range _ _).trans_eq (Subgroup.range_subtype K)
+  exact exists_openPartialHomeomorph_prod_openCone_of_openPartialHomeomorph (I := I) hω hKc hρ χ hχp
+    hχ
+
+include hfK hσK hμ in
+/-- **Conical charts of a singular reduced space at a locally closed coadjoint orbit**
+(Sjamaar–Lerman, Bates–Lerman). Under the hypotheses of the Marle–Guillemin–Sternberg normal form
+at `p` (`TauCeti.CotangentBundle.exists_partialDiffeomorph_balancedProductInducedMomentMap_eq`),
+with `G` σ-compact, let the coadjoint orbit `O` of the moment value `ν = μ(p)` be locally closed in
+`𝔤*`, let `𝔤_ν + 𝔮 = 𝔤`, and let `R` vanish on `𝔮`; the value `ν` need not be fixed by the
+coadjoint action. Let `ρ` be a cone gauge on the zero level `Z_W` of the normal representation of
+`K = G_p` on the symplectic slice `V`, with link `L = {w ∈ Z_W | ρ w = 1}`. Then there is a
+homeomorphism `χ` from an open neighbourhood of `G · p` in the reduced space `μ⁻¹(O) / G` onto an
+open subset of `V^K × C(L / K)`, with `χ (G · p) = (0, apex)`. For `G · x` in its source,
+`χ (G · x)` lies over the apex exactly when the stabilizer `G_x` is conjugate to `K`. -/
+theorem exists_openPartialHomeomorph_orbitRelQuotient_prod_openCone_of_isLocallyClosed
+    [SigmaCompactSpace G] [TopologicalSpace (Module.Dual ℝ (GroupLieAlgebra I G))]
+    [IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))]
+    {ρ : V → ℝ} (hρ : (SymplecticForm.normalZeroLevel 𝓘(ℝ, F) fun k ↦
+      (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)).IsConeGauge ρ)
+    {σ : SmoothTwoForm IM M} {μ : M → Module.Dual ℝ (GroupLieAlgebra I G)} (hσc : σ.IsClosed)
+    (hσ : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hμM : σ.IsEquivariantMomentMap μ) (hnd : (σ.bilinFormAt p).Nondegenerate)
+    (hνp : μ p = (ν : E →ₗ[ℝ] ℝ))
+    (hK : (K : Set G) = stabilizer G p)
+    (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0) (hR𝔮 : ∀ q ∈ 𝔮, R q = 0)
+    (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
+      (LinearMap.range (j.coprod 𝔮.subtype)))
+    (hjν : ∀ (m : 𝔪) (ζ : GroupLieAlgebra I G), ν (⁅j m, ζ⁆ : GroupLieAlgebra I G) = 0)
+    (h𝔮 : Codisjoint (lieAnnihilator ℝ (GroupLieAlgebra I G)
+      (M := Module.Dual ℝ (GroupLieAlgebra I G)) (ν : E →ₗ[ℝ] ℝ)).toSubmodule 𝔮)
+    (hO : IsLocallyClosed (range ((Lie.coadjointRepresentation ℝ I G).orbitMap (ν : E →ₗ[ℝ] ℝ))))
+    (e : ((𝔪 × Module.Dual ℝ 𝔪) × (𝔮 × V)) ≃ₗ[ℝ] TangentSpace IM p)
+    (he : ∀ x y, σ.eval₂ p (e x) (e y) = y.1.2 x.1.1 - x.1.2 y.1.1 +
+      ν (⁅(x.2.1 : GroupLieAlgebra I G), y.2.1⁆ : GroupLieAlgebra I G) + ωV x.2.2 y.2.2)
+    (he𝔪 : ∀ m, e ((m, 0), (0, 0)) = InfinitesimalAction.fundamental I G IM M (j m) p)
+    (he𝔮 : ∀ q : 𝔮, e ((0, 0), (q, 0)) = InfinitesimalAction.fundamental I G IM M q p)
+    (heK : ∀ (k : K) (a : StrongDual ℝ 𝔪) (v : V),
+      e ((0, ((k • a : StrongDual ℝ 𝔪) : 𝔪 →ₗ[ℝ] ℝ)), (0, k • v)) =
+        mfderiv IM IM (fun x : M ↦ (k : G) • x) p (e ((0, (a : 𝔪 →ₗ[ℝ] ℝ)), (0, v)))) :
+    ∃ χ : OpenPartialHomeomorph
+        (orbitRel.Quotient G (hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)))
+        ((Representation.ofDistribMulAction ℝ K V).invariants ×
+          OpenCone (orbitRel.Quotient K hρ.link)),
+      (∀ hp : p ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ),
+        Quotient.mk _ ⟨p, hp⟩ ∈ χ.source ∧ χ (Quotient.mk _ ⟨p, hp⟩) = (0, OpenCone.apex _)) ∧
+      ∀ (x : M) (hx : x ∈ hμM.orbitPreimageSubMulAction (ν : E →ₗ[ℝ] ℝ)),
+        Quotient.mk _ ⟨x, hx⟩ ∈ χ.source →
+          ((χ (Quotient.mk _ ⟨x, hx⟩)).2 = OpenCone.apex _ ↔
+            ∃ g : G, stabilizer G x = K.map (MulAut.conj g).toMonoidHom) := by
+  have hω (k : K) : ∀ u w : V, ωV (k • u) (k • w) = ωV u w :=
+    (mpullback_smul_localModelForm_eq_iff (F := F) ωV k).1 (hσK k)
+  -- The stabilizer `K` of a point of a proper action is compact, hence closed.
+  have hKc : IsCompact (K : Set G) := hK ▸ ProperSMul.isCompact_stabilizer p
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have : IsClosed (K : Set G) := hKc.isClosed
+  obtain ⟨χ, hχp, hχ⟩ :=
+    exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_of_isLocallyClosed
+      (hf := (contDiff_localModelMap ωV ν P R).contMDiff) (hfK := hfK) (hσK := hσK) (hμ := hμ)
+      hσc hσ hμM hnd hνp hK hj hP𝔮 hR𝔮 hC hjν h𝔮 hO e he he𝔪 he𝔮 heK
+  exact exists_openPartialHomeomorph_prod_openCone_of_openPartialHomeomorph (I := I) hω hKc hρ χ hχp
+    hχ
 
 end Manifold
 

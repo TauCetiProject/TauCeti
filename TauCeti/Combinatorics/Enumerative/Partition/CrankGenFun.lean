@@ -125,7 +125,7 @@ private theorem crankSeries_mul [TopologicalSpace R[T;T⁻¹]] [DiscreteTopology
     by_cases h : i < o
     · simp only [c, ite_eq_left h, ite_eq_right (show ¬o < i + 1 by omega), map_one, one_mul]
     · simp only [c, ite_eq_right h, ite_eq_left (show o < i + 1 by omega), one_mul, mul_one]
-  refine ((hasProd_genFun _).mul (hk.mul (TauCeti.hasProd_formalQPochhammerTail _))).unique ?_
+  refine ((hasProd_genFun' _).mul (hk.mul (TauCeti.hasProd_formalQPochhammerTail _))).unique ?_
   convert (hasProd_ite_eq 0 (1 - X : R[T;T⁻¹]⟦X⟧)).mul hg using 1
   funext i
   rw [hkl, ← mul_assoc, hfac]
@@ -137,9 +137,9 @@ private theorem genFun_crankWeight [TopologicalSpace R[T;T⁻¹]] [DiscreteTopol
     genFun (crankWeight o fun c ↦ if c = o then (1 : R[T;T⁻¹]) else 0) =
       (1 + X ^ o) * crankSeries o := by
   rw [crankSeries]
-  refine (hasProd_genFun _).unique ?_
+  refine (hasProd_genFun' _).unique ?_
   convert (hasProd_ite_eq 0 (1 + X ^ o : R[T;T⁻¹]⟦X⟧)).mul
-    (hasProd_genFun (crankWeight (R := R) o fun _ ↦ 0)) using 1
+    (hasProd_genFun' (crankWeight (R := R) o fun _ ↦ 0)) using 1
   funext i
   have hone (g : ℕ → R[T;T⁻¹]) (c : ℕ) : crankWeight o g (0 + 1) c = g c := by simp [crankWeight]
   rcases eq_or_ne i 0 with rfl | hi

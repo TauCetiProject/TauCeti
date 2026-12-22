@@ -39,7 +39,11 @@ cylinders of the datum `H_t dt` with structures `J_t`, in a symplectic inner pro
   cylinders that solve the Floer equation of one datum on open sets of heights containing the
   neck and the negative end and that of another datum on open sets containing the positive end
   (`exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck_of_isOpen`), such as
-  cylinders with domain-dependent data that are cylindrical near their ends.
+  cylinders with domain-dependent data that are cylindrical near their ends. Likewise for a neck
+  `[T, 2 R_k - T]` along a cylindrical end and the end beyond `2 R_k + T`, each in the region of
+  its own datum, with no negative end
+  (`exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_neck_of_isOpen`),
+  such as the end of a PSS plane with a continuation neck.
 * **The a priori estimate** (in the namespace `TauCeti.SymplecticForm`,
   `eventually_exists_ae_eq_jet_sub_preglue_and_norm_le_of_neck`). If moreover the translates
   `w_k(s - R_k, t)` and `w_k(s + R_k, t)` converge to `u` and `v` in `C¹`, locally uniformly, and
@@ -86,9 +90,9 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-- The decay of Floer necks of small energy near an orbit `y`
 (`exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min`) for a family of
-cylinders `w_k` which solve the Floer equation on `U_k × ℝ` for open sets `U_k` of heights, on
-every window `[a, b] ⊆ U_k` and read at any `d` at most the distance `min (s - a) (b - s)` to its
-ends. -/
+cylinders `w_k` which are `C³` with loops of period one and solve the Floer equation on `U_k × ℝ`
+for open sets `U_k` of heights, on every window `[a, b] ⊆ U_k` and read at any `d` at most the
+distance `min (s - a) (b - s)` to its ends. -/
 private theorem exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min
     {ι : Type*} (hH : ContDiff ℝ 3 (uncurry H)) (hHper : Periodic H 1) (hW : IsOpen W)
     (hJ : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap) W)
@@ -97,8 +101,10 @@ private theorem exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_
     (hy : ∀ t, HasDerivAt y (ω.hamiltonianVectorField (H t) (y t)) t) (hy1 : y 1 = y 0)
     (hnd : ∀ v, dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (y t)) 1 v = v →
       v = 0)
-    {w : ι → ℝ × ℝ → V} {U : ι → Set ℝ} (hU : ∀ k, IsOpen (U k)) (hw : ∀ k, ContDiff ℝ 3 (w k))
-    (hwper : ∀ k s, Periodic (fun t ↦ w k (s, t)) 1) (hwK : ∀ k, ∀ s ∈ U k, ∀ t, w k (s, t) ∈ K)
+    {w : ι → ℝ × ℝ → V} {U : ι → Set ℝ} (hU : ∀ k, IsOpen (U k))
+    (hw : ∀ k, ContDiffOn ℝ 3 (w k) (U k ×ˢ univ))
+    (hwper : ∀ k, ∀ s ∈ U k, Periodic (fun t ↦ w k (s, t)) 1)
+    (hwK : ∀ k, ∀ s ∈ U k, ∀ t, w k (s, t) ∈ K)
     (hwF : ∀ k, ∀ z ∈ U k ×ˢ Icc 0 1, IsComplexLinearMap
       (AlmostComplexStructure.product ℝ) (J z.2 (w k z))
       (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ H z.2) (w k) z : ℝ × ℝ →ₗ[ℝ] V)) :
@@ -113,8 +119,8 @@ private theorem exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_
     exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_min hH hHper hW hJ hJper
       hK hKW hJt hy hy1 hnd
   refine ⟨δ, hδ, ρ, κ, hκ, max C 0, fun k a b hab hclose hE s hs d hd t ht ↦ ?_⟩
-  exact (hdec ((hU k).prod isOpen_univ) (hw k).contDiffOn (prod_mono hab le_rfl)
-    (fun s _ ↦ hwper k s) (fun s hs t ↦ hwK k s (hab hs) t)
+  exact (hdec ((hU k).prod isOpen_univ) (hw k) (prod_mono hab le_rfl)
+    (fun s hs ↦ hwper k s (hab hs)) (fun s hs t ↦ hwK k s (hab hs) t)
     (fun z hz ↦ hwF k z ⟨hab hz.1, hz.2⟩) hclose hE s hs t ht).trans
     (mul_exp_neg_mul_le_max_mul_exp_neg_mul hκ.le hd)
 
@@ -201,13 +207,16 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck_
   -- The decay of necks of small energy near each orbit, on windows `δ`-close to it.
   obtain ⟨δx, hδx, ρx, κx, hκx, Cx, hdx⟩ :=
     exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min hHm hHmper hWm
-      hJm hJmper hK hKWm hJmt hx hx1 hnd hUm hw hwper hwKm hwFm
+      hJm hJmper hK hKWm hJmt hx hx1 hnd hUm (fun k ↦ (hw k).contDiffOn)
+      (fun k s _ ↦ hwper k s) hwKm hwFm
   obtain ⟨δm, hδm, ρm, κm, hκm, Cm, hdm⟩ :=
     exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min hHm hHmper hWm
-      hJm hJmper hK hKWm hJmt hxm hxm1 hndm hUm hw hwper hwKm hwFm
+      hJm hJmper hK hKWm hJmt hxm hxm1 hndm hUm (fun k ↦ (hw k).contDiffOn)
+      (fun k s _ ↦ hwper k s) hwKm hwFm
   obtain ⟨δp, hδp, ρp, κp, hκp, Cp, hdp⟩ :=
     exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min hHp hHpper hWp
-      hJp hJpper hK hKWp hJpt hxp hxp1 hndp hUp hw hwper hwKp hwFp
+      hJp hJpper hK hKWp hJpt hxp hxp1 hndp hUp (fun k ↦ (hw k).contDiffOn)
+      (fun k s _ ↦ hwper k s) hwKp hwFp
   obtain ⟨⟨Tx, hTx⟩, ⟨Tm, hTm⟩, ⟨Tp, hTp⟩⟩ := And.intro (hneck δx hδx) (And.intro (hendm δm hδm)
     (hendp δp hδp))
   obtain ⟨ρ, hρx, hρm, hρp, hρ⟩ : ∃ ρ, Tx + ρx ≤ ρ ∧ Tm + ρm ≤ ρ ∧ Tp + ρp ≤ ρ ∧ 0 ≤ ρ :=
@@ -235,6 +244,101 @@ theorem exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck_
       (s - R k - Tp) (le_min (by linarith) (by linarith)) t ht).trans
       (mul_exp_neg_mul_sub_le ((le_max_right _ _).trans (le_max_right _ _))
         ((min_le_right _ _).trans (min_le_right _ _)) (by linarith))
+
+/-- **Half-cylinders with a thin neck and end solving Floer equations near them decay
+uniformly.** Let `H₋`, `H₊`, `J₋`, `J₊`, `K` be as in
+`exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_neck_of_isOpen`, and let `x`
+be an orbit of `H₋` and `x₊` one of `H₊`, with `y(1) = y(0)` and linearized return maps without
+fixed vector. Let `U₋_k`, `U₊_k` be open sets of heights and `w_k` cylinders, `C³` with loops of
+period one on `(U₋_k ∪ U₊_k) × ℝ`, such that `w_k` solves the Floer equation of `(J₋, H₋)` on
+`U₋_k × ℝ` and that of `(J₊, H₊)` on `U₊_k × ℝ`, with loops in `K` there, and `R_k` gluing
+parameters, such that for every `δ > 0` there is `T` for which, for all large `k`:
+
+* the neck `[T, 2 R_k - T]` lies in `U₋_k`, and there `w_k` is `δ`-close to `x` and has energy at
+  most `δ` for `H₋`;
+* every window `[2 R_k + T, b]` beyond the neck lies in `U₊_k`, and there `w_k` is `δ`-close to
+  `x₊` and has energy at most `δ` for `H₊`.
+
+Then there are `C`, `κ > 0` and `ρ ≥ 0` such that, for all large `k` and `t ∈ [0, 1]`, the distance
+`‖w_k(s, t) - y(t)‖ + ‖dw_k(s, t) - dt ⊗ X_{H_t}(y(t))‖` to the stationary cylinder over the orbit
+`y` of `H` is at most `C e^{-κ (R_k - |s - R_k|)}` for `y = x`, `H = H₋` and
+`|s - R_k| ≤ R_k - ρ`, and at most `C e^{-κ (s - 2 R_k)}` for `y = x₊`, `H = H₊` and
+`s ≥ 2 R_k + ρ`. These are the readings along a cylindrical end of maps on a punctured surface
+whose neck and end beyond it carry different cylindrical data, such as the end of a PSS plane with
+a continuation neck. -/
+theorem
+    exists_pos_eventually_norm_sub_add_norm_fderiv_sub_smulRight_le_of_halfCylinder_neck_of_isOpen
+    {ι : Type*} {l : Filter ι}
+    {Hm Hp : ℝ → V → ℝ} {Jm Jp : ℝ → V → AlmostComplexStructure V} {Wm Wp : Set (ℝ × V)}
+    (hHm : ContDiff ℝ 3 (uncurry Hm)) (hHmper : Periodic Hm 1) (hWm : IsOpen Wm)
+    (hJm : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (Jm p.1 p.2).toLinearMap.toContinuousLinearMap) Wm)
+    (hJmper : Periodic Jm 1) (hKWm : univ ×ˢ K ⊆ Wm) (hJmt : ∀ t, ∀ y ∈ K, ω.Tames (Jm t y))
+    (hHp : ContDiff ℝ 3 (uncurry Hp)) (hHpper : Periodic Hp 1) (hWp : IsOpen Wp)
+    (hJp : ContDiffOn ℝ 2 (fun p : ℝ × V ↦ (Jp p.1 p.2).toLinearMap.toContinuousLinearMap) Wp)
+    (hJpper : Periodic Jp 1) (hKWp : univ ×ˢ K ⊆ Wp) (hJpt : ∀ t, ∀ y ∈ K, ω.Tames (Jp t y))
+    (hK : IsCompact K) {x xp : ℝ → V}
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (Hm t) (x t)) t) (hx1 : x 1 = x 0)
+    (hnd : ∀ v,
+      dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (Hm t)) (x t)) 1 v = v → v = 0)
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hp t) (xp t)) t) (hxp1 : xp 1 = xp 0)
+    (hndp : ∀ v,
+      dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (Hp t)) (xp t)) 1 v = v → v = 0)
+    {w : ι → ℝ × ℝ → V} {R : ι → ℝ} {Um Up : ι → Set ℝ} (hUm : ∀ k, IsOpen (Um k))
+    (hUp : ∀ k, IsOpen (Up k)) (hw : ∀ k, ContDiffOn ℝ 3 (w k) ((Um k ∪ Up k) ×ˢ univ))
+    (hwper : ∀ k, ∀ s ∈ Um k ∪ Up k, Periodic (fun t ↦ w k (s, t)) 1)
+    (hwKm : ∀ k, ∀ s ∈ Um k, ∀ t, w k (s, t) ∈ K) (hwKp : ∀ k, ∀ s ∈ Up k, ∀ t, w k (s, t) ∈ K)
+    (hwFm : ∀ k, ∀ z ∈ Um k ×ˢ Icc 0 1, IsComplexLinearMap
+      (AlmostComplexStructure.product ℝ) (Jm z.2 (w k z))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ Hm z.2) (w k) z : ℝ × ℝ →ₗ[ℝ] V))
+    (hwFp : ∀ k, ∀ z ∈ Up k ×ˢ Icc 0 1, IsComplexLinearMap
+      (AlmostComplexStructure.product ℝ) (Jp z.2 (w k z))
+      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun z ↦ Hp z.2) (w k) z : ℝ × ℝ →ₗ[ℝ] V))
+    (hneck : ∀ δ > 0, ∃ T, ∀ᶠ k in l, Icc T (2 * R k - T) ⊆ Um k ∧
+      (∀ z ∈ Icc T (2 * R k - T) ×ˢ Icc 0 1, ‖w k z - x z.2‖ ≤ δ) ∧
+      ∫ z in Icc T (2 * R k - T) ×ˢ Icc 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ Hm z.2) (w k) z ≤ δ)
+    (hendp : ∀ δ > 0, ∃ T, ∀ᶠ k in l, ∀ b, Icc (2 * R k + T) b ⊆ Up k ∧
+      (∀ z ∈ Icc (2 * R k + T) b ×ˢ Icc 0 1, ‖w k z - xp z.2‖ ≤ δ) ∧
+      ∫ z in Icc (2 * R k + T) b ×ˢ Icc 0 1,
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ Hp z.2) (w k) z ≤ δ) :
+    ∃ C, ∃ κ > 0, ∃ ρ ≥ 0,
+      (∀ᶠ k in l, ∀ s, |s - R k| ≤ R k - ρ → ∀ t ∈ Icc (0 : ℝ) 1, ‖w k (s, t) - x t‖ +
+        ‖fderiv ℝ (w k) (s, t) -
+          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hm t) (x t))‖ ≤
+            C * exp (-(κ * (R k - |s - R k|)))) ∧
+      (∀ᶠ k in l, ∀ s, 2 * R k + ρ ≤ s → ∀ t ∈ Icc (0 : ℝ) 1, ‖w k (s, t) - xp t‖ +
+        ‖fderiv ℝ (w k) (s, t) -
+          (ContinuousLinearMap.snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (Hp t) (xp t))‖ ≤
+            C * exp (-(κ * (s - 2 * R k)))) := by
+  -- The decay of necks of small energy near each orbit, on windows `δ`-close to it.
+  obtain ⟨δx, hδx, ρx, κx, hκx, Cx, hdx⟩ :=
+    exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min hHm hHmper hWm
+      hJm hJmper hK hKWm hJmt hx hx1 hnd hUm
+      (fun k ↦ (hw k).mono (prod_mono subset_union_left le_rfl)) (fun k s hs ↦ hwper k s (.inl hs))
+      hwKm hwFm
+  obtain ⟨δp, hδp, ρp, κp, hκp, Cp, hdp⟩ :=
+    exists_pos_forall_norm_sub_add_norm_fderiv_sub_smulRight_le_mul_exp_of_le_min hHp hHpper hWp
+      hJp hJpper hK hKWp hJpt hxp hxp1 hndp hUp
+      (fun k ↦ (hw k).mono (prod_mono subset_union_right le_rfl)) (fun k s hs ↦ hwper k s (.inr hs))
+      hwKp hwFp
+  obtain ⟨⟨Tx, hTx⟩, ⟨Tp, hTp⟩⟩ := And.intro (hneck δx hδx) (hendp δp hδp)
+  obtain ⟨ρ, hρx, hρp, hρ⟩ : ∃ ρ, Tx + ρx ≤ ρ ∧ Tp + ρp ≤ ρ ∧ 0 ≤ ρ :=
+    ⟨max (max (Tx + ρx) (Tp + ρp)) 0, by simp⟩
+  refine ⟨max (max Cx 0 * exp (κx * Tx)) (max Cp 0 * exp (κp * Tp)), min κx κp,
+    lt_min hκx hκp, ρ, hρ, ?_, ?_⟩
+  · -- On the neck, the window `[T, 2 R_k - T]`, at distance `R_k - |s - R_k| - T` from `s`.
+    filter_upwards [hTx] with k ⟨hU, hclose, hE⟩ s hs t ht
+    obtain ⟨hs₁, hs₂⟩ := abs_le.1 hs
+    exact (hdx k _ _ hU hclose hE s ⟨by linarith, by linarith⟩ (R k - |s - R k| - Tx)
+      (le_min (by linarith [neg_abs_le (s - R k)]) (by linarith [le_abs_self (s - R k)])) t
+      ht).trans
+      (mul_exp_neg_mul_sub_le (le_max_left _ _) (min_le_left _ _) (by linarith))
+  · -- Beyond the neck, the window `[2 R_k + T, 2 s - 2 R_k - T]` centred at `s`.
+    filter_upwards [hTp] with k hk s hs t ht
+    obtain ⟨hU, hclose, hE⟩ := hk (2 * s - (2 * R k + Tp))
+    exact (hdp k _ _ hU hclose hE s ⟨by linarith, by linarith⟩
+      (s - 2 * R k - Tp) (le_min (by linarith) (by linarith)) t ht).trans
+      (mul_exp_neg_mul_sub_le (le_max_right _ _) (min_le_right _ _) (by linarith))
 
 /-- **Floer cylinders with thin necks and ends near a broken trajectory decay uniformly.** Let `H`
 be a `C³` Hamiltonian of period one in time and `J_t(y)` a family of almost complex structures of

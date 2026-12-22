@@ -92,6 +92,25 @@ theorem adPairing_baseFormSMul (η : adTensorialForms G P IB IG k) (c : SmoothFo
     SmoothForm.wedgeWith_apply_zero_right, ContinuousLinearMap.mul_apply',
     ContinuousLinearMap.lsmul_apply, map_smul, smul_eq_mul, mul_comm]
 
+/-- **The pairing of a product by a form on the base with a section**, pointwise, with the product
+in the left slot: for a real form `c` on the base and sections `ξ`, `ξ'` of the adjoint bundle,
+`κ((π^* c) ξ ∧ ξ')_B` takes the value `c(w) κ(ξ(x), ξ'(x))` on vectors `w` at `π x`. -/
+theorem adPairing_baseFormSMul_left_apply (c : SmoothForm IB B ℝ l)
+    (ξ ξ' : adTensorialForms G P IB IG 0) (x : ManifoldTotalSpace G P)
+    (w : Fin l → TangentSpace IB (proj G P x)) :
+    (adPairing κ hκ (baseFormSMul c ξ) ξ').val (proj G P x) w =
+      c.val (proj G P x) w *
+        κ ((ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0)
+          ((ξ' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) := by
+  -- Every family of tangent vectors at the base point lifts along the derivative of `π`.
+  choose v hv using fun i ↦
+    (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).surjective_mfderiv (by simp) x (w i)
+  rw [show w = fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i) from funext fun i ↦ (hv i).symm]
+  refine (adPairing_apply_mfderiv (κ := κ) (hκ := hκ) (η := baseFormSMul c ξ) (η' := ξ') x
+    v).trans ?_
+  rw [SmoothForm.wedgeWith_apply_zero_right, baseFormSMul_apply, map_smul,
+    _root_.smul_apply, smul_eq_mul]
+
 /-- A pairing `κ(η, ξ)_B` with a section `ξ` of the adjoint bundle vanishes at every base point
 over which `ξ` vanishes. -/
 private theorem adPairing_val_eq_zero (η : adTensorialForms G P IB IG k)

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.CharZero.Idempotent
 public import TauCeti.Data.Nat.Prime.Basic
-public import TauCeti.Data.ZMod.Divisibility
+public import TauCeti.Data.ZMod.ChineseRemainder
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Component
 
 /-!
