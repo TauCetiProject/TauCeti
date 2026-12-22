@@ -71,6 +71,7 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 ## Main results
 
 * `NumberField.IsCMField.CompletionsAt.restrict_star`: restriction commutes with conjugation.
+* `NumberField.IsCMField.CompletionsAt.extendByZero_star`: so does extension by zero.
 * `NumberField.IsCMField.CompletionsAt.star_apply`: the components of a conjugate.
 * `NumberField.IsCMField.CompletionsAt.extendGL_map_restrict`: restricting to `T` and extending
   by the identity matrix is cutting along `e_T`.
@@ -392,6 +393,18 @@ theorem star_apply (y : CompletionsAt E S) (w : ↥(conjClosure S)) :
   rw [star_def, restrict_apply,
     FiniteAdeleRing.star_apply_eq_adicCompletionCongr (valuation_complexConj w.val),
     extendByZero_apply_of_mem]
+
+/-- Extension by zero commutes with conjugation, as `T` is stable under conjugation. -/
+theorem extendByZero_star (y : CompletionsAt E S) :
+    extendByZero S (star y) = star (extendByZero S y) := by
+  ext w
+  by_cases hw : w ∈ conjClosure S
+  · rw [extendByZero_apply_of_mem _ hw, star_def, restrict_apply]
+  · have hw' : w.conjPlace ∉ conjClosure S := by
+      rwa [← Set.mem_preimage, preimage_conjPlace_conjClosure]
+    rw [extendByZero_apply_of_notMem _ hw,
+      FiniteAdeleRing.star_apply_eq_adicCompletionCongr (valuation_complexConj w),
+      extendByZero_apply_of_notMem _ hw', map_zero]
 
 /-! ### Extension of invertible matrices by the identity -/
 

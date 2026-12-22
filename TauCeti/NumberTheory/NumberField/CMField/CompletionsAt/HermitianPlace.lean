@@ -8,12 +8,14 @@ module
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Finite
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
 import Mathlib.Topology.Algebra.Valued.WithZeroMulInt
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.NormedField
 import TauCeti.NumberTheory.LocalField.Haar.AdicCompletion
 import TauCeti.NumberTheory.LocalField.Topology
+import TauCeti.NumberTheory.NumberField.CMField.AddChar
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Borel
@@ -34,10 +36,13 @@ The involution can exchange two factors of `E_T`, so `E_T` is treated as one rin
 divisors. Almost every element is a unit, as each component is almost everywhere nonzero, and the
 modulus of a unit is the product of the norms of its components. A character `ψ` of the finite
 adeles for which the integral finite adeles are self-dual gives a character of `E_T` for which `O_T`
-is self-dual: extend an element of `E_T` by zero and apply `ψ`. For Weil data of `E`
-(`TauCeti.WeilData`) there is such a character, and the algebraic integer `(1 - j⁻¹)/2` is an
-element of trace one. The remaining data are an integral element of norm `-1` and an integral
-skew square root of `-1`. They exist when `E` contains a primitive fourth root of unity `ζ₄` and a
+is self-dual: extend an element of `E_T` by zero and apply `ψ`. If `ϖ` generates the different of
+`E`, then `x ↦ ψ_f(-x/ϖ)` is such a character, where `ψ_f` is the standard character of the finite
+adeles. If moreover `ϖ` is purely imaginary, the character is trivial on the traces `x + conj x`.
+
+The remaining data are an integral element of trace one, one of norm `-1` and an integral skew
+square root of `-1`. Weil data of `E` (`TauCeti.WeilData`) give the first, the algebraic integer
+`(1 - j⁻¹)/2`. The other two exist when `E` contains a primitive fourth root of unity `ζ₄` and a
 primitive seventh one, for instance when it contains a primitive `5040`-th root of unity: `-1` is
 then a norm from the integral finite adeles, and `ζ₄` is the square root, which also serves as the
 skew unit of the place.
@@ -56,8 +61,15 @@ skew unit of the place.
 * `NumberField.IsCMField.CompletionsAt.ae_isUnit`: almost every element of `E_T` is a unit.
 * `NumberField.IsCMField.CompletionsAt.forall_extendByZero_mul_eq_one_iff`: `O_T` is self-dual for
   the character induced by a character for which the integral finite adeles are self-dual.
-* `NumberField.IsCMField.CompletionsAt.exists_isFinitePlace`,
-  `NumberField.IsCMField.CompletionsAt.exists_isFinitePlace_of_weilData`: `E_T` is a finite place.
+* `NumberField.IsCMField.CompletionsAt.exists_isFinitePlace`: `E_T` is a finite place, given the
+  character and the elements that a finite place needs.
+* `NumberField.IsCMField.CompletionsAt.exists_isFinitePlace_of_isPrimitiveRoot`: if `E` contains
+  primitive fourth and seventh roots of unity, then `E_T` is a finite place for every element of
+  trace one in `O_T` and every character of the finite adeles for which the integral ones are
+  self-dual.
+* `NumberField.IsCMField.CompletionsAt.exists_isFinitePlace_of_weilData`: for Weil data of such a
+  field and a purely imaginary generator `ϖ` of the different, `E_T` is a finite place with
+  character `x ↦ ψ_f(-x/ϖ)`.
 
 ## References
 
@@ -239,18 +251,21 @@ theorem exists_isFinitePlace (hvol : volume (integers S : Set (CompletionsAt E S
     (ae_isUnit S volume) (exists_locallyIntegrable_inv_distribHaarChar_le S volume)
     (exists_unit_mem_integers_isTopologicallyNilpotent S) hc hi
 
-/-- **Weil data make the completions at `T` a finite place.** Let `W` be Weil data for the CM field
-`E`, and let `E` contain a primitive fourth root of unity `ζ₄` and a primitive seventh one, for
-instance a primitive `5040`-th root of unity. If Haar measure gives `O_T` volume one, then `E_T` is
-a finite place with integers `O_T`. Its character is the self-dual character of `W` on the extension
-by zero, its element of trace one is the image of `W.traceOne`, and its skew unit is the image of
-`ζ₄`. -/
-theorem exists_isFinitePlace_of_weilData {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E}
+/-- **Roots of unity make the completions at `T` a finite place.** Let the CM field `E` contain a
+primitive fourth root of unity `ζ₄` and a primitive seventh one, let `Ô` be self-dual for the
+character `ψ` of the finite adeles, and let `τ ∈ O_T` have trace one. If Haar measure gives `O_T`
+volume one, then `E_T` is a finite place with integers `O_T`. Its character is `ψ` on the extension
+by zero, its element of trace one is `τ`, and its skew unit is the image of `ζ₄`. -/
+theorem exists_isFinitePlace_of_isPrimitiveRoot {ζ₄ ζ₇ : E}
     (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
-    (hvol : volume (integers S : Set (CompletionsAt E S)) = 1) :
+    (hvol : volume (integers S : Set (CompletionsAt E S)) = 1)
+    {τ : CompletionsAt E S} (hτ : τ + star τ = 1) (hτO : τ ∈ integers S)
+    {ψ : AddChar 𝔸ᶠ[E] Circle}
+    (hψ : ∀ z, (∀ u ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E, ψ (z * u) = 1) ↔
+      z ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E) :
     ∃ P : HermitianPlace (CompletionsAt E S), P.IsFinitePlace (integers S) ∧
-      (∀ y, P.ψ y = W.selfDualAddChar (extendByZero S y)) ∧
-      P.τ = algebraMap E _ W.traceOne ∧ (P.δ : CompletionsAt E S) = algebraMap E _ ζ₄ := by
+      (∀ y, P.ψ y = ψ (extendByZero S y)) ∧ P.τ = τ ∧
+      (P.δ : CompletionsAt E S) = algebraMap E _ ζ₄ := by
   -- `ζ₄` is an integral skew square root of `-1`, as conjugation inverts roots of unity
   let i := algebraMap E (CompletionsAt E S) ζ₄
   have hζ : star ζ₄ = -ζ₄ := by
@@ -270,16 +285,48 @@ theorem exists_isFinitePlace_of_weilData {Φ : CMType E} (W : WeilData Φ) {ζ�
     restrict_mem_integers (ν : FiniteAdeleRing.integralAdeles (𝓞 E) E).property
   let δ : (CompletionsAt E S)ˣ :=
     ⟨i, -i, by rw [mul_neg, hi', neg_neg], by rw [neg_mul, hi', neg_neg]⟩
-  let ψ : AddChar (CompletionsAt E S) Circle :=
-    W.selfDualAddChar.compAddMonoidHom (extendByZero S : CompletionsAt E S →+ 𝔸ᶠ[E])
-  obtain ⟨P, hP, hPψ, hPτ, hPδ⟩ := exists_isFinitePlace hvol (δ := δ) (ψ := ψ)
-    (τ := algebraMap E _ W.traceOne)
+  obtain ⟨P, hP, hPψ, hPτ, hPδ⟩ := exists_isFinitePlace hvol hτ hτO (δ := δ)
+    (ψ := ψ.compAddMonoidHom (extendByZero S : CompletionsAt E S →+ 𝔸ᶠ[E]))
+    hi hiO (neg_mem hiO) (forall_extendByZero_mul_eq_one_iff hψ) ⟨c, hcO, hc⟩ ⟨i, hiO, hi, hi'⟩
+  exact ⟨P, hP, fun y ↦ by simp [hPψ], hPτ, by rw [hPδ]⟩
+
+/-- **The completions at `T` as a finite place with character `x ↦ ψ_f(-x/ϖ)`.** Let `W` be Weil
+data for the CM field `E`, let `E` contain a primitive fourth root of unity `ζ₄` and a primitive
+seventh one, for instance a primitive `5040`-th root of unity, and let `ϖ` be a purely imaginary
+generator of the different of `E`. If Haar measure gives `O_T` volume one, then `E_T` is a finite
+place with integers `O_T`. Its character is `x ↦ ψ_f(-x/ϖ)` on the extension by zero, where `ψ_f` is
+the standard character of the finite adeles; it is trivial on the traces `x + conj x`, as `ϖ` is
+purely imaginary. The element of trace one is the image of `W.traceOne`, and the skew unit is the
+image of `ζ₄`. -/
+theorem exists_isFinitePlace_of_weilData {Φ : CMType E} (W : WeilData Φ) {ζ₄ ζ₇ : E}
+    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7) {ϖ : 𝓞 E}
+    (hϖ : ringOfIntegersComplexConj E ϖ = -ϖ) (h_diff : differentIdeal ℤ (𝓞 E) = Ideal.span {ϖ})
+    (hvol : volume (integers S : Set (CompletionsAt E S)) = 1) :
+    ∃ P : HermitianPlace (CompletionsAt E S), P.IsFinitePlace (integers S) ∧
+      (∀ x, P.ψ x =
+        GlobalNumberFields.finiteAdeleAddChar E (-extendByZero S x * algebraMap E _ (ϖ : E)⁻¹)) ∧
+      (∀ x, P.ψ (x + star x) = 1) ∧
+      P.τ = algebraMap E _ W.traceOne ∧ (P.δ : CompletionsAt E S) = algebraMap E _ ζ₄ := by
+  let ψ : AddChar 𝔸ᶠ[E] Circle :=
+    (GlobalNumberFields.finiteAdeleAddChar E).mulShift (-algebraMap E _ (ϖ : E)⁻¹)
+  have hψ (z : 𝔸ᶠ[E]) : ψ z =
+      GlobalNumberFields.finiteAdeleAddChar E (-z * algebraMap E _ (ϖ : E)⁻¹) := by
+    rw [AddChar.mulShift_apply, neg_mul_comm, mul_comm]
+  obtain ⟨P, hP, hPψ, hPτ, hPδ⟩ := exists_isFinitePlace_of_isPrimitiveRoot (S := S) h₄ h₇ hvol
+    (τ := algebraMap E _ W.traceOne) (ψ := ψ)
     (by rw [← algebraMap_star_comm, ← map_add, W.traceOne_add_star, map_one])
     (by rw [algebraMap_def]; exact restrict_mem_integers W.algebraMap_traceOne_mem_integralAdeles)
-    hi hiO (neg_mem hiO)
-    (forall_extendByZero_mul_eq_one_iff W.forall_selfDualAddChar_mul_eq_one_iff)
-    ⟨c, hcO, hc⟩ ⟨i, hiO, hi, hi'⟩
-  exact ⟨P, hP, fun y ↦ by simp [hPψ, ψ], hPτ, by rw [hPδ]⟩
+    (by simpa only [hψ] using
+      GlobalNumberFields.forall_finiteAdeleAddChar_neg_mul_inv_eq_one_iff h_diff)
+  refine ⟨P, hP, fun x ↦ by rw [hPψ, hψ], fun x ↦ ?_, hPτ, hPδ⟩
+  -- a trace divided by the purely imaginary `ϖ` is skew, and `ψ_f` is trivial on skew elements
+  have hϖ' : star (ϖ : E) = -ϖ := by
+    rw [star_eq_complexConj, ← coe_ringOfIntegersComplexConj, hϖ]
+    exact map_neg (algebraMap (𝓞 E) E) ϖ
+  rw [hPψ, hψ, map_add, extendByZero_star]
+  refine GlobalNumberFields.finiteAdeleAddChar_eq_one_of_mem_skewAdjoint (skewAdjoint.mem_iff.2 ?_)
+  rw [star_mul', ← algebraMap_star_comm, star_inv₀, hϖ', inv_neg, map_neg, star_neg, star_add,
+    star_star, add_comm (star _), mul_neg]
 
 end Place
 
