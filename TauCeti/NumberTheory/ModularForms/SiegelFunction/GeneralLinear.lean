@@ -7,7 +7,10 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.GeneralLinear
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.FunctionField
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Data.ZMod.Units
+import TauCeti.LinearAlgebra.Matrix.Diagonal
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # The action of `GL(2, ℤ/Nℤ)` on Siegel modular units
@@ -27,9 +30,10 @@ particular, when the family satisfies the Kubert–Lang conditions (equivalently
 For example `GL(2, ℤ/2ℤ)` permutes the twelfth powers `g_{(0, 1/2)}¹²`, `g_{(1/2, 0)}¹²` and
 `g_{(1/2, 1/2)}¹²` of the level-two Siegel functions as it permutes the nonzero vectors of `𝔽₂²`.
 
-This is the action through which the values of these units at a CM point are conjugated over
-the Hilbert class field by the multiplication matrices of finite-level reciprocity, so that the
-norm of such a value from a ray class field is a product of Siegel function values at that point.
+This is the action through which, at a CM point whose lattice has endomorphism ring `𝓞_K`, the
+values of these units are conjugated over the Hilbert class field by the multiplication matrices
+of finite-level reciprocity, so that the norm of such a value from a ray class field is a product
+of Siegel function values at that point.
 
 The proof follows the factorization `γ = g diag(1, det γ)` defining the action, with
 `g ∈ SL(2, ℤ/Nℤ)`. Lifting `g` to `SL(2, ℤ)`, the fractional linear part sends the unit of
@@ -94,9 +98,7 @@ theorem coe_unop_modularFunctionFieldGLAction_siegelMeromorphicFunction
       rw [coe_unop_modularFunctionFieldActionZMod_apply, ← hγ₀, modularFunctionActionZMod_map,
         unop_modularFunctionAction_siegelMeromorphicFunction_of_twelve_dvd
           (twelve_dvd_sum_of_forall_dvd hm)]
-  conv_lhs => rw [← Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL γ]
-  rw [map_mul, unop_mul, RingAut.mul_apply, modularFunctionFieldGLAction_toGL, hSL,
-    unop_modularFunctionFieldGLAction_diagGL,
+  rw [unop_modularFunctionFieldGLAction_apply, hSL,
     coe_modularFunctionFieldDiagAction_siegelMeromorphicFunction he ((Int.odd_natCast e).mpr heo)]
   -- The numerators `(cᵢ₁, e cᵢ₂)` reduce modulo `N` to `aᵢ γ ≡ bᵢ`.
   refine siegelMeromorphicFunction_eq_of_intCast_eq hm fun i hi j ↦ ?_
@@ -108,9 +110,9 @@ theorem coe_unop_modularFunctionFieldGLAction_siegelMeromorphicFunction
   have hc : (fun k ↦ (a i k : ZMod N)) ᵥ*
       (γ₀ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom (ZMod N)) =
       fun k ↦ (c i k : ZMod N) :=
-    funext fun k ↦ (RingHom.map_vecMul (Int.castRingHom (ZMod N)) _ (a i) k).symm
-  rw [congrFun (hb i hi) j, hγ, ← Matrix.vecMul_vecMul, hc, Matrix.vecMul_diagonal, ← he]
-  fin_cases j <;> simp [mul_comm]
+    Matrix.map_intCast_vecMul (a i) _
+  rw [congrFun (hb i hi) j, hγ, ← Matrix.vecMul_vecMul, hc, Matrix.vecMul_diagonal_vec2, ← he,
+    mul_one, mul_comm (c i 1 : ZMod N), ← Int.cast_mul, ← Matrix.comp_vec2, Function.comp_apply]
 
 /-- **The values of the image of a Siegel modular unit under `GL(2, ℤ/Nℤ)`.** Under the
 Kubert–Lang conditions, with every exponent `mᵢ` a multiple of `12 N / gcd(6, N)`, the image of

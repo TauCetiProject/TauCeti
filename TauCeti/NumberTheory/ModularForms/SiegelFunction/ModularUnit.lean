@@ -132,8 +132,7 @@ private theorem exists_isBigO_prod_siegelFunction [NeZero N]
     · rw [← Real.exp_add, add_mul]
 
 /-- **The transformation law of the product.** For `γ ∈ SL(2, ℤ)` there is a twelfth root of
-unity `ε` with `∏ g_{aᵢ/N}^{mᵢ}(γ τ) = ε ^ ∑ mᵢ ∏ g_{(aᵢ γ)/N}^{mᵢ}(τ)` for every `τ`, namely the
-multiplier with `g_r(γ τ) = ε g_{r γ}(τ)` for every `r`. -/
+unity `ε` with `∏ g_{aᵢ/N}^{mᵢ}(γ τ) = ε ^ ∑ mᵢ ∏ g_{(aᵢ γ)/N}^{mᵢ}(τ)` for every `τ`. -/
 private theorem exists_prod_siegelFunction_div_zpow_smul (γ : SL(2, ℤ)) :
     ∃ ε : ℂ, ε ^ 12 = 1 ∧ ∀ τ : ℍ,
       ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) ↑(γ • τ) ^ m i =
@@ -537,8 +536,8 @@ theorem siegelMeromorphicFunction_ne_zero_iff :
 
 /-- **`SL(2, ℤ)` permutes the Siegel modular units up to roots of unity.** The action of
 `γ ∈ SL(2, ℤ)` on the function field of `X(N)` sends the unit of `(aᵢ, mᵢ)` to `ε ^ ∑ mᵢ` times
-the unit of `(aᵢ γ, mᵢ)`, where `ε` is the twelfth root of unity with `g_r(γ τ) = ε g_{r γ}(τ)`.
-The family `(aᵢ γ, mᵢ)` satisfies the Kubert–Lang conditions exactly when `(aᵢ, mᵢ)` does
+the unit of `(aᵢ γ, mᵢ)`, for some twelfth root of unity `ε`. The family `(aᵢ γ, mᵢ)` satisfies
+the Kubert–Lang conditions exactly when `(aᵢ, mᵢ)` does
 (`TauCeti.ModularForm.isSiegelUnitData_vecMul_iff`), so no hypothesis is needed: otherwise both
 sides are `0`. -/
 theorem exists_unop_modularFunctionAction_siegelMeromorphicFunction (γ : SL(2, ℤ)) :
