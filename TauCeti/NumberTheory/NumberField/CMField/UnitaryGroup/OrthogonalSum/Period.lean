@@ -21,10 +21,10 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum.Ratio
 Let `V`, `V′` be hermitian spaces with adelic frames of signs `s`, `s′`, and `Y` a function on the
 adelic unitary group `G(Sum.elim s s′)` of `V ⊕ V′`. Its period over the first summand is
 
-  `h ↦ ∫ Y(diag(g, g′) h) dg`, with `g` over `U(V)(E) \ U(V)(𝔸)`,
+  `h ↦ ∫ Y(diag(g, 1) h) dg`, with `g` over `U(V)(E) \ U(V)(𝔸)`;
 
-for a fixed `g′ ∈ G(s′)`. If `Y` is continuous and left invariant under the rational points of
-`V ⊕ V′`, the period does not change when `h` is multiplied on the left by `diag(u, 1)`. These
+at `h = diag(1, g′)` this is `∫ Y(diag(g, g′)) dg`. If `Y` is left invariant under the rational
+points of `V`, the period does not change when `h` is multiplied on the left by `diag(u, 1)`. These
 elements form the stabilizer of the standard frame of the second summand, so the period at `h`
 depends only on the image of that frame under `h⁻¹`, the right block of columns of `h⁻¹`.
 
@@ -34,6 +34,8 @@ depends only on the image of that frame under `h⁻¹`, the right block of colum
 
 ## Main results
 
+* `TauCeti.FramedHermitianSpace.sumPeriod_sumHom_one_mul`: the period at `diag(1, g′) h` is
+  `∫ Y(diag(g, g′) h) dg`.
 * `TauCeti.FramedHermitianSpace.continuous_sumPeriod`: the period of a bounded continuous function
   is continuous.
 * `TauCeti.FramedHermitianSpace.sumPeriod_eq_of_toCols₂_eq`: the period at `h` depends only on the
@@ -73,69 +75,75 @@ variable [MeasurableSpace (adelicUnitaryGroup E s)] {F : Type*} [NormedAddCommGr
   [NormedSpace ℝ F]
 
 /-- The **period over the first summand** of a function `Y` on the adelic unitary group of
-`V ⊕ V′`: for `g′ ∈ G(s′)`, the function `h ↦ ∫ Y(diag(g, g′) h) dg` of `h ∈ G(Sum.elim s s′)`, with
-`g` running over `U(V)(E) \ U(V)(𝔸)`. -/
+`V ⊕ V′`: the function `h ↦ ∫ Y(diag(g, 1) h) dg` of `h ∈ G(Sum.elim s s′)`, with `g` running over
+`U(V)(E) \ U(V)(𝔸)`. At `h = diag(1, g′)` it is `∫ Y(diag(g, g′)) dg`. -/
 def sumPeriod (V : FramedHermitianSpace E s) (μ : Measure (adelicUnitaryGroup E s))
-    (Y : adelicUnitaryGroup E (Sum.elim s s') → F) (g' : adelicUnitaryGroup E s')
-    (h : adelicUnitaryGroup E (Sum.elim s s')) : F :=
-  ∫ g, Y (adelicUnitaryGroup.sumHom E s s' (g, g') * h) ∂V.rationalPoints.cutoffMeasure μ
+    (Y : adelicUnitaryGroup E (Sum.elim s s') → F) (h : adelicUnitaryGroup E (Sum.elim s s')) : F :=
+  ∫ g, Y (adelicUnitaryGroup.sumHom E s s' (g, 1) * h) ∂V.rationalPoints.cutoffMeasure μ
 
-variable (V : FramedHermitianSpace E s) (V' : FramedHermitianSpace E s')
-  {μ : Measure (adelicUnitaryGroup E s)} {Y : adelicUnitaryGroup E (Sum.elim s s') → F}
+variable (V : FramedHermitianSpace E s) {μ : Measure (adelicUnitaryGroup E s)}
+  {Y : adelicUnitaryGroup E (Sum.elim s s') → F}
 
-/-- The period over the first summand is `h ↦ ∫ Y(diag(g, g′) h) dg`. -/
-theorem sumPeriod_apply (g' : adelicUnitaryGroup E s') (h : adelicUnitaryGroup E (Sum.elim s s')) :
-    V.sumPeriod μ Y g' h =
-      ∫ g, Y (adelicUnitaryGroup.sumHom E s s' (g, g') * h) ∂V.rationalPoints.cutoffMeasure μ :=
+/-- The period over the first summand is `h ↦ ∫ Y(diag(g, 1) h) dg`. -/
+theorem sumPeriod_apply (h : adelicUnitaryGroup E (Sum.elim s s')) :
+    V.sumPeriod μ Y h =
+      ∫ g, Y (adelicUnitaryGroup.sumHom E s s' (g, 1) * h) ∂V.rationalPoints.cutoffMeasure μ :=
   (rfl)
+
+/-- The period at `diag(1, g′) h` is the integral of `Y(diag(g, g′) h)`. -/
+theorem sumPeriod_sumHom_one_mul (g' : adelicUnitaryGroup E s')
+    (h : adelicUnitaryGroup E (Sum.elim s s')) :
+    V.sumPeriod μ Y (adelicUnitaryGroup.sumHom E s s' (1, g') * h) =
+      ∫ g, Y (adelicUnitaryGroup.sumHom E s s' (g, g') * h) ∂V.rationalPoints.cutoffMeasure μ := by
+  simp only [sumPeriod_apply, ← mul_assoc, ← map_mul, Prod.mk_mul_mk, mul_one, one_mul]
 
 variable [BorelSpace (adelicUnitaryGroup E s)]
 
 /-- The period over the first summand of a bounded continuous function is continuous. -/
 theorem continuous_sumPeriod [IsFiniteMeasure (V.rationalPoints.cutoffMeasure μ)]
-    (hY : Continuous Y) {C : ℝ} (hC : ∀ h, ‖Y h‖ ≤ C) (g' : adelicUnitaryGroup E s') :
-    Continuous (V.sumPeriod μ Y g') := by
-  simp only [funext (V.sumPeriod_apply (μ := μ) (Y := Y) g')]
+    (hY : Continuous Y) {C : ℝ} (hC : ∀ h, ‖Y h‖ ≤ C) : Continuous (V.sumPeriod μ Y) := by
+  have h_sum : Continuous (adelicUnitaryGroup.sumHom E s s') :=
+    adelicUnitaryGroup.isClosedEmbedding_sumHom.continuous
+  simp only [funext (V.sumPeriod_apply (μ := μ) (Y := Y))]
   exact continuous_of_dominated
-    (fun h ↦ (hY.comp
-      (adelicUnitaryGroup.continuous_sumHom_mul_const g' h)).aestronglyMeasurable)
+    (fun h ↦ (Continuous.aestronglyMeasurable (by fun_prop)))
     (fun h ↦ .of_forall fun g ↦ hC _) (integrable_const C) (.of_forall fun g ↦ by fun_prop)
 
-variable [SFinite μ] [μ.IsMulLeftInvariant] [μ.IsMulRightInvariant]
+variable [SFinite μ] [μ.IsMulLeftInvariant] [μ.IsMulRightInvariant] [MeasurableSpace F]
+  [BorelSpace F] [MeasurableSpace (adelicUnitaryGroup E (Sum.elim s s'))]
+  [BorelSpace (adelicUnitaryGroup E (Sum.elim s s'))]
 
-/-- For a continuous function on `U(V ⊕ V′)(E) \ U(V ⊕ V′)(𝔸)`, the period over the first summand
-does not change when its argument is multiplied on the left by `diag(u, 1)`. -/
-theorem sumPeriod_sumHom_mul (hY : Continuous Y)
-    (hY_inv : ∀ γ ∈ (V.sum V').rationalPoints, ∀ h, Y (γ * h) = Y h)
-    (g' : adelicUnitaryGroup E s') (u : adelicUnitaryGroup E s)
-    (h : adelicUnitaryGroup E (Sum.elim s s')) :
-    V.sumPeriod μ Y g' (adelicUnitaryGroup.sumHom E s s' (u, 1) * h) = V.sumPeriod μ Y g' h := by
-  borelize F
-  have hF : Continuous fun g ↦ Y (adelicUnitaryGroup.sumHom E s s' (g, g') * h) :=
-    hY.comp (adelicUnitaryGroup.continuous_sumHom_mul_const g' h)
+/-- If `Y` is left invariant under the rational points of the first summand, its period does not
+change when the argument is multiplied on the left by `diag(u, 1)`. -/
+theorem sumPeriod_sumHom_mul (hY : Measurable Y)
+    (hY_inv : ∀ γ ∈ V.rationalPoints, ∀ h, Y (adelicUnitaryGroup.sumHom E s s' (γ, 1) * h) = Y h)
+    (u : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E (Sum.elim s s')) :
+    V.sumPeriod μ Y (adelicUnitaryGroup.sumHom E s s' (u, 1) * h) = V.sumPeriod μ Y h := by
+  have h_sum : Continuous (adelicUnitaryGroup.sumHom E s s') :=
+    adelicUnitaryGroup.isClosedEmbedding_sumHom.continuous
+  have hF : Measurable fun g ↦ Y (adelicUnitaryGroup.sumHom E s s' (g, 1) * h) :=
+    hY.comp (Continuous.measurable (by fun_prop))
   have hF_inv (γ : V.rationalPoints) (g : adelicUnitaryGroup E s) :
-      Y (adelicUnitaryGroup.sumHom E s s' (γ * g, g') * h) =
-        Y (adelicUnitaryGroup.sumHom E s s' (g, g') * h) := by
-    have hγ : adelicUnitaryGroup.sumHom E s s' (γ, 1) ∈ (V.sum V').rationalPoints :=
-      V.map_sumHom_prod_rationalPoints_le V' ⟨(γ, 1), ⟨γ.property, one_mem _⟩, rfl⟩
-    rw [← hY_inv _ hγ (adelicUnitaryGroup.sumHom E s s' (g, g') * h), ← mul_assoc, ← map_mul,
-      Prod.mk_mul_mk, one_mul]
+      Y (adelicUnitaryGroup.sumHom E s s' (γ * g, 1) * h) =
+        Y (adelicUnitaryGroup.sumHom E s s' (g, 1) * h) := by
+    rw [← hY_inv γ γ.property (adelicUnitaryGroup.sumHom E s s' (g, 1) * h), ← mul_assoc,
+      ← map_mul, Prod.mk_mul_mk, one_mul]
   rw [sumPeriod_apply, sumPeriod_apply,
-    ← V.rationalPoints.integral_cutoffMeasure_mul_right u hF.measurable hF_inv]
+    ← V.rationalPoints.integral_cutoffMeasure_mul_right u hF hF_inv]
   simp only [← mul_assoc, ← map_mul, Prod.mk_mul_mk, mul_one]
 
-/-- For a continuous function on `U(V ⊕ V′)(E) \ U(V ⊕ V′)(𝔸)`, the period over the first summand at
-`h` depends only on the right block of columns of `h⁻¹`, that is, on the image under `h⁻¹` of the
+/-- If `Y` is left invariant under the rational points of the first summand, its period at `h`
+depends only on the right block of columns of `h⁻¹`, that is, on the image under `h⁻¹` of the
 standard frame of the second summand. -/
-theorem sumPeriod_eq_of_toCols₂_eq (hY : Continuous Y)
-    (hY_inv : ∀ γ ∈ (V.sum V').rationalPoints, ∀ h, Y (γ * h) = Y h)
-    (g' : adelicUnitaryGroup E s') {a b : adelicUnitaryGroup E (Sum.elim s s')}
+theorem sumPeriod_eq_of_toCols₂_eq (hY : Measurable Y)
+    (hY_inv : ∀ γ ∈ V.rationalPoints, ∀ h, Y (adelicUnitaryGroup.sumHom E s s' (γ, 1) * h) = Y h)
+    {a b : adelicUnitaryGroup E (Sum.elim s s')}
     (hab : (adelicUnitaryGroup.toAdeleMatrix E _ a⁻¹).toCols₂ =
       (adelicUnitaryGroup.toAdeleMatrix E _ b⁻¹).toCols₂) :
-    V.sumPeriod μ Y g' a = V.sumPeriod μ Y g' b := by
+    V.sumPeriod μ Y a = V.sumPeriod μ Y b := by
   obtain ⟨u, hu⟩ :=
     (adelicUnitaryGroup.toCols₂_toAdeleMatrix_eq_iff_exists_inv_mul_eq_sumHom _ _).1 hab
-  rw [← V.sumPeriod_sumHom_mul V' hY hY_inv g' u b, ← hu, inv_inv, inv_mul_cancel_right]
+  rw [← V.sumPeriod_sumHom_mul hY hY_inv u b, ← hu, inv_inv, inv_mul_cancel_right]
 
 end Period
 
@@ -148,30 +156,31 @@ variable {V : FramedHermitianSpace E s} {V' : FramedHermitianSpace E s'}
   [μ.IsHaarMeasure] [μ.IsMulRightInvariant]
   (ν : Measure (adelicUnitaryGroup E (Sum.elim s s'))) [ν.IsHaarMeasure]
 
-/-- **Integrating first over the first summand.** Let `w` be left invariant under the elements
-`diag(u, 1)`, `u ∈ G(s)`, and `Y` left invariant under the rational points of `V ⊕ V′`. If `w Y` is
-integrable over `Stab(ξ)(E) \ G(Sum.elim s s′)`, where `ξ` is the standard frame of `V′`, then
-its integral there is the integral over `G(s) \ G(Sum.elim s s′)` of `w` times the period of `Y`
-over the first summand. -/
+/-- **Integrating first over the first summand.** Let `Stab(ξ)(E)` be the rational stabilizer of
+the standard frame `ξ` of `V′`. Let `w` be left invariant under the elements `diag(u, 1)`,
+`u ∈ G(s)`, and `Y` left invariant under `Stab(ξ)(E)`. If `w Y` is integrable over
+`Stab(ξ)(E) \ G(Sum.elim s s′)`, then its integral there is the integral over
+`G(s) \ G(Sum.elim s s′)` of `w` times the period of `Y` over the first summand. -/
 theorem integral_mul_cutoffMeasure_rationalFrameStabilizer_eq
     {w Y : adelicUnitaryGroup E (Sum.elim s s') → ℂ} (hw : Measurable w) (hY : Measurable Y)
     (hw_inv : ∀ u h, w (adelicUnitaryGroup.sumHom E s s' (u, 1) * h) = w h)
-    (hY_inv : ∀ γ ∈ (V.sum V').rationalPoints, ∀ h, Y (γ * h) = Y h)
+    (hY_inv : ∀ γ ∈ (V.sum V').rationalFrameStabilizer (fromRows 0 1 : Matrix (ι ⊕ κ) κ E),
+      ∀ h, Y (γ * h) = Y h)
     (h_int : Integrable (fun h ↦ w h * Y h)
       (((V.sum V').rationalFrameStabilizer (fromRows 0 1 : Matrix (ι ⊕ κ) κ E)).cutoffMeasure ν)) :
-    let i := (adelicUnitaryGroup.sumHom E s s').comp (MonoidHom.inl _ _)
-    Integrable (fun h ↦ w h * V.sumPeriod μ Y 1 h) (ν.cosetMeasure μ i) ∧
+    Integrable (fun h ↦ w h * V.sumPeriod μ Y h)
+        (ν.cosetMeasure μ ((adelicUnitaryGroup.sumHom E s s').comp (MonoidHom.inl _ _))) ∧
       ∫ h, w h * Y h ∂((V.sum V').rationalFrameStabilizer
           (fromRows 0 1 : Matrix (ι ⊕ κ) κ E)).cutoffMeasure ν =
-        ∫ h, w h * V.sumPeriod μ Y 1 h ∂ν.cosetMeasure μ i := by
-  intro i
-  have hF_inv : ∀ γ ∈ V.rationalPoints.map i, ∀ h, w (γ * h) * Y (γ * h) = w h * Y h := by
+        ∫ h, w h * V.sumPeriod μ Y h
+          ∂ν.cosetMeasure μ ((adelicUnitaryGroup.sumHom E s s').comp (MonoidHom.inl _ _)) := by
+  rw [rationalFrameStabilizer_fromRows_zero_one] at hY_inv h_int ⊢
+  have hF_inv : ∀ γ ∈ V.rationalPoints.map ((adelicUnitaryGroup.sumHom E s s').comp
+      (MonoidHom.inl _ _)), ∀ h, w (γ * h) * Y (γ * h) = w h * Y h := by
     intro γ hγ h
-    rw [hY_inv γ ((V.sum V').rationalFrameStabilizer_le_rationalPoints _
-      (V.rationalFrameStabilizer_fromRows_zero_one V' ▸ hγ))]
+    rw [hY_inv γ hγ]
     obtain ⟨u, -, rfl⟩ := hγ
     exact congrArg (· * Y h) (hw_inv u h)
-  rw [rationalFrameStabilizer_fromRows_zero_one] at h_int ⊢
   have h := V.rationalPoints.integral_cutoffMeasure_eq_integral_cosetMeasure ν μ
     adelicUnitaryGroup.isClosedEmbedding_sumHom_comp_inl (hw.mul hY) hF_inv h_int
   simpa only [Pi.mul_apply, MonoidHom.comp_apply, MonoidHom.inl_apply, hw_inv,

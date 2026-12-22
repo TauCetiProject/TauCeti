@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.OrthogonalSum
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
 
 /-!
@@ -23,7 +24,6 @@ matrix.
 * `TauCeti.adelicUnitaryGroup.isClosedEmbedding_sumHom`,
   `TauCeti.adelicUnitaryGroup.isClosedEmbedding_sumHom_comp_inl`: `(g, g′) ↦ diag(g, g′)` and
   `g ↦ diag(g, 1)` are closed embeddings.
-* `TauCeti.adelicUnitaryGroup.continuous_sumHom_mul_const`: `g ↦ diag(g, g′) h` is continuous.
 * `TauCeti.adelicUnitaryGroup.toCols₂_toAdeleMatrix_eq_iff_exists_inv_mul_eq_sumHom`: two elements
   of `G(Sum.elim s s′)` have the same right block of columns exactly when they differ on the right
   by `diag(u, 1)` with `u ∈ G(s)`.
@@ -79,14 +79,6 @@ theorem isClosedEmbedding_sumHom_comp_inl :
     Function.LeftInverse.isClosedEmbedding (f := Prod.fst) (fun _ ↦ rfl) continuous_fst
       (continuous_id.prodMk continuous_const)
 
-/-- For fixed `g′` and `h`, the element `diag(g, g′) h` depends continuously on `g`. -/
-@[fun_prop]
-theorem continuous_sumHom_mul_const (g' : adelicUnitaryGroup E s')
-    (h : adelicUnitaryGroup E (Sum.elim s s')) :
-    Continuous fun g : adelicUnitaryGroup E s ↦ sumHom E s s' (g, g') * h :=
-  (isClosedEmbedding_sumHom.continuous.comp (continuous_id.prodMk continuous_const)).mul
-    continuous_const
-
 /-- **Right columns index the cosets of the first summand**: two elements of `G(Sum.elim s s′)` have
 the same right block of columns, as adelic matrices, exactly when they differ on the right by
 `diag(u, 1)` for some `u ∈ G(s)`. -/
@@ -105,26 +97,13 @@ theorem toCols₂_toAdeleMatrix_eq_iff_exists_inv_mul_eq_sumHom
       refine Matrix.ext fun i j ↦ ?_
       simpa using congrArg Prod.snd (congrFun₂ hcols i j)
     -- Each component of `G(Sum.elim s s′)` is the unitary group of a block-diagonal form.
-    have memInf (k : adelicUnitaryGroup E (Sum.elim s s')) :
-        k.val.1 ∈ unitaryGroupOf (fromBlocks
-          (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) 0 0
-          (diagonal fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E))) := by
-      have hk := (Subgroup.mem_prod.1 k.property).1
-      rwa [infiniteAdelicUnitaryGroup,
-        diagonal_comp_sumElim (fun u : ℤˣ ↦ ((u : ℤ) : InfiniteAdeleRing E))] at hk
-    have memFin (k : adelicUnitaryGroup E (Sum.elim s s')) :
-        k.val.2 ∈ unitaryGroupOf
-          (fromBlocks (1 : Matrix ι ι 𝔸ᶠ[E]) 0 0 (1 : Matrix κ κ 𝔸ᶠ[E])) := by
-      have hk := (Subgroup.mem_prod.1 k.property).2
-      rwa [finiteAdelicUnitaryGroup, ← unitaryGroupOf_one, ← fromBlocks_one] at hk
-    have hreg : IsLeftRegular (diagonal fun i ↦ ((s' i : ℤ) : InfiniteAdeleRing E)) := by
-      refine IsUnit.isRegular ?_ |>.left
-      rw [isUnit_diagonal, Pi.isUnit_iff]
-      exact fun i ↦ (s' i).isUnit.map (Int.castRingHom _)
+    obtain ⟨g_inf, g_fin⟩ := mem_sumElim_iff.1 g.property
+    obtain ⟨h_inf, h_fin⟩ := mem_sumElim_iff.1 h.property
+    have hreg := (isUnit_diagonal_intCast_units (R := InfiniteAdeleRing E) s').isRegular.left
     obtain ⟨a, ha⟩ := (unitaryGroupOf.toCols₂_eq_iff_inv_mul_mem_range_fromBlocksInl hreg
-      ⟨_, memInf g⟩ ⟨_, memInf h⟩).1 hinf
+      ⟨_, g_inf⟩ ⟨_, h_inf⟩).1 hinf
     obtain ⟨b, hb⟩ := (unitaryGroupOf.toCols₂_eq_iff_inv_mul_mem_range_fromBlocksInl
-      isRegular_one.left ⟨_, memFin g⟩ ⟨_, memFin h⟩).1 hfin
+      isRegular_one.left ⟨_, g_fin⟩ ⟨_, h_fin⟩).1 hfin
     refine ⟨⟨(a, b), Subgroup.mem_prod.2 ⟨a.property, ?_⟩⟩, ?_⟩
     · simpa only [finiteAdelicUnitaryGroup, unitaryGroupOf_one] using b.property
     · refine Subtype.ext (Prod.ext ?_ ?_)
