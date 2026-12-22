@@ -42,8 +42,8 @@ For an algebraic endomorphism `U` and a subspace `Z` with an orthogonal projecti
 `Submodule.orthogonalCompression Z U` is the restriction of `U` followed by projection onto `Z`.
 
 Sandwiched compositions obey `‖P† ∘ T ∘ Q‖ ≤ ‖P‖ * ‖T‖ * ‖Q‖`
-(`ContinuousLinearMap.norm_adjoint_comp_comp_le`), so compressing along a linear isometry does
-not increase the operator norm (`ContinuousLinearMap.norm_compression_le`).
+(`ContinuousLinearMap.norm_adjoint_comp_comp_le`). Orthogonal compression on a complemented
+subspace does not increase the operator norm (`Submodule.norm_orthogonalCompression_le`).
 
 Compressions model operators on a trial subspace in the Rayleigh–Ritz procedure, and compress
 representations to invariant subspaces.
@@ -309,6 +309,18 @@ theorem norm_inverse_compression_subtypeL_le_of_norm_sub_one_lt_one
     S.subtypeₗᵢ.norm_inverse_compression_le_of_norm_sub_one_lt_one hA
 
 end Norm
+
+/-- Restricting an operator to a subspace and projecting its values onto that subspace
+does not increase its operator norm. -/
+theorem norm_orthogonalCompression_le {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V]
+    [InnerProductSpace 𝕜 V] (Z : Submodule 𝕜 V) [Z.HasOrthogonalProjection] (A : V →L[𝕜] V) :
+    ‖Z.orthogonalProjectionOnto ∘L A ∘L Z.subtypeL‖ ≤ ‖A‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun z ↦ ?_
+  change ‖Z.orthogonalProjectionOnto (A (z : V))‖ ≤ ‖A‖ * ‖z‖
+  calc
+    _ ≤ ‖Z.orthogonalProjectionOnto‖ * ‖A (z : V)‖ := Z.orthogonalProjectionOnto.le_opNorm _
+    _ ≤ ‖A (z : V)‖ := mul_le_of_le_one_left (norm_nonneg _) Z.orthogonalProjectionOnto_norm_le
+    _ ≤ ‖A‖ * ‖z‖ := A.le_opNorm (z : V)
 
 /-- Compression of an ambient operator to `Z` by orthogonal projection. -/
 def orthogonalCompression {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
