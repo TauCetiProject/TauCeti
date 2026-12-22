@@ -80,6 +80,13 @@ lsernau/grh-lean at revision `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PB
 places are finite sets of places rather than indexed families, the basis of `V` is `Fin n`, and the
 residue character is applied directly on the level, as in `TauCeti.ThetaLift.descentLevelChar`,
 and lives on the twist places only (`TauCeti.ThetaLift.DescentPair.residueLevelChar`).
+
+The level at a place off the level (`TauCeti.ThetaLift.DescentPair.sphericalSubgroup_le_levelGroup`
+and `TauCeti.ThetaLift.DescentPair.levelChar_eq_one_of_mem_sphericalSubgroup`) is adapted from the
+hypotheses discharged for `New.DescentPair.heckePolyOnForms` in
+`src/New/UpperBound/Objects/AuxiliaryPair.lean` of leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public noncomputable section
