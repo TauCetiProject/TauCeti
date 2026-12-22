@@ -114,8 +114,6 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
   `besselU` and `splitInclusion`.
 * `TauCeti.besselUEquivGradedUnipotent`: `besselU` of the split form of `diag(1_X, -N)` is
   isomorphic to the unipotent group of the grades of the string of length `2ϱ + 1`.
-* `TauCeti.besselU.map`: change of coefficients in `besselU` along an involution-preserving ring
-  map, as `TauCeti.gradedUnipotent.map` for `U`.
 * `TauCeti.gradedUnipotentFiltration_two`: for a string of odd length, `U^{≥2} = U`.
 * `TauCeti.mul_mul_inv_mem_gradedUnipotentFiltration`,
   `TauCeti.gradedInclusion_mul_mul_inv_mem_gradedUnipotentFiltration`: conjugation by isometries
@@ -264,28 +262,23 @@ theorem splitGramGrading_unitaryGroupEquiv_symm_mem_besselU_iff {ϱ : ℕ}
 /-- The unipotent Bessel group of the split form of `diag(1_X, -N)` is the unipotent group of the
 grades of the string of length `2ϱ + 1`, through `(splitGramGrading X ϱ N).unitaryGroupEquiv`. -/
 def besselUEquivGradedUnipotent (ϱ : ℕ) (N : R) :
-    besselU ϱ (middleGram (κ := X) N) ≃* gradedUnipotent X (2 * ϱ + 1) N where
-  toFun u := ⟨(splitGramGrading X ϱ N).unitaryGroupEquiv u,
-    splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff.2 u.property⟩
-  invFun g := ⟨(splitGramGrading X ϱ N).unitaryGroupEquiv.symm g,
-    splitGramGrading_unitaryGroupEquiv_symm_mem_besselU_iff.2 g.property⟩
-  left_inv _ := Subtype.ext (MulEquiv.symm_apply_apply _ _)
-  right_inv _ := Subtype.ext (MulEquiv.apply_symm_apply _ _)
-  map_mul' _ _ := Subtype.ext (map_mul _ _ _)
+    besselU ϱ (middleGram (κ := X) N) ≃* gradedUnipotent X (2 * ϱ + 1) N :=
+  Subgroup.congrOfMapEq (splitGramGrading X ϱ N).unitaryGroupEquiv <| _root_.Subgroup.ext fun _ ↦
+    _root_.Subgroup.mem_map_equiv.trans splitGramGrading_unitaryGroupEquiv_symm_mem_besselU_iff
 
 @[simp]
 theorem coe_besselUEquivGradedUnipotent_apply (ϱ : ℕ) (N : R)
     (u : besselU ϱ (middleGram (κ := X) N)) :
     (besselUEquivGradedUnipotent ϱ N u : unitaryGroupOf (gradedGram X (2 * ϱ + 1) N)) =
       (splitGramGrading X ϱ N).unitaryGroupEquiv u :=
-  (rfl)
+  Subgroup.coe_congrOfMapEq_apply _ _ _
 
 @[simp]
 theorem coe_besselUEquivGradedUnipotent_symm_apply (ϱ : ℕ) (N : R)
     (g : gradedUnipotent X (2 * ϱ + 1) N) :
     ((besselUEquivGradedUnipotent ϱ N).symm g : unitaryGroupOf (splitGram ϱ (middleGram N))) =
       (splitGramGrading X ϱ N).unitaryGroupEquiv.symm g :=
-  (rfl)
+  Subgroup.coe_congrOfMapEq_symm_apply _ _ _
 
 /-- Change coefficients in the graded unipotent group along an involution-preserving ring map. -/
 def gradedUnipotent.map {S : Type*} [CommRing S] [StarRing S]
@@ -304,27 +297,6 @@ def gradedUnipotent.map {S : Type*} [CommRing S] [StarRing S]
 theorem gradedUnipotent.val_map_apply {S : Type*} [CommRing S] [StarRing S]
     (f : R →+* S) (hf : ∀ a, f (star a) = star (f a)) (g : gradedUnipotent X s N) :
     ((gradedUnipotent.map f hf g).val.val : Matrix _ _ S) = g.val.val.val.map f :=
-  GeneralLinearGroup.val_map_apply _ _
-
-/-- Change coefficients in the unipotent Bessel group along an involution-preserving ring map `f`,
-for middle blocks `T` and `T'` with `T.map f = T'`. -/
-def besselU.map {S : Type*} [CommRing S] [StarRing S] {ϱ : ℕ} (f : R →+* S)
-    (hf : ∀ a, f (star a) = star (f a)) {T : Matrix (X ⊕ Unit) (X ⊕ Unit) R}
-    {T' : Matrix (X ⊕ Unit) (X ⊕ Unit) S} (hT : T.map f = T') : besselU ϱ T →* besselU ϱ T' where
-  toFun g := ⟨⟨GeneralLinearGroup.map f g.val.val, by
-    simpa only [← hT, map_splitGram] using map_mem_unitaryGroupOf hf g.val.property⟩,
-    (mem_besselU ϱ T').2 <| by
-      rw [GeneralLinearGroup.val_map_apply]
-      exact ((mem_besselU ϱ T).1 g.property).map f⟩
-  map_one' := Subtype.ext (Subtype.ext (map_one _))
-  map_mul' _ _ := Subtype.ext (Subtype.ext (map_mul _ _ _))
-
-/-- On matrices, base change in the unipotent Bessel group acts entrywise. -/
-@[simp]
-theorem besselU.val_map_apply {S : Type*} [CommRing S] [StarRing S] {ϱ : ℕ} (f : R →+* S)
-    (hf : ∀ a, f (star a) = star (f a)) {T : Matrix (X ⊕ Unit) (X ⊕ Unit) R}
-    {T' : Matrix (X ⊕ Unit) (X ⊕ Unit) S} (hT : T.map f = T') (g : besselU ϱ T) :
-    ((besselU.map f hf hT g).val.val : Matrix _ _ S) = g.val.val.val.map f :=
   GeneralLinearGroup.val_map_apply _ _
 
 /-- The isomorphism `besselUEquivGradedUnipotent` commutes with change of coefficients. -/

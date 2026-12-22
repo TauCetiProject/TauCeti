@@ -90,6 +90,8 @@ products of the frame with its image under `γ`.
   columns and preserves the frame Gram matrix under left and right multiplication.
 * `TauCeti.det_eq_one_of_mem_besselU`: elements of the unipotent Bessel group have determinant `1`.
 * `TauCeti.mem_besselU_iff_forall_le`: membership in the unipotent Bessel group, entry by entry.
+* `TauCeti.besselU.map`: change of coefficients in the unipotent Bessel group along an
+  involution-preserving ring map.
 * `Matrix.submatrix_mul_besselFrame`: the frame block of a product `M G` is the product of the frame
   blocks, for `G` block unitriangular for the levels.
 * `TauCeti.submatrix_besselFrame_mul_of_mem_frameFixingSubgroup`: left multiplication by an isometry
@@ -1027,6 +1029,31 @@ theorem mem_besselU_iff_forall_le {g : unitaryGroupOf (splitGram ϱ T)} :
       ((g : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i j =
         (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i j := by
   rw [mem_besselU, blockUnitriangular_iff_forall_le]
+
+section Map
+
+variable {ϱ T} {S : Type*} [CommRing S] [StarRing S]
+
+/-- Change coefficients in the unipotent Bessel group along an involution-preserving ring map `f`,
+for middle blocks `T` and `T'` with `T.map f = T'`. -/
+def besselU.map (f : R →+* S) (hf : ∀ a, f (star a) = star (f a))
+    {T' : Matrix (κ ⊕ Unit) (κ ⊕ Unit) S} (hT : T.map f = T') : besselU ϱ T →* besselU ϱ T' where
+  toFun g := ⟨⟨GeneralLinearGroup.map f g.val.val, by
+    simpa only [← hT, map_splitGram] using map_mem_unitaryGroupOf hf g.val.property⟩,
+    (mem_besselU ϱ T').2 <| by
+      rw [GeneralLinearGroup.val_map_apply]
+      exact ((mem_besselU ϱ T).1 g.property).map f⟩
+  map_one' := Subtype.ext (Subtype.ext (map_one _))
+  map_mul' _ _ := Subtype.ext (Subtype.ext (map_mul _ _ _))
+
+/-- On matrices, base change in the unipotent Bessel group acts entrywise. -/
+@[simp]
+theorem besselU.val_map_apply (f : R →+* S) (hf : ∀ a, f (star a) = star (f a))
+    {T' : Matrix (κ ⊕ Unit) (κ ⊕ Unit) S} (hT : T.map f = T') (g : besselU ϱ T) :
+    ((besselU.map f hf hT g).val.val : Matrix _ _ S) = g.val.val.val.map f :=
+  GeneralLinearGroup.val_map_apply _ _
+
+end Map
 
 /-- The isometries of the split form of `T` that fix each vector of the frame. -/
 def frameFixingSubgroup : Subgroup (unitaryGroupOf (splitGram ϱ T)) :=
