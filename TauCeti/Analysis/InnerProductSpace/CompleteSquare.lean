@@ -357,8 +357,7 @@ theorem eq_zero_of_eventually_norm_sub_smul_sq_le {E : Type*} [NormedAddCommGrou
   rw [neg_smul, sub_neg_eq_add] at h₂
   have hpar := parallelogram_law_with_norm ℝ r (s • l)
   have hsl : ‖s • l‖ ^ 2 ≤ 0 := by linarith
-  exact (smul_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
-    (le_antisymm hsl (sq_nonneg _))))).resolve_left hs
+  exact (smul_eq_zero.1 (norm_eq_zero.1 ((sq_nonpos_iff _).1 hsl))).resolve_left hs
 
 /-- Uniform Cauchy–Schwarz bound on the dimensionless perturbation `(2 ⟪w, h⟫ - ‖h‖²) / ‖w‖²`
 when `‖w‖ ≥ δ > 0`. -/

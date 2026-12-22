@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Topology.Order.LocalExtr
 public import TauCeti.Geometry.Neuromanifold.LinearAutoencoder.Loss
-import Mathlib.Data.Matrix.Basis
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.Data.Matrix.Basis
+import TauCeti.Topology.Algebra.Module.AddSMul
 
 /-!
 # The square loss of a linear autoencoder has no local maximum
@@ -112,8 +112,7 @@ theorem not_isLocalMax_linearAutoencoderLoss {X : Matrix (Fin n) ι ℝ} (hX : X
   have hnear : ∀ᶠ y in 𝓝 q, ∀ᶠ z in 𝓝 y, linearAutoencoderLoss X z ≤ linearAutoencoderLoss X q :=
     eventually_eventually_nhds.2 hq
   have htend : Tendsto (fun s : ℝ => q + s • d) (𝓝[≠] 0) (𝓝 q) :=
-    ((show Continuous fun s : ℝ => q + s • d by fun_prop).tendsto' 0 q
-      (by rw [zero_smul, add_zero])).mono_left nhdsWithin_le_nhds
+    tendsto_add_smul_nhdsWithin_zero _ q d
   obtain ⟨s, hs, hs0⟩ :=
     ((htend.eventually hnear).and (self_mem_nhdsWithin : {s : ℝ | s ≠ 0} ∈ 𝓝[≠] 0)).exists
   have hmax : IsLocalMax (linearAutoencoderLoss X) (q + s • d) := by
