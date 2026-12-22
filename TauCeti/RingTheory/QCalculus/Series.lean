@@ -234,6 +234,22 @@ theorem coeff_two_qPochhammerSeries (q : A) :
 theorem coeff_one_qBinomialSeries (a q : A) :
     coeff 1 (qBinomialSeries a q) = (1 - a) * Ring.inverse (1 - q) := by simp
 
+/-- **Inversion of the parameter**: `U_{q⁻¹}(t) = E_q(q t)` for a unit `q`. When every
+`1 - q ^ (n + 1)` is a unit this is the identity `(t; q⁻¹)_∞⁻¹ = (q t; q)_∞` of formal series. -/
+theorem qPochhammerInvSeries_inv (q : Aˣ) :
+    qPochhammerInvSeries ((q⁻¹ : Aˣ) : A) = rescale (q : A) (qPochhammerSeries (q : A)) := by
+  ext n
+  have hexp : n * (n + 1) / 2 = n + n * (n - 1) / 2 := by
+    simpa [mul_comm, add_comm] using Nat.triangle_succ n
+  have hu : (-1) ^ n * ((q⁻¹ : Aˣ) : A) ^ (n * (n + 1) / 2) =
+      (((-1) ^ n * q⁻¹ ^ (n * (n + 1) / 2) : Aˣ) : A) := by simp
+  have hsign : ((-1 : Aˣ) ^ n)⁻¹ = (-1) ^ n := by rw [← inv_pow, inv_neg_one]
+  rw [coeff_qPochhammerInvSeries, coeff_rescale, coeff_qPochhammerSeries, qPochhammer_inv_self, hu,
+    Ring.inverse_mul (Or.inl (Units.isUnit _)), Ring.inverse_unit, hexp, mul_inv, hsign, inv_pow,
+    inv_inv, pow_add]
+  push_cast
+  ring
+
 /-- `E_q` commutes with coefficient ring homomorphisms when all `1 - q ^ (n + 1)` are units. -/
 theorem map_qPochhammerSeries (φ : A →+* B) {q : A} (hq : ∀ n, IsUnit (1 - q ^ (n + 1))) :
     map φ (qPochhammerSeries q) = qPochhammerSeries (φ q) := by
