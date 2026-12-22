@@ -122,7 +122,10 @@ private lemma exists_universal_arrow (e : R.CorepresentableBy c) (a : c.baseAlg)
     let : Module c.baseAlg (ExteriorAlgebra A (p.obj.Index → A)) := (exteriorModuleObj e p).isModule
     let : Module c.baseAlg (ExteriorAlgebra B (p.obj.Index → B)) :=
       (exteriorModuleObj e p').isModule
-    exact Module.Basis.isLocalizedModule_powers_of_map_basis_of_smul_eq φ.alg.hom.toRingHom a
+    have : IsLocalization ((Submonoid.powers a).map φ.alg.hom.toRingHom) B := by
+      rw [Submonoid.map_powers]
+      exact (inferInstance : IsLocalization.Away b B)
+    exact Module.Basis.isLocalizedModule_of_map_basis_of_smul_eq φ.alg.hom.toRingHom (.powers a)
       (fun _ _ ↦ rfl) (fun r x ↦ (congrArg (fun g : c ⟶ p'.obj ↦ (show B from g.alg r) • x) hp'))
       (Pi.basisFun A p.obj.Index).ExteriorAlgebra (Pi.basisFun B p.obj.Index).ExteriorAlgebra
       ((exteriorModule e).map (Functor.Elements.homMk η rfl : p ⟶ p')).hom
