@@ -16,6 +16,16 @@ the volume Jacobian of the inverse chart equals the area Jacobian of that fiber 
 This identity is the linear algebra needed to compare change of variables with the area formula
 on fibers in the coarea formula; see Evans and Gariepy, *Measure Theory and Fine Properties of
 Functions*, revised edition, §3.4.2.
+
+The second identity compares coarea Jacobians in a parametrization. If `A : U → V` parametrizes a
+subspace and `L : V → F` vanishes on its orthogonal complement, then
+`J(L†) J(A) = J((L ∘ A)†) J(A|_{ker (L ∘ A)})`. It is the linear algebra in the coarea formula on
+rectifiable sets.
+
+## Main declarations
+
+* `ContinuousLinearEquiv.normDet_adjoint_fst_mul_normDet_symm`: the identity in coarea coordinates.
+* `LinearMap.normDet_adjoint_mul_normDet`: the identity for a parametrized subspace.
 -/
 
 public section
@@ -107,3 +117,98 @@ theorem normDet_adjoint_fst_mul_normDet_symm
   exact hresult
 
 end ContinuousLinearEquiv
+
+namespace LinearMap
+
+variable {U V F : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [FiniteDimensional ℝ U]
+  [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+
+/-- A surjective linear map `B : U → F`, together with the orthogonal projection onto its kernel,
+is a system of coarea coordinates whose inverse restricts to the inclusion of the kernel. -/
+private lemma exists_coareaChart (B : U →ₗ[ℝ] F) (hB : Function.Surjective B) :
+    ∃ e : U ≃L[ℝ] WithLp 2 (F × ker B), (∀ u, (e u).fst = B u) ∧
+      ∀ v : ker B, e.symm (WithLp.toLp 2 (0, v)) = v := by
+  let T : U →ₗ[ℝ] WithLp 2 (F × ker B) :=
+    (WithLp.linearEquiv 2 ℝ (F × ker B)).symm.toLinearMap ∘ₗ
+      B.prod (ker B).orthogonalProjectionOnto.toLinearMap
+  have hTker (v : ker B) : T v = WithLp.toLp 2 (0, v) := by
+    simp [T]
+  have hinj : Function.Injective T := by
+    refine (injective_iff_map_eq_zero T).2 fun u hu ↦ ?_
+    have hBu : B u = 0 := by simpa [T] using congrArg WithLp.fst hu
+    have h := hTker ⟨u, hBu⟩
+    have h' : (⟨u, hBu⟩ : ker B) = 0 := by simpa [hu] using congrArg WithLp.snd h.symm
+    simpa using congrArg Subtype.val h'
+  have hrank : Module.finrank ℝ U = Module.finrank ℝ (WithLp 2 (F × ker B)) := by
+    rw [(WithLp.linearEquiv 2 ℝ (F × ker B)).finrank_eq, Module.finrank_prod,
+      ← B.finrank_range_add_finrank_ker, range_eq_top.2 hB, finrank_top]
+  let e := (LinearEquiv.ofInjectiveOfFinrankEq T hinj hrank).toContinuousLinearEquiv
+  have he (u : U) : e u = T u := rfl
+  refine ⟨e, fun u ↦ by simp [he, T], fun v ↦ ?_⟩
+  rw [ContinuousLinearEquiv.symm_apply_eq, he, hTker]
+
+/-- **Coarea Jacobians in a parametrization.** Let `A : U → V` be linear and let `L : V → F` vanish
+on the orthogonal complement of the range of `A`. The coarea Jacobian of `L` times the area
+Jacobian of `A` is the coarea Jacobian of `L ∘ A` times the area Jacobian of the restriction of `A`
+to the kernel of `L ∘ A`. -/
+theorem normDet_adjoint_mul_normDet (A : U →ₗ[ℝ] V) (L : V →ₗ[ℝ] F)
+    (hL : (range A)ᗮ ≤ ker L) :
+    L.adjoint.normDet * A.normDet =
+      (L ∘ₗ A).adjoint.normDet * (A ∘ₗ (ker (L ∘ₗ A)).subtype).normDet := by
+  by_cases hA : ker A = ⊥
+  swap
+  · have h : ker (A ∘ₗ (ker (L ∘ₗ A)).subtype) ≠ ⊥ := by
+      obtain ⟨u, hu, hu0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hA
+      have hu' : A u = 0 := hu
+      refine (Submodule.ne_bot_iff _).2 ⟨⟨u, by simp [hu']⟩, by simp [hu'], ?_⟩
+      simpa using hu0
+    rw [normDet_eq_zero_iff_ker_ne_bot.2 hA, normDet_eq_zero_iff_ker_ne_bot.2 h, mul_zero, mul_zero]
+  -- `L` and `L ∘ A` have the same range, since `L` vanishes on `(range A)ᗮ`.
+  let P := range A
+  by_cases hB : Function.Surjective (L ∘ₗ A)
+  swap
+  · have hLs : ¬Function.Surjective L := fun hLs ↦ hB fun y ↦ by
+      obtain ⟨v, rfl⟩ := hLs y
+      obtain ⟨p, ⟨u, rfl⟩, q, hq, rfl⟩ := (Submodule.exists_add_mem_mem_orthogonal (K := P) v)
+      exact ⟨u, by simp [mem_ker.1 (hL hq)]⟩
+    rw [normDet_adjoint_eq_zero_iff.2 hB, normDet_adjoint_eq_zero_iff.2 hLs, zero_mul, zero_mul]
+  obtain ⟨e, he, hsymm⟩ := exists_coareaChart (L ∘ₗ A) hB
+  let A' : U ≃L[ℝ] P := (LinearEquiv.ofInjective A (ker_eq_bot.1 hA)).toContinuousLinearEquiv
+  have hA' (u : U) : (A' u : V) = A u := rfl
+  let K := ker (L ∘ₗ A)
+  let ι := (WithLp.linearEquiv 2 ℝ (F × K)).symm.toLinearMap ∘ₗ inr ℝ F K
+  have hι (v : K) : e.symm (ι v) = v := hsymm v
+  have hU := e.normDet_adjoint_fst_mul_normDet_symm
+  have hP := (A'.symm.trans e).normDet_adjoint_fst_mul_normDet_symm
+  have h1 : WithLp.fstₗ 2 ℝ F K ∘ₗ e.toLinearMap = L ∘ₗ A := by ext u; exact he u
+  have h2 : e.symm.toLinearMap ∘ₗ ι = K.subtype := by ext v; exact hι v
+  have h3 : WithLp.fstₗ 2 ℝ F K ∘ₗ (A'.symm.trans e).toLinearMap = L ∘ₗ P.subtype := by
+    ext p
+    obtain ⟨u, rfl⟩ := A'.surjective p
+    simpa [hA'] using he u
+  have h4 : (A'.symm.trans e).symm.toLinearMap = A'.toLinearMap ∘ₗ e.symm.toLinearMap := by
+    ext; rfl
+  have hadj : (L ∘ₗ P.subtype).adjoint.normDet = L.adjoint.normDet := by
+    have hmem (y : F) : L.adjoint y ∈ P := by
+      rw [← P.orthogonal_orthogonal, Submodule.mem_orthogonal]
+      intro v hv
+      rw [adjoint_inner_right, mem_ker.1 (hL hv), inner_zero_left]
+    rw [← normDet_codRestrict hmem]
+    congr 1
+    rw [eq_comm, eq_adjoint_iff]
+    intro y w
+    simp [adjoint_inner_left]
+  have hnA (M : Submodule ℝ U) : (A'.toLinearMap ∘ₗ M.subtype).normDet =
+      (A ∘ₗ M.subtype).normDet := by
+    rw [← normDet_codRestrict (p := P) (f := A ∘ₗ M.subtype) fun u ↦ ⟨u, rfl⟩]
+    rfl
+  have hnA' : A'.toLinearMap.normDet = A.normDet := by
+    rw [← normDet_codRestrict (p := P) (f := A) fun u ↦ ⟨u, rfl⟩]
+    rfl
+  rw [h1, h2, normDet_subtype] at hU
+  rw [h3, h4, hadj, comp_assoc, h2, hnA,
+    normDet_comp_of_finrank_eq _ _ e.symm.toLinearEquiv.finrank_eq, hnA'] at hP
+  linear_combination L.adjoint.normDet * A.normDet * (-hU) + (L ∘ₗ A).adjoint.normDet * hP
+
+end LinearMap
