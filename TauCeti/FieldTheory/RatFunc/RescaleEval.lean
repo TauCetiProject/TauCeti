@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.RatFunc.Degree
+public import TauCeti.FieldTheory.RatFunc.LeadingCoeff
 public import TauCeti.FieldTheory.RatFunc.Mobius
 public import TauCeti.FieldTheory.RatFunc.Specialization
 import TauCeti.FieldTheory.RatFunc.NumDenom
@@ -76,3 +78,31 @@ theorem eval_comp_rescale (q : Kˣ) (t : K) :
   funext fun f ↦ f.eval_rescale q t
 
 end TauCeti.RatFunc
+
+namespace RatFunc
+
+open TauCeti.RatFunc
+
+variable {K : Type*} [Field K]
+
+/-- At infinity the exponent of the rescaling factor is the degree difference. -/
+@[simp] theorem leadingCoeffHom_rescale (q : Kˣ) (f : RatFunc K) :
+    leadingCoeffHom (rescale q f) = ↑(q ^ f.intDegree) * leadingCoeffHom f := by
+  have hd : (Polynomial.C (q : K) * Polynomial.X).natDegree ≠ 0 := by simp
+  rw [f.rescale_eq_div_comp, leadingCoeffHom_div_algebraMap, Polynomial.leadingCoeff_comp hd,
+    Polynomial.leadingCoeff_comp hd, leadingCoeffHom_apply, intDegree, zpow_sub]
+  simp [Polynomial.leadingCoeff_mul, (monic_denom f).leadingCoeff]
+  ring
+
+/-- Rescaling preserves the pole order at infinity. -/
+@[simp] theorem intDegree_rescale (q : Kˣ) (f : RatFunc K) :
+    (rescale q f).intDegree = f.intDegree := by
+  by_cases hf : f = 0
+  · simp [hf]
+  have hn := (map_ne_zero (rescale q)).mpr hf
+  rw [f.rescale_eq_div_comp] at hn ⊢
+  obtain ⟨hp, hq⟩ := div_ne_zero_iff.mp hn
+  rw [intDegree_div hp hq, intDegree_polynomial, intDegree_polynomial]
+  simp [Polynomial.natDegree_comp, intDegree]
+
+end RatFunc
