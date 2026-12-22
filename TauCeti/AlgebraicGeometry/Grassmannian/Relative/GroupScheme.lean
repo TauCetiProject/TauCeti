@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.HopfIdeal
 public import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange.AffineOpen
+public import TauCeti.AlgebraicGeometry.Modules.Algebra.Quasicoherent
 
 /-!
 # The Hopf-ideal locus of a group scheme affine over an arbitrary base
@@ -15,8 +16,11 @@ Let `π : G ⟶ X` be a group scheme over a scheme `X` whose structure morphism 
 `k` be a natural number. The function algebra `π_* 𝒪_G` is a quasi-coherent sheaf on `X`, and its
 relative Grassmannian `G(k, π_* 𝒪_G)` parametrises the locally free rank-`k` quotients of
 `π_* 𝒪_G`. This file cuts out the closed subscheme of `G(k, π_* 𝒪_G)` over which the universal
-submodule is a Hopf ideal (`CategoryTheory.Over.grassmannianHopfIdealLocus`), the parameter scheme
-of the closed subgroup schemes of `G` that are finite locally free of rank `k` over the base.
+submodule is a Hopf ideal (`CategoryTheory.Over.grassmannianHopfIdealLocus`). This locus is
+intended to parametrise the closed subgroup schemes of `G` that are finite locally free of rank `k`
+over the base; over an affine base this classification is
+`Module.Grassmannian.hopfIdealLocusEquivClosedSubgroupScheme`, and over a general base it is not
+yet proved.
 
 Over an affine open `U` of `X`, the sections of `π_* 𝒪_G` are the coordinate Hopf algebra
 `Γ(G ×_X Spec Γ(X, U), ⊤)` of the base change of `G` to `U`
@@ -62,21 +66,7 @@ open CategoryTheory Limits TensorProduct AlgebraicGeometry Module.Grassmannian
 
 namespace CategoryTheory.Over
 
-variable {X : Scheme.{u}} (G : Over X)
-
-/-- `AlgebraicGeometry.Scheme.Hom.overSpecPullbackFromSpec` at an affine open given as an element
-of `X.affineOpens`, so that instance search finds it in families indexed by affine opens. -/
-noncomputable instance overSpecPullbackFromSpecAffineOpens (U : X.affineOpens) :
-    (Limits.pullback G.hom U.property.fromSpec).Over (Spec Γ(X, U.val)) :=
-  Scheme.Hom.overSpecPullbackFromSpec G.hom U.property
-
-/-- `CategoryTheory.Over.grpObjAsOverPullbackFromSpec` at an affine open given as an element of
-`X.affineOpens`, so that instance search finds it in families indexed by affine opens. -/
-noncomputable instance grpObjAsOverPullbackFromSpecAffineOpens [GrpObj G] (U : X.affineOpens) :
-    GrpObj ((Limits.pullback G.hom U.property.fromSpec).asOver (Spec Γ(X, U.val))) :=
-  CategoryTheory.Over.grpObjAsOverPullbackFromSpec G U.property
-
-variable [GrpObj G] [IsAffineHom G.hom] (k : ℕ)
+variable {X : Scheme.{u}} (G : Over X) [GrpObj G] [IsAffineHom G.hom] (k : ℕ)
 
 /-- The **closed subscheme of Hopf ideals in the relative Grassmannian of a group scheme**: for a
 group scheme `G` affine over `X`, the closed subscheme of the relative Grassmannian
@@ -114,14 +104,9 @@ Hopf algebra `Γ(G ×_X Spec Γ(X, U), ⊤)`, transported along
 theorem comap_grassmannianι_grassmannianHopfIdealLocus (U : X.affineOpens) :
     (G.grassmannianHopfIdealLocus k).comap (Scheme.Modules.grassmannianι _ k U) =
       (schemeHopfIdealLocus Γ(X, U.val) Γ(Limits.pullback G.hom U.property.fromSpec, ⊤) k).comap
-        (schemeIsoOfLinearEquiv k (G.hom.pushforwardSectionsLinearEquiv U.property)).hom :=
-  Scheme.Modules.comap_grassmannianι_grassmannianHopfIdealLocus _ k
-    (fun U ↦ Γ(Limits.pullback G.hom U.property.fromSpec, ⊤))
-    (fun U ↦ G.hom.pushforwardSectionsLinearEquiv U.property)
-    (fun h ↦ CategoryTheory.Over.affineOpenRestrictBialgEquiv G _ _ h)
-    (fun h s ↦
-      CategoryTheory.Over.affineOpenRestrictBialgEquiv_one_tmul_pushforwardSectionsLinearEquiv
-        G _ _ h s) U
+        (schemeIsoOfLinearEquiv k (G.hom.pushforwardSectionsLinearEquiv U.property)).hom := by
+  rw [grassmannianHopfIdealLocus_def]
+  exact Scheme.Modules.comap_grassmannianι_grassmannianHopfIdealLocus _ k _ _ _ _ U
 
 /-- **The universal property of `grassmannianHopfIdealLocus` on points.** For an affine open `U`
 of `X`, a `Γ(X, U)`-algebra `A` and a point `N` of `G(k, A ⊗[Γ(X, U)] Γ(π_* 𝒪_G, U); A)`, the
@@ -137,13 +122,8 @@ theorem grassmannianHopfIdealLocus_le_ker_toSchemeHom_comp_iff (U : X.affineOpen
         I.restrictScalars A = N.toSubmodule.map
           ((G.hom.pushforwardSectionsLinearEquiv U.property).baseChange Γ(X, U.val) A _
             _).toLinearMap ∧
-          I.IsTwoSided ∧ I.IsHopfIdeal A :=
-  Scheme.Modules.grassmannianHopfIdealLocus_le_ker_toSchemeHom_comp_iff _ k
-    (fun U ↦ Γ(Limits.pullback G.hom U.property.fromSpec, ⊤))
-    (fun U ↦ G.hom.pushforwardSectionsLinearEquiv U.property)
-    (fun h ↦ CategoryTheory.Over.affineOpenRestrictBialgEquiv G _ _ h)
-    (fun h s ↦
-      CategoryTheory.Over.affineOpenRestrictBialgEquiv_one_tmul_pushforwardSectionsLinearEquiv
-        G _ _ h s) U N
+          I.IsTwoSided ∧ I.IsHopfIdeal A := by
+  rw [grassmannianHopfIdealLocus_def]
+  exact Scheme.Modules.grassmannianHopfIdealLocus_le_ker_toSchemeHom_comp_iff _ k _ _ _ _ U N
 
 end CategoryTheory.Over
