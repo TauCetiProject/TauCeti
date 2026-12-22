@@ -46,6 +46,8 @@ of `T⁻¹`.
   `T ^ (-k N)` times the reflection of `p` at `T ^ k`.
 * `LaurentPolynomial.toLaurent_reflect`: the reflection of `p` at a bound `N` on its degree is
   `T ^ N p(T⁻¹)`.
+* `Polynomial.toLaurent_expand_X_pow_mul`: under `X ↦ T ^ k`, multiplication by `X ^ n`
+  becomes multiplication by `T (k n)`.
 * `LaurentPolynomial.toLaurent_comp_mapRingHom`: the inclusion of polynomials commutes with maps
   of coefficient rings.
 * `Polynomial.toLaurent_mul_T_neg_one`: `p T⁻¹ = divX p + p(0) T⁻¹`.
@@ -150,6 +152,14 @@ theorem toLaurent_reflect {p : R[X]} {N : ℕ} (hp : p.natDegree ≤ N) :
     toLaurent (reflect N p) = T N * invert (toLaurent p) := by
   rw [← expand_one p, invert_toLaurent_expand hp 1, expand_one, T_pow, mul_left_comm, ← T_add]
   simp
+
+/-- Under the substitution `X ↦ T ^ k`, multiplication by `X ^ n` becomes multiplication by
+`T (k n)`. -/
+theorem _root_.Polynomial.toLaurent_expand_X_pow_mul (k n : ℕ) (p : R[X]) :
+    toLaurent (expand R k (X ^ n * p)) = T (k * n) * toLaurent (expand R k p) := by
+  rw [map_mul, map_mul, map_pow, expand_X, ← pow_mul, toLaurent_X_pow]
+  push_cast
+  rfl
 
 end CommSemiring
 
