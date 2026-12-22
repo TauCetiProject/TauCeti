@@ -49,6 +49,9 @@ extension. On the polynomial side, the `r`-th Weil power of a Weil `q`-polynomia
 * `TauCeti.aroots_weilPower`, `TauCeti.weilPowerSum_eq`: over an algebraically closed field the
   roots of the Weil power are the `r`-th powers of the roots of `P`, and the power sum is their
   sum, with multiplicity.
+* `TauCeti.weilPower_eq_weilPower_iff`: over an algebraically closed field, two monic polynomials
+  have the same `r`-th Weil power exactly when the `r`-th powers of their roots agree, with
+  multiplicity.
 * `TauCeti.prod_nthRootsFinset_comp_weilPower`: for `0 < r`,
   `∏_{μ ^ r = 1} P(μ X) = (-1) ^ ((r - 1) n) P⁽ʳ⁾(X ^ r)` over any field containing a primitive
   `r`-th root of unity, such as `ℂ`, where `n = natDegree P`.
@@ -253,6 +256,30 @@ theorem weilPowerSum_eq_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).
     AdjoinRoot.map_trace_mk_eq_sum_roots_of_splits _ hP hs, aroots_def]
   simp
 
+/-- Let `P` and `Q` split over an integral domain `L` containing `R`. Their `r`-th Weil powers agree
+exactly when the `r`-th powers of their roots in `L` agree, with multiplicity. -/
+theorem weilPower_eq_weilPower_iff_of_splits {L : Type*} [CommRing L] [IsDomain L] [Algebra R L]
+    [FaithfulSMul R L] {Q : R[X]} (hP : P.Monic) (hQ : Q.Monic)
+    (hsP : (P.map (algebraMap R L)).Splits) (hsQ : (Q.map (algebraMap R L)).Splits) (r : ℕ) :
+    weilPower hP r = weilPower hQ r ↔
+      (P.aroots L).map (· ^ r) = (Q.aroots L).map (· ^ r) := by
+  -- Compare the roots in the fraction field `F` of `L`.
+  let F := FractionRing L
+  have : FaithfulSMul R F := FaithfulSMul.trans R L F
+  have hinj := FaithfulSMul.algebraMap_injective L F
+  have hroots {S : R[X]} (hs : (S.map (algebraMap R L)).Splits) :
+      ((S.aroots L).map (· ^ r)).map (algebraMap L F) = (S.aroots F).map (· ^ r) := by
+    rw [← hs.map_aroots_algebraMap (B := F)]
+    simp only [Multiset.map_map, Function.comp_def, map_pow]
+  have hPF : (P.map (algebraMap R F)).Splits := hsP.of_isScalarTower F
+  have hQF : (Q.map (algebraMap R F)).Splits := hsQ.of_isScalarTower F
+  rw [← (Multiset.map_injective hinj).eq_iff, hroots hsP, hroots hsQ]
+  refine ⟨fun h ↦ ?_, fun h ↦ map_injective _ (FaithfulSMul.algebraMap_injective R F) ?_⟩
+  · rw [← aroots_weilPower_of_splits hP hPF, ← aroots_weilPower_of_splits hQ hQF, h]
+  · have hprod := congrArg (fun m : Multiset F ↦ (m.map fun a ↦ X - C a).prod) h
+    simpa only [map_weilPower_of_splits hP hPF, map_weilPower_of_splits hQ hQF,
+      Multiset.map_map, Function.comp_def] using hprod
+
 /-- **The Weil power and roots of unity.** If a field `K` contains a primitive `r`-th root of
 unity, with `0 < r`, then `∏_{μ ^ r = 1} P(μ X) = (-1) ^ ((r - 1) n) P⁽ʳ⁾(X ^ r)` over `K`, where
 `n` is the degree of `P` and `P⁽ʳ⁾` its `r`-th Weil power. Over `ℂ`, take
@@ -296,6 +323,13 @@ powers of the roots of `P`, with multiplicity. -/
 theorem weilPowerSum_eq (hP : P.Monic) (r : ℕ) :
     algebraMap R K (weilPowerSum hP r) = ((P.aroots K).map (· ^ r)).sum :=
   weilPowerSum_eq_of_splits hP (IsAlgClosed.splits _) r
+
+/-- Over an algebraically closed field `K` containing `R`, the `r`-th Weil powers of `P` and `Q`
+agree exactly when the `r`-th powers of their roots agree, with multiplicity. -/
+theorem weilPower_eq_weilPower_iff [FaithfulSMul R K] {Q : R[X]} (hP : P.Monic) (hQ : Q.Monic)
+    (r : ℕ) : weilPower hP r = weilPower hQ r ↔
+      (P.aroots K).map (· ^ r) = (Q.aroots K).map (· ^ r) :=
+  weilPower_eq_weilPower_iff_of_splits hP hQ (IsAlgClosed.splits _) (IsAlgClosed.splits _) r
 
 end Roots
 

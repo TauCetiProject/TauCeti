@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.WeilPolynomial.Power
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.NumberTheory.MahlerMeasure
 
 /-!
@@ -37,8 +37,6 @@ abelian variety.
 * `TauCeti.IsTwistOver.refl`, `TauCeti.IsTwistOver.symm`, `TauCeti.IsTwistOver.trans`: the
   equivalence relation at a fixed exponent.
 * `TauCeti.IsTwistOver.of_dvd`: twists at exponent `r` are twists at every positive multiple.
-* `TauCeti.weilPower_eq_weilPower_iff`: over an algebraically closed field, the `r`-th Weil powers
-  of `P` and `Q` agree exactly when the `r`-th powers of their roots agree with multiplicity.
 * `TauCeti.IsTwistOver.rootMultiplicity_zero_eq`: over a reduced ring, twists have the same
   multiplicity of the root `0`.
 * `TauCeti.IsWeilPolynomial.of_isTwistOver`: a twist of a Weil `q`-polynomial is a Weil
@@ -88,9 +86,9 @@ theorem monic_right (h : IsTwistOver r P Q) : Q.Monic :=
   (isTwistOver_def.1 h).2.snd.fst
 
 /-- The Weil powers of twists at exponent `r` agree. -/
-theorem weilPower_eq (h : IsTwistOver r P Q) (hP : P.Monic) (hQ : Q.Monic) :
-    weilPower hP r = weilPower hQ r :=
-  ((isTwistOver_iff hP hQ).1 h).2
+theorem weilPower_eq (h : IsTwistOver r P Q) :
+    weilPower h.monic_left r = weilPower h.monic_right r :=
+  ((isTwistOver_iff h.monic_left h.monic_right).1 h).2
 
 /-- A monic polynomial is a twist of itself at every positive exponent. -/
 protected theorem refl (hP : P.Monic) (hr : 0 < r) : IsTwistOver r P P :=
@@ -99,32 +97,31 @@ protected theorem refl (hP : P.Monic) (hr : 0 < r) : IsTwistOver r P P :=
 /-- Being twists at exponent `r` is symmetric. -/
 @[symm]
 protected theorem symm (h : IsTwistOver r P Q) : IsTwistOver r Q P :=
-  (isTwistOver_iff h.monic_right h.monic_left).2 ⟨h.pos, (h.weilPower_eq _ _).symm⟩
+  (isTwistOver_iff h.monic_right h.monic_left).2 ⟨h.pos, h.weilPower_eq.symm⟩
 
 /-- Being twists at exponent `r` is transitive. -/
 @[trans]
 protected theorem trans {S : R[X]} (h : IsTwistOver r P Q) (h' : IsTwistOver r Q S) :
     IsTwistOver r P S :=
   (isTwistOver_iff h.monic_left h'.monic_right).2
-    ⟨h.pos, (h.weilPower_eq _ h.monic_right).trans (h'.weilPower_eq _ _)⟩
+    ⟨h.pos, h.weilPower_eq.trans h'.weilPower_eq⟩
 
 /-- Twists at exponent `r` are twists at every positive multiple of `r`. -/
 theorem of_dvd (h : IsTwistOver r P Q) (hrs : r ∣ s) (hs : 0 < s) : IsTwistOver s P Q := by
   obtain ⟨t, rfl⟩ := hrs
   refine (isTwistOver_iff h.monic_left h.monic_right).2 ⟨hs, ?_⟩
   rw [← weilPower_weilPower h.monic_left, ← weilPower_weilPower h.monic_right]
-  simp only [h.weilPower_eq h.monic_left h.monic_right]
+  simp only [h.weilPower_eq]
 
 /-- The images of twists under a ring homomorphism are twists at the same exponent. -/
 theorem map {S : Type*} [CommRing S] (h : IsTwistOver r P Q) (f : R →+* S) :
     IsTwistOver r (P.map f) (Q.map f) := by
   refine (isTwistOver_iff (h.monic_left.map f) (h.monic_right.map f)).2 ⟨h.pos, ?_⟩
-  rw [← map_weilPower f h.monic_left, ← map_weilPower f h.monic_right,
-    h.weilPower_eq h.monic_left h.monic_right]
+  rw [← map_weilPower f h.monic_left, ← map_weilPower f h.monic_right, h.weilPower_eq]
 
 /-- Twists have the same degree. -/
 theorem natDegree_eq (h : IsTwistOver r P Q) : P.natDegree = Q.natDegree := by
-  simpa using congrArg natDegree (h.weilPower_eq h.monic_left h.monic_right)
+  simpa using congrArg natDegree h.weilPower_eq
 
 end IsTwistOver
 
@@ -141,7 +138,7 @@ theorem not_isTwistOver_zero : ¬ IsTwistOver 0 P Q :=
 @[simp]
 theorem isTwistOver_one_iff : IsTwistOver 1 P Q ↔ P.Monic ∧ P = Q := by
   refine ⟨fun h ↦ ⟨h.monic_left, ?_⟩, ?_⟩
-  · simpa using h.weilPower_eq h.monic_left h.monic_right
+  · simpa using h.weilPower_eq
   · rintro ⟨hP, rfl⟩
     exact .refl hP one_pos
 
@@ -193,45 +190,17 @@ theorem twistDegree_eq_one_iff (hP : P.Monic) : twistDegree P Q = 1 ↔ P = Q :=
   · rintro rfl
     exact twistDegree_self hP
 
-section Roots
-
-variable {K : Type*} [Field K] [Algebra R K] [FaithfulSMul R K]
-
-/-- Let `P` and `Q` split over a field `K` containing `R`. Their `r`-th Weil powers agree exactly
-when the `r`-th powers of their roots in `K` agree, with multiplicity. -/
-theorem weilPower_eq_weilPower_iff_of_splits (hP : P.Monic) (hQ : Q.Monic)
-    (hsP : (P.map (algebraMap R K)).Splits) (hsQ : (Q.map (algebraMap R K)).Splits) (r : ℕ) :
-    weilPower hP r = weilPower hQ r ↔
-      (P.aroots K).map (· ^ r) = (Q.aroots K).map (· ^ r) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ map_injective _ (FaithfulSMul.algebraMap_injective R K) ?_⟩
-  · rw [← aroots_weilPower_of_splits hP hsP, ← aroots_weilPower_of_splits hQ hsQ, h]
-  · have hprod := congrArg (fun m : Multiset K ↦ (m.map fun a ↦ X - C a).prod) h
-    simpa only [map_weilPower_of_splits hP hsP, map_weilPower_of_splits hQ hsQ,
-      Multiset.map_map, Function.comp_def] using hprod
-
-/-- Over an algebraically closed field `K` containing `R`, the `r`-th Weil powers of `P` and `Q`
-agree exactly when the `r`-th powers of their roots agree, with multiplicity. -/
-theorem weilPower_eq_weilPower_iff [IsAlgClosed K] (hP : P.Monic) (hQ : Q.Monic) (r : ℕ) :
-    weilPower hP r = weilPower hQ r ↔
-      (P.aroots K).map (· ^ r) = (Q.aroots K).map (· ^ r) :=
-  weilPower_eq_weilPower_iff_of_splits hP hQ (IsAlgClosed.splits _) (IsAlgClosed.splits _) r
-
-end Roots
-
 /-- The case of an integral domain of `IsTwistOver.rootMultiplicity_zero_eq`. -/
 private theorem rootMultiplicity_zero_eq_of_isDomain [IsDomain R] (h : IsTwistOver r P Q) :
     P.rootMultiplicity 0 = Q.rootMultiplicity 0 := by
   classical
   let K := AlgebraicClosure (FractionRing R)
-  have hinj : Function.Injective (algebraMap R K) := by
-    rw [IsScalarTower.algebraMap_eq R (FractionRing R) K]
-    exact (algebraMap (FractionRing R) K).injective.comp (IsFractionRing.injective R _)
-  have : FaithfulSMul R K := (faithfulSMul_iff_algebraMap_injective R K).mpr hinj
+  have hinj := FaithfulSMul.algebraMap_injective R K
   have key (S : R[X]) : S.rootMultiplicity 0 = ((S.aroots K).map (· ^ r)).count 0 := by
     rw [eq_rootMultiplicity_map hinj, map_zero, ← count_roots, ← aroots_def,
       Multiset.count_map, Multiset.count_eq_card_filter_eq]
     simp only [eq_comm (a := (0 : K)), pow_eq_zero_iff h.pos.ne']
-  rw [key, key, (weilPower_eq_weilPower_iff h.monic_left h.monic_right r).mp (h.weilPower_eq _ _)]
+  rw [key, key, (weilPower_eq_weilPower_iff h.monic_left h.monic_right r).mp h.weilPower_eq]
 
 /-- Over a reduced ring, twists have the same multiplicity of the root `0`. -/
 theorem IsTwistOver.rootMultiplicity_zero_eq [IsReduced R] (h : IsTwistOver r P Q) :
@@ -245,10 +214,9 @@ theorem IsTwistOver.rootMultiplicity_zero_eq [IsReduced R] (h : IsTwistOver r P 
     refine (nilpotent_iff_mem_prime.mpr fun J hJ ↦ ?_).eq_zero
     let f := Ideal.Quotient.mk J
     have hf := h.map f
-    have hdvd : (X - C 0) ^ A.rootMultiplicity 0 ∣ A := pow_rootMultiplicity_dvd A 0
     have hle : A.rootMultiplicity 0 ≤ (B.map f).rootMultiplicity 0 := by
-      rw [← rootMultiplicity_zero_eq_of_isDomain hf, le_rootMultiplicity_iff hf.monic_left.ne_zero]
-      simpa using Polynomial.map_dvd f hdvd
+      rw [← rootMultiplicity_zero_eq_of_isDomain hf]
+      simpa using le_rootMultiplicity_map hf.monic_left.ne_zero (0 : R)
     rw [le_rootMultiplicity_iff hf.monic_right.ne_zero, map_zero, sub_zero, X_pow_dvd_iff] at hle
     exact Ideal.Quotient.eq_zero_iff_mem.mp (by simpa [f] using hle d hd)
   exact le_antisymm (key h) (key h.symm)
@@ -257,7 +225,7 @@ theorem IsTwistOver.rootMultiplicity_zero_eq [IsReduced R] (h : IsTwistOver r P 
 theorem IsWeilPolynomial.of_isTwistOver {q : ℕ} {P Q : ℤ[X]} (hP : IsWeilPolynomial q P)
     (h : IsTwistOver r P Q) : IsWeilPolynomial q Q :=
   (isWeilPolynomial_weilPower_iff h.monic_right h.pos).mp
-    (h.weilPower_eq hP.monic h.monic_right ▸ hP.weilPower r)
+    (h.weilPower_eq ▸ hP.weilPower r)
 
 /-- An integer polynomial `P` has only finitely many twists with integer coefficients, over all
 exponents together. -/
@@ -269,7 +237,7 @@ theorem finite_setOf_exists_isTwistOver (P : ℤ[X]) :
   rintro Q ⟨r, h⟩
   refine ⟨h.monic_right, h.natDegree_eq.ge, fun z hz ↦ ?_⟩
   have hz' : z ^ r ∈ (P.aroots ℂ).map (· ^ r) := by
-    rw [(weilPower_eq_weilPower_iff h.monic_left h.monic_right r).mp (h.weilPower_eq _ _)]
+    rw [(weilPower_eq_weilPower_iff h.monic_left h.monic_right r).mp h.weilPower_eq]
     exact Multiset.mem_map_of_mem _ hz
   obtain ⟨α, hα, hαz⟩ := Multiset.mem_map.mp hz'
   have hnorm : ‖z‖ = ‖α‖ := (pow_left_inj₀ (norm_nonneg _) (norm_nonneg _) h.pos.ne').mp
