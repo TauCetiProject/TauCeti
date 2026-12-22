@@ -625,12 +625,15 @@ theorem col_eq_zero_of_isIntegral_of_forall_lt_one {y : Matrix κ ι E} {i : ι}
     y.col i = 0 := by
   by_contra hi
   obtain ⟨w⟩ := (inferInstance : Nonempty (InfinitePlace E))
-  have hlt (z : InfinitePlace E) : z ((yᴴ * y) i i) < 1 := by
-    rw [apply_conjTranspose_mul_self_apply]
+  -- The Hermitian square as an algebraic integer.
+  set a : 𝓞 E := ⟨_, h_int⟩
+  have ha_coe : (a : E) = (yᴴ * y) i i := RingOfIntegers.coe_mk h_int
+  have hlt (z : InfinitePlace E) : z (a : E) < 1 := by
+    rw [ha_coe, apply_conjTranspose_mul_self_apply]
     exact h_short z
-  have ha : (⟨_, h_int⟩ : 𝓞 E) ≠ 0 := fun h ↦
-    w.pos_iff.1 (apply_conjTranspose_mul_self_apply_pos hi w)
-      ((RingOfIntegers.map_mk _ h_int).symm.trans (RingOfIntegers.coe_eq_zero_iff.2 h))
+  have ha : a ≠ 0 := fun h ↦ w.pos_iff.1 (apply_conjTranspose_mul_self_apply_pos hi w) <| by
+    rw [← ha_coe, RingOfIntegers.coe_eq_algebraMap, RingOfIntegers.coe_eq_zero_iff]
+    exact h
   exact (hlt w).not_ge (InfinitePlace.one_le_of_lt_one ha fun z _ ↦ hlt z)
 
 /-- If the columns of `y` are orthogonal, `yᴴ y = diagonal q`, then at every infinite place `w`
