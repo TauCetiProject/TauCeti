@@ -139,6 +139,17 @@ theorem mackeyCoset_smul (s : G) (H K : Subgroup G) (k : K)
     rw [MulAction.Quotient.smul_mk, mackeyCoset_mk, mackeyCoset_mk, MulAction.Quotient.smul_mk,
       smul_eq_mul, smul_eq_mul, Subgroup.coe_mul, mul_assoc]
 
+/-- `TauCeti.mackeyCoset` is injective: `K ⊓ sHs⁻¹` is the whole stabilizer of `sH` in `K`. -/
+theorem mackeyCoset_injective (s : G) (H K : Subgroup G) :
+    Function.Injective (mackeyCoset s H K) := by
+  intro u v
+  induction u using QuotientGroup.induction_on with | H u =>
+  induction v using QuotientGroup.induction_on with | H v =>
+  intro h
+  rw [mackeyCoset_mk, mackeyCoset_mk, QuotientGroup.eq] at h
+  rw [QuotientGroup.eq, Subgroup.mem_subgroupOf, mem_mackeySubgroup_iff]
+  exact ⟨SetLike.coe_mem _, by simpa [mul_assoc] using h⟩
+
 /-- The map `(D, u) ↦ mackeyCoset (r D) H K u` behind `TauCeti.mackeyQuotientEquiv` is injective:
 equal values force the same double coset, and then the same coset of the Mackey subgroup. -/
 private theorem mackeyCoset_sigma_injective (H K : Subgroup G)
