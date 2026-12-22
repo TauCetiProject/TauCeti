@@ -7,18 +7,20 @@ module
 
 public import Mathlib.CategoryTheory.Generator.Basic
 public import Mathlib.CategoryTheory.Monoidal.Subcategory
+public import Mathlib.CategoryTheory.ObjectProperty.EpiMono
 public import TauCeti.CategoryTheory.Monoidal.Braided.Ribbon
 import TauCeti.CategoryTheory.Monoidal.Rigid.Braided
-import TauCeti.CategoryTheory.Monoidal.Rigid.Drinfeld
+import TauCeti.CategoryTheory.Monoidal.Rigid.DualFunctor
 
 /-!
 # Objects with self-dual twist
 
 A balanced rigid category is ribbon when `θ_{Xᘁ} = (θ_X)ᘁ` for every object `X`. This file studies
-the objects with this property. They contain the unit and are closed under tensor products and
-duals. If they are separating, for example if every object is a quotient of one of them, then the
-category is ribbon. So it is enough to check compatibility with duals on objects whose
-tensor products separate morphisms.
+the objects with this property, in a balanced category where every object has a right dual. They
+contain the unit and are closed under tensor products, duals, quotients and subobjects. If they are
+separating, for example if every object is a quotient of one of them, then the category is ribbon.
+So it is enough to check compatibility with duals on objects whose tensor products separate
+morphisms.
 
 This applies to categories which are not semisimple, where the ribbon property does not follow
 from equality of the left and right traces.
@@ -52,10 +54,12 @@ namespace TauCeti
 
 namespace BalancedCategory
 
-variable (C : Type u) [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
-  [RigidCategory C] [BalancedCategory C]
+section RightRigid
 
-/-- The objects `X` of a balanced rigid category with `θ_{Xᘁ} = (θ_X)ᘁ`. -/
+variable (C : Type u) [Category.{v} C] [MonoidalCategory C] [BraidedCategory C]
+  [RightRigidCategory C] [BalancedCategory C]
+
+/-- The objects `X` of a balanced right rigid category with `θ_{Xᘁ} = (θ_X)ᘁ`. -/
 def hasSelfDualTwist : ObjectProperty C := fun X =>
   twist.hom.app (Xᘁ : C) = (twist.hom.app X)ᘁ
 
@@ -63,11 +67,6 @@ variable {C}
 
 theorem hasSelfDualTwist_iff {X : C} :
     hasSelfDualTwist C X ↔ twist.hom.app (Xᘁ : C) = (twist.hom.app X)ᘁ := Iff.rfl
-
-/-- A category is ribbon if and only if every object has self-dual twist. -/
-theorem ribbonCategory_iff_forall_hasSelfDualTwist :
-    RibbonCategory C ↔ ∀ X : C, hasSelfDualTwist C X :=
-  ⟨fun h => h.twist_rightDual, fun h => ⟨h⟩⟩
 
 /-- The twist of `X` is self-dual if and only if it slides across the evaluation of any given
 exact pairing of `X` with an object `X'`. -/
@@ -89,6 +88,7 @@ theorem hasSelfDualTwist_iff_evaluation {X : C} (X' : C) [ExactPairing X X'] :
   exact ⟨fun h => h ▸ hm, fun h => rightHom_ext (X := X) (Y := (Xᘁ : C)) (h.trans hm.symm)⟩
 
 /-- The twist of the unit is self-dual. -/
+@[simp]
 theorem hasSelfDualTwist_tensorUnit : hasSelfDualTwist C (𝟙_ C) := by
   rw [hasSelfDualTwist_iff_evaluation (𝟙_ C), twist_hom_app_unit]
   exact congrArg (· ≫ ε_ (𝟙_ C) (𝟙_ C)) ((id_whiskerRight _ _).trans (whiskerLeft_id _ _).symm)
@@ -175,23 +175,38 @@ theorem hasSelfDualTwist_of_epi {X Y : C} (p : X ⟶ Y) [Epi p] (hX : hasSelfDua
 /-- A subobject of an object with self-dual twist has self-dual twist. -/
 theorem hasSelfDualTwist_of_mono {X Y : C} (i : X ⟶ Y) [Mono i] (hY : hasSelfDualTwist C Y) :
     hasSelfDualTwist C X := by
-  have : Epi (iᘁ) := ⟨fun {Z} f g h => rightDualHom_ext (X := X) ?_⟩
-  · exact hasSelfDualTwist_rightDual_iff.mp
-      (hasSelfDualTwist_of_epi (iᘁ) (hasSelfDualTwist_rightDual_iff.mpr hY))
-  have : Mono (i ▷ Z) := inferInstanceAs (Mono ((tensorRight Z).map i))
-  have key (f : (Xᘁ : C) ⟶ Z) : (η_ X Xᘁ ≫ X ◁ f) ≫ i ▷ Z = η_ Y Yᘁ ≫ Y ◁ (iᘁ ≫ f) := by
-    rw [whiskerLeft_comp, coevaluation_comp_rightAdjointMate_assoc, Category.assoc,
-      whisker_exchange]
-  rw [← cancel_mono (i ▷ Z), key, key, h]
+  -- Right duality is an equivalence onto the opposite category, so `iᘁ` is an epimorphism.
+  have : Epi (iᘁ) := by
+    let : RigidCategory C := rigidCategoryOfRightRigidCategory
+    let F := rightDualFunctor C ⋙ (MonoidalOpposite.unmopEquiv Cᵒᵖ).functor
+    exact unop_epi_of_mono (F.map i)
+  exact hasSelfDualTwist_rightDual_iff.mp
+    (hasSelfDualTwist_of_epi (iᘁ) (hasSelfDualTwist_rightDual_iff.mpr hY))
 
-/-- The objects with self-dual twist are closed under isomorphisms. -/
-instance : (hasSelfDualTwist C).IsClosedUnderIsomorphisms where
-  of_iso e hX := hasSelfDualTwist_of_epi e.hom hX
+/-- The objects with self-dual twist are closed under quotients. -/
+instance : (hasSelfDualTwist C).IsClosedUnderQuotients where
+  prop_of_epi p _ hX := hasSelfDualTwist_of_epi p hX
+
+/-- The objects with self-dual twist are closed under subobjects. -/
+instance : (hasSelfDualTwist C).IsClosedUnderSubobjects where
+  prop_of_mono i _ hY := hasSelfDualTwist_of_mono i hY
 
 /-- The objects with self-dual twist contain the unit and are closed under tensor products. -/
 instance : (hasSelfDualTwist C).IsMonoidal where
   prop_unit := hasSelfDualTwist_tensorUnit
   prop_tensor _ _ hX hY := hasSelfDualTwist_tensorObj hX hY
+
+end RightRigid
+
+section Rigid
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [BraidedCategory C] [RigidCategory C]
+  [BalancedCategory C]
+
+/-- A category is ribbon if and only if every object has self-dual twist. -/
+theorem ribbonCategory_iff_forall_hasSelfDualTwist :
+    RibbonCategory C ↔ ∀ X : C, hasSelfDualTwist C X :=
+  ⟨fun h => h.twist_rightDual, fun h => ⟨h⟩⟩
 
 /-- If the objects of a separating property have self-dual twist, then the category is ribbon. -/
 theorem ribbonCategory_of_isSeparating {P : ObjectProperty C} (hP : P.IsSeparating)
@@ -205,6 +220,8 @@ theorem ribbonCategory_iff_isSeparating_hasSelfDualTwist :
     RibbonCategory C ↔ (hasSelfDualTwist C).IsSeparating := by
   refine ⟨fun h X Y f g hfg => ?_, fun h => ribbonCategory_of_isSeparating h le_rfl⟩
   simpa using hfg X (h.twist_rightDual X) (𝟙 X)
+
+end Rigid
 
 end BalancedCategory
 
