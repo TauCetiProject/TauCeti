@@ -8,6 +8,8 @@ module
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
 
+import TauCeti.QuantumGroups.QuantumInteger.Laurent.FactorialEval
+
 /-!
 # The specialized integral form
 
@@ -27,6 +29,17 @@ before they are specialized.
   `specializedDividedE`, `specializedDividedF`: the images `1 ⊗ x` in `U_R` of the generators `x`
   of `U_A`, characterized by the `_def` lemmas, with `specializedK_zero`,
   `specializedK_mul_specializedK` and the `_zero` lemmas for the binomials and divided powers.
+* `TauCeti.QuantizedEnvelopingAlgebra.toSpecialized D R`: the homomorphism `U_A → U_R`, `x ↦ 1 ⊗ x`.
+
+## Main results
+
+* `algebraMap_smul_toSpecialized`: a relation `a x = y` of `U_v` with `a ∈ A` and `x, y ∈ U_A` holds
+  in `U_R`.
+* `toSpecialized_pow`, `specializedDividedE_one_pow`, `specializedDividedF_one_pow`: the relation
+  `xⁿ = [n]! x^(n)` in `U_R`, for every `R`. If `[n]!` is zero in `R`, then `xⁿ = 0`.
+* `toSpecialized_quantumDividedPower`, `quantumDividedPower_specializedDividedE`,
+  `quantumDividedPower_specializedDividedF`: over a field `K`, the specialized divided powers are
+  the divided powers `xⁿ / [n]!` formed in `U_K`, when `[n]! ≠ 0` in `K`.
 
 ## References
 
@@ -130,6 +143,109 @@ theorem specializedK_add (y z : Y) :
 @[simp] theorem specializedDividedF_zero (i : ι) : specializedDividedF D R i 0 = 1 := by
   rw [specializedDividedF_def, Algebra.TensorProduct.one_def]
   exact congrArg _ (Subtype.ext (quantumDividedPower_zero _ _))
+
+/-! ### The map `U_A → U_R` -/
+
+/-- The homomorphism `U_A → U_R`, `x ↦ 1 ⊗ x`. -/
+noncomputable abbrev toSpecialized :
+    integralForm D (FractionRing ℤ[T;T⁻¹]) →ₐ[ℤ[T;T⁻¹]] IntegralFormBaseChange D R :=
+  Algebra.TensorProduct.includeRight
+
+theorem toSpecialized_apply (x : integralForm D (FractionRing ℤ[T;T⁻¹])) :
+    toSpecialized D R x = 1 ⊗ₜ x :=
+  Algebra.TensorProduct.includeRight_apply x
+
+/-- An identity `a x = y` in `U_v`, with `a ∈ A` and `x, y ∈ U_A`, holds in `U_R`. This is how the
+relations of `U_v`, whose denominators are cleared by `a`, are carried to `U_R`. -/
+theorem algebraMap_smul_toSpecialized {a : ℤ[T;T⁻¹]}
+    {x y : integralForm D (FractionRing ℤ[T;T⁻¹])}
+    (h : algebraMap ℤ[T;T⁻¹] (FractionRing ℤ[T;T⁻¹]) a •
+      (x : QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹]))) = y) :
+    algebraMap ℤ[T;T⁻¹] R a • toSpecialized D R x = toSpecialized D R y := by
+  rw [algebraMap_smul, ← map_smul]
+  refine congrArg _ (Subtype.ext ?_)
+  rw [Subalgebra.coe_smul, ← h, algebraMap_smul]
+
+/-! ### Divided powers -/
+
+variable {D} in
+/-- If all divided powers `x^(n)` in `v^d` lie in `U_A`, then `xⁿ = [n]! x^(n)` holds in `U_R` for
+the images of `x = x^(1)` and `x^(n)`. Here `[n]!` is the quantum factorial in `v^d`, an element
+of `A`. -/
+theorem toSpecialized_pow {d : ℕ} (hd : 0 < d)
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹]))}
+    (hx : ∀ n, quantumDividedPower (laurentParameter (FractionRing ℤ[T;T⁻¹]) ^ d) x n ∈
+      integralForm D (FractionRing ℤ[T;T⁻¹])) (n : ℕ) :
+    toSpecialized D R ⟨_, hx 1⟩ ^ n =
+      algebraMap ℤ[T;T⁻¹] R (laurentEval (genericUnit ℤ ^ d) (laurentQuantumFactorial n)) •
+        toSpecialized D R ⟨_, hx n⟩ := by
+  have hv := (isGenericQuantumParameter_laurentParameter (FractionRing ℤ[T;T⁻¹])).pow hd
+  have hvn := quantumFactorial_ne_zero hv n
+  rw [← map_pow]
+  refine (algebraMap_smul_toSpecialized D R ?_).symm
+  rw [algebraMap_laurentEval_laurentQuantumFactorial hvn, Subalgebra.coe_pow]
+  dsimp only
+  rw [quantumDividedPower_one hv.sub_inv_ne_zero, quantumFactorial_smul_quantumDividedPower hvn]
+
+/-- `(1 ⊗ Eᵢ)ⁿ = [n]ᵢ! (1 ⊗ Eᵢ^(n))` in `U_R`, for every commutative `A`-algebra `R`. If `[n]ᵢ!`
+is zero in `R`, for instance at a root of unity, this says that `(1 ⊗ Eᵢ)ⁿ = 0`. -/
+theorem specializedDividedE_one_pow (i : ι) (n : ℕ) :
+    specializedDividedE D R i 1 ^ n =
+      algebraMap ℤ[T;T⁻¹] R
+          (laurentEval (genericUnit ℤ ^ D.symmetrizer i) (laurentQuantumFactorial n)) •
+        specializedDividedE D R i n := by
+  simpa only [specializedDividedE_def, toSpecialized_apply] using
+    toSpecialized_pow R (D.symmetrizer_pos i) (quantumDividedPower_e_mem_integralForm i) n
+
+/-- `(1 ⊗ Fᵢ)ⁿ = [n]ᵢ! (1 ⊗ Fᵢ^(n))` in `U_R`, for every commutative `A`-algebra `R`. If `[n]ᵢ!`
+is zero in `R`, for instance at a root of unity, this says that `(1 ⊗ Fᵢ)ⁿ = 0`. -/
+theorem specializedDividedF_one_pow (i : ι) (n : ℕ) :
+    specializedDividedF D R i 1 ^ n =
+      algebraMap ℤ[T;T⁻¹] R
+          (laurentEval (genericUnit ℤ ^ D.symmetrizer i) (laurentQuantumFactorial n)) •
+        specializedDividedF D R i n := by
+  simpa only [specializedDividedF_def, toSpecialized_apply] using
+    toSpecialized_pow R (D.symmetrizer_pos i) (quantumDividedPower_f_mem_integralForm i) n
+
+section Field
+
+variable (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
+
+variable {D K} in
+/-- If all divided powers `x^(n)` in `v^d` lie in `U_A`, then the image of `x^(n)` in `U_K` is the
+divided power in `q^d` of the image of `x^(1) = x`, for every `n` with `[n]! ≠ 0` in `q^d`. -/
+theorem toSpecialized_quantumDividedPower {d : ℕ} (hd : 0 < d)
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter (FractionRing ℤ[T;T⁻¹]))}
+    (hx : ∀ n, quantumDividedPower (laurentParameter (FractionRing ℤ[T;T⁻¹]) ^ d) x n ∈
+      integralForm D (FractionRing ℤ[T;T⁻¹])) {n : ℕ}
+    (hn : quantumFactorial (laurentParameter K ^ d) n ≠ 0) :
+    toSpecialized D K ⟨_, hx n⟩ =
+      quantumDividedPower (laurentParameter K ^ d) (toSpecialized D K ⟨_, hx 1⟩) n := by
+  have h := toSpecialized_pow K hd hx n
+  rw [algebraMap_laurentEval_laurentQuantumFactorial hn] at h
+  rw [quantumDividedPower_def _ (toSpecialized D K _), h, inv_smul_smul₀ hn]
+
+/-- **Divided powers in `U_K`**: `1 ⊗ Eᵢ^(n)` is `(1 ⊗ Eᵢ)ⁿ / [n]ᵢ!` if `[n]ᵢ! ≠ 0`. This holds for
+every `n` when `q` is not a root of unity. -/
+@[simp] theorem quantumDividedPower_specializedDividedE {i : ι} {n : ℕ}
+    (hn : quantumFactorial (laurentParameter K ^ D.symmetrizer i) n ≠ 0) :
+    quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (specializedDividedE D K i 1) n =
+      specializedDividedE D K i n := by
+  simpa only [specializedDividedE_def, toSpecialized_apply] using
+    (toSpecialized_quantumDividedPower (D.symmetrizer_pos i)
+      (quantumDividedPower_e_mem_integralForm i) hn).symm
+
+/-- **Divided powers in `U_K`**: `1 ⊗ Fᵢ^(n)` is `(1 ⊗ Fᵢ)ⁿ / [n]ᵢ!` if `[n]ᵢ! ≠ 0`. This holds for
+every `n` when `q` is not a root of unity. -/
+@[simp] theorem quantumDividedPower_specializedDividedF {i : ι} {n : ℕ}
+    (hn : quantumFactorial (laurentParameter K ^ D.symmetrizer i) n ≠ 0) :
+    quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (specializedDividedF D K i 1) n =
+      specializedDividedF D K i n := by
+  simpa only [specializedDividedF_def, toSpecialized_apply] using
+    (toSpecialized_quantumDividedPower (D.symmetrizer_pos i)
+      (quantumDividedPower_f_mem_integralForm i) hn).symm
+
+end Field
 
 end QuantizedEnvelopingAlgebra
 

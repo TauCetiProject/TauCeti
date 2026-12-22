@@ -8,7 +8,6 @@ module
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Presentation
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
-import TauCeti.QuantumGroups.QuantumInteger.Laurent.FactorialEval
 
 /-!
 # The specialized integral form at a generic parameter
@@ -22,10 +21,10 @@ may have any characteristic. So every `U_K`-module is a `U_q`-module with the sa
 
 The relations of `U_q` hold in `U_K` because they hold in `U_A` once the denominators
 `vᵢ - vᵢ⁻¹` are cleared, and these have nonzero image in `K`; the quantum Serre relations are
-already relations between divided powers in `U_A`. The map is surjective because the quantum
-factorials and the denominators of the toral binomials also have nonzero image in `K`, so the
-divided powers and binomials that generate `U_A` map to the divided powers and binomials formed
-in `U_q`.
+already relations between divided powers in `U_A`. The quantum factorials and the denominators of
+the toral binomials also have nonzero image in `K`, so the divided powers and toral binomials can be
+formed in `U_q`, and they map to the specialized ones in `U_K`. The map is surjective because the
+specialized divided powers and toral binomials, together with the `1 ⊗ K_y`, generate `U_K`.
 
 ## Main definitions
 
@@ -33,8 +32,6 @@ in `U_q`.
 
 ## Main results
 
-* `quantumDividedPower_specializedDividedE`, `quantumDividedPower_specializedDividedF`: in `U_K`
-  the specialized divided powers are `Eᵢⁿ / [n]ᵢ!` and `Fᵢⁿ / [n]ᵢ!`, when `[n]ᵢ! ≠ 0`.
 * `genericSpecialization_quantumDividedPower_e`, `genericSpecialization_quantumDividedPower_f`,
   `genericSpecialization_toralBinomial`, `genericSpecialization_simpleToralBinomial`: it sends the
   divided powers and toral binomials of `U_q` to the specialized ones.
@@ -56,94 +53,14 @@ namespace QuantizedEnvelopingAlgebra
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
   (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
 
-/-! ### Clearing denominators -/
-
 /-- The field of fractions `ℚ(v)` of `ℤ[v, v⁻¹]`. -/
 local notation "Qv" => FractionRing ℤ[T;T⁻¹]
 
-/-- The homomorphism `U_A → U_K`, `x ↦ 1 ⊗ x`. -/
-private noncomputable abbrev toSpecialized :
-    integralForm D Qv →ₐ[ℤ[T;T⁻¹]] IntegralFormBaseChange D K :=
-  Algebra.TensorProduct.includeRight
+/-! ### The quantum Serre relations -/
 
-/-- An identity `a x = y` in `U_v`, with `a ∈ A` and `x, y ∈ U_A`, holds in `U_K`. This is how the
-relations of `U_v`, whose denominators are cleared by `a`, are carried to `U_K`. -/
-private theorem algebraMap_smul_toSpecialized {a : ℤ[T;T⁻¹]} {x y : integralForm D Qv}
-    (h : algebraMap ℤ[T;T⁻¹] Qv a • (x : QuantizedEnvelopingAlgebra D (laurentParameter Qv)) = y) :
-    algebraMap ℤ[T;T⁻¹] K a • toSpecialized D K x = toSpecialized D K y := by
-  rw [algebraMap_smul, ← map_smul]
-  refine congrArg _ (Subtype.ext ?_)
-  rw [Subalgebra.coe_smul, ← h, algebraMap_smul]
-
-/-- `v^(dn) ∈ A` maps to `(q^d)^n`. -/
-private theorem algebraMap_T_mul (d : ℕ) (n : ℤ) :
-    algebraMap ℤ[T;T⁻¹] K (T (d * n)) = (laurentParameter K ^ d) ^ n := by
-  rw [algebraMap_T_eq_laurentParameter_zpow, zpow_mul, zpow_natCast]
-
-/-- `v^d - v^(-d) ∈ A` maps to `q^d - q^(-d)`. -/
-private theorem algebraMap_T_sub_T_neg (d : ℕ) :
-    algebraMap ℤ[T;T⁻¹] K (T d - T (-d)) =
-      laurentParameter K ^ d - (laurentParameter K ^ d)⁻¹ := by
-  simp
-
-/-- The quantum factorial `[n]!` in `v^d`, as an element of `A`. -/
-private noncomputable def factorialPow (d n : ℕ) : ℤ[T;T⁻¹] :=
-  laurentEval ((LaurentPolynomial.isUnit_T (R := ℤ) 1).unit ^ d) (laurentQuantumFactorial n)
-
-private theorem algebraMap_factorialPow {d n : ℕ}
-    (hn : quantumFactorial (laurentParameter K ^ d) n ≠ 0) :
-    algebraMap ℤ[T;T⁻¹] K (factorialPow d n) = quantumFactorial (laurentParameter K ^ d) n := by
-  rcases eq_or_ne n 0 with rfl | hn₀
-  · simp [factorialPow]
-  have hu : algebraMap ℤ[T;T⁻¹] K ((LaurentPolynomial.isUnit_T (R := ℤ) 1).unit ^ d : ℤ[T;T⁻¹]ˣ) =
-      laurentParameter K ^ d := by simp
-  rw [factorialPow, map_laurentEval_laurentQuantumFactorial _
-    (by rw [hu]; exact sub_inv_ne_zero_of_quantumFactorial_ne_zero hn₀ hn), hu]
-
-/-! ### Divided powers and the quantum Serre relations -/
-
-section DividedPower
+section Serre
 
 variable {D K}
-
-/-- If all divided powers `x^(n)` in `v^d` lie in `U_A`, then the image of `x^(n)` in `U_K` is the
-divided power in `q^d` of the image of `x^(1) = x`, for every `n` with `[n]! ≠ 0` in `q^d`. -/
-private theorem toSpecialized_quantumDividedPower {d : ℕ} (hd : 0 < d)
-    {x : QuantizedEnvelopingAlgebra D (laurentParameter Qv)}
-    (hx : ∀ n, quantumDividedPower (laurentParameter Qv ^ d) x n ∈ integralForm D Qv) {n : ℕ}
-    (hn : quantumFactorial (laurentParameter K ^ d) n ≠ 0) :
-    toSpecialized D K ⟨_, hx n⟩ =
-      quantumDividedPower (laurentParameter K ^ d) (toSpecialized D K ⟨_, hx 1⟩) n := by
-  have hv := (isGenericQuantumParameter_laurentParameter Qv).pow hd
-  have hvn := quantumFactorial_ne_zero hv n
-  rw [quantumDividedPower_def (laurentParameter K ^ d), eq_inv_smul_iff₀ hn,
-    ← algebraMap_factorialPow K hn, ← map_pow]
-  refine algebraMap_smul_toSpecialized D K ?_
-  rw [algebraMap_factorialPow Qv hvn, Subalgebra.coe_pow]
-  dsimp only
-  rw [quantumDividedPower_one hv.sub_inv_ne_zero, quantumDividedPower_def, smul_inv_smul₀ hvn]
-
-variable (D K) in
-/-- **Divided powers in `U_K`**: `1 ⊗ Eᵢ^(n)` is `(1 ⊗ Eᵢ)ⁿ / [n]ᵢ!` if `[n]ᵢ! ≠ 0`. This holds for
-every `n` when `q` is not a root of unity. -/
-@[simp] theorem quantumDividedPower_specializedDividedE {i : ι} {n : ℕ}
-    (hn : quantumFactorial (laurentParameter K ^ D.symmetrizer i) n ≠ 0) :
-    quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (specializedDividedE D K i 1) n =
-      specializedDividedE D K i n := by
-  rw [specializedDividedE_def, specializedDividedE_def]
-  exact (toSpecialized_quantumDividedPower (D.symmetrizer_pos i)
-    (quantumDividedPower_e_mem_integralForm i) hn).symm
-
-variable (D K) in
-/-- **Divided powers in `U_K`**: `1 ⊗ Fᵢ^(n)` is `(1 ⊗ Fᵢ)ⁿ / [n]ᵢ!` if `[n]ᵢ! ≠ 0`. This holds for
-every `n` when `q` is not a root of unity. -/
-@[simp] theorem quantumDividedPower_specializedDividedF {i : ι} {n : ℕ}
-    (hn : quantumFactorial (laurentParameter K ^ D.symmetrizer i) n ≠ 0) :
-    quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (specializedDividedF D K i 1) n =
-      specializedDividedF D K i n := by
-  rw [specializedDividedF_def, specializedDividedF_def]
-  exact (toSpecialized_quantumDividedPower (D.symmetrizer_pos i)
-    (quantumDividedPower_f_mem_integralForm i) hn).symm
 
 variable (hq : IsGenericQuantumParameter (laurentParameter K))
 include hq
@@ -170,19 +87,19 @@ private theorem serreSum_toSpecialized_eq_zero
 
 private theorem serreSum_specializedDividedE_eq_zero {i j : ι} (hij : i ≠ j) :
     serreSum D (laurentParameter K) (fun l => specializedDividedE D K l 1) i j = 0 := by
-  simp only [specializedDividedE_def]
+  simp only [specializedDividedE_def, ← toSpecialized_apply]
   exact serreSum_toSpecialized_eq_zero hq quantumDividedPower_e_mem_integralForm
     (serreE_eq_zero D _ hij (quantumFactorial_ne_zero
       ((isGenericQuantumParameter_laurentParameter Qv).pow (D.symmetrizer_pos _)) _))
 
 private theorem serreSum_specializedDividedF_eq_zero {i j : ι} (hij : i ≠ j) :
     serreSum D (laurentParameter K) (fun l => specializedDividedF D K l 1) i j = 0 := by
-  simp only [specializedDividedF_def]
+  simp only [specializedDividedF_def, ← toSpecialized_apply]
   exact serreSum_toSpecialized_eq_zero hq quantumDividedPower_f_mem_integralForm
     (serreF_eq_zero D _ hij (quantumFactorial_ne_zero
       ((isGenericQuantumParameter_laurentParameter Qv).pow (D.symmetrizer_pos _)) _))
 
-end DividedPower
+end Serre
 
 /-! ### The homomorphism -/
 
@@ -201,7 +118,7 @@ private theorem specializedK_mul_toSpecialized_mul_specializedK {d : ℕ} (hd : 
       laurentParameter K ^ n • toSpecialized D K ⟨_, hx⟩ := by
   have hv := ((isGenericQuantumParameter_laurentParameter Qv).pow hd).sub_inv_ne_zero
   rw [← algebraMap_T_eq_laurentParameter_zpow, specializedK_def, specializedK_def]
-  simp only [← Algebra.TensorProduct.includeRight_apply, ← map_mul]
+  simp only [← toSpecialized_apply D K, ← map_mul]
   refine (algebraMap_smul_toSpecialized D K ?_).symm
   rw [algebraMap_T_eq_laurentParameter_zpow]
   simpa [quantumDividedPower_one hv] using h.symm
@@ -216,21 +133,25 @@ private noncomputable def specializedTuple :
   k_zero := specializedK_zero D K
   k_mul_k := specializedK_mul_specializedK D K
   conjugate_e y i := by
-    rw [specializedDividedE_def]
+    rw [specializedDividedE_def, ← toSpecialized_apply]
     exact specializedK_mul_toSpecialized_mul_specializedK D K (D.symmetrizer_pos i) _
       (k_mul_e_mul_k_neg D _ y i)
   conjugate_f y i := by
-    rw [specializedDividedF_def]
+    rw [specializedDividedF_def, ← toSpecialized_apply]
     exact specializedK_mul_toSpecialized_mul_specializedK D K (D.symmetrizer_pos i) _
       (k_mul_f_mul_k_neg D _ y i)
   commutator_self i := by
     have hv :=
       ((isGenericQuantumParameter_laurentParameter Qv).pow (D.symmetrizer_pos i)).sub_inv_ne_zero
-    rw [eq_inv_smul_iff₀ (hq.pow (D.symmetrizer_pos i)).sub_inv_ne_zero, ← algebraMap_T_sub_T_neg,
+    have hT : algebraMap ℤ[T;T⁻¹] K (T (D.symmetrizer i) - T (-(D.symmetrizer i))) =
+        laurentParameter K ^ D.symmetrizer i - (laurentParameter K ^ D.symmetrizer i)⁻¹ := by simp
+    have hTv : algebraMap ℤ[T;T⁻¹] Qv (T (D.symmetrizer i) - T (-(D.symmetrizer i))) =
+        laurentParameter Qv ^ D.symmetrizer i - (laurentParameter Qv ^ D.symmetrizer i)⁻¹ := by simp
+    rw [eq_inv_smul_iff₀ (hq.pow (D.symmetrizer_pos i)).sub_inv_ne_zero, ← hT,
       specializedDividedE_def, specializedDividedF_def, specializedK_def, specializedK_def]
-    simp only [← Algebra.TensorProduct.includeRight_apply, ← map_mul, ← map_sub]
+    simp only [← toSpecialized_apply D K, ← map_mul, ← map_sub]
     refine algebraMap_smul_toSpecialized D K ?_
-    rw [algebraMap_T_sub_T_neg]
+    rw [hTv]
     simp only [Subalgebra.coe_sub, Subalgebra.coe_mul, quantumDividedPower_one hv]
     rw [e_mul_f_sub_f_mul_e_self, smul_inv_smul₀ hv, simpleK_def, simpleKInv_def]
   commutator_ne {i j} hij := by
@@ -239,7 +160,7 @@ private noncomputable def specializedTuple :
     have hj :=
       ((isGenericQuantumParameter_laurentParameter Qv).pow (D.symmetrizer_pos j)).sub_inv_ne_zero
     rw [specializedDividedE_def, specializedDividedF_def]
-    simp only [← Algebra.TensorProduct.includeRight_apply, ← map_mul, ← map_sub]
+    simp only [← toSpecialized_apply D K, ← map_mul, ← map_sub]
     refine Eq.trans (congrArg _ (Subtype.ext ?_)) (map_zero _)
     simpa [quantumDividedPower_one hi, quantumDividedPower_one hj] using
       e_mul_f_sub_f_mul_e_of_ne D (laurentParameter Qv) hij
@@ -278,19 +199,43 @@ noncomputable def genericSpecialization :
   rw [genericSpecialization, lift_k, specializedGeneratorTuple_toGeneratorTuple,
     specializedTuple]
 
+@[simp] theorem genericSpecialization_simpleK (i : ι) :
+    genericSpecialization D K hq (simpleK D _ i) = specializedK D K (D.simpleTorus i) := by
+  rw [simpleK_def, genericSpecialization_k]
+
+@[simp] theorem genericSpecialization_simpleKInv (i : ι) :
+    genericSpecialization D K hq (simpleKInv D _ i) = specializedK D K (-D.simpleTorus i) := by
+  rw [simpleKInv_def, genericSpecialization_k]
+
+/- The next two rules have high priority: `map_quantumDividedPower` applies to the same terms, and
+its result can only be simplified further with a proof that `[n]ᵢ! ≠ 0`. -/
 /-- The divided power `Eᵢ^(n)` formed in `U_q` maps to the specialized divided power. -/
-theorem genericSpecialization_quantumDividedPower_e (i : ι) (n : ℕ) :
+@[simp high] theorem genericSpecialization_quantumDividedPower_e (i : ι) (n : ℕ) :
     genericSpecialization D K hq
       (quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (e D _ i) n) =
         specializedDividedE D K i n := by
   simp [quantumFactorial_ne_zero (hq.pow (D.symmetrizer_pos i))]
 
 /-- The divided power `Fᵢ^(n)` formed in `U_q` maps to the specialized divided power. -/
-theorem genericSpecialization_quantumDividedPower_f (i : ι) (n : ℕ) :
+@[simp high] theorem genericSpecialization_quantumDividedPower_f (i : ι) (n : ℕ) :
     genericSpecialization D K hq
       (quantumDividedPower (laurentParameter K ^ D.symmetrizer i) (f D _ i) n) =
         specializedDividedF D K i n := by
   simp [quantumFactorial_ne_zero (hq.pow (D.symmetrizer_pos i))]
+
+include hq in
+/-- The recursion of the toral binomials in `q^d`, with the denominator cleared and all scalars in
+`A`. It is used in `U_q` and in `U_v`. -/
+private theorem algebraMap_smul_toralBinomial_succ {d : ℕ} (hd : 0 < d) (y : Y) (c : ℤ) (m : ℕ) :
+    algebraMap ℤ[T;T⁻¹] K (T (d * ((m : ℤ) + 1)) - T (d * (-((m : ℤ) + 1)))) •
+        toralBinomial D (laurentParameter K) (laurentParameter K ^ d) y c (m + 1) =
+      toralBinomial D (laurentParameter K) (laurentParameter K ^ d) y c m *
+        (algebraMap ℤ[T;T⁻¹] K (T (d * (c - m))) • k D _ y -
+          algebraMap ℤ[T;T⁻¹] K (T (d * ((m : ℤ) - c))) • k D _ (-y)) := by
+  simpa only [← toralBinomial_def, val_kUnitsHom, val_inv_kUnitsHom, map_sub,
+    algebraMap_T_eq_laurentParameter_zpow, zpow_mul, zpow_natCast] using
+    smul_laurentEval_toralBinomialPolynomial_succ (zpow_sub_zpow_neg_ne_zero (hq.pow hd) m) c
+      (kUnitsHom D (laurentParameter K) (.ofAdd y))
 
 /-- The toral binomials in `q^d` formed in `U_q` map to the images of the toral binomials in `v^d`,
 as soon as the latter lie in `U_A`. -/
@@ -305,20 +250,31 @@ private theorem genericSpecialization_toralBinomial_pow {d : ℕ} (hd : 0 < d) (
     rw [toralBinomial_zero, map_one, ← map_one (toSpecialized D K)]
     exact congrArg _ (Subtype.ext (toralBinomial_zero D _ _ y c).symm)
   | succ m ih =>
-    rw [toralBinomial_succ, map_mul, ih, map_smul, map_sub, map_smul, map_smul,
-      genericSpecialization_k, genericSpecialization_k, mul_smul_comm,
-      inv_smul_eq_iff₀ (zpow_sub_zpow_neg_ne_zero (hq.pow hd) m),
-      specializedK_def, specializedK_def]
-    simp only [← algebraMap_T_mul, ← map_sub, ← Algebra.TensorProduct.includeRight_apply]
-    rw [algebraMap_smul, algebraMap_smul]
-    simp only [← map_smul, ← map_sub, ← map_mul]
-    refine (algebraMap_smul_toSpecialized D K ?_).symm
-    simp only [Subalgebra.coe_mul, Subalgebra.coe_sub, Subalgebra.coe_smul]
-    simp only [← algebraMap_smul Qv (_ : ℤ[T;T⁻¹]) (_ : QuantizedEnvelopingAlgebra D _), map_sub,
-      algebraMap_T_mul]
-    rw [toralBinomial_succ, mul_smul_comm,
-      smul_inv_smul₀
-        (zpow_sub_zpow_neg_ne_zero ((isGenericQuantumParameter_laurentParameter Qv).pow hd) m)]
+    let a : ℤ[T;T⁻¹] := T (d * ((m : ℤ) + 1)) - T (d * (-((m : ℤ) + 1)))
+    let b : ℤ[T;T⁻¹] := T (d * (c - m))
+    let b' : ℤ[T;T⁻¹] := T (d * ((m : ℤ) - c))
+    have ha : algebraMap ℤ[T;T⁻¹] K a ≠ 0 := by
+      simpa only [a, map_sub, algebraMap_T_eq_laurentParameter_zpow, zpow_mul, zpow_natCast]
+        using zpow_sub_zpow_neg_ne_zero (hq.pow hd) m
+    -- The recursion in `U_q`, mapped to `U_K`.
+    have hU : algebraMap ℤ[T;T⁻¹] K a • genericSpecialization D K hq
+          (toralBinomial D (laurentParameter K) (laurentParameter K ^ d) y c (m + 1)) =
+        toSpecialized D K ⟨_, h m⟩ * (algebraMap ℤ[T;T⁻¹] K b • specializedK D K y -
+          algebraMap ℤ[T;T⁻¹] K b' • specializedK D K (-y)) := by
+      rw [← map_smul, algebraMap_smul_toralBinomial_succ D K hq hd, map_mul, ih]
+      simp only [map_sub, map_smul, genericSpecialization_k, b, b']
+    -- The recursion in `U_v`, which is a relation in `U_A`, carried to `U_K`.
+    have hA : algebraMap ℤ[T;T⁻¹] K a • toSpecialized D K ⟨_, h (m + 1)⟩ =
+        toSpecialized D K ⟨_, h m⟩ * (algebraMap ℤ[T;T⁻¹] K b • specializedK D K y -
+          algebraMap ℤ[T;T⁻¹] K b' • specializedK D K (-y)) := by
+      rw [algebraMap_smul_toSpecialized D K (y := ⟨_, h m⟩ *
+        (b • ⟨_, k_mem_integralForm y⟩ - b' • ⟨_, k_mem_integralForm (-y)⟩))]
+      · simp only [map_mul, map_sub, map_smul, algebraMap_smul, specializedK_def,
+          toSpecialized_apply]
+      · simpa only [Subalgebra.coe_mul, Subalgebra.coe_sub, Subalgebra.coe_smul, algebraMap_smul]
+          using algebraMap_smul_toralBinomial_succ D Qv
+            (isGenericQuantumParameter_laurentParameter Qv) hd y c m
+    exact smul_right_injective _ ha (hU.trans hA.symm)
 
 /-- The toral binomial `[K_y; c choose n]` formed in `U_q` maps to the specialized one. -/
 @[simp] theorem genericSpecialization_toralBinomial (y : Y) (c : ℤ) (n : ℕ) :
@@ -328,7 +284,7 @@ private theorem genericSpecialization_toralBinomial_pow {d : ℕ} (hd : 0 < d) (
   have h := genericSpecialization_toralBinomial_pow D K hq one_pos y c
     (by simpa only [pow_one] using toralBinomial_mem_integralForm y c) n
   simpa only [pow_one, specializedToralBinomial_def,
-    Algebra.TensorProduct.includeRight_apply] using h
+    toSpecialized_apply] using h
 
 /-- The simple-coroot binomial `[Kᵢ; 0 choose n]` formed in `U_q` maps to the specialized one. -/
 @[simp] theorem genericSpecialization_simpleToralBinomial (i : ι) (n : ℕ) :
@@ -337,56 +293,43 @@ private theorem genericSpecialization_toralBinomial_pow {d : ℕ} (hd : 0 < d) (
   have h := genericSpecialization_toralBinomial_pow D K hq (D.symmetrizer_pos i) (D.simpleTorus i) 0
     (by simpa only [simpleToralBinomial_def] using simpleToralBinomial_mem_integralForm i) n
   simpa only [simpleToralBinomial_def, specializedSimpleToralBinomial_def,
-    Algebra.TensorProduct.includeRight_apply] using h
+    toSpecialized_apply] using h
+
+omit hq [Algebra ℤ[T;T⁻¹] K] in
+/-- The generators of `U_A`, as elements of `U_A`, generate it. -/
+private theorem adjoin_preimage_integralFormGenerators :
+    Algebra.adjoin ℤ[T;T⁻¹]
+      ((↑) ⁻¹' integralFormGenerators D Qv : Set (integralForm D Qv)) = ⊤ := by
+  have h (S : Subalgebra ℤ[T;T⁻¹] (QuantizedEnvelopingAlgebra D (laurentParameter Qv)))
+      (hS : S = Algebra.adjoin ℤ[T;T⁻¹] (integralFormGenerators D Qv)) :
+      Algebra.adjoin ℤ[T;T⁻¹] ((↑) ⁻¹' integralFormGenerators D Qv : Set S) = ⊤ := by
+    subst hS
+    exact Algebra.adjoin_adjoin_coe_preimage
+  exact h _ (integralForm_def D Qv)
 
 /-- When `q` is not a root of unity, `U_q → U_K` is surjective: the specialized algebra `U_K` is
 generated by the `1 ⊗ Eᵢ`, `1 ⊗ Fᵢ` and `1 ⊗ K_y`. -/
 theorem genericSpecialization_surjective :
     Function.Surjective (genericSpecialization D K hq) := by
-  have key (x : integralForm D Qv) :
-      toSpecialized D K x ∈ (genericSpecialization D K hq).range := by
-    refine (integralForm_induction (P := fun x => ∃ hx : x ∈ integralForm D Qv,
-      toSpecialized D K ⟨x, hx⟩ ∈ (genericSpecialization D K hq).range)
-      (fun i m => ⟨_, _, (genericSpecialization_quantumDividedPower_e D K hq i m).trans
-        (specializedDividedE_def D K i m)⟩)
-      (fun i m => ⟨_, _, (genericSpecialization_quantumDividedPower_f D K hq i m).trans
-        (specializedDividedF_def D K i m)⟩)
-      (fun y => ⟨_, _, (genericSpecialization_k D K hq y).trans (specializedK_def D K y)⟩)
-      (fun i m => ⟨_, _, (genericSpecialization_simpleToralBinomial D K hq i m).trans
-        (specializedSimpleToralBinomial_def D K i m)⟩)
-      (fun y c m => ⟨_, _, (genericSpecialization_toralBinomial D K hq y c m).trans
-        (specializedToralBinomial_def D K y c m)⟩)
-      (fun a => ⟨Subalgebra.algebraMap_mem _ a, ?_⟩)
-      (fun x y ⟨hx, hx'⟩ ⟨hy, hy'⟩ =>
-        ⟨add_mem hx hy, by
-          have h : toSpecialized D K ⟨x + y, add_mem hx hy⟩ =
-              toSpecialized D K ⟨x, hx⟩ + toSpecialized D K ⟨y, hy⟩ :=
-            map_add (toSpecialized D K) ⟨x, hx⟩ ⟨y, hy⟩
-          rw [h]
-          exact add_mem hx' hy'⟩)
-      (fun x y ⟨hx, hx'⟩ ⟨hy, hy'⟩ =>
-        ⟨mul_mem hx hy, by
-          have h : toSpecialized D K ⟨x * y, mul_mem hx hy⟩ =
-              toSpecialized D K ⟨x, hx⟩ * toSpecialized D K ⟨y, hy⟩ :=
-            map_mul (toSpecialized D K) ⟨x, hx⟩ ⟨y, hy⟩
-          rw [h]
-          exact mul_mem hx' hy'⟩)
-      x.property).choose_spec
-    have h : toSpecialized D K (algebraMap ℤ[T;T⁻¹] (integralForm D Qv) a) =
-        algebraMap K (IntegralFormBaseChange D K) (algebraMap ℤ[T;T⁻¹] K a) := by
-      rw [AlgHom.commutes, IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K (IntegralFormBaseChange D K)]
-    have hmem : toSpecialized D K (algebraMap ℤ[T;T⁻¹] (integralForm D Qv) a) ∈
-        (genericSpecialization D K hq).range := by
-      rw [h]
-      exact Subalgebra.algebraMap_mem _ _
-    exact hmem
+  -- The image contains `1 ⊗ x` for every generator `x` of `U_A`.
+  have key : integralFormGenerators D Qv ⊆ {x | ∀ hx : x ∈ integralForm D Qv,
+      (1 : K) ⊗ₜ[ℤ[T;T⁻¹]] (⟨x, hx⟩ : integralForm D Qv) ∈
+        (genericSpecialization D K hq).range} := by
+    simp only [integralFormGenerators_subset_iff, Set.mem_ofPred_eq]
+    exact ⟨fun i m _ => ⟨_, (genericSpecialization_quantumDividedPower_e D K hq i m).trans
+        (specializedDividedE_def D K i m)⟩,
+      fun i m _ => ⟨_, (genericSpecialization_quantumDividedPower_f D K hq i m).trans
+        (specializedDividedF_def D K i m)⟩,
+      fun y _ => ⟨_, (genericSpecialization_k D K hq y).trans (specializedK_def D K y)⟩,
+      fun i m _ => ⟨_, (genericSpecialization_simpleToralBinomial D K hq i m).trans
+        (specializedSimpleToralBinomial_def D K i m)⟩,
+      fun y c m _ => ⟨_, (genericSpecialization_toralBinomial D K hq y c m).trans
+        (specializedToralBinomial_def D K y c m)⟩⟩
   rw [← AlgHom.range_eq_top, eq_top_iff]
-  rintro z -
-  induction z using TensorProduct.inductionOn with
-  | add x y hx hy => exact add_mem hx hy
-  | tmul c x =>
-    rw [← mul_one c, ← smul_eq_mul, ← TensorProduct.smul_tmul']
-    exact Subalgebra.smul_mem _ (key x) c
+  refine (Algebra.TensorProduct.adjoin_one_tmul_image_eq_top (A := K) _
+    (adjoin_preimage_integralFormGenerators D)).ge.trans (Algebra.adjoin_le ?_)
+  rintro _ ⟨⟨x, hx⟩, hxs, rfl⟩
+  exact key hxs hx
 
 end Hom
 

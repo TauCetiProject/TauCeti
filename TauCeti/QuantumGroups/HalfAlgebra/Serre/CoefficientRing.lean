@@ -241,17 +241,6 @@ theorem isUnit_laurentEval_laurentQuantumFactorial {d : ℕ} (hd : 0 < d) (n : �
     simpa only [zpow_neg, zpow_natCast, pow_mul] using
       isUnit_parameter_pow_sub_inv (Nat.mul_pos hd (Nat.succ_pos n))
 
-/-- Specialized Laurent quantum factorials give the field-valued quantum factorials. -/
-@[simp]
-theorem specialize_laurentEval_laurentQuantumFactorial {K : Type*} [Field K] {q : K}
-    (hq : IsGenericQuantumParameter q) {d : ℕ} (hd : 0 < d) (n : ℕ) :
-    specialize hq (laurentEval (parameter ^ d) (laurentQuantumFactorial n)) =
-      quantumFactorial (q ^ d) n := by
-  have h : specialize hq ↑(parameter ^ d) = q ^ d := by simp [Units.val_pow_eq_pow_val]
-  have := TauCeti.map_laurentEval_laurentQuantumFactorial (specialize hq).toRingHom
-    (u := parameter ^ d) (by simpa [h] using (hq.pow hd).sub_inv_ne_zero) n
-  simpa [h] using this
-
 /-- A ring map to a field sends an evaluated Laurent quantum factorial to the quantum
 factorial at the image of its parameter. -/
 theorem map_laurentEval_laurentQuantumFactorial {K : Type*} [Field K]
@@ -260,7 +249,7 @@ theorem map_laurentEval_laurentQuantumFactorial {K : Type*} [Field K]
       quantumFactorial (f (parameter : SerreCoefficientRing) ^ d) n := by
   have h : f ↑(parameter ^ d) = f (parameter : SerreCoefficientRing) ^ d := by
     rw [Units.val_pow_eq_pow_val, map_pow]
-  rw [TauCeti.map_laurentEval_laurentQuantumFactorial f (u := parameter ^ d) (by
+  rw [f.map_laurentEval_laurentQuantumFactorial (u := parameter ^ d) (by
     rw [h]; exact ((isGenericQuantumParameter_apply_parameter f).pow hd).sub_inv_ne_zero), h]
 
 end SerreCoefficientRing
