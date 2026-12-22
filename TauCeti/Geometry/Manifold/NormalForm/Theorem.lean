@@ -144,9 +144,8 @@ theorem ContMDiffOn.exists_normalFormAt [CompleteSpace E] (hf : ContMDiffOn I J 
   have hxt : extChartAt I x x ∈ t := ⟨mem_extChartAt_target x, by simp [hx]⟩
   have hgt : ContDiffOn 𝕜 n g t := (contMDiffOn_iff.mp hf).2 x (f x)
   -- On a boundaryless model, the derivative of `f` at `x` is the derivative of `g`.
-  have hderiv : fderiv 𝕜 g (extChartAt I x x) = mfderiv I J f x := by
-    rw [((hf.contMDiffAt (hs.mem_nhds hx)).mdifferentiableAt hn0).mfderiv_abuse,
-      I.range_eq_univ, fderivWithin_univ]
+  have hderiv : fderiv 𝕜 g (extChartAt I x x) = mfderiv I J f x :=
+    ((hf.contMDiffAt (hs.mem_nhds hx)).mdifferentiableAt hn0).fderiv_writtenInExtChartAt
   have hgx : g (extChartAt I x x) = extChartAt J (f x) (f x) := by
     simp only [hg, writtenInExtChartAt, Function.comp_apply, extChartAt_to_inv]
   rw [← hderiv] at hT hC hQ ⊢
@@ -213,3 +212,13 @@ theorem ContMDiffOn.hasNormalFormAt_of_finiteDimensional_target [CompleteSpace E
     [FiniteDimensional 𝕜 E'] (hf : ContMDiffOn I J n f s) (hs : IsOpen s) (hx : x ∈ s)
     (hn : 1 ≤ n) : HasNormalFormAt I J n f x :=
   hf.hasNormalFormAt_of_finiteDimensional_range hs hx hn
+
+/-- A `C^n` map, `1 ≤ n`, on an open set `s ∋ x`, between manifolds over `ℝ` or `ℂ` with
+boundaryless models, one of which is finite-dimensional and the model of `M` being a Banach space,
+has normal-form charts at `x` [DR, Theorem 3.5 with Lemma 2.2, Theorem 3.7]. -/
+theorem ContMDiffOn.hasNormalFormAt_of_finiteDimensional [CompleteSpace E]
+    (hE : FiniteDimensional 𝕜 E ∨ FiniteDimensional 𝕜 E') (hf : ContMDiffOn I J n f s)
+    (hs : IsOpen s) (hx : x ∈ s) (hn : 1 ≤ n) : HasNormalFormAt I J n f x := by
+  obtain hE | hE' := hE
+  · exact hf.hasNormalFormAt_of_finiteDimensional_source hs hx hn
+  · exact hf.hasNormalFormAt_of_finiteDimensional_target hs hx hn
