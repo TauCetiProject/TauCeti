@@ -15,7 +15,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Topology.Homeomorph.Lemmas
 import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Finite
-import TauCeti.Order.Chain
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.OrderComplex
 import TauCeti.Topology.Triangulable.Vertices
 
 /-!
@@ -91,12 +91,13 @@ universe u v w t
 namespace TauCeti
 
 /-- A **regular cell decomposition** of a space `X`, with cells indexed by a partial order `P`. The
-closed cell `p` is the image of the closed unit ball of the normed space `E p` under a continuous
-injective map; the open cells are disjoint, the boundary sphere of the cell `p` is carried onto the
+closed cell `p` is the image of the closed unit ball of the real normed space `E p` under a
+continuous injective map; the open cells are disjoint, the boundary sphere of the cell `p` is carried onto the
 union of the closed cells `q < p`, and the closed cells cover `X`. -/
 @[ext]
 structure RegularCellDecomposition (P : Type*) [PartialOrder P] (E : P → Type*)
-    [∀ p, NormedAddCommGroup (E p)] (X : Type*) [TopologicalSpace X] where
+    [∀ p, NormedAddCommGroup (E p)] [∀ p, NormedSpace ℝ (E p)]
+    (X : Type*) [TopologicalSpace X] where
   /-- The characteristic map of a cell, from the closed unit ball. -/
   map (p : P) : closedBall (0 : E p) 1 → X
   /-- The characteristic maps are continuous. -/
@@ -114,7 +115,7 @@ structure RegularCellDecomposition (P : Type*) [PartialOrder P] (E : P → Type*
 namespace RegularCellDecomposition
 
 variable {P : Type v} [PartialOrder P] {E : P → Type w} [∀ p, NormedAddCommGroup (E p)]
-  {X : Type u} [TopologicalSpace X] (D : RegularCellDecomposition P E X)
+  [∀ p, NormedSpace ℝ (E p)] {X : Type u} [TopologicalSpace X] (D : RegularCellDecomposition P E X)
 
 /-- The closed cell `p`. -/
 def closedCell (p : P) : Set X := range (D.map p)
@@ -258,7 +259,7 @@ theorem closedCell_subset_closedCell_iff [WellFoundedLT P] {p q : P} :
   exact D.eq_of_mem_openCell h0 hx ▸ hr
 
 /-- A closed cell is compact. -/
-theorem isCompact_closedCell [∀ p, ProperSpace (E p)] (p : P) : IsCompact (D.closedCell p) :=
+theorem isCompact_closedCell (p : P) [ProperSpace (E p)] : IsCompact (D.closedCell p) :=
   isCompact_range (D.continuous_map p)
 
 include D in
@@ -267,10 +268,10 @@ compact. -/
 theorem compactSpace [Finite P] [∀ p, ProperSpace (E p)] : CompactSpace X := by
   refine ⟨?_⟩
   rw [← D.iUnion_range]
-  exact isCompact_iUnion D.isCompact_closedCell
+  exact isCompact_iUnion fun p ↦ D.isCompact_closedCell p
 
 /-- Cell coordinates are continuous on the closed cell. -/
-theorem continuousOn_coord [∀ p, ProperSpace (E p)] [T2Space X] (p : P) :
+theorem continuousOn_coord [T2Space X] (p : P) [ProperSpace (E p)] :
     ContinuousOn (D.coord p) (D.closedCell p) := by
   have hf := (D.continuous_map p).isClosedEmbedding (D.injective_map p)
   rw [continuousOn_iff_continuous_domRestrict]
@@ -320,7 +321,6 @@ private theorem coord_mapExt {p : P} {v : E p} (hv : ‖v‖ ≤ 1) : D.coord p 
   rw [D.mapExt_of_norm_le hv, coord_map]
 
 /-! ### The point of a decreasing list of weighted cells -/
-variable [∀ p, NormedSpace ℝ (E p)]
 
 section
 variable [Nonempty X]
@@ -572,31 +572,11 @@ end
 
 open _root_.AbstractSimplicialComplex TauCeti.AbstractSimplicialComplex
 
-omit [∀ p, NormedAddCommGroup (E p)] [TopologicalSpace X] [∀ p, NormedSpace ℝ (E p)] in
-/-- The support of a point of the realization, a nonempty chain, listed in decreasing order. -/
-private theorem exists_pairwise_gt_mem_iff_ne_zero (x : Realization (orderComplex P)) :
-    ∃ l : List P, l.Pairwise (· > ·) ∧ l ≠ [] ∧ (∀ p, p ∈ l ↔ x.val p ≠ 0) ∧
-      ∀ p ∈ l, 0 < x.val p := by
-  obtain ⟨l, hl, hmem⟩ := exists_pairwise_gt_of_mem_orderComplex (support_mem _ x)
-  simp only [Finsupp.mem_support_iff] at hmem
-  obtain ⟨p, hp⟩ := support_nonempty _ x
-  exact ⟨l, hl, List.ne_nil_of_mem ((hmem p).2 (Finsupp.mem_support_iff.1 hp)), hmem,
-    fun p hp ↦ (Realization.nonneg _ x p).lt_of_ne' ((hmem p).1 hp)⟩
-
-omit [∀ p, NormedAddCommGroup (E p)] [TopologicalSpace X] [∀ p, NormedSpace ℝ (E p)] in
-/-- Among the cells at which a point of the realization has a nonzero coordinate there is a largest
-one, since they form a finite nonempty chain. -/
-private theorem exists_isGreatest_ne_zero (x : Realization (orderComplex P)) :
-    ∃ p, IsGreatest {q | x.val q ≠ 0} p := by
-  have hx := mem_orderComplex_iff.1 (support_mem _ x)
-  simpa [IsGreatest, upperBounds] using
-    hx.2.exists_isGreatest x.val.support.finite_toSet (Finset.coe_nonempty.2 hx.1)
-
 /-- The map from the realization of the order complex: a point goes to the point of its flag of
 cells of positive weight. -/
 private def realizationMap (x : Realization (orderComplex P)) : X :=
   have : Nonempty X := ⟨D.center (support_nonempty _ x).choose⟩
-  D.flagPoint (exists_pairwise_gt_mem_iff_ne_zero x).choose x.val
+  D.flagPoint (Realization.exists_pairwise_gt_mem_iff_ne_zero x).choose x.val
 
 /-- The map can be computed on any decreasing list containing the support of the point. -/
 private theorem realizationMap_eq_flagPoint [Nonempty X] (x : Realization (orderComplex P))
@@ -605,7 +585,7 @@ private theorem realizationMap_eq_flagPoint [Nonempty X] (x : Realization (order
   classical
   rw [← D.flagPoint_filter hl (Realization.nonneg _ x) (zero_lt_one.trans_eq
     (Realization.sum_map_eq_one_of_forall_mem _ x (hl.imp fun h ↦ h.ne') (by simpa using h)).symm)]
-  have hc := (exists_pairwise_gt_mem_iff_ne_zero x).choose_spec
+  have hc := (Realization.exists_pairwise_gt_mem_iff_ne_zero x).choose_spec
   refine congrArg (D.flagPoint · x.val) (hc.1.eq_of_mem_iff (hl.filter _) fun p ↦ ?_)
   rw [hc.2.2.1, List.mem_filter]
   simpa using h p
@@ -621,7 +601,7 @@ private theorem realizationMap_mem_openCell_iff {x : Realization (orderComplex P
     D.realizationMap x ∈ D.openCell p ↔ IsGreatest {q | x.val q ≠ 0} p := by
   have key {q : P} (hq : IsGreatest {q | x.val q ≠ 0} q) : D.realizationMap x ∈ D.openCell q := by
     have : Nonempty X := ⟨D.center q⟩
-    obtain ⟨l, hl, hne, hmem, -⟩ := exists_pairwise_gt_mem_iff_ne_zero x
+    obtain ⟨l, hl, hne, hmem, -⟩ := Realization.exists_pairwise_gt_mem_iff_ne_zero x
     rw [D.realizationMap_eq_flagPoint x hl fun p ↦ (hmem p).2]
     obtain ⟨r, l, rfl⟩ := List.exists_cons_of_ne_nil hne
     obtain rfl : r = q := by
@@ -632,7 +612,7 @@ private theorem realizationMap_mem_openCell_iff {x : Realization (orderComplex P
     exact D.flagPoint_cons_mem_openCell (Realization.nonneg _ x)
       ((Realization.nonneg _ x r).lt_of_ne' hq.1)
   refine ⟨fun h ↦ ?_, key⟩
-  obtain ⟨q, hq⟩ := exists_isGreatest_ne_zero x
+  obtain ⟨q, hq⟩ := Realization.exists_isGreatest_ne_zero x
   exact D.eq_of_mem_openCell h (key hq) ▸ hq
 
 private theorem realizationMap_mem_closedCell_iff [WellFoundedLT P]
@@ -641,7 +621,7 @@ private theorem realizationMap_mem_closedCell_iff [WellFoundedLT P]
   refine ⟨fun h q hq ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨r, hr, hx⟩ := D.exists_mem_openCell h
     exact (D.realizationMap_mem_openCell_iff.1 hx |>.2 hq).trans hr
-  · obtain ⟨q, hq⟩ := exists_isGreatest_ne_zero x
+  · obtain ⟨q, hq⟩ := Realization.exists_isGreatest_ne_zero x
     exact D.closedCell_mono (h q hq.1) (D.openCell_subset_closedCell q
       (D.realizationMap_mem_openCell_iff.2 hq))
 
@@ -666,8 +646,8 @@ private theorem continuous_realizationMap [∀ p, ProperSpace (E p)] [T2Space X]
 private theorem injective_realizationMap : Function.Injective D.realizationMap := by
   intro x y h
   have : Nonempty X := ⟨D.realizationMap x⟩
-  obtain ⟨l, hl, hne, hmem, hpos⟩ := exists_pairwise_gt_mem_iff_ne_zero x
-  obtain ⟨l', hl', hne', hmem', hpos'⟩ := exists_pairwise_gt_mem_iff_ne_zero y
+  obtain ⟨l, hl, hne, hmem, hpos⟩ := Realization.exists_pairwise_gt_mem_iff_ne_zero x
+  obtain ⟨l', hl', hne', hmem', hpos'⟩ := Realization.exists_pairwise_gt_mem_iff_ne_zero y
   rw [D.realizationMap_eq_flagPoint x hl fun p ↦ (hmem p).2,
     D.realizationMap_eq_flagPoint y hl' fun p ↦ (hmem' p).2] at h
   obtain ⟨rfl, hw⟩ := D.eq_of_flagPoint_eq hl hl' (Realization.nonneg _ x)
@@ -691,14 +671,8 @@ private theorem surjective_realizationMap [WellFoundedLT P] :
   have hne : l ≠ [] := by
     rintro rfl
     simp at hs
-  have hchain : IsChain (· ≤ ·) (l.toFinset : Set P) := by
-    intro a ha b hb hab
-    simp only [List.coe_toFinset, mem_ofPred_eq] at ha hb
-    have : Std.Symm fun a b : P ↦ a ≤ b ∨ b ≤ a := ⟨fun _ _ h ↦ h.symm⟩
-    exact (hl.imp (S := fun a b ↦ a ≤ b ∨ b ≤ a) fun h ↦ Or.inr h.le).forall ha hb hab
   have hy : y ∈ (standardGeometricComplex (orderComplex P)).space := by
-    refine mem_realization_iff.2 ⟨l.toFinset, mem_orderComplex_iff.2
-      ⟨List.toFinset_nonempty_iff _ |>.2 hne, hchain⟩, ?_⟩
+    refine mem_realization_iff.2 ⟨l.toFinset, toFinset_mem_orderComplex hne (hl.imp le_of_lt), ?_⟩
     rw [Finset.coe_image]
     refine mem_standardSimplex_iff.2 ⟨hw, ?_, hsupp⟩
     rw [Finsupp.sum_of_support_subset _ hsupp _ (by simp),
@@ -716,19 +690,25 @@ def realizationHomeomorph [Finite P] [∀ p, ProperSpace (E p)] [T2Space X] :
     (f := Equiv.ofBijective _ ⟨D.injective_realizationMap, D.surjective_realizationMap⟩)
     D.continuous_realizationMap
 
+/-- The homeomorphism is the map built above; this unfolds `Continuous.homeoOfEquivCompactToT2` and
+`Equiv.ofBijective`. -/
+private theorem coe_realizationHomeomorph [Finite P] [∀ p, ProperSpace (E p)] [T2Space X] :
+    ⇑D.realizationHomeomorph = D.realizationMap :=
+  rfl
+
 /-- The vertex `p` goes to the centre of the cell `p`. -/
 @[simp]
 theorem realizationHomeomorph_vertex [Finite P] [∀ p, ProperSpace (E p)] [T2Space X] (p : P) :
-    D.realizationHomeomorph (vertex (orderComplex P) p) = D.center p :=
-  D.realizationMap_vertex p
+    D.realizationHomeomorph (vertex (orderComplex P) p) = D.center p := by
+  rw [coe_realizationHomeomorph, realizationMap_vertex]
 
 /-- A point of the realization lies over the open cell `p` exactly when `p` is the largest cell at
 which it has a nonzero barycentric coordinate. -/
 @[simp]
 theorem realizationHomeomorph_mem_openCell_iff [Finite P] [∀ p, ProperSpace (E p)] [T2Space X]
     {x : Realization (orderComplex P)} {p : P} :
-    D.realizationHomeomorph x ∈ D.openCell p ↔ IsGreatest {q | x.val q ≠ 0} p :=
-  D.realizationMap_mem_openCell_iff
+    D.realizationHomeomorph x ∈ D.openCell p ↔ IsGreatest {q | x.val q ≠ 0} p := by
+  rw [coe_realizationHomeomorph, realizationMap_mem_openCell_iff]
 
 /-- **The closed cell `p` is triangulated by the chains of cells below `p`.** A point of the
 realization lies over the closed cell `p` exactly when its barycentric coordinates vanish outside
@@ -736,8 +716,8 @@ the cells `q ≤ p`. -/
 @[simp]
 theorem realizationHomeomorph_mem_closedCell_iff [Finite P] [∀ p, ProperSpace (E p)] [T2Space X]
     {x : Realization (orderComplex P)} {p : P} :
-    D.realizationHomeomorph x ∈ D.closedCell p ↔ ∀ q, x.val q ≠ 0 → q ≤ p :=
-  D.realizationMap_mem_closedCell_iff
+    D.realizationHomeomorph x ∈ D.closedCell p ↔ ∀ q, x.val q ≠ 0 → q ≤ p := by
+  rw [coe_realizationHomeomorph, realizationMap_mem_closedCell_iff]
 
 include D in
 /-- **A Hausdorff space with a finite regular cell decomposition is triangulable**, when the cells
