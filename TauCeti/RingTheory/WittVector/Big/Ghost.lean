@@ -360,7 +360,7 @@ theorem ghost_image (S : TruncationSet) (φ : ℕ → R →+* R)
 /-- If `φ` lifts the `p`-th power map modulo `p`, then for `p ∣ n` the sequence
 `n ↦ w_{mn}(x) - w_n(x) ^ m` satisfies the ghost congruence at `n` modulo `p ^ v_p(mn)`, which is
 stronger than the modulus `p ^ v_p(n)` of a ghost sequence when `p ∣ m`. -/
-theorem pow_multiplicity_dvd_ghostPolynomial_sub_pow {p : ℕ} (hp : p.Prime) (φ : R →+* R)
+theorem pow_multiplicity_dvd_ghostPolynomial_sub_pow_sub_map {p : ℕ} (hp : p.Prime) (φ : R →+* R)
     (hφ : ∀ a : R, φ a - a ^ p ∈ Ideal.span {(p : R)}) (m : ℕ) {n : ℕ} (hpn : p ∣ n)
     (x : ℕ → R) :
     (p : R) ^ multiplicity p (m * n) ∣ ghostPolynomial (m * n) x - ghostPolynomial n x ^ m -
@@ -419,7 +419,7 @@ private theorem exists_natCast_mul_ghostPolynomial_X_eq {p : ℕ} (hp : p.Prime)
   choose b hb using hdvd
   obtain ⟨y, hy⟩ := (ghost_image ⊤ φ (fun l hl _ ↦ hφ l hl) b).2 fun l hl n hn hln ↦ by
     have := Fact.mk hl
-    have h := pow_multiplicity_dvd_ghostPolynomial_sub_pow hl (φ l) (hφ l hl) p hln X
+    have h := pow_multiplicity_dvd_ghostPolynomial_sub_pow_sub_map hl (φ l) (hφ l hl) p hln X
     rw [hb, hb, map_mul, map_natCast, ← mul_sub,
       Nat.multiplicity_mul hp.ne_zero (TruncationSet.mem_top.1 hn).ne'] at h
     rw [Ideal.mem_span_singleton]
