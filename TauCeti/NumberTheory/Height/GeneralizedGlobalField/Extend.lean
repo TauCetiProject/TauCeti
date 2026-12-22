@@ -63,7 +63,8 @@ noncomputable section
 /-- The multiplicity of the infinite place of an archimedean absolute value `v` is `2` if the
 completion at `v` is isomorphic to `ℂ`, and `1` otherwise. -/
 private theorem AbsoluteValue.mult_infinitePlace_eq_ite {K : Type*} [Field K]
-    {v : AbsoluteValue K ℝ} (hv : ¬ IsNonarchimedean v) [Decidable (Nonempty (v.Completion ≃+* ℂ))] :
+    {v : AbsoluteValue K ℝ} (hv : ¬ IsNonarchimedean v)
+    [Decidable (Nonempty (v.Completion ≃+* ℂ))] :
     (v.infinitePlace hv).mult = if Nonempty (v.Completion ≃+* ℂ) then 2 else 1 := by
   let e := (isEquiv_infinitePlace hv).completionEquiv.toAlgEquiv.toRingEquiv
   rcases (v.infinitePlace hv).isReal_or_isComplex with h | h
