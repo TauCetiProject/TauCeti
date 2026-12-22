@@ -504,7 +504,8 @@ omit [Fintype ι] in
 eventual source, `e` is the eigenbasis coordinate equivalence for the semisimple translation
 operator, so this transports the already-proved native induced coordinates without introducing
 a new analytic hypothesis. -/
-theorem mdifferentiable_linearEquiv_comp [Finite ι] {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z]
+theorem mdifferentiable_linearEquiv_comp [Finite ι] {Z : Type*}
+    [NormedAddCommGroup Z] [NormedSpace ℂ Z]
     [FiniteDimensional ℂ W] (e : (ι → W) ≃ₗ[ℂ] Z) (F : ℍ → ι → W)
     (hF : ∀ i, MDiff fun τ ↦ F τ i) : MDiff fun τ ↦ e (F τ) := by
   let : Fintype ι := Fintype.ofFinite _
