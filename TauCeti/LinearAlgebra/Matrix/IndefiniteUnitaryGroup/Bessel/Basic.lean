@@ -58,6 +58,7 @@ products of the frame with its image under `γ`.
   in particular the split form, is hermitian.
 * `TauCeti.star_dotProduct_splitGram_mulVec`: the value `h(v, v)` of the split form for `ϱ = 1`.
 * `TauCeti.isHermitian_middleGram`: `middleGram N` is hermitian when `star N = N`.
+* `TauCeti.map_middleGram`: `(middleGram N).map f = middleGram (f N)` for a ring map `f`.
 * `TauCeti.isUnit_splitGram`, `TauCeti.isUnit_middleGram`: the split form of an invertible middle
   block is invertible, and `middleGram N` is invertible for a unit `N`.
 * `TauCeti.det_middleGram`: the determinant of `middleGram N` is `-N`.
@@ -273,6 +274,12 @@ def middleGram (N : R) : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R :=
     middleGram (κ := κ) N (.inr u) (.inr v) = -N := (rfl)
 
 end MiddleGram
+
+/-- Mapping `middleGram N` entrywise along a ring map gives `middleGram (f N)`. -/
+@[simp]
+theorem map_middleGram {R S : Type*} [Ring R] [Ring S] {κ : Type*} [DecidableEq κ]
+    (f : R →+* S) (N : R) : (middleGram (κ := κ) N).map f = middleGram (f N) := by
+  ext (i | u) (j | v) <;> simp [Matrix.one_apply, apply_ite f]
 
 /-- The middle Gram matrix `diag(1_κ, -N)` is hermitian when `N` is self-adjoint. -/
 theorem isHermitian_middleGram {R : Type*} [Ring R] [StarRing R] {κ : Type*} [DecidableEq κ]

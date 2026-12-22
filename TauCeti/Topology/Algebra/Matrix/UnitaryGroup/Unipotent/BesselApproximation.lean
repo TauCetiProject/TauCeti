@@ -19,11 +19,12 @@ is the graded Gram matrix of a string of length `2ϱ + 1` read along `gradedSpli
 (`TauCeti.splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff`); so this follows from
 `TauCeti.denseRange_gradedUnipotent_map`, since the reordering is continuous.
 
-## Main definitions and results
+## Main results
 
-* `TauCeti.besselU.map`: change of coefficients in `U` along an involution-preserving ring map.
-* `TauCeti.map_middleGram`: `(middleGram N).map f = middleGram (f N)`.
-* `TauCeti.denseRange_besselU_map`: the density.
+* `TauCeti.continuous_besselUEquivGradedUnipotent_symm`: the reordering
+  `TauCeti.besselUEquivGradedUnipotent` from the graded unipotent group to `U` is continuous.
+* `TauCeti.denseRange_besselU_map`: the density, for the change of coefficients
+  `TauCeti.besselU.map`.
 
 The density statement is `New.besselU_dense` in
 `src/New/Spanning/Unfolding/BesselLevelStructure.lean` of
@@ -41,56 +42,15 @@ namespace TauCeti
 variable {R S : Type*} [CommRing R] [StarRing R] [CommRing S] [StarRing S] {ϱ : ℕ} {κ : Type*}
   [Fintype κ] [DecidableEq κ]
 
-omit [StarRing R] [StarRing S] [Fintype κ] in
-/-- Mapping `middleGram N` entrywise along a ring map gives `middleGram (f N)`. -/
-theorem map_middleGram (f : R →+* S) (N : R) :
-    (middleGram (κ := κ) N).map f = middleGram (f N) := by
-  ext (i | u) (j | v) <;> simp [Matrix.one_apply, apply_ite f]
-
-/-- Change coefficients in the unipotent Bessel group along an involution-preserving ring map `f`,
-for middle blocks `T` and `T'` with `T.map f = T'`. -/
-def besselU.map (f : R →+* S) (hf : ∀ a, f (star a) = star (f a))
-    {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {T' : Matrix (κ ⊕ Unit) (κ ⊕ Unit) S}
-    (hT : T.map f = T') : besselU ϱ T →* besselU ϱ T' where
-  toFun g := ⟨⟨GeneralLinearGroup.map f g.val.val, by
-    simpa only [← hT, map_splitGram] using map_mem_unitaryGroupOf hf g.val.property⟩,
-    (mem_besselU ϱ T').2 <| by
-      rw [GeneralLinearGroup.val_map_apply]
-      exact ((mem_besselU ϱ T).1 g.property).map f⟩
-  map_one' := Subtype.ext (Subtype.ext (map_one _))
-  map_mul' _ _ := Subtype.ext (Subtype.ext (map_mul _ _ _))
-
-/-- On matrices, base change in the unipotent Bessel group acts entrywise. -/
-@[simp]
-theorem besselU.val_map_apply (f : R →+* S) (hf : ∀ a, f (star a) = star (f a))
-    {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {T' : Matrix (κ ⊕ Unit) (κ ⊕ Unit) S}
-    (hT : T.map f = T') (g : besselU ϱ T) :
-    ((besselU.map f hf hT g).val.val : Matrix _ _ S) = g.val.val.val.map f :=
-  GeneralLinearGroup.val_map_apply _ _
-
-/-- The unipotent Bessel group of the split form of `diag(1_κ, -N)` read in graded coordinates. -/
-private def besselUToGraded (N : R) :
-    besselU ϱ (middleGram (κ := κ) N) → gradedUnipotent κ (2 * ϱ + 1) N :=
-  fun u ↦ ⟨(splitGramGrading κ ϱ N).unitaryGroupEquiv u,
-    splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff.2 u.property⟩
-
-/-- The graded unipotent group read in the coordinates of the split form. -/
-private def gradedToBesselU (N : R) :
-    gradedUnipotent κ (2 * ϱ + 1) N → besselU ϱ (middleGram (κ := κ) N) :=
-  fun g ↦ ⟨(splitGramGrading κ ϱ N).unitaryGroupEquiv.symm g,
-    splitGramGrading_unitaryGroupEquiv_symm_mem_besselU_iff.2 g.property⟩
-
-private theorem gradedToBesselU_surjective (N : R) :
-    Function.Surjective (gradedToBesselU (ϱ := ϱ) (κ := κ) N) := fun u ↦
-  ⟨besselUToGraded N u, Subtype.ext (MulEquiv.symm_apply_apply _ _)⟩
-
 variable [TopologicalSpace S] [IsTopologicalRing S] [ContinuousStar S]
 
-private theorem continuous_gradedToBesselU {N : S} (hN : IsUnit N) :
-    Continuous (gradedToBesselU (ϱ := ϱ) (κ := κ) N) := by
+/-- Reading the graded unipotent group in the coordinates of the split form is continuous. -/
+theorem continuous_besselUEquivGradedUnipotent_symm {N : S} (hN : IsUnit N) :
+    Continuous (besselUEquivGradedUnipotent (X := κ) ϱ N).symm := by
   refine Continuous.subtype_mk (((unitaryGroupOf.isInducing_val
     (isUnit_splitGram ϱ (isUnit_middleGram hN))).continuous_iff).2 ?_) _
-  simpa only [Function.comp_def, gradedToBesselU, Grading.coe_unitaryGroupEquiv_symm] using
+  simpa only [Function.comp_def, coe_besselUEquivGradedUnipotent_symm_apply,
+    Grading.coe_unitaryGroupEquiv_symm] using
     (unitaryGroupOf.continuous_val.comp continuous_subtypeVal).matrix_submatrix _ _
 
 /-- **Strong approximation for the unipotent Bessel group.** For the split form of
@@ -101,11 +61,11 @@ theorem denseRange_besselU_map {N : R} (f : R →+* S) (hf : DenseRange f)
     (hNstar : star N = N) :
     DenseRange (besselU.map (ϱ := ϱ) f hfstar (map_middleGram (κ := κ) f N)) := by
   have hg := denseRange_gradedUnipotent_map (X := κ) (s := 2 * ϱ + 1) f hf hfstar h2 hN hNstar
-  have h := (gradedToBesselU_surjective (ϱ := ϱ) (κ := κ) (f N)).denseRange.comp hg
-    (continuous_gradedToBesselU (hN.map f))
+  have h := (besselUEquivGradedUnipotent (X := κ) ϱ (f N)).symm.surjective.denseRange.comp hg
+    (continuous_besselUEquivGradedUnipotent_symm (hN.map f))
   refine h.mono ?_
   rintro _ ⟨g, rfl⟩
-  refine ⟨gradedToBesselU N g, Subtype.ext (unitaryGroupOf.ext ?_)⟩
-  simp [gradedToBesselU, Matrix.submatrix_map]
+  refine ⟨(besselUEquivGradedUnipotent ϱ N).symm g, Subtype.ext (unitaryGroupOf.ext ?_)⟩
+  simp [Matrix.submatrix_map]
 
 end TauCeti
