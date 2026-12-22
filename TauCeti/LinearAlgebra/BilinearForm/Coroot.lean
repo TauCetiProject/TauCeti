@@ -37,7 +37,7 @@ abelian subalgebra.
 * The coroot of `c γ` is `c⁻¹ γ^∨` (`LinearMap.BilinForm.coroot_smul`), in particular the coroot of
   `-γ` is `-γ^∨` (`LinearMap.BilinForm.coroot_neg`), and the coroot of a nonzero form is nonzero
   (`LinearMap.BilinForm.coroot_ne_zero`).
-* The reflection `δ - δ(γ^∨) γ` of a nonzero form `δ` in a nonzero form `γ` is nonzero
+* The reflection `δ - δ(γ^∨) γ` of a nonzero form `δ` is nonzero
   (`LinearMap.BilinForm.sub_apply_coroot_smul_ne_zero`).
 * A nonzero form is recovered from its coroot `c` as `γ = (2 / B(c, c)) B(c, ·)`
   (`LinearMap.BilinForm.apply_eq_div_mul_coroot`), so the coroot map is injective on nonzero
@@ -120,11 +120,13 @@ theorem apply_coroot_eq_zero_of_apply_eq_zero (hBs : B.IsSymm) {γ : Dual K t} {
     (hX : γ X = 0) : B X (B.coroot hB γ) = 0 :=
   (hBs.eq _ _).trans (coroot_apply_eq_zero_of_apply_eq_zero hX)
 
-/-- **The reflection of a nonzero form is nonzero.** For `γ ≠ 0` and `δ ≠ 0`, the reflection
-`δ - δ(γ^∨) γ` is nonzero: evaluated at `γ^∨` it is `-δ(γ^∨)`, so if it vanished then
-`δ(γ^∨) = 0` and `δ` would be `0`. -/
-theorem sub_apply_coroot_smul_ne_zero {γ δ : Dual K t} (hγ : γ ≠ 0) (hδ : δ ≠ 0) :
+/-- **The reflection of a nonzero form is nonzero.** For `δ ≠ 0`, the reflection `δ - δ(γ^∨) γ` is
+nonzero. For `γ = 0` it is `δ`. For `γ ≠ 0`, evaluated at `γ^∨` it is `-δ(γ^∨)`, so if it vanished
+then `δ(γ^∨) = 0` and `δ` would be `0`. -/
+theorem sub_apply_coroot_smul_ne_zero {γ δ : Dual K t} (hδ : δ ≠ 0) :
     δ - δ (B.coroot hB γ) • γ ≠ 0 := by
+  rcases eq_or_ne γ 0 with rfl | hγ
+  · simpa using hδ
   intro h
   have hc : δ (B.coroot hB γ) = 0 := by
     have := LinearMap.congr_fun h (B.coroot hB γ)

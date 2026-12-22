@@ -24,7 +24,7 @@ reduction of a general triple to a transverse one.
 The **Leray form** of the triple (`LinearMap.BilinForm.lerayForm`) is the Leray graph form
 `y ↦ ½ B(y, T y)` of the reduced triple, a quadratic form on `L'₁`
 (`LinearMap.BilinForm.lerayForm_eq_lerayGraphForm`). In terms of the original space: for
-`y ∈ L₁ ∩ R^⊥` and any `z ∈ L₀ ∩ R^⊥` with `y + z ∈ L₂ + R`, its value at the class of `y` is
+`y ∈ L₁ ∩ R^⊥` and any `z ∈ L₀` with `y + z ∈ L₂ + R`, its value at the class of `y` is
 `½ B(y, z)` (`LinearMap.BilinForm.lerayForm_mk`), and such a `z` exists
 (`LinearMap.BilinForm.exists_lerayForm_mk_eq`). For an alternating `B`, the Leray form is
 nondegenerate (`LinearMap.BilinForm.nondegenerate_polarBilin_lerayForm`), so it is a
@@ -215,15 +215,31 @@ theorem lerayForm_eq_lerayGraphForm :
       (isCompl_symplecticNormalSubmodule_lerayRadical hnd h₀ h₁ h₂) _ :=
   (rfl)
 
-/-- **Values of the Leray form.** For `y ∈ L₁ ∩ R^⊥` and `z ∈ L₀ ∩ R^⊥` with `y + z ∈ L₂ + R`,
-where `R` is the Leray radical, the Leray form at the class of `y` is `½ B(y, z)`. -/
+/-- **Values of the Leray form.** For `y ∈ L₁ ∩ R^⊥` and `z ∈ L₀` with `y + z ∈ L₂ + R`, where `R`
+is the Leray radical, the Leray form at the class of `y` is `½ B(y, z)`. Such a `z` lies in
+`R^⊥`. -/
 theorem lerayForm_mk {y z : W} (hyR : y ∈ B.orthogonal (lerayRadical L₀ L₁ L₂)) (hy : y ∈ L₁)
-    (hzR : z ∈ B.orthogonal (lerayRadical L₀ L₁ L₂)) (hz : z ∈ L₀)
-    (hyz : y + z ∈ L₂ ⊔ lerayRadical L₀ L₁ L₂) :
+    (hz : z ∈ L₀) (hyz : y + z ∈ L₂ ⊔ lerayRadical L₀ L₁ L₂) :
     lerayForm hB hnd h₀ h₁ h₂
         ⟨Submodule.Quotient.mk ⟨y, hyR⟩, mk_mem_symplecticNormalSubmodule hy⟩ =
       ⅟2 * B y z := by
   have hR := lerayRadical_le_orthogonalBilin h₀.ge h₁ h₂.ge
+  -- `z ∈ L₀` is orthogonal to `L₀ ∩ L₁` and `L₂ ∩ L₀` by isotropy of `L₀`, and to `n ∈ L₁ ∩ L₂`
+  -- as `B n z = B n (y + z) - B n y`, where `L₂ + R` and `y` are orthogonal to `n`.
+  have hzR : z ∈ B.orthogonal (lerayRadical L₀ L₁ L₂) := by
+    rw [mem_orthogonal_iff]
+    intro n hn
+    rw [lerayRadical_def] at hn
+    obtain ⟨n', hn', n₃, hn₃, rfl⟩ := mem_sup.mp hn
+    obtain ⟨n₁, hn₁, n₂, hn₂, rfl⟩ := mem_sup.mp hn'
+    have hn₂R : n₂ ∈ lerayRadical L₀ L₁ L₂ := mem_sup_left (mem_sup_right hn₂)
+    obtain ⟨l, hl, r, hr, hlr⟩ := mem_sup.mp hyz
+    have e₁ : B n₁ z = 0 := h₀.ge hz n₁ hn₁.1
+    have e₂ : B n₂ (y + z) = 0 := by
+      rw [← hlr, map_add, h₂.ge hl n₂ hn₂.2, hR hr n₂ hn₂R, add_zero]
+    have e₃ : B n₃ z = 0 := h₀.ge hz n₃ hn₃.2
+    rw [map_add, hyR n₂ hn₂R, zero_add] at e₂
+    simp only [map_add, LinearMap.add_apply, e₁, e₂, e₃, add_zero]
   have hT : (lerayGraphMap (isCompl_symplecticNormalSubmodule_lerayRadical hnd h₀ h₁ h₂) _
       ⟨Submodule.Quotient.mk ⟨y, hyR⟩, mk_mem_symplecticNormalSubmodule hy⟩ :
         SymplecticNormal B (lerayRadical L₀ L₁ L₂)) = Submodule.Quotient.mk ⟨z, hzR⟩ := by
@@ -250,7 +266,7 @@ theorem exists_lerayForm_mk_eq {y : W} (hyR : y ∈ B.orthogonal (lerayRadical L
   have hyz := add_lerayGraphMap_mem h _ y'
   rw [← hzT, ← Submodule.Quotient.mk_add,
     mk_mem_symplecticNormalSubmodule_iff_of_le hR] at hyz
-  exact ⟨z, hz, z.property, hyz, lerayForm_mk hyR hy z.property hz hyz⟩
+  exact ⟨z, hz, z.property, hyz, lerayForm_mk hyR hy hz hyz⟩
 
 /-- **The transverse case.** If `L₀` and `L₂` are complementary, the Leray form at the class of
 `y ∈ L₁ ∩ R^⊥` is the Leray graph form of the triple at `y`. For a pairwise transverse triple the
@@ -262,21 +278,7 @@ theorem lerayForm_mk_eq_lerayGraphForm (h : IsCompl L₀ L₂) {y : W}
       lerayGraphForm B h L₁ ⟨y, hy⟩ := by
   set z := (lerayGraphMap h L₁ ⟨y, hy⟩ : W)
   have hyz : y + z ∈ L₂ := add_lerayGraphMap_mem h L₁ ⟨y, hy⟩
-  -- `z ∈ L₀` is orthogonal to `L₀ ∩ L₁` and `L₂ ∩ L₀` by isotropy of `L₀`, and to `n ∈ L₁ ∩ L₂`
-  -- as `B n z = B n (y + z) - B n y`.
-  have hzR : z ∈ B.orthogonal (lerayRadical L₀ L₁ L₂) := by
-    rw [mem_orthogonal_iff]
-    intro n hn
-    rw [lerayRadical_def] at hn
-    obtain ⟨n', hn', n₃, hn₃, rfl⟩ := mem_sup.mp hn
-    obtain ⟨n₁, hn₁, n₂, hn₂, rfl⟩ := mem_sup.mp hn'
-    have hz : z ∈ L₀ := (lerayGraphMap h L₁ ⟨y, hy⟩).property
-    have e₁ : B n₁ z = 0 := h₀.ge hz n₁ hn₁.1
-    have e₂ : B n₂ (y + z) = 0 := h₂.ge hyz n₂ hn₂.2
-    have e₃ : B n₃ z = 0 := h₀.ge hz n₃ hn₃.2
-    rw [map_add, h₁ hy n₂ hn₂.1, zero_add] at e₂
-    simp only [map_add, LinearMap.add_apply, e₁, e₂, e₃, add_zero]
-  rw [lerayGraphForm_apply, lerayForm_mk hyR hy hzR (lerayGraphMap h L₁ ⟨y, hy⟩).property
+  rw [lerayGraphForm_apply, lerayForm_mk hyR hy (lerayGraphMap h L₁ ⟨y, hy⟩).property
     (mem_sup_left hyz)]
 
 /-- **The Leray form vanishes when `L₁ ⊆ L₀`.** Then `L₁` lies in the Leray radical, so its image
@@ -351,15 +353,15 @@ theorem lerayForm_map {y : W} (hyR : y ∈ B.orthogonal (lerayRadical L₀ L₁ 
           mk_mem_symplecticNormalSubmodule (mem_map_of_mem hy)⟩ =
       lerayForm hB hnd h₀ h₁ h₂
         ⟨Submodule.Quotient.mk ⟨y, hyR⟩, mk_mem_symplecticNormalSubmodule hy⟩ := by
-  obtain ⟨z, hz, hzR, hyz, hval⟩ :=
+  obtain ⟨z, hz, -, hyz, hval⟩ :=
     exists_lerayForm_mk_eq (hB := hB) (hnd := hnd) (h₀ := h₀) (h₁ := h₁) (h₂ := h₂) hyR hy
   have hyz' : e y + e z ∈ L₂.map e.toLinearEquiv.toLinearMap ⊔
       lerayRadical (L₀.map e.toLinearEquiv.toLinearMap) (L₁.map e.toLinearEquiv.toLinearMap)
         (L₂.map e.toLinearEquiv.toLinearMap) := by
     rw [← map_add, ← map_lerayRadical e.toLinearEquiv.injective, ← Submodule.map_sup]
     exact mem_map_of_mem hyz
-  rw [hval, lerayForm_mk (y := e y) (z := e z) _ (mem_map_of_mem hy)
-    (apply_mem_orthogonal_lerayRadical e hzR) (mem_map_of_mem hz) hyz', IsometryEquiv.map_app]
+  rw [hval, lerayForm_mk (y := e y) (z := e z) _ (mem_map_of_mem hy) (mem_map_of_mem hz) hyz',
+    IsometryEquiv.map_app]
 
 variable (hB hnd h₀ h₁ h₂ hB' hnd' h₀' h₁' h₂') in
 /-- **Isometry invariance, bundled.** An isometry `e` from `B` to `B'` induces the isometry

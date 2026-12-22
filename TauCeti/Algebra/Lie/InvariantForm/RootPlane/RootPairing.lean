@@ -175,7 +175,7 @@ theorem sub_smul_mem (hD : IsRootPlaneDecomposition B t α E J) (hBs : B.IsSymm)
   obtain ⟨a, ha⟩ := LinearMap.BilinForm.exists_forall_apply_eq hBt γ
   obtain ⟨E', J', hE', hE'0⟩ := hEγ.exists_isRootPlane_sub_smul hEδ hBs hBp hB
     (fun z hz ↦ hD.mem_of_forall_lie_eq_zero hα hz) hEγ0 hEδ0 ha
-  have hne := LinearMap.BilinForm.sub_apply_coroot_smul_ne_zero (hB := hBt) (ne_zero_of_mem hα hγ)
+  have hne := LinearMap.BilinForm.sub_apply_coroot_smul_ne_zero (hB := hBt) (γ := γ)
     (ne_zero_of_mem hα hδ)
   rw [LinearMap.BilinForm.apply_coroot_eq_of_forall_apply_eq hBt ha, ha] at hne ⊢
   obtain ⟨i, hi | hi⟩ := hD.exists_eq_or_eq_neg_of_isRootPlane hB hBp.anisotropic hE' hE'0 hne
