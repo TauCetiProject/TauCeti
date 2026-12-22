@@ -33,10 +33,10 @@ Crank–Nicolson method are bounded with the maxima of their Peano kernels as co
 
 * the difference quotient against the midpoint derivative, if moreover `f''` has derivative
   `f'''`: `‖f b - f a - (b - a) f'(m)‖ ≤ ((b - a)² / 8) ∫ₐᵇ ‖f'''‖`
-  (`TauCeti.eNorm_sub_sub_smul_midpoint_le_mul_lintegral`);
+  (`TauCeti.eNorm_sub_sub_smul_add_div_two_le_mul_lintegral`);
 * the trapezoidal average against the midpoint value:
   `‖(f a + f b) / 2 - f m‖ ≤ ((b - a) / 4) ∫ₐᵇ ‖f''‖`
-  (`TauCeti.eNorm_inv_two_smul_add_sub_midpoint_le_mul_lintegral`).
+  (`TauCeti.eNorm_inv_two_smul_add_sub_add_div_two_le_mul_lintegral`).
 
 The bounds are in `ℝ≥0∞` with lower Lebesgue integrals, so the highest derivative need be
 neither continuous, measurable nor integrable.
@@ -164,7 +164,7 @@ private theorem hasDerivWithinAt_Icc_halves {g g' : ℝ → E} {a b : ℝ} (hab 
 /-- **The consistency error of the midpoint derivative.** If `f`, `f'` and `f''` have
 derivatives `f'`, `f''` and `f'''` within `[a, b]` at every point of `[a, b]`, then
 `‖f b - f a - (b - a) f'((a + b) / 2)‖ ≤ ((b - a)² / 8) ∫ₐᵇ ‖f'''‖`. -/
-theorem eNorm_sub_sub_smul_midpoint_le_mul_lintegral {f f' f'' f''' : ℝ → E} {a b : ℝ}
+theorem eNorm_sub_sub_smul_add_div_two_le_mul_lintegral {f f' f'' f''' : ℝ → E} {a b : ℝ}
     (hab : a ≤ b) (hf : ∀ x ∈ Icc a b, HasDerivWithinAt f (f' x) (Icc a b) x)
     (hf' : ∀ x ∈ Icc a b, HasDerivWithinAt f' (f'' x) (Icc a b) x)
     (hf'' : ∀ x ∈ Icc a b, HasDerivWithinAt f'' (f''' x) (Icc a b) x) :
@@ -190,7 +190,7 @@ theorem eNorm_sub_sub_smul_midpoint_le_mul_lintegral {f f' f'' f''' : ℝ → E}
 /-- **The trapezoidal average against the midpoint value.** If `f` has derivative `f'` and `f'`
 has derivative `f''` within `[a, b]` at every point of `[a, b]`, then
 `‖(f a + f b) / 2 - f((a + b) / 2)‖ ≤ ((b - a) / 4) ∫ₐᵇ ‖f''‖`. -/
-theorem eNorm_inv_two_smul_add_sub_midpoint_le_mul_lintegral {f f' f'' : ℝ → E} {a b : ℝ}
+theorem eNorm_inv_two_smul_add_sub_add_div_two_le_mul_lintegral {f f' f'' : ℝ → E} {a b : ℝ}
     (hab : a ≤ b) (hf : ∀ x ∈ Icc a b, HasDerivWithinAt f (f' x) (Icc a b) x)
     (hf' : ∀ x ∈ Icc a b, HasDerivWithinAt f' (f'' x) (Icc a b) x) :
     ‖(2⁻¹ : ℝ) • (f a + f b) - f ((a + b) / 2)‖ₑ ≤

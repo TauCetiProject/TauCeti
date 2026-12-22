@@ -9,8 +9,8 @@ public import TauCeti.Analysis.PDE.Parabolic.Galerkin.Semidiscrete
 public import TauCeti.NumericalAnalysis.Parabolic.Projection
 public import TauCeti.NumericalAnalysis.Parabolic.ThetaScheme
 import TauCeti.Analysis.Calculus.Deriv.IncrementLIntegral
-import TauCeti.Analysis.ODE.Gronwall.InnerDeriv
 import TauCeti.MeasureTheory.Integral.Lebesgue.OrdConnected
+import TauCeti.NumericalAnalysis.Parabolic.BackwardEuler
 
 /-!
 # Error of the Crank–Nicolson Galerkin method
@@ -44,14 +44,15 @@ the representation `w` and the equation at the midpoint `t = (n + 1/2) k`, `θ` 
 Crank–Nicolson method with forcing `-k⁻¹ ω n`, where, with `a = nk`, `b = (n + 1) k` and
 `m = (n + 1/2) k`,
 `ω n = ι (Ru b - Ru a) - k ι u'(m) + k ((w a + w b) / 2 - w m)`. The stability of the
-θ-scheme for `θ ≥ 1/2` (`TauCeti.IsThetaSchemeSolution.norm_succ_le`) gives
-`‖ι (θ (n + 1))‖ ≤ ‖ι (θ n)‖ + ‖ω n‖`. The defect splits into three parts:
+θ-scheme for `θ ≥ 1/2` (`TauCeti.IsThetaSchemeSolution.enorm_map_sub_le_add_sum`) gives
+`‖ι (θ n)‖ ≤ ‖ι (θ 0)‖ + ∑_{j < n} ‖ω j‖`. The defect splits into three parts:
 
-* the increment of `ι (Ru - u)` over `[a, b]`, bounded by `∫ ‖ι (Rdu - u')‖`;
+* the increment of `ι (Ru - u)` over `[a, b]`, bounded by `∫ ‖ι (Rdu - u')‖`
+  (`TauCeti.enorm_sub_le_lintegral_of_isRitzProjection`);
 * the consistency error of the midpoint derivative, `ι u b - ι u a - k ι u'(m)`, bounded by
-  `(k² / 8) ∫ ‖u3‖` (`TauCeti.eNorm_sub_sub_smul_midpoint_le_mul_lintegral`);
+  `(k² / 8) ∫ ‖u3‖` (`TauCeti.eNorm_sub_sub_smul_add_div_two_le_mul_lintegral`);
 * `k` times the trapezoidal average of `w` against its midpoint value, bounded by
-  `k (k / 4) ∫ ‖w2‖` (`TauCeti.eNorm_inv_two_smul_add_sub_midpoint_le_mul_lintegral`).
+  `k (k / 4) ∫ ‖w2‖` (`TauCeti.eNorm_inv_two_smul_add_sub_add_div_two_le_mul_lintegral`).
 
 All bounds are in `ℝ≥0∞`, with lower Lebesgue integrals, and need no integrability of
 `Rdu - u'`, `u3` or `w2`.
@@ -145,22 +146,15 @@ private theorem enorm_defect_le [FiniteDimensional ℝ S]
       ∀ s ∈ Icc a (a + k), HasDerivWithinAt φ (φ' s) (Icc a (a + k)) s :=
     fun s h ↦ (hφ s (hs s h)).mono fun x hx ↦ hs x hx
   -- The increment of the Ritz defect `ι (Ru - u)`.
-  have hρ := enorm_sub_le_lintegral_of_hasDerivWithinAt (φ := fun s ↦ ι (Ru s - u s))
-    (φ' := fun s ↦ ι (Rdu s - u' s)) hab
-    (fun s h ↦ (ι.hasFDerivAt.comp_hasDerivWithinAt s
-      ((hasDerivWithinAt_of_isRitzProjection hnd hR (hus s (hs s h)) (hRd s (hs s h))
-        (hs s h)).sub (hus s (hs s h)))).continuousWithinAt.mono fun x hx ↦ hs x hx)
-    fun s h ↦ (ι.hasFDerivAt.comp_hasDerivWithinAt s
-      ((hasDerivWithinAt_of_isRitzProjection hnd hR (hus s (hs s (Ioo_subset_Icc_self h)))
-        (hRd s (hs s (Ioo_subset_Icc_self h))) (hs s (Ioo_subset_Icc_self h))).sub
-          (hus s (hs s (Ioo_subset_Icc_self h))))).mono
-      (Ioi_subset_Ici (hs s (Ioo_subset_Icc_self h)))
+  have hρ := enorm_sub_le_lintegral_of_isRitzProjection (ι := ι) hnd hab
+    (fun s h ↦ (hus s (hs s h)).mono fun x hx ↦ hs x hx) (fun s h ↦ hR s (hs s h))
+    fun s h ↦ hRd s (hs s h)
   -- The consistency error of the midpoint derivative of `ι ∘ u`.
-  have hmid := eNorm_sub_sub_smul_midpoint_le_mul_lintegral (f := fun s ↦ ι (u s))
+  have hmid := eNorm_sub_sub_smul_add_div_two_le_mul_lintegral (f := fun s ↦ ι (u s))
     (f' := fun s ↦ ι (u' s)) hab
     (hIcc fun s h ↦ ι.hasFDerivAt.comp_hasDerivWithinAt s (hus s h)) (hIcc hu2) (hIcc hu3)
   -- The trapezoidal average of `w` against its midpoint value.
-  have htrap := eNorm_inv_two_smul_add_sub_midpoint_le_mul_lintegral hab (hIcc hw1) (hIcc hw2)
+  have htrap := eNorm_inv_two_smul_add_sub_add_div_two_le_mul_lintegral hab (hIcc hw1) (hIcc hw2)
   simp only [add_sub_cancel_left] at hmid htrap
   have hc : ENNReal.ofReal k * ENNReal.ofReal (k / 4) = ENNReal.ofReal (k ^ 2 / 4) := by
     rw [← ENNReal.ofReal_mul hk]
@@ -202,51 +196,27 @@ theorem crankNicolson_error_le [FiniteDimensional ℝ S]
       (∫⁻ s in Icc 0 (n * k), ‖ι (Rdu s - derivWithin u (Ici 0) s)‖ₑ) +
       ENNReal.ofReal (k ^ 2 / 8) * (∫⁻ s in Icc 0 (n * k), ‖u3 s‖ₑ) +
       ENNReal.ofReal (k ^ 2 / 4) * ∫⁻ s in Icc 0 (n * k), ‖w2 s‖ₑ := by
-  -- `θ n = U n - Ru (n k)` solves the Crank–Nicolson method with forcing `-k⁻¹ ω n`.
-  have hθ := hU.sub (hu.isThetaSchemeSolution_half_of_isRitzProjection hk hw hR)
-  have hnk (n : ℕ) : 0 ≤ (n : ℝ) * k := mul_nonneg n.cast_nonneg hk
-  have hstep (n : ℕ) : ‖ι (U (n + 1) - Ru (((n + 1 : ℕ) : ℝ) * k))‖ₑ ≤
-      ‖ι (U n - Ru (n * k))‖ₑ + ‖ι (Ru ((n + 1) * k) - Ru (n * k)) -
-        k • ι (derivWithin u (Ici 0) ((n + 1 / 2) * k)) +
-        k • ((2⁻¹ : ℝ) • (w (n * k) + w ((n + 1) * k)) - w ((n + 1 / 2) * k))‖ₑ := by
-    have h := hθ.norm_succ_le (le_refl _) hnn hk n
-    simp only [Pi.sub_apply, sub_add_cancel_left, norm_neg, norm_smul, norm_inv,
-      Real.norm_eq_abs, abs_of_nonneg hk] at h
-    simp only [← ofReal_norm]
-    rw [← ENNReal.ofReal_add (norm_nonneg _) (norm_nonneg _)]
-    refine ENNReal.ofReal_le_ofReal (h.trans ?_)
-    -- `k (k⁻¹ ‖ω‖) ≤ ‖ω‖`, with equality unless `k = 0`.
-    gcongr
-    rw [← mul_assoc]
-    exact mul_le_of_le_one_left (norm_nonneg _) (mul_inv_le_one)
-  have hclaim (n : ℕ) : ‖ι (U n - Ru (n * k))‖ₑ ≤ ‖ι (U 0 - Ru 0)‖ₑ +
-      (∫⁻ s in Icc 0 (n * k), ‖ι (Rdu s - derivWithin u (Ici 0) s)‖ₑ) +
-      ENNReal.ofReal (k ^ 2 / 8) * (∫⁻ s in Icc 0 (n * k), ‖u3 s‖ₑ) +
-      ENNReal.ofReal (k ^ 2 / 4) * ∫⁻ s in Icc 0 (n * k), ‖w2 s‖ₑ := by
-    induction n with
-    | zero =>
-      simp only [Nat.cast_zero, zero_mul]
-      exact le_add_right (le_add_right (le_add_right le_rfl))
-    | succ n ih =>
-      have e : ((n + 1 : ℕ) : ℝ) * k = n * k + k := by push_cast; ring
-      have e' : ((n : ℝ) + 1) * k = n * k + k := by ring
-      have em : ((n : ℝ) + 1 / 2) * k = (n * k + (n * k + k)) / 2 := by ring
-      have h1 := hstep n
-      rw [e, e', em] at h1
-      rw [e]
-      have hsplit (g : ℝ → ℝ≥0∞) : ∫⁻ s in Icc 0 (n * k + k), g s =
-          (∫⁻ s in Icc 0 (n * k), g s) + ∫⁻ s in Icc (n * k) (n * k + k), g s :=
-        (setLIntegral_Icc_add_setLIntegral_Icc (hnk n) (le_add_of_nonneg_right hk)
-          Real.volume_singleton).symm
-      calc _ ≤ _ := h1
-        _ ≤ _ := add_le_add ih
-            (enorm_defect_le hnd hu.differentiableOn hu2 hu3 hw1 hw2 hR hRd (hnk n) hk)
-        _ = _ := by
-          rw [hsplit, hsplit, hsplit, mul_add, mul_add]
-          ring
+  -- `U n - Ru (n k)` is bounded by the sum of the defects of the Ritz projections.
+  have hθ := hU.enorm_map_sub_le_add_sum
+    (hu.isThetaSchemeSolution_half_of_isRitzProjection hk hw hR) (le_refl _) hnn hk n
+  simp only [Nat.cast_zero, zero_mul] at hθ
+  have hnk (j : ℕ) : 0 ≤ (j : ℝ) * k := mul_nonneg j.cast_nonneg hk
+  -- The integrals over the steps add up to the integral over `[0, n k]`.
+  have hsum (g : ℝ → ℝ≥0∞) : ∑ j ∈ Finset.range n, ∫⁻ s in Icc (j * k) ((j + 1) * k), g s =
+      ∫⁻ s in Icc 0 (n * k), g s := by
+    simpa only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, zero_mul] using
+      sum_range_setLIntegral_Icc (g := g) (t := fun j : ℕ ↦ (j : ℝ) * k)
+        (fun i j hij ↦ mul_le_mul_of_nonneg_right (Nat.cast_le.2 hij) hk)
+        (fun _ ↦ Real.volume_singleton) n
+  have hdef := Finset.sum_le_sum fun j (_ : j ∈ Finset.range n) ↦ by
+    have h := enorm_defect_le hnd hu.differentiableOn hu2 hu3 hw1 hw2 hR hRd (hnk j) hk
+    rw [show ((j : ℝ) * k + (j * k + k)) / 2 = (j + 1 / 2) * k by ring, ← add_one_mul] at h
+    exact h
+  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hsum,
+    hsum, hsum] at hdef
   calc ‖ι (U n - u (n * k))‖ₑ = ‖ι (U n - Ru (n * k)) + ι (Ru (n * k) - u (n * k))‖ₑ := by
         rw [← map_add, sub_add_sub_cancel]
     _ ≤ ‖ι (U n - Ru (n * k))‖ₑ + ‖ι (Ru (n * k) - u (n * k))‖ₑ := eNorm_add_le _ _
-    _ ≤ _ := (add_le_add_left (hclaim n) _).trans_eq (by ring)
+    _ ≤ _ := (add_le_add_left (hθ.trans (add_le_add_right hdef _)) _).trans_eq (by ring)
 
 end TauCeti

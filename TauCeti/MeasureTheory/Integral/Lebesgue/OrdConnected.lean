@@ -18,8 +18,8 @@ many closed intervals whose endpoints lie in `J` and are rational or endpoints o
 particular, a common bound for the integrals over the closed subintervals bounds the integral over
 `J`, for any measure and without any measurability assumption on `J` or on the integrand.
 
-The integrals over two adjacent closed intervals add up to the integral over their union if the
-common endpoint is not an atom.
+The integrals over two adjacent closed intervals, or over a finite chain of them, add up to the
+integral over their union if the common endpoints are not atoms.
 
 ## Main statements
 
@@ -27,6 +27,8 @@ common endpoint is not an atom.
   `s ≤ t` in `J`.
 * `TauCeti.setLIntegral_Icc_add_setLIntegral_Icc`: `∫_{[a, b]} g + ∫_{[b, c]} g = ∫_{[a, c]} g`
   for `a ≤ b ≤ c` in a linear order, if `μ {b} = 0`.
+* `TauCeti.sum_range_setLIntegral_Icc`: `∑_{j < n} ∫_{[t j, t (j + 1)]} g = ∫_{[t 0, t n]} g` for
+  a monotone sequence `t` of non-atoms.
 -/
 
 public section
@@ -104,5 +106,19 @@ theorem setLIntegral_Icc_add_setLIntegral_Icc {α : Type*} [LinearOrder α] [Top
   have hd : Disjoint (Icc a b) (Ioc b c) :=
     Set.disjoint_left.2 fun x (h1 : x ∈ Icc a b) (h2 : x ∈ Ioc b c) ↦ (not_lt.2 h1.2) h2.1
   rw [h, ← lintegral_union measurableSet_Ioc hd, Icc_union_Ioc_eq_Icc hab hbc]
+
+/-- Lower integrals over the consecutive closed intervals `[t j, t (j + 1)]`, `j < n`, of a
+monotone sequence `t` add up to the lower integral over `[t 0, t n]`, if no `t j` is an atom of
+`μ`. -/
+theorem sum_range_setLIntegral_Icc {α : Type*} [LinearOrder α] [TopologicalSpace α]
+    [ClosedIicTopology α] [MeasurableSpace α] [OpensMeasurableSpace α] {μ : Measure α}
+    {g : α → ℝ≥0∞} {t : ℕ → α} (ht : Monotone t) (hμ : ∀ j, μ {t j} = 0) (n : ℕ) :
+    ∑ j ∈ Finset.range n, ∫⁻ x in Icc (t j) (t (j + 1)), g x ∂μ =
+      ∫⁻ x in Icc (t 0) (t n), g x ∂μ := by
+  induction n with
+  | zero => rw [Finset.sum_range_zero, Icc_self, setLIntegral_measure_zero _ _ (hμ 0)]
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ih,
+      setLIntegral_Icc_add_setLIntegral_Icc (ht n.zero_le) (ht n.le_succ) (hμ n)]
 
 end TauCeti
