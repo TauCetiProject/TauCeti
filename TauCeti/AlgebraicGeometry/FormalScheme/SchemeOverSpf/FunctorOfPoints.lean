@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FormalScheme.SchemeOverSpf.Basic
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
+public import Mathlib.CategoryTheory.RestrictedYoneda
 import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
 /-!
@@ -23,13 +24,13 @@ how `Spf A` is regarded as a stack over schemes.
 
 ## Main declarations
 
-* `TauCeti.FormalScheme.mem_range_toSpec_iff`: the morphisms `W ⟶ Spec A` underlying a morphism to
-  `Spf A` are those with image in `V(I)`.
 * `TauCeti.FormalScheme.schemePoints`: the presheaf on schemes of a formal scheme.
 * `TauCeti.FormalScheme.schemePointsToSpec`: the monomorphism from the presheaf of `Spf A` to the
   functor of points of `Spec A`.
 * `TauCeti.FormalScheme.isSheaf_schemePoints_ofSpf`: the presheaf of `Spf A` is an fpqc sheaf.
 * `TauCeti.FormalScheme.spfSheaf`: the fppf sheaf of `Spf A`.
+* `TauCeti.FormalScheme.specQuotientToSpfSheaf`: the thickening `Spec (A ⧸ J) ⟶ Spf A` of an ideal
+  of definition `J`, as a monomorphism of presheaves on schemes.
 
 ## References
 
@@ -46,44 +47,13 @@ open CategoryTheory Opposite TopologicalSpace AlgebraicGeometry
 namespace TauCeti.FormalScheme
 
 variable {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsAdicRing A]
-  {I : Ideal A} {W : Scheme.{u}}
-
-/-- A morphism of schemes `f : W ⟶ Spec A` underlies a morphism `W ⟶ Spf A` exactly when its image
-lies in the zero locus of an ideal of definition `I` of `A`. -/
-theorem mem_range_toSpec_iff (hI : IsAdic I) {f : W ⟶ Spec (.of A)} :
-    f ∈ Set.range (toSpec (W := W) (A := A)) ↔ Set.range f ⊆ PrimeSpectrum.zeroLocus I := by
-  let φ : A →+* (ofScheme.obj W).presheaf.obj (op ⊤) :=
-    ((Scheme.ΓSpecIso (.of A)).inv ≫ f.appTop).hom
-  -- `φ a` is invertible at `x` exactly when `f x` lies in the basic open set of `a`.
-  have hφ (a : A) (x : W) : a ∈ (f x).asIdeal ↔ x ∉ W.basicOpen (φ a) := by
-    have h : f ⁻¹ᵁ PrimeSpectrum.basicOpen a = W.basicOpen (φ a) := by
-      rw [← basicOpen_eq_of_affine (R := .of A), Scheme.preimage_basicOpen_top]
-      -- By definition, `φ a` is `f.appTop` applied to the global function of `a`.
-      rfl
-    -- By definition, the points of the basic open set of `a` are the primes not containing `a`.
-    rw [← h]
-    exact not_not.symm
-  have hcont : ContinuousOnAffines (ofScheme.obj W) A φ ↔
-      Set.range f ⊆ PrimeSpectrum.zeroLocus I :=
-    (continuousOnAffines_iff_residue hI φ).trans
-      ⟨fun h _ ⟨x, hx⟩ a ha ↦ hx ▸ (hφ a x).2
-          ((LocallyRingedSpace.Γevaluation_eq_zero_iff_notMem_basicOpen _ x _).1 (h a ha x)),
-        fun h a ha x ↦ (LocallyRingedSpace.Γevaluation_eq_zero_iff_notMem_basicOpen _ x _).2
-          ((hφ a x).1 (h ⟨x, rfl⟩ ha))⟩
-  refine ⟨?_, fun h ↦ ⟨homOfContinuousOnAffines φ (hcont.2 h), ?_⟩⟩
-  · rintro ⟨g, rfl⟩
-    refine hcont.1 ?_
-    have : φ = sectionsHom g := congrArg CommRingCat.Hom.hom (ΓSpecIso_inv_toSpec_appTop g)
-    exact this ▸ continuousOnAffines_sectionsHom g
-  · exact ext_of_isAffine ((cancel_epi (Scheme.ΓSpecIso (.of A)).inv).1
-      ((ΓSpecIso_inv_toSpec_appTop _).trans
-        (congrArg CommRingCat.ofHom (sectionsHom_homOfContinuousOnAffines φ (hcont.2 h)))))
+  {J : Ideal A} {W : Scheme.{u}}
 
 /-- The presheaf on schemes of a formal scheme `X`, whose value on a scheme `W` is the set of
 morphisms of formal schemes `W ⟶ X`. -/
 @[expose]
 noncomputable def schemePoints (X : FormalScheme.{u}) : Scheme.{u}ᵒᵖ ⥤ Type u :=
-  ofScheme.op ⋙ yoneda.obj X
+  (Presheaf.restrictedYoneda ofScheme).obj X
 
 @[simp]
 theorem schemePoints_obj (X : FormalScheme.{u}) (W : Scheme.{u}ᵒᵖ) :
@@ -131,8 +101,25 @@ variable (A) in
 @[expose, simps]
 noncomputable def spfSheaf : Sheaf Scheme.fppfTopology.{u} (Type u) where
   obj := (ofSpf A).schemePoints
-  property := (isSheaf_iff_isSheaf_of_type _ _).2 (Presieve.isSheaf_of_le _
-    Scheme.fppfTopology_le_fpqcTopology
-      ((isSheaf_iff_isSheaf_of_type _ _).1 (isSheaf_schemePoints_ofSpf A)))
+  property := .of_le Scheme.fppfTopology_le_fpqcTopology (isSheaf_schemePoints_ofSpf A)
+
+/-- The thickening `Spec (A ⧸ J) ⟶ Spf A` of an ideal of definition `J`, as a morphism of presheaves
+on schemes. -/
+noncomputable def specQuotientToSpfSheaf (hJ : IsAdic J) :
+    yoneda.obj (Spec (.of (A ⧸ J))) ⟶ (spfSheaf A).obj :=
+  yonedaEquiv.symm (specQuotientι hJ)
+
+/-- On `W`-valued points, the thickening `Spec (A ⧸ J) ⟶ Spf A` is composition with
+`specQuotientι`. -/
+@[simp]
+theorem specQuotientToSpfSheaf_app_apply (hJ : IsAdic J) (g : W ⟶ Spec (.of (A ⧸ J))) :
+    (specQuotientToSpfSheaf hJ).app (op W) g = ofScheme.map g ≫ specQuotientι hJ :=
+  (yonedaEquiv_symm_app_apply (F := (spfSheaf A).obj) (specQuotientι hJ) (op W) g).trans
+    (schemePoints_map_apply g (specQuotientι hJ))
+
+instance (hJ : IsAdic J) : Mono (specQuotientToSpfSheaf hJ) :=
+  (NatTrans.mono_iff_mono_app _).2 fun W ↦ (mono_iff_injective _).2 fun g₁ g₂ h ↦ by
+    rw [specQuotientToSpfSheaf_app_apply, specQuotientToSpfSheaf_app_apply] at h
+    exact ofScheme.map_injective ((cancel_mono _).1 h)
 
 end TauCeti.FormalScheme

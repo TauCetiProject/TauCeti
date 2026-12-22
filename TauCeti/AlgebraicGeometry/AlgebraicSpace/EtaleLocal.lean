@@ -109,6 +109,11 @@ instance respectsIso (P : MorphismProperty Scheme.{u}) : (EtaleLocal P).Respects
       (relative_respectsIso (F := yoneda) _).postcomp _ e.hom.right _ hb,
       by rw [Category.assoc, CategoryTheory.Arrow.w, reassoc_of% w], hh⟩
 
+/-- The case `P = @Smooth` of `EtaleLocal.respectsIso`, which instance search does not find: it
+would have to assign `@Smooth` to a variable of type `MorphismProperty Scheme`. -/
+instance respectsIso_smooth : (EtaleLocal @Smooth.{u}).RespectsIso :=
+  respectsIso _
+
 /-- A morphism of schemes with `P` has `P` étale locally, as a morphism of algebraic spaces. -/
 theorem yoneda_map {X Y : Scheme.{u}} {f : X ⟶ Y} (hf : P f) : EtaleLocal P (yoneda.map f) :=
   ⟨X, Y, 𝟙 _, 𝟙 _, f, .of_isIso _, (EtaleAtlas.of_isIso _).etale, by simp, hf⟩

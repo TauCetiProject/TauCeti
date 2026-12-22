@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.EtaleLocal
 public import TauCeti.AlgebraicGeometry.AlgebraicSpace.Surjective
 public import TauCeti.AlgebraicGeometry.Stack.Representable.Diagonal
-public import TauCeti.AlgebraicGeometry.Stack.Representable.Property
 
 /-!
 # Algebraic stacks
@@ -40,9 +39,12 @@ No separation or quasi-compactness condition is imposed on the diagonal.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.smoothAtlas_ofSheafMap_iff`,
   `TauCeti.AlgebraicGeometry.StackInGroupoids.smoothAtlas_ofSheafMap_yoneda_map_iff`: the smooth
   atlases of an algebraic space and of a scheme.
+* `TauCeti.AlgebraicGeometry.RepresentableProperty.smooth_of_comp_eq_comp_mono`: a morphism to a
+  scheme `T` is smooth if its composite with a monomorphism `T ⟶ F` is smooth.
 * `TauCeti.AlgebraicGeometry.IsAlgebraicStack`: algebraic stacks.
-* `TauCeti.AlgebraicGeometry.isAlgebraicStack_iff_forall_isRepresentableBySpaces`: the condition on
-  the diagonal says that the morphisms from schemes are representable by algebraic spaces.
+* `TauCeti.AlgebraicGeometry.isAlgebraicStack_iff_forall_isRepresentableBySpaces_and_exists_smoothAtlas`:
+  the condition on the diagonal says that the morphisms from schemes are representable by algebraic
+  spaces.
 * `TauCeti.AlgebraicGeometry.IsAlgebraicStack.ofSpace`,
   `TauCeti.AlgebraicGeometry.IsAlgebraicStack.ofScheme`: algebraic spaces and schemes are algebraic
   stacks.
@@ -63,11 +65,6 @@ namespace TauCeti.AlgebraicGeometry
 open _root_.AlgebraicGeometry TauCeti.Stack
 
 universe u
-
--- Instance search does not find `Spaces.EtaleLocal.respectsIso` for `@Smooth`: it would have to
--- assign `@Smooth` to a variable of type `MorphismProperty Scheme`.
-private instance : (Spaces.EtaleLocal @Smooth.{u}).RespectsIso :=
-  Spaces.EtaleLocal.respectsIso _
 
 /-- A morphism `a : h_U ⟶ X` from the stack of a scheme is a *smooth atlas* if it is representable
 by algebraic spaces, smooth and surjective: for every scheme `T` over `X`, the base change
@@ -134,52 +131,70 @@ end SmoothAtlas
 
 namespace StackInGroupoids
 
-/-- **Smooth atlases of an algebraic space.** A morphism from a scheme to an algebraic space `F`
-induces a smooth atlas of the stack of `F` exactly when it is smooth and surjective as a morphism of
-algebraic spaces. -/
+/-- **Smooth atlases of an algebraic space.** Let `F` be an fppf sheaf with an étale atlas, for
+instance an algebraic space. A morphism from a scheme to `F` induces a smooth atlas of the stack of
+`F` exactly when it is smooth and surjective as a morphism of algebraic spaces. -/
 theorem smoothAtlas_ofSheafMap_iff {F : Sheaf Scheme.fppfTopology.{u} (Type u)}
-    (hF : Spaces.IsAlgebraicSpace F.obj) {U : Scheme.{u}}
+    (hF : ∃ (V : Scheme.{u}) (b : yoneda.obj V ⟶ F.obj), Spaces.EtaleAtlas b) {U : Scheme.{u}}
     (a : Scheme.fppfTopology.yoneda.obj U ⟶ F) :
     SmoothAtlas (X := (ofSheaf F).toSchPseudofunctor) (U := U) (ofSheafMap a) ↔
       Spaces.EtaleLocal @Smooth a.hom ∧ Spaces.SurjectiveOnPoints a.hom := by
-  have hrep {T : Scheme.{u}} (t : yoneda.obj T ⟶ F.obj) :
-      Spaces.IsAlgebraicSpace (pullback a.hom t) :=
-    Spaces.isAlgebraicSpace_pullback (.yoneda_obj U) (.yoneda_obj T) hF.isSheaf
-      hF.representableDiagonal _ _
-  refine .trans ?_ (and_congr (Spaces.EtaleLocal.iff_forall_pullback_snd hF.exists_etaleAtlas)
+  -- The base change of `a` to a scheme is an algebraic space as soon as it has an étale atlas.
+  have hrep {T : Scheme.{u}} (t : yoneda.obj T ⟶ F.obj)
+      (h : Spaces.EtaleLocal @Smooth (pullback.snd a.hom t)) :
+      Spaces.IsAlgebraicSpace (pullback a.hom t) := by
+    obtain ⟨W, _, w, _, _, hw, -⟩ := Spaces.EtaleLocal.iff_exists_square.1 h
+    refine ⟨ObjectProperty.prop_limit (Presheaf.IsSheaf Scheme.fppfTopology (A := Type u))
+      (cospan a.hom t) ?_, .pullback (.yoneda_obj U) (.yoneda_obj T) _ _, W, w, hw⟩
+    rintro (_ | _ | _)
+    exacts [F.property, (Scheme.fppfTopology.yoneda.obj U).property,
+      (Scheme.fppfTopology.yoneda.obj T).property]
+  refine .trans ?_ (and_congr (Spaces.EtaleLocal.iff_forall_pullback_snd hF)
     Spaces.SurjectiveOnPoints.iff_forall_pullback_snd).symm
   exact ⟨fun ha ↦ ⟨fun _ t ↦ ((representableProperty_ofSheafMap_iff a).1 ha.smooth t).2,
       fun _ t ↦ ((representableProperty_ofSheafMap_iff a).1 ha.surjective t).2⟩,
-    fun ha ↦ ⟨(representableProperty_ofSheafMap_iff a).2 fun _ t ↦ ⟨hrep t, ha.1 t⟩,
-      (representableProperty_ofSheafMap_iff a).2 fun _ t ↦ ⟨hrep t, ha.2 t⟩⟩⟩
+    fun ha ↦ ⟨(representableProperty_ofSheafMap_iff a).2 fun _ t ↦ ⟨hrep t (ha.1 t), ha.1 t⟩,
+      (representableProperty_ofSheafMap_iff a).2 fun _ t ↦ ⟨hrep t (ha.1 t), ha.2 t⟩⟩⟩
 
 /-- **Smooth atlases of a scheme.** A morphism of schemes induces a smooth atlas of the stack of its
 target exactly when it is smooth and surjective. -/
+@[simp]
 theorem smoothAtlas_ofSheafMap_yoneda_map_iff {U V : Scheme.{u}} (f : U ⟶ V) :
     SmoothAtlas (X := (ofScheme V).toSchPseudofunctor) (U := U)
       (ofSheafMap (Scheme.fppfTopology.yoneda.map f)) ↔ Smooth f ∧ Surjective f :=
-  (smoothAtlas_ofSheafMap_iff (.yoneda_obj V) _).trans
+  (smoothAtlas_ofSheafMap_iff ⟨V, 𝟙 _, .of_isIso _⟩ _).trans
     (and_congr Spaces.EtaleLocal.yoneda_map_iff Spaces.SurjectiveOnPoints.yoneda_map_iff)
 
 end StackInGroupoids
+
+/-- Let `α : U ⟶ F` be a morphism from a scheme to an fppf sheaf which is representable by algebraic
+spaces and smooth, and `q : T ⟶ F` a monomorphism from a scheme. If the composite of `α` with a
+smooth morphism of schemes `i : W ⟶ U` factors through `j : W ⟶ T`, then `j` is smooth: `W` is the
+base change of `i` to `U ×_F T`. -/
+theorem RepresentableProperty.smooth_of_comp_eq_comp_mono
+    {F : Sheaf Scheme.fppfTopology.{u} (Type u)} {U T W : Scheme.{u}}
+    {α : Scheme.fppfTopology.yoneda.obj U ⟶ F}
+    (hα : RepresentableProperty (Spaces.EtaleLocal @Smooth) (StackInGroupoids.ofSheafMap α))
+    (i : W ⟶ U) [Smooth i] (q : yoneda.obj T ⟶ F.obj) [Mono q] (j : W ⟶ T)
+    (h : yoneda.map i ≫ α.hom = yoneda.map j ≫ q) : Smooth j := by
+  obtain ⟨hP, hs⟩ := (StackInGroupoids.representableProperty_ofSheafMap_iff α).1 hα q
+  -- `W` is the base change of `i` along the projection `U ×_F T ⟶ U`.
+  have sq : IsPullback (𝟙 (yoneda.obj W)) (pullback.lift (yoneda.map i) (yoneda.map j) h)
+      (yoneda.map i) (pullback.fst α.hom q) :=
+    .of_horiz_isIso_mono ⟨by simp⟩
+  refine Spaces.EtaleLocal.yoneda_map_iff.1 ?_
+  rw [← pullback.lift_snd (yoneda.map i) (yoneda.map j) h]
+  exact .comp (.of_isPullback sq hP.exists_etaleAtlas (.yoneda_map ‹_›)) hs
 
 /-- An étale atlas of an fppf sheaf, in particular of an algebraic space, induces a smooth atlas of
 its stack. -/
 theorem Spaces.EtaleAtlas.smoothAtlas {F : Sheaf Scheme.fppfTopology.{u} (Type u)} {U : Scheme.{u}}
     {a : Scheme.fppfTopology.yoneda.obj U ⟶ F} (ha : Spaces.EtaleAtlas (U := U) a.hom) :
     SmoothAtlas (X := (StackInGroupoids.ofSheaf F).toSchPseudofunctor) (U := U)
-      (StackInGroupoids.ofSheafMap a) := by
-  -- The base changes of `a` are étale morphisms of schemes.
-  have hsq {T : Scheme.{u}} (t : yoneda.obj T ⟶ F.obj) := ha.relativelyRepresentable.isPullback t
-  have hrep {T : Scheme.{u}} (t : yoneda.obj T ⟶ F.obj) :
-      Spaces.IsAlgebraicSpace (pullback a.hom t) :=
-    (Spaces.IsAlgebraicSpace.yoneda_obj _).of_iso (hsq t).isoPullback
-  refine ⟨(StackInGroupoids.representableProperty_ofSheafMap_iff a).2 fun T t ↦ ⟨hrep t, ?_⟩,
-    (StackInGroupoids.representableProperty_ofSheafMap_iff a).2 fun T t ↦ ⟨hrep t,
-      Spaces.SurjectiveOnPoints.iff_forall_pullback_snd.1 ha.surjectiveOnPoints t⟩⟩
-  have := ha.etale_snd t
-  exact (hsq t).isoPullback_inv_snd ▸ MorphismProperty.RespectsIso.precomp _
-    (hsq t).isoPullback.inv _ (Spaces.EtaleLocal.yoneda_map (P := @Smooth) inferInstance)
+      (StackInGroupoids.ofSheafMap a) :=
+  have : MorphismProperty.ContainsIdentities @Smooth.{u} := ⟨fun _ ↦ inferInstance⟩
+  (StackInGroupoids.smoothAtlas_ofSheafMap_iff ⟨U, a.hom, ha⟩ a).2
+    ⟨.of_etale ha.etale, ha.surjectiveOnPoints⟩
 
 /-- A stack in groupoids `X` over schemes is an *algebraic stack* if its diagonal is representable
 by algebraic spaces and it admits a smooth atlas, that is, a smooth surjective morphism `U ⟶ X` from
@@ -194,7 +209,8 @@ structure IsAlgebraicStack (X : StackInGroupoids.{u}) : Prop where
 
 /-- A stack in groupoids is algebraic exactly when every morphism to it from a scheme is
 representable by algebraic spaces and one of them is smooth and surjective. -/
-theorem isAlgebraicStack_iff_forall_isRepresentableBySpaces {X : StackInGroupoids.{u}} :
+theorem isAlgebraicStack_iff_forall_isRepresentableBySpaces_and_exists_smoothAtlas
+    {X : StackInGroupoids.{u}} :
     IsAlgebraicStack X ↔
       (∀ ⦃T : Scheme.{u}⦄ (x : (StackInGroupoids.ofScheme T).toSchPseudofunctor ⟶
         X.toSchPseudofunctor), IsRepresentableBySpaces x) ∧
@@ -216,7 +232,8 @@ theorem isRepresentableBySpaces {X : StackInGroupoids.{u}} (hX : IsAlgebraicStac
 atlas of the stack in setoids of `F` (`Spaces.EtaleAtlas.smoothAtlas`). -/
 theorem ofSpace {F : Sheaf Scheme.fppfTopology.{u} (Type u)} (hF : Spaces.IsAlgebraicSpace F.obj) :
     IsAlgebraicStack (StackInGroupoids.ofSheaf F) := by
-  refine isAlgebraicStack_iff_forall_isRepresentableBySpaces.2 ⟨fun T x ↦ ?_, ?_⟩
+  refine isAlgebraicStack_iff_forall_isRepresentableBySpaces_and_exists_smoothAtlas.2
+    ⟨fun T x ↦ ?_, ?_⟩
   · obtain ⟨t, rfl⟩ := StackInGroupoids.exists_ofSheafMap_eq x
     exact .ofSheafMap (.yoneda_obj T) hF t
   · obtain ⟨U, a, ha⟩ := hF.exists_etaleAtlas
