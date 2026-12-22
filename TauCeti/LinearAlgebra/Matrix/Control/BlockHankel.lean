@@ -75,6 +75,7 @@ theorem blockHankelMatrix_apply (M : ℕ → Matrix p m R) (s t : ℕ) (i : Fin 
 
 /-- The transpose of a block Hankel matrix is the block Hankel matrix of the transposed
 sequence. -/
+@[simp]
 theorem transpose_blockHankelMatrix (M : ℕ → Matrix p m R) (s t : ℕ) :
     (blockHankelMatrix M s t)ᵀ = blockHankelMatrix (fun k => (M k)ᵀ) t s := by
   ext ⟨j, b⟩ ⟨i, a⟩
