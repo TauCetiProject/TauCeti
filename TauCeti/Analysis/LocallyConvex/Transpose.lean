@@ -68,7 +68,7 @@ theorem range_precomp_le_ker_precomp {G : Type*} [AddCommGroup G] [TopologicalSp
     LinearMap.range (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).toLinearMap ≤
       LinearMap.ker (precomp 𝕜 S : StrongDual 𝕜 E →L[𝕜] StrongDual 𝕜 G).toLinearMap := by
   rintro _ ⟨b, rfl⟩
-  rw [LinearMap.mem_ker, coe_coe, coe_coe, precomp_apply, precomp_apply, comp_assoc, h, comp_zero]
+  simp [comp_assoc, h]
 
 /-- If `T` has dense range, then its transpose `precomp 𝕜 T` on strong duals is injective. -/
 theorem injective_precomp_of_denseRange {T : E →L[𝕜] F} (hT : DenseRange T) :

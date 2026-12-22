@@ -46,6 +46,8 @@ the topologies of the two sides.
 
 ## Main declarations
 
+* `ContinuousLinearMap.comp_eq_zero_of_forall_apply_mk_eq`: a functional on `E₁` inducing a
+  functional on `H` vanishes on `range d₀`.
 * `ContinuousLinearMap.kerLiftQPrecompToStrongDual`: the map `H′ → StrongDual 𝕜 H`.
 * `ContinuousLinearMap.surjective_kerLiftQPrecompToStrongDual`,
   `ContinuousLinearMap.injective_kerLiftQPrecompToStrongDual`.
@@ -82,6 +84,20 @@ theorem mk_mem_ker_liftQ_precomp_iff (h : d₁.comp d₀ = 0) (φ : StrongDual �
           (range_precomp_le_ker_precomp h)) ↔ φ.comp d₀ = 0 := by
   simp [LinearMap.mem_ker]
 
+/-- A functional `φ` on `E₁` inducing a functional `ψ` on the cohomology `ker d₁ ⧸ range d₀`,
+that is, with `ψ [x] = φ x` for every `x ∈ ker d₁`, vanishes on `range d₀`: `φ ∘ d₀ = 0`. -/
+theorem comp_eq_zero_of_forall_apply_mk_eq (h : d₁.comp d₀ = 0)
+    (ψ : StrongDual 𝕜 (LinearMap.ker d₁.toLinearMap ⧸
+      (LinearMap.range d₀.toLinearMap).comap (LinearMap.ker d₁.toLinearMap).subtype))
+    (φ : StrongDual 𝕜 E₁) (hψ : ∀ x, ψ (Submodule.Quotient.mk x) = φ x) : φ.comp d₀ = 0 :=
+  ext fun y ↦ by
+    have hy : d₀ y ∈ LinearMap.ker d₁.toLinearMap := LinearMap.mem_ker.2 congr($h y)
+    have hy₀ : (Submodule.Quotient.mk ⟨d₀ y, hy⟩ :
+        LinearMap.ker d₁.toLinearMap ⧸
+          (LinearMap.range d₀.toLinearMap).comap (LinearMap.ker d₁.toLinearMap).subtype) = 0 :=
+      (Submodule.Quotient.mk_eq_zero _).2 ⟨y, rfl⟩
+    simpa [hy₀] using (hψ ⟨d₀ y, hy⟩).symm
+
 /-- The pairing of the cohomology of the transposed complex with the cohomology of a complex
 `E₀ →d₀ E₁ →d₁ E₂`. The cohomology `ker d₀′ ⧸ range d₁′` of the transposed complex is written as
 the kernel of the map `E₁′ ⧸ range d₁′ → E₀′` induced by `d₀′`. The class of a functional `φ` on
@@ -99,10 +115,7 @@ noncomputable def kerLiftQPrecompToStrongDual (h : d₁.comp d₀ = 0) :
     ((LinearMap.range (precomp 𝕜 d₁ : StrongDual 𝕜 E₂ →L[𝕜] StrongDual 𝕜 E₁).toLinearMap).liftQ
       (precomp 𝕜 (LinearMap.ker d₁.toLinearMap).subtypeL :
         StrongDual 𝕜 E₁ →L[𝕜] StrongDual 𝕜 (LinearMap.ker d₁.toLinearMap)).toLinearMap
-      (by
-        rintro _ ⟨ψ, rfl⟩
-        refine LinearMap.mem_ker.2 (ext fun x ↦ ?_)
-        simp) q.val) <| by
+      (range_precomp_le_ker_precomp (ext fun x ↦ LinearMap.mem_ker.1 x.property)) q.val) <| by
     obtain ⟨q, hq⟩ := q
     obtain ⟨φ, rfl⟩ := Submodule.mkQ_surjective _ q
     rintro x ⟨y, hy⟩
@@ -149,15 +162,8 @@ theorem surjective_kerLiftQPrecompToStrongDual {d₀ : E₀ →L[𝕜] E₁} {d�
   intro ψ
   -- Extend the pullback of `ψ` to `ker d₁` to a functional `φ` on `E₁`.
   obtain ⟨φ, hφ⟩ := StrongDual.exists_extension _ (ψ.comp (Submodule.mkQL _))
-  have hφ₀ : φ.comp d₀ = 0 := ext fun y ↦ by
-    have hy : d₀ y ∈ LinearMap.ker d₁.toLinearMap := LinearMap.mem_ker.2 congr($h y)
-    have hy₀ : (Submodule.Quotient.mk ⟨d₀ y, hy⟩ :
-        LinearMap.ker d₁.toLinearMap ⧸
-          (LinearMap.range d₀.toLinearMap).comap (LinearMap.ker d₁.toLinearMap).subtype) = 0 :=
-      (Submodule.Quotient.mk_eq_zero _).2 ⟨y, rfl⟩
-    simpa [hy₀] using hφ ⟨d₀ y, hy⟩
   refine ⟨⟨Submodule.Quotient.mk φ, LinearMap.mem_ker.2 ?_⟩, ext fun x ↦ ?_⟩
-  · simpa using hφ₀
+  · simpa using comp_eq_zero_of_forall_apply_mk_eq h ψ φ fun x ↦ (hφ x).symm
   · obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
     simpa using hφ x
 
@@ -233,15 +239,7 @@ theorem kerLiftQPrecompEquivStrongDual_symm_eq_mk (h : d₁.comp d₀ = 0)
     ((kerLiftQPrecompEquivStrongDual h hd₁).symm ψ : StrongDual 𝕜 E₁ ⧸
       LinearMap.range (precomp 𝕜 d₁ : StrongDual 𝕜 E₂ →L[𝕜] StrongDual 𝕜 E₁).toLinearMap) =
       Submodule.Quotient.mk φ := by
-  -- `φ` vanishes on `range d₀`, since `ψ` vanishes on its image in the cohomology.
-  have hφ₀ : φ.comp d₀ = 0 := ext fun y ↦ by
-    have hy : d₀ y ∈ LinearMap.ker d₁.toLinearMap := LinearMap.mem_ker.2 congr($h y)
-    have hy₀ : (Submodule.Quotient.mk ⟨d₀ y, hy⟩ :
-        LinearMap.ker d₁.toLinearMap ⧸
-          (LinearMap.range d₀.toLinearMap).comap (LinearMap.ker d₁.toLinearMap).subtype) = 0 :=
-      (Submodule.Quotient.mk_eq_zero _).2 ⟨y, rfl⟩
-    simpa [hy₀] using (hψ ⟨d₀ y, hy⟩).symm
-  have hφ := (mk_mem_ker_liftQ_precomp_iff h φ).2 hφ₀
+  have hφ := (mk_mem_ker_liftQ_precomp_iff h φ).2 (comp_eq_zero_of_forall_apply_mk_eq h ψ φ hψ)
   suffices (kerLiftQPrecompEquivStrongDual h hd₁).symm ψ = ⟨Submodule.Quotient.mk φ, hφ⟩ from
     congr(Subtype.val $this)
   rw [LinearEquiv.symm_apply_eq]
