@@ -165,7 +165,8 @@ theorem exists_mem_compactInduction_forall_apply_eq [IsSmooth σ] (φ : σ.Inter
   have hS := τ.finite_of_isCompact_coindSupport K.isOpen hc hFK hFc
   -- A compact open subgroup `K' ≤ K`, normalized by `K`, whose conjugates `c q K' (c q)⁻¹` meet
   -- `H` in the stabilizers of the lifts `x q`.
-  choose W hW1 hWx using fun q ↦ exists_mem_nhds_one_forall_apply_eq (σ := σ) (x q) (c q)
+  choose W hW1 hWx using fun q ↦
+    exists_mem_nhds_one_forall_apply_eq (IsSmooth.isOpen_stabilizer (ρ := σ) (x q)) (c q)
   obtain ⟨L, hLW⟩ := NonarchimedeanGroup.is_nonarchimedean _
     ((Filter.biInter_mem hS).2 fun q _ ↦ hW1 q)
   obtain ⟨K', hK'L, hK'K, hK'c⟩ := (⟨K, hKc⟩ : CompactOpenSubgroup G).exists_le_conj_smul_eq L

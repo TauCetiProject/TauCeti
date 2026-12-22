@@ -27,7 +27,7 @@ For a nonarchimedean group `G`, a covariant function on `G` with compact support
 smooth as soon as it is locally constant
 (`Representation.mem_compactInduction_iff_isLocallyConstant`), so that
 `Γ_c(G ⧸ H, σ)` is the compact induction `c-Ind_H^G σ`. More generally, let `G` be locally
-profinite, let `σ` be smooth, and let `U` and `W` be open subsets of `G ⧸ H`. Restriction of
+profinite and let `U` and `W` be open subsets of `G ⧸ H`. Restriction of
 functions maps the vectors of `c-Ind_H^G σ` supported in `W` onto `Γ_c(W \ U, σ)`, with kernel the
 vectors supported in `U`. Taking `U = ∅` identifies `Γ_c(W, σ)` with a subspace of
 `c-Ind_H^G σ`, the inclusion being extension by zero. When an open subset `Y` is stable under a
@@ -155,6 +155,18 @@ theorem isClosed_sectionSupport (hs : s ∈ σ.coindSections Z) : IsClosed (sect
   rw [h]
   exact (hs.1.isClopen_fiber 0).compl.isClosed
 
+/-- The values of a section are smooth vectors of `σ`. -/
+theorem isOpen_stabilizer_of_mem_coindSections (hs : s ∈ σ.coindSections Z)
+    (x : H.invCosetPreimage Z) : IsOpen (σ.stabilizer (s x) : Set H) := by
+  have hx (h : H) : (h * x : G) ∈ H.invCosetPreimage Z := by
+    have e : (((h * x : G)⁻¹ : G) : G ⧸ H) = (((x : G)⁻¹ : G) : G ⧸ H) := by simp
+    simpa only [mem_preimage, e] using x.property
+  have e : (σ.stabilizer (s x) : Set H) =
+      (fun h : H ↦ (⟨h * x, hx h⟩ : H.invCosetPreimage Z)) ⁻¹' {y | s y = s x} := ext fun h ↦ by
+    rw [SetLike.mem_coe, mem_stabilizer, mem_preimage, mem_setOf_eq, hs.2 h x _ rfl]
+  rw [e]
+  exact (hs.1.isOpen_fiber _).preimage (by fun_prop)
+
 /-- `Γ_c(Z, σ)`: the sections over `Z ⊆ G ⧸ H` whose support is a compact subset of `Z`. -/
 def compactCoindSections (σ : Representation A H V) (Z : Set (G ⧸ H)) :
     Submodule A (H.invCosetPreimage Z → V) where
@@ -255,19 +267,19 @@ private theorem exists_mem_compactInduction_indicator {f : σ.coindV H.subtype}
 
 variable [WeaklyLocallyCompactSpace G]
 
-/-- A vector of a smooth representation `σ` extends to a vector of compact induction supported near
+/-- A smooth vector `v` of `σ` extends to a vector of compact induction supported near
 a given coset: for `g ∈ G`, a neighbourhood `N` of `g` and an open neighbourhood `W` of the coset
 of `g⁻¹`, some `f ∈ c-Ind_H^G σ` is equal to `v` on `g K`, for an open subgroup `K` with
 `g K ⊆ N`, and is supported in the clopen image of `g K`, which lies in `W`. -/
-private theorem exists_mem_compactInduction_forall_mul_eq [IsSmooth σ] (g : G) (v : V)
-    {N : Set G} (hN : N ∈ 𝓝 g) {W : Set (G ⧸ H)} (hW : IsOpen W)
+private theorem exists_mem_compactInduction_forall_mul_eq (g : G) {v : V}
+    (hv : IsOpen (σ.stabilizer v : Set H)) {N : Set G} (hN : N ∈ 𝓝 g) {W : Set (G ⧸ H)} (hW : IsOpen W)
     (hg : ((g⁻¹ : G) : G ⧸ H) ∈ W) :
     ∃ (K : OpenSubgroup G) (U : Set (G ⧸ H)), (∀ k ∈ K, g * k ∈ N) ∧
       U = (fun x : G ↦ ((x⁻¹ : G) : G ⧸ H)) '' ((g * ·) '' (K : Set G)) ∧ IsClopen U ∧ U ⊆ W ∧
       ∃ f ∈ σ.compactInduction, coindSupport f ⊆ U ∧ ∀ k ∈ K, f.val (g * k) = v := by
   have hπ : IsOpenQuotientMap fun x : G ↦ ((x⁻¹ : G) : G ⧸ H) :=
     QuotientGroup.isOpenQuotientMap_mk_inv
-  obtain ⟨O, hO, hOv⟩ := exists_mem_nhds_one_forall_apply_eq (σ := σ) v g
+  obtain ⟨O, hO, hOv⟩ := exists_mem_nhds_one_forall_apply_eq hv g
   -- `K` is a compact open subgroup with `g K ⊆ N`, with the image of `g K` in `W`, and with
   -- `H ∩ g K g⁻¹` in the stabilizer of `v`.
   obtain ⟨K, hKc, hK⟩ := (NonarchimedeanGroup.nhds_one_hasBasis_isCompact_openSubgroup
@@ -344,14 +356,14 @@ private theorem ExtendsOver.union {Z W U₁ U₂ : Set (G ⧸ H)} {s : H.invCose
     · rw [indicator_of_mem hx₁, hfs₂ x (hx.resolve_left hx₁), h₁ hx₁, zero_add]
 
 /-- A section over `Z ⊆ W`, with `W` open, extends over a neighbourhood of each point of `Z`. -/
-private theorem exists_mem_nhds_extendsOver [IsSmooth σ] {Z W : Set (G ⧸ H)} (hW : IsOpen W)
+private theorem exists_mem_nhds_extendsOver {Z W : Set (G ⧸ H)} (hW : IsOpen W)
     (hZW : Z ⊆ W) {s : H.invCosetPreimage Z → V} (hs : s ∈ σ.coindSections Z)
     (x : H.invCosetPreimage Z) :
     ∃ U ∈ 𝓝 (((x : G)⁻¹ : G) : G ⧸ H), ExtendsOver σ s W U := by
   obtain ⟨N, hN, hNs⟩ := isOpen_induced_iff.1 (hs.1.isOpen_fiber (s x))
   have hNs' (y : H.invCosetPreimage Z) : (y : G) ∈ N ↔ s y = s x := Set.ext_iff.1 hNs y
   obtain ⟨K, U, hKN, rfl, hU, hUW, f, hf, hfU, hfK⟩ :=
-    exists_mem_compactInduction_forall_mul_eq (σ := σ) (x : G) (s x)
+    exists_mem_compactInduction_forall_mul_eq (x : G) (isOpen_stabilizer_of_mem_coindSections hs x)
       (hN.mem_nhds ((hNs' x).2 rfl)) hW (hZW x.property)
   refine ⟨_, hU.isOpen.mem_nhds ⟨x, ⟨1, one_mem K, mul_one _⟩, rfl⟩, hU, hUW, f, hf, hfU, ?_⟩
   -- A point `y` over the image of `x K` is `h x k`, where both functions are `σ(h) s(x)`.
@@ -362,10 +374,9 @@ private theorem exists_mem_nhds_extendsOver [IsSmooth σ] {Z W : Set (G ⧸ H)} 
   rw [hs.2 ⟨_, hh⟩ ⟨_, hxk⟩ y hyh, (hNs' ⟨_, hxk⟩).1 (hKN k hk)]
   exact (congrArg f.val hyh).trans ((f.property ⟨_, hh⟩ _).trans (congrArg _ (hfK k hk)))
 
-/-- **Extension of compactly supported sections.** Let `G` be locally profinite and `σ` smooth. A
-compactly supported section over a subset `Z` of `G ⧸ H` is the restriction of a vector of
+/-- **Extension of compactly supported sections.** Let `G` be locally profinite. A compactly supported section over a subset `Z` of `G ⧸ H` is the restriction of a vector of
 compact induction, whose support may be taken inside a given open subset `W` containing `Z`. -/
-theorem exists_mem_compactInduction_forall_eq_of_mem_compactCoindSections [IsSmooth σ]
+theorem exists_mem_compactInduction_forall_eq_of_mem_compactCoindSections
     {Z W : Set (G ⧸ H)} (hW : IsOpen W) (hZW : Z ⊆ W) {s : H.invCosetPreimage Z → V}
     (hs : s ∈ σ.compactCoindSections Z) :
     ∃ f ∈ σ.compactInduction, coindSupport f ⊆ W ∧
@@ -495,10 +506,9 @@ section RestrictSurjective
 
 variable {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G] [NonarchimedeanGroup G]
   [WeaklyLocallyCompactSpace G] [AddCommMonoid V] [Module A V] {H : Subgroup G}
-  {W U Z : Set (G ⧸ H)} {σ : Representation A H V} [IsSmooth σ]
+  {W U Z : Set (G ⧸ H)} {σ : Representation A H V}
 
-/-- **Restriction to a stratum is surjective**, for `G` locally profinite, `σ` smooth and `U`, `W`
-open. -/
+/-- **Restriction to a stratum is surjective**, for `G` locally profinite and `U`, `W` open. -/
 theorem compactInductionRestrict_surjective (hU : IsOpen U) (hW : IsOpen W) (hZ : Z = W \ U) :
     Surjective (σ.compactInductionRestrict hU hZ) := by
   rintro ⟨s, hs⟩
@@ -548,7 +558,7 @@ instance compactInductionIn.instAddCommGroup (σ : Representation A H V) :
 /-- **The successive quotients of the support filtration of compact induction**: for `U` and `W`
 open, the vectors supported in `W` modulo those supported in `U` are the compactly supported
 sections over `W \ U`. -/
-def compactInductionStratumEquiv (σ : Representation A H V) [IsSmooth σ] (hU : IsOpen U)
+def compactInductionStratumEquiv (σ : Representation A H V) (hU : IsOpen U)
     (hW : IsOpen W) (hZ : Z = W \ U) :
     (σ.compactInductionIn W ⧸ (σ.compactInductionIn U).comap (σ.compactInductionIn W).subtype)
       ≃ₗ[A] σ.compactCoindSections Z :=
@@ -557,7 +567,7 @@ def compactInductionStratumEquiv (σ : Representation A H V) [IsSmooth σ] (hU :
       (compactInductionRestrict_surjective hU hW hZ))
 
 @[simp]
-theorem compactInductionStratumEquiv_mk (σ : Representation A H V) [IsSmooth σ] (hU : IsOpen U)
+theorem compactInductionStratumEquiv_mk (σ : Representation A H V) (hU : IsOpen U)
     (hW : IsOpen W) (hZ : Z = W \ U) (f : σ.compactInductionIn W) :
     σ.compactInductionStratumEquiv hU hW hZ (Submodule.Quotient.mk f) =
       σ.compactInductionRestrict hU hZ f :=
@@ -654,7 +664,7 @@ section ExactSequence
 
 variable {A G V : Type*} [Semiring A] [Group G] [TopologicalSpace G] [NonarchimedeanGroup G]
   [WeaklyLocallyCompactSpace G] [AddCommMonoid V] [Module A V] {H Q : Subgroup G}
-  (σ : Representation A H V) [IsSmooth σ] (Y : SubMulAction Q (G ⧸ H))
+  (σ : Representation A H V) (Y : SubMulAction Q (G ⧸ H))
   (hY : IsOpen (Y : Set (G ⧸ H)))
 
 /-- **Extension by zero from a `Q`-stable open subset `Y`** of `G ⧸ H`, as a map of
