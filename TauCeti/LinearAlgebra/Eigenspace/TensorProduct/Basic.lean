@@ -27,12 +27,12 @@ has a `K`-linear extension `l.liftBaseChange K` to `K ⊗[k] S` vanishing on eve
 base change of `f` for an eigenvalue other than `μ`.
 
 For endomorphisms `f` of `S` and `g` of `T`, the tensor product of a `μ`-eigenvector of `f` and a
-`ν`-eigenvector of `g` is a `μ ν`-eigenvector of `TensorProduct.map f g`.
+`ν`-eigenvector of `g` lies in the `μ ν`-eigenspace of `TensorProduct.map f g`.
 
 ## Main results
 
 * `Module.End.exact_rTensor_eigenspace`: `Eig(f, μ) ⊗ X → S ⊗ X → S ⊗ X` is exact for flat `X`.
-* `Module.End.map₂_mk_eigenspace_le_eigenspace_map`: `Eig(f, μ) ⊗ Eig(g, ν)` lies in
+* `Module.End.map₂_mk_eigenspace_le_eigenspace_tensorProduct`: `Eig(f, μ) ⊗ Eig(g, ν)` lies in
   `Eig(f ⊗ g, μ ν)`.
 * `TauCeti.rTensor_lsmul_sub_smul_apply`: `(a - μ) ⊗ id` acts as `a - μ` on the left factor.
 * `LinearMap.liftBaseChange_eq_zero_of_mem_eigenspace_baseChange`: the extension of an
@@ -57,7 +57,7 @@ theorem Module.End.exact_rTensor_eigenspace (f : Module.End k S) (μ : k) (X : T
 
 /-- The pure tensors of a `μ`-eigenvector of `f` and a `ν`-eigenvector of `g` span a subspace of the
 `μ ν`-eigenspace of `TensorProduct.map f g`. -/
-theorem Module.End.map₂_mk_eigenspace_le_eigenspace_map {T : Type*} [AddCommGroup T]
+theorem Module.End.map₂_mk_eigenspace_le_eigenspace_tensorProduct {T : Type*} [AddCommGroup T]
     [Module k T] (f : Module.End k S) (g : Module.End k T) (μ ν : k) :
     Submodule.map₂ (TensorProduct.mk k S T) (f.eigenspace μ) (g.eigenspace ν) ≤
       Module.End.eigenspace (TensorProduct.map f g) (μ * ν) :=

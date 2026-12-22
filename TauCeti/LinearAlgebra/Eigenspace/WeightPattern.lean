@@ -32,7 +32,7 @@ lying in `K` contribute. For a semisimple element `s` of a complex reductive gro
 eigenvalues on every representation have absolute values in `q ^ (ℤ / 2)`, the function
 `(τ, i) ↦ (τ s).weightPattern q i` is the weight pattern of Ciubotaru and Harris, which detects the
 positive real part of `s` up to conjugacy. For the Frobenius at a place of residue cardinality `q`
-of a lisse sheaf, it counts the Frobenius eigenvalues of each integral weight.
+of a lisse sheaf, it counts the dimensions of the Frobenius eigenspaces of each integral weight.
 
 The pattern is built from the subspace `A.normEigenspace r`, the sum of the eigenspaces of `A` at
 the eigenvalues of norm `r`: the `Module.End.eigenPart` of the whole space selected by `‖μ‖ = r`.
@@ -43,7 +43,9 @@ with eigenvalues of norm in `(√q) ^ ℤ` span the space, written
 `⨆ i : ℤ, A.normEigenspace (√q ^ i) = ⊤`. By `Module.End.iSup_normEigenspace_zpow_eq_top_iff` this
 says that `A` is diagonalizable over `K` and that each of its eigenvalues has norm an integral power
 of `√q`. Diagonalizability is needed for the tensor law: a unipotent Jordan block `J` of size two
-has pattern `1` in degree `0`, while `J ⊗ J`, conjugate to blocks of sizes three and one, has `2`.
+has pattern `1` in degree `0`, while `J ⊗ J` has a two-dimensional `1`-eigenspace, so its pattern
+is `2` in degree `0`. The condition passes to direct sums, tensor products, transposes and
+inverses, so the laws below can be chained.
 
 ## Main definitions
 
@@ -53,23 +55,35 @@ has pattern `1` in degree `0`, while `J ⊗ J`, conjugate to blocks of sizes thr
 ## Main results
 
 * `Module.End.weightPattern_eq_finsum`: on a finite-dimensional space, `A.weightPattern q i` is
-  the sum of the multiplicities `dim ker (A - μ)` over the eigenvalues `μ` of norm `(√q) ^ i`.
+  the sum of the geometric multiplicities `dim ker (A - μ)` over the eigenvalues `μ` of norm
+  `(√q) ^ i`.
 * `Module.End.finsum_weightPattern`: for `0 < q ≠ 1`, the pattern of a `q`-geometric semisimple
   endomorphism sums to `dim V`.
 * `Module.End.weightPattern_prodMap`: patterns add under direct sums.
 * `Module.End.weightPattern_one`: for `q ≠ 1` the identity has its whole dimension in degree `0`.
-* `Module.End.weightPattern_map`: for `0 < q ≠ 1` and `q`-geometric semisimple `A` and `B`, the
-  pattern of `A ⊗ B` is the convolution `i ↦ ∑ᶠ j, n_A(j) n_B(i - j)`.
+* `Module.End.weightPattern_tensorProduct`: for `0 < q ≠ 1` and `q`-geometric semisimple `A` and
+  `B`, the pattern of `A ⊗ B` is the convolution `i ↦ ∑ᶠ j, n_A(j) n_B(i - j)`.
 * `Module.End.weightPattern_eq_of_intertwine`: endomorphisms intertwined by a linear equivalence,
   in particular similar ones, have equal patterns.
 * `Module.End.weightPattern_dualMap` and `LinearMap.GeneralLinearGroup.weightPattern_inv`: the
   transpose has the pattern of `A`, and the inverse of an automorphism has the reflected pattern
   `i ↦ n(-i)`. Together they give the pattern of the contragredient `(A⁻¹)ᵀ`.
+* `Module.End.iSup_normEigenspace_zpow_prodMap_eq_top`,
+  `Module.End.iSup_normEigenspace_zpow_tensorProduct_eq_top`,
+  `Module.End.iSup_normEigenspace_zpow_dualMap_eq_top` and
+  `LinearMap.GeneralLinearGroup.iSup_normEigenspace_zpow_inv_eq_top`: the `q`-geometric
+  semisimple condition is preserved by direct sums, tensor products, transposes and inverses.
 
 ## References
 
 * D. Ciubotaru, M. Harris, *On the generalized Ramanujan and Arthur conjectures over function
   fields*, arXiv:2311.15300, §10.1 (the weight pattern).
+
+## Provenance
+
+The `normEigenspace`-via-`eigenPart` design and the shape of the direct-sum, intertwining and
+inverse lemmas follow the approach of @bwebste-tauceti-bot,
+[Tau Ceti PR #64782](https://github.com/TauCetiProject/TauCeti/pull/64782).
 -/
 
 public section
@@ -155,12 +169,13 @@ theorem normEigenspace_one (r : ℝ) :
 
 /-- The tensor product of an eigenvector at an eigenvalue of norm `r` and one at an eigenvalue of
 norm `s` lies in the norm eigenspace of `A ⊗ B` at `r * s`. -/
-theorem map₂_mk_normEigenspace_le_normEigenspace_map (A : End K V) (B : End K W) (r s : ℝ) :
+theorem map₂_mk_normEigenspace_le_normEigenspace_tensorProduct (A : End K V) (B : End K W)
+    (r s : ℝ) :
     Submodule.map₂ (TensorProduct.mk K V W) (A.normEigenspace r) (B.normEigenspace s) ≤
       normEigenspace (TensorProduct.map A B) (r * s) := by
   simp only [normEigenspace_def, Submodule.map₂_iSup_left, Submodule.map₂_iSup_right]
   refine iSup₂_le fun ν hν ↦ iSup₂_le fun μ hμ ↦ ?_
-  refine (map₂_mk_eigenspace_le_eigenspace_map A B μ ν).trans ?_
+  refine (map₂_mk_eigenspace_le_eigenspace_tensorProduct A B μ ν).trans ?_
   exact le_iSup₂_of_le (μ * ν) (by rw [norm_mul, hμ, hν]) le_rfl
 
 /-! ### The `q`-geometric semisimple condition -/
@@ -199,6 +214,43 @@ theorem isInternal_normEigenspace_zpow {q : ℝ} (hq₀ : 0 < q) (hq₁ : q ≠ 
   DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
     (A.iSupIndep_normEigenspace.comp (injective_sqrt_zpow hq₀ hq₁)) hA
 
+/-- The `q`-geometric semisimple condition passes to direct sums. -/
+theorem iSup_normEigenspace_zpow_prodMap_eq_top {q : ℝ} {A : End K V} {B : End K W}
+    (hA : ⨆ i : ℤ, A.normEigenspace (√q ^ i) = ⊤) (hB : ⨆ i : ℤ, B.normEigenspace (√q ^ i) = ⊤) :
+    ⨆ i : ℤ, normEigenspace (A.prodMap B) (√q ^ i) = ⊤ := by
+  simp only [normEigenspace_prodMap, TauCeti.iSup_prod_submodule, hA, hB, Submodule.prod_top]
+
+/-- For `0 < q`, the `q`-geometric semisimple condition passes to tensor products: the pure
+tensors of eigenvectors of `A` and `B` span `V ⊗ W`. -/
+theorem iSup_normEigenspace_zpow_tensorProduct_eq_top {q : ℝ} (hq₀ : 0 < q) {A : End K V}
+    {B : End K W} (hA : ⨆ i : ℤ, A.normEigenspace (√q ^ i) = ⊤)
+    (hB : ⨆ i : ℤ, B.normEigenspace (√q ^ i) = ⊤) :
+    ⨆ i : ℤ, normEigenspace (TensorProduct.map A B) (√q ^ i) = ⊤ := by
+  refine eq_top_iff.2 ?_
+  rw [← TensorProduct.map₂_mk_top_top_eq_top, ← hA, ← hB, Submodule.map₂_iSup_left]
+  refine iSup_le fun j ↦ ?_
+  rw [Submodule.map₂_iSup_right]
+  refine iSup_le fun k ↦
+    (map₂_mk_normEigenspace_le_normEigenspace_tensorProduct A B _ _).trans ?_
+  rw [← zpow_add₀ (Real.sqrt_pos.2 hq₀).ne']
+  exact le_iSup (fun i : ℤ ↦ normEigenspace (TensorProduct.map A B) (√q ^ i)) (j + k)
+
+/-- On a finite-dimensional space, the `q`-geometric semisimple condition passes to the
+transpose. -/
+theorem iSup_normEigenspace_zpow_dualMap_eq_top [FiniteDimensional K V] {q : ℝ} {A : End K V}
+    (hA : ⨆ i : ℤ, A.normEigenspace (√q ^ i) = ⊤) :
+    ⨆ i : ℤ, normEigenspace A.dualMap (√q ^ i) = ⊤ := by
+  obtain ⟨hdiag, hgeom⟩ := iSup_normEigenspace_zpow_eq_top_iff.1 hA
+  refine iSup_normEigenspace_zpow_eq_top_iff.2
+    ⟨Submodule.eq_top_of_finrank_eq ?_, fun μ hμ ↦ hgeom μ ((hasEigenvalue_dualMap_iff A μ).1 hμ)⟩
+  have hD := eigenspaces_iSupIndep A.dualMap
+  have hV := A.eigenspaces_iSupIndep
+  rw [TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hD
+      (Submodule.finite_ne_bot_of_iSupIndep hD), Subspace.dual_finrank_eq,
+    ← finrank_top K V, ← hdiag, TauCeti.finrank_iSup_eq_finsum_finrank_of_iSupIndep hV
+      (Submodule.finite_ne_bot_of_iSupIndep hV)]
+  exact finsum_congr fun μ ↦ finrank_eigenspace_dualMap A μ
+
 /-! ### Weight patterns -/
 
 /-- The weight pattern of an endomorphism `A` with respect to `q`: in degree `i`, the dimension
@@ -213,9 +265,9 @@ noncomputable def weightPattern (A : End K V) (q : ℝ) (i : ℤ) : ℕ :=
 lemma weightPattern_def (A : End K V) (q : ℝ) (i : ℤ) :
     A.weightPattern q i = finrank K (A.normEigenspace (√q ^ i)) := (rfl)
 
-/-- **The weight pattern counts eigenvalues with multiplicity.** On a finite-dimensional space,
-`A.weightPattern q i` is the sum of the dimensions of the eigenspaces at the eigenvalues of norm
-`(√q) ^ i`. -/
+/-- **The weight pattern counts eigenvalues with geometric multiplicity.** On a
+finite-dimensional space, `A.weightPattern q i` is the sum of the dimensions of the eigenspaces at
+the eigenvalues of norm `(√q) ^ i`. -/
 theorem weightPattern_eq_finsum [FiniteDimensional K V] (A : End K V) (q : ℝ) (i : ℤ) :
     A.weightPattern q i = ∑ᶠ (μ : K) (_ : ‖μ‖ = √q ^ i), finrank K (A.eigenspace μ) :=
   A.finrank_normEigenspace _
@@ -258,9 +310,10 @@ theorem weightPattern_one {q : ℝ} (hq₁ : q ≠ 1) (i : ℤ) :
 /-- **Weight patterns of tensor products are convolutions.** For `0 < q ≠ 1` and `q`-geometric
 semisimple endomorphisms `A` and `B` of finite-dimensional spaces, the pattern of `A ⊗ B` in degree
 `i` is `∑ⱼ n_A(j) n_B(i - j)`. -/
-theorem weightPattern_map [FiniteDimensional K V] [FiniteDimensional K W] {q : ℝ} (hq₀ : 0 < q)
-    (hq₁ : q ≠ 1) {A : End K V} {B : End K W} (hA : ⨆ i : ℤ, A.normEigenspace (√q ^ i) = ⊤)
-    (hB : ⨆ i : ℤ, B.normEigenspace (√q ^ i) = ⊤) (i : ℤ) :
+theorem weightPattern_tensorProduct [FiniteDimensional K V] [FiniteDimensional K W] {q : ℝ}
+    (hq₀ : 0 < q) (hq₁ : q ≠ 1) {A : End K V} {B : End K W}
+    (hA : ⨆ i : ℤ, A.normEigenspace (√q ^ i) = ⊤) (hB : ⨆ i : ℤ, B.normEigenspace (√q ^ i) = ⊤)
+    (i : ℤ) :
     weightPattern (TensorProduct.map A B) q i =
       ∑ᶠ j, A.weightPattern q j * B.weightPattern q (i - j) := by
   -- The tensor products of the norm eigenspaces of `A` and `B` decompose `V ⊗ W`.
@@ -273,7 +326,8 @@ theorem weightPattern_map [FiniteDimensional K V] [FiniteDimensional K W] {q : �
   -- Grouping them by total degree gives the norm eigenspaces of `A ⊗ B`.
   have hle : (fun i ↦ ⨆ j, C (j, i - j)) ≤
       fun i ↦ normEigenspace (TensorProduct.map A B) (√q ^ i) :=
-    fun i ↦ iSup_le fun j ↦ (map₂_mk_normEigenspace_le_normEigenspace_map A B _ _).trans_eq
+    fun i ↦ iSup_le fun j ↦
+      (map₂_mk_normEigenspace_le_normEigenspace_tensorProduct A B _ _).trans_eq
       (by rw [← zpow_add₀ (Real.sqrt_pos.2 hq₀).ne', add_sub_cancel])
   have htop : ⨆ i, ⨆ j, C (j, i - j) = ⊤ :=
     eq_top_iff.2 (hC.submodule_iSup_eq_top ▸ iSup_le fun p ↦
@@ -325,6 +379,14 @@ theorem normEigenspace_inv (g : GeneralLinearGroup K V) (r : ℝ) :
   refine iSup_congr fun μ ↦ ?_
   rw [Equiv.inv_apply, norm_inv, inv_eq_iff_eq_inv]
   exact iSup_congr fun _ ↦ genEigenspace_inv g μ 1
+
+/-- The `q`-geometric semisimple condition passes to the inverse of an automorphism. -/
+theorem iSup_normEigenspace_zpow_inv_eq_top {q : ℝ} {g : GeneralLinearGroup K V}
+    (hg : ⨆ i : ℤ, normEigenspace (g : End K V) (√q ^ i) = ⊤) :
+    ⨆ i : ℤ, normEigenspace ((g⁻¹ : GeneralLinearGroup K V) : End K V) (√q ^ i) = ⊤ := by
+  simp only [normEigenspace_inv, ← zpow_neg]
+  rw [← hg]
+  exact (Equiv.neg ℤ).iSup_comp (g := fun i ↦ normEigenspace (g : End K V) (√q ^ i))
 
 /-- **Inverting an automorphism reflects its weight pattern.** The pattern of `g⁻¹` in degree `i`
 is that of `g` in degree `-i`. Combined with `Module.End.weightPattern_dualMap` this gives the
