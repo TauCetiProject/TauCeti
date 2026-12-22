@@ -36,6 +36,8 @@ private theorem image_comap_face (h : (C.map f).IsFaceOf D)
     (G.val.toPointedCone.comap f).map f = G.val.toPointedCone := by
   have hle : G.val.toPointedCone ≤ C.map f :=
     Face.toPointedCone_le_toPointedCone.mpr G.property
+  -- PointedCone.map and comap reduce to the submodule operations for f restricted
+  -- to nonnegative scalars. The same restriction gives the image in hle.
   exact Submodule.map_comap_eq_of_le (f := (f : V →ₗ[Nonneg R] W))
     (hle.trans LinearMap.map_le_range)
 

@@ -90,6 +90,8 @@ theorem map_comap_span_subtype {R V : Type*} [Semiring R] [PartialOrder R] [IsOr
     [AddCommMonoid V] [Module R V] (C : PointedCone R V) :
     (C.comap (Submodule.span R (C : Set V)).subtype).map
       (Submodule.span R (C : Set V)).subtype = C := by
+  -- PointedCone.map and comap reduce to the submodule operations for the span inclusion
+  -- restricted to nonnegative scalars.
   exact Submodule.map_comap_eq_of_le
     (f := (Submodule.span R (C : Set V)).subtype.restrictScalars (Nonneg R)) (p := C)
     fun x hx ↦ ⟨⟨x, Submodule.subset_span hx⟩, rfl⟩

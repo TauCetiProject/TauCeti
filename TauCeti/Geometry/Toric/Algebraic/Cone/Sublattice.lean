@@ -195,6 +195,9 @@ theorem IsLatticeRational.isIntegralLattice_coneSublatticeMap
     IsIntegralLattice (coneSublatticeMap i σ) := by
   have := hi.free
   have := hi.finite
+  -- toIntSubmodule keeps the subgroup carrier, and both ℤ-actions restrict integer
+  -- multiplication on N. Thus the instances and the domain of the restricted map
+  -- agree definitionally for L and the cone sublattice.
   let L := (coneSublattice i σ).toIntSubmodule
   refine ⟨inferInstanceAs (Module.Free ℤ L), inferInstanceAs (Module.Finite ℤ L), ?_⟩
   apply (IsBaseChange.restrict_iff_injective_and_injOn_and_eq_span
