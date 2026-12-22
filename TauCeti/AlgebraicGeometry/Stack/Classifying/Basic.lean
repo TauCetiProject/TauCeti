@@ -88,7 +88,7 @@ lemma endTrivialEquiv_def (T : Scheme.{u}) :
 lemma endTrivialEquiv_unit_map (T : Scheme.{u})
     (φ : Stack.classifying.pointObj Scheme.fppfTopology G T ⟶
       Stack.classifying.pointObj Scheme.fppfTopology G T) :
-    endTrivialEquiv G T (.of
+    endTrivialEquiv G T (End.of
       (((Stack.quotient.unit Scheme.fppfTopology (point G).actionGroupoid).app
         (.mk (op T))).toFunctor.map φ)) =
       (actionGroupoid.homEquiv (U := op T) (Stack.classifying.pointObj Scheme.fppfTopology G T)

@@ -112,10 +112,10 @@ quotient stack corresponds to the section of `G` that gives `φ`. -/
 @[simp]
 lemma endTrivialEquiv_unit_map (G : Sheaf J GrpCat.{w}) (U : C)
     (φ : pointObj J G U ⟶ pointObj J G U) :
-    endTrivialEquiv J G U (.of
+    endTrivialEquiv J G U (End.of
       (((quotient.unit J (point G).actionGroupoid).app (.mk (op U))).toFunctor.map φ)) =
       (actionGroupoid.homEquiv (U := op U) (pointObj J G U) (pointObj J G U) φ).val :=
-  congrArg (endPointEquiv J G U) (MulEquiv.symm_apply_apply _ (.of φ))
+  congrArg (endPointEquiv J G U) (MulEquiv.symm_apply_apply _ (End.of φ))
 
 /-- The endomorphism of the trivial torsor corresponding to a section `g` of `G` is the image under
 the projection to the quotient stack of the arrow of the action groupoid given by `g`. -/
@@ -123,8 +123,10 @@ lemma endTrivialEquiv_symm_apply_asHom (G : Sheaf J GrpCat.{w}) (U : C) (g : G.o
     ((endTrivialEquiv J G U).symm g).asHom =
       ((quotient.unit J (point G).actionGroupoid).app (.mk (op U))).toFunctor.map
         ((actionGroupoid.homEquiv (U := op U) (pointObj J G U) (pointObj J G U)).symm ⟨g, rfl⟩) :=
-  congrArg End.asHom ((MulEquiv.symm_apply_eq _).2 (by
-    rw [endTrivialEquiv_unit_map, Equiv.apply_symm_apply]))
+  let e := actionGroupoid.homEquiv (U := op U) (pointObj J G U) (pointObj J G U)
+  congrArg End.asHom ((MulEquiv.symm_apply_eq _).2
+    ((endTrivialEquiv_unit_map J G U (e.symm ⟨g, rfl⟩)).trans
+      (congrArg Subtype.val (e.apply_symm_apply ⟨g, rfl⟩))).symm)
 
 /-- Composition of endomorphisms of the trivial torsor corresponds to multiplication in the group,
 in the opposite order. -/
