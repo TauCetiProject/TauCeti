@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Components
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Subscheme
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Regular
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk.Regular
 
 /-!
 # Irreducible special fibres

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Infinity
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Regular
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Irreducible
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Reduced
@@ -97,12 +98,13 @@ lemma specialFiberIso_inv_specialFiberι :
       baseChangeProjection R (ResidueField R) :=
   IsPullback.isoIsPullback_inv_fst _ _ _ _
 
-/-- Under `specialFiberIso`, the structure morphism of `ℙ¹_k` is that of the special fibre. This is
-not a simp lemma, because simp rewrites the structure morphism of the special fibre on its left side
-to a pullback projection. -/
-@[reassoc]
+/-- Under `specialFiberIso`, the structure morphism of `ℙ¹_k` is that of the special fibre. The
+structure morphism `(specialFiber R _).hom` is written in its simp normal form, the pullback
+projection given by `specialFiber_hom`. -/
+@[simp, reassoc]
 lemma specialFiberIso_inv_over :
-    (specialFiberIso R).inv ≫ (specialFiber R (projectiveLine R ↘ Spec (.of R))).hom =
+    (specialFiberIso R).inv ≫
+        pullback.snd (projectiveLine R ↘ Spec (.of R)) (Spec.map (CommRingCat.ofHom (residue R))) =
       projectiveLine (ResidueField R) ↘ Spec (.of (ResidueField R)) :=
   IsPullback.isoIsPullback_inv_snd _ _ _ _
 
@@ -118,13 +120,6 @@ field. -/
 instance isRegular_specialFiber :
     IsRegular (specialFiber R (projectiveLine R ↘ Spec (.of R))).left :=
   .of_isOpenImmersion (specialFiberIso R).hom
-
-/-- The point at infinity of the special fibre, the image of the closed point under the infinity
-section, is a closed point of `ℙ¹_R`. -/
-theorem isClosed_singleton_infinitySection_closedPoint :
-    IsClosed {infinitySection R (closedPoint R)} := by
-  convert (infinitySection R).isClosedEmbedding.isClosedMap _ (isClosed_singleton_closedPoint R)
-  exact Set.image_singleton.symm
 
 end LocalRing
 
