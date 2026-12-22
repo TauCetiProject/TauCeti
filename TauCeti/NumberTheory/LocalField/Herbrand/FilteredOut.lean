@@ -25,7 +25,7 @@ Two extensions `e₁'`, `e₂'` of `e` differ by the automorphism `e₂' ∘ e�
 `AlgebraicClosure K'` over `K'`, so the two conjugations differ by an inner automorphism of
 `G_{K'}`. Hence the class of the
 conjugation in `Out_Filt(G_K, G_{K'}; S)` depends only on `e`
-(`RingEquiv.mk_absoluteGaloisGroupFilteredEquiv`). This class is
+(`RingEquiv.filteredOutMk_absoluteGaloisGroupFilteredEquiv`). This class is
 `RingEquiv.absoluteGaloisGroupFilteredOut e he S`, and `e ↦ [e]` is compatible with identities,
 composition and inverses. Composed with `TauCeti.FilteredOut.solvableQuotientMap` and
 `TauCeti.FilteredOut.maximalProPQuotientMap`, it gives the classes on the solvable quotients
@@ -42,8 +42,8 @@ by the conjugation along any extension.
 
 * `TauCeti.isFiltered_localAbsoluteUpperFiltration_algAutCongrContinuousMulEquiv`: conjugation
   along an extension of a valuation-preserving `e` is filtered on every index set.
-* `RingEquiv.mk_absoluteGaloisGroupFilteredEquiv`: the outer class does not depend on the
-  extension.
+* `RingEquiv.filteredOutMk_absoluteGaloisGroupFilteredEquiv`: the outer class does not depend on
+  the extension.
 * `RingEquiv.absoluteGaloisGroupFilteredOut_refl`, `RingEquiv.absoluteGaloisGroupFilteredOut_trans`,
   `RingEquiv.absoluteGaloisGroupFilteredOut_symm`: functoriality in `e`.
 * `RingEquiv.solvableQuotientMap_absoluteGaloisGroupFilteredOut`,
@@ -70,6 +70,21 @@ variable {K K' : Type*}
   [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
   [Field K'] [ValuativeRel K'] [TopologicalSpace K'] [IsNonarchimedeanLocalField K']
 
+omit [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K] [ValuativeRel K']
+  [TopologicalSpace K'] [IsNonarchimedeanLocalField K'] in
+/-- `RingEquiv.algAutCongrContinuousMulEquiv_apply` for `σ : G_K`. Since
+`Field.absoluteGaloisGroup K` is definitionally `Gal(AlgebraicClosure K/K)`, the source of
+`RingEquiv.algAutCongr`, this is that lemma with the coercion to functions taken on `G_K`, the
+form in which it appears in filtered isomorphisms of the upper filtrations. -/
+private theorem algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply (e : K ≃+* K')
+    (e' : AlgebraicClosure K ≃+* AlgebraicClosure K')
+    (he' : ∀ c : K, e' (algebraMap K (AlgebraicClosure K) c) =
+      algebraMap K' (AlgebraicClosure K') (e c)) (σ : Field.absoluteGaloisGroup K) :
+    DFunLike.coe (F := Field.absoluteGaloisGroup K ≃ₜ* Field.absoluteGaloisGroup K')
+        (RingEquiv.algAutCongrContinuousMulEquiv e e' he') σ =
+      RingEquiv.algAutCongr e e' he' σ :=
+  RingEquiv.algAutCongrContinuousMulEquiv_apply e e' he' σ
+
 /-- **Conjugation along an extension of a valuation-preserving field isomorphism is filtered.** For
 `e : K ≃+* K'` preserving the valuative relations and a ring isomorphism
 `e' : AlgebraicClosure K ≃+* AlgebraicClosure K'` extending it, the conjugation
@@ -85,15 +100,9 @@ theorem isFiltered_localAbsoluteUpperFiltration_algAutCongrContinuousMulEquiv {e
   rcases le_or_gt (-1) u with hu | hu
   · rw [localAbsoluteUpperFiltration_of_neg_one_le hu,
       localAbsoluteUpperFiltration_of_neg_one_le hu]
-    refine (mem_localAbsoluteUpperRamificationGroup_iff_of_vle_iff e he e' he' (σ := σ)
-      (σ' := RingEquiv.algAutCongrContinuousMulEquiv e e' he' σ) fun y ↦ ?_).symm
-    -- `Field.absoluteGaloisGroup K` is definitionally `Gal(AlgebraicClosure K/K)`, the source of
-    -- `RingEquiv.algAutCongr`.
-    let σ₀ : Gal(AlgebraicClosure K/K) := σ
-    have h := RingEquiv.algAutCongr_apply e e' he' σ₀ (e' y)
-    rw [e'.symm_apply_apply] at h
-    exact ((congrArg (· (e' y))
-      (RingEquiv.algAutCongrContinuousMulEquiv_apply e e' he' σ₀)).trans h).symm
+    rw [algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply]
+    exact (mem_localAbsoluteUpperRamificationGroup_iff_of_vle_iff e he e' he'
+      (RingEquiv.semiconj_algAutCongr e e' he' σ)).symm
   · rw [localAbsoluteUpperFiltration_eq_top_of_le_neg_one hu.le,
       localAbsoluteUpperFiltration_eq_top_of_le_neg_one hu.le]
     exact iff_of_true (Subgroup.mem_top _) (Subgroup.mem_top _)
@@ -123,9 +132,20 @@ def absoluteGaloisGroupFilteredEquiv (e : K ≃+* K') (he : ∀ a b : K, e a ≤
   ⟨algAutCongrContinuousMulEquiv e e' he',
     isFiltered_localAbsoluteUpperFiltration_algAutCongrContinuousMulEquiv he he' S⟩
 
+/-- The underlying isomorphism of topological groups of
+`absoluteGaloisGroupFilteredEquiv e he e' he' S` is `RingEquiv.algAutCongrContinuousMulEquiv`. -/
+@[simp]
+theorem coe_absoluteGaloisGroupFilteredEquiv (e : K ≃+* K')
+    (he : ∀ a b : K, e a ≤ᵥ e b ↔ a ≤ᵥ b) (e' : AlgebraicClosure K ≃+* AlgebraicClosure K')
+    (he' : ∀ c : K, e' (algebraMap K (AlgebraicClosure K) c) =
+      algebraMap K' (AlgebraicClosure K') (e c)) (S : Set ℝ) :
+    (e.absoluteGaloisGroupFilteredEquiv he e' he' S :
+        Field.absoluteGaloisGroup K ≃ₜ* Field.absoluteGaloisGroup K') =
+      algAutCongrContinuousMulEquiv e e' he' :=
+  (rfl)
+
 /-- The image of `σ` under `absoluteGaloisGroupFilteredEquiv e he e' he' S` acts on
 `AlgebraicClosure K'` as `e' ∘ σ ∘ e'⁻¹`. -/
-@[simp]
 theorem absoluteGaloisGroupFilteredEquiv_apply_apply (e : K ≃+* K')
     (he : ∀ a b : K, e a ≤ᵥ e b ↔ a ≤ᵥ b) (e' : AlgebraicClosure K ≃+* AlgebraicClosure K')
     (he' : ∀ c : K, e' (algebraMap K (AlgebraicClosure K) c) =
@@ -133,12 +153,9 @@ theorem absoluteGaloisGroupFilteredEquiv_apply_apply (e : K ≃+* K')
     (y : AlgebraicClosure K') :
     DFunLike.coe (F := Gal(AlgebraicClosure K'/K'))
         ((e.absoluteGaloisGroupFilteredEquiv he e' he' S).val σ) y =
-      e' (DFunLike.coe (F := Gal(AlgebraicClosure K/K)) σ (e'.symm y)) :=
-  -- `Field.absoluteGaloisGroup K` is definitionally `Gal(AlgebraicClosure K/K)`, the source of
-  -- `RingEquiv.algAutCongr`.
-  let σ₀ : Gal(AlgebraicClosure K/K) := σ
-  (congrArg (· y) (algAutCongrContinuousMulEquiv_apply e e' he' σ₀)).trans
-    (algAutCongr_apply e e' he' σ₀ y)
+      e' (DFunLike.coe (F := Gal(AlgebraicClosure K/K)) σ (e'.symm y)) := by
+  rw [coe_absoluteGaloisGroupFilteredEquiv, algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply]
+  exact algAutCongr_apply e e' he' σ y
 
 /-- The identity of `K`, extended by the identity of `AlgebraicClosure K`, gives the identity. -/
 @[simp]
@@ -149,9 +166,11 @@ theorem absoluteGaloisGroupFilteredEquiv_refl
     (RingEquiv.refl K).absoluteGaloisGroupFilteredEquiv h
         (RingEquiv.refl (AlgebraicClosure K)) h' S =
       FilteredEquiv.refl (localAbsoluteUpperFiltration K) S := by
-  refine Subtype.ext <| ContinuousMulEquiv.ext fun σ ↦ AlgEquiv.ext fun y ↦ ?_
-  rw [absoluteGaloisGroupFilteredEquiv_apply_apply, FilteredEquiv.coe_refl]
-  rfl
+  refine Subtype.ext <| ContinuousMulEquiv.ext fun σ ↦ ?_
+  rw [coe_absoluteGaloisGroupFilteredEquiv, FilteredEquiv.coe_refl,
+    algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply, algAutCongr_refl,
+    ContinuousMulEquiv.refl_apply]
+  exact MulEquiv.refl_apply σ
 
 /-- Conjugating along a composite of extensions is the composite of the conjugations. -/
 theorem absoluteGaloisGroupFilteredEquiv_trans (e : K ≃+* K')
@@ -166,11 +185,15 @@ theorem absoluteGaloisGroupFilteredEquiv_trans (e : K ≃+* K')
         (e'.trans f') (fun c ↦ by simp [he', hf']) S =
       (e.absoluteGaloisGroupFilteredEquiv he e' he' S).trans
         (f.absoluteGaloisGroupFilteredEquiv hf f' hf' S) := by
-  refine Subtype.ext <| ContinuousMulEquiv.ext fun σ ↦ AlgEquiv.ext fun y ↦ ?_
-  rw [FilteredEquiv.coe_trans, ContinuousMulEquiv.trans_apply]
-  refine (absoluteGaloisGroupFilteredEquiv_apply_apply _ _ _ _ S σ y).trans ?_
-  rw [absoluteGaloisGroupFilteredEquiv_apply_apply, absoluteGaloisGroupFilteredEquiv_apply_apply]
-  rfl
+  refine Subtype.ext <| ContinuousMulEquiv.ext fun σ ↦ ?_
+  rw [FilteredEquiv.coe_trans, ContinuousMulEquiv.trans_apply,
+    coe_absoluteGaloisGroupFilteredEquiv e, coe_absoluteGaloisGroupFilteredEquiv f,
+    algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply,
+    algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply]
+  -- `rw` cannot rewrite the left side: its valuation hypothesis is typed with `f (e a)`, only
+  -- definitionally `e.trans f a`, so the rewritten term would not type-check.
+  refine (algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply _ _ _ σ).trans ?_
+  exact (DFunLike.congr_fun (algAutCongr_trans e e' he' f f' hf') σ).symm
 
 /-- Conjugating along the inverse of an extension is the inverse of the conjugation. -/
 theorem absoluteGaloisGroupFilteredEquiv_symm (e : K ≃+* K')
@@ -182,7 +205,8 @@ theorem absoluteGaloisGroupFilteredEquiv_symm (e : K ≃+* K')
         (symm_apply_algebraMap_of_compat he') S =
       (e.absoluteGaloisGroupFilteredEquiv he e' he' S).symm := by
   refine Subtype.ext ?_
-  rw [FilteredEquiv.coe_symm]
+  rw [FilteredEquiv.coe_symm, coe_absoluteGaloisGroupFilteredEquiv,
+    coe_absoluteGaloisGroupFilteredEquiv]
   exact (algAutCongrContinuousMulEquiv_symm e e' he').symm
 
 /-! ### The outer class -/
@@ -191,7 +215,7 @@ theorem absoluteGaloisGroupFilteredEquiv_symm (e : K ≃+* K')
 `e : K ≃+* K'` preserving the valuative relations, for instance a continuous one
 (`RingHom.map_vle_map_iff_of_continuous`), this is the class in `Out_Filt(G_K, G_{K'}; S)` of the
 conjugation along an extension of `e` to algebraic closures. It does not depend on the extension
-(`RingEquiv.mk_absoluteGaloisGroupFilteredEquiv`); the definition uses
+(`RingEquiv.filteredOutMk_absoluteGaloisGroupFilteredEquiv`); the definition uses
 `IsAlgClosure.equivOfEquiv`. -/
 def absoluteGaloisGroupFilteredOut (e : K ≃+* K') (he : ∀ a b : K, e a ≤ᵥ e b ↔ a ≤ᵥ b)
     (S : Set ℝ) :
@@ -205,7 +229,7 @@ def absoluteGaloisGroupFilteredOut (e : K ≃+* K') (he : ∀ a b : K, e a ≤�
 extensions differ by an automorphism of `AlgebraicClosure K'` over `K'`, so the two conjugations
 differ by an inner automorphism of `G_{K'}`. -/
 @[simp]
-theorem mk_absoluteGaloisGroupFilteredEquiv (e : K ≃+* K')
+theorem filteredOutMk_absoluteGaloisGroupFilteredEquiv (e : K ≃+* K')
     (he : ∀ a b : K, e a ≤ᵥ e b ↔ a ≤ᵥ b) (e' : AlgebraicClosure K ≃+* AlgebraicClosure K')
     (he' : ∀ c : K, e' (algebraMap K (AlgebraicClosure K) c) =
       algebraMap K' (AlgebraicClosure K') (e c)) (S : Set ℝ) :
@@ -220,19 +244,15 @@ theorem mk_absoluteGaloisGroupFilteredEquiv (e : K ≃+* K')
   have hτ (σ : Gal(AlgebraicClosure K/K)) :
       algAutCongr e eL heL σ = τ * algAutCongr e e' he' σ * τ⁻¹ := by
     refine AlgEquiv.ext fun y ↦ ?_
-    rw [AlgEquiv.mul_apply, AlgEquiv.mul_apply, AlgEquiv.aut_inv, algAutCongr_apply,
-      algAutCongr_apply]
-    -- `AlgEquiv.ofCommutes` is reducible: `τ` and `τ⁻¹` act as `eL ∘ e'⁻¹` and `e' ∘ eL⁻¹`.
-    change eL (σ (eL.symm y)) = eL (e'.symm (e' (σ (e'.symm (e' (eL.symm y))))))
-    simp
+    simp [τ, AlgEquiv.ofCommutes_apply]
   -- `Field.absoluteGaloisGroup K'` is definitionally `Gal(AlgebraicClosure K'/K')`.
   let τ' : Field.absoluteGaloisGroup K' := τ
   refine FilteredOut.mk_eq_mk_iff.2 ⟨τ', Subtype.ext <| ContinuousMulEquiv.ext fun σ ↦ ?_⟩
   rw [FilteredEquiv.coe_trans, ContinuousMulEquiv.trans_apply, FilteredEquiv.coe_conj,
-    ContinuousAut.conj_apply]
-  let σ₀ : Gal(AlgebraicClosure K/K) := σ
-  exact (congrArg (τ * · * τ⁻¹) (algAutCongrContinuousMulEquiv_apply e e' he' σ₀)).trans
-    ((hτ σ₀).symm.trans (algAutCongrContinuousMulEquiv_apply _ _ _ σ₀).symm)
+    ContinuousAut.conj_apply, coe_absoluteGaloisGroupFilteredEquiv,
+    coe_absoluteGaloisGroupFilteredEquiv, algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply,
+    algAutCongrContinuousMulEquiv_absoluteGaloisGroup_apply]
+  exact (hτ σ).symm
 
 /-- The identity of `K` induces the identity outer class. -/
 @[simp]
@@ -241,20 +261,20 @@ theorem absoluteGaloisGroupFilteredOut_refl
     (RingEquiv.refl K).absoluteGaloisGroupFilteredOut h S = 1 := by
   have h' (c : K) : RingEquiv.refl (AlgebraicClosure K) (algebraMap K (AlgebraicClosure K) c) =
       algebraMap K (AlgebraicClosure K) (RingEquiv.refl K c) := rfl
-  rw [← mk_absoluteGaloisGroupFilteredEquiv _ h _ h', absoluteGaloisGroupFilteredEquiv_refl,
-    FilteredOut.mk_refl]
+  rw [← filteredOutMk_absoluteGaloisGroupFilteredEquiv _ h _ h',
+    absoluteGaloisGroupFilteredEquiv_refl, FilteredOut.mk_refl]
 
 /-- **The outer class of a composite is the composite of the outer classes.** -/
 theorem absoluteGaloisGroupFilteredOut_trans (e : K ≃+* K') (he : ∀ a b : K, e a ≤ᵥ e b ↔ a ≤ᵥ b)
     (f : K' ≃+* K'') (hf : ∀ a b : K', f a ≤ᵥ f b ↔ a ≤ᵥ b) (S : Set ℝ) :
     (e.trans f).absoluteGaloisGroupFilteredOut (fun a b ↦ (hf (e a) (e b)).trans (he a b)) S =
       (e.absoluteGaloisGroupFilteredOut he S).trans (f.absoluteGaloisGroupFilteredOut hf S) := by
-  rw [← mk_absoluteGaloisGroupFilteredEquiv e he _
+  rw [← filteredOutMk_absoluteGaloisGroupFilteredEquiv e he _
       (IsAlgClosure.equivOfEquiv_algebraMap (AlgebraicClosure K) (AlgebraicClosure K') e),
-    ← mk_absoluteGaloisGroupFilteredEquiv f hf _
+    ← filteredOutMk_absoluteGaloisGroupFilteredEquiv f hf _
       (IsAlgClosure.equivOfEquiv_algebraMap (AlgebraicClosure K') (AlgebraicClosure K'') f),
     FilteredOut.mk_trans_mk, ← absoluteGaloisGroupFilteredEquiv_trans]
-  exact (mk_absoluteGaloisGroupFilteredEquiv _ _ _ _ S).symm
+  exact (filteredOutMk_absoluteGaloisGroupFilteredEquiv _ _ _ _ S).symm
 
 /-- **The outer class of an inverse is the inverse of the outer class.** -/
 theorem absoluteGaloisGroupFilteredOut_symm (e : K ≃+* K') (he : ∀ a b : K, e a ≤ᵥ e b ↔ a ≤ᵥ b)
@@ -262,10 +282,10 @@ theorem absoluteGaloisGroupFilteredOut_symm (e : K ≃+* K') (he : ∀ a b : K, 
     e.symm.absoluteGaloisGroupFilteredOut
         (fun a b ↦ by rw [← he, e.apply_symm_apply, e.apply_symm_apply]) S =
       (e.absoluteGaloisGroupFilteredOut he S).symm := by
-  rw [← mk_absoluteGaloisGroupFilteredEquiv e he _
+  rw [← filteredOutMk_absoluteGaloisGroupFilteredEquiv e he _
       (IsAlgClosure.equivOfEquiv_algebraMap (AlgebraicClosure K) (AlgebraicClosure K') e),
     FilteredOut.symm_mk, ← absoluteGaloisGroupFilteredEquiv_symm]
-  exact (mk_absoluteGaloisGroupFilteredEquiv _ _ _ _ S).symm
+  exact (filteredOutMk_absoluteGaloisGroupFilteredEquiv _ _ _ _ S).symm
 
 /-- **The induced outer class on `n`-step solvable quotients** is represented, for every extension
 `e'` of `e` to algebraic closures, by the isomorphism `G_K^n ≃ₜ* G_{K'}^n` induced by the
@@ -277,7 +297,8 @@ theorem solvableQuotientMap_absoluteGaloisGroupFilteredOut (e : K ≃+* K')
     FilteredOut.solvableQuotientMap n (e.absoluteGaloisGroupFilteredOut he S) =
       FilteredOut.mk
         ((e.absoluteGaloisGroupFilteredEquiv he e' he' S).solvableQuotientCongr n) := by
-  rw [← mk_absoluteGaloisGroupFilteredEquiv e he e' he', FilteredOut.solvableQuotientMap_mk]
+  rw [← filteredOutMk_absoluteGaloisGroupFilteredEquiv e he e' he',
+    FilteredOut.solvableQuotientMap_mk]
 
 /-- **The induced outer class on maximal pro-`p` quotients** is represented, for every extension
 `e'` of `e` to algebraic closures, by the isomorphism of maximal pro-`p` quotients induced by the
@@ -289,6 +310,7 @@ theorem maximalProPQuotientMap_absoluteGaloisGroupFilteredOut (e : K ≃+* K')
     FilteredOut.maximalProPQuotientMap p (e.absoluteGaloisGroupFilteredOut he S) =
       FilteredOut.mk
         ((e.absoluteGaloisGroupFilteredEquiv he e' he' S).maximalProPQuotientCongr p) := by
-  rw [← mk_absoluteGaloisGroupFilteredEquiv e he e' he', FilteredOut.maximalProPQuotientMap_mk]
+  rw [← filteredOutMk_absoluteGaloisGroupFilteredEquiv e he e' he',
+    FilteredOut.maximalProPQuotientMap_mk]
 
 end RingEquiv
