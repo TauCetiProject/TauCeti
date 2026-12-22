@@ -107,6 +107,7 @@ theorem scale_scale_inv (a : ℝ) (hc : c ≠ 0) (w : Cadlag ℝ) :
 /-! ### Measurability -/
 
 /-- The scaled path is jointly Borel measurable in the power, the factor and the path. -/
+@[fun_prop]
 theorem _root_.Measurable.cadlagScale {α : Type*} [MeasurableSpace α] {f : α → ℝ} {g : α → ℝ≥0}
     {h : α → Cadlag ℝ} (hf : Measurable f) (hg : Measurable g) (hh : Measurable h) :
     Measurable fun p ↦ scale (f p) (g p) (h p) := by
@@ -141,7 +142,7 @@ theorem coe_lt_life_scale_iff (hc : c ≠ 0) (t : ℝ≥0) :
     exact ⟨c * ε, mul_pos hc' hε, fun s hs ↦ by gcongr; exact hle _ (by gcongr)⟩
 
 /-- Scaling by a nonzero factor `c` multiplies the lifetime by `c ^ a`. -/
-theorem life_scale (a : ℝ) (hc : c ≠ 0) (w : Cadlag ℝ) :
+@[simp] theorem life_scale (a : ℝ) (hc : c ≠ 0) (w : Cadlag ℝ) :
     life (scale a c w) = (c ^ a : ℝ≥0) * life w := by
   have hk : c ^ a ≠ 0 := (NNReal.rpow_pos (pos_iff_ne_zero.2 hc)).ne'
   have key (t : ℝ≥0) : (t : ℝ≥0∞) < life (scale a c w) ↔ (t : ℝ≥0∞) < (c ^ a : ℝ≥0) * life w := by
@@ -157,10 +158,7 @@ theorem Regular.scale (hw : Regular w) (a : ℝ) (c : ℝ≥0) : Regular (scale 
   · simp
   refine regular_iff.2 fun t ht ↦ ?_
   rw [scale_apply, hw.apply_eq_zero, mul_zero]
-  rw [life_scale a hc] at ht
-  have hk : c ^ a ≠ 0 := (NNReal.rpow_pos (pos_iff_ne_zero.2 hc)).ne'
-  rwa [NNReal.rpow_neg, ENNReal.coe_mul, ENNReal.coe_inv hk, ← div_eq_mul_inv,
-    ENNReal.le_div_iff_mul_le (.inl (by simpa using hk)) (.inl ENNReal.coe_ne_top), mul_comm]
+  exact not_lt.1 fun h ↦ not_lt.2 ht ((coe_lt_life_scale_iff hc t).2 h)
 
 /-- Scaling by a nonzero factor preserves and reflects regularity. -/
 @[simp] theorem regular_scale_iff (hc : c ≠ 0) : Regular (scale a c w) ↔ Regular w :=
@@ -175,6 +173,12 @@ def IsSelfSimilar (a : ℝ) (P : ℝ≥0 → Measure (Cadlag ℝ)) : Prop :=
   ∀ x c : ℝ≥0, c ≠ 0 → (P x).map (scale a c) = P (c * x)
 
 variable {P : ℝ≥0 → Measure (Cadlag ℝ)}
+
+/-- Unfolding lemma for `IsSelfSimilar`: the image of every law under the scaling by every nonzero
+factor is the law from the scaled starting point. -/
+theorem isSelfSimilar_def :
+    IsSelfSimilar a P ↔ ∀ x c : ℝ≥0, c ≠ 0 → (P x).map (scale a c) = P (c * x) :=
+  Iff.rfl
 
 /-- The image of the law from `x` under the scaling by a nonzero factor `c` is the law from
 `c * x`. -/
