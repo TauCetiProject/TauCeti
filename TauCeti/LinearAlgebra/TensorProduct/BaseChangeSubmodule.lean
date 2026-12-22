@@ -11,11 +11,14 @@ import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 /-!
 # Scalar extension of linear maps on submodules
 
-Let `f : M → M'` be linear over a commutative semiring `R`, and let `A` be an `R`-algebra. If `f`
-maps a submodule `P` into `Q`, then `A ⊗ f` maps the scalar extension of `P` into that of `Q`
-(`Submodule.baseChange_apply_mem_baseChange`). If an endomorphism `f` of `M` acts on `P` by a scalar
-`a`, then `A ⊗ f` acts on the scalar extension of `P` by the image of `a` in `A`
-(`Submodule.baseChange_apply_eq_smul`).
+Let `A` be an algebra over a commutative semiring `R`. The scalar extension `P.baseChange A` of a
+submodule `P` of an `R`-module `M` is the image of `A ⊗ P` in `A ⊗ M`; the map `A ⊗ P → A ⊗ M` need
+not be injective.
+
+Let `f : M → M'` be `R`-linear. If `f` maps `P` into `Q`, then `A ⊗ f` maps the scalar extension of
+`P` into that of `Q` (`Submodule.baseChange_apply_mem_baseChange`). If an endomorphism `f` of `M`
+acts on `P` by a scalar `a`, then `A ⊗ f` acts on the scalar extension of `P` by the image of `a` in
+`A` (`Submodule.baseChange_apply_eq_smul`).
 -/
 
 public section
@@ -27,7 +30,8 @@ namespace Submodule
 variable {R A M M' : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
   [AddCommMonoid M'] [Module R M'] {P : Submodule R M}
 
-/-- If `f` maps `P` into `Q`, then `A ⊗ f` maps `A ⊗ P` into `A ⊗ Q`. -/
+/-- If `f` maps `P` into `Q`, then `A ⊗ f` maps the image of `A ⊗ P` in `A ⊗ M` into the image of
+`A ⊗ Q` in `A ⊗ M'`. -/
 theorem baseChange_apply_mem_baseChange [Semiring A] [Algebra R A] {f : M →ₗ[R] M'}
     {Q : Submodule R M'} (h : ∀ w ∈ P, f w ∈ Q) {m : A ⊗[R] M} (hm : m ∈ P.baseChange A) :
     f.baseChange A m ∈ Q.baseChange A := by
@@ -35,7 +39,8 @@ theorem baseChange_apply_mem_baseChange [Semiring A] [Algebra R A] {f : M →ₗ
   rw [baseChange_map] at hle
   exact hle (mem_map_of_mem hm)
 
-/-- If `f` acts on `P` by a scalar `a`, then `A ⊗ f` acts on `A ⊗ P` by the image of `a`. -/
+/-- If `f` acts on `P` by a scalar `a`, then `A ⊗ f` acts on the image of `A ⊗ P` in `A ⊗ M` by the
+image of `a` in `A`. -/
 theorem baseChange_apply_eq_smul [Semiring A] [Algebra R A] {f : M →ₗ[R] M} (a : R)
     (h : ∀ w ∈ P, f w = a • w) {m : A ⊗[R] M} (hm : m ∈ P.baseChange A) :
     f.baseChange A m = algebraMap R A a • m := by
