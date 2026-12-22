@@ -34,6 +34,8 @@ original family.
   is the base change of the original morphism to the residue field of the chosen point.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_fiber_pullback_fst_over_spec`: the same square
   over the spectrum of a commutative ring, with the bottom map induced by the algebra map.
+* `CategoryTheory.CommSq.fiberBaseChangeMap`: the map between the fibres in a commutative square,
+  with `CategoryTheory.CommSq.fiberι_fiberBaseChangeMap_apply`, its effect on points.
 -/
 
 public section
@@ -120,6 +122,13 @@ theorem fiberBaseChangeMap_def (H : CommSq g' f' f g) (s' : S') :
 lemma fiberBaseChangeMap_comp_fiberι (H : CommSq g' f' f g) (s' : S') :
     fiberBaseChangeMap H s' ≫ f.fiberι (g s') = f'.fiberι s' ≫ g' :=
   pullback.lift_fst _ _ _
+
+/-- The fibre comparison sends a point `w` of the fibre of `f'` over `s'` to the point of the fibre
+of `f` over `g s'` whose image in `X` is that of `w` under `g'`. -/
+@[simp]
+lemma fiberι_fiberBaseChangeMap_apply (H : CommSq g' f' f g) (s' : S') (w : f'.fiber s') :
+    f.fiberι (g s') (H.fiberBaseChangeMap s' w) = g' (f'.fiberι s' w) := by
+  rw [← Scheme.Hom.comp_apply, fiberBaseChangeMap_comp_fiberι, Scheme.Hom.comp_apply]
 
 /-- The fibre comparison lies over the induced map of residue fields. -/
 @[reassoc (attr := simp)]

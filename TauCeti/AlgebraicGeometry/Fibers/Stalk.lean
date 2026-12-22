@@ -101,8 +101,8 @@ private lemma map_maximalIdeal_le_ker_stalkMap_fiberι (f : X ⟶ Y) (y : Y) (z 
       RingHom.ker ((f.fiberι y).stalkMap z).hom := by
   refine Ideal.map_le_iff_le_comap.mpr fun a ha ↦ ?_
   rw [Ideal.mem_comap, RingHom.mem_ker]
-  have hz : f (f.fiberι y z) = Y.fromSpecResidueField y (f.fiberToSpecResidueField y z) :=
-    congr($(f.fiber_fac y) z)
+  have hz : f (f.fiberι y z) = Y.fromSpecResidueField y (f.fiberToSpecResidueField y z) := by
+    rw [← Scheme.Hom.comp_apply, f.fiber_fac, Scheme.Hom.comp_apply]
   let φ : Y.presheaf.stalk (f (f.fiberι y z)) ⟶
       (Spec (Y.residueField y)).presheaf.stalk (f.fiberToSpecResidueField y z) :=
     (Y.presheaf.stalkCongr (.of_eq hz)).hom ≫
@@ -112,7 +112,7 @@ private lemma map_maximalIdeal_le_ker_stalkMap_fiberι (f : X ⟶ Y) (y : Y) (z 
     (Scheme.Hom.stalkMap_comp _ _ z).symm.trans <|
       (Scheme.Hom.stalkMap_congr_hom _ _ (f.fiber_fac y) z).trans <|
         (congrArg (_ ≫ ·) (Scheme.Hom.stalkMap_comp _ _ z)).trans (Category.assoc _ _ _).symm
-  refine (congr($(h).hom a)).trans ?_
+  rw [← CommRingCat.comp_apply, h, CommRingCat.comp_apply]
   refine (congrArg ((f.fiberToSpecResidueField y).stalkMap z).hom ?_).trans (map_zero _)
   -- The first map is a local homomorphism to a field.
   refine by_contra fun h0 ↦ (IsLocalRing.mem_maximalIdeal a).mp ha ?_
@@ -175,7 +175,9 @@ theorem ker_stalkMap_fiberι (f : X ⟶ Y) (y : Y) (z : f.fiber y) :
       Scheme.Spec_stalkClosedPointTo_fromSpecStalk_assoc]
   intro a ha
   rw [← Ideal.Quotient.eq_zero_iff_mem]
-  exact (congr($(ht).hom a)).symm.trans (by simp [RingHom.mem_ker.mp ha])
+  have hqa : q.hom a = 0 := by rw [← ht, CommRingCat.hom_comp, RingHom.comp_apply,
+    RingHom.mem_ker.mp ha, map_zero]
+  rwa [show q.hom = Ideal.Quotient.mk I from CommRingCat.hom_ofHom _] at hqa
 
 end StalkKernel
 

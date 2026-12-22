@@ -150,7 +150,7 @@ theorem finsum_mem_pullbackMultiplicity_mul_residueDegree_of_isPullback {X' Y' :
   -- The points over `x` and `y'` are the points over `z` of the base change of fibres.
   have hset : g' ⁻¹' {f.fiberι (g y') z} ∩ f' ⁻¹' {y'} = f'.fiberι y' '' (h ⁻¹' {z}) := by
     have hcomp (w : f'.fiber y') : g' (f'.fiberι y' w) = f.fiberι (g y') (h w) :=
-      congr($(H.toCommSq.fiberBaseChangeMap_comp_fiberι y') w).symm
+      (H.toCommSq.fiberι_fiberBaseChangeMap_apply y' w).symm
     ext x'
     refine ⟨fun ⟨h1, h2⟩ ↦ ?_, ?_⟩
     · obtain ⟨w, rfl⟩ : x' ∈ Set.range (f'.fiberι y') := f'.range_fiberι y' ▸ h2
@@ -198,15 +198,11 @@ theorem residueDegree_ne_zero_of_isPullback (k : Type u) [Field k] {X' Y' : Sche
   have hx : f.IsFiberGenericPoint (g' x') := by
     refine isFiberGenericPoint_of_pullbackMultiplicity_ne_zero f fun h0 ↦ hm ?_
     have h := pullbackMultiplicity_fiberι_of_isPullback H (f' x') (f'.asFiber x')
-    have hz : f.fiberι (g (f' x')) (H.toCommSq.fiberBaseChangeMap (f' x') (f'.asFiber x')) =
-        g' x' :=
-      congr($(H.toCommSq.fiberBaseChangeMap_comp_fiberι (f' x')) (f'.asFiber x')).trans
-        (congrArg g' (f'.fiberι_asFiber x'))
-    rwa [hz, f'.fiberι_asFiber, h0, zero_mul] at h
+    rwa [H.toCommSq.fiberι_fiberBaseChangeMap_apply, f'.fiberι_asFiber, h0, zero_mul] at h
   have h1 := height_eq_height_add_of_isFiberGenericPoint k f n hx
   rw [height_apply_eq_height_of_residueDegree_ne_zero k g' hd,
     height_eq_height_add_of_isFiberGenericPoint k f' n hx',
-    show f (g' x') = g (f' x') from congr($(H.w) x')] at h1
+    ← Scheme.Hom.comp_apply, H.w, Scheme.Hom.comp_apply] at h1
   have h2 := (WithTop.add_right_inj (ENat.natCast_ne_top n)).mp h1
   rw [height_eq_height_add_height_asFiber k g] at h2
   have hfin : Order.height (g (f' x')) ≠ ⊤ := by
@@ -268,7 +264,9 @@ theorem map_height_pullback_of_isPullback {R : Type*} [Semiring R] [IsLocallyNoe
       (Set.inter_subset_inter_right _ (Function.support_mul_subset_left _ _))
   -- Group the points over `x` by their image in `Y'`.
   have h1 := TauCeti.finsum_mem_fiberwise_of_mapsTo (g := f') (s := g' ⁻¹' {x})
-    (t := g ⁻¹' {f x}) (fun x' hx' ↦ (congr($(H.w) x')).symm.trans (congrArg f hx')) hfin
+    (t := g ⁻¹' {f x}) (fun x' hx' ↦ by
+      rw [Set.mem_preimage, Set.mem_singleton_iff] at hx' ⊢
+      rw [← Scheme.Hom.comp_apply, ← H.w, Scheme.Hom.comp_apply, hx']) hfin
   have hfin' : (g ⁻¹' {f x} ∩ Function.support fun y' ↦ β y' * (g.residueDegree y' : R)).Finite :=
     (finite_preimage_singleton_inter_support g β (f x)).subset
       (Set.inter_subset_inter_right _ (Function.support_mul_subset_left _ _))
