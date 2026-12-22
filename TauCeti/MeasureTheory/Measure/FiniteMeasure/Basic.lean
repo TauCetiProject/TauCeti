@@ -212,10 +212,7 @@ theorem FiniteMeasure.tendsto_integral_of_tendstoUniformlyOn_closedBall {E 𝕜 
     ⟨f ∘ TauCeti.centeredRadialRetraction x₀ r, hf.comp_continuous hρ hmem⟩ (2 * C) fun x y ↦ by
       have hx := hC _ (hmem x)
       have hy := hC _ (hmem y)
-      calc dist (f (TauCeti.centeredRadialRetraction x₀ r x)) (f (TauCeti.centeredRadialRetraction x₀ r y))
-          ≤ ‖f (TauCeti.centeredRadialRetraction x₀ r x)‖ + ‖f (TauCeti.centeredRadialRetraction x₀ r y)‖ :=
-            dist_le_norm_add_norm _ _
-        _ ≤ 2 * C := by linarith
+      exact (dist_le_norm_add_norm _ _).trans ((add_le_add hx hy).trans_eq (two_mul C).symm)
   have hlim := FiniteMeasure.tendsto_integral_of_tendstoUniformly hμ (f := G)
     (fs := fun i ↦ fs i ∘ TauCeti.centeredRadialRetraction x₀ r)
     (fun u hu ↦ (hfsf u hu).mono fun i hi x ↦ hi _ (hmem x))
