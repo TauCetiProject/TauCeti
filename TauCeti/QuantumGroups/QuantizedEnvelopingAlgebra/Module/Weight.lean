@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.Eigenspace.Pi
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
-public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 import TauCeti.Algebra.Module.Submodule.ISupRange
 

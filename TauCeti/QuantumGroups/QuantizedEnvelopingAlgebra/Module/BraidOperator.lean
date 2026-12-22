@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.StringLift
-import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.Algebra.Ring.Parity
-import TauCeti.QuantumGroups.QuantumInteger.Vandermonde
 
 /-!
 # Lusztig's operators on integrable modules
@@ -264,14 +262,8 @@ theorem moduleBraidOperator_eq_sum {lam : X} {v : M} (hv : v ∈ weightSpace D q
   have hlt {n : ℕ} (hn : us n ≠ 0) : n < N := by
     by_contra h
     exact hn (hus.eq_zero_of_e_pow_smul_eq_zero hgen hN (not_lt.mp h))
-  have hterm (P : Prop) [Decidable P] (r : K) (x y z : QuantizedEnvelopingAlgebra D q) :
-      (if P then r • x • y • z • v else 0) = ∑ n ∈ us.support, if P then r • x • y • z •
-        quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • us n else 0 := by
-    split_ifs
-    · conv_lhs => rw [hus.eq_sum]
-      simp only [Finsupp.sum, Finset.smul_sum]
-    · exact Finset.sum_const_zero.symm
-  simp only [hterm]
+  conv_rhs => rw [hus.eq_sum]
+  simp only [Finsupp.sum, Finset.smul_sum, Finset.ite_sum_zero]
   rw [Finset.sum_congr rfl fun a _ => Finset.sum_comm, Finset.sum_comm]
   conv_lhs => rw [hus.eq_sum, map_finsuppSum]
   refine Finset.sum_congr rfl fun n hn => ?_
