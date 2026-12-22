@@ -69,15 +69,9 @@ private theorem compactInductionProjectionEquiv_tmul (hH : IsOpen (H : Set G))
     (f : σ.compactInduction.toSubmodule) (v : W) :
     compactInductionProjectionEquiv σ π hH (f ⊗ₜ v) = indToCompactInduction hH
       (indProjectionInv H.subtype σ π (compactInductionToInd hH f ⊗ₜ v)) := by
-  set y := compactInductionToInd hH f ⊗ₜ[A] v
-  -- The inverse of `indProjectionEquiv` is `indProjectionInv`, as `indProjectionHom` inverts it.
-  have h : (indProjectionEquiv H.subtype σ π).symm y = indProjectionInv H.subtype σ π y := by
-    rw [← indProjectionLEquiv_symm_apply,
-      ← Equiv.symm_apply_apply (indProjectionEquiv H.subtype σ π)
-        ((indProjectionLEquiv _ _ _).symm y),
-      indProjectionEquiv_apply, ← indProjectionLEquiv_apply, LinearEquiv.apply_symm_apply]
   rw [compactInductionProjectionEquiv, Equiv.trans_apply, Equiv.trans_apply, Equiv.tprod_tmul,
-    Equiv.refl_apply, coe_compactInductionEquivInd, h, coe_compactInductionEquivInd_symm]
+    Equiv.refl_apply, coe_compactInductionEquivInd, indProjectionEquiv_symm_apply,
+    coe_compactInductionEquivInd_symm]
 
 /-- **The projection formula on pure tensors**: `f ⊗ v` is sent to `g ↦ f(g) ⊗ π(g) v`. -/
 @[simp]
@@ -148,9 +142,8 @@ theorem indProjectionEquiv_compactInductionToInd_compactInductionProjectionEquiv
         indProjectionInv H.subtype σ π (compactInductionToInd hH f ⊗ₜ v) :=
       (congrArg (compactInductionToInd hH) (compactInductionProjectionEquiv_tmul σ π hH f v)).trans
         (compactInductionToInd_indToCompactInduction hH _)
-    rw [h, indProjectionEquiv_apply, ← indProjectionLEquiv_symm_apply, ← indProjectionLEquiv_apply,
-      LinearEquiv.apply_symm_apply, TensorProduct.map_tmul, IntertwiningMap.toLinearMap_apply,
-      LinearMap.id_apply]
+    rw [h, ← indProjectionEquiv_symm_apply, Equiv.apply_symm_apply, TensorProduct.map_tmul,
+      IntertwiningMap.toLinearMap_apply, LinearMap.id_apply]
 
 variable {σ π} {σ' : Representation A H V'} [IsSmooth σ'] {π' : Representation A G W'}
   [IsSmooth π']
