@@ -13,17 +13,13 @@ import TauCeti.MeasureTheory.Group.Circle.Wiener
 /-!
 # Decay of the correlations of a linear isometry
 
-Let `K` be a subspace of a complex inner product space `H`. This file passes from the decay of the
-correlations `⟪v, A v⟫` of the vectors `v ∈ K` with themselves to the decay of the correlations
-`⟪g, A f⟫` of any two vectors `f, g ∈ K`:
+Let `K` be a subspace of a complex inner product space `H` and `U` a linear isometry of `H`.
+`LinearIsometry.tendsto_cesaro_norm_inner_pow_of_forall_mem` shows that if the spectral measures
+of the vectors of `K` have no atoms, then `N⁻¹ ∑_{n < N} ‖⟪g, Uⁿ f⟫‖ → 0` for any `f, g ∈ K`.
 
-* `LinearIsometry.tendsto_cesaro_norm_inner_pow_of_forall_mem`: for a linear isometry `U` of `H`,
-  if the spectral measures of the vectors of `K` have no atoms, `N⁻¹ ∑_{n < N} ‖⟪g, Uⁿ f⟫‖ → 0`;
-* `LinearMap.tendsto_inner_of_forall_mem`: for any family `A i` of linear maps of `H` and any
-  filter on the indices, if `⟪v, A i v⟫ → 0` for every `v ∈ K`, then `⟪g, A i f⟫ → 0`.
-
-Both follow by polarization (`LinearMap.norm_inner_le_add`), which bounds `‖⟪g, A f⟫‖` by a
-quarter of the sum of the correlations of `f ± g` and `f ± i g` with themselves. For the first,
+This follows by polarization (`LinearMap.norm_inner_le_add`), which bounds `‖⟪g, A f⟫‖` by a
+quarter of the sum of the correlations of `f ± g` and `f ± i g` with themselves; the same argument
+along a filter rather than in Cesàro mean is `LinearMap.tendsto_inner_of_forall_mem`. Here
 Wiener's lemma (`MeasureTheory.Measure.tendsto_average_norm_integral_pow_sq_zero_iff`) gives the
 Cesàro decay of `‖⟪v, Uⁿ v⟫‖²` for an atomless spectral measure, and the square is removed by the
 Cauchy-Schwarz inequality.
@@ -57,15 +53,6 @@ private theorem tendsto_norm_inner_of_forall_mem {ι κ : Type*} {l : Filter κ}
   refine squeeze_zero (fun j ↦ hL0 j _ fun i ↦ norm_nonneg _) (fun j ↦ ?_) hlim
   exact (hLmono j _ _ fun i ↦ (A i).norm_inner_le_add g f).trans_eq
     (by simp only [hLdiv, hLadd])
-
-/-- If the correlations of the vectors of a subspace with themselves under a family of linear maps
-tend to `0` along a filter, so do the correlations of any two of its vectors. -/
-theorem LinearMap.tendsto_inner_of_forall_mem {ι : Type*} {l : Filter ι} (A : ι → H →ₗ[ℂ] H)
-    {K : Submodule ℂ H} (h : ∀ v ∈ K, Tendsto (fun i ↦ ⟪v, A i v⟫_ℂ) l (𝓝 0)) {f g : H}
-    (hf : f ∈ K) (hg : g ∈ K) : Tendsto (fun i ↦ ⟪g, A i f⟫_ℂ) l (𝓝 0) :=
-  tendsto_zero_iff_norm_tendsto_zero.2 <| tendsto_norm_inner_of_forall_mem A
-    (L := fun i a ↦ a i) (fun i _ ha ↦ ha i) (fun i _ _ hab ↦ hab i) (fun _ _ _ ↦ rfl)
-    (fun _ _ ↦ rfl) (fun v hv ↦ tendsto_zero_iff_norm_tendsto_zero.1 (h v hv)) hf hg
 
 namespace LinearIsometry
 

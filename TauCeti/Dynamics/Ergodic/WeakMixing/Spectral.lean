@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.Ergodic.WeakMixing.Basic
 public import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry.Correlation
+import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 import TauCeti.Analysis.Normed.Operator.LinearIsometry.Pow
 import TauCeti.Dynamics.Ergodic.Action.Mixing.L2
 import TauCeti.Dynamics.Ergodic.WeakMixing.Product

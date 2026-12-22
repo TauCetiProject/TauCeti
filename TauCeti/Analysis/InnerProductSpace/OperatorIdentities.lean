@@ -17,6 +17,9 @@ This module collects operator identities independent of projection-valued measur
 
 * `LinearMap.inner_polarization` recovers `⟪ψ, T ξ⟫` from four diagonal values, and
   `LinearMap.norm_inner_le_add` bounds `‖⟪ψ, T ξ⟫‖` by a quarter of the sum of their norms.
+* `LinearMap.tendsto_inner_of_forall_mem`: for a family `A i` of linear maps and a filter on the
+  indices, if `⟪v, A i v⟫ → 0` for every vector `v` of a subspace `K`, then `⟪g, A i f⟫ → 0`
+  for any `f, g ∈ K`.
 * `LinearMap.norm_sub_sq_of_isSymmetric_idempotent_absorption` computes the squared
   distance between `S x` and `T x` when `S` is a symmetric idempotent absorbed by `T`.
 * `ContinuousLinearMap.eq_of_diagonal` uses complex polarization to identify operators from
@@ -95,6 +98,19 @@ theorem norm_inner_le_add {H : Type*} [SeminormedAddCommGroup H] [InnerProductSp
   have h₃ := norm_add_le a (Complex.I * c)
   rw [norm_mul, Complex.norm_I, one_mul] at h₁ h₃
   linarith
+
+/-- If the correlations of the vectors of a subspace with themselves under a family of linear maps
+tend to `0` along a filter, so do the correlations of any two of its vectors. -/
+theorem tendsto_inner_of_forall_mem {H ι : Type*} [SeminormedAddCommGroup H]
+    [InnerProductSpace ℂ H] {l : Filter ι} (A : ι → H →ₗ[ℂ] H) {K : Submodule ℂ H}
+    (h : ∀ v ∈ K, Filter.Tendsto (fun i ↦ ⟪v, A i v⟫_ℂ) l (nhds 0)) {f g : H} (hf : f ∈ K)
+    (hg : g ∈ K) : Filter.Tendsto (fun i ↦ ⟪g, A i f⟫_ℂ) l (nhds 0) := by
+  have hIg := K.smul_mem Complex.I hg
+  have hlim := ((((h _ (K.add_mem hf hg)).norm.add (h _ (K.sub_mem hf hg)).norm).add
+    (h _ (K.add_mem hf hIg)).norm).add (h _ (K.sub_mem hf hIg)).norm).div_const 4
+  simp only [norm_zero, add_zero, zero_div] at hlim
+  exact tendsto_zero_iff_norm_tendsto_zero.2 <|
+    squeeze_zero (fun _ ↦ norm_nonneg _) (fun i ↦ (A i).norm_inner_le_add g f) hlim
 
 /-- Over either the real or complex scalars, if `S` is symmetric, idempotent,
 and satisfies `S * T = S`, then the squared norm of `(S - T) x` is the difference
