@@ -63,6 +63,8 @@ comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
   inverse-parameter formula.
 * `TauCeti.prod_one_add_pow_mul_eq_sum_gaussianBinomial`: **Cauchy's `q`-binomial theorem**
   `∏_{i<n} (1 + t^i z) = ∑_{k ≤ n} t^(k(k-1)/2) [n k]_t z^k` over every commutative semiring.
+* `TauCeti.prod_add_pow_eq_sum_gaussianBinomial`: the reversed form
+  `∏_{i<n} (z + t^i) = ∑_{k ≤ n} t^((n-k)(n-k-1)/2) [n k]_t z^k`.
 * `TauCeti.prod_one_add_mul_pow_eq_sum_bilateral_gaussianBinomial`: the bilateral form of Cauchy's
   q-binomial theorem with a unit parameter.
 * `TauCeti.gaussianBinomial_add_succ_eq_sum`: the column recursion
@@ -465,6 +467,46 @@ theorem prod_one_add_pow_mul_eq_sum_gaussianBinomial {R : Type*} [CommSemiring R
     have hzero : t ^ (0 : ℕ).choose 2 * gaussianBinomial t (n + 1) 0 * z ^ 0 = 1 := by simp
     rw [hprod, ih, add_mul, one_mul, mul_sum, hshift, sum_range_succ' _ (n + 1),
       sum_congr rfl fun k _ ↦ hterm k, sum_add_distrib, hzero]
+    ring
+
+/-- **Cauchy's `q`-binomial theorem, reversed**: over every commutative semiring,
+`∏_{i<n} (z + t^i) = ∑_{k ≤ n} t^((n-k)(n-k-1)/2) [n k]_t z^k`, where
+`(n-k)(n-k-1)/2 = (n-k).choose 2`. The coefficient of `z^k` is the elementary symmetric polynomial
+of degree `n - k` in `1, t, …, t^(n-1)`. -/
+theorem prod_add_pow_eq_sum_gaussianBinomial {R : Type*} [CommSemiring R] (t z : R) (n : ℕ) :
+    ∏ i ∈ range n, (z + t ^ i) =
+      ∑ k ∈ range (n + 1), t ^ (n - k).choose 2 * gaussianBinomial t n k * z ^ k := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    -- Each coefficient for `n + 1` splits by the successor recursion.
+    have hterm (k : ℕ) : t ^ (n + 1 - (k + 1)).choose 2 * gaussianBinomial t (n + 1) (k + 1) *
+          z ^ (k + 1) =
+        t ^ (n - k).choose 2 * gaussianBinomial t n k * z ^ k * z +
+          t ^ (n - k).choose 2 * t ^ (k + 1) * gaussianBinomial t n (k + 1) * z ^ (k + 1) := by
+      rw [gaussianBinomial_succ_succ, Nat.add_sub_add_right]
+      ring
+    -- The terms multiplied by the new factor `t ^ n` are the second halves, shifted by one.
+    have hshift : ∑ k ∈ range (n + 1), t ^ (n - k).choose 2 * gaussianBinomial t n k * z ^ k *
+          t ^ n =
+        t ^ (n + 1).choose 2 + ∑ k ∈ range (n + 1),
+          t ^ (n - k).choose 2 * t ^ (k + 1) * gaussianBinomial t n (k + 1) * z ^ (k + 1) := by
+      rw [sum_range_succ', sum_range_succ _ n, gaussianBinomial_eq_zero_of_lt t n.lt_succ_self,
+        mul_zero, zero_mul, add_zero,
+        add_comm _ (t ^ (n - 0).choose 2 * gaussianBinomial t n 0 * z ^ 0 * t ^ n)]
+      congr 1
+      · simp [← pow_add, Nat.choose_succ_succ, add_comm]
+      refine sum_congr rfl fun k hk ↦ ?_
+      obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_lt (mem_range.mp hk)
+      rw [show k + m + 1 - (k + 1) = m by omega, show k + m + 1 - k = m + 1 by omega,
+        Nat.choose_succ_succ, Nat.choose_one_right]
+      ring
+    rw [prod_range_succ, ih, sum_mul, sum_range_succ' _ (n + 1), sum_congr rfl fun k _ ↦ hterm k,
+      sum_add_distrib]
+    simp only [mul_add, sum_add_distrib, hshift]
+    -- The split-off `k = 0` term `t ^ (n + 1 - 0).choose 2 * [n + 1 0]_t * z ^ 0` is
+    -- `t ^ (n + 1).choose 2`.
+    simp only [tsub_zero, gaussianBinomial_zero_right, mul_one, pow_zero]
     ring
 
 private theorem bilateralExponent_eq (r N : ℕ) :
