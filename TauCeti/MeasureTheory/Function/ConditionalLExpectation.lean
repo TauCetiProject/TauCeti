@@ -29,7 +29,7 @@ by truncating both functions at a constant level, and by countable suprema
 (`TauCeti.MeasureTheory.setLIntegral_iSup_le_of_forall_setLIntegral_le`).
 The real conditional probability of a set of finite measure agrees almost everywhere with
 the nonnegative conditional expectation of its indicator. On a sigma-finite sub-sigma-algebra, the
-lower integral of a measurable multiplier over a measurable set of finite measure is its lower
+lower integral of a measurable multiplier over a null-measurable set of finite measure is its lower
 integral against that conditional probability.
 
 The density-restriction identity identifies the conditional density on a sub-sigma-algebra.
@@ -180,20 +180,20 @@ theorem ofReal_condExp_indicator_ae_eq_condLExp {A : Set Ω}
   exact (condLExp_ofReal m ((integrableOn_const hPA).integrable_indicator₀ hA)
     (.of_forall fun ω ↦ Set.indicator_nonneg (fun _ _ ↦ zero_le_one) ω)).symm
 
-/-- Over a measurable set `A` of finite measure, the lower integral of an `m`-measurable function
-`G` equals its lower integral against the conditional probability `P[1_A | m]`, for a
+/-- Over a null-measurable set `A` of finite measure, the lower integral of an `m`-measurable
+function `G` equals its lower integral against the conditional probability `P[1_A | m]`, for a
 sub-sigma-algebra `m` on which the trimmed measure is σ-finite. -/
 theorem setLIntegral_eq_lintegral_ofReal_condExp_mul (hm : m ≤ m₀) [SigmaFinite (P.trim hm)]
-    {A : Set Ω} (hA : MeasurableSet[m₀] A) (hPA : P A ≠ ∞) (hG : Measurable[m] G) :
+    {A : Set Ω} (hA : @NullMeasurableSet Ω m₀ A P) (hPA : P A ≠ ∞) (hG : Measurable[m] G) :
     ∫⁻ ω in A, G ω ∂P = ∫⁻ ω, ENNReal.ofReal (P[A.indicator (1 : Ω → ℝ) | m] ω) * G ω ∂P := by
   calc
     _ = ∫⁻ ω, G ω * A.indicator 1 ω ∂P := by
-      rw [← lintegral_indicator hA]
+      rw [← lintegral_indicator₀ hA]
       simp_rw [← Set.indicator_mul_right, Pi.one_apply, mul_one]
     _ = ∫⁻ ω, G ω * P⁻[A.indicator 1 | m] ω ∂P :=
-      (lintegral_mul_condLExp hm (measurable_const.indicator hA).aemeasurable hG).symm
-    _ = _ := lintegral_congr_ae ((ofReal_condExp_indicator_ae_eq_condLExp (m := m) (A := A)
-      hA.nullMeasurableSet hPA).mono fun ω h ↦ by simp only [h, mul_comm])
+      (lintegral_mul_condLExp hm (measurable_const.aemeasurable.indicator₀ hA) hG).symm
+    _ = _ := lintegral_congr_ae ((ofReal_condExp_indicator_ae_eq_condLExp (m := m)
+      hA hPA).mono fun ω h ↦ by simp only [h, mul_comm])
 
 /-- Pull an arbitrary nonnegative measurable factor out of conditional expectation.
 Neither boundedness nor integrability of the factor is required. -/

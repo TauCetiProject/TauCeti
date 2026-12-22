@@ -110,17 +110,14 @@ theorem lintegral_indicator_sq_le_of_condExp_mul_le (hm : m ≤ mΩ) [SigmaFinit
     ∫⁻ ω, ‖B.indicator ζ ω‖ₑ ^ 2 ∂μ ≤ ∫⁻ ω, ENNReal.ofReal (h ω) ∂μ := by
   have h_ind : (fun ω ↦ ‖B.indicator ζ ω‖ₑ ^ 2) = B.indicator fun ω ↦ ‖ζ ω‖ₑ ^ 2 :=
     (indicator_comp_of_zero (g := fun x : F ↦ ‖x‖ₑ ^ 2) (by simp)).symm
-  -- Replace `B` and `ζ` by a measurable set and a strongly `m`-measurable function.
-  have hBt := hB.toMeasurable_ae_eq
-  have h_cond := condExp_congr_ae (m := m)
-    (indicator_ae_eq_of_ae_eq_set (f := (1 : Ω → ℝ)) hBt)
-  rw [h_ind, lintegral_indicator₀ hB, ← setLIntegral_congr hBt,
+  -- Replace `ζ` by a strongly `m`-measurable function.
+  rw [h_ind, lintegral_indicator₀ hB,
     lintegral_congr_ae (ae_restrict_of_ae (hζ.ae_eq_mk.mono fun ω hω ↦ by rw [hω])),
-    MeasureTheory.setLIntegral_eq_lintegral_ofReal_condExp_mul hm (measurableSet_toMeasurable μ B)
-      (by rwa [measure_toMeasurable]) (hζ.stronglyMeasurable_mk.eNorm.pow_const 2)]
+    MeasureTheory.setLIntegral_eq_lintegral_ofReal_condExp_mul hm hB hμB
+      (hζ.stronglyMeasurable_mk.eNorm.pow_const 2)]
   refine lintegral_mono_ae ?_
-  filter_upwards [h_le, h_cond, hζ.ae_eq_mk] with ω h1 h2 h3
-  rw [h2, ← h3, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
+  filter_upwards [h_le, hζ.ae_eq_mk] with ω h1 h2
+  rw [← h2, ← ofReal_norm, ← ENNReal.ofReal_pow (norm_nonneg _),
     ← ENNReal.ofReal_mul' (sq_nonneg _)]
   exact ENNReal.ofReal_le_ofReal h1
 

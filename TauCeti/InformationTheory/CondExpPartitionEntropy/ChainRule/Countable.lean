@@ -108,8 +108,8 @@ private theorem lintegral_condAtomRatio_row [Countable κ] {i : ι}
   congr 1
   refine tsum_congr fun j ↦ ?_
   simpa only [p, condAtomProb_def] using
-    (TauCeti.MeasureTheory.setLIntegral_eq_lintegral_ofReal_condExp_mul (P := μ) hm hi
-      (measure_ne_top _ _) (hφm j).measurable.ennreal_ofReal).symm
+    (TauCeti.MeasureTheory.setLIntegral_eq_lintegral_ofReal_condExp_mul (P := μ) hm
+      hi.nullMeasurableSet (measure_ne_top _ _) (hφm j).measurable.ennreal_ofReal).symm
 
 omit [IsFiniteMeasure μ] in
 private theorem measurable_ofReal_negMulLog_condAtomProb {η : Type*} (c : X → η) (k : η)
