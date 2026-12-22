@@ -13,31 +13,28 @@ import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 /-!
 # Upper semicontinuity of the logarithmic integral
 
-If `uₙ → v` in `L¹(μ)` and the integrals `∫ log ‖uₙ‖ dμ` are bounded below by numbers `cₙ → c`,
-then `v` is nonzero almost everywhere, `log ‖v‖` is integrable, and `c ≤ ∫ log ‖v‖ dμ`
+Let `uₙ → v` in `L¹(μ)`, with every `uₙ` nonzero almost everywhere and `log ‖uₙ‖` integrable. If
+the integrals `∫ log ‖uₙ‖ dμ` are bounded below by numbers `cₙ → c`, then `v` is nonzero almost
+everywhere, `log ‖v‖` is integrable, and `c ≤ ∫ log ‖v‖ dμ`
 (`TauCeti.ae_ne_zero_and_integrable_log_norm_and_le_of_tendsto`).
 
-The positive parts `log⁺ ‖uₙ‖` converge in `L¹(μ)`, because `log⁺` is `1`-Lipschitz
-(`TauCeti.tendsto_integral_posLog_norm_of_tendsto_eLpNorm`). Along a subsequence `uₙ → v` almost
-everywhere, and Fatou's lemma applies to the negative parts `log⁺ ‖uₙ‖⁻¹`, which tend to `∞` where
-`v` vanishes.
+The positive parts `log⁺ ‖uₙ‖` converge in `L¹(μ)`
+(`TauCeti.tendsto_integral_posLog_norm_of_tendsto_eLpNorm`), because `log⁺ ‖·‖` is `1`-Lipschitz
+(`Real.abs_posLog_norm_sub_posLog_norm_le`). Along a subsequence `uₙ → v` almost everywhere, and
+Fatou's lemma applies to the negative parts `log⁺ ‖uₙ‖⁻¹`, which tend to `∞` where `v` vanishes.
 -/
 
 public section
 
 open Filter MeasureTheory Topology
-open Real (log posLog posLog_nonneg posLog_sub_posLog_inv continuous_posLog)
+open Real (log posLog posLog_nonneg posLog_sub_posLog_inv continuous_posLog
+  abs_posLog_norm_sub_posLog_norm_le)
 open scoped ENNReal
 
 namespace TauCeti
 
 variable {α E : Type*} {mα : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup E]
   {u : ℕ → α → E} {v : α → E}
-
-/-- The function `a ↦ log⁺ ‖a‖` is `1`-Lipschitz. -/
-private theorem abs_posLog_norm_sub_posLog_norm_le (a b : E) :
-    |posLog ‖a‖ - posLog ‖b‖| ≤ ‖a - b‖ := by
-  simpa using (Real.lipschitzWith_posLog.comp lipschitzWith_one_norm).norm_sub_le a b
 
 /-- **The integral of `log⁺ ‖·‖` is continuous for convergence in `L¹(μ)`**: if
 `‖uᵢ - v‖_{L¹(μ)} → 0`, then `∫ log⁺ ‖uᵢ‖ dμ → ∫ log⁺ ‖v‖ dμ`. Only the functions `log⁺ ‖uᵢ‖` and

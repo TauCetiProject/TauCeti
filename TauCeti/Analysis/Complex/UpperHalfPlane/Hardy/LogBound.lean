@@ -11,7 +11,7 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Boundary.Basic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.LogBound
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Uniqueness
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.HarmonicMeasure
-import TauCeti.MeasureTheory.Integral.LogNorm
+import TauCeti.MeasureTheory.Integral.Log.Norm
 
 /-!
 # The logarithmic bound for Hardy functions on the upper half-plane
@@ -19,7 +19,7 @@ import TauCeti.MeasureTheory.Integral.LogNorm
 Let `1 < p < ∞`, let `F ∈ H^p(ℂ₊)` and let `f` be its boundary function, the almost everywhere
 limit of `F(x + iy)` as `y → 0⁺`. If `F` is not identically zero, then `f ≠ 0` almost everywhere,
 `log |f|` is integrable for the Poisson measure `Π = dx / (1 + x ^ 2)`, and
-`log |F(z)| ≤ P[log |f|](z)` at every `z ∈ ℂ₊`.
+`log |F(z)| ≤ P[log |f|](z)` at every `z ∈ ℂ₊` with `F z ≠ 0`.
 
 ## Main results
 
@@ -27,9 +27,10 @@ limit of `F(x + iy)` as `y → 0⁺`. If `F` is not identically zero, then `f �
   `F` is nonzero at some point of `ℂ₊`.
 * `MemUpperHalfPlaneHardy.integrable_upperHalfPlanePoissonMeasure_log_norm_of_ae_tendsto_slice`:
   `log |f| ∈ L¹(Π)`. With Lean's convention `log 0 = 0` this needs no hypothesis `F ≢ 0`.
-* `TauCeti.MemUpperHalfPlaneHardy.log_norm_le_integral_of_ae_tendsto_slice`: the **logarithmic
-  bound** `log |F(z)| ≤ ∫ P(z, x) log |f(x)| dx` where `F z ≠ 0`. At a zero of `F` the classical
-  left side is `-∞`, but with Lean's convention `log 0 = 0` the inequality can fail there.
+* `log_norm_le_integral_upperHalfPlanePoissonKernel_mul_log_norm_of_ae_tendsto_slice`, in the same
+  namespace: the **logarithmic bound** `log |F(z)| ≤ ∫ P(z, x) log |f(x)| dx` where `F z ≠ 0`. At a
+  zero of `F` the classical left side is `-∞`, but with Lean's convention `log 0 = 0` the inequality
+  can fail there.
 
 The vertical translates `F(· + iε)` are bounded, so the bound for bounded holomorphic functions
 (`TauCeti.log_norm_le_integral_upperHalfPlanePoissonKernel_mul_log_norm`) applies to them. Their
@@ -167,8 +168,8 @@ theorem integrable_upperHalfPlanePoissonMeasure_log_norm_of_ae_tendsto_slice
 
 /-- **The logarithmic bound.** For `1 < p < ∞`, `F ∈ H^p(ℂ₊)` with boundary function `f`, and
 `z ∈ ℂ₊` with `F z ≠ 0`, `log |F(z)| ≤ ∫ P(z, x) log |f(x)| dx`. -/
-theorem log_norm_le_integral_of_ae_tendsto_slice (hF : MemUpperHalfPlaneHardy p F) (hp : 1 < p)
-    (hp_top : p ≠ ∞)
+theorem log_norm_le_integral_upperHalfPlanePoissonKernel_mul_log_norm_of_ae_tendsto_slice
+    (hF : MemUpperHalfPlaneHardy p F) (hp : 1 < p) (hp_top : p ≠ ∞)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x)))
     (hz : z ∈ upperHalfPlaneSet) (hFz : F z ≠ 0) :
     Real.log ‖F z‖ ≤ ∫ x, upperHalfPlanePoissonKernel z x * Real.log ‖f x‖ :=

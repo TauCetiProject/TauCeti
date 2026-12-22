@@ -66,7 +66,7 @@ variable {f : ℝ → ℂ} {F : ℂ → ℂ} {w z : ℂ}
 /-! ### The Cauchy kernel -/
 
 /-- **The Cauchy kernel is in `H²(ℂ₊)`**: for `w` in the lower half-plane, `z ↦ 1 / (z - w)` is
-square integrable on horizontal lines, with `L²` norm at most `√(π / |Im w|)`. -/
+square integrable on horizontal lines, uniformly in the height. -/
 theorem memUpperHalfPlaneHardy_two_inv_sub (hw : w.im < 0) :
     MemUpperHalfPlaneHardy 2 fun z ↦ (z - w)⁻¹ := by
   refine .of_eLpNorm_le (C := ENNReal.ofReal √(π / |w.im|)) (fun z (hz : 0 < z.im) ↦ ?_)

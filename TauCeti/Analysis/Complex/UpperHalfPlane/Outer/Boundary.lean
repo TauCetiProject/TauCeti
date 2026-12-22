@@ -6,15 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Outer.Basic
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Function
 import TauCeti.Analysis.Complex.UpperHalfPlane.Nontangential.Limit
-import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Boundary.Function
 
 /-!
 # Boundary values of outer functions on the upper half-plane
 
 For `h` integrable for the Poisson measure `Π = dx / (1 + x ^ 2)`, the outer function `O_h` has a
-nontangential limit at almost every `x ∈ ℝ`, of modulus `e^{h(x)}`
-(`TauCeti.exists_ae_tendsto_nontangentialFilter_upperHalfPlaneOuter`). The modulus is
+nontangential limit at almost every `x ∈ ℝ`, namely its boundary function, of modulus `e^{h(x)}`
+(`TauCeti.ae_tendsto_nontangentialFilter_upperHalfPlaneOuter`). The modulus is
 `TauCeti.ae_tendsto_nontangentialFilter_norm_upperHalfPlaneOuter`; the point here is that the
 argument of `O_h` converges too.
 
@@ -51,12 +51,13 @@ private theorem ae_tendsto_upperHalfPlaneOuter_of_nonpos
   exact ⟨hx, tendsto_nhds_unique (hx 1).norm (hnorm 1)⟩
 
 /-- **Boundary values of outer functions.** If `h` is integrable for the Poisson measure, then at
-almost every `x` the outer function `O_h` has a nontangential limit, through cones of every
-aperture, and the limit has modulus `e^{h(x)}`. -/
-theorem exists_ae_tendsto_nontangentialFilter_upperHalfPlaneOuter
+almost every `x` the outer function `O_h` tends to its boundary function nontangentially, through
+cones of every aperture, and the limit has modulus `e^{h(x)}`. -/
+theorem ae_tendsto_nontangentialFilter_upperHalfPlaneOuter
     (hh : Integrable h upperHalfPlanePoissonMeasure) :
-    ∃ g : ℝ → ℂ, ∀ᵐ x, (∀ α : ℝ, Tendsto (upperHalfPlaneOuter h) (nontangentialFilter α x)
-      (𝓝 (g x))) ∧ ‖g x‖ = Real.exp (h x) := by
+    ∀ᵐ x, (∀ α : ℝ, Tendsto (upperHalfPlaneOuter h) (nontangentialFilter α x)
+      (𝓝 (upperHalfPlaneBoundaryFun (upperHalfPlaneOuter h) x))) ∧
+      ‖upperHalfPlaneBoundaryFun (upperHalfPlaneOuter h) x‖ = Real.exp (h x) := by
   set a : ℝ → ℝ := fun x ↦ min (h x) 0
   set b : ℝ → ℝ := fun x ↦ min (-h x) 0
   have ha : Integrable a upperHalfPlanePoissonMeasure := hh.inf (integrable_zero _ _ _)
@@ -64,17 +65,19 @@ theorem exists_ae_tendsto_nontangentialFilter_upperHalfPlaneOuter
   have hab : h + b = a := funext fun x ↦ by
     simp only [a, b, Pi.add_apply]
     rcases le_total (h x) 0 with hx | hx <;> simp [hx]
-  refine ⟨fun x ↦ upperHalfPlaneBoundaryFun (upperHalfPlaneOuter a) x /
-    upperHalfPlaneBoundaryFun (upperHalfPlaneOuter b) x, ?_⟩
   filter_upwards [ae_tendsto_upperHalfPlaneOuter_of_nonpos ha fun _ ↦ min_le_right _ _,
     ae_tendsto_upperHalfPlaneOuter_of_nonpos hb fun _ ↦ min_le_right _ _] with x hax hbx
-  refine ⟨fun α ↦ ?_, ?_⟩
-  · refine ((hax.1 α).div (hbx.1 α) ?_).congr'
+  have hlim (α : ℝ) : Tendsto (upperHalfPlaneOuter h) (nontangentialFilter α x)
+      (𝓝 (upperHalfPlaneBoundaryFun (upperHalfPlaneOuter a) x /
+        upperHalfPlaneBoundaryFun (upperHalfPlaneOuter b) x)) := by
+    refine ((hax.1 α).div (hbx.1 α) ?_).congr'
       ((eventually_im_pos_nontangentialFilter α x).mono fun z hz ↦ ?_)
     · rw [← norm_pos_iff, hbx.2]
       exact Real.exp_pos _
     · rw [Pi.div_apply, ← hab, upperHalfPlaneOuter_add hh hb hz.ne',
         mul_div_cancel_right₀ _ (upperHalfPlaneOuter_ne_zero b z)]
-  · rw [norm_div, hax.2, hbx.2, ← Real.exp_sub, ← hab, Pi.add_apply, add_sub_cancel_right]
+  rw [upperHalfPlaneBoundaryFun_eq_of_tendsto le_rfl (hlim 1)]
+  refine ⟨hlim, ?_⟩
+  rw [norm_div, hax.2, hbx.2, ← Real.exp_sub, ← hab, Pi.add_apply, add_sub_cancel_right]
 
 end TauCeti

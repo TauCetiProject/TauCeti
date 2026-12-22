@@ -30,8 +30,8 @@ modulus is `|f| e^h`, and `‖F O_h‖_p = ‖|f| e^h‖_{L^p}`.
 * `TauCeti.MemUpperHalfPlaneHardy.mul_upperHalfPlaneOuter` and
   `TauCeti.MemUpperHalfPlaneHardy.mul_upperHalfPlaneOuter_iff`: `F O_h ∈ H^p(ℂ₊)`, exactly when
   `|f| e^h ∈ L^p(ℝ)`.
-* `TauCeti.MemUpperHalfPlaneHardy.ae_tendsto_norm_mul_upperHalfPlaneOuter`: the nontangential
-  boundary modulus of `F O_h` is `|f| e^h` almost everywhere.
+* `TauCeti.MemUpperHalfPlaneHardy.ae_tendsto_nontangentialFilter_norm_mul_upperHalfPlaneOuter`:
+  the nontangential boundary modulus of `F O_h` is `|f| e^h` almost everywhere.
 * `TauCeti.MemUpperHalfPlaneHardy.upperHalfPlaneHardyNorm_mul_upperHalfPlaneOuter`: the norm
   identity.
 * `TauCeti.memUpperHalfPlaneHardy_two_inv_add_I_mul_upperHalfPlaneOuter_iff`:
@@ -101,7 +101,8 @@ theorem norm_mul_upperHalfPlaneOuter_le (hF : MemUpperHalfPlaneHardy p F) (hp : 
     _ ≤ Real.exp (∫ x, (Real.log ‖f x‖ + h x) ∂μ) := by
         rw [integral_add (hμ hlog) (hμ hh), ← hint fun x ↦ Real.log ‖f x‖]
         gcongr
-        exact hF.log_norm_le_integral_of_ae_tendsto_slice hp hp_top hlim hz hFz
+        exact hF.log_norm_le_integral_upperHalfPlanePoissonKernel_mul_log_norm_of_ae_tendsto_slice
+          hp hp_top hlim hz hFz
     _ ≤ ∫ x, Real.exp (Real.log ‖f x‖ + h x) ∂μ :=
         convexOn_exp.map_integral_le Real.continuous_exp.continuousOn isClosed_univ
           (.of_forall fun _ ↦ mem_univ _) ((hμ hlog).add (hμ hh)) ((hμ hfh).congr hexp)
@@ -149,8 +150,8 @@ theorem mul_upperHalfPlaneOuter (hF : MemUpperHalfPlaneHardy p F) (hp : 1 < p) (
 
 /-- **The boundary modulus of `F O_h` is `|f| e^h`**: at almost every `x`, `|F O_h|` tends to
 `|f(x)| e^{h(x)}` nontangentially, through cones of every aperture. -/
-theorem ae_tendsto_norm_mul_upperHalfPlaneOuter (hF : MemUpperHalfPlaneHardy p F) (hp : 1 < p)
-    (hp_top : p ≠ ∞)
+theorem ae_tendsto_nontangentialFilter_norm_mul_upperHalfPlaneOuter
+    (hF : MemUpperHalfPlaneHardy p F) (hp : 1 < p) (hp_top : p ≠ ∞)
     (hlim : ∀ᵐ x : ℝ, Tendsto (fun y : ℝ ↦ F (x + y * I)) (𝓝[>] 0) (𝓝 (f x)))
     (hh : Integrable h upperHalfPlanePoissonMeasure) :
     ∀ᵐ x : ℝ, ∀ α : ℝ, Tendsto (fun z ↦ ‖F z * upperHalfPlaneOuter h z‖) (nontangentialFilter α x)
@@ -180,7 +181,9 @@ theorem upperHalfPlaneHardyNorm_mul_upperHalfPlaneOuter (hF : MemUpperHalfPlaneH
       ((hF.memLp_of_ae_tendsto_slice hp0 hlim).aestronglyMeasurable.norm.mul
         (Real.continuous_exp.comp_aestronglyMeasurable
           (aestronglyMeasurable_of_integrable_upperHalfPlanePoissonMeasure hh))) ?_
-    filter_upwards [hg, hF.ae_tendsto_norm_mul_upperHalfPlaneOuter hp hp_top hlim hh] with x hgx hx
+    filter_upwards [hg,
+      hF.ae_tendsto_nontangentialFilter_norm_mul_upperHalfPlaneOuter hp hp_top hlim hh]
+      with x hgx hx
     have := nontangentialFilter_neBot one_pos x
     rw [tendsto_nhds_unique (hgx 1).norm (hx 1), Real.norm_of_nonneg (by positivity)]
   · have h1 : upperHalfPlaneHardyNorm p (fun z ↦ F z * upperHalfPlaneOuter h z) = ∞ :=
