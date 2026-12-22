@@ -19,8 +19,9 @@ the cone of the simple roots.
 
 No shift by `ρ` is built in: `W_ℓ` acts here by its linear and translation action, not by the dot
 action. A weight `λ` is in the closed alcove for the dot action when `x = λ + ρ` is a point as
-above, and then the theorem for `x = λ + ρ` is the reason why, by the linkage principle at a root of
-unity, the Weyl module `Δ(λ)` is simple.
+above. If in addition `λ` is dominant and integral, so that there is a Weyl module `Δ(λ)`, the
+theorem for `x = λ + ρ` is the reason why `Δ(λ)` is simple, by the linkage principle at a root of
+unity.
 
 ## Main results
 
@@ -56,7 +57,7 @@ theorem eq_of_mem_affineWeylGroup_levelPairing_of_rootConeLE (b : P.Base)
   have hbound {i : ι} (hi : b.IsPos i) : |P.coroot' i x| ≤ rootLevel d ℓ i := by
     have h0 := coroot'_nonneg_of_mem_posRoots P b hx ((mem_posRoots P b i).mpr hi)
     exact abs_le.mpr ⟨by linarith [hpos i], hxℓ i hi⟩
-  refine eq_of_mem_affineWeylGroup_of_sub_mem_hull (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) hf
+  refine (b.levelPairing hd ℓ).eq_of_mem_affineWeylGroup_of_sub_mem_hull hf
     (fun i ↦ ?_) (fun i hi ↦ ?_) ?_
   · rw [root'_levelPairing, abs_mul, abs_inv, abs_of_pos (hpos i), inv_mul_le_one₀ (hpos i)]
     rcases IsPos.or_neg b i with hi | hi

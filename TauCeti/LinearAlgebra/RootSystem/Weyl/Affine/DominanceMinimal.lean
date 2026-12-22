@@ -8,8 +8,8 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Alcove
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Dominance
-import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
-import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Alcove
+import TauCeti.Geometry.Convex.Cone.Basic
+import TauCeti.LinearAlgebra.RootSystem.Weyl.CorootForm
 
 /-!
 # Points of the closed alcove are minimal in their affine Weyl orbits
@@ -50,24 +50,8 @@ variable {ι K M N : Type*} [Fintype ι] [CommRing K] [LinearOrder K] [IsStrictO
 
 variable [P.IsCrystallographic]
 
-omit [LinearOrder K] [IsStrictOrderedRing K] [P.IsCrystallographic] in
-/-- The coroot form is invariant under the Weyl group, acting through the coreflections. -/
-private theorem corootForm_apply_apply_of_mem_closure_range_coreflection {g : N ≃ₗ[K] N}
-    (hg : g ∈ Subgroup.closure (range P.coreflection)) (x y : N) :
-    P.CorootForm (g x) (g y) = P.CorootForm x y := by
-  induction hg using Subgroup.closure_induction'' generalizing x y with
-  | mem g hg =>
-    obtain ⟨i, rfl⟩ := hg
-    exact P.flip.rootForm_reflection_reflection_apply i x y
-  | inv_mem g hg =>
-    obtain ⟨i, rfl⟩ := hg
-    rw [coreflection_inv]
-    exact P.flip.rootForm_reflection_reflection_apply i x y
-  | one => rfl
-  | mul g h _ _ hg hh => rw [mul_apply_eq_comp, mul_apply_eq_comp, hg, hh]
-
-/-- **A point at which every root is at most `1` in absolute value has minimal norm in its orbit
-under the affine Weyl group**, for the canonical form. -/
+/-- **A point at which every root is at most `1` in absolute value has minimal squared norm in its
+orbit under the affine Weyl group**, for the canonical form. -/
 theorem corootForm_le_corootForm_apply_of_mem_affineWeylGroup {f : N ≃ᵃ[K] N}
     (hf : f ∈ P.affineWeylGroup) {x : N} (hx : ∀ i, |P.root' i x| ≤ 1) :
     P.CorootForm x x ≤ P.CorootForm (f x) (f x) := by
@@ -83,12 +67,12 @@ theorem corootForm_le_corootForm_apply_of_mem_affineWeylGroup {f : N ≃ᵃ[K] N
     P.corootForm_comm (f.linear x) (f 0)]
   linarith
 
+variable {P} in
 omit [Fintype ι] in
 /-- **If every root is at most `1` in absolute value at `x`, no other dominant point of the orbit of
 `x` under the affine Weyl group is below `x`**: if `f x` is dominant and `x - f x` is a nonnegative
-combination of the simple coroots, then `f x = x`. The bound on the roots
-cannot be dropped: in rank one the reflection of the point with `⟨α, x⟩ = 3` in the wall
-`⟨α, x⟩ = 2` has `⟨α, f x⟩ = 1`. -/
+combination of the simple coroots, then `f x = x`. The bound on the roots cannot be dropped: in rank
+one the reflection of the point with `⟨α, x⟩ = 3` in the wall `⟨α, x⟩ = 2` has `⟨α, f x⟩ = 1`. -/
 theorem Base.eq_of_mem_affineWeylGroup_of_sub_mem_hull [Finite ι] (b : P.Base)
     {f : N ≃ᵃ[K] N} (hf : f ∈ P.affineWeylGroup) {x : N} (hx : ∀ i, |P.root' i x| ≤ 1)
     (hdom : ∀ i ∈ b.support, 0 ≤ P.root' i (f x))
@@ -96,20 +80,13 @@ theorem Base.eq_of_mem_affineWeylGroup_of_sub_mem_hull [Finite ι] (b : P.Base)
   have := Fintype.ofFinite ι
   -- `(u, f x) ≥ 0` for `u = x - f x`, so `(x, x) = (f x, f x) + 2 (u, f x) + (u, u)` and
   -- `(x, x) ≤ (f x, f x)` give `(u, u) = 0`.
-  have hpos : ∀ u ∈ PointedCone.hull K (P.coroot '' (b.support : Set ι)),
-      0 ≤ P.CorootForm u (f x) := fun u hu ↦ by
-    induction hu using Submodule.span_induction with
-    | mem c hc =>
-      obtain ⟨i, hi, rfl⟩ := hc
+  have h2 : 0 ≤ P.CorootForm (x - f x) (f x) :=
+    PointedCone.apply_nonneg_of_mem_hull (f := LinearMap.flip P.CorootForm (f x)) (by
+      rintro _ ⟨i, hi, rfl⟩
+      rw [LinearMap.flip_apply]
       linarith [P.two_mul_corootForm_coroot_apply i (f x),
-        mul_nonneg (P.zero_le_corootForm (P.coroot i)) (hdom i hi)]
-    | zero => simp
-    | add u v _ _ hu hv => simpa using add_nonneg hu hv
-    | smul a u _ hu =>
-      rw [← Nonneg.coe_smul, map_smul, LinearMap.smul_apply]
-      exact mul_nonneg a.val_nonneg hu
+        mul_nonneg (P.zero_le_corootForm (P.coroot i)) (hdom i hi)]) hle
   have h1 := P.corootForm_le_corootForm_apply_of_mem_affineWeylGroup hf hx
-  have h2 := hpos _ hle
   have h3 := P.corootForm_comm x (f x)
   have h4 : P.CorootForm (x - f x) (x - f x) = 0 := by
     refine le_antisymm ?_ (P.zero_le_corootForm _)
@@ -127,7 +104,7 @@ theorem eq_of_mem_affineWeylGroup_of_mem_closedFundamentalAlcove [Finite ι] [No
     [P.IsReduced] [P.IsIrreducible] {b : P.Base} {f : N ≃ᵃ[K] N} (hf : f ∈ P.affineWeylGroup)
     {x : N} (hx : x ∈ closedFundamentalAlcove P b) (hdom : ∀ i ∈ b.support, 0 ≤ P.root' i (f x))
     (hle : x - f x ∈ PointedCone.hull K (P.coroot '' (b.support : Set ι))) : f x = x :=
-  Base.eq_of_mem_affineWeylGroup_of_sub_mem_hull P b hf
+  b.eq_of_mem_affineWeylGroup_of_sub_mem_hull hf
     (abs_root'_le_one_of_mem_closedFundamentalAlcove hx) hdom hle
 
 end RootPairing

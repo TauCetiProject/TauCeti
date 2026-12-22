@@ -552,17 +552,6 @@ theorem exists_mem_affineWeylGroup_preimage_fundamentalAlcove_eq {x : N}
 
 end Transitivity
 
-variable {b} in
-/-- Every root takes a value between `-1` and `1` on the closed fundamental alcove. -/
-theorem abs_root'_le_one_of_mem_closedFundamentalAlcove {x : N}
-    (hx : x ∈ closedFundamentalAlcove P b) (i : ι) : |P.root' i x| ≤ 1 := by
-  obtain ⟨hsimple, hθ⟩ := (mem_closedFundamentalAlcove P b).mp hx
-  let := P.indexNeg
-  have h₁ := (root'_le_root'_highestRoot hsimple i).trans hθ
-  have h₂ := (root'_le_root'_highestRoot hsimple (-i)).trans hθ
-  simp only [root', root_neg_index, map_neg, LinearMap.neg_apply] at h₂
-  exact abs_le.mpr ⟨by linarith, h₁⟩
-
 /-- **The only point of the coroot lattice in the closed fundamental alcove is `0`.** -/
 theorem eq_zero_of_mem_corootSpan_of_mem_closedFundamentalAlcove {v : N}
     (hv : v ∈ P.corootSpan ℤ) (hv' : v ∈ closedFundamentalAlcove P b) : v = 0 := by
