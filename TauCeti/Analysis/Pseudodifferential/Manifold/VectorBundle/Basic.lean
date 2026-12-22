@@ -107,7 +107,8 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
   has order `0`; so does the identity.
 * `TauCeti.mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq` and
   `TauCeti.symm_mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq`: an operator
-  acting fibrewise by bundle maps `Φ x : E x ≃ F x`, and its inverse, have order `0`.
+  acting fibrewise by linear maps `Φ x : E x → F x`, and the inverse of such an invertible
+  operator, have order `0`.
 * `TauCeti.smul_mem_sectionClassicalPseudodifferentialOperators` and
   `TauCeti.comp_smul_mem_sectionClassicalPseudodifferentialOperators`: multiplying an operator of
   order `m` by a smooth function on either side gives an operator of order `m`.
@@ -663,34 +664,20 @@ theorem id_mem_sectionClassicalPseudodifferentialOperators
       Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈ sectionClassicalPseudodifferentialOperators 0 :=
   mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul fun _ _ ↦ rfl
 
-omit [T2Space M] [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
-/-- An operator on smooth sections acting fibrewise by bundle maps `Φ x : E x ≃ F x` commutes with
-the multiplication by smooth functions. -/
-theorem _root_.ContMDiffSection.map_smul_of_apply_eq {Φ : ∀ x, E x ≃L[ℂ] F x}
-    {G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    (hGΦ : ∀ u x, G u x = Φ x (u x)) (f : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
-    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    G (f • u) = f • G u :=
-  ContMDiffSection.ext fun x ↦ by
-    simp only [hGΦ, ContMDiffSection.smul_apply_of_normedAlgebra, map_smul]
-
-/-- **Bundle maps have order `0`.** An operator on smooth sections acting fibrewise by bundle maps
-`Φ x : E x ≃ F x` is a classical pseudodifferential operator of order `0`. -/
+/-- **Bundle maps have order `0`.** An operator on smooth sections acting fibrewise by linear maps
+`Φ x : E x → F x` is a classical pseudodifferential operator of order `0`. -/
 theorem mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq
-    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {Φ : ∀ x, E x ≃L[ℂ] F x}
-    {G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
-    (hGΦ : ∀ u x, G u x = Φ x (u x)) :
-    (G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) ∈
-      sectionClassicalPseudodifferentialOperators 0 :=
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {Φ : ∀ x, E x →ₗ[ℂ] F x}
+    {G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hGΦ : ∀ u x, G u x = Φ x (u x)) : G ∈ sectionClassicalPseudodifferentialOperators 0 :=
   mem_sectionClassicalPseudodifferentialOperators_zero_of_map_smul
     (ContMDiffSection.map_smul_of_apply_eq hGΦ)
 
-/-- **Inverses of bundle maps have order `0`.** The inverse of an operator on smooth sections
-acting fibrewise by bundle maps `Φ x : E x ≃ F x` is a classical pseudodifferential operator of
-order `0`. -/
+/-- **Inverses of bundle maps have order `0`.** The inverse of an invertible operator on smooth
+sections acting fibrewise by linear maps `Φ x : E x → F x` is a classical pseudodifferential
+operator of order `0`. -/
 theorem symm_mem_sectionClassicalPseudodifferentialOperators_zero_of_apply_eq
-    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {Φ : ∀ x, E x ≃L[ℂ] F x}
+    [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] {Φ : ∀ x, E x →ₗ[ℂ] F x}
     {G : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ ≃ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
     (hGΦ : ∀ u x, G u x = Φ x (u x)) :
     (G.symm : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) ∈
