@@ -38,6 +38,8 @@ trace pairing `tr (A† B)`.
 * `LinearMap.trace_eq_trace_orthogonalProjectionOnto_comp_comp_subtype_add_orthogonal`: on a
   finite-dimensional space, the trace of `T` is the sum of the traces of its compressions to a
   subspace and to its orthogonal complement.
+* `LinearMap.trace_eq_trace_orthogonalProjectionOnto_comp_comp_subtype_add_inner`: for a unit
+  vector `e`, the trace of `T` is the trace of its compression to `(𝕜 ∙ e)ᗮ` plus `⟪e, T e⟫`.
 * `LinearMap.forall_orthonormal_sum_inner_iff_forall_trace`: a condition on the diagonal sums
   `∑ᵢ ⟪wᵢ, T wᵢ⟫` along all orthonormal families of `k` vectors is the same condition on the
   traces of the compressions of `T` to all `k`-dimensional subspaces.
@@ -124,6 +126,20 @@ theorem trace_eq_trace_orthogonalProjectionOnto_comp_comp_subtype_add_orthogonal
   rw [← trace_conj' T e.symm, trace_prod]
   congr 2 <;> ext <;>
     simp [e, K.prodEquivOfIsCompl_orthogonal_symm_apply, Submodule.coe_prodEquivOfIsCompl']
+
+/-- On a finite-dimensional space, the trace of `T` is the trace of its compression
+`P ∘ T ∘ ι` to the orthogonal complement `(𝕜 ∙ e)ᗮ` of a unit vector `e` plus the diagonal entry
+`⟪e, T e⟫` of `T` along `e`. -/
+theorem trace_eq_trace_orthogonalProjectionOnto_comp_comp_subtype_add_inner
+    [FiniteDimensional 𝕜 E] (T : E →ₗ[𝕜] E) {e : E} (he : ‖e‖ = 1) :
+    trace 𝕜 E T =
+      trace 𝕜 (𝕜 ∙ e)ᗮ (((𝕜 ∙ e)ᗮ.orthogonalProjectionOnto : E →ₗ[𝕜] (𝕜 ∙ e)ᗮ) ∘ₗ T ∘ₗ
+        (𝕜 ∙ e)ᗮ.subtype) + ⟪e, T e⟫ := by
+  have hw : Orthonormal 𝕜 (fun _ : Unit ↦ e) :=
+    ⟨fun _ ↦ he, fun i j hij ↦ (hij (Subsingleton.elim i j)).elim⟩
+  rw [trace_eq_trace_orthogonalProjectionOnto_comp_comp_subtype_add_orthogonal T (𝕜 ∙ e),
+    trace_orthogonalProjectionOnto_comp_comp_subtype_eq_sum_inner_of_span_eq T hw
+      (by rw [Set.range_const]), add_comm, Finset.univ_unique, Finset.sum_singleton]
 
 /-- A condition on the diagonal sums `∑ᵢ ⟪wᵢ, T wᵢ⟫` of `T` along all orthonormal families of `k`
 vectors is the same condition on the traces of the compressions of `T` to all `k`-dimensional
