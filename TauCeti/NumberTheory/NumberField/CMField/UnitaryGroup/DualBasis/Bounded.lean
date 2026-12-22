@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DualBasis
-import Mathlib.Topology.Algebra.Group.Matrix
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.ProfileBases
 import TauCeti.NumberTheory.NumberField.Global.Adeles.DyadicCount
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.DyadicDiagonal
 import TauCeti.NumberTheory.NumberField.Global.Adeles.RationalMatrices
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
@@ -19,23 +19,26 @@ import TauCeti.Topology.Instances.Matrix.Prod
 
 Let `E` be a CM field and `V = (J, x)` a hermitian space of dimension `n` with an adelic frame of
 signs `s`. Reduction theory for `GL_n(𝔸)` gives a rational basis `Y` of `E^n` with `x⁻¹ Y = A D`,
-where `A` lies in a fixed compact set and `D` is the diagonal matrix with entries `2 ^ x_i` at the
-infinite places. If the exponents `x_i` are bounded below, then the basis dual to `Y` is bounded at
+where `A` lies in a fixed compact set and `D` is the diagonal matrix with entries `2 ^ e_i` at the
+infinite places. If the exponents `e_i` are bounded below, then the basis dual to `Y` is bounded at
 the frame `x`. In general the columns of `Y` with small exponents are short, so they span an
 isotropic subspace, and the dual basis is bounded once its columns at these indices are replaced
 by zero.
 
 This is a form of Mahler's criterion for all points of the adelic unitary group: the bounded matrix
 is invertible only when no exponent is small, but its Gram matrix always takes finitely many
-values. With Witt's theorem it gives a rational Lagrangian with a basis bounded at the given point
-(`Matrix.IsTruncatedFrame`), and hence Siegel sets.
+values. For a space with a rational isotropic splitting, Witt's theorem then gives a rational
+isotropic subspace, of the dimension of the isotropic subspaces of the splitting, with a basis
+bounded at the given point (`Matrix.IsTruncatedFrame`), and hence Siegel sets.
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.exists_isCompact_forall_exists_formDualOff_mem`: for every space of
-  signs `s` some rational basis and some set `t` of its columns have the following properties: the
-  columns in `t` are isotropic, and the dual basis without its columns in `t` lies in a compact set
-  in the coordinates of the frame and has its Gram matrix in a finite set.
+* `TauCeti.FramedHermitianSpace.exists_isCompact_forall_exists_formDualOff_mem`: for signs `s` there
+  are a finite set of rational matrices and compact sets of matrices over `E_∞` and `𝔸_f`, depending
+  only on `s`, that work for all spaces with an adelic frame of signs `s` at once. Every such space
+  has a rational basis and a set `t` of isotropic columns of it such that the dual basis, with its
+  columns in `t` replaced by zero, lies in the compact sets in the coordinates of the frame and has
+  its Gram matrix in the finite set.
 
 ## Attribution
 
@@ -111,11 +114,7 @@ private theorem exists_isCompact_forall_exists_map_eq (s : ι → ℤˣ) :
   obtain ⟨B, hB, h_gram⟩ := exists_isCompact_forall_twoInf_zpow_mul_gram_mem s hM
   obtain ⟨d, hd⟩ := exists_forall_lt_eq_zero_of_twoInf_zpow_mul_mem hB
   let π := GeneralLinearGroup.prodEquiv ι (InfiniteAdeleRing E) 𝔸ᶠ[E]
-  have hπ : Continuous π :=
-    ((Continuous.generalLinearGroup_map (f := RingHom.fst _ _) continuous_fst).prodMk
-      (Continuous.generalLinearGroup_map (f := RingHom.snd _ _) continuous_snd)).congr
-      fun m ↦ (GeneralLinearGroup.prodEquiv_apply ι (InfiniteAdeleRing E) 𝔸ᶠ[E] m).symm
-  refine ⟨π '' M, d, hM.image hπ, fun V ↦ ?_⟩
+  refine ⟨π '' M, d, hM.image GeneralLinearGroup.continuous_prodEquiv, fun V ↦ ?_⟩
   obtain ⟨e, Y, hY, -⟩ := h_basis V.adelicFrame
   refine ⟨Y, e, _, ⟨_, hY, rfl⟩, ?_⟩
   have h : (GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) Y,
