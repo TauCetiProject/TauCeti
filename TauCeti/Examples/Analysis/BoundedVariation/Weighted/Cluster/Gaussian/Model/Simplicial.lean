@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Simplicial
 public import Mathlib.Probability.CDF
+public import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.CellMeasure
 import TauCeti.Analysis.BoundedVariation.Weighted.Gaussian.Basic
 import TauCeti.Analysis.BoundedVariation.Weighted.HalfSpace
@@ -64,25 +65,20 @@ example (i : Fin q) :
   rw [strictVoronoiCell_eq_preimage_translatedModelCell (Real.sqrt_pos.2 zero_lt_two),
     simplicialApex_single, translatedModelCell_zero]
 
-/-- Distinct standard basis vectors are at distance `√2`. -/
-theorem norm_single_sub_single {i j : Fin q} (hij : i ≠ j) :
-    ‖(EuclideanSpace.single i (1 : ℝ) - EuclideanSpace.single j 1 : EuclideanSpace ℝ (Fin q))‖ =
-      √2 := by
-  rw [← coe_modelCellNormal, Submodule.norm_coe, norm_modelCellNormal hij.symm]
-
 /-- **The cells of the standard basis have Gaussian measure `1/q`.** -/
 theorem stdGaussian_strictVoronoiCell_single (hq : 2 ≤ q) (i : Fin q) :
     stdGaussian (EuclideanSpace ℝ (Fin q))
       (strictVoronoiCell (fun k => EuclideanSpace.single k (1 : ℝ)) i) = (q : ℝ≥0∞)⁻¹ := by
   rw [stdGaussian_strictVoronoiCell (Real.sqrt_pos.2 zero_lt_two)
-      fun _ _ => norm_single_sub_single, simplicialApex_single, translatedModelCell_zero,
+      fun _ _ h => EuclideanSpace.norm_single_one_sub_single_one (𝕜 := ℝ) h.symm,
+    simplicialApex_single, translatedModelCell_zero,
     ← weightedMeasure_modelCell hq i, weightedMeasure_def, withDensity_exp_neg_gaussianWeight]
 
 /-- **The total Gaussian perimeter of the simplicial cluster of the standard basis of a
 three-dimensional space** is `3/(2√(2π))`. -/
 theorem perimeter_simplicialCluster_single_three :
     (simplicialCluster (q := 3) (by norm_num) (Real.sqrt_pos.2 zero_lt_two)
-      fun _ _ => norm_single_sub_single).perimeter =
+      fun _ _ h => EuclideanSpace.norm_single_one_sub_single_one (𝕜 := ℝ) h.symm).perimeter =
       ENNReal.ofReal (3 / (2 * √(2 * Real.pi))) := by
   rw [perimeter_simplicialCluster, simplicialApex_single,
     GaussianModelThreeCells.modelCluster_three_perimeter]
