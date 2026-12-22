@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Basic
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.ArtinMap
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 import Mathlib.Algebra.Order.Ring.Abs
 import TauCeti.RingTheory.Norm.Complex
@@ -21,9 +21,10 @@ The identifications `W_ℂ = ℂˣ` and `W_ℝ^ab ≅ ℝˣ` (`WeilGroupReal.top
 through the reciprocity norm) send `x` to an element of Weil norm `|x|_v`, the normalized
 absolute value; they belong to the geometric normalization of reciprocity. The
 arithmetic normalization, the one of the nonarchimedean Artin map `weilArtinMap`, composes them
-with `x ↦ x⁻¹`: `WeilGroupComplex.localWeilArtinEquiv` and `WeilGroupReal.localWeilArtinEquiv`.
-For these the Weil norm of the Artin symbol of `x` is the inverse `|x|_v⁻¹` of the normalized
-absolute value, `|x|²` at `ℂ` and `|x|` at `ℝ`, as at every nonarchimedean place
+with `x ↦ x⁻¹`: `WeilGroupComplex.localWeilArtinEquiv` and `WeilGroupReal.localWeilArtinEquiv`
+(in `TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.ArtinMap`). For these the Weil
+norm of the Artin symbol of `x` is the inverse `|x|_v⁻¹` of the normalized absolute value, `|x|²`
+at `ℂ` and `|x|` at `ℝ`, as at every nonarchimedean place
 (`coe_weilAbsNormAbelianization_weilArtinMap`).
 
 ## References
@@ -70,18 +71,6 @@ theorem absNorm_surjective : Function.Surjective absNorm := by
     exact r.property
   obtain ⟨z, hz⟩ := mem_normGroup_iff.mp hr
   exact ⟨z, Subtype.ext (Units.ext ((Algebra.norm_complex_apply _).symm.trans hz))⟩
-
-/-- **The arithmetic local Artin map of `ℂ`**, `z ↦ z⁻¹` from `ℂˣ` onto `W_ℂ = ℂˣ`. It is the
-identification `W_ℂ = ℂˣ` composed with inversion, so that the Weil norm of the Artin symbol of
-`z` is `|z|_ℂ⁻¹` (`coe_absNorm_localWeilArtinEquiv`), as for the arithmetic Artin map of a
-nonarchimedean local field. -/
-def localWeilArtinEquiv : ℂˣ ≃ₜ* WeilGroupComplex :=
-  ContinuousMulEquiv.mk' (Homeomorph.inv ℂˣ) mul_inv
-
-/-- The arithmetic Artin symbol of `z ∈ ℂˣ` is `z⁻¹ ∈ W_ℂ`. -/
-@[simp]
-theorem localWeilArtinEquiv_apply (z : ℂˣ) : localWeilArtinEquiv z = z⁻¹ :=
-  (rfl)
 
 /-- The Weil norm of the arithmetic Artin symbol of `z ∈ ℂˣ` is `|z|_ℂ⁻¹ = (|z|²)⁻¹`. -/
 theorem coe_absNorm_localWeilArtinEquiv (z : ℂˣ) :
@@ -145,20 +134,6 @@ theorem coe_absNormAbelianization (w : TopologicalAbelianization WeilGroupReal) 
     ((absNormAbelianization w : ℝˣ) : ℝ) = |(topologicalAbelianizationEquiv w : ℝ)| := by
   induction w using QuotientGroup.induction_on with
   | H w => simp
-
-/-- **The arithmetic local Artin map of `ℝ`**, `ℝˣ ≃ₜ* W_ℝ^ab`: it sends `x` to the class on which
-the reciprocity norm takes the value `x⁻¹`. It is the identification
-`topologicalAbelianizationEquiv` composed with inversion, so that the Weil norm of the Artin symbol
-of `x` is `|x|⁻¹` (`coe_absNormAbelianization_localWeilArtinEquiv`), as for the arithmetic Artin map
-of a nonarchimedean local field. -/
-def localWeilArtinEquiv : ℝˣ ≃ₜ* TopologicalAbelianization WeilGroupReal :=
-  (ContinuousMulEquiv.mk' (Homeomorph.inv ℝˣ) mul_inv).trans topologicalAbelianizationEquiv.symm
-
-/-- The reciprocity norm takes the value `x⁻¹` on the arithmetic Artin symbol of `x ∈ ℝˣ`. -/
-@[simp]
-theorem topologicalAbelianizationEquiv_localWeilArtinEquiv (x : ℝˣ) :
-    topologicalAbelianizationEquiv (localWeilArtinEquiv x) = x⁻¹ :=
-  topologicalAbelianizationEquiv.apply_symm_apply _
 
 /-- The Weil norm of the arithmetic Artin symbol of `x ∈ ℝˣ` is `|x|⁻¹`. -/
 theorem coe_absNormAbelianization_localWeilArtinEquiv (x : ℝˣ) :

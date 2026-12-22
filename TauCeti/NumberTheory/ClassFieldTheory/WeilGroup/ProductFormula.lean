@@ -25,6 +25,12 @@ abelianization) whose Weil norm is `‖x‖_v⁻¹`, the inverse of the normaliz
 * at a complex place, through `WeilGroupComplex.localWeilArtinEquiv` applied to a complex
   embedding defining the place (`coe_absNorm_localWeilArtinEquiv_embedding_of_isComplex`).
 
+The archimedean ones are the inverses of the Weil norms under the geometric identifications
+`W_ℝ^ab ≅ ℝˣ` and `W_ℂ = ℂˣ`, which are `‖x‖_w`
+(`coe_absNormAbelianization_topologicalAbelianizationEquiv_symm_embedding_of_isReal`,
+`coe_absNorm_embedding_of_isComplex`); the latter multiply to `|N_{K/ℚ}(x)|` over the infinite
+places (`prod_mul_prod_weilNorm_geometric_infinitePlace`).
+
 By the product formula the finite-place factors multiply to `|N_{K/ℚ}(x)|`
 (`finprod_coe_weilAbsNormAbelianization_weilArtinMap_adicCompletion`) and all the factors
 multiply to `1` (`finprod_mul_prod_mul_prod_weilNorm_localWeilArtin_eq_one`). This is what the
@@ -57,11 +63,29 @@ theorem coe_weilAbsNormAbelianization_weilArtinMap_adicCompletion
     ((weilAbsNormAbelianization (v.adicCompletion K) (weilArtinMap (v.adicCompletion K)
         (Units.map (algebraMap K (v.adicCompletion K) : K →* v.adicCompletion K) x)) : ℝˣ) : ℝ) =
       (normalizedAbsValue (.inl v) (x : K))⁻¹ := by
-  rw [coe_weilAbsNormAbelianization_weilArtinMap, normalizedAbsValue_inl_eq_norm_coe,
-    Units.coe_map, MonoidHom.coe_ofClass, HeightOneSpectrum.algebraMap_adicCompletion,
-    Function.comp_apply, Algebra.algebraMap_self_apply, ← coe_nnNorm,
+  rw [coe_weilAbsNormAbelianization_weilArtinMap, normalizedAbsValue_inl_eq_norm_coe, ← coe_nnNorm,
     ← v.normalizedAbsoluteValue_adicCompletion_eq_nnnorm]
   norm_cast
+
+/-- At a real place `w`, the Weil norm of the class in `W_ℝ^ab` that the geometric identification
+`WeilGroupReal.topologicalAbelianizationEquiv` attaches to the real embedding of `x ∈ Kˣ` is
+`‖x‖_w = |x|_w`. -/
+theorem coe_absNormAbelianization_topologicalAbelianizationEquiv_symm_embedding_of_isReal
+    {w : InfinitePlace K} (hw : w.IsReal) (x : Kˣ) :
+    ((WeilGroupReal.absNormAbelianization (WeilGroupReal.topologicalAbelianizationEquiv.symm
+        (Units.map (w.embedding_of_isReal hw : K →* ℝ) x)) : ℝˣ) : ℝ) =
+      normalizedAbsValue (.inr w) (x : K) := by
+  rw [WeilGroupReal.coe_absNormAbelianization, ContinuousMulEquiv.apply_symm_apply,
+    normalizedAbsValue_inr_of_isReal hw, ← InfinitePlace.norm_embedding_of_isReal hw,
+    Real.norm_eq_abs, Units.coe_map, MonoidHom.coe_ofClass]
+
+/-- At a complex place `w`, the Weil norm of the image of `x ∈ Kˣ` under a complex embedding
+defining `w`, viewed in `W_ℂ = ℂˣ`, is `‖x‖_w = |x|_w²`. -/
+theorem coe_absNorm_embedding_of_isComplex {w : InfinitePlace K} (hw : w.IsComplex) (x : Kˣ) :
+    ((WeilGroupComplex.absNorm (Units.map (w.embedding : K →* ℂ) x) : ℝˣ) : ℝ) =
+      normalizedAbsValue (.inr w) (x : K) := by
+  rw [WeilGroupComplex.coe_absNorm, normalizedAbsValue_inr_of_isComplex hw,
+    ← InfinitePlace.norm_embedding_eq, Units.coe_map, MonoidHom.coe_ofClass]
 
 /-- At a real place `w`, the Weil norm of the arithmetic Artin symbol of the real embedding of
 `x ∈ Kˣ` is `‖x‖_w⁻¹ = |x|_w⁻¹`. -/
@@ -70,9 +94,9 @@ theorem coe_absNormAbelianization_localWeilArtinEquiv_embedding_of_isReal
     ((WeilGroupReal.absNormAbelianization (WeilGroupReal.localWeilArtinEquiv
         (Units.map (w.embedding_of_isReal hw : K →* ℝ) x)) : ℝˣ) : ℝ) =
       (normalizedAbsValue (.inr w) (x : K))⁻¹ := by
-  rw [WeilGroupReal.coe_absNormAbelianization_localWeilArtinEquiv,
-    normalizedAbsValue_inr_of_isReal hw, ← InfinitePlace.norm_embedding_of_isReal hw,
-    Real.norm_eq_abs, Units.coe_map, MonoidHom.coe_ofClass]
+  rw [← coe_absNormAbelianization_topologicalAbelianizationEquiv_symm_embedding_of_isReal hw,
+    WeilGroupReal.localWeilArtinEquiv_apply]
+  simp
 
 /-- At a complex place `w`, the Weil norm of the arithmetic Artin symbol of `x ∈ Kˣ` under a
 complex embedding defining `w` is `‖x‖_w⁻¹ = (|x|_w²)⁻¹`. -/
@@ -81,8 +105,8 @@ theorem coe_absNorm_localWeilArtinEquiv_embedding_of_isComplex
     ((WeilGroupComplex.absNorm (WeilGroupComplex.localWeilArtinEquiv
         (Units.map (w.embedding : K →* ℂ) x)) : ℝˣ) : ℝ) =
       (normalizedAbsValue (.inr w) (x : K))⁻¹ := by
-  rw [WeilGroupComplex.coe_absNorm_localWeilArtinEquiv, normalizedAbsValue_inr_of_isComplex hw,
-    ← InfinitePlace.norm_embedding_eq, Units.coe_map, MonoidHom.coe_ofClass]
+  rw [← coe_absNorm_embedding_of_isComplex hw, WeilGroupComplex.localWeilArtinEquiv_apply]
+  simp
 
 /-- At the finite places, the Weil norms of the arithmetic Artin symbols of `x ∈ Kˣ` multiply to
 `|N_{K/ℚ}(x)|`, by the finite part of the product formula. -/
@@ -95,6 +119,25 @@ theorem finprod_coe_weilAbsNormAbelianization_weilArtinMap_adicCompletion (x : K
   rw [finprod_congr (coe_weilAbsNormAbelianization_weilArtinMap_adicCompletion · x),
     finprod_inv_distrib, finprod_normalizedAbsValue_inl x.ne_zero, Rat.cast_inv, inv_inv,
     Rat.cast_abs]
+
+open scoped Classical in
+/-- At the infinite places, the Weil norms of the images of `x ∈ Kˣ` under the geometric
+identifications `W_ℝ^ab ≅ ℝˣ` (`WeilGroupReal.topologicalAbelianizationEquiv`) and `W_ℂ = ℂˣ`
+multiply to `|N_{K/ℚ}(x)|`. -/
+theorem prod_mul_prod_weilNorm_geometric_infinitePlace (x : Kˣ) :
+    (∏ w : {w : InfinitePlace K // w.IsReal},
+        ((WeilGroupReal.absNormAbelianization (WeilGroupReal.topologicalAbelianizationEquiv.symm
+          (Units.map (w.val.embedding_of_isReal w.property : K →* ℝ) x)) : ℝˣ) : ℝ)) *
+      (∏ w : {w : InfinitePlace K // w.IsComplex},
+        ((WeilGroupComplex.absNorm (Units.map (w.val.embedding : K →* ℂ) x) : ℝˣ) : ℝ)) =
+      |Algebra.norm ℚ (x : K)| := by
+  rw [Fintype.prod_congr _ _ fun w ↦
+      coe_absNormAbelianization_topologicalAbelianizationEquiv_symm_embedding_of_isReal
+        w.property x,
+    Fintype.prod_congr _ _ fun w ↦ coe_absNorm_embedding_of_isComplex w.property x,
+    ← InfinitePlace.prod_eq_prod_mul_prod (fun w ↦ normalizedAbsValue (.inr w) (x : K))]
+  simp only [normalizedAbsValue_inr]
+  rw [InfinitePlace.prod_eq_abs_norm, Rat.cast_abs]
 
 open scoped Classical in
 /-- **The Weil norms of the arithmetic local Artin symbols of a global element multiply to `1`.**
@@ -113,14 +156,17 @@ theorem finprod_mul_prod_mul_prod_weilNorm_localWeilArtin_eq_one (x : Kˣ) :
         ((WeilGroupComplex.absNorm (WeilGroupComplex.localWeilArtinEquiv
           (Units.map (w.val.embedding : K →* ℂ) x)) : ℝˣ) : ℝ)) = 1 := by
   rw [finprod_coe_weilAbsNormAbelianization_weilArtinMap_adicCompletion,
-    Fintype.prod_congr _ _
-      (fun w ↦ coe_absNormAbelianization_localWeilArtinEquiv_embedding_of_isReal w.property x),
-    Fintype.prod_congr _ _
-      (fun w ↦ coe_absNorm_localWeilArtinEquiv_embedding_of_isComplex w.property x),
+    Fintype.prod_congr _ _ fun w ↦
+      (coe_absNormAbelianization_localWeilArtinEquiv_embedding_of_isReal w.property x).trans
+        (congrArg Inv.inv
+          (coe_absNormAbelianization_topologicalAbelianizationEquiv_symm_embedding_of_isReal
+            w.property x).symm),
+    Fintype.prod_congr _ _ fun w ↦
+      (coe_absNorm_localWeilArtinEquiv_embedding_of_isComplex w.property x).trans
+        (congrArg Inv.inv (coe_absNorm_embedding_of_isComplex w.property x).symm),
     Finset.prod_inv_distrib, Finset.prod_inv_distrib, mul_assoc, ← mul_inv,
-    ← InfinitePlace.prod_eq_prod_mul_prod (fun w ↦ normalizedAbsValue (.inr w) (x : K))]
-  simp only [normalizedAbsValue_inr]
-  rw [InfinitePlace.prod_eq_abs_norm, mul_inv_cancel₀ (by simp [Algebra.norm_eq_zero_iff])]
+    prod_mul_prod_weilNorm_geometric_infinitePlace,
+    mul_inv_cancel₀ (by simp [Algebra.norm_eq_zero_iff])]
 
 open scoped Classical in
 /-- **The geometric archimedean identifications do not match the arithmetic Artin maps.** For
@@ -139,23 +185,7 @@ theorem finprod_mul_prod_mul_prod_weilNorm_geometric_infinitePlace_eq_sq_norm (x
       (∏ w : {w : InfinitePlace K // w.IsComplex},
         ((WeilGroupComplex.absNorm (Units.map (w.val.embedding : K →* ℂ) x) : ℝˣ) : ℝ)) =
       (Algebra.norm ℚ (x : K) : ℝ) ^ 2 := by
-  have hreal (w : {w : InfinitePlace K // w.IsReal}) :
-      ((WeilGroupReal.absNormAbelianization (WeilGroupReal.topologicalAbelianizationEquiv.symm
-        (Units.map (w.val.embedding_of_isReal w.property : K →* ℝ) x)) : ℝˣ) : ℝ) =
-        normalizedAbsValue (.inr w.val) (x : K) := by
-    rw [WeilGroupReal.coe_absNormAbelianization, ContinuousMulEquiv.apply_symm_apply,
-      normalizedAbsValue_inr_of_isReal w.property,
-      ← InfinitePlace.norm_embedding_of_isReal w.property, Real.norm_eq_abs, Units.coe_map,
-      MonoidHom.coe_ofClass]
-  have hcomplex (w : {w : InfinitePlace K // w.IsComplex}) :
-      ((WeilGroupComplex.absNorm (Units.map (w.val.embedding : K →* ℂ) x) : ℝˣ) : ℝ) =
-        normalizedAbsValue (.inr w.val) (x : K) := by
-    rw [WeilGroupComplex.coe_absNorm, normalizedAbsValue_inr_of_isComplex w.property,
-      ← InfinitePlace.norm_embedding_eq, Units.coe_map, MonoidHom.coe_ofClass]
-  rw [finprod_coe_weilAbsNormAbelianization_weilArtinMap_adicCompletion,
-    Fintype.prod_congr _ _ hreal, Fintype.prod_congr _ _ hcomplex, mul_assoc,
-    ← InfinitePlace.prod_eq_prod_mul_prod (fun w ↦ normalizedAbsValue (.inr w) (x : K))]
-  simp only [normalizedAbsValue_inr]
-  rw [InfinitePlace.prod_eq_abs_norm, Rat.cast_abs, ← sq, sq_abs]
+  rw [finprod_coe_weilAbsNormAbelianization_weilArtinMap_adicCompletion, mul_assoc,
+    prod_mul_prod_weilNorm_geometric_infinitePlace, Rat.cast_abs, ← sq, sq_abs]
 
 end TauCeti.ClassFieldTheory
