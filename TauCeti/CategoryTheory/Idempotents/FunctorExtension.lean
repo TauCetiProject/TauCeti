@@ -62,7 +62,8 @@ noncomputable def toKaroubiCompFunctorExtensionIso [IsIdempotentComplete D] (F :
     Functor.associator _ _ _ ≪≫ isoWhiskerLeft F E.unitIso.symm ≪≫ F.rightUnitor
 
 /-- The restriction isomorphism is the comparison between the Karoubi envelopes, followed by the
-unit of the equivalence of an idempotent complete category with its Karoubi envelope. -/
+inverse of the unit of the equivalence `toKaroubiEquivalence D` of an idempotent complete category
+with its Karoubi envelope, up to associators and unitors. -/
 theorem toKaroubiCompFunctorExtensionIso_hom [IsIdempotentComplete D] (F : C ⥤ D) :
     F.toKaroubiCompFunctorExtensionIso.hom =
       (Functor.associator _ _ _).inv ≫
@@ -70,6 +71,26 @@ theorem toKaroubiCompFunctorExtensionIso_hom [IsIdempotentComplete D] (F : C ⥤
           (toKaroubiEquivalence D).inverse ≫
         (Functor.associator _ _ _).hom ≫
           Functor.whiskerLeft F (toKaroubiEquivalence D).unitIso.inv ≫ F.rightUnitor.hom :=
+  (rfl)
+
+/-- If `D` is idempotent complete, then the extension `Karoubi C ⥤ D` of a functor `F : C ⥤ D`,
+followed by the equivalence of `D` with its Karoubi envelope, is the extension
+`Karoubi C ⥤ Karoubi D` of `F`. -/
+noncomputable def functorExtensionCompToKaroubiIso [IsIdempotentComplete D] (F : C ⥤ D) :
+    (functorExtension C D).obj F ⋙ (toKaroubiEquivalence D).functor ≅
+      (functorExtension₂ C D).obj F :=
+  Functor.associator _ _ _ ≪≫
+    isoWhiskerLeft ((functorExtension₂ C D).obj F) (toKaroubiEquivalence D).counitIso ≪≫
+      Functor.rightUnitor _
+
+/-- The comparison of the two extensions is the counit of the equivalence `toKaroubiEquivalence D`,
+up to an associator and a unitor. -/
+theorem functorExtensionCompToKaroubiIso_hom [IsIdempotentComplete D] (F : C ⥤ D) :
+    F.functorExtensionCompToKaroubiIso.hom =
+      (Functor.associator ((functorExtension₂ C D).obj F) (toKaroubiEquivalence D).inverse
+        (toKaroubiEquivalence D).functor).hom ≫
+        Functor.whiskerLeft _ (toKaroubiEquivalence D).counitIso.hom ≫
+          (Functor.rightUnitor _).hom :=
   (rfl)
 
 end Functor
