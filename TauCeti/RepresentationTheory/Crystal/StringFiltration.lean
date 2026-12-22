@@ -11,6 +11,7 @@ public import TauCeti.Data.Option.Iterate
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 import Mathlib.Tactic.LinearCombination
+import TauCeti.LinearAlgebra.Basis.CoordinateSubspace
 
 /-!
 # Divided powers along strings, and the filtration by string length
@@ -85,15 +86,6 @@ private theorem laurentQuantumInteger_succ_mul_laurentQuantumBinomial (d k : ℕ
     (laurentQuantumFactorial_ne_zero d)) ?_
   linear_combination h2
 
-/-- A vector is in the span of part of a basis if a multiple of it by a nonzerodivisor is. -/
-private theorem mem_span_image_of_smul_mem {a : A} (ha : a ∈ A⁰) {s : Set B} {x : V}
-    (h : a • x ∈ span A (G '' s)) : x ∈ span A (G '' s) := by
-  rw [G.mem_span_image, Finsupp.support_subset_iff] at h ⊢
-  intro i hi
-  have h1 := h i hi
-  rw [map_smul, smul_apply, smul_eq_mul] at h1
-  exact (mul_left_mem_nonZeroDivisors_eq_zero_iff ha).1 h1
-
 /-- `dividedPower_apply_sub_mem_span` for coefficients `n k` and `c d k` that satisfy the recursion
 between `[k + 1]` and `[d + k choose k]`. -/
 private theorem dividedPower_apply_sub_mem_span_aux {F : ℕ → End A V} {n : ℕ → A} {c : ℕ → ℕ → A}
@@ -125,7 +117,7 @@ private theorem dividedPower_apply_sub_mem_span_aux {F : ℕ → End A V} {n : �
   induction k with
   | zero => simp [hF0, hc0]
   | succ k ih =>
-    refine mem_span_image_of_smul_mem G (hn k) ?_
+    refine (G.smul_mem_span_image_iff (hn k)).1 ?_
     have h4 := hstep _ ih
     rw [mem_comap, map_sub, map_smul, ← mul_apply_eq_comp, hF, LinearMap.smul_apply] at h4
     have h5 : c (ε b + k) k • F 1 ((Option.iterate f k b).elim 0 G) -
