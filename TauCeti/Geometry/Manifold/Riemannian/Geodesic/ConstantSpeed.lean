@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Trajectory
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Metric
+import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
 /-!
 # Constant speed of geodesics
@@ -29,6 +30,8 @@ directly with `curveVelocity`.
   and `TauCeti.Manifold.IsGeodesicCurveOn.norm_curveVelocityWithin_eq_of_mem_connectedComponentIn`:
   on an arbitrary parameter set, squared speed and speed are constant on each connected
   component.
+* `TauCeti.Manifold.IsGeodesicCurveOn.eqOn_const_of_curveVelocity_eq_zero`: a geodesic on an open
+  preconnected parameter set whose velocity vanishes once is constant there.
 * `TauCeti.Manifold.IsGeodesicCurveOn.energy_eq`: the energy of a geodesic segment is
   `(b - a) ‖curveVelocityWithin I γ s a‖² / 2`, on any parameter set `s` containing the segment.
 * `TauCeti.Manifold.IsGeodesicCurve.inner_curveVelocity_self_eq`: an all-time geodesic has the
@@ -166,6 +169,21 @@ theorem IsGeodesicCurveOn.curveVelocityWithin_ne_zero
     curveVelocityWithin I γ s b ≠ 0 :=
   h.curveVelocityWithin_ne_zero_of_mem_connectedComponentIn
     (hconn.subset_connectedComponentIn ha Subset.rfl hb) hv
+
+/-- A geodesic on an open preconnected parameter set whose velocity vanishes at one parameter is
+constant there. -/
+theorem IsGeodesicCurveOn.eqOn_const_of_curveVelocity_eq_zero (h : IsGeodesicCurveOn I γ s)
+    (hs : IsOpen s) (hconn : IsPreconnected s) {t : ℝ} (ht : t ∈ s)
+    (h0 : curveVelocity I γ t = 0) : EqOn γ (fun _ ↦ γ t) s := by
+  have hzero (r : ℝ) (hr : r ∈ s) : mfderiv 𝓘(ℝ) I γ r = 0 := by
+    have hv := h.norm_curveVelocityWithin_eq hconn hr ht
+    rw [curveVelocityWithin_of_mem_nhds (hs.mem_nhds hr),
+      curveVelocityWithin_of_mem_nhds (hs.mem_nhds ht), h0, norm_zero, norm_eq_zero] at hv
+    -- A linear map out of the tangent line `TangentSpace 𝓘(ℝ, ℝ) r = ℝ` is determined by its
+    -- value at `1`, which is the velocity.
+    exact ContinuousLinearMap.ext_ring
+      ((curveVelocity_apply (I := I) (γ := γ) (t := r)).symm.trans hv)
+  exact fun r hr ↦ h.mdifferentiableOn.apply_eq_of_mfderiv_eq_zero hs hconn hzero hr ht
 
 /-- **The energy of a geodesic segment.** A geodesic has constant speed, so its energy between
 `a` and `b` is `(b - a) ‖curveVelocityWithin I γ s a‖² / 2` whenever the parameter set `s`
