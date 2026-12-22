@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.Representation.HomDifferential
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+public import Mathlib.CategoryTheory.PathCategory.MorphismProperty
 
 /-!
 # Representation spaces of a quiver
@@ -63,7 +64,7 @@ namespace TauCeti
 
 open CategoryTheory LinearMap Module
 
-universe u v w t
+universe u v w t t' t''
 
 /-- The **representation space** `E_V = Π_(e : a ⟶ b) Hom(V a, V b)` of a quiver `Q` on a family
 `V` of `k`-modules indexed by its vertices: a point assigns a linear map `V a → V b` to every arrow
@@ -172,10 +173,10 @@ end Action
 
 section Congr
 
-variable {W : Q → Type t} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
+variable {W : Q → Type t'} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
 
-/-- An isomorphism `V ≃ W` of vertex families induces an isomorphism of representation spaces,
-`x ↦ (e b ∘ x e ∘ (e a)⁻¹)`. -/
+/-- An isomorphism `φ : V ≃ W` of vertex families induces an isomorphism of representation
+spaces, `x ↦ (e ↦ φ b ∘ x e ∘ (φ a)⁻¹)` for an arrow `e : a ⟶ b`. -/
 def congr (φ : ∀ i, V i ≃ₗ[k] W i) : RepresentationSpace k V ≃ₗ[k] RepresentationSpace k W where
   toFun x a b e := (φ a).arrowCongr (φ b) (x a b e)
   invFun y a b e := (φ a).symm.arrowCongr (φ b).symm (y a b e)
@@ -199,6 +200,20 @@ theorem congr_apply (φ : ∀ i, V i ≃ₗ[k] W i) (x : RepresentationSpace k V
 
 @[simp]
 theorem congr_symm (φ : ∀ i, V i ≃ₗ[k] W i) : (congr φ).symm = congr fun i ↦ (φ i).symm := (rfl)
+
+/-- Transport along the identity of `V` is the identity of `E_V`. -/
+@[simp]
+theorem congr_refl : congr (fun i ↦ LinearEquiv.refl k (V i)) = LinearEquiv.refl k _ := by
+  ext x a b e v
+  rfl
+
+/-- Transport along a composite of isomorphisms of vertex families is the composite of the
+transports. -/
+theorem congr_trans {X : Q → Type t''} [∀ i, AddCommGroup (X i)] [∀ i, Module k (X i)]
+    (φ : ∀ i, V i ≃ₗ[k] W i) (ψ : ∀ i, W i ≃ₗ[k] X i) :
+    congr (fun i ↦ (φ i).trans (ψ i)) = (congr φ).trans (congr ψ) := by
+  ext x a b e v
+  rfl
 
 /-- The isomorphism of representation spaces induced by `V ≃ W` is equivariant for the induced
 isomorphism of groups `G_V ≃* G_W`. -/
@@ -241,7 +256,7 @@ theorem pathMap_comp (x : RepresentationSpace k V) {a b c : Q} (p : Quiver.Path 
   | nil => rfl
   | cons q e ih => simp [Quiver.Path.comp_cons, ih, LinearMap.comp_assoc]
 
-variable {W : Q → Type t} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
+variable {W : Q → Type t'} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
 
 /-- Linear maps intertwining two points on every arrow intertwine them on every path. -/
 theorem pathMap_comp_eq_comp_pathMap {x : RepresentationSpace k V} {y : RepresentationSpace k W}
@@ -254,6 +269,7 @@ theorem pathMap_comp_eq_comp_pathMap {x : RepresentationSpace k V} {y : Represen
       LinearMap.comp_assoc]
 
 /-- Along a path, the action of `g • x` is that of `x` conjugated by `g` at the two ends. -/
+@[simp]
 theorem pathMap_smul (g : ∀ i, GeneralLinearGroup k (V i)) (x : RepresentationSpace k V)
     {a b : Q} (p : Quiver.Path a b) :
     (g • x).pathMap p = (g b : V b →ₗ[k] V b) ∘ₗ x.pathMap p ∘ₗ (↑(g a)⁻¹ : V a →ₗ[k] V a) := by
@@ -261,6 +277,17 @@ theorem pathMap_smul (g : ∀ i, GeneralLinearGroup k (V i)) (x : Representation
     (fun a b e ↦ smul_apply_comp g x e) p]
   ext v
   simp [← mul_apply_eq_comp]
+
+/-- Along a path, the action of the transport `congr φ x` is that of `x` conjugated by `φ` at the
+two ends. -/
+@[simp]
+theorem pathMap_congr (φ : ∀ i, V i ≃ₗ[k] W i) (x : RepresentationSpace k V) {a b : Q}
+    (p : Quiver.Path a b) :
+    (congr φ x).pathMap p = (φ b).toLinearMap ∘ₗ x.pathMap p ∘ₗ (φ a).symm.toLinearMap := by
+  rw [← LinearMap.comp_assoc, ← pathMap_comp_eq_comp_pathMap (y := congr φ x)
+    (fun i ↦ (φ i).toLinearMap) (fun a b e ↦ by ext v; simp) p]
+  ext v
+  simp
 
 end Path
 
@@ -282,6 +309,7 @@ theorem toQuiverRep_obj (x : RepresentationSpace k V) (i : Q) :
     x.toQuiverRep.obj i = ModuleCat.of k (V i) := (rfl)
 
 /-- Along a path, the representation of a point acts by the path action of the point. -/
+@[simp]
 theorem toQuiverRep_map (x : RepresentationSpace k V) {a b : Q} (p : Quiver.Path a b) :
     x.toQuiverRep.map p = ModuleCat.ofHom (x.pathMap p) := by
   induction p with
@@ -302,11 +330,10 @@ variable {W : Q → Type t} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
 morphism between the representations they define. -/
 noncomputable def toQuiverRepHom {x : RepresentationSpace k V} {y : RepresentationSpace k W}
     (f : ∀ i, V i →ₗ[k] W i) (h : ∀ (a b : Q) (e : a ⟶ b), y a b e ∘ₗ f a = f b ∘ₗ x a b e) :
-    x.toQuiverRep ⟶ y.toQuiverRep where
-  app i := ModuleCat.ofHom (f i)
-  naturality a b p := by
-    rw [toQuiverRep_map x p, toQuiverRep_map y p]
-    exact ModuleCat.hom_ext (pathMap_comp_eq_comp_pathMap f h p).symm
+    x.toQuiverRep ⟶ y.toQuiverRep :=
+  Paths.liftNatTrans (fun i ↦ ModuleCat.ofHom (f i)) fun e ↦ by
+    rw [toQuiverRep_map, toQuiverRep_map]
+    exact ModuleCat.hom_ext (h _ _ e).symm
 
 @[simp]
 theorem toQuiverRepHom_app {x : RepresentationSpace k V} {y : RepresentationSpace k W}
@@ -315,7 +342,7 @@ theorem toQuiverRepHom_app {x : RepresentationSpace k V} {y : RepresentationSpac
 
 /-- The vertex components of a morphism between the representations defined by two points
 intertwine the two points. -/
-theorem comp_app_hom {x : RepresentationSpace k V} {y : RepresentationSpace k W}
+theorem toQuiverRep_naturality {x : RepresentationSpace k V} {y : RepresentationSpace k W}
     (f : x.toQuiverRep ⟶ y.toQuiverRep) {a b : Q} (e : a ⟶ b) :
     y a b e ∘ₗ (f.app a).hom = (f.app b).hom ∘ₗ x a b e := by
   have hf := congrArg ModuleCat.Hom.hom (f.naturality e.toPath)
@@ -328,8 +355,9 @@ noncomputable def toQuiverRepIso {x : RepresentationSpace k V} {y : Representati
     (φ : ∀ i, V i ≃ₗ[k] W i)
     (h : ∀ (a b : Q) (e : a ⟶ b), y a b e ∘ₗ (φ a).toLinearMap = (φ b).toLinearMap ∘ₗ x a b e) :
     x.toQuiverRep ≅ y.toQuiverRep :=
-  NatIso.ofComponents (fun i ↦ (φ i).toModuleIso)
-    fun p ↦ (toQuiverRepHom (fun i ↦ (φ i).toLinearMap) h).naturality p
+  Paths.liftNatIso (fun i ↦ (φ i).toModuleIso) fun e ↦ by
+    rw [toQuiverRep_map, toQuiverRep_map]
+    exact ModuleCat.hom_ext (h _ _ e).symm
 
 @[simp]
 theorem toQuiverRepIso_hom_app {x : RepresentationSpace k V} {y : RepresentationSpace k W}
@@ -361,10 +389,20 @@ theorem mem_orbit_iff_nonempty_iso {x y : RepresentationSpace k V} :
       Nonempty (x.toQuiverRep ≅ y.toQuiverRep) := by
   constructor
   · rintro ⟨g, rfl⟩
-    exact ⟨toQuiverRepIso (fun i ↦ toLinearEquiv (g i)) fun a b e ↦ smul_apply_comp g x e⟩
+    have hg (i : Q) : (toLinearEquiv (g i)).toLinearMap = (g i : V i →ₗ[k] V i) :=
+      LinearMap.ext fun v ↦ by simp
+    exact ⟨toQuiverRepIso (fun i ↦ toLinearEquiv (g i)) fun a b e ↦ by
+      rw [hg, hg]
+      exact smul_apply_comp g x e⟩
   · rintro ⟨ψ⟩
-    exact ⟨fun i ↦ ofLinearEquiv (ψ.app i).toLinearEquiv,
-      smul_eq_iff.2 fun a b e ↦ comp_app_hom ψ.hom e⟩
+    -- The vertex spaces of `x.toQuiverRep` are the `V i`, so `ψ.app i` is an automorphism of `V i`.
+    let g (i : Q) : GeneralLinearGroup k (V i) := ofLinearEquiv (ψ.app i).toLinearEquiv
+    have hg (i : Q) : (g i : V i →ₗ[k] V i) = (ψ.hom.app i).hom :=
+      LinearMap.ext fun v ↦ (congrFun (coe_ofLinearEquiv (ψ.app i).toLinearEquiv) v).trans
+        (LinearMap.congr_fun (Iso.toLinearMap_toLinearEquiv (ψ.app i)) v)
+    exact ⟨g, smul_eq_iff.2 fun a b e ↦ by
+      rw [hg, hg]
+      exact toQuiverRep_naturality ψ.hom e⟩
 
 end QuiverRep
 
@@ -373,6 +411,25 @@ end QuiverRep
 section Dimension
 
 variable {k : Type u} [Field k] {V : Q → Type t} [∀ i, AddCommGroup (V i)] [∀ i, Module k (V i)]
+
+/-- The dimension vector of the representation of a point is `i ↦ dim V i`: the vertex spaces of
+`x.toQuiverRep` are the `V i` by definition. -/
+private theorem dimVector_toQuiverRep (x : RepresentationSpace k V) (i : Q) :
+    dimVector x.toQuiverRep i = finrank k (V i) :=
+  dimVector_apply x.toQuiverRep i
+
+/-- The vertex-map space of the Hom differential of the representation of a point is
+`Πᵢ End(V i)`: the vertex spaces of `x.toQuiverRep` are the `V i` by definition. -/
+private noncomputable def homVertexEquiv (x : RepresentationSpace k V) :
+    QuiverRep.HomVertex x.toQuiverRep x.toQuiverRep ≃ₗ[k] ∀ i, Module.End k (V i) :=
+  LinearEquiv.refl k _
+
+/-- The arrow-map space of the Hom differential of the representation of a point is `E_V`: the
+vertex spaces of `x.toQuiverRep` are the `V i` by definition. -/
+private noncomputable def homArrowEquiv (x : RepresentationSpace k V) :
+    QuiverRep.HomArrow x.toQuiverRep x.toQuiverRep ≃ₗ[k] RepresentationSpace k V :=
+  LinearEquiv.refl k _
+
 variable [Fintype Q] [∀ a b : Q, Fintype (a ⟶ b)] [∀ i, FiniteDimensional k (V i)]
 
 /-- **The dimension of the representation space**: for a finite quiver and finite-dimensional
@@ -382,14 +439,14 @@ vertex spaces of dimension vector `ν`, the Euler form `⟨ν, ν⟩` is
 theorem eulerForm_eq_finrank_end_sub_finrank :
     eulerForm Q (fun i ↦ (finrank k (V i) : ℤ)) (fun i ↦ (finrank k (V i) : ℤ)) =
       (finrank k (∀ i, Module.End k (V i)) : ℤ) - finrank k (RepresentationSpace k V) := by
-  -- For the representation of any point, say `0`, the spaces `HomVertex` and `HomArrow` of the
-  -- Hom differential are `Πᵢ End(V i)` and `E_V` by definition, and `dimVector` is `dim V i`.
+  -- Apply the Hom-differential count to the representation of any point, say `0`.
+  have hV (i : Q) : FiniteDimensional k ((0 : RepresentationSpace k V).toQuiverRep.obj i) := by
+    rw [toQuiverRep_obj]
+    infer_instance
   have h := QuiverRep.eulerForm_eq_finrank_homVertex_sub_finrank_homArrow
-    (0 : RepresentationSpace k V).toQuiverRep (0 : RepresentationSpace k V).toQuiverRep
-    (fun i ↦ inferInstanceAs (FiniteDimensional k (V i)))
-    (fun i ↦ inferInstanceAs (FiniteDimensional k (V i)))
-  simp only [dimVector_apply] at h
-  exact h
+    (0 : RepresentationSpace k V).toQuiverRep (0 : RepresentationSpace k V).toQuiverRep hV hV
+  simp only [dimVector_toQuiverRep] at h
+  rw [h, (homVertexEquiv 0).finrank_eq, (homArrowEquiv 0).finrank_eq]
 
 end Dimension
 
@@ -418,6 +475,26 @@ theorem smul_mem_nilpotentLocus_iff (g : ∀ i, GeneralLinearGroup k (V i))
     exact ⟨N, fun a b p hp ↦ by rw [pathMap_smul, hN a b p hp, LinearMap.zero_comp,
       LinearMap.comp_zero]⟩
   exact ⟨fun h ↦ inv_smul_smul g x ▸ key g⁻¹ h, key g⟩
+
+section Congr
+
+variable {W : Q → Type t'} [∀ i, AddCommGroup (W i)] [∀ i, Module k (W i)]
+
+private theorem congr_mem_nilpotentLocus (φ : ∀ i, V i ≃ₗ[k] W i) {x : RepresentationSpace k V}
+    (hx : x ∈ nilpotentLocus k V) : congr φ x ∈ nilpotentLocus k W := by
+  obtain ⟨N, hN⟩ := hx
+  exact ⟨N, fun a b p hp ↦ by rw [pathMap_congr, hN a b p hp, LinearMap.zero_comp,
+    LinearMap.comp_zero]⟩
+
+/-- **The nilpotent locus is preserved by transport** along an isomorphism of vertex families. -/
+@[simp]
+theorem congr_mem_nilpotentLocus_iff (φ : ∀ i, V i ≃ₗ[k] W i) {x : RepresentationSpace k V} :
+    congr φ x ∈ nilpotentLocus k W ↔ x ∈ nilpotentLocus k V := by
+  refine ⟨fun h ↦ ?_, congr_mem_nilpotentLocus φ⟩
+  have h' := congr_mem_nilpotentLocus (fun i ↦ (φ i).symm) h
+  rwa [← congr_symm φ, LinearEquiv.symm_apply_apply] at h'
+
+end Congr
 
 /-! #### The length bound
 
