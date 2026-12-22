@@ -116,10 +116,8 @@ theorem exists_form_eq_zero_inner_ne_zero :
       ⟪(weightedPair 𝕜).inclusion (eigenvector 𝕜 0 + eigenvector 𝕜 1),
         (weightedPair 𝕜).inclusion v⟫_𝕜 ≠ 0 := by
   refine ⟨(2 : 𝕜) • e 𝕜 0 - e 𝕜 1, ?_, ?_⟩
-  · simp [lp.inner_single_left]
-    norm_num
+  · norm_num [lp.inner_single_left]
   · rw [weightedPair_inclusion, map_add, j_eigenvector, j_eigenvector]
-    simp [inner_add_left, lp.inner_single_left]
-    norm_num
+    norm_num [inner_add_left, lp.inner_single_left]
 
 end TauCeti.Examples.WeightedPair

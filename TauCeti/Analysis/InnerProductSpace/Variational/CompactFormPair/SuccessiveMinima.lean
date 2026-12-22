@@ -126,9 +126,15 @@ theorem mem_successiveConstraint {x : H} :
   exact (mem_orthogonalBilin_span (B := innerₛₗ 𝕜)).trans forall_mem_image
 
 variable (P u) in
-/-- The first constraint is empty. -/
+/-- At a minimal index `n` the successive constraint is all of `H`: no orthogonality is
+imposed. -/
 theorem successiveConstraint_of_isMin (hn : IsMin n) : P.successiveConstraint u n = ⊤ := by
   simp [successiveConstraint_def, hn.Iio_eq]
+
+variable (P u) in
+@[simp]
+theorem successiveConstraint_bot [OrderBot ι] : P.successiveConstraint u ⊥ = ⊤ :=
+  P.successiveConstraint_of_isMin u isMin_bot
 
 variable (P u) in
 /-- The successive constraints shrink. -/
@@ -155,6 +161,17 @@ theorem isSuccessiveMinima_iff :
   Iff.rfl
 
 end Preorder
+
+variable {P} in
+@[simp]
+theorem successiveConstraint_zero (u : ℕ → V) : P.successiveConstraint u 0 = ⊤ :=
+  P.successiveConstraint_bot u
+
+variable {P} in
+@[simp]
+theorem successiveConstraint_fin_zero {m : ℕ} (u : Fin (m + 1) → V) :
+    P.successiveConstraint u 0 = ⊤ :=
+  P.successiveConstraint_bot u
 
 variable {P}
 
@@ -201,17 +218,17 @@ theorem exists_isSuccessiveMinima_fin [FiniteDimensional 𝕜 H] :
       (fun k : Fin (Module.finrank 𝕜 H) ↦ u k) '' Iio i = u '' Iio (i : ℕ) := by
     rw [← Fin.image_val_Iio, image_image]
   refine ⟨fun i ↦ u i, isSuccessiveMinima_iff.2 fun i ↦ ?_⟩
-  have h := hu i fun htop ↦ ?_
-  · simpa only [successiveConstraint_def, himage] using h
-  -- The span of the first `i < dim H` vectors has dimension at most `i`.
-  have hfin := ((finite_Iio (i : ℕ)).image u).image P.inclusion
-  have hcard : (P.inclusion '' (u '' Iio (i : ℕ))).ncard ≤ i := by
-    refine (ncard_image_le ((finite_Iio _).image u)).trans
-      ((ncard_image_le (finite_Iio _)).trans ?_)
-    simp [ncard_eq_toFinset_card']
-  have hle := finrank_span_le_ncard (R := 𝕜) _ hfin
-  rw [htop, finrank_top] at hle
-  exact absurd i.isLt (not_lt.2 (hle.trans hcard))
+  -- The span of the first `i < dim H` vectors has dimension at most `i`, so it is not `H`.
+  have hne : span 𝕜 (P.inclusion '' (u '' Iio (i : ℕ))) ≠ ⊤ := fun htop ↦ by
+    have hfin := ((finite_Iio (i : ℕ)).image u).image P.inclusion
+    have hcard : (P.inclusion '' (u '' Iio (i : ℕ))).ncard ≤ i := by
+      refine (ncard_image_le ((finite_Iio _).image u)).trans
+        ((ncard_image_le (finite_Iio _)).trans ?_)
+      simp [ncard_eq_toFinset_card']
+    have hle := finrank_span_le_ncard (R := 𝕜) _ hfin
+    rw [htop, finrank_top] at hle
+    exact absurd i.isLt (not_lt.2 (hle.trans hcard))
+  simpa only [successiveConstraint_def, himage] using hu i hne
 
 namespace IsSuccessiveMinima
 

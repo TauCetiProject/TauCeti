@@ -9,8 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.Variational.CompactFormPair.Con
 public import TauCeti.Analysis.InnerProductSpace.Variational.Form.Eigenspace
 public import TauCeti.Analysis.InnerProductSpace.Variational.Spectrum
 import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Dimension
-import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Eigenspace
-import TauCeti.Analysis.Normed.Operator.Compact.Basic
+import TauCeti.Analysis.InnerProductSpace.HilbertBasis.Projection
 
 /-!
 # The eigenspaces of a compact form pair in an eigenbasis
@@ -31,8 +30,6 @@ eigenvalues.
 * Two eigenbases have the same eigenvalues up to reindexing, and the vectors with a given eigenvalue
   span the same subspace of `H` in both (`TauCeti.CompactFormPair.exists_equiv_eigenvalue_eq` and
   `TauCeti.CompactFormPair.map_inclusion_formEigenspace_eq_span`).
-* `H` is separable (`TauCeti.CompactFormPair.separableSpace`). This needs no eigenbasis: the
-  range of the compact map `j` is separable and dense.
 
 ## The solution operator over `ℝ`
 
@@ -63,21 +60,14 @@ namespace CompactFormPair
 variable {𝕜 V H : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
   [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
 
-/-- **The target space of a compact form pair is separable**, since the range of the compact map
-`j` is separable and dense. -/
-theorem separableSpace (P : CompactFormPair 𝕜 V H) : TopologicalSpace.SeparableSpace H := by
-  have h := (IsCompactOperator.isSeparable_range (f := (P.inclusion : V →ₗ[𝕜] H))
-    P.isCompactOperator).closure
-  rw [ContinuousLinearMap.coe_coe, P.denseRange.closure_range] at h
-  exact TopologicalSpace.isSeparable_univ_iff.1 h
-
-/-- Shifting the form of a compact form pair by `α` shifts its eigenvalues by `α`. -/
+/-- Shifting the form of a compact form pair by `α` shifts its eigenvalues by `α`: the eigenspace
+of the shifted pair at `μ` is the eigenspace of the pair at `μ - α`. -/
 @[simp]
 theorem formEigenspace_shift (P : CompactFormPair 𝕜 V H) (α mu : ℝ) :
-    (P.shift α).formEigenspace (mu + α) = P.formEigenspace mu := by
+    (P.shift α).formEigenspace mu = P.formEigenspace (mu - α) := by
   ext u
-  simp only [mem_formEigenspace, shift_form_apply, shift_inclusion, ofReal_add, add_mul,
-    add_left_inj]
+  simp only [mem_formEigenspace, shift_form_apply, shift_inclusion, ofReal_sub, sub_mul,
+    eq_sub_iff_add_eq]
 
 /-! ### Exhaustion of the eigenspaces -/
 
@@ -87,28 +77,23 @@ variable {P : CompactFormPair 𝕜 V H} {ι : Type*} {b : HilbertBasis ι 𝕜 H
   (hb : ∀ k, P.inclusion (u k) = b k) (heq : ∀ k, u k ∈ P.formEigenspace (lam k))
 include hb heq
 
-/-- Each eigenvalue occurs finitely often in an eigenbasis. -/
-theorem finite_setOf_eigenvalue_eq (mu : ℝ) : {k | lam k = mu}.Finite :=
-  (P.finite_setOf_eigenvalue_le (by simpa only [hb] using b.orthonormal) heq mu).subset
-    fun _ hk ↦ le_of_eq hk
-
 /-- **The variational eigenspaces are exhausted by an eigenbasis**: the eigenspace at `μ` is the
 span of the vectors `u k` of the eigenbasis with eigenvalue `λ k = μ`. -/
 theorem formEigenspace_eq_span (mu : ℝ) :
     P.formEigenspace mu = span 𝕜 (u '' {k | lam k = mu}) := by
   refine le_antisymm (fun w hw ↦ ?_) (span_le.2 ?_)
-  · have hS := finite_setOf_eigenvalue_eq hb heq mu
+  · have hS := finite_setOf_eigenvalue_eq (by simpa only [hb] using b.orthonormal) heq mu
     -- The coordinates of `j w` vanish off the eigenvalue `μ`.
-    have hzero : ∀ k ∉ hS.toFinset, b.repr (P.inclusion w) k • b k = 0 := fun k hk ↦ by
-      rw [Finite.mem_toFinset, mem_ofPred_eq] at hk
-      rw [b.repr_apply_apply, ← hb k,
-        inner_inclusion_eq_zero_of_mem_formEigenspace hk (heq k) hw, zero_smul]
-    have hsum : P.inclusion w =
-        P.inclusion (∑ k ∈ hS.toFinset, b.repr (P.inclusion w) k • u k) := by
-      simp only [map_sum, map_smul, hb]
-      exact (b.hasSum_repr (P.inclusion w)).unique (hasSum_sum_of_ne_finset_zero hzero)
-    rw [P.injective hsum]
-    exact sum_mem fun k hk ↦ smul_mem _ _ (subset_span ⟨k, hS.mem_toFinset.1 hk, rfl⟩)
+    have hj : P.inclusion w ∈ span 𝕜 (b '' {k | lam k = mu}) :=
+      (b.mem_span_image_iff hS).2 fun k hk ↦ by
+        rw [← hb k]
+        exact inner_inclusion_eq_zero_of_mem_formEigenspace hk (heq k) hw
+    have himage : b '' {k | lam k = mu} = P.inclusion '' (u '' {k | lam k = mu}) := by
+      rw [image_image]
+      simp only [hb]
+    rw [himage, ← ContinuousLinearMap.coe_coe, ← map_span] at hj
+    obtain ⟨v, hv, hvw⟩ := hj
+    rwa [← P.injective hvw]
   · rintro _ ⟨k, rfl, rfl⟩
     exact heq k
 
@@ -133,9 +118,10 @@ an eigenbasis. -/
 theorem setOf_formEigenspace_ne_bot_eq_range : {mu | P.formEigenspace mu ≠ ⊥} = range lam := by
   ext mu
   rw [mem_ofPred_eq, ne_eq, ← Submodule.finrank_eq_zero (R := 𝕜),
-    finrank_formEigenspace_eq_ncard hb heq, ncard_eq_zero (finite_setOf_eigenvalue_eq hb heq mu),
+    finrank_formEigenspace_eq_ncard hb heq, ncard_eq_zero
+      (finite_setOf_eigenvalue_eq (by simpa only [hb] using b.orthonormal) heq mu),
     ← ne_eq, ne_empty_iff_nonempty]
-  rfl
+  simp only [Set.Nonempty, mem_ofPred_eq, mem_range]
 
 /-- **The eigenvalues do not depend on the eigenbasis**: two eigenbases, with index types `ι` and
 `ι'`, have the same eigenvalues with multiplicity, up to a bijection `ι ≃ ι'`. No order of the
@@ -146,8 +132,10 @@ theorem exists_equiv_eigenvalue_eq {ι' : Type*} {b' : HilbertBasis ι' 𝕜 H} 
     (heq' : ∀ k, u' k ∈ P.formEigenspace (lam' k)) :
     ∃ e : ι ≃ ι', ∀ k, lam' (e k) = lam k := by
   have h (mu : ℝ) : Nonempty ({k // lam k = mu} ≃ {k // lam' k = mu}) := by
-    have : Finite {k // lam k = mu} := finite_setOf_eigenvalue_eq hb heq mu
-    have : Finite {k // lam' k = mu} := finite_setOf_eigenvalue_eq hb' heq' mu
+    have : Finite {k // lam k = mu} :=
+      finite_setOf_eigenvalue_eq (by simpa only [hb] using b.orthonormal) heq mu
+    have : Finite {k // lam' k = mu} :=
+      finite_setOf_eigenvalue_eq (by simpa only [hb'] using b'.orthonormal) heq' mu
     refine Finite.card_eq.1 ?_
     have h1 := finrank_formEigenspace_eq_ncard hb heq mu
     rw [finrank_formEigenspace_eq_ncard hb' heq' mu] at h1
@@ -169,7 +157,7 @@ omit [CompleteSpace V] in
 private theorem mem_formEigenspace_iff_shift {mu : ℝ} {w : V} :
     w ∈ P.formEigenspace mu ↔
       ∀ v, (P.shift α).form w v = (mu + α) * ⟪P.inclusion w, P.inclusion v⟫_ℝ := by
-  rw [← formEigenspace_shift P α, mem_formEigenspace]
+  rw [show P.formEigenspace mu = (P.shift α).formEigenspace (mu + α) by simp, mem_formEigenspace]
   simp only [shift_inclusion, ofReal_real_eq_id, id]
 
 /-- **The eigenspaces of the solution operator**: for `𝕜 = ℝ` and a coercive shifted form

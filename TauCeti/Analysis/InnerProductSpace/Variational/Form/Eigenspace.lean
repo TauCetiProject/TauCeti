@@ -35,7 +35,8 @@ the properties of these spaces that need no successive minimization:
   distinct eigenvalues below `M` form a bounded family in `V` whose images are orthonormal in `H`,
   and a compact operator maps no infinite such family to an orthonormal family. Since
   eigenspaces are also finite dimensional, a family of variational eigenvectors with orthonormal
-  images has only finitely many members of eigenvalue at most `t`
+  images has only finitely many members of each eigenvalue
+  (`TauCeti.CompactFormPair.finite_setOf_eigenvalue_eq`) and of eigenvalue at most `t`
   (`TauCeti.CompactFormPair.finite_setOf_eigenvalue_le`), and their eigenvalues tend to `+∞`
   along the cofinite filter (`TauCeti.CompactFormPair.tendsto_eigenvalue_cofinite_atTop`).
 
@@ -165,22 +166,28 @@ theorem finite_setOf_formEigenspace_ne_bot_le (M : ℝ) :
   simp only [norm_one, le_refl, Set.ofPred_true] at hfin
   exact Set.finite_coe_iff.1 (Set.finite_univ_iff.1 hfin)
 
+/-- **Each eigenvalue occurs finitely often.** For variational eigenvectors `uₖ` with orthonormal
+images `j uₖ` and eigenvalues `λₖ`, only finitely many indices `k` have `λₖ = μ`, since the
+eigenspace at `μ` is finite dimensional. -/
+theorem finite_setOf_eigenvalue_eq {ι : Type*} {u : ι → V} {lam : ι → ℝ}
+    (hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k)) (heq : ∀ k, u k ∈ P.formEigenspace (lam k))
+    (μ : ℝ) : {k | lam k = μ}.Finite := by
+  have hli : LinearIndependent 𝕜 u :=
+    LinearIndependent.of_comp (P.inclusion : V →ₗ[𝕜] H) hu.linearIndependent
+  let w : {k | lam k = μ} → P.formEigenspace μ := fun k ↦ ⟨u k, by
+    have h := heq k.val
+    rwa [show lam k.val = μ from k.property] at h⟩
+  have hw : LinearIndependent 𝕜 w :=
+    LinearIndependent.of_comp (P.formEigenspace μ).subtype (hli.comp _ Subtype.val_injective)
+  exact Set.finite_coe_iff.1 hw.finite
+
 /-- **Finite multiplicities.** For variational eigenvectors `uₖ` with orthonormal images `j uₖ`
 and eigenvalues `λₖ`, only finitely many indices `k` have `λₖ ≤ t`. -/
 theorem finite_setOf_eigenvalue_le {ι : Type*} {u : ι → V} {lam : ι → ℝ}
     (hu : Orthonormal 𝕜 fun k ↦ P.inclusion (u k)) (heq : ∀ k, u k ∈ P.formEigenspace (lam k))
     (t : ℝ) : {k | lam k ≤ t}.Finite := by
-  have hli : LinearIndependent 𝕜 u :=
-    LinearIndependent.of_comp (P.inclusion : V →ₗ[𝕜] H) hu.linearIndependent
-  -- Each eigenvalue is taken by only finitely many indices.
-  have hfib (μ : ℝ) : {k | lam k = μ}.Finite := by
-    let w : {k | lam k = μ} → P.formEigenspace μ := fun k ↦ ⟨u k, by
-      have h := heq k.val
-      rwa [show lam k.val = μ from k.property] at h⟩
-    have hw : LinearIndependent 𝕜 w :=
-      LinearIndependent.of_comp (P.formEigenspace μ).subtype (hli.comp _ Subtype.val_injective)
-    exact Set.finite_coe_iff.1 hw.finite
-  refine ((P.finite_setOf_formEigenspace_ne_bot_le t).biUnion fun μ _ ↦ hfib μ).subset
+  refine ((P.finite_setOf_formEigenspace_ne_bot_le t).biUnion fun μ _ ↦
+    finite_setOf_eigenvalue_eq hu heq μ).subset
     fun k hk ↦ Set.mem_biUnion (x := lam k) ⟨fun h ↦ ?_, hk⟩ rfl
   exact hu.ne_zero k (by simp [(Submodule.eq_bot_iff _).1 h (u k) (heq k)])
 
