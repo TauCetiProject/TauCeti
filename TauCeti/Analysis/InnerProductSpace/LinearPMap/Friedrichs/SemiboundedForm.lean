@@ -146,13 +146,9 @@ theorem dense_domain_friedrichsClosedForm (hdense : Dense (S.domain : Set E)) :
 extension. -/
 theorem operator_friedrichsClosedForm (hdense : Dense (S.domain : Set E)) :
     (friedrichsClosedForm hS).operator (dense_domain_friedrichsClosedForm hS hdense) =
-      friedrichsExtension hS hdense := by
-  rw [friedrichsExtension_eq_closedFormOperator]
-  refine ContinuousLinearMap.eq_closedFormOperator_of_mem_graph_iff _ _ _ _ fun x h ↦ ?_
-  simp only [SemiboundedForm.mem_graph_operator_iff,
-    (friedrichsClosedFormDomainEquiv hS).surjective.exists,
-    (friedrichsClosedFormDomainEquiv hS).surjective.forall, coe_friedrichsClosedFormDomainEquiv,
-    friedrichsClosedForm_form_friedrichsClosedFormDomainEquiv]
+      friedrichsExtension hS hdense :=
+  (SemiboundedForm.operator_ofModel _ _ _ _ _ (denseRange_friedrichsInclusion hS hdense)).trans
+    (friedrichsExtension_eq_closedFormOperator hS hdense).symm
 
 /-! ### Form cores -/
 
