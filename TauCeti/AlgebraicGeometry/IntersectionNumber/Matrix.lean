@@ -75,6 +75,8 @@ is the line spanned by `m`.
 * `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_isSymm`: `A` is symmetric.
 * `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_nonneg_of_ne`: the off-diagonal
   entries of `A` are nonnegative.
+* `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_eq_zero_of_subsingleton`: a special
+  fibre with a single component `C` has `(C · C) = 0`.
 * `AlgebraicGeometry.Scheme.Hom.dotProduct_mulVec_specialFiberIntersectionMatrix_nonpos`: the
   intersection form is negative semidefinite.
 * `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_eq_finsum`: an off-diagonal entry
@@ -369,6 +371,26 @@ private theorem specialFiberMultiplicity_vecMul_specialFiberIntersectionMatrix :
       toBase.specialFiberIntersectionMatrix hη = 0 := by
   rw [← (toBase.specialFiberIntersectionMatrix_isSymm hX hη h₁).eq, Matrix.vecMul_transpose]
   exact toBase.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity hX hη h₁ hπ
+
+omit h₁ in
+include hπ in
+/-- **An irreducible special fibre has self-intersection zero.** Under the hypotheses of
+`AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity`
+(finiteness of `H¹` of the component being automatic), if the special fibre has at most one
+component `C`, then `(C · C) = 0`: the relation `(C · C) m = 0` holds with a positive
+multiplicity `m`. This applies, for instance, to the special fibre of a
+smooth proper model with geometrically irreducible fibres. -/
+theorem specialFiberIntersectionMatrix_eq_zero_of_subsingleton
+    [Subsingleton (toBase.finite_setOf_base_eq_closedPoint
+      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset] :
+    toBase.specialFiberIntersectionMatrix hη = 0 := by
+  have h₁ := toBase.finiteDimensional_cohomology_one_subscheme_closure_singleton hX
+  ext i j
+  obtain rfl := Subsingleton.elim i j
+  have h := congrFun (toBase.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity hX hη h₁
+    hπ) i
+  rw [Matrix.mulVec, dotProduct, Fintype.sum_subsingleton _ i] at h
+  exact (mul_eq_zero.mp h).resolve_right (toBase.specialFiberMultiplicity_cast_pos hη hπ i).ne'
 
 variable [Ring K] [LinearOrder K]
 

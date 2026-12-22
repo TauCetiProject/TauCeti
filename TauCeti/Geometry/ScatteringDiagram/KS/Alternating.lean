@@ -290,11 +290,11 @@ value at the source. -/
 theorem pathProduct_stageKS (t : Bool)
     {x y : WallComplement (fun P : (stageComplex s a b t).walls => (P : Set V))}
     (p : AdmissiblePLPath x y) :
-    (stageKS s d ℒ hb hb0 ha ha0 g hg t).pathProduct p =
+    (stageKS s d ℒ hb hb0 ha ha0 g hg t).toFiniteWallDiagram.pathProduct p =
       {v | s.normal b v < 0}.mulIndicator (fun _ => g) y.val *
         ({v | s.normal b v < 0}.mulIndicator (fun _ => g) x.val)⁻¹ := by
   have hb_ne := s.normal_ne_zero d hb hb0
-  rw [KSComplex.pathProduct_def]
+  rw [KSComplex.pathProduct_toFiniteWallDiagram]
   let := h.finiteDimensional
   have hc : Continuous (s.normal b) := (s.normal b).continuous_of_finiteDimensional
   refine p.lift_crossingWord_eq_mul_inv_of_local _ _
@@ -323,8 +323,9 @@ theorem pathProduct_stageKS (t : Bool)
         stageKS_false_label_of_not_subset s d ℒ hb hb0 ha ha0 g hg hP, one_zpow, mul_inv_cancel]
 
 /-- Both stages are consistent finite KS complexes. -/
-theorem isConsistent_stageKS (t : Bool) : (stageKS s d ℒ hb hb0 ha ha0 g hg t).IsConsistent :=
-  (KSComplex.isConsistent_iff_pathProduct_eq_one _).mpr fun _ p => by
+theorem isConsistent_stageKS (t : Bool) :
+    (stageKS s d ℒ hb hb0 ha ha0 g hg t).toFiniteWallDiagram.IsConsistent :=
+  (FiniteWallDiagram.isConsistent_iff_pathProduct_eq_one _).mpr fun _ p => by
     rw [pathProduct_stageKS, mul_inv_cancel]
 
 end StageKS

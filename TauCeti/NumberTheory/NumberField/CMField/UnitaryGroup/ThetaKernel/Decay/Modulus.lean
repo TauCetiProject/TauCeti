@@ -35,6 +35,8 @@ kernels under support conditions applies to the evaluation `𝔸_f → E_w`.
   supported on left invertible matrices.
 * `TauCeti.WeilData.exists_norm_pairTheta_modDatum_mul_height_pow_le_of_transpose`: rapid decay in
   `h` for `Ψ` supported on matrices whose transpose is left invertible.
+* `TauCeti.WeilData.hasRapidDecay_modKernel`: for `Ψ` supported on left invertible matrices and
+  polynomial archimedean data, the kernel decays rapidly as a function of `g`.
 
 ## Attribution
 
@@ -135,6 +137,25 @@ theorem exists_norm_pairTheta_modDatum_mul_height_pow_le_of_transpose
   refine ⟨B, M, C, fun v g h hv ↦ ?_⟩
   rw [modDatum_eq_realIntegrated]
   exact h_decay v g h hv
+
+/-- **Kernels modulo `𝔪` decay rapidly in the first variable.** Let `θ` be a bounded form invariant
+under the rational vectors of `Hom(S, T)`, `𝔪 ≠ 𝒪_E` a conjugation-free modulus and `Ψ` a function
+supported on left invertible `n′ × n` matrices over `Ô / 𝔪 Ô`. Then `g ↦ θ_{a,b}[Ψ, P](g, h)` decays
+rapidly for every polynomial `P` and every `h`. -/
+theorem hasRapidDecay_modKernel
+    (hθ : ReproducingModel.IsLatticeInvariant (S.hom T).rationalVectors θ)
+    (h𝔪 : 𝔪.IsConjFree) (h𝔪_ne : 𝔪.support.Nonempty)
+    {Ψ : (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ}
+    (hΨ : ∀ y, Ψ y ≠ 0 → ∃ L : Matrix n n' (integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart),
+      L * of (Function.curry y) = 1)
+    (P : MvPolynomial (InfinitePlace E × n' × n) ℂ) (h : adelicUnitaryGroup E s') :
+    S.HasRapidDecay fun g ↦ W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (g, h) := by
+  refine (FramedHermitianSpace.hasRapidDecay_iff S).2 fun N ↦ ?_
+  obtain ⟨B, M, C, hC⟩ :=
+    W.exists_norm_pairTheta_modDatum_mul_height_pow_le h₄ h₇ a b hθ h𝔪 h𝔪_ne hΨ N
+  have h_bound g := hC _ g h ((Fock.hasFiniteMoments_polyVector P).moment_ne_top M)
+  simp only [← modKernel_apply] at h_bound
+  exact ⟨_, h_bound⟩
 
 end WeilData
 

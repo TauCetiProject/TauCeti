@@ -8,42 +8,55 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.Schwartz
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Distribution.TemperateGrowth
+import TauCeti.Analysis.InnerProductSpace.Euclidean.Complex
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
-# Harmonic polynomials times Gaussians in one and two real dimensions
+# Harmonic polynomials times Gaussians
 
-Linear forms `x ↦ ⟪x, v⟫` on a real inner product space and the planar monomials `z^n` and
-`conj(z)^n` on `ℂ` are harmonic. Multiplying any of them by the Gaussian `exp (-b ‖x‖²)` with
-`Re b > 0` gives a Schwartz function whose Fourier transform is the same harmonic polynomial times
-a Gaussian:
+Linear forms `x ↦ ⟪x, v⟫` on a real inner product space, the planar monomials `z^n` and
+`conj(z)^n` on `ℂ`, and the antiholomorphic monomials `∏ᵢ conj(xᵢ)^νᵢ` on `ℂ^ι` are harmonic.
+Multiplying any of them by the Gaussian `exp (-b ‖x‖²)` with `Re b > 0` gives a Schwartz function
+whose Fourier transform is the same harmonic polynomial times a Gaussian:
 
 * on a finite-dimensional real inner product space `V` of dimension `d`, `⟪x, v⟫ exp (-b ‖x‖²)` has
   Fourier transform `(π / b)^(d/2 + 1) (-i) ⟪ξ, v⟫ exp (-π² ‖ξ‖² / b)`; on `ℝ` this covers
   `x^e exp (-b ‖x‖²)` for `e ≤ 1`;
 * on `ℂ`, both `z^n exp (-b ‖z‖²)` and `conj(z)^n exp (-b ‖z‖²)` have Fourier scalar
   `(π / b)^(n + 1) (-i)^n`, packaged for a signed angular frequency `k : ℤ` by
-  `TauCeti.complexHarmonicMonomial`.
+  `TauCeti.complexHarmonicMonomial`;
+* on `ℂ^ι = EuclideanSpace ℂ ι`, the antiholomorphic monomial `∏ᵢ conj(xᵢ)^νᵢ exp (-b ‖x‖²)` of
+  degree `|ν| = ∑ᵢ νᵢ` has Fourier scalar `(π / b)^(d + |ν|) (-i)^|ν|`, where `d` is the
+  cardinality of `ι`.
 
-These are the real-place and complex-place factors of the polynomial-weighted theta kernels used in
-Hecke's method. At `b = π y`, the scalar is `y^(-e - 1/2) (-i)^e` at a real place and
-`y^(-|k| - 1) (-i)^|k|` at a complex place: the extra `y^(-e)` or `y^(-|k|)` beyond the ordinary
-Gaussian transform records the harmonic degree. Both planar orientations are needed, since the sign
-of a character's angular frequency selects the monomial or its conjugate.
+The first two are the real-place and complex-place factors of the polynomial-weighted theta
+kernels used in Hecke's method. At `b = π y`, the scalar is `y^(-e - 1/2) (-i)^e` at a real place
+and `y^(-|k| - 1) (-i)^|k|` at a complex place: the extra `y^(-e)` or `y^(-|k|)` beyond the
+ordinary Gaussian transform records the harmonic degree. Both planar orientations are needed,
+since the sign of a character's angular frequency selects the monomial or its conjugate.
 
 On `V`, the directional derivative `∂_v` turns `exp (-b ‖x‖²)` into `-2b ⟪x, v⟫ exp (-b ‖x‖²)` and
 acts as multiplication by `2πi ⟪ξ, v⟫` on the Fourier side. On `ℂ`, the planar conjugate Wirtinger
 derivative kills `z^n`, turns the Gaussian into `-b z` times itself, and has Fourier multiplier
-`πi ξ`. The initial Gaussian transform is Mathlib's `fourier_gaussian_innerProductSpace`
-(S. Gouëzel).
+`πi ξ`. On `ℂ^ι`, the combination `∂_{eᵢ} - i ∂_{i eᵢ}` of directional derivatives along the
+`i`-th coordinate (twice the holomorphic Wirtinger derivative in `xᵢ`) kills every antiholomorphic
+monomial, since its derivative is conjugate linear, turns the Gaussian into `-2b conj(xᵢ)` times
+itself, and has Fourier multiplier `2πi conj(ξᵢ)`. The initial Gaussian transform is Mathlib's
+`fourier_gaussian_innerProductSpace` (S. Gouëzel).
+
+The antiholomorphic monomials on `ℂ^ι` are the polynomial weights `conj(x)^ν` of the
+Eisenstein–Kronecker theta functions of a lattice in `ℂ^ι`, whose transformation formula is the
+Poisson summation formula for these Schwartz functions.
 
 ## Main definitions
 
 * `TauCeti.complexHarmonicMonomial`: the signed planar harmonic monomial `conj(z)^k` (`k ≥ 0`) or
   `z^(-k)` (`k < 0`).
 * `SchwartzMap.complexPowMulGaussian`, `SchwartzMap.complexHarmonicGaussian`,
-  `SchwartzMap.innerMulGaussian`: harmonic polynomials times Gaussians as Schwartz functions.
+  `SchwartzMap.innerMulGaussian`, `SchwartzMap.prodConjPowMulGaussian`: harmonic polynomials times
+  Gaussians as Schwartz functions.
 
 ## Main results
 
@@ -54,6 +67,8 @@ derivative kills `z^n`, turns the Gaussian into `-b z` times itself, and has Fou
 * `TauCeti.fourier_pow_mul_cexp_neg_mul_norm_sq`,
   `TauCeti.fourier_conj_pow_mul_cexp_neg_mul_norm_sq`, and
   `TauCeti.fourier_complexHarmonicMonomial_mul_cexp_neg_mul_norm_sq`: planar Fourier transforms.
+* `TauCeti.fourier_prod_conj_pow_mul_cexp_neg_mul_norm_sq`: Fourier transform of
+  `∏ᵢ conj(xᵢ)^νᵢ exp (-b ‖x‖²)` on `EuclideanSpace ℂ ι`.
 
 ## References
 
@@ -445,5 +460,173 @@ theorem fourier_complexHarmonicMonomial_mul_cexp_neg_mul_norm_sq {b : ℂ} (hb :
   rcases k.eq_nat_or_neg with ⟨n, rfl | rfl⟩
   · simpa using fourier_conj_pow_mul_cexp_neg_mul_norm_sq hb n ξ
   · simpa using fourier_pow_mul_cexp_neg_mul_norm_sq hb n ξ
+
+end TauCeti
+
+/-! ### Antiholomorphic monomials on `ℂ^ι` -/
+
+namespace TauCeti
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The antiholomorphic monomial `x ↦ ∏ᵢ conj(xᵢ)^νᵢ` on `EuclideanSpace ℂ ι` has temperate
+growth. -/
+theorem hasTemperateGrowth_prod_conj_pow (ν : ι → ℕ) :
+    (fun x : EuclideanSpace ℂ ι ↦ ∏ i, conj (x i) ^ ν i).HasTemperateGrowth :=
+  Function.HasTemperateGrowth.prod _ fun i _ ↦
+    (conjCLE.toContinuousLinearMap.comp ((EuclideanSpace.proj i).restrictScalars ℝ)
+      ).hasTemperateGrowth.pow _
+
+/-- The derivative of the antiholomorphic monomial `x ↦ ∏ᵢ conj(xᵢ)^νᵢ` on `EuclideanSpace ℂ ι` is
+conjugate linear: its value at `i • v` is `-i` times its value at `v`. -/
+theorem fderiv_prod_conj_pow_I_smul (ν : ι → ℕ) (x v : EuclideanSpace ℂ ι) :
+    fderiv ℝ (fun y : EuclideanSpace ℂ ι ↦ ∏ i, conj (y i) ^ ν i) x (I • v) =
+      -I * fderiv ℝ (fun y : EuclideanSpace ℂ ι ↦ ∏ i, conj (y i) ^ ν i) x v := by
+  classical
+  have h := HasFDerivAt.finsetProd (u := Finset.univ) (x := x) fun i _ ↦
+    (conjCLE.toContinuousLinearMap.comp ((EuclideanSpace.proj i).restrictScalars ℝ)
+      ).hasFDerivAt.pow (ν i)
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+    PiLp.proj_apply, ContinuousLinearEquiv.coe_coe, conjCLE_apply] at h
+  rw [h.fderiv]
+  simp only [nsmul_eq_mul, sum_apply, smul_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_restrictScalars', map_smul, PiLp.proj_apply, smul_eq_mul,
+    ContinuousLinearEquiv.coe_coe, ContinuousAlgEquiv.coeCLE_apply, conjCAE_apply, map_mul, conj_I,
+    neg_mul, mul_neg, Finset.sum_neg_distrib, neg_inj, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  ring
+
+/-- Raising the exponent of `conj(xᵢ)` by one multiplies the antiholomorphic monomial by
+`conj(xᵢ)`. -/
+private theorem prod_conj_pow_add_single [DecidableEq ι] (ν : ι → ℕ) (i : ι)
+    (x : EuclideanSpace ℂ ι) :
+    ∏ j, conj (x j) ^ (ν + Pi.single i 1 : ι → ℕ) j = conj (x i) * ∏ j, conj (x j) ^ ν j := by
+  simp only [Pi.add_apply, pow_add, Finset.prod_mul_distrib, Pi.single_apply, pow_ite, pow_one,
+    pow_zero, Finset.prod_ite_eq', Finset.mem_univ, ite_true, mul_comm]
+
+end TauCeti
+
+namespace SchwartzMap
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The Gaussian `exp (-b ‖x‖²)` on `EuclideanSpace ℂ ι` multiplied by the antiholomorphic
+monomial `∏ᵢ conj(xᵢ)^νᵢ`, as a Schwartz function. -/
+def prodConjPowMulGaussian {b : ℂ} (hb : 0 < b.re) (ν : ι → ℕ) : 𝓢(EuclideanSpace ℂ ι, ℂ) :=
+  smulLeftCLM ℂ (fun x : EuclideanSpace ℂ ι ↦ ∏ i, conj (x i) ^ ν i) (gaussian hb)
+
+/-- The defining equation of `prodConjPowMulGaussian`. -/
+theorem prodConjPowMulGaussian_def {b : ℂ} (hb : 0 < b.re) (ν : ι → ℕ) :
+    prodConjPowMulGaussian hb ν =
+      smulLeftCLM ℂ (fun x : EuclideanSpace ℂ ι ↦ ∏ i, conj (x i) ^ ν i) (gaussian hb) :=
+  (rfl)
+
+/-- Evaluation of `prodConjPowMulGaussian`. -/
+@[simp]
+theorem prodConjPowMulGaussian_apply {b : ℂ} (hb : 0 < b.re) (ν : ι → ℕ)
+    (x : EuclideanSpace ℂ ι) :
+    prodConjPowMulGaussian hb ν x = (∏ i, conj (x i) ^ ν i) * cexp (-b * ‖x‖ ^ 2) := by
+  rw [prodConjPowMulGaussian, smulLeftCLM_apply_apply (TauCeti.hasTemperateGrowth_prod_conj_pow ν),
+    gaussian_apply, smul_eq_mul]
+
+/-- In degree zero, `prodConjPowMulGaussian` is the Gaussian. -/
+@[simp]
+theorem prodConjPowMulGaussian_zero {b : ℂ} (hb : 0 < b.re) :
+    prodConjPowMulGaussian hb (0 : ι → ℕ) = gaussian hb := by
+  ext x
+  simp
+
+/-- The combination `∂_{eᵢ} - i ∂_{i eᵢ}` of directional derivatives along the `i`-th coordinate
+raises the exponent of `conj(xᵢ)` by one, with the factor `-2b`. -/
+theorem lineDerivOp_sub_I_smul_lineDerivOp_prodConjPowMulGaussian [DecidableEq ι] {b : ℂ}
+    (hb : 0 < b.re) (ν : ι → ℕ) (i : ι) :
+    ∂_{EuclideanSpace.single i (1 : ℂ)} (prodConjPowMulGaussian hb ν) -
+        I • ∂_{I • EuclideanSpace.single i (1 : ℂ)} (prodConjPowMulGaussian hb ν) =
+      (-2 * b) • prodConjPowMulGaussian hb (ν + Pi.single i 1) := by
+  ext x
+  have hP : DifferentiableAt ℝ (fun y : EuclideanSpace ℂ ι ↦ ∏ i, conj (y i) ^ ν i) x :=
+    (TauCeti.hasTemperateGrowth_prod_conj_pow ν).1.differentiable (by simp) x
+  have hG : DifferentiableAt ℝ (fun y : EuclideanSpace ℂ ι ↦ cexp (-b * ‖y‖ ^ 2)) x := by
+    rw [← coe_gaussian hb]
+    exact (gaussian hb).differentiableAt
+  simp only [sub_apply, smul_apply, lineDerivOp_apply_eq_fderiv, smul_eq_mul,
+    funext (prodConjPowMulGaussian_apply hb ν), prodConjPowMulGaussian_apply,
+    TauCeti.prod_conj_pow_add_single]
+  rw [fderiv_fun_mul hP hG]
+  simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul,
+    TauCeti.fderiv_prod_conj_pow_I_smul, TauCeti.fderiv_cexp_neg_mul_norm_sq]
+  linear_combination (-2 * b * (∏ i, conj (x i) ^ ν i) * cexp (-b * ‖x‖ ^ 2)) *
+      EuclideanSpace.real_inner_single_one_sub_I_mul x i +
+    cexp (-b * ‖x‖ ^ 2) *
+      fderiv ℝ (fun y : EuclideanSpace ℂ ι ↦ ∏ j, conj (y j) ^ ν j) x
+        (EuclideanSpace.single i 1) * I_sq
+
+end SchwartzMap
+
+namespace TauCeti
+
+variable {ι : Type*} [Fintype ι]
+
+/-- On the Fourier side, raising the exponent of `conj(xᵢ)` in `prodConjPowMulGaussian` by one
+multiplies the transform by `-(π i / b) conj(ξᵢ)`. -/
+private theorem fourier_prodConjPowMulGaussian_add_single [DecidableEq ι] {b : ℂ}
+    (hb : 0 < b.re) (ν : ι → ℕ) (i : ι) (ξ : EuclideanSpace ℂ ι) :
+    𝓕 (SchwartzMap.prodConjPowMulGaussian hb (ν + Pi.single i 1) : EuclideanSpace ℂ ι → ℂ) ξ =
+      -(π * I) / b * conj (ξ i) *
+        𝓕 (SchwartzMap.prodConjPowMulGaussian hb ν : EuclideanSpace ℂ ι → ℂ) ξ := by
+  have hb' : b ≠ 0 := fun h ↦ by simp [h] at hb
+  have h := congrArg (fun f : 𝓢(EuclideanSpace ℂ ι, ℂ) ↦ 𝓕 f ξ)
+    (SchwartzMap.lineDerivOp_sub_I_smul_lineDerivOp_prodConjPowMulGaussian hb ν i)
+  simp only [← SchwartzMap.fourierTransformCLM_apply ℂ, map_sub, map_smul] at h
+  simp only [SchwartzMap.fourierTransformCLM_apply, sub_apply, smul_apply,
+    SchwartzMap.fourier_lineDerivOp_apply, smul_eq_mul, SchwartzMap.fourier_coe] at h
+  apply mul_left_cancel₀ (mul_ne_zero (by norm_num : (-2 : ℂ) ≠ 0) hb')
+  rw [← h, ← EuclideanSpace.real_inner_single_one_sub_I_mul ξ i]
+  field_simp
+
+/-- **The Fourier transform of an antiholomorphic monomial times a Gaussian** on
+`EuclideanSpace ℂ ι`, for `Re b > 0`, `d` the cardinality of `ι` and `|ν| = ∑ᵢ νᵢ`:
+`𝓕 (fun x ↦ ∏ᵢ conj(xᵢ)^νᵢ exp (-b ‖x‖²)) ξ =
+  (π / b)^(d + |ν|) (-i)^|ν| ∏ᵢ conj(ξᵢ)^νᵢ exp (-π² ‖ξ‖² / b)`. -/
+theorem fourier_prod_conj_pow_mul_cexp_neg_mul_norm_sq {b : ℂ} (hb : 0 < b.re) (ν : ι → ℕ)
+    (ξ : EuclideanSpace ℂ ι) :
+    𝓕 (fun x : EuclideanSpace ℂ ι ↦ (∏ i, conj (x i) ^ ν i) * cexp (-b * ‖x‖ ^ 2)) ξ =
+      (π / b) ^ (Fintype.card ι + ∑ i, ν i) * (-I) ^ (∑ i, ν i) * (∏ i, conj (ξ i) ^ ν i) *
+        cexp (-π ^ 2 * ‖ξ‖ ^ 2 / b) := by
+  classical
+  rw [← funext (SchwartzMap.prodConjPowMulGaussian_apply hb ν)]
+  -- Induction on the degree `|ν|`, removing one factor `conj(xᵢ)` at a time.
+  induction hn : ∑ i, ν i generalizing ν with
+  | zero =>
+    have hν : ν = 0 := funext fun i ↦ (Finset.sum_eq_zero_iff.1 hn) i (Finset.mem_univ i)
+    subst hν
+    have hfin : Module.finrank ℝ (EuclideanSpace ℂ ι) = 2 * Fintype.card ι := by
+      rw [← Module.finrank_mul_finrank ℝ ℂ (EuclideanSpace ℂ ι)]
+      simp
+    rw [SchwartzMap.prodConjPowMulGaussian_zero, SchwartzMap.coe_gaussian,
+      fourier_gaussian_innerProductSpace hb, hfin]
+    push_cast
+    rw [mul_div_cancel_left₀ _ two_ne_zero, cpow_natCast]
+    simp
+  | succ n ih =>
+    obtain ⟨i, hi⟩ : ∃ i, ν i ≠ 0 := by
+      by_contra! h
+      simp [h] at hn
+    set μ := ν - Pi.single i 1 with hμ
+    have hν : ν = μ + Pi.single i 1 := by
+      funext j
+      by_cases hj : j = i
+      · subst hj
+        simp only [hμ, Pi.add_apply, Pi.sub_apply, Pi.single_eq_same]
+        omega
+      · simp [hμ, hj]
+    have hsum : ∑ j, μ j = n := by
+      have := congrArg (fun ν : ι → ℕ ↦ ∑ j, ν j) hν
+      simp only [Pi.add_apply, Finset.sum_add_distrib] at this
+      simp at this
+      omega
+    rw [hν, fourier_prodConjPowMulGaussian_add_single, ih μ hsum, prod_conj_pow_add_single,
+      ← add_assoc, pow_succ, pow_succ]
+    ring
 
 end TauCeti

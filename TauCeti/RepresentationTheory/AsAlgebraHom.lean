@@ -83,6 +83,8 @@ the group algebra to the vanishing of the norm map.
   modules of the trivial representations, semilinearly over `k[G] ≃+* k[H]`.
 * `Representation.trivialAsModuleCompHomEquiv`: along a monoid homomorphism `f : H →* G`, the
   module of the trivial representation of `G`, restricted to `k[H]`, is that of `H`.
+* `Representation.trivialAsModuleBaseChangeEquiv`: for a `k`-algebra `k'`, the base change
+  `k' ⊗[k] k` of the trivial module is the trivial module `k'`, compatibly with `k[G] → k'[G]`.
 * `Representation.Equiv.conjAlgEquiv_asAlgebraHom`: an equivalence of representations conjugates
   the action of the monoid algebra.
 * `Representation.asAlgebraHom_quotient_mk`: the action on a quotient representation is induced
@@ -188,11 +190,10 @@ theorem mem_centralizer_range_asAlgebraHom_iff (ρ : Representation k G V) {x : 
 noncomputable def intertwiningMapEquivCentralizer (ρ : Representation k G V) :
     ρ.IntertwiningMap ρ ≃ₐ[k] Subalgebra.centralizer k (Set.range ρ.asAlgebraHom) :=
   (IntertwiningMap.equivAlgEnd ρ).trans
-    ((TauCeti.centralizerLsmulAlgEquivEnd (M := ρ.asModule) Set.univ
-      (Algebra.adjoin_univ k _)).symm.trans
+    ((TauCeti.centralizerRangeLsmulAlgEquivEnd k (MonoidAlgebra k G) ρ.asModule).symm.trans
       (((ρ.asModuleEquiv.conjAlgEquiv k).subalgebraMap _).trans
         (Subalgebra.equivOfEq _ _ (by
-          rw [AlgEquiv.map_centralizer, Set.image_univ, ← Set.range_comp]
+          rw [AlgEquiv.map_centralizer, ← Set.range_comp]
           refine congrArg (fun f : MonoidAlgebra k G → Module.End k V ↦
             Subalgebra.centralizer k (Set.range f)) (funext fun a ↦ LinearMap.ext fun x ↦ ?_)
           simp [LinearEquiv.conjAlgEquiv_apply, asModuleEquiv_map_smul]))))
@@ -204,7 +205,7 @@ theorem val_intertwiningMapEquivCentralizer_apply (ρ : Representation k G V)
     (ρ.intertwiningMapEquivCentralizer f).val = f.toLinearMap := by
   simp only [intertwiningMapEquivCentralizer, AlgEquiv.trans_apply,
     Subalgebra.equivOfEq_apply, AlgEquiv.subalgebraMap_apply_coe,
-    TauCeti.centralizerLsmulAlgEquivEnd_symm_apply]
+    TauCeti.centralizerRangeLsmulAlgEquivEnd_symm_apply]
   -- The remaining conjugation is through the identity type synonym `ρ.asModule`;
   -- Mathlib's `equivAlgEnd` preserves the underlying function by construction.
   rfl
@@ -407,6 +408,48 @@ theorem asModuleEquiv_trivialAsModuleCompHomEquiv (f : H →* G) (v : (trivial k
   (trivial k G V).asModuleEquiv.apply_symm_apply _
 
 end MonoidHom
+
+section BaseChange
+
+open _root_.TensorProduct
+
+variable (k G) (k' : Type*) [CommSemiring k'] [Algebra k k']
+
+/-- Base change of the trivial module: for a commutative `k`-algebra `k'`, the base change
+`k' ⊗[k] k` of the module of the trivial representation of `G` on `k` is the module of the trivial
+representation of `G` on `k'`. It is compatible with the coefficient map `k[G] → k'[G]`
+(`Representation.trivialAsModuleBaseChangeEquiv_one_tmul_smul`). -/
+def trivialAsModuleBaseChangeEquiv :
+    k' ⊗[k] (trivial k G k).asModule ≃ₗ[k'] (trivial k' G k').asModule :=
+  AlgebraTensorModule.congr (.refl k' k') (trivial k G k).asModuleEquiv ≪≫ₗ
+    AlgebraTensorModule.rid k k' k' ≪≫ₗ (trivial k' G k').asModuleEquiv.symm
+
+variable {k G k'}
+
+/-- `Representation.trivialAsModuleBaseChangeEquiv` sends `r ⊗ v` to `v • r` on the underlying
+spaces. -/
+theorem asModuleEquiv_trivialAsModuleBaseChangeEquiv_tmul (r : k')
+    (v : (trivial k G k).asModule) :
+    (trivial k' G k').asModuleEquiv (trivialAsModuleBaseChangeEquiv k G k' (r ⊗ₜ v)) =
+      (trivial k G k).asModuleEquiv v • r := by
+  simp [trivialAsModuleBaseChangeEquiv]
+
+/-- The identification `k' ⊗[k] k ≃ k'` of trivial modules is compatible with the coefficient map
+`k[G] → k'[G]`. -/
+theorem trivialAsModuleBaseChangeEquiv_one_tmul_smul (a : MonoidAlgebra k G)
+    (v : (trivial k G k).asModule) :
+    trivialAsModuleBaseChangeEquiv k G k' (1 ⊗ₜ (a • v)) =
+      MonoidAlgebra.mapAlgHom G (Algebra.ofId k k') a •
+        trivialAsModuleBaseChangeEquiv k G k' (1 ⊗ₜ v) := by
+  have ha : MonoidAlgebra.augmentation k' G (MonoidAlgebra.mapAlgHom G (Algebra.ofId k k') a) =
+      algebraMap k k' (MonoidAlgebra.augmentation k G a) := by
+    rw [← AlgHom.coe_toRingHom, MonoidAlgebra.toRingHom_mapAlgHom]
+    simp
+  apply (trivial k' G k').asModuleEquiv.injective
+  simp [asModuleEquiv_trivialAsModuleBaseChangeEquiv_tmul, trivial_asModule_smul, ha, smul_tmul',
+    Algebra.smul_def, mul_comm]
+
+end BaseChange
 
 end Representation
 
