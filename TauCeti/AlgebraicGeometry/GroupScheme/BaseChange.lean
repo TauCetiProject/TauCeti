@@ -239,12 +239,8 @@ theorem mapGrp_map_pullback_eq_of_range_subset {G H : Grp (Over X)} {a b : G ⟶
     (hsub : Set.range t' ⊆ Set.range t)
     (h : (Over.pullback t).mapGrp.map a = (Over.pullback t).mapGrp.map b) :
     (Over.pullback t').mapGrp.map a = (Over.pullback t').mapGrp.map b :=
-  -- `rw [← IsOpenImmersion.lift_fac t t' hsub]` fails, as the instance argument of
-  -- `Over.pullback` depends on the morphism, so the transport goes through an explicit motive.
-  Eq.subst (motive := fun u : T' ⟶ X ↦ (Over.pullback u).mapGrp.map a =
-      (Over.pullback u).mapGrp.map b) (IsOpenImmersion.lift_fac t t' hsub)
-    (Over.mapGrp_map_pullback_comp_eq _ t
-      (congrArg (Over.pullback (IsOpenImmersion.lift t t' hsub)).mapGrp.map h))
+  Grp.hom_ext _ _ (Over.pullback_map_eq_map_of_comp_eq (u := a.hom.hom) (v := b.hom.hom)
+    (IsOpenImmersion.lift_fac t t' hsub) congr($(h).hom.hom))
 
 end TauCeti.GroupScheme
 

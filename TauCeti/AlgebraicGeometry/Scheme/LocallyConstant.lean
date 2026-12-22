@@ -59,7 +59,9 @@ theorem mem_range_ι_fiberClopens {x : X} :
     x ∈ Set.range (Scheme.Opens.ι (φ.fiberClopens a).toOpens) ↔ φ x = a := by
   rw [range_ι_fiberClopens, Set.mem_preimage, Set.mem_singleton_iff]
 
-/-- `φ` takes the value `a` at every point of the open subscheme on the fibre `φ⁻¹(a)`. -/
+/-- `φ` takes the value `a` at every point of the open subscheme on the fibre `φ⁻¹(a)`. It is a
+pre-simp lemma, so that it fires before `Scheme.Opens.ι_apply` rewrites the inclusion. -/
+@[simp↓]
 theorem apply_ι_fiberClopens (x : (φ.fiberClopens a).toOpens) :
     φ (Scheme.Opens.ι (φ.fiberClopens a).toOpens x) = a :=
   (φ.mem_range_ι_fiberClopens a).mp ⟨x, rfl⟩

@@ -12,6 +12,7 @@ import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.Algebra.Bialgebra.MonoidAlgebra.GroupLike.Coefficient
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.BaseChange.Coordinate
 import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+import TauCeti.CategoryTheory.Functor.Basic
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
@@ -46,9 +47,8 @@ over `a`, since `D_S(M)` is the coproduct of these clopen subschemes
 one after base change to each fibre of `g`
 (`AlgebraicGeometry.Scheme.OpenCover.isMonHom_of_pullback_map_eq`). The two constructions are
 inverse, as homomorphisms agreeing on an open cover of `S` are equal. The correspondence commutes
-with base change along any `t : T ⟶ S`: on underlying schemes, this is checked on the preimage
-in `D_T(M)` of each fibre of `g ∘ t`, which maps into the preimage in `D_S(M)` of the
-corresponding fibre of `g`.
+with base change along any `t : T ⟶ S`: after base change to the fibre of `g ∘ t` over `a`,
+both sides are `D(a)`.
 
 ## Main declarations
 
@@ -189,14 +189,13 @@ private theorem eq_of_mapGrp_map_eq {f : diagonalizable S M ⟶ diagonalizable S
   obtain ⟨y', hy'⟩ := hs'
   obtain ⟨z, -, -⟩ := Scheme.Pullback.exists_preimage_pullback y y' hy'.symm
   have : Nonempty ↥(pullback t t') := ⟨z⟩
-  have h₁ := Over.mapGrp_map_pullback_comp_eq (pullback.fst t t') t
-    (congrArg (Over.pullback (pullback.fst t t')).mapGrp.map h)
-  -- `rw [← pullback.condition] at h₂` fails, as the instance argument of `Over.pullback` depends
-  -- on the composite, so the transport goes through an explicit motive.
-  have h₂ := Eq.subst (motive := fun u : pullback t t' ⟶ S ↦ (Over.pullback u).mapGrp.map f =
-      (Over.pullback u).mapGrp.map (diagonalizableMap S ψ)) pullback.condition.symm
-    (Over.mapGrp_map_pullback_comp_eq (pullback.snd t t') t'
-      (congrArg (Over.pullback (pullback.snd t t')).mapGrp.map h'))
+  have h₁ : (Over.pullback (pullback.fst t t' ≫ t)).mapGrp.map f =
+      (Over.pullback (pullback.fst t t' ≫ t)).mapGrp.map (diagonalizableMap S φ) :=
+    Grp.hom_ext _ _ (Over.pullback_map_eq_map_of_comp_eq rfl congr($(h).hom.hom))
+  have h₂ : (Over.pullback (pullback.fst t t' ≫ t)).mapGrp.map f =
+      (Over.pullback (pullback.fst t t' ≫ t)).mapGrp.map (diagonalizableMap S ψ) :=
+    Grp.hom_ext _ _
+      (Over.pullback_map_eq_map_of_comp_eq pullback.condition.symm congr($(h').hom.hom))
   apply diagonalizableMap_injective (pullback t t')
   rw [← cancel_epi (diagonalizableBaseChangeIso M (pullback.fst t t' ≫ t)).hom,
     ← diagonalizableBaseChangeIso_hom_naturality, ← diagonalizableBaseChangeIso_hom_naturality,
@@ -245,22 +244,17 @@ private theorem pullback_map_glueDiagonalizableMap (g : LocallyConstant S (N →
     (Over.pullback (Scheme.Opens.ι (g.fiberClopens a).toOpens)).map (glueDiagonalizableMap g) =
       (Over.pullback (Scheme.Opens.ι (g.fiberClopens a).toOpens)).map
         (diagonalizableMap S a).hom.hom := by
-  rw [Over.pullback_map_eq_map_iff_counit_comp_eq]
-  ext1
-  -- The restriction of `D_S(M)` to the fibre of `g` over `a` lands in the fibre of
-  -- `comapDiagonalizable g` over `a`.
+  rw [Over.pullback_map_eq_map_iff]
+  -- The restriction of `D_S(M)` to the fibre of `g` over `a` is the preimage of that fibre, which
+  -- is the fibre of `comapDiagonalizable g` over `a`.
   have hsub : Set.range
-      ((Over.mapPullbackAdj (Scheme.Opens.ι (g.fiberClopens a).toOpens)).counit.app
-        (diagonalizable S M).X).left ⊆
-          Set.range (Scheme.Opens.ι ((comapDiagonalizable g).fiberClopens a).toOpens) := by
-    rintro _ ⟨z, rfl⟩
-    have hz := g.apply_ι_fiberClopens a
-      (pullback.snd (diagonalizable S M).X.hom (Scheme.Opens.ι (g.fiberClopens a).toOpens) z)
-    rw [← Scheme.Hom.comp_apply, ← pullback.condition, Scheme.Hom.comp_apply] at hz
-    rw [LocallyConstant.mem_range_ι_fiberClopens]
-    simpa using hz
-  rw [Over.comp_left, Over.comp_left, ← IsOpenImmersion.lift_fac _ _ hsub, Category.assoc,
-    Category.assoc, glueDiagonalizableMap_left, ι_glueDiagonalizableMapLeft]
+      (pullback.fst (diagonalizable S M).X.hom (Scheme.Opens.ι (g.fiberClopens a).toOpens)) ⊆
+        Set.range (Scheme.Opens.ι ((comapDiagonalizable g).fiberClopens a).toOpens) := by
+    rw [Scheme.Pullback.range_fst, LocallyConstant.range_ι_fiberClopens,
+      LocallyConstant.range_ι_fiberClopens]
+    rfl
+  rw [← IsOpenImmersion.lift_fac _ _ hsub, Category.assoc, Category.assoc,
+    glueDiagonalizableMap_left, ι_glueDiagonalizableMapLeft]
 
 private instance isMonHom_glueDiagonalizableMap (g : LocallyConstant S (N →+ M)) :
     IsMonHom (glueDiagonalizableMap g) :=
@@ -278,32 +272,6 @@ private theorem mapGrp_map_homMk_glueDiagonalizableMap (g : LocallyConstant S (N
     (Grp.hom_ext _ _ (pullback_map_glueDiagonalizableMap g φ))
   rintro _ ⟨x, rfl⟩
   exact (g.mem_range_ι_fiberClopens φ).mpr (h x)
-
-/-- On underlying schemes, the glued morphism of `g.comap t` commutes with the morphisms
-`D_T(M) ⟶ D_S(M)` and `D_T(N) ⟶ D_S(N)` induced by `t : T ⟶ S`. -/
-private theorem glueDiagonalizableMapLeft_comap_diagonalizableBaseChangeMap
-    (g : LocallyConstant S (N →+ M)) {T : Scheme.{u}} (t : T ⟶ S) :
-    glueDiagonalizableMapLeft (g.comap t.base.hom) ≫ diagonalizableBaseChangeMap N t =
-      diagonalizableBaseChangeMap M t ≫ glueDiagonalizableMapLeft g := by
-  rw [← cancel_epi (Sigma.desc fun a ↦ Scheme.Opens.ι
-    ((comapDiagonalizable (g.comap t.base.hom)).fiberClopens a).toOpens)]
-  ext a : 1
-  -- The fibre over `a` in `D_T(M)` maps into the fibre over `a` in `D_S(M)`.
-  have hsub : Set.range (Scheme.Opens.ι
-      ((comapDiagonalizable (g.comap t.base.hom)).fiberClopens a).toOpens ≫
-        diagonalizableBaseChangeMap M t) ⊆
-          Set.range (Scheme.Opens.ι ((comapDiagonalizable g).fiberClopens a).toOpens) := by
-    rintro _ ⟨z, rfl⟩
-    have hz := (comapDiagonalizable (g.comap t.base.hom)).apply_ι_fiberClopens a z
-    rw [LocallyConstant.mem_range_ι_fiberClopens, Scheme.Hom.comp_apply,
-      LocallyConstant.coe_comap_apply, ← Scheme.Hom.comp_apply, diagonalizableBaseChangeMap_hom,
-      Scheme.Hom.comp_apply]
-    exact hz
-  have hfac := IsOpenImmersion.lift_fac _ _ hsub
-  rw [Sigma.ι_comp_desc_assoc, Sigma.ι_comp_desc_assoc,
-    reassoc_of% ι_glueDiagonalizableMapLeft (g.comap t.base.hom) a,
-    diagonalizableMap_left_diagonalizableBaseChangeMap, ← reassoc_of% hfac,
-    ← reassoc_of% hfac, ι_glueDiagonalizableMapLeft]
 
 /-- The homomorphism `N →+ M` that a homomorphism `f : D_S(M) ⟶ D_S(N)` induces near each point
 of `S`, as a locally constant function on `S`. -/
@@ -378,22 +346,18 @@ theorem diagonalizableMapLocallyConstantEquiv_comap (g : LocallyConstant S (N �
       (diagonalizableBaseChangeIso M t).inv ≫
         (Over.pullback t).mapGrp.map (diagonalizableMapLocallyConstantEquiv S M N g) ≫
           (diagonalizableBaseChangeIso N t).hom := by
-  rw [← Category.assoc, ← Iso.comp_inv_eq]
-  -- On underlying schemes, compare the components in `D_S(N)` and in `T` of the pullback
-  -- `D_S(N) ×_S T`.
-  have key : glueDiagonalizableMapLeft (g.comap t.base.hom) ≫ diagonalizableToPullback N t =
-      diagonalizableToPullback M t ≫ ((Over.pullback t).map (glueDiagonalizableMap g)).left := by
-    apply pullback.hom_ext
-    · rw [Category.assoc, diagonalizableToPullback_fst,
-        glueDiagonalizableMapLeft_comap_diagonalizableBaseChangeMap]
-      simp only [Category.assoc, Over.pullback_map_left, pullback.lift_fst,
-        diagonalizableToPullback_fst_assoc, glueDiagonalizableMap_left]
-    · rw [Category.assoc, diagonalizableToPullback_snd]
-      simp only [Category.assoc, Over.pullback_map_left, pullback.lift_snd,
-        diagonalizableToPullback_snd]
-      exact Over.w (glueDiagonalizableMap (g.comap t.base.hom))
-  rw [diagonalizableToPullback_def, diagonalizableToPullback_def] at key
-  exact Grp.hom_ext _ _ (Over.OverMorphism.ext key)
+  -- Both sides are `D(a)` after base change to the fibre `i` of `g ∘ t` over `a`.
+  refine Scheme.OpenCover.grp_hom_ext (T.openCoverOfIsOpenCover _
+    (.mk (g.comap t.base.hom).iSup_toOpens_fiberClopens)) fun (a : N →+ M) ↦ ?_
+  let i := Scheme.Opens.ι ((g.comap t.base.hom).fiberClopens a).toOpens
+  have hi := (g.comap t.base.hom).apply_ι_fiberClopens a
+  have h := (Functor.map_eq_map_iff_of_iso (Over.mapGrpPullbackComp i t)).mp
+    (mapGrp_map_diagonalizableMapLocallyConstantEquiv g (i ≫ t) hi)
+  rw [Functor.comp_map, Functor.comp_map] at h
+  change (Over.pullback i).mapGrp.map _ = (Over.pullback i).mapGrp.map _
+  rw [mapGrp_map_diagonalizableMapLocallyConstantEquiv _ _ hi, Functor.map_comp, Functor.map_comp,
+    h, ← Functor.map_comp, ← Functor.map_comp, diagonalizableBaseChangeIso_hom_naturality,
+    Iso.inv_hom_id_assoc]
 
 /-- The locally constant function corresponding to the base change along `t : T ⟶ S` of a
 homomorphism `f : D_S(M) ⟶ D_S(N)` is the function corresponding to `f`, composed with `t`. -/

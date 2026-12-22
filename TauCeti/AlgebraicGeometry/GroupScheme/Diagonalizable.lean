@@ -203,12 +203,6 @@ noncomputable def diagonalizableToPullback :
     (diagonalizable S' M).X.left ⟶ pullback (diagonalizable S M).X.hom f :=
   (diagonalizableBaseChangeIso M f).inv.hom.hom.left
 
-/-- `diagonalizableToPullback` is the inverse of `diagonalizableBaseChangeIso` on underlying
-schemes. -/
-theorem diagonalizableToPullback_def :
-    diagonalizableToPullback M f = (diagonalizableBaseChangeIso M f).inv.hom.hom.left :=
-  (rfl)
-
 /-- `diagonalizableToPullback` is an isomorphism: it underlies the inverse of
 `diagonalizableBaseChangeIso`. -/
 instance isIso_diagonalizableToPullback : IsIso (diagonalizableToPullback M f) :=
