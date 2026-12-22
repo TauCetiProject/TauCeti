@@ -44,7 +44,8 @@ scalar. The flip law assumes this property for the second input coefficient spac
 
 It also proves the norm-free interior-product antiderivation law
 `ι_v (φ ∧ ψ) = ι_v φ ∧ ψ + (-1) ^ (deg φ) • φ ∧ ι_v ψ`, using
-`ContinuousAlternatingMap.curryLeftTopological` from the accompanying Curry module.
+`ContinuousAlternatingMap.curryLeftTopological` from the accompanying Curry module; it is read off
+from the algebraic rule `AlternatingMap.curryLeft_pairedWedge` on the underlying alternating maps.
 The normed counterpart is `ContinuousAlternatingMap.curryLeft_pairedWedge`. Consequently a wedge
 `α ∧ ψ` with a one-form `α`, evaluated on `(u, w)` where `α` kills every vector of `w`, is the
 pairing of `α u` with `ψ w` (`ContinuousAlternatingMap.pairedWedge_apply_vecCons_of_forall`).
@@ -618,56 +619,12 @@ open Equiv
 
 variable {k l : ℕ}
 
-private lemma sum_sign_smul_insertNth_castAdd [ContinuousAdd F₁] [ContinuousConstSMul ℝ F₁]
-    (mu : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
-    (phi : E [⋀^Fin (k + 1)]→L[ℝ] F₁) (psi : E [⋀^Fin (l + 1)]→L[ℝ] F₂) (v : E)
-    (w : Fin (k + 1 + l) → E) (i : Fin (k + 1)) :
-    (-1 : ℤ) ^ (Fin.castAdd (l + 1) i : ℕ) • ∑ τ : Perm (Fin (k + 1 + l)), Perm.sign τ •
-      mu (phi fun a => Fin.insertNth (α := fun _ => E)
-          (Fin.castAdd (l + 1) i : Fin (k + 1 + l + 1)) v (w ∘ τ) (Fin.castAdd (l + 1) a))
-        (psi fun b => Fin.insertNth (α := fun _ => E)
-          (Fin.castAdd (l + 1) i : Fin (k + 1 + l + 1)) v (w ∘ τ) (Fin.natAdd (k + 1) b)) =
-      ∑ sigma : Perm (Fin (k + (l + 1))), Perm.sign sigma •
-        mu (phi.curryLeftTopological v fun a =>
-            (w ∘ Fin.cast (show k + (l + 1) = k + 1 + l by omega)) (sigma (Fin.castAdd (l + 1) a)))
-          (psi fun b =>
-            (w ∘ Fin.cast (show k + (l + 1) = k + 1 + l by omega)) (sigma (Fin.natAdd k b))) := by
-  have hsign : (-1 : ℤ) ^ (Fin.castAdd (l + 1) i : ℕ) * (-1) ^ (i : ℕ) = 1 := by
-    simp [← mul_pow]
-  simp_rw [Fin.insertNth_castAdd_comp_castAdd, Fin.insertNth_castAdd_apply_natAdd,
-    ContinuousAlternatingMap.map_insertNth', ← curryLeftTopological_apply_apply]
-  simp only [map_zsmul, FunLike.coe_smul, Pi.smul_apply, smul_comm (Perm.sign _),
-    ← Finset.smul_sum, smul_smul, hsign, one_smul]
-  symm
-  refine Fintype.sum_equiv (finCongr (show k + (l + 1) = k + 1 + l by omega)).permCongr _ _
-    fun sigma => ?_
-  simp [Perm.sign_permCongr]
-
-private lemma sum_sign_smul_insertNth_natAdd [ContinuousAdd F₂] [ContinuousConstSMul ℝ F₂]
-    (mu : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
-    (phi : E [⋀^Fin (k + 1)]→L[ℝ] F₁) (psi : E [⋀^Fin (l + 1)]→L[ℝ] F₂) (v : E)
-    (w : Fin (k + 1 + l) → E) (i : Fin (l + 1)) :
-    (-1 : ℤ) ^ (Fin.natAdd (k + 1) i : ℕ) • ∑ τ : Perm (Fin (k + 1 + l)), Perm.sign τ •
-      mu (phi fun a => Fin.insertNth (α := fun _ => E)
-          (Fin.natAdd (k + 1) i : Fin (k + 1 + l + 1)) v (w ∘ τ) (Fin.castAdd (l + 1) a))
-        (psi fun b => Fin.insertNth (α := fun _ => E)
-          (Fin.natAdd (k + 1) i : Fin (k + 1 + l + 1)) v (w ∘ τ) (Fin.natAdd (k + 1) b)) =
-      (-1 : ℝ) ^ (k + 1) • ∑ sigma : Perm (Fin (k + 1 + l)), Perm.sign sigma •
-        mu (phi fun a => w (sigma (Fin.castAdd l a)))
-          (psi.curryLeftTopological v fun b => w (sigma (Fin.natAdd (k + 1) b))) := by
-  have hsign : (-1 : ℤ) ^ (Fin.natAdd (k + 1) i : ℕ) * (-1 : ℤ) ^ (i : ℕ) = (-1 : ℤ) ^ (k + 1) := by
-    simp [pow_add, mul_assoc, ← mul_pow]
-  simp_rw [Fin.insertNth_natAdd_apply_castAdd, Fin.insertNth_natAdd_comp_natAdd,
-    ContinuousAlternatingMap.map_insertNth', ← curryLeftTopological_apply_apply]
-  simp only [map_zsmul, smul_comm (Perm.sign _), ← Finset.smul_sum, smul_smul, hsign,
-    Function.comp_apply]
-  rw [← Int.cast_smul_eq_zsmul ℝ]
-  simp only [Int.cast_pow, Int.cast_neg, Int.cast_one]
-
 /-- The interior product is an antiderivation of degree `-1` for the paired wedge:
 `ι_v (φ ∧ ψ) = ι_v φ ∧ ψ + (-1) ^ (k + 1) • φ ∧ ι_v ψ` for a `(k + 1)`-form `φ`.
 This is the topological counterpart of `ContinuousAlternatingMap.curryLeft_pairedWedge` and the
-formula of Lee, *Introduction to Smooth Manifolds*, 2nd ed., Lemma 14.13. -/
+formula of Lee, *Introduction to Smooth Manifolds*, 2nd ed., Lemma 14.13. It follows from the
+algebraic rule `AlternatingMap.curryLeft_pairedWedge` through
+`ContinuousAlternatingMap.pairedWedge_toAlternatingMap_eq_pairedWedge`. -/
 theorem curryLeftTopological_pairedWedge
     [ContinuousAdd F₁] [ContinuousConstSMul ℝ F₁]
     [ContinuousAdd F₂] [ContinuousConstSMul ℝ F₂]
@@ -682,41 +639,15 @@ theorem curryLeftTopological_pairedWedge
         (w ∘ Fin.cast (show k + (l + 1) = k + 1 + l by omega)) +
         (-1 : ℝ) ^ (k + 1) •
           pairedWedge (k := k + 1) (l := l) mu hmu phi (curryLeftTopological (n := l) psi v) w := by
-  rw [curryLeftTopological_apply_apply, pairedWedge_apply, pairedWedge_apply, pairedWedge_apply]
-  let g : (Fin (k + 1 + l + 1) → E) → F₃ := fun y =>
-    mu (phi fun i => y (Fin.castAdd (l + 1) i))
-      (psi fun j => y (Fin.natAdd (k + 1) j))
-  have hexp := TauCeti.sum_sign_smul_cons_comp_eq_sum_insertNth
-    (n := k + 1 + l) g v w
-  simp only [g, Function.comp_apply] at hexp
-  have hexp' : (∑ sigma : Perm (Fin (k + 1 + (l + 1))), Perm.sign sigma •
-      mu (phi fun i =>
-        Fin.cons (α := fun _ : Fin (k + 1 + l + 1) => E) v w
-          (sigma (Fin.castAdd (l + 1) i)))
-        (psi fun j =>
-          Fin.cons (α := fun _ : Fin (k + 1 + l + 1) => E) v w
-            (sigma (Fin.natAdd (k + 1) j)))) =
-      ∑ j : Fin (k + 1 + l + 1), (-1 : ℤ) ^ (j : ℕ) •
-        ∑ tau : Perm (Fin (k + 1 + l)), Perm.sign tau •
-          mu (phi fun i => Fin.insertNth (α := fun _ => E) j v (w ∘ tau)
-              (Fin.castAdd (l + 1) i))
-            (psi fun q => Fin.insertNth (α := fun _ => E) j v (w ∘ tau)
-              (Fin.natAdd (k + 1) q)) := by
-    -- The paired-wedge expression uses the other parenthesization of the sum of degrees;
-    -- `convert` transports the expansion across that definitional equality.
-    convert hexp using 1
-  have hsplit (f : Fin (k + 1 + l + 1) → F₃) :
-      ∑ j, f j = ∑ i : Fin (k + 1), f (Fin.castAdd (l + 1) i) +
-        ∑ i : Fin (l + 1), f (Fin.natAdd (k + 1) i) :=
-    Fin.sum_univ_add (a := k + 1) (b := l + 1) f
-  have hvecCons (x : E) (y : Fin (k + 1 + l) → E) :
-      Matrix.vecCons x y = Fin.cons x y := rfl
-  rw [hvecCons]
-  rw [hexp', hsplit]
-  simp only [sum_sign_smul_insertNth_castAdd, sum_sign_smul_insertNth_natAdd, Finset.sum_const,
-    Finset.card_univ, Fintype.card_fin]
-  rw [Nat.factorial_succ k, Nat.factorial_succ l]
-  match_scalars <;> field_simp
+  -- Read off the algebraic antiderivation rule on the underlying alternating maps.
+  have h := congr(($(AlternatingMap.curryLeft_pairedWedge
+    ((ContinuousLinearMap.coeLM ℝ).comp mu.toLinearMap) phi.toAlternatingMap
+      psi.toAlternatingMap v)) w)
+  rw [← pairedWedge_toAlternatingMap_eq_pairedWedge mu hmu,
+    ← toAlternatingMap_curryLeftTopological phi, ← toAlternatingMap_curryLeftTopological psi,
+    ← pairedWedge_toAlternatingMap_eq_pairedWedge mu hmu,
+    ← pairedWedge_toAlternatingMap_eq_pairedWedge mu hmu] at h
+  simpa [← Int.cast_smul_eq_zsmul ℝ, Function.comp_def, -pairedWedge_toAlternatingMap] using h
 
 /-- Expanding a wedge `α ∧ ψ` with a one-form `α` along its first argument `u`: when `α` kills the
 remaining arguments `w`, the wedge is `μ (α u) (ψ w)`. -/
