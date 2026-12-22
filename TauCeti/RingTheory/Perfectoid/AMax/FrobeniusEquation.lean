@@ -39,7 +39,7 @@ Copyright 2026 Anthropic, PBC, descending from `grh-lean`, https://github.com/ls
 `src/Lib/PadicHodge/PeriodRings/DeRhamPeriods.lean`
 (`New.Period.Amax.existsUnique_sub_mul_frobEnd_eq`, and the first steps of the proof of
 `New.Period.Bmax.exists_frobEnd_sub_eq_and_coe_eq`), rewritten for `AMax p ε` over an arbitrary
-perfect ring `S`. The successive approximation is main's `IsDerivedComplete.mem_range_of_approx`,
+perfect ring `S`. The successive approximation is `IsDerivedComplete.mem_range_of_approx`,
 and the equation over `W(S)` is `WittVector.surjective_frobenius_sub_mul`, which replaces the
 community `New.Period.Ainf.exists_frobEnd_sub_xi_pow_mul_eq` of `PeriodRings/Ainf.lean`.
 -/
