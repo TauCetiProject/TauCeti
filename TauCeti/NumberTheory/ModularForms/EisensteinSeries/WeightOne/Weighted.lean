@@ -190,7 +190,8 @@ end Definition
 /-! ### The corrected division values of `ζ`
 
 The corrected division value `zetaValue` is defined for integer pairs. Its vanishing at zero, its
-parity and its slash action hold for every `N`; only the passage to residue pairs needs `N ≠ 0`. -/
+parity, its slash action and its passage to residue pairs hold for every `N`: at `N = 0` it is
+identically zero. -/
 
 /-- The least nonnegative representatives of a residue pair. -/
 private def lift (a : Fin 2 → ZMod N) : Fin 2 → ℤ := fun i ↦ ((a i).val : ℤ)
@@ -207,6 +208,10 @@ private def zetaValue (N : ℕ) (b : Fin 2 → ℤ) (z : ℍ) : ℂ :=
       b 1 * z.periodPair.quasiPeriod ⟨_, z.periodPair.ω₂_mem_lattice⟩) / N
 
 private lemma zetaValue_zero (z : ℍ) : zetaValue N 0 z = 0 := by
+  simp [zetaValue]
+
+/-- At level `0` every corrected division value is `0`, as `x / 0 = 0` and `ζ(0) = 0`. -/
+private lemma zetaValue_zero_left (b : Fin 2 → ℤ) (z : ℍ) : zetaValue 0 b z = 0 := by
   simp [zetaValue]
 
 /-- The corrected division values are odd in the integer pair, as `ζ` is odd. -/
@@ -233,13 +238,12 @@ private lemma zetaValue_smul (γ : SL(2, ℤ)) (b : Fin 2 → ℤ) (z : ℍ) :
   rw [← hη, hb, div_right_comm, weierstrassZeta_periodPair_smul]
   ring
 
-variable [NeZero N]
-
-private lemma intCast_comp_lift (a : Fin 2 → ZMod N) : ((↑) : ℤ → ZMod N) ∘ lift a = a := by
+private lemma intCast_comp_lift [NeZero N] (a : Fin 2 → ZMod N) :
+    ((↑) : ℤ → ZMod N) ∘ lift a = a := by
   ext i
   simp [lift]
 
-private lemma weightedE1_eq_sum_zetaValue (W : (Fin 2 → ZMod N) → ℂ) (z : ℍ) :
+private lemma weightedE1_eq_sum_zetaValue [NeZero N] (W : (Fin 2 → ZMod N) → ℂ) (z : ℍ) :
     weightedE1 W z = (N : ℂ)⁻¹ * ∑ a, W a * zetaValue N (lift a) z := by
   simp [weightedE1, zetaValue, lift]
 
@@ -249,6 +253,9 @@ point by the lattice vector `y₀ z + y₁`, which changes `ζ` by its quasi-per
 and the correction by the same amount. -/
 private lemma zetaValue_eq_lift (b : Fin 2 → ℤ) (z : ℍ) :
     zetaValue N b z = zetaValue N (lift (((↑) : ℤ → ZMod N) ∘ b)) z := by
+  rcases eq_or_ne N 0 with rfl | hN₀
+  · simp only [zetaValue_zero_left]
+  have : NeZero N := ⟨hN₀⟩
   set c := lift (((↑) : ℤ → ZMod N) ∘ b)
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
   have hdvd (i : Fin 2) : (N : ℤ) ∣ b i - c i := by
@@ -277,17 +284,27 @@ private lemma zetaValue_eq_lift (b : Fin 2 → ℤ) (z : ℍ) :
 private lemma zetaValue_lift_smul (γ : SL(2, ℤ)) (a : Fin 2 → ZMod N) (z : ℍ) :
     zetaValue N (lift a) (γ • z) = denom γ z *
       zetaValue N (lift (a ᵥ* ((γ : SL(2, ZMod N)) : Matrix (Fin 2) (Fin 2) (ZMod N)))) z := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp only [zetaValue_zero_left, mul_zero]
+  have : NeZero N := ⟨hN⟩
   rw [zetaValue_smul, zetaValue_eq_lift (lift a ᵥ* _), intCast_comp_vecMul, intCast_comp_lift]
 
 /-- The corrected division value of `-a` is minus that of `a`. -/
 private lemma zetaValue_lift_neg (a : Fin 2 → ZMod N) (z : ℍ) :
     zetaValue N (lift (-a)) z = -zetaValue N (lift a) z := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp only [zetaValue_zero_left, neg_zero]
+  have : NeZero N := ⟨hN⟩
   have hcast : ((↑) : ℤ → ZMod N) ∘ (-lift a) = -a := by
     ext i
     simp [lift]
   rw [← zetaValue_neg, zetaValue_eq_lift (-lift a), hcast]
 
 /-! ### The slash action -/
+
+section NeZero
+
+variable [NeZero N]
 
 /-- **The slash action on a weighted weight-one series.** Slashing by `γ ∈ SL(2, ℤ)` replaces the
 weight `W` by `a ↦ W (a γ⁻¹)`. -/
@@ -345,9 +362,10 @@ theorem weightedE1_eq_zero_of_even {W : (Fin 2 → ZMod N) → ℂ} (hW : W.Even
   ext z
   exact CharZero.eq_neg_self_iff.mp (congrFun h z)
 
+end NeZero
+
 /-! ### Holomorphy -/
 
-omit [NeZero N] in
 /-- The corrected division values are holomorphic on `ℍ`: the quasi-periods are the division
 values `η₁ = 2 ζ(z / 2)` and `η₂ = 2 ζ(1 / 2)`. -/
 private lemma mdifferentiable_zetaValue (b : Fin 2 → ℤ) : MDiff (zetaValue N b) := by
@@ -367,7 +385,8 @@ private lemma mdifferentiable_zetaValue (b : Fin 2 → ℤ) : MDiff (zetaValue N
     (((mdifferentiable_const.mul h₁).add (mdifferentiable_const.mul h₂)).mul mdifferentiable_const)
 
 /-- **The weighted weight-one series is holomorphic on `ℍ`.** -/
-theorem weightedE1_mdifferentiable (W : (Fin 2 → ZMod N) → ℂ) : MDiff (weightedE1 W) := by
+theorem weightedE1_mdifferentiable [NeZero N] (W : (Fin 2 → ZMod N) → ℂ) :
+    MDiff (weightedE1 W) := by
   have h : weightedE1 W = fun z ↦ (N : ℂ)⁻¹ * ∑ a, W a * zetaValue N (lift a) z :=
     funext (weightedE1_eq_sum_zetaValue W)
   rw [h]
@@ -385,17 +404,34 @@ of `ζ` at `x`; the full row also contains `x ∑_n (m z + n)⁻²`. -/
 private def cotRow (x : ℂ) (m : ℤ) (z : ℍ) : ℂ :=
   π * cot (π * (x - m * z)) + π * cot (π * (m * z))
 
+/-- The cotangent rows at `x = 0` vanish, as `cot` is odd. -/
+private lemma cotRow_zero (m : ℤ) (z : ℍ) : cotRow 0 m z = 0 := by
+  simp [cotRow, cot_neg]
+
 /-- The row `m` of the corrected division value of `a`, in cotangents. -/
 private def zetaRow (a : Fin 2 → ZMod N) (m : ℤ) (z : ℍ) : ℂ :=
   cotRow (((a 0).val * (z : ℂ) + (a 1).val) / N) m z -
     2 * (a 0).val / N * cotRow (z / 2) m z - 2 * (a 1).val / N * cotRow (1 / 2) m z
 
+private lemma zetaRow_zero (m : ℤ) (z : ℍ) : zetaRow (0 : Fin 2 → ZMod N) m z = 0 := by
+  simp [zetaRow, cotRow_zero]
+
+/-- At level `0` every row is `0`, as `x / 0 = 0`. -/
+private lemma zetaRow_zero_level (a : Fin 2 → ZMod 0) (m : ℤ) (z : ℍ) : zetaRow a m z = 0 := by
+  simp [zetaRow, cotRow_zero]
+
 /-- **The corrected division values as series of cotangent rows.** With `η₁ = 2 ζ(z / 2)` and
 `η₂ = 2 ζ(1 / 2)`, the value at a nonzero residue `a` is
 `ζ(x) - 2 (a₀ / N) ζ(z / 2) - 2 (a₁ / N) ζ(1 / 2)` with `x = (a₀ z + a₁) / N`. Summing the three
-lattice series along rows, the parts `x ∑_n (m z + n)⁻²` of the rows cancel, leaving cotangents. -/
-private lemma hasSum_zetaValue_lift {a : Fin 2 → ZMod N} (ha : a ≠ 0) (z : ℍ) :
+lattice series along rows, the parts `x ∑_n (m z + n)⁻²` of the rows cancel, leaving cotangents.
+At `a = 0` and at `N = 0` the value and all rows vanish. -/
+private lemma hasSum_zetaValue_lift (a : Fin 2 → ZMod N) (z : ℍ) :
     HasSum (fun m ↦ zetaRow a m z) (zetaValue N (lift a) z) := by
+  rcases eq_or_ne N 0 with rfl | hN₀
+  · simpa only [zetaRow_zero_level, zetaValue_zero_left] using hasSum_zero
+  have : NeZero N := ⟨hN₀⟩
+  rcases eq_or_ne a 0 with rfl | ha
+  · simpa only [zetaRow_zero, lift_zero, zetaValue_zero] using hasSum_zero
   have hN : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
   have hx : ((a 0).val * (z : ℂ) + (a 1).val) / N ∉ z.periodPair.lattice := by
     simpa only [periodPair_ω₁, periodPair_ω₂, mul_one] using
@@ -446,8 +482,10 @@ private lemma summable_rowBound (M b₁ : ℕ) : Summable (rowBound M b₁) :=
 
 /-- The cotangent row `m = 0` at a division point is bounded: it is `π cot (π x)`, which is
 bounded by `cotConst M + π` if `b₀ ≠ 0` and is the constant `π cot (π b₁ / M)` if `b₀ = 0`. -/
-private lemma norm_cotRow_zero_le {M b₀ b₁ : ℕ} (hM : 0 < M) {z : ℍ} (hz : 1 ≤ z.im) :
+private lemma norm_cotRow_zero_le {M b₀ b₁ : ℕ} {z : ℍ} (hz : 1 ≤ z.im) :
     ‖cotRow ((b₀ * (z : ℂ) + b₁) / M) 0 z‖ ≤ rowBound M b₁ 0 := by
+  rcases Nat.eq_zero_or_pos M with rfl | hM
+  · simpa [cotRow_zero] using rowBound_nonneg 0 b₁ 0
   have hM' : (0 : ℝ) < M := by exact_mod_cast hM
   simp only [cotRow, Int.cast_zero, zero_mul, sub_zero, mul_zero, cot_zero, add_zero, rowBound,
     ↓reduceIte]
@@ -525,14 +563,20 @@ private lemma norm_cotRow_le_of_ne_zero {M b₀ b₁ : ℕ} (hb : b₀ < M) {m :
 private lemma norm_cotRow_le {M b₀ b₁ : ℕ} (hb : b₀ < M) (m : ℤ) {z : ℍ} (hz : 1 ≤ z.im) :
     ‖cotRow ((b₀ * (z : ℂ) + b₁) / M) m z‖ ≤ rowBound M b₁ m := by
   rcases eq_or_ne m 0 with rfl | hm
-  · exact norm_cotRow_zero_le (by omega) hz
+  · exact norm_cotRow_zero_le hz
   · exact norm_cotRow_le_of_ne_zero hb hm hz
 
 /-- The summable majorant of the rows of the corrected division values on `1 ≤ Im z`. -/
 private def zetaBound (N b₁ : ℕ) (m : ℤ) : ℝ :=
   rowBound N b₁ m + 2 * rowBound 2 0 m + 2 * rowBound 2 1 m
 
-omit [NeZero N] in
+private lemma zetaBound_nonneg (N b₁ : ℕ) (m : ℤ) : 0 ≤ zetaBound N b₁ m := by
+  have h₁ := rowBound_nonneg N b₁ m
+  have h₂ := rowBound_nonneg 2 0 m
+  have h₃ := rowBound_nonneg 2 1 m
+  unfold zetaBound
+  positivity
+
 private lemma summable_zetaBound (b₁ : ℕ) : Summable (zetaBound N b₁) :=
   ((summable_rowBound _ _).add ((summable_rowBound 2 0).mul_left 2)).add
     ((summable_rowBound 2 1).mul_left 2)
@@ -546,6 +590,10 @@ private lemma div_two_eq (z : ℍ) :
 /-- Each row of a corrected division value is bounded by `zetaBound` on `1 ≤ Im z`. -/
 private lemma norm_zetaRow_le (a : Fin 2 → ZMod N) (m : ℤ) {z : ℍ} (hz : 1 ≤ z.im) :
     ‖zetaRow a m z‖ ≤ zetaBound N (a 1).val m := by
+  rcases eq_or_ne N 0 with rfl | hN₀
+  · rw [zetaRow_zero_level, norm_zero]
+    exact zetaBound_nonneg 0 _ m
+  have : NeZero N := ⟨hN₀⟩
   -- the coefficients `2 r / N` of the rows at `z / 2` and `1 / 2` are at most `2`
   have hcoeff (r : ZMod N) : ‖(2 * r.val / N : ℂ)‖ ≤ 2 := by
     have hN : (0 : ℝ) < N := Nat.cast_pos.mpr (NeZero.pos N)
@@ -569,17 +617,11 @@ private lemma norm_zetaRow_le (a : Fin 2 → ZMod N) (m : ℤ) {z : ℍ} (hz : 1
 
 /-- Each corrected division value is bounded on `1 ≤ Im z`, by summing along rows. -/
 private lemma norm_zetaValue_lift_le (a : Fin 2 → ZMod N) {z : ℍ} (hz : 1 ≤ z.im) :
-    ‖zetaValue N (lift a) z‖ ≤ ∑' m, zetaBound N (a 1).val m := by
-  by_cases ha : a = 0
-  · rw [ha, lift_zero, zetaValue_zero, norm_zero]
-    exact tsum_nonneg fun m ↦ by
-      have := rowBound_nonneg N 0 m
-      have := rowBound_nonneg 2 0 m
-      have := rowBound_nonneg 2 1 m
-      simp only [zetaBound, ZMod.val_zero, Pi.zero_apply]
-      positivity
-  exact (hasSum_zetaValue_lift ha z).norm_le_of_bounded (summable_zetaBound _).hasSum
+    ‖zetaValue N (lift a) z‖ ≤ ∑' m, zetaBound N (a 1).val m :=
+  (hasSum_zetaValue_lift a z).norm_le_of_bounded (summable_zetaBound _).hasSum
     fun m ↦ norm_zetaRow_le a m hz
+
+variable [NeZero N]
 
 /-- **The weighted weight-one series is bounded at `i∞`.** -/
 theorem isBoundedAtImInfty_weightedE1 (W : (Fin 2 → ZMod N) → ℂ) :
@@ -671,14 +713,8 @@ private def zetaValueLimit (a : Fin 2 → ZMod N) : ℂ :=
 /-- The limit at `i∞` of a corrected division value, by dominated convergence along the rows. -/
 private lemma tendsto_zetaValue_lift_atImInfty (a : Fin 2 → ZMod N) :
     Tendsto (zetaValue N (lift a)) atImInfty (𝓝 (zetaValueLimit a)) := by
-  by_cases ha : a = 0
-  · subst ha
-    have h0 : zetaValue N (lift (0 : Fin 2 → ZMod N)) = fun _ ↦ 0 :=
-      funext fun z ↦ by rw [lift_zero, zetaValue_zero]
-    rw [h0]
-    simp [zetaValueLimit]
   have hfun : zetaValue N (lift a) = fun z ↦ ∑' m, zetaRow a m z :=
-    funext fun z ↦ (hasSum_zetaValue_lift ha z).tsum_eq.symm
+    funext fun z ↦ (hasSum_zetaValue_lift a z).tsum_eq.symm
   have hrow (m : ℤ) : Tendsto (fun z ↦ zetaRow a m z) atImInfty
       (𝓝 (if m = 0 then zetaValueLimit a else 0)) := by
     have t₁ := tendsto_cotRow_atImInfty (b₁ := (a 1).val) (ZMod.val_lt (a 0)) m
@@ -778,9 +814,6 @@ private lemma hasSum_zetaValue_lift_sub (a : Fin 2 → ZMod N) (z : ℍ) :
       gcongr
       exact norm_divCoeff_le ..
   convert hs.hasSum using 1
-  by_cases ha : a = 0
-  · subst ha
-    simp [lift_zero, zetaValue_zero, zetaValueLimit, divCoeff]
   -- the cotangent rows at the division point `(b₀ z + b₁) / M`
   have hdiv {M b₀ : ℕ} [NeZero M] (hb : b₀ < M) (b₁ : ℕ) :
       HasSum (fun m ↦ cotRow ((b₀ * (z : ℂ) + b₁) / M) m z)
@@ -800,7 +833,7 @@ private lemma hasSum_zetaValue_lift_sub (a : Fin 2 → ZMod N) (z : ℍ) :
     simpa [divCoeff_two_zero_one, cot_pi_mul_inv_two] using h₃
   have hrow : HasSum (fun m ↦ zetaRow a m z) _ :=
     (h₁.sub (h₂'.mul_left (2 * (a 0).val / N : ℂ))).sub (h₃'.mul_left (2 * (a 1).val / N : ℂ))
-  rw [(hasSum_zetaValue_lift ha z).unique hrow, zetaValueLimit]
+  rw [(hasSum_zetaValue_lift a z).unique hrow, zetaValueLimit]
   split_ifs with h0
   · simp only [h0, Nat.cast_zero]
     ring
