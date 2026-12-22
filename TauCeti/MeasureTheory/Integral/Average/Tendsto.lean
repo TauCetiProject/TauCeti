@@ -145,30 +145,36 @@ theorem ContinuousAt.tendsto_setAverage_ball_norm_sub {E F : Type*} [PseudoMetri
 
 open scoped ENNReal in
 /-- At a point of continuity of an `ℝ≥0∞`-valued function, its means over balls shrinking to the
-point tend to its value there, for a measure positive on open sets and finite on compact sets of a
-proper space. -/
+point tend to its value there, for a locally finite measure positive on open sets. -/
 theorem ContinuousAt.tendsto_setLAverage_ball {E : Type*} [PseudoMetricSpace E]
     [MeasurableSpace E] [OpensMeasurableSpace E] {ν : Measure E} [ν.IsOpenPosMeasure]
-    [IsFiniteMeasureOnCompacts ν] [ProperSpace E] {f : E → ℝ≥0∞} {x : E}
+    [IsLocallyFiniteMeasure ν] {f : E → ℝ≥0∞} {x : E}
     (hf : ContinuousAt f x) :
     Tendsto (fun r ↦ ⨍⁻ y in Metric.ball x r, f y ∂ν) (𝓝[>] 0) (𝓝 (f x)) := by
+  obtain ⟨R, hR, hRfin⟩ := (ν.finiteAt_nhds x).exists_mem_basis Metric.nhds_basis_ball
+  have hR' : ∀ᶠ r in 𝓝 (0 : ℝ), r < R := Iio_mem_nhds hR
+  have hfin : ∀ᶠ r in 𝓝[>] (0 : ℝ), ν (Metric.ball x r) ≠ ∞ :=
+    (hR'.filter_mono nhdsWithin_le_nhds).mono fun _ hr ↦
+      ((measure_mono (Metric.ball_subset_ball hr.le)).trans_lt hRfin).ne
   refine tendsto_order.2 ⟨fun a ha ↦ ?_, fun b hb ↦ ?_⟩
   · obtain ⟨c, hac, hc⟩ := exists_between ha
     have he := eventually_ball_subset (hf.eventually (Ioi_mem_nhds hc))
-    filter_upwards [he.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with r hr hpos
+    filter_upwards [he.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin, hfin]
+      with r hr hpos hrfin
     calc
       a < ⨍⁻ _y in Metric.ball x r, c ∂ν := by
-        rw [setLAverage_const (Metric.measure_ball_pos ν x hpos).ne' measure_ball_lt_top.ne]
+        rw [setLAverage_const (Metric.measure_ball_pos ν x hpos).ne' hrfin]
         exact hac
       _ ≤ _ := laverage_mono_ae ((ae_restrict_mem measurableSet_ball).mono fun _ hy ↦ (hr hy).le)
   · obtain ⟨c, hc, hcb⟩ := exists_between hb
     have he := eventually_ball_subset (hf.eventually (Iio_mem_nhds hc))
-    filter_upwards [he.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with r hr hpos
+    filter_upwards [he.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin, hfin]
+      with r hr hpos hrfin
     calc
       (⨍⁻ y in Metric.ball x r, f y ∂ν) ≤ ⨍⁻ _y in Metric.ball x r, c ∂ν :=
         laverage_mono_ae ((ae_restrict_mem measurableSet_ball).mono fun _ hy ↦ (hr hy).le)
       _ < b := by
-        rw [setLAverage_const (Metric.measure_ball_pos ν x hpos).ne' measure_ball_lt_top.ne]
+        rw [setLAverage_const (Metric.measure_ball_pos ν x hpos).ne' hrfin]
         exact hcb
 open Filter Set Topology TauCeti MeasureTheory
 open scoped ENNReal

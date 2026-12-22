@@ -15,9 +15,10 @@ import Mathlib.MeasureTheory.Measure.Prod
 /-!
 # Lower semicontinuity of Riesz potentials and the punctured lower limit
 
-The Riesz potential `I_α f (x) = ∫⁻ ‖x - y‖ ^ (α - n) ‖f y‖ dμ(y)` of a function with respect to
-an arbitrary measure is a lower semicontinuous function of `x`; for `f = 1` this is the lower
-semicontinuity of the potential `U^μ_α` of a positive measure `μ`.
+The Riesz potential `I_α f (x) = ∫⁻ ‖x - y‖ ^ (α - n) ‖f y‖ dμ(y)` of a function whose extended
+norm is a.e.-measurable with respect to an arbitrary measure is a lower semicontinuous function
+of `x`; for `f = 1` this is the lower semicontinuity of the potential `U^μ_α` of a positive
+measure `μ`.
 
 For `0 < α < n`, where `n` is the dimension, the potential of a measure at every point `x` moreover
 equals the lower limit of the potential at points `y → x` with `y ≠ x`. The inequality `≤` is the
@@ -28,11 +29,11 @@ mean over a ball bounds the infimum over the ball minus its centre.
 ## Main declarations
 
 * `TauCeti.lowerSemicontinuous_rieszPotential`: the Riesz potential is lower semicontinuous.
-* `TauCeti.exists_ofReal_mul_setLAverage_enorm_sub_rpow_le`: ball means of the Riesz kernel are
+* `TauCeti.exists_setLAverage_enorm_sub_rpow_le_ofReal_mul`: ball means of the Riesz kernel are
   uniformly bounded by its value at the centre.
 * `TauCeti.tendsto_setLAverage_rieszPotential_const`: ball means of a finite potential converge to
   its value.
-* `TauCeti.rieszPotential_eq_liminf`: the potential equals its punctured lower limit.
+* `TauCeti.rieszPotential_const_eq_liminf_nhdsNE`: the potential equals its punctured lower limit.
 
 ## References
 
@@ -90,9 +91,9 @@ section PuncturedLiminf
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- Tonelli's theorem expresses the mean of a Riesz potential as the integral of the means of its
-kernel. -/
-theorem _root_.MeasureTheory.Measure.setLAverage_rieszPotential_const
+/-- For an `SFinite` measure `μ`, the mean over `Metric.ball x r` of its Riesz potential
+(`f = 1`) is the integral over `μ` of the means of its kernel. -/
+theorem setLAverage_rieszPotential_const
     {ν : Measure E} [ν.IsAddHaarMeasure] (μ : Measure E) [SFinite μ]
     (α : ℝ) (x : E) {r : ℝ} (hr : 0 < r) :
     (⨍⁻ y in Metric.ball x r, rieszPotential μ α (fun _ : E ↦ (1 : ℝ)) y ∂ν) =
@@ -104,14 +105,9 @@ theorem _root_.MeasureTheory.Measure.setLAverage_rieszPotential_const
   rw [← lintegral_lintegral_swap (μ := μ) (ν := ν.restrict (Metric.ball x r)) hm.aemeasurable]
   rw [lintegral_mul_const' _ _ (ENNReal.inv_ne_top.2 (Metric.measure_ball_pos ν x hr).ne')]
 
-private lemma rpow_div_two (a s : ℝ) (ha : 0 ≤ a) :
-    (a / 2) ^ s = 2 ^ (-s) * a ^ s := by
-  rw [Real.div_rpow ha (by norm_num), div_eq_mul_inv, ← Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 2)]
-  ring
-
 /-- For `2 * r ≤ ‖x - z‖`, the Riesz-kernel ball mean is bounded by `2 ^ (finrank ℝ E - α)`
 times its value at `x`. -/
-theorem setLAverage_enorm_sub_rpow_le_of_two_mul_le {ν : Measure E}
+private lemma setLAverage_enorm_sub_rpow_le_of_two_mul_le_norm {ν : Measure E}
     [ν.IsAddHaarMeasure] {α : ℝ} (hαn : α < Module.finrank ℝ E) {x z : E} {r : ℝ}
     (hr : 0 < r) (h : 2 * r ≤ ‖x - z‖) :
     (⨍⁻ y in Metric.ball x r, ‖y - z‖ₑ ^ (α - Module.finrank ℝ E) ∂ν) ≤
@@ -139,9 +135,11 @@ theorem setLAverage_enorm_sub_rpow_le_of_two_mul_le {ν : Measure E}
         ENNReal.ofReal_le_ofReal
           (Real.rpow_le_rpow_of_nonpos (by positivity) hbase hs.le)
       _ = _ := by
-        rw [rpow_div_two _ _ (norm_nonneg _), show α - (Module.finrank ℝ E : ℝ) =
-          -((Module.finrank ℝ E : ℝ) - α) by ring, neg_neg, ENNReal.ofReal_mul (by positivity),
-          ← ofReal_norm, ENNReal.ofReal_rpow_of_pos hnorm]
+        rw [Real.div_rpow (norm_nonneg _) (by norm_num), div_eq_mul_inv,
+          ← Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 2), mul_comm,
+          show α - (Module.finrank ℝ E : ℝ) = -((Module.finrank ℝ E : ℝ) - α) by ring,
+          neg_neg, ENNReal.ofReal_mul (by positivity), ← ofReal_norm,
+          ENNReal.ofReal_rpow_of_pos hnorm]
   calc
     (⨍⁻ y in Metric.ball x r, ‖y - z‖ₑ ^ (α - Module.finrank ℝ E) ∂ν) ≤
         ⨍⁻ _y in Metric.ball x r, ENNReal.ofReal (2 ^ ((Module.finrank ℝ E : ℝ) - α)) *
@@ -149,9 +147,9 @@ theorem setLAverage_enorm_sub_rpow_le_of_two_mul_le {ν : Measure E}
       laverage_mono_ae ((ae_restrict_mem measurableSet_ball).mono hpt)
     _ = _ := setLAverage_const (Metric.measure_ball_pos ν x hr).ne' measure_ball_lt_top.ne _
 
-/-- For `‖x - z‖ ≤ 2 * r`, the Riesz-kernel integral over `Metric.ball x r` is bounded by
-its integral over the closed ball of radius `3 * r` about `z`. -/
-theorem setLIntegral_ball_enorm_sub_rpow_le_of_norm_le_two_mul {ν : Measure E}
+/-- For `‖x - z‖ ≤ 2 * r`, the Riesz-kernel integral over `Metric.ball x r` is at most
+`ENNReal.ofReal (finrank ℝ E * ν.real (Metric.ball 0 1) * ((3 * r) ^ α / α))`. -/
+private lemma setLIntegral_ball_enorm_sub_rpow_le_of_norm_le_two_mul {ν : Measure E}
     [ν.IsAddHaarMeasure] {α : ℝ} (hα : 0 < α) {x z : E} {r : ℝ}
     (hr : 0 < r) (h : ‖x - z‖ ≤ 2 * r) :
     (∫⁻ y in Metric.ball x r, ‖y - z‖ₑ ^ (α - Module.finrank ℝ E) ∂ν) ≤
@@ -174,9 +172,9 @@ theorem setLIntegral_ball_enorm_sub_rpow_le_of_norm_le_two_mul {ν : Measure E}
       simpa only [hna] using setLIntegral_closedBall_enorm_sub_rpow (mu := ν)
         (s := α - (Module.finrank ℝ E : ℝ)) (by linarith) (by positivity : 0 ≤ 3 * r) z
 
-/-- When `‖x - z‖ ≤ 2 * r`, the Haar volume formula bounds the Riesz-kernel ball mean by
-a constant times `r ^ (α - finrank ℝ E)`. -/
-theorem setLAverage_enorm_sub_rpow_le_ofReal_of_norm_le_two_mul {ν : Measure E}
+/-- For `‖x - z‖ ≤ 2 * r`, the Riesz-kernel ball mean is at most an explicit constant
+times `r ^ (α - finrank ℝ E)`. -/
+private lemma setLAverage_enorm_sub_rpow_le_ofReal_rpow_of_norm_le_two_mul {ν : Measure E}
     [ν.IsAddHaarMeasure] {α : ℝ} (hα : 0 < α) {x z : E} {r : ℝ}
     (hr : 0 < r) (h : ‖x - z‖ ≤ 2 * r) :
     (⨍⁻ y in Metric.ball x r, ‖y - z‖ₑ ^ (α - Module.finrank ℝ E) ∂ν) ≤
@@ -200,7 +198,7 @@ theorem setLAverage_enorm_sub_rpow_le_ofReal_of_norm_le_two_mul {ν : Measure E}
 
 /-- For `‖x - z‖ ≤ 2 * r`, the Riesz-kernel ball mean is bounded by an explicit constant
 times its value at `x`. -/
-theorem setLAverage_enorm_sub_rpow_le_of_le_two_mul {ν : Measure E}
+private lemma setLAverage_enorm_sub_rpow_le_of_norm_le_two_mul {ν : Measure E}
     [ν.IsAddHaarMeasure] {α : ℝ} (hα : 0 < α) (hαn : α < Module.finrank ℝ E) {x z : E}
     {r : ℝ} (hr : 0 < r) (h : ‖x - z‖ ≤ 2 * r) :
     (⨍⁻ y in Metric.ball x r, ‖y - z‖ₑ ^ (α - Module.finrank ℝ E) ∂ν) ≤
@@ -221,12 +219,15 @@ theorem setLAverage_enorm_sub_rpow_le_of_le_two_mul {ν : Measure E}
     calc
       _ ≤ (‖x - z‖ / 2) ^ (α - Module.finrank ℝ E) :=
         Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) hs.le
-      _ = _ := rpow_div_two _ _ (norm_nonneg _)
+      _ = _ := by
+        rw [Real.div_rpow (norm_nonneg _) (by norm_num), div_eq_mul_inv,
+          ← Real.rpow_neg (by norm_num : (0 : ℝ) ≤ 2)]
+        ring
   calc
     (⨍⁻ y in Metric.ball x r, ‖y - z‖ₑ ^ (α - Module.finrank ℝ E) ∂ν) ≤
         ENNReal.ofReal ((Module.finrank ℝ E : ℝ) / α * 3 ^ α *
           r ^ (α - Module.finrank ℝ E)) :=
-      setLAverage_enorm_sub_rpow_le_ofReal_of_norm_le_two_mul hα hr h
+      setLAverage_enorm_sub_rpow_le_ofReal_rpow_of_norm_le_two_mul hα hr h
     _ ≤ ENNReal.ofReal (((Module.finrank ℝ E : ℝ) / α * 3 ^ α *
           2 ^ ((Module.finrank ℝ E : ℝ) - α)) * ‖x - z‖ ^ (α - Module.finrank ℝ E)) := by
       apply ENNReal.ofReal_le_ofReal
@@ -239,9 +240,8 @@ theorem setLAverage_enorm_sub_rpow_le_of_le_two_mul {ν : Measure E}
 
 /-- **Uniform mean bound for the Riesz kernel.** For an additive Haar measure `ν`, there is a
 finite constant `C` such that every mean of `y ↦ ‖y - z‖ₑ ^ (α - n)` over a ball of positive radius
-centred at `x` is at most `C` times the value at `x`. The constant given by the proof depends only
-on `n` and `α`, not on `ν`. -/
-theorem exists_ofReal_mul_setLAverage_enorm_sub_rpow_le {ν : Measure E} [ν.IsAddHaarMeasure]
+centred at `x` is at most `C` times the value at `x`. -/
+theorem exists_setLAverage_enorm_sub_rpow_le_ofReal_mul {ν : Measure E} [ν.IsAddHaarMeasure]
     {α : ℝ} (hα : 0 < α) (hαn : α < Module.finrank ℝ E) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (x z : E) {r : ℝ}, 0 < r →
       (⨍⁻ y in Metric.ball x r, ‖y - z‖ₑ ^ (α - Module.finrank ℝ E) ∂ν) ≤
@@ -252,17 +252,17 @@ theorem exists_ofReal_mul_setLAverage_enorm_sub_rpow_le {ν : Measure E} [ν.IsA
   rcases le_or_gt (2 * r) ‖x - z‖ with h | h
   · calc
       _ ≤ ENNReal.ofReal C₀ * ‖x - z‖ₑ ^ (α - Module.finrank ℝ E) :=
-        setLAverage_enorm_sub_rpow_le_of_two_mul_le hαn hr h
+        setLAverage_enorm_sub_rpow_le_of_two_mul_le_norm hαn hr h
       _ ≤ _ := mul_le_mul_left (ENNReal.ofReal_le_ofReal
         (le_add_of_nonneg_right (by dsimp [C₁, C₀]; positivity))) _
   · calc
       _ ≤ ENNReal.ofReal C₁ * ‖x - z‖ₑ ^ (α - Module.finrank ℝ E) :=
-        setLAverage_enorm_sub_rpow_le_of_le_two_mul hα hαn hr h.le
+        setLAverage_enorm_sub_rpow_le_of_norm_le_two_mul hα hαn hr h.le
       _ ≤ _ := mul_le_mul_left (ENNReal.ofReal_le_ofReal
         (le_add_of_nonneg_left (by dsimp [C₁, C₀]; positivity))) _
 
 /-- A measure against which the Riesz kernel centred at some point has finite integral is
-σ-finite: the kernel is positive everywhere, since it is `∞` at the centre. -/
+σ-finite. -/
 theorem sigmaFinite_of_lintegral_enorm_sub_rpow_ne_top {μ : Measure E} {α : ℝ}
     (hαn : α < Module.finrank ℝ E) {x : E}
     (hU : ∫⁻ z, ‖x - z‖ₑ ^ (α - Module.finrank ℝ E) ∂μ ≠ ∞) : SigmaFinite μ := by
@@ -289,7 +289,7 @@ theorem tendsto_setLAverage_rieszPotential_const {ν : Measure E} [ν.IsAddHaarM
   rw [rieszPotential_def] at hU
   simp only [eNorm_one, mul_one] at hU
   have := sigmaFinite_of_lintegral_enorm_sub_rpow_ne_top hαn hU
-  obtain ⟨C, -, hbound⟩ := exists_ofReal_mul_setLAverage_enorm_sub_rpow_le (ν := ν) hα hαn
+  obtain ⟨C, -, hbound⟩ := exists_setLAverage_enorm_sub_rpow_le_ofReal_mul (ν := ν) hα hαn
   have hm : Measurable (Function.uncurry fun z y : E ↦
       ‖y - z‖ₑ ^ (α - Module.finrank ℝ E)) := by fun_prop
   have hmeas : ∀ᶠ r in 𝓝[>] (0 : ℝ), AEMeasurable
@@ -319,13 +319,13 @@ theorem tendsto_setLAverage_rieszPotential_const {ν : Measure E} [ν.IsAddHaarM
   simp only [eNorm_one, mul_one]
   apply hD.congr'
   filter_upwards [self_mem_nhdsWithin] with r hr
-  exact (MeasureTheory.Measure.setLAverage_rieszPotential_const μ α x hr).symm
+  exact (setLAverage_rieszPotential_const μ α x hr).symm
 
 /-- **The potential is its punctured lower limit** (Landkof, (1.3.7), p. 59). For `0 < α < n`,
 where `n = finrank ℝ E`, the Riesz potential of `μ` at `x` is the lower limit of the potential at
 points `y → x` with `y ≠ x`. The potential of a measure is `rieszPotential` with the constant
 function `1`. -/
-theorem rieszPotential_eq_liminf {α : ℝ} (hα : 0 < α) (hαn : α < Module.finrank ℝ E)
+theorem rieszPotential_const_eq_liminf_nhdsNE {α : ℝ} (hα : 0 < α) (hαn : α < Module.finrank ℝ E)
     (μ : Measure E) (x : E) :
     rieszPotential μ α (fun _ : E ↦ (1 : ℝ)) x =
       liminf (rieszPotential μ α (fun _ : E ↦ (1 : ℝ))) (𝓝[≠] x) := by
