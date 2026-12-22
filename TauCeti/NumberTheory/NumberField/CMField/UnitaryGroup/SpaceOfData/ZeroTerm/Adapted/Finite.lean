@@ -14,13 +14,15 @@ import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Primitive
 /-!
 # The finite zero term
 
-Let `D` be an isotropic splitting of a framed hermitian space `V` over `V₀` along `p`, and let
+For a bounded map `L : 𝒮(V) → 𝒮(V₀)` and `g ∈ G(s)` let `v_g = ω(g_∞) e` be the Fock vacuum `e`
+of the real coordinates moved by the real part of `g`. The **finite zero term** of `L` is
+`Z_f f = L(v_g ⊗ f)` (`TauCeti.WeilData.finZeroTerm`), where `⊗` is the real insertion. Now let
+`D` be an isotropic splitting of a framed hermitian space `V` over `V₀` along `p`, and let
 `T_ξ : 𝒮(V) → 𝒮(V₀)`, `ξ ∈ 𝔸^p`, be a family of bounded maps with the mixed law of `D`, for
-instance the slices, so that `T_0` is the zero term. For `g ∈ G(s)` let `v_g = ω(g_∞) e` be the
-Fock vacuum `e` of the real coordinates moved by the real part of `g`. The **finite zero term** is
-`Z_f f = T_0(v_g ⊗ f)` (`TauCeti.WeilData.finZeroTerm`), where `⊗` is the real insertion. For `g`
-adapted to the splitting it is the finite part of `T_0`: `T_0` sends a translated pure tensor
-`ϱ(y)(v ⊗ f)` to `v₀ ⊗ Z_f(ϱ(0, y_f) f)` for a real Fock vector `v₀` independent of `f`.
+instance the slices, so that `T_0` is the zero term. Below `Z_f` is the finite zero term of
+`T_0`. For `g` adapted to the splitting it is the finite part of `T_0`: `T_0` sends a translated
+pure tensor `ϱ(y)(v ⊗ f)` to `v₀ ⊗ Z_f(ϱ(0, y_f) f)` for a real Fock vector `v₀` independent of
+`f`.
 
 ## Main definitions
 
@@ -28,8 +30,8 @@ adapted to the splitting it is the finite part of `T_0`: `T_0` sends a translate
 
 ## Main results
 
-* `TauCeti.WeilData.finZeroTerm_apply_eq_apply_zero_dataWeilRep_projReal`:
-  `Z_f f = T_0(ω(g) pr_∞ ω(g_f⁻¹) f)`.
+* `TauCeti.WeilData.finZeroTerm_apply_eq_apply_dataWeilRep_projReal`:
+  `Z_f f = L(ω(g) pr_∞ ω(g_f⁻¹) f)`.
 * `TauCeti.IsotropicSplitting.IsAdapted.exists_apply_zero_dataHeisenbergRep_realIntegrated_eq`:
   for `g` adapted to `t`, `T_0(ϱ(y)(v ⊗ f)) = v₀ ⊗ Z_f(ϱ(0, y_f) f)`.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.finZeroTerm_finHeisenbergOp_finFrameVector`: `Z_f`
@@ -40,8 +42,8 @@ adapted to the splitting it is the finite part of `T_0`: `T_0` sends a translate
   plus an integral vector.
 * `TauCeti.IsotropicSplitting.IsAdapted.finZeroTerm_dataVacuum_ne_zero`: for `g` adapted to the
   splitting and `T_0 ≠ 0`, `Z_f(vac) ≠ 0`.
-* `TauCeti.IsotropicSplitting.finZeroTerm_slice_dataWeilRep_ofFinite`: for the slices, a finite
-  point `γ` mapping `k` to `k a` and acting on the core by `g₀` gives
+* `TauCeti.IsotropicSplitting.finZeroTerm_zeroTerm_dataWeilRep_ofFinite`: for the zero term of
+  `D`, a finite point `γ` mapping `k` to `k a` and acting on the core by `g₀` gives
   `Z_f(ω(γ) f) = χ_𝔸(det a)⁻¹ · ω₀(g₀) Z_f(f)`.
 
 ## Method
@@ -63,8 +65,9 @@ Adapted from `New.Seesaw.zeroTermFin`, `New.Seesaw.zeroTermFin_eq`,
 `src/New/UpperBound/Seesaw/EdgePairEvaluation.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean). The source
-fixes `T` to be the slices and `g` to be a chosen point adapted to `1`; here `T` is any family with
-the mixed law and `g` any point, adapted to any `t` where needed. The law under finite points of
+fixes `T` to be the slices and `g` to be a chosen point adapted to `1`; here the finite zero term
+is defined for any bounded map, `T` is any family with the mixed law and `g` any point, adapted to
+any `t` where needed. The law under finite points of
 the parabolic is added here, from `TauCeti.IsotropicSplitting.zeroTerm_dataWeilRep_of_smul_kVec`.
 -/
 
@@ -78,30 +81,30 @@ namespace TauCeti
 
 namespace WeilData
 
-variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [Fintype n]
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ : Type*} [Fintype n]
   [DecidableEq n] [Fintype n₀] [DecidableEq n₀] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ}
   {Φ : CMType E} (W : WeilData Φ)
   {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
-  (T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀)
+  (L : W.spaceOfData s →L[ℂ] W.spaceOfData s₀)
   (g : adelicUnitaryGroup E s) [DecidableEq (InfinitePlace E)]
 
-/-- The **finite zero term** `Z_f f = T_0(v_g ⊗ f)` of a family `T_ξ : 𝒮(V) → 𝒮(V₀)`, for the
-Fock vacuum `v_g = ω(g_∞) e` moved by the real part of `g ∈ G(s)`. For `T` the slices of a
+/-- The **finite zero term** `Z_f f = L(v_g ⊗ f)` of a bounded map `L : 𝒮(V) → 𝒮(V₀)`, for the
+Fock vacuum `v_g = ω(g_∞) e` moved by the real part of `g ∈ G(s)`. For `L` the zero term of a
 splitting and `g` adapted to it, this is the finite part of the zero term. -/
 def finZeroTerm : W.spaceOfData s →L[ℂ] W.spaceOfData s₀ :=
-  T 0 ∘L W.realIntegrated s (Fock.weilRep _
+  L ∘L W.realIntegrated s (Fock.weilRep _
     (fockBlockUnitary Φ s (adelicUnitaryGroup.infinitePart E s g)) ReproducingModel.vacuum)
 
-/-- The defining equation of `TauCeti.WeilData.finZeroTerm`: `Z_f f = T_0(v_g ⊗ f)`. -/
+/-- The defining equation of `TauCeti.WeilData.finZeroTerm`: `Z_f f = L(v_g ⊗ f)`. -/
 theorem finZeroTerm_apply (f : W.spaceOfData s) :
-    W.finZeroTerm T g f = T 0 (W.realIntegrated s (Fock.weilRep _
+    W.finZeroTerm L g f = L (W.realIntegrated s (Fock.weilRep _
       (fockBlockUnitary Φ s (adelicUnitaryGroup.infinitePart E s g)) ReproducingModel.vacuum) f) :=
   (rfl)
 
-/-- `Z_f f = T_0(ω(g) pr_∞ ω(g_f⁻¹) f)`: the finite zero term undoes the finite part of `g`, takes
+/-- `Z_f f = L(ω(g) pr_∞ ω(g_f⁻¹) f)`: the finite zero term undoes the finite part of `g`, takes
 the real projection and applies `ω(g)`. -/
-theorem finZeroTerm_apply_eq_apply_zero_dataWeilRep_projReal (f : W.spaceOfData s) :
-    W.finZeroTerm T g f = T 0 (W.dataWeilRep s h₄ h₇ g (W.projReal s
+theorem finZeroTerm_apply_eq_apply_dataWeilRep_projReal (f : W.spaceOfData s) :
+    W.finZeroTerm L g f = L (W.dataWeilRep s h₄ h₇ g (W.projReal s
       (W.dataWeilRep s h₄ h₇
         (adelicUnitaryGroup.ofFinite E s (adelicUnitaryGroup.finitePart E s g)⁻¹) f))) := by
   rw [projReal_apply, dataWeilRep_realIntegrated, map_inv (adelicUnitaryGroup.ofFinite E s),
@@ -132,7 +135,7 @@ theorem IsAdapted.exists_apply_zero_dataHeisenbergRep_realIntegrated_eq
     (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
     ∃ v₀ : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s₀), ∀ f : W.spaceOfData s,
       T 0 (W.dataHeisenbergRep s y (W.realIntegrated s v f)) =
-        W.realIntegrated s₀ v₀ (W.finZeroTerm T g (W.dataHeisenbergRep s (0, y.2) f)) := by
+        W.realIntegrated s₀ v₀ (W.finZeroTerm (T 0) g (W.dataHeisenbergRep s (0, y.2) f)) := by
   obtain ⟨L, -, hL⟩ := hg.exists_apply_zero_dataWeilRep_realIntegrated_eq W h₄ h₇ hT
   set x := fockBlockUnitary Φ s (adelicUnitaryGroup.infinitePart E s g)
   refine ⟨L (Fock.weilRep _ x⁻¹ (ReproducingModel.heisenbergRep (W.realCoord.symm y.1) v)),
@@ -141,7 +144,7 @@ theorem IsAdapted.exists_apply_zero_dataHeisenbergRep_realIntegrated_eq
       (ReproducingModel.heisenbergRep (W.realCoord.symm y.1) v)) =
         ReproducingModel.heisenbergRep (W.realCoord.symm y.1) v := by
     rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one, one_apply_eq_self]
-  rw [W.finZeroTerm_apply_eq_apply_zero_dataWeilRep_projReal h₄ h₇, ← hL,
+  rw [W.finZeroTerm_apply_eq_apply_dataWeilRep_projReal h₄ h₇, ← hL,
     dataWeilRep_realIntegrated, hu, map_inv (adelicUnitaryGroup.ofFinite E s),
     dataWeilRep_dataWeilRep_inv, dataHeisenbergRep_realIntegrated]
 
@@ -151,8 +154,8 @@ carries the finite translation by `ι w + k b` on `V` to the translation by `w` 
 `D` at the point `1`. -/
 theorem IsMixedLaw.finZeroTerm_finHeisenbergOp_finFrameVector (hT : D.IsMixedLaw W T)
     (w : n₀ → 𝔸ᶠ[E]) (b : p → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
-    W.finZeroTerm T g (W.finHeisenbergOp s (D.finFrameVector 1 1 0 w b) f) =
-      W.finHeisenbergOp s₀ w (W.finZeroTerm T g f) := by
+    W.finZeroTerm (T 0) g (W.finHeisenbergOp s (D.finFrameVector 1 1 0 w b) f) =
+      W.finHeisenbergOp s₀ w (W.finZeroTerm (T 0) g f) := by
   have hF := D.smul_adelicMulVec_adelicFramesAt 1 1 (W.finVec 0) (W.finVec b) (W.finVec w)
   rw [one_smul] at hF
   rw [finZeroTerm_apply, finZeroTerm_apply, realIntegrated_finHeisenbergOp, finHeisenbergOp_apply,
@@ -163,18 +166,18 @@ theorem IsMixedLaw.finZeroTerm_finHeisenbergOp_finFrameVector (hT : D.IsMixedLaw
 /-- **Periods of the vacuum along `k`.** If the finite zero term does not vanish at `ϱ_f(y) vac`
 and the vector `k c = F_f(0, 0, c)` of the frame `k` is integral, then `ψ₀((k c)* y) = 1`. -/
 theorem IsMixedLaw.selfDualAddChar_eq_one_of_finZeroTerm_ne_zero (hT : D.IsMixedLaw W T)
-    {y : n → 𝔸ᶠ[E]} (hy : W.finZeroTerm T g (W.finHeisenbergOp s y (W.dataVacuum s)) ≠ 0)
+    {y : n → 𝔸ᶠ[E]} (hy : W.finZeroTerm (T 0) g (W.finHeisenbergOp s y (W.dataVacuum s)) ≠ 0)
     {c : p → 𝔸ᶠ[E]} (hc : D.finFrameVector 1 1 0 0 c ∈ piIntegralAdeles (𝓞 E) E n) :
     W.selfDualAddChar (star (D.finFrameVector 1 1 0 0 c) ⬝ᵥ y) = 1 := by
   have h_swap := W.finHeisenbergOp_finHeisenbergOp_eq_smul_swap s y
     (D.finFrameVector 1 1 0 0 c) (W.dataVacuum s)
   rw [W.finHeisenbergOp_dataVacuum s hc] at h_swap
-  have h_fix := congrArg (W.finZeroTerm T g) h_swap
+  have h_fix := congrArg (W.finZeroTerm (T 0) g) h_swap
   rw [map_smul, hT.finZeroTerm_finHeisenbergOp_finFrameVector, finHeisenbergOp_zero,
     ContinuousLinearMap.id_apply] at h_fix
   by_contra h
   refine hy ((smul_eq_zero.1 (?_ : ((1 : ℂ) - W.selfDualAddChar
-    (star (D.finFrameVector 1 1 0 0 c) ⬝ᵥ y)) • W.finZeroTerm T g
+    (star (D.finFrameVector 1 1 0 0 c) ⬝ᵥ y)) • W.finZeroTerm (T 0) g
       (W.finHeisenbergOp s y (W.dataVacuum s)) = 0)).resolve_left ?_)
   · rw [sub_smul, one_smul, ← h_fix, sub_self]
   · exact sub_ne_zero.2 fun h' ↦ h (Circle.coe_inj.1 (h'.symm.trans Circle.coe_one.symm))
@@ -184,7 +187,7 @@ theorem IsMixedLaw.selfDualAddChar_eq_one_of_finZeroTerm_ne_zero (hT : D.IsMixed
 vector of `D` at the point `1`. -/
 theorem IsMixedLaw.exists_eq_finFrameVector_add_of_finZeroTerm_ne_zero
     (hT : D.IsMixedLaw W T) {y : n → 𝔸ᶠ[E]}
-    (hy : W.finZeroTerm T g (W.finHeisenbergOp s y (W.dataVacuum s)) ≠ 0) :
+    (hy : W.finZeroTerm (T 0) g (W.finHeisenbergOp s y (W.dataVacuum s)) ≠ 0) :
     ∃ z ∈ piIntegralAdeles (𝓞 E) E n, ∃ (w : n₀ → 𝔸ᶠ[E]) (b : p → 𝔸ᶠ[E]),
       y = D.finFrameVector 1 1 0 w b + z := by
   classical
@@ -240,17 +243,17 @@ include h₄ h₇ in
 `T_0 ≠ 0`, and let `g` be adapted to `t`. Then `Z_f(vac) ≠ 0`. -/
 theorem IsAdapted.finZeroTerm_dataVacuum_ne_zero {t : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
     (hT : D.IsMixedLaw W T) (hg : D.IsAdapted g t) (hT0 : T 0 ≠ 0) :
-    W.finZeroTerm T g (W.dataVacuum s) ≠ 0 := by
+    W.finZeroTerm (T 0) g (W.dataVacuum s) ≠ 0 := by
   intro h0
   -- Otherwise `Z_f` vanishes on every finite translate of the vacuum.
   have h_translate (y : n → 𝔸ᶠ[E]) :
-      W.finZeroTerm T g (W.finHeisenbergOp s y (W.dataVacuum s)) = 0 := by
+      W.finZeroTerm (T 0) g (W.finHeisenbergOp s y (W.dataVacuum s)) = 0 := by
     by_contra hy
     obtain ⟨z, hz, w, b, rfl⟩ := hT.exists_eq_finFrameVector_add_of_finZeroTerm_ne_zero hy
     refine hy ?_
     rw [W.finHeisenbergOp_dataVacuum_eq_smul_add s _ (neg_mem hz), add_neg_cancel_right, map_smul,
       hT.finZeroTerm_finHeisenbergOp_finFrameVector, h0, map_zero, smul_zero]
-  have h_le : W.finitePart s ≤ LinearMap.ker (W.finZeroTerm T g).toLinearMap := by
+  have h_le : W.finitePart s ≤ LinearMap.ker (W.finZeroTerm (T 0) g).toLinearMap := by
     rw [finitePart_def, Submodule.span_le, Set.range_subset_iff]
     exact h_translate
   -- But `Z_f(ω(g_f) vac) = T_0(ω(g) vac)` is a nonzero multiple of the vacuum.
@@ -263,7 +266,7 @@ theorem IsAdapted.finZeroTerm_dataVacuum_ne_zero {t : GL p (InfiniteAdeleRing E)
   rw [inv_inv, ← map_inv (adelicUnitaryGroup.ofFinite E s)] at hcancel
   have h_zero := h_le hmem
   rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-    W.finZeroTerm_apply_eq_apply_zero_dataWeilRep_projReal h₄ h₇, hcancel, projReal_dataVacuum,
+    W.finZeroTerm_apply_eq_apply_dataWeilRep_projReal h₄ h₇, hcancel, projReal_dataVacuum,
     hc 0, map_zero, (W.isVacuum_adelicVacuum (1 : p → ℤˣ)).apply_zero, norm_one,
     Complex.ofReal_one, one_pow, mul_one] at h_zero
   exact smul_ne_zero hc0 (W.dataVacuum_ne_zero s₀) h_zero
@@ -281,26 +284,26 @@ variable (μ : Measure (((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) ⧸
 
 include hθ hθ₀ in
 /-- **The finite zero term under finite points of the parabolic.** Let `Z_f` be the finite zero
-term of the slices of `D`. If a finite point `γ ∈ G_f` maps the adelic frame `k` to `k a` for
-`a ∈ GL_p(𝔸_f)` and acts on the core modulo `k` by `g₀`, then
+term of the zero term `T_0` of `D`. If a finite point `γ ∈ G_f` maps the adelic frame `k` to
+`k a` for `a ∈ GL_p(𝔸_f)` and acts on the core modulo `k` by `g₀`, then
 `Z_f(ω(γ) f) = χ_𝔸(det a)⁻¹ · ω₀(g₀) Z_f(f)`, where `χ_𝔸 = υ |·|^{−1/2}` is the adelic character
 of the Weil data. Here `θ` is invariant under the rational vectors of `V`, `θ₀` is a theta
 functional of `V₀` for a finite right-invariant measure on the core quotient and `μ` is a
 right-invariant measure on `𝔸^p / E^p`. -/
-theorem finZeroTerm_slice_dataWeilRep_ofFinite {γ : finiteAdelicUnitaryGroup E n}
+theorem finZeroTerm_zeroTerm_dataWeilRep_ofFinite {γ : finiteAdelicUnitaryGroup E n}
     {a : GL p 𝔸ᶠ[E]} {g₀ : adelicUnitaryGroup E s₀}
     (hk : ∀ v, adelicUnitaryGroup.ofFinite E s γ • D.kVec v =
       D.kVec (Prod.adelicMulVec ((1 : Matrix p p (InfiniteAdeleRing E)),
         (a : Matrix p p 𝔸ᶠ[E])) v))
     (hcore : ∀ w, ∃ b, adelicUnitaryGroup.ofFinite E s γ • D.coreVec w =
       D.coreVec (g₀ • w) + D.kVec b) (f : W.spaceOfData s) :
-    W.finZeroTerm (D.slice W μ θ θ₀) g
+    W.finZeroTerm (D.zeroTerm W μ θ θ₀) g
         (W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s γ) f) =
       (W.adelicChar (IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det a)) : ℂ)⁻¹ •
-        W.dataWeilRep s₀ h₄ h₇ g₀ (W.finZeroTerm (D.slice W μ θ θ₀) g f) := by
+        W.dataWeilRep s₀ h₄ h₇ g₀ (W.finZeroTerm (D.zeroTerm W μ θ θ₀) g f) := by
   have h := D.zeroTerm_dataWeilRep_of_smul_kVec W μ hθ h₄ h₇ hθ₀ (a := (1, a))
     (by simpa using hk) hcore
-  rw [finZeroTerm_apply, finZeroTerm_apply, ← dataWeilRep_ofFinite_realIntegrated, slice_zero, h]
+  rw [finZeroTerm_apply, finZeroTerm_apply, ← dataWeilRep_ofFinite_realIntegrated, h]
   simp
 
 end Levi
