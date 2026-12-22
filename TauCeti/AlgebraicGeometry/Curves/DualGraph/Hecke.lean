@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Curves.DualGraph.Weighted
-public import TauCeti.LinearAlgebra.Finsupp.LMapDomain
+public import TauCeti.LinearAlgebra.Finsupp.Sum
 
 /-!
 # Hecke families and matchings on weighted graphs
@@ -166,29 +166,6 @@ namespace BipartiteHeckeFamily
 
 variable {G : WeightedGraph V E} (F : G.BipartiteHeckeFamily ι)
 
-/-- The endomorphism of the vertex chains `V ⊕ V →₀ ℤ` of the bipartite double acting by `f` on
-the first copy of the vertices and by `g` on the second. -/
-private noncomputable def sumOp (f g : Module.End ℤ (V →₀ ℤ)) : Module.End ℤ (V ⊕ V →₀ ℤ) :=
-  (Finsupp.sumFinsuppLEquivProdFinsupp ℤ).symm.conj (f.prodMap g)
-
-private theorem sumOp_mapDomain_inl (f g : Module.End ℤ (V →₀ ℤ)) (x : V →₀ ℤ) :
-    sumOp f g (x.mapDomain Sum.inl) = (f x).mapDomain Sum.inl := by
-  rw [sumOp, LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm,
-    Finsupp.sumFinsuppLEquivProdFinsupp_mapDomain_inl, LinearMap.prodMap_apply, map_zero,
-    LinearEquiv.symm_apply_eq, Finsupp.sumFinsuppLEquivProdFinsupp_mapDomain_inl]
-
-private theorem sumOp_mapDomain_inr (f g : Module.End ℤ (V →₀ ℤ)) (x : V →₀ ℤ) :
-    sumOp f g (x.mapDomain Sum.inr) = (g x).mapDomain Sum.inr := by
-  rw [sumOp, LinearEquiv.conj_apply_apply, LinearEquiv.symm_symm,
-    Finsupp.sumFinsuppLEquivProdFinsupp_mapDomain_inr, LinearMap.prodMap_apply, map_zero,
-    LinearEquiv.symm_apply_eq, Finsupp.sumFinsuppLEquivProdFinsupp_mapDomain_inr]
-
-private theorem commute_sumOp {f g f' g' : Module.End ℤ (V →₀ ℤ)} (hf : Commute f f')
-    (hg : Commute g g') : Commute (sumOp f g) (sumOp f' g') := by
-  rw [commute_iff_eq, sumOp, sumOp, Module.End.mul_eq_comp, Module.End.mul_eq_comp,
-    ← LinearEquiv.conj_comp, ← LinearEquiv.conj_comp, ← Module.End.mul_eq_comp,
-    ← Module.End.mul_eq_comp, LinearMap.prodMap_mul, LinearMap.prodMap_mul, hf.eq, hg.eq]
-
 /-- Away from the exceptional indices, the source pushforward of the image of a chain under an
 edge operator is the image of its source pushforward under the source operator. -/
 theorem mapDomain_src_edgeOp {i : ι} (hi : i ∉ F.exceptional) (c : E →₀ ℤ) :
@@ -206,15 +183,15 @@ theorem mapDomain_tgt_edgeOp {i : ι} (hi : i ∉ F.exceptional) (c : E →₀ �
 source operator on the first copy of the vertices and by the target operator on the second. -/
 noncomputable def toHeckeFamily : G.bipartiteDouble.HeckeFamily ι where
   edgeOp := F.edgeOp
-  vertexOp i := sumOp (F.srcOp i) (F.tgtOp i)
+  vertexOp i := Finsupp.sumMapEnd (F.srcOp i) (F.tgtOp i)
   exceptional := F.exceptional
   finite_exceptional := F.finite_exceptional
   commute_edgeOp := F.commute_edgeOp
-  commute_vertexOp i j := commute_sumOp (F.commute_srcOp i j) (F.commute_tgtOp i j)
+  commute_vertexOp i j := Finsupp.commute_sumMapEnd (F.commute_srcOp i j) (F.commute_tgtOp i j)
   boundary_comp_edgeOp i hi := LinearMap.ext fun c => by
     simp only [LinearMap.comp_apply, DualGraph.boundary_apply, bipartiteDouble_src,
-      bipartiteDouble_tgt, Finsupp.mapDomain_comp, map_sub, sumOp_mapDomain_inl,
-      sumOp_mapDomain_inr, F.mapDomain_src_edgeOp hi, F.mapDomain_tgt_edgeOp hi]
+      bipartiteDouble_tgt, Finsupp.mapDomain_comp, map_sub, Finsupp.sumMapEnd_mapDomain_inl,
+      Finsupp.sumMapEnd_mapDomain_inr, F.mapDomain_src_edgeOp hi, F.mapDomain_tgt_edgeOp hi]
 
 @[simp] theorem toHeckeFamily_edgeOp : F.toHeckeFamily.edgeOp = F.edgeOp :=
   (rfl)
@@ -222,17 +199,23 @@ noncomputable def toHeckeFamily : G.bipartiteDouble.HeckeFamily ι where
 @[simp] theorem toHeckeFamily_exceptional : F.toHeckeFamily.exceptional = F.exceptional :=
   (rfl)
 
+/-- The vertex operators of the bipartite double act by the source operators on the first copy of
+the vertices and by the target operators on the second. -/
+@[simp] theorem toHeckeFamily_vertexOp (i : ι) :
+    F.toHeckeFamily.vertexOp i = Finsupp.sumMapEnd (F.srcOp i) (F.tgtOp i) :=
+  (rfl)
+
 /-- On the first copy of the vertices, the vertex operators of the bipartite double are the
 source operators. -/
-@[simp] theorem toHeckeFamily_vertexOp_mapDomain_inl (i : ι) (x : V →₀ ℤ) :
+theorem toHeckeFamily_vertexOp_mapDomain_inl (i : ι) (x : V →₀ ℤ) :
     F.toHeckeFamily.vertexOp i (x.mapDomain Sum.inl) = (F.srcOp i x).mapDomain Sum.inl :=
-  sumOp_mapDomain_inl _ _ x
+  Finsupp.sumMapEnd_mapDomain_inl _ _ x
 
 /-- On the second copy of the vertices, the vertex operators of the bipartite double are the
 target operators. -/
-@[simp] theorem toHeckeFamily_vertexOp_mapDomain_inr (i : ι) (x : V →₀ ℤ) :
+theorem toHeckeFamily_vertexOp_mapDomain_inr (i : ι) (x : V →₀ ℤ) :
     F.toHeckeFamily.vertexOp i (x.mapDomain Sum.inr) = (F.tgtOp i x).mapDomain Sum.inr :=
-  sumOp_mapDomain_inr _ _ x
+  Finsupp.sumMapEnd_mapDomain_inr _ _ x
 
 end BipartiteHeckeFamily
 
@@ -254,9 +237,9 @@ structure Matching (F : G.HeckeFamily ι) (F' : G'.HeckeFamily ι) extends G.Iso
   /-- There are finitely many such indices. -/
   finite_exceptional : exceptional.Finite
   /-- The exceptional indices of the first family are exceptional for the matching. -/
-  exceptional_left : F.exceptional ⊆ exceptional
+  subset_exceptional_left : F.exceptional ⊆ exceptional
   /-- The exceptional indices of the second family are exceptional for the matching. -/
-  exceptional_right : F'.exceptional ⊆ exceptional
+  subset_exceptional_right : F'.exceptional ⊆ exceptional
   /-- Away from the exceptional indices, relabelling the edges intertwines the edge operators. -/
   conj_edgeOp (i : ι) (hi : i ∉ exceptional) :
     (Finsupp.domLCongr edgeEquiv).conj (F.edgeOp i) = F'.edgeOp i
@@ -272,8 +255,8 @@ def refl (F : G.HeckeFamily ι) : F.Matching F where
   toIso := Iso.refl G
   exceptional := F.exceptional
   finite_exceptional := F.finite_exceptional
-  exceptional_left := subset_rfl
-  exceptional_right := subset_rfl
+  subset_exceptional_left := subset_rfl
+  subset_exceptional_right := subset_rfl
   conj_edgeOp i _ := by
     rw [Iso.refl_edgeEquiv, Finsupp.domLCongr_refl, LinearEquiv.conj_refl]
   conj_vertexOp i _ := by
@@ -293,8 +276,8 @@ def symm (M : F.Matching F') : F'.Matching F where
   toIso := M.toIso.symm
   exceptional := M.exceptional
   finite_exceptional := M.finite_exceptional
-  exceptional_left := M.exceptional_right
-  exceptional_right := M.exceptional_left
+  subset_exceptional_left := M.subset_exceptional_right
+  subset_exceptional_right := M.subset_exceptional_left
   conj_edgeOp i hi := by
     rw [Iso.symm_edgeEquiv, ← M.conj_edgeOp i hi, ← Finsupp.domLCongr_symm,
       LinearEquiv.conj_symm_conj]
@@ -313,8 +296,8 @@ def trans (M : F.Matching F') (N : F'.Matching F'') : F.Matching F'' where
   toIso := M.toIso.trans N.toIso
   exceptional := M.exceptional ∪ N.exceptional
   finite_exceptional := M.finite_exceptional.union N.finite_exceptional
-  exceptional_left := M.exceptional_left.trans Set.subset_union_left
-  exceptional_right := N.exceptional_right.trans Set.subset_union_right
+  subset_exceptional_left := M.subset_exceptional_left.trans Set.subset_union_left
+  subset_exceptional_right := N.subset_exceptional_right.trans Set.subset_union_right
   conj_edgeOp i hi := by
     rw [Set.mem_union, not_or] at hi
     rw [Iso.trans_edgeEquiv, ← Finsupp.domLCongr_trans, ← LinearEquiv.conj_trans,
@@ -377,9 +360,9 @@ structure Matching (F : G.BipartiteHeckeFamily ι) (F' : G'.BipartiteHeckeFamily
   /-- There are finitely many such indices. -/
   finite_exceptional : exceptional.Finite
   /-- The exceptional indices of the first family are exceptional for the matching. -/
-  exceptional_left : F.exceptional ⊆ exceptional
+  subset_exceptional_left : F.exceptional ⊆ exceptional
   /-- The exceptional indices of the second family are exceptional for the matching. -/
-  exceptional_right : F'.exceptional ⊆ exceptional
+  subset_exceptional_right : F'.exceptional ⊆ exceptional
   /-- Away from the exceptional indices, relabelling the edges intertwines the edge operators. -/
   conj_edgeOp (i : ι) (hi : i ∉ exceptional) :
     (Finsupp.domLCongr edgeEquiv).conj (F.edgeOp i) = F'.edgeOp i
@@ -392,16 +375,6 @@ structure Matching (F : G.BipartiteHeckeFamily ι) (F' : G'.BipartiteHeckeFamily
   conj_tgtOp (i : ι) (hi : i ∉ exceptional) :
     (Finsupp.domLCongr vertexEquiv).conj (F.tgtOp i) = F'.tgtOp i
 
-/-- Relabelling the vertices of the bipartite double by the same bijection `σ` on both copies
-sends the pushforward of `x` into either copy to the pushforward of the relabelling of `x`. -/
-private theorem domLCongr_sumCongr_mapDomain {V' : Type*} (σ : V ≃ V') (x : V →₀ ℤ)
-    (k : V → V ⊕ V) (k' : V' → V' ⊕ V') (hk : ∀ v, Equiv.sumCongr σ σ (k v) = k' (σ v)) :
-    Finsupp.domLCongr (R := ℤ) (Equiv.sumCongr σ σ) (x.mapDomain k) =
-      (Finsupp.domLCongr (R := ℤ) σ x).mapDomain k' := by
-  simp only [Finsupp.domLCongr_apply, Finsupp.domCongr_apply, Finsupp.equivMapDomain_eq_mapDomain,
-    ← Finsupp.mapDomain_comp]
-  exact congrArg (Finsupp.mapDomain · x) (funext hk)
-
 variable {F : G.BipartiteHeckeFamily ι} {F' : G'.BipartiteHeckeFamily ι}
 
 /-- A matching of Hecke families in bipartite presentations is a matching of the associated Hecke
@@ -411,29 +384,12 @@ def Matching.toMatching (M : F.Matching F') : F.toHeckeFamily.Matching F'.toHeck
   toIso := M.toIso.bipartiteDouble
   exceptional := M.exceptional
   finite_exceptional := M.finite_exceptional
-  exceptional_left := M.exceptional_left
-  exceptional_right := M.exceptional_right
+  subset_exceptional_left := M.subset_exceptional_left
+  subset_exceptional_right := M.subset_exceptional_right
   conj_edgeOp i hi := by simpa using M.conj_edgeOp i hi
   conj_vertexOp i hi := by
-    have hsrc (x : V →₀ ℤ) : Finsupp.domLCongr (R := ℤ) M.vertexEquiv (F.srcOp i x) =
-        F'.srcOp i (Finsupp.domLCongr (R := ℤ) M.vertexEquiv x) := by
-      rw [← M.conj_srcOp i hi, LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
-    have htgt (x : V →₀ ℤ) : Finsupp.domLCongr (R := ℤ) M.vertexEquiv (F.tgtOp i x) =
-        F'.tgtOp i (Finsupp.domLCongr (R := ℤ) M.vertexEquiv x) := by
-      rw [← M.conj_tgtOp i hi, LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
-    rw [LinearEquiv.conj_apply, LinearEquiv.comp_toLinearMap_symm_eq]
-    refine Finsupp.lhom_ext fun a r => ?_
-    rcases a with v | v <;>
-      rw [← Finsupp.mapDomain_single, LinearMap.comp_apply, LinearMap.comp_apply,
-        LinearEquiv.coe_toLinearMap, Iso.bipartiteDouble_vertexEquiv]
-    · rw [toHeckeFamily_vertexOp_mapDomain_inl,
-        domLCongr_sumCongr_mapDomain _ _ Sum.inl Sum.inl fun _ => rfl,
-        domLCongr_sumCongr_mapDomain _ _ Sum.inl Sum.inl fun _ => rfl,
-        toHeckeFamily_vertexOp_mapDomain_inl, hsrc]
-    · rw [toHeckeFamily_vertexOp_mapDomain_inr,
-        domLCongr_sumCongr_mapDomain _ _ Sum.inr Sum.inr fun _ => rfl,
-        domLCongr_sumCongr_mapDomain _ _ Sum.inr Sum.inr fun _ => rfl,
-        toHeckeFamily_vertexOp_mapDomain_inr, htgt]
+    rw [Iso.bipartiteDouble_vertexEquiv, toHeckeFamily_vertexOp, toHeckeFamily_vertexOp,
+      Finsupp.conj_sumMapEnd, M.conj_srcOp i hi, M.conj_tgtOp i hi]
 
 @[simp] theorem Matching.toMatching_toIso (M : F.Matching F') :
     M.toMatching.toIso = M.toIso.bipartiteDouble :=

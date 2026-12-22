@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Finsupp.Defs
-public import Mathlib.LinearAlgebra.Finsupp.SumProd
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
 import Mathlib.Data.Finsupp.NeLocus
 import Mathlib.Order.Preorder.Finite
-import TauCeti.Data.Finsupp.Sum
 
 /-!
 # Linear maps induced by index maps on finitely supported functions
@@ -37,9 +35,6 @@ spanned by the differences of basis vectors whose indices `f` identifies.
   `single a m - single b m` with `f a = f b`.
 * `Finsupp.smul_lmapDomain_comp_add_smul_lmapDomain_comp_injective_iff` and its corollary
   `Finsupp.smul_lmapDomain_comp_add_smul_lmapDomain_comp_injective`.
-* `Finsupp.sumFinsuppLEquivProdFinsupp_mapDomain_inl` and
-  `Finsupp.sumFinsuppLEquivProdFinsupp_mapDomain_inr`: splitting a function on `α ⊕ β` into its
-  two halves sends the pushforward along an inclusion to a pair with one half zero.
 -/
 
 public section
@@ -193,23 +188,5 @@ theorem ker_lmapDomain {α β R M : Type*} [Semiring R] [AddCommGroup M] [Module
       Submodule.subset_span ⟨a, g a, c a, hg a, rfl⟩
   · rintro _ ⟨a, b, m, hab, rfl⟩
     simp [mapDomain_sub, hab]
-
-section Sum
-
-variable {R M α β : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
-
-/-- The halves of the pushforward of `a` into the left summand are `a` and `0`. -/
-theorem sumFinsuppLEquivProdFinsupp_mapDomain_inl (a : α →₀ M) :
-    sumFinsuppLEquivProdFinsupp R (a.mapDomain Sum.inl) = (a, (0 : β →₀ M)) := by
-  refine (LinearEquiv.eq_symm_apply _).1 ?_
-  ext (u | v) <;> simp [mapDomain_inl_eq_sumElim]
-
-/-- The halves of the pushforward of `b` into the right summand are `0` and `b`. -/
-theorem sumFinsuppLEquivProdFinsupp_mapDomain_inr (b : β →₀ M) :
-    sumFinsuppLEquivProdFinsupp R (b.mapDomain Sum.inr) = ((0 : α →₀ M), b) := by
-  refine (LinearEquiv.eq_symm_apply _).1 ?_
-  ext (u | v) <;> simp [mapDomain_inr_eq_sumElim]
-
-end Sum
 
 end Finsupp
