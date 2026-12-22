@@ -44,10 +44,25 @@ class of an `m`-measurable function to its class. -/
 def trimInclusion (hm : m ≤ mα) : Lp E p (μ.trim hm) →ₗᵢ[𝕜] Lp E p μ :=
   (lpMeas E 𝕜 m p μ).subtypeₗᵢ.comp (lpMeasToLpTrimLie E 𝕜 p μ hm).symm.toLinearIsometry
 
+/-- The inclusion is the inverse of the identification `lpMeasToLpTrimLie` of the subspace of
+`m`-measurable classes with `Lᵖ(μ.trim hm)`, followed by the inclusion of that subspace. -/
+theorem trimInclusion_apply (hm : m ≤ mα) (f : Lp E p (μ.trim hm)) :
+    trimInclusion 𝕜 hm f = ((lpMeasToLpTrimLie E 𝕜 p μ hm).symm f : Lp E p μ) :=
+  (rfl)
+
+/-- The inclusion sends the class in `Lᵖ(μ.trim hm)` of an `m`-measurable class `f` of `Lᵖ(μ)`
+back to `f`. -/
+@[simp]
+theorem trimInclusion_lpMeasToLpTrimLie (hm : m ≤ mα) (f : lpMeas E 𝕜 m p μ) :
+    trimInclusion 𝕜 hm (lpMeasToLpTrimLie E 𝕜 p μ hm f) = f := by
+  rw [trimInclusion_apply, LinearIsometryEquiv.symm_apply_apply]
+
 /-- The inclusion does not change the function. -/
 theorem coeFn_trimInclusion (hm : m ≤ mα) (f : Lp E p (μ.trim hm)) :
-    trimInclusion 𝕜 hm f =ᵐ[μ] f :=
-  lpTrimToLpMeas_ae_eq (𝕜 := 𝕜) hm f
+    trimInclusion 𝕜 hm f =ᵐ[μ] f := by
+  rw [trimInclusion_apply]
+  -- `lpTrimToLpMeas` is by definition the inverse function of `lpMeasToLpTrimLie`.
+  exact lpTrimToLpMeas_ae_eq (𝕜 := 𝕜) hm f
 
 /-- The inclusion is precomposition with the identity, as a measure-preserving map from `μ` to
 its restriction. The σ-algebra of the codomain is given explicitly, since it differs from the one
@@ -65,10 +80,10 @@ theorem range_trimInclusion (hm : m ≤ mα) :
     LinearMap.range (trimInclusion (E := E) (p := p) (μ := μ) 𝕜 hm).toLinearMap =
       lpMeas E 𝕜 m p μ := by
   ext f
-  refine ⟨?_, fun hf ↦ ⟨lpMeasToLpTrimLie E 𝕜 p μ hm ⟨f, hf⟩, ?_⟩⟩
-  · rintro ⟨g, rfl⟩
-    exact ((lpMeasToLpTrimLie E 𝕜 p μ hm).symm g).property
-  · exact congrArg Subtype.val ((lpMeasToLpTrimLie E 𝕜 p μ hm).symm_apply_apply ⟨f, hf⟩)
+  refine ⟨?_, fun hf ↦ ⟨_, trimInclusion_lpMeasToLpTrimLie 𝕜 hm ⟨f, hf⟩⟩⟩
+  rintro ⟨g, rfl⟩
+  rw [LinearIsometry.coe_toLinearMap, trimInclusion_apply]
+  exact SetLike.coe_mem _
 
 end Inclusion
 
@@ -90,8 +105,8 @@ theorem adjoint_trimInclusion_apply [InnerProductSpace 𝕜 E] [CompleteSpace E]
     (g : Lp E 2 μ) :
     ContinuousLinearMap.adjoint (trimInclusion 𝕜 hm).toContinuousLinearMap g =
       lpMeasToLpTrimLie E 𝕜 2 μ hm (condExpL2 E 𝕜 hm g) := by
-  rw [← LinearIsometryEquiv.symm_apply_eq]
-  exact Subtype.ext (trimInclusion_apply_adjoint_apply 𝕜 hm g)
+  apply (trimInclusion 𝕜 hm).injective
+  rw [trimInclusion_apply_adjoint_apply, trimInclusion_lpMeasToLpTrimLie]
 
 /-- The adjoint of the inclusion sends `g` to a class which is `μ`-almost everywhere equal to the
 `L²` conditional expectation of `g` given `m`. -/

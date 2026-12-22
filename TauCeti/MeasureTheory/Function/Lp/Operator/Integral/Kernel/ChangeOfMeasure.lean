@@ -11,7 +11,6 @@ public import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Unitary
 public import TauCeti.MeasureTheory.Function.RnDerivL2Isometry
 import TauCeti.Analysis.InnerProductSpace.L2.Product
-import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
