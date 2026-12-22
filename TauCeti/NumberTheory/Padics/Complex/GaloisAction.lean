@@ -306,6 +306,12 @@ theorem smul_eq_galoisEquiv (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) (a : 𝓞
     σ • a = galoisEquiv σ a :=
   (rfl)
 
+/-- `σ ∈ Gal(PadicAlgCl p / K)` acts on `𝓞_ℂ_[p]` by the ring endomorphism of `galoisEquiv σ`. -/
+theorem toRingHom_eq_galoisEquiv (σ : PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :
+    MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) 𝓞_ℂ_[p] σ =
+      (galoisEquiv σ).toRingHom :=
+  RingHom.ext (smul_eq_galoisEquiv σ)
+
 section NormValuation
 
 -- Below, `𝒪[ℂ_[p]]` is the valuation ring of the norm valuation `NormedField.valuation`, on which

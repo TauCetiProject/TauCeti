@@ -23,7 +23,8 @@ translation by `k` identifies `[op k • T]` with `[T]`. For a left invariant me
 measurable `Γ_T`-invariant function `F`, the function `h ↦ F (k h)` over `[op k • T]` has the
 distribution of `F` over `[T]`
 (`TauCeti.FramedHermitianSpace.identDistrib_cutoffMeasure_mul_left_smul`). The rational points are
-discrete, so their actions have orbit cutoffs and no cutoff needs to be supplied.
+discrete, so their actions have orbit cutoffs
+(`TauCeti.FramedHermitianSpace.hasOrbitCutoff_rationalPoints`) and no cutoff needs to be supplied.
 -/
 
 public section
@@ -31,6 +32,15 @@ public section
 open MeasureTheory MulOpposite NumberField ProbabilityTheory
 
 namespace TauCeti.FramedHermitianSpace
+
+/-- The rational points `Γ_T`, a discrete subgroup, act on `G(t)` with an orbit cutoff. -/
+instance hasOrbitCutoff_rationalPoints {E ι : Type*} [Field E] [NumberField E] [IsCMField E]
+    [Fintype ι] [DecidableEq ι] {t : ι → ℤˣ} (T : FramedHermitianSpace E t)
+    [MeasurableSpace (adelicUnitaryGroup E t)] [BorelSpace (adelicUnitaryGroup E t)] :
+    HasOrbitCutoff (Measure.count : Measure T.rationalPoints) (adelicUnitaryGroup E t) := by
+  have : IsClosed (T.rationalPoints : Set (adelicUnitaryGroup E t)) :=
+    T.rationalPoints.isClosed_of_discreteTopology
+  exact Subgroup.hasOrbitCutoff_of_isClosed _
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
   [DecidableEq ι] {t : ι → ℤˣ} (T : FramedHermitianSpace E t)
@@ -47,12 +57,6 @@ theorem identDistrib_cutoffMeasure_mul_left_smul (k : adelicUnitaryGroup E t)
     (hF_inv : ∀ γ ∈ T.rationalPoints, ∀ g, F (γ * g) = F g) :
     IdentDistrib (fun g ↦ F (k * g)) F ((op k • T).rationalPoints.cutoffMeasure μ)
       (T.rationalPoints.cutoffMeasure μ) := by
-  -- The rational points are discrete, hence closed and countable.
-  have : IsClosed (T.rationalPoints : Set (adelicUnitaryGroup E t)) :=
-    T.rationalPoints.isClosed_of_discreteTopology
-  have : Countable T.rationalPoints := T.rationalPoints.countable_of_discreteTopology
-  have : HasOrbitCutoff (Measure.count : Measure T.rationalPoints) (adelicUnitaryGroup E t) :=
-    Subgroup.hasOrbitCutoff_of_isClosed _
   rw [rationalPoints_smul, unop_op]
   exact T.rationalPoints.identDistrib_cutoffMeasure_map_conj k hF hF_inv
 

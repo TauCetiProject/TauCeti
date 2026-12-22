@@ -8,9 +8,10 @@ module
 public import Mathlib.Algebra.FiniteSupport.Basic
 public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
 public import Mathlib.NumberTheory.Ostrowski
-public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+public import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import Mathlib.NumberTheory.NumberField.ProductFormula
 import TauCeti.Analysis.AbsoluteValue.Equivalence
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
 
 /-!
@@ -61,7 +62,8 @@ variable (v : HeightOneSpectrum (𝓞 ℚ))
 theorem finitePlace_mk_natGenerator :
     FinitePlace.mk v (natGenerator v) = ((natGenerator v : ℕ) : ℝ)⁻¹ := by
   rw [FinitePlace.mk_apply, FinitePlace.norm_embedding', valuation_natGenerator,
-    WithZeroMulInt.toNNReal_neg_apply _ WithZero.exp_ne_zero, WithZero.log_exp]
+    WithZeroMulInt.toNNReal_neg_apply _ WithZero.exp_ne_zero, WithZero.log_exp,
+    absNorm_asIdeal]
   simp
 
 /-- The absolute value of the inverse of the rational prime of `v` at the finite place `v` is
