@@ -30,6 +30,12 @@ Maslov degree by one and preserves Alexander degree.
   consecutive Maslov degrees at fixed Alexander degree.
 * `TauCeti.OddComponentGridDiagram.gradedFullyBlockedComplex`: the resulting chain complex.
 
+## Main results
+
+* `TauCeti.OddComponentGridDiagram.isHomogeneous_fullyBlockedDifferential`: the total fully blocked
+  differential is homogeneous of degree `(-1, 0)` for the free grading of the grid chains by
+  bidegree.
+
 ## References
 
 Ozsváth--Stipsicz--Szabó, *Grid Homology for Knots and Links*, Sections 4.3--4.4.
@@ -104,6 +110,22 @@ theorem fullyBlockedDifferential_bigradedChainInclusion_bigradedChainProjection 
   by_contra h
   rw [GridDiagram.fullyBlockedDifferential_single_apply] at h
   exact hy ((G.bidegree_eq_sub_of_fullyBlockedRectangleCount_ne_zero h).trans (sub_eq_add_neg _ _))
+
+/-- The fully blocked differential is homogeneous of degree `(-1, 0)` for the free grading of the
+grid chains by bidegree: it lowers the `O`-Maslov grading by one and preserves the Alexander
+grading. -/
+theorem isHomogeneous_fullyBlockedDifferential :
+    LinearMap.IsHomogeneous G.val.fullyBlockedDifferential
+      (InternalGrading.finsupp (ZMod 2) G.bidegree).piece
+      (InternalGrading.finsupp (ZMod 2) G.bidegree).piece (-1, 0) := by
+  refine LinearMap.isHomogeneous_def.2 fun g c hc => ?_
+  rw [← G.range_bigradedChainInclusion] at hc ⊢
+  obtain ⟨c, rfl⟩ := hc
+  have h := G.fullyBlockedDifferential_bigradedChainInclusion_bigradedChainProjection g
+    (G.bigradedChainInclusion (ZMod 2) g c)
+  rw [bigradedChainProjection_bigradedChainInclusion] at h
+  rw [h, show g + (-1, 0) = g - (1, 0) by rw [sub_eq_add_neg, Prod.neg_mk, neg_zero]]
+  exact LinearMap.mem_range_self _ _
 
 /-- The fully blocked differential from Maslov degree `m + 1` to `m` at Alexander degree `a`. -/
 noncomputable def gradedFullyBlockedDifferential (a m : ℤ) :

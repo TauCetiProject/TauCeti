@@ -64,6 +64,11 @@ bottle to the base circle. The dimension is `2 - 0 + 1 - 1 = 2`, and the space i
 while `X`, `C` and `D` are. The negative normal plane bundle of `C` is not orientable either
 (`TauCeti.isEmpty_vectorBundleOrientation_negativeNormalSpace_sphereCircleCriticalCircle`).
 
+A linear isometry `j` as above exists whenever `v ≠ 0`
+(`TauCeti.exists_linearIsometry_reflection_apply_eq_and_inner_eq_zero`), so then `𝓜(C, D)` is a
+Klein bottle (`TauCeti.nonempty_sphereCircleTrajectory_homeomorph`). Being homeomorphic to a level
+slice, `𝓜(C, D)` is Hausdorff for every `v` (`TauCeti.t2Space_sphereCircleTrajectory`).
+
 The identification here is a homeomorphism. Comparing it with the smooth structure of trajectory
 spaces of Morse–Bott pseudo-gradients (`TauCeti.Geometry.Manifold.Morse.Bott.TrajectorySpace`)
 needs Morse–Bott charts adapted to the gradient, and identifying the orientation local system of
@@ -90,6 +95,9 @@ space; neither is made here.
   the Klein bottle.
 * `TauCeti.tendsto_sphereCircleTorusFlow_sphereCircleSlice_atBot`,
   `TauCeti.tendsto_sphereCircleTorusFlow_sphereCircleSlice_atTop`: its endpoints.
+* `TauCeti.nonempty_sphereCircleTrajectory_homeomorph`: for `v ≠ 0`, `𝓜(C, D)` is homeomorphic
+  to the Klein bottle.
+* `TauCeti.t2Space_sphereCircleTrajectory`: `𝓜(C, D)` is Hausdorff.
 
 ## References
 
@@ -400,5 +408,31 @@ theorem tendsto_sphereCircleTorusFlow_sphereCircleSlice_atTop (hε : 0 < ε)
   exact ((SmoothMappingTorus.isClosedEmbedding_mk _ t).continuous.tendsto _).comp htop
 
 end Slice
+
+/-- **The space of trajectories from `(N, π)` to `(S, π)` is a Klein bottle.** For `v ≠ 0`,
+`⟪v, u⟫ = 0` and `ε > 0`, the quotient `𝓜(C, D)` of the set of points on negative gradient
+trajectories of `f [t, p, w] = ⟪p, u⟫ + ε Re w` from `C = {[t, u, -1]}` to `D = {[t, -u, -1]}` by
+time translation is homeomorphic to the Klein bottle, a linear isometry `j : ℂ → u^⊥` with
+`ρ ∘ j = j ∘ conj` existing as `v ≠ 0`
+(`TauCeti.exists_linearIsometry_reflection_apply_eq_and_inner_eq_zero`). -/
+theorem nonempty_sphereCircleTrajectory_homeomorph (hv : v ≠ 0) (hε : 0 < ε)
+    (huv : ⟪v, (u : E)⟫ = 0) :
+    Nonempty (Quotient ((sphereCircleTorusFlow huv ε).orbitRelOn
+      (sphereCircleConnectingSet huv ε)) ≃ₜ KleinBottle) :=
+  have ⟨j, hj, hju⟩ := exists_linearIsometry_reflection_apply_eq_and_inner_eq_zero
+    (Fact.out : finrank ℝ E = 2 + 1).ge hv huv
+  ⟨sphereCircleTrajectoryHomeomorph hY j hj hε huv hju⟩
+
+/-- The space `𝓜(C, D)` of trajectories from `(N, π)` to `(S, π)` is Hausdorff, being homeomorphic
+to the level slice `{f = -ε}` of the connecting set, a subspace of `X`. -/
+theorem t2Space_sphereCircleTrajectory (hε : 0 < ε) (huv : ⟪v, (u : E)⟫ = 0) :
+    T2Space (Quotient ((sphereCircleTorusFlow huv ε).orbitRelOn
+      (sphereCircleConnectingSet huv ε))) :=
+  have e := Flow.orbitQuotientHomeomorphLevelSlice (c := -ε)
+    (isInvariant_sphereCircleConnectingSet huv ε)
+    (contMDiff_sphereCircleTorusHeight huv ε).continuous.continuousOn
+    (fun _ hx ↦ strictAnti_sphereCircleTorusHeight_sphereCircleTorusFlow hY hε huv hx)
+    (fun _ hx ↦ exists_sphereCircleTorusHeight_sphereCircleTorusFlow_eq hY hε huv hx)
+  e.isEmbedding.t2Space
 
 end TauCeti

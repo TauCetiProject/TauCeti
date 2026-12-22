@@ -285,8 +285,8 @@ theorem toSubmodule_halfSerreStringSubalgebra (i : I)
       rw [Finsupp.sum_sub_index (fun _ _ _ => sub_mul _ _ _), Finsupp.sum_single_index (by simp),
         Finsupp.sum_mapRange_index (by simp), pow_zero, mul_one, ← hc, sub_self])
   have h0 := DFunLike.congr_fun hd 0
-  simp only [Finsupp.coe_sub, Pi.sub_apply, Finsupp.single_eq_same, Finsupp.mapRange_apply,
-    Finsupp.coe_zero, Pi.zero_apply, sub_eq_zero] at h0
+  simp only [FunLike.coe_sub, Pi.sub_apply, Finsupp.single_eq_same, Finsupp.mapRange_apply,
+    FunLike.coe_zero, Pi.zero_apply, sub_eq_zero] at h0
   exact h0 ▸ (c 0).property
 
 end TauCeti

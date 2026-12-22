@@ -7,25 +7,24 @@ module
 
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Ring.Parity
 
 /-!
-# Identities for finite sums and products in commutative rings
+# Identities for finite sums and products in rings and semirings
 
 `Finset.sq_dvd_prod_sub_one_sub_sum_add_card` expands a product of elements congruent to `1`
-modulo `r`, up to terms divisible by `r ^ 2`. Its additive counterpart is exact:
-`Fintype.sum_eq_card_add_sum_sub_one` writes the sum of a family equal to `1` outside a finset `s`
-as `card ι + ∑ i ∈ s, (g i - 1)`.
+modulo `r`, up to terms divisible by `r ^ 2`.
 
 ## Scaling weighted sums of natural numbers
 
-In a commutative semiring, multiplying a weighted sum `∑ᵢ sᵢ cᵢ` of natural numbers `cᵢ` by a
-natural number `d` gives the weighted sum `∑ᵢ sᵢ (cᵢ d)` of the products, computed in `ℕ`. This
-turns inequalities for counts `cᵢ` weighted by a dimension `d`, such as the strong Morse
-inequalities with coefficients in a `d`-dimensional space, into inequalities for the sequence
-`cᵢ d` of natural numbers.
+In a (not necessarily associative or commutative) semiring, multiplying a weighted sum `∑ᵢ sᵢ cᵢ`
+of natural numbers `cᵢ` by a natural number `d` gives the weighted sum `∑ᵢ sᵢ (cᵢ d)` of the
+products, computed in `ℕ`. This turns inequalities for counts `cᵢ` weighted by a dimension `d`,
+such as the strong Morse inequalities with coefficients in a `d`-dimensional space, into
+inequalities for the sequence `cᵢ d` of natural numbers.
 
 ## Replacing the factors of a triple product by constants
 
@@ -38,6 +37,11 @@ over all triples, `(#s₀ * #s₁ * #s₂) * (p * q * r)`, as a sum of three one
 `TauCeti.sum_sum_mul_mul_eq` is `Matrix.dotProduct_mulVec` written with sums over finsets:
 `∑ⱼ (∑ᵢ aᵢ bᵢⱼ) cⱼ = ∑ᵢ aᵢ ∑ⱼ bᵢⱼ cⱼ`.
 
+## Factoring sums over products of products
+
+`Finset.sum_product_product_mul_eq_sum_mul_sum`: the sum over `(s ×ˢ s') ×ˢ (t ×ˢ t')` of
+`f (i, k) * g (i', k')` is the product `(∑ p ∈ s ×ˢ t, f p) * ∑ q ∈ s' ×ˢ t', g q`.
+
 ## Weights of total weight one
 
 `TauCeti.sum_mul_const_of_sum_eq_one`: weights of total weight `1` average a constant to itself.
@@ -48,22 +52,40 @@ over all triples, `(#s₀ * #s₁ * #s₂) * (p * q * r)`, as a sum of three one
 `∑_{k ≤ n} uₖ ζᵏ v_{n-k} ζ^{n-k}` of the Cauchy product of `∑ uₖ ζᵏ` and `∑ vₖ ζᵏ` is
 `ζⁿ ∑_{k ≤ n} uₖ v_{n-k}`.
 
-## Restricting a weighted sum to the points in a set
+`TauCeti.sum_range_mul_pow_sub_mul_sum_range_mul_pow_sub`: the same product with the coefficients
+written in reverse order, `∑_{i ≤ m₁} fᵢ A^{m₁ - i}` times `∑_{j ≤ m₂} gⱼ A^{m₂ - j}`, is
+`∑_{k ≤ m₁ + m₂} (∑_{i ≤ k} fᵢ g_{k - i}) A^{m₁ + m₂ - k}` when `f` and `g` vanish above `m₁` and
+`m₂`.
 
-`Finset.sum_filter_mem_mul_eq`: when the weight `w` vanishes outside a set `U`, the weighted sum
-`∑ s ∈ S, w s * r s` only sees the points of `S` lying in `U`.
+## Double sums against constant-diagonal, constant-off-diagonal, or antisymmetric kernels
 
-## Pairing antisymmetric kernels
+`Finset.sum_sum_mul_mul_eq_sum_mul_sub`: if `v` sums to `0` over `s`, pairing `u i * v j` against
+a kernel equal to `α` on the diagonal and `β` off the diagonal gives
+`(∑ i ∈ s, u i * v i) * (α - β)`.
 
 `Finset.sum_sum_mul_eq_neg_sum_mul_sum_of_antisymm` transposes a weighted double sum of an
 antisymmetric kernel, expressing it as the negative pairing of its row sums with the weight.
 
-## Factors annihilated by a multiplier
+## Scaling vanishing subsums
 
-`Finset.mul_prod_add_eq_of_mul_eq_zero`: if `a * e = 0`, then
-`a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l`.
+`Finset.sum_mul_ite_eq_of_sum_filter_eq_zero`: multiplying the terms of a vanishing filtered subsum
+by a common right factor leaves the total sum unchanged.
 
-## Products of `±1`
+## Detecting singletons by a polynomial
+
+`Finset.sum_ite_mul_prod_erase_one_sub_ite`: at the indicator vector of a predicate `p` on a
+finset `t`, the polynomial `∑_{i ∈ t} xᵢ ∏_{j ∈ t \ {i}} (1 - xⱼ)` is `1` if `p` holds at a unique
+element of `t` and `0` otherwise. Products of such factors over the rows and columns of a `0`/`1`
+matrix detect permutation matrices, as in the witnesses of Valiant's class `VNP` that sum over
+permutations.
+
+## Products of sums with vanishing cross terms
+
+`Finset.prod_add_eq_of_mul_eq_zero`: if `f i * g j = 0` for all distinct `i, j ∈ s` and `s` is
+nonempty, then `∏ i ∈ s, (f i + g i) = ∏ i ∈ s, f i + ∏ i ∈ s, g i`: every mixed term of the
+expansion vanishes.
+
+## Products of `±1` and parity signs over set differences
 
 `Finset.prod_eq_one_or_neg_one`: a finite product of elements each equal to `1` or `-1` is
 `1` or `-1`.
@@ -71,11 +93,15 @@ antisymmetric kernel, expressing it as the negative pairing of its row sums with
 `Finset.prod_ne_one_iff_eq_neg_one`: when `-1 ≠ 1`, such a product differs from `1` exactly when
 it equals `-1`.
 
+`Finset.neg_one_pow_sum_sdiff` and `Finset.neg_one_pow_sum_sdiff_add_sum_sdiff` relate the parity
+sign of a sum of natural numbers over a set difference `u \ s` (and pairs `u \ s`, `u \ t`) to the
+parity sign over `s` (and `t`).
+
 ## Extracting exponents from products of powers
 
-`Finset.eq_of_prod_pow_mul_eq`: over an additively torsion-free commutative ring, if
-`(∏ b, x b ^ u b) * r = (∏ b, x b ^ w b) * r` for every `x : ι → R` and some `r ≠ 0`, then
-`u a = w a` for every `a`.
+`Finset.eq_of_prod_pow_mul_eq`: over an additively cancellative, additively torsion-free
+commutative semiring, if `(∏ b ∈ s, x b ^ u b) * r = (∏ b ∈ s, x b ^ w b) * r` for every
+`x : ι → R` and some `r ≠ 0`, then `u a = w a` for every `a ∈ s`.
 -/
 
 public section
@@ -86,13 +112,10 @@ namespace TauCeti
 sum of the products `cᵢ d`: `d ∑ᵢ sᵢ cᵢ = ∑ᵢ sᵢ (cᵢ d)`. This turns the strong inequalities for
 counts `cᵢ` weighted by the dimension `d` of a coefficient space into strong inequalities for the
 sequence `cᵢ d`. -/
-theorem natCast_mul_sum_mul_natCast {ι R : Type*} [CommSemiring R] (d : ℕ) (s : ι → R)
+theorem natCast_mul_sum_mul_natCast {ι R : Type*} [NonAssocSemiring R] (d : ℕ) (s : ι → R)
     (c : ι → ℕ) (t : Finset ι) :
     (d : R) * ∑ i ∈ t, s i * c i = ∑ i ∈ t, s i * ((c i * d : ℕ) : R) := by
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  push_cast
-  ring
+  simp only [Finset.mul_sum, ← nsmul_eq_mul, ← nsmul_eq_mul', ← mul_nsmul', Nat.mul_comm]
 
 open Finset in
 /-- Replacing the three factors of a triple product by constants one at a time: the difference of
@@ -146,28 +169,81 @@ theorem sum_range_mul_pow_mul_mul_pow_sub {R : Type*} [CommSemiring R] (ζ : R)
   rw [← pow_mul_pow_sub ζ (mem_range_succ_iff.mp hk)]
   ring
 
-open Finset in
-/-- A double sum against a matrix with the value `α` on the diagonal and `β` off the diagonal:
-if `v` has coordinate sum `0`, only the multiple `α - β` of the identity contributes. -/
-theorem sum_sum_mul_mul_eq_sub_mul_sum {ι R : Type*} [Fintype ι] [CommRing R]
-    {u v : ι → R} (hv : ∑ i, v i = 0) {g : ι → ι → R} {α β : R} (hdiag : ∀ i, g i i = α)
-    (hoff : ∀ i j, i ≠ j → g i j = β) :
-    ∑ i, ∑ j, u i * v j * g i j = (α - β) * ∑ i, u i * v i := by
-  classical
-  have hterm (i j : ι) :
-      u i * v j * g i j = u i * v j * β + if i = j then u i * v i * (α - β) else 0 := by
-    split_ifs with h
-    · subst h
-      rw [hdiag]
-      ring
-    · rw [hoff i j h, add_zero]
-  simp only [hterm, sum_add_distrib, sum_ite_eq, mem_univ, ite_true, ← sum_mul, ← mul_sum, hv,
-    mul_zero, zero_mul, zero_add]
-  ring
+/-- The product of `∑_{i ≤ m₁} fᵢ A^{m₁ - i}` and `∑_{j ≤ m₂} gⱼ A^{m₂ - j}`, for coefficients
+vanishing above `m₁` and `m₂`, is `∑_{k ≤ m₁ + m₂} (∑_{i ≤ k} fᵢ g_{k - i}) A^{m₁ + m₂ - k}`: the
+product of two polynomials, written with their coefficients in reverse order. -/
+theorem sum_range_mul_pow_sub_mul_sum_range_mul_pow_sub {R : Type*} [CommSemiring R] (A : R)
+    {m₁ m₂ : ℕ} {f g : ℕ → R} (hf : ∀ i, m₁ < i → f i = 0) (hg : ∀ j, m₂ < j → g j = 0) :
+    (∑ i ∈ Finset.range (m₁ + 1), f i * A ^ (m₁ - i)) *
+        (∑ j ∈ Finset.range (m₂ + 1), g j * A ^ (m₂ - j)) =
+      ∑ k ∈ Finset.range (m₁ + m₂ + 1),
+        (∑ i ∈ Finset.range (k + 1), f i * g (k - i)) * A ^ (m₁ + m₂ - k) := by
+  -- Write the right side as a sum over the pairs `(i, k - i)`, then over the pairs `(i, j)` with
+  -- `i + j ≤ m₁ + m₂`; both sides then agree on the pairs with `i ≤ m₁` and `j ≤ m₂`, and the
+  -- other terms vanish.
+  have h : ∀ k ∈ Finset.range (m₁ + m₂ + 1),
+      (∑ i ∈ Finset.range (k + 1), f i * g (k - i)) * A ^ (m₁ + m₂ - k) =
+        ∑ i ∈ Finset.range (k + 1), f i * g (k - i) * A ^ (m₁ + m₂ - (i + (k - i))) :=
+    fun k _ ↦ by
+      rw [Finset.sum_mul]
+      exact Finset.sum_congr rfl fun i hi ↦ by
+        rw [Nat.add_sub_cancel' (Nat.le_of_lt_succ (Finset.mem_range.1 hi))]
+  rw [Finset.sum_congr rfl h,
+    Finset.sum_range_diag_flip (m₁ + m₂ + 1) fun i j ↦ f i * g j * A ^ (m₁ + m₂ - (i + j)),
+    Finset.sum_mul_sum]
+  refine (Finset.sum_congr rfl fun i hi ↦ ?_).trans
+    (Finset.sum_subset (fun i hi ↦ by simp at hi ⊢; omega) fun i _ hi ↦ ?_)
+  · rw [Finset.mem_range] at hi
+    refine (Finset.sum_congr rfl fun j hj ↦ ?_).trans
+      (Finset.sum_subset (fun j hj ↦ by simp at hj ⊢; omega) fun j _ hj ↦ ?_)
+    · rw [Finset.mem_range] at hj
+      rw [mul_mul_mul_comm, ← pow_add]
+      congr 2
+      omega
+    · rw [Finset.mem_range, not_lt] at hj
+      rw [hg j (by omega), mul_zero, zero_mul]
+  · rw [Finset.mem_range, not_lt] at hi
+    exact Finset.sum_eq_zero fun j _ ↦ by rw [hf i (by omega), zero_mul, zero_mul]
 
 end TauCeti
 
 namespace Finset
+
+/-- The sum over `(s ×ˢ s') ×ˢ (t ×ˢ t')` of a product of a function of `(i, k)` and a function of
+`(i', k')` is the product of the sums over `s ×ˢ t` and over `s' ×ˢ t'`. -/
+theorem sum_product_product_mul_eq_sum_mul_sum {ι κ ι' κ' R : Type*}
+    [NonUnitalNonAssocSemiring R] (s : Finset ι) (s' : Finset ι') (t : Finset κ) (t' : Finset κ')
+    (f : ι × κ → R) (g : ι' × κ' → R) :
+    ∑ c ∈ (s ×ˢ s') ×ˢ (t ×ˢ t'), f (c.1.1, c.2.1) * g (c.1.2, c.2.2) =
+      (∑ p ∈ s ×ˢ t, f p) * ∑ q ∈ s' ×ˢ t', g q := by
+  rw [sum_mul_sum, ← sum_product']
+  refine sum_equiv (Equiv.prodProdProdComm ι ι' κ κ') (fun c ↦ ?_) (fun _ _ ↦ rfl)
+  simp only [mem_product, Equiv.prodProdProdComm_apply]
+  tauto
+
+/-- A double sum over `s × s` against a kernel equal to `α` on the diagonal and `β` off the
+diagonal: if `v` sums to `0` over `s`, only the right factor `α - β` of the diagonal sum
+contributes. -/
+theorem sum_sum_mul_mul_eq_sum_mul_sub {ι R : Type*} [NonUnitalNonAssocRing R] (s : Finset ι)
+    {u v : ι → R} (hv : ∑ i ∈ s, v i = 0) {g : ι → ι → R} {α β : R}
+    (hdiag : ∀ i ∈ s, g i i = α) (hoff : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → g i j = β) :
+    ∑ i ∈ s, ∑ j ∈ s, u i * v j * g i j = (∑ i ∈ s, u i * v i) * (α - β) := by
+  classical
+  have hterm (i) (hi : i ∈ s) (j) (hj : j ∈ s) :
+      u i * v j * g i j = u i * v j * β + if i = j then u i * v i * (α - β) else 0 := by
+    split_ifs with h
+    · subst h
+      rw [hdiag i hi, mul_sub, add_sub_cancel]
+    · rw [hoff i hi j hj h, add_zero]
+  calc
+    ∑ i ∈ s, ∑ j ∈ s, u i * v j * g i j
+      = ∑ i ∈ s, ∑ j ∈ s, (u i * v j * β + if i = j then u i * v i * (α - β) else 0) :=
+        sum_congr rfl fun i hi ↦ sum_congr rfl fun j hj ↦ hterm i hi j hj
+    _ = ∑ i ∈ s, ((u i * ∑ j ∈ s, v j) * β + u i * v i * (α - β)) :=
+        sum_congr rfl fun i hi ↦ by
+          simp only [sum_add_distrib, ← sum_mul, ← mul_sum, sum_ite_eq, hi, ite_true]
+    _ = (∑ i ∈ s, u i * v i) * (α - β) := by
+        simp only [hv, mul_zero, zero_mul, zero_add, ← sum_mul]
 
 /-- Pairing an antisymmetric kernel with a weight on its second coordinate gives the negative
 of pairing its row sums with that weight. -/
@@ -180,23 +256,43 @@ theorem sum_sum_mul_eq_neg_sum_mul_sum_of_antisymm {ι R : Type*}
   exact sum_congr rfl fun y hy => sum_congr rfl fun x hx => by
     rw [hθ x hx y hy, neg_mul, mul_comm]
 
-/-- If the weight `w` vanishes outside `U`, then the weighted sum over the points of `S` lying in
-`U` is the weighted sum over all of `S`. -/
-theorem sum_filter_mem_mul_eq {α R : Type*} [NonUnitalNonAssocSemiring R] (S : Finset α)
-    (U : Set α) [DecidablePred (· ∈ U)] {w r : α → R} (hw : ∀ s ∉ U, w s = 0) :
-    ∑ s ∈ S.filter (· ∈ U), w s * r s = ∑ s ∈ S, w s * r s :=
-  sum_filter_of_ne fun s _ hs ↦ by_contra fun hsU ↦ hs <| by rw [hw s hsU, zero_mul]
+/-- Multiplying the terms of a vanishing filtered subsum by a common right factor leaves the total
+sum unchanged. -/
+theorem sum_mul_ite_eq_of_sum_filter_eq_zero {ι R : Type*} [NonAssocSemiring R]
+    (s : Finset ι) (p : ι → Prop) [DecidablePred p] {f : ι → R} (t : R)
+    (hp : ∑ i ∈ s with p i, f i = 0) :
+    ∑ i ∈ s, f i * (if p i then t else 1) = ∑ i ∈ s, f i := by
+  simp only [mul_ite, mul_one, sum_ite, ← sum_mul, hp, zero_mul, zero_add]
+  rw [← sum_filter_add_sum_filter_not s p, hp, zero_add]
 
-/-- Multiplying the terms of a vanishing subsum by a common right factor leaves the total sum
-unchanged. -/
-theorem sum_mul_ite_eq_of_subsum_eq_zero {ι R : Type*} [Fintype ι] [DecidableEq ι] [Semiring R]
-    (I : Finset ι) {f : ι → R} (t : R) (hI : ∑ i ∈ I, f i = 0) :
-    ∑ i, f i * (if i ∈ I then t else 1) = ∑ i, f i := by
-  calc
-    ∑ i, f i * (if i ∈ I then t else 1) = ∑ i ∈ Iᶜ, f i := by
-      simp only [mul_ite, mul_one, sum_ite, filter_mem_eq_inter, univ_inter,
-        filter_notMem_eq_sdiff, ← compl_eq_univ_sdiff, ← sum_mul, hI, zero_mul, zero_add]
-    _ = ∑ i, f i := by rw [← sum_add_sum_compl I, hI, zero_add]
+/-- At the indicator vector of a predicate `p` on a finset `t`, the polynomial
+`∑ i ∈ t, xᵢ ∏_{j ∈ t \ {i}} (1 - xⱼ)` takes the value `1` if `p` holds at a unique element of `t`
+and `0` otherwise: its `i`-th term is `1` exactly when `{j ∈ t | p j} = {i}`. -/
+theorem sum_ite_mul_prod_erase_one_sub_ite {ι R : Type*} [DecidableEq ι] [CommRing R]
+    (t : Finset ι) (p : ι → Prop) [DecidablePred p] :
+    ∑ i ∈ t, (if p i then (1 : R) else 0) *
+        ∏ j ∈ t.erase i, (1 - if p j then (1 : R) else 0) =
+      if #{i ∈ t | p i} = 1 then 1 else 0 := by
+  have hterm (i : ι) (hi : i ∈ t) :
+      (if p i then (1 : R) else 0) * ∏ j ∈ t.erase i, (1 - if p j then (1 : R) else 0) =
+        if {j ∈ t | p j} = {i} then 1 else 0 := by
+    have hsub (j : ι) : (1 - if p j then (1 : R) else 0) = if ¬p j then 1 else 0 := by
+      split_ifs <;> simp
+    simp only [hsub, prod_boole, ite_zero_mul_ite_zero, mul_one]
+    refine if_congr ?_ rfl rfl
+    simp only [eq_singleton_iff_unique_mem, mem_filter]
+    refine ⟨fun ⟨hpi, h⟩ ↦ ⟨⟨hi, hpi⟩, fun j ⟨hjt, hpj⟩ ↦ ?_⟩,
+      fun ⟨⟨_, hpi⟩, h⟩ ↦ ⟨hpi, fun j hj hpj ↦ ?_⟩⟩
+    · by_contra hji
+      exact h j (mem_erase.2 ⟨hji, hjt⟩) hpj
+    · exact (mem_erase.1 hj).1 (h j ⟨mem_of_mem_erase hj, hpj⟩)
+  rw [sum_congr rfl hterm]
+  split_ifs with h
+  · obtain ⟨a, ha⟩ := card_eq_one.1 h
+    have hat : a ∈ t := (mem_filter.1 (ha.symm ▸ mem_singleton_self a)).1
+    simp [ha, hat, singleton_inj]
+  · refine sum_eq_zero fun i _ ↦ ite_eq_right_iff.2 fun h' ↦ absurd ?_ h
+    rw [h', card_singleton]
 
 /-- If every factor is `1` modulo `r`, its product is `1 + ∑ (u i - 1)` modulo `r²`. -/
 theorem sq_dvd_prod_sub_one_sub_sum_add_card {R ι : Type*} [CommRing R] (s : Finset ι)
@@ -215,18 +311,22 @@ theorem sq_dvd_prod_sub_one_sub_sum_add_card {R ι : Type*} [CommRing R] (s : Fi
     refine ⟨f + c * (r * f + e), ?_⟩
     linear_combination (∏ i ∈ s, u i - 1) * hc + (1 + r * c) * hf + r * c * he
 
-/-- If `a * e = 0`, the factors `g l + e` multiply `a` as the factors `g l` do:
-`a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l`. -/
-theorem mul_prod_add_eq_of_mul_eq_zero {ι R : Type*} [CommSemiring R] {a e : R} (g : ι → R)
-    (h : a * e = 0) (s : Finset ι) : a * ∏ l ∈ s, (g l + e) = a * ∏ l ∈ s, g l := by
+/-- If `f i * g j = 0` for all distinct `i, j ∈ s`, the product of the `f i + g i` over a nonempty
+`s` is `∏ i ∈ s, f i + ∏ i ∈ s, g i`: every term of the expansion mixing an `f` and a `g` vanishes.
+For an empty `s` the left-hand side is `1` and the right-hand side is `2`. -/
+theorem prod_add_eq_of_mul_eq_zero {ι R : Type*} [CommSemiring R] {s : Finset ι} (hs : s.Nonempty)
+    {f g : ι → R} (h : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → f i * g j = 0) :
+    ∏ i ∈ s, (f i + g i) = ∏ i ∈ s, f i + ∏ i ∈ s, g i := by
   classical
-  induction s using Finset.induction_on with
-  | empty => rfl
-  | insert l s hl ih =>
-    calc a * ∏ l ∈ insert l s, (g l + e) = (g l + e) * (a * ∏ l ∈ s, g l) := by
-          rw [prod_insert hl, mul_left_comm, ih]
-      _ = g l * (a * ∏ l ∈ s, g l) + a * e * ∏ l ∈ s, g l := by ring
-      _ = a * ∏ l ∈ insert l s, g l := by rw [h, zero_mul, add_zero, prod_insert hl, mul_left_comm]
+  rw [prod_add, sum_eq_add_of_mem s ∅ (mem_powerset_self s) (empty_mem_powerset s) hs.ne_empty]
+  · simp
+  rintro t ht ⟨hts, ht'⟩
+  rw [mem_powerset] at ht
+  obtain ⟨i, hi⟩ := nonempty_of_ne_empty ht'
+  obtain ⟨j, hj⟩ := sdiff_nonempty.mpr fun h ↦ hts (ht.antisymm h)
+  have hij : i ≠ j := fun h' ↦ (mem_sdiff.mp hj).2 (h' ▸ hi)
+  rw [← mul_prod_erase t f hi, ← mul_prod_erase _ g hj, mul_mul_mul_comm,
+    h i (ht hi) j (mem_sdiff.mp hj).1 hij, zero_mul]
 
 /-- A finite product of elements each equal to `1` or `-1` is equal to `1` or `-1`. -/
 theorem prod_eq_one_or_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg M]
@@ -244,56 +344,48 @@ theorem prod_ne_one_iff_eq_neg_one {ι M : Type*} [CommMonoid M] [HasDistribNeg 
   have := prod_eq_one_or_neg_one s hf
   grind
 
-/-- The parity sign of a sum of natural numbers over the complement `sᶜ` of a finset equals the
-parity sign of the total sum times the parity sign of the sum over `s`. -/
-theorem neg_one_pow_sum_compl {ι M : Type*} [Fintype ι] [DecidableEq ι]
-    [Monoid M] [HasDistribNeg M] (s : Finset ι) (f : ι → ℕ) :
-    (-1 : M) ^ (∑ x ∈ sᶜ, f x) = (-1 : M) ^ (∑ x, f x) * (-1 : M) ^ (∑ x ∈ s, f x) := by
-  rw [← sum_compl_add_sum s f, add_comm, TauCeti.neg_one_pow_add_mul_neg_one_pow]
+/-- The parity sign of a sum of natural numbers over a set difference `u \ s` (with `s ⊆ u`)
+equals the parity sign of the sum over `u` times the parity sign of the sum over `s`. -/
+theorem neg_one_pow_sum_sdiff {ι M : Type*} [DecidableEq ι] [Monoid M] [HasDistribNeg M]
+    {s u : Finset ι} (hsu : s ⊆ u) (f : ι → ℕ) :
+    (-1 : M) ^ (∑ x ∈ u \ s, f x) = (-1 : M) ^ (∑ x ∈ u, f x) * (-1 : M) ^ (∑ x ∈ s, f x) := by
+  rw [← sum_sdiff hsu, add_comm, TauCeti.neg_one_pow_add_mul_neg_one_pow]
 
-/-- The parity sign of the sum of `f` over the complements `sᶜ` and `tᶜ` of two finsets of the
-same finite type equals the parity sign of the sum over `s` and `t`. -/
-theorem neg_one_pow_sum_compl_add_sum_compl {ι M : Type*} [Fintype ι] [DecidableEq ι]
-    [Monoid M] [HasDistribNeg M] (s t : Finset ι) (f : ι → ℕ) :
-    (-1 : M) ^ (∑ x ∈ sᶜ, f x + ∑ y ∈ tᶜ, f y) =
+/-- The parity sign of the sum of `f` over two set differences `u \ s` and `u \ t` inside the same
+finset `u` equals the parity sign of the sum over `s` and `t`. -/
+theorem neg_one_pow_sum_sdiff_add_sum_sdiff {ι M : Type*} [DecidableEq ι] [Monoid M]
+    [HasDistribNeg M] {s t u : Finset ι} (hsu : s ⊆ u) (htu : t ⊆ u) (f : ι → ℕ) :
+    (-1 : M) ^ (∑ x ∈ u \ s, f x + ∑ y ∈ u \ t, f y) =
       (-1 : M) ^ (∑ x ∈ s, f x + ∑ y ∈ t, f y) := by
-  rw [pow_add, neg_one_pow_sum_compl s f, neg_one_pow_sum_compl t f]
+  rw [pow_add, neg_one_pow_sum_sdiff hsu f, neg_one_pow_sum_sdiff htu f]
   simp only [← pow_add]
-  -- Regroup the two copies of `∑ x, f x` into `2 * ∑ x, f x` on the right to match
-  -- `TauCeti.neg_one_pow_add_two_mul`.
-  have hexp :
-      (∑ x, f x) + (∑ x ∈ s, f x) + ((∑ x, f x) + (∑ y ∈ t, f y)) =
-        (∑ x ∈ s, f x + ∑ y ∈ t, f y) + 2 * (∑ x, f x) := by
+  have hexp : (∑ x ∈ u, f x) + (∑ x ∈ s, f x) + ((∑ x ∈ u, f x) + (∑ y ∈ t, f y)) =
+      (∑ x ∈ s, f x + ∑ y ∈ t, f y) + 2 * (∑ x ∈ u, f x) := by
     omega
   rw [hexp, TauCeti.neg_one_pow_add_two_mul]
 
-/-- Over an additively torsion-free commutative ring, if
-`(∏ b, x b ^ u b) * r = (∏ b, x b ^ w b) * r` for every `x : ι → R` and `r ≠ 0`, then
-`u a = w a` for every `a`. -/
-theorem eq_of_prod_pow_mul_eq {ι R : Type*} [Fintype ι] [CommRing R] [IsAddTorsionFree R]
-    {u w : ι → ℕ} {r : R} (hr : r ≠ 0)
-    (h : ∀ x : ι → R, (∏ b, x b ^ u b) * r = (∏ b, x b ^ w b) * r) (a : ι) :
+/-- Over an additively cancellative, additively torsion-free commutative semiring, if
+`(∏ b ∈ s, x b ^ u b) * r = (∏ b ∈ s, x b ^ w b) * r` for every `x : ι → R` and `r ≠ 0`, then
+`u a = w a` for every `a ∈ s`. -/
+theorem eq_of_prod_pow_mul_eq {ι R : Type*} [CommSemiring R] [IsCancelAdd R] [IsAddTorsionFree R]
+    {s : Finset ι} {u w : ι → ℕ} {r : R} (hr : r ≠ 0)
+    (h : ∀ x : ι → R, (∏ b ∈ s, x b ^ u b) * r = (∏ b ∈ s, x b ^ w b) * r) {a : ι} (ha : a ∈ s) :
     u a = w a := by
   classical
   let x : ι → R := fun b ↦ if b = a then 2 else 1
-  have hprod (v : ι → ℕ) : ∏ b, x b ^ v b = (2 : R) ^ v a := by
-    rw [prod_eq_single a (fun b _ hb ↦ by simp [x, hb]) (by simp)]; simp [x]
-  have heq : ((2 : ℤ) ^ u a - (2 : ℤ) ^ w a) • r = 0 := by
-    have hx := h x
-    simp only [hprod] at hx
-    rw [zsmul_eq_mul]
-    push_cast
-    rw [sub_mul, hx, sub_self]
-  have hpow : (2 : ℤ) ^ u a = (2 : ℤ) ^ w a :=
-    sub_eq_zero.mp (by_contra fun hne ↦ hr ((IsAddTorsionFree.zsmul_eq_zero_iff_right hne).mp heq))
-  exact pow_right_injective₀ (by decide : (0 : ℤ) < 2) (by decide) hpow
+  have hprod (v : ι → ℕ) : ∏ b ∈ s, x b ^ v b = (2 : R) ^ v a := by
+    rw [prod_eq_single a (fun b _ hb ↦ by simp [x, hb]) (fun h' ↦ absurd ha h')]
+    simp [x]
+  have hx : (2 ^ u a) • r = (2 ^ w a) • r := by
+    have h2 (n : ℕ) : (2 : R) ^ n * r = (2 ^ n) • r := by
+      rw [nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
+    simpa only [hprod, h2] using h x
+  -- `IsAddTorsionFree.nsmul_left_injective` takes the bundled `AddCancelMonoid` class rather than
+  -- the `IsCancelAdd` mixin (Mathlib has no global instance from `[AddMonoid R] [IsCancelAdd R]`
+  -- to avoid diamonds). Assemble it locally from the ambient `AddMonoid R` so its `toAddMonoid`
+  -- agrees definitionally with `hx`; `let` (not `letI`) is required in `Prop` proofs.
+  let : AddCancelMonoid R :=
+    { (inferInstance : AddMonoid R), (inferInstance : IsCancelAdd R) with }
+  exact Nat.pow_right_injective (by decide : 2 ≤ 2) (IsAddTorsionFree.nsmul_left_injective hr hx)
 
 end Finset
-
-/-- The sum of a family that equals `1` outside a finset `s` is the number of indices plus the
-excesses `g i - 1` over `s`. -/
-theorem Fintype.sum_eq_card_add_sum_sub_one {ι R : Type*} [Fintype ι] [AddCommGroupWithOne R]
-    {g : ι → R} (s : Finset ι) (hg : ∀ i ∉ s, g i = 1) :
-    ∑ i, g i = Fintype.card ι + ∑ i ∈ s, (g i - 1) := by
-  rw [Finset.sum_subset (Finset.subset_univ s) fun i _ hi ↦ by rw [hg i hi, sub_self],
-    Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_one, add_sub_cancel]

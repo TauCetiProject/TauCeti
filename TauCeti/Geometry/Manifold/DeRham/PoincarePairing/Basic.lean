@@ -158,8 +158,9 @@ theorem integralTopForm_sub_of_mem_compactlySupportedForms (o : Manifold.Orienta
     {A B : SmoothForm I M ℝ n} (hA : A ∈ compactlySupportedForms I M n)
     (hB : B ∈ compactlySupportedForms I M n) :
     integralTopForm o (A - B).val = integralTopForm o A.val - integralTopForm o B.val := by
-  rw [eq_sub_iff_add_eq,
-    ← integralTopForm_add_of_mem_compactlySupportedForms o (sub_mem hA hB) hB, sub_add_cancel]
+  rw [Submodule.coe_sub]
+  exact integralTopForm_sub o (A.isSmoothForm.of_le bot_le) (B.isSmoothForm.of_le bot_le)
+    ((mem_compactlySupportedForms I).mp hA) ((mem_compactlySupportedForms I).mp hB)
 
 omit [BoundarylessManifold I M] [T2Space M] [SigmaCompactSpace M] in
 /-- Wedging with a fixed compactly supported form and integrating is additive in the other form:

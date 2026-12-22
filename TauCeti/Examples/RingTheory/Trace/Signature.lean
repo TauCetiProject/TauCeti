@@ -274,7 +274,7 @@ theorem posDef_traceForm_X_pow_three_sub_X :
     (Algebra.traceForm ℝ (AdjoinRoot (X ^ 3 - X : ℝ[X]))).toQuadraticMap.PosDef := by
   intro α hα
   have hv : ⇑(basisXPowThreeSubX.repr α) ≠ 0 := by
-    rwa [ne_eq, Finsupp.coe_eq_zero, LinearEquiv.map_eq_zero_iff]
+    rwa [ne_eq, FunLike.coe_zero_iff, LinearEquiv.map_eq_zero_iff]
   rw [LinearMap.BilinMap.toQuadraticMap_apply,
     LinearMap.BilinForm.apply_eq_dotProduct_toMatrix_mulVec basisXPowThreeSubX,
     traceForm_toMatrix_X_pow_three_sub_X]

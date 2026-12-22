@@ -257,8 +257,7 @@ theorem exists_units_smul_equivalent_hyperbolicPlane_prod_self_iff {Q : Quadrati
       ((hyperbolicPlane K).prod (hyperbolicPlane K)).IsTotallyIsotropic U ∧ finrank K U = 2 := by
     rw [hHH.exists_isTotallyIsotropic_finrank_eq_two_iff_wittIndex_eq_two hdim,
       formClass_prod _ hH _ hH, formClass_hyperbolicPlane, ← two_nsmul,
-      ← add_zero (2 • hyperbolicClass K), RegularFormClass.wittIndex_nsmul_hyperbolicClass_add,
-      RegularFormClass.wittIndex_zero]
+      RegularFormClass.wittIndex_nsmul_hyperbolicClass]
   constructor
   · rintro ⟨c, h⟩
     exact ⟨h.nondegenerate_iff_of_smul.mpr hHH,

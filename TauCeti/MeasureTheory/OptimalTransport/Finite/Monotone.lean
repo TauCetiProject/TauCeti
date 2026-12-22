@@ -71,9 +71,9 @@ private theorem mapDomain_fst_toRealFun (A : TransportMatrix μ ν) :
       Finsupp.equivFunOnFinite.symm (fun i ↦ (μ i).toReal) := by
   classical
   ext i
-  simp only [Finsupp.mapDomain_fintype, Finsupp.finsetSum_apply,
+  simp only [Finsupp.mapDomain_fintype, sum_apply,
     Finsupp.coe_equivFunOnFinite_symm, Fintype.sum_prod_type, Finsupp.single_apply]
-  simp only [Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq',
+  simp only [Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq,
     Finset.mem_univ, ite_true]
   exact A.sum_toRealFun_row i
 
@@ -83,9 +83,9 @@ private theorem mapDomain_snd_toRealFun (A : TransportMatrix μ ν) :
       Finsupp.equivFunOnFinite.symm (fun j ↦ (ν j).toReal) := by
   classical
   ext j
-  simp only [Finsupp.mapDomain_fintype, Finsupp.finsetSum_apply,
+  simp only [Finsupp.mapDomain_fintype, sum_apply,
     Finsupp.coe_equivFunOnFinite_symm, Fintype.sum_prod_type, Finsupp.single_apply]
-  simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
+  simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true]
   exact A.sum_toRealFun_col j
 
 /-- The mass of a lower rectangle in a monotone plan is the smaller of the two marginal

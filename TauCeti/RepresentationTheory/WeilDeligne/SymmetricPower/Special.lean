@@ -81,16 +81,14 @@ variable (E) in
 /-- The basis of `Sym^m (E²)` whose `j`-th vector is the monomial `e₀ ^ (m - j) e₁ ^ j` scaled by
 the falling factorial `m (m - 1) ⋯ (m - j + 1)`, which is invertible in characteristic zero. -/
 def symSpecialBasis [CharZero E] (m : ℕ) : Basis (Fin (m + 1)) E (Sym[E]^m (Fin 2 → E)) :=
-  (((Pi.basisFun E (Fin 2)).symmetricPower m).reindex
-    ((symFinTwoEquiv m).trans Fin.revPerm)).unitsSMul fun j ↦
-      Units.mk0 (m.descFactorial j : E) (Nat.cast_ne_zero.2
-        (Nat.descFactorial_pos.2 (Nat.lt_succ_iff.1 j.isLt)).ne')
+  (symFinTwoBasis E m).unitsSMul fun j ↦
+    Units.mk0 (m.descFactorial j : E) (Nat.cast_ne_zero.2
+      (Nat.descFactorial_pos.2 (Nat.lt_succ_iff.1 j.isLt)).ne')
 
 theorem symSpecialBasis_apply [CharZero E] (m : ℕ) (j : Fin (m + 1)) :
     symSpecialBasis E m j = (m.descFactorial j : E) • symFinTwoMonomial E m j := by
-  have hrev : j.rev = ⟨m - j, by omega⟩ := Fin.ext (by simp only [Fin.val_rev]; omega)
-  simp [symSpecialBasis, Basis.unitsSMul_apply, hrev,
-    symFinTwoMonomial_eq_symmetricPower]
+  rw [symSpecialBasis, Basis.unitsSMul_apply, symFinTwoBasis_apply, Units.smul_def,
+    Units.val_mk0]
 
 private theorem equivFun_symSpecialBasis [CharZero E] (m : ℕ) (j : Fin (m + 1)) :
     (symSpecialBasis E m).equivFun (symSpecialBasis E m j) = Pi.single j 1 := by

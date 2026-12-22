@@ -395,6 +395,12 @@ theorem sigmaSignData_def : sigmaSignData Λ =
   rw [sigmaSignData]
 
 variable (Λ) in
+/-- The Riemann form of the sigma-sign datum `(H, ε)` is positive. -/
+theorem isPositive_sigmaSignData : (sigmaSignData Λ).IsPositive := by
+  rw [sigmaSignData_def]
+  exact isPositive_appellHumbertData _
+
+variable (Λ) in
 /-- The semicharacter of the datum `(H, ε)` is the sign `ε`. -/
 @[simp]
 theorem semichar_sigmaSignData : (sigmaSignData Λ).semichar = sigmaSign Λ := by

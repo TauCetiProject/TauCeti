@@ -8,7 +8,7 @@ module
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.InverseDeriv
-import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Geometry.Euclidean.Angle.Unoriented.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -256,6 +256,7 @@ theorem riemannianEDist_sphere (hn : n ≠ 0) (x y : sphere (0 : E) 1) :
 
 /-- **Antipodal points are at distance `π`.** In positive dimension, the round distance from a
 point of the unit sphere to its antipode is `π`. -/
+@[simp]
 theorem riemannianEDist_self_neg_sphere (hn : n ≠ 0) (x : sphere (0 : E) 1) :
     Manifold.riemannianEDist (𝓡 n) x (-x) = ENNReal.ofReal Real.pi := by
   rw [riemannianEDist_sphere hn, coe_neg_sphere,

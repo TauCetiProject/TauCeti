@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.BumpFunction
 public import Mathlib.Geometry.Manifold.ContMDiffMap
+public import Mathlib.Topology.FiberBundle.Basic
 import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import Mathlib.Geometry.Manifold.Notation
 
@@ -18,7 +19,10 @@ smooth. A smooth bump function is supported in a single chart, where it is a smo
 in that chart, so on a `C^n` manifold, `n ≤ ∞`, it is `C^n`
 (`SmoothBumpFunction.contMDiff_of_isManifold`). So every neighbourhood of a point `x` of a
 finite-dimensional Hausdorff `C^n` manifold contains the topological support of a real `C^n`
-function equal to `1` near `x` (`ContMDiffMap.exists_tsupport_subset_eventually_eq_one`).
+function equal to `1` near `x` (`ContMDiffMap.exists_tsupport_subset_eventually_eq_one`). In
+particular, for two fibre bundles over such a manifold, such a function can be supported in the
+common base set of their preferred trivializations at `x`
+(`ContMDiffMap.exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one`).
 
 On a manifold modelled on a real normed space `E` itself, a closed coordinate ball of radius `r'`
 inside the preferred chart at `c` carries the bump function with radii `r < r'`
@@ -110,5 +114,23 @@ theorem exists_tsupport_subset_eventually_eq_one {n : ℕ∞ω} [ENat.LEInfty n]
     ∃ ρ : C^n⟮I, M; ℝ⟯, tsupport ρ ⊆ s ∧ ∀ᶠ y in 𝓝 x, ρ y = 1 := by
   obtain ⟨f, -, hf⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := I) x).mem_iff.1 hs
   exact ⟨⟨f, f.contMDiff_of_isManifold⟩, hf, f.eventuallyEq_one⟩
+
+open Bundle in
+/-- **A cutoff at the preferred trivializations.** For fibre bundles `E` and `F` over a
+finite-dimensional Hausdorff `C^n` manifold, `n ≤ ∞`, every point `x` has a real `C^n` function
+equal to `1` near `x` and supported in the common base set of the preferred trivializations of `E`
+and `F` at `x`. -/
+theorem exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one {n : ℕ∞ω}
+    [ENat.LEInfty n] [IsManifold I n M]
+    (V : Type*) [TopologicalSpace V] (E : M → Type*) [TopologicalSpace (TotalSpace V E)]
+    [∀ x, TopologicalSpace (E x)] [FiberBundle V E]
+    (W : Type*) [TopologicalSpace W] (F : M → Type*) [TopologicalSpace (TotalSpace W F)]
+    [∀ x, TopologicalSpace (F x)] [FiberBundle W F] (x : M) :
+    ∃ ρ : C^n⟮I, M; ℝ⟯,
+      tsupport ρ ⊆ (trivializationAt V E x).baseSet ∩ (trivializationAt W F x).baseSet ∧
+        ∀ᶠ y in 𝓝 x, ρ y = 1 :=
+  exists_tsupport_subset_eventually_eq_one
+    (((trivializationAt V E x).open_baseSet.inter (trivializationAt W F x).open_baseSet).mem_nhds
+      ⟨FiberBundle.mem_baseSet_trivializationAt' x, FiberBundle.mem_baseSet_trivializationAt' x⟩)
 
 end ContMDiffMap

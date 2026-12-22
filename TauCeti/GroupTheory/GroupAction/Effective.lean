@@ -21,7 +21,10 @@ The quotient action uses Mathlib's `QuotientGroup.kerLift` and `MulAction.compHo
 `MulAction.orderOf_toPerm` (for a faithful action, an element has the same order as its induced
 permutation), `MulAction.mem_ker_toPermHom_iff` (the action kernel consists of the elements fixing
 every point) and `FaithfulSMul.eq_of_smul_eq_smul_of_injective`, showing that two maps into a
-faithfully acting type that are compatible with the same injective map are equal.
+faithfully acting type that are compatible with the same injective map are equal. When every
+point has the same stabilizer `S`, as on the points of a fixed orbit type, `S` is the kernel of
+the action (`TauCeti.ker_toPermHom_eq_of_forall_stabilizer_eq`) and the faithful quotient acts
+freely (`TauCeti.isCancelSMul_quotientKerToPermHom_of_forall_stabilizer_eq`).
 
 The faithful quotient acts freely exactly when every stabilizer is the action kernel
 (`TauCeti.isCancelSMul_quotientKerToPermHom_iff`), as happens when all points have the same
@@ -87,6 +90,27 @@ variable {G X} in
 theorem _root_.MulAction.mem_ker_toPermHom_iff {g : G} :
     g ∈ (toPermHom G X).ker ↔ ∀ x : X, g • x = x := by
   simp [Equiv.ext_iff]
+
+variable {G X} in
+/-- **The kernel of an action with a common stabilizer.** If every point of a nonempty `X` has
+the same stabilizer `S`, then `S` is the kernel of the action. -/
+theorem ker_toPermHom_eq_of_forall_stabilizer_eq [Nonempty X] {S : Subgroup G}
+    (hS : ∀ x : X, stabilizer G x = S) : (toPermHom G X).ker = S := by
+  simp only [ker_toPermHom_eq_iInf_stabilizer, hS, iInf_const]
+
+variable {G X} in
+/-- **The faithful quotient of an action with a common stabilizer is free.** If every point has
+the same stabilizer `S`, then `S` acts trivially, and the faithful quotient `G ⧸ ker`, which is
+`G ⧸ S` when `X` is nonempty (`TauCeti.ker_toPermHom_eq_of_forall_stabilizer_eq`), acts freely. -/
+theorem isCancelSMul_quotientKerToPermHom_of_forall_stabilizer_eq {S : Subgroup G}
+    (hS : ∀ x : X, stabilizer G x = S) : IsCancelSMul (G ⧸ (toPermHom G X).ker) X := by
+  refine isCancelSMul_iff_eq_one_of_smul_eq.2 fun q x hq ↦ ?_
+  induction q using QuotientGroup.induction_on with | H g =>
+  rw [quotientKerToPermHom_mk_smul] at hq
+  rw [QuotientGroup.eq_one_iff, MulAction.mem_ker_toPermHom_iff]
+  intro y
+  rw [← mem_stabilizer_iff, hS y, ← hS x]
+  exact hq
 
 /-- Dividing out the action kernel does not change the orbit relation. -/
 theorem orbitRel_quotientKerToPermHom_iff (x y : X) :

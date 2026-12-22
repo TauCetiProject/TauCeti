@@ -87,8 +87,9 @@ For a geometrically reduced finite-type affine group over any field, the kernel 
 the coinvariant projection is the original normal subgroup, including its possibly
 nonreduced structure. -/
 @[simp]
-theorem kernelHopfIdeal_coinvariantsι_eq [Algebra.IsGeometricallyReduced k H]
-    (hI : I.IsNormal) : kernelHopfIdeal (coinvariantsι hI) = I := by
+theorem kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced
+    [Algebra.IsGeometricallyReduced k H] (hI : I.IsNormal) :
+    kernelHopfIdeal (coinvariantsι hI) = I := by
   apply (kernelHopfIdeal_coinvariantsι_baseChange_eq_iff
     (K := AlgebraicClosure k) hI).mp
   exact kernelHopfIdeal_coinvariantsι_eq_of_isAlgClosed

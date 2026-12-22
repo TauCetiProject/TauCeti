@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Data.Nat.ModEq
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 
 /-!
 # Power commutation for scalar-commuting elements of an algebra
@@ -20,6 +22,9 @@ A monoid acting on `A` multiplicatively and commuting with the scalars of `R`, f
 `R`-algebra endomorphisms, fixes the image `Algebra.algebraMapSubmonoid A M` of every submonoid `M`
 of `R`.
 
+An `R`-linear map `f` between `R`-algebras sends a product `(r - x) * y` with a shifted scalar to
+`r * f y - f (x * y)`.
+
 ## Main results
 
 * `TauCeti.mul_pow_of_mul_eq_smul_mul`: `x * u = c • (u * x)` implies
@@ -30,8 +35,12 @@ of `R`.
   unit, then powers of `x` with congruent exponents modulo `m` differ by a scalar unit.
 * `TauCeti.Algebra.smul_eq_of_mem_algebraMapSubmonoid`: such an action fixes the elements of
   `Algebra.algebraMapSubmonoid A M`.
+* `TauCeti.inv_smul_mul_self_of_mul_self`: if `x * x = (s ^ 2 - 1) • x + s ^ 2 • 1` for a scalar
+  unit `s`, then `s⁻¹ • x` satisfies the Hecke quadratic relation `T * T = (s - s⁻¹) • T + 1`.
 * `TauCeti.inv_algebraMap_eq_smul_inv_algebraMap_mul`: in a field `K` that is an `S`-algebra,
   `1/d = d' • 1/(d d')` when the image of `d'` is nonzero (refining a denominator).
+* `LinearMap.map_algebraMap_sub_mul`: an `R`-linear map `f` sends `(r - x) * y` to
+  `r * f y - f (x * y)`, extending Mathlib's `LinearMap.map_algebraMap_mul`.
 -/
 
 public section
@@ -74,6 +83,18 @@ theorem exists_pow_eq_algebraMap_mul_pow_of_modEq {x : A} {t : Rˣ} {m i j : ℕ
   refine ⟨t ^ (i / m) / t ^ (j / m), ?_⟩
   rw [hpow i, hpow j, hrem, ← mul_assoc, ← map_mul, ← Units.val_mul, div_mul_cancel]
 
+/-- **The Hecke normalization.** If `x * x = (s ^ 2 - 1) • x + s ^ 2 • 1` for a unit `s` of a
+commutative ring `R`, then `T = s⁻¹ • x` satisfies the Hecke quadratic relation
+`T * T = (s - s⁻¹) • T + 1`. -/
+theorem inv_smul_mul_self_of_mul_self {R : Type*} [CommRing R] [Algebra R A] (s : Rˣ) {x : A}
+    (hx : x * x = ((s : R) ^ 2 - 1) • x + (s : R) ^ 2 • (1 : A)) :
+    ((↑s⁻¹ : R) • x) * ((↑s⁻¹ : R) • x) = ((s : R) - ↑s⁻¹) • ((↑s⁻¹ : R) • x) + 1 := by
+  have hs : (↑s⁻¹ : R) * s = 1 := s.inv_mul
+  rw [smul_mul_smul_comm, hx]
+  match_scalars
+  · linear_combination ((↑s⁻¹ : R) * s) * hs
+  · linear_combination ((↑s⁻¹ : R) * s + 1) * hs
+
 /-- **Refining a denominator**: in a field `K` that is an `S`-algebra, `1/d = d' • 1/(d d')` when
 the image of `d'` in `K` is nonzero. -/
 theorem inv_algebraMap_eq_smul_inv_algebraMap_mul {S K : Type*} [CommSemiring S] [Field K]
@@ -90,4 +111,37 @@ theorem Algebra.smul_eq_of_mem_algebraMapSubmonoid {G : Type*} [Monoid G]
   obtain ⟨m, -, rfl⟩ := ha
   exact smul_algebraMap g m
 
+/-- Suppose `X = a * s` commutes with `s` and `s * P = r • P`.
+Then each power of `X` acts on `P` by the corresponding power of `a` scaled by `r ^ n`. -/
+theorem pow_mul_eq_smul_pow_mul_of_commute {R A : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] {P X a s : A} {r : R}
+    (ha : X = a * s) (hc : Commute s X) (hs : s * P = r • P) (n : ℕ) :
+    X ^ n * P = (r ^ n) • (a ^ n * P) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ' X, mul_assoc]
+    calc
+      _ = a * (s * (X ^ n * P)) := by rw [← mul_assoc a s, ← ha]
+      _ = _ := by
+        rw [(hc.pow_right n).left_comm, hs]
+        simp only [mul_smul_comm, ih, smul_smul, pow_succ', mul_assoc]
+
+/-- Multiplying the scalar quotient rule by the rescaled inverse separates the
+logarithmic derivatives of the algebra element and the scalar. -/
+theorem inv_smul_add_smul_mul_smul_ringInverse {K 𝔸 : Type*} [Field K] [Ring 𝔸] [Algebra K 𝔸]
+    (p dp : K) (P dP : 𝔸) (hp : p ≠ 0) (hP : IsUnit P) :
+    (p⁻¹ • dP + (-(p ^ 2)⁻¹ * dp) • P) * (p • Ring.inverse P) =
+      dP * Ring.inverse P - (dp / p) • 1 := by
+  have h : p * (-(p ^ 2)⁻¹ * dp) = -(dp / p) := by field_simp
+  simp only [add_mul, smul_mul_assoc, mul_smul_comm, smul_add, smul_smul, mul_inv_cancel₀ hp,
+    one_smul, Ring.mul_inverse_cancel _ hP, h, neg_smul, sub_eq_add_neg]
+
 end TauCeti
+
+/-- An `R`-linear map between `R`-algebras sends `(r - x) * y` to `r * f y - f (x * y)`, for a
+scalar `r` acting through `algebraMap`; compare `LinearMap.map_algebraMap_mul`. -/
+theorem LinearMap.map_algebraMap_sub_mul {R A B : Type*} [CommSemiring R] [Ring A] [Ring B]
+    [Algebra R A] [Algebra R B] (f : A →ₗ[R] B) (r : R) (x y : A) :
+    f ((algebraMap R A r - x) * y) = algebraMap R B r * f y - f (x * y) := by
+  rw [sub_mul, map_sub, map_algebraMap_mul]

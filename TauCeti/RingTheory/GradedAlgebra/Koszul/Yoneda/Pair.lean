@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.Quadratic
 public import TauCeti.RingTheory.GradedAlgebra.Koszul.Yoneda.RightDual
-public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Map
+public import TauCeti.Algebra.Homology.Ext.ProjectivePresentation.Map
 
 /-!
 # The product of two diagonal right degree-one classes
@@ -16,7 +16,7 @@ The regular lift sends a letter with suffix `a` to the coefficient of the letter
 times `a`. On a quadratic relation this is contraction of the first letter. The
 second functional evaluates the remaining letter. Naturality of extension classes
 identifies this ordered evaluation with actual shifted Yoneda composition. The product
-formula and its zero criterion assume that the letters generate the positive ideal, expressed
+formula assumes that the letters generate the positive ideal, expressed
 by surjectivity of the first presentation map. A right Koszul algebra supplies this condition.
 
 This module is adapted from an earlier unpublished formalization by The Tau Ceti contributors.
@@ -36,7 +36,7 @@ public noncomputable section
 namespace TauCeti.InternalGrading
 
 open GradedModuleCat CategoryTheory CategoryTheory.Abelian MulOpposite
-open scoped FirstLetter BimoduleRightDual
+open scoped DegreeZeroRight BimoduleRightDual
 
 universe w u v
 variable {k : Type v} {A : Type u} [CommRing k] [Ring A] [Algebra k A]
@@ -51,12 +51,6 @@ local notation "D₁" => BimoduleRightDual S₀ V₁
 local notation "T" => G.rightHeadSequence
 local notation "U" => G.firstSyzygySequence
 local notation "F" => CategoryTheory.Equivalence.functor (GradedModuleCat.shift G.opposite.piece)
-
-private theorem shiftedHead_zero_hom_apply (x : (U).X₁) :
-    (0 : (U).X₁ ⟶ (F).obj (G.rightAugmentationModule.shiftObj 1)).hom x =
-      (0 : G.rightAugmentationModule.shiftObj 1) := by
-  rw [GradedModuleCat.hom_zero]
-  exact LinearMap.zero_apply x
 
 /-- Contract the first letter of a balanced pair with a right-linear functional. -/
 def contractFirst (φ : D₁) : G.firstLetterStrand 1 →ₗ[k] G.piece 1 :=
@@ -81,7 +75,7 @@ theorem apply_contractFirst_eq_tensorMap (φ ψ : D₁) (r : G.firstLetterStrand
 
 /-- Fix the existing restricted action after projecting the regular module from its sequence. -/
 local instance shiftedRegularRight : Module S₀ᵐᵒᵖ ((T).X₂.shiftObj 1) :=
-  FirstLetter.rightBaseModule G ((T).X₂.shiftObj 1)
+  DegreeZeroRight.rightBaseModule G ((T).X₂.shiftObj 1)
 
 private theorem shiftedRegular_val_op_smul (b : A) (x : (T).X₂.shiftObj 1) :
     (op b • x).val = op b * x.val := by
@@ -102,7 +96,7 @@ private def coefficient (φ : D₁) :
         simp only [φ.map_smul, MulOpposite.smul_eq_mul_unop, SetLike.GradeZero.coe_mul, op_mul, x]
       _ = (op b.unop.val • x).val := (shiftedRegular_val_op_smul G _ _).symm
       _ = _ := congrArg Subtype.val
-        (FirstLetter.rightBaseModule_smul G ((T).X₂.shiftObj 1) b x).symm
+        (DegreeZeroRight.rightBaseModule_smul G ((T).X₂.shiftObj 1) b x).symm
 
 private theorem coefficient_mem (φ : D₁) (v : G.piece 1) :
     coefficient G φ v ∈ ((T).X₂.shiftObj 1).grading.piece 1 := by
@@ -113,32 +107,31 @@ private theorem coefficient_mem (φ : D₁) (v : G.piece 1) :
 
 /-- A concrete lift of the functional to the shifted regular projective. -/
 def regularLetterLift (φ : D₁) : G.firstLetterModule ⟶ (F).obj (T).X₂ :=
-  G.extendFirstLetterHom (coefficient G φ) (coefficient_mem G φ)
+  RightInduced.extendHom G V₁ 1 (coefficient G φ) (coefficient_mem G φ)
 
-private theorem regularLetterLift_tensor_eq_smul (φ : D₁) (v : G.piece 1) (a : A) :
-    (G.regularLetterLift φ).hom (G.firstLetterTensor v a) =
+private theorem regularLetterLift_tmul_eq_smul (φ : D₁) (v : G.piece 1) (a : A) :
+    (G.regularLetterLift φ).hom (BalancedTensorProduct.tmul k S₀ v a) =
       (op a • coefficient G φ v : (T).X₂.shiftObj 1) := by
   rw [regularLetterLift]
-  exact G.extendFirstLetterHom_tensor (coefficient G φ) (coefficient_mem G φ) v a
+  exact RightInduced.extendHom_tmul G V₁ 1 (coefficient G φ) (coefficient_mem G φ) v a
 
 -- Simplify these three evaluations before the shift functor rewrites their target modules.
 /-- Evaluation of the regular lift remembers the coefficient before multiplying by the suffix. -/
-@[simp↓] theorem regularLetterLift_tensor (φ : D₁) (v : G.piece 1) (a : A) :
-    ((G.regularLetterLift φ).hom (G.firstLetterTensor v a)).val.unop = (φ v).val * a := by
-  rw [regularLetterLift_tensor_eq_smul]
+@[simp↓] theorem regularLetterLift_tmul (φ : D₁) (v : G.piece 1) (a : A) :
+    ((G.regularLetterLift φ).hom (BalancedTensorProduct.tmul k S₀ v a)).val.unop =
+      (φ v).val * a := by
+  rw [regularLetterLift_tmul_eq_smul]
   simp only [shiftedRegular_val_op_smul G, unop_mul, coefficient, LinearMap.coe_mk,
     AddHom.coe_mk, unop_op]
 
 /-- Evaluating the lift on a balanced quadratic pair contracts its first letter. -/
 theorem regularLetterLift_inclusion (φ : D₁) (r : G.firstLetterStrand 1) :
-    ((G.regularLetterLift φ).hom (G.firstLetterInclusion 1 r)).val.unop =
+    ((G.regularLetterLift φ).hom (RightInduced.inclusion G V₁ 1 r)).val.unop =
       (G.contractFirst φ r).val := by
   induction r using BalancedTensorProduct.induction_on with
   | ht v w =>
-    -- The strand pure tensor is the abbreviation used by the inclusion evaluation lemma.
-    change ((G.regularLetterLift φ).hom (G.firstLetterInclusion 1 (G.firstLetterTmul v w))).val.unop
-      = (G.contractFirst φ (G.firstLetterTmul v w)).val
-    rw [G.firstLetterInclusion_tmul, G.regularLetterLift_tensor, G.contractFirst_tmul]
+    rw [RightInduced.inclusion_tmul G V₁,
+      G.regularLetterLift_tmul, G.contractFirst_tmul]
     exact (G.coe_pieceLeftModule_smul (φ v) w).symm
   | ha x y hx hy =>
     simp only [map_add]
@@ -149,7 +142,7 @@ local notation "T₁" => ShortComplex.map G.rightHeadSequence F
 
 private theorem lift_square (φ : D₁) :
     G.regularLetterLift φ ≫ (T₁).g = G.firstPresentationMap ≫ G.letterRepresentative hn φ := by
-  apply G.firstLetterModule_hom_ext
+  apply RightInduced.term_hom_ext G V₁ 1
   intro v a
   simp only [GradedModuleCat.hom_comp, LinearMap.comp_apply, ShortComplex.map_g]
   -- Shifting preserves the underlying quotient map. The regular coefficient represents
@@ -160,10 +153,10 @@ private theorem lift_square (φ : D₁) :
     exact (LinearMap.congr_fun (gradedPositiveMulQuotientπ_hom
       (SetLike.one_mem_graded G.opposite.piece)) (coefficient G φ v)).trans
         (G.rightHeadCoordinate_apply hn (φ v)).symm
-  rw [regularLetterLift_tensor_eq_smul]
+  rw [regularLetterLift_tmul_eq_smul]
   have hScalar := ((F).map (T).g).hom.map_smul (op a) (coefficient G φ v)
   have hHead := congrArg (fun x : (F).obj (T).X₃ => op a • x) hπ
-  exact hScalar.trans (hHead.trans (G.letterRepresentative_tensor hn φ v a).symm)
+  exact hScalar.trans (hHead.trans (G.letterRepresentative_tmul hn φ v a).symm)
 
 /-- The comparison of the letter presentation with the shifted regular presentation. -/
 def letterLiftDiagram (φ : D₁) : U ⟶ T₁ := by
@@ -190,13 +183,14 @@ def letterLiftDiagram (φ : D₁) : U ⟶ T₁ := by
 @[simp↓] theorem letterLiftDiagram_τ₁_quadraticSyzygy (φ : D₁)
     (r : LinearMap.ker (G.firstLetterMul 1)) :
     ((G.letterLiftDiagram hn φ).τ₁).hom (G.quadraticSyzygy r) =
-      G.firstPresentationMap.hom (G.firstLetterAtUnit (G.contractFirst φ r.val)) := by
+      G.firstPresentationMap.hom (RightInduced.atUnit G V₁ 1 (G.contractFirst φ r.val)) := by
   have he := congrArg (fun f : (U).X₁ ⟶ (T₁).X₂ =>
     (f.hom (G.quadraticSyzygy r)).val.unop) (G.letterLiftDiagram hn φ).comm₁₂
   apply Subtype.ext
   apply Subtype.ext
   apply unop_injective
-  rw [G.firstLetterAtUnit_apply, G.firstPresentationMap_tensor, mul_one]
+  rw [RightInduced.atUnit_apply G V₁ 1,
+    G.firstPresentationMap_tmul, mul_one]
   simp only [G.letterLiftDiagram_τ₂, GradedModuleCat.hom_comp, LinearMap.comp_apply,
     ShortComplex.map_f, hom_shift_functor_map] at he
   rw [hom_kernelι, hom_kernelι] at he
@@ -214,8 +208,8 @@ def pairRepresentative (φ ψ : D₁) :
     (G.pairRepresentative hn φ ψ).hom (G.quadraticSyzygy r) =
       G.rightHeadCoordinate hn (ψ (G.contractFirst φ r.val)) := by
   rw [pairRepresentative, GradedModuleCat.hom_comp, LinearMap.comp_apply, hom_shift_functor_map,
-    G.letterLiftDiagram_τ₁_quadraticSyzygy hn, G.firstLetterAtUnit_apply]
-  have h := G.letterRepresentative_tensor hn ψ (G.contractFirst φ r.val) 1
+    G.letterLiftDiagram_τ₁_quadraticSyzygy hn, RightInduced.atUnit_apply G V₁ 1]
+  have h := G.letterRepresentative_tmul hn ψ (G.contractFirst φ r.val) 1
   rw [op_one, one_smul] at h
   exact h
 
@@ -231,40 +225,14 @@ theorem degreeOne_comp_shift_degreeOne (φ ψ : D₁) :
   rw [G.degreeOneRightDualEquivExt_apply hn, G.degreeOneRightDualEquivExt_apply hn]
   have em : (G.rightAugmentationBoundary _ (G.letterRepresentative hn ψ)).mapExactFunctor F =
       homBoundary k (hT.map_of_exact F) _ ((F).map (G.letterRepresentative hn ψ)) := by
-    rw [rightAugmentationBoundary, homBoundary_apply, Ext.mapExactFunctor_comp,
-      Ext.mapExactFunctor_extClass, Ext.mapExactFunctor_mk₀, homBoundary_apply]
+    rw [← G.rightHeadChain_boundary, ProjectivePresentationChain.mapExactFunctor_boundary]
+    simp only [rightHeadChain, ProjectivePresentationChain.mapExact_snoc,
+      ProjectivePresentationChain.mapExact_nil, ProjectivePresentationChain.boundary_def,
+      ProjectivePresentationChain.extension_snoc, ProjectivePresentationChain.extension_nil,
+      Ext.mk₀_id_comp, homBoundary_apply]
   rw [em, ← G.letterLiftDiagram_τ₃ hn φ, pairRepresentative]
   exact G.rightAugmentationBoundary_comp_homBoundary (hT.map_of_exact F)
     (G.letterLiftDiagram hn φ)
     ((F).map (G.letterRepresentative hn ψ))
-
-/-- The actual Yoneda product vanishes exactly when the ordered pair annihilates every
-balanced quadratic relation. The letters must generate the positive ideal; no finite
-generation or semisimplicity is required. -/
-theorem degreeOne_comp_shift_eq_zero_iff (φ ψ : D₁) :
-    (G.degreeOneRightDualEquivExt hn φ).comp
-      ((G.degreeOneRightDualEquivExt hn ψ).mapExactFunctor F) rfl = 0 ↔
-      ∀ r : LinearMap.ker (G.firstLetterMul 1),
-        BimoduleRightDual.tensorMap k S₀ V₁ V₁
-          (BalancedTensorProduct.tmul k S₀ ψ φ) r.val = 0 := by
-  simp only [← G.apply_contractFirst_eq_tensorMap]
-  rw [G.degreeOne_comp_shift_degreeOne hn]
-  have hc (p : ℤ) (hp : p ≠ 2) :
-      ((F).obj (G.rightAugmentationModule.shiftObj 1)).grading.piece p = ⊥ := by
-    apply shiftObj_piece_eq_bot_of_concentrated (p := 1)
-    · exact G.rightAugmentationModule_shiftObj_one_piece_eq_bot hn
-    · omega
-  rw [← (G.secondBoundary _).map_zero,
-    (G.secondBoundary_injective _ (hc 1 (by decide))).eq_iff]
-  constructor
-  · intro he r
-    apply (G.rightHeadCoordinate hn).injective
-    rw [map_zero, ← G.pairRepresentative_quadraticSyzygy hn, he]
-    exact shiftedHead_zero_hom_apply G _
-  · intro he
-    apply G.quadraticSyzygy_hom_ext hc
-    intro r
-    rw [G.pairRepresentative_quadraticSyzygy hn, he, map_zero]
-    exact (shiftedHead_zero_hom_apply G _).symm
 
 end TauCeti.InternalGrading
