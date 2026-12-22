@@ -7,6 +7,8 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lp.CountBasis
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.ChangeOfMeasure
+import TauCeti.MeasureTheory.Measure.Count.MeasurePreserving
+import TauCeti.MeasureTheory.Measure.Prod
 
 /-!
 # Examples: transported kernels on two and three points
@@ -39,29 +41,18 @@ def matrixUnit {n : ℕ} (i j : Fin n) :
       (Lp ℂ 2 (Measure.count : Measure (Fin n))) :=
   integralOperatorL2S2 _ _ (prodMul (L2.countHilbertBasis ℂ _ i) (L2.countHilbertBasis ℂ _ j))
 
-/-- Points of a product of two counting measures are not null. -/
-private theorem forall_of_ae_count_prod {n : ℕ} {P : Fin n × Fin n → Prop}
-    (h : ∀ᵐ z ∂(Measure.count : Measure (Fin n)).prod (Measure.count : Measure (Fin n)), P z)
-    (z : Fin n × Fin n) : P z := by
-  by_contra hz
-  have h0 := measure_mono_null (Set.singleton_subset_iff.2 hz) h
-  obtain ⟨x, y⟩ := z
-  simp [← Set.singleton_prod_singleton, Measure.prod_prod] at h0
-
 /-- The kernel of `E_{ij}` is the indicator of `(i, j)`. -/
 theorem kernel_matrixUnit {n : ℕ} (i j x y : Fin n) :
     SchattenClass.kernel (matrixUnit i j) (x, y) = if x = i ∧ y = j then 1 else 0 := by
   rw [matrixUnit, SchattenClass.kernel_integralOperatorL2S2,
-    forall_of_ae_count_prod (coeFn_prodMul (L2.countHilbertBasis ℂ _ i)
-      (L2.countHilbertBasis ℂ _ j)) (x, y)]
+    ae_iff_of_countable.1 (coeFn_prodMul (L2.countHilbertBasis ℂ _ i)
+      (L2.countHilbertBasis ℂ _ j)) (x, y) (by simp)]
   by_cases hx : x = i <;> by_cases hy : y = j <;> simp [hx, hy]
 
 /-- The cycle `0 ↦ 1 ↦ 2 ↦ 0` preserves counting measure. -/
 theorem measurePreserving_finRotate :
     MeasurePreserving (finRotate 3) (Measure.count : Measure (Fin 3)) Measure.count :=
-  ⟨.of_discrete, Measure.ext_of_singleton fun i ↦ by
-    rw [Measure.map_apply .of_discrete (measurableSet_singleton i), Measure.count_singleton,
-      ← Equiv.image_symm_eq_preimage, Set.image_singleton, Measure.count_singleton]⟩
+  Measure.measurePreserving_count .of_discrete (finRotate 3).bijective
 
 /-- **Direction of the composition.** With `C f = f ∘ φ` for the cycle `φ`, conjugation takes
 `E₀₁` to `E₂₀`. -/
@@ -70,8 +61,8 @@ theorem kernel_cycle (x y : Fin 3) :
         (compMeasurePreservingₗᵢ ℂ _ measurePreserving_finRotate).toContinuousLinearMap
         ((compMeasurePreservingₗᵢ ℂ _ measurePreserving_finRotate).toContinuousLinearMap†)
         (matrixUnit 0 1)) (x, y) = if x = 2 ∧ y = 0 then 1 else 0 := by
-  rw [forall_of_ae_count_prod (SchattenClass.kernel_compCompₗ_compMeasurePreservingₗᵢ
-    measurePreserving_finRotate measurePreserving_finRotate (matrixUnit 0 1)) (x, y)]
+  rw [ae_iff_of_countable.1 (SchattenClass.kernel_compCompₗ_compMeasurePreservingₗᵢ
+    measurePreserving_finRotate measurePreserving_finRotate (matrixUnit 0 1)) (x, y) (by simp)]
   dsimp only
   rw [kernel_matrixUnit]
   congr 1
@@ -115,7 +106,7 @@ private theorem condExpL2_bot_apply {m : MeasurableSpace (Fin 2 × Fin 2)}
   subst hbot
   have h := (Lp.memLp K).condExpL2_ae_eq_condExp (𝕜 := ℂ) hm
   rw [Lp.toLp_coeFn] at h
-  rw [forall_of_ae_count_prod h z, condExp_bot',
+  rw [ae_iff_of_countable.1 h z (by simp), condExp_bot',
     integral_prod _ ((Lp.memLp K).integrable one_le_two)]
   have hvol : ((Measure.count : Measure (Fin 2)).prod (Measure.count : Measure (Fin 2))).real
       Set.univ = 4 := by
@@ -135,8 +126,8 @@ theorem kernel_compression_bot (x y : Fin 2) :
     SchattenClass.kernel (SchattenClass.compCompₗ
         (constantsInclusion.toContinuousLinearMap†) constantsInclusion.toContinuousLinearMap
         (matrixUnit (0 : Fin 2) 0)) (x, y) = 1 / 4 := by
-  rw [forall_of_ae_count_prod (SchattenClass.kernel_compCompₗ_adjoint_left_trimInclusion
-    bot_le bot_le (matrixUnit (0 : Fin 2) 0)) (x, y)]
+  rw [ae_iff_of_countable.1 (SchattenClass.kernel_compCompₗ_adjoint_left_trimInclusion
+    bot_le bot_le (matrixUnit (0 : Fin 2) 0)) (x, y) (by simp)]
   rw [condExpL2_bot_apply _ (by simp [MeasurableSpace.prod, MeasurableSpace.comap_bot])]
   simp [kernel_matrixUnit]
 
