@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 
@@ -35,7 +33,7 @@ not used here. With equal orders `μ₁ = μ₂ = μ` the equation is the associ
 
 ## Main results
 
-* `TauCeti.generalizedLegendreEquation_mul_comp_of_hypergeometricEquation`: if `u` solves the
+* `AnalyticAt.generalizedLegendreEquation_mul_comp_of_hypergeometricEquation`: if `u` solves the
   hypergeometric equation with the parameters above at `(1 − z)/2` and the prefactor `p` has the
   logarithmic derivative `μ₁ / (2 (1 − z)) − μ₂ / (2 (1 + z))` near `z`, then `p(z) u((1 − z)/2)`
   solves 14.29.1 at `z`; the prefactor may be any branch, such as the one of the associated
@@ -62,7 +60,7 @@ noncomputable section
 open Complex Filter
 open scoped Topology
 
-namespace TauCeti
+namespace AnalyticAt
 
 /-- **The generalized associated Legendre equation from the hypergeometric equation**, for any
 prefactor with the right logarithmic derivative (DLMF 14.29.1, 15.10.1). Let `z ≠ ±1`, let `p`
@@ -78,9 +76,8 @@ The prefactor `(1 − z)^{−μ₁/2} (1 + z)^{−μ₂/2}` of
 `((z + 1) / (z − 1))^{μ/2}` with `μ₁ = μ`, `μ₂ = −μ` on the cut plane `ℂ \ (−∞, 1]`, which is the
 prefactor of the associated Legendre function of the first kind. -/
 theorem generalizedLegendreEquation_mul_comp_of_hypergeometricEquation {ν μ₁ μ₂ z : ℂ}
-    {p u : ℂ → ℂ} (hz₁ : 1 - z ≠ 0) (hz₂ : 1 + z ≠ 0)
+    {p u : ℂ → ℂ} (hu : AnalyticAt ℂ u ((1 - z) / 2)) (hz₁ : 1 - z ≠ 0) (hz₂ : 1 + z ≠ 0)
     (hp : ∀ᶠ y in 𝓝 z, HasDerivAt p (p y * (μ₁ / (2 * (1 - y)) - μ₂ / (2 * (1 + y)))) y)
-    (hu : AnalyticAt ℂ u ((1 - z) / 2))
     (h : (1 - z) / 2 * (1 - (1 - z) / 2) * deriv^[2] u ((1 - z) / 2) +
         (1 - μ₁ - (ν + 1 - (μ₁ + μ₂) / 2 + (-ν - (μ₁ + μ₂) / 2) + 1) * ((1 - z) / 2)) *
           deriv u ((1 - z) / 2) -
@@ -109,11 +106,16 @@ theorem generalizedLegendreEquation_mul_comp_of_hypergeometricEquation {ν μ₁
   rw [(hpa.hasDerivAt_deriv_mul_comp hφa hu).deriv,
     (hpa.deriv_mul_comp_eventuallyEq hφa hu).self_of_nhds]
   beta_reduce
-  rw [(hasDerivAt_deriv_of_eventually_hasDerivAt_mul hp hℓ).deriv, hp.self_of_nhds.deriv, hφ]
+  rw [(TauCeti.hasDerivAt_deriv_of_eventually_hasDerivAt_mul hp hℓ).deriv,
+    hp.self_of_nhds.deriv, hφ]
   simp only [deriv_const, w]
   linear_combination (norm := skip) p z * h
   field_simp [hz₁, hz₂]
   ring
+
+end AnalyticAt
+
+namespace TauCeti
 
 /-- **The generalized associated Legendre equation from the hypergeometric equation**
 (DLMF 14.29.1, 15.10.1). Let `1 − z` and `1 + z` lie in the slit plane, and let `u` be analytic at
@@ -131,8 +133,8 @@ theorem generalizedLegendreEquation_of_hypergeometricEquation {ν μ₁ μ₂ z 
     let w : ℂ → ℂ := fun z => (1 - z) ^ (-μ₁ / 2) * (1 + z) ^ (-μ₂ / 2) * u ((1 - z) / 2)
     (1 - z ^ 2) * deriv^[2] w z - 2 * z * deriv w z +
       (ν * (ν + 1) - μ₁ ^ 2 / (2 * (1 - z)) - μ₂ ^ 2 / (2 * (1 + z))) * w z = 0 := by
-  refine generalizedLegendreEquation_mul_comp_of_hypergeometricEquation (slitPlane_ne_zero hz₁)
-    (slitPlane_ne_zero hz₂) ?_ hu h
+  refine hu.generalizedLegendreEquation_mul_comp_of_hypergeometricEquation (slitPlane_ne_zero hz₁)
+    (slitPlane_ne_zero hz₂) ?_ h
   -- The prefactor `(1 − y)^{−μ₁/2} (1 + y)^{−μ₂/2}` has the required logarithmic derivative.
   have hslit : ∀ᶠ y in 𝓝 z, 1 - y ∈ slitPlane ∧ 1 + y ∈ slitPlane :=
     ((continuous_const.sub continuous_id).continuousAt.eventually_mem

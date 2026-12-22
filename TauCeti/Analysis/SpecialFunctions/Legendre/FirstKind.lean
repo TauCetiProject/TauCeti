@@ -11,8 +11,8 @@ import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.ChebyshevLegendre
 import TauCeti.Analysis.SpecialFunctions.Legendre.Branch
+import TauCeti.Analysis.SpecialFunctions.Legendre.Equation
 import TauCeti.Analysis.SpecialFunctions.Legendre.GeneralizedEquation
-import TauCeti.Analysis.SpecialFunctions.Legendre.Wronskian
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.RingTheory.Polynomial.ShiftedLegendre.Rodrigues
 
@@ -80,9 +80,11 @@ Legendre function on the cut plane.
 
 The equation is proved where `‖1 - z‖ < 2`, where `𝐅` is the sum of its series: with the variable
 `t = (1 - z) / 2` and the prefactor removed it is Gauss's hypergeometric equation, as in
-`TauCeti.generalizedLegendreEquation_mul_comp_of_hypergeometricEquation` with orders `μ` and `-μ`.
+`AnalyticAt.generalizedLegendreEquation_mul_comp_of_hypergeometricEquation` with orders `μ` and
+`-μ`, and the logarithmic derivatives of the prefactors are
+`Complex.hasDerivAt_one_add_div_one_sub_cpow` and `Complex.hasDerivAt_add_one_div_sub_one_cpow`.
 It is then carried to all of `D`, respectively `U`, by the identity theorem
-(`TauCeti.legendreEquation_of_preconnected_of_eventually`).
+(`AnalyticOnNhd.legendreEquation_of_preconnected_of_eventually`).
 
 ## References
 
@@ -360,56 +362,18 @@ theorem associatedLegendreP_one_zero {z : ℂ} (hz : 1 + z ∈ slitPlane) :
 
 /-! ### The associated Legendre equation -/
 
-/-- A principal power `g ^ (μ / 2)` of a function `g` with logarithmic derivative `2 / (1 - x²)`
-has logarithmic derivative `μ / (1 - x²)`. -/
-private theorem hasDerivAt_cpow_div_two {g : ℂ → ℂ} {x : ℂ} (μ : ℂ)
-    (hg : HasDerivAt g (g x * (2 / (1 - x ^ 2))) x) (hx : g x ∈ slitPlane) :
-    HasDerivAt (fun y => g y ^ (μ / 2)) (g x ^ (μ / 2) * (μ / (1 - x ^ 2))) x := by
-  refine (hg.cpow_const hx).congr_deriv ?_
-  rw [cpow_sub _ _ (slitPlane_ne_zero hx), cpow_one]
-  field_simp [slitPlane_ne_zero hx]
-
-/-- The prefactor `((1 + x) / (1 - x))^{μ/2}` of `ferrersP ν μ` has logarithmic derivative
-`μ / (1 - x²)` on the doubly cut plane. -/
-private theorem hasDerivAt_one_add_div_one_sub_cpow (μ : ℂ) {x : ℂ} (hx₁ : 1 - x ∈ slitPlane)
-    (hx₂ : 1 + x ∈ slitPlane) :
-    HasDerivAt (fun y => ((1 + y) / (1 - y)) ^ (μ / 2))
-      (((1 + x) / (1 - x)) ^ (μ / 2) * (μ / (1 - x ^ 2))) x := by
-  refine hasDerivAt_cpow_div_two μ ?_ (one_add_div_one_sub_mem_slitPlane_iff.2 ⟨hx₁, hx₂⟩)
-  refine (((hasDerivAt_id' x).const_add 1).div ((hasDerivAt_id' x).const_sub 1)
-    (slitPlane_ne_zero hx₁)).congr_deriv ?_
-  have h : 1 - x ^ 2 = (1 - x) * (1 + x) := by ring
-  rw [h]
-  field_simp [slitPlane_ne_zero hx₁, slitPlane_ne_zero hx₂]
-  ring
-
-/-- The prefactor `((x + 1) / (x - 1))^{μ/2}` of `associatedLegendreP ν μ` has logarithmic
-derivative `μ / (1 - x²)` on the cut plane `ℂ \ (-∞, 1]`. -/
-private theorem hasDerivAt_add_one_div_sub_one_cpow (μ : ℂ) {x : ℂ} (hx : x - 1 ∈ slitPlane) :
-    HasDerivAt (fun y => ((y + 1) / (y - 1)) ^ (μ / 2))
-      (((x + 1) / (x - 1)) ^ (μ / 2) * (μ / (1 - x ^ 2))) x := by
-  have hx₁ := slitPlane_ne_zero hx
-  have hx₂ := slitPlane_ne_zero (add_one_mem_slitPlane_of_sub_one_mem_slitPlane hx)
-  refine hasDerivAt_cpow_div_two μ ?_ (add_one_div_sub_one_mem_slitPlane hx)
-  refine (((hasDerivAt_id' x).add_const 1).div ((hasDerivAt_id' x).sub_const 1) hx₁).congr_deriv
-    ?_
-  have h : 1 - x ^ 2 = -((x - 1) * (x + 1)) := by ring
-  rw [h]
-  field_simp
-  ring
-
 /-- Near a point `z ≠ 1` with `‖1 - z‖ < 2`, a function `p · 𝐅(ν + 1, -ν; 1 - μ; (1 - ·) / 2)`
-whose prefactor `p` has logarithmic derivative `μ / (1 - x²)` solves the associated Legendre
-equation: there `𝐅` is the sum of its series, and the equation follows from Gauss's equation. -/
+whose prefactor `p` has logarithmic derivative `μ / (1 - x²)` near `z` solves the associated
+Legendre equation at every point near `z`: there `𝐅` is the sum of its series, and the equation
+follows from Gauss's equation. -/
 private theorem legendreEquation_mul_regularizedGaussHypergeometric {ν μ z : ℂ} {p : ℂ → ℂ}
     (hz₁ : z ≠ 1) (hz : ‖1 - z‖ < 2)
     (hp : ∀ᶠ x in 𝓝 z, HasDerivAt p (p x * (μ / (1 - x ^ 2))) x) :
     let w : ℂ → ℂ := fun x =>
       p x * regularizedGaussHypergeometric (ν + 1) (-ν) (1 - μ) ((1 - x) / 2)
-    (1 - z ^ 2) * deriv^[2] w z - 2 * z * deriv w z +
-      (ν * (ν + 1) - μ ^ 2 / (1 - z ^ 2)) * w z = 0 := by
+    ∀ᶠ x in 𝓝 z, (1 - x ^ 2) * deriv^[2] w x - 2 * x * deriv w x +
+      (ν * (ν + 1) - μ ^ 2 / (1 - x ^ 2)) * w x = 0 := by
   intro w
-  have hz₁' : 1 - z ≠ 0 := sub_ne_zero.2 (Ne.symm hz₁)
   have hz₂ : 1 + z ≠ 0 := by
     rintro h
     rw [show 1 - z = 2 by linear_combination -h] at hz
@@ -427,7 +391,8 @@ private theorem legendreEquation_mul_regularizedGaussHypergeometric {ν μ z : �
   -- The prefactor has the logarithmic derivative `μ / (2 (1 - x)) - (-μ) / (2 (1 + x))` of the
   -- generalized equation with orders `μ` and `-μ`.
   have hne : ∀ᶠ x in 𝓝 z, 1 - x ≠ 0 ∧ 1 + x ≠ 0 :=
-    ((continuous_const.sub continuous_id).continuousAt.eventually_ne hz₁').and
+    ((continuous_const.sub continuous_id).continuousAt.eventually_ne
+      (sub_ne_zero.2 (Ne.symm hz₁))).and
       ((continuous_const.add continuous_id).continuousAt.eventually_ne hz₂)
   have hp' : ∀ᶠ x in 𝓝 z,
       HasDerivAt p (p x * (μ / (2 * (1 - x)) - -μ / (2 * (1 + x)))) x := by
@@ -437,12 +402,14 @@ private theorem legendreEquation_mul_regularizedGaussHypergeometric {ν μ z : �
     rw [h]
     field_simp
     ring
-  have hG := regularizedGaussHGFun_ode (ν + 1) (-ν) (1 - μ) (hnorm hz)
-  have key := TauCeti.generalizedLegendreEquation_mul_comp_of_hypergeometricEquation hz₁' hz₂ hp'
-    (analyticAt_regularizedGaussHGFun _ _ _ (hnorm hz)) (by simpa using hG)
-  rw [neg_sq, TauCeti.generalizedLegendreEquation_self_iff hz₁' hz₂] at key
+  filter_upwards [eventually_eventually_nhds.2 hp', hw.eventuallyEq_nhds, hball, hne]
+    with x hpx hwx hx ⟨hx₁, hx₂⟩
+  have key := (analyticAt_regularizedGaussHGFun (ν + 1) (-ν) (1 - μ) (hnorm hx)
+    ).generalizedLegendreEquation_mul_comp_of_hypergeometricEquation hx₁ hx₂ hpx
+    (by simpa using regularizedGaussHGFun_ode (ν + 1) (-ν) (1 - μ) (hnorm hx))
+  rw [neg_sq, TauCeti.generalizedLegendreEquation_self_iff hx₁ hx₂] at key
   rw [Function.iterate_succ_apply, Function.iterate_one] at key ⊢
-  rwa [hw.deriv.deriv_eq, hw.deriv_eq, hw.self_of_nhds]
+  rwa [hwx.deriv.deriv_eq, hwx.deriv_eq, hwx.self_of_nhds]
 
 /-- **The associated Legendre equation** for the Ferrers function of the first kind (DLMF 14.2.2;
 Olver, Ch. 5 (12.02) and §15.1): on the doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞))`,
@@ -456,23 +423,15 @@ theorem ferrersP_legendreEquation (ν μ : ℂ) {z : ℂ} (hz₁ : 1 - z ∈ sli
   have hD := isOpen_setOf_one_sub_mem_slitPlane_and_one_add_mem_slitPlane
   have h0 : (0 : ℂ) ∈ {z : ℂ | 1 - z ∈ slitPlane ∧ 1 + z ∈ slitPlane} := by
     simp [one_mem_slitPlane]
-  refine TauCeti.legendreEquation_of_preconnected_of_eventually
-    isConnected_setOf_one_sub_mem_slitPlane_and_one_add_mem_slitPlane.isPreconnected
-    (analyticOnNhd_ferrersP ν μ) ?_ h0 ?_ ⟨hz₁, hz₂⟩
+  refine (analyticOnNhd_ferrersP ν μ).legendreEquation_of_preconnected_of_eventually
+    isConnected_setOf_one_sub_mem_slitPlane_and_one_add_mem_slitPlane.isPreconnected ?_ h0 ?_
+    ⟨hz₁, hz₂⟩
   · rintro x ⟨hx₁, hx₂⟩
     rw [show 1 - x ^ 2 = (1 - x) * (1 + x) by ring]
     exact mul_ne_zero (slitPlane_ne_zero hx₁) (slitPlane_ne_zero hx₂)
   -- Near `0` the equation follows from Gauss's equation for the hypergeometric series.
-  have hball : ∀ᶠ x in 𝓝 (0 : ℂ), ‖1 - x‖ < 2 :=
-    (continuous_const.sub continuous_id).norm.continuousAt.eventually_lt continuousAt_const
-      (by simp)
-  filter_upwards [eventually_eventually_nhds.2 (hD.mem_nhds h0), hD.mem_nhds h0, hball]
-    with x hx hxD hx2
-  have hp : ∀ᶠ y in 𝓝 x, HasDerivAt (fun y => ((1 + y) / (1 - y)) ^ (μ / 2))
-      (((1 + y) / (1 - y)) ^ (μ / 2) * (μ / (1 - y ^ 2))) y :=
-    hx.mono fun y hy => hasDerivAt_one_add_div_one_sub_cpow μ hy.1 hy.2
-  have hx₁ : x ≠ 1 := fun h => slitPlane_ne_zero hxD.1 (by rw [h, sub_self])
-  exact legendreEquation_mul_regularizedGaussHypergeometric hx₁ hx2 hp
+  exact legendreEquation_mul_regularizedGaussHypergeometric zero_ne_one (by norm_num)
+    ((hD.eventually_mem h0).mono fun y hy => hasDerivAt_one_add_div_one_sub_cpow μ hy.1 hy.2)
 
 /-- **The associated Legendre equation** for the associated Legendre function of the first kind
 (DLMF 14.2.2, 14.21.1; Olver, Ch. 5 (12.02)): on the cut plane `ℂ \ (-∞, 1]`,
@@ -486,23 +445,14 @@ theorem associatedLegendreP_legendreEquation (ν μ : ℂ) {z : ℂ} (hz : z - 1
   have hU := isOpen_setOf_sub_one_mem_slitPlane
   have h2 : (2 : ℂ) ∈ {z : ℂ | z - 1 ∈ slitPlane} := by
     norm_num [one_mem_slitPlane]
-  refine TauCeti.legendreEquation_of_preconnected_of_eventually
-    isConnected_setOf_sub_one_mem_slitPlane.isPreconnected
-    (analyticOnNhd_associatedLegendreP ν μ) ?_ h2 ?_ hz
+  refine (analyticOnNhd_associatedLegendreP ν μ).legendreEquation_of_preconnected_of_eventually
+    isConnected_setOf_sub_one_mem_slitPlane.isPreconnected ?_ h2 ?_ hz
   · intro x hx
     rw [show 1 - x ^ 2 = -((x - 1) * (x + 1)) by ring]
     exact neg_ne_zero.2 (mul_ne_zero (slitPlane_ne_zero hx)
       (slitPlane_ne_zero (add_one_mem_slitPlane_of_sub_one_mem_slitPlane hx)))
   -- Near `2` the equation follows from Gauss's equation for the hypergeometric series.
-  have hball : ∀ᶠ x in 𝓝 (2 : ℂ), ‖1 - x‖ < 2 :=
-    (continuous_const.sub continuous_id).norm.continuousAt.eventually_lt continuousAt_const
-      (by norm_num)
-  filter_upwards [eventually_eventually_nhds.2 (hU.mem_nhds h2), hU.mem_nhds h2, hball]
-    with x hx hxU hx2
-  have hp : ∀ᶠ y in 𝓝 x, HasDerivAt (fun y => ((y + 1) / (y - 1)) ^ (μ / 2))
-      (((y + 1) / (y - 1)) ^ (μ / 2) * (μ / (1 - y ^ 2))) y :=
-    hx.mono fun y hy => hasDerivAt_add_one_div_sub_one_cpow μ hy
-  have hx₁ : x ≠ 1 := fun h => slitPlane_ne_zero hxU (by rw [h, sub_self])
-  exact legendreEquation_mul_regularizedGaussHypergeometric hx₁ hx2 hp
+  exact legendreEquation_mul_regularizedGaussHypergeometric (by norm_num) (by norm_num)
+    ((hU.eventually_mem h2).mono fun y hy => hasDerivAt_add_one_div_sub_one_cpow μ hy)
 
 end Complex

@@ -24,11 +24,12 @@ function by principal powers: of `(1 + z) / (1 - z)` and of `1 - z²` on `D`, an
 `(1 - z) / 2` or `z²` on `D`, and `(1 - z) / 2` or `z⁻²` on `U`. The slit-plane memberships of these
 bases and arguments, and the topology of `D` and `U`, are in `TauCeti.Analysis.Complex.SlitPlane`.
 This file proves that the prefactors `((1 + z) / (1 - z))^s` and `(1 - z²)^s` are holomorphic on
-`D` and that `((z + 1) / (z - 1))^s` and `(z - 1)^s (z + 1)^s` are holomorphic on `U`, that the
-argument `(1 - z) / 2` lies in the cut plane `{w | 1 - w ∈ slitPlane}` of the hypergeometric
-function, and the branch identities between these powers: on all of `D` for `(1 - z²)^s` and
-`((1 + z) / (1 - z))^s`, on all of `U` for `((z + 1) / (z - 1))^s`, and on the right half-plane
-`0 < re z` for `(z² - 1)^s`.
+`D` and that `((z + 1) / (z - 1))^s` and `(z - 1)^s (z + 1)^s` are holomorphic on `U`, the
+logarithmic derivatives of `((1 + z) / (1 - z))^{μ/2}` on `D` and of `((z + 1) / (z - 1))^{μ/2}` on
+`U`, that the argument `(1 - z) / 2` lies in the cut plane `{w | 1 - w ∈ slitPlane}` of the
+hypergeometric function, and the branch identities between these powers: on all of `D` for
+`(1 - z²)^s` and `((1 + z) / (1 - z))^s`, on all of `U` for `((z + 1) / (z - 1))^s`, and on the
+right half-plane `0 < re z` for `(z² - 1)^s`.
 
 ## Main results
 
@@ -45,6 +46,10 @@ function, and the branch identities between these powers: on all of `D` for `(1 
   `Complex.differentiableOn_add_one_div_sub_one_cpow`,
   `Complex.differentiableOn_sub_one_cpow_mul_add_one_cpow`: the power prefactors are holomorphic on
   their domains.
+* `Complex.hasDerivAt_one_add_div_one_sub_cpow`, `Complex.hasDerivAt_add_one_div_sub_one_cpow`:
+  on `D`, respectively `U`, the prefactors `((1 + z) / (1 - z))^{μ/2}` and
+  `((z + 1) / (z - 1))^{μ/2}` of the Legendre functions of the first kind have logarithmic
+  derivative `μ / (1 - z²)`.
 
 ## References
 
@@ -98,6 +103,29 @@ theorem differentiableOn_one_add_div_one_sub_cpow (s : ℂ) :
   exact ((differentiableOn_const 1).add differentiableOn_id).div
     ((differentiableOn_const 1).sub differentiableOn_id) fun z hz => slitPlane_ne_zero hz.1
 
+/-- A principal power `g ^ (μ / 2)` of a function `g` with logarithmic derivative `2 / (1 - x²)`
+has logarithmic derivative `μ / (1 - x²)`. -/
+private theorem hasDerivAt_cpow_div_two {g : ℂ → ℂ} {x : ℂ} (μ : ℂ)
+    (hg : HasDerivAt g (g x * (2 / (1 - x ^ 2))) x) (hx : g x ∈ slitPlane) :
+    HasDerivAt (fun y => g y ^ (μ / 2)) (g x ^ (μ / 2) * (μ / (1 - x ^ 2))) x := by
+  refine (hg.cpow_const hx).congr_deriv ?_
+  rw [cpow_sub _ _ (slitPlane_ne_zero hx), cpow_one]
+  field_simp [slitPlane_ne_zero hx]
+
+/-- On the doubly cut plane, the prefactor `((1 + x) / (1 - x))^{μ/2}` of the Ferrers function of
+the first kind has logarithmic derivative `μ / (1 - x²)`. -/
+theorem hasDerivAt_one_add_div_one_sub_cpow (μ : ℂ) {x : ℂ} (hx₁ : 1 - x ∈ slitPlane)
+    (hx₂ : 1 + x ∈ slitPlane) :
+    HasDerivAt (fun y => ((1 + y) / (1 - y)) ^ (μ / 2))
+      (((1 + x) / (1 - x)) ^ (μ / 2) * (μ / (1 - x ^ 2))) x := by
+  refine hasDerivAt_cpow_div_two μ ?_ (one_add_div_one_sub_mem_slitPlane_iff.2 ⟨hx₁, hx₂⟩)
+  refine (((hasDerivAt_id' x).const_add 1).div ((hasDerivAt_id' x).const_sub 1)
+    (slitPlane_ne_zero hx₁)).congr_deriv ?_
+  have h : 1 - x ^ 2 = (1 - x) * (1 + x) := by ring
+  rw [h]
+  field_simp [slitPlane_ne_zero hx₁, slitPlane_ne_zero hx₂]
+  ring
+
 /-- `z ↦ (1 - z²)^s` is holomorphic on the doubly cut plane. -/
 theorem differentiableOn_one_sub_sq_cpow (s : ℂ) :
     DifferentiableOn ℂ (fun z : ℂ => (1 - z ^ 2) ^ s)
@@ -138,6 +166,21 @@ theorem differentiableOn_add_one_div_sub_one_cpow (s : ℂ) :
   refine DifferentiableOn.cpow_const ?_ fun z hz => add_one_div_sub_one_mem_slitPlane hz
   exact (differentiableOn_id.add (differentiableOn_const 1)).div
     (differentiableOn_id.sub (differentiableOn_const 1)) fun z hz => slitPlane_ne_zero hz
+
+/-- On the cut plane `ℂ \ (-∞, 1]`, the prefactor `((x + 1) / (x - 1))^{μ/2}` of the associated
+Legendre function of the first kind has logarithmic derivative `μ / (1 - x²)`. -/
+theorem hasDerivAt_add_one_div_sub_one_cpow (μ : ℂ) {x : ℂ} (hx : x - 1 ∈ slitPlane) :
+    HasDerivAt (fun y => ((y + 1) / (y - 1)) ^ (μ / 2))
+      (((x + 1) / (x - 1)) ^ (μ / 2) * (μ / (1 - x ^ 2))) x := by
+  have hx₁ := slitPlane_ne_zero hx
+  have hx₂ := slitPlane_ne_zero (add_one_mem_slitPlane_of_sub_one_mem_slitPlane hx)
+  refine hasDerivAt_cpow_div_two μ ?_ (add_one_div_sub_one_mem_slitPlane hx)
+  refine (((hasDerivAt_id' x).add_const 1).div ((hasDerivAt_id' x).sub_const 1) hx₁).congr_deriv
+    ?_
+  have h : 1 - x ^ 2 = -((x - 1) * (x + 1)) := by ring
+  rw [h]
+  field_simp
+  ring
 
 /-- `z ↦ (z - 1)^s (z + 1)^s` is holomorphic on the cut plane `ℂ \ (-∞, 1]`. -/
 theorem differentiableOn_sub_one_cpow_mul_add_one_cpow (s : ℂ) :
