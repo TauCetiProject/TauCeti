@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Algebra.GradedMonoid
 public import Mathlib.RingTheory.MvPowerSeries.Basic
 
 /-!
@@ -172,23 +173,22 @@ theorem finite_smul_ne_zero_of_mem {Z : MvPowerSeries σ S} (hZ : ∀ ν, coeff 
 /-- If the coefficients of `Z` and `W` of degree `ν` lie in `T ν`, where `T μ * T ν ⊆ T (μ + ν)`,
 and `T ν` kills `m` for all but finitely many `ν`, then `Z_μ W_ν m = 0` for all but finitely many
 pairs `(μ, ν)`. -/
-theorem finite_smul_smul_ne_zero_of_graded {Z W : MvPowerSeries σ S}
-    (hT : ∀ {μ ν : σ →₀ ℕ} {s t : S}, s ∈ T μ → t ∈ T ν → s * t ∈ T (μ + ν))
+theorem finite_smul_smul_ne_zero_of_graded [SetLike.GradedMul T] {Z W : MvPowerSeries σ S}
     (hZ : ∀ ν, coeff ν Z ∈ T ν) (hW : ∀ ν, coeff ν W ∈ T ν)
     (h : {ν | ∃ s ∈ T ν, s • m ≠ 0}.Finite) :
     (support fun p : (σ →₀ ℕ) × (σ →₀ ℕ) => coeff p.1 Z • coeff p.2 W • m).Finite := by
   classical
   refine (h.biUnion fun ν _ => (antidiagonal ν).finite_toSet).subset fun p hp => ?_
-  refine Set.mem_biUnion (x := p.1 + p.2) ⟨_, hT (hZ p.1) (hW p.2), ?_⟩ (by simp)
+  refine Set.mem_biUnion (x := p.1 + p.2)
+    ⟨_, SetLike.mul_mem_graded (hZ p.1) (hW p.2), ?_⟩ (by simp)
   rwa [mul_smul]
 
 /-- Products act by composition, for power series that are homogeneous for a grading `T` such that
 `T ν` kills `m` for all but finitely many `ν`. -/
-theorem sumSMul_mul_of_graded {Z W : MvPowerSeries σ S}
-    (hT : ∀ {μ ν : σ →₀ ℕ} {s t : S}, s ∈ T μ → t ∈ T ν → s * t ∈ T (μ + ν))
+theorem sumSMul_mul_of_graded [SetLike.GradedMul T] {Z W : MvPowerSeries σ S}
     (hZ : ∀ ν, coeff ν Z ∈ T ν) (hW : ∀ ν, coeff ν W ∈ T ν)
     (h : {ν | ∃ s ∈ T ν, s • m ≠ 0}.Finite) : (Z * W).sumSMul m = Z.sumSMul (W.sumSMul m) :=
-  sumSMul_mul (finite_smul_ne_zero_of_mem hW h) (finite_smul_smul_ne_zero_of_graded hT hZ hW h)
+  sumSMul_mul (finite_smul_ne_zero_of_mem hW h) (finite_smul_smul_ne_zero_of_graded hZ hW h)
 
 end Graded
 
