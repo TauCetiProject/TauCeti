@@ -20,10 +20,9 @@ has degree `(-2, -1)`. Homogeneous projection preserves both cycles and boundari
 has a homogeneous representative precisely when it belongs to the corresponding piece.
 
 The cycle pieces are defined over commutative semirings, and their internal direct sum
-decomposition is available over commutative rings, using the chain decomposition
-`isInternal_bigradedChainMinusPiece`, whose internality criterion requires a ring.
-The homology grading and its consequences
-require a commutative ring of characteristic two (`[CommRing R] [CharP R 2]`).
+decomposition is recorded over commutative rings via `isInternal_bigradedUnblockedCyclesPiece`.
+The homology grading and its consequences require a commutative ring of characteristic two
+(`[CommRing R] [CharP R 2]`).
 
 These pieces are modules over the ground ring, not over the polynomial coefficient ring.
 As for the chain bigrading, an odd number of link components ensures integral Alexander degrees.
@@ -32,7 +31,10 @@ bidegree without choosing cycle representatives.
 
 Forgetting the `O`-Maslov degree recovers the Alexander grading of `GH⁻`: it is the coarsening of
 the bigrading along the Alexander degree (`coarsen_bigradedUnblockedHomologyGrading_snd`), so a
-comparison preserving the bigrading also preserves the Alexander grading.
+comparison preserving the bigrading also preserves the Alexander grading, the coarsened piece
+family agrees with the Alexander pieces (`coarsenGrading_bigradedUnblockedHomologyPiece_snd`), and
+each Alexander piece of `GH⁻` is the supremum of its Maslov subpieces
+(`iSup_bigradedUnblockedHomologyPiece_eq_alexanderUnblockedHomologyGrading_piece`).
 
 ## References
 
@@ -68,18 +70,22 @@ end Cycles
 
 variable [CommRing R]
 
+/-- The degree-`g` piece of the kernel grading of `GC⁻` is `bigradedUnblockedCyclesPiece`. -/
+@[simp]
+theorem ker_bigradedChainMinusGrading_piece (g : ℤ × ℤ) :
+    ((G.bigradedChainMinusGrading R).ker
+      (G.isHomogeneous_unblockedDifferential_bigradedChainMinusGrading R)).piece g =
+      G.bigradedUnblockedCyclesPiece R g := by
+  ext z
+  simp [bigradedChainMinusGrading_piece]
+
 /-- The homogeneous cycle modules form an internal direct sum. -/
 theorem isInternal_bigradedUnblockedCyclesPiece :
     DirectSum.IsInternal (G.bigradedUnblockedCyclesPiece R) := by
   have hpieces : ((G.bigradedChainMinusGrading R).ker
     (G.isHomogeneous_unblockedDifferential_bigradedChainMinusGrading R)).piece =
-      G.bigradedUnblockedCyclesPiece R := by
-    funext g
-    ext z
-    simpa only [bigradedChainMinusGrading_piece, mem_bigradedUnblockedCyclesPiece] using
-      (G.bigradedChainMinusGrading R).mem_ker_piece
-        (G.isHomogeneous_unblockedDifferential_bigradedChainMinusGrading R)
-        (p := g) (z := z)
+      G.bigradedUnblockedCyclesPiece R :=
+    funext (G.ker_bigradedChainMinusGrading_piece R)
   rw [← hpieces]
   exact ((G.bigradedChainMinusGrading R).ker
     (G.isHomogeneous_unblockedDifferential_bigradedChainMinusGrading R)).isInternal
@@ -175,43 +181,6 @@ theorem X_smul_mem_bigradedUnblockedHomologyPiece (i : Fin n) {g : ℤ × ℤ}
   have h := G.monomial_smul_mem_bigradedUnblockedHomologyPiece R (Finsupp.single i 1) (1 : R) hy
   rwa [Finsupp.degree_single, Nat.cast_one, mul_one, ← X] at h
 
-/-- An equivalence intertwining the unblocked differentials identifies each homology bidegree
-if it identifies each chain bidegree. The converse membership implication includes the inverse
-homology equivalence, so the image is the entire homogeneous piece. -/
-theorem unblockedHomologyEquiv_mem_bigradedPiece_iff
-    (G' : OddComponentGridDiagram n)
-    {σ σ' : MvPolynomial (Fin n) R →+* MvPolynomial (Fin n) R}
-    [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
-    (e : GridChainMinus R n ≃ₛₗ[σ] GridChainMinus R n)
-    (he : ∀ c, G'.val.unblockedDifferential R (e c) = e (G.val.unblockedDifferential R c))
-    (f : G.val.unblockedHomology R ≃ₛₗ[σ] G'.val.unblockedHomology R)
-    (hf : ∀ z : LinearMap.ker (G.val.unblockedDifferential R),
-      f (G.val.unblockedHomologyClass R z) = G'.val.unblockedHomologyClass R
-        ⟨e z, G.val.map_mem_ker_unblockedDifferential_of_intertwining R G'.val e he z.property⟩)
-    (hg : ∀ g c, e c ∈ G'.bigradedChainMinusPiece R g ↔
-      c ∈ G.bigradedChainMinusPiece R g)
-    {g : ℤ × ℤ} {y : G.val.unblockedHomology R} :
-    f y ∈
-        G'.bigradedUnblockedHomologyPiece R g ↔
-      y ∈ G.bigradedUnblockedHomologyPiece R g := by
-  constructor
-  · intro hy
-    obtain ⟨w, hw, hwy⟩ := (G'.mem_bigradedUnblockedHomologyPiece_iff R).mp hy
-    have hz : e.symm w ∈ LinearMap.ker (G.val.unblockedDifferential R) := by
-      rw [LinearMap.mem_ker]
-      apply e.injective
-      rw [map_zero, ← he, LinearEquiv.apply_symm_apply]
-      exact LinearMap.mem_ker.mp w.property
-    refine (G.mem_bigradedUnblockedHomologyPiece_iff R).mpr
-      ⟨⟨e.symm w, hz⟩, (hg g _).mp (by simpa only [LinearEquiv.apply_symm_apply] using hw), ?_⟩
-    apply f.injective
-    rw [hf]
-    simpa only [LinearEquiv.apply_symm_apply] using hwy
-  · intro hy
-    obtain ⟨z, hz, rfl⟩ := (G.mem_bigradedUnblockedHomologyPiece_iff R).mp hy
-    rw [hf]
-    exact G'.unblockedHomologyClass_mem_bigradedUnblockedHomologyPiece R ((hg g _).mpr hz)
-
 /-! ### The Alexander grading as a coarsening -/
 
 /-- A class of bidegree `(m, a)` has Alexander degree `a`. -/
@@ -243,5 +212,24 @@ theorem coarsen_bigradedUnblockedHomologyGrading_snd :
       ((G.bigradedUnblockedHomologyGrading R).coarsen Prod.snd).isInternal.submodule_iSup_eq_top).mp
     hle
   exact InternalGrading.ext (congrFun heq)
+
+/-- Coarsening the Maslov--Alexander homology pieces along `Prod.snd` recovers the Alexander
+homology pieces. -/
+@[simp]
+theorem coarsenGrading_bigradedUnblockedHomologyPiece_snd :
+    coarsenGrading (G.bigradedUnblockedHomologyPiece R) Prod.snd =
+      (G.alexanderUnblockedHomologyGrading R).piece := by
+  have hp : (G.bigradedUnblockedHomologyGrading R).piece = G.bigradedUnblockedHomologyPiece R :=
+    funext (G.bigradedUnblockedHomologyGrading_piece R)
+  simpa only [InternalGrading.coarsen_piece, hp] using
+    congrArg InternalGrading.piece (G.coarsen_bigradedUnblockedHomologyGrading_snd R)
+
+/-- Each Alexander piece of `GH⁻` is the supremum of the Maslov--Alexander pieces with that
+Alexander degree. -/
+@[simp]
+theorem iSup_bigradedUnblockedHomologyPiece_eq_alexanderUnblockedHomologyGrading_piece (a : ℤ) :
+    ⨆ m : ℤ, G.bigradedUnblockedHomologyPiece R (m, a) =
+      (G.alexanderUnblockedHomologyGrading R).piece a := by
+  rw [← coarsenGrading_snd, G.coarsenGrading_bigradedUnblockedHomologyPiece_snd R]
 
 end TauCeti.OddComponentGridDiagram

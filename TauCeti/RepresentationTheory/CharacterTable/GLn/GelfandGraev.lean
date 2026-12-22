@@ -17,16 +17,12 @@ import Mathlib.Data.Nat.Factorization.Basic
 import TauCeti.RepresentationTheory.Induction.LinearCharacter
 -- Non-public: `index_upperUnitriangularGroup` is the index of the upper-unitriangular group.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperUnitriangular.Card
--- Non-public: `natCard_GL_fin` is the order of `GLₙ₊₁(F)` over a field.
+-- Non-public: `natCard_GL` is the order of `GLₙ₊₁(F)` over a field.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 -- Non-public: `FiniteField.card` writes the order of `F` as a power of its characteristic.
 import Mathlib.FieldTheory.Finite.Basic
--- Non-public: `Nat.coprime_prod_right_iff` shows the index is prime to the characteristic.
-import Mathlib.Data.Nat.GCD.BigOperators
 -- Non-public: `CharP.char_is_prime` is the primality of the characteristic of `F`.
 import Mathlib.Algebra.CharP.Lemmas
--- Non-public: `Nat.coprime_pow_sub_one` shows that each factor of the index is prime to `p`.
-import TauCeti.Data.Nat.GCD
 
 /-!
 # The Gelfand–Graev representation of `GLₙ₊₁(F)`
@@ -93,7 +89,8 @@ theorem finrank_gelfandGraev
       UpperUnitriangularGroup.IsRegularChar χ}) :
     Module.finrank k (gelfandGraev χ) =
       ∏ i ∈ Finset.range (n + 1), (Nat.card F ^ (i + 1) - 1) := by
-  rw [gelfandGraev_def, finrank_indFDRep_ofLinearCharacter, index_upperUnitriangularGroup]
+  rw [gelfandGraev_def, finrank_indFDRep_ofLinearCharacter, index_upperUnitriangularGroup,
+    Fintype.card_fin]
 
 /-- The degree of the Gelfand–Graev representation is the prime-to-`p` part `|GLₙ₊₁(F)|ₚ′` of the
 order of `GLₙ₊₁(F)`, where `p` is the characteristic of `F`: the order is `q ^ (n + 1).choose 2`
@@ -106,13 +103,9 @@ theorem finrank_gelfandGraev_eq_ordCompl (p : ℕ) [CharP F p]
   have hF := Fintype.ofFinite F
   obtain ⟨f, -, hf⟩ := FiniteField.card F p
   have hfq : Nat.card F = p ^ (f : ℕ) := by rw [Nat.card_eq_fintype_card, hf]
-  -- The index is prime to `p`, as `p` is prime to `(p ^ f) ^ (i + 1) - 1`.
-  have hindex : ¬ p ∣ ∏ i ∈ Finset.range (n + 1), ((p ^ (f : ℕ)) ^ (i + 1) - 1) := by
-    rw [← Nat.Prime.coprime_iff_not_dvd hp, Nat.coprime_prod_right_iff]
-    intro i _
-    rw [← Nat.pow_mul]
-    exact Nat.coprime_pow_sub_one hp.ne_zero (Nat.mul_ne_zero f.pos.ne' (Nat.succ_ne_zero i))
-  rw [finrank_gelfandGraev χ, natCard_GL_fin F (n + 1), hfq,
+  have hindex := not_dvd_index_upperUnitriangularGroup (Fin (n + 1)) F p
+  rw [index_upperUnitriangularGroup, Fintype.card_fin, hfq] at hindex
+  rw [finrank_gelfandGraev χ, natCard_GL F, Fintype.card_fin, hfq,
     ← Nat.pow_mul p (f : ℕ) ((n + 1).choose 2), Nat.ordCompl_pow_mul_of_not_dvd _ hp hindex]
 
 end TauCeti

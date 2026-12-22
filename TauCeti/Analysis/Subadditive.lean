@@ -5,26 +5,55 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.Analysis.Subadditive
+public import Mathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
-# Fekete's lemma with an error term
+# Fekete's lemma without a lower bound, with an error term, in `ℝ≥0∞`, and greedy covering
 
-Let `f : ℕ → ℝ` be nondecreasing with `∑ₖ f k / k ^ 2 < ∞`, and let `a : ℕ → ℝ` satisfy
-`a (n + m) ≥ a n + a m - f (n + m)` for all `n, m ≥ n₀` with `n ≤ 2 m` and `m ≤ 2 n`. Then
-`a n / n` converges in `(-∞, +∞]`: to a real limit if `a n / n` is bounded above, and to `+∞`
-otherwise. This is a theorem of de Bruijn and Erdős. Compared with Fekete's lemma
-(`Subadditive.tendsto_lim` in Mathlib, for `-a`), the inequality is required only for splittings
-into comparable parts, and only up to the error `f`.
+This file provides three extensions of Mathlib's Fekete lemma (`Subadditive.tendsto_lim`) together
+with a deterministic greedy covering bound for two-index subadditive arrays:
+
+1. **Unbounded Fekete in `EReal`**: for any subadditive sequence `u : ℕ → ℝ` (without a lower bound
+   on `u n / n`), `u n / n` converges in `EReal` to `⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal)`
+   (possibly `⊥`), with positive-index subadditive and superadditive variants leaving `u 0`
+   unconstrained.
+2. **Fekete's lemma with an error term** (de Bruijn and Erdős): let `f : ℕ → ℝ` be nondecreasing
+   with `∑ₖ f k / k ^ 2 < ∞`, and let `a : ℕ → ℝ` satisfy `a (n + m) ≥ a n + a m - f (n + m)` for
+   all `n, m ≥ n₀` with `n ≤ 2 m` and `m ≤ 2 n`. Then `a n / n` converges in `(-∞, +∞]`: to a real
+   limit if `a n / n` is bounded above, and to `+∞` otherwise.
+3. **Greedy covering bound**: a deterministic inequality for two-index subadditive arrays
+   `F : ℕ → ℕ → ℝ`, used for orbit-covering estimates such as in Steele's proof of Kingman's
+   subadditive ergodic theorem.
+4. **Fekete in `ℝ≥0∞`**: a subadditive sequence `u : ℕ → ℝ≥0∞` with `u 1 < ∞`, or with
+   `u 1 ≤ u n` for every `n > 0`, has `u n / n` converging to `⨅ n, u (n + 1) / (n + 1)`, for
+   instance the entropies of the convolution powers of a step law, divided by the time.
 
 ## Main results
 
+* `Subadditive.tendsto_div_ereal`: Fekete's lemma in `EReal` without a lower bound.
+* `TauCeti.tendsto_div_ereal_of_subadditive`: Fekete's lemma in `EReal` assuming
+  `u (m + n) ≤ u m + u n` only for `m, n > 0` (leaving `u 0` unconstrained).
+* `TauCeti.tendsto_div_ereal_of_superadditive`: superadditive dual in `EReal` without an upper
+  bound, assuming `u m + u n ≤ u (m + n)` only for `m, n > 0` (leaving `u 0` unconstrained).
+* `TauCeti.le_mul_add_mul_add_sum_add_sum_of_subadditive`: deterministic greedy covering inequality
+  for two-index subadditive real arrays `F : ℕ → ℕ → ℝ`.
 * `TauCeti.tendsto_div_of_superadditive_error`: if `a n / n` is bounded above, it converges.
 * `TauCeti.tendsto_div_atTop_of_superadditive_error`: otherwise `a n / n` tends to `+∞`.
+* `TauCeti.exists_tendsto_rpow_inv_of_supermultiplicative`: the `n`-th roots of a positive
+  supermultiplicative sequence bounded by `C ^ n` converge to a positive limit.
+* `TauCeti.tendsto_div_ennreal_of_subadditive`: Fekete's lemma in `ℝ≥0∞` when `u 1 < ∞`.
+* `TauCeti.tendsto_div_ennreal_of_subadditive_of_le`: Fekete's lemma in `ℝ≥0∞` when `u 1 ≤ u n`
+  for every `n > 0`, allowing `u 1 = ∞`.
 
 ## Implementation notes
 
-Fix `m ≥ n₀` and write `N = j m + p` with `m ≤ p < 2 m`. Splitting `j` copies of `m` and the extra
+For `Subadditive.tendsto_div_ereal`: the proof adapts Mathlib's `Submultiplicative.tendsto_lim` and
+`Subadditive.tendsto_lim` (`Mathlib/Analysis/Subadditive.lean`) via
+`Subadditive.submultiplicative_exp` and `Submultiplicative.eventually_rpow_lt_of_rpow_lt`.
+
+For the error-term theorem (de Bruijn–Erdős): fix `m ≥ n₀` and write `N = j m + p` with
+`m ≤ p < 2 m`. Splitting `j` copies of `m` and the extra
 piece `p` along a balanced binary tree, every split is admissible, and a node of size `x` whose
 parts are `u, v ≥ m` loses `f x`. The losses are absorbed by the invariant
 `a x ≥ (lower bound) - x E (x)` with `E (x) = 6 ∑_{2m ≤ n < 2x} f n / n ^ 2`: as both parts are at
@@ -38,13 +67,23 @@ pay for `f x`. Since `E (x)` is at most a tail of the convergent series, this gi
   Indag. Math. 14 (1952), 152–163.
 * H. Chen, Convergence des polygones de Harder–Narasimhan, Mém. Soc. Math. Fr. 120 (2010),
   Prop. 3.1.
+* O. Kallenberg, Foundations of Modern Probability, 3rd ed., Springer, 2021, Lemma 25.19
+  (for the unbounded `EReal` statement `Subadditive.tendsto_div_ereal`).
+* M. Viana, Lectures on Lyapunov Exponents, Cambridge University Press, 2014, Lemma 3.4
+  (for the unbounded `EReal` statement `Subadditive.tendsto_div_ereal`).
+* J. M. Steele, Kingman's subadditive ergodic theorem, Ann. Inst. Henri Poincaré Probab. Statist.
+  **25**(1) (1989), 93–98 (for the deterministic covering bound
+  `TauCeti.le_mul_add_mul_add_sum_add_sum_of_subadditive`).
 -/
 
 @[expose] public section
 
 open Filter Finset Topology
+open scoped ENNReal
 
 namespace TauCeti
+
+section ErrorTerm
 
 variable {a f : ℕ → ℝ} {n₀ : ℕ}
 
@@ -270,5 +309,196 @@ theorem tendsto_div_atTop_of_superadditive_error (hf : Monotone f)
   filter_upwards [hlow m (le_of_max_le_right hm) 1 one_pos] with N hN
   have := hM m (le_of_max_le_left hm)
   linarith
+
+end ErrorTerm
+
+end TauCeti
+
+/-- **Fekete's lemma** without a lower bound: for a subadditive real sequence `u`, `u n / n`
+converges in `EReal` to the infimum `⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal)`, which may
+be `⊥`. -/
+theorem Subadditive.tendsto_div_ereal {u : ℕ → ℝ} (hu : Subadditive u) :
+    Tendsto (fun n : ℕ ↦ ((u n / n : ℝ) : EReal)) atTop
+      (𝓝 (⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal))) := by
+  set L : EReal := ⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal)
+  refine tendsto_order.mpr ⟨fun l hl ↦ ?_, fun M hM ↦ ?_⟩
+  · exact (eventually_gt_atTop 0).mono fun n hn ↦
+      hl.trans_le (iInf₂_le (f := fun k _ ↦ ((u k / k : ℝ) : EReal)) n hn)
+  · rcases EReal.exists_rat_btwn_of_lt hM with ⟨r, hr1, hr2⟩
+    obtain ⟨m, hm, hmm⟩ := by simpa only [L, iInf_lt_iff] using hr1
+    have h0 n : (u n).exp ^ (n : ℝ)⁻¹ = (u n / n).exp := by rw [← Real.exp_mul, div_eq_mul_inv]
+    have hm_exp : (u m).exp ^ (m : ℝ)⁻¹ < Real.exp r := by
+      rw [h0 m]
+      exact Real.exp_lt_exp.mpr (EReal.coe_lt_coe_iff.mp hmm)
+    have hev := hu.submultiplicative_exp.eventually_rpow_lt_of_rpow_lt
+      (fun _ ↦ (Real.exp_pos _).le) hm.ne' hm_exp
+    refine hev.mono fun n hn ↦ ?_
+    have hlt_exp : (u n / n).exp < Real.exp r := by
+      rw [← h0 n]
+      exact hn
+    exact (EReal.coe_lt_coe_iff.mpr (Real.exp_lt_exp.mp hlt_exp)).trans hr2
+
+namespace TauCeti
+
+/-- **Fekete's lemma** without a lower bound for sequences subadditive on positive indices: if
+`u (m + n) ≤ u m + u n` for all `m, n > 0` (leaving `u 0` unconstrained), then `u n / n` converges
+in `EReal` to `⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal)`, which may be `⊥`. -/
+theorem tendsto_div_ereal_of_subadditive {u : ℕ → ℝ}
+    (hu : ∀ m n, 0 < m → 0 < n → u (m + n) ≤ u m + u n) :
+    Tendsto (fun n : ℕ ↦ ((u n / n : ℝ) : EReal)) atTop
+      (𝓝 (⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal))) := by
+  let v : ℕ → ℝ := fun n ↦ if n = 0 then 0 else u n
+  have hv : Subadditive v := fun m n ↦ by
+    rcases eq_or_ne m 0 with rfl | hm; · simp [v]
+    rcases eq_or_ne n 0 with rfl | hn; · simp [v]
+    simpa [v, hm, hn] using hu m n (Nat.pos_of_ne_zero hm) (Nat.pos_of_ne_zero hn)
+  have hinf : (⨅ (n : ℕ) (_ : 0 < n), ((v n / n : ℝ) : EReal)) =
+      ⨅ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal) :=
+    iInf_congr fun n ↦ iInf_congr fun hn ↦ by simp [v, hn.ne']
+  rw [← hinf]
+  exact hv.tendsto_div_ereal.congr'
+    ((eventually_gt_atTop 0).mono fun n hn ↦ by simp [v, hn.ne'])
+
+/-- **Fekete's lemma** without an upper bound: for a real sequence `u` satisfying
+`u m + u n ≤ u (m + n)` for all `m, n > 0` (leaving `u 0` unconstrained), `u n / n` converges in
+`EReal` to the supremum `⨆ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal)`, which may be `⊤`. -/
+theorem tendsto_div_ereal_of_superadditive {u : ℕ → ℝ}
+    (hu : ∀ m n, 0 < m → 0 < n → u m + u n ≤ u (m + n)) :
+    Tendsto (fun n : ℕ ↦ ((u n / n : ℝ) : EReal)) atTop
+      (𝓝 (⨆ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal))) := by
+  have ht := (continuous_neg.tendsto _).comp <|
+    tendsto_div_ereal_of_subadditive (u := fun n ↦ -u n) fun m n hm hn ↦
+      (neg_le_neg (hu m n hm hn)).trans_eq (neg_add _ _)
+  have hsup : -(⨅ (n : ℕ) (_ : 0 < n), ((-u n / n : ℝ) : EReal)) =
+      ⨆ (n : ℕ) (_ : 0 < n), -((-u n / n : ℝ) : EReal) :=
+    EReal.negOrderIso.map_iInf₂ _
+  have hsup' : (⨆ (n : ℕ) (_ : 0 < n), -((-u n / n : ℝ) : EReal)) =
+      ⨆ (n : ℕ) (_ : 0 < n), ((u n / n : ℝ) : EReal) :=
+    iSup_congr fun n ↦ iSup_congr fun _ ↦ by simp [neg_div]
+  rw [hsup, hsup'] at ht
+  exact ht.congr fun n ↦ by simp [neg_div]
+
+/-- **Greedy covering bound for two-index subadditive arrays.** Let `N, M : ℕ` and suppose
+`F : ℕ → ℕ → ℝ` satisfies, for all `j : ℕ`, `F j (m + n) ≤ F j m + F (j + m) n` for all `m, n > 0`,
+`F j r ≤ ∑ s ∈ Ico j (j + r), b s` for `0 < r < N` with `b ≥ 0`, and
+`F j (t j) ≤ t j * c + h j` with `h ≥ 0` and step lengths `1 ≤ t j ≤ N`. Then for every `k < M`,
+`F k (M - k) ≤ (M - k) * c + N * max (-c) 0 + ∑ s ∈ Ico k M, h s + ∑ s ∈ Ico (M - N) M, b s`,
+where `M - N` denotes truncated natural subtraction. -/
+theorem le_mul_add_mul_add_sum_add_sum_of_subadditive {F : ℕ → ℕ → ℝ} {b h : ℕ → ℝ} {t : ℕ → ℕ}
+    {c : ℝ} {N M : ℕ} (hsub : ∀ j m n, 0 < m → 0 < n → F j (m + n) ≤ F j m + F (j + m) n)
+    (hb : ∀ j r, 0 < r → r < N → F j r ≤ ∑ s ∈ Ico j (j + r), b s)
+    (hb0 : ∀ s, 0 ≤ b s) (hh0 : ∀ s, 0 ≤ h s) (ht1 : ∀ j, 1 ≤ t j) (htN : ∀ j, t j ≤ N)
+    (hstep : ∀ j, F j (t j) ≤ t j * c + h j) {k : ℕ} (hk : k < M) :
+    F k (M - k) ≤ ((M - k : ℕ) : ℝ) * c + N * max (-c) 0 +
+      (∑ s ∈ Ico k M, h s) + ∑ s ∈ Ico (M - N) M, b s := by
+  induction d : M - k using Nat.strong_induction_on generalizing k with
+  | _ d ih =>
+    have hlt : k < k + t k := Nat.lt_add_of_pos_right (ht1 k)
+    rcases lt_trichotomy (k + t k) M with h1 | h1 | h1
+    · have ih' := ih (M - (k + t k)) (by omega) h1 rfl
+      have hf := hsub k (t k) (M - (k + t k)) (ht1 k) (by omega)
+      have hadd : t k + (M - (k + t k)) = M - k := by omega
+      rw [hadd] at hf
+      have hsum : h k + ∑ s ∈ Ico (k + t k) M, h s ≤ ∑ s ∈ Ico k M, h s := by
+        have h1' := Finset.single_le_sum (fun s _ ↦ hh0 s) (Finset.mem_Ico.mpr ⟨le_rfl, hlt⟩)
+        linarith [Finset.sum_Ico_consecutive h (le_of_lt hlt) (le_of_lt h1)]
+      have hc : (t k : ℝ) * c + ((M - (k + t k) : ℕ) : ℝ) * c = ((M - k : ℕ) : ℝ) * c := by
+        rw [← add_mul, ← Nat.cast_add, hadd]
+      rw [← d]; linarith [hstep k]
+    · have hMk : M - k = t k := by omega
+      rw [← d, hMk]
+      have hhk := Finset.single_le_sum (fun s _ ↦ hh0 s) (Finset.mem_Ico.mpr ⟨le_rfl, hk⟩)
+      have hNK := mul_nonneg (Nat.cast_nonneg N) (le_max_right (-c) 0)
+      have hb_sum : 0 ≤ ∑ s ∈ Ico (M - N) M, b s := Finset.sum_nonneg fun s _ ↦ hb0 s
+      linarith [hstep k, hhk, hNK, hb_sum]
+    · have hr : M - k < N := by have := htN k; omega
+      have hfr := hb k (M - k) (by omega) hr
+      rw [Nat.add_sub_cancel' hk.le] at hfr
+      have hb_le := Finset.sum_le_sum_of_subset_of_nonneg (f := b) (s := Ico k M)
+        (t := Ico (M - N) M) (Finset.Ico_subset_Ico_left (by omega)) fun _ _ _ ↦ hb0 _
+      have hc_le : 0 ≤ ((M - k : ℕ) : ℝ) * c + (N : ℝ) * max (-c) 0 := by
+        have hmkN : ((M - k : ℕ) : ℝ) ≤ N := Nat.cast_le.mpr hr.le
+        nlinarith [le_max_left (-c) 0, le_max_right (-c) 0]
+      have hh_sum : 0 ≤ ∑ s ∈ Ico k M, h s := Finset.sum_nonneg fun s _ ↦ hh0 s
+      rw [← d]; linarith [hfr, hb_le, hc_le, hh_sum]
+
+/-- **Fekete's lemma for supermultiplicative sequences.** If a positive sequence satisfies
+`q m * q n ≤ q (m + n)` and is bounded by `C ^ n`, then its `n`-th roots `q n ^ (1 / n)`
+converge, to a positive limit. -/
+theorem exists_tendsto_rpow_inv_of_supermultiplicative {q : ℕ → ℝ} (hpos : ∀ n, 0 < q n)
+    (hmul : ∀ m n, q m * q n ≤ q (m + n)) {C : ℝ} (hC : ∀ n, q n ≤ C ^ n) :
+    ∃ L, 0 < L ∧ Tendsto (fun n ↦ q n ^ (n : ℝ)⁻¹) atTop (𝓝 L) := by
+  have hC₀ : 0 < C := by simpa using (hpos 1).trans_le (hC 1)
+  -- The reciprocals `(q n)⁻¹` are submultiplicative, and their roots are at least `C⁻¹`.
+  have hsub : Submultiplicative fun n ↦ (q n)⁻¹ := fun m n ↦ by
+    rw [← mul_inv]
+    exact inv_anti₀ (mul_pos (hpos m) (hpos n)) (hmul m n)
+  have hlim := hsub.tendsto_lim fun n ↦ (inv_pos.2 (hpos n)).le
+  have hge : C⁻¹ ≤ hsub.lim := ge_of_tendsto hlim <| (eventually_ne_atTop 0).mono fun n hn ↦ by
+    calc C⁻¹ = ((C ^ n)⁻¹) ^ (n : ℝ)⁻¹ := by
+          rw [← inv_pow, Real.pow_rpow_inv_natCast (inv_pos.2 hC₀).le hn]
+      _ ≤ (q n)⁻¹ ^ (n : ℝ)⁻¹ := by
+          gcongr
+          · exact hpos n
+          · exact hC n
+  have hpos' : 0 < hsub.lim := (inv_pos.2 hC₀).trans_le hge
+  refine ⟨hsub.lim⁻¹, inv_pos.2 hpos', (hlim.inv₀ hpos'.ne').congr fun n ↦ ?_⟩
+  rw [Real.inv_rpow (hpos n).le, inv_inv]
+
+/-- **Fekete's lemma in `ℝ≥0∞`.** If `u : ℕ → ℝ≥0∞` is subadditive and `u 1` is finite, then
+`u n / n` converges to its infimum `⨅ n, u (n + 1) / (n + 1)` over the positive indices. In
+`ℝ≥0∞` subadditivity at the index `0` holds automatically, and finiteness of `u 1` cannot be
+dropped: the subadditive sequence equal to `∞` at the odd indices and to `0` at the even ones
+has no limit. -/
+theorem tendsto_div_ennreal_of_subadditive {u : ℕ → ℝ≥0∞}
+    (hu : ∀ m n, u (m + n) ≤ u m + u n) (h1 : u 1 ≠ ∞) :
+    Tendsto (fun n : ℕ ↦ u n / n) atTop (𝓝 (⨅ n : ℕ, u (n + 1) / (n + 1))) := by
+  have hfin (n : ℕ) : u (n + 1) ≠ ∞ := by
+    induction n with
+    | zero => exact h1
+    | succ n ih => exact ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨ih, h1⟩) (hu (n + 1) 1)
+  -- Apply Mathlib's Fekete lemma to the real sequence `v`, which agrees with `u` at the
+  -- positive indices.
+  set v : ℕ → ℝ := fun n ↦ (u n).toReal
+  have hv : Subadditive v := fun m n ↦ by
+    rcases m with _ | m
+    · simp [v]
+    rcases n with _ | n
+    · simp [v]
+    rw [← ENNReal.toReal_add (hfin m) (hfin n)]
+    exact ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨hfin m, hfin n⟩) (hu _ _)
+  have hbdd : BddBelow (Set.range fun n ↦ v n / n) := ⟨0, by rintro _ ⟨n, rfl⟩; positivity⟩
+  have huv (n : ℕ) : u (n + 1) / (n + 1) = ENNReal.ofReal (v (n + 1) / (n + 1 : ℕ)) := by
+    rw [ENNReal.ofReal_div_of_pos (by positivity), ENNReal.ofReal_toReal (hfin n),
+      ENNReal.ofReal_natCast, Nat.cast_succ]
+  have hlim : Tendsto (fun n : ℕ ↦ u n / n) atTop (𝓝 (ENNReal.ofReal hv.lim)) := by
+    refine (ENNReal.tendsto_ofReal (hv.tendsto_lim hbdd)).congr'
+      (eventually_atTop.2 ⟨1, fun n hn ↦ ?_⟩)
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    simpa only [Nat.cast_succ] using (huv k).symm
+  convert hlim using 2
+  refine le_antisymm (ge_of_tendsto hlim (eventually_atTop.2 ⟨1, fun n hn ↦ ?_⟩))
+    (le_iInf fun n ↦ ?_)
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    simpa only [Nat.cast_succ] using iInf_le (fun k : ℕ ↦ u (k + 1) / (k + 1)) k
+  · rw [huv]
+    exact ENNReal.ofReal_le_ofReal (hv.lim_le_div hbdd n.succ_ne_zero)
+
+/-- **Fekete's lemma in `ℝ≥0∞`, allowing `u 1 = ∞`.** If `u : ℕ → ℝ≥0∞` is subadditive and
+`u 1 ≤ u n` for every `n > 0`, then `u n / n` converges to its infimum
+`⨅ n, u (n + 1) / (n + 1)` over the positive indices. When `u 1 = ∞`, every term of positive
+index and the infimum are `∞`; otherwise this is `TauCeti.tendsto_div_ennreal_of_subadditive`. -/
+theorem tendsto_div_ennreal_of_subadditive_of_le {u : ℕ → ℝ≥0∞}
+    (hu : ∀ m n, u (m + n) ≤ u m + u n) (hle : ∀ n, 0 < n → u 1 ≤ u n) :
+    Tendsto (fun n : ℕ ↦ u n / n) atTop (𝓝 (⨅ n : ℕ, u (n + 1) / (n + 1))) := by
+  rcases ne_or_eq (u 1) ∞ with h1 | h1
+  · exact tendsto_div_ennreal_of_subadditive hu h1
+  have h (n : ℕ) (hn : 0 < n) : u n / n = ∞ := by
+    rw [top_le_iff.1 (h1.symm.trans_le (hle n hn)),
+      ENNReal.top_div_of_ne_top (ENNReal.natCast_ne_top n)]
+  have hinf : ⨅ n : ℕ, u (n + 1) / (n + 1) = ∞ := by
+    simpa only [Nat.cast_succ] using iInf_eq_top.2 fun n ↦ h (n + 1) n.succ_pos
+  rw [hinf]
+  exact tendsto_const_nhds.congr' (eventually_atTop.2 ⟨1, fun n hn ↦ (h n hn).symm⟩)
 
 end TauCeti

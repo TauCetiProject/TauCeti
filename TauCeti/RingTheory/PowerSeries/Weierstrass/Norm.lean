@@ -17,6 +17,7 @@ import Mathlib.RingTheory.Norm.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Norm.Cokernel
+import TauCeti.RingTheory.Polynomial.Distinguished
 import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
 
 /-!
@@ -147,11 +148,8 @@ example (p : ℕ) [Fact p.Prime] (hp : Odd p) (n : ℕ) :
       ℤ_[p]⟦X⟧)}) (((X + 1) ^ p ^ n - 1 : ℤ_[p][X]) : ℤ_[p]⟦X⟧) = ⊥ ∧
     Nat.card (QuotSMulTop (((X + 1) ^ p ^ n - 1 : ℤ_[p][X]) : ℤ_[p]⟦X⟧)
       (ℤ_[p]⟦X⟧ ⧸ Ideal.span {((X - C (p : ℤ_[p]) : ℤ_[p][X]) : ℤ_[p]⟦X⟧)})) = p ^ (n + 1) := by
-  have hG : (X - C (p : ℤ_[p])).IsDistinguishedAt (maximalIdeal ℤ_[p]) := by
-    refine ⟨⟨fun {k} hk ↦ ?_⟩, monic_X_sub_C _⟩
-    rw [natDegree_X_sub_C, Nat.lt_one_iff] at hk
-    subst hk
-    simp [PadicInt.maximalIdeal_eq_span_p]
+  have hG : (X - C (p : ℤ_[p])).IsDistinguishedAt (maximalIdeal ℤ_[p]) :=
+    TauCeti.Polynomial.isDistinguishedAt_X_sub_C (by simp [PadicInt.maximalIdeal_eq_span_p])
   have H := hG.isWeierstrassFactorizationAt
   have hp0 : p ≠ 0 := (Fact.out : p.Prime).ne_zero
   have hpos : 0 < (p + 1) ^ p ^ n - 1 :=
@@ -180,9 +178,7 @@ example (p : ℕ) [Fact p.Prime] (n : ℕ) :
     Infinite (QuotSMulTop (((X + 1) ^ p ^ n - 1 : ℤ_[p][X]) : ℤ_[p]⟦X⟧)
       (ℤ_[p]⟦X⟧ ⧸ Ideal.span {((X : ℤ_[p][X]) : ℤ_[p]⟦X⟧)})) := by
   have hG : (X : ℤ_[p][X]).IsDistinguishedAt (maximalIdeal ℤ_[p]) := by
-    refine ⟨⟨fun {k} hk ↦ ?_⟩, monic_X⟩
-    rw [natDegree_X, Nat.lt_one_iff] at hk
-    simp [hk]
+    simpa using TauCeti.Polynomial.isDistinguishedAt_X_sub_C (Ideal.zero_mem (maximalIdeal ℤ_[p]))
   have H := hG.isWeierstrassFactorizationAt
   refine TauCeti.Algebra.infinite_quotSMulTop_of_norm_eq_zero (A := ℤ_[p]) ?_
   have hres := resultant_X_pow_left (((X + 1) ^ p ^ n - 1 : ℤ_[p][X])) 1 _ le_rfl

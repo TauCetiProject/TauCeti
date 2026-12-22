@@ -20,6 +20,7 @@ scaling, addition of an energy bounded below, and changes of variable by antilip
 among them translations and continuous linear equivalences, which do not affect it. In a
 pseudometric space it is equivalent to boundedness of every admissible sequence whose energies
 are bounded above; in particular, admissible sequences with convergent energies are bounded.
+The norm and its positive powers have bounded sublevels on every admissible set.
 -/
 
 public section
@@ -344,6 +345,12 @@ theorem hasBoundedSublevelsOn_iff_forall_exists_le_of_le_norm :
 @[simp] theorem hasBoundedSublevelsOn_norm : HasBoundedSublevelsOn (fun x : V ↦ ‖x‖) S :=
   hasBoundedSublevelsOn_iff_forall_exists_le_of_le_norm.2 fun b ↦
     ⟨b, fun _ _ hx ↦ hx⟩
+
+/-- Every positive power of the norm has bounded sublevels on every admissible set. -/
+theorem hasBoundedSublevelsOn_norm_pow {n : ℕ} (hn : n ≠ 0) :
+    HasBoundedSublevelsOn (fun x : V ↦ ‖x‖ ^ n) S :=
+  hasBoundedSublevelsOn_iff_tendsto.2 <|
+    (tendsto_pow_atTop hn).comp (hasBoundedSublevelsOn_iff_tendsto.1 hasBoundedSublevelsOn_norm)
 
 end Seminormed
 

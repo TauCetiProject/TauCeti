@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.E6.DoubledMinuscule.Basic
 public import TauCeti.Algebra.Lie.Matrix.IntegralCast
 import TauCeti.Algebra.Lie.Sl2.Basic
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.CoordinateLattice
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Serre
 

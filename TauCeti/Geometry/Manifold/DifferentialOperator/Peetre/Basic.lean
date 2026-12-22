@@ -218,13 +218,7 @@ theorem exists_mem_differentialOperators_iff_apply_eq_zero_of_eventuallyEq [Comp
     obtain ⟨r, hr⟩ := exists_apply_eq_zero_of_mem_smoothVanishingIdeal_pow
       (ContMDiffMap.coeFnLinearMap ∘ₗ P) isOpen_univ (fun f x _ ↦ hloc f x)
       (fun f ↦ (P f).contMDiff.continuous.continuousOn) isCompact_univ subset_rfl
-    have hsep := ContMDiffMap.eq_zero_of_forall_mem_ker_evalAlgHom_smul_top (I := I) (M := M)
-      (𝕜 := ℝ) (n := ∞)
-    refine ⟨r, (TauCeti.mem_differentialOperators_iff_forall_apply_mem_smul_top
-      (fun x : M ↦ (ContMDiffMap.evalAlgHom x : C^∞⟮I, M; ℝ⟯ →ₐ[ℝ] ℝ)) hsep).2
-      fun x g hg ↦ ?_⟩
-    -- The kernel of evaluation at `x` is the vanishing ideal `I_x`, and `I_x • C^∞(M) = I_x`.
-    rw [smul_eq_mul, Ideal.mul_top, TauCeti.ker_evalAlgHom_eq_smoothVanishingIdeal] at hg ⊢
-    exact TauCeti.mem_smoothVanishingIdeal_iff.2 (hr x (mem_univ x) g hg)
+    exact ⟨r, TauCeti.mem_differentialOperators_iff_forall_apply_eq_zero.2
+      fun x g hg ↦ hr x (mem_univ x) g hg⟩
 
 end LinearMap

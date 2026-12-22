@@ -124,7 +124,7 @@ theorem exists_contDiffOn_eval₂_mfderiv_hamiltonianFlowAction_section_eq_zero
     have h : extDerivWithin ρ t c = 0 := by
       have h := extDerivWithin_mpullbackWithin (φ := σ.val) ((hs c hct).of_le (by simp))
         ht.uniqueDiffOn (subset_closure (ht.interior_eq.symm ▸ hct)) hct (σ.mdifferentiable _)
-      rw [(SmoothForm.isClosed_def σ).1 hσ.isClosed, mpullbackWithin_zero] at h
+      rw [(SmoothForm.isClosed_def σ).1 hσ.isClosed, map_zero] at h
       exact h
     rwa [← extDerivWithin_of_isOpen ht hct]
   obtain ⟨β, hβs, hβ0, hβ⟩ := htc.exists_contDiffOn_forall_extDeriv_eq ht (r := ⊤) le_top hρs hdρ

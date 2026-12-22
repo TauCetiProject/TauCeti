@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Geometry.Toric.Algebraic.Fan.Product.Scheme
 public import Mathlib.AlgebraicGeometry.Morphisms.IsIso
+public import Mathlib.CategoryTheory.Limits.Constructions.Over.Products
+public import Mathlib.CategoryTheory.Limits.Preserves.Shapes.BinaryProducts
+public import TauCeti.Geometry.Toric.Algebraic.Fan.Category.Product
 
 /-!
 # The scheme of a product fan
@@ -17,8 +20,15 @@ product, and their intersections are the charts of the intersections of the fact
 Consequently the existing affine product isomorphisms identify the global schemes, including
 when either fan is empty. No regularity hypothesis is needed.
 
+Categorically, the toric scheme functor over `Spec ℂ`, `TauCeti.Toric.FanCat.overRealization`,
+preserves binary products. The comparison isomorphism gives the pullback square of the fan
+projections, from which this preservation statement is derived. The two ambient real vector
+spaces share one universe, as objects of `TauCeti.Toric.FanCat` do.
+
 ## Main declarations
 
+* `TauCeti.Toric.FanCat.preservesLimit_pair_overRealization`: the toric scheme functor over
+  `Spec ℂ` preserves binary products.
 * `TauCeti.Toric.Fan.isIso_algebraicProdComparison`: the product comparison is an isomorphism.
 * `TauCeti.Toric.Fan.algebraicProdIso`: the canonical product-fan scheme isomorphism.
 * `TauCeti.Toric.Fan.isPullback_fst_snd_algebraicMap`: the fan projections form a pullback
@@ -36,9 +46,11 @@ public section
 
 open AlgebraicGeometry CategoryTheory Limits
 
+universe v
+
 namespace TauCeti.Toric.Fan
 
-variable {N N' : Type} {V V' : Type*} [AddCommGroup N] [AddCommGroup N']
+variable {N N' : Type} {V V' : Type v} [AddCommGroup N] [AddCommGroup N']
   [AddCommGroup V] [AddCommGroup V'] [Module ℝ V] [Module ℝ V']
   {i : N →+ V} {i' : N' →+ V'} (Φ : Fan i) (Ψ : Fan i')
 
@@ -101,6 +113,49 @@ instance isIso_algebraicProdComparison : IsIso (Φ.algebraicProdComparison Ψ) :
     exact Φ.isOpenImmersion_affineToricChartι_comp_algebraicProdComparison Ψ σ τ
   exact (isIso_iff_isOpenImmersion_and_surjective _).mpr ⟨inferInstance, inferInstance⟩
 
+/-- The algebraic maps of the fan projections exhibit the product-fan scheme as a fibre
+product over `Spec ℂ`. -/
+theorem isPullback_fst_snd_algebraicMap :
+    IsPullback (FanHom.fst Φ Ψ).algebraicMap (FanHom.snd Φ Ψ).algebraicMap
+      Φ.algebraicRealizationStructureMap Ψ.algebraicRealizationStructureMap := by
+  refine IsPullback.of_iso_pullback ?_ (asIso (Φ.algebraicProdComparison Ψ)) ?_ ?_
+  · exact ⟨by
+      rw [← Φ.algebraicProdComparison_fst Ψ, ← Φ.algebraicProdComparison_snd Ψ,
+        Category.assoc, Category.assoc, pullback.condition]⟩
+  · exact Φ.algebraicProdComparison_fst Ψ
+  · exact Φ.algebraicProdComparison_snd Ψ
+
+end TauCeti.Toric.Fan
+
+namespace TauCeti.Toric.FanCat
+
+/-- The toric scheme functor over `Spec ℂ` carries the product fan to a binary product. -/
+private noncomputable def isLimitMapProdFan (X Y : FanCat.{0, v}) :
+    IsLimit (BinaryFan.mk (overRealization.map (prodFan X Y).fst)
+      (overRealization.map (prodFan X Y).snd)) :=
+  IsLimit.ofIsoLimit
+    (X.fan.isPullback_fst_snd_algebraicMap Y.fan).isLimit.pullbackConeEquivBinaryFanFunctor
+    (BinaryFan.ext (Over.isoMk (Iso.refl _) ((Category.id_comp _).trans
+      (FanHom.algebraicMap_comp_algebraicRealizationStructureMap _).symm))
+      (by ext; exact ((Category.id_comp _).trans (overRealization_map_ofHom_left
+        (X := of (X.fan.prod Y.fan)) (FanHom.fst X.fan Y.fan))).symm)
+      (by ext; exact ((Category.id_comp _).trans (overRealization_map_ofHom_left
+        (X := of (X.fan.prod Y.fan)) (FanHom.snd X.fan Y.fan))).symm))
+
+/-- The toric scheme functor over `Spec ℂ` preserves binary products. -/
+instance preservesLimit_pair_overRealization (X Y : FanCat.{0, v}) :
+    PreservesLimit (pair X Y) overRealization :=
+  preservesLimit_of_preserves_limit_cone (isLimitProdFan X Y)
+    ((isLimitMapConeBinaryFanEquiv _ _ _).symm (isLimitMapProdFan X Y))
+
+end TauCeti.Toric.FanCat
+
+namespace TauCeti.Toric.Fan
+
+variable {N N' : Type} {V V' : Type v} [AddCommGroup N] [AddCommGroup N']
+  [AddCommGroup V] [AddCommGroup V'] [Module ℝ V] [Module ℝ V']
+  {i : N →+ V} {i' : N' →+ V'} (Φ : Fan i) (Ψ : Fan i')
+
 /-- The canonical isomorphism from the product-fan scheme to the fibre product of its factors. -/
 noncomputable def algebraicProdIso : (Φ.prod Ψ).algebraicRealization ≅
     pullback Φ.algebraicRealizationStructureMap Ψ.algebraicRealizationStructureMap :=
@@ -113,18 +168,6 @@ theorem algebraicProdIso_hom : (Φ.algebraicProdIso Ψ).hom = Φ.algebraicProdCo
 @[simp]
 theorem algebraicProdIso_inv : (Φ.algebraicProdIso Ψ).inv = inv (Φ.algebraicProdComparison Ψ) :=
   (rfl)
-
-/-- The algebraic maps of the fan projections exhibit the product-fan scheme as a fibre
-product over `Spec ℂ`. -/
-theorem isPullback_fst_snd_algebraicMap :
-    IsPullback (FanHom.fst Φ Ψ).algebraicMap (FanHom.snd Φ Ψ).algebraicMap
-      Φ.algebraicRealizationStructureMap Ψ.algebraicRealizationStructureMap := by
-  refine IsPullback.of_iso_pullback ?_ (Φ.algebraicProdIso Ψ) ?_ ?_
-  · exact ⟨by
-      rw [← Φ.algebraicProdComparison_fst Ψ, ← Φ.algebraicProdComparison_snd Ψ,
-        Category.assoc, Category.assoc, pullback.condition]⟩
-  · exact Φ.algebraicProdComparison_fst Ψ
-  · exact Φ.algebraicProdComparison_snd Ψ
 
 /-- On each product open, the inverse global comparison is the inverse affine product
 isomorphism followed by the inclusion of the product-cone chart. -/

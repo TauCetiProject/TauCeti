@@ -371,13 +371,24 @@ theorem map_map (g : C(Y, Z)) (f : C(X, Y)) {n : ℕ} (x : NormalizedCubicalChai
 
 /-- Pushing chains forward along a homeomorphism and back is the identity. -/
 theorem map_symm_map_apply (e : X ≃ₜ Y) {n : ℕ} (c : NormalizedCubicalChain X R n) :
-    map R (e.symm : C(Y, X)) n (map R (e : C(X, Y)) n c) = c := by
+    map R e.symm.toContinuousMap n (map R e.toContinuousMap n c) = c := by
   simp
 
 /-- Pushing chains forward along the inverse of a homeomorphism and back is the identity. -/
 theorem map_map_symm_apply (e : X ≃ₜ Y) {n : ℕ} (c : NormalizedCubicalChain Y R n) :
-    map R (e : C(X, Y)) n (map R (e.symm : C(Y, X)) n c) = c := by
+    map R e.toContinuousMap n (map R e.symm.toContinuousMap n c) = c := by
   simp
+
+/-- The push-forward of a `0`-chain, read as a formal combination of points, is its push-forward
+along the map of points. -/
+@[simp]
+theorem zeroEquiv_map (f : C(X, Y)) (c : NormalizedCubicalChain X R 0) :
+    zeroEquiv Y R (map R f 0 c) = Finsupp.mapDomain f (zeroEquiv X R c) := by
+  induction c using induction_on with
+  | zero => simp
+  | add a b ha hb => simp [ha, hb, Finsupp.mapDomain_add]
+  | smul s a ha => simp [ha, Finsupp.mapDomain_smul]
+  | ofCube c => rw [SingularCube.eq_point c]; simp
 
 /-- Normalization preserves injectivity of a map of spaces. No embedding hypothesis is needed. -/
 theorem map_injective (f : C(X, Y)) (hf : Function.Injective f) (n : ℕ) :

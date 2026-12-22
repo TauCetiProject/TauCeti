@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Pi
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
 public import Mathlib.Algebra.Group.Subgroup.Ker
@@ -376,6 +377,14 @@ def excessHom : Assignment Q K →+ (V → K) where
 theorem excessHom_apply (f : Assignment Q K) (v : V) : excessHom Q K f v = excessAt f v :=
   (rfl)
 
+/-- Excess commutes with a finite sum of assignments. -/
+@[simp]
+theorem excessAt_sum {ι : Type*} (s : Finset ι) (f : ι → Assignment Q K) (v : V) :
+    excessAt (∑ i ∈ s, f i) v = ∑ i ∈ s, excessAt (f i) v := by
+  classical
+  simpa only [excessHom_apply, Finset.sum_apply] using
+    congrFun (map_sum (excessHom Q K) f s) v
+
 /-- The excess function of the zero assignment is zero. -/
 @[simp]
 theorem excessAt_zero : excessAt (0 : Assignment Q K) = 0 :=
@@ -658,6 +667,12 @@ theorem IsCirculation.map [Fintype V] [∀ v w, Fintype (Q v w)] [AddCommGroup K
     rw [← map_excessAt, (isCirculation_iff f).1 hf v, _root_.map_zero]
 
 namespace Network
+
+/-- The sum of a network's upper bounds on arrows from `S` to its complement. This ignores the
+network's lower bounds, as ordinary flows against the upper capacities do. -/
+abbrev upperCutCapacity {C : Type*} [AddCommMonoid C] [LE C] (N : Network C V) [Fintype V]
+    [∀ x y, Fintype (N.Hom x y)] [DecidableEq V] (S : Finset V) : C :=
+  arrowSum N.upper S Sᶜ
 
 /-- Excess of an assignment on a network's arrow family. The network's bounds play no role. -/
 abbrev excessAt {C : Type*} [LE C] (N : Network C V) [Fintype V]

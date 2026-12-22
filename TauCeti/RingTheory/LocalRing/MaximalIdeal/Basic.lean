@@ -7,7 +7,10 @@ module
 
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
-public import TauCeti.RingTheory.Ideal.Span
+public import TauCeti.RingTheory.Ideal.Span.Basic
+import TauCeti.RingTheory.Ideal.Basic
+import Mathlib.RingTheory.IntegralDomain
+import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
 /-!
 # Elements in the maximal ideal of a local ring
@@ -18,23 +21,68 @@ maximal ideal (`TauCeti.IsLocalRing.mem_maximalIdeal_of_not_dvd`), and every irr
 lies in `IsLocalRing.maximalIdeal R` (`Irreducible.mem_maximalIdeal`) and is never a product of two
 elements of `IsLocalRing.maximalIdeal R` (`Irreducible.ne_mul_of_mem_maximalIdeal`).
 
+In a commutative local ring, `1 - xⁿ` is a unit for every `x` in the maximal ideal and every
+`n ≠ 0` (`TauCeti.IsLocalRing.isUnit_one_sub_pow_of_mem_maximalIdeal`).
+
 In a commutative local ring, a minimal nonzero ideal is annihilated by the maximal ideal
 (`IsAtom.maximalIdeal_mul_eq_bot`).
 
 For a homomorphism `f` of commutative local rings, the maximal ideal of the target is the greatest
 ideal whose contraction along `f` is contained in the maximal ideal of the source
 (`Ideal.isGreatest_comap_le_maximalIdeal`).
+
+In a local domain that is not a field, such as a discrete valuation ring, the maximal ideal is
+infinite (`TauCeti.IsLocalRing.infinite_maximalIdeal`).
 -/
 
 public section
 
 namespace TauCeti.IsLocalRing
 
+open _root_.IsLocalRing
+
+/-- A commutative square with vertical ring isomorphisms transports the statement that the
+image of the source maximal ideal generates the target maximal ideal. -/
+theorem _root_.RingHom.map_maximalIdeal_eq_of_comm
+    {A B A' B' : Type*} [CommSemiring A] [CommSemiring B] [CommSemiring A'] [CommSemiring B']
+    [IsLocalRing A] [IsLocalRing B] [IsLocalRing A'] [IsLocalRing B']
+    (f : A' →+* B') (φ : A →+* B) (eL : A' ≃+* A) (eR : B' ≃+* B)
+    (hcomm : eR.toRingHom.comp f = φ.comp eL.toRingHom)
+    (hmax : (maximalIdeal A).map φ = maximalIdeal B) :
+    (maximalIdeal A').map f = maximalIdeal B' := by
+  have hL := Ideal.map_comap_eq_self_of_equiv eL (maximalIdeal A)
+  have hR := Ideal.map_comap_eq_self_of_equiv eR (maximalIdeal B)
+  rw [maximalIdeal_comap] at hL hR
+  apply eR.idealComapOrderIso.symm.injective
+  simp only [RingEquiv.idealComapOrderIso_symm_apply]
+  calc
+    ((maximalIdeal A').map f).map eR =
+        (maximalIdeal A').map (φ.comp eL.toRingHom) := by
+      rw [← RingEquiv.toRingHom_eq_coe, Ideal.map_map, hcomm]
+    _ = (maximalIdeal B').map eR := by
+      rw [← Ideal.map_map, RingEquiv.toRingHom_eq_coe, hL, hmax, hR]
+
 /-- In a commutative local semiring, any element that fails to divide another lies in the maximal
 ideal. -/
 theorem mem_maximalIdeal_of_not_dvd {R : Type*} [CommSemiring R] [IsLocalRing R] {f a : R}
     (hfa : ¬ f ∣ a) : f ∈ _root_.IsLocalRing.maximalIdeal R :=
   of_not_not fun h ↦ hfa (_root_.IsLocalRing.notMem_maximalIdeal.mp h).dvd
+
+/-- In a local domain that is not a field, such as a discrete valuation ring, the maximal ideal is
+infinite. -/
+theorem infinite_maximalIdeal {R : Type*} [CommRing R] [IsDomain R] [IsLocalRing R]
+    (hR : ¬ IsField R) : (_root_.IsLocalRing.maximalIdeal R : Set R).Infinite :=
+  -- A finite domain is a field, so `R` is infinite, and its nonzero maximal ideal is infinite.
+  have : Infinite R := not_finite_iff_infinite.mp fun _ ↦ hR (Finite.isField_of_domain R)
+  Ideal.infinite_of_ne_bot (_root_.IsLocalRing.isField_iff_maximalIdeal_eq.not.mp hR)
+
+/-- In a commutative local ring, `1 - xⁿ` is a unit for every `x` in the maximal ideal and every
+`n ≠ 0`. -/
+theorem isUnit_one_sub_pow_of_mem_maximalIdeal {R : Type*} [CommRing R] [IsLocalRing R] {x : R}
+    (hx : x ∈ _root_.IsLocalRing.maximalIdeal R) {n : ℕ} (hn : n ≠ 0) : IsUnit (1 - x ^ n) :=
+  _root_.IsLocalRing.isUnit_one_sub_self_of_mem_nonunits _
+    ((_root_.IsLocalRing.mem_maximalIdeal _).mp
+      (Ideal.pow_mem_of_mem _ hx _ (Nat.pos_of_ne_zero hn)))
 
 end TauCeti.IsLocalRing
 

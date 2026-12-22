@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.LocalField.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Commutativity
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
+public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.QuadraticRelation
 
 /-!
 # Examples of the local Hecke ring of `GL_n`
@@ -21,6 +22,9 @@ public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
 * At `j = 0` the double coset is `K` itself.
 * In rank one, `η₁ = π` and `[K π⁻¹ K]` is the inverse of `[K π K]`: the inversion formula gives
   `T^{(1)} [K η₁⁻¹ K] = T^{(0)} = 1`.
+* The quadratic relation `(T^{(1)})² = [K diag(π², 1, …, 1) K] + (q + 1) T^{(2)}` for `n = 2` and
+  residue field `𝔽₃`, and the coset counts of `K diag(π², 1, …, 1) K` it gives: `12 = 4² - 4 · 1`
+  for `n = 2`, `q = 3`, and `28 = 7² - 3 · 7` for `n = 3`, `q = 2`.
 -/
 
 public section
@@ -74,3 +78,22 @@ example (π : Kˣ) :
           ⟨(minusculeDiag π 1 1)⁻¹, Submonoid.mem_top _⟩) 1 =
       single ℤ (minusculeCoset R π 1 0) 1 :=
   single_minusculeCoset_self_mul_single_inv ℤ π le_rfl
+
+-- `n = 2`, `q = 3`: `(T^{(1)})² = [K diag(π², 1) K] + 4 T^{(2)}`.
+example (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hq : Nat.card (ResidueField R) = 3) :
+    single ℤ (minusculeCoset R π 2 1) 1 * single ℤ (minusculeCoset R π 2 1) 1 =
+      single ℤ (minusculeCoset R (π ^ 2) 2 1) 1 + single ℤ (minusculeCoset R π 2 2) 4 := by
+  rw [single_minusculeCoset_one_mul_single_minusculeCoset_one ℤ hϖ hπ le_rfl, hq]
+  norm_num
+
+-- `n = 2`, `q = 3`: `K diag(π², 1) K` is the union of `12` left cosets.
+example (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hq : Nat.card (ResidueField R) = 3) :
+    (minusculeCoset R (π ^ 2) 2 1).degree = 12 := by
+  rw [degree_minusculeCoset_sq hϖ hπ le_rfl, hq]
+  simp [gaussianBinomial_succ_succ]
+
+-- `n = 3`, `q = 2`: `K diag(π², 1, 1) K` is the union of `28` left cosets.
+example (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) (hq : Nat.card (ResidueField R) = 2) :
+    (minusculeCoset R (π ^ 2) 3 1).degree = 28 := by
+  rw [degree_minusculeCoset_sq hϖ hπ (by norm_num), hq]
+  simp [gaussianBinomial_succ_succ]

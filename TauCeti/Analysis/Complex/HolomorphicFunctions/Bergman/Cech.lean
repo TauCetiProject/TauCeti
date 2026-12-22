@@ -36,6 +36,8 @@ open TopologicalSpace Set
 
 namespace TauCeti.BergmanSpace.Cech
 
+open WeightedBergmanSpace
+
 variable {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
     {U V W : ι → Opens ℂ}
 
@@ -94,7 +96,7 @@ theorem representative_d₁₂ (c : (i j : ι) → bergmanSpace F (U i ⊓ U j))
 theorem d₁₂_d₀₁ (c : (i : ι) → bergmanSpace F (U i)) :
     d₁₂ U (d₀₁ U c) = 0 := by
   funext i j k
-  apply BergmanSpace.ext
+  apply WeightedBergmanSpace.ext
   intro x hx
   have hxjk : x ∈ U j ⊓ U k := ⟨hx.1.2, hx.2⟩
   have hxik : x ∈ U i ⊓ U k := ⟨hx.1.1, hx.2⟩
@@ -127,7 +129,7 @@ theorem mem_cocycles₁_iff_representative {c : (i j : ι) → bergmanSpace F (U
     have heq := congrArg (fun u ↦ representative u x) (h i j k)
     simpa only [representative_d₁₂ _ hx, representative_zero hx] using heq
   · intro h i j k
-    apply BergmanSpace.ext
+    apply WeightedBergmanSpace.ext
     intro x hx
     simpa only [representative_d₁₂ _ hx, representative_zero hx] using h i j k x hx
 
@@ -203,7 +205,7 @@ theorem restrictCochains₁_d₀₁ (h : ∀ i, V i ≤ U i)
     (c : (i : ι) → bergmanSpace F (U i)) :
     restrictCochains₁ h (d₀₁ U c) = d₀₁ V (fun i ↦ restrict (h i) (c i)) := by
   funext i j
-  apply BergmanSpace.ext
+  apply WeightedBergmanSpace.ext
   intro x hx
   have hxU : x ∈ U i ⊓ U j := ⟨h i hx.1, h j hx.2⟩
   simp only [restrictCochains₁_apply, representative_restrict _ _ hx,

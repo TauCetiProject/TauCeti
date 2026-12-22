@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Independence.Basic
+import Mathlib.Probability.Independence.Process.Basic
+import TauCeti.Data.Set.Pi
+import TauCeti.Probability.Independence.Sup
 
 /-!
 # Independence from disjoint blocks of an independent family
@@ -19,9 +22,10 @@ independent as soon as the coordinates they read are disjoint, however many of t
 `TauCeti.Probability.blockSigma` names the σ-algebra a block of coordinates generates, and
 `TauCeti.Probability.indepFun_of_measurable_blockSigma` is the resulting independence criterion. The
 proof is Mathlib's `ProbabilityTheory.indep_iSup_of_disjoint` together with the monotonicity of
-independence in both σ-algebras. The file also records two splittings of coordinate tuples that
-follow from `ProbabilityTheory.iIndepFun.indepFun_set`: the prefix of an independent sequence
-against its next coordinate, and the two halves of a family indexed by a sum type.
+independence in both σ-algebras. The file also records splittings of coordinate tuples that
+follow from `ProbabilityTheory.iIndepFun.indepFun_set` and its almost-everywhere version: a
+coordinate against the rest of the family, the prefix of a sequence against its next coordinate,
+and the two halves of a family indexed by a sum type.
 
 ## Main declarations
 
@@ -38,10 +42,26 @@ against its next coordinate, and the two halves of a family indexed by a sum typ
   the ambient one;
 * `TauCeti.Probability.indep_blockSigma_of_disjoint` — disjoint blocks of an independent family
   generate independent σ-algebras;
+* `ProbabilityTheory.iIndep.iIndep_iSup_of_pairwise_disjoint` — suprema of mutually independent
+  σ-algebras over pairwise disjoint blocks of indices are mutually independent;
+* `ProbabilityTheory.iIndepFun.iIndep_blockSigma` — pairwise disjoint blocks of an independent
+  family generate mutually independent σ-algebras;
 * `TauCeti.Probability.indepFun_of_measurable_blockSigma` — two random elements measurable for the
   σ-algebras of disjoint blocks of an independent family are independent;
+* `ProbabilityTheory.iIndepFun.indepFun_compl_singleton` — the remaining coordinates are
+  independent of a selected coordinate;
+* `ProbabilityTheory.iIndepFun.indepFun_finset_of_aemeasurable` — disjoint finite blocks of
+  coordinates are independent when only the coordinates in the blocks are a.e. measurable;
 * `ProbabilityTheory.iIndepFun.indepFun_prefix` — the finite prefix of an independent sequence
   is independent of the next coordinate;
+* `ProbabilityTheory.iIndepFun.indepFun_prefix_shift` — the finite prefix of an independent
+  sequence is independent of the sequence shifted past it;
+* `ProbabilityTheory.iIndepFun.measure_setOf_and_shift_eq_mul` — for countably valued
+  coordinates, an event of the prefix and an event of finitely many shifted coordinates are
+  independent;
+* `ProbabilityTheory.iIndepFun.indepFun_prefix_prodMk_of_indepFun` — for an independent sequence
+  of pairs whose current coordinates are independent, the earlier pairs and one current coordinate
+  are independent of the other;
 * `ProbabilityTheory.iIndepFun.indepFun_fun_sumElim` — if `Sum.elim X X'` is independent, the
   vectors `(Xᵢ)ᵢ` and `(X'ⱼ)ⱼ` are independent.
 -/
@@ -117,6 +137,52 @@ theorem indep_blockSigma_of_disjoint {μ : Measure Ω} {Z : ∀ i, Ω → β i}
     (hST : Disjoint S T) : ProbabilityTheory.Indep (blockSigma Z S) (blockSigma Z T) μ :=
   ProbabilityTheory.indep_iSup_of_disjoint (fun i => (hZ_meas i).comap_le) hZ.iIndep hST
 
+/-- Suprema of a mutually independent family of sub-σ-algebras over pairwise disjoint blocks of
+indices are mutually independent. This is the many-block form of Mathlib's
+`ProbabilityTheory.indep_iSup_of_disjoint`. -/
+theorem _root_.ProbabilityTheory.iIndep.iIndep_iSup_of_pairwise_disjoint {κ : Type*}
+    {μ : Measure Ω} {m : ι → MeasurableSpace Ω}
+    (h_le : ∀ i, m i ≤ (inferInstance : MeasurableSpace Ω))
+    (h : ProbabilityTheory.iIndep m μ) {B : κ → Set ι}
+    (hB : Pairwise (Function.onFun Disjoint B)) :
+    ProbabilityTheory.iIndep (fun j => ⨆ i ∈ B j, m i) μ := by
+  classical
+  have := h.isProbabilityMeasure
+  refine (ProbabilityTheory.iIndep_iff _ _).2 fun s E hE => ?_
+  induction s using Finset.induction_on with
+  | empty => simp
+  | @insert j s hj ih =>
+    have hdis : Disjoint (B j) (⋃ k ∈ s, B k) :=
+      Set.disjoint_iUnion₂_right.mpr fun k hk => hB (ne_of_mem_of_not_mem hk hj).symm
+    have hmeas : MeasurableSet[⨆ i ∈ ⋃ k ∈ s, B k, m i] (⋂ k ∈ s, E k) :=
+      s.measurableSet_biInter fun k hk =>
+        iSup_le_iSup_of_subset (f := m) (Set.subset_iUnion₂ (s := fun k _ => B k) k hk) _
+          (hE k (Finset.mem_insert_of_mem hk))
+    have hind := (ProbabilityTheory.indep_iSup_of_disjoint h_le h hdis).indepSet_of_measurableSet
+      (hE j (Finset.mem_insert_self j s)) hmeas
+    rw [Finset.set_biInter_insert, hind.measure_inter_eq_mul, Finset.prod_insert hj,
+      ih fun k hk => hE k (Finset.mem_insert_of_mem hk)]
+
+/-- The σ-algebras generated by a family of pairwise disjoint blocks of an independent family are
+mutually independent. This is the many-block form of `indep_blockSigma_of_disjoint`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.iIndep_blockSigma {κ : Type*} {μ : Measure Ω}
+    {Z : ∀ i, Ω → β i} (hZ : ProbabilityTheory.iIndepFun Z μ) {B : κ → Set ι}
+    (hZ_meas : ∀ j, ∀ i ∈ B j, Measurable (Z i)) (hB : Pairwise (Function.onFun Disjoint B)) :
+    ProbabilityTheory.iIndep (fun j => blockSigma Z (B j)) μ := by
+  classical
+  -- Trivialize the σ-algebras at nonmeasurable coordinates, leaving every block unchanged.
+  let m (i : ι) := if Measurable (Z i) then MeasurableSpace.comap (Z i) inferInstance else ⊥
+  have hm : ∀ i, m i ≤ (inferInstance : MeasurableSpace Ω) := fun i => by
+    by_cases hi : Measurable (Z i)
+    · simpa [m, hi] using hi.comap_le
+    · simp [m, hi]
+  have hm_ind : ProbabilityTheory.iIndep m μ :=
+    ProbabilityTheory.iIndep_of_iIndep_of_le hZ.iIndep fun i => by
+      by_cases hi : Measurable (Z i) <;> simp [m, hi]
+  have hm_block : (fun j => ⨆ i ∈ B j, m i) = fun j => blockSigma Z (B j) :=
+    funext fun j => iSup_congr fun i => iSup_congr fun hi => ite_eq_left (hZ_meas j i hi)
+  exact hm_block ▸ hm_ind.iIndep_iSup_of_pairwise_disjoint hm hB
+
 /-- Two random elements, each measurable for the σ-algebra generated by its own block of a family,
 are independent as soon as the two blocks are disjoint and the members indexed by their union are
 independent. The blocks may be infinite. Unlike `ProbabilityTheory.iIndepFun.indepFun_set`, which
@@ -143,16 +209,101 @@ end TauCeti.Probability
 
 namespace ProbabilityTheory
 
+/-- A coordinate of an independent family is independent of the tuple of remaining coordinates,
+even when the coordinates are only almost everywhere measurable. -/
+theorem iIndepFun.indepFun_compl_singleton {Ω ι : Type*} [MeasurableSpace Ω]
+    {β : ι → Type*} [∀ i, MeasurableSpace (β i)] {μ : Measure Ω} {X : ∀ i, Ω → β i}
+    (hind : iIndepFun X μ) (hX : ∀ i, AEMeasurable (X i) μ) (i : ι) :
+    IndepFun (fun ω (j : {j // j ≠ i}) ↦ X j ω) (X i) μ := by
+  have hdisj : Disjoint {j | j ≠ i} {i} := by simp [Set.disjoint_singleton_right]
+  exact (hind.indepFun_set₀ hdisj hX).comp measurable_id
+    (measurable_pi_apply ⟨i, Set.mem_singleton i⟩)
+
+/-- The prefix `(X 0, ..., X (a - 1))` of an independent sequence is independent of the shifted
+sequence `(X a, X (a + 1), ...)`, even when the coordinates are only almost everywhere
+measurable. -/
+theorem iIndepFun.indepFun_prefix_shift {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {β : ℕ → Type*} [∀ i, MeasurableSpace (β i)] {X : ∀ i, Ω → β i}
+    (hindep : iIndepFun X μ) (hX : ∀ i, AEMeasurable (X i) μ) (a : ℕ) :
+    IndepFun (fun ω (i : Fin a) ↦ X i ω) (fun ω i ↦ X (a + i) ω) μ := by
+  have h := hindep.indepFun_set₀ (I := Set.Iio a) (J := Set.Ici a) (Set.Iio_disjoint_Ici le_rfl)
+    hX
+  exact h.comp
+    (by fun_prop : Measurable (fun (z : ∀ i : Set.Iio a, β i) (i : Fin a) ↦ z ⟨i, i.isLt⟩))
+    (by fun_prop : Measurable (fun (z : ∀ i : Set.Ici a, β i) (i : ℕ) ↦
+      z ⟨a + i, Set.mem_Ici.2 (Nat.le_add_right a i)⟩))
+
+/-- Two disjoint finite blocks of coordinates of an independent family are independent when only
+the coordinates in the two blocks are almost everywhere measurable. Mathlib's
+`ProbabilityTheory.iIndepFun.indepFun_finset₀` assumes this of every coordinate. -/
+theorem iIndepFun.indepFun_finset_of_aemeasurable {Ω ι : Type*} [MeasurableSpace Ω]
+    {β : ι → Type*} [∀ i, MeasurableSpace (β i)] {μ : Measure Ω} {X : ∀ i, Ω → β i}
+    (hind : iIndepFun X μ) {S T : Finset ι} (hST : Disjoint S T)
+    (hXS : ∀ i ∈ S, AEMeasurable (X i) μ) (hXT : ∀ i ∈ T, AEMeasurable (X i) μ) :
+    IndepFun (fun ω (i : S) ↦ X i ω) (fun ω (i : T) ↦ X i ω) μ := by
+  classical
+  -- Restrict the family to the indices in `S` or `T`, where every member is a.e. measurable.
+  let p : ι → Prop := fun i ↦ i ∈ S ∨ i ∈ T
+  have h := (hind.precomp (Subtype.val_injective (p := p))).indepFun_finset₀ (S.subtype p)
+    (T.subtype p) (Finset.disjoint_left.2 fun i hS hT ↦
+      Finset.disjoint_left.1 hST (Finset.mem_subtype.1 hS) (Finset.mem_subtype.1 hT))
+    fun i ↦ i.property.elim (hXS i) (hXT i)
+  exact h.comp (φ := fun z (i : S) ↦ z ⟨⟨i, .inl i.property⟩, Finset.mem_subtype.2 i.property⟩)
+    (ψ := fun z (i : T) ↦ z ⟨⟨i, .inr i.property⟩, Finset.mem_subtype.2 i.property⟩)
+    (by fun_prop) (by fun_prop)
+
 /-- The completed prefix of an independent sequence is independent of its next coordinate. -/
 theorem iIndepFun.indepFun_prefix {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {β : ℕ → Type*} [∀ i, MeasurableSpace (β i)] {X : ∀ i, Ω → β i}
     (hindep : iIndepFun X μ) (hX : ∀ i, Measurable (X i)) (n : ℕ) :
-    IndepFun (fun ω (i : Fin n) ↦ X i ω) (X n) μ := by
-  have h := hindep.indepFun_set (Set.Iio n) {n}
-    (Set.disjoint_singleton_right.2 Set.self_notMem_Iio) hX
-  exact h.comp
-    (by fun_prop : Measurable (fun (z : ∀ i : Set.Iio n, β i) (i : Fin n) ↦ z ⟨i, i.isLt⟩))
-    (by fun_prop : Measurable (fun (z : ∀ i : ({n} : Set ℕ), β i) ↦ z ⟨n, by simp⟩))
+    IndepFun (fun ω (i : Fin n) ↦ X i ω) (X n) μ :=
+  (hindep.indepFun_prefix_shift (fun i ↦ (hX i).aemeasurable) n).comp measurable_id
+    (measurable_pi_apply 0)
+
+/-- For an independent sequence with values in a countable space, an event determined by the
+first `a` coordinates and an event determined by the first `m` coordinates of the sequence
+shifted by `a` are independent. -/
+theorem iIndepFun.measure_setOf_and_shift_eq_mul {Ω β : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [MeasurableSpace β] [MeasurableSingletonClass β] [Countable β]
+    {X : ℕ → Ω → β} (hindep : iIndepFun X μ) (hX : ∀ i, AEMeasurable (X i) μ) {a m : ℕ}
+    {p q : (ℕ → β) → Prop} (hp : ∀ x y, (∀ i < a, x i = y i) → p x → p y)
+    (hq : ∀ x y, (∀ i < m, x i = y i) → q x → q y) :
+    μ {ω | p (X · ω) ∧ q (fun i ↦ X (a + i) ω)} =
+      μ {ω | p (X · ω)} * μ {ω | q (fun i ↦ X (a + i) ω)} := by
+  -- The first event is read off the prefix vector.
+  have hA : (fun ω (i : Fin a) ↦ X i ω) ⁻¹'
+      {v | ∃ x : ℕ → β, (∀ i : Fin a, x i = v i) ∧ p x} = {ω | p (X · ω)} :=
+    (congrArg (Set.preimage fun ω ↦ (X · ω)) (Set.setOf_eq_preimage_restrict hp)).symm
+  -- The second event is a cylinder set of sequences, hence measurable.
+  have hB : MeasurableSet {y : ℕ → β | q y} := by
+    rw [Set.setOf_eq_preimage_restrict hq]
+    exact (by fun_prop : Measurable fun (y : ℕ → β) (i : Fin m) ↦ y i)
+      (Set.to_countable _).measurableSet
+  have h := (hindep.indepFun_prefix_shift hX a).measure_inter_preimage_eq_mul
+    {v | ∃ x : ℕ → β, (∀ i : Fin a, x i = v i) ∧ p x} _ (Set.to_countable _).measurableSet hB
+  rw [hA] at h
+  exact h
+
+/-- Let the pairs `(Z i, W i)` form an independent sequence. If the coordinates `Z n` and `W n` of
+the current pair are independent, then the prefix of earlier pairs together with `W n` is
+independent of `Z n`. -/
+theorem iIndepFun.indepFun_prefix_prodMk_of_indepFun {Ω α β : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [MeasurableSpace β] {μ : Measure Ω} {Z : ℕ → Ω → α} {W : ℕ → Ω → β}
+    (hind : iIndepFun (fun i ω ↦ (Z i ω, W i ω)) μ) (hZ : ∀ i, Measurable (Z i))
+    (hW : ∀ i, Measurable (W i)) {n : ℕ} (hZW : IndepFun (Z n) (W n) μ) :
+    IndepFun (fun ω ↦ ((fun i : Fin n ↦ (Z i ω, W i ω)), W n ω)) (Z n) μ := by
+  have := hind.isProbabilityMeasure
+  have hpre : Measurable fun ω (i : Fin n) ↦ (Z i ω, W i ω) :=
+    Measurable.of_eval fun i ↦ (hZ i).prodMk (hW i)
+  -- The earlier pairs are independent of the current pair, whose σ-algebra is generated by its
+  -- two coordinates.
+  have h₂ := (IndepFun_iff_Indep _ _ _).1 (hind.indepFun_prefix (fun i ↦ (hZ i).prodMk (hW i)) n)
+  rw [Prod.instMeasurableSpace, MeasurableSpace.comap_prodMk, sup_comm] at h₂
+  have h := ((IndepFun_iff_Indep _ _ _).1 hZW.symm).sup_left h₂ (hW n).comap_le hpre.comap_le
+    (hZ n).comap_le
+  rw [sup_comm, ← MeasurableSpace.comap_prodMk] at h
+  rw [IndepFun_iff_Indep]
+  exact h
 
 variable {Ω ι κ E : Type*} [MeasurableSpace Ω] [MeasurableSpace E] {μ : Measure Ω}
   {X : ι → Ω → E} {X' : κ → Ω → E}

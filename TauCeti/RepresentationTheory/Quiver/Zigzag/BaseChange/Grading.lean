@@ -49,7 +49,7 @@ theorem skewZigzagScalarExtensionEquiv_map_baseChange_skewZigzagGrade (n : ℕ) 
   congr 1
   congr 1
   funext p
-  simp only [LinearEquiv.coe_coe, AlgEquiv.toLinearEquiv_apply,
+  simp only [LinearEquiv.coe_toLinearMap, AlgEquiv.toLinearEquiv_apply,
     TensorProduct.mk_apply, skewZigzagScalarExtensionEquiv_tmul, one_smul,
     skewZigzagBaseChange_skewZigzagMk_ofPath]
 

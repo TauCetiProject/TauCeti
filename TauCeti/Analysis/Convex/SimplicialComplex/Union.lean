@@ -23,7 +23,7 @@ general not a simplicial complex. They become one after subdivision: there are f
 `|M| = |K| ∪ |L|` (`Geometry.SimplicialComplex.exists_space_eq_union`). In particular `K'` and
 `L'` are subcomplexes of `M`, and the intersection `|K| ∩ |L|` is triangulated by the faces they
 have in common. This is the union counterpart of the triangulation of `|K| ∩ |L|` in
-`TauCeti.Analysis.Convex.SimplicialComplex.CommonSubdivision`.
+`TauCeti.Analysis.Convex.SimplicialComplex.CommonSubdivision.Basic`.
 
 The theorem is what makes rectilinear complexes in a coordinate chart fit together. In Munkres'
 construction of a smooth triangulation of a manifold, two embedded complexes are made rectilinear

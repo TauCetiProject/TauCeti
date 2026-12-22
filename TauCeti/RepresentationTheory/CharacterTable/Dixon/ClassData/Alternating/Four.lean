@@ -90,7 +90,8 @@ theorem card_classFinset_alternatingGroupFourClassData
 @[simp]
 theorem card_classes_alternatingGroupFourClassData :
     alternatingGroupFourClassData.classes.map Finset.card = [1, 3, 4, 4] := by
-  decide
+  rw [ClassData.classes_eq_map_image]
+  decide +kernel
 
 private theorem orderOf_alternatingGroupFourDoubleTransposition :
     orderOf alternatingGroupFourDoubleTransposition = 2 := by

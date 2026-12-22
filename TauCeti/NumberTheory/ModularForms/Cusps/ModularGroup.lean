@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.ModularForms.Cusps
+public import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
+import TauCeti.NumberTheory.Modular.ConjugateTranslation
 
 /-!
 # Modular-group action on cusps
@@ -13,6 +16,14 @@ public import Mathlib.NumberTheory.ModularForms.Cusps
 The standard generators `S` and `T` of the modular group, and their product `T * S`, act on the
 projective line `OnePoint K` over a field `K` by Möbius transformations. For `K = ℚ` these
 evaluations describe the edges in the Manin-symbol relations.
+
+The center `±1` of `SL(2, ℤ)` acts trivially, so `PSL(2, ℤ)` acts on the cusps `ℙ¹(ℚ)`, through
+`PGL(2, ℚ)` (`TauCeti.instMulActionPSLIntOnePointRat`); the class of `g ∈ SL(2, ℤ)` acts as `g`
+(`TauCeti.ModularGroup.pslMk_smul_onePoint`). The stabilizer of `∞` is `⟨T⟩`
+(`TauCeti.ModularGroup.stabilizer_infty`): an integral matrix fixing `∞` has lower-left entry `0`,
+so it is `±Tⁿ` (`TauCeti.ModularGroup.exists_coe_eq_T_zpow_of_c_eq_zero`). So two elements of
+`PSL(2, ℤ)` send `∞` to the same cusp exactly when they differ by a power of `T` on the right
+(`TauCeti.ModularGroup.smul_infty_eq_smul_infty_iff`).
 -/
 
 public section
@@ -87,5 +98,52 @@ theorem mapGL_T_mul_S_sq_smul_infty :
 theorem mapGL_T_mul_S_sq_smul_zero :
     (mapGL K T * mapGL K S) ^ 2 • ((0 : K) : OnePoint K) = (1 : K) := by
   rw [pow_two, mul_smul, mapGL_T_mul_S_smul_zero, mapGL_T_mul_S_smul_infty]
+
+section PSL
+
+/-- `PSL(2, ℤ)` acts on the cusps `ℙ¹(ℚ)` by Möbius transformations: through `SL(2, ℤ) → GL(2, ℚ)`
+and the action of `PGL(2, ℚ)`, which does not see the center `±1` of `SL(2, ℤ)`. -/
+noncomputable instance instMulActionPSLIntOnePointRat : MulAction PSL(2, ℤ) (OnePoint ℚ) :=
+  MulAction.compHom _ <| QuotientGroup.lift (Subgroup.center SL(2, ℤ))
+    (Matrix.ProjGenLinGroup.mk.comp (mapGL ℚ)) fun g hg ↦ by
+      rcases mem_center_iff_eq_one_or_eq_neg_one.1 hg with rfl | rfl
+      · simp
+      · exact Matrix.ProjGenLinGroup.mk_eq_one.2
+          (Subgroup.mem_center_iff.2 fun h ↦ by simp)
+
+/-- The class of `g ∈ SL(2, ℤ)` in `PSL(2, ℤ)` acts on `ℙ¹(ℚ)` as `g` does. -/
+@[simp]
+theorem ModularGroup.pslMk_smul_onePoint (g : SL(2, ℤ)) (c : OnePoint ℚ) :
+    (g : PSL(2, ℤ)) • c = mapGL ℚ g • c := by
+  rw [instMulActionPSLIntOnePointRat, MulAction.compHom_smul_def, QuotientGroup.lift_mk,
+    MonoidHom.comp_apply, OnePoint.pglMk_smul]
+
+/-- **The stabilizer of the cusp `∞` in `PSL(2, ℤ)` is `⟨T⟩`.** -/
+theorem ModularGroup.stabilizer_infty :
+    MulAction.stabilizer PSL(2, ℤ) (∞ : OnePoint ℚ) = Subgroup.zpowers (T : PSL(2, ℤ)) := by
+  ext g
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective g
+  have hc : mapGL ℚ g • (∞ : OnePoint ℚ) = ∞ ↔ g 1 0 = 0 := by
+    simp [smul_infty_eq_self_iff]
+  rw [MulAction.mem_stabilizer_iff, ModularGroup.pslMk_smul_onePoint, hc,
+    Subgroup.mem_zpowers_iff]
+  refine ⟨fun hc ↦ (ModularGroup.exists_coe_eq_T_zpow_of_c_eq_zero hc).imp fun _ ↦ Eq.symm,
+    fun ⟨n, hn⟩ ↦ ?_⟩
+  rw [← QuotientGroup.mk_zpow, Matrix.ProjectiveSpecialLinearGroup.mk_eq_mk_iff] at hn
+  rcases hn with h | h
+  · rw [h, ModularGroup.coe_T_zpow]
+    simp
+  · rw [h, Matrix.SpecialLinearGroup.coe_neg, ModularGroup.coe_T_zpow]
+    simp
+
+/-- Two elements of `PSL(2, ℤ)` send `∞` to the same cusp exactly when they differ by a power of
+`T` on the right. -/
+theorem ModularGroup.smul_infty_eq_smul_infty_iff {a b : PSL(2, ℤ)} :
+    a • (∞ : OnePoint ℚ) = b • ∞ ↔ ∃ n : ℤ, b = a * (T : PSL(2, ℤ)) ^ n := by
+  rw [eq_comm (a := a • (∞ : OnePoint ℚ)), ← inv_smul_eq_iff, ← mul_smul,
+    ← MulAction.mem_stabilizer_iff, ModularGroup.stabilizer_infty, Subgroup.mem_zpowers_iff]
+  exact exists_congr fun n ↦ by rw [eq_inv_mul_iff_mul_eq, eq_comm]
+
+end PSL
 
 end TauCeti

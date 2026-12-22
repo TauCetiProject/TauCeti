@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Star.TransferInstance
 public import Mathlib.Analysis.LocallyConvex.WithSeminorms
 public import TauCeti.Analysis.InnerProductSpace.Amplification
-public import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology
+public import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
 public import TauCeti.Analysis.LocallyConvex.WeakOperatorTopology
 
 /-!

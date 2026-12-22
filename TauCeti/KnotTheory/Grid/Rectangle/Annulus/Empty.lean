@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.Rectangle.Annulus.Basic
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 
 /-!
 # Empty returning rectangles form thin annuli

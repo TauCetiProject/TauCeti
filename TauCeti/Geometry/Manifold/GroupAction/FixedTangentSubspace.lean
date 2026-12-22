@@ -9,8 +9,10 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.Geometry.Manifold.GroupAction.TangentRepresentation
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.GroupTheory.GroupAction.FixedPoints
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 
@@ -57,9 +59,17 @@ differential `dψ_p` carries `V_p` onto `V_(ψ p)`
 (`Diffeomorph.map_fixedTangentSubspace`). A globally equivariant diffeomorphism therefore carries
 the fixed set, its parts `M^K_d` and the connected components of the fixed set onto those of `N`
 (`TauCeti.MulAction.image_fixedPoints_of_bijective`, `Diffeomorph.image_fixedPointsOfFinrank`,
-`Homeomorph.image_connectedComponentIn_fixedPoints`). No smoothness of the actions is used: where
-`k •` is not differentiable, the chain rule through a diffeomorphism still holds with both sides
-zero.
+`Homeomorph.image_connectedComponentIn_fixedPoints`). No smoothness of the actions is used in
+these diffeomorphism results: where `k •` is not differentiable, the chain rule through a
+diffeomorphism still holds with both sides zero. For a group acting smoothly on `M` and a subgroup
+`K`, the diffeomorphism `a •` of any element `a` need not be equivariant, but it intertwines the
+action of `k` with that of `a k a⁻¹`. Its differential carries the fixed tangent subspace of `K` at
+a point `x` of `M^K` onto that of the conjugate subgroup `a K a⁻¹` at `a • x`
+(`TauCeti.map_mfderiv_smul_fixedTangentSubspace_map_conj`), so `a •` maps each part `M^K_d` onto
+the part `M^(a K a⁻¹)_d` (`TauCeti.smul_mem_fixedPointsOfFinrank_map_conj_iff`). For `a` in the
+normalizer of `K`, in particular in its centralizer, `a K a⁻¹ = K`: the differential carries the
+fixed tangent subspace at `x` onto that at `a • x` (`TauCeti.map_mfderiv_smul_fixedTangentSubspace`)
+and `a •` maps each part `M^K_d` onto itself (`TauCeti.smul_mem_fixedPointsOfFinrank_iff`).
 
 ## Main definitions
 
@@ -72,8 +82,14 @@ zero.
 
 * `TauCeti.mem_fixedTangentSubspace_iff_of_mem_fixedPoints`: at a point of the fixed set, the
   fixed tangent subspace consists of the vectors fixed by the differential of every element of `K`.
+* `TauCeti.mem_fixedTangentSubspace_iff_of_coe_eq_image`: for a subgroup `K` given as an image
+  `f '' S`, such as the exponential of a subspace of a Lie algebra, fixed tangent vectors only need
+  to be tested against the differentials of the elements `f a` with `a ∈ S`.
 * `TauCeti.invariants_tangentRepresentation_eq_fixedTangentSubspace`: it is the space of invariant
   vectors of the tangent representation.
+* `TauCeti.invariants_tangentRepresentation_eq_fixedTangentSubspace_of_stabilizer_eq`: at a point
+  whose stabilizer is `K`, the fixed tangent subspace of `K` is the space of invariants of the
+  tangent representation of the stabilizer.
 * `TauCeti.iUnion_fixedPointsOfFinrank`, `TauCeti.pairwise_disjoint_fixedPointsOfFinrank`: the
   sets `M^K_d` partition the fixed set.
 * `TauCeti.fixedPointsOfFinrank_finrank_of_smul_eq_self`: for an action by identity maps, the
@@ -97,6 +113,13 @@ zero.
   fixed tangent subspaces.
 * `Diffeomorph.image_fixedPointsOfFinrank`: an equivariant diffeomorphism carries each part
   `M^K_d` of the fixed set onto the corresponding part of the target.
+* `TauCeti.map_mfderiv_smul_fixedTangentSubspace_map_conj`,
+  `TauCeti.smul_mem_fixedPointsOfFinrank_map_conj_iff`: the differential of `a •` carries the fixed
+  tangent subspace of `K` at `x` onto that of `a K a⁻¹` at `a • x`, and `a •` maps each part
+  `M^K_d` onto `M^(a K a⁻¹)_d`.
+* `TauCeti.map_mfderiv_smul_fixedTangentSubspace`, `TauCeti.smul_mem_fixedPointsOfFinrank_iff`:
+  the case `a K a⁻¹ = K`, so the normalizer of a subgroup `K` preserves each part `M^K_d` of the
+  fixed set of `K`.
 -/
 
 public section
@@ -189,6 +212,46 @@ theorem pairwise_disjoint_fixedPointsOfFinrank :
 
 end FixedTangentSubspace
 
+section Image
+
+variable {G : Type*} [Group G] {M : Type*} [MulAction G M] {K : Subgroup G}
+  {α : Type*} {f : α → G} {S : Set α}
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [TopologicalSpace M] [ChartedSpace H M]
+
+/-- At a point fixed by a subgroup `K` whose elements are the values `f a` for `a ∈ S`, such as the
+exponentials of the elements of a subspace of a Lie algebra, a tangent vector is fixed by `K`
+exactly when it is fixed by the differential of `f a` for every `a ∈ S`. -/
+theorem mem_fixedTangentSubspace_iff_of_coe_eq_image (hK : (K : Set G) = f '' S) {y : M}
+    (hy : y ∈ MulAction.fixedPoints K M) {v : TangentSpace I y} :
+    v ∈ fixedTangentSubspace I K y ↔ ∀ a ∈ S, mfderiv I I (f a • ·) y v = v := by
+  rw [mem_fixedTangentSubspace_iff_of_mem_fixedPoints hy]
+  refine ⟨fun hv a ha ↦ ?_, fun hv ⟨g, hg⟩ ↦ ?_⟩
+  · have hmem : f a ∈ K := by
+      rw [← SetLike.mem_coe, hK]
+      exact mem_image_of_mem f ha
+    exact hv ⟨_, hmem⟩
+  · rw [← SetLike.mem_coe, hK] at hg
+    obtain ⟨a, ha, rfl⟩ := hg
+    exact hv a ha
+
+/-- At a point whose stabilizer is the subgroup `K`, the tangent vectors fixed by `K` are the
+invariant vectors of the tangent representation of the stabilizer. -/
+theorem invariants_tangentRepresentation_eq_fixedTangentSubspace_of_stabilizer_eq {y : M}
+    (hK : stabilizer G y = K)
+    (hd : ∀ g ∈ stabilizer G y, MDifferentiableAt I I (fun z : M ↦ g • z) y) :
+    (tangentRepresentation hd).toRepresentation.invariants = fixedTangentSubspace I K y := by
+  have hy : y ∈ MulAction.fixedPoints K M := fun k ↦
+    mem_stabilizer_iff.1 (hK ▸ k.property : (k : G) ∈ stabilizer G y)
+  ext v
+  rw [mem_invariants_tangentRepresentation_iff,
+    mem_fixedTangentSubspace_iff_of_coe_eq_image (f := id) (S := K) (by simp) hy, hK]
+  simp only [SetLike.mem_coe, id_eq]
+
+end Image
+
 section Trivial
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -233,12 +296,15 @@ theorem map_fromTangentSpace_fixedTangentSubspace {p : E} (hp : p ∈ fixedPoint
   constructor
   · rintro ⟨v, hv, rfl⟩ k
     simpa [NormedSpace.fromTangentSpace_apply] using
-      ((mvfderiv_smul_left (𝕜 := ℝ) k p v).symm.trans (mvfderiv_apply_eq_mfderiv_apply _ p v)).trans
+      ((mvfderiv_smul_left (𝕜 := ℝ) k p v).symm.trans
+        ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ p v).trans
+          (NormedSpace.fromTangentSpace_apply _ _))).trans
         ((mem_fixedTangentSubspace_iff_of_mem_fixedPoints hp).1 hv k)
   · intro hw
     refine ⟨(NormedSpace.fromTangentSpace p).symm w,
       (mem_fixedTangentSubspace_iff_of_mem_fixedPoints hp).2 fun k ↦ ?_, by simp⟩
-    refine (mvfderiv_apply_eq_mfderiv_apply (fun x : E ↦ k • x) p _).symm.trans <|
+    refine ((mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply (fun x : E ↦ k • x) p _).trans
+      (NormedSpace.fromTangentSpace_symm_apply _ _)).trans <|
       (mvfderiv_smul_left k p _).trans ?_
     rw [ContinuousLinearEquiv.apply_symm_apply]
     simpa [NormedSpace.fromTangentSpace_symm_apply] using hw k
@@ -384,7 +450,8 @@ theorem map_fixedTangentSubspace (ψ : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) {p
     TauCeti.MulAction.stabilizer_eq_of_injective ψ ψ.injective fun k ↦ (h k).self_of_nhds
   have hinj : Function.Injective (mfderiv I J ψ p) := (ψ.isInvertible_mfderiv hn).injective
   ext w
-  simp only [Submodule.mem_map, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+  simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap,
+      ContinuousLinearEquiv.coe_toLinearEquiv,
     Diffeomorph.mfderivToContinuousLinearEquiv_apply, mem_fixedTangentSubspace, hstab]
   constructor
   · rintro ⟨v, hv, rfl⟩ k hk
@@ -447,3 +514,92 @@ theorem image_fixedPointsOfFinrank (hn : n ≠ 0) (d : ℕ) :
 end Equivariant
 
 end Diffeomorph
+
+/-! ### Conjugate subgroups and the normalizer -/
+
+namespace TauCeti
+
+open scoped ContDiff Manifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [Group G] {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [MulAction G M]
+  {n : ℕ∞ω} [ContMDiffConstSMul I n G M] {K : Subgroup G}
+
+variable (I) in
+/-- **The differential of a translation on fixed tangent vectors.** The differential at a point `x`
+of the fixed set `M^K` of the action of an element `a` carries the tangent vectors at `x` fixed by
+`K` onto those at `a • x` fixed by the conjugate subgroup `a K a⁻¹`: it intertwines the
+differential of `k` at `x` with that of `a k a⁻¹` at `a • x`. -/
+theorem map_mfderiv_smul_fixedTangentSubspace_map_conj (hn : n ≠ 0) (a : G) {x : M}
+    (hx : x ∈ MulAction.fixedPoints K M) :
+    (fixedTangentSubspace I K x).map (mfderiv I I (a • ·) x).toLinearMap =
+      fixedTangentSubspace I (K.map (MulAut.conj a).toMonoidHom) (a • x) := by
+  have hd (b : G) (y : M) : MDifferentiableAt I I (b • ·) y :=
+    ((contMDiff_const_smul (I := I) (n := n) b).mdifferentiable hn) y
+  -- For `k ∈ K`, `d(a k a⁻¹)_(a • x) ∘ da_x = da_x ∘ dk_x`.
+  have key (k : K) (v : TangentSpace I x) :
+      mfderiv I I ((a * k * a⁻¹) • ·) (a • x) (mfderiv I I (a • ·) x v) =
+        mfderiv I I (a • ·) x (mfderiv I I ((k : G) • ·) x v) := by
+    have hcomp : (a • · : M → M) ∘ ((k : G) • ·) = ((a * k * a⁻¹) • ·) ∘ (a • ·) :=
+      funext fun y ↦ by simp only [Function.comp_apply, smul_smul, inv_mul_cancel_right]
+    -- `K` acts on `M` through the action of `G`.
+    have hfix : (k : G) • x = x := by simpa only [Subgroup.smul_def] using hx k
+    exact (congrArg (· v) (mfderiv_comp_mfderiv_of_comp_eq hcomp hfix (hd _ x)
+      (hd _ (a • x)))).symm
+  have hax := (smul_mem_fixedPoints_map_conj_iff a).2 hx
+  ext w
+  simp only [Submodule.mem_map, ContinuousLinearMap.coe_coe,
+    mem_fixedTangentSubspace_iff_of_mem_fixedPoints hx,
+    mem_fixedTangentSubspace_iff_of_mem_fixedPoints hax, Subgroup.smul_def]
+  constructor
+  · rintro ⟨v, hv, rfl⟩ ⟨_, k, hk, rfl⟩
+    have h := key ⟨k, hk⟩ v
+    rw [hv ⟨k, hk⟩] at h
+    -- The element of `a K a⁻¹` coming from `k` is `MulAut.conj a k = a * k * a⁻¹`; `exact` only
+    -- has to match the base points of the tangent spaces, which are all `E`.
+    simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply]
+    exact h
+  · intro hw
+    obtain ⟨v, rfl⟩ : ∃ v, mfderiv I I (a • ·) x v = w :=
+      ⟨_, ContMDiffConstSMul.mfderiv_smul_mfderiv_inv_smul hn a x rfl w⟩
+    refine ⟨v, fun k ↦ ContMDiffConstSMul.injective_mfderiv_const_smul hn a x ?_, rfl⟩
+    rw [← key k v]
+    have h := hw ⟨_, Subgroup.mem_map_of_mem _ k.property⟩
+    simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at h
+    exact h
+
+variable (I) in
+/-- The differential at a point `x` of the fixed set `M^K` of the action of an element `a`
+normalizing `K` carries the tangent vectors at `x` fixed by `K` onto those at `a • x`. This is
+`TauCeti.map_mfderiv_smul_fixedTangentSubspace_map_conj` for `a K a⁻¹ = K`. -/
+theorem map_mfderiv_smul_fixedTangentSubspace (hn : n ≠ 0) {a : G}
+    (ha : a ∈ Subgroup.normalizer (K : Set G)) {x : M} (hx : x ∈ MulAction.fixedPoints K M) :
+    (fixedTangentSubspace I K x).map (mfderiv I I (a • ·) x).toLinearMap =
+      fixedTangentSubspace I K (a • x) := by
+  rw [map_mfderiv_smul_fixedTangentSubspace_map_conj I hn a hx, MulEquiv.toMonoidHom_eq_coe,
+    Subgroup.mem_normalizer_iff_map_conj_eq.1 ha]
+
+/-- **Translation carries the parts of the fixed set to those of the conjugate subgroup.** The
+point `a • x` lies in the part `M^(a K a⁻¹)_d` of the fixed set of the conjugate subgroup exactly
+when `x` lies in `M^K_d`: the differential of `a • ·` carries the tangent vectors fixed by `K` at
+`x` isomorphically onto those fixed by `a K a⁻¹` at `a • x`. -/
+theorem smul_mem_fixedPointsOfFinrank_map_conj_iff (hn : n ≠ 0) (a : G) {x : M} {d : ℕ} :
+    a • x ∈ fixedPointsOfFinrank I (K.map (MulAut.conj a).toMonoidHom) M d ↔
+      x ∈ fixedPointsOfFinrank I K M d := by
+  simp only [mem_fixedPointsOfFinrank, smul_mem_fixedPoints_map_conj_iff]
+  refine and_congr_right fun hx ↦ ?_
+  rw [← map_mfderiv_smul_fixedTangentSubspace_map_conj I hn a hx, ← (Submodule.equivMapOfInjective _
+    (ContMDiffConstSMul.injective_mfderiv_const_smul hn a x) _).finrank_eq]
+
+/-- **The normalizer of a subgroup preserves the parts of its fixed set.** If `a` normalizes the
+subgroup `K`, for instance if it lies in the centralizer of `K`
+(`Subgroup.centralizer_le_normalizer`), then `a • x` lies in `M^K_d` exactly when `x` does. This is
+`TauCeti.smul_mem_fixedPointsOfFinrank_map_conj_iff` for `a K a⁻¹ = K`. -/
+theorem smul_mem_fixedPointsOfFinrank_iff (hn : n ≠ 0) {a : G}
+    (ha : a ∈ Subgroup.normalizer (K : Set G)) {x : M} {d : ℕ} :
+    a • x ∈ fixedPointsOfFinrank I K M d ↔ x ∈ fixedPointsOfFinrank I K M d := by
+  have h := smul_mem_fixedPointsOfFinrank_map_conj_iff (I := I) (K := K) hn a (x := x) (d := d)
+  rwa [MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_normalizer_iff_map_conj_eq.1 ha] at h
+
+end TauCeti

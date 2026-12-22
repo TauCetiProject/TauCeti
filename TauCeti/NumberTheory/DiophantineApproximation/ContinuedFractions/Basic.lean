@@ -42,6 +42,8 @@ large denominator are convergents `pₖ / qₖ`, and the lower bound then forces
 * `Real.abs_sub_convergent_le`, `Real.one_div_lt_abs_sub_convergent`: the two error bounds.
 * `Real.neg_one_pow_mul_sub_convergent_pos`: before termination, the error `ξ - pₙ / qₙ` has
   sign `(-1) ^ n`.
+* `Real.convergent_eq_self_of_terminatedAt`, `Real.convergent_eq_of_terminatedAt`: after
+  termination, the convergents equal `ξ`, and so are constant.
 * `TauCeti.irrationalityExponent_eq_one_add_limsup`: the formula for `μ(ξ)`.
 
 ## References
@@ -145,13 +147,18 @@ theorem tendsto_den_convergent (hξ : Irrational ξ) :
     (Nat.le_succ n).trans ((Nat.le_fib_self (by omega)).trans (fib_succ_le_den_convergent hξ n)))
     tendsto_id
 
+/-- Once the continued fraction of `ξ` has terminated at `n`, its `n`-th convergent is `ξ`. -/
+theorem convergent_eq_self_of_terminatedAt {n : ℕ} (h : (of ξ).TerminatedAt n) :
+    (ξ.convergent n : ℝ) = ξ := by
+  rw [← convs_eq_convergent, ← of_correctness_of_terminatedAt h]
+
 /-- The error of the `n`-th convergent of a real number is at most `1 / (qₙ qₙ₊₁)`; it vanishes
 once the continued fraction has terminated. -/
 theorem abs_sub_convergent_le (ξ : ℝ) (n : ℕ) :
     |ξ - ξ.convergent n| ≤
       1 / ((ξ.convergent n).den * (ξ.convergent (n + 1)).den) := by
   by_cases ht : (of ξ).TerminatedAt n
-  · rw [← convs_eq_convergent, ← of_correctness_of_terminatedAt ht, sub_self, abs_zero]
+  · rw [convergent_eq_self_of_terminatedAt ht, sub_self, abs_zero]
     positivity
   · rw [den_convergent, den_convergent, ← convs_eq_convergent]
     exact abs_sub_convs_le ht
@@ -171,6 +178,12 @@ theorem neg_one_pow_mul_sub_convergent_pos (ξ : ℝ) {n : ℕ} (hn : ¬(of ξ).
   have hsq : (-1 : ℝ) ^ n * (-1) ^ n = 1 := by rw [← mul_pow]; norm_num
   rw [← Real.convs_eq_convergent, herr, ← mul_div_assoc, hsq]
   positivity
+
+/-- Once the continued fraction of `ξ` has terminated, its convergents are constant. -/
+theorem convergent_eq_of_terminatedAt {m n : ℕ} (h : (of ξ).TerminatedAt n) (hnm : n ≤ m) :
+    ξ.convergent m = ξ.convergent n :=
+  Rat.cast_injective (α := ℝ) <| by
+    rw [← convs_eq_convergent, ← convs_eq_convergent, convs_stable_of_terminated hnm h]
 
 end Real
 

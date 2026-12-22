@@ -5,20 +5,33 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Basic.Real.Basic
+public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Data.Nat.Choose.Basic
+import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
-# Inequalities between quadratic penalties over `ℝ`
+# Real inequalities
 
 ## Main results
 
 * `Real.le_add_sq_div_two_mul_of_sq_div_le`: if `m ≤ b + d² / (2σ)` and the penalty `δ₀² / (2τ)`
   beats `c' - m + δ₀² / (2σ)` with `0 < τ ≤ σ`, then `c' ≤ b + d² / (2τ)` for every `d ≥ δ₀ ≥ 0`.
+* `Real.prod_range_pow_succ_sub_one_pos`: for `1 < q` and `r : ℕ`,
+  `0 < ∏_{i < r} (q ^ (i + 1) - 1)`.
+* `Real.sub_mul_pow_mul_pow_choose_le_mul_prod_pow_sub_one`: for `1 ≤ q` and `r : ℕ`,
+  `(q - r) * q ^ r * q ^ r.choose 2 ≤ q * ∏_{i < r} (q ^ (i + 1) - 1)`.
+* `Real.le_add_sqrt_sq_add_one_mul_of_sq_le`: for `a ≥ 0`, `x ^ 2 ≤ a ^ 2 + 2 h a x` implies
+  `x ≤ (h + √(h ^ 2 + 1)) a`, the larger root of `x ^ 2 - 2 h a x - a ^ 2`.
+* `Real.abs_mul_div_sqrt_add_le`: for `α, ε, C ≥ 0`, if `|a| ≤ C √b` then
+  `|α a / (√b + ε)| ≤ α C`, the coordinatewise bound on the steps of adaptive gradient methods.
 -/
 
 public section
@@ -43,5 +56,50 @@ theorem le_add_sq_div_two_mul_of_sq_div_le {δ₀ d τ σ m b c' : ℝ} (hδ₀ 
   have e₃ : δ₀ ^ 2 * (1 / (2 * τ) - 1 / (2 * σ)) = δ₀ ^ 2 / (2 * τ) - δ₀ ^ 2 / (2 * σ) := by
     ring
   linarith
+
+/-- For any real `q > 1` and `r : ℕ`, the product `∏_{i < r} (q ^ (i + 1) - 1)` is strictly
+positive. -/
+theorem prod_range_pow_succ_sub_one_pos {q : ℝ} (hq : 1 < q) (r : ℕ) :
+    0 < ∏ i ∈ Finset.range r, (q ^ (i + 1) - 1) :=
+  Finset.prod_pos fun i _ ↦ sub_pos.mpr (one_lt_pow₀ hq i.succ_ne_zero)
+
+/-- Finite-product Bernoulli-type lower bound: for `1 ≤ q` and `r : ℕ`,
+`(q - r) * q ^ r * q ^ r.choose 2 ≤ q * ∏_{i < r} (q ^ (i + 1) - 1)`. -/
+theorem sub_mul_pow_mul_pow_choose_le_mul_prod_pow_sub_one {q : ℝ} (hq : 1 ≤ q) (r : ℕ) :
+    (q - (r : ℝ)) * q ^ r * q ^ r.choose 2 ≤ q * ∏ i ∈ Finset.range r, (q ^ (i + 1) - 1) := by
+  induction r with
+  | zero => simp
+  | succ m ih =>
+    have hstep : (q - ((m : ℝ) + 1)) * q ^ (m + 1) ≤ (q - (m : ℝ)) * (q ^ (m + 1) - 1) := by
+      linarith only [le_self_pow₀ hq m.add_one_ne_zero, (Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
+    have hfac : 0 ≤ q ^ (m + 1) - 1 := sub_nonneg.mpr (one_le_pow₀ hq)
+    rw [Nat.cast_succ, Finset.prod_range_succ, Nat.choose_succ_succ', Nat.choose_one_right]
+    calc (q - ((m : ℝ) + 1)) * q ^ (m + 1) * q ^ (m + m.choose 2)
+        = (q - ((m : ℝ) + 1)) * q ^ (m + 1) * (q ^ m.choose 2 * q ^ m) := by rw [pow_add]; ring
+      _ ≤ (q - (m : ℝ)) * (q ^ (m + 1) - 1) * (q ^ m.choose 2 * q ^ m) := by gcongr
+      _ = (q - (m : ℝ)) * q ^ m * q ^ m.choose 2 * (q ^ (m + 1) - 1) := by ring
+      _ ≤ q * (∏ i ∈ Finset.range m, (q ^ (i + 1) - 1)) * (q ^ (m + 1) - 1) := by gcongr
+      _ = q * ((∏ i ∈ Finset.range m, (q ^ (i + 1) - 1)) * (q ^ (m + 1) - 1)) := by ring
+
+/-- **The larger root of a quadratic inequality.** If `a ≥ 0` and `x ^ 2 ≤ a ^ 2 + 2 h a x`, then
+`x ≤ (h + √(h ^ 2 + 1)) a`, the larger root of `x ^ 2 - 2 h a x - a ^ 2`: completing the square
+gives `(x - h a) ^ 2 ≤ a ^ 2 (h ^ 2 + 1)`. -/
+theorem le_add_sqrt_sq_add_one_mul_of_sq_le {x a h : ℝ} (ha : 0 ≤ a)
+    (hx : x ^ 2 ≤ a ^ 2 + 2 * h * a * x) : x ≤ (h + √(h ^ 2 + 1)) * a := by
+  have hsq : (x - h * a) ^ 2 ≤ a ^ 2 * (h ^ 2 + 1) := by linear_combination hx
+  have hle := le_sqrt_of_sq_le hsq
+  rw [sqrt_mul (sq_nonneg a), sqrt_sq ha] at hle
+  linarith
+
+/-- A quotient `α * a / (√b + ε)`, as in a coordinate of an adaptive update, is at most `α * C` in
+absolute value when `|a| ≤ C * √b`, for `α, ε, C ≥ 0`. The case `√b + ε = 0` needs no separate
+treatment, since division by zero gives `0`. -/
+theorem abs_mul_div_sqrt_add_le {α ε a b C : ℝ} (hα : 0 ≤ α) (hε : 0 ≤ ε) (hC : 0 ≤ C)
+    (h : |a| ≤ C * √b) : |α * a / (√b + ε)| ≤ α * C := by
+  have hd : 0 ≤ √b + ε := add_nonneg (sqrt_nonneg b) hε
+  rw [abs_div, abs_mul, abs_of_nonneg hα, abs_of_nonneg hd]
+  refine div_le_of_le_mul₀ hd (mul_nonneg hα hC) ?_
+  calc α * |a| ≤ α * (C * √b) := by gcongr
+    _ ≤ α * C * (√b + ε) := by nlinarith [mul_nonneg hα hC]
 
 end Real

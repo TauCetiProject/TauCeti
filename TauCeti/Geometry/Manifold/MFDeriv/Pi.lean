@@ -20,17 +20,23 @@ derivatives of the two families of coordinate maps with the structure maps of th
 * the coordinate projection `x ↦ x i` has derivative the projection `ContinuousLinearMap.proj i`
   (`TauCeti.mfderiv_apply`);
 * the coordinate insertion `Function.update x i : M i → ∀ j, M j`, the inclusion of the
-  coordinate fiber through `x`, has derivative the inclusion of the `i`-th factor
-  (`TauCeti.mfderiv_update`).
+  coordinate fiber through `x`, has derivative the inclusion `ContinuousLinearMap.single i` of the
+  `i`-th factor (`TauCeti.mfderiv_update`), so the slice `y ↦ f (update x i y)` of a map `f` on the
+  product has derivative that of `f` composed with this inclusion (`TauCeti.mfderiv_comp_update`).
 
 These are the finite-product analogues of Mathlib's `mfderiv_fst` and `mfderiv_prodMk_left`. They
 read forms and vector fields on a product, such as the coordinate time forms of a torus, through
 the factors. The smoothness of the coordinate insertions is `TauCeti.contMDiff_update`.
 
 A map into the product has derivative the product of the derivatives of its components
-(`TauCeti.hasMFDerivAt_pi`, `TauCeti.mfderiv_pi`). Appending a differentiable component to a
+(`TauCeti.hasMFDerivAt_pi`, `TauCeti.mfderiv_pi`), and so a product map `Pi.map f` has derivative
+the product of the derivatives of its factors (`TauCeti.hasMFDerivAt_piMap`,
+`TauCeti.mfderiv_piMap`). On `∀ i, E i`, read as the product of the model spaces `E i`, the
+manifold derivative of a map into a normed space is its Fréchet derivative
+(`TauCeti.hasMFDerivAt_pi_modelWithCornersSelf_iff`). Appending a differentiable component to a
 differentiable family of maps into normed spaces with `Fin.snoc` gives a differentiable family
-(`MDifferentiableAt.finSnoc`).
+(`MDifferentiableAt.finSnoc`). A map on the product has vanishing derivative exactly when each of
+its coordinate slices does (`TauCeti.mfderiv_eq_zero_iff_forall_mfderiv_comp_update_eq_zero`).
 
 ## Main declarations
 
@@ -38,8 +44,16 @@ differentiable family of maps into normed spaces with `Fin.snoc` gives a differe
   projection.
 * `TauCeti.hasMFDerivAt_update`, `TauCeti.mfderiv_update`: the derivative of a coordinate
   insertion.
+* `TauCeti.mfderiv_comp_update`: the derivative of a coordinate slice.
 * `TauCeti.hasMFDerivAt_pi`, `TauCeti.mfderiv_pi`: the derivative of a map into a product.
+* `TauCeti.hasMFDerivAt_piMap`, `TauCeti.mfderiv_piMap`: the derivative of a product map.
+* `TauCeti.injective_mfderiv_piMap`: a product map whose factors have injective derivatives at a
+  point has injective derivative there.
+* `TauCeti.hasMFDerivAt_pi_modelWithCornersSelf_iff`: on a finite product of normed spaces,
+  manifold derivatives into a normed space are Fréchet derivatives.
 * `MDifferentiableAt.finSnoc`: appending a differentiable component with `Fin.snoc`.
+* `TauCeti.mfderiv_eq_zero_iff_forall_mfderiv_comp_update_eq_zero`: a derivative on a finite product
+  vanishes exactly when the derivatives of its coordinate slices do.
 
 ## References
 
@@ -142,6 +156,41 @@ theorem mfderiv_pi {f : N → ∀ i, M i} {y : N}
 
 end Pi
 
+/-- A product map `Pi.map f` of finite products of manifolds has derivative the product of the
+derivatives of its factors, each applied to the corresponding component. -/
+theorem hasMFDerivAt_piMap {E' : ι → Type*} [∀ i, NormedAddCommGroup (E' i)]
+    [∀ i, NormedSpace 𝕜 (E' i)] {H' : ι → Type*} [∀ i, TopologicalSpace (H' i)]
+    {I' : ∀ i, ModelWithCorners 𝕜 (E' i) (H' i)} {M' : ι → Type*} [∀ i, TopologicalSpace (M' i)]
+    [∀ i, ChartedSpace (H' i) (M' i)] {f : ∀ i, M i → M' i} {x : ∀ i, M i}
+    {f' : ∀ i, TangentSpace (I i) (x i) →L[𝕜] E' i}
+    (hf : ∀ i, HasMFDerivAt (I i) (I' i) (f i) (x i) (f' i)) :
+    HasMFDerivAt (ModelWithCorners.pi I) (ModelWithCorners.pi I') (Pi.map f) x
+      (ContinuousLinearMap.piMap f') :=
+  hasMFDerivAt_pi fun i ↦ (hf i).comp x (hasMFDerivAt_apply i x)
+
+/-- The derivative of a product map `Pi.map f` of finite products of manifolds is the product of
+the derivatives of its factors, each applied to the corresponding component. -/
+theorem mfderiv_piMap {E' : ι → Type*} [∀ i, NormedAddCommGroup (E' i)]
+    [∀ i, NormedSpace 𝕜 (E' i)] {H' : ι → Type*} [∀ i, TopologicalSpace (H' i)]
+    {I' : ∀ i, ModelWithCorners 𝕜 (E' i) (H' i)} {M' : ι → Type*} [∀ i, TopologicalSpace (M' i)]
+    [∀ i, ChartedSpace (H' i) (M' i)] {f : ∀ i, M i → M' i} {x : ∀ i, M i}
+    (hf : ∀ i, MDifferentiableAt (I i) (I' i) (f i) (x i)) :
+    mfderiv (ModelWithCorners.pi I) (ModelWithCorners.pi I') (Pi.map f) x =
+      ContinuousLinearMap.piMap fun i ↦ mfderiv (I i) (I' i) (f i) (x i) :=
+  (hasMFDerivAt_piMap fun i ↦ (hf i).hasMFDerivAt).mfderiv
+
+/-- A product map `Pi.map f` of finite products of manifolds whose factors have injective
+derivatives has injective derivative. -/
+theorem injective_mfderiv_piMap {E' : ι → Type*} [∀ i, NormedAddCommGroup (E' i)]
+    [∀ i, NormedSpace 𝕜 (E' i)] {H' : ι → Type*} [∀ i, TopologicalSpace (H' i)]
+    {I' : ∀ i, ModelWithCorners 𝕜 (E' i) (H' i)} {M' : ι → Type*} [∀ i, TopologicalSpace (M' i)]
+    [∀ i, ChartedSpace (H' i) (M' i)] {f : ∀ i, M i → M' i} {x : ∀ i, M i}
+    (hf : ∀ i, MDifferentiableAt (I i) (I' i) (f i) (x i))
+    (hinj : ∀ i, Function.Injective (mfderiv (I i) (I' i) (f i) (x i))) :
+    Function.Injective (mfderiv (ModelWithCorners.pi I) (ModelWithCorners.pi I') (Pi.map f) x) := by
+  rw [mfderiv_piMap hf]
+  exact Function.Injective.piMap hinj
+
 /-- The reindexing `x ↦ (j ↦ x (σ j))` of a finite product of manifolds along `σ : ι' → ι` has
 derivative the same reindexing `Pi.compRightL` of the product of the model spaces. -/
 theorem hasMFDerivAt_precomp {ι' : Type*} [Fintype ι'] (σ : ι' → ι) (x : ∀ i, M i) :
@@ -163,7 +212,7 @@ variable [DecidableEq ι]
 factor of the product of the model spaces. -/
 theorem hasMFDerivAt_update (x : ∀ i, M i) (i : ι) (y : M i) :
     HasMFDerivAt (I i) (ModelWithCorners.pi I) (update x i) y
-      (ContinuousLinearMap.pi (Pi.single i (ContinuousLinearMap.id 𝕜 (E i)))) := by
+      (ContinuousLinearMap.single 𝕜 E i) := by
   refine ⟨(contMDiff_update (I := I) (n := 0) x i).continuous.continuousAt, ?_⟩
   -- Read in the charts at `y` and at `update x i y`, the insertion is the insertion
   -- `update c i` of the model spaces, where `c` is the image of `update x i y`.
@@ -179,9 +228,13 @@ theorem hasMFDerivAt_update (x : ∀ i, M i) (i : ι) (y : M i) :
     · simp [writtenInExtChartAt, c, hj]
   convert (hasFDerivAt_update c _).hasFDerivWithinAt.congr_of_eventuallyEq h ?_ using 1
   · -- The tangent spaces are the model spaces, identified by `tangentSpaceCastModel`, which is
-    -- the identity by definition.
-    ext
-    rfl
+    -- the identity by definition, and the derivative of the insertion in Mathlib's
+    -- `hasFDerivAt_update` is the inclusion `ContinuousLinearMap.single` written as a `pi` map.
+    ext w j
+    change Pi.single i w j = ContinuousLinearMap.pi (Pi.single i (.id 𝕜 (E i))) w j
+    rcases eq_or_ne j i with rfl | hj
+    · simp
+    · simp [hj]
   · funext j
     rcases eq_or_ne j i with rfl | hj
     · simp [writtenInExtChartAt, c]
@@ -191,8 +244,69 @@ theorem hasMFDerivAt_update (x : ∀ i, M i) (i : ι) (y : M i) :
 factor of the product of the model spaces. -/
 @[simp]
 theorem mfderiv_update (x : ∀ i, M i) (i : ι) (y : M i) :
-    mfderiv (I i) (ModelWithCorners.pi I) (update x i) y =
-      ContinuousLinearMap.pi (Pi.single i (ContinuousLinearMap.id 𝕜 (E i))) :=
+    mfderiv (I i) (ModelWithCorners.pi I) (update x i) y = ContinuousLinearMap.single 𝕜 E i :=
   (hasMFDerivAt_update x i y).mfderiv
+
+/-- The slice `y ↦ f (update x i y)` through `x` in the direction of the `i`-th factor of a map on a
+finite product of manifolds, differentiable at `x`, has derivative at `x i` the derivative of `f`
+at `x` restricted to that factor by `ContinuousLinearMap.single`. -/
+theorem mfderiv_comp_update {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] {H' : Type*}
+    [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'} {N : Type*} [TopologicalSpace N]
+    [ChartedSpace H' N] {f : (∀ i, M i) → N} {x : ∀ i, M i}
+    (hf : MDifferentiableAt (ModelWithCorners.pi I) J f x) (i : ι) :
+    mfderiv (I i) J (fun y ↦ f (update x i y)) (x i) =
+      mfderiv (ModelWithCorners.pi I) J f x ∘L ContinuousLinearMap.single 𝕜 E i := by
+  have h := mfderiv_comp_of_eq hf (hasMFDerivAt_update x i (x i)).mdifferentiableAt
+    (update_eq_self i x)
+  -- The base point `update x i (x i)` of the derivative of `f` occurs in the type of its tangent
+  -- space, so `simp` cannot replace it by `x`; `rw` can.
+  rwa [update_eq_self, mfderiv_update] at h
+
+/-- A map on a finite product of manifolds, differentiable at `x`, has vanishing derivative there
+exactly when each of its coordinate slices `y ↦ f (update x i y)` has vanishing derivative at
+`x i`. This is the finite-product analogue of the vanishing of a derivative on `M × M'` through
+its two slices. -/
+theorem mfderiv_eq_zero_iff_forall_mfderiv_comp_update_eq_zero {E' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
+    {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] {f : (∀ i, M i) → N} {x : ∀ i, M i}
+    (hf : MDifferentiableAt (ModelWithCorners.pi I) J f x) :
+    mfderiv (ModelWithCorners.pi I) J f x = 0 ↔
+      ∀ i, mfderiv (I i) J (fun y ↦ f (update x i y)) (x i) = 0 := by
+  simp only [mfderiv_comp_update hf]
+  refine ⟨fun h i ↦ by rw [h]; exact ContinuousLinearMap.zero_comp _, fun h ↦ ?_⟩
+  -- A tangent vector of the product is the sum of its components, each inserted in its factor.
+  refine ContinuousLinearMap.ext fun v ↦ ?_
+  refine (ContinuousLinearMap.sum_comp_single (L := mfderiv (ModelWithCorners.pi I) J f x)
+    (v := v)).symm.trans ?_
+  -- Each summand is the slice derivative `h i`, evaluated through the tangent-space synonyms.
+  exact Finset.sum_eq_zero fun i _ ↦ (DFunLike.congr_fun (h i) (v i)).trans rfl
+
+section ModelSpace
+
+variable {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+
+omit [DecidableEq ι] in
+/-- On `∀ i, E i`, read as the finite product of the model spaces `E i`, manifold derivatives of
+maps into a normed space are Fréchet derivatives: `f` has derivative `f'` for the product model
+exactly when it has Fréchet derivative `f'`, the tangent spaces being identified with the model
+spaces by `tangentSpaceCastModel`. -/
+theorem hasMFDerivAt_pi_modelWithCornersSelf_iff {f : (∀ i, E i) → F'} {x : ∀ i, E i}
+    {f' : (∀ i, E i) →L[𝕜] F'} :
+    HasMFDerivAt (ModelWithCorners.pi fun i ↦ 𝓘(𝕜, E i)) 𝓘(𝕜, F') f x
+      ((tangentSpaceCastModel 𝓘(𝕜, F') (f x)).symm.toContinuousLinearMap ∘L f' ∘L
+        (tangentSpaceCastModel (ModelWithCorners.pi fun i ↦ 𝓘(𝕜, E i)) x).toContinuousLinearMap) ↔
+      HasFDerivAt f f' x := by
+  -- The extended chart of the product model at `x` is the identity, like that of each factor.
+  have hext : extChartAt (ModelWithCorners.pi fun i ↦ 𝓘(𝕜, E i)) x = PartialEquiv.refl _ := by
+    rw [extChartAt_pi]
+    simp only [extChartAt_model_space_eq_id]
+    exact PartialEquiv.pi_refl
+  rw [HasMFDerivAt, writtenInExtChartAt, hext, extChartAt_model_space_eq_id,
+    ModelWithCorners.range_eq_univ, hasFDerivWithinAt_univ]
+  -- What remains differs from the claim only by the casts `tangentSpaceCastModel`, which are
+  -- identities by definition, and by the continuity that a Fréchet derivative implies.
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨h.continuousAt, h⟩⟩
+
+end ModelSpace
 
 end TauCeti

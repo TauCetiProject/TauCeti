@@ -6,7 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Homology.Additive
-public import Mathlib.CategoryTheory.Adjunction.Basic
+public import Mathlib.Algebra.Homology.HomotopyCategory
+public import Mathlib.Algebra.Homology.HomotopyCategory.Shift
+public import Mathlib.Algebra.Homology.HomotopyCategory.SingleFunctors
+public import Mathlib.CategoryTheory.Adjunction.Additive
+public import Mathlib.CategoryTheory.Localization.Adjunction
+public import Mathlib.CategoryTheory.Shift.Adjunction
+public import TauCeti.CategoryTheory.Shift.CommShift
 
 /-!
 # Adjunctions on homological complexes
@@ -16,8 +22,15 @@ of any fixed shape. Its unit, counit and transposition of chain maps are compute
 In particular, applying this construction to extension and restriction of scalars gives the
 adjunction on unbounded module complexes used to derive extension of scalars.
 
-The construction uses Mathlib's `NatTrans.mapHomologicalComplex` for the unit and counit;
-no exactness, boundedness or existence of homology is required.
+The construction on complexes uses Mathlib's `NatTrans.mapHomologicalComplex` for the unit
+and counit; no exactness, boundedness or existence of homology is required.
+
+An adjunction of additive functors also descends to homotopy categories
+(`Adjunction.mapHomotopyCategory`) when the quotient functors localize at homotopy
+equivalences. Its unit and counit are the images of those on complexes. For cochain complexes
+indexed by `ℤ`, it is compatible with the shifts (`Adjunction.mapHomotopyCategory_commShift`).
+On a complex `X[n]` with a single nonzero term, the counit on cochain complexes is the counit of
+`L ⊣ R` placed in degree `n`.
 -/
 
 public section
@@ -73,5 +86,125 @@ theorem mapHomologicalComplex_homEquiv_symm_f
     (((adj.mapHomologicalComplex c).homEquiv K L).symm f).f i =
       (adj.homEquiv (K.X i) (L.X i)).symm (f.f i) := by
   simp [homEquiv_counit]
+
+section Homotopy
+
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
+  {L : C ⥤ D} {R : D ⥤ C} [L.Additive] (a : L ⊣ R) {ι : Type*} (c : ComplexShape ι)
+
+variable [(HomotopyCategory.quotient C c).IsLocalization (homotopyEquivalences C c)]
+  [(HomotopyCategory.quotient D c).IsLocalization (homotopyEquivalences D c)]
+
+/-- An additive adjunction descends to homotopy categories when the quotients localize
+at homotopy equivalences. -/
+noncomputable def mapHomotopyCategory :
+    letI := a.right_adjoint_additive
+    L.mapHomotopyCategory c ⊣ R.mapHomotopyCategory c := by
+  letI := a.right_adjoint_additive
+  letI : CatCommSq (L.mapHomologicalComplex c) (HomotopyCategory.quotient _ _)
+      (HomotopyCategory.quotient _ _) (L.mapHomotopyCategory c) :=
+    ⟨(L.mapHomotopyCategoryFactors _).symm⟩
+  letI : CatCommSq (R.mapHomologicalComplex c) (HomotopyCategory.quotient _ _)
+      (HomotopyCategory.quotient _ _) (R.mapHomotopyCategory c) :=
+    ⟨(R.mapHomotopyCategoryFactors _).symm⟩
+  exact
+  (a.mapHomologicalComplex c).localization (HomotopyCategory.quotient _ _)
+    (homotopyEquivalences _ _) (HomotopyCategory.quotient _ _) (homotopyEquivalences _ _) _ _
+
+/-- The unit of the adjunction on homotopy categories is the image of the unit on complexes. -/
+@[simp]
+lemma mapHomotopyCategory_unit_app (K : HomologicalComplex C c) :
+    letI := a.right_adjoint_additive
+    (a.mapHomotopyCategory c).unit.app ((HomotopyCategory.quotient C c).obj K) =
+      (HomotopyCategory.quotient C c).map ((a.mapHomologicalComplex c).unit.app K) := by
+  have := a.right_adjoint_additive
+  have hL := (L.mapHomotopyCategoryFactors c).inv_hom_id_app K
+  have hR := (R.mapHomotopyCategoryFactors c).inv_hom_id_app ((L.mapHomologicalComplex c).obj K)
+  simp only [Functor.mapHomotopyCategoryFactors_hom_app, Category.comp_id] at hL hR
+  simp [mapHomotopyCategory, hL, hR]
+
+/-- The counit of the adjunction on homotopy categories is the image of the counit on
+complexes. -/
+@[simp]
+lemma mapHomotopyCategory_counit_app (K : HomologicalComplex D c) :
+    letI := a.right_adjoint_additive
+    (a.mapHomotopyCategory c).counit.app ((HomotopyCategory.quotient D c).obj K) =
+      (HomotopyCategory.quotient D c).map ((a.mapHomologicalComplex c).counit.app K) := by
+  simp only [mapHomotopyCategory, localization_counit_app, Iso.symm_inv,
+    Functor.mapHomotopyCategoryFactors_hom_app]
+  exact (Functor.map_id _ _ =≫ _).trans ((Category.id_comp _).trans (Category.id_comp _))
+
+end Homotopy
+
+section Shift
+
+variable {C D : Type*} [Category* C] [Category* D] [Preadditive C] [Preadditive D]
+  {L : C ⥤ D} {R : D ⥤ C} [L.Additive] (a : L ⊣ R)
+
+/-- The unit of the adjunction on cochain complexes indexed by `ℤ` commutes with the shifts. -/
+instance mapHomologicalComplex_unit_commShift :
+    letI := a.right_adjoint_additive
+    NatTrans.CommShift (a.mapHomologicalComplex (.up ℤ)).unit ℤ := by
+  have := a.right_adjoint_additive
+  refine ⟨fun n ↦ ?_⟩
+  ext K i
+  simp [Functor.commShiftIso_comp_hom_app]
+
+variable [(HomotopyCategory.quotient C (.up ℤ)).IsLocalization (homotopyEquivalences C (.up ℤ))]
+  [(HomotopyCategory.quotient D (.up ℤ)).IsLocalization (homotopyEquivalences D (.up ℤ))]
+
+/-- The adjunction induced on the homotopy categories of cochain complexes indexed by `ℤ` is
+compatible with the shifts. -/
+instance mapHomotopyCategory_commShift :
+    letI := a.right_adjoint_additive
+    (a.mapHomotopyCategory (.up ℤ)).CommShift ℤ := by
+  have := a.right_adjoint_additive
+  refine Adjunction.CommShift.mk' _ _ ?_
+  have h : Functor.whiskerLeft (HomotopyCategory.quotient C (.up ℤ))
+      (a.mapHomotopyCategory (.up ℤ)).unit =
+      (HomotopyCategory.quotient C (.up ℤ)).rightUnitor.hom ≫
+      (HomotopyCategory.quotient C (.up ℤ)).leftUnitor.inv ≫
+      Functor.whiskerRight (a.mapHomologicalComplex (.up ℤ)).unit _ ≫
+      (Functor.associator _ _ _).hom ≫
+      Functor.whiskerLeft _ (R.mapHomotopyCategoryFactors _).inv ≫
+      (Functor.associator _ _ _).inv ≫
+      Functor.whiskerRight (L.mapHomotopyCategoryFactors _).inv _ ≫
+      (Functor.associator _ _ _).hom := by
+    ext K
+    simp [Functor.mapHomotopyCategoryFactors]
+  have : NatTrans.CommShift (Functor.whiskerLeft (HomotopyCategory.quotient C (.up ℤ))
+      (a.mapHomotopyCategory (.up ℤ)).unit) ℤ := by
+    rw [h]
+    infer_instance
+  exact TauCeti.natTrans_commShift_of_whiskerLeft (HomotopyCategory.quotient C (.up ℤ))
+
+end Shift
+
+section Single
+
+variable {C D : Type*} [Category* C] [Category* D] [Abelian C] [Abelian D]
+  {L : C ⥤ D} {R : D ⥤ C} [L.Additive] [R.Additive] (a : L ⊣ R)
+
+/-- On the complex `X[n]` with a single nonzero term, the counit of the adjunction on cochain
+complexes is the counit `L(R(X)) ⟶ X` placed in degree `n`. -/
+lemma mapHomologicalComplex_map_mapCochainComplexSingleFunctor_inv_app_comp_counit_app
+    (n : ℤ) (X : D) :
+    (L.mapHomologicalComplex _).map ((R.mapCochainComplexSingleFunctor n).inv.app X) ≫
+        (a.mapHomologicalComplex _).counit.app ((CochainComplex.singleFunctor D n).obj X) =
+      (L.mapCochainComplexSingleFunctor n).hom.app (R.obj X) ≫
+        (CochainComplex.singleFunctor D n).map (a.counit.app X) := by
+  ext i
+  by_cases hi : i = n
+  · subst hi
+    -- `CochainComplex.singleFunctor` abbreviates the single-complex functor, so its map
+    -- is definitionally `HomologicalComplex.single.map`; expose that map for its component lemma.
+    have e : (CochainComplex.singleFunctor D i).map (a.counit.app X) =
+        (HomologicalComplex.single D (.up ℤ) i).map (a.counit.app X) := rfl
+    simp [Functor.mapCochainComplexSingleFunctor, e, HomologicalComplex.single_map_f_self]
+  · simp only [Functor.mapCochainComplexSingleFunctor, HomologicalComplex.comp_f,
+      HomologicalComplex.singleMapHomologicalComplex_hom_app_ne _ _ hi, zero_comp]
+    exact (HomologicalComplex.isZero_single_obj_X (.up ℤ) n X i hi).eq_of_tgt _ _
+
+end Single
 
 end CategoryTheory.Adjunction

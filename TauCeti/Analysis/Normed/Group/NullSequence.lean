@@ -10,7 +10,12 @@ import Mathlib.Data.Set.Countable
 import TauCeti.Order.Filter.Cofinite.Seq
 
 /-!
-# Assembling null sequences from countably many finite sets
+# Null sequences
+
+In a seminormed commutative group, the tail suprema `⨆ j, ‖u (N + j) - v‖` of a sequence `u`
+converging to `v` form a null sequence (`Filter.Tendsto.tendsto_iSup_norm_add_sub`).
+
+## Assembling null sequences from countably many finite sets
 
 In a seminormed group, countably many finite sets whose norms are bounded by a sequence tending
 to `0`, together with one further finite set, can all be listed in the range of a single sequence
@@ -21,6 +26,18 @@ Grothendieck's compactness lemma.
 public section
 
 open Filter Metric Set Topology
+
+/-- If `u n → v`, the tail suprema `⨆ j, ‖u (N + j) - v‖` tend to `0`. -/
+theorem Filter.Tendsto.tendsto_iSup_norm_add_sub {F : Type*} [SeminormedAddCommGroup F]
+    {u : ℕ → F} {v : F} (h : Tendsto u atTop (𝓝 v)) :
+    Tendsto (fun N ↦ ⨆ j, ‖u (N + j) - v‖) atTop (𝓝 0) := by
+  refine Metric.tendsto_atTop.2 fun ε hε ↦ ?_
+  obtain ⟨N₀, hN₀⟩ := Metric.tendsto_atTop.1 h (ε / 2) (half_pos hε)
+  refine ⟨N₀, fun N hN ↦ ?_⟩
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (Real.iSup_nonneg fun _ ↦ norm_nonneg _)]
+  refine (ciSup_le fun j ↦ ?_).trans_lt (half_lt_self hε)
+  rw [← dist_eq_norm_sub]
+  exact (hN₀ (N + j) (by omega)).le
 
 variable {E : Type*} [SeminormedAddGroup E]
 

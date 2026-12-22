@@ -86,7 +86,7 @@ theorem of_bijective_quotientMap_pow
     rw [Submodule.map_smul''] at hmap
     have : μ (z - 1 ⊗ₜ i) ∈ J := by
       simpa [Ideal.smul_eq_mul] using
-        IsConcreteLE.le_iff.mp (smul_mono_right J le_top) hmap
+        IsMemLE.le_iff_mem_imp_mem.mp (smul_mono_right J le_top) hmap
     simpa [hμz, hμ] using J.neg_mem_iff.mpr this
   have him : (i : A) ∈ m ^ (j + c) := by
     rw [← Ideal.Quotient.eq_zero_iff_mem]

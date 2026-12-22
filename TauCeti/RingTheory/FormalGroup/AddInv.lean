@@ -159,7 +159,7 @@ theorem coeff_one_addInvX : PowerSeries.coeff 1 F.addInvX = -1 := by
 /-- Over a nontrivial ring, the formal inverse has order `1`. -/
 @[simp]
 theorem order_addInvX [Nontrivial R] : F.addInvX.order = 1 :=
-  (PowerSeries.order_eq_one_iff_of_constantCoeff_eq_zero F.constantCoeff_addInvX).mpr (by simp)
+  PowerSeries.order_eq_one_iff.mpr ⟨by simp, F.constantCoeff_addInvX⟩
 
 /-- The formal inverse can be substituted into power series. -/
 theorem hasSubst_addInvX : PowerSeries.HasSubst F.addInvX :=

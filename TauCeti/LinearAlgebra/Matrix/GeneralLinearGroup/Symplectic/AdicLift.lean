@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Lift
 public import TauCeti.RingTheory.AdicCompletion.Pi
+import TauCeti.LinearAlgebra.SModEq.Basic
 
 /-!
 # Lifting symplectic matrices along an adically complete quotient
@@ -105,7 +106,7 @@ theorem exists_mem_symplecticGroup_sub_mem (I : Ideal R) [IsAdicComplete I R]
   · rw [SymplecticGroup.mem_iff, ← sub_eq_zero]
     ext i j
     refine IsHausdorff.haus (I := I) inferInstance _ fun n ↦
-      (Ideal.smodEq_smul_top_iff_sub_mem _ _ _).mpr ?_
+      SModEq.ideal_smul_top_iff_sub_mem.mpr ?_
     simpa using mul_J_mul_transpose_sub_J_mem_of_sub_mem (hLn n)
       (fun i j ↦ Ideal.pow_le_pow_right (by omega) ((seq n).property i j)) i j
   · have h0 : (seq 0).val = M := rfl

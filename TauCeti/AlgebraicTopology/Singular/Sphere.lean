@@ -23,7 +23,8 @@ public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.AlgebraicTopology.Singular.BettiNumber
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
-import TauCeti.Topology.Homotopy.PuncturedStarConvex
+import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Determinant
+import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
 # The homology of spheres
@@ -133,6 +134,8 @@ Coefficients are an object `R` of an abelian category with coproducts.
 * `TauCeti.singularHomologyTopCatSphereGenerator` and
   `TauCeti.exists_eq_smul_singularHomologyTopCatSphereGenerator`: with coefficients in a ring `k`,
   the standard generator of `Hₙ₊₁(TopCat.sphere (n + 1); k)`, of which every class is a multiple.
+* `TauCeti.singularHomologyTopCatSphereGeneratorCoord`: the coordinate along the standard generator,
+  a linear equivalence `Hₙ₊₁(TopCat.sphere (n + 1); k) ≃ k` sending the generator to `1`.
 * `ModuleCat.finrank_singularHomology_sphere`: with coefficients in a free module `M` of finite
   rank, `H_q(Sᵈ; M)` is free of rank `rank M` for `q = 0` and for `q = d` (of rank `2 rank M`
   when `d = q = 0`), and vanishes otherwise.
@@ -148,6 +151,8 @@ Coefficients are an object `R` of an abelian category with coproducts.
   strong rank condition, the unit sphere of a real normed space `E` of dimension `n + 1`, and the
   complement `E ∖ {y}` of a point in `E`, have Betti number `1` in degrees `0` and `n` (`2` in
   degree `0` when `n = 0`) and `0` in every other degree.
+* `TauCeti.nontrivial_singularHomology_sphere`: with coefficients in a nontrivial ring, the top
+  homology of the unit sphere of a real normed space of dimension at least two is nontrivial.
 
 ## References
 
@@ -242,7 +247,7 @@ lemma reducedSingularHomologySphereIsoOfFinrankEq_hom [FiniteDimensional ℝ E] 
     (hEF : finrank ℝ E = finrank ℝ F) (k : ℕ) :
     (reducedSingularHomologySphereIsoOfFinrankEq R hEF k).hom =
       (reducedSingularHomologyFunctor R k).map
-        (TopCat.ofHom (sphereHomeomorphOfFinrankEq hEF : C(sphere (0 : E) 1, sphere (0 : F) 1))) :=
+        (TopCat.ofHom (sphereHomeomorphOfFinrankEq hEF).toContinuousMap) :=
   (rfl)
 
 end Normed
@@ -707,6 +712,22 @@ theorem reducedSingularHomologyFunctor_map_unitSphereMap {n : ℕ} (hE : finrank
     LinearIsometry.ext fun x ↦ by simp [← hl]
   exact reducedSingularHomologyFunctor_map_list_prod_reflection R hE l
 
+/-- **A linear isometry acts on the top homology of a sphere by the sign of its determinant.**
+For a real inner product space `E` of dimension `n + 2` and a linear isometry `f : E →ₗᵢ[ℝ] E`,
+the restriction of `f` to the unit sphere `S` induces multiplication by `sign (det f) = ±1` on
+`Hₙ₊₁(S)`. -/
+theorem singularHomologyFunctor_map_unitSphereMap {n : ℕ} (hE : finrank ℝ E = n + 2)
+    (f : E →ₗᵢ[ℝ] E) :
+    ((AlgebraicTopology.singularHomologyFunctor C (n + 1)).obj R).map
+        (TopCat.ofHom ⟨f.unitSphereMap, f.continuous_unitSphereMap⟩) =
+      (SignType.sign (LinearMap.det f.toLinearMap) : ℤ) • 𝟙 _ := by
+  -- In positive degrees ordinary and reduced homology agree naturally.
+  have h := (reducedSingularHomologySuccIso R n).hom.naturality
+    (TopCat.ofHom ⟨f.unitSphereMap, f.continuous_unitSphereMap⟩)
+  rw [reducedSingularHomologyFunctor_map_unitSphereMap R hE] at h
+  rw [← cancel_epi ((reducedSingularHomologySuccIso R n).hom.app _), ← h]
+  simp
+
 /-- **Change of basis for the generators of the homology of spheres.**  For two orthonormal bases
 `b` and `c` of a real inner product space, indexed by `Fin (n + 1)`, the generator of `H_redₙ(S)`
 determined by `c` is `sign (det_b c) = ±1` times the generator determined by `b`. -/
@@ -717,10 +738,8 @@ theorem reducedSingularHomologySphereIso_hom_eq_sign_det_smul {n : ℕ}
   -- The linear isometry `f` carrying `b` to `c` has determinant `det_b c`.
   let f := b.equiv c (Equiv.refl _)
   have hf : ∀ i, f (b i) = c i := by simp [f]
-  have hfb : f.toLinearIsometry.toLinearMap ∘ b.toBasis = c := funext fun i ↦ by simp [hf]
-  have hdet : LinearMap.det f.toLinearIsometry.toLinearMap = b.toBasis.det c := by
-    have := b.toBasis.det_comp f.toLinearIsometry.toLinearMap b.toBasis
-    rwa [Basis.det_self, mul_one, hfb, eq_comm] at this
+  have hdet : LinearMap.det f.toLinearIsometry.toLinearMap = b.toBasis.det c :=
+    b.det_equiv_refl c
   have hsq : (SignType.sign (b.toBasis.det c) : ℤ) * SignType.sign (b.toBasis.det c) = 1 := by
     rcases b.det_to_matrix_orthonormalBasis_real c with h | h <;> simp [h]
   have := reducedSingularHomologySphereIso_hom_naturality R b c f.toLinearIsometry hf
@@ -930,6 +949,51 @@ theorem singularHomology_topCatSphere_eq_smul_generator {k : Type w} [Ring k] (m
     ← reducedSingularHomologySuccIso_hom]
   exact (Iso.inv_hom_id_apply ((reducedSingularHomologySuccIso _ m).app _) z).symm
 
+/-- **The standard generator of `H_redₙ(TopCat.sphere n)`, read on the unit sphere of
+`EuclideanSpace ℝ (Fin (n + 1))`.**  In the smallest universe, `TopCat.sphere n` is the universe
+lift of that unit sphere, and `ULift.down` carries its standard generator
+`TauCeti.reducedSingularHomologyTopCatSphereIso` to the generator
+`TauCeti.reducedSingularHomologySphereIso` determined by the standard basis. -/
+@[reassoc]
+theorem reducedSingularHomologyTopCatSphereIso_inv_comp_map_uliftDown {C : Type u}
+    [Category.{v} C] [HasCoproducts.{0} C] [Abelian C] (R : C) (n : ℕ) :
+    (reducedSingularHomologyTopCatSphereIso R n).inv ≫
+        (reducedSingularHomologyFunctor R n).map
+          (TopCat.ofHom ⟨ULift.down, continuous_uliftDown⟩ :
+            TopCat.sphere.{0} n ⟶ TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)) =
+      (reducedSingularHomologySphereIso R (EuclideanSpace.basisFun (Fin (n + 1)) ℝ)).inv := by
+  -- `ULift.down` is `TauCeti.diskBoundaryHomeomorph` followed by the linear isometry `L`
+  -- reindexing the coordinates back along `Equiv.ulift`, which matches the two standard bases.
+  set L := LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ
+    (Equiv.ulift.{0} : ULift.{0} (Fin (n + 1)) ≃ Fin (n + 1)) with hL
+  have hbasis (i : Fin (n + 1)) :
+      L.toLinearIsometry
+          (((EuclideanSpace.basisFun (ULift.{0} (Fin (n + 1))) ℝ).reindex Equiv.ulift) i) =
+        EuclideanSpace.basisFun (Fin (n + 1)) ℝ i := by
+    simp [hL]
+  let e := TopCat.isoOfHomeo (X := TopCat.sphere.{0} n)
+    (Y := TopCat.of (sphere (0 : EuclideanSpace ℝ (ULift.{0} (Fin (n + 1)))) 1))
+    (diskBoundaryHomeomorph (n + 1))
+  have hdown : (TopCat.ofHom ⟨ULift.down, continuous_uliftDown⟩ :
+        TopCat.sphere.{0} n ⟶ TopCat.of (sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)) =
+      e.hom ≫ TopCat.ofHom ⟨L.toLinearIsometry.unitSphereMap,
+          L.toLinearIsometry.continuous_unitSphereMap⟩ := by
+    refine TopCat.ext fun x ↦ Subtype.ext ?_
+    -- `diskBoundaryHomeomorph` reindexes the coordinates along `Equiv.ulift.symm`, which is
+    -- `L.symm` on the underlying vectors, and `L` undoes it.
+    have h : (diskBoundaryHomeomorph (n + 1) x : EuclideanSpace ℝ (ULift.{0} (Fin (n + 1)))) =
+        L.symm x.down := by
+      rw [hL, LinearIsometryEquiv.piLpCongrLeft_symm]
+      exact coe_diskBoundaryHomeomorph_apply x
+    exact ((congrArg L h).trans (L.apply_symm_apply _)).symm.trans
+      (L.toLinearIsometry.coe_unitSphereMap_apply _).symm
+  -- `e.hom` is the map `TauCeti.reducedSingularHomologyTopCatSphereIso_hom` starts with, written
+  -- through `TopCat.isoOfHomeo`; the last step closes this difference of presentation.
+  rw [Iso.inv_comp_eq, Iso.eq_comp_inv, reducedSingularHomologyTopCatSphereIso_hom,
+    ← reducedSingularHomologySphereIso_hom_naturality R _ _ _ hbasis, hdown, Functor.map_comp,
+    Category.assoc]
+  rfl
+
 end TopCatSphere
 
 section TopCatSphereGenerator
@@ -951,21 +1015,42 @@ lemma singularHomologyTopCatSphereGenerator_def (n : ℕ) :
         ((reducedSingularHomologyTopCatSphereIso (ModuleCat.of k k) (n + 1)).inv 1) :=
   (rfl)
 
+/-- **The coordinate along the standard generator**: the linear equivalence
+`Hₙ₊₁(TopCat.sphere (n + 1); k) ≃ k` of the standard identification of the reduced homology
+`TauCeti.reducedSingularHomologyTopCatSphereIso`, which sends the standard generator
+`TauCeti.singularHomologyTopCatSphereGenerator` to `1`. -/
+def singularHomologyTopCatSphereGeneratorCoord (n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} k) (n + 1)).obj
+      (ModuleCat.of k k)).obj (TopCat.sphere.{w} (n + 1)) ≃ₗ[k] k :=
+  (((reducedSingularHomologySuccIso (ModuleCat.of k k) n).app
+      (TopCat.sphere.{w} (n + 1))).symm ≪≫
+    reducedSingularHomologyTopCatSphereIso (ModuleCat.of k k) (n + 1)).toLinearEquiv
+
+/-- The inverse of the coordinate along the standard generator sends `1` to the generator. -/
+@[simp]
+theorem singularHomologyTopCatSphereGeneratorCoord_symm_one (n : ℕ) :
+    (singularHomologyTopCatSphereGeneratorCoord k n).symm 1 =
+      singularHomologyTopCatSphereGenerator k n := by
+  rw [singularHomologyTopCatSphereGeneratorCoord, Iso.toLinearEquiv_symm, Iso.toLinearEquiv_apply]
+  simp [singularHomologyTopCatSphereGenerator]
+
+/-- The coordinate of the standard generator is `1`. -/
+@[simp]
+theorem singularHomologyTopCatSphereGeneratorCoord_singularHomologyTopCatSphereGenerator
+    (n : ℕ) :
+    singularHomologyTopCatSphereGeneratorCoord k n (singularHomologyTopCatSphereGenerator k n) =
+      1 := by
+  rw [← singularHomologyTopCatSphereGeneratorCoord_symm_one, LinearEquiv.apply_symm_apply]
+
 /-- **Every class of `Hₙ₊₁(TopCat.sphere (n + 1); k)` is a multiple of the standard
-generator.** -/
+generator**, by its coordinate `TauCeti.singularHomologyTopCatSphereGeneratorCoord`. -/
 theorem exists_eq_smul_singularHomologyTopCatSphereGenerator (n : ℕ)
     (x : ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} k) (n + 1)).obj
       (ModuleCat.of k k)).obj (TopCat.sphere.{w} (n + 1))) :
     ∃ r : k, x = r • singularHomologyTopCatSphereGenerator k n := by
-  let E := ((reducedSingularHomologySuccIso (ModuleCat.of k k) n).app
-      (TopCat.sphere.{w} (n + 1))).symm ≪≫
-    reducedSingularHomologyTopCatSphereIso (ModuleCat.of k k) (n + 1)
-  refine ⟨E.hom x, ?_⟩
-  have h1 : E.inv (E.hom x) = x := by simp
-  have h2 : E.hom x = (E.hom x : k) • (1 : k) := by rw [smul_eq_mul, mul_one]
-  rw [h2, map_smul] at h1
-  refine h1.symm.trans (congrArg (E.hom x • ·) ?_)
-  simp [E, singularHomologyTopCatSphereGenerator]
+  refine ⟨singularHomologyTopCatSphereGeneratorCoord k n x, ?_⟩
+  rw [← singularHomologyTopCatSphereGeneratorCoord_symm_one, ← LinearEquiv.map_smul, smul_eq_mul,
+    mul_one, LinearEquiv.symm_apply_apply]
 
 end TopCatSphereGenerator
 
@@ -1204,5 +1289,16 @@ theorem bettiNumber_compl_singleton (hE : finrank ℝ E = n + 1) (y : E) (j : �
   rw [(complSingletonHomotopyEquivSphere y).bettiNumber_eq k j, bettiNumber_sphere k hE]
 
 end BettiNumber
+
+/-- **The top homology of a sphere is nontrivial.** With coefficients in a nontrivial ring `k`, the
+unit sphere `Sⁿ⁺¹` of a real normed space of dimension `n + 2` has `Hₙ₊₁(Sⁿ⁺¹; k) ≅ k`
+(`ContinuousMap.HomotopyEquiv.singularHomologySphereIso`), which is nontrivial. For `k = 𝔽₂`, a
+sphere of positive dimension does not have the mod-two homology of a point. -/
+theorem nontrivial_singularHomology_sphere (k : Type w) [Ring k] [Nontrivial k] {E : Type w}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ} (hE : finrank ℝ E = n + 2) :
+    Nontrivial (((singularChains k).obj (TopCat.of (sphere (0 : E) 1))).homology (n + 1)) :=
+  have : Nontrivial (ModuleCat.of k k) := inferInstanceAs (Nontrivial k)
+  ((ContinuousMap.HomotopyEquiv.refl _).singularHomologySphereIso (ModuleCat.of k k) hE
+    (Nat.le_add_left 1 n)).toLinearEquiv.toEquiv.nontrivial
 
 end TauCeti

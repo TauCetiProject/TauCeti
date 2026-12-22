@@ -17,7 +17,8 @@ a quasi-compact open receives a morphism from a finitely presented module that i
 there. Consequently, along a quasi-compact open immersion `j : U ⟶ X` into a quasi-compact
 quasi-separated scheme, a morphism `F ⟶ j^* H` from a finitely presented `𝒪_U`-module to the
 restriction of a quasi-coherent `𝒪_X`-module is the restriction of a morphism `G ⟶ H` from a
-finitely presented `𝒪_X`-module, and every finitely presented `𝒪_U`-module is the restriction of a
+finitely presented `𝒪_X`-module, two such morphisms out of the same `F` are restrictions of two
+morphisms out of the same `G`, and every finitely presented `𝒪_U`-module is the restriction of a
 finitely presented `𝒪_X`-module.
 
 The construction covers `X` by finitely many affine opens and enlarges the open of finite
@@ -151,6 +152,29 @@ theorem exists_isFinitePresentation_restrictFunctor_map_eq [CompactSpace X]
   have : IsIso ((restrictFunctor j).map b) := (isIso_restrictFunctor_map_iff_opensRange j b).mpr hb
   refine ⟨G, inferInstance, b ≫ p, asIso ((restrictFunctor j).map b) ≪≫ e, ?_⟩
   simp [CategoryTheory.Functor.map_comp, he]
+
+open Limits in
+/-- **Extension of pairs of morphisms from finitely presented modules.** Let `j : U ⟶ X` be a
+quasi-compact open immersion into a quasi-compact quasi-separated scheme and
+`φ₁ : F ⟶ j^* H₁`, `φ₂ : F ⟶ j^* H₂` two morphisms from a finitely presented `𝒪_U`-module to
+restrictions of quasi-coherent `𝒪_X`-modules. Then they are the restrictions of two morphisms
+`ψ₁ : G ⟶ H₁` and `ψ₂ : G ⟶ H₂` from one finitely presented `𝒪_X`-module, along a common
+isomorphism `j^* G ≅ F`. -/
+theorem exists_isFinitePresentation_restrictFunctor_map_eq_pair [CompactSpace X]
+    [QuasiSeparatedSpace X] {U : Scheme.{u}} (j : U ⟶ X) [IsOpenImmersion j] [QuasiCompact j]
+    {H₁ H₂ : X.Modules} [H₁.IsQuasicoherent] [H₂.IsQuasicoherent] {F : U.Modules}
+    [F.IsFinitePresentation] (φ₁ : F ⟶ H₁.restrict j) (φ₂ : F ⟶ H₂.restrict j) :
+    ∃ (G : X.Modules) (_ : G.IsFinitePresentation) (ψ₁ : G ⟶ H₁) (ψ₂ : G ⟶ H₂)
+      (e : G.restrict j ≅ F),
+      (restrictFunctor j).map ψ₁ = e.hom ≫ φ₁ ∧ (restrictFunctor j).map ψ₂ = e.hom ≫ φ₂ := by
+  -- Extend the morphism into the biproduct `H₁ ⊞ H₂` with components `φ₁` and `φ₂`.
+  obtain ⟨G, _, ψ, e, hψ⟩ := exists_isFinitePresentation_restrictFunctor_map_eq j
+    (H := H₁ ⊞ H₂) (φ₁ ≫ (restrictFunctor j).map biprod.inl +
+      φ₂ ≫ (restrictFunctor j).map biprod.inr)
+  refine ⟨G, inferInstance, ψ ≫ biprod.fst, ψ ≫ biprod.snd, e, ?_, ?_⟩
+  all_goals
+    rw [Functor.map_comp, hψ]
+    simp [← Functor.map_comp]
 
 /-- A finitely presented module on a quasi-compact open subscheme of a quasi-compact
 quasi-separated scheme extends to a finitely presented module on the whole scheme. -/

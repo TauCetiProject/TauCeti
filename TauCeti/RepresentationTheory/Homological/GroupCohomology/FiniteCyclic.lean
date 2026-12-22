@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
+public import Mathlib.GroupTheory.Divisible
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.FiniteCyclic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
@@ -89,12 +90,20 @@ Frobenius.
 
 ## Main results
 
+* `Rep.FiniteCyclicGroup.subsingleton_groupCohomology_trivial_even_iff_surjective_smul`:
+  positive even cohomology vanishes iff multiplication by the group order is surjective.
+* `Rep.FiniteCyclicGroup.subsingleton_groupCohomology_trivial_even_iff_surjective_pow`:
+  for trivial multiplicative coefficients the criterion is surjectivity of the power map.
+* `Rep.FiniteCyclicGroup.subsingleton_groupCohomology_trivial_even_of_isRootableBy`:
+  divisible trivial coefficients give vanishing in all positive even degrees.
 * `Rep.FiniteCyclicGroup.groupCohomologyπEven_surjective`: in positive even degree every class is
   represented by an element fixed by the generator.
 * `Rep.FiniteCyclicGroup.groupCohomologyπOdd_surjective`: in odd degree every class is represented
   by an element killed by the norm.
 * `Rep.FiniteCyclicGroup.finrank_groupCohomology_trivial_of_isTorsionBy`: if `|G|` kills the
   trivial coefficients `M`, then `Hⁱ(G, M)` has the same `finrank` as `M` in every degree.
+* `Rep.FiniteCyclicGroup.addOrderOf_groupCohomologyπEven_one`: the class of `1` has order `|G|`
+  in `H²(G, ℤ)`.
 * `Rep.FiniteCyclicGroup.carryCocycle_apply`,
   `Rep.FiniteCyclicGroup.carryCocycle_apply_pow`: the values of the carry cocycle.
 * `Rep.FiniteCyclicGroup.groupCohomologyπEven_two`,
@@ -133,7 +142,7 @@ open TauCeti (cyclicLog pow_cyclicLog cyclicLog_lt cyclicLog_pow cyclicLog_mul c
 
 namespace Rep.FiniteCyclicGroup
 
-open groupCohomology
+open _root_.groupCohomology
 
 variable {k G : Type u} [CommRing k] [CommGroup G] (A : Rep k G) (g : G)
   (hg : ∀ x, x ∈ Subgroup.zpowers g)
@@ -850,6 +859,39 @@ namespace Rep.FiniteCyclicGroup
 variable (k : Type u) {G : Type u} [CommRing k] [Group G] [Finite G] [IsCyclic G]
   (M : Type u) [AddCommGroup M] [Module k M]
 
+/-- For trivial coefficients, positive even cohomology of a finite cyclic group vanishes
+exactly when multiplication by the group order is surjective. -/
+theorem subsingleton_groupCohomology_trivial_even_iff_surjective_smul
+    (i : ℕ) [NeZero i] (hi : Even i) :
+    Subsingleton (groupCohomology (Rep.trivial k G M) i) ↔
+      Function.Surjective (fun m : M => (Nat.card G : k) • m) := by
+  let := Fintype.ofFinite G
+  let : CommGroup G := IsCyclic.commGroup
+  obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := G)
+  let e := groupCohomologyTrivialLinearEquivEven k g hg M i hi
+  exact e.toEquiv.subsingleton_congr.trans QuotSMulTop.subsingleton_iff_smul_right_surjective
+
+/-- For a finite cyclic group the positive even cohomology vanishes precisely
+when raising an element to the order of the group is surjective. -/
+theorem subsingleton_groupCohomology_trivial_even_iff_surjective_pow
+    (G M : Type) [Group G] [Finite G] [IsCyclic G] [CommGroup M]
+    (i : ℕ) [NeZero i] (hi : Even i) :
+    Subsingleton (groupCohomology (Rep.trivial ℤ G (Additive M)) i) ↔
+      Function.Surjective (fun u : M => u ^ Nat.card G) := by
+  rw [subsingleton_groupCohomology_trivial_even_iff_surjective_smul ℤ (Additive M) i hi]
+  simp only [natCast_zsmul]
+  rw [← Equiv.surjective_comp Additive.ofMul,
+    ← Equiv.comp_surjective (fun u : M => u ^ Nat.card G) Additive.ofMul]
+  simp only [Function.comp_def, ofMul_pow]
+
+/-- In particular, divisible coefficients give zero cohomology in every positive even degree. -/
+theorem subsingleton_groupCohomology_trivial_even_of_isRootableBy
+    (G M : Type) [Group G] [Finite G] [IsCyclic G] [CommGroup M] [IsRootableBy M ℕ]
+    (i : ℕ) [NeZero i] (hi : Even i) :
+    Subsingleton (groupCohomology (Rep.trivial ℤ G (Additive M)) i) :=
+  (subsingleton_groupCohomology_trivial_even_iff_surjective_pow G M i hi).mpr
+    (IsRootableBy.surjective_pow M ℕ (Nat.card_pos (α := G)).ne')
+
 /-- **The cohomology of a finite cyclic group with coefficients killed by its order.** If `G` is
 a finite cyclic group and `M` is a `k`-module with the trivial action on which multiplication by
 `|G|` vanishes, then `Hⁱ(G, M)` has the same `finrank` as `M` in every degree `i`. For instance, the
@@ -869,5 +911,29 @@ theorem finrank_groupCohomology_trivial_of_isTorsionBy
         hM.quotSMulTopEquiv.finrank_eq]
   · rw [(groupCohomologyTrivialLinearEquivOdd k g hg M i hi).finrank_eq,
       (Module.isTorsionBy_iff_torsionBy_eq_top _).1 hM, finrank_top]
+
+end Rep.FiniteCyclicGroup
+
+namespace Rep.FiniteCyclicGroup
+
+variable {G : Type} [CommGroup G] [Fintype G] (g : G) (hg : ∀ x, x ∈ Subgroup.zpowers g)
+
+/-- The class of `1` in `H²(G, ℤ)` of a finite cyclic group, which is the periodicity class
+represented by the carry cocycle of `1`, has order `|G|`. -/
+theorem addOrderOf_groupCohomologyπEven_one
+    (x : LinearMap.ker (applyAsHom (Rep.trivial ℤ G ℤ) g - 𝟙 _).hom.toLinearMap)
+    (hx : x.val = 1) :
+    addOrderOf (groupCohomologyπEven (Rep.trivial ℤ G ℤ) g hg 2 even_two x) = Nat.card G := by
+  -- A multiple `m • 1` is a norm of the trivial representation `ℤ` exactly when `|G| ∣ m`.
+  have key (m : ℕ) : m • groupCohomologyπEven (Rep.trivial ℤ G ℤ) g hg 2 even_two x = 0 ↔
+      Nat.card G ∣ m := by
+    rw [← map_nsmul, groupCohomologyπEven_eq_zero_iff, LinearMap.mem_range]
+    simp only [Representation.IntertwiningMap.coe_toLinearMap, SetLike.val_smul_of_tower, hx,
+      Int.nsmul_eq_mul, mul_one]
+    rw [← Int.natCast_dvd_natCast, dvd_def]
+    exact exists_congr fun y ↦ (Eq.congr_left (norm_trivial_hom_apply ℤ y)).trans
+      (by rw [smul_eq_mul, eq_comm])
+  exact Nat.dvd_antisymm (addOrderOf_dvd_iff_nsmul_eq_zero.2 ((key _).2 dvd_rfl))
+    ((key _).1 (addOrderOf_nsmul_eq_zero _))
 
 end Rep.FiniteCyclicGroup

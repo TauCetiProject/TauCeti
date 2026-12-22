@@ -55,8 +55,8 @@ is twice differentiable, the non-wandering set of the billiard map extended to t
 is the whole closed cylinder. -/
 theorem nonwanderingSet_closedBilliardMap (hχ : Differentiable ℝ (deriv χ)) :
     nonwanderingSet χ.closedBilliardMap = univ :=
-  χ.semiconj_cylinderInclusion.nonwanderingSet_eq_univ χ.continuous_cylinderInclusion
-    χ.denseRange_cylinderInclusion (nonwanderingSet_billiardMap hχ)
+  χ.semiconj_cylinderInclusion.nonwanderingSet_eq_univ continuous_cylinderInclusion
+    (denseRange_cylinderInclusion (by norm_num)) (nonwanderingSet_billiardMap hχ)
 
 end StrictConvexBilliardTable
 

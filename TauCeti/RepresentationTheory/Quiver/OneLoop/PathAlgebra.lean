@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
+public import Mathlib.Algebra.Polynomial.Basic
 public import TauCeti.RepresentationTheory.Quiver.OneLoop.Basic
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Basic
 
@@ -23,7 +24,7 @@ semiring; over a division ring, it is infinite-dimensional.
   `AddMonoidAlgebra k ℕ`.
 * `TauCeti.PathAlgebra.oneLoopAlgEquiv`: over a commutative semiring, this is an algebra
   equivalence sending a path to the monomial of degree its length
-  (`TauCeti.PathAlgebra.oneLoopAlgEquiv_single`).
+  (`TauCeti.PathAlgebra.oneLoopAlgEquiv_single`, `TauCeti.PathAlgebra.oneLoopAlgEquiv_ofPath`).
 * `TauCeti.not_module_finite_pathAlgebra_oneLoop`: the one-loop path algebra is not a finite
   module.
 -/
@@ -94,11 +95,10 @@ variable (k : Type w) [CommSemiring k]
 `ℕ` (equivalently, the polynomial algebra in one variable). -/
 noncomputable def oneLoopAlgEquiv :
     pathAlgebra k Quiver.OneLoop ≃ₐ[k] AddMonoidAlgebra k ℕ :=
-  { oneLoopRingEquiv k with
-    commutes' := fun r => by
-      rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
-      exact ((oneLoopLinearEquiv k).map_smul r 1).trans
-        (congrArg (r • ·) (map_one (oneLoopRingEquiv k))) }
+  .ofCommutes (oneLoopRingEquiv k) fun r => by
+    rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one]
+    exact ((oneLoopLinearEquiv k).map_smul r 1).trans
+      (congrArg (r • ·) (map_one (oneLoopRingEquiv k)))
 
 /-- The underlying ring equivalence of `oneLoopAlgEquiv` is `oneLoopRingEquiv`. -/
 @[simp]
@@ -111,6 +111,14 @@ its length with coefficient `c`. -/
 theorem oneLoopAlgEquiv_single (x : Quiver.TotalPath Quiver.OneLoop) (c : k) :
     oneLoopAlgEquiv k (single x c) = AddMonoidAlgebra.single x.2.2.length c :=
   oneLoopRingEquiv_single k x c
+
+open Polynomial in
+/-- A basis path on the one-loop quiver maps to the power of `X` given by its length. -/
+@[simp]
+theorem oneLoopAlgEquiv_ofPath (p : Quiver.TotalPath Quiver.OneLoop) :
+    oneLoopAlgEquiv k (ofPath p) = (X : k[X]) ^ p.2.2.length := by
+  simp only [ofPath_eq_single, oneLoopAlgEquiv_single, Polynomial.single_eq_monomial,
+    Polynomial.monomial_one_right_eq_X_pow]
 
 /-- The inverse algebra equivalence sends a monomial to the canonical path of its degree. -/
 @[simp]

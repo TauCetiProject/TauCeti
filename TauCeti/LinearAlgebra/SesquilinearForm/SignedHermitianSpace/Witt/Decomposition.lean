@@ -330,7 +330,7 @@ theorem IsHyperbolicFrame.equivalent_hyperbolic [FiniteDimensional K V] {ι : Ty
     { LinearMap.linearEquivOfInjective _ hxy.injective_hyperbolicFrameMap (by simp [← h, two_mul])
       with
       map_app' := fun u v ↦ by
-        simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_coe,
+        simp only [LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap,
           LinearMap.linearEquivOfInjective_apply, hxy.form_hyperbolicFrameMap] }
 
 /-- **Isotropic planes are hyperbolic.** Over a field whose involution is not the identity, a

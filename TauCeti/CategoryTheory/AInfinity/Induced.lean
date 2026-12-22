@@ -532,7 +532,8 @@ private noncomputable def liftTaylor :
 
 private theorem totalHomMap_liftTaylor (w : ReducedTensorWords R (TotalHom R D)) :
     totalHomMap R F (liftTaylor f hF hf w) = f.taylor w := by
-  rw [liftTaylor, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.ofInjective_symm_apply,
+  rw [liftTaylor, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.ofInjective_symm_apply,
     LinearMap.codRestrict_apply]
 
 private theorem totalHomMap_comp_liftTaylor :

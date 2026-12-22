@@ -131,11 +131,18 @@ theorem isIntegral_iff {x : ℍ[F,c₁,c₂,c₃]} :
 
 /-- **Integral quaternions over an integrally closed domain.** If `R` is integrally closed with
 fraction field `F`, a quaternion `x ∈ ℍ[F,c₁,c₂,c₃]` is integral over `R` exactly when its reduced
-trace `2 x.re + c₂ x.imI` and its reduced norm `normForm c₁ c₂ c₃ x` lie in `R`. -/
+trace `2 x.re + c₂ x.imI` and its reduced norm `normForm c₁ c₂ c₃ x` lie in `R`. The `R`-algebra
+structure may be any one compatible with the `F`-algebra structure. -/
 theorem isIntegral_iff_mem_range [IsFractionRing R F] [IsIntegrallyClosed R]
+    [alg : Algebra R ℍ[F,c₁,c₂,c₃]]
+    [tower : @IsScalarTower R F ℍ[F,c₁,c₂,c₃] _ _ alg.toSMul]
     {x : ℍ[F,c₁,c₂,c₃]} :
     IsIntegral R x ↔ 2 * x.re + c₂ * x.imI ∈ (algebraMap R F).range ∧
       normForm c₁ c₂ c₃ x ∈ (algebraMap R F).range := by
+  have halg : alg = QuaternionAlgebra.instAlgebra := Algebra.algebra_ext _ _ fun r => by
+    rw [@IsScalarTower.algebraMap_apply R F ℍ[F,c₁,c₂,c₃] _ _ _ _ _ alg tower]
+    rfl
+  cases halg
   simp only [isIntegral_iff, IsIntegrallyClosed.isIntegral_iff (R := R), RingHom.mem_range]
 
 end Field

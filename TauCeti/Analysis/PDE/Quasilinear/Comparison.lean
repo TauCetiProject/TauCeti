@@ -128,7 +128,7 @@ private theorem gradient_truncation_ae {ε : ℝ} (hε : 0 ≤ ε) (w : W1p mu O
       (W1p.gradient (W1p.posPartAbove (by norm_num) hε w)),
     W1p.gradient_posPart_ae (by norm_num) w,
     W1p.gradient_posPartAbove_ae (by norm_num) hε w] with x h₁ h₂ h₃
-  rw [truncation, W1p.gradient_sub, h₁, Pi.sub_apply, h₂, h₃]
+  rw [truncation, map_sub, h₁, Pi.sub_apply, h₂, h₃]
   by_cases h0 : 0 < W1p.value w x
   · by_cases hεx : ε < W1p.value w x
     · simp [indicator, h0, hεx, not_le.2 hεx]
@@ -294,7 +294,7 @@ private theorem ae_indicator_le_matrixBilinearForm_sub
   by_cases hx : x ∈ {x | 0 < W1p.value (u - v) x ∧ W1p.value (u - v) x ≤ ε}
   · rw [indicator_of_mem hx, indicator_of_mem hx]
     have hu : W1p.gradient u x = W1p.gradient (u - v) x + W1p.gradient v x := by
-      rw [W1p.gradient_sub, hgw, Pi.sub_apply, sub_add_cancel]
+      rw [map_sub, hgw, Pi.sub_apply, sub_add_cancel]
     rw [hu]
     refine le_matrixBilinearForm_add_sub (hA 0).pos ((hA _).lower_bound hxΩ _)
       (hlip x hxΩ _ _ _ _) ?_

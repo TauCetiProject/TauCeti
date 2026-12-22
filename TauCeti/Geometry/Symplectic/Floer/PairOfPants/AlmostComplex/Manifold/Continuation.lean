@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.ThricePuncturedSphere.End.Shift
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.AlmostComplex.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Manifold.Basic
@@ -41,7 +42,8 @@ coordinate, `β` is the smooth transition from `0` to `1`, and `J^c_q` is the co
   structure for every choice of neck positions;
 * far out on the end `q`, where `σ_q ≥ 2`, it is the continuation homotopy `J^c_q(σ_q - L q, t_q)`
   translated to the neck position, so for `L q ≥ 2` the neck `L q ≤ σ_q ≤ L q + 1` carries the
-  structure of a continuation cylinder; once `σ_q ≥ max 2 (L q + 1)` it is `J₂ q t_q`;
+  structure of a continuation cylinder; where `2 ≤ σ_q ≤ L q` it is `J₁ q t_q`, and once
+  `σ_q ≥ max 2 (L q + 1)` it is `J₂ q t_q`;
 * it is `J₀` where `σ_q ≤ 1` on every end;
 * for period-one end families that are jointly smooth on `ℝ × M`, it is jointly smooth in the neck
   positions, the point of `S` and the point of `M`, as a section of the tangent endomorphism bundle.
@@ -68,7 +70,12 @@ compactness of `M` is used.
   inner and outer families.
 * `pairOfPantsContinuationAlmostComplex_eq_continuationAlmostComplex`,
   `pairOfPantsContinuationAlmostComplex_cylindricalEndLift`,
+  `pairOfPantsContinuationAlmostComplex_positiveEndChart`,
+  `pairOfPantsContinuationAlmostComplex_eq_innerEndStructure`,
   `pairOfPantsContinuationAlmostComplex_eq_endStructure`: the structure far out on the ends.
+* `TauCeti.SmoothTwoForm.Compatible.pairOfPantsContinuationAlmostComplex_endShift`: translating
+  along the end `q` by `L q - c` moves its neck to the position `c`: beyond the collar, the
+  structure at the translated point is the structure with every neck at `c`.
 * `TauCeti.SmoothTwoForm.Compatible.contMDiff_pairOfPantsContinuationAlmostComplex`: joint
   smoothness in the neck positions, the domain point and the target point.
 
@@ -239,6 +246,35 @@ theorem pairOfPantsContinuationAlmostComplex_eq_endStructure {L : Puncture → �
   rw [pairOfPantsContinuationAlmostComplex_eq_continuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂ L hw,
     continuationAlmostComplex_of_one_le h₀ _ _ _ _ (by dsimp only; linarith)]
 
+/-- **The structure between the collar and the neck.** Where `2 ≤ σ_q ≤ L q` on the end `q`, past
+the collar and before the neck, the structure is the inner structure `J₁ q t_q`. No condition on
+the other neck positions and no periodicity is needed. -/
+theorem pairOfPantsContinuationAlmostComplex_eq_innerEndStructure {L : Puncture → ℝ}
+    {w : ThricePuncturedSphere} (hw : 2 ≤ q.endSign * (q.endCoord w).re)
+    (hwL : q.endSign * (q.endCoord w).re ≤ L q) :
+    h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L w = J₁ q (q.endCoord w).im := by
+  rw [pairOfPantsContinuationAlmostComplex_eq_continuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂ L hw,
+    continuationAlmostComplex_of_nonpos h₀ _ _ _ _ (by dsimp only; linarith)]
+
+/-- **The neck of an end in coordinates independent of its position.** Let `χ` be the translation
+`TauCeti.ThricePuncturedSphere.Puncture.endShift q (L q - c)` along the end `q`, which moves the
+neck at `L q` to the position `c ≤ L q`. At every point `w` whose signed longitudinal coordinate on
+the end `q` is at least `2`, the structure with neck positions `L` at `χ w` is the structure with
+every neck at `c` at `w`: both are the continuation homotopy `J^c_q(σ_q - c, t_q)`. -/
+theorem pairOfPantsContinuationAlmostComplex_endShift {L : Puncture → ℝ} {c : ℝ} (hc : c ≤ L q)
+    {w : ThricePuncturedSphere} (hw : 2 ≤ q.endSign * (q.endCoord w).re)
+    (hχ : q.endShift (L q - c) w ≠ 0 ∧ q.endShift (L q - c) w ≠ 1) :
+    h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L ⟨q.endShift (L q - c) w, hχ⟩ =
+      h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ (fun _ ↦ c) w := by
+  have hcw : (w : ℂ) ≠ q.endCenter := q.ne_endCenter_of_endSign_mul_re_endCoord_pos (by linarith)
+  have hσ := q.endSign_mul_re_endCoord_endShift (L q - c) hcw
+  rw [pairOfPantsContinuationAlmostComplex_eq_continuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂ L
+      (w := ⟨_, hχ⟩) (by dsimp only; rw [hσ]; linarith),
+    pairOfPantsContinuationAlmostComplex_eq_continuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂ _ hw]
+  dsimp only
+  rw [hσ, q.im_endCoord_endShift _ hcw, show q.endSign * (q.endCoord w).re + (L q - c) - L q =
+    q.endSign * (q.endCoord w).re - c by ring]
+
 /-- **The structure on an end, in end coordinates.** If `J₁ q` and `J₂ q` have period one in `t`,
 then at the point of the part `σ_q > 0` of the end `q` with end coordinates `z = s + i t`, the
 Cayley coordinate of the structure relative to `J₀` is `β(±s - 1) • cayley (J^c_q(±s - L q, t))`,
@@ -272,6 +308,22 @@ theorem pairOfPantsContinuationAlmostComplex_cylindricalEndLift (hJ₁p : Period
       (h₀.isNondegenerate.tames_iff.mp (h₀.tames_continuationAlmostComplex _ _ _ _ _) x) ?_
     rw [cayley_pairOfPantsContinuationAlmostComplex_cylindricalEndLift_of_pos h₀ J₁ J₂ hJ₁ hJ₂
       hJ₁p hJ₂p L w hw (by linarith) x, smoothTransition.one_of_one_le (by linarith), one_smul]
+
+/-- **The structure on an end, in its positive end chart.** If `J₁ q` and `J₂ q` have period one in
+`t`, then on the part `s ≥ 2` of the end `q`, read in its positive end chart `φ'_q`, the structure
+is the continuation homotopy `J^c_q(s - L q, ±t)` from `J₁ q` to `J₂ q`. -/
+theorem pairOfPantsContinuationAlmostComplex_positiveEndChart (hJ₁p : Periodic (J₁ q) 1)
+    (hJ₂p : Periodic (J₂ q) 1) (L : Puncture → ℝ) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
+    (hζS : Floer.positiveEndChart q ζ ∈ Floer.thricePuncturedSphereReal) :
+    h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L
+        ⟨Complex.equivRealProdCLM.symm (Floer.positiveEndChart q ζ), hζS⟩ =
+      h₀.continuationAlmostComplex (J₁ q) (J₂ q) (hJ₁ q) (hJ₂ q) (ζ.1 - L q, q.endSign * ζ.2) := by
+  obtain ⟨s, t⟩ := ζ
+  refine (pairOfPantsContinuationAlmostComplex_cylindricalEndLift h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p L _
+    (z := Complex.equivRealProdCLM.symm (q.endSign * s, q.endSign * t)) ?_ ?_).trans ?_
+  · simp only [Floer.positiveEndChart_mk, Floer.equivRealProdCLM_symm_endChart]
+  · simpa [Complex.equivRealProdCLM_symm_apply, ← mul_assoc] using hζ
+  · simp [Complex.equivRealProdCLM_symm_apply, ← mul_assoc]
 
 /-! ### Smoothness -/
 

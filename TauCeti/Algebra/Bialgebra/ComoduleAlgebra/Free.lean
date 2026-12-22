@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois
 public import TauCeti.RingTheory.Invariant.EquivalenceRelation.Quotient
 
 /-!
@@ -45,6 +45,11 @@ through `s` because `H` is finite projective over `R`. So `A` is faithfully flat
 
 * `TauCeti.ComoduleAlgebra.isSpecEquivRel_of_surjective_galoisMap`: a free action is an
   equivalence relation.
+* `TauCeti.ComoduleAlgebra.bijective_galoisMap_of_isPushout` identifies the Galois map with the
+  comparison of two pushouts.
+* `TauCeti.ComoduleAlgebra.faithfullyFlat_coinvariants_of_isSpecEquivRel` and
+  `TauCeti.ComoduleAlgebra.bijective_galoisMap_coinvariants_of_isSpecEquivRel` give the
+  torsor conclusions for finite locally free affine equivalence relations.
 * `TauCeti.ComoduleAlgebra.faithfullyFlat_coinvariants_of_surjective_galoisMap` and
   `TauCeti.ComoduleAlgebra.bijective_galoisMap_coinvariants_of_surjective_galoisMap`: a free action
   of a finite locally free group scheme is a torsor over the coinvariants.
@@ -227,17 +232,72 @@ theorem isSpecEquivRel_of_surjective_galoisMap
 
 end Hopf
 
-section Ring
+section Bialgebra
 
-variable {R : Type*} {H A : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing A]
-  [Algebra R A] [ComoduleAlgebra R H A]
+variable {R : Type*} {H A : Type u} [CommRing H] [CommRing A]
+
+section Pushout
+
+variable [CommSemiring R] [Bialgebra R H] [Algebra R A] [ComoduleAlgebra R H A]
+  {B : Type u} [CommRing B] [Algebra R B] [Algebra B A] [IsScalarTower R B A]
+
+/-- If the projection and coaction give the pushout of the scalar map along itself,
+the Galois map over `B` is bijective. -/
+theorem bijective_galoisMap_of_isPushout
+    {hB : ∀ b : B, algebraMap B A b ∈ coinvariants R H A}
+    (h : IsPushout (CommRingCat.ofHom (algebraMap B A)) (CommRingCat.ofHom (algebraMap B A))
+      (CommRingCat.ofHom (algebraMap A (A ⊗[R] H)))
+      (CommRingCat.ofHom (coactAlgHom R H A).toRingHom)) :
+    Function.Bijective (galoisMap B hB) := by
+  have hT := CommRingCat.isPushout_tensorProduct B A A
+  have heq : CommRingCat.ofHom (galoisMap B hB).toRingHom = (hT.isoIsPushout _ _ h).hom := by
+    refine hT.hom_ext ?_ ?_
+    · rw [IsPushout.inl_isoIsPushout_hom]
+      ext a
+      exact DFunLike.congr_fun (galoisMap_comp_includeLeft hB) a
+    · rw [IsPushout.inr_isoIsPushout_hom]
+      ext a
+      exact DFunLike.congr_fun (galoisMap_comp_includeRight hB) a
+  have hbij := ConcreteCategory.bijective_of_isIso (hT.isoIsPushout _ _ h).hom
+  rw [← heq] at hbij
+  exact hbij
+
+end Pushout
+
+variable [CommRing R] [Bialgebra R H] [Algebra R A] [ComoduleAlgebra R H A]
 
 -- the invariants of the relation, identified with the coinvariants
 private noncomputable def eqLocusEquiv :
     (algebraMap A (A ⊗[R] H)).eqLocus (coactAlgHom R H A).toRingHom ≃+* coinvariants R H A :=
   RingEquiv.subsemiringCongr (SetLike.coe_injective eqLocus_coactAlgHom)
 
-variable [Module.Finite R H] [Module.Projective R H]
+/-- If the projection and coaction give a finite locally free affine equivalence relation,
+then `A` is faithfully flat over its coinvariants (SGA 3, Exposé V, Théorème 4.1). -/
+theorem faithfullyFlat_coinvariants_of_isSpecEquivRel
+    [Module.Finite A (A ⊗[R] H)] [Module.Projective A (A ⊗[R] H)]
+    (h : (algebraMap A (A ⊗[R] H)).IsSpecEquivRel (coactAlgHom R H A).toRingHom) :
+    Module.FaithfullyFlat (coinvariants R H A) A := by
+  have hflat := h.faithfullyFlat
+  rw [← RingHom.faithfullyFlat_algebraMap_iff] at hflat ⊢
+  exact RingHom.FaithfullyFlat.respectsIso.2 _ eqLocusEquiv.symm hflat
+
+/-- If the projection and coaction give a finite locally free affine equivalence relation,
+then the Galois map over the coinvariants is bijective. -/
+theorem bijective_galoisMap_coinvariants_of_isSpecEquivRel
+    [Module.Finite A (A ⊗[R] H)] [Module.Projective A (A ⊗[R] H)]
+    (h : (algebraMap A (A ⊗[R] H)).IsSpecEquivRel (coactAlgHom R H A).toRingHom) :
+    Function.Bijective (galoisMap (coinvariants R H A) algebraMap_coinvariants_mem) := by
+  -- The equivalence with the equalizer preserves the underlying elements of `A`.
+  exact bijective_galoisMap_of_isPushout (h.isPushout.of_iso
+    (RingEquiv.toCommRingCatIso eqLocusEquiv) (Iso.refl _) (Iso.refl _) (Iso.refl _)
+    (by ext; rfl) (by ext; rfl) (by simp) (by simp))
+
+end Bialgebra
+
+section Ring
+
+variable {R : Type*} {H A : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H] [CommRing A]
+  [Algebra R A] [ComoduleAlgebra R H A] [Module.Finite R H] [Module.Projective R H]
 
 /-- **A free action is a torsor over the coinvariants: faithful flatness.** Let `H` be a
 commutative Hopf algebra which is a finite projective `R`-module and `A` a commutative
@@ -245,10 +305,8 @@ commutative Hopf algebra which is a finite projective `R`-module and `A` a commu
 `A ⊗[R] A → A ⊗[R] H` is surjective. Then `A` is faithfully flat over its coinvariants. -/
 theorem faithfullyFlat_coinvariants_of_surjective_galoisMap
     (hfree : Function.Surjective (galoisMap R fun r ↦ (coinvariants R H A).algebraMap_mem r)) :
-    Module.FaithfullyFlat (coinvariants R H A) A := by
-  have := (isSpecEquivRel_of_surjective_galoisMap hfree).faithfullyFlat
-  rw [← RingHom.faithfullyFlat_algebraMap_iff] at this ⊢
-  exact RingHom.FaithfullyFlat.respectsIso.2 _ eqLocusEquiv.symm this
+    Module.FaithfullyFlat (coinvariants R H A) A :=
+  faithfullyFlat_coinvariants_of_isSpecEquivRel (isSpecEquivRel_of_surjective_galoisMap hfree)
 
 /-- **A free action is a torsor over the coinvariants: the Galois isomorphism.** Let `H` be a
 commutative Hopf algebra which is a finite projective `R`-module and `A` a commutative
@@ -257,30 +315,8 @@ commutative Hopf algebra which is a finite projective `R`-module and `A` a commu
 coinvariants is bijective: `Spec A × Spec H ≅ Spec A ×_{Spec A^{co H}} Spec A`. -/
 theorem bijective_galoisMap_coinvariants_of_surjective_galoisMap
     (hfree : Function.Surjective (galoisMap R fun r ↦ (coinvariants R H A).algebraMap_mem r)) :
-    Function.Bijective (galoisMap (coinvariants R H A) algebraMap_coinvariants_mem) := by
-  -- the relation is the pushout of `A^{co H} → A` along itself, as is `A ⊗[A^{co H}] A`;
-  -- `eqLocusEquiv` is the identity on underlying elements of `A`, so the corner commutes by `rfl`
-  have hP := ((isSpecEquivRel_of_surjective_galoisMap hfree).isPushout).of_iso
-    (f' := CommRingCat.ofHom (algebraMap (coinvariants R H A) A))
-    (g' := CommRingCat.ofHom (algebraMap (coinvariants R H A) A))
-    (inl' := CommRingCat.ofHom (algebraMap A (A ⊗[R] H)))
-    (inr' := CommRingCat.ofHom (coactAlgHom R H A).toRingHom)
-    (RingEquiv.toCommRingCatIso eqLocusEquiv) (Iso.refl _) (Iso.refl _) (Iso.refl _)
-    (by ext; rfl) (by ext; rfl) (by simp) (by simp)
-  have hT := CommRingCat.isPushout_tensorProduct (coinvariants R H A) A A
-  -- the comparison isomorphism of the two pushouts is the Galois map
-  have : CommRingCat.ofHom (galoisMap (coinvariants R H A) algebraMap_coinvariants_mem).toRingHom =
-      (hT.isoIsPushout _ _ hP).hom := by
-    refine hT.hom_ext ?_ ?_
-    · rw [IsPushout.inl_isoIsPushout_hom]
-      ext a
-      simp
-    · rw [IsPushout.inr_isoIsPushout_hom]
-      ext a
-      simp [← Algebra.TensorProduct.one_def]
-  have hbij := ConcreteCategory.bijective_of_isIso (hT.isoIsPushout _ _ hP).hom
-  rw [← this] at hbij
-  exact hbij
+    Function.Bijective (galoisMap (coinvariants R H A) algebraMap_coinvariants_mem) :=
+  bijective_galoisMap_coinvariants_of_isSpecEquivRel (isSpecEquivRel_of_surjective_galoisMap hfree)
 
 /-- **The Hopf–Galois criterion.** Let `H` be a commutative Hopf algebra which is a finite
 projective `R`-module, so that `G = Spec H` is a finite locally free group scheme over `Spec R`,

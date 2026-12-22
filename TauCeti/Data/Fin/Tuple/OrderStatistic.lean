@@ -33,7 +33,8 @@ measurable whenever the binary minimum and maximum operations are measurable.
   characterizations;
 * `TauCeti.orderStatistic_zero`, `TauCeti.orderStatistic_last` — the extreme order statistics
   are the minimum and the maximum;
-* `TauCeti.measurable_orderStatistic` — measurability.
+* `TauCeti.measurable_orderStatistic`, `TauCeti.measurable_orderStatistics` — measurability of
+  each order statistic and of the vector of order statistics.
 -/
 
 public section
@@ -161,5 +162,11 @@ theorem measurable_orderStatistic (k : Fin n) :
   rw [hrepr]
   exact Finset.inf'_induction hpa _ (p := Measurable) (fun _ hf _ hg => hf.inf hg)
     fun s _ => Finset.measurable_sup' (hs s) fun i _ => measurable_pi_apply i
+
+/-- The vector of order statistics, the increasing rearrangement of the tuple, is a measurable
+function of the tuple. -/
+theorem measurable_orderStatistics :
+    Measurable fun (x : Fin n → α) (k : Fin n) ↦ orderStatistic k x :=
+  Measurable.of_eval measurable_orderStatistic
 
 end TauCeti

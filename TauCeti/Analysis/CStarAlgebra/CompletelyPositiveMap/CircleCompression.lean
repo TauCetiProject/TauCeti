@@ -65,10 +65,10 @@ open CompletelyPositiveMap CStarMatrix
 `V = fourierEmbedding n`. -/
 noncomputable def circleCompression (n : ℕ) :
     C(AddCircle (1 : ℝ), ℂ) →CP CStarMatrix (Fin n) (Fin n) ℂ :=
-  (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap
+  (CompletelyPositiveMap.ofClass
       (toEuclideanCLM (n := Fin n)).symm).comp
     ((fourierEmbedding (T := 1) n).conjAdjoint.comp
-      (CompletelyPositiveMapClass.toCompletelyPositiveLinearMap
+      (CompletelyPositiveMap.ofClass
         (continuousMapMultiplication (haarAddCircle (T := 1)))))
 
 /-- The operator of `φₙ(f)` on `ℂⁿ` is `V† M_f V`. -/
@@ -83,8 +83,9 @@ theorem toEuclideanCLM_circleCompression (n : ℕ) (f : C(AddCircle (1 : ℝ), �
 operator `M_f` on the Fourier monomials. -/
 theorem circleCompression_apply (n : ℕ) (f : C(AddCircle (1 : ℝ), ℂ)) (i j : Fin n) :
     circleCompression n f i j =
-      ⟪fourierLp (T := 1) 2 (i : ℤ),
-        continuousMapMultiplication haarAddCircle f (fourierLp (T := 1) 2 (j : ℤ))⟫_ℂ := by
+      ⟪AddCircle.fourierLp (T := 1) 2 (i : ℤ),
+        continuousMapMultiplication haarAddCircle f (AddCircle.fourierLp (T := 1) 2 (j : ℤ))⟫_ℂ :=
+            by
   rw [← inner_single_toEuclideanCLM_single (circleCompression n f) i j]
   simp [ContinuousLinearMap.adjoint_inner_right]
 
@@ -119,24 +120,26 @@ private theorem toEuclideanCLM_circleCompression_defect (n : ℕ) (f : C(AddCirc
 /-- The diagonal entries of the defect matrix `φₙ((zᵐ)⋆zᵐ) - φₙ(zᵐ)⋆φₙ(zᵐ)`: the `i`-th one is `1`
 when `z^{m+i}` leaves `span {z⁰, …, z^{n-1}}`, and `0` otherwise. -/
 theorem circleCompression_defect_fourier_apply_self (n : ℕ) (m : ℤ) (i : Fin n) :
-    (circleCompression n (star (fourier m) * fourier m) -
-        star (circleCompression n (fourier m)) * circleCompression n (fourier m)) i i =
+    (circleCompression n (star (AddCircle.fourier m) * AddCircle.fourier m) -
+        star (circleCompression n (AddCircle.fourier m)) * circleCompression n (AddCircle.fourier
+            m)) i i =
       ((1 - if 0 ≤ m + i ∧ m + i < n then 1 else 0 : ℝ) : ℂ) := by
-  have h : ‖(fourierEmbedding (T := 1) n).adjoint (fourierLp (T := 1) 2 (m + i))‖ ^ 2 =
+  have h : ‖(fourierEmbedding (T := 1) n).adjoint (AddCircle.fourierLp (T := 1) 2 (m + i))‖ ^ 2 =
       if 0 ≤ m + i ∧ m + i < n then 1 else 0 := by
     rw [adjoint_fourierEmbedding_fourierLp]
     split_ifs <;> simp
-  have hV : fourierEmbedding (T := 1) n (EuclideanSpace.single i 1) = fourierLp 2 (i : ℤ) := by
+  have hV : fourierEmbedding (T := 1) n (EuclideanSpace.single i 1) = AddCircle.fourierLp 2 (i : ℤ)
+      := by
     simp
   refine (inner_single_toEuclideanCLM_single _ i i).symm.trans ?_
   rw [toEuclideanCLM_circleCompression_defect, star_fourier_mul_fourier, map_one, ← h]
   simp only [_root_.sub_apply, ContinuousLinearMap.comp_apply, inner_sub_right,
     ContinuousLinearMap.adjoint_inner_right, one_apply_eq_self, hV,
     continuousMapMultiplication_fourier_fourierLp, inner_self_eq_norm_sq_to_K]
-  simp [orthonormal_fourier.1]
+  simp [AddCircle.orthonormal_fourier.1]
 
 private theorem twoNormDefect_circleCompression_fourier (n : ℕ) (m : ℤ) :
-    (circleCompression n).twoNormDefect (fourier m) =
+    (circleCompression n).twoNormDefect (AddCircle.fourier m) =
       (n : ℝ)⁻¹ * ∑ i : Fin n, (1 - if 0 ≤ m + i ∧ m + i < n then 1 else 0 : ℝ) := by
   rw [twoNormDefect_def, normalizedTrace_eq_sum]
   simp_rw [circleCompression_defect_fourier_apply_self]
@@ -146,14 +149,14 @@ private theorem twoNormDefect_circleCompression_fourier (n : ℕ) (m : ℤ) :
 `i = i₀`. -/
 private theorem twoNormDefect_circleCompression_fourier_eq_inv {n : ℕ} (m : ℤ) (i₀ : Fin n)
     (h : ∀ i : Fin n, (0 ≤ m + i ∧ m + i < n) ↔ i ≠ i₀) :
-    (circleCompression n).twoNormDefect (fourier m) = (n : ℝ)⁻¹ := by
+    (circleCompression n).twoNormDefect (AddCircle.fourier m) = (n : ℝ)⁻¹ := by
   rw [twoNormDefect_circleCompression_fourier, Finset.sum_eq_single_of_mem i₀ (Finset.mem_univ _)
     fun i _ hi ↦ by simp [(h i).2 hi]]
   simp [h]
 
 /-- **The 2-norm defect of `φₙ` at `z⁻¹` is `1/n`**: `d₂(φₙ, z⁻¹) = 1/n`. -/
 theorem twoNormDefect_circleCompression_fourier_neg_one (n : ℕ) :
-    (circleCompression n).twoNormDefect (fourier (-1)) = (n : ℝ)⁻¹ := by
+    (circleCompression n).twoNormDefect (AddCircle.fourier (-1)) = (n : ℝ)⁻¹ := by
   rcases n with _ | n
   · simp [twoNormDefect_circleCompression_fourier]
   · refine twoNormDefect_circleCompression_fourier_eq_inv (-1) 0 fun i ↦ ?_
@@ -163,7 +166,7 @@ theorem twoNormDefect_circleCompression_fourier_neg_one (n : ℕ) :
 
 /-- **The 2-norm defect of `φₙ` at `z` is `1/n`**: `d₂(φₙ, z) = 1/n`. -/
 theorem twoNormDefect_circleCompression_fourier_one (n : ℕ) :
-    (circleCompression n).twoNormDefect (fourier 1) = (n : ℝ)⁻¹ := by
+    (circleCompression n).twoNormDefect (AddCircle.fourier 1) = (n : ℝ)⁻¹ := by
   rcases n with _ | n
   · simp [twoNormDefect_circleCompression_fourier]
   · refine twoNormDefect_circleCompression_fourier_eq_inv 1 (Fin.last n) fun i ↦ ?_
@@ -173,10 +176,10 @@ theorem twoNormDefect_circleCompression_fourier_one (n : ℕ) :
 
 /-- **The norm defect of `φₙ` at `z⁻¹` is `1`** for `n ≠ 0`: `d_∞(φₙ, z⁻¹) = 1`. -/
 theorem normDefect_circleCompression_fourier_neg_one {n : ℕ} (hn : n ≠ 0) :
-    (circleCompression n).normDefect (fourier (-1)) = 1 := by
+    (circleCompression n).normDefect (AddCircle.fourier (-1)) = 1 := by
   refine le_antisymm ?_ ?_
-  · have h := sqrt_normDefect_le (norm_circleCompression_le n) (fourier (-1))
-    rw [fourier_norm, Real.sqrt_le_one] at h
+  · have h := sqrt_normDefect_le (norm_circleCompression_le n) (AddCircle.fourier (-1))
+    rw [AddCircle.fourier_norm, Real.sqrt_le_one] at h
     exact h
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
     rw [normDefect_def]
@@ -187,14 +190,15 @@ theorem normDefect_circleCompression_fourier_neg_one {n : ℕ} (hn : n ≠ 0) :
 /-- Every Fourier monomial `zᵐ` lies in the asymptotic 2-norm multiplicative domain of the
 compressions `φₙ`. -/
 theorem fourier_mem_asymptoticTwoNormDomain_circleCompression (m : ℤ) :
-    fourier m ∈ asymptoticTwoNormDomain atTop circleCompression norm_circleCompression_le := by
+    AddCircle.fourier m ∈ asymptoticTwoNormDomain atTop circleCompression norm_circleCompression_le
+        := by
   set D := asymptoticTwoNormDomain atTop circleCompression norm_circleCompression_le
-  have hneg : fourier (T := 1) (-1) ∈ D := by
+  have hneg : AddCircle.fourier (T := 1) (-1) ∈ D := by
     rw [mem_asymptoticTwoNormDomain_iff, star_fourier, neg_neg]
     simp only [twoNormDefect_circleCompression_fourier_neg_one,
       twoNormDefect_circleCompression_fourier_one]
     exact ⟨tendsto_inv_atTop_nhds_zero_nat, tendsto_inv_atTop_nhds_zero_nat⟩
-  have hone : fourier (T := 1) 1 ∈ D := by
+  have hone : AddCircle.fourier (T := 1) 1 ∈ D := by
     simpa [star_fourier] using star_mem hneg
   induction m using Int.induction_on with
   | zero => rw [← neg_add_cancel (1 : ℤ), fourier_add_eq_mul]; exact mul_mem hneg hone
@@ -206,22 +210,24 @@ theorem fourier_mem_asymptoticTwoNormDomain_circleCompression (m : ℤ) :
 theorem asymptoticTwoNormDomain_circleCompression_eq_top :
     asymptoticTwoNormDomain atTop circleCompression norm_circleCompression_le = ⊤ := by
   set D := asymptoticTwoNormDomain atTop circleCompression norm_circleCompression_le
-  have hspan : Submodule.span ℂ (Set.range (fourier (T := 1))) ≤
+  have hspan : Submodule.span ℂ (Set.range (AddCircle.fourier (T := 1))) ≤
       D.toNonUnitalSubalgebra.toSubmodule :=
     Submodule.span_le.mpr (by
       rintro _ ⟨m, rfl⟩
       exact fourier_mem_asymptoticTwoNormDomain_circleCompression m)
   have hcl := Submodule.topologicalClosure_minimal _ hspan
     (isClosed_asymptoticTwoNormDomain norm_circleCompression_le)
-  rw [span_fourier_closure_eq_top] at hcl
+  rw [AddCircle.span_fourier_closure_eq_top] at hcl
   exact NonUnitalStarAlgebra.eq_top_iff.mpr fun f ↦ hcl Submodule.mem_top
 
 /-- `z⁻¹` does not lie in the asymptotic norm multiplicative domain of the compressions `φₙ`. -/
 theorem fourier_neg_one_notMem_asymptoticNormDomain_circleCompression :
-    fourier (-1) ∉ asymptoticNormDomain atTop circleCompression norm_circleCompression_le := by
+    AddCircle.fourier (-1) ∉ asymptoticNormDomain atTop circleCompression norm_circleCompression_le
+        := by
   rw [mem_asymptoticNormDomain_iff]
   rintro ⟨h, -⟩
-  have h1 : Tendsto (fun n ↦ (circleCompression n).normDefect (fourier (-1))) atTop (𝓝 1) :=
+  have h1 : Tendsto (fun n ↦ (circleCompression n).normDefect (AddCircle.fourier (-1))) atTop (𝓝 1)
+      :=
     tendsto_const_nhds.congr' ((eventually_ne_atTop 0).mono fun n hn ↦
       (normDefect_circleCompression_fourier_neg_one hn).symm)
   exact one_ne_zero (tendsto_nhds_unique h1 h)

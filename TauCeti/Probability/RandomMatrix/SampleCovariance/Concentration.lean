@@ -13,7 +13,6 @@ import TauCeti.Analysis.Matrix.SpectralMeasure.RankPerturbation
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Cdf
 import TauCeti.Probability.McDiarmid.Independent
 import Mathlib.MeasureTheory.OuterMeasure.BorelCantelli
-import Mathlib.Topology.Algebra.Module.Cardinality
 
 /-!
 # Concentration of sample covariance spectral measures
@@ -95,10 +94,11 @@ theorem measureReal_abs_cdf_sampleCovariance_sub_expected_ge_le_of_indep_row
         (Matrix.isHermitian_sampleCovariance _) : Measure ℝ) x -
       cdf (expectedCovarianceSpectralMeasure hX : Measure ℝ) x|} ≤
       2 * Real.exp (-(t ^ 2) * Fintype.card p / 2) := by
+  let e := Matrix.ofMeasurableEquiv p n 𝕜
   have hy (i : p) : AEMeasurable (fun ω ↦ (X ω).row i) P :=
-    aemeasurable_pi_iff.2 fun _ ↦ Matrix.measurable_apply.comp_aemeasurable hX
+    ((measurable_pi_apply i).comp e.symm.measurable).comp_aemeasurable hX
   have htail := measureReal_abs_cdf_sampleCovariance_sub_expected_ge_le hind hy
-    (F := Matrix.of) (Matrix.ofMeasurableEquiv p n 𝕜).measurable
+    (F := Matrix.of) e.measurable
     (fun i a b hab ↦ Matrix.rank_sub_le_one_of_row_eq (Matrix.of a) (Matrix.of b) i hab)
     x ht
   have hcard : (Fintype.card p : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
@@ -179,12 +179,8 @@ theorem ae_tendsto_spectralMeasure_sampleCovariance_iff_tendsto_expected
       Tendsto (fun m ↦ expectedCovarianceSpectralMeasure (hX m)) atTop (𝓝 μ) := by
   refine ⟨tendsto_expectedCovarianceSpectralMeasure_of_ae_tendsto hX, fun hμ ↦ ?_⟩
   let C : Set ℝ := {x | ContinuousAt (cdf (μ : Measure ℝ)) x}
-  have hC : Dense C := by
-    simpa only [C, Set.compl_ofPred, not_not] using
-      ((cdf (μ : Measure ℝ)).mono.countable_not_continuousAt).dense_compl ℝ
-  obtain ⟨D, hDC, hDcount, hCD⟩ :=
-    (TopologicalSpace.IsSeparable.of_separableSpace C).exists_countable_dense_subset
-  have hD : Dense D := fun x ↦ closure_minimal hCD isClosed_closure (hC x)
+  have hC : Dense C := dense_setOf_continuousAt_cdf _
+  obtain ⟨D, hDC, hDcount, hD⟩ := hC.exists_countable_dense_subset
   filter_upwards [(ae_ball_iff hDcount).2 (fun x _ ↦
     ae_tendsto_cdf_sampleCovariance_sub_expected hX hind hdim x)] with ω hω
   apply ProbabilityMeasure.tendsto_of_tendsto_cdf_of_dense hD

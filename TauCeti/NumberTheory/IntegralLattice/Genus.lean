@@ -15,7 +15,7 @@ import Mathlib.Data.Int.Associated
 import TauCeti.NumberTheory.IntegralLattice.Localization.Ideals
 import TauCeti.LinearAlgebra.BilinearForm.Characteristic
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The genus of an integral lattice
@@ -45,9 +45,9 @@ The genus also fixes the rational quadratic space at every place. An integral lo
 extends to the completions, so lattices in one genus have isometric completed rational spaces
 `ℚ_p ⊗[ℚ] V` at every prime, while at the real place their signatures agree by definition.
 Combining these local isometries into an isometry of the rational forms over `ℚ` is the
-Hasse–Minkowski theorem and is not done here. Conversely, for lattices whose rational forms are
-isometric, the signature condition holds automatically, and the genus is decided by the integral
-localizations alone.
+Hasse–Minkowski theorem, applied in `TauCeti.NumberTheory.IntegralLattice.RationalForm`.
+Conversely, for lattices whose rational forms are isometric, the signature condition holds
+automatically, and the genus is decided by the integral localizations alone.
 
 ## Main results
 

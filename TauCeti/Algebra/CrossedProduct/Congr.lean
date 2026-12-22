@@ -86,7 +86,7 @@ corresponding equality of cocycles. The coefficient of `u_σ` is mapped by `e`, 
 conjugated by `e`. -/
 def congr : CrossedProduct c ≃ₐ[K] CrossedProduct d :=
   let f := comapRingEquiv c e.toRingEquiv e.autCongr.symm (autCongr_symm_compat e)
-  (AlgEquiv.ofRingEquiv (f := f.symm) (by
+  (AlgEquiv.ofCommutes (e := f.symm) (by
     intro k
     apply f.injective
     simpa only [RingEquiv.apply_symm_apply, RingHom.id_apply] using
@@ -98,13 +98,13 @@ def congr : CrossedProduct c ≃ₐ[K] CrossedProduct d :=
 @[simp]
 theorem congr_basis (σ : L ≃ₐ[K] L) :
     congr c d e hc (basis c σ) = basis d (e.autCongr σ) := by
-  simp only [congr, AlgEquiv.trans_apply, AlgEquiv.ofRingEquiv_apply,
+  simp only [congr, AlgEquiv.trans_apply, AlgEquiv.ofCommutes_apply,
     comapRingEquiv_symm_basis, MulEquiv.symm_symm, cocycleEqEquiv_basis]
 
 /-- The transport maps the embedded coefficient algebra by the specified equivalence. -/
 @[simp]
 theorem congr_inc (x : L) : congr c d e hc (inc c x) = inc d (e x) := by
-  simp only [congr, AlgEquiv.trans_apply, AlgEquiv.ofRingEquiv_apply,
+  simp only [congr, AlgEquiv.trans_apply, AlgEquiv.ofCommutes_apply,
     comapRingEquiv_symm_inc, cocycleEqEquiv_inc, AlgEquiv.coe_toRingEquiv]
 
 /-- Transport is semilinear for left multiplication by the coefficient algebra. -/
@@ -117,7 +117,7 @@ theorem congr_smul (x : L) (a : CrossedProduct c) :
 @[simp]
 theorem repr_congr (a : CrossedProduct c) (σ : M ≃ₐ[K] M) :
     (basis d).repr (congr c d e hc a) σ = e ((basis c).repr a (e.autCongr.symm σ)) := by
-  simp only [congr, AlgEquiv.trans_apply, AlgEquiv.ofRingEquiv_apply,
+  simp only [congr, AlgEquiv.trans_apply, AlgEquiv.ofCommutes_apply,
     repr_cocycleEqEquiv, repr_comapRingEquiv_symm, AlgEquiv.coe_toRingEquiv]
 
 end TauCeti.CrossedProduct

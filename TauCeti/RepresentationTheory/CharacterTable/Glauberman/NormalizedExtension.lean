@@ -61,7 +61,7 @@ variable {F Γ A V : Type*} [Field F] [Group Γ] [Group A] {φ : A →* MulAut �
   [AddCommGroup V] [Module F V] {ρ : Representation F Γ V}
 
 /-- An extension of `ρ` to `Γ ⋊ A` intertwines `ρ` with its twist by each element of `A`. -/
-private theorem extension_inr_mul
+theorem extension_inr_mul
     {ρ' : Representation F (Γ ⋊[φ] A) V}
     (h : ∀ g, ρ' (inl g) = ρ g) (a : A) (g : Γ) :
     ρ' (inr a) * ρ g = ρ (φ a g) * ρ' (inr a) := by

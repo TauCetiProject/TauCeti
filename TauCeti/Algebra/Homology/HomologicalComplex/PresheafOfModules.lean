@@ -9,6 +9,9 @@ public import Mathlib.Algebra.Category.ModuleCat.Presheaf.Abelian
 public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.Algebra.Homology.ShortComplex.HomologicalComplex
 
+import TauCeti.Algebra.Category.ModuleCat.Basic
+import TauCeti.Algebra.Homology.ModuleCat.Basic
+
 /-!
 # Scalar endomorphisms on the homology of module presheaves
 
@@ -35,22 +38,8 @@ lemma homologyMap_app_eq_smul (K : HomologicalComplex (PresheafOfModules.{w'} R)
     (φ : K ⟶ K) (n : ι) (U : Cᵒᵖ) (r : R.obj U)
     (hφ : ∀ x, (φ.f n).app U x = r • x) (x : (K.homology n).obj U) :
     (homologyMap φ n).app U x = r • x := by
-  let E := PresheafOfModules.evaluation R U
-  have hπ : Function.Surjective ((K.homologyπ n).app U) :=
-    (ModuleCat.epi_iff_surjective (E.map (K.homologyπ n))).mp inferInstance
-  have hi : Function.Injective ((K.iCycles n).app U) :=
-    (ModuleCat.mono_iff_injective (E.map (K.iCycles n))).mp inferInstance
-  obtain ⟨z, rfl⟩ := hπ x
-  have hc : (cyclesMap φ n).app U z = r • z := hi (by
-    have h : (cyclesMap φ n).app U ≫ (K.iCycles n).app U =
-        (K.iCycles n).app U ≫ (φ.f n).app U :=
-      congrArg (fun g ↦ g.app U) (cyclesMap_i φ n)
-    have hz := congrArg (fun g ↦ g z) h
-    simpa only [ModuleCat.comp_apply, hφ, map_smul] using hz)
-  have h : (K.homologyπ n).app U ≫ (homologyMap φ n).app U =
-      (cyclesMap φ n).app U ≫ (K.homologyπ n).app U :=
-    congrArg (fun g ↦ g.app U) (homologyπ_naturality φ n)
-  have hz := congrArg (fun g ↦ g z) h
-  simpa only [ModuleCat.comp_apply, hc, map_smul] using hz
+  let e := (PresheafOfModules.evaluation.{w'} R U).mapHomologicalComplexCompHomologyFunctorIso c n
+  exact ModuleCat.apply_eq_smul_of_iso (e.app K).symm (e.inv.naturality φ)
+    (homologyMap_apply_eq_smul _ n _ r hφ) x
 
 end HomologicalComplex

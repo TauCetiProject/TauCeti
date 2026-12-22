@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Blowup.StrictTransform
+public import TauCeti.AlgebraicGeometry.Blowup.StrictTransform.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 public import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 

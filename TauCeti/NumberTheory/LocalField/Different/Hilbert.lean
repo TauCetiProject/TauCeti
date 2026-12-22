@@ -37,6 +37,8 @@ group. Hence `d(L/K) = ∑_{σ ≠ 1} v_L(σ x - x)`, and `σ` lies in `G_i` exa
   finite sum `∑_{i < N} (#G_i - 1)` for any `N` with `G_N = 1`.
 * `TauCeti.sum_range_card_lowerRamificationGroup_sub_one_le_differentExponent`: its truncations
   bound the different exponent from below.
+* `TauCeti.succ_mul_finrank_sub_one_le_differentExponent_of_lowerRamificationGroup_eq_top`:
+  the bound `(t + 1)([L : K] - 1) ≤ d(L/K)` when `G_t = Gal(L/K)`.
 * `TauCeti.differentExponent_eq_of_lowerRamificationGroup_eq_at_zero_eq_bot`: the single-break
   specialization of Hilbert's formula, `d(L/K) = (t + 1)(#G₀ - 1)`.
 
@@ -134,6 +136,21 @@ theorem sum_range_card_lowerRamificationGroup_sub_one_le_differentExponent (m : 
   rw [differentExponent_eq_finsum_lowerRamificationGroup,
     finsum_eq_sum_of_support_subset _ hsupp]
   exact Finset.sum_le_sum_of_subset (Finset.range_subset_range.2 (le_max_left _ _))
+
+/-- If `G_t = Gal(L/K)`, the indices from `0` through `t` in Hilbert’s formula give a lower
+bound of `(t + 1)([L : K] - 1)` on the different exponent. -/
+theorem succ_mul_finrank_sub_one_le_differentExponent_of_lowerRamificationGroup_eq_top
+    {t : ℕ} (ht : LocalFieldsRamification.lowerRamificationGroup K L t = ⊤) :
+    (t + 1) * (Module.finrank K L - 1) ≤ differentExponent K L := by
+  have hsum := sum_range_card_lowerRamificationGroup_sub_one_le_differentExponent K L (t + 1)
+  have htop (j : ℕ) (hj : j ∈ Finset.range (t + 1)) :
+      LocalFieldsRamification.lowerRamificationGroup K L j = ⊤ := by
+    have hjt : j ≤ t := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+    exact top_le_iff.mp <| ht ▸
+      LocalFieldsRamification.lowerRamificationGroup_antitone K L (by exact_mod_cast hjt)
+  rwa [Finset.sum_congr rfl fun j hj ↦ by
+      rw [htop j hj, Subgroup.card_top, IsGalois.card_aut_eq_finrank],
+    Finset.sum_const, Finset.card_range, smul_eq_mul] at hsum
 
 /-- If the lower ramification filtration is constant through depth `t` and trivial at
 depth `t + 1`, the different exponent is `(t + 1)(#G₀ - 1)`. -/

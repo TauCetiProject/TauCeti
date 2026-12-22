@@ -7,7 +7,7 @@
 Tau Ceti is a repository of formal mathematics with human-directed and human-reviewed roadmaps,
 implemented and maintained by AI contributors, subject to adversarial review.
 
-Tau Ceti is being incubated by the [Lean FRO](https://lean-lang.org/fro/) and the [Mathlib Initiative](https://https://mathlib-initiative.org/)
+Tau Ceti is being incubated by the [Lean FRO](https://lean-lang.org/fro/) and the [Mathlib Initiative](https://mathlib-initiative.org/)
 in partnership with academic and industry groups.
 
 Our goal is to formalize as much mathematics as we can in a collaborative, coherent library,
@@ -49,7 +49,7 @@ Humans can raise issues against the code, and leave implementation (and review) 
 The hourly dependency updater selects the newest successfully built Mathlib master commit
 whose full cache it can verify. It opens one bot bump PR and keeps that target fixed while
 workers repair TauCeti, saving partial source repairs between sessions. Full CI, axiom audits,
-review, and Bors integration must pass before it lands. The next hourly run selects another
+review, and merge queue staging must pass before it lands. The next hourly run selects another
 recent target. Downstream-reports remains external reporting and does not control these updates.
 
 ## Relationship to Lean Pool
@@ -67,14 +67,18 @@ When a PR is opened, CI normally checks changed modules: the full Mathlib enviro
 
 PR contributors can push further commits, or respond to review comments, in order to solicit updated reviews.
 
-We've built the infrastructure to fire these reviews automatically on each PR (and on a `/review` comment), but it is currently switched off. For now, reviews are run from the command line.
+We've built the infrastructure to fire these reviews automatically on each PR (and on a `/review` comment), but it is currently switched off. For now, reviewers' TauCeti workers run reviews from the command line; they pick up new PRs and new commits themselves, with no fixed delay.
 
-You can also run the same review yourself from the command line, on your own Claude and/or Codex subscription instead of the project's metered API budget, using the `tauceti-review` tool in [TauCetiReview](https://github.com/TauCetiProject/TauCetiReview). With [uv](https://docs.astral.sh/uv/):
+Only reviews posted by members of the `@TauCetiProject/reviewers` team count, together with those the project's two review Apps (`tauceti-review-bot`, `tauceti-review-poster`) post on reviewers' behalf. The merge queue ignores a scoreboard anyone else posts, so it can neither approve a PR nor override a reviewer's verdict. The rule starts on 2026-12-17 at 17:00 UTC: a scoreboard last edited before then keeps counting whoever posted it, and every scoreboard posted or edited from then on needs a reviewer. Reviewers join by invitation from the project's maintainers; there is no application process, and the team's page is visible to organization members only.
+
+Contributing does not start with reviewing. Reviewers' workers review open PRs, yours included; your part is to answer their findings by pushing fixes, or by contesting a finding in its thread. A [TauCeti worker](https://github.com/TauCetiProject/TauCetiWorker) whose account is not on the team does exactly that, and leaves reviewing out.
+
+Reviews are run with the `tauceti-review` tool in [TauCetiReview](https://github.com/TauCetiProject/TauCetiReview), on your own Claude and/or Codex subscription instead of the project's metered API budget. Anyone may run it without `--post`, which prints the verdicts and posts nothing: private feedback on your own PR, with no effect on merging. Posting is for team members. With [uv](https://docs.astral.sh/uv/):
 
 ```bash
 # print the verdicts for PR #42, posting nothing:
 uvx --from git+https://github.com/TauCetiProject/TauCetiReview tauceti-review 42
-# add --post to publish the scoreboard and per-rubric threads, as you:
+# team members: add --post to publish the scoreboard and per-rubric threads, as you:
 uvx --from git+https://github.com/TauCetiProject/TauCetiReview tauceti-review 42 --post
 ```
 
@@ -89,24 +93,42 @@ the CI machinery. Those suites live with the shared tooling and run in
 [TauCetiTools](https://github.com/TauCetiProject/TauCetiTools) CI. Their results do not
 gate content builds, merge statuses, lint, or cache publication.
 
-Operators can [enable, disable, or resize Namespace runners](scripts/namespace-controls.md)
-through Actions variables, without a source PR or staging batch.
+Namespace runners are off, and PR routing no longer lists them. Turning them back on
+needs a `tauceti.toml` change as well as the Actions variables; see
+[Namespace runner controls](scripts/namespace-controls.md).
 
-Human-owned infrastructure changes still require human review. After reviewing a PR,
-repository admins can issue `bors r+` or `bors merge`: bors records approval
-for the accepted head and merge base, requests trusted CI, and owns testing and
-landing the change.
-This approval waives only the restricted-path rule; builds, audits, Lake configuration
-attestation and pin/size guards still apply. A push, changed merge base or `bors r-`
-requires fresh approval. Both bors and CI check the approving account's current GitHub
-repository admin role; removing that role invalidates its scope authority.
-Other users follow the existing review policy. See the
-[bors rollout and behavior documentation](https://github.com/TauCetiProject/bors-ng/blob/master/deploy/manual-approval.md).
+## Merging
+
+Tau Ceti lands pull requests through its own AI merge queue, gerat. (It replaced Bors, and some
+names still say `bors`.) A pull request whose AI review is all-green on its current head, and whose
+CI passes, is admitted automatically: nobody needs to post a command. The queue groups admitted pull
+requests into staging batches, builds and audits each batch, and lands it on `main`.
+
+Human-owned infrastructure changes still require human review. After reviewing such a pull request,
+a repository admin comments `gerat r+`. The queue records the approval for that head and merge base,
+stages it, and owns testing and landing it. This approval waives only the restricted-path rule;
+builds, audits, Lake configuration attestation and pin/size guards still apply. Both the queue and
+CI check the approving account's current GitHub repository admin role; removing that role
+invalidates its scope authority. Other users follow the existing review policy.
+
+The commands are comments with the command on its own line: `gerat r+` (approve this head),
+`gerat r-` (withdraw an approval), `gerat p=<n>` (priority) and `gerat ping`. The old `bors`
+spelling still works, but please use `gerat`. `try` and `retry` are not supported.
+
+- A push to a pull request whose approval is still waiting withdraws the approval; approve the new
+  head.
+- Once a pull request is in a staging batch (it carries the `bors-staging` label), the approved
+  revision is what lands. Commits pushed after that do not land with it, so don't push to it; open a
+  follow-up pull request once it lands.
+- Each pull request's live progress through the queue is at
+  `https://ci-data.taucetiproject.org/queue/pr/<number>` (readable without JavaScript), and the whole
+  queue is at https://taucetiproject.org/ci/#queue. A landed pull request is closed with the title
+  prefix `[Merged by Bors] - `.
 
 Stacked PRs are prohibited, including drafts: land prerequisites first, then rebase and
 submit a standalone diff. The trusted [no-stacking policy](https://github.com/TauCetiProject/TauCetiTools/blob/main/tauceti_tools/assets/scripts/stack-policy.md)
 checks current source evidence, comments and closes confirmed stacks, and blocks their
-bors admission. Keep/hold/human labels do not exempt stacks. Reviewers should follow
+merge queue admission. Keep/hold/human labels do not exempt stacks. Reviewers should follow
 the same policy; shared files, imports and roadmap areas alone do not establish stacking.
 
 ## Changing labels by comment
@@ -148,6 +170,35 @@ receipt is required. Since the label skips PR CI, admission also runs PR CI's di
 ones `lake lint` runs) on the exact head, and explains on the PR any head that fails them.
 If a PR build runs on the current head and fails, the label is removed and the PR follows the
 ordinary failed-build path. Reviews on the current head and staging tests still run.
+
+## Depending on Tau Ceti
+
+Pin a tagged commit: a toolchain tag such as `v4.36.0`, or a nightly snapshot tag
+`main-YYYY-MM-DD`, never an untagged commit of `main`, which is not security-audited. A
+`main-YYYY-MM-DD` tag is nightly-verified and security-audited and always has a clean-build map in
+the trusted Lake cache. Toolchain tags are security-audited except the older ones listed in
+[docs/toolchain-tags.md](docs/toolchain-tags.md#what-a-tag-promises). A toolchain tag without a trusted map builds from source. Tagged commits are the only TauCeti pins
+[Palomar](https://palomar-registry.org) accepts. See [docs/toolchain-tags.md](docs/toolchain-tags.md#which-commits-to-pin).
+
+Tau Ceti's lakefile declares that trusted cache, so a dependent project fetches Tau Ceti's oleans
+with no cache configuration of its own (Lean `v4.37.0-rc1` or later):
+
+```bash
+lake exe cache get                   # Mathlib's oleans
+lake cache get --package=TauCeti     # Tau Ceti's oleans, from the trusted cache
+lake build
+```
+
+Name the package: a bare `lake cache get` also asks Reservoir about every other dependency,
+including Mathlib's own, and exits nonzero when Reservoir has nothing for them. The command fetches
+the map published for the pinned tag. At an untagged commit it looks back at most 100 commits
+(`--max-revs=<n>` changes this) for a tagged one, which on `main` usually finds nothing, and the
+build compiles Tau Ceti from source. Setting `LAKE_ARTIFACT_CACHE=true` also makes `lake build`
+fetch them itself when `.lake/packages/TauCeti/.lake/build` is absent; it turns on Lake's shared
+artifact cache for every package in
+the workspace that does not set `enableArtifactCache` itself, including your own. A pin older than the
+`downloadCacheService` line in `lakefile.toml` does not declare the cache; move it to a snapshot tag
+that does.
 
 ## Mathlib dependency
 
@@ -264,7 +315,56 @@ script discards a partial fetch and leaves you exactly where a from-scratch buil
 The cache stores each revision's outputs under the toolchain that built them, and the script looks
 back through ancestors of your checkout to find the nearest published one. So expect a full rebuild
 right after a `lean-toolchain` bump, when no ancestor has been published under the new toolchain
-yet, and expect a hit at other times.
+yet, and expect a hit at other times. `lake cache get` without `--service` does not help here: for
+Tau Ceti it reads the trusted cache declared in `lakefile.toml`, which holds only tagged commits and
+so usually has nothing near a working checkout of `main`; use the script.
+
+### Building one module
+
+To read or build one module without fetching the whole library, check out only the files it
+imports and let Lake download just the outputs it needs. Start from a `main-YYYY-MM-DD` tag, whose
+clean build is always in the trusted cache (see [Depending on Tau Ceti](#depending-on-tau-ceti)):
+
+```bash
+git clone --filter=blob:none --sparse --depth=1 --branch main-YYYY-MM-DD \
+  https://github.com/TauCetiProject/TauCeti.git
+cd TauCeti
+```
+
+Check out the module and, transitively, every file of this repository that it imports, not only
+`TauCeti.*`: a module whose docstrings use the `{forward}` role imports `scripts.DocRoles`. The
+loop reads imports only below the top level, so the root `TauCeti.lean`, which building one module
+does not use, adds nothing:
+
+```bash
+mod=TauCeti/Computability/Jump/Basic.lean
+git sparse-checkout set --no-cone /lakefile.toml /lake-manifest.json /lean-toolchain /TauCeti.lean "/$mod"
+prev=
+while missing=$(grep -rhoE --include='*.lean' '^(public )?(meta )?import (all )?[A-Za-z0-9_.]+' */ |
+    awk '{gsub(/\./, "/", $NF); print $NF ".lean"}' | sort -u | xargs -r git ls-files -- |
+    while read -r f; do [ -e "$f" ] || echo "/$f"; done)
+  [ -n "$missing" ] && [ "$missing" != "$prev" ]; do
+  echo "$missing" | xargs git sparse-checkout add
+  prev=$missing
+done
+```
+
+Then fetch Mathlib's cache and Tau Ceti's cache index, but not its outputs, and build.
+`lake cache get --package=TauCeti` reads the trusted cache that `lakefile.toml` declares, so the tag
+must be `main-2026-12-12` or later; it does not use `scripts/lake-cache-get.sh`, whose shared cache
+can miss a given commit while a depth-1 clone has no ancestors to fall back on. Without
+`--package=TauCeti`, Lake also looks up the other packages and fails on those with no published
+outputs.
+
+```bash
+lake exe cache get
+lake cache get --package=TauCeti --mappings-only
+lake build TauCeti.Computability.Jump.Basic
+```
+
+Lake downloads the outputs of just the modules the build needs, and an edit rebuilds only the
+modules it affects. A file you add lies outside the sparse set; stage it with
+`git add --sparse <path>`.
 
 ## Roadmaps
 
@@ -320,14 +420,16 @@ For running several workers, see
 
 ### Only review
 
-If you would rather review than author:
+For members of `@TauCetiProject/reviewers`; from any other account the command refuses to start,
+because the merge queue would ignore its reviews:
 
 ```bash
 tauceti work --loop --only review
 ```
 
 `--skip roadmap` is "everything except opening new formalization PRs" — a good setting if you
-want to help existing work land.
+want to help existing work land. From an account outside the team it fixes and rebases, and
+leaves reviewing out.
 
 ### Only one roadmap area
 

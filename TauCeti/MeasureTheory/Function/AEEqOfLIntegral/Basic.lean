@@ -39,7 +39,7 @@ theorem ae_eq_one_of_measure_le_setLIntegral {X : Type*} [TopologicalSpace X]
     {g : X → ℝ≥0∞} (hg1 : ∀ᵐ x ∂μ, g x ≤ 1) (hg : ∀ V, IsOpen V → μ V ≤ ∫⁻ x in V, g x ∂μ) :
     ∀ᵐ x ∂μ, g x = 1 := by
   -- Cover `X` by countably many open sets of finite measure.
-  let S := μ.finiteSpanningSetsInOpen'
+  let S := μ.finiteSpanningSetsInOpen
   rw [← Measure.restrict_univ (μ := μ), ← S.spanning, ae_restrict_iUnion_iff]
   intro n
   have hle : ∀ᵐ x ∂μ.restrict (S.set n), g x ≤ 1 := ae_restrict_of_ae hg1

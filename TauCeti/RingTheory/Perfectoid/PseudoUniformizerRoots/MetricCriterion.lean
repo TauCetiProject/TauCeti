@@ -51,7 +51,6 @@ private theorem exists_scaled_gauge_sub_pow_le [Fact p.Prime] [IsPerfectoidTateR
       (2 : ℝ) ^ (-((m : ℝ) / p ^ n)) * (ϖ.gauge (p : R) / 2) := by
   obtain ⟨y, hy⟩ :=
     (isRingOfIntegralElements_powerBoundedSubring R).exists_mul_natCast_dvd_sub_pow
-      (ϖ := ϖ.rootPB 0) (by simpa only [coe_rootPB] using ϖ.isPseudoUniformizer_root 0)
       (ϖ.rootPB_pow_dvd 0) (⟨_, hx⟩ : powerBoundedSubring R)
   have he : ϖ.gauge ((ϖ.zpow (-m) n : R) * x - (y : R) ^ p) ≤
       ϖ.gauge (p : R) / 2 := by

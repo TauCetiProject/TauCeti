@@ -9,6 +9,9 @@ public import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Measure
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 public import TauCeti.MeasureTheory.Function.AreaFormula.Circle
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.InnerProductSpace.Calculus
 
@@ -117,7 +120,7 @@ private theorem weight_circleVarifold_eq_map :
 on the unit circle. -/
 theorem weight_circleVarifold : weight circleVarifold = μHE[1].restrict (sphere (0 : ℂ) 1) := by
   rw [weight_circleVarifold_eq_map]
-  simpa using TauCeti.smul_map_volume_restrict_circleMap 0 1
+  simpa using TauCeti.smul_map_volume_restrict_circleMap 0 1 0
 
 /-- The derivative of `g(θ) = ⟪X(γ(θ)), τ(θ)⟫`. -/
 private theorem hasDerivAt_inner_circleTangent {X : ℂ → ℂ} (hX : Differentiable ℝ X) (θ : ℝ) :

@@ -11,6 +11,7 @@ public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Coinduced.Torsion
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.LongExact
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Shapiro.Basic
+public import TauCeti.Topology.Algebra.ContinuousMulEquiv
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.DualRank
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.FixedPoints
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Subgroup
@@ -98,12 +99,8 @@ theorem natCard_H1_of_natCard_eq (hG : IsProP p G) (hfg : IsTopologicallyFinitel
   let e : Multiplicative A ≃* Multiplicative (ZMod p) := AddEquiv.toMultiplicative e₀.symm
   -- composing with `e` identifies the continuous characters of `G` valued in `A` and in `ZMod p`
   let φ : (G →ₜ* Multiplicative A) ≃ (G →ₜ* Multiplicative (ZMod p)) :=
-    { toFun := fun f => (⟨(e : Multiplicative A →* Multiplicative (ZMod p)),
-        continuous_of_discreteTopology⟩ : Multiplicative A →ₜ* Multiplicative (ZMod p)).comp f
-      invFun := fun f => (⟨(e.symm : Multiplicative (ZMod p) →* Multiplicative A),
-        continuous_of_discreteTopology⟩ : Multiplicative (ZMod p) →ₜ* Multiplicative A).comp f
-      left_inv := fun f => ContinuousMonoidHom.ext fun g => e.symm_apply_apply (f g)
-      right_inv := fun f => ContinuousMonoidHom.ext fun g => e.apply_symm_apply (f g) }
+    (⟨e, continuous_of_discreteTopology, continuous_of_discreteTopology⟩ :
+      Multiplicative A ≃ₜ* Multiplicative (ZMod p)).continuousMonoidHomCongrRightEquiv
   calc Nat.card (H1 G A) = Nat.card (continuousZModDual p G) :=
         Nat.card_congr ((H1EquivOfSmulEqSelf htriv).toEquiv.trans
           (Additive.toMul.trans (φ.trans Additive.ofMul)))

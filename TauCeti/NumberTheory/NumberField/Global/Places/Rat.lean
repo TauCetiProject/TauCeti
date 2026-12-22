@@ -27,7 +27,10 @@ the rational prime generating the place's maximal ideal then fixes the prime and
 The inverse dictionary uses `primesEquiv.symm` to supply the corresponding finite place.
 The local-value formulas `Rat.HeightOneSpectrum.finitePlace_mk_natGenerator` and
 `Rat.HeightOneSpectrum.finitePlace_mk_inv_natGenerator` evaluate a place at its generating prime
-and its inverse.
+and its inverse. Accordingly, an absolute value of a field over `ℚ` lying over the `p`-adic
+absolute value lies over the finite place of `ℚ` at the prime corresponding to `p`
+(`AbsoluteValue.liesOver_finitePlace_mk_primesEquiv_symm`), which is how such an absolute value
+enters the classification of the absolute values over a finite place.
 
 This file also identifies the height-one primes of `ℤ` with `NumberField.FinitePlace ℚ`
 (`NumberField.HeightOneSpectrum.finitePlaceRatEquiv`), shows that
@@ -129,6 +132,19 @@ theorem finitePlace_mk_apply (p : Nat.Primes) (x : ℚ) :
     (FinitePlace.mk ((primesEquiv (R := 𝓞 ℚ)).symm p)).apply_eq_padicNorm x
 
 end Nat.Primes
+
+namespace AbsoluteValue
+
+/-- An absolute value of a field over `ℚ` that lies over the `p`-adic absolute value lies over the
+finite place of `ℚ` at the prime corresponding to `p` under `Rat.HeightOneSpectrum.primesEquiv`,
+which is the same absolute value of `ℚ` (`Nat.Primes.finitePlace_mk_val_eq_padic`). -/
+theorem liesOver_finitePlace_mk_primesEquiv_symm {K : Type*} [Field K] [Algebra ℚ K]
+    (w : AbsoluteValue K ℝ) (p : ℕ) [Fact p.Prime] [w.LiesOver (Rat.AbsoluteValue.padic p)] :
+    w.LiesOver (FinitePlace.mk ((primesEquiv (R := 𝓞 ℚ)).symm ⟨p, Fact.out⟩)).val :=
+  ⟨(LiesOver.under_eq w (Rat.AbsoluteValue.padic p)).trans
+    (Nat.Primes.finitePlace_mk_val_eq_padic ⟨p, Fact.out⟩).symm⟩
+
+end AbsoluteValue
 
 namespace NumberField.HeightOneSpectrum
 

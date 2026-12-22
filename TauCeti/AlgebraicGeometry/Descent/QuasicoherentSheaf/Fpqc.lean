@@ -1,0 +1,102 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.Sites.Fpqc
+public import Mathlib.CategoryTheory.Sites.Descent.IsStack
+public import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Basic
+public import TauCeti.CategoryTheory.Sites.Descent.IsStack
+
+import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Affine
+import TauCeti.AlgebraicGeometry.Descent.QuasicoherentSheaf.Zariski
+import TauCeti.AlgebraicGeometry.Sites.StackQuasiCompact
+import TauCeti.CategoryTheory.Sites.Descent.Pair
+
+/-!
+# Fpqc descent of quasi-coherent modules
+
+The pseudofunctor of quasi-coherent modules is a stack for the fpqc topology. Thus its canonical
+functor to descent data along any fpqc covering family is an equivalence of categories, by
+`CategoryTheory.Pseudofunctor.isEquivalence_toDescentData`.
+
+The proof uses `TauCeti.AlgebraicGeometry.isStack_propQCTopology_iff` to reduce to Zariski
+descent and faithfully flat descent between affine schemes, both established in the preceding
+modules.
+
+## Main declarations
+
+* `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_isStack_fpqcTopology`: the stack property
+  for quasi-coherent modules in the fpqc topology.
+* `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_isStack_fppfTopology`: the stack property
+  in the coarser fppf topology.
+* `TauCeti.AlgebraicGeometry.Descent.nonempty_iso_of_pair`: gluing isomorphisms on an fpqc cover
+  by two monomorphisms.
+
+## References
+
+* The Stacks Project, Proposition 35.5.2 (023T), descent of quasi-coherent modules along fpqc
+  coverings.
+-/
+
+public section
+
+open CategoryTheory AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry.Descent
+
+universe u
+
+/-- Quasi-coherent modules satisfy effective descent for the fpqc topology. -/
+instance qcohPseudofunctor_isStack_fpqcTopology :
+    qcohPseudofunctor.{u}.IsStack Scheme.fpqcTopology := by
+  have : IsZariskiLocalAtSource @Flat.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtSource (Q := @RingHom.Flat)
+  rw [Scheme.fpqcTopology_eq_propQCTopology,
+    TauCeti.AlgebraicGeometry.isStack_propQCTopology_iff (P := @Flat)]
+  refine ⟨ZariskiGlue.isStack_zariskiTopology, fun f hf hs ↦ ?_⟩
+  have := hf
+  have := hs
+  rw [← Presieve.ofArrows_pUnit.{0}, Pseudofunctor.isStackFor_ofArrows_iff]
+  exact isEquivalence_toDescentData_specMap f
+
+/-- Quasi-coherent modules satisfy effective descent for the fppf topology, which is coarser than
+the fpqc topology. -/
+instance qcohPseudofunctor_isStack_fppfTopology :
+    qcohPseudofunctor.{u}.IsStack Scheme.fppfTopology :=
+  Pseudofunctor.IsStack.of_le Scheme.fppfTopology_le_fpqcTopology
+
+/-- Compatible local isomorphisms of quasi-coherent sheaves on an fpqc cover by two
+monomorphisms give a global isomorphism. -/
+theorem nonempty_iso_of_pair {S U V W : Scheme.{u}} {f : U ⟶ S} {g : V ⟶ S}
+    {a : W ⟶ U} {b : W ⟶ V} [Mono f] [Mono g]
+    (H : IsPullback a b f g)
+    (hf : Sieve.ofTwoArrows f g ∈ Scheme.fpqcTopology S)
+    (P Q : QuasicoherentSheaf S)
+    (s : (Scheme.Modules.pullback f).obj P.obj ≅ (Scheme.Modules.pullback f).obj Q.obj)
+    (t : (Scheme.Modules.pullback g).obj P.obj ≅ (Scheme.Modules.pullback g).obj Q.obj)
+    (hs : (Scheme.Modules.pullback a).map s.hom ≫
+        (Scheme.Modules.pullbackCompIsoOfCommSq H.toCommSq).hom.app Q.obj =
+        (Scheme.Modules.pullbackCompIsoOfCommSq H.toCommSq).hom.app P.obj ≫
+          (Scheme.Modules.pullback b).map t.hom) :
+    Nonempty (P ≅ Q) := by
+  have := Pseudofunctor.isEquivalence_toDescentData qcohPseudofunctor (Limits.pairArrows f g) hf
+  let F := qcohPseudofunctor.toDescentData (Limits.pairArrows f g)
+  let e : ∀ j, (F.obj P).obj j ≅ (F.obj Q).obj j
+    | .left => ObjectProperty.isoMk _ s
+    | .right => ObjectProperty.isoMk _ t
+  have hPair : (qcohPseudofunctor.map a.op.toLoc).toFunctor.map (e .left).hom ≫
+      (F.obj Q).hom (a ≫ f) (i₁ := .left) (i₂ := .right) a b rfl H.w.symm =
+      (F.obj P).hom (a ≫ f) (i₁ := .left) (i₂ := .right) a b rfl H.w.symm ≫
+        (qcohPseudofunctor.map b.op.toLoc).toFunctor.map (e .right).hom := by
+    apply (qcohPseudofunctor_toDescentData_obj_hom_comp_iff (Limits.pairArrows f g)
+      (i := .left) (j := .right) H.toCommSq P (e .left).hom (e .right).hom _).mpr
+    exact (congrArg (_ ≫ ·) (qcohPseudofunctor_toDescentData_obj_hom (Limits.pairArrows f g)
+      (i := .left) (j := .right) H.toCommSq Q)).trans hs
+  let iso : F.obj P ≅ F.obj Q := Pseudofunctor.DescentData.isoMk e
+    (Pseudofunctor.DescentData.comm_of_isPullback_of_pair H (fun j ↦ (e j).hom) hPair)
+  exact ⟨F.preimageIso iso⟩
+
+end TauCeti.AlgebraicGeometry.Descent

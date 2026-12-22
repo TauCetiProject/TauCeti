@@ -110,12 +110,11 @@ theorem homogeneousLawMap_toFun (d : ℕ)
   simp
 
 /-- The ground value of the associated law is `f` evaluated on the divided-power generator. -/
-@[simp]
 theorem ground_toPolynomialLaw_comp_gamma_apply (d : ℕ)
     (f : homogeneousSubmodule (R := R) (M := M) d →ₗ[R] N) (m : M) :
     (f.toPolynomialLaw.comp (gamma R M d)).ground m =
       f ⟨dp R d m, dp_mem_homogeneousSubmodule d m⟩ := by
-  simp [PolynomialLaw.ground_apply, PolynomialLaw.toFun'_eq_toFun, gamma_toFun_tmul]
+  simp
 
 open MvPolynomial in
 /-- Mixed coefficients of the associated law recover `f` on products of divided powers.
@@ -302,7 +301,8 @@ private theorem famMultiset_map_univ {ι : Type*} [Fintype ι] (p : ι → ℕ �
     famMultiset f (Finset.univ.val.map p) = famCoeff f p := by
   classical
   let U := Equiv.ofBijective _ ((Fintype.bijective_iff_injective_and_card _).mpr
-    ⟨(Finset.univ (α := ι)).nodup.coe_injective, by simp [Multiset.card_coe]⟩)
+    ⟨Multiset.nodup_iff_injective_coe.1 (Finset.univ (α := ι)).nodup,
+      by simp [Multiset.card_coe]⟩)
   rw [famMultiset, ← famCoeff_comp_equiv f (Multiset.mapEquiv _ p), ← famCoeff_comp_equiv f U]
   congr 1
   funext x

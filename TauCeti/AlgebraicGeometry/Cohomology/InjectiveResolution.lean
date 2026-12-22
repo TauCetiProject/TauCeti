@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.Basic
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
-public import TauCeti.CategoryTheory.Abelian.Injective.Resolution
+public import TauCeti.CategoryTheory.Abelian.Injective.Resolution.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.AcyclicResolution
 import TauCeti.AlgebraicGeometry.Cohomology.Flasque
 

@@ -41,7 +41,9 @@ Floer equation of the cylindrical datum `H_∞(t) dt`. The *pre-glued compositio
   near the image of the inserted part
   (`TauCeti.Floer.preglueComposition_eventuallyEq_comp_realChart`).
 * **It is smooth.** For `R ≥ 1` and `Cⁿ` maps `u`, `u'` on the pair of pants it is `Cⁿ` on the
-  plumbed four-punctured sphere (`TauCeti.Floer.contDiffOn_preglueComposition`).
+  plumbed four-punctured sphere (`TauCeti.Floer.contDiffOn_preglueComposition`), and read in the
+  positive end chart of `q` it is `Cⁿ` on the band `0 < s < 2R`
+  (`TauCeti.Floer.contDiffOn_preglueComposition_comp_positiveEndChart`).
 * **Off the neck it solves the plumbed Floer equation.** The plumbed perturbation
   `TauCeti.Floer.plumbedPerturbation Ha Hb q (2R)` is the perturbation of `S` on the receiving part
   of the four-punctured sphere and the pushforward of the perturbation of `S'` on the inserted
@@ -80,9 +82,12 @@ Floer equation of the cylindrical datum `H_∞(t) dt`. The *pre-glued compositio
   `exists_eventually_setLIntegral_floerOperator_plumbedPerturbation_preglueComposition_comp_le`).
 
 These are the properties of the approximate solution consumed by the gluing theorem for the two
-broken products at the ends of the associativity family. The Sobolev setting, the right inverse
-of the linearized operator and the Newton iteration that corrects the pre-glued composition to a
-solution are not treated here.
+broken products at the ends of the associativity family. The defect and the derivative in the
+metric of the plumbed sphere are in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Metric`, and the Newton
+iteration that corrects the pre-glued composition to a solution, given uniformly bounded right
+inverses of the linearized operators, is in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.Pregluing.Gluing`.
 
 ## Main definitions
 
@@ -246,6 +251,45 @@ theorem contDiffOn_preglueComposition {n : ℕ∞} (hq : q ≠ inf) (hx : ContDi
     (periodic_comp_endChart inf u') hR
     (hu.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz.1)) hv).contDiffWithinAt
 
+/-- **The pre-glued compositions are smooth on the plumbed spheres.** Let `q` and `r` be the two
+inputs of a pair of pants. If `u` and `u'` are `Cⁿ` on `S = ℂ ∖ {0, 1}` and the loop `x` is `Cⁿ`
+and of period one, then for every large `R` the pre-glued composition
+`preglueComposition q x u u' R` is `Cⁿ` on the plumbed sphere `ℂ ∖ {c_q, ψ(1), c_r}` of neck
+length `2R`. -/
+theorem eventually_contDiffOn_preglueComposition {r : Puncture} {n : ℕ∞} (hq : q ≠ inf)
+    (hrq : r ≠ q) (hr : r ≠ inf) (hx : ContDiff ℝ n x) (hxp : Periodic x 1)
+    (hu : ContDiffOn ℝ n u thricePuncturedSphereReal)
+    (hu' : ContDiffOn ℝ n u' thricePuncturedSphereReal) :
+    ∀ᶠ R in atTop, ContDiffOn ℝ n (preglueComposition q x u u' R)
+      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠
+        ![q.endCenter, q.plumbingMap (2 * R) 1, r.endCenter] i} := by
+  filter_upwards [eventually_ge_atTop 1] with R hR
+  rw [← Puncture.plumbedCenters_def, setOf_forall_ne_endCenter_plumbingMap_endCenter hq hrq hr]
+  exact contDiffOn_preglueComposition hq hx hxp hu hu' hR
+
+/-- **The pre-glued composition in the end chart is smooth on the neck.** If `u` and `u'` are `Cⁿ`
+on the pair of pants, the loop `x` is `Cⁿ` and of period one, and `R ≥ 1`, then the pre-glued
+composition read in the positive end chart of `q` is `Cⁿ` on the band `0 < s < 2R`: there it
+reads `u ∘ φ'_q` on the end `q` and `u' ∘ φ_∞` on the end at `∞` of the inserted pair of pants. -/
+theorem contDiffOn_preglueComposition_comp_positiveEndChart {n : ℕ∞} (hx : ContDiff ℝ n x)
+    (hxper : Periodic x 1) (hu : ContDiffOn ℝ n u thricePuncturedSphereReal)
+    (hu' : ContDiffOn ℝ n u' thricePuncturedSphereReal) (hR : 1 ≤ R) :
+    ContDiffOn ℝ n (preglueComposition q x u u' R ∘ positiveEndChart q)
+      {ζ | 0 < ζ.1 ∧ ζ.1 < 2 * R} := fun ζ hζ ↦ by
+  obtain ⟨h₀, h₂⟩ := hζ
+  rw [preglueComposition_comp_positiveEndChart hxper hR]
+  refine ((contDiffAt_preglue hx.contDiffAt ?_ ?_).comp ζ
+    (contDiffAt_id.sub contDiffAt_const)).contDiffWithinAt
+  · rw [sub_add_cancel]
+    exact (contDiffAt_positiveEndChart_of_contDiffOn hu h₀).comp ζ
+      (contDiff_positiveEndChart q n).contDiffAt
+  · -- The point read off by `u' ∘ φ_∞` lies at the height `s - 2R < 0` of the end at `∞`.
+    have hS : endChart inf (id ζ - (R, 0) - (R, 0)) ∈ thricePuncturedSphereReal :=
+      endChart_mem_thricePuncturedSphereReal
+        (by simp only [id_eq, Prod.fst_sub, endSign_inf]; linarith)
+    exact (hu'.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)).comp _
+      (contDiff_endChart inf n).contDiffAt
+
 section Neck
 
 variable {X : Type*} {Ha Hb : Puncture → ℝ → X → ℝ} {L : ℝ} {ζ : ℝ × ℝ}
@@ -263,11 +307,9 @@ private theorem perturbationPullback_positiveEndChart_plumbedPerturbation_eq (hq
         (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
         v ζ := by
-  have hφ : positiveEndChart q = endChart q := by
-    funext y
-    rw [positiveEndChart_apply, endSign_eq_one hq, one_smul]
   funext y
-  rw [hφ, perturbationPullback_apply, perturbationPullback_apply,
+  rw [positiveEndChart_of_endSign_eq_one (endSign_eq_one hq), perturbationPullback_apply,
+    perturbationPullback_apply,
     plumbedPerturbation_of_re_endCoord_le hq hab (by rwa [re_endCoord_endChart])]
 
 /-- **The plumbed perturbation has no `ds` component on the neck.** At a point `(s, t)` of the

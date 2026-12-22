@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.BrouwerFixedPoint
 public import TauCeti.Analysis.Normed.Module.Ball.Retraction
+public import TauCeti.Analysis.Normed.Operator.Compact.Nonlinear
 import TauCeti.Analysis.Convex.PartitionOfUnity
 import Mathlib.Topology.EMetricSpace.Paracompact
 
@@ -39,7 +40,9 @@ the ball (`TauCeti.leraySchauderFixedPoint_closedBall`). The proof applies Schau
 `T` followed by the radial retraction onto the ball. **Schaefer's theorem** is the a priori
 estimate form used for nonlinear elliptic equations: a continuous map sending bounded sets to
 relatively compact sets, whose solutions of `u = θ • T u`, `0 < θ < 1`, form a bounded set, has
-a fixed point (`TauCeti.schaeferFixedPoint`).
+a fixed point (`TauCeti.schaeferFixedPoint`). When the whole range of `T` is relatively compact,
+the solutions of `u = θ • T u` with `θ` in a compact set of parameters form a compact set
+(`TauCeti.isCompact_setOf_eq_smul`).
 
 ## Main results
 
@@ -53,6 +56,8 @@ a fixed point (`TauCeti.schaeferFixedPoint`).
   then some `x ∈ C` is a convex combination of the points `f i (g x)`.
 * `TauCeti.leraySchauderFixedPoint_closedBall`: the Leray–Schauder boundary condition on a ball.
 * `TauCeti.schaeferFixedPoint`: Schaefer's a priori bound form.
+* `TauCeti.isCompact_setOf_eq_smul`: compactness of the solutions of `u = θ • T u` over a compact
+  set of parameters `θ`, for `T` with relatively compact range.
 
 ## References
 
@@ -224,21 +229,43 @@ theorem leraySchauderFixedPoint_closedBall {R : ℝ} (hR : 0 < R) {T : E → E}
     rw [← hRv, norm_radialRetraction hR.le, min_eq_right hTv.le]
   exact absurd hv' (hbd v hnorm _ ⟨div_pos hR hpos, (div_lt_one hpos).2 hTv⟩)
 
-/-- **Schaefer's fixed-point theorem**: a continuous map `T` of a real normed space that sends
-bounded sets to sets with compact closure has a fixed point, provided the solutions `u` of
-`u = θ • T u` with `0 < θ < 1` form a bounded set. The classical a priori bound over
-`0 ≤ θ ≤ 1` implies this hypothesis. -/
-theorem schaeferFixedPoint {T : E → E} (hT : Continuous T)
-    (hK : ∀ s, Bornology.IsBounded s → IsCompact (closure (T '' s)))
+/-- **Schaefer's fixed-point theorem**: a compact map `T` of a real normed space (continuous,
+sending bounded sets to sets with compact closure; `TauCeti.IsCompactMap`) has a fixed point,
+provided the solutions `u` of `u = θ • T u` with `0 < θ < 1` form a bounded set. The classical
+a priori bound over `0 ≤ θ ≤ 1` implies this hypothesis. -/
+theorem schaeferFixedPoint {T : E → E} (hT : IsCompactMap T)
     (hbd : Bornology.IsBounded {u | ∃ θ ∈ Ioo (0 : ℝ) 1, u = θ • T u}) :
     ∃ u, IsFixedPt T u := by
   obtain ⟨R₀, hR₀⟩ := hbd.subset_closedBall 0
   set R := max R₀ 0 + 1
   have hR : 0 < R := by positivity
-  obtain ⟨u, -, hu⟩ := leraySchauderFixedPoint_closedBall hR hT.continuousOn
-    (hK _ isBounded_closedBall) fun u hu θ hθ hθu ↦ by
+  obtain ⟨u, -, hu⟩ := leraySchauderFixedPoint_closedBall hR hT.continuous.continuousOn
+    (hT.isCompact_closure_image isBounded_closedBall) fun u hu θ hθ hθu ↦ by
       have : ‖u‖ ≤ R₀ := mem_closedBall_zero_iff.1 (hR₀ ⟨θ, hθ, hθu⟩)
       linarith [le_max_left R₀ 0]
   exact ⟨u, hu⟩
+
+/-- **Compactness of the deformed fixed points**: let `T` be a continuous map of a real normed
+space with relatively compact range. For every compact set `s` of parameters, the solutions `u`
+of `u = θ • T u` with `θ ∈ s` form a compact set. For `s = Icc 0 1` this gives the a priori bound
+of Schaefer's theorem (`TauCeti.schaeferFixedPoint`). -/
+theorem isCompact_setOf_eq_smul {T : E → E} (hT : Continuous T)
+    (hK : IsCompact (closure (range T))) {s : Set ℝ} (hs : IsCompact s) :
+    IsCompact {u | ∃ θ ∈ s, u = θ • T u} := by
+  -- The pairs `(θ, u)` form a closed subset of a compact set, since `u = θ • T u` lies in the
+  -- image of `s ×ˢ closure (range T)` under scalar multiplication.
+  have hP : IsCompact {p : ℝ × E | p.1 ∈ s ∧ p.2 = p.1 • T p.2} := by
+    refine (hs.prod ((hs.prod hK).image continuous_smul)).of_isClosed_subset
+      ((hs.isClosed.preimage continuous_fst).inter
+        (isClosed_eq continuous_snd (continuous_fst.smul (hT.comp continuous_snd)))) ?_
+    rintro ⟨θ, u⟩ ⟨hθ, hu⟩
+    exact ⟨hθ, (θ, T u), ⟨hθ, subset_closure (mem_range_self u)⟩, hu.symm⟩
+  convert hP.image continuous_snd using 1
+  ext u
+  constructor
+  · rintro ⟨θ, hθ, hu⟩
+    exact ⟨(θ, u), ⟨hθ, hu⟩, rfl⟩
+  · rintro ⟨⟨θ, w⟩, ⟨hθ, hw⟩, rfl⟩
+    exact ⟨θ, hθ, hw⟩
 
 end TauCeti

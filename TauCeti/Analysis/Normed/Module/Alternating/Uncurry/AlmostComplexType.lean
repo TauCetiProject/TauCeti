@@ -105,7 +105,7 @@ theorem alternatingDerivation_alternatizeUncurryFin (J : E →L[ℝ] E)
       alternatizeUncurryFin (θ ∘L J) + alternatizeUncurryFin θ' := by
   ext v
   simp only [alternatingDerivation_apply, alternatizeUncurryFin_apply,
-    ContinuousAlternatingMap.add_apply, comp_apply, ← hθ, Finset.smul_sum,
+    add_apply, comp_apply, ← hθ, Finset.smul_sum,
     ← Finset.sum_add_distrib]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun i _ ↦ ?_

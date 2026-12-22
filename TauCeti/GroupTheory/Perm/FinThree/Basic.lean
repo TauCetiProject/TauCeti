@@ -17,8 +17,10 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import TauCeti.GroupTheory.TrivialIntersection
--- Non-public: `alternatingGroup.commutator_perm_le` bounds the commutator subgroup, and the cyclic
--- group API computes the exponent of the abelianization.
+-- Non-public: `alternatingGroup.commutator_perm_le` bounds the commutator subgroup, the cyclic
+-- group API computes the exponent of the abelianization, and `ConjFinite` makes a conjugacy class
+-- a finite type.
+import Mathlib.Algebra.Group.ConjFinite
 import Mathlib.Algebra.Group.IsCommutative
 import Mathlib.GroupTheory.SpecificGroups.Alternating.Centralizer
 import Mathlib.GroupTheory.SpecificGroups.Cyclic
@@ -49,6 +51,8 @@ Frobenius complement and `S₃` as the smallest Frobenius group.
 * `Equiv.Perm.isSwap_fin_three_iff`: a permutation of three points is a transposition exactly when
   it is `(0 1)`, `(0 2)`, or `(1 2)`.
 * `TauCeti.setOf_isSwap_perm_fin_three`: the same, as an equality of sets.
+* `TauCeti.card_carrier_conjClasses_mk_swap_perm_fin_three`: the conjugacy class of `(0 1)` has
+  three elements.
 * `TauCeti.mem_stabilizer_perm_fin_three_iff`: a permutation of three points fixes `a` exactly
   when it is the identity or the transposition of the other two points.
 * `TauCeti.coe_stabilizer_perm_fin_three`: the same, as an equality of sets.
@@ -117,7 +121,7 @@ theorem fin_three_conj_cases (g : Equiv.Perm (Fin 3)) :
 `(1 2)`. -/
 theorem isSwap_fin_three_iff (σ : Equiv.Perm (Fin 3)) :
     σ.IsSwap ↔ σ = Equiv.swap 0 1 ∨ σ = Equiv.swap 0 2 ∨ σ = Equiv.swap 1 2 := by
-  rw [← card_support_eq_two]
+  rw [← card_supportFinset_eq_two]
   revert σ
   decide
 
@@ -129,6 +133,12 @@ namespace TauCeti
 theorem setOf_isSwap_perm_fin_three :
     {σ : Equiv.Perm (Fin 3) | σ.IsSwap} = {Equiv.swap 0 1, Equiv.swap 0 2, Equiv.swap 1 2} :=
   Set.ext Equiv.Perm.isSwap_fin_three_iff
+
+/-- **The transposition `(0 1)` has three conjugates in `S₃`.** -/
+theorem card_carrier_conjClasses_mk_swap_perm_fin_three :
+    Nat.card (ConjClasses.mk (Equiv.swap (0 : Fin 3) 1)).carrier = 3 := by
+  rw [Nat.card_eq_fintype_card]
+  decide
 
 /-- **A permutation of three points fixing `a` is the identity or the transposition of the other
 two points.** Written with `a + 1` and `a + 2` so that the statement is uniform in `a`: those are
@@ -366,7 +376,7 @@ theorem centralizer_alternatingGroup_fin_three_le :
 /-- **A point stabilizer of `S₃` acts on `A₃` without nonidentity fixed points**: conjugation by
 a nonidentity element of the stabilizer of `a` fixes no nonidentity element of the alternating
 subgroup.  This is the fixed-point hypothesis of
-`TauCeti.isTISubgroup_of_isComplement'_of_fixedPointFree`. -/
+`TauCeti.isTISubgroup_of_sup_eq_top_of_fixedPointFree`. -/
 theorem fixedPointFree_conjNormal_alternatingGroup_fin_three (a : Fin 3) :
     ∀ h : MulAction.stabilizer (Equiv.Perm (Fin 3)) a, h ≠ 1 →
       MonoidHom.FixedPointFree
@@ -397,20 +407,20 @@ theorem isComplement'_alternatingGroup_stabilizer_perm_fin_three (a : Fin 3) :
   · decide
 
 /-- **A point stabilizer of `S₃` is a trivial-intersection subgroup**, by the fixed-point-free
-action of `TauCeti.isTISubgroup_of_isComplement'_of_fixedPointFree` on the alternating
+action of `TauCeti.isTISubgroup_of_sup_eq_top_of_fixedPointFree` on the alternating
 complement. -/
 theorem isTISubgroup_stabilizer_perm_fin_three (a : Fin 3) :
     IsTISubgroup (MulAction.stabilizer (Equiv.Perm (Fin 3)) a) :=
-  isTISubgroup_of_isComplement'_of_fixedPointFree
-    (isComplement'_alternatingGroup_stabilizer_perm_fin_three a)
+  isTISubgroup_of_sup_eq_top_of_fixedPointFree
+    (isComplement'_alternatingGroup_stabilizer_perm_fin_three a).sup_eq_top
     (fixedPointFree_conjNormal_alternatingGroup_fin_three a)
 
 /-- **`S₃` is a Frobenius group with complement a point stabilizer.**  Properness and
 nontriviality come from the stabilizer not being normal, which `⊥` and `⊤` both are. -/
 theorem isFrobeniusComplement_stabilizer_perm_fin_three (a : Fin 3) :
     IsFrobeniusComplement (MulAction.stabilizer (Equiv.Perm (Fin 3)) a) := by
-  refine isFrobeniusComplement_of_isComplement'_of_fixedPointFree
-    (isComplement'_alternatingGroup_stabilizer_perm_fin_three a) ?_ ?_
+  refine isFrobeniusComplement_of_sup_eq_top_of_fixedPointFree
+    (isComplement'_alternatingGroup_stabilizer_perm_fin_three a).sup_eq_top ?_ ?_
     (fixedPointFree_conjNormal_alternatingGroup_fin_three a)
   · intro hbot
     refine not_normal_stabilizer_perm_fin_three a ?_

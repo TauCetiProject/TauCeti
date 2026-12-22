@@ -190,7 +190,7 @@ private theorem leftUnderlying_homogeneous :
     (fun c x ↦ bimoduleTensorUnderlyingEquiv_smul_right Γ Δ Θ M N (op c) x)
     (refl_smul (k := k)) (bimoduleTensorUnderlyingEquiv_isHomogeneous Γ Δ Θ M N)
     (by simpa only [LinearEquiv.refl_toLinearMap] using LinearMap.isHomogeneous_id P.grading.piece)
-  simpa only [LinearMap.isHomogeneous_def, leftUnderlying, LinearEquiv.coe_coe,
+  simpa only [LinearMap.isHomogeneous_def, leftUnderlying, LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_trans, Function.comp_apply, BalancedTensorProduct.congr_apply,
     LinearMap.comp_apply, add_zero] using
     h.comp (bimoduleModuleTensorUnderlyingEquiv_isHomogeneous Γ Θ MN P)
@@ -206,7 +206,7 @@ private theorem rightUnderlying_homogeneous :
     (fun b x ↦ bimoduleModuleTensorUnderlyingEquiv_smul Δ Θ N P b x)
     (by simpa only [LinearEquiv.refl_toLinearMap] using LinearMap.isHomogeneous_id M.grading.piece)
     (bimoduleModuleTensorUnderlyingEquiv_isHomogeneous Δ Θ N P)
-  simpa only [LinearMap.isHomogeneous_def, rightUnderlying, LinearEquiv.coe_coe,
+  simpa only [LinearMap.isHomogeneous_def, rightUnderlying, LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_trans, Function.comp_apply, BalancedTensorProduct.congr_apply,
     LinearMap.comp_apply, add_zero] using
     h.comp (bimoduleModuleTensorUnderlyingEquiv_isHomogeneous Γ Δ M NP)
@@ -217,25 +217,25 @@ private theorem assocCarrier_mem {r : ℤ} {x : L} (hx : x ∈ (L).grading.piece
   have ha := (BalancedTensorProduct.isHomogeneous_assoc (ℬ := Δ.piece) (𝒞 := Θ.piece)
     M.grading N.grading P.grading).map_mem hl
   have hr := (rightUnderlying_homogeneous Γ Δ Θ M N P).linearEquiv_symm.map_mem ha
-  simpa only [assocCarrier, LinearEquiv.trans_apply, LinearEquiv.coe_coe,
+  simpa only [assocCarrier, LinearEquiv.trans_apply, LinearEquiv.coe_toLinearMap,
     add_zero, neg_zero] using hr
 
 private theorem assocEquiv_homogeneous :
     LinearMap.IsHomogeneous (assocEquiv Γ Δ Θ M N P).toLinearMap
       (L).grading.piece (R).grading.piece 0 :=
   LinearMap.isHomogeneous_def.2 fun r x hx ↦ by
-    rw [add_zero, LinearEquiv.coe_coe, assocEquiv_apply]
+    rw [add_zero, LinearEquiv.coe_toLinearMap, assocEquiv_apply]
     exact assocCarrier_mem Γ Δ Θ M N P hx
 
 /-- Reassociate two graded bimodules acting on a graded left module. -/
 def bimoduleModuleTensorAssociator : L ≅ R :=
   isoMk (assocEquiv Γ Δ Θ M N P) (fun r x ↦ ⟨
     fun hx ↦ by
-      simpa only [add_zero, LinearEquiv.coe_coe] using
+      simpa only [add_zero, LinearEquiv.coe_toLinearMap] using
         (assocEquiv_homogeneous Γ Δ Θ M N P).map_mem hx,
     fun hx ↦ by
       have h := (assocEquiv_homogeneous Γ Δ Θ M N P).linearEquiv_symm.map_mem hx
-      simpa only [add_zero, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using h⟩)
+      simpa only [add_zero, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using h⟩)
 
 /-- Reassociation changes only the parentheses of a nested pure tensor. -/
 @[simp]
@@ -243,7 +243,7 @@ theorem bimoduleModuleTensorAssociator_hom_tmul (m : M) (n : N) (p : P) :
     (bimoduleModuleTensorAssociator Γ Δ Θ M N P).hom.hom
       (bimoduleModuleTensorTmul Γ Θ MN P (bimoduleTensorTmul Γ Δ Θ M N m n) p) =
       bimoduleModuleTensorTmul Γ Δ M NP m (bimoduleModuleTensorTmul Δ Θ N P n p) := by
-  simp only [bimoduleModuleTensorAssociator, isoMk_hom_hom, LinearEquiv.coe_coe,
+  simp only [bimoduleModuleTensorAssociator, isoMk_hom_hom, LinearEquiv.coe_toLinearMap,
     assocEquiv_apply, assocCarrier_tmul]
 
 /-- The inverse associator restores the original nested pure tensor. -/
@@ -253,7 +253,7 @@ theorem bimoduleModuleTensorAssociator_inv_tmul (m : M) (n : N) (p : P) :
       (bimoduleModuleTensorTmul Γ Δ M NP m (bimoduleModuleTensorTmul Δ Θ N P n p)) =
       bimoduleModuleTensorTmul Γ Θ MN P (bimoduleTensorTmul Γ Δ Θ M N m n) p := by
   apply (assocEquiv Γ Δ Θ M N P).injective
-  simp only [bimoduleModuleTensorAssociator, isoMk_inv_hom, LinearEquiv.coe_coe,
+  simp only [bimoduleModuleTensorAssociator, isoMk_inv_hom, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply, assocEquiv_apply, assocCarrier_tmul]
 
 /-- Reassociation is natural in each bimodule and the left module. -/

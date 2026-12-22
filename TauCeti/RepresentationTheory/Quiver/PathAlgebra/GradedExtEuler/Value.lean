@@ -109,8 +109,7 @@ theorem gradedExtEuler_gradedVertexSimple (i : Q)
         T (-1) * ∑ a : (j : Q) × (i ⟶ j), Y.smulGradedDimension (vertexIdempotent k a.1) := by
   let _ := integerGradedAlgebra k Q
   let hA := isGradedEulerAdmissible_gradedArrowSum.{u, v, w, t} k Q i Y
-  have hs := shortExact_gradedVertexSimpleResolution k Q i
-  rw [gradedVertexSimpleResolution_def] at hs
+  have hs := shortExact_gradedArrowSumToVertexProjective k Q i
   have hadd := gradedExtEuler_shortExact₁ hs Y hA h
   have hval := gradedExtEuler_gradedVertexProjective k Q i Y (hA.of_shortExact₂' hs h)
   rw [gradedExtEuler_gradedArrowSum] at hadd
@@ -135,9 +134,6 @@ theorem gradedExtEuler_gradedVertexSimple_gradedVertexSimple
   let _ (a b : Q) : Finite (a ⟶ b) :=
     finite_hom_of_module_finite_pathAlgebra k Q inferInstance a b
   let _ (a b : Q) := Fintype.ofFinite (a ⟶ b)
-  let _ : Module.Finite (pathAlgebra k Q) (gradedVertexSimple k Q j) :=
-    gradedFiniteModules_iff.1 (gradedFiniteModules_gradedVertexSimple k Q j)
-  let _ : Module.Finite k (gradedVertexSimple k Q j) := Module.Finite.trans (pathAlgebra k Q) _
   have hdim (l : Q) :
       (gradedVertexSimple k Q j).smulGradedDimension (vertexIdempotent k l) =
         if l = j then 1 else 0 := by

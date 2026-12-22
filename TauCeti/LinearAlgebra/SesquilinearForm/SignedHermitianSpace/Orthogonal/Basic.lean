@@ -27,6 +27,11 @@ The decomposition `v = w + (v - w)` takes for `w` the vector of `W` representing
 * `TauCeti.SignedHermitianSpace.separatingLeft_domRestrict_orthogonalBilin`: `h` is nondegenerate
   on `Wᗮ`.
 * `TauCeti.SignedHermitianSpace.equivalent_restrict_prod_orthogonalBilin`: `V ≅ W ⊥ Wᗮ`.
+* `TauCeti.SignedHermitianSpace.separatingLeft_domRestrict_span_singleton`: `h` is nondegenerate
+  on the line spanned by an anisotropic vector, by Mathlib's
+  `LinearMap.span_singleton_inf_orthogonal_eq_bot`.
+* `TauCeti.SignedHermitianSpace.equivalent_restrict_span_singleton`: lines spanned by anisotropic
+  vectors with equal values are isometric.
 -/
 
 public section
@@ -83,6 +88,29 @@ theorem equivalent_restrict_prod_orthogonalBilin [RingHomSurjective σ] [FiniteD
   have h₁ := (Submodule.mem_orthogonalBilin.1 y.2.property) x.1 x.1.property
   have h₂ := H.isRefl _ _ ((Submodule.mem_orthogonalBilin.1 x.2.property) y.1 y.1.property)
   simp [h₁, h₂]
+
+/-! ### Anisotropic lines -/
+
+/-- The form of a signed hermitian space stays nondegenerate on the line spanned by a vector `x`
+with `h x x ≠ 0`. -/
+theorem separatingLeft_domRestrict_span_singleton {x : V} (hx : H.form x x ≠ 0) :
+    (H.form.domRestrict₁₂ (K ∙ x) (K ∙ x)).SeparatingLeft :=
+  (H.separatingLeft_domRestrict_iff _).2
+    (disjoint_iff.2 (LinearMap.span_singleton_inf_orthogonal_eq_bot H.form x hx))
+
+/-- Two lines spanned by vectors `x`, `y` with equal nonzero values `h x x = h' y y` are isometric,
+by the map `a • x ↦ a • y`. -/
+theorem equivalent_restrict_span_singleton {V' : Type*} [AddCommGroup V'] [Module K V']
+    (H' : SignedHermitianSpace K V' σ ε) {x : V} {y : V'} (hx : H.form x x ≠ 0)
+    (hy : H'.form y y ≠ 0) (hxy : H.form x x = H'.form y y) :
+    (H.restrict (K ∙ x) (H.separatingLeft_domRestrict_span_singleton hx)).Equivalent
+      (H'.restrict (K ∙ y) (H'.separatingLeft_domRestrict_span_singleton hy)) := by
+  let ex := LinearEquiv.toSpanNonzeroSingleton K V x (by rintro rfl; simp at hx)
+  let ey := LinearEquiv.toSpanNonzeroSingleton K V' y (by rintro rfl; simp at hy)
+  refine IsometryEquiv.equivalent ⟨ex.symm.trans ey, fun u v ↦ ?_⟩
+  obtain ⟨a, rfl⟩ := ex.surjective u
+  obtain ⟨b, rfl⟩ := ex.surjective v
+  simp [ex, ey, hxy]
 
 end SignedHermitianSpace
 

@@ -87,13 +87,14 @@ private theorem exists_coprime_idempotents [Fintype ι] (hI : Pairwise (IsCoprim
     dsimp only [E] at h
     rw [coprimeResidueEquiv_mk] at h
     exact h.symm.trans ((hcoord i i).trans (Pi.single_eq_same i 1))
-  apply Ideal.injOn_quotient_mk_isIdempotentElem
-    ((extended_le_jacobson (I i)).trans_eq Ideal.jacobson_bot)
+  apply Ideal.injOn_quotient_mk_isIdempotentElem (extended_le_jacobson (I i))
     ((he.idem i).map (toFactor I i)) .one
   have hmem : toFactor I i (e i) - algebraMap R _ r ∈ extended (I i) := by
-    simpa only [map_sub, AlgHom.commutes] using
-      (map_extended (⨅ i, I i) (toFactor I i)).le.trans
-        (Ideal.map_mono (iInf_le I i)) (Ideal.mem_map_of_mem (toFactor I i) hr)
+    have h := Ideal.mem_map_of_mem
+      (toFactor I i : algebra (⨅ i, I i) →+* algebra (I i)) hr
+    rw [map_extended] at h
+    have h' : _ ∈ extended (I i) := Ideal.map_mono (iInf_le I i) h
+    simpa only [RingHom.coe_coe, map_sub, AlgHom.commutes] using h'
   have hrI : r - 1 ∈ I i := Ideal.Quotient.eq.mp (by simpa using hrmod)
   apply Ideal.Quotient.eq.mpr
   convert (extended (I i)).add_mem hmem (Ideal.mem_map_of_mem (algebraMap R _) hrI) using 1
@@ -126,8 +127,7 @@ private noncomputable def factorEquiv {e : algebra (⨅ i, I i)} (i : ι)
   AlgEquiv.ofAlgHom f g (algHom_ext_of_map_le_jacobson (extended_le_jacobson (I i))) (by
     apply Ideal.Quotient.algHom_ext
     apply algHom_ext_of_map_le_jacobson
-    exact (Ideal.map_mono (iInf_le I i)).trans
-      (hIJ.trans (by simpa only [Ideal.jacobson_bot] using (HenselianRing.jac (I := J)))))
+    exact (Ideal.map_mono (iInf_le I i)).trans (hIJ.trans HenselianRing.jac))
 
 private theorem factorEquiv_mk {e : algebra (⨅ i, I i)} (i : ι)
     (hmul : ∀ r ∈ I i, algebraMap R (algebra (⨅ i, I i)) r * e ∈ extended (⨅ i, I i))

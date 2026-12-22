@@ -126,7 +126,7 @@ theorem inner_blockHardyBasis_blockToeplitz_blockHardyBasis {r : ℕ} (A : Block
     (m n : ℕ) (i j : Fin r) :
     ⟪blockHardyBasis r (m, i), blockToeplitz r A (blockHardyBasis r (n, j))⟫_ℂ =
       ⟪EuclideanSpace.single i (1 : ℂ),
-        fourierCoeff A ((m : ℤ) - n) (EuclideanSpace.single j (1 : ℂ))⟫_ℂ := by
+        AddCircle.fourierCoeff A ((m : ℤ) - n) (EuclideanSpace.single j (1 : ℂ))⟫_ℂ := by
   rw [blockHardyBasis_apply, blockHardyBasis_apply, PiLp.inner_single_left, ← piLpEntry_apply,
     piLpEntry_blockToeplitz, inner_hardyBasis_toeplitz_hardyBasis,
     inner_single_fourierCoeff_blockSymbol]
@@ -135,7 +135,7 @@ theorem inner_blockHardyBasis_blockToeplitz_blockHardyBasis {r : ℕ} (A : Block
 theorem inner_blockHardyBasis_blockToeplitz_blockHardyBasis_eq_fourierCoeff_blockSymbolEntry {r : ℕ}
     (A : BlockSymbol r) (m n : ℕ) (i j : Fin r) :
     ⟪blockHardyBasis r (m, i), blockToeplitz r A (blockHardyBasis r (n, j))⟫_ℂ =
-      fourierCoeff (blockSymbolEntry r i j A) ((m : ℤ) - n) := by
+      AddCircle.fourierCoeff (blockSymbolEntry r i j A) ((m : ℤ) - n) := by
   rw [inner_blockHardyBasis_blockToeplitz_blockHardyBasis, inner_single_fourierCoeff_blockSymbol]
 
 /-- The adjoint of `blockToeplitz r A` is `blockToeplitz r (star A)`. -/
@@ -175,7 +175,7 @@ theorem blockToeplitz_smul_one {r : ℕ} (a : Lp ℂ ∞ (haarAddCircle (T := 1)
 
 /-- The block forward shift `T_{z I}` sends `blockHardyBasis r (n, i)` to `(n + 1, i)`. -/
 theorem blockToeplitz_fourierLp_one_smul_one_blockHardyBasis {r : ℕ} (n : ℕ) (i : Fin r) :
-    blockToeplitz r (fourierLp (T := 1) ∞ 1 • (1 : BlockSymbol r) : BlockSymbol r)
+    blockToeplitz r (AddCircle.fourierLp (T := 1) ∞ 1 • (1 : BlockSymbol r) : BlockSymbol r)
       (blockHardyBasis r (n, i)) = blockHardyBasis r (n + 1, i) := by
   rw [blockToeplitz_smul_one, blockHardyBasis_apply, PiLp.diagStarAlgHom_apply_single,
     toeplitz_fourierLp_one_hardyBasis, blockHardyBasis_apply]
@@ -197,14 +197,14 @@ private theorem norm_operatorMultiplication_le_norm_blockToeplitz {r : ℕ} (A :
     ext f : 1; simp [blockToeplitz_apply]
   refine ((blockHardySubmodule r).norm_le_norm_orthogonalProjectionOnto_comp_comp_subtypeL
     (Lp.operatorMultiplication 2 A) (l := Filter.atTop)
-    (fun N : ℤ ↦ ⟨(Lp.multiplicationOperator (fourierLp (T := 1) ∞ N)).toLinearMap,
+    (fun N : ℤ ↦ ⟨(Lp.multiplicationOperator (AddCircle.fourierLp (T := 1) ∞ N)).toLinearMap,
       Lp.norm_multiplicationOperator_apply_of_ae_norm_eq_one
         (ae_norm_fourierLp_eq_one (T := 1) ∞ N)⟩)
     (dense_span_blockFourierMode r) (fun _ hg ↦ by
       simpa only [LinearIsometry.coe_mk, coe_coe, Lp.multiplicationOperator_apply] using
         eventually_fourierLp_smul_mem_blockHardySubmodule hg) fun N g ↦ by
       simpa only [LinearIsometry.coe_mk, coe_coe, Lp.multiplicationOperator_apply] using
-        Lp.operatorMultiplication_lpSMul_right (fourierLp (T := 1) ∞ N) A g).trans ?_
+        Lp.operatorMultiplication_lpSMul_right (AddCircle.fourierLp (T := 1) ∞ N) A g).trans ?_
   rw [hT]; grw [opNorm_comp_le, opNorm_comp_le, LinearIsometry.norm_toContinuousLinearMap_le,
     LinearIsometry.norm_toContinuousLinearMap_le]; simp
 
@@ -245,9 +245,11 @@ theorem exists_blockToeplitz_eq_iff_inner_blockHardyBasis_succ {r : ℕ}
 theorem existsUnique_blockToeplitz_eq_iff_adjoint_comp_comp_eq {r : ℕ}
     (T : BlockHardySpace r →L[ℂ] BlockHardySpace r) :
     (∃! A : BlockSymbol r, blockToeplitz r A = T) ↔
-      adjoint (PiLp.diagStarAlgHom ℂ HardySpace (Fin r) (toeplitz (fourierLp (T := 1) ∞ 1))) ∘L
-        T ∘L PiLp.diagStarAlgHom ℂ HardySpace (Fin r) (toeplitz (fourierLp (T := 1) ∞ 1)) = T := by
-  set S := PiLp.diagStarAlgHom ℂ HardySpace (Fin r) (toeplitz (fourierLp (T := 1) ∞ 1))
+      adjoint (PiLp.diagStarAlgHom ℂ HardySpace (Fin r) (toeplitz (AddCircle.fourierLp (T := 1) ∞
+          1))) ∘L
+        T ∘L PiLp.diagStarAlgHom ℂ HardySpace (Fin r) (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1))
+            = T := by
+  set S := PiLp.diagStarAlgHom ℂ HardySpace (Fin r) (toeplitz (AddCircle.fourierLp (T := 1) ∞ 1))
   have hS (n : ℕ) (i : Fin r) : S (blockHardyBasis r (n, i)) = blockHardyBasis r (n + 1, i) := by
     simpa only [S, ← blockToeplitz_smul_one] using
       blockToeplitz_fourierLp_one_smul_one_blockHardyBasis n i

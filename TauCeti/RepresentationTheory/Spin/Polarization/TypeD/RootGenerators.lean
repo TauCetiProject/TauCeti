@@ -13,10 +13,10 @@ public import TauCeti.RepresentationTheory.Spin.Polarization.TypeD.RootBivectors
 # Type-D root generators in the quadratic Clifford model
 
 An even polarization identifies the split orthogonal Lie algebra of type `D` with the quadratic
-Lie subalgebra of its Clifford algebra. This file evaluates that equivalence on the
-Bourbaki-numbered root and coroot generators.
+Lie subalgebra of its Clifford algebra. This file evaluates that equivalence on the root and
+coroot generators, numbered as in `CartanMatrix.D`.
 
-For a chain node, the positive and negative matrix generators become
+In Bourbaki's numbering, for a chain node the positive and negative matrix generators become
 
 ```text
 eᵢ ↦ β(bᵢ, b'ᵢ₊₁),        fᵢ ↦ β(bᵢ₊₁, b'ᵢ),
@@ -93,8 +93,8 @@ private theorem forkRight_eq_mk (hn : 4 ≤ n) :
 private theorem typeDQuadraticEquiv_rootGenerator_inl_of_add_one_lt
     (hn : 4 ≤ n) (hline : P.line = ⊥) {i : Fin n} (hi : (i : ℕ) + 1 < n) :
     (P.typeDQuadraticEquiv b hline
-        (TypeDStd.rootGenerator n hn (.inl i)) : CliffordAlgebra Q) =
-      P.typeDSimpleRootBivector b (by omega) i := by
+        (TypeDStd.rootGenerator n hn (.inl i.rev)) : CliffordAlgebra Q) =
+      P.typeDSimpleRootBivector b (by omega) i.rev := by
   calc
     _ = bivector Q (b i : V) (P.dualVector b ⟨(i : ℕ) + 1, hi⟩ : V) :=
       congrArg Subtype.val (P.typeDQuadraticEquiv_eq_bivector b hline _ _ _ (by
@@ -107,13 +107,14 @@ private theorem typeDQuadraticEquiv_rootGenerator_inl_of_add_one_lt
         · simp [chainNext_eq_mk, P.typeDBasis_inr, P.polar_W'_eq_zero,
             P.polar_dualVector]))
     _ = _ := by
-      exact (P.typeDSimpleRootBivector_of_add_one_lt b (by omega) hi).symm
+      rw [typeDSimpleRootBivector_rev]
+      exact (P.typeDBourbakiRootBivector_of_add_one_lt b (by omega) hi).symm
 
 private theorem typeDQuadraticEquiv_rootGenerator_inl_of_not_add_one_lt
     (hn : 4 ≤ n) (hline : P.line = ⊥) {i : Fin n} (hi : ¬(i : ℕ) + 1 < n) :
     (P.typeDQuadraticEquiv b hline
-        (TypeDStd.rootGenerator n hn (.inl i)) : CliffordAlgebra Q) =
-      P.typeDSimpleRootBivector b (by omega) i := by
+        (TypeDStd.rootGenerator n hn (.inl i.rev)) : CliffordAlgebra Q) =
+      P.typeDSimpleRootBivector b (by omega) i.rev := by
   calc
     _ = bivector Q (b ⟨n - 2, by omega⟩ : V) (b ⟨n - 1, by omega⟩ : V) :=
       congrArg Subtype.val (P.typeDQuadraticEquiv_eq_bivector b hline _ _ _ (by
@@ -126,13 +127,14 @@ private theorem typeDQuadraticEquiv_rootGenerator_inl_of_not_add_one_lt
         · simp [forkLeft_eq_mk, forkRight_eq_mk, P.typeDBasis_inr,
             P.polar_dualVector, eq_comm]))
     _ = _ := by
-      exact (P.typeDSimpleRootBivector_of_not_add_one_lt b (by omega) hi).symm
+      rw [typeDSimpleRootBivector_rev]
+      exact (P.typeDBourbakiRootBivector_of_not_add_one_lt b (by omega) hi).symm
 
 private theorem typeDQuadraticEquiv_rootGenerator_inr_of_add_one_lt
     (hn : 4 ≤ n) (hline : P.line = ⊥) {i : Fin n} (hi : (i : ℕ) + 1 < n) :
     (P.typeDQuadraticEquiv b hline
-        (TypeDStd.rootGenerator n hn (.inr i)) : CliffordAlgebra Q) =
-      P.typeDSimpleNegativeRootBivector b (by omega) i := by
+        (TypeDStd.rootGenerator n hn (.inr i.rev)) : CliffordAlgebra Q) =
+      P.typeDSimpleNegativeRootBivector b (by omega) i.rev := by
   calc
     _ = bivector Q (b ⟨(i : ℕ) + 1, hi⟩ : V) (P.dualVector b i : V) :=
       congrArg Subtype.val (P.typeDQuadraticEquiv_eq_bivector b hline _ _ _ (by
@@ -145,13 +147,14 @@ private theorem typeDQuadraticEquiv_rootGenerator_inr_of_add_one_lt
         · simp [chainNext_eq_mk, P.typeDBasis_inr, P.polar_W'_eq_zero,
             P.polar_dualVector, eq_comm]))
     _ = _ := by
-      exact (P.typeDSimpleNegativeRootBivector_of_add_one_lt b (by omega) hi).symm
+      rw [typeDSimpleNegativeRootBivector_rev]
+      exact (P.typeDBourbakiNegativeRootBivector_of_add_one_lt b (by omega) hi).symm
 
 private theorem typeDQuadraticEquiv_rootGenerator_inr_of_not_add_one_lt
     (hn : 4 ≤ n) (hline : P.line = ⊥) {i : Fin n} (hi : ¬(i : ℕ) + 1 < n) :
     (P.typeDQuadraticEquiv b hline
-        (TypeDStd.rootGenerator n hn (.inr i)) : CliffordAlgebra Q) =
-      P.typeDSimpleNegativeRootBivector b (by omega) i := by
+        (TypeDStd.rootGenerator n hn (.inr i.rev)) : CliffordAlgebra Q) =
+      P.typeDSimpleNegativeRootBivector b (by omega) i.rev := by
   calc
     _ = bivector Q (P.dualVector b ⟨n - 1, by omega⟩ : V)
         (P.dualVector b ⟨n - 2, by omega⟩ : V) :=
@@ -165,7 +168,8 @@ private theorem typeDQuadraticEquiv_rootGenerator_inr_of_not_add_one_lt
         · simp [forkLeft_eq_mk, forkRight_eq_mk, P.typeDBasis_inr,
             P.polar_W'_eq_zero, eq_comm]))
     _ = _ := by
-      exact (P.typeDSimpleNegativeRootBivector_of_not_add_one_lt b (by omega) hi).symm
+      rw [typeDSimpleNegativeRootBivector_rev]
+      exact (P.typeDBourbakiNegativeRootBivector_of_not_add_one_lt b (by omega) hi).symm
 
 /-- **The numbered type-`D` matrix root generators are the corresponding positive and negative
 Clifford root representatives.** This fixes all four chain/fork and sign cases at once. -/
@@ -178,10 +182,12 @@ theorem typeDQuadraticEquiv_rootGenerator (hn : 4 ≤ n) (hline : P.line = ⊥)
       | .inr i => P.typeDSimpleNegativeRootBivector b (by omega) i := by
   cases k with
   | inl i =>
+      obtain ⟨i, rfl⟩ := Fin.rev_surjective i
       by_cases hi : (i : ℕ) + 1 < n
       · simpa using P.typeDQuadraticEquiv_rootGenerator_inl_of_add_one_lt b hn hline hi
       · simpa using P.typeDQuadraticEquiv_rootGenerator_inl_of_not_add_one_lt b hn hline hi
   | inr i =>
+      obtain ⟨i, rfl⟩ := Fin.rev_surjective i
       by_cases hi : (i : ℕ) + 1 < n
       · simpa using P.typeDQuadraticEquiv_rootGenerator_inr_of_add_one_lt b hn hline hi
       · simpa using P.typeDQuadraticEquiv_rootGenerator_inr_of_not_add_one_lt b hn hline hi

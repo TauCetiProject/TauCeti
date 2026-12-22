@@ -1,0 +1,63 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.HochschildCohomology.Separable
+import Mathlib.Algebra.Central.Basic
+import Mathlib.Algebra.Central.Matrix
+import TauCeti.LinearAlgebra.Matrix.Derivation
+
+/-!
+# Derivations and centre of a matrix algebra as Hochschild cocycles
+
+For a commutative ring `K`, the degree-one Hochschild cocycles of `Matrix ι ι K` with coefficients
+in itself are its derivations. The matrix algebra is separable, so they are all inner
+(`TauCeti.IsSeparabilityIdempotent.hochschildBimoduleCocycles_one_eq_range`), and
+`m ↦ (a ↦ a m - m a)` identifies them with the inner derivations `ad(Matrix ι ι K)`. The
+degree-zero cocycles are the centre, the scalar matrices
+(`TauCeti.finrank_hochschildBimoduleCocycles_zero_self_of_isCentral`).
+
+## Main results
+
+* `TauCeti.finrank_hochschildBimoduleCocycles_one_matrix`: over a nontrivial commutative ring
+  `K`, the derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1`.
+* `TauCeti.finrank_hochschildBimoduleCocycles_zero_matrix`: for nonempty `ι`, the centre of
+  `Matrix ι ι K` has dimension `1`.
+-/
+
+public section
+
+namespace TauCeti
+
+variable (K ι : Type*) [Fintype ι] [DecidableEq ι] [CommRing K]
+
+/-- The centre of `Matrix ι ι K` for nonempty `ι`, as the degree-zero Hochschild cocycles, is
+one-dimensional: the matrix algebra is central (`Algebra.IsCentral.matrix`). -/
+theorem finrank_hochschildBimoduleCocycles_zero_matrix [Nonempty ι] :
+    Module.finrank K (hochschildBimoduleCocycles K (Matrix ι ι K) (Matrix ι ι K) 0) = 1 :=
+  have : FaithfulSMul K (Matrix ι ι K) := inferInstanceAs (FaithfulSMul K (ι → ι → K))
+  finrank_hochschildBimoduleCocycles_zero_self_of_isCentral K (Matrix ι ι K)
+
+variable [Nontrivial K]
+
+/-- **The derivations of `Matrix ι ι K` have dimension `card ι ^ 2 - 1`.** They are the
+degree-one Hochschild cocycles; they are all inner, and `m ↦ (a ↦ a m - m a)` identifies them
+with the inner derivations `ad(Matrix ι ι K)`. -/
+theorem finrank_hochschildBimoduleCocycles_one_matrix :
+    Module.finrank K (hochschildBimoduleCocycles K (Matrix ι ι K) (Matrix ι ι K) 1) =
+      Fintype.card ι ^ 2 - 1 := by
+  cases isEmpty_or_nonempty ι with
+  | inl h =>
+    have : Subsingleton ((Fin 1 → Matrix ι ι K) →ₘₗ[K] Matrix ι ι K) :=
+      ⟨fun _ _ ↦ MultilinearMap.ext fun _ ↦ Subsingleton.elim _ _⟩
+    simp [Module.finrank_zero_of_subsingleton]
+  | inr h =>
+    rw [(isSeparabilityIdempotent_matrix_sum_single K (Classical.arbitrary ι)
+      ).hochschildBimoduleCocycles_one_eq_range (Matrix ι ι K),
+      range_hochschildBimoduleCoboundary_zero_self, LinearEquiv.finrank_map_eq]
+    exact Matrix.finrank_adRange K ι
+
+end TauCeti

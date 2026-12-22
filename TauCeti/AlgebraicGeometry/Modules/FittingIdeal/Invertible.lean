@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.LineBundle.Basic
+public import TauCeti.AlgebraicGeometry.LineBundle.Dual
 public import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Pullback
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
+import TauCeti.AlgebraicGeometry.Modules.FittingIdeal.Image
 
 /-!
 # Invariance of Fitting ideal sheaves under twisting by a line bundle
@@ -22,6 +24,9 @@ depend only on the isomorphism class of the module.
 * `AlgebraicGeometry.Scheme.Modules.fittingIdeal_tensor_of_isInvertible`:
   `Fitt_k(N ⊗ K) = Fitt_k(N)` for every `k : ℕ`, finite-type quasi-coherent `N`, and invertible
   sheaf `K`.
+* `TauCeti.AlgebraicGeometry.InvertibleSheaf.imageIdealSheaf_twistedToUnit`: the image ideal
+  sheaf of a map of line bundles twisted into the structure sheaf is the zeroth Fitting ideal
+  sheaf of its cokernel.
 
 ## References
 
@@ -67,3 +72,20 @@ theorem fittingIdeal_tensor_of_isInvertible {X : Scheme.{u}} (N : X.Modules) [N.
 end
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
+
+open Limits
+
+/-- Twisting a map `φ : L₁ ⟶ L₂` of line bundles by the dual of `L₂` gives a map into the
+structure sheaf whose image ideal sheaf is the zeroth Fitting ideal sheaf of `cokernel φ`. -/
+theorem imageIdealSheaf_twistedToUnit {X : Scheme.{u}} (L₁ L₂ : InvertibleSheaf X)
+    (φ : L₁.obj ⟶ L₂.obj) :
+    (twistedToUnit L₁ L₂ φ).imageIdealSheaf =
+      (cokernel φ).fittingIdeal
+        (fun U ↦ Scheme.Modules.finite_sections_of_isAffineOpen _ U.val U.property) 0 := by
+  rw [Scheme.Modules.Hom.imageIdealSheaf_eq_fittingIdeal_cokernel]
+  exact (Scheme.Modules.fittingIdeal_congr _ (cokernelTwistedToUnitIso L₁ L₂ φ) 0).trans
+    (Scheme.Modules.fittingIdeal_tensor_of_isInvertible (cokernel φ) (dual L₂).obj 0)
+
+end TauCeti.AlgebraicGeometry.InvertibleSheaf

@@ -74,9 +74,9 @@ effective fpqc (and fppf) descent of sections and morphisms of schemes.
 
 public section
 
-namespace TauCeti
-
 open CategoryTheory Limits
+
+namespace TauCeti
 
 universe v u
 
@@ -409,9 +409,6 @@ instance reflectsIsomorphisms_pullback [∀ {Z : C} (g : Z ⟶ S), EffectiveEpi 
   reflects {X Y} u _ := by
     have : IsIso (DescentDatum.baseChangeHom p u).hom := by
       rw [DescentDatum.baseChangeHom_hom]
-      infer_instance
-    have : IsIso (DescentDatum.Hom.id (DescentDatum.baseChange p Y)).hom := by
-      rw [DescentDatum.Hom.id_hom]
       infer_instance
     have h : ((DescentDatum.baseChangeHom p u).descendIso
         (DescentDatum.Hom.id (DescentDatum.baseChange p Y))).hom = u := by

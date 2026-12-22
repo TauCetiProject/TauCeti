@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.WrappedNormal.Basic
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 public import TauCeti.Analysis.SpecialFunctions.Gaussian.LatticeSum
 import TauCeti.Analysis.SpecialFunctions.Gaussian.PoissonSummation
@@ -233,7 +233,7 @@ theorem hasPDF_of_hasLaw_wrappedNormalMeasure {Ω : Type*} [MeasurableSpace Ω]
     (hX : HasLaw X (wrappedNormalMeasure m v) P) (hv : v ≠ 0) :
     HasPDF X P AddCircle.haarAddCircle := by
   rw [wrappedNormalMeasure_eq_withDensity m hv] at hX
-  exact hasPDF_of_hasLaw_withDensity (measurable_wrappedNormalPDF m v).aemeasurable hX
+  exact hX.hasPDF (measurable_wrappedNormalPDF m v).aemeasurable
 
 /-- The density of a random angle with a positive-variance wrapped normal law agrees almost
 everywhere with the named wrapped normal density. -/
@@ -243,6 +243,6 @@ theorem pdf_eq_wrappedNormalPDF_of_hasLaw_wrappedNormalMeasure
     (hX : HasLaw X (wrappedNormalMeasure m v) P) (hv : v ≠ 0) :
     pdf X P AddCircle.haarAddCircle =ᵐ[AddCircle.haarAddCircle] wrappedNormalPDF m v := by
   rw [wrappedNormalMeasure_eq_withDensity m hv] at hX
-  exact pdf_eq_of_hasLaw_withDensity (measurable_wrappedNormalPDF m v).aemeasurable hX
+  exact hX.pdf_eq (measurable_wrappedNormalPDF m v).aemeasurable
 
 end TauCeti.Probability

@@ -95,6 +95,7 @@ the side pairing is concerned, which requires `p` to have trivial stabilizer.
 public section
 
 open MeasureTheory MulAction Set UpperHalfPlane TauCeti TauCeti.UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 open Matrix.ProjectiveSpecialLinearGroup
 open scoped MatrixGroups OnePoint Pointwise Real
 

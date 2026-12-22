@@ -197,13 +197,9 @@ theorem preserves_iff_mem_range_autToGeneralLinear
       LinearEquiv.ofLinearMap f g'
         (by simp [f, g', ← Matrix.toLin_mul])
         (by simp [f, g', ← Matrix.toLin_mul])
-    -- `l` is `f`, so it is multiplicative; being surjective, it then fixes the identity.
+    -- `l` is `f`, so it is multiplicative.
     have hmul : ∀ x y, l (x * y) = l x * l y := hf
-    have hone : l 1 = 1 := by
-      have h := hmul 1 (l.symm 1)
-      rw [one_mul, l.apply_symm_apply, mul_one] at h
-      exact h.symm
-    refine ⟨AlgEquiv.ofLinearEquiv l hone hmul, Units.ext ?_⟩
+    refine ⟨AlgEquiv.ofLinearEquiv l hmul, Units.ext ?_⟩
     have hl : (l : Matrix (Fin n) (Fin n) A →ₗ[A] Matrix (Fin n) (Fin n) A) = f :=
       LinearMap.ext fun x => by simp [l]
     rw [coe_autToGeneralLinear, ← AlgEquiv.toLinearEquiv_toLinearMap,

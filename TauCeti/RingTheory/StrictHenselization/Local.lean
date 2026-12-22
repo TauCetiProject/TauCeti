@@ -46,11 +46,11 @@ public section
 
 open CategoryTheory
 
-universe u
+universe u v
 
 namespace TauCeti.StrictHenselization
 
-variable (R Ω : Type u) [CommRing R] [CommRing Ω] [Algebra R Ω]
+variable (R : Type u) (Ω : Type v) [CommRing R] [CommRing Ω] [Algebra R Ω]
 
 /-- A stage element whose image at the point of its pointed étale neighbourhood is a unit is a
 unit of the colimit: localizing that neighbourhood at the element is a further pointed
@@ -76,13 +76,8 @@ instance isLocalHom_toTarget : IsLocalHom (toTarget R Ω) where
 /-- The kernel of `toTarget` lies in the Jacobson radical of the colimit of pointed étale
 neighbourhoods. -/
 theorem ker_toTarget_le_jacobson :
-    RingHom.ker (toTarget R Ω).toRingHom ≤ Ideal.jacobson ⊥ := by
-  -- If `toTarget x = 0`, then `toTarget (1 + x * y) = 1` for every `y`, so `1 + x * y` is a unit.
-  intro x hx
-  have hx0 : toTarget R Ω x = 0 := RingHom.mem_ker.mp hx
-  rw [Ideal.jacobson_bot]
-  refine Ring.mem_jacobson_iff.mpr fun y ↦ (isUnit_iff_isUnit_toTarget R Ω _).mpr ?_
-  simp [hx0]
+    RingHom.ker (toTarget R Ω).toRingHom ≤ Ring.jacobson (algebra R Ω) :=
+  RingHom.ker_le_jacobson_of_isLocalHom (toTarget R Ω : algebra R Ω →+* Ω)
 
 /-- The colimit of pointed étale neighbourhoods is a local ring when the target is local. -/
 @[stacks 04GP "(2), local"]
@@ -104,7 +99,7 @@ instance isLocalHom_algebraMap [h : IsLocalHom (algebraMap R Ω)] :
 section TargetField
 
 variable (R : Type u) [CommRing R]
-variable (Ω : Type u) [Field Ω] [Algebra R Ω]
+variable (Ω : Type v) [Field Ω] [Algebra R Ω]
 
 /-- When the target is a field, the kernel of the induced map `toTarget` is the maximal ideal of
 the colimit of pointed étale neighbourhoods. -/

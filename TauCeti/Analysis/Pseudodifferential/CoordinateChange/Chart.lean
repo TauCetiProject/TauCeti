@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Basic
+public import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Expansion
 public import TauCeti.Analysis.Pseudodifferential.OffDiagonalKernel
 public import TauCeti.Analysis.Pseudodifferential.SmoothKernel
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Extension
@@ -34,6 +34,20 @@ shows that the principal symbol transforms as a function on the cotangent bundle
 whole space whose averaged derivatives `∫₀¹ Dκ(y + t (x - y)) dt` (`hadamardFactor`) are
 invertible on the relevant sets. The theorem here applies to every diffeomorphism between open
 sets, with no condition on its averaged derivatives.
+
+The full symbol transforms by the complete expansion of Hörmander's Theorem 18.1.17: for every
+symbol `a` of order `m`, the same operator is `Op(b)` for a symbol `b` of order `m` with
+
+`b ∼ ∑ₖ φ Tₖ(a)`, `Tₖ(a) = TauCeti.kuranishiTerm κ ψ a.coefficient k`,
+
+the terms of order `m - k` computed from the Kuranishi amplitude of `a`, `κ` and `ψ` alone
+(`TauCeti.Symbol.exists_isAsymptoticSum_kuranishiTerm_and_smul_quantizeSchwartzValue_comp_eq`).
+This is what relates the full symbols of one operator in two overlapping charts, modulo smoothing
+symbols. The proof follows the same localization: near each point `Tₖ(a)` only sees `κ` near that
+point (`Filter.EventuallyEq.kuranishiTerm_eq`), where it is the term of the global diffeomorphism
+(`TauCeti.Symbol.exists_isAsymptoticSum_kuranishiTerm_and_quantizeSchwartzValue_comp_eq`); the
+terms vanish off the support of `ψ` (`TauCeti.kuranishiTerm_eq_zero_of_notMem_tsupport`) and are
+additive in `ψ` (`TauCeti.kuranishiTerm_sum`), so they add up over the partition of unity.
 
 ## The argument
 
@@ -66,6 +80,8 @@ sets, with no condition on its averaged derivatives.
 * `TauCeti.ClassicalSymbol.exists_smul_quantizeSchwartzValue_comp_eq`: changes of coordinates by
   diffeomorphisms between open sets preserve classical symbols, and the principal symbol
   transforms by the cotangent map.
+* `TauCeti.Symbol.exists_isAsymptoticSum_kuranishiTerm_and_smul_quantizeSchwartzValue_comp_eq`:
+  the complete expansion of a symbol under a diffeomorphism between open sets.
 
 ## References
 
@@ -296,6 +312,118 @@ theorem Symbol.exists_isSmoothing_smul_quantizeSchwartzValue_comp_eq (a : Symbol
   exact hφψ.ne_of_mem (subset_tsupport _ hx) hy
     (κ.injOn (hφs (subset_tsupport _ hx)) (hψs hy) hxy.symm)
 
+/-! ### Localization -/
+
+/-- **Localizing a change of coordinates.** The support of a cutoff `ψ` with compact support in the
+source of a diffeomorphism `κ` between open sets is covered by finitely many open sets `N i` on
+which `κ` agrees with a global diffeomorphism `κ' i` whose derivatives and Hadamard factors are all
+invertible, and `ψ` splits into the pieces `ψ ρ i` by a subordinate partition of unity `ρ`. -/
+private theorem exists_finset_sum_eq_one_eqOn_homeomorph
+    {κ : OpenPartialHomeomorph (CoordinateSpace n) (CoordinateSpace n)}
+    (hκ : ContDiffOn ℝ ∞ κ κ.source) (hκ' : ContDiffOn ℝ ∞ κ.symm κ.target)
+    {ψ : CoordinateSpace n → ℝ} (hψc : HasCompactSupport ψ) (hψs : tsupport ψ ⊆ κ.source) :
+    ∃ (s : Finset κ.source) (ρ : κ.source → CoordinateSpace n → ℝ)
+      (N : κ.source → Set (CoordinateSpace n))
+      (κ' : κ.source → CoordinateSpace n ≃ₜ CoordinateSpace n),
+      (∀ i, IsOpen (N i)) ∧ (∀ i, N i ⊆ κ.source) ∧ (∀ i, EqOn (κ' i) κ (N i)) ∧
+      (∀ i, ContDiff ℝ ∞ (κ' i)) ∧ (∀ i y, IsUnit (fderiv ℝ (κ' i) y)) ∧
+      (∀ i x y, IsUnit (hadamardFactor (κ' i) y x)) ∧ (∀ i, ContDiff ℝ ∞ (ρ i)) ∧
+      (∀ i, tsupport (ρ i) ⊆ N i) ∧ (∀ x ∈ tsupport ψ, ∑ i ∈ s, ρ i x = 1) ∧
+      ∀ x, ∑ i ∈ s, ψ x * ρ i x = ψ x := by
+  choose N hN hxN hNs κ' hκ'c hκ'd hκ'Φ hNκ using
+    fun x : κ.source ↦ κ.exists_eqOn_homeomorph_isUnit_hadamardFactor hκ hκ' le_top x.property
+  obtain ⟨s, ρ, hρ, -, -, hρ1⟩ := hψc.isCompact.exists_contDiff_tsupport_subset_finset_sum_eq_one
+    hN fun x hx ↦ mem_iUnion.2 ⟨⟨x, hψs hx⟩, hxN _⟩
+  refine ⟨s, ρ, N, κ', hN, hNs, hNκ, hκ'c, hκ'd, hκ'Φ, fun i ↦ (hρ i).1, fun i ↦ (hρ i).2.2,
+    hρ1, fun x ↦ ?_⟩
+  by_cases hx : ψ x = 0
+  · simp [hx]
+  rw [← Finset.mul_sum, hρ1 x (subset_tsupport _ hx), mul_one]
+
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- **Changes of coordinates of a cut-off symbol near a point.** Let `κ` agree with an injective map
+`κ'` on a set `N` containing the supports of `φ` and `ψ`, and let `θ ∘ κ' = 1` where `φ ≠ 0`. If the
+operator `Op(θ a)` transported by `κ'` is `Op(b)`, then `u ↦ φ · Op(a) ((ψ u) ∘ κ⁻¹) ∘ κ` is
+`Op(φ b)`. -/
+private theorem Symbol.smul_quantizeSchwartzValue_comp_eq_smulLeft (a : Symbol n V W m)
+    {κ : OpenPartialHomeomorph (CoordinateSpace n) (CoordinateSpace n)}
+    {κ' : CoordinateSpace n → CoordinateSpace n} (hκ' : Function.Injective κ')
+    {N : Set (CoordinateSpace n)} (hNs : N ⊆ κ.source) (hNκ : EqOn κ' κ N)
+    {φ ψ θ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ φ))
+    (hφN : tsupport φ ⊆ N) (hψN : tsupport ψ ⊆ N) (hθ : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ θ))
+    (hθφ : ∀ x, φ x ≠ 0 → θ (κ' x) = 1) {b : Symbol n V W m}
+    (hop : ∀ u v : 𝓢(CoordinateSpace n, V), (∀ y, v (κ' y) = ψ y • u y) → ∀ x,
+      quantizeSchwartzValue (a.smulLeft hθ).coefficient v (κ' x) =
+        quantizeSchwartzValue b.coefficient u x)
+    (u v : 𝓢(CoordinateSpace n, V)) (hv : ∀ y ∈ κ.source, v (κ y) = ψ y • u y)
+    (hv0 : ∀ z ∉ κ.target, v z = 0) (x : CoordinateSpace n) :
+    φ x • quantizeSchwartzValue a.coefficient v (κ x) =
+      quantizeSchwartzValue (b.smulLeft hφ).coefficient u x := by
+  rw [quantizeSchwartzValue_smulLeft, ← hop u v (apply_eq_smul_of_eqOn hκ' hNs hNκ hψN hv hv0),
+    quantizeSchwartzValue_smulLeft]
+  by_cases hx : φ x = 0
+  · simp [hx]
+  simp only [Function.comp_apply]
+  rw [hθφ x hx, hNκ (hφN (subset_tsupport _ hx))]
+  simp
+
+/-- **Splitting the output cutoff.** Let `ψ` have compact support in an open subset `N` of the
+source of `κ`. Then `φ = φ χ + φ (1 - χ)` for a cutoff `χ` supported in `N` and equal to `1` near
+the support of `ψ`, and the part cut off by `φ (1 - χ)`, whose support is disjoint from that of `ψ`,
+is smoothing (`TauCeti.Symbol.exists_isSmoothing_smul_quantizeSchwartzValue_comp_eq`). -/
+private theorem Symbol.exists_cutoff_isSmoothing_smul_quantizeSchwartzValue_comp_eq
+    (a : Symbol n V W m) {κ : OpenPartialHomeomorph (CoordinateSpace n) (CoordinateSpace n)}
+    (hκ : ContDiffOn ℝ ∞ κ κ.source) (hκ' : ContDiffOn ℝ ∞ κ.symm κ.target)
+    {N : Set (CoordinateSpace n)} (hN : IsOpen N) (hNs : N ⊆ κ.source)
+    {φ ψ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
+    (hφs : tsupport φ ⊆ κ.source) (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
+    (hψN : tsupport ψ ⊆ N) :
+    ∃ χ : CoordinateSpace n → ℝ, ContDiff ℝ ∞ χ ∧ tsupport χ ⊆ N ∧
+      (∀ x ∈ tsupport ψ, ∀ᶠ y in 𝓝 x, χ y = 1) ∧ ∃ r : Symbol n V W m, r.IsSmoothing ∧
+        ∀ u v : 𝓢(CoordinateSpace n, V), (∀ y ∈ κ.source, v (κ y) = ψ y • u y) →
+          (∀ z ∉ κ.target, v z = 0) → ∀ x,
+            φ x • quantizeSchwartzValue a.coefficient v (κ x) =
+              (φ x * χ x) • quantizeSchwartzValue a.coefficient v (κ x) +
+                quantizeSchwartzValue r.coefficient u x := by
+  obtain ⟨χ, hχ, -, hχ1, -, hχN⟩ := hψc.isCompact.exists_contDiff_cutoff_eventuallyEq_one hN hψN
+  obtain ⟨r, hr, hop⟩ := a.exists_isSmoothing_smul_quantizeSchwartzValue_comp_eq hκ hκ'
+    (φ := fun x ↦ φ x * (1 - χ x)) (hφ.mul (contDiff_const.sub hχ)) hφc.mul_right
+    (tsupport_mul_subset_left.trans hφs) hψ hψc (hψN.trans hNs) <|
+      Set.disjoint_left.2 fun x hx hxψ ↦ by
+      -- `1 - χ` vanishes near the support of `ψ`.
+      refine notMem_tsupport_iff_eventuallyEq.2 ?_ (tsupport_mul_subset_right hx)
+      filter_upwards [hχ1 x hxψ] with z hz
+      simp [hz]
+  refine ⟨χ, hχ, hχN, hχ1, r, hr, fun u v hv hv0 x ↦ ?_⟩
+  rw [← hop u v hv hv0 x, ← add_smul]
+  congr 1
+  ring
+
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- **Assembling the pieces of the input.** If `∑ i ∈ s, ρ i = 1` on the support of `ψ` and, for
+every piece `ψ ρ i` of `ψ`, the operator `u ↦ φ · Op(a) ((ψ ρ i u) ∘ κ⁻¹) ∘ κ` is `Op(b i)`, then
+the operator `u ↦ φ · Op(a) ((ψ u) ∘ κ⁻¹) ∘ κ` is `Op(∑ i ∈ s, b i)`. -/
+private theorem Symbol.smul_quantizeSchwartzValue_comp_eq_sum (a : Symbol n V W m)
+    {κ : OpenPartialHomeomorph (CoordinateSpace n) (CoordinateSpace n)}
+    (hκ' : ContDiffOn ℝ ∞ κ.symm κ.target) {φ ψ : CoordinateSpace n → ℝ}
+    (hψc : HasCompactSupport ψ) (hψs : tsupport ψ ⊆ κ.source) {ι : Type*} (s : Finset ι)
+    {ρ : ι → CoordinateSpace n → ℝ} (hρ : ∀ i, ContDiff ℝ ∞ (ρ i))
+    (hρ1 : ∀ x ∈ tsupport ψ, ∑ i ∈ s, ρ i x = 1) {b : ι → Symbol n V W m}
+    (hop : ∀ i, ∀ u w : 𝓢(CoordinateSpace n, V),
+      (∀ y ∈ κ.source, w (κ y) = (ψ y * ρ i y) • u y) → (∀ z ∉ κ.target, w z = 0) → ∀ x,
+        φ x • quantizeSchwartzValue a.coefficient w (κ x) =
+          quantizeSchwartzValue (b i).coefficient u x)
+    (u v : 𝓢(CoordinateSpace n, V)) (hv : ∀ y ∈ κ.source, v (κ y) = ψ y • u y)
+    (hv0 : ∀ z ∉ κ.target, v z = 0) (x : CoordinateSpace n) :
+    φ x • quantizeSchwartzValue a.coefficient v (κ x) =
+      quantizeSchwartzValue (∑ i ∈ s, b i).coefficient u x := by
+  obtain ⟨w, hwv, hwi, hwi0⟩ := exists_sum_eq hκ' hψc hψs s hρ hρ1 hv hv0
+  rw [Symbol.quantizeSchwartzValue_sum_left, ← hwv, Symbol.quantizeSchwartzValue_sum_right,
+    Finset.smul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ hop i u (w i) (hwi i) (hwi0 i) x
+
+/-! ### The principal symbol -/
+
 omit [CompleteSpace V] [CompleteSpace W] in
 /-- **Changes of coordinates near a point.** The change of coordinates theorem for an open partial
 homeomorphism `κ`, when the cutoffs `φ` and `ψ` are supported in an open set `N` on which `κ` agrees
@@ -318,39 +446,35 @@ private theorem ClassicalSymbol.exists_smul_quantizeSchwartzValue_comp_eq_of_eqO
             quantizeSchwartzValue b.toSymbol.coefficient u x := by
   -- Only the positions `κ' x` with `x` in the compact support of `φ` matter, so the symbol may be
   -- cut off in space by `θ`, and the theorem for the global diffeomorphism `κ'` applies.
-  obtain ⟨θ, hθ, -, hθ1, hθc, -⟩ := (hφc.isCompact.image κ'.continuous).exists_contDiff_cutoff
-    isOpen_univ (subset_univ _)
-  have hθφ : ∀ x, φ x ≠ 0 → θ (κ' x) = 1 := fun x hx ↦
-    interior_subset (hθ1 ⟨x, subset_tsupport _ hx, rfl⟩)
-  obtain ⟨b, hb, hop⟩ :=
-    (a.smulLeft (Complex.ofRealCLM.contDiff.comp hθ)).exists_quantizeSchwartzValue_comp_eq
+  obtain ⟨θ, hθ, hθc, hθφ⟩ := hφc.exists_contDiff_eventually_comp_eq_one κ'.continuous
+  have hθ' : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ θ) := Complex.ofRealCLM.contDiff.comp hθ
+  have hφ' : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ φ) := Complex.ofRealCLM.contDiff.comp hφ
+  obtain ⟨b, hb, hop⟩ := (a.smulLeft hθ').exists_quantizeSchwartzValue_comp_eq
     hθc.isCompact (fun z hz η ↦ by simp [image_eq_zero_of_notMem_tsupport hz])
     κ' hκ'c hψ hψc (fun y _ ↦ hκ'd y) fun x _ y _ ↦ hκ'Φ x y
-  refine ⟨b.smulLeft (Complex.ofRealCLM.contDiff.comp hφ), fun x ξ ↦ ?_, fun u v hv hv0 x ↦ ?_⟩
+  refine ⟨b.smulLeft hφ', fun x ξ ↦ ?_, fun u v hv hv0 x ↦ ?_⟩
   · rw [coefficient_principal_smulLeft, hb, coefficient_principal_smulLeft]
     by_cases hx : φ x * ψ x = 0
     · rcases mul_eq_zero.1 hx with h | h <;> simp [h]
     obtain ⟨hφx, hψx⟩ := mul_ne_zero_iff.1 hx
     have hxN : x ∈ N := hψN (subset_tsupport _ hψx)
     simp only [Function.comp_apply]
-    rw [hθφ x hφx, (hNκ.eventuallyEq_of_mem (hN.mem_nhds hxN)).fderiv_eq, hNκ hxN]
+    rw [(hθφ x (subset_tsupport _ hφx)).self_of_nhds,
+      (hNκ.eventuallyEq_of_mem (hN.mem_nhds hxN)).fderiv_eq, hNκ hxN]
     simp [smul_smul, Complex.coe_smul]
-  · rw [toSymbol_smulLeft, Symbol.quantizeSchwartzValue_smulLeft, ← hop u v
-      (apply_eq_smul_of_eqOn κ'.injective hNs hNκ hψN hv hv0), toSymbol_smulLeft,
-      Symbol.quantizeSchwartzValue_smulLeft]
-    by_cases hx : φ x = 0
-    · simp [hx]
-    simp only [Function.comp_apply]
-    rw [hθφ x hx, hNκ (hφN (subset_tsupport _ hx))]
-    simp
+  · rw [toSymbol_smulLeft]
+    exact a.toSymbol.smul_quantizeSchwartzValue_comp_eq_smulLeft κ'.injective hNs hNκ hφ' hφN hψN
+      hθ' (fun x hx ↦ (hθφ x (subset_tsupport _ hx)).self_of_nhds)
+      (fun u v hv x ↦ by simpa only [toSymbol_smulLeft] using hop u v hv x) u v hv hv0 x
 
 /-- **Changes of coordinates for an input cutoff near a point.** The change of coordinates theorem
 for an open partial homeomorphism `κ`, when the cutoff `ψ` is supported in an open set `N` on which
 `κ` agrees with a global diffeomorphism `κ'` whose derivatives and Hadamard factors are all
 invertible. The output cutoff splits as `φ = φ χ + φ (1 - χ)`, with `χ = 1` near the support of `ψ`
-and supported in `N`: the first part is
-`TauCeti.ClassicalSymbol.exists_smul_quantizeSchwartzValue_comp_eq_of_eqOn`, the second part
-`TauCeti.Symbol.exists_isSmoothing_smul_quantizeSchwartzValue_comp_eq`. -/
+and supported in `N`
+(`TauCeti.Symbol.exists_cutoff_isSmoothing_smul_quantizeSchwartzValue_comp_eq`): the first part is
+`TauCeti.ClassicalSymbol.exists_smul_quantizeSchwartzValue_comp_eq_of_eqOn`, the second part is
+smoothing. -/
 private theorem ClassicalSymbol.exists_smul_quantizeSchwartzValue_comp_eq_of_tsupport_subset
     (a : ClassicalSymbol n V W m)
     {κ : OpenPartialHomeomorph (CoordinateSpace n) (CoordinateSpace n)}
@@ -368,28 +492,20 @@ private theorem ClassicalSymbol.exists_smul_quantizeSchwartzValue_comp_eq_of_tsu
         (∀ z ∉ κ.target, v z = 0) → ∀ x,
           φ x • quantizeSchwartzValue a.toSymbol.coefficient v (κ x) =
             quantizeSchwartzValue b.toSymbol.coefficient u x := by
-  obtain ⟨χ, hχ, -, hχ1, -, hχN⟩ := hψc.isCompact.exists_contDiff_cutoff_eventuallyEq_one hN hψN
+  obtain ⟨χ, hχ, hχN, hχ1, r, hr, hop₂⟩ :=
+    a.toSymbol.exists_cutoff_isSmoothing_smul_quantizeSchwartzValue_comp_eq hκ hκ' hN hNs hφ hφc
+      hφs hψ hψc hψN
   have hχψ : ∀ x, χ x * ψ x = ψ x := fun x ↦ by
     by_cases hx : ψ x = 0
     · simp [hx]
     rw [(hχ1 x (subset_tsupport _ hx)).self_of_nhds, one_mul]
   obtain ⟨b₁, hb₁, hop₁⟩ := a.exists_smul_quantizeSchwartzValue_comp_eq_of_eqOn κ' hκ'c hκ'd
     hκ'Φ hN hNs hNκ (hφ.mul hχ) hφc.mul_right (tsupport_mul_subset_right.trans hχN) hψ hψc hψN
-  obtain ⟨r, hr, hop₂⟩ := a.toSymbol.exists_isSmoothing_smul_quantizeSchwartzValue_comp_eq hκ hκ'
-    (φ := fun x ↦ φ x * (1 - χ x)) (hφ.mul (contDiff_const.sub hχ)) hφc.mul_right
-    (tsupport_mul_subset_left.trans hφs) hψ hψc (hψN.trans hNs) <|
-      Set.disjoint_left.2 fun x hx hxψ ↦ by
-      -- `1 - χ` vanishes near the support of `ψ`.
-      refine notMem_tsupport_iff_eventuallyEq.2 ?_ (tsupport_mul_subset_right hx)
-      filter_upwards [hχ1 x hxψ] with z hz
-      simp [hz]
   refine ⟨b₁ + ofIsSmoothing r hr, fun x ξ ↦ ?_, fun u v hv hv0 x ↦ ?_⟩
   · simpa [mul_assoc, hχψ] using hb₁ x ξ
   · simp only [toSymbol_add, Symbol.coefficient_add, Symbol.quantizeSchwartzValue_coefficient_add,
       toSymbol_ofIsSmoothing]
-    rw [← hop₁ u v hv hv0 x, ← hop₂ u v hv hv0 x, ← add_smul]
-    congr 1
-    ring
+    rw [hop₂ u v hv hv0 x, hop₁ u v hv hv0 x]
 
 /-- **Changes of coordinates for classical symbols.** Let `κ` be a diffeomorphism from an open set
 of `ℝⁿ` onto another, such as a transition map between two charts of a manifold, `a` a classical
@@ -412,27 +528,179 @@ theorem ClassicalSymbol.exists_smul_quantizeSchwartzValue_comp_eq (a : Classical
         (∀ z ∉ κ.target, v z = 0) → ∀ x,
           φ x • quantizeSchwartzValue a.toSymbol.coefficient v (κ x) =
             quantizeSchwartzValue b.toSymbol.coefficient u x := by
-  classical
-  -- Cover the support of `ψ` by open sets on which `κ` is a global diffeomorphism, and split `ψ`
-  -- by a subordinate partition of unity `ρ`.
-  choose N hN hxN hNs κ' hκ'c hκ'd hκ'Φ hNκ using
-    fun x : κ.source ↦ κ.exists_eqOn_homeomorph_isUnit_hadamardFactor hκ hκ' le_top x.property
-  obtain ⟨t, ρ, hρ, -, -, hρ1⟩ := hψc.isCompact.exists_contDiff_tsupport_subset_finset_sum_eq_one
-    hN fun x hx ↦ mem_iUnion.2 ⟨⟨x, hψs hx⟩, hxN _⟩
+  obtain ⟨t, ρ, N, κ', hN, hNs, hNκ, hκ'c, hκ'd, hκ'Φ, hρ, hρN, hρ1, hψρ⟩ :=
+    exists_finset_sum_eq_one_eqOn_homeomorph hκ hκ' hψc hψs
   choose b hb hop using fun i ↦ a.exists_smul_quantizeSchwartzValue_comp_eq_of_tsupport_subset
-    hκ hκ' (κ' i) (hκ'c i) (hκ'd i) (hκ'Φ i) (hN i) (hNs i) (hNκ i) hφ hφc hφs (hψ.mul (hρ i).1)
-    hψc.mul_right ((tsupport_mul_subset_right).trans (hρ i).2.2)
-  -- The pieces `ψ ρ i` of `ψ`.
-  have hψρ : ∀ x, ∑ i ∈ t, ψ x * ρ i x = ψ x := fun x ↦ by
-    by_cases hx : ψ x = 0
-    · simp [hx]
-    rw [← Finset.mul_sum, hρ1 x (subset_tsupport _ hx), mul_one]
+    hκ hκ' (κ' i) (hκ'c i) (hκ'd i) (hκ'Φ i) (hN i) (hNs i) (hNκ i) hφ hφc hφs (hψ.mul (hρ i))
+    hψc.mul_right (tsupport_mul_subset_right.trans (hρN i))
   refine ⟨∑ i ∈ t, b i, fun x ξ ↦ ?_, fun u v hv hv0 x ↦ ?_⟩
   · rw [← principalLinearMap_apply, map_sum, HomogeneousSymbol.coefficient_sum, Finset.sum_apply]
     simp only [principalLinearMap_apply, hb, ← Finset.sum_smul, ← Finset.mul_sum, hψρ]
-  obtain ⟨w, hwv, hwi, hwi0⟩ := exists_sum_eq hκ' hψc hψs t (fun i ↦ (hρ i).1) hρ1 hv hv0
-  rw [toSymbol_sum, Symbol.quantizeSchwartzValue_sum_left, ← hwv,
-    Symbol.quantizeSchwartzValue_sum_right, Finset.smul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ hop i u (w i) (hwi i) (hwi0 i) x
+  rw [toSymbol_sum]
+  exact a.toSymbol.smul_quantizeSchwartzValue_comp_eq_sum hκ' hψc hψs t hρ hρ1 hop u v hv hv0 x
+
+/-! ### The complete expansion -/
+
+section Expansion
+
+omit [CompleteSpace V] [CompleteSpace W] in
+/-- `TauCeti.kuranishiTerm_sum` at every point of the source of a diffeomorphism `κ` between open
+sets. -/
+private theorem kuranishiTerm_sum_apply_of_mem_source
+    {κ : OpenPartialHomeomorph (CoordinateSpace n) (CoordinateSpace n)}
+    (hκ : ContDiffOn ℝ ∞ κ κ.source) (hκ' : ContDiffOn ℝ ∞ κ.symm κ.target) {ι : Type*}
+    (s : Finset ι) {ψ : ι → CoordinateSpace n → ℝ} (hψ : ∀ i, ContDiff ℝ ∞ (ψ i))
+    {f : CoordinateSpace n × CoordinateSpace n → V →L[ℂ] W} (hf : ContDiff ℝ ∞ f) (k : ℕ)
+    {x : CoordinateSpace n} (hx : x ∈ κ.source) (ξ : CoordinateSpace n) :
+    kuranishiTerm κ (∑ i ∈ s, ψ i) f k (x, ξ) = ∑ i ∈ s, kuranishiTerm κ (ψ i) f k (x, ξ) := by
+  -- Near `x`, `κ` agrees with a global diffeomorphism `κ'`, whose Kuranishi amplitudes are smooth.
+  obtain ⟨N, hN, hxN, -, κ', hκ'c, -, hκ'Φ, hNκ⟩ :=
+    κ.exists_eqOn_homeomorph_isUnit_hadamardFactor hκ hκ' le_top hx
+  have hev : (κ : CoordinateSpace n → CoordinateSpace n) =ᶠ[𝓝 x] κ' :=
+    eventually_of_mem (hN.mem_nhds hxN) fun y hy ↦ (hNκ hy).symm
+  have hterm (g : CoordinateSpace n → ℝ) :
+      kuranishiTerm κ g f k (x, ξ) = kuranishiTerm κ' g f k (x, ξ) :=
+    (hev.kuranishiCoefficient g f ξ).kuranishiTerm_eq k
+  rw [hterm, kuranishiTerm_sum κ' s
+    (fun i _ ↦ contDiff_kuranishiCoefficient hκ'c hκ'Φ (hψ i) hf), Finset.sum_apply]
+  exact Finset.sum_congr rfl fun i _ ↦ (hterm _).symm
+
+omit [CompleteSpace V] in
+/-- **The expansion near a point.** The expansion of a change of coordinates by an open partial
+homeomorphism `κ`, when the cutoffs `φ` and `ψ` are supported in an open set `N` on which `κ` agrees
+with a global diffeomorphism `κ'` whose derivatives and Hadamard factors are all invertible. -/
+private theorem Symbol.exists_kuranishiExpansion_of_eqOn
+    (a : Symbol n V W m) {κ : OpenPartialHomeomorph (CoordinateSpace n) (CoordinateSpace n)}
+    (κ' : CoordinateSpace n ≃ₜ CoordinateSpace n) (hκ'c : ContDiff ℝ ∞ κ')
+    (hκ'd : ∀ y, IsUnit (fderiv ℝ κ' y)) (hκ'Φ : ∀ x y, IsUnit (hadamardFactor κ' y x))
+    {N : Set (CoordinateSpace n)} (hN : IsOpen N) (hNs : N ⊆ κ.source) (hNκ : EqOn κ' κ N)
+    {φ ψ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
+    (hφN : tsupport φ ⊆ N) (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
+    (hψN : tsupport ψ ⊆ N) :
+    ∃ (b : Symbol n V W m) (t : ∀ k : ℕ, Symbol n V W (m - k)),
+      (∀ k x ξ, (t k).coefficient (x, ξ) = φ x • kuranishiTerm κ ψ a.coefficient k (x, ξ)) ∧
+      Symbol.IsAsymptoticSum (m := fun k : ℕ ↦ m - k) (Symbol.inclusion (by simp) b) t ∧
+      ∀ u v : 𝓢(CoordinateSpace n, V), (∀ y ∈ κ.source, v (κ y) = ψ y • u y) →
+        (∀ z ∉ κ.target, v z = 0) → ∀ x,
+          φ x • quantizeSchwartzValue a.coefficient v (κ x) =
+            quantizeSchwartzValue b.coefficient u x := by
+  -- Only the positions `κ' x` with `x` near the compact support of `φ` matter, so the symbol may be
+  -- cut off in space by `θ`, and the expansion for the global diffeomorphism `κ'` applies.
+  obtain ⟨θ, hθ, hθc, hθφ⟩ := hφc.exists_contDiff_eventually_comp_eq_one κ'.continuous
+  have hθ' : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ θ) := Complex.ofRealCLM.contDiff.comp hθ
+  have hφ' : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ φ) := Complex.ofRealCLM.contDiff.comp hφ
+  obtain ⟨b, t, ht, hbt, hop⟩ :=
+    (a.smulLeft hθ').exists_isAsymptoticSum_kuranishiTerm_and_quantizeSchwartzValue_comp_eq
+    hθc.isCompact (fun z hz η ↦ by simp [image_eq_zero_of_notMem_tsupport hz])
+    κ' hκ'c hψ hψc (fun y _ ↦ hκ'd y) fun x _ y _ ↦ hκ'Φ x y
+  refine ⟨b.smulLeft hφ', fun k ↦ (t k).smulLeft hφ', fun k x ξ ↦ ?_, ?_,
+    a.smul_quantizeSchwartzValue_comp_eq_smulLeft κ'.injective hNs hNκ hφ' hφN hψN hθ'
+      (fun x hx ↦ (hθφ x (subset_tsupport _ hx)).self_of_nhds) hop⟩
+  · rw [coefficient_smulLeft_ofReal, ht]
+    by_cases hx : φ x = 0
+    · simp [hx]
+    congr 1
+    -- Near `x`, `κ = κ'` and `θ ∘ κ' = 1`, so the two Kuranishi amplitudes agree near `(x, x, ξ)`.
+    refine EventuallyEq.kuranishiTerm_eq ?_ k
+    filter_upwards
+      [(continuous_fst.tendsto (x, x, ξ)).eventually (hθφ x (subset_tsupport _ hx)),
+      EventuallyEq.kuranishiCoefficient (eventually_of_mem (hN.mem_nhds (hφN (subset_tsupport _
+        hx))) hNκ) ψ a.coefficient ξ] with ⟨x', y, η⟩ hp hκp
+    rw [← hκp]
+    simp only [kuranishiCoefficient_apply, coefficient_smulLeft_ofReal, hp, one_smul]
+  · rw [← smulLeft_inclusion]
+    exact hbt.smulLeft hφ'
+
+/-- **The expansion for an input cutoff near a point.** The output cutoff splits as
+`φ = φ χ + φ (1 - χ)`, with `χ = 1` near the support of `ψ` and supported in `N`
+(`TauCeti.Symbol.exists_cutoff_isSmoothing_smul_quantizeSchwartzValue_comp_eq`): the first part is
+`TauCeti.Symbol.exists_kuranishiExpansion_of_eqOn`, the second part is smoothing, and the terms of
+the expansion vanish off the support of `ψ`. -/
+private theorem Symbol.exists_kuranishiExpansion_of_tsupport_subset
+    (a : Symbol n V W m) {κ : OpenPartialHomeomorph (CoordinateSpace n) (CoordinateSpace n)}
+    (hκ : ContDiffOn ℝ ∞ κ κ.source) (hκ' : ContDiffOn ℝ ∞ κ.symm κ.target)
+    (κ' : CoordinateSpace n ≃ₜ CoordinateSpace n) (hκ'c : ContDiff ℝ ∞ κ')
+    (hκ'd : ∀ y, IsUnit (fderiv ℝ κ' y)) (hκ'Φ : ∀ x y, IsUnit (hadamardFactor κ' y x))
+    {N : Set (CoordinateSpace n)} (hN : IsOpen N) (hNs : N ⊆ κ.source) (hNκ : EqOn κ' κ N)
+    {φ ψ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
+    (hφs : tsupport φ ⊆ κ.source) (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
+    (hψN : tsupport ψ ⊆ N) :
+    ∃ (b : Symbol n V W m) (t : ∀ k : ℕ, Symbol n V W (m - k)),
+      (∀ k x ξ, (t k).coefficient (x, ξ) = φ x • kuranishiTerm κ ψ a.coefficient k (x, ξ)) ∧
+      Symbol.IsAsymptoticSum (m := fun k : ℕ ↦ m - k) (Symbol.inclusion (by simp) b) t ∧
+      ∀ u v : 𝓢(CoordinateSpace n, V), (∀ y ∈ κ.source, v (κ y) = ψ y • u y) →
+        (∀ z ∉ κ.target, v z = 0) → ∀ x,
+          φ x • quantizeSchwartzValue a.coefficient v (κ x) =
+            quantizeSchwartzValue b.coefficient u x := by
+  obtain ⟨χ, hχ, hχN, hχ1, r, hr, hop₂⟩ :=
+    a.exists_cutoff_isSmoothing_smul_quantizeSchwartzValue_comp_eq hκ hκ' hN hNs hφ hφc hφs hψ hψc
+      hψN
+  obtain ⟨b, t, ht, hbt, hop₁⟩ :=
+    a.exists_kuranishiExpansion_of_eqOn κ' hκ'c hκ'd hκ'Φ hN hNs hNκ (hφ.mul hχ) hφc.mul_right
+      (tsupport_mul_subset_right.trans hχN) hψ hψc hψN
+  refine ⟨b + r, t, fun k x ξ ↦ ?_, ?_, fun u v hv hv0 x ↦ ?_⟩
+  · -- `χ = 1` on the support of `ψ`, and the terms vanish off it.
+    rw [ht]
+    by_cases hx : x ∈ tsupport ψ
+    · rw [(hχ1 x hx).self_of_nhds, mul_one]
+    · simp [kuranishiTerm_eq_zero_of_notMem_tsupport _ _ _ hx]
+  · have hm : Tendsto (fun k : ℕ ↦ m - k) atTop atBot :=
+      tendsto_atBot_add_const_left atTop m <|
+        tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop
+    refine (hbt.isAsymptoticSum_iff_isSmoothing_sub hm).2 ?_
+    rw [map_add, add_sub_cancel_left]
+    exact hr.inclusion _
+  · rw [coefficient_add, quantizeSchwartzValue_coefficient_add, hop₂ u v hv hv0 x,
+      hop₁ u v hv hv0 x]
+
+/-- **The complete expansion of a symbol under a change of coordinates between open sets.** Let `κ`
+be a diffeomorphism from an open set of `ℝⁿ` onto another, such as a transition map between two
+charts of a manifold, `a` a symbol of order `m` and `φ`, `ψ` cutoffs with compact supports in the
+source of `κ`. Then the operator `u ↦ φ · Op(a) ((ψ u) ∘ κ⁻¹) ∘ κ`, where `(ψ u) ∘ κ⁻¹` is extended
+by `0` off the target of `κ`, is `Op(b)` for a symbol `b` of order `m` with
+
+`b ∼ ∑ₖ φ Tₖ(a)` (`TauCeti.Symbol.IsAsymptoticSum`),
+
+where `Tₖ(a) = TauCeti.kuranishiTerm κ ψ a.coefficient k`, the term of order `m - k` computed from
+the Kuranishi amplitude of `a`, depends only on `a`, `κ` and `ψ`. Its leading term is
+`T₀(a)(x, ξ) = ψ(x) a(κ x, (Dκ(x)*)⁻¹ ξ)` on the source of `κ` (`TauCeti.kuranishiTerm_zero`). In
+particular `b` is determined by `a`, `κ`, `φ` and `ψ` modulo smoothing symbols
+(`TauCeti.Symbol.IsAsymptoticSum.isAsymptoticSum_iff_isSmoothing_sub`). This is the form of
+`TauCeti.Symbol.exists_isAsymptoticSum_kuranishiTerm_and_quantizeSchwartzValue_comp_eq` for
+diffeomorphisms between open sets, with no condition on the averaged derivatives of `κ`. -/
+theorem Symbol.exists_isAsymptoticSum_kuranishiTerm_and_smul_quantizeSchwartzValue_comp_eq
+    (a : Symbol n V W m) (κ : OpenPartialHomeomorph (CoordinateSpace n) (CoordinateSpace n))
+    (hκ : ContDiffOn ℝ ∞ κ κ.source) (hκ' : ContDiffOn ℝ ∞ κ.symm κ.target)
+    {φ ψ : CoordinateSpace n → ℝ} (hφ : ContDiff ℝ ∞ φ) (hφc : HasCompactSupport φ)
+    (hφs : tsupport φ ⊆ κ.source) (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ)
+    (hψs : tsupport ψ ⊆ κ.source) :
+    ∃ (b : Symbol n V W m) (t : ∀ k : ℕ, Symbol n V W (m - k)),
+      (∀ k x ξ, (t k).coefficient (x, ξ) = φ x • kuranishiTerm κ ψ a.coefficient k (x, ξ)) ∧
+      Symbol.IsAsymptoticSum (m := fun k : ℕ ↦ m - k) (Symbol.inclusion (by simp) b) t ∧
+      ∀ u v : 𝓢(CoordinateSpace n, V), (∀ y ∈ κ.source, v (κ y) = ψ y • u y) →
+        (∀ z ∉ κ.target, v z = 0) → ∀ x,
+          φ x • quantizeSchwartzValue a.coefficient v (κ x) =
+            quantizeSchwartzValue b.coefficient u x := by
+  obtain ⟨s, ρ, N, κ', hN, hNs, hNκ, hκ'c, hκ'd, hκ'Φ, hρ, hρN, hρ1, hψρ⟩ :=
+    exists_finset_sum_eq_one_eqOn_homeomorph hκ hκ' hψc hψs
+  choose b t ht hbt hop using fun i ↦
+    a.exists_kuranishiExpansion_of_tsupport_subset hκ hκ' (κ' i) (hκ'c i) (hκ'd i) (hκ'Φ i) (hN i)
+      (hNs i) (hNκ i) hφ hφc hφs (hψ.mul (hρ i)) hψc.mul_right
+      (tsupport_mul_subset_right.trans (hρN i))
+  refine ⟨∑ i ∈ s, b i, fun k ↦ ∑ i ∈ s, t i k, fun k x ξ ↦ ?_, ?_,
+    a.smul_quantizeSchwartzValue_comp_eq_sum hκ' hψc hψs s hρ hρ1 hop⟩
+  · rw [coefficient_sum, Finset.sum_apply]
+    simp only [ht]
+    by_cases hx : φ x = 0
+    · simp [hx]
+    rw [← Finset.smul_sum, ← kuranishiTerm_sum_apply_of_mem_source hκ hκ' s
+      (fun i ↦ hψ.mul (hρ i)) a.contDiff_coefficient k (hφs (subset_tsupport _ hx)) ξ]
+    -- The pieces `ψ ρ i` add up to `ψ`.
+    rw [show (∑ i ∈ s, fun x ↦ ψ x * ρ i x) = ψ from
+      funext fun x ↦ (Finset.sum_apply x s _).trans (hψρ x)]
+  · rw [map_sum]
+    exact IsAsymptoticSum.sum fun i _ ↦ hbt i
+
+end Expansion
 
 end TauCeti

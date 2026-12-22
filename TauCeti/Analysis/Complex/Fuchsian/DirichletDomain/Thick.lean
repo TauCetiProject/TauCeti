@@ -40,6 +40,7 @@ preserving the invariant measure, and a cofinite group has a fundamental domain 
 public section
 
 open MeasureTheory Metric MulAction TauCeti UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 
 open scoped MatrixGroups
 

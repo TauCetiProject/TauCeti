@@ -52,6 +52,8 @@ a curve in characteristic-≠-2 normal form.
   `Ψ₂Sq` becomes `u⁻⁶ Ψ₂Sq(u²x + r)`.
 * `WeierstrassCurve.eval_variableChange_Ψ₃`: after a change of variables `C`, the polynomial
   `Ψ₃` becomes `u⁻⁸ Ψ₃(u²x + r)`.
+* `WeierstrassCurve.eval_baseChange_Ψ₂Sq`: the value of `Ψ₂Sq` at the image of `x` under base
+  change is the image of `Ψ₂Sq(x)`.
 
 Everything here holds over an arbitrary commutative ring, with no ellipticity and no division. Of
 the first three, the first has no hypothesis at all; the second is an equivalence of equations
@@ -74,7 +76,9 @@ The change-of-variables formula for `Ψ₂Sq` is what the real period of a Weier
 an integral of `Ψ₂Sq(x)^(-1/2)`, needs in order to scale by `|u|` under a change of variables
 (`TauCeti/AlgebraicGeometry/EllipticCurve/RealPeriod/Basic.lean`). The one for `Ψ₃` transports the
 condition that a point has order `3` along a change of variables
-(`TauCeti/AlgebraicGeometry/EllipticCurve/LevelThreeNormalForm.lean`).
+(`TauCeti/AlgebraicGeometry/EllipticCurve/LevelThreeNormalForm.lean`). The base-change evaluation
+of `Ψ₂Sq` computes, over the base, its value at a coordinate defined there
+(`DivisionPolynomial/Torsion/Discriminant.lean`, `QuadraticTwist/MarkedPoint.lean`).
 
 Declarations here are stated in the root `WeierstrassCurve` namespace, not under `TauCeti`,
 because they extend Mathlib's own division-polynomial API and mention nothing of this
@@ -245,5 +249,11 @@ theorem eval_variableChange_Ψ₃ (C : VariableChange R) (x : R) :
   simp only [eval_Ψ₃, variableChange_b₂, variableChange_b₄, variableChange_b₆, variableChange_b₈,
     ← inv_pow, Units.val_pow_eq_pow_val]
   ring
+
+/-- The value of `Ψ₂Sq` at the image of `x` commutes with base change. -/
+@[simp]
+theorem eval_baseChange_Ψ₂Sq (A : Type*) [CommRing A] [Algebra R A] (x : R) :
+    (W.baseChange A).Ψ₂Sq.eval (algebraMap R A x) = algebraMap R A (W.Ψ₂Sq.eval x) := by
+  rw [baseChange, map_Ψ₂Sq, eval_map, eval₂_at_apply]
 
 end WeierstrassCurve

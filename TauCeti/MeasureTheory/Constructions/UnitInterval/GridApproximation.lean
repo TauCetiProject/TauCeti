@@ -139,7 +139,8 @@ theorem exists_eLpNorm_edist_comp_prodMap_cellFin_lt {Z : Type*} [PseudoMetricSp
   have hfm : AEStronglyMeasurable (fun q ↦ ι (κ q)) volume :=
     hι.continuous.comp_aestronglyMeasurable hκ
   have hf : MemLp (fun q ↦ ι (κ q)) p volume := by
-    refine (eLpNorm_mono_eNorm hfm fun q ↦ ?_).trans_lt hz₀
+    refine memLp_iff_eLpNorm_of_isFiniteMeasure.2
+      ((eLpNorm_mono_eNorm hfm fun q ↦ ?_).trans_lt hz₀.eLpNorm_lt_top)
     simp [← hι.edist_eq, hι₀]
   obtain ⟨η, hη, hhalf⟩ := exists_Lp_half ℝ (volume : Measure (I × I)) p hε.ne'
   obtain ⟨r, -, hr₀, hrη⟩ := ENNReal.lt_iff_exists_real_btwn.1 hη

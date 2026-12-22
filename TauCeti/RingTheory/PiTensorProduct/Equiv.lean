@@ -61,7 +61,7 @@ variable {R : Type*} [CommSemiring R]
 noncomputable def reindexAlgEquiv {ι κ : Type*} (A : ι → Type*)
     [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)] (e : ι ≃ κ) :
     (⨂[R] i, A i) ≃ₐ[R] ⨂[R] j, A (e.symm j) :=
-  AlgEquiv.ofLinearEquiv (reindex R A e) (by simp [one_def, reindex_tprod, Pi.one_def]) <|
+  AlgEquiv.ofLinearEquiv (reindex R A e) <|
     LinearMap.map_mul_iff _ |>.mpr <| by
       ext a b
       simp [tprod_mul_tprod, reindex_tprod, Pi.mul_def]
@@ -106,8 +106,7 @@ variable {ι : Type*} {A B : ι → Type*} [∀ i, Semiring (A i)] [∀ i, Algeb
 /-- The tensor product of a family of algebra equivalences `A i ≃ₐ[R] B i`, as an algebra
 equivalence. This upgrades Mathlib's `PiTensorProduct.congr`. -/
 noncomputable def congrAlgEquiv (e : ∀ i, A i ≃ₐ[R] B i) : (⨂[R] i, A i) ≃ₐ[R] ⨂[R] i, B i :=
-  AlgEquiv.ofLinearEquiv (congr fun i ↦ (e i).toLinearEquiv)
-    (by simp [one_def, congr_tprod, Pi.one_def]) <|
+  AlgEquiv.ofLinearEquiv (congr fun i ↦ (e i).toLinearEquiv) <|
     LinearMap.map_mul_iff _ |>.mpr <| by
       ext a b
       simp [tprod_mul_tprod, congr_tprod, Pi.mul_def]
@@ -337,7 +336,7 @@ end FiberwiseMul
 /-- The tensor product over an empty family of algebras is the base algebra. -/
 noncomputable def isEmptyAlgEquiv (ι : Type*) [IsEmpty ι] (A : ι → Type*)
     [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)] : (⨂[R] i, A i) ≃ₐ[R] R :=
-  AlgEquiv.ofLinearEquiv (isEmptyEquiv ι) (by simp [one_def, isEmptyEquiv_apply_tprod]) <|
+  AlgEquiv.ofLinearEquiv (isEmptyEquiv ι) <|
     LinearMap.map_mul_iff _ |>.mpr <| by
       ext a b
       simp [tprod_mul_tprod, isEmptyEquiv_apply_tprod]
@@ -367,8 +366,7 @@ theorem isEmptyAlgEquiv_symm_apply (ι : Type*) [IsEmpty ι] (A : ι → Type*)
 algebra to `A i₀`. -/
 noncomputable def subsingletonAlgEquiv {ι : Type*} [Subsingleton ι] (i₀ : ι) (A : ι → Type*)
     [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)] : (⨂[R] i, A i) ≃ₐ[R] A i₀ :=
-  AlgEquiv.ofLinearEquiv (subsingletonEquiv i₀)
-    (by simp [one_def, subsingletonEquiv_apply_tprod, Pi.one_def]) <|
+  AlgEquiv.ofLinearEquiv (subsingletonEquiv i₀) <|
     LinearMap.map_mul_iff _ |>.mpr <| by
       ext a b
       simp [tprod_mul_tprod, subsingletonEquiv_apply_tprod, Pi.mul_def]
@@ -420,8 +418,7 @@ theorem subsingletonAlgEquiv_symm_apply' {ι : Type*} [Subsingleton ι] (i₀ : 
 noncomputable def optionAlgEquiv {ι : Type*} (A : Option ι → Type*)
     [∀ i, Semiring (A i)] [∀ i, Algebra R (A i)] :
     (⨂[R] i, A i) ≃ₐ[R] (⨂[R] i, A (some i)) ⊗[R] A none :=
-  AlgEquiv.ofLinearEquiv (optionEquiv A) (by
-    simp [one_def, optionEquiv_tprod, Algebra.TensorProduct.one_def, Pi.one_def]) <|
+  AlgEquiv.ofLinearEquiv (optionEquiv A) <|
     LinearMap.map_mul_iff _ |>.mpr <| by
       ext a b
       simp [tprod_mul_tprod, optionEquiv_tprod, Algebra.TensorProduct.tmul_mul_tmul, Pi.mul_def]
@@ -456,7 +453,7 @@ variable {ι : Type*} [Finite ι] {κ : ι → Type*} (A : ∀ i, κ i → Type*
 finite, and the algebras need not be commutative. -/
 noncomputable def sigmaAlgEquiv :
     (⨂[R] i : ι, ⨂[R] j : κ i, A i j) ≃ₐ[R] (⨂[R] p : Σ i, κ i, A p.1 p.2) :=
-  AlgEquiv.ofLinearEquiv (sigmaEquiv (R := R) (M := A)) (by simp [one_def, Pi.one_def])
+  AlgEquiv.ofLinearEquiv (sigmaEquiv (R := R) (M := A))
     (LinearMap.map_mul_iff _ |>.mpr <| ext_sigma_tprod fun m ↦ ext_sigma_tprod fun n ↦ by
       simp [tprod_mul_tprod, Pi.mul_def])
 
@@ -544,8 +541,7 @@ variable (R κ) in
 of functions on the product `Π i, κ i`: the pure tensor `⨂ₜ fᵢ` is the function
 `p ↦ ∏ i, fᵢ (p i)`. In particular, a tensor power of a split algebra `κ → R` is split. -/
 noncomputable def piScalarAlgEquiv : (⨂[R] i, (κ i → R)) ≃ₐ[R] ((Π i, κ i) → R) :=
-  AlgEquiv.ofLinearEquiv (piScalarLinearEquiv R κ)
-    (by ext p; simp [one_def, piScalarLinearEquiv_tprod]) <|
+  AlgEquiv.ofLinearEquiv (piScalarLinearEquiv R κ) <|
     LinearMap.map_mul_iff _ |>.mpr <| by
       ext f g p
       simp [tprod_mul_tprod, piScalarLinearEquiv_tprod, Finset.prod_mul_distrib]

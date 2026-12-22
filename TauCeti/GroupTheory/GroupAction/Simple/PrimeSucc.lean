@@ -86,7 +86,7 @@ theorem prime_dvd_natCard_of_normal_of_card_eq_succ
   -- So the action of `G` is doubly transitive, hence primitive, and the stabilizer of `x` is
   -- transitive, hence primitive, on the other `p` points.
   have h2 : IsMultiplyPretransitive G X 2 := is_two_pretransitive_of_card_eq_succ_of_smul_ne hp
-    hcard hx (by rw [← ha, pow_orderOf_eq_one, one_smul]) hy
+    hcard (by rw [← ha, pow_orderOf_eq_one, one_smul]) hy
   have : IsPreprimitive G X := isPreprimitive_of_is_two_pretransitive h2
   have hY : Nat.card (SubMulAction.ofStabilizer G x) = p := by
     rw [SubMulAction.nat_card_ofStabilizer_eq, hcard, Nat.add_sub_cancel]

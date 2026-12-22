@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.Probability.Kernel.Defs
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -22,8 +23,9 @@ is `α` on `B`. Uniformly most powerful tests maximize the power on the alternat
 level-`α` tests; uniformly most powerful unbiased tests do so among the unbiased level-`α` tests,
 those with power at least `α` on `H₁`.
 
-The one-sided threshold test rejects when a statistic exceeds a constant, and the two-sided
-interval test rejects inside an interval, both with randomization at the endpoints.
+The one-sided threshold test rejects when a statistic exceeds a constant, the two-sided
+interval test rejects inside an interval, and the two-tail test rejects outside an interval,
+each with randomization at the endpoints.
 
 ## Main definitions
 
@@ -33,32 +35,38 @@ interval test rejects inside an interval, both with randomization at the endpoin
 * `TauCeti.IsSimilarTest P B α φ`: `φ` is a test of power `α` at every `θ ∈ B`.
 * `TauCeti.IsUniformlyMostPowerfulTest P H₀ H₁ α φ`,
   `TauCeti.IsUniformlyMostPowerfulUnbiasedTest P H₀ H₁ α φ`: optimal tests.
-* `TauCeti.thresholdTest T c γ`, `TauCeti.intervalTest t c₁ c₂ γ₁ γ₂`: the one-sided and the
-  two-sided randomized tests.
+* `TauCeti.thresholdTest T c γ`, `TauCeti.intervalTest t c₁ c₂ γ₁ γ₂`,
+  `TauCeti.twoTailTest t c₁ c₂ γ₁ γ₂`: the one-sided, interval, and two-tail randomized tests.
 
 The predicates are not exposed: each has a characteristic lemma (`isStatisticalTest_iff`,
 `hasTestLevel_iff`, ...), a constructor `mk` and accessors such as `HasTestLevel.testPower_le`,
 `IsSimilarTest.testPower_eq` and `IsUniformlyMostPowerfulUnbiasedTest.le_testPower`. The
-threshold and interval tests are evaluated by `simp` lemmas such as `thresholdTest_of_lt` and
-`intervalTest_left`.
+threshold, interval, and two-tail tests are evaluated by `simp` lemmas such as
+`thresholdTest_of_lt`, `intervalTest_left`, and `twoTailTest_of_lt_or_gt`.
 
 ## Main results
 
 * `TauCeti.IsStatisticalTest.const`, `TauCeti.IsStatisticalTest.one_sub`: constants in `[0, 1]`
   and complements of tests are tests.
-* `TauCeti.IsStatisticalTest.integrable`, `TauCeti.IsStatisticalTest.integrable_mul`: a test is
-  integrable for every finite measure, as is its product with an integrable function.
+* `TauCeti.IsStatisticalTest.integrable`, `TauCeti.IsStatisticalTest.integrable_mul`,
+  `TauCeti.IsStatisticalTest.integrable_sub_mul`,
+  `TauCeti.IsStatisticalTest.integral_sub_mul_eq`: a test is integrable for every finite
+  measure, as are its products and test-difference products with an integrable function.
 * `TauCeti.IsStatisticalTest.integral_mem_Icc`: the integral of a test under a probability
   measure lies in `[0, 1]`.
 * `TauCeti.isStatisticalTest_indicator_one_iff`, `TauCeti.testPower_indicator_one`: the
   nonrandomized test rejecting on `s` is a test iff `s` is measurable, and its power at `θ` is
   the probability of `s` under `P θ`.
+* `TauCeti.isStatisticalTest_toReal_kernel_apply`: a Markov (or zero) kernel `ψ` gives the
+  randomized test `x ↦ ψ x s` for every measurable set `s`.
 * `TauCeti.IsUniformlyMostPowerfulTest.hasTestLevel`,
   `TauCeti.IsUniformlyMostPowerfulUnbiasedTest.hasTestLevel`: optimal tests have the level.
 * `TauCeti.IsSimilarTest.hasTestLevel`, `TauCeti.isSimilarTest_const`: a similar test has the
   level, and a constant in `[0, 1]` is similar of its own size under probability laws.
-* `TauCeti.isStatisticalTest_thresholdTest`, `TauCeti.isStatisticalTest_intervalTest`: threshold
-  and interval tests in measurable statistics are tests.
+* `TauCeti.measurable_thresholdTest`, `TauCeti.thresholdTest_mem_Icc`,
+  `TauCeti.isStatisticalTest_thresholdTest`, `TauCeti.isStatisticalTest_intervalTest`,
+  `TauCeti.isStatisticalTest_twoTailTest`: threshold, interval, and two-tail tests in measurable
+  statistics (with measurable cutoffs and randomizations for the two-sided tests) are tests.
 * `TauCeti.integral_thresholdTest`: the integral `P(T > c) + γ P(T = c)` of a threshold test, when
   the two events have finite measure and are null-measurable.
 
@@ -158,6 +166,24 @@ theorem integrable_mul (hφ : IsStatisticalTest φ) {μ : Measure X} {f : X → 
     (hf : Integrable f μ) : Integrable (fun x ↦ φ x * f x) μ :=
   hf.bdd_mul hφ.measurable.aestronglyMeasurable (ae_of_all _ hφ.abs_le_one)
 
+/-- The product of the difference `φ - ψ` of two tests with an integrable function is
+integrable. -/
+theorem integrable_sub_mul (hφ : IsStatisticalTest φ) (hψ : IsStatisticalTest ψ)
+    {μ : Measure X} {f : X → ℝ} (hf : Integrable f μ) :
+    Integrable (fun x ↦ (φ x - ψ x) * f x) μ := by
+  have h : (fun x ↦ (φ x - ψ x) * f x) = (fun x ↦ φ x * f x) - fun x ↦ ψ x * f x :=
+    funext fun x ↦ sub_mul _ _ _
+  rw [h]
+  exact (hφ.integrable_mul hf).sub (hψ.integrable_mul hf)
+
+/-- The integral of `(φ - ψ) * f` splits as `∫ φ * f - ∫ ψ * f` for tests `φ`, `ψ` and
+integrable `f`. -/
+theorem integral_sub_mul_eq (hφ : IsStatisticalTest φ) (hψ : IsStatisticalTest ψ)
+    (μ : Measure X) {f : X → ℝ} (hf : Integrable f μ) :
+    ∫ x, (φ x - ψ x) * f x ∂μ = ∫ x, φ x * f x ∂μ - ∫ x, ψ x * f x ∂μ := by
+  simp_rw [sub_mul]
+  exact integral_sub (hφ.integrable_mul hf) (hψ.integrable_mul hf)
+
 /-- The integral of a test under a probability measure, or the zero measure, lies in `[0, 1]`. -/
 theorem integral_mem_Icc (hφ : IsStatisticalTest φ) (μ : Measure X)
     [IsZeroOrProbabilityMeasure μ] : ∫ x, φ x ∂μ ∈ Icc (0 : ℝ) 1 :=
@@ -187,6 +213,15 @@ probability `(P θ).real s` of rejecting. -/
 theorem testPower_indicator_one {s : Set X} (hs : MeasurableSet s) :
     testPower P (s.indicator 1) θ = (P θ).real s := by
   rw [testPower_def, integral_indicator_one hs]
+
+open ProbabilityTheory in
+/-- A Markov kernel `ψ`, or the zero kernel, gives the randomized test `x ↦ ψ x s` for every
+measurable set `s`. -/
+theorem isStatisticalTest_toReal_kernel_apply {Y : Type*} [MeasurableSpace Y] {ψ : Kernel X Y}
+    [IsZeroOrMarkovKernel ψ] {s : Set Y} (hs : MeasurableSet s) :
+    IsStatisticalTest fun x ↦ (ψ x s).toReal :=
+  .mk (ψ.measurable_coe hs).ennreal_toReal fun x ↦
+    ⟨ENNReal.toReal_nonneg, ENNReal.toReal_le_of_le_ofReal zero_le_one (by simp [prob_le_one])⟩
 
 /-! ### Tests of a given level -/
 
@@ -289,6 +324,14 @@ theorem IsUniformlyMostPowerfulUnbiasedTest.testPower_le
     (hψu : ∀ θ ∈ H₁, α ≤ testPower P ψ θ) (hθ : θ ∈ H₁) : testPower P ψ θ ≤ testPower P φ θ :=
   h.2.2 ψ hψ hψu θ hθ
 
+/-- If a test is uniformly most powerful unbiased after pulling back the experiment and both
+hypotheses along a surjective parameter map, it is so in the original experiment. -/
+theorem IsUniformlyMostPowerfulUnbiasedTest.of_comp_surjective {Θ' : Type*} {f : Θ' → Θ}
+    (h : IsUniformlyMostPowerfulUnbiasedTest (P ∘ f) (f ⁻¹' H₀) (f ⁻¹' H₁) α φ)
+    (hf : Function.Surjective f) : IsUniformlyMostPowerfulUnbiasedTest P H₀ H₁ α φ := by
+  simpa only [isUniformlyMostPowerfulUnbiasedTest_iff, hasTestLevel_iff, hf.forall,
+    Set.mem_preimage, testPower_def, Function.comp_apply] using h
+
 end API
 
 section ThresholdTest
@@ -322,15 +365,26 @@ theorem thresholdTest_of_gt {T : X → α} {c : α} {x : X} (h : T x < c) (γ : 
     thresholdTest T c γ x = 0 := by
   simp [thresholdTest_apply, h.not_gt, h.ne]
 
+omit [MeasurableSpace X] in
+/-- A threshold test with randomization `γ ∈ [0, 1]` takes values in `[0, 1]`. -/
+theorem thresholdTest_mem_Icc {T : X → α} {c : α} {γ : ℝ} (hγ : γ ∈ Icc (0 : ℝ) 1) (x : X) :
+    thresholdTest T c γ x ∈ Icc (0 : ℝ) 1 := by
+  rcases lt_trichotomy (T x) c with h | h | h <;> simp [h, hγ]
+
+/-- A threshold test in a measurable statistic is measurable for every boundary weight `γ`. -/
+@[fun_prop]
+theorem measurable_thresholdTest [TopologicalSpace α] [OrderClosedTopology α]
+    [MeasurableSpace α] [OpensMeasurableSpace α] {T : X → α} (hT : Measurable T) (c : α)
+    (γ : ℝ) : Measurable (thresholdTest T c γ) := by
+  simp_rw [funext (thresholdTest_apply T c γ)]
+  exact Measurable.ite (hT measurableSet_Ioi) measurable_const
+    (Measurable.ite (hT (measurableSet_singleton c)) measurable_const measurable_const)
+
 /-- A threshold test in a measurable statistic, with randomization `γ ∈ [0, 1]`, is a test. -/
 theorem isStatisticalTest_thresholdTest [TopologicalSpace α] [OrderClosedTopology α]
     [MeasurableSpace α] [OpensMeasurableSpace α] {T : X → α} (hT : Measurable T) (c : α)
-    {γ : ℝ} (hγ : γ ∈ Icc (0 : ℝ) 1) : IsStatisticalTest (thresholdTest T c γ) := by
-  refine .mk ?_ fun x ↦ ?_
-  · simp_rw [funext (thresholdTest_apply T c γ)]
-    exact Measurable.ite (hT measurableSet_Ioi) measurable_const
-      (Measurable.ite (hT (measurableSet_singleton c)) measurable_const measurable_const)
-  · rcases lt_trichotomy (T x) c with h | h | h <;> simp [h, hγ]
+    {γ : ℝ} (hγ : γ ∈ Icc (0 : ℝ) 1) : IsStatisticalTest (thresholdTest T c γ) :=
+  .mk (measurable_thresholdTest hT c γ) (thresholdTest_mem_Icc hγ)
 
 /-- **The integral of a threshold test.** For a measure `P` under which the rejection region
 `{T > c}` and the boundary `{T = c}` are null-measurable sets of finite measure, the integral of
@@ -395,18 +449,79 @@ theorem intervalTest_of_notMem_Ioo {t c₁ c₂ : ℝ} (h : t ∉ Ioo c₁ c₂)
     (h₂ : t ≠ c₂) (γ₁ γ₂ : ℝ) : intervalTest t c₁ c₂ γ₁ γ₂ = 0 := by
   simp_all [intervalTest_def]
 
-/-- An interval test in a measurable real statistic, with randomizations in `[0, 1]`, is a
-test. -/
-theorem isStatisticalTest_intervalTest {T : X → ℝ} (hT : Measurable T) (c₁ c₂ : ℝ)
-    {γ₁ γ₂ : ℝ} (hγ₁ : γ₁ ∈ Icc (0 : ℝ) 1) (hγ₂ : γ₂ ∈ Icc (0 : ℝ) 1) :
-    IsStatisticalTest fun x ↦ intervalTest (T x) c₁ c₂ γ₁ γ₂ := by
+/-- An interval test in a measurable real statistic with measurable cutoffs and randomizations in
+`[0, 1]` is a test. -/
+theorem isStatisticalTest_intervalTest {T c₁ c₂ γ₁ γ₂ : X → ℝ} (hT : Measurable T)
+    (hc₁ : Measurable c₁) (hc₂ : Measurable c₂) (hγ₁m : Measurable γ₁) (hγ₂m : Measurable γ₂)
+    (hγ₁ : ∀ x, γ₁ x ∈ Icc (0 : ℝ) 1) (hγ₂ : ∀ x, γ₂ x ∈ Icc (0 : ℝ) 1) :
+    IsStatisticalTest fun x ↦ intervalTest (T x) (c₁ x) (c₂ x) (γ₁ x) (γ₂ x) := by
   refine .mk ?_ fun x ↦ ?_
   · simp_rw [intervalTest_def]
-    exact Measurable.ite (hT measurableSet_Ioo) measurable_const
-      (Measurable.ite (hT (measurableSet_singleton c₁)) measurable_const
-        (Measurable.ite (hT (measurableSet_singleton c₂)) measurable_const measurable_const))
+    exact Measurable.ite ((measurableSet_lt hc₁ hT).inter (measurableSet_lt hT hc₂))
+      measurable_const (Measurable.ite (measurableSet_eq_fun hT hc₁) hγ₁m
+        (Measurable.ite (measurableSet_eq_fun hT hc₂) hγ₂m measurable_const))
   · simp only [intervalTest_def]
     split_ifs
-    exacts [⟨zero_le_one, le_rfl⟩, hγ₁, hγ₂, ⟨le_rfl, zero_le_one⟩]
+    exacts [⟨zero_le_one, le_rfl⟩, hγ₁ x, hγ₂ x, ⟨le_rfl, zero_le_one⟩]
+
+/-- The two-sided **two-tail test** in a real statistic value `t`: for `c₁ ≤ c₂`, the complement
+`1 - intervalTest t c₁ c₂ (1 - γ₁) (1 - γ₂)` — rejecting when `t < c₁` or `c₂ < t`, accepting when
+`c₁ < t < c₂`, randomizing with `γ₁` at `c₁` and `γ₂` at `c₂` when `c₁ < c₂`, and randomizing with
+only `γ₁` at `c₁` when `c₁ = c₂`; for `c₂ < c₁`, it always rejects (identically `1`). -/
+def twoTailTest (t c₁ c₂ γ₁ γ₂ : ℝ) : ℝ :=
+  if c₁ ≤ c₂ then 1 - intervalTest t c₁ c₂ (1 - γ₁) (1 - γ₂) else 1
+
+theorem twoTailTest_def (t c₁ c₂ γ₁ γ₂ : ℝ) : twoTailTest t c₁ c₂ γ₁ γ₂ =
+    if c₁ ≤ c₂ then 1 - intervalTest t c₁ c₂ (1 - γ₁) (1 - γ₂) else 1 := (rfl)
+
+@[simp]
+theorem twoTailTest_of_lt_or_gt {t c₁ c₂ : ℝ} (h : t < c₁ ∨ c₂ < t) (γ₁ γ₂ : ℝ) :
+    twoTailTest t c₁ c₂ γ₁ γ₂ = 1 := by
+  rw [twoTailTest_def]
+  split_ifs with hc
+  · have hnot : t ∉ Ioo c₁ c₂ := fun ht ↦ h.elim ht.1.not_gt ht.2.not_gt
+    have h₁ : t ≠ c₁ := h.elim ne_of_lt fun h₂ ↦ (hc.trans_lt h₂).ne'
+    have h₂ : t ≠ c₂ := h.elim (fun h₁ ↦ (h₁.trans_le hc).ne) ne_of_gt
+    simp [intervalTest_of_notMem_Ioo hnot h₁ h₂]
+  · rfl
+
+@[simp]
+theorem twoTailTest_of_mem_Ioo {t c₁ c₂ : ℝ} (h : t ∈ Ioo c₁ c₂) (γ₁ γ₂ : ℝ) :
+    twoTailTest t c₁ c₂ γ₁ γ₂ = 0 := by
+  simp [twoTailTest_def, (h.1.trans h.2).le, intervalTest_of_mem_Ioo h]
+
+/-- At the left endpoint, when `c₁ ≤ c₂`, the two-tail test takes the value `γ₁` (including when
+`c₁ = c₂`). -/
+@[simp]
+theorem twoTailTest_left_of_le {c₁ c₂ : ℝ} (h : c₁ ≤ c₂) (γ₁ γ₂ : ℝ) :
+    twoTailTest c₁ c₁ c₂ γ₁ γ₂ = γ₁ := by
+  simp [twoTailTest_def, h]
+
+@[simp]
+theorem twoTailTest_right_of_lt {c₁ c₂ : ℝ} (h : c₁ < c₂) (γ₁ γ₂ : ℝ) :
+    twoTailTest c₂ c₁ c₂ γ₁ γ₂ = γ₂ := by
+  simp [twoTailTest_def, h.le, h.ne']
+
+@[simp]
+theorem twoTailTest_of_right_lt_left {c₁ c₂ : ℝ} (h : c₂ < c₁) (t γ₁ γ₂ : ℝ) :
+    twoTailTest t c₁ c₂ γ₁ γ₂ = 1 := by
+  simp [twoTailTest_def, h.not_ge]
+
+/-- A two-tail test in a measurable real statistic with measurable cutoffs and randomizations in
+`[0, 1]` is a test. -/
+theorem isStatisticalTest_twoTailTest {T c₁ c₂ γ₁ γ₂ : X → ℝ} (hT : Measurable T)
+    (hc₁ : Measurable c₁) (hc₂ : Measurable c₂) (hγ₁m : Measurable γ₁) (hγ₂m : Measurable γ₂)
+    (hγ₁ : ∀ x, γ₁ x ∈ Icc (0 : ℝ) 1) (hγ₂ : ∀ x, γ₂ x ∈ Icc (0 : ℝ) 1) :
+    IsStatisticalTest fun x ↦ twoTailTest (T x) (c₁ x) (c₂ x) (γ₁ x) (γ₂ x) := by
+  have h₁ := (IsStatisticalTest.mk hγ₁m hγ₁).one_sub
+  have h₂ := (IsStatisticalTest.mk hγ₂m hγ₂).one_sub
+  have hcomp := (isStatisticalTest_intervalTest hT hc₁ hc₂ h₁.measurable h₂.measurable
+    h₁.mem_Icc h₂.mem_Icc).one_sub
+  refine .mk ?_ fun x ↦ ?_
+  · simp_rw [twoTailTest_def]
+    exact Measurable.ite (measurableSet_le hc₁ hc₂) hcomp.measurable measurable_const
+  · rw [twoTailTest_def]
+    split_ifs
+    exacts [hcomp.mem_Icc x, ⟨zero_le_one, le_rfl⟩]
 
 end TauCeti

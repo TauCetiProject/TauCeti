@@ -10,6 +10,7 @@ public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 public import TauCeti.GroupTheory.Index.Basic
 public import TauCeti.RepresentationTheory.FiniteIndex
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Shapiro
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.RepresentationTheory.Homological.GroupCohomology.Functoriality
 
 /-!
@@ -35,8 +36,10 @@ coefficients, and corestriction after restriction is multiplication by the index
 `cor ∘ res = [G : S]`. The latter is obtained by identifying Shapiro's isomorphism with
 restriction followed by evaluation at `1`
 (`TauCeti.groupCohomology.coindIso_hom`): restriction then becomes the map induced by the unit
-`A ⟶ Coind_S^G Res_S A`, and the unit followed by the trace is `[G : S]`. Finally, corestriction
-is transitive along a tower `A ↪ B ↪ C` of embeddings with images of finite index.
+`A ⟶ Coind_S^G Res_S A`, and the unit followed by the trace is `[G : S]`. Corestriction is also
+natural in the group, for homomorphisms `f : G' →* G` inducing a bijection of the cosets of
+`f⁻¹(S)` onto those of `S`, such as isomorphisms. Finally, corestriction is transitive along a
+tower `A ↪ B ↪ C` of embeddings with images of finite index.
 
 Corestriction is the map along which cohomological invariants are pushed from a subgroup to the
 whole group; in class field theory it is the cohomological counterpart of the norm, and the
@@ -54,6 +57,9 @@ restrictions.
 * `TauCeti.groupCohomology.coindIso_hom_comp_corestriction`: read through Shapiro's isomorphism,
   corestriction is the map induced by the trace.
 * `TauCeti.groupCohomology.map_comp_corestriction`: corestriction is natural in the coefficients.
+* `TauCeti.groupCohomology.map_comp_corestriction_of_surjective_quotient`: corestriction is
+  natural for compatible pairs `(f, φ)` such that `f : G' →* G` induces a bijection of the cosets
+  of `f⁻¹(S)` onto those of `S`.
 * `TauCeti.groupCohomology.map_subtype_id_comp_corestriction`: corestriction after restriction is
   multiplication by `[G : S]`.
 * `TauCeti.groupCohomology.index_nsmul_eq_zero_of_map_eq_zero`: a class whose restriction to `S`
@@ -175,7 +181,7 @@ theorem map_subtype_id_comp_corestriction (A : Rep.{u} k G) (n : ℕ) :
       (HomologicalComplex.homologyFunctor _ _ n).map ((cochainsFunctor k G).map (S.index • 𝟙 A)) :=
     rfl
   rw [← map_unit_comp_coindIso_hom, Category.assoc, coindIso_hom_comp_corestriction, ← map_id_comp,
-    TauCeti.Rep.resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app, hsmul,
+    Subgroup.resCoindAdjunction_unit_app_comp_coindResAdjunction_counit_app, hsmul,
     CategoryTheory.Functor.map_nsmul, CategoryTheory.Functor.map_nsmul,
       CategoryTheory.Functor.map_id]
   exact congrArg (S.index • ·) (CategoryTheory.Functor.map_id _ _)
@@ -253,6 +259,80 @@ theorem δ_comp_corestriction {X : ShortComplex (Rep k G)} (hX : X.ShortExact)
       comm₁₂ := ((coindResAdjunction k S).counit.naturality X.f).symm
       comm₂₃ := ((coindResAdjunction k S).counit.naturality X.g).symm } i j hij
 
+/-! ### Naturality in the group -/
+
+section Naturality
+
+variable {S} {G' : Type u} [Group G'] {S' : Subgroup G'} {f : G' →* G} {f' : S' →* S}
+  {A : Rep.{u} k G} {A' : Rep.{u} k G'}
+
+attribute [local instance] Subgroup.fintypeQuotientOfFiniteIndex
+
+open scoped Classical in
+/-- When `f` induces a bijection of the right cosets of `S'` onto those of `S`, `coindPullback`
+followed by the trace for `S'` is the trace for `S` followed by `φ`. -/
+private theorem coindPullback_comp_counit [S'.FiniteIndex] (hf' : ∀ x, (f' x : G) = f x)
+    (hS : S.comap f ≤ S') (hsurj : Function.Surjective fun x : G' ↦ (f x : G ⧸ S))
+    (φ : res f A ⟶ A') :
+    coindPullback hf' φ ≫ (coindResAdjunction k S').counit.app A' =
+      (resFunctor f).map ((coindResAdjunction k S).counit.app A) ≫ φ := by
+  ext F
+  simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap, LinearMap.comp_apply,
+    Representation.IntertwiningMap.toLinearMap_apply]
+  rw [Subgroup.coindResAdjunction_counit_app_hom_apply,
+    Subgroup.coindResAdjunction_counit_app_hom_apply, map_sum]
+  have hΨ (x : G') : ((coindPullback hf' φ).hom F).val x = φ.hom (F.val (f x)) :=
+    coindPullback_hom_apply hf' φ F x
+  simp only [hΨ]
+  -- `f` induces a bijection of the right cosets of `S'` onto those of `S`.
+  have hmap (a b : G') (h : QuotientGroup.rightRel S' a b) :
+      QuotientGroup.rightRel S (f a) (f b) := by
+    rw [QuotientGroup.rightRel_apply] at h ⊢
+    rw [← map_inv, ← map_mul, ← hf' ⟨_, h⟩]
+    exact (f' ⟨_, h⟩).property
+  refine Fintype.sum_bijective _ (QuotientGroup.map'_rightRel_bijective hmap hS hsurj) _ _
+    fun q ↦ ?_
+  have heq : Quotient.map' f hmap q = Quotient.mk'' (f q.out) := by
+    rw [← Quotient.map'_mk'' f hmap, Quotient.out_eq']
+  have hq : QuotientGroup.rightRel S (f q.out) (Quotient.map' f hmap q).out :=
+    Quotient.exact' (heq.symm.trans (Quotient.out_eq' _).symm)
+  -- The summand `y ↦ y⁻¹ • F y` of the trace depends only on the right coset `S y`.
+  rw [← Subgroup.ρ_inv_coind_val_eq_of_rightRel S F hq, ← map_inv]
+  exact (Rep.hom_comm_apply φ q.out⁻¹ _).symm
+
+/-- **Corestriction is natural in the group.** Let `f : G' →* G` be a homomorphism, `S ≤ G` a
+subgroup of finite index and `S' ≤ G'` a subgroup with `f⁻¹(S) ≤ S'`, such that `f` induces a
+surjection `G' → G ⧸ S`. Let `f' : S' →* S` agree with `f`, so that `S' = f⁻¹(S)` and `f` induces
+a bijection of the cosets of `S'` onto those of `S`. Let `φ : Res_f A ⟶ A'` be a compatible
+coefficient map and `φ'` the same linear map, seen as a compatible coefficient map for `f'`. Then
+corestriction commutes with the maps of the pairs `(f', φ')` and `(f, φ)`, in every degree:
+
+`cor_{S'} ∘ (f', φ')^* = (f, φ)^* ∘ cor_S : Hⁿ(S, Res_S A) ⟶ Hⁿ(G', A')`.
+
+The hypotheses hold for an isomorphism `f`, such as conjugation by an element of an ambient group
+(`Subgroup.groupCohomologyConj_comp_corestriction`), for a surjection `f`, such as the quotient map
+of inflation, and for the inclusion of a subgroup `K` with `K S = G`. The homomorphism `f'` and the
+map `φ'` are taken as hypotheses on their values, so that the statement applies to any
+presentation of them. -/
+@[reassoc]
+theorem map_comp_corestriction_of_surjective_quotient [S'.FiniteIndex]
+    (hf' : ∀ x, (f' x : G) = f x) (hS : S.comap f ≤ S')
+    (hsurj : Function.Surjective fun x : G' ↦ (f x : G ⧸ S)) (φ : res f A ⟶ A')
+    (φ' : res f' (res S.subtype A) ⟶ res S'.subtype A')
+    (hφ : φ'.hom.toLinearMap = φ.hom.toLinearMap) (n : ℕ) :
+    map f' φ' n ≫ corestriction S' A' n = corestriction S A n ≫ map f φ n := by
+  classical
+  -- Precompose with Shapiro's isomorphism for `S`, which turns both corestrictions into traces.
+  rw [← cancel_epi (groupCohomology.coindIso (res S.subtype A) n).hom,
+    reassoc_of% (coindIso_hom_comp_corestriction S A n),
+    coindIso_hom_comp_map_assoc hf' φ φ' hφ n, coindIso_hom_comp_corestriction,
+    ← map_comp, ← map_comp]
+  refine map_congr (MonoidHom.ext fun x ↦ rfl) ?_ n
+  have h := congrArg (fun ψ ↦ ψ.hom.toLinearMap) (coindPullback_comp_counit hf' hS hsurj φ)
+  simpa only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap] using h
+
+end Naturality
+
 /-! ### Transitivity -/
 
 section Transitivity
@@ -300,7 +380,7 @@ private theorem restrictCoind_hom_apply_coe (f : coindComp φ₁ φ₂ M) (b : B
     hom_comm_apply, Rep.resCoindAdjunction_counit_app_hom_apply,
     evalOne_hom_apply] at h
   simpa only [res_obj_ρ, MonoidHom.coe_comp, Function.comp_apply, Rep.of_ρ,
-    Representation.coind_apply_coe_apply, one_mul] using h
+    Representation.coe_coind_apply, one_mul] using h
 
 open scoped Classical in
 /-- The trace of `φ₁.range` after `restrictCoind`, a `B`-equivariant map
@@ -350,7 +430,7 @@ private theorem coindTrace_hom_apply_coe [φ₁.range.FiniteIndex] (f : coindCom
     traceRestrictRange_hom_apply] at h
   have h' : ((coindTrace φ₁ φ₂ M).hom f).val c =
       (traceRestrict φ₁ φ₂ M).hom ((coindComp φ₁ φ₂ M).ρ c f) := by
-    simpa only [Rep.of_ρ, Representation.coind_apply_coe_apply, one_mul] using h
+    simpa only [Rep.of_ρ, Representation.coe_coind_apply, one_mul] using h
   rw [h', traceRestrict, Rep.hom_comp, Representation.IntertwiningMap.comp_apply,
     Subgroup.coindResAdjunction_counit_app_hom_apply]
   refine Finset.sum_congr rfl fun q _ => ?_

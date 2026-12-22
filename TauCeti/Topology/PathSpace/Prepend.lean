@@ -66,6 +66,17 @@ theorem delayReflLeft_continuous_family {A : Type*} [TopologicalSpace A]
   -- the endpoints vary, where continuity in a single fixed native path space does not apply.
   hγ.comp (by fun_prop : Continuous fun q : A × I ↦ (q.1, σ (qRight (σ q.2, s q.1))))
 
+/-- Serre's right delay of a path evaluates the path at the reparametrization `qRight`. -/
+theorem delayReflRight_apply (θ : I) (γ : Path x y) (t : I) :
+    delayReflRight θ γ t = γ (qRight (t, θ)) :=
+  rfl
+
+/-- Serre's left delay of a path evaluates the path at the reflected reparametrization
+`qRight`. -/
+theorem delayReflLeft_apply (θ : I) (γ : Path x y) (t : I) :
+    delayReflLeft θ γ t = γ (σ (qRight (σ t, θ))) :=
+  rfl
+
 /-- The product of the H-space structure of the loop space `Path x x` is concatenation. -/
 @[simp]
 theorem hmul_eq_trans (γ₁ γ₂ : Path x x) : HSpace.hmul (γ₁, γ₂) = γ₁.trans γ₂ :=

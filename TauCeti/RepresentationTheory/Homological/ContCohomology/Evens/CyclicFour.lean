@@ -41,10 +41,6 @@ namespace TauCeti.ContCohomology
 
 attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
-local instance : ContinuousSMul (Multiplicative (ZMod 4))
-    (trivialF2 (Multiplicative (ZMod 4))).V :=
-  (isSmoothDiscrete_trivialF2 (Multiplicative (ZMod 4))).continuousSMul
-
 /-- The open subgroup of even elements of the cyclic group of order four. -/
 def cyclicFourEvenSubgroup : OpenSubgroup (Multiplicative (ZMod 4)) :=
   ⟨TauCeti.zmodFourExtension.rightHom.ker, isOpen_discrete _⟩

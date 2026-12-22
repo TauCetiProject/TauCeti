@@ -36,16 +36,5 @@ example (F : Set ℕ) : ¬(bouquet (7 : ℕ) F).IsVertexConnected 1 := by
 
 -- This includes a single edge (`F = {37}`) and infinitely many parallel edges (`F = univ`).
 example (F : Set ℕ) (hF : F.Nonempty) :
-    (banana (0 : ℕ) 1 F).vertexConnectivity = 1 := by
-  let G := banana (0 : ℕ) 1 F
-  have : Nonempty V(G) := ⟨⟨0, by simp [G]⟩⟩
-  have hnt : V(G).Nontrivial := ⟨0, by simp [G], 1, by simp [G], by decide⟩
-  have h1 : G.IsVertexConnected 1 := isVertexConnected_one.mpr
-    ⟨componentCount_eq_one_iff.mp (componentCount_banana hF), hnt⟩
-  have hcard : ENat.card V(G) = 2 := by simp [G]
-  have hu : G.vertexConnectivity ≤ 1 := by
-    have hu := G.toSimpleGraph.vertexConnectivity_le_card_sub_one
-    norm_num [hcard] at hu
-    exact hu
-  exact le_antisymm hu
-    ((isVertexConnected_iff_le_vertexConnectivity 1).mp h1)
+    (banana (0 : ℕ) 1 F).vertexConnectivity = 1 :=
+  vertexConnectivity_banana (by decide) hF

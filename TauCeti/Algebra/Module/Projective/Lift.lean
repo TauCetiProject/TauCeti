@@ -232,7 +232,7 @@ theorem exists_finite_projective_lift {S : Type u} [CommRing S] (I : Ideal S)
     ((q.restrictScalars S).comp d.toLinearMap) (by
       ext y
       simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-        LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+        LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
       exact LinearMap.congr_fun hqi y)
   exact ⟨X, inferInstance, inferInstance, hfin, hproj, f, hf, hkerf⟩
 

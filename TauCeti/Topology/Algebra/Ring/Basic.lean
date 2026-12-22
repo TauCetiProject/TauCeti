@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Ring.Basic
 
 /-!
-# Induced and infimum topological ring structures
+# Induced and infimum topological ring structures, continuous ring projections
 
 Mathlib provides `Topology.IsInducing.isTopologicalAddGroup`, `isTopologicalAddGroup_induced`,
 `isTopologicalAddGroup_sInf`, `isTopologicalAddGroup_iInf`, and `isTopologicalAddGroup_inf` for
@@ -16,13 +16,27 @@ additive group topologies, while `RingTopology` bundles `CompleteLattice` operat
 unital associative rings. This file supplies the direct `IsTopologicalRing` counterparts for
 not-necessarily-unital, not-necessarily-associative rings:
 
-* `Topology.IsInducing.isTopologicalRing` and `TauCeti.isTopologicalRing_induced`: pulling back a
-  ring topology along a ring homomorphism yields a ring topology.
+* `Topology.IsInducing.isTopologicalSemiring`, `Topology.IsInducing.isTopologicalRing`, and
+  `TauCeti.isTopologicalRing_induced`: pulling back a (semi)ring topology along a ring homomorphism
+  yields a (semi)ring topology.
 * `TauCeti.isTopologicalRing_sInf`, `TauCeti.isTopologicalRing_iInf`, and
   `TauCeti.isTopologicalRing_inf`: infima of ring topologies are ring topologies.
+
+It also states continuity of the bundled projections `RingHom.fst` and `RingHom.snd`
+(`RingHom.continuous_fst`, `RingHom.continuous_snd`), for use where continuity of a bundled ring
+homomorphism is an argument.
 -/
 
 public section
+
+/-- A ring homomorphism that is a topological inducing map pulls back a topological semiring
+structure from its codomain to its domain. -/
+theorem Topology.IsInducing.isTopologicalSemiring {R S F : Type*} [NonUnitalNonAssocSemiring R]
+    [NonUnitalNonAssocSemiring S] [TopologicalSpace R] [TopologicalSpace S]
+    [IsTopologicalSemiring S] [FunLike F R S] [NonUnitalRingHomClass F R S] (f : F)
+    (hf : Topology.IsInducing f) : IsTopologicalSemiring R where
+  toContinuousAdd := hf.continuousAdd f
+  toContinuousMul := hf.continuousMul f
 
 /-- A ring homomorphism that is a topological inducing map pulls back a topological ring structure
 from its codomain to its domain. -/
@@ -70,3 +84,17 @@ theorem isTopologicalRing_inf {R : Type*} [NonUnitalNonAssocRing R]
   cases b <;> assumption
 
 end TauCeti
+
+/-- The first projection `A × B →+* A` is continuous, stated for the bundled ring homomorphism so
+that it matches arguments asking for continuity of a bundled ring homomorphism, such as that of
+`TauCeti.StableComponentGroup.map`. -/
+theorem RingHom.continuous_fst {A B : Type*} [NonAssocSemiring A] [TopologicalSpace A]
+    [NonAssocSemiring B] [TopologicalSpace B] : Continuous (RingHom.fst A B) :=
+  _root_.continuous_fst
+
+/-- The second projection `A × B →+* B` is continuous, stated for the bundled ring homomorphism
+so that it matches arguments asking for continuity of a bundled ring homomorphism, such as that of
+`TauCeti.StableComponentGroup.map`. -/
+theorem RingHom.continuous_snd {A B : Type*} [NonAssocSemiring A] [TopologicalSpace A]
+    [NonAssocSemiring B] [TopologicalSpace B] : Continuous (RingHom.snd A B) :=
+  _root_.continuous_snd

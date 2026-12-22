@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.Commutation
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Transition
 public import TauCeti.Geometry.Manifold.Morse.Stable.Diffeomorph
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 
 /-!
 # Transverse continuations have finite continuation counts
@@ -44,6 +45,14 @@ coefficients of the mod-two continuation map are the intersection counts of a pa
 pseudo-gradients
 (`TauCeti.IsContinuationField.eventually_morseContinuationCoeff_eq_ncard_mpullback`).
 
+**Dimension one.** On a manifold of dimension `1` the unstable manifolds of the critical points of
+index `1` and the stable manifolds of those of index `0` are open, while the remaining ones are
+single critical points. So a continuation is transverse exactly when, for all sufficiently negative
+`a` and sufficiently positive `b`, no critical point of index `0` of `f₀` is carried by `φ_{a, b}`
+to a critical point of index `1` of `f₁`
+(`TauCeti.isTransverseContinuation_iff_of_finrank_eq_one`): the only possible failures of
+transversality are the trajectories from a minimum of `f₀` to a maximum of `f₁`.
+
 **Finiteness.** For a transverse continuation between Morse–Smale pseudo-gradients, the theory of
 Morse–Smale pairs (`TauCeti.Geometry.Manifold.Morse.Stable.Pair`) applies to `(X₀, Φ^* X₁)`: the
 continuation trajectories from `(p, 0)` to `(q, 1)` are finitely many when `ind q ≥ ind p`
@@ -67,6 +76,8 @@ its transition maps are the time maps of the flow of `X`, which preserve the sta
   by `TauCeti.isTransverseContinuation_iff`.
 * `TauCeti.isTransverseContinuation_iff_eventually_isMorseSmalePair`: transversality is the
   Morse–Smale condition for the pairs `(X₀, Φ^* X₁)`.
+* `TauCeti.isTransverseContinuation_iff_of_finrank_eq_one`: in dimension one, transversality
+  excludes exactly the trajectories from a minimum of `f₀` to a maximum of `f₁`.
 * `TauCeti.IsContinuationField.eventually_morseContinuationCoeff_eq_ncard_mpullback`: the
   continuation coefficients count the points of `W^u_{X₀}(p) ∩ W^s_{Φ^* X₁}(Φ⁻¹ q)`.
 * `TauCeti.IsTransverseContinuation.finite_morseContinuationSlice`,
@@ -74,6 +85,8 @@ its transition maps are the time maps of the flow of `X`, which preserve the sta
   the continuation slices.
 * `TauCeti.IsTransverseContinuation.morseBoundary_comp_morseContinuationMap_eq_iff`: the
   chain-map criterion for a transverse continuation.
+* `IsAdaptedPseudoGradient.timeDependentFlowOf_continuationSpaceField_constantContinuationField`:
+  the transition maps of the constant continuation are the time maps of the flow of `X`.
 * `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.isTransverseContinuation_constantContinuationField`:
   the constant continuation of a Morse–Smale pseudo-gradient is transverse.
 
@@ -147,6 +160,26 @@ theorem isTransverseContinuation_iff_eventually_isMorseSmalePair
         (hX₁.mpullback (continuationTransition C hVs a b)) := by
   refine eventually_congr (.of_forall fun a ↦ eventually_congr (.of_forall fun b ↦ ?_))
   rw [IsAdaptedPseudoGradient.isMorseSmalePair_mpullback_iff, coe_continuationTransition]
+
+include hVs in
+/-- **Transverse continuations in dimension one.** On a manifold of dimension `1`, a continuation
+along a smooth field `V` between pseudo-gradients adapted to Morse functions is transverse exactly
+when, for all sufficiently negative `a` and sufficiently positive `b`, the time-dependent flow from
+`a` to `b` carries no critical point of index `0` of `f₀` to a critical point of index `1` of `f₁`:
+the only continuation trajectories that can fail to be transverse run from a minimum of `f₀` to a
+maximum of `f₁`. -/
+theorem isTransverseContinuation_iff_of_finrank_eq_one {hX₀ : IsAdaptedPseudoGradient f₀ X₀}
+    {hX₁ : IsAdaptedPseudoGradient f₁ X₁} (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
+    (hE : Module.finrank ℝ E = 1) :
+    IsTransverseContinuation C V hX₀ hX₁ ↔ ∀ᶠ a in atBot, ∀ᶠ b in atTop, ∀ x,
+      mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₀ x = 0 → manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f₁ (timeDependentFlowOf (continuationSpaceField C V) a b x) = 0 →
+        manifoldMorseIndex 𝓘(ℝ, E) f₁ (timeDependentFlowOf (continuationSpaceField C V) a b x) ≠
+          1 := by
+  rw [isTransverseContinuation_iff_eventually_isMorseSmalePair hVs]
+  refine eventually_congr (.of_forall fun a ↦ eventually_congr (.of_forall fun b ↦ ?_))
+  rw [hX₀.isMorseSmalePair_mpullback_iff_of_finrank_eq_one hX₁ _ hf₀ hE,
+    coe_continuationTransition]
 
 namespace IsContinuationField
 
@@ -278,6 +311,22 @@ end IsTransverseContinuation
 
 /-! ### The constant continuation -/
 
+/-- **The transition maps of the constant continuation are flow maps.** The space component of the
+constant continuation field `(X x, C t (1 - t²))` is `X` at all times, so its time-dependent flow
+from `a` to `b` is the time-`(b - a)` map of the flow of `X`, for any rate `C`. -/
+theorem IsAdaptedPseudoGradient.timeDependentFlowOf_continuationSpaceField_constantContinuationField
+    {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} (hX : IsAdaptedPseudoGradient f X)
+    (C a b : ℝ) :
+    timeDependentFlowOf (continuationSpaceField C (constantContinuationField X C)) a b =
+      hX.flow (b - a) := by
+  have hY : continuationSpaceField C (constantContinuationField X C) = fun _ ↦ (1 : ℝ) • X := by
+    funext s x
+    simp [continuationSpaceField_apply]
+  rw [hY, timeDependentFlowOf_const_smul (hX.contMDiff.of_le (by simp)) hX.isCompleteVectorField,
+    mul_one]
+  funext y
+  rw [hX.flow_apply, flowOf_apply]
+
 /-- **The constant continuation of a Morse–Smale pseudo-gradient is transverse.** For a Morse–Smale
 pseudo-gradient `X` adapted to `f` and any rate `C`, the continuation along the constant
 continuation field `(X x, C t (1 - t²))` is transverse. Its space component is `X` at all times,
@@ -287,21 +336,11 @@ theorem IsAdaptedPseudoGradient.IsMorseSmale.isTransverseContinuation_constantCo
     {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {hX : IsAdaptedPseudoGradient f X}
     (h : hX.IsMorseSmale) (C : ℝ) :
     IsTransverseContinuation C (constantContinuationField X C) hX hX := by
-  -- The space component is `X = 1 • X` at all times, so the transition maps are flow maps.
-  have hY : continuationSpaceField C (constantContinuationField X C) = fun _ ↦ (1 : ℝ) • X := by
-    funext s x
-    simp [continuationSpaceField_apply]
-  have hflow (a b : ℝ) :
-      timeDependentFlowOf (continuationSpaceField C (constantContinuationField X C)) a b =
-        hX.flow ((b - a) * 1) := by
-    rw [hY, timeDependentFlowOf_const_smul (hX.contMDiff.of_le (by simp)) hX.isCompleteVectorField]
-    funext y
-    rw [hX.flow_apply, flowOf_apply]
   refine isTransverseContinuation_iff.2 <| .of_forall fun a ↦ .of_forall fun b p q y hy ↦ ?_
-  -- The flow maps preserve the stable manifolds of `X`.
-  have hs : hX.flow ((b - a) * 1) ⁻¹' hX.flow.stableSet q = hX.flow.stableSet q :=
+  -- The transition maps are flow maps, which preserve the stable manifolds of `X`.
+  have hs : hX.flow (b - a) ⁻¹' hX.flow.stableSet q = hX.flow.stableSet q :=
     ext fun _ ↦ Flow.apply_mem_stableSet_iff _ _
-  rw [hflow, hs] at hy ⊢
+  rw [hX.timeDependentFlowOf_continuationSpaceField_constantContinuationField, hs] at hy ⊢
   exact ((isMorseSmalePair_self_iff hX).2 h).span_mtangentConeAt_sup_eq_top hy
 
 end TauCeti

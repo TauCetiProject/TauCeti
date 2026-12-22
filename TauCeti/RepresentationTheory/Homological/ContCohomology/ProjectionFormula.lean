@@ -326,8 +326,13 @@ private theorem cup11ProjectionHomotopy_mul (α : G → M) {β : U → N}
         ∑ u : G ⧸ U, μ (α (t (γ • u)))
           ((γ * t u) • β ⟨lWord U t u η, lWord_mem U t ht u η⟩) := by
   -- The cocycle law of `β` at `ℓᵗ_u(γ) * ℓᵗ_{γ⁻¹ • u}(η) = ℓᵗ_u(γ * η)` splits each summand.
-  simp only [cup11ProjectionHomotopy_apply, smul_apply_lWord_mul_of_isCocycle₁ G N U t ht hβ γ η,
-    map_add, Finset.sum_add_distrib]
+  have hmul (u : G ⧸ U) :
+      t u • β ⟨lWord U t u (γ * η), lWord_mem U t ht u (γ * η)⟩ =
+        t u • β ⟨lWord U t u γ, lWord_mem U t ht u γ⟩ +
+          (γ * t (γ⁻¹ • u)) • β ⟨lWord U t (γ⁻¹ • u) η, lWord_mem U t ht (γ⁻¹ • u) η⟩ := by
+    simpa only [shapiroCochain1_apply, mul_smul] using
+      shapiroCochain1_mul_apply G N U t ht hβ γ η u
+  simp only [cup11ProjectionHomotopy_apply, hmul, map_add, Finset.sum_add_distrib]
   -- Reindex the second sum by translation by `γ`.
   refine congrArg _ (Fintype.sum_equiv (MulAction.toPerm γ) _ _ fun u => ?_).symm
   simp only [MulAction.toPerm_apply, inv_smul_smul]
@@ -391,7 +396,7 @@ theorem cup11ProjectionHomotopy_spec
     cup11ProjectionHomotopy_mul G M N P U μ t ht α hβ,
     cochainsCor2_cup11_res_eq_sum G M N P U μ t ht hequiv hα]
   simp only [cochainsCor1_apply, Finset.smul_sum, map_sum, mul_smul, map_sub, map_add,
-    AddMonoidHom.sub_apply, AddMonoidHom.add_apply, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+    sub_apply, add_apply, Finset.sum_add_distrib, Finset.sum_sub_distrib]
   abel
 
 end CupOneOneHomotopy
@@ -646,7 +651,7 @@ theorem cup10ProjectionHomotopy_spec
     simp only [smul_smul]
     exact sum_smul_mul_transversal_smul G M N P U μ t ht hn (fun _ => α γ) γ
   rw [hcor, hk, hcup, cup10ProjectionHomotopy_apply]
-  simp only [map_sub, map_add, AddMonoidHom.sub_apply, AddMonoidHom.add_apply,
+  simp only [map_sub, map_add, sub_apply, add_apply,
     Finset.sum_sub_distrib, Finset.sum_add_distrib]
   abel
 
@@ -696,7 +701,7 @@ theorem cup20ProjectionHomotopy_spec
   refine Finset.sum_congr rfl fun u _ => ?_
   have h := congrArg (fun m : M => μ m (t u • n))
     (transversal_smul_apply_lWord_sub_of_isCocycle₂ G M U t hα u γ η)
-  simpa only [map_sub, map_add, AddMonoidHom.sub_apply, AddMonoidHom.add_apply] using h.symm
+  simpa only [map_sub, map_add, sub_apply, add_apply] using h.symm
 
 end ResLeftHomotopy
 

@@ -94,7 +94,7 @@ private theorem map_transitionRepHom_comp (hVU : V ≤ U) (n : ℕ) :
     refine LinearMap.ext fun m ↦ Subtype.ext ?_
     simp only [Rep.hom_comp, Representation.IntertwiningMap.comp_toLinearMap,
       LinearMap.coe_comp, Function.comp_apply, transitionPair_hom_toLinearMap,
-      invariantsInclusion_apply_coe]
+      Rep.invariantsInclusion_apply_coe]
     -- `simp` cannot use `ofDistribMulActionFixedPointsIso_hom_hom_apply_coe` here, since `m` lives
     -- in the carrier of a restricted representation, so the remaining steps are applied directly.
     exact (ofDistribMulActionFixedPointsIso_hom_hom_apply_coe M V.toSubgroup _).trans

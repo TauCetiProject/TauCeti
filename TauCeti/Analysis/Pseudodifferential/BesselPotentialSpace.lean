@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.TemperedDistribution.MulLeft
 public import TauCeti.Analysis.Pseudodifferential.Composition.Uniform.Sharp
+public import TauCeti.Analysis.Pseudodifferential.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Map
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
 public import TauCeti.Analysis.Sobolev.BesselPotential.Postcomp
@@ -14,16 +15,14 @@ import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Fourier.FourierCharDeriv
 import TauCeti.Analysis.Fourier.MihlinHormander
-import TauCeti.Analysis.Pseudodifferential.Sobolev
+import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Sobolev.BesselPotential.Extension
-import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.Analysis.Sobolev.BesselPotential.SobolevEmbedding
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Regularization
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
-import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
 /-!
@@ -116,6 +115,9 @@ All in the namespace `TauCeti.Symbol`:
   fixed compact set, the operator norm is at most a continuous seminorm of the symbol.
 * `continuous_quantizeUniformBesselPotentialSpace`: continuity of `Op(a)` in the operator norm
   along a continuous family of such symbols.
+* `quantizeUniformBesselPotentialSpace_map`: for `1 < p < ∞` and compact spatial support, the
+  symbol `L ∘ a ∘ K` quantizes to `L ∘ Op(a) ∘ K` for constant fibre maps `L` and `K`, the
+  `H^{s,p}` form of `quantizeSobolev_map`.
 * `HasCompactSpatialSupport.quantizeUniformBesselPotentialSpace_sub`: the operator takes
   differences of symbols to differences of operators.
 * `HasCompactSpatialSupport.toDistr_quantizeUniformBesselPotentialSpace_congr`: the operators for
@@ -129,6 +131,9 @@ All in the namespace `TauCeti.Symbol`:
 * `toDistr_quantizeUniformBesselPotentialSpace_ofSpatial_smul_id`: the symbol `φ(x)` quantizes to
   multiplication by `φ`.
 * `toDistr_quantizeUniformBesselPotentialSpace_sharp`: `Op(a # b) = Op(a) ∘ Op(b)`.
+* `toDistr_apply_apply_eq_add_of_comp_eq_id_add`: the parametrix identity
+  `Op(b) Op(a) = 1 + Op(r)` passes from Schwartz space to bounded extensions of these operators on
+  Bessel-potential spaces, as an identity of tempered distributions.
 
 ## References
 
@@ -379,7 +384,8 @@ private theorem exists_eLpNorm_fourierInv_shiftedMultiplier_le_mul [NeZero n] {p
       _ ≤ S * (‖ζ‖ ^ k)⁻¹ * ρ := by
           gcongr
           simpa [add_comm] using
-            norm_sq_add_rpow_div_two_le zero_le_one hζ (neg_nonpos.2 (Nat.cast_nonneg k))
+            norm_sq_add_rpow_div_two_le zero_le_one (norm_ne_zero_iff.2 hζ)
+              (neg_nonpos.2 (Nat.cast_nonneg k))
       _ = _ := by ring
   have hgrowth : (shiftedMultiplier b η).HasTemperateGrowth :=
     Function.HasTemperateGrowth.of_norm_iteratedFDeriv_le_one_add_norm_sq_rpow (m := 0)
@@ -523,8 +529,7 @@ private theorem HasCompactSpatialSupport.norm_toBesselPotentialSpaceCLM_quantize
     rw [hw]
     simpa using fourierMultiplierCLM_one_add_norm_sq_rpow_fourierMultiplierCLM_neg (-s) u
   have hg : (fun x : CoordinateSpace n ↦ (((1 + ‖x‖ ^ 2) ^ (-s / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-    Complex.ofRealCLM.hasTemperateGrowth.comp
-      (Function.hasTemperateGrowth_one_add_norm_sq_rpow (CoordinateSpace n) _)
+    TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _
   have hbw : quantizeSchwartzValue b.coefficient w = quantizeSchwartzValue a.coefficient u := by
     funext y
     rw [← hu, quantizeSchwartzValue_fourierMultiplierCLM hg]
@@ -549,7 +554,8 @@ private theorem HasCompactSpatialSupport.norm_toBesselPotentialSpaceCLM_quantize
     toLp_toBesselPotentialSpaceCLM, toLp_toBesselPotentialSpaceCLM, norm_toLp, norm_toLp, key,
     ← ENNReal.coe_toReal C, ← ENNReal.toReal_mul]
   rw [← hw]
-  exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top (w.memLp p).eLpNorm_ne_top)
+  exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top
+    (w.memLp p (zero_lt_one.trans_le Fact.out).ne').eLpNorm_ne_top)
     (hC w)
 
 /-- On Schwartz functions, `Op(a) : H^{s,p} → H^{s - m,p}` is bounded. -/
@@ -1086,6 +1092,33 @@ theorem HasCompactSpatialSupport.hasBesselPotentialSpaceExtension (ha : a.HasCom
     (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) : a.HasBesselPotentialSpaceExtension ha.isUniform p :=
   fun s ↦ ha.quantizeUniformBesselPotentialSpace_toBesselPotentialSpaceCLM s hp hp_top
 
+/-- **Composing a quantization on `H^{s,p}` with fibre maps.** Let `1 < p < ∞`. For continuous
+linear maps `L : W → W'` and `K : V' → V` of the fibres and a symbol `a` with compact spatial
+support, the symbol `L ∘ a ∘ K` quantizes on `H^{s,p}` to `L ∘ Op(a) ∘ K`. This is the `H^{s,p}`
+form of `TauCeti.Symbol.quantizeSobolev_map`. -/
+theorem quantizeUniformBesselPotentialSpace_map {V' W' : Type*} [NormedAddCommGroup V']
+    [NormedSpace ℂ V'] [CompleteSpace V'] [FiniteDimensional ℂ V'] [NormedAddCommGroup W']
+    [NormedSpace ℂ W'] [CompleteSpace W'] [FiniteDimensional ℂ W']
+    (ha : a.HasCompactSpatialSupport) (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
+    {Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')} (L : W →L[ℂ] W') (K : V' →L[ℂ] V)
+    (hΦ : ∀ T, Φ T = L ∘L T ∘L K) (s : ℝ) :
+    (a.map Φ).quantizeUniformBesselPotentialSpace (ha.map Φ).isUniform s p =
+      BesselPotentialSpace.postcomp _ _ p L ∘L
+        a.quantizeUniformBesselPotentialSpace ha.isUniform s p ∘L
+          BesselPotentialSpace.postcomp _ s p K := by
+  have hΦ' := (ha.map Φ).hasBesselPotentialSpaceExtension hp hp_top
+  have ha' := ha.hasBesselPotentialSpaceExtension hp hp_top
+  refine BesselPotentialSpace.continuousLinearMap_ext hp_top fun u ↦ ?_
+  rw [hΦ'.quantizeUniformBesselPotentialSpace_toBesselPotentialSpaceCLM,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    ← SchwartzMap.toBesselPotentialSpaceCLM_postcompCLM,
+    ha'.quantizeUniformBesselPotentialSpace_toBesselPotentialSpaceCLM,
+    ← SchwartzMap.toBesselPotentialSpaceCLM_postcompCLM]
+  congr 1
+  ext x
+  simp only [quantizeUniformCLM_apply, SchwartzMap.postcompCLM_apply,
+    coefficient_map_eq_comp_comp L K hΦ, quantizeSchwartzValue_comp_comp]
+
 /-- For `p = 2`, complex Hilbert spaces as fibres and a symbol `a` of order `m` with compact
 spatial support, the operator `Op(a) : H^{s,p} → H^{s - m,p}` is the operator
 `TauCeti.Symbol.quantizeSobolev` on `H^s`. -/
@@ -1167,7 +1200,7 @@ theorem exists_norm_quantizeUniformBesselPotentialSpace_le_seminorm
       rw [ENNReal.coe_mul, ENNReal.ofNNReal_toNNReal])
   rw [hqB, quantizeUniformBesselPotentialSpace]
   refine LinearMap.opNorm_extendOfNorm_le (denseRange_toBesselPotentialSpaceCLM s hp_top)
-    (mul_nonneg L.property hB0) fun u ↦ ?_
+    (mul_nonneg L.val_nonneg hB0) fun u ↦ ?_
   simpa [NNReal.coe_mul, Real.coe_toNNReal _ hB0] using hu u
 
 /-- **Continuity in the symbol.** Let `1 < p < ∞`. If `t ↦ a t` is a continuous family of symbols
@@ -1287,6 +1320,45 @@ theorem HasCompactSpatialSupport.toDistr_quantizeUniformBesselPotentialSpace_smu
         ha.quantizeUniformBesselPotentialSpace_toBesselPotentialSpaceCLM s hp hp_top, hq,
         SchwartzMap.toDistr_toBesselPotentialSpaceCLM]
       exact TemperedDistribution.smulLeftCLM_toTemperedDistributionCLM_eq _) u
+
+
+omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] in
+/-- **The parametrix identity on `H^{s,p}`.** Let `p < ∞`. If `Op(b) Op(a) = 1 + Op(r)` on
+Schwartz space, then `B (T u) = u + R u` as tempered distributions, for all bounded operators
+`T : H^{σ,p} → H^{τ,p}`, `B : H^{τ,p} → H^{ρ,p}` and `R : H^{σ,p} → H^{ρ',p}` extending `Op(a)`,
+`Op(b)` and `Op(r)` from Schwartz functions, whatever their orders. -/
+theorem toDistr_apply_apply_eq_add_of_comp_eq_id_add (hp_top : p ≠ (∞ : ℝ≥0∞)) {k : ℝ}
+    {ha : a.IsUniform} {b : Symbol n W V m'} {hb : b.IsUniform} {r : Symbol n V V k}
+    {hr : r.IsUniform}
+    (hbar : quantizeUniformCLM b hb ∘L quantizeUniformCLM a ha =
+      ContinuousLinearMap.id ℂ _ + quantizeUniformCLM r hr)
+    {σ τ ρ ρ' : ℝ} {T : H^{σ, p}(CoordinateSpace n, V) →L[ℂ] H^{τ, p}(CoordinateSpace n, W)}
+    (hT : T ∘L SchwartzMap.toBesselPotentialSpaceCLM σ p =
+      SchwartzMap.toBesselPotentialSpaceCLM τ p ∘L quantizeUniformCLM a ha)
+    {B : H^{τ, p}(CoordinateSpace n, W) →L[ℂ] H^{ρ, p}(CoordinateSpace n, V)}
+    (hB : B ∘L SchwartzMap.toBesselPotentialSpaceCLM τ p =
+      SchwartzMap.toBesselPotentialSpaceCLM ρ p ∘L quantizeUniformCLM b hb)
+    {R : H^{σ, p}(CoordinateSpace n, V) →L[ℂ] H^{ρ', p}(CoordinateSpace n, V)}
+    (hR : R ∘L SchwartzMap.toBesselPotentialSpaceCLM σ p =
+      SchwartzMap.toBesselPotentialSpaceCLM ρ' p ∘L quantizeUniformCLM r hr)
+    (u : H^{σ, p}(CoordinateSpace n, V)) :
+    (B (T u)).toDistr = u.toDistr + (R u).toDistr := by
+  have key : BesselPotentialSpace.inclusion (min_le_left ρ (min σ ρ')) ∘L B ∘L T =
+      BesselPotentialSpace.inclusion ((min_le_right ρ _).trans (min_le_left σ ρ')) +
+        BesselPotentialSpace.inclusion ((min_le_right ρ _).trans (min_le_right σ ρ')) ∘L R := by
+    refine BesselPotentialSpace.continuousLinearMap_ext hp_top fun w ↦
+      BesselPotentialSpace.ext ?_
+    have hw := congrArg (fun A ↦ (A w : 𝓢'(CoordinateSpace n, V))) hbar
+    have hTw := congrArg (fun A ↦ A w) hT
+    have hBw := congrArg (fun A ↦ A (quantizeUniformCLM a ha w)) hB
+    have hRw := congrArg (fun A ↦ (A w).toDistr) hR
+    simp only [ContinuousLinearMap.comp_apply, add_apply,
+      ContinuousLinearMap.id_apply, map_add, SchwartzMap.toDistr_toBesselPotentialSpaceCLM]
+      at hw hTw hBw hRw
+    simp only [ContinuousLinearMap.comp_apply, add_apply,
+      BesselPotentialSpace.toDistr_add, BesselPotentialSpace.toDistr_inclusion, hTw, hBw, hRw,
+      SchwartzMap.toDistr_toBesselPotentialSpaceCLM, hw]
+  simpa using congrArg (fun A ↦ (A u).toDistr) key
 
 end Operator
 

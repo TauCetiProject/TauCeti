@@ -10,6 +10,7 @@ public import TauCeti.KnotTheory.Grid.Commutation.ChainMap
 public import TauCeti.KnotTheory.Grid.Commutation.InitialPentagon.Annulus.Weight
 import Mathlib.Algebra.CharP.Two
 import Mathlib.RingTheory.MvPolynomial.Basic
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 import TauCeti.KnotTheory.Grid.Rectangle.Swap
 
 /-!

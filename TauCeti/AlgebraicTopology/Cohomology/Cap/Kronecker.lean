@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.SingularHomology.HomologyZero
+public import Mathlib.LinearAlgebra.QuadraticForm.IsometryEquiv
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Cap.Kronecker
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.AbsoluteRelative
 public import TauCeti.AlgebraicTopology.Cohomology.Cap.Relative
 public import TauCeti.AlgebraicTopology.Cohomology.Cup.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.GradedCommutativity
+public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
 public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Zero
 
@@ -33,15 +35,31 @@ the module `k` and `u` the inverse left unitor, this is the identity
 `⟨ψ, x ⌢ φ⟩ = ⟨φ ⌣ ψ, x⟩` of Hatcher, Section 3.3, which makes the cap product the adjoint of
 the cup product under the Kronecker pairing.
 
+Applied twice, once to each order of the two classes, and combined with graded commutativity of the
+cup product (`TopCat.singularCup_gradedComm`), it exchanges the two classes of such a pairing: for
+`α ∈ Hᵖ(X; R, 𝟙)`, `β ∈ H^q(X; S, 𝟙)`, a diagonal `u : T ⟶ R ⊗ S` and `x ∈ Hₙ(X; T)`,
+`⟨α, x ⌢ β⟩ = (-1)^(p q) ⟨β, x ⌢ α⟩`, the second cap product taken along `u` and the first along
+`u` followed by the braiding `R ⊗ S ⟶ S ⊗ R`
+(`TopCat.singularCap_comp_singularKronecker_gradedComm`).
+
 For a class `μ ∈ Hₙ(X; k)`, evaluating cup products on `μ` is the bilinear cup pairing
 `TopCat.singularCupPairing`, `(α, β) ↦ ⟨α ⌣ β, μ⟩`, and the identity above says that it is
 `⟨β, μ ⌢ α⟩` (`TopCat.singularCupPairing_eq_singularKronecker_singularCapLinearMap`). The cup
-pairing is natural in `X` (`TopCat.singularCupPairing_naturality`) and graded commutative
+pairing is natural in `X` (`TopCat.singularCupPairing_naturality`), so in a middle degree its
+quadratic form against `g_* μ`, for a homeomorphism `g`, is equivalent to the one against `μ`
+(`TopCat.equivalent_toQuadraticMap_singularCupPairing_map`), and it is graded commutative
 (`TopCat.singularCupPairing_gradedComm`), so in a middle degree it is reflexive
 (`TopCat.isRefl_singularCupPairing`), symmetric in even degree
 (`TopCat.isSymm_singularCupPairing`) and, in odd degree, twice the pairing of a class with itself
 vanishes (`TopCat.two_mul_singularCupPairing_self_eq_zero_of_odd`), so the pairing is alternating
 when `2` is a left regular element of `k` (`TopCat.isAlt_singularCupPairing`).
+
+For integral cohomology `TopCat.integralCohomology`, whose cup product is taken along the diagonal
+`integralCoeffComul` of `ULift ℤ`, capping along that diagonal and the left unitor is capping along
+the right unitors followed by the coefficient change `ℤ ≅ ULift ℤ`
+(`TopCat.singularCap_integralCoeffComul`). So in the right-unitor convention of
+`TopCat.singularCapAddHom` the identity reads `⟨u, z ⌢ b⟩ = ⟨b ⌣ u, z⟩` for an integral class `b`
+(`TopCat.singularCap_comp_singularKronecker_integralCoeffComul`).
 
 The key chain-level input is `SSet.chainComplexPairing_leftUnitor_hom_f`, from
 `TauCeti.AlgebraicTopology.SimplicialSet.Homology.Pairing`: the action of the tensor unit on
@@ -162,6 +180,32 @@ theorem singularCap_comp_singularKronecker_of_isIso (X : TopCat.{w}) (k : Type*)
   rw [singularCap_def, singularKronecker_def, singularKronecker_def, TauCeti.singularCup_def]
   exact TauCeti.ChainComplex.cap_comp_kronecker_of_isIso _ _ ν p q n h α β
 
+section Braided
+
+variable [BraidedCategory C]
+  [∀ (X : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorLeft X)]
+  [∀ (X : C) (J : Type w), PreservesColimitsOfShape (Discrete J) (tensorRight X)]
+
+/-- **Exchanging the two classes of a cap–Kronecker pairing**,
+`⟨α, x ⌢ β⟩ = (-1)^(p q) ⟨β, x ⌢ α⟩`: for classes `α ∈ Hᵖ(X; R, 𝟙)` and `β ∈ H^q(X; S, 𝟙)` with
+values in the tensor unit, a diagonal `u : T ⟶ R ⊗ S` and a class `x ∈ Hₙ(X; T)`, `n = p + q`,
+evaluating `α` on the cap product of `x` with `β`, taken along `u' = u ≫ β_{R,S}` and the left
+unitor of `R`, is `(-1)^(p q)` times evaluating `β` on the cap product of `x` with `α`, taken
+along `u` and the left unitor of `S`. -/
+theorem singularCap_comp_singularKronecker_gradedComm (X : TopCat.{w}) (k : Type*) [CommRing k]
+    [Linear k C] [MonoidalLinear k C] {u : T ⟶ R ⊗ S} {u' : T ⟶ S ⊗ R}
+    (hu : u ≫ (β_ R S).hom = u') {p q n : ℕ} (h : p + q = n) (h' : q + p = n)
+    (α : X.singularCohomology R k (𝟙_ C) p) (β : X.singularCohomology S k (𝟙_ C) q) :
+    X.singularCap k u' (λ_ R).hom q p n h' β ≫ X.singularKronecker k p α =
+      ((-1 : ℤ) ^ (p * q)) •
+        (X.singularCap k u (λ_ S).hom p q n h α ≫ X.singularKronecker k q β) := by
+  rw [singularCap_comp_singularKronecker, singularCap_comp_singularKronecker,
+    singularCup_gradedComm X k hu (μ := (λ_ (𝟙_ C)).hom)
+      (μ' := (λ_ (𝟙_ C)).hom) (by rw [braiding_tensorUnit_left, unitors_equal]; simp) h α β,
+    map_zsmul]
+
+end Braided
+
 section ModuleCat
 
 variable (X : TopCat.{w}) (k : Type w) [CommRing k]
@@ -216,6 +260,34 @@ theorem singularCupPairing_naturality {X Y : TopCat.{w}} (f : X ⟶ Y) {p q n : 
   rw [singularCupPairing_apply, singularCupPairing_apply, singularCup_naturality,
     singularKronecker_naturality, ModuleCat.hom_comp, LinearMap.comp_apply]
 
+/-- **Invariance of the quadratic form of the cup pairing under homeomorphisms**: for an
+isomorphism `g : X ≅ Y` in `TopCat` and `p + p = n`, the quadratic form `α ↦ ⟨α ⌣ α, g_* μ⟩` on
+`Hᵖ(Y; k)` is equivalent to the quadratic form `α ↦ ⟨α ⌣ α, μ⟩` on `Hᵖ(X; k)`, through the
+pullback `g^*`. So both have the same indices of inertia. -/
+theorem equivalent_toQuadraticMap_singularCupPairing_map {X Y : TopCat.{w}} (g : X ≅ Y)
+    {p n : ℕ} (h : p + p = n)
+    (μ : ((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).obj X) :
+    (LinearMap.BilinMap.toQuadraticMap (Y.singularCupPairing k h
+      ((((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).map
+        g.hom).hom μ))).Equivalent
+      (LinearMap.BilinMap.toQuadraticMap (X.singularCupPairing k h μ)) := by
+  -- The pullback `g^* : Hᵖ(Y; k) ≃ Hᵖ(X; k)`.
+  let L : Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p ≃ₗ[k]
+      X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p :=
+    ((TauCeti.singularCohomologyFunctor (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) p).mapIso
+      g.op).toLinearEquiv
+  let Q := LinearMap.BilinMap.toQuadraticMap (X.singularCupPairing k h μ)
+  have hQ : LinearMap.BilinMap.toQuadraticMap (Y.singularCupPairing k h
+      ((((singularHomologyFunctor (ModuleCat.{w} k) n).obj (𝟙_ (ModuleCat.{w} k))).map
+        g.hom).hom μ)) = Q.comp (L : _ →ₗ[k] _) := by
+    ext α
+    -- `L` is the pullback along `g`, by its definition through `singularCohomologyFunctor`.
+    have hL : L α = TopCat.singularCohomologyMap g.hom p α := rfl
+    simp only [LinearMap.BilinMap.toQuadraticMap_apply, QuadraticMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, Q, hL, singularCupPairing_naturality]
+  rw [hQ]
+  exact ⟨(QuadraticMap.isometryEquivOfCompLinearEquiv Q L).symm⟩
+
 /-- **Graded commutativity of the cup pairing**: `⟨β ⌣ α, μ⟩ = (-1)^(p * q) ⟨α ⌣ β, μ⟩` for `α` of
 degree `p` and `β` of degree `q`. -/
 theorem singularCupPairing_gradedComm {p q n : ℕ} (h : p + q = n) (h' : q + p = n)
@@ -261,6 +333,65 @@ theorem isAlt_singularCupPairing (h2 : IsLeftRegular (2 : k)) {p n : ℕ} (hp : 
   h2.mul_left_eq_zero_iff.1 (X.two_mul_singularCupPairing_self_eq_zero_of_odd k hp h μ α)
 
 end ModuleCat
+
+section Integral
+
+open ModuleCat TauCeti
+
+attribute [local instance] MonoidalPreadditive.monoidalLinearInt
+
+variable (X : TopCat.{0})
+
+/-- Capping along the diagonal of `ULift ℤ` and the left unitor, into homology with chain
+coefficients `ULift ℤ`, is capping along the right unitors, into homology with chain coefficients
+`ℤ`, followed by the coefficient change `ℤ ≅ ULift ℤ`. -/
+theorem singularCap_integralCoeffComul {p q n : ℕ} (h : q + p = n)
+    (b : X.integralCohomology q) :
+    X.singularCap ℤ integralCoeffComul (λ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).hom q p n h b =
+      X.singularCap ℤ (ρ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).inv (ρ_ (ModuleCat.of ℤ ℤ)).hom q p n h
+          b ≫ ((singularHomologyFunctor (ModuleCat.{0} ℤ) p).map integralCoeffIso.inv).app X := by
+  have := X.singularCap_coefficient_naturality ℤ (ρ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).inv
+    integralCoeffComul (ρ_ (ModuleCat.of ℤ ℤ)).hom (λ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).hom
+    (𝟙 _) integralCoeffIso.hom (𝟙 _) (𝟙 (ModuleCat.of ℤ ℤ)) integralCoeffIso.inv ?_ ?_ q p n h b
+  · simpa using this
+  · -- The diagonal `n ↦ n (1 ⊗ 1)`, followed by `ULift ℤ ≅ ℤ` on the second factor, is `n ↦ n ⊗ 1`.
+    -- `simp` does not rewrite with the unitor, whiskering and `integralCoeffComul` evaluation
+    -- lemmas here (they are reported unused), so they are applied with `rw`.
+    ext x
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, integralCoeffComul_apply,
+      map_smul, ModuleCat.MonoidalCategory.tensorHom_tmul,
+      ModuleCat.MonoidalCategory.rightUnitor_inv_apply, integralCoeffIso_hom_apply,
+      ConcreteCategory.id_apply, ConcreteCategory.id_apply, TensorProduct.smul_tmul']
+    congr 1
+    ext
+    simp
+  · -- Both pairings `ℤ ⊗ ULift ℤ ⟶ ULift ℤ` are the action `m ⊗ s ↦ m s`.
+    refine MonoidalCategory.tensor_ext fun m s ↦ ?_
+    simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
+    rw [ModuleCat.MonoidalCategory.whiskerRight_apply,
+      ModuleCat.MonoidalCategory.whiskerLeft_apply, ModuleCat.MonoidalCategory.leftUnitor_hom_apply,
+      ModuleCat.MonoidalCategory.rightUnitor_hom_apply, integralCoeffIso_hom_apply,
+      integralCoeffIso_inv_apply, ConcreteCategory.id_apply]
+    ext
+    simp [mul_comm]
+
+/-- **The Kronecker pairing of an integral cap product along the right unitors**,
+`⟨u, z ⌢ b⟩ = ⟨b ⌣ u, z⟩`: for an integral class `b ∈ H^q(X; ℤ)` and a class `u` of degree `p`
+with values in `N`, capping a class of degree `n = q + p` with `b` along the right unitors
+(the convention of `TopCat.singularCapAddHom`), changing chain coefficients along `ℤ ≅ ULift ℤ`
+and evaluating `u` is evaluating the cup product of `b` and `u` along the diagonal
+`integralCoeffComul` and the left unitor of `N`. -/
+theorem singularCap_comp_singularKronecker_integralCoeffComul {p q n : ℕ} (h : q + p = n)
+    {N : ModuleCat.{0} ℤ} (b : X.integralCohomology q)
+    (u : X.singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ N p) :
+    X.singularCap ℤ (ρ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).inv (ρ_ (ModuleCat.of ℤ ℤ)).hom q p n h
+        b ≫ ((singularHomologyFunctor (ModuleCat.{0} ℤ) p).map integralCoeffIso.inv).app X ≫
+          X.singularKronecker ℤ p u =
+      X.singularKronecker ℤ n (X.singularCup ℤ integralCoeffComul (λ_ N).hom q p n h b u) := by
+  rw [← X.singularCap_comp_singularKronecker ℤ integralCoeffComul q p n h b u,
+    X.singularCap_integralCoeffComul h b, Category.assoc]
+
+end Integral
 
 end TopCat
 

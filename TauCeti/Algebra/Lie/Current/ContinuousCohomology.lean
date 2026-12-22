@@ -347,7 +347,7 @@ theorem exists_mem_continuousOneCochain_apply_ofLoop_eq {N : ℤ}
   refine ⟨e.symm.toLinearMap ∘ₗ g ∘ₗ trunc R L N,
     mem_continuousOneCochain_iff_orderSubmodule.mpr ⟨N, fun u hu ↦ by
       simp [trunc_eq_zero_of_mem_orderSubmodule R L hu]⟩, fun p ↦ ?_⟩
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
     apply_trunc_ofLoop R L g hg]
 
 end Coefficients
@@ -382,7 +382,7 @@ theorem exists_eq_twoCochainOfBilinear_add_d₁₂ {c : twoCochain K (currentAlg
   have hcP_apply (u v : loopAlgebra K ℤ L) : eC (c (ofLoop K L u) (ofLoop K L v)) =
       eP (LoopAlgebra.twoCochainOfBilinear K ℤ L Ψ hΨs u v) - eP (g ⁅u, v⁆) := by
     have h := congrArg (fun c' ↦ eP (c' u v)) hcP
-    simp only [twoCochainMap_apply_apply, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    simp only [twoCochainMap_apply_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply, add_apply_apply, map_add, d₁₂_apply_apply_ofTrivial,
       map_neg] at h
     rw [h, sub_eq_add_neg]

@@ -37,8 +37,11 @@ sequence of a filtered space.
   `TauCeti.TopTriple.singularCohomologyδ_comp` and `TauCeti.TopTriple.comp_singularCohomologyδ`,
   the exactness statements `TauCeti.TopTriple.singularCohomology_exact_outer`,
   `TauCeti.TopTriple.singularCohomology_exact_total` and
-  `TauCeti.TopTriple.singularCohomology_exact_inner`, and its naturality
-  `TauCeti.TopTriple.singularCohomologyδ_naturality`.
+  `TauCeti.TopTriple.singularCohomology_exact_inner`, its naturality
+  `TauCeti.TopTriple.singularCohomologyδ_naturality`, its invariance under rewriting the subsets
+  of a triple of nested subsets `TauCeti.TopTriple.singularCohomologyδ_ofInclusions_congr`, and its
+  factorization through the connecting morphism of the outer pair
+  `TauCeti.TopTriple.singularCohomologyδ_eq_singularCohomologyπ_comp`.
 * `TauCeti.TopTriple.isIso_biprod_lift_singularCohomology`: when retractions out of `Hⁿ(X, B)` and
   `Hⁿ⁺¹(X, B)` split the outer maps `H*(X, A) ⟶ H*(X, B)` up to isomorphism, the connecting
   morphism vanishes and `Hⁿ(X, B)` splits as a binary biproduct.
@@ -139,6 +142,45 @@ lemma singularCohomologyδ_naturality {T T' : TopTriple.{w}} (φ : T ⟶ T') (n 
       (ShortComplex.opMap (singularChainComplexShortComplexMap φ R)))
     (T'.shortExact_singularCochainComplexShortComplex R k M)
     (T.shortExact_singularCochainComplexShortComplex R k M) n m (by simpa)
+
+/-- The connecting morphisms of two triples of nested subsets of a space agree, up to the
+transports along the equalities of the pairs, when the subsets do. This is the cohomological
+counterpart of `TauCeti.TopTriple.singularHomologyδ_ofInclusions_congr`. -/
+@[reassoc]
+lemma singularCohomologyδ_ofInclusions_congr {Y : TopCat.{w}} {s t x s' t' x' : Set Y}
+    (hst : s ⊆ t) (htx : t ⊆ x) (hst' : s' ⊆ t') (htx' : t' ⊆ x') (hs : s = s') (ht : t = t')
+    (hx : x = x') (n : ℕ) {Z : ModuleCat.{v} k}
+    (h : Z = (innerPair.obj (ofInclusions hst htx)).singularCohomology R k M n)
+    (h' : Z = (innerPair.obj (ofInclusions hst' htx')).singularCohomology R k M n) :
+    eqToHom h ≫ (ofInclusions hst htx).singularCohomologyδ R k M n (n + 1) =
+      eqToHom h' ≫ (ofInclusions hst' htx').singularCohomologyδ R k M n (n + 1) ≫
+        eqToHom (by subst hs ht hx; rfl) := by
+  subst hs ht hx h
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+
+/-- The connecting morphism `Hⁿ(A, B) ⟶ Hᵐ(X, A)` of a triple `(X, A, B)` is the map
+`Hⁿ(A, B) ⟶ Hⁿ(A)` followed by the connecting morphism `Hⁿ(A) ⟶ Hᵐ(X, A)` of the pair `(X, A)`.
+This is the cohomological counterpart of
+`TauCeti.TopTriple.singularHomologyδ_eq_comp_singularHomologyπ`. -/
+@[reassoc]
+lemma singularCohomologyδ_eq_singularCohomologyπ_comp (n m : ℕ) (h : n + 1 = m := by lia) :
+    T.singularCohomologyδ R k M n m h =
+      (innerPair.obj T).singularCohomologyπ R k M n ≫
+        (outerPair.obj T).singularCohomologyδ R k M n m h := by
+  -- The quotient maps from the chain sequence of the pair `(X, A)` to that of the triple induce,
+  -- under `Hom(-, M)`, a morphism from the cochain sequence of the triple to that of the pair.
+  have key := HomologicalComplex.HomologySequence.δ_naturality
+    ((TauCeti.ChainComplex.linearYonedaFunctor k M).mapShortComplex.map
+      (ShortComplex.opMap (outerPairToShortComplexMap T R)))
+    (T.shortExact_singularCochainComplexShortComplex R k M)
+    ((outerPair.obj T).shortExact_singularCochainComplexShortComplex R k M) n m (by simpa)
+  simp only [Functor.mapShortComplex_map_τ₁, Functor.mapShortComplex_map_τ₃,
+    ShortComplex.opMap_τ₁, ShortComplex.opMap_τ₃, outerPairToShortComplexMap_τ₁,
+    outerPairToShortComplexMap_τ₃, op_id] at key
+  -- The identity on the cochains of `(X, A)` is presented through `Hom(-, M)`, so it is unfolded up
+  -- to reducible defeq.
+  erw [CategoryTheory.Functor.map_id, HomologicalComplex.homologyMap_id, Category.comp_id] at key
+  exact key
 
 /-- **Splitting the cohomology sequence of a triple.** In a triple `T = (X, A, B)`, if morphisms
 out of `Hⁿ(X, B)` and `Hⁿ⁺¹(X, B)` compose with `H*(X, A) ⟶ H*(X, B)` to isomorphisms, then

@@ -210,7 +210,7 @@ theorem unblockedDifferential_rotate_comp_halfTurnRenameEquiv :
       (GridChain.halfTurnRenameEquiv R).toLinearMap.comp (G.unblockedDifferential R) := by
   refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring (Finsupp.ext fun y => ?_)
   obtain ⟨y, rfl⟩ : ∃ y', y'.halfTurn = y := ⟨y.halfTurn, GridState.halfTurn_halfTurn y⟩
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.lsingle_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lsingle_apply,
     GridChain.halfTurnRenameEquiv_single, map_one, unblockedDifferential_single_apply,
     GridChain.halfTurnRenameEquiv_apply, GridState.halfTurn_halfTurn,
     unblockedCoefficient_rotate_halfTurn]
@@ -248,7 +248,7 @@ theorem fullyBlockedDifferential_rotate_comp_halfTurnEquiv :
       (GridChain.halfTurnEquiv (ZMod 2)).toLinearMap ∘ₗ G.fullyBlockedDifferential := by
   refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring (Finsupp.ext fun y => ?_)
   obtain ⟨y, rfl⟩ : ∃ y', y'.halfTurn = y := ⟨y.halfTurn, GridState.halfTurn_halfTurn y⟩
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.lsingle_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lsingle_apply,
     GridChain.halfTurnEquiv_single, fullyBlockedDifferential_single_apply,
     GridChain.halfTurnEquiv_apply, GridState.halfTurn_halfTurn,
     fullyBlockedRectangleCount_rotate_halfTurn]

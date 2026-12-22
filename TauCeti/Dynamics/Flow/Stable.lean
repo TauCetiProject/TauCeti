@@ -11,6 +11,7 @@ public import TauCeti.Dynamics.Flow.Basic
 public import TauCeti.Dynamics.Flow.Conjugacy
 -- Private: used only for the arithmetic progression tending to infinity.
 import Mathlib.Order.Filter.AtTopBot.Archimedean
+import TauCeti.Dynamics.Flow.OmegaLimit
 
 /-!
 # Stable and unstable sets of a flow
@@ -31,17 +32,36 @@ its limiting point is fixed by the flow.  Time reversal exchanges the two constr
   flows are the products of the stable and unstable sets.
 * `Flow.isInvariant_stableSet` and `Flow.isInvariant_unstableSet`: invariance
   under time translation (and `Flow.isInvariant_unstableSet_inter_stableSet` for their
-  intersection), and `Flow.apply_mem_stableSet_iff` and `Flow.apply_mem_unstableSet_iff`:
-  a point and its images under the flow lie in the same stable and unstable sets
-  (`IsInvariant.flow_apply_mem_iff` for any invariant set).
+  intersection, `Flow.isInvariant_biUnion_unstableSet_inter_biUnion_stableSet` for the
+  points running from one set to another), and `Flow.apply_mem_stableSet_iff` and
+  `Flow.apply_mem_unstableSet_iff`: a point and its images under the flow lie in the same stable
+  and unstable sets (`IsInvariant.flow_apply_mem_iff` for any invariant set).
+* `Flow.stableSet_eq_iUnion_image_of_subset` and `Flow.unstableSet_eq_iUnion_image_of_subset`: a
+  local stable (respectively unstable) set, containing every point whose forward (respectively
+  backward) trajectory stays near `x`, generates the whole stable (respectively unstable) set under
+  the flow.
 * `Flow.fixed_of_mem_stableSet` and `Flow.fixed_of_mem_unstableSet`: a limiting
   point of a trajectory is fixed.
 * `Flow.disjoint_stableSet` and `Flow.disjoint_unstableSet`: stable (respectively unstable) sets
-  of distinct points are disjoint.
+  of distinct points are disjoint, and `Flow.eq_of_mem_stableSet_of_mem_stableSet`: a trajectory
+  converges to at most one point.
+* `Flow.subset_biUnion_stableSet` and `Flow.subset_biUnion_unstableSet`: a set of fixed points
+  lies in the union of the stable (respectively unstable) sets of its points, and
+  `Flow.limUnder_atTop_mem_of_mem_biUnion_stableSet` and
+  `Flow.limUnder_atBot_mem_of_mem_biUnion_unstableSet`: a point of that union has its limit in
+  the set.
 * `Flow.eq_of_mem_stableSet` and `Flow.eq_of_mem_unstableSet`: a fixed point lies on no stable
   (respectively unstable) set but its own.
 * `Flow.stableSet_reverse` and `Flow.unstableSet_reverse`: time reversal exchanges
   stable and unstable sets.
+* `Flow.stableSet_timeChange` and `Flow.unstableSet_timeChange`: a positive time change keeps the
+  stable and unstable sets; `Flow.stableSet_timeChange_of_neg` and
+  `Flow.unstableSet_timeChange_of_neg`: a negative one exchanges them.
+* `Flow.stableSet_eq_of_forall_notMem` and `Flow.unstableSet_eq_of_forall_notMem`: let `q` lie
+  in the interior of the complement of a set `A`, and let the `φ`-orbits of the points of its
+  stable (resp. unstable) set avoid `A`. If `ψ` agrees with `φ` along every full `φ`-orbit avoiding
+  `A`, and `φ` agrees with `ψ` along every forward (resp. backward) `ψ`-half-orbit avoiding `A`,
+  then `q` has the same stable (resp. unstable) set for `ψ` as for `φ`.
 * `Homeomorph.image_stableSet_eq` and `Homeomorph.image_unstableSet_eq`: a topological conjugacy
   transports stable and unstable sets.
 
@@ -125,6 +145,16 @@ theorem isInvariant_unstableSet_inter_stableSet (φ : _root_.Flow ℝ α) (x y :
     IsInvariant φ (unstableSet φ x ∩ stableSet φ y) := fun t _ hz ↦
   ⟨isInvariant_unstableSet φ x t hz.1, isInvariant_stableSet φ y t hz.2⟩
 
+/-- The set of points on trajectories running from a point of `s` to a point of `s'` is invariant
+under every time map of the flow. -/
+theorem isInvariant_biUnion_unstableSet_inter_biUnion_stableSet (φ : _root_.Flow ℝ α)
+    (s s' : Set α) :
+    IsInvariant φ ((⋃ x ∈ s, unstableSet φ x) ∩ ⋃ y ∈ s', stableSet φ y) := fun t z hz ↦ by
+  obtain ⟨x, hx, hzx⟩ := mem_iUnion₂.1 hz.1
+  obtain ⟨y, hy, hzy⟩ := mem_iUnion₂.1 hz.2
+  exact ⟨mem_iUnion₂.2 ⟨x, hx, isInvariant_unstableSet φ x t hzx⟩,
+    mem_iUnion₂.2 ⟨y, hy, isInvariant_stableSet φ y t hzy⟩⟩
+
 /-- A point lies in a set invariant under a flow exactly when its image under a time map of the
 flow does. -/
 theorem _root_.IsInvariant.flow_apply_mem_iff {τ : Type*} [TopologicalSpace τ] [AddGroup τ]
@@ -163,31 +193,35 @@ theorem tendsto_atBot_iff_mem_unstableSet_of_eqOn {φ : _root_.Flow ℝ α} {γ 
     fun h ↦ h.comp (tendsto_atBot_add_const_right _ (-a) tendsto_id) |>.congr fun s ↦ by
       simp [sub_eq_add_neg]⟩
 
+/-- **Local stable sets generate the stable set.** Let `W` be a subset of the stable set of `x`
+containing every point whose forward trajectory stays in some fixed neighbourhood `N` of `x`. Then
+the stable set of `x` is the union of the images of `W` under the time maps of the flow. -/
+theorem stableSet_eq_iUnion_image_of_subset {φ : _root_.Flow ℝ α} {x : α} {W N : Set α}
+    (hW : W ⊆ stableSet φ x) (hN : N ∈ 𝓝 x) (hNW : ∀ y, (∀ t, 0 ≤ t → φ t y ∈ N) → y ∈ W) :
+    stableSet φ x = ⋃ t, φ t '' W := by
+  refine Subset.antisymm (fun y hy ↦ ?_) (iUnion_subset fun t ↦ image_subset_iff.2 fun y hy ↦
+    (apply_mem_stableSet_iff φ t).2 (hW hy))
+  obtain ⟨T, hT⟩ := eventually_atTop.1 ((mem_stableSet.1 hy).eventually hN)
+  refine mem_iUnion.2 ⟨-max T 0, φ (max T 0) y, hNW _ fun t ht ↦ ?_, by
+    rw [← φ.map_add, neg_add_cancel, φ.map_zero_apply]⟩
+  rw [← φ.map_add]
+  exact hT _ ((le_max_left T 0).trans (le_add_of_nonneg_left ht))
+
 /-- If some trajectory converges to `x` in forward time, then `x` is fixed by every time map of
 the flow. -/
 theorem fixed_of_mem_stableSet [T2Space α] {φ : _root_.Flow ℝ α} {x y : α}
     (hy : y ∈ stableSet φ x) (t : ℝ) :
-    φ t x = x := by
-  rw [mem_stableSet] at hy
-  have hleft : Tendsto (fun u ↦ φ t (φ u y)) atTop (𝓝 (φ t x)) :=
-    (φ.continuous_toFun t).continuousAt.tendsto.comp hy
-  have hright : Tendsto (fun u ↦ φ t (φ u y)) atTop (𝓝 x) := by
-    simpa only [Function.comp_def, ← φ.map_add, add_comm, id_eq] using
-      hy.comp (tendsto_atTop_add_const_right atTop t tendsto_id)
-  exact tendsto_nhds_unique hleft hright
+    φ t x = x :=
+  (φ.isFixedPt_of_tendsto_of_tendsto_add (mem_stableSet.1 hy)
+    (tendsto_atTop_add_const_left _ t tendsto_id)).eq
 
 /-- If some trajectory converges to `x` in backward time, then `x` is fixed by every time map of
 the flow. -/
 theorem fixed_of_mem_unstableSet [T2Space α] {φ : _root_.Flow ℝ α} {x y : α}
     (hy : y ∈ unstableSet φ x) (t : ℝ) :
-    φ t x = x := by
-  rw [mem_unstableSet] at hy
-  have hleft : Tendsto (fun u ↦ φ t (φ u y)) atBot (𝓝 (φ t x)) :=
-    (φ.continuous_toFun t).continuousAt.tendsto.comp hy
-  have hright : Tendsto (fun u ↦ φ t (φ u y)) atBot (𝓝 x) := by
-    simpa only [Function.comp_def, ← φ.map_add, add_comm, id_eq] using
-      hy.comp (tendsto_atBot_add_const_right atBot t tendsto_id)
-  exact tendsto_nhds_unique hleft hright
+    φ t x = x :=
+  (φ.isFixedPt_of_tendsto_of_tendsto_add (mem_unstableSet.1 hy)
+    (tendsto_atBot_add_const_left _ t tendsto_id)).eq
 
 /-- A point belongs to its stable set exactly when it is fixed by the flow. -/
 @[simp 1200]
@@ -210,11 +244,51 @@ theorem disjoint_stableSet [T2Space α] {φ : _root_.Flow ℝ α} {x y : α} (hx
     Disjoint (stableSet φ x) (stableSet φ y) :=
   disjoint_left.2 fun _ hx hy ↦ hxy (tendsto_nhds_unique (mem_stableSet.1 hx) (mem_stableSet.1 hy))
 
+/-- A trajectory converges to at most one point: a point lying on the stable sets of `z` and `z'`
+forces `z = z'`. -/
+theorem eq_of_mem_stableSet_of_mem_stableSet [T2Space α] {φ : _root_.Flow ℝ α} {p z z' : α}
+    (hz : p ∈ stableSet φ z) (hz' : p ∈ stableSet φ z') : z = z' :=
+  by_contra fun hne ↦ disjoint_left.1 (disjoint_stableSet hne) hz hz'
+
 /-- Unstable sets of distinct points are disjoint: a trajectory has at most one backward limit. -/
 theorem disjoint_unstableSet [T2Space α] {φ : _root_.Flow ℝ α} {x y : α} (hxy : x ≠ y) :
     Disjoint (unstableSet φ x) (unstableSet φ y) :=
   disjoint_left.2 fun _ hx hy ↦
     hxy (tendsto_nhds_unique (mem_unstableSet.1 hx) (mem_unstableSet.1 hy))
+
+/-- A set of fixed points lies in the union of the stable sets of its points. -/
+theorem subset_biUnion_stableSet {φ : _root_.Flow ℝ α} {C : Set α}
+    (hfix : ∀ p ∈ C, ∀ t, φ t p = p) : C ⊆ ⋃ p ∈ C, stableSet φ p := fun p hp ↦
+  mem_biUnion hp (mem_stableSet.2 (tendsto_const_nhds.congr fun t ↦ (hfix p hp t).symm))
+
+/-- A set of fixed points lies in the union of the unstable sets of its points. -/
+theorem subset_biUnion_unstableSet {φ : _root_.Flow ℝ α} {C : Set α}
+    (hfix : ∀ p ∈ C, ∀ t, φ t p = p) : C ⊆ ⋃ p ∈ C, unstableSet φ p := fun p hp ↦
+  mem_biUnion hp (mem_unstableSet.2 (tendsto_const_nhds.congr fun t ↦ (hfix p hp t).symm))
+
+/-- The forward limit of a trajectory in the stable set of `x` is `x`. -/
+theorem limUnder_atTop_eq_of_mem_stableSet [T2Space α] [Nonempty α] {φ : _root_.Flow ℝ α}
+    {x y : α} (hy : y ∈ stableSet φ x) : limUnder atTop (fun t ↦ φ t y) = x :=
+  (mem_stableSet.1 hy).limUnder_eq
+
+/-- The backward limit of a trajectory in the unstable set of `x` is `x`. -/
+theorem limUnder_atBot_eq_of_mem_unstableSet [T2Space α] [Nonempty α] {φ : _root_.Flow ℝ α}
+    {x y : α} (hy : y ∈ unstableSet φ x) : limUnder atBot (fun t ↦ φ t y) = x :=
+  (mem_unstableSet.1 hy).limUnder_eq
+
+/-- A trajectory converging forward to a point of `C` has its forward limit in `C`. -/
+theorem limUnder_atTop_mem_of_mem_biUnion_stableSet [T2Space α] [Nonempty α]
+    {φ : _root_.Flow ℝ α} {C : Set α} {y : α} (hy : y ∈ ⋃ x ∈ C, stableSet φ x) :
+    limUnder atTop (fun t ↦ φ t y) ∈ C := by
+  obtain ⟨x, hx, hyx⟩ := mem_iUnion₂.1 hy
+  rwa [limUnder_atTop_eq_of_mem_stableSet hyx]
+
+/-- A trajectory converging backward to a point of `C` has its backward limit in `C`. -/
+theorem limUnder_atBot_mem_of_mem_biUnion_unstableSet [T2Space α] [Nonempty α]
+    {φ : _root_.Flow ℝ α} {C : Set α} {y : α} (hy : y ∈ ⋃ x ∈ C, unstableSet φ x) :
+    limUnder atBot (fun t ↦ φ t y) ∈ C := by
+  obtain ⟨x, hx, hyx⟩ := mem_iUnion₂.1 hy
+  rwa [limUnder_atBot_eq_of_mem_unstableSet hyx]
 
 /-- Time reversal is an involution. -/
 @[simp]
@@ -239,6 +313,104 @@ theorem stableSet_reverse (φ : _root_.Flow ℝ α) (x : α) :
 theorem unstableSet_reverse (φ : _root_.Flow ℝ α) (x : α) :
     unstableSet φ.reverse x = stableSet φ x := by
   rw [← stableSet_reverse φ.reverse x, reverse_reverse]
+
+/-- **A positive time change keeps the stable sets.** For `c > 0` the flow `t ↦ φ (c * t)` has the
+same stable set as `φ` at every point. -/
+@[simp]
+theorem stableSet_timeChange (φ : _root_.Flow ℝ α) {c : ℝ} (hc : 0 < c) (x : α) :
+    stableSet (φ.timeChange c) x = stableSet φ x := by
+  ext y
+  simp only [mem_stableSet, _root_.Flow.timeChange_apply]
+  refine ⟨fun h ↦ ?_, fun h ↦ h.comp (tendsto_id.const_mul_atTop hc)⟩
+  simpa [Function.comp_def, mul_inv_cancel_left₀ hc.ne'] using
+    h.comp (tendsto_id.const_mul_atTop (inv_pos.2 hc))
+
+/-- **A positive time change keeps the unstable sets.** For `c > 0` the flow `t ↦ φ (c * t)` has
+the same unstable set as `φ` at every point. -/
+@[simp]
+theorem unstableSet_timeChange (φ : _root_.Flow ℝ α) {c : ℝ} (hc : 0 < c) (x : α) :
+    unstableSet (φ.timeChange c) x = unstableSet φ x := by
+  rw [← stableSet_reverse, ← stableSet_reverse, _root_.Flow.reverse_timeChange,
+    stableSet_timeChange _ hc]
+
+/-- **A negative time change exchanges the stable and unstable sets.** For `c < 0` the stable set
+of the flow `t ↦ φ (c * t)` at a point is the unstable set of `φ` there. -/
+@[simp]
+theorem stableSet_timeChange_of_neg (φ : _root_.Flow ℝ α) {c : ℝ} (hc : c < 0) (x : α) :
+    stableSet (φ.timeChange c) x = unstableSet φ x := by
+  rw [← neg_neg c, _root_.Flow.timeChange_neg, stableSet_timeChange _ (neg_pos.2 hc),
+    stableSet_reverse]
+
+/-- **A negative time change exchanges the unstable and stable sets.** For `c < 0` the unstable set
+of the flow `t ↦ φ (c * t)` at a point is the stable set of `φ` there. -/
+@[simp]
+theorem unstableSet_timeChange_of_neg (φ : _root_.Flow ℝ α) {c : ℝ} (hc : c < 0) (x : α) :
+    unstableSet (φ.timeChange c) x = stableSet φ x := by
+  rw [← neg_neg c, _root_.Flow.timeChange_neg, unstableSet_timeChange _ (neg_pos.2 hc),
+    unstableSet_reverse]
+
+/-- **Local unstable sets generate the unstable set.** Let `W` be a subset of the unstable set of
+`x` containing every point whose backward trajectory stays in some fixed neighbourhood `N` of `x`.
+Then the unstable set of `x` is the union of the images of `W` under the time maps of the flow.
+This is the time reversal of `Flow.stableSet_eq_iUnion_image_of_subset`. -/
+theorem unstableSet_eq_iUnion_image_of_subset {φ : _root_.Flow ℝ α} {x : α} {W N : Set α}
+    (hW : W ⊆ unstableSet φ x) (hN : N ∈ 𝓝 x) (hNW : ∀ y, (∀ t, t ≤ 0 → φ t y ∈ N) → y ∈ W) :
+    unstableSet φ x = ⋃ t, φ t '' W := by
+  rw [← stableSet_reverse] at hW ⊢
+  rw [stableSet_eq_iUnion_image_of_subset hW hN fun y hy ↦ hNW y fun t ht ↦ by
+    simpa only [_root_.Flow.reverse_apply, neg_neg] using hy (-t) (neg_nonneg.2 ht)]
+  exact neg_surjective.iUnion_comp fun t ↦ φ t '' W
+
+/-- **Stable sets of two flows agreeing off a set.** Let `q` lie in the interior of the complement
+of a set `A`. Suppose that the orbits under `φ` of the points of its stable set avoid `A`, that
+`ψ` agrees with `φ` along every `φ`-orbit avoiding `A`, and that `φ` agrees with `ψ` in forward
+time along every forward `ψ`-orbit avoiding `A`. Then `q` has the same stable set for `ψ` as
+for `φ`. -/
+theorem stableSet_eq_of_forall_notMem {φ ψ : _root_.Flow ℝ α} {A : Set α} {q : α}
+    (hq : Aᶜ ∈ 𝓝 q) (hφA : ∀ y ∈ stableSet φ q, ∀ t, φ t y ∉ A)
+    (hφψ : ∀ y, (∀ t, φ t y ∉ A) → ∀ t, ψ t y = φ t y)
+    (hψφ : ∀ y, (∀ t, 0 ≤ t → ψ t y ∉ A) → ∀ t, 0 ≤ t → φ t y = ψ t y) :
+    stableSet ψ q = stableSet φ q := by
+  ext y
+  constructor
+  · intro hy
+    -- Far ahead, the `ψ`-orbit of `y` stays outside `A`; restarted there, it is a `φ`-orbit.
+    obtain ⟨T₀, hT₀⟩ := eventually_atTop.1 ((mem_stableSet.1 hy).eventually hq)
+    set T := max T₀ 0
+    have hz : ψ T y ∈ stableSet φ q := by
+      have hagree := hψφ (ψ T y) fun t ht ↦ by
+        rw [← ψ.map_add]
+        exact hT₀ _ (by linarith [le_max_left T₀ 0])
+      refine (tendsto_atTop_iff_mem_stableSet_of_eqOn (b := T) fun t ht ↦ ?_).1
+        (mem_stableSet.1 hy)
+      have ht' : 0 ≤ t - T := sub_nonneg.2 ht
+      simp only
+      rw [hagree _ ht', ← ψ.map_add, sub_add_cancel]
+    have hyz : φ (-T) (ψ T y) = y := by
+      rw [← hφψ _ (hφA _ hz) (-T), map_neg_apply_map]
+    rw [← hyz]
+    exact isInvariant_stableSet φ q (-T) hz
+  · intro hy
+    rw [mem_stableSet]
+    simpa only [hφψ y (hφA y hy)] using mem_stableSet.1 hy
+
+/-- **Unstable sets of two flows agreeing off a set.** The time reversal of
+`Flow.stableSet_eq_of_forall_notMem`. -/
+theorem unstableSet_eq_of_forall_notMem {φ ψ : _root_.Flow ℝ α} {A : Set α} {q : α}
+    (hq : Aᶜ ∈ 𝓝 q) (hφA : ∀ y ∈ unstableSet φ q, ∀ t, φ t y ∉ A)
+    (hφψ : ∀ y, (∀ t, φ t y ∉ A) → ∀ t, ψ t y = φ t y)
+    (hψφ : ∀ y, (∀ t, t ≤ 0 → ψ t y ∉ A) → ∀ t, t ≤ 0 → φ t y = ψ t y) :
+    unstableSet ψ q = unstableSet φ q := by
+  rw [← stableSet_reverse, ← stableSet_reverse]
+  refine stableSet_eq_of_forall_notMem hq (fun y hy t ↦ ?_) (fun y hy t ↦ ?_)
+    fun y hy t ht ↦ ?_
+  · rw [stableSet_reverse] at hy
+    simpa only [_root_.Flow.reverse_apply] using hφA y hy (-t)
+  · simpa only [_root_.Flow.reverse_apply] using
+      hφψ y (fun t ↦ by simpa only [_root_.Flow.reverse_apply, neg_neg] using hy (-t)) (-t)
+  · have hy' : ∀ t, t ≤ 0 → ψ t y ∉ A := fun t ht' ↦ by
+      simpa only [_root_.Flow.reverse_apply, neg_neg] using hy (-t) (neg_nonneg.2 ht')
+    simpa only [_root_.Flow.reverse_apply] using hψφ y hy' (-t) (neg_nonpos.2 ht)
 
 /-- Reversing the flow and negating a function preserves antitonicity of the function along an
 orbit. -/

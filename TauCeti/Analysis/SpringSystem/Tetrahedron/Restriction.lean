@@ -331,19 +331,19 @@ theorem ncard_range_tetrahedronDisplacementRep_vibrationSeed (i : Fin 4) :
 
 /-- The breathing mode lies in the eigenspace of the force matrix for `-8`. -/
 theorem tetrahedronBreathingMode_mem_eigenspace :
-    tetrahedronBreathingMode ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-8) := by
+    tetrahedronBreathingMode ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-8) := by
   rw [tetrahedronBreathingMode_def, tetrahedronAffineFieldEquiv_mem_eigenspace_neg_eight_iff]
   exact ⟨rfl, 1, (one_smul _ _).symm⟩
 
 /-- The translation seeds lie in the kernel of the force matrix. -/
 theorem tetrahedronTranslationSeed_mem_eigenspace (i : Fin 4) :
-    tetrahedronTranslationSeed i ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' 0 := by
+    tetrahedronTranslationSeed i ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin 0 := by
   rw [tetrahedronTranslationSeed_def, tetrahedronAffineFieldEquiv_mem_eigenspace_zero_iff]
   simp
 
 /-- The vibration seeds lie in the eigenspace of the force matrix for `-4`. -/
 theorem tetrahedronVibrationSeed_mem_eigenspace (i : Fin 4) :
-    tetrahedronVibrationSeed i ∈ Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-4) := by
+    tetrahedronVibrationSeed i ∈ Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-4) := by
   rw [tetrahedronVibrationSeed_def, tetrahedronAffineFieldEquiv_mem_eigenspace_neg_four_iff]
   exact ⟨rfl, isSymm_tetrahedronVertexSeedMatrix i, diag_tetrahedronVertexSeedMatrix i⟩
 
@@ -351,7 +351,7 @@ theorem tetrahedronVibrationSeed_mem_eigenspace (i : Fin 4) :
 copy of the standard module. -/
 theorem span_range_tetrahedronVibrationSeed :
     Submodule.span ℝ (Set.range tetrahedronVibrationSeed) =
-      Module.End.eigenspace tetrahedronSpringMatrix.toLin' (-4) := by
+      Module.End.eigenspace tetrahedronSpringMatrix.mulVecLin (-4) := by
   refine le_antisymm (Submodule.span_le.mpr ?_) fun u hu ↦ ?_
   · rintro _ ⟨i, rfl⟩
     exact tetrahedronVibrationSeed_mem_eigenspace i

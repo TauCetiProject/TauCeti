@@ -81,7 +81,7 @@ private theorem tsum_cexp_neg_mul_abs_int_eq_tsum_div {y : ℝ} (hy : 0 < y) :
   have hPoisson := Real.tsum_eq_tsum_fourier_of_rpow_decay
     hfContinuous (by norm_num : (1 : ℝ) < 2) hfDecay hFourierDecay 0
   simpa only [f, zero_add, hFourier, Int.cast_zero, QuotientAddGroup.mk_zero,
-    fourier_eval_zero, mul_one] using hPoisson
+    AddCircle.fourier_eval_zero, mul_one] using hPoisson
 
 /-- **Real Cauchy Poisson identity.** For `y > 0`, the sum over integers of
 `exp (-2π y |n|)` equals the sum of `y / (π (y² + n²))`. -/

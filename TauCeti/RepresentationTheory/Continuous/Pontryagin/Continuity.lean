@@ -88,7 +88,7 @@ theorem isOpen_integratedCharacterSet :
   rw [isOpen_iff_mem_nhds]
   intro ω hω
   obtain ⟨f, hf⟩ := (π.mem_integratedCharacterSet_iff hcont hbdd A hA ω).mp hω
-  apply mem_of_superset ((isOpen_ne_fun ((eval_continuous _).comp continuous_subtypeVal)
+  apply mem_of_superset ((isOpen_ne_fun (continuous_eval continuous_subtypeVal _)
     continuous_const).mem_nhds hf)
   intro ψ hψ
   exact (π.mem_integratedCharacterSet_iff hcont hbdd A hA ψ).mpr ⟨f, hψ⟩
@@ -152,8 +152,7 @@ theorem continuous_integratedCharacterToPontryaginDual :
       continuous_toAdd).congr fun g => ?_
     exact π.comp_integratedOperatorL1 (hcont := hcont) (hbdd := hbdd) g.toAdd f
   have heval (b : A) : Continuous fun p : D × Multiplicative G => (p.1.val b : ℂ) :=
-    (eval_continuous b).comp (continuous_subtypeVal.comp (continuous_subtypeVal.comp
-      continuous_fst))
+    continuous_eval (continuous_subtypeVal.comp (continuous_subtypeVal.comp continuous_fst)) b
   -- Characters are uniformly bounded, so `ω(v g') - ω(v g)` is small uniformly in `ω`.
   have hnum : ContinuousAt (fun p : D × Multiplicative G => (p.1.val (v p.2) : ℂ)) (ω, g) := by
     have hsmall : Tendsto (fun p : D × Multiplicative G => p.1.val (v p.2 - v g)) (𝓝 (ω, g))

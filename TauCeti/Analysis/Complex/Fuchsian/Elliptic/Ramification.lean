@@ -241,7 +241,7 @@ theorem map_mem_stabilizerBallQuotientChart_source
   let : Finite (stabilizer Δ z) :=
     Finite.of_injective (stabilizerInclusion h z) (stabilizerInclusion_injective h z)
   intro hq
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | h τ =>
       obtain ⟨g, hg⟩ := (mem_stabilizerBallQuotientChart_source_iff hε hopenΔ).1 hq
       rw [TauCeti.Setoid.map_of_le_mk]
@@ -266,7 +266,7 @@ theorem stabilizerBallQuotientChart_map_eq_pow_ellipticRamificationIndex
   let : Finite (stabilizer Δ z) :=
     Finite.of_injective (stabilizerInclusion h z) (stabilizerInclusion_injective h z)
   intro hq
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | h τ =>
       obtain ⟨g, hg⟩ := (mem_stabilizerBallQuotientChart_source_iff hε hopenΔ).1 hq
       have heq : (Quotient.mk _ (g • τ) : orbitRel.Quotient Δ ℍ) = Quotient.mk _ τ :=

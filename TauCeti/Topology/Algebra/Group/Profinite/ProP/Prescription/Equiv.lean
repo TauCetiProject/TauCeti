@@ -144,10 +144,11 @@ private theorem compEquiv_toAddMonoidHom_smul (f : H →ₜ* G) (χ : G →ₜ* 
 /-- Pullback along a topological group isomorphism identifies explicit continuous `H¹` with
 twisted coefficients. -/
 noncomputable def explicitH1CompEquiv (e : H ≃ₜ* G) (χ : G →ₜ* ℤ_[p]ˣ) (i : ℕ) :
-    H1 G (ZModTwist χ i) ≃+ H1 H (ZModTwist (χ.comp (e : H →ₜ* G)) i) :=
+    H1 G (ZModTwist χ i) ≃+ H1 H (ZModTwist (χ.comp e.toContinuousMonoidHom) i) :=
   explicitMap1Equiv G (ZModTwist χ i) H
-    (ZModTwist (χ.comp (e : H →ₜ* G)) i) e (compEquiv (e : H →ₜ* G) χ i)
-    continuous_of_discreteTopology continuous_of_discreteTopology (compEquiv_smul (e : H →ₜ* G) χ i)
+    (ZModTwist (χ.comp e.toContinuousMonoidHom) i) e (compEquiv e.toContinuousMonoidHom χ i)
+    continuous_of_discreteTopology continuous_of_discreteTopology
+    (compEquiv_smul e.toContinuousMonoidHom χ i)
 
 /-- The equivalence on explicit continuous `H¹` is pullback along the topological group
 isomorphism and the coefficient equivalence `ZModTwist.compEquiv`. -/
@@ -156,12 +157,13 @@ theorem explicitH1CompEquiv_apply (e : H ≃ₜ* G) (χ : G →ₜ* ℤ_[p]ˣ) (
     (x : H1 G (ZModTwist χ i)) :
     explicitH1CompEquiv e χ i x =
       explicitMap1 G (ZModTwist χ i) H
-        (ZModTwist (χ.comp (e : H →ₜ* G)) i) e (compEquiv (e : H →ₜ* G) χ i).toAddMonoidHom
-        continuous_of_discreteTopology (compEquiv_smul (e : H →ₜ* G) χ i) x :=
+        (ZModTwist (χ.comp e.toContinuousMonoidHom) i) e.toContinuousMonoidHom
+        (compEquiv e.toContinuousMonoidHom χ i).toAddMonoidHom
+        continuous_of_discreteTopology (compEquiv_smul e.toContinuousMonoidHom χ i) x :=
   explicitMap1Equiv_apply G (ZModTwist χ i) H
-    (ZModTwist (χ.comp (e : H →ₜ* G)) i) e (compEquiv (e : H →ₜ* G) χ i)
+    (ZModTwist (χ.comp e.toContinuousMonoidHom) i) e (compEquiv e.toContinuousMonoidHom χ i)
     continuous_of_discreteTopology continuous_of_discreteTopology
-    (compEquiv_smul (e : H →ₜ* G) χ i) x
+    (compEquiv_smul e.toContinuousMonoidHom χ i) x
 
 /-- The additive homomorphism underlying `explicitH1CompEquiv` is the compatible-pair pullback
 map used to define it. -/
@@ -169,8 +171,10 @@ private theorem explicitH1CompEquiv_toAddMonoidHom (e : H ≃ₜ* G)
     (χ : G →ₜ* ℤ_[p]ˣ) (i : ℕ) :
     (explicitH1CompEquiv e χ i).toAddMonoidHom =
       explicitMap1 G (ZModTwist χ i) H
-        (ZModTwist (χ.comp (e : H →ₜ* G)) i) e (compEquiv (e : H →ₜ* G) χ i).toAddMonoidHom
-        continuous_of_discreteTopology (compEquiv_toAddMonoidHom_smul (e : H →ₜ* G) χ i) := by
+        (ZModTwist (χ.comp e.toContinuousMonoidHom) i) e.toContinuousMonoidHom (compEquiv
+          e.toContinuousMonoidHom χ i).toAddMonoidHom
+        continuous_of_discreteTopology (compEquiv_toAddMonoidHom_smul e.toContinuousMonoidHom χ i)
+          := by
   apply AddMonoidHom.ext
   exact explicitH1CompEquiv_apply e χ i
 
@@ -196,18 +200,18 @@ theorem explicitH1CompEquiv_reduce (e : H ≃ₜ* G) (χ : G →ₜ* ℤ_[p]ˣ) 
     (h : j ≤ i) (x : H1 G (ZModTwist χ i)) :
     explicitH1CompEquiv e χ j
         (explicitCoeff1 G (ZModTwist χ i) (reduce χ h) continuous_of_discreteTopology x) =
-      explicitCoeff1 H (ZModTwist (χ.comp (e : H →ₜ* G)) i)
-        (reduce (χ.comp (e : H →ₜ* G)) h) continuous_of_discreteTopology
+      explicitCoeff1 H (ZModTwist (χ.comp e.toContinuousMonoidHom) i)
+        (reduce (χ.comp e.toContinuousMonoidHom) h) continuous_of_discreteTopology
         (explicitH1CompEquiv e χ i x) := by
   have hcoeffG := explicitCoeff1_reduce_eq_explicitMap1 χ h
-  have hcoeffH := explicitCoeff1_reduce_eq_explicitMap1 (χ.comp (e : H →ₜ* G)) h
+  have hcoeffH := explicitCoeff1_reduce_eq_explicitMap1 (χ.comp e.toContinuousMonoidHom) h
   have hrG' := reduce_toAddMonoidHom_smul χ h
-  have hrH' := reduce_toAddMonoidHom_smul (χ.comp (e : H →ₜ* G)) h
+  have hrH' := reduce_toAddMonoidHom_smul (χ.comp e.toContinuousMonoidHom) h
   have hnat :
       (explicitH1CompEquiv e χ j).toAddMonoidHom.comp
           (explicitCoeff1 G (ZModTwist χ i) (reduce χ h) continuous_of_discreteTopology) =
-        (explicitCoeff1 H (ZModTwist (χ.comp (e : H →ₜ* G)) i)
-            (reduce (χ.comp (e : H →ₜ* G)) h) continuous_of_discreteTopology).comp
+        (explicitCoeff1 H (ZModTwist (χ.comp e.toContinuousMonoidHom) i)
+            (reduce (χ.comp e.toContinuousMonoidHom) h) continuous_of_discreteTopology).comp
           (explicitH1CompEquiv e χ i).toAddMonoidHom := by
     rw [explicitH1CompEquiv_toAddMonoidHom, explicitH1CompEquiv_toAddMonoidHom,
       hcoeffG, hcoeffH,
@@ -224,7 +228,7 @@ theorem explicitH1CompEquiv_reduce (e : H ≃ₜ* G) (χ : G →ₜ* ℤ_[p]ˣ) 
       intro k
       rfl
     · apply AddMonoidHom.ext
-      exact compEquiv_reduce (e : H →ₜ* G) χ h
+      exact compEquiv_reduce e.toContinuousMonoidHom χ h
   exact DFunLike.congr_fun hnat x
 
 end ZModTwist
@@ -232,7 +236,7 @@ end ZModTwist
 /-- Pullback along a topological group isomorphism preserves the prescription property. -/
 theorem HasPrescriptionProperty.comp_equiv {e : H ≃ₜ* G} {χ : G →ₜ* ℤ_[p]ˣ}
     (hχ : HasPrescriptionProperty χ) :
-    HasPrescriptionProperty (χ.comp (e : H →ₜ* G)) := by
+    HasPrescriptionProperty (χ.comp e.toContinuousMonoidHom) := by
   rw [hasPrescriptionProperty_iff]
   intro i hi y
   obtain ⟨x, hx⟩ := (hasPrescriptionProperty_iff χ).1 hχ i hi
@@ -245,10 +249,10 @@ theorem HasPrescriptionProperty.comp_equiv {e : H ≃ₜ* G} {χ : G →ₜ* ℤ
 group isomorphism does. -/
 @[simp]
 theorem hasPrescriptionProperty_comp_equiv_iff (e : H ≃ₜ* G) (χ : G →ₜ* ℤ_[p]ˣ) :
-    HasPrescriptionProperty (χ.comp (e : H →ₜ* G)) ↔ HasPrescriptionProperty χ := by
+    HasPrescriptionProperty (χ.comp e.toContinuousMonoidHom) ↔ HasPrescriptionProperty χ := by
   refine ⟨fun h ↦ ?_, HasPrescriptionProperty.comp_equiv⟩
   have h' := h.comp_equiv (e := e.symm)
-  have heq : (χ.comp (e : H →ₜ* G)).comp (e.symm : G →ₜ* H) = χ := by
+  have heq : (χ.comp e.toContinuousMonoidHom).comp e.symm.toContinuousMonoidHom = χ := by
     apply ContinuousMonoidHom.ext
     intro g
     exact congrArg χ (e.apply_symm_apply g)

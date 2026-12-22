@@ -9,7 +9,7 @@ public import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.H1
 import TauCeti.Geometry.Manifold.Riemannian.Poincare
 import TauCeti.MeasureTheory.Function.L2Space.Pairing
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
 /-!
@@ -109,7 +109,7 @@ theorem exists_norm_toLp_sq_le :
         ((riemannianVolume I M).real univ)⁻¹ * (∫ x, toLp w x ∂riemannianVolume I M) ^ 2 := by
   obtain ⟨C, hC⟩ := exists_integral_sq_sub_average_le_mul_integral_norm_sq_mgradient
     (I := I) (M := M)
-  refine ⟨C, C.property, fun w ↦ ?_⟩
+  refine ⟨C, C.val_nonneg, fun w ↦ ?_⟩
   simp only [← integralCLM_apply]
   refine induction_on w (isClosed_le (by fun_prop) (by fun_prop)) fun u ↦ ?_
   set μ := riemannianVolume I M

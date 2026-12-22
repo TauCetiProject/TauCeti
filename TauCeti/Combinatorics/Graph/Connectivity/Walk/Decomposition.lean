@@ -386,6 +386,23 @@ theorem bypass_eq_self_iff_isPath {p : G.Walk x y} : p.bypass = p ↔ p.IsPath :
 
 end Extraction
 
+/-- A walk between distinct nonadjacent vertices visits a vertex other than its endpoints. -/
+theorem exists_mem_support_ne_ne (hxy : x ≠ y) (hadj : ¬G.Adj x y) (p : G.Walk x y) :
+    ∃ a ∈ p.support, a ≠ x ∧ a ≠ y := by
+  classical
+  have hq : p.bypass.IsPath := p.bypass_isPath
+  have hsub : p.bypass.support ⊆ p.support := p.support_bypass_subset_support
+  cases hb : p.bypass with
+  | nil => exact absurd rfl hxy
+  | @cons _ a _ e he r =>
+      rw [hb] at hq hsub
+      have hax : a ≠ x := by
+        intro h
+        subst a
+        exact ((isPath_cons e he r).mp hq).2 r.start_mem_support
+      have hay : a ≠ y := fun h ↦ hadj (h ▸ he.adj)
+      exact ⟨a, hsub (by simp), hax, hay⟩
+
 end Graph.Walk
 
 namespace Graph.Reachable

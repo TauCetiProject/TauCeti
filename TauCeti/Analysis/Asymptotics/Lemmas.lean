@@ -10,6 +10,8 @@ public import Mathlib.Analysis.Asymptotics.Lemmas
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+import Mathlib.Analysis.SpecificLimits.RCLike
 import Mathlib.Topology.Bornology.BoundedOperation
 
 /-!
@@ -47,11 +49,19 @@ A bound `‖g x‖ ≤ A / ‖x - c‖ ^ n` outside a ball about any centre `c` 
 gives `g = O(x⁻¹ ^ n)` at infinity: the decay rate of an inverse power does not depend on the
 centre.
 
-A bound `F = O(x ^ r)` at infinity survives the dilation `x ↦ c x` for `c > 0`. This is how
-rapid decay at infinity, `O(x ^ r)` for every `r`, passes to rescaled functions such as the
-theta kernels of a lattice at a level. A bound `u n = O(n ^ r)` on a sequence likewise passes to
-the step function `t ↦ u ⌊t⌋₊` as `O(t ^ r)`, since `⌊t⌋₊ ∼ t`; this is how a bound on the
-partial sums of a sequence enters an integral against the partial-sum step function.
+A power bound `g = O(u ^ p)` survives the dilation `t ↦ x t` for `x > 0`, at infinity as well
+as at `0+`. This is how rapid decay at infinity, `O(x ^ r)` for every `r`, passes to rescaled
+functions such as the theta kernels of a lattice at a level. A bound `u n = O(n ^ r)` on a
+sequence likewise passes to the step function `t ↦ u ⌊t⌋₊` as `O(t ^ r)`, since `⌊t⌋₊ ∼ t`;
+this is how a bound on the partial sums of a sequence enters an integral against the partial-sum
+step function.
+
+Finitely many power bounds `O(t ^ e k)` as `t → 0+` hold with one constant on one interval
+`(0, b]`, and `(c / x) ^ n = O(x ^ (-β))` as `x → +∞` for `β ≤ n`. These are the bookkeeping steps
+of an asymptotic expansion obtained by repeated integration by parts.
+
+A shift of the variable does not change the order of an inverse power at `+∞`:
+`(x - c)⁻ⁿ = Θ(x⁻ⁿ)` as `x → +∞`.
 
 On a set where a real function `g` is nonnegative, `f = O(g)` uniformly on the set means
 `‖f x‖ ≤ c * g x` there for a constant `c`, with no norm on `g`. This is the form in which a big-O
@@ -78,6 +88,10 @@ In an ordered field, the ratio `(t + x) / (t + y)` of two translates tends to `1
 is the limit at infinity of antiderivatives built from such ratios, for example in elementary
 evaluations of elliptic integrals.
 
+A scalar function times a vector function with a nonzero limit is comparable to the scalar
+function: this is how a rate `f` passes to `f • u` for a velocity `u = g' ∘ β` that tends to a
+nonzero limit `g'(0)`.
+
 A function asymptotically equivalent to an eventually nonvanishing function is itself eventually
 nonvanishing; this lets one divide by a solution `w ∼ y` of a differential equation.
 
@@ -95,12 +109,15 @@ resolvent-type functions, which are `O(1 / y)` there.
   `f(σ) = O((σ - a)⁻¹)` along it.
 * `Asymptotics.isBigO_norm_pow_norm_pow_nhds_zero_of_le`: `‖x‖ ^ m = O(‖x‖ ^ n)` at the origin
   whenever `n ≤ m`.
+* `Asymptotics.IsBigO.norm_pow_of_tendsto_zero`: if `f = O(g)` and `g → 0`, then
+  `‖f‖ ^ m = O(g ^ n)` for `n ≤ m`.
 * `Asymptotics.isBigO_norm_of_isBigO_sub_norm_pow`: `w x - x = O(‖x‖ ^ k)` at the origin with
   `k ≥ 1` implies `w x = O(‖x‖)` there.
 * `Asymptotics.isBigO_inv_pow_cobounded_of_norm_le`: a bound `‖g x‖ ≤ A / ‖x - c‖ ^ n` for
   `‖x - c‖ > R` gives `g = O(x⁻¹ ^ n)` at infinity.
-* `Asymptotics.IsBigO.comp_const_mul_rpow`: `F = O(x ^ r)` at infinity implies
-  `F (c x) = O(x ^ r)` for `c > 0`.
+* `Asymptotics.IsBigO.comp_mul_left_rpow`: `g = O(u ^ p)` along `l` implies
+  `g (x t) = O(t ^ p)` along any `l'` that `t ↦ x t` maps to `l` and that lies eventually in
+  `(0, ∞)`, for `x > 0`.
 * `Asymptotics.IsBigO.comp_natFloor_rpow`: `u n = O(n ^ r)` implies `u ⌊t⌋₊ = O(t ^ r)` as
   `t → ∞`.
 * `Asymptotics.isLittleO_smul_const_self_iff`: if `‖ψ‖` is eventually nonnegative and frequently
@@ -108,25 +125,47 @@ resolvent-type functions, which are `O(1 / y)` there.
   satisfies `‖r • c‖ = ‖r‖ * ‖c‖` at `c`, then `ψ • c = o(ψ)` if and only if `c = 0`.
 * `Asymptotics.isBigO_smul_const_self`: `u • c = O(u)` for a scalar function `u` and a constant
   vector `c` with `‖r • c‖ ≤ ‖r‖ * ‖c‖` for every scalar `r`.
+* `Asymptotics.IsBigO.mul_norm_smul`: if `F = O(P)`, then `Q * ‖ψ • F‖ = O(P * Q * ‖ψ‖)`
+  for a bounded scalar action and arbitrary real-valued weights `P` and `Q`.
 * `Asymptotics.isBigO_principal_iff_of_nonneg`: for `g ≥ 0` on `s`, `f = O(g)` on `s` if and
   only if `‖f x‖ ≤ c * g x` on `s` for some `c`.
 * `Asymptotics.IsBigO.isBigO_principal_Ici_of_isBigO_principal_Icc`: `f = O(g)` at `atTop` and
   on every `[a, b]` gives `f = O(g)` on `[a, ∞)`.
+* `Filter.Tendsto.isTheta_smul`: `f • u =Θ f` when `u` tends to a nonzero limit.
 * `Asymptotics.isBigO_inv_norm_smul_apply`: evaluating continuous linear maps `L a` at `x a` and
   dividing by `‖x a‖` gives `O(L)`.
+* `Asymptotics.IsBigO.clm_apply`: continuous linear maps `L = O(a)` applied to vectors `v = O(b)`
+  give `L x (v x) = O(a x * b x)`.
 * `Asymptotics.IsBigO.isBigO_principal_Ici`: `f = O(g)` at `atTop` gives `f = O(g)` on `[a, ∞)`
   when, on each `[a, b]`, `f` is bounded and `‖g‖` is bounded below by a positive constant.
 * `Asymptotics.IsBigO.isBigO_principal_Ici_of_continuousOn`: the same conclusion when closed
   intervals are compact, `f` and `g` take values in seminormed groups and are continuous on
   `[a, ∞)`, and `‖g‖` does not vanish there.
+* `Asymptotics.IsBigO.isBigO_principal_Ioc_of_continuousOn`: the counterpart at a left endpoint:
+  `f = O(g)` as `x → a⁺` gives `f = O(g)` on `(a, b]` under the same continuity and nonvanishing
+  hypotheses on `(a, b]`.
+* `Asymptotics.IsLittleO.eventually_le_mul`: for real functions, `f = o(g)` with `g` eventually
+  nonnegative gives `f x ≤ C * g x` eventually, for every `C > 0`.
+* `Asymptotics.IsBigO.eventually_ne_zero`: if `f = O(g)` and `f` is eventually nonzero, then so
+  is `g`.
 * `Asymptotics.IsEquivalent.eventually_ne_zero`: if `u ~ v` and `v` is eventually nonzero, then
   so is `u`.
+* `Asymptotics.IsEquivalent.mul_of_tendsto_one`: if `u ~ v` and `f → 1`, then `u * f ~ v`.
 * `Asymptotics.IsBigO.exists_norm_le_div_log`: `f = O((log x)⁻¹)` at `atTop` gives a uniform bound
   `‖f x‖ ≤ C / log x` on `[a, ∞)` (`a > 1`) when `f` is bounded on each `[a, b]`.
+* `Asymptotics.exists_forall_norm_le_mul_rpow_of_isBigO`: finitely many bounds `O(t ^ e k)` as
+  `t → 0+` hold with one constant on one interval `(0, b]`.
+* `Asymptotics.isBigO_const_div_pow_rpow_neg_atTop`: `(c / x) ^ n = O(x ^ (-β))` as `x → +∞` for
+  `β ≤ n`.
+* `Asymptotics.isBigO_pow_mul_inv_pow_atTop`: `sᵐ / sⁿ = O(s⁻¹)` as `s → +∞` for `m < n`.
+* `Asymptotics.IsBigO.comp_ofReal_of_norm_cexp_mul_rpow`: a bound `O(‖e^{s (z - a)}‖ ‖z‖ ^ p)`
+  along a set containing all large positive reals, with `s` purely imaginary, restricts to
+  `O(x ^ p)` as `x → +∞`.
 * `TauCeti.mul_abs_pow_le_of_forall_mul_pow_le`: weighted terms bounded by `A` at a radius `q > 0`
   are bounded by `A * (|c| / q)ⁿ` at the radius `c`.
 * `TauCeti.continuousAt_of_isBigO_dist`: `dist (u y) (u x) = O(dist y x)` as `y → x` implies
   continuity of `u` at `x`.
+* `TauCeti.isLittleO_exp_neg_mul_inv_pow_atTop`: `e^{-c s} = o((s ^ k)⁻¹)` at `+∞` for `c > 0`.
 * `TauCeti.tendsto_add_div_add_atTop`: `(t + x) / (t + y) → 1` as `t → ∞`.
 * `TauCeti.tendsto_zero_of_eventually_mul_norm_le`: `f x ‖g x‖ ≤ K` eventually along a filter on
   which `f → ∞` implies `g → 0`.
@@ -198,6 +237,15 @@ theorem isBigO_norm_of_isBigO_sub_norm_pow {E : Type*} [SeminormedAddCommGroup E
     simpa using isBigO_norm_pow_norm_pow_nhds_zero_of_le (E := E) hk
   simpa using (hw.trans hk1).add (isBigO_norm_right.2 (isBigO_refl (fun x : E ↦ x) (𝓝 0)))
 
+/-- **A higher power of a function dominated by one tending to zero.** If `f = O(g)` along `l`
+and `g` tends to `0`, then `‖f‖ ^ m = O(g ^ n)` whenever `n ≤ m`. -/
+theorem IsBigO.norm_pow_of_tendsto_zero {α F : Type*} [SeminormedAddCommGroup F] {l : Filter α}
+    {f : α → F} {g : α → ℝ} (h : f =O[l] g) (hg : Tendsto g l (𝓝 0)) {m n : ℕ} (hnm : n ≤ m) :
+    (fun x ↦ ‖f x‖ ^ m) =O[l] fun x ↦ g x ^ n :=
+  (h.norm_left.pow m).trans <| ((isBigO_refl (fun x ↦ g x ^ n) l).mul
+    ((hg.pow (m - n)).isBigO_one ℝ)).congr (fun x ↦ by rw [← pow_add, Nat.add_sub_cancel' hnm])
+      fun x ↦ mul_one _
+
 /-- **An inverse-power bound about any centre is a decay bound at infinity.** If
 `‖g x‖ ≤ A / ‖x - c‖ ^ n` whenever `R < ‖x - c‖`, then `g = O(x⁻¹ ^ n)` along `cobounded 𝕜`. -/
 theorem isBigO_inv_pow_cobounded_of_norm_le {𝕜 E : Type*} [NormedDivisionRing 𝕜] [Norm E]
@@ -216,15 +264,15 @@ theorem isBigO_inv_pow_cobounded_of_norm_le {𝕜 E : Type*} [NormedDivisionRing
   exact hgc.trans ((hx.inv_rev ((Bornology.eventually_ne_cobounded 0).mono
     fun _ h h0 ↦ absurd h0 h)).pow n)
 
-/-- **A power bound at infinity survives a dilation.** If `F = O(x ^ r)` as `x → ∞`, then
-`F (c x) = O(x ^ r)` for every `c > 0`. -/
-theorem IsBigO.comp_const_mul_rpow {E : Type*} [Norm E] {F : ℝ → E} {r c : ℝ}
-    (hF : F =O[atTop] (· ^ r)) (hc : 0 < c) :
-    (fun x ↦ F (c * x)) =O[atTop] (· ^ r) := by
-  refine (hF.comp_tendsto (tendsto_id.const_mul_atTop hc)).trans ?_
-  refine ((isBigO_refl (fun x : ℝ ↦ x ^ r) atTop).const_mul_left (c ^ r)).congr' ?_ .rfl
-  filter_upwards [eventually_ge_atTop 0] with x hx
-  simp [Real.mul_rpow hc.le hx]
+/-- **A power bound survives a dilation of the variable.** If `g = O(u ^ p)` along `l`, `x > 0`,
+and `t ↦ x t` tends to `l` along a filter `l'` eventually in `(0, ∞)`, then `t ↦ g (x t)` is
+`O(t ^ p)` along `l'`. For instance `l = l' = atTop`, or `l = l' = 𝓝[>] 0`. -/
+theorem IsBigO.comp_mul_left_rpow {R : Type*} [Norm R] {l l' : Filter ℝ} {g : ℝ → R} {p x : ℝ}
+    (hg : g =O[l] fun u ↦ u ^ p) (hx : 0 < x) (hl : Tendsto (x * ·) l' l)
+    (hpos : ∀ᶠ t in l', 0 < t) : (fun t ↦ g (x * t)) =O[l'] fun t ↦ t ^ p := by
+  refine (hg.comp_tendsto hl).trans (IsBigO.of_bound (x ^ p) (hpos.mono fun t ht ↦ ?_))
+  simp only [Function.comp_apply, Real.norm_eq_abs, Real.mul_rpow hx.le ht.le]
+  rw [abs_mul, abs_of_pos (Real.rpow_pos_of_pos hx p)]
 
 /-- **A power bound on a sequence passes to its step function.** If `u n = O(n ^ r)` as
 `n → ∞`, then `u ⌊t⌋₊ = O(t ^ r)` as `t → ∞`, for every real exponent `r`. -/
@@ -239,6 +287,21 @@ theorem IsBigO.comp_natFloor_rpow {E : Type*} [Norm E] {u : ℕ → E} {r : ℝ}
   exact (hu.comp_tendsto tendsto_nat_floor_atTop).trans <|
     (hequiv.rpow fun _ ↦ le_max_right _ _).isBigO.congr' EventuallyEq.rfl
       (hmax.fun_comp fun t ↦ t ^ r)
+
+/-- For a bounded scalar action, weighting the norm of `ψ • F` by `Q` preserves a growth bound
+on `F`, with comparison function `P * Q * ‖ψ‖`. No sign conditions on the weights are needed. -/
+theorem IsBigO.mul_norm_smul {α R E : Type*} [SeminormedAddGroup R] [SeminormedAddGroup E]
+    [SMulZeroClass R E] [IsBoundedSMul R E] {l : Filter α} {F : α → E} {P Q : α → ℝ} {ψ : α → R}
+    (hFP : F =O[l] P) :
+    (fun v ↦ Q v * ‖ψ v • F v‖) =O[l] fun v ↦ P v * Q v * ‖ψ v‖ := by
+  obtain ⟨C, hC⟩ := hFP.bound
+  refine IsBigO.of_bound C ?_
+  filter_upwards [hC] with v hv
+  simp only [norm_mul, Real.norm_of_nonneg (norm_nonneg _)]
+  calc ‖Q v‖ * ‖ψ v • F v‖ ≤ ‖Q v‖ * (‖ψ v‖ * (C * ‖P v‖)) :=
+        mul_le_mul_of_nonneg_left ((norm_smul_le _ _).trans
+          (mul_le_mul_of_nonneg_left hv (norm_nonneg _))) (norm_nonneg _)
+    _ = _ := by ring
 
 /-- **A big-O bound on a set by a nonnegative real function.** If `g ≥ 0` on `s`, then
 `f = O(g)` on `s` exactly when `‖f x‖ ≤ c * g x` on `s` for some constant `c`. -/
@@ -332,6 +395,35 @@ theorem IsBigO.isBigO_principal_Ici_of_continuousOn {ι E F : Type*} [LinearOrde
       fun x hx ↦ (norm_nonneg _).lt_of_ne' (hg0 x hx.1))
     fun b ↦ isCompact_Icc.exists_bound_of_continuousOn (hf.mono Set.Icc_subset_Ici_self)
 
+/-- **A big-O bound at `a⁺` holds on a whole interval `(a, b]`, continuous version.** In a
+linear order with the order topology whose closed intervals are compact, if `f = O(g)` as
+`x → a⁺`, both functions take values in seminormed groups and are continuous on `(a, b]`, and `‖g‖`
+does not vanish there, then `f = O(g)` uniformly on `(a, b]`. This is the counterpart at a left
+endpoint of `IsBigO.isBigO_principal_Ici_of_continuousOn`. -/
+theorem IsBigO.isBigO_principal_Ioc_of_continuousOn {ι E F : Type*} [LinearOrder ι]
+    [TopologicalSpace ι] [OrderTopology ι] [CompactIccSpace ι] [SeminormedAddGroup E]
+    [SeminormedAddGroup F] {f : ι → E} {g : ι → F} {a b : ι} (h : f =O[𝓝[>] a] g)
+    (hf : ContinuousOn f (Set.Ioc a b)) (hg : ContinuousOn g (Set.Ioc a b))
+    (hg0 : ∀ x ∈ Set.Ioc a b, ‖g x‖ ≠ 0) : f =O[𝓟 (Set.Ioc a b)] g := by
+  rcases le_or_gt b a with hba | hab
+  · simp only [Set.Ioc_eq_empty hba.not_gt, principal_empty, isBigO_bot]
+  -- near `a` the bound holds on some `(a, u)`; on the compact `[u, b] ⊆ (a, b]` the continuous `f`
+  -- is bounded and the continuous nonvanishing `‖g‖` is bounded below
+  obtain ⟨C, hC⟩ := h.bound
+  obtain ⟨u, hu, hsub⟩ := (mem_nhdsGT_iff_exists_Ioo_subset' hab).mp hC
+  have hK : Set.Icc u b ⊆ Set.Ioc a b := fun x hx ↦ ⟨lt_of_lt_of_le hu hx.1, hx.2⟩
+  have hfar : f =O[𝓟 (Set.Icc u b)] g :=
+    ((hf.mono hK).isBigO_principal isCompact_Icc (c := (1 : ℝ)) (by norm_num)).trans
+      (((hg.norm.mono hK).isBigO_rev_principal isCompact_Icc (fun x hx ↦ hg0 x (hK hx))
+        (1 : ℝ)).trans (IsBigO.of_bound' (Eventually.of_forall fun x ↦
+          (Real.norm_of_nonneg (norm_nonneg (g x))).le)))
+  obtain ⟨C', hC'⟩ := isBigO_principal.mp hfar
+  refine isBigO_principal.mpr ⟨max C C', fun x hx ↦ ?_⟩
+  rcases lt_or_ge x u with hxu | hux
+  · exact (hsub ⟨hx.1, hxu⟩).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+  · exact (hC' x ⟨hux, hx.2⟩).trans
+      (mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))
+
 /-- **A constant multiple of `ψ` is `o(ψ)` only if it vanishes.** If `‖ψ‖` is eventually
 nonnegative and frequently nonzero along `l`, the vector `c` lies in a normed additive group, whose
 norm vanishes only at `0` (a seminorm does not suffice), and scalar multiplication satisfies
@@ -367,6 +459,15 @@ theorem isBigO_smul_const_self {α 𝕜 E : Type*} [Norm 𝕜] [Norm E] [SMul �
     (fun x => u x • c) =O[l] u :=
   IsBigO.of_bound ‖c‖ (Eventually.of_forall fun x => (hc (u x)).trans_eq (mul_comm _ _))
 
+/-- **A scalar function times a vector function with a nonzero limit is comparable to the scalar
+function.** If `u → v ≠ 0` along `l`, then `f • u =Θ f` along `l`. -/
+theorem _root_.Filter.Tendsto.isTheta_smul {α 𝕜 E : Type*} [NormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {l : Filter α} {f : α → 𝕜} {u : α → E} {v : E}
+    (hu : Tendsto u l (𝓝 v)) (hv : v ≠ 0) : (fun x ↦ f x • u x) =Θ[l] f := by
+  have hu₁ : u =Θ[l] fun _ ↦ (1 : 𝕜) :=
+    ((isEquivalent_const_iff_tendsto hv).2 hu).isTheta.trans (isTheta_const_const hv one_ne_zero)
+  simpa using (isTheta_refl f l).smul hu₁
+
 /-- **Evaluation at a unit vector is bounded by the operator norm.** For continuous linear maps
 `L a` and vectors `x a`, `‖x a‖⁻¹ • L a (x a) = O(L)`, along any filter. -/
 theorem isBigO_inv_norm_smul_apply {α E F : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
@@ -376,11 +477,46 @@ theorem isBigO_inv_norm_smul_apply {α E F : Type*} [SeminormedAddCommGroup E] [
   rw [norm_smul, norm_inv, norm_norm, inv_mul_eq_div]
   exact div_le_of_le_mul₀ (norm_nonneg _) (norm_nonneg _) ((L a).le_opNorm (x a))
 
+/-- **Applying operators to vectors.** If a family of continuous linear maps `L` is `O(a)` and a
+family of vectors `v` is `O(b)` along `l`, then `L x (v x) = O(a x * b x)` along `l`. -/
+theorem IsBigO.clm_apply {α 𝕜 E F R : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [NormedRing R] [NormMulClass R] {l : Filter α} {L : α → E →L[𝕜] F} {v : α → E} {a b : α → R}
+    (hL : L =O[l] a) (hv : v =O[l] b) : (fun x ↦ L x (v x)) =O[l] fun x ↦ a x * b x :=
+  (IsBigO.of_bound' (Eventually.of_forall fun x ↦ ((L x).le_opNorm (v x)).trans
+    (le_abs_self _))).trans (hL.norm_left.mul hv.norm_left)
+
+/-- **A little-o bound as an eventual inequality.** For real functions with `g` eventually
+nonnegative, `f = o(g)` gives `f x ≤ C * g x` eventually, for every `C > 0`. This drops the norms
+from `IsLittleO.bound` on the side where they are not needed. -/
+theorem IsLittleO.eventually_le_mul {α : Type*} {l : Filter α} {f g : α → ℝ} {C : ℝ}
+    (h : f =o[l] g) (hC : 0 < C) (hg : ∀ᶠ x in l, 0 ≤ g x) : ∀ᶠ x in l, f x ≤ C * g x := by
+  filter_upwards [h.bound hC, hg] with x hx hgx
+  rw [Real.norm_of_nonneg hgx] at hx
+  exact (Real.le_norm_self _).trans hx
+
+/-- **A bound for an eventually nonvanishing function is eventually nonvanishing.** If
+`f =O[l] g` and `f` is eventually nonzero along `l`, then so is `g`. -/
+theorem IsBigO.eventually_ne_zero {α E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
+    {l : Filter α} {f : α → E} {g : α → F} (h : f =O[l] g) (hf : ∀ᶠ x in l, f x ≠ 0) :
+    ∀ᶠ x in l, g x ≠ 0 :=
+  (h.eq_zero_imp.and hf).mono fun _ hx hg ↦ hx.2 (hx.1 hg)
+
 /-- **An asymptotic equivalent of an eventually nonvanishing function is eventually nonvanishing.**
 If `u ~[l] v` and `v` is eventually nonzero along `l`, then so is `u`, since `v = O(u)`. -/
 theorem IsEquivalent.eventually_ne_zero {α β : Type*} [NormedAddCommGroup β] {l : Filter α}
     {u v : α → β} (h : u ~[l] v) (hv : ∀ᶠ x in l, v x ≠ 0) : ∀ᶠ x in l, u x ≠ 0 :=
-  (h.isBigO_symm.eq_zero_imp.and hv).mono fun _ hx hu ↦ hx.2 (hx.1 hu)
+  h.isBigO_symm.eventually_ne_zero hv
+
+/-- **A factor tending to one preserves asymptotic equivalence.** If `u ~[l] v` and `f` tends
+to `1` along `l`, then `u * f ~[l] v`, in any normed ring. -/
+theorem IsEquivalent.mul_of_tendsto_one {α β : Type*} [NormedRing β] {l : Filter α}
+    {u v f : α → β} (huv : u ~[l] v) (hf : Tendsto f l (𝓝 1)) : u * f ~[l] v := by
+  refine IsEquivalent.trans (IsLittleO.of_bound fun c hc => ?_) huv
+  filter_upwards [Metric.tendsto_nhds.1 hf c hc] with x hx
+  rw [dist_eq_norm] at hx
+  rw [Pi.sub_apply, Pi.mul_apply, ← mul_sub_one, mul_comm c]
+  exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left hx.le (norm_nonneg _))
 
 /-- **An eventual `O((log x)⁻¹)` bound holds on a whole half-line `[a, ∞)` (`a > 1`).** If
 `f = O((log x)⁻¹)` at `atTop` and `f` is bounded on every compact interval `[a, b]`, then there is
@@ -403,6 +539,88 @@ theorem IsBigO.exists_norm_le_div_log {E : Type*} [Norm E] {f : ℝ → E} {a : 
   simpa [norm_inv, Real.norm_of_nonneg (hlog hx).le, div_eq_mul_inv] using
     isBigOWith_principal.mp hC x hx
 
+/-- **Finitely many power bounds at `0+` hold uniformly near `0`.** If `f k = O(t ^ e k)` as
+`t → 0+` for each `k ≤ n`, then a single constant `C` and a single interval `(0, b]` give
+`‖f k t‖ ≤ C t ^ e k` for all `k ≤ n` and `t ∈ (0, b]`. -/
+theorem exists_forall_norm_le_mul_rpow_of_isBigO {E : Type*} [Norm E] {f : ℕ → ℝ → E}
+    {e : ℕ → ℝ} (n : ℕ) (hf : ∀ k ≤ n, f k =O[𝓝[>] 0] fun t ↦ t ^ e k) :
+    ∃ C b : ℝ, 0 < b ∧ ∀ k ≤ n, ∀ t ∈ Set.Ioc 0 b, ‖f k t‖ ≤ C * t ^ e k := by
+  have h : ∀ k ≤ n, ∃ C, ∀ᶠ t in 𝓝[>] (0 : ℝ), ‖f k t‖ ≤ C * t ^ e k := fun k hk ↦ by
+    obtain ⟨C, hC⟩ := (hf k hk).bound
+    refine ⟨C, ?_⟩
+    filter_upwards [hC, self_mem_nhdsWithin] with t h (ht : 0 < t)
+    rwa [Real.norm_of_nonneg (Real.rpow_nonneg ht.le _)] at h
+  choose! C hC using h
+  -- the sum of the `|C j|` is a common constant for the finitely many indices
+  have hall : ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ k ∈ Finset.range (n + 1),
+      ‖f k t‖ ≤ (∑ j ∈ Finset.range (n + 1), |C j|) * t ^ e k := by
+    refine (eventually_all_finset _).2 fun k hk ↦ ?_
+    filter_upwards [hC k (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)), self_mem_nhdsWithin]
+      with t h (ht : 0 < t)
+    exact h.trans (mul_le_mul_of_nonneg_right ((le_abs_self _).trans
+      (Finset.single_le_sum (fun j _ ↦ abs_nonneg (C j)) hk)) (Real.rpow_nonneg ht.le _))
+  obtain ⟨u, hu, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hall
+  have hu : 0 < u := hu
+  exact ⟨_, u / 2, by positivity, fun k hk t ht ↦
+    hsub ⟨ht.1, ht.2.trans_lt (half_lt_self hu)⟩ k (Finset.mem_range.2 (Nat.lt_succ_of_le hk))⟩
+
+/-- For a constant `c` and `β ≤ n`, `(c / x) ^ n = O(x ^ (-β))` as `x → +∞`. -/
+theorem isBigO_const_div_pow_rpow_neg_atTop (c : ℂ) {β : ℝ} {n : ℕ} (hβn : β ≤ n) :
+    (fun x : ℝ ↦ (c / (x : ℂ)) ^ n) =O[atTop] fun x ↦ x ^ (-β) := by
+  refine IsBigO.of_bound (‖c‖ ^ n) ?_
+  filter_upwards [eventually_ge_atTop 1] with x hx
+  have hx0 : 0 < x := zero_lt_one.trans_le hx
+  rw [norm_pow, norm_div, Complex.norm_real, Real.norm_of_nonneg hx0.le,
+    Real.norm_of_nonneg (Real.rpow_nonneg hx0.le _), div_pow, div_eq_mul_inv,
+    ← Real.rpow_natCast x n, ← Real.rpow_neg hx0.le]
+  exact mul_le_mul_of_nonneg_left (Real.rpow_le_rpow_of_exponent_le hx (neg_le_neg hβn))
+    (by positivity)
+
+/-- Shifting the variable does not change the order of `s⁻ᵏ` at `+∞`:
+`(s - s₁)⁻ᵏ = Θ(s⁻ᵏ)` as `s → +∞`. -/
+theorem isTheta_inv_sub_pow_atTop (s₁ : ℝ) (k : ℕ) :
+    (fun s : ℝ ↦ ((s - s₁) ^ k)⁻¹) =Θ[atTop] fun s ↦ (s ^ k)⁻¹ :=
+  ((IsEquivalent.refl.sub_isLittleO (isLittleO_const_id_atTop s₁)).pow k).inv.isTheta
+
+/-- For `m < n`, `sᵐ / sⁿ = O(s⁻¹)` as `s → +∞`. -/
+theorem isBigO_pow_mul_inv_pow_atTop {m n : ℕ} (h : m < n) :
+    (fun s : ℝ ↦ s ^ m * (s ^ n)⁻¹) =O[atTop] fun s ↦ s⁻¹ := by
+  have h₁ : (fun s : ℝ ↦ s ^ 1) =O[atTop] fun s ↦ s ^ (n - m) := by
+    rcases (show 1 ≤ n - m by omega).eq_or_lt with h' | h'
+    · rw [← h']
+    · exact (isLittleO_pow_pow_atTop_of_lt h').isBigO
+  refine (h₁.inv_rev ?_).congr' ?_ (by simp)
+  · filter_upwards [eventually_gt_atTop 0] with s hs h
+    exact absurd h (pow_ne_zero 1 hs.ne')
+  · filter_upwards [eventually_gt_atTop 0] with s hs
+    rw [pow_sub₀ _ hs.ne' h.le, mul_inv, inv_inv, mul_comm]
+
+/-- **Inverting a polynomial lower bound.** If `s⁻ⁿ = O(g s)` as `s → +∞`, then
+`(g s)⁻¹ = O(sⁿ)`: a function decaying no faster than `s⁻ⁿ` has an inverse growing no faster than
+`sⁿ`. -/
+theorem IsBigO.inv_rev_pow {𝕜 : Type*} [NormedDivisionRing 𝕜] {g : ℝ → 𝕜} {n : ℕ}
+    (h : (fun s : ℝ ↦ (s ^ n)⁻¹) =O[atTop] g) :
+    (fun s ↦ (g s)⁻¹) =O[atTop] fun s : ℝ ↦ s ^ n := by
+  simpa using h.inv_rev (by
+    filter_upwards [eventually_gt_atTop 0] with s hs h
+    exact absurd h (inv_ne_zero (pow_ne_zero n hs.ne')))
+
+/-- **Restriction of an oscillatory exponential bound to the positive real axis.** For purely
+imaginary `s` the factor `‖e^{s (z - a)}‖` is constant on the real axis, so a bound by it times
+`‖z‖ ^ p`, as `z → ∞` along a set containing all large positive reals, becomes the bound `x ^ p`. -/
+theorem IsBigO.comp_ofReal_of_norm_cexp_mul_rpow {E : Type*} [Norm E] {f : ℂ → E} {s a : ℂ}
+    {p : ℝ} {S : Set ℂ}
+    (h : f =O[Bornology.cobounded ℂ ⊓ 𝓟 S] fun z ↦ ‖Complex.exp (s * (z - a))‖ * ‖z‖ ^ p)
+    (hs : s.re = 0) (hS : ∀ᶠ x : ℝ in atTop, (x : ℂ) ∈ S) :
+    (fun x : ℝ ↦ f x) =O[atTop] fun x ↦ x ^ p := by
+  have hlim : Tendsto (fun x : ℝ ↦ (x : ℂ)) atTop (Bornology.cobounded ℂ ⊓ 𝓟 S) :=
+    tendsto_inf.2 ⟨RCLike.tendsto_ofReal_atTop_cobounded ℂ, tendsto_principal.2 hS⟩
+  refine (h.comp_tendsto hlim).trans (IsBigO.of_bound (Real.exp (s.im * a.im)) ?_)
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  have hre : (s * (x - a)).re = s.im * a.im := by simp [Complex.mul_re, hs]
+  simp only [Function.comp_apply, norm_mul, Complex.norm_exp, hre, Complex.norm_real,
+    Real.norm_of_nonneg hx.le, Real.norm_of_nonneg (Real.exp_pos _).le, le_refl]
+
 end Asymptotics
 
 namespace TauCeti
@@ -415,6 +633,13 @@ theorem mul_abs_pow_le_of_forall_mul_pow_le {a : ℕ → ℝ} {q A c : ℝ} (hq 
   calc a n * |c| ^ n = a n * q ^ n * (|c| / q) ^ n := by
         rw [div_pow]; field_simp
     _ ≤ A * (|c| / q) ^ n := by gcongr; exact hA n
+
+/-- **Exponential decay beats every power.** For `c > 0`, `e^{-c s} = o((s ^ k)⁻¹)` at `+∞`: the
+natural-power form of Mathlib's `isLittleO_exp_neg_mul_rpow_atTop`. -/
+theorem isLittleO_exp_neg_mul_inv_pow_atTop {c : ℝ} (hc : 0 < c) (k : ℕ) :
+    (fun s ↦ Real.exp (-c * s)) =o[atTop] fun s ↦ (s ^ k)⁻¹ :=
+  (isLittleO_exp_neg_mul_rpow_atTop hc (-k)).congr' EventuallyEq.rfl
+    ((eventually_gt_atTop 0).mono fun s hs ↦ by simp [Real.rpow_neg hs.le, Real.rpow_natCast])
 
 /-- A map between pseudometric spaces with `dist (u y) (u x) = O(dist y x)` as `y → x` is
 continuous at `x`. The difference estimate `dist (u y) (u y') = O(dist y y')` near `(x, x)` of a

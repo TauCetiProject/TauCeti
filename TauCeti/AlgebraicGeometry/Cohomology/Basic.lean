@@ -10,7 +10,8 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Terminal
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt
 public import Mathlib.Topology.Sheaves.Abelian
-public import TauCeti.Topology.Sheaves.Presheaf
+public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Sheaf
+public import Mathlib.Algebra.Category.Grp.AB
 import TauCeti.AlgebraicGeometry.Modules.Sections
 import Mathlib.Algebra.Category.Grp.Zero
 
@@ -34,7 +35,9 @@ For a scheme `X` and `M : X.Modules`, the main declarations are:
   `Scheme.Modules.cohomologyOnZeroEquiv` the identification of `H⁰(U, M)` with `Γ(M, U)`, and
   `Scheme.Modules.cohomologyOnTopIso` the identification of `Hⁿ(⊤, M)` with `Hⁿ(X, M)`;
 * `Scheme.Modules.subsingleton_cohomology_of_isEmpty`, the vanishing of all cohomology on the
-  empty scheme.
+  empty scheme;
+* `Scheme.Modules.subsingleton_cohomology_congr`, invariance of cohomology vanishing under
+  isomorphisms of `𝒪_X`-modules.
 
 The construction is stated for every sheaf of modules, which is the natural generality of sheaf
 cohomology. In particular it applies to finitely presented sheaves through their underlying
@@ -51,11 +54,33 @@ public section
 
 open CategoryTheory Limits TopologicalSpace AlgebraicGeometry
 
+universe u
+
+namespace AlgebraicGeometry.Scheme
+
+/-- Sheafification of presheaves of abelian groups on a scheme, as a named instance of high
+priority. Following the named-instance pattern of `TopCat.hasSheafify_addCommGrpCat` and
+`TopCat.Sheaf.hasExt_addCommGrpCat` in `TauCeti.Topology.Sheaves.Cohomology.Instances`, its only
+argument is the scheme, so the abbreviation `Scheme.Modules.Cohomology` keeps it as it is instead
+of abstracting it into an auxiliary proof, and every declaration about the cohomology of a scheme
+elaborates the same term. -/
+instance (priority := high) hasSheafify_addCommGrpCat (X : Scheme.{u}) :
+    HasSheafify (Opens.grothendieckTopology X) AddCommGrpCat.{u} :=
+  inferInstance
+
+/-- Sheaves of abelian groups on a scheme have small `Ext` groups, as a named instance of high
+priority, for the reason given at `AlgebraicGeometry.Scheme.hasSheafify_addCommGrpCat`: the kernel
+compares two cohomology groups of a scheme syntactically, instead of unfolding the abbreviation
+`CategoryTheory.Sheaf.H` to reconcile two proofs of this fact. -/
+instance (priority := high) hasExt_sheaf_addCommGrpCat (X : Scheme.{u}) :
+    HasExt.{u} (CategoryTheory.Sheaf (Opens.grothendieckTopology X) AddCommGrpCat.{u}) :=
+  inferInstance
+
+end AlgebraicGeometry.Scheme
+
 namespace TauCeti
 
 namespace AlgebraicGeometry
-
-universe u
 
 noncomputable section
 
@@ -80,6 +105,13 @@ abbrev cohomologyFunctor (X : Scheme.{u}) (i : ℕ) : X.Modules ⥤ AddCommGrpCa
 instance (X : Scheme.{u}) (i : ℕ) : (cohomologyFunctor X i).Additive :=
   inferInstanceAs ((_root_.SheafOfModules.toSheaf X.ringCatSheaf ⋙
     CategoryTheory.Sheaf.functorH.{u} _ i).Additive)
+
+/-- A zero module has no cohomology: Mathlib's `CategoryTheory.Sheaf.subsingleton_H_of_isZero`
+applied to the underlying abelian sheaf. -/
+lemma subsingleton_cohomology_of_isZero {M : X.Modules} (hM : IsZero M) (n : ℕ) :
+    Subsingleton (Cohomology M n) :=
+  CategoryTheory.Sheaf.subsingleton_H_of_isZero
+    ((_root_.SheafOfModules.toSheaf X.ringCatSheaf).map_isZero hM) n
 
 /-- Zeroth cohomology is canonically equivalent to the group of global sections.
 
@@ -117,6 +149,36 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_of_isEmp
     ext s
     exact AlgebraicGeometry.Scheme.Modules.section_ext_of_isEmpty _ _
   exact (AddCommGrpCat.isZero_iff_subsingleton).mp ((cohomologyFunctor X i).map_isZero hM)
+
+/-- An isomorphism of `𝒪_X`-modules induces an additive equivalence on cohomology. -/
+def _root_.AlgebraicGeometry.Scheme.Modules.cohomologyAddEquivOfIso
+    {M N : X.Modules} (e : M ≅ N) (q : ℕ) :
+    Cohomology M q ≃+ Cohomology N q :=
+  ((cohomologyFunctor X q).mapIso e).addCommGroupIsoToAddEquiv
+
+/-- Applying `cohomologyAddEquivOfIso` is the map on cohomology induced by `e.hom`. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyAddEquivOfIso_apply
+    {M N : X.Modules} (e : M ≅ N) (q : ℕ) (x : Cohomology M q) :
+    _root_.AlgebraicGeometry.Scheme.Modules.cohomologyAddEquivOfIso e q x =
+      (cohomologyFunctor X q).map e.hom x :=
+  (rfl)
+
+/-- Applying the inverse of `cohomologyAddEquivOfIso` is the map on cohomology induced by
+`e.inv`. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.Modules.cohomologyAddEquivOfIso_symm_apply
+    {M N : X.Modules} (e : M ≅ N) (q : ℕ) (x : Cohomology N q) :
+    (_root_.AlgebraicGeometry.Scheme.Modules.cohomologyAddEquivOfIso e q).symm x =
+      (cohomologyFunctor X q).map e.inv x :=
+  (rfl)
+
+/-- Isomorphic sheaves of modules have trivial cohomology in the same degrees. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.subsingleton_cohomology_congr
+    {M N : X.Modules} (e : M ≅ N) (q : ℕ) :
+    Subsingleton (Cohomology M q) ↔ Subsingleton (Cohomology N q) :=
+  Equiv.subsingleton_congr
+    (_root_.AlgebraicGeometry.Scheme.Modules.cohomologyAddEquivOfIso e q).toEquiv
 
 section Opens
 

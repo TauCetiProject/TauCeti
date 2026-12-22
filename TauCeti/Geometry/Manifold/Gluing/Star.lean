@@ -84,12 +84,8 @@ private theorem isLocalDiffeomorph_apply_inclusion_starOverlap {i j : J} (hij : 
     (hψ : IsLocalDiffeomorph I I n (ψ i)) :
     IsLocalDiffeomorph I I n fun y : starOverlap ψ i j ↦
       (ψ i (Opens.inclusion (starOverlap_le hij) y) : X) := fun y ↦ by
-  -- The inclusion of the overlap into `W i` is a local diffeomorphism, since its composite with
-  -- the inclusion of `W i` is the inclusion of the overlap.
   have hincl : IsLocalDiffeomorphAt I I n (Opens.inclusion (starOverlap_le (ψ := ψ) hij)) y :=
-    IsLocalDiffeomorphAt.of_comp_left (f := (Subtype.val : W i → U i))
-      (isLocalDiffeomorph_subtype_val y) (isLocalDiffeomorph_subtype_val _)
-      (continuous_inclusion _).continuousAt
+    isLocalDiffeomorph_inclusion _ y
   exact (hincl.comp (hg := hψ _)).comp (hg := isLocalDiffeomorph_subtype_val _)
 
 /-- **The transitions of a star gluing are local diffeomorphisms.** If every attaching map `ψ i` is

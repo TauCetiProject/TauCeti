@@ -81,6 +81,9 @@ extensions is the subject of `TauCeti/Topology/Algebra/GroupExtension/Cohomology
   Hausdorff extension.
 * `TauCeti.GroupExtension.exists_continuous_section`: the projection of a profinite extension to a
   Hausdorff group has a continuous normalized section.
+* `TauCeti.GroupExtension.continuousAt_factorSet`: the factor set of a normalized section is
+  continuous at `(g, h)` when the section is continuous at `g`, `h` and `g * h` and the kernel
+  carries the induced topology.
 * `TauCeti.GroupExtension.continuous_factorSet`: the factor set of a continuous normalized section
   is continuous whenever the inclusion of the kernel is an embedding, as a compact kernel of a
   Hausdorff extension is.
@@ -196,6 +199,21 @@ section FactorSet
 variable [CommGroup M] [TopologicalSpace M] [MulDistribMulAction G M]
   {S : GroupExtension M E G}
 
+/-- When the kernel carries the topology induced by the inclusion, the factor set of a normalized
+section is continuous at `(g, h)` as soon as the section is continuous at `g`, at `h` and at
+`g * h`: its image under the inclusion is `σ g * σ h * (σ (g * h))⁻¹`. Of `E` only the
+multiplication and the inversion are asked to be continuous. -/
+theorem continuousAt_factorSet [ContinuousMul E] [ContinuousInv E] [ContinuousMul G]
+    (σ : S.Section) (hσ : σ 1 = 1) (hact : S.InducesAction) (hinl : Topology.IsInducing ⇑S.inl)
+    {p : G × G} (h₁ : ContinuousAt σ p.1) (h₂ : ContinuousAt σ p.2)
+    (h₃ : ContinuousAt σ (p.1 * p.2)) :
+    ContinuousAt (factorSet σ hσ hact) p := by
+  have e : ⇑S.inl ∘ ⇑(factorSet σ hσ hact) = fun p : G × G => σ p.1 * σ p.2 * (σ (p.1 * p.2))⁻¹ :=
+    funext fun p => inl_factorSet σ hσ hact p.1 p.2
+  rw [hinl.continuousAt_iff, e]
+  exact ((h₁.comp continuousAt_fst).mul (h₂.comp continuousAt_snd)).mul
+    (h₃.comp (f := fun p : G × G => p.1 * p.2) continuous_mul.continuousAt).inv
+
 /-- **The factor set of a continuous normalized section is continuous** as soon as the kernel
 carries the subspace topology of its image: the factor set is continuous exactly because its image
 under the inclusion, the failure `σ g * σ h * (σ (g * h))⁻¹` of the section to be a homomorphism, is
@@ -206,14 +224,9 @@ continuous. -/
 theorem continuous_factorSet [ContinuousMul E] [ContinuousInv E] [ContinuousMul G]
     (hinl : Topology.IsEmbedding ⇑S.inl)
     {σ : S.Section} (hσc : Continuous ⇑σ) (hσ : σ 1 = 1) (hact : S.InducesAction) :
-    Continuous ⇑(factorSet σ hσ hact) := by
-  refine hinl.continuous_iff.2 ?_
-  have hfs : ⇑S.inl ∘ ⇑(factorSet σ hσ hact)
-      = fun p : G × G => σ p.1 * σ p.2 * (σ (p.1 * p.2))⁻¹ :=
-    funext fun p => inl_factorSet σ hσ hact p.1 p.2
-  rw [hfs]
-  exact ((hσc.comp continuous_fst).mul (hσc.comp continuous_snd)).mul
-    (hσc.comp (continuous_fst.mul continuous_snd)).inv
+    Continuous ⇑(factorSet σ hσ hact) :=
+  continuous_iff_continuousAt.2 fun _ => continuousAt_factorSet σ hσ hact hinl.isInducing
+    hσc.continuousAt hσc.continuousAt hσc.continuousAt
 
 /-- The comparison map `⟨a, g⟩ ↦ inl a * σ g` out of the twisted product is continuous when the
 section is. Only the multiplication of `E` has to be continuous: the map is a product of two
@@ -239,17 +252,10 @@ theorem continuous_factorSetToGroupExtensionEquiv_symm [ContinuousMul E] [Contin
     (hinl : Topology.IsEmbedding ⇑S.inl) (hrh : Continuous S.rightHom) {σ : S.Section}
     (hσc : Continuous ⇑σ) (hσ : σ 1 = 1) (hact : S.InducesAction) :
     Continuous ⇑(factorSetToGroupExtensionEquiv σ hσ hact).symm := by
-  have hright : ∀ y : E, ((factorSetToGroupExtensionEquiv σ hσ hact).symm y).right =
-      S.rightHom y := fun y => by
-    have h := GroupExtension.Equiv.rightHom_map (factorSetToGroupExtensionEquiv σ hσ hact).symm y
-    rwa [FactorSet.groupExtension_rightHom, FactorSet.rightHom_apply] at h
+  have hright := factorSetToGroupExtensionEquiv_symm_apply_right σ hσ hact
   have hleft : ∀ y : E, S.inl ((factorSetToGroupExtensionEquiv σ hσ hact).symm y).left =
-      y * (σ (S.rightHom y))⁻¹ := fun y => by
-    have hy : factorSetToGroupExtensionEquiv σ hσ hact
-        ((factorSetToGroupExtensionEquiv σ hσ hact).symm y) = y :=
-      (factorSetToGroupExtensionEquiv σ hσ hact).apply_symm_apply y
-    rw [factorSetToGroupExtensionEquiv_apply, hright] at hy
-    exact eq_mul_inv_of_mul_eq hy
+      y * (σ (S.rightHom y))⁻¹ := fun y =>
+    eq_mul_inv_of_mul_eq (inl_factorSetToGroupExtensionEquiv_symm_left_mul σ hσ hact y)
   refine FactorSet.Extension.isInducing_leftRight.continuous_iff.2 ?_
   refine Continuous.prodMk ?_ (hrh.congr fun y => (hright y).symm)
   refine hinl.continuous_iff.2 ?_

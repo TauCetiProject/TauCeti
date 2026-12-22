@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 public import TauCeti.Analysis.Complex.GrowthOrder.Logarithmic
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Growth
+import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 
 /-!
 # The order of the reciprocal Gamma functions
@@ -65,20 +66,15 @@ theorem orderLE_inv_Gammaℂ : OrderLE (fun s ↦ (Gammaℂ s)⁻¹) 1 :=
 `‖Γ(-n - 1/2)⁻¹‖ = Γ(n + 3/2)/π`. -/
 theorem norm_inv_Gamma_neg_nat_sub_half (n : ℕ) :
     ‖(Gamma (-n - 1 / 2))⁻¹‖ = Real.Gamma (n + 3 / 2) / π := by
-  have hrefl := Real.Gamma_mul_Gamma_one_sub (-n - 1 / 2)
-  have hsin : |Real.sin (π * (-n - 1 / 2))| = 1 := by
-    have : π * (-n - 1 / 2) = -((n : ℝ) * π + π / 2) := by ring
-    simp only [this, Real.sin_neg, abs_neg, Real.sin_add_pi_div_two, Real.cos_nat_mul_pi,
-      abs_pow, abs_one, one_pow]
+  have h := congrArg norm (Int.inv_Gamma_one_half_sub ((n + 1 : ℕ) : ℤ))
+  have hsub : (1 / 2 - ((n + 1 : ℕ) : ℤ) : ℂ) = -n - 1 / 2 := by push_cast; ring
+  have hadd : (1 / 2 + ((n + 1 : ℕ) : ℤ) : ℂ) = ((n + 3 / 2 : ℝ) : ℂ) := by
+    push_cast
+    ring
   have hpos : 0 < Real.Gamma (n + 3 / 2) := Real.Gamma_pos_of_pos (by positivity)
-  have h1 : (1 : ℝ) - (-n - 1 / 2) = n + 3 / 2 := by ring
-  have habs : |Real.Gamma (-n - 1 / 2)| * Real.Gamma (n + 3 / 2) = π := by
-    have h := congrArg abs hrefl
-    simp only [h1, abs_mul, abs_div, hsin, abs_of_pos hpos, abs_of_pos Real.pi_pos, div_one] at h
-    exact h
-  have hcast : (-(n : ℂ) - 1 / 2) = ((-n - 1 / 2 : ℝ) : ℂ) := by push_cast; ring
-  rw [hcast, Gamma_ofReal, norm_inv, Complex.norm_real, Real.norm_eq_abs, ← habs]
-  field_simp [hpos.ne']
+  simpa only [hsub, hadd, norm_div, norm_mul, norm_zpow, norm_neg, norm_one, one_zpow,
+    one_mul, Gamma_ofReal, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hpos,
+    abs_of_pos Real.pi_pos] using h
 
 /-- `n! ≤ Γ(n + 3/2)` for `n ≥ 1`, by monotonicity of `Γ` on `[2, ∞)`. -/
 private theorem factorial_le_Gamma_add_three_halves {n : ℕ} (hn : 1 ≤ n) :

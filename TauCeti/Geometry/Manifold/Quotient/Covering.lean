@@ -56,7 +56,7 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 theorem contMDiffConstSMul (hq : IsQuotientCoveringMap q G) (hp : IsLocalDiffeomorph I I' n q) :
     ContMDiffConstSMul I n G M where
   contMDiff_const_smul g := by
-    refine ContMDiff.of_comp_isLocalDiffeomorph hp (hq.continuous_const_smul g) ?_
+    refine (hp.comp_contMDiff_iff (hq.continuous_const_smul g)).1 ?_
     have hcomp : q ∘ (g • ·) = q := funext fun _ ↦ hq.map_smul g
     rw [hcomp]
     exact hp.contMDiff

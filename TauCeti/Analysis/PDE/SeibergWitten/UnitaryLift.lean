@@ -118,6 +118,9 @@ canonical lift as a homomorphism of structure groups.
 * `TauCeti.SeibergWitten.spinCUnitary_mem_canonicalLineFixingSubgroup` and
   `TauCeti.SeibergWitten.spinCCircle_mem_canonicalLineFixingSubgroup`: the quaternionic frame lift
   `e.spinCUnitary` and the plane lift `spinCCircle` on `⟨e₂, e₃⟩` fix the canonical eigenspace.
+* `TauCeti.SeibergWitten.realSpinCGroupHom_unitarySpinCLift_mem_canonicalLineFixingSubgroup`: so
+  does the coordinate lift `TauCeti.unitarySpinCLift` of `U(ℝ⁴, J₀)`, read on `V` through a frame
+  carrying `J₀` to `J`.
 * `toSpecialOrthogonal_mem_unitaryGroup_of_mem_canonicalLineFixingSubgroup`,
   `eq_one_of_mem_canonicalLineFixingSubgroup_of_toSpecialOrthogonal_eq_one` and
   `exists_mem_canonicalLineFixingSubgroup_toSpecialOrthogonal_eq_of_mem_unitaryGroup`: the three
@@ -432,6 +435,27 @@ theorem spinCUnitary_mem_canonicalLineFixingSubgroup {e : OrthonormalBasis (Fin 
     Subtype.ext hcu
   rw [map_mul, map_mul, mul_apply_eq_comp, hcu', map_smul, hcu', smul_smul, ← sq, hc2, one_smul]
 
+/-- **The unitary lift of `ℝ⁴` fixes the canonical eigenspace of the model.** Let `J` be the
+complex structure of `V` corresponding to `J₀` under the frame `b`. Then, read on `V` through `b`,
+the coordinate lift `TauCeti.unitarySpinCLift g` acts trivially on the `-2i`-eigenspace of `c₂(ω)`
+in the positive half-spinors of every complex Clifford module, Taubes's canonical line. -/
+theorem realSpinCGroupHom_unitarySpinCLift_mem_canonicalLineFixingSubgroup
+    {J₀ : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))}
+    (hJ₀ : ∀ v, (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
+      ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) v) = -v)
+    (e : OrthonormalBasis (Fin 4) ℝ (EuclideanSpace ℝ (Fin 4)))
+    (h₀ : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e 0) = e 1)
+    (h₂ : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e 2) = e 3)
+    (hQ : ∀ v, Q v = -‖v‖ ^ 2) (b : OrthonormalBasis (Fin 4) ℝ V)
+    (hJ : ∀ w, J (b.repr.symm w) =
+      b.repr.symm ((J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) w)) (hQ₀ : Q ≠ 0)
+    (g : Subgroup.centralizer {J₀}) :
+    b.realSpinCGroupHom hQ (nondegenerate_realCliffordForm 4 0).ne_zero hQ₀
+        (unitarySpinCLift hJ₀ e h₀ h₂ g) ∈
+      canonicalLineFixingSubgroup o ρ J hQ₀ := by
+  rw [realSpinCGroupHom_unitarySpinCLift hJ₀ e h₀ h₂ hQ hQ₀ b g]
+  exact spinCUnitary_mem_canonicalLineFixingSubgroup hQ (by simp [hJ, h₀]) (by simp [hJ, h₂]) hQ₀ _
+
 /-- **Every unitary rotation lifts to the subgroup fixing the canonical eigenspace**, on every
 complex Clifford module `W`: in any unitary frame `e`, the quaternionic lift `e.spinCUnitary`
 provides the lift. -/
@@ -517,7 +541,7 @@ private theorem exists_symm_apply_eq_of_bivectorExterior_apply {μ : ℂ}
   refine ⟨⟨j.symm β, hmem⟩, rfl, ?_⟩
   have h := map_apply_of_forall_ιₛₗ (fun r ↦ Complex.conj_ofReal r)
     (U := j.symm.toLinearMap) hj' (bivectorExterior Q J.kahlerForm) β
-  simp only [LinearEquiv.coe_coe, hβ, map_smulₛₗ] at h
+  simp only [LinearEquiv.coe_toLinearMap, hβ, map_smulₛₗ] at h
   exact h.symm
 
 include hj in
@@ -795,12 +819,12 @@ theorem det_unitaryLift (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) (ho : J.orie
   set g := (unitaryGroupFrameEquiv hQ h₀ h₂).symm A
   let C := (AlmostComplexStructure.basisOfOrthonormalBasisFinFour h₀ h₂).equivFun
   rw [unitaryLift_eq_spinCUnitary (ρ := ρ) hQ h₀ h₂ ho hQ₀ A, e.det_spinCUnitary hQ hQ₀,
-    Matrix.UnitaryGroup.coe_detCircle, ← LinearMap.det_toLin', ← LinearMap.det_conj _ C.symm]
+    Matrix.UnitaryGroup.coe_detCircle, ← Matrix.det_mulVecLin, ← LinearMap.det_conj _ C.symm]
   congr 1
   refine LinearMap.ext fun v ↦ C.injective ?_
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_symm,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_symm,
     LinearEquiv.apply_symm_apply, IsComplexLinearMap.toComplexLinearMap_apply,
-    Matrix.toLin'_apply]
+    Matrix.mulVecLin_apply]
   rw [AlmostComplexStructure.basisOfOrthonormalBasisFinFour_equivFun_apply,
     AlmostComplexStructure.basisOfOrthonormalBasisFinFour_equivFun_apply]
   have hAg : (unitaryGroupFrameEquiv hQ h₀ h₂ g :

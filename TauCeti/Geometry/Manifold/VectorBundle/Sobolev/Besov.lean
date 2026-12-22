@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.ChangeOfBump
+public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Embedding
 public import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BesselPotential
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalBesov
 import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Local
 import TauCeti.Analysis.Normed.Operator.Banach
@@ -805,6 +807,14 @@ theorem memBesov_iff_forall_isLocallyMemBesovAt {T : BundleTest I F V →L_c[ℝ
       Distribution.isLocallyMemBesovAt_iff_exists_ne_zero_memBesov_cutoffTempered.2 ⟨χ, hχ, hS⟩)
     fun _ _ _ ↦ Distribution.memBesov_cutoffTempered_of_forall_isLocallyMemBesovAt).trans <|
     forall_congr' fun _ ↦ BundleTest.isLocallyMemBesovAt_def.symm
+
+/-- **Smooth functionals are Besov of every order.** On a manifold without boundary, a real
+functional on bundle tests with empty singular support is `B^s_{p,q}` with respect to `A` for
+every real `s` and all `1 ≤ p, q ≤ ∞`. -/
+theorem memBesov_of_singularSupport_eq_empty [I.Boundaryless] {T : BundleTest I F V →L_c[ℝ] ℝ}
+    (hT : BundleTest.singularSupport I T = ∅) : A.MemBesov φ s p q T :=
+  (A.memBesov_iff_forall_isLocallyMemBesovAt φ).2 fun _ ↦
+    BundleTest.isLocallyMemBesovAt_of_notMem_singularSupport <| by simp [hT]
 
 /-- **Independence of the partition.** A real functional on bundle tests is `B^s_{p,q}` with
 respect to one square chart partition of `V` exactly when it is `B^s_{p,q}` with respect to any

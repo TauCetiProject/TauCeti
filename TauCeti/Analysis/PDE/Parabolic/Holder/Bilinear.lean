@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation
+public import TauCeti.Analysis.PDE.Parabolic.Holder.Interpolation.Basic
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Trace
 public import TauCeti.Analysis.Holder.Bilinear
 import Mathlib.Analysis.Calculus.FDeriv.Bilinear
@@ -45,7 +45,7 @@ in parabolic Schauder estimates uses.
 * `ContinuousLinearMap.norm_compParabolicC2Holder₂_le`: the operator-norm bound `1200 ‖B‖`.
 * `ContinuousLinearMap.norm_valueL_compParabolicC2Holder₂_le`: the supremum-norm bound
   `‖B u v‖_∞ ≤ ‖B‖ ‖u‖_∞ ‖v‖_∞`.
-* `ContinuousLinearMap.spatialTrace_compParabolicC2Holder₂_eq_zero`: `B u v` has vanishing trace
+* `ContinuousLinearMap.spatialTraceL_compParabolicC2Holder₂_eq_zero`: `B u v` has vanishing trace
   at every time where `v` does.
 * `ContinuousLinearMap.norm_compHolder₂_valueHolderL_le_of_eq_zero`: the product of `u` with a
   Hölder factor vanishing before a time `s` only sees the Hölder norm of `u` after `s`.
@@ -284,12 +284,12 @@ theorem norm_valueL_compParabolicC2Holder₂_le (u : ParabolicC2HolderSpace α E
     exact (B.le_opNorm₂ _ _).trans (by gcongr)
 
 /-- If `v` has vanishing trace at time `t`, so does `B u v`. -/
-theorem spatialTrace_compParabolicC2Holder₂_eq_zero (u : ParabolicC2HolderSpace α E F hab)
-    {v : ParabolicC2HolderSpace α E G hab} {t : Icc a b} (hv : v.spatialTrace t = 0) :
-    (B.compParabolicC2Holder₂ hα u v).spatialTrace t = 0 :=
+theorem spatialTraceL_compParabolicC2Holder₂_eq_zero (u : ParabolicC2HolderSpace α E F hab)
+    {v : ParabolicC2HolderSpace α E G hab} {t : Icc a b} (hv : spatialTraceL t v = 0) :
+    spatialTraceL t (B.compParabolicC2Holder₂ hα u v) = 0 :=
   CkHolderSpace.ext fun x ↦ by
     have h := congrArg (· x) hv
-    simp only [spatialTrace_apply, CkHolderSpace.coe_zero, Pi.zero_apply] at h
+    simp only [spatialTraceL_apply, CkHolderSpace.coe_zero, Pi.zero_apply] at h
     simp [h]
 
 /-- Applying the flipped bilinear map is the flipped bilinear map of order-two spaces. -/

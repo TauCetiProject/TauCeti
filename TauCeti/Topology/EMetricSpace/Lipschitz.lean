@@ -16,6 +16,7 @@ import Mathlib.Topology.Metrizable.Basic
 
 import Mathlib.Topology.MetricSpace.Isometry
 import Mathlib.Topology.MetricSpace.Lipschitz
+import TauCeti.Topology.UniformSpace.Complete
 
 /-!
 # Lipschitz maps from extended metric spaces
@@ -24,7 +25,9 @@ This file gives a real-valued Lipschitz estimate for the extended distance from 
 records non-expansiveness (`edist` contraction) of `ENNReal.toReal` and `ENNReal.ofReal`
 (`ENNReal.edist_toReal_le`, `ENNReal.edist_ofReal_le`; stated directly in terms of `edist` because
 `ℝ≥0∞` carries `WeakEMetricSpace` rather than `PseudoEMetricSpace`), shows that the inclusion of a
-subset into a larger subset is `1`-Lipschitz, records that a map Lipschitz on a set is locally
+subset into a larger subset is `1`-Lipschitz, shows that a binary operation whose extended
+distances are bounded by the sum of those of its arguments is `2`-Lipschitz on the product
+(`LipschitzWith.uncurry_of_edist_le_add`), records that a map Lipschitz on a set is locally
 Lipschitz on that set (`LipschitzOnWith.locallyLipschitzOn`), covers any separable set on which a
 map is locally Lipschitz by countably many open sets on whose intersections with the set the map is
 Lipschitz (`LocallyLipschitzOn.exists_open_cover_lipschitzOnWith`), and shows
@@ -32,9 +35,18 @@ Lipschitz (`LocallyLipschitzOn.exists_open_cover_lipschitzOnWith`), and shows
 image, that composing a function locally Lipschitz on a set with a locally Lipschitz map keeps it
 locally Lipschitz on that set.
 
+`LipschitzWith.pi` assembles maps into a finite product with the sup extended metric from a
+common coordinate bound, and `LipschitzWith.piMap` applies this bound to `Pi.map`.
+
 `LipschitzOnWith.closure_of_continuousWithinAt` extends a Lipschitz bound to the closure when
 continuity is supplied only at the added points. `LipschitzOnWith.Icc_of_Ico` specializes this
 to a half-open real interval. `LipschitzOnWith.edist_apply_min_le` controls a backward time clamp.
+
+Completeness gives a limit as a Lipschitz curve approaches the right endpoint from the left
+(`LipschitzOnWith.exists_tendsto_nhdsLT`). The extended distance to that limit is bounded by
+`L * edist s T` (`LipschitzOnWith.edist_le_mul_edist_of_tendsto_nhdsLT`), and in a pseudometric
+space the real distance is bounded by `L * (T - s)`
+(`LipschitzOnWith.dist_le_mul_sub_of_tendsto_nhdsLT`).
 
 The declaration `TauCeti.lipschitzWith_toReal_edist` and its proof follow
 [Mathlib pull request #41839](https://github.com/leanprover-community/mathlib4/pull/41839),
@@ -67,6 +79,33 @@ theorem lipschitzWith_toReal_edist {X : Type*} [PseudoEMetricSpace X] (a : X) :
 
 end TauCeti
 
+/-- A binary operation that moves by at most the sum of the moves of its two arguments,
+`edist (f a b) (f a' b') ≤ edist a a' + edist b b'`, is `2`-Lipschitz as a map on the product. -/
+theorem LipschitzWith.uncurry_of_edist_le_add {α β γ : Type*} [PseudoEMetricSpace α]
+    [PseudoEMetricSpace β] [PseudoEMetricSpace γ] {f : α → β → γ}
+    (h : ∀ a b a' b', edist (f a b) (f a' b') ≤ edist a a' + edist b b') :
+    LipschitzWith 2 (Function.uncurry f) := by
+  simpa only [one_add_one_eq_two] using
+    LipschitzWith.uncurry (fun b ↦ .of_edist_le fun a a' ↦ by simpa using h a b a' b)
+      (fun a ↦ .of_edist_le fun b b' ↦ by simpa using h a b a b')
+
+/-- A family of `K`-Lipschitz maps with a common domain gives a `K`-Lipschitz map into the
+finite product with the sup extended metric. -/
+protected theorem LipschitzWith.pi {ι α : Type*} [Fintype ι] [PseudoEMetricSpace α]
+    {Y : ι → Type*} [∀ i, PseudoEMetricSpace (Y i)] {K : ℝ≥0} {f : ∀ i, α → Y i}
+    (hf : ∀ i, LipschitzWith K (f i)) : LipschitzWith K (fun x i ↦ f i x) :=
+  fun x y ↦ edist_pi_le_iff.mpr fun i ↦ hf i x y
+
+/-- If each coordinate map is `K`-Lipschitz, then `Pi.map` is `K`-Lipschitz for the
+sup extended metrics on the finite products. -/
+protected theorem LipschitzWith.piMap {ι : Type*} [Fintype ι] {X Y : ι → Type*}
+    [∀ i, PseudoEMetricSpace (X i)] [∀ i, PseudoEMetricSpace (Y i)]
+    {K : ℝ≥0} {f : ∀ i, X i → Y i} (hf : ∀ i, LipschitzWith K (f i)) :
+    LipschitzWith K (Pi.map f) :=
+  LipschitzWith.pi fun i ↦ by
+    simpa only [Pi.map_apply, Function.comp_def, Function.eval_apply, mul_one] using
+      (hf i).comp (LipschitzWith.eval i)
+
 /-- A Lipschitz bound extends to the closure if the prescribed values at the added points are
 continuous limits from the original set. Continuity on the original set follows from the bound. -/
 theorem LipschitzOnWith.closure_of_continuousWithinAt {X Y : Type*} [PseudoEMetricSpace X]
@@ -98,6 +137,41 @@ theorem LipschitzOnWith.Icc_of_Ico {Y : Type*} [PseudoEMetricSpace Y] {f : ℝ �
     have hxy : x = y := by linarith [not_lt.mp hab, hx.1, hx.2, hy.1, hy.2]
     subst y
     simp
+
+/-- A Lipschitz curve into a complete pseudo-emetric space admits a limit at the right endpoint. -/
+theorem LipschitzOnWith.exists_tendsto_nhdsLT {Y : Type*} [PseudoEMetricSpace Y]
+    [CompleteSpace Y] {a T : ℝ} {f : ℝ → Y} {L : ℝ≥0}
+    (hf : LipschitzOnWith L f (Ico a T)) (haT : a < T) :
+    ∃ p, Tendsto f (𝓝[<] T) (𝓝 p) := by
+  rw [← nhdsWithin_Ico_eq_nhdsLT haT]
+  apply hf.uniformContinuousOn.exists_tendsto_nhdsWithin
+  rw [closure_Ico haT.ne]
+  exact ⟨haT.le, le_rfl⟩
+
+/-- The extended distance to a left limit is bounded by the Lipschitz constant times the
+extended distance to the endpoint. -/
+theorem LipschitzOnWith.edist_le_mul_edist_of_tendsto_nhdsLT {Y : Type*} [PseudoEMetricSpace Y]
+    {a T s : ℝ} {f : ℝ → Y} {g : Y} {L : ℝ≥0}
+    (hf : LipschitzOnWith L f (Ico a T)) (hs : s ∈ Ico a T)
+    (hg : Tendsto f (𝓝[<] T) (𝓝 g)) : edist (f s) g ≤ L * edist s T := by
+  have hid : Tendsto (fun t : ℝ ↦ t) (𝓝[<] T) (𝓝 T) :=
+    tendsto_nhdsWithin_of_tendsto_nhds tendsto_id
+  exact le_of_tendsto_of_tendsto (tendsto_const_nhds.edist hg)
+    (ENNReal.Tendsto.const_mul (tendsto_const_nhds.edist hid) (Or.inr ENNReal.coe_ne_top))
+    (by filter_upwards [Ico_mem_nhdsLT (hs.1.trans_lt hs.2)] with t ht
+        exact hf hs ht)
+
+/-- The distance to a left limit is bounded by the Lipschitz constant times the remaining time. -/
+theorem LipschitzOnWith.dist_le_mul_sub_of_tendsto_nhdsLT {Y : Type*} [PseudoMetricSpace Y]
+    {a T s : ℝ} {f : ℝ → Y} {g : Y} {L : ℝ≥0}
+    (hf : LipschitzOnWith L f (Ico a T)) (hs : s ∈ Ico a T)
+    (hg : Tendsto f (𝓝[<] T) (𝓝 g)) : dist (f s) g ≤ L * (T - s) := by
+  have h := hf.edist_le_mul_edist_of_tendsto_nhdsLT hs hg
+  have hL : 0 ≤ (L : ℝ) := L.coe_nonneg
+  have hdist : dist (f s) g ≤ L * dist s T := by
+    apply (ENNReal.ofReal_le_ofReal_iff (mul_nonneg hL dist_nonneg)).1
+    simpa only [edist_dist, ENNReal.ofReal_mul hL, ENNReal.ofReal_coe_nnreal] using h
+  simpa only [Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr hs.2.le), neg_sub] using hdist
 
 /-- A Lipschitz bound on `[a, b]` controls displacement under clamping a time at `a`.
 If the time is already at most `a`, the displacement is zero. -/

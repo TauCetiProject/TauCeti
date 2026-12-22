@@ -89,7 +89,7 @@ theorem cliffordReverseDual_cliffordProdTensor_eq_conj
   obtain ⟨z, rfl⟩ := (dualDistribEquiv R E F).surjective Φ
   rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
   simpa only [LinearMap.comp_apply, ← toLinearMap_dualDistribEquiv,
-    LinearEquiv.coe_coe] using
+    LinearEquiv.coe_toLinearMap] using
     (LinearMap.congr_fun (dualDistrib_cliffordProdTensor ρ₁ γ hγ hγρ ρ₂ a) z).symm
 
 end AlgHom

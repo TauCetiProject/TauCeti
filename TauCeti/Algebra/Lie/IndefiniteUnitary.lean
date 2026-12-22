@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 public import TauCeti.Algebra.Lie.Orthogonal.Basic
+public import TauCeti.Algebra.Lie.Unitary.Form
 import Mathlib.LinearAlgebra.Matrix.PosDef
 import Mathlib.RingTheory.Complex
 import TauCeti.Algebra.Lie.GeneralLinear.Killing
@@ -88,30 +89,16 @@ variable (p q : Type*) [Fintype p] [Fintype q] [DecidableEq p] [DecidableEq q]
 
 /-- The **indefinite unitary Lie algebra** `𝔲(p, q)`: the real Lie subalgebra of the complex
 matrices `X` with `Xᴴ J = -(J X)`, for `J = diag(1, …, 1, -1, …, -1)` the Gram matrix of the
-Hermitian form of signature `(p, q)`. It is the Lie algebra of the indefinite unitary group
-`TauCeti.Matrix.indefiniteUnitaryGroup p q ℂ`. -/
-def indefiniteUnitaryLieAlgebra : LieSubalgebra ℝ (Matrix (p ⊕ q) (p ⊕ q) ℂ) where
-  carrier := {X | Xᴴ * indefiniteDiagonal p q ℂ = -(indefiniteDiagonal p q ℂ * X)}
-  add_mem' {X Y} hX hY := by
-    simp only [Set.mem_ofPred_eq, conjTranspose_add, Matrix.add_mul, Matrix.mul_add, neg_add] at *
-    rw [hX, hY]
-  zero_mem' := by simp
-  smul_mem' r X hX := by
-    simp only [Set.mem_ofPred_eq, conjTranspose_smul, star_trivial, Matrix.smul_mul,
-      Matrix.mul_smul] at *
-    rw [hX, smul_neg]
-  lie_mem' {X Y} hX hY := by
-    simp only [Set.mem_ofPred_eq] at hX hY ⊢
-    -- `hX` and `hY` with a right factor, to rewrite right-associated products.
-    have hX' (A : Matrix (p ⊕ q) (p ⊕ q) ℂ) :
-        Xᴴ * (indefiniteDiagonal p q ℂ * A) = -(indefiniteDiagonal p q ℂ * (X * A)) := by
-      rw [← Matrix.mul_assoc, hX, Matrix.neg_mul, Matrix.mul_assoc]
-    have hY' (A : Matrix (p ⊕ q) (p ⊕ q) ℂ) :
-        Yᴴ * (indefiniteDiagonal p q ℂ * A) = -(indefiniteDiagonal p q ℂ * (Y * A)) := by
-      rw [← Matrix.mul_assoc, hY, Matrix.neg_mul, Matrix.mul_assoc]
-    simp only [Ring.lie_def, conjTranspose_sub, conjTranspose_mul, Matrix.sub_mul,
-      Matrix.mul_sub, Matrix.mul_assoc, hX, hY, hX', hY', Matrix.mul_neg, neg_neg]
-    abel
+Hermitian form of signature `(p, q)`, that is, `Matrix.unitaryLieAlgebraOf J`. It is the Lie
+algebra of the indefinite unitary group `TauCeti.Matrix.indefiniteUnitaryGroup p q ℂ`. -/
+def indefiniteUnitaryLieAlgebra : LieSubalgebra ℝ (Matrix (p ⊕ q) (p ⊕ q) ℂ) :=
+  unitaryLieAlgebraOf (indefiniteDiagonal p q ℂ)
+
+/-- `𝔲(p, q)` is the unitary Lie algebra `Matrix.unitaryLieAlgebraOf J` of the indefinite
+diagonal matrix `J`, so the general `𝔲(J)` API applies to it. -/
+theorem indefiniteUnitaryLieAlgebra_def :
+    indefiniteUnitaryLieAlgebra p q = unitaryLieAlgebraOf (indefiniteDiagonal p q ℂ) :=
+  (rfl)
 
 variable {p q}
 
@@ -120,21 +107,21 @@ variable {p q}
 theorem mem_indefiniteUnitaryLieAlgebra_iff {X : Matrix (p ⊕ q) (p ⊕ q) ℂ} :
     X ∈ indefiniteUnitaryLieAlgebra p q ↔
       Xᴴ * indefiniteDiagonal p q ℂ = -(indefiniteDiagonal p q ℂ * X) :=
-  Iff.rfl
+  mem_unitaryLieAlgebraOf_iff
 
 /-- Membership in `𝔲(p, q)` as the equation `J Xᴴ J = -X`. -/
 theorem mem_indefiniteUnitaryLieAlgebra_iff' {X : Matrix (p ⊕ q) (p ⊕ q) ℂ} :
     X ∈ indefiniteUnitaryLieAlgebra p q ↔
-      indefiniteDiagonal p q ℂ * Xᴴ * indefiniteDiagonal p q ℂ = -X := by
-  rw [mem_indefiniteUnitaryLieAlgebra_iff]
-  constructor
-  · intro h
-    rw [Matrix.mul_assoc, h, Matrix.mul_neg, indefiniteDiagonal_mul_indefiniteDiagonal_mul]
-  · intro h
-    calc Xᴴ * indefiniteDiagonal p q ℂ = indefiniteDiagonal p q ℂ *
-          (indefiniteDiagonal p q ℂ * Xᴴ * indefiniteDiagonal p q ℂ) := by
-          rw [Matrix.mul_assoc, indefiniteDiagonal_mul_indefiniteDiagonal_mul]
-      _ = -(indefiniteDiagonal p q ℂ * X) := by rw [h, Matrix.mul_neg]
+      indefiniteDiagonal p q ℂ * Xᴴ * indefiniteDiagonal p q ℂ = -X :=
+  mem_unitaryLieAlgebraOf_iff' indefiniteDiagonal_mul_indefiniteDiagonal
+
+/-- Membership in `𝔲(p, q)`, entrywise: `conj X_(b, a) J_b = -(J_a X_(a, b))`. -/
+theorem mem_indefiniteUnitaryLieAlgebra_iff_forall {X : Matrix (p ⊕ q) (p ⊕ q) ℂ} :
+    X ∈ indefiniteUnitaryLieAlgebra p q ↔
+      ∀ a b, star (X b a) * indefiniteDiagonal p q ℂ b b =
+        -(indefiniteDiagonal p q ℂ a a * X a b) := by
+  rw [mem_indefiniteUnitaryLieAlgebra_iff, ← Matrix.ext_iff]
+  simp [indefiniteDiagonal, Matrix.mul_diagonal, Matrix.diagonal_mul]
 
 /-- `𝔲(p, q)` is closed under conjugate transpose. -/
 theorem conjTranspose_mem_indefiniteUnitaryLieAlgebra {X : Matrix (p ⊕ q) (p ⊕ q) ℂ}

@@ -8,6 +8,7 @@ module
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 public import TauCeti.LinearAlgebra.BilinearForm.Characteristic
 public import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Basic
+import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Even.Henselian
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
 import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Replace
@@ -16,7 +17,7 @@ import TauCeti.NumberTheory.Padics.BilinearForm.BinaryDiagonal
 import TauCeti.NumberTheory.Padics.BilinearForm.MixedSignWalking.Basic
 import TauCeti.NumberTheory.Padics.BilinearForm.MixedSignWalking.EvenLower
 import TauCeti.NumberTheory.Padics.BilinearForm.Oddity.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.NumberTheory.Padics.SerreSigns -- for `TauCeti.isUnit_five_padicInt`
 import TauCeti.RingTheory.Henselian.Basic
@@ -174,10 +175,10 @@ private theorem IsJordanSplitting.exists_signWalk_aux [Module.Free ℤ_[2] M] [M
     ⟨m', s, H, hH, hHu, hws, hw's, hNl, hN'l⟩⟩ :=
     h.exists_isJordanSplitting_of_span_eq hB h2 hkl hv hw hA hA' hD hD' hAu hA'u hDu hD'u hvw' hspan
   exact ⟨N', hN', hagree,
-    fun n d d' ↦ isSquare_mul_det_mul_det_of_eq_span hB.isRefl (pow_mem h2 k) hA hA' hG hvt hv't
-      hAu hA'u hGu h5A hNk hN'k d d',
-    fun n d d' ↦ isSquare_mul_det_mul_det_of_eq_span hB.isRefl (pow_mem h2 l) hD hD' hH hws hw's
-      hDu hD'u hHu h5D hNl hN'l d d',
+    fun n d d' ↦ isSquare_mul_det_mul_det_of_eq_span (pow_mem h2 k) hA hA' hvt hv't
+      hAu.mem_nonZeroDivisors hA'u.mem_nonZeroDivisors h5A hNk hN'k d d',
+    fun n d d' ↦ isSquare_mul_det_mul_det_of_eq_span (pow_mem h2 l) hD hD' hws hw's
+      hDu.mem_nonZeroDivisors hD'u.mem_nonZeroDivisors h5D hNl hN'l d d',
     ⟨m, t, G, hG, hGu, hvt, hv't, hNk, hN'k⟩, ⟨m', s, H, hH, hHu, hws, hw's, hNl, hN'l⟩⟩
 
 /-- Exchanging a vector `x` of `N u` with `B x x = 2 ^ u a` and a pair `e, f` of `N p` with Gram
@@ -208,9 +209,8 @@ private theorem IsJordanSplitting.exists_signWalk_unary_binary [Module.Free ℤ_
   have h5a : IsUnit (5 * a) := TauCeti.isUnit_five_padicInt.mul ha
   have hspan' : Submodule.span ℤ_[2] (Set.range ![z' 0] ∪ Set.range ![z' 1, z' 2]) =
       Submodule.span ℤ_[2] (Set.range ![x] ∪ Set.range ![e, f]) := by
-    rw [Matrix.range_cons_empty (z' 0), Matrix.range_cons_empty x, ← Matrix.range_cons,
-      ← Matrix.range_cons, ← hspan, ← FinVec.etaExpand_eq z']
-    rfl
+    simpa only [Fin.range_fin_three z', Matrix.range_cons, Matrix.range_empty, Set.union_empty,
+      Set.singleton_union] using hspan
   have h5A : IsSquare (5 * (!![a] : Matrix (Fin 1) (Fin 1) ℤ_[2]).det * (!![5 * a]).det) :=
     ⟨5 * a, by rw [Matrix.det_fin_one_of, Matrix.det_fin_one_of]⟩
   obtain ⟨N', hN', hagree, hdu, hdp, ⟨m, t, G, hG, hGu, hvt, hv't, hNu, hN'u⟩, -⟩ :=
@@ -411,9 +411,8 @@ theorem IsJordanSplitting.exists_signWalk_add_two_of_odd_of_odd [Module.Free ℤ
       fin_cases i <;> fin_cases j <;> simp [hxx, hyy, hxy, hB.eq y x, h2]; ring) hwalk
   have hspan' : Submodule.span ℤ_[2] (Set.range ![z' 0] ∪ Set.range ![z' 1]) =
       Submodule.span ℤ_[2] (Set.range ![x] ∪ Set.range ![y]) := by
-    rw [Matrix.range_cons_empty (z' 0), Matrix.range_cons_empty x, ← Matrix.range_cons,
-      ← Matrix.range_cons, ← hspan, ← FinVec.etaExpand_eq z']
-    rfl
+    simpa only [Fin.range_fin_two z', Matrix.range_cons, Matrix.range_empty, Set.union_empty,
+      Set.singleton_union] using hspan
   have hz'0 : B (z' 0) (z' 0) = 2 ^ k * (5 * a) := by simpa using hz' 0 0
   have hz'1 : B (z' 1) (z' 1) = 2 ^ (k + 2) * (5 * b) := by
     simpa [h2, mul_assoc] using hz' 1 1

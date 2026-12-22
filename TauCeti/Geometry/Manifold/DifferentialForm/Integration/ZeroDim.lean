@@ -92,7 +92,7 @@ theorem integralTopForm_ofFunction_finite_zeroDim [Fintype M]
   have he : RoughForm.ofFunction I g = ∑ x : M, δ x := by
     ext y v
     simp [δ, RoughForm.ofFunction_apply, Finset.sum_apply,
-      ContinuousAlternatingMap.sum_apply]
+      _root_.sum_apply]
   rw [he, integralTopForm_sum o δ Finset.univ (fun x _ ↦ hi x)]
   apply Finset.sum_congr rfl
   intro x _

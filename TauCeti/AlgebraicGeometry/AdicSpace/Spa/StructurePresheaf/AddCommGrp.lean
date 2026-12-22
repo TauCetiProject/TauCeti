@@ -205,7 +205,7 @@ theorem quasiIso_cechAugmentation_prod_iff [HasProducts.{w} AddCommGrpCat.{v}] (
   -- intersection with `Y` sends `W` to `Y`
   have hGT : IsTerminal ((interFunctor Y).obj ⊤) :=
     isTerminalTop.ofIso (eqToIso (Subtype.ext (inf_eq_left.2 Y.property)).symm)
-  rw [quasiIso_cechAugmentation_op_comp_iff (interFunctor Y) _ _ (fun n a ↦
+  rw [CategoryTheory.Functor.quasiIso_cechAugmentation_op_comp_iff (interFunctor Y) _ _ (fun n a ↦
     (iso_of_both_ways _ (hG n a).some).isIso_hom) isTerminalTop hGT]
   suffices h : ∀ {T : Set.Iic Y.val} (hT : IsTerminal T), T = ⊤ →
       (QuasiIso (cechAugmentation (fun i ↦ (interFunctor Y).obj (U i)) hT
@@ -215,6 +215,25 @@ theorem quasiIso_cechAugmentation_prod_iff [HasProducts.{w} AddCommGrpCat.{v}] (
     h hGT (Subtype.ext (inf_eq_left.2 Y.property))
   rintro T hT rfl
   rw [Subsingleton.elim hT isTerminalTop]
+
+/-- The categorical product in `Set.Iic W`, a meet-semilattice, of a nonempty finite family of
+rational subsets of `W` is a rational subset: it is the intersection of the factors. -/
+lemma prod_mem_spaRationalOpens [IsHuberRing A] {W : Opens ↥(spa Aplus)} {ι : Type*} [Finite ι]
+    [Nonempty ι] (Y : ι → Set.Iic W) (hY : ∀ j, (Y j).val ∈ spaRationalOpens Aplus) :
+    (∏ᶜ Y).val ∈ spaRationalOpens Aplus := by
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  have := Fintype.ofFinite ι
+  -- the intersection of the factors lies in `W`, so it is an object of `Set.Iic W` mapping to
+  -- every factor, hence to their product
+  let Z : Set.Iic W := ⟨Finset.univ.inf fun j ↦ (Y j).val, Set.mem_Iic.2
+    ((Finset.inf_le (Finset.mem_univ i)).trans (Set.mem_Iic.1 (Y i).property))⟩
+  have hZ : Z ⟶ ∏ᶜ Y := Pi.lift fun j ↦ homOfLE (Subtype.mk_le_mk.2
+    (Finset.inf_le (Finset.mem_univ j)))
+  have e : (∏ᶜ Y).val = Finset.univ.inf fun j ↦ (Y j).val :=
+    le_antisymm (Finset.le_inf fun j _ ↦ Subtype.coe_le_coe.2 (leOfHom (Pi.π Y j)))
+      (Subtype.coe_le_coe.2 (leOfHom hZ) : Z.val ≤ (∏ᶜ Y).val)
+  rw [e]
+  exact finsetInf_mem_spaRationalOpens _ fun j _ ↦ hY j
 
 end Restrict
 
@@ -376,7 +395,7 @@ theorem quasiIso_cechAugmentation_iff_locOpensComap [HasProducts.{w} AddCommGrpC
     spaComapLoc_functor_obj_locOpensComap P Aplus hP T s S hden (V.property.trans hWT)
   -- the image functor sends `j⁻¹(W)` to `W`
   have hGT : IsTerminal (G.obj ⊤) := isTerminalTop.ofIso (eqToIso (Subtype.ext (himage ⊤)).symm)
-  rw [quasiIso_cechAugmentation_op_comp_iff G _ _
+  rw [CategoryTheory.Functor.quasiIso_cechAugmentation_op_comp_iff G _ _
     (fun _ _ ↦ (iso_of_both_ways _
       (nonempty_pi_locImageFunctor_obj_hom P T s S hden hP _).some).isIso_hom) isTerminalTop hGT]
   -- the images of the pullbacks of the members are the members

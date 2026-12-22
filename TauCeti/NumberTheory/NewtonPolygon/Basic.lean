@@ -159,7 +159,7 @@ theorem newtonPolygon_C (c : R) :
   refine IsConvexSeq.lowerConvexEnvelope_eq ?_
   cases hc : v c with
   | top => simpa [Pi.top_def] using isConvexSeq_top
-  | coe r => simpa using isConvexSeq_affine_ite (s := {0}) Set.ordConnected_singleton r 0
+  | coe r => simpa using (isConvexSeq_affine_ite_iff (s := {0}) r 0).2 Set.ordConnected_singleton
 
 /-- The Newton polygon of the power series `1` is the single point `(0, 0)`. -/
 @[simp]
@@ -497,6 +497,17 @@ theorem finiteEdges_newtonPolygon (hv : ∀ x, v x = ⊤ → x = 0) :
     simp
   exact finiteEdges_newtonPolygon_of_ne_top f v
     (mt (hv _) (Polynomial.trailingCoeff_ne_zero.mpr hf)) (mt (hv _) (leadingCoeff_ne_zero.mpr hf))
+
+/-- The left index of each finite Newton edge is below the polynomial degree. -/
+theorem finiteEdges_newtonPolygon_subset_Iio_natDegree :
+    finiteEdges (f.newtonPolygon v) ⊆ Set.Iio f.natDegree := fun n hn ↦ Set.mem_Iio.mpr <|
+  lt_of_not_ge fun h : f.natDegree ≤ n ↦
+    (mem_finiteEdges.mp hn).2 (f.newtonPolygon_eq_top_of_natDegree_lt v (Nat.lt_succ_of_le h))
+
+/-- The Newton polygon of a polynomial has only finitely many finite unit edges, all before
+the degree. -/
+theorem finite_finiteEdges_newtonPolygon : (finiteEdges (f.newtonPolygon v)).Finite :=
+  (Set.finite_Iio f.natDegree).subset (finiteEdges_newtonPolygon_subset_Iio_natDegree f v)
 
 /-- If only zero has infinite valuation, a polynomial of degree `d` and order of vanishing `a`
 at zero has exactly `d - a` finite unit edges. -/

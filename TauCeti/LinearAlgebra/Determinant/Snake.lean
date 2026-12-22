@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.SnakeLemma
-public import TauCeti.LinearAlgebra.Determinant.DirectSum
+public import TauCeti.LinearAlgebra.Determinant.DirectSum.LinearMap
 
 /-!
 # The determinant line of a map of short exact sequences
@@ -276,7 +276,7 @@ private theorem detLineEquivOfExact_prodMap_tmul_eq_smul (u : Fin (finrank K (ke
         (exteriorPower.ιMulti K _ w ⊗ₜ χ))) := congrArg E hL
     _ = φ ε • (exteriorPower.ιMulti K _ u ⊗ₜ exteriorPower.ιMulti K _ w) := by
       simp only [E, LinearMap.map_smul, TensorProduct.map_tmul, LinearMap.comp_apply,
-        LinearMap.lTensor_tmul, Dual.eval_apply, hψ, hχ, LinearEquiv.coe_coe,
+        LinearMap.lTensor_tmul, Dual.eval_apply, hψ, hχ, LinearEquiv.coe_toLinearMap,
         TensorProduct.rid_tmul, one_smul]
     _ = (-1 : K) ^ (finrank K (N ⧸ range f) * finrank K (ker g)) •
         (((-1) ^ (finrank K (N ⧸ range f) * finrank K (ker g)) * φ ε) •
@@ -331,7 +331,8 @@ theorem detLineEquivOfExact_prodMap :
   obtain ⟨r, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' (V := TauCeti.detLine K (ker (f.prodMap g)))
     _ hβ₀).1 (TauCeti.finrank_detLine K (ker (f.prodMap g))) b
   have h := detLineEquivOfExact_prodMap_tmul_eq_smul f g _ _ hβ φ
-  simp only [LinearMap.smul_apply, LinearEquiv.coe_coe, ← smul_tmul', LinearEquiv.map_smul, h]
+  simp only [LinearMap.smul_apply, LinearEquiv.coe_toLinearMap, ← smul_tmul', LinearEquiv.map_smul,
+      h]
   exact smul_comm _ _ _
 
 end Prod

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Exact.ExactStructure
+public import TauCeti.CategoryTheory.Exact.Opposite
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 public import Mathlib.CategoryTheory.Preadditive.Biproducts
 
@@ -42,6 +42,8 @@ structure.
   explicitly in the biproduct decomposition.
 * `TauCeti.ExactStructure.conflation_of_splitting`: a split short complex is a conflation of
   every exact structure, so `ExactStructure.split C` is the smallest one.
+* `TauCeti.ExactStructure.eq_split_iff`: an exact structure is the split one exactly when all of
+  its conflations split.
 * `TauCeti.ExactStructure.conflation_zero_id` and
   `TauCeti.ExactStructure.conflation_id_zero`: the two trivial conflations, split by the identity,
   are conflations of every exact structure.
@@ -50,6 +52,8 @@ structure.
 * `TauCeti.ExactStructure.split_isInflation_iff` and
   `TauCeti.ExactStructure.split_isDeflation_iff`: the characteristic API of
   `TauCeti.ExactStructure.split`.
+* `TauCeti.ExactStructure.op_split`: the opposite of the split structure is split, by
+  `TauCeti.ExactStructure.op_conflation` and Mathlib's short-complex splitting duality.
 * `TauCeti.ExactStructure.split_isInflation_iff_isDeflation_unop`: split inflations of `Cᵒᵖ`
   are the opposites of split deflations of `C`.
 * `TauCeti.ExactStructure.split_isInflation_biprod_lift_id_left` and
@@ -342,6 +346,15 @@ theorem split_conflation (S : ShortComplex C) :
     (ExactStructure.split C).Conflation S ↔ Nonempty S.Splitting :=
   ConflationClass.split_conflation_iff S
 
+variable (C) in
+/-- The opposite of the split exact structure is split (Bühler, *Exact categories*, §13.1). -/
+@[simp]
+theorem op_split : (split C).op = split Cᵒᵖ := by
+  apply ExactStructure.ext
+  intro S
+  rw [op_conflation, split_conflation, split_conflation]
+  exact ⟨fun ⟨s⟩ ↦ ⟨s.op.ofIso S.unopOp⟩, fun ⟨s⟩ ↦ ⟨s.unop⟩⟩
+
 /-- **The inflations of the split exact structure are the biproduct inclusions.** -/
 @[simp]
 theorem split_isInflation_iff {X Y : C} (i : X ⟶ Y) :
@@ -488,6 +501,13 @@ theorem isInflation_zero (E : ExactStructure C) (X : C) : E.IsInflation (0 : (0 
 theorem conflation_of_split_conflation (E : ExactStructure C) {S : ShortComplex C}
     (hS : (ExactStructure.split C).Conflation S) : E.Conflation S :=
   E.conflation_of_splitting ((split_conflation S).mp hS).some
+
+/-- **An exact structure is the split one exactly when all of its conflations split.** One
+inclusion holds for every exact structure, by `conflation_of_split_conflation`. -/
+theorem eq_split_iff (E : ExactStructure C) :
+    E = ExactStructure.split C ↔ ∀ {S : ShortComplex C}, E.Conflation S → Nonempty S.Splitting :=
+  ⟨fun h S hS ↦ (split_conflation S).mp (h ▸ hS), fun h ↦ ext _ _ fun S ↦
+    ⟨fun hS ↦ (split_conflation S).mpr (h hS), E.conflation_of_split_conflation⟩⟩
 
 /-- Every split inflation is an inflation of any exact structure. -/
 theorem isInflation_of_split_isInflation (E : ExactStructure C) {X Y : C} {i : X ⟶ Y}

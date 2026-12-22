@@ -16,6 +16,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Distribution.Regularization
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.TestFunction
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
@@ -233,7 +234,7 @@ theorem apply_eq_integral_fourierInv_mul_localFourier (T : 𝓓'(Ω, ℂ)) {φ :
     T ψ = ∫ η, 𝓕⁻ (fun x ↦ (ψ x : ℂ)) η * T.localFourier φ η := by
   rw [← fourierInv_toSchwartzMapCLM_postcompCLM_ofRealCLM, ← complexPairing_postcompCLM_ofRealCLM,
     complexPairing_eq_integral_fourierInv_mul_localFourier T fun x hx ↦
-      hφ x (tsupport_comp_subset (g := ofRealCLM) (by simp) ψ hx)]
+      hφ x (tsupport_postcompCLM_subset _ ψ hx)]
 
 /-- **Fourier inversion for `φ T`, shifted.** Averaging the localized Fourier transform of `T`
 against the inverse Fourier transform of a Schwartz function `a` multiplies the cutoff by `a`:
@@ -398,7 +399,7 @@ theorem sobolevSingularSupport_eq_empty_iff_forall_memSobolev_cutoffTempered :
   refine ⟨fun h φ ↦ memSobolev_cutoffTempered_of_forall_isLocallySobolevAt fun x hx ↦
     h x (φ.tsupport_subset hx), fun h x hx ↦ ?_⟩
   obtain ⟨φ, -, hφx⟩ :=
-    exists_tsupport_subset_apply_eq (n := ⊤) (Ω.isOpen.mem_nhds hx) subset_rfl (1 : ℂ)
+    exists_tsupport_subset_apply_eq (n := ⊤) Filter.univ_mem hx (1 : ℂ)
   exact isLocallySobolevAt_iff_exists_memSobolev_cutoffTempered.2 ⟨φ, by simp [hφx], h φ⟩
 
 end Sobolev
@@ -459,7 +460,7 @@ theorem isMicrolocallySobolevAt_toDistribution_iff {ξ : E} :
 theorem MemSobolev.isLocallySobolevAt_toDistribution (hu : MemSobolev s 2 u) (hx : x ∈ Ω) :
     (toDistribution Ω u).IsLocallySobolevAt s x := by
   obtain ⟨φ, -, hφx⟩ :=
-    exists_tsupport_subset_apply_eq (n := ⊤) (Ω.isOpen.mem_nhds hx) subset_rfl (1 : ℂ)
+    exists_tsupport_subset_apply_eq (n := ⊤) Filter.univ_mem hx (1 : ℂ)
   refine isLocallySobolevAt_toDistribution_iff.2 ⟨φ, by simp [hφx], ?_⟩
   simpa using hu.smulLeftCLM (toSchwartzMapCLM ℝ φ)
 

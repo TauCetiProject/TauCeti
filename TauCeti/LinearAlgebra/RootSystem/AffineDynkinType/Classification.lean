@@ -31,6 +31,12 @@ graph, and `SimpleGraph.Iso.eq_gcd_smul_marks_comp` identifies `m` with the mark
 ## Main results
 
 * `Matrix.exists_affineDynkinType_of_mulVec_eq_zero`: **the affine matrix classification**.
+* `Matrix.exists_affineDynkinType_gcd_mul_marks_of_mulVec_eq_zero`: the same for a positive null
+  vector `m` that need not be primitive, which is then the gcd of its coordinates times the marks.
+* `Matrix.exists_affineDynkinType_D_or_E_of_mulVec_eq_zero`: if moreover the off-diagonal entries
+  are at most `1` and the diagram of the matrix has no cycle, the diagram is of type `Dₙ`, `E₆`,
+  `E₇` or `E₈`. These are the trees among the affine diagrams; the cycles `Aₙ`, `n ≥ 2`, and the
+  double edge `A₁` are excluded.
 
 ## References
 
@@ -234,5 +240,82 @@ theorem exists_affineDynkinType_of_mulVec_eq_zero [Nonempty ι]
   have := hoff i j hij
   have := h2 i j hij
   omega
+
+/-- **The affine matrix classification for a positive null vector.** In the situation of
+`Matrix.exists_affineDynkinType_of_mulVec_eq_zero`, drop the assumption that the null vector `m` is
+primitive. Then `m` is the greatest common divisor of its coordinates times the vector of marks. -/
+theorem exists_affineDynkinType_gcd_mul_marks_of_mulVec_eq_zero [Nonempty ι]
+    (hsymm : ∀ i j, M i j = M j i) (hdiag : ∀ i, M i i = -2)
+    (hoff : ∀ i j, i ≠ j → 0 ≤ M i j)
+    (hconn : ∀ i j, Relation.ReflTransGen (fun a b ↦ a ≠ b ∧ 0 < M a b) i j)
+    (hpos : ∀ i, 0 < m i) (hnull : M *ᵥ m = 0) :
+    ∃ t : TauCeti.AffineDynkinType, t.Valid ∧ ∃ e : ι ≃ Fin t.nodes,
+      (∀ i j, M i j = -t.cartanMatrix (e i) (e j)) ∧
+        ∀ i, m i = (univ.gcd fun j ↦ (m j).natAbs : ℕ) * t.marks (e i) := by
+  classical
+  -- Divide `m` by the gcd `g` of its coordinates.
+  obtain ⟨a, ha, hprim⟩ := univ.extract_gcd (fun i ↦ (m i).natAbs) univ_nonempty
+  set g := univ.gcd fun i ↦ (m i).natAbs
+  have hm (i : ι) : m i = (g : ℤ) * a i := by
+    rw [← Int.natAbs_of_nonneg (hpos i).le, ha i (mem_univ i), Nat.cast_mul]
+  have hg : (g : ℤ) ≠ 0 := by
+    obtain ⟨i⟩ := ‹Nonempty ι›
+    intro h
+    exact (hpos i).ne' (by rw [hm i, h, zero_mul])
+  have hnull' : M *ᵥ (fun i ↦ (a i : ℤ)) = 0 := by
+    have hfun : m = (g : ℤ) • fun i ↦ (a i : ℤ) := funext fun i ↦ by
+      rw [hm i, Pi.smul_apply, smul_eq_mul]
+    rw [hfun, mulVec_smul] at hnull
+    exact (smul_eq_zero.mp hnull).resolve_left hg
+  obtain ⟨t, ht, e, hM, hma⟩ := exists_affineDynkinType_of_mulVec_eq_zero hsymm hdiag hoff hconn
+    (fun i ↦ pos_of_mul_pos_right (hm i ▸ hpos i) (Int.natCast_nonneg g)) (by simpa using hprim)
+    hnull'
+  exact ⟨t, ht, e, hM, fun i ↦ by rw [hm i, hma i]⟩
+
+/-- **Tree-shaped affine matrices.** In the situation of
+`Matrix.exists_affineDynkinType_gcd_mul_marks_of_mulVec_eq_zero`, suppose moreover that the
+off-diagonal entries are at most `1` and that the diagram of `M` (`TauCeti.diagramGraph`, the graph
+of its nonzero off-diagonal entries) has no cycle. Then the affine diagram is of type `Dₙ` with
+`n ≥ 4`, or `E₆`, `E₇` or `E₈`: the diagram of `Aₙ` with `n ≥ 2` is a cycle, and `A₁` has an
+off-diagonal entry `2`.
+
+For the intersection matrix of a configuration of `(-2)`-curves, such as the components of a fibre
+of a genus-one fibration, these are the configurations whose curves pairwise meet with
+intersection number at most one and whose dual graph is a tree. -/
+theorem exists_affineDynkinType_D_or_E_of_mulVec_eq_zero [Nonempty ι]
+    (hsymm : ∀ i j, M i j = M j i) (hdiag : ∀ i, M i i = -2)
+    (hoff : ∀ i j, i ≠ j → 0 ≤ M i j)
+    (hconn : ∀ i j, Relation.ReflTransGen (fun a b ↦ a ≠ b ∧ 0 < M a b) i j)
+    (hpos : ∀ i, 0 < m i) (hnull : M *ᵥ m = 0) (hle : ∀ i j, i ≠ j → M i j ≤ 1)
+    (hacyc : (TauCeti.diagramGraph M).IsAcyclic) :
+    ∃ t : TauCeti.AffineDynkinType,
+      ((∃ n, 4 ≤ n ∧ t = .D n) ∨ t = .E6 ∨ t = .E7 ∨ t = .E8) ∧ ∃ e : ι ≃ Fin t.nodes,
+        (∀ i j, M i j = -t.cartanMatrix (e i) (e j)) ∧
+          ∀ i, m i = (univ.gcd fun j ↦ (m j).natAbs : ℕ) * t.marks (e i) := by
+  obtain ⟨t, ht, e, hM, hm⟩ :=
+    exists_affineDynkinType_gcd_mul_marks_of_mulVec_eq_zero hsymm hdiag hoff hconn hpos hnull
+  refine ⟨t, ?_, e, hM, hm⟩
+  -- The diagram of `M` is the graph of `t`, pulled back along `e`.
+  have hgraph : TauCeti.diagramGraph M = t.graph.comap e := by
+    ext i j
+    simp [TauCeti.AffineDynkinType.graph_eq_diagramGraph_cartanMatrix, hM]
+  have htacyc : t.graph.IsAcyclic :=
+    (SimpleGraph.Iso.comap e t.graph).isAcyclic_iff.1 (hgraph ▸ hacyc)
+  cases t with
+  | A n =>
+    exfalso
+    rcases (TauCeti.AffineDynkinType.valid_A.1 ht).eq_or_lt with rfl | hn
+    · -- `A₁` has the off-diagonal entry `2`.
+      have h := hle (e.symm 0) (e.symm 1) (e.symm.injective.ne (by decide))
+      rw [hM, e.apply_symm_apply, e.apply_symm_apply,
+        TauCeti.AffineDynkinType.cartanMatrix_A_one_apply] at h
+      exact absurd h (by decide)
+    · -- The diagram of `Aₙ`, `n ≥ 2`, is the cycle on `n + 1 ≥ 3` nodes.
+      exact SimpleGraph.isAcyclic_iff_free_cycleGraph.1 htacyc (n + 1) (by omega)
+        (by rw [TauCeti.AffineDynkinType.graph_A]; exact .refl _)
+  | D n => exact .inl ⟨n, TauCeti.AffineDynkinType.valid_D.1 ht, rfl⟩
+  | E6 => exact .inr (.inl rfl)
+  | E7 => exact .inr (.inr (.inl rfl))
+  | E8 => exact .inr (.inr (.inr rfl))
 
 end Matrix

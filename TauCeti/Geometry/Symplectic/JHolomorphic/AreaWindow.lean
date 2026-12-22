@@ -44,7 +44,9 @@ count needs, for any finitely generated abelian group `H` with such data:
   representative, although all its real periods vanish.
 
 The lattice input is `LinearMap.finite_preimage_of_injective_liftBaseChange`. The geometric
-inputs, positivity of area and the comass bound, are the fields of `TauCeti.IsComassBounded`.
+inputs, positivity of area and the comass bound, are the fields of `TauCeti.IsComassBounded`;
+for finitely many real periods each bounded by a multiple of the area, they are assembled by
+`TauCeti.IsComassBounded.pi_of_abs_le_mul`.
 
 ## References
 
@@ -108,6 +110,19 @@ structure IsComassBounded (l : H →ₗ[ℤ] E) (ω : H →+ ℝ) (K : ℝ) (S :
 namespace IsComassBounded
 
 variable {l : H →ₗ[ℤ] E} {ω : H →+ ℝ} {K : ℝ} {S : Set H}
+
+/-- A set of classes of positive area is comass bounded for finitely many real periods `ζ i`,
+each bounded by `K i` times the area, with the constant `∑ i, K i`. -/
+theorem pi_of_abs_le_mul {ι : Type*} [Fintype ι] {ζ : ι → H →+ ℝ} {K : ι → ℝ}
+    (hpos : ∀ C ∈ S, 0 < ω C) (hK : ∀ i, 0 ≤ K i) (hb : ∀ i, ∀ C ∈ S, |ζ i C| ≤ K i * ω C) :
+    IsComassBounded (AddMonoidHom.pi ζ).toIntLinearMap ω (∑ i, K i) S := by
+  refine ⟨hpos, fun C hC ↦ ?_⟩
+  have harea := (hpos C hC).le
+  refine (pi_norm_le_iff_of_nonneg
+    (mul_nonneg (Finset.sum_nonneg fun i _ ↦ hK i) harea)).2 fun i ↦ ?_
+  rw [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.pi_apply, Real.norm_eq_abs]
+  have hKi : K i ≤ ∑ i, K i := Finset.single_le_sum (fun i _ ↦ hK i) (Finset.mem_univ i)
+  exact (hb i C hC).trans (mul_le_mul_of_nonneg_right hKi harea)
 
 /-- **Gromov's finiteness of classes.** If the real extension of the period map is injective,
 only finitely many classes of a comass bounded set have area at most `R`. -/

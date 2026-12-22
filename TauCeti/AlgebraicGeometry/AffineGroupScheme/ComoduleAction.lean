@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Group.Affine
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Mod
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
 import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 
 /-!

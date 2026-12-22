@@ -95,7 +95,22 @@ end FractionField
 completion of the local function field with the Laurent-series field over the constants.  This is
 the fraction-field extension of `TauCeti.Place.completionIntegersEquivPowerSeries`. -/
 noncomputable def completionEquivLaurentSeries : P.Completion ≃ₐ[k] LaurentSeries k :=
-  IsFractionRing.algEquivOfAlgEquiv (P.completionIntegersEquivPowerSeries hP ht)
+  -- The `k`-action on `k⸨X⸩` in the statement is the coefficientwise one, while the fraction-ring
+  -- extension is linear for the `k`-algebra structure inherited from `k⟦X⟧`.
+  let e := IsFractionRing.algEquivOfAlgEquiv (K := P.Completion) (L := LaurentSeries k)
+    (P.completionIntegersEquivPowerSeries hP ht)
+  { e with
+    map_smul' r x := by
+      rw [← HahnSeries.C_mul_eq_smul, ← LaurentSeries.algebraMap_apply, Algebra.smul_def]
+      exact (map_mul e _ _).trans (congrArg (· * e x) (e.commutes r)) }
+
+/-- Laurent-series expansion fixes the constants. -/
+@[simp]
+theorem completionEquivLaurentSeries_algebraMap (r : k) :
+    P.completionEquivLaurentSeries hP ht (algebraMap k P.Completion r) =
+      algebraMap k (LaurentSeries k) r :=
+  (IsFractionRing.algEquivOfAlgEquiv (K := P.Completion) (L := LaurentSeries k)
+    (P.completionIntegersEquivPowerSeries hP ht)).commutes r
 
 /-- Laurent-series expansion restricts to power-series expansion on the completed valuation
 ring. -/
@@ -164,16 +179,13 @@ theorem ord_completionEquivLaurentSeries (x : P.Completion) :
 /-- The `n`-th Laurent coefficient on the completed local field, with respect to the uniformizer
 `t`. -/
 noncomputable def completionLaurentCoeff (n : ℤ) : P.Completion →ₗ[k] k :=
-  -- `toLinearMap` targets `Algebra.toModule`, but `coeff.linearMap` expects
-  -- `HahnSeries.instModule`; these are not definitionally equal. This scalar bridge
-  -- supplies the coefficientwise module structure without changing the public maps.
+  -- `coeff.linearMap` expects the coefficientwise module structure `HahnSeries.instModule`, for
+  -- which `completionEquivLaurentSeries` is linear.
   (HahnSeries.coeff.linearMap n).comp
-    ({ toFun := (P.completionEquivLaurentSeries hP ht).toAlgHom
-       map_add' := (P.completionEquivLaurentSeries hP ht).toAlgHom.map_add
-       map_smul' := fun c z => by
-         rw [Algebra.smul_def, map_mul, AlgHom.commutes, HahnSeries.algebraMap_apply',
-           PowerSeries.algebraMap_eq, HahnSeries.ofPowerSeries_C, HahnSeries.C_mul_eq_smul,
-           RingHom.id_apply] } : P.Completion →ₗ[k] LaurentSeries k)
+    ({ toFun := P.completionEquivLaurentSeries hP ht
+       map_add' := map_add (P.completionEquivLaurentSeries hP ht)
+       map_smul' := (P.completionEquivLaurentSeries hP ht).map_smul' } :
+      P.Completion →ₗ[k] LaurentSeries k)
 
 /-- The completed Laurent coefficient is the corresponding coefficient of the Laurent-series
 expansion. -/

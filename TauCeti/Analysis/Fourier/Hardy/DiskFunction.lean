@@ -55,18 +55,18 @@ variable (x : HardySpace) {w : ℂ}
 Hardy function `x`, where `x̂ n` is its `n`-th Fourier coefficient. Outside the open unit disk
 the value is a junk value. -/
 def diskFunction (w : ℂ) : ℂ :=
-  ∑' n : ℕ, fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n * w ^ n
+  ∑' n : ℕ, AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n * w ^ n
 
 /-- The disk function is the coefficient series `∑' n, x̂ n * w ^ n` at every point. -/
 theorem diskFunction_def (w : ℂ) :
     x.diskFunction w =
-      ∑' n : ℕ, fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n * w ^ n :=
+      ∑' n : ℕ, AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n * w ^ n :=
   (rfl)
 
 /-- The Taylor series of the disk function converges absolutely on the open unit disk. -/
 theorem summable_norm_fourierCoeff_mul_pow (hw : ‖w‖ < 1) :
     Summable fun n : ℕ =>
-      ‖fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n * w ^ n‖ := by
+      ‖AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n * w ^ n‖ := by
   refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun n => ?_)
     ((summable_geometric_of_lt_one (norm_nonneg w) hw).mul_left ‖x‖)
   rw [norm_mul, norm_pow]
@@ -75,14 +75,15 @@ theorem summable_norm_fourierCoeff_mul_pow (hw : ‖w‖ < 1) :
 /-- On the open unit disk the disk function is the sum of its Taylor series. -/
 theorem hasSum_diskFunction (hw : ‖w‖ < 1) :
     HasSum (fun n : ℕ =>
-      fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n * w ^ n)
+      AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n * w ^ n)
       (x.diskFunction w) :=
   (x.summable_norm_fourierCoeff_mul_pow hw).of_norm.hasSum
 
 /-- The value of the disk function at the origin is the zeroth Fourier coefficient. -/
 @[simp]
 theorem diskFunction_apply_zero :
-    x.diskFunction 0 = fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) 0 := by
+    x.diskFunction 0 = AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) 0 :=
+        by
   rw [diskFunction, tsum_eq_single 0 (fun n hn => by simp [hn])]
   simp
 
@@ -104,7 +105,7 @@ theorem diskFunction_hardyBasis_repr_symm (a : lp (fun _ : ℕ ↦ ℂ) 2) (w : 
 /-- The disk function of the zero Hardy function vanishes identically. -/
 @[simp]
 theorem diskFunction_zero (w : ℂ) : (0 : HardySpace).diskFunction w = 0 := by
-  simp only [diskFunction, ← hardyBasis_repr, map_zero, lp.coeFn_zero, Pi.zero_apply, zero_mul,
+  simp only [diskFunction, ← hardyBasis_repr, map_zero, FunLike.coe_zero, Pi.zero_apply, zero_mul,
     tsum_zero]
 
 /-- On the open unit disk the disk function depends additively on the Hardy function. -/
@@ -113,18 +114,18 @@ theorem diskFunction_add (y : HardySpace) (hw : ‖w‖ < 1) :
   refine ((x + y).hasSum_diskFunction hw).unique ?_
   have h := (x.hasSum_diskFunction hw).add (y.hasSum_diskFunction hw)
   simp only [← hardyBasis_repr, ← add_mul] at h
-  simpa only [← hardyBasis_repr, map_add, lp.coeFn_add, Pi.add_apply] using h
+  simpa only [← hardyBasis_repr, map_add, FunLike.coe_add, Pi.add_apply] using h
 
 /-- The disk function commutes with scalar multiplication at every point. -/
 theorem diskFunction_smul (c : ℂ) :
     (c • x).diskFunction w = c * x.diskFunction w := by
-  simp only [diskFunction, ← hardyBasis_repr, map_smul, lp.coeFn_smul, Pi.smul_apply,
+  simp only [diskFunction, ← hardyBasis_repr, map_smul, FunLike.coe_smul, Pi.smul_apply,
     smul_eq_mul, mul_assoc, tsum_mul_left]
 
 /-- The coefficient series of the disk function, as a formal power series in one variable. -/
 private abbrev diskSeries : FormalMultilinearSeries ℂ ℂ ℂ :=
   FormalMultilinearSeries.ofScalars ℂ fun n : ℕ =>
-    fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n
+    AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n
 
 /-- The Taylor series of the disk function has radius of convergence at least one. -/
 private theorem one_le_radius_diskSeries : 1 ≤ x.diskSeries.radius := by
@@ -137,7 +138,7 @@ private theorem one_le_radius_diskSeries : 1 ≤ x.diskSeries.radius := by
 theorem hasFPowerSeriesOnBall_diskFunction :
     HasFPowerSeriesOnBall x.diskFunction
       (FormalMultilinearSeries.ofScalars ℂ fun n : ℕ =>
-        fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n) 0 1 := by
+        AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n) 0 1 := by
   have h := (x.diskSeries.hasFPowerSeriesOnBall
     (zero_lt_one.trans_le x.one_le_radius_diskSeries)).mono zero_lt_one
     x.one_le_radius_diskSeries
@@ -162,7 +163,7 @@ theorem differentiableOn_diskFunction : DifferentiableOn ℂ x.diskFunction (Met
 the open unit disk. -/
 theorem tendstoLocallyUniformlyOn_diskFunction :
     TendstoLocallyUniformlyOn (fun N (w : ℂ) => ∑ n ∈ Finset.range N,
-      fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n * w ^ n)
+      AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n * w ^ n)
       x.diskFunction atTop (Metric.ball 0 1) := by
   have h := x.hasFPowerSeriesOnBall_diskFunction.tendstoLocallyUniformlyOn
   simpa [← ENNReal.coe_one, Metric.eball_coe, FormalMultilinearSeries.partialSum,
@@ -204,7 +205,7 @@ variable {r : ℝ}
 
 /-- The coefficients of the radial dilation `x_r = ∑ n, r ^ n x̂ n e_n`. -/
 private abbrev radialCoeff (r : ℝ) (n : ℕ) : ℂ :=
-  (r : ℂ) ^ n * fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n
+  (r : ℂ) ^ n * AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n
 
 private theorem norm_radialCoeff_le (n : ℕ) :
     ‖x.radialCoeff r n‖ ≤ ‖x‖ * |r| ^ n := by
@@ -240,10 +241,10 @@ private theorem hardyBasis_repr_radial (hr : |r| < 1) (n : ℕ) :
 private theorem coe_radial_ae_eq (hr : |r| < 1) :
     (x.radial r : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) =ᵐ[AddCircle.haarAddCircle]
       fun t => x.diskFunction (r * AddCircle.toCircle t) := by
-  let g : ℕ → C(UnitAddCircle, ℂ) := fun n => x.radialCoeff r n • fourier (n : ℤ)
+  let g : ℕ → C(UnitAddCircle, ℂ) := fun n => x.radialCoeff r n • AddCircle.fourier (n : ℤ)
   have hg : Summable g := by
     refine Summable.of_norm_bounded (x.summable_radialCoeff hr) fun n => ?_
-    rw [norm_smul, fourier_norm, mul_one]
+    rw [norm_smul, AddCircle.fourier_norm, mul_one]
     exact x.norm_radialCoeff_le n
   have hcoe : (x.radial r : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) =
       ContinuousMap.toLp 2 AddCircle.haarAddCircle ℂ (∑' n, g n) := by
@@ -251,16 +252,16 @@ private theorem coe_radial_ae_eq (hr : |r| < 1) :
       (x.summable_radial hr), ContinuousLinearMap.map_tsum _ hg]
     congr 1
     funext n
-    simp [g, coe_fourierBasis]
+    simp [g, AddCircle.coe_fourierBasis]
   rw [hcoe]
   filter_upwards [ContinuousMap.coeFn_toLp (p := 2) (𝕜 := ℂ) AddCircle.haarAddCircle
     (∑' n, g n)] with t ht
   rw [ht]
-  refine (ContinuousMap.tsum_apply hg t).symm.trans ?_
+  refine (tsum_apply hg t).trans ?_
   rw [diskFunction]
   congr 1
   funext n
-  simp only [g, radialCoeff, ContinuousMap.smul_apply, smul_eq_mul, fourier_apply,
+  simp only [g, radialCoeff, smul_apply, smul_eq_mul, AddCircle.fourier_apply,
     natCast_zsmul, AddCircle.toCircle_nsmul, Circle.coe_pow]
   ring
 
@@ -272,7 +273,7 @@ private theorem tendsto_radial : Tendsto x.radial (𝓝[<] 1) (𝓝 x) := by
   have hsq : Tendsto (fun r => ‖x.radial r - x‖ ^ 2) (𝓝[<] (1 : ℝ)) (𝓝 0) := by
     have hdom := tendsto_tsum_of_dominated_convergence (𝓕 := 𝓝[<] (1 : ℝ))
       (f := fun r (n : ℕ) => ‖((r : ℂ) ^ n - 1) *
-        fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n‖ ^ 2)
+        AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n‖ ^ 2)
       (g := fun _ => 0)
       (bound := fun n : ℕ => ‖hardyBasis.repr x n‖ ^ 2) ?_ ?_ ?_
     · rw [tsum_zero] at hdom
@@ -284,13 +285,13 @@ private theorem tendsto_radial : Tendsto x.radial (𝓝[<] 1) (𝓝 x) := by
       rw [h]
       congr 1
       funext n
-      rw [Real.rpow_two, map_sub, lp.coeFn_sub, Pi.sub_apply, x.hardyBasis_repr_radial hr',
+      rw [Real.rpow_two, map_sub, FunLike.coe_sub, Pi.sub_apply, x.hardyBasis_repr_radial hr',
         hardyBasis_repr, radialCoeff, sub_one_mul]
     · simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
         (lp.memℓp (hardyBasis.repr x)).summable (by norm_num)
     · intro n
       have hc : Continuous fun r : ℝ => ‖((r : ℂ) ^ n - 1) *
-          fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n‖ ^ 2 := by
+          AddCircle.fourierCoeff (x : Lp ℂ 2 (AddCircle.haarAddCircle (T := 1))) n‖ ^ 2 := by
         fun_prop
       simpa using (hc.tendsto 1).mono_left nhdsWithin_le_nhds
     · filter_upwards [hev] with r hr n

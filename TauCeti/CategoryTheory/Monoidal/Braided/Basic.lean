@@ -18,11 +18,26 @@ with a crossing of `Z` and `B`. With `B = 𝟙_ C` these identities move objects
 and coevaluations of exact pairings, for which no rigidity is needed; the crossing with `𝟙_ C`
 is then given by unitors (`braiding_tensorUnit_left`, `braiding_tensorUnit_right`).
 
-This file also records naturality of the re-associated crossing
+Two further identities in three objects trade a crossing of two factors followed by a braiding of
+the third past one of them for a braiding past their tensor product followed by an inverse crossing
+(`TauCeti.whiskerLeft_braiding_inv_comp_braiding_whiskerRight` and
+`TauCeti.braiding_inv_whiskerRight_comp_whiskerLeft_braiding`).
+
+This file also records naturality of the double braiding in both arguments
+(`TauCeti.braiding_comp_braiding_naturality_left` and
+`TauCeti.braiding_comp_braiding_naturality_right`), its invariance under a retraction pair
+(`TauCeti.whiskerRight_comp_braiding_comp_braiding_comp_whiskerRight`), naturality of the
+re-associated crossing
 `(α_ X Y Z).inv ≫ (β_ X Y).hom ▷ Z ≫ (α_ Y X Z).hom : X ⊗ (Y ⊗ Z) ⟶ Y ⊗ (X ⊗ Z)` of the first
 two factors of a right-bracketed triple with respect to whiskered and tensor-product morphisms,
 and the unitor identity `(λ_ X).hom ▷ 𝟙_ C ≫ (ρ_ X).hom` expressed through the braiding
 `β_ X (𝟙_ C)` of `X` past the tensor unit.
+
+Braiding `X ⊗ Y` past `Y' ⊗ X'` turns the nested contraction of `X' ⊗ X` inside `Y' ⊗ Y`, by any
+morphisms `f : X' ⊗ X ⟶ 𝟙_ C` and `g : Y' ⊗ Y ⟶ 𝟙_ C`, into the braided contraction of `Y ⊗ Y'`
+nested inside that of `X ⊗ X'`, up to the inverse double braiding of `Y' ⊗ X'`
+(`TauCeti.braiding_comp_whiskerLeft_whiskerRight_comp`). For evaluations of exact pairings this is
+the braided evaluation of a tensor product pairing, but no pairing is needed.
 
 It also records that the inverse tensorator `δ` of a braided functor commutes with the braiding
 (`CategoryTheory.Functor.δ_braiding`), the `δ`-form of `Functor.map_braiding`.
@@ -74,6 +89,24 @@ theorem whiskerRight_comp_whiskerLeft_braiding {A A' B : C} (Z : C) (g : B ⟶ A
   rw [← braiding_naturality_left_assoc, braiding_tensor_left_hom]
   simp
 
+/-- Crossing `Y` back under `X` behind `Z` and then braiding `Z` past `Y` is braiding `Z` past
+`X ⊗ Y` and then crossing `X` back under `Y ⊗ Z`. -/
+@[reassoc]
+theorem whiskerLeft_braiding_inv_comp_braiding_whiskerRight (X Y Z : C) :
+    Z ◁ (β_ Y X).inv ≫ (α_ Z Y X).inv ≫ (β_ Z Y).hom ▷ X =
+      (β_ Z (X ⊗ Y)).hom ≫ (α_ X Y Z).hom ≫ (β_ (Y ⊗ Z) X).inv := by
+  rw [← cancel_epi (Z ◁ (β_ Y X).hom), braiding_naturality_right_assoc]
+  simp [braiding_tensor_right_hom, braiding_tensor_left_inv]
+
+/-- Crossing `Y` back under `X` before `Z` and then braiding `X` past `Z` is braiding `X ⊗ Y` past
+`Z` and then crossing `Z ⊗ X` back under `Y`. -/
+@[reassoc]
+theorem braiding_inv_whiskerRight_comp_whiskerLeft_braiding (X Y Z : C) :
+    (β_ Y X).inv ▷ Z ≫ (α_ Y X Z).hom ≫ Y ◁ (β_ X Z).hom =
+      (β_ (X ⊗ Y) Z).hom ≫ (α_ Z X Y).inv ≫ (β_ Y (Z ⊗ X)).inv := by
+  rw [← cancel_epi ((β_ Y X).hom ▷ Z), braiding_naturality_left_assoc]
+  simp [braiding_tensor_left_hom, braiding_tensor_right_inv]
+
 /-- Whiskering a morphism on the first factor of `X ⊗ (Y ⊗ Z)` commutes with swapping the first
 two factors via `(α_ _ Y Z).inv ≫ (β_ _ Y).hom ▷ Z ≫ (α_ Y _ Z).hom`, moving the morphism onto
 the middle factor. -/
@@ -98,6 +131,15 @@ theorem whiskerLeft_tensorHom_comp_associator_inv_braiding_associator_hom (X : C
     associator_inv_naturality_middle_assoc, ← comp_whiskerRight_assoc, braiding_naturality_right,
     comp_whiskerRight_assoc, associator_naturality_left_assoc]
 
+/-- Whiskering `g` on the third factor of `X ⊗ (Y ⊗ Z)` commutes with swapping the first two
+factors via `(α_ X _ _).inv ≫ (β_ X _).hom ▷ _ ≫ (α_ _ X _).hom`. -/
+@[reassoc]
+theorem whiskerLeft_whiskerLeft_comp_associator_inv_braiding_associator_hom (X Y : C)
+    {Z Z' : C} (g : Z ⟶ Z') :
+    X ◁ Y ◁ g ≫ (α_ X Y Z').inv ≫ (β_ X Y).hom ▷ Z' ≫ (α_ Y X Z').hom =
+      (α_ X Y Z).inv ≫ (β_ X Y).hom ▷ Z ≫ (α_ Y X Z).hom ≫ Y ◁ X ◁ g := by
+  simpa using whiskerLeft_tensorHom_comp_associator_inv_braiding_associator_hom X (𝟙 Y) g
+
 /-- **Unitors through the braiding with the unit.** The two ways of mapping
 `(𝟙_ C ⊗ X) ⊗ 𝟙_ C` to `X` agree: whiskering the left unitor and applying the right unitor, or
 reassociating, braiding `X` past the unit, reassociating back, and applying the unitors. -/
@@ -108,6 +150,66 @@ theorem leftUnitor_whiskerRight_comp_rightUnitor_eq (X : C) :
         (α_ (𝟙_ C) (𝟙_ C) X).inv ≫ (λ_ (𝟙_ C)).hom ▷ X ≫ (λ_ X).hom := by
   rw [braiding_tensorUnit_right]
   monoidal
+
+/-- Naturality of the double braiding `(β_ X Y).hom ≫ (β_ Y X).hom` in its first argument. -/
+@[reassoc]
+theorem braiding_comp_braiding_naturality_left {X X' : C} (f : X ⟶ X') (Y : C) :
+    f ▷ Y ≫ (β_ X' Y).hom ≫ (β_ Y X').hom = (β_ X Y).hom ≫ (β_ Y X).hom ≫ f ▷ Y := by
+  rw [braiding_naturality_left_assoc, braiding_naturality_right]
+
+/-- Naturality of the double braiding `(β_ X Y).hom ≫ (β_ Y X).hom` in its second argument. -/
+@[reassoc]
+theorem braiding_comp_braiding_naturality_right (X : C) {Y Y' : C} (f : Y ⟶ Y') :
+    X ◁ f ≫ (β_ X Y').hom ≫ (β_ Y' X).hom = (β_ X Y).hom ≫ (β_ Y X).hom ≫ X ◁ f := by
+  rw [braiding_naturality_right_assoc, braiding_naturality_left]
+
+/-- Conjugating the double braiding `(β_ X' Y).hom ≫ (β_ Y X').hom` in its first argument by a
+retraction pair `s ≫ r = 𝟙 X` recovers `(β_ X Y).hom ≫ (β_ Y X).hom`. -/
+@[reassoc]
+theorem whiskerRight_comp_braiding_comp_braiding_comp_whiskerRight {X X' : C}
+    {s : X ⟶ X'} {r : X' ⟶ X} (Y : C) (h : s ≫ r = 𝟙 X) :
+    s ▷ Y ≫ ((β_ X' Y).hom ≫ (β_ Y X').hom) ≫ r ▷ Y = (β_ X Y).hom ≫ (β_ Y X).hom := by
+  rw [Category.assoc, braiding_comp_braiding_naturality_left_assoc, ← comp_whiskerRight, h,
+    id_whiskerRight, Category.comp_id]
+
+/-- **Braiding a nested contraction.** Let `f : X' ⊗ X ⟶ 𝟙_ C` and `g : Y' ⊗ Y ⟶ 𝟙_ C`. Braiding
+`X ⊗ Y` past `Y' ⊗ X'` and then contracting `X' ⊗ X` by `f` inside `Y' ⊗ Y`, contracted by `g`, is
+the inverse of the double braiding `β_{Y',X'} ≫ β_{X',Y'}` of `Y' ⊗ X'`, followed by the braided
+contraction `(β_ Y Y').hom ≫ g` of `Y ⊗ Y'` nested inside the braided contraction
+`(β_ X X').hom ≫ f` of `X ⊗ X'`. For the evaluations of exact pairings this is
+`TauCeti.braiding_comp_tensor_evaluation`; no rigidity is needed. -/
+theorem braiding_comp_whiskerLeft_whiskerRight_comp {X X' Y Y' : C} (f : X' ⊗ X ⟶ 𝟙_ C)
+    (g : Y' ⊗ Y ⟶ 𝟙_ C) :
+    (β_ (X ⊗ Y) (Y' ⊗ X')).hom ≫ (𝟙 _ ⊗≫ Y' ◁ (f ▷ Y) ⊗≫ g) =
+      (X ⊗ Y) ◁ ((β_ X' Y').inv ≫ (β_ Y' X').inv) ⊗≫
+        X ◁ (((β_ Y Y').hom ≫ g) ▷ X') ⊗≫ (β_ X X').hom ≫ f := by
+  -- Expand the braiding of `X ⊗ Y` past `Y' ⊗ X'` into four elementary crossings. By
+  -- `braiding_whiskerRight_comp_whiskerLeft`, the crossing of `X` past `Y'` is traded for one of
+  -- `X'` under `Y'`, after which the loop of `X` closes. The crossings of `Y` past `Y' ⊗ X'` and of
+  -- `X'` under `Y'` are then rearranged, by naturality of the braiding, into a crossing of `Y'`
+  -- under `X'` followed by those of `Y` past `X' ⊗ Y'`, and the loop of `Y` closes in the same way.
+  calc
+    _ = 𝟙 _ ⊗≫ X ◁ (β_ Y Y').hom ▷ X' ⊗≫ (X ⊗ Y') ◁ (β_ Y X').hom ⊗≫
+          ((β_ X Y').hom ▷ X' ≫ (α_ Y' X X').hom ≫ Y' ◁ ((β_ X X').hom ≫ f)) ▷ Y ⊗≫ g := by
+      calc
+        _ = 𝟙 _ ⊗≫ X ◁ (β_ Y Y').hom ▷ X' ⊗≫
+              ((β_ X Y').hom ▷ (Y ⊗ X') ≫ (Y' ⊗ X) ◁ (β_ Y X').hom) ⊗≫
+                Y' ◁ ((β_ X X').hom ≫ f) ▷ Y ⊗≫ g := by
+          rw [braiding_tensor_right_hom (X ⊗ Y) Y' X', braiding_tensor_left_hom X Y Y',
+            braiding_tensor_left_hom X Y X']
+          monoidal
+        _ = _ := by rw [← whisker_exchange]; monoidal
+    _ = 𝟙 _ ⊗≫ X ◁ ((β_ Y Y').hom ▷ X' ⊗≫ Y' ◁ (β_ Y X').hom ⊗≫ (β_ X' Y').inv ▷ Y) ⊗≫
+          (((β_ X X').hom ≫ f) ▷ (Y' ⊗ Y) ≫ 𝟙_ C ◁ g) ⊗≫ 𝟙 (𝟙_ C) := by
+      rw [braiding_whiskerRight_comp_whiskerLeft, braiding_tensorUnit_left]; monoidal
+    _ = 𝟙 _ ⊗≫ X ◁ ((β_ Y (Y' ⊗ X')).hom ≫ (β_ X' Y').inv ▷ Y) ⊗≫
+          ((X ⊗ X') ◁ g ≫ ((β_ X X').hom ≫ f) ▷ 𝟙_ C) ⊗≫ 𝟙 (𝟙_ C) := by
+      rw [← whisker_exchange, braiding_tensor_right_hom Y Y' X']; monoidal
+    _ = 𝟙 _ ⊗≫ X ◁ (Y ◁ (β_ X' Y').inv ⊗≫
+          ((β_ Y X').hom ▷ Y' ≫ (α_ X' Y Y').hom ≫ X' ◁ ((β_ Y Y').hom ≫ g))) ⊗≫
+            ((β_ X X').hom ≫ f) := by
+      rw [← braiding_naturality_right, braiding_tensor_right_hom Y X' Y']; monoidal
+    _ = _ := by rw [braiding_whiskerRight_comp_whiskerLeft, braiding_tensorUnit_left]; monoidal
 
 /-- The inverse tensorator `δ` of a braided functor intertwines the braiding of the images with the
 image of the braiding. This is the `δ` counterpart of `Functor.map_braiding`. -/

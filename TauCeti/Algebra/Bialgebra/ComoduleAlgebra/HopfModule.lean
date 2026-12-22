@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Galois
 public import TauCeti.Algebra.Coalgebra.Comodule.Antipode
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.RingTheory.TensorProduct.Module
@@ -47,6 +47,8 @@ equalizer of the maps `A ⊗[B] N ⇉ A ⊗[B] (N ⊗[R] H)` induced by the coac
 ## Main definitions
 
 * `TauCeti.IsRelativeHopfModule`: an `A`-module with a compatible right `H`-comodule structure.
+* `TauCeti.IsRelativeHopfModule.tensorSMul`: the action `(a ⊗ h) • (n ⊗ h') = a • n ⊗ h h'`, with
+  `TauCeti.IsRelativeHopfModule.coact_smul_eq_tensorSMul`.
 * `TauCeti.IsRelativeHopfModule.galoisMap`: the Galois map `A ⊗[B] N → N ⊗[R] H`.
 * `TauCeti.IsRelativeHopfModule.coinvariants`: the `B`-submodule `N^{co H}`.
 * `TauCeti.IsRelativeHopfModule.baseChangeCoinvariantsEquiv`: the descent isomorphism
@@ -54,6 +56,8 @@ equalizer of the maps `A ⊗[B] N ⇉ A ⊗[B] (N ⊗[R] H)` induced by the coac
 
 ## Main results
 
+* `TauCeti.IsRelativeHopfModule.tensor`: the tensor product of a relative Hopf module with a
+  comodule is a relative Hopf module.
 * `TauCeti.IsRelativeHopfModule.galoisMap_bijective`: the Galois map of a relative Hopf module
   is bijective when that of `A` is.
 * `TauCeti.IsRelativeHopfModule.baseChangeCoinvariantsEquiv_tmul`: the descent isomorphism is
@@ -106,6 +110,29 @@ instance IsRelativeHopfModule.self : IsRelativeHopfModule R H A A where
       | add x y hx hy => simp only [mul_add, hx, hy, TensorProduct.tmul_add, map_add]
       | tmul b h' => simp
 
+-- The diagonal coaction on a tensor product is not a global instance; see `Comodule.tensor`.
+attribute [local instance] Comodule.tensor in
+/-- The tensor product `N ⊗[R] V` of a relative Hopf module `N` with a comodule `V`, with the
+diagonal coaction and the action of `A` on `N`, is a relative Hopf module. -/
+theorem IsRelativeHopfModule.tensor (V : Type*) [IsRelativeHopfModule R H A N]
+    [AddCommMonoid V] [Module R V] [Comodule R H V] :
+    IsRelativeHopfModule R H A (N ⊗[R] V) where
+  coact_smul a x := by
+    induction x with
+    | add x y hx hy => simp only [smul_add, map_add, TensorProduct.tmul_add, hx, hy]
+    | tmul n v =>
+      have h := LinearMap.congr_fun (Comodule.tensorCombine_natural (C := H)
+        (TensorProduct.lift (Algebra.lsmul R R N).toLinearMap) (LinearMap.id : V →ₗ[R] V))
+        (Comodule.tensorCombine (Comodule.coact (R := R) (C := H) a ⊗ₜ[R]
+          Comodule.coact (R := R) (C := H) n) ⊗ₜ[R] Comodule.coact (R := R) (C := H) v)
+      have e : TensorProduct.map (TensorProduct.lift (Algebra.lsmul R R N).toLinearMap)
+          (LinearMap.id : V →ₗ[R] V) ∘ₗ (TensorProduct.assoc R A N V).symm.toLinearMap =
+          TensorProduct.lift (Algebra.lsmul R R (N ⊗[R] V)).toLinearMap :=
+        TensorProduct.ext_threefold' fun a n v ↦ by simp [TensorProduct.smul_tmul']
+      rw [LinearMap.comp_apply, LinearMap.comp_apply, ← Comodule.tensorCombine_assoc_symm,
+        ← LinearMap.comp_apply, ← TensorProduct.map_comp, e] at h
+      simpa [TensorProduct.smul_tmul', Comodule.tensorCoact_tmul, LinearMap.rTensor] using h.symm
+
 end Defs
 
 /-! ### The Galois map and the coinvariants -/
@@ -119,24 +146,35 @@ variable {R H A B N : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
 
 variable (R H A N) in
 /-- The action `(a ⊗ h) • (n ⊗ h') = a • n ⊗ h h'` of `A ⊗[R] H` on `N ⊗[R] H`. -/
-private noncomputable abbrev tensorSMul : A ⊗[R] H →ₗ[R] N ⊗[R] H →ₗ[R] N ⊗[R] H :=
+noncomputable abbrev tensorSMul : A ⊗[R] H →ₗ[R] N ⊗[R] H →ₗ[R] N ⊗[R] H :=
   TensorProduct.map₂ (Algebra.lsmul R R N).toLinearMap (LinearMap.mul R H)
+
+/-- The action of `A ⊗[R] H` on `N ⊗[R] H`, written with the action of `A` on `N` and the map
+`TauCeti.Comodule.tensorCombine`. -/
+theorem rTensor_lsmul_tensorCombine_tmul (x : A ⊗[R] H) (y : N ⊗[R] H) :
+    (TensorProduct.lift (Algebra.lsmul R R N).toLinearMap).rTensor H
+        (Comodule.tensorCombine (x ⊗ₜ[R] y)) = tensorSMul R H A N x y := by
+  have h : (TensorProduct.lift (Algebra.lsmul R R N).toLinearMap).rTensor H ∘ₗ
+      Comodule.tensorCombine = TensorProduct.lift (tensorSMul R H A N) :=
+    TensorProduct.ext_fourfold' fun _ _ _ _ ↦ by simp
+  exact LinearMap.congr_fun h (x ⊗ₜ y)
 
 variable [ComoduleAlgebra R H A] [Comodule R H N] [IsRelativeHopfModule R H A N]
 
 /-- The defining identity of a relative Hopf module, through the action of `A ⊗[R] H` on
 `N ⊗[R] H`. -/
-private theorem coact_smul_eq_tensorSMul (a : A) (n : N) :
+theorem coact_smul_eq_tensorSMul (a : A) (n : N) :
     Comodule.coact (R := R) (C := H) (a • n) =
       tensorSMul R H A N (Comodule.coact (R := R) (C := H) a)
         (Comodule.coact (R := R) (C := H) n) := by
-  rw [coact_smul, Comodule.tensorCoact_tmul]
-  induction Comodule.coact (R := R) (C := H) a with
-  | add x y hx hy => simp only [TensorProduct.add_tmul, map_add, LinearMap.add_apply, hx, hy]
-  | tmul a h =>
-    induction Comodule.coact (R := R) (C := H) n with
-    | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
-    | tmul n h' => simp
+  rw [coact_smul, Comodule.tensorCoact_tmul, rTensor_lsmul_tensorCombine_tmul]
+
+/-- On pure tensors the action multiplies the second factors. -/
+theorem tensorSMul_tmul_tmul {R H A N : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
+    [Semiring A] [Algebra R A] [AddCommMonoid N] [Module R N] [Module A N] [IsScalarTower R A N]
+    (a : A) (h : H) (n : N) (h' : H) :
+    tensorSMul R H A N (a ⊗ₜ h) (n ⊗ₜ h') = (a • n) ⊗ₜ (h * h') := by
+  simp
 
 /-- The coaction of a relative Hopf module is linear over the coinvariants of `A`. -/
 theorem coact_smul_of_mem_coinvariants {a : A} (ha : a ∈ ComoduleAlgebra.coinvariants R H A)
@@ -288,12 +326,13 @@ private noncomputable def galoisMapInv : N ⊗[R] H →ₗ[R] A ⊗[B] N :=
 private theorem galoisMap_galoisMapInv (y : N ⊗[R] H) :
     galoisMap B N hB (galoisMapInv N hβ y) = y := by
   rw [galoisMapInv, LinearMap.comp_apply, galoisMap_translationAct, ← Comodule.mulCoactEquiv_apply,
-    LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+    LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
 
 omit [IsRelativeHopfModule R H A N] [IsScalarTower R B N] in
 private theorem galoisMapInv_mulCoact (t : H ⊗[R] N) :
     galoisMapInv N hβ (Comodule.mulCoact R H N t) = translationAct N hβ t := by
-  rw [galoisMapInv, LinearMap.comp_apply, ← Comodule.mulCoactEquiv_apply, LinearEquiv.coe_coe,
+  rw [galoisMapInv, LinearMap.comp_apply, ← Comodule.mulCoactEquiv_apply,
+      LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply]
 
 /-- For `N = A`, `translationAct` is `h ⊗ x ↦ β⁻¹(1 ⊗ h) (1 ⊗ x)`. -/
@@ -465,7 +504,7 @@ private theorem galoisMap_eq_of_lTensor_coact_eq {x : A ⊗[B] N}
   have e₁ (v : N ⊗[R] H) :
       F ((TensorProduct.assoc R N H H).symm
         ((Coalgebra.comul (R := R) (A := H)).lTensor N v)) = v := by
-    simp only [F, LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply,
+    simp only [F, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply,
       ← LinearMap.lTensor_comp_apply, LinearMap.comp_assoc, Coalgebra.rTensor_counit_comp_comul]
     induction v with
     | add v v' hv hv' => simp only [map_add, hv, hv']

@@ -49,6 +49,9 @@ that a path algebra module finite-dimensional over the base field gives such a r
   by `TauCeti.quiverRepEquivalence` is finite-dimensional over the base field.
 * `TauCeti.isFinDim_quiverRepFunctor_obj`: finite-dimensionality passes from a module to its
   associated representation.
+* `TauCeti.isFinDim_quiverRepFunctor_obj_iff`: when the path algebra is finite-dimensional, the
+  associated representation is pointwise finite-dimensional exactly when the module is finitely
+  generated.
 
 ## Implementation notes
 
@@ -270,5 +273,21 @@ theorem isFinDim_quiverRepFunctor_obj (M : ModuleCat (pathAlgebra k Q))
   change Q at v
   rw [quiverRepFunctor_obj, quiverRepOfModule_obj]
   infer_instance
+
+/-- When the path algebra of a finite quiver is finite-dimensional, the representation of a
+path-algebra module has finite-dimensional vertex spaces exactly when the module is finitely
+generated. -/
+theorem isFinDim_quiverRepFunctor_obj_iff [Module.Finite k (pathAlgebra k Q)]
+    (N : ModuleCat.{t} (pathAlgebra k Q)) :
+    IsFinDim k Q ((quiverRepFunctor k Q).obj N) ↔ Module.Finite (pathAlgebra k Q) N := by
+  constructor
+  · intro h
+    have : Module.Finite (pathAlgebra k Q)
+        (((quiverRepEquivalence k Q).inverse ⋙ (quiverRepEquivalence k Q).functor).obj N) :=
+      module_finite_pathAlgebra_quiverRepEquivalenceFunctorObj_of_isFinDim k Q _
+        (by rwa [quiverRepEquivalence_inverse])
+    exact Module.Finite.equiv ((quiverRepEquivalence k Q).counitIso.app N).toLinearEquiv
+  · intro h
+    exact isFinDim_quiverRepFunctor_obj k Q N (Module.Finite.trans (pathAlgebra k Q) N)
 
 end TauCeti

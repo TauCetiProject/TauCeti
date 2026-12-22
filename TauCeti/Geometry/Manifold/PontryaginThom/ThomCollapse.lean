@@ -287,7 +287,7 @@ private lemma preimageMapOver_thomCollapseHom_comp_coreHom
       IsFramedTube.coe_coreHomeomorph_apply]
     exact hτ.thomCollapse_apply_self x
   simp only [ConcreteCategory.comp_apply, _root_.TopCat.isoOfHomeo_inv, _root_.TopCat.hom_ofHom,
-    ContinuousMap.coe_ofClass, hx, ConcreteCategory.id_apply]
+    Homeomorph.coe_toContinuousMap, hx, ConcreteCategory.id_apply]
   exact hτ.coe_coreHom_apply x
 
 /-- **The shriek map of a framed submanifold is the Thom collapse followed by the Thom

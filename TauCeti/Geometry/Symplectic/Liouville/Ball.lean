@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Flow.NormedSpace
+public import TauCeti.Geometry.Symplectic.Liouville.Homogeneous
 public import TauCeti.Geometry.Symplectic.Liouville.LinearAtInfinity
 public import TauCeti.Geometry.Symplectic.Liouville.Radial.Basic
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -32,20 +33,30 @@ time `2 log (‖x‖ / r)`, so the radial coordinate of the cylindrical end is
 ball.
 In particular the quadratic Hamiltonian `a ‖x‖²` is linear at infinity, with slope `a r²`
 (`TauCeti.isLinearAtInfinity_mul_norm_sq`). These are the Hamiltonians whose direct
-limit over the slope defines the symplectic homology of the ball.
+limit over the slope defines the symplectic homology of the ball. For the field `x / 2` itself,
+`‖x‖²` is homogeneous of degree `1`
+(`TauCeti.isHomogeneousAtInfinity_two_inv_smul_norm_sq`), while a linear functional is
+homogeneous of degree `1 / 2` (`ContinuousLinearMap.isHomogeneousAtInfinity_two_inv_smul`).
 
 For `E = ℝ²ⁿ` with coordinates `(q, p)` and `ω = Σⱼ dqⱼ ∧ dpⱼ`, the primitive is
-`λ = ½ Σⱼ (qⱼ dpⱼ - pⱼ dqⱼ)` and `B` is the standard ball `D²ⁿ`.
+`λ = ½ Σⱼ (qⱼ dpⱼ - pⱼ dqⱼ)` and `B` is the standard ball `D²ⁿ`. The opposite primitive
+`½ Σⱼ (pⱼ dqⱼ - qⱼ dpⱼ)`, whose differential is `-ω`, is the primitive of no Liouville domain for
+`ω` (`TauCeti.SymplecticForm.not_isLiouvilleDomain_neg_radialPrimitive`).
 
 ## Main results
 
 * `TauCeti.SymplecticForm.isLiouvilleDomain_closedBall`: a closed ball of positive radius is a
   Liouville domain for the constant form and its radial primitive.
 * `TauCeti.SymplecticForm.isLiouvilleCompletion_closedBall`: the vector space is its completion.
+* `TauCeti.SymplecticForm.not_isLiouvilleDomain_neg_radialPrimitive`: the opposite primitive
+  `-λ` is the primitive of no Liouville domain.
 * `TauCeti.liouvilleRadialCoordinate_closedBall`: the radial coordinate is
   `max 1 (‖x‖² / r²)`.
 * `TauCeti.isLinearAtInfinity_mul_norm_sq`: `a ‖x‖²` is linear at infinity with
   slope `a r²`.
+* `TauCeti.isHomogeneousAtInfinity_two_inv_smul_norm_sq`,
+  `ContinuousLinearMap.isHomogeneousAtInfinity_two_inv_smul`: for the field `x / 2`, `‖x‖²` is
+  homogeneous of degree `1` and a linear functional of degree `1 / 2`.
 
 ## References
 
@@ -166,6 +177,42 @@ theorem isLiouvilleCompletion_closedBall (hr : 0 < r) :
   exists_isCompleteVectorField := ⟨fun x : E ↦ (2⁻¹ : ℝ) • x,
     ω.constSmooth_interior_two_inv_smul, isCompleteVectorField_dilation _,
     exists_flowOf_two_inv_smul_mem_closedBall hr⟩
+
+end SymplecticForm
+
+/-- **`‖x‖²` is homogeneous of degree `1`.** On a real inner product space, `‖x‖²` is
+homogeneous of degree `1` at infinity for the radial Liouville field `x / 2`: its derivative
+along the field is `‖x‖²` itself, at every point. -/
+theorem isHomogeneousAtInfinity_two_inv_smul_norm_sq {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] :
+    IsHomogeneousAtInfinity (I := 𝓘(ℝ, E)) (fun y : E ↦ (2⁻¹ : ℝ) • y) 1 (fun y ↦ ‖y‖ ^ 2) :=
+  .of_forall fun x ↦ by
+    rw [one_mul]
+    exact SymplecticForm.mvfderiv_norm_sq_two_inv_smul x
+
+/-- **Linear functions are homogeneous of degree `1 / 2`.** A continuous linear functional on a
+real normed space is homogeneous of degree `1 / 2` at infinity for the radial Liouville field
+`x / 2`, at every point. On `ℂ` the coordinate `y` is an example. -/
+theorem _root_.ContinuousLinearMap.isHomogeneousAtInfinity_two_inv_smul {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (ℓ : E →L[ℝ] ℝ) :
+    IsHomogeneousAtInfinity (I := 𝓘(ℝ, E)) (fun y : E ↦ (2⁻¹ : ℝ) • y) 2⁻¹ ℓ :=
+  .of_forall fun x ↦ by
+    refine (mvfderiv_eq_fderiv_apply _ x _).trans ?_
+    rw [ℓ.fderiv, map_smul, smul_eq_mul]
+
+namespace SymplecticForm
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
+  [Nontrivial V] (ω : SymplecticForm V)
+
+/-- **The opposite radial primitive is excluded.** On a nonzero symplectic vector space, no set is
+a Liouville domain for the constant form `ω` with the primitive `-λ`, `λₓ(v) = ω(x, v) / 2`: its
+differential is `-ω`. For `ω = Σⱼ dqⱼ ∧ dpⱼ` this primitive is `½ Σⱼ (pⱼ dqⱼ - qⱼ dpⱼ)`, so the
+standard ball `D²ⁿ` is a Liouville domain for `½ Σⱼ (qⱼ dpⱼ - pⱼ dqⱼ)` but not for its negative
+`½ Σⱼ (pⱼ dqⱼ - qⱼ dpⱼ)`. -/
+theorem not_isLiouvilleDomain_neg_radialPrimitive (W : Set V) :
+    ¬ IsLiouvilleDomain ω.constSmooth (-ω.radialPrimitive) W :=
+  not_isLiouvilleDomain_neg_of_mextDeriv_eq ω.mextDeriv_radialPrimitive W
 
 end SymplecticForm
 

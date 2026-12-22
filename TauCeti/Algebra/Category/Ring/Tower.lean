@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Ring.Constructions
-public import TauCeti.RingTheory.LocalRing.RingHom
+public import TauCeti.RingTheory.LocalRing.RingHom.Basic
+public import TauCeti.RingTheory.TowerLimit
 import Mathlib.CategoryTheory.Limits.ConcreteCategory.Basic
 import Mathlib.RingTheory.Jacobson.Ideal
 
@@ -24,8 +25,9 @@ ring-theoretic input that allows a uniform bound on residue fibres at stage zero
 residue fibres of an inverse limit.
 
 The limit is an arbitrary limiting cone in `CommRingCat`, rather than a new construction of the
-inverse-limit ring. Unit detection uses Mathlib's
-`CommRingCat.Limits.π_isLocalHom`, and residue-field descent uses
+inverse-limit ring. Such a cone is a limit in the elementwise sense of `TauCeti.IsRingTowerLimit`
+(`CategoryTheory.Limits.IsLimit.isRingTowerLimit`), so unit detection is the general
+`TauCeti.IsRingTowerLimit.isLocalHom`, and residue-field descent uses
 `RingHom.liftOfSurjective`.
 
 ## References
@@ -43,34 +45,45 @@ namespace CategoryTheory.Limits
 
 variable {F : ℕᵒᵖ ⥤ CommRingCat.{u}} {c : Cone F}
 
+/-- A limit cone of a tower of commutative rings exhibits its point as the limit of the tower in the
+elementwise sense of `TauCeti.IsRingTowerLimit`, with the successive transitions of the tower. -/
+theorem IsLimit.isRingTowerLimit (hc : IsLimit c) :
+    TauCeti.IsRingTowerLimit (A := fun n ↦ F.obj (Opposite.op n)) (R := c.pt)
+      (fun n ↦ (F.map (homOfLE (Nat.le_succ n)).op).hom)
+      (fun n ↦ (c.π.app (Opposite.op n)).hom) where
+  comp_eq n := RingHom.ext fun r ↦ c.w_apply (homOfLE (Nat.le_succ n)).op r
+  existsUnique x hx := by
+    -- A sequence compatible with the successive transitions is a section of the tower.
+    have hsec : ∀ {j j' : ℕᵒᵖ} (f : j ⟶ j'), F.map f (x j.unop) = x j'.unop := by
+      rintro ⟨n⟩ ⟨m⟩ f
+      obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (leOfHom f.unop)
+      induction k with
+      | zero => rw [Subsingleton.elim f (𝟙 _), F.map_id]; rfl
+      | succ k ih =>
+        rw [Subsingleton.elim f ((homOfLE (Nat.le_succ (m + k))).op ≫
+          (homOfLE (Nat.le_add_right m k)).op), F.map_comp, CommRingCat.comp_apply]
+        exact (congrArg _ (hx (m + k))).trans (ih _)
+    let hc' := isLimitOfPreserves (forget CommRingCat) hc
+    let s : (F ⋙ forget CommRingCat).sections := ⟨fun j ↦ x j.unop, hsec⟩
+    refine ⟨(Types.isLimitEquivSections hc').symm s, fun n ↦ ?_, fun r hr ↦ ?_⟩
+    · exact Types.isLimitEquivSections_symm_apply hc' s (Opposite.op n)
+    · exact Concrete.isLimit_ext F hc _ _ fun j ↦ (hr j.unop).trans
+        (Types.isLimitEquivSections_symm_apply hc' s j).symm
+
 /-- If every successive transition of a ring tower reflects units, so does the projection from
 its limit to stage zero. The rings need not be local and the transitions need not be surjective.
 -/
 theorem IsLimit.isLocalHom_π_app_zero_of_isLocalHom_map (hc : IsLimit c)
     (hF : ∀ n, IsLocalHom (F.map (homOfLE (Nat.le_succ n)).op).hom) :
-    IsLocalHom (c.π.app (Opposite.op 0)).hom := by
-  have h : ∀ n, IsLocalHom (F.map (homOfLE (Nat.zero_le n)).op).hom := by
-    intro n
-    induction n with
-    | zero => simpa using isLocalHom_id (F.obj (Opposite.op 0))
-    | succ n ih =>
-      have := ih
-      have := hF n
-      simpa only [← CommRingCat.hom_comp, ← F.map_comp, ← op_comp, homOfLE_comp] using
-        (inferInstance : IsLocalHom
-          ((F.map (homOfLE (Nat.zero_le n)).op).hom.comp
-            (F.map (homOfLE (Nat.le_succ n)).op).hom))
-  refine CommRingCat.Limits.π_isLocalHom F hc (Opposite.op 0) fun x _ ⟨n⟩ ↦
-    ⟨Opposite.op 0, (homOfLE (Nat.zero_le n)).op, 𝟙 _, h n, ?_⟩
-  simpa using c.w_apply (homOfLE (Nat.zero_le n)).op x
+    IsLocalHom (c.π.app (Opposite.op 0)).hom :=
+  hc.isRingTowerLimit.isLocalHom hF 0
 
 /-- The kernel of stage-zero projection is in the Jacobson radical when all successive
 transitions reflect units. -/
 theorem IsLimit.ker_π_app_zero_le_jacobson_of_isLocalHom_map (hc : IsLimit c)
     (hF : ∀ n, IsLocalHom (F.map (homOfLE (Nat.le_succ n)).op).hom) :
-    RingHom.ker (c.π.app (Opposite.op 0)).hom ≤ Ring.jacobson c.pt := by
-  have := hc.isLocalHom_π_app_zero_of_isLocalHom_map hF
-  exact (c.π.app (Opposite.op 0)).hom.ker_le_jacobson_of_isLocalHom
+    RingHom.ker (c.π.app (Opposite.op 0)).hom ≤ Ring.jacobson c.pt :=
+  hc.isRingTowerLimit.ker_le_jacobson hF 0
 
 /-- For surjective transitions with elementwise nilpotent kernels, the projection from the
 limit to stage zero reflects units. Each kernel may have unbounded nilpotence exponents. -/

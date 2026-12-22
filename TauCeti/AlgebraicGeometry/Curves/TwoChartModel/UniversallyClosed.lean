@@ -37,7 +37,8 @@ normalizations of its two charts. Let `R` be a valuation ring with fraction fiel
 `φ` takes values in `R` as soon as `φ x` does, and then the `K`-point extends to an `R`-point. If
 `φ x ∉ R`, then `φ x` is nonzero and `(φ x)⁻¹ ∈ R`, because `R` is a valuation ring; the point lies
 on the overlap of the two charts, where `x` is a unit, and the same argument applies on the chart
-at infinity to `x⁻¹`.
+at infinity to `x⁻¹`. This case split is
+`AlgebraicGeometry.ValuativeCommSq.hasLift_of_twoCharts`.
 
 ## References
 
@@ -67,63 +68,13 @@ private theorem hasLift_of_mem_range (hF : IsFunctionField k F) {X : Scheme.{u}}
     (ht : IsLocalization.IsInteger S.R (φ ⟨t, mem_holomorphyRing_iff.mpr fun _ hP ↦ hP⟩)) :
     S.commSq.HasLift := by
   have := (ValuationRing.integers S.R S.K).isIntegrallyClosed
-  -- The constants go to `R`, through the given `R`-point of `Spec k`.
-  obtain ⟨κ, hκ⟩ := Spec.map_surjective S.i₂
-  have hk : CommRingCat.ofHom (algebraMap k _) ≫ φ =
-      κ ≫ CommRingCat.ofHom (algebraMap S.R S.K) := by
-    -- Both sides induce the composite `Spec K ⟶ Spec k` around the valuative square.
-    have h : Spec.map φ ≫ c ≫ (X ↘ Spec (.of k)) = S.i₁ ≫ (X ↘ Spec (.of k)) := by
-      rw [reassoc_of% hφ]
-    rw [← Spec.map_inj]
-    simpa [hκ, ← hc, h] using S.commSq.w
   refine S.hasLift_of_specMap_comp c φ hφ fun a ↦ IsIntegrallyClosed.isIntegral_iff.mp <|
-    isIntegral_map_holomorphyRing_setOf_mem hF φ.hom (fun c ↦ ?_) ?_ a
-  · exact IsIntegrallyClosed.isIntegral_iff.mpr ⟨κ c, congr($hk c).symm⟩
+    isIntegral_map_holomorphyRing_setOf_mem hF φ.hom (fun c' ↦ ?_) ?_ a
+  -- The constants go to `R`, through the given `R`-point of `Spec k`.
+  · exact IsIntegrallyClosed.isIntegral_iff.mpr <|
+      S.isInteger_algebraMap_of_specMap_comp c hc φ hφ c'
   · obtain ⟨r, hr⟩ := ht
     exact IsIntegrallyClosed.isIntegral_iff.mpr ⟨r, hr⟩
-
-/-- Moving a `K`-point between two charts through their overlap: if `T = S₁ ∩ {P | s⁻¹ ∈ 𝒪_P}`
-is the overlap of the charts `Spec 𝒪_{S₁}` and `Spec 𝒪_{S₂}`, and a `K`-point `Spec φ` of the
-first chart sends `s` to a nonzero element, then it lies in the overlap, where `s` is a unit. It
-is therefore a `K`-point `Spec ψ` of the second chart, and `ψ` sends an inverse of `s` to
-`(φ s)⁻¹`. -/
-private theorem exists_specMap_comp_eq (hF : IsFunctionField k F) {X : Scheme.{u}}
-    {S₁ S₂ T : Set (Place k F)} (h₁ : T ⊆ S₁) (h₂ : T ⊆ S₂)
-    (c₁ : Spec (.of (holomorphyRing S₁)) ⟶ X) (c₂ : Spec (.of (holomorphyRing S₂)) ⟶ X)
-    (w : Spec.map (CommRingCat.ofHom (Subalgebra.inclusion (holomorphyRing_antitone h₁)).toRingHom)
-        ≫ c₁ =
-      Spec.map (CommRingCat.ofHom (Subalgebra.inclusion (holomorphyRing_antitone h₂)).toRingHom)
-        ≫ c₂)
-    (s : holomorphyRing S₁) (s' : holomorphyRing S₂) (hss' : (s : F) * s' = 1)
-    (hT : T = S₁ ∩ {P : Place k F | (s : F)⁻¹ ∈ P.integers}) {K : Type u} [Field K]
-    (φ : CommRingCat.of (holomorphyRing S₁) ⟶ .of K) (hφ : φ s ≠ 0) :
-    ∃ ψ : CommRingCat.of (holomorphyRing S₂) ⟶ .of K,
-      Spec.map ψ ≫ c₂ = Spec.map φ ≫ c₁ ∧ ψ s' = (φ s)⁻¹ := by
-  let ι₁ := Subalgebra.inclusion (holomorphyRing_antitone h₁)
-  let ι₂ := Subalgebra.inclusion (holomorphyRing_antitone h₂)
-  let _ : Algebra (holomorphyRing S₁) (holomorphyRing T) := ι₁.toRingHom.toAlgebra
-  have : IsScalarTower (holomorphyRing S₁) (holomorphyRing T) F :=
-    IsScalarTower.of_algebraMap_eq fun a ↦
-      (Subalgebra.coe_inclusion (holomorphyRing_antitone h₁) a).symm
-  have := isLocalization_away_holomorphyRing_inter hF s (left_ne_zero_of_mul_eq_one hss') hT
-  -- `φ` extends to the overlap, the localization of `𝒪_{S₁}` away from `s`.
-  have hu : IsUnit (φ s) := isUnit_iff_ne_zero.mpr hφ
-  let l := IsLocalization.Away.lift s (S := holomorphyRing T) (g := φ.hom) hu
-  have hl : CommRingCat.ofHom ι₁.toRingHom ≫ CommRingCat.ofHom l = φ :=
-    CommRingCat.hom_ext (IsLocalization.Away.lift_comp s hu)
-  have hls : l (ι₂ s') * φ s = 1 := by
-    rw [← IsLocalization.Away.lift_eq (S := holomorphyRing T) s hu s, ← map_mul, ← map_one l]
-    have hs : (algebraMap (holomorphyRing S₁) (holomorphyRing T) s : F) = s :=
-      (IsScalarTower.algebraMap_apply (holomorphyRing S₁) (holomorphyRing T) F s).symm
-    have hs' : (ι₂ s' : F) = s' := Subalgebra.coe_inclusion _ s'
-    refine congrArg l (Subtype.ext ?_)
-    rw [Subalgebra.coe_mul, hs, hs', mul_comm, hss', Subalgebra.coe_one]
-  refine ⟨CommRingCat.ofHom ι₂.toRingHom ≫ CommRingCat.ofHom l, ?_, eq_inv_of_mul_eq_one_left hls⟩
-  -- Factor `Spec φ ≫ c₁` through the overlap using `hl`, then move to the second chart by `w`.
-  have h : Spec.map φ ≫ c₁ =
-      Spec.map (CommRingCat.ofHom l) ≫ Spec.map (CommRingCat.ofHom ι₁.toRingHom) ≫ c₁ := by
-    rw [← hl, Spec.map_comp_assoc]
-  rw [Spec.map_comp_assoc, h, w]
 
 variable {hF : IsFunctionField k F} {x : F} {hx : x ≠ 0}
 
@@ -132,45 +83,31 @@ variable (hF hx) in
 for a valuation ring `R` with fraction field `K`, every `K`-point of `twoChartModel hF hx` over an
 `R`-point of `Spec k` extends to an `R`-point. -/
 theorem valuativeCriterion_existence :
-    ValuativeCriterion.Existence (twoChartModel hF hx ↘ Spec (.of k)) := by
-  intro S
-  -- `Spec K` is a single point, so the `K`-point factors through any chart containing its image.
-  obtain ⟨q⟩ : Nonempty (Spec (.of S.K)) := inferInstanceAs (Nonempty (PrimeSpectrum S.K))
-  have hsub {Y : Scheme.{u}} (ι : Y ⟶ twoChartModel hF hx) (h : S.i₁ q ∈ Set.range ι) :
-      Set.range S.i₁ ⊆ Set.range ι := by
-    rintro _ ⟨q', rfl⟩
-    rwa [Subsingleton.elim (α := PrimeSpectrum S.K) q' q]
-  have hxinv : x * x⁻¹ = 1 := mul_inv_cancel₀ hx
+    ValuativeCriterion.Existence (twoChartModel hF hx ↘ Spec (.of k)) := fun S ↦ by
   -- `x` and `x⁻¹` as functions on the finite chart and on the chart at infinity.
   let xf : holomorphyRing {P : Place k F | x ∈ P.integers} :=
     ⟨x, mem_holomorphyRing_iff.mpr fun _ hP ↦ hP⟩
   let xi : holomorphyRing {P : Place k F | x⁻¹ ∈ P.integers} :=
     ⟨x⁻¹, mem_holomorphyRing_iff.mpr fun _ hP ↦ hP⟩
-  rcases (Set.ext_iff.mp (range_ιFinite_union_range_ιInfinity hF hx) (S.i₁ q)).mpr trivial with
-    hq | hq
-  · let φ := Spec.preimage (IsOpenImmersion.lift (ιFinite hF hx) S.i₁ (hsub _ hq))
-    have hφ : Spec.map φ ≫ ιFinite hF hx = S.i₁ := by
-      simp only [φ, Spec.map_preimage, IsOpenImmersion.lift_fac]
-    by_cases hR : IsLocalization.IsInteger S.R (φ xf)
-    · exact hasLift_of_mem_range hF S _ (ιFinite_over hF hx) φ hφ hR
-    -- Otherwise `φ x` is nonzero with inverse in `R`, and the point lies on the chart at infinity.
-    have h0 : φ xf ≠ 0 := fun h ↦ hR (h ▸ IsLocalization.isInteger_zero)
-    obtain ⟨ψ, hψ, hψx⟩ := exists_specMap_comp_eq hF Set.inter_subset_left Set.inter_subset_right
-      _ _ (condition hF hx) xf xi hxinv rfl φ h0
-    refine hasLift_of_mem_range hF S _ (ιInfinity_over hF hx) ψ (hψ.trans hφ) ?_
-    exact hψx ▸ (ValuationRing.isInteger_or_isInteger S.R (φ xf)).resolve_left hR
-  · let ψ := Spec.preimage (IsOpenImmersion.lift (ιInfinity hF hx) S.i₁ (hsub _ hq))
-    have hψ : Spec.map ψ ≫ ιInfinity hF hx = S.i₁ := by
-      simp only [ψ, Spec.map_preimage, IsOpenImmersion.lift_fac]
-    by_cases hR : IsLocalization.IsInteger S.R (ψ xi)
-    · exact hasLift_of_mem_range hF S _ (ιInfinity_over hF hx) ψ hψ hR
-    -- Otherwise `ψ x⁻¹` is nonzero with inverse in `R`, and the point lies on the finite chart.
-    have h0 : ψ xi ≠ 0 := fun h ↦ hR (h ▸ IsLocalization.isInteger_zero)
-    obtain ⟨φ, hφ, hφx⟩ := exists_specMap_comp_eq hF Set.inter_subset_right Set.inter_subset_left
-      _ _ (condition hF hx).symm xi xf (by rw [mul_comm]; exact hxinv)
-      (by rw [inv_inv, Set.inter_comm]) ψ h0
-    refine hasLift_of_mem_range hF S _ (ιFinite_over hF hx) φ (hφ.trans hψ) ?_
-    exact hφx ▸ (ValuationRing.isInteger_or_isInteger S.R (ψ xi)).resolve_left hR
+  -- The overlap is the localization of either chart away from `x`, respectively `x⁻¹`.
+  have hloc (S₁ : Set (Place k F)) (h : {P : Place k F | x ∈ P.integers} ∩
+      {P : Place k F | x⁻¹ ∈ P.integers} ⊆ S₁) (s : holomorphyRing S₁) (hs : (s : F) ≠ 0)
+      (hT : {P : Place k F | x ∈ P.integers} ∩ {P : Place k F | x⁻¹ ∈ P.integers} =
+        S₁ ∩ {P : Place k F | (s : F)⁻¹ ∈ P.integers}) :
+      letI := (Subalgebra.inclusion (holomorphyRing_antitone h)).toRingHom.toAlgebra
+      IsLocalization.Away s (holomorphyRing
+        ({P : Place k F | x ∈ P.integers} ∩ {P : Place k F | x⁻¹ ∈ P.integers})) := by
+    let := (Subalgebra.inclusion (holomorphyRing_antitone h)).toRingHom.toAlgebra
+    have : IsScalarTower (holomorphyRing S₁) (holomorphyRing
+        ({P : Place k F | x ∈ P.integers} ∩ {P : Place k F | x⁻¹ ∈ P.integers})) F :=
+      .of_algebraMap_eq fun a ↦ (Subalgebra.coe_inclusion (holomorphyRing_antitone h) a).symm
+    exact isLocalization_away_holomorphyRing_inter hF s hs hT
+  exact S.hasLift_of_twoCharts _ _ _ _ (condition hF hx) (range_ιFinite_union_range_ιInfinity hF hx)
+    xf xi (hloc _ Set.inter_subset_left xf hx rfl)
+    (hloc _ Set.inter_subset_right xi (inv_ne_zero hx) (by rw [inv_inv, Set.inter_comm]))
+    (Subtype.ext (mul_inv_cancel₀ hx))
+    (fun φ hφ hR ↦ hasLift_of_mem_range hF S _ (ιFinite_over hF hx) φ hφ hR)
+    (fun ψ hψ hR ↦ hasLift_of_mem_range hF S _ (ιInfinity_over hF hx) ψ hψ hR)
 
 /-- **The two-chart model is universally closed over `Spec k`**, by the valuative criterion: it
 is quasi-compact, being covered by two affine charts. -/

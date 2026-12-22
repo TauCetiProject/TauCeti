@@ -21,7 +21,9 @@ Over an infinite integral domain `R`, a nonzero multivariate polynomial takes a 
 some assignment of the variables (`MvPolynomial.exists_eval_ne_zero`), the contrapositive of
 Mathlib's `MvPolynomial.funext`. Over any integral domain with more elements than the total degree
 of the polynomial, in finitely many variables, the same holds
-(`MvPolynomial.exists_eval_ne_zero_of_totalDegree_lt_card`).
+(`MvPolynomial.exists_eval_ne_zero_of_totalDegree_lt_card`). In characteristic zero, a nonzero
+polynomial whose degree in each variable `i` is at most `B i` takes a nonzero value at a natural
+point of the box `∏ᵢ {0, …, B i}` (`MvPolynomial.exists_natCast_eval_ne_zero_of_degreeOf_le`).
 
 A polynomial map `z ↦ ∑ α ∈ s, (∏ i, z i ^ α i) • c α` from `ι → K` to a `K`-vector space `V`,
 over an infinite field `K`, determines its coefficients: if it vanishes everywhere, every
@@ -62,6 +64,24 @@ theorem exists_eval_ne_zero_of_totalDegree_lt_card {k σ : Type*} [Finite σ] [C
   obtain ⟨a, -, ha⟩ := combinatorial_nullstellensatz_exists_eval_ne_zero P t (mem_support_iff.1 ht)
     htot S fun i ↦ by rw [← hS i]; exact Nat.lt_succ_self _
   exact ⟨a, ha⟩
+
+/-- Over an integral domain of characteristic zero, a nonzero polynomial in finitely many variables
+whose degree in each variable `i` is at most `B i` takes a nonzero value at some natural point
+`x` with `x i ≤ B i` for every `i`, by the combinatorial Nullstellensatz on the box
+`∏ᵢ {0, …, B i}`. -/
+theorem exists_natCast_eval_ne_zero_of_degreeOf_le {R σ : Type*} [CommRing R] [IsDomain R]
+    [CharZero R] [Finite σ] {p : MvPolynomial σ R} (hp : p ≠ 0) {B : σ → ℕ}
+    (hB : ∀ i, p.degreeOf i ≤ B i) :
+    ∃ x : σ → ℕ, (∀ i, x i ≤ B i) ∧ eval (fun i ↦ (x i : R)) p ≠ 0 := by
+  classical
+  by_contra! h
+  refine hp (eq_zero_of_eval_zero_at_prod_finset p (fun i ↦ (Finset.range (B i + 1)).image Nat.cast)
+    (fun i ↦ ?_) fun x hx ↦ ?_)
+  · rw [Finset.card_image_of_injective _ Nat.cast_injective, Finset.card_range]
+    exact Nat.lt_succ_of_le (hB i)
+  · choose y hy hyx using fun i ↦ Finset.mem_image.1 (hx i)
+    rw [← _root_.funext hyx]
+    exact h y fun i ↦ Nat.lt_succ_iff.1 (Finset.mem_range.1 (hy i))
 
 end MvPolynomial
 

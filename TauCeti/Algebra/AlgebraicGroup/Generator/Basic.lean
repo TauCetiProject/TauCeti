@@ -219,7 +219,7 @@ factors through the scheme of `A`-generators. -/
 theorem isAGenerator_pointsOfBialgHom_homEquiv_iff {T : Type w} [CommRing T] [Algebra R T]
     (φ : HomAlgebra R H (coordinateRing R A) →ₐ[R] T) :
     IsAGenerator (pointsOfBialgHom H (HomAlgebra.homEquiv R H _ T φ)) ↔
-      generatorIdeal R H A ≤ RingHom.ker φ := by
+      generatorIdeal R H A ≤ RingHom.ker (φ : HomAlgebra R H (coordinateRing R A) →+* T) := by
   simp only [generatorIdeal, ← isFullSetOfSections_liftEquiv_comp_iff,
     liftEquiv_comp_generatorFamily, isAGenerator_iff]
 

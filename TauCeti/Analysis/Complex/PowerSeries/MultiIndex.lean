@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Analysis.Analytic.MultiIndex.Coeff
 public import TauCeti.Analysis.Complex.PowerSeries.TaylorRemainder
 import Mathlib.RingTheory.RootsOfUnity.Complex
-import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
 # Multi-index Cauchy inequalities and truncated Taylor bounds on polydiscs

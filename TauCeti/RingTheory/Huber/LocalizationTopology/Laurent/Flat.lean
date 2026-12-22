@@ -190,7 +190,7 @@ theorem flat_quotient_laurentRelationIdeal
   have _ : (𝓤 (UniformSpace.Completion S)).IsCountablyGenerated :=
     IsUniformAddGroup.uniformity_countably_generated
   -- the comparison of the two rings, as an equivalence of `A⟨T/s⟩`-algebras
-  let e := AlgEquiv.ofRingEquiv (f := RingEquiv.subringCongr
+  let e := AlgEquiv.ofCommutes (e := RingEquiv.subringCongr
     (weightedRestrictedSubring_one_weight (k := 1) (A := UniformSpace.Completion S)))
     (fun x ↦ subringCongr_one_weight_weightedC x)
   -- it carries the relation ideal to the ideal of Lemma 8.31
@@ -337,7 +337,7 @@ theorem flat_restrictionRingHomOfSubset (ht : t ∈ T') (hsplit : ∀ u ∈ T', 
           isWeightFamily_one_weight ⧸ laurentRelationIdeal P T s t S hden))
       = restrictionRingHomOfSubset P T s S hden T' S' hden' hTT' := by
     ext a
-    rw [RingHom.comp_apply, RingEquiv.coe_toRingHom, ← Ideal.Quotient.mk_algebraMap,
+    rw [RingHom.comp_apply, RingHom.coe_coe, ← Ideal.Quotient.mk_algebraMap,
       RingHom.algebraMap_toAlgebra (weightedC _ isWeightFamily_one_weight), hecomm]
   rw [← hcomp]
   exact (RingHom.flat_algebraMap_iff.mpr
@@ -670,7 +670,7 @@ theorem flat_quotient_rationalRelationIdeal_one (f : A) : Module.Flat A
     (weightedRestrictedSubring (fun _ : Fin 1 ↦ ({1} : Set A)) isWeightFamily_one_weight ⧸
       rationalRelationIdeal (fun _ : Fin 1 ↦ (1 : A)) f) := by
   -- the comparison of the two rings, as an equivalence of `A`-algebras
-  let e := AlgEquiv.ofRingEquiv (f := RingEquiv.subringCongr
+  let e := AlgEquiv.ofCommutes (e := RingEquiv.subringCongr
     (weightedRestrictedSubring_one_weight (k := 1) (A := A))) subringCongr_one_weight_weightedC
   -- it carries the relation ideal to the ideal of Lemma 8.31(2)
   have hmap : Ideal.span {1 - algebraMap A (restrictedMvPowerSeriesSubring 1 A) f * restrictedX 0} =

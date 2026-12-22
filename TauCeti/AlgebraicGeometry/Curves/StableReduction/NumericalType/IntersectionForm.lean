@@ -7,8 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.NumericalType.Basic
 public import TauCeti.LinearAlgebra.Matrix.NegSemidef
-import Mathlib.Algebra.Order.Field.Rat
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
@@ -73,70 +71,23 @@ universe u
 
 variable (T : NumericalType.{u})
 
-/-! ### The intersection matrix over `ℚ` -/
-
-private lemma isSymm_map_intersection :
-    (T.intersection.map ((↑) : ℤ → ℚ)).IsSymm :=
-  T.intersection_isSymm.map _
-
-private lemma map_intersection_nonneg (i j : T.Component) (hij : i ≠ j) :
-    0 ≤ T.intersection.map ((↑) : ℤ → ℚ) i j := by
-  simpa using T.offDiagonal_nonneg i j hij
-
-private lemma map_intersection_connected (i j : T.Component) :
-    Relation.ReflTransGen (fun i j ↦ i ≠ j ∧ 0 < T.intersection.map ((↑) : ℤ → ℚ) i j) i j :=
-  (T.connected i j).lift id fun _ _ h ↦ ⟨h.1, by simpa using h.2⟩
-
-private lemma map_intersection_mulVec_multiplicity :
-    T.intersection.map ((↑) : ℤ → ℚ) *ᵥ (fun i ↦ ((T.multiplicity i : ℕ) : ℚ)) = 0 := by
-  funext i
-  have h := congrArg ((↑) : ℤ → ℚ) (T.fiber_relation i)
-  push_cast at h
-  simpa [mulVec, dotProduct, mul_comm] using h
-
-private lemma cast_dotProduct_intersection_mulVec (x : T.Component → ℤ) :
-    ((x ⬝ᵥ T.intersection *ᵥ x : ℤ) : ℚ) =
-      (fun i ↦ (x i : ℚ)) ⬝ᵥ T.intersection.map ((↑) : ℤ → ℚ) *ᵥ fun i ↦ (x i : ℚ) := by
-  simp [dotProduct, mulVec]
-
 /-! ### Semidefiniteness -/
 
 /-- The intersection form of a numerical type is negative semidefinite
 ([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X)). -/
 theorem dotProduct_intersection_mulVec_nonpos (x : T.Component → ℤ) :
-    x ⬝ᵥ T.intersection *ᵥ x ≤ 0 := by
-  have h := dotProduct_mulVec_nonpos_of_mulVec_eq_zero T.isSymm_map_intersection
-    T.map_intersection_nonneg (fun i ↦ by simp) T.map_intersection_mulVec_multiplicity
-    (fun i ↦ (x i : ℚ))
-  exact_mod_cast (T.cast_dotProduct_intersection_mulVec x).trans_le h
+    x ⬝ᵥ T.intersection *ᵥ x ≤ 0 :=
+  dotProduct_mulVec_nonpos_of_mulVec_eq_zero T.offDiagonal_nonneg (fun i ↦ by simp)
+    T.intersection_mulVec_multiplicity T.multiplicity_vecMul_intersection x
 
 /-- The intersection form of a numerical type vanishes at an integral vector exactly when the
 vector is proportional to the multiplicity vector, that is, when its cross-products with the
 multiplicity vector agree ([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X)). -/
 theorem dotProduct_intersection_mulVec_eq_zero_iff (x : T.Component → ℤ) :
     x ⬝ᵥ T.intersection *ᵥ x = 0 ↔
-      ∀ i j, (T.multiplicity j : ℤ) * x i = (T.multiplicity i : ℤ) * x j := by
-  have hm (i : T.Component) : (0 : ℚ) < ((T.multiplicity i : ℕ) : ℚ) := by simp
-  rw [← Int.cast_inj (α := ℚ), T.cast_dotProduct_intersection_mulVec, Int.cast_zero,
-    dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero T.isSymm_map_intersection
-      T.map_intersection_nonneg T.map_intersection_connected hm
-      T.map_intersection_mulVec_multiplicity]
-  constructor
-  · rintro ⟨c, hc⟩ i j
-    have hi := congrFun hc i
-    have hj := congrFun hc j
-    simp only [Pi.smul_apply, smul_eq_mul] at hi hj
-    have : ((T.multiplicity j : ℕ) : ℚ) * x i = ((T.multiplicity i : ℕ) : ℚ) * x j := by
-      rw [hi, hj]
-      ring
-    exact_mod_cast this
-  · intro h
-    let i₀ : T.Component := Classical.arbitrary _
-    refine ⟨(x i₀ : ℚ) / ((T.multiplicity i₀ : ℕ) : ℚ), funext fun j ↦ ?_⟩
-    have hj : ((T.multiplicity j : ℕ) : ℚ) * x i₀ = ((T.multiplicity i₀ : ℕ) : ℚ) * x j := by
-      exact_mod_cast h i₀ j
-    rw [Pi.smul_apply, smul_eq_mul, div_mul_eq_mul_div, eq_div_iff (hm i₀).ne']
-    linear_combination -hj
+      ∀ i j, (T.multiplicity j : ℤ) * x i = (T.multiplicity i : ℤ) * x j :=
+  dotProduct_mulVec_eq_zero_iff_of_mulVec_eq_zero T.offDiagonal_nonneg T.connected
+    (fun i ↦ by simp) T.intersection_mulVec_multiplicity T.multiplicity_vecMul_intersection x
 
 /-- If an equivalence identifies the intersection matrix with a scalar multiple of a matrix
 having an integral null vector `y`, and `y i₀ = 1`, then the multiplicities are `y` times the

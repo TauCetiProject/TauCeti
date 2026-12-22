@@ -8,6 +8,7 @@ module
 public import TauCeti.KnotTheory.Grid.CrossingChange.Homotopy.Recut
 import TauCeti.Data.Finset.Basic
 import TauCeti.KnotTheory.Grid.Commutation.Homotopy.Mixed.Recut
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # Mixed-side pentagon pairs of a crossing change

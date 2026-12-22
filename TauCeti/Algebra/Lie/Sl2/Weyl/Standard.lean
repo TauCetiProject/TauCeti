@@ -438,7 +438,7 @@ theorem kostantWeylRestrict_comp_self :
     (wℤ : MStd →ₗ[ℤ] MStd) ∘ₗ (wℤ : MStd →ₗ[ℤ] MStd) =
       ((-1 : ℤ) ^ n) • LinearMap.id := by
   refine LinearMap.ext fun v => Subtype.ext ?_
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, coe_kostantWeylRestrict_apply,
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_kostantWeylRestrict_apply,
     coe_kostantWeylRestrict_apply, weylUnit_weylUnit_apply, LinearMap.smul_apply,
     LinearMap.id_coe, id_eq, AddSubgroupClass.coe_zsmul, ← Int.cast_smul_eq_zsmul ℚ]
   push_cast

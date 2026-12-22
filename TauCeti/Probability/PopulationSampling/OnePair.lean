@@ -30,8 +30,7 @@ Consequently, when `m = |ι| ≤ |κ| = n`, on the support of the without-replac
 with-replacement/without-replacement singleton ratio is `p = n.descFactorial m / n ^ m` where
 `r ≤ 1` and `2 * p` where `r = 2`, while the two parts of the support have `P`-masses `1 - t` and
 `t = m.descFactorial 2 / n.descFactorial 2`. Summing the positive singleton differences gives the
-exact largest event excess `1 - p - t * min p (1 - p)`, and twice that value for Mathlib's total
-variation distance.
+exact largest event excess `1 - p - t * min p (1 - p)`.
 
 ## Main declarations
 
@@ -49,10 +48,7 @@ variation distance.
   without-replacement sampling of the one-pair population, the probability of seeing `a` twice
   is `t`;
 * `iSup_sampleWithoutReplacement_sub_sampleWithReplacement_dirac_update_id_eq`: the exact largest
-  event excess `1 - p - t * min p (1 - p)`;
-* `etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_update_id_eq`,
-  `tvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_update_id_eq`: the extended and
-  real total variation distances, equal to twice that excess.
+  event excess `1 - p - t * min p (1 - p)`.
 
 The embeddings with the same word as an embedding `f`, namely `f` and `Equiv.swap a b ∘ f`, are
 described by `Function.Embedding.update_id_comp_eq_update_id_comp_iff` in
@@ -375,42 +371,6 @@ theorem iSup_sampleWithoutReplacement_sub_sampleWithReplacement_dirac_update_id_
   rw [hPE₂, hPE₂c,
     ofReal_one_sub_two_mul_mul_add_eq (onePairP_le_one _ _) ht0
       (onePairT_le_one hmn)]
-
-/-- **The one-pair formula, total-variation form.** For distinct indices `a b : κ` and
-`|ι| ≤ |κ|`, Mathlib's extended total variation distance between sampling the one-pair population
-`Function.update id b a` without and with replacement is
-`2 * ENNReal.ofReal (1 - p - t * min p (1 - p))`. -/
-theorem etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_update_id_eq
-    (hab : a ≠ b) (hmn : Fintype.card ι ≤ Fintype.card κ) :
-    etvDist (sampleWithoutReplacement (ι := ι) (Measure.dirac (update id b a)))
-      (sampleWithReplacement (ι := ι) (Measure.dirac (update id b a))) =
-      2 * ENNReal.ofReal
-        (let p : ℝ := (Fintype.card κ).descFactorial (Fintype.card ι) /
-            (Fintype.card κ : ℝ) ^ Fintype.card ι
-         let t : ℝ := (Fintype.card ι).descFactorial 2 / (Fintype.card κ).descFactorial 2
-         1 - p - t * min p (1 - p)) := by
-  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le hmn
-  let _ : Nonempty (ι → κ) := ⟨e⟩
-  let _ := isProbabilityMeasure_sampleWithoutReplacement (Measure.dirac (update id b a)) e
-  let _ := isProbabilityMeasure_sampleWithReplacement (ι := ι) (Measure.dirac (update id b a))
-  rw [etvDist_eq_two_mul_iSup_sub (by rw [measure_univ, measure_univ]),
-    iSup_sampleWithoutReplacement_sub_sampleWithReplacement_dirac_update_id_eq hab hmn]
-
-/-- **The one-pair formula, real total-variation form.** For distinct indices `a b : κ` and
-`|ι| ≤ |κ|`, the real-valued total variation distance between sampling the one-pair population
-`Function.update id b a` without and with replacement is `2 * (1 - p - t * min p (1 - p))`. -/
-theorem tvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_update_id_eq
-    (hab : a ≠ b) (hmn : Fintype.card ι ≤ Fintype.card κ) :
-    tvDist (sampleWithoutReplacement (ι := ι) (Measure.dirac (update id b a)))
-      (sampleWithReplacement (ι := ι) (Measure.dirac (update id b a))) =
-      let p : ℝ := (Fintype.card κ).descFactorial (Fintype.card ι) /
-        (Fintype.card κ : ℝ) ^ Fintype.card ι
-      let t : ℝ := (Fintype.card ι).descFactorial 2 / (Fintype.card κ).descFactorial 2
-      2 * (1 - p - t * min p (1 - p)) := by
-  rw [tvDist, etvDist_sampleWithoutReplacement_sampleWithReplacement_dirac_update_id_eq hab hmn,
-    ENNReal.toReal_mul, ENNReal.toReal_ofNat]
-  dsimp only
-  rw [ENNReal.toReal_ofReal (one_sub_descFactorial_div_pow_sub_mul_min_nonneg _ _)]
 
 end Discrepancy
 

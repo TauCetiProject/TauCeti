@@ -31,6 +31,8 @@ zero atlas and Whitney sums, which are the biproducts of the atlas category. Pul
 composite is literally the iterated pullback (`pullback_comp`, `pullbackFunctor_comp`), pullback
 along the identity is naturally isomorphic to the identity (`pullbackIdIso`,
 `pullbackFunctorIdIso`), and trivial atlases pull back to trivial atlases (`pullback_trivial`).
+Pullback along the inclusion of a subset is restriction (`restrictFunctor`), which is fully
+faithful for the whole space (`fullyFaithfulRestrictFunctorUniv`).
 These are the bundle-level inputs for the contravariant functoriality of the Grothendieck group of
 finite-rank bundles.
 -/
@@ -129,6 +131,17 @@ theorem continuous_totalSpace_pullback_iff {q : W → TotalSpace Unit (A.pullbac
 
 end Continuity
 
+/-- A point of the total space of a pulled-back atlas is determined by its base point and its image
+under the canonical lift to the total space of the original atlas. -/
+theorem pullback_totalSpace_ext {p q : TotalSpace Unit (A.pullback f).Fiber}
+    (hproj : p.proj = q.proj) (hlift : A.pullbackLift f p = A.pullbackLift f q) : p = q := by
+  rcases p with ⟨x, v⟩
+  rcases q with ⟨x', v'⟩
+  obtain rfl : x = x' := hproj
+  rw [pullbackLift_mk, pullbackLift_mk] at hlift
+  obtain rfl : v = v' := (TotalSpace.mk_inj (E := A.Fiber) (b := f x)).1 hlift
+  rfl
+
 variable {A} in
 /-- Pull back a bundle map of atlases fibrewise along a continuous map. -/
 def pullbackMap {D : FiniteRankAtlas 𝕜 Y} (g : A ⟶ D) : A.pullback f ⟶ D.pullback f where
@@ -145,6 +158,13 @@ variable {A} {D C : FiniteRankAtlas 𝕜 Y}
 `f x`. -/
 @[simp] theorem fiberMap_pullbackMap (g : A ⟶ D) (x : X) :
     (pullbackMap f g).fiberMap x = g.fiberMap (f x) := (rfl)
+
+/-- The pulled-back bundle map acts on the fibre at `x` as the continuous linear fibre map of the
+original map at `f x`. -/
+@[simp] theorem fiberCLM_pullbackMap (g : A ⟶ D) (x : X) :
+    (pullbackMap f g).fiberCLM x = g.fiberCLM (f x) :=
+  ContinuousLinearMap.ext fun v ↦
+    ((pullbackMap f g).fiberCLM_apply x v).trans (g.fiberCLM_apply (f x) v).symm
 
 /-- The canonical lifts intertwine a pulled-back bundle map with the original one. -/
 @[simp] theorem pullbackLift_totalSpaceMap (g : A ⟶ D)
@@ -228,5 +248,38 @@ def pullbackFunctorIdIso : pullbackFunctor 𝕜 (ContinuousMap.id Y) ≅ 𝟭 (F
 
 @[simp] theorem pullbackFunctorIdIso_inv_app :
     (pullbackFunctorIdIso 𝕜 Y).inv.app A = (pullbackIdIso A).inv := (rfl)
+
+section Restrict
+
+variable (𝕜 X) in
+/-- The restriction of bundle atlases over `X` to a subset `S`, the pullback along the inclusion
+`S → X`. -/
+abbrev restrictFunctor (S : Set X) : FiniteRankAtlas 𝕜 X ⥤ FiniteRankAtlas 𝕜 S :=
+  pullbackFunctor 𝕜 (ContinuousMap.subtypeVal S)
+
+variable (𝕜 X) in
+/-- Restriction to all of `X` is fully faithful: a bundle morphism over `Set.univ` is the
+restriction of its pullback along the homeomorphism `X ≃ₜ Set.univ`, which has the same fibre
+maps. -/
+noncomputable def fullyFaithfulRestrictFunctorUniv :
+    (restrictFunctor 𝕜 X Set.univ).FullyFaithful where
+  preimage {A D} g := (pullbackIdIso A).inv ≫
+    -- Pulling `g` back along `X ≃ₜ Set.univ` gives these fibre maps over the pullback along
+    -- `subtypeVal ∘ (X ≃ₜ Set.univ)`, which is literally the pullback along the identity of `X`.
+    (⟨fun x ↦ g.fiberMap ⟨x, Set.mem_univ x⟩,
+      (pullbackMap (Homeomorph.Set.univ X).symm.toContinuousMap g).continuous_totalSpaceMap⟩ :
+      A.pullback (ContinuousMap.id X) ⟶ D.pullback (ContinuousMap.id X)) ≫ (pullbackIdIso D).hom
+  -- The fibre maps of `pullbackIdIso` are identities between fibres that agree only up to
+  -- unfolding `pullback`, so `LinearMap.id_comp` and `LinearMap.comp_id` close the goals by `rfl`.
+  map_preimage g := hom_ext fun y ↦ by
+    simp only [pullbackFunctor_map, pullbackMap_comp, fiberMap_comp, fiberMap_pullbackMap,
+      fiberMap_pullbackIdIso_hom, fiberMap_pullbackIdIso_inv]
+    rfl
+  preimage_map f := hom_ext fun x ↦ by
+    simp only [pullbackFunctor_map, fiberMap_pullbackMap, fiberMap_comp,
+      fiberMap_pullbackIdIso_hom, fiberMap_pullbackIdIso_inv]
+    rfl
+
+end Restrict
 
 end TauCeti.FiniteRankAtlas

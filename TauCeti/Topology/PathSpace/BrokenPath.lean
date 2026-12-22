@@ -60,6 +60,8 @@ The Moore path version of the construction is in
   an arc.
 * `TauCeti.isPathInterpolation_segment`: segments interpolate in a real topological vector
   space.
+* `TauCeti.straightenArcs_comp`: a map carrying interpolating paths to interpolating paths carries
+  the straightening homotopy along.
 
 ## References
 
@@ -133,9 +135,9 @@ structure IsPathInterpolation (ρ : X × X → C(I, X)) (U : Set (X × X)) : Pro
 /-- **Segments interpolate** between all pairs of points of a real topological vector space. -/
 theorem isPathInterpolation_segment {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
     [ContinuousAdd E] [ContinuousSMul ℝ E] :
-    IsPathInterpolation (fun p : E × E ↦ (Path.segment p.1 p.2 : C(I, E))) univ where
+    IsPathInterpolation (fun p : E × E ↦ (Path.segment p.1 p.2).toContinuousMap) univ where
   continuousOn := (ContinuousMap.continuous_of_continuous_uncurry _ (by
-    simp only [Function.uncurry_def, ContinuousMap.coe_mk, Path.segment_apply,
+    simp only [Function.uncurry_def, Path.coe_toContinuousMap, Path.segment_apply,
       AffineMap.lineMap_apply_module]
     fun_prop)).continuousOn
   apply_zero p _ := (Path.segment p.1 p.2).source
@@ -311,6 +313,17 @@ theorem straightenArcs_target (hρ : IsPathInterpolation ρ U) (hr : 0 < r)
 theorem straightenArcs_const (hρ : IsPathInterpolation ρ U) {x : X} (hx : (x, x) ∈ U)
     (t s : I) : straightenArcs ρ r (ContinuousMap.const I x) t s = x := by
   simp [straightenArcs, arcSquare, hρ.apply_diag x hx]
+
+/-- **Naturality of the straightening homotopy.** If a continuous map `F` carries the
+interpolating path of `ρ` from each vertex `f (i/r)` to each point of its arc to the interpolating
+path of `ρ'` between their images, then it carries the straightening homotopy of `f` to that of
+`F ∘ f`. -/
+theorem straightenArcs_comp {ρ' : Y × Y → C(I, Y)} (F : C(X, Y)) (hr : 0 < r)
+    (hF : ∀ i < r, ∀ a : I, ρ' (F (f (arcPoint r i 0)), F (f (arcPoint r i a))) =
+      F.comp (ρ (f (arcPoint r i 0), f (arcPoint r i a))))
+    (t s : I) : straightenArcs ρ' r (F.comp f) t s = F (straightenArcs ρ r f t s) := by
+  simp only [straightenArcs, arcSquare, ContinuousMap.comp_apply]
+  rw [hF _ (arcIndex_lt hr s), ContinuousMap.comp_apply]
 
 end Straighten
 

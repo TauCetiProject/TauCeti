@@ -48,10 +48,11 @@ theorem spinSixSpecialLinearToIsometryGroup_det
       rw [stdSLRep_apply, Matrix.toLin'_apply']
     apply LinearMap.ext
     intro x
-    simpa only [LinearEquiv.coe_coe, Representation.exteriorPower_apply, hrep] using
+    simpa only [LinearEquiv.coe_toLinearMap, Representation.exteriorPower_apply, hrep] using
       spinSixSpecialLinearToIsometryGroup_apply K g x
   simp only [LinearEquiv.coe_det, hmap, Units.val_one]
-  rw [LinearMap.det_exteriorPower_map _ two_pos, LinearMap.det_toLin', g.property, one_pow]
+  rw [LinearMap.det_exteriorPower_map _ two_pos, Matrix.toLin'_apply', Matrix.det_mulVecLin,
+      g.property, one_pow]
 
 /-- The exterior-square action of `SL₄`, as a homomorphism to the determinant-one
 isometries of the wedge form. -/

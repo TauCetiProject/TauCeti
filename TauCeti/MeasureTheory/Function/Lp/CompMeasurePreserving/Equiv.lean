@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
+public import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 
 import Mathlib.MeasureTheory.Function.FactorsThrough
 
@@ -28,10 +29,14 @@ one-sided inverse has that inverse on both sides.
 
 ## Main declarations
 
+* `MeasureTheory.Lp.compMeasurePreserving_smul` and `MeasureTheory.Lp.star_compMeasurePreserving`:
+  precomposition commutes with scalar multiplication and with the star operation.
 * `MeasureTheory.Lp.compMeasurePreservingₗᵢ_apply` is the application lemma for Mathlib's
   linear isometry. Mathlib's `@[simps!]` generates only `compMeasurePreservingₗᵢ_apply_coe`,
   which unfolds one level too far to rewrite with. `MeasureTheory.Lp.coe_compMeasurePreservingₗᵢ`
   is its unapplied form, for statements about the map itself.
+* `MeasureTheory.Lp.compMeasurePreserving_castLpₗᵢ_eq`: precomposition commutes with
+  transporting the target measure along `TauCeti.castLpₗᵢ`.
 * `MeasureTheory.Lp.compMeasurePreserving_monotone` and
   `MeasureTheory.Lp.compMeasurePreserving_nonneg`: for ordered values, precomposition is monotone
   and hence positive, since the order on `Lp` is almost everywhere pointwise.
@@ -122,6 +127,28 @@ theorem ae_compMeasurePreserving_eq_zero_iff (hf : MeasurePreserving f μ μb) {
   filter_upwards [coeFn_compMeasurePreserving u hf] with x hx
   rw [hx, Function.comp_apply]
 
+/-- Precomposition by a measure-preserving map commutes with scalar multiplication. It is only an
+additive homomorphism, so `map_smul` does not apply to it directly. -/
+@[simp]
+theorem compMeasurePreserving_smul {R : Type*} [NormedRing R] [Module R E] [IsBoundedSMul R E]
+    (hf : MeasurePreserving f μ μb) (c : R) (x : Lp E p μb) :
+    compMeasurePreserving f hf (c • x) = c • compMeasurePreserving f hf x := by
+  simpa only [compMeasurePreservingₗ_apply, ZeroHom.toFun_eq_coe, AddMonoidHom.toZeroHom_coe] using
+    map_smul (compMeasurePreservingₗ R f hf) c x
+
+/-- Precomposition by a measure-preserving map commutes with the star operation. -/
+@[simp]
+theorem star_compMeasurePreserving [StarAddMonoid E] [NormedStarGroup E]
+    (hf : MeasurePreserving f μ μb) (x : Lp E p μb) :
+    star (compMeasurePreserving f hf x) = compMeasurePreserving f hf (star x) := by
+  apply Lp.ext
+  filter_upwards [Lp.coeFn_star (compMeasurePreserving f hf x),
+    coeFn_compMeasurePreserving (star x) hf,
+    hf.quasiMeasurePreserving.ae_eq_comp (Lp.coeFn_star x),
+    coeFn_compMeasurePreserving x hf] with z h₁ h₂ h₃ h₄
+  simp only [Pi.star_apply, Function.comp_apply] at h₁ h₂ h₃ h₄
+  rw [h₁, h₂, h₃, h₄]
+
 variable (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [Fact (1 ≤ p)]
 
 /-- The application lemma for `MeasureTheory.Lp.compMeasurePreservingₗᵢ`.
@@ -144,6 +171,15 @@ isometry induces. -/
 theorem coe_compMeasurePreservingₗᵢ (hf : MeasurePreserving f μ μb) :
     ⇑(compMeasurePreservingₗᵢ 𝕜 f hf : Lp E p μb →ₗᵢ[𝕜] Lp E p μ) = compMeasurePreserving f hf :=
   funext (compMeasurePreservingₗᵢ_apply 𝕜 hf)
+
+/-- Precomposition on `Lp` commutes with transporting the target measure along
+`TauCeti.castLpₗᵢ`. -/
+theorem compMeasurePreserving_castLpₗᵢ_eq {ν₁ ν₂ : Measure β} (h : ν₁ = ν₂) (f : α → β)
+    (hf₁ : MeasurePreserving f μ ν₁) (hf₂ : MeasurePreserving f μ ν₂) (x : Lp E p ν₁) :
+    compMeasurePreserving f hf₁ x =
+      compMeasurePreserving f hf₂ (_root_.TauCeti.castLpₗᵢ (𝕜 := 𝕜) h x) := by
+  subst h
+  simp only [_root_.TauCeti.castLpₗᵢ_apply, cast_eq]
 
 section CompleteSpace
 

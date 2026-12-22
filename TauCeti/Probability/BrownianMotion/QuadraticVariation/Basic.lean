@@ -49,7 +49,8 @@ variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {B : ℝ≥0 �
 theorem memLp_quadraticSum (hB : IsPreBrownianReal B P) (t : Fin (n + 1) → ℝ≥0) :
     MemLp (quadraticSum B t) 2 P := by
   rw [quadraticSum_def]
-  exact memLp_finsetSum _ fun i _ ↦ hB.memLp_sq_sub (t i.succ) (t i.castSucc)
+  exact memLp_finsetSum _ fun i _ ↦
+    hB.memLp_pow_sub (t i.castSucc) (t i.succ) 2 ENNReal.ofNat_ne_top
 
 /-- A Brownian quadratic sum has expectation equal to the elapsed time. -/
 theorem integral_quadraticSum (hB : IsPreBrownianReal B P) (ht : Monotone t) :
@@ -62,7 +63,7 @@ theorem integral_quadraticSum (hB : IsPreBrownianReal B P) (ht : Monotone t) :
         exact hB.integral_sq_sub_of_le (ht (Fin.castSucc_le_succ i))
       _ = _ := Fin.sum_univ_succ_sub_castSucc (fun i ↦ (t i : ℝ))
   · intro i _
-    exact (hB.memLp_sq_sub (t i.succ) (t i.castSucc)).integrable one_le_two
+    exact hB.integrable_pow_sub (t i.castSucc) (t i.succ) 2
 
 /-- On a nondecreasing grid, the variance of a Brownian quadratic sum is twice the sum
 of the squared interval lengths. -/
@@ -70,7 +71,7 @@ theorem variance_quadraticSum (hB : IsPreBrownianReal B P) (ht : Monotone t) :
     Var[quadraticSum B t; P] =
       2 * ∑ i : Fin n, ((t i.succ : ℝ) - t i.castSucc) ^ 2 := by
   have : IsProbabilityMeasure P := (hB.hasLaw_eval 0).isProbabilityMeasure
-  have hL (i : Fin n) := hB.memLp_sq_sub (t i.succ) (t i.castSucc)
+  have hL (i : Fin n) := hB.memLp_pow_sub (t i.castSucc) (t i.succ) 2 (p := 2) ENNReal.ofNat_ne_top
   have hind := (hB.hasIndepIncrements n t ht).comp (fun (_ : Fin n) (x : ℝ) ↦ x ^ 2) (by fun_prop)
   have hv := IndepFun.variance_sum (s := univ) (fun i _ ↦ hL i)
     (fun i _ j _ hij ↦ hind.indepFun hij)
@@ -82,7 +83,7 @@ theorem variance_quadraticSum (hB : IsPreBrownianReal B P) (ht : Monotone t) :
   rw [variance_eq_sub (hL i)]
   simp only [Pi.pow_def, ← pow_mul, Nat.reduceMul]
   rw [hB.integral_sq_sub_of_le (ht (Fin.castSucc_le_succ i)),
-    hB.integral_pow_four_sub_of_le (ht (Fin.castSucc_le_succ i))]
+    hB.integral_pow_four_sub (t i.castSucc) (t i.succ)]
   ring
 
 /-- The mean squared error of the Brownian quadratic sum is twice the sum of squared
@@ -138,6 +139,24 @@ theorem tendstoInMeasure_quadraticSum (hB : IsPreBrownianReal B P)
       ((hB.memLp_quadraticSum (grid k)).sub (memLp_const ((b : ℝ) - a))).norm.integrable_sq
   · simpa only [Real.norm_eq_abs, sq_abs] using
       hB.tendsto_integral_sq_quadraticSum_sub ht ha hb hmesh hδ
+
+/-- The form of `tendstoInMeasure_quadraticSum` for grids indexed by natural numbers:
+along grids from `a` to `b` that are nondecreasing up to their last index and whose mesh tends
+to zero, the Brownian quadratic sums `Σ (B_{tᵢ₊₁} - B_{tᵢ})²` over `Finset.range` converge in
+probability to the elapsed time `b - a`. -/
+theorem tendstoInMeasure_sum_range_sub_sq (hB : IsPreBrownianReal B P)
+    {ι : Type*} {l : Filter ι} {N : ι → ℕ} {grid : ι → ℕ → ℝ≥0} {a b : ℝ≥0} {δ : ι → ℝ}
+    (hgrid : ∀ k, MonotoneOn (grid k) (Set.Iic (N k)))
+    (ha : ∀ k, grid k 0 = a) (hb : ∀ k, grid k (N k) = b)
+    (hmesh : ∀ k, ∀ i < N k, (grid k (i + 1) : ℝ) - grid k i ≤ δ k)
+    (hδ : Filter.Tendsto δ l (𝓝 0)) :
+    TendstoInMeasure P (fun k ω ↦ ∑ i ∈ Finset.range (N k),
+      (B (grid k (i + 1)) ω - B (grid k i) ω) ^ 2) l (fun _ ↦ (b : ℝ) - a) := by
+  simpa only [quadraticSum_def, Fin.val_succ, Fin.val_castSucc, Finset.sum_range] using
+    hB.tendstoInMeasure_quadraticSum (grid := fun k (i : Fin (N k + 1)) ↦ grid k i)
+      (a := a) (b := b)
+      (fun k i j hij ↦ hgrid k (by simpa using i.isLt) (by simpa using j.isLt) hij)
+      (by simp [ha]) (by simp [hb]) (fun k i ↦ by simpa using hmesh k i i.isLt) hδ
 
 end ProbabilityTheory.IsPreBrownianReal
 

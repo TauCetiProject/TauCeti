@@ -69,9 +69,7 @@ section Coordinates
 over `ℚ`. -/
 private theorem linearIndependent_pow_of_pow_three_eq_two (hα : α ^ 3 = 2) :
     LinearIndependent ℚ fun i : Fin 3 => α ^ (i : ℕ) := by
-  have hmin : minpoly ℚ α = X ^ 3 - 2 :=
-    (minpoly.eq_of_irreducible_of_monic irreducible_X_pow_three_sub_two
-      (by rw [map_sub, map_pow, aeval_X, map_ofNat, hα, sub_self]) (by monicity!)).symm
+  have hmin : minpoly ℚ α = X ^ 3 - 2 := minpoly_eq_X_pow_three_sub_two hα
   have hdeg : (minpoly ℚ α).natDegree = 3 := by
     rw [hmin]
     compute_degree!

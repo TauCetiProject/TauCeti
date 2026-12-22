@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.Grading.MarkingCount
 public import TauCeti.KnotTheory.Grid.Stabilization.Basic
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 
 /-!
 # A filtration level for the `X`-stabilization

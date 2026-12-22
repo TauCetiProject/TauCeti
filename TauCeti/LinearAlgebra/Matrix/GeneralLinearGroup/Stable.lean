@@ -68,9 +68,14 @@ the centralizer of `E_∞(A)`, and with it the center of `GL_∞(A)`, is trivial
 * `TauCeti.coe_stabilizeGL_mem_unitary`: stabilization preserves unitary matrices.
 * `Function.Embedding.extendGL_castLEEmb`: stabilization is extension by the identity along the
   inclusion `Fin m ↪ Fin n` of the first `m` indices.
+* `TauCeti.stabilizeGL_extendGL_succEmb`: the stabilization `g ↦ diag(g, 1)` commutes with the
+  lower inclusion `g ↦ diag(1, g)`.
 * `TauCeti.StableGeneralLinearGroup.mem_elementarySubgroup_iff`: an element of `GL_∞(A)` is
   stably elementary exactly when it is represented by an elementary matrix of some size.
 * `TauCeti.StableGeneralLinearGroup.elementarySubgroup_normal`: `E_∞(A)` is normal.
+* `TauCeti.StableGeneralLinearGroup.exists_mem_elementarySubgroup_forall_mul_mul_inv_eq`: on each
+  finite stage, conjugation by an element of `GL_∞(A)` agrees with conjugation by an element of
+  `E_∞(A)`.
 * `TauCeti.StableGeneralLinearGroup.elementarySubgroup_eq_commutator`: `E_∞(A)` is the
   commutator subgroup of `GL_∞(A)`.
 * `TauCeti.StableGeneralLinearGroup.centralizer_elementarySubgroup`,
@@ -210,6 +215,15 @@ theorem _root_.Function.Embedding.extendGL_castLEEmb {m n : ℕ} (h : m ≤ n) :
   · have : ¬((i : ℕ) < m ∧ (j : ℕ) < m) := fun h' ↦
       hij.elim (· ⟨⟨i, h'.1⟩, Fin.ext rfl⟩) (· ⟨⟨j, h'.2⟩, Fin.ext rfl⟩)
     simp [coe_stabilizeGL_apply, this]
+
+/-- The stabilization `g ↦ diag(g, 1)` commutes with the lower inclusion `g ↦ diag(1, g)`: both
+composites send `g` to `diag(1, g, 1)`. -/
+theorem stabilizeGL_extendGL_succEmb (n : ℕ) (g : GL (Fin n) A) :
+    stabilizeGL A (Nat.le_succ (n + 1)) ((Fin.succEmb n).extendGL A g) =
+      (Fin.succEmb (n + 1)).extendGL A (stabilizeGL A (Nat.le_succ n) g) := by
+  rw [← Function.Embedding.extendGL_castLEEmb, ← Function.Embedding.extendGL_castLEEmb,
+    Function.Embedding.extendGL_extendGL, Function.Embedding.extendGL_extendGL]
+  congr 1
 
 /-- Stabilization sends an elementary matrix to the elementary matrix with the same parameter at
 the same pair of indices. -/
@@ -371,6 +385,26 @@ instance elementarySubgroup_normal : (elementarySubgroup A).Normal where
     rw [← of_stabilizeGL hmk e, ← of_stabilizeGL hnk g, ← map_inv, ← map_mul, ← map_mul]
     exact of_mem_elementarySubgroup_of_fromBlocksGL (fromBlocksGL_conj_mem_elementarySubgroup _
       (map_stabilizeGL_elementarySubgroup_le hmk ⟨e, he, rfl⟩))
+
+/-- **Conjugation in `GL_∞(A)` is elementary on each finite stage.** For `g ∈ GL_∞(A)` and a size
+`n`, some stably elementary `e` induces the same conjugation as `g` on the image of `GL_n(A)`:
+if `g` is represented by `w` at a size `k ≥ n`, take for `e` Whitehead's matrix `w ⊕ w⁻¹`. -/
+theorem exists_mem_elementarySubgroup_forall_mul_mul_inv_eq (g : StableGeneralLinearGroup A)
+    (n : ℕ) : ∃ e ∈ elementarySubgroup A,
+      ∀ u : GL (Fin n) A, e * of A n u * e⁻¹ = g * of A n u * g⁻¹ := by
+  obtain ⟨m, v, rfl⟩ := exists_of g
+  obtain ⟨k, hmk, hnk⟩ := exists_ge_ge m n
+  -- At size `k + k`, the image of `x ∈ GL_l(A)` for `l ≤ k` is the block matrix `x ⊕ 1`.
+  have hblock {l : ℕ} (hl : l ≤ k) (x : GL (Fin l) A) : of A l x =
+      of A (k + k) (finSumFinEquiv.reindexGL A (fromBlocksGL (stabilizeGL A hl x, 1))) := by
+    rw [← stabilizeGL_eq_reindexGL_fromBlocksGL, of_stabilizeGL, of_stabilizeGL]
+  refine ⟨of A (k + k) (finSumFinEquiv.reindexGL A
+    (fromBlocksGL (stabilizeGL A hmk v, (stabilizeGL A hmk v)⁻¹))),
+    of_mem_elementarySubgroup ((Equiv.reindexGL_mem_elementarySubgroup_iff _).2
+      (fromBlocksGL_inv_mem_elementarySubgroup _)), fun u ↦ ?_⟩
+  rw [hblock hnk u, hblock hmk v]
+  simp only [← map_inv, ← map_mul]
+  simp
 
 /-- The commutator subgroup of `GL_∞(A)` is contained in the stable elementary subgroup. -/
 theorem commutator_le_elementarySubgroup :
@@ -564,6 +598,12 @@ theorem ker_of :
     (Group.Abelianization.of : StableGeneralLinearGroup A →* AlgebraicK1 A).ker =
       StableGeneralLinearGroup.elementarySubgroup A := by
   rw [Group.Abelianization.ker_of, StableGeneralLinearGroup.elementarySubgroup_eq_commutator]
+
+/-- An element of `GL_∞(A)` has trivial class in `K₁(A)` exactly when it is stably elementary. -/
+theorem of_eq_one_iff {g : StableGeneralLinearGroup A} :
+    (Group.Abelianization.of g : AlgebraicK1 A) = 1 ↔
+      g ∈ StableGeneralLinearGroup.elementarySubgroup A := by
+  rw [← ker_of, MonoidHom.mem_ker]
 
 /-- The class of an invertible matrix in algebraic `K₁` is trivial exactly when some
 stabilization of the matrix is elementary. -/
@@ -956,6 +996,12 @@ induced by `g.comp f`. -/
 theorem map_map (f : A →+* B) (g : B →+* C) (x : AlgebraicK1 A) :
     AlgebraicK1.map g (AlgebraicK1.map f x) = AlgebraicK1.map (g.comp f) x := by
   rw [map_comp, MonoidHom.comp_apply]
+
+/-- If `s` is a section of `f`, the map `K₁(B) → K₁(A)` induced by `s` is a section of the map
+`K₁(A) → K₁(B)` induced by `f`. -/
+theorem map_map_of_comp_eq_id {f : A →+* B} {s : B →+* A} (hs : f.comp s = RingHom.id B)
+    (y : AlgebraicK1 B) : map f (map s y) = y := by
+  rw [map_map, hs, map_id, MonoidHom.id_apply]
 
 /-- The homomorphism of algebraic `K₁` induced by a ring homomorphism sends the class of a unit
 `u` to the class of `f u`. -/

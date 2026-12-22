@@ -58,14 +58,13 @@ theorem continuous_scalarSchrodingerForm
   let S (p : A × M) := r.relativeVolumeDensity (g p.1) p.2 * (D p + P p.1 p.2 * φ p.2 ^ 2)
   have hD : Continuous D := by
     rw [← continuousOn_univ, ← univ_prod_univ]
-    exact continuousOn_norm_sq_mgradient_family (fun a ↦ (g a).toContinuousRiemannianMetric)
+    exact continuousOn_norm_sq_mgradient_family
+      (fun a ↦ (g a).toContinuousRiemannianMetric) (s := Set.univ)
       hg.continuousOn isOpen_univ hφ.contMDiffOn
   have hS : Continuous S := (continuous_relativeVolumeDensity_family r g hg).mul
     (hD.add (hP.mul ((hφ.continuous.comp continuous_snd).pow 2)))
   let K := (WithMetric.ofWithMetric : WithMetric r → M) ⁻¹' tsupport φ
-  have hK : IsCompact K := by
-    simpa only [K, ← WithMetric.coe_homeomorph] using
-      (WithMetric.homeomorph r).isCompact_preimage.mpr hc
+  have hK : IsCompact K := (WithMetric.isCompact_preimage_ofWithMetric r).2 hc
   have hzero (a : A) (x : WithMetric r) (hx : x ∉ K) : S (a, x.ofWithMetric) = 0 := by
     let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨(g a).toRiemannianMetric⟩
     have hφx : φ x.ofWithMetric = 0 := image_eq_zero_of_notMem_tsupport hx

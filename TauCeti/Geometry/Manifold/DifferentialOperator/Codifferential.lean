@@ -8,8 +8,9 @@ module
 public import TauCeti.Geometry.Manifold.DifferentialOperator.ExteriorDerivative
 public import TauCeti.Geometry.Manifold.DifferentialOperator.LaplaceType.Section
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Section
-public import TauCeti.Geometry.Manifold.Riemannian.Codifferential
+public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 public import TauCeti.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Symbol
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
@@ -202,8 +203,8 @@ theorem codifferentialSection_mem_differentialOperators_one :
     mem_differentialOperators_zero_iff.2 fun b s ↦ ContMDiffSection.ext fun x ↦ ?_
   ext v
   simp only [smulCommutator_apply_apply, ContMDiffSection.coe_sub, Pi.sub_apply,
-    ContMDiffSection.smul_apply, ContinuousAlternatingMap.sub_apply,
-    ContinuousAlternatingMap.smul_apply, codifferentialSection_smul_apply, smul_eq_mul]
+    ContMDiffSection.smul_apply, _root_.sub_apply,
+    _root_.smul_apply, codifferentialSection_smul_apply, smul_eq_mul]
   ring
 
 /-- The codifferential does not enlarge supports. -/
@@ -231,7 +232,7 @@ theorem sectionPrincipalSymbol_codifferentialSection_apply [T2Space M] {x : M}
     (V := fun y : M ↦ TangentSpace I y [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ y) ∞ x β
   rw [ContMDiffSection.evalLinearMap_apply, sectionPrincipalSymbol_mvfderiv_of_order_one,
     ← Manifold.mgradient_def]
-  simp only [ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [_root_.sub_apply, _root_.smul_apply,
     codifferentialSection_smul_apply, smul_eq_mul]
   ring
 
@@ -275,6 +276,18 @@ theorem ofContMDiffSection_hodgeLaplacianSection
       SmoothForm.hodgeLaplacian o hkl (SmoothBundleForm.ofContMDiffSection s) :=
   Subtype.ext (funext fun x ↦ by
     rw [SmoothBundleForm.coe_ofContMDiffSection, hodgeLaplacianSection_apply])
+
+/-- On a compact manifold, the Hodge Laplacian of the compactly supported form of a smooth section
+`s` is the compactly supported form of the section `Δ s`. -/
+theorem compactlySupportedForms.hodgeLaplacian_ofCompactSpace_ofContMDiffSection [CompactSpace M]
+    (s : Cₛ^∞⟮I; E [⋀^Fin k]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin k]→L[ℝ] Trivial M ℝ x⟯) :
+    compactlySupportedForms.hodgeLaplacian o hkl
+        (compactlySupportedForms.ofCompactSpace I M k (SmoothBundleForm.ofContMDiffSection s)) =
+      compactlySupportedForms.ofCompactSpace I M k
+        (SmoothBundleForm.ofContMDiffSection (hodgeLaplacianSection o hkl s)) :=
+  Subtype.ext (by rw [compactlySupportedForms.coe_hodgeLaplacian,
+    compactlySupportedForms.coe_ofCompactSpace, compactlySupportedForms.coe_ofCompactSpace,
+    ofContMDiffSection_hodgeLaplacianSection])
 
 /-- **The double commutator of the Hodge Laplacian** with multiplication by smooth functions is
 multiplication by `-2` times the inner product of their gradients:

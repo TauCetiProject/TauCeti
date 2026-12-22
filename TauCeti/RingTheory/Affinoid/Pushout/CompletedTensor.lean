@@ -187,7 +187,9 @@ noncomputable def completedTensorEquiv : AffinoidPushout I J ≃A[A] CompletedTe
   right_inv := toCompletedTensor_ofCompletedTensor I J hA
   map_mul' := map_mul _
   map_add' := map_add _
-  commutes' a := by
+  map_smul' a x := by
+    rw [Algebra.smul_def, map_mul, Algebra.smul_def]
+    congr 1
     rw [← (inl I J).commutes a, toCompletedTensor_inl, CompletedTensor.inl_algebraMap]
   continuous_toFun := continuous_toCompletedTensor I J
   continuous_invFun := continuous_ofCompletedTensor I J hA

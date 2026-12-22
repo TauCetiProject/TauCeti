@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.Ergodic.Conservative
+public import Mathlib.Dynamics.Transitive
+public import Mathlib.GroupTheory.GroupAction.IterateAct
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.Homeomorph.Defs
 
@@ -28,12 +30,16 @@ of non-wandering points and proves its basic properties.
   `Homeomorph.image_nonwanderingSet`: a homeomorphism maps it onto itself.
 * `Homeomorph.nonwanderingSet_symm`: a homeomorphism and its inverse have the same non-wandering
   set.
+* `Homeomorph.nonwanderingSet_symm_comp_comp`: the non-wandering set of a conjugate
+  `e⁻¹ ∘ g ∘ e` is the preimage under `e` of the non-wandering set of `g`.
 * `MeasureTheory.Conservative.nonwanderingSet_eq_univ` and
   `MeasureTheory.MeasurePreserving.nonwanderingSet_eq_univ`: if `f` is conservative for a measure
   that is positive on nonempty open sets, for instance if it preserves a finite measure of full
   support, every point is non-wandering (topological Poincaré recurrence).
 * `Dense.nonwanderingSet_eq_univ`: if every point of a dense set is non-wandering, so
   is every point.
+* `Continuous.nonwanderingSet_eq_univ_of_isTopologicallyTransitive`: a continuous map with dense
+  range that is topologically transitive in forward time has every point non-wandering.
 * `Function.Semiconj.mapsTo_nonwanderingSet`: a continuous semiconjugacy from `g` to `f` sends
   non-wandering points of `g` to non-wandering points of `f`; with dense range, it transfers
   `nonwanderingSet g = univ` to `nonwanderingSet f = univ`
@@ -134,6 +140,20 @@ theorem Function.Semiconj.nonwanderingSet_eq_univ {Y : Type*} [TopologicalSpace 
   hd.nonwanderingSet_eq_univ <| range_subset_iff.2 fun y ↦
     h.mapsTo_nonwanderingSet hφ (hg ▸ mem_univ y)
 
+/-- A continuous map `f` with dense range that is topologically transitive in forward time has
+every point non-wandering. -/
+theorem Continuous.nonwanderingSet_eq_univ_of_isTopologicallyTransitive
+    [MulAction.IsTopologicallyTransitive (IterateMulAct f) X] (hf : Continuous f)
+    (hd : DenseRange f) : nonwanderingSet f = univ := by
+  -- Transitivity carries `U` into its preimage `f ⁻¹' U` under some iterate `f^[n]`, so `U`
+  -- returns to itself at the positive time `n + 1`.
+  refine eq_univ_of_forall fun x ↦ mem_nonwanderingSet_iff_forall_isOpen.2 fun U hU hxU ↦ ?_
+  obtain ⟨⟨n⟩, -, ⟨y, hy, rfl⟩, hny⟩ :=
+    MulAction.IsTopologicallyTransitive.exists_smul_inter (M := IterateMulAct f) hU ⟨x, hxU⟩
+      (hU.preimage hf) (hd.exists_mem_open hU ⟨x, hxU⟩)
+  refine ⟨n + 1, n.succ_pos, f^[n + 1] y, mem_image_of_mem _ hy, ?_⟩
+  rwa [iterate_succ_apply', ← IterateMulAct.mk_smul]
+
 /-- A continuous map sends its non-wandering set into itself. -/
 theorem Continuous.mapsTo_nonwanderingSet (hf : Continuous f) :
     MapsTo f (nonwanderingSet f) (nonwanderingSet f) :=
@@ -183,6 +203,16 @@ theorem preimage_nonwanderingSet (e : X ≃ₜ X) : e ⁻¹' nonwanderingSet e =
   calc e ⁻¹' nonwanderingSet e = e ⁻¹' (e '' nonwanderingSet e) := by
         rw [image_nonwanderingSet]
     _ = nonwanderingSet e := e.preimage_image _
+
+/-- Conjugating a self-map `g` by a homeomorphism `e` pulls back its non-wandering set: the
+non-wandering set of `e⁻¹ ∘ g ∘ e` is the preimage under `e` of the non-wandering set of `g`. -/
+theorem nonwanderingSet_symm_comp_comp {Y : Type*} [TopologicalSpace Y] (e : X ≃ₜ Y)
+    (g : Y → Y) : nonwanderingSet (e.symm ∘ g ∘ e) = e ⁻¹' nonwanderingSet g := by
+  refine Subset.antisymm (Semiconj.mapsTo_nonwanderingSet (fun x ↦ ?_) e.continuous)
+    fun x hx ↦ ?_
+  · simp
+  · simpa using Semiconj.mapsTo_nonwanderingSet (φ := e.symm) (f := e.symm ∘ g ∘ e)
+      (fun y ↦ by simp) e.symm.continuous hx
 
 end Homeomorph
 

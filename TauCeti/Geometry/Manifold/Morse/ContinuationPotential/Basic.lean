@@ -177,8 +177,8 @@ theorem manifoldMorseIndex_continuationPotential_zero [FiniteDimensional ℝ E] 
       manifoldMorseIndex I (fun x ↦ f (x, 0)) p + 1 := by
   rw [manifoldMorseIndex_continuationPotential hf hp, morseIndex_intervalBasePotential_zero hC]
 
-/-- **The index shift at the target end is `0`.** -/
-theorem manifoldMorseIndex_continuationPotential_one [FiniteDimensional ℝ E] {q : M} (hC : 0 < C)
+/-- For nonnegative rate the index shift at the target end is `0`. -/
+theorem manifoldMorseIndex_continuationPotential_one [FiniteDimensional ℝ E] {q : M} (hC : 0 ≤ C)
     (hf : ∀ᶠ z in 𝓝 (q, 1), f z = f (z.1, 1))
     (hq : ContDiffAt ℝ 2 ((fun x ↦ f (x, 1)) ∘ (extChartAt I q).symm) (extChartAt I q q)) :
     manifoldMorseIndex (I.prod 𝓘(ℝ)) (continuationPotential C f) (q, 1) =

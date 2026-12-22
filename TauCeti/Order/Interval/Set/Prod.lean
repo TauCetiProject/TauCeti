@@ -19,6 +19,10 @@ Taking products with a fixed set preserves this union.
 
 A product `Ioi c ×ˢ s` of an upper ray with a set is stable under translation by `(a, 0)` with
 `0 ≤ a` (`Set.add_mk_zero_mem_Ioi_prod`).
+
+In a product of preorders, the strict lower ray of a point is the union of the products of a
+strict lower ray in one coordinate with the closed lower ray in the other (`Set.Iio_prod_eq`),
+the strict counterpart of Mathlib's `Set.Iic_prod_eq`.
 -/
 
 public section
@@ -40,5 +44,12 @@ theorem add_mk_zero_mem_Ioi_prod {α β : Type*} [AddZeroClass α] [Preorder α]
     [AddZeroClass β] {c a : α} {s : Set β} {z : α × β} (hz : z ∈ Ioi c ×ˢ s) (ha : 0 ≤ a) :
     z + (a, 0) ∈ Ioi c ×ˢ s := by
   simpa using And.intro (lt_add_of_lt_of_nonneg (mem_Ioi.1 hz.1) ha) hz.2
+
+/-- In a product of preorders, `x < a` exactly when `x` lies strictly below `a` in one coordinate
+and weakly below it in the other: `Iio a = Iio a.1 ×ˢ Iic a.2 ∪ Iic a.1 ×ˢ Iio a.2`. -/
+theorem Iio_prod_eq {α β : Type*} [Preorder α] [Preorder β] (a : α × β) :
+    Iio a = Iio a.1 ×ˢ Iic a.2 ∪ Iic a.1 ×ˢ Iio a.2 := by
+  ext x
+  simp [Prod.lt_iff]
 
 end Set

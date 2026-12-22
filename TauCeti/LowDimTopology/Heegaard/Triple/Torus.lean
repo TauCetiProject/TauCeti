@@ -91,7 +91,8 @@ def torusTriple : HeegaardTripleRegionSystem 1 Unit Unit Unit (Fin 3) Unit where
 
 /-- Every intersection point is the unique point of every generator of a curve meeting another
 once. -/
-private theorem torusIntersection_generatorChain (g : torusIntersection.Generator) :
+@[simp]
+theorem generatorChain_torusIntersection (g : torusIntersection.Generator) :
     torusIntersection.generatorChain g = 1 := by
   classical
   ext q
@@ -103,8 +104,8 @@ theorem isTriangleDomain_torusTriple_single_zero (x : torusTriple.alphaBeta.Gene
     torusTriple.IsTriangleDomain x y w (Pi.single 0 1) := by
   refine isTriangleDomain_iff.mpr ⟨?_, ?_, ?_⟩ <;>
   · ext (⟨⟩ | ⟨⟩) <;>
-      simp [torusTriple, torusIntersection_generatorChain x, torusIntersection_generatorChain y,
-        torusIntersection_generatorChain w]
+      simp [torusTriple, generatorChain_torusIntersection x, generatorChain_torusIntersection y,
+        generatorChain_torusIntersection w]
 
 /-- The small triangle with vertices `(0, 0)`, `(1 / 2, 0)` and `(0, 1 / 2)` has Maslov index zero,
 all three regions being discs. -/

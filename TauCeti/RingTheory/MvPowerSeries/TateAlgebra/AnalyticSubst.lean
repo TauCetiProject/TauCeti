@@ -56,6 +56,8 @@ here allows radii that are not norms of elements of `R`, which no weight family 
   constant coefficient.
 * `TauCeti.MvPowerSeries.restrictedAnalyticSubst_algebraMap`: substituting constants is
   evaluating.
+* `TauCeti.MvPowerSeries.restrictedAnalyticSubst_polynomialToRestricted`: substituting into a
+  polynomial is polynomial evaluation.
 * `TauCeti.MvPowerSeries.restrictedAnalyticSubst_self` and
   `TauCeti.MvPowerSeries.restrictedAnalyticSubst_comp`: the identity and composition laws.
 * `TauCeti.MvPowerSeries.restrictedEval₂_restrictedAnalyticSubst`: evaluating `f(g)` at `b` is
@@ -246,6 +248,15 @@ theorem restrictedAnalyticSubst_algebraMap (a : Fin k → R) (ha : ∀ i, ‖a i
     (hcont.comp (continuous_restrictedEval₂ _ a _ ha))
     (fun b ↦ by simp [restrictedEval₂_algebraMap]) fun i ↦ by simp [restrictedEval₂_X]
   exact (DFunLike.congr_fun h f).symm
+
+omit [∀ i, Fact (0 < r i)] in
+/-- **Substituting into a polynomial is evaluating it**: for a polynomial `p`, the analytic
+substitution `p(g)` is the polynomial evaluation `MvPolynomial.aeval g p` in `R{Y/s}`. -/
+@[simp]
+theorem restrictedAnalyticSubst_polynomialToRestricted (p : MvPolynomial (Fin k) R) :
+    restrictedAnalyticSubst g hg (polynomialToRestricted r p) = MvPolynomial.aeval g p := by
+  rw [restrictedAnalyticSubst_apply, polynomialToRestricted_apply, restrictedEval₂_polynomial,
+    MvPolynomial.aeval_def]
 
 /-- **Substituting the variables themselves is the identity.** -/
 theorem restrictedAnalyticSubst_self [NormOneClass R] :

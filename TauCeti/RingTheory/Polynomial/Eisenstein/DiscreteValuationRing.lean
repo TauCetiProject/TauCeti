@@ -7,7 +7,9 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Eisenstein.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
+import Mathlib.RingTheory.Polynomial.GaussLemma
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.Polynomial.Primitive
 
 /-!
 # Eisenstein polynomials over discrete valuation rings
@@ -20,6 +22,10 @@ uniformizer. Conversely, `X ^ n` minus a uniformizer is Eisenstein for positive 
 
 * `Polynomial.IsEisensteinAt.irreducible_coeff_zero` identifies the constant coefficient as an
   irreducible element.
+* `Polynomial.IsEisensteinAt.one_le_addVal_coeff`: every coefficient strictly below the degree has
+  additive valuation at least `1`.
+* `Polynomial.IsEisensteinAt.irreducible_map_of_isFractionRing`: an Eisenstein polynomial of
+  positive degree is irreducible over the fraction field.
 * `Polynomial.IsEisensteinAt.exists_eq_X_pow_add_C_coeff_zero_mul` writes a monic Eisenstein
   polynomial `f` as `X ^ deg f + f(0) g` with `g(0) = 1`, and
   `Polynomial.IsEisensteinAt.exists_pow_natDegree_eq` gives the corresponding identity
@@ -95,6 +101,24 @@ theorem exists_eq_X_pow_add_C_coeff_zero_mul {f : R[X]} (hf : f.IsEisensteinAt (
   have := congrArg (AddMonoidAlgebra.coeff · 0) hg
   simp only [coeff_sub, coeff_X_pow, hdeg.ne, ite_false, sub_zero, coeff_C_mul] at this
   exact (mul_eq_left₀ hirr.ne_zero).mp this.symm
+
+/-- Every coefficient of an Eisenstein polynomial strictly below its degree over a discrete
+valuation ring has additive valuation at least `1`. -/
+theorem one_le_addVal_coeff {f : R[X]} (hf : f.IsEisensteinAt (maximalIdeal R))
+    {k : ℕ} (hk : k < f.natDegree) :
+    1 ≤ IsDiscreteValuationRing.addVal R (f.coeff k) :=
+  (TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal (n := 1)).mp
+    ((pow_one (maximalIdeal R)).symm ▸ hf.mem hk)
+
+/-- **Eisenstein's criterion over the fraction field.** A polynomial of positive degree which is
+Eisenstein at the maximal ideal of the discrete valuation ring `R` is irreducible over the
+fraction field `K` of `R`. -/
+theorem irreducible_map_of_isFractionRing {K : Type*} [Field K] [Algebra R K]
+    [IsFractionRing R K] {f : R[X]} (hf : f.IsEisensteinAt (maximalIdeal R))
+    (hd : 0 < f.natDegree) : Irreducible (f.map (algebraMap R K)) := by
+  have hprim := isPrimitive_of_isUnit_leadingCoeff (notMem_maximalIdeal.mp hf.leading)
+  rw [← hprim.irreducible_iff_irreducible_map_fraction_map]
+  exact hf.irreducible (maximalIdeal.isMaximal R).isPrime hprim hd
 
 variable {S : Type*} [CommRing S] [Algebra R S] {f : R[X]} {x : S}
 

@@ -10,6 +10,8 @@ public import Mathlib.Topology.Sheaves.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 import Mathlib.CategoryTheory.Sites.EpiMono
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+import TauCeti.Topology.Sheaves.Exact
+import TauCeti.Topology.Sheaves.Skyscraper
 
 /-!
 # Evaluation of holomorphic sections at a point
@@ -103,9 +105,9 @@ private theorem evaluationToSkyscraper_app_eq_of_not_mem (U : Opens X) (hp : p �
     (f : (holomorphicStructureSheafModules I X).obj.obj (op U))
     (c : (skyscraperSheaf (X := TopCat.of X) p (ModuleCat.of ℂ ℂ)).obj.obj (op U)) :
     (evaluationToSkyscraper I X p).hom.app (op U) f = c :=
-  (ModuleCat.isZero_iff_subsingleton.mp
-    (isTerminalSkyscraperSheafObjObjOfNotMem
-      (X := TopCat.of X) (p₀ := p) (U := op U) (A := ModuleCat.of ℂ ℂ) hp).isZero).elim _ _
+  have := Topology.subsingleton_skyscraperSheaf_obj_of_notMem (X := TopCat.of X) p
+    (ModuleCat.of ℂ ℂ) hp
+  Subsingleton.elim _ _
 
 /-- Evaluation onto the skyscraper is surjective on every open set. -/
 theorem evaluationToSkyscraper_app_surjective (U : Opens X) :
@@ -214,27 +216,27 @@ theorem pointEvaluationSequence_def : pointEvaluationSequence I X p =
 /-- The ideal sheaf of `p` is the categorical kernel of point evaluation. -/
 def isLimitPointEvaluationKernel : IsLimit (KernelFork.ofι
     (vanishingSheafι I X (Finsupp.single p 1))
-    (vanishingSheafι_evaluationToSkyscraper I X p)) := by
-  let F := sheafToPresheaf (Opens.grothendieckTopology X) (ModuleCat ℂ)
-  apply isLimitOfReflects F
-  apply evaluationJointlyReflectsLimits
-  intro U
-  -- Select the functor-category zero instance explicitly across the presheaf wrapper.
-  letI := Functor.preservesZeroMorphisms_evaluation_obj (C := ModuleCat ℂ) U
-  have : (F ⋙ (evaluation _ (ModuleCat ℂ)).obj U).PreservesZeroMorphisms :=
-    Functor.preservesZeroMorphisms_comp
-      (sheafToPresheaf (Opens.grothendieckTopology X) (ModuleCat ℂ)) _
-  exact (KernelFork.isLimitMapConeEquiv
-    (KernelFork.ofι (vanishingSheafι I X (Finsupp.single p 1))
-      (vanishingSheafι_evaluationToSkyscraper I X p))
-    (F ⋙ (evaluation _ _).obj U)).symm <|
-    ModuleCat.isLimitKernelFork _ _ (exact_vanishingSheafι_evaluationToSkyscraper_app I X p U.unop)
-      (vanishingSheafι_app_injective I X _ U.unop)
+    (vanishingSheafι_evaluationToSkyscraper I X p)) :=
+  TopCat.Sheaf.isLimitKernelForkOfApp _ _ _ (exact_vanishingSheafι_evaluationToSkyscraper_app I X p)
+    (vanishingSheafι_app_injective I X _)
 
 /-- Evaluation onto the skyscraper sheaf is an epimorphism. -/
 instance evaluationToSkyscraper_epi : Epi (evaluationToSkyscraper I X p) := by
   have (U : (Opens X)ᵒᵖ) : Epi ((evaluationToSkyscraper I X p).hom.app U) :=
     ConcreteCategory.epi_of_surjective _ (evaluationToSkyscraper_app_surjective I X p U.unop)
+  #adaptation_note /-- Before the bump to Mathlib 9a422c5b, instance search found
+  `ReflectsEpimorphisms` for `sheafToPresheaf` quickly; now it does not finish (over 20
+  minutes, apparently exploring `reflectsEpimorphisms_of_reflectsColimitsOfShape`), so the
+  faithfulness instance is supplied by hand. The original proof was:
+  ```
+  have (U : (Opens X)ᵒᵖ) : Epi ((evaluationToSkyscraper I X p).hom.app U) :=
+    ConcreteCategory.epi_of_surjective _ (evaluationToSkyscraper_app_surjective I X p U.unop)
+  exact (sheafToPresheaf (Opens.grothendieckTopology X) (ModuleCat ℂ)).epi_of_epi_map
+    (NatTrans.epi_of_epi_app (evaluationToSkyscraper I X p).hom)
+  ```
+  -/
+  have := Functor.reflectsEpimorphisms_of_faithful
+    (sheafToPresheaf (Opens.grothendieckTopology X) (ModuleCat ℂ))
   exact (sheafToPresheaf (Opens.grothendieckTopology X) (ModuleCat ℂ)).epi_of_epi_map
     (NatTrans.epi_of_epi_app (evaluationToSkyscraper I X p).hom)
 

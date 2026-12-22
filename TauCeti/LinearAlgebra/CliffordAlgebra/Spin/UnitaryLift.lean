@@ -57,6 +57,12 @@ structure of an oriented plane field on a three-manifold `Y`, stabilized to `S¹
 canonical `Spinᶜ` structure of an almost complex structure on `S¹ × Y` that sends `∂ₛ` into `Y`
 and preserves the plane field.
 
+The frame comparison of `Spinᶜ` groups (`OrthonormalBasis.realSpinCGroupHom`) carries the plane
+lift of an ordered pair for the positive-definite coordinate form to the plane lift of the reversed
+pair for `Q` (`OrthonormalBasis.realSpinGroupEquiv_spinCircle`,
+`OrthonormalBasis.realSpinCGroupHom_spinCCircle`): it sends a bivector `ι u ι w` to
+`-ι u ι w = ι w ι u`.
+
 For a unitary frame `e`, `J₀ e₀ = e₁` and `J₀ e₂ = e₃`, of an orthogonal complex structure `J₀`,
 reading the orthogonal transformations commuting with `J₀` as unitary matrices
 (`OrthonormalBasis.centralizerToUnitaryGroup`) and composing with `spinCUnitary` gives a lift
@@ -65,8 +71,17 @@ complex determinant (`OrthonormalBasis.centralizerSpinCLift`). On `ℝ⁴` the s
 it to the coordinate group `Spinᶜ(4)` of the positive-definite form `realCliffordForm 4 0`
 (`TauCeti.unitarySpinCLift`), the structure-group homomorphism of the `Spinᶜ` structure that
 `TauCeti.OrthonormalFrameBundle.canonicalSpinCStructure` builds from an almost complex rank-four
-bundle and the chosen frame `e`. Continuity of these lifts is in
-`TauCeti.Topology.Algebra.CliffordAlgebra.Spin.UnitaryLift`.
+bundle and the chosen frame `e`. Read on a four-space `V` through an orthonormal basis `b`, it is
+the lift `spinCUnitary` of the transported frame `e.map b.repr.symm`
+(`TauCeti.realSpinCGroupHom_unitarySpinCLift`), by uniqueness. It is the only lift of the inclusion
+whose determinant character is the complex determinant (`TauCeti.eq_unitarySpinCLift`). The
+complex determinant is the same in every unitary frame
+(`OrthonormalBasis.detCircle_centralizerToUnitaryGroup_eq`), so the lift does not depend on the
+frame `e` (`TauCeti.unitarySpinCLift_eq_unitarySpinCLift`). For another orthogonal complex
+structure `J₀'` with unitary frame `e'`, and the orthogonal transformation `g` with `g eᵢ = e'ᵢ`,
+the two lifts are conjugate by any element of `Spinᶜ(4)` whose rotation is `g`
+(`TauCeti.unitarySpinCLift_mul_eq_mul_unitarySpinCLift`), again by uniqueness. Continuity of these
+lifts is in `TauCeti.Topology.Algebra.CliffordAlgebra.Spin.UnitaryLift`.
 
 ## Construction
 
@@ -182,6 +197,51 @@ private theorem det_spinCOfPair (p : unitary ℍ[ℝ] × Circle) :
     Quaternion.coe_unitaryProdCircleToUnitaryGroup_apply, det_smul,
     Quaternion.det_toComplexMatrix, (Quaternion.mem_unitary_iff_normSq_eq_one _).mp p.1.property]
   simp
+
+/-! ### The plane lifts under the frame comparison -/
+
+namespace OrthonormalBasis
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {Q : QuadraticForm ℝ V}
+  {n : ℕ} (b : OrthonormalBasis (Fin n) ℝ V) (hQ : ∀ v, Q v = -‖v‖ ^ 2)
+  {u w : Fin (n + 0) → ℝ} (huw : (realCliffordForm n 0).IsOrtho u w)
+  (h : realCliffordForm n 0 u * realCliffordForm n 0 w = 1)
+  (huw' : Q.IsOrtho (b.negRealCliffordFormIsometryEquiv hQ w)
+    (b.negRealCliffordFormIsometryEquiv hQ u))
+  (h' : Q (b.negRealCliffordFormIsometryEquiv hQ w) *
+    Q (b.negRealCliffordFormIsometryEquiv hQ u) = 1)
+
+/-- **The frame comparison of Spin groups reverses the plane of a circle subgroup.** The Spin
+comparison along `b` carries the circle subgroup `Re y + Im y ι u ι w` of the positive-definite
+coordinate form to the circle subgroup of the reversed pair `(w, u)`, read in `V` through `b`: it
+sends the bivector `ι u ι w` to `-ι u ι w`, which is `ι w ι u` since `u` and `w` are orthogonal. -/
+theorem realSpinGroupEquiv_spinCircle (y : Circle) :
+    b.realSpinGroupEquiv hQ (spinCircle _ u w huw h y) =
+      spinCircle Q _ _ huw' h' y := by
+  set f := b.negRealCliffordFormIsometryEquiv hQ
+  have hy : spinGroupToEven _ (spinCircle _ u w huw h y) =
+      algebraMap ℝ _ (y : ℂ).re + (y : ℂ).im • (even.ι (realCliffordForm n 0)).bilin u w :=
+    Subtype.ext (by simp [coe_spinGroupToEven_apply, coe_even_ι_bilin])
+  apply Subtype.ext
+  rw [← coe_spinGroupToEven_apply, spinGroupToEven_realSpinGroupEquiv, hy, map_add, map_smul,
+    AlgEquiv.commutes, realEvenCliffordEquiv_ι, coe_spinCircle, ι_mul_ι_comm_of_isOrtho huw']
+  simp [coe_even_ι_bilin, f]
+
+/-- **The frame comparison of `Spinᶜ` groups reverses the plane of a plane lift.** The `Spinᶜ`
+comparison along `b` carries the lift `CliffordAlgebra.spinCCircle` of the rotations of the plane
+of `(u, w)`, for the positive-definite coordinate form, to the lift for the reversed pair `(w, u)`,
+read in `V` through `b`. The two lifts rotate the same oriented plane: for the positive-definite
+form the lift of `(u, w)` turns the plane by `z⁻¹` from `u` towards `w`, and for `Q v = -‖v‖²`
+the lift of `(w, u)` turns it by `z` from `w` towards `u`. -/
+theorem realSpinCGroupHom_spinCCircle
+    (hpos : realCliffordForm n 0 ≠ 0) (hQ₀ : Q ≠ 0) (z : Circle) :
+    b.realSpinCGroupHom hQ hpos hQ₀ (spinCCircle _ hpos u w huw h z) =
+      spinCCircle Q hQ₀ _ _ huw' h' z := by
+  obtain ⟨y, rfl⟩ := z.exists_pow_nat_eq two_ne_zero
+  rw [spinCCircle_sq, spinCCircle_sq, realSpinCGroupHom_mk,
+    b.realSpinGroupEquiv_spinCircle hQ huw h huw' h']
+
+end OrthonormalBasis
 
 /-! ### Complex coordinates in a frame and the lift -/
 
@@ -317,7 +377,7 @@ theorem spinCUnitary_unitaryTorusHom_mulSingle_one (z : Circle) :
       have hrot := b.complexCoords_toSpecialOrthogonal_spinCUnitary_apply hQ hQ₀
         (unitaryTorusHom (Fin 2) (Pi.mulSingle 1 w)) (b i)
       rw [← LinearEquiv.eq_symm_apply] at hrot
-      simp only [MonoidHom.comp_apply, LinearEquiv.coe_coe, OrthonormalBasis.coe_toBasis,
+      simp only [MonoidHom.comp_apply, LinearEquiv.coe_toLinearMap, OrthonormalBasis.coe_toBasis,
         MonoidHom.mulSingle_apply, φ]
       rw [hrot]
       fin_cases i <;> simp only [Fin.reduceFinMk, Fin.isValue]
@@ -332,7 +392,7 @@ theorem spinCUnitary_unitaryTorusHom_mulSingle_one (z : Circle) :
       · rw [toSpecialOrthogonal_spinCCircle_apply_right, hQb]
         simp [mulVec_diagonal, add_comm]
     · refine MonoidHom.ext fun w => Circle.ext ?_
-      simp [φ, Fin.prod_univ_two]
+      simp [φ]
   exact DFunLike.congr_fun hφ z
 
 end OrthonormalBasis
@@ -388,25 +448,20 @@ namespace TauCeti
 
 section Lift
 
-/-- The form `Q v = -‖v‖²` on `ℝ⁴` with the Euclidean norm. -/
-private def negNormSqForm : QuadraticForm ℝ (EuclideanSpace ℝ (Fin 4)) :=
+/-- The form `Q v = -‖v‖²` on `ℝ⁴` with the Euclidean norm, the geometric Clifford convention
+through which the lifts of this section are compared with the coordinate group `Spinᶜ(4)`. -/
+def negNormSqForm : QuadraticForm ℝ (EuclideanSpace ℝ (Fin 4)) :=
   -LinearMap.BilinMap.toQuadraticMap (innerₗ (EuclideanSpace ℝ (Fin 4)))
 
-private theorem negNormSqForm_apply (v : EuclideanSpace ℝ (Fin 4)) :
+/-- The form `TauCeti.negNormSqForm` is `v ↦ -‖v‖²`. -/
+@[simp]
+theorem negNormSqForm_apply (v : EuclideanSpace ℝ (Fin 4)) :
     negNormSqForm v = -‖v‖ ^ 2 := by
   simp [negNormSqForm]
 
-private theorem negNormSqForm_ne_zero : negNormSqForm ≠ 0 :=
+/-- The form `TauCeti.negNormSqForm` is nonzero. -/
+theorem negNormSqForm_ne_zero : negNormSqForm ≠ 0 :=
   (QuadraticForm.nondegenerate_of_eq_neg_norm_sq negNormSqForm_apply).ne_zero
-
-/-- The coordinates of the standard basis of `ℝ⁴` are the identification of `ℝ⁴` with the
-Euclidean space. -/
-private theorem basisFun_negRealCliffordFormIsometryEquiv_apply (x : Fin (4 + 0) → ℝ) :
-    (EuclideanSpace.basisFun (Fin 4) ℝ).negRealCliffordFormIsometryEquiv negNormSqForm_apply x =
-      WithLp.toLp 2 x := by
-  ext i
-  simp [OrthonormalBasis.negRealCliffordFormIsometryEquiv_apply, Finset.sum_apply,
-    Pi.single_apply]
 
 variable {J₀ : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))}
   (hJ₀ : ∀ v, (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
@@ -453,9 +508,11 @@ theorem toSpecialOrthogonal_unitarySpinCLift_apply (g : Subgroup.centralizer {J�
   rw [← OrthonormalBasis.coe_realSpinCGroupEquiv, unitarySpinCLift, MonoidHom.comp_apply,
     MulEquiv.coe_toMonoidHom, MulEquiv.apply_symm_apply,
     e.toSpecialOrthogonal_centralizerSpinCLift_apply,
-    basisFun_negRealCliffordFormIsometryEquiv_apply,
-    basisFun_negRealCliffordFormIsometryEquiv_apply] at h
-  rw [unitarySpinCLift, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, h, WithLp.ofLp_toLp]
+    OrthonormalBasis.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm,
+    OrthonormalBasis.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm] at h
+  rw [EuclideanSpace.basisFun_repr_symm_apply] at h
+  rw [unitarySpinCLift, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
+  exact congrArg WithLp.ofLp h.symm
 
 /-- **The determinant character of `unitarySpinCLift g` is the complex determinant of `g`**, the
 determinant of its unitary matrix in the frame `e`. -/
@@ -479,6 +536,138 @@ theorem toSpecialOrthogonal_comp_unitarySpinCLift :
   MonoidHom.ext fun g ↦ LinearEquiv.ext fun v ↦ by
     simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, euclideanLinearEquivHom_apply]
     exact toSpecialOrthogonal_unitarySpinCLift_apply hJ₀ e h₀ h₂ g v
+
+/-- **Uniqueness of the lift of the unitary group of `ℝ⁴`.** A homomorphism
+`U(ℝ⁴, J₀) → Spinᶜ(4)` that lifts the inclusion of `U(ℝ⁴, J₀)` into the linear automorphisms of
+`ℝ⁴` along the rotation homomorphism, and whose determinant character is the complex determinant,
+is `TauCeti.unitarySpinCLift`. Two such lifts differ by a homomorphism into the kernel
+`{1, [1, -1]}` of `Spinᶜ(4) → SO(4) × U(1)`, and every element of `U(ℝ⁴, J₀) ≅ U(2)` is a square. -/
+theorem eq_unitarySpinCLift {φ : Subgroup.centralizer {J₀} →*
+      spinCGroup (realCliffordForm 4 0) (nondegenerate_realCliffordForm 4 0).ne_zero}
+    (hrot : ((QuadraticMap.specialOrthogonalGroup (realCliffordForm 4 0)).subtype.comp
+        (spinCGroup.toSpecialOrthogonal (realCliffordForm 4 0) _)).comp φ =
+      (euclideanLinearEquivHom ℝ (Fin 4)).comp (Subgroup.centralizer {J₀}).subtype)
+    (hdet : ∀ g, spinCGroup.det _ _ (φ g) =
+      Matrix.UnitaryGroup.detCircle (e.centralizerToUnitaryGroup hJ₀ h₀ h₂ g)) :
+    φ = unitarySpinCLift hJ₀ e h₀ h₂ := by
+  refine spinCGroup.hom_ext_of_isSquare _ _ (nondegenerate_realCliffordForm 4 0) (fun g ↦ ?_)
+    (MonoidHom.ext fun g ↦ Prod.ext (Subtype.ext ?_) ?_)
+  · -- `U(ℝ⁴, J₀)` is isomorphic to `U(2)`, in which every element is a square.
+    simpa using (Matrix.UnitaryGroup.isSquare (e.centralizerToUnitaryGroup hJ₀ h₀ h₂ g)).map
+      (e.centralizerContinuousMulEquivUnitaryGroup hJ₀ h₀ h₂).symm
+  · exact DFunLike.congr_fun
+      (hrot.trans (toSpecialOrthogonal_comp_unitarySpinCLift hJ₀ e h₀ h₂).symm) g
+  · simp [hdet]
+
+/-- **The lift of the unitary group of `ℝ⁴` does not depend on the unitary frame.** For two unitary
+frames `e` and `e'` of the orthogonal complex structure `J₀`, the lifts `TauCeti.unitarySpinCLift`
+they define are equal: both lift the inclusion into `SO(4)`, and their determinant characters are
+the complex determinant, which is the same in both frames
+(`OrthonormalBasis.detCircle_centralizerToUnitaryGroup_eq`). -/
+theorem unitarySpinCLift_eq_unitarySpinCLift
+    (e' : OrthonormalBasis (Fin 4) ℝ (EuclideanSpace ℝ (Fin 4)))
+    (h₀' : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e' 0) = e' 1)
+    (h₂' : (J₀ : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e' 2) = e' 3) :
+    unitarySpinCLift hJ₀ e h₀ h₂ = unitarySpinCLift hJ₀ e' h₀' h₂' :=
+  eq_unitarySpinCLift hJ₀ e' h₀' h₂' (toSpecialOrthogonal_comp_unitarySpinCLift hJ₀ e h₀ h₂)
+    fun g ↦ by
+      rw [det_unitarySpinCLift, e.detCircle_centralizerToUnitaryGroup_eq hJ₀ h₀ h₂ e' h₀' h₂' g]
+
+/-- **The lift of the unitary group of `ℝ⁴`, read on `V` through the frame `b`, is the
+quaternionic lift of the transported frame.** The coordinate lift `TauCeti.unitarySpinCLift` of
+`U(ℝ⁴, J₀)` for the unitary frame `e`, carried to `Spinᶜ(Q)` along `b`, is the lift
+`OrthonormalBasis.spinCUnitary` of the frame `e.map b.repr.symm` of `V`, applied to the unitary
+matrix of `g` in the frame `e`. -/
+theorem realSpinCGroupHom_unitarySpinCLift {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℝ V] {Q : QuadraticForm ℝ V} (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hQ₀ : Q ≠ 0)
+    (b : OrthonormalBasis (Fin 4) ℝ V) (g : Subgroup.centralizer {J₀}) :
+    b.realSpinCGroupHom hQ (nondegenerate_realCliffordForm 4 0).ne_zero hQ₀
+        (unitarySpinCLift hJ₀ e h₀ h₂ g) =
+      (e.map b.repr.symm).spinCUnitary hQ hQ₀ (e.centralizerToUnitaryGroup hJ₀ h₀ h₂ g) := by
+  set c := (EuclideanSpace.basisFun (Fin 4) ℝ).realSpinCGroupEquiv negNormSqForm_apply
+    (nondegenerate_realCliffordForm 4 0).ne_zero negNormSqForm_ne_zero
+  rw [unitarySpinCLift, MonoidHom.comp_apply, e.centralizerSpinCLift_eq_comp, MonoidHom.comp_apply]
+  refine DFunLike.congr_fun ((e.map b.repr.symm).eq_spinCUnitary hQ hQ₀
+    (φ := (b.realSpinCGroupHom hQ (nondegenerate_realCliffordForm 4 0).ne_zero hQ₀).comp
+      (c.symm.toMonoidHom.comp (e.spinCUnitary negNormSqForm_apply negNormSqForm_ne_zero)))
+    (fun h v ↦ ?_) (fun h ↦ ?_)) _
+  · set y := e.spinCUnitary negNormSqForm_apply negNormSqForm_ne_zero h
+    obtain ⟨w, rfl⟩ := b.repr.symm.surjective v
+    -- The rotation of `c.symm y` on coordinates is the rotation of `y` on `ℝ⁴`, and on `V` it is
+    -- read through `b`.
+    have hy := (EuclideanSpace.basisFun (Fin 4) ℝ).toSpecialOrthogonal_realSpinCGroupHom_apply
+      negNormSqForm_apply (nondegenerate_realCliffordForm 4 0).ne_zero negNormSqForm_ne_zero
+      (c.symm y) w.ofLp
+    have hv := b.toSpecialOrthogonal_realSpinCGroupHom_apply hQ
+      (nondegenerate_realCliffordForm 4 0).ne_zero hQ₀ (c.symm y) w.ofLp
+    rw [← OrthonormalBasis.coe_realSpinCGroupEquiv, MulEquiv.apply_symm_apply] at hy
+    simp only [OrthonormalBasis.negRealCliffordFormIsometryEquiv_apply_eq_repr_symm,
+      WithLp.toLp_ofLp, EuclideanSpace.basisFun_repr_symm_apply] at hy hv
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hv,
+      OrthonormalBasis.complexCoords_map_apply, OrthonormalBasis.complexCoords_map_apply, ← hy,
+      e.complexCoords_toSpecialOrthogonal_spinCUnitary_apply]
+  · rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+      OrthonormalBasis.det_realSpinCGroupHom, ← OrthonormalBasis.det_realSpinCGroupHom
+        (EuclideanSpace.basisFun (Fin 4) ℝ) negNormSqForm_apply
+        (nondegenerate_realCliffordForm 4 0).ne_zero negNormSqForm_ne_zero,
+      ← OrthonormalBasis.coe_realSpinCGroupEquiv, MulEquiv.apply_symm_apply,
+      OrthonormalBasis.det_spinCUnitary]
+
+section ChangeComplexStructure
+
+variable {J₀' : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))}
+  (hJ₀' : ∀ v, (J₀' : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))
+    ((J₀' : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) v) = -v)
+  (e' : OrthonormalBasis (Fin 4) ℝ (EuclideanSpace ℝ (Fin 4)))
+  (h₀' : (J₀' : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e' 0) = e' 1)
+  (h₂' : (J₀' : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e' 2) = e' 3)
+  {g : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))}
+  (hg : ∀ i, (g : EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4)) (e i) = e' i)
+
+include hg in
+/-- **The lifts of two unitary groups conjugate by a rotation are conjugate.** Let `e` be a unitary
+frame of `J₀`, `e'` one of `J₀'`, and `g` the orthogonal transformation with `g eᵢ = e'ᵢ`, so
+that `J₀' = g J₀ g⁻¹` (`OrthonormalBasis.mul_eq_mul_of_forall_apply_eq`). If `x ∈ Spinᶜ(4)` lifts
+`g` and the unitary transformations `h` of `J₀` and `h'` of `J₀'` satisfy `h' g = g h`, then
+`σ'(h') x = x σ(h)` for the lifts `σ` of `U(ℝ⁴, J₀)` and `σ'` of `U(ℝ⁴, J₀')`
+(`TauCeti.unitarySpinCLift`). -/
+theorem unitarySpinCLift_mul_eq_mul_unitarySpinCLift
+    {x : spinCGroup (realCliffordForm 4 0) (nondegenerate_realCliffordForm 4 0).ne_zero}
+    (hx : (spinCGroup.toSpecialOrthogonal (realCliffordForm 4 0) _ x :
+        (Fin (4 + 0) → ℝ) ≃ₗ[ℝ] (Fin (4 + 0) → ℝ)) = euclideanLinearEquivHom ℝ (Fin 4) g)
+    {h : Subgroup.centralizer {J₀}} {h' : Subgroup.centralizer {J₀'}}
+    (hh : (h' : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))) * g = g * h) :
+    unitarySpinCLift hJ₀' e' h₀' h₂' h' * x = x * unitarySpinCLift hJ₀ e h₀ h₂ h := by
+  -- `h' ↦ x σ(g⁻¹ h' g) x⁻¹` lifts the inclusion of `U(ℝ⁴, J₀')` and has determinant character
+  -- the complex determinant, so it is `σ'` by uniqueness (`TauCeti.eq_unitarySpinCLift`).
+  -- Conjugation by `g` carries the complex rotations of `J₀'` to those of `J₀`.
+  let c : Subgroup.centralizer {J₀'} →* Subgroup.centralizer {J₀} :=
+    { toFun k := ⟨g⁻¹ * k * g, e.inv_mul_mul_mem_centralizer hJ₀ h₀ h₂ e' hJ₀' h₀' h₂' hg k⟩
+      map_one' := Subtype.ext (by simp)
+      map_mul' k k' := Subtype.ext (by simp [mul_assoc]) }
+  have hcoe (k : Subgroup.centralizer {J₀'}) :
+      ((c k : Subgroup.centralizer {J₀}) :
+        unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))) =
+          g⁻¹ * (k : unitary (EuclideanSpace ℝ (Fin 4) →L[ℝ] EuclideanSpace ℝ (Fin 4))) * g :=
+    (rfl)
+  have hc : c h' = h := Subtype.ext (by rw [hcoe, mul_assoc, hh, inv_mul_cancel_left])
+  -- The conjugate of the lift of `J₀` by `x` is the lift of `J₀'`, by uniqueness.
+  have key : (MulAut.conj x).toMonoidHom.comp ((unitarySpinCLift hJ₀ e h₀ h₂).comp c) =
+      unitarySpinCLift hJ₀' e' h₀' h₂' := by
+    refine eq_unitarySpinCLift hJ₀' e' h₀' h₂' (MonoidHom.ext fun k ↦ ?_) fun k ↦ ?_
+    · have hR := DFunLike.congr_fun (toSpecialOrthogonal_comp_unitarySpinCLift hJ₀ e h₀ h₂) (c k)
+      simp only [MonoidHom.comp_apply, Subgroup.coe_subtype] at hR
+      simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, map_mul,
+        map_inv, Subgroup.coe_subtype, hx, hR]
+      rw [hcoe, MonoidHom.map_mul, MonoidHom.map_mul, MonoidHom.map_inv]
+      group
+    · simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulAut.conj_apply, map_mul,
+        map_inv, mul_inv_cancel_comm, det_unitarySpinCLift]
+      exact congrArg _ (e.centralizerToUnitaryGroup_inv_mul_mul hJ₀ h₀ h₂ e' hJ₀' h₀' h₂' hg k)
+  rw [← key, MonoidHom.comp_apply, MonoidHom.comp_apply, hc, MulEquiv.coe_toMonoidHom,
+    MulAut.conj_apply, inv_mul_cancel_right]
+
+end ChangeComplexStructure
 
 end Lift
 

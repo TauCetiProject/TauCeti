@@ -14,8 +14,10 @@ public import TauCeti.Geometry.Manifold.Morse.Sphere.Basic
 Let `h` be the height function on the unit sphere `Sⁿ` in the direction of a unit vector `v`
 (`TauCeti.sphereHeight`). For a differentiable `φ : ℝ → ℝ` the differential of `φ ∘ h` is
 `φ'(h) dh`, so the critical points of `φ ∘ h` are the two poles `v` and `-v` together with the
-points whose height is a critical point of `φ` (`TauCeti.criticalPoints_comp_sphereHeight`). At a
-pole where `φ' = 0` the critical Hessian of `φ ∘ h` vanishes. This gives two test functions for
+points whose height is a critical point of `φ` (`TauCeti.criticalPoints_comp_sphereHeight`).
+To prove criticality on one such level, differentiability of `φ` at that height suffices
+(`DifferentiableAt.mem_criticalPoints_comp_sphereHeight_of_eq`). At a pole where `φ' = 0` the
+critical Hessian of `φ ∘ h` vanishes. This gives two test functions for
 statements about smooth functions with few critical points.
 
 * **A function with two degenerate critical points.** For `f = h - h³ / 3` the differential is
@@ -37,8 +39,9 @@ statements about smooth functions with few critical points.
   together with the whole equator `h = 0` (`TauCeti.criticalPoints_sq_comp_sphereHeight`). On `Sⁿ`
   with `n ≥ 2` the equator is infinite, so `f` has infinitely many critical points
   (`TauCeti.totalCriticalCount_sq_comp_sphereHeight_of_two_le`), and on the circle it has four
-  (`TauCeti.totalCriticalCount_sq_comp_sphereHeight_of_eq_one`). So `f` has two critical values
-  but never exactly two critical points in positive dimension: a count of critical values cannot
+  (`TauCeti.totalCriticalCount_sq_comp_sphereHeight_of_eq_one`). Yet in positive dimension `f`
+  has exactly two critical values, `0` on the equator and `1` at the poles
+  (`TauCeti.image_criticalPoints_sq_comp_sphereHeight`). So a count of critical values cannot
   replace the count of critical points in such a theorem.
 * **A constant function.** Every point is a critical point of a constant function, so in positive
   dimension it has infinitely many critical points
@@ -67,6 +70,18 @@ theorem criticalPoints_comp_sphereHeight (hφ : Differentiable ℝ φ) (v : sphe
       sphereHeight v ⁻¹' {t | deriv φ t = 0} ∪ {v, -v} := by
   rw [criticalPoints_scalar_comp ((contMDiff_sphereHeight v).mdifferentiable one_ne_zero) hφ,
     criticalPoints_sphereHeight]
+
+/-- A point of a level `h = c` with `c = ±1` or `φ'(c) = 0` is a critical point of `φ ∘ h`. -/
+theorem _root_.DifferentiableAt.mem_criticalPoints_comp_sphereHeight_of_eq
+    {v y : sphere (0 : E) 1} {c : ℝ} (hφ : DifferentiableAt ℝ φ c)
+    (hc : c = 1 ∨ c = -1 ∨ deriv φ c = 0) (hy : sphereHeight v y = c) :
+    y ∈ criticalPoints (𝓡 n) (φ ∘ sphereHeight v) := by
+  subst c
+  rw [mem_criticalPoints_scalar_comp_iff_or
+    ((contMDiff_sphereHeight v).mdifferentiableAt one_ne_zero) hφ,
+    mem_criticalPoints_sphereHeight_iff]
+  rw [sphereHeight_eq_one_iff, sphereHeight_eq_neg_one_iff] at hc
+  exact or_comm.mp (or_assoc.mpr hc)
 
 /-- At a pole whose height is a critical point of `φ`, the critical Hessian of `φ ∘ h`
 vanishes. -/
@@ -183,6 +198,27 @@ theorem criticalPoints_sq_comp_sphereHeight (v : sphere (0 : E) 1) :
   congr 1
   ext x
   simp
+
+/-- **`h²` has exactly two critical values** on a sphere of positive dimension: `0`, its value on
+the equator, and `1`, its value at the two poles. Positive dimension is needed: the sphere `S⁰`
+consists of the two poles, whose equator is empty. -/
+theorem image_criticalPoints_sq_comp_sphereHeight (hn : n ≠ 0) (v : sphere (0 : E) 1) :
+    ((fun t : ℝ ↦ t ^ 2) ∘ sphereHeight v) ''
+      criticalPoints (𝓡 n) ((fun t : ℝ ↦ t ^ 2) ∘ sphereHeight v) = {0, 1} := by
+  -- In positive dimension the height takes every value in `[-1, 1]`, so the equator is nonempty.
+  have hne : {x | sphereHeight v x = 0}.Nonempty := by
+    obtain ⟨x, hx⟩ : (0 : ℝ) ∈ range (sphereHeight v) := by
+      rw [range_sphereHeight (Nat.pos_of_ne_zero hn)]
+      norm_num
+    exact ⟨x, hx⟩
+  have heq : ((fun t : ℝ ↦ t ^ 2) ∘ sphereHeight v) '' {x | sphereHeight v x = 0} = {0} := by
+    rw [← hne.image_const 0]
+    exact EqOn.image_eq fun x (hx : sphereHeight v x = 0) ↦ by
+      simp only [Function.comp_apply, hx]
+      norm_num
+  rw [criticalPoints_sq_comp_sphereHeight, image_union, image_pair, heq]
+  simp only [Function.comp_apply, sphereHeight_self, sphereHeight_neg_self]
+  norm_num [pair_comm]
 
 /-- **On a sphere of dimension at least two, `h²` has infinitely many critical points.** -/
 theorem totalCriticalCount_sq_comp_sphereHeight_of_two_le (hn : 2 ≤ n) (v : sphere (0 : E) 1) :

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.TristramLevine.Alexander
-public import TauCeti.Analysis.Matrix.HermitianSignature.Continuity
+public import TauCeti.Analysis.Matrix.Hermitian.Signature.Continuity
 public import Mathlib.Topology.LocallyConstant.Basic
 
 /-!

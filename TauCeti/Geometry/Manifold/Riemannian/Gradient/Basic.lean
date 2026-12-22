@@ -8,6 +8,7 @@ module
 public import Mathlib.Geometry.Manifold.IntegralCurve.Transform
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
+import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
@@ -44,9 +45,15 @@ of `df` on a chart-local frame are `C^n`, and so is the Riesz dual of such a fie
   smooth function.
 * `IsMIntegralCurve.comp_neg_neg_mgradient`: reversing time turns a negative gradient
   trajectory of `f` into one of `-f`.
+* `TauCeti.Manifold.sum_norm_mgradient_mul_sq_le`: localizing the energy density along a partition
+  of unity by squares, `∑ᵢ |∇(gᵢ u)|² ≤ (1 + δ) |∇u|² + (1 + δ⁻¹) u² ∑ᵢ |∇gᵢ|²` when
+  `∑ᵢ gᵢ² = 1`.
 * `TauCeti.Manifold.mgradient_eq_zero_iff`: the gradient vanishes exactly where the
   differential does, and `TauCeti.Manifold.norm_mgradient_eq_norm_mvfderiv`: it has the same
   length as the differential.
+* `TauCeti.Manifold.mdifferentiableAt_and_mvfderiv_neg_of_smul_neg_mgradient`: whenever a
+  nonnegative multiple of the negative gradient is nonzero, `f` is differentiable and has
+  strictly negative derivative in that direction.
 * `TauCeti.Manifold.contMDiffAt_mgradient`: the gradient of a function that is `C^{n+1}` at a
   point for a `C^n` metric is `C^n` at that point.
 * `TauCeti.Manifold.contMDiff_mgradient`: the gradient of a `C^{n+1}` function for a `C^n`
@@ -61,14 +68,20 @@ of `df` on a chart-local frame are `C^n`, and so is the Riesz dual of such a fie
   Riemannian gradient section.
 * `TauCeti.Manifold.mgradient_add_eventuallyEq`: the gradient is additive near a point near which
   both functions are differentiable.
-* `TauCeti.Manifold.contMDiff_neg_mgradient`: so is the negative gradient, and
-  `TauCeti.Manifold.contMDiff_neg_mgradient_one` states its `C¹` case for a `C²` function.
+* `TauCeti.Manifold.contMDiff_neg_mgradient`: the negative gradient of a `C^{n+1}` function
+  for a `C^n` metric is `C^n`. For `C²` functions, `ContMDiffAt.neg_mgradient_one`
+  and `TauCeti.Manifold.contMDiff_neg_mgradient_one` give the pointwise and global `C¹` results.
 * `TauCeti.Manifold.eventually_norm_fderiv_comp_extChartAt_symm_le_mul_norm_mgradient`: for a
   continuous metric, the differential of `f` read in a chart is locally bounded by a multiple of
   the length of the gradient. This is how coordinate estimates for `df` become metric estimates.
 * `TauCeti.Manifold.eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm`: the
   sharp converse, comparing the length of the gradient near `p` with the length, for the metric
-  at `p`, of the coordinate differential, up to a factor arbitrarily close to `1`.
+  at `p`, of the coordinate differential, up to a factor arbitrarily close to `1`, and
+  `TauCeti.Manifold.exists_eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm`, its
+  coarser form bounding the gradient by a fixed multiple of the plain coordinate differential.
+* `TauCeti.Manifold.eventually_norm_fderiv_comp_extChartAt_symm_comp_le_mul_norm_mgradient`: the
+  sharp form of the first comparison, bounding the length of the coordinate differential, for the
+  metric at `p`, by the length of the gradient up to a factor arbitrarily close to `1`.
 -/
 
 public section
@@ -143,6 +156,50 @@ theorem mvfderiv_apply_neg_mgradient :
 theorem mgradient_eq_zero_iff : mgradient I f x = 0 ↔ mvfderiv I f x = 0 := by
   rw [mgradient, LinearIsometryEquiv.map_eq_zero_iff]
 
+/-- The differential of `f` in the direction of its gradient is positive exactly where the
+differential does not vanish. -/
+theorem mvfderiv_apply_mgradient_pos_iff :
+    0 < mvfderiv I f x (mgradient I f x) ↔ mvfderiv I f x ≠ 0 := by
+  rw [mvfderiv_apply_mgradient, real_inner_self_pos, Ne, mgradient_eq_zero_iff]
+
+/-- A nonzero, nonnegative multiple `v` of the negative gradient gives strict descent.
+In particular `f` is differentiable at the point, since otherwise its differential would
+vanish there. -/
+theorem mdifferentiableAt_and_mvfderiv_neg_of_smul_neg_mgradient {v : TangentSpace I x}
+    (h : ∃ c : ℝ, 0 ≤ c ∧ v = c • -mgradient I f x) (hv : v ≠ 0) :
+    MDifferentiableAt I 𝓘(ℝ) f x ∧ mvfderiv I f x v < 0 := by
+  obtain ⟨c, hc, rfl⟩ := h
+  rw [smul_ne_zero_iff, neg_ne_zero] at hv
+  have hpos := mvfderiv_apply_mgradient_pos_iff.2 (mgradient_eq_zero_iff.not.mp hv.2)
+  refine ⟨mdifferentiableAt_of_mvfderiv_apply_ne_zero hpos.ne', ?_⟩
+  rw [map_smul, map_neg, smul_eq_mul, mul_neg, neg_lt_zero]
+  exact mul_pos (lt_of_le_of_ne hc hv.1.symm) hpos
+
+section Comp
+
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N] {ι : N → M} {y : N}
+  {u : TangentSpace J y}
+
+/-- If a map `ι` sends a tangent vector `u` to the gradient of `f` at a point where `df` does not
+vanish, then `f ∘ ι` increases in the direction `u`. -/
+theorem mvfderiv_comp_apply_pos_of_mfderiv_eq_mgradient (hf : MDifferentiableAt I 𝓘(ℝ) f (ι y))
+    (hι : MDifferentiableAt J I ι y) (hu : mfderiv J I ι y u = mgradient I f (ι y))
+    (hdf : mvfderiv I f (ι y) ≠ 0) : 0 < mvfderiv J (f ∘ ι) y u := by
+  rw [mvfderiv_comp_apply y hf hι, hu]
+  exact mvfderiv_apply_mgradient_pos_iff.2 hdf
+
+/-- If a map `ι` sends a tangent vector `u` to minus the gradient of `f` at a point where `df` does
+not vanish, then `f ∘ ι` decreases in the direction `u`. -/
+theorem mvfderiv_comp_apply_neg_of_mfderiv_eq_neg_mgradient
+    (hf : MDifferentiableAt I 𝓘(ℝ) f (ι y)) (hι : MDifferentiableAt J I ι y)
+    (hu : mfderiv J I ι y u = -mgradient I f (ι y)) (hdf : mvfderiv I f (ι y) ≠ 0) :
+    mvfderiv J (f ∘ ι) y u < 0 := by
+  rw [mvfderiv_comp_apply y hf hι, hu, map_neg, neg_lt_zero]
+  exact mvfderiv_apply_mgradient_pos_iff.2 hdf
+
+end Comp
+
 /-- The gradient vanishes outside the topological support of the function. -/
 theorem mgradient_eq_zero_of_notMem_tsupport (hx : x ∉ tsupport f) :
     mgradient I f x = 0 :=
@@ -150,11 +207,17 @@ theorem mgradient_eq_zero_of_notMem_tsupport (hx : x ∉ tsupport f) :
     ((notMem_tsupport_iff_eventuallyEq.1 hx).mvfderiv_eq.trans mvfderiv_zero)
 
 variable (I) in
+/-- The gradient's topological support lies in the topological support of the scalar function. -/
+theorem tsupport_mgradient_subset : tsupport (α := E) (mgradient I f) ⊆ tsupport f :=
+  closure_minimal (fun _ hx ↦ by_contra fun h ↦ hx (mgradient_eq_zero_of_notMem_tsupport h))
+    (isClosed_tsupport f)
+
+variable (I) in
 /-- The gradient of a compactly supported function is compactly supported, since it vanishes off
 the support of the function. -/
 protected theorem _root_.HasCompactSupport.mgradient (hf : HasCompactSupport f) :
     HasCompactSupport (β := E) (mgradient I f) :=
-  hf.mono' fun _ hx ↦ by_contra fun h ↦ hx (mgradient_eq_zero_of_notMem_tsupport h)
+  hf.isCompact.of_isClosed_subset (isClosed_tsupport _) (tsupport_mgradient_subset I)
 
 /-- Pairing the gradient of a compactly supported function with any vector field gives a
 compactly supported scalar function. No differentiability assumption is needed. -/
@@ -176,12 +239,37 @@ theorem mgradient_const (c : ℝ) : mgradient I (fun _ : M ↦ c) = 0 := by
   funext x
   simp only [mgradient, mvfderiv_const, LinearIsometryEquiv.map_zero, Pi.zero_apply]
 
+/-- Functions equal near a point have the same gradient there. -/
+theorem _root_.Filter.EventuallyEq.mgradient_eq {g : M → ℝ} (h : f =ᶠ[𝓝 x] g) :
+    mgradient I f x = mgradient I g x := by
+  rw [mgradient_def, h.mvfderiv_eq, ← mgradient_def]
+
+/-- Adding a constant does not change the gradient, without a differentiability assumption. -/
+@[simp]
+theorem mgradient_add_const (f : M → ℝ) (a : ℝ) :
+    mgradient I (fun x ↦ f x + a) = mgradient I f := by
+  funext x
+  rw [mgradient_def, mgradient_def, mvfderiv_add_const]
+
+/-- Subtracting a constant does not change the gradient, without a differentiability
+assumption. -/
+@[simp]
+theorem mgradient_sub_const (f : M → ℝ) (a : ℝ) :
+    mgradient I (fun x ↦ f x - a) = mgradient I f := by
+  funext x
+  rw [mgradient_def, mgradient_def, mvfderiv_sub_const]
+
+/-- The gradient is additive at a point where both functions are differentiable. -/
+theorem mgradient_add_apply {g : M → ℝ} (hf : MDifferentiableAt I 𝓘(ℝ) f x)
+    (hg : MDifferentiableAt I 𝓘(ℝ) g x) :
+    mgradient I (f + g) x = mgradient I f x + mgradient I g x := by
+  simp [mgradient, mvfderiv_add hf hg]
+
 /-- The gradient is additive on differentiable functions. -/
 theorem mgradient_add {g : M → ℝ} (hf : MDifferentiable I 𝓘(ℝ) f)
     (hg : MDifferentiable I 𝓘(ℝ) g) :
-    mgradient I (f + g) = mgradient I f + mgradient I g := by
-  funext x
-  simp [mgradient, mvfderiv_add (hf x) (hg x)]
+    mgradient I (f + g) = mgradient I f + mgradient I g :=
+  funext fun x ↦ mgradient_add_apply (hf x) (hg x)
 
 /-- The gradient is additive near a point where both functions are differentiable nearby. -/
 theorem mgradient_add_eventuallyEq {g : M → ℝ}
@@ -189,10 +277,7 @@ theorem mgradient_add_eventuallyEq {g : M → ℝ}
     (hg : ∀ᶠ y in 𝓝 x, MDifferentiableAt I 𝓘(ℝ) g y) :
     ∀ᶠ y in 𝓝 x, mgradient I (f + g) y = (mgradient I f + mgradient I g) y := by
   filter_upwards [hf, hg] with y hfy hgy
-  apply ext_inner_right ℝ
-  intro v
-  rw [Pi.add_apply, inner_add_left, inner_mgradient, inner_mgradient, inner_mgradient,
-    mvfderiv_add hfy hgy, add_apply]
+  exact mgradient_add_apply hfy hgy
 
 /-- The gradient satisfies the scalar product rule at a point where both factors are
 differentiable. -/
@@ -205,11 +290,50 @@ theorem mgradient_mul_apply {g : M → ℝ} (hf : MDifferentiableAt I 𝓘(ℝ) 
   simp only [inner_add_left, real_inner_smul_left, inner_mgradient, add_apply, smul_apply,
     smul_eq_mul]
 
+/-- The gradient of a square is twice the value times the gradient of the function. -/
+theorem _root_.MDifferentiableAt.mgradient_sq_apply (hf : MDifferentiableAt I 𝓘(ℝ) f x) :
+    mgradient I (fun y ↦ f y ^ 2) x = (2 * f x) • mgradient I f x := by
+  have hsq : (fun y ↦ f y ^ 2) = f * f := funext fun y ↦ pow_two _
+  rw [hsq, mgradient_mul_apply hf hf, ← add_smul, two_mul]
+
+/-- The squared gradient norm of a square is four times the squared value times the
+original squared gradient norm. -/
+theorem _root_.MDifferentiableAt.norm_sq_mgradient_sq (hf : MDifferentiableAt I 𝓘(ℝ) f x) :
+    ‖mgradient I (fun y ↦ f y ^ 2) x‖ ^ 2 = 4 * ‖mgradient I f x‖ ^ 2 * f x ^ 2 := by
+  rw [hf.mgradient_sq_apply]
+  simp only [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
+  ring
+
 /-- The gradient satisfies the scalar product rule for differentiable functions. -/
 theorem mgradient_mul {g : M → ℝ} (hf : MDifferentiable I 𝓘(ℝ) f)
     (hg : MDifferentiable I 𝓘(ℝ) g) :
     mgradient I (f * g) = fun x ↦ f x • mgradient I g x + g x • mgradient I f x :=
   funext fun x ↦ mgradient_mul_apply (hf x) (hg x)
+
+/-- **Localizing the energy density along a partition of unity by squares.** If `∑ᵢ gᵢ² = 1`
+at a point `x` where the `gᵢ` and `u` are differentiable, then for every `δ > 0`,
+`∑ᵢ |∇(gᵢ u)|² ≤ (1 + δ) |∇u|² + (1 + δ⁻¹) u² ∑ᵢ |∇gᵢ|²` at `x`. -/
+theorem sum_norm_mgradient_mul_sq_le {ι : Type*} [Fintype ι] {g : ι → M → ℝ}
+    (hg : ∀ i, MDifferentiableAt I 𝓘(ℝ) (g i) x) (hsum : ∑ i, g i x ^ 2 = 1) {u : M → ℝ}
+    (hu : MDifferentiableAt I 𝓘(ℝ) u x) {δ : ℝ} (hδ : 0 < δ) :
+    ∑ i, ‖mgradient I (g i * u) x‖ ^ 2 ≤
+      (1 + δ) * ‖mgradient I u x‖ ^ 2 +
+        (1 + δ⁻¹) * u x ^ 2 * ∑ i, ‖mgradient I (g i) x‖ ^ 2 := by
+  -- Young's inequality `2 s t ≤ δ s² + δ⁻¹ t²` for the cross term.
+  have hyoung (a b : TangentSpace I x) :
+      ‖a + b‖ ^ 2 ≤ (1 + δ) * ‖a‖ ^ 2 + (1 + δ⁻¹) * ‖b‖ ^ 2 := by
+    nlinarith [two_mul_le_add_mul_sq (a := ‖a‖) (b := ‖b‖) hδ, norm_add_le a b, norm_nonneg a,
+      norm_nonneg b, norm_nonneg (a + b)]
+  calc ∑ i, ‖mgradient I (g i * u) x‖ ^ 2
+      ≤ ∑ i, ((1 + δ) * (g i x ^ 2 * ‖mgradient I u x‖ ^ 2) +
+          (1 + δ⁻¹) * (u x ^ 2 * ‖mgradient I (g i) x‖ ^ 2)) := by
+        refine Finset.sum_le_sum fun i _ ↦ ?_
+        rw [mgradient_mul_apply (hg i) hu]
+        refine (hyoung _ _).trans_eq ?_
+        simp only [norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
+    _ = _ := by
+        simp only [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul, hsum]
+        ring
 
 /-- The gradient commutes with multiplication by a real constant. -/
 @[simp]
@@ -235,6 +359,18 @@ theorem norm_sq_mgradient_add_smul {g : M → ℝ} (hf : MDifferentiable I 𝓘(
 theorem mgradient_neg : mgradient I (-f) x = -mgradient I f x := by
   rw [mgradient, mgradient, mvfderiv_neg]
   exact (rieszDual (I := I) x).toLinearEquiv.map_neg _
+
+/-- The gradient of `a - f` is the opposite of the gradient of `f`. -/
+@[simp]
+theorem mgradient_const_sub (a : ℝ) : mgradient I (fun y ↦ a - f y) x = -mgradient I f x := by
+  rw [← mgradient_neg, mgradient, mgradient, mvfderiv_neg]
+  congr 1
+  by_cases hf : MDifferentiableAt I 𝓘(ℝ) f x
+  · rw [mvfderiv_fun_sub mdifferentiableAt_const hf, mvfderiv_const, zero_sub]
+  · have hf' : ¬MDifferentiableAt I 𝓘(ℝ) (fun y ↦ a - f y) x := fun h ↦
+      hf (by simpa [Pi.sub_def] using (mdifferentiableAt_const (c := a)).sub h)
+    simp [mvfderiv, mfderiv_zero_of_not_mdifferentiableAt hf,
+      mfderiv_zero_of_not_mdifferentiableAt hf']
 
 /-- **Reversing time in a negative gradient trajectory.** If `γ` is an integral curve of `-grad f`,
 then `t ↦ γ (-t)` is an integral curve of `-grad (-f)`. -/
@@ -378,14 +514,21 @@ theorem contMDiff_neg_mgradient {n : ℕ∞ω} [IsManifold I (n + 1) M]
     ContMDiff I I.tangent n (fun x ↦ (⟨x, -mgradient I f x⟩ : TangentBundle I M)) := by
   simpa only [mgradient_neg] using contMDiff_mgradient (f := -f) hf.neg
 
+/-- At a point where `f` is `C²`, its negative gradient for a `C¹` metric is `C¹`. -/
+theorem _root_.ContMDiffAt.neg_mgradient_one [IsManifold I 2 M]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f x) :
+    ContMDiffAt I I.tangent 1 (fun y ↦ (⟨y, (-mgradient I f) y⟩ : TangentBundle I M)) x := by
+  have : IsManifold I (1 + 1) M := by rwa [one_add_one_eq_two]
+  exact ContMDiffAt.neg_section (contMDiffAt_mgradient (n := 1) (by rwa [one_add_one_eq_two]))
+
 /-- `TauCeti.Manifold.contMDiff_neg_mgradient` at `n = 1`, with the smoothness order `1 + 1`
 written as `2`, in the form taken by the integral-curve API. -/
 theorem contMDiff_neg_mgradient_one [IsManifold I 2 M]
     [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
     (hf : ContMDiff I 𝓘(ℝ) 2 f) :
     ContMDiff I I.tangent 1 (fun y ↦ (⟨y, (-mgradient I f) y⟩ : TangentBundle I M)) :=
-  have : IsManifold I (1 + 1) M := by rwa [one_add_one_eq_two]
-  contMDiff_neg_mgradient (n := 1) (by rwa [one_add_one_eq_two])
+  fun x ↦ (hf x).neg_mgradient_one
 
 /-- For a `C^n` Riemannian metric, the inner product of the gradients of two `C^{n+1}`
 functions is `C^n`. -/
@@ -466,7 +609,7 @@ theorem eventually_norm_fderiv_comp_extChartAt_symm_le_mul_norm_mgradient
         = fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y)
             (e.continuousLinearMapAt ℝ y (e.symmL ℝ y w)) := by rw [h2]
       _ = mvfderiv I f y (e.symmL ℝ y w) := by
-        rw [mvfderiv_apply_eq_mfderiv_apply]
+        rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
         exact (DFunLike.congr_fun hmf (e.symmL ℝ y w)).symm
   rw [norm_mgradient_eq_norm_mvfderiv]
   refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
@@ -503,12 +646,74 @@ theorem eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm
   have hfac : mvfderiv I f y = (ℓ ∘L e.continuousLinearMapAt ℝ p) ∘L
       (e.symmL ℝ p ∘L e.continuousLinearMapAt ℝ y) := by
     ext v
-    rw [mvfderiv_apply_eq_mfderiv_apply, hmf]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hmf]
     simp only [ContinuousLinearMap.comp_apply, e.continuousLinearMapAt_symmL hp, ℓ]
     -- The two sides write the tangent bundle as `TangentSpace I` and as its eta-expansion.
     rfl
   rw [norm_mgradient_eq_norm_mvfderiv, hfac, mul_comm]
   exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (by gcongr)
+
+/-- **The differential in a chart is sharply controlled by the gradient.** For a continuous metric
+and any `r > 1`, near `p` the length of the coordinate differential of `f` in the extended chart
+at `p`, transported to the tangent space at `p` by the tangent chart and measured with the metric
+at `p`, is at most `r` times the Riemannian length of the gradient of `f`. This is the converse of
+`TauCeti.Manifold.eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm`. -/
+theorem eventually_norm_fderiv_comp_extChartAt_symm_comp_le_mul_norm_mgradient
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (p : M) {r : ℝ}
+    (hr : 1 < r) :
+    ∀ᶠ y in 𝓝 p, ∀ f : M → ℝ,
+      ‖(fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y) ∘L
+        (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ p :
+          TangentSpace I p →L[ℝ] ℝ)‖ ≤ r * ‖mgradient I f y‖ := by
+  set e := trivializationAt E (TangentSpace I) p
+  filter_upwards [eventually_norm_symmL_trivializationAt_comp_self_lt E
+    (fun x : M ↦ TangentSpace I x) p hr, chart_source_mem_nhds H p] with y hy hys f
+  by_cases hd : DifferentiableAt ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y)
+  swap
+  · refine (ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_)
+    rw [ContinuousLinearMap.comp_apply, fderiv_zero_of_not_differentiableAt hd,
+      zero_apply, norm_zero]
+    positivity
+  have hmf := TauCeti.mfderiv_eq_fderiv_comp_mfderiv_extChartAt
+    (by rwa [extChartAt_source]) hd
+  rw [← TangentBundle.continuousLinearMapAt_trivializationAt hys] at hmf
+  -- The coordinate differential read at `p` factors through `df_y` by `e.symmL y ∘ e_p`, whose
+  -- norm is `< r`.
+  have hfac : (fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y) ∘L
+      e.continuousLinearMapAt ℝ p : TangentSpace I p →L[ℝ] ℝ) =
+      mvfderiv I f y ∘L (e.symmL ℝ y ∘L e.continuousLinearMapAt ℝ p) := by
+    ext v
+    have h2 : e.continuousLinearMapAt ℝ y (e.symmL ℝ y (e.continuousLinearMapAt ℝ p v)) =
+        e.continuousLinearMapAt ℝ p v :=
+      e.continuousLinearMapAt_symmL (by simpa [e] using hys) _
+    calc fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y) (e.continuousLinearMapAt ℝ p v)
+        = fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y)
+            (e.continuousLinearMapAt ℝ y (e.symmL ℝ y (e.continuousLinearMapAt ℝ p v))) := by
+          rw [h2]
+      _ = mvfderiv I f y (e.symmL ℝ y (e.continuousLinearMapAt ℝ p v)) := by
+          rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+            NormedSpace.fromTangentSpace_apply]
+          exact (DFunLike.congr_fun hmf _).symm
+  rw [hfac, norm_mgradient_eq_norm_mvfderiv, mul_comm]
+  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (by gcongr)
+
+/-- **The gradient is controlled by the plain differential in a chart.** For a continuous metric,
+near `p` the Riemannian length of the gradient of `f` is at most a fixed multiple, independent of
+`f`, of the operator norm of the coordinate differential of `f` in the extended chart at `p`. -/
+theorem exists_eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (p : M) :
+    ∃ C > 0, ∀ᶠ y in 𝓝 p, ∀ f : M → ℝ,
+      DifferentiableAt ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y) →
+      ‖mgradient I f y‖ ≤ C * ‖fderiv ℝ (f ∘ (extChartAt I p).symm) (extChartAt I p y)‖ := by
+  set e := (trivializationAt E (TangentSpace I) p).continuousLinearMapAt ℝ p
+  refine ⟨2 * (‖e‖ + 1), by positivity, ?_⟩
+  filter_upwards [eventually_norm_mgradient_le_mul_norm_fderiv_comp_extChartAt_symm (I := I) p
+    one_lt_two] with y hy f hf
+  refine (hy f hf).trans ?_
+  rw [mul_assoc]
+  gcongr
+  rw [mul_comm]
+  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (by gcongr; linarith)
 
 /-- **Every tangent vector is a gradient.** On a finite-dimensional Hausdorff smooth manifold with a
 Riemannian metric, every tangent vector `w` at `x` is the gradient at `x` of a smooth function. -/

@@ -246,7 +246,7 @@ theorem wedge_innerProductContactForm_wedgePow_mextDerivâ‚— [FiniteDimensional â
     (ContinuousAlternatingMap.apply_eq_det_mul _ B v).trans
       ((congrArg _ ?_).trans (ContinuousAlternatingMap.apply_eq_det_mul _ B v).symm)
   rw [hB, wedge_innerProductContactForm_apply_frame,
-    Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+    Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
     wedgeFamily_innerProductContactCoordForm_apply_frame, smul_eq_mul, mul_one]
 
 end TauCeti

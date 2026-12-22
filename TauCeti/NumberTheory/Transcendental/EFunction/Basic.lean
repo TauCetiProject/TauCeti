@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.PowerSeries.DFinite.Algebraic
 public import TauCeti.RingTheory.PowerSeries.DFinite.Borel
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import TauCeti.Algebra.Order.GroupWithZero.Pow
+import Mathlib.Order.Filter.AtTopBot.Floor
 
 /-!
 # Siegel's E-functions

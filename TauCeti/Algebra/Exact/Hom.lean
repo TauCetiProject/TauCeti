@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Exact.Basic
+public import Mathlib.GroupTheory.QuotientGroup.Basic
 
 /-!
 # Exactness of additive Hom and the extension property

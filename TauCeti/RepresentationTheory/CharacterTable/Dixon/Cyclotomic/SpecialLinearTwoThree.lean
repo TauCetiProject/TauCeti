@@ -268,17 +268,79 @@ theorem specialLinearTwoThreeExactCentralCharacterTable_index_one
   revert i
   decide +kernel
 
+/-- An eigenrow criterion read off a table `T` equal to the structure-constant table, so that
+`T` can be the literal table and the equations decided by the kernel. -/
+private theorem isModularEigenrow_specialLinearTwoThreeClassData_of_table
+    {T : List (List (List ℕ))}
+    (hT : specialLinearTwoThreeClassData.structureConstantTable = T)
+    {v : SpecialLinearTwoThreeClassIndex → Cyclotomic 12}
+    (h : ∀ i j : SpecialLinearTwoThreeClassIndex,
+      ∑ k, ((((T.getD i.val []).getD j.val []).getD k.val 0 : ℕ) : Cyclotomic 12) * v k =
+        v i * v j) :
+    specialLinearTwoThreeClassData.IsModularEigenrow v := by
+  rw [specialLinearTwoThreeClassData.isModularEigenrow_iff]
+  simp_rw [← specialLinearTwoThreeClassData.getD_structureConstantTable, hT]
+  exact h
+
+-- The eigenrow equations are checked one row per declaration. Deciding all seven rows in a
+-- single `decide +kernel` needs more than 8 GiB of kernel memory, and splitting the rows inside one
+-- proof exceeds the heartbeat budget, because each `decide` elaborates the literal table.
+private theorem isModularEigenrow_specialLinearTwoThreeExactCentralCharacterTable_zero :
+    specialLinearTwoThreeClassData.IsModularEigenrow
+      (specialLinearTwoThreeExactCentralCharacterTable ⟨0, by simp⟩) :=
+  isModularEigenrow_specialLinearTwoThreeClassData_of_table
+    structureConstantTable_specialLinearTwoThreeClassData (by decide +kernel)
+
+private theorem isModularEigenrow_specialLinearTwoThreeExactCentralCharacterTable_one :
+    specialLinearTwoThreeClassData.IsModularEigenrow
+      (specialLinearTwoThreeExactCentralCharacterTable ⟨1, by simp⟩) :=
+  isModularEigenrow_specialLinearTwoThreeClassData_of_table
+    structureConstantTable_specialLinearTwoThreeClassData (by decide +kernel)
+
+private theorem isModularEigenrow_specialLinearTwoThreeExactCentralCharacterTable_two :
+    specialLinearTwoThreeClassData.IsModularEigenrow
+      (specialLinearTwoThreeExactCentralCharacterTable ⟨2, by simp⟩) :=
+  isModularEigenrow_specialLinearTwoThreeClassData_of_table
+    structureConstantTable_specialLinearTwoThreeClassData (by decide +kernel)
+
+private theorem isModularEigenrow_specialLinearTwoThreeExactCentralCharacterTable_three :
+    specialLinearTwoThreeClassData.IsModularEigenrow
+      (specialLinearTwoThreeExactCentralCharacterTable ⟨3, by simp⟩) :=
+  isModularEigenrow_specialLinearTwoThreeClassData_of_table
+    structureConstantTable_specialLinearTwoThreeClassData (by decide +kernel)
+
+private theorem isModularEigenrow_specialLinearTwoThreeExactCentralCharacterTable_four :
+    specialLinearTwoThreeClassData.IsModularEigenrow
+      (specialLinearTwoThreeExactCentralCharacterTable ⟨4, by simp⟩) :=
+  isModularEigenrow_specialLinearTwoThreeClassData_of_table
+    structureConstantTable_specialLinearTwoThreeClassData (by decide +kernel)
+
+private theorem isModularEigenrow_specialLinearTwoThreeExactCentralCharacterTable_five :
+    specialLinearTwoThreeClassData.IsModularEigenrow
+      (specialLinearTwoThreeExactCentralCharacterTable ⟨5, by simp⟩) :=
+  isModularEigenrow_specialLinearTwoThreeClassData_of_table
+    structureConstantTable_specialLinearTwoThreeClassData (by decide +kernel)
+
+private theorem isModularEigenrow_specialLinearTwoThreeExactCentralCharacterTable_six :
+    specialLinearTwoThreeClassData.IsModularEigenrow
+      (specialLinearTwoThreeExactCentralCharacterTable ⟨6, by simp⟩) :=
+  isModularEigenrow_specialLinearTwoThreeClassData_of_table
+    structureConstantTable_specialLinearTwoThreeClassData (by decide +kernel)
+
 /-- Every displayed exact central-character row satisfies the class-algebra eigenrow
 equations. -/
 theorem isModularEigenrow_specialLinearTwoThreeExactCentralCharacterTable
     (i : SpecialLinearTwoThreeClassIndex) :
     specialLinearTwoThreeClassData.IsModularEigenrow
       (specialLinearTwoThreeExactCentralCharacterTable i) := by
-  rw [specialLinearTwoThreeClassData.isModularEigenrow_iff]
-  simp_rw [← specialLinearTwoThreeClassData.getD_structureConstantTable]
-  rw [structureConstantTable_specialLinearTwoThreeClassData]
-  revert i
-  decide +kernel
+  fin_cases i
+  exacts [isModularEigenrow_specialLinearTwoThreeExactCentralCharacterTable_zero,
+    isModularEigenrow_specialLinearTwoThreeExactCentralCharacterTable_one,
+    isModularEigenrow_specialLinearTwoThreeExactCentralCharacterTable_two,
+    isModularEigenrow_specialLinearTwoThreeExactCentralCharacterTable_three,
+    isModularEigenrow_specialLinearTwoThreeExactCentralCharacterTable_four,
+    isModularEigenrow_specialLinearTwoThreeExactCentralCharacterTable_five,
+    isModularEigenrow_specialLinearTwoThreeExactCentralCharacterTable_six]
 
 /-- **The displayed exact `SL(2, 3)` tables pass the cyclotomic character-table certificate.** -/
 theorem isCyclotomicCharacterTableSpec_specialLinearTwoThree :

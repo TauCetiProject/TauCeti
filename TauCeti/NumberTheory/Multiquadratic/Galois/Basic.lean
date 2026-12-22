@@ -116,6 +116,12 @@ theorem aut_gen_eq_self_or_eq_neg (hroot : ∀ i, root i ^ 2 = algebraMap K L (d
     rw [← map_pow, gen_sq hroot, AlgEquiv.commutes, ← gen_sq hroot]
   exact sq_eq_sq_iff_eq_or_eq_neg.mp h1
 
+/-- A generator is nonzero when its radicand is nonzero. -/
+theorem gen_ne_zero (hroot : ∀ i, root i ^ 2 = algebraMap K L (d i)) (i : ι) (hd : d i ≠ 0) :
+    gen (K := K) root i ≠ 0 := fun h => hd <| by
+  have hsq := gen_sq hroot i
+  rwa [h, zero_pow two_ne_zero, eq_comm, map_eq_zero_iff _ (algebraMap K _).injective] at hsq
+
 /-- A generator is not equal to its own negation when the radicand is nonzero, since `2 ≠ 0` in
 `L`. -/
 theorem gen_ne_neg [NeZero (2 : K)] (hroot : ∀ i, root i ^ 2 = algebraMap K L (d i))

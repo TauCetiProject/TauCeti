@@ -25,7 +25,9 @@ field that is differentiable at `x` and tangent to `ξ` near `x` vanishes at `x`
 (`TauCeti.PreservesDistribution.apply_eq_zero`), since the Levi form
 `L_ξ(u, v) = -[U, V] mod ξ` then pairs its value trivially with all of `ξ x` and is nondegenerate.
 Consequently two differentiable contact vector fields with the same class `[X x] ∈ T_x M ⧸ ξ x`
-at every point are equal (`TauCeti.PreservesDistribution.eq_of_forall_mkQ_eq`). Together with the
+at every point are equal (`TauCeti.PreservesDistribution.eq_of_forall_mkQ_eq`); locally, two
+vector fields preserving `ξ` at `x` whose classes agree near `x` agree at `x`
+(`TauCeti.PreservesDistributionAt.eq_of_eventually_mkQ_eq`). Together with the
 closure of smooth contact vector fields under the Lie bracket
 (`TauCeti.PreservesDistribution.mlieBracket`), the class of `[X, Y]` modulo `ξ` is therefore a
 bracket of the sections `[X]`, `[Y]` of the contact line that come from smooth contact vector
@@ -67,7 +69,8 @@ fields, `α([X, Y]) = {α(X), α(Y)}_α` at `x`
   structure near a point vanishes there; `TauCeti.PreservesDistributionAt.apply_eq_zero` only
   assumes that the field preserves the contact structure at that point.
 * `TauCeti.PreservesDistribution.eq_of_forall_mkQ_eq`: a contact vector field is determined by its
-  section of the contact line.
+  section of the contact line; `TauCeti.PreservesDistributionAt.eq_of_eventually_mkQ_eq` is the
+  local version at a point.
 * `TauCeti.SmoothForm.preservesDistribution_kerDistribution_iff_mlieDerivForm`: `X` preserves
   `ker α` exactly when `L_X α` vanishes on `ker α`.
 * `TauCeti.SmoothForm.IsContactHamiltonianVectorField.preservesDistribution`: contact Hamiltonian
@@ -127,6 +130,18 @@ theorem PreservesDistributionAt.apply_eq_zero (hD : IsContactDistribution I ∞ 
   have h := (hD.bijective_distributionLeviForm x).injective (hL.trans (map_zero _).symm)
   exact congrArg Subtype.val h
 
+/-- **A vector field preserving a contact structure at a point is determined there by its classes
+nearby.** If two vector fields preserve a smooth contact structure `D` at `x`, are differentiable
+at `x` and have the same class in the contact line `T_y M ⧸ D y` at every point `y` near `x`, then
+they agree at `x`. -/
+theorem PreservesDistributionAt.eq_of_eventually_mkQ_eq (hD : IsContactDistribution I ∞ D)
+    {x : M} (hX : PreservesDistributionAt I D X x) (hY : PreservesDistributionAt I D Y x)
+    (hXd : MDiffAt (T% X) x) (hYd : MDiffAt (T% Y) x)
+    (h : ∀ᶠ y in 𝓝 x, (D y).mkQ (X y) = (D y).mkQ (Y y)) : X x = Y x := by
+  rw [← sub_eq_zero, ← Pi.sub_apply X]
+  exact (hX.sub hY hXd hYd).apply_eq_zero hD (mdifferentiableAt_sub_section hXd hYd)
+    (h.mono fun y hy ↦ (Submodule.Quotient.eq _).1 hy)
+
 namespace PreservesDistribution
 
 /-- **A contact vector field tangent to the contact structure vanishes.** If a vector field `X`
@@ -141,12 +156,9 @@ differentiable vector fields preserving a smooth contact structure `D`, whose cl
 contact line `T_y M ⧸ D y` agree at every point `y`, are equal. -/
 theorem eq_of_forall_mkQ_eq (hD : IsContactDistribution I ∞ D) (hX : PreservesDistribution I D X)
     (hY : PreservesDistribution I D Y) (hXd : MDiff (T% X)) (hYd : MDiff (T% Y))
-    (h : ∀ y, (D y).mkQ (X y) = (D y).mkQ (Y y)) : X = Y := by
-  have hsub : MDiff (T% (X - Y)) := mdifferentiable_sub_section hXd hYd
-  funext y
-  rw [← sub_eq_zero]
-  exact (hX.sub hY hXd hYd).apply_eq_zero hD (hsub y)
-    (Eventually.of_forall fun z ↦ (Submodule.Quotient.eq _).1 (h z))
+    (h : ∀ y, (D y).mkQ (X y) = (D y).mkQ (Y y)) : X = Y :=
+  funext fun y ↦ (hX.preservesDistributionAt y).eq_of_eventually_mkQ_eq hD
+    (hY.preservesDistributionAt y) (hXd y) (hYd y) (.of_forall h)
 
 end PreservesDistribution
 

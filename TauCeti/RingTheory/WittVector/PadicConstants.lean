@@ -7,9 +7,13 @@ module
 
 public import Mathlib.Algebra.Polynomial.Lifts
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.WittVector.Compare
 public import TauCeti.FieldTheory.Finite.FrobeniusFixed
-public import TauCeti.RingTheory.WittVector.Frobenius
+public import TauCeti.RingTheory.WittVector.Frobenius.Basic
+public import TauCeti.RingTheory.WittVector.Ideal.Basic
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
+import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
 # `p`-adic and finite constants in Witt vectors
@@ -34,17 +38,22 @@ polynomial of `F^a` has coefficients in `ℤ_p`.
 
 ## Main definitions and results
 
-* `WittVector.mem_range_map_iff`: a Witt vector lies in the image of `W(f)` if and only if every
-  coordinate lies in the image of `f`.
 * `TauCeti.WittVector.padicConstants p k`: the homomorphism `ι_k : ℤ_[p] →+* W(k)`, with
-  `TauCeti.WittVector.padicConstants_injective`, the naturality
+  `TauCeti.WittVector.padicConstants_injective`, uniqueness
+  (`TauCeti.WittVector.ringHom_eq_padicConstants`,
+  `TauCeti.WittVector.algebraMap_eq_padicConstants`), naturality
   `TauCeti.WittVector.map_padicConstants` and the identification
   `TauCeti.WittVector.padicConstants_zmod` of `ι_{𝔽_p}` with `W(𝔽_p) ≅ ℤ_[p]`.
+* `TauCeti.WittVector.frobeniusSubId`: the `ℤ_[p]`-linear endomorphism `φ - id` on `W(k)`.
 * `TauCeti.WittVector.constantsMod`: the canonical finite constants `ℤ/p^n → W(k)/p^n`, with
   reduction formula `TauCeti.WittVector.constantsMod_toZModPow` and Frobenius invariance
   `TauCeti.WittVector.frobeniusMod_constantsMod`.
 * `TauCeti.WittVector.padicConstants_mem_span_pow_iff`: the `p`-adic constants reflect
   divisibility by `p^n`, yielding `TauCeti.WittVector.constantsMod_injective`.
+* `TauCeti.WittVector.toZModPow_equiv`: reducing `equiv p x ∈ ℤ_[p]` modulo `p ^ n` is
+  truncating `x` to length `n`.
+* `TauCeti.WittVector.truncate_padicConstants_eq_iff`: two `p`-adic constants agree at length
+  `n` exactly when they agree modulo `p^n` in `ℤ_[p]`.
 * `TauCeti.WittVector.frobenius_eq_self_iff` and `TauCeti.WittVector.range_padicConstants`:
   the Frobenius-fixed Witt vectors are exactly the `p`-adic constants.
 * `TauCeti.WittVector.map_frobenius_eq_self_iff_mem_lifts`: the same for polynomials.
@@ -64,24 +73,6 @@ public section
 noncomputable section
 
 open scoped Polynomial
-
-namespace WittVector
-
-variable {p : ℕ} [Fact p.Prime] {R S : Type*} [CommRing R] [CommRing S]
-
-local notation "𝕎" => WittVector p
-
-/-- A Witt vector lies in the image of `WittVector.map f` if and only if each of its coordinates
-lies in the image of `f`. -/
-theorem mem_range_map_iff (f : R →+* S) (x : 𝕎 S) :
-    x ∈ Set.range (map f) ↔ ∀ n, x.coeff n ∈ Set.range f := by
-  refine ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨y, rfl⟩ n
-    exact ⟨y.coeff n, (map_coeff f y n).symm⟩
-  · choose c hc using h
-    exact ⟨mk p c, ext fun n ↦ by rw [map_coeff, coeff_mk, hc]⟩
-
-end WittVector
 
 namespace TauCeti.WittVector
 
@@ -103,7 +94,7 @@ variable {p k}
 corresponding to `z`. -/
 theorem padicConstants_apply (z : ℤ_[p]) :
     padicConstants p k z = map (ZMod.castHom dvd_rfl k) ((equiv p).symm z) := by
-  rw [padicConstants, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom]
+  rw [padicConstants, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
 
 /-- The `p`-adic constants of `W(𝔽_p)` are the identification `ℤ_[p] ≅ W(𝔽_p)` itself. -/
 @[simp]
@@ -140,6 +131,39 @@ theorem frobenius_padicConstants (z : ℤ_[p]) :
   rw [frobenius_eq_self_iff_forall_coeff]
   intro n
   rw [padicConstants_apply, map_coeff, ← map_pow, ZMod.pow_card]
+
+/-- `W(k)` is `p`-adically separated for any commutative ring `k` of characteristic `p`. -/
+instance isHausdorff_span_p : IsHausdorff (Ideal.span {(p : 𝕎 k)}) (𝕎 k) where
+  haus' x hx := by
+    ext n
+    have hmem : x ∈ Ideal.span {(p : 𝕎 k)} ^ (n + 1) := by
+      simpa [SModEq.zero, smul_eq_mul, Ideal.mul_top] using hx (n + 1)
+    rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hmem
+    obtain ⟨u, rfl⟩ := hmem
+    rw [mul_comm, zero_coeff]
+    exact mul_pow_charP_coeff_zero u (Nat.lt_succ_self n)
+
+/-- Any ring homomorphism `ℤ_[p] →+* W(k)` equals `padicConstants p k`. -/
+theorem ringHom_eq_padicConstants (f : ℤ_[p] →+* 𝕎 k) : f = padicConstants p k :=
+  PadicInt.ringHom_eq_of_isHausdorff f (padicConstants p k)
+
+/-- Every `ℤ_[p]`-algebra structure on `W(k)` has structure map equal to `padicConstants p k`. -/
+@[simp]
+theorem algebraMap_eq_padicConstants [Algebra ℤ_[p] (𝕎 k)] :
+    algebraMap ℤ_[p] (𝕎 k) = padicConstants p k :=
+  ringHom_eq_padicConstants (algebraMap ℤ_[p] (𝕎 k))
+
+/-- The `ℤ_[p]`-linear endomorphism `φ - id` on `W(k)`. -/
+def frobeniusSubId (p : ℕ) [Fact p.Prime] (k : Type*) [CommRing k] [CharP k p]
+    [Algebra ℤ_[p] (_root_.WittVector p k)] :
+    Module.End ℤ_[p] (_root_.WittVector p k) :=
+  (_root_.WittVector.frobeniusAlgHom (R := ℤ_[p]) (K := k) fun z ↦ by
+    rw [algebraMap_eq_padicConstants, frobenius_padicConstants]).toLinearMap - LinearMap.id
+
+@[simp]
+theorem frobeniusSubId_apply [Algebra ℤ_[p] (𝕎 k)] (w : 𝕎 k) :
+    frobeniusSubId p k w = _root_.WittVector.frobenius w - w := by
+  simp [frobeniusSubId]
 
 section FiniteConstants
 
@@ -200,6 +224,31 @@ theorem padicConstants_mem_span_pow_iff (n : ℕ) (z : ℤ_[p]) :
     simpa only [Ideal.mem_span_singleton, map_pow, map_natCast] using
       map_dvd (padicConstants p k) (Ideal.mem_span_singleton.mp hz)
 
+omit [CharP k p] in
+/-- Reducing the `p`-adic integer of a Witt vector over `𝔽_p` modulo `p ^ n` is the same as
+truncating the Witt vector to length `n`, read in `ZMod (p ^ n)`. -/
+theorem toZModPow_equiv (n : ℕ) (x : 𝕎 (ZMod p)) :
+    PadicInt.toZModPow n (equiv p x) =
+      (TruncatedWittVector.zmodEquivTrunc p n).symm (truncate n x) := by
+  -- `equiv p` is `toPadicInt p = PadicInt.lift (toZModPow_compat p)`, and `toZModPow p n` is
+  -- `(zmodEquivTrunc p n).symm` composed with `truncate n`.
+  simp only [equiv, RingEquiv.coe_mk, Equiv.coe_fn_mk]
+  rw [toPadicInt, ← RingHom.comp_apply, PadicInt.lift_spec, toZModPow, RingHom.comp_apply,
+    RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
+
+/-- Two `p`-adic constants of a ring of characteristic `p` agree at length `n` exactly when the
+`p`-adic integers agree modulo `p ^ n`. -/
+theorem truncate_padicConstants_eq_iff (n : ℕ) {z z' : ℤ_[p]} :
+    truncate n (padicConstants p k z) = truncate n (padicConstants p k z') ↔
+      PadicInt.toZModPow n z = PadicInt.toZModPow n z' := by
+  have : Nontrivial k := CharP.nontrivial_of_char_ne_one (Fact.out : p.Prime).ne_one
+  have key (w : ℤ_[p]) : PadicInt.toZModPow n w =
+      (TruncatedWittVector.zmodEquivTrunc p n).symm (truncate n ((equiv p).symm w)) := by
+    rw [← toZModPow_equiv, RingEquiv.apply_symm_apply]
+  simp only [key, (TruncatedWittVector.zmodEquivTrunc p n).symm.injective.eq_iff,
+    padicConstants_apply, ← TruncatedWittVector.map_wittVector_truncate,
+    (TruncatedWittVector.map_injective n _ (ZMod.castHom dvd_rfl k).injective).eq_iff]
+
 /-- Over a ring of characteristic `p`, the finite constants embed in `W(k)/p^n`. -/
 theorem constantsMod_injective (n : ℕ) :
     Function.Injective (constantsMod p k n) := by
@@ -256,9 +305,8 @@ theorem exists_padic_charpoly {n : Type*} [Fintype n] [DecidableEq n] {L : Type*
       P.map (padicConstants p k) = T.charpoly := by
   have hinj := padicConstants_injective (p := p) (k := k)
   have hfix : T.charpoly.map (frobenius : 𝕎 k →+* 𝕎 k) = T.charpoly := by
-    refine Polynomial.map_injective _ (FaithfulSMul.algebraMap_injective (𝕎 k) L) ?_
-    rw [Polynomial.map_map, ← Matrix.charpoly_map, ← Matrix.charpoly_map, RingHom.coe_comp,
-      ← Matrix.map_map, hT, Matrix.coe_units_inv, Matrix.charpoly_units_conj]
+    rw [← Matrix.charpoly_map]
+    exact (Matrix.charpoly_eq_of_map_eq_conj (FaithfulSMul.algebraMap_injective (𝕎 k) L) hT).symm
   obtain ⟨P, hP⟩ :=
     (Polynomial.lifts_iff_set_range _).mp (map_frobenius_eq_self_iff_mem_lifts.mp hfix)
   refine ⟨P, ⟨Polynomial.monic_of_injective hinj (hP ▸ T.charpoly_monic), ?_, hP⟩,

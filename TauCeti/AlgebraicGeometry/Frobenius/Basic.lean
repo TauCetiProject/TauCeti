@@ -41,6 +41,8 @@ exponential characteristic `p`, so the `p`-th power map on sections is `TauCeti.
   `AlgebraicGeometry.Scheme.bijective_frobenius_stalkMap_iff`: `F_X` is an isomorphism on the
   sections over an open, or bijective on a stalk, exactly when the `p`-th power map there is
   bijective.
+* `AlgebraicGeometry.Scheme.subsingleton_or_charP`: if `p` vanishes on `X`, each ring of
+  sections of `X` is zero or of characteristic `p`.
 * `AlgebraicGeometry.Scheme.natCast_eq_zero_of_hom`: a scheme over a scheme over `𝔽_p` is a
   scheme over `𝔽_p`.
 * `AlgebraicGeometry.Scheme.frobenius_naturality`: `F_X ≫ f = f ≫ F_Y` for every `f : X ⟶ Y`.
@@ -68,6 +70,13 @@ omit hp in
 theorem natCast_app_eq_zero (hX : (p : Γ(X, ⊤)) = 0) (U : X.Opens) :
     (p : Γ(X, U)) = 0 := by
   simpa using congr(X.presheaf.map (homOfLE le_top).op $hX)
+
+/-- If `p` vanishes on `X`, each ring of sections of `X` is zero or of characteristic `p`. -/
+theorem subsingleton_or_charP (hX : (p : Γ(X, ⊤)) = 0) (U : X.Opens) :
+    Subsingleton Γ(X, U) ∨ CharP Γ(X, U) p := by
+  refine (subsingleton_or_nontrivial Γ(X, U)).imp_right fun h ↦ ?_
+  have := h
+  exact (CharP.charP_iff_prime_eq_zero hp.out).2 (natCast_app_eq_zero hX U)
 
 variable (X p) in
 /-- The absolute Frobenius of `X` as a morphism of presheafed spaces: the identity on the

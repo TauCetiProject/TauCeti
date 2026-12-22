@@ -5,10 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Subfunctor.Image
 public import Mathlib.GroupTheory.GroupAction.Defs
+public import Mathlib.GroupTheory.Solvable
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.RingTheory.Deformation.ArtinLocalAlg
+
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Pullback
+import TauCeti.RingTheory.Pullback
 
 /-!
 # Lifts of a residual representation and their strict classes
@@ -52,10 +59,15 @@ exactly when `ρbar` is continuous for the discrete topology on `k`.
   locally constant.
 * `TauCeti.Deformation.Lift.nonempty_residue_iff`: `ρbar` lifts to `k` exactly when it is locally
   constant, and the lift is then unique.
+* `TauCeti.Deformation.Lift.not_isSolvable_residue_range`: nonsolvability of the specified
+  residual image implies nonsolvability of the image under canonical residue reduction.
 * `TauCeti.Deformation.Lift.map_smul`: pushforward of lifts is equivariant for the conjugation
   actions of the strict kernels.
 * `TauCeti.Deformation.StrictClass.mk_eq_mk_iff`: two lifts have the same strict class exactly
   when they are conjugate by an element of the strict kernel.
+* `TauCeti.Deformation.StrictClass.mk_mem_image_toStrictClass_obj_iff`: for a subfunctor of the
+  framed lifting functor stable under strict conjugation, a strict class lies in its image exactly
+  when a representative lies in it.
 
 ## References
 
@@ -105,6 +117,13 @@ theorem mem_strictKernel_iff {A : ArtinLocalAlg Λ k} {a : GL n A.obj.left} :
     a ∈ A.strictKernel n ↔ GeneralLinearGroup.map (A.augmentation : A.obj.left →+* k) a = 1 :=
   MonoidHom.mem_ker
 
+/-- A matrix lies in the strict kernel exactly when each of its entries reduces to the
+corresponding entry of the identity matrix. -/
+theorem mem_strictKernel_iff_apply {A : ArtinLocalAlg Λ k} {a : GL n A.obj.left} :
+    a ∈ A.strictKernel n ↔ ∀ i j, A.augmentation (a i j) = (1 : Matrix n n k) i j := by
+  rw [mem_strictKernel_iff, GeneralLinearGroup.ext_iff]
+  simp
+
 /-- A morphism of `C_Λ` maps the strict kernel of its source into that of its target. -/
 theorem map_mem_strictKernel {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) {a : GL n A.obj.left}
     (ha : a ∈ A.strictKernel n) :
@@ -134,6 +153,38 @@ theorem strictKernelMap_comp {A B C : ArtinLocalAlg Λ k} (f : A ⟶ B) (g : B �
     (a : A.strictKernel n) :
     strictKernelMap n (f ≫ g) a = strictKernelMap n g (strictKernelMap n f a) :=
   Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ by simp
+
+section Pullback
+
+variable {A A₁ A₂ : ArtinLocalAlg Λ k} (f : A₁ ⟶ A) (g : A₂ ⟶ A)
+  (hg : Function.Surjective g.hom.left.hom)
+
+/-- Compatible strict changes of basis glue over a fibre product whose second leg is surjective. -/
+theorem exists_strictKernelMap_pullback_eq {a : A₁.strictKernel n} {b : A₂.strictKernel n}
+    (hab : strictKernelMap n f a = strictKernelMap n g b) :
+    ∃ c : (pullback f g hg).strictKernel n, strictKernelMap n (pullbackFst f g hg) c = a ∧
+      strictKernelMap n (pullbackSnd f g hg) c = b := by
+  have h := congrArg Subtype.val hab
+  rw [coe_strictKernelMap_apply, coe_strictKernelMap_apply] at h
+  -- The carrier of `pullback f g hg` is the algebra pullback by definition.
+  obtain ⟨(c : GL n (pullback f g hg).obj.left), hc₁, hc₂⟩ :=
+    AlgHom.exists_generalLinearGroup_map_pullback_eq f.hom.left.hom g.hom.left.hom h
+  have h₁ : (pullbackFst f g hg).hom.left.hom = f.hom.left.hom.pullbackFst g.hom.left.hom :=
+    AlgHom.ext fun x ↦ (pullbackFst_hom_left_hom_apply f g hg x).trans
+      (AlgHom.pullbackFst_apply _ _ x).symm
+  have h₂ : (pullbackSnd f g hg).hom.left.hom = f.hom.left.hom.pullbackSnd g.hom.left.hom :=
+    AlgHom.ext fun x ↦ (pullbackSnd_hom_left_hom_apply f g hg x).trans
+      (AlgHom.pullbackSnd_apply _ _ x).symm
+  rw [← h₁] at hc₁
+  rw [← h₂] at hc₂
+  have hc : c ∈ (pullback f g hg).strictKernel n := by
+    rw [mem_strictKernel_iff, ← map_augmentation_map (pullbackFst f g hg)]
+    exact (congrArg (GeneralLinearGroup.map A₁.augmentation.toRingHom) hc₁).trans
+      (mem_strictKernel_iff.mp a.property)
+  exact ⟨⟨c, hc⟩, Subtype.ext ((coe_strictKernelMap_apply _ _).trans hc₁),
+    Subtype.ext ((coe_strictKernelMap_apply _ _).trans hc₂)⟩
+
+end Pullback
 
 /-- Over the residue field the strict kernel is trivial: reduction to `k` is the identity. -/
 @[simp]
@@ -235,6 +286,16 @@ theorem map_comp (f : A ⟶ B) (f' : B ⟶ C) (ρ : Lift ρbar A) :
     map (f ≫ f') ρ = map f' (map f ρ) :=
   ext fun g ↦ GeneralLinearGroup.ext fun i j ↦ by simp
 
+/-- Lifts over a fibre product with surjective second leg are determined by their projections. -/
+theorem pullback_ext {A₁ A₂ : ArtinLocalAlg Λ k} (f : A₁ ⟶ A) (g : A₂ ⟶ A)
+    (hg : Function.Surjective g.hom.left.hom) {ρ ρ' : Lift ρbar (pullback f g hg)}
+    (h₁ : ρ.map (pullbackFst f g hg) = ρ'.map (pullbackFst f g hg))
+    (h₂ : ρ.map (pullbackSnd f g hg) = ρ'.map (pullbackSnd f g hg)) : ρ = ρ' := by
+  refine Lift.ext fun σ ↦ GeneralLinearGroup.ext fun i j ↦
+    ArtinLocalAlg.pullback_ext f g hg ?_ ?_
+  · simpa using GeneralLinearGroup.ext_iff _ _ |>.mp (DFunLike.congr_fun h₁ σ) i j
+  · simpa using GeneralLinearGroup.ext_iff _ _ |>.mp (DFunLike.congr_fun h₂ σ) i j
+
 end Map
 
 section Residue
@@ -250,6 +311,28 @@ topology on `k`; the lift is then unique. -/
 theorem nonempty_residue_iff : Nonempty (Lift ρbar (residue Λ k)) ↔ IsLocallyConstant ρbar :=
   ⟨fun ⟨ρ⟩ ↦ ρ.isLocallyConstant_residual,
    fun h ↦ ⟨⟨ρbar, h, MonoidHom.ext fun g ↦ map_augmentation_residue (ρbar g)⟩⟩⟩
+
+/-- If the image of the specified residual representation is nonsolvable, then so is the image
+of the lift reduced along the canonical residue map. -/
+theorem not_isSolvable_residue_range {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
+    {rbar : Γ →* GL n k} (ρ : Lift rbar A)
+    (hr : ¬ Group.IsSolvable rbar.range) :
+    ¬ Group.IsSolvable
+      ((GeneralLinearGroup.map (IsLocalRing.residue A.obj.left)).comp ρ.toMonoidHom).range := by
+  intro h
+  let : IsLocalHom A.augmentation.toRingHom :=
+    IsLocalHom.of_surjective _ A.augmentation_surjective
+  let f := IsLocalRing.ResidueField.lift A.augmentation.toRingHom
+  let r := (GeneralLinearGroup.map (IsLocalRing.residue A.obj.left)).comp ρ.toMonoidHom
+  have hf : f.comp (IsLocalRing.residue A.obj.left) = A.augmentation.toRingHom :=
+    IsLocalRing.ResidueField.lift_comp_residue _
+  have heq : (GeneralLinearGroup.map f).comp r = rbar := by
+    dsimp only [r]
+    rw [← MonoidHom.comp_assoc, ← GeneralLinearGroup.map_comp, hf]
+    exact ρ.map_augmentation_comp'
+  apply hr
+  rw [← heq, MonoidHom.range_comp]
+  exact Group.isSolvable_of_surjective (MonoidHom.subgroupMap_surjective _ r.range)
 
 end Residue
 
@@ -420,5 +503,20 @@ variable (Λ) in
 theorem toStrictClass_app_apply (A : ArtinLocalAlg Λ k) (ρ : Lift ρbar A) :
     (toStrictClass Λ ρbar).app A ρ = StrictClass.mk ρ :=
   (rfl)
+
+variable {ρbar} in
+/-- For a subfunctor `F` of the framed lifting functor whose values are stable under conjugation
+by the strict kernel, a strict class lies in the image of `F` exactly when a representative lies in
+`F`; every representative then does. -/
+theorem StrictClass.mk_mem_image_toStrictClass_obj_iff {A : ArtinLocalAlg Λ k}
+    {F : Subfunctor (liftFunctor Λ ρbar)}
+    (hF : ∀ (a : A.strictKernel n) (ρ : Lift ρbar A), ρ ∈ F.obj A → a • ρ ∈ F.obj A)
+    {ρ : Lift ρbar A} :
+    StrictClass.mk ρ ∈ (F.image (toStrictClass Λ ρbar)).obj A ↔ ρ ∈ F.obj A := by
+  refine ⟨?_, fun hρ ↦ ⟨ρ, hρ, toStrictClass_app_apply Λ ρbar A ρ⟩⟩
+  rintro ⟨ρ', hρ', h⟩
+  obtain ⟨a, rfl⟩ :=
+    StrictClass.mk_eq_mk_iff.mp ((toStrictClass_app_apply Λ ρbar A ρ').symm.trans h)
+  exact hF a ρ' hρ'
 
 end TauCeti.Deformation

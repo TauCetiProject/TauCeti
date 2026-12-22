@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.ModuleCat.AB
+public import TauCeti.AlgebraicTopology.Cellular.Boundary
+public import TauCeti.AlgebraicTopology.Disk.SupBall
 public import TauCeti.AlgebraicTopology.Singular.Additivity
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Cells
 public import TauCeti.AlgebraicTopology.Singular.Fibration.Disk
@@ -57,9 +59,19 @@ Proposition 2.12); neither the shriek map nor Proposition 2.12 itself is formali
   characteristic map of the cell `j`, relative to its part over the boundary sphere.
 * `TauCeti.TopCat.cellDiskPullbackPairMap`: the projection
   `(Pⱼ, ∂Pⱼ) ⟶ (p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))`.
+* `TauCeti.TopCat.cellULiftPairMap`: the characteristic map of the cell `j` on the lifted closed
+  ball, as a map of pairs `(Dⁿ, Sⁿ⁻¹) ⟶ (Xⁿ, Xⁿ⁻¹)`; it is the characteristic map on the
+  Euclidean disk, read through the identification of the two disks
+  (`TauCeti.TopCat.cellULiftPairMap_fst`).
+* `TauCeti.TopCat.cellDiskPullbackPairProj`: the projection `(Pⱼ, ∂Pⱼ) ⟶ (Dⁿ, Sⁿ⁻¹)`; followed by
+  `cellULiftPairMap`, it is `cellDiskPullbackPairMap` followed by the projection to the skeletal
+  pair (`TauCeti.TopCat.cellDiskPullbackPairMap_comp_preimageSkeletonPairProj_fst`).
 * `TauCeti.TopCat.isColimitCofanSingularHomologyPreimageSkeletonPair`: the maps it induces on
   relative homology exhibit `Hₖ(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` as the coproduct of the `Hₖ(Pⱼ, ∂Pⱼ)`.
-* `TauCeti.TopCat.cellDiskPullbackPairSingularHomologyIso`: `Hq+n(Pⱼ, ∂Pⱼ) ≅ Hq(Fⱼ)`.
+* `TauCeti.TopCat.cellDiskPullbackPairSingularHomologyIso`: `Hq+n(Pⱼ, ∂Pⱼ) ≅ Hq(Fⱼ)`, also
+  written as `Hₖ(Pⱼ, ∂Pⱼ) ≅ Hₖ₋ₙ(Fⱼ)` for `k ≥ n`
+  (`TauCeti.TopCat.cellDiskPullbackPairSingularHomologyIsoSub`).
+* `TauCeti.TopCat.isZero_singularHomology_cellDiskPullbackPair`: `Hₖ(Pⱼ, ∂Pⱼ) = 0` for `k < n`.
 * `TauCeti.TopCat.cellDiskPullbackPairHom`: the map `(Pⱼ, ∂Pⱼ) ⟶ (P'ⱼ, ∂P'ⱼ)` induced by a map over
   `B`, which commutes with the projections
   (`TauCeti.TopCat.cellDiskPullbackPairMap_comp_preimagePairMap`) and with the identifications
@@ -119,6 +131,11 @@ lemma cellULiftMap_zero_apply (k : cell C 0) (x : closedBall (0 : ULift.{u} (Fin
     cellULiftMap C 0 k x = map 0 k 0 := by
   rw [cellULiftMap_apply]
   exact congrArg (map 0 k) (Subsingleton.elim _ _)
+
+/-- The characteristic map of a `1`-cell `j` sends `closedBallOnePoint c hc` to `χⱼ(c)`. -/
+lemma cellULiftMap_closedBallOnePoint (j : cell C 1) (c : ℝ) (hc : |c| ≤ 1) :
+    cellULiftMap C 1 j (closedBallOnePoint c hc) = map 1 j (fun _ ↦ c) := by
+  rw [cellULiftMap_apply, closedBallOnePoint_down]
 
 variable (p C) in
 /-- The pair `(Pⱼ, ∂Pⱼ)`: the pullback `Pⱼ` of `p` along the characteristic map of the `n`-cell
@@ -361,6 +378,22 @@ def cellDiskPullbackPairSingularHomologyIso (n q : ℕ) (j : cell C n) :
       (ModuleCat.of R R)).mapIso
       (_root_.TopCat.isoOfHomeo (cellDiskPullbackFiberHomeomorph p C n j))
 
+/-- The relative homology of the pullback over an `m`-cell in degree `k ≥ m` is the homology of
+the fibre over the centre of the cell in degree `k - m`. -/
+def cellDiskPullbackPairSingularHomologyIsoSub {m k : ℕ} (j : cell C m) (hmk : m ≤ k) :
+    (cellDiskPullbackPair p C m j).singularHomology (ModuleCat.of R R) k ≅
+      ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) (k - m)).obj
+        (ModuleCat.of R R)).obj (_root_.TopCat.of (p ⁻¹' {map m j 0} : Set E)) :=
+  eqToIso (congrArg ((cellDiskPullbackPair p C m j).singularHomology (ModuleCat.of R R))
+      (Nat.sub_add_cancel hmk).symm) ≪≫
+    cellDiskPullbackPairSingularHomologyIso hp R m (k - m) j
+
+/-- **The pullback over an `m`-cell has no relative homology below degree `m`.** -/
+theorem isZero_singularHomology_cellDiskPullbackPair (M : ModuleCat.{u} R) {m k : ℕ}
+    (j : cell C m) (hk : k < m) : IsZero ((cellDiskPullbackPair p C m j).singularHomology M k) :=
+  isZero_singularHomology_preimage_sphere M
+    (mem_serreFibrations_pullbackFst hp (cellULiftMap C m j)) (by simpa using hk)
+
 variable {E' : _root_.TopCat.{u}} {p' : E' ⟶ B} {f : E ⟶ E'} in
 /-- The identifications `Hq+n(Pⱼ, ∂Pⱼ) ≅ Hq(Fⱼ)` are natural in maps `f` over `B`: through them,
 the map induced by `f` on `Hq+n(Pⱼ, ∂Pⱼ)` is the map induced on `Hq` by any map `g` of the fibres
@@ -405,6 +438,72 @@ section Homology
 
 variable {E B : _root_.TopCat.{u}} {p : E ⟶ B} [T2Space B] {C D : Set B} [RelCWComplex C D]
 
+/-- The characteristic map of an `n`-cell on the lifted closed ball lands in `Xⁿ`. -/
+lemma cellULiftMap_mem_skeletonLT_succ {n : ℕ} (j : cell C n)
+    (x : closedBall (0 : ULift.{u} (Fin n → ℝ)) 1) :
+    cellULiftMap C n j x ∈ skeletonLT C ((n + 1 : ℕ) : ℕ∞) := by
+  rw [cellULiftMap_apply]
+  exact map_mem_skeletonLT_succ j
+    (by rw [ULift.norm_down]; exact mem_closedBall_zero_iff.1 x.property)
+
+/-- The characteristic map of an `n`-cell on the lifted closed ball sends the boundary sphere to
+`Xⁿ⁻¹`. -/
+lemma cellULiftMap_mem_skeletonLT {n : ℕ} (j : cell C n)
+    {x : closedBall (0 : ULift.{u} (Fin n → ℝ)) 1}
+    (hx : (x : ULift.{u} (Fin n → ℝ)) ∈ sphere (0 : ULift.{u} (Fin n → ℝ)) 1) :
+    cellULiftMap C n j x ∈ skeletonLT C (n : ℕ∞) := by
+  rw [cellULiftMap_apply]
+  exact map_mem_skeletonLT_of_norm_eq_one j
+    (by rw [ULift.norm_down]; exact mem_sphere_zero_iff_norm.1 hx)
+
+omit [T2Space B] in
+/-- The characteristic map of an `m`-cell on the lifted closed ball sends the boundary sphere into
+the frontier of the cell. -/
+lemma cellULiftMap_mem_cellFrontier {m : ℕ} (j : cell C m)
+    {x : closedBall (0 : ULift.{u} (Fin m → ℝ)) 1}
+    (hx : (x : ULift.{u} (Fin m → ℝ)) ∈ sphere (0 : ULift.{u} (Fin m → ℝ)) 1) :
+    cellULiftMap C m j x ∈ cellFrontier m j := by
+  rw [cellULiftMap_apply]
+  refine mem_image_of_mem _ ?_
+  rw [mem_sphere_zero_iff_norm, ULift.norm_down]
+  exact mem_sphere_zero_iff_norm.1 hx
+
+/-- A point of the pullback over an `m`-cell lies over `Xⁿ⁻¹` for every `n > m`. -/
+lemma cellDiskPullback_mem_preimage_skeletonLT {m n : ℕ} (hmn : m < n) (j : cell C m)
+    (x : (cellDiskPullbackPair p C m j).fst) :
+    x.val.snd ∈ p ⁻¹' (skeletonLT C (n : ℕ∞) : Set B) := by
+  rw [mem_preimage, ← x.property]
+  exact skeletonLT_mono (by exact_mod_cast hmn) (cellULiftMap_mem_skeletonLT_succ j x.val.fst)
+
+variable (C) in
+/-- The characteristic map of the `n`-cell `j` on the lifted closed ball, as a map of pairs
+`(Dⁿ, Sⁿ⁻¹) ⟶ (Xⁿ, Xⁿ⁻¹)`. The boundary sphere is written as its preimage under the identity of
+the ball, the form of the base pair in `TauCeti.TopCat.serreDiskFiberClassMap`; the source pair is
+`TauCeti.uliftSupBallPair n`. -/
+-- The body is exposed so that its ambient map, read in `B`, is `TauCeti.TopCat.cellULiftMap`:
+-- local systems pulled back along the two agree definitionally.
+@[expose] def cellULiftPairMap (n : ℕ) (j : cell C n) :
+    TopPair.ofSubset ((𝟙 (_root_.TopCat.of (closedBall (0 : ULift.{u} (Fin n → ℝ)) 1))) ⁻¹'
+      {x | (x : ULift.{u} (Fin n → ℝ)) ∈ sphere (0 : ULift.{u} (Fin n → ℝ)) 1}) ⟶
+        skeletonPair C n :=
+  TopPair.ofHom
+    (_root_.TopCat.ofHom ⟨fun x ↦ ⟨cellULiftMap C n j x, cellULiftMap_mem_skeletonLT_succ j x⟩,
+      (cellULiftMap C n j).hom.continuous.subtype_mk _⟩)
+    (_root_.TopCat.ofHom
+      ⟨fun x ↦ ⟨cellULiftMap C n j x.val, cellULiftMap_mem_skeletonLT j x.property⟩,
+      ((cellULiftMap C n j).hom.continuous.comp continuous_subtypeVal).subtype_mk _⟩)
+    rfl
+
+-- Not `@[simp]`: simp rewrites the preimage under the identity in the source pair to the sphere, so
+-- the left-hand side is not in simp-normal form.
+/-- On ambient spaces, `TauCeti.TopCat.cellULiftPairMap` is the characteristic map of the cell on
+the lifted closed ball. -/
+lemma coe_cellULiftPairMap_fst_apply (n : ℕ) (j : cell C n)
+    (x : closedBall (0 : ULift.{u} (Fin n → ℝ)) 1) :
+    (ConcreteCategory.hom (Y := _root_.TopCat.of (skeletonLT C ((n + 1 : ℕ) : ℕ∞)))
+      (TopPair.Hom.fst (cellULiftPairMap C n j)) x : B) = cellULiftMap C n j x :=
+  (rfl)
+
 variable (p C) in
 /-- The projection `(Pⱼ, ∂Pⱼ) ⟶ (p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` from the pullback of `p` along the
 characteristic map of the `n`-cell `j` to consecutive stages of the skeletal filtration. -/
@@ -426,6 +525,54 @@ lemma coe_cellDiskPullbackPairMap_fst_apply (n : ℕ) (j : cell C n)
       (p ⁻¹' (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B)))
       (TopPair.Hom.fst (cellDiskPullbackPairMap p C n j)) x).val = x.val.2 :=
   (coe_cellPullbackPairMap_fst_apply n _).trans (cellDiskPullbackPairι_fst_apply_snd n j x)
+
+/-- The characteristic map of `j` on the lifted closed ball is the characteristic map of `j` on
+the Euclidean disk, read through the identification of the two disks. -/
+lemma cellULiftPairMap_fst (n : ℕ) (j : cell C n) :
+    TopPair.Hom.fst (cellULiftPairMap C n j) =
+      TopPair.Hom.fst (((uliftSupBallPairIsoSupBall n).hom ≫ (diskBoundaryPairIsoSupBall n).inv) ≫
+        characteristicCellPairMap C j) := by
+  ext x
+  apply Subtype.ext
+  rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply]
+  refine Eq.trans ?_
+    (coe_characteristicCellPairMap_fst_apply_eq_map_diskHomeomorphClosedBall C j _).symm
+  rw [diskBoundaryPairIsoSupBall_inv_fst_apply, Homeomorph.apply_symm_apply]
+  exact (cellULiftMap_apply n j x).trans
+    (congrArg (map n j) (uliftSupBallPairIsoSupBall_hom_fst_apply_down x).symm)
+
+variable (p) in
+/-- The projection `(Pⱼ, ∂Pⱼ) ⟶ (Dⁿ, Sⁿ⁻¹)` of the pullback of `p` along the characteristic map of
+the `n`-cell `j` to the disk. -/
+abbrev cellDiskPullbackPairProj (n : ℕ) (j : cell C n) :
+    cellDiskPullbackPair p C n j ⟶ uliftSupBallPair.{u} n :=
+  TopPair.ofSubsetMap (_root_.TopCat.pullbackFst (cellULiftMap C n j) p)
+    ((_root_.TopCat.pullbackFst (cellULiftMap C n j) p).mapsTo_preimage_of_comp_eq
+      (Category.comp_id _) _)
+
+/-- A point `x = (y, e)` of `Pⱼ` lies over `χⱼ y`: the image in `B` of its projection to
+`p⁻¹(Xⁿ)` is the image of its projection to the disk under the characteristic map of `j`. -/
+lemma apply_cellDiskPullbackPairMap_fst (n : ℕ) (j : cell C n)
+    (x : (cellDiskPullbackPair p C n j).fst) :
+    p (ConcreteCategory.hom (Y := _root_.TopCat.of
+      (p ⁻¹' (skeletonLT C ((n + 1 : ℕ) : ℕ∞) : Set B)))
+      (TopPair.Hom.fst (cellDiskPullbackPairMap p C n j)) x).val =
+      cellULiftMap C n j (TopPair.Hom.fst (cellDiskPullbackPairProj p n j) x) :=
+  (congrArg p (coe_cellDiskPullbackPairMap_fst_apply n j x)).trans <| x.property.symm.trans
+    (congrArg (cellULiftMap C n j)
+      (TopPair.ofSubsetMap_fst_apply (_root_.TopCat.pullbackFst (cellULiftMap C n j) p) _ x).symm)
+
+/-- Projecting `(Pⱼ, ∂Pⱼ)` to `(p⁻¹(Xⁿ), p⁻¹(Xⁿ⁻¹))` and then to the skeletal pair is projecting
+it to the disk and then applying the characteristic map of `j`. -/
+lemma cellDiskPullbackPairMap_comp_preimageSkeletonPairProj_fst (n : ℕ) (j : cell C n) :
+    TopPair.Hom.fst (cellDiskPullbackPairMap p C n j ≫ preimageSkeletonPairProj p C n) =
+      TopPair.Hom.fst (cellDiskPullbackPairProj p n j ≫ cellULiftPairMap C n j) := by
+  ext x
+  apply Subtype.ext
+  rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp, ConcreteCategory.comp_apply,
+    ConcreteCategory.comp_apply]
+  exact apply_cellDiskPullbackPairMap_fst n j x
 
 /-- The projections from the pullbacks along the characteristic maps of the cells are natural in
 maps `f` over `B`: they commute with the maps of pairs
@@ -449,6 +596,54 @@ lemma cellDiskPullbackPairMap_comp_preimagePairMap {E' : _root_.TopCat.{u}} {p' 
       _ = (_root_.TopCat.pullbackMapOfCompEq (cellULiftMap C n j) hf x).val.2 :=
           congrArg Prod.snd (_root_.TopCat.coe_pullbackMapOfCompEq_apply _ hf x).symm
       _ = _ := (coe_cellDiskPullbackPairMap_fst_apply (p := p') n j _).symm)
+
+variable (p) in
+/-- The total space of the pullback of `p` along the characteristic map of a cell `j` of a
+subcomplex `S` of `C` is that of its pullback along the characteristic map of the same cell of
+`C`. -/
+private def cellDiskPullbackSubcomplexHomeomorph (S : Subcomplex C) (k : ℕ)
+    (j : cell (S : Set B) k) :
+    (cellDiskPullbackPair p (S : Set B) k j).fst ≃ₜ (cellDiskPullbackPair p C k j.val).fst :=
+  (Homeomorph.refl _).subtype fun x ↦ by
+    rw [Homeomorph.refl_apply, id_eq, cellULiftMap_apply, cellULiftMap_apply,
+      RelCWComplex.Subcomplex.map_def]
+
+variable (p) in
+/-- The pullback of `p` along the characteristic map of a cell `j` of a subcomplex `S` of `C` is
+its pullback along the characteristic map of the same cell of `C`. Both pairs are relative to the
+part over the boundary sphere of the same disk, so their second components agree by `Iff.rfl`. -/
+def cellDiskPullbackPairSubcomplexIso (S : Subcomplex C) (k : ℕ)
+    (j : cell (S : Set B) k) :
+    cellDiskPullbackPair p (S : Set B) k j ≅ cellDiskPullbackPair p C k j.val :=
+  TopPair.ofSubsetIso (cellDiskPullbackSubcomplexHomeomorph p S k j) fun _ ↦ Iff.rfl
+
+/-- The identification of the pullbacks along a cell of `S` and along the same cell of `C` is the
+identity on points. -/
+@[simp]
+lemma coe_cellDiskPullbackPairSubcomplexIso_hom_fst_apply (S : Subcomplex C) (k : ℕ)
+    (j : cell (S : Set B) k) (x : (cellDiskPullbackPair p (S : Set B) k j).fst) :
+    (TopPair.Hom.fst (cellDiskPullbackPairSubcomplexIso p S k j).hom x).val = x.val :=
+  congrArg Subtype.val ((congrArg (fun f ↦ TopPair.Hom.fst f x)
+    (TopPair.ofSubsetIso_hom (cellDiskPullbackSubcomplexHomeomorph p S k j) fun _ ↦ Iff.rfl)).trans
+      (TopPair.ofSubsetMap_fst_apply _ _ x))
+
+/-- The projection from the pullback of `p` along the characteristic map of a cell `j` of a
+subcomplex `S` of `C`, followed by the inclusion of the preimages of the skeleta of `S` into those
+of `C`, is the projection from the pullback along the same cell of `C`: both send a point to its
+point of `E`. -/
+@[reassoc]
+lemma cellDiskPullbackPairMap_comp_preimageSkeletonPairSubcomplexMap (S : Subcomplex C) (k : ℕ)
+    (j : cell (S : Set B) k) :
+    cellDiskPullbackPairMap p (S : Set B) k j ≫ preimageSkeletonPairSubcomplexMap p S k =
+      (cellDiskPullbackPairSubcomplexIso p S k j).hom ≫ cellDiskPullbackPairMap p C k j.val :=
+  TopPair.hom_ext_of_fst _ (by
+    ext x
+    apply Subtype.ext
+    rw [TopPair.Hom.fst_comp, TopPair.Hom.fst_comp]
+    refine (coe_preimageSkeletonPairSubcomplexMap_fst_apply S k _).trans
+      ((coe_cellDiskPullbackPairMap_fst_apply k j x).trans ?_)
+    refine Eq.trans ?_ (coe_cellDiskPullbackPairMap_fst_apply (C := C) k j.val _).symm
+    exact (congrArg Prod.snd (coe_cellDiskPullbackPairSubcomplexIso_hom_fst_apply S k j x)).symm)
 
 variable (hp : serreFibrations p) (R : Type u) [Ring R]
 include hp

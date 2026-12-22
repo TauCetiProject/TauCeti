@@ -155,6 +155,66 @@ theorem pointTwistEvalₗ_comp_pointTwistMulₗ (x : X) :
   ext s
   simp
 
+omit [IsManifold 𝓘(ℂ) n X] [ContMDiffVectorBundle n F E 𝓘(ℂ)] in
+/-- Away from the twist point, a section of `E` whose product with the canonical section of
+`𝒪(x)` agrees near `z₀` with a section of `E(x)` that is `C^n` at `z₀` is itself `C^n` at `z₀`. -/
+theorem contMDiffAt_of_eventually_pointTwistMul_eq {x z₀ : X} (hz₀ : z₀ ≠ x) {σ : ∀ z, E z}
+    {τ : ∀ z, (pointTwistCore F E x).Fiber z}
+    (hτ : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (τ z)) z₀)
+    (hστ : ∀ᶠ z in 𝓝 z₀, pointTwistMul F E x z (σ z) = τ z) :
+    ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (σ z)) z₀ := by
+  have : T1Space X := ChartedSpace.t1Space ℂ X
+  refine ((contMDiffAt_pointTwist_section_iff_of_ne hz₀).1 hτ).congr_of_eventuallyEq ?_
+  filter_upwards [hστ, isOpen_compl_singleton.mem_nhds hz₀] with z hz hzx
+  rw [← hz, pointTwistDiv_pointTwistMul hzx]
+
+/-- **Local division by the canonical section.** For `n ≠ 0` and a complete model fibre, if a
+section of `E(x)` is `C^n` at `x` and its leading coefficient vanishes, it is the product of a
+section `C^n` at `x` with the canonical section of `𝒪(x)`. The equality holds on the whole
+underlying section; no regularity away from `x` is required. -/
+theorem exists_contMDiffAt_pointTwistMul_eq [CompleteSpace F] (hn : n ≠ 0) {x : X}
+    {τ : ∀ z, (pointTwistCore F E x).Fiber z}
+    (hτ : ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n
+      (fun z ↦ TotalSpace.mk' F z (τ z)) x)
+    (hτx : pointTwistPoleMul F E x x (τ x) = 0) :
+    ∃ σ : ∀ z, E z, ContMDiffAt 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n
+      (fun z ↦ TotalSpace.mk' F z (σ z)) x ∧
+      ∀ z, pointTwistMul F E x z (σ z) = τ z := by
+  classical
+  have hx : x ∈ (trivializationAt F E x).baseSet := mem_baseSet_trivializationAt F E x
+  -- the reading of the leading coefficient in the chart of `E` at `x` vanishes at `x`, so it is
+  -- the centred chart coordinate times a function `k` that is `C^n` at `x`
+  have hhx : (trivializationAt F E x ⟨x, pointTwistPoleMul F E x x (τ x)⟩).2 = 0 := by
+    rw [hτx, ← (trivializationAt F E x).continuousLinearMapAt_apply_of_mem ℂ hx, map_zero]
+  obtain ⟨k, hk, hhk⟩ := exists_contMDiffAt_eventually_eq_pointTwistCoord_smul hn
+    ((contMDiffAt_section_iff x).1 (contMDiffAt_pointTwist_section_iff_self.1 hτ)) hhx
+  have hτ0 : τ x = 0 := (pointTwistPoleMul_self_eq_zero_iff (F := F)).1 hτx
+  -- the section of `E`: off `x` the reading of `τ`, at `x` the value of `k` in the chart of `E`
+  let σ : ∀ z, E z := Function.update (fun z ↦ pointTwistDiv F E x z (τ z)) x
+    ((trivializationAt F E x).symm x (k x))
+  have hσx : σ x = (trivializationAt F E x).symm x (k x) := Function.update_self ..
+  have hσne : ∀ z, z ≠ x → σ z = pointTwistDiv F E x z (τ z) := fun z hz ↦
+    Function.update_of_ne hz ..
+  refine ⟨σ, ?_, fun z ↦ ?_⟩
+  · rw [contMDiffAt_section_iff]
+    refine hk.congr_of_eventuallyEq ?_
+    filter_upwards [hhk, (trivializationAt F E x).open_baseSet.mem_nhds hx,
+      (chartAt ℂ x).open_source.mem_nhds (mem_chart_source ℂ x)] with z hz hzb hzc
+    by_cases hzx : z = x
+    · subst hzx
+      rw [hσx, (trivializationAt F E z).apply_mk_symm hx]
+    · have hc : pointTwistCoord x z ≠ 0 := pointTwistCoord_ne_zero hzc hzx
+      refine smul_right_injective F hc ?_
+      dsimp only
+      rw [← hz, hσne z hzx]
+      exact (trivializationAt_pointTwistPoleMul_of_ne hzx hzb (τ z)).symm
+  · by_cases hzx : z = x
+    · subst hzx
+      rw [pointTwistMul_self, zero_apply]
+      exact hτ0.symm
+    · rw [hσne z hzx]
+      exact pointTwistMul_pointTwistDiv (F := F) hzx (τ z)
+
 /-- **Division by the canonical section.** For `n ≠ 0` and a complete model fibre, a `C^n` section
 `τ` of the point twist whose leading coefficient vanishes at `x` is the product of a `C^n` section
 of `E` with the canonical section of `𝒪(x)`. -/
@@ -164,47 +224,11 @@ theorem exists_pointTwistMul_eq [CompleteSpace F] (hn : n ≠ 0) {x : X}
     (hτx : pointTwistPoleMul F E x x (τ x) = 0) :
     ∃ σ : ∀ z, E z, ContMDiff 𝓘(ℂ) (𝓘(ℂ).prod 𝓘(ℂ, F)) n (fun z ↦ TotalSpace.mk' F z (σ z)) ∧
       ∀ z, pointTwistMul F E x z (σ z) = τ z := by
-  classical
-  have hx : x ∈ (trivializationAt F E x).baseSet := mem_baseSet_trivializationAt F E x
-  -- the reading of the leading coefficient in the chart of `E` at `x` vanishes at `x`, so it is
-  -- the centred chart coordinate times a function `k` that is `C^n` at `x`
-  have hhx : (trivializationAt F E x ⟨x, pointTwistPoleMul F E x x (τ x)⟩).2 = 0 := by
-    rw [hτx, ← (trivializationAt F E x).continuousLinearMapAt_apply_of_mem ℂ hx, map_zero]
-  obtain ⟨k, hk, hhk⟩ := exists_contMDiffAt_eventually_eq_pointTwistCoord_smul hn
-    ((contMDiffAt_section_iff x).1 (contMDiffAt_pointTwist_section_iff_self.1 (hτ x))) hhx
-  have hτ0 : τ x = 0 := (pointTwistPoleMul_self_eq_zero_iff (F := F)).1 hτx
-  -- the section of `E`: off `x` the reading of `τ`, at `x` the value of `k` in the chart of `E`
-  let σ : ∀ z, E z := Function.update (fun z ↦ pointTwistDiv F E x z (τ z)) x
-    ((trivializationAt F E x).symm x (k x))
-  have hσx : σ x = (trivializationAt F E x).symm x (k x) := Function.update_self ..
-  have hσne : ∀ z, z ≠ x → σ z = pointTwistDiv F E x z (τ z) := fun z hz ↦
-    Function.update_of_ne hz ..
-  refine ⟨σ, fun z₀ ↦ ?_, fun z ↦ ?_⟩
-  · by_cases hz₀ : z₀ = x
-    · subst hz₀
-      rw [contMDiffAt_section_iff]
-      refine hk.congr_of_eventuallyEq ?_
-      filter_upwards [hhk, (trivializationAt F E z₀).open_baseSet.mem_nhds hx,
-        (chartAt ℂ z₀).open_source.mem_nhds (mem_chart_source ℂ z₀)] with z hz hzb hzc
-      by_cases hzx : z = z₀
-      · subst hzx
-        rw [hσx, (trivializationAt F E z).apply_mk_symm hx]
-      · have hc : pointTwistCoord z₀ z ≠ 0 := pointTwistCoord_ne_zero hzc hzx
-        refine smul_right_injective F hc ?_
-        dsimp only
-        rw [← hz, hσne z hzx]
-        exact (trivializationAt_pointTwistPoleMul_of_ne hzx hzb (τ z)).symm
-    · have : T1Space X := ChartedSpace.t1Space ℂ X
-      have h₁ := (contMDiffAt_pointTwist_section_iff_of_ne hz₀).1 (hτ z₀)
-      refine h₁.congr_of_eventuallyEq ?_
-      filter_upwards [isOpen_compl_singleton.mem_nhds hz₀] with z hz
-      rw [hσne z hz]
-  · by_cases hzx : z = x
-    · subst hzx
-      rw [pointTwistMul_self, zero_apply]
-      exact hτ0.symm
-    · rw [hσne z hzx]
-      exact pointTwistMul_pointTwistDiv (F := F) hzx (τ z)
+  obtain ⟨σ, hσ, hστ⟩ := exists_contMDiffAt_pointTwistMul_eq hn (hτ x) hτx
+  refine ⟨σ, fun z₀ ↦ ?_, hστ⟩
+  by_cases hz₀ : z₀ = x
+  · exact hz₀ ▸ hσ
+  · exact contMDiffAt_of_eventually_pointTwistMul_eq hz₀ (hτ z₀) (.of_forall hστ)
 
 /-- **Exactness at the sections of the point twist.** For `n ≠ 0` and a complete model fibre,
 a `C^n` section of `E(x)` is the product of a section of `E` with the canonical section of `𝒪(x)`

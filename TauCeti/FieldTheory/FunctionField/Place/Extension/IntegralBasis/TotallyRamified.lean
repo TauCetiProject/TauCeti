@@ -9,6 +9,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.Extension.Eisenstein
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.IntegralBasis.Basic
 
 import Mathlib.LinearAlgebra.Basis.Basic
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 
 /-!
 # Integral generators at totally ramified places

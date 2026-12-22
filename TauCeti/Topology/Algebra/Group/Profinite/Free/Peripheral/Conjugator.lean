@@ -72,7 +72,7 @@ theorem padicPow_prod_basis_ne {n : ℕ} (hF : IsProP p F) (e : F ≃ₜ* freePr
   let b : HeisenbergGroup ℤ_[p] := ⟨0, 1, 0⟩
   let w : Fin (n + 2) → HeisenbergGroup ℤ_[p] := Fin.cons a (Fin.cons b 1)
   let f : F →ₜ* HeisenbergGroup ℤ_[p] :=
-    (freeProP.lift hH w).comp (e : F →ₜ* freeProP p (Fin (n + 2)))
+    (freeProP.lift hH w).comp e.toContinuousMonoidHom
   have hf : ∀ i, f (basis e i) = w i := fun i ↦ by
     simp [f, ContinuousMonoidHom.comp_toFun]
   have hfpow : ∀ y, f (hF.padicPow y u) = hH.padicPow (f y) u := fun y ↦

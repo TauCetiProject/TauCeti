@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import TauCeti.Geometry.Manifold.MFDeriv.RestrictScalars
 import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Tangent.CoordChange
@@ -34,6 +35,7 @@ always be installed locally using `IsManifold.restrictScalars`.
 
 ## Main results
 
+* `TangentSpace.complexToRealEquiv`: the fibrewise real-linear comparison for `ℝ ⊆ ℂ`.
 * `TangentBundle.restrictScalarsHomeomorph` and `TangentBundle.restrictScalarsDiffeomorph`:
   the topological and smooth total-space comparisons.
 * `TangentBundle.restrictScalarsHomeomorph_tangentMap`: compatibility with tangent maps.
@@ -49,6 +51,35 @@ noncomputable section
 
 open Bundle Set
 open scoped ContDiff Manifold
+
+namespace TangentSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {M : Type*} [TopologicalSpace M]
+  [ChartedSpace E M]
+
+/-- The tangent space at `x` of a complex manifold is, over `ℝ`, the tangent space at `x` of the
+underlying real manifold: a tangent vector is read in the same model coordinates on both sides.
+This is the fibre of `TangentBundle.restrictScalarsHomeomorph` for `ℝ ⊆ ℂ`. It is stated only
+for this pair of fields because Mathlib gives tangent spaces over `ℂ` their real structure through
+`Module.complexToReal`; for a general field extension there is no `𝕜`-module structure on tangent
+spaces over `𝕜'`. -/
+def complexToRealEquiv (x : M) : TangentSpace 𝓘(ℂ, E) x ≃L[ℝ] TangentSpace 𝓘(ℝ, E) x :=
+  ((tangentSpaceCastModel 𝓘(ℂ, E) x).restrictScalars ℝ).trans
+    (tangentSpaceCastModel 𝓘(ℝ, E) x).symm
+
+@[simp]
+theorem complexToRealEquiv_apply (x : M) (v : TangentSpace 𝓘(ℂ, E) x) :
+    complexToRealEquiv x v =
+      (tangentSpaceCastModel 𝓘(ℝ, E) x).symm (tangentSpaceCastModel 𝓘(ℂ, E) x v) :=
+  (rfl)
+
+@[simp]
+theorem complexToRealEquiv_symm_apply (x : M) (v : TangentSpace 𝓘(ℝ, E) x) :
+    (complexToRealEquiv x).symm v =
+      (tangentSpaceCastModel 𝓘(ℂ, E) x).symm (tangentSpaceCastModel 𝓘(ℝ, E) x v) :=
+  (rfl)
+
+end TangentSpace
 
 namespace TangentBundle
 

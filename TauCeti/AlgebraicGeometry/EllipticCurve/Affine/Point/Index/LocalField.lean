@@ -6,16 +6,22 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Hom.Cokernel
+public import Mathlib.AlgebraicGeometry.EllipticCurve.Reduction
 public import Mathlib.NumberTheory.Padics.PadicNumbers
 public import TauCeti.NumberTheory.LocalField.MaximalPrime
--- Proof-only: the index of `n E(F_u)` over the completion of a Dedekind domain.
+-- Proof-only: the index of `n E(F_u)` and good-reduction isogeny index over `F_u`.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.NSmul
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Index.Isogeny.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
 -- Proof-only: a local field is its own completion at its maximal ideal.
 import TauCeti.NumberTheory.LocalField.AdicCompletion
+import TauCeti.NumberTheory.LocalField.NatCastValuation
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.KernelCard
 import TauCeti.Algebra.Module.Torsion.Int
+import TauCeti.GroupTheory.Index.Map
 import TauCeti.GroupTheory.Index.NSmul
+import TauCeti.Algebra.Group.Subgroup.Ker
 -- Proof-only: `#(𝒪[ℚ_p] ⧸ n 𝒪[ℚ_p]) = p ^ v_p(n)`.
 import TauCeti.NumberTheory.LocalField.AbsoluteRamificationIndex
 
@@ -50,16 +56,19 @@ computation of the average size of the `2`-Selmer group of elliptic curves over 
 
 * `WeierstrassCurve.index_range_nsmul_eq_natCard_torsionBy_mul_of_localField`: the index of
   `n E(K)` is `#E(K)[n] · #(𝒪[K] ⧸ n 𝒪[K])`.
+* `WeierstrassCurve.index_range_nsmul_eq_natCard_torsionBy_of_localField`: when `(n : 𝓀[K]) ≠ 0`,
+  the index of `n E(K)` is `#E(K)[n]`.
 * `WeierstrassCurve.finiteIndex_range_nsmul_of_localField`: `n E(K)` has finite index.
 * `WeierstrassCurve.index_range_nsmul_eq_natCard_torsionBy_mul_pow_multiplicity`: over `ℚ_p`, the
   index of `n E(ℚ_p)` is `#E(ℚ_p)[n] · p ^ v_p(n)`.
-* `WeierstrassCurve.index_range_nsmul_two_eq_natCard_torsionBy` and
-  `WeierstrassCurve.index_range_nsmul_two_eq_natCard_torsionBy_mul_two`: the local two-descent
-  index, `#(E(ℚ_p) ⧸ 2 E(ℚ_p)) = #E(ℚ_p)[2]` for odd `p` and
-  `#(E(ℚ_2) ⧸ 2 E(ℚ_2)) = #E(ℚ_2)[2] · 2`.
+* `WeierstrassCurve.index_range_nsmul_two_eq_natCard_torsionBy_mul_two`: the local two-descent
+  index at `2`, `#(E(ℚ_2) ⧸ 2 E(ℚ_2)) = #E(ℚ_2)[2] · 2`.
 * `index_range_mul_index_range_dual_eq_card_ker_mul_card_ker_dual_mul_of_localField`, in the
   namespace `TauCeti.Isogeny.Hom`: the cokernel/kernel ratios of `f` and `f̂` multiply to
   `#(𝒪[K] ⧸ deg f · 𝒪[K])`.
+* `index_range_eq_card_ker_of_isElliptic_integralModel_of_localField`, in the namespace
+  `TauCeti.Isogeny.Hom`: when the displayed equations `W₁` and `W₂` are integral over `𝒪[K]`
+  with unit discriminant and `(f.degree : 𝓀[K]) ≠ 0`, `#(E₂(K) ⧸ f E₁(K)) = #E₁(K)[f]`.
 
 ## References
 
@@ -108,6 +117,20 @@ theorem index_range_nsmul_eq_natCard_torsionBy_mul_of_localField (hn : (n : K) �
   refine congrArg _ (Nat.card_congr (Ideal.quotientEquiv _ _ e ?_).toEquiv).symm
   rw [Ideal.map_span, Set.image_singleton, map_natCast]
 
+/-- **The prime-to-residue-characteristic local Kummer index over a nonarchimedean local field**:
+when `(n : 𝓀[K]) ≠ 0`, the residue-ring factor is `1`, so `#(E(K) ⧸ n E(K)) = #E(K)[n]`. -/
+theorem index_range_nsmul_eq_natCard_torsionBy_of_localField (hnres : (n : 𝓀[K]) ≠ 0) :
+    (nsmulAddMonoidHom (α := W.toAffine.Point) n).range.index =
+      Nat.card (Submodule.torsionBy ℤ W.toAffine.Point n) := by
+  have hnO : IsUnit (n : 𝒪[K]) :=
+    (IsLocalRing.residue_ne_zero_iff_isUnit (n : 𝒪[K])).mp (by simpa using hnres)
+  have hnK : (n : K) ≠ 0 := TauCeti.natCast_ne_zero_of_isUnit hnO
+  have hcard : Nat.card (𝒪[K] ⧸ Ideal.span {(n : 𝒪[K])}) = 1 :=
+    have : Subsingleton (𝒪[K] ⧸ Ideal.span {(n : 𝒪[K])}) :=
+      Ideal.Quotient.subsingleton_iff.mpr (Ideal.span_singleton_eq_top.mpr hnO)
+    Nat.card_unique
+  rw [W.index_range_nsmul_eq_natCard_torsionBy_mul_of_localField hnK, hcard, mul_one]
+
 /-- **`n E(K)` has finite index in `E(K)`** for an elliptic curve `E` over a nonarchimedean local
 field `K` and a natural number `n` nonzero in `K`. -/
 theorem finiteIndex_range_nsmul_of_localField (hn : (n : K) ≠ 0) :
@@ -136,14 +159,6 @@ theorem index_range_nsmul_eq_natCard_torsionBy_mul_pow_multiplicity (hn : n ≠ 
   rw [W.index_range_nsmul_eq_natCard_torsionBy_mul_of_localField (Nat.cast_ne_zero.mpr hn),
     TauCeti.natCard_quotient_span_natCast_eq_pow_finrank_mul_padicValNat ℚ_[p] p n hn,
     Module.finrank_self, one_mul, Nat.padicValNat_def]
-
-/-- **The local two-descent index at an odd prime**: for an elliptic curve `E` over `ℚ_p` with
-`p` odd, `#(E(ℚ_p) ⧸ 2 E(ℚ_p)) = #E(ℚ_p)[2]`. -/
-theorem index_range_nsmul_two_eq_natCard_torsionBy (hp : p ≠ 2) :
-    (nsmulAddMonoidHom (α := W.toAffine.Point) 2).range.index =
-      Nat.card (Submodule.torsionBy ℤ W.toAffine.Point 2) := by
-  rw [W.index_range_nsmul_eq_natCard_torsionBy_mul_pow_multiplicity two_ne_zero,
-    multiplicity_primes hp, pow_zero, mul_one, Nat.cast_ofNat]
 
 end Padic
 
@@ -184,5 +199,54 @@ theorem index_range_mul_index_range_dual_eq_card_ker_mul_card_ker_dual_mul_of_lo
   rw [TauCeti.natCard_ker_nsmulAddMonoidHom_eq_natCard_torsionBy, hidx] at h
   refine Nat.eq_of_mul_eq_mul_left hT ?_
   linear_combination h.symm
+
+open WeierstrassCurve in
+/-- **The local cokernel/kernel ratio of a morphism is `1` when both displayed equations are
+integral with unit discriminant over a nonarchimedean local field**: if the displayed equations
+`W₁` and `W₂` are integral over `𝒪[K]` with unit discriminant and `(f.degree : 𝓀[K]) ≠ 0`, then
+`#(E₂(K) ⧸ f E₁(K)) = #E₁(K)[f]`. -/
+theorem index_range_eq_card_ker_of_isElliptic_integralModel_of_localField
+    [IsIntegral 𝒪[K] W₁] [(integralModel 𝒪[K] W₁).IsElliptic]
+    [IsIntegral 𝒪[K] W₂] [(integralModel 𝒪[K] W₂).IsElliptic]
+    (hdeg : (f.degree : 𝓀[K]) ≠ 0) :
+    f.pointMapHom.range.index = Nat.card f.pointMapHom.ker := by
+  classical
+  let u := TauCeti.maximalPrime K
+  have : Finite ((valuation K).valuationSubring ⧸ u.asIdeal) := inferInstanceAs (Finite 𝓀[K])
+  let i := algebraMap K (u.adicCompletion K)
+  have hcomp :
+      (algebraMap (u.adicCompletionIntegers K) (u.adicCompletion K)).comp
+          (algebraMap 𝒪[K] (u.adicCompletionIntegers K)) =
+        i.comp (algebraMap 𝒪[K] K) :=
+    RingHom.ext fun x ↦ (u.algebraMap_adicCompletion_eq_algebraMap_adicCompletionIntegers x).symm
+  let C₁ := (integralModel 𝒪[K] W₁).map (algebraMap 𝒪[K] (u.adicCompletionIntegers K))
+  let C₂ := (integralModel 𝒪[K] W₂).map (algebraMap 𝒪[K] (u.adicCompletionIntegers K))
+  have hC₁ : C₁.baseChange (u.adicCompletion K) = W₁.map i := by
+    simpa only [C₁, i, WeierstrassCurve.baseChange] using baseChange_map_integralModel hcomp W₁
+  have hC₂ : C₂.baseChange (u.adicCompletion K) = W₂.map i := by
+    simpa only [C₂, i, WeierstrassCurve.baseChange] using baseChange_map_integralModel hcomp W₂
+  let f' : Hom (W₁.map i).toAffine (W₂.map i).toAffine := f.map i
+  have hidx : f'.pointMapHom.range.index = Nat.card f'.pointMapHom.ker := by
+    -- `IsElliptic` depends on the curve, so `rw` with `hC₁` / `hC₂` cannot rewrite the ambient
+    -- instances directly; generalize over the curves `V₁`, `V₂` and substitute with `rfl`.
+    have hgo : ∀ {V₁ V₂ : WeierstrassCurve (u.adicCompletion K)} [V₁.IsElliptic] [V₂.IsElliptic],
+        C₁.baseChange (u.adicCompletion K) = V₁ →
+        C₂.baseChange (u.adicCompletion K) = V₂ →
+        ∀ (g : Hom V₁.toAffine V₂.toAffine), (g.degree : 𝒪[K]) ∉ u.asIdeal →
+          g.pointMapHom.range.index = Nat.card g.pointMapHom.ker := by
+      rintro V₁ V₂ _ _ rfl rfl g hg
+      exact Hom.index_range_eq_card_ker_of_isElliptic g hg
+    exact hgo hC₁ hC₂ f' (by rw [Hom.degree_map]; exact TauCeti.natCast_notMem_maximalPrime hdeg)
+  obtain ⟨hrangeIdx, hcardKer⟩ := AddMonoidHom.index_range_eq_and_natCard_ker_eq_of_comp_addEquiv
+    (f := f.pointMapHom) (f' := f'.pointMapHom)
+    (Affine.Point.mapAlongAddEquiv (W := W₁) i
+      (TauCeti.bijective_algebraMap_adicCompletion_maximalPrime K))
+    (Affine.Point.mapAlongAddEquiv (W := W₂) i
+      (TauCeti.bijective_algebraMap_adicCompletion_maximalPrime K))
+    (AddMonoidHom.ext fun P ↦ by
+      simpa only [AddMonoidHom.comp_apply, AddMonoidHom.coe_ofClass,
+        Affine.Point.mapAlongAddEquiv_apply, Hom.pointMapHom_apply, f'] using
+        (Hom.pointMap_map f i P).symm)
+  rw [hrangeIdx, hidx, hcardKer]
 
 end TauCeti.Isogeny.Hom

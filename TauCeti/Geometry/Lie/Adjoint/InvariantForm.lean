@@ -16,6 +16,7 @@ public import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
 import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+import TauCeti.LinearAlgebra.BilinearForm.Dual.Basis
 import TauCeti.RepresentationTheory.Compact.Unitarizable
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
@@ -54,14 +55,23 @@ It uses `TauCeti.Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero` for `
   are infinitesimally invariant exactly when they are Ad-invariant.
 * `TauCeti.Lie.lieInvariant_of_isInvariantForm_adjointRepresentation`: a bilinear form invariant
   under `TauCeti.Lie.adjointRepresentation` is invariant under the tangent Lie algebra.
+* `TauCeti.Lie.apply_lie_apply_of_adjoint_invariant`: an Ad-invariant bilinear form satisfies
+  `b([X, Y], Z) = b(X, [Y, Z])`.
+* `TauCeti.Lie.sum_apply_adjointContinuousLinearMap_dualBasis_smul_eq`: for a symmetric
+  nondegenerate Ad-invariant form `b`, a basis `e` with `b`-dual basis `e'` and `g ∈ G`,
+  `Y = Σ_j b(Y, Ad(g) e'_j) Ad(g) e_j`.
 * `TauCeti.Lie.coadjointRepresentation_apply_bilinForm`: through an invariant form `B`, the
   coadjoint action is the adjoint action, `Ad*_g (B a) = B (Ad_g a)`.
+* `TauCeti.Lie.apply_coadjointRepresentation_of_bilinForm_apply_eq`: a right inverse
+  `K : 𝔤* → 𝔤` of a separating invariant form is `Ad`-equivariant, `K (Ad*_g ν) = Ad_g (K ν)`.
 * `TauCeti.Lie.orbitMap_coadjointRepresentation_bilinForm_mk`: through an invariant form `B`, the
   orbit map of the coadjoint orbit of `B (e μ)` sends `[g]` to `B (e (Ad_g μ))`.
 
 * `TauCeti.Lie.exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant`:
   a continuous symmetric positive adjoint-invariant form on the tangent Lie algebra of a compact
   Lie group.
+* `TauCeti.Lie.exists_bilinForm_isInvariantForm_adjointRepresentation`: the same form as a
+  symmetric, positive, left-separating form invariant under `TauCeti.Lie.adjointRepresentation`.
 
 ## References
 
@@ -115,8 +125,8 @@ theorem lieInvariant_of_isInvariantForm
         (fun s : ℝ ↦ Ad (I := I) (lieExp (I := I) (s • -Z)) Y) := by
     funext s
     have h := hAd (lieExp (I := I) (s • Z)) X (Ad (I := I) (lieExp (I := I) (s • -Z)) Y)
-    rw [smul_neg, lieExp_neg, Ad_inv, LieEquiv.apply_symm_apply] at h
-    simpa [smul_neg, lieExp_neg, Ad_inv] using h
+    rw [smul_neg, lieExp_neg, map_inv, LieEquiv.coe_inv, LieEquiv.apply_symm_apply] at h
+    simpa [smul_neg, lieExp_neg] using h
   rw [hfun] at hleft
   have h := hleft.unique hright
   rw [neg_lie, map_neg] at h
@@ -283,6 +293,24 @@ theorem exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant [CompactSpa
     rw [← continuousAdjointRepresentation_apply, ← continuousAdjointRepresentation_apply]
     exact hAd.apply g (e.symm a) (e.symm c)
 
+/-- **An invariant inner product on the Lie algebra of a compact Lie group.** The tangent Lie
+algebra of a compact Lie group has a symmetric, positive and hence left-separating bilinear form
+invariant under `TauCeti.Lie.adjointRepresentation`. This repackages
+`TauCeti.Lie.exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant` for the
+representation-theoretic API. -/
+theorem exists_bilinForm_isInvariantForm_adjointRepresentation [CompactSpace G] :
+    ∃ B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G),
+      Representation.IsInvariantForm (adjointRepresentation ℝ I G) B ∧ B.IsSymm ∧
+        (∀ a, a ≠ 0 → 0 < B a a) ∧ B.SeparatingLeft := by
+  obtain ⟨b, hsymm, hpos, hinv⟩ :=
+    exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant (I := I) (G := G)
+  refine ⟨b.toLinearMap₁₂, Representation.isInvariantForm_iff.2 fun g x y ↦ ?_, ⟨hsymm⟩, hpos,
+    fun a ha ↦ ?_⟩
+  · rw [adjointRepresentation_apply, adjointRepresentation_apply]
+    exact hinv g x y
+  · by_contra h
+    exact (hpos a h).ne' (ha a)
+
 /-- **Hunt's lemma.** For `X` and `Y` in the Lie algebra of a compact Lie group, some adjoint
 translate of `X` brackets to zero with `Y`. -/
 theorem _root_.LeftInvariantDerivation.exists_Ad_lie_eq_zero [CompactSpace G]
@@ -305,7 +333,7 @@ theorem _root_.LeftInvariantDerivation.exists_Ad_lie_eq_zero [CompactSpace G]
   have hmax : IsLocalMax (fun s : ℝ ↦ φ (Ad (I := I) (lieExp (I := I) (s • Z)) X')) 0 := by
     refine Filter.Eventually.of_forall fun s ↦ ?_
     have := hg (Set.mem_univ (lieExp (I := I) (s • Z) * g))
-    simpa [hX', Ad_mul] using this
+    simpa [hX'] using this
   have hderiv := φ.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
     (hasDerivAt_Ad_lieExp_smul_apply_zero (I := I) Z X')
   have hzero : B ⁅Z, X'⁆ Y = 0 := by
@@ -351,7 +379,7 @@ theorem _root_.ContinuousLinearMap.hasDerivAt_tangentAd_mulInvariantExp_smul_zer
   have hZ := hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := I) X Z
   convert! ContinuousLinearMap.hasDerivAt_of_bilinear (B := b)
     (fun _ ↦ hY) (fun _ ↦ hZ) using 1
-  simp only [zero_smul, mulInvariantExp_zero, tangentAd_one, LieEquiv.refl_apply,
+  simp only [zero_smul, mulInvariantExp_zero, map_one, one_apply_eq_self,
     LieAlgebra.ad_apply]
   -- The derivative theorem uses `show E from` for each tangent vector. Here the tangent Lie
   -- algebra has exactly the model's norm instances, so the remaining model/tangent casts reduce.
@@ -373,6 +401,17 @@ theorem lieInvariant_of_adjoint_invariant
   rw [heq] at h
   simp only [ContinuousLinearMap.toBilinForm_apply]
   linarith [h.unique (hasDerivAt_const 0 (b Y Z))]
+
+/-- **An Ad-invariant bilinear form is associative**: `b([X, Y], Z) = b(X, [Y, Z])`. This is the
+infinitesimal invariance of `TauCeti.Lie.lieInvariant_of_adjoint_invariant`, with the first bracket
+reversed by skew-symmetry. -/
+theorem apply_lie_apply_of_adjoint_invariant
+    (hb : ∀ (g : G) (Y Z : GroupLieAlgebra I G),
+      b (adjointContinuousLinearMap g Y) (adjointContinuousLinearMap g Z) = b Y Z)
+    (X Y Z : GroupLieAlgebra I G) : b ⁅X, Y⁆ Z = b X ⁅Y, Z⁆ := by
+  have h := lieInvariant_of_adjoint_invariant hb Y X Z
+  rw [ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.toBilinForm_apply] at h
+  rw [← lie_skew, map_neg, neg_apply, h, neg_neg]
 
 /-- **A form invariant under `adjointRepresentation` is invariant under the tangent Lie algebra.**
 This is `TauCeti.Lie.lieInvariant_of_adjoint_invariant` for a bilinear form, read as a continuous
@@ -429,6 +468,28 @@ theorem lieInvariant_iff_adjoint_invariant [PreconnectedSpace G] :
         b (adjointContinuousLinearMap g Y) (adjointContinuousLinearMap g Z) = b Y Z :=
   ⟨adjoint_invariant_of_lieInvariant, lieInvariant_of_adjoint_invariant⟩
 
+omit [FiniteDimensional ℝ E] in
+/-- **Expansion in an adjoint frame.** Let `b` be a symmetric nondegenerate `Ad`-invariant bilinear
+form, `e` a basis of the Lie algebra and `e'` its `b`-dual basis. For `g ∈ G`, every vector `Y`
+expands in the frame `Ad(g) e_j` as `Y = Σ_j b(Y, Ad(g) e'_j) Ad(g) e_j`. -/
+theorem sum_apply_adjointContinuousLinearMap_dualBasis_smul_eq
+    (hb : ∀ (g : G) (Y Z : GroupLieAlgebra I G),
+      b (adjointContinuousLinearMap g Y) (adjointContinuousLinearMap g Z) = b Y Z)
+    (hbs : ∀ Y Z, b Y Z = b Z Y) (hN : b.toBilinForm.Nondegenerate) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (e : Module.Basis ι ℝ (GroupLieAlgebra I G)) (g : G) (Y : GroupLieAlgebra I G) :
+    ∑ j, b Y (adjointContinuousLinearMap g (b.toBilinForm.dualBasis hN e j)) •
+      adjointContinuousLinearMap g (e j) = Y := by
+  set Y' := adjointContinuousLinearMap (I := I) g⁻¹ Y
+  have hY : adjointContinuousLinearMap (I := I) g Y' = Y :=
+    adjointContinuousLinearMap_adjointContinuousLinearMap_inv g Y
+  -- The coefficients read off the coordinates of `Ad(g⁻¹) Y` in `e`.
+  have hcoef (j : ι) : b Y (adjointContinuousLinearMap g (b.toBilinForm.dualBasis hN e j)) =
+      b.toBilinForm (b.toBilinForm.dualBasis hN e j) Y' := by
+    rw [← hY, hb, hbs, ContinuousLinearMap.toBilinForm_apply]
+  simp_rw [hcoef]
+  conv_rhs => rw [← hY, ← LinearMap.BilinForm.sum_apply_dualBasis_smul hN e Y']
+  simp only [map_sum, map_smul]
+
 end TauCeti.Lie
 
 /-! ### The coadjoint action through an invariant form -/
@@ -452,10 +513,24 @@ theorem coadjointRepresentation_apply_bilinForm
   rw [coadjointRepresentation_def, ← adjointRepresentation_apply]
   exact hB.dual_apply g a
 
+/-- **The inverse of an invariant form is `Ad`-equivariant.** If `B` is an `Ad`-invariant,
+left-separating form and `K : 𝔤* → 𝔤` is a right inverse of `B`, `B (K ν) = ν`, then `K` carries
+the coadjoint action to the adjoint action: `K (Ad*_g ν) = Ad_g (K ν)`. This is
+`TauCeti.Representation.IsInvariantForm.apply_dual_of_apply_eq` for the adjoint representation,
+whose dual is the coadjoint representation. -/
+theorem apply_coadjointRepresentation_of_bilinForm_apply_eq
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B) (hsep : B.SeparatingLeft)
+    {K : Module.Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] GroupLieAlgebra I G} (hKB : ∀ ν, B (K ν) = ν)
+    (g : G) (ν : Module.Dual ℝ (GroupLieAlgebra I G)) :
+    K (coadjointRepresentation ℝ I G g ν) = adjointRepresentation ℝ I G g (K ν) := by
+  rw [coadjointRepresentation_def]
+  exact hB.apply_dual_of_apply_eq hsep.injective hKB g ν
+
 /-- **The coadjoint orbit map through an invariant form.** For an invariant form `B` and a
 left-invariant derivation `μ`, the orbit map of the coadjoint orbit of `B (e μ)` sends `[g]` to
 `B (e (Ad_g μ))`, where `e` is evaluation at the identity. -/
-theorem orbitMap_coadjointRepresentation_bilinForm_mk [FiniteDimensional ℝ E] [I.Boundaryless]
+theorem orbitMap_coadjointRepresentation_bilinForm_mk [FiniteDimensional ℝ E]
+    [BoundarylessManifold I G]
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (μ : LeftInvariantDerivation I G) (g : G) :
     (coadjointRepresentation ℝ I G).orbitMap

@@ -77,7 +77,8 @@ example : ¬ IsReduced (Spec (.of (DualNumber k))) := fun h ↦ by
 
 -- **Check.** The reduction of `Spec k[ε]/(ε²)` is `Spec k`: the kernel of `k[ε] → k` is the
 -- nilradical.
-example : RingHom.ker (TrivSqZeroExt.fstHom k k k) = nilradical (DualNumber k) := by
+example :
+    RingHom.ker (TrivSqZeroExt.fstHom k k k : DualNumber k →+* k) = nilradical (DualNumber k) := by
   ext x
   simp [mem_nilradical, TrivSqZeroExt.isNilpotent_iff_isNilpotent_fst]
 

@@ -93,11 +93,11 @@ theorem W1p.norm_hyperplaneTrace_rpow_le_restrictL (hp : p ≠ ∞) (a : ℝ)
   have hr0 : 0 ≤ p.toReal := ENNReal.toReal_nonneg
   let R := W1p.restrictL (mu := volume) (p := p) (le_top (a := normalHalfSpace (E := E) a))
   have hc1 : Continuous fun w ↦ ‖W1p.value (R w)‖ ^ p.toReal := by
-    simpa only [ContinuousLinearMap.comp_apply, W1p.valueL_apply] using
-      ((W1p.valueL.comp R).continuous.norm).rpow_const fun _ ↦ Or.inr hr0
+    simpa only [ContinuousLinearMap.comp_apply] using
+      ((W1p.value.comp R).continuous.norm).rpow_const fun _ ↦ Or.inr hr0
   have hc2 : Continuous fun w ↦ ‖W1p.gradient (R w)‖ ^ p.toReal := by
-    simpa only [ContinuousLinearMap.comp_apply, W1p.gradientL_apply] using
-      ((W1p.gradientL.comp R).continuous.norm).rpow_const fun _ ↦ Or.inr hr0
+    simpa only [ContinuousLinearMap.comp_apply] using
+      ((W1p.gradient.comp R).continuous.norm).rpow_const fun _ ↦ Or.inr hr0
   refine (W1p.denseRange_ofTestFunctionₗ_top
     (mu := (volume : Measure (WithLp 2 (ℝ × E)))) hp).induction_on u
       (isClosed_le ((W1p.hyperplaneTrace hp a).continuous.norm.rpow_const fun _ ↦ Or.inr hr0)
@@ -133,7 +133,7 @@ theorem W1p.hyperplaneTrace_eq_of_value_ae_eq (hp : p ≠ ∞) (a : ℝ)
       W1p.restrictL (le_top (a := normalHalfSpace (E := E) a)) (u - v) = 0 := by
     rw [map_sub, h, sub_self]
   have hb := W1p.norm_hyperplaneTrace_rpow_le_restrictL (E := E) hp a (u - v)
-  simp only [hsub, ← W1p.valueL_apply, ← W1p.gradientL_apply, map_zero, norm_zero,
+  simp only [hsub, map_zero, norm_zero,
     Real.zero_rpow hr0.ne', mul_zero, add_zero] at hb
   have hz : W1p.hyperplaneTrace (E := E) hp a (u - v) = 0 :=
     norm_le_zero_iff.mp (le_of_eq ((Real.rpow_eq_zero (norm_nonneg _) hr0.ne').mp

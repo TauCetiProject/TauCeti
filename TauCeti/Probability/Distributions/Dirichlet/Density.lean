@@ -807,12 +807,13 @@ reconstructing the proportions and total from the split chart coordinates. -/
 theorem ae_dirichletNormalize_sum_eq_dirichletChart (a r : ι → ℝ) (i₀ : ι) :
     (fun x ↦ (dirichletNormalize x, ∑ i, x i)) =ᵐ[Measure.pi fun i ↦ gammaMeasure (a i) (r i)]
       (fun z ↦ (dirichletChart i₀ z.2, z.1)) ∘ dirichletChartCoords i₀ ∘
-        ⇑(Equiv.piSplitAt i₀ fun _ : ι ↦ ℝ) := by
+        ⇑(MeasurableEquiv.piSplitAt i₀ fun _ : ι ↦ ℝ) := by
   have : Nonempty ι := ⟨i₀⟩
   filter_upwards [ae_pos_sum_pi_gammaMeasure a r] with x hx
   apply Prod.ext
-  · exact dirichletNormalize_eq_dirichletChart i₀ hx.ne'
-  · simp [Function.comp_apply, Equiv.piSplitAt_apply,
+  · simpa only [Function.comp_apply, MeasurableEquiv.piSplitAt_apply] using
+      dirichletNormalize_eq_dirichletChart i₀ hx.ne'
+  · simp [Function.comp_apply, MeasurableEquiv.piSplitAt_apply,
       ← Fintype.sum_eq_add_sum_subtype_ne (fun i ↦ x i) i₀]
 
 /-- **The Dirichlet law has a density in the chart that drops the coordinate `i₀`.**  It is the
@@ -838,7 +839,7 @@ theorem dirichletMeasure_eq_map_withDensity_dirichletChartPDF {a : ι → ℝ} (
   calc dirichletMeasure a
       = (Measure.pi fun i ↦ gammaMeasure (a i) 1).map
           (((dirichletChart i₀ ∘ Prod.snd) ∘ dirichletChartCoords i₀) ∘
-            ⇑(Equiv.piSplitAt i₀ fun _ : ι ↦ ℝ)) := by
+            ⇑(MeasurableEquiv.piSplitAt i₀ fun _ : ι ↦ ℝ)) := by
         rw [dirichletMeasure_of_pos ha]
         refine Measure.map_congr ?_
         exact (ae_dirichletNormalize_sum_eq_dirichletChart a (fun _ ↦ 1) i₀).mono
@@ -925,9 +926,9 @@ Lebesgue measure, including at invalid shapes where the law is zero. -/
 theorem hasPDF_coords_dirichletMeasure (hX : HasLaw X (dirichletMeasure a) P) (i₀ : ι) :
     HasPDF (fun ω (j : {i // i ≠ i₀}) ↦ X ω j) P := by
   by_cases ha : ∀ i, 0 < a i
-  · exact hasPDF_of_hasLaw_withDensity (measurable_dirichletChartPDF a i₀).aemeasurable
-      (hX.coords_dirichletMeasure ha i₀)
-  · refine hasPDF_of_hasLaw_withDensity (f := 0) aemeasurable_const ?_
+  · exact HasLaw.hasPDF (hX.coords_dirichletMeasure ha i₀)
+      (measurable_dirichletChartPDF a i₀).aemeasurable
+  · refine HasLaw.hasPDF (f := 0) ?_ aemeasurable_const
     have hcoords := HasLaw.comp ⟨(by fun_prop : Measurable fun (x : EuclideanSpace ℝ ι)
       (j : {i // i ≠ i₀}) ↦ x j).aemeasurable, rfl⟩ hX
     simpa only [dirichletMeasure_eq_zero_of_invalid (fun h ↦ ha h.2), Measure.map_zero,
@@ -938,7 +939,7 @@ everywhere with the chart density. -/
 theorem pdf_coords_eq_dirichletChartPDF (hX : HasLaw X (dirichletMeasure a) P)
     (ha : ∀ i, 0 < a i) (i₀ : ι) :
     pdf (fun ω (j : {i // i ≠ i₀}) ↦ X ω j) P =ᵐ[volume] dirichletChartPDF a i₀ :=
-  pdf_eq_of_hasLaw_withDensity (measurable_dirichletChartPDF a i₀).aemeasurable
-    (hX.coords_dirichletMeasure ha i₀)
+  HasLaw.pdf_eq (hX.coords_dirichletMeasure ha i₀)
+    (measurable_dirichletChartPDF a i₀).aemeasurable
 
 end ProbabilityTheory.HasLaw

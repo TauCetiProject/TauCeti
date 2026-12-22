@@ -47,6 +47,8 @@ product (`TauCeti.RestrictedTensor.finiteEquiv`).
   but finitely many places.
 * `TauCeti.RestrictedTensor.map`: the map induced by factorwise linear maps preserving the
   references.
+* `TauCeti.RestrictedTensor.congr`: the equivalence induced by factorwise linear equivalences
+  preserving the references.
 * `TauCeti.RestrictedTensor.univStageEquiv`: for a finite index type, the restricted tensor
   product is the tensor product over the full stage `Finset.univ`.
 * `TauCeti.RestrictedTensor.finiteEquiv`: for a finite index type, the restricted tensor product
@@ -61,10 +63,16 @@ product (`TauCeti.RestrictedTensor.finiteEquiv`).
   finite stages embed.
 * `TauCeti.RestrictedTensor.tprod_eq_ofFinite`: a pure tensor computed at any finite stage
   containing the places where the family differs from the references.
+* `TauCeti.RestrictedTensor.hom_ext_tprod`: linear maps out of a restricted tensor product agree if
+  they agree on pure tensors.
+* `TauCeti.RestrictedTensor.subsingleton_of_infinite_setOf_ref_eq_zero`: a restricted tensor product
+  with infinitely many zero references is zero.
 * `TauCeti.RestrictedTensor.tprod_update_add`, `TauCeti.RestrictedTensor.tprod_update_smul`,
   `TauCeti.RestrictedTensor.tprod_coord_zero`: pure tensors are multilinear in the entries.
 * `TauCeti.RestrictedTensor.map_id`, `TauCeti.RestrictedTensor.map_comp`: the induced maps are
   functorial.
+* `TauCeti.RestrictedTensor.congr_symm`, `TauCeti.RestrictedTensor.congr_refl`,
+  `TauCeti.RestrictedTensor.congr_trans`: the induced equivalences are functorial.
 * `TauCeti.RestrictedTensor.finiteEquiv_apply_ofFinite`,
   `TauCeti.RestrictedTensor.finiteEquiv_symm_apply`: the identification for a finite index type,
   on finite stages and in the inverse direction.
@@ -134,6 +142,17 @@ theorem stageMap_self (w : ∀ i, W i) (S : Finset ι) (x : ⨂[R] i : S, W i) :
     stageMap R w (subset_refl S) x = x :=
   LinearMap.congr_fun (g := LinearMap.id) (PiTensorProduct.ext <| MultilinearMap.ext fun f ↦ by
     simp [Function.restrict_updateFinset]) x
+
+/-- The transition map between two stages depends only on the references at the added places. -/
+theorem stageMap_congr {v : ∀ i, W i} {S T : Finset ι} (h : S ⊆ T)
+    (hv : ∀ i ∈ T, i ∉ S → w i = v i) : stageMap R w h = stageMap R v h :=
+  PiTensorProduct.ext <| MultilinearMap.ext fun f ↦ by
+    simp only [LinearMap.compMultilinearMap_apply, stageMap_tprod]
+    congr 1
+    funext i
+    by_cases hi : (i : ι) ∈ S
+    · simp [Finset.restrict, Function.updateFinset_apply_of_mem hi]
+    · simp [Finset.restrict, Function.updateFinset_apply_of_notMem hi, hv i i.property hi]
 
 /-- Transition maps compose. -/
 @[simp]
@@ -300,6 +319,25 @@ theorem tprod_eq_ofFinite (f : ∀ i, W i) (hf : {i | f i ≠ w i}.Finite) (S : 
     · simp [Function.updateFinset_apply_of_notMem hi, hU i hi]
   rw [tprod, ← key hf.toFinset hsub fun i hi ↦ by simpa using hi, ofFinite_stageMap]
 
+/-- A pure tensor of a finite stage is the pure tensor of the family completed by the
+references. -/
+theorem ofFinite_tprod (S : Finset ι) (f : ∀ i : S, W i) :
+    ofFinite R W w S (PiTensorProduct.tprod R f) =
+      tprod R w (Function.updateFinset w S f) (S.finite_toSet.subset fun i hi ↦ by
+        by_contra h
+        exact hi (Function.updateFinset_apply_of_notMem h)) := by
+  rw [tprod_eq_ofFinite _ _ S fun i hi ↦ Function.updateFinset_apply_of_notMem hi]
+  congr 2
+  funext i
+  exact (Function.updateFinset_apply_of_mem i.property).symm
+
+/-- Linear maps out of a restricted tensor product agree if they agree on pure tensors. -/
+theorem hom_ext_tprod {P : Type*} [AddCommMonoid P] [Module R P]
+    {g₁ g₂ : RestrictedTensor R W w →ₗ[R] P}
+    (h : ∀ f hf, g₁ (tprod R w f hf) = g₂ (tprod R w f hf)) : g₁ = g₂ :=
+  hom_ext fun S ↦ PiTensorProduct.ext <| MultilinearMap.ext fun f ↦ by
+    simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply, ofFinite_tprod, h]
+
 /-- The pure tensor of the reference family is the image of the empty pure tensor at the empty
 stage. -/
 theorem tprod_ref : tprod R w w (by simp) =
@@ -344,6 +382,15 @@ theorem tprod_coord_zero (f : ∀ i, W i) (hf : {i | f i ≠ w i}.Finite) (j : �
   rw [tprod_eq_ofFinite f hf (insert j hf.toFinset) fun i hi ↦ ?_,
     MultilinearMap.map_coord_zero _ ⟨j, Finset.mem_insert_self j _⟩ hj, map_zero]
   simpa using (not_or.mp (Finset.mem_insert.not.mp hi)).2
+
+/-- If infinitely many references vanish, then the restricted tensor product is zero. -/
+theorem subsingleton_of_infinite_setOf_ref_eq_zero (h : {i | w i = 0}.Infinite) :
+    Subsingleton (RestrictedTensor R W w) := by
+  suffices h0 : (LinearMap.id : RestrictedTensor R W w →ₗ[R] _) = 0 from
+    ⟨fun x y ↦ (LinearMap.congr_fun h0 x).trans (LinearMap.congr_fun h0 y).symm⟩
+  refine hom_ext_tprod fun f hf ↦ ?_
+  obtain ⟨i, hi, hif⟩ := h.exists_notMem_finite hf
+  exact tprod_coord_zero f hf i ((not_not.1 hif).trans hi)
 
 section map
 
@@ -415,6 +462,69 @@ theorem map_map {W'' : ι → Type*} [∀ i, AddCommMonoid (W'' i)] [∀ i, Modu
     map g hg (map f hf x) =
       map (fun i ↦ g i ∘ₗ f i) (fun i ↦ by rw [LinearMap.comp_apply, hf, hg]) x := by
   rw [map_comp, LinearMap.comp_apply]
+
+/-- Linear equivalences `e i : W i ≃ W' i` sending the references to the references induce a
+linear equivalence of restricted tensor products, `⨂ₜ g ↦ ⨂ₜ (e i (g i))`. -/
+def congr (e : ∀ i, W i ≃ₗ[R] W' i) (he : ∀ i, e i (w i) = w' i) :
+    RestrictedTensor R W w ≃ₗ[R] RestrictedTensor R W' w' :=
+  LinearEquiv.ofLinearMap (map (fun i ↦ (e i : W i →ₗ[R] W' i)) he)
+    (map (fun i ↦ ((e i).symm : W' i →ₗ[R] W i)) fun i ↦ by
+      rw [LinearEquiv.coe_toLinearMap, ← he, LinearEquiv.symm_apply_apply])
+    (by rw [← map_comp, ← map_id w']; congr 1; ext i x; simp)
+    (by rw [← map_comp, ← map_id w]; congr 1; ext i x; simp)
+
+/-- The underlying linear map of `congr e he` is the map induced by the `e i`. -/
+theorem toLinearMap_congr (e : ∀ i, W i ≃ₗ[R] W' i) (he : ∀ i, e i (w i) = w' i) :
+    (congr e he : RestrictedTensor R W w →ₗ[R] RestrictedTensor R W' w') =
+      map (fun i ↦ (e i : W i →ₗ[R] W' i)) he := by
+  rw [RestrictedTensor.congr, LinearEquiv.toLinearMap_ofLinearMap]
+
+/-- The induced equivalence on a finite stage is the tensor map of the factors. -/
+@[simp]
+theorem congr_ofFinite (e : ∀ i, W i ≃ₗ[R] W' i) (he : ∀ i, e i (w i) = w' i) (S : Finset ι)
+    (x : ⨂[R] i : S, W i) :
+    congr e he (ofFinite R W w S x) =
+      ofFinite R W' w' S (PiTensorProduct.map (fun i : S ↦ (e i : W i →ₗ[R] W' i)) x) := by
+  rw [← LinearEquiv.coe_toLinearMap, toLinearMap_congr, map_ofFinite]
+
+/-- The induced equivalence on pure tensors. -/
+@[simp]
+theorem congr_tprod (e : ∀ i, W i ≃ₗ[R] W' i) (he : ∀ i, e i (w i) = w' i) (g : ∀ i, W i)
+    (hg : {i | g i ≠ w i}.Finite) :
+    congr e he (tprod R w g hg) = tprod R w' (fun i ↦ e i (g i))
+      (hg.subset fun i hi h ↦ hi (by rw [h, he])) := by
+  rw [← LinearEquiv.coe_toLinearMap, toLinearMap_congr, map_tprod]
+  simp only [LinearEquiv.coe_toLinearMap]
+
+/-- The inverse of the equivalence induced by the `e i` is induced by their inverses. -/
+@[simp]
+theorem congr_symm (e : ∀ i, W i ≃ₗ[R] W' i) (he : ∀ i, e i (w i) = w' i) :
+    (congr e he).symm =
+      congr (fun i ↦ (e i).symm) fun i ↦ by rw [← he, LinearEquiv.symm_apply_apply] := by
+  refine LinearEquiv.toLinearMap_injective ?_
+  rw [toLinearMap_congr, RestrictedTensor.congr, LinearEquiv.symm_ofLinearMap,
+    LinearEquiv.toLinearMap_ofLinearMap]
+
+variable (w) in
+/-- The identity equivalences of the factors induce the identity. -/
+@[simp]
+theorem congr_refl :
+    congr (w := w) (fun i ↦ LinearEquiv.refl R (W i)) (fun _ ↦ rfl) = LinearEquiv.refl R _ :=
+  LinearEquiv.toLinearMap_injective <| by
+    simp only [toLinearMap_congr, LinearEquiv.refl_toLinearMap]
+    exact map_id w
+
+/-- The equivalence induced by composites of factorwise equivalences is the composite of the
+induced equivalences. -/
+@[simp]
+theorem congr_trans {W'' : ι → Type*} [∀ i, AddCommMonoid (W'' i)] [∀ i, Module R (W'' i)]
+    {w'' : ∀ i, W'' i} (e : ∀ i, W i ≃ₗ[R] W' i) (he : ∀ i, e i (w i) = w' i)
+    (e' : ∀ i, W' i ≃ₗ[R] W'' i) (he' : ∀ i, e' i (w' i) = w'' i) :
+    (congr e he).trans (congr e' he') =
+      congr (fun i ↦ (e i).trans (e' i)) fun i ↦ by rw [LinearEquiv.trans_apply, he, he'] :=
+  LinearEquiv.toLinearMap_injective <| by
+    simp only [LinearEquiv.coe_trans, toLinearMap_congr]
+    exact (map_comp _ he' _ he).symm
 
 end map
 

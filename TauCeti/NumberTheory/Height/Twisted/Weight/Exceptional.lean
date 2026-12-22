@@ -403,7 +403,7 @@ private theorem weight_fin_two_proj_top {K Ω : Type*} [Field K]
     ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun v _ ↦ by
     rw [localWeight_top (Module.Dual.linearIndependent_proj K (Fin 2))
-      (Module.Dual.span_range_proj_eq_top K (Fin 2)), Fin.sum_univ_two]
+      (Module.Dual.span_range_proj (R := K) (ι := Fin 2)), Fin.sum_univ_two]
 
 private theorem weightRatio_fin_two_proj_single_one {K Ω : Type*} [Field K]
     {c : Ω → Fin 2 → ℝ} (hc : HasFiniteSupport c) :
@@ -441,7 +441,7 @@ private theorem weightRatio_fin_two_proj_lt_single_one {K Ω : Type*} [Field K]
   · have hdimU : finrank K U = 1 := by
       have := Nat.pos_of_ne_zero fun h ↦ hUbot (Submodule.finrank_eq_zero.mp h)
       have := finrank_lt hU; simp only [Module.finrank_fin_fun] at this; omega
-    obtain ⟨x, hxU, hxE⟩ := IsConcreteLE.not_le_iff_exists.mp fun hle ↦
+    obtain ⟨x, hxU, hxE⟩ := not_le_iff_exists_mem_notMem.mp fun hle ↦
       hne (Submodule.eq_of_le_of_finrank_eq hle (hdimU.trans hdimE.symm))
     have hx0 : x 0 ≠ 0 := fun h0 ↦ hxE <| Submodule.mem_span_singleton.mpr
       ⟨x 1, funext fun i ↦ by fin_cases i <;> simp [h0]⟩
@@ -475,7 +475,7 @@ theorem exceptionalSubspace_fin_two_proj_of_lt {K Ω : Type*} [Field K]
     rw [h, finrank_top, Module.finrank_fin_fun] at hdim
     omega
   refine ((eq_exceptionalSubspace_iff
-    (fun _ ↦ Module.Dual.span_range_proj_eq_top K (Fin 2)) hc _).mpr
+    (fun _ ↦ Module.Dual.span_range_proj (R := K) (ι := Fin 2)) hc _).mpr
     ⟨hE_ne_top, fun U hU ↦ ?_, fun U hU heq ↦ ?_⟩).symm
   · exact if h : U = K ∙ e₁ then h ▸ le_rfl
       else (weightRatio_fin_two_proj_lt_single_one hc hlt hU h).le

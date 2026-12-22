@@ -6,7 +6,10 @@ Authors: Codex
 module
 
 public import Mathlib.Algebra.DirectSum.Decomposition
+public import Mathlib.Algebra.GradedMonoid
 public import TauCeti.Algebra.DirectSum.HomogeneousExtend
+public import TauCeti.Algebra.Module.Filtration.Basic
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # Sums over selected homogeneous components
@@ -22,12 +25,17 @@ of the index sets, so operators prescribed by their effect on the homogeneous pi
 down to a range of types, as in the Deligne complex of a Dolbeault complex. An additive map
 carrying each piece into a piece of another grading carries sums of pieces into sums of pieces
 (`TauCeti.DirectSum.map_mem_iSup`) and intertwines the corresponding projections
-(`TauCeti.DirectSum.map_supportedProj`).
+(`TauCeti.DirectSum.map_supportedProj`). A linear map of this kind is strict for the sums of pieces
+when the pieces of its source span (`LinearMap.isStrict_iSup_preimage`).
 
 The projection fixes the sums of pieces indexed by subsets of the set
 (`TauCeti.DirectSum.supportedProj_eq_self_of_subset`), kills those indexed by disjoint sets
 (`TauCeti.DirectSum.supportedProj_eq_zero_of_disjoint`), and is additive in disjoint index sets
 (`TauCeti.DirectSum.supportedProj_union`).
+
+For a multiplication adding the indices of the pieces (`SetLike.GradedMul`), the product of sums
+of pieces is a sum of pieces, indexed by any set containing the sums of the indices
+(`TauCeti.DirectSum.mul_mem_iSup`).
 
 We use Mathlib's `DirectSum.decompose_of_mem_ne` and
 `DirectSum.sum_support_decompose` to detect and reconstruct the allowed support.
@@ -258,6 +266,83 @@ theorem map_supportedProj (f : F) {e : ι → κ} (hf : ∀ i x, x ∈ ℳ i →
         supportedProj_of_notMem (hf i _ x.property) (mt (hST i).1 hi), map_zero]
   | add x y hx hy => simp only [map_add, hx, hy]
 
+/-- An injective additive map sending each piece `ℳ i` into `𝒩 (e i)` reflects membership in the
+sum of the pieces indexed by `S`, provided `e i ∈ T` exactly when `i ∈ S`. -/
+theorem map_mem_iSup_iff (f : F) (hinj : Function.Injective f) {e : ι → κ}
+    (hf : ∀ i x, x ∈ ℳ i → f x ∈ 𝒩 (e i)) (hST : ∀ i, e i ∈ T ↔ i ∈ S) {x : M} :
+    f x ∈ (⨆ j : T, 𝒩 j) ↔ x ∈ ⨆ i : S, ℳ i := by
+  refine ⟨fun h ↦ ?_, map_mem_iSup f hf fun i hi ↦ (hST i).2 hi⟩
+  rw [← hinj ((map_supportedProj f hf hST x).trans (supportedProj_eq_self h))]
+  exact supportedProj_mem_iSup ℳ S x
+
 end Map
+
+variable {ℳ} in
+omit [DecidableEq ι] [_root_.DirectSum.Decomposition ℳ] in
+/-- **A homogeneous linear map is strict for sums of homogeneous pieces.** Suppose the pieces `ℳ i`
+span `M` and `f` sends each `ℳ i` into `𝒩 (e i)`. Then for every set `T` of indices the image of the
+sum of the pieces with `e i ∈ T` is the intersection of the range with the sum of the pieces of `𝒩`
+indexed by `T`. -/
+theorem _root_.LinearMap.isStrict_iSup_preimage {N κ : Type*} [AddCommMonoid N] [Module R N]
+    [DecidableEq κ] {𝒩 : κ → Submodule R N} [_root_.DirectSum.Decomposition 𝒩] (f : M →ₗ[R] N)
+    {e : ι → κ} (hℳ : ⨆ i, ℳ i = ⊤) (hf : ∀ i x, x ∈ ℳ i → f x ∈ 𝒩 (e i)) :
+    f.IsStrict (fun T : Set κ ↦ ⨆ i : e ⁻¹' T, ℳ i) (fun T ↦ ⨆ j : T, 𝒩 j) := by
+  have hle (T : Set κ) : ⨆ i : e ⁻¹' T, ℳ i ≤ (⨆ j : T, 𝒩 j).comap f :=
+    fun _ ↦ map_mem_iSup f hf fun _ hi ↦ hi
+  have hsup (T : Set κ) : (⨆ i : e ⁻¹' T, ℳ i) ⊔ ⨆ i : e ⁻¹' Tᶜ, ℳ i = ⊤ := by
+    rw [iSup_subtype, iSup_subtype, ← hℳ]
+    exact (iSup_split ℳ (e · ∈ T)).symm
+  refine (LinearMap.isStrict_iff_range_inf_le hle).mpr ?_
+  rintro T _ ⟨⟨x, rfl⟩, hx⟩
+  obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp ((hsup T).ge (Submodule.mem_top (x := x)))
+  -- The projection onto `T` fixes `f (y + z)` and `f y`, and kills `f z`.
+  refine ⟨y, hy, ?_⟩
+  rw [← supportedProj_eq_self hx, map_add, map_add, supportedProj_eq_self (hle T hy),
+    supportedProj_eq_zero_of_disjoint disjoint_compl_right (hle Tᶜ hz), add_zero]
+
+variable {ℳ S} in
+/-- A degree-preserving linear map that is injective on each selected homogeneous piece is
+injective on their sum. -/
+theorem _root_.LinearMap.injective_comp_subtype_iSup_of_injOn
+    {N : Type*} [AddCommMonoid N] [Module R N]
+    {𝒩 : ι → Submodule R N} [_root_.DirectSum.Decomposition 𝒩]
+    (f : M →ₗ[R] N) (hf : ∀ i x, x ∈ ℳ i → f x ∈ 𝒩 i)
+    (hinj : ∀ i ∈ S, Set.InjOn f (ℳ i)) :
+    Function.Injective (f ∘ₗ (⨆ i : S, ℳ i).subtype) := by
+  intro x y hxy
+  have h : f (x : M) = f (y : M) := by
+    simpa only [LinearMap.comp_apply, Submodule.subtype_apply] using hxy
+  apply Subtype.ext
+  apply (_root_.DirectSum.decompose ℳ).injective
+  refine DFinsupp.ext fun i => Subtype.ext ?_
+  by_cases hi : i ∈ S
+  · apply hinj i hi (SetLike.coe_mem _) (SetLike.coe_mem _)
+    rw [map_decompose_restrict 𝒩 ℳ f hf, map_decompose_restrict 𝒩 ℳ f hf, h]
+  · rw [(mem_iSup_iff_decompose_eq_zero ℳ S).mp x.property i hi,
+      (mem_iSup_iff_decompose_eq_zero ℳ S).mp y.property i hi]
+
+section Mul
+
+variable {A : Type*} [Add ι] [NonUnitalNonAssocSemiring A] [Module R A]
+  {𝒜 : ι → Submodule R A} [SetLike.GradedMul 𝒜] {S T U : Set ι}
+
+omit [DecidableEq ι] in
+/-- For a multiplication adding the indices of the pieces, the product of a sum of the pieces
+indexed by `S` and a sum of the pieces indexed by `T` is a sum of the pieces indexed by `U`,
+provided `U` contains every sum of an index in `S` and an index in `T`. -/
+theorem mul_mem_iSup (hU : ∀ i ∈ S, ∀ j ∈ T, i + j ∈ U) {x y : A} (hx : x ∈ ⨆ i : S, 𝒜 i)
+    (hy : y ∈ ⨆ j : T, 𝒜 j) : x * y ∈ ⨆ k : U, 𝒜 k := by
+  induction hx using Submodule.iSup_induction' with
+  | mem i x hx =>
+    induction hy using Submodule.iSup_induction' with
+    | mem j y hy =>
+      exact Submodule.mem_iSup_of_mem ⟨_, hU i i.property j j.property⟩
+        (SetLike.mul_mem_graded hx hy)
+    | zero => simp
+    | add y z _ _ hy hz => simpa only [mul_add] using add_mem hy hz
+  | zero => simp
+  | add x z _ _ hx hz => simpa only [add_mul] using add_mem hx hz
+
+end Mul
 
 end TauCeti.DirectSum

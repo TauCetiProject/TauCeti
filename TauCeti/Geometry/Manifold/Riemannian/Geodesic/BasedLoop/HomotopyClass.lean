@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.BasedLoop.Homology
-public import TauCeti.Topology.Homotopy.CompactApproximation
+public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.BasedLoop.Coherence
+public import TauCeti.Topology.Homotopy.HomotopyGroup.CompactApproximation
 
 /-!
-# Homotopy classes of maps into the based loop space from broken geodesics
+# Homotopy classes and homotopy groups of the based loop space from broken geodesics
 
 Let `M` be a Riemannian manifold whose distance is the Riemannian distance, and let `r` be a
 radius such that the tangent ball of radius `r` at every point is a normal domain. For cut-offs
@@ -27,9 +27,24 @@ at `x` (`TauCeti.Manifold.basedCyclicDistanceCutCocone`). This file is the based
   based distance cut `𝓛ᵏ_x M`, after repeating their first vertices
   (`TauCeti.Manifold.exists_basedCyclicDistanceCutFunctor_map_comp_homotopic`).
 
-The homotopies are free homotopies of maps into `Ω_x M`, in which every loop is based at `x`; the
-loop space itself carries no chosen loop as basepoint, and no topology is put on a colimit of the
-spaces `𝓛ⁿ_x M`.
+For these homotopy classes, the homotopies are free homotopies of maps into `Ω_x M`, in which
+every loop is based at `x`, with no chosen loop as basepoint; no topology is put on a colimit of
+the spaces `𝓛ⁿ_x M`.
+
+The homotopy groups at a based broken geodesic `geoⁿ(q)` are seen as well, which makes the map
+`colimₙ 𝓛ⁿ_x M → Ω_x M` induced by the based broken geodesics a weak homotopy equivalence, read on
+homotopy groups. Write `ι` for the maps of the sequence of based distance cuts.
+
+* Every class of `π_N(Ω_x M, geoⁿ(q))` is the image under `geoᵏ` of a class of
+  `π_N(𝓛ᵏ_x M, ι(q))` for some `k ≥ n`
+  (`TauCeti.Manifold.exists_homotopyGroupMap_basedCyclicDistanceCutBrokenGeodesic_eq`).
+* Two classes of `π_N(𝓛ⁿ_x M, q)` with the same image under `geoⁿ` have the same image in
+  `π_N(𝓛ᵏ_x M, ι(q))` for some `k ≥ n`
+  (`TauCeti.Manifold.exists_homotopyGroupMap_basedCyclicDistanceCutFunctor_map_eq`).
+
+The first statement transports classes along the straightening and the vertex slide, which agree
+up to homotopy through loops based at `x`
+(`TauCeti.Manifold.isCoherentCompactApprox_basedCyclicDistanceCutCocone`).
 
 ## Main results
 
@@ -37,6 +52,11 @@ spaces `𝓛ⁿ_x M`.
   maps of a compact space into the based loop space are broken geodesics up to homotopy.
 * `TauCeti.Manifold.exists_basedCyclicDistanceCutFunctor_map_comp_homotopic`: maps into a based
   distance cut whose broken geodesics are homotopic are homotopic in a later based distance cut.
+* `TauCeti.Manifold.exists_homotopyGroupMap_basedCyclicDistanceCutBrokenGeodesic_eq`: every class
+  of the homotopy groups of the based loop space at a based broken geodesic comes from a based
+  distance cut.
+* `TauCeti.Manifold.exists_homotopyGroupMap_basedCyclicDistanceCutFunctor_map_eq`: classes of a
+  based distance cut with the same broken geodesics agree in a later based distance cut.
 
 ## References
 
@@ -67,6 +87,7 @@ variable
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M] {r : ℝ} (hr : ∀ q : M, IsNormalDomain I M q (ball 0 r))
   {δ : (n : ℕ) → Fin (n + 1) → ℝ} {T : Type*} [TopologicalSpace T] [CompactSpace T]
+  {N : Type*} [Finite N]
 
 /-- **Maps of a compact space into the based loop space are broken geodesics up to homotopy.**
 Let the cut-offs `δ n i < r` grow from each stage to the next and start positive. Every map `φ` of
@@ -99,5 +120,49 @@ theorem exists_basedCyclicDistanceCutFunctor_map_comp_homotopic (hpos : 0 < δ 0
   rw [← basedCyclicDistanceCutCocone_ι_app_hom hr hlt hpos.le hδ x n] at h
   exact exists_map_homOfLE_comp_homotopic_map_homOfLE_comp (fun _ _ _ _ hL hKL ↦
     exists_comp_basedCyclicDistanceCutCocone_ι_app_homotopic_map hr hpos hlt hδ hL hKL) h
+
+/-- **Every class of the homotopy groups of the based loop space at a based broken geodesic comes
+from a based distance cut.** Let the cut-offs `δ n i < r` grow from each stage to the next and
+start positive. For a tuple `q` of the based distance cut `𝓛ⁿ_x M`, every class `a` of
+`π_N(Ω_x M, geoⁿ(q))` is the image under `geoᵏ` of a class of `π_N(𝓛ᵏ_x M, ι(q))` for some
+`k ≥ n`, where `ι : 𝓛ⁿ_x M → 𝓛ᵏ_x M` is the map of the sequence of based distance cuts, which
+repeats the first vertex. -/
+theorem exists_homotopyGroupMap_basedCyclicDistanceCutBrokenGeodesic_eq (hpos : 0 < δ 0 0)
+    (hlt : ∀ n i, δ n i < r) (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) {x : M} {n : ℕ}
+    (q : basedCyclicDistanceCut (X := M) (δ n) x)
+    (a : HomotopyGroup N (MooreLoopSpace M x)
+      (basedCyclicDistanceCutBrokenGeodesic hr (hlt n) x q)) :
+    ∃ (k : ℕ) (hnk : n ≤ k) (b : HomotopyGroup N (basedCyclicDistanceCut (X := M) (δ k) x)
+        (((basedCyclicDistanceCutFunctor M hpos.le hδ x).map (homOfLE hnk)).hom q)),
+      HomotopyGroup.map (basedCyclicDistanceCutBrokenGeodesic hr (hlt k) x)
+        (basedCyclicDistanceCutBrokenGeodesic_basedCyclicDistanceCutFunctor_map hr hlt hpos.le hδ x
+          _ q) b = a := by
+  obtain ⟨k, f, b, hb⟩ := (isCoherentCompactApprox_basedCyclicDistanceCutCocone hr hpos hlt hδ
+    x).exists_homotopyGroupMap_ι_app_eq q a
+  -- Morphisms of `ℕ` are inequalities: `f` is `homOfLE (leOfHom f)`.
+  exact ⟨k, leOfHom f, b, hb⟩
+
+/-- **Classes of a based distance cut with the same broken geodesics agree in a later based
+distance cut.** Let the cut-offs `δ n i < r` grow from each stage to the next and start positive.
+If two classes `a` and `b` of `π_N(𝓛ⁿ_x M, q)` have the same image under `geoⁿ` in the homotopy
+groups of the based loop space, then for some `k ≥ n` they have the same image in
+`π_N(𝓛ᵏ_x M, ι(q))`, where `ι : 𝓛ⁿ_x M → 𝓛ᵏ_x M` is the map of the sequence of based distance
+cuts, which repeats the first vertex. -/
+theorem exists_homotopyGroupMap_basedCyclicDistanceCutFunctor_map_eq (hpos : 0 < δ 0 0)
+    (hlt : ∀ n i, δ n i < r) (hδ : ∀ n i j, δ n i ≤ δ (n + 1) j) {x : M} {n : ℕ}
+    {q : basedCyclicDistanceCut (X := M) (δ n) x}
+    {a b : HomotopyGroup N (basedCyclicDistanceCut (X := M) (δ n) x) q}
+    (h : HomotopyGroup.map (basedCyclicDistanceCutBrokenGeodesic hr (hlt n) x) rfl a =
+      HomotopyGroup.map (basedCyclicDistanceCutBrokenGeodesic hr (hlt n) x) rfl b) :
+    ∃ (k : ℕ) (hnk : n ≤ k),
+      HomotopyGroup.map ((basedCyclicDistanceCutFunctor M hpos.le hδ x).map (homOfLE hnk)).hom rfl
+          a =
+        HomotopyGroup.map ((basedCyclicDistanceCutFunctor M hpos.le hδ x).map (homOfLE hnk)).hom
+          rfl b := by
+  obtain ⟨k, f, hf⟩ := exists_homotopyGroupMap_map_eq_of_homotopyGroupMap_ι_app_eq
+    (isCoherentCompactApprox_basedCyclicDistanceCutCocone hr hpos hlt hδ
+      x).exists_comp_ι_app_homotopic_map h
+  -- Morphisms of `ℕ` are inequalities: `f` is `homOfLE (leOfHom f)`.
+  exact ⟨k, leOfHom f, hf⟩
 
 end TauCeti.Manifold

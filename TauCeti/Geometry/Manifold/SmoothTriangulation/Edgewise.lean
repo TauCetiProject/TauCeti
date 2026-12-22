@@ -9,6 +9,7 @@ public import Mathlib.Order.Filter.AtTopBot.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Homeomorph
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Secant
 
+import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Compact
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Approximation
 import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Fatness
 
@@ -43,15 +44,24 @@ edgewise subdivision: composing `f` with the canonical homeomorphism from the re
 `k`-th edgewise subdivision onto `|K|` gives a smooth triangulation of `M` of the same class. On
 a simplex of the subdivision that homeomorphism is linear in barycentric coordinates, and it is
 injective on the directions of the simplex because the simplices of the subdivision are uniformly
-fat.
+fat. When `M` is compact the complex has finitely many faces, and the closed simplices of fine
+edgewise subdivisions refine any open cover of its realization
+(`AbstractSimplicialComplex.eventually_forall_exists_range_subset_edgewiseSubdivision`). So a
+smooth triangulation of a compact manifold can be refined to one whose closed simplices each lie
+in a member of a prescribed open cover, such as a cover by coordinate charts.
 
 ## Main results
 
 * `TauCeti.IsSimplexImmersion.eventually_isSimplexImmersion_edgewiseSubdivision`: the secant map
   of a `C¹` immersion of a simplex is an immersion on every face of all sufficiently fine edgewise
   subdivisions of that simplex.
+* `TauCeti.IsSimplexImmersion.comp_edgewiseSubdivisionFaceMap`: an immersion of a closed simplex
+  of `K` restricts to an immersion of every closed simplex of the edgewise subdivision inside it.
 * `TauCeti.IsSmoothTriangulation.edgewiseSubdivisionRealizationHomeomorph_trans`: the edgewise
   subdivisions of a smooth triangulation are smooth triangulations of the same class.
+* `TauCeti.IsSmoothTriangulation.exists_edgewiseSubdivision_forall_range_subset`: a smooth
+  triangulation of a compact manifold has an edgewise subdivision which is a smooth triangulation
+  of the same class subordinate to any prescribed open cover.
 * `AbstractSimplicialComplex.eventually_isSimplexImmersion_secantMap_edgewiseSubdivision`: on a
   finite complex, the secant map of a map which is a `C¹` immersion on every closed simplex is an
   immersion on every closed simplex of all sufficiently fine edgewise subdivisions.
@@ -117,6 +127,45 @@ theorem eventually_isSimplexImmersion_edgewiseSubdivision (h : IsSimplexImmersio
 
 end TauCeti.IsSimplexImmersion
 
+namespace TauCeti.IsSimplexImmersion
+
+variable {ι : Type*} [LinearOrder ι]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {n : WithTop ℕ∞} {K : AbstractSimplicialComplex ι} {k : ℕ} {σ : Finset ι}
+  {g : StandardSimplex σ → M}
+
+/-- **Immersions on the simplices of an edgewise subdivision.** Precomposing a `Cⁿ` immersion of
+the closed simplex on `σ` with the edgewise face map of a face `ρ` of the `k`-th edgewise
+subdivision whose vertices have their entries in `σ` gives a `Cⁿ` immersion of the closed simplex
+on `ρ`. -/
+theorem comp_edgewiseSubdivisionFaceMap (h : IsSimplexImmersion I n g)
+    {ρ : Finset (K.EdgewiseVertex k)} (hρ : ρ ∈ K.edgewiseSubdivision k)
+    (hρσ : ∀ u ∈ ρ, ∀ l, u.val l ∈ σ) :
+    IsSimplexImmersion I n (g ∘ edgewiseSubdivisionFaceMap hρσ) := by
+  -- In barycentric coordinates, the face map is the linear map sending the vertex `u` of `ρ` to
+  -- `edgewisePoint u`.
+  refine h.comp_linear (Fintype.linearCombination ℝ
+    fun (a : ρ) (b : σ) => edgewisePoint a.val.val b) (fun x => funext fun b => ?_)
+    (fun v hv hv0 => ?_)
+  · simp only [Fintype.linearCombination_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    rw [edgewiseSubdivisionFaceMap_apply]
+    exact (Finset.sum_coe_sort ρ fun u => x.val u * edgewisePoint u.val b).symm
+  · -- A linear relation among the vertices of `ρ` is trivial, by the uniform fatness of the
+    -- edgewise subdivision.
+    obtain ⟨u, hu⟩ := (mem_edgewiseSubdivision_iff.mp hρ).1
+    have hk : (0 : ℝ) < k := Nat.cast_pos.mpr (Nat.pos_of_ne_zero u.ne_zero)
+    have hσ : 0 < #σ := card_pos.mpr ⟨_, hρσ u hu ⟨0, Nat.pos_of_ne_zero u.ne_zero⟩⟩
+    have hfat := mul_sum_abs_le_norm_sum_smul_edgewisePoint hρ hρσ v hv
+    rw [← Fintype.linearCombination_apply, hv0, norm_zero] at hfat
+    have hsum : ∑ a, |v a| = 0 := le_antisymm
+      (nonpos_of_mul_nonpos_right hfat (by positivity)) (sum_nonneg fun a _ => abs_nonneg _)
+    funext a
+    exact abs_eq_zero.mp ((sum_eq_zero_iff_of_nonneg fun a _ => abs_nonneg _).mp hsum a
+      (mem_univ a))
+
+end TauCeti.IsSimplexImmersion
+
 namespace TauCeti.IsSmoothTriangulation
 
 variable {ι : Type*} [LinearOrder ι]
@@ -145,25 +194,32 @@ theorem edgewiseSubdivisionRealizationHomeomorph_trans {K : AbstractSimplicialCo
     exact congrArg f
       (congrFun (edgewiseSubdivisionRealizationMap_comp_faceInclusion ρ σ hρσ) x)
   rw [hfactor]
-  -- In barycentric coordinates, the face map is the linear map sending the vertex `u` of `ρ` to
-  -- `edgewisePoint u`.
-  refine (isSmoothTriangulation_iff.mp h σ).comp_linear (Fintype.linearCombination ℝ
-    fun (a : ρ.val) (b : σ.val) => edgewisePoint a.val.val b) (fun x => funext fun b => ?_)
-    (fun v hv hv0 => ?_)
-  · simp only [Fintype.linearCombination_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-    rw [edgewiseSubdivisionFaceMap_apply]
-    exact (Finset.sum_coe_sort ρ.val fun u => x.val u * edgewisePoint u.val b).symm
-  · -- A linear relation among the vertices of `ρ` is trivial, by the uniform fatness of the
-    -- edgewise subdivision.
-    have hσ : 0 < #σ.val := card_pos.mpr
-        (by simpa using K.isRelLowerSet_faces.prop_of_mem σ.property)
-    have hfat := mul_sum_abs_le_norm_sum_smul_edgewisePoint ρ.property hρσ v hv
-    rw [← Fintype.linearCombination_apply, hv0, norm_zero] at hfat
-    have hsum : ∑ a, |v a| = 0 := le_antisymm
-      (nonpos_of_mul_nonpos_right hfat (by positivity)) (sum_nonneg fun a _ => abs_nonneg _)
-    funext a
-    exact abs_eq_zero.mp ((sum_eq_zero_iff_of_nonneg fun a _ => abs_nonneg _).mp hsum a
-      (mem_univ a))
+  exact (isSmoothTriangulation_iff.mp h σ).comp_edgewiseSubdivisionFaceMap ρ.property hρσ
+
+/-- **Smooth triangulations subordinate to an open cover.** A `Cⁿ` triangulation `f` of a compact
+manifold `M` has an edgewise subdivision which is again a `Cⁿ` triangulation of `M` and maps every
+closed simplex into a member of a prescribed open cover of `M`. -/
+theorem exists_edgewiseSubdivision_forall_range_subset [CompactSpace M]
+    {K : AbstractSimplicialComplex ι} {f : Realization K ≃ₜ M} (h : IsSmoothTriangulation I n f)
+    {α : Sort*} {U : α → Set M} (hU : ∀ i, IsOpen (U i)) (hcov : ⋃ i, U i = Set.univ) :
+    ∃ (k : ℕ) (hk : k ≠ 0),
+      IsSmoothTriangulation I n ((edgewiseSubdivisionRealizationHomeomorph K hk).trans f) ∧
+      ∀ ρ : Face (K.edgewiseSubdivision k), ∃ i,
+        Set.range ((edgewiseSubdivisionRealizationHomeomorph K hk).trans f ∘
+          faceInclusion _ ρ) ⊆ U i := by
+  -- A compact realization has finitely many vertices, hence finitely many faces.
+  have : CompactSpace (Realization K) := f.symm.compactSpace
+  have : Finite ι := (compactSpace_realization_iff_finite K).mp ‹_›
+  obtain ⟨k, hsub, hk⟩ := ((eventually_forall_exists_range_subset_edgewiseSubdivision
+    (Set.toFinite K.faces) (U := fun i => f ⁻¹' U i) (fun i => (hU i).preimage f.continuous)
+    (by rw [← Set.preimage_iUnion, hcov, Set.preimage_univ])).and (eventually_ne_atTop 0)).exists
+  refine ⟨k, hk, h.edgewiseSubdivisionRealizationHomeomorph_trans hk, fun ρ => ?_⟩
+  obtain ⟨i, hi⟩ := hsub ρ
+  refine ⟨i, ?_⟩
+  rintro _ ⟨x, rfl⟩
+  simpa only [Function.comp_apply, Homeomorph.trans_apply,
+    edgewiseSubdivisionRealizationHomeomorph_apply, Set.mem_preimage] using
+    hi (Set.mem_range_self x)
 
 end TauCeti.IsSmoothTriangulation
 

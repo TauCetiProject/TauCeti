@@ -20,7 +20,10 @@ fixed reference basis.
 The file also computes the barycentric coordinates of a point after a homothety about the centroid
 of an affine basis (`AffineBasis.coord_homothety_centroid`), which describes the homothetic images
 of the simplex spanned by the basis, and those of a point of the segment between two points of the
-basis (`AffineBasis.coord_lineMap`).
+basis (`AffineBasis.coord_lineMap`). Finally, it describes the affine span of some of the points
+of an affine basis by the vanishing of the other barycentric coordinates
+(`AffineBasis.mem_affineSpan_image_iff`), the coordinate description of the faces of the simplex
+spanned by the basis.
 
 ## Main statements
 
@@ -30,7 +33,9 @@ basis (`AffineBasis.coord_lineMap`).
 * `AffineBasis.coord_homothety_centroid`: the barycentric coordinates of the image of a point under
   a homothety about the centroid of an affine basis;
 * `AffineBasis.coord_lineMap`: the barycentric coordinates of a point of the segment between two
-  points of an affine basis.
+  points of an affine basis;
+* `AffineBasis.mem_affineSpan_image_iff`: a point lies in the affine span of the points `b i`,
+  `i ∈ s`, iff its barycentric coordinates outside `s` vanish.
 -/
 
 public section
@@ -76,6 +81,23 @@ theorem coord_lineMap [DecidableEq ι] (i j l : ι) (t : k) :
   rw [(b.coord i).apply_lineMap, b.coord_apply, b.coord_apply]
 
 end Ring
+
+section Nontrivial
+
+variable {ι k V P : Type*} [Finite ι] [Ring k] [Nontrivial k] [AddCommGroup V] [Module k V]
+  [AddTorsor V P] (b : AffineBasis ι k P)
+
+/-- A point lies in the affine span of the points `b i`, `i ∈ s`, of an affine basis `b` iff its
+barycentric coordinates relative to `b` vanish outside `s`. -/
+theorem mem_affineSpan_image_iff {s : Set ι} {x : P} :
+    x ∈ affineSpan k (b '' s) ↔ ∀ i ∉ s, b.coord i x = 0 := by
+  have := Fintype.ofFinite ι
+  have hw := b.sum_coord_apply_eq_one x
+  conv_lhs => rw [← b.affineCombination_coord_eq_self x]
+  exact ⟨fun h i hi ↦ b.ind.eq_zero_of_affineCombination_mem_affineSpan hw h (Finset.mem_univ i) hi,
+    fun h ↦ affineCombination_mem_affineSpan_image hw (fun i _ hi ↦ h i hi) b⟩
+
+end Nontrivial
 
 section Field
 

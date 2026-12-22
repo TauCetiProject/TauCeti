@@ -29,6 +29,8 @@ isomorphisms between finitely filtered objects.
 
 ## Main results
 
+* `CategoryTheory.FilteredObject.gr_map_zsmulHom`: multiplication by an integer `m`
+  (`CategoryTheory.FilteredObject.zsmulHom m`) induces multiplication by `m` on every graded piece.
 * `CategoryTheory.FilteredObject.IsFinite.isExhaustive`, `IsFinite.isSeparated` and
   `IsFinite.isComplete`: a finite filtration is exhaustive, separated and complete.
 * `CategoryTheory.FilteredObject.isIso_natTrans_app_of_isIso_gr`: a morphism of filtered objects
@@ -88,6 +90,22 @@ noncomputable def gr (p : ℤ) : FilteredObject C ℤᵒᵖ ⥤ C :=
   grShortComplex p ⋙ ShortComplex.π₃
 
 end GradedPiece
+
+section Preadditive
+
+variable [Preadditive C] [HasCokernels C]
+
+/-- Multiplication by `m` induces multiplication by `m` on every graded piece. -/
+lemma gr_map_zsmulHom (m : ℤ) (F : FilteredObject C ℤᵒᵖ) (p : ℤ) :
+    (gr p).map (zsmulHom m F) = m • 𝟙 ((gr p).obj F) := by
+  rw [gr_map]
+  -- `gr_obj` says that `(gr p).obj F` is this cokernel, by definition; `rw [gr_obj]` would fail,
+  -- since `(gr p).obj F` also occurs in the type of the left-hand side
+  change _ = m • 𝟙 (cokernel (F.stepMap (homOfLE (Int.le_add_one le_rfl)).op))
+  ext
+  simp [Preadditive.comp_zsmul, Preadditive.zsmul_comp]
+
+end Preadditive
 
 section Finite
 

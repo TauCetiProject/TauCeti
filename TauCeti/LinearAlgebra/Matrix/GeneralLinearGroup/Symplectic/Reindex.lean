@@ -19,8 +19,10 @@ This file transports these objects along an arbitrary equivalence `e : l ⊕ l �
 
 The transported alternating form is `reindex e e (J l R)`. It still squares to `-1` and is
 antisymmetric. A matrix `M` indexed by `p` preserves it exactly when `reindex e.symm e.symm M` is
-symplectic. It commutes with `M` exactly when `M` is the reindexed realification of a complex
-matrix. Orthogonality is invariant under reindexing already in Mathlib
+symplectic (`Matrix.mul_reindex_J_mul_transpose_eq_iff` and
+`Matrix.transpose_mul_reindex_J_mul_eq_iff` in `TauCeti.LinearAlgebra.SymplecticGroup`). It
+commutes with `M` exactly when `M` is the reindexed realification of a complex matrix.
+Orthogonality is invariant under reindexing already in Mathlib
 (`Matrix.submatrix_equiv_mem_unitary`).
 
 In the general linear group, the images under `Equiv.reindexGL e` are as follows.
@@ -42,8 +44,6 @@ presentation to `Fin (2 * n)` (`TauCeti.reindex_finCongr_JFin`,
 
 * `Matrix.reindex_J_mul_reindex_J`, `Matrix.transpose_reindex_J`: the transported alternating form
   squares to `-1` and is antisymmetric.
-* `Matrix.mul_reindex_J_mul_transpose_eq_iff`, `Matrix.transpose_mul_reindex_J_mul_eq_iff`: the
-  symplectic condition against the transported form.
 * `Matrix.commute_reindex_J_iff_exists_realify_eq`: the real matrices commuting with the
   transported form are the reindexed realifications.
 * `TauCeti.GLSymplectic.mem_map_reindexGL_iff`,
@@ -56,6 +56,12 @@ presentation to `Fin (2 * n)` (`TauCeti.reindex_finCongr_JFin`,
 * `TauCeti.GLSymplecticFin_eq_map_reindexGL`, `TauCeti.map_reindexGL_finCongr_GLSymplecticFin`:
   the `Fin (n + n)` symplectic subgroup is the reindexed one, and casting it gives the
   `Fin (2 * n)` one.
+* `TauCeti.star_mem_GLSymplecticFin`: the `Fin (n + n)` symplectic subgroup is closed under
+  transposition.
+* `TauCeti.realifyRangeFin`, `TauCeti.mem_realifyRangeFin_iff`: the realified `GL(n, ℂ)` on
+  `Fin (n + n)`, the centralizer of `TauCeti.JFin`.
+* `TauCeti.realifyRangeFinMulEquiv`: its identification with the range of
+  `Matrix.GeneralLinearGroup.realify`.
 -/
 
 public section
@@ -80,25 +86,6 @@ theorem transpose_reindex_J : (reindex e e (J l R))ᵀ = -reindex e e (J l R) :=
   rw [transpose_reindex, J_transpose, ← coe_reindexLinearEquiv R R, map_neg]
 
 variable {e}
-
-omit [DecidableEq p] in
-/-- **The transported symplectic condition**: a matrix preserves the transported alternating
-form exactly when reindexing it back gives a symplectic matrix. -/
-theorem mul_reindex_J_mul_transpose_eq_iff {M : Matrix p p R} :
-    M * reindex e e (J l R) * Mᵀ = reindex e e (J l R) ↔
-      reindex e.symm e.symm M ∈ symplecticGroup l R := by
-  classical
-  obtain ⟨N, rfl⟩ := (reindex e e).surjective M
-  rw [← reindex_symm, Equiv.symm_apply_apply, transpose_reindex, SymplecticGroup.mem_iff,
-    ← coe_reindexAlgEquiv R R e, ← map_mul, ← map_mul, (reindexAlgEquiv R R e).injective.eq_iff]
-
-omit [DecidableEq p] in
-/-- The transported symplectic condition in the transposed form `Mᵀ J M = J`. -/
-theorem transpose_mul_reindex_J_mul_eq_iff {M : Matrix p p R} :
-    Mᵀ * reindex e e (J l R) * M = reindex e e (J l R) ↔
-      reindex e.symm e.symm M ∈ symplecticGroup l R := by
-  rw [← SymplecticGroup.transpose_mem_iff, transpose_reindex, ← mul_reindex_J_mul_transpose_eq_iff,
-    transpose_transpose]
 
 omit [DecidableEq p] in
 /-- A matrix commutes with the transported alternating form exactly when reindexing it back gives
@@ -229,6 +216,13 @@ theorem GLSymplecticFin_eq_map_reindexGL :
   rw [GLSymplecticFin.mem_iff, GLSymplectic.mem_map_reindexGL_iff, reindex_apply,
     ← JFin_eq_submatrix]
 
+variable {n R} in
+/-- **The `Fin (n + n)` symplectic subgroup is closed under transposition.** -/
+theorem star_mem_GLSymplecticFin [StarRing R] [TrivialStar R] {g : GL (Fin (n + n)) R}
+    (hg : g ∈ GLSymplecticFin n R) : star g ∈ GLSymplecticFin n R := by
+  rw [GLSymplecticFin_eq_map_reindexGL] at hg ⊢
+  exact GLSymplectic.star_mem_map_reindexGL hg
+
 /-- The `Fin (n + n)` alternating form `TauCeti.JFin`, cast to `Fin (2 * n)`, is `Matrix.J`
 reindexed along `TauCeti.finSumFinEquivTwoMul`. -/
 theorem reindex_finCongr_JFin :
@@ -245,5 +239,60 @@ theorem map_reindexGL_finCongr_GLSymplecticFin :
         ((finSumFinEquivTwoMul n).reindexGL R : GL (Fin n ⊕ Fin n) R →* GL (Fin (2 * n)) R) := by
   rw [GLSymplecticFin_eq_map_reindexGL, Subgroup.map_map, ← MulEquiv.toMonoidHom_trans,
     Equiv.reindexGL_trans_reindexGL, finSumFinEquivTwoMul_eq]
+
+/-- **The realification `C_ℝ` of `GL(n, ℂ)` on `Fin (n + n)`**: the realified complex general
+linear group, reindexed along `Fin n ⊕ Fin n ≃ Fin (n + n)`; its elements are the invertible
+real matrices commuting with `TauCeti.JFin` (`TauCeti.mem_realifyRangeFin_iff`). -/
+noncomputable def realifyRangeFin : Subgroup (GL (Fin (n + n)) ℝ) :=
+  (Matrix.GeneralLinearGroup.realify (Fin n) ℂ).range.map
+    ((finSumFinEquiv (m := n) (n := n)).reindexGL ℝ : GL (Fin n ⊕ Fin n) ℝ →* GL (Fin (n + n)) ℝ)
+
+/-- Unfolding `TauCeti.realifyRangeFin`. -/
+theorem realifyRangeFin_def :
+    realifyRangeFin n =
+      (Matrix.GeneralLinearGroup.realify (Fin n) ℂ).range.map
+        ((finSumFinEquiv (m := n) (n := n)).reindexGL ℝ :
+          GL (Fin n ⊕ Fin n) ℝ →* GL (Fin (n + n)) ℝ) :=
+  (rfl)
+
+variable {n} in
+/-- `C_ℝ` on `Fin (n + n)` is the centralizer of the alternating form `TauCeti.JFin`. -/
+theorem mem_realifyRangeFin_iff {M : GL (Fin (n + n)) ℝ} :
+    M ∈ realifyRangeFin n ↔ Commute (JFin n ℝ) (M : Matrix (Fin (n + n)) (Fin (n + n)) ℝ) := by
+  rw [realifyRangeFin_def, Matrix.GeneralLinearGroup.mem_map_reindexGL_range_realify_iff,
+    reindex_apply, ← JFin_eq_submatrix]
+
+variable {n} in
+/-- `C_ℝ` on `Fin (n + n)` is closed under transposition. -/
+theorem star_mem_realifyRangeFin {g : GL (Fin (n + n)) ℝ} (hg : g ∈ realifyRangeFin n) :
+    star g ∈ realifyRangeFin n := by
+  rw [realifyRangeFin_def] at hg ⊢
+  exact Matrix.GeneralLinearGroup.star_mem_map_reindexGL_range_realify hg
+
+/-- The two presentations of the realified `GL(n, ℂ)` agree: reindexing along `finSumFinEquiv`
+identifies `TauCeti.realifyRangeFin n` with the range of `Matrix.GeneralLinearGroup.realify`, as
+`TauCeti.GLSymplecticFin.mulEquivGLSymplectic` does for the symplectic subgroup. -/
+noncomputable def realifyRangeFinMulEquiv :
+    realifyRangeFin n ≃* (Matrix.GeneralLinearGroup.realify (Fin n) ℂ).range :=
+  (MulEquiv.subgroupCongr (realifyRangeFin_def n)).trans
+    ((finSumFinEquiv (m := n) (n := n)).reindexGL ℝ |>.subgroupMap _).symm
+
+/-- The identification of the two presentations of `C_ℝ` reindexes the underlying invertible
+matrix along `finSumFinEquiv`. -/
+@[simp]
+theorem coe_realifyRangeFinMulEquiv (g : realifyRangeFin n) :
+    ((realifyRangeFinMulEquiv n g : (Matrix.GeneralLinearGroup.realify (Fin n) ℂ).range) :
+        GL (Fin n ⊕ Fin n) ℝ) =
+      Equiv.reindexGL finSumFinEquiv.symm ℝ (g : GL (Fin (n + n)) ℝ) := by
+  simp [realifyRangeFinMulEquiv, MulEquiv.subgroupMap_symm_apply]
+
+/-- The inverse of the identification of the two presentations of `C_ℝ` reindexes the underlying
+invertible matrix back along `finSumFinEquiv`. -/
+@[simp]
+theorem coe_realifyRangeFinMulEquiv_symm_apply
+    (A : (Matrix.GeneralLinearGroup.realify (Fin n) ℂ).range) :
+    (((realifyRangeFinMulEquiv n).symm A : realifyRangeFin n) : GL (Fin (n + n)) ℝ) =
+      Equiv.reindexGL finSumFinEquiv ℝ (A : GL (Fin n ⊕ Fin n) ℝ) := by
+  simp [realifyRangeFinMulEquiv]
 
 end TauCeti

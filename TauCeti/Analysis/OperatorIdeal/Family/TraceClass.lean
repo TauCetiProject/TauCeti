@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten
+public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Scale
 public import TauCeti.Analysis.OperatorIdeal.Nuclear.Basic
 
 /-!
@@ -36,6 +37,7 @@ The trace-class family is the `p = 1` member of the Schatten scale.
 * `TauCeti.OperatorIdealFamily.traceClass_isComplete`: its normed carriers are complete.
 * `TauCeti.OperatorIdealFamily.schatten_one`: the Schatten family at `p = 1` is the trace-class
   family.
+* `TauCeti.schattenGauge_one`: the extended Schatten gauge at `p = 1` is the nuclear gauge.
 * `TauCeti.SymmetricOperatorIdealFamily.traceClass`: the adjoint-invariant diagonal family.
 
 ## References
@@ -98,6 +100,15 @@ theorem schatten_one : schatten.{u, v, w} 𝕜 1 le_rfl = traceClass 𝕜 := by
   simp [ContinuousLinearMap.nuclearENorm_def]
 
 end OperatorIdealFamily
+
+/-- The extended Schatten gauge at `p = 1` is the nuclear gauge `Σ aₙ`. -/
+@[simp]
+theorem schattenGauge_one {𝕜 E F : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [CompleteSpace E]
+    [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [CompleteSpace F]
+    (X : E →L[𝕜] F) : schattenGauge 1 X = X.nuclearENorm := by
+  rw [schattenGauge_eq_tsum_of_ne_top 1 ENNReal.one_ne_top, ContinuousLinearMap.nuclearENorm_def]
+  simp
 
 namespace SymmetricOperatorIdealFamily
 

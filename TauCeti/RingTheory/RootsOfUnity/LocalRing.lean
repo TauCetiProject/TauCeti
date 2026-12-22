@@ -7,8 +7,11 @@ module
 
 public import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.FieldTheory.Separable
+import Mathlib.GroupTheory.OrderOfElement
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
 
 /-!
 # Roots of unity in a local ring and its residue field
@@ -21,12 +24,25 @@ residue field. This map is injective when the order is invertible in the ring.
 * `TauCeti.rootsOfUnityResidue`: the reduction homomorphism on roots of unity.
 * `TauCeti.rootsOfUnityResidue_injective`: reduction is injective on roots of unity of invertible
   order.
-* `TauCeti.eq_of_residue_eq_of_pow_eq_one`, `IsPrimitiveRoot.map_residue`: the same statement for
-  elements of the ring, and its consequence that reduction preserves primitive roots of unity of
-  invertible order.
+* `TauCeti.eq_of_residue_eq_of_pow_eq_one`, `IsPrimitiveRoot.map_residue`,
+  `IsPrimitiveRoot.le_natCard_residueField`: the same statement for elements of the ring, its
+  consequence that reduction preserves primitive roots of unity of invertible order, and the
+  resulting cardinality lower bound `n ≤ Nat.card (ResidueField R)`.
+* `TauCeti.exists_pow_eq_of_isRoot_cyclotomic`: when `n` is invertible, a root `ζ` of the
+  cyclotomic polynomial `Φ_n` generates all `n`-th roots of unity of the local ring, since its
+  residue is a primitive `n`-th root of unity.
 * `TauCeti.aeval_minpoly_eq_zero_of_aeval_residue_eq_zero`: a root of unity of invertible order
   whose residue is a root of the minimal polynomial of an integral root of unity is itself a root
   of that minimal polynomial.
+
+## Provenance
+
+`IsPrimitiveRoot.le_natCard_residueField` is adapted from
+`New.Selmer.le_card_residueField_of_isPrimitiveRoot` in
+`grh/src/Lib/General/NumberTheory/LargeResidueField.lean` of `lsernau/grh-lean`
+(https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `PadicAlgCl p` coefficient rings to
+arbitrary local rings with finite residue field.
 -/
 
 public section
@@ -81,6 +97,22 @@ theorem eq_of_residue_eq_of_pow_eq_one {n : ℕ} (hn : IsUnit (n : R)) {x y : R}
     rootsOfUnityResidue_injective hn (Subtype.ext (Units.ext (by simpa using h)))
   simpa using congrArg (fun u : rootsOfUnity n R ↦ ((u : Rˣ) : R)) h'
 
+/-- **A root of `Φ_n` generates the `n`-th roots of unity of a local ring.** If `n` is invertible
+in the local ring `R` and `ζ` is a root of the cyclotomic polynomial `Φ_n`, then every `n`-th root
+of unity of `R` is a power `ζ ^ i` with `i < n`. -/
+theorem exists_pow_eq_of_isRoot_cyclotomic {n : ℕ} (hn : IsUnit (n : R)) {ζ t : R}
+    (hζ : (cyclotomic n R).IsRoot ζ) (ht : t ^ n = 1) : ∃ i < n, ζ ^ i = t := by
+  have : NeZero n := ⟨by rintro rfl; simp at hn⟩
+  have : NeZero (n : ResidueField R) :=
+    ⟨by simpa only [map_natCast] using (residue_ne_zero_iff_isUnit _).2 hn⟩
+  have hζn : ζ ^ n = 1 := ((isRoot_cyclotomic_iff_isUnit_pow_sub_one hn).mp hζ).1
+  -- The residue of `ζ` is a primitive `n`-th root of unity, so it generates that of `t`.
+  obtain ⟨i, hi, he⟩ :=
+    (isPrimitiveRoot_map_of_isRoot_cyclotomic hζ (residue R)).eq_pow_of_pow_eq_one
+      (ξ := residue R t) (by rw [← map_pow, ht, map_one])
+  refine ⟨i, hi, eq_of_residue_eq_of_pow_eq_one hn ?_ ht (by rw [map_pow, he])⟩
+  rw [← pow_mul, mul_comm, pow_mul, hζn, one_pow]
+
 /-- Let `A` be an integrally closed domain, let `ζ` be an `n`-th root of unity of a domain `S`
 over `A` such that `ζ` is integral over `A`, and let `R` be a local domain over `A` in which `n` is
 invertible. An `n`-th root of unity `ξ` of `R` whose residue is a root of the minimal polynomial of
@@ -123,5 +155,12 @@ theorem map_residue {n : ℕ} (hn : IsUnit (n : R)) {ζ : R} (hζ : IsPrimitiveR
   refine TauCeti.eq_of_residue_eq_of_pow_eq_one hn
     (by rw [← pow_mul, mul_comm, pow_mul, hζ.pow_eq_one, one_pow]) (one_pow n) ?_
   rw [map_pow, hl, map_one]
+
+/-- **Residue field lower bound from a primitive root of unity of invertible order.** If a local
+ring `R` with finite residue field contains a primitive `n`-th root of unity and `n` is a unit
+in `R`, then `n ≤ Nat.card (ResidueField R)`. -/
+theorem le_natCard_residueField [Finite (ResidueField R)] {n : ℕ} {ζ : R}
+    (hζ : IsPrimitiveRoot ζ n) (hn : IsUnit (n : R)) : n ≤ Nat.card (ResidueField R) :=
+  (hζ.map_residue hn).eq_orderOf.le.trans orderOf_le_card
 
 end IsPrimitiveRoot

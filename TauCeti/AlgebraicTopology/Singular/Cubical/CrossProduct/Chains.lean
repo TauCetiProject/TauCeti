@@ -307,7 +307,7 @@ theorem crossProduct_ofCube {p q : ℕ} (c : SingularCube X p) (d : SingularCube
 product of the identity cubes of `Iᵖ` and `I^q` is the identity cube of `I^(p + q)`, on the
 nose. -/
 theorem map_appendHomeomorph_crossProduct_ofCube_id (p q : ℕ) :
-    map R (Fin.appendHomeomorph (X := I) p q : C((Fin p → I) × (Fin q → I), Fin (p + q) → I))
+    map R (Fin.appendHomeomorph (X := I) p q).toContinuousMap
         (p + q) (crossProduct (Fin p → I) (Fin q → I) R p q
           (ofCube (Fin p → I) R (ContinuousMap.id _))
           (ofCube (Fin q → I) R (ContinuousMap.id _))) =

@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.List.Rotate
 public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import TauCeti.NumberTheory.Modular.Relations
+import TauCeti.Algebra.Order.BigOperators.Group.List
 import TauCeti.Data.List.Rotate
 
 /-!
@@ -167,9 +168,23 @@ theorem halfTurn_def (c : ℤ) :
     halfTurn c = (T : PSL(2, ℤ)) ^ c * S * (T : PSL(2, ℤ)) ^ (-c) :=
   (rfl)
 
+/-- The half-turn about `c + i` is the class of `Tᶜ S T⁻ᶜ ∈ SL(2, ℤ)`. -/
+theorem halfTurn_eq_coe (c : ℤ) :
+    halfTurn c = ((T ^ c * S * T ^ (-c) : SL(2, ℤ)) : PSL(2, ℤ)) := by
+  simp only [halfTurn_def, QuotientGroup.mk_mul, QuotientGroup.mk_zpow]
+
 @[simp]
 theorem halfTurn_zero : halfTurn 0 = S := by
   simp [halfTurn_def]
+
+/-- The matrix of the representative `Tᶜ S T⁻ᶜ ∈ SL(2, ℤ)` of the half-turn about `c + i`. -/
+theorem coe_T_zpow_mul_S_mul_T_zpow_neg (c : ℤ) :
+    ((T ^ c * S * T ^ (-c) : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) =
+      !![c, -c ^ 2 - 1; 1, -c] := by
+  rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.coe_mul, coe_T_zpow,
+    coe_T_zpow, coe_S]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, sq, sub_eq_add_neg, add_comm]
 
 /-- The half-turn about `c + i` is the conjugate of `S` by `Tᶜ`. -/
 theorem halfTurn_eq_conj (c : ℤ) : halfTurn c = MulAut.conj ((T : PSL(2, ℤ)) ^ c) S := by
@@ -220,17 +235,22 @@ theorem halfTurn_ne_one (c : ℤ) : halfTurn c ≠ 1 := by
 /-- The half-turn about `c + i` acts on `ℍ` by `z ↦ c - 1 / (z - c)`. -/
 theorem coe_halfTurn_smul (c : ℤ) (z : ℍ) :
     ((halfTurn c • z : ℍ) : ℂ) = c - 1 / ((z : ℂ) - c) := by
-  have h : halfTurn c = ((T ^ c * S * T ^ (-c) : SL(2, ℤ)) : PSL(2, ℤ)) := by
-    simp only [halfTurn_def, QuotientGroup.mk_mul, QuotientGroup.mk_zpow]
-  rw [h]
+  rw [halfTurn_eq_coe]
   simp only [pslMk_smul, mul_smul, modular_T_zpow_smul, modular_S_smul, coe_vadd]
   push_cast
   rw [neg_add_eq_sub, inv_neg, one_div]
   ring
 
+/-- A half-turn inverts the squared distance to its real centre. -/
+theorem normSq_sub_halfTurn_smul (c : ℤ) (z : ℍ) :
+    Complex.normSq ((halfTurn c • z : ℍ) - (c : ℂ)) =
+      (Complex.normSq ((z : ℂ) - (c : ℂ)))⁻¹ := by
+  rw [coe_halfTurn_smul, sub_sub_cancel_left, one_div, Complex.normSq_neg, Complex.normSq_inv]
+
 /-- The half-turn about `c + i` fixes `c + i`. -/
 @[simp]
-theorem halfTurn_smul_vadd_I (c : ℤ) : halfTurn c • ((c : ℝ) +ᵥ I) = (c : ℝ) +ᵥ I := by
+theorem halfTurn_smul_vadd_I (c : ℤ) :
+    halfTurn c • ((c : ℝ) +ᵥ UpperHalfPlane.I) = (c : ℝ) +ᵥ UpperHalfPlane.I := by
   ext
   rw [coe_halfTurn_smul, coe_vadd, coe_I]
   push_cast
@@ -339,6 +359,20 @@ def cycleCenters (n : List ℕ) : Set ℤ :=
 theorem mem_cycleCenters_iff {c : ℤ} :
     c ∈ cycleCenters n ↔ ∃ k < n.length, ∃ j : ℤ, c = (n.take k).sum + j * n.sum :=
   Iff.rfl
+
+/-- If every digit is at least two, distinct cycle centres are at least two apart. -/
+theorem cycleCenters_separated (hdigits : ∀ d ∈ n, 2 ≤ d)
+    {a b : ℤ} (ha : a ∈ cycleCenters n) (hb : b ∈ cycleCenters n) (hab : a ≠ b) :
+    a + 2 ≤ b ∨ b + 2 ≤ a := by
+  obtain ⟨i, hi, p, rfl⟩ := mem_cycleCenters_iff.mp ha
+  obtain ⟨j, hj, q, rfl⟩ := mem_cycleCenters_iff.mp hb
+  rcases lt_trichotomy p q with hpq | rfl | hqp
+  · exact Or.inl (List.sum_take_add_mul_sum_add_le_of_period_lt hdigits hi hpq)
+  · rcases lt_trichotomy i j with hij | rfl | hji
+    · exact Or.inl (List.sum_take_add_mul_sum_add_le_of_index_lt hdigits hi hij p)
+    · exact (hab rfl).elim
+    · exact Or.inr (List.sum_take_add_mul_sum_add_le_of_index_lt hdigits hj hji p)
+  · exact Or.inr (List.sum_take_add_mul_sum_add_le_of_period_lt hdigits hj hqp)
 
 @[simp]
 theorem cycleCenters_nil : cycleCenters [] = ∅ := by
@@ -475,9 +509,7 @@ theorem map_conj_cycleGroup_rotate {r : ℕ} (hr : r ≤ n.length) :
   | succ r ih =>
     have hr' : r < n.length := by omega
     obtain ⟨t, ht⟩ : ∃ t, n.rotate r = n[r] :: t :=
-      ⟨n.drop (r + 1) ++ n.take r, by
-        rw [List.rotate_eq_drop_append_take hr'.le, List.drop_eq_getElem_cons hr',
-          List.cons_append]⟩
+      ⟨_, List.rotate_eq_getElem_cons_drop_append_take hr'⟩
     rw [← List.rotate_rotate, ht, List.rotate_cons_succ, List.rotate_zero,
       ← map_conj_cycleGroup_cons, ← ht, ← ih hr'.le, Subgroup.map_map, List.sum_take_succ _ _ hr']
     congr 1

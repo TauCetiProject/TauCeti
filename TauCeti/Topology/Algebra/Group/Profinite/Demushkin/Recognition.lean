@@ -60,6 +60,9 @@ which excludes `ℤ/2`, the finite Demushkin group, whose `cd_2` is infinite.
 
 * `TauCeti.CohomologicalDimensionLE.natCard_H2_sq_le_natCard_H2_ker`: a surjective character that
   cups trivially with `H¹(G, 𝔽_p)` has `|H²(G, 𝔽_p)|² ≤ |H²(ker χ, 𝔽_p)|`, when `cd_p G ≤ 2`.
+* `exists_cupFp_ne_zero_of_finrank_cohomFp_two_openSubgroup_index_eq`, in the same namespace: under
+  `dim H²(G, 𝔽_p) = 1` and `dim H²(U, 𝔽_p) = 1` for the subgroups of index `p`, no nonzero class
+  of `H¹(G, 𝔽_p)` cups trivially with all of `H¹(G, 𝔽_p)`.
 * `TauCeti.CohomologicalDimensionLE.isDemushkin_of_finrank_cohomFp_two_openSubgroup_index_eq`:
   the recognition criterion through `dim H²` of the open normal subgroups of index `p`.
 * `isDemushkin_of_topologicalGeneratorRankNat_openSubgroup_index_eq`, in the same namespace: the
@@ -149,7 +152,7 @@ theorem natCard_H2_sq_le_natCard_H2_ker (χ : G →ₜ* Multiplicative (ZMod p))
     erw [explicitMap2Equiv_apply]
     rw [explicitMap2_explicitCup11 (μ' := AddMonoidHom.mul) (hμ' := continuous_mul)
       (hequiv' := smul_mul_smul_of_smul_eq_self htriv)
-      (φ := (ContinuousMulEquiv.refl G : G →ₜ* G)) (fM := AddMonoidHom.id (ZMod p))
+      (φ := (ContinuousMulEquiv.refl G).toContinuousMonoidHom) (fM := AddMonoidHom.id (ZMod p))
       (fN := AddEquiv.ulift.toAddMonoidHom) (fP := AddEquiv.ulift.toAddMonoidHom)
       (hcM := continuous_id) (hcN := continuous_of_discreteTopology)
       (hcP := continuous_of_discreteTopology) (hfM := fun _ _ ↦ rfl) (hfN := fun _ _ ↦ rfl)
@@ -212,6 +215,64 @@ section Recognition
 variable (hcd : CohomologicalDimensionLE.{u} p G 2)
 include hcd
 
+/-- **`H²` of the subgroups of index `p` makes the cup product nondegenerate.** Let `G` be a
+profinite group with `cd_p G ≤ 2` and `dim H²(G, 𝔽_p) = 1` such that `dim H²(U, 𝔽_p) = 1` for every
+open normal subgroup `U` of index `p`. Then every nonzero `a ∈ H¹(G, 𝔽_p)` has `a ⌣ b ≠ 0` for some
+`b ∈ H¹(G, 𝔽_p)`. Otherwise the character `χ` of `a` would give
+`|H²(G, 𝔽_p)|² ≤ |H²(ker χ, 𝔽_p)|` (`natCard_H2_sq_le_natCard_H2_ker`), that is `p² ≤ p`. -/
+theorem exists_cupFp_ne_zero_of_finrank_cohomFp_two_openSubgroup_index_eq
+    (h2 : Module.finrank (ZMod p) (cohomFp p G 2) = 1)
+    (hU : ∀ U : OpenSubgroup G, (U : Subgroup G).Normal → (U : Subgroup G).index = p →
+      Module.finrank (ZMod p) (cohomFp p (U : Subgroup G) 2) = 1)
+    {a : cohomFp p G 1} (ha : a ≠ 0) : ∃ b, cupFp p G a b ≠ 0 := by
+  -- The explicit models need an action of `G` on `𝔽_p`; the trivial one is installed for the
+  -- duration of the proof and does not appear in the statement.
+  let _ := trivialZModAction p G
+  have htriv : ∀ (g : G) (m : ZMod p), g • m = m := fun _ _ ↦ rfl
+  have : ContinuousSMul G (ZMod p) := ⟨continuous_snd⟩
+  by_contra! hcon
+  -- the character `χ` of `a`
+  set x := cohomFpAddEquivH1 p G htriv a
+  set χ := Additive.toMul (H1EquivOfSmulEqSelf htriv x)
+  have hx : (H1EquivOfSmulEqSelf htriv).symm (Additive.ofMul χ) = x := by
+    rw [ofMul_toMul, AddEquiv.symm_apply_apply]
+  have hcup : ∀ y : H1 G (ZMod p), explicitCup11 G (ZMod p) (ZMod p) (ZMod p) AddMonoidHom.mul
+      continuous_mul (smul_mul_smul_of_smul_eq_self htriv)
+      ((H1EquivOfSmulEqSelf htriv).symm (Additive.ofMul χ)) y = 0 := fun y ↦ by
+    have h := (cupFp_eq_zero_iff p G htriv a ((cohomFpAddEquivH1 p G htriv).symm y)).1 (hcon _)
+    rw [AddEquiv.apply_symm_apply] at h
+    rw [hx]
+    exact h
+  -- `χ` is nonzero, hence onto, `𝔽_p` having prime order
+  have hχ : (χ : G →* Multiplicative (ZMod p)) ≠ 1 := fun h ↦ ha <| by
+    have h' : χ = 1 := ContinuousMonoidHom.ext fun g ↦ DFunLike.congr_fun h g
+    have hx0 : x = 0 := by rw [← hx, h', ofMul_one, map_zero]
+    exact (cohomFpAddEquivH1 p G htriv).map_eq_zero_iff.1 hx0
+  have hcardM : Nat.card (Multiplicative (ZMod p)) = p := by
+    rw [Nat.card_congr Multiplicative.toAdd, Nat.card_zmod]
+  have : Fact (Nat.card (Multiplicative (ZMod p))).Prime := ⟨by rw [hcardM]; exact hp.out⟩
+  have hrange : (χ : G →* Multiplicative (ZMod p)).range = ⊤ :=
+    ((χ : G →* Multiplicative (ZMod p)).range.eq_bot_or_eq_top_of_prime_card).resolve_left
+      fun h ↦ hχ (MonoidHom.range_eq_bot_iff.1 h)
+  -- its kernel is an open normal subgroup of index `p`
+  set N := (χ : G →* Multiplicative (ZMod p)).ker
+  have hNopen : IsOpen (N : Set G) := (isOpen_discrete {1}).preimage χ.continuous
+  have hNindex : N.index = p := by
+    rw [Subgroup.index_ker, hrange, Subgroup.card_top, hcardM]
+  have : CompactSpace N := isCompact_iff_compactSpace.mp (N.isClosed_of_isOpen hNopen).isCompact
+  have hN2 := hU ⟨N, hNopen⟩ (MonoidHom.normal_ker _) hNindex
+  have : Module.Finite (ZMod p) (cohomFp p N 2) := Module.finite_of_finrank_eq_succ hN2
+  have hcardN : Nat.card (H2 N (ZMod p)) = p := by
+    rw [natCard_H2_eq_pow_finrank_cohomFp_two p N fun n m ↦ htriv n m, hN2, pow_one]
+  have : Finite (H2 N (ZMod p)) :=
+    Nat.finite_of_card_ne_zero (by rw [hcardN]; exact hp.out.ne_zero)
+  have hle := natCard_H2_sq_le_natCard_H2_ker htriv hcd χ (MonoidHom.range_eq_top.1 hrange)
+    hcup
+  have : Module.Finite (ZMod p) (cohomFp p G 2) := Module.finite_of_finrank_eq_succ h2
+  rw [natCard_H2_eq_pow_finrank_cohomFp_two p G htriv, h2, pow_one, hcardN] at hle
+  have := hp.out.two_le
+  nlinarith
+
 /-- **Recognition of Demushkin groups by `H²` of the subgroups of index `p`** (NSW (3.9.15), the
 implication from (ii) to (i), in the sharpened form over the subgroups of index `p`). Let `G` be a
 topologically finitely generated pro-`p` group with `cd_p G ≤ 2` and `dim H²(G, 𝔽_p) = 1`. If
@@ -222,57 +283,8 @@ theorem isDemushkin_of_finrank_cohomFp_two_openSubgroup_index_eq (hG : IsProP p 
     (hU : ∀ U : OpenSubgroup G, (U : Subgroup G).Normal → (U : Subgroup G).index = p →
       Module.finrank (ZMod p) (cohomFp p (U : Subgroup G) 2) = 1) :
     IsDemushkin p G := by
-  -- A nonzero class `a ∈ H¹(G, 𝔽_p)` with `a ⌣ H¹(G, 𝔽_p) = 0` would give a character `χ` with
-  -- `|H²(G, 𝔽_p)|² ≤ |H²(ker χ, 𝔽_p)|` (`natCard_H2_sq_le_natCard_H2_ker`), that is `p² ≤ p`.
-  -- The explicit models need an action of `G` on `𝔽_p`; the trivial one is installed for the
-  -- duration of the proof and does not appear in the statement.
-  let _ := trivialZModAction p G
-  have htriv : ∀ (g : G) (m : ZMod p), g • m = m := fun _ _ ↦ rfl
-  have : ContinuousSMul G (ZMod p) := ⟨continuous_snd⟩
-  have hsep : ∀ a : cohomFp p G 1, a ≠ 0 → ∃ b, cupFp p G a b ≠ 0 := by
-    intro a ha
-    by_contra! hcon
-    -- the character `χ` of `a`
-    set x := cohomFpAddEquivH1 p G htriv a
-    set χ := Additive.toMul (H1EquivOfSmulEqSelf htriv x)
-    have hx : (H1EquivOfSmulEqSelf htriv).symm (Additive.ofMul χ) = x := by
-      rw [ofMul_toMul, AddEquiv.symm_apply_apply]
-    have hcup : ∀ y : H1 G (ZMod p), explicitCup11 G (ZMod p) (ZMod p) (ZMod p) AddMonoidHom.mul
-        continuous_mul (smul_mul_smul_of_smul_eq_self htriv)
-        ((H1EquivOfSmulEqSelf htriv).symm (Additive.ofMul χ)) y = 0 := fun y ↦ by
-      have h := (cupFp_eq_zero_iff p G htriv a ((cohomFpAddEquivH1 p G htriv).symm y)).1 (hcon _)
-      rw [AddEquiv.apply_symm_apply] at h
-      rw [hx]
-      exact h
-    -- `χ` is nonzero, hence onto, `𝔽_p` having prime order
-    have hχ : (χ : G →* Multiplicative (ZMod p)) ≠ 1 := fun h ↦ ha <| by
-      have h' : χ = 1 := ContinuousMonoidHom.ext fun g ↦ DFunLike.congr_fun h g
-      have hx0 : x = 0 := by rw [← hx, h', ofMul_one, map_zero]
-      exact (cohomFpAddEquivH1 p G htriv).map_eq_zero_iff.1 hx0
-    have hcardM : Nat.card (Multiplicative (ZMod p)) = p := by
-      rw [Nat.card_congr Multiplicative.toAdd, Nat.card_zmod]
-    have : Fact (Nat.card (Multiplicative (ZMod p))).Prime := ⟨by rw [hcardM]; exact hp.out⟩
-    have hrange : (χ : G →* Multiplicative (ZMod p)).range = ⊤ :=
-      ((χ : G →* Multiplicative (ZMod p)).range.eq_bot_or_eq_top_of_prime_card).resolve_left
-        fun h ↦ hχ (MonoidHom.range_eq_bot_iff.1 h)
-    -- its kernel is an open normal subgroup of index `p`
-    set N := (χ : G →* Multiplicative (ZMod p)).ker
-    have hNopen : IsOpen (N : Set G) := (isOpen_discrete {1}).preimage χ.continuous
-    have hNindex : N.index = p := by
-      rw [Subgroup.index_ker, hrange, Subgroup.card_top, hcardM]
-    have : CompactSpace N := isCompact_iff_compactSpace.mp (N.isClosed_of_isOpen hNopen).isCompact
-    have hN2 := hU ⟨N, hNopen⟩ (MonoidHom.normal_ker _) hNindex
-    have : Module.Finite (ZMod p) (cohomFp p N 2) := Module.finite_of_finrank_eq_succ hN2
-    have hcardN : Nat.card (H2 N (ZMod p)) = p := by
-      rw [natCard_H2_eq_pow_finrank_cohomFp_two p N fun n m ↦ htriv n m, hN2, pow_one]
-    have : Finite (H2 N (ZMod p)) :=
-      Nat.finite_of_card_ne_zero (by rw [hcardN]; exact hp.out.ne_zero)
-    have hle := natCard_H2_sq_le_natCard_H2_ker htriv hcd χ (MonoidHom.range_eq_top.1 hrange)
-      hcup
-    have : Module.Finite (ZMod p) (cohomFp p G 2) := Module.finite_of_finrank_eq_succ h2
-    rw [natCard_H2_eq_pow_finrank_cohomFp_two p G htriv, h2, pow_one, hcardN] at hle
-    have := hp.out.two_le
-    nlinarith
+  have hsep : ∀ a : cohomFp p G 1, a ≠ 0 → ∃ b, cupFp p G a b ≠ 0 := fun _ ha ↦
+    hcd.exists_cupFp_ne_zero_of_finrank_cohomFp_two_openSubgroup_index_eq h2 hU ha
   exact
     { isProP := hG
       finite_cohomFp_one := hG.finite_cohomFp_one_iff.2 hfg
@@ -341,14 +353,7 @@ theorem isDemushkin_iff_finrank_cohomFp_two_openSubgroup :
     exact ⟨hD.cohomologicalDimensionAt_eq_two, fun U _ ↦ hD.finrank_cohomFp_two_openSubgroup U⟩
   -- the one-relator hypothesis is the case `U = ⊤`, transported along `G ≃ₜ* ⊤`
   have h2 : Module.finrank (ZMod p) (cohomFp p G 2) = 1 :=
-    (finrank_cohomFp_two_congr p
-      ({ toFun := fun x ↦ ⟨x, Subgroup.mem_top x⟩
-         invFun := Subtype.val
-         left_inv := fun _ ↦ rfl
-         right_inv := fun _ ↦ rfl
-         map_mul' := fun _ _ ↦ rfl
-         continuous_toFun := continuous_id.subtype_mk fun x ↦ Subgroup.mem_top x
-         continuous_invFun := continuous_subtypeVal } : G ≃ₜ* (⊤ : Subgroup G))).trans
+    (finrank_cohomFp_two_congr p Subgroup.topContinuousMulEquiv.symm).trans
       (hU ⊤ Subgroup.normal_top)
   exact CohomologicalDimensionLE.isDemushkin_of_finrank_cohomFp_two_openSubgroup_index_eq
     ((cohomologicalDimensionAt_le_iff p G 2).1 hcd.le) hG hfg h2 fun U hUn _ ↦ hU U hUn

@@ -157,13 +157,6 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
-/-- `G` acts continuously on the ambient trivial coefficients. The name is given explicitly:
-the sibling `Evens` files carry the same local instance, so an anonymous one here would be
-auto-assigned the name `Evens.Restriction` already owns, and the plain name is taken by
-`Evens.Corestriction`. -/
-local instance continuousSMul_trivialF2_ambient : ContinuousSMul G (trivialF2 G).V :=
-  (isSmoothDiscrete_trivialF2 G).continuousSMul
-
 /-- The quotient graph cocycle, which is `evensGraphCocycle` for the open subgroup `U / N` of
 `G / N`, with its values transported to the fixed-point coefficient object expected by explicit
 inflation. -/
@@ -218,7 +211,7 @@ theorem explicitInfl2_evensGraphCocycle (U : OpenSubgroup G) (hNU : N ≤ U)
   rw [cocyclesMap2_apply]
   simp only [AddSubgroup.coe_subtype]
   rw [coe_evensGraphCocycleFixedPoints]
-  simp only [Subgroup.quotientMkContinuousMonoidHom_apply, coe_evensGraphCocycle,
+  simp only [QuotientTopGroup.mk_apply, coe_evensGraphCocycle,
     trivialF2Equiv_apply_trivialF2QuotientEquivFixedPoints, AddEquiv.apply_symm_apply]
   exact (evensGraphCochain_quotient U hNU s α g h).symm
 
