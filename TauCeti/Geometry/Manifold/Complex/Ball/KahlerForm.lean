@@ -44,8 +44,8 @@ formalized here.
   of `ω` and `g`.
 * `TauCeti.ComplexUnitBall.isKahler_kahlerForm`, `TauCeti.ComplexUnitBall.isKahlerMetric`: `ω` is a
   Kähler form, in particular closed, and `g` is a Kähler metric with fundamental form `ω`.
-* `TauCeti.ComplexUnitBall.ddbarSmoothForm_neg_log_det`: `-i∂∂bar log det h = -(n + 1) ω`, for `h` the
-  matrix of the Levi form of the potential in an orthonormal basis.
+* `TauCeti.ComplexUnitBall.ddbarSmoothForm_neg_log_det`: `-i∂∂bar log det h = -(n + 1) ω`, for `h`
+  the matrix of the Levi form of the potential in an orthonormal basis.
 * `TauCeti.ComplexUnitBall.mpullback_map_kahlerForm`: the restriction of `ω` to a sub-ball through
   the origin is the Kähler form of the sub-ball.
 
