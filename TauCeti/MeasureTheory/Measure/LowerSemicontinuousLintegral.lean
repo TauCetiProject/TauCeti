@@ -154,24 +154,12 @@ theorem le_liminf_lintegral_prodMk_of_tendsto_finiteMeasure {X Ω ι : Type*}
     ⟨fun y ↦ (z, y), continuous_const.prodMk continuous_id⟩).comp
       ((↑) : ℝ≥0 → ℝ) NNReal.isometry_coe.lipschitzWith
   have hg (z : X) (y : Ω) : g z y = (lscApprox F n (z, y) : ℝ) := rfl
-  have hgdist (z : X) : dist (g x) (g z) ≤ n * dist x z := by
+  have hgL : LipschitzWith (n : ℝ≥0) g := by
+    refine LipschitzWith.of_dist_le_mul fun z w ↦ ?_
     refine (BoundedContinuousFunction.dist_le (by positivity)).2 fun y ↦ ?_
     rw [hg, hg, Real.dist_eq, ← NNReal.dist_eq]
-    simpa using (lipschitzWith_lscApprox F n).dist_le_mul (x, y) (z, y)
-  have hdist : Tendsto (fun i ↦ dist x (xs i)) l (𝓝 0) := by
-    simpa using (tendsto_const_nhds (x := x)).dist hx
-  have hglim : Tendsto (fun i ↦ g (xs i)) l (𝓝 (g x)) := by
-    rw [Metric.tendsto_nhds]
-    intro ε hε
-    filter_upwards [Metric.tendsto_nhds.1 hdist (ε / (n + 1)) (by positivity)] with i hi
-    calc
-      dist (g (xs i)) (g x) = dist (g x) (g (xs i)) := dist_comm _ _
-      _ ≤ n * dist x (xs i) := hgdist _
-      _ < ε := by
-        calc
-          (n : ℝ) * dist x (xs i) ≤ n * (ε / (n + 1)) :=
-            mul_le_mul_of_nonneg_left (by simpa using hi.le) (by positivity)
-          _ < ε := by rw [mul_div_assoc', div_lt_iff₀ (by positivity)]; nlinarith
+    simpa using (lipschitzWith_lscApprox F n).dist_le_mul (z, y) (w, y)
+  have hglim : Tendsto (fun i ↦ g (xs i)) l (𝓝 (g x)) := (hgL.continuous.tendsto x).comp hx
   have hreal := FiniteMeasure.tendsto_integral_of_tendstoUniformly hν
     (BoundedContinuousFunction.tendsto_iff_tendstoUniformly.1 hglim)
     (.of_forall fun i ↦ (g (xs i)).continuous.aestronglyMeasurable)

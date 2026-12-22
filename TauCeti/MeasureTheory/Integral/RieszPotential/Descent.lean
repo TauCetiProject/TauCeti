@@ -51,7 +51,7 @@ theorem rieszPotential_le_liminf {ι : Type*} {l : Filter ι} (α : ℝ) {μs : 
     (continuous_eNorm.comp (continuous_fst.sub continuous_snd))
   -- Fold the expanded Riesz kernel into `krn` before applying the general vague Fatou lemma.
   change (∫⁻ y, krn (x, y) ∂μ) ≤ liminf (fun i ↦ ∫⁻ y, krn (xs i, y) ∂μs i) l
-  exact le_liminf_lintegral_of_tendsto_integral_compactlySupported
+  exact le_liminf_lintegral_prodMk_of_tendsto_integral_compactlySupported
     hkrn.lowerSemicontinuous hμ hx
 
 end TauCeti

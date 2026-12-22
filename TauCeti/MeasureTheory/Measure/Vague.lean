@@ -34,7 +34,7 @@ measures `χ μs i`
 these agree with `μs i` on the set when `χ` is a cutoff equal to one there
 (`MeasureTheory.withDensity_apply_eq_self_of_eqOn_one`). The same localization, followed by
 exhaustion by compact closed balls, proves Fatou's lemma for a lower semicontinuous kernel with a
-converging parameter (`TauCeti.le_liminf_lintegral_of_tendsto_integral_compactlySupported`).
+converging parameter (`TauCeti.le_liminf_lintegral_prodMk_of_tendsto_integral_compactlySupported`).
 
 In the other direction, a mass bound on an open neighbourhood `V` of a compact set `K` passes to
 the limit measure of `K` (`IsCompact.measure_le_of_tendsto_integral`). This holds on a locally
@@ -126,7 +126,7 @@ open _root_.MeasureTheory
 if locally finite measures `μs i` converge vaguely to `μ`, `xs i` tends to `x`, and `F` is lower
 semicontinuous on the product, then the integral of `F (x, ·)` against `μ` is at most the lower
 limit of the integrals of `F (xs i, ·)` against `μs i`. -/
-theorem le_liminf_lintegral_of_tendsto_integral_compactlySupported {X Ω ι : Type*}
+theorem le_liminf_lintegral_prodMk_of_tendsto_integral_compactlySupported {X Ω ι : Type*}
     [PseudoMetricSpace X] [PseudoMetricSpace Ω] [ProperSpace Ω]
     [MeasurableSpace Ω] [BorelSpace Ω] {l : Filter ι} {μs : ι → Measure Ω} {μ : Measure Ω}
     [∀ i, IsLocallyFiniteMeasure (μs i)] [IsLocallyFiniteMeasure μ] {F : X × Ω → ℝ≥0∞}
