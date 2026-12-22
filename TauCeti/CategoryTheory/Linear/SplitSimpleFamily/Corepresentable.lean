@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Linear.Yoneda
 public import TauCeti.CategoryTheory.Linear.SplitSimpleFamily.Basic
-public import TauCeti.CategoryTheory.Preadditive.UniversalElement
+public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.UniversalElement
 
 /-!
 # Corepresentability of linear functors on split semisimple categories
