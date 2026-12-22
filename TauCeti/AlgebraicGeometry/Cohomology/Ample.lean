@@ -19,7 +19,6 @@ import TauCeti.AlgebraicGeometry.Modules.FiniteType
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
-import TauCeti.AlgebraicGeometry.IdealSheaf.TensorSequence
 import TauCeti.AlgebraicGeometry.LineBundle.Affine.Nonvanishing
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
 
@@ -149,22 +148,12 @@ theorem exists_isAffineOpen_nonvanishingLocus_of_subsingleton_cohomology_one
       · exact Or.inr fun h ↦ hv (Set.mem_singleton_iff.mp h ▸ hxU))
     (bot_unique fun v hv ↦ hv.2 (hUx v hv.1)) (y := y) (show ι y ∈ U from hy ▸ hxU)
   -- Lift the section that generates at `x` and vanishes off `U`.
-  rw [← nonvanishingLocus_hom_app (eqToIso (pullback_obj_obj ι M))] at hyg hgU
-  obtain ⟨(z : Γ(M.obj, ⊤)), hz⟩ :=
-    I.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
-    ((toFiniteLocallyFree X).obj M) hvan (eqToHom (pullback_obj_obj ι M) |>.app ⊤ g)
-  have hz' : ι ⁻¹ᵁ M.obj.nonvanishingLocus z =
-      ((Scheme.Modules.pullback ι).obj M.obj).nonvanishingLocus
-        ((eqToIso (pullback_obj_obj ι M)).hom.app ⊤ g) := by
-    have h := ι.nonvanishingLocus_pullbackSectionsLE (M := M.obj) ι.preimage_top.ge z
-    rw [top_inf_eq] at h
-    -- `(toFiniteLocallyFree X).obj M` has underlying sheaf `M.obj` by definition.
-    exact h.symm.trans (congrArg _ hz)
+  obtain ⟨z, hz⟩ := M.exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one I hvan g
   have hzU : M.obj.nonvanishingLocus z ≤ U := fun w hw ↦ by
     by_contra hwU
     obtain ⟨v, rfl⟩ : w ∈ Set.range ι := hrange ▸ Set.mem_insert_of_mem x hwU
-    exact hwU (hgU (hz'.le hw))
-  exact ⟨z, hy ▸ hz'.ge hyg, hzU,
+    exact hwU (hgU (hz.le hw))
+  exact ⟨z, hy ▸ hz.ge hyg, hzU,
     inf_eq_right.mpr hzU ▸ hU.inf_nonvanishingLocus le_top z⟩
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

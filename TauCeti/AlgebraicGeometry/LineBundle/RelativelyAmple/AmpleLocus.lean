@@ -11,9 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.ClosedFiber
 import TauCeti.AlgebraicGeometry.Descent.Ample
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
-import TauCeti.AlgebraicGeometry.Limits.Noetherian.Approximation
-import TauCeti.AlgebraicGeometry.Limits.Proper
-import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
+import TauCeti.AlgebraicGeometry.LineBundle.Limit.Noetherian
 import TauCeti.AlgebraicGeometry.Morphisms.Affine.TargetLocal
 
 /-!
@@ -118,54 +116,14 @@ private theorem exists_isAffineOpen_isAmple_pullback_ι_of_isLocallyNoetherian
   refine isAmple_of_isAmple_pullback_closedFiber H ?_
   rwa [pullback_comp, IsPullback.lift_fst]
 
-/-- A proper family of finite presentation over an affine scheme, with a line-bundle class on its
-source, is the base change of a proper family over a Noetherian affine scheme, and the class is
-pulled back from the source of that family. -/
-private theorem exists_isPullback_isNoetherian_of_isAffine [IsAffine S] (f : X ⟶ S) [IsProper f]
-    [LocallyOfFinitePresentation f] (a : LineBundleClass X) :
-    ∃ (T Y : Scheme.{u}) (_ : IsAffine T) (_ : IsNoetherian T) (g : Y ⟶ T) (_ : IsProper g)
-      (h : X ⟶ Y) (q : S ⟶ T) (b : LineBundleClass Y), IsPullback h f g q ∧ pullback h b = a := by
-  -- Write `S` as a limit of Noetherian affine schemes, and descend `f` to a stage `i`.
-  obtain ⟨J, _, _, D, π, ⟨hc⟩, htrans, hstage⟩ := S.exists_isLimit_noetherian_of_isAffine
-  have {i j : J} (t : i ⟶ j) : IsAffineHom (D.map t) := htrans t
-  have (j : J) : IsAffine (D.obj j) := (hstage j).1
-  have (j : J) : IsNoetherian (D.obj j) := (hstage j).2.1
-  obtain ⟨i₀⟩ : Nonempty J := IsCofiltered.nonempty
-  obtain ⟨i, X₀, f₀, _, _, p, H₀⟩ := hc.exists_isPullback_of_isProper i₀ f
-  -- Descend the class to the base change of `X₀` to a later stage `j`.
-  let e : X ≅ (Limits.pullback (π.app i) f₀) := H₀.flip.isoPullback
-  have hcD := hc.pullbackOver f₀
-  have : CompactSpace X₀ := QuasiCompact.compactSpace_of_compactSpace f₀
-  have : QuasiSeparatedSpace X₀ := quasiSeparatedSpace_of_quasiSeparated f₀
-  have : IsAffineHom (Limits.pullback.snd (D.map (𝟙 i)) f₀) := inferInstance
-  have : CompactSpace ((D.pullbackOver f₀).obj (Over.mk (𝟙 i))) :=
-    QuasiCompact.compactSpace_of_compactSpace (Limits.pullback.snd (D.map (𝟙 i)) f₀)
-  have : QuasiSeparatedSpace ((D.pullbackOver f₀).obj (Over.mk (𝟙 i))) :=
-    quasiSeparatedSpace_of_quasiSeparated (Limits.pullback.snd (D.map (𝟙 i)) f₀)
-  obtain ⟨j, b, hb⟩ := hcD.exists_lineBundleClass_pullback_eq (Over.mk (𝟙 i)) (pullback e.inv a)
-  let q : S ⟶ D.obj j.left := π.app j.left
-  let h : X ⟶ Limits.pullback (D.map j.hom) f₀ :=
-    e.hom ≫ ((Cone.mk S π).pullbackOver f₀).π.app j
-  refine ⟨D.obj j.left, _, inferInstance, inferInstance, Limits.pullback.fst (D.map j.hom) f₀,
-    inferInstance, h, q, b, ?_, ?_⟩
-  · refine IsPullback.of_right (h₁₂ := Limits.pullback.snd (D.map j.hom) f₀) (v₁₃ := f₀)
-      (h₂₂ := D.map j.hom) ?_ ?_ (IsPullback.of_hasPullback _ _).flip
-    · have hp : h ≫ Limits.pullback.snd (D.map j.hom) f₀ = p := by
-        simp only [h, e, Category.assoc, Limits.pullback.lift_snd, Category.comp_id]
-        exact H₀.flip.isoPullback_hom_snd
-      have hq : q ≫ D.map j.hom = π.app i := (Cone.mk S π).w j.hom
-      rwa [hp, hq]
-    · simp only [h, e, q, Category.assoc, Limits.pullback.lift_fst]
-      exact H₀.flip.isoPullback_hom_fst_assoc _
-  · rw [← pullback_comp, hb, pullback_comp, Iso.hom_inv_id, pullback_id]
-
 /-- Over an affine base, a class ample on the fibre over `s` is ample over an affine open
 neighbourhood of `s`. -/
 private theorem exists_isAffineOpen_isAmple_pullback_ι_of_isAffine [IsAffine S] (f : X ⟶ S)
     [IsProper f] [LocallyOfFinitePresentation f] {a : LineBundleClass X} {s : S}
     (ha : (pullback (f.fiberι s) a).IsAmple) :
     ∃ U : S.Opens, IsAffineOpen U ∧ s ∈ U ∧ (pullback (f ⁻¹ᵁ U).ι a).IsAmple := by
-  obtain ⟨T, Y, _, _, g, _, h, q, b, H, rfl⟩ := exists_isPullback_isNoetherian_of_isAffine f a
+  obtain ⟨T, _, _, Y, _, g, _, _, h, q, b, H, rfl⟩ :=
+    f.exists_isPullback_over_noetherian_lineBundleClass_pullback_eq a
   -- Apply the Noetherian case over `T`, and pull back.
   obtain ⟨U, hU, hsU, hUb⟩ := exists_isAffineOpen_isAmple_pullback_ι_of_isLocallyNoetherian g
     ((isAmple_pullback_fiberι_iff_of_isPullback H b s).mp ha)

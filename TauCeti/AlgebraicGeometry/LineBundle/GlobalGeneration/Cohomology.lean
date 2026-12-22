@@ -35,13 +35,17 @@ QPainleve (https://github.com/q-painleve-lean/QPainleve, file
 `QPainleve/AlgebraicGeometry/IdealSheaf/Tensor/GlobalGeneration.lean`, Apache 2.0), which lifts
 sections from the zero scheme of `s` instead.
 
-For an affine closed subscheme `V(I)`, the vanishing of `H¹(X, M ⊗ I)` lets a section
-of a line bundle `M` that generates at a point of `V(I)` lift to a global section on `X`.
+For a closed subscheme `V(I)`, the vanishing of `H¹(X, M ⊗ I)` lets every section over `V(I)` of
+the restriction of a line bundle `M` lift to a global section on `X`, whose nonvanishing locus meets
+`V(I)` in that of the given section. If `V(I)` is affine, each of its points has a section of the
+restriction generating there.
 
 ## Main results
 
 * `InvertibleSheaf.isGloballyGenerated_tensorObj_of_subsingleton_cohomology_one`, in the
   namespace `TauCeti.AlgebraicGeometry`: the global generation statement above.
+* `InvertibleSheaf.exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one`:
+  lifting a section from a closed subscheme, with control of the nonvanishing locus.
 * `InvertibleSheaf.exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one`:
   lifting a section that generates at a point of an affine closed subscheme.
 
@@ -67,6 +71,25 @@ open _root_.AlgebraicGeometry.Scheme.Modules _root_.TauCeti.AlgebraicGeometry.Sc
 
 variable {X : Scheme.{u}}
 
+/-- **Lifting sections from a closed subscheme.** Let `M` be a line bundle and `I` an ideal sheaf
+with `H¹(X, M ⊗ I) = 0`. For every global section `g` of the restriction of `M` to `V(I)` there is
+a global section `z` of `M` whose nonvanishing locus meets `V(I)` in that of `g`. -/
+theorem exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one (M : InvertibleSheaf X)
+    (I : X.IdealSheafData) (hvan : Subsingleton (Cohomology (M.obj ⊗ I.sheaf) 1))
+    (g : Γ(((pullback I.subschemeι).obj M).obj, ⊤)) :
+    ∃ z : Γ(M.obj, ⊤), I.subschemeι ⁻¹ᵁ M.obj.nonvanishingLocus z =
+      ((pullback I.subschemeι).obj M).obj.nonvanishingLocus g := by
+  obtain ⟨(z : Γ(M.obj, ⊤)), hz⟩ :=
+    I.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
+      ((toFiniteLocallyFree X).obj M) hvan (eqToHom (pullback_obj_obj I.subschemeι M) |>.app ⊤ g)
+  refine ⟨z, ?_⟩
+  have h := I.subschemeι.nonvanishingLocus_pullbackSectionsLE (M := M.obj)
+    I.subschemeι.preimage_top.ge z
+  rw [top_inf_eq] at h
+  rw [← nonvanishingLocus_hom_app (eqToIso (pullback_obj_obj I.subschemeι M)) g]
+  -- `(toFiniteLocallyFree X).obj M` has underlying sheaf `M.obj` by definition.
+  exact h.symm.trans (congrArg _ hz)
+
 /-- **Sections nonvanishing along an affine closed subscheme.** Let `M` be a line bundle and `I` an
 ideal sheaf cutting out an affine closed subscheme. If `H¹(X, M ⊗ I) = 0`, then every point of
 `V(I)` lies in the nonvanishing locus of a global section of `M`: a section of the restriction
@@ -79,17 +102,9 @@ theorem exists_mem_nonvanishingLocus_of_subsingleton_cohomology_one (M : Inverti
   -- A section of the restriction of `M` to the affine `V(I)` not vanishing at `y` ...
   obtain ⟨t, ht⟩ := isGloballyGenerated_iff.mp
     ((pullback I.subschemeι).obj M).isGloballyGenerated_of_isAffine y
-  rw [← nonvanishingLocus_hom_app (eqToIso (pullback_obj_obj I.subschemeι M))] at ht
-  -- ... is the restriction of a global section `z` of `M`, as `H¹(X, M ⊗ I) = 0`.
-  obtain ⟨z, hz⟩ := I.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
-    ((toFiniteLocallyFree X).obj M) hvan (eqToHom (pullback_obj_obj I.subschemeι M) |>.app ⊤ t)
-  refine ⟨z, ?_⟩
-  have hy : y ∈ ((Scheme.Modules.pullback I.subschemeι).obj M.obj).nonvanishingLocus
-      (I.subschemeι.pullbackSectionsLE M.obj ⊤ ⊤ I.subschemeι.preimage_top.ge z) := by
-    -- `(toFiniteLocallyFree X).obj M` has underlying sheaf `M.obj` by definition.
-    exact hz ▸ ht
-  rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE] at hy
-  exact hy.2
+  -- ... lifts to a global section `z` of `M`, as `H¹(X, M ⊗ I) = 0`.
+  obtain ⟨z, hz⟩ := M.exists_preimage_nonvanishingLocus_eq_of_subsingleton_cohomology_one I hvan t
+  exact ⟨z, hz.ge ht⟩
 
 /-- At a zero `x` of `s` in the affine open `U`, a section of `B ⊗ M` over `U` generating at `x`
 is corrected by a section vanishing at `x` so that it extends to a global section. -/
