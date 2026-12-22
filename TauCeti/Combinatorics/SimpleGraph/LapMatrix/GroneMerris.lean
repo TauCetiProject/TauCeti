@@ -9,9 +9,8 @@ public import Mathlib.Combinatorics.SimpleGraph.Clique
 public import TauCeti.Combinatorics.SimpleGraph.Degree
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Analysis.Matrix.Eigenvalues.Inertia
-import TauCeti.Analysis.Matrix.Eigenvalues.Variational
-import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Finite
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.AddEdges
@@ -39,9 +38,10 @@ outside `K` has degree below `c`. These are the hypotheses of the lemma of Bai o
 
 The steps are the following.
 
-* *Ky Fan's inequality* (`SimpleGraph.prefixSum_lapEigenvalues_sup_le`):
-  `∑_{i ≤ k} νᵢ(G ⊔ H) ≤ ∑_{i ≤ k} νᵢ(G) + ∑_{i ≤ k} νᵢ(H)`, and the prefix sums of a graph are
-  at most `2 #E`.
+* *Ky Fan's inequality* (`SimpleGraph.prefixSum_lapEigenvalues_sup_le`, proved with the other
+  facts on adding edges): `∑_{i ≤ k} νᵢ(G ⊔ H) ≤ ∑_{i ≤ k} νᵢ(G) + ∑_{i ≤ k} νᵢ(H)`, and the prefix
+  sums of a graph are at most `2 #E`
+  (`SimpleGraph.prefixSum_lapEigenvalues_le_two_mul_card_edgeFinset`).
 * *Step 1* (`SimpleGraph.sum_conjDegree_sub_prefixSum_lapEigenvalues_sdiff_le`): deleting edges
   whose ends have degree at most `t` lowers the right side by twice the number of deleted edges
   and the left side by at most as much, so the slack (right side minus left side) does not
@@ -65,7 +65,6 @@ its complement, a split graph with clique `Kᶜ`, is.
 
 ## Main results
 
-* `SimpleGraph.prefixSum_lapEigenvalues_sup_le`: Ky Fan's inequality for graph Laplacians.
 * `SimpleGraph.sum_conjDegree_sub_prefixSum_lapEigenvalues_sdiff_le`,
   `SimpleGraph.sum_conjDegree_sub_prefixSum_lapEigenvalues_le_of_le`: the Grone–Merris slack
   under deleting edges between vertices of small degree and adding edges between vertices of
@@ -93,67 +92,6 @@ open Finset Matrix TauCeti
 namespace SimpleGraph
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
-
-section KyFan
-
-variable {G H : SimpleGraph V} [DecidableRel G.Adj] [DecidableRel H.Adj]
-
-/-- Adding edges does not decrease the sum of the `k` largest Laplacian eigenvalues. -/
-theorem prefixSum_lapEigenvalues_le_of_le (h : G ≤ H) (k : ℕ) :
-    prefixSum k G.lapEigenvalues ≤ prefixSum k H.lapEigenvalues :=
-  prefixSum_mono k (lapEigenvalues_le_of_le h)
-
-/-- **Ky Fan's inequality for graph Laplacians**: the sum of the `k` largest Laplacian
-eigenvalues of `G ⊔ H` is at most the sum of those of `G` and of `H`. -/
-theorem prefixSum_lapEigenvalues_sup_le [DecidableRel (G ⊔ H).Adj] (k : ℕ) :
-    prefixSum k (G ⊔ H).lapEigenvalues ≤
-      prefixSum k G.lapEigenvalues + prefixSum k H.lapEigenvalues := by
-  classical
-  -- `G ⊔ H` is the edge-disjoint union of `G` and `H \ G`, whose Laplacians add up.
-  have hdisj : prefixSum k (G ⊔ H \ G).lapEigenvalues ≤
-      prefixSum k G.lapEigenvalues + prefixSum k (H \ G).lapEigenvalues := by
-    simp only [lapEigenvalues_def]
-    rw [IsHermitian.eigenvalues₀_congr (lapMatrix_sup_of_disjoint ℝ disjoint_sdiff_self_right) _
-      ((G.isHermitian_lapMatrix ℝ).add ((H \ G).isHermitian_lapMatrix ℝ))]
-    exact IsHermitian.prefixSum_eigenvalues₀_add_le _ _ k
-  have heq : prefixSum k (G ⊔ H).lapEigenvalues = prefixSum k (G ⊔ H \ G).lapEigenvalues := by
-    congr! 2
-    exact (sup_sdiff_self _ _).symm
-  linarith [prefixSum_lapEigenvalues_le_of_le (G := H \ G) (H := H) sdiff_le k]
-
-omit [DecidableEq V] [DecidableRel H.Adj] in
-/-- The degree of a vertex in `G` is its degree in `G ⊓ H` plus its degree in `G \ H`. -/
-private theorem degree_eq_degree_inf_add_degree_sdiff [DecidableRel (G ⊓ H).Adj]
-    [DecidableRel (G \ H).Adj] (v : V) : G.degree v = (G ⊓ H).degree v + (G \ H).degree v := by
-  have := degree_sup_of_disjoint (G₁ := G ⊓ H) (G₂ := G \ H) v disjoint_inf_sdiff
-  convert this using 2
-  exact (sup_inf_sdiff G H).symm
-
-end KyFan
-
-section Bounds
-
-variable (G : SimpleGraph V) [DecidableRel G.Adj]
-
-/-- The sum of any number of the largest Laplacian eigenvalues is at most the sum of all of them,
-twice the number of edges. -/
-theorem prefixSum_lapEigenvalues_le_two_mul_card_edgeFinset (k : ℕ) :
-    prefixSum k G.lapEigenvalues ≤ 2 * #G.edgeFinset := by
-  rw [← sum_lapEigenvalues, prefixSum_def]
-  exact sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun i _ _ ↦ G.lapEigenvalues_nonneg i
-
-/-- The sum of the `t` largest Laplacian eigenvalues is twice the number of edges once
-`n ≤ t + 1`, since the smallest eigenvalue is `0`. -/
-theorem prefixSum_lapEigenvalues_of_card_le_add_one {t : ℕ} (ht : Fintype.card V ≤ t + 1) :
-    prefixSum t G.lapEigenvalues = 2 * #G.edgeFinset := by
-  rw [← sum_lapEigenvalues]
-  by_cases hn : t < Fintype.card V
-  · have h := prefixSum_succ hn G.lapEigenvalues
-    rwa [prefixSum_of_le ht, G.lapEigenvalues_eq_zero_of_add_one_eq (i := ⟨t, hn⟩) (by simp; omega),
-      add_zero, eq_comm] at h
-  · exact prefixSum_of_le (by omega) _
-
-end Bounds
 
 section Steps
 
@@ -334,14 +272,9 @@ private theorem lt_prefixSum_lapEigenvalues_of_isClique (H : SimpleGraph V) [Dec
   have hKn : #K ≤ Fintype.card V := card_le_univ K
   -- Between `s + 1` and `#K - 1` the conjugate degree is `#K`: the clique vertices have degree
   -- at least `#K - 1`, the others at most `s`.
-  have hconj (q : ℕ) (hq1 : s + 1 ≤ q) (hq2 : q + 1 ≤ #K) : H.conjDegree q = #K := by
-    rw [conjDegree_def]
-    congr 1
-    ext v
-    simp only [mem_filter, mem_univ, true_and]
-    refine ⟨fun hv ↦ by_contra fun hvK ↦ by have := hout v hvK; omega, fun hv ↦ ?_⟩
-    have := hK.card_sub_one_le_degree hv
-    omega
+  have hconj (q : ℕ) (hq1 : s + 1 ≤ q) (hq2 : q + 1 ≤ #K) : H.conjDegree q = #K :=
+    H.conjDegree_eq_card (fun v hv ↦ by have := hK.card_sub_one_le_degree hv; omega)
+      fun v hv ↦ by have := hout v hv; omega
   induction r, hr1 using Nat.le_induction with
   | base => exact hviol
   | succ r hr ih =>
@@ -435,12 +368,8 @@ private theorem exists_split_of_isClique (H : SimpleGraph V) [DecidableRel H.Adj
     push_cast at h2
     linarith
   -- The vertices of degree at least `s + 1` are those of `K`, so `νₛ₊₁ > d*ₛ₊₁ = c`.
-  have hconj : H.conjDegree (s + 1) = c := by
-    rw [conjDegree_def]
-    congr 1
-    ext v
-    simp only [mem_filter, mem_univ, true_and]
-    exact ⟨fun hv ↦ by_contra fun hvK ↦ by have := hout v hvK; omega, hin v⟩
+  have hconj : H.conjDegree (s + 1) = c :=
+    H.conjDegree_eq_card hin fun v hv ↦ Nat.lt_succ_of_le (hout v hv)
   have hνs : (c : ℝ) < H.lapEigenvalues ⟨s, by omega⟩ := by
     rw [sum_range_succ, prefixSum_succ (by omega), hconj] at hviol
     linarith
@@ -554,19 +483,15 @@ theorem exists_isClique_isIndepSet_compl_lt_prefixSum_lapEigenvalues {t : ℕ}
   -- Step 1: by minimality in the number of edges, no edge joins vertices of degree at most `t`.
   have hlow (v w : V) (hvw : G.Adj v w) (hv : G.degree v ≤ s + 1) : s + 1 < G.degree w := by
     by_contra hw
-    let E := fromEdgeSet {s(v, w)}
-    have hE : E ≤ G := fun a b hab ↦ by
-      rw [fromEdgeSet_adj, Set.mem_singleton_iff, Sym2.eq_iff] at hab
-      rcases hab.1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      exacts [hvw, hvw.symm]
+    let E := edge v w
+    have hE : E ≤ G := (edge_le_iff G).2 (Or.inr hvw)
     have hslack := sum_conjDegree_sub_prefixSum_lapEigenvalues_sdiff_le (G := G) (H := E)
       (t := s + 1)
       fun a b _ hab ↦ by
-        rw [fromEdgeSet_adj, Set.mem_singleton_iff, Sym2.eq_iff] at hab
-        rcases hab.1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> omega
+        rcases (edge_adj ..).1 hab |>.1 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> omega
     -- `G \ E` has fewer edges, so it satisfies the inequality, and the slack of `G` is larger.
     refine hviol.not_ge (sub_nonneg.1 ((sub_nonneg.2 (ihm _ ?_ (G \ E) rfl)).trans hslack))
-    · have hEvw : E.Adj v w := (fromEdgeSet_adj _).2 ⟨Set.mem_singleton _, hvw.ne⟩
+    · have hEvw : E.Adj v w := (edge_adj ..).2 ⟨Or.inl ⟨rfl, rfl⟩, hvw.ne⟩
       have hlt : G \ E < G := sdiff_lt hE fun h ↦ by rw [h] at hEvw; exact hEvw
       rw [← hm]
       -- The instance on the edge set of `G \ E` differs from the one of the ordering lemma.

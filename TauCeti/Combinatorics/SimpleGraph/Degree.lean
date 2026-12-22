@@ -50,6 +50,8 @@ over any commutative ring (`SimpleGraph.sum_neighborFinset_degree_add_sum_compl`
 
 * `SimpleGraph.sum_conjDegree`: the conjugate degrees sum to twice the number of edges.
 * `SimpleGraph.sum_conjDegree_eq_sum_min`: `d*₁ + ⋯ + d*ₜ = ∑ₓ min(t, d(x))`.
+* `SimpleGraph.conjDegree_eq_card`: `d*_q = #K` when exactly the vertices of `K` have degree at
+  least `q`.
 * `SimpleGraph.conjDegree_compl_add`: `d*ᵢ(Gᶜ) + d*ⱼ(G) = n` whenever `i + j = n`.
 * `SimpleGraph.conjDegree_induce_compl_singleton_of_isIsolated`: deleting an isolated vertex
   does not change the conjugate degrees `d*ᵢ` for `i ≥ 1`.
@@ -333,6 +335,16 @@ theorem conjDegree_antitone : Antitone G.conjDegree := fun _ _ hij ↦
 /-- A conjugate degree is at most the number of vertices. -/
 theorem conjDegree_le_card (i : ℕ) : G.conjDegree i ≤ Fintype.card V :=
   card_le_univ _
+
+/-- If the vertices of `K` have degree at least `q` and the other vertices degree less than `q`,
+then the conjugate degree `d*_q` is `#K`. -/
+theorem conjDegree_eq_card {K : Finset V} {q : ℕ} (hin : ∀ v ∈ K, q ≤ G.degree v)
+    (hout : ∀ v ∉ K, G.degree v < q) : G.conjDegree q = #K := by
+  rw [conjDegree_def]
+  congr 1
+  ext v
+  simp only [mem_filter, mem_univ, true_and]
+  exact ⟨fun hv ↦ by_contra fun hvK ↦ (hout v hvK).not_ge hv, hin v⟩
 
 /-- The sum `d*₁ + ⋯ + d*ₜ` of the first `t` conjugate degrees is `∑ₓ min(t, d(x))`. -/
 theorem sum_conjDegree_eq_sum_min (t : ℕ) :
