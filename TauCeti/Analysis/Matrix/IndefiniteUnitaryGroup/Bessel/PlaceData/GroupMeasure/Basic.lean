@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData
 public import TauCeti.MeasureTheory.Group.Convolution.Ordered
 import TauCeti.MeasureTheory.Constructions.Polish.Units
+import TauCeti.MeasureTheory.Group.Convolution.Inv
 import TauCeti.MeasureTheory.Group.Convolution.MeasureSupport
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
@@ -34,6 +35,7 @@ defined, and those over floors from `l` on are carried by `G_l`.
 
 * `TauCeti.PlaceData.groupMeasure_eq_mconv`: `M` splits after the floors below `j`.
 * `TauCeti.PlaceData.partialGroupMeasure_add`: the convolution over `i + j` floors splits after `i`.
+* `TauCeti.PlaceData.inv_partialGroupMeasure_succ`: the recursion for the inverted convolutions.
 * `TauCeti.PlaceData.partialGroupMeasure_of_gt`: above the top floors the convolution is the unit
   mass at `1`.
 * `TauCeti.PlaceData.quotientMeasureFrom_eq_mconv`, `TauCeti.PlaceData.quotientMeasureFrom_of_gt`:
@@ -140,6 +142,16 @@ theorem partialGroupMeasure_add (l i j : ℕ) :
       F.partialGroupMeasure (l + i) j ∗ₘ F.partialGroupMeasure l i := by
   simp only [partialGroupMeasure_def]
   exact descConv_add _ l i j
+
+/-- Inversion reverses the convolution: with `m` the convolution of the factors `η_a ∗ θ_a` of the
+`i` floors from `l` on, the inverse of the one over `i + 1` floors is `m⁻¹ ∗ θ_{l+i}⁻¹ ∗ η_{l+i}⁻¹`.
+The lowest floor comes first. -/
+theorem inv_partialGroupMeasure_succ (l i : ℕ) :
+    (F.partialGroupMeasure l (i + 1)).inv =
+      ((F.partialGroupMeasure l i).inv ∗ₘ (F.floorMeasure (l + i)).inv) ∗ₘ
+        (P.floorHeisenbergMeasureAt ϱ hT (l + i)).inv := by
+  rw [partialGroupMeasure_add, partialGroupMeasure_succ, partialGroupMeasure_zero,
+    Measure.dirac_one_mconv, Measure.inv_mconv, Measure.inv_mconv, Measure.mconv_assoc]
 
 omit [ContinuousStar A] in
 /-- Above the top floors the convolution of the factors is the unit mass at `1`. -/
