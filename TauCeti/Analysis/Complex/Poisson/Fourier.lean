@@ -56,6 +56,30 @@ namespace TauCeti
   simp only [conj_ofReal, ite_self, Int.natAbs_neg]
   exact mul_comm _ _
 
+/-- The real part of an integer character is an eigenfunction of Poisson dilation,
+with eigenvalue `ρ ^ |n|`. -/
+theorem poissonDilation_re_fourier {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1) (n : ℤ) :
+    poissonDilation ρ (fun x : UnitAddCircle ↦ (AddCircle.fourier n x).re) =
+      fun x ↦ ρ ^ n.natAbs * (AddCircle.fourier n x).re := by
+  by_cases hρ : ρ = 1
+  · ext x
+    simp [hρ]
+  have hr : ‖(ρ : ℂ)‖ < 1 :=
+    (Complex.norm_of_nonneg hρ0).trans_lt (lt_of_le_of_ne hρ1 hρ)
+  have hk := continuous_poissonKernel_toCircle (T := (1 : ℝ)) hr
+  ext x
+  have hi : Integrable (fun t : UnitAddCircle ↦
+      poissonKernel 0 (ρ : ℂ) (AddCircle.toCircle t) • AddCircle.fourier n (x - t))
+      AddCircle.haarAddCircle :=
+    hk.integrable_smul_sub_haarAddCircle (AddCircle.fourier n).continuous x
+  calc
+    _ = (poissonDilation ρ (AddCircle.fourier n : UnitAddCircle → ℂ) x).re := by
+      rw [poissonDilation_apply hρ, poissonDilation_apply hρ]
+      simpa only [RCLike.smul_re, RCLike.re_eq_complex_re, smul_eq_mul] using integral_re hi
+    _ = _ := by
+      rw [poissonDilation_fourier hρ0 hρ1]
+      simp only [← Complex.ofReal_pow, Complex.re_ofReal_mul]
+
 /-- Poisson dilation acts on a finite trigonometric polynomial by multiplying its
 coefficient of frequency `n` by `ρ ^ |n|`. -/
 theorem poissonDilation_sum_fourier {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
