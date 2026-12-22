@@ -233,8 +233,7 @@ theorem IsAcousticalFunction.comp_smul_add (hu : IsAcousticalFunction κ W u)
     (hW : UniqueDiffOn ℝ W) {k : ℝ} (hk : 0 < k) (b : ℝ × E) :
     IsAcousticalFunction (fun q ↦ κ (k • q + b)) ((fun q ↦ k • q + b) ⁻¹' W)
       (fun q ↦ u (k • q + b)) := by
-  have hdu (q) (hq : k • q + b ∈ W) := fderivWithin_comp_smul_add hW hk.ne' hq
-    (hu.contDiffOn.differentiableOn one_ne_zero _ hq)
+  have hdu (q) (hq : k • q + b ∈ W) := fderivWithin_comp_smul_add (f := u) (hW _ hq) hk.ne'
   refine ⟨hu.contDiffOn.comp (by fun_prop) (mapsTo_preimage _ _), fun q hq ↦ ?_, fun q hq ↦ ?_⟩
   · rw [hdu q hq, ContinuousLinearMap.smul_comp]
     exact smul_ne_zero hk.ne' (hu.fderivWithin_comp_inr_ne_zero _ hq)

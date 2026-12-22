@@ -216,11 +216,10 @@ homogeneous of degree one in the derivatives. -/
 theorem IsSolution.comp_smul_add (h : e.IsSolution D U) {k : ℝ} (hk : k ≠ 0)
     (b : ℝ × EuclideanSpace ℝ (Fin n)) :
     e.IsSolution ((fun q ↦ k • q + b) ⁻¹' D) (fun q ↦ U (k • q + b)) := by
-  have hU (q) (hq : k • q + b ∈ D) := fderivWithin_comp_smul_add h.uniqueDiffOn hk hq
-    (h.contDiffOn.differentiableOn one_ne_zero _ hq)
+  have hU (q) (hq : k • q + b ∈ D) := fderivWithin_comp_smul_add (f := U)
+    (h.uniqueDiffOn _ hq) hk
   have hP (q) (hq : k • q + b ∈ D) := fderivWithin_comp_smul_add
-    (f := fun r ↦ e.pressure ((U r).1, (U r).2.2)) h.uniqueDiffOn hk hq
-    (h.contDiffOn_pressure.differentiableOn one_ne_zero _ hq)
+    (f := fun r ↦ e.pressure ((U r).1, (U r).2.2)) (h.uniqueDiffOn _ hq) hk
   refine ⟨h.uniqueDiffOn.preimage_smul_add hk b,
     h.contDiffOn.comp (by fun_prop) (mapsTo_preimage _ _), fun q hq ↦ h.mem_domain _ hq,
     fun q hq ↦ ?_, fun q hq w ↦ ?_, fun q hq ↦ ?_⟩

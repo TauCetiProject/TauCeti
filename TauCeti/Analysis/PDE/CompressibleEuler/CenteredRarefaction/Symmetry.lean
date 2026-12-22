@@ -213,9 +213,8 @@ private theorem fderivWithin_dilatedChartSymm
       (k : ℝ) • fderivWithin ℝ (fun p ↦ (Y p).2.1) W (X (chartDilation k a q)) := by
   have hW := h.bijOn_chart.mapsTo ((mapsTo_chartDilation hk a).2 hq)
   rw [← smul_dilatedChart_add (X := X) (a := a) hk] at hW ⊢
-  exact fderivWithin_comp_smul_add (f := fun p ↦ (Y p).2.1) h.isSolution.uniqueDiffOn
-    (Nat.cast_ne_zero.2 hk.ne') hW
-    (h.isAcousticalFunction.contDiffOn.differentiableOn one_ne_zero _ hW)
+  exact fderivWithin_comp_smul_add (f := fun p ↦ (Y p).2.1)
+    (h.isSolution.uniqueDiffOn _ hW) (Nat.cast_ne_zero.2 hk.ne')
 
 /-- The pulled back chart commutes with the angular periods. -/
 private theorem dilatedChart_add_period (h : IsRarefactionFoliation e N tstar ustar Ur W U' X Y)
