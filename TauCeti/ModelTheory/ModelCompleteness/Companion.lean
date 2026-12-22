@@ -78,11 +78,12 @@ private theorem models_of_mem (hS : S.IsModelCompanion T) (hU : U.IsModelCompani
     Unique.eq_default (f ∘ (default : Fin 0 → M))] at h
   exact h.mp (U.realize_sentence_of_mem hσ)
 
-/-- Model companions of the same theory have identical consequences in every free-variable
-context (Tent and Ziegler, Theorem 3.2.9). -/
+/-- Model companions of the same theory have the same bounded-formula consequences in every
+variable context (Tent and Ziegler, Theorem 3.2.9). -/
 theorem models_iff (hS : S.IsModelCompanion T) (hU : U.IsModelCompanion T)
-    {α : Type*} {φ : L.Formula α} : S ⊨ᵇ φ ↔ U ⊨ᵇ φ :=
-  ⟨models_of_models_theory (fun _ => hU.models_of_mem hS),
+    {α : Type*} {n : ℕ} {φ : L.BoundedFormula α n} : S ⊨ᵇ φ ↔ U ⊨ᵇ φ := by
+  rw [← models_toFormula_iff, ← models_toFormula_iff (φ := φ)]
+  exact ⟨models_of_models_theory (fun _ => hU.models_of_mem hS),
     models_of_models_theory (fun _ => hS.models_of_mem hU)⟩
 
 /-- Model companions have the same nonempty models in every universe. -/
