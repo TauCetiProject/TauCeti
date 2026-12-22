@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Roots
+public import Mathlib.Algebra.Ring.Semireal.Defs
 public import Mathlib.Order.Filter.Basic
 import Mathlib.Algebra.Polynomial.FieldDivision
 import TauCeti.Algebra.Ring.Hom
@@ -103,6 +104,10 @@ ring without zero divisors only finitely many elements have their `d`-th power (
 finite set (`Set.Finite.preimage_pow`).
 The same bound refines finite covers by powered coordinate ratios into covers by ordinary
 coordinate ratios (`Set.exists_finset_coordinate_eq_mul_cover_of_div_pow_eq_cover`).
+
+Over a semireal domain, `X ^ 2 + 1` has no roots (`Polynomial.roots_X_sq_add_one`), so every
+degree `d` and number `e ≤ d` of roots with `d - e` even is attained, by
+`X ^ e * (X ^ 2 + 1) ^ ((d - e) / 2)` (`Polynomial.exists_natDegree_eq_and_card_roots_eq`).
 
 Over an ordered ring, every root of `p` lies strictly inside the interval of radius one more than
 the sum of the absolute values of the distinct roots (`Polynomial.abs_lt_sum_abs_roots_add_one`).
@@ -585,6 +590,37 @@ theorem rootsFactor_dvd : rootsFactor P p ∣ p :=
 end RootsFactor
 
 end IsDomain
+
+section Semireal
+
+variable {R : Type*} [CommRing R] [IsDomain R] [IsSemireal R]
+
+/-- Over a semireal domain, `X ^ 2 + 1` has no roots, since `-1` is not a square. -/
+@[simp]
+theorem roots_X_sq_add_one : (X ^ 2 + 1 : R[X]).roots = 0 := by
+  refine Multiset.eq_zero_of_forall_notMem fun x hx ↦ ?_
+  have hx := (mem_roots'.mp hx).2
+  simp only [IsRoot.def, eval_add, eval_pow, eval_X, eval_one] at hx
+  exact (IsSumSq.mul_self x).one_add_ne_zero (by rw [← hx]; ring)
+
+/-- Over a semireal domain, every pair of a degree `d` and a number `e ≤ d` of roots with `d - e`
+even occurs: the polynomial `X ^ e * (X ^ 2 + 1) ^ ((d - e) / 2)` has degree `d` and exactly `e`
+roots, counted with multiplicity. Over a real closed field the parity condition is necessary
+(`Polynomial.even_natDegree_sub_card_roots`). -/
+theorem exists_natDegree_eq_and_card_roots_eq {d e : ℕ} (hed : e ≤ d) (he : Even (d - e)) :
+    ∃ P : R[X], P.natDegree = d ∧ P.roots.card = e := by
+  obtain ⟨j, hj⟩ := he
+  have hq : (X ^ 2 + 1 : R[X]).Monic := by
+    simpa using monic_X_pow_add_C (1 : R) two_ne_zero
+  have hP := (monic_X_pow e).mul (hq.pow j)
+  refine ⟨X ^ e * (X ^ 2 + 1) ^ j, ?_, ?_⟩
+  · rw [(monic_X_pow e).natDegree_mul (hq.pow j), natDegree_X_pow, hq.natDegree_pow,
+      ← C_1, natDegree_X_pow_add_C]
+    omega
+  · rw [roots_mul hP.ne_zero, roots_X_pow, roots_pow, roots_X_sq_add_one]
+    simp
+
+end Semireal
 
 /-- Over an ordered ring, every root of `p` has absolute value less than one more than the sum of
 the absolute values of the distinct roots of `p`. -/

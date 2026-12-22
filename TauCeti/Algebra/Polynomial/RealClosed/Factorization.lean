@@ -37,8 +37,6 @@ root-free part comes from `Polynomial.even_natDegree_sub_card_roots`.
 
 ## Main results
 
-* `Polynomial.exists_natDegree_eq_and_card_roots_eq`: over a semireal domain, every degree `d`
-  and number `e ≤ d` of roots with `d - e` even is attained, by `X ^ e * (X ^ 2 + 1) ^ j`.
 * `Polynomial.exists_dvd_natDegree_eq_two_mul`: a polynomial has a factor of every even degree up
   to its own.
 * `Polynomial.one_le_card_roots_add_sub_natDegree`: a polynomial of degree at most an odd `d`
@@ -63,37 +61,6 @@ public section
 open Finset
 
 namespace Polynomial
-
-section Semireal
-
-variable {R : Type*} [CommRing R] [IsDomain R] [IsSemireal R]
-
-/-- Over a semireal domain, `X ^ 2 + 1` has no roots, since `-1` is not a square. -/
-@[simp]
-theorem roots_X_sq_add_one : (X ^ 2 + 1 : R[X]).roots = 0 := by
-  refine Multiset.eq_zero_of_forall_notMem fun x hx ↦ ?_
-  have hx := (mem_roots'.mp hx).2
-  simp only [IsRoot.def, eval_add, eval_pow, eval_X, eval_one] at hx
-  exact (IsSumSq.mul_self x).one_add_ne_zero (by rw [← hx]; ring)
-
-/-- Over a semireal domain, every pair of a degree `d` and a number `e ≤ d` of roots with `d - e`
-even occurs: the polynomial `X ^ e * (X ^ 2 + 1) ^ ((d - e) / 2)` has degree `d` and exactly `e`
-roots, counted with multiplicity. Over a real closed field the parity condition is necessary
-(`Polynomial.even_natDegree_sub_card_roots`). -/
-theorem exists_natDegree_eq_and_card_roots_eq {d e : ℕ} (hed : e ≤ d) (he : Even (d - e)) :
-    ∃ P : R[X], P.natDegree = d ∧ P.roots.card = e := by
-  obtain ⟨j, hj⟩ := he
-  have hq : (X ^ 2 + 1 : R[X]).Monic := by
-    simpa using monic_X_pow_add_C (1 : R) two_ne_zero
-  have hP := (monic_X_pow e).mul (hq.pow j)
-  refine ⟨X ^ e * (X ^ 2 + 1) ^ j, ?_, ?_⟩
-  · rw [(monic_X_pow e).natDegree_mul (hq.pow j), natDegree_X_pow, hq.natDegree_pow,
-      ← C_1, natDegree_X_pow_add_C]
-    omega
-  · rw [roots_mul hP.ne_zero, roots_X_pow, roots_pow, roots_X_sq_add_one]
-    simp
-
-end Semireal
 
 variable {R : Type*} [Field R] [IsRealClosed R]
 

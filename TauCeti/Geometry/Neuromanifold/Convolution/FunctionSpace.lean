@@ -12,7 +12,9 @@ import Mathlib.Algebra.BigOperators.Ring.Nat
 import TauCeti.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Algebra.Order.Ring.Ordering.Semireal
 import TauCeti.Algebra.Polynomial.BudanFourier
+import TauCeti.Algebra.Polynomial.OfFn
 import TauCeti.Algebra.Polynomial.RealClosed.Factorization
+import TauCeti.Algebra.Polynomial.Roots
 
 /-!
 # The function space of a linear convolutional network at stride one
@@ -99,16 +101,9 @@ theorem projectiveRootCount_toFn {k : ℕ} {P : K[X]} (hP : P.natDegree < k) :
     projectiveRootCount (toFn k P) = P.roots.card + (k - 1 - P.natDegree) := by
   rw [projectiveRootCount_def, ofFn_comp_toFn_eq_id_of_natDegree_lt hP]
 
-omit [IsDomain K] in
-/-- The filter polynomial of a filter of length `k` has degree at most `k - 1`. -/
-private theorem natDegree_ofFn_le_sub_one {k : ℕ} (u : Fin k → K) :
-    (ofFn k u).natDegree ≤ k - 1 := by
-  rcases Nat.eq_zero_or_pos k with rfl | hk
-  · simp
-  · have := ofFn_natDegree_lt hk u
-    omega
-
-/-- A filter of length `k` has at most `k - 1` roots on the projective line. -/
+/-- The projective root count of a filter of length `k` is at most `k - 1`. For a nonzero filter
+over a field, this bounds its number of roots on the projective line; for the zero filter it is
+an equality (`TauCeti.Neuromanifold.projectiveRootCount_zero`). -/
 theorem projectiveRootCount_le {k : ℕ} (u : Fin k → K) : projectiveRootCount u ≤ k - 1 := by
   have := natDegree_ofFn_le_sub_one u
   have := card_roots' (ofFn k u)
@@ -121,8 +116,10 @@ section RealClosed
 
 variable [Field K] [IsRealClosed K] [DecidableEq K]
 
-/-- Over a real closed field, the number of roots on the projective line of a filter of length
-`k` has the parity of `k - 1`: the roots outside `K` come in conjugate pairs. -/
+/-- Over a real closed field, the projective root count of a filter of length `k` has the parity
+of `k - 1`. For a nonzero filter, this says that its number of roots on the projective line has
+that parity, since the roots outside `K` come in conjugate pairs; for the zero filter the count
+is the conventional `k - 1`. -/
 theorem even_sub_projectiveRootCount {k : ℕ} (u : Fin k → K) :
     Even (k - 1 - projectiveRootCount u) := by
   obtain ⟨o, ho⟩ := IsSemireal.exists_linearOrder (K := K)
@@ -133,8 +130,9 @@ theorem even_sub_projectiveRootCount {k : ℕ} (u : Fin k → K) :
   convert heven using 1
   omega
 
-/-- Over a real closed field, the numbers of roots on the projective line of the filters of
-length `k` are exactly the `e ≤ k - 1` with `k - 1 - e` even. -/
+/-- Over a real closed field, the projective root counts of the filters of length `k` are exactly
+the `e ≤ k - 1` with `k - 1 - e` even. Every such `e` is already the count of a nonzero filter
+when `k ≠ 0`, namely of a form with exactly `e` roots on the projective line. -/
 theorem range_projectiveRootCount {k : ℕ} :
     Set.range (projectiveRootCount (K := K) (k := k)) = {e | e ≤ k - 1 ∧ Even (k - 1 - e)} := by
   ext e
@@ -186,23 +184,28 @@ private theorem evenFilterCount_eq_card_filter_odd {R : Type*} (A : ConvolutionS
   refine filter_congr fun i _ ↦ ?_
   simpa only [odd_one, true_iff] using (Nat.odd_sub' (show 1 ≤ A.filterLength i from hk i)).symm
 
-/-- At stride one with positive filter lengths, the number of layers of even filter length is at
-most `compositeLength A - 1 = Σ_i (k_i - 1)`. -/
+/-- With positive strides and filter lengths, the number of layers of even filter length is at
+most `compositeLength A - 1 = Σ_i (k_i - 1) s_0 ⋯ s_{i-1}`. -/
 theorem evenFilterCount_le_compositeLength_sub_one {R : Type*} (A : ConvolutionSpec R L)
-    (hs : ∀ i, A.stride i = 1) (hk : ∀ i, 0 < A.filterLength i) :
+    (hs : ∀ i, 0 < A.stride i) (hk : ∀ i, 0 < A.filterLength i) :
     A.evenFilterCount ≤ A.compositeLength - 1 := by
-  rw [A.evenFilterCount_eq_card_filter_odd hk, A.compositeLength_of_stride_eq_one hs,
-    Nat.add_sub_cancel_left]
-  exact univ.card_filter_odd_le_sum _
+  rw [A.evenFilterCount_eq_card_filter_odd hk, compositeLength_def, Nat.add_sub_cancel_left]
+  exact (univ.card_filter_odd_le_sum _).trans
+    (sum_le_sum fun i _ ↦ Nat.le_mul_of_pos_right _ (prod_pos fun j _ ↦ hs j))
 
-/-- At stride one with positive filter lengths, the number of layers of even filter length has
-the parity of `compositeLength A - 1 = Σ_i (k_i - 1)`. -/
+/-- With odd strides and positive filter lengths, the number of layers of even filter length has
+the parity of `compositeLength A - 1 = Σ_i (k_i - 1) s_0 ⋯ s_{i-1}`. -/
 theorem even_compositeLength_sub_one_sub_evenFilterCount {R : Type*} (A : ConvolutionSpec R L)
-    (hs : ∀ i, A.stride i = 1) (hk : ∀ i, 0 < A.filterLength i) :
+    (hs : ∀ i, Odd (A.stride i)) (hk : ∀ i, 0 < A.filterLength i) :
     Even (A.compositeLength - 1 - A.evenFilterCount) := by
-  rw [A.evenFilterCount_eq_card_filter_odd hk, A.compositeLength_of_stride_eq_one hs,
-    Nat.add_sub_cancel_left, Nat.even_sub (univ.card_filter_odd_le_sum _),
-    ← Nat.not_odd_iff_even, ← Nat.not_odd_iff_even, odd_sum_iff_odd_card_odd]
+  have hle := A.evenFilterCount_le_compositeLength_sub_one (fun i ↦ (hs i).pos) hk
+  rw [A.evenFilterCount_eq_card_filter_odd hk, compositeLength_def, Nat.add_sub_cancel_left]
+    at hle ⊢
+  rw [Nat.even_sub hle, even_sum_iff_even_card_odd]
+  -- Multiplying by the odd stride products does not change which summands are odd.
+  have hodd (i : Fin L) : Odd (∏ j ∈ Iio i, A.stride j) :=
+    prod_induction _ Odd (fun _ _ ↦ Odd.mul) odd_one fun j _ ↦ hs j
+  simp only [Nat.odd_mul, hodd, and_true]
 
 variable [Field K] [IsRealClosed K]
 
@@ -236,9 +239,8 @@ theorem realizedFunctions_realizeWeights_of_stride_eq_one [DecidableEq K] (A : C
     exact card_filter_odd_le_card_roots_prod_add_sub fun i _ ↦ hdeg w i
   · rintro ⟨u, rfl, hcount⟩
     have hne : (univ : Finset (Fin L)).Nonempty := ⟨⟨0, hL⟩, mem_univ _⟩
-    have hPdeg : (ofFn A.compositeLength u).natDegree ≤ ∑ i, (A.filterLength i - 1) := by
-      have := ofFn_natDegree_lt A.compositeLength_pos u
-      omega
+    have hPdeg : (ofFn A.compositeLength u).natDegree ≤ ∑ i, (A.filterLength i - 1) :=
+      (natDegree_ofFn_le_sub_one u).trans_eq hlen
     rw [projectiveRootCount_def, hlen] at hcount
     obtain ⟨p, hpdeg, hprod⟩ := (exists_natDegree_le_and_prod_eq_iff hne _ hPdeg).mpr hcount
     -- Layer `i` takes the coefficients of the factor `p i`.
@@ -298,9 +300,8 @@ theorem convolution_mem_realizedFunctions_realizeWeights_iff [DecidableEq K]
     (h : A.width 0 = (∏ i, A.stride i) * (A.width (Fin.last L) - 1) + k) (u : Fin k → K) :
     convolution h u ∈ realizedFunctions A.realizeWeights ↔
       A.evenFilterCount ≤ projectiveRootCount u := by
-  obtain rfl : k = A.compositeLength := by
-    have := A.width_zero_eq_compositeLength hk hm
-    omega
+  obtain rfl : k = A.compositeLength :=
+    Nat.add_left_cancel (h.symm.trans (A.width_zero_eq_compositeLength hk hm))
   rw [A.realizedFunctions_realizeWeights_of_stride_eq_one hL hact hs hk hm]
   -- Since the output is nonempty, a convolution determines its filter.
   exact ⟨fun ⟨u', hu', hC⟩ ↦ convolution_injective h hm hu' ▸ hC, fun hC ↦ ⟨u, rfl, hC⟩⟩
@@ -313,18 +314,19 @@ no root on `ℙ¹(K)`. For filter lengths `(4, 2)` and `(3, 2, 2)`, of end-to-en
 this is Kohn–Merkh–Montúfar–Trager, Example 4.3: the network realizes the quartic forms with two
 or four real roots, and misses those with none. -/
 theorem convolution_mem_realizedFunctions_realizeWeights_iff_projectiveRootCount_ne_zero
-    [DecidableEq K] (A : ConvolutionSpec K L) (hL : 0 < L) (hact : ∀ j, A.activation j = id)
+    [DecidableEq K] (A : ConvolutionSpec K L) (hact : ∀ j, A.activation j = id)
     (hs : ∀ i, A.stride i = 1) (hk : ∀ i, 0 < A.filterLength i)
     (hm : 0 < A.width (Fin.last L)) (he : A.evenFilterCount = 2) {k : ℕ}
     (h : A.width 0 = (∏ i, A.stride i) * (A.width (Fin.last L) - 1) + k) (u : Fin k → K) :
     convolution h u ∈ realizedFunctions A.realizeWeights ↔ projectiveRootCount u ≠ 0 := by
+  -- Two even filter lengths need at least one layer.
+  have hL : 0 < L := Nat.pos_of_ne_zero fun hL ↦ by subst hL; simp at he
   rw [A.convolution_mem_realizedFunctions_realizeWeights_iff hL hact hs hk hm h, he]
-  obtain rfl : k = A.compositeLength := by
-    have := A.width_zero_eq_compositeLength hk hm
-    omega
+  obtain rfl : k = A.compositeLength :=
+    Nat.add_left_cancel (h.symm.trans (A.width_zero_eq_compositeLength hk hm))
   -- Both `projectiveRootCount u` and `2` have the parity of `compositeLength A - 1`.
-  have hA := A.even_compositeLength_sub_one_sub_evenFilterCount hs hk
-  have hA' := A.evenFilterCount_le_compositeLength_sub_one hs hk
+  have hA := A.even_compositeLength_sub_one_sub_evenFilterCount (fun i ↦ hs i ▸ odd_one) hk
+  have hA' := A.evenFilterCount_le_compositeLength_sub_one (fun i ↦ hs i ▸ one_pos) hk
   have hu := even_sub_projectiveRootCount u
   have hu' := projectiveRootCount_le u
   rw [he] at hA hA'
@@ -352,12 +354,10 @@ theorem evenFilterCount_eq_iff_forall_convolution_mem_iff {L' : ℕ}
   simp only [A.convolution_mem_realizedFunctions_realizeWeights_iff hAL hAact hAs hAk hAm hA,
     B.convolution_mem_realizedFunctions_realizeWeights_iff hBL hBact hBs hBk hBm hB]
   refine ⟨fun he u ↦ he ▸ Iff.rfl, fun h ↦ ?_⟩
-  have hAlen : k = A.compositeLength := by
-    have := A.width_zero_eq_compositeLength hAk hAm
-    omega
-  have hBlen : k = B.compositeLength := by
-    have := B.width_zero_eq_compositeLength hBk hBm
-    omega
+  have hAlen : k = A.compositeLength :=
+    Nat.add_left_cancel (hA.symm.trans (A.width_zero_eq_compositeLength hAk hAm))
+  have hBlen : k = B.compositeLength :=
+    Nat.add_left_cancel (hB.symm.trans (B.width_zero_eq_compositeLength hBk hBm))
   -- A filter with exactly `e` projective roots, for `e` the even count of either network,
   -- separates the two function spaces unless the counts agree.
   have key (e : ℕ) (he : e ≤ k - 1) (heven : Even (k - 1 - e)) (e' : ℕ)
@@ -365,10 +365,10 @@ theorem evenFilterCount_eq_iff_forall_convolution_mem_iff {L' : ℕ}
     obtain ⟨u, hu⟩ := (Set.ext_iff.mp (range_projectiveRootCount (K := K)) e).mpr ⟨he, heven⟩
     exact hu ▸ h u hu.ge
   refine le_antisymm (key _ ?_ ?_ _ fun u ↦ (h u).mpr) (key _ ?_ ?_ _ fun u ↦ (h u).mp)
-  · exact hBlen ▸ B.evenFilterCount_le_compositeLength_sub_one hBs hBk
-  · exact hBlen ▸ B.even_compositeLength_sub_one_sub_evenFilterCount hBs hBk
-  · exact hAlen ▸ A.evenFilterCount_le_compositeLength_sub_one hAs hAk
-  · exact hAlen ▸ A.even_compositeLength_sub_one_sub_evenFilterCount hAs hAk
+  · exact hBlen ▸ B.evenFilterCount_le_compositeLength_sub_one (fun i ↦ hBs i ▸ one_pos) hBk
+  · exact hBlen ▸ B.even_compositeLength_sub_one_sub_evenFilterCount (fun i ↦ hBs i ▸ odd_one) hBk
+  · exact hAlen ▸ A.evenFilterCount_le_compositeLength_sub_one (fun i ↦ hAs i ▸ one_pos) hAk
+  · exact hAlen ▸ A.even_compositeLength_sub_one_sub_evenFilterCount (fun i ↦ hAs i ▸ odd_one) hAk
 
 /-- **Filter lengths `(4, 2)` and `(3, 2, 2)` give the same function space**
 (Kohn–Merkh–Montúfar–Trager, Example 4.3). Stride-one networks with filter lengths `(4, 2)` and
