@@ -19,10 +19,12 @@ import TauCeti.AlgebraicGeometry.Modules.FiniteType
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
+import TauCeti.AlgebraicGeometry.IdealSheaf.TensorSequence
 import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Cohomology
+import TauCeti.Topology.Sheaves.Presheaf
 
 /-!
-# Serre vanishing for ample line bundles, and a cohomological criterion for ampleness
+# Serre vanishing for ample line bundles, and cohomological criteria for ampleness
 
 Let `X` be proper over a Noetherian ring `R` and `L` an ample line bundle on `X`. Some positive
 power `L^{⊗d}` is pulled back from `𝒪(1)` along a finite morphism to projective space.
@@ -41,7 +43,15 @@ section of `P ⊗ L^{⊗n}` not vanishing at `x` be lifted from the point
 inverse of a power of the ample class, its product with a section cutting out an affine
 neighbourhood of `x` cuts out an affine neighbourhood of `x` for a power of `L`.
 
-This development is adapted from the QPainleve project
+If instead `H¹(X, L^{⊗n} ⊗ I) = 0` for some positive `n` depending on the quasi-coherent ideal sheaf
+`I`, for every `I`, then `L` is ample on any quasi-compact `X`, with no ample class given in advance
+(`LineBundleClass.isAmple_mk_of_subsingleton_cohomology_one`). For a closed point `x` with an affine
+open neighbourhood `U`, the closed subset `{x} ∪ (X \ U)` carries a section of the restriction of
+`L^{⊗n}` which generates at `x` and vanishes on `X \ U`. The vanishing for the ideal sheaf of this
+closed subset lifts it to a global section `z`, and `X_z` is an affine open neighbourhood of `x`
+because it is contained in `U`.
+
+The first two results are adapted from the QPainleve project
 (https://github.com/q-painleve-lean/QPainleve, Apache-2.0), files
 `QPainleve/AlgebraicGeometry/LineBundle/Ample.lean`,
 `QPainleve/AlgebraicGeometry/Cohomology/ProjectiveSpace/SerreVanishing.lean`,
@@ -58,7 +68,7 @@ This development is adapted from the QPainleve project
 
 public section
 
-open CategoryTheory MonoidalCategory AlgebraicGeometry
+open CategoryTheory MonoidalCategory AlgebraicGeometry TopologicalSpace
 open AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
@@ -112,6 +122,74 @@ theorem eventually_subsingleton_cohomology_tensor_tensorPow_of_isAmple [IsNoethe
   exact (Scheme.Modules.subsingleton_cohomology_congr (α_ F _ _ ≪≫ whiskerLeftIso F eTensor) q).mp
     (hm₀ m (by omega) q hq)
 
+/-- On a scheme `V` covered by two disjoint opens `A` and `B`, with `A` affine, a line bundle has a
+global section that does not vanish at a given point of `A` and vanishes on `B`. -/
+private theorem exists_mem_nonvanishingLocus_le_of_sup_eq_top {V : Scheme.{u}} (M : V.Modules)
+    [SheafOfModules.isInvertible V M] {A B : V.Opens} (hA : IsAffineOpen A) (hAB : A ⊔ B = ⊤)
+    (hdisj : A ⊓ B = ⊥) {y : V} (hy : y ∈ A) :
+    ∃ g : Γ(M, ⊤), y ∈ M.nonvanishingLocus g ∧ M.nonvanishingLocus g ≤ A := by
+  obtain ⟨t, ht⟩ := exists_mem_nonvanishingLocus_of_isAffineOpen M hA hy
+  have : Subsingleton Γ(M, A ⊓ B) := by
+    rw [hdisj]
+    exact Module.subsingleton Γ(V, ⊥) _
+  obtain ⟨g, ⟨hgA, hgB⟩, -⟩ := M.isSheaf.existsUnique_gluing_sup t (0 : Γ(M, B))
+    (Subsingleton.elim _ _)
+  -- The nonvanishing locus of the glued section meets `A` in that of `t`, and misses `B`.
+  have hA' := congrArg M.nonvanishingLocus hgA
+  have hB' := congrArg M.nonvanishingLocus hgB
+  rw [nonvanishingLocus_map] at hA' hB'
+  rw [nonvanishingLocus_zero] at hB'
+  refine ⟨M.presheaf.map (homOfLE hAB.ge).op g, ?_, fun z hz ↦ ?_⟩ <;>
+    simp only [nonvanishingLocus_map, top_inf_eq] at *
+  · exact (hA'.ge ht).2
+  · refine (Opens.mem_sup.mp (hAB.ge (Opens.mem_top z))).resolve_right fun hzB ↦ ?_
+    exact hB'.le ⟨hzB, hz⟩
+
+/-- **Sections with small affine nonvanishing locus from the vanishing of `H¹`.** Let `x` be a
+closed point of an affine open `U`, and let `I` be an ideal sheaf whose support is
+`{x} ∪ (X \ U)`. If `H¹(X, M ⊗ I) = 0` for a line bundle `M`, then `M` has a global section that
+does not vanish at `x` and whose nonvanishing locus is contained in `U`; in particular that locus
+is affine. -/
+theorem exists_isAffineOpen_nonvanishingLocus_of_subsingleton_cohomology_one
+    (M : InvertibleSheaf X) {x : X} (hx : IsClosed ({x} : Set X)) {U : X.Opens}
+    (hU : IsAffineOpen U) (hxU : x ∈ U) (I : X.IdealSheafData)
+    (hI : (I.support : Set X) = insert x (U : Set X)ᶜ)
+    (hvan : Subsingleton (Cohomology (M.obj ⊗ I.sheaf) 1)) :
+    ∃ z : Γ(M.obj, ⊤), x ∈ M.obj.nonvanishingLocus z ∧ M.obj.nonvanishingLocus z ≤ U ∧
+      IsAffineOpen (M.obj.nonvanishingLocus z) := by
+  let ι := I.subschemeι
+  have hrange : Set.range ι = insert x (U : Set X)ᶜ := by rw [I.range_subschemeι, hI]
+  obtain ⟨y, hy⟩ : x ∈ Set.range ι := hrange ▸ Set.mem_insert x _
+  -- The subscheme `V(I)` is the disjoint union of the point over `x` and the part off `U`.
+  have hUx (v : I.subscheme) (hv : ι v ∈ U) : ι v = x :=
+    (hrange.le ⟨v, rfl⟩).resolve_right fun h ↦ h hv
+  let xc : X.Opens := ⟨{x}ᶜ, hx.isOpen_compl⟩
+  obtain ⟨g, hyg, hgU⟩ := exists_mem_nonvanishingLocus_le_of_sup_eq_top
+    ((pullback ι).obj M).obj (A := ι ⁻¹ᵁ U) (B := ι ⁻¹ᵁ xc) (hU.preimage ι)
+    (top_unique fun v _ ↦ by
+      by_cases hv : ι v ∈ U
+      · exact Or.inl hv
+      · exact Or.inr fun h ↦ hv (Set.mem_singleton_iff.mp h ▸ hxU))
+    (bot_unique fun v hv ↦ hv.2 (hUx v hv.1)) (y := y) (show ι y ∈ U from hy ▸ hxU)
+  -- Lift the section that generates at `x` and vanishes off `U`.
+  rw [← nonvanishingLocus_hom_app (eqToIso (pullback_obj_obj ι M))] at hyg hgU
+  obtain ⟨(z : Γ(M.obj, ⊤)), hz⟩ :=
+    I.surjective_pullbackSectionsLE_of_subsingleton_cohomology_one
+    ((toFiniteLocallyFree X).obj M) hvan (eqToHom (pullback_obj_obj ι M) |>.app ⊤ g)
+  have hz' : ι ⁻¹ᵁ M.obj.nonvanishingLocus z =
+      ((Scheme.Modules.pullback ι).obj M.obj).nonvanishingLocus
+        ((eqToIso (pullback_obj_obj ι M)).hom.app ⊤ g) := by
+    have h := ι.nonvanishingLocus_pullbackSectionsLE (M := M.obj) ι.preimage_top.ge z
+    rw [top_inf_eq] at h
+    -- `(toFiniteLocallyFree X).obj M` has underlying sheaf `M.obj` by definition.
+    exact h.symm.trans (congrArg _ hz)
+  have hzU : M.obj.nonvanishingLocus z ≤ U := fun w hw ↦ by
+    by_contra hwU
+    obtain ⟨v, rfl⟩ : w ∈ Set.range ι := hrange ▸ Set.mem_insert_of_mem x hwU
+    exact hwU (hgU (hz'.le hw))
+  exact ⟨z, hy ▸ hz'.ge hyg, hzU,
+    inf_eq_right.mpr hzU ▸ hU.inf_nonvanishingLocus le_top z⟩
+
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 namespace TauCeti.AlgebraicGeometry.LineBundleClass
@@ -157,6 +235,24 @@ theorem isAmple_mk_of_subsingleton_cohomology_one_closedPoint (L : InvertibleShe
       (Scheme.Modules.nonvanishingLocus_tmulRight s z)
   refine ⟨n, hn, A ⊗ M, ?_, u, hu ▸ ⟨hs, hz⟩, hu ▸ hU.inf_nonvanishingLocus le_top z⟩
   rw [mk_tensorObj, mk_tensorObj, ← inv_mk, mk_objTensorPow, mul_inv_cancel_left]
+
+/-- **A cohomological criterion for ampleness.** Let `L` be a line bundle on a quasi-compact scheme
+`X`. If for every quasi-coherent ideal sheaf `I` some positive power of `L` satisfies
+`H¹(X, L^{⊗n} ⊗ I) = 0`, then `L` is ample. -/
+theorem isAmple_mk_of_subsingleton_cohomology_one [CompactSpace X] (L : InvertibleSheaf X)
+    (hvan : ∀ I : X.IdealSheafData, ∃ n : ℕ, 0 < n ∧
+      Subsingleton (Cohomology (TauCeti.tensorPow L.obj n ⊗ I.sheaf) 1)) :
+    (mk L).IsAmple := by
+  rw [isAmple_iff_forall_isClosed_singleton]
+  intro x hx
+  obtain ⟨U, hU, hxU, -⟩ := exists_isAffineOpen_mem_and_subset (Opens.mem_top x)
+  let Z : Closeds X := ⟨insert x (U : Set X)ᶜ, hx.union U.isOpen.isClosed_compl⟩
+  obtain ⟨n, hn, h⟩ := hvan (Scheme.IdealSheafData.vanishingIdeal Z)
+  rw [← InvertibleSheaf.objTensorPow_obj] at h
+  obtain ⟨z, hxz, -, hz⟩ :=
+    (L.objTensorPow n).exists_isAffineOpen_nonvanishingLocus_of_subsingleton_cohomology_one hx hU
+      hxU _ (Scheme.IdealSheafData.coe_support_vanishingIdeal Z) h
+  exact ⟨n, hn, L.objTensorPow n, mk_objTensorPow L n, z, hxz, hz⟩
 
 end TauCeti.AlgebraicGeometry.LineBundleClass
 
