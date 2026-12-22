@@ -88,9 +88,8 @@ private lemma affineRootPerm_notMem {x y : N} {j : ι} {k : ℤ} {p : ι × ℤ}
   rw [mem_separatingAffineRoots] at hp hpy h
   have h1 := P.root'_affineRootPerm_sub j k p (P.affineCoreflection j k y)
   rw [affineCoreflection_affineCoreflection] at h1
-  have h2 := h.2
-  have h3 : (p.2 : R) ≤ P.root' p.1 y := not_lt.mp fun h ↦ hpy ⟨hp.1, h⟩
-  linarith
+  have h2 : (p.2 : R) ≤ P.root' p.1 y := not_lt.mp fun h ↦ hpy ⟨hp.1, h⟩
+  linarith [h.2]
 
 /-- **Reflecting in a separating hyperplane lowers the number of separating affine roots.** Let `P`
 be a crystallographic root pairing over a linearly ordered commutative ring, and suppose that
