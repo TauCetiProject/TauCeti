@@ -477,18 +477,13 @@ private lemma subsingleton_of_eqOn_frontier (hΩ : IsOpen Ω) (hlam : 0 < lam)
   obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.1 (hu.1.isOpen_inter_convexHull_frontier hΩ) x
     ⟨hx.1, convexHull_mono hext hxK⟩
   -- The convex function `u - a` is at most `0` near `x` and `0` at `x`, so it vanishes near `x`.
-  refine not_eqOn_affineMap_ball μ hΩ hlam hlo a hr (hrU.trans inter_subset_left) fun y hy => ?_
-  set y' := Equiv.pointReflection x y
-  have hy' : y' ∈ ball x r := by rwa [mem_ball, dist_pointReflection_left, dist_comm]
-  have hmid : midpoint ℝ y y' = x := by simp [y']
-  have hconv := hu.map_midpoint_le (hrU hy).1 (hrU hy').1
-  have haff := a.map_midpoint y y'
-  have h1 := (hle (hrU hy).2).2
-  have h2 := (hle (hrU hy').2).2
-  rw [hmid, midpoint_eq_smul_add, smul_eq_mul] at hconv haff
-  rw [invOf_eq_inv] at hconv haff
-  simp only [Pi.sub_apply] at h1 h2
-  linarith [hx.2]
+  have hrΩ : ball x r ⊆ Ω := hrU.trans inter_subset_left
+  have hx0 : (u - a) x = 0 := (hle (hrU (mem_ball_self hr)).2).2.antisymm <|
+    sub_nonneg.2 (by linarith [hx.2])
+  refine not_eqOn_affineMap_ball μ hΩ hlam hlo a hr hrΩ fun y hy => sub_eq_zero.1 ?_
+  exact (((hu.subset hrΩ (convex_ball x r)).sub (a.concaveOn (convex_ball x r))
+    ).eq_of_isMaxOn_of_mem_interior (by rw [isOpen_ball.interior_eq]; exact mem_ball_self hr)
+      (fun z hz => (hle (hrU hz).2).2.trans_eq hx0.symm) hy).trans hx0
 
 /-- **Caffarelli's strict convexity theorem for the Dirichlet problem** (Berman–Berndtsson,
 Theorem 2.24). Let `λ μ ≤ MA_u ≤ Λ μ` on an open set `Ω` with `0 < λ`, for the Monge–Ampère measure
@@ -502,18 +497,13 @@ theorem _root_.MeasureTheory.Measure.strictConvexOn_of_smul_le_mongeAmpereMeasur
       (Lam : ℝ≥0∞) • μ.restrict Ω) (huc : ContinuousOn u (closure Ω)) {a : E →ᵃ[ℝ] ℝ}
     (hbd : EqOn u a (frontier Ω)) : StrictConvexOn ℝ Ω u := by
   have hu := μ.convexOn_of_smul_restrict_le_mongeAmpereMeasure_ite hΩ (ENNReal.coe_pos.2 hlam) hlo
-  refine strictConvexOn_of_forall_exists_add_lt hu.1 fun x hx => ?_
-  obtain ⟨p, hp⟩ := hu.exists_forall_add_inner_le hΩ hx
-  have hp' (y : E) : u x + innerₗ E p (y - x) = innerₗ E p y + (u x - innerₗ E p x) := by
-    rw [map_sub]
+  refine hu.strictConvexOn_of_forall_add_inner_le_eq hΩ hu.1 subset_rfl fun x hx p hp y hy h => ?_
+  have hplane (z : E) : u x + ⟪z - x, p⟫ = innerₗ E p z + (u x - innerₗ E p x) := by
+    rw [inner_sub_left, innerₗ_apply_apply, innerₗ_apply_apply, real_inner_comm p z,
+      real_inner_comm p x]
     ring
-  have hℓ (y : E) (hy : y ∈ Ω) : innerₗ E p y + (u x - innerₗ E p x) ≤ u y := by
-    rw [← hp', innerₗ_apply_apply, real_inner_comm]
-    exact hp y hy
-  refine ⟨innerₗ E p, fun y hy hne => ?_⟩
-  rw [hp']
-  exact (hℓ y hy).lt_of_ne fun h => hne <|
-    subsingleton_of_eqOn_frontier μ hΩ hlam hlo hhi huc hbd hℓ ⟨hy, h.symm⟩ ⟨hx, by ring⟩
+  simp only [hplane] at hp h
+  exact subsingleton_of_eqOn_frontier μ hΩ hlam hlo hhi huc hbd hp ⟨hy, h⟩ ⟨hx, by ring⟩
 
 /-! ### Global solutions -/
 
