@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.ODE.DiracSystem.Scattering.Reflection.Tail
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Measure.Restrict.Basic
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import Mathlib.Analysis.Complex.LocallyUniformLimit
@@ -99,12 +100,8 @@ theorem diracScatteringRhoLimit_congr_ae {p : ℝ → ℂ} (he : q =ᵐ[volume.r
     (z : ℂ) : diracScatteringRhoLimit q z = diracScatteringRhoLimit p z := by
   rw [diracScatteringRhoLimit_def, diracScatteringRhoLimit_def]
   refine setIntegral_congr_ae measurableSet_Ioi ?_
-  have he' := (ae_restrict_iff' measurableSet_Ici).1 he
-  filter_upwards [he'] with t ht ht0
-  have hloc : ∀ᵐ s, s ∈ Ι 0 t → q s = p s := by
-    filter_upwards [he'] with s hs hst
-    exact hs (uIoc_of_le (le_of_lt ht0) ▸ hst).1.le
-  rw [ht (le_of_lt ht0), diracScatteringA_congr_ae hloc z]
+  filter_upwards [(ae_restrict_iff' measurableSet_Ici).1 he] with t ht ht0
+  rw [ht ht0.le, diracScatteringA_congr_ae (ae_uIoc_of_ae_restrict_Ici he ht0.le) z]
 
 /-- If the potential vanishes almost everywhere after time `t ≥ 0`, then in the closed upper
 half-plane the infinite-time reflection ratio is the reflection ratio at time `t`. -/
