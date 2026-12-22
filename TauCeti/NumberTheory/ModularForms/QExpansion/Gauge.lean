@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 import TauCeti.Analysis.Complex.Periodic.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
 /-!
@@ -17,6 +18,9 @@ To compare expansions at different widths or exponent lifts, suppose that
 If the multiplier `exp (2πi s)` is the `t`-th power of `exp (2πi r)`, then
 `d = t * r - s` is an integer.
 
+* `periodic_exponentGauge_comp_ofComplex_iff` characterizes periodicity at nonzero width
+  by the translation multiplier of `f`. The gauge preserves linear combinations, and
+  `exp_mul_exponentGauge` recovers the original function pointwise.
 * `exponentGauge_pnat_mul` identifies the new gauge with the old one times the
   `d`-th power of the new q-parameter. Periodicity and meromorphy pass to the new gauge.
 * `laurentQExpansion_pnat_mul_exponentGauge` gives the width-`t * h` expansion as
@@ -42,7 +46,47 @@ noncomputable def exponentGauge (h : ℝ) (r : ℂ) (f : ℍ → ℂ) (τ : ℍ)
   unfold exponentGauge
   rfl
 
+/-- Restoring the exponential factor recovers the original value. -/
+@[simp↓] theorem exp_mul_exponentGauge (h : ℝ) (r : ℂ) (f : ℍ → ℂ) (τ : ℍ) :
+    Complex.exp (2 * π * I * r * τ / h) * exponentGauge h r f τ = f τ := by
+  rw [exponentGauge_apply, ← mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero,
+    one_mul]
+
+@[simp] theorem exponentGauge_zero (h : ℝ) (r : ℂ) : exponentGauge h r 0 = 0 := by
+  funext τ
+  simp
+
+theorem exponentGauge_add (h : ℝ) (r : ℂ) (f g : ℍ → ℂ) :
+    exponentGauge h r (f + g) = exponentGauge h r f + exponentGauge h r g := by
+  funext τ
+  simp [mul_add]
+
+@[simp] theorem exponentGauge_smul {R : Type*} [SMul R ℂ] [SMulCommClass R ℂ ℂ]
+    (h : ℝ) (r : ℂ) (c : R) (f : ℍ → ℂ) :
+    exponentGauge h r (c • f) = c • exponentGauge h r f := by
+  funext τ
+  simp only [exponentGauge_apply, Pi.smul_apply, mul_smul_comm]
+
+theorem exponentGauge_sum {ι : Type*} (h : ℝ) (r : ℂ) (s : Finset ι) (f : ι → ℍ → ℂ) :
+    exponentGauge h r (∑ i ∈ s, f i) = ∑ i ∈ s, exponentGauge h r (f i) := by
+  funext τ
+  simp only [exponentGauge_apply, Finset.sum_apply, Finset.mul_sum]
+
 variable {h : ℝ} {r s : ℂ} {t : ℕ+} {d : ℤ} {f : ℍ → ℂ}
+
+/-- At nonzero width, the gauge is periodic exactly when translation by `h`
+multiplies `f` by `exp (2πi r)`. -/
+theorem periodic_exponentGauge_comp_ofComplex_iff (hh : h ≠ 0) :
+    Periodic (exponentGauge h r f ∘ ofComplex) h ↔
+      ∀ τ : ℍ, f (h +ᵥ τ) = Complex.exp (2 * π * I * r) * f τ := by
+  rw [periodic_comp_ofComplex_iff]
+  refine forall_congr' fun τ ↦ ?_
+  have hτ : 2 * π * I * r * (h +ᵥ τ : ℍ) / h =
+      2 * π * I * r + 2 * π * I * r * τ / h := by
+    rw [coe_vadd, mul_add, add_div, mul_div_cancel_right₀ _ (ofReal_ne_zero.mpr hh)]
+  rw [exponentGauge_apply, hτ, Complex.exp_neg,
+    inv_mul_eq_iff_eq_mul₀ (Complex.exp_ne_zero _),
+    Complex.exp_add, mul_assoc, exp_mul_exponentGauge]
 
 /-- Changing width and lift multiplies the gauge by an integral power of the new
 q-parameter. -/
