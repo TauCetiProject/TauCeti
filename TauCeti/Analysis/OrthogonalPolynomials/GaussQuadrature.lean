@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.ChristoffelDarboux
 public import TauCeti.Analysis.OrthogonalPolynomials.Zeros
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Algebra.Polynomial.Derivative
 import TauCeti.Analysis.OrthogonalPolynomials.KernelPolynomial
 import TauCeti.LinearAlgebra.Lagrange
@@ -25,7 +26,8 @@ most `2n − 1`, and the weights are the reciprocals of the Christoffel function
 ## Main definitions
 
 * `TauCeti.OrthogonalPolynomials.christoffelNumber μ n i`: the Christoffel number `w_i`.
-* `TauCeti.OrthogonalPolynomials.gaussMeasure μ n`: the `n`-point Gauss measure `Σ_i w_i δ_{x_i}`.
+* `TauCeti.OrthogonalPolynomials.gaussMeasure μ n`: the `n`-point Gauss measure, which is
+  `Σ_i w_i δ_{x_i}` for an orthogonality measure (in general the weights are truncated at `0`).
 
 ## Main results
 
@@ -205,12 +207,13 @@ theorem sum_christoffelNumber (hμ : IsOrthogonalityMeasure μ) {n : ℕ} (hn : 
 
 /-! ### The Gauss measure -/
 
-/-- The `n`-point *Gauss measure* `Σ_i w_i δ_{x_i}` of `μ`: the point masses at the nodes
-`x_i = zeros μ n i`, weighted by the Christoffel numbers `w_i`. For an orthogonality measure the
-nodes are the `n` distinct real zeros of `monic μ n` (`IsOrthogonalityMeasure.eval_monic_zeros`),
-the weights are positive (`IsOrthogonalityMeasure.christoffelNumber_pos`), and integrating
-against the Gauss measure is the `n`-point Gauss quadrature rule
-(`IsOrthogonalityMeasure.integral_gaussMeasure`). -/
+/-- The `n`-point *Gauss measure* of `μ`: the point masses at the nodes `zeros μ n i`, weighted
+by `ENNReal.ofReal (christoffelNumber μ n i)`, the Christoffel numbers truncated at `0` (for an
+arbitrary measure a Christoffel number may be negative). For an orthogonality measure the nodes
+are the `n` distinct real zeros `x_i` of `monic μ n` (`IsOrthogonalityMeasure.eval_monic_zeros`),
+the Christoffel numbers `w_i` are positive (`IsOrthogonalityMeasure.christoffelNumber_pos`), so no
+truncation occurs and the Gauss measure is `Σ_i w_i δ_{x_i}`, and integrating against it is the
+`n`-point Gauss quadrature rule (`IsOrthogonalityMeasure.integral_gaussMeasure`). -/
 noncomputable def gaussMeasure (μ : Measure ℝ) (n : ℕ) : Measure ℝ :=
   ∑ i, ENNReal.ofReal (christoffelNumber μ n i) • Measure.dirac (zeros μ n i)
 
@@ -219,7 +222,9 @@ theorem gaussMeasure_def (μ : Measure ℝ) (n : ℕ) :
       ∑ i, ENNReal.ofReal (christoffelNumber μ n i) • Measure.dirac (zeros μ n i) :=
   (rfl)
 
-/-- The Gauss measure of a set is the total weight of the nodes it contains. -/
+/-- The Gauss measure of a set is the total weight `ENNReal.ofReal (christoffelNumber μ n i)` of
+the nodes `zeros μ n i` it contains; for an orthogonality measure these weights are the
+Christoffel numbers themselves. -/
 theorem gaussMeasure_apply (μ : Measure ℝ) (n : ℕ) (s : Set ℝ) :
     gaussMeasure μ n s =
       ∑ i, ENNReal.ofReal (christoffelNumber μ n i) * s.indicator 1 (zeros μ n i) := by
@@ -252,12 +257,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E
 rule: `∫ f d(Σ_i w_i δ_{x_i}) = Σ_i w_i f(x_i)`. -/
 theorem integral_gaussMeasure (hμ : IsOrthogonalityMeasure μ) (n : ℕ) (f : ℝ → E) :
     ∫ x, f x ∂gaussMeasure μ n = ∑ i, christoffelNumber μ n i • f (zeros μ n i) := by
-  have hf := integrable_gaussMeasure μ n f
-  rw [gaussMeasure_def, integrable_finsetSum_measure] at hf
-  rw [gaussMeasure_def, integral_finsetSum_measure hf]
-  refine sum_congr rfl fun i _ => ?_
-  rw [integral_smul_measure, integral_dirac,
-    ENNReal.toReal_ofReal (hμ.christoffelNumber_pos n i).le]
+  rw [gaussMeasure_def, ← Measure.sum_fintype,
+    integral_sum_dirac_eq_tsum (fun _ => ENNReal.ofReal_ne_top) .of_finite, tsum_fintype]
+  exact sum_congr rfl fun i _ => by rw [ENNReal.toReal_ofReal (hμ.christoffelNumber_pos n i).le]
 
 /-- The Gauss measure of an orthogonality measure has the same integrals as `μ` for the
 polynomials of degree less than `2n`. -/
