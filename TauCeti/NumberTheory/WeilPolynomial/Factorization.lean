@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 public import TauCeti.NumberTheory.WeilPolynomial.Basic
 public import TauCeti.RingTheory.UniqueFactorizationDomain.PrimePower
-public import TauCeti.RingTheory.Polynomial.Monic.GaussLemma
+public import TauCeti.RingTheory.Polynomial.Monic.Factorization
 
 /-!
 # Factorization of Weil polynomials
@@ -27,7 +27,8 @@ open _root_.Polynomial UniqueFactorizationMonoid
 variable {q : ℕ} {P : ℤ[X]}
 
 /-- Weilness of a monic polynomial can be checked on its normalized factors. -/
-theorem isWeilPolynomial_iff_forall_mem_normalizedFactors (hP : P.Monic) :
+theorem _root_.Polynomial.Monic.isWeilPolynomial_iff_forall_mem_normalizedFactors
+    (hP : P.Monic) :
     IsWeilPolynomial q P ↔ ∀ f ∈ normalizedFactors P, IsWeilPolynomial q f := by
   refine ⟨fun h _ hf ↦ h.of_dvd (hP.monic_of_mem_normalizedFactors hf)
     (dvd_of_mem_normalizedFactors hf), fun h ↦ ?_⟩
@@ -41,7 +42,7 @@ theorem IsWeilPolynomial.exists_of_mem_normalizedFactors_map (hP : IsWeilPolynom
     ∃ g : ℤ[X], IsWeilPolynomial q g ∧ Irreducible g ∧ g.map (algebraMap ℤ ℚ) = f := by
   rw [hP.monic.normalizedFactors_map_fraction_map ℚ, Multiset.mem_map] at hf
   obtain ⟨g, hg, rfl⟩ := hf
-  exact ⟨g, (isWeilPolynomial_iff_forall_mem_normalizedFactors hP.monic).mp hP g hg,
+  exact ⟨g, hP.monic.isWeilPolynomial_iff_forall_mem_normalizedFactors.mp hP g hg,
     irreducible_of_normalized_factor _ hg, rfl⟩
 
 /-- Isotypy over the rationals is equivalent to being a positive power of a single
@@ -50,23 +51,11 @@ since prime and irreducible coincide in `ℚ[X]`. -/
 theorem IsWeilPolynomial.isPrimePow_map_iff (hP : IsWeilPolynomial q P) :
     IsPrimePow (P.map (algebraMap ℤ ℚ)) ↔
       ∃ (g : ℤ[X]) (n : ℕ), IsWeilPolynomial q g ∧ Irreducible g ∧ 0 < n ∧ g ^ n = P := by
+  rw [hP.monic.isPrimePow_map_fraction_map_iff ℚ]
   constructor
-  · rintro ⟨f, n, hf, hn, he⟩
-    have hm := hP.monic.map (algebraMap ℤ ℚ)
-    have hfac := normalizedFactors_of_irreducible_pow hf.irreducible n
-    rw [he] at hfac
-    have hmem : normalize f ∈ normalizedFactors (P.map (algebraMap ℤ ℚ)) := by
-      rw [hfac, Multiset.mem_replicate]
-      exact ⟨hn.ne', rfl⟩
-    obtain ⟨g, hg, hi, heq⟩ := hP.exists_of_mem_normalizedFactors_map hmem
-    refine ⟨g, n, hg, hi, hn, ?_⟩
-    apply map_injective (algebraMap ℤ ℚ) (RingHom.injective_int _)
-    rw [Polynomial.map_pow, heq]
-    simpa only [hfac, Multiset.prod_replicate, hm.normalize_eq_self] using
-      prod_normalizedFactors_eq hm.ne_zero
   · rintro ⟨g, n, hg, hi, hn, rfl⟩
-    rw [Polynomial.map_pow]
-    exact ⟨_, n, irreducible_iff_prime.mp
-      (hg.monic.irreducible_iff_irreducible_map_fraction_map.mp hi), hn, rfl⟩
+    exact ⟨g, n, hP.of_dvd hg (dvd_pow_self g hn.ne'), hi, hn, rfl⟩
+  · rintro ⟨g, n, hg, hi, hn, he⟩
+    exact ⟨g, n, hg.monic, hi, hn, he⟩
 
 end TauCeti
