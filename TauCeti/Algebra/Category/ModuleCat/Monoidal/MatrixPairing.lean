@@ -9,8 +9,7 @@ public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.Ring
-import TauCeti.LinearAlgebra.Matrix.SumSMul
-import TauCeti.LinearAlgebra.TensorProduct.TmulOne
+import TauCeti.LinearAlgebra.Matrix.Module
 
 /-!
 # The self-duality of a free module given by an invertible matrix
@@ -101,14 +100,16 @@ private theorem matrixCap_rTensor_comp_matrixCup_lTensor (h : B * C = 1) :
       (TensorProduct.lid R M).symm.toLinearMap ∘ₗ (TensorProduct.rid R M).toLinearMap := by
   refine TensorProduct.ext (b.ext fun k ↦ LinearMap.ext_ring ?_)
   calc (matrixCap b B).rTensor M ((TensorProduct.assoc R M M M).symm (b k ⊗ₜ matrixCup b C 1))
-      = ∑ i, ∑ j, B k i ⊗ₜ[R] (C i j • b j) := by
+      = ∑ i, B k i ⊗ₜ[R] ∑ j, C i j • b j := by
         simp only [matrixCup_one, TensorProduct.tmul_sum, TensorProduct.tmul_smul, map_sum,
           map_smul, TensorProduct.assoc_symm_tmul, LinearMap.rTensor_tmul, matrixCap_basis]
+    _ = (1 : R) ⊗ₜ[R] ∑ i, B k i • ∑ j, C i j • b j := by
+        rw [TensorProduct.tmul_sum]
+        exact Finset.sum_congr rfl fun i _ ↦ by
+          rw [TensorProduct.tmul_smul, ← TensorProduct.tmul_eq_smul_one_tmul]
     _ = (1 : R) ⊗ₜ[R] b k := by
-        rw [← Matrix.sum_sum_mul_smul_of_mul_eq_one h b k]
-        simp only [TensorProduct.tmul_sum]
-        exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦
-          TensorProduct.tmul_smul_eq_one_tmul (B k i) (C i j) (b j)
+        rw [← Matrix.sum_mul_apply_smul, h]
+        simp [Matrix.one_apply]
     _ = (TensorProduct.lid R M).symm (TensorProduct.rid R M (b k ⊗ₜ[R] (1 : R))) := by
         rw [TensorProduct.rid_tmul, one_smul, TensorProduct.lid_symm_apply]
 
@@ -120,16 +121,18 @@ private theorem matrixCap_lTensor_comp_matrixCup_rTensor (h : C * B = 1) :
     rw [← Matrix.transpose_mul, h, Matrix.transpose_one]
   refine TensorProduct.ext (LinearMap.ext_ring (b.ext fun k ↦ ?_))
   calc (matrixCap b B).lTensor M (TensorProduct.assoc R M M M (matrixCup b C 1 ⊗ₜ b k))
-      = ∑ j, ∑ i, (C.transpose j i • b i) ⊗ₜ[R] B.transpose k j := by
-        rw [Finset.sum_comm]
+      = ∑ j, (∑ i, C.transpose j i • b i) ⊗ₜ[R] B.transpose k j := by
         simp only [matrixCup_one, TensorProduct.sum_tmul, ← TensorProduct.smul_tmul', map_sum,
           map_smul, TensorProduct.assoc_tmul, LinearMap.lTensor_tmul, matrixCap_basis,
           Matrix.transpose_apply]
+        exact Finset.sum_comm
+    _ = (∑ j, B.transpose k j • ∑ i, C.transpose j i • b i) ⊗ₜ[R] (1 : R) := by
+        rw [TensorProduct.sum_tmul]
+        exact Finset.sum_congr rfl fun j _ ↦ by
+          rw [← TensorProduct.smul_tmul', ← TensorProduct.tmul_smul, smul_eq_mul, mul_one]
     _ = b k ⊗ₜ[R] (1 : R) := by
-        rw [← Matrix.sum_sum_mul_smul_of_mul_eq_one h' b k]
-        simp only [TensorProduct.sum_tmul]
-        exact Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦
-          TensorProduct.smul_tmul_eq_tmul_one (B.transpose k j) (C.transpose j i) (b i)
+        rw [← Matrix.sum_mul_apply_smul, h']
+        simp [Matrix.one_apply]
     _ = (TensorProduct.rid R M).symm (TensorProduct.lid R M ((1 : R) ⊗ₜ[R] b k)) := by
         rw [TensorProduct.lid_tmul, one_smul, TensorProduct.rid_symm_apply]
 
