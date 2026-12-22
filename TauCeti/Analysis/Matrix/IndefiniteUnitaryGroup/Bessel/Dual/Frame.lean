@@ -13,7 +13,10 @@ public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Dual.Columns
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Polar
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
+import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 import TauCeti.MeasureTheory.Measure.HermitianMatrix.Corner
+import TauCeti.MeasureTheory.Measure.HermitianMatrix.Jacobian
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 import TauCeti.Topology.Instances.Matrix
 
@@ -39,10 +42,19 @@ and polar coordinates in `v ∈ ℂ^κ` give the density, which is the mass of t
 radius `1 + T_{rr}`, and the variable `h`. For the other `r` vectors the coordinates `u` and the
 upper left block of `T` are those of `TauCeti.lintegral_besselDualCols`.
 
+More generally, for an invertible `(r + 1) × (r + 1)` matrix `Z`, the tuples `y` with `Eᴴ J y = Z`
+are the `J E Z + F p`. Writing `y = y' Z`, where `y'` is dual to `E` with Gram matrix
+`T' = Z⁻¹ᴴ T Z⁻¹`, Lebesgue measure `dp` becomes
+`|det Z|^(2(m-1)) 2^(-r) π^m (1 + T'_{rr})^(m-1) / (m-1)! dT du dh` on the set `1 + T'_{rr} > 0`,
+with `y = u h y(T') Z`.
+
 ## Main results
 
 * `TauCeti.lintegral_frame_add_mul_eq_lintegral_besselDualFrameOfGram`: Lebesgue measure on the
   frames dual to the Bessel frame, in the coordinates `(T, u, h)`.
+* `TauCeti.lintegral_frame_mul_add_mul_eq_lintegral_besselDualFrameOfGram`: Lebesgue measure on the
+  tuples with an invertible matrix `Z` of products with the Bessel frame, in the coordinates
+  `(T, u, h)`.
 
 ## References
 
@@ -53,7 +65,9 @@ upper left block of `T` are those of `TauCeti.lintegral_besselDualCols`.
   `New.RealPlace.lintegral_neg_single_add_freeCols_mulVec_eq` and
   `New.RealPlace.lintegral_eq_lintegral_sphereMass_mul_dualFrameOfGram`. There `U⁰` is parametrised
   by a complex and a real matrix and `T` by a real matrix; here `U⁰` carries the measure of its free
-  entries and `T` the measure `TauCeti.hermitianLebesgue (r + 1)`.
+  entries and `T` the measure `TauCeti.hermitianLebesgue (r + 1)`. The version for an invertible
+  matrix `Z` of products follows `New.RealPlace.lintegral_eq_dualFrameOfGram_mul` in the same
+  file.
 -/
 
 public section
@@ -365,5 +379,56 @@ theorem lintegral_frame_add_mul_eq_lintegral_besselDualFrameOfGram (k : κ)
   refine lintegral_congr fun T ↦ ?_
   simp only [Function.comp_apply, lastIntegral, indicator_apply, sphereWeight, orbitIntegral,
     mem_ofPred_eq, snocCol_besselDualCols_dualLast, hermitianCornerEquiv_snd_snd]
+
+local notation "cong(" Z ", " T ")" =>
+  (Matrix.conjTranspose Z⁻¹ * (T : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ) * Z⁻¹)
+
+/-- **Lebesgue measure on the tuples with an invertible matrix `Z` of products with the Bessel
+frame.** For `det Z ≠ 0`, the integral of `K` over the tuples `J E Z + F p` against `dp` is
+`|det Z|^(2(m-1)) 2^(-r)` times the integral, over the Hermitian `T` with `1 + T'_{rr} > 0`, where
+`T' = Z⁻¹ᴴ T Z⁻¹`, of `π^m (1 + T'_{rr})^(m-1) / (m-1)!` times the integral of `K (u h y(T') Z)`
+over `u ∈ U⁰` and `h ∈ U(κ)`, with `m = |κ|`. -/
+theorem lintegral_frame_mul_add_mul_eq_lintegral_besselDualFrameOfGram (k : κ)
+    [MeasurableSpace (besselU0 r (middleGram (κ := κ) (1 : ℂ)))]
+    [BorelSpace (besselU0 r (middleGram (κ := κ) (1 : ℂ)))]
+    [MeasurableSpace (unitaryGroup κ ℂ)] [OpensMeasurableSpace (unitaryGroup κ ℂ)]
+    (μ : Measure (unitaryGroup κ ℂ)) [IsProbabilityMeasure μ] [μ.IsMulRightInvariant]
+    {Z : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ} (hZ : Z.det ≠ 0)
+    {K : Matrix (BesselIndex r κ) (Fin (r + 1)) ℂ → ℝ≥0∞} (hK : Measurable K) :
+    ∫⁻ p : Matrix (Fin r ⊕ κ) (Fin (r + 1)) ℂ, K ((J).submatrix id besselFrame * Z + F * p) =
+      ‖Z.det‖ₑ ^ (2 * (Fintype.card κ - 1)) * ((2 ^ r)⁻¹ *
+        ∫⁻ T in {T | 0 < 1 + (cong(Z, T) (last r) (last r)).re},
+        ENNReal.ofReal (π ^ Fintype.card κ *
+          (1 + (cong(Z, T) (last r) (last r)).re) ^ (Fintype.card κ - 1) /
+            (Fintype.card κ - 1)!) *
+        ∫⁻ u, ∫⁻ h, K (mat(u.val * splitInclusion r 1 h) *
+          besselDualFrameOfGram k cong(Z, T)
+            (√(1 + (cong(Z, T) (last r) (last r)).re) : ℂ) * Z) ∂μ
+          ∂besselU0Volume r κ 1 ∂hermitianLebesgue (r + 1)) := by
+  have hZ' : Z⁻¹.det ≠ 0 := by simpa [det_nonsing_inv] using hZ
+  have hdet : ‖Z.det‖ₑ * ‖Z⁻¹.det‖ₑ = 1 := by
+    rw [← eNorm_mul, det_nonsing_inv, Ring.inverse_eq_inv, mul_inv_cancel₀ hZ, eNorm_one]
+  have hm : 0 < Fintype.card κ := Fintype.card_pos_iff.2 ⟨k⟩
+  have hexp : 2 * Fintype.card (Fin r ⊕ κ) =
+      2 * (Fintype.card κ - 1) + 2 * (r + 1) := by
+    rw [Fintype.card_sum, Fintype.card_fin]
+    lia
+  have hS (C : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ) :
+      MeasurableSet {T : selfAdjoint.submodule ℝ (Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ) |
+        0 < 1 + ((Cᴴ * (T : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ) * C) (last r) (last r)).re} :=
+    measurableSet_lt measurable_const (Continuous.measurable (by fun_prop))
+  have hS₁ := hS 1
+  simp only [conjTranspose_one, Matrix.one_mul, Matrix.mul_one] at hS₁
+  rw [lintegral_eq_enorm_det_pow_mul_enorm_det_pow_mul_lintegral_comp_matrix_mul_mul
+    (P := 1) (by simp) hZ]
+  simp only [Matrix.one_mul, det_one, eNorm_one, one_pow, one_mul, ← Matrix.mul_assoc,
+    ← Matrix.add_mul]
+  rw [lintegral_frame_add_mul_eq_lintegral_besselDualFrameOfGram k μ (K := fun y ↦ K (y * Z))
+    (hK.comp (Continuous.measurable (by fun_prop))), ← lintegral_indicator hS₁,
+    lintegral_eq_enorm_det_pow_mul_lintegral_comp_selfAdjointConjugate_conjTranspose _ hZ',
+    ← lintegral_indicator (hS _), hexp, pow_add, mul_left_comm (2 ^ r)⁻¹, mul_assoc,
+    ← mul_assoc (‖Z.det‖ₑ ^ (2 * (r + 1))), ← mul_pow, hdet, one_pow, one_mul]
+  simp only [indicator_apply, mem_ofPred_eq, coe_selfAdjointConjugate_apply,
+      conjTranspose_conjTranspose]
 
 end TauCeti
