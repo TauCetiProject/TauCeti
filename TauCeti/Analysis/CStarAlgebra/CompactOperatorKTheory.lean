@@ -186,7 +186,7 @@ private theorem finrank_range_euclidean (i : n) : Module.finrank ℂ
 /-- The cancellation step of the two theorems below: if the homomorphisms `c` and `c'` become the
 same bijection after composition with `F`, and `c` is bijective, then `F` is injective and
 `c = c'`. -/
-@[to_additive addMonoidHom_eq_of_comp_eq_of_bijective /-- The additive version of
+@[to_additive /-- The additive version of
 `monoidHom_eq_of_comp_eq_of_bijective`, for `K₀`. -/]
 private theorem monoidHom_eq_of_comp_eq_of_bijective {X Y Z : Type*} [MulOneClass X]
     [MulOneClass Y] [MulOneClass Z] {F : Y →* Z} {c c' : X →* Y} {G G' : X →* Z}
