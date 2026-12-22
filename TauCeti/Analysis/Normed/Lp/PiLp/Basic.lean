@@ -59,6 +59,8 @@ in the slot `f i`, and the vectors so obtained are those whose coordinates outsi
 coordinates of `Lᵖ(Fin n, E)`, for `k ≤ n`, places its coordinates in the slots `j < k`; the
 vectors so obtained are those whose coordinates `j ≥ k` vanish.
 The finite sum against a zero-extended vector reduces to the sum over its original coordinates.
+Consequently, a finite supremum-norm product embeds linearly isometrically into any such product
+with at least as many coordinates (`TauCeti.nonempty_linearIsometry_pi_of_card_le`).
 Over an index type with at most one element and for `p ≠ 0`, the `Lᵖ` norm is the norm of the
 coordinate.
 Reindexing the coordinates along the identity bijection is the identity.
@@ -69,10 +71,11 @@ Maps into `PiLp p β` converge uniformly exactly when each coordinate does. A pr
 We also record `PiLp.univ_sum_single` (and its one-coordinate case `PiLp.unique_single`), the norm
 congruence `PiLp.norm_eq_of_forall_norm_eq` (and
 `PiLp.norm_toLp_comp_separationQuotient`), the scaled comparison
-`PiLp.norm_le_mul_of_forall_norm_le_mul`, the coordinatewise mask `PiLp.coordIndicator`, the
-coordinate isometry `PiLp.singleLI` (and the continuous coordinate inclusion `PiLp.singleCLM`),
-the power identity `PiLp.norm_rpow_eq_sum`, coordinatewise decomposition
-`ContinuousLinearMap.sum_comp_piLpSingleCLM`, and coordinatewise submodule restriction
+`PiLp.norm_le_mul_of_forall_norm_le_mul`, the `ℓᵖ` norm `n ^ (1 / p)` of `n` vectors spanning
+`ℓʳₙ` isometrically (`PiLp.ofReal_norm_toLp_eq_of_norm_sum_smul_eq`), the coordinatewise mask
+`PiLp.coordIndicator`, the coordinate isometry `PiLp.singleLI` (and the continuous coordinate
+inclusion `PiLp.singleCLM`), the power identity `PiLp.norm_rpow_eq_sum`, coordinatewise
+decomposition `ContinuousLinearMap.sum_comp_piLpSingleCLM`, and coordinatewise submodule restriction
 `LinearIsometryEquiv.submodulePiLp`.
 
 For a family of operators `T i : E i →L[𝕜] F i`, the block-diagonal operator
@@ -478,6 +481,23 @@ theorem norm_sum_smul_le {𝕜 : Type*} [SeminormedAddCommGroup 𝕜] [SMulZeroC
 
 end Constant
 
+/-- If `n ≠ 0` vectors `y i` span `ℓʳₙ` isometrically, that is, `‖∑ i, c i • y i‖` is the `ℓʳ`
+norm of `c` for every scalar tuple `c`, then every `y i` is a unit vector, so the `ℓᵖ` norm of
+the tuple `y` is `n ^ (1 / p)` for every exponent `1 ≤ p ≤ ∞`. -/
+theorem ofReal_norm_toLp_eq_of_norm_sum_smul_eq [Fact (1 ≤ p)] {𝕜 F : Type*} [NormedField 𝕜]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F] {n : ℕ} {r : ℝ≥0∞} [Fact (1 ≤ r)]
+    {y : Fin n → F} (hy : ∀ c : Fin n → 𝕜, ‖∑ i, c i • y i‖ = ‖WithLp.toLp r c‖) (hn : n ≠ 0) :
+    ENNReal.ofReal ‖WithLp.toLp p y‖ = (n : ℝ≥0∞) ^ p.toReal⁻¹ := by
+  classical
+  have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn⟩⟩
+  have hy₁ (i : Fin n) : ‖y i‖ = 1 := by
+    simpa [Pi.single_apply] using hy (Pi.single i 1)
+  rw [norm_eq_of_forall_norm_eq (y := WithLp.toLp p (Function.const (Fin n) (1 : ℝ)))
+    fun i ↦ by simp [hy₁], norm_toLp_const']
+  simp only [Fintype.card_fin, one_div, ENNReal.toReal_inv, NNReal.coe_natCast, norm_one, mul_one]
+  rw [← ENNReal.ofReal_rpow_of_nonneg (Nat.cast_nonneg n) (inv_nonneg.mpr ENNReal.toReal_nonneg),
+    ENNReal.ofReal_natCast]
+
 section L2
 
 variable {E : Type*} [SeminormedAddCommGroup E]
@@ -705,6 +725,20 @@ theorem sum_comp_piLpSingleCLM {ι : Type*} [Fintype ι] [DecidableEq ι] {p : �
   rw [← map_sum, PiLp.univ_sum_single]
 
 end ContinuousLinearMap
+
+namespace TauCeti
+
+/-- A finite supremum-norm product embeds linearly isometrically into a product with at least
+as many coordinates. -/
+theorem nonempty_linearIsometry_pi_of_card_le {𝕜 E ι ι' : Type*} [Semiring 𝕜]
+    [SeminormedAddCommGroup E] [Module 𝕜 E] [Fintype ι] [Fintype ι']
+    (h : Fintype.card ι ≤ Fintype.card ι') : Nonempty ((ι → E) →ₗᵢ[𝕜] (ι' → E)) := by
+  obtain ⟨e⟩ := Function.Embedding.nonempty_of_card_le h
+  exact ⟨(PiLp.equivₗᵢ (𝕜 := 𝕜) _).toLinearIsometry.comp
+    ((LinearIsometry.piLpExtendByZero ∞ 𝕜 E e).comp
+      (PiLp.equivₗᵢ (𝕜 := 𝕜) _).symm.toLinearIsometry)⟩
+
+end TauCeti
 
 namespace LinearIsometry
 

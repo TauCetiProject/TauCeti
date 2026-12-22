@@ -45,12 +45,16 @@ splitting `𝔸^{n₁} × 𝔸^{n₂} ≃ 𝔸^n` carries `Λ_{V₁} × 0` and `
 
 * `TauCeti.WeilData.isSelfDualLattice_rationalVectors`: `Λ_V` is a self-dual lattice of the
   Heisenberg datum of the space of data.
+* `TauCeti.WeilData.isLatticeInvariant_rationalVectors_iff`: invariance under `Λ_V` in terms of the
+  Heisenberg representation of the space of data.
 * `TauCeti.WeilData.exists_isProbabilityMeasure_isThetaFunctional`: `𝒮(V)` has a theta functional
   for some right-invariant probability measure on `𝔸^ι / Λ_V`.
 * `TauCeti.ReproducingModel.IsThetaFunctional.exists_apply_boxProd`,
   `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd`,
   `TauCeti.ReproducingModel.IsThetaFunctional.exists_norm_eq_one_apply_boxProd_sum`: theta
   functionals factor over products of data.
+* `TauCeti.WeilData.CoordChange.isThetaFunctional_comp_map`: theta functionals are transported
+  along a change of coordinates whose inverse carries the rational vectors into rational vectors.
 
 ## Attribution
 
@@ -61,6 +65,12 @@ https://github.com/leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apac
 from https://github.com/lsernau/grh-lean). There it is an exact equality for the canonical theta
 functionals, stated for spaces and spaces of maps; here the theta functionals are arbitrary, so
 uniqueness gives a constant `c`.
+
+The transport along a change of coordinates generalises the transport step of
+`New.CoordChange.exists_theta_omega_map` in `grh/src/Lib/Weil/Construction/CanonicalTheta.lean` of
+grh-lean (https://github.com/lsernau/grh-lean at commit
+72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC). Here it is
+stated for an arbitrary isometric twist `σ` and derived from `IsThetaFunctional.transport`.
 -/
 
 public section
@@ -79,6 +89,13 @@ theorem isSelfDualLattice_rationalVectors :
     (adelicHeisenbergDatum ι (W.j / 2) W.half_j_mem_skewAdjoint s).IsSelfDualLattice
       V.rationalVectors :=
   V.isSelfDualLattice_rationalVectors _ _ (div_ne_zero W.j_ne_zero two_ne_zero)
+
+/-- A bounded form `θ` on the space of data is invariant under the lattice `Λ_V` iff
+`θ (ϱ (x⁻¹ γ) f) = θ f` for every `γ ∈ E^ι` and `f`. -/
+theorem isLatticeInvariant_rationalVectors_iff {θ : W.spaceOfData s →L[ℂ] ℂ} :
+    ReproducingModel.IsLatticeInvariant V.rationalVectors θ ↔
+      ∀ γ f, θ (W.dataHeisenbergRep s (V.rationalVectors γ) f) = θ f := by
+  rw [ReproducingModel.isLatticeInvariant_iff, dataHeisenbergRep_eq]
 
 /-- The space of data `𝒮(V)` has a theta functional for some right-invariant probability measure
 on `𝔸^ι / Λ_V`. -/
@@ -163,3 +180,38 @@ theorem exists_norm_eq_one_apply_boxProd_sum
     (Equiv.sumArrowEquivProdArrow _ _ _).symm (fun p ↦ V₁.rationalVectors_sum V₂ p.1 p.2) hθ₁ hθ₂
 
 end TauCeti.ReproducingModel.IsThetaFunctional
+
+namespace TauCeti.WeilData.CoordChange
+
+open ReproducingModel
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (InfinitePlace E)]
+  {Φ : CMType E} {W : WeilData Φ} {n n₁ : Type*} [Fintype n] [DecidableEq n] [Fintype n₁]
+  [DecidableEq n₁] {s : n → ℤˣ} {s₁ : n₁ → ℤˣ} {σ : ℂ →+* ℂ} [RingHomIsometric σ]
+
+/-- **Theta functionals transported along a change of coordinates**: if `φ⁻¹` carries the rational
+vectors of `V₁` into those of `V`, and `θ` is a theta functional of `Λ_V`, then every form `θ₁`
+with `θ₁ f = σ (θ (D_φ f))` is a theta functional of `Λ_{V₁}`, for every right-invariant
+probability measure on `𝔸^{n₁} / Λ_{V₁}`. -/
+theorem isThetaFunctional_comp_map (D : W.CoordChange s s₁ σ) {V : FramedHermitianSpace E s}
+    {V₁ : FramedHermitianSpace E s₁}
+    (hD : ∀ γ₁, D.equiv.symm (V₁.rationalVectors γ₁) ∈ V.rationalVectors.range)
+    {ν : Measure (((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸ V.rationalVectors.range)}
+    [IsProbabilityMeasure ν] [ν.IsAddRightInvariant] {θ : W.spaceOfData s →L[ℂ] ℂ}
+    (hθ : IsThetaFunctional V.rationalVectors ν θ)
+    (ν₁ : Measure (((n₁ → InfiniteAdeleRing E) × (n₁ → 𝔸ᶠ[E])) ⧸ V₁.rationalVectors.range))
+    [IsProbabilityMeasure ν₁] [ν₁.IsAddRightInvariant] {θ₁ : W.spaceOfData s₁ →L[ℂ] ℂ}
+    (hθ₁ : ∀ f, θ₁ f = σ (θ (D.map f))) : IsThetaFunctional V₁.rationalVectors ν₁ θ₁ := by
+  refine hθ.transport (T := D.map) (a := D.equiv.symm.toAddMonoidHom)
+    (W.isSelfDualLattice_rationalVectors V) ν₁ D.equiv.symm.continuous ?_ hD ?_ ?_ hθ₁
+  · intro q
+    obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective q
+    exact ⟨D.equiv x, congrArg QuotientAddGroup.mk (D.equiv.symm_apply_apply x)⟩
+  · -- `D_φ (ϱ(y) f) = ϱ(φ⁻¹ y) D_φ f`, from the intertwining at `x = φ⁻¹ y`.
+    intro y f
+    rw [← dataHeisenbergRep_eq, ← dataHeisenbergRep_eq]
+    conv_lhs => rw [← D.equiv.apply_symm_apply y]
+    exact D.map_dataHeisenbergRep _ f
+  · rw [← dataVacuum_eq, map_dataVacuum, dataVacuum_eq, innerSL_vacuum, vacuum_apply_zero]
+
+end TauCeti.WeilData.CoordChange

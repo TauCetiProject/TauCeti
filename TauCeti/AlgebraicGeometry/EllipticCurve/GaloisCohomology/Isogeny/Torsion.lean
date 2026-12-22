@@ -77,15 +77,26 @@ theorem pointCoeffMap_dual_pointCoeffMap (P : W₁.PointCoeff) :
   rw [← DistribMulActionHom.comp_apply, ← pointCoeffMap_comp, ofIsogeny_dual_comp_ofIsogeny,
     pointCoeffMap_nsmul, pointCoeffMap_id, DistribMulActionHom.id_apply]
 
+/-- **`φ ∘ φ̂ = [deg φ]` on the points over `Kˢ`.** -/
+@[simp]
+theorem pointCoeffMap_pointCoeffMap_dual (Q : W₂.PointCoeff) :
+    (ofIsogeny φ).pointCoeffMap ((ofIsogeny φ.dual).pointCoeffMap Q) = φ.degree • Q := by
+  rw [← DistribMulActionHom.comp_apply, ← pointCoeffMap_comp, ofIsogeny_comp_ofIsogeny_dual,
+    pointCoeffMap_nsmul, pointCoeffMap_id, DistribMulActionHom.id_apply]
+
+/-- **A point of `E₁(Kˢ)` killed by `φ` is killed by `deg φ`**, since `φ̂ ∘ φ = [deg φ]`. -/
+theorem mem_torsionBy_of_pointCoeffMap_eq_zero {P : W₁.PointCoeff}
+    (hP : (ofIsogeny φ).pointCoeffMap P = 0) :
+    P ∈ AddSubgroup.torsionBy W₁.PointCoeff φ.degree := by
+  rw [AddSubgroup.torsionBy.nsmul_iff, ← pointCoeffMap_dual_pointCoeffMap, hP, map_zero]
+
 /-! ### The coefficient maps -/
 
 /-- **The inclusion `E₁(Kˢ)[φ] → E₁(Kˢ)[deg φ]`**: a point killed by `φ` is killed by
 `deg φ`, since `φ̂ ∘ φ = [deg φ]`. -/
 def kerCoeffToTorsionCoeff :
     (ofIsogeny φ).KerCoeff →+[AbsoluteGaloisGroup K] W₁.TorsionCoeff φ.degree where
-  toFun P := ⟨P, by
-    have hP : (ofIsogeny φ).pointCoeffMap (P : W₁.PointCoeff) = 0 := P.property
-    rw [AddSubgroup.torsionBy.nsmul_iff, ← pointCoeffMap_dual_pointCoeffMap, hP, map_zero]⟩
+  toFun P := ⟨P, φ.mem_torsionBy_of_pointCoeffMap_eq_zero P.property⟩
   map_smul' σ P := Subtype.ext <| by rw [coe_smul_torsionCoeff, coe_smul_kerCoeff]; rfl
   map_zero' := (rfl)
   map_add' _ _ := (rfl)

@@ -30,6 +30,8 @@ import Mathlib.Tactic.Ring
   `(q - r) * q ^ r * q ^ r.choose 2 ≤ q * ∏_{i < r} (q ^ (i + 1) - 1)`.
 * `Real.le_add_sqrt_sq_add_one_mul_of_sq_le`: for `a ≥ 0`, `x ^ 2 ≤ a ^ 2 + 2 h a x` implies
   `x ≤ (h + √(h ^ 2 + 1)) a`, the larger root of `x ^ 2 - 2 h a x - a ^ 2`.
+* `Real.abs_mul_div_sqrt_add_le`: for `α, ε, C ≥ 0`, if `|a| ≤ C √b` then
+  `|α a / (√b + ε)| ≤ α C`, the coordinatewise bound on the steps of adaptive gradient methods.
 -/
 
 public section
@@ -88,5 +90,16 @@ theorem le_add_sqrt_sq_add_one_mul_of_sq_le {x a h : ℝ} (ha : 0 ≤ a)
   have hle := le_sqrt_of_sq_le hsq
   rw [sqrt_mul (sq_nonneg a), sqrt_sq ha] at hle
   linarith
+
+/-- A quotient `α * a / (√b + ε)`, as in a coordinate of an adaptive update, is at most `α * C` in
+absolute value when `|a| ≤ C * √b`, for `α, ε, C ≥ 0`. The case `√b + ε = 0` needs no separate
+treatment, since division by zero gives `0`. -/
+theorem abs_mul_div_sqrt_add_le {α ε a b C : ℝ} (hα : 0 ≤ α) (hε : 0 ≤ ε) (hC : 0 ≤ C)
+    (h : |a| ≤ C * √b) : |α * a / (√b + ε)| ≤ α * C := by
+  have hd : 0 ≤ √b + ε := add_nonneg (sqrt_nonneg b) hε
+  rw [abs_div, abs_mul, abs_of_nonneg hα, abs_of_nonneg hd]
+  refine div_le_of_le_mul₀ hd (mul_nonneg hα hC) ?_
+  calc α * |a| ≤ α * (C * √b) := by gcongr
+    _ ≤ α * C * (√b + ε) := by nlinarith [mul_nonneg hα hC]
 
 end Real

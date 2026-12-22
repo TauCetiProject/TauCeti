@@ -29,6 +29,12 @@ on `unitFiltration K i` and has image `𝓂[K] ^ i` in `K`.
 
 ## Main results
 
+* `TauCeti.existsUnique_isIwasawaLog_of_finiteDimensional` gives existence and uniqueness on
+  finite normed extensions of `ℚ_[p]`.
+* `TauCeti.IsIwasawaLog.map_algHom_of_finiteDimensional` identifies the restriction along
+  an embedding of a finite extension with its intrinsic logarithm.
+* `TauCeti.IsIwasawaLog.map_mem_adjoin_simple` and `TauCeti.IsIwasawaLog.map_mem_intermediateField`
+  give preservation of simple algebraic extensions and all algebraic intermediate fields.
 * `TauCeti.finiteExtensionIwasawaLog` and `TauCeti.finiteExtensionIwasawaLogHom` are the normalized
   logarithm and its bundled restriction to the multiplicative group.
 * `TauCeti.finiteExtensionIwasawaLog_map_of_continuous` compares it across field embeddings.
@@ -49,6 +55,49 @@ public section
 open ValuativeRel NormedSpace Multiplicative
 
 namespace TauCeti
+
+/-- A finite normed extension of the p-adics has a unique normalized Iwasawa logarithm. -/
+theorem existsUnique_isIwasawaLog_of_finiteDimensional (p : ℕ) [Fact p.Prime] (K : Type*)
+    [NormedField K] [NormedAlgebra ℚ_[p] K] [FiniteDimensional ℚ_[p] K] :
+    ∃! L : K → K, IsIwasawaLog p L := by
+  have := FiniteDimensional.completeSpace ℚ_[p] K
+  exact existsUnique_isIwasawaLog (hasIwasawaDecomposition_finiteDimensional p K)
+
+/-- An Iwasawa logarithm restricts along any p-adic embedding of a finite extension to
+the intrinsic logarithm of that extension. In particular it preserves the embedded field. -/
+theorem IsIwasawaLog.map_algHom_of_finiteDimensional {p : ℕ} [Fact p.Prime]
+    {K E : Type*} [NormedField K] [NormedField E] [NormedAlgebra ℚ_[p] K]
+    [NormedAlgebra ℚ_[p] E] [FiniteDimensional ℚ_[p] K] {L : E → E}
+    (hL : IsIwasawaLog p L) (f : K →ₐ[ℚ_[p]] E) (x : K) :
+    f (localIwasawaLog p K x) = L (f x) := by
+  have := FiniteDimensional.completeSpace ℚ_[p] K
+  have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
+  have hK := hasIwasawaDecomposition_finiteDimensional p K
+  exact (isIwasawaLog_localIwasawaLog hK).map_of_continuous hL hK f
+    f.toLinearMap.continuous_of_finiteDimensional x
+
+open IntermediateField in
+/-- The logarithm of an algebraic element belongs to the field it generates. -/
+theorem IsIwasawaLog.map_mem_adjoin_simple {p : ℕ} [Fact p.Prime]
+    {E : Type*} [NormedField E] [NormedAlgebra ℚ_[p] E] {L : E → E}
+    (hL : IsIwasawaLog p L) {x : E} (hx : IsAlgebraic ℚ_[p] x) : L x ∈ ℚ_[p]⟮x⟯ := by
+  let F := ℚ_[p]⟮x⟯
+  have : FiniteDimensional ℚ_[p] F := adjoin.finiteDimensional hx.isIntegral
+  let y : F := ⟨x, mem_adjoin_simple_self _ _⟩
+  have hy : F.val y = x := rfl
+  have he := hL.map_algHom_of_finiteDimensional F.val y
+  rw [hy] at he
+  rw [← he]
+  exact (localIwasawaLog p F y).property
+
+/-- An Iwasawa logarithm preserves every algebraic intermediate field over `ℚ_[p]`. -/
+theorem IsIwasawaLog.map_mem_intermediateField {p : ℕ} [Fact p.Prime]
+    {E : Type*} [NormedField E] [NormedAlgebra ℚ_[p] E] {L : E → E}
+    (hL : IsIwasawaLog p L) {F : IntermediateField ℚ_[p] E} [Algebra.IsAlgebraic ℚ_[p] F]
+    {x : E} (hx : x ∈ F) : L x ∈ F := by
+  have ha : IsAlgebraic ℚ_[p] x :=
+    IntermediateField.isAlgebraic_iff.mp (Algebra.IsAlgebraic.isAlgebraic (⟨x, hx⟩ : F))
+  exact IntermediateField.adjoin_simple_le_iff.mpr hx (hL.map_mem_adjoin_simple ha)
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
   [IsNonarchimedeanLocalField K] (p : ℕ) [Fact p.Prime] [FinitePadicExtension K p]

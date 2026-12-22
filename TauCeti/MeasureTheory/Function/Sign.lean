@@ -7,14 +7,18 @@ module
 
 public import Mathlib.Basic.Real.Sign
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.Basic.Real.Sign
 
 /-!
-# Measurability of the real sign function and integrability of odd extensions
+# Measurability, essential boundedness and odd extensions of the real sign function
 
 The real sign function is measurable, so it can be composed with measurable real-valued
-parameters even at their zeros.
+parameters even at their zeros. With complex values it is essentially bounded
+(`TauCeti.memLp_top_ofReal_sign`).
 
 The odd extension `x ↦ sign x • f |x|` of a function `f` is odd (`TauCeti.odd_sign_smul_comp_abs`),
 and it is integrable on the real line when `f` is integrable on `(0, ∞)`
@@ -41,6 +45,15 @@ theorem measurable_real_sign : Measurable Real.sign := by
 theorem odd_sign_smul_comp_abs {E : Type*} [AddCommGroup E] [Module ℝ E] (f : ℝ → E) :
     Function.Odd fun x : ℝ ↦ Real.sign x • f |x| := fun x ↦ by
   simp only [Real.sign_neg, abs_neg, neg_smul]
+
+open Complex
+open scoped ENNReal
+
+/-- The sign function, with complex values, is essentially bounded for every measure on `ℝ`. -/
+theorem memLp_top_ofReal_sign (μ : Measure ℝ) :
+    MemLp (fun x : ℝ ↦ (Real.sign x : ℂ)) ∞ μ :=
+  memLp_top_of_bound (measurable_ofReal.comp measurable_real_sign).aestronglyMeasurable 1
+    (.of_forall fun x ↦ by simpa using Real.abs_sign_le_one x)
 
 end TauCeti
 

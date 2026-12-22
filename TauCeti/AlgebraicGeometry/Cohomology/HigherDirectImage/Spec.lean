@@ -8,7 +8,11 @@ module
 public import Mathlib.Algebra.Module.FinitePresentation
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Quasicoherent
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
+import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.LocalScalars
+import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
+import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver
 
 /-!
@@ -19,7 +23,10 @@ For a scheme `X` quasi-compact and quasi-separated over `Spec R` and a quasi-coh
 with the tilde equivalence on `Spec R` identifies:
 1. `Hⁿ(X, M)` `R`-linearly with `(moduleSpecΓFunctor (R := .of R)).obj (Rⁿ (X ↘ Spec R)_* M)`
    (`AlgebraicGeometry.Scheme.Modules.cohomologyHigherDirectImageSpecΓLinearEquiv`, Stacks Tag
-   01XK), naturally in `M` (`cohomologyHigherDirectImageSpecΓLinearEquiv_naturality`).
+   01XK), naturally in `M` (`cohomologyHigherDirectImageSpecΓLinearEquiv_naturality`). Over a
+   one-point spectrum, `cohomologyHigherDirectImageSpecΓLinearEquivOfUnique` requires no
+   compactness, separatedness or quasi-coherence hypotheses and agrees with the affine
+   comparison when both apply (`cohomologyHigherDirectImageSpecΓLinearEquivOfUnique_eq`).
 2. `(Hⁿ(X, M))~` with `Rⁿ (X ↘ Spec R)_* M` in `(Spec R).Modules`
    (`AlgebraicGeometry.Scheme.Modules.tildeCohomologyIsoHigherDirectImage`), naturally in `M`
    (`tildeCohomologyIsoHigherDirectImage_naturality`).
@@ -27,6 +34,13 @@ with the tilde equivalence on `Spec R` identifies:
    `Module.FinitePresentation R` on `Cohomology M n`
    (`AlgebraicGeometry.Scheme.Modules.isFiniteType_higherDirectImage_Spec_iff` and
    `AlgebraicGeometry.Scheme.Modules.isFinitePresentation_higherDirectImage_Spec_iff`).
+
+Over an affine open `U ≅ Spec R` of the base of a quasi-compact quasi-separated morphism
+`f : X ⟶ S`, the restriction of `Rⁿ f_* M` to `U` is therefore the sheaf associated with
+`Hⁿ(f⁻¹ U, M)`. If this module is finite and projective over `R` on every member of an affine
+cover, then `Rⁿ f_* M` is finite locally free
+(`isFiniteLocallyFree_higherDirectImage_of_finite_projective_cohomology`, in the namespace
+`AlgebraicGeometry.Scheme.Hom`).
 
 ## References
 
@@ -44,6 +58,54 @@ open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.Scheme.Modules
 universe u
 
 namespace AlgebraicGeometry.Scheme.Modules
+
+/-- Over a one-point spectrum, sheafification preserves sections over the top open,
+so the sections of the higher direct image identify with cohomology for any coefficients. -/
+def cohomologyHigherDirectImageSpecΓLinearEquivOfUnique {X : Scheme.{u}} (M : X.Modules)
+    (R : Type u) [CommRing R] [Unique (Spec (.of R))] [X.Over (Spec (.of R))] (n : ℕ) :
+    Cohomology M n ≃ₗ[R]
+      (moduleSpecΓFunctor (R := .of R)).obj (((X ↘ Spec (.of R)).higherDirectImage n).obj M) :=
+  let p := X ↘ Spec (.of R)
+  haveI : p.IsOver (Spec (.of R)) := ⟨by simp [p, specOverSpec_over]⟩
+  (p.cohomologyHigherDirectImageGlobalSectionsLinearEquivOfBijective M n R
+    (PresheafOfModulesOfCommRing.bijective_sheafification_unit_app_top_of_unique
+      ((p.higherDirectImagePresheaf n).obj M))).trans
+    (((p.higherDirectImage n).obj M).globalSectionsModuleSpecΓLinearEquiv)
+
+/-- Evaluation of the one-point spectrum comparison via the bijective-unit section comparison. -/
+@[simp]
+theorem cohomologyHigherDirectImageSpecΓLinearEquivOfUnique_apply {X : Scheme.{u}} (M : X.Modules)
+    (R : Type u) [CommRing R] [Unique (Spec (.of R))] [X.Over (Spec (.of R))]
+    (n : ℕ) (x : Cohomology M n) :
+    M.cohomologyHigherDirectImageSpecΓLinearEquivOfUnique R n x =
+      (((X ↘ Spec (.of R)).higherDirectImage n).obj M).globalSectionsModuleSpecΓLinearEquiv
+        ((X ↘ Spec (.of R)).higherDirectImageSectionsAddEquivOfBijective M n
+          (PresheafOfModulesOfCommRing.bijective_sheafification_unit_app_top_of_unique
+            (((X ↘ Spec (.of R)).higherDirectImagePresheaf n).obj M))
+          ((cohomologyOnTopBaseLinearEquiv M R n).symm x)) := by
+  have : (X ↘ Spec (.of R)).IsOver (Spec (.of R)) := ⟨by simp [specOverSpec_over]⟩
+  exact congrArg
+    (((X ↘ Spec (.of R)).higherDirectImage n).obj M).globalSectionsModuleSpecΓLinearEquiv
+    ((X ↘ Spec (.of R)).cohomologyHigherDirectImageGlobalSectionsLinearEquivOfBijective_apply
+      M n R _ x)
+
+/-- Evaluation of the inverse one-point spectrum comparison via the inverse bijective-unit
+section comparison. -/
+@[simp]
+theorem cohomologyHigherDirectImageSpecΓLinearEquivOfUnique_symm_apply {X : Scheme.{u}}
+    (M : X.Modules) (R : Type u) [CommRing R] [Unique (Spec (.of R))] [X.Over (Spec (.of R))]
+    (n : ℕ)
+    (y : (moduleSpecΓFunctor (R := .of R)).obj (((X ↘ Spec (.of R)).higherDirectImage n).obj M)) :
+    (M.cohomologyHigherDirectImageSpecΓLinearEquivOfUnique R n).symm y =
+      cohomologyOnTopBaseLinearEquiv M R n
+        (((X ↘ Spec (.of R)).higherDirectImageSectionsAddEquivOfBijective M n
+          (PresheafOfModulesOfCommRing.bijective_sheafification_unit_app_top_of_unique
+            (((X ↘ Spec (.of R)).higherDirectImagePresheaf n).obj M))).symm
+          ((((X ↘ Spec (.of R)).higherDirectImage n).obj
+            M).globalSectionsModuleSpecΓLinearEquiv.symm y)) := by
+  have : (X ↘ Spec (.of R)).IsOver (Spec (.of R)) := ⟨by simp [specOverSpec_over]⟩
+  exact Scheme.Hom.cohomologyHigherDirectImageGlobalSectionsLinearEquivOfBijective_symm_apply
+    (X ↘ Spec (.of R)) M n R _ _
 
 section SpecBase
 
@@ -70,6 +132,19 @@ theorem cohomologyHigherDirectImageSpecΓLinearEquiv_apply (x : Cohomology M n) 
           (isAffineOpen_top (Spec (.of R))) ((cohomologyOnTopBaseLinearEquiv M R n).symm x)) :=
   congrArg (((X ↘ Spec (.of R)).higherDirectImage n).obj M).globalSectionsModuleSpecΓLinearEquiv
     ((X ↘ Spec (.of R)).cohomologyHigherDirectImageGlobalSectionsLinearEquiv_apply M n R x)
+
+/-- Over a one-point spectrum, the comparison without finiteness hypotheses agrees with the
+comparison obtained from affine sheafification for quasi-coherent coefficients. -/
+theorem cohomologyHigherDirectImageSpecΓLinearEquivOfUnique_eq
+    {X : Scheme.{u}} (M : X.Modules) [M.IsQuasicoherent] (R : Type u) [CommRing R]
+    [Unique (Spec (.of R))] [X.Over (Spec (.of R))] [QuasiCompact (X ↘ Spec (.of R))]
+    [QuasiSeparated (X ↘ Spec (.of R))] (n : ℕ) :
+    M.cohomologyHigherDirectImageSpecΓLinearEquivOfUnique R n =
+      M.cohomologyHigherDirectImageSpecΓLinearEquiv R n := by
+  ext x
+  rw [cohomologyHigherDirectImageSpecΓLinearEquivOfUnique_apply,
+    cohomologyHigherDirectImageSpecΓLinearEquiv_apply,
+    Scheme.Hom.higherDirectImageSectionsAddEquivOfBijective_eq _ M n (isAffineOpen_top _)]
 
 /-- Evaluation of `(cohomologyHigherDirectImageSpecΓLinearEquiv).symm`. -/
 @[simp]
@@ -180,5 +255,30 @@ theorem tildeCohomologyIsoHigherDirectImage_naturality :
 end Naturality
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open Scheme.Modules
+
+/-- A higher direct image of a quasi-coherent sheaf along a quasi-compact quasi-separated
+morphism is finite locally free if its cohomology on every member of an affine chart cover
+is a finite projective module over the chart ring. -/
+theorem isFiniteLocallyFree_higherDirectImage_of_finite_projective_cohomology
+    {X S : Scheme.{u}} (f : X ⟶ S) [QuasiCompact f] [QuasiSeparated f]
+    (M : X.Modules) [M.IsQuasicoherent] (n : ℕ) {ι : Type*} (U : ι → S.Opens)
+    (hU : ∀ i, IsAffineOpen (U i)) (hcov : ⨆ i, U i = ⊤)
+    (h : ∀ i, letI := f.preimageOverAffineOpen (hU i)
+      Module.Finite Γ(S, U i) (Cohomology ((pullback (f ⁻¹ᵁ U i).ι).obj M) n) ∧
+      Module.Projective Γ(S, U i) (Cohomology ((pullback (f ⁻¹ᵁ U i).ι).obj M) n)) :
+    isFiniteLocallyFree S ((f.higherDirectImage n).obj M) := by
+  apply ((f.higherDirectImage n).obj M).isFiniteLocallyFree_of_finite_projective_sections U hU hcov
+  intro i
+  let := f.preimageOverAffineOpen (hU i)
+  obtain ⟨hfin, hproj⟩ := h i
+  let e := (f.higherDirectImageSectionsLinearEquiv M n (hU i)).trans
+    (cohomologyOnTopBaseLinearEquiv ((pullback (f ⁻¹ᵁ U i).ι).obj M) Γ(S, U i) n)
+  exact ⟨Module.Finite.equiv e.symm, Module.Projective.of_equiv e.symm⟩
+
+end AlgebraicGeometry.Scheme.Hom
 
 end

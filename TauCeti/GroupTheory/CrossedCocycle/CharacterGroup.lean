@@ -119,7 +119,7 @@ def universal : CrossedCocycle (β.dualAction (CharacterGroup β)) where
   toFun := mk β
   map_mul' γ δ := by
     ext m
-    rw [MonoidHom.mul_apply, MonoidHom.dualAction_apply, mk_mul]
+    rw [_root_.mul_apply, MonoidHom.dualAction_apply, mk_mul]
 
 @[simp]
 theorem universal_apply (γ : Γ) : universal β γ = mk β γ :=
@@ -136,7 +136,7 @@ theorem mk_inv {Γ : Type*} [Group Γ] (β : Γ →* MulAut M) (γ : Γ) (m : M)
     mk β γ⁻¹ m = (mk β γ (β γ m))⁻¹ := by
   refine eq_inv_of_mul_eq_one_right ?_
   have h := mk_mul β γ γ⁻¹ (β γ m)
-  rwa [mul_inv_cancel, mk_one, MonoidHom.one_apply, MulEquiv.symm_apply_apply, eq_comm] at h
+  rwa [mul_inv_cancel, mk_one, _root_.one_apply, MulEquiv.symm_apply_apply, eq_comm] at h
 
 variable {β}
 
@@ -203,7 +203,7 @@ noncomputable def algHomEquiv :
 @[simp]
 theorem algHomEquiv_apply_apply (f : MonoidAlgebra k (CharacterGroup β) →ₐ[k] R) (γ : Γ) (m : M) :
     (algHomEquiv β k R f γ m : R) = f (MonoidAlgebra.single (mk β γ m) 1) := by
-  rw [algHomEquiv, Equiv.trans_apply, homEquiv_apply]
+  rw [algHomEquiv, Equiv.trans_apply, homEquiv_apply, DiagonalizableGroup.pointEquiv_apply]
   exact DiagonalizableGroup.charOfPoint_apply_coe f (mk β γ m)
 
 /-- The algebra map of a crossed cocycle `c` sends the generator at `(γ, m)` to `c γ m`. -/

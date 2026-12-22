@@ -259,7 +259,7 @@ theorem opMean_inv_const_add_mul_inv {r s : ℝ} (hr : 0 ≤ r) (hs : 0 ≤ s)
     opMean (fun x ↦ (r + s * x⁻¹)⁻¹) a b = (r • a⁻¹ʳ + s • b⁻¹ʳ)⁻¹ʳ := by
   rcases (add_nonneg hr hs).eq_or_lt with hrs | hrs
   · -- both weights vanish, and so do both sides
-    obtain ⟨rfl, rfl⟩ := (add_eq_zero_iff_of_nonneg hr hs).1 hrs.symm
+    obtain ⟨rfl, rfl⟩ := (add_eq_zero_iff_of_nonneg_left hr hs).1 hrs.symm
     simp
   set X := conjSqrt a⁻¹ʳ b with hX_def
   have hX : IsStrictlyPositive X := isStrictlyPositive_conjSqrt_ringInverse ha hb

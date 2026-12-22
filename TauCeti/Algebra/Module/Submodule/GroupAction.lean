@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
-public import TauCeti.Algebra.Module.Submodule.Pointwise
+public import Mathlib.Algebra.Module.Submodule.Pointwise
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import Mathlib.Algebra.Pointwise.Stabilizer
 
@@ -211,8 +211,8 @@ theorem mem_stabilizer_invariantCore (hn : g ∈ Subgroup.normalizer (P : Set G)
     (hg : g ∈ MulAction.stabilizer G M) :
     g ∈ MulAction.stabilizer G (M.invariantCore P) := by
   have hcore (x : V) : x ∈ M.invariantCore P ↔ MulAction.orbit P x ⊆ (M : Set V) := by
-    rw [mem_invariantCore, MulAction.orbit, Set.range_subset_iff]
-    rfl
+    simp only [mem_invariantCore, MulAction.orbit, Set.range_subset_iff, Subtype.forall,
+      Subgroup.smul_def, SetLike.mem_coe]
   rw [Submodule.stabilizer_coe, MulAction.mem_stabilizer_set]
   intro x
   rw [SetLike.mem_coe, SetLike.mem_coe, hcore, hcore,

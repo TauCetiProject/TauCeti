@@ -129,7 +129,7 @@ private theorem isZariskiLocallyZero_of_forall_mk'_eq_zero {N : C ⥤ AddCommGrp
   intro c s
   refine (QuotientAddGroup.eq_zero_iff s).mp ?_
   have hs := DFunLike.congr_fun (congrArg AddCommGrpCat.Hom.hom (h c)) s
-  simp only [AddCommGrpCat.hom_ofHom, AddCommGrpCat.hom_zero, AddMonoidHom.zero_apply] at hs
+  simp only [AddCommGrpCat.hom_ofHom, AddCommGrpCat.hom_zero, zero_apply] at hs
   exact hs
 
 /-- A subobject of a Zariski-locally zero functor is Zariski-locally zero. -/

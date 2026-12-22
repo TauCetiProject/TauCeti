@@ -25,7 +25,8 @@ family of its orthogonal complement, as needed to estimate unipotent radicals in
 
 Applied to a single vector, the criterion shows that a shortest nonzero lattice vector is
 isotropic whenever the first minimum is below one
-(`exists_isotropic_vectorLength_eq_firstMinimum`). At a point `g` of height greater than one,
+(`exists_isotropic_vectorLength_eq_firstMinimum`), so that the dimension is then at least two
+(`two_le_card_of_firstMinimum_lt_one`). At a point `g` of height greater than one,
 this gives an isotropic vector of length `(height g)⁻¹` in the moved lattice
 (`exists_isotropic_vectorLength_eq_inv_height`).
 
@@ -78,6 +79,20 @@ theorem exists_isotropic_vectorLength_eq_firstMinimum (h : V.firstMinimum < 1) :
   refine ⟨x, hx, hx_ne, V.star_dotProduct_gram_mulVec_eq_zero_of_vectorLength_mul_lt_one hx hx ?_,
     hlen⟩
   simpa only [hlen, pow_two] using (sq_lt_one_iff₀ V.firstMinimum_pos.le).2 h
+
+/-- If the first minimum of `V` is below one, the dimension of `V` is at least two: the lattice of
+`V` contains a nonzero isotropic vector, and the form of `V` is nondegenerate. -/
+theorem two_le_card_of_firstMinimum_lt_one (h : V.firstMinimum < 1) : 2 ≤ Fintype.card ι := by
+  obtain ⟨x, -, hx, hiso, -⟩ := V.exists_isotropic_vectorLength_eq_firstMinimum h
+  have hle : Submodule.span E {x} ≤ (Submodule.span E {x}).orthogonalBilin V.gramForm := by
+    rw [Submodule.span_singleton_le_iff_mem, Submodule.mem_orthogonalBilin_span]
+    rintro _ rfl
+    rwa [gramForm_apply]
+  have hdim := (Submodule.span E {x}).finrank_add_finrank_orthogonalBilin V.nondegenerate_gramForm.1
+  have hrank := Submodule.finrank_mono hle
+  rw [Module.finrank_fintype_fun_eq_card] at hdim
+  rw [finrank_span_singleton hx] at hdim hrank
+  omega
 
 /-- If the height of `g` is greater than one, the lattice of `V` moved by `g` contains a nonzero
 vector that is isotropic for the hermitian form of `V` and has length exactly `(height g)⁻¹`. -/

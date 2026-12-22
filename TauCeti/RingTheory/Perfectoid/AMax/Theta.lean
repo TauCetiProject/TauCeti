@@ -34,6 +34,8 @@ Let `S` be a perfect ring of characteristic `p` and `ε : S`, with `ξ = xi p ε
   `W(S) + μ A_max`.
 * `TauCeti.Perfectoid.BMaxPlus.exists_natCast_pow_mul_eq_algebraMap_add_mu_mul`: every
   `y ∈ B⁺_max` has a multiple `p ^ n y` in `W(S) + μ B⁺_max`.
+* `TauCeti.Perfectoid.BMaxPlus.exists_natCast_pow_mul_eq_algebraMap_add_mu_pow_mul`: more
+  generally, every `y ∈ B⁺_max` has a multiple `p ^ n y` in `W(S) + μ ^ m B⁺_max`, for every `m`.
 * `TauCeti.Perfectoid.BMaxPlus.theta_surjective`: `θ : B⁺_max → A[1/p]` is surjective when
   Fontaine's map `W(A♭) → A` is.
 * `TauCeti.Perfectoid.BMaxPlus.ker_theta`: the kernel of `θ` on `B⁺_max` is `ξ B⁺_max` when the
@@ -178,6 +180,22 @@ theorem exists_natCast_pow_mul_eq_algebraMap_add_mu_mul (ε : S) (y : BMaxPlus p
     ← IsScalarTower.algebraMap_apply] at h hb
   rw [← h, ← hb]
   ring
+
+/-- Every `y ∈ B⁺_max` has, for every `m`, a multiple `p ^ n y` of the form `a + μ ^ m z` with
+`a ∈ W(S)` and `z ∈ B⁺_max`. -/
+theorem exists_natCast_pow_mul_eq_algebraMap_add_mu_pow_mul (ε : S) (m : ℕ) (y : BMaxPlus p ε) :
+    ∃ (n : ℕ) (a : WittVector p S) (z : BMaxPlus p ε), (p : BMaxPlus p ε) ^ n * y =
+      algebraMap (WittVector p S) (BMaxPlus p ε) a +
+        algebraMap (WittVector p S) (BMaxPlus p ε) (mu p ε) ^ m * z := by
+  induction m generalizing y with
+  | zero => exact ⟨0, 0, y, by simp⟩
+  | succ m ih =>
+    obtain ⟨n, a, z, hz⟩ := ih y
+    obtain ⟨k, b, w, hw⟩ := exists_natCast_pow_mul_eq_algebraMap_add_mu_mul p ε z
+    refine ⟨n + k, p ^ k * a + mu p ε ^ m * b, w, ?_⟩
+    simp only [map_add, map_mul, map_pow, map_natCast]
+    linear_combination (p : BMaxPlus p ε) ^ k * hz +
+      algebraMap (WittVector p S) (BMaxPlus p ε) (mu p ε) ^ m * hw
 
 end BMaxPlus
 

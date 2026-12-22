@@ -595,20 +595,33 @@ theorem euclideanHausdorffMeasure_sphere_eq_ofReal_pow_mul_roundSphereVolume {n 
 
 omit [FiniteDimensional ℝ E] in
 /-- In a real inner product space of dimension `d + 1`, an `AEStronglyMeasurable` function that is
+`O(‖x‖ ^ p)` at infinity is integrable, for `d`-dimensional Hausdorff measure, on the spheres of
+large radius `r` around the origin: these have finite measure `r ^ d |Sᵈ|`, and on them the
+function is bounded by a multiple of `r ^ p`. -/
+theorem eventually_integrableOn_sphere_of_isBigO_rpow {F : Type*} [NormedAddCommGroup F] {d : ℕ}
+    (hE : finrank ℝ E = d + 1) {f : E → F} (hm : AEStronglyMeasurable f μHE[d]) {p : ℝ}
+    (hf : f =O[Bornology.cobounded E] fun x ↦ ‖x‖ ^ p) :
+    ∀ᶠ r in atTop, IntegrableOn f (sphere (0 : E) r) μHE[d] := by
+  obtain ⟨C, hC⟩ := hf.bound
+  obtain ⟨R, -, hR⟩ := hasBasis_cobounded_norm.eventually_iff.1 hC
+  filter_upwards [eventually_ge_atTop R, eventually_gt_atTop 0] with r hRr hr
+  refine Measure.integrableOn_of_bounded (M := C * ‖r ^ p‖) ?_ hm ?_
+  · rw [euclideanHausdorffMeasure_sphere_eq_ofReal_pow_mul_roundSphereVolume hE 0 hr]
+    exact ENNReal.ofReal_ne_top
+  · refine (ae_restrict_iff' isClosed_sphere.measurableSet).2 (Eventually.of_forall fun x hx ↦ ?_)
+    have hx : ‖x‖ = r := mem_sphere_zero_iff_norm.1 hx
+    have h := hR (show R ≤ ‖x‖ by rw [hx]; exact hRr)
+    rwa [hx] at h
+
+omit [FiniteDimensional ℝ E] in
+/-- In a real inner product space of dimension `d + 1`, an `AEStronglyMeasurable` function that is
 bounded at infinity is integrable, for `d`-dimensional Hausdorff measure, on the spheres of large
 radius around the origin: these have finite measure `r ^ d |Sᵈ|`. -/
 theorem eventually_integrableOn_sphere_of_isBigO_one {F : Type*} [NormedAddCommGroup F] {d : ℕ}
     (hE : finrank ℝ E = d + 1) {f : E → F} (hm : AEStronglyMeasurable f μHE[d])
     (hf : f =O[Bornology.cobounded E] fun _ ↦ (1 : ℝ)) :
-    ∀ᶠ r in atTop, IntegrableOn f (sphere (0 : E) r) μHE[d] := by
-  obtain ⟨C, hC⟩ := hf.bound
-  obtain ⟨R, -, hR⟩ := hasBasis_cobounded_norm.eventually_iff.1 hC
-  filter_upwards [eventually_ge_atTop R, eventually_gt_atTop 0] with r hRr hr
-  refine Measure.integrableOn_of_bounded (M := C * ‖(1 : ℝ)‖) ?_ hm ?_
-  · rw [euclideanHausdorffMeasure_sphere_eq_ofReal_pow_mul_roundSphereVolume hE 0 hr]
-    exact ENNReal.ofReal_ne_top
-  · refine (ae_restrict_iff' isClosed_sphere.measurableSet).2 (Eventually.of_forall fun x hx ↦ ?_)
-    exact hR (show R ≤ ‖x‖ by rw [mem_sphere_zero_iff_norm.1 hx]; exact hRr)
+    ∀ᶠ r in atTop, IntegrableOn f (sphere (0 : E) r) μHE[d] :=
+  eventually_integrableOn_sphere_of_isBigO_rpow hE hm (p := 0) (by simpa using hf)
 
 omit [FiniteDimensional ℝ E] in
 /-- **Sphere integrals of functions decaying faster than the area.** If `f = o(‖x‖ ^ (-d))` at

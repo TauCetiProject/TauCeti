@@ -65,18 +65,26 @@ theorem TauCeti.continuous_pow_conjLinear_sub_one (R : Type*) {A : Type*}
     simp only [pow_succ', mul_apply_eq_comp, LinearMap.sub_apply, one_apply_eq_self]
     exact (Continuous.conjLinear_apply R continuous_id ih).sub ih
 
+open scoped Pointwise
+
 /-- The stabilizer of a closed subspace under conjugation is closed. -/
-theorem Submodule.isClosed_spaceStabilizer {R E : Type*} [CommSemiring R] [Semiring E]
+theorem Submodule.isClosed_conjStabilizer {R E : Type*} [CommSemiring R] [Semiring E]
     [Algebra R E] [TopologicalSpace E] [ContinuousMul E] (D : Submodule R E)
-    (hD : IsClosed (D : Set E)) : IsClosed (D.spaceStabilizer : Set Eˣ) := by
+    (hD : IsClosed (D : Set E)) : IsClosed (D.conjStabilizer : Set Eˣ) := by
+  -- Transport the topology and continuous inversion through the conjugation type synonym.
   let : TopologicalSpace (ConjAct Eˣ) := inferInstanceAs (TopologicalSpace Eˣ)
   let : ContinuousInv (ConjAct Eˣ) := inferInstanceAs (ContinuousInv Eˣ)
+  have ht : Continuous (ConjAct.toConjAct : Eˣ → ConjAct Eˣ) := continuous_id
+  have ho : Continuous (ConjAct.ofConjAct : ConjAct Eˣ → Eˣ) := continuous_id
   have hc (y : E) (_ : y ∈ (D : Set E)) :
       Continuous fun g : ConjAct Eˣ ↦ g • y := by
-    have h := (continuous_id (X := Eˣ)).conjLinear_apply R (continuous_const (y := y))
-    simp only [Units.conjLinear_apply] at h
-    exact h
+    simpa only [Units.conjLinear_eq_smul, ConjAct.toConjAct_ofConjAct] using
+      ho.conjLinear_apply R (continuous_const (y := y))
   have h := hD.stabilizer hc
   rw [← Submodule.stabilizer_coe] at h
-  erw [Submodule.spaceStabilizer_eq_comap, Subgroup.coe_comap]
-  exact h.preimage (show Continuous (ConjAct.toConjAct : Eˣ → ConjAct Eˣ) from continuous_id)
+  have he : (D.conjStabilizer : Set Eˣ) =
+      ConjAct.toConjAct ⁻¹' (MulAction.stabilizer (ConjAct Eˣ) D : Set (ConjAct Eˣ)) := by
+    ext g
+    exact Submodule.mem_conjStabilizer_iff_toConjAct
+  rw [he]
+  exact h.preimage ht

@@ -365,7 +365,7 @@ theorem memLp_energyIntegrand_of_continuousOn_of_norm_le
     MemLp (fun x => energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Omega) :=
   memLp_energyIntegrand_of_bounds (Lam := max Lam 0) (le_max_right _ _)
     -- `Matrix ι ι ℝ` has the product topology, hidden from instance search; name the codomain.
-    (ContinuousOn.aestronglyMeasurable (β := ι → ι → ℝ) ha Omega.isOpen.measurableSet)
+    (ContinuousOn.aestronglyMeasurable (X := ι → ι → ℝ) ha Omega.isOpen.measurableSet)
     (hb.aestronglyMeasurable Omega.isOpen.measurableSet)
     (hc.aestronglyMeasurable Omega.isOpen.measurableSet)
     (fun x hx eta xi => by
