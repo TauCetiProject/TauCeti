@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.FSymbols.Defs
 import Mathlib.LinearAlgebra.StdBasis
+import TauCeti.LinearAlgebra.Pi.Fiberwise
 
 /-!
 # The pentagon for inverse F-matrices
@@ -71,50 +72,6 @@ private theorem fEquiv_apply (a b c d : ι) (x : N.Right a b c d → R) :
 private theorem fEquiv_symm_apply (a b c d : ι) (x : N.Left a b c d → R) :
     (P.fEquiv a b c d).symm x = P.Finv a b c d *ᵥ x := rfl
 
-section Reindex
-
-variable {K X Y : Type*} {α β : K → Type*}
-
-/-- Applies a family of linear equivalences in each fibre, after splitting the coordinates of `X`
-and `Y` into fixed indices in `K` and fibre coordinates. -/
-private def fiberwise (eX : X ≃ Σ k, α k) (eY : Y ≃ Σ k, β k)
-    (e : ∀ k, (α k → R) ≃ₗ[R] (β k → R)) : (X → R) ≃ₗ[R] (Y → R) where
-  toFun x y := e (eY y).1 (fun a ↦ x (eX.symm ⟨(eY y).1, a⟩)) (eY y).2
-  map_add' x x' := funext fun y ↦ congrFun (map_add (e (eY y).1) _ _) _
-  map_smul' c x := funext fun y ↦ congrFun (map_smul (e (eY y).1) c _) _
-  invFun y x := (e (eX x).1).symm (fun b ↦ y (eY.symm ⟨(eX x).1, b⟩)) (eX x).2
-  left_inv x := funext fun z ↦ by
-    let G (w : Σ k, β k) : R := e w.1 (fun a ↦ x (eX.symm ⟨w.1, a⟩)) w.2
-    have h : (fun b ↦ G (eY (eY.symm ⟨(eX z).1, b⟩))) =
-        e (eX z).1 fun a ↦ x (eX.symm ⟨(eX z).1, a⟩) :=
-      funext fun b ↦ congrArg G (eY.apply_symm_apply ⟨(eX z).1, b⟩)
-    change (e (eX z).1).symm (fun b ↦ G (eY (eY.symm ⟨(eX z).1, b⟩))) (eX z).2 = x z
-    rw [h, LinearEquiv.symm_apply_apply]
-    exact congrArg x (eX.symm_apply_apply z)
-  right_inv y := funext fun z ↦ by
-    let G (w : Σ k, α k) : R := (e w.1).symm (fun b ↦ y (eY.symm ⟨w.1, b⟩)) w.2
-    have h : (fun a ↦ G (eX (eX.symm ⟨(eY z).1, a⟩))) =
-        (e (eY z).1).symm fun b ↦ y (eY.symm ⟨(eY z).1, b⟩) :=
-      funext fun a ↦ congrArg G (eX.apply_symm_apply ⟨(eY z).1, a⟩)
-    change e (eY z).1 (fun a ↦ G (eX (eX.symm ⟨(eY z).1, a⟩))) (eY z).2 = y z
-    rw [h, LinearEquiv.apply_symm_apply]
-    exact congrArg y (eY.symm_apply_apply z)
-
-omit [Fintype ι] [DecidableEq ι] in
-private theorem fiberwise_apply (eX : X ≃ Σ k, α k) (eY : Y ≃ Σ k, β k)
-    (e : ∀ k, (α k → R) ≃ₗ[R] (β k → R)) (x : X → R) (y : Y) :
-    fiberwise eX eY e x y = e (eY y).1 (fun a ↦ x (eX.symm ⟨(eY y).1, a⟩)) (eY y).2 :=
-  rfl
-
-omit [Fintype ι] [DecidableEq ι] in
-private theorem fiberwise_symm_apply (eX : X ≃ Σ k, α k) (eY : Y ≃ Σ k, β k)
-    (e : ∀ k, (α k → R) ≃ₗ[R] (β k → R)) (y : Y → R) (x : X) :
-    (fiberwise eX eY e).symm y x =
-      (e (eX x).1).symm (fun b ↦ y (eY.symm ⟨(eX x).1, b⟩)) (eX x).2 :=
-  rfl
-
-end Reindex
-
 section Regroup
 
 variable {κ μ : Type*} {A : κ → Type*} {B : κ → Type*} {C : μ → Type*}
@@ -159,21 +116,21 @@ variable (A B C D E : ι)
 
 -- The short path: ((AB)C)D → (AB)(CD) → A(B(CD)).
 private def short₁ : (PairPairs (N := N) A B C D E → R) ≃ₗ[R] (LeftComb (N := N) A B C D E → R) :=
-  fiberwise fixFirst fixFirst fun k ↦ P.fEquiv k.1 C D E
+  .funCongrFiberwise fixFirst fixFirst fun k ↦ P.fEquiv k.1 C D E
 
 private def short₂ : (RightComb (N := N) A B C D E → R) ≃ₗ[R] (PairPairs (N := N) A B C D E → R) :=
-  fiberwise fixFirst fixInnerFirst fun k ↦ P.fEquiv A B k.1 E
+  .funCongrFiberwise fixFirst fixInnerFirst fun k ↦ P.fEquiv A B k.1 E
 
 -- The long path: ((AB)C)D → (A(BC))D → A((BC)D) → A(B(CD)).
 private def long₁ : (LeftMiddle (N := N) A B C D E → R) ≃ₗ[R] (LeftComb (N := N) A B C D E → R) :=
-  fiberwise fixLast fixInnerLast fun k ↦ P.fEquiv A B C k.1
+  .funCongrFiberwise fixLast fixInnerLast fun k ↦ P.fEquiv A B C k.1
 
 private def long₂ :
     (RightMiddle (N := N) A B C D E → R) ≃ₗ[R] (LeftMiddle (N := N) A B C D E → R) :=
-  fiberwise fixMiddle fixMiddle fun k ↦ P.fEquiv A k.1 D E
+  .funCongrFiberwise fixMiddle fixMiddle fun k ↦ P.fEquiv A k.1 D E
 
 private def long₃ : (RightComb (N := N) A B C D E → R) ≃ₗ[R] (RightMiddle (N := N) A B C D E → R) :=
-  fiberwise fixInnerLast fixLast fun k ↦ P.fEquiv B C D k.1
+  .funCongrFiberwise fixInnerLast fixLast fun k ↦ P.fEquiv B C D k.1
 
 -- Group the short path by its final channel; e moves its internal l-index to the end.
 private theorem short_apply (x : RightComb (N := N) A B C D E → R) (p q : ι)
@@ -196,10 +153,10 @@ private theorem short_apply (x : RightComb (N := N) A B C D E → R) (p q : ι)
     (fun ⟨⟨r, k, s, m, n⟩, l⟩ ↦
       P.F p C D E ⟨q, i₂, i₃⟩ ⟨r, k, l⟩ * P.F A B r E ⟨p, i₁, l⟩ ⟨s, m, n⟩ *
         x ⟨r, k, s, m, n⟩) (fun _ ↦ rfl)
-  simpa only [LinearEquiv.trans_apply, short₁, short₂, fiberwise_apply, fixFirst, fixInnerFirst,
-    fEquiv_apply, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk, Matrix.mulVec,
-    dotProduct, Fintype.sum_sigma, Fintype.sum_prod_type, Finset.mul_sum, Finset.sum_mul,
-    ← mul_assoc] using h
+  simpa only [LinearEquiv.trans_apply, short₁, short₂,
+    LinearEquiv.funCongrFiberwise_apply, fixFirst, fixInnerFirst, fEquiv_apply, Equiv.coe_fn_mk,
+    Equiv.coe_fn_symm_mk, Matrix.mulVec, dotProduct, Fintype.sum_sigma, Fintype.sum_prod_type,
+    Finset.mul_sum, Finset.sum_mul, ← mul_assoc] using h
 
 -- Group the long path by the same final channel, retaining t, h, j, z as internal indices.
 private theorem long_apply (x : RightComb (N := N) A B C D E → R) (p q : ι)
@@ -228,10 +185,10 @@ private theorem long_apply (x : RightComb (N := N) A B C D E → R) (p q : ι)
     (fun ⟨⟨r, k, s, m, n⟩, t, h, j, z⟩ ↦
       P.F A B C q ⟨p, i₁, i₂⟩ ⟨t, h, j⟩ * P.F A t D E ⟨q, j, i₃⟩ ⟨s, z, n⟩ *
         P.F B C D s ⟨t, h, z⟩ ⟨r, k, m⟩ * x ⟨r, k, s, m, n⟩) (fun _ ↦ rfl)
-  simpa only [LinearEquiv.trans_apply, long₁, long₂, long₃, fiberwise_apply, fixLast, fixMiddle,
-    fixInnerLast, fEquiv_apply, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk, Matrix.mulVec,
-    dotProduct, Fintype.sum_sigma, Fintype.sum_prod_type, Finset.mul_sum, Finset.sum_mul,
-    ← mul_assoc] using h
+  simpa only [LinearEquiv.trans_apply, long₁, long₂, long₃,
+    LinearEquiv.funCongrFiberwise_apply, fixLast, fixMiddle, fixInnerLast, fEquiv_apply,
+    Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk, Matrix.mulVec, dotProduct, Fintype.sum_sigma,
+    Fintype.sum_prod_type, Finset.mul_sum, Finset.sum_mul, ← mul_assoc] using h
 
 -- The pentagon at fixed outer indices says that the two composites around it agree.
 private theorem pentagonAt_iff_equiv :
@@ -275,7 +232,8 @@ private theorem short_symm_single (p q r s : ι) (i₁ : Fin (N.N A B p)) (i₂ 
         (Pi.single ⟨p, i₁, q, i₂, i₃⟩ 1) ⟨r, k, s, m, n⟩ =
       ∑ l : Fin (N.N p r E),
         P.Finv A B r E ⟨s, m, n⟩ ⟨p, i₁, l⟩ * P.Finv p C D E ⟨r, k, l⟩ ⟨q, i₂, i₃⟩ := by
-  simp only [LinearEquiv.trans_symm, LinearEquiv.trans_apply, short₁, short₂, fiberwise_symm_apply,
+  simp only [LinearEquiv.trans_symm, LinearEquiv.trans_apply, short₁, short₂,
+    LinearEquiv.funCongrFiberwise_symm, LinearEquiv.funCongrFiberwise_apply,
     fixFirst, fixInnerFirst, fEquiv_symm_apply, Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk,
     Matrix.mulVec, dotProduct, Fintype.sum_sigma, Fintype.sum_prod_type, Finset.mul_sum]
   simp only [Pi.single_apply, leftComb_eq_iff, ite_and, mul_ite, mul_one, mul_zero,
@@ -296,7 +254,8 @@ private theorem long_symm_single (p q r s : ι) (i₁ : Fin (N.N A B p)) (i₂ :
         P.Finv B C D s ⟨r, k, m⟩ ⟨t, x, z⟩ * P.Finv A t D E ⟨s, z, n⟩ ⟨q, y, i₃⟩ *
           P.Finv A B C q ⟨t, x, y⟩ ⟨p, i₁, i₂⟩ := by
         simp only [LinearEquiv.trans_symm, LinearEquiv.trans_apply, long₁, long₂, long₃,
-          fiberwise_symm_apply, fixLast, fixMiddle, fixInnerLast, fEquiv_symm_apply,
+          LinearEquiv.funCongrFiberwise_symm, LinearEquiv.funCongrFiberwise_apply, fixLast,
+          fixMiddle, fixInnerLast, fEquiv_symm_apply,
           Equiv.coe_fn_mk, Equiv.coe_fn_symm_mk, Matrix.mulVec, dotProduct, Fintype.sum_sigma,
           Fintype.sum_prod_type, Finset.mul_sum]
         simp only [Pi.single_apply, leftComb_eq_iff, ite_and, mul_ite, mul_one, mul_zero,

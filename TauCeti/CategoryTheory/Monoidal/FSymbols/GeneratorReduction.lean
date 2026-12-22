@@ -36,10 +36,6 @@ natural associator but is not known to be monoidal. The five-object associahedro
 
 * `TauCeti.PreFSymbols.pentagonAt_of_generators` and
   `TauCeti.PreFSymbols.pentagonAt_of_generators_first`: the two reductions.
-* `TauCeti.PreFSymbols.pentagonAt_unit_fourth` and `TauCeti.PreFSymbols.pentagonAt_unit_first`: the
-  pentagons with the unit in the fourth, respectively first, slot hold when the F-matrices with the
-  unit in the third, respectively first, slot are identity matrices. They are needed only when the
-  unit is not reachable from the generators.
 
 ## References
 
@@ -106,6 +102,7 @@ theorem pentagonAt_of_generators (G : Set ι)
       (simple P A) (simple P B) (simple P C) (simple P d) (simple P v)
       ((pentagonAt_tensorFunctor_simple_iff ..).mpr (ih A B C))
       (hv' _ _ _) (hv' _ _ _) (hv' _ _ _)).mp (hv' _ _ _)
+    rw [tensorFunctor_obj_obj] at key
     exact (pentagonAt_tensorFunctor_iff ..).mp key A B C e ⟨default⟩ ⟨default⟩ ⟨default⟩
       (nonempty_simple_tensor_simple_basis he)
 
@@ -129,42 +126,9 @@ theorem pentagonAt_of_generators_first (G : Set ι)
       (ha _ _ _)
       ((pentagonAt_tensorFunctor_simple_iff ..).mpr fun E ↦ h B C D E v hv)
       (ha _ _ _) (ha _ _ _)).mpr (ha _ _ _)
+    rw [tensorFunctor_obj_obj] at key
     exact (pentagonAt_tensorFunctor_iff ..).mp key e B C D
       (nonempty_simple_tensor_simple_basis he) ⟨default⟩ ⟨default⟩ ⟨default⟩
-
-/-- If the F-matrices with the unit in the third slot are identity matrices, for the canonical
-identification of their rows and columns, then the pentagon equations with the unit in the fourth
-slot hold. -/
-theorem pentagonAt_unit_fourth
-    (h : ∀ (a b d : ι) (i l : Fin (N.N a b d)),
-      P.F a b N.unit d ⟨d, i, N.unitRight d⟩ ⟨b, N.unitRight b, l⟩ = if i = l then 1 else 0)
-    (A B C E : ι) : P.PentagonAt A B C N.unit E := by
-  rw [pentagonAt_iff]
-  intro p q r s i₁ i₂ i₃ k m n
-  obtain rfl := N.eq_of_unit_right i₃
-  obtain rfl := N.eq_of_unit_right k
-  rw [Subsingleton.elim i₃ (N.unitRight _), Subsingleton.elim k (N.unitRight _)]
-  rw [Fintype.sum_eq_single s fun t ht ↦ Fintype.sum_eq_zero _ fun _ ↦ Fintype.sum_eq_zero _
-    fun _ ↦ Fintype.sum_eq_zero _ fun z ↦ absurd (N.eq_of_unit_right z) ht]
-  have hd (a : ι) : (default : Fin (N.N a N.unit a)) = N.unitRight a := Subsingleton.elim _ _
-  simp [hd, h]
-
-/-- If the F-matrices with the unit in the first slot are identity matrices, for the canonical
-identification of their rows and columns, then the pentagon equations with the unit in the first
-slot hold. -/
-theorem pentagonAt_unit_first
-    (h : ∀ (b c d : ι) (j k : Fin (N.N b c d)),
-      P.F N.unit b c d ⟨b, N.unitLeft b, j⟩ ⟨d, k, N.unitLeft d⟩ = if j = k then 1 else 0)
-    (B C D E : ι) : P.PentagonAt N.unit B C D E := by
-  rw [pentagonAt_iff]
-  intro p q r s i₁ i₂ i₃ k m n
-  obtain rfl := N.eq_of_unit_left i₁
-  obtain rfl := N.eq_of_unit_left n
-  rw [Subsingleton.elim i₁ (N.unitLeft _), Subsingleton.elim n (N.unitLeft _)]
-  rw [Fintype.sum_eq_single q fun t ht ↦ Fintype.sum_eq_zero _ fun _ ↦ Fintype.sum_eq_zero _
-    fun y ↦ absurd (N.eq_of_unit_left y) ht]
-  have hd (a : ι) : (default : Fin (N.N N.unit a a)) = N.unitLeft a := Subsingleton.elim _ _
-  simp [hd, h]
 
 end PreFSymbols
 

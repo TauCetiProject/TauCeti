@@ -53,7 +53,6 @@ namespace FSymbols.Model
 variable (P : PreFSymbols R N)
 
 /-- The tensor product of the model of pre-F-symbols, as a functor in two variables. -/
-@[expose, simps]
 def tensorFunctor : Model P ⥤ Model P ⥤ Model P where
   obj X :=
     { obj Y := X ⊗ Y
@@ -73,6 +72,24 @@ def tensorFunctor : Model P ⥤ Model P ⥤ Model P where
     ext1
     ext1 Y
     simp only [NatTrans.comp_app, ← tensorHom_id, tensorHom_comp_tensorHom, Category.comp_id]
+
+@[simp]
+theorem tensorFunctor_obj_obj (X Y : Model P) : ((tensorFunctor P).obj X).obj Y = X ⊗ Y :=
+  (rfl)
+
+/-- The tensor functor whiskers morphisms on the left, under the identification of its values with
+tensor products. -/
+theorem tensorFunctor_obj_map (X : Model P) {Y Y' : Model P} (g : Y ⟶ Y') :
+    ((tensorFunctor P).obj X).map g = eqToHom (tensorFunctor_obj_obj P X Y) ≫ X ◁ g ≫
+      eqToHom (tensorFunctor_obj_obj P X Y').symm :=
+  ((Category.id_comp _).trans (Category.comp_id _)).symm
+
+/-- The tensor functor whiskers morphisms on the right, under the identification of its values with
+tensor products. -/
+theorem tensorFunctor_map_app {X X' : Model P} (f : X ⟶ X') (Y : Model P) :
+    ((tensorFunctor P).map f).app Y = eqToHom (tensorFunctor_obj_obj P X Y) ≫ f ▷ Y ≫
+      eqToHom (tensorFunctor_obj_obj P X' Y).symm :=
+  ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 variable {P} in
 private theorem associator_naturality_left {X X' : Model P} (f : X ⟶ X') (Y Z : Model P) :
@@ -96,7 +113,6 @@ private theorem associator_naturality_right (X Y : Model P) {Z Z' : Model P} (h 
 
 /-- The associator of the model of pre-F-symbols, as a natural isomorphism in three variables. It
 need not satisfy the pentagon. -/
-@[expose, simps!]
 def associatorNatIso :
     bifunctorComp₁₂ (tensorFunctor P) (tensorFunctor P) ≅
       bifunctorComp₂₃ (tensorFunctor P) (tensorFunctor P) :=
@@ -114,6 +130,13 @@ def associatorNatIso :
       ext1
       ext1 Z
       exact associator_naturality_left f Y Z
+
+/-- The components of `TauCeti.FSymbols.Model.associatorNatIso` are the associators of the model,
+under the identification of the values of the tensor functor with tensor products. -/
+theorem associatorNatIso_hom_app_app_app (X Y Z : Model P) :
+    (((associatorNatIso P).hom.app X).app Y).app Z =
+      eqToHom (by simp) ≫ (α_ X Y Z).hom ≫ eqToHom (by simp) :=
+  ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 variable {P}
 
