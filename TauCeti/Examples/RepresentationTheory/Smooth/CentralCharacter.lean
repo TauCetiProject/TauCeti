@@ -16,8 +16,9 @@ public import TauCeti.RepresentationTheory.Smooth.CentralCharacter
 For a commutative group, the central character of the line of a character `χ` is `χ`. The trivial
 line has trivial central character. Twisting a representation of `GL n F` by `χ ∘ det` multiplies
 the value of the central character at the scalar matrix `a` by `χ a ^ Fintype.card n`; in
-particular a twist by `χ ∘ det` which fixes the representation up to equivalence satisfies
-`χ ^ Fintype.card n = 1`.
+particular, for a representation whose intertwining endomorphisms are scalars (for example an
+irreducible smooth one, by Schur's lemma), a twist by `χ ∘ det` which fixes the representation up
+to equivalence satisfies `χ ^ Fintype.card n = 1`.
 -/
 
 public section
@@ -58,8 +59,9 @@ theorem centralCharacterOfBijectiveAlgebraMap_charTwist_det_scalar (a : Fˣ) :
   simp [GeneralLinearGroup.det_scalar]
 
 include h in
-/-- A twist by `χ ∘ det` which fixes a representation of `GL n F` up to equivalence satisfies
-`χ ^ Fintype.card n = 1`, by comparing central characters. -/
+/-- For a representation of `GL n F` whose intertwining endomorphisms are scalars, a twist by
+`χ ∘ det` which fixes it up to equivalence satisfies `χ ^ Fintype.card n = 1`, by comparing
+central characters. -/
 example (e : ρ.Equiv (charTwist (χ.comp GeneralLinearGroup.det) ρ)) :
     χ ^ Fintype.card n = 1 := by
   ext a
