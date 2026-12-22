@@ -170,16 +170,6 @@ theorem apply_mem_localStrongUnstableSet_of_dist_le {s η : ℝ}
     (by rwa [localStrongStableSet_reverse])
   rwa [localStrongStableSet_reverse, reverse_apply, reverse_apply, neg_neg] at h
 
-/-- On a compact space a flow moves no point far in a short time. -/
-theorem exists_pos_forall_abs_le_dist_apply_le [CompactSpace X] (g : Flow ℝ X) {η : ℝ}
-    (hη : 0 < η) : ∃ τ > (0 : ℝ), ∀ u : ℝ, |u| ≤ τ → ∀ a, dist (g u a) a ≤ η := by
-  have h := Metric.tendstoUniformly_iff.1 (g.tendstoUniformly_nhds 0) η hη
-  obtain ⟨τ, hτ, hball⟩ := Metric.eventually_nhds_iff.1 h
-  refine ⟨τ / 2, half_pos hτ, fun u hu a ↦ ?_⟩
-  have := hball (y := u) (by rw [dist_zero_right, Real.norm_eq_abs]; linarith) a
-  rw [g.map_zero_apply, dist_comm] at this
-  exact this.le
-
 /-- The local strong stable sets of a time change by `a > 0` are those of the flow. -/
 @[simp]
 theorem localStrongStableSet_timeChange {a : ℝ} (ha : 0 < a) :
@@ -197,6 +187,29 @@ theorem localStrongUnstableSet_timeChange {a : ℝ} (ha : 0 < a) :
     (g.timeChange a).localStrongUnstableSet x δ = g.localStrongUnstableSet x δ := by
   rw [← localStrongStableSet_reverse, reverse_timeChange, localStrongStableSet_timeChange ha,
     localStrongStableSet_reverse]
+
+/-- At a scale where the local strong stable sets contract exponentially, the relation
+`y ∈ W^s_δ(x)` is closed: the uniform rate keeps the convergence clause in the limit. -/
+theorem isClosed_setOf_mem_localStrongStableSet {κ c : ℝ} (hκ : 0 < κ)
+    (hcon : ∀ ⦃x y : X⦄, y ∈ g.localStrongStableSet x δ →
+      ∀ t : ℝ, 0 ≤ t → dist (g t x) (g t y) ≤ c * Real.exp (-(κ * t)) * dist x y) :
+    IsClosed {p : X × X | p.2 ∈ g.localStrongStableSet p.1 δ} := by
+  have hrate (d : ℝ) : Tendsto (fun t : ℝ ↦ c * Real.exp (-(κ * t)) * d) atTop (𝓝 0) := by
+    simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
+      (tendsto_id.const_mul_atTop hκ)).const_mul c |>.mul_const d
+  have heq : {p : X × X | p.2 ∈ g.localStrongStableSet p.1 δ} =
+      {p : X × X | ∀ t : ℝ, 0 ≤ t → dist (g t p.1) (g t p.2) ≤ δ ∧
+        dist (g t p.1) (g t p.2) ≤ c * Real.exp (-(κ * t)) * dist p.1 p.2} := by
+    ext p
+    refine ⟨fun hp t ht ↦ ⟨(mem_localStrongStableSet_iff.1 hp).1 t ht, hcon hp t ht⟩, fun hp ↦
+      mem_localStrongStableSet_iff.2 ⟨fun t ht ↦ (hp t ht).1, ?_⟩⟩
+    refine squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) ?_ (hrate (dist p.1 p.2))
+    filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht using (hp t ht).2
+  rw [heq]
+  simp only [ofPred_forall]
+  refine isClosed_iInter fun t ↦ isClosed_iInter fun _ ↦ ?_
+  have hd : Continuous fun p : X × X ↦ dist (g t p.1) (g t p.2) := by fun_prop
+  exact (isClosed_le hd continuous_const).inter (isClosed_le hd (by fun_prop))
 
 end Flow
 
@@ -271,12 +284,11 @@ protected theorem reverse [CompactSpace X] (h : HasFlowHyperbolicLocalProductStr
     obtain ⟨v, ⟨hv, hw⟩, -⟩ := hprod hxz.2
     have hvδ : v ∈ Icc (-δ) δ := ⟨by linarith [hv.1], by linarith [hv.2]⟩
     -- the local product point of `z` and `x` at scale `δ'` gives one for the reversed flow
-    have hrev : g.reverse.reverse = g := Flow.ext fun t x ↦ by simp
     have hw' : (g.reverse.localStrongStableSet (g.reverse v x) δ ∩
         g.reverse.localStrongUnstableSet z δ).Nonempty :=
       (inter_nonempty_of_reverse (g := g.reverse) (η := δ / 3)
         (fun u hu ↦ hdisp' u (hu.trans ((abs_le.2 hv).trans (min_le_left _ _))))
-        (by rwa [hrev])).mono (inter_subset_inter
+        (by rwa [Flow.reverse_reverse])).mono (inter_subset_inter
           (Flow.localStrongStableSet_mono (by linarith))
           (Flow.localStrongUnstableSet_mono (by linarith)))
     have key (v' : ℝ) (hv' : v' ∈ Icc (-δ) δ ∧ (g.reverse.localStrongStableSet (g.reverse v' x) δ ∩
@@ -343,7 +355,7 @@ theorem hasFlowHyperbolicLocalProductStructure_reverse_iff [CompactSpace X] {g :
     HasFlowHyperbolicLocalProductStructure g.reverse ↔ HasFlowHyperbolicLocalProductStructure g :=
   ⟨fun h ↦ by
     have h' := h.reverse
-    rwa [show g.reverse.reverse = g from Flow.ext fun t x ↦ by simp] at h', .reverse⟩
+    rwa [Flow.reverse_reverse] at h', .reverse⟩
 
 /-- A flow has hyperbolic local product structure exactly when its time change by `a > 0` has
 it. -/
@@ -353,8 +365,7 @@ theorem hasFlowHyperbolicLocalProductStructure_timeChange_iff {g : Flow ℝ X} {
       HasFlowHyperbolicLocalProductStructure g :=
   ⟨fun h ↦ by
     have h' := h.timeChange (inv_pos.2 ha)
-    rwa [show (g.timeChange a).timeChange a⁻¹ = g from Flow.ext fun t x ↦ by
-      rw [Flow.timeChange_apply, Flow.timeChange_apply, mul_inv_cancel_left₀ ha.ne']] at h',
+    rwa [Flow.timeChange_timeChange, mul_inv_cancel₀ ha.ne', Flow.timeChange_one] at h',
     fun h ↦ h.timeChange ha⟩
 
 variable {Y : Type*} [MetricSpace Y] {g : Flow ℝ Y}

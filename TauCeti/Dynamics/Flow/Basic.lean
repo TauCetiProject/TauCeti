@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Flow
 public import Mathlib.Topology.Homotopy.Basic
+public import Mathlib.Topology.MetricSpace.Pseudo.Basic
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import Mathlib.Topology.Compactness.Compact
 import Mathlib.Topology.Maps.Proper.Basic
@@ -38,6 +39,8 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
   identity.
 * `Flow.tendstoUniformly_nhds`: on a compact uniform space, the time-`r` maps converge uniformly
   to the time-`s` map as `r → s`.
+* `Flow.exists_pos_forall_abs_le_dist_apply_le`: on a compact pseudometric space a flow of `ℝ`
+  moves no point far in a short time.
 * `Flow.exists_nhds_isOpen_mapsTo`: near any time, a fixed nonempty open set flows into a given
   nonempty open set.
 * `Flow.continuousVAdd`: the action `ϕ.toAddAction` of a flow is jointly continuous.
@@ -45,6 +48,9 @@ This file supplements Mathlib's `IsInvariant` predicate and `Flow` API from
 * `Flow.coe_toHomeomorph`, `Flow.coe_toHomeomorph_symm`: the homeomorphism `ϕ.toHomeomorph t` is
   the time-`t` map, with inverse the time-`(-t)` map.
 * `Flow.timeChange`: the time change `t ↦ ϕ (c * t)` of a flow by a factor `c`.
+* `Flow.timeChange_one`, `Flow.timeChange_timeChange`: the time change by `1` is the flow, and time
+  changes compose by multiplying the factors.
+* `Flow.reverse_reverse`: reversing a flow twice gives it back.
 * `Flow.reverse_eq_timeChange_neg_one`: the reversed flow is the time change by `-1`.
 * `Flow.reverse_timeChange`, `Flow.timeChange_neg`: reversing a time change by `c` is the time
   change by `c` of the reversed flow, and the time change by `-c` is that of the reversed flow
@@ -168,6 +174,17 @@ theorem tendstoUniformly_nhds {X : Type*} [UniformSpace X] [CompactSpace X] [Add
   ContinuousMap.tendsto_iff_tendstoUniformly.1
     ((ContinuousMap.curry ⟨_, ϕ.cont'⟩).continuous.tendsto s)
 
+/-- On a compact space a flow moves no point far in a short time. -/
+theorem exists_pos_forall_abs_le_dist_apply_le {X : Type*} [PseudoMetricSpace X] [CompactSpace X]
+    (ϕ : Flow ℝ X) {η : ℝ} (hη : 0 < η) :
+    ∃ s > (0 : ℝ), ∀ t : ℝ, |t| ≤ s → ∀ x, dist (ϕ t x) x ≤ η := by
+  obtain ⟨s, hs, hball⟩ := Metric.eventually_nhds_iff_ball.1
+    (Metric.tendstoUniformly_iff.1 (ϕ.tendstoUniformly_nhds 0) η hη)
+  refine ⟨s / 2, half_pos hs, fun t ht x ↦ ?_⟩
+  have := hball t (by rw [Metric.mem_ball, Real.dist_0_eq_abs]; linarith) x
+  rw [ϕ.map_zero_apply, dist_comm] at this
+  exact this.le
+
 open scoped Topology in
 /-- **Flowing an open set into `V` near a time `r`.** For a point `v` of an open set `V` and a time
 `r`, there are a neighbourhood `I` of `r` and a nonempty open set `W` that the time-`s` map sends
@@ -223,6 +240,18 @@ theorem timeChange_apply [NonUnitalNonAssocSemiring τ] [ContinuousMul τ] (ϕ :
     (c t : τ) : ϕ.timeChange c t = ϕ (c * t) :=
   (rfl)
 
+/-- The time change by `1` of a flow is the flow. -/
+@[simp]
+theorem timeChange_one [NonAssocSemiring τ] [ContinuousMul τ] (ϕ : Flow τ α) :
+    ϕ.timeChange 1 = ϕ :=
+  Flow.ext fun t x ↦ by rw [timeChange_apply, one_mul]
+
+/-- The time change by `b` of the time change by `a` is the time change by `a * b`. -/
+@[simp]
+theorem timeChange_timeChange [NonUnitalSemiring τ] [ContinuousMul τ] (ϕ : Flow τ α) (a b : τ) :
+    (ϕ.timeChange a).timeChange b = ϕ.timeChange (a * b) :=
+  Flow.ext fun t x ↦ by rw [timeChange_apply, timeChange_apply, timeChange_apply, mul_assoc]
+
 /-- The time-`t` map of the reversed flow is the time-`(-t)` map. -/
 @[simp]
 theorem coe_reverse_apply [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) (t : τ) :
@@ -234,6 +263,12 @@ rewrites the coerced flow as a whole, so `rw` can use it under a binder over the
 theorem coe_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) :
     ⇑ϕ.reverse = fun t ↦ ϕ (-t) :=
   funext ϕ.coe_reverse_apply
+
+/-- Reversing a flow twice gives it back. -/
+@[simp]
+theorem reverse_reverse [SubtractionCommMonoid τ] [ContinuousNeg τ] (ϕ : Flow τ α) :
+    ϕ.reverse.reverse = ϕ :=
+  Flow.ext fun t x ↦ by rw [reverse_apply, reverse_apply, neg_neg]
 
 /-- The reversed flow is the time change by `-1`. -/
 theorem reverse_eq_timeChange_neg_one [Ring τ] [IsTopologicalRing τ] (ϕ : Flow τ α) :

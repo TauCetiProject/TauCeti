@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Dynamics.Flow.LocalProduct
 public import Mathlib.Topology.MetricSpace.Basic
-import Mathlib.Topology.Maps.Proper.Basic
+import TauCeti.Algebra.Order.Archimedean.Basic
+import TauCeti.Topology.ContinuousOn.ClosedGraph
 
 /-!
 # The bracket of a flow with hyperbolic local product structure
@@ -116,6 +117,7 @@ time-`v` map of the local strong stable set of `x` of radius `δ`. -/
 def localWeakStableSet (g : Flow ℝ X) (x : X) (δ : ℝ) : Set X :=
   ⋃ v ∈ Icc (-δ) δ, g v '' g.localStrongStableSet x δ
 
+@[simp]
 theorem mem_localWeakStableSet_iff :
     y ∈ g.localWeakStableSet x δ ↔
       ∃ v ∈ Icc (-δ) δ, g (-v) y ∈ g.localStrongStableSet x δ := by
@@ -134,29 +136,6 @@ theorem localWeakStableSet_mono (h : δ ≤ ε) :
   exact mem_localWeakStableSet_iff.2
     ⟨v, Icc_subset_Icc (neg_le_neg h) h hv, localStrongStableSet_mono h hvy⟩
 
-/-- At a scale where the local strong stable sets contract exponentially, the relation
-`y ∈ W^s_δ(x)` is closed: the uniform rate keeps the convergence clause in the limit. -/
-theorem isClosed_setOf_mem_localStrongStableSet {κ c : ℝ} (hκ : 0 < κ)
-    (hcon : ∀ ⦃x y : X⦄, y ∈ g.localStrongStableSet x δ →
-      ∀ t : ℝ, 0 ≤ t → dist (g t x) (g t y) ≤ c * Real.exp (-(κ * t)) * dist x y) :
-    IsClosed {p : X × X | p.2 ∈ g.localStrongStableSet p.1 δ} := by
-  have hrate (d : ℝ) : Tendsto (fun t : ℝ ↦ c * Real.exp (-(κ * t)) * d) atTop (𝓝 0) := by
-    simpa using (Real.tendsto_exp_neg_atTop_nhds_zero.comp
-      (tendsto_id.const_mul_atTop hκ)).const_mul c |>.mul_const d
-  have heq : {p : X × X | p.2 ∈ g.localStrongStableSet p.1 δ} =
-      {p : X × X | ∀ t : ℝ, 0 ≤ t → dist (g t p.1) (g t p.2) ≤ δ ∧
-        dist (g t p.1) (g t p.2) ≤ c * Real.exp (-(κ * t)) * dist p.1 p.2} := by
-    ext p
-    refine ⟨fun hp t ht ↦ ⟨(mem_localStrongStableSet_iff.1 hp).1 t ht, hcon hp t ht⟩, fun hp ↦
-      mem_localStrongStableSet_iff.2 ⟨fun t ht ↦ (hp t ht).1, ?_⟩⟩
-    refine squeeze_zero' (.of_forall fun _ ↦ dist_nonneg) ?_ (hrate (dist p.1 p.2))
-    filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht using (hp t ht).2
-  rw [heq]
-  simp only [ofPred_forall]
-  refine isClosed_iInter fun t ↦ isClosed_iInter fun _ ↦ ?_
-  have hd : Continuous fun p : X × X ↦ dist (g t p.1) (g t p.2) := by fun_prop
-  exact (isClosed_le hd continuous_const).inter (isClosed_le hd (by fun_prop))
-
 end PseudoMetricSpace
 
 end Flow
@@ -164,6 +143,30 @@ end Flow
 namespace TauCeti.HasFlowHyperbolicLocalProductStructure
 
 open Flow
+
+section PseudoMetricSpace
+
+variable {X : Type*} [PseudoMetricSpace X] {g : Flow ℝ X}
+
+/-- The relation `g.IsBracket δ x z v w` is closed at every small scale. -/
+theorem exists_isClosed_setOf_isBracket (h : HasFlowHyperbolicLocalProductStructure g) :
+    ∃ δ₀ > (0 : ℝ), ∀ δ ≤ δ₀,
+      IsClosed {p : (X × X) × ℝ × X | g.IsBracket δ p.1.1 p.1.2 p.2.1 p.2.2} := by
+  obtain ⟨δ₀, hδ₀, κ, hκ, c, -, hs, hu⟩ := h.contraction
+  refine ⟨δ₀, hδ₀, fun δ hδ ↦ ?_⟩
+  have hS := isClosed_setOf_mem_localStrongStableSet (g := g) (δ := δ) hκ
+    fun x y hy ↦ hs (localStrongStableSet_mono hδ hy)
+  have hU := isClosed_setOf_mem_localStrongStableSet (g := g.reverse) (δ := δ) hκ
+    fun x y hy t ht ↦ by
+      rw [localStrongStableSet_reverse] at hy
+      simpa only [reverse_apply] using hu (localStrongUnstableSet_mono hδ hy) t ht
+  simp only [isBracket_iff, ofPred_and, mem_inter_iff]
+  refine (isClosed_Icc.preimage (continuous_fst.comp continuous_snd)).inter (IsClosed.inter ?_ ?_)
+  · exact hS.preimage (f := fun p : (X × X) × ℝ × X ↦ (g p.2.1 p.1.1, p.2.2)) (by fun_prop)
+  · simp only [localStrongStableSet_reverse] at hU
+    exact hU.preimage (f := fun p : (X × X) × ℝ × X ↦ (p.1.2, p.2.2)) (by fun_prop)
+
+end PseudoMetricSpace
 
 variable {X : Type*} [MetricSpace X] {g : Flow ℝ X}
 
@@ -195,24 +198,6 @@ theorem exists_bracket_self (h : HasFlowHyperbolicLocalProductStructure g) :
   have := (hiff (by rwa [dist_self]) 0 x).1 (isBracket_self hδ.1.le x)
   exact ⟨this.1.symm, this.2.symm⟩
 
-/-- The relation `g.IsBracket δ x z v w` is closed at every small scale. -/
-theorem exists_isClosed_setOf_isBracket (h : HasFlowHyperbolicLocalProductStructure g) :
-    ∃ δ₀ > (0 : ℝ), ∀ δ ≤ δ₀,
-      IsClosed {p : (X × X) × ℝ × X | g.IsBracket δ p.1.1 p.1.2 p.2.1 p.2.2} := by
-  obtain ⟨δ₀, hδ₀, κ, hκ, c, -, hs, hu⟩ := h.contraction
-  refine ⟨δ₀, hδ₀, fun δ hδ ↦ ?_⟩
-  have hS := isClosed_setOf_mem_localStrongStableSet (g := g) (δ := δ) hκ
-    fun x y hy ↦ hs (localStrongStableSet_mono hδ hy)
-  have hU := isClosed_setOf_mem_localStrongStableSet (g := g.reverse) (δ := δ) hκ
-    fun x y hy t ht ↦ by
-      rw [localStrongStableSet_reverse] at hy
-      simpa only [reverse_apply] using hu (localStrongUnstableSet_mono hδ hy) t ht
-  simp only [isBracket_iff, ofPred_and, mem_inter_iff]
-  refine (isClosed_Icc.preimage (continuous_fst.comp continuous_snd)).inter (IsClosed.inter ?_ ?_)
-  · exact hS.preimage (f := fun p : (X × X) × ℝ × X ↦ (g p.2.1 p.1.1, p.2.2)) (by fun_prop)
-  · simp only [localStrongStableSet_reverse] at hU
-    exact hU.preimage (f := fun p : (X × X) × ℝ × X ↦ (p.1.2, p.2.2)) (by fun_prop)
-
 /-- On a compact space, at every small scale the time shift and the bracket are continuous on a
 neighbourhood `{(x, z) | dist x z < e}` of the diagonal. -/
 theorem exists_continuousOn_bracket [CompactSpace X]
@@ -225,21 +210,22 @@ theorem exists_continuousOn_bracket [CompactSpace X]
   refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun δ hδ ↦ ?_⟩
   obtain ⟨e, he, hiff⟩ := hbr δ ⟨hδ.1, hδ.2.trans (min_le_left _ _)⟩
   refine ⟨e, he, ?_⟩
-  -- the pair of maps has closed graph and takes values in the compact space `[-δ, δ] × X`
-  let F (p : {p : X × X | dist p.1 p.2 < e}) : Icc (-δ) δ × X :=
-    (⟨g.bracketPhase δ p.val.1 p.val.2, ((hiff p.property _ _).2 ⟨rfl, rfl⟩).phase_mem⟩,
-      g.bracket δ p.val.1 p.val.2)
-  have hF : Continuous F := by
-    refine continuous_of_isClosed_graph ?_
-    have hpre := (hcl δ (hδ.2.trans (min_le_right _ _))).preimage
-      (f := fun q : {p : X × X | dist p.1 p.2 < e} × Icc (-δ) δ × X ↦
-        ((q.1 : X × X), (q.2.1 : ℝ), q.2.2)) (by fun_prop)
-    convert hpre using 1
-    ext ⟨p, v, w⟩
-    simp only [Function.mem_graph, mem_preimage, mem_ofPred_eq, hiff p.property, F, Prod.ext_iff,
-      Subtype.ext_iff, eq_comm]
-  exact ⟨continuousOn_iff_continuous_domRestrict.2 (continuous_subtypeVal.comp hF.fst),
-    continuousOn_iff_continuous_domRestrict.2 hF.snd⟩
+  -- the pair of maps has closed graph and takes values in the compact set `[-δ, δ] × X`
+  have hsub : {p : X × X | dist p.1 p.2 < e}.graphOn
+      (fun p ↦ (g.bracketPhase δ p.1 p.2, g.bracket δ p.1 p.2)) ⊆
+        {q : (X × X) × ℝ × X | g.IsBracket δ q.1.1 q.1.2 q.2.1 q.2.2} := by
+    rintro _ ⟨p, hp, rfl⟩
+    exact (hiff hp _ _).2 ⟨rfl, rfl⟩
+  have hcont : ContinuousOn (fun p : X × X ↦ (g.bracketPhase δ p.1 p.2, g.bracket δ p.1 p.2))
+      {p | dist p.1 p.2 < e} := by
+    refine continuousOn_of_closure_graphOn_inter_subset (K := Icc (-δ) δ ×ˢ univ) ?_
+      (isCompact_Icc.prod isCompact_univ)
+      fun p hp ↦ ⟨(hsub (mem_image_of_mem _ hp)).phase_mem, mem_univ _⟩
+    rintro ⟨p, v, w⟩ ⟨hq, hp, -⟩
+    obtain ⟨hv, hw⟩ := (hiff hp v w).1
+      (closure_minimal hsub (hcl δ (hδ.2.trans (min_le_right _ _))) hq)
+    exact ⟨p, hp, Prod.ext rfl (Prod.ext hv.symm hw.symm)⟩
+  exact ⟨hcont.fst, hcont.snd⟩
 
 /-- Equivariance of the bracket over short times: at a small scale `δ`, for times `s` below a bound
 that depends only on `δ`. Both `g s [a, b]` and `[g s a, g s b]` are brackets of `g s a` and
@@ -264,21 +250,6 @@ private theorem exists_bracket_apply_of_abs_le [CompactSpace X]
   obtain ⟨hv₂, hw₂⟩ := (hiff₂ hsab.2 _ _).1 h₂
   exact ⟨hv₂.trans hv₁.symm, hw₂.trans hw₁.symm⟩
 
-/-- The interval between `0` and `t` can be cut into equal steps of length at most `τ`. -/
-private theorem exists_nat_abs_div_le {τ : ℝ} (hτ : 0 < τ) (t : ℝ) :
-    ∃ n : ℕ, (n : ℝ) ≠ 0 ∧ |t / n| ≤ τ ∧ ∀ k ≤ n, (k : ℝ) * (t / n) ∈ uIcc 0 t := by
-  obtain ⟨n, hn⟩ := exists_nat_gt (|t| / τ)
-  have hn₀ : (0 : ℝ) < n := (by positivity : 0 ≤ |t| / τ).trans_lt hn
-  refine ⟨n, hn₀.ne', ?_, fun k hk ↦ ?_⟩
-  · rw [abs_div, Nat.abs_cast, div_le_iff₀ hn₀, mul_comm]
-    exact ((div_lt_iff₀ hτ).1 hn).le
-  · have hk' : (k : ℝ) / n ∈ Icc (0 : ℝ) 1 :=
-      ⟨by positivity, (div_le_one hn₀).2 (by exact_mod_cast hk)⟩
-    rw [show (k : ℝ) * (t / n) = k / n * t by ring, mem_uIcc]
-    rcases le_total 0 t with h₀ | h₀
-    · exact .inl ⟨mul_nonneg hk'.1 h₀, mul_le_of_le_one_left h₀ hk'.2⟩
-    · exact .inr ⟨by nlinarith [hk'.2], mul_nonpos_of_nonneg_of_nonpos hk'.1 h₀⟩
-
 /-- **Equivariance of the bracket.** On a compact space, at every small scale the time shift is
 invariant and the bracket equivariant, `g t [x, z] = [g t x, g t z]`, as long as the orbits of
 `x` and `z` stay close at all times between `0` and `t`. -/
@@ -291,7 +262,14 @@ theorem exists_bracket_apply [CompactSpace X] (h : HasFlowHyperbolicLocalProduct
   refine ⟨δ₀, hδ₀, fun δ hδ ↦ ?_⟩
   obtain ⟨e, he, τ, hτ, hstep⟩ := hshort δ hδ
   refine ⟨e, he, fun x z t ht ↦ ?_⟩
-  obtain ⟨n, hn₀, hs, hmem⟩ := exists_nat_abs_div_le hτ t
+  -- cut the interval between `0` and `t` into `n` equal steps of length at most `τ`
+  obtain ⟨n, hn, hnτ⟩ := exists_pos_nat_mul_inv_lt |t| hτ
+  have hn₀ : (0 : ℝ) < n := Nat.cast_pos.2 hn
+  have hs : |t / n| ≤ τ := by rw [abs_div, Nat.abs_cast, div_eq_mul_inv]; exact hnτ.le
+  have hmem (k : ℕ) (hk : k ≤ n) : (k : ℝ) * (t / n) ∈ uIcc 0 t := by
+    have h := mem_image_of_mem (· * t) (mem_uIcc_of_le (a := (0 : ℝ)) (b := 1) (x := k / n)
+      (by positivity) ((div_le_one hn₀).2 (Nat.cast_le.2 hk)))
+    rwa [image_mul_const_uIcc, zero_mul, one_mul, div_mul_eq_mul_div, mul_div_assoc] at h
   have hind (k : ℕ) (hk : k ≤ n) :
       g.bracketPhase δ (g (k * (t / n)) x) (g (k * (t / n)) z) = g.bracketPhase δ x z ∧
         g.bracket δ (g (k * (t / n)) x) (g (k * (t / n)) z) =
@@ -310,7 +288,7 @@ theorem exists_bracket_apply [CompactSpace X] (h : HasFlowHyperbolicLocalProduct
       obtain ⟨hv, hw⟩ := hstep _ _ _ hs (ht _ (hmem k (by omega))) hc
       rw [hadd, hadd, hadd, hv, hw, ihv, ihw]
       exact ⟨rfl, rfl⟩
-  simpa [mul_div_cancel₀ t hn₀] using hind n le_rfl
+  simpa [mul_div_cancel₀ t hn₀.ne'] using hind n le_rfl
 
 /-- On a compact space, at every small scale the bracket `w = [x, z]` of close points lies in the
 local weak stable set of `x`, and `z` lies in the local strong unstable set of `w`. -/
