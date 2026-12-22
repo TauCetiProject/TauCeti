@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Measure.Prod
 
 /-!
@@ -51,6 +50,17 @@ theorem mem_carlesonBox {x : X} {r : ℝ} {p : X × ℝ} :
 @[simp]
 theorem carlesonBox_eq_empty_of_nonpos {x : X} {r : ℝ} (hr : r ≤ 0) : carlesonBox x r = ∅ := by
   simp [carlesonBox_def, Ioo_eq_empty_of_le hr]
+
+/-- A Carleson box over a smaller ball and radius is contained in the larger Carleson box. -/
+theorem carlesonBox_subset_carlesonBox {x y : X} {r R : ℝ} (hball : ball x r ⊆ ball y R)
+    (hr : r ≤ R) : carlesonBox x r ⊆ carlesonBox y R :=
+  prod_mono hball (Ioo_subset_Ioo_right hr)
+
+/-- Carleson boxes are monotone in the radius. -/
+@[gcongr]
+theorem carlesonBox_mono {x : X} {r R : ℝ} (hr : r ≤ R) :
+    carlesonBox x r ⊆ carlesonBox x R :=
+  carlesonBox_subset_carlesonBox (ball_subset_ball hr) hr
 
 /-- Carleson boxes are open. -/
 @[simp]
@@ -101,6 +111,7 @@ theorem carlesonNorm_zero (μ : Measure X) : (0 : Measure (X × ℝ)).carlesonNo
   simp [carlesonNorm_def]
 
 /-- The Carleson norm is monotone in `ν`. -/
+@[gcongr]
 theorem carlesonNorm_mono {ν₁ ν₂ : Measure (X × ℝ)} {μ : Measure X} (h : ν₁ ≤ ν₂) :
     ν₁.carlesonNorm μ ≤ ν₂.carlesonNorm μ :=
   carlesonNorm_le_iff.2 fun x r => (ENNReal.div_le_div_right (h (carlesonBox x r)) _).trans
@@ -120,13 +131,14 @@ theorem carlesonNorm_add_le (ν₁ ν₂ : Measure (X × ℝ)) (μ : Measure X) 
   exact add_le_add (measure_carlesonBox_div_le_carlesonNorm ν₁ μ x r)
     (measure_carlesonBox_div_le_carlesonNorm ν₂ μ x r)
 
-/-- The product of `μ` with an s-finite height measure `ρ` has Carleson norm at most
-`ρ (Ioi 0)`. -/
-theorem carlesonNorm_prod_le (μ : Measure X) (ρ : Measure ℝ) [SFinite ρ] :
+/-- The product of `μ` with a height measure `ρ` has Carleson norm at most `ρ (Ioi 0)`. -/
+theorem carlesonNorm_prod_le (μ : Measure X) (ρ : Measure ℝ) :
     (μ.prod ρ).carlesonNorm μ ≤ ρ (Ioi 0) := by
-  refine carlesonNorm_le_iff.2 fun x r => ENNReal.div_le_of_le_mul ?_
-  rw [carlesonBox_def, prod_prod, mul_comm]
-  exact mul_le_mul_left (measure_mono Ioo_subset_Ioi_self) _
+  by_cases hρ : SFinite ρ
+  · refine carlesonNorm_le_iff.2 fun x r => ENNReal.div_le_of_le_mul ?_
+    rw [carlesonBox_def, prod_prod, mul_comm]
+    exact mul_le_mul_left (measure_mono Ioo_subset_Ioi_self) _
+  · simp [prod_eq_zero_of_not_sfinite hρ]
 
 /-- The product of `μ` with a point mass in the height variable has Carleson norm at most `1`. -/
 theorem carlesonNorm_prod_dirac_le (μ : Measure X) (t : ℝ) :
@@ -146,10 +158,10 @@ theorem isCarlesonMeasure_iff {ν : Measure (X × ℝ)} {μ : Measure X} :
 theorem isCarlesonMeasure_zero (μ : Measure X) : (0 : Measure (X × ℝ)).IsCarlesonMeasure μ := by
   simp [IsCarlesonMeasure]
 
-/-- The product of `μ` with an s-finite height measure `ρ` giving finite mass to `(0, ∞)` is a
-Carleson measure. -/
-theorem isCarlesonMeasure_prod (μ : Measure X) (ρ : Measure ℝ) [SFinite ρ]
-    (hρ : ρ (Ioi 0) ≠ ∞) : (μ.prod ρ).IsCarlesonMeasure μ :=
+/-- The product of `μ` with a height measure `ρ` giving finite mass to `(0, ∞)` is a Carleson
+measure. -/
+theorem isCarlesonMeasure_prod (μ : Measure X) (ρ : Measure ℝ) (hρ : ρ (Ioi 0) ≠ ∞) :
+    (μ.prod ρ).IsCarlesonMeasure μ :=
   (carlesonNorm_prod_le μ ρ).trans_lt hρ.lt_top
 
 /-- A measure dominated by a Carleson measure is a Carleson measure. -/
