@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Basic.Sign.Defs
 public import TauCeti.RingTheory.Polynomial.RootEnumeration
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import TauCeti.LinearAlgebra.Matrix.Charpoly.MarkedReflection
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 
@@ -36,6 +37,8 @@ roots are distinct and the sign polynomial takes the value `ε i` at the `i`-th 
   hypothesis, it is the unique polynomial of degree less than the size of `y` with these values.
 * `Matrix.signPolynomial_one`: under the same hypothesis, the sign polynomial of the signs `1`
   is `1`.
+* `Matrix.GeneralLinearGroup.aeval_signPolynomial_eq_markedReflection`: the sign polynomial of the
+  signs `1` at `j` and `-1` elsewhere gives the marked reflection at `j`.
 
 ## Provenance
 
@@ -93,8 +96,20 @@ theorem eq_signPolynomial_of_eval_eq {φ : R →+* ℂ} {y : Matrix n n R}
 the signs `1` is the constant polynomial `1`. -/
 @[simp]
 theorem signPolynomial_one [Nonempty n] {φ : R →+* ℂ} {y : Matrix n n R}
-    (hy : (y.charpoly.map φ).Separable) : signPolynomial φ y 1 = 1 :=
-  (eq_signPolynomial_of_eval_eq hy (by rw [degree_one]; exact_mod_cast Fintype.card_pos)
-    fun i ↦ by simp).symm
+    (hy : (y.charpoly.map φ).Separable) : signPolynomial φ y 1 = 1 := by
+  simpa [signPolynomial] using Lagrange.interpolate_one
+    (injective_rootEnumeration_charpoly_map (IsAlgClosed.splits _) hy).injOn univ_nonempty
+
+/-- The sign polynomial of the signs `1` at `j` and `-1` elsewhere, evaluated at `φ(y)`, is the
+marked reflection of `y` at `j`. -/
+theorem GeneralLinearGroup.aeval_signPolynomial_eq_markedReflection (y : GL n R) (φ : R →+* ℂ)
+    (j : n) :
+    aeval ((y : Matrix n n R).map φ)
+      (signPolynomial φ (y : Matrix n n R) fun i ↦ if i = j then 1 else -1) =
+      GeneralLinearGroup.markedReflection y φ j := by
+  rw [GeneralLinearGroup.markedReflection_def, eigenlineReflection_def, signPolynomial]
+  congr 2
+  ext i
+  split_ifs <;> simp
 
 end Matrix

@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.Matrix.Charpoly.MarkedReflection
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.PosDef
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.EllipticSimilitude
 import TauCeti.LinearAlgebra.Matrix.Charpoly.SignPolynomial
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 
 /-!
 # Marked and definite sums agree on irreducible classes
@@ -55,7 +54,8 @@ Adapted from `New.Variety.reflectionSigns`, `New.Variety.prod_reflectionSigns`,
 at commit `bc0e48a9c6` (lineage: grh-lean, https://github.com/lsernau/grh-lean, commit `72fead1`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). Here the function `f` is any function invariant under
 conjugation by `K` that vanishes outside the frames of positive rational scalars, in place of an
-element of the Hecke algebra, and the weights take values in any semiring.
+element of the Hecke algebra, and the weights take values in any non-unital non-associative
+semiring.
 -/
 
 public section
@@ -77,6 +77,14 @@ open Classical in
 at the roots other than the `μ`-th one, and all other signs are `1`. -/
 def markedSigns (μ : n) (w : InfinitePlace E) (i : n) : SignType :=
   if w = InfinitePlace.mk (φ₀ : E →+* ℂ) ∧ i ≠ μ then -1 else 1
+
+omit [NumberField E] [IsCMField E] [Fintype n] in
+open Classical in
+/-- Unfolding `TauCeti.markedSigns`. -/
+theorem markedSigns_def (μ : n) (w : InfinitePlace E) (i : n) :
+    markedSigns φ₀ μ w i = if w = InfinitePlace.mk (φ₀ : E →+* ℂ) ∧ i ≠ μ then -1 else 1 := by
+  -- the definition is not exposed, so it unfolds only inside a proof
+  rfl
 
 omit [NumberField E] [IsCMField E] [Fintype n] in
 /-- The marked sign at the mark itself is `1`. -/
@@ -112,21 +120,6 @@ theorem prod_markedSigns (hn : Odd (Fintype.card n)) (μ : n) :
   · simp [hw]
 
 omit [NumberField E] [IsCMField E] in
-/-- Under a separable image of the characteristic polynomial, the sign polynomial at `φ₀` of the
-marked signs at `μ` evaluates at `φ₀ (y)` to the marked reflection of `y` at `μ`. -/
-theorem aeval_signPolynomial_markedSigns_mk {y : GL n E}
-    (hy : ((y : Matrix n n E).charpoly.map (φ₀ : E →+* ℂ)).Separable) (μ : n) :
-    aeval ((y : Matrix n n E).map (φ₀ : E →+* ℂ)) (signPolynomial (φ₀ : E →+* ℂ) (y : Matrix n n E)
-      (markedSigns φ₀ μ (InfinitePlace.mk (φ₀ : E →+* ℂ)))) =
-      GeneralLinearGroup.markedReflection y φ₀ μ := by
-  have hinj := injective_rootEnumeration_charpoly_map (IsAlgClosed.splits _) hy
-  rw [GeneralLinearGroup.markedReflection_def, eigenlineReflection_def,
-    ← eq_signPolynomial_of_eval_eq hy (Lagrange.degree_interpolate_lt _ hinj.injOn |>.trans_eq
-      (by rw [Finset.card_univ])) fun i ↦ ?_]
-  rw [Lagrange.eval_interpolate_at_node _ hinj.injOn (Finset.mem_univ i)]
-  by_cases hi : i = μ <;> simp [hi]
-
-omit [NumberField E] [IsCMField E] in
 open Classical in
 /-- Under a separable characteristic polynomial, the sign polynomial of the marked signs at the
 place `w`, for the embedding of `Φ` above `w`, evaluates at the image of `y` to the marked
@@ -141,8 +134,11 @@ theorem aeval_signPolynomial_markedSigns {y : GL n E}
   have hsep (φ : E →+* ℂ) : ((y : Matrix n n E).charpoly.map φ).Separable := hy.map
   split_ifs with hw
   · subst hw
-    rw [Φ.embedding_mk φ₀.property]
-    exact aeval_signPolynomial_markedSigns_mk (hsep _) μ
+    have hmk : markedSigns φ₀ μ (InfinitePlace.mk (φ₀ : E →+* ℂ)) =
+        fun i ↦ if i = μ then 1 else -1 :=
+      funext fun i ↦ by by_cases hi : i = μ <;> simp [hi]
+    rw [Φ.embedding_mk φ₀.property, hmk]
+    exact GeneralLinearGroup.aeval_signPolynomial_eq_markedReflection y _ μ
   · have h1 : markedSigns φ₀ μ w = 1 := funext (markedSigns_of_ne_mk hw μ)
     rw [h1, signPolynomial_one (hsep _), map_one]
 
@@ -197,8 +193,7 @@ theorem isSignedFrame_iff_hasSignType {x : GL n 𝔸ᶠ[E]} {y : GL n E} {ν : �
 unitary similitudes, `f` a function on `GL_n(𝔸_f)` invariant under conjugation by `K` that
 vanishes outside the frames of `ν • 1`, `ν > 0` rational, and `ω` a weight vanishing on the
 polynomials that are not irreducible. Then the sum over the classes of marked triples of the marked
-count terms of `(f, ω)` equals that of the definite count terms: a change of signs of the frame,
-of product `1` as `|n|` is odd, matches the classes. -/
+count terms of `(f, ω)` equals that of the definite count terms. -/
 theorem finsum_countTerm_markedReflection_eq {R : Type*} [NonUnitalNonAssocSemiring R]
     (hn : Odd (Fintype.card n)) {K : Subgroup (GL n 𝔸ᶠ[E])} (hK : K ≤ unitarySimilitudes E n)
     {f : GL n 𝔸ᶠ[E] → R} (hf : ∀ k ∈ K, ∀ g, f (k⁻¹ * g * k) = f g)
