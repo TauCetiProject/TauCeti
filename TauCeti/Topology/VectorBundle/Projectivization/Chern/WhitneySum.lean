@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.VectorBundle.Projectivization.ChernClass
+public import TauCeti.Topology.VectorBundle.Projectivization.Chern.Basic
 public import TauCeti.Topology.VectorBundle.Projectivization.DirectSum
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.AlgebraicTopology.Cohomology.Cup.Relative
@@ -68,37 +68,6 @@ attribute [local instance 1100] ModuleCat.instLinear
 local macro "evenH(" X:term ")" : term => `(fun i : ℕ ↦
   (TopCat.singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) $X (2 * i) : Type))
 
-/-- Classes of the even cohomology ring whose components vanish on two open sets covering the space
-have zero product. -/
-private theorem mul_eq_zero_of_union_eq_univ {X : TopCat.{0}} {U V : Set X} (hU : IsOpen U)
-    (hV : IsOpen V) (hUV : U ∪ V = Set.univ) {x y : ⨁ i, evenH(X) i}
-    (hx : ∀ i, TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : U → X), continuous_subtypeVal⟩)
-      (2 * i) (x i) = 0)
-    (hy : ∀ i, TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : V → X), continuous_subtypeVal⟩)
-      (2 * i) (y i) = 0) :
-    x * y = 0 := by
-  classical
-  rw [← DirectSum.sum_support_of x, ← DirectSum.sum_support_of y, Finset.sum_mul_sum]
-  refine Finset.sum_eq_zero fun p _ ↦ Finset.sum_eq_zero fun q _ ↦ ?_
-  rw [TopCat.of_mul_of_evenSingularCohomology,
-    TopCat.singularCup_eq_zero_of_union_eq_univ _ _ _ hU hV hUV _ (hx p) (hy q), map_zero]
-
-/-- The component in degree `2 i` of a pullback of even cohomology rings is the pullback of the
-component. -/
-private theorem evenSingularCohomologyAlgHom_apply {X Y : TopCat.{0}} (f : X ⟶ Y)
-    (y : ⨁ i, evenH(Y) i) (i : ℕ) :
-    TopCat.evenSingularCohomologyAlgHom f y i = TopCat.singularCohomologyMap f (2 * i) (y i) := by
-  classical
-  induction y using DirectSum.induction_on with
-  | zero => simp
-  | of j y =>
-    rw [TopCat.evenSingularCohomologyAlgHom_of]
-    by_cases h : i = j
-    · subst h
-      rw [DirectSum.of_eq_same, DirectSum.of_eq_same]
-    · rw [DirectSum.of_eq_of_ne _ _ _ h, DirectSum.of_eq_of_ne _ _ _ h, map_zero]
-  | add x y hx hy => rw [map_add, DirectSum.add_apply, DirectSum.add_apply, map_add, hx, hy]
-
 variable {B : Type} [TopologicalSpace B] [CompactSpace B]
   {F₁ : Type} [NormedAddCommGroup F₁] [NormedSpace ℂ F₁] [FiniteDimensional ℂ F₁]
   {E₁ : B → Type} [∀ x, NormedAddCommGroup (E₁ x)] [∀ x, InnerProductSpace ℂ (E₁ x)]
@@ -147,16 +116,16 @@ private theorem chernRelation_mul_chernRelation_eq_zero :
         (complexLineClass (F₁ × F₂) (HermitianSum ℂ E₁ E₂) V) *
       chernRelation F₂ E₂ V₂ (projHom ℂ (F₁ × F₂) (HermitianSum ℂ E₁ E₂) V)
         (complexLineClass (F₁ × F₂) (HermitianSum ℂ E₁ E₂) V) = 0 := by
-  refine mul_eq_zero_of_union_eq_univ isOpen_lineFstNeZero isOpen_lineSndNeZero
-    lineFstNeZero_union_lineSndNeZero
+  refine TopCat.evenSingularCohomology_mul_eq_zero_of_union_eq_univ isOpen_lineFstNeZero
+    isOpen_lineSndNeZero lineFstNeZero_union_lineSndNeZero
     (fun n ↦ singularCohomologyMap_lineFstNeZero_eq_zero (V₁ := V₁) ?_)
     (fun n ↦ singularCohomologyMap_lineSndNeZero_eq_zero (V₂ := V₂) ?_)
   · -- The inclusion `P(E₁) → P(E₁ ⊕ E₂)` lies over `B` and pulls the line class back to the line
     -- class, so it pulls the relation of `E₁` back to the relation of `E₁` in `P(E₁)`.
-    rw [← evenSingularCohomologyAlgHom_apply, evenSingularCohomologyAlgHom_chernRelation,
+    rw [← TopCat.evenSingularCohomologyAlgHom_apply, evenSingularCohomologyAlgHom_chernRelation,
       singularCohomologyMap_inl_complexLineClass]
     exact congrArg (· n) (chernRelation_projHom_complexLineClass (F := F₁) (E := E₁) (V := V₁))
-  · rw [← evenSingularCohomologyAlgHom_apply, evenSingularCohomologyAlgHom_chernRelation,
+  · rw [← TopCat.evenSingularCohomologyAlgHom_apply, evenSingularCohomologyAlgHom_chernRelation,
       singularCohomologyMap_inr_complexLineClass]
     exact congrArg (· n) (chernRelation_projHom_complexLineClass (F := F₂) (E := E₂) (V := V₂))
 

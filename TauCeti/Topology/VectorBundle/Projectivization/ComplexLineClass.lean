@@ -21,9 +21,10 @@ import TauCeti.Topology.ComplexProjectiveSpace.Hopf.Tautological
 Let `E → B` be a complex vector bundle of rank `n` with fibre inner products and `P(E)` its
 projectivization `TauCeti.ProjectiveBundle ℂ F E V`, whose points over `b` are the complex lines of
 `E b`. The **line class** `a ∈ H²(P(E); ℤ)` is the first Chern class of the tautological line bundle
-`H ⊆ π^* E`, the bundle of the lines themselves (not its dual). Chern classes in Tau Ceti are
-Euler classes, with coefficients in `ULift ℤ`; the line class is transported to coefficients in the
-tensor unit `𝟙_ (ModuleCat ℤ)`, where cohomology is a ring.
+`H ⊆ π^* E`, the bundle of the lines themselves (not its dual). The first Chern class of a line
+bundle, `TauCeti.firstChernClass`, is the Euler class of the underlying oriented real plane bundle,
+with coefficients in `ULift ℤ`; the line class is transported to coefficients in the tensor unit
+`𝟙_ (ModuleCat ℤ)`, where cohomology is a ring.
 
 On each fibre of `P(E)`, a complex projective space `CPⁿ⁻¹`, the tautological bundle restricts to
 the bundle associated with the Hopf bundle, so the line class restricts to a generator of
@@ -276,12 +277,12 @@ private def tautologicalLineEquiv (h : finrank ℂ F = 1)
   continuous_toFun := continuous_subtypeVal
   continuous_invFun := continuous_id.subtype_mk _
 
-/-- **The line class of a line bundle.** For a complex line bundle `E`, the projection
-`π : P(E) → B` is a homeomorphism and the line class of `P(E)` is `π^* c₁(E)`: the tautological line
-of every point of `P(E)` is the whole fibre of `E`. -/
+/-- **The line class of a line bundle.** For a complex line bundle `E`, the line class of `P(E)` is
+`π^* c₁(E)`, the pullback of the first Chern class of `E` along the projection `π : P(E) → B`. -/
 theorem complexLineClass_eq_singularCohomologyMap_projHom (h : finrank ℂ F = 1) :
     complexLineClass F E V = TopCat.singularCohomologyMap (projHom ℂ F E V) 2
       ((TopCat.of B).uliftIntegralCohomologyEquiv 2 (firstChernClass F E)) := by
+  -- The tautological line of every point of `P(E)` is the whole fibre of `E`.
   rw [complexLineClass_def, ← TopCat.uliftIntegralCohomologyEquiv_naturality]
   exact congrArg _ (firstChernClass_eq_singularCohomologyMap_of_fiberwise
     (g := proj ℂ F E V) (φ := tautologicalLineEquiv h) continuous_tautologicalBundle_inclusion)

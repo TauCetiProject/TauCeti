@@ -70,7 +70,9 @@ relative chains (`TauCeti/AlgebraicTopology/Singular/AlexanderWhitney/RelativeCu
   sets `U` and `V` of an excisive cover of `X` have zero cup product, in particular for an open
   cover (`TopCat.singularCup_eq_zero_of_union_eq_univ`).
   In the cohomology ring `⨁ n, Hⁿ(X; k)`, classes whose components restrict to `0` on `U` and
-  on `V` have zero product (`TopCat.singularCohomology_mul_eq_zero_of_union_eq_univ`).
+  on `V` have zero product (`TopCat.singularCohomology_mul_eq_zero_of_union_eq_univ`), and so in
+  the even cohomology ring `⨁ i, H²ⁱ(X; k)`
+  (`TopCat.evenSingularCohomology_mul_eq_zero_of_union_eq_univ`).
 * `TauCeti.singularRelativeCross`, with `TauCeti.singularRelativeCross_apply`,
   `TauCeti.singularCohomologyπ_singularRelativeCross` and
   `TauCeti.singularRelativeCross_naturality`.
@@ -502,6 +504,25 @@ theorem singularCohomology_mul_eq_zero_of_union_eq_univ {k : Type w} [CommRing k
   rw [← DirectSum.sum_support_of x, ← DirectSum.sum_support_of y, Finset.sum_mul_sum]
   refine Finset.sum_eq_zero fun p _ ↦ Finset.sum_eq_zero fun q _ ↦ ?_
   rw [TopCat.of_mul_of_singularCohomology,
+    TopCat.singularCup_eq_zero_of_union_eq_univ _ _ _ hU hV hUV _ (hx p) (hy q), map_zero]
+
+open DirectSum in
+/-- **Classes vanishing on the two sets of an open cover have zero product in the even cohomology
+ring.** If every component of `x ∈ ⨁ i, H²ⁱ(X; k)` restricts to `0` on an open set `U` and every
+component of `y` restricts to `0` on an open set `V`, with `U ∪ V = X`, then `x * y = 0`. -/
+theorem evenSingularCohomology_mul_eq_zero_of_union_eq_univ {k : Type w} [CommRing k]
+    {X : TopCat.{w}} {U V : Set X} (hU : IsOpen U) (hV : IsOpen V) (hUV : U ∪ V = Set.univ)
+    {x y : ⨁ i,
+      (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) : Type w)}
+    (hx : ∀ i, TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : U → X), continuous_subtypeVal⟩)
+      (2 * i) (x i) = 0)
+    (hy : ∀ i, TopCat.singularCohomologyMap (TopCat.ofHom ⟨((↑) : V → X), continuous_subtypeVal⟩)
+      (2 * i) (y i) = 0) :
+    x * y = 0 := by
+  classical
+  rw [← DirectSum.sum_support_of x, ← DirectSum.sum_support_of y, Finset.sum_mul_sum]
+  refine Finset.sum_eq_zero fun p _ ↦ Finset.sum_eq_zero fun q _ ↦ ?_
+  rw [TopCat.of_mul_of_evenSingularCohomology,
     TopCat.singularCup_eq_zero_of_union_eq_univ _ _ _ hU hV hUV _ (hx p) (hy q), map_zero]
 
 /-- **Naturality of the relative cup product** in maps `f : X ⟶ Y` carrying `U` into `U'` and `V`

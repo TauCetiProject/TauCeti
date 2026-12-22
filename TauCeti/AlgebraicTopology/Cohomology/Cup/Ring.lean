@@ -85,10 +85,10 @@ It satisfies `a⁰ = 1`, `a¹ = a`, `aᵈ⁺¹ = aᵈ ⌣ a` and `(c • a)ᵈ =
   when `2 = 0` in `k`.
 * `TopCat.subsingleton_singularCohomology_of_isEmpty`: the cohomology ring of the empty space is
   trivial.
-* `TopCat.of_mul_of_evenSingularCohomology`, `TopCat.one_evenSingularCohomology`: the same for the
-  even cohomology ring.
-* `TopCat.singularCohomologyAlgHom_apply`: the pullback on the cohomology ring is the pullback
-  `f^*` in each degree.
+* `TopCat.of_mul_of_evenSingularCohomology`, `TopCat.one_evenSingularCohomology`,
+  `TopCat.of_singularCup_evenSingularCohomology`: the same for the even cohomology ring.
+* `TopCat.singularCohomologyAlgHom_apply`, `TopCat.evenSingularCohomologyAlgHom_apply`: the
+  pullbacks on the cohomology rings are the pullback `f^*` in each degree.
 * `TopCat.singularCohomologyAlgHom_comp`, `TopCat.evenSingularCohomologyAlgHom_comp`:
   functoriality of the pullbacks.
 * `TopCat.bijective_singularCohomologyAlgHom`: a map inducing isomorphisms on cohomology in every
@@ -451,6 +451,19 @@ theorem of_mul_of_evenSingularCohomology {i j : ℕ}
         (mul_add 2 i j).symm a b) := by
   rw [of_mul_of, evenSingularCohomologyGCommRing_gMul]
 
+/-- **A cup product in the even cohomology ring**, in any degree `2 n = 2 i + 2 j`: the class
+`a ⌣ b ∈ H²ⁿ(X; k)` of classes `a` and `b` of degrees `2 i` and `2 j` is the product
+`of i a * of j b`. -/
+theorem of_singularCup_evenSingularCohomology {i j n : ℕ} (h : 2 * i + 2 * j = 2 * n)
+    (a : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i))
+    (b : X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * j)) :
+    DirectSum.of (fun i ↦
+        (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) : Type w))
+        n (X.singularCup k (λ_ _).inv (λ_ _).hom (2 * i) (2 * j) (2 * n) h a b) =
+      DirectSum.of _ i a * DirectSum.of _ j b := by
+  obtain rfl : i + j = n := by omega
+  exact (of_mul_of_evenSingularCohomology X a b).symm
+
 /-- **The unit of the even cohomology ring** is the unit class `1 ∈ H⁰(X; k)`. -/
 theorem one_evenSingularCohomology :
     (1 : ⨁ i,
@@ -567,6 +580,24 @@ theorem evenSingularCohomologyAlgHom_of (f : X ⟶ Y) {i : ℕ}
     (Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) : Type w))
     _ _ _ i a).trans ?_
   exact lof_eq_of k ℕ _ i _
+
+/-- The component of index `i` of the pullback of a class `x` of the even cohomology ring is the
+pullback `f^*` of its component of index `i`, of degree `2 i`. -/
+@[simp]
+theorem evenSingularCohomologyAlgHom_apply (f : X ⟶ Y)
+    (x : ⨁ i, (Y.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) :
+      Type w))
+    (i : ℕ) :
+    evenSingularCohomologyAlgHom f x i = TopCat.singularCohomologyMap f (2 * i) (x i) := by
+  induction x using DirectSum.induction_on with
+  | zero => rw [map_zero, DirectSum.zero_apply, DirectSum.zero_apply, map_zero]
+  | add x y hx hy => rw [map_add, DirectSum.add_apply, DirectSum.add_apply, hx, hy, map_add]
+  | of p a =>
+    rw [evenSingularCohomologyAlgHom_of]
+    by_cases h : p = i
+    · subst h
+      rw [of_eq_same, of_eq_same]
+    · rw [of_eq_of_ne _ _ _ (Ne.symm h), of_eq_of_ne _ _ _ (Ne.symm h), map_zero]
 
 /-- The pullback along the identity is the identity of the even cohomology ring. -/
 @[simp]

@@ -67,17 +67,6 @@ theorem of_evenSingularCohomology_singularCohomologyPow {X : TopCat.{w}}
   rw [singularCohomologyPow_eq_of_one_pow_apply]
   exact (DirectSum.of_one_pow_eq_of_apply (A := fun i ↦ UnitCohomology K X (2 * i)) c i).symm
 
-/-- In the even cohomology ring, a cup product of classes of degrees `2 i` and `2 j`, in any degree
-`2 n` with `2 i + 2 j = 2 n`, is their product. -/
-private theorem of_even_singularCup {X : TopCat.{w}} {i j n : ℕ} (h : 2 * i + 2 * j = 2 * n)
-    (a : UnitCohomology K X (2 * i)) (b : UnitCohomology K X (2 * j)) :
-    DirectSum.of (fun i ↦ UnitCohomology K X (2 * i)) n
-        (X.singularCup K (λ_ _).inv (λ_ _).hom (2 * i) (2 * j) (2 * n) h a b) =
-      DirectSum.of (fun i ↦ UnitCohomology K X (2 * i)) i a *
-        DirectSum.of (fun i ↦ UnitCohomology K X (2 * i)) j b := by
-  obtain rfl : i + j = n := by omega
-  exact (of_mul_of_evenSingularCohomology X a b).symm
-
 /-- The index set of the Leray–Hirsch decomposition of `H^{2 (N + 1)}(E; K)` in the powers
 `1, c, …, cᴺ` of a class of degree two. -/
 private abbrev Index (N : ℕ) : Type :=
@@ -131,7 +120,8 @@ private theorem of_lerayHirsch_vector {N : ℕ} (c : UnitCohomology K E 2)
   rw [vector, map_sum, map_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [evenSingularCohomologyAlgHom_of, ← of_evenSingularCohomology_singularCohomologyPow]
-  exact (congrArg _ (lerayHirsch_lof _ _ _ _ _ _ _ _)).trans (of_even_singularCup _ _ _)
+  exact (congrArg _ (lerayHirsch_lof _ _ _ _ _ _ _ _)).trans
+    (of_singularCup_evenSingularCohomology _ _ _ _)
 
 /-- **Coordinates in the powers of a class of degree two.** If the Leray–Hirsch map of the powers
 `1, c, …, cᴺ` of `c ∈ H²(E; K)` is bijective in degree `2 (N + 1)`, then every class
