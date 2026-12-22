@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Order.Floor.Ring
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Seminormal
+public import TauCeti.RepresentationTheory.LSPath.IntegralEndpoint
 public import TauCeti.RepresentationTheory.LSPath.RootOperator
 import TauCeti.Data.Set.OptionRestrict
 import TauCeti.RepresentationTheory.LSPath.Concatenation
@@ -30,14 +31,17 @@ the paths all of whose images under the root operators have integral minimal hei
 
 ## Main definitions
 
-* `TauCeti.PLPath.latticePaths`: the monoid of paths with endpoint in the weight lattice.
-* `TauCeti.KashiwaraCrystal.path`: the crystal of paths.
+* `TauCeti.KashiwaraCrystal.path`: the crystal of paths with endpoint in the weight lattice.
 
 ## Main results
 
 * `TauCeti.KashiwaraCrystal.isSeminormal_path`: the crystal of paths is seminormal.
-* `TauCeti.KashiwaraCrystal.path_ε_mul`, `TauCeti.KashiwaraCrystal.path_e_mul`,
-  `TauCeti.KashiwaraCrystal.path_f_mul`: concatenation follows the tensor product rule.
+* `TauCeti.KashiwaraCrystal.path_wt_mul`, `TauCeti.KashiwaraCrystal.path_ε_mul`,
+  `TauCeti.KashiwaraCrystal.path_φ_mul`: the weight and the string functions of a concatenation are
+  those of the tensor product.
+* `TauCeti.KashiwaraCrystal.path_e_mul`, `TauCeti.KashiwaraCrystal.path_f_mul`: if the minimal
+  heights of two paths differ by an integer, then `eᵢ` and `fᵢ` act on their concatenation by the
+  tensor product rule.
 
 ## References
 
@@ -50,23 +54,6 @@ public section
 namespace TauCeti
 
 open Module
-
-/-- The monoid of piecewise linear paths whose endpoint is in the image of `r`, under
-concatenation. -/
-def PLPath.latticePaths (𝕜 : Type*) [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] {X V : Type*}
-    [AddCommGroup X] [AddCommGroup V] [Module 𝕜 V] (r : X →+ V) : Submonoid (PLPath 𝕜 V) where
-  carrier := {π | π.endpoint ∈ Set.range r}
-  one_mem' := ⟨0, by rw [map_zero, endpoint_one]⟩
-  mul_mem' := by
-    rintro π π' ⟨x, hx⟩ ⟨y, hy⟩
-    exact ⟨x + y, by rw [map_add, hx, hy, endpoint_mul]⟩
-
-/-- A path is a lattice path exactly when its endpoint is in the image of `r`. -/
-@[simp]
-theorem PLPath.mem_latticePaths {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
-    {X V : Type*} [AddCommGroup X] [AddCommGroup V] [Module 𝕜 V] {r : X →+ V} {π : PLPath 𝕜 V} :
-    π ∈ latticePaths 𝕜 r ↔ ∃ x, r x = π.endpoint :=
-  Iff.rfl
 
 namespace KashiwaraCrystal
 
@@ -81,32 +68,44 @@ private theorem apply_root_eq_two (hF : ∀ i x, F i (r x) = (D.pairing x (D.cor
     F i (r (D.root i)) = 2 := by
   rw [hF, D.pairing_root_coroot_self, Int.cast_ofNat]
 
+omit [IsStrictOrderedRing 𝕜] [LinearOrder 𝕜] [FloorRing 𝕜] in
+/-- If `v` is the vector of the weight `x`, then `Fᵢ v` is the pairing of `x` with `hᵢ`. -/
+private theorem apply_eq_pairing (hF : ∀ i x, F i (r x) = (D.pairing x (D.coroot i) : 𝕜)) {i : ι}
+    {x : X} {v : V} (h : r x = v) : F i v = (D.pairing x (D.coroot i) : 𝕜) := by
+  rw [← h, hF]
+
+omit [AddCommGroup V] [Module 𝕜 V] in
+/-- The integer part of `-min a (n + b)`, for an integer `n`. -/
+private theorem floor_neg_min (a b : 𝕜) (n : ℤ) : ⌊-min a (n + b)⌋ = max ⌊-a⌋ (⌊-b⌋ + -n) := by
+  have h : -(n + b) = -b + ((-n : ℤ) : 𝕜) := by push_cast; ring
+  rw [← max_neg_neg, Int.floor_mono.map_max, h, Int.floor_add_intCast]
+
 /-- The **crystal of piecewise linear paths** over a Cartan datum, on the paths with endpoint in the
 weight lattice, with Littelmann's root operators. -/
 noncomputable def path (hr : Function.Injective r)
     (hF : ∀ i x, F i (r x) = (D.pairing x (D.coroot i) : 𝕜)) :
-    KashiwaraCrystal D (latticePaths 𝕜 r) where
-  wt π := (mem_latticePaths.1 π.property).choose
+    KashiwaraCrystal D (integralEndpointPaths 𝕜 r) where
+  wt π := (mem_integralEndpointPaths.1 π.property).choose
   e i := Set.optionRestrict _ _ (raise (F i) (r (D.root i))) fun π π' h hπ => by
-    obtain ⟨x, hx⟩ := hπ
-    exact ⟨x + D.root i, by rw [endpoint_of_raise_eq_some h, map_add, hx]⟩
+    obtain ⟨x, hx⟩ := mem_integralEndpointPaths.1 hπ
+    exact mem_integralEndpointPaths.2 ⟨x + D.root i, by
+      rw [endpoint_of_raise_eq_some h, map_add, hx]⟩
   f i := Set.optionRestrict _ _ (lower (F i) (r (D.root i))) fun π π' h hπ => by
-    obtain ⟨x, hx⟩ := hπ
-    exact ⟨x - D.root i, by rw [endpoint_of_lower_eq_some h, map_sub, hx]⟩
+    obtain ⟨x, hx⟩ := mem_integralEndpointPaths.1 hπ
+    exact mem_integralEndpointPaths.2 ⟨x - D.root i, by
+      rw [endpoint_of_lower_eq_some h, map_sub, hx]⟩
   ε i π := (⌊-π.val.minHeight (F i)⌋ : ℤ)
   φ i π := (⌊F i π.val.endpoint - π.val.minHeight (F i)⌋ : ℤ)
   φ_eq_ε_add i π := by
-    have h : F i π.val.endpoint =
-        (D.pairing (mem_latticePaths.1 π.property).choose (D.coroot i) : 𝕜) := by
-      rw [← hF, (mem_latticePaths.1 π.property).choose_spec]
-    rw [h, sub_eq_neg_add, Int.floor_add_intCast, WithBot.coe_add]
+    rw [apply_eq_pairing hF (mem_integralEndpointPaths.1 π.property).choose_spec, sub_eq_neg_add,
+      Int.floor_add_intCast, WithBot.coe_add]
   f_eq_some_iff {i π π'} := by
     rw [Set.optionRestrict_eq_some_iff, Set.optionRestrict_eq_some_iff,
       lower_eq_some_iff (apply_root_eq_two hF i)]
   wt_of_e_eq_some {i π π'} h := by
     have h := Set.optionRestrict_eq_some_iff.1 h
-    exact hr (by rw [map_add, (mem_latticePaths.1 π.property).choose_spec,
-      (mem_latticePaths.1 π'.property).choose_spec, endpoint_of_raise_eq_some h])
+    exact hr (by rw [map_add, (mem_integralEndpointPaths.1 π.property).choose_spec,
+      (mem_integralEndpointPaths.1 π'.property).choose_spec, endpoint_of_raise_eq_some h])
   ε_of_e_eq_some {i π π'} h := by
     have h := Set.optionRestrict_eq_some_iff.1 h
     rw [minHeight_of_raise_eq_some (apply_root_eq_two hF i) h, neg_add', Int.floor_sub_one,
@@ -116,12 +115,12 @@ noncomputable def path (hr : Function.Injective r)
 section Path
 
 variable {hr : Function.Injective r} {hF : ∀ i x, F i (r x) = (D.pairing x (D.coroot i) : 𝕜)}
-  {i : ι} {π π' : latticePaths 𝕜 r}
+  {i : ι} {π π' : integralEndpointPaths 𝕜 r}
 
 /-- The weight of a path is its endpoint. -/
 @[simp]
 theorem apply_path_wt : r ((path hr hF).wt π) = π.val.endpoint :=
-  (mem_latticePaths.1 π.property).choose_spec
+  (mem_integralEndpointPaths.1 π.property).choose_spec
 
 /-- `x` is the weight of a path exactly when the path ends at `x`. -/
 theorem path_wt_eq_iff {x : X} : (path hr hF).wt π = x ↔ π.val.endpoint = r x := by
@@ -194,11 +193,9 @@ theorem path_wt_mul :
 @[simp]
 theorem path_ε_mul :
     (path hr hF).ε i (π * π') = ((path hr hF).tensor (path hr hF)).ε i (π, π') := by
-  have h : F i π.val.endpoint = (D.pairing ((path hr hF).wt π) (D.coroot i) : 𝕜) := by
-    rw [← hF, apply_path_wt]
-  rw [tensor_ε, path_ε, path_ε, path_ε, Submonoid.coe_mul, minHeight_mul, h, ← max_neg_neg,
-    Int.floor_mono.map_max, neg_add_rev, ← sub_eq_add_neg, Int.floor_sub_intCast, ← WithBot.coe_add,
-    ← WithBot.coe_max, ← sub_eq_add_neg]
+  simp only [tensor_ε, path_ε, Submonoid.coe_mul, minHeight_mul,
+    apply_eq_pairing hF (apply_path_wt (hr := hr) (hF := hF)), floor_neg_min, WithBot.coe_max,
+    WithBot.coe_add]
 
 /-- The function `φᵢ` of a concatenation is that of the tensor product. -/
 @[simp]
@@ -213,11 +210,9 @@ private theorem exists_gap
     ∃ n : ℤ, F i π.val.endpoint - π.val.minHeight (F i) + π'.val.minHeight (F i) = (n : 𝕜) ∧
       (path hr hF).φ i π = (path hr hF).ε i π' + (n : ℤ) := by
   obtain ⟨n, hn⟩ := h
-  have hwt : F i π.val.endpoint = (D.pairing ((path hr hF).wt π) (D.coroot i) : 𝕜) := by
-    rw [← hF, apply_path_wt]
   have key : F i π.val.endpoint - π.val.minHeight (F i) + π'.val.minHeight (F i) =
       ((D.pairing ((path hr hF).wt π) (D.coroot i) + n : ℤ) : 𝕜) := by
-    rw [hwt, Int.cast_add, ← hn]
+    rw [apply_eq_pairing hF (apply_path_wt (hr := hr) (hF := hF)), Int.cast_add, ← hn]
     ring
   refine ⟨_, key, ?_⟩
   rw [path_φ, path_ε, ← WithBot.coe_add, ← Int.floor_add_intCast, ← key]
@@ -235,8 +230,8 @@ theorem path_f_mul (h : ∃ n : ℤ, π'.val.minHeight (F i) - π.val.minHeight 
     rw [hφ, path_ε, ← WithBot.coe_add, WithBot.coe_lt_coe, lt_add_iff_pos_right,
       ← sub_pos (b := -π'.val.minHeight (F i)), sub_neg_eq_add, hn, Int.cast_pos]
   refine Option.map_injective Subtype.val_injective ?_
-  change Option.unattach _ = Option.unattach _
-  rw [unattach_path_f, Submonoid.coe_mul, lower_mul ⟨n, hn⟩, tensor_f]
+  rw [← Option.unattach, ← Option.unattach, unattach_path_f, Submonoid.coe_mul, lower_mul ⟨n, hn⟩,
+    tensor_f]
   simp only [hiff, ← unattach_path_f (hr := hr) (hF := hF)]
   split_ifs
   · cases (path hr hF).f i π <;> simp
@@ -253,8 +248,8 @@ theorem path_e_mul (h : ∃ n : ℤ, π'.val.minHeight (F i) - π.val.minHeight 
     rw [hφ, path_ε, ← WithBot.coe_add, WithBot.coe_le_coe, le_add_iff_nonneg_right,
       ← sub_nonneg (b := -π'.val.minHeight (F i)), sub_neg_eq_add, hn, Int.cast_nonneg_iff]
   refine Option.map_injective Subtype.val_injective ?_
-  change Option.unattach _ = Option.unattach _
-  rw [unattach_path_e, Submonoid.coe_mul, raise_mul ⟨n, hn⟩, tensor_e]
+  rw [← Option.unattach, ← Option.unattach, unattach_path_e, Submonoid.coe_mul, raise_mul ⟨n, hn⟩,
+    tensor_e]
   simp only [hiff, ← unattach_path_e (hr := hr) (hF := hF)]
   split_ifs
   · cases (path hr hF).e i π <;> simp
