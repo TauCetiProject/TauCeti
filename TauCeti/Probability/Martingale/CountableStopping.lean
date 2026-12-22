@@ -11,8 +11,8 @@ public import Mathlib.MeasureTheory.Function.UniformIntegrable
 public import TauCeti.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.StopIndicator
 public import TauCeti.Probability.Process.StoppedValue
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.StoppingTime
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.UniformIntegrable
+import TauCeti.Probability.Process.Stopping
 
 /-!
 # Countable-range stopping on raw filtrations

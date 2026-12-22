@@ -8,8 +8,8 @@ module
 public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.Probability.Martingale.CountableStopping
 import Mathlib.Topology.Metrizable.Urysohn
-import TauCeti.MeasureTheory.Function.ConditionalExpectation.StoppingTime
 import TauCeti.Probability.Process.StoppedValue
+import TauCeti.Probability.Process.Stopping
 import TauCeti.Probability.Process.StoppingApproximation
 
 /-!
