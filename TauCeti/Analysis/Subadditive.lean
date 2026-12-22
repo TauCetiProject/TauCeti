@@ -37,7 +37,8 @@ with a deterministic greedy covering bound for two-index subadditive arrays:
 * `TauCeti.tendsto_div_of_superadditive_error`: if `a n / n` is bounded above, it converges.
 * `TauCeti.tendsto_div_atTop_of_superadditive_error`: otherwise `a n / n` tends to `+∞`.
 * `TauCeti.exists_tendsto_rpow_inv_of_supermultiplicative`: the `n`-th roots of a positive
-  supermultiplicative sequence bounded by `C ^ n` converge to a positive limit.
+  supermultiplicative sequence bounded by `C ^ n` converge to a positive limit, which bounds each
+  `n`-th root with `n ≠ 0` from above.
 
 ## Implementation notes
 
@@ -416,10 +417,11 @@ theorem le_mul_add_mul_add_sum_add_sum_of_subadditive {F : ℕ → ℕ → ℝ} 
 
 /-- **Fekete's lemma for supermultiplicative sequences.** If a positive sequence satisfies
 `q m * q n ≤ q (m + n)` and is bounded by `C ^ n`, then its `n`-th roots `q n ^ (1 / n)`
-converge, to a positive limit. -/
+converge, to a positive limit. Each root with `n ≠ 0` is at most this limit. -/
 theorem exists_tendsto_rpow_inv_of_supermultiplicative {q : ℕ → ℝ} (hpos : ∀ n, 0 < q n)
     (hmul : ∀ m n, q m * q n ≤ q (m + n)) {C : ℝ} (hC : ∀ n, q n ≤ C ^ n) :
-    ∃ L, 0 < L ∧ Tendsto (fun n ↦ q n ^ (n : ℝ)⁻¹) atTop (𝓝 L) := by
+    ∃ L, 0 < L ∧ Tendsto (fun n ↦ q n ^ (n : ℝ)⁻¹) atTop (𝓝 L) ∧
+      ∀ n, n ≠ 0 → q n ^ (n : ℝ)⁻¹ ≤ L := by
   have hC₀ : 0 < C := by simpa using (hpos 1).trans_le (hC 1)
   -- The reciprocals `(q n)⁻¹` are submultiplicative, and their roots are at least `C⁻¹`.
   have hsub : Submultiplicative fun n ↦ (q n)⁻¹ := fun m n ↦ by
@@ -434,7 +436,11 @@ theorem exists_tendsto_rpow_inv_of_supermultiplicative {q : ℕ → ℝ} (hpos :
           · exact hpos n
           · exact hC n
   have hpos' : 0 < hsub.lim := (inv_pos.2 hC₀).trans_le hge
-  refine ⟨hsub.lim⁻¹, inv_pos.2 hpos', (hlim.inv₀ hpos'.ne').congr fun n ↦ ?_⟩
-  rw [Real.inv_rpow (hpos n).le, inv_inv]
+  have hinv (n : ℕ) : ((q n)⁻¹ ^ (n : ℝ)⁻¹)⁻¹ = q n ^ (n : ℝ)⁻¹ := by
+    rw [Real.inv_rpow (hpos n).le, inv_inv]
+  -- The upper bound inverts `Submultiplicative.lim_le_rpow`.
+  refine ⟨hsub.lim⁻¹, inv_pos.2 hpos', (hlim.inv₀ hpos'.ne').congr hinv, fun n hn ↦ ?_⟩
+  rw [← hinv]
+  exact inv_anti₀ hpos' (hsub.lim_le_rpow (fun n ↦ (inv_pos.2 (hpos n)).le) hn)
 
 end TauCeti

@@ -61,7 +61,7 @@ theorem tendsto_returnProb_two_mul_rpow (μ : G → ℝ) (h0 : ∀ g, 0 ≤ μ g
       obtain ⟨k, hk⟩ : ∃ k, 2 * n = k + 1 := ⟨2 * n - 1, by omega⟩
       simp only [u, hk, returnProb_def, convPow_succ', zero_ringConvolution, Pi.zero_apply]
       exact (Real.zero_rpow (by positivity)).symm
-    obtain ⟨L, -, hL⟩ := exists_tendsto_rpow_inv_of_supermultiplicative
+    obtain ⟨L, -, hL, -⟩ := exists_tendsto_rpow_inv_of_supermultiplicative
       (q := fun n ↦ returnProb μ (2 * n)) (returnProb_two_mul_pos h0 hμ hs hμ0)
       (fun m n ↦ by simpa [mul_add] using returnProb_mul_returnProb_le h0 hμ (2 * m) (2 * n))
       (C := (∑' g, μ g) ^ 2) fun n ↦ by
