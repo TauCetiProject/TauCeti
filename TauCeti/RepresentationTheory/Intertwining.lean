@@ -81,6 +81,8 @@ taking invariants under it.
   with that of the group elements.
 * `Representation.IntertwiningMap.comp_centralAlgebraMul`: an intertwining map commutes with the
   action of a central monoid-algebra element, as intertwining maps.
+* `Representation.IntertwiningMap.centralMul_apply`: the intertwining map `centralMul ρ g hg`
+  given by a central element `g` acts as `ρ g`.
 * `Representation.IsIntertwiningMap.dualMap`: the transpose of an intertwining map intertwines
   the dual representations.
 * `Representation.Equiv.ker_eq`: equivalent representations have the same kernel.
@@ -257,6 +259,13 @@ theorem comp_centralAlgebraMul (f : IntertwiningMap ρ σ) {z : MonoidAlgebra A 
     (hz : z ∈ Submonoid.center (MonoidAlgebra A G)) :
     f.comp (centralAlgebraMul ρ hz) = (centralAlgebraMul σ hz).comp f :=
   DFunLike.ext _ _ fun v ↦ f.apply_asAlgebraHom z v
+
+/-- The intertwining map given by a central element acts as that element: `centralMul ρ g hg` is
+`ρ g` bundled as an intertwining map. -/
+@[simp]
+theorem centralMul_apply (ρ : Representation A G V) (g : G) (hg : g ∈ Submonoid.center G)
+    (v : V) : centralMul ρ g hg v = ρ g v :=
+  rfl
 
 section lcomp
 

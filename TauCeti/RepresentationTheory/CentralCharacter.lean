@@ -55,15 +55,6 @@ namespace Representation
 
 open Module
 
-/-- The intertwining map given by a central element acts as that element: `centralMul ρ g hg` is
-`ρ g` bundled as an intertwining map. -/
-@[simp]
-theorem IntertwiningMap.centralMul_apply {A G V : Type*} [CommSemiring A] [Monoid G]
-    [AddCommMonoid V] [Module A V] (ρ : Representation A G V) (g : G)
-    (hg : g ∈ Submonoid.center G) (v : V) :
-    IntertwiningMap.centralMul ρ g hg v = ρ g v :=
-  rfl
-
 variable {k G V W : Type*} [Group G]
 
 section CommSemiring
