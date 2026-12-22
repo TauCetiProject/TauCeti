@@ -62,43 +62,31 @@ theorem isSeparable_residueField_iff_quotient (q : Ideal S) [q.IsPrime] {p : Ide
     [p.IsMaximal] [q.LiesOver p] [Algebra (Localization.AtPrime p) (Localization.AtPrime q)]
     [IsScalarTower R (Localization.AtPrime p) (Localization.AtPrime q)] :
     Algebra.IsSeparable p.ResidueField q.ResidueField ↔ Algebra.IsSeparable (R ⧸ p) (S ⧸ q) := by
-  let := Ideal.Quotient.field p
   have hmax_of_int (hint : Algebra.IsIntegral (R ⧸ p) (S ⧸ q)) : q.IsMaximal := by
+    let := Ideal.Quotient.field p
     rw [Ideal.Quotient.maximal_ideal_iff_isField_quotient]
     exact (Algebra.IsIntegral.isField_iff_isField (R := R ⧸ p) (S := S ⧸ q)
       (RingHom.injective (algebraMap (R ⧸ p) (S ⧸ q)))).mp (Field.toIsField (R ⧸ p))
   constructor
-  · intro _
-    have hq_int : Algebra.IsIntegral (R ⧸ p) (S ⧸ q) := by
-      let _ : Algebra (R ⧸ p) q.ResidueField :=
-        ((algebraMap p.ResidueField q.ResidueField).comp
-          (algebraMap (R ⧸ p) p.ResidueField)).toAlgebra
-      have : IsScalarTower (R ⧸ p) p.ResidueField q.ResidueField :=
-        .of_algebraMap_eq fun _ ↦ rfl
-      have : Algebra.IsIntegral (R ⧸ p) p.ResidueField :=
-        Algebra.IsIntegral.of_surjective (Algebra.ofId (R ⧸ p) p.ResidueField)
-          p.bijective_algebraMap_quotient_residueField.surjective
-      have : Algebra.IsIntegral p.ResidueField q.ResidueField := Algebra.IsAlgebraic.isIntegral
-      have : Algebra.IsIntegral (R ⧸ p) q.ResidueField := Algebra.IsIntegral.trans p.ResidueField
-      let f : (S ⧸ q) →ₐ[R ⧸ p] q.ResidueField :=
-        { toRingHom := algebraMap (S ⧸ q) q.ResidueField
-          commutes' := fun x ↦ by
-            obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
-            rw [RingHom.toFun_eq_coe,
-              IsScalarTower.algebraMap_apply (R ⧸ p) p.ResidueField q.ResidueField,
-              Ideal.algebraMap_quotient_residueField_mk,
-              ← IsScalarTower.algebraMap_apply R p.ResidueField q.ResidueField,
-              ← Ideal.Quotient.algebraMap_eq, ← IsScalarTower.algebraMap_apply R (R ⧸ p) (S ⧸ q),
-              IsScalarTower.algebraMap_apply R S (S ⧸ q),
-              ← IsScalarTower.algebraMap_apply S (S ⧸ q) q.ResidueField,
-              ← IsScalarTower.algebraMap_apply R S q.ResidueField] }
-      exact ⟨fun x ↦ (isIntegral_algHom_iff f q.injective_algebraMap_quotient_residueField).mp
-        (Algebra.IsIntegral.isIntegral (f x))⟩
-    have : q.IsMaximal := hmax_of_int hq_int
-    exact Algebra.isSeparable_residueField_iff.mp ‹_›
   · intro h
-    have : Algebra.IsIntegral (R ⧸ p) (S ⧸ q) := ⟨Algebra.IsSeparable.isIntegral (R ⧸ p)⟩
-    have : q.IsMaximal := hmax_of_int ‹_›
+    -- As in Mathlib's residue-field algebraicity instance, compare the two towers over R ⧸ p.
+    -- Integrality ascends through p.ResidueField and descends to S ⧸ q.
+    let := ((algebraMap (S ⧸ q) q.ResidueField).comp (algebraMap (R ⧸ p) (S ⧸ q))).toAlgebra
+    have : IsScalarTower (R ⧸ p) (S ⧸ q) q.ResidueField := .of_algebraMap_eq' rfl
+    have : IsScalarTower (R ⧸ p) p.ResidueField q.ResidueField := by
+      refine .of_algebraMap_eq fun x ↦ ?_
+      obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective x
+      rw [Ideal.algebraMap_quotient_residueField_mk]
+      simp [RingHom.algebraMap_toAlgebra, ← IsScalarTower.algebraMap_apply]
+    have : Algebra.IsIntegral (R ⧸ p) p.ResidueField :=
+      Algebra.IsIntegral.of_surjective (Algebra.ofId (R ⧸ p) p.ResidueField)
+        p.bijective_algebraMap_quotient_residueField.surjective
+    have : Algebra.IsIntegral p.ResidueField q.ResidueField := Algebra.IsAlgebraic.isIntegral
+    have : Algebra.IsIntegral (R ⧸ p) q.ResidueField := Algebra.IsIntegral.trans p.ResidueField
+    have : q.IsMaximal := hmax_of_int (Algebra.IsIntegral.tower_bot q.ResidueField)
+    exact Algebra.isSeparable_residueField_iff.mp h
+  · intro h
+    have : q.IsMaximal := hmax_of_int ⟨Algebra.IsSeparable.isIntegral (R ⧸ p)⟩
     exact Algebra.isSeparable_residueField_iff.mpr h
 
 /-- At a prime ideal `q` of `S` lying over the maximal ideal of a local ring `R`, separability
