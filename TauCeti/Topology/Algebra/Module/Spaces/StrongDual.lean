@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 public import Mathlib.Topology.Algebra.Module.TransferInstance
+public import TauCeti.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 
 /-!
 # Dual identifications and strong biduals
@@ -19,13 +19,12 @@ agrees with canonical evaluation `ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 
 and `b` via `bidualEquivOfDualEquiv b.symm a.symm` yields the corresponding strong-bidual
 equivalence on `F` (`ContinuousLinearEquiv.trans_bidualEquivOfDualEquiv`).
 
-Continuous linear maps on a finite product correspond to families of continuous linear maps on
-the factors (`ContinuousLinearMap.piDomainEquivL`); in particular the strong dual of a finite
-product is the product of the strong duals. Consequently an identification `A` of `W` with
-families of vectors of spaces `F i` dualizes to an identification `A.dualPi` of the strong dual
-of `W` with families of functionals on the `F i`, under which a functional pairs with a vector as
-the sum of the pairings of their coordinates (`ContinuousLinearEquiv.sum_dualPi_apply`). Applied
-to coordinates of a strong dual, this gives coordinates of the strong bidual.
+Since the strong dual of a finite product is the product of the strong duals
+(`ContinuousLinearMap.piDomainEquivL`), an identification `A` of `W` with families of vectors of
+spaces `F i` dualizes to an identification `A.dualPi` of the strong dual of `W` with families of
+functionals on the `F i`, under which a functional pairs with a vector as the sum of the pairings
+of their coordinates (`ContinuousLinearEquiv.sum_dualPi_apply`). Applied to coordinates of a
+strong dual, this gives coordinates of the strong bidual.
 
 ## Main declarations
 
@@ -38,55 +37,11 @@ to coordinates of a strong dual, this gives coordinates of the strong bidual.
   evaluation `ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)` when `b x (a ℓ) = ℓ x`.
 * `ContinuousLinearEquiv.trans_bidualEquivOfDualEquiv`: compatibility of `a` composed with
   `bidualEquivOfDualEquiv b.symm a.symm` against `b.arrowCongr (.refl 𝕜 𝕜)`.
-* `ContinuousLinearMap.piDomainEquivL`: continuous linear maps on a finite product are families
-  of continuous linear maps on the factors.
 * `ContinuousLinearEquiv.dualPi`: coordinates of a space by families of vectors induce
   coordinates of its strong dual by families of functionals.
 -/
 
 public section
-
-namespace ContinuousLinearMap
-
-section Pi
-
-variable {𝕜 ι : Type*} [NormedField 𝕜] [Fintype ι] [DecidableEq ι]
-  {E : ι → Type*} [∀ i, AddCommGroup (E i)] [∀ i, Module 𝕜 (E i)] [∀ i, TopologicalSpace (E i)]
-  {G : Type*} [AddCommGroup G] [Module 𝕜 G] [TopologicalSpace G] [IsTopologicalAddGroup G]
-  [ContinuousConstSMul 𝕜 G]
-
-variable (𝕜 E G) in
-/-- Continuous linear maps on a finite product of topological modules correspond to families of
-continuous linear maps on the factors: a map corresponds to the family of its restrictions to the
-factors. This is the inverse direction of the finite-product analogue of
-`ContinuousLinearMap.coprodEquivL`. -/
-noncomputable def piDomainEquivL : ((∀ i, E i) →L[𝕜] G) ≃L[𝕜] ∀ i, E i →L[𝕜] G :=
-  .ofContinuousLinearMap
-    (.pi fun i ↦ .precomp G (.single 𝕜 E i))
-    (∑ i, (ContinuousLinearMap.precomp G (.proj i)).comp (.proj i))
-    (by
-      ext g i x
-      simpa using Finset.sum_eq_single (f := fun j ↦ g j (Pi.single i x j)) i
-        (fun j _ hj ↦ by simp [Pi.single_eq_of_ne hj]) (by simp))
-    (by
-      ext f x
-      simp [← map_sum, Finset.univ_sum_single])
-
-/-- The `i`-th component of a map on a product is its restriction to the `i`-th factor. -/
-@[simp]
-theorem piDomainEquivL_apply (f : (∀ i, E i) →L[𝕜] G) (i : ι) (x : E i) :
-    piDomainEquivL 𝕜 E G f i x = f (Pi.single i x) :=
-  (rfl)
-
-/-- A family of maps acts on a product by the sum of the coordinate values. -/
-@[simp]
-theorem piDomainEquivL_symm_apply (g : ∀ i, E i →L[𝕜] G) (x : ∀ i, E i) :
-    (piDomainEquivL 𝕜 E G).symm g x = ∑ i, g i (x i) := by
-  simp [piDomainEquivL]
-
-end Pi
-
-end ContinuousLinearMap
 
 namespace ContinuousLinearEquiv
 

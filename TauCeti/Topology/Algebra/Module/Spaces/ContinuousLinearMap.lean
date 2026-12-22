@@ -8,7 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Module.Spaces.ContinuousLinearMap
 
 /-!
-# Forgetting continuity of bilinear maps
+# Forgetting continuity of bilinear maps, and maps on finite products
 
 `ContinuousLinearMap.toLinearMap₁₂` sends a continuous bilinear map `L : E →L F →L G` to the
 underlying bilinear map `E →ₗ F →ₗ G`. This file records how it commutes with the topology-level
@@ -23,6 +23,11 @@ reproving the conversion pointwise:
 
 The corresponding lemmas for the normed-space operations `flip` and `bilinearComp` live in
 `TauCeti.Analysis.Normed.Operator.Bilinear`.
+
+The file also records the finite-product analogue of `ContinuousLinearMap.coprodEquivL`:
+
+* `ContinuousLinearMap.piDomainEquivL`: continuous linear maps on a finite product are families
+  of continuous linear maps on the factors.
 -/
 
 public section
@@ -70,5 +75,43 @@ theorem toLinearMap₁₂_smulRight (f : E →L[𝕜] 𝕜) (A : F →SL[σ] G) 
       LinearMap.smul_apply, smul_apply, coe_coe]
 
 end SMulRight
+
+section Pi
+
+variable {𝕜 ι : Type*} [NormedField 𝕜] [Fintype ι] [DecidableEq ι]
+  {E : ι → Type*} [∀ i, AddCommGroup (E i)] [∀ i, Module 𝕜 (E i)] [∀ i, TopologicalSpace (E i)]
+  {G : Type*} [AddCommGroup G] [Module 𝕜 G] [TopologicalSpace G] [IsTopologicalAddGroup G]
+  [ContinuousConstSMul 𝕜 G]
+
+variable (𝕜 E G) in
+/-- Continuous linear maps on a finite product of topological modules correspond to families of
+continuous linear maps on the factors: a map corresponds to the family of its restrictions to the
+factors. This is the inverse direction of the finite-product analogue of
+`ContinuousLinearMap.coprodEquivL`. -/
+noncomputable def piDomainEquivL : ((∀ i, E i) →L[𝕜] G) ≃L[𝕜] ∀ i, E i →L[𝕜] G :=
+  .ofContinuousLinearMap
+    (.pi fun i ↦ .precomp G (.single 𝕜 E i))
+    (∑ i, (ContinuousLinearMap.precomp G (.proj i)).comp (.proj i))
+    (by
+      ext g i x
+      simpa using Finset.sum_eq_single (f := fun j ↦ g j (Pi.single i x j)) i
+        (fun j _ hj ↦ by simp [Pi.single_eq_of_ne hj]) (by simp))
+    (by
+      ext f x
+      simp [← map_sum, Finset.univ_sum_single])
+
+/-- The `i`-th component of a map on a product is its restriction to the `i`-th factor. -/
+@[simp]
+theorem piDomainEquivL_apply (f : (∀ i, E i) →L[𝕜] G) (i : ι) (x : E i) :
+    piDomainEquivL 𝕜 E G f i x = f (Pi.single i x) :=
+  (rfl)
+
+/-- A family of maps acts on a product by the sum of the coordinate values. -/
+@[simp]
+theorem piDomainEquivL_symm_apply (g : ∀ i, E i →L[𝕜] G) (x : ∀ i, E i) :
+    (piDomainEquivL 𝕜 E G).symm g x = ∑ i, g i (x i) := by
+  simp [piDomainEquivL]
+
+end Pi
 
 end ContinuousLinearMap
