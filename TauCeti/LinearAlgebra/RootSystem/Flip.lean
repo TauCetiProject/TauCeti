@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
+public import TauCeti.LinearAlgebra.FixedSubmodule
 
 /-!
 # Flipping root pairings, their Cartan matrices and their morphisms
@@ -52,6 +53,8 @@ construction of the Langlands dual group with its Galois action.
 * `RootPairing.Equiv.indexEquiv_autFlip`, `RootPairing.Equiv.weightEquiv_autFlip` and
   `RootPairing.Equiv.coweightEquiv_autFlip`: `autFlip P f` has the index permutation of `f`, and
   its maps of weights and coweights are the inverses of the maps of coweights and weights of `f`.
+* `RootPairing.Equiv.fixedSubmodule_weightMap_autFlip`: `autFlip P f` and the coweight map of `f`
+  have the same fixed coweights.
 * `RootPairing.Equiv.toLinearMap_weightEquiv_autFlip`: `f` and `autFlip P f` preserve the
   pairing of weights with coweights.
 * `RootPairing.Equiv.autFlip_reflection` and `RootPairing.Equiv.autFlip_mem_weylGroup_iff`:
@@ -300,6 +303,18 @@ the weight-space map of `f`. -/
 theorem coweightEquiv_autFlip (f : P.Aut) : (autFlip P f).coweightEquiv = f.weightEquiv.symm :=
   -- As for `RootPairing.Equiv.weightEquiv_autFlip`, with the weight-space map of `f⁻¹`.
   LinearEquiv.ext fun _ ↦ rfl
+
+/-- A coweight is fixed by `autFlip P f` exactly when it is fixed by the contravariant coweight
+map of `f`: the weight-space map of `autFlip P f` is the inverse `f.coweightEquiv.symm` of that
+map (`RootPairing.Equiv.weightEquiv_autFlip`), and an automorphism and its inverse have the same
+fixed submodule (`LinearEquiv.fixedSubmodule_symm_eq`). -/
+@[simp]
+theorem fixedSubmodule_weightMap_autFlip (f : P.Aut) :
+    LinearMap.fixedSubmodule (autFlip P f).weightMap = LinearMap.fixedSubmodule f.coweightMap := by
+  have h := LinearEquiv.fixedSubmodule_symm_eq f.coweightEquiv
+  rw [← weightEquiv_autFlip] at h
+  -- `weightEquiv` and `coweightEquiv` coerce definitionally to `weightMap` and `coweightMap`.
+  exact h
 
 /-- `autFlip P f` acts on root indices as `f` does. -/
 @[simp]
