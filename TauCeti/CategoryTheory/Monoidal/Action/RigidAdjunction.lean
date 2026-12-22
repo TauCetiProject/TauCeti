@@ -15,7 +15,8 @@ public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 
 Let `G` be a lax left-linear functor. At an object `X` with a right dual `Y`, the lineators
 `μₗ G X e` are invertible (`Functor.LaxLeftLinear.isIso_μₗ_of_exactPairing`). The inverse is the
-mate `Functor.LaxLeftLinear.dualLineator G X Y` of the lineators at `Y`.
+mate `Functor.LaxLeftLinear.dualLineator G X Y` of the lineators at `Y`
+(`Functor.LaxLeftLinear.inv_μₗ_eq_dualLineator_app`).
 
 For an adjunction `F ⊣ G`, the mates `adj.linearityMate Y d` are then invertible as well
 (`Adjunction.isIso_linearityMate_of_exactPairing`). So over a rigid category the left adjoint of a
@@ -145,6 +146,12 @@ instance isIso_dualLineator : IsIso (dualLineator G X Y) :=
 invertible. -/
 theorem isIso_μₗ_of_exactPairing (X Y : C) [ExactPairing X Y] (e : D') : IsIso (μₗ G X e) :=
   ⟨(dualLineator G X Y).app e, μₗ_comp_dualLineator_app G X Y e, dualLineator_app_comp_μₗ G X Y e⟩
+
+/-- The inverse of the lineator `μₗ G X e` is the component of `dualLineator G X Y` at `e`. -/
+-- This is no `simp` lemma, because the left side does not determine the dual object `Y`.
+lemma inv_μₗ_eq_dualLineator_app (e : D') [IsIso (μₗ G X e)] :
+    CategoryTheory.inv (μₗ G X e) = (dualLineator G X Y).app e :=
+  IsIso.inv_eq_of_hom_inv_id (μₗ_comp_dualLineator_app G X Y e)
 
 /-- The lineators of a lax left-linear functor at an object with a right dual are invertible. -/
 instance isIso_μₗ (c : C) [HasRightDual c] (e : D') : IsIso (μₗ G c e) :=

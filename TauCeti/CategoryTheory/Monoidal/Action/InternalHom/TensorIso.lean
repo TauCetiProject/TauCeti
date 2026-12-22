@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Action.InternalHom.TensorStrength
 public import TauCeti.CategoryTheory.Monoidal.Action.Pairing
+public import TauCeti.CategoryTheory.Monoidal.Action.RigidAdjunction
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 public import Mathlib.CategoryTheory.Adjunction.Unique
 
@@ -98,8 +99,9 @@ acted-on evaluation. In particular that comparison is invertible under an exact 
 /-- The canonical comparison is invertible whenever its acting object has a paired dual. -/
 theorem internalHomTensorStrength_isIso_of_exactPairing (X Y : C) [ExactPairing X Y] (n : M) :
     IsIso (internalHomTensorStrength adj X n) := by
-  rw [← internalHomTensorIsoOfExactPairing_hom_app adj X Y n, ← Iso.app_hom]
-  exact (internalHomTensorIsoOfExactPairing adj X Y).app n |>.isIso_hom
+  let := internalHomLaxLeftLinear adj
+  rw [← internalHomLaxLeftLinear_μₗ]
+  exact Functor.LaxLeftLinear.isIso_μₗ_of_exactPairing R X Y n
 
 /-- A right dual makes the canonical internal-Hom tensor comparison invertible. -/
 instance internalHomTensorStrength_isIso (X : C) [HasRightDual X] (n : M) :

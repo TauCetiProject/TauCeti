@@ -513,6 +513,15 @@ lemma leftAdjointLeftLinear_δₗ [G.LaxLeftLinear C]
     δₗ F c d = adj.linearityMate c d := by
   rfl
 
+/-- The oplax left-linear structure of `adj.leftAdjointLeftLinear C` is
+`adj.leftAdjointOplaxLeftLinear C`. -/
+lemma leftAdjointLeftLinear_toOplaxLeftLinear [G.LaxLeftLinear C]
+    [∀ (c : C) (d : D), IsIso (adj.linearityMate c d)] :
+    (adj.leftAdjointLeftLinear C).toOplaxLeftLinear = adj.leftAdjointOplaxLeftLinear C :=
+  let := adj.leftAdjointOplaxLeftLinear C
+  have (c : C) (d : D) : IsIso (δₗ F c d) := inferInstanceAs (IsIso (adj.linearityMate c d))
+  Functor.LeftLinear.ofOplaxLeftLinear_toOplaxLeftLinear F
+
 variable (C)
 
 /-- If `G` is lax left-linear and the mates are isomorphisms, the unit `𝟭 D ⟶ F ⋙ G` of the

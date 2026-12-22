@@ -106,26 +106,17 @@ theorem internalHomRightModLaxLeftLinear_μₗ (X : C) (n : M) :
     Functor.LaxLeftLinear.μₗ (internalHomRightModFunctor adj) X n =
       internalHomRightModStrength adj X n := by rfl
 
+/-- The lifted right-module comparison is invertible at an object with a right dual, because it is a
+lineator of a lax left-linear functor. -/
 instance internalHomRightModStrength_isIso (X : C) [HasRightDual X] (n : M) :
     letI := internalEndMonObj adj
     letI := Mod.rightModLeftAction (C := C) (A := R.obj m)
     IsIso (internalHomRightModStrength adj X n) := by
   let _ := internalEndMonObj adj
   let _ := Mod.rightModLeftAction (C := C) (A := R.obj m)
-  have h : (internalHomRightModStrength adj X n).hom =
-      (internalHomTensorStrength adj X n).mop := by
-    apply Quiver.Hom.unmop_inj
-    exact internalHomRightModStrength_hom adj X n
-  have : IsIso (internalHomRightModStrength adj X n).hom := by
-    rw [h]
-    exact inferInstanceAs
-      (IsIso ((mopFunctor C).map (internalHomTensorStrength adj X n)))
-  have : IsIso ((Mod.forget (mop (R.obj m))).map
-      (internalHomRightModStrength adj X n)) := by
-    -- The forgetful functor sends a module morphism to its underlying carrier.
-    change IsIso (internalHomRightModStrength adj X n).hom
-    infer_instance
-  exact isIso_of_reflects_iso _ (Mod.forget (mop (R.obj m)))
+  let _ := internalHomRightModLaxLeftLinear adj
+  rw [← internalHomRightModLaxLeftLinear_μₗ]
+  exact Functor.LaxLeftLinear.isIso_μₗ (internalHomRightModFunctor adj) X n
 
 /-- The right-module-valued internal Hom is left-linear under right rigidity. -/
 @[instance_reducible] noncomputable def internalHomRightModLeftLinear [RightRigidCategory C] :
@@ -135,29 +126,7 @@ instance internalHomRightModStrength_isIso (X : C) [HasRightDual X] (n : M) :
   letI := internalEndMonObj adj
   letI := Mod.rightModLeftAction (C := C) (A := R.obj m)
   letI := internalHomRightModLaxLeftLinear adj
-  haveI (X : C) (n : M) :
-      IsIso (Functor.LaxLeftLinear.μₗ (internalHomRightModFunctor adj) X n) := by
-    rw [internalHomRightModLaxLeftLinear_μₗ]
-    infer_instance
   exact Functor.LeftLinear.ofLaxLeftLinear (internalHomRightModFunctor adj)
-
-/-- The inverse right-module lineator is the inverse of the lifted tensor comparison. -/
-theorem internalHomRightModLeftLinear_δₗ [RightRigidCategory C] (X : C) (n : M) :
-    letI := internalEndMonObj adj
-    letI := Mod.rightModLeftAction (C := C) (A := R.obj m)
-    letI := internalHomRightModLeftLinear adj
-    Functor.OplaxLeftLinear.δₗ (internalHomRightModFunctor adj) X n =
-      inv (internalHomRightModStrength adj X n) := by
-  let _ := internalEndMonObj adj
-  let _ := Mod.rightModLeftAction (C := C) (A := R.obj m)
-  unfold internalHomRightModLeftLinear
-  rw [Functor.LeftLinear.ofLaxLeftLinear_δₗ]
-  let _ := internalHomRightModLaxLeftLinear adj
-  have : IsIso (Functor.LaxLeftLinear.μₗ (internalHomRightModFunctor adj) X n) := by
-    rw [internalHomRightModLaxLeftLinear_μₗ]
-    infer_instance
-  apply IsIso.inv_eq_of_hom_inv_id
-  rw [internalHomRightModLaxLeftLinear_μₗ, IsIso.hom_inv_id]
 
 /-- The forward right-module lineator is the lifted canonical tensor comparison. -/
 theorem internalHomRightModLeftLinear_μₗ [RightRigidCategory C] (X : C) (n : M) :
@@ -172,6 +141,19 @@ theorem internalHomRightModLeftLinear_μₗ [RightRigidCategory C] (X : C) (n : 
   let _ := internalHomRightModLaxLeftLinear adj
   rw [Functor.LeftLinear.ofLaxLeftLinear_μₗ]
   exact internalHomRightModLaxLeftLinear_μₗ adj X n
+
+/-- The inverse right-module lineator is the inverse of the lifted tensor comparison. -/
+theorem internalHomRightModLeftLinear_δₗ [RightRigidCategory C] (X : C) (n : M) :
+    letI := internalEndMonObj adj
+    letI := Mod.rightModLeftAction (C := C) (A := R.obj m)
+    letI := internalHomRightModLeftLinear adj
+    Functor.OplaxLeftLinear.δₗ (internalHomRightModFunctor adj) X n =
+      inv (internalHomRightModStrength adj X n) := by
+  let _ := internalEndMonObj adj
+  let _ := Mod.rightModLeftAction (C := C) (A := R.obj m)
+  let _ := internalHomRightModLeftLinear adj
+  exact (Functor.LeftLinear.inv_μₗ (internalHomRightModFunctor adj) X n).symm.trans
+    (IsIso.inv_eq_inv.mpr (internalHomRightModLeftLinear_μₗ adj X n))
 
 /-- The underlying forward lineator is the canonical internal-Hom tensor strength. -/
 theorem internalHomRightModLeftLinear_μₗ_hom [RightRigidCategory C] (X : C) (n : M) :
