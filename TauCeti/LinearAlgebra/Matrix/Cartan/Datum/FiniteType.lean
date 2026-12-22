@@ -170,7 +170,8 @@ theorem toRealisation_reflection (i : ι) :
   simp [CartanMatrix.Realisation.reflection_apply, reflection_apply]
 
 /-- The reflection of the root pairing in a simple root `αᵢ` is the simple reflection `sᵢ` of the
-datum. -/
+datum. The rule applies before `simp` unfolds `baseIdx`. -/
+@[simp↓]
 theorem toRootPairing_reflection_baseIdx (i : ι) :
     hD.toRootPairing.reflection (hD.baseIdx i) = D.reflection i := by
   ext x

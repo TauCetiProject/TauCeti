@@ -8,8 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 import TauCeti.GroupTheory.Coxeter.Restriction
-import TauCeti.LinearAlgebra.RootSystem.BraidRelation
-import TauCeti.LinearAlgebra.RootSystem.Reduced
 
 /-!
 # The Weyl group of a Cartan datum of finite type and of its root pairing
@@ -61,11 +59,9 @@ private theorem coxeterMatrix_eq (i j : ι) : D.coxeterMatrix i j =
     coxeterMatrixOfBase hD.toRootPairing hD.base (σ i) (σ j) := by
   rw [← D.weylCoxeterSystem.orderOf_simple_mul_simple,
     ← (TauCeti.weylCoxeterSystem hD.toRootPairing hD.base).orderOf_simple_mul_simple,
-    ← orderOf_injective D.weightAction D.weightAction_injective, map_mul,
-    weightAction_weylCoxeterSystem_simple, weightAction_weylCoxeterSystem_simple,
-    TauCeti.weylCoxeterSystem_simple, TauCeti.weylCoxeterSystem_simple,
-    weylGroup.orderOf_ofIdx_mul_ofIdx, coe_rootPairingBaseEquiv, coe_rootPairingBaseEquiv,
-    toRootPairing_reflection_baseIdx, toRootPairing_reflection_baseIdx]
+    ← orderOf_injective D.weightAction D.weightAction_injective]
+  simp only [map_mul, weightAction_weylCoxeterSystem_simple, TauCeti.weylCoxeterSystem_simple,
+    weylGroup.orderOf_ofIdx_mul_ofIdx, coe_rootPairingBaseEquiv, toRootPairing_reflection_baseIdx]
 
 /-- **The Weyl group of a datum of finite type is that of its root pairing**, compatibly with the
 actions on `X` (`TauCeti.CartanDatum.IsFiniteType.weylGroupEquiv_smul`) and on `Y`

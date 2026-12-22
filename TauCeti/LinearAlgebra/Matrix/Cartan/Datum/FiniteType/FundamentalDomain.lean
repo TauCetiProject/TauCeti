@@ -39,11 +39,9 @@ variable {ι X Y : Type*} [Fintype ι] [DecidableEq ι] [AddCommGroup X] [AddCom
 /-- The dominant weights of the datum are those in the dominant chamber of its root pairing. -/
 theorem isDominant_iff_mem_dominantChamber {lam : X} :
     D.IsDominant lam ↔ lam ∈ dominantChamber hD.toRootPairing hD.base := by
-  rw [isDominant_iff, mem_dominantChamber]
-  refine ⟨fun h j hj ↦ ?_, fun h i ↦ ?_⟩
-  · obtain ⟨i, rfl⟩ := hD.mem_support_base_iff.mp hj
-    simpa [coweight_def] using h i
-  · simpa [coweight_def] using h _ (hD.baseIdx_mem_support i)
+  rw [isDominant_iff,
+    mem_dominantChamber_iff_forall_equiv _ _ hD.toRealisation.rootPairingBaseEquiv]
+  simp [coweight_def]
 
 include hD in
 /-- **Every orbit of the Weyl group in `X` contains exactly one dominant weight.** -/

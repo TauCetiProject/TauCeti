@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.LongestElement
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.Weyl
-public import TauCeti.LinearAlgebra.RootSystem.LongestElement
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType.FundamentalDomain
 import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.ToralForm.Weyl
@@ -105,14 +104,17 @@ def opposition : _root_.Equiv.Perm ι :=
 /-- The involution of `ι` is the opposition involution of the root pairing. -/
 theorem baseIdx_opposition (i : ι) : hD.baseIdx (hD.opposition i) =
     TauCeti.opposition hD.toRootPairing hD.base (hD.baseIdx i) := by
-  rw [← coe_rootPairingBaseEquiv, ← coe_rootPairingBaseEquiv, opposition,
-    _root_.Equiv.permCongr_apply, _root_.Equiv.symm_symm, _root_.Equiv.apply_symm_apply,
-    coe_oppositionPerm]
+  simp only [← coe_rootPairingBaseEquiv]
+  simp [opposition]
 
 /-- `i ↦ i*` is an involution. -/
 @[simp]
 theorem opposition_opposition (i : ι) : hD.opposition (hD.opposition i) = i := by
   simp [opposition]
+
+@[simp]
+theorem opposition_symm : hD.opposition.symm = hD.opposition :=
+  _root_.Equiv.ext fun i ↦ by rw [_root_.Equiv.symm_apply_eq, opposition_opposition]
 
 /-- **`w₀ αᵢ = -α_{i*}`.** -/
 @[simp]
@@ -146,21 +148,18 @@ theorem coweight_weightAction_longestElement (x : X) (i : ι) :
 @[simp]
 theorem longestElement_coroot (i : ι) :
     (hD.longestElement : Y ≃ₗ[ℤ] Y) (D.coroot i) = -D.coroot (hD.opposition i) := by
-  refine (LinearMap.IsPerfPair.bijective_right D.pairing).injective (LinearMap.ext fun x ↦ ?_)
-  have h := D.pairing_weightAction hD.longestElement (D.weightAction hD.longestElement x)
-    (D.coroot i)
-  rw [weightAction_longestElement_longestElement] at h
-  have h' := hD.coweight_weightAction_longestElement x i
-  rw [coweight_def, coweight_def] at h'
-  simpa using h.trans h'
+  have h := coroot_opposition hD.toRootPairing hD.base (hD.baseIdx i)
+  rw [← baseIdx_opposition, ← hD.weylGroupEquiv_longestElement,
+    coweightEquiv_symm_weylGroupEquiv] at h
+  simpa using (neg_eq_iff_eq_neg.mpr h).symm
 
 /-- **`i ↦ i*` is a symmetry of the Cartan matrix.** -/
 @[simp]
 theorem cartan_opposition (i j : ι) :
     D.cartan (hD.opposition i) (hD.opposition j) = D.cartan i j := by
-  have h := D.pairing_weightAction hD.longestElement (D.root j) (D.coroot i)
-  simpa only [weightAction_longestElement_root, longestElement_coroot, map_neg,
-    LinearMap.neg_apply, neg_neg, pairing_root_coroot] using h
+  have h := pairing_opposition hD.toRootPairing hD.base (hD.baseIdx j) (hD.baseIdx i)
+  rw [← baseIdx_opposition, ← baseIdx_opposition] at h
+  simpa [CartanMatrix.Realisation.toRootPairing_pairing] using h
 
 /-- **`i ↦ i*` preserves the symmetrizer**: `d_{i*} = dᵢ`. -/
 @[simp]
