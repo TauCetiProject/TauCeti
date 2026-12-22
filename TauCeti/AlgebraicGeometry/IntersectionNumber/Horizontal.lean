@@ -36,7 +36,17 @@ on an arithmetic surface; the intersection numbers of vertical divisors are in
 `TauCeti.AlgebraicGeometry.IntersectionNumber.Matrix`. All declarations are in the namespace
 `AlgebraicGeometry.Scheme.Hom`, for dot notation on the structure morphism `toBase : X ⟶ Spec R`.
 
+The computation of the degree uses only that `H` is finite and flat over `R`, so it is first done
+for an arbitrary effective Cartier divisor `D` that is finite and flat over `R`, such as `2H` or
+a sum of horizontal prime divisors; the horizontal results are special cases.
+
 ## Main results
+
+* `intersectionNumber_specialFiberι_inv_mk_toInvertibleSheaf_eq_finsum_of_flat`,
+  `intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_eq_finrank_of_isFinite`,
+  `intersectionNumber_specialFiberι_inv_mk_toInvertibleSheaf_eq_genericFiberι_of_isFinite` and
+  `intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_pos_of_isFinite`: the results below
+  for an effective Cartier divisor `D` that is flat, and finite where needed, over `R`.
 
 * `intersectionNumber_specialFiberι_inv_mk_toInvertibleSheaf_eq_finsum`: the degree of `𝒪_X(H)`
   on the special fibre is a sum of local intersection multiplicities with the special fibre.
@@ -66,6 +76,133 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.Hom
 
+section General
+
+variable {R : Type u} [CommRing R] {X : Scheme.{u}} (toBase : X ⟶ Spec (.of R))
+  {I : X.IdealSheafData} (hI : I.IsEffectiveCartier)
+
+/-- **The degree of a flat divisor on the special fibre as a sum of local intersection
+multiplicities.** Let `X` be a scheme over a local ring `R` with residue field `κ`, and let `D` be
+an effective Cartier divisor of `X` with ideal sheaf `I` which is flat over `R`. Suppose that the
+special fibre `X_s` is a proper curve over `κ` with finite-dimensional `H⁰` and `H¹` of its
+structure sheaf. Then the degree of `𝒪_X(D)` on `X_s` is
+`Σ_z [κ(z) : κ] · ℓ(𝒪_{X,z} ⧸ (I_z + 𝔪 𝒪_{X,z}))`, where `𝔪 𝒪_{X,z}` is the ideal of `X_s` at
+`z`. Only the finitely many points of `D ∩ X_s` contribute to the sum over `X`. -/
+theorem intersectionNumber_specialFiberι_inv_mk_toInvertibleSheaf_eq_finsum_of_flat
+    [IsLocalRing R] [Flat (I.subschemeι ≫ toBase)]
+    [IsProper ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R)))]
+    [RelativeDimensionLE 1 ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R)))]
+    [FiniteDimensional (ResidueField R)
+      (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (specialFiber R toBase).left).obj 0)]
+    [FiniteDimensional (ResidueField R)
+      (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (specialFiber R toBase).left).obj 1)] :
+    intersectionNumber (ResidueField R) (specialFiberι R toBase)
+        (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ = ∑ᶠ z : X,
+      (toBase.residueDegree z : ℤ) * (Module.length (X.presheaf.stalk z)
+        (X.presheaf.stalk z ⧸ (I.stalkIdeal z ⊔
+          (specialFiberι R toBase).ker.stalkIdeal z))).toNat := by
+  have := isClosedImmersion_specialFiberι R toBase
+  have := isClosedImmersion_Spec_map_residue R
+  have hs : (I.comap (specialFiberι R toBase)).IsEffectiveCartier :=
+    ((Scheme.IdealSheafData.isRelativeEffectiveCartier_iff I toBase).mpr
+      ⟨hI, inferInstance⟩).isEffectiveCartier_comap_of_field
+        (Spec.map (CommRingCat.ofHom (algebraMap R (ResidueField R))))
+  refine LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_residueDegree_eq
+    (ResidueField R) (specialFiberι R toBase) toBase (fun y ↦ ?_) hI hs
+  rw [OverClass.fromOver_over, specialFiber_hom]
+  exact Scheme.Hom.residueDegree_eq_of_comp_eq (specialFiberι_toBase R toBase).symm y
+
+/-- **The degree of a finite flat divisor on a fibre is its rank.** Let `X` be proper over a ring
+`R`, and let `D` be an effective Cartier divisor of `X` with ideal sheaf `I` which is finite and
+flat over `R`. For every field `K` over `R` such that the fibre `X_K = X ×_R Spec K` is a curve
+with finite-dimensional `H⁰(X_K, 𝒪)` and `H¹(X_K, 𝒪)`, the degree `(D · X_K)` of `𝒪_X(D)` on
+`X_K` is the rank of the finite flat scheme `D` over `R` at the image of `Spec K`. -/
+theorem intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_eq_finrank_of_isFinite
+    [IsProper toBase] [Flat (I.subschemeι ≫ toBase)] [IsFinite (I.subschemeι ≫ toBase)]
+    (K : Type u) [Field K] [Algebra R K]
+    [RelativeDimensionLE 1 ((genericFiber R K toBase).left ↘ Spec (.of K))]
+    [FiniteDimensional K
+      (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (genericFiber R K toBase).left).obj 0)]
+    [FiniteDimensional K
+      (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (genericFiber R K toBase).left).obj 1)]
+    (s : Spec (.of K)) :
+    intersectionNumber K (genericFiberι R K toBase) (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ =
+      (I.subschemeι ≫ toBase).finrank (Spec.map (CommRingCat.ofHom (algebraMap R K)) s) := by
+  have : IsProper ((genericFiber R K toBase).left ↘ Spec (.of K)) := by
+    rw [OverClass.fromOver_over, genericFiber_hom]
+    infer_instance
+  have hK : (I.comap (genericFiberι R K toBase)).IsEffectiveCartier :=
+    ((Scheme.IdealSheafData.isRelativeEffectiveCartier_iff I toBase).mpr
+      ⟨hI, inferInstance⟩).isEffectiveCartier_comap_of_field
+        (Spec.map (CommRingCat.ofHom (algebraMap R K)))
+  rw [LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf K (genericFiberι R K toBase) hI
+      hK s,
+    OverClass.fromOver_over, genericFiber_hom,
+    Scheme.IdealSheafData.finrank_comap_of_isPullback I toBase _ _ _
+      (IsPullback.of_hasPullback _ _)]
+
+/-- **A finite flat divisor has the same degree on the special fibre and on any other fibre.** Let
+`X` be proper over a local ring `R` with residue field `κ`, and let `D` be an effective Cartier
+divisor of `X` with ideal sheaf `I` which is finite, flat and of finite presentation over `R`.
+Suppose that the special fibre `X_s` and the fibre `X_K` over a field `K` over `R` are curves with
+finite-dimensional `H⁰` and `H¹` of their structure sheaves. Then the degree of `𝒪_X(D)` on
+`X_s` over `κ` equals its degree on `X_K` over `K`. -/
+theorem intersectionNumber_specialFiberι_inv_mk_toInvertibleSheaf_eq_genericFiberι_of_isFinite
+    [IsLocalRing R] [IsProper toBase] [Flat (I.subschemeι ≫ toBase)]
+    [IsFinite (I.subschemeι ≫ toBase)] [LocallyOfFinitePresentation (I.subschemeι ≫ toBase)]
+    (K : Type u) [Field K] [Algebra R K]
+    [RelativeDimensionLE 1 ((specialFiber R toBase).left ↘ Spec (.of (ResidueField R)))]
+    [FiniteDimensional (ResidueField R)
+      (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (specialFiber R toBase).left).obj 0)]
+    [FiniteDimensional (ResidueField R)
+      (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (specialFiber R toBase).left).obj 1)]
+    [RelativeDimensionLE 1 ((genericFiber R K toBase).left ↘ Spec (.of K))]
+    [FiniteDimensional K
+      (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (genericFiber R K toBase).left).obj 0)]
+    [FiniteDimensional K
+      (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (genericFiber R K toBase).left).obj 1)] :
+    intersectionNumber (ResidueField R) (specialFiberι R toBase)
+        (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ =
+      intersectionNumber K (genericFiberι R K toBase)
+        (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ := by
+  -- The rank is locally constant, and every open set of `Spec R` containing the closed point is
+  -- all of `Spec R`, so the rank is the same at every point.
+  have hrank (y : Spec (.of R)) : (I.subschemeι ≫ toBase).finrank y =
+      (I.subschemeι ≫ toBase).finrank (closedPoint R) :=
+    (specializes_closedPoint y).mem_open
+      ((I.subschemeι ≫ toBase).isLocallyConstant_finrank.isOpen_fiber _) rfl
+  -- `specialFiber R toBase` and `specialFiberι R toBase` are, by `abbrev`, `genericFiber` and
+  -- `genericFiberι` at `K := ResidueField R`, so the generic-fibre lemma applies to both sides.
+  rw [toBase.intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_eq_finrank_of_isFinite hI
+      (ResidueField R) default,
+    toBase.intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_eq_finrank_of_isFinite hI K
+      default, hrank, hrank]
+
+/-- **A nonempty finite flat divisor has positive degree on every fibre.** Let `X` be proper over a
+ring `R` with connected spectrum, and let `D` be a nonempty effective Cartier divisor of `X` with
+ideal sheaf `I` which is finite, flat and of finite presentation over `R`. For every field `K`
+over `R` such that the fibre `X_K` is a curve with finite-dimensional `H⁰` and `H¹` of its
+structure sheaf, the degree of `𝒪_X(D)` on `X_K` is positive. -/
+theorem intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_pos_of_isFinite
+    [PreconnectedSpace (Spec (.of R))] [IsProper toBase] [Flat (I.subschemeι ≫ toBase)]
+    [IsFinite (I.subschemeι ≫ toBase)] [LocallyOfFinitePresentation (I.subschemeι ≫ toBase)]
+    [Nonempty I.subscheme] (K : Type u) [Field K] [Algebra R K]
+    [RelativeDimensionLE 1 ((genericFiber R K toBase).left ↘ Spec (.of K))]
+    [FiniteDimensional K
+      (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (genericFiber R K toBase).left).obj 0)]
+    [FiniteDimensional K
+      (Scheme.Modules.Cohomology (InvertibleSheaf.trivial (genericFiber R K toBase).left).obj 1)] :
+    0 < intersectionNumber K (genericFiberι R K toBase)
+      (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ := by
+  obtain ⟨z⟩ := ‹Nonempty I.subscheme›
+  rw [toBase.intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_eq_finrank_of_isFinite hI K
+      default,
+    (I.subschemeι ≫ toBase).isLocallyConstant_finrank.apply_eq_of_preconnectedSpace _
+      ((I.subschemeι ≫ toBase) z)]
+  exact_mod_cast (I.subschemeι ≫ toBase).one_le_finrank_map z
+
+end General
+
 variable {R : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] {X : Scheme.{u}}
   (toBase : X ⟶ Spec (.of R))
 
@@ -91,17 +228,7 @@ theorem intersectionNumber_specialFiberι_inv_mk_toInvertibleSheaf_eq_finsum {x 
         (X.presheaf.stalk z ⧸ ((vanishingIdeal ⟨closure {x}, isClosed_closure⟩).stalkIdeal z ⊔
           (specialFiberι R toBase).ker.stalkIdeal z))).toNat := by
   have := toBase.flat_subschemeι_vanishingIdeal_closure_singleton_comp hx
-  have := isClosedImmersion_specialFiberι R toBase
-  have := isClosedImmersion_Spec_map_residue R
-  have hs : ((vanishingIdeal ⟨closure {x}, isClosed_closure⟩).comap
-      (specialFiberι R toBase)).IsEffectiveCartier :=
-    ((Scheme.IdealSheafData.isRelativeEffectiveCartier_iff _ toBase).mpr
-      ⟨hI, inferInstance⟩).isEffectiveCartier_comap_of_field
-        (Spec.map (CommRingCat.ofHom (algebraMap R (ResidueField R))))
-  refine LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_eq_finsum_of_residueDegree_eq
-    (ResidueField R) (specialFiberι R toBase) toBase (fun y ↦ ?_) hI hs
-  rw [OverClass.fromOver_over, specialFiber_hom]
-  exact Scheme.Hom.residueDegree_eq_of_comp_eq (specialFiberι_toBase R toBase).symm y
+  exact toBase.intersectionNumber_specialFiberι_inv_mk_toInvertibleSheaf_eq_finsum_of_flat hI
 
 section Degree
 
@@ -130,18 +257,8 @@ theorem intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_eq_finrank (K
   set H := vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩
   have := toBase.flat_subschemeι_vanishingIdeal_closure_singleton_comp hη
   have := toBase.isFinite_subschemeι_vanishingIdeal_closure_singleton_comp hX η hη
-  have : IsProper ((genericFiber R K toBase).left ↘ Spec (.of K)) := by
-    rw [OverClass.fromOver_over, genericFiber_hom]
-    infer_instance
-  have hK : (H.comap (genericFiberι R K toBase)).IsEffectiveCartier :=
-    ((Scheme.IdealSheafData.isRelativeEffectiveCartier_iff H toBase).mpr
-      ⟨hI, inferInstance⟩).isEffectiveCartier_comap_of_field
-        (Spec.map (CommRingCat.ofHom (algebraMap R K)))
-  rw [LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf K (genericFiberι R K toBase) hI
-      hK default,
-    OverClass.fromOver_over, genericFiber_hom,
-    Scheme.IdealSheafData.finrank_comap_of_isPullback H toBase _ _ _
-      (IsPullback.of_hasPullback _ _)]
+  rw [toBase.intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_eq_finrank_of_isFinite hI K
+    default]
   exact_mod_cast (H.subschemeι ≫ toBase).isLocallyConstant_finrank.apply_eq_of_preconnectedSpace
     _ _
 
@@ -168,12 +285,10 @@ theorem intersectionNumber_specialFiberι_inv_mk_toInvertibleSheaf_eq_genericFib
         (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ =
       intersectionNumber K (genericFiberι R K toBase)
         (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ := by
-  -- `specialFiber R toBase` and `specialFiberι R toBase` are, by `abbrev`, `genericFiber` and
-  -- `genericFiberι` at `K := ResidueField R`, so the generic-fibre lemma applies to both sides.
-  rw [toBase.intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_eq_finrank hX η hη hI K
-      (closedPoint R),
-    ← toBase.intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_eq_finrank hX η hη hI
-      (ResidueField R) (closedPoint R)]
+  have := toBase.flat_subschemeι_vanishingIdeal_closure_singleton_comp hη
+  have := toBase.isFinite_subschemeι_vanishingIdeal_closure_singleton_comp hX η hη
+  exact intersectionNumber_specialFiberι_inv_mk_toInvertibleSheaf_eq_genericFiberι_of_isFinite
+    toBase hI K
 
 /-- **Horizontal prime divisors have positive degree on every fibre.** Let `X` be proper over a
 discrete valuation ring `R`, with all points of codimension at most two, and let `H = closure {η}`
@@ -193,10 +308,9 @@ theorem intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_pos (K : Type
       (LineBundleClass.mk hI.toInvertibleSheaf)⁻¹ := by
   have := toBase.flat_subschemeι_vanishingIdeal_closure_singleton_comp hη
   have := toBase.isFinite_subschemeι_vanishingIdeal_closure_singleton_comp hX η hη
-  set H := vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩
-  rw [toBase.intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_eq_finrank hX η hη hI K
-    ((H.subschemeι ≫ toBase) (genericPoint H.subscheme))]
-  exact_mod_cast (H.subschemeι ≫ toBase).one_le_finrank_map (genericPoint H.subscheme)
+  have : Nonempty (vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme :=
+    ⟨genericPoint _⟩
+  exact toBase.intersectionNumber_genericFiberι_inv_mk_toInvertibleSheaf_pos_of_isFinite hI K
 
 end Degree
 
