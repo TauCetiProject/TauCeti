@@ -279,13 +279,16 @@ theorem ae_countablyRectifiable_inter_preimage {f : E → F} {s : Set E}
 /-- **Almost every fibre of a locally Lipschitz map on a countably `k`-rectifiable set is countably
 `(k - dim F)`-rectifiable.** No measurability or finiteness of the set is assumed. -/
 theorem ae_countablyRectifiable_inter_preimage_of_countablyRectifiable
-    {V : Type*} [NormedAddCommGroup V] [MeasurableSpace V] [BorelSpace V] {k : ℕ} {s : Set V}
-    {g : V → F} (hg : LocallyLipschitzOn s g) (hs : CountablyRectifiable k s) :
+    {X : Type*} [EMetricSpace X] [MeasurableSpace X] [BorelSpace X] {k : ℕ} {s : Set X}
+    {g : X → F} (hg : LocallyLipschitzOn s g) (hs : CountablyRectifiable k s) :
     ∀ᵐ y ∂μ, CountablyRectifiable (k - finrank ℝ F) (s ∩ g ⁻¹' {y}) := by
   classical
+  cases isEmpty_or_nonempty X
+  · exact .of_forall fun y ↦ by simp [eq_empty_of_isEmpty]
   obtain ⟨A, f, hf, hcover⟩ := countablyRectifiable_iff.1 hs
   choose K hK using hf
-  let φ (i : ℕ) (u : EuclideanSpace ℝ (Fin k)) : V := if h : u ∈ A i then f i ⟨u, h⟩ else 0
+  let φ (i : ℕ) (u : EuclideanSpace ℝ (Fin k)) : X :=
+    if h : u ∈ A i then f i ⟨u, h⟩ else Classical.arbitrary X
   have hφ (i : ℕ) : LipschitzOnWith (K i) (φ i) (A i) := fun u hu v hv ↦ by
     simpa only [φ, dite_eq_left hu, dite_eq_left hv, Subtype.edist_eq] using hK i ⟨u, hu⟩ ⟨v, hv⟩
   have hgφ (i : ℕ) : LocallyLipschitzOn (A i ∩ φ i ⁻¹' s) (g ∘ φ i) :=
@@ -293,7 +296,7 @@ theorem ae_countablyRectifiable_inter_preimage_of_countablyRectifiable
   have hpatch (i : ℕ) := (hgφ i).ae_countablyRectifiable_inter_preimage μ
   rw [finrank_euclideanSpace_fin] at hpatch
   filter_upwards [(hg.mono
-    sdiff_subset).ae_euclideanHausdorffMeasure_sub_finrank_inter_preimage_eq_zero μ hcover,
+    sdiff_subset).ae_euclideanHausdorffMeasure_inter_preimage_eq_zero_of_le μ le_add_tsub hcover,
     ae_all_iff.2 hpatch] with y hy hyn
   refine ((CountablyRectifiable.of_null hy).union (.iUnion fun i ↦ (hyn i).image
     ((hφ i).mono fun _ hu ↦ hu.1.1))).mono ?_

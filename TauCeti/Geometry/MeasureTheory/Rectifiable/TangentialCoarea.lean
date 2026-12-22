@@ -40,7 +40,7 @@ in almost every fibre.
 ## Main declarations
 
 * `LipschitzWith.ae_lintegral_image_inter_preimage_eq_lintegral_normDet_mul`: the area formula
-  along almost every fibre of a Lipschitz map.
+  along almost every fibre of a locally Lipschitz map.
 * `LocallyLipschitzOn.lintegral_tangentialCoareaJacobian_mul_eq_lintegral_setLIntegral_fiber`: the
   weighted coarea formula.
 * `LocallyLipschitzOn.ae_ae_tangentialFDeriv_surjective_fiber`: the critical set is null in almost
@@ -67,13 +67,13 @@ variable {U V W : Type*} [NormedAddCommGroup U] [InnerProductSpace ℝ U] [Finit
   [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup W]
   [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] [MeasurableSpace W] [BorelSpace W]
 
-/-- **The area formula along the fibres of a Lipschitz map.** Let `f` and `G` be Lipschitz on a
-Euclidean space `U`, with `f` injective on the Borel set `B`. For almost every `y`, integrals over
-the image under `f` of the fibre `B ∩ G ⁻¹' {y}` are integrals over that fibre, weighted by the
-Jacobian of `Df` restricted to the kernel of `DG`. -/
+/-- **The area formula along the fibres of a locally Lipschitz map.** Let `f` be Lipschitz and `G`
+locally Lipschitz on a Euclidean space `U`, with `f` injective on the Borel set `B`. For almost
+every `y`, integrals over the image under `f` of the fibre `B ∩ G ⁻¹' {y}` are integrals over that
+fibre, weighted by the Jacobian of `Df` restricted to the kernel of `DG`. -/
 theorem _root_.LipschitzWith.ae_lintegral_image_inter_preimage_eq_lintegral_normDet_mul
     {f : U → V} {G : U → W}
-    {K L : ℝ≥0} {B : Set U} (hf : LipschitzWith K f) (hG : LipschitzWith L G)
+    {K : ℝ≥0} {B : Set U} (hf : LipschitzWith K f) (hG : LocallyLipschitz G)
     (hB : MeasurableSet B) (hinj : InjOn f B) :
     ∀ᵐ y : W, ∀ h : V → ℝ≥0∞,
       ∫⁻ x in f '' (B ∩ G ⁻¹' {y}), h x ∂μHE[finrank ℝ U - finrank ℝ W] =
@@ -151,6 +151,7 @@ private lemma ae_tangentialCoareaJacobian_mul_normDet (hEm : NullMeasurableSet E
     simpa [approximateTangentProjection_eq,
       (Submodule.starProjection_apply_eq_zero_iff _).2 hv, eq_comm] using h
   have h := LinearMap.normDet_adjoint_mul_normDet (fderiv ℝ f u).toLinearMap L.toLinearMap hker
+  rw [← ContinuousLinearMap.toLinearMap_comp, ContinuousLinearMap.adjoint_toLinearMap] at h
   rw [← hcomp, tangentialCoareaJacobian_def]
   exact h
 
@@ -190,7 +191,8 @@ private lemma ae_setLIntegral_patch_fiber_eq (hEm : NullMeasurableSet E μHE[k])
         ENNReal.ofReal (patchWeight k E g gExt f u) * w (f u) ∂μHE[k - finrank ℝ W] := by
   have hk : finrank ℝ (EuclideanSpace ℝ (Fin k)) = k := finrank_euclideanSpace_fin
   have hG : LipschitzWith (KExt * K_f) (gExt ∘ f) := hgExt_lip.comp hf_lip
-  have h1 := hf_lip.ae_lintegral_image_inter_preimage_eq_lintegral_normDet_mul hG hBm
+  have h1 := hf_lip.ae_lintegral_image_inter_preimage_eq_lintegral_normDet_mul
+    hG.locallyLipschitz hBm
     (injOn_iff_injective.mpr hf_anti.injective)
   have h2 := hG.ae_euclideanHausdorffMeasure_compl_setOf_regular_inter_preimage_eq_zero
   have h3 := (hG.locallyLipschitz.locallyLipschitzOn
@@ -290,7 +292,7 @@ private lemma aemeasurable_and_lintegral_setLIntegral_fiber {w : V → ℝ≥0�
     exact (hTm n).inter ((hgExt n).1.continuous.measurable (measurableSet_singleton y))
   have hfib : (fun y ↦ ∫⁻ x in E ∩ g ⁻¹' {y}, w x ∂μHE[k - finrank ℝ W]) =ᵐ[volume]
       fun y ↦ ∑' n, ∫⁻ x in f n '' B n ∩ g ⁻¹' {y}, hw.mk w x ∂μHE[k - finrank ℝ W] := by
-    filter_upwards [hg.ae_ae_mem_inter_preimage_of_ae volume hae] with y hy
+    filter_upwards [hg.ae_ae_mem_inter_preimage_of_ae volume le_add_tsub hae] with y hy
     rw [← lintegral_iUnion (fun n ↦ hTg n y) fun i j hij ↦
       (hdisj hij).mono inter_subset_left inter_subset_left, ← iUnion_inter]
     have hset : (E ∩ g ⁻¹' {y} : Set V) =ᵐ[μHE[k - finrank ℝ W]]
@@ -357,7 +359,7 @@ theorem ae_ae_tangentialFDeriv_surjective_fiber :
       (hg.aemeasurable_setLIntegral_fiber_of_countablyRectifiable hE hEm
         (measurable_one.indicator hZ).aemeasurable)).1 (h0.symm.trans (by simp))
     filter_upwards [hae, hg.ae_ae_mem_inter_preimage_of_ae volume
-      ((ae_restrict_iff'₀ hEm).1 hJ.ae_eq_mk)] with y hy1 hy2
+      le_add_tsub ((ae_restrict_iff'₀ hEm).1 hJ.ae_eq_mk)] with y hy1 hy2
     simp only [lintegral_indicator_one hZ, Pi.zero_apply, Measure.restrict_apply hZ] at hy1
     filter_upwards [measure_eq_zero_iff_ae_notMem.1 hy1, hy2] with x hx1 hx2 hxE
     exact ContinuousLinearMap.normDet_adjoint_ne_zero_iff.1 fun hzero ↦

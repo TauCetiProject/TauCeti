@@ -16,7 +16,7 @@ import TauCeti.LinearAlgebra.Dimension.Submodule
 import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 
 /-!
-# Tangential differentiation and the tangential Jacobian on rectifiable sets
+# Tangential differentiation and the tangential Jacobians on rectifiable sets
 
 At a point `x` where a set `E ⊆ V` has a unique approximate tangent `k`-plane
 `P = approximateTangentPlane k E x`, a map `g : V → W` has approximate tangential derivative
@@ -35,6 +35,14 @@ are invariant under `μHE[k]`-null changes and local germs of `E` as well as a.e
 Jacobian via `fderiv` of `f` (using `ContinuousLinearMap.gramLeftInverse`) and `g ∘ f`, yielding
 sharp Lipschitz bounds `‖L‖ ≤ K` and `J ≤ K ^ k` and feeding directly into
 `Rectifiable.Rademacher` and `Rectifiable.AreaFormula`.
+
+The tangential coarea Jacobian `tangentialCoareaJacobian k E g x` is `J(D†)`, the `normDet` of the
+adjoint of `D = tangentialFDeriv k E g x`. It is the Jacobian in the coarea formula on rectifiable
+sets (`Rectifiable.TangentialCoarea`). It is positive exactly where `D` is onto `W`, so it is zero
+if `k < dim W`, and it has the same invariance properties as `tangentialJacobian`. At a point where
+the derivative `B` of a map is onto, the approximate tangent plane of a level set of the map is
+`ker B` (`approximateTangentPlane_eq_ker_of_eqOn_const`), which identifies the tangent planes of the
+fibres in that formula.
 
 ## References
 

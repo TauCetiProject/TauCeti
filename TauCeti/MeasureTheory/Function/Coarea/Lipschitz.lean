@@ -952,6 +952,22 @@ theorem integral_euclideanHausdorffMeasure_real_inter_preimage_eq_integral_normD
     |>.integral_euclideanHausdorffMeasure_real_inter_preimage_eq_integral_normDet_adjoint_fderiv
       isOpen_univ (subset_univ s) hs hint
 
+/-- Almost every fibre of a locally Lipschitz map between Euclidean spaces has locally finite
+Hausdorff measure of the complementary dimension. -/
+theorem ae_isLocallyFiniteMeasure_restrict_preimage (hf : LocallyLipschitz f) :
+    ∀ᵐ y : F, IsLocallyFiniteMeasure
+      ((μHE[finrank ℝ E - finrank ℝ F] : Measure E).restrict (f ⁻¹' {y})) := by
+  have h (n : ℕ) :
+      ∀ᵐ y : F, μHE[finrank ℝ E - finrank ℝ F] (closedBall (0 : E) n ∩ f ⁻¹' {y}) < ∞ :=
+    hf.ae_euclideanHausdorffMeasure_inter_preimage_lt_top_of_integrableOn
+      measurableSet_closedBall.nullMeasurableSet
+      (hf.integrableOn_normDet_adjoint_fderiv_of_isCompact (isCompact_closedBall 0 n))
+  filter_upwards [ae_all_iff.2 h] with y hy
+  refine ⟨fun x ↦ ?_⟩
+  obtain ⟨n, hn⟩ := exists_nat_gt ‖x‖
+  exact ⟨closedBall 0 n, closedBall_mem_nhds_of_mem (by simpa using hn), by
+    rw [Measure.restrict_apply measurableSet_closedBall]; exact hy n⟩
+
 end LocallyLipschitz
 
 /-! ### Lipschitz maps -/
@@ -1080,16 +1096,8 @@ theorem ae_euclideanHausdorffMeasure_inter_preimage_lt_top_of_integrableOn
 measure of the complementary dimension. -/
 theorem ae_isLocallyFiniteMeasure_restrict_preimage (hf : LipschitzWith K f) :
     ∀ᵐ y : F, IsLocallyFiniteMeasure
-      ((μHE[finrank ℝ E - finrank ℝ F] : Measure E).restrict (f ⁻¹' {y})) := by
-  have h (n : ℕ) : ∀ᵐ y : F, μHE[finrank ℝ E - finrank ℝ F] (ball (0 : E) n ∩ f ⁻¹' {y}) < ∞ :=
-    hf.ae_euclideanHausdorffMeasure_inter_preimage_lt_top_of_integrableOn
-      measurableSet_ball.nullMeasurableSet
-      (hf.integrableOn_normDet_adjoint_fderiv measure_ball_lt_top.ne)
-  filter_upwards [ae_all_iff.2 h] with y hy
-  refine ⟨fun x ↦ ?_⟩
-  obtain ⟨n, hn⟩ := exists_nat_gt ‖x‖
-  exact ⟨ball 0 n, isOpen_ball.mem_nhds (by simpa using hn), by
-    rw [Measure.restrict_apply measurableSet_ball]; exact hy n⟩
+      ((μHE[finrank ℝ E - finrank ℝ F] : Measure E).restrict (f ⁻¹' {y})) :=
+  hf.locallyLipschitz.ae_isLocallyFiniteMeasure_restrict_preimage
 
 /-- Integrability of the real-valued fibre measure for a Lipschitz map when the coarea Jacobian is
 integrable on `s`. -/

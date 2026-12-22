@@ -144,20 +144,6 @@ theorem exists_continuousLinearEquiv_withLp_prod_ker (B : U →ₗ[ℝ] F) (hB :
   rw [ContinuousLinearEquiv.symm_apply_eq, he, mem_ker.1 v.property,
     Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
 
-/-- If `L` vanishes on the orthogonal complement of `P`, then restricting `L` to `P` does not change
-its coarea Jacobian. -/
-theorem normDet_adjoint_comp_subtype_of_orthogonal_le_ker (L : V →ₗ[ℝ] F) {P : Submodule ℝ V}
-    (hL : Pᗮ ≤ ker L) : (L ∘ₗ P.subtype).adjoint.normDet = L.adjoint.normDet := by
-  have hmem (y : F) : L.adjoint y ∈ P := by
-    rw [← P.orthogonal_orthogonal, Submodule.mem_orthogonal]
-    intro v hv
-    rw [adjoint_inner_right, mem_ker.1 (hL hv), inner_zero_left]
-  rw [← normDet_codRestrict hmem]
-  congr 1
-  rw [eq_comm, eq_adjoint_iff]
-  intro y w
-  simp [adjoint_inner_left]
-
 /-- **Coarea Jacobians in a parametrization.** Let `A : U → V` be linear and let `L : V → F` vanish
 on the orthogonal complement of the range of `A`. The coarea Jacobian of `L` times the area
 Jacobian of `A` is the coarea Jacobian of `L ∘ A` times the area Jacobian of the restriction of `A`
@@ -189,11 +175,15 @@ theorem normDet_adjoint_mul_normDet (A : U →ₗ[ℝ] V) (L : V →ₗ[ℝ] F)
     simp only [A', LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.ofInjective_apply]
   let K := ker (L ∘ₗ A)
   let ι := (WithLp.linearEquiv 2 ℝ (F × K)).symm.toLinearMap ∘ₗ inr ℝ F K
-  have hι (v : K) : e.symm (ι v) = v := hsymm v
+  have hι (v : K) : e.symm (ι v) = v := by simpa [ι] using hsymm v
   have hU := e.normDet_adjoint_fst_mul_normDet_symm
   have hP := (A'.symm.trans e).normDet_adjoint_fst_mul_normDet_symm
-  have h1 : WithLp.fstₗ 2 ℝ F K ∘ₗ e.toLinearMap = L ∘ₗ A := by ext u; exact he u
-  have h2 : e.symm.toLinearMap ∘ₗ ι = K.subtype := by ext v; exact hι v
+  have h1 : WithLp.fstₗ 2 ℝ F K ∘ₗ e.toLinearMap = L ∘ₗ A := by
+    ext u
+    simpa using he u
+  have h2 : e.symm.toLinearMap ∘ₗ ι = K.subtype := by
+    ext v
+    simpa using hι v
   have h3 : WithLp.fstₗ 2 ℝ F K ∘ₗ (A'.symm.trans e).toLinearMap = L ∘ₗ P.subtype := by
     ext p
     obtain ⟨u, rfl⟩ := A'.surjective p

@@ -261,6 +261,10 @@ theorem ae_tangentialCoareaJacobian_le [InnerProductSpace ℝ W] [FiniteDimensio
 theorem aemeasurable_tangentialJacobian [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
     AEMeasurable (J) (μHE[k].restrict E) :=
   hg.locallyLipschitzOn.aemeasurable_tangentialJacobian hE hEm
+/-- Measurability of `tangentialCoareaJacobian` for `LipschitzOnWith`. -/
+theorem aemeasurable_tangentialCoareaJacobian [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
+    AEMeasurable (tangentialCoareaJacobian k E g) (μHE[k].restrict E) :=
+  hg.locallyLipschitzOn.aemeasurable_tangentialCoareaJacobian hE hEm
 end LipschitzOnWith
 namespace LipschitzWith
 variable {K : ℝ≥0} (hg : LipschitzWith K g) (hE : CountablyRectifiable k E)
@@ -275,6 +279,11 @@ theorem ae_norm_tangentialFDeriv_le [NormedSpace ℝ W] [FiniteDimensional ℝ W
 /-- Almost-everywhere sharp bound `tangentialJacobian k E g x ≤ K ^ k` for `K`-Lipschitz maps. -/
 theorem ae_tangentialJacobian_le [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] : ∀ᵐ x ∂μHE[k],
     x ∈ E → J x ≤ (K : ℝ) ^ k := hg.lipschitzOnWith.ae_tangentialJacobian_le hE hEm
+/-- Almost-everywhere bound `tangentialCoareaJacobian k E g x ≤ K ^ dim W` for `K`-Lipschitz
+maps. -/
+theorem ae_tangentialCoareaJacobian_le [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
+    ∀ᵐ x ∂μHE[k], x ∈ E → tangentialCoareaJacobian k E g x ≤ (K : ℝ) ^ finrank ℝ W :=
+  hg.lipschitzOnWith.ae_tangentialCoareaJacobian_le hE hEm
 /-- Measurability of `tangentialFDeriv` for `K`-Lipschitz maps. -/
 theorem aemeasurable_tangentialFDeriv [NormedSpace ℝ W] [FiniteDimensional ℝ W] :
     AEMeasurable (D) (μHE[k].restrict E) := hg.lipschitzOnWith.aemeasurable_tangentialFDeriv hE hEm
@@ -282,6 +291,10 @@ theorem aemeasurable_tangentialFDeriv [NormedSpace ℝ W] [FiniteDimensional ℝ
 theorem aemeasurable_tangentialJacobian [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
     AEMeasurable (J) (μHE[k].restrict E) :=
   hg.lipschitzOnWith.aemeasurable_tangentialJacobian hE hEm
+/-- Measurability of `tangentialCoareaJacobian` for `K`-Lipschitz maps. -/
+theorem aemeasurable_tangentialCoareaJacobian [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
+    AEMeasurable (tangentialCoareaJacobian k E g) (μHE[k].restrict E) :=
+  hg.lipschitzOnWith.aemeasurable_tangentialCoareaJacobian hE hEm
 end LipschitzWith
 namespace LocallyLipschitz
 variable (hg : LocallyLipschitz g) (hE : CountablyRectifiable k E)
@@ -298,5 +311,9 @@ theorem aemeasurable_tangentialFDeriv [NormedSpace ℝ W] [FiniteDimensional ℝ
 theorem aemeasurable_tangentialJacobian [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
     AEMeasurable (J) (μHE[k].restrict E) :=
   hg.locallyLipschitzOn.aemeasurable_tangentialJacobian hE hEm
+/-- Measurability of `tangentialCoareaJacobian` for locally Lipschitz maps. -/
+theorem aemeasurable_tangentialCoareaJacobian [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
+    AEMeasurable (tangentialCoareaJacobian k E g) (μHE[k].restrict E) :=
+  hg.locallyLipschitzOn.aemeasurable_tangentialCoareaJacobian hE hEm
 end LocallyLipschitz
 end RectifiableRademacher
