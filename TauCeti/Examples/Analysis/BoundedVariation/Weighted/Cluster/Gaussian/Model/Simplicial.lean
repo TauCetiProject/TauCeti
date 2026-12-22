@@ -52,13 +52,8 @@ theorem simplicialEmbedding_single (z : simplexTangent (Fin q)) :
 
 /-- For the standard basis the apex is `0`: all the centres have norm `1`. -/
 theorem simplicialApex_single :
-    simplicialApex (fun k : Fin q => EuclideanSpace.single k (1 : ℝ)) √2 = 0 := by
-  apply Subtype.ext
-  ext k
-  have hq : (q : ℝ) ≠ 0 := by exact_mod_cast (Fin.pos k).ne'
-  simp [simplicialApex_apply]
-  field_simp
-  ring
+    simplicialApex (fun k : Fin q => EuclideanSpace.single k (1 : ℝ)) √2 = 0 :=
+  simplicialApex_eq_zero (r := 1) √2 fun k => by simp
 
 /-- The strict Voronoi cell of `e_i` is the preimage of the model cell `Ω^m_i` under the adjoint of
 the inclusion of the sum-zero hyperplane. -/

@@ -53,7 +53,8 @@ diffeomorphisms.
   space of dimension `dim E + 1`.
 * `LinearIsometry.orthogonalLeftInverse`: the contractive left inverse obtained by orthogonal
   projection onto the range, without completeness of the ambient space. Between
-  finite-dimensional spaces it is the adjoint (`LinearIsometry.adjoint_eq_orthogonalLeftInverse`).
+  finite-dimensional spaces it is the adjoint (`LinearIsometry.adjoint_eq_orthogonalLeftInverse`,
+  `LinearIsometry.coe_adjoint_toLinearMap`).
 * `LinearIsometry.prodOrthogonalRangeEquiv`: the continuous linear equivalence
   `E × (range f)ᗮ ≃L[𝕜] F` given by `(u, w) ↦ f u + w`.
 * `LinearIsometry.orthogonalComplementSingletonMap`: the restriction of a linear isometry to a map
@@ -195,6 +196,15 @@ theorem adjoint_eq_orthogonalLeftInverse [FiniteDimensional 𝕜 E] [FiniteDimen
     ← f.equivRange.inner_map_map, LinearIsometryEquiv.apply_symm_apply,
     Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right, f.equivRange_apply_coe,
     f.coe_toLinearMap]
+
+/-- Between finite-dimensional spaces, the adjoint of a linear isometry is the orthogonal
+projection onto its range followed by the inverse of the isometry, as a function. -/
+theorem coe_adjoint_toLinearMap [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F]
+    (f : E →ₗᵢ[𝕜] F) :
+    ⇑(LinearMap.adjoint f.toLinearMap) =
+      f.equivRange.symm ∘ (LinearMap.range f.toLinearMap).orthogonalProjectionOnto := by
+  rw [f.adjoint_eq_orthogonalLeftInverse, ContinuousLinearMap.coe_coe]
+  exact funext f.orthogonalLeftInverse_apply
 
 /-- A linear isometry `f : E →ₗᵢ[𝕜] F` out of a complete space identifies the product of `E` with
 the orthogonal complement of the range of `f` with `F`, by `(u, w) ↦ f u + w`. -/

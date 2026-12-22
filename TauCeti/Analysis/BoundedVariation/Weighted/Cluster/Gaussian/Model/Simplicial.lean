@@ -167,6 +167,12 @@ theorem simplicialApex_sub (p : Fin q → E) (d : ℝ) (i j : Fin q) :
   rw [simplicialApex_apply, simplicialApex_apply]
   ring
 
+omit [InnerProductSpace ℝ E] in
+/-- When every centre has the same norm, the apex of the simplicial cluster is `0`. -/
+theorem simplicialApex_eq_zero {p : Fin q → E} {r : ℝ} (d : ℝ) (hp : ∀ k, ‖p k‖ = r) :
+    simplicialApex p d = 0 :=
+  simplexTangent.ext_of_sub fun i j => by simp [simplicialApex_sub, hp]
+
 variable [FiniteDimensional ℝ E]
 
 /-- The coordinate differences of `ι* y` are `(√2 / d) ⟪y, p_j − p_i⟫`. -/
@@ -231,11 +237,6 @@ theorem adjoint_simplicialEmbedding_eq_simplicialApex {p : Fin q → E} {d : ℝ
     rw [inner_sub_right, real_inner_comm (p j) c, real_inner_comm (p i) c]
     linarith
   rw [hinner, sqrt_two_div_mul_half]
-
-/-- When every centre has the same norm, the apex of the simplicial cluster is `0`. -/
-theorem simplicialApex_eq_zero {p : Fin q → E} {r : ℝ} (d : ℝ) (hp : ∀ k, ‖p k‖ = r) :
-    simplicialApex p d = 0 := by
-  rw [← adjoint_simplicialEmbedding_eq_simplicialApex (c := 0) (by simpa using hp), map_zero]
 
 /-! ### The converse: every cylinder over a model cluster is simplicial -/
 

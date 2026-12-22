@@ -392,10 +392,8 @@ theorem gaussianPerimeter_preimage_adjoint (ι : F →ₗᵢ[ℝ] E) {S : Set F}
     gaussianPerimeter (LinearMap.adjoint ι.toLinearMap ⁻¹' S) = gaussianPerimeter S := by
   set K := LinearMap.range ι.toLinearMap
   set e : F ≃ₗᵢ[ℝ] K := ι.equivRange
-  -- `ι*` is the orthogonal projection onto the range of `ι` followed by the inverse of `ι`.
   have hpre : LinearMap.adjoint ι.toLinearMap ⁻¹' S = K.orthogonalProjectionOnto ⁻¹' (e '' S) := by
-    rw [ι.adjoint_eq_orthogonalLeftInverse, ContinuousLinearMap.coe_coe, e.image_eq_preimage_symm]
-    exact congrArg (· ⁻¹' S) (funext ι.orthogonalLeftInverse_apply)
+    rw [ι.coe_adjoint_toLinearMap, Set.preimage_comp, e.image_eq_preimage_symm]
   have hS' : NullMeasurableSet (e '' S) volume := by
     rw [e.image_eq_preimage_symm]
     exact hS.preimage e.symm.measurePreserving.quasiMeasurePreserving

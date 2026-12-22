@@ -138,18 +138,15 @@ end Submodule
 /-- **The Gaussian measure of a cylinder over an isometrically embedded set.** For a linear
 isometric embedding `ι : F → E` and any `S ⊆ F`, the preimage of `S` under the adjoint of `ι`, the
 cylinder `ι(S) ⊕ (range ι)ᗮ`, has standard Gaussian measure `γ_E(ι(S) ⊕ (range ι)ᗮ) = γ_F(S)`. -/
+@[simp]
 theorem LinearIsometry.stdGaussian_preimage_adjoint {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
     (ι : F →ₗᵢ[ℝ] E) (S : Set F) :
     stdGaussian E (LinearMap.adjoint ι.toLinearMap ⁻¹' S) = stdGaussian F S := by
   have he : MeasurableEmbedding ι.equivRange.symm :=
     ι.equivRange.symm.toHomeomorph.measurableEmbedding
-  -- `ι*` is the orthogonal projection onto the range of `ι` followed by the inverse of `ι`.
-  have hpre : LinearMap.adjoint ι.toLinearMap ⁻¹' S =
-      (LinearMap.range ι.toLinearMap).orthogonalProjectionOnto ⁻¹' (ι.equivRange.symm ⁻¹' S) := by
-    rw [ι.adjoint_eq_orthogonalLeftInverse, ContinuousLinearMap.coe_coe]
-    exact congrArg (· ⁻¹' S) (funext ι.orthogonalLeftInverse_apply)
-  rw [hpre, Submodule.stdGaussian_preimage_orthogonalProjectionOnto, ← he.map_apply,
+  rw [ι.coe_adjoint_toLinearMap, Set.preimage_comp,
+    Submodule.stdGaussian_preimage_orthogonalProjectionOnto, ← he.map_apply,
     stdGaussian_map]
 
 namespace TauCeti.Probability

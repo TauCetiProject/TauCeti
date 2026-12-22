@@ -98,7 +98,7 @@ namespace Submodule
 @[simp]
 theorem map_orthogonalProjectionOnto_stdGaussian (K : Submodule ℝ E) :
     (stdGaussian E).map K.orthogonalProjectionOnto = stdGaussian K := by
-  simpa only [subtypeₗᵢ_toLinearMap, adjoint_subtype] using!
+  simpa only [subtypeₗᵢ_toLinearMap, adjoint_subtype, ContinuousLinearMap.coe_coe] using
     K.subtypeₗᵢ.map_adjoint_stdGaussian
 
 /-- The squared length of a standard Gaussian projected onto a subspace has chi-squared law
