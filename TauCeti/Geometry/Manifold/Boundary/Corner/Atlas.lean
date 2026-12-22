@@ -621,30 +621,23 @@ private theorem exists_mdifferentiableAt_eventuallyEq_roundedSquareHomeomorph_sy
       (mdifferentiableAt_snd.comp (x.1.val, x.2.val)
         (hd'.comp (x.1.val, x.2.val) mdifferentiableAt_snd)), ?_⟩
   -- Near the corner of the rounded square, the depths stay in the domains of the local inverses.
-  have t₁ : Tendsto (fun r : roundedSquare ↦ (x.1, (roundedSquareHomeomorph.symm r).1))
+  have t : Tendsto roundedSquareHomeomorph.symm
       (𝓝 (roundedSquareHomeomorph (normalIioOpensZero one_pos, normalIioOpensZero one_pos)))
-      (𝓝 (x.1, normalIioOpensZero one_pos)) := by
-    refine tendsto_const_nhds.prodMk_nhds ?_
-    have := (roundedSquareHomeomorph.symm.continuous.fst).tendsto
+      (𝓝 (normalIioOpensZero one_pos, normalIioOpensZero one_pos)) := by
+    have := roundedSquareHomeomorph.symm.continuous.tendsto
       (roundedSquareHomeomorph (normalIioOpensZero one_pos, normalIioOpensZero one_pos))
     rwa [Homeomorph.symm_apply_apply] at this
-  have t₂ : Tendsto (fun r : roundedSquare ↦ (x.2, (roundedSquareHomeomorph.symm r).2))
-      (𝓝 (roundedSquareHomeomorph (normalIioOpensZero one_pos, normalIioOpensZero one_pos)))
-      (𝓝 (x.2, normalIioOpensZero one_pos)) := by
-    refine tendsto_const_nhds.prodMk_nhds ?_
-    have := (roundedSquareHomeomorph.symm.continuous.snd).tendsto
-      (roundedSquareHomeomorph (normalIioOpensZero one_pos, normalIioOpensZero one_pos))
-    rwa [Homeomorph.symm_apply_apply] at this
-  filter_upwards [t₁.eventually hc.localInverse_eventuallyEq_left,
-    t₂.eventually hd.localInverse_eventuallyEq_left] with r h₁ h₂
+  filter_upwards [(tendsto_const_nhds.prodMk_nhds ((continuous_fst.tendsto _).comp t)).eventually
+      hc.localInverse_eventuallyEq_left,
+    (tendsto_const_nhds.prodMk_nhds ((continuous_snd.tendsto _).comp t)).eventually
+      hd.localInverse_eventuallyEq_left] with r h₁ h₂
   simp only [comp_apply, roundedCorner_apply] at h₁ h₂ ⊢
   rw [h₁, h₂]
   rfl
 
 /-- **At the corner, the rounded atlas is not the product atlas**: at a point of `∂M × ∂N`, the
-identity of `M × N`, from the rounded charts to the product charts, is not differentiable. Read
-through the corner chart, it would make the inverse of the rounding of the collar depths
-differentiable at the corner (`TauCeti.not_mdifferentiableAt_roundedSquareHomeomorph_symm`). -/
+identity of `M × N`, from the rounded charts to the product charts, is not differentiable. Off
+the corner it is a local diffeomorphism (`TauCeti.isLocalDiffeomorphAt_id_roundedChartedSpace`). -/
 theorem not_mdifferentiableAt_id_roundedChartedSpace [IsManifold (𝓡∂ (p + 1)) k M]
     [IsManifold (𝓡∂ (q + 1)) k N] (hk : 1 ≤ k) {z : M × N}
     (hz : z ∈ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N)) :
