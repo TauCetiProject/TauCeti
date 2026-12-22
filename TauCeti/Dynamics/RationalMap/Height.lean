@@ -58,14 +58,9 @@ namespace HomogeneousLift
 /-- The forms of a homogeneous lift have no common zero over any field extension `L` of `K`
 other than the origin. -/
 theorem zeroLocus_span_range_forms_subset (L : Type*) [Field L] [Algebra K L]
-    (F : HomogeneousLift K d) : zeroLocus L (Ideal.span (Set.range F.forms)) ⊆ {0} := by
-  obtain ⟨q, -, hq⟩ := F.exists_sum_mul_forms_eq_X_pow
-  intro y hy
-  have hF (j : Fin 2) : aeval y (F.forms j) = 0 := hy _ (Ideal.subset_span ⟨j, rfl⟩)
-  funext k
-  have h := congrArg (aeval y) (hq k)
-  simp only [map_sum, map_mul, hF, mul_zero, Finset.sum_const_zero, map_pow, aeval_X] at h
-  exact eq_zero_of_pow_eq_zero h.symm
+    (F : HomogeneousLift K d) : zeroLocus L (Ideal.span (Set.range F.forms)) ⊆ {0} :=
+  fun y hy ↦ by_contra fun hy0 ↦ (F.map (algebraMap K L)).eval_ne_zero hy0 (funext fun i ↦ by
+    rw [eval_map_algebraMap]; exact hy _ (Ideal.subset_span ⟨i, rfl⟩))
 
 variable [AdmissibleAbsValues K]
 
