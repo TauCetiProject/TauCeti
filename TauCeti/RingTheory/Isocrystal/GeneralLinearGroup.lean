@@ -18,8 +18,9 @@ the isocrystal `TauCeti.WittVector.MatrixIsocrystal p k b`, the space `K(p, k)^n
 `φ`-conjugate, that is `c = g b φ(g)⁻¹` for some invertible `g`. If moreover `k` is a domain, so
 that `K(p, k)` is a field, then every finite-dimensional isocrystal of dimension `n` arises in this
 way. So over a perfect domain the isomorphism classes of finite-dimensional isocrystals of dimension
-`n` form the set `B(GL_n)` of `φ`-twisted conjugacy classes of `GL_n(K(p, k))`, here
-`MonoidHom.TwistedConjClasses (Matrix.GeneralLinearGroup.map φ(p, k))`.
+`n` correspond to the `φ`-twisted conjugacy classes of `GL_n(K(p, k))`, here
+`MonoidHom.TwistedConjClasses (Matrix.GeneralLinearGroup.map φ(p, k))`. When `k` is an algebraically
+closed field, the set of these classes is Kottwitz's set `B(GL_n)`.
 
 ## Main definitions
 

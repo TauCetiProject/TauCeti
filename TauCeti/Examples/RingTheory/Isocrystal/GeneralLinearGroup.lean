@@ -40,14 +40,35 @@ example (m : ℤ) (e : Basis (Fin 1) K(p, k) (StandardOneDimIsocrystal p k m))
   simp
 
 -- So the matrices `(p ^ m)` and `(p ^ m')` are `φ`-conjugate exactly when `m = m'`, and in
--- particular `1` and `p` are not `φ`-conjugate.
-example (m m' : ℤ) (e : Basis (Fin 1) K(p, k) (StandardOneDimIsocrystal p k m))
-    (e' : Basis (Fin 1) K(p, k) (StandardOneDimIsocrystal p k m')) :
-    TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map φ(p, k)) (Isocrystal.frobeniusMatrix e) =
+-- particular `1` and `p` are not `φ`-conjugate. Here `u` is `p` as a unit of `K(p, k)`.
+example (u : K(p, k)ˣ) (hu : (u : K(p, k)) = p) :
+    (∀ m m' : ℤ,
       TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map φ(p, k))
-        (Isocrystal.frobeniusMatrix e') ↔ m = m' := by
-  rw [← Isocrystal.nonempty_equiv_iff_mk_frobeniusMatrix_eq,
-    nonempty_standardOneDimIsocrystal_equiv_iff]
+          (Matrix.GeneralLinearGroup.scalar (Fin 1) (u ^ m)) =
+        TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map φ(p, k))
+          (Matrix.GeneralLinearGroup.scalar (Fin 1) (u ^ m')) ↔ m = m') ∧
+      TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map φ(p, k)) (1 : GL (Fin 1) K(p, k)) ≠
+        TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map φ(p, k))
+          (Matrix.GeneralLinearGroup.scalar (Fin 1) u) := by
+  let e (m : ℤ) : Basis (Fin 1) K(p, k) (StandardOneDimIsocrystal p k m) :=
+    Basis.singleton (Fin 1) K(p, k)
+  have he (m : ℤ) : Isocrystal.frobeniusMatrix (e m) =
+      Matrix.GeneralLinearGroup.scalar (Fin 1) (u ^ m) := by
+    have h : Φ(p, k) (e m 0) = (p : K(p, k)) ^ m • e m 0 :=
+      (StandardOneDimIsocrystal.frobenius_apply p k m (e m 0)).trans
+        (congrArg _ ((congrArg φ(p, k) (Basis.singleton_apply _ _ _)).trans
+          ((map_one φ(p, k)).trans (Basis.singleton_apply _ _ _).symm)))
+    ext i j
+    rw [Subsingleton.elim i 0, Subsingleton.elim j 0, Isocrystal.coe_frobeniusMatrix,
+      Basis.toMatrix_apply, Function.comp_apply, h]
+    simp [hu, -map_zpow]
+  have key (m m' : ℤ) : TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map φ(p, k))
+        (Matrix.GeneralLinearGroup.scalar (Fin 1) (u ^ m)) =
+      TwistedConjClasses.mk (Matrix.GeneralLinearGroup.map φ(p, k))
+        (Matrix.GeneralLinearGroup.scalar (Fin 1) (u ^ m')) ↔ m = m' := by
+    rw [← he, ← he, ← Isocrystal.nonempty_equiv_iff_mk_frobeniusMatrix_eq,
+      nonempty_standardOneDimIsocrystal_equiv_iff]
+  exact ⟨key, by simpa using key 0 1⟩
 
 end RankOne
 
