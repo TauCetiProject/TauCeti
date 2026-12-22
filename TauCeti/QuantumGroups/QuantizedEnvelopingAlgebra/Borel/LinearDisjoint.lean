@@ -35,6 +35,13 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   {D : CartanDatum ι X Y} {q : K}
 
 local notation "H" => Half (cartanBraiding D q) (cartanBraiding_symm D q)
+local notation "U" => QuantizedEnvelopingAlgebra D q
+
+/-- The identification of a subalgebra with its underlying submodule does not change elements of
+`U`. Mathlib defines `Subalgebra.toSubmoduleEquiv` by an equality of submodules, so this holds by
+definition. -/
+private theorem coe_toSubmoduleEquiv_symm_apply (S : Subalgebra K U) (x : S) :
+    (S.toSubmoduleEquiv.symm x : U) = x := rfl
 
 variable (D q)
 
@@ -49,17 +56,20 @@ theorem linearDisjoint_negativeBorel_adjoin_e :
     rw [h]
     exact Subalgebra.LinearDisjoint.bot_right _
   -- The triangular map factors through the multiplication map of the two subalgebras.
-  let j := (TensorProduct.assoc K H (AddMonoidAlgebra K Y) H).symm.trans
-    (TensorProduct.congr (negativeBorelEquiv hq) (positivePartEquiv (D := D) hq).toLinearEquiv)
-  have hj : Submodule.mulMap (Subalgebra.toSubmodule (negativeBorel D q))
-      (Subalgebra.toSubmodule (Algebra.adjoin K (Set.range (e D q)))) ∘ₗ j.toLinearMap =
-        triangularMap D q := by
+  let b := (negativeBorelEquiv (D := D) hq).trans (Subalgebra.toSubmoduleEquiv _).symm
+  let c := (positivePartEquiv (D := D) hq).toLinearEquiv.trans (Subalgebra.toSubmoduleEquiv _).symm
+  let j := (TensorProduct.assoc K H (AddMonoidAlgebra K Y) H).symm.trans (TensorProduct.congr b c)
+  have hb (v : TensorProduct K H (AddMonoidAlgebra K Y)) : (b v : U) = negativeBorelMap D q v := by
+    simp only [b, LinearEquiv.trans_apply, coe_toSubmoduleEquiv_symm_apply,
+      coe_negativeBorelEquiv_apply]
+  have hc (z : H) : (c z : U) = positiveHalf D q z := by
+    simp only [c, LinearEquiv.trans_apply, coe_toSubmoduleEquiv_symm_apply,
+      AlgEquiv.toLinearEquiv_apply, coe_positivePartEquiv_apply]
+  have hj : Submodule.mulMap _ _ ∘ₗ j.toLinearMap = triangularMap D q := by
     refine TensorProduct.ext_threefold' fun x a z => ?_
     simp only [j, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-      TensorProduct.assoc_symm_tmul, TensorProduct.congr_tmul]
-    refine (Submodule.mulMap_tmul _ _ _ _).trans ?_
-    rw [triangularMap_tmul, coe_negativeBorelEquiv_apply, negativeBorelMap_tmul, mul_assoc,
-      AlgEquiv.toLinearEquiv_apply, coe_positivePartEquiv_apply]
+      TensorProduct.assoc_symm_tmul, TensorProduct.congr_tmul, Submodule.mulMap_tmul, hb, hc,
+      negativeBorelMap_tmul, triangularMap_tmul, mul_assoc]
   have ht := (triangularMap_bijective (D := D) hq).1
   rw [← hj, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap] at ht
   exact ⟨(Function.Injective.of_comp_iff' _ j.bijective).1 ht⟩
