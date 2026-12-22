@@ -186,7 +186,7 @@ private lemma sectionOfLE_fst {L : IntermediateField k K} (h : E₀ ≤ L) :
     sectionOfLE f g s₀ hs₀ h ≫ pullback.fst _ f = 𝟙 _ :=
   letI : Algebra E₀ L := (IntermediateField.inclusion h).toRingHom.toAlgebra
   haveI : IsScalarTower k E₀ L := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
-  sectionOfTower_fst f g L s₀ hs₀
+  graphSection_fst _
 
 variable [GeometricallyIntegral (pullback.fst g f)] [UniversallyClosed (pullback.fst g f)]
   [QuasiSeparated (pullback.fst g f)]
@@ -197,7 +197,7 @@ private def toLineBundleClass :
     Multiplicative ((relativePicardFppfSheaf f).obj.obj (op (Over.mk g))) →*
       LineBundleClass (pullback (Spec.algebraMap k K ≫ g) f) :=
   (relativePicardFppfSheafObjMulEquivOfSection f (Spec.algebraMap k K ≫ g)
-    (sectionOfTower f g K s₀ hs₀) (sectionOfTower_fst f g K s₀ hs₀)).toMonoidHom.comp
+    (sectionOfTower f g K s₀ hs₀) (graphSection_fst _)).toMonoidHom.comp
     (AddMonoidHom.toMultiplicative ((relativePicardFppfSheaf f).obj.map
       (Over.homMk (Spec.algebraMap k K) :
         Over.mk (Spec.algebraMap k K ≫ g) ⟶ Over.mk g).op).hom)
@@ -206,7 +206,7 @@ private lemma toLineBundleClass_apply
     (x : Multiplicative ((relativePicardFppfSheaf f).obj.obj (op (Over.mk g)))) :
     toLineBundleClass f g s₀ hs₀ x =
       relativePicardFppfSheafObjMulEquivOfSection f (Spec.algebraMap k K ≫ g)
-        (sectionOfTower f g K s₀ hs₀) (sectionOfTower_fst f g K s₀ hs₀)
+        (sectionOfTower f g K s₀ hs₀) (graphSection_fst _)
         (.ofAdd ((relativePicardFppfSheaf f).obj.map (Over.homMk (Spec.algebraMap k K) :
           Over.mk (Spec.algebraMap k K ≫ g) ⟶ Over.mk g).op x.toAdd)) :=
   (rfl)
@@ -342,7 +342,7 @@ lemma coe_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_eq_pullba
       LineBundleClass.pullback (fiberTowerMap f g L K)
         (relativePicardFppfSheafObjMulEquivGaloisInvariants f L (L ≃ₐ[k] L) g s hs x) := by
   rw [coe_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_apply f g h
-    (sectionOfTower f g K s hs) (sectionOfTower_fst f g K s hs),
+    (sectionOfTower f g K s hs) (graphSection_fst _),
     coe_relativePicardFppfSheafObjMulEquivGaloisInvariants_apply]
   exact relativePicardFppfSheafObjMulEquivOfSection_map_eq_pullback f g L K _ _ _ _ x
 
@@ -359,7 +359,7 @@ lemma map_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_symm_appl
   -- A `K`-point of `X_K`, through which to read the restriction to `Spec K`.
   obtain ⟨E₀, _, s₀, hs₀⟩ := id h
   have h' := coe_relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois_apply f g h
-    (sectionOfTower f g K s₀ hs₀) (sectionOfTower_fst f g K s₀ hs₀)
+    (sectionOfTower f g K s₀ hs₀) (graphSection_fst _)
     ((relativePicardFppfSheafObjMulEquivGaloisInvariantsOfIsGalois f g h).symm a)
   rw [MulEquiv.apply_symm_apply] at h'
   rw [h', relativePicardToFppfSheaf_app_mk_relativePicardFppfSheafObjMulEquivOfSection,
@@ -416,7 +416,7 @@ lemma coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_eq_pullback (L : T
       LineBundleClass.pullback (fiberTowerMap p (𝟙 _) L K)
         (picardSheafPointsMulEquivGaloisInvariants L (L ≃ₐ[k] L) p s hs x) := by
   rw [coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_apply p h
-    (sectionOfTower p (𝟙 _) K s hs) (sectionOfTower_fst p (𝟙 _) K s hs),
+    (sectionOfTower p (𝟙 _) K s hs) (graphSection_fst _),
     coe_picardSheafPointsMulEquivGaloisInvariants_apply]
   exact relativePicardFppfSheafObjMulEquivOfSection_map_eq_pullback p (𝟙 _) L K _ _ _ _ x
 
@@ -447,10 +447,10 @@ lemma coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_ofLineBundleClass
   -- A `K`-point of `Y_K`, through which to read the restriction to `Spec K`.
   obtain ⟨E₀, _, s₀, hs₀⟩ := id h
   rw [coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_apply p h
-      (sectionOfTower p (𝟙 _) K s₀ hs₀) (sectionOfTower_fst p (𝟙 _) K s₀ hs₀), toAdd_ofAdd,
+      (sectionOfTower p (𝟙 _) K s₀ hs₀) (graphSection_fst _), toAdd_ofAdd,
     picardSheafPoints.map_ofLineBundleClass, toMul_ofMul,
     ← relativePicardFppfSheafObjMulEquivOfSection_symm_apply p (Spec.algebraMap k K ≫ 𝟙 _)
-      (sectionOfTower p (𝟙 _) K s₀ hs₀) (sectionOfTower_fst p (𝟙 _) K s₀ hs₀),
+      (sectionOfTower p (𝟙 _) K s₀ hs₀) (graphSection_fst _),
     MulEquiv.apply_symm_apply]
   dsimp only [unop_op, Over.mk_hom]
 

@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Pullbacks
-public import Mathlib.CategoryTheory.Comma.Over.Pullback
+public import TauCeti.AlgebraicGeometry.BaseChangeSection
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
-import TauCeti.CategoryTheory.Comma.Over
 
 /-!
 # Fibres over a tower of field extensions
@@ -97,27 +95,14 @@ lemma fiberTowerMap_comp_fiberTowerMap (M : Type u) [Field M] [Algebra k M] [Alg
 variable {L}
 
 /-- The `K`-rational point of the fibre `X_K` given by an `L`-rational point `s` of `X_L`, for a
-tower `k → L → K`. -/
-def sectionOfTower (s : Spec (.of L) ⟶ pullback (Spec.algebraMap k L ≫ g) f)
+tower `k → L → K`: the graph (`graphSection`) of the point `Spec K ⟶ Spec L ⟶ X_L ⟶ X` of `X`
+over `S`. Its components are `graphSection_fst` and `graphSection_snd`. -/
+abbrev sectionOfTower (s : Spec (.of L) ⟶ pullback (Spec.algebraMap k L ≫ g) f)
     (hs : s ≫ pullback.fst _ f = 𝟙 _) :
     Spec (.of K) ⟶ pullback (Spec.algebraMap k K ≫ g) f :=
-  pullback.lift (𝟙 _) (Spec.algebraMap L K ≫ s ≫ pullback.snd _ f) (by
-    rw [Category.assoc, Category.assoc, ← pullback.condition, reassoc_of% hs, Category.id_comp,
-      Spec.algebraMap_comp_algebraMap_assoc])
-
-/-- `sectionOfTower` is a section of `X_K ⟶ Spec K`. -/
-@[reassoc (attr := simp)]
-lemma sectionOfTower_fst (s : Spec (.of L) ⟶ pullback (Spec.algebraMap k L ≫ g) f)
-    (hs : s ≫ pullback.fst _ f = 𝟙 _) :
-    sectionOfTower f g K s hs ≫ pullback.fst _ f = 𝟙 _ :=
-  pullback.lift_fst _ _ _
-
-/-- The point `sectionOfTower` of `X` is the point `s` of `X` restricted to `Spec K`. -/
-@[reassoc (attr := simp)]
-lemma sectionOfTower_snd (s : Spec (.of L) ⟶ pullback (Spec.algebraMap k L ≫ g) f)
-    (hs : s ≫ pullback.fst _ f = 𝟙 _) :
-    sectionOfTower f g K s hs ≫ pullback.snd _ f = Spec.algebraMap L K ≫ s ≫ pullback.snd _ f :=
-  pullback.lift_snd _ _ _
+  graphSection (T := Over.mk (Spec.algebraMap k K ≫ g))
+    (specTowerOverHom g L K ≫ Over.homMk (s ≫ pullback.snd _ f)
+      (by simp [← pullback.condition, reassoc_of% hs]))
 
 end Tower
 
