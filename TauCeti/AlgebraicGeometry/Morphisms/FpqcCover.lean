@@ -23,6 +23,8 @@ together.
 
 ## Main results
 
+* `AlgebraicGeometry.isFpqcCover_iff_singleton_mem_fpqcPrecoverage`: fpqc covers are the morphisms
+  which by themselves are coverings for Mathlib's fpqc precoverage.
 * `AlgebraicGeometry.IsFpqcCover.of_quasiCompact` and
   `AlgebraicGeometry.IsFpqcCover.of_universallyOpen`: the two sources of fpqc covers.
 * `AlgebraicGeometry.IsFpqcCover.isStableUnderBaseChange`: fpqc covers are stable under base change.
@@ -76,19 +78,28 @@ instance (priority := low) of_universallyOpen (f : X ⟶ Y) [Surjective f] [Flat
     [UniversallyOpen f] : IsFpqcCover f :=
   ⟨‹_›, ‹_›, .of_isOpenMap (𝒰 := f.cover (P := ⊤) trivial) fun _ ↦ f.isOpenMap⟩
 
-/-- An fpqc cover is a covering for the fpqc precoverage. -/
-theorem singleton_mem_fpqcPrecoverage (f : X ⟶ Y) [IsFpqcCover f] :
-    Presieve.singleton f ∈ Scheme.fpqcPrecoverage Y := by
-  refine ⟨?_, (Scheme.singleton_mem_precoverage_iff _ f).mpr ⟨f.surjective, flat⟩⟩
-  rw [← PreZeroHypercover.presieve₀_singleton, Scheme.presieve₀_mem_qcPrecoverage_iff]
-  exact quasiCompactCover
+/-- A morphism is an fpqc cover if and only if it is, by itself, a covering for Mathlib's fpqc
+precoverage. -/
+theorem _root_.AlgebraicGeometry.isFpqcCover_iff_singleton_mem_fpqcPrecoverage (f : X ⟶ Y) :
+    IsFpqcCover f ↔ Presieve.singleton f ∈ Scheme.fpqcPrecoverage Y := by
+  have hqc : Presieve.singleton f ∈ Scheme.qcPrecoverage Y ↔
+      QuasiCompactCover (PreZeroHypercover.singleton.{0} f) := by
+    rw [← PreZeroHypercover.presieve₀_singleton, Scheme.presieve₀_mem_qcPrecoverage_iff]
+  constructor
+  · intro h
+    exact ⟨hqc.mpr h.quasiCompactCover,
+      (Scheme.singleton_mem_precoverage_iff _ f).mpr ⟨f.surjective, h.flat⟩⟩
+  · rintro ⟨h₁, h₂⟩
+    obtain ⟨hs, hf⟩ := (Scheme.singleton_mem_precoverage_iff _ f).mp h₂
+    exact ⟨hf, ⟨hs⟩, hqc.mp h₁⟩
 
 /-- Fpqc covers are effective epimorphisms. -/
 instance effectiveEpi (f : X ⟶ Y) [IsFpqcCover f] : EffectiveEpi f := by
   rw [← Sieve.effectiveEpimorphic_singleton,
     Presieve.EffectiveEpimorphic.iff_forall_isSheafFor_yoneda]
   exact fun Z ↦ (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _).isSheafFor _
-    (Precoverage.generate_mem_toGrothendieck (singleton_mem_fpqcPrecoverage f))
+    (Precoverage.generate_mem_toGrothendieck
+      ((isFpqcCover_iff_singleton_mem_fpqcPrecoverage f).mp ‹_›))
 
 /-- Every quasi-compact open of the target of an fpqc cover is the image of a quasi-compact open. -/
 theorem exists_isCompact_image_eq (f : X ⟶ Y) [IsFpqcCover f] {U : Y.Opens}

@@ -171,6 +171,7 @@ theorem lift_act_comp_act {X : Over S'} (D : DescentDatum p X) :
       _ = _ := by simp
 
 /-- The action is associative on generalized points: `c · (c' · x) = c · x`. -/
+@[reassoc (attr := simp)]
 theorem lift_lift_act_comp_act {X : Over S'} (D : DescentDatum p X) {Z : C} (c c' : Z ⟶ S')
     (x : Z ⟶ X.left) (h : c' ≫ p = x ≫ X.hom ≫ p)
     (h' : c ≫ p = (pullback.lift c' x h ≫ D.act) ≫ X.hom ≫ p) :
@@ -182,6 +183,7 @@ theorem lift_lift_act_comp_act {X : Over S'} (D : DescentDatum p X) {Z : C} (c c
   convert this using 2 <;> apply pullback.hom_ext <;> simp
 
 /-- The action is unital on generalized points: `π x · x = x`. -/
+@[reassoc (attr := simp)]
 theorem lift_comp_hom_act {X : Over S'} (D : DescentDatum p X) {Z : C} (x : Z ⟶ X.left) :
     pullback.lift (f := p) (g := X.hom ≫ p) (x ≫ X.hom) x (Category.assoc _ _ _) ≫ D.act = x := by
   have : pullback.lift (f := p) (g := X.hom ≫ p) (x ≫ X.hom) x (Category.assoc _ _ _) =

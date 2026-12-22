@@ -499,7 +499,7 @@ private theorem refineInv_moveFibre : refineInv q g ≫ moveFibre q D = modelPoi
   · rw [Category.assoc, comp_moveFibre_fst]
     simp only [refineInv_fst, refineInv_snd_assoc]
     rw [lift_lift_act_comp_act]
-    conv_rhs => rw [← D.lift_comp_hom_act (modelPoint q g ≫ pullback.fst _ _)]
+    refine Eq.trans ?_ (D.lift_comp_hom_act _)
     congr 1
     apply pullback.hom_ext <;> simp [pullback.condition, reassoc_of% hm]
   · rw [Category.assoc, moveFibre_snd, hm, refineInv_snd_assoc]
@@ -521,7 +521,7 @@ private theorem refineToBaseChange_hom_left_refineInv :
           (by simp [pullback.condition_assoc, pullback.condition]) := by
       apply pullback.hom_ext <;> simp [reassoc_of% h, reassoc_of% hs]
     rw [this, lift_lift_act_comp_act, Category.id_comp]
-    conv_rhs => rw [← D.lift_comp_hom_act (pullback.fst X.hom πS)]
+    refine Eq.trans ?_ (D.lift_comp_hom_act _)
     congr 1
     apply pullback.hom_ext <;> simp [pullback.condition]
   · rw [Category.assoc, refineInv_snd, hs, Category.id_comp]

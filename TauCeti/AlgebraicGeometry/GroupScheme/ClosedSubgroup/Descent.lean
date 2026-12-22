@@ -11,7 +11,9 @@ public import TauCeti.CategoryTheory.Monoidal.Grp.Pullback
 /-!
 # Effective fpqc descent of closed subgroup schemes
 
-Let `G` be a group scheme over `S` and let `p : S' ⟶ S` be surjective, flat and quasi-compact.
+Let `G` be a group scheme over `S` and let `p : S' ⟶ S` be an fpqc cover
+(`AlgebraicGeometry.IsFpqcCover`), for instance a surjective flat morphism which is quasi-compact or
+locally of finite presentation.
 A closed subgroup of `G ×_S S'` stable under the canonical descent datum descends to a closed
 subgroup of `G`. The comparison preserves both the descent datum and the group law. If the
 subgroup is finite locally free over `S'`, the descended subgroup is finite locally free over
@@ -40,7 +42,7 @@ namespace TauCeti.DescentDatum
 
 universe u
 
-variable {S S' : Scheme.{u}} {p : S' ⟶ S} [Surjective p] [Flat p] [QuasiCompact p]
+variable {S S' : Scheme.{u}} {p : S' ⟶ S} [IsFpqcCover p]
   {G : Grp (Over S)} {H : Over S'} [GrpObj H] {D : DescentDatum p H}
 
 /-- **Effective fpqc descent of a stable closed subgroup.** A closed subgroup of the base change
@@ -94,10 +96,15 @@ theorem Hom.exists_finiteLocallyFree_grp_baseChange_hom_isIso_of_isClosedImmersi
         IsFinite K.X.hom ∧ Flat K.X.hom ∧ LocallyOfFinitePresentation K.X.hom ∧
         H.hom.finrank = K.X.hom.finrank ∘ p := by
   obtain ⟨K, j, e, hj, he, hehom, hfac⟩ := i.exists_grp_baseChange_hom_isIso_of_isClosedImmersion
-  have : IsFinite K.X.hom := e.mem_of_descendsAlong (P := @IsFinite) inferInstance
-  have : Flat K.X.hom := e.mem_of_descendsAlong (P := @Flat) inferInstance
+  -- Instance search does not apply Mathlib's locality of these two properties.
+  have : IsZariskiLocalAtTarget @Flat.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtTarget @Flat
+  have : IsZariskiLocalAtTarget @LocallyOfFinitePresentation.{u} :=
+    HasRingHomProperty.instIsZariskiLocalAtTarget @LocallyOfFinitePresentation
+  have : IsFinite K.X.hom := e.mem_of_descendsAlong_of_isFpqcCover (P := @IsFinite) ‹_›
+  have : Flat K.X.hom := e.mem_of_descendsAlong_of_isFpqcCover (P := @Flat) ‹_›
   have : LocallyOfFinitePresentation K.X.hom :=
-    e.mem_of_descendsAlong (P := @LocallyOfFinitePresentation) inferInstance
+    e.mem_of_descendsAlong_of_isFpqcCover (P := @LocallyOfFinitePresentation) ‹_›
   refine ⟨K, j, e, hj, he, hehom, hfac, inferInstance, inferInstance, inferInstance, ?_⟩
   funext s
   have hw := e.hom.w

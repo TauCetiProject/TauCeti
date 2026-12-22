@@ -101,6 +101,20 @@ theorem AlgebraicGeometry.Scheme.exists_hom_isAffine_etale (X : Scheme.{u}) [Com
     MorphismProperty.IsMultiplicative.toContainsIdentities
   exact X.exists_hom_isAffine_of_isZariskiLocalAtSource @Etale
 
+/-- An fpqc cover `f : X ⟶ Y` of an affine scheme can be refined by an affine scheme: there is an
+étale morphism `q : T ⟶ X`, with `T` affine, for which `q ≫ f` is still surjective. The morphism
+`q` itself need not be surjective. -/
+theorem AlgebraicGeometry.IsFpqcCover.exists_hom_isAffine_etale {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsAffine Y] [IsFpqcCover f] :
+    ∃ (T : Scheme.{u}) (q : T ⟶ X), Surjective (q ≫ f) ∧ Etale q ∧ IsAffine T := by
+  -- A quasi-compact open `V` of `X` covers `Y`, and an affine scheme `T` covers `V`.
+  obtain ⟨V, _, _, _⟩ := exists_opens_quasiCompact f
+  have : CompactSpace V := QuasiCompact.compactSpace_of_compactSpace (V.ι ≫ f)
+  obtain ⟨T, t, _, _, _⟩ := V.toScheme.exists_hom_isAffine_etale
+  refine ⟨T, t ≫ V.ι, ?_, inferInstance, inferInstance⟩
+  rw [Category.assoc]
+  infer_instance
+
 namespace TauCeti.DescentDatum
 
 /-- **Affine descent along a flat quasi-compact morphism over an affine base.**
@@ -134,19 +148,8 @@ theorem exists_baseChange_hom_isIso_of_forall_isAffine (P Q : MorphismProperty S
   refine exists_baseChange_hom_isIso_of_forall_affineOpens_pullbackAlong fun U ↦ ?_
   have : IsAffine U.val.toScheme := U.property
   let p' := pullback.fst U.val.ι p
-  -- A quasi-compact open `V` of `U ×_S S'` covers `U`, and an affine scheme `T` covers `V`.
-  obtain ⟨V, _, _, _⟩ := IsFpqcCover.exists_opens_quasiCompact p'
-  have : CompactSpace V := QuasiCompact.compactSpace_of_compactSpace (V.ι ≫ p')
-  obtain ⟨T, t, _, _, _⟩ := V.toScheme.exists_hom_isAffine_etale
-  let q := t ≫ V.ι
-  have : Surjective (q ≫ p') := by
-    rw [Category.assoc]
-    infer_instance
-  have : Flat (q ≫ p') := by
-    rw [Category.assoc]
-    infer_instance
-  have hq : Q (q ≫ p') :=
-    Q.comp_mem _ _ (hQ _ _ _ (inferInstanceAs (Etale (t ≫ V.ι)))) (Q.pullback_fst _ _ hp)
+  obtain ⟨T, q, _, _, _⟩ := IsFpqcCover.exists_hom_isAffine_etale p'
+  have hq : Q (q ≫ p') := Q.comp_mem _ _ (hQ _ _ _ ‹_›) (Q.pullback_fst _ _ hp)
   obtain ⟨X₀, hX₀⟩ := h (q ≫ p') ((D.pullbackAlong U.val.ι).refine q) hq
     (P.pullback_snd _ _ (P.pullback_snd _ _ hX))
   exact ⟨X₀, ((D.pullbackAlong U.val.ι).exists_baseChange_hom_isIso_iff_refine_of_comp q X₀).mpr
