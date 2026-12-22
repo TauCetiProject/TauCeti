@@ -326,8 +326,11 @@ theorem distribHaarChar_pi_eq_prod_map_evalRingHom {κ ι : Type*} [Fintype κ] 
     distribHaarChar (ι → ∀ w, K w) g = distribHaarChar (∀ w, ι → K w) g := by
       refine e.distribHaarChar_eq _ _ fun x ↦ ?_
       ext w i
-      simp only [e, Units.smul_def, Matrix.smul_eq_mulVec]
-      exact (Pi.evalRingHom K w).map_mulVec (g : Matrix ι ι (∀ w, K w)) x i
+      simp only [e, Units.smul_def, Matrix.smul_eq_mulVec, Pi.smul_apply,
+        MulAction.compHom_smul_def, ev, GeneralLinearGroup.val_map_apply,
+        ContinuousAddEquiv.coe_mk, AddEquiv.coe_mk, Equiv.coe_fn_mk]
+      simpa only [Pi.evalRingHom_apply, Function.comp_def] using
+        (Pi.evalRingHom K w).map_mulVec (g : Matrix ι ι (∀ w, K w)) x i
     _ = ∏ w, distribHaarChar (ι → K w) (ev w g) := by
       rw [distribHaarChar_pi]
       exact Finset.prod_congr rfl fun w _ ↦ distribHaarChar_compHom (ev w) g
