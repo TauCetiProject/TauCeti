@@ -6,16 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Completion
-public import TauCeti.Analysis.CStarAlgebra.OperatorSpace.Concrete
+public import TauCeti.Analysis.CStarAlgebra.OperatorSpace.Maps
+public import TauCeti.Topology.UniformSpace.Matrix
 import TauCeti.Analysis.CStarAlgebra.OperatorSpace.Level
 
 /-!
 # Completions of operator spaces
 
 The completion of an operator space `E` is an operator space, for the continuous extensions of the
-matrix norms of `E`. Matrices over `E` are dense in the matrices over the completion, so this is
-the only operator space structure on the completion for which the inclusion of `E` is a complete
-isometry.
+matrix norms of `E`. Matrices over `E` are dense in the matrices over the completion
+(`DenseRange.matrix_map`), so this is the only operator space structure on the completion for which
+the inclusion of `E` is a complete isometry, and a continuous linear map on the completion is a
+complete contraction as soon as its restriction to `E` is one.
 
 ## Main declarations
 
@@ -24,8 +26,18 @@ isometry.
 * `TauCeti.OperatorSpace.matrixNorm_map_coe_completion`,
   `TauCeti.OperatorSpace.isCompleteIsometry_toComplₗᵢ`: the inclusion of `E` in its completion is
   a complete isometry.
-* `TauCeti.OperatorSpace.denseRange_map_coe_completion`: the matrices over `E` are dense in the
-  matrices over the completion.
+* `TauCeti.OperatorSpace.eq_instCompletion`: the only operator space structure on the completion
+  for which the inclusion of `E` is a complete isometry.
+* `TauCeti.OperatorSpace.isCompleteContraction_of_comp_toComplₗᵢ`,
+  `TauCeti.OperatorSpace.isCompleteIsometry_of_comp_toComplₗᵢ`: a continuous linear map on the
+  completion is a complete contraction, or a complete isometry, when its restriction to `E` is.
+
+## References
+
+* E. G. Effros and Z.-J. Ruan, *Operator Spaces*, London Math. Soc. Monographs 23, Oxford
+  University Press, 2000, Chapter 2.
+* G. Pisier, *Introduction to Operator Space Theory*, London Math. Soc. Lecture Note Series 294,
+  Cambridge University Press, 2003, Chapter 2.
 -/
 
 public section
@@ -37,27 +49,8 @@ namespace TauCeti
 
 namespace OperatorSpace
 
-variable {m n p q E : Type*} [NormedAddCommGroup E]
-
-/-- The matrices over a normed space `E` are dense in the matrices over its completion, for the
-entrywise topology. -/
-theorem denseRange_map_coe_completion :
-    DenseRange fun x : Matrix m n E ↦ x.map ((↑) : E → Completion E) :=
-  DenseRange.piMap fun _ : m ↦ DenseRange.piMap fun _ : n ↦ Completion.denseRange_coe
-
-variable [Fintype m] [Fintype n] [Fintype p] [Fintype q]
-
-omit [Fintype m] [Fintype n] in
-open scoped Matrix.Norms.Elementwise in
-private theorem isUniformInducing_map_coe [Finite m] [Finite n] :
-    IsUniformInducing fun x : Matrix m n E ↦ x.map ((↑) : E → Completion E) :=
-  letI := Fintype.ofFinite m
-  letI := Fintype.ofFinite n
-  (AddMonoidHomClass.isometry_of_norm
-    ((Completion.toCompl : E →+ Completion E).mapMatrix : Matrix m n E →+ _)
-    fun x ↦ Matrix.norm_map_eq x _ Completion.norm_coe).isUniformInducing
-
-variable [NormedSpace ℂ E] [OperatorSpace E]
+variable {m n p q E : Type*} [Fintype m] [Fintype n] [Fintype p] [Fintype q]
+  [NormedAddCommGroup E] [NormedSpace ℂ E] [OperatorSpace E]
 
 private theorem uniformContinuous_matrixNorm :
     UniformContinuous (matrixNorm : Matrix m n E → ℝ) :=
@@ -66,25 +59,27 @@ private theorem uniformContinuous_matrixNorm :
 
 /-- The continuous extension of the matrix norm to matrices over the completion. -/
 private noncomputable def complNorm : Matrix m n (Completion E) → ℝ :=
-  (isUniformInducing_map_coe.isDenseInducing denseRange_map_coe_completion).extend matrixNorm
+  (((Completion.isUniformInducing_coe E).matrix_map (m := m) (n := n)).isDenseInducing
+    (Completion.denseRange_coe (X := E)).matrix_map).extend matrixNorm
 
 private theorem complNorm_map_coe (x : Matrix m n E) :
     complNorm (x.map ((↑) : E → Completion E)) = matrixNorm x :=
-  uniformly_extend_of_ind isUniformInducing_map_coe denseRange_map_coe_completion
-    uniformContinuous_matrixNorm x
+  uniformly_extend_of_ind (Completion.isUniformInducing_coe E).matrix_map
+    (Completion.denseRange_coe (X := E)).matrix_map uniformContinuous_matrixNorm x
 
 private theorem continuous_complNorm :
     Continuous (complNorm : Matrix m n (Completion E) → ℝ) :=
-  (uniformContinuous_uniformly_extend isUniformInducing_map_coe denseRange_map_coe_completion
-    uniformContinuous_matrixNorm).continuous
+  (uniformContinuous_uniformly_extend (Completion.isUniformInducing_coe E).matrix_map
+    (Completion.denseRange_coe (X := E)).matrix_map uniformContinuous_matrixNorm).continuous
 
 private theorem complNorm_nonneg (x : Matrix m n (Completion E)) : 0 ≤ complNorm x :=
-  denseRange_map_coe_completion.induction_on x (isClosed_le continuous_const continuous_complNorm)
-    fun y ↦ (complNorm_map_coe y).symm ▸ matrixNorm_nonneg y
+  (Completion.denseRange_coe (X := E)).matrix_map.induction_on x
+    (isClosed_le continuous_const continuous_complNorm) fun y ↦
+      (complNorm_map_coe y).symm ▸ matrixNorm_nonneg y
 
 private theorem complNorm_submatrix_equiv (x : Matrix m n (Completion E)) (e : p ≃ m)
     (f : q ≃ n) : complNorm (x.submatrix e f) = complNorm x :=
-  denseRange_map_coe_completion.induction_on x
+  (Completion.denseRange_coe (X := E)).matrix_map.induction_on x
     (isClosed_eq (continuous_complNorm.comp (continuous_id.matrix_submatrix e f))
       continuous_complNorm)
     fun y ↦ by
@@ -93,10 +88,10 @@ private theorem complNorm_submatrix_equiv (x : Matrix m n (Completion E)) (e : p
 private theorem complNorm_fromBlocks (x : Matrix m n (Completion E))
     (y : Matrix p q (Completion E)) :
     complNorm (fromBlocks x 0 0 y) = max (complNorm x) (complNorm y) := by
-  refine denseRange_map_coe_completion.induction_on x (isClosed_eq
+  refine (Completion.denseRange_coe (X := E)).matrix_map.induction_on x (isClosed_eq
     (continuous_complNorm.comp (continuous_id.matrix_fromBlocks continuous_const continuous_const
       continuous_const)) (continuous_complNorm.max continuous_const)) fun x ↦ ?_
-  refine denseRange_map_coe_completion.induction_on y (isClosed_eq
+  refine (Completion.denseRange_coe (X := E)).matrix_map.induction_on y (isClosed_eq
     (continuous_complNorm.comp (continuous_const.matrix_fromBlocks continuous_const
       continuous_const continuous_id)) (continuous_const.max continuous_complNorm)) fun y ↦ ?_
   have h : fromBlocks (x.map ((↑) : E → Completion E)) 0 0 (y.map (↑)) =
@@ -108,8 +103,9 @@ private theorem complNorm_fromBlocks (x : Matrix m n (Completion E))
 private theorem complNorm_scalarMulMul_le (α : Matrix p m ℂ) (x : Matrix m n (Completion E))
     (β : Matrix n q ℂ) :
     complNorm (scalarMulMul α x β) ≤ ‖ofMatrix α‖ * complNorm x * ‖ofMatrix β‖ := by
-  refine denseRange_map_coe_completion.induction_on x (isClosed_le (continuous_complNorm.comp ?_)
-    ((continuous_const.mul continuous_complNorm).mul continuous_const)) fun y ↦ ?_
+  refine (Completion.denseRange_coe (X := E)).matrix_map.induction_on x
+    (isClosed_le (continuous_complNorm.comp ?_)
+      ((continuous_const.mul continuous_complNorm).mul continuous_const)) fun y ↦ ?_
   · refine continuous_matrix fun i j ↦ ?_
     simp only [scalarMulMul_apply]
     fun_prop
@@ -121,12 +117,16 @@ private theorem complNorm_scalarMulMul_le (α : Matrix p m ℂ) (x : Matrix m n 
 /-- The completion of an operator space is an operator space, for the continuous extensions of
 the matrix norms. -/
 noncomputable instance instCompletion : OperatorSpace (Completion E) where
+  -- This is the body of the private `complNorm`: the data of a public instance may only mention
+  -- public declarations. So `finMatrixNorm` is `complNorm` by definition, and the proof fields,
+  -- whose proofs may use private lemmas, apply the lemmas about `complNorm` through `by exact`.
   finMatrixNorm m n :=
     IsDenseInducing.extend (i := fun x : Matrix (Fin m) (Fin n) E ↦ x.map (↑))
-      (by exact isUniformInducing_map_coe.isDenseInducing denseRange_map_coe_completion) matrixNorm
+      (((Completion.isUniformInducing_coe E).matrix_map (m := Fin m) (n := Fin n)).isDenseInducing
+        (Completion.denseRange_coe (X := E)).matrix_map) matrixNorm
   finMatrixNorm_nonneg x := by exact complNorm_nonneg x
   finMatrixNorm_one_one x := by
-    refine denseRange_map_coe_completion.induction_on x (isClosed_eq
+    refine (Completion.denseRange_coe (X := E)).matrix_map.induction_on x (isClosed_eq
       (by exact continuous_complNorm) (continuous_id.matrix_elem 0 0).norm) fun y ↦ ?_
     refine (complNorm_map_coe y).trans ?_
     simp [matrixNorm_of_unique]
@@ -142,8 +142,47 @@ theorem matrixNorm_map_coe_completion (x : Matrix m n E) :
 
 /-- The inclusion of an operator space in its completion is a complete isometry. -/
 theorem isCompleteIsometry_toComplₗᵢ :
-    IsCompleteIsometry (Completion.toComplₗᵢ : E →ₗᵢ[ℂ] Completion E).toLinearMap :=
-  isCompleteIsometry_def.2 fun _ _ x ↦ matrixNorm_map_coe_completion x
+    (Completion.toComplₗᵢ : E →ₗᵢ[ℂ] Completion E).toLinearMap.IsCompleteIsometry :=
+  LinearMap.isCompleteIsometry_def.2 fun _ _ x ↦ matrixNorm_map_coe_completion x
+
+/-- The operator space structure of the completion is the only one for which the inclusion of `E`
+is a complete isometry: matrix norms are continuous, and the matrices over `E` are dense. -/
+theorem eq_instCompletion (s : OperatorSpace (Completion E))
+    (h : letI := s; (Completion.toComplₗᵢ : E →ₗᵢ[ℂ] Completion E).toLinearMap.IsCompleteIsometry) :
+    s = instCompletion := by
+  -- `s` is a local instance here, so the structure `instCompletion` is given explicitly.
+  ext m n x
+  rw [← matrixNorm_fin, ← @matrixNorm_fin _ _ _ instCompletion]
+  refine (Completion.denseRange_coe (X := E)).matrix_map.induction_on x
+    (isClosed_eq continuous_matrixNorm (@continuous_matrixNorm _ _ _ _ _ _ _ instCompletion))
+    fun y ↦ ?_
+  rw [matrixNorm_map_coe_completion]
+  simpa using h.matrixNorm_map y
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [OperatorSpace F]
+
+/-- A continuous linear map on the completion of an operator space is a complete contraction as
+soon as its restriction to `E` is one. For instance, the continuous extension of a complete
+contraction from `E` to a complete operator space is a complete contraction. -/
+theorem isCompleteContraction_of_comp_toComplₗᵢ {v : Completion E →ₗ[ℂ] F} (hv : Continuous v)
+    (h : (v ∘ₗ (Completion.toComplₗᵢ : E →ₗᵢ[ℂ] Completion E).toLinearMap).IsCompleteContraction) :
+    v.IsCompleteContraction := by
+  refine LinearMap.isCompleteContraction_def.2 fun m n x ↦ ?_
+  refine (Completion.denseRange_coe (X := E)).matrix_map.induction_on x (isClosed_le
+    (continuous_matrixNorm.comp (continuous_id.matrix_map hv)) continuous_matrixNorm) fun y ↦ ?_
+  rw [matrixNorm_map_coe_completion, Matrix.map_map]
+  simpa using h.matrixNorm_map_le y
+
+/-- A continuous linear map on the completion of an operator space is a complete isometry as soon
+as its restriction to `E` is one. -/
+theorem isCompleteIsometry_of_comp_toComplₗᵢ {v : Completion E →ₗ[ℂ] F} (hv : Continuous v)
+    (h : (v ∘ₗ (Completion.toComplₗᵢ : E →ₗᵢ[ℂ] Completion E).toLinearMap).IsCompleteIsometry) :
+    v.IsCompleteIsometry := by
+  refine LinearMap.isCompleteIsometry_def.2 fun m n x ↦ ?_
+  refine (Completion.denseRange_coe (X := E)).matrix_map.induction_on x (isClosed_eq
+    (continuous_matrixNorm.comp (continuous_id.matrix_map hv)) continuous_matrixNorm) fun y ↦ ?_
+  rw [matrixNorm_map_coe_completion, Matrix.map_map]
+  simpa using h.matrixNorm_map y
 
 end OperatorSpace
 

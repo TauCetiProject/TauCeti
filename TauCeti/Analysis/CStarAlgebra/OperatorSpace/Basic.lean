@@ -38,7 +38,8 @@ The levels `m = 0` and `n = 0` are included; there the matrix space and the norm
   `TauCeti.OperatorSpace.matrixNorm_le_sum_norm_entry`: the matrix norm lies between the largest
   norm of an entry and the sum of the norms of the entries.
 * `TauCeti.OperatorSpace.Core`: Ruan matrix norms on a complex vector space without a given norm,
-  with the normed space and the operator space that they define.
+  with the normed space and the operator space that they define (`Core.norm_def`,
+  `Core.matrixNorm_toOperatorSpace`).
 
 ## Implementation notes
 
@@ -50,6 +51,17 @@ The class does not ask for the triangle inequality or for homogeneity, since the
 Ruan's axioms. For positive `a > ‖x‖` and `b > ‖y‖`, the sum `x + y` is the block-diagonal matrix
 `a⁻¹ x ⊕ b⁻¹ y`, of norm at most `1`, multiplied by the row `[√a, √b]` and the column `[√a, √b]`,
 each of norm at most `√(a + b)`.
+
+## References
+
+* Z.-J. Ruan, *Subspaces of C*-algebras*, J. Funct. Anal. 76 (1988), 217–230: the abstract
+  characterization of operator spaces by the two axioms.
+* E. G. Effros and Z.-J. Ruan, *Operator Spaces*, London Math. Soc. Monographs 23, Oxford
+  University Press, 2000, Chapter 2.
+* G. Pisier, *Introduction to Operator Space Theory*, London Math. Soc. Lecture Note Series 294,
+  Cambridge University Press, 2003, §2.2.
+* V. Paulsen, *Completely Bounded Maps and Operator Algebras*, Cambridge University Press, 2002,
+  Chapter 13.
 -/
 
 public section
@@ -62,6 +74,7 @@ namespace TauCeti
 /-- An **abstract operator space** structure on a complex normed space `E`: a norm on every space
 `M_{m,n}(E)` of rectangular matrices which is the norm of `E` at level one and satisfies Ruan's
 axioms `‖x ⊕ y‖ = max ‖x‖ ‖y‖` and `‖α x β‖ ≤ ‖α‖ ‖x‖ ‖β‖`. -/
+@[ext]
 class OperatorSpace (E : Type*) [NormedAddCommGroup E] [NormedSpace ℂ E] where
   /-- The norm on `M_{m,n}(E)` for the index types `Fin m` and `Fin n`. Use
   `OperatorSpace.matrixNorm`, which allows all finite index types. -/
@@ -141,6 +154,20 @@ private theorem add_eq_scalarMulMul {m n : ℕ} {s t : ℂ} (hs : s ≠ 0) (ht :
   simp [scalarRow, scalarCol, Matrix.one_apply, smul_smul, mul_ite, ite_smul,
     Fintype.sum_sum_type, hs', ht']
 
+/-- A nonnegative function `N` on a complex vector space with `N (c • x) ≤ ‖c‖ N x` is absolutely
+homogeneous: apply the bound to `c⁻¹` and `c • x`. -/
+private theorem smul_eq_of_smul_le {X : Type*} [AddCommGroup X] [Module ℂ X] {N : X → ℝ}
+    (hnonneg : ∀ x, 0 ≤ N x) (hle : ∀ (c : ℂ) (x : X), N (c • x) ≤ ‖c‖ * N x) (c : ℂ) (x : X) :
+    N (c • x) = ‖c‖ * N x := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · have h := hle 0 x
+    rw [norm_zero, zero_mul] at h ⊢
+    exact h.antisymm (hnonneg _)
+  refine (hle c x).antisymm ?_
+  have h := hle c⁻¹ (c • x)
+  rwa [smul_smul, inv_mul_cancel₀ hc, one_smul, norm_inv, inv_mul_eq_div,
+    le_div_iff₀' (norm_pos_iff.2 hc)] at h
+
 variable {N : ∀ m n : ℕ, Matrix (Fin m) (Fin n) E → ℝ}
 
 private theorem smul_le_of_ruan
@@ -214,12 +241,9 @@ private theorem finMatrixNorm_submatrix_le (x : Matrix (Fin m) (Fin n) E) {e : F
     {f : Fin q → Fin n} (he : Function.Injective e) (hf : Function.Injective f) :
     finMatrixNorm p q (x.submatrix e f) ≤ finMatrixNorm m n x := by
   rw [submatrix_eq_scalarMulMul (R := ℂ)]
-  refine (finMatrixNorm_scalarMulMul_le _ _ _).trans ?_
-  have := finMatrixNorm_nonneg x
-  calc _ ≤ 1 * finMatrixNorm m n x * 1 := by
-        gcongr
-        exacts [norm_ofMatrix_one_submatrix_id_le he, norm_ofMatrix_one_id_submatrix_le hf]
-    _ = _ := by ring
+  exact (finMatrixNorm_scalarMulMul_le _ _ _).trans <| norm_ofMatrix_mul_mul_le_of_le_one
+    (norm_ofMatrix_one_submatrix_id_le he) (norm_ofMatrix_one_id_submatrix_le hf)
+    (finMatrixNorm_nonneg x)
 
 end Fin
 
@@ -279,10 +303,9 @@ theorem matrixNorm_submatrix_le (x : Matrix m n E) {e : p → m} {f : q → n}
     matrixNorm (x.submatrix e f) ≤ matrixNorm x := by
   classical
   rw [submatrix_eq_scalarMulMul (R := ℂ)]
-  exact (matrixNorm_scalarMulMul_le _ _ _).trans <|
-    (mul_le_of_le_one_right (mul_nonneg (norm_nonneg _) (matrixNorm_nonneg _))
-      (norm_ofMatrix_one_id_submatrix_le hf)).trans
-      (mul_le_of_le_one_left (matrixNorm_nonneg _) (norm_ofMatrix_one_submatrix_id_le he))
+  exact (matrixNorm_scalarMulMul_le _ _ _).trans <| norm_ofMatrix_mul_mul_le_of_le_one
+    (norm_ofMatrix_one_submatrix_id_le he) (norm_ofMatrix_one_id_submatrix_le hf)
+    (matrixNorm_nonneg x)
 
 /-- Matrix norms are invariant under reindexing. -/
 @[simp]
@@ -315,6 +338,7 @@ theorem matrixNorm_fromBlocks (x : Matrix m n E) (y : Matrix p q E) :
     simp [e, f, g, h]
 
 /-- Level one of an operator space is the underlying normed space. -/
+@[simp]
 theorem matrixNorm_of_unique [Unique m] [Unique n] (x : Matrix m n E) :
     matrixNorm x = ‖x default default‖ := by
   rw [matrixNorm_eq_finMatrixNorm (Equiv.ofUnique (Fin 1) m) (Equiv.ofUnique (Fin 1) n),
@@ -328,6 +352,8 @@ theorem norm_entry_le_matrixNorm (x : Matrix m n E) (i : m) (j : n) :
     (e := fun _ : Unit ↦ i) (f := fun _ : Unit ↦ j) (Function.injective_of_subsingleton _)
     (Function.injective_of_subsingleton _)
 
+/-- The triangle inequality for matrix norms, a consequence of Ruan's axioms: the class does not
+assume it. -/
 theorem matrixNorm_add_le (x y : Matrix m n E) :
     matrixNorm (x + y) ≤ matrixNorm x + matrixNorm y :=
   add_le_of_ruan finMatrixNorm_scalarMulMul_le finMatrixNorm_fromBlocks finMatrixNorm_nonneg _ _
@@ -341,16 +367,15 @@ theorem matrixNorm_zero : matrixNorm (0 : Matrix m n E) = 0 :=
   (matrixNorm_nonneg _).antisymm' <| by
     simpa using matrixNorm_smul_le (0 : ℂ) (0 : Matrix m n E)
 
+/-- Matrix norms are absolutely homogeneous, a consequence of Ruan's second axiom: the class does
+not assume it. -/
 @[simp]
 theorem matrixNorm_smul (c : ℂ) (x : Matrix m n E) :
-    matrixNorm (c • x) = ‖c‖ * matrixNorm x := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp
-  refine (matrixNorm_smul_le c x).antisymm ?_
-  have h := matrixNorm_smul_le c⁻¹ (c • x)
-  rwa [smul_smul, inv_mul_cancel₀ hc, one_smul, norm_inv, inv_mul_eq_div,
-    le_div_iff₀' (norm_pos_iff.2 hc)] at h
+    matrixNorm (c • x) = ‖c‖ * matrixNorm x :=
+  smul_eq_of_smul_le matrixNorm_nonneg matrixNorm_smul_le c x
 
+/-- Matrix norms are definite: only the zero matrix has norm zero, since each entry has norm at
+most the norm of the matrix. -/
 @[simp]
 theorem matrixNorm_eq_zero_iff {x : Matrix m n E} : matrixNorm x = 0 ↔ x = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ matrixNorm_zero⟩
@@ -358,10 +383,12 @@ theorem matrixNorm_eq_zero_iff {x : Matrix m n E} : matrixNorm x = 0 ↔ x = 0 :
   exact norm_le_zero_iff.1 ((norm_entry_le_matrixNorm x i j).trans_eq h)
 
 /-- Matrices with no rows have norm zero. -/
+@[simp]
 theorem matrixNorm_of_isEmpty_left [IsEmpty m] (x : Matrix m n E) : matrixNorm x = 0 := by
   rw [Subsingleton.elim x 0, matrixNorm_zero]
 
 /-- Matrices with no columns have norm zero. -/
+@[simp]
 theorem matrixNorm_of_isEmpty_right [IsEmpty n] (x : Matrix m n E) : matrixNorm x = 0 := by
   rw [Subsingleton.elim x 0, matrixNorm_zero]
 
@@ -387,10 +414,9 @@ theorem matrixNorm_single [DecidableEq m] [DecidableEq n] (i : m) (j : n) (a : E
   rw [h]
   refine (matrixNorm_scalarMulMul_le _ _ _).trans ?_
   rw [matrixNorm_of_unique, of_apply]
-  exact (mul_le_of_le_one_right (by positivity)
-    (norm_ofMatrix_one_submatrix_id_le (Function.injective_of_subsingleton _))).trans
-    (mul_le_of_le_one_left (norm_nonneg _)
-      (norm_ofMatrix_one_id_submatrix_le (Function.injective_of_subsingleton _)))
+  exact norm_ofMatrix_mul_mul_le_of_le_one
+    (norm_ofMatrix_one_id_submatrix_le (Function.injective_of_subsingleton _))
+    (norm_ofMatrix_one_submatrix_id_le (Function.injective_of_subsingleton _)) (norm_nonneg a)
 
 /-- The norm of a matrix is at most the sum of the norms of its entries. -/
 theorem matrixNorm_le_sum_norm_entry (x : Matrix m n E) :
@@ -432,6 +458,10 @@ variable {E : Type*} [AddCommGroup E] [Module ℂ E] (c : Core E)
 /-- The norm of level one of a family of Ruan matrix norms. -/
 abbrev toNorm : Norm E := ⟨fun x ↦ c.finMatrixNorm 1 1 (of fun _ _ ↦ x)⟩
 
+/-- The norm of level one of a family of Ruan matrix norms. -/
+theorem norm_def (x : E) : letI := c.toNorm; ‖x‖ = c.finMatrixNorm 1 1 (of fun _ _ ↦ x) :=
+  (rfl)
+
 private theorem finMatrixNorm_smul_le {m n : ℕ} (z : ℂ) (x : Matrix (Fin m) (Fin n) E) :
     c.finMatrixNorm m n (z • x) ≤ ‖z‖ * c.finMatrixNorm m n x :=
   smul_le_of_ruan c.finMatrixNorm_scalarMulMul_le c.finMatrixNorm_nonneg z x
@@ -446,13 +476,7 @@ theorem normedSpaceCore : letI := c.toNorm; NormedSpace.Core ℂ E :=
     rw [zero_smul, norm_zero, zero_mul] at h
     exact h.antisymm (c.finMatrixNorm_nonneg _)
   { norm_nonneg := fun _ ↦ c.finMatrixNorm_nonneg _
-    norm_smul := fun z x ↦ by
-      rcases eq_or_ne z 0 with rfl | hz
-      · simp [hzero]
-      refine (hle z x).antisymm ?_
-      have h := hle z⁻¹ (z • x)
-      rwa [smul_smul, inv_mul_cancel₀ hz, one_smul, norm_inv, inv_mul_eq_div,
-        le_div_iff₀' (norm_pos_iff.2 hz)] at h
+    norm_smul := smul_eq_of_smul_le (fun _ ↦ c.finMatrixNorm_nonneg _) hle
     norm_triangle := fun x y ↦ add_le_of_ruan c.finMatrixNorm_scalarMulMul_le
       c.finMatrixNorm_fromBlocks c.finMatrixNorm_nonneg (of fun _ _ ↦ x) (of fun _ _ ↦ y)
     norm_eq_zero_iff := fun x ↦ ⟨c.eq_zero_of_finMatrixNorm x, fun h ↦ h ▸ hzero⟩ }
@@ -482,6 +506,18 @@ noncomputable abbrev toOperatorSpace :
       rw [Subsingleton.elim i 0, Subsingleton.elim j 0, of_apply]
     finMatrixNorm_fromBlocks := c.finMatrixNorm_fromBlocks
     finMatrixNorm_scalarMulMul_le := c.finMatrixNorm_scalarMulMul_le }
+
+/-- The matrix norms of the operator space defined by a family of Ruan matrix norms are the given
+ones at the levels `Fin k` and `Fin r`. -/
+theorem matrixNorm_toOperatorSpace {k r : ℕ} (x : Matrix (Fin k) (Fin r) E) :
+    letI := c.toNormedAddCommGroup
+    letI := c.toNormedSpace
+    letI := c.toOperatorSpace
+    matrixNorm x = c.finMatrixNorm k r x :=
+  letI := c.toNormedAddCommGroup
+  letI := c.toNormedSpace
+  letI := c.toOperatorSpace
+  matrixNorm_fin x
 
 end Core
 

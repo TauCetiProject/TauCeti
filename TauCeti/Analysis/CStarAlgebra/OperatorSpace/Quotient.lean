@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Quotient
-public import TauCeti.Analysis.CStarAlgebra.OperatorSpace.Concrete
+public import TauCeti.Analysis.CStarAlgebra.OperatorSpace.Maps
 
 /-!
 # Quotients of operator spaces
@@ -23,6 +23,13 @@ lift `x`. In other words `M_{m,n}(E ⧸ V)` is the quotient of `M_{m,n}(E)` by `
   ball of `M_{m,n}(E)` onto that of `M_{m,n}(E ⧸ V)`, at every level.
 * `TauCeti.OperatorSpace.isCompleteContraction_liftQ`: a complete contraction that vanishes on `V`
   descends to a complete contraction on `E ⧸ V`.
+
+## References
+
+* G. Pisier, *Introduction to Operator Space Theory*, London Math. Soc. Lecture Note Series 294,
+  Cambridge University Press, 2003, §2.4.
+* E. G. Effros and Z.-J. Ruan, *Operator Spaces*, London Math. Soc. Monographs 23, Oxford
+  University Press, 2000, Chapter 3.
 -/
 
 public section
@@ -102,10 +109,12 @@ private theorem liftNorm_fromBlocks (x : Matrix m n (E ⧸ V)) (y : Matrix p q (
   · rintro ⟨z, hz⟩
     have hx : (z.submatrix Sum.inl Sum.inl).map V.mkQ = x := by
       rw [← submatrix_map, hz]
-      rfl
+      ext
+      simp
     have hy : (z.submatrix Sum.inr Sum.inr).map V.mkQ = y := by
       rw [← submatrix_map, hz]
-      rfl
+      ext
+      simp
     exact max_le
       ((congrArg liftNorm hx).ge.trans <| (liftNorm_map_le _).trans
         (matrixNorm_submatrix_le z Sum.inl_injective Sum.inl_injective))
@@ -119,6 +128,9 @@ variable [IsClosed (V : Set E)]
 /-- The quotient of an operator space by a closed subspace is an operator space, for the infimum
 of the norms of the lifts of a matrix. -/
 noncomputable instance instQuotient : OperatorSpace (E ⧸ V) where
+  -- This is the body of the private `liftNorm`: the data of a public instance may only mention
+  -- public declarations. So `finMatrixNorm` is `liftNorm` by definition, and the proof fields,
+  -- whose proofs may use private lemmas, apply the lemmas about `liftNorm` through `by exact`.
   finMatrixNorm m n x :=
     ⨅ y : {y : Matrix (Fin m) (Fin n) E // y.map V.mkQ = x}, matrixNorm y.val
   finMatrixNorm_nonneg x := by exact liftNorm_nonneg x
@@ -128,7 +140,7 @@ noncomputable instance instQuotient : OperatorSpace (E ⧸ V) where
       have h : (of fun _ _ ↦ a : Matrix (Fin 1) (Fin 1) E).map V.mkQ = x := by
         ext i j
         rw [Subsingleton.elim i 0, Subsingleton.elim j 0, ← ha]
-        rfl
+        simp [Submodule.Quotient.quotientAddGroupMk_eq_mk]
       rw [← h]
       exact (liftNorm_map_le _).trans_lt (by simpa [matrixNorm_of_unique] using hac)
     · rintro ⟨y, rfl⟩
@@ -156,16 +168,16 @@ theorem exists_map_mkQ_eq_of_matrixNorm_lt {x : Matrix m n (E ⧸ V)} {c : ℝ}
   exists_lift_lt (matrixNorm_eq_liftNorm x ▸ h)
 
 /-- The quotient map of an operator space by a closed subspace is a complete contraction. -/
-theorem isCompleteContraction_mkQ : IsCompleteContraction V.mkQ :=
-  isCompleteContraction_def.2 fun _ _ y ↦
+theorem isCompleteContraction_mkQ : V.mkQ.IsCompleteContraction :=
+  LinearMap.isCompleteContraction_def.2 fun _ _ y ↦
     (matrixNorm_eq_liftNorm _).trans_le (liftNorm_map_le y)
 
 /-- A complete contraction that vanishes on the closed subspace `V` of `E` descends to a complete
 contraction on `E ⧸ V`. -/
 theorem isCompleteContraction_liftQ {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
-    [OperatorSpace F] {u : E →ₗ[ℂ] F} (hu : IsCompleteContraction u) (h : V ≤ LinearMap.ker u) :
-    IsCompleteContraction (V.liftQ u h) := by
-  refine isCompleteContraction_def.2 fun m n x ↦ ?_
+    [OperatorSpace F] {u : E →ₗ[ℂ] F} (hu : u.IsCompleteContraction) (h : V ≤ LinearMap.ker u) :
+    (V.liftQ u h).IsCompleteContraction := by
+  refine LinearMap.isCompleteContraction_def.2 fun m n x ↦ ?_
   refine le_of_forall_gt fun c hc ↦ ?_
   obtain ⟨y, rfl, hy⟩ := exists_map_mkQ_eq_of_matrixNorm_lt hc
   have hmap : (y.map V.mkQ).map (V.liftQ u h) = y.map u := by

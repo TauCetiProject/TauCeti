@@ -23,12 +23,19 @@ defined so that this holds definitionally.
 
 ## Main declarations
 
-* `TauCeti.OperatorSpace.matrixNormedAddCommGroup`, `TauCeti.OperatorSpace.matrixNormedSpace`:
-  the normed space `M_{m,n}(E)`.
+* `TauCeti.OperatorSpace.matrixNormedAddCommGroup`, `TauCeti.OperatorSpace.matrixNormedSpace`,
+  `TauCeti.OperatorSpace.norm_matrixNormedAddCommGroup`: the normed space `M_{m,n}(E)`.
 * `TauCeti.OperatorSpace.continuous_matrixNorm`: the matrix norms are continuous for the entrywise
   topology.
 * `TauCeti.OperatorSpace.matrixOperatorSpace`, `TauCeti.OperatorSpace.matrixNorm_matrix`: the
   operator space `M_{m,n}(E)`.
+
+## References
+
+* E. G. Effros and Z.-J. Ruan, *Operator Spaces*, London Math. Soc. Monographs 23, Oxford
+  University Press, 2000, Chapter 2.
+* G. Pisier, *Introduction to Operator Space Theory*, London Math. Soc. Lecture Note Series 294,
+  Cambridge University Press, 2003, Chapter 2.
 -/
 
 public section
@@ -119,6 +126,11 @@ noncomputable abbrev matrixNormedSpace :
   letI := matrixNormedAddCommGroup m n E
   .ofCore (matrixNormedSpaceCore m n E)
 
+/-- The norm of the normed group `M_{m,n}(E)` is the matrix norm of `E`. -/
+theorem norm_matrixNormedAddCommGroup (x : Matrix m n E) :
+    letI := matrixNormedAddCommGroup m n E; ‖x‖ = matrixNorm x :=
+  (rfl)
+
 /-- The matrix norms of an operator space are continuous functions of the entries. -/
 theorem continuous_matrixNorm : Continuous (matrixNorm : Matrix m n E → ℝ) :=
   letI := matrixNormedAddCommGroup m n E
@@ -132,7 +144,7 @@ private theorem matrixNorm_comp_one_one (x : Matrix (Fin 1) (Fin 1) (Matrix m n 
       (x 0 0).submatrix (Equiv.uniqueProd m (Fin 1)) (Equiv.uniqueProd n (Fin 1)) := by
     ext ⟨i, a⟩ ⟨j, b⟩
     rw [Subsingleton.elim i 0, Subsingleton.elim j 0]
-    rfl
+    simp
   rw [h, matrixNorm_submatrix_equiv]
 
 private theorem matrixNorm_comp_fromBlocks {k l k' l' : ℕ}
@@ -148,7 +160,7 @@ private theorem matrixNorm_comp_fromBlocks {k l k' l' : ℕ}
     ext ⟨i, a⟩ ⟨j, b⟩
     simp only [Matrix.comp_apply, submatrix_apply, Equiv.trans_apply, Equiv.prodCongr_apply,
       Prod.map_apply, Equiv.coe_refl, id_eq]
-    rcases finSumFinEquiv.symm i with i | i <;> rcases finSumFinEquiv.symm j with j | j <;> rfl
+    rcases finSumFinEquiv.symm i with i | i <;> rcases finSumFinEquiv.symm j with j | j <;> simp
   rw [h, matrixNorm_submatrix_equiv, matrixNorm_fromBlocks]
 
 private theorem matrixNorm_comp_scalarMulMul_le {k l p q : ℕ} (α : Matrix (Fin p) (Fin k) ℂ)

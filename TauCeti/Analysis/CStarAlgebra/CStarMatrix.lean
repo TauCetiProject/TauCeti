@@ -73,8 +73,7 @@ scalar compression of C⋆-matrices, see `TauCeti.Analysis.CStarAlgebra.Matrix.C
 * `CStarMatrix.piStarAlgEquiv`: a matrix over a product is the family of its components,
   `M_m(Π B_i) ≃ Π M_m(B_i)`, as a star algebra isomorphism.
 * `CStarMatrix.diagonalNonUnitalStarAlgHom`: the diagonal embedding `b ↦ diag(b, …, b)` of `B`
-  in `M_n(B)`, with `CStarMatrix.norm_diagonalNonUnitalStarAlgHom_le` and
-  `CStarMatrix.norm_map_toSpanSingleton_le`: `‖[xᵢⱼ • a]‖ ≤ ‖x‖ ‖a‖` for a scalar matrix `x`.
+  in `M_n(B)`, with `CStarMatrix.norm_diagonalNonUnitalStarAlgHom_le`.
 * `CStarMatrix.diagonalStarAlgHom`: the diagonal embedding `d ↦ diag(d₁, …, dₙ)` of `n → A` in
   `M_n(A)`, as a star algebra homomorphism.
 * `CStarMatrix.blockDiagonalSingle`: the corner embedding of `M_{n i}(B)` as the `i`-th diagonal
@@ -649,27 +648,6 @@ theorem norm_map_toOneByOne_linearMap {ι B : Type*} [Unique ι] [NonUnitalCStar
     ext
     simp
   rw [hmap, norm_toOneByOne]
-
-open scoped ComplexOrder in
-/-- The entrywise image of the scalar matrix `x` under `z ↦ z • a` has norm at most `‖x‖ ‖a‖`.
-In matrices over the unitization of `A` it is the product of `x` and `diag(a, …, a)`, and the
-inclusion of `A` in its unitization is isometric on matrices. -/
-theorem norm_map_toSpanSingleton_le (a : A) (x : CStarMatrix n n ℂ) :
-    ‖x.map (LinearMap.toSpanSingleton ℂ A a)‖ ≤ ‖x‖ * ‖a‖ := by
-  classical
-  let ι : A →⋆ₙₐ[ℂ] Unitization ℂ A := Unitization.inrNonUnitalStarAlgHom ℂ A
-  let ιₙ := mapₙₐ (n := n) ι
-  have hιₙ : Function.Injective ιₙ := map_injective Unitization.inr_injective
-  let α := mapₙₐ (n := n) ((StarAlgHom.ofId ℂ (Unitization ℂ A)).toNonUnitalStarAlgHom)
-  have hfac : ιₙ (x.map (LinearMap.toSpanSingleton ℂ A a)) =
-      α x * diagonalNonUnitalStarAlgHom ℂ n _ (ι a) := by
-    refine ext fun i j ↦ ?_
-    simp [ιₙ, α, ι, mul_apply, Unitization.algebraMap_eq_inl, Unitization.inl_mul_inr,
-      Unitization.inr_smul]
-  rw [← NonUnitalStarAlgHom.norm_map ιₙ hιₙ, hfac]
-  refine (norm_mul_le _ _).trans (mul_le_mul (NonUnitalStarAlgHom.norm_apply_le α x) ?_
-    (norm_nonneg _) (norm_nonneg _))
-  exact (norm_diagonalNonUnitalStarAlgHom_le _).trans (Unitization.norm_inr a).le
 
 section DiagonalNorm
 

@@ -43,9 +43,15 @@ private def evalHom :
   map_zero' := rfl
   map_add' _ _ := rfl
   map_mul' x y := ContinuousMap.ext fun t ↦ CStarMatrix.ext fun i j ↦ by
+    -- Unfold the evaluation of the continuous map built in `toFun` at `t`, and `CStarMatrix.map`.
     change (x * y) i j t = ((x.map fun f ↦ f t) * y.map fun f ↦ f t) i j
     simp [CStarMatrix.mul_apply]
   map_star' _ := rfl
+
+omit [CompactSpace X] in
+private theorem evalHom_apply (x : CStarMatrix n n C(X, ℂ)) (t : X) :
+    evalHom x t = x.map fun f ↦ f t :=
+  (rfl)
 
 omit [CompactSpace X] in
 private theorem evalHom_injective : Function.Injective (evalHom (X := X) (n := n)) :=
@@ -60,7 +66,7 @@ theorem matrixNorm_continuousMap_le_iff (x : Matrix n n C(X, ℂ)) {c : ℝ} (hc
   rw [OperatorSpace.matrixNorm_eq_norm_ofMatrix,
     ← NonUnitalStarAlgHom.norm_map (evalHom (X := X) (n := n)) evalHom_injective,
     ContinuousMap.norm_le _ hc]
-  rfl
+  simp only [evalHom_apply, ofMatrix_map]
 
 end ContinuousMap
 

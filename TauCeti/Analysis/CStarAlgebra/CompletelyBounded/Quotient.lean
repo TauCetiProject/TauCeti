@@ -71,7 +71,7 @@ theorem IsCompleteQuotient.of_isCompleteContraction_of_exists_map_eq {φ : A →
   simp only [Set.mem_image, mem_ball_zero_iff]
   constructor
   · rintro ⟨x, hx, rfl⟩
-    exact (isCompleteContraction_def.1 hle n x).trans_lt hx
+    exact (isCompleteContraction_iff_norm_map_le.1 hle n x).trans_lt hx
   · exact hlift n y
 
 /-- The identity is a complete quotient map. -/
@@ -91,7 +91,7 @@ theorem IsCompleteQuotient.comp {ψ : B →ₗ[ℂ] C} {φ : A →ₗ[ℂ] B} (h
 /-- A complete quotient map is a complete contraction. -/
 @[grind →]
 theorem IsCompleteQuotient.isCompleteContraction {φ : A →ₗ[ℂ] B} (h : IsCompleteQuotient φ) :
-    IsCompleteContraction φ := isCompleteContraction_def.2 fun n x ↦ by
+    IsCompleteContraction φ := isCompleteContraction_iff_norm_map_le.2 fun n x ↦ by
   refine le_of_forall_gt fun t ht ↦ ?_
   have ht₀ : 0 < t := (norm_nonneg x).trans_lt ht
   have key (r : ℝ) : ‖(t⁻¹ : ℂ)‖ * r < 1 ↔ r < t := by
