@@ -54,12 +54,9 @@ variable (A : Type u₃) [Category.{v₃} A] [e.inverse.IsDenseSubsite K J]
 categories. -/
 instance isEquivalence_sheafPushforwardContinuous_inverse :
     (e.inverse.sheafPushforwardContinuous A K J).IsEquivalence :=
-  -- Both this functor and the forward functor of `Equivalence.sheafCongr` lift precomposition with
-  -- `e.inverse.op` to sheaves, so the identity on each presheaf compares them.
-  let i : (e.sheafCongr J K A).functor ≅ e.inverse.sheafPushforwardContinuous A K J :=
-    NatIso.ofComponents (fun F ↦ ObjectProperty.isoMk _ (Iso.refl (e.inverse.op ⋙ F.obj))) fun _ ↦
-      ObjectProperty.hom_ext _ ((Category.comp_id _).trans (Category.id_comp _).symm)
-  Functor.isEquivalence_of_iso i
+  -- This functor is definitionally the forward functor of `Equivalence.sheafCongr`: both lift
+  -- precomposition with `e.inverse.op` to sheaves.
+  (e.sheafCongr J K A).isEquivalence_functor
 
 include K e in
 /-- Transport `HasWeakSheafify` along an equivalence of sites. -/

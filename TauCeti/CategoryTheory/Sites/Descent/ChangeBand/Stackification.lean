@@ -45,7 +45,7 @@ In the namespace `CategoryTheory.Pseudofunctor.AbelianBanding`:
 * `toChangeBand`: the morphism `F ⟶ φ_* F`, with `bandCompatible_toChangeBand`.
 * `isGerbe_changeBand_of_isStack`, `isGerbe_changeBand`, `isStack_changeBand_of_isIso`: the change
   of band is a gerbe.
-* `exists_covering_iso_changeBand`, `isGerbe_changeBand_over_of_isStack`: any two objects of the
+* `exists_covering_iso_changeBand`, `isGerbe_over_changeBand_of_isStack`: any two objects of the
   change of band are locally isomorphic, so its restriction to a slice is a gerbe as soon as it is
   a stack there.
 * `changeBandPrecomp`, `changeBandUniversal`: the universal property.
@@ -180,7 +180,7 @@ theorem exists_covering_iso_changeBand {U : C} (x y : (b.changeBand φ).obj (.mk
     (b.exists_covering_iso_changeBandPrestack φ) x y
 
 /-- The restriction of the change of band to a slice is a gerbe as soon as it is a stack there. -/
-instance isGerbe_changeBand_over_of_isStack (U : C)
+instance isGerbe_over_changeBand_of_isStack (U : C)
     [((b.changeBand φ).over U).IsStack (J.over U)] :
     ((b.changeBand φ).over U).IsGerbe (J.over U) :=
   isGerbe_over_of_isStack U (fun X ↦ b.isGroupoid_changeBand_obj φ (.mk (op X)))

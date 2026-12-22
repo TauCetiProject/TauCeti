@@ -41,7 +41,7 @@ The unit and slice comparisons are band-preserving morphisms of gerbes with the 
 Lemma 31.3). The composition and slice comparisons are equivalences by effective descent along small
 covering families (`isEquivalence_app_of_exists_small_covering_lift`). The change of band is a gerbe
 when it is a stack (`AbelianBanding.isGerbe_changeBand_of_isStack`), and its restriction to a slice
-is a gerbe when that restriction is a stack (`AbelianBanding.isGerbe_changeBand_over_of_isStack`).
+is a gerbe when that restriction is a stack (`AbelianBanding.isGerbe_over_changeBand_of_isStack`).
 The functoriality in morphisms and modifications needs no stack hypothesis, since modifications
 between the restrictions along `toChangeBand` of band-preserving transformations into a `B`-banded
 prestack in groupoids extend uniquely. The change of band along the identity is a stack
@@ -213,24 +213,18 @@ lemma changeBandMapFunctor_map_hom {η η' : BandedMorphism.HomCategory b b'} (m
 /-- The change of band of the identity is the identity, up to the isomorphism extending the
 identity of `toChangeBand`. -/
 def changeBandMapIdIso :
-    haveI : BandPreserving b b (𝟙 F) := BandPreserving.id b
     b.changeBandMap φ b (𝟙 F) ≅ 𝟙 (b.changeBand φ) :=
-  haveI : BandPreserving b b (𝟙 F) := BandPreserving.id b
-  haveI : BandPreserving (b.changeBandBanding φ) (b.changeBandBanding φ) (𝟙 (b.changeBand φ)) :=
-    BandPreserving.id _
   b.changeBandIsoMk φ (b.changeBandBanding φ)
     (b.toChangeBandCompChangeBandMapIso φ b (𝟙 F) ≪≫ λ_ _ ≪≫ (ρ_ _).symm)
 
 @[simp]
 lemma toChangeBand_whiskerLeft_changeBandMapIdIso_hom :
-    haveI := BandPreserving.id b
     b.toChangeBand φ ◁ (b.changeBandMapIdIso φ).hom =
       (b.toChangeBandCompChangeBandMapIso φ b (𝟙 F)).hom ≫ (λ_ _).hom ≫ (ρ_ _).inv := by
   simp [changeBandMapIdIso]
 
 @[simp]
 lemma toChangeBand_whiskerLeft_changeBandMapIdIso_inv :
-    haveI := BandPreserving.id b
     b.toChangeBand φ ◁ (b.changeBandMapIdIso φ).inv =
       (ρ_ _).hom ≫ (λ_ _).inv ≫ (b.toChangeBandCompChangeBandMapIso φ b (𝟙 F)).inv := by
   simp [changeBandMapIdIso, Category.assoc]
@@ -275,7 +269,6 @@ lemma toChangeBand_whiskerLeft_changeBandMapCompIso_inv (η : F ⟶ F') (θ : F'
 
 /-- The change of band respects the left unitor of a band-preserving morphism. -/
 lemma changeBandMapModification_leftUnitor (η : F ⟶ F') [BandPreserving b b' η] :
-    haveI := BandPreserving.id b
     haveI := BandPreserving.comp (bF := b) (bH := b') b (𝟙 F) η
     b.changeBandMapModification φ b' (λ_ η).hom =
       (b.changeBandMapCompIso φ b b' (𝟙 F) η).hom ≫
@@ -291,7 +284,6 @@ lemma changeBandMapModification_leftUnitor (η : F ⟶ F') [BandPreserving b b' 
 
 /-- The change of band respects the right unitor of a band-preserving morphism. -/
 lemma changeBandMapModification_rightUnitor (η : F ⟶ F') [BandPreserving b b' η] :
-    haveI := BandPreserving.id b'
     haveI := BandPreserving.comp (bF := b) (bH := b') b' η (𝟙 F')
     b.changeBandMapModification φ b' (ρ_ η).hom =
       (b.changeBandMapCompIso φ b' b' η (𝟙 F')).hom ≫
@@ -549,7 +541,7 @@ section Over
 variable (U : C)
 
 /-- The restriction of `ψ_* (φ_* F)` to a slice is a stack when that of `(φ ≫ ψ)_* F` is. -/
-instance isStack_changeBand_changeBand_over (ψ : B ⟶ D) [(b.changeBand φ).IsStack J]
+instance isStack_over_changeBand_changeBand (ψ : B ⟶ D) [(b.changeBand φ).IsStack J]
     [((b.changeBand (φ ≫ ψ)).over U).IsStack (J.over U)] :
     (((b.changeBandBanding φ).changeBand ψ).over U).IsStack (J.over U) :=
   (isStack_iff_of_isEquivalence
