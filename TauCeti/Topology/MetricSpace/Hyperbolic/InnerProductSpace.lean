@@ -22,7 +22,8 @@ hyperbolic. In particular the Euclidean plane is not, in contrast with the real 
 
 * `Metric.not_isGromovHyperbolic_of_inner_eq_zero`: a real inner product space containing two
   orthogonal vectors of nonzero norm is not Gromov hyperbolic.
-* `Metric.not_isGromovHyperbolic_euclideanPlane`: the Euclidean plane is not Gromov hyperbolic.
+* `Metric.not_isGromovHyperbolic_euclideanSpace_fin_two`: the Euclidean plane is not Gromov
+  hyperbolic.
 -/
 
 public section
@@ -53,7 +54,7 @@ theorem not_isGromovHyperbolic_of_inner_eq_zero {E : Type*} [SeminormedAddCommGr
   grind
 
 /-- The Euclidean plane is not Gromov hyperbolic. -/
-theorem not_isGromovHyperbolic_euclideanPlane :
+theorem not_isGromovHyperbolic_euclideanSpace_fin_two :
     ¬ IsGromovHyperbolic (EuclideanSpace ℝ (Fin 2)) :=
   not_isGromovHyperbolic_of_inner_eq_zero (u := EuclideanSpace.single 0 1)
     (v := EuclideanSpace.single 1 1) (by simp) (by simp)
