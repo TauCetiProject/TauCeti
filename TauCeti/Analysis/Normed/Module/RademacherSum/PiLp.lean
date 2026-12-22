@@ -53,68 +53,63 @@ theorem rademacherSecondMoment_piLp_single {ι : Type*} [Fintype ι] [DecidableE
   simp_rw [hn]
   simp
 
+variable {𝕜 : Type*} [NormedField 𝕜]
 variable {p q r : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [Fact (1 ≤ r)] {C : ℝ≥0}
 
-/-- A dimension-independent type constant for finite real ℓʳ spaces forces the type
+/-- A dimension-independent type constant for finite ℓʳ spaces over a normed field forces the type
 exponent to be at most r. Infinite exponents are included. -/
 theorem le_of_forall_hasType_piLp
-    (h : ∀ n : ℕ, HasType (PiLp r (fun _ : Fin n ↦ ℝ)) p C) : p ≤ r := by
+    (h : ∀ n : ℕ, HasType (PiLp r (fun _ : Fin n ↦ 𝕜)) p C) : p ≤ r := by
   have key : (r⁻¹).toReal ≤ (p⁻¹).toReal :=
     le_of_forall_rpow_le_mul_rpow (C := C) fun n ↦ by
       have ht := (h (n + 1)).rademacherSecondMoment_le
-        (fun i : Fin (n + 1) ↦ PiLp.single r i (1 : ℝ))
-      rw [rademacherSecondMoment_piLp_single] at ht
-      have hnorm : ‖WithLp.toLp p (fun i : Fin (n + 1) ↦
-          (PiLp.single r i (1 : ℝ) : PiLp r (fun _ : Fin (n + 1) ↦ ℝ)))‖ =
-          ‖WithLp.toLp p (Function.const (Fin (n + 1)) (1 : ℝ))‖ :=
-        PiLp.norm_eq_of_forall_norm_eq fun i ↦ by simp
-      rw [hnorm, Function.const_def (y := (1 : ℝ)),
+        (fun i : Fin (n + 1) ↦ PiLp.single r i (1 : 𝕜))
+      rw [← PiLp.norm_norm, rademacherSecondMoment_piLp_single] at ht
+      simp only [PiLp.norm_single, norm_one] at ht
+      rw [Function.const_def (y := (1 : 𝕜)), Function.const_def (y := (1 : ℝ)),
         PiLp.norm_toLp_const', PiLp.norm_toLp_const'] at ht
       simpa using ht
-  have hp : p⁻¹ ≠ ∞ := ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le Fact.out).ne'
-  have hr : r⁻¹ ≠ ∞ := ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le Fact.out).ne'
-  rw [← ENNReal.inv_le_inv, ← ENNReal.ofReal_toReal hp, ← ENNReal.ofReal_toReal hr]
-  exact ENNReal.ofReal_le_ofReal key
+  exact ENNReal.inv_le_inv.mp ((ENNReal.toReal_le_toReal
+    (ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le Fact.out).ne')
+    (ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le Fact.out).ne')).mp key)
 
-/-- A dimension-independent cotype constant for finite real ℓʳ spaces forces the cotype
-exponent to be at least r. Infinite exponents are included. -/
+/-- A dimension-independent cotype constant for finite ℓʳ spaces over a normed field forces the
+cotype exponent to be at least r. Infinite exponents are included. -/
 theorem le_of_forall_hasCotype_piLp
-    (h : ∀ n : ℕ, HasCotype (PiLp r (fun _ : Fin n ↦ ℝ)) q C) : r ≤ q := by
+    (h : ∀ n : ℕ, HasCotype (PiLp r (fun _ : Fin n ↦ 𝕜)) q C) : r ≤ q := by
   have key : (q⁻¹).toReal ≤ (r⁻¹).toReal :=
     le_of_forall_rpow_le_mul_rpow (C := C) fun n ↦ by
       have ht := (h (n + 1)).norm_toLp_le
-        (fun i : Fin (n + 1) ↦ PiLp.single r i (1 : ℝ))
-      rw [rademacherSecondMoment_piLp_single] at ht
-      have hnorm : ‖WithLp.toLp q (fun i : Fin (n + 1) ↦
-          (PiLp.single r i (1 : ℝ) : PiLp r (fun _ : Fin (n + 1) ↦ ℝ)))‖ =
-          ‖WithLp.toLp q (Function.const (Fin (n + 1)) (1 : ℝ))‖ :=
-        PiLp.norm_eq_of_forall_norm_eq fun i ↦ by simp
-      rw [hnorm, Function.const_def (y := (1 : ℝ)),
+        (fun i : Fin (n + 1) ↦ PiLp.single r i (1 : 𝕜))
+      rw [← PiLp.norm_norm, rademacherSecondMoment_piLp_single] at ht
+      simp only [PiLp.norm_single, norm_one] at ht
+      rw [Function.const_def (y := (1 : 𝕜)), Function.const_def (y := (1 : ℝ)),
         PiLp.norm_toLp_const', PiLp.norm_toLp_const'] at ht
       simpa using ht
-  have hq : q⁻¹ ≠ ∞ := ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le Fact.out).ne'
-  have hr : r⁻¹ ≠ ∞ := ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le Fact.out).ne'
-  rw [← ENNReal.inv_le_inv, ← ENNReal.ofReal_toReal hq, ← ENNReal.ofReal_toReal hr]
-  exact ENNReal.ofReal_le_ofReal key
+  exact ENNReal.inv_le_inv.mp ((ENNReal.toReal_le_toReal
+    (ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le Fact.out).ne')
+    (ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le Fact.out).ne')).mp key)
 
-variable {E : Type*} [SeminormedAddCommGroup E] [Module ℝ E] {K M : ℝ≥0}
+variable {E : Type*} [SeminormedAddCommGroup E] {K M : ℝ≥0}
 
-/-- If finite real ℓʳ spaces embed with common upper and lower norm bounds, every type
-exponent of the ambient space is at most r. Neither completeness nor closed ranges are needed. -/
+/-- If finite ℓʳ spaces over a normed field embed additively with common upper and lower norm
+bounds, every type exponent of the ambient space is at most r. Neither completeness nor closed
+ranges are needed. -/
 theorem HasType.le_of_uniform_piLp_embeddings (h : HasType E p C)
-    (hblocks : ∀ n : ℕ, ∃ f : PiLp r (fun _ : Fin n ↦ ℝ) →ₗ[ℝ] E,
+    (hblocks : ∀ n : ℕ, ∃ f : PiLp r (fun _ : Fin n ↦ 𝕜) →+ E,
       (∀ x, ‖x‖ ≤ K * ‖f x‖) ∧ (∀ x, ‖f x‖ ≤ M * ‖x‖)) : p ≤ r := by
-  apply le_of_forall_hasType_piLp (C := K * C * M)
+  apply le_of_forall_hasType_piLp (𝕜 := 𝕜) (C := K * C * M)
   intro n
   obtain ⟨f, hK, hM⟩ := hblocks n
   exact h.of_map f hK hM
 
-/-- If finite real ℓʳ spaces embed with common upper and lower norm bounds, every cotype
-exponent of the ambient space is at least r. Neither completeness nor closed ranges are needed. -/
+/-- If finite ℓʳ spaces over a normed field embed additively with common upper and lower norm
+bounds, every cotype exponent of the ambient space is at least r. Neither completeness nor closed
+ranges are needed. -/
 theorem HasCotype.le_of_uniform_piLp_embeddings (h : HasCotype E q C)
-    (hblocks : ∀ n : ℕ, ∃ f : PiLp r (fun _ : Fin n ↦ ℝ) →ₗ[ℝ] E,
+    (hblocks : ∀ n : ℕ, ∃ f : PiLp r (fun _ : Fin n ↦ 𝕜) →+ E,
       (∀ x, ‖x‖ ≤ K * ‖f x‖) ∧ (∀ x, ‖f x‖ ≤ M * ‖x‖)) : r ≤ q := by
-  apply le_of_forall_hasCotype_piLp (C := K * C * M)
+  apply le_of_forall_hasCotype_piLp (𝕜 := 𝕜) (C := K * C * M)
   intro n
   obtain ⟨f, hK, hM⟩ := hblocks n
   exact h.of_map f hK hM
