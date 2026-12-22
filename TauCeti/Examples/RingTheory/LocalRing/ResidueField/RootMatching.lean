@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.DualNumber
-public import TauCeti.Algebra.Polynomial.LinearFactor.LocalRing
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.DualNumber.ResidueField
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
+import TauCeti.RingTheory.LocalRing.ResidueField.RootMatching
 
 /-!
 # Checks for products of linear factors over a local ring
