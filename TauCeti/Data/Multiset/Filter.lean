@@ -36,9 +36,7 @@ Summing the multiplicities of the distinct elements satisfying `p` counts the el
 `Finset.sum_filter_count_eq_countP` for lists.
 
 Removing the copies of `a` from a multiset and adding them back recovers it
-(`Multiset.filter_ne_add_replicate_count`). Over `Option α`, the copies of `none` removed, the
-remaining points are the images under `some` of the values listed by `Multiset.filterMap id`
-(`Multiset.map_some_filterMap_id`).
+(`Multiset.filter_ne_add_replicate_count`).
 
 In a linear order, the cardinality splits into the counts above, below, and at a given element
 (`Multiset.card_eq_countP_gt_add_countP_lt_add_count`).
@@ -70,17 +68,6 @@ theorem map_filter_eq_filter_of_map_eq_self {α : Type*} {s : Multiset α} {f : 
   rw [Multiset.filter_map] at hm
   have h : s.filter (P ∘ f) = s.filter P := Multiset.filter_congr hP
   exact (congrArg (Multiset.map f) h).symm.trans hm
-
-/-- The points `some a` of a multiset over `Option α`: mapping back the values `a` it lists
-recovers the multiset with its copies of `none` removed. -/
-theorem map_some_filterMap_id {α : Type*} (s : Multiset (Option α)) :
-    (s.filterMap id).map some = s.filter (· ≠ none) := by
-  induction s using Multiset.induction_on with
-  | empty => simp
-  | cons a s ih =>
-    cases a with
-    | none => simp [Multiset.filterMap_cons_none, ih]
-    | some a => simp [Multiset.filterMap_cons_some, ih]
 
 /-- Removing the copies of `a` from a multiset and adding them back recovers it. -/
 theorem filter_ne_add_replicate_count {α : Type*} [DecidableEq α] (s : Multiset α) (a : α) :

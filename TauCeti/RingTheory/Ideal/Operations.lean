@@ -237,8 +237,9 @@ theorem mul_mem_pow_add {I : Ideal R} {i j : ℕ} {x y : R} (hx : x ∈ I ^ i) (
 factors. -/
 theorem multiset_prod_mem_pow {I : Ideal R} {s : Multiset R} (h : ∀ a ∈ s, a ∈ I) :
     s.prod ∈ I ^ Multiset.card s := by
-  obtain ⟨l, rfl⟩ := Quot.exists_rep s
-  exact list_prod_mem_pow h
+  obtain ⟨l, rfl⟩ : ∃ l : List R, (l : Multiset R) = s := Quot.exists_rep s
+  simpa only [Multiset.prod_coe, Multiset.coe_card] using
+    list_prod_mem_pow fun a ha ↦ h a (Multiset.mem_coe.mpr ha)
 
 /-- Every element lies in `I ^ 0 = ⊤`. -/
 theorem mem_pow_zero (I : Ideal R) (r : R) : r ∈ I ^ 0 := by
