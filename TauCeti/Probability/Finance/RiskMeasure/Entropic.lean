@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Probability.Finance.RiskMeasure.MinimalPenalty
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
-import TauCeti.InformationTheory.KullbackLeibler.Tilted
 import TauCeti.InformationTheory.KullbackLeibler.Variational
+import TauCeti.Statistics.ExponentialFamily.Basic
 
 /-!
 # The entropic risk measure
@@ -26,11 +26,12 @@ Together with the dual representation of convex risk measures
 (`TauCeti.Finance.isGreatest_sub_minimalPenalty`), this writes the entropic risk measure as
 `max_Q (E_Q[-X] - klDiv Q P / β)`.
 
-Both facts come from the Donsker–Varadhan variational formula for the relative entropy. With
-`f = -β X`, the quantity `β (E_Q[-X] - entropicRisk P β X)` is the Donsker–Varadhan objective
-`∫ f dQ - log ∫ exp f dP`, whose supremum over all positions is `klDiv Q P`. Its value at the
-Gibbs measure `P.tilted (-β X)` is exactly `klDiv (P.tilted (-β X)) P`, so `entropicRisk P β` is a
-pointwise maximum of the affine functions `X ↦ E_Q[-X] - klDiv Q P / β` and hence convex.
+Convexity is that of the log partition function (`TauCeti.convexOn_logPartition`): on a finite
+set, `entropicRisk P β X` is `β⁻¹` times the log partition function of `P`, with the coordinate
+vectors as statistic, at the natural parameter `-β X`. The penalty identity comes from the
+Donsker–Varadhan variational formula for the relative entropy. With `f = -β X`, the quantity
+`β (E_Q[-X] - entropicRisk P β X)` is the Donsker–Varadhan objective `∫ f dQ - log ∫ exp f dP`,
+whose supremum over all positions is `klDiv Q P`.
 
 ## Main definitions
 
@@ -100,15 +101,6 @@ theorem entropicRisk_add_const [NeZero P] (hβ : β ≠ 0)
   field_simp
   ring
 
-/-- Scaling the reference measure by `c` shifts the entropic risk measure by `β⁻¹ log c`, provided
-`exp (-β X)` has a nonzero integral. -/
-theorem entropicRisk_smul_measure {c : ℝ≥0∞} (hc₀ : c ≠ 0) (hc : c ≠ ∞)
-    (hX : ∫ ω, exp (-(β * X ω)) ∂P ≠ 0) :
-    entropicRisk (c • P) β X = entropicRisk P β X + β⁻¹ * log c.toReal := by
-  rw [entropicRisk_def, entropicRisk_def, integral_smul_measure, smul_eq_mul,
-    log_mul (ENNReal.toReal_ne_zero.2 ⟨hc₀, hc⟩) hX]
-  ring
-
 /-- `β` times the gap `E_Q[-X] - entropicRisk P β X` is the Donsker–Varadhan objective of
 `f = -β X`. -/
 private theorem mul_integral_neg_sub_entropicRisk (hβ : β ≠ 0) (Q : Measure Ω) (X : Ω → ℝ) :
@@ -152,24 +144,6 @@ private theorem integral_neg_sub_klDiv_le_entropicRisk (hβ : 0 < β) {Q : Measu
   rw [← mul_integral_neg_sub_entropicRisk hβ.ne'] at h
   rw [sub_le_iff_le_add, ← sub_le_iff_le_add', div_eq_inv_mul, le_inv_mul_iff₀ hβ]
   exact h
-
-/-- **Gibbs equality.** At the Gibbs measure `G = P.tilted (-β X)`, which has finite relative
-entropy to `P`, the lower bound is attained: `E_G[-X] - klDiv G P / β = entropicRisk P β X`. -/
-private theorem integral_neg_sub_klDiv_tilted_eq_entropicRisk (hβ : β ≠ 0) (X : Ω → ℝ) :
-    klDiv (P.tilted fun ω => -(β * X ω)) P ≠ ∞ ∧
-      ∫ ω, -X ω ∂(P.tilted fun ω => -(β * X ω)) -
-          (klDiv (P.tilted fun ω => -(β * X ω)) P).toReal / β = entropicRisk P β X := by
-  set f : Ω → ℝ := fun ω => -(β * X ω)
-  have hexp : Integrable (fun ω => exp (f ω)) P := .of_finite
-  have := isProbabilityMeasure_tilted hexp
-  have hfin : klDiv (P.tilted f) P ≠ ∞ := klDiv_tilted_left_ne_top .of_finite
-  refine ⟨hfin, ?_⟩
-  -- the relative entropy of the Gibbs measure to itself vanishes
-  have h := toReal_klDiv_tilted_right (μ := P.tilted f) (ν := P) .of_finite hexp hfin
-  rw [klDiv_self, ENNReal.toReal_zero] at h
-  have h' := mul_integral_neg_sub_entropicRisk (P := P) hβ (P.tilted f) X
-  field_simp
-  linarith
 
 /-- For a probability measure `P` and `β > 0` on a finite set with the discrete σ-algebra,
 `β · minimalPenalty (entropicRisk P β) Q` is at most the relative entropy `klDiv Q P`. -/
@@ -227,34 +201,19 @@ entropic risk measure is a **convex risk measure**. -/
 theorem isConvexRiskMeasure_entropicRisk [IsFiniteMeasure P] [NeZero P] (hβ : 0 < β) :
     IsConvexRiskMeasure (entropicRisk P β) := by
   refine isConvexRiskMeasure_iff.2 ⟨isMonetaryRiskMeasure_entropicRisk hβ.ne', ?_⟩
-  -- reduce to the normalised probability measure `P'`
-  set P' : Measure Ω := (P Set.univ)⁻¹ • P
-  have hP : P = P Set.univ • P' := by
-    rw [smul_smul, ENNReal.mul_inv_cancel (NeZero.ne' (P Set.univ)).symm (measure_ne_top P _),
-      one_smul]
-  have hshift : entropicRisk P β = fun X =>
-      entropicRisk P' β X + β⁻¹ * log (P Set.univ).toReal := by
-    ext X
-    conv_lhs => rw [hP]
-    exact entropicRisk_smul_measure (NeZero.ne' (P Set.univ)).symm (measure_ne_top P _)
-      (integral_exp_pos .of_finite).ne'
-  rw [hshift]
-  refine ConvexOn.add_const ⟨convex_univ, fun X _ Y _ a b ha hb hab => ?_⟩ _
-  -- the Gibbs measure of `a • X + b • Y` attains the value; the lower bounds give the rest
-  obtain ⟨hfin, heq⟩ :=
-    integral_neg_sub_klDiv_tilted_eq_entropicRisk (P := P') hβ.ne' (a • X + b • Y)
-  set G := P'.tilted fun ω => -(β * (a • X + b • Y) ω)
-  have : IsProbabilityMeasure G := isProbabilityMeasure_tilted .of_finite
-  have hX := integral_neg_sub_klDiv_le_entropicRisk (P := P') hβ hfin X
-  have hY := integral_neg_sub_klDiv_le_entropicRisk (P := P') hβ hfin Y
-  have hlin : ∫ ω, -(a • X + b • Y) ω ∂G = a * ∫ ω, -X ω ∂G + b * ∫ ω, -Y ω ∂G := by
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, neg_add, ← mul_neg]
-    rw [integral_add .of_finite .of_finite, integral_const_mul, integral_const_mul]
-  rw [← heq, hlin, smul_eq_mul, smul_eq_mul]
-  have hk : (klDiv G P').toReal / β = a * ((klDiv G P').toReal / β) +
-      b * ((klDiv G P').toReal / β) := by
-    rw [← add_mul, hab, one_mul]
-  linarith [mul_le_mul_of_nonneg_left hX ha, mul_le_mul_of_nonneg_left hY hb]
+  -- `entropicRisk P β` is `β⁻¹` times the log partition function of `P` with the coordinate
+  -- vectors as statistic, evaluated at `-β X`
+  classical
+  have := Fintype.ofFinite Ω
+  let T : Ω → EuclideanSpace ℝ Ω := fun ω ↦ EuclideanSpace.single ω 1
+  have hspace : TauCeti.naturalParameterSpace P T = Set.univ :=
+    Set.eq_univ_of_forall fun _ ↦ TauCeti.mem_naturalParameterSpace.2 .of_finite
+  have h := ((TauCeti.convexOn_logPartition P T).comp_linearMap
+    ((WithLp.linearEquiv 2 ℝ (Ω → ℝ)).symm.toLinearMap ∘ₗ ((-β) • LinearMap.id))).smul
+    (inv_nonneg.2 hβ.le)
+  rw [hspace, Set.preimage_univ] at h
+  refine h.congr fun X _ ↦ ?_
+  simp [entropicRisk_def, TauCeti.logPartition_def, T, EuclideanSpace.inner_single_right]
 
 /-- **The entropic risk measure.** For a probability measure `P` on a finite set with the discrete
 σ-algebra and `β > 0`, the entropic risk measure `β⁻¹ log E_P[exp (-β X)]` is a convex risk
