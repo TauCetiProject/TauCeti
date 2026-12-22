@@ -27,7 +27,7 @@ public section
 
 namespace CategoryTheory.Linear
 
-variable {R : Type*} [CommRing R] {C : Type*} [Category* C] [Preadditive C] [Linear R C]
+variable {R : Type*} [CommSemiring R] {C : Type*} [Category* C] [Preadditive C] [Linear R C]
 
 /-- If `e - c • 𝟙 X` is nilpotent and the scalar `c` is a unit, then `e` is an isomorphism. -/
 theorem isIso_of_isNilpotent_sub_smul {X : C} {e : X ⟶ X} {c : R}
