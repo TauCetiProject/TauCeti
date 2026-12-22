@@ -8,15 +8,20 @@ module
 public import Mathlib.Algebra.Module.Submodule.EqLocus
 public import Mathlib.LinearAlgebra.Prod
 public import Mathlib.RingTheory.Ideal.Maps
+import TauCeti.Data.Set.Prod
 
 /-!
 # Fibre products of modules
 
 The fibre product of linear maps `f : M₁ →ₗ[R] N` and `g : M₂ →ₗ[R] N` is the submodule
 of `M₁ × M₂` consisting of pairs with equal images. We describe its projections, universal
-property and annihilator. A pair of surjective maps from a common source into the two factors
-lifts surjectively to the fibre product exactly when the kernel of the common composite is
-the sum of the kernels of the two maps.
+property and annihilator. For modules whose additive structures are groups, a pair of surjective
+maps from a common source into the two factors with equal composites lifts surjectively to the
+fibre product exactly when the kernel of the common composite is the sum of the kernels of the
+two maps.
+
+The projections follow the ring pullback API in Mathlib.RingTheory.LocalRing.Pullback,
+and the universal property follows TauCeti.RingTheory.Pullback.
 -/
 
 public section
@@ -31,6 +36,10 @@ variable {R : Type*} [Semiring R] {M₁ M₂ N P : Type*}
 /-- The submodule of pairs having equal images under `f` and `g`. -/
 def pullback : Submodule R (M₁ × M₂) :=
   (f.comp (fst R M₁ M₂)).eqLocus (g.comp (snd R M₁ M₂))
+
+/-- The fibre product is the equal locus of the two composites with the projections. -/
+theorem pullback_def :
+    f.pullback g = (f.comp (fst R M₁ M₂)).eqLocus (g.comp (snd R M₁ M₂)) := (rfl)
 
 @[simp]
 theorem mem_pullback {x : M₁ × M₂} : x ∈ f.pullback g ↔ f x.1 = g x.2 :=
@@ -79,10 +88,9 @@ theorem pullback_hom_ext {u v : P →ₗ[R] f.pullback g}
 
 /-- The first projection is surjective if the second leg of the cospan is. -/
 theorem surjective_pullbackFst (hg : Function.Surjective g) :
-    Function.Surjective (f.pullbackFst g) := by
-  intro x
-  obtain ⟨y, hy⟩ := hg (f x)
-  exact ⟨⟨(x, y), (mem_pullback f g).mpr hy.symm⟩, rfl⟩
+    Function.Surjective (f.pullbackFst g) :=
+  (Function.Pullback.fst_surjective_iff (f := ⇑f) (g := ⇑g)).mpr
+    (Set.subset_range_of_surjective hg _)
 
 /-- The second projection is surjective if the first leg of the cospan is. -/
 theorem surjective_pullbackSnd (hf : Function.Surjective f) :
@@ -110,15 +118,24 @@ end LinearMap
 
 namespace LinearMap
 
-variable {R : Type*} [Semiring R] {M₁ M₂ N P : Type*}
-  [AddCommGroup M₁] [AddCommGroup M₂] [AddCommGroup N] [AddCommGroup P]
-  [Module R M₁] [Module R M₂] [Module R N] [Module R P]
+section
+
+variable {R : Type*} [Semiring R] {M₁ M₂ N : Type*}
+  [AddCommMonoid M₁] [AddCommMonoid M₂] [AddCommGroup N]
+  [Module R M₁] [Module R M₂] [Module R N]
   {f : M₁ →ₗ[R] N} {g : M₂ →ₗ[R] N}
 
 /-- The fibre product is the kernel of the difference of the two composites. -/
 theorem pullback_eq_ker_sub : f.pullback g = (f.comp (fst R M₁ M₂) - g.comp (snd R M₁ M₂)).ker := by
   ext x
   simp [mem_pullback, sub_eq_zero]
+
+end
+
+variable {R : Type*} [Semiring R] {M₁ M₂ N P : Type*}
+  [AddCommGroup M₁] [AddCommGroup M₂] [AddCommGroup N] [AddCommGroup P]
+  [Module R M₁] [Module R M₂] [Module R N] [Module R P]
+  {f : M₁ →ₗ[R] N} {g : M₂ →ₗ[R] N}
 
 /-- Surjective maps `a` and `b` with equal composites induce a surjection to the fibre product
 if and only if every element in the kernel of the common composite lies in `ker a + ker b`. -/
@@ -131,7 +148,8 @@ theorem surjective_pullbackLift_iff {a : P →ₗ[R] M₁} {b : P →ₗ[R] M₂
     obtain ⟨y, hy⟩ := hs ⟨(a x, 0), (mem_pullback f g).mpr hx'⟩
     have he := congrArg Subtype.val hy
     simp only [coe_pullbackLift_apply, Prod.mk.injEq] at he
-    exact Submodule.mem_sup.mpr ⟨x - y, by simp [mem_ker, he.1], y, he.2, sub_add_cancel x y⟩
+    exact Submodule.mem_sup.mpr ⟨x - y, by simp [mem_ker, he.1], y, mem_ker.mpr he.2,
+      sub_add_cancel x y⟩
   · intro hker x
     obtain ⟨u, hu⟩ := ha x.val.1
     obtain ⟨v, hv⟩ := hb x.val.2
