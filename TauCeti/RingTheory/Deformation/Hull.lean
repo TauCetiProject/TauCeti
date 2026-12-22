@@ -25,11 +25,12 @@ become equal after passage to a common higher truncation, by surjectivity of the
 In the classical setting where `Λ → k` is surjective, Schlessinger's theorem characterises the
 functors with a hull by the conditions (H1), (H2) and (H3), and the prorepresentable ones by
 adding (H4), or equivalently as the deformation functors with finite-dimensional tangent space.
-For arbitrary `Λ → k` the conditions remain necessary: (H1) descends along any
-versal formal element, and a hull also gives (H2), since `h_R` satisfies it and the hull is
-injective on tangent spaces, and (H3), since the tangent space `Der_Λ(R, k)` of `h_R` is
-finite-dimensional when `R` is Noetherian and `Ω[k⁄Λ]` is finite over `k`, for instance when `k`
-is of finite type over `Λ`.
+For arbitrary `Λ → k`, (H1) and (H2) remain necessary: (H1) descends along any versal formal
+element, and a hull also gives (H2), since `h_R` satisfies it and the hull is injective on
+tangent spaces. (H3) remains necessary when `Ω[k⁄Λ]` is finite over `k`, for instance when `k` is
+essentially of finite type over `Λ`: then the tangent space `Der_Λ(R, k)` of `h_R` is
+finite-dimensional, as `R` is Noetherian. Without that hypothesis (H3) can fail: for `Λ = ℚ` and
+`k = ℚ(x₁, x₂, …)`, the functor `h_k` is its own hull, but `Der_ℚ(k, k)` is infinite-dimensional.
 
 ## Main declarations
 
@@ -47,10 +48,12 @@ is of finite type over `Λ`.
   `Der_Λ(R, k)` of `h_R` is finite-dimensional when `Ω[k⁄Λ]` is finite over `k`.
 * `TauCeti.Deformation.IsHull.satisfiesH2`,
   `TauCeti.Deformation.IsHull.finiteDimensional_tangentSpace`: a functor with a hull satisfies
-  Schlessinger's conditions (H2) and (H3); (H1) holds already for a versal formal element.
+  Schlessinger's condition (H2), and (H3) when `Ω[k⁄Λ]` is finite over `k`; (H1) holds already
+  for a versal formal element.
 * `TauCeti.Deformation.IsProrepresentable.isDeformationFunctor`,
   `TauCeti.Deformation.IsProrepresentable.finiteDimensional_tangentSpace`: a prorepresentable
-  functor satisfies (RS) and has a finite-dimensional tangent space.
+  functor satisfies (RS), and has a finite-dimensional tangent space when `Ω[k⁄Λ]` is finite
+  over `k`.
 
 ## References
 
