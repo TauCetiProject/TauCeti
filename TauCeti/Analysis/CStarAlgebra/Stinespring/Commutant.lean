@@ -134,11 +134,16 @@ private noncomputable def commutantLift (T : H →L[ℂ] H) (hT : ∀ a, Commute
       fun x ↦ by simpa using
         φ.norm_toPreStinespring_lTensor_le hT (φ.ofPreStinespring x)).completion
 
+private theorem commutantLift_coe_preStinespring {T : H →L[ℂ] H} (hT : ∀ a, Commute (φ a) T)
+    (x : φ.PreStinespring) :
+    φ.commutantLift T hT x =
+      φ.toPreStinespring ((T : H →ₗ[ℂ] H).lTensor A (φ.ofPreStinespring x)) := by
+  simp [commutantLift, ContinuousLinearMap.completion_apply_coe]
+
 private theorem commutantLift_coe {T : H →L[ℂ] H} (hT : ∀ a, Commute (φ a) T) (a : A) (ξ : H) :
     φ.commutantLift T hT (φ.toPreStinespring (a ⊗ₜ[ℂ] ξ)) =
       φ.toPreStinespring (a ⊗ₜ[ℂ] T ξ) := by
-  rw [commutantLift, ContinuousLinearMap.completion_apply_coe]
-  simp
+  simp [commutantLift_coe_preStinespring]
 
 /-- **Lifting the commutant.** If the range of a star homomorphism `ρ : B → B(H)` commutes with the
 range of the completely positive map `φ : A → B(H)`, then `ρ` lifts to the star homomorphism
@@ -155,13 +160,12 @@ noncomputable def stinespringCommutantHom : B →⋆ₙₐ[ℂ] (φ.Stinespring 
     induction x, y using UniformSpace.Completion.induction_on₂ with
     | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
     | ih x y =>
-      rw [commutantLift, commutantLift, ContinuousLinearMap.completion_apply_coe,
-        ContinuousLinearMap.completion_apply_coe, UniformSpace.Completion.inner_coe,
-        UniformSpace.Completion.inner_coe]
+      rw [commutantLift_coe_preStinespring, commutantLift_coe_preStinespring,
+        UniformSpace.Completion.inner_coe, UniformSpace.Completion.inner_coe]
       have := φ.inner_toPreStinespring_lTensor (h · (star b)) (φ.ofPreStinespring x)
         (φ.ofPreStinespring y)
-      rw [← ContinuousLinearMap.star_eq_adjoint, ← map_star, star_star] at this
-      simpa using this
+      rwa [← ContinuousLinearMap.star_eq_adjoint, ← map_star, star_star,
+        toPreStinespring_ofPreStinespring, toPreStinespring_ofPreStinespring] at this
 
 @[simp]
 theorem stinespringCommutantHom_toPreStinespring_tmul (b : B) (a : A) (ξ : H) :
