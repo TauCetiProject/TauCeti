@@ -22,12 +22,17 @@ first morphism, as two distinguished triangles on the same morphism are isomorph
 first result, this shows that the pretriangulation of the idempotent completion is unique
 (`TauCeti/CategoryTheory/Triangulated/Karoubi/Triangulated.lean`).
 
+If a class of objects is closed under cones, so is its retract closure: the cone of a morphism
+between retracts is a retract of the cone of a morphism between the ambient objects.
+
 ## Main results
 
 * `CategoryTheory.Pretriangulated.distinguished_of_retract`: retracts of distinguished triangles
   are distinguished.
 * `CategoryTheory.Pretriangulated.ext_of_subset`: a pretriangulation whose distinguished triangles
   are distinguished for a second pretriangulation equals it.
+* `CategoryTheory.ObjectProperty.isTriangulatedClosed₃_retractClosure`: the retract closure of a
+  class closed under cones is closed under cones.
 
 ## References
 
@@ -81,3 +86,32 @@ theorem ext_of_subset {P₁ P₂ : Pretriangulated C}
   exact P₁.isomorphic_distinguished _ hT₁ _ e
 
 end CategoryTheory.Pretriangulated
+
+namespace CategoryTheory.ObjectProperty
+
+open Limits Pretriangulated
+
+variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
+  [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
+
+/-- **The retract closure of a class closed under cones is closed under cones**: if
+`X ⟶ Y ⟶ Z ⟶ X⟦1⟧` is distinguished and `X` and `Y` are retracts of objects of `P`, then so is
+`Z`. -/
+instance isTriangulatedClosed₃_retractClosure (P : ObjectProperty C) [P.IsTriangulatedClosed₃] :
+    P.retractClosure.IsTriangulatedClosed₃ := by
+  refine .mk' fun T hT ⟨X', hX', ⟨r₁⟩⟩ ⟨Y', hY', ⟨r₂⟩⟩ ↦ ?_
+  obtain ⟨Z', g, h, hT'⟩ := distinguished_cocone_triangle (r₁.r ≫ T.mor₁ ≫ r₂.i)
+  -- The cone `Z` maps to the cone `Z'` of `X' ⟶ X ⟶ Y ⟶ Y'` and back.
+  obtain ⟨α, hα₁, hα₂⟩ :=
+    complete_distinguished_triangle_morphism T _ hT hT' r₁.i r₂.i (by simp)
+  obtain ⟨β, hβ₁, hβ₂⟩ :=
+    complete_distinguished_triangle_morphism _ T hT' hT r₁.r r₂.r (by simp)
+  dsimp at hα₁ hα₂ hβ₁ hβ₂
+  have : IsIso (α ≫ β) := isIso₃_of_isIso₁₂
+    (Triangle.homMk T T (𝟙 _) (𝟙 _) (α ≫ β) (by simp) (by simp [reassoc_of% hα₁, hβ₁])
+      (by simp [← hβ₂, ← reassoc_of% hα₂, ← Functor.map_comp])) hT hT (IsIso.id _) (IsIso.id _)
+  let s : Retract T.obj₃ Z' := ⟨α, β ≫ inv (α ≫ β), by rw [← Category.assoc, IsIso.hom_inv_id]⟩
+  obtain ⟨Z'', hZ'', ⟨e⟩⟩ := P.ext_of_isTriangulatedClosed₃' _ hT' hX' hY'
+  exact ⟨Z'', hZ'', ⟨s.trans (Retract.ofIso e)⟩⟩
+
+end CategoryTheory.ObjectProperty

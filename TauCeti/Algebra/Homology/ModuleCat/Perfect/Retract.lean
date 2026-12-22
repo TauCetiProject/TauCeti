@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Perfect.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Bounds
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.CategoryTheory.Retract.Basic
+import TauCeti.CategoryTheory.Triangulated.Retract
 
 /-!
 # Retracts of perfect complexes of modules are perfect
@@ -62,24 +64,6 @@ private theorem of_retract_single {K : DerivedCategory (ModuleCat.{v} A)} {F : M
     (by rw [← ModuleCat.hom_comp, ρ.retract, ModuleCat.hom_id])
   exact (ModuleCat.isPerfect_single X n).of_iso e
 
-/-- If `F ⟶ K ⟶ K' ⟶ F⟦1⟧` is distinguished, `F` is perfect and `K` is a retract of a perfect
-object, then so is `K'`. -/
-private theorem retractClosure_obj₃ {T : Triangle (DerivedCategory (ModuleCat.{v} A))}
-    (hT : T ∈ distTriang _) (h₁ : IsPerfect A T.obj₁)
-    (h₂ : ObjectProperty.retractClosure (IsPerfect A) T.obj₂) :
-    ObjectProperty.retractClosure (IsPerfect A) T.obj₃ := by
-  obtain ⟨L, hL, ⟨r⟩⟩ := h₂
-  obtain ⟨L', g, h, hT'⟩ := distinguished_cocone_triangle (T.mor₁ ≫ r.i)
-  -- The cone `K'` maps to the cone `L'` of `F ⟶ K ⟶ L` and back.
-  obtain ⟨α, hα₁, hα₂⟩ := complete_distinguished_triangle_morphism T _ hT hT' (𝟙 _) r.i (by simp)
-  obtain ⟨β, hβ₁, hβ₂⟩ := complete_distinguished_triangle_morphism _ T hT' hT (𝟙 _) r.r (by simp)
-  dsimp at hα₁ hα₂ hβ₁ hβ₂
-  have : IsIso (α ≫ β) := isIso₃_of_isIso₁₂
-    (Triangle.homMk T T (𝟙 _) (𝟙 _) (α ≫ β) (by simp) (by simp [reassoc_of% hα₁, hβ₁])
-      (by simp [← hβ₂, ← hα₂])) hT hT (IsIso.id _) (IsIso.id _)
-  exact ⟨L', ObjectProperty.ext_of_isTriangulatedClosed₃ (IsPerfect A) _ hT' h₁ hL,
-    ⟨⟨α, β ≫ inv (α ≫ β), by rw [← Category.assoc, IsIso.hom_inv_id]⟩⟩⟩
-
 /-- A retract `K` of a perfect object with cohomology in degrees `≤ b` receives a map from a
 finitely generated projective module placed in degree `b` which is an epimorphism on `Hᵇ`. -/
 private theorem exists_epi_of_retractClosure {K : DerivedCategory (ModuleCat.{v} A)}
@@ -133,7 +117,9 @@ private theorem of_retractClosure_of_leftOrthogonal (a : ℤ) (n : ℕ) :
         (((singleFunctors _).shiftIso 1 (a + n) (a + (n + 1 : ℕ)) (by push_cast; ring)).app F).symm
         (leftOrthogonal_le_Q_obj F' (sub_one_lt a))
     have hK' := ih K' (ObjectProperty.ext_of_isTriangulatedClosed₂ _ _
-      (rot_of_distTriang _ hT) ha hF₁) (retractClosure_obj₃ hT hF hK)
+      (rot_of_distTriang _ hT) ha hF₁)
+      (ObjectProperty.ext_of_isTriangulatedClosed₃ _ _ hT
+        (ObjectProperty.le_retractClosure _ _ hF) hK)
     exact ObjectProperty.ext_of_isTriangulatedClosed₂ (IsPerfect A) _ hT hF hK'
 
 /-- **A retract of a perfect object of `D(A)` is perfect.** -/

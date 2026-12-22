@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Basic
 public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
+import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 
 /-!
 # Cohomological bounds and maps out of K-projective complexes
@@ -16,19 +17,16 @@ nonzero morphism in `D(C)` to an object with cohomology in degrees `< a`: such a
 represented by a complex vanishing in degrees `≥ a`, and morphisms out of `P` are represented by
 chain maps. If instead `M` has cohomology in degrees `≤ b`, a morphism `P ⟶ M` which is an
 epimorphism on `Hᵇ` can be replaced by one from the single term `Pᵇ[-b]`, still an epimorphism on
-`Hᵇ`; the cone of the new morphism has cohomology in degrees `< b` only. These are the two halves
-of the induction which peels off the top cohomology of an object using projective objects.
+`Hᵇ`; the cone of the new morphism has cohomology in degrees `< b` only
+(`DerivedCategory.isLE_obj₃_of_epi`). These are the two halves of the induction which peels off the
+top cohomology of an object using projective objects.
 
 ## Main results
 
 * `DerivedCategory.leftOrthogonal_le_Q_obj`: a K-projective complex vanishing below `a` is left
   orthogonal to the objects with cohomology in degrees `< a`.
-* `DerivedCategory.epi_homologyFunctor_map_Q_map_iff`: a chain map is an epimorphism on `Hⁿ`
-  exactly when its image in the derived category is.
 * `DerivedCategory.exists_epi_homologyFunctor_map_singleFunctor`: the replacement of a morphism
   out of a K-projective complex by a morphism out of one of its terms.
-* `DerivedCategory.isLE_obj₃_of_epi`: the cone of a morphism of objects with cohomology in degrees
-  `≤ b` which is an epimorphism on `Hᵇ` has cohomology in degrees `< b`.
 -/
 
 public section
@@ -55,14 +53,6 @@ theorem leftOrthogonal_le_Q_obj (P : CochainComplex C ℤ) [P.IsKProjective] {a 
     · exact (P.isZero_of_isStrictlyGE a i hi).eq_of_src _ _
     · exact (L.isZero_of_isStrictlyLE b i (by lia)).eq_of_tgt _ _
   rw [← cancel_mono e.hom, ← hφ, hφ₀, Functor.map_zero, zero_comp]
-
-/-- A chain map is an epimorphism on cohomology in degree `n` exactly when its image in the derived
-category is. -/
-theorem epi_homologyFunctor_map_Q_map_iff {K L : CochainComplex C ℤ} (φ : K ⟶ L) (n : ℤ) :
-    Epi ((homologyFunctor C n).map (Q.map φ)) ↔ Epi (homologyMap φ n) :=
-  (MorphismProperty.epimorphisms C).arrow_mk_iso_iff
-    (Arrow.isoMk ((homologyFunctorFactors C n).app K) ((homologyFunctorFactors C n).app L)
-      (homologyFunctorFactors_hom_naturality φ n).symm)
 
 /-- Let `M` be an object of the derived category with cohomology in degrees `≤ b`. If a morphism
 `P ⟶ M` from a K-projective complex `P` is an epimorphism on `Hᵇ`, then so is some morphism
@@ -95,16 +85,5 @@ theorem exists_epi_homologyFunctor_map_singleFunctor (P : CochainComplex C ℤ) 
   have := (epi_homologyFunctor_map_Q_map_iff ψ b).2 hψ
   rw [Functor.map_comp, Functor.map_comp]
   infer_instance
-
-/-- In a distinguished triangle `X ⟶ Y ⟶ Z ⟶ X⟦1⟧` such that `X` and `Y` have cohomology in degrees
-`≤ b` and `X ⟶ Y` is an epimorphism on `Hᵇ`, the cohomology of `Z` lies in degrees `< b`. -/
-theorem isLE_obj₃_of_epi (T : Triangle (DerivedCategory C)) (hT : T ∈ distTriang _) {n b : ℤ}
-    (hnb : n + 1 = b) (h₁ : T.obj₁.IsLE b) (h₂ : T.obj₂.IsLE b)
-    (h : Epi ((homologyFunctor C b).map T.mor₁)) : T.obj₃.IsLE n := by
-  refine (isLE_iff _ _).2 fun i hi ↦ (HomologySequence.exact₃ T hT i (i + 1)).isZero_of_both_zeros
-    ?_ ((T.obj₁.isZero_of_isLE b (i + 1) (by lia)).eq_of_tgt _ _)
-  obtain rfl | hi' := eq_or_ne i b
-  · exact (HomologySequence.epi_homologyMap_mor₁_iff T hT i).1 h
-  · exact (T.obj₂.isZero_of_isLE b i (by lia)).eq_of_src _ _
 
 end DerivedCategory
