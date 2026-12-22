@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Randomized.Basic
 public import TauCeti.Probability.Martingale.Difference.Bochner
-import TauCeti.MeasureTheory.Function.Lp.FiniteFamily
+import TauCeti.MeasureTheory.Function.Lp.CountableFamily
 import TauCeti.MeasureTheory.Function.Lp.DisjointIndicator
 
 /-!
