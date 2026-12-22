@@ -38,7 +38,8 @@ grids.
 
 * `Monotone.gridPredictablePart_eq_predictablePart_count`: the value at `t` is `A j`, where `j` is
   the number of indices `k < N` with `g k < t`. The special cases are
-  `Monotone.gridPredictablePart_of_mem_Ioc`, `Monotone.gridPredictablePart_apply_grid` and
+  `Monotone.gridPredictablePart_eq_predictablePart_of_mem_Ioc`,
+  `Monotone.gridPredictablePart_apply_grid` and
   `Monotone.gridPredictablePart_eq_predictablePart_of_le`.
 * `TauCeti.stronglyAdapted_gridPredictablePart` and
   `TauCeti.isStronglyPredictable_gridPredictablePart`: the extension is adapted and predictable.
@@ -140,10 +141,15 @@ theorem isStronglyPredictable_gridPredictablePart [LinearOrder ι] [OrderBot ι]
   exact Finset.stronglyMeasurable_fun_sum _ fun k _ ↦
     ℱ.stronglyMeasurable_indicator_Ioi_predictable (g k) stronglyMeasurable_condExp
 
-section LinearOrder
+end TauCeti
 
-variable [LinearOrder ι] [Nonempty ι] {X : ι → Ω → E} {ℱ : Filtration ι mΩ} {g : ℕ → ι} {N : ℕ}
-  {τ : Ω → WithTop ι}
+namespace MeasureTheory.IsStoppingTime
+
+open TauCeti
+
+variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [LinearOrder ι] [Nonempty ι] {X : ι → Ω → E}
+  {ℱ : Filtration ι mΩ} {g : ℕ → ι} {N : ℕ} {τ : Ω → WithTop ι}
 
 /-- The compensator along a grid is integrable at every almost surely finite stopping time. -/
 theorem integrable_stoppedValue_gridPredictablePart [CompleteSpace E] (hτ : IsStoppingTime ℱ τ)
@@ -157,9 +163,7 @@ theorem integrable_stoppedValue_gridPredictablePart [CompleteSpace E] (hτ : IsS
   simp only [stoppedValue, gridPredictablePart_apply, indicator_apply, mem_ofPred_eq, Set.mem_Ioi,
     ← ht, WithTop.untopA, WithTop.untopD_coe, WithTop.coe_lt_coe]
 
-end LinearOrder
-
-end TauCeti
+end MeasureTheory.IsStoppingTime
 
 namespace Monotone
 
@@ -173,6 +177,7 @@ section Preorder
 variable [Preorder ι] {X : ι → Ω → E} {ℱ : Filtration ι mΩ} {g : ℕ → ι} {N : ℕ}
 
 /-- The compensator along a grid vanishes up to the first grid time. -/
+@[simp]
 theorem gridPredictablePart_eq_zero_of_le (hg : Monotone g) {t : ι} (ht : t ≤ g 0) :
     gridPredictablePart X ℱ μ g N t = 0 := by
   ext ω
@@ -207,8 +212,8 @@ theorem stoppedValue_gridPredictablePart [Nonempty ι] (hg : Monotone g) {τ : �
 omit [DecidableLT ι] in
 /-- The compensator along a grid is equal on `(g j, g (j + 1)]` to the discrete compensator at
 `j + 1`. -/
-theorem gridPredictablePart_of_mem_Ioc (hg : Monotone g) {j : ℕ} (hj : j < N) {t : ι}
-    (ht : t ∈ Set.Ioc (g j) (g (j + 1))) :
+theorem gridPredictablePart_eq_predictablePart_of_mem_Ioc (hg : Monotone g) {j : ℕ}
+    (hj : j < N) {t : ι} (ht : t ∈ Set.Ioc (g j) (g (j + 1))) :
     gridPredictablePart X ℱ μ g N t =
       predictablePart (fun k ↦ X (g k)) (ℱ.comp hg) μ (j + 1) := by
   classical
@@ -247,6 +252,7 @@ private theorem gridPredictablePart_eq_predictablePart_of_forall_le (hg : Monoto
 
 /-- The compensator along a grid is equal at a grid time `g j` to the discrete compensator
 at `j`. -/
+@[simp]
 theorem gridPredictablePart_apply_grid (hg : Monotone g) {j : ℕ} (hj : j ≤ N) :
     gridPredictablePart X ℱ μ g N (g j) =
       predictablePart (fun k ↦ X (g k)) (ℱ.comp hg) μ j :=
@@ -254,20 +260,22 @@ theorem gridPredictablePart_apply_grid (hg : Monotone g) {j : ℕ} (hj : j ≤ N
 
 /-- The compensator along a grid is constant after the last grid time, equal to the last value of
 the discrete compensator. -/
+@[simp]
 theorem gridPredictablePart_eq_predictablePart_of_le (hg : Monotone g) {t : ι} (ht : g N ≤ t) :
     gridPredictablePart X ℱ μ g N t = predictablePart (fun k ↦ X (g k)) (ℱ.comp hg) μ N :=
   hg.gridPredictablePart_eq_predictablePart_of_forall_le le_rfl ht
     fun _ hk hk' ↦ absurd hk' hk.not_gt
 
 /-- At a grid time `g j`, the compensator along the grid is almost surely `X (g j)` minus the
-conditional expectation of the last value of the discrete martingale part. -/
+conditional expectation of the last value of the discrete martingale part, as soon as `X (g j)` is
+known at time `g j`. -/
 theorem gridPredictablePart_ae_eq_sub_condExp_martingalePart [CompleteSpace E] (hg : Monotone g)
-    [SigmaFiniteFiltration μ (ℱ.comp hg)] (hX : StronglyAdapted (ℱ.comp hg) fun k ↦ X (g k))
-    (hint : ∀ k, Integrable (X (g k)) μ) {j : ℕ} (hj : j ≤ N) :
+    [SigmaFiniteFiltration μ (ℱ.comp hg)] (hint : ∀ k, Integrable (X (g k)) μ) {j : ℕ}
+    (hX : StronglyMeasurable[ℱ (g j)] (X (g j))) (hj : j ≤ N) :
     gridPredictablePart X ℱ μ g N (g j) =ᵐ[μ]
       X (g j) - μ[martingalePart (fun k ↦ X (g k)) (ℱ.comp hg) μ N | ℱ (g j)] := by
-  have h := (martingale_martingalePart (μ := μ) hX hint).condExp_ae_eq hj
-  rw [Filtration.comp_apply] at h
+  rw [← ℱ.comp_apply hg] at hX ⊢
+  have h := condExp_martingalePart_ae_eq hint hX hj
   rw [hg.gridPredictablePart_apply_grid hj, predictablePart_eq_sub]
   exact .sub .rfl h.symm
 
@@ -282,14 +290,14 @@ variable [LinearOrder ι] [Nonempty ι] {X : ι → Ω → E} {ℱ : Filtration 
 time `τ`, the expectation of the compensator is that of `X` at the next grid time (the first grid
 time at or after `τ`, or `g N` if there is none) minus that of `X (g 0)`. -/
 theorem integral_stoppedValue_gridPredictablePart [CompleteSpace E] (hg : Monotone g)
-    [SigmaFiniteFiltration μ (ℱ.comp hg)] (hX : StronglyAdapted (ℱ.comp hg) fun k ↦ X (g k))
-    (hint : ∀ k, Integrable (X (g k)) μ) (hτ : IsStoppingTime ℱ τ) (hτ_top : ∀ᵐ ω ∂μ, τ ω ≠ ⊤) :
+    [SigmaFiniteFiltration μ (ℱ.comp hg)] (hint : ∀ k, Integrable (X (g k)) μ)
+    (hτ : IsStoppingTime ℱ τ) (hτ_top : ∀ᵐ ω ∂μ, τ ω ≠ ⊤) :
     ∫ ω, stoppedValue (gridPredictablePart X ℱ μ g N) τ ω ∂μ =
       ∫ ω, X (g (Nat.count (fun k ↦ (g k : WithTop ι) < τ ω) N)) ω ∂μ - ∫ ω, X (g 0) ω ∂μ := by
   have hσ := hτ.count_comp hg N
   have hσN (ω : Ω) : (Nat.count (fun k ↦ (g k : WithTop ι) < τ ω) N : WithTop ℕ) ≤ N :=
     WithTop.coe_le_coe.2 (Nat.count_le _)
-  have h := setIntegral_predictablePart_sub_stoppedValue hX hint hσ hσN .univ
+  have h := setIntegral_predictablePart_sub_stoppedValue hint hσ hσN .univ
   rw [setIntegral_univ, setIntegral_univ,
     integral_sub (integrable_predictablePart hint N)
       (integrable_stoppedValue ℕ hσ (integrable_predictablePart hint) hσN),
@@ -315,17 +323,18 @@ variable {Ω ι E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [Preorde
 /-- For a submartingale, almost every path of the compensator along a grid is nondecreasing. -/
 theorem monotone_gridPredictablePart (hX : Submartingale X ℱ μ) (hg : Monotone g) (N : ℕ) :
     ∀ᵐ ω ∂μ, Monotone (gridPredictablePart X ℱ μ g N · ω) := by
-  filter_upwards [hX.ae_forall_condExp_sub_nonneg hg] with ω hω s t hst
-  refine Finset.sum_le_sum fun k _ ↦ ?_
-  by_cases hk : g k < s
-  · simp [hk, hk.trans_le hst]
-  · exact (indicator_of_notMem hk _).trans_le (indicator_nonneg (fun _ _ ↦ hω k) t)
+  classical
+  filter_upwards [(hX.comp hg).monotone_predictablePart] with ω hω s t hst
+  simp only [hg.gridPredictablePart_eq_predictablePart_count]
+  exact hω (Nat.count_mono_left fun _ _ h ↦ h.trans_le hst)
 
 /-- For a submartingale, almost every path of the compensator along a grid is nonnegative. -/
 theorem gridPredictablePart_nonneg (hX : Submartingale X ℱ μ) (hg : Monotone g) (N : ℕ) :
     ∀ᵐ ω ∂μ, ∀ t, 0 ≤ gridPredictablePart X ℱ μ g N t ω := by
-  filter_upwards [hX.ae_forall_condExp_sub_nonneg hg] with ω hω t
-  exact Finset.sum_nonneg fun k _ ↦ indicator_nonneg (fun _ _ ↦ hω k) t
+  classical
+  filter_upwards [(hX.comp hg).predictablePart_nonneg] with ω hω t
+  rw [hg.gridPredictablePart_eq_predictablePart_count]
+  exact hω _
 
 /-- For a submartingale, almost every path of the compensator along a grid is bounded by the last
 value of the discrete compensator. -/
@@ -333,9 +342,10 @@ theorem gridPredictablePart_le_predictablePart (hX : Submartingale X ℱ μ) (hg
     (N : ℕ) :
     ∀ᵐ ω ∂μ, ∀ t, gridPredictablePart X ℱ μ g N t ω ≤
       predictablePart (fun k ↦ X (g k)) (ℱ.comp hg) μ N ω := by
-  filter_upwards [hX.ae_forall_condExp_sub_nonneg hg] with ω hω t
-  simp only [gridPredictablePart_apply, predictablePart, Finset.sum_apply, Filtration.comp_apply]
-  exact Finset.sum_le_sum fun k _ ↦ indicator_le_self' (fun _ _ ↦ hω k) t
+  classical
+  filter_upwards [(hX.comp hg).monotone_predictablePart] with ω hω t
+  rw [hg.gridPredictablePart_eq_predictablePart_count]
+  exact hω (Nat.count_le _)
 
 end MeasureTheory.Submartingale
 
@@ -353,8 +363,8 @@ theorem IsClassDL.uniformIntegrable_stoppedValue_gridPredictablePart (hD : IsCla
     (hτ : ∀ i, IsStoppingTime ℱ (τ i)) (hτ_top : ∀ i, ∀ᵐ ω ∂μ, τ i ω ≠ ⊤) :
     UniformIntegrable (fun i ↦ stoppedValue (gridPredictablePart X ℱ μ (g i) (N i)) (τ i)) 1 μ := by
   refine (hD.uniformIntegrable_predictablePart hX T hg hgN).ae_mono
-    (fun i ↦ (integrable_stoppedValue_gridPredictablePart (hτ i)
-      (hτ_top i)).aestronglyMeasurable) fun i ↦ ?_
+    (fun i ↦ ((hτ i).integrable_stoppedValue_gridPredictablePart (hτ_top i)).aestronglyMeasurable)
+    fun i ↦ ?_
   filter_upwards [hX.gridPredictablePart_nonneg (hg i) (N i),
     hX.gridPredictablePart_le_predictablePart (hg i) (N i)] with ω h0 hle
   rw [stoppedValue, eNorm_le_iff_norm_le, Real.norm_eq_abs, Real.norm_eq_abs]

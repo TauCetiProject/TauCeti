@@ -21,6 +21,7 @@ public section
 
 /-- For an antitone predicate `p`, the numbers below `Nat.count p n` are the numbers `k < n` which
 satisfy `p`. -/
+@[simp, grind =]
 theorem Nat.lt_count_iff_of_antitone {p : ℕ → Prop} [DecidablePred p] (hp : Antitone p) {k n : ℕ} :
     k < n.count p ↔ k < n ∧ p k := by
   rw [count_eq_card_filter_range, ← Finset.mem_iff_lt_card_of_isLowerSet, Finset.mem_filter,
