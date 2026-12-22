@@ -52,23 +52,6 @@ open Flow
 
 variable {X : Type*} [MetricSpace X] {g : Flow ℝ X}
 
-/-- Moving a pair by the flow for a time `s`, of either sign, over which the flow moves no point by
-more than `δ / 2`, at most doubles the radius `δ` of its local strong stable set. -/
-private theorem apply_mem_localStrongStableSet_two_mul {δ s : ℝ}
-    (hη : ∀ u : ℝ, |u| ≤ |s| → ∀ a, dist (g u a) a ≤ δ / 2) {x y : X}
-    (hy : y ∈ g.localStrongStableSet x δ) :
-    g s y ∈ g.localStrongStableSet (g s x) (2 * δ) := by
-  rw [mem_localStrongStableSet_iff] at hy
-  have h₀ := hy.1 0 le_rfl
-  rw [g.map_zero_apply, g.map_zero_apply] at h₀
-  refine (apply_mem_localStrongStableSet_iff s).2 ⟨fun t ht ↦ ?_, hy.2⟩
-  rcases le_total 0 t with ht₀ | ht₀
-  · linarith [hy.1 t ht₀, dist_nonneg.trans h₀]
-  · have ht' : |t| ≤ |s| := by
-      rw [abs_of_nonpos ht₀, abs_of_nonpos (ht.trans ht₀)]
-      exact neg_le_neg ht
-    linarith [dist_triangle4 (g t x) x y (g t y), hη t ht' x, hη t ht' y, dist_comm y (g t y)]
-
 /-- The time shifts `v t` and the local product points `w t` of the orbits of `x` and `y`, the
 second run with a time lag `r` without large jumps, move along with the flow: `v t - r t` and
 `g (-(t + r t)) (w t)` do not depend on `t`. -/
@@ -95,14 +78,10 @@ private theorem phase_sub_lag_eq_and_apply_neg_eq {δ τ e : ℝ} (hτ : 0 < τ)
       refine hu.trans ?_
       rw [show σ = (t' - t) + (r t' - r t) by ring]
       exact (abs_add_le _ _).trans (by linarith [hrt.2])
-    have hs := apply_mem_localStrongStableSet_two_mul hσ₀ hws
-    have hu := apply_mem_localStrongStableSet_two_mul (g := g.reverse) (s := -σ)
-      (fun u hu a ↦ by
-        rw [reverse_apply]
-        exact hσ₀ (-u) (by rwa [abs_neg, ← abs_neg σ]) a)
-      ((localStrongStableSet_reverse (g := g)).symm ▸ hwu)
-    rw [localStrongStableSet_reverse, reverse_apply, reverse_apply, neg_neg, ← g.map_add,
-      show σ + (t + r t) = t' + r t' by ring] at hu
+    have hs := apply_mem_localStrongStableSet_of_dist_le hσ₀ hws
+    have hu := apply_mem_localStrongUnstableSet_of_dist_le hσ₀ hwu
+    rw [show δ + 2 * (δ / 2) = 2 * δ by ring] at hs hu
+    rw [← g.map_add, show σ + (t + r t) = t' + r t' by ring] at hu
     rw [← g.map_add, ← g.map_add,
       show σ + v t + t = v t + (r t' - r t) + t' by ring, g.map_add] at hs
     have hshift : v t + (r t' - r t) ∈ Icc (-(2 * δ)) (2 * δ) := by
@@ -182,21 +161,13 @@ theorem exists_apply_eq_of_forall_dist_lt [CompactSpace X]
         ∃ u : ℝ, |u| < ε ∧ y = g u x := by
   obtain ⟨δ₀, hδ₀, hbr⟩ := h.existsUnique_phase_point
   obtain ⟨δs, hδs, κ, hκ, c, hc, hs, hu⟩ := h.contraction
-  have hdisp {η : ℝ} (hη : 0 < η) :
-      ∃ τ > (0 : ℝ), ∀ u : ℝ, |u| ≤ τ → ∀ a, dist (g u a) a ≤ η := by
-    obtain ⟨τ, hτ, hball⟩ := Metric.eventually_nhds_iff.1
-      (Metric.tendstoUniformly_iff.1 (g.tendstoUniformly_nhds 0) η hη)
-    refine ⟨τ / 2, half_pos hτ, fun u hu a ↦ ?_⟩
-    have := hball (y := u) (by rw [dist_zero_right, Real.norm_eq_abs]; linarith) a
-    rw [g.map_zero_apply, dist_comm] at this
-    exact this.le
   -- the scale `δ`, small enough for the lag, at most `2 δ`, to move points by at most `δs / 4`
-  obtain ⟨τ₁, hτ₁, hdisp₁⟩ := hdisp (η := δs / 4) (by positivity)
+  obtain ⟨τ₁, hτ₁, hdisp₁⟩ := g.exists_pos_forall_abs_le_dist_apply_le (η := δs / 4) (by positivity)
   obtain ⟨δ, hδ, hδle⟩ := exists_between (show 0 < min (min (δ₀ / 2) (τ₁ / 2)) (min (δs / 2) ε) by
     positivity)
   simp only [lt_min_iff] at hδle
   obtain ⟨⟨hδδ₀, hδτ₁⟩, hδδs, hδε⟩ := hδle
-  obtain ⟨τ, hτ, hdisp₂⟩ := hdisp (half_pos hδ)
+  obtain ⟨τ, hτ, hdisp₂⟩ := g.exists_pos_forall_abs_le_dist_apply_le (half_pos hδ)
   obtain ⟨e₁, he₁, hprod⟩ := hbr δ ⟨hδ, by linarith⟩
   obtain ⟨e₂, he₂, huniq⟩ := hbr (2 * δ) ⟨by positivity, by linarith⟩
   refine ⟨min (min e₁ e₂) (min δ (τ / 2)), by positivity, fun x y r hr₀ hr hxy ↦ ?_⟩
@@ -221,6 +192,6 @@ theorem isExpansiveFlow [CompactSpace X] (h : HasFlowHyperbolicLocalProductStruc
     fun t ↦ by simpa using hxy t⟩
   filter_upwards [(hs.sub continuous_id).continuousAt.eventually (Metric.closedBall_mem_nhds _ hα)]
     with t' ht'
-  exact ht'
+  simpa only [Real.dist_eq, Pi.sub_apply, id_eq] using ht'
 
 end TauCeti.HasFlowHyperbolicLocalProductStructure
