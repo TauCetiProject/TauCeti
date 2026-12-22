@@ -17,6 +17,7 @@ import TauCeti.Data.Set.Image
 import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.GeneralLinearGroup
 
 /-!
 # The completions of a CM field at finitely many conjugation-stable places
@@ -70,6 +71,9 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
 
 ## Main results
 
+* `NumberField.IsCMField.exists_forall_mem_sIntegralAdeles_conjClosure`: for some finite `S`, the
+  elements of a finite subset of `Eˣ` and their inverses, a finite set of finite adeles, and the
+  entries of an invertible matrix and of its inverse are integral outside `S ∪ conj S`.
 * `NumberField.IsCMField.CompletionsAt.restrict_star`: restriction commutes with conjugation.
 * `NumberField.IsCMField.CompletionsAt.extendByZero_star`: so does extension by zero.
 * `NumberField.IsCMField.CompletionsAt.star_apply`: the components of a conjugate.
@@ -95,6 +99,10 @@ Cayley coordinates (`Matrix.unitaryGroupOf.topologicalClosure_map_eq_of_exists_s
   the strong approximation step and the choice of open set in
   `New.Core.exists_form_pos_and_unit` in `src/Lib/Adelic/Landherr.lean` of `grh-lean`
   (<https://github.com/lsernau/grh-lean>, commit `72fead1`).
+* `exists_forall_mem_sIntegralAdeles_conjClosure` is adapted from
+  `New.Filling.exists_places_integralOff` in `src/New/Spanning/MainTerm/FillingLevel.lean` of
+  <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
+  which descends from `grh-lean` (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -128,6 +136,27 @@ theorem conjPlace_mem_conjClosure {S : Finset (HeightOneSpectrum (𝓞 E))}
     {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ conjClosure S) : w.conjPlace ∈ conjClosure S := by
   rw [← Set.mem_preimage, preimage_conjPlace_conjClosure]
   exact hw
+
+/-- **Finitely many data are integral outside finitely many places and their conjugates.** Let `T₀`
+be a finite set of nonzero elements of `E`, `A` a finite set of finite adeles, and `b` an invertible
+matrix over the finite adeles. There is a finite set `S` of finite places such that, outside
+`S ∪ conj S`, the elements of `T₀` and their inverses, the elements of `A`, and the entries of `b`
+and of `b⁻¹` are integral. -/
+theorem exists_forall_mem_sIntegralAdeles_conjClosure {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (T₀ : Finset Eˣ) (A : Finset 𝔸ᶠ[E]) (b : GL ι 𝔸ᶠ[E]) :
+    ∃ S : Finset (HeightOneSpectrum (𝓞 E)),
+      (∀ t ∈ T₀,
+        algebraMap E 𝔸ᶠ[E] t ∈ FiniteAdeleRing.sIntegralAdeles (𝓞 E) E (conjClosure S) ∧
+        algebraMap E 𝔸ᶠ[E] ↑t⁻¹ ∈ FiniteAdeleRing.sIntegralAdeles (𝓞 E) E (conjClosure S)) ∧
+      (∀ a ∈ A, a ∈ FiniteAdeleRing.sIntegralAdeles (𝓞 E) E (conjClosure S)) ∧
+      ∀ i j, b.val i j ∈ FiniteAdeleRing.sIntegralAdeles (𝓞 E) E (conjClosure S) ∧
+        b⁻¹.val i j ∈ FiniteAdeleRing.sIntegralAdeles (𝓞 E) E (conjClosure S) := by
+  obtain ⟨S, hT, hA, hb⟩ :=
+    (FiniteAdeleRing.eventually_forall_mem_sIntegralAdeles T₀ A b).exists
+  have h := FiniteAdeleRing.sIntegralAdeles_mono (𝓞 E) E
+    (Set.subset_union_left : (S : Set (HeightOneSpectrum (𝓞 E))) ⊆ conjClosure S)
+  exact ⟨S, fun t ht ↦ ⟨h (hT t ht).1, h (hT t ht).2⟩, fun a ha ↦ h (hA a ha),
+    fun i j ↦ ⟨h (hb i j).1, h (hb i j).2⟩⟩
 
 variable (E) in
 /-- **The completions of `E` at `S ∪ conj S`**: for a finite set `S` of finite places of a CM

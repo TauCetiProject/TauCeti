@@ -61,6 +61,9 @@ trivial at complementary sets of places
   `GL_n(𝔸ᶠ)` commute when their components commute at every place.
 * `IsDedekindDomain.FiniteAdeleRing.commute_of_forall_map_proj_eq_one_or`: two elements of
   `GL_n(𝔸ᶠ)` commute when at every place one of them has component `1`.
+* `IsDedekindDomain.FiniteAdeleRing.eventually_forall_mem_sIntegralAdeles`: finitely many units
+  of `K` and their inverses, finitely many finite adeles, and the entries of an element of
+  `GL_n(𝔸ᶠ)` and of its inverse are integral outside every sufficiently large finite set of places.
 
 ## References
 
@@ -131,6 +134,22 @@ theorem commute_of_forall_map_proj_eq_one_or {x y : GL ι (FiniteAdeleRing R K)}
       exact Commute.one_left _
     · rw [hv]
       exact Commute.one_right _
+
+/-! ### Integrality outside finitely many places -/
+
+/-- **Finitely many data are integral outside finitely many places.** Let `T` be a finite set of
+units of `K`, `A` a finite set of finite adeles, and `b` an invertible matrix over the finite
+adeles. For all sufficiently large finite sets `S` of places, the elements of `T` and their
+inverses, the elements of `A`, and the entries of `b` and of `b⁻¹` are integral outside `S`. -/
+theorem eventually_forall_mem_sIntegralAdeles (T : Finset Kˣ) (A : Finset (FiniteAdeleRing R K))
+    (b : GL ι (FiniteAdeleRing R K)) :
+    ∀ᶠ S : Finset (HeightOneSpectrum R) in Filter.atTop,
+      (∀ t ∈ T, algebraMap K (FiniteAdeleRing R K) t ∈ sIntegralAdeles R K S ∧
+        algebraMap K (FiniteAdeleRing R K) ↑t⁻¹ ∈ sIntegralAdeles R K S) ∧
+      (∀ a ∈ A, a ∈ sIntegralAdeles R K S) ∧
+      ∀ i j, b.val i j ∈ sIntegralAdeles R K S ∧ b⁻¹.val i j ∈ sIntegralAdeles R K S := by
+  simp only [Filter.eventually_and, Filter.eventually_all, Filter.eventually_all_finset,
+    eventually_mem_sIntegralAdeles, implies_true, and_self]
 
 /-! ### Matrices placed at a single place -/
 
