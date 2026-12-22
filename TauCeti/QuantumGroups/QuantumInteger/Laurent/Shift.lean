@@ -7,6 +7,10 @@ module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
 
+import Mathlib.Algebra.Polynomial.AlgebraMap
+import Mathlib.LinearAlgebra.Pi
+import Mathlib.Tactic
+
 /-!
 # Shifts of the upper argument of a Gaussian binomial
 
@@ -18,11 +22,16 @@ after any specialization `v ↦ q`, including roots of unity.
 
 * `TauCeti.signedLaurentQuantumBinomial_sub_natCast`: the expansion of `[x - s choose a]_v`, a
   quantum form of inclusion and exclusion.
+* `TauCeti.eq_zero_of_sum_mul_algebraMap_laurentQuantumBinomial_eq_zero`: for units `uₖ` of a
+  commutative `ℤ[v, v⁻¹]`-algebra, a linear relation between the functions
+  `n ↦ uₖⁿ [n choose k]_v`, `k < M`, that holds for all large `n` is trivial.
 * `TauCeti.exists_algebraMap_laurentQuantumBinomial_ne_zero`: in a nontrivial `ℤ[v, v⁻¹]`-algebra,
   `[n choose a]` is nonzero for arbitrarily large `n`.
-* `TauCeti.eq_zero_of_sum_mul_algebraMap_laurentQuantumBinomial_eq_zero`: a linear relation between
-  the functions `n ↦ v^((M - 1 - k) n) [n choose k]_v`, `k < M`, that holds for all large `n` is
-  trivial.
+
+The proof of the independence uses the shift `E` of sequences. By Pascal's rule, a product of
+factors `E - a` with units `a` kills `n ↦ uₖⁿ [n choose k]_v`. A sequence that such a product
+kills is determined by its values at large `n`, so the relation holds for all `n`, and
+`n = 0, 1, …, M - 1` give that the coefficients are zero.
 -/
 
 public section
@@ -30,6 +39,8 @@ public section
 namespace TauCeti
 
 open Finset LaurentPolynomial
+open Polynomial (X aeval)
+open scoped Polynomial
 
 /-- Pascal's rule for `[x - s choose a + 1]`, solved for `[x - s - 1 choose a + 1]`. -/
 private theorem signedLaurentQuantumBinomial_sub_succ (x : ℤ) (s a : ℕ) :
@@ -92,92 +103,112 @@ theorem signedLaurentQuantumBinomial_sub_natCast (x : ℤ) (s a : ℕ) :
         push_cast
         ring
 
-variable {R : Type*} [CommRing R] [Algebra ℤ[T;T⁻¹] R]
+variable {R : Type*} [CommRing R]
+
+/-- The shift `f ↦ (n ↦ f (n + 1))` of sequences. -/
+private def shiftEnd (R : Type*) [CommRing R] : Module.End R (ℕ → R) :=
+  LinearMap.funLeft R R Nat.succ
+
+private theorem aeval_shiftEnd_X_sub_C (a : R) (f : ℕ → R) (n : ℕ) :
+    aeval (shiftEnd R) (X - Polynomial.C a) f n = f (n + 1) - a * f n := by
+  simp [shiftEnd, LinearMap.funLeft_apply, Module.algebraMap_end_apply]
+
+/-- If a product of factors `E - a`, for the shift `E` and units `a`, kills a sequence that is zero
+for all large `n`, then the sequence is zero. -/
+private theorem eq_zero_of_aeval_shiftEnd_eq_zero {p : R[X]}
+    (hp : p ∈ Submonoid.closure {p : R[X] | ∃ a : Rˣ, p = X - Polynomial.C (a : R)}) (n₀ : ℕ)
+    (f : ℕ → R) (hf : ∀ n, n₀ ≤ n → f n = 0) :
+    (∀ n, n₀ ≤ n → aeval (shiftEnd R) p f n = 0) ∧ (aeval (shiftEnd R) p f = 0 → f = 0) := by
+  induction hp using Submonoid.closure_induction generalizing f with
+  | mem p hp =>
+    obtain ⟨a, rfl⟩ := hp
+    refine ⟨fun n hn => ?_, fun h => ?_⟩
+    · rw [aeval_shiftEnd_X_sub_C, hf n hn, hf (n + 1) (by omega), mul_zero, sub_zero]
+    · have hstep (n : ℕ) (hn : f (n + 1) = 0) : f n = 0 := by
+        have := congrFun h n
+        rw [aeval_shiftEnd_X_sub_C, hn, zero_sub, Pi.zero_apply, neg_eq_zero] at this
+        exact a.isUnit.mul_right_eq_zero.1 this
+      have hall (m n : ℕ) (hn : n₀ ≤ n + m) : f n = 0 := by
+        induction m generalizing n with
+        | zero => exact hf n hn
+        | succ m ih => exact hstep n (ih (n + 1) (by omega))
+      exact funext fun n => hall n₀ n (by omega)
+  | one => exact ⟨by simpa using hf, by simp⟩
+  | mul p q _ _ hp hq =>
+    rw [map_mul, mul_apply_eq_comp]
+    exact ⟨(hp _ (hq f hf).1).1, fun h => (hq f hf).2 ((hp _ (hq f hf).1).2 h)⟩
+
+variable [Algebra ℤ[T;T⁻¹] R]
+
+/-- The sequence `n ↦ uⁿ [n choose k]` is killed by a product of factors `E - a` with `a` a unit. -/
+private theorem exists_aeval_shiftEnd_eq_zero (k : ℕ) (u : Rˣ) :
+    ∃ p ∈ Submonoid.closure {p : R[X] | ∃ a : Rˣ, p = X - Polynomial.C (a : R)},
+      aeval (shiftEnd R) p (fun n => (u : R) ^ n *
+        algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomial n k)) = 0 := by
+  let w (j : ℤ) : Rˣ := ((isUnit_T j).map (algebraMap ℤ[T;T⁻¹] R)).unit
+  have hw (j : ℤ) : (w j : R) = algebraMap ℤ[T;T⁻¹] R (T j) := IsUnit.unit_spec _
+  induction k generalizing u with
+  | zero =>
+    refine ⟨X - Polynomial.C (u : R), Submonoid.subset_closure ⟨u, rfl⟩, funext fun n => ?_⟩
+    rw [aeval_shiftEnd_X_sub_C, laurentQuantumBinomial_zero_right,
+      laurentQuantumBinomial_zero_right, pow_succ', mul_assoc, sub_self, Pi.zero_apply]
+  | succ k ih =>
+    obtain ⟨p, hp, h⟩ := ih (u * w (-1))
+    refine ⟨p * (X - Polynomial.C ((u * w (k + 1) : Rˣ) : R)),
+      mul_mem hp (Submonoid.subset_closure ⟨_, rfl⟩), ?_⟩
+    rw [map_mul, mul_apply_eq_comp]
+    -- Pascal's rule: the last factor lowers `k` and replaces `u` by `u v⁻¹`.
+    have hE : aeval (shiftEnd R) (X - Polynomial.C ((u * w (k + 1) : Rˣ) : R))
+        (fun n => (u : R) ^ n * algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomial n (k + 1))) =
+        ((u * w k : Rˣ) : R) • fun n => ((u * w (-1) : Rˣ) : R) ^ n *
+          algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomial n k) := by
+      funext n
+      have ht : algebraMap ℤ[T;T⁻¹] R (T (-((n : ℤ) - k))) =
+          algebraMap ℤ[T;T⁻¹] R (T k) * algebraMap ℤ[T;T⁻¹] R (T (-1)) ^ n := by
+        rw [← map_pow, T_pow, ← map_mul, ← T_add]
+        congr 2
+        ring
+      rw [aeval_shiftEnd_X_sub_C, laurentQuantumBinomial_succ_succ', map_add, map_mul, map_mul, ht,
+        Pi.smul_apply, smul_eq_mul, Units.val_mul, Units.val_mul, Units.val_mul, hw, hw, hw]
+      ring
+    rw [hE, map_smul, h, smul_zero]
+
+/-- The functions `n ↦ uₖⁿ [n choose k]`, for units `uₖ` of a commutative `ℤ[v, v⁻¹]`-algebra, are
+independent for large `n`: a linear relation between those with `k < M` that holds for all large `n`
+is trivial. The units may be `1`. -/
+theorem eq_zero_of_sum_mul_algebraMap_laurentQuantumBinomial_eq_zero {M n₀ : ℕ} {φ : ℕ → R}
+    (u : ℕ → Rˣ) (h : ∀ n, n₀ ≤ n → ∑ k ∈ range M, φ k * ((u k : R) ^ n *
+      algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomial n k)) = 0)
+    {k : ℕ} (hk : k < M) : φ k = 0 := by
+  let b (k n : ℕ) : R := (u k : R) ^ n * algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomial n k)
+  choose p hp hpb using fun k => exists_aeval_shiftEnd_eq_zero k (u k)
+  have hb (k : ℕ) : aeval (shiftEnd R) (p k) (b k) = 0 := hpb k
+  -- The product of the operators for `k < M` kills the relation, which therefore holds for all `n`.
+  have hall : ∑ k ∈ range M, φ k • b k = 0 := by
+    refine (eq_zero_of_aeval_shiftEnd_eq_zero (prod_mem fun k (_ : k ∈ range M) => hp k) n₀ _
+      fun n hn => by simpa [b] using h n hn).2 ?_
+    rw [map_sum]
+    refine sum_eq_zero fun k hk => ?_
+    rw [map_smul, ← prod_erase_mul _ _ hk, map_mul, mul_apply_eq_comp, hb k, map_zero,
+      smul_zero]
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    have hk0 : ∑ j ∈ range M, φ j * b j k = 0 := by simpa using congrFun hall k
+    rw [sum_eq_single_of_mem k (mem_range.2 hk) fun j _ hj => ?_] at hk0
+    · simp only [b, laurentQuantumBinomial_self, map_one, mul_one] at hk0
+      exact ((u k).isUnit.pow k).mul_left_eq_zero.1 hk0
+    · rcases lt_or_gt_of_ne hj with hj | hj
+      · rw [ih j hj (hj.trans hk), zero_mul]
+      · simp [b, laurentQuantumBinomial_eq_zero_of_lt hj]
 
 /-- In a nontrivial `ℤ[v, v⁻¹]`-algebra, for instance at a root of unity, `[n choose a]` is nonzero
 for arbitrarily large `n`. -/
 theorem exists_algebraMap_laurentQuantumBinomial_ne_zero [Nontrivial R] (a n₀ : ℕ) :
     ∃ n, n₀ ≤ n ∧ algebraMap ℤ[T;T⁻¹] R (laurentQuantumBinomial n a) ≠ 0 := by
-  induction a with
-  | zero => exact ⟨n₀, le_rfl, by simp⟩
-  | succ a ih =>
-    by_contra! h
-    obtain ⟨n, hn, hne⟩ := ih
-    refine hne ?_
-    have hp := congrArg (algebraMap ℤ[T;T⁻¹] R) (laurentQuantumBinomial_succ_succ n a)
-    rw [map_add, map_mul, map_mul, h _ (by omega), h _ hn, mul_zero, add_zero] at hp
-    exact (((isUnit_T _).map (algebraMap ℤ[T;T⁻¹] R)).mul_right_eq_zero).1 hp.symm
-
-/-- The Pascal rule for `[n + 1 choose j + 1]`, with the powers of `v` used below. -/
-private theorem T_mul_laurentQuantumBinomial_succ_succ (M j n : ℕ) :
-    T ((((M + 1 : ℕ) : ℤ) - 1 - (j + 1 : ℕ)) * (n + 1 : ℕ)) *
-        laurentQuantumBinomial (n + 1) (j + 1) =
-      T ((M : ℤ) - 1) * T (((M : ℤ) - 1 - j) * n) * T (-(n : ℤ)) * laurentQuantumBinomial n j +
-        T M * T ((((M + 1 : ℕ) : ℤ) - 1 - (j + 1 : ℕ)) * n) *
-          laurentQuantumBinomial n (j + 1) := by
-  have e1 : (T ((((M + 1 : ℕ) : ℤ) - 1 - (j + 1 : ℕ)) * (n + 1 : ℕ)) : ℤ[T;T⁻¹]) *
-      T (-((n : ℤ) - j)) = T ((M : ℤ) - 1) * T (((M : ℤ) - 1 - j) * n) * T (-(n : ℤ)) := by
-    simp only [← T_add]
-    congr 1
-    push_cast
-    ring
-  have e2 : (T ((((M + 1 : ℕ) : ℤ) - 1 - (j + 1 : ℕ)) * (n + 1 : ℕ)) : ℤ[T;T⁻¹]) *
-      T ((j : ℤ) + 1) = T M * T ((((M + 1 : ℕ) : ℤ) - 1 - (j + 1 : ℕ)) * n) := by
-    simp only [← T_add]
-    congr 1
-    push_cast
-    ring
-  rw [laurentQuantumBinomial_succ_succ']
-  linear_combination laurentQuantumBinomial n j * e1 + laurentQuantumBinomial n (j + 1) * e2
-
-/-- A linear relation between the functions `n ↦ v^((M - 1 - k) n) [n choose k]`, `k < M`, that
-holds for all large `n` is trivial. This is over any commutative `ℤ[v, v⁻¹]`-algebra. -/
-theorem eq_zero_of_sum_mul_algebraMap_laurentQuantumBinomial_eq_zero {M n₀ : ℕ} {φ : ℕ → R}
-    (h : ∀ n, n₀ ≤ n → ∑ k ∈ range M, φ k *
-      algebraMap ℤ[T;T⁻¹] R (T (((M : ℤ) - 1 - k) * n) * laurentQuantumBinomial n k) = 0)
-    {k : ℕ} (hk : k < M) : φ k = 0 := by
-  induction M generalizing φ k with
-  | zero => omega
-  | succ M ih =>
-    -- The operator `f ↦ (n ↦ f (n + 1) - v^M f n)` removes the term `k = 0`.
-    have hu (n : ℤ) : IsUnit (algebraMap ℤ[T;T⁻¹] R (T n)) := (isUnit_T n).map _
-    have hs (j : ℕ) (hj : j < M) : φ (j + 1) = 0 := by
-      refine (hu ((M : ℤ) - 1)).mul_left_eq_zero.1 (ih (φ := fun j =>
-        φ (j + 1) * algebraMap ℤ[T;T⁻¹] R (T ((M : ℤ) - 1))) (fun n hn => ?_) hj)
-      refine (hu (-(n : ℤ))).mul_left_eq_zero.1 ?_
-      have h1 := h (n + 1) (by omega)
-      have h0 := h n hn
-      rw [sum_range_succ'] at h1 h0
-      rw [sum_mul]
-      have key (j : ℕ) : φ (j + 1) * algebraMap ℤ[T;T⁻¹] R (T ((M : ℤ) - 1)) *
-          algebraMap ℤ[T;T⁻¹] R (T (((M : ℤ) - 1 - j) * n) * laurentQuantumBinomial n j) *
-            algebraMap ℤ[T;T⁻¹] R (T (-(n : ℤ))) =
-          φ (j + 1) * algebraMap ℤ[T;T⁻¹] R (T ((((M + 1 : ℕ) : ℤ) - 1 - (j + 1 : ℕ)) *
-            (n + 1 : ℕ)) * laurentQuantumBinomial (n + 1) (j + 1)) -
-          algebraMap ℤ[T;T⁻¹] R (T M) * (φ (j + 1) * algebraMap ℤ[T;T⁻¹] R
-            (T ((((M + 1 : ℕ) : ℤ) - 1 - (j + 1 : ℕ)) * n) *
-              laurentQuantumBinomial n (j + 1))) := by
-        have e := congrArg (algebraMap ℤ[T;T⁻¹] R) (T_mul_laurentQuantumBinomial_succ_succ M j n)
-        rw [e]
-        simp only [map_add, map_mul]
-        ring
-      rw [sum_congr rfl fun j _ => key j, sum_sub_distrib, ← mul_sum]
-      have e3 : algebraMap ℤ[T;T⁻¹] R (T ((((M + 1 : ℕ) : ℤ) - 1 - (0 : ℕ)) * (n + 1 : ℕ)) *
-          laurentQuantumBinomial (n + 1) 0) = algebraMap ℤ[T;T⁻¹] R (T M) *
-            algebraMap ℤ[T;T⁻¹] R (T ((((M + 1 : ℕ) : ℤ) - 1 - (0 : ℕ)) * n) *
-              laurentQuantumBinomial n 0) := by
-        rw [← map_mul, laurentQuantumBinomial_zero_right, laurentQuantumBinomial_zero_right,
-          mul_one, mul_one, ← T_add]
-        congr 2
-        push_cast
-        ring
-      linear_combination h1 - algebraMap ℤ[T;T⁻¹] R (T M) * h0 - φ 0 * e3
-    cases k with
-    | succ j => exact hs j (by omega)
-    | zero =>
-      have h0 := h n₀ le_rfl
-      rw [sum_range_succ', sum_eq_zero fun j hj => by rw [hs j (mem_range.1 hj), zero_mul],
-        zero_add, laurentQuantumBinomial_zero_right, mul_one] at h0
-      exact (hu _).mul_left_eq_zero.1 h0
+  by_contra! h
+  refine one_ne_zero (α := R) ?_
+  simpa using eq_zero_of_sum_mul_algebraMap_laurentQuantumBinomial_eq_zero (M := a + 1) (n₀ := n₀)
+    (φ := fun k => if k = a then (1 : R) else 0) (fun _ => 1)
+    (fun n hn => by simp [h n hn]) (Nat.lt_succ_self a)
 
 end TauCeti
