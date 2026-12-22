@@ -17,15 +17,17 @@ AdaGrad-Norm updates `b (k + 1) = √(b k ^ 2 + ‖∇ f (x k)‖ ^ 2)` and
 three extreme cases.
 
 * **A large initial accumulator.** If `η * K ≤ b 0`, every step is a gradient step whose size
-  `η / b (k + 1)` is at most `1 / K`, as for gradient descent on a `K`-smooth function. On the
-  half square `K / 2 * ‖x‖ ^ 2 + c` each step then multiplies the iterate by
+  `s = η / b (k + 1)` satisfies `s * K ≤ 1`, the step-size condition of gradient descent on a
+  `K`-smooth function; when `0 < K` this says `s ≤ 1 / K`. On the half square
+  `K / 2 * ‖x‖ ^ 2 + c` with `0 ≤ η`, each step then multiplies the iterate by
   `1 - η / b (k + 1) * K ∈ [0, 1]`, so the norms of the iterates never increase. Whatever `b 0`,
   the iterates tend to the minimizer `0` when `0 < K` and `0 < η`.
-* **A tiny initial accumulator.** Whatever `b 0`, the first step size `η / b 1` is at most
-  `η / ‖∇ f (x 0)‖`, so the first step has length at most `η`. With `b 0 = 0` it is a normalized
-  gradient step of length exactly `η`, so the bound `TauCeti.adaGradNorm_norm_sub_le` on the step
-  length is attained.
-* **A constant function.** The gradients vanish, so the accumulator and the iterates never move.
+* **A tiny initial accumulator.** Whatever `b 0`, if `0 ≤ η` and `∇ f (x 0) ≠ 0`, the first step
+  size `η / b 1` is at most `η / ‖∇ f (x 0)‖`; and if `0 ≤ η`, the first step has length at most
+  `η`. With `b 0 = 0` and `∇ f (x 0) ≠ 0` it is a normalized gradient step of length exactly `η`,
+  so the bound `TauCeti.adaGradNorm_norm_sub_le` on the step length is attained.
+* **A constant function.** The gradients vanish, so the iterates never move, and the accumulator
+  never moves when `0 ≤ b 0`.
 
 ## References
 
@@ -41,8 +43,8 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteS
 
 /-! ### A large initial accumulator -/
 
-/-- If `η * K ≤ b 0`, AdaGrad-Norm is gradient descent with the step sizes `η / b (k + 1)`, each
-at most `1 / K`. -/
+/-- If `η * K ≤ b 0`, AdaGrad-Norm is gradient descent with step sizes `s = η / b (k + 1)`
+satisfying `s * K ≤ 1`, that is, `s ≤ 1 / K` when `0 < K`. -/
 example {K : ℝ≥0} {f : E → ℝ} (hb : ∀ k, b (k + 1) = √(b k ^ 2 + ‖∇ f (x k)‖ ^ 2))
     (hx : ∀ k, x (k + 1) = x k - (η / b (k + 1)) • ∇ f (x k)) (h0 : η * K ≤ b 0) (k : ℕ) :
     x (k + 1) = gradientStep f (η / b (k + 1)) (x k) ∧ η / b (k + 1) * K ≤ 1 :=
@@ -81,31 +83,29 @@ example {K : ℝ≥0} {c : ℝ} (hK : 0 < K) (hη : 0 < η)
     rw [hgrad]
     simpa using lipschitzWith_smul (K : ℝ) (β := E)
   have hm (y : E) : c ≤ K / 2 * ‖y‖ ^ 2 + c := le_add_of_nonneg_left (by positivity)
-  have h := (tendsto_gradient_adaGradNorm hf hm hη hb hx).const_smul ((K : ℝ)⁻¹)
-  rw [smul_zero] at h
-  refine h.congr fun k ↦ ?_
-  rw [hgrad, smul_smul, inv_mul_cancel₀ (NNReal.coe_ne_zero.2 hK.ne'), one_smul]
+  refine (tendsto_const_smul_iff₀ (NNReal.coe_ne_zero.2 hK.ne')).mp ?_
+  simpa only [hgrad, smul_zero] using tendsto_gradient_adaGradNorm hf hm hη hb hx
 
 /-! ### A tiny initial accumulator -/
 
-/-- Whatever the initial accumulator, the first step size `η / b 1` is at most
-`η / ‖∇ f (x 0)‖`. -/
+/-- Whatever the initial accumulator, if `0 ≤ η` and `∇ f (x 0) ≠ 0`, the first step size
+`η / b 1` is at most `η / ‖∇ f (x 0)‖`. -/
 example {f : E → ℝ} (hη : 0 ≤ η) (hb : b 1 = √(b 0 ^ 2 + ‖∇ f (x 0)‖ ^ 2))
     (hg : ∇ f (x 0) ≠ 0) : η / b 1 ≤ η / ‖∇ f (x 0)‖ :=
   div_le_div_of_nonneg_left hη (norm_pos_iff.2 hg)
     (adaGradNorm_norm_le_succ (g := fun k ↦ ∇ f (x k)) hb)
 
 /-- With `b 0 = 0`, the first step of AdaGrad-Norm is the normalized gradient step
-`x 0 - (η / ‖∇ f (x 0)‖) • ∇ f (x 0)`, of length exactly `η` when `∇ f (x 0) ≠ 0`: the bound
-`TauCeti.adaGradNorm_norm_sub_le` on the step length is attained. -/
+`x 0 - (η / ‖∇ f (x 0)‖) • ∇ f (x 0)`, of length exactly `η` when `0 ≤ η` and `∇ f (x 0) ≠ 0`:
+the bound `TauCeti.adaGradNorm_norm_sub_le` on the step length is attained. -/
 example {f : E → ℝ} (hη : 0 ≤ η) (hb0 : b 0 = 0) (hb : b 1 = √(b 0 ^ 2 + ‖∇ f (x 0)‖ ^ 2))
     (hx : x 1 = x 0 - (η / b 1) • ∇ f (x 0)) (hg : ∇ f (x 0) ≠ 0) :
     b 1 = ‖∇ f (x 0)‖ ∧ ‖x 1 - x 0‖ = η := by
   have hb1 : b 1 = ‖∇ f (x 0)‖ := by
     rw [hb, hb0, zero_pow two_ne_zero, zero_add, Real.sqrt_sq (norm_nonneg _)]
   refine ⟨hb1, ?_⟩
-  rw [hx, sub_sub_cancel_left, norm_neg, norm_smul, hb1, Real.norm_of_nonneg (by positivity),
-    div_mul_cancel₀ η (norm_ne_zero_iff.2 hg)]
+  rw [hx, sub_sub_cancel_left, norm_neg, hb1, div_eq_mul_inv]
+  exact norm_smul_inv_norm' (𝕜 := ℝ) hη hg
 
 /-! ### A constant function -/
 
@@ -118,6 +118,5 @@ example {c : ℝ} (hb0 : 0 ≤ b 0) (hb : ∀ k, b (k + 1) = √(b k ^ 2 + ‖�
   induction k with
   | zero => exact ⟨rfl, rfl⟩
   | succ k ih =>
-    rw [hb, hx, hgrad, Pi.zero_apply, norm_zero, zero_pow two_ne_zero, add_zero, smul_zero,
-      sub_zero, ih.1, Real.sqrt_sq hb0]
-    exact ⟨rfl, ih.2⟩
+    rw [hb k, hx k, hgrad]
+    simp [ih.1, ih.2, Real.sqrt_sq hb0]

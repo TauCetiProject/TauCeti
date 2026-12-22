@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Optimization.LipschitzSmooth
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Optimization.GradientDescent.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Order.Filter.AtTopBot.Defs
@@ -116,7 +117,7 @@ end Accumulator
 
 section Step
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {g x : ℕ → F} {b : ℕ → ℝ} {η : ℝ}
+variable {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F] {g x : ℕ → F} {b : ℕ → ℝ} {η : ℝ}
   {k : ℕ}
 
 /-- **The steps of AdaGrad-Norm have length at most `η`.** If
@@ -124,11 +125,9 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {g x : ℕ → F
 `‖x (k + 1) - x k‖ ≤ η`, whatever `b k` is: the accumulator `b (k + 1)` is at least `‖g k‖`. -/
 theorem adaGradNorm_norm_sub_le (hη : 0 ≤ η) (hb : b (k + 1) = √(b k ^ 2 + ‖g k‖ ^ 2))
     (hx : x (k + 1) = x k - (η / b (k + 1)) • g k) : ‖x (k + 1) - x k‖ ≤ η := by
-  have hg := adaGradNorm_norm_le_succ hb
-  have h0 : 0 ≤ b (k + 1) := (norm_nonneg _).trans hg
-  rw [hx, sub_sub_cancel_left, norm_neg, norm_smul, Real.norm_of_nonneg (div_nonneg hη h0),
-    div_mul_eq_mul_div, mul_div_assoc]
-  exact mul_le_of_le_one_right hη (div_le_one_of_le₀ hg h0)
+  rw [hx, sub_sub_cancel_left, norm_neg, div_eq_mul_inv, mul_smul, norm_smul_of_nonneg hη]
+  exact mul_le_of_le_one_right hη
+    (norm_inv_smul_le_one_of_norm_le ((adaGradNorm_norm_le_succ hb).trans (le_abs_self _)))
 
 end Step
 
