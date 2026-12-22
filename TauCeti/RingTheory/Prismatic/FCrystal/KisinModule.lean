@@ -91,8 +91,12 @@ private theorem oneTmul_mem_span_range_toOverPrismFrobenius (hE : IsUnit (algebr
   have hm := Submodule.image_span_subset_span
     (ModuleCat.ExtendScalars.oneTmul (algebraMap S L) M.toModuleCat) (Set.range M.frobenius)
     ⟨_, LinearMap.hasHeightLE_iff.mp hM m, rfl⟩
-  rw [← Set.range_comp, map_smulₛₗ, map_pow] at hm
-  exact (P.smul_mem_iff' (hE.pow h).unit).mp hm
+  have hφ : ⇑(ModuleCat.ExtendScalars.oneTmul (algebraMap S L) M.toModuleCat) ∘ ⇑M.frobenius =
+      M.toOverPrismFrobenius L :=
+    funext fun m ↦ (toOverPrismFrobenius_apply L M m).symm
+  rw [← Set.range_comp, hφ, map_smulₛₗ, map_pow] at hm
+  refine (P.smul_mem_iff' (hE.pow h).unit).mp ?_
+  rwa [Units.smul_def, IsUnit.unit_spec]
 
 /-- The linearization `L ⊗_{S,σ} M → L ⊗_S M`, `s ⊗ m ↦ s • (1 ⊗ φ m)`, of the Frobenius of a
 Kisin module is bijective when `E` is a unit of `L`. -/
@@ -156,7 +160,7 @@ theorem isEffective_toOverPrism (hE : IsUnit (algebraMap S L E)) (M : KisinModul
   have := isIso_linearization_toOverPrismFrobenius hE M
   unfold toOverPrism
   rw [OverPrism.isEffective_ofFrobenius_iff]
-  exact fun m ↦ ⟨M.frobenius m, rfl⟩
+  exact fun m ↦ ⟨M.frobenius m, (toOverPrismFrobenius_apply L M m).symm⟩
 
 variable (σ L) in
 /-- The functor from Kisin modules to F-crystals over `(S, σ)` with coefficients in an `S`-algebra
