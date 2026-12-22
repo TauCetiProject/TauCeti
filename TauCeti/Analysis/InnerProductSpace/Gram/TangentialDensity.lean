@@ -51,16 +51,12 @@ theorem exists_pos_abs_sqrt_detRatio_sub_one_le (r : ℕ) :
   let eL := e.toContinuousLinearEquiv
   let L := (eL : S →L[ℝ] F) ∘L B ∘L (eL.symm : F →L[ℝ] S)
   have hB : ‖B - 1‖ ≤ ‖A - 1‖ := by
-    refine opNorm_le_bound _ (norm_nonneg _) fun z ↦ ?_
-    have heval : (B - 1) z = S.orthogonalProjectionOnto ((A - 1) (z : E)) := by
+    have heval : B - 1 = S.orthogonalProjectionOnto ∘L (A - 1) ∘L S.subtypeL := by
+      ext z : 1
+      change (B - 1) z = S.orthogonalProjectionOnto ((A - 1) (z : E))
       simp [B, sub_apply, map_sub, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
     rw [heval]
-    calc
-      _ ≤ ‖S.orthogonalProjectionOnto‖ * ‖(A - 1) (z : E)‖ :=
-        S.orthogonalProjectionOnto.le_opNorm _
-      _ ≤ ‖(A - 1) (z : E)‖ :=
-        mul_le_of_le_one_left (norm_nonneg _) S.orthogonalProjectionOnto_norm_le
-      _ ≤ ‖A - 1‖ * ‖z‖ := (A - 1).le_opNorm (z : E)
+    exact S.norm_orthogonalCompression_le (A - 1)
   have hL : ‖L - 1‖ ≤ ‖A - 1‖ := by
     refine opNorm_le_bound _ (norm_nonneg _) fun z ↦ ?_
     have heval : (L - 1) z = e ((B - 1) (e.symm z)) := by

@@ -33,8 +33,8 @@ For an algebraic endomorphism `U` and a subspace `Z` with an orthogonal projecti
 `Submodule.orthogonalCompression Z U` is the restriction of `U` followed by projection onto `Z`.
 
 Sandwiched compositions obey `‖P† ∘ T ∘ Q‖ ≤ ‖P‖ * ‖T‖ * ‖Q‖`
-(`ContinuousLinearMap.norm_adjoint_comp_comp_le`), so compressing along a linear isometry does
-not increase the operator norm (`ContinuousLinearMap.norm_compression_le`).
+(`ContinuousLinearMap.norm_adjoint_comp_comp_le`). Orthogonal compression on a complemented
+subspace does not increase the operator norm (`Submodule.norm_orthogonalCompression_le`).
 
 Compressions model operators on a trial subspace in the Rayleigh–Ritz procedure, and compress
 representations to invariant subspaces.
@@ -144,17 +144,6 @@ theorem norm_adjoint_comp_comp_le {G H : Type*} [SeminormedAddCommGroup G] [Norm
       mul_le_mul_of_nonneg_left (opNorm_comp_le _ _) (norm_nonneg _)
     _ = _ := by rw [adjoint.norm_map]; ring
 
-/-- Compression along a linear isometry does not increase the operator norm. -/
-theorem norm_compression_le (V : F →ₗᵢ[𝕜] E) :
-    ‖A.compression V.toContinuousLinearMap‖ ≤ ‖A‖ := by
-  have hV := V.norm_toContinuousLinearMap_le
-  rw [compression_def]
-  calc
-    _ ≤ ‖V.toContinuousLinearMap‖ * ‖A‖ * ‖V.toContinuousLinearMap‖ :=
-      norm_adjoint_comp_comp_le _ _ _
-    _ ≤ 1 * ‖A‖ * 1 := by gcongr
-    _ = _ := by simp
-
 /-- Compressing in two steps is compressing along the composite. -/
 theorem compression_comp {G : Type*} [NormedAddCommGroup G] [InnerProductSpace 𝕜 G]
     [CompleteSpace G] (Y : G →L[𝕜] F) :
@@ -237,6 +226,18 @@ theorem hasEigenvalue_of_hasEigenvalue_compression_orthogonal_span_singleton {A 
 end ContinuousLinearMap
 
 namespace Submodule
+
+/-- Restricting an operator to a subspace and projecting its values onto that subspace
+does not increase its operator norm. -/
+theorem norm_orthogonalCompression_le {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V]
+    [InnerProductSpace 𝕜 V] (Z : Submodule 𝕜 V) [Z.HasOrthogonalProjection] (A : V →L[𝕜] V) :
+    ‖Z.orthogonalProjectionOnto ∘L A ∘L Z.subtypeL‖ ≤ ‖A‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun z ↦ ?_
+  change ‖Z.orthogonalProjectionOnto (A (z : V))‖ ≤ ‖A‖ * ‖z‖
+  calc
+    _ ≤ ‖Z.orthogonalProjectionOnto‖ * ‖A (z : V)‖ := Z.orthogonalProjectionOnto.le_opNorm _
+    _ ≤ ‖A (z : V)‖ := mul_le_of_le_one_left (norm_nonneg _) Z.orthogonalProjectionOnto_norm_le
+    _ ≤ ‖A‖ * ‖z‖ := A.le_opNorm (z : V)
 
 /-- Compression of an ambient operator to `Z` by orthogonal projection. -/
 def orthogonalCompression {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
