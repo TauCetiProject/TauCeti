@@ -18,7 +18,8 @@ An `(E,D)`-bimodule `M` sends a finite-dimensional left `D`-space `X` to the lef
 `E`-space `M ⊗[D] X`. A basis of `X` identifies the result with a finite product
 of copies of `M`. Thus left finiteness of `M` suffices to define the functor on
 finite-dimensional spaces. The balanced tensor product uses the underlying
-abelian groups, so the endpoints need no common ground field.
+abelian groups, so the endpoints need no common ground field. Evaluation identifies
+this functor with tensoring along the mixed double dual of the arrow.
 
 ## Reference
 
@@ -117,5 +118,62 @@ theorem finrank_tensorFunctor_obj (X : FGModuleCat.{u} M.right) :
   have : Module.Finite M.left M.carrier := M.finiteLeft_def.mp h
   refine (M.tensorEquivPi X).finrank_eq.trans ?_
   simp [Module.finrank_pi_fintype, Nat.mul_comm]
+
+variable {M}
+
+local notation "N" => M.leftDual.rightDual
+local notation "hd" => M.leftDual.finiteLeft_rightDual_iff.mpr (M.finiteRight_leftDual_iff.mpr h)
+
+private noncomputable def doubleDualTensorEquiv (X : FGModuleCat.{u} M.right) :
+    (M.tensorFunctor h).obj X ≃ₗ[M.left] ((N).tensorFunctor hd).obj X := by
+  let e := M.leftRightIso h
+  letI : Module M.rightᵐᵒᵖ (N).carrier := (N).rightModule
+  letI : SMulCommClass M.left M.rightᵐᵒᵖ (N).carrier := (N).commute
+  let t := BalancedTensorProduct.congr (A := M.right) e.map.toIntLinearEquiv
+    (LinearEquiv.refl ℤ X) (fun b m ↦ by simpa [e] using e.map_right b m) (fun _ _ ↦ rfl)
+  exact t.toAddEquiv.toLinearEquiv
+    (congr_smul_left M.left _ _ _ _ (fun a m ↦ by simpa [e] using e.map_left a m))
+
+/-- Evaluation induces a natural isomorphism on tensor functors. -/
+noncomputable def doubleDualTensorIso :
+    M.tensorFunctor h ≅ (N).tensorFunctor hd :=
+  NatIso.ofComponents (fun X ↦ (doubleDualTensorEquiv h X).toFGModuleCatIso) (by
+    intro X Y f
+    let : Module M.rightᵐᵒᵖ (N).carrier := (N).rightModule
+    let ev : M.carrier →ₗ[M.rightᵐᵒᵖ] (N).carrier :=
+      { (M.leftRightIso h).map.toAddMonoidHom with
+        map_smul' := fun b m ↦ by simpa using (M.leftRightIso h).map_right b.unop m }
+    refine FGModuleCat.hom_ext (LinearMap.restrictScalars_injective ℤ ?_)
+    -- On abelian groups the evaluation component is right tensoring by the source space.
+    have ht (Z : FGModuleCat.{u} M.right) (z : (M.tensorFunctor h).obj Z) :
+        doubleDualTensorEquiv h Z z = rTensor ℤ Z ev z := by
+      rw [rTensor_eq_map]
+      exact BalancedTensorProduct.congr_apply (A := M.right)
+        (M.leftRightIso h).map.toIntLinearEquiv (LinearEquiv.refl ℤ Z)
+        (fun b m ↦ by simpa using (M.leftRightIso h).map_right b m) (fun _ _ ↦ rfl) z
+    apply LinearMap.ext
+    intro z
+    change doubleDualTensorEquiv h Y (lTensor ℤ M.carrier f.hom.hom z) =
+      lTensor ℤ (N).carrier f.hom.hom (doubleDualTensorEquiv h X z)
+    rw [ht, ht]
+    exact LinearMap.congr_fun (rTensor_comp_lTensor_comm (k := ℤ) ev f.hom.hom) z)
+
+/-- On a pure tensor the isomorphism evaluates the arrow component. -/
+@[simp↓]
+theorem doubleDualTensorIso_hom_tmul (X : FGModuleCat.{u} M.right) (m : M.carrier) (x : X) :
+    letI : Module M.rightᵐᵒᵖ (N).carrier := (N).rightModule
+    ((doubleDualTensorIso h).hom.app X).hom.hom (tmul ℤ M.right m x) =
+      tmul ℤ M.right ((M.leftRightIso h).map m) x := by
+  let : Module M.rightᵐᵒᵖ (N).carrier := (N).rightModule
+  exact congr_tmul _ _ _ _ m x
+
+/-- Inverting the tensor isomorphism applies inverse evaluation to the arrow. -/
+@[simp↓]
+theorem doubleDualTensorIso_inv_tmul (X : FGModuleCat.{u} M.right) (m : (N).carrier) (x : X) :
+    letI : Module M.rightᵐᵒᵖ (N).carrier := (N).rightModule
+    ((doubleDualTensorIso h).inv.app X).hom.hom (tmul ℤ M.right m x) =
+      tmul ℤ M.right ((M.leftRightIso h).map.symm m) x := by
+  let : Module M.rightᵐᵒᵖ (N).carrier := (N).rightModule
+  exact congr_symm_tmul _ _ _ _ m x
 
 end TauCeti.Species.Arrow

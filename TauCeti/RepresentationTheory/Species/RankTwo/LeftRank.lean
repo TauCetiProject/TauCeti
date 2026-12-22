@@ -57,28 +57,28 @@ source dimension of an indecomposable with one-dimensional sink. -/
 theorem mem_indecomposableVectors_of_le_rank_leftDual (h : M.FiniteLeft) {n : ℕ}
     (hn : n ≤ Module.rank M.leftDual.left M.leftDual.carrier) :
     ((n : ℤ), 1) ∈ indecomposableVectors (M.tensorFunctor h) := by
-  obtain ⟨v, hv⟩ := exists_linearIndependent_of_le_rank hn
+  obtain ⟨i, hi⟩ := Module.le_rank_iff_exists_linearMap.mp hn
   let V := FGModuleCat.of M.right (Fin n → M.right)
   exact mem_indecomposableVectors_iff.mpr ⟨_, indecomposable_of_injective_leftDual h (V := V)
-    (Fintype.linearCombination M.right v) hv.fintypeLinearCombination_injective,
+    i hi,
     by simp [Prod.ext_iff, V]⟩
 
-/-- Count the dimensions from zero through `n` and the source simple separately. -/
+/-- If the set of indecomposable dimension vectors is finite and `n` is at most the
+left rank of the left dual, there are at least `n + 2` distinct indecomposable
+dimension vectors. -/
 theorem add_two_le_ncard_indecomposableVectors_of_le_rank_leftDual (h : M.FiniteLeft)
     (hf : (indecomposableVectors (M.tensorFunctor h)).Finite) {n : ℕ}
     (hn : n ≤ Module.rank M.leftDual.left M.leftDual.carrier) :
     n + 2 ≤ (indecomposableVectors (M.tensorFunctor h)).ncard := by
   let F := M.tensorFunctor h
-  let v : Option (Fin (n + 1)) → indecomposableVectors F
-    | none => ⟨(1, 0), source_mem_indecomposableVectors F⟩
-    | some i => ⟨(i.val, 1), mem_indecomposableVectors_of_le_rank_leftDual h
-        ((Nat.cast_le.mpr (Nat.le_of_lt_succ i.isLt)).trans hn)⟩
-  have hinj : Function.Injective v := by
-    intro i j hij
-    cases i <;> cases j <;> simp_all [v, Fin.val_inj]
-  let := hf.to_subtype
-  simpa only [Nat.card_eq_fintype_card (α := Option (Fin (n + 1))), Fintype.card_option,
-    Fintype.card_fin, Nat.card_coe_set_eq] using Nat.card_le_card_of_injective v hinj
+  rw [← Set.ncard_sdiff_singleton_add_one (source_mem_indecomposableVectors F) hf]
+  apply Nat.succ_le_succ
+  refine Set.le_ncard_of_inj_on_range (fun i ↦ ((i : ℤ), 1)) ?_ ?_ hf.sdiff
+  · intro i hi
+    exact ⟨mem_indecomposableVectors_of_le_rank_leftDual h
+      ((Nat.cast_le.mpr (Nat.le_of_lt_succ hi)).trans hn), by simp⟩
+  · intro i _ j _ hij
+    simpa using hij
 
 /-- Finitely many indecomposable dimension vectors force the left dual to be
 finite over its left division ring, even without a common central field. -/
