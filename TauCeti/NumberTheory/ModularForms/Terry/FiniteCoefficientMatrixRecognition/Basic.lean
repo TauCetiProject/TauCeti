@@ -343,10 +343,10 @@ variable [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
 domain `Γ`.  Scalar invariance is obtained only after restricting to a subgroup on which the
 representation action is trivial. -/
 @[expose]
-def SlashAutomorphicOn (Γ : Subgroup SL(2, ℤ)) (ρ : SL(2, ℤ) →* V ≃ₗ[ℂ] V) (k : ℤ)
+def SlashAutomorphicOn (Γ : Subgroup SL(2, ℤ)) (ρ : Γ →* V ≃ₗ[ℂ] V) (k : ℤ)
     (F : _root_.UpperHalfPlane → V) : Prop :=
-  ∀ (γ : SL(2, ℤ)), γ ∈ Γ → ∀ φ : Module.Dual ℂ V,
-    SlashAction.map k γ (fun τ ↦ φ (F τ)) = fun τ ↦ φ (ρ γ (F τ))
+  ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ Γ) (φ : Module.Dual ℂ V),
+    SlashAction.map k γ (fun τ ↦ φ (F τ)) = fun τ ↦ φ (ρ ⟨γ, hγ⟩ (F τ))
 /-- The original full-`SL₂(ℤ)` specialization of `SlashAutomorphicOn`. -/
 def SlashAutomorphic (ρ : SL(2, ℤ) →* V ≃ₗ[ℂ] V) (k : ℤ)
     (F : _root_.UpperHalfPlane → V) : Prop :=
@@ -355,7 +355,7 @@ def SlashAutomorphic (ρ : SL(2, ℤ) →* V ≃ₗ[ℂ] V) (k : ℤ)
 /-- Restrict a full `SL₂(ℤ)` automorphy law to any representation domain. -/
 theorem SlashAutomorphic.on {ρ : SL(2, ℤ) →* V ≃ₗ[ℂ] V} {k : ℤ}
     {F : _root_.UpperHalfPlane → V} (Γ : Subgroup SL(2, ℤ))
-    (hF : SlashAutomorphic ρ k F) : SlashAutomorphicOn Γ ρ k F :=
+    (hF : SlashAutomorphic ρ k F) : SlashAutomorphicOn Γ (ρ.comp Γ.subtype) k F :=
   fun γ _ φ ↦ hF γ φ
 /-- Holomorphy of every scalar component of a vector-valued function. -/
 def ComponentwiseMDiff (F : _root_.UpperHalfPlane → V) : Prop :=
@@ -388,11 +388,12 @@ theorem ComponentwiseExpGrowth.map (k : ℤ) (F : _root_.UpperHalfPlane → V)
 /-- An independently supplied congruence kernel turns each actual scalar component into a native
 weak form.  In particular, `IsWeakForm` is a conclusion here, not an extra assumption. -/
 theorem component_isWeakForm_of_congruenceKernel {N : ℕ} {Γρ : Subgroup SL(2, ℤ)} {k : ℤ}
-    (ρ : SL(2, ℤ) →* V ≃ₗ[ℂ] V) (F : _root_.UpperHalfPlane → V)
+    (ρ : Γρ →* V ≃ₗ[ℂ] V) (F : _root_.UpperHalfPlane → V)
     (hF : SlashAutomorphicOn Γρ ρ k F) (hhol : ComponentwiseMDiff F)
     (hgrowth : ComponentwiseExpGrowth k F)
     (hΓρ : CongruenceSubgroup.Gamma N ≤ Γρ)
-    (hker : ∀ γ ∈ CongruenceSubgroup.Gamma N, ρ γ = 1)
+    (hker : ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N),
+      ρ ⟨γ, hΓρ hγ⟩ = 1)
     (φ : Module.Dual ℂ V) :
     IsWeakForm (CongruenceSubgroup.Gamma N) k (fun τ ↦ φ (F τ)) where
   mdifferentiable := hhol φ
@@ -405,15 +406,17 @@ is a native weak form for an arbitrary rectangular `P`.  No ambient intertwining
 the two original automorphy laws become scalar laws separately on the common kernel. -/
 theorem difference_component_isWeakForm_of_commonKernel {N : ℕ}
     {Γρ Γσ : Subgroup SL(2, ℤ)} {k : ℤ}
-    (ρ : SL(2, ℤ) →* V ≃ₗ[ℂ] V) (σ : SL(2, ℤ) →* W ≃ₗ[ℂ] W)
+    (ρ : Γρ →* V ≃ₗ[ℂ] V) (σ : Γσ →* W ≃ₗ[ℂ] W)
     (F : _root_.UpperHalfPlane → V) (G : _root_.UpperHalfPlane → W) (P : V →ₗ[ℂ] W)
     (hF : SlashAutomorphicOn Γρ ρ k F) (hG : SlashAutomorphicOn Γσ σ k G)
     (hFhol : ComponentwiseMDiff F) (hGhol : ComponentwiseMDiff G)
     (hFgrowth : ComponentwiseExpGrowth k F) (hGgrowth : ComponentwiseExpGrowth k G)
     (hΓρ : CongruenceSubgroup.Gamma N ≤ Γρ)
     (hΓσ : CongruenceSubgroup.Gamma N ≤ Γσ)
-    (hρker : ∀ γ ∈ CongruenceSubgroup.Gamma N, ρ γ = 1)
-    (hσker : ∀ γ ∈ CongruenceSubgroup.Gamma N, σ γ = 1)
+    (hρker : ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N),
+      ρ ⟨γ, hΓρ hγ⟩ = 1)
+    (hσker : ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N),
+      σ ⟨γ, hΓσ hγ⟩ = 1)
     (φ : Module.Dual ℂ W) :
     IsWeakForm (CongruenceSubgroup.Gamma N) k
       (fun τ ↦ φ (P (F τ) - G τ)) where
@@ -492,15 +495,17 @@ difference. Meromorphicity is derived from the two original kernel laws, not ass
 -/
 theorem difference_pole_bound_of_component_bounds {N m : ℕ} [NeZero N]
     {Γρ Γσ : Subgroup SL(2, ℤ)} {k : ℤ}
-    (ρ : SL(2, ℤ) →* V ≃ₗ[ℂ] V) (σ : SL(2, ℤ) →* W ≃ₗ[ℂ] W)
+    (ρ : Γρ →* V ≃ₗ[ℂ] V) (σ : Γσ →* W ≃ₗ[ℂ] W)
     (F : _root_.UpperHalfPlane → V) (G : _root_.UpperHalfPlane → W) (P : V →ₗ[ℂ] W)
     (hF : SlashAutomorphicOn Γρ ρ k F) (hG : SlashAutomorphicOn Γσ σ k G)
     (hFhol : ComponentwiseMDiff F) (hGhol : ComponentwiseMDiff G)
     (hFgrowth : ComponentwiseExpGrowth k F) (hGgrowth : ComponentwiseExpGrowth k G)
     (hΓρ : CongruenceSubgroup.Gamma N ≤ Γρ)
     (hΓσ : CongruenceSubgroup.Gamma N ≤ Γσ)
-    (hρker : ∀ γ ∈ CongruenceSubgroup.Gamma N, ρ γ = 1)
-    (hσker : ∀ γ ∈ CongruenceSubgroup.Gamma N, σ γ = 1)
+    (hρker : ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N),
+      ρ ⟨γ, hΓρ hγ⟩ = 1)
+    (hσker : ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N),
+      σ ⟨γ, hΓσ hγ⟩ = 1)
     (hPFpole : ∀ (φ : Module.Dual ℂ W) (r : ℤ), r < -((m * N : ℕ) : ℤ) →
       (_root_.TauCeti.UpperHalfPlane.laurentQExpansion N
         fun τ ↦ φ (P (F τ))).coeff r = 0)
@@ -538,10 +543,11 @@ theorem difference_component_isWeakForm {N : ℕ} {k : ℤ}
     (φ : Module.Dual ℂ W) :
     IsWeakForm (CongruenceSubgroup.Gamma N) k
       (fun τ ↦ φ (P (F τ) - G τ)) := by
-  have hPF := component_isWeakForm_of_congruenceKernel σ (fun τ ↦ P (F τ))
+  have hPF := component_isWeakForm_of_congruenceKernel (σ.comp (⊤ : Subgroup SL(2, ℤ)).subtype)
+    (fun τ ↦ P (F τ))
     (SlashAutomorphic.on ⊤ (SlashAutomorphic.map ρ σ k F P hF hP))
     (hFhol.map F P) (hFgrowth.map k F P) le_top hker φ
-  have hGc := component_isWeakForm_of_congruenceKernel σ G
+  have hGc := component_isWeakForm_of_congruenceKernel (σ.comp (⊤ : Subgroup SL(2, ℤ)).subtype) G
     (SlashAutomorphic.on ⊤ hG) hGhol hGgrowth le_top hker φ
   have heq : (fun τ ↦ φ (P (F τ) - G τ)) =
       (fun τ ↦ φ (P (F τ))) - fun τ ↦ φ (G τ) := by

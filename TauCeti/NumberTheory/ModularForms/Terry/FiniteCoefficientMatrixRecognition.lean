@@ -567,12 +567,13 @@ vectors span exactly the values of the vector-valued modular function. -/
 theorem coefficientSpace_eq_valueSpace_of_laurent_window {V : Type*}
     [AddCommGroup V] [Module ℂ V] {N m : ℕ} [NeZero N] {k : ℤ}
     {Γρ : Subgroup SL(2, ℤ)}
-    (ρ : SL(2, ℤ) →* V ≃ₗ[ℂ] V) (F : _root_.UpperHalfPlane → V)
+    (ρ : Γρ →* V ≃ₗ[ℂ] V) (F : _root_.UpperHalfPlane → V)
     (a : RecognitionWindow N m k → V)
     (hF : SlashAutomorphicOn Γρ ρ k F) (hFhol : ComponentwiseMDiff F)
     (hFgrowth : ComponentwiseExpGrowth k F)
     (hΓρ : CongruenceSubgroup.Gamma N ≤ Γρ)
-    (hρker : ∀ γ ∈ CongruenceSubgroup.Gamma N, ρ γ = 1)
+    (hρker : ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N),
+      ρ ⟨γ, hΓρ hγ⟩ = 1)
     (hcoeff : IsLaurentCoefficientFamily N m k F a)
     (hbdd : ∀ (φ : Module.Dual ℂ V) (g : SL(2, ℤ)), IsBoundedAtImInfty
       (((fun τ ↦ φ (F τ)) * _root_.ModularForm.discriminant ^ m) ∣[k + 12 * (m : ℤ)] g)) :
@@ -606,15 +607,17 @@ on their common congruence kernel; no intertwining identity for `P` is assumed. 
 theorem matrix_eq_iff_finite_laurent_agreement {V W : Type*}
     [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
     {N m : ℕ} [NeZero N] {Γρ Γσ : Subgroup SL(2, ℤ)} {k : ℤ}
-    (ρ : SL(2, ℤ) →* V ≃ₗ[ℂ] V) (σ : SL(2, ℤ) →* W ≃ₗ[ℂ] W)
+    (ρ : Γρ →* V ≃ₗ[ℂ] V) (σ : Γσ →* W ≃ₗ[ℂ] W)
     (F : _root_.UpperHalfPlane → V) (G : _root_.UpperHalfPlane → W) (P : V →ₗ[ℂ] W)
     (hF : SlashAutomorphicOn Γρ ρ k F) (hG : SlashAutomorphicOn Γσ σ k G)
     (hFhol : ComponentwiseMDiff F) (hGhol : ComponentwiseMDiff G)
     (hFgrowth : ComponentwiseExpGrowth k F) (hGgrowth : ComponentwiseExpGrowth k G)
     (hΓρ : CongruenceSubgroup.Gamma N ≤ Γρ)
     (hΓσ : CongruenceSubgroup.Gamma N ≤ Γσ)
-    (hρker : ∀ γ ∈ CongruenceSubgroup.Gamma N, ρ γ = 1)
-    (hσker : ∀ γ ∈ CongruenceSubgroup.Gamma N, σ γ = 1)
+    (hρker : ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N),
+      ρ ⟨γ, hΓρ hγ⟩ = 1)
+    (hσker : ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N),
+      σ ⟨γ, hΓσ hγ⟩ = 1)
     (hbdd : ∀ (φ : Module.Dual ℂ W) (g : SL(2, ℤ)), IsBoundedAtImInfty
       (((fun τ ↦ φ (P (F τ) - G τ)) * _root_.ModularForm.discriminant ^ m) ∣[k + 12 * (m : ℤ)] g)) :
     (fun τ ↦ P (F τ)) = G ↔ FiniteLaurentAgreement N m k F G P := by
@@ -647,7 +650,7 @@ Sturm theorem to `Finsupp.linearCombination ℂ`, its relation kernel, and the c
 theorem matrix_eq_iff_realizes_laurent_coefficients {V W : Type*}
     [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
     {N m : ℕ} [NeZero N] {Γρ Γσ : Subgroup SL(2, ℤ)} {k : ℤ}
-    (ρ : SL(2, ℤ) →* V ≃ₗ[ℂ] V) (σ : SL(2, ℤ) →* W ≃ₗ[ℂ] W)
+    (ρ : Γρ →* V ≃ₗ[ℂ] V) (σ : Γσ →* W ≃ₗ[ℂ] W)
     (F : _root_.UpperHalfPlane → V) (G : _root_.UpperHalfPlane → W) (P : V →ₗ[ℂ] W)
     (aF : RecognitionWindow N m k → V) (aG : RecognitionWindow N m k → W)
     (hF : SlashAutomorphicOn Γρ ρ k F) (hG : SlashAutomorphicOn Γσ σ k G)
@@ -655,8 +658,10 @@ theorem matrix_eq_iff_realizes_laurent_coefficients {V W : Type*}
     (hFgrowth : ComponentwiseExpGrowth k F) (hGgrowth : ComponentwiseExpGrowth k G)
     (hΓρ : CongruenceSubgroup.Gamma N ≤ Γρ)
     (hΓσ : CongruenceSubgroup.Gamma N ≤ Γσ)
-    (hρker : ∀ γ ∈ CongruenceSubgroup.Gamma N, ρ γ = 1)
-    (hσker : ∀ γ ∈ CongruenceSubgroup.Gamma N, σ γ = 1)
+    (hρker : ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N),
+      ρ ⟨γ, hΓρ hγ⟩ = 1)
+    (hσker : ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N),
+      σ ⟨γ, hΓσ hγ⟩ = 1)
     (hcoeffF : IsLaurentCoefficientFamily N m k F aF)
     (hcoeffG : IsLaurentCoefficientFamily N m k G aG)
     (hbdd : ∀ (φ : Module.Dual ℂ W) (g : SL(2, ℤ)), IsBoundedAtImInfty
@@ -712,7 +717,7 @@ is not an assumption. -/
 theorem matrix_eq_iff_shifted_laurent_data {V W : Type*}
     [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
     {d e N m : ℕ} [NeZero N] {Γρ Γσ : Subgroup SL(2, ℤ)} {k : ℤ}
-    (ρ : SL(2, ℤ) →* V ≃ₗ[ℂ] V) (σ : SL(2, ℤ) →* W ≃ₗ[ℂ] W)
+    (ρ : Γρ →* V ≃ₗ[ℂ] V) (σ : Γσ →* W ≃ₗ[ℂ] W)
     (F : _root_.UpperHalfPlane → V) (G : _root_.UpperHalfPlane → W) (P : V →ₗ[ℂ] W)
     (CF : V ≃ₗ[ℂ] (Fin d → ℂ)) (CG : W ≃ₗ[ℂ] (Fin e → ℂ))
     (SF : DiagonalCuspLift N d) (SG : DiagonalCuspLift N e)
@@ -722,8 +727,10 @@ theorem matrix_eq_iff_shifted_laurent_data {V W : Type*}
     (hFgrowth : ComponentwiseExpGrowth k F) (hGgrowth : ComponentwiseExpGrowth k G)
     (hΓρ : CongruenceSubgroup.Gamma N ≤ Γρ)
     (hΓσ : CongruenceSubgroup.Gamma N ≤ Γσ)
-    (hρker : ∀ γ ∈ CongruenceSubgroup.Gamma N, ρ γ = 1)
-    (hσker : ∀ γ ∈ CongruenceSubgroup.Gamma N, σ γ = 1)
+    (hρker : ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N),
+      ρ ⟨γ, hΓρ hγ⟩ = 1)
+    (hσker : ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N),
+      σ ⟨γ, hΓσ hγ⟩ = 1)
     (hbdd : ∀ (φ : Module.Dual ℂ W) (g : SL(2, ℤ)), IsBoundedAtImInfty
       (((fun τ ↦ φ (P (F τ) - G τ)) * _root_.ModularForm.discriminant ^ m) ∣[k + 12 * (m : ℤ)] g)) :
     (fun τ ↦ P (F τ)) = G ↔
@@ -751,7 +758,7 @@ tests the full vectors at every exponent in the native finite window. -/
 theorem matrix_eq_iff_diagonal_cusp_data {V W : Type*}
     [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
     {d e N m : ℕ} [NeZero N] {Γρ Γσ : Subgroup SL(2, ℤ)} {k : ℤ}
-    (ρ : SL(2, ℤ) →* V ≃ₗ[ℂ] V) (σ : SL(2, ℤ) →* W ≃ₗ[ℂ] W)
+    (ρ : Γρ →* V ≃ₗ[ℂ] V) (σ : Γσ →* W ≃ₗ[ℂ] W)
     (F : _root_.UpperHalfPlane → V) (G : _root_.UpperHalfPlane → W) (P : V →ₗ[ℂ] W)
     (CF : V ≃ₗ[ℂ] (Fin d → ℂ)) (CG : W ≃ₗ[ℂ] (Fin e → ℂ))
     (SF : DiagonalCuspLift N d) (SG : DiagonalCuspLift N e)
@@ -761,8 +768,10 @@ theorem matrix_eq_iff_diagonal_cusp_data {V W : Type*}
     (hFgrowth : ComponentwiseExpGrowth k F) (hGgrowth : ComponentwiseExpGrowth k G)
     (hΓρ : CongruenceSubgroup.Gamma N ≤ Γρ)
     (hΓσ : CongruenceSubgroup.Gamma N ≤ Γσ)
-    (hρker : ∀ γ ∈ CongruenceSubgroup.Gamma N, ρ γ = 1)
-    (hσker : ∀ γ ∈ CongruenceSubgroup.Gamma N, σ γ = 1)
+    (hρker : ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N),
+      ρ ⟨γ, hΓρ hγ⟩ = 1)
+    (hσker : ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N),
+      σ ⟨γ, hΓσ hγ⟩ = 1)
     (hbdd : ∀ (φ : Module.Dual ℂ W) (g : SL(2, ℤ)), IsBoundedAtImInfty
       (((fun τ ↦ φ (P (F τ) - G τ)) * _root_.ModularForm.discriminant ^ m) ∣[k + 12 * (m : ℤ)] g)) :
     (fun τ ↦ P (F τ)) = G ↔ ∀ r : RecognitionWindow N m k,
@@ -775,13 +784,13 @@ by `F`.  This is the precise conclusion in the deficient-span case. -/
 theorem intertwines_on_valueSpace_of_matrix_eq {V W : Type*}
     [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
     {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
-    (ρ : SL(2, ℤ) →* V ≃ₗ[ℂ] V) (σ : SL(2, ℤ) →* W ≃ₗ[ℂ] W)
+    (ρ : Γ →* V ≃ₗ[ℂ] V) (σ : Γ →* W ≃ₗ[ℂ] W)
     (F : _root_.UpperHalfPlane → V) (G : _root_.UpperHalfPlane → W) (P : V →ₗ[ℂ] W)
     (hF : SlashAutomorphicOn Γ ρ k F) (hG : SlashAutomorphicOn Γ σ k G)
     (heq : (fun τ ↦ P (F τ)) = G) :
-    ∀ (γ : SL(2, ℤ)), γ ∈ Γ → ∀ v : V,
+    ∀ (γ : Γ) (v : V),
       v ∈ valueSpace F → P (ρ γ v) = σ γ (P v) := by
-  intro γ hγ v hv
+  intro γ v hv
   rw [valueSpace] at hv
   refine Submodule.span_induction (p := fun x _ ↦ P (ρ γ x) = σ γ (P x))
     ?_ ?_ ?_ ?_ hv
@@ -797,7 +806,7 @@ theorem intertwines_on_valueSpace_of_matrix_eq {V W : Type*}
     have hslash := congrArg (SlashAction.map k γ) hscalar
     have hcomponent : (fun z ↦ (φ.comp P) (ρ γ (F z))) =
         fun z ↦ φ (σ γ (G z)) :=
-      (hF γ hγ (φ.comp P)).symm.trans (hslash.trans (hG γ hγ φ))
+      (hF γ.val γ.property (φ.comp P)).symm.trans (hslash.trans (hG γ.val γ.property φ))
     have hvalue := congrFun hcomponent τ
     rw [← congrFun heq τ] at hvalue
     rw [map_sub]
@@ -815,14 +824,14 @@ the actual value span has the same source and target eigenvalue. -/
 theorem eigenvalue_eq_of_matrix_eq {V W : Type*}
     [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
     {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
-    (ρ : SL(2, ℤ) →* V ≃ₗ[ℂ] V) (σ : SL(2, ℤ) →* W ≃ₗ[ℂ] W)
+    (ρ : Γ →* V ≃ₗ[ℂ] V) (σ : Γ →* W ≃ₗ[ℂ] W)
     (F : _root_.UpperHalfPlane → V) (G : _root_.UpperHalfPlane → W) (P : V →ₗ[ℂ] W)
     (hF : SlashAutomorphicOn Γ ρ k F) (hG : SlashAutomorphicOn Γ σ k G)
-    (heq : (fun τ ↦ P (F τ)) = G) (γ : SL(2, ℤ)) (hγ : γ ∈ Γ) (v : V)
+    (heq : (fun τ ↦ P (F τ)) = G) (γ : Γ) (v : V)
     (hv : v ∈ valueSpace F) (lam mu : ℂ)
     (hρv : ρ γ v = lam • v) (hσPv : σ γ (P v) = mu • P v) (hPv : P v ≠ 0) :
     lam = mu := by
-  have hinter := intertwines_on_valueSpace_of_matrix_eq ρ σ F G P hF hG heq γ hγ v hv
+  have hinter := intertwines_on_valueSpace_of_matrix_eq ρ σ F G P hF hG heq γ v hv
   have hsmul : lam • P v = mu • P v := by
     calc
       lam • P v = P (lam • v) := (map_smul P lam v).symm
@@ -838,12 +847,12 @@ source.  In particular, it is not an input to finite coefficient recognition. -/
 theorem intertwines_of_matrix_eq_of_valueSpace_eq_top {V W : Type*}
     [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
     {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
-    (ρ : SL(2, ℤ) →* V ≃ₗ[ℂ] V) (σ : SL(2, ℤ) →* W ≃ₗ[ℂ] W)
+    (ρ : Γ →* V ≃ₗ[ℂ] V) (σ : Γ →* W ≃ₗ[ℂ] W)
     (F : _root_.UpperHalfPlane → V) (G : _root_.UpperHalfPlane → W) (P : V →ₗ[ℂ] W)
     (hF : SlashAutomorphicOn Γ ρ k F) (hG : SlashAutomorphicOn Γ σ k G)
     (heq : (fun τ ↦ P (F τ)) = G) (hspan : valueSpace F = ⊤) :
-    ∀ γ ∈ Γ, P.comp (ρ γ).toLinearMap = (σ γ).toLinearMap.comp P := by
-  intro γ hγ
+    ∀ γ : Γ, P.comp (ρ γ).toLinearMap = (σ γ).toLinearMap.comp P := by
+  intro γ
   apply LinearMap.ext_on_range (v := F)
   · simpa [valueSpace] using hspan
   · intro τ
@@ -859,7 +868,7 @@ theorem intertwines_of_matrix_eq_of_valueSpace_eq_top {V W : Type*}
     have hslash := congrArg (SlashAction.map k γ) hscalar
     have hcomponent : (fun z ↦ (φ.comp P) (ρ γ (F z))) =
         fun z ↦ φ (σ γ (G z)) :=
-      (hF γ hγ (φ.comp P)).symm.trans (hslash.trans (hG γ hγ φ))
+      (hF γ.val γ.property (φ.comp P)).symm.trans (hslash.trans (hG γ.val γ.property φ))
     have hvalue := congrFun hcomponent τ
     rw [← congrFun heq τ] at hvalue
     rw [map_sub]
@@ -921,15 +930,18 @@ theorem scalar_valueSpace_eq_top (F : _root_.UpperHalfPlane → ℂ)
 /-- In dimension one, finite Laurent coefficient proportionality for a nonzero form recognizes
 the exact character, rather than merely a conjugacy class. -/
 theorem oneDimensional_representation_eq_of_finite_coefficients
-    {N m : ℕ} [NeZero N] {k : ℤ}
-    (ρ σ : SL(2, ℤ) →* ℂ ≃ₗ[ℂ] ℂ)
+    {N m : ℕ} [NeZero N] {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
+    (ρ σ : Γ →* ℂ ≃ₗ[ℂ] ℂ)
     (F G : _root_.UpperHalfPlane → ℂ) (P : ℂ →ₗ[ℂ] ℂ)
     (aF aG : RecognitionWindow N m k → ℂ)
-    (hF : SlashAutomorphic ρ k F) (hG : SlashAutomorphic σ k G)
+    (hF : SlashAutomorphicOn Γ ρ k F) (hG : SlashAutomorphicOn Γ σ k G)
     (hFhol : ComponentwiseMDiff F) (hGhol : ComponentwiseMDiff G)
     (hFgrowth : ComponentwiseExpGrowth k F) (hGgrowth : ComponentwiseExpGrowth k G)
-    (hρker : ∀ γ ∈ CongruenceSubgroup.Gamma N, ρ γ = 1)
-    (hσker : ∀ γ ∈ CongruenceSubgroup.Gamma N, σ γ = 1)
+    (hΓ : CongruenceSubgroup.Gamma N ≤ Γ)
+    (hρker : ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N),
+      ρ ⟨γ, hΓ hγ⟩ = 1)
+    (hσker : ∀ (γ : SL(2, ℤ)) (hγ : γ ∈ CongruenceSubgroup.Gamma N),
+      σ ⟨γ, hΓ hγ⟩ = 1)
     (hcoeffF : IsLaurentCoefficientFamily N m k F aF)
     (hcoeffG : IsLaurentCoefficientFamily N m k G aG)
     (hbdd : ∀ (φ : Module.Dual ℂ ℂ) (g : SL(2, ℤ)), IsBoundedAtImInfty
@@ -938,14 +950,14 @@ theorem oneDimensional_representation_eq_of_finite_coefficients
     {τ : _root_.UpperHalfPlane} (hFτ : F τ ≠ 0) :
     ρ = σ := by
   have heq := (matrix_eq_iff_realizes_laurent_coefficients ρ σ F G P aF aG
-    (SlashAutomorphic.on ⊤ hF) (SlashAutomorphic.on ⊤ hG)
-    hFhol hGhol hFgrowth hGgrowth le_top le_top hρker hσker hcoeffF hcoeffG
+    hF hG
+    hFhol hGhol hFgrowth hGgrowth hΓ hΓ hρker hσker hcoeffF hcoeffG
     hbdd).mpr hreal
   have hinter := intertwines_of_matrix_eq_of_valueSpace_eq_top ρ σ F G P
-    (SlashAutomorphic.on ⊤ hF) (SlashAutomorphic.on ⊤ hG) heq
+    hF hG heq
     (scalar_valueSpace_eq_top F hFτ)
   exact oneDimensional_representation_eq_of_intertwines ρ σ P hP
-    (fun γ ↦ hinter γ (Subgroup.mem_top γ))
+    hinter
 
 /-- Componentwise cleared Sturm certificates imply the actual rectangular matrix relation.
 The conclusion is equality of the original vector-valued functions, obtained by dual separation;
