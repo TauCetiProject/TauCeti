@@ -36,6 +36,12 @@ injective on `M_(-k)` for every `j ≤ k`. The triple `(-H, F, E)` satisfies the
 `F ^ k` is injective on `M_k`; the two eigenspaces therefore have the same dimension, and the
 injection `E ^ k : M_(-k) → M_k` is a bijection.
 
+The same bijections hold on a module of any dimension on which `E` and `F` act locally
+nilpotently, as on the integrable modules of Kac–Moody algebras. There every eigenvector `v` of `H`
+lies in a finitely generated subspace stable under `E` and `F`, the span of the vectors
+`F ^ l (E ^ j v)`, and the finite-dimensional theorem applies to the restrictions of the operators
+to that subspace.
+
 The eigenspace shifts hold over any commutative ring, and the injectivity statements for a finite
 torsion-free module over a domain of characteristic zero. Bijectivity needs more: over `ℤ`, on the
 quadratic forms `ℤ x² ⊕ ℤ xy ⊕ ℤ y²` with `E = x ∂/∂y` and `F = y ∂/∂x`, the map
@@ -49,6 +55,11 @@ quadratic forms `ℤ x² ⊕ ℤ xy ⊕ ℤ y²` with `E = x ∂/∂y` and `F = 
 * `TauCeti.Sl2.injOn_f_pow_eigenspace`: `F ^ j` is injective on `M_k` for `j ≤ k`.
 * `TauCeti.Sl2.bijOn_e_pow_eigenspace_neg`: `E ^ k` maps `M_(-k)` bijectively onto `M_k`.
 * `TauCeti.Sl2.bijOn_f_pow_eigenspace`: `F ^ k` maps `M_k` bijectively onto `M_(-k)`.
+* `TauCeti.Sl2.exists_fg_stable_of_mem_eigenspace`: an eigenvector on whose strings `E` and `F`
+  are nilpotent lies in a finitely generated subspace stable under `E` and `F`.
+* `TauCeti.Sl2.bijOn_e_pow_eigenspace_neg_of_locallyNilpotent` and
+  `TauCeti.Sl2.bijOn_f_pow_eigenspace_of_locallyNilpotent`: the two bijections on a module of any
+  dimension on which `E` and `F` act locally nilpotently.
 
 ## References
 
@@ -191,6 +202,145 @@ theorem bijOn_f_pow_eigenspace (hhe : H * E - E * H = 2 • E)
   exact bijOn_e_pow_eigenspace_neg (H := -H) (E := F) (F := E) hhf' hhe' hfe k
 
 end Field
+
+/-! ### Locally nilpotent raising and lowering operators -/
+
+section LocallyNilpotent
+
+section CommRing
+
+variable {R : Type*} [CommRing R] [Module R M] {H E F : Module.End R M}
+
+/-- **An eigenvector lies in a finite piece of the `sl₂` action.** Let `v` be an eigenvector of
+the Cartan element that is killed by a power of the raising operator, such that each `E ^ j v` is
+killed by a power of the lowering operator. Then `v` lies in a finitely generated subspace stable
+under `E` and `F`: the span of the finitely many nonzero vectors `F ^ l (E ^ j v)`. -/
+theorem exists_fg_stable_of_mem_eigenspace (hhe : H * E - E * H = 2 • E)
+    (hhf : H * F - F * H = -(2 • F)) (hef : E * F - F * E = H) {c : R} {v : M}
+    (hv : v ∈ H.eigenspace c) {a : ℕ} (ha : (E ^ a) v = 0)
+    (hf : ∀ j : ℕ, ∃ b : ℕ, (F ^ b) ((E ^ j) v) = 0) :
+    ∃ N : Submodule R M, N.FG ∧ (∀ u ∈ N, E u ∈ N) ∧ (∀ u ∈ N, F u ∈ N) ∧ v ∈ N := by
+  classical
+  choose b hb using hf
+  set B := (Finset.range a).sup b
+  set N := Submodule.span R
+    (Set.range fun p : Fin a × Fin B ↦ (F ^ (p.2 : ℕ)) ((E ^ (p.1 : ℕ)) v))
+  -- Every vector `F ^ l (E ^ j v)` of the double string lies in `N`: the others vanish.
+  have hmem (j l : ℕ) : (F ^ l) ((E ^ j) v) ∈ N := by
+    by_cases hj : j < a
+    · by_cases hl : l < B
+      · exact Submodule.subset_span ⟨(⟨j, hj⟩, ⟨l, hl⟩), rfl⟩
+      · rw [pow_map_zero_of_le ((Finset.le_sup (Finset.mem_range.2 hj)).trans
+          (not_lt.1 hl)) (hb j)]
+        exact N.zero_mem
+    · rw [pow_map_zero_of_le (not_lt.1 hj) ha, map_zero]
+      exact N.zero_mem
+  -- An operator mapping the double string into `N` preserves `N`.
+  have hstable (T : Module.End R M) (hT : ∀ j l : ℕ, T ((F ^ l) ((E ^ j) v)) ∈ N) :
+      ∀ u ∈ N, T u ∈ N := fun u hu ↦
+    (Submodule.span_le (p := N.comap T)).2 (by rintro _ ⟨p, rfl⟩; exact hT _ _) hu
+  refine ⟨N, Submodule.fg_span (Set.finite_range _), hstable E fun j l ↦ ?_,
+    hstable F fun j l ↦ ?_, by simpa using hmem 0 0⟩
+  · cases l with
+    | zero => simpa [pow_succ'] using hmem (j + 1) 0
+    | succ l =>
+      -- `E Fˡ⁺¹ = Fˡ⁺¹ E + (l + 1) Fˡ (H - l)`, and `E ^ j v` is an eigenvector of `H`.
+      have hw := mem_eigenspace_iff.1 (e_pow_apply_mem_eigenspace hhe hv j)
+      have key := congr($(e_mul_f_pow_succ hef hhf l) ((E ^ j) v))
+      simp only [mul_apply_eq_comp, LinearMap.add_apply, LinearMap.smul_apply,
+        LinearMap.sub_apply, natCast_apply_eq_smul, hw] at key
+      rw [key, map_sub, map_smul, map_nsmul]
+      refine add_mem ?_ (N.smul_of_tower_mem _ (sub_mem (N.smul_mem _ (hmem _ _))
+        (N.smul_of_tower_mem _ (hmem _ _))))
+      simpa [pow_succ'] using hmem (j + 1) (l + 1)
+  · simpa [pow_succ'] using hmem j (l + 1)
+
+end CommRing
+
+section Field
+
+variable {K : Type*} [Field K] [CharZero K] [Module K M] {H E F : Module.End K M}
+
+omit [CharZero K] in
+/-- `E ^ k` maps the `(-k)`-eigenspace of the Cartan element into its `k`-eigenspace. -/
+private theorem e_pow_apply_mem_eigenspace_neg (hhe : H * E - E * H = 2 • E) {k : ℕ} {v : M}
+    (hv : v ∈ H.eigenspace (-(k : K))) : (E ^ k) v ∈ H.eigenspace (k : K) := by
+  convert e_pow_apply_mem_eigenspace hhe hv k using 2
+  ring
+
+/-- On a finitely generated subspace `N` stable under `E` and `F`, the power `E ^ k` maps the
+vectors of `N` in the `(-k)`-eigenspace bijectively onto those in the `k`-eigenspace: the
+restrictions to `N` satisfy the `sl₂` relations, so `TauCeti.Sl2.bijOn_e_pow_eigenspace_neg`
+applies to them. -/
+private theorem bijOn_e_pow_inf_eigenspace_neg (hhe : H * E - E * H = 2 • E)
+    (hhf : H * F - F * H = -(2 • F)) (hef : E * F - F * E = H) {N : Submodule K M}
+    (hN : N.FG) (hE : ∀ u ∈ N, E u ∈ N) (hF : ∀ u ∈ N, F u ∈ N) (k : ℕ) :
+    Set.BijOn (E ^ k) (N ⊓ H.eigenspace (-(k : K)) : Set M) (N ⊓ H.eigenspace (k : K) : Set M) := by
+  have : FiniteDimensional K N := (Submodule.fg_iff_finiteDimensional N).1 hN
+  have hH : ∀ u ∈ N, H u ∈ N := fun u hu ↦ by
+    rw [← hef, LinearMap.sub_apply, mul_apply_eq_comp, mul_apply_eq_comp]
+    exact N.sub_mem (hE _ (hF u hu)) (hF _ (hE u hu))
+  -- The restrictions to `N` satisfy the `sl₂` relations.
+  let E' : Module.End K N := E.restrict hE
+  let F' : Module.End K N := F.restrict hF
+  let H' : Module.End K N := H.restrict hH
+  have hhe' : H' * E' - E' * H' = 2 • E' :=
+    LinearMap.ext fun u ↦ Subtype.ext (by simpa [E', H'] using congr($hhe u))
+  have hhf' : H' * F' - F' * H' = -(2 • F') :=
+    LinearMap.ext fun u ↦ Subtype.ext (by simpa [F', H'] using congr($hhf u))
+  have hef' : E' * F' - F' * E' = H' :=
+    LinearMap.ext fun u ↦ Subtype.ext (by simpa [E', F', H'] using congr($hef u))
+  have hmem {μ : K} (u : N) : u ∈ H'.eigenspace μ ↔ (u : M) ∈ H.eigenspace μ := by
+    simp [H', Subtype.ext_iff]
+  have hpow (u : N) : ((E' ^ k) u : M) = (E ^ k) u := by
+    rw [Module.End.pow_restrict, LinearMap.coe_restrict_apply]
+  have hbij := bijOn_e_pow_eigenspace_neg hhe' hhf' hef' k
+  refine ⟨fun u hu ↦ ⟨Module.End.pow_apply_mem_of_forall_mem k hE u hu.1,
+      e_pow_apply_mem_eigenspace_neg hhe hu.2⟩, ?_, ?_⟩
+  · rintro u ⟨huN, hu⟩ w ⟨hwN, hw⟩ huw
+    have := hbij.injOn ((hmem ⟨u, huN⟩).2 hu) ((hmem ⟨w, hwN⟩).2 hw)
+      (Subtype.ext (by rw [hpow, hpow]; exact huw))
+    exact congrArg Subtype.val this
+  · rintro w ⟨hwN, hw⟩
+    obtain ⟨u, hu, huw⟩ := hbij.surjOn ((hmem ⟨w, hwN⟩).2 hw)
+    exact ⟨u, ⟨u.property, (hmem u).1 hu⟩, by rw [← hpow, huw]⟩
+
+/-- **The bijectivity theorem for locally nilpotent `sl₂` operators.** If the raising and
+lowering operators act locally nilpotently, on a module of any dimension, then `E ^ k` maps the
+`(-k)`-eigenspace of the Cartan element bijectively onto its `k`-eigenspace. -/
+theorem bijOn_e_pow_eigenspace_neg_of_locallyNilpotent (hhe : H * E - E * H = 2 • E)
+    (hhf : H * F - F * H = -(2 • F)) (hef : E * F - F * E = H)
+    (he : ∀ m : M, ∃ a : ℕ, (E ^ a) m = 0) (hf : ∀ m : M, ∃ b : ℕ, (F ^ b) m = 0) (k : ℕ) :
+    Set.BijOn (E ^ k) (H.eigenspace (-(k : K))) (H.eigenspace (k : K)) := by
+  have hN {c : K} {v : M} (hv : v ∈ H.eigenspace c) :=
+    exists_fg_stable_of_mem_eigenspace hhe hhf hef hv (he v).choose_spec fun _ ↦ hf _
+  refine ⟨fun u hu ↦ e_pow_apply_mem_eigenspace_neg hhe hu, ?_, ?_⟩
+  · intro u hu w hw huw
+    obtain ⟨N, hNfg, hE, hF, hmem⟩ := hN (sub_mem hu hw)
+    rw [← sub_eq_zero]
+    exact (bijOn_e_pow_inf_eigenspace_neg hhe hhf hef hNfg hE hF k).injOn
+      ⟨hmem, sub_mem hu hw⟩ ⟨N.zero_mem, zero_mem _⟩ (by rw [map_sub, huw, sub_self, map_zero])
+  · intro w hw
+    obtain ⟨N, hNfg, hE, hF, hmem⟩ := hN hw
+    obtain ⟨u, hu, huw⟩ := (bijOn_e_pow_inf_eigenspace_neg hhe hhf hef hNfg hE hF k).surjOn
+      ⟨hmem, hw⟩
+    exact ⟨u, hu.2, huw⟩
+
+/-- If the raising and lowering operators act locally nilpotently, then `F ^ k` maps the
+`k`-eigenspace of the Cartan element bijectively onto its `(-k)`-eigenspace. -/
+theorem bijOn_f_pow_eigenspace_of_locallyNilpotent (hhe : H * E - E * H = 2 • E)
+    (hhf : H * F - F * H = -(2 • F)) (hef : E * F - F * E = H)
+    (he : ∀ m : M, ∃ a : ℕ, (E ^ a) m = 0) (hf : ∀ m : M, ∃ b : ℕ, (F ^ b) m = 0) (k : ℕ) :
+    Set.BijOn (F ^ k) (H.eigenspace (k : K)) (H.eigenspace (-(k : K))) := by
+  rw [show H.eigenspace (k : K) = (-H).eigenspace (-(k : K)) by simp,
+    show H.eigenspace (-(k : K)) = (-H).eigenspace (k : K) by simp]
+  obtain ⟨hhf', hhe', hfe⟩ := neg_swap_sl2_relations hhe hhf hef
+  exact bijOn_e_pow_eigenspace_neg_of_locallyNilpotent (H := -H) (E := F) (F := E) hhf' hhe' hfe
+    hf he k
+
+end Field
+
+end LocallyNilpotent
 
 end Sl2
 
