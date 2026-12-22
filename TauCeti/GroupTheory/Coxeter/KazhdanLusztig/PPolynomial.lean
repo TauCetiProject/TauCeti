@@ -21,10 +21,15 @@ then solves the full reciprocal equation, including its upper coefficients.
 reciprocal characterization. The established Eulerian identity gives constant coefficient
 one on comparable pairs, so the polynomial vanishes exactly outside Bruhat order.
 
+The Kazhdan–Lusztig coefficient `μ(u, w)` (`CoxeterSystem.kazhdanLusztigMu`) is the coefficient of
+`q ^ ((ℓ(w) - ℓ(u) - 1) / 2)` in `P(u, w)` when `ℓ(w) - ℓ(u)` is odd, and zero otherwise. For
+comparable `u ≤ w` with `ℓ(w) - ℓ(u)` odd, the degree bound `2 deg P(u, w) < ℓ(w) - ℓ(u)` makes it
+the coefficient of the largest power of `q` that `P(u, w)` may contain.
+
 ## References
 
 A. Björner and F. Brenti, *Combinatorics of Coxeter Groups*, Springer GTM 231 (2005),
-Theorem 5.1.4.
+Theorem 5.1.4, and the definition of `μ` preceding Theorem 5.1.7.
 -/
 
 public section
@@ -213,6 +218,63 @@ theorem pPolynomial_eq_zero_iff {u v : W} :
     have hc := cs.pPolynomial_coeff_zero huv
     simp [hz] at hc
   · exact cs.pPolynomial_eq_zero_of_not_bruhatLE
+
+/-! ### The coefficients `μ` -/
+
+/-- The Kazhdan–Lusztig coefficient `μ(u, w)`: the coefficient of `q ^ ((ℓ(w) - ℓ(u) - 1) / 2)` in
+the Kazhdan–Lusztig polynomial `P(u, w)` when `ℓ(w) - ℓ(u)` is odd, and zero otherwise. -/
+noncomputable def kazhdanLusztigMu (u w : W) : ℤ :=
+  if Odd (cs.length w - cs.length u) then
+    (cs.pPolynomial u w).coeff ((cs.length w - cs.length u) / 2)
+  else 0
+
+variable {cs}
+
+/-- The defining equation of `μ(u, w)`. -/
+theorem kazhdanLusztigMu_def (u w : W) :
+    cs.kazhdanLusztigMu u w = if Odd (cs.length w - cs.length u) then
+      (cs.pPolynomial u w).coeff ((cs.length w - cs.length u) / 2) else 0 := by
+  rw [kazhdanLusztigMu]
+
+/-- When `ℓ(w) - ℓ(u)` is odd, `μ(u, w)` is the coefficient of `q ^ ((ℓ(w) - ℓ(u) - 1) / 2)`
+in `P(u, w)`. -/
+theorem kazhdanLusztigMu_of_odd {u w : W} (h : Odd (cs.length w - cs.length u)) :
+    cs.kazhdanLusztigMu u w = (cs.pPolynomial u w).coeff ((cs.length w - cs.length u) / 2) :=
+  ite_eq_left h
+
+/-- When `ℓ(w) - ℓ(u)` is even, `μ(u, w)` vanishes. -/
+theorem kazhdanLusztigMu_of_even {u w : W} (h : Even (cs.length w - cs.length u)) :
+    cs.kazhdanLusztigMu u w = 0 :=
+  ite_eq_right (Nat.not_odd_iff_even.mpr h)
+
+/-- `μ(w, w) = 0`. -/
+@[simp]
+theorem kazhdanLusztigMu_self (w : W) : cs.kazhdanLusztigMu w w = 0 :=
+  kazhdanLusztigMu_of_even (by simp)
+
+/-- `μ(u, w)` vanishes unless `u ≤ w` in Bruhat order. -/
+theorem kazhdanLusztigMu_eq_zero_of_not_bruhatLE {u w : W} (h : ¬cs.BruhatLE u w) :
+    cs.kazhdanLusztigMu u w = 0 := by
+  simp [kazhdanLusztigMu, cs.pPolynomial_eq_zero_of_not_bruhatLE h]
+
+/-- A nonzero `μ(u, w)` forces `u ≤ w` in Bruhat order. -/
+theorem bruhatLE_of_kazhdanLusztigMu_ne_zero {u w : W} (h : cs.kazhdanLusztigMu u w ≠ 0) :
+    cs.BruhatLE u w := by
+  by_contra h'
+  exact h (kazhdanLusztigMu_eq_zero_of_not_bruhatLE h')
+
+/-- A nonzero `μ(u, w)` forces `ℓ(w) - ℓ(u)` to be odd. -/
+theorem odd_length_sub_of_kazhdanLusztigMu_ne_zero {u w : W}
+    (h : cs.kazhdanLusztigMu u w ≠ 0) : Odd (cs.length w - cs.length u) := by
+  by_contra h'
+  exact h (ite_eq_right h')
+
+/-- On a Bruhat cover, that is `u ≤ w` with `ℓ(w) = ℓ(u) + 1`, `μ(u, w) = 1`: it is the constant
+coefficient of `P(u, w)`. -/
+theorem kazhdanLusztigMu_eq_one {u w : W} (h : cs.BruhatLE u w)
+    (hlen : cs.length w = cs.length u + 1) : cs.kazhdanLusztigMu u w = 1 := by
+  rw [kazhdanLusztigMu_of_odd (by rw [hlen, Nat.add_sub_cancel_left]; exact odd_one),
+    show (cs.length w - cs.length u) / 2 = 0 by omega, cs.pPolynomial_coeff_zero h]
 
 end CoxeterSystem
 
