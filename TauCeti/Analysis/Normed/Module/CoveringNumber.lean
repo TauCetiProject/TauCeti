@@ -52,6 +52,13 @@ of finite rank whose logarithmic height is a seminorm of its logarithms.
 * `TauCeti.packingNumber_le_of_subset_closedBall`,
   `TauCeti.coveringNumber_le_of_subset_closedBall`: the corresponding bounds on the packing and
   covering numbers of a subset of a closed ball.
+* `TauCeti.tsum_inv_norm_pow_le_of_le_dist`, `TauCeti.summable_inv_norm_pow_of_le_dist`: if the
+  points `f i` have norms and mutual distances at least `m > 0`, then `∑ ‖f i‖⁻¹ ^ n` is at most
+  `(5 / m) ^ n` for every `n > dim E`, and it converges as soon as the points are
+  `m`-separated; the version in `[0, ∞]` is
+  `TauCeti.tsum_ofReal_inv_norm_pow_le_of_le_dist`. The points with
+  `2 ^ k m ≤ ‖f i‖ < 2 ^ (k + 1) m` are counted by the packing bound, and the sum over `k` is
+  geometric.
 * `TauCeti.exists_finset_isCover_of_subset_closedBall`: a subset of a closed ball of radius `r`
   has an `ε`-net consisting of at most `(1 + 2 r / ε) ^ n` of its points.
 * `TauCeti.exists_finset_subset_closedBall_forall_dist_le`: the same for a closed ball with real
@@ -88,6 +95,11 @@ of finite rank whose logarithmic height is a seminorm of its logarithms.
   in `src/Lib/General/Analysis/PackingAndSobolev.lean` of grh-lean
   (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
   PBC).
+* `TauCeti.tsum_inv_norm_pow_le_of_le_dist` is adapted from `New.tsum_inv_pow_le_of_separated` in
+  `src/Lib/General/Analysis/PackingAndSobolev.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  descended from grh-lean). There `n ≥ dim E + 2` and the sum is compared with an integral over
+  the sublevel sets; here `n > dim E` and the sum runs over dyadic shells.
 -/
 
 public section
@@ -240,6 +252,128 @@ theorem encard_le_of_le_dist_of_subset_closedBall {I : Type*} {f : I → E} {m R
   rw [← hfin.coe_toFinset, Set.encard_coe_eq_coe_finsetCard, ENat.toENNReal_coe,
     ← ENNReal.ofReal_natCast]
   exact ENNReal.ofReal_le_ofReal (hfinset hfin.toFinset (by simp))
+
+/-- The dyadic shell of `x ≥ 1`: `2 ^ k ≤ x < 2 ^ (k + 1)` for `k = Nat.log 2 ⌊x⌋₊`. -/
+private theorem two_pow_log_floor_le_and_lt {x : ℝ} (hx : 1 ≤ x) :
+    (2 : ℝ) ^ Nat.log 2 ⌊x⌋₊ ≤ x ∧ x < 2 ^ (Nat.log 2 ⌊x⌋₊ + 1) := by
+  have h0 : ⌊x⌋₊ ≠ 0 := Nat.one_le_iff_ne_zero.1 ((Nat.one_le_floor_iff _).2 hx)
+  constructor
+  · calc (2 : ℝ) ^ Nat.log 2 ⌊x⌋₊ = ((2 ^ Nat.log 2 ⌊x⌋₊ : ℕ) : ℝ) := by norm_num
+      _ ≤ ⌊x⌋₊ := mod_cast Nat.pow_log_le_self 2 h0
+      _ ≤ x := Nat.floor_le (by linarith)
+  · calc x < ⌊x⌋₊ + 1 := Nat.lt_floor_add_one _
+      _ ≤ ((2 ^ (Nat.log 2 ⌊x⌋₊ + 1) : ℕ) : ℝ) := mod_cast Nat.lt_pow_succ_log_self one_lt_two _
+      _ = 2 ^ (Nat.log 2 ⌊x⌋₊ + 1) := by norm_num
+
+/-- The constant of the shell sum: `5 ^ d m⁻ⁿ (1 - 2 ^ d / 2 ^ n)⁻¹ ≤ (5 / m) ^ n` for `d < n`. -/
+private theorem five_pow_mul_inv_pow_mul_inv_le {d n : ℕ} (hn : d < n) {m : ℝ} (hm : 0 < m) :
+    5 ^ d * m⁻¹ ^ n * (1 - 2 ^ d / 2 ^ n : ℝ)⁻¹ ≤ (5 / m) ^ n := by
+  -- `2 ^ d / 2 ^ n ≤ 1 / 2`, so the geometric factor is at most `2 ≤ 5 ^ (n - d)`.
+  have hr : (1 - 2 ^ d / 2 ^ n : ℝ)⁻¹ ≤ 2 := by
+    have : (2 : ℝ) ^ d * 2 ≤ 2 ^ n := by
+      rw [← pow_succ]
+      exact pow_le_pow_right₀ (by norm_num) hn
+    have h2 : (0 : ℝ) < 2 ^ d := by positivity
+    rw [inv_le_comm₀ (by rw [sub_pos, div_lt_one (by positivity)]; linarith) (by norm_num),
+      le_sub_comm, div_le_iff₀ (by positivity)]
+    linarith
+  have h5 : (5 : ℝ) ^ d * 2 ≤ 5 ^ n :=
+    calc (5 : ℝ) ^ d * 2 ≤ 5 ^ (d + 1) := by rw [pow_succ]; gcongr; norm_num
+      _ ≤ 5 ^ n := pow_le_pow_right₀ (by norm_num) hn
+  calc 5 ^ d * m⁻¹ ^ n * (1 - 2 ^ d / 2 ^ n)⁻¹ ≤ 5 ^ d * 2 * m⁻¹ ^ n := by
+        grw [hr]
+        exact le_of_eq (by ring)
+    _ ≤ 5 ^ n * m⁻¹ ^ n := by gcongr
+    _ = (5 / m) ^ n := by rw [div_eq_mul_inv, mul_pow]
+
+section InversePowers
+
+variable {I : Type*} {f : I → E} {m : ℝ}
+
+/-- In a real seminormed space of finite dimension `d`, let the points `f i` have norms at least
+`m > 0` and mutual distances at least `m`. Then for `n > d` the sum `∑ ‖f i‖⁻¹ ^ n`, taken in
+`[0, ∞]`, is at most `(5 / m) ^ n`. -/
+theorem tsum_ofReal_inv_norm_pow_le_of_le_dist (hm : 0 < m)
+    (hf : Pairwise fun i j ↦ m ≤ dist (f i) (f j)) (hfm : ∀ i, m ≤ ‖f i‖) {n : ℕ}
+    (hn : finrank ℝ E < n) :
+    ∑' i, ENNReal.ofReal (‖f i‖⁻¹ ^ n) ≤ ENNReal.ofReal ((5 / m) ^ n) := by
+  set d := finrank ℝ E
+  -- The shell index of `i`: `2 ^ k m ≤ ‖f i‖ < 2 ^ (k + 1) m`.
+  let k (i : I) : ℕ := Nat.log 2 ⌊‖f i‖ / m⌋₊
+  have hk (i : I) : (2 : ℝ) ^ k i ≤ ‖f i‖ / m ∧ ‖f i‖ / m < 2 ^ (k i + 1) :=
+    two_pow_log_floor_le_and_lt ((one_le_div hm).2 (hfm i))
+  let S (j : ℕ) : Set I := {i | k i = j}
+  let c (j : ℕ) : ℝ := (2 ^ j * m)⁻¹ ^ n
+  -- The `j`-th shell lies in the ball of radius `2 ^ (j + 1) m`, so it has at most
+  -- `(1 + 2 ^ (j + 2)) ^ d ≤ (5 * 2 ^ j) ^ d` points.
+  have hcard (j : ℕ) : (S j).encard ≤ ENNReal.ofReal ((5 * 2 ^ j) ^ d) := by
+    refine (encard_le_of_le_dist_of_subset_closedBall (x := 0) (R := 2 ^ (j + 1) * m) hm
+      (fun i _ i' _ h ↦ hf h) fun i (hi : k i = j) ↦ ?_).trans (ENNReal.ofReal_le_ofReal ?_)
+    · rw [mem_closedBall, dist_zero_right, ← hi]
+      exact ((div_lt_iff₀ hm).1 (hk i).2).le
+    · gcongr
+      rw [pow_succ, mul_div_assoc, mul_div_cancel_right₀ _ hm.ne']
+      nlinarith [one_le_pow₀ (M₀ := ℝ) (show (1 : ℝ) ≤ 2 by norm_num) (n := j)]
+  have hterm (i : I) : ‖f i‖⁻¹ ^ n ≤ c (k i) :=
+    pow_le_pow_left₀ (by positivity) (inv_anti₀ (by positivity) ((le_div_iff₀ hm).1 (hk i).1)) n
+  calc ∑' i, ENNReal.ofReal (‖f i‖⁻¹ ^ n)
+      ≤ ∑' i, ∑' j, (S j).indicator (fun _ ↦ ENNReal.ofReal (c j)) i := by
+        refine tsum_le_tsum fun i ↦ ?_
+        have hi : i ∈ S (k i) := by simp [S]
+        calc ENNReal.ofReal (‖f i‖⁻¹ ^ n)
+            ≤ (S (k i)).indicator (fun _ ↦ ENNReal.ofReal (c (k i))) i := by
+              rw [indicator_of_mem hi]
+              exact ENNReal.ofReal_le_ofReal (hterm i)
+          _ ≤ _ := le_tsum (fun j ↦ (S j).indicator (fun _ ↦ ENNReal.ofReal (c j)) i) (k i)
+    _ = ∑' j, (S j).encard * ENNReal.ofReal (c j) := by
+        rw [tsum_comm]
+        refine tsum_congr fun j ↦ ?_
+        rw [← tsum_subtype, ENNReal.tsum_set_const]
+    _ ≤ ∑' j : ℕ, ENNReal.ofReal (5 ^ d * m⁻¹ ^ n * (2 ^ d / 2 ^ n) ^ j) := by
+        refine tsum_le_tsum fun j ↦ ?_
+        grw [hcard j, ← ENNReal.ofReal_mul (by positivity)]
+        refine ENNReal.ofReal_le_ofReal (le_of_eq ?_)
+        simp only [c]
+        ring
+    _ = ENNReal.ofReal (5 ^ d * m⁻¹ ^ n * (1 - 2 ^ d / 2 ^ n)⁻¹) := by
+        have hr : (2 : ℝ) ^ d / 2 ^ n < 1 :=
+          (div_lt_one (by positivity)).2 (pow_lt_pow_right₀ (by norm_num) hn)
+        rw [← ENNReal.ofReal_tsum_of_nonneg (fun j ↦ by positivity)
+          ((summable_geometric_of_lt_one (by positivity) hr).mul_left _), tsum_mul_left,
+          tsum_geometric_of_lt_one (by positivity) hr]
+    _ ≤ ENNReal.ofReal ((5 / m) ^ n) :=
+        ENNReal.ofReal_le_ofReal (five_pow_mul_inv_pow_mul_inv_le hn hm)
+
+/-- In a real seminormed space of finite dimension `d`, if the points `f i` have mutual distances
+at least `m > 0`, then `∑ ‖f i‖⁻¹ ^ n` converges for `n > d`. -/
+theorem summable_inv_norm_pow_of_le_dist (hm : 0 < m)
+    (hf : Pairwise fun i j ↦ m ≤ dist (f i) (f j)) {n : ℕ} (hn : finrank ℝ E < n) :
+    Summable fun i ↦ ‖f i‖⁻¹ ^ n := by
+  -- Only finitely many points lie in the ball of radius `m`; the others have norm at least `m`.
+  have hfin : {i | ‖f i‖ < m}.Finite := by
+    have h := encard_le_of_le_dist_of_subset_closedBall (x := 0) (R := m)
+      (S := {i | ‖f i‖ < m}) hm (fun i _ j _ h ↦ hf h) fun i (hi : ‖f i‖ < m) ↦ by
+        rw [mem_closedBall, dist_zero_right]
+        exact hi.le
+    exact Set.encard_ne_top_iff.1 (ENat.toENNReal_ne_top.1 (h.trans_lt ENNReal.ofReal_lt_top).ne)
+  have h := tsum_ofReal_inv_norm_pow_le_of_le_dist
+    (f := fun i : ↥({i | ‖f i‖ < m}ᶜ : Set I) ↦ f i) hm
+    (fun i j h ↦ hf (Subtype.coe_injective.ne h)) (fun i ↦ not_lt.1 i.property) hn
+  exact hfin.summable_compl_iff.1 ((ENNReal.summable_toReal
+    (ne_top_of_le_ne_top ENNReal.ofReal_ne_top h)).congr fun i ↦
+      ENNReal.toReal_ofReal (by positivity))
+
+/-- **Sums of inverse powers over separated points.** In a real seminormed space of finite
+dimension `d`, if the points `f i` have norms at least `m > 0` and mutual distances at least `m`,
+then `∑ ‖f i‖⁻¹ ^ n ≤ (5 / m) ^ n` for `n > d`. -/
+theorem tsum_inv_norm_pow_le_of_le_dist (hm : 0 < m)
+    (hf : Pairwise fun i j ↦ m ≤ dist (f i) (f j)) (hfm : ∀ i, m ≤ ‖f i‖) {n : ℕ}
+    (hn : finrank ℝ E < n) : ∑' i, ‖f i‖⁻¹ ^ n ≤ (5 / m) ^ n := by
+  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ENNReal.ofReal_tsum_of_nonneg
+    (fun i ↦ by positivity) (summable_inv_norm_pow_of_le_dist hm hf hn)]
+  exact tsum_ofReal_inv_norm_pow_le_of_le_dist hm hf hfm hn
+
+end InversePowers
 
 /-- The packing number at scale `ε` of a subset of a closed ball of radius `r` in a
 finite-dimensional real seminormed space is at most `(1 + 2 r / ε) ^ dim E`. At scale `ε = 0`
