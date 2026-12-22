@@ -122,10 +122,9 @@ theorem hasCompactSupport_matrixLift_of_isOpen [Zero C] (hO : IsOpen (O : Set A)
   have : CompactSpace O := isCompact_iff_compactSpace.mp hOc
   -- An open subring is closed, so the matrices with entries in `O` form a closed set.
   have hcl := (O.toAddSubgroup.isClosed_of_isOpen hO).isClosedEmbedding_subtypeVal
-  refine .intro' (isCompact_range (continuous_id.matrix_map continuous_subtypeVal))
-    hcl.matrix_map.isClosed_range fun x hx ↦ not_not.1 fun h ↦ hx ?_
-  obtain ⟨M, hM, -⟩ := exists_map_eq_of_matrixLift_ne_zero h
-  exact ⟨M, hM⟩
+  rw [matrixLift_def]
+  exact .intro' (isCompact_range (continuous_id.matrix_map continuous_subtypeVal))
+    hcl.matrix_map.isClosed_range fun x hx ↦ Function.extend_apply' _ _ x hx
 
 variable [Finite m] [Finite n]
 

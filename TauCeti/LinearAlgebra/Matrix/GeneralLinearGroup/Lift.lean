@@ -48,15 +48,9 @@ variable {n : Type*} [DecidableEq n] [Fintype n] {R S : Type*} [CommRing R] [Com
 /-- A surjective ring homomorphism that reflects units induces a surjection on general linear
 groups, including for an empty index type. -/
 theorem map_surjective (φ : R →+* S) [IsLocalHom φ] (hφ : Function.Surjective φ) :
-    Function.Surjective (map (n := n) φ) := by
-  intro g
-  choose a ha using fun i j ↦ hφ ((g : Matrix n n S) i j)
-  have hM : (Matrix.of a).map φ = g := Matrix.ext ha
-  have hunit : IsUnit (Matrix.of a).det := (_root_.isUnit_map_iff φ _).mp (by
-    rw [RingHom.map_det, RingHom.mapMatrix_apply, hM]
-    exact (Matrix.isUnit_iff_isUnit_det _).mp g.isUnit)
-  refine ⟨mk'' (Matrix.of a) hunit, ext fun i j ↦ ?_⟩
-  simp [ha]
+    Function.Surjective (map (n := n) φ) :=
+  IsLocalRing.surjective_units_map_of_local_ringHom (φ.mapMatrix (m := n))
+    (Matrix.map_surjective hφ) inferInstance
 
 section Blocks
 

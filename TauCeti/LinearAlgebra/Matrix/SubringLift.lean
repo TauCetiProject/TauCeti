@@ -58,12 +58,15 @@ theorem matrixLift_def : O.matrixLift π f =
 theorem matrixLift_map (M : Matrix m n O) : O.matrixLift π f (M.map Subtype.val) = f (M.map π) :=
   (Matrix.map_injective O.subtype_injective).extend_apply _ _ M
 
-/-- At a matrix `x` with entries in `O`, the lift is `f` of the image of `x` under `π`. -/
+/-- At a matrix `x` with entries in `O`, the lift is `f` of the image of `x` under `π`. The priority
+is low so that `matrixLift_map` is used first at a matrix `M.map Subtype.val`. -/
+@[simp low]
 theorem matrixLift_of_forall_mem {x : Matrix m n A} (hx : ∀ i j, x i j ∈ O) :
     O.matrixLift π f x = f (of fun i j ↦ π ⟨x i j, hx i j⟩) :=
   O.matrixLift_map π f (of fun i j ↦ ⟨x i j, hx i j⟩)
 
 /-- At a matrix with an entry outside `O`, the lift vanishes. -/
+@[simp]
 theorem matrixLift_of_not_forall_mem {x : Matrix m n A} (hx : ¬∀ i j, x i j ∈ O) :
     O.matrixLift π f x = 0 :=
   Function.extend_apply' _ _ _ fun ⟨M, hM⟩ ↦ hx fun i j ↦ hM ▸ (M i j).property
