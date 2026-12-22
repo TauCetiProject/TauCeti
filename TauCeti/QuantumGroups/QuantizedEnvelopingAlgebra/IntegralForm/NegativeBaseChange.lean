@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.FreeAlgebra
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 
 import TauCeti.Algebra.Algebra.Hom
@@ -28,6 +27,8 @@ the relations between the `Fᵢ^(n)`, from a homomorphism over a larger ring, an
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.negativeMap_injective`: if `R` is contained in `S` and
+  `U_A⁻` is flat over `ℤ[v, v⁻¹]`, the map `R ⊗ U_A⁻ → S ⊗ U_A⁻` is injective.
 * `TauCeti.QuantizedEnvelopingAlgebra.negative_algHom_ext`: homomorphisms from `R ⊗ U_A⁻` are
   determined by the images of the `Fᵢ^(n)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_negative_algHom_iff`: elements `bᵢₙ` of an
@@ -35,7 +36,8 @@ the relations between the `Fᵢ^(n)`, from a homomorphism over a larger ring, an
 * `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_negative_algHom_of_map`: if `R` is
   contained in `S` and `U_A⁻(D')` is flat over `ℤ[v, v⁻¹]`, a homomorphism of `R`-algebras
   `S ⊗ U_A⁻(D) → S ⊗ U_A⁻(D')` whose values on the `Fᵢ^(n)` come from `R` descends to `R`.
-* `TauCeti.QuantizedEnvelopingAlgebra.negativeBaseChangeMap`: the base change of a homomorphism.
+* `TauCeti.QuantizedEnvelopingAlgebra.negativeBaseChangeMap`: the base change of a homomorphism,
+  with its values on pure tensors in `negativeBaseChangeMap_tmul`.
 
 ## References
 
@@ -198,11 +200,16 @@ variable (S) in
 noncomputable def negativeBaseChangeMap
     (f : NegativeBaseChange D R →ₐ[R] NegativeBaseChange D' R) :
     NegativeBaseChange D S →ₐ[S] NegativeBaseChange D' S :=
-  Algebra.TensorProduct.lift (Algebra.ofId S _)
+  AlgHom.liftEquiv ℤ[T;T⁻¹] S _ _
     ((((negativeMap D' R S).comp f).restrictScalars ℤ[T;T⁻¹]).comp
-      Algebra.TensorProduct.includeRight) fun s _ => by
-        rw [Algebra.ofId_apply]
-        exact Algebra.commute_algebraMap_left s _
+      Algebra.TensorProduct.includeRight)
+
+/-- The base change of `f` sends `s ⊗ x` to `s` times the image of `f (1 ⊗ x)`. -/
+@[simp]
+theorem negativeBaseChangeMap_tmul (f : NegativeBaseChange D R →ₐ[R] NegativeBaseChange D' R)
+    (s : S) (x : integralFormNegative D (FractionRing ℤ[T;T⁻¹])) :
+    negativeBaseChangeMap S f (s ⊗ₜ x) = s • negativeMap D' R S (f (1 ⊗ₜ x)) :=
+  AlgHom.liftEquiv_tmul _ s x
 
 /-- The base change of `f` has the images of the values of `f` as values on the `Fᵢ^(n)`. -/
 @[simp]
@@ -210,7 +217,7 @@ theorem negativeBaseChangeMap_negativeDividedF
     (f : NegativeBaseChange D R →ₐ[R] NegativeBaseChange D' R) (i : ι) (n : ℕ) :
     negativeBaseChangeMap S f (negativeDividedF D S i n) =
       negativeMap D' R S (f (negativeDividedF D R i n)) := by
-  simp [negativeBaseChangeMap, negativeDividedF_def, ← Algebra.TensorProduct.one_def]
+  rw [negativeDividedF_def, negativeBaseChangeMap_tmul, one_smul, negativeDividedF_def]
 
 /-- The base change of `f` agrees with `f` on the image of `R ⊗ U_A⁻(D)`. -/
 @[simp]
