@@ -89,14 +89,14 @@ open scoped Classical in
 /-- The closed box with radii `c / ‖s‖_w` reaches the Minkowski bound of the coefficient ideal of
 the section `s` when `c ^ d = exp (-deg^(E)) * ((2 / π) ^ r₂ * √|D|)`. -/
 private theorem minkowskiBound_le_volume_box (hE : Module.finrank K (K ⊗[𝓞 K] E) = 1) {s : E}
-    (hs : s ≠ 0) (ht : (1 : K) ⊗ₜ[𝓞 K] s ≠ 0) {c : ℝ} (hc0 : 0 ≤ c)
+    (ht : (1 : K) ⊗ₜ[𝓞 K] s ≠ 0) {c : ℝ} (hc0 : 0 ≤ c)
     (hc : c ^ Module.finrank ℚ K =
       Real.exp (-h.lineDegree) * ((2 / π) ^ nrComplexPlaces K * √|(discr K : ℝ)|)) :
     minkowskiBound K (Units.mk0 (ofSection hE ht) (ofSection_ne_zero hE ht)) ≤
       volume {x : mixedSpace K | ∀ w, normAtPlace w x ≤ c / h.placeNorm w s} := by
   have hp (w : InfinitePlace K) : 0 < h.placeNorm w s := by
-    rw [← w.mk_embedding, placeNorm_mk]
-    exact h.norm_pos (ComplexEmbedding.Codomain.one_tmul_ne_zero _ hs)
+    rw [← w.mk_embedding, placeNorm_mk, ← genericNorm_one_tmul]
+    exact (h.genericNorm_pos_iff _).2 ht
   set N : ℝ := (FractionalIdeal.absNorm (ofSection hE ht) : ℝ) with hNdef
   have hN : 0 < N := by
     rw [hNdef]
@@ -139,7 +139,7 @@ theorem exists_ne_zero_norm_le (hE : Module.finrank K (K ⊗[𝓞 K] E) = 1) :
   obtain ⟨s₀, hs₀⟩ := exists_ne (0 : E)
   have ht : (1 : K) ⊗ₜ[𝓞 K] s₀ ≠ 0 := (map_ne_zero_iff _
     (Module.IsTorsionFree.mk_one_injective_of_isFractionRing K)).2 hs₀
-  set C : ℝ := (2 / π) ^ nrComplexPlaces K * √|(discr K : ℝ)| with hC
+  set C : ℝ := (2 / π) ^ nrComplexPlaces K * √|(discr K : ℝ)|
   set c : ℝ := Real.exp (-h.lineDegree / Module.finrank ℚ K) *
     C ^ (Module.finrank ℚ K : ℝ)⁻¹ with hcdef
   have hC0 : 0 ≤ C := by positivity
@@ -148,14 +148,14 @@ theorem exists_ne_zero_norm_le (hE : Module.finrank K (K ⊗[𝓞 K] E) = 1) :
     rw [hcdef, mul_pow, Real.rpow_inv_natCast_pow hC0 hd, ← Real.exp_natCast_mul,
       mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hd)]
   obtain ⟨a, ha, ha0, hle⟩ := exists_ne_zero_mem_ideal_le _
-    (h.minkowskiBound_le_volume_box hE hs₀ ht (by positivity) hc)
+    (h.minkowskiBound_le_volume_box hE ht (by positivity) hc)
   obtain ⟨x, hx⟩ := (mem_ofSection_iff hE ht).1 ha
   refine ⟨x, fun hx0 ↦ ?_, fun σ ↦ ?_⟩
   · rw [hx0, TensorProduct.tmul_zero] at hx
     exact (smul_eq_zero.1 hx).elim ha0 ht
   · have hpos : 0 < h.placeNorm (InfinitePlace.mk σ) s₀ := by
-      rw [placeNorm_mk]
-      exact h.norm_pos (ComplexEmbedding.Codomain.one_tmul_ne_zero σ hs₀)
+      rw [placeNorm_mk, ← genericNorm_one_tmul]
+      exact (h.genericNorm_pos_iff σ).2 ht
     rw [← genericNorm_one_tmul, ← hx, genericNorm_smul, genericNorm_one_tmul, ← placeNorm_mk]
     exact (le_div_iff₀ hpos).1 (hle (InfinitePlace.mk σ))
 
