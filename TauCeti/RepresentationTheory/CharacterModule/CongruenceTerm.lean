@@ -24,11 +24,11 @@ import TauCeti.RingTheory.Length.Kernel
 
 Let `ρ : G →* Mₙ(O)` be a representation of a group `G` on `Oⁿ`, `χ : G →* Oˣ` a character and
 `c : G →* G` an endomorphism, written `g ↦ g^c`. For `a ∈ O` let `W_a = (O ⧸ a)ⁿ` with `G` acting
-through `ρ` (`TauCeti.reductionRepresentation ρ a`, in
+through `ρ` (`MonoidHom.reductionRepresentation ρ a`, in
 `TauCeti/RepresentationTheory/Matrix/Reduction.lean`), and `W_a^{*c}` its character module
 `Hom_ℤ(W_a, ℚ/ℤ)` on which `g` acts by `y ↦ χ(g^c) · y ∘ ρ((g^c)⁻¹)`
-(`TauCeti.conjDualRepresentation ρ χ c a`). The *congruence term* of `ρ`
-(`TauCeti.congruenceTerm ρ χ c`) is the supremum over `a ≠ 0` of the lengths of the modules
+(`MonoidHom.conjDualRepresentation ρ χ c a`). The *congruence term* of `ρ`
+(`MonoidHom.congruenceTerm ρ χ c`) is the supremum over `a ≠ 0` of the lengths of the modules
 `Hom_G(W_a, W_a^{*c})` of intertwining maps. For a CM field `E`, `G = G_E`, `c` complex
 conjugation and `χ` the `ℓ`-adic cyclotomic character, it is the global term of `ρ` in the
 definition of Selmer data.
@@ -43,9 +43,9 @@ length of the `Δ`-torsion of `W_a` (`TauCeti.length_characterModule`), at most 
 
 ## Main definitions
 
-* `TauCeti.conjDualRepresentation ρ χ c a`: the character module `Hom_ℤ(W_a, ℚ/ℤ)` of
+* `MonoidHom.conjDualRepresentation ρ χ c a`: the character module `Hom_ℤ(W_a, ℚ/ℤ)` of
   `W_a = (O ⧸ a)ⁿ`, on which `g` acts by `y ↦ χ(g^c) · y ∘ ρ((g^c)⁻¹)`.
-* `TauCeti.congruenceTerm ρ χ c`: the supremum of the lengths of the intertwining maps.
+* `MonoidHom.congruenceTerm ρ χ c`: the supremum of the lengths of the intertwining maps.
 
 ## Main results
 
@@ -72,9 +72,9 @@ noncomputable section
 
 open Matrix.Module Module Submodule IsDiscreteValuationRing
 
-namespace TauCeti
-
 variable {G O n : Type*} [Group G] [CommRing O] [Fintype n] [DecidableEq n]
+
+namespace MonoidHom
 
 variable (ρ : G →* Matrix n n O) (χ : G →* Oˣ) (c : G →* G)
 
@@ -99,34 +99,38 @@ def congruenceTerm : ℕ∞ :=
   ⨆ (a : O) (_ : a ≠ 0), Module.length O (Representation.IntertwiningMap
     (reductionRepresentation ρ a) (conjDualRepresentation ρ χ c a))
 
-variable {ρ χ c} in
+end MonoidHom
+
+namespace TauCeti
+
+variable {ρ : G →* Matrix n n O} {χ : G →* Oˣ} {c : G →* G}
+
 /-- For `a ≠ 0` the length of `Hom_G(W_a, W_a^{*c})` is at most the congruence term. -/
 theorem length_le_congruenceTerm {a : O} (ha : a ≠ 0) :
     Module.length O (Representation.IntertwiningMap
-      (reductionRepresentation ρ a) (conjDualRepresentation ρ χ c a)) ≤ congruenceTerm ρ χ c :=
+      (ρ.reductionRepresentation a) (ρ.conjDualRepresentation χ c a)) ≤ ρ.congruenceTerm χ c :=
   le_iSup₂ (f := fun a (_ : a ≠ 0) ↦ Module.length O (Representation.IntertwiningMap
-    (reductionRepresentation ρ a) (conjDualRepresentation ρ χ c a))) a ha
+    (ρ.reductionRepresentation a) (ρ.conjDualRepresentation χ c a))) a ha
 
-variable {ρ χ c} in
 /-- The congruence term is at most `b` exactly when every length of `Hom_G(W_a, W_a^{*c})`,
 `a ≠ 0`, is. -/
 theorem congruenceTerm_le_iff {b : ℕ∞} :
-    congruenceTerm ρ χ c ≤ b ↔ ∀ a : O, a ≠ 0 → Module.length O (Representation.IntertwiningMap
-      (reductionRepresentation ρ a) (conjDualRepresentation ρ χ c a)) ≤ b :=
+    ρ.congruenceTerm χ c ≤ b ↔ ∀ a : O, a ≠ 0 → Module.length O (Representation.IntertwiningMap
+      (ρ.reductionRepresentation a) (ρ.conjDualRepresentation χ c a)) ≤ b :=
   iSup₂_le_iff
 
-variable {ρ χ c} {a : O}
+variable {a : O}
 
 /-- If `g` acts by the scalar `α` and `(g^c)⁻¹` by the scalar `α'`, then `α - χ(g^c) α'` kills the
 values of every intertwining map from `W_a` to `W_a^{*c}`. -/
 theorem smul_apply_eq_zero_of_eq_smul_one {g : G} {α α' : O} (hα : ρ g = α • 1)
     (hα' : ρ (c g)⁻¹ = α' • 1)
-    (η : Representation.IntertwiningMap (reductionRepresentation ρ a)
-      (conjDualRepresentation ρ χ c a)) (w : n → O ⧸ Ideal.span {a}) :
+    (η : Representation.IntertwiningMap (ρ.reductionRepresentation a)
+      (ρ.conjDualRepresentation χ c a)) (w : n → O ⧸ Ideal.span {a}) :
     (α - (χ (c g) : O) * α') • η w = 0 := by
   have hw : η (α • w) = (χ (c g) : O) • α' • η w := by
     have h := Representation.IntertwiningMap.isIntertwining _ _ η g w
-    rw [reductionRepresentation_apply, hα, smul_one_smul] at h
+    rw [MonoidHom.reductionRepresentation_apply, hα, smul_one_smul] at h
     rw [h]
     ext m
     simp [hα']
@@ -142,7 +146,7 @@ valuation ring with finite residue field, if the matrices `ρ g` span `Mₙ(O)`,
 scalar `α` and `(g^c)⁻¹` by `α'`, then the congruence term is at most `n · v(α - χ(g^c) α')`. -/
 theorem congruenceTerm_le (hρ : span O (Set.range ρ) = ⊤) {g : G} {α α' : O}
     (hα : ρ g = α • 1) (hα' : ρ (c g)⁻¹ = α' • 1) :
-    congruenceTerm ρ χ c ≤ Fintype.card n * addVal O (α - (χ (c g) : O) * α') := by
+    ρ.congruenceTerm χ c ≤ Fintype.card n * addVal O (α - (χ (c g) : O) * α') := by
   refine congruenceTerm_le_iff.2 fun a ha ↦ ?_
   obtain hn | ⟨⟨i⟩⟩ := isEmpty_or_nonempty n
   · -- For `n` empty, `W_a = 0` and every intertwining map vanishes.
@@ -155,8 +159,8 @@ theorem congruenceTerm_le (hρ : span O (Set.range ρ) = ⊤) {g : G} {α α' : 
   have : IsArtinian O W := isArtinian_of_finite
   have : IsNoetherian O W := isNoetherian_of_finite O W
   -- Evaluation at `e_i` embeds the intertwining maps in the `Δ`-torsion of `W^*`.
-  let ev : Representation.IntertwiningMap (reductionRepresentation ρ a)
-      (conjDualRepresentation ρ χ c a) →ₗ[O] torsionBy O (CharacterModule W) Δ :=
+  let ev : Representation.IntertwiningMap (ρ.reductionRepresentation a)
+      (ρ.conjDualRepresentation χ c a) →ₗ[O] torsionBy O (CharacterModule W) Δ :=
     ((Representation.IntertwiningMap.toLinearMapl _ _).flip (Pi.single i 1)).codRestrict _
       fun η ↦ (mem_torsionBy_iff _ _).2 (smul_apply_eq_zero_of_eq_smul_one hα hα' η _)
   have hev : Function.Injective ev := by
@@ -166,7 +170,7 @@ theorem congruenceTerm_le (hρ : span O (Set.range ρ) = ⊤) {g : G} {α α' : 
     have h : η.toLinearMap = 0 := LinearMap.ext_on_range
       (span_range_smul_single_eq_top hρ a i) fun g' ↦ by
         have := Representation.IntertwiningMap.isIntertwining _ _ η g' (Pi.single i 1)
-        rw [hη', map_zero, reductionRepresentation_apply] at this
+        rw [hη', map_zero, MonoidHom.reductionRepresentation_apply] at this
         simpa using this
     exact Representation.IntertwiningMap.ext (by simpa using h)
   have : Finite (W ⧸ (Ideal.span {Δ} • ⊤ : Submodule O W)) :=

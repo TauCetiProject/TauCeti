@@ -15,14 +15,14 @@ import TauCeti.LinearAlgebra.Span.Basic
 
 Let `ρ : G →* Mₙ(O)` be a representation of a monoid `G` by matrices over a commutative ring `O`.
 For `a ∈ O`, `G` acts on `(O ⧸ a)ⁿ` through the matrices `ρ g`
-(`TauCeti.reductionRepresentation ρ a`). When the matrices `ρ g` span `Mₙ(O)` as an `O`-module,
+(`MonoidHom.reductionRepresentation ρ a`). When the matrices `ρ g` span `Mₙ(O)` as an `O`-module,
 the translates `ρ g • e_i` of any basis vector span `(O ⧸ a)ⁿ`
 (`TauCeti.span_range_smul_single_eq_top`): a matrix with a single nonzero column, the `i`-th,
 sends `e_i` to any prescribed vector.
 
 ## Main definitions
 
-* `TauCeti.reductionRepresentation ρ a`: the representation of `G` on `(O ⧸ a)ⁿ`.
+* `MonoidHom.reductionRepresentation ρ a`: the representation of `G` on `(O ⧸ a)ⁿ`.
 
 ## Main results
 
@@ -42,9 +42,9 @@ noncomputable section
 
 open Matrix.Module Submodule
 
-namespace TauCeti
-
 variable {G O n : Type*} [Monoid G] [CommRing O] [Fintype n] [DecidableEq n]
+
+namespace MonoidHom
 
 variable (ρ : G →* Matrix n n O)
 
@@ -58,7 +58,11 @@ theorem reductionRepresentation_apply (a : O) (g : G) (w : n → O ⧸ Ideal.spa
     reductionRepresentation ρ a g w = ρ g • w :=
   (rfl)
 
-variable {ρ}
+end MonoidHom
+
+namespace TauCeti
+
+variable {ρ : G →* Matrix n n O}
 
 /-- If the matrices `ρ g` span `Mₙ(O)`, the translates `ρ g • e_i` of a basis vector span
 `(O ⧸ a)ⁿ`. -/

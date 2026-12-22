@@ -19,7 +19,7 @@ that vanish on `N` reverses inclusions strictly, since a character of `M ⧸ N'`
 vanish at the class of `m ∉ N'` separates `N'` from `m`. So `M` is no longer than its character
 module `CharacterModule M = Hom_ℤ(M, ℚ/ℤ)` (`TauCeti.length_le_length_characterModule`). When `M`
 is finite, evaluation identifies `M` with its double character module
-(`CharacterModule.evalLinearEquiv`, in `TauCeti/Algebra/Module/CharacterModule.lean`), so
+(`TauCeti.CharacterModule.evalLinearEquiv`, in `TauCeti/Algebra/Module/CharacterModule.lean`), so
 `M` and `CharacterModule M` have the same length (`TauCeti.length_characterModule`).
 
 ## Main results
