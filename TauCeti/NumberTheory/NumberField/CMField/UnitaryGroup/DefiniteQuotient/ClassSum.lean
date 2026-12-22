@@ -9,6 +9,8 @@ public import TauCeti.GroupTheory.DoubleCoset.ClassSum
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.DefiniteQuotient
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar.Product
+import TauCeti.MeasureTheory.Group.Action
+import TauCeti.MeasureTheory.Measure.Map.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 
@@ -215,20 +217,18 @@ measure `ν` on `G_∞`. All the groups are trivial here, so the orbit cutoff is
 @[simp]
 theorem cutoffMeasure_univ_of_isEmpty [IsEmpty ι] (ν : Measure (infiniteAdelicUnitaryGroup E s)) :
     V.rationalPoints.cutoffMeasure (prodHaar E s ν) Set.univ = ν Set.univ := by
-  have hβ : IsOrbitCutoff (count : Measure V.rationalPoints)
-      (fun _ : adelicUnitaryGroup E s ↦ 1) :=
-    isOrbitCutoff_count_iff.2 ⟨measurable_const, fun _ ↦ by
-      rw [tsum_eq_single 1 fun γ hγ ↦ (hγ (Subsingleton.elim γ 1)).elim]⟩
-  have := hβ.hasOrbitCutoff
+  have : MeasurableSMul₂ V.rationalPoints (adelicUnitaryGroup E s) := measurableSMul₂_of_countable
+  have : HasOrbitCutoff (count : Measure V.rationalPoints) (adelicUnitaryGroup E s) :=
+    hasOrbitCutoff_of_properSMul
   have h_one (g : adelicUnitaryGroup E s) :
       (count : Measure V.rationalPoints).orbitCutoff g = 1 := by
     have := (isOrbitCutoff_count_iff.1 (isOrbitCutoff_orbitCutoff (X := adelicUnitaryGroup E s)
       (count : Measure V.rationalPoints))).2 g
     rwa [tsum_eq_single 1 fun γ hγ ↦ (hγ (Subsingleton.elim γ 1)).elim, one_smul] at this
   have h_K₀ : (integralAdelicUnitaryGroup E ι : Set (finiteAdelicUnitaryGroup E ι)) = Set.univ :=
-    Set.eq_univ_of_forall fun k ↦ Subsingleton.elim 1 k ▸ one_mem _
+    Subsingleton.eq_univ_of_nonempty ⟨1, one_mem _⟩
   rw [Subgroup.cutoffMeasure, cutoffMeasure_def, funext h_one, ← Pi.one_def, withDensity_one,
-    prodHaar_def, map_apply (map_continuous _).measurable MeasurableSet.univ, Set.preimage_univ,
+    prodHaar_def, map_apply_univ (map_continuous _).measurable.aemeasurable,
     ← Set.univ_prod_univ, prod_prod, ← h_K₀,
     finiteAdelicUnitaryGroup.haar_integralAdelicUnitaryGroup, mul_one]
 
