@@ -21,9 +21,11 @@ let `μ` be a `κ`-invariant measure, finite or not. The **ratio limit theorem**
 ```
 
 Since the invariant measure may be infinite, this covers null recurrent chains, such as the simple
-random walk on `ℤ` with counting measure. For an invariant probability `π` and `g = 1` it is the
-**strong law of large numbers** `n⁻¹ ∑_{k < n} f (X_k) → ∫ f ∂π` for every `π`-integrable `f`, from
-every initial law and without aperiodicity.
+random walk on `ℤ` with counting measure. The numerator `f` may also take values in a Banach space,
+in the form `(∑_{k < n} g (X_k))⁻¹ • ∑_{k < n} f (X_k) → (∫ g ∂μ)⁻¹ • ∫ f ∂μ`. For an invariant
+probability `π` and `g = 1` it is the **strong law of large numbers**
+`n⁻¹ • ∑_{k < n} f (X_k) → ∫ f ∂π` for every `π`-integrable `f`, from every initial law and without
+aperiodicity.
 
 The proof is regenerative. Cut the path at its visits to `x`. The sum of `h (X_k)` over `k < n` is
 the sum before the first visit, plus the sums over the completed return cycles
@@ -46,9 +48,13 @@ law by restarting the chain at its first entrance to `x`
 * `ProbabilityTheory.Kernel.IsRecurrent.ae_tendsto_inv_visitCount_smul_sum_range`: at a recurrent
   state `x`, from every initial law, the sums of `h` along the path divided by the number of visits
   to `x` converge almost surely to `∫ h ∂λ_x` on the event that the chain enters `x`.
+* `ProbabilityTheory.Kernel.Invariant.ae_tendsto_inv_sum_smul_sum`: the ratio limit theorem for
+  `f` with values in a Banach space, `(∑_{k < n} g (X_k))⁻¹ • ∑_{k < n} f (X_k)` converging to
+  `(∫ g ∂μ)⁻¹ • ∫ f ∂μ`.
 * `ProbabilityTheory.Kernel.Invariant.ae_tendsto_sum_div_sum`: the **ratio limit theorem**.
-* `ProbabilityTheory.Kernel.Invariant.ae_tendsto_sum_range_div_markovChainLaw`: the **strong law
-  of large numbers** for an irreducible chain with an invariant probability.
+* `ProbabilityTheory.Kernel.Invariant.ae_tendsto_inv_smul_sum_range_markovChainLaw`: the **strong
+  law of large numbers** for an irreducible chain with an invariant probability, for observables
+  with values in a Banach space.
 
 ## References
 
@@ -185,6 +191,46 @@ theorem IsRecurrent.ae_tendsto_inv_visitCount_smul_sum_range [Countable α] (hx 
 
 variable [IsIrreducible Measure.count κ] {μ : Measure α}
 
+/-- **The ratio limit theorem, vector form.** Let `κ` be an irreducible chain, recurrent at a
+state `x`, and let `μ` be an invariant measure, finite or not. For `μ`-integrable `f` with values in
+a Banach space, real `g` with `∫ g ∂μ ≠ 0` and every initial measure, almost surely
+`(∑_{k < n} g (X_k))⁻¹ • ∑_{k < n} f (X_k) → (∫ g ∂μ)⁻¹ • ∫ f ∂μ`. -/
+theorem Invariant.ae_tendsto_inv_sum_smul_sum (hμ : κ.Invariant μ) (hx : κ.IsRecurrent x)
+    {f : α → E} {g : α → ℝ} (hf : Integrable f μ) (hg0 : ∫ y, g y ∂μ ≠ 0) (ν : Measure α) :
+    ∀ᵐ w ∂markovChainLaw ν κ,
+      Tendsto (fun n => (∑ k ∈ range n, g (w k))⁻¹ • ∑ k ∈ range n, f (w k)) atTop
+        (𝓝 ((∫ y, g y ∂μ)⁻¹ • ∫ y, f y ∂μ)) := by
+  have := countable_of_isIrreducible_count (κ := κ)
+  have hg := Integrable.of_integral_ne_zero hg0
+  have hμ0 := hμ.apply_singleton_ne_zero_of_integral_ne_zero hg0 x
+  have hμt := hμ.apply_singleton_ne_top_of_integral_ne_zero hg hg0 x
+  -- Integrals against `μ` are `μ {x}` times integrals against the cycle occupation measure.
+  have hintf : ∫ y, f y ∂μ = μ.real {x} • ∫ y, f y ∂κ.cycleOccupation x := by
+    rw [hμ.integral_eq_measureReal_smul_integral_cycleSum hx hf,
+      hx.integral_cycleSum (hμ.integrable_cycleOccupation hx hμ0 hμt hf)]
+  have hintg : ∫ y, g y ∂μ = μ.real {x} • ∫ y, g y ∂κ.cycleOccupation x := by
+    rw [hμ.integral_eq_measureReal_smul_integral_cycleSum hx hg,
+      hx.integral_cycleSum (hμ.integrable_cycleOccupation hx hμ0 hμt hg)]
+  have hc : μ.real {x} ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨hμ0, hμt⟩
+  have hb : ∫ y, g y ∂κ.cycleOccupation x ≠ 0 := fun h0 => hg0 (by rw [hintg, h0, smul_zero])
+  filter_upwards [hx.ae_tendsto_inv_visitCount_smul_sum_range
+      (hμ.integrable_cycleOccupation hx hμ0 hμt hf) ν,
+    hx.ae_tendsto_inv_visitCount_smul_sum_range (hμ.integrable_cycleOccupation hx hμ0 hμt hg) ν,
+    hx.ae_hittingAfter_ne_top_of_isIrreducible ν x] with w hwf hwg hH
+  rw [hintf, hintg, smul_eq_mul, smul_smul, mul_inv, mul_right_comm, inv_mul_cancel₀ hc, one_mul]
+  refine (((hwg hH).inv₀ hb).smul (hwf hH)).congr' ?_
+  -- Once the chain has entered `x`, the number of visits to `x` is positive and cancels.
+  obtain ⟨n₀, hn₀⟩ := WithTop.ne_top_iff_exists.mp hH
+  have hw₀ : w n₀ = x := by
+    have hmem := Function.hittingAfter_mem_of_ne_top hH
+    rwa [← hn₀, WithTop.untopA_eq_untop WithTop.coe_ne_top, WithTop.untop_coe,
+      Set.mem_singleton_iff] at hmem
+  filter_upwards [eventually_gt_atTop n₀] with n hn
+  have hpos : (visitCount w x n : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.2 (visitCount_pos_iff.2 ⟨n₀, hn, hw₀⟩).ne'
+  simp only [smul_eq_mul, smul_smul, mul_inv, inv_inv, mul_right_comm _ _ (visitCount w x n : ℝ)⁻¹,
+    mul_inv_cancel₀ hpos, one_mul]
+
 /-- **The ratio limit theorem.** Let `κ` be an irreducible chain, recurrent at a state `x`, and let
 `μ` be an invariant measure, finite or not. For `μ`-integrable real `f` and real `g` with
 `∫ g ∂μ ≠ 0` and every initial measure, almost surely
@@ -194,45 +240,19 @@ theorem Invariant.ae_tendsto_sum_div_sum (hμ : κ.Invariant μ) (hx : κ.IsRecu
     ∀ᵐ w ∂markovChainLaw ν κ,
       Tendsto (fun n => (∑ k ∈ range n, f (w k)) / ∑ k ∈ range n, g (w k)) atTop
         (𝓝 ((∫ y, f y ∂μ) / ∫ y, g y ∂μ)) := by
-  have := countable_of_isIrreducible_count (κ := κ)
-  have hg := Integrable.of_integral_ne_zero hg0
-  have hμ0 := hμ.apply_singleton_ne_zero_of_integral_ne_zero hg0 x
-  have hμt := hμ.apply_singleton_ne_top_of_integral_ne_zero hg hg0 x
-  -- Integrals against `μ` are `μ {x}` times integrals against the cycle occupation measure.
-  have hint {h : α → ℝ} (hh : Integrable h μ) :
-      ∫ y, h y ∂μ = μ.real {x} * ∫ y, h y ∂κ.cycleOccupation x := by
-    rw [hμ.integral_eq_measureReal_smul_integral_cycleSum hx hh,
-      hx.integral_cycleSum (hμ.integrable_cycleOccupation hx hμ0 hμt hh), smul_eq_mul]
-  have hc : μ.real {x} ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨hμ0, hμt⟩
-  have hb : ∫ y, g y ∂κ.cycleOccupation x ≠ 0 := fun h0 => hg0 (by rw [hint hg, h0, mul_zero])
-  filter_upwards [hx.ae_tendsto_inv_visitCount_smul_sum_range
-      (hμ.integrable_cycleOccupation hx hμ0 hμt hf) ν,
-    hx.ae_tendsto_inv_visitCount_smul_sum_range (hμ.integrable_cycleOccupation hx hμ0 hμt hg) ν,
-    hx.ae_hittingAfter_ne_top_of_isIrreducible ν x] with w hwf hwg hH
-  rw [hint hf, hint hg, mul_div_mul_left _ _ hc]
-  refine ((hwf hH).div (hwg hH) hb).congr' ?_
-  -- Once the chain has entered `x`, the number of visits to `x` is positive and cancels.
-  obtain ⟨n₀, hn₀⟩ := WithTop.ne_top_iff_exists.mp hH
-  have hw₀ : w n₀ = x := by
-    have hmem := Function.hittingAfter_mem_of_ne_top hH
-    rw [← hn₀] at hmem
-    exact hmem
-  filter_upwards [eventually_gt_atTop n₀] with n hn
-  have hpos : (visitCount w x n : ℝ)⁻¹ ≠ 0 :=
-    inv_ne_zero (Nat.cast_ne_zero.2 (visitCount_pos_iff.2 ⟨n₀, hn, hw₀⟩).ne')
-  simp only [Pi.div_apply, smul_eq_mul]
-  exact mul_div_mul_left _ _ hpos
+  simpa only [smul_eq_mul, inv_mul_eq_div] using hμ.ae_tendsto_inv_sum_smul_sum hx hf hg0 ν
 
 /-- **The strong law of large numbers for an irreducible Markov chain.** If `π` is an invariant
-probability of an irreducible chain, then for every `π`-integrable real function `f` and every
-initial measure, almost surely `(∑_{k < n} f (X_k)) / n → ∫ f ∂π`. The chain need not be
-aperiodic, nor start from `π`. -/
-theorem Invariant.ae_tendsto_sum_range_div_markovChainLaw {π : Measure α} [IsProbabilityMeasure π]
-    (hπ : κ.Invariant π) {f : α → ℝ} (hf : Integrable f π) (ν : Measure α) :
+probability of an irreducible chain, then for every `π`-integrable `f` with values in a Banach
+space and every initial measure, almost surely `n⁻¹ • ∑_{k < n} f (X_k) → ∫ f ∂π`. The chain need
+not be aperiodic, nor start from `π`, and the state space need not be finite. -/
+theorem Invariant.ae_tendsto_inv_smul_sum_range_markovChainLaw {π : Measure α}
+    [IsProbabilityMeasure π] (hπ : κ.Invariant π) {f : α → E} (hf : Integrable f π)
+    (ν : Measure α) :
     ∀ᵐ w ∂markovChainLaw ν κ,
-      Tendsto (fun n : ℕ => (∑ k ∈ range n, f (w k)) / n) atTop (𝓝 (∫ y, f y ∂π)) := by
+      Tendsto (fun n : ℕ => (n : ℝ)⁻¹ • ∑ k ∈ range n, f (w k)) atTop (𝓝 (∫ y, f y ∂π)) := by
   obtain ⟨x⟩ := nonempty_of_isProbabilityMeasure π
-  simpa using hπ.ae_tendsto_sum_div_sum (hπ.isPositiveRecurrent x).isRecurrent hf
+  simpa using hπ.ae_tendsto_inv_sum_smul_sum (hπ.isPositiveRecurrent x).isRecurrent hf
     (g := fun _ => 1) (by simp) ν
 
 end ProbabilityTheory.Kernel

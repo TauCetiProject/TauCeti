@@ -144,8 +144,7 @@ theorem ae_shift_iterate_of_hittingAfter_eq {y : α} (hy : MeasurableSet ({y} : 
     exact ae_smul_measure hp _
   filter_upwards [(ae_restrict_iff' hS).1 hfuture] with x hx n hn
   have hσn : σ x = n := by simpa only [σ, successiveVisit_zero] using hn
-  have hn' : (σ x).untopA = n := by rw [hσn]; exact WithTop.untopD_coe _ _
-  simpa only [stoppedValue, hn'] using hx (by simp [hσn])
+  simpa only [stoppedValue_of_eq (i := n) hσn] using hx (by simp [hσn])
 
 /-- **The number of visits has a geometric tail.** For every initial measure `ν`, the path measure
 gives the event that the chain is at `y` more than `k` times the mass `ℙ_ν(H_y < ∞) · ρ_y ^ k`,
