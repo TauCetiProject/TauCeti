@@ -43,9 +43,9 @@ Applied to partitions with null frontiers and diameters tending to `0`, these gi
 ## Main results
 
 * `TauCeti.brinKatok`: the theorem for an invariant probability.
-* `MeasureTheory.MeasurePreserving.ae_lowerLocalEntropy_eq_upperLocalEntropy`,
-  `MeasureTheory.MeasurePreserving.ae_lowerLocalEntropy_comp_eq`,
-  `MeasureTheory.MeasurePreserving.ae_upperLocalEntropy_comp_eq`,
+* `MeasureTheory.MeasurePreserving.lowerLocalEntropy_ae_eq_upperLocalEntropy`,
+  `MeasureTheory.MeasurePreserving.lowerLocalEntropy_comp_ae_eq`,
+  `MeasureTheory.MeasurePreserving.upperLocalEntropy_comp_ae_eq`,
   `MeasureTheory.MeasurePreserving.lintegral_lowerLocalEntropy`,
   `MeasureTheory.MeasurePreserving.lintegral_upperLocalEntropy`,
   `Ergodic.ae_lowerLocalEntropy_eq_measureEntropy`,
@@ -78,7 +78,7 @@ theorem ae_limsup_atomInformation_bowenBall_le_informationRate (hT : MeasurePres
   filter_upwards [ae_tendsto_atomInformation_div_informationRate hT ha] with x hx
   rw [← hx.limsup_eq]
   refine limsup_le_limsup (.of_forall fun n ↦
-    ENNReal.div_le_div_right (antitone_atomInformation (measure_mono fun y hy ↦ fun k hk ↦ ?_)) _)
+    ENNReal.div_le_div_right (atomInformation_antitone (measure_mono fun y hy ↦ fun k hk ↦ ?_)) _)
   have h := congrFun (mem_singleton_iff.1 hy) ⟨k, hk⟩
   simp only [iteratedPartitionLabel_apply] at h
   exact hε _ _ h.symm
@@ -260,7 +260,7 @@ variable {X : Type*} [PseudoMetricSpace X] [CompactSpace X] [MeasurableSpace X] 
 /-- **Brin–Katok, existence of the local entropy.** For a measure-preserving map of a compact
 pseudometric space with a Borel probability, the lower and upper local entropies agree almost
 everywhere. -/
-theorem ae_lowerLocalEntropy_eq_upperLocalEntropy (hT : MeasurePreserving T ν ν) :
+theorem lowerLocalEntropy_ae_eq_upperLocalEntropy (hT : MeasurePreserving T ν ν) :
     lowerLocalEntropy ν T =ᵐ[ν] upperLocalEntropy ν T := by
   obtain ⟨g, -, -, -, heq, -, -⟩ := exists_seq_between hT
   filter_upwards [heq] with x h
@@ -268,7 +268,7 @@ theorem ae_lowerLocalEntropy_eq_upperLocalEntropy (hT : MeasurePreserving T ν �
 
 /-- **Brin–Katok, invariance.** For a measure-preserving map of a compact pseudometric space with a
 Borel probability, the lower local entropy is almost everywhere invariant. -/
-theorem ae_lowerLocalEntropy_comp_eq (hT : MeasurePreserving T ν ν) :
+theorem lowerLocalEntropy_comp_ae_eq (hT : MeasurePreserving T ν ν) :
     lowerLocalEntropy ν T ∘ T =ᵐ[ν] lowerLocalEntropy ν T := by
   obtain ⟨g, -, hinv, -, heq, -, -⟩ := exists_seq_between hT
   filter_upwards [heq, hT.quasiMeasurePreserving.ae heq] with x h₁ h₂
@@ -276,7 +276,7 @@ theorem ae_lowerLocalEntropy_comp_eq (hT : MeasurePreserving T ν ν) :
 
 /-- **Brin–Katok, invariance.** For a measure-preserving map of a compact pseudometric space with a
 Borel probability, the upper local entropy is almost everywhere invariant. -/
-theorem ae_upperLocalEntropy_comp_eq (hT : MeasurePreserving T ν ν) :
+theorem upperLocalEntropy_comp_ae_eq (hT : MeasurePreserving T ν ν) :
     upperLocalEntropy ν T ∘ T =ᵐ[ν] upperLocalEntropy ν T := by
   obtain ⟨g, -, hinv, -, heq, -, -⟩ := exists_seq_between hT
   filter_upwards [heq, hT.quasiMeasurePreserving.ae heq] with x h₁ h₂
@@ -300,7 +300,7 @@ with a Borel probability, the integral of the upper local entropy is the Kolmogo
 Both may be infinite. -/
 theorem lintegral_upperLocalEntropy (hT : MeasurePreserving T ν ν) :
     ∫⁻ x, upperLocalEntropy ν T x ∂ν = measureEntropy ν T := by
-  rw [← lintegral_congr_ae hT.ae_lowerLocalEntropy_eq_upperLocalEntropy,
+  rw [← lintegral_congr_ae hT.lowerLocalEntropy_ae_eq_upperLocalEntropy,
     hT.lintegral_lowerLocalEntropy]
 
 end MeasureTheory.MeasurePreserving
@@ -324,7 +324,7 @@ theorem ae_lowerLocalEntropy_eq_measureEntropy (hT : Ergodic T ν) :
 probability, the upper local entropy is almost everywhere the Kolmogorov–Sinai entropy. -/
 theorem ae_upperLocalEntropy_eq_measureEntropy (hT : Ergodic T ν) :
     ∀ᵐ x ∂ν, upperLocalEntropy ν T x = measureEntropy ν T := by
-  filter_upwards [hT.toMeasurePreserving.ae_lowerLocalEntropy_eq_upperLocalEntropy,
+  filter_upwards [hT.toMeasurePreserving.lowerLocalEntropy_ae_eq_upperLocalEntropy,
     hT.ae_lowerLocalEntropy_eq_measureEntropy] with x h₁ h₂
   rw [← h₁, h₂]
 
@@ -344,7 +344,7 @@ theorem brinKatok {X : Type*} [PseudoMetricSpace X] [CompactSpace X] [Measurable
       (Ergodic T (ν : Measure X) →
         ∀ᵐ x ∂(ν : Measure X), lowerLocalEntropy ν T x = measureEntropy (ν : Measure X) T) :=
   have hT := mem_invariantProbabilities.1 hν
-  ⟨hT.ae_lowerLocalEntropy_eq_upperLocalEntropy, hT.ae_lowerLocalEntropy_comp_eq,
+  ⟨hT.lowerLocalEntropy_ae_eq_upperLocalEntropy, hT.lowerLocalEntropy_comp_ae_eq,
     hT.lintegral_lowerLocalEntropy, fun hE ↦ hE.ae_lowerLocalEntropy_eq_measureEntropy⟩
 
 end TauCeti

@@ -101,7 +101,7 @@ variable {ν T x}
 theorem atomInformation_bowenBall_div_anti {ε ε' : ℝ} (h : ε ≤ ε') (n : ℕ) :
     atomInformation (ν {y | ∀ k < n, dist (T^[k] x) (T^[k] y) < ε'}) / n ≤
       atomInformation (ν {y | ∀ k < n, dist (T^[k] x) (T^[k] y) < ε}) / n :=
-  ENNReal.div_le_div_right (antitone_atomInformation
+  ENNReal.div_le_div_right (atomInformation_antitone
     (measure_mono fun _ hy ↦ fun k hk ↦ (hy k hk).trans_le h)) _
 
 variable (ν T x)
@@ -154,7 +154,7 @@ theorem _root_.LipschitzWith.upperLocalEntropy_eq_zero (hT : LipschitzWith 1 T)
   refine nonpos_iff_eq_zero.1 (iSup₂_le fun ε hε ↦ ?_)
   rw [← (tendsto_atomInformation_measure_ball_div_atTop_zero hx hε).limsup_eq]
   refine limsup_le_limsup (.of_forall fun n ↦
-    ENNReal.div_le_div_right (antitone_atomInformation (measure_mono fun y hy ↦ fun k _ ↦ ?_)) _)
+    ENNReal.div_le_div_right (atomInformation_antitone (measure_mono fun y hy ↦ fun k _ ↦ ?_)) _)
   have h := (hT.iterate k).dist_le_mul x y
   rw [one_pow, NNReal.coe_one, one_mul] at h
   exact h.trans_lt (Metric.mem_ball'.1 hy)

@@ -32,7 +32,7 @@ conditional probability given `b x` is integrated over `x`.
   the values `∞`, `0` and `log 2`.
 * `TauCeti.atomInformation_mul`: information is additive on products of probabilities.
 * `TauCeti.atomInformation_pow` gives the information of a natural power of a weight.
-* `TauCeti.antitone_atomInformation`: information decreases as the probability increases.
+* `TauCeti.atomInformation_antitone`: information decreases as the probability increases.
 * `TauCeti.tendsto_atomInformation_div_atTop_zero`: the information of an event of positive
   probability, divided by `n`, tends to `0`.
 * `TauCeti.continuous_atomInformation_ofReal`: `p ↦ -log p` (with value `∞` for `p ≤ 0`) is
@@ -145,7 +145,7 @@ theorem measurable_atomInformation : Measurable atomInformation :=
     (ENNReal.measurable_ofReal.comp (measurable_log.comp ENNReal.measurable_toReal).neg)
 
 /-- Information decreases as the probability increases. -/
-theorem antitone_atomInformation : Antitone atomInformation := by
+theorem atomInformation_antitone : Antitone atomInformation := by
   intro p q hpq
   rcases eq_or_ne p 0 with rfl | hp0
   · simp [atomInformation_zero]
@@ -159,7 +159,7 @@ theorem antitone_atomInformation : Antitone atomInformation := by
 /-- An event of probability at most `exp (-t)` has information at least `t`. -/
 theorem ofReal_le_atomInformation {p : ℝ≥0∞} {t : ℝ} (h : p ≤ ENNReal.ofReal (exp (-t))) :
     ENNReal.ofReal t ≤ atomInformation p := by
-  refine le_of_eq_of_le ?_ (antitone_atomInformation h)
+  refine le_of_eq_of_le ?_ (atomInformation_antitone h)
   rw [atomInformation_ofReal_of_pos (exp_pos _), log_exp, neg_neg]
 
 open Filter Topology in
