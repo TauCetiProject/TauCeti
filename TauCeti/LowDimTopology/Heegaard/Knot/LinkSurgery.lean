@@ -657,6 +657,21 @@ theorem linkSurgeryDifferential_eq_aevalFullDifferential_of_forall_le
     (fun _ q hq => absurd hq (Finset.notMem_empty q))
     (fun q hq => absurd hq (Finset.notMem_empty q)) fun q _ => h q
 
+omit [Fintype Basepoint] [DecidableEq Basepoint] [DecidableEq K] in
+/-- **The vertical map into large `s'` is a chain map.** For an Alexander multigrading `A` and `s'`
+at least every Alexander grading, the vertical map `x ↦ U^{a_s(x)} x` intertwines the differential
+of `A⁻(H, s)` with the one of `A⁻(H, s')`, the minus complex of the diagram pointed at the `w`'s. -/
+theorem linkSurgeryDifferential_comp_linkSurgeryVerticalMap_of_forall_le [Finite Basepoint]
+    (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
+      ∀ q, A q x - A q y = H.componentAlexanderMultiplicity ws zs D q)
+    (h : ∀ q x, A q x ≤ s' q) :
+    H.linkSurgeryDifferential χ ws A s' ∘ₗ H.linkSurgeryVerticalMap A s =
+      H.linkSurgeryVerticalMap A s ∘ₗ H.linkSurgeryDifferential χ ws A s := by
+  classical
+  have := Fintype.ofFinite Basepoint
+  rw [linkSurgeryDifferential_eq_aevalFullDifferential_of_forall_le h]
+  exact aevalFullDifferential_comp_linkSurgeryVerticalMap hA
+
 omit [DecidableEq K] in
 /-- **Small `s`.** For an Alexander multigrading `A` and `s` at most every Alexander grading,
 `A⁻(H, s)` is the minus complex of the diagram pointed at the `z`'s, with the variables of the
@@ -748,6 +763,21 @@ theorem aevalFullDifferential_comp_self_eq_zero_comm [Fintype Basepoint] [Decida
   rw [← linkSurgeryDifferential_comp_self_eq_zero_iff (s := -0)
     (neg_sub_neg_eq_componentAlexanderMultiplicity hA), linkSurgeryDifferential_neg hA]
   exact linkSurgeryDifferential_comp_self_eq_zero_iff hA
+
+/-- **The horizontal map into small `s'` is a chain map.** For an Alexander multigrading `A` and
+`s'` at most every Alexander grading, the horizontal map `x ↦ U^{b_s(x)} x` of `A⁻(H, s)`, with
+`b_{s,q}(x) = max(s_q - A_q(x), 0)`, intertwines the differential of `A⁻(H, s)` with the one of
+`A⁻(H, s')`, the minus complex of the diagram pointed at the `z`'s. -/
+theorem linkSurgeryDifferential_comp_linkSurgeryVerticalMap_neg_of_forall_ge [Finite Basepoint]
+    (hA : ∀ {x y : H.Generator} {D : Region → ℤ}, H.IsDomainBetween x y D →
+      ∀ q, A q x - A q y = H.componentAlexanderMultiplicity ws zs D q)
+    (h : ∀ q x, s' q ≤ A q x) :
+    H.linkSurgeryDifferential χ ws A s' ∘ₗ H.linkSurgeryVerticalMap (-A) (-s) =
+      H.linkSurgeryVerticalMap (-A) (-s) ∘ₗ H.linkSurgeryDifferential χ ws A s := by
+  classical
+  have := Fintype.ofFinite Basepoint
+  rw [linkSurgeryDifferential_eq_aevalFullDifferential_of_forall_ge hA h]
+  exact aevalFullDifferential_comp_linkSurgeryVerticalMap_neg hA
 
 omit [Fintype Point] [DecidableEq Region] [Fintype Region] in
 /-- **Small `s`.** The horizontal map is onto exactly when `s` is at most every Alexander
