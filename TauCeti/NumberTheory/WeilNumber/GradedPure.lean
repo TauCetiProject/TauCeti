@@ -137,13 +137,8 @@ theorem IsGradedPure.unique [Nontrivial V] {w' : ℤ} (h : IsGradedPure q w F φ
     by_contra! hsub
     simp only [Submodule.Quotient.subsingleton_iff, Submodule.comap_subtype_eq_top] at hsub
     -- Every step is contained in the previous one, so `⊤ = F b ≤ F a = ⊥`.
-    have hle : ∀ n : ℕ, F (a + n) ≤ F a := fun n ↦ by
-      induction n with
-      | zero => simp
-      | succ n ih => exact (hsub _).trans (le_of_eq_of_le (by push_cast; ring_nf) ih)
-    have := hle (b - a).toNat
-    rw [show a + ((b - a).toNat : ℤ) = b by omega, hb, ha] at this
-    exact top_ne_bot (eq_bot_iff.2 this)
+    have hanti : Antitone F := antitone_of_le_sub_one fun i _ ↦ hsub i
+    exact top_ne_bot (eq_bot_iff.2 (hb ▸ ha ▸ hanti hab))
   have := (h.isPure c).unique (h'.isPure c)
   omega
 
@@ -265,20 +260,18 @@ theorem isGradedPure_biSup_le (hφ : ∀ k, G k ≤ (G k).comap φ)
   have hmem : G (w + a) ≤ ⨆ k ≤ w + a, G k :=
     le_iSup₂ (f := fun k (_ : k ≤ w + a) ↦ G k) (w + a) le_rfl
   -- The piece of weight `w + a` maps onto the graded piece of degree `a`, compatibly with `φ`.
-  refine (hpure (w + a)).of_surjective
-    (π := Submodule.mkQ _ ∘ₗ Submodule.inclusion hmem) (fun z ↦ ?_) (LinearMap.ext fun x ↦ ?_)
-  · induction z using Submodule.Quotient.induction_on with | _ x
-    obtain ⟨x, hx⟩ := x
-    dsimp only at hx
-    rw [biSup_le_eq_sup, Submodule.mem_sup] at hx
-    obtain ⟨y, hy, z, hz, rfl⟩ := hx
-    have hy' : y ∈ ⨆ k ≤ w + (a - 1), G k :=
-      (iSup₂_mono' fun k (hk : k < w + a) ↦ ⟨k, by omega, le_rfl⟩ :
-        ⨆ k < w + a, G k ≤ ⨆ k ≤ w + (a - 1), G k) hy
-    refine ⟨⟨z, hz⟩, (Submodule.Subquotient.mk_eq_mk_iff _ _).2 ?_⟩
-    simpa using hy'
-  · simp only [LinearMap.coe_comp, Function.comp_apply, Submodule.mkQ_apply,
-      GradedPiece.map_mk, LinearMap.restrict_apply, Submodule.inclusion_apply]
+  let ι := Submodule.Subquotient.map (q := ⊥) (p' := ⨆ k ≤ w + a, G k)
+    (q' := ⨆ k ≤ w + (a - 1), G k) LinearMap.id hmem bot_le
+  have hι : Function.Surjective ι := by
+    refine (Submodule.Subquotient.map_surjective_iff _ _ _).2 ?_
+    rw [Submodule.map_id, biSup_le_eq_sup (i := w + a)]
+    exact sup_le (le_sup_of_le_right (iSup₂_mono' fun k (hk : k < w + a) ↦ ⟨k, by omega, le_rfl⟩ :
+      ⨆ k < w + a, G k ≤ ⨆ k ≤ w + (a - 1), G k)) le_sup_left
+  refine (hpure (w + a)).of_surjective (π := ι ∘ₗ Submodule.mkQ _)
+    (hι.comp (Submodule.mkQ_surjective _)) (LinearMap.ext fun x ↦ ?_)
+  simp only [ι, LinearMap.coe_comp, Function.comp_apply, Submodule.mkQ_apply,
+    Submodule.Subquotient.map_mk, GradedPiece.map_mk, LinearMap.restrict_apply, LinearMap.id_coe,
+    id_eq]
 
 /-- **Purity from a grading by weights.** Let `N` be an endomorphism and `(Vₖ)_{k ∈ ℤ}` subspaces
 spanning `V`, such that `N (Vₖ) ⊆ Vₖ₋₂` and, for every `j ≥ 0`, `N ^ j` maps `V_{w + j}`

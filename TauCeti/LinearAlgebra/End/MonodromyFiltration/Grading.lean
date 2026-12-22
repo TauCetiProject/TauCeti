@@ -24,8 +24,9 @@ centred at `0`, is `a ↦ ⨆_{k ≤ c + a} Vₖ`.
 This is how the monodromy filtration is computed in practice: for a Weil–Deligne representation
 `(r, N)` with a geometric Frobenius `Φ`, the relation `Φ N Φ⁻¹ = q⁻¹ N` makes `N` lower the
 weights of the eigenvalues of `Φ` by `2`. When `N ^ j` identifies the parts of weight `c + j` and
-`c - j`, the weight decomposition of `Φ` is such a grading, and `(r, N)` is pure of weight `c`
-(Deligne, *La conjecture de Weil. II*, §1.6).
+`c - j`, the weight decomposition of `Φ` is such a grading, and `Φ` is pure of weight `c` on the
+graded pieces of the monodromy filtration of `N`; when this holds at every geometric Frobenius
+lift, `(r, N)` is pure of weight `c` (Deligne, *La conjecture de Weil. II*, §1.6).
 
 ## Main results
 

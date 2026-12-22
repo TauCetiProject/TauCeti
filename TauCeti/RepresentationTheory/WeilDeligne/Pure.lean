@@ -23,9 +23,9 @@ the condition.
 
 When `N = 0` the monodromy filtration has a single graded piece, in degree `0`, and purity of
 weight `w` means that every geometric Frobenius lift is pure of weight `w` in the sense of
-`TauCeti.IsPure`. In general the underlying Frobenius module of a pure parameter is not pure: the
-special parameter `Sp(n)` (`TauCeti.WeilDeligneParameter.special`) has Frobenius weights
-`0, -2, …, -2 (n - 1)` and is pure of weight `1 - n`, the eigenvector `eᵢ` of weight `-2 i`
+`TauCeti.IsPure`. In general the underlying Frobenius module of a pure parameter is not pure: for
+`q ≥ 2`, the special parameter `Sp(n)` (`TauCeti.WeilDeligneParameter.special`) has Frobenius
+weights `0, -2, …, -2 (n - 1)` and is pure of weight `1 - n`, the eigenvector `eᵢ` of weight `-2 i`
 spanning the graded piece of degree `n - 1 - 2 i`. Purity is invariant under isomorphism, and a
 direct sum is pure of weight `w` exactly when both summands are.
 
@@ -111,18 +111,12 @@ theorem isPure_iff_of_N_eq_zero {D : WeilDeligneParameter E W V deg q} (hN : D.N
 /-- **Purity is invariant under isomorphism.** -/
 theorem Iso.isPure_iff {D : WeilDeligneParameter E W V deg q}
     {D' : WeilDeligneParameter E W V' deg q} (f : Iso D D') : D.IsPure w ↔ D'.IsPure w := by
-  have hconj : ∀ g : Module.End E V, ∀ g' : Module.End E V',
-      f.toLinearEquiv.toLinearMap ∘ₗ g = g' ∘ₗ f.toLinearEquiv.toLinearMap →
-        g' = f.toLinearEquiv.conj g := fun g g' h ↦ by
-    ext v
-    obtain ⟨u, rfl⟩ := f.toLinearEquiv.surjective v
-    rw [LinearEquiv.conj_apply_apply, LinearEquiv.symm_apply_apply]
-    exact (LinearMap.congr_fun h u).symm
-  have hM : (f.toLinearEquiv.conj D.N).monodromyFiltration =
-      fun a ↦ (D.N.monodromyFiltration a).map (f.toLinearEquiv : V →ₗ[E] V') :=
-    funext (D.N.monodromyFiltration_conj f.toLinearEquiv)
+  rw [f.eq_transport]
   refine forall₂_congr fun Φ _ ↦ ?_
-  rw [hconj _ _ (f.comp_r Φ), hconj _ _ f.comp_N, hM, isGradedPure_conj_iff]
+  rw [transport_r, transport_N, LinearEquiv.conjAlgEquiv_apply, LinearEquiv.conjAlgEquiv_apply,
+    ← LinearMap.comp_assoc, ← LinearMap.comp_assoc, ← LinearEquiv.conj_apply,
+    ← LinearEquiv.conj_apply, funext (D.N.monodromyFiltration_conj f.toLinearEquiv),
+    isGradedPure_conj_iff]
 
 /-- **Purity of a direct sum.** A direct sum of parameters is pure of weight `w` exactly when both
 summands are. -/
@@ -145,16 +139,13 @@ omit [Algebra ℚ E] in
 /-- The grading of `Eⁿ = Fin n → E` by the weights of `Sp(n)` at a geometric Frobenius lift: the
 standard basis vector `eᵢ` has weight `-2 i`, so the piece of weight `k` consists of the vectors
 supported on the coordinates `i` with `-2 i = k`. -/
-private def specialGrading (n : ℕ) (k : ℤ) : Submodule E (Fin n → E) :=
-  ⨅ (i : Fin n) (_ : -2 * (i : ℤ) ≠ k), LinearMap.ker (LinearMap.proj i)
+private noncomputable def specialGrading (n : ℕ) (k : ℤ) : Submodule E (Fin n → E) :=
+  Pi.spanSubset E {i : Fin n | -2 * (i : ℤ) = k}
 
 omit [Algebra ℚ E] in
 private theorem mem_specialGrading {k : ℤ} {x : Fin n → E} :
-    x ∈ specialGrading E n k ↔ ∀ i : Fin n, x i ≠ 0 → -2 * (i : ℤ) = k := by
-  simp only [specialGrading, Submodule.mem_iInf, LinearMap.mem_ker, LinearMap.coe_proj,
-    Function.eval]
-  exact forall_congr' fun i ↦
-    ⟨fun h hx ↦ by_contra fun hk ↦ hx (h hk), fun h hk ↦ by_contra fun hx ↦ hk (h hx)⟩
+    x ∈ specialGrading E n k ↔ ∀ i : Fin n, x i ≠ 0 → -2 * (i : ℤ) = k :=
+  Pi.mem_spanSubset_iff.trans (forall_congr' fun _ ↦ not_imp_comm)
 
 omit [Algebra ℚ E] in
 /-- The monodromy filtration of the shift on `Eⁿ`, read off from its Jordan-chain basis: in degree

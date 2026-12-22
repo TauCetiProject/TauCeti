@@ -30,7 +30,7 @@ bijection from conjugacy classes of nilpotent endomorphisms of `V` onto the part
 For the standard basis of `Fin n → R` there is the single-block form `TauCeti.finShift R n`,
 `eᵢ ↦ e_(i+1)` and `e_(n-1) ↦ 0`, given coordinatewise by `(finShift R n v) j = v (j - 1)` for
 `j ≥ 1`; it is the chain shift of the standard basis viewed as a single chain, so it is
-nilpotent (`TauCeti.isNilpotent_finShift`) and has the Jordan-chain basis
+nilpotent (`TauCeti.isNilpotent_finShift`) and, for `0 < n`, has the Jordan-chain basis
 `Module.Basis.jordanChainBasis` of that chain (`TauCeti.finShift_eq_chainShift`).
 
 ## References
@@ -213,7 +213,8 @@ noncomputable def finShift (n : ℕ) : Module.End R (Fin n → R) :=
   ((Pi.basisFun R (Fin n)).reindex (Equiv.uniqueSigma fun _ : Unit ↦ Fin n).symm).chainShift
 
 /-- The shift is the chain shift of the standard basis of `Fin n → R`, viewed as a single chain of
-length `n`, so that the Jordan-chain API (`Module.Basis.jordanChainBasis`) applies to it. -/
+length `n`, so that for `0 < n` the Jordan-chain API (`Module.Basis.jordanChainBasis`) applies to
+it. -/
 theorem finShift_eq_chainShift (n : ℕ) : finShift R n =
     ((Pi.basisFun R (Fin n)).reindex (Equiv.uniqueSigma fun _ : Unit ↦ Fin n).symm).chainShift :=
   (rfl)
