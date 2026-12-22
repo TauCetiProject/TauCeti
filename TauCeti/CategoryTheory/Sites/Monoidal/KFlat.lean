@@ -120,7 +120,6 @@ comparison `F X ⊗ᴸ F Y ⟶ F (X ⊗ᴸ Y)` is an isomorphism for all `X` and
 category. -/
 theorem isIso_mapDerivedTensorComparison_of_flat_map_freeCover
     [HasDerivedCategory.{w₁} (Sheaf J (ModuleCat.{u} Λ))]
-    [BraidedCategory (Sheaf J (ModuleCat.{u} Λ))]
     {D : Type*} [Category* D] [Abelian D] [MonoidalCategory D] [MonoidalPreadditive D]
     [∀ (X₁ X₂ : GradedObject ℤ D), GradedObject.HasTensor X₁ X₂]
     [∀ X₁, PreservesColimit (Functor.empty.{0} D) ((curriedTensor D).obj X₁)]
@@ -139,6 +138,7 @@ theorem isIso_mapDerivedTensorComparison_of_flat_map_freeCover
     [∀ n : ℤ, PreservesColimitsOfShape (Discrete {pq : ℤ × ℤ // pq.1 + pq.2 = n}) F]
     (hF : ∀ G, PreservesFiniteLimits (tensorLeft (F.obj ((freeCover J Λ).obj G)))) :
     IsIso (F.mapDerivedTensorComparison F.mapCochainTensorCurriedIso.hom) :=
+  letI := braidedCategory J (ModuleCat.{u} Λ)
   F.isIso_mapDerivedTensorComparison_of_exists_quasiIso_isKFlat_map _ fun K ↦
     ⟨_, (CochainComplex.kFlatResolutionNatTrans (freeCover J Λ) (freeCoverπ J Λ)).app K,
       inferInstance, by

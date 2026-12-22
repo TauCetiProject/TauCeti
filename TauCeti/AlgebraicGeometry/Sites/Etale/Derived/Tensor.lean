@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.KFlat.DerivabilityStructure
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Monoidal.Pullback
 public import TauCeti.CategoryTheory.Sites.Monoidal.KFlat
 public import TauCeti.CategoryTheory.Sites.Point.ComposeAndSheafify
+public import TauCeti.CategoryTheory.Sites.Point.DerivedTensor
 
 /-!
 # The derived tensor product of étale sheaves and its inverse images
@@ -21,8 +22,11 @@ bounded.
 
 For a morphism of schemes `f : X ⟶ Y`, the exact inverse image `f^* : D(Y, Λ) ⥤ D(X, Λ)` commutes
 with derived tensor products: there is an isomorphism `f^* M ⊗ᴸ f^* N ≅ f^* (M ⊗ᴸ N)`, natural in
-`M` and `N`, compatible with the unitors through `f^* Λ = Λ`. In the same way the stalk
-`D(X, Λ) ⥤ D(Λ)` at a geometric point commutes with derived tensor products.
+`M` and `N`, compatible with the unitors through `f^* Λ = Λ`. The stalk `D(X, Λ) ⥤ D(Λ)` at a
+geometric point `s` also commutes with derived tensor products: this holds at every point of a
+site, and the isomorphism `M_s ⊗ᴸ N_s ≅ (M ⊗ᴸ N)_s` is
+`CategoryTheory.GrothendieckTopology.Point.derivedSheafFiberTensorIso` for the point
+`AlgebraicGeometry.Scheme.pointSmallEtale s`.
 
 Flatness of an étale sheaf of `Λ`-modules is a condition on geometric stalks
 (`TauCeti.AlgebraicGeometry.Scheme.preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk`).
@@ -34,9 +38,6 @@ images.
 * `AlgebraicGeometry.Scheme.Hom.derivedPullbackTensorIso`: `f^* M ⊗ᴸ f^* N ≅ f^* (M ⊗ᴸ N)`.
 * `AlgebraicGeometry.Scheme.Hom.derivedPullbackTensorIso_left_unitality`,
   `AlgebraicGeometry.Scheme.Hom.derivedPullbackTensorIso_right_unitality`: the unit laws.
-* `TauCeti.AlgebraicGeometry.Scheme.derivedStalkTensorIso`: `M_s ⊗ᴸ N_s ≅ (M ⊗ᴸ N)_s`.
-* `TauCeti.AlgebraicGeometry.Scheme.derivedStalkTensorIso_left_unitality`,
-  `TauCeti.AlgebraicGeometry.Scheme.derivedStalkTensorIso_right_unitality`: the unit laws.
 
 ## References
 
@@ -131,7 +132,6 @@ namespace TauCeti.AlgebraicGeometry.Scheme
 open _root_.AlgebraicGeometry.Scheme
 
 variable {X : Scheme.{u}} (Λ : Type u) [CommRing Λ]
-  {Ω : Type u} [Field Ω] [IsSepClosed Ω] (s : Spec (.of Ω) ⟶ X)
 
 /-- K-flat complexes of étale sheaves of `Λ`-modules form a left derivability structure, so the
 derived tensor product exists on `D(X, Λ)`. -/
@@ -139,58 +139,5 @@ instance isLeftDerivabilityStructure_kFlat_localizerMorphism_smallEtale :
     (CochainComplex.KFlat.localizerMorphism
       (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))).IsLeftDerivabilityStructure :=
   Sheaf.isLeftDerivabilityStructure_kFlat_localizerMorphism _ Λ
-
-/-- The stalks of the free covers `Λ[F]` are flat. -/
-instance preservesFiniteLimits_tensorLeft_etaleStalk_freeCover_obj
-    (F : Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)) :
-    PreservesFiniteLimits (tensorLeft ((etaleStalk Λ s).obj
-      ((Sheaf.freeCover (smallEtaleTopology X) Λ).obj F))) :=
-  (Module.Flat.iff_preservesFiniteLimits_tensorLeft _).mp
-    ((preservesFiniteLimits_tensorLeft_iff_forall_flat_etaleStalk _).1 inferInstance Ω s)
-
-variable [HasDerivedCategory.{w₁} (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))]
-  [HasDerivedCategory.{w₂} (ModuleCat.{u} Λ)]
-
-/-- The canonical comparison `M_s ⊗ᴸ N_s ⟶ (M ⊗ᴸ N)_s` is invertible. -/
-instance isIso_mapDerivedTensorComparison_etaleStalk :
-    IsIso ((etaleStalk Λ s).mapDerivedTensorComparison
-      (etaleStalk Λ s).mapCochainTensorCurriedIso.hom) :=
-  Sheaf.isIso_mapDerivedTensorComparison_of_flat_map_freeCover _ Λ _ inferInstance
-
-/-- **Stalks commute with derived tensor products.** At a geometric point `s` of `X`, the
-isomorphism `M_s ⊗ᴸ N_s ≅ (M ⊗ᴸ N)_s`, natural in the objects `M` and `N` of `D(X, Λ)`. -/
-def derivedStalkTensorIso :
-    (etaleStalk Λ s).derivedTensorOfMap ≅ (etaleStalk Λ s).mapDerivedTensor :=
-  asIso ((etaleStalk Λ s).mapDerivedTensorComparison
-    (etaleStalk Λ s).mapCochainTensorCurriedIso.hom)
-
-/-- The isomorphism `M_s ⊗ᴸ N_s ≅ (M ⊗ᴸ N)_s` is the canonical derived tensor comparison. -/
-@[simp]
-lemma derivedStalkTensorIso_hom :
-    (derivedStalkTensorIso Λ s).hom = (etaleStalk Λ s).mapDerivedTensorComparison
-      (etaleStalk Λ s).mapCochainTensorCurriedIso.hom :=
-  (rfl)
-
-/-- The isomorphism `Λ_s ⊗ᴸ M_s ≅ (Λ ⊗ᴸ M)_s` is compatible with the left unitors, through the
-identification of `Λ_s` with `Λ`. -/
-@[reassoc]
-theorem derivedStalkTensorIso_left_unitality
-    (M : DerivedCategory (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))) :
-    ((TauCeti.derivedTensor _).map (etaleStalk Λ s).mapDerivedUnitIso.hom).app _ ≫
-      ((derivedStalkTensorIso Λ s).hom.app _).app M ≫
-      (etaleStalk Λ s).mapDerivedCategory.map ((TauCeti.derivedTensorLeftUnitor _).hom.app M) =
-    (TauCeti.derivedTensorLeftUnitor _).hom.app ((etaleStalk Λ s).mapDerivedCategory.obj M) :=
-  (etaleStalk Λ s).mapDerivedTensorComparison_left_unitality M
-
-/-- The isomorphism `M_s ⊗ᴸ Λ_s ≅ (M ⊗ᴸ Λ)_s` is compatible with the right unitors, through the
-identification of `Λ_s` with `Λ`. -/
-@[reassoc]
-theorem derivedStalkTensorIso_right_unitality
-    (M : DerivedCategory (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))) :
-    ((TauCeti.derivedTensor _).obj _).map (etaleStalk Λ s).mapDerivedUnitIso.hom ≫
-      ((derivedStalkTensorIso Λ s).hom.app M).app _ ≫
-      (etaleStalk Λ s).mapDerivedCategory.map ((TauCeti.derivedTensorRightUnitor _).hom.app M) =
-    (TauCeti.derivedTensorRightUnitor _).hom.app ((etaleStalk Λ s).mapDerivedCategory.obj M) :=
-  (etaleStalk Λ s).mapDerivedTensorComparison_right_unitality M
 
 end TauCeti.AlgebraicGeometry.Scheme
