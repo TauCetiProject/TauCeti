@@ -8,10 +8,13 @@ module
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Integrals.MellinWeight
 import TauCeti.Analysis.SpecialFunctions.Integrals.RationalMellin
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.NonIntegrable
+import TauCeti.MeasureTheory.Integral.Exp.Decay
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
@@ -41,8 +44,8 @@ zero and one.
   `∫⁻ t in Ici b, ENNReal.ofReal (a * t⁻¹)` for `0 < a` and any `b : ℝ`.
 * `TauCeti.lintegral_Ioi_inv_sq`: `∫⁻ y in Ioi A, (1 / ‖y‖₊) ^ 2 = ofReal A⁻¹` for `0 < A`, the
   integrand being the density of the hyperbolic area measure.
-* `TauCeti.integrableOn_Ioi_inv_pow_succ_iff` and `TauCeti.integral_Ioi_inv_pow_succ`:
-  `(x ^ (k + 1))⁻¹` is integrable on `(c, ∞)` iff `1 ≤ k ∧ 0 < c`, and
+* `TauCeti.integrableOn_Ioi_inv_pow_iff` and `TauCeti.integral_Ioi_inv_pow_succ`:
+  `(x ^ n)⁻¹` is integrable on `(c, ∞)` iff `2 ≤ n ∧ 0 < c`, and
   `∫_c^∞ dx / x^(k+1) = 1 / (k c^k)` for every `k : ℕ` and `0 ≤ c`.
 * `TauCeti.integrableOn_Ioi_sum_inv_pow_add_two_smul_iff` and
   `TauCeti.integral_Ioi_sum_inv_pow_add_two_smul`: a finite sum `∑_{m ∈ s} x^-(m+2) b m` with
@@ -147,19 +150,19 @@ theorem lintegral_Ioi_inv_sq {A : ℝ} (hA : 0 < A) :
   congr 1
   simp [Real.rpow_neg hy.le, Real.nnNorm_of_nonneg hy.le]
 
-private theorem rpow_neg_succ_eq_inv_pow (k : ℕ) :
-    (fun x : ℝ ↦ x ^ (-(k + 1 : ℝ))) = fun x ↦ (x ^ (k + 1))⁻¹ := by
+private theorem rpow_neg_natCast_eq_inv_pow (n : ℕ) :
+    (fun x : ℝ ↦ x ^ (-(n : ℝ))) = fun x ↦ (x ^ n)⁻¹ := by
   funext x
-  rw [← Nat.cast_add_one, Real.rpow_neg_natCast, zpow_neg, zpow_natCast]
+  rw [Real.rpow_neg_natCast, zpow_neg, zpow_natCast]
 
-/-- The inverse power `x ↦ (x ^ (k + 1))⁻¹` is integrable on `(c, ∞)` if and only if `1 ≤ k` and
+/-- The inverse power `x ↦ (x ^ n)⁻¹` is integrable on `(c, ∞)` if and only if `2 ≤ n` and
 `0 < c`. -/
-theorem integrableOn_Ioi_inv_pow_succ_iff {k : ℕ} {c : ℝ} :
-    IntegrableOn (fun x : ℝ => (x ^ (k + 1))⁻¹) (Ioi c) ↔ 1 ≤ k ∧ 0 < c := by
-  rw [← rpow_neg_succ_eq_inv_pow]
+theorem integrableOn_Ioi_inv_pow_iff {n : ℕ} {c : ℝ} :
+    IntegrableOn (fun x : ℝ ↦ (x ^ n)⁻¹) (Ioi c) ↔ 2 ≤ n ∧ 0 < c := by
+  rw [← rpow_neg_natCast_eq_inv_pow]
   by_cases hc : 0 < c
   · rw [integrableOn_Ioi_rpow_iff hc, and_iff_left hc, neg_lt_neg_iff]
-    simp [Nat.succ_le_iff]
+    norm_cast
   · simp only [hc, and_false, iff_false]
     exact fun h ↦ not_integrableOn_Ioi_rpow _ (h.mono_set (Ioi_subset_Ioi (le_of_not_gt hc)))
 
@@ -169,15 +172,15 @@ vanish. -/
 theorem integral_Ioi_inv_pow_succ (k : ℕ) {c : ℝ} (hc : 0 ≤ c) :
     ∫ x in Ioi c, (x ^ (k + 1))⁻¹ = (k * c ^ k)⁻¹ := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
-  · rw [integral_undef (mt integrableOn_Ioi_inv_pow_succ_iff.1 (by simp))]
+  · rw [integral_undef (mt integrableOn_Ioi_inv_pow_iff.1 (by simp))]
     simp
   rcases hc.eq_or_lt with rfl | hc
-  · rw [integral_undef (mt integrableOn_Ioi_inv_pow_succ_iff.1 (by simp))]
+  · rw [integral_undef (mt integrableOn_Ioi_inv_pow_iff.1 (by simp))]
     simp [zero_pow hk.ne']
   have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
   have h := integral_Ioi_rpow_of_lt (a := -(k + 1 : ℝ)) (by linarith) hc
   rw [show -(k + 1 : ℝ) + 1 = -(k : ℝ) by ring, Real.rpow_neg hc.le, Real.rpow_natCast,
-    rpow_neg_succ_eq_inv_pow] at h
+    ← Nat.cast_add_one, rpow_neg_natCast_eq_inv_pow] at h
   rw [h]
   field_simp
 
@@ -258,7 +261,7 @@ theorem integrableOn_Ioi_sum_inv_pow_add_two_smul_iff {E : Type*} [NormedAddComm
     exact (inv_mul_le_iff₀ (pow_pos hx.1 _)).mpr hb.le
   · rintro (hc | h0)
     · exact integrable_finsetSum _ fun m _ ↦
-        (integrableOn_Ioi_inv_pow_succ_iff.2 ⟨Nat.succ_pos m, hc⟩).smul_const _
+        (integrableOn_Ioi_inv_pow_iff.2 ⟨Nat.le_add_left 2 m, hc⟩).smul_const _
     · exact integrableOn_zero.congr_fun (fun x _ ↦
         (Finset.sum_eq_zero fun m hm ↦ by simp [h0 m hm]).symm) measurableSet_Ioi
 
@@ -276,7 +279,7 @@ theorem integral_Ioi_sum_inv_pow_add_two_smul {E : Type*} [NormedAddCommGroup E]
         Finset.sum_eq_zero fun m hm ↦ by simp [h0 m hm], integral_zero]
     · exact integral_undef (mt integrableOn_Ioi_sum_inv_pow_add_two_smul_iff.1 (by simp [h0]))
   · rw [integral_finsetSum _ fun m _ ↦
-      (integrableOn_Ioi_inv_pow_succ_iff.2 ⟨Nat.succ_pos m, hc⟩).smul_const _]
+      (integrableOn_Ioi_inv_pow_iff.2 ⟨Nat.le_add_left 2 m, hc⟩).smul_const _]
     refine Finset.sum_congr rfl fun m _ ↦ ?_
     rw [integral_smul_const]
     have h := integral_Ioi_inv_pow_succ (m + 1) hc.le
@@ -284,10 +287,10 @@ theorem integral_Ioi_sum_inv_pow_add_two_smul {E : Type*} [NormedAddCommGroup E]
     rw [h]
 
 /-- The function `x ↦ (x ^ 2)⁻¹` is integrable on `(c, ∞)` if and only if `0 < c`: the case
-`k = 1` of `TauCeti.integrableOn_Ioi_inv_pow_succ_iff`. -/
+`n = 2` of `TauCeti.integrableOn_Ioi_inv_pow_iff`. -/
 theorem integrableOn_Ioi_inv_sq_iff {c : ℝ} :
     IntegrableOn (fun x : ℝ => (x ^ 2)⁻¹) (Ioi c) ↔ 0 < c := by
-  simpa using integrableOn_Ioi_inv_pow_succ_iff (k := 1) (c := c)
+  simpa using integrableOn_Ioi_inv_pow_iff (n := 2) (c := c)
 
 /-- **The improper integral of `1 / x ^ 2`**: `∫_c^∞ dx / x ^ 2 = 1 / c` for `0 ≤ c`, the case
 `k = 1` of `TauCeti.integral_Ioi_inv_pow_succ`. At `c = 0` both sides are `0`, the integrand
@@ -307,42 +310,22 @@ theorem integral_Ioc_inv_sq {a b : ℝ} (hab : a ≤ b) (h0 : (0 : ℝ) ∉ Icc 
   ring
 
 /-- The function `w ↦ w ^ a √(w / (w - 1))` is integrable on `(1, ∞)` if and only if `a < -1`:
-near `1` it is `O((w - 1) ^ (-1 / 2))`, and on `(2, ∞)` it is comparable to `w ^ a`. -/
+translation by one gives the second Euler beta integrand with parameters `1 / 2` and `-a - 1`. -/
 theorem integrableOn_rpow_mul_sqrt_div_sub_one_iff {a : ℝ} :
     IntegrableOn (fun w : ℝ ↦ w ^ a * √(w / (w - 1))) (Ioi 1) ↔ a < -1 := by
-  refine ⟨fun h ↦ ?_, fun ha ↦ ?_⟩
-  · refine (integrableOn_Ioi_rpow_iff zero_lt_one).1 <| h.mono' (by fun_prop) ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with w (hw : 1 < w)
-    have hge : 1 ≤ √(w / (w - 1)) := by
-      rw [Real.le_sqrt (by norm_num) (by positivity), one_pow, le_div_iff₀ (by linarith)]
-      linarith
-    rw [Real.norm_of_nonneg (Real.rpow_nonneg (zero_le_one.trans hw.le) _)]
-    exact le_mul_of_one_le_right (Real.rpow_nonneg (zero_le_one.trans hw.le) _) hge
-  · have hmeas : AEStronglyMeasurable (fun w : ℝ ↦ w ^ a * √(w / (w - 1))) :=
-      (by fun_prop : Measurable fun w : ℝ ↦ w ^ a * √(w / (w - 1))).aestronglyMeasurable
-    rw [← Ioc_union_Ioi_eq_Ioi one_le_two]
-    refine IntegrableOn.union ?_ ?_
-    · have hi : IntegrableOn (fun w : ℝ ↦ √2 * (w - 1) ^ (-1 / 2 : ℝ)) (Ioc 1 2) := by
-        refine (intervalIntegrable_iff_integrableOn_Ioc_of_le one_le_two).1 ?_
-        simpa [one_add_one_eq_two] using ((intervalIntegral.intervalIntegrable_rpow' (a := 0)
-          (b := 1) (by norm_num : (-1 : ℝ) < -1 / 2)).comp_sub_right 1).const_mul √2
-      refine hi.mono' hmeas.restrict ?_
-      filter_upwards [ae_restrict_mem measurableSet_Ioc] with w ⟨hw1, hw2⟩
-      have hw0 : 0 < w - 1 := by linarith
-      rw [Real.norm_of_nonneg (by positivity)]
-      have hpow : w ^ a ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos hw1.le (by linarith)
-      have hsq : √(w / (w - 1)) ≤ √2 * (w - 1) ^ (-1 / 2 : ℝ) := by
-        rw [Real.sqrt_div' _ hw0.le, div_eq_mul_inv, Real.sqrt_eq_rpow (w - 1),
-          ← Real.rpow_neg hw0.le, show -(1 / 2 : ℝ) = -1 / 2 by ring]
-        gcongr
-      calc w ^ a * √(w / (w - 1)) ≤ 1 * (√2 * (w - 1) ^ (-1 / 2 : ℝ)) := by gcongr
-        _ = _ := one_mul _
-    · refine ((integrableOn_Ioi_rpow_of_lt ha two_pos).const_mul √2).mono' hmeas.restrict ?_
-      filter_upwards [ae_restrict_mem measurableSet_Ioi] with w (hw2 : 2 < w)
-      rw [Real.norm_of_nonneg (by positivity), mul_comm]
-      gcongr
-      rw [div_le_iff₀ (by linarith)]
-      linarith
+  have hshift := integrableOn_Ioi_comp_add_right_iff
+    (f := fun w : ℝ ↦ w ^ a * √(w / (w - 1))) (a := 0) (c := 1)
+  rw [zero_add] at hshift
+  rw [← hshift, ← show 0 < -a - 1 ↔ a < -1 by rw [sub_pos, ← neg_lt_neg_iff, neg_neg],
+    ← integrableOn_rpow_mul_one_add_rpow_iff (a := 1 / 2) (by norm_num)]
+  refine integrableOn_congr_fun ?_ measurableSet_Ioi
+  intro x (hx : 0 < x)
+  dsimp
+  rw [add_sub_cancel_right, Real.sqrt_div' _ hx.le, Real.sqrt_eq_rpow, Real.sqrt_eq_rpow,
+    show (1 / 2 - 1 : ℝ) = -(1 / 2) by ring, Real.rpow_neg hx.le,
+    show -(1 / 2 + (-a - 1)) = a + 1 / 2 by ring, add_comm 1 x,
+    Real.rpow_add (by positivity : 0 < x + 1)]
+  ring
 
 /-! ### Exponential tails -/
 
@@ -386,26 +369,16 @@ theorem integrableOn_exp_neg_div_Ioi_iff {a : ℝ} :
     rw [Real.rpow_neg_one, mul_div_assoc',
       ← Real.exp_add, inv_eq_one_div]
     exact div_le_div_of_nonneg_right (Real.one_le_exp (by linarith)) ht0.le
-  · refine Integrable.mono' (g := fun t : ℝ ↦ Real.exp (-t) / a)
-      ((integrableOn_exp_neg_Ioi a).div_const a)
-      (by fun_prop : Measurable fun t : ℝ ↦ Real.exp (-t) / t).aestronglyMeasurable ?_
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : a < t)
-    rw [Real.norm_eq_abs, abs_div, abs_of_pos (Real.exp_pos _), abs_of_pos (ha.trans ht)]
-    exact div_le_div_of_nonneg_left (Real.exp_pos _).le ha ht.le
+  · simpa [Real.rpow_neg_one, div_eq_mul_inv, mul_comm] using
+      integrableOn_rpow_mul_exp_neg_mul_Ioi_of_pos (a := 1) (s := -1) ha (Or.inl one_pos)
 
 /-- `u ↦ exp u / u` is integrable on `(-∞, y]` if and only if `y < 0`. -/
 theorem integrableOn_exp_div_Iic_iff {y : ℝ} :
     IntegrableOn (fun u : ℝ ↦ Real.exp u / u) (Iic y) ↔ y < 0 := by
-  rw [integrableOn_Iic_iff_integrableOn_Iio]
-  have hiff := MeasurePreserving.integrableOn_comp_preimage
-    (Measure.measurePreserving_neg (volume : Measure ℝ))
-    (Homeomorph.neg ℝ).measurableEmbedding (f := fun t : ℝ ↦ Real.exp (-t) / t) (s := Ioi (-y))
-  have hpre : Neg.neg ⁻¹' Ioi (-y) = Iio y := by
-    ext u
-    simp
-  simp only [hpre, Function.comp_def, neg_neg, div_neg] at hiff
-  rw [← neg_pos, ← integrableOn_exp_neg_div_Ioi_iff, ← hiff]
-  exact ⟨fun h ↦ h.neg, fun h ↦ by simpa using h.neg⟩
+  rw [integrableOn_Iic_iff_integrableOn_Iio, ← neg_pos, ← integrableOn_exp_neg_div_Ioi_iff]
+  constructor <;> intro h <;>
+    simpa only [Set.neg_Iio, Set.neg_Ioi, neg_neg, div_neg, integrableOn_fun_neg_iff] using
+      h.comp_neg
 
 /-! ### Logarithmic weights -/
 
@@ -508,11 +481,7 @@ theorem integrable_inv_sq_add_sq_iff {c : ℝ} :
   refine ⟨fun h ↦ ?_, fun hc ↦ ?_⟩
   · rintro rfl
     exact (integrableOn_Ioi_inv_sq_iff.1 (by simpa using h.integrableOn (s := Ioi 0))).false
-  · have hscale (x : ℝ) : (c ^ 2)⁻¹ * (1 + (x / c) ^ 2)⁻¹ = (x ^ 2 + c ^ 2)⁻¹ := by
-      field_simp [hc]
-      ring
-    exact ((integrable_inv_one_add_sq.comp_div hc).const_mul (c ^ 2)⁻¹).congr
-      (Eventually.of_forall hscale)
+  · simpa only [Real.rpow_neg_one] using integrable_sq_add_sq_rpow (s := 1) hc (by norm_num)
 
 /-- The inverse product of two quadratic square roots is bounded by the Cauchy integrand
 at the smaller of the two absolute radii. -/
@@ -644,17 +613,20 @@ theorem integral_Ioi_rpow_mul_sin {alpha : ℝ} (halpha : alpha ∈ Ioo 0 1) :
 
 /-! ### Abelian limit for power weights -/
 
-/-- Let `a > 0`, `ε > 0`, and let `f` be locally integrable on `[a, ∞)`. If `‖f t‖ ≤ c` for all
-`t > T`, then `t ^ (-ε - 1) • f t` is integrable on `(a, ∞)` and its integral has norm at most
-`a ^ (-ε - 1) * ∫ t in Ioc a T, ‖f t‖ + c * (a ^ (-ε) / ε)`. -/
+/-- Let `a > 0`, `ε > 0`, and let `f` be locally integrable on `[a, ∞)`. If `‖f t‖ ≤ c` for
+almost every `t > T`, then `t ^ (-ε - 1) • f t` is integrable on `(a, ∞)` and its integral has
+norm at most `a ^ (-ε - 1) * ∫ t in Ioc a T, ‖f t‖ + c * (a ^ (-ε) / ε)`. -/
 theorem integrableOn_and_norm_integral_rpow_smul_le {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E}
     {a ε c T : ℝ} (ha : 0 < a) (hε : 0 < ε) (hf : LocallyIntegrableOn f (Ici a))
-    (hc : ∀ t, T < t → ‖f t‖ ≤ c) :
+    (hc : ∀ᵐ t ∂volume.restrict (Ioi T), ‖f t‖ ≤ c) :
     IntegrableOn (fun t : ℝ ↦ t ^ (-ε - 1) • f t) (Ioi a) ∧
       ‖∫ t in Ioi a, t ^ (-ε - 1) • f t‖ ≤
         a ^ (-ε - 1) * (∫ t in Ioc a T, ‖f t‖) + c * (a ^ (-ε) / ε) := by
-  have hc0 : 0 ≤ c := (norm_nonneg (f (T + 1))).trans (hc (T + 1) (lt_add_one T))
+  have hc0 : 0 ≤ c := by
+    have : (ae (volume.restrict (Ioi T))).NeBot := ae_restrict_neBot.mpr (by simp)
+    obtain ⟨t, ht⟩ := hc.exists
+    exact (norm_nonneg (f t)).trans ht
   have hw : IntegrableOn (fun t : ℝ ↦ t ^ (-ε - 1)) (Ioi a) :=
     integrableOn_Ioi_rpow_of_lt (by linarith) ha
   have hf_ioc : IntegrableOn f (Ioc a T) :=
@@ -665,24 +637,22 @@ theorem integrableOn_and_norm_integral_rpow_smul_le {E : Type*}
       (Ioi a) :=
     ((IntegrableOn.integrable_indicator hf_ioc.norm measurableSet_Ioc).integrableOn).const_mul _
   have hb : IntegrableOn b (Ioi a) := hb_ind.add (hw.const_mul _)
-  have hbound : ∀ t ∈ Ioi a, ‖t ^ (-ε - 1) • f t‖ ≤ b t := by
-    intro t (ht : a < t)
+  have hbound : ∀ᵐ t ∂volume.restrict (Ioi a), ‖t ^ (-ε - 1) • f t‖ ≤ b t := by
+    rw [ae_restrict_iff' measurableSet_Ioi] at hc ⊢
+    filter_upwards [hc] with t htc
+    intro (ht : a < t)
     have hw0 : 0 ≤ t ^ (-ε - 1) := Real.rpow_nonneg (ha.trans ht).le _
     have hwa : t ^ (-ε - 1) ≤ a ^ (-ε - 1) :=
       Real.rpow_le_rpow_of_nonpos ha ht.le (by linarith)
     rw [norm_smul, Real.norm_of_nonneg hw0]
     by_cases htT : t ≤ T
     · have hmem : t ∈ Ioc a T := ⟨ht, htT⟩
-      have hbt : b t = a ^ (-ε - 1) * ‖f t‖ + c * t ^ (-ε - 1) := by
-        simp [b, indicator_of_mem hmem]
-      rw [hbt]
-      nlinarith [norm_nonneg (f t), mul_nonneg hc0 hw0]
+      simp only [b, indicator_of_mem hmem]
+      exact (mul_le_mul_of_nonneg_right hwa (norm_nonneg _)).trans
+        (le_add_of_nonneg_right (mul_nonneg hc0 hw0))
     · have hmem : t ∉ Ioc a T := fun h ↦ htT h.2
-      have hbt : b t = c * t ^ (-ε - 1) := by simp [b, indicator_of_notMem hmem]
-      rw [hbt, mul_comm c]
-      exact mul_le_mul_of_nonneg_left (hc t (not_le.mp htT)) hw0
-  have hbound_ae : ∀ᵐ t ∂(volume.restrict (Ioi a)), ‖t ^ (-ε - 1) • f t‖ ≤ b t :=
-    (ae_restrict_iff' measurableSet_Ioi).mpr (ae_of_all _ hbound)
+      simp only [b, indicator_of_notMem hmem, mul_zero, zero_add, mul_comm c]
+      exact mul_le_mul_of_nonneg_left (htc (not_le.mp htT)) hw0
   have hmeas : AEStronglyMeasurable (fun t : ℝ ↦ t ^ (-ε - 1) • f t) (volume.restrict (Ioi a)) :=
     ((ContinuousOn.rpow_const continuousOn_id fun t (ht : a < t) ↦
       Or.inl (ha.trans ht).ne').aestronglyMeasurable measurableSet_Ioi).smul
@@ -693,7 +663,7 @@ theorem integrableOn_and_norm_integral_rpow_smul_le {E : Type*}
       a ^ (-ε - 1) * (∫ t in Ioc a T, ‖f t‖) + c * (a ^ (-ε) / ε) := by
     rw [integral_add hb_ind (hw.const_mul _), integral_const_mul, integral_const_mul,
       setIntegral_indicator measurableSet_Ioc, inter_eq_right.mpr Ioc_subset_Ioi_self, hw_val]
-  exact ⟨hb.mono' hmeas hbound_ae, hb_eq ▸ norm_integral_le_of_norm_le hb hbound_ae⟩
+  exact ⟨hb.mono' hmeas hbound, hb_eq ▸ norm_integral_le_of_norm_le hb hbound⟩
 
 -- Splitting off the limiting value leaves the mass of the weight times that value.
 private theorem smul_integral_rpow_smul_sub_const {E : Type*} [NormedAddCommGroup E]
@@ -733,6 +703,9 @@ theorem tendsto_smul_integral_Ioi_rpow_smul_nhdsGT_zero {E : Type*} [NormedAddCo
     -- at most ε times a bounded factor, so only the tail bound survives in the limit.
     obtain ⟨T, hT⟩ := eventually_atTop.mp
       (hlim.eventually (Metric.closedBall_mem_nhds L (half_pos hδ)))
+    have htail : ∀ᵐ t ∂volume.restrict (Ioi T), ‖g t - L‖ ≤ δ / 2 := by
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : T < t)
+      simpa [dist_eq_norm] using hT t ht.le
     set K := ∫ t in Ioc a T, ‖g t - L‖
     have hcont : ContinuousAt (fun ε : ℝ ↦ ε * a ^ (-ε - 1) * K + δ / 2 * a ^ (-ε)) 0 :=
       ((continuousAt_id.mul (continuousAt_const.rpow (continuousAt_neg.sub continuousAt_const)
@@ -741,8 +714,7 @@ theorem tendsto_smul_integral_Ioi_rpow_smul_nhdsGT_zero {E : Type*} [NormedAddCo
     have hsmall : ∀ᶠ ε : ℝ in 𝓝[>] 0, ε * a ^ (-ε - 1) * K + δ / 2 * a ^ (-ε) < δ :=
       (hcont.tendsto.mono_left nhdsWithin_le_nhds).eventually_lt_const (by simpa using half_pos hδ)
     filter_upwards [hsmall, self_mem_nhdsWithin] with ε hε_lt (hε : 0 < ε)
-    obtain ⟨hint, hnorm⟩ := integrableOn_and_norm_integral_rpow_smul_le ha hε hgL fun t ht ↦ by
-      simpa [dist_eq_norm] using hT t ht.le
+    obtain ⟨hint, hnorm⟩ := integrableOn_and_norm_integral_rpow_smul_le ha hε hgL htail
     rw [smul_integral_rpow_smul_sub_const ha hε hint, dist_zero_right, norm_smul,
       Real.norm_of_nonneg hε.le]
     calc ε * ‖∫ t in Ioi a, t ^ (-ε - 1) • (g t - L)‖

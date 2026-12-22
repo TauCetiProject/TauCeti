@@ -567,7 +567,7 @@ private theorem tailSmall_oscPow {ν : ℝ} (hν : ν = 1 ∨ ν = -1) {k : ℕ}
       (continuous_ofReal.tendsto _).comp ((tendsto_inv_atTop_zero (𝕜 := ℝ)).pow k)
   have hint : IntegrableOn (fun t : ℝ ↦ t⁻¹ ^ (k + 1)) (Ioi 1) := by
     simp_rw [inv_pow]
-    exact TauCeti.integrableOn_Ioi_inv_pow_succ_iff.mpr ⟨hk, one_pos⟩
+    exact TauCeti.integrableOn_Ioi_inv_pow_iff.mpr ⟨Nat.succ_le_succ hk, one_pos⟩
   obtain ⟨c, hc⟩ := exists_forall_norm_integral_cexp_smul_le (a := 1)
     (r := fun t : ℝ => ((t⁻¹ ^ k : ℝ) : ℂ))
     (r' := fun t : ℝ => (((-(k : ℝ) * t⁻¹ ^ (k + 1) : ℝ)) : ℂ))

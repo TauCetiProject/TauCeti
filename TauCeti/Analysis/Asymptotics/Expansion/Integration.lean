@@ -65,7 +65,7 @@ theorem HasAsymptoticExpansion.integral_Ioi [CompleteSpace E] {f : ℝ → E} {a
   have hfi := hasAntitoneBasis_atTop.tendsto_smallSets.eventually
     (hf2.integrableAtFilter ⟨Ioi c, Ioi_mem_atTop c, hfm⟩
     ⟨Ioi 1, Ioi_mem_atTop 1,
-      TauCeti.integrableOn_Ioi_inv_pow_succ_iff.2 ⟨by decide, zero_lt_one⟩⟩).eventually
+      TauCeti.integrableOn_Ioi_inv_pow_iff.2 ⟨by decide, zero_lt_one⟩⟩).eventually
   refine .of_isLittleO fun N ↦ ?_
   -- the remainder after `N + 2` terms is `O(t ^ (-(N + 2)))`; integrate it over the tail
   have hpow : (fun t : ℝ ↦ (t ^ (N + 2))⁻¹) =ᶠ[atTop] fun t : ℝ ↦ t ^ (-((N + 2 : ℕ) : ℝ)) :=
