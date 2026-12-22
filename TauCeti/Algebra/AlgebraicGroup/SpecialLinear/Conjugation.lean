@@ -68,6 +68,19 @@ theorem map_genericMatrix_conjugationMap (R : Type u) [CommRing R] :
     (coordinateMap R n).hom.coe_toAlgHom, ← h, conjugationMap_def, ← Category.assoc,
     CommHopfAlgCat.hom_comp, BialgHom.coe_comp]
 
+/-- The image of `O(PGLₙ) → O(SLₙ)` contains the products `Xₚᵢ (X⁻¹)ⱼq` of an entry of the generic
+matrix `X` of `SLₙ` and an entry of its inverse. -/
+theorem genericMatrix_mul_inv_mem_range_conjugationMap (R : Type u) [CommRing R] (p i j q : Fin n) :
+    (GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom p i *
+        ((GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom)⁻¹ j q ∈
+      (conjugationMap n R).hom.toAlgHom.range := by
+  have h := congrFun (congrFun (map_genericMatrix_conjugationMap n R)
+    (finProdFinEquiv (p, q))) (finProdFinEquiv (i, j))
+  rw [ProjectiveGeneralLinear.conjugationMatrix_apply] at h
+  simp only [Equiv.symm_apply_apply] at h
+  rw [← h]
+  exact ⟨_, rfl⟩
+
 /-- On algebra-valued points, the conjugation morphism sends a special-linear matrix to its
 inner automorphism of the matrix algebra. -/
 @[simp]
