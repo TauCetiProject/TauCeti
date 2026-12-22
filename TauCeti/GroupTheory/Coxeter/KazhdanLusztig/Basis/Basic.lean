@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.Inversion
-import TauCeti.Algebra.Polynomial.Laurent.Coeff
-import TauCeti.Algebra.Polynomial.Laurent.Symmetric
+import TauCeti.Algebra.Polynomial.Laurent.NegativePart
 
 /-!
 # The Kazhdan–Lusztig basis of an Iwahori–Hecke algebra
@@ -35,7 +34,7 @@ triangular construction: starting from `T_w`, the coordinates of the defect `bar
 removed one length at a time, from the top down. At each step the defect is anti-invariant, so
 its top coordinates are antisymmetric Laurent polynomials, and each is cancelled by adding the
 negated inversion of its polynomial part
-(`LaurentPolynomial.toLaurent_trunc_sub_invert_of_invert_eq_neg`).
+(`TauCeti.neg_invert_trunc_sub_invert`).
 
 Since `C_w` is unitriangular with respect to `T_w` in Bruhat order, the elements `C_w` form a
 basis of `H` (`CoxeterSystem.kazhdanLusztigBasis`). For example `C_1 = 1` and
@@ -158,11 +157,8 @@ theorem eq {w : W} {C C' : M.HeckeAlgebra (T 1 - T (-1) : ℤ[T;T⁻¹])}
     by_cases hyw : y = w
     · simp [f, hyw, hC.repr_self, hC'.repr_self]
     · simp [f, hC.coeff_repr_eq_zero y hyw n hn, hC'.coeff_repr_eq_zero y hyw n hn]
-  refine Finsupp.mem_support_iff.mp hy (LaurentPolynomial.ext fun n ↦ ?_)
-  rcases le_or_gt 0 n with hn | hn
-  · simpa using hneg n hn
-  · rw [← hfix]
-    simpa [invert_apply] using hneg (-n) (by omega)
+  exact Finsupp.mem_support_iff.mp hy
+    (TauCeti.eq_zero_of_mem_negativePart_of_invert_eq (TauCeti.mem_negativePart.mpr hneg) hfix)
 
 end IsKazhdanLusztigElement
 
@@ -250,20 +246,16 @@ private theorem IsStage.exists_succ {w : W} {k : ℕ}
     simp
   · rw [hrepr, AddMonoidAlgebra.coeff_add, add_apply, hCcoeff x hx n hn, zero_add, hg]
     split_ifs with hx'
-    · -- The negated inversion of a polynomial has no coefficients of positive degree, and its
-      -- constant coefficient is that of the polynomial part.
-      rw [AddMonoidAlgebra.coeff_neg, neg_apply, invert_apply, neg_eq_zero]
-      rcases hn.lt_or_eq with hn | rfl
-      · exact coeff_toLaurent_eq_zero_of_neg _ (by omega)
-      · simpa [coeff_trunc, hanti0 x hx'] using coeff_toLaurent_natCast (trunc (b.repr D x)) 0
+    · exact TauCeti.mem_negativePart.mp
+        (TauCeti.neg_invert_trunc_mem_negativePart (hanti0 x hx')) n hn
     · simp
   · -- The correction only has coordinates of length `ℓ(w) - k - 1`, so it cancels the top layer
     -- of the defect and changes nothing above it.
     rw [basisTw_repr_bar_add_sub_add C fun z hz ↦ by rw [hg, ite_eq_right_iff]; omega, ← hD, hg]
     split_ifs with hy'
-    · rw [map_neg, involutive_invert]
-      nth_rw 1 [← toLaurent_trunc_sub_invert_of_invert_eq_neg (hanti y hy') (hanti0 y hy')]
-      ring
+    · exact add_eq_zero_iff_eq_neg.2 <| by
+        rw [neg_sub]
+        exact (TauCeti.neg_invert_trunc_sub_invert (hanti y hy') (hanti0 y hy')).symm
     · rw [hCdef y (by omega)]
       simp
 

@@ -30,6 +30,9 @@ founded, then `v` spans `E`, so `v` is a basis, and every submodule that contain
   well-founded preorder, `v` spans.
 * `Module.Basis.eq_top_of_mem_of_sub_smul_mem_span_image_apply_lt`: a submodule that contains all
   `v i` is the whole module.
+* `TauCeti.Submodule.span_image_eq_span_image_of_sub_mem_of_lt`: if `z i` is `x i` plus a
+  combination of the `x j` of smaller rank, then `x` and `z` span the same submodule on every set of
+  indices that is closed under passing to smaller rank.
 * `Module.Basis.ofTriangular`: the basis given by `v`, with `Module.Basis.coe_ofTriangular`.
 
 For a finite index type and a commutative ring, the determinant of such a family is computed in
@@ -44,6 +47,35 @@ For a finite index type and a commutative ring, the determinant of such a family
 public section
 
 open Submodule
+
+namespace TauCeti.Submodule
+
+/-- Let `f` rank the indices by a well-founded preorder. A set `s` of indices that is closed under
+passing to smaller rank spans the same submodule through `x` and through `z` when every `z i` with
+`i ∈ s` is `x i` plus a combination of the `x j` of smaller rank. -/
+theorem span_image_eq_span_image_of_sub_mem_of_lt {R M ι α : Type*} [Ring R] [AddCommGroup M]
+    [Module R M] [Preorder α] [WellFoundedLT α] (f : ι → α) {x z : ι → M} {s : Set ι}
+    (h : ∀ i ∈ s, z i - x i ∈ Submodule.span R (x '' {j | f j < f i}))
+    (hs : ∀ i ∈ s, ∀ j, f j < f i → j ∈ s) :
+    Submodule.span R (z '' s) = Submodule.span R (x '' s) := by
+  -- Order the indices so that `i` is below `j` when they are equal or `i` has smaller rank.
+  let : Preorder ι :=
+    { le i j := i = j ∨ f i < f j
+      lt i j := f i < f j
+      le_refl _ := .inl rfl
+      le_trans := by
+        rintro i j k (rfl | hij) (rfl | hjk)
+        exacts [.inl rfl, .inr hjk, .inr hij, .inr (hij.trans hjk)]
+      lt_iff_le_not_ge i j := ⟨fun hij ↦ ⟨.inr hij, by
+        rintro (rfl | hji)
+        exacts [lt_irrefl _ hij, lt_asymm hij hji]⟩, fun ⟨hij, hji⟩ ↦
+          hij.resolve_left fun h ↦ hji (.inl h.symm)⟩ }
+  have : WellFoundedLT ι := InvImage.wf f wellFounded_lt
+  refine TauCeti.Submodule.span_image_eq_span_image_of_isLowerSet h ?_
+  rintro i j (rfl | hji) hi
+  exacts [hi, hs i hi j hji]
+
+end TauCeti.Submodule
 
 namespace Module.Basis
 
