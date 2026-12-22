@@ -11,10 +11,9 @@ public import TauCeti.CategoryTheory.Abelian.Injective.Envelope
 public import TauCeti.CategoryTheory.Abelian.Projective.Cover
 public import TauCeti.CategoryTheory.Exact.Abelian
 public import TauCeti.CategoryTheory.Filtration.FiniteFlag.Closure
-import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
-import Mathlib.CategoryTheory.Preadditive.Schur
-import Mathlib.RingTheory.Finiteness.Finsupp
 import Mathlib.RingTheory.Noetherian.Basic
+import TauCeti.CategoryTheory.Abelian.Injective.SimpleSocle
+import TauCeti.CategoryTheory.Filtration.FiniteFlag.Ext
 import TauCeti.CategoryTheory.Filtration.FiniteFlag.Orthogonal
 
 /-!
@@ -27,9 +26,13 @@ and `∇(λ)` are of the form `L(ν)` with `ν < λ`. Weyl modules and dual Weyl
 example. The set of labels can be infinite, and the category need not have enough projectives.
 
 From these conditions alone, `Hom(Δ(λ), ∇(μ)) = 0` for `λ ≠ μ`, and `Hom(Δ(λ), ∇(λ))` is
-`End(L(λ))`. If also `Ext¹(Δ(λ), ∇(μ)) = 0`, then `Ext¹(Δ(λ), L(μ)) ≠ 0` implies `λ < μ`, and
-`Ext¹(Δ(λ), M)` is finitely generated for every `M` of finite length with composition factors
-`L(ν)`.
+`End(L(λ))`. If also `Ext¹(Δ(λ), ∇(μ)) = 0`, then `Ext¹(Δ(λ), L(μ)) ≠ 0` implies `λ < μ`.
+
+Let the category be linear over a commutative ring `k`, let `End(L(λ))` be a Noetherian `k`-module,
+and let `M` have finite length with composition factors `L(ν)`, `ν ∈ S`. Then `Hom(Δ(λ), M)` and
+`Hom(M, ∇(λ))` are Noetherian `k`-modules. So is `Ext¹(Δ(λ), M)` if `Ext¹(Δ(λ), ∇(ν)) = 0` for all
+`ν ∈ S`, and `Ext¹(M, ∇(λ))` if `Ext¹(Δ(ν), ∇(λ)) = 0` for all `ν ∈ S`. Over a field these are
+finite-dimensional vector spaces.
 
 ## Main definitions
 
@@ -45,7 +48,11 @@ From these conditions alone, `Hom(Δ(λ), ∇(μ)) = 0` for `λ ≠ μ`, and `Ho
   `λ < μ`.
 * `TauCeti.HighestWeightSystem.lt_of_ext_simple_costandard_ne_zero`: `Ext¹(L(λ), ∇(μ)) ≠ 0` implies
   `μ < λ`.
-* `TauCeti.HighestWeightSystem.finite_ext_standard`: `Ext¹(Δ(λ), M)` is finitely generated.
+* `TauCeti.HighestWeightSystem.isNoetherian_standard_hom`,
+  `TauCeti.HighestWeightSystem.isNoetherian_hom_costandard`,
+  `TauCeti.HighestWeightSystem.isNoetherian_ext_standard` and
+  `TauCeti.HighestWeightSystem.isNoetherian_ext_costandard`: under the hypotheses above,
+  `Hom(Δ(λ), M)`, `Hom(M, ∇(λ))`, `Ext¹(Δ(λ), M)` and `Ext¹(M, ∇(λ))` are Noetherian modules.
 
 ## References
 
@@ -76,15 +83,20 @@ structure HighestWeightSystem (C : Type*) [Category* C] [Abelian C] (Λ : Type*)
   head (lam : Λ) : standard lam ⟶ simple lam
   /-- The inclusion of the socle of `∇(λ)`. -/
   socle (lam : Λ) : simple lam ⟶ costandard lam
+  /-- The object `L(λ)` is simple. -/
   simple_simple (lam : Λ) : Simple (simple lam)
+  /-- The objects `L(λ)` are pairwise nonisomorphic. -/
   eq_of_iso {lam mu : Λ} (e : simple lam ≅ simple mu) : lam = mu
+  /-- The projection `Δ(λ) ⟶ L(λ)` is an essential epimorphism, so `L(λ)` is the head of `Δ(λ)`. -/
   isEssentialEpi_head (lam : Λ) : IsEssentialEpi (head lam)
+  /-- The inclusion `L(λ) ⟶ ∇(λ)` is an essential monomorphism, so `L(λ)` is the socle of
+  `∇(λ)`. -/
   isEssentialMono_socle (lam : Λ) : IsEssentialMono (socle lam)
   /-- The radical of `Δ(λ)` has composition factors `L(ν)` with `ν < λ`. -/
-  kernel_head (lam : Λ) : (ExactStructure.abelian C).hasFiniteFlag
+  hasFiniteFlag_kernel_head (lam : Λ) : (ExactStructure.abelian C).hasFiniteFlag
     (ObjectProperty.ofObj fun nu : Set.Iio lam => simple nu).isoClosure (kernel (head lam))
   /-- The quotient of `∇(λ)` by its socle has composition factors `L(ν)` with `ν < λ`. -/
-  cokernel_socle (lam : Λ) : (ExactStructure.abelian C).hasFiniteFlag
+  hasFiniteFlag_cokernel_socle (lam : Λ) : (ExactStructure.abelian C).hasFiniteFlag
     (ObjectProperty.ofObj fun nu : Set.Iio lam => simple nu).isoClosure (cokernel (socle lam))
 
 namespace HighestWeightSystem
@@ -118,8 +130,8 @@ noncomputable def ofSimple (L : Λ → C) [∀ lam, Simple (L lam)]
   eq_of_iso := hL
   isEssentialEpi_head _ := isEssentialEpi_of_isIso _
   isEssentialMono_socle _ := isEssentialMono_of_isIso _
-  kernel_head _ := ObjectProperty.prop_of_isZero _ (isZero_kernel_of_mono _)
-  cokernel_socle _ := ObjectProperty.prop_of_isZero _ (isZero_cokernel_of_epi _)
+  hasFiniteFlag_kernel_head _ := ObjectProperty.prop_of_isZero _ (isZero_kernel_of_mono _)
+  hasFiniteFlag_cokernel_socle _ := ObjectProperty.prop_of_isZero _ (isZero_cokernel_of_epi _)
 
 /-! ### Labels -/
 
@@ -139,13 +151,13 @@ theorem hasLabelsIn_mono (h : S ⊆ T) : H.HasLabelsIn S ≤ H.HasLabelsIn T :=
     exact H.factor_iff.mpr ⟨nu, h hnu, e⟩
 
 theorem hasLabelsIn_simple (h : lam ∈ S) : H.HasLabelsIn S (H.simple lam) :=
-  ExactStructure.le_hasFiniteFlag _ _ _ (H.factor_iff.mpr ⟨lam, h, ⟨Iso.refl _⟩⟩)
+  ExactStructure.hasFiniteFlag.of_label _ (fun nu : S => H.simple nu) ⟨lam, h⟩
 
 /-- The composition factors of `Δ(λ)` are `L(ν)` with `ν ≤ λ`. -/
 theorem hasLabelsIn_standard : H.HasLabelsIn (Set.Iic lam) (H.standard lam) :=
   (ExactStructure.isExtensionClosed_hasFiniteFlag _ _).prop_X₂
     (ExactStructure.abelian_conflation_of_epi (H.head lam))
-    (H.hasLabelsIn_mono Set.Iio_subset_Iic_self _ (H.kernel_head lam))
+    (H.hasLabelsIn_mono Set.Iio_subset_Iic_self _ (H.hasFiniteFlag_kernel_head lam))
     (H.hasLabelsIn_simple Set.self_mem_Iic)
 
 /-- The composition factors of `∇(λ)` are `L(ν)` with `ν ≤ λ`. -/
@@ -153,7 +165,7 @@ theorem hasLabelsIn_costandard : H.HasLabelsIn (Set.Iic lam) (H.costandard lam) 
   (ExactStructure.isExtensionClosed_hasFiniteFlag _ _).prop_X₂
     (ExactStructure.abelian_conflation_of_mono (H.socle lam))
     (H.hasLabelsIn_simple Set.self_mem_Iic)
-    (H.hasLabelsIn_mono Set.Iio_subset_Iic_self _ (H.cokernel_socle lam))
+    (H.hasLabelsIn_mono Set.Iio_subset_Iic_self _ (H.hasFiniteFlag_cokernel_socle lam))
 
 /-! ### Maps from standard and to costandard objects -/
 
@@ -161,18 +173,12 @@ theorem hasLabelsIn_costandard : H.HasLabelsIn (Set.Iic lam) (H.costandard lam) 
 theorem mem_of_standard_hom_ne_zero (hM : H.HasLabelsIn S M) {f : H.standard lam ⟶ M}
     (hf : f ≠ 0) : lam ∈ S := by
   by_contra hlam
-  refine hf (hM.induction_on (motive := fun Z => ∀ g : H.standard lam ⟶ Z, g = 0)
-    (fun hZ g => hZ.eq_of_tgt g 0) ?_ f)
-  intro R hR ih h₃ g
-  obtain ⟨nu, hnu, ⟨e⟩⟩ := H.factor_iff.mp h₃
-  have hR := (ExactStructure.abelian_conflation R).mp hR
-  have := hR.mono_f
-  have h : g ≫ R.g = 0 := by
-    by_contra hne
-    obtain ⟨i⟩ := ((H.isEssentialEpi_head lam).nonempty_iso_iff_exists_ne_zero (H.simple nu)).mpr
-      ⟨(g ≫ R.g) ≫ e.hom, fun h => hne ((cancel_mono e.hom).mp (h.trans zero_comp.symm))⟩
-    exact hlam (H.eq_of_iso i ▸ hnu)
-  rw [← hR.exact.lift_f g h, ih (hR.exact.lift g h), zero_comp]
+  refine hf (hM.hom_eq_zero_of_tgt (fun Z hZ g => ?_) f)
+  obtain ⟨nu, hnu, ⟨e⟩⟩ := H.factor_iff.mp hZ
+  by_contra hg
+  obtain ⟨i⟩ := ((H.isEssentialEpi_head lam).nonempty_iso_iff_exists_ne_zero (H.simple nu)).mpr
+    ⟨g ≫ e.hom, fun h => hg ((cancel_mono e.hom).mp (h.trans zero_comp.symm))⟩
+  exact hlam (H.eq_of_iso i ▸ hnu)
 
 /-- If `M` has a nonzero map to `∇(λ)`, then `λ` is among the labels of `M`. -/
 theorem mem_of_hom_costandard_ne_zero (hM : H.HasLabelsIn S M) {f : M ⟶ H.costandard lam}
@@ -180,16 +186,9 @@ theorem mem_of_hom_costandard_ne_zero (hM : H.HasLabelsIn S M) {f : M ⟶ H.cost
   by_contra hlam
   refine hf (hM.hom_eq_zero (fun Z hZ g => ?_) f)
   obtain ⟨nu, hnu, ⟨e⟩⟩ := H.factor_iff.mp hZ
-  by_contra hg
-  have hg' : e.inv ≫ g ≠ 0 := fun h => hg ((cancel_epi e.inv).mp (h.trans comp_zero.symm))
-  have := mono_of_ne_zero_from_simple hg'
-  obtain ⟨p, hp, -⟩ := (H.isEssentialMono_socle lam).exists_comp_eq_of_mono _ hg'
-  have hp0 : p ≠ 0 := by
-    rintro rfl
-    exact Simple.not_isZero (H.simple lam)
-      (IsZero.of_mono_eq_zero (H.socle lam) (hp.symm.trans zero_comp))
-  have := isIso_of_hom_simple hp0
-  exact hlam (H.eq_of_iso (asIso p) ▸ hnu)
+  rw [← cancel_epi e.inv, comp_zero]
+  exact (H.isEssentialMono_socle lam).hom_eq_zero_of_not_iso
+    (fun ⟨i⟩ => hlam (H.eq_of_iso i ▸ hnu)) _
 
 /-- **`Hom(Δ(λ), ∇(μ)) = 0` for `λ ≠ μ`.** -/
 theorem standard_hom_costandard_eq_zero (h : lam ≠ mu) (f : H.standard lam ⟶ H.costandard mu) :
@@ -211,64 +210,81 @@ noncomputable def endSimpleEquiv :
     ((Linear.rightComp k _ (H.socle lam)).comp (Linear.leftComp k _ (H.head lam))) <| by
     constructor
     · intro a b h
+      simp only [LinearMap.comp_apply, Linear.leftComp_apply, Linear.rightComp_apply] at h
       exact (cancel_epi (H.head lam)).mp ((cancel_mono (H.socle lam)).mp h)
     · intro f
       have h₁ : kernel.ι (H.head lam) ≫ f = 0 := by
         by_contra h
-        exact lt_irrefl lam (H.mem_of_hom_costandard_ne_zero (H.kernel_head lam) h)
+        exact lt_irrefl lam (H.mem_of_hom_costandard_ne_zero (H.hasFiniteFlag_kernel_head lam) h)
       have h₂ : f ≫ cokernel.π (H.socle lam) = 0 := by
         by_contra h
-        exact lt_irrefl lam (H.mem_of_standard_hom_ne_zero (H.cokernel_socle lam) h)
+        exact lt_irrefl lam (H.mem_of_standard_hom_ne_zero (H.hasFiniteFlag_cokernel_socle lam) h)
       let g := Abelian.epiDesc (H.head lam) f h₁
       have hg : H.head lam ≫ g = f := Abelian.comp_epiDesc _ _ _
       have h₃ : g ≫ cokernel.π (H.socle lam) = 0 := by
         rw [← cancel_epi (H.head lam), ← Category.assoc, hg, h₂, comp_zero]
       refine ⟨Abelian.monoLift (H.socle lam) g h₃, ?_⟩
-      change (H.head lam ≫ Abelian.monoLift (H.socle lam) g h₃) ≫ H.socle lam = f
-      rw [Category.assoc, Abelian.monoLift_comp, hg]
+      rw [LinearMap.comp_apply, Linear.leftComp_apply, Linear.rightComp_apply, Category.assoc,
+        Abelian.monoLift_comp, hg]
 
 @[simp]
 theorem endSimpleEquiv_apply (f : H.simple lam ⟶ H.simple lam) :
     H.endSimpleEquiv lam k f = H.head lam ≫ f ≫ H.socle lam :=
-  Category.assoc _ _ _
+  (LinearEquiv.ofBijective_apply _ _).trans <| by
+    rw [LinearMap.comp_apply, Linear.leftComp_apply, Linear.rightComp_apply, Category.assoc]
 
-/-- `Hom(Δ(λ), M)` is finitely generated if `M` has finite length with composition factors `L(ν)`
-and `End(L(λ))` is finitely generated. -/
-theorem finite_standard_hom [IsNoetherianRing k] [Module.Finite k (H.simple lam ⟶ H.simple lam)]
-    (hM : H.HasLabelsIn S M) : Module.Finite k (H.standard lam ⟶ M) := by
-  refine hM.induction_on (motive := fun Z => Module.Finite k (H.standard lam ⟶ Z)) ?_ ?_
-  · intro Z hZ
-    have : Subsingleton (H.standard lam ⟶ Z) := ⟨fun f g => hZ.eq_of_tgt f g⟩
+private theorem isNoetherian_standard_hom_simple [IsNoetherian k (H.simple lam ⟶ H.simple lam)] :
+    IsNoetherian k (H.standard lam ⟶ H.simple mu) := by
+  by_cases h : lam = mu
+  · subst h
+    refine isNoetherian_of_surjective (Linear.leftComp k (H.simple lam) (H.head lam))
+      (LinearMap.range_eq_top.mpr fun f => ?_)
+    have hf := (H.isEssentialEpi_head lam).kernel_ι_comp_eq_zero_of_simple f
+    exact ⟨Abelian.epiDesc _ f hf, by rw [Linear.leftComp_apply, Abelian.comp_epiDesc]⟩
+  · have : Subsingleton (H.standard lam ⟶ H.simple mu) := subsingleton_of_forall_eq 0 fun f => by
+      by_contra hf
+      exact h (H.mem_of_standard_hom_ne_zero (H.hasLabelsIn_simple (Set.mem_singleton mu)) hf)
     infer_instance
-  · intro R hR ih h₃
-    have hR := (ExactStructure.abelian_conflation R).mp hR
-    have := hR.mono_f
-    obtain ⟨nu, -, ⟨e⟩⟩ := H.factor_iff.mp h₃
-    have : Module.Finite k (H.standard lam ⟶ R.X₃) := by
-      by_cases hnu : lam = nu
-      · subst hnu
-        refine Module.Finite.of_surjective
-          ((Linear.leftComp k R.X₃ (H.head lam)).comp (Linear.rightComp k (H.simple lam) e.inv))
-          fun f => ?_
-        have h := (H.isEssentialEpi_head lam).kernel_ι_comp_eq_zero_of_simple (f ≫ e.hom)
-        refine ⟨Abelian.epiDesc (H.head lam) _ h, ?_⟩
-        change H.head lam ≫ Abelian.epiDesc (H.head lam) _ h ≫ e.inv = f
-        rw [← Category.assoc, Abelian.comp_epiDesc, Category.assoc, e.hom_inv_id, Category.comp_id]
-      · have : Subsingleton (H.standard lam ⟶ R.X₃) := subsingleton_of_forall_eq 0 fun f => by
-          by_contra hf
-          exact hnu (H.mem_of_standard_hom_ne_zero
-            ((ExactStructure.abelian C).hasFiniteFlag _ |>.prop_of_iso e.symm
-              (H.hasLabelsIn_simple (Set.mem_singleton nu))) hf)
-        infer_instance
-    let g := Linear.rightComp k (H.standard lam) R.g
-    refine Module.Finite.of_exact (f := Linear.rightComp k (H.standard lam) R.f)
-      (g := g.rangeRestrict) (fun a => ?_) g.surjective_rangeRestrict
-    rw [← LinearMap.mem_ker, LinearMap.ker_rangeRestrict, LinearMap.mem_ker]
-    constructor
-    · intro ha
-      exact ⟨hR.exact.lift a ha, hR.exact.lift_f a ha⟩
-    · rintro ⟨b, rfl⟩
-      exact (Category.assoc _ _ _).trans ((congrArg (b ≫ ·) R.zero).trans comp_zero)
+
+private theorem isNoetherian_simple_hom_costandard
+    [IsNoetherian k (H.simple lam ⟶ H.simple lam)] :
+    IsNoetherian k (H.simple mu ⟶ H.costandard lam) := by
+  by_cases h : lam = mu
+  · subst h
+    refine isNoetherian_of_surjective (Linear.rightComp k (H.simple lam) (H.socle lam))
+      (LinearMap.range_eq_top.mpr fun f => ?_)
+    have hf := (H.isEssentialMono_socle lam).comp_cokernel_π_eq_zero_of_simple f
+    exact ⟨Abelian.monoLift _ f hf, by rw [Linear.rightComp_apply, Abelian.monoLift_comp]⟩
+  · have : Subsingleton (H.simple mu ⟶ H.costandard lam) := subsingleton_of_forall_eq 0 fun f => by
+      by_contra hf
+      exact h (H.mem_of_hom_costandard_ne_zero (H.hasLabelsIn_simple (Set.mem_singleton mu)) hf)
+    infer_instance
+
+/-- `Hom(Δ(λ), M)` is a Noetherian `k`-module if `M` has finite length with composition factors
+`L(ν)` and `End(L(λ))` is a Noetherian `k`-module. -/
+theorem isNoetherian_standard_hom [IsNoetherian k (H.simple lam ⟶ H.simple lam)]
+    (hM : H.HasLabelsIn S M) : IsNoetherian k (H.standard lam ⟶ M) := by
+  have := HasExt.standard C
+  have : IsNoetherian k (Ext (H.standard lam) M 0) :=
+    hM.isNoetherian_ext_of_tgt k fun W hW => by
+      obtain ⟨nu, -, ⟨e⟩⟩ := H.factor_iff.mp hW
+      have := H.isNoetherian_standard_hom_simple k (lam := lam) (mu := nu)
+      exact isNoetherian_of_linearEquiv
+        ((Linear.homCongr k (Iso.refl _) e.symm).trans Ext.linearEquiv₀.symm)
+  exact isNoetherian_of_linearEquiv (Ext.linearEquiv₀ (R := k))
+
+/-- `Hom(M, ∇(λ))` is a Noetherian `k`-module if `M` has finite length with composition factors
+`L(ν)` and `End(L(λ))` is a Noetherian `k`-module. -/
+theorem isNoetherian_hom_costandard [IsNoetherian k (H.simple lam ⟶ H.simple lam)]
+    (hM : H.HasLabelsIn S M) : IsNoetherian k (M ⟶ H.costandard lam) := by
+  have := HasExt.standard C
+  have : IsNoetherian k (Ext M (H.costandard lam) 0) :=
+    hM.isNoetherian_ext_of_src k fun W hW => by
+      obtain ⟨nu, -, ⟨e⟩⟩ := H.factor_iff.mp hW
+      have := H.isNoetherian_simple_hom_costandard k (lam := lam) (mu := nu)
+      exact isNoetherian_of_linearEquiv
+        ((Linear.homCongr k e.symm (Iso.refl _)).trans Ext.linearEquiv₀.symm)
+  exact isNoetherian_of_linearEquiv (Ext.linearEquiv₀ (R := k))
 
 end Linear
 
@@ -277,30 +293,23 @@ end Linear
 section Ext
 
 private theorem shortExact_socle (mu : Λ) :
-    (ShortComplex.mk (H.socle mu) (cokernel.π _) (cokernel.condition _)).ShortExact where
-  exact := ShortComplex.exact_cokernel _
+    (ShortComplex.mk (H.socle mu) (cokernel.π _) (cokernel.condition _)).ShortExact :=
+  cokernelSequence_shortExact (H.socle mu)
 
 private theorem shortExact_head (lam : Λ) :
-    (ShortComplex.mk (kernel.ι (H.head lam)) (H.head lam) (kernel.condition _)).ShortExact where
-  exact := ShortComplex.exact_kernel _
+    (ShortComplex.mk (kernel.ι (H.head lam)) (H.head lam) (kernel.condition _)).ShortExact :=
+  kernelSequence_shortExact (H.head lam)
 
 variable [HasExt.{t} C]
-
-private theorem exists_comp_extClass_eq
-    (h : ∀ x : Ext.{t} (H.standard lam) (H.costandard mu) 1, x = 0)
-    (x : Ext.{t} (H.standard lam) (H.simple mu) 1) :
-    ∃ f : H.standard lam ⟶ cokernel (H.socle mu),
-      (Ext.mk₀ f).comp (H.shortExact_socle mu).extClass (zero_add 1) = x := by
-  obtain ⟨y, hy⟩ := Ext.covariant_sequence_exact₁ _ (H.shortExact_socle mu) x (h _) (zero_add 1)
-  obtain ⟨f, rfl⟩ := Ext.homEquiv₀.symm.surjective y
-  exact ⟨f, hy⟩
 
 /-- If `Ext¹(Δ(λ), ∇(μ)) = 0`, then `Ext¹(Δ(λ), L(μ)) ≠ 0` implies `λ < μ`. -/
 theorem lt_of_ext_standard_simple_ne_zero
     (h : ∀ x : Ext.{t} (H.standard lam) (H.costandard mu) 1, x = 0)
     {x : Ext.{t} (H.standard lam) (H.simple mu) 1} (hx : x ≠ 0) : lam < mu := by
-  obtain ⟨f, rfl⟩ := H.exists_comp_extClass_eq h x
-  refine H.mem_of_standard_hom_ne_zero (H.cokernel_socle mu) (f := f) ?_
+  obtain ⟨y, rfl⟩ := Ext.covariant_sequence_exact₁ _ (H.shortExact_socle mu) x
+    (h _) (zero_add 1)
+  obtain ⟨f, rfl⟩ := (Ext.mk₀_bijective _ _).surjective y
+  refine H.mem_of_standard_hom_ne_zero (H.hasFiniteFlag_cokernel_socle mu) (f := f) ?_
   rintro rfl
   simp at hx
 
@@ -308,50 +317,52 @@ theorem lt_of_ext_standard_simple_ne_zero
 theorem lt_of_ext_simple_costandard_ne_zero
     (h : ∀ x : Ext.{t} (H.standard lam) (H.costandard mu) 1, x = 0)
     {x : Ext.{t} (H.simple lam) (H.costandard mu) 1} (hx : x ≠ 0) : mu < lam := by
-  obtain ⟨y, hy⟩ := Ext.contravariant_sequence_exact₃ (H.shortExact_head lam) _ x (h _)
-    (add_zero 1)
-  obtain ⟨f, rfl⟩ := Ext.homEquiv₀.symm.surjective y
-  refine H.mem_of_hom_costandard_ne_zero (H.kernel_head lam) (f := f) ?_
+  obtain ⟨y, rfl⟩ := Ext.contravariant_sequence_exact₃ (H.shortExact_head lam) _ x
+    (h _) (add_zero 1)
+  obtain ⟨f, rfl⟩ := (Ext.mk₀_bijective _ _).surjective y
+  refine H.mem_of_hom_costandard_ne_zero (H.hasFiniteFlag_kernel_head lam) (f := f) ?_
   rintro rfl
-  exact hx (hy.symm.trans (by simp))
+  simp at hx
 
-/-- **`Ext¹(Δ(λ), M)` is finitely generated** for every `M` of finite length with composition
-factors `L(ν)`, if `Ext¹(Δ(λ), ∇(ν)) = 0` for these `ν` and `End(L(λ))` is finitely generated. -/
-theorem finite_ext_standard (k : Type*) [CommRing k] [Linear k C] [IsNoetherianRing k]
-    [Module.Finite k (H.simple lam ⟶ H.simple lam)]
+variable (k : Type*) [CommRing k] [Linear k C] [IsNoetherian k (H.simple lam ⟶ H.simple lam)]
+
+/-- **`Ext¹(Δ(λ), M)` is a Noetherian `k`-module** for every `M` of finite length with composition
+factors `L(ν)`, if `Ext¹(Δ(λ), ∇(ν)) = 0` for these `ν` and `End(L(λ))` is a Noetherian
+`k`-module. -/
+theorem isNoetherian_ext_standard
     (h : ∀ nu ∈ S, ∀ x : Ext.{t} (H.standard lam) (H.costandard nu) 1, x = 0)
-    (hM : H.HasLabelsIn S M) : Module.Finite k (Ext.{t} (H.standard lam) M 1) := by
-  refine hM.induction_on
-    (motive := fun Z => Module.Finite k (Ext.{t} (H.standard lam) Z 1)) ?_ ?_
-  · intro Z hZ
-    have : Subsingleton (Ext.{t} (H.standard lam) Z 1) :=
-      subsingleton_of_forall_eq 0 fun x => by
-        rw [← x.comp_mk₀_id, hZ.eq_of_src (𝟙 Z) 0, Ext.mk₀_zero, Ext.comp_zero]
-    infer_instance
-  · intro R hR ih h₃
-    have hR := (ExactStructure.abelian_conflation R).mp hR
-    obtain ⟨nu, hnu, ⟨e⟩⟩ := H.factor_iff.mp h₃
-    have : Module.Finite k (Ext.{t} (H.standard lam) (H.simple nu) 1) := by
-      have := H.finite_standard_hom (lam := lam) k (H.cokernel_socle nu)
-      refine Module.Finite.of_surjective
-        ((Ext.postcompOfLinear (H.shortExact_socle nu).extClass k (H.standard lam)
-          (zero_add 1)).comp (Ext.linearEquiv₀ (R := k)).symm.toLinearMap) fun x => ?_
-      obtain ⟨f, hf⟩ := H.exists_comp_extClass_eq (h nu hnu) x
-      exact ⟨f, hf⟩
-    have : Module.Finite k (Ext.{t} (H.standard lam) R.X₃ 1) := by
-      refine Module.Finite.of_surjective
-        (Ext.postcompOfLinear (Ext.mk₀ e.inv) k (H.standard lam) (add_zero 1)) fun x =>
-          ⟨x.comp (Ext.mk₀ e.hom) (add_zero 1), ?_⟩
-      simp
-    let g := Ext.postcompOfLinear (Ext.mk₀ R.g) k (H.standard lam) (add_zero 1)
-    refine Module.Finite.of_exact
-      (f := Ext.postcompOfLinear (Ext.mk₀ R.f) k (H.standard lam) (add_zero 1))
-      (g := g.rangeRestrict) (fun a => ?_) g.surjective_rangeRestrict
-    rw [← LinearMap.mem_ker, LinearMap.ker_rangeRestrict, LinearMap.mem_ker]
-    constructor
-    · exact Ext.covariant_sequence_exact₂ _ hR a
-    · rintro ⟨b, rfl⟩
-      simp [g]
+    (hM : H.HasLabelsIn S M) : IsNoetherian k (Ext.{t} (H.standard lam) M 1) :=
+  hM.isNoetherian_ext_of_tgt k fun W hW => by
+    obtain ⟨nu, hnu, ⟨e⟩⟩ := H.factor_iff.mp hW
+    -- `Ext¹(Δ(λ), L(ν))` is a quotient of `Hom(Δ(λ), ∇(ν) / L(ν))`.
+    have := H.isNoetherian_standard_hom (lam := lam) k (H.hasFiniteFlag_cokernel_socle nu)
+    have : IsNoetherian k (Ext.{t} (H.standard lam) (cokernel (H.socle nu)) 0) :=
+      isNoetherian_of_linearEquiv Ext.linearEquiv₀.symm
+    have : Subsingleton (Ext.{t} (H.standard lam) (H.costandard nu) 1) :=
+      subsingleton_of_forall_eq 0 (h nu hnu)
+    have : IsNoetherian k (Ext.{t} (H.standard lam) (H.simple nu) 1) :=
+      isNoetherian_of_range_eq_ker _ _ (exact_postcompOfLinear₁ k
+        (H.shortExact_socle nu) (H.standard lam) 0 1 rfl).linearMap_ker_eq.symm
+    exact isNoetherian_of_linearEquiv (extLinearEquivOfIso k (Iso.refl _) e.symm 1)
+
+/-- **`Ext¹(M, ∇(λ))` is a Noetherian `k`-module** for every `M` of finite length with composition
+factors `L(ν)`, if `Ext¹(Δ(ν), ∇(λ)) = 0` for these `ν` and `End(L(λ))` is a Noetherian
+`k`-module. -/
+theorem isNoetherian_ext_costandard
+    (h : ∀ nu ∈ S, ∀ x : Ext.{t} (H.standard nu) (H.costandard lam) 1, x = 0)
+    (hM : H.HasLabelsIn S M) : IsNoetherian k (Ext.{t} M (H.costandard lam) 1) :=
+  hM.isNoetherian_ext_of_src k fun W hW => by
+    obtain ⟨nu, hnu, ⟨e⟩⟩ := H.factor_iff.mp hW
+    -- `Ext¹(L(ν), ∇(λ))` is a quotient of `Hom(rad Δ(ν), ∇(λ))`.
+    have := H.isNoetherian_hom_costandard (lam := lam) k (H.hasFiniteFlag_kernel_head nu)
+    have : IsNoetherian k (Ext.{t} (kernel (H.head nu)) (H.costandard lam) 0) :=
+      isNoetherian_of_linearEquiv Ext.linearEquiv₀.symm
+    have : Subsingleton (Ext.{t} (H.standard nu) (H.costandard lam) 1) :=
+      subsingleton_of_forall_eq 0 (h nu hnu)
+    have : IsNoetherian k (Ext.{t} (H.simple nu) (H.costandard lam) 1) :=
+      isNoetherian_of_range_eq_ker _ _ (exact_precompOfLinear₃ k
+        (H.shortExact_head nu) (H.costandard lam) 0 1 rfl).linearMap_ker_eq.symm
+    exact isNoetherian_of_linearEquiv (extLinearEquivOfIso k e.symm (Iso.refl _) 1)
 
 end Ext
 
