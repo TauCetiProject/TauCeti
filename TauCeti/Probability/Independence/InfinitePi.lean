@@ -205,7 +205,8 @@ theorem infinitePi_map_pair_append {ι κ₁ κ₂ β : Type*} [MeasurableSpace 
     exact heg a b ⟨v, h⟩
   have hcurry : (fun x : List ι → β => (fun a => x (e a), fun b v => x (g b ++ v))) =
       Prod.map id (MeasurableEquiv.curry κ₂ (List ι) β) ∘
-        fun x => (fun a => x (e a), fun p => x (f p)) := rfl
+        fun x => (fun a => x (e a), fun p => x (f p)) := by
+    ext <;> simp [MeasurableEquiv.coe_curry, f]
   rw [hcurry, ← Measure.map_map (by fun_prop) (by fun_prop), infinitePi_map_pair_comp P hf hdisj,
     ← Measure.map_prod_map _ _ measurable_id (MeasurableEquiv.measurable _), Measure.map_id,
     Measure.infinitePi_map_curry fun b v => P (g b ++ v)]

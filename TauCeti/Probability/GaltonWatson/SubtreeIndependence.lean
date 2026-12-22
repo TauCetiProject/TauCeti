@@ -28,10 +28,11 @@ measure, and the formula still holds, with both sides equal to `0`.
 
 ## Main statements
 
-* `MeasureTheory.Measure.map_restrict_truncate_bgwLaw`: on the event that the truncation at height
-  `n` is `t`, the family of subtrees at the vertices of `t` of depth `n` has as law the probability
-  of this event times a product of copies of `bgwLaw ν`.
-* `MeasureTheory.Measure.map_cond_truncate_bgwLaw`: the same statement for the conditioned law.
+* `MeasureTheory.Measure.map_foldl_child_restrict_setOf_truncate_eq_bgwLaw`: on the event that the
+  truncation at height `n` is `t`, the family of subtrees at the vertices of `t` of depth `n` has
+  as law the probability of this event times a product of copies of `bgwLaw ν`.
+* `MeasureTheory.Measure.map_foldl_child_cond_setOf_truncate_eq_bgwLaw`: the same statement for the
+  conditioned law.
 * `MeasureTheory.Measure.bgwLaw_setOf_truncate_eq_and_forall_mem`: the resulting product formula
   for events on the individual subtrees.
 * `MeasureTheory.Measure.bgwLaw_setOf_truncate_eq_and_generationSize_add_ne_zero` and
@@ -123,7 +124,7 @@ theorem bgwLaw_setOf_truncate_eq_and_mem (n : ℕ) (t : PlaneTree Unit)
 truncation of the BGW tree at height `n` is `t`, the subtrees at the vertices of `t` of depth `n`
 are independent BGW trees: the image of the restricted law is the probability of the event times a
 product of copies of the BGW law. -/
-theorem map_restrict_truncate_bgwLaw (n : ℕ) (t : PlaneTree Unit) :
+theorem map_foldl_child_restrict_setOf_truncate_eq_bgwLaw (n : ℕ) (t : PlaneTree Unit) :
     ((bgwLaw ν).restrict {T | T.truncate n = t}).map
         (fun T (u : {u ∈ t.vertices.toFinset | u.length = n}) ↦ u.val.foldl child T) =
       bgwLaw ν {T | T.truncate n = t} • Measure.pi fun _ ↦ bgwLaw ν := by
@@ -131,19 +132,20 @@ theorem map_restrict_truncate_bgwLaw (n : ℕ) (t : PlaneTree Unit) :
       (u : {u ∈ t.vertices.toFinset | u.length = n}) ↦ u.val.foldl child T := by fun_prop
   ext S hS
   rw [map_apply hsub hS, restrict_apply (hsub hS), Set.inter_comm, smul_apply, smul_eq_mul,
-    ← bgwLaw_setOf_truncate_eq_and_mem ν n t hS, Set.ofPred_and, Set.preimage]
+    ← bgwLaw_setOf_truncate_eq_and_mem ν n t hS, Set.ofPred_and, ← Set.preimage_ofPred_eq,
+    Set.ofPred_mem_eq]
 
 /-- **The branching property at generation `n`, conditional form.** Given that the truncation of
 the BGW tree at height `n` is `t`, an event of positive probability, the subtrees at the vertices
 of `t` of depth `n` are independent BGW trees. -/
-theorem map_cond_truncate_bgwLaw {n : ℕ} {t : PlaneTree Unit}
+theorem map_foldl_child_cond_setOf_truncate_eq_bgwLaw {n : ℕ} {t : PlaneTree Unit}
     (ht : bgwLaw ν {T | T.truncate n = t} ≠ 0) :
     ((bgwLaw ν)[|{T | T.truncate n = t}]).map
         (fun T (u : {u ∈ t.vertices.toFinset | u.length = n}) ↦ u.val.foldl child T) =
       Measure.pi fun _ ↦ bgwLaw ν := by
   rw [ProbabilityTheory.cond, Measure.map_smul _ (by fun_prop),
-    map_restrict_truncate_bgwLaw, smul_smul, ENNReal.inv_mul_cancel ht (measure_ne_top _ _),
-    one_smul]
+    map_foldl_child_restrict_setOf_truncate_eq_bgwLaw, smul_smul,
+    ENNReal.inv_mul_cancel ht (measure_ne_top _ _), one_smul]
 
 /-- The probability that the truncation of the BGW tree at height `n` is `t` and that, for every
 vertex `u` of `t` of depth `n`, the subtree at `u` lies in `A u`. Only the sets `A u` at these
