@@ -8,8 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.PartialMean
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Support
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.SiegelBracket
-import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
-import TauCeti.LinearAlgebra.Matrix.SubalgebraEntries
 
 /-!
 # Fourier coefficients along the centre at a set of places, and the Siegel bracket
@@ -32,8 +30,6 @@ the lattice spanned by `c` at `S` lies in its dual for `t₀⁻¹ T`.
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.finitePart_adelicCenter_zero_mem_integralAdelicUnitaryGroup`:
-  `z_D(0, N)` lies in `K₀` when the finite frame `k` and `N` are integral.
 * `TauCeti.IsotropicSplitting.centerCoeff_mul_cut_adelicCenter`:
   `f_{D,T}(X · cut_S(z_D(M))) = ψ_f(-e_S tr(T c M_f c*)) f_{D,T}(X)`.
 * `TauCeti.IsotropicSplitting.siegelBracket_mem_matrix_sIntegralAdeles_of_centerCoeff_ne_zero`:
@@ -97,23 +93,6 @@ theorem centerCoeff_mul_cut_adelicCenter (hΓ : ∀ γ ∈ V.rationalPoints, ∀
   rw [cut_adelicCenter, h, D.centerCoeff_adelicCenter_mul hΓ]
   simp [adeleAddChar_apply, Matrix.map_neg, trace_smul, smul_eq_mul]
 
-/-- The element `z_D(0, N)` lies in `K₀` when the finite frame `k` of `D` and the matrix `N` are
-integral. -/
-theorem finitePart_adelicCenter_zero_mem_integralAdelicUnitaryGroup
-    (hk : ∀ i j, D.finiteSplitting.k i j ∈ integralAdeles (𝓞 E) E) {N : Matrix p p 𝔸ᶠ[E]}
-    (hN : ∀ i j, N i j ∈ integralAdeles (𝓞 E) E) :
-    adelicUnitaryGroup.finitePart E s (D.adelicCenter (0, N)) ∈
-      integralAdelicUnitaryGroup E n := by
-  rw [mem_integralAdelicUnitaryGroup_iff, adelicUnitaryGroup.coe_finitePart, adelicCenter_snd,
-    val_shear, lCoord_def, Matrix.mul_one]
-  intro i j
-  refine add_mem ?_ (mul_apply_mem (mul_apply_mem hk (fun a b ↦ sub_mem (hN a b)
-    (conjTranspose_apply_mem_integralAdeles hN a b)))
-      (conjTranspose_apply_mem_integralAdeles hk) i j)
-  rw [Matrix.one_apply]
-  split_ifs
-  exacts [one_mem _, zero_mem _]
-
 omit [DecidableEq p] in
 /-- `tr(T γ Z γ*) = t₀ tr(T[γ] Z)`, by the cyclicity of the trace. -/
 private theorem trace_mul_mul_conjTranspose {Φ : CMType E} (W : WeilData Φ) (T : Matrix p p E)
@@ -174,9 +153,8 @@ theorem siegelBracket_mem_matrix_sIntegralAdeles_of_centerCoeff_ne_zero {Φ : CM
       ring
     rw [W.selfDualAddChar_apply, ← h_tr]
     exact Circle.coe_eq_one.1 h_one
-  have h_mem := (W.forall_selfDualAddChar_mul_eq_one_iff _).1 h_char
-  rw [indicatorOne_mul_mem_integralAdeles_iff] at h_mem
-  exact mem_sIntegralAdeles.2 fun v hv ↦ h_mem v (not_not.1 hv)
+  exact (indicatorOne_mul_mem_integralAdeles_iff_mem_sIntegralAdeles S _).1
+    ((W.forall_selfDualAddChar_mul_eq_one_iff _).1 h_char)
 
 include hS in
 /-- Let `T[γ] x` be the unit column at `k`, `conj t' · t = 1`, and let `γ⁻¹ (t' b_f*)` be integral
@@ -202,21 +180,21 @@ private theorem adeleAddChar_matrixProdTracePairing_eq_one {Φ : CMType E} (W : 
   have ha2 : ((e * t') • (γ * x)ᴴ)ᴴ = (e * star t') • (γ * x) := by
     rw [conjTranspose_smul, conjTranspose_conjTranspose, star_mul, he, mul_comm]
   -- the finite trace is `t₀ e_S conj(y_k)`, and `ψ₀` is trivial on `Ô`
+  have h_core : (T.map (algebraMap E 𝔸ᶠ[E]) * (γ * x * (yᴴ * γᴴ))).trace =
+      W.scaleIdele * star (y k ()) := by
+    rw [show γ * x * (yᴴ * γᴴ) = γ * (x * yᴴ) * γᴴ by simp only [Matrix.mul_assoc],
+      trace_mul_mul_conjTranspose W, ← Matrix.mul_assoc, hCx, trace_single_mul, one_smul,
+      conjTranspose_apply]
   have h_tr : (T.map (algebraMap E 𝔸ᶠ[E]) * (((e * t') • (γ * x)ᴴ)ᴴ * b.2)).trace =
       W.scaleIdele * (e * star (y k ())) := by
-    rw [ha2, hb2, Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_smul, Matrix.mul_smul, trace_smul,
-      trace_smul, show γ * x * (yᴴ * γᴴ) = γ * (x * yᴴ) * γᴴ by simp only [Matrix.mul_assoc],
-      trace_mul_mul_conjTranspose W, ← Matrix.mul_assoc, hCx, trace_single_mul]
-    simp only [smul_eq_mul, one_mul, conjTranspose_apply]
+    rw [ha2, hb2]
+    simp only [Matrix.smul_mul, Matrix.mul_smul, trace_smul, smul_eq_mul, h_core]
     linear_combination (e * (W.scaleIdele : 𝔸ᶠ[E]) * star (y k ())) * htt'
-  have h_int : e * star (y k ()) ∈ integralAdeles (𝓞 E) E := by
-    have h_mem : star (y k ()) ∈ sIntegralAdeles (𝓞 E) E Sᶜ :=
-      star_mem_sIntegralAdeles_iff.2 (by rw [Set.preimage_compl, hS]; exact hb)
-    exact (indicatorOne_mul_mem_integralAdeles_iff _ _).2 fun w hw ↦
-      mem_sIntegralAdeles.1 h_mem w (not_not.2 hw)
-  have h_one : W.selfDualAddChar (1 * (e * star (y k ()))) = 1 :=
-    (W.forall_selfDualAddChar_mul_eq_one_iff 1).2 (one_mem _) _ h_int
-  rw [one_mul, W.selfDualAddChar_apply, ← h_tr] at h_one
+  have h_int : e * star (y k ()) ∈ integralAdeles (𝓞 E) E :=
+    (indicatorOne_mul_mem_integralAdeles_iff_mem_sIntegralAdeles S _).2
+      (star_mem_sIntegralAdeles_iff.2 (by rw [Set.preimage_compl, hS]; exact hb))
+  have h_one := W.selfDualAddChar_eq_one_of_mem h_int
+  rw [W.selfDualAddChar_apply, ← h_tr] at h_one
   simp only [matrixProdTracePairing_neg, AddChar.map_neg_eq_inv, inv_eq_one]
   rw [adeleAddChar_apply, matrixProdTracePairing_apply]
   simpa using h_one
@@ -260,13 +238,14 @@ theorem inv_siegelBracket_mem_matrix_sIntegralAdeles {j : Eˣ} (hj : star (j : E
     rw [Prod.snd_add, conjTranspose_add, smul_add, Matrix.mul_add, add_sub_cancel_left, ha2,
       smul_smul, Matrix.mul_smul, nonsing_inv_mul_cancel_left _ _ hγ,
       show t * (e * star t') = e by linear_combination e * htt']
-  have h_sub : (e • x) i () ∈ sIntegralAdeles (𝓞 E) E Sᶜ := by
-    rw [← h_diff, Matrix.sub_apply]
-    exact sub_mem (h_plus _ (h_period.trans_ne hy₀) i) (h_plus y₀ hy₀ i)
-  refine mem_sIntegralAdeles.2 fun w hw ↦ ?_
-  have := mem_sIntegralAdeles.1 h_sub w hw
-  rwa [Matrix.smul_apply, smul_eq_mul, IsDedekindDomain.FiniteAdeleRing.mul_apply, he_def,
-    indicatorOne_apply_of_mem (not_not.1 hw), one_mul, hx_def, mul_single_apply_same,
-    mul_one] at this
+  have h_sub : e * C⁻¹ i k ∈ sIntegralAdeles (𝓞 E) E Sᶜ := by
+    have h := sub_mem (h_plus _ (h_period.trans_ne hy₀) i) (h_plus y₀ hy₀ i)
+    rwa [← Matrix.sub_apply, h_diff, Matrix.smul_apply, smul_eq_mul, hx_def, mul_single_apply_same,
+      mul_one] at h
+  -- `e_S` is idempotent, so `e_S (e_S C⁻¹_{ik})` is integral, and hence so is `C⁻¹_{ik}` at `S`
+  have h_idem : IsIdempotentElem e := he_def ▸ isIdempotentElem_indicatorOne S
+  rw [← indicatorOne_mul_mem_integralAdeles_iff_mem_sIntegralAdeles, ← he_def, ← h_idem.eq,
+    mul_assoc]
+  exact (indicatorOne_mul_mem_integralAdeles_iff_mem_sIntegralAdeles S _).2 h_sub
 
 end TauCeti.IsotropicSplitting
