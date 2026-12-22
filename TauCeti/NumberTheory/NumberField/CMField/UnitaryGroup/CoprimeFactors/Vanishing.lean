@@ -7,11 +7,11 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Cuspidal
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport
-import Mathlib.Algebra.Polynomial.Degree.Units
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Idempotent.Iwasawa
 import TauCeti.LinearAlgebra.Matrix.Idempotent.Basic
+import TauCeti.LinearAlgebra.Matrix.Rank.Idempotent
 import TauCeti.MeasureTheory.Group.OpenSubgroup.Compact
 import TauCeti.MeasureTheory.Group.SliceIntegral
 import TauCeti.NumberTheory.HeckeRing.GLn.AdicCompletion
@@ -312,18 +312,6 @@ end FiberIntegral
 
 /-! ### The vanishing theorem -/
 
-/-- If a characteristic polynomial of an `n × n` matrix is a product `A * B` of non-units, then
-`0 < deg A < n`. -/
-private theorem natDegree_pos_and_lt_card_of_charpoly_eq_mul {K : Type*} [Field K] {A B : K[X]}
-    (hA : ¬IsUnit A) (hB : ¬IsUnit B) {M : Matrix ι ι K} (hM : M.charpoly = A * B) :
-    0 < A.natDegree ∧ A.natDegree < Fintype.card ι := by
-  have h_monic : (A * B).Monic := hM ▸ M.charpoly_monic
-  have hA' := natDegree_pos_of_not_isUnit_of_dvd_monic h_monic hA (dvd_mul_right A B)
-  have hB' := natDegree_pos_of_not_isUnit_of_dvd_monic h_monic hB (dvd_mul_left B A)
-  rw [← M.charpoly_natDegree_eq_dim, hM, natDegree_mul (left_ne_zero_of_mul h_monic.ne_zero)
-    (right_ne_zero_of_mul h_monic.ne_zero)]
-  exact ⟨hA', Nat.lt_add_of_pos_right hB'⟩
-
 /-- **Coprime factors.** Let `w` be a split place of `E` and let `A`, `B` be coprime non-units of
 `E_w[X]`. Let `I` be a linear map on the test functions on `G_f` that is invariant under
 conjugation by `ι_w(GL_n(E_w))` and vanishes on every test function that is zero at all `y` for
@@ -342,7 +330,7 @@ theorem map_eq_zero_of_isCuspidalAt_of_isCoprime {F : Type*} [AddCommGroup F] [M
   obtain h_empty | ⟨y₀, hy₀⟩ := (charpolyLocus E ι w (A * B)).eq_empty_or_nonempty
   · exact hI_supp φ fun y hy ↦ (h_empty.le (mem_charpolyLocus.2 hy)).elim
   obtain ⟨hA_pos, hA_lt⟩ :=
-    natDegree_pos_and_lt_card_of_charpoly_eq_mul hA hB (mem_charpolyLocus.1 hy₀)
+    Matrix.natDegree_pos_and_lt_card_of_charpoly_eq_mul hA hB (mem_charpolyLocus.1 hy₀)
   obtain ⟨T, hT, hT', h_rank⟩ :=
     Matrix.exists_rank_diagonal_indicator_eq (w.adicCompletion E) hA_pos hA_lt
   have hp := isIdempotentElem_diagonal_indicator_one (A := w.adicCompletion E) T

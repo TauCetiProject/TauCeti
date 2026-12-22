@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Data.Matrix.Block
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
-public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Finiteness.Projective
 public import TauCeti.Algebra.Module.Projective.Complement
@@ -67,10 +66,7 @@ modules exactly when the matrices are equivalent.
   `Matrix.idempotentEquivalent_fromBlocks_one_sub`: zero matrices, zero-block padding,
   self-equivalence, diagonal matrix units, and `f ⊕ (1 - f) ∼ 1`.
 * `Matrix.isIdempotentElem_diagonal_indicator_one`: the coordinate projector onto the coordinates
-  in a set of indices is idempotent, and `Matrix.rank_diagonal_indicator_one`: its rank is the
-  number of these indices.
-* `Matrix.exists_rank_diagonal_indicator_eq`: for `0 < k < card ι` there is a coordinate projector
-  of rank `k`.
+  in a set of indices is idempotent.
 * `IsIdempotentElem.mem_range_vecMulLinear_iff`: the range of an idempotent matrix consists of its
   fixed row vectors.
 * `Matrix.BlockTriangular.bijOn_range_blockDiagonalPart`: a block triangular idempotent matrix
@@ -134,31 +130,6 @@ theorem Matrix.isIdempotentElem_diagonal_indicator_one {A ι : Type*} [NonAssocS
   congr 1
   ext i
   by_cases hi : i ∈ s <;> simp [hi]
-
-/-- The rank of the coordinate projector `diagonal (s.indicator 1)` is the number of indices
-in `s`. -/
-theorem Matrix.rank_diagonal_indicator_one {K ι : Type*} [Field K] [Finite ι] [DecidableEq ι]
-    (s : Set ι) [Fintype s] :
-    (diagonal (s.indicator 1) : Matrix ι ι K).rank = Fintype.card s := by
-  classical
-  have := Fintype.ofFinite ι
-  rw [rank_diagonal]
-  exact Fintype.card_congr (Equiv.subtypeEquivRight fun i ↦ by simp)
-
-/-- For `0 < k < card ι`, some coordinate projector of rank `k` belongs to a set of indices that is
-neither empty nor everything. -/
-theorem Matrix.exists_rank_diagonal_indicator_eq (K : Type*) {ι : Type*} [Field K] [Fintype ι]
-    [DecidableEq ι] {k : ℕ} (hk : 0 < k) (hk' : k < Fintype.card ι) :
-    ∃ s : Set ι, s.Nonempty ∧ s ≠ Set.univ ∧
-      (diagonal (s.indicator 1) : Matrix ι ι K).rank = k := by
-  obtain ⟨T, -, hT⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset ι))
-    (n := k) (by rw [Finset.card_univ]; exact hk'.le)
-  refine ⟨T, Finset.coe_nonempty.2 (Finset.card_pos.1 (hT ▸ hk)), fun h ↦ ?_, ?_⟩
-  · rw [Finset.coe_eq_univ] at h
-    rw [h, Finset.card_univ] at hT
-    exact hk'.ne' hT
-  · rw [rank_diagonal_indicator_one, ← hT]
-    exact Fintype.card_coe T
 
 section Idempotent
 

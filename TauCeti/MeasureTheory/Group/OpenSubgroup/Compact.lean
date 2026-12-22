@@ -8,7 +8,6 @@ module
 public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Finite
-public import Mathlib.Topology.Algebra.Group.Defs
 
 /-!
 # The volume of a compact open subgroup in a closed subgroup
