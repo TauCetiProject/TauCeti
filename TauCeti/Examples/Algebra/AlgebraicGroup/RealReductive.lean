@@ -92,9 +92,15 @@ theorem conjugation_invertedForm : invertedForm.conjugation = standardForm.conju
 inversion. -/
 example (α : Gm ≃ₐc[ℝ] Gm)
     (hα : ∀ a, standardForm.equiv (1 ⊗ₜ α a) = invertedForm.equiv (1 ⊗ₜ a)) : α = inversion := by
-  refine BialgEquiv.ext fun a ↦ ?_
-  apply Algebra.TensorProduct.includeRight_injective (R := ℝ) (A := ℂ) (algebraMap ℝ ℂ).injective
+  refine BialgEquiv.ext fun a ↦ standardForm.equiv_one_tmul_injective ?_
   exact (hα a).trans (BialgEquiv.baseChange_tmul (A := ℂ) inversion 1 a)
+
+/-- Inversion is not the identity, so the two real forms are isomorphic as real groups by two
+different isomorphisms, and only one of them lies over the identity of the complex group. -/
+example : inversion ≠ BialgEquiv.refl ℝ Gm := fun h ↦ by
+  have := congrArg (fun e : Gm ≃ₐc[ℝ] Gm ↦
+    (e (MonoidAlgebra.of ℝ _ (Multiplicative.ofAdd 1))).coeff (Multiplicative.ofAdd (-1))) h
+  simp [inversion, MonoidAlgebra.coeff_domCongrBialgEquiv_apply, ← ofAdd_neg] at this
 
 end MultiplicativeGroup
 

@@ -133,6 +133,8 @@ space by them.
   irreducible components implies finiteness of the connected components.
 * `Continuous.finite_connectedComponents_of_surjective`: a continuous surjection preserves
   finiteness of the connected-component quotient.
+* `IsClopen.finite_connectedComponents`: a clopen subspace of a space with finitely many
+  connected components has finitely many connected components.
 * `TauCeti.isClopen_of_finite_pairwiseDisjoint_closed_cover`: each member of a finite pairwise
   disjoint closed cover is clopen.
 * `TauCeti.natCard_connectedComponents_eq_of_iUnion_eq_univ`: a space covered by finitely many
@@ -1243,6 +1245,20 @@ theorem _root_.Continuous.finite_connectedComponents_of_surjective
     (hsurj : Surjective f) [Finite (ConnectedComponents X)] :
     Finite (ConnectedComponents Y) :=
   Finite.of_surjective _ (hf.connectedComponentsMap_surjective hsurj)
+
+/-- A clopen subspace of a space with finitely many connected components has finitely many
+connected components. -/
+theorem _root_.IsClopen.finite_connectedComponents [Finite (ConnectedComponents X)] {s : Set X}
+    (hs : IsClopen s) : Finite (ConnectedComponents s) := by
+  refine Finite.of_injective
+    (continuous_subtypeVal : Continuous (Subtype.val : s → X)).connectedComponentsMap ?_
+  intro a b h
+  obtain ⟨a, rfl⟩ := ConnectedComponents.surjective_coe a
+  obtain ⟨b, rfl⟩ := ConnectedComponents.surjective_coe b
+  have hab : a.val ∈ connectedComponent b.val := ConnectedComponents.coe_eq_coe'.mp h
+  exact ConnectedComponents.mk_eq_mk_iff_mem_connectedComponentIn.mpr
+    (isPreconnected_connectedComponent.subset_connectedComponentIn mem_connectedComponent
+      (hs.connectedComponent_subset b.property) hab)
 
 /-- A space with finitely many irreducible components has finitely many connected components. -/
 theorem finite_connectedComponents_of_finite_irreducibleComponents

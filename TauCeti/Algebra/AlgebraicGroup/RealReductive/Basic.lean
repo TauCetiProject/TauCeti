@@ -9,7 +9,7 @@ public import Mathlib.Topology.Instances.Real.Lemmas
 public import TauCeti.Algebra.AlgebraicGroup.Reductive.Basic
 public import TauCeti.Topology.Algebra.Group.FiniteComponents
 public import TauCeti.Topology.Algebra.PointTopology.Group
-import TauCeti.Topology.Algebra.PointTopology.RealComponents
+public import TauCeti.Topology.Algebra.PointTopology.RealComponents
 
 /-!
 # Real reductive data
@@ -41,14 +41,16 @@ phrased in terms of the Lie group `G` alone.
 * `TauCeti.RealReductiveDatum.full`, `TauCeti.RealReductiveDatum.identityComponent`: the data of all
   real points and of the identity component.
 
-## Main results
-
-* `TauCeti.RealReductiveDatum.connectedComponentOfOne_le`: the open subgroup contains the identity
-  component of the real points.
-* `TauCeti.RealReductiveDatum.instFiniteIndexPoints`: it has finite index in the real points.
+The open subgroup of a datum `D` contains the identity component of the real points
+(`OpenSubgroup.connectedComponentOfOne_le D.points`) and has finite index in them
+(`OpenSubgroup.finiteIndex_of_finite_connectedComponents`), since the real points have finitely
+many connected components (`TauCeti.PointTopology.instFiniteConnectedComponentsRealPoints`).
 
 ## References
 
+* S. Bradlow, B. Collier, O. García-Prada, P. Gothen, A. Oliveira, *A general Cayley correspondence
+  and higher Teichmüller spaces*, Ann. of Math. 200 (2024), §2.3 (real reductive groups as open
+  subgroups of the real points of a connected reductive group).
 * A. W. Knapp, *Lie Groups Beyond an Introduction*, second edition, Chapter VI, §§1-2.
 -/
 
@@ -79,35 +81,18 @@ private theorem mapDomain_id_mem {U V : OpenSubgroup (WithConv (H₁ →ₐ[ℝ]
     {g : WithConv (H₁ →ₐ[ℝ] ℝ)} (hg : g ∈ U) : BialgHom.mapDomain (BialgHom.id ℝ H₁) g ∈ V := by
   simpa using h hg
 
-private theorem mapDomain_mem_identityComponent (φ : H₂ →ₐc[ℝ] H₁) {g : WithConv (H₁ →ₐ[ℝ] ℝ)}
-    (hg : g ∈ OpenSubgroup.identityComponent (WithConv (H₁ →ₐ[ℝ] ℝ))) :
-    BialgHom.mapDomain φ g ∈ OpenSubgroup.identityComponent (WithConv (H₂ →ₐ[ℝ] ℝ)) :=
-  (OpenSubgroup.mem_identityComponent _).mpr <|
+private theorem mapDomain_mem_connectedComponentOfOne (φ : H₂ →ₐc[ℝ] H₁) {g : WithConv (H₁ →ₐ[ℝ] ℝ)}
+    (hg : g ∈ OpenSubgroup.connectedComponentOfOne (WithConv (H₁ →ₐ[ℝ] ℝ))) :
+    BialgHom.mapDomain φ g ∈ OpenSubgroup.connectedComponentOfOne (WithConv (H₂ →ₐ[ℝ] ℝ)) :=
+  (OpenSubgroup.mem_connectedComponentOfOne _).mpr <|
     Subgroup.map_connectedComponentOfOne_le (BialgHom.continuous_mapDomain φ)
-      (Subgroup.mem_map_of_mem _ ((OpenSubgroup.mem_identityComponent _).mp hg))
+      (Subgroup.mem_map_of_mem _ ((OpenSubgroup.mem_connectedComponentOfOne _).mp hg))
 
 end Points
 
 namespace RealReductiveDatum
 
 variable (D E K : RealReductiveDatum)
-
-/-- The group of real points of the algebraic group of a real reductive datum has finitely many
-connected components. -/
-instance instFiniteConnectedComponentsRealPoints :
-    Finite (ConnectedComponents (WithConv (D.coordinateRing →ₐ[ℝ] ℝ))) :=
-  inferInstance
-
-/-- The open subgroup of a real reductive datum contains the identity component of the group of real
-points. -/
-theorem connectedComponentOfOne_le :
-    Subgroup.connectedComponentOfOne (WithConv (D.coordinateRing →ₐ[ℝ] ℝ)) ≤ D.points :=
-  Subgroup.connectedComponentOfOne_le_of_isOpen D.points.isOpen
-
-/-- The open subgroup of a real reductive datum has finite index in the group of real points. -/
-instance instFiniteIndexPoints :
-    (D.points : Subgroup (WithConv (D.coordinateRing →ₐ[ℝ] ℝ))).FiniteIndex :=
-  D.points.finiteIndex_of_finite_connectedComponents
 
 /-- A **morphism of real reductive data** is a homomorphism of real algebraic groups, given by the
 bialgebra homomorphism of coordinate rings in the opposite direction, that maps the first open
@@ -185,7 +170,7 @@ a datum. -/
 noncomputable def identityComponent : RealReductiveDatum where
   coordinateRing := D.coordinateRing
   reductive := D.reductive
-  points := OpenSubgroup.identityComponent _
+  points := OpenSubgroup.connectedComponentOfOne _
 
 /-- A real reductive datum maps to the datum of all real points. -/
 def toFull : D ⟶ D.full where
@@ -195,7 +180,7 @@ def toFull : D ⟶ D.full where
 /-- The datum of the identity component maps to every datum with the same algebraic group. -/
 def fromIdentityComponent : D.identityComponent ⟶ D where
   comap := BialgHom.id ℝ D.coordinateRing
-  mapDomain_mem _ hg := mapDomain_id_mem (OpenSubgroup.identityComponent_le D.points) hg
+  mapDomain_mem _ hg := mapDomain_id_mem (OpenSubgroup.connectedComponentOfOne_le D.points) hg
 
 /-- The map to the datum of all real points is the identity on coordinate rings. -/
 @[simp]
@@ -213,7 +198,7 @@ identity components. -/
 def homIdentityComponent (φ : E.coordinateRing →ₐc[ℝ] D.coordinateRing) :
     D.identityComponent ⟶ E.identityComponent where
   comap := φ
-  mapDomain_mem _ hg := mapDomain_mem_identityComponent φ hg
+  mapDomain_mem _ hg := mapDomain_mem_connectedComponentOfOne φ hg
 
 /-- The morphism of identity components is the given homomorphism on coordinate rings. -/
 @[simp]
