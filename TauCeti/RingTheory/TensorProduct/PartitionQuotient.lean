@@ -221,8 +221,8 @@ variable (M : Type*) [AddCommGroup M] [Module A M] [Module B M]
 
 /-- The partition quotient of `C ⊗[A] M` along a set `Υ` of embeddings: the quotient by the
 partition kernels `partitionKernel M Υ ⊔ partitionKernel M Υᶜ`. When `IsScalarTower A B M` holds,
-these are the tensors vanishing in the base change along every embedding of `Υ` and along every
-embedding of the complement `Υᶜ`. -/
+this is the quotient by the sums of a tensor vanishing in the base change along every embedding of
+`Υ` and a tensor vanishing along every embedding of the complement `Υᶜ`. -/
 abbrev PartitionQuotient (Υ : Set (B →ₐ[A] C)) : Type _ :=
   (C ⊗[A] M) ⧸ (partitionKernel M Υ ⊔ partitionKernel M Υᶜ)
 
