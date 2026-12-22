@@ -54,6 +54,27 @@ open scoped MonObj
 
 universe v u
 
+section Monoidal
+
+variable {C : Type*} [Category* C] [MonoidalCategory C]
+
+/-- If left tensoring by arbitrary objects carries `P` into `Q`, tensoring an object
+satisfying `P` on the left by any object gives an object satisfying `Q`. -/
+lemma prop_tensor_of_tensorLE_top {P Q : ObjectProperty C}
+    [TensorLE (⊤ : ObjectProperty C) P Q] (X : C) {Y : C} (hY : P Y) :
+    Q (X ⊗ Y) :=
+  prop_tensor (P₁ := ⊤) trivial hY
+
+variable (P : ObjectProperty C)
+
+/-- A class closed under isomorphisms and arbitrary left tensoring is the entire category
+if it contains the tensor unit. -/
+lemma eq_top_of_prop_unit [P.IsClosedUnderIsomorphisms] [TensorLE (⊤ : ObjectProperty C) P P]
+    (h : P (𝟙_ C)) : P = ⊤ :=
+  eq_top_iff.mpr fun X _ ↦ P.prop_of_iso (ρ_ X) (prop_tensor_of_tensorLE_top X h)
+
+end Monoidal
+
 section Mon
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] (P : ObjectProperty C) [P.IsMonoidal]

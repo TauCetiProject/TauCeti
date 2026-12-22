@@ -50,6 +50,8 @@ presheaves on the category of all schemes.
   generate a covering sieve for `J`.
 * `CategoryTheory.Presieve.Arrows.compatible_pullback_of_overlap`: sections over base changes of
   a family are compatible if their restrictions agree on the corresponding pairwise overlaps.
+* `CategoryTheory.Presieve.isSheafFor_of_isSheaf_over_map_op_comp`: the sheaf condition on an
+  over-object follows from the sheaf condition after restriction to a lift of its structure map.
 * `CategoryTheory.GrothendieckTopology.isLeftAdjoint_overPullback`: pullback of sheaves to the
   over site `J.over U` is a left adjoint whenever pointwise right Kan extensions along
   `(Over.forget U).op` exist.
@@ -374,6 +376,31 @@ lemma GrothendieckTopology.OneHypercover.over_map_forget {J : GrothendieckTopolo
       PreOneHypercover.over_map_forget]
 
 end CategoryTheory
+
+namespace CategoryTheory.Presieve
+
+/-- A presheaf whose restriction over `S'` is a sheaf satisfies the sheaf condition on
+covering sieves of an object whose structure morphism factors through `p`. -/
+theorem isSheafFor_of_isSheaf_over_map_op_comp {C : Type u} [Category.{v} C]
+    (J : GrothendieckTopology C) {S S' : C} (p : S' ⟶ S)
+    {F : (Over S)ᵒᵖ ⥤ Type*} (hF : Presieve.IsSheaf (J.over S') ((Over.map p).op ⋙ F))
+    {T : Over S} (R : Sieve T) (hR : R ∈ J.over S T)
+    (lift : T.left ⟶ S') (h : lift ≫ p = T.hom) : Presieve.IsSheafFor F R.arrows := by
+  let e := Over.mapMkIso lift h
+  let R' := (Sieve.overEquiv (Over.mk lift)).symm (Sieve.overEquiv T R)
+  have hR' := J.overEquiv_symm_mem_over (Over.mk lift) _
+    ((GrothendieckTopology.mem_over_iff J R).mp hR)
+  have hs := (Presieve.isSheafFor_over_map_op_comp_iff p F R' e).mp (hF R' hR')
+  have he : Sieve.pullback e.inv (Sieve.functorPushforward (Over.map p) R') = R := by
+    apply (Sieve.overEquiv T).injective
+    rw [Sieve.overEquiv_pullback]
+    dsimp only [R']
+    rw [Sieve.functorPushforward_over_map, OrderIso.apply_symm_apply]
+    rw [Over.mapMkIso_inv_left]
+    exact Sieve.pullback_id
+  rwa [he] at hs
+
+end CategoryTheory.Presieve
 
 namespace CategoryTheory.Presieve.IsSheaf
 

@@ -66,6 +66,11 @@ The proof splits `ξ = α v + x` with `x` orthogonal to `e`, the amplitude being
   `σ (Π_L ξ)' = σ Π_L' ξ + σ Π_L (η - B ξ)`, where `σ ‖Π_L'‖` and `σ ‖Π_L B‖` are at most
   `K σ^{1/2}`, so both are bounded by the `L_u` norm of `η` and `‖σ^{1/2} ξ‖_{L^q}`.
 
+`TauCeti.exists_forall_eLpNorm_sqrt_tailWeight_smul_add_le_of_dichotomy` in
+`TauCeti.Analysis.ODE.CenterEquation.TailEstimateDirection` proves the estimate when the direction
+`v / ‖v‖` only converges to `e`, with no rate, and the dichotomy is read on the orthogonal
+complement of `e`.
+
 As in `TauCeti.Analysis.ODE.CenterEquation.WeightedSpace`, sections are maps from the line into a
 fixed space `E`, so `W^{1,q}` measures the derivative in `s` only.
 

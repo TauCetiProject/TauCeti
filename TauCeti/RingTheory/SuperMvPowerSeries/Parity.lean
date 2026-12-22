@@ -65,7 +65,8 @@ graded antisymmetric and the Weyl product a deformation of the supercommutative 
   the parities of monomials, constants and variables.
 * `TauCeti.SuperMvPowerSeries.twist_eq_gradeInvolution`: the parity twist is the grade involution.
 * `TauCeti.SuperMvPowerSeries.pderiv_mem_parityPiece`: the derivative in `p_γ` shifts parity by
-  `par γ`, and `TauCeti.SuperMvPowerSeries.pderiv_mul_of_odd_of_mem` is its signed Leibniz rule.
+  `par γ`, and `TauCeti.SuperMvPowerSeries.pderiv_mul_of_mem` is its signed Leibniz rule
+  (`TauCeti.SuperMvPowerSeries.pderiv_mul_of_odd_of_mem` for odd `γ`).
 * `TauCeti.SuperMvPowerSeries.mul_eq_uzpow_smul_mul`: the power series ring over a supercommutative
   coefficient algebra is supercommutative.
 
@@ -322,6 +323,18 @@ theorem pderiv_mul_of_odd_of_mem [LinearOrder Γ] {γ : Γ} (hγ : par γ = 1) {
       x * pderiv par (gradeInvolution 𝒬 : Q →ₐ[R] Q) γ y +
         ((-1 : ℤˣ) ^ j) • (pderiv par (gradeInvolution 𝒬 : Q →ₐ[R] Q) γ x * y) := by
   rw [pderiv_mul_of_odd hγ, twist_apply_of_mem hy, mul_smul_comm]
+
+/-- **The signed Leibniz rule**: for `y` of parity `j`,
+`∂(x y) = x ∂y + (-1) ^ (par γ * j) • ∂x y`. -/
+theorem pderiv_mul_of_mem [LinearOrder Γ] (γ : Γ) {j : ZMod 2}
+    (x : SuperMvPowerSeries par (gradeInvolution 𝒬 : Q →ₐ[R] Q))
+    {y : SuperMvPowerSeries par (gradeInvolution 𝒬 : Q →ₐ[R] Q)} (hy : y ∈ parityPiece par 𝒬 j) :
+    pderiv par (gradeInvolution 𝒬 : Q →ₐ[R] Q) γ (x * y) =
+      x * pderiv par (gradeInvolution 𝒬 : Q →ₐ[R] Q) γ y +
+        ((-1 : ℤˣ) ^ (par γ * j)) • (pderiv par (gradeInvolution 𝒬 : Q →ₐ[R] Q) γ x * y) := by
+  rcases (par γ).eq_zero_or_eq_one with hγ | hγ
+  · rw [pderiv_mul_of_even hγ, hγ, zero_mul, uzpow_zero, one_smul]
+  · rw [pderiv_mul_of_odd_of_mem hγ x hy, hγ, one_mul]
 
 /-! ### Supercommutativity -/
 

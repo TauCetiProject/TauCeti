@@ -35,6 +35,8 @@ normalized by giving uniformizers the value `1`.
   and `Valuation.IsEquiv.{valueGroup₀_equiv_withZeroMulInt_orderMonoidIso₀,
   discreteNormalization_eq, intAddVal_eq, normalizedRealAddVal_eq}`: discreteness, `ValuativeRel`
   compatibility, and equivalence invariance on any ring.
+* `Valuation.ord_discreteNormalization_pos_iff` and
+  `Valuation.ord_discreteNormalization_eq_of_valuation_eq`: order comparisons.
 * `Valuation.discreteNormalization_eq_exp_neg_iff`, `Valuation.intAddVal_eq_coe_iff`,
   `Valuation.normalizedRealAddVal_eq_intCast_iff`, `Valuation.isUniformizer_iff_intAddVal_eq_one`,
   and `Valuation.isUniformizer_iff_normalizedRealAddVal_eq_one`: characterizations by generator
@@ -154,6 +156,21 @@ theorem discreteNormalization_lt_one_iff {x : R} : v.discreteNormalization x < 1
 @[simp]
 theorem discreteNormalization_eq_one_iff {x : R} : v.discreteNormalization x = 1 ↔ v x = 1 :=
   v.isEquiv_discreteNormalization.eq_one_iff_eq_one
+
+/-- Outside its support, an element has positive normalized order exactly when its valuation
+is less than one. -/
+theorem ord_discreteNormalization_pos_iff {x : R} (hx : v x ≠ 0) :
+    0 < ord v.discreteNormalization x ↔ v x < 1 := by
+  rw [← ord_one v.discreteNormalization,
+    ord_lt_ord_iff_valuation_gt v.discreteNormalization (f := 1) (g := x) (by simp)
+      (v.discreteNormalization_eq_zero_iff.not.mpr hx), map_one,
+    v.discreteNormalization_lt_one_iff]
+
+/-- Elements with equal valuation have equal normalized order. This also covers elements in
+the support, where the order is defined to be zero. -/
+theorem ord_discreteNormalization_eq_of_valuation_eq {x y : R} (h : v x = v y) :
+    ord v.discreteNormalization x = ord v.discreteNormalization y := by
+  rw [ord_def, ord_def, v.isEquiv_discreteNormalization.eq_iff.mpr h]
 
 /-- `v.discreteNormalization` takes the value `WithZero.exp (-m)` exactly on the elements of value
 `γ ^ m`, where `γ < 1` generates `v.valueGroup`. -/
