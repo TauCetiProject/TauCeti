@@ -31,6 +31,7 @@ universe u r
 namespace TauCeti.KaehlerDeRham
 
 /-- The algebraic de Rham DG algebra, functorially in a commutative algebra over `R`. -/
+@[expose]
 noncomputable def functor (R : Type r) [CommRing R] :
     CommAlgCat.{u} R ⥤ DGAlgCat.{u} R where
   obj A := DGAlgCat.of R (A := ExteriorAlgebra A Ω[A⁄R]) (isDGAlgebra R A)
@@ -53,9 +54,8 @@ theorem functor_obj {R : Type r} [CommRing R] (A : CommAlgCat.{u} R) :
 /-- The underlying DG algebra map of the functor is the native de Rham map. -/
 @[simp]
 theorem functor_map_hom {R : Type r} [CommRing R] {A B : CommAlgCat.{u} R} (f : A ⟶ B) :
-    HEq ((functor R).map f).hom (map f.hom) := by
-  simp only [functor]
-  exact heq_of_eq (DGAlgCat.hom_ofHom (map f.hom))
+    ((functor R).map f).hom = map f.hom :=
+  (rfl)
 
 /-- The functor map is the native de Rham map transported along the object formulas. -/
 theorem functor_map_eq {R : Type r} [CommRing R] {A B : CommAlgCat.{u} R} (f : A ⟶ B) :
