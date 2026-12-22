@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicAction.WeilRep
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Hom
-public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.BaseChange
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 
