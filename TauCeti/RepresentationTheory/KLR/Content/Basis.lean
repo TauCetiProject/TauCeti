@@ -152,16 +152,11 @@ private theorem contentCrossingPolynomialFamilyMap_bijective
     refine b.ext fun x => ?_
     rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply, contentBasisOfReducedWords_apply,
       LinearMap.restrictScalars_apply]
-    simp only [b, Pi.basis_apply, MvPolynomial.coe_basisMonomials]
-    rw [contentCrossingPolynomialFamilyMap_apply, Finset.sum_eq_single x.1
-      (fun w _ hw => by rw [Pi.single_eq_of_ne hw, map_zero, mul_zero])
-      (fun h => absurd (Finset.mem_univ _) h), Pi.single_eq_same,
-      contentPolynomialFamilyMap_single, ← map_mul, IsIdempotentElem.compressAlgHom_apply,
-      ← mul_assoc]
+    simp only [b, Pi.basis_apply]
+    rw [contentCrossingPolynomialFamilyMap, LinearMap.lsum_piSingle]
     refine Subtype.ext ?_
-    rw [val_contentNormalForm, val_compress_psi_prod_mul_orderedProdEval_mul_e,
-      x.2.1.content_coe, ite_eq_left rfl]
-    simp [e]
+    simp [e, contentPolynomialFamilyMap_single, val_contentNormalForm, mul_assoc,
+      ((isMulCentral_contentIdempotent ν).comm _).left_comm]
   rw [← LinearMap.coe_restrictScalars k, h]
   exact (b.equiv (contentBasisOfReducedWords P ν.degree ν ω hω hprod) e).bijective
 
