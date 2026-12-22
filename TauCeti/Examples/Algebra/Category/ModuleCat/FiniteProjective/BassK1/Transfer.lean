@@ -30,17 +30,16 @@ variable (hfin : letI := (RingHom.op (algebraMap ℝ ℂ)).toModule; Module.Fini
 defined. -/
 example : (letI := (RingHom.op (algebraMap ℝ ℂ)).toModule; Module.Finite ℝᵐᵒᵖ ℂᵐᵒᵖ) ∧
     (letI := (RingHom.op (algebraMap ℝ ℂ)).toModule; Module.Projective ℝᵐᵒᵖ ℂᵐᵒᵖ) :=
-  ⟨RingHom.finite_op_algebraMap_iff.2 inferInstance,
-    RingHom.projective_op_algebraMap_iff.2 inferInstance⟩
+  ⟨finite_op_algebraMap_iff.2 inferInstance, projective_op_algebraMap_iff.2 inferInstance⟩
 
 /-- Over `ℂ / ℝ`, the transfer of the class of a unit `z` is the class of `|z|²`. -/
 theorem algebraicK1Transfer_complex_ofUnits (z : ℂˣ) :
     (algebraMap ℝ ℂ).algebraicK1Transfer hfin hproj (AlgebraicK1.ofUnits ℂ z) =
       AlgebraicK1.ofUnits ℝ (Units.mk0 (normSq (z : ℂ)) (normSq_pos.2 z.ne_zero).ne') := by
-  apply AlgebraicK1.det_injective_of_specialAlgebraicK1_eq_bot
-    (specialAlgebraicK1_eq_bot_of_euclideanDomain ℝ)
+  rw [RingHom.algebraicK1Transfer_ofUnits_of_field]
+  congr
   ext
-  simp [RingHom.det_algebraicK1Transfer, Algebra.norm_complex_apply]
+  simp [Algebra.norm_complex_apply]
 
 /-- The transfer of the class of `i` is trivial. -/
 example : (algebraMap ℝ ℂ).algebraicK1Transfer hfin hproj
