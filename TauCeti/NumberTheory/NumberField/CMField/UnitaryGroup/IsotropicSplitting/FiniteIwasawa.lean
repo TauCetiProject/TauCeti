@@ -37,8 +37,9 @@ group of the core form `A₀`.
   for a unit `j` with `star j = -j`, the same with `g κ = n(c, z) m(b, g₀)`, where `b` is block
   triangular for `wt` and `g₀` lies in the unitary group of `A₀`.
 * `TauCeti.IsotropicSplitting.mem_range_integralGL_of_mul_k_eq_k_mul`: if the frames `k` and `l`
-  of `S` are integral, an element `κ ∈ K₀` with `κ k = k a` has `a ∈ GL_p(Ô)`. So in the Iwasawa
-  decomposition `b` is unique up to right multiplication by `GL_p(Ô)`.
+  of `S` are integral, an element `κ ∈ GL_n(Ô)` with `κ k = k a` has `a ∈ GL_p(Ô)`. As
+  `K₀ ⊆ GL_n(Ô)`, in the Iwasawa decomposition `b` is unique up to right multiplication by
+  `GL_p(Ô)`.
 
 ## Method
 
@@ -172,54 +173,48 @@ theorem exists_mem_integralAdelicUnitaryGroup_mul_eq_unipotent_mul_levi {ζ₄ �
   refine ⟨κ, hκ, b', hb, c, z, g₀, ?_⟩
   rw [← he' (g * κ), hx]
 
-/-! ### The action of `K₀` on an integral frame -/
+/-! ### The action of integral matrices on an integral frame -/
 
-/-- **Integral points act on an integral frame by integral matrices.** Let `S` be an isotropic
-splitting of `1_n` over `𝔸_f` whose frames `k` and `l` are integral, and let `κ ∈ K₀` act on `k`
-by a matrix `a`, that is `κ k = k a`. Then the entries of `a` are integral. -/
+/-- **Integral matrices act on an integral frame by integral matrices.** Let `S` be an isotropic
+splitting of `1_n` over `𝔸_f` whose frames `k` and `l` are integral, and let an integral matrix `M`
+act on `k` by a matrix `a`, that is `M k = k a`. Then the entries of `a` are integral. -/
 theorem mem_integralAdeles_of_mul_k_eq_k_mul (S : IsotropicSplitting (1 : Matrix n n 𝔸ᶠ[E]) A₀ p)
     (hk : ∀ i j, S.k i j ∈ integralAdeles (𝓞 E) E) (hl : ∀ i j, S.l i j ∈ integralAdeles (𝓞 E) E)
-    {κ : finiteAdelicUnitaryGroup E n} (hκ : κ ∈ integralAdelicUnitaryGroup E n)
-    {a : Matrix p p 𝔸ᶠ[E]} (ha : ((κ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * S.k = S.k * a)
-    (i j : p) : a i j ∈ integralAdeles (𝓞 E) E := by
-  -- `a = kCoord (κ k)`, and `kCoord = lᴴ` since `S` splits `1_n`.
+    {M : Matrix n n 𝔸ᶠ[E]} (hM : ∀ i j, M i j ∈ integralAdeles (𝓞 E) E) {a : Matrix p p 𝔸ᶠ[E]}
+    (ha : M * S.k = S.k * a) (i j : p) : a i j ∈ integralAdeles (𝓞 E) E := by
+  -- `a = kCoord (M k)`, and `kCoord = lᴴ` since `S` splits `1_n`.
   have h_kCoord (i : p) (c : n) : S.kCoord i c ∈ integralAdeles (𝓞 E) E := by
     rw [kCoord_def, Matrix.mul_one, conjTranspose_apply, IsCMField.star_mem_integralAdeles_iff]
     exact hl c i
-  have h_κk (c : n) (j : p) :
-      (((κ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * S.k) c j ∈ integralAdeles (𝓞 E) E := by
+  have h_Mk (c : n) (j : p) : (M * S.k) c j ∈ integralAdeles (𝓞 E) E := by
     rw [Matrix.mul_apply]
-    exact Subalgebra.sum_mem _ fun d _ ↦
-      mul_mem (mem_integralAdelicUnitaryGroup_iff.1 hκ c d) (hk d j)
+    exact Subalgebra.sum_mem _ fun d _ ↦ mul_mem (hM c d) (hk d j)
   rw [← S.kCoord_mul_k_mul a, ← ha, Matrix.mul_apply]
-  exact Subalgebra.sum_mem _ fun c _ ↦ mul_mem (h_kCoord i c) (h_κk c j)
+  exact Subalgebra.sum_mem _ fun c _ ↦ mul_mem (h_kCoord i c) (h_Mk c j)
 
-/-- **Integral points act on an integral frame by integral invertible matrices.** Let `S` be an
-isotropic splitting of `1_n` over `𝔸_f` whose frames `k` and `l` are integral, and let `κ ∈ K₀` act
-on `k` by `a ∈ GL_p(𝔸_f)`, that is `κ k = k a`. Then `a ∈ GL_p(Ô)`. -/
+/-- **`GL_n(Ô)` acts on an integral frame by elements of `GL_p(Ô)`.** Let `S` be an isotropic
+splitting of `1_n` over `𝔸_f` whose frames `k` and `l` are integral, and let `κ ∈ GL_n(Ô)` act on
+`k` by `a ∈ GL_p(𝔸_f)`, that is `κ k = k a`. Then `a ∈ GL_p(Ô)`. This applies to the elements of
+`K₀` (`TauCeti.mem_integralAdelicUnitaryGroup_iff_mem_range_integralGL`). -/
 theorem mem_range_integralGL_of_mul_k_eq_k_mul
     (S : IsotropicSplitting (1 : Matrix n n 𝔸ᶠ[E]) A₀ p)
     (hk : ∀ i j, S.k i j ∈ integralAdeles (𝓞 E) E) (hl : ∀ i j, S.l i j ∈ integralAdeles (𝓞 E) E)
-    {κ : finiteAdelicUnitaryGroup E n} (hκ : κ ∈ integralAdelicUnitaryGroup E n)
-    {a : GL p 𝔸ᶠ[E]}
-    (ha : ((κ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * S.k = S.k * (a : Matrix p p 𝔸ᶠ[E])) :
+    {κ : GL n 𝔸ᶠ[E]} (hκ : κ ∈ (integralGL E n (R := 𝓞 E)).range) {a : GL p 𝔸ᶠ[E]}
+    (ha : (κ : Matrix n n 𝔸ᶠ[E]) * S.k = S.k * (a : Matrix p p 𝔸ᶠ[E])) :
     a ∈ (integralGL E p (R := 𝓞 E)).range := by
-  -- `κ⁻¹ ∈ K₀` acts on `k` by `a⁻¹`.
-  have ha_inv : (((κ⁻¹ : finiteAdelicUnitaryGroup E n) : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * S.k =
-      S.k * ((a⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E]) := by
-    rw [Subgroup.coe_inv]
-    set K := ((κ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])
-    set K' := (((κ : GL n 𝔸ᶠ[E])⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E])
-    have hK : K' * K = 1 := by rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
-    have ha' : (a : Matrix p p 𝔸ᶠ[E]) * ((a⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E]) = 1 := by
-      rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
-    calc K' * S.k
-        = K' * (S.k * (a : Matrix p p 𝔸ᶠ[E]) * ((a⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E])) := by
-          rw [Matrix.mul_assoc S.k, ha', Matrix.mul_one]
-      _ = K' * K * S.k * ((a⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E]) := by
+  obtain ⟨hκ_int, hκ_inv⟩ := mem_range_integralGL_iff.1 hκ
+  -- `κ⁻¹` acts on `k` by `a⁻¹`.
+  have ha_inv : ((κ⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * S.k =
+      S.k * ((a⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E]) :=
+    calc ((κ⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * S.k
+        = ((κ⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) *
+            (S.k * (a : Matrix p p 𝔸ᶠ[E]) * ((a⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E])) := by
+          rw [Matrix.mul_assoc S.k, Units.mul_inv, Matrix.mul_one]
+      _ = ((κ⁻¹ : GL n 𝔸ᶠ[E]) : Matrix n n 𝔸ᶠ[E]) * (κ : Matrix n n 𝔸ᶠ[E]) * S.k *
+            ((a⁻¹ : GL p 𝔸ᶠ[E]) : Matrix p p 𝔸ᶠ[E]) := by
           rw [← ha]; simp only [Matrix.mul_assoc]
-      _ = _ := by rw [hK, Matrix.one_mul]
-  exact mem_range_integralGL_iff.2 ⟨S.mem_integralAdeles_of_mul_k_eq_k_mul hk hl hκ ha,
-    S.mem_integralAdeles_of_mul_k_eq_k_mul hk hl (inv_mem hκ) ha_inv⟩
+      _ = _ := by rw [Units.inv_mul, Matrix.one_mul]
+  exact mem_range_integralGL_iff.2 ⟨S.mem_integralAdeles_of_mul_k_eq_k_mul hk hl hκ_int ha,
+    S.mem_integralAdeles_of_mul_k_eq_k_mul hk hl hκ_inv ha_inv⟩
 
 end TauCeti.IsotropicSplitting
