@@ -22,7 +22,7 @@ trivially on cohomology. It follows that the kernel is functorial in all of its 
 of extensions, in the field `K`, and in the coefficients `A`. The first two statements are not
 formal, since `Field.absoluteGaloisGroup.map` respects composition only up to conjugation.
 
-For a number field `K` and a set `S` of places, the kernel `Шⁿ_S(K, A)` of the localization maps
+For a number field `K` and a set `S` of places, the kernel `Shaⁿ_S(K, A)` of the localization maps
 outside `S` is the case of the family of completions `K_v` indexed by `{v // v ∉ S}`.
 
 ## Main results
@@ -34,8 +34,8 @@ outside `S` is the case of the family of completions `K_v` indexed by `{v // v �
   only on the `K`-isomorphism classes of the extensions
   (`TauCeti.ContinuousCohomology.tateShafarevich_eq_of_algEquiv`).
 * `TauCeti.ContinuousCohomology.tateShafarevich_notMem_mono` and
-  `TauCeti.ContinuousCohomology.tateShafarevich_notMem_empty`: `Шⁿ_S ⊆ Шⁿ_T` for `S ⊆ T`, and
-  `Шⁿ_∅ = Шⁿ`.
+  `TauCeti.ContinuousCohomology.tateShafarevich_notMem_empty`: `Shaⁿ_S ⊆ Shaⁿ_T` for `S ⊆ T`, and
+  `Shaⁿ_∅ = Shaⁿ`.
 * `TauCeti.ContinuousCohomology.resMap_mem_tateShafarevich`: restriction `Hⁿ(G_K, A) → Hⁿ(G_L, A)`
   maps the kernel over `K` into the kernel over `L`.
 * `TauCeti.ContinuousCohomology.coeffMap_mem_tateShafarevich`: a map of coefficients maps the kernel
@@ -152,7 +152,7 @@ theorem tateShafarevich_eq_of_algEquiv (e : V ≃ V') (j : ∀ v, E v ≃ₐ[K] 
     (tateShafarevich_le_of_algHom A n fun v ↦
       ⟨e v, ⟨((j v).symm : E' (e v) →ₐ[K] E v)⟩⟩)
 
-/-- **`Шⁿ_S ⊆ Шⁿ_T` for `S ⊆ T`**, where `Шⁿ_S` is the kernel of the localization maps at the
+/-- **`Shaⁿ_S ⊆ Shaⁿ_T` for `S ⊆ T`**, where `Shaⁿ_S` is the kernel of the localization maps at the
 indices outside `S`. -/
 theorem tateShafarevich_notMem_mono {S T : Set V} (hST : S ⊆ T) :
     tateShafarevich (fun v : {v // v ∉ S} ↦ E v) A n ≤
@@ -160,7 +160,7 @@ theorem tateShafarevich_notMem_mono {S T : Set V} (hST : S ⊆ T) :
   tateShafarevich_le_of_algHom A n fun w ↦
     ⟨⟨w, fun hw ↦ w.property (hST hw)⟩, ⟨AlgHom.id K (E w)⟩⟩
 
-/-- **`Шⁿ_∅ = Шⁿ`**: outside the empty set, the condition is at every index. -/
+/-- **`Shaⁿ_∅ = Shaⁿ`**: outside the empty set, the condition is at every index. -/
 theorem tateShafarevich_notMem_empty :
     tateShafarevich (fun v : {v // v ∉ (∅ : Set V)} ↦ E v) A n = tateShafarevich E A n :=
   tateShafarevich_eq_of_algEquiv A n (Equiv.subtypeUnivEquiv Set.notMem_empty)

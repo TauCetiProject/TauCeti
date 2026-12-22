@@ -18,10 +18,10 @@ import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 # Tate–Shafarevich kernels in an extension of number fields
 
 Let `L/K` be an extension of number fields and `A` a topological representation of the absolute
-Galois group `G_K`. For a set `S` of places of `K`, let `Шⁿ_S(K, A)` be the kernel of the
+Galois group `G_K`. For a set `S` of places of `K`, let `Shaⁿ_S(K, A)` be the kernel of the
 localization maps `Hⁿ(G_K, A) → Hⁿ(G_{K_v}, A)` at the places `v ∉ S`. Restriction to `G_L` maps
-`Шⁿ_S(K, A)` into `Шⁿ_{S_L}(L, A)`, where `S_L` is the set of places of `L` above `S`: for a place
-`w` of `L` above `v`, the field `K_v` embeds into `L_w`.
+`Shaⁿ_S(K, A)` into `Shaⁿ_{S_L}(L, A)`, where `S_L` is the set of places of `L` above `S`: for a
+place `w` of `L` above `v`, the field `K_v` embeds into `L_w`.
 
 The finite and the infinite places are separate families of completions in Mathlib, so there is one
 statement for each. For all places together, use both.
@@ -49,9 +49,9 @@ universe u w
 variable {K L : Type u} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
   {A : TopRep.{max u w} ℤ (Field.absoluteGaloisGroup K)} {n : ℕ} {x : continuousCohomology n A}
 
-/-- **Restriction to `L` maps `Шⁿ_S(K, A)` into `Шⁿ_{S_L}(L, A)`, at the finite places**: if a class
-over `K` vanishes at every finite place outside `S`, then its restriction to `L` vanishes at every
-finite place of `L` that does not lie above `S`. -/
+/-- **Restriction to `L` maps `Shaⁿ_S(K, A)` into `Shaⁿ_{S_L}(L, A)`, at the finite places**: if a
+class over `K` vanishes at every finite place outside `S`, then its restriction to `L` vanishes at
+every finite place of `L` that does not lie above `S`. -/
 theorem resMap_mem_tateShafarevich_adicCompletion (S : Set (HeightOneSpectrum (𝓞 K)))
     (hx : x ∈ tateShafarevich
       (fun v : {v : HeightOneSpectrum (𝓞 K) // v ∉ S} ↦ v.val.adicCompletion K) A n) :
@@ -73,7 +73,7 @@ theorem resMap_mem_tateShafarevich_adicCompletion (S : Set (HeightOneSpectrum (�
             (IsScalarTower.algebraMap_apply K L (w.val.adicCompletion L) c)⟩) hx
 
 omit [NumberField K] [NumberField L] in
-/-- **Restriction to `L` maps `Шⁿ_S(K, A)` into `Шⁿ_{S_L}(L, A)`, at the infinite places**: if a
+/-- **Restriction to `L` maps `Shaⁿ_S(K, A)` into `Shaⁿ_{S_L}(L, A)`, at the infinite places**: if a
 class over `K` vanishes at every infinite place outside `S`, then its restriction to `L` vanishes at
 every infinite place of `L` that does not lie above `S`. -/
 theorem resMap_mem_tateShafarevich_completion (S : Set (InfinitePlace K))
