@@ -118,6 +118,39 @@ theorem derivative_diagonalAuxiliarySeries [DecidableEq ι] {ψ a : T → A}
   push_cast [PowerSeries.smul_eq_C_mul, map_add, map_mul]
   ring
 
+/-- **Vanishing passes to formal derivatives.** Suppose `ψ t = a t + ∑ i, c t i` for every `t`, and
+the diagonal series of every total order `m₀ + ∑ i, m i ≤ N` sum to zero at a point `x`. Then the
+`j`-th formal derivative of a diagonal series of total order at most `N - j` also sums to zero at
+`x`, since by `TauCeti.Baker.derivative_diagonalAuxiliarySeries` it is a sum of diagonal series of
+total order `m₀ + ∑ i, m i + j`. -/
+theorem hasSum_coeff_iterate_derivative_diagonalAuxiliarySeries [TopologicalSpace A]
+    [ContinuousAdd A] {ψ a : T → A} {c : T → ι → A}
+    (hψ : ∀ t, ψ t = a t + ∑ i, c t i) (Q : T → A[X]) {x : A} {N : ℕ}
+    (h : ∀ (m₀ : ℕ) (m : ι → ℕ), m₀ + ∑ i, m i ≤ N →
+      HasSum (fun n ↦ PowerSeries.coeff n (diagonalAuxiliarySeries ψ a c m₀ m Q) * x ^ n) 0)
+    (j m₀ : ℕ) (m : ι → ℕ) (hj : m₀ + ∑ i, m i + j ≤ N) :
+    HasSum (fun n ↦ PowerSeries.coeff n ((⇑(PowerSeries.derivative (R := A)))^[j]
+      (diagonalAuxiliarySeries ψ a c m₀ m Q)) * x ^ n) 0 := by
+  classical
+  induction j generalizing m₀ m with
+  | zero => exact h m₀ m (by simpa using hj)
+  | succ j ih =>
+    have hsum (i : ι) : ∑ i', Function.update m i (m i + 1) i' = ∑ i', m i' + 1 := by
+      rw [Finset.sum_update_of_mem (Finset.mem_univ i), ← Finset.add_sum_erase _ _
+        (Finset.mem_univ i)]
+      simp [Finset.sdiff_singleton_eq_erase]
+      ring
+    have h₀ := ih (m₀ + 1) m (by omega)
+    have h₁ := hasSum_sum (s := Finset.univ) fun i _ ↦
+      ih m₀ (Function.update m i (m i + 1)) (by rw [hsum]; omega)
+    have hlin (f : A⟦X⟧) : (⇑(PowerSeries.derivative (R := A)))^[j] f =
+        ((PowerSeries.derivative (R := A)).toLinearMap ^ j) f :=
+      (pow_apply_eq_iterate (PowerSeries.derivative (R := A)).toLinearMap j f).symm
+    rw [Function.iterate_succ_apply, derivative_diagonalAuxiliarySeries hψ, hlin, map_add,
+      map_sum]
+    simpa only [← hlin, map_add, map_sum, add_mul, Finset.sum_mul, Finset.sum_const_zero,
+      add_zero] using h₀.add h₁
+
 /-- Evaluation on the common convergence disc of the exponential factors in the diagonal series. -/
 theorem hasSum_coeff_diagonalAuxiliarySeries {p : ℕ} [Fact p.Prime] {L : Type*}
     [NormedField L] [Algebra ℚ L] [NormedAlgebra ℚ_[p] L] [CompleteSpace L]
