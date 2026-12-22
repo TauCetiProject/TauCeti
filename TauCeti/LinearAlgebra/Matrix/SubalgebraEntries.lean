@@ -28,6 +28,8 @@ see `TauCeti.LinearAlgebra.Matrix.IdealEntries`.
 
 * `Matrix.mul_apply_mem`, `Matrix.mulVec_apply_mem`: products of matrices and vectors with
   entries in a subsemiring have entries in it.
+* `Matrix.forall_mul_apply_mem_iff_of_mul_eq_one`: with a left inverse over the subsemiring,
+  the entries of `A * c` lie in it exactly when those of `c` do.
 * `Matrix.exists_map_subtype_val_eq`, `Subalgebra.exists_map_algebraMap_eq`: a matrix with entries
   in a set or a subalgebra `S` comes from a matrix over `S`.
 * `Matrix.exists_map_eq_iff_exists_map_eq_mul_mul`: a matrix comes from a matrix over a
@@ -55,6 +57,16 @@ theorem mulVec_apply_mem [NonUnitalNonAssocSemiring R] [AddSubmonoidClass S R] [
     {M : Matrix p q R} {v : q → R} (hM : ∀ i j, M i j ∈ s) (hv : ∀ i, v i ∈ s) (i : p) :
     (M *ᵥ v) i ∈ s :=
   TauCeti.dotProduct_mem (hM i) hv
+
+/-- If `B * A = 1` and the entries of `A` and `B` lie in a set `s` closed under addition and
+multiplication, such as a subsemiring, then the entries of `A * c` lie in `s` exactly when those
+of `c` do. -/
+theorem forall_mul_apply_mem_iff_of_mul_eq_one [Semiring R] [AddSubmonoidClass S R]
+    [MulMemClass S R] [Fintype p] [DecidableEq q] {A : Matrix p q R} {B : Matrix q p R}
+    (hBA : B * A = 1) (hA : ∀ i j, A i j ∈ s) (hB : ∀ i j, B i j ∈ s) {c : Matrix q r R} :
+    (∀ i j, (A * c) i j ∈ s) ↔ ∀ i j, c i j ∈ s := by
+  refine ⟨fun h i j ↦ ?_, fun h ↦ mul_apply_mem hA h⟩
+  simpa only [← Matrix.mul_assoc, hBA, Matrix.one_mul] using mul_apply_mem hB h i j
 
 /-- A matrix over `A` with entries in a set `s` is the image of a matrix over `s` under the
 inclusion `Subtype.val`. -/
