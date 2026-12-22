@@ -203,7 +203,7 @@ theorem children_eq_zero_of_le (h : History) (hni : n ≤ i) : h.children n i = 
   omega
 
 /-- From the first step on, the root has at least one child: the first edge is forced. -/
-theorem one_le_children_zero (h : History) (hn : n ≠ 0) : 1 ≤ h.children n 0 := by
+theorem one_le_children_zero_right (h : History) (hn : n ≠ 0) : 1 ≤ h.children n 0 := by
   obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hn
   rw [children_succ]
   induction n with

@@ -108,7 +108,7 @@ theorem sum_weight (α θ : ℝ) (h : History) (n : ℕ) :
 theorem weight_pos (hα : 0 ≤ α) (hα₁ : α < 1) (hθ : -α < θ) (h : History) (hn : n ≠ 0)
     (i : ℕ) : 0 < h.weight α θ n i := by
   rcases eq_or_ne i 0 with rfl | hi
-  · have : (1 : ℝ) ≤ h.children n 0 := by exact_mod_cast h.one_le_children_zero hn
+  · have : (1 : ℝ) ≤ h.children n 0 := by exact_mod_cast h.one_le_children_zero_right hn
     rw [weight_zero_right]
     nlinarith
   · rw [weight_of_ne_zero _ _ _ _ hi]
@@ -120,7 +120,7 @@ theorem weight_pos (hα : 0 ≤ α) (hα₁ : α < 1) (hθ : -α < θ) (h : Hist
 theorem weight_nonneg (hα : 0 ≤ α) (hα₁ : α ≤ 1) (hθ : -α ≤ θ) (h : History) (hn : n ≠ 0)
     (i : ℕ) : 0 ≤ h.weight α θ n i := by
   rcases eq_or_ne i 0 with rfl | hi
-  · have : (1 : ℝ) ≤ h.children n 0 := by exact_mod_cast h.one_le_children_zero hn
+  · have : (1 : ℝ) ≤ h.children n 0 := by exact_mod_cast h.one_le_children_zero_right hn
     rw [weight_zero_right]
     nlinarith
   · rw [weight_of_ne_zero _ _ _ _ hi]
