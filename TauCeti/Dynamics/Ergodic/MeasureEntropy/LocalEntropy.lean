@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Dynamics.TopologicalEntropy.DynamicalEntourage
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
-import TauCeti.Order.CompleteLattice.Basic
+import TauCeti.Algebra.Order.Archimedean.Basic
 
 /-!
 # Local entropy

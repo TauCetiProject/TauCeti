@@ -125,7 +125,8 @@ private theorem ae_exists_eventually_birkhoffSum_le [OpensMeasurableSpace X]
     condExp_nonneg (.of_forall fun x ↦ indicator_nonneg (fun _ _ ↦ zero_le_one) x)
   have heint (m : ℕ) : ∫ x, e m x ∂ν ≤ 1 / (m + 1) := by
     simp only [e]
-    rw [integral_condExp (MeasurableSpace.invariants_le T), integral_indicator_one (hmeas m)]
+    rw [integral_condExp (MeasurableSpace.invariants_le T), integral_indicator_one (hmeas m),
+      measureReal_def]
     exact ENNReal.toReal_le_of_le_ofReal Nat.one_div_pos_of_nat.le (hη m).le
   -- By Markov's inequality the points where every frequency is at least `δ` form a null set.
   have hbad : ν {x | ∀ m, δ ≤ e m x} = 0 := by
