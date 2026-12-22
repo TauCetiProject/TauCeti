@@ -95,7 +95,7 @@ theorem laurentSeries_coeff_zero_mul_eq_sum_Icc (p q : ℤ) (x y : LaurentSeries
   change (∑ ij ∈ T, x.coeff ij.1 * y.coeff ij.2) = _
   rw [laurent_antidiagonal_reindex x y T hT]
   apply Finset.sum_subset (laurent_antidiagonal_image_subset_Icc p q x y T hT hx hy)
-  intro n hnI hnT
+  intro n _hnI hnT
   by_contra hne
   have hxn : x.coeff n ≠ 0 := left_ne_zero_of_mul hne
   have hyn : y.coeff (-n) ≠ 0 := right_ne_zero_of_mul hne
@@ -329,7 +329,7 @@ theorem exists_sl2zToPSL2R_smul_infty_eq_of_isCuspPoint
     ∃ r : SL(2, ℤ), c = sl2zToPSL2R r • (OnePoint.infty : OnePoint ℝ) := by
   obtain ⟨g, hgc, hgpar⟩ :=
     Subgroup.isCuspPoint_iff_exists_mem_stabilizer_isParabolic.mp hc
-  obtain ⟨h, hh, hg⟩ := g.property
+  obtain ⟨h, _hh, hg⟩ := g.property
   have hgpar0 : (sl2zToPSL2R h).IsParabolic := by
     rwa [hg]
   have hgc0 : sl2zToPSL2R h • c = c := by
@@ -439,22 +439,22 @@ theorem selectedCusp_mem_orbit_representative
     (D : ∀ c : (H.map sl2zToPSL2R).CuspOrbit,
       {D : (H.map sl2zToPSL2R).CuspDatum // D.cuspOrbit = c})
     (r : SL(2, ℤ)) :
-    (D (finiteIndexRepresentativeCuspOrbit H r)).1.cusp ∈
+    (D (finiteIndexRepresentativeCuspOrbit H r)).val.cusp ∈
       MulAction.orbit (H.map sl2zToPSL2R)
         (sl2zToPSL2R r • (OnePoint.infty : OnePoint ℝ)) := by
   apply (Subgroup.cuspOrbitMk_eq_iff
-    ⟨(D (finiteIndexRepresentativeCuspOrbit H r)).1.cusp,
+    ⟨(D (finiteIndexRepresentativeCuspOrbit H r)).val.cusp,
       Subgroup.mem_cuspPoints.mpr
-        (D (finiteIndexRepresentativeCuspOrbit H r)).1.isCuspPoint⟩
+        (D (finiteIndexRepresentativeCuspOrbit H r)).val.isCuspPoint⟩
     ⟨sl2zToPSL2R r • (OnePoint.infty : OnePoint ℝ),
       Subgroup.mem_cuspPoints.mpr
         (isCuspPoint_sl2zToPSL2R_smul_infty H r)⟩).mp
   calc
     (H.map sl2zToPSL2R).cuspOrbitMk
-        ⟨(D (finiteIndexRepresentativeCuspOrbit H r)).1.cusp,
+        ⟨(D (finiteIndexRepresentativeCuspOrbit H r)).val.cusp,
           Subgroup.mem_cuspPoints.mpr
-            (D (finiteIndexRepresentativeCuspOrbit H r)).1.isCuspPoint⟩ =
-        (D (finiteIndexRepresentativeCuspOrbit H r)).1.cuspOrbit := by
+            (D (finiteIndexRepresentativeCuspOrbit H r)).val.isCuspPoint⟩ =
+        (D (finiteIndexRepresentativeCuspOrbit H r)).val.cuspOrbit := by
           apply Subtype.ext
           rw [Subgroup.cuspOrbitMk_val, Subgroup.CuspDatum.cuspOrbit_val]
     _ = finiteIndexRepresentativeCuspOrbit H r :=
@@ -467,7 +467,7 @@ noncomputable def finiteIndexCuspAligner
     (A : (H.map sl2zToPSL2R).CuspOrbit → ℝ) (r : SL(2, ℤ)) :
     H.map sl2zToPSL2R :=
   Classical.choose (exists_cuspAligner_height
-    (D (finiteIndexRepresentativeCuspOrbit H r)).1 (sl2zToPSL2R r)
+    (D (finiteIndexRepresentativeCuspOrbit H r)).val (sl2zToPSL2R r)
     (selectedCusp_mem_orbit_representative H D r)
     (A (finiteIndexRepresentativeCuspOrbit H r)))
 /-- A source height above which the aligned representative lies in its selected horodisc. -/
@@ -477,7 +477,7 @@ noncomputable def finiteIndexCuspHeight
       {D : (H.map sl2zToPSL2R).CuspDatum // D.cuspOrbit = c})
     (A : (H.map sl2zToPSL2R).CuspOrbit → ℝ) (r : SL(2, ℤ)) : ℝ :=
   Classical.choose (Classical.choose_spec (exists_cuspAligner_height
-    (D (finiteIndexRepresentativeCuspOrbit H r)).1 (sl2zToPSL2R r)
+    (D (finiteIndexRepresentativeCuspOrbit H r)).val (sl2zToPSL2R r)
     (selectedCusp_mem_orbit_representative H D r)
     (A (finiteIndexRepresentativeCuspOrbit H r))))
 /-- The selected aligner and height satisfy the required horodisc inequality. -/
@@ -488,10 +488,10 @@ theorem finiteIndexCuspHeight_spec
     (A : (H.map sl2zToPSL2R).CuspOrbit → ℝ) (r : SL(2, ℤ))
     (z : ℍ) (hz : finiteIndexCuspHeight H D A r < z.im) :
     A (finiteIndexRepresentativeCuspOrbit H r) <
-      ((D (finiteIndexRepresentativeCuspOrbit H r)).1.scaling •
+      ((D (finiteIndexRepresentativeCuspOrbit H r)).val.scaling •
         ((finiteIndexCuspAligner H D A r : PSL(2, ℝ)) • (r • z))).im := by
   have h := Classical.choose_spec (Classical.choose_spec (exists_cuspAligner_height
-    (D (finiteIndexRepresentativeCuspOrbit H r)).1 (sl2zToPSL2R r)
+    (D (finiteIndexRepresentativeCuspOrbit H r)).val (sl2zToPSL2R r)
     (selectedCusp_mem_orbit_representative H D r)
     (A (finiteIndexRepresentativeCuspOrbit H r)))) z hz
   simpa only [finiteIndexCuspAligner, finiteIndexCuspHeight,
@@ -533,14 +533,14 @@ theorem finiteIndex_compact_truncations
           q ∈ (Quotient.mk (MulAction.orbitRel (H.map sl2zToPSL2R) ℍ)) '' K ∨
             ∃ c : (H.map sl2zToPSL2R).CuspOrbit,
               q ∈ (Quotient.mk (MulAction.orbitRel (H.map sl2zToPSL2R) ℍ)) ''
-                Subgroup.CuspDatum.horodisc (D c).1 (A c) := by
+                Subgroup.CuspDatum.horodisc (D c).val (A c) := by
   intro A
   let Y := finiteIndexCommonCuspHeight H D A
   refine ⟨finiteIndexTruncatedFundamentalDomain H Y,
     isCompact_finiteIndexTruncatedFundamentalDomain H Y, ?_⟩
   intro q
   obtain ⟨z, rfl⟩ := Quotient.exists_rep q
-  obtain ⟨h, r, hr, w, hw, hzw, hcompact | hhigh⟩ :=
+  obtain ⟨h, r, hr, w, _hw, hzw, hcompact | hhigh⟩ :=
     finiteIndex_fundamentalDomain_truncation_dichotomy H Y z
   · left
     refine ⟨r • w, hcompact, ?_⟩
@@ -554,7 +554,7 @@ theorem finiteIndex_compact_truncations
     let c := finiteIndexRepresentativeCuspOrbit H r
     let γ := finiteIndexCuspAligner H D A r
     refine ⟨c, γ • (r • w), ?_, ?_⟩
-    · apply (TauCeti.Subgroup.CuspDatum.mem_horodisc (D c).1).mpr
+    · apply (TauCeti.Subgroup.CuspDatum.mem_horodisc (D c).val).mpr
       simpa only [c, γ, Subgroup.smul_def] using finiteIndexCuspHeight_spec H D A r w
         ((finiteIndexCuspHeight_le_common H D A hr).trans_lt hhigh)
     · let γh : H.map sl2zToPSL2R :=
@@ -1098,33 +1098,33 @@ theorem sum_actualPairedScalarScaledDifferential_laurentCoeff_zero
     (A : Γ.CuspOrbit → Matrix ι ι ℂ)
     (F G localF localG : Γ.CuspOrbit → ℂ → ι → ℂ)
     (hF : ∀ c, ∀ᶠ z in Filter.comap Complex.im atTop,
-      F c z = exp ((2 * π * I * z / ((D c).1.width : ℂ)) • A c) *ᵥ
-        localF c (Function.Periodic.qParam (D c).1.width z))
+      F c z = exp ((2 * π * I * z / ((D c).val.width : ℂ)) • A c) *ᵥ
+        localF c (Function.Periodic.qParam (D c).val.width z))
     (hG : ∀ c, ∀ᶠ z in Filter.comap Complex.im atTop,
-      G c z = exp (-((2 * π * I * z / ((D c).1.width : ℂ)) • A c)ᵀ) *ᵥ
-        localG c (Function.Periodic.qParam (D c).1.width z))
+      G c z = exp (-((2 * π * I * z / ((D c).val.width : ℂ)) • A c)ᵀ) *ᵥ
+        localG c (Function.Periodic.qParam (D c).val.width z))
     (lowerF lowerG : Γ.CuspOrbit → ℤ)
     (coeffF coeffG : Γ.CuspOrbit → ℤ → ι → ℂ)
-    (hmerF : ∀ c i, _root_.MeromorphicAt (UpperHalfPlane.cuspFunction (D c).1.width
-      fun τ : ℍ ↦ localF c (Function.Periodic.qParam (D c).1.width τ) i) 0)
-    (hmerG : ∀ c i, _root_.MeromorphicAt (UpperHalfPlane.cuspFunction (D c).1.width
-      fun τ : ℍ ↦ localG c (Function.Periodic.qParam (D c).1.width τ) i) 0)
+    (hmerF : ∀ c i, _root_.MeromorphicAt (UpperHalfPlane.cuspFunction (D c).val.width
+      fun τ : ℍ ↦ localF c (Function.Periodic.qParam (D c).val.width τ) i) 0)
+    (hmerG : ∀ c i, _root_.MeromorphicAt (UpperHalfPlane.cuspFunction (D c).val.width
+      fun τ : ℍ ↦ localG c (Function.Periodic.qParam (D c).val.width τ) i) 0)
     (ha : ∀ c n, n < lowerF c → coeffF c n = 0)
     (hb : ∀ c n, n < lowerG c → coeffG c n = 0)
-    (hcoeffF : ∀ c i n, (UpperHalfPlane.laurentQExpansion (D c).1.width
-      fun τ : ℍ ↦ localF c (Function.Periodic.qParam (D c).1.width τ) i).coeff n =
+    (hcoeffF : ∀ c i n, (UpperHalfPlane.laurentQExpansion (D c).val.width
+      fun τ : ℍ ↦ localF c (Function.Periodic.qParam (D c).val.width τ) i).coeff n =
         coeffF c n i)
-    (hcoeffG : ∀ c i n, (UpperHalfPlane.laurentQExpansion (D c).1.width
-      fun τ : ℍ ↦ localG c (Function.Periodic.qParam (D c).1.width τ) i).coeff n =
+    (hcoeffG : ∀ c i n, (UpperHalfPlane.laurentQExpansion (D c).val.width
+      fun τ : ℍ ↦ localG c (Function.Periodic.qParam (D c).val.width τ) i).coeff n =
         coeffG c n i)
     (hcusp : ∀ c,
-      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).1 le_rfl
-      f e =ᶠ[𝓝[≠] 0] fun q ↦ ((D c).1.width : ℂ) / (2 * π * I) *
-        Function.Periodic.cuspFunction (D c).1.width (pairedScalar (F c) (G c)) q / q)
+      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).val le_rfl
+      f e =ᶠ[𝓝[≠] 0] fun q ↦ ((D c).val.width : ℂ) / (2 * π * I) *
+        Function.Periodic.cuspFunction (D c).val.width (pairedScalar (F c) (G c)) q / q)
     (hholomorphic : ∀ x, x ∉
       Set.range (Subgroup.CompactifiedQuotient.ofCusp (Γ := Γ)) →
       (OneForm.ofChartCoefficients f).HolomorphicAt x) :
-    allCuspObstruction (fun c ↦ (D c).1.width)
+    allCuspObstruction (fun c ↦ (D c).val.width)
       lowerF lowerG coeffF coeffG = 0 := by
   rw [allCuspObstruction]
   apply sum_cuspDatum_width_mul_constantCoeff_eq_zero
@@ -1134,7 +1134,7 @@ theorem sum_actualPairedScalarScaledDifferential_laurentCoeff_zero
     by_cases hx : x ∈ Set.range (Subgroup.CompactifiedQuotient.ofCusp (Γ := Γ))
     · obtain ⟨c, rfl⟩ := hx
       have h := actualPairedScalarPointwiseOneForm_meromorphicAt_ofCusp
-        f htrans (D c).1 (A c) (F c) (G c) (localF c) (localG c)
+        f htrans (D c).val (A c) (F c) (G c) (localF c) (localG c)
           (hF c) (hG c) (hmerF c) (hmerG c) (hcusp c)
       rw [(D c).property] at h
       exact h
@@ -1144,7 +1144,7 @@ theorem sum_actualPairedScalarScaledDifferential_laurentCoeff_zero
     exact hx ((hholomorphic x hxcusp).residue_eq_zero)
   · intro c
     have h := actualPairedScalarPointwiseOneForm_residue_ofCusp_eq_laurentCoeff_zero
-      f htrans (D c).1 (A c) (F c) (G c) (localF c) (localG c)
+      f htrans (D c).val (A c) (F c) (G c) (localF c) (localG c)
         (hF c) (hG c) (lowerF c) (lowerG c) (coeffF c) (coeffG c)
         (hmerF c) (hmerG c) (ha c) (hb c) (hcoeffF c) (hcoeffG c) (hcusp c)
     rw [(D c).property] at h
@@ -1197,47 +1197,47 @@ theorem actualPairedScalar_allCuspObstruction_eq_zero_of_gauges
     (A : (H.map sl2zToPSL2R).CuspOrbit → Matrix ι ι ℂ)
     (localF localG : (H.map sl2zToPSL2R).CuspOrbit → ℂ → ι → ℂ)
     (hF : ∀ c, ∀ᶠ z in Filter.comap Complex.im atTop,
-      actualCuspPullback (D c).1 k globalF z = exp
-        ((2 * π * I * z / ((D c).1.width : ℂ)) • A c) *ᵥ
-          localF c (Function.Periodic.qParam (D c).1.width z))
+      actualCuspPullback (D c).val k globalF z = exp
+        ((2 * π * I * z / ((D c).val.width : ℂ)) • A c) *ᵥ
+          localF c (Function.Periodic.qParam (D c).val.width z))
     (hG : ∀ c, ∀ᶠ z in Filter.comap Complex.im atTop,
-      actualCuspPullback (D c).1 (2 - k) globalG z = exp
-        (-((2 * π * I * z / ((D c).1.width : ℂ)) • A c)ᵀ) *ᵥ
-          localG c (Function.Periodic.qParam (D c).1.width z))
+      actualCuspPullback (D c).val (2 - k) globalG z = exp
+        (-((2 * π * I * z / ((D c).val.width : ℂ)) • A c)ᵀ) *ᵥ
+          localG c (Function.Periodic.qParam (D c).val.width z))
     (lowerF lowerG : (H.map sl2zToPSL2R).CuspOrbit → ℤ)
     (coeffF coeffG : (H.map sl2zToPSL2R).CuspOrbit → ℤ → ι → ℂ)
     (ha : ∀ c n, n < lowerF c → coeffF c n = 0)
     (hb : ∀ c n, n < lowerG c → coeffG c n = 0)
     (hmerF : ∀ c i, _root_.MeromorphicAt
-      (UpperHalfPlane.cuspFunction (D c).1.width fun z : ℍ ↦
-        localF c (Function.Periodic.qParam (D c).1.width z) i) 0)
+      (UpperHalfPlane.cuspFunction (D c).val.width fun z : ℍ ↦
+        localF c (Function.Periodic.qParam (D c).val.width z) i) 0)
     (hmerG : ∀ c i, _root_.MeromorphicAt
-      (UpperHalfPlane.cuspFunction (D c).1.width fun z : ℍ ↦
-        localG c (Function.Periodic.qParam (D c).1.width z) i) 0)
+      (UpperHalfPlane.cuspFunction (D c).val.width fun z : ℍ ↦
+        localG c (Function.Periodic.qParam (D c).val.width z) i) 0)
     (hcoeffF : ∀ c i n,
-      (UpperHalfPlane.laurentQExpansion (D c).1.width
-        fun z : ℍ ↦ localF c (Function.Periodic.qParam (D c).1.width z) i).coeff n =
+      (UpperHalfPlane.laurentQExpansion (D c).val.width
+        fun z : ℍ ↦ localF c (Function.Periodic.qParam (D c).val.width z) i).coeff n =
           coeffF c n i)
     (hcoeffG : ∀ c i n,
-      (UpperHalfPlane.laurentQExpansion (D c).1.width
-        fun z : ℍ ↦ localG c (Function.Periodic.qParam (D c).1.width z) i).coeff n =
+      (UpperHalfPlane.laurentQExpansion (D c).val.width
+        fun z : ℍ ↦ localG c (Function.Periodic.qParam (D c).val.width z) i).coeff n =
           coeffG c n i)
     (hcusp : ∀ c,
-      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).1 le_rfl
-      f e =ᶠ[𝓝[≠] 0] fun q ↦ ((D c).1.width : ℂ) / (2 * π * I) *
-        Function.Periodic.cuspFunction (D c).1.width (pairedScalar
-          (actualCuspPullback (D c).1 k globalF)
-          (actualCuspPullback (D c).1 (2 - k) globalG)) q / q) :
-    allCuspObstruction (fun c ↦ (D c).1.width)
+      let e := Subgroup.CompactifiedQuotient.cuspChart (D c).val le_rfl
+      f e =ᶠ[𝓝[≠] 0] fun q ↦ ((D c).val.width : ℂ) / (2 * π * I) *
+        Function.Periodic.cuspFunction (D c).val.width (pairedScalar
+          (actualCuspPullback (D c).val k globalF)
+          (actualCuspPullback (D c).val (2 - k) globalG)) q / q) :
+    allCuspObstruction (fun c ↦ (D c).val.width)
       lowerF lowerG coeffF coeffG = 0 := by
   let _ : Finite (H.map sl2zToPSL2R).CuspOrbit := finiteCuspOrbitOfFiniteIndex H
   let _ : Fintype (H.map sl2zToPSL2R).CuspOrbit := Fintype.ofFinite _
   let _ : CompactSpace (H.map sl2zToPSL2R).CompactifiedQuotient :=
     Subgroup.CompactifiedQuotient.compactSpace_of_compact_truncations
-      (fun c ↦ (D c).1) (fun c ↦ (D c).property) (finiteIndex_compact_truncations H D)
+      (fun c ↦ (D c).val) (fun c ↦ (D c).property) (finiteIndex_compact_truncations H D)
   apply sum_actualPairedScalarScaledDifferential_laurentCoeff_zero
-    f htrans D A (fun c ↦ actualCuspPullback (D c).1 k globalF)
-      (fun c ↦ actualCuspPullback (D c).1 (2 - k) globalG) localF localG hF hG
+    f htrans D A (fun c ↦ actualCuspPullback (D c).val k globalF)
+      (fun c ↦ actualCuspPullback (D c).val (2 - k) globalG) localF localG hF hG
       lowerF lowerG coeffF coeffG
       hmerF hmerG ha hb hcoeffF hcoeffG hcusp
   intro x hx
