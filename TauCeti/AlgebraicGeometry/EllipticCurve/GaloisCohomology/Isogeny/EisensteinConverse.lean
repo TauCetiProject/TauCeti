@@ -49,10 +49,10 @@ contains a nonzero rational point, for which `φ = 1`, together with its dual, f
 ## Main results
 
 * `TauCeti.Isogeny.EisensteinConverseCondition.of_exists_kernelCharacter_ne`: the condition holds
-  as soon as the restriction of the kernel character of `ι` to a decomposition group at `p` is
-  neither `1` nor `ω`; conversely `exists_kernelCharacter_ne_one` and
-  `exists_kernelCharacter_ne_modularCyclotomicCharacter` give these exclusions back, for every
-  decomposition group.
+  when `E` has good reduction at `p`, `ι` has degree `p`, and the restriction of the kernel
+  character of `ι` to a decomposition group at `p` is neither `1` nor `ω`; conversely
+  `exists_kernelCharacter_ne_one` and `exists_kernelCharacter_ne_modularCyclotomicCharacter` give
+  these exclusions back, for every decomposition group.
 * `TauCeti.Isogeny.EisensteinConverseCondition.two_lt`: the prime `p` is odd.
 * `TauCeti.Isogeny.EisensteinConverseCondition.hasGoodReductionAt_codomain`: `E'` has good
   reduction at `p` too.

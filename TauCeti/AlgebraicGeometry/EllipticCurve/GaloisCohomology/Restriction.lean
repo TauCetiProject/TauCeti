@@ -218,7 +218,7 @@ theorem torsionCoeffBaseChange_comp (σ : AbsoluteGaloisGroup K) (m : ℕ)
   rw [coe_torsionCoeffBaseChange, coe_torsionCoeffBaseChange, coe_smul_torsionCoeff,
     pointCoeffBaseChange_comp]
 
-/-! ### Bijectivity along a bijective embedding -/
+/-! ### Injectivity -/
 
 open scoped Classical in
 /-- **`E(Kˢ) → E(Lˢ)` is injective**, since `τ` is injective on coordinates. -/
@@ -227,22 +227,25 @@ theorem pointCoeffBaseChange_injective : Function.Injective (W.pointCoeffBaseCha
   exact (W⁄L).pointCoeffEquiv.injective.comp <| (AddEquiv.cast _).injective.comp <|
     (Affine.Point.map_injective _).comp W.pointCoeffEquiv.symm.injective
 
+/-! ### Bijectivity along a bijective embedding -/
+
 variable {τ} in
 open scoped Classical in
 /-- **Along a bijective embedding of separable closures, `E(Kˢ) → E(Lˢ)` is bijective.** -/
 theorem pointCoeffBaseChange_bijective (hτ : Function.Bijective τ) :
     Function.Bijective (W.pointCoeffBaseChange τ) := by
   let e : SeparableClosure K ≃ₐ[K] SeparableClosure L := AlgEquiv.ofBijective τ hτ
-  -- The point map along `τ` is injective, with right inverse the point map along `e.symm`.
-  have hmap : Function.Bijective (Affine.Point.map (W' := W.toAffine) τ) := by
-    refine ⟨Affine.Point.map_injective _, fun Q ↦ ⟨Affine.Point.map e.symm.toAlgHom Q, ?_⟩⟩
+  -- The point map along `τ` has right inverse the point map along `e.symm`.
+  have hmap : Function.Surjective (Affine.Point.map (W' := W.toAffine) τ) := by
+    refine fun Q ↦ ⟨Affine.Point.map e.symm.toAlgHom Q, ?_⟩
     rcases Q with _ | ⟨x, y, h⟩
     · rfl
     · simp only [Affine.Point.map_some]
       congr <;> exact e.apply_symm_apply _
+  refine ⟨W.pointCoeffBaseChange_injective τ, ?_⟩
   simp only [pointCoeffBaseChange, AddMonoidHom.coe_comp, AddEquiv.coe_toAddMonoidHom]
-  exact (W⁄L).pointCoeffEquiv.bijective.comp <| (AddEquiv.cast _).bijective.comp <|
-    hmap.comp W.pointCoeffEquiv.symm.bijective
+  exact (W⁄L).pointCoeffEquiv.surjective.comp <| (AddEquiv.cast _).surjective.comp <|
+    hmap.comp W.pointCoeffEquiv.symm.surjective
 
 variable {τ} in
 /-- **Along a bijective embedding of separable closures, `E(Kˢ)[m] → E(Lˢ)[m]` is bijective.** -/

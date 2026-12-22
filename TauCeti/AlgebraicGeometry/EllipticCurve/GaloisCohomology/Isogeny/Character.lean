@@ -147,8 +147,7 @@ include hφ hp in
 /-- The kernel of an isogeny of prime degree `p` invertible in `K` has a nonzero point over `Kˢ`. -/
 private theorem exists_pointCoeffMap_eq_zero_ne_zero :
     ∃ P : W₁.PointCoeff, (ofIsogeny φ).pointCoeffMap P = 0 ∧ P ≠ 0 := by
-  obtain ⟨P, hP, hP0⟩ := ((ofIsogeny φ).kerTorsionCoeff p).bot_or_exists_ne_zero.resolve_left
-    fun h ↦ hp'.out.ne_one (by simpa [h] using (φ.natCard_kerTorsionCoeff hφ hp).symm)
+  obtain ⟨P, hP, hP0⟩ := W₁.exists_ne_zero_of_natCard_eq _ (φ.natCard_kerTorsionCoeff hφ hp)
   exact ⟨P, Hom.mem_kerTorsionCoeff.1 hP, fun h ↦ hP0 (Subtype.ext h)⟩
 
 /-- **The kernel character** `φ_C : G_K → (ℤ/p)ˣ` of an isogeny `φ` of prime degree `p` invertible
@@ -379,8 +378,7 @@ theorem kernelCharacter_baseChange_dual :
         (φ.dual.degree_baseChange.trans (φ.degree_dual.trans hφ)) hpL =
       (φ.baseChange L).quotientCharacter (φ.degree_baseChange.trans hφ) hpL := by
   -- `p` is invertible in `K` as it is in `L`, and any embedding `Kˢ → Lˢ` computes both sides.
-  have hp : IsUnit (p : K) := isUnit_iff_ne_zero.2 fun h ↦
-    hpL.ne_zero (by rw [← map_natCast (algebraMap K L), h, map_zero])
+  have hp : IsUnit (p : K) := (isUnit_map_iff (algebraMap K L) _).1 (by rwa [map_natCast])
   let τ : SeparableClosure K →ₐ[K] SeparableClosure L := IsSepClosed.lift
   refine MonoidHom.ext fun g ↦ ?_
   rw [φ.dual.kernelCharacter_baseChange (φ.degree_dual.trans hφ) hp τ,
@@ -394,8 +392,7 @@ theorem quotientCharacter_baseChange_dual :
         (φ.dual.degree_baseChange.trans (φ.degree_dual.trans hφ)) hpL =
       (φ.baseChange L).kernelCharacter (φ.degree_baseChange.trans hφ) hpL := by
   -- `p` is invertible in `K` as it is in `L`, and any embedding `Kˢ → Lˢ` computes both sides.
-  have hp : IsUnit (p : K) := isUnit_iff_ne_zero.2 fun h ↦
-    hpL.ne_zero (by rw [← map_natCast (algebraMap K L), h, map_zero])
+  have hp : IsUnit (p : K) := (isUnit_map_iff (algebraMap K L) _).1 (by rwa [map_natCast])
   let τ : SeparableClosure K →ₐ[K] SeparableClosure L := IsSepClosed.lift
   refine MonoidHom.ext fun g ↦ ?_
   rw [φ.dual.quotientCharacter_baseChange (φ.degree_dual.trans hφ) hp τ,
