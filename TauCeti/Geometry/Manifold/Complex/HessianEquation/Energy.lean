@@ -30,11 +30,10 @@ only the background and the normalizing volume depend on `t`.
 * `TauCeti.IsNormalizedSolution.hessianEnergy_nonneg`: the energy of a normalized solution is
   nonnegative for `t > 0` and `χ ≥ 0`.
 * `TauCeti.hessianEnergy_add_const`: adding a constant `a` to `φ` subtracts from the energy `a`
-  times the mass `V_t⁻¹ ∫ f(λ_κ[ω_t + i ∂∂bar φ])^n κ^n`. In particular the energy depends on the
-  normalization of the potential.
+  times the mass `V_t⁻¹ ∫ f(λ_κ[ω_t + i ∂∂bar φ])^n κ^n`, so the energy changes under a shift
+  unless this mass vanishes.
 * `TauCeti.IsAdmissiblePair.hessianEnergy_smul`: for `f` homogeneous of degree one,
   `E_{st}^{sχ}(s φ) = s E_t^χ(φ)` for `s > 0`.
-* `TauCeti.SmoothTwoForm.degeneratingKahlerVolume_self`: for `χ = κ`, `V_t = (1 + t)^n V`.
 
 ## References
 
@@ -98,24 +97,6 @@ theorem IsNormalizedSolution.hessianEnergy_eq
   rw [hs.equation, mul_pow, Real.exp_natCast_mul]
   ring
 
-omit [FiniteDimensional ℂ E] in
-/-- **Scaling the form and the potential scales the eigenvalues**: where `α` has type (1,1) and for
-`s ≥ 0`, `λ_κ[s α + i ∂∂bar (s φ)] = s λ_κ[α + i ∂∂bar φ]`. -/
-theorem SmoothTwoForm.Compatible.relEigenvalueFunction_smul_smul
-    (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X))
-    {α : RoughForm 𝓘(ℝ, E) X ℝ 2} {x : X}
-    (hα : ∀ u v : E, α x ![I • u, I • v] = α x ![u, v]) {s : ℝ} (hs : 0 ≤ s) :
-    relEigenvalueFunction E κ (s • α) (s • φ) x = s • relEigenvalueFunction E κ α φ x := by
-  have hform : ddbarHermitianForm E (s • α) (s • φ) x =
-      fun u v ↦ ((s : ℂ) • ddbarSesqForm E φ hα) u v := by
-    ext u v
-    simp only [ddbarHermitianForm_def, twoFormHermitianForm_smul, manifoldLeviForm_smul,
-      LinearMap.smul_apply, ddbarSesqForm_apply, smul_eq_mul]
-    ring
-  rw [relEigenvalueFunction_def, relEigenvalueFunction_def, hform,
-    ← coe_twoFormSesqForm (hκ.invariant.apply_I_smul_I_smul x), ← coe_ddbarSesqForm hα]
-  exact relEigenvalueVector_smul_right hs
-
 /-- **The energy is homogeneous of degree one.** For an admissible pair `(f, Γ)` and `s > 0`,
 scaling the background `χ`, the parameter and the potential by `s` scales the energy by `s`. -/
 theorem IsAdmissiblePair.hessianEnergy_smul (h : IsAdmissiblePair Γ f)
@@ -132,9 +113,7 @@ theorem IsAdmissiblePair.hessianEnergy_smul (h : IsAdmissiblePair Γ f)
     exact hκ.relEigenvalueFunction_smul_smul (hinv x) hs.le
   have hV : degeneratingKahlerVolume (s • χ) κ (s * t) =
       s ^ finrank ℂ E * degeneratingKahlerVolume χ κ t := by
-    have hvol := degeneratingKahlerVolume_zero_left (κ := degeneratingKahlerForm χ κ t) (t := s)
-    rwa [degeneratingKahlerVolume_def, degeneratingKahlerForm_zero_left, ← hform,
-      ← degeneratingKahlerVolume_def, ← degeneratingKahlerVolume_def] at hvol
+    rw [degeneratingKahlerVolume_def, degeneratingKahlerVolume_def, hform, formPowIntegral_smul]
   rw [hessianEnergy_def, hessianEnergy_def, hform, hV]
   have hint : (fun x ↦ -(s • φ) x * f (relEigenvalueFunction E κ
       (s • degeneratingKahlerForm χ κ t).val (s • φ) x) ^ finrank ℂ E) = fun x ↦
@@ -145,18 +124,6 @@ theorem IsAdmissiblePair.hessianEnergy_smul (h : IsAdmissiblePair Γ f)
     ring
   rw [hint, formPowIntegral_const_mul, mul_assoc, mul_div_assoc,
     mul_div_mul_left _ _ (pow_ne_zero _ hs.ne')]
-
-omit [FiniteDimensional ℂ E] in
-/-- For `χ = κ`, the background is `ω_t = (1 + t) κ`. -/
-theorem SmoothTwoForm.degeneratingKahlerForm_self :
-    degeneratingKahlerForm κ κ t = (1 + t) • κ := by
-  rw [degeneratingKahlerForm_def, add_smul, one_smul]
-
-/-- For `χ = κ`, the volume of the background is `V_t = (1 + t)^n V`. -/
-theorem SmoothTwoForm.degeneratingKahlerVolume_self :
-    degeneratingKahlerVolume κ κ t = (1 + t) ^ finrank ℂ E * formPowIntegral κ 1 := by
-  rw [← degeneratingKahlerVolume_zero_left, degeneratingKahlerVolume_def,
-    degeneratingKahlerVolume_def, degeneratingKahlerForm_self, degeneratingKahlerForm_zero_left]
 
 /-- **Nonnegativity.** On a complex manifold of positive dimension with a Hermitian metric `κ` and
 `χ ≥ 0` of type (1,1), the energy for `t > 0` of a function `φ ≤ 0` is nonnegative when
@@ -184,7 +151,7 @@ theorem IsNormalizedSolution.hessianEnergy_nonneg [NeZero (finrank ℂ E)]
     (fun x ↦ hs.equation x ▸ (mul_pos hs.constant_pos (Real.exp_pos _)).le) hs.nonpos
 
 /-- **Adding a constant to the potential.** On a compact complex manifold with a Hermitian metric
-`κ`, for `f` continuous on `Γ` and an admissible potential `φ`,
+`κ`, for `χ` of type (1,1), `f` continuous on `Γ` and an admissible potential `φ`,
 `E_t(φ + a) = E_t(φ) - a V_t⁻¹ ∫ f(λ_κ[ω_t + i ∂∂bar φ])^n κ^n`. -/
 theorem hessianEnergy_add_const [CompactSpace X] (hf : ContinuousOn f Γ)
     (hκ : κ.Compatible (SmoothAlmostComplexStructure.ofComplexManifold E X))
@@ -196,13 +163,6 @@ theorem hessianEnergy_add_const [CompactSpace X] (hf : ContinuousOn f Γ)
           degeneratingKahlerVolume χ κ t) := by
   set β := degeneratingKahlerForm χ κ t
   have hinv := (hχ.degeneratingKahlerForm_invariant (t := t) hκ.invariant).apply_I_smul_I_smul
-  have hspec (x : X) : relEigenvalueFunction E κ β.val (φ + fun _ ↦ a) x =
-      relEigenvalueFunction E κ β.val φ x := by
-    rw [relEigenvalueFunction_def, relEigenvalueFunction_def]
-    congr 1
-    ext u v
-    rw [ddbarHermitianForm_add hφ.contMDiff.contMDiffAt contMDiff_const.contMDiffAt]
-    simp
   have hcont : Continuous fun x ↦ f (relEigenvalueFunction E κ β.val φ x) ^ finrank ℂ E :=
     (hf.comp_continuous (continuous_iff_continuousAt.2 fun _ ↦
       hκ.continuousAt_relEigenvalueFunction (β.isSmoothForm.of_le (by simp)) hinv
@@ -212,7 +172,7 @@ theorem hessianEnergy_add_const [CompactSpace X] (hf : ContinuousOn f Γ)
         -φ x * f (relEigenvalueFunction E κ β.val φ x) ^ finrank ℂ E -
           a * f (relEigenvalueFunction E κ β.val φ x) ^ finrank ℂ E := by
     funext x
-    rw [hspec, Pi.add_apply]
+    rw [relEigenvalueFunction_add_const κ β.val hφ.contMDiff.contMDiffAt, Pi.add_apply]
     ring
   have hsub := formPowIntegral_sub κ
     (g := fun x ↦ -φ x * f (relEigenvalueFunction E κ β.val φ x) ^ finrank ℂ E)

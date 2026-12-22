@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.Geometry.Manifold.Complex.HessianEnergy
+import TauCeti.Geometry.Manifold.Complex.HessianEquation.Energy
 
 /-!
 # The energy for the background `(1 + t) κ`
 
 For `χ = κ` the background is `ω_t = (1 + t) κ`, with `λ_κ[ω_t] = (1 + t, …, 1 + t)` and
 `V_t = (1 + t)^n V`. For the Monge–Ampère function `f(μ) = (∏ᵢ μᵢ)^{1/n}` the zero potential solves
-the equation with `F = 0` and `c_t = 1 + t`. So `c_t^n / V_t = 1 / V` for every `t`, and the energy
-of the solution is zero.
+the equation with `F = 0` and `c_t = 1 + t` for every `t > 0`. So `c_t^n / V_t = 1 / V` for every
+`t > 0`, and the energy of the solution is zero.
 -/
 
 open Module TauCeti TauCeti.SmoothTwoForm
@@ -46,3 +46,8 @@ example (ht : 0 < t) :
     (1 + t) ^ finrank ℂ E / degeneratingKahlerVolume κ κ t = 1 / formPowIntegral κ 1 := by
   have h : (1 + t) ^ finrank ℂ E ≠ 0 := by positivity
   rw [degeneratingKahlerVolume_self, ← div_div, div_self h]
+
+/-- The zero potential, which solves the Monge–Ampère equation above, has zero energy. -/
+example :
+    hessianEnergy κ κ (fun μ ↦ (∏ i, μ i) ^ (finrank ℂ E : ℝ)⁻¹) t 0 = 0 :=
+  hessianEnergy_zero
