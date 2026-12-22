@@ -23,6 +23,8 @@ so the factor relating the two forms is the product of `χ` over the increasing 
 of the first word. For symmetric `χ`, the forms have the same radical. Thus the halves for the two
 braidings have a canonical algebra equivalence carrying each generator to itself. It preserves
 the multidegree, so it is also a homomorphism of graded algebras (`TauCeti.halfEquivInvGraded`).
+It exchanges the kernels of the left and the right skew derivatives, and the derivatives themselves
+up to a scaling (`TauCeti.halfRemove_halfEquivInv`, `TauCeti.halfRemoveRight_halfEquivInv`).
 This allows both braidings to be used on the same quotient in the pairing of the positive and
 negative halves.
 
@@ -185,6 +187,48 @@ def halfEquivInvGraded : halfGradedPiece χ hχ →ₐᵍ[K] halfGradedPiece χ'
 @[simp]
 theorem halfEquivInvGraded_apply (x : Half χ hχ) :
     halfEquivInvGraded hχ hχ' hinv x = halfEquivInv hχ hχ' hinv x := (rfl)
+
+/-- **The comparison of the halves exchanges the two skew derivatives**, up to a scaling: with `e`
+the comparison and `L'ᵢ`, `R'ᵢ` the skew derivatives for `χ'`, one has `R'ᵢ (e x) = S'ᵢ (e (Lᵢ x))`
+for the scaling `S'ᵢ : θⱼ ↦ χ' i j θⱼ`. -/
+theorem halfRemoveRight_halfEquivInv (i : I) (x : Half χ hχ) :
+    halfRemoveRight χ' hχ' i (halfEquivInv hχ hχ' hinv x) =
+      halfScale χ' hχ' (χ' i) (halfEquivInv hχ hχ' hinv (halfRemove χ hχ i x)) := by
+  obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
+  rw [halfEquivInv_halfMk, halfRemoveRight_halfMk, halfRemove_halfMk, halfEquivInv_halfMk,
+    halfScale_halfMk,
+    freeRemoveRight_eq_diagScale_freeRemove fun j => (mul_comm _ _).trans (hinv i j)]
+
+/-- **The comparison of the halves exchanges the two skew derivatives**, up to a scaling: with `e`
+the comparison and `L'ᵢ`, `R'ᵢ` the skew derivatives for `χ'`, one has `L'ᵢ (e x) = S'ᵢ (e (Rᵢ x))`
+for the scaling `S'ᵢ : θⱼ ↦ χ' i j θⱼ`. -/
+theorem halfRemove_halfEquivInv (i : I) (x : Half χ hχ) :
+    halfRemove χ' hχ' i (halfEquivInv hχ hχ' hinv x) =
+      halfScale χ' hχ' (χ' i) (halfEquivInv hχ hχ' hinv (halfRemoveRight χ hχ i x)) := by
+  obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
+  rw [halfEquivInv_halfMk, halfRemove_halfMk, halfRemoveRight_halfMk, halfEquivInv_halfMk,
+    halfScale_halfMk,
+    freeRemove_eq_diagScale_freeRemoveRight fun j => (mul_comm _ _).trans (hinv i j)]
+
+private theorem halfScale_halfEquivInv_eq_zero_iff (i : I) (x : Half χ hχ) :
+    halfScale χ' hχ' (χ' i) (halfEquivInv hχ hχ' hinv x) = 0 ↔ x = 0 := by
+  refine ⟨fun h => ?_, fun h => by rw [h, map_zero, map_zero]⟩
+  have h' := congrArg (halfScale χ' hχ' (χ i)) h
+  rw [← AlgHom.comp_apply, halfScale_comp_halfScale, mul_comm,
+    show χ' i * χ i = 1 from funext (hinv i), halfScale_one, AlgHom.id_apply, map_zero] at h'
+  exact (map_eq_zero_iff _ (halfEquivInv hχ hχ' hinv).injective).1 h'
+
+/-- The comparison of the halves carries the kernel of the left skew derivative for `χ` onto the
+kernel of the right skew derivative for `χ'`. -/
+theorem halfRemoveRight_halfEquivInv_eq_zero_iff (i : I) (x : Half χ hχ) :
+    halfRemoveRight χ' hχ' i (halfEquivInv hχ hχ' hinv x) = 0 ↔ halfRemove χ hχ i x = 0 := by
+  rw [halfRemoveRight_halfEquivInv, halfScale_halfEquivInv_eq_zero_iff]
+
+/-- The comparison of the halves carries the kernel of the right skew derivative for `χ` onto the
+kernel of the left skew derivative for `χ'`. -/
+theorem halfRemove_halfEquivInv_eq_zero_iff (i : I) (x : Half χ hχ) :
+    halfRemove χ' hχ' i (halfEquivInv hχ hχ' hinv x) = 0 ↔ halfRemoveRight χ hχ i x = 0 := by
+  rw [halfRemove_halfEquivInv, halfScale_halfEquivInv_eq_zero_iff]
 
 /-- The comparison of the halves preserves the augmentation. -/
 @[simp]
