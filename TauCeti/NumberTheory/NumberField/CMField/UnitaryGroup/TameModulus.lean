@@ -74,7 +74,6 @@ local notation "U" => MonoidHom.ker
 
 /-- The weight characters are trivial at the determinants of points of `G_f`, whose infinite
 components are `1`. -/
-@[simp]
 theorem normOneWeightCharacter_detNormOne (Φ : CMType E) (e : InfinitePlace E → ℤ)
     (g : finiteAdelicUnitaryGroup E ι) : Φ.normOneWeightCharacter e (detNormOne E ι g) = 1 :=
   Φ.normOneWeightCharacter_apply_of_ideleInfiniteCoord_eq_one e fun w ↦ by
