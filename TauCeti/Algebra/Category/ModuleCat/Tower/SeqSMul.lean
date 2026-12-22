@@ -6,14 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Closed
-public import Mathlib.Algebra.Module.Injective
 public import Mathlib.Algebra.Module.LocalizedModule.IsLocalization
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import TauCeti.Algebra.Category.ModuleCat.Tower.Product
 public import TauCeti.Algebra.Module.LocalizedModule.Sequential
 public import TauCeti.LinearAlgebra.Pi.Telescope
-import Mathlib.Order.Filter.AtTopBot.Basic
-import Mathlib.Order.Filter.Germ.Basic
 
 /-!
 # Towers of scalar multiplications
@@ -39,9 +36,7 @@ tower computes `RHom_R(S⁻¹R, M)`.
 
 * `TauCeti.ModuleTower.seqSMul`: the tower `M ←a₀ M ←a₁ M ← ⋯`, as an exact functor of `M`.
 * `TauCeti.ModuleTower.seqSMulToConst`: the products `a₀ ⋯ aₙ₋₁`, as a map to the constant tower.
-* `TauCeti.ModuleTower.constLimIso`: the limit of the constant tower on `M` is `M`.
-* `TauCeti.surjective_seqTelescope_of_injective`,
-  `TauCeti.ModuleTower.subsingleton_limOne_seqSMul`: `lim¹` vanishes for injective modules.
+* `TauCeti.ModuleTower.subsingleton_limOne_seqSMul`: `lim¹` vanishes for injective modules.
 * `TauCeti.ModuleTower.ihomLocalizationIsoLim`: `Hom_R(S⁻¹R, M)` is the limit of the tower.
 -/
 
@@ -59,19 +54,15 @@ namespace ModuleTower
 
 variable {R : Type u} [CommRing R] (a : ℕ → R)
 
-/-- Multiplication by a scalar commutes with every morphism of modules. -/
-private theorem smul_id_comp {M N : ModuleCat.{v} R} (r : R) (f : M ⟶ N) :
-    (r • 𝟙 M) ≫ f = f ≫ (r • 𝟙 N) := by
-  rw [Linear.smul_comp, Linear.comp_smul, Category.id_comp, Category.comp_id]
-
 /-- The functor sending a module `M` to the tower `M ←a₀ M ←a₁ M ← ⋯`, whose transition from the
 `(n + 1)`-st to the `n`-th term is multiplication by `aₙ`. -/
 @[expose]
 def seqSMul : ModuleCat.{v} R ⥤ ModuleTower.{v} R where
   obj M := Functor.ofOpSequence (X := fun _ ↦ M) fun n ↦ a n • 𝟙 M
-  map f := NatTrans.ofOpSequence (fun _ ↦ f) fun n ↦ by
+  map {M N} f := NatTrans.ofOpSequence (fun _ ↦ f) fun n ↦ by
+    have h : (a n • 𝟙 M) ≫ f = f ≫ (a n • 𝟙 N) := by simp
     rw [Functor.ofOpSequence_map_homOfLE_succ, Functor.ofOpSequence_map_homOfLE_succ]
-    exact smul_id_comp (a n) f
+    exact h
 
 /-- The transitions of `M ←a₀ M ←a₁ M ← ⋯` are the multiplications by the `aₙ`. -/
 @[simp]
@@ -103,8 +94,6 @@ theorem seqSMul_shift (M : ModuleCat.{v} R) :
 
 instance : (seqSMul.{v} a).Additive where
 
-instance : (Functor.const ℕᵒᵖ : ModuleCat.{v} R ⥤ ModuleTower.{v} R).Additive where
-
 instance : Limits.PreservesFiniteLimits (seqSMul.{v} a) :=
   preservesFiniteLimits_of_evaluation _ fun _ ↦
     inferInstanceAs (Limits.PreservesFiniteLimits (𝟭 (ModuleCat.{v} R)))
@@ -124,7 +113,9 @@ def seqSMulToConst : seqSMul.{v} a ⟶ Functor.const ℕᵒᵖ where
     exact h
   naturality M N f := by
     refine NatTrans.ext (funext fun n ↦ ?_)
-    exact (smul_id_comp (∏ k ∈ range n.unop, a k) f).symm
+    have h : f ≫ ((∏ k ∈ range n.unop, a k) • 𝟙 N) = ((∏ k ∈ range n.unop, a k) • 𝟙 M) ≫ f := by
+      simp
+    exact h
 
 /-- In level `n`, the map to the constant tower is multiplication by `a₀ ⋯ aₙ₋₁`. -/
 @[simp]
@@ -132,83 +123,11 @@ theorem seqSMulToConst_app_app (M : ModuleCat.{v} R) (n : ℕ) :
     ((seqSMulToConst a).app M).app (op n) = (∏ k ∈ range n, a k) • 𝟙 M :=
   (rfl)
 
-/-- The transitions of a constant tower are identities. -/
-@[simp]
-theorem const_transition (M : ModuleCat.{v} R) (n : ℕ) :
-    transition ((Functor.const ℕᵒᵖ).obj M) n = (LinearMap.id : M →ₗ[R] M) :=
-  (transition_def _ _).trans rfl
-
-/-- **The telescope map is surjective on injective modules.** For an injective module `M`, every
-sequence `(cₙ)` in `M` has the form `cₙ = xₙ - aₙ xₙ₊₁`. The partial sums of the formal solution
-`xₙ = cₙ + aₙ cₙ₊₁ + aₙ aₙ₊₁ cₙ₊₂ + ⋯` solve these equations in the module of germs at infinity of
-sequences in `M`, and `M`, embedded as the constant germs, is a retract of this module. -/
-theorem _root_.TauCeti.surjective_seqTelescope_of_injective (M : Type v) [AddCommGroup M]
-    [Module R M] [Module.Injective R M] : Function.Surjective (seqTelescope M a) := by
-  intro c
-  let j : M →ₗ[R] (Filter.atTop : Filter ℕ).Germ M :=
-    { toFun x := (x : (Filter.atTop : Filter ℕ).Germ M)
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
-  obtain ⟨r, hr⟩ := Module.Injective.out j (fun _ _ h ↦ Filter.Germ.const_inj.1 h) LinearMap.id
-  let x (n : ℕ) : (Filter.atTop : Filter ℕ).Germ M :=
-    ↑(fun k ↦ ∑ i ∈ Ico n k, (∏ l ∈ Ico n i, a l) • c i)
-  have hx (n : ℕ) : x n - a n • x (n + 1) = j (c n) := by
-    refine Filter.Germ.coe_eq.2 ?_
-    filter_upwards [Filter.eventually_ge_atTop (n + 1)] with k hk
-    have h : ∑ i ∈ Ico (n + 1) k, (∏ l ∈ Ico n i, a l) • c i =
-        a n • ∑ i ∈ Ico (n + 1) k, (∏ l ∈ Ico (n + 1) i, a l) • c i := by
-      rw [smul_sum]
-      refine sum_congr rfl fun i hi ↦ ?_
-      rw [prod_eq_prod_Ico_succ_bot (mem_Ico.1 hi).1, mul_smul]
-    simp [sum_eq_sum_Ico_succ_bot (Nat.lt_of_succ_le hk), h]
-  refine ⟨fun n ↦ r (x n), funext fun n ↦ ?_⟩
-  rw [seqTelescope_apply, ← map_smul, ← map_sub, hx, hr, LinearMap.id_apply]
-
 /-- For an injective module `M`, the tower `M ←a₀ M ←a₁ M ← ⋯` has vanishing `lim¹`. -/
 theorem subsingleton_limOne_seqSMul (M : ModuleCat.{v} R) [Module.Injective R M] :
     Subsingleton ((seqSMul a).obj M).limOne := by
   rw [subsingleton_limOne_iff, seqSMul_shift]
-  exact surjective_seqTelescope_of_injective a M
-
-/-- Constant towers have vanishing `lim¹`. -/
-theorem subsingleton_limOne_const (M : ModuleCat.{v} R) :
-    Subsingleton (limOne ((Functor.const ℕᵒᵖ).obj M)) :=
-  subsingleton_limOne_of_surjective _ fun n ↦ by
-    rw [const_transition]
-    exact Function.surjective_id
-
-/-- The map from `M` to the limit of the constant tower on `M` sending `x` to the constant family
-with value `x`. -/
-def constToLim (M : ModuleCat.{v} R) : M →ₗ[R] lim ((Functor.const ℕᵒᵖ).obj M) :=
-  limLift _ (fun _ ↦ (LinearMap.id : M →ₗ[R] M)) fun _ ↦ by
-    rw [const_transition]
-    rfl
-
-/-- Every coordinate of the constant family with value `x` is `x`. -/
-@[simp]
-theorem constToLim_apply_coe (M : ModuleCat.{v} R) (x : M) (n : ℕ) :
-    (constToLim M x : Product ((Functor.const ℕᵒᵖ).obj M)) n = x :=
-  coe_limLift_apply _ _ _ x n
-
-/-- Every element of the limit of a constant tower is a constant family. -/
-theorem constToLim_bijective (M : ModuleCat.{v} R) : Function.Bijective (constToLim M) :=
-  limLift_bijective_of_le _ _ _ 0 fun _ _ ↦ Function.bijective_id
-
-/-- The limit of the constant tower on `M` is `M`, naturally in `M`. -/
-def constLimIso : 𝟭 (ModuleCat.{v} R) ≅ Functor.const ℕᵒᵖ ⋙ limFunctor R :=
-  NatIso.ofComponents
-    (fun M ↦ (LinearEquiv.ofBijective _ (constToLim_bijective M)).toModuleIso) fun f ↦ by
-      ext x
-      refine Subtype.ext (funext fun n ↦ ?_)
-      exact (constToLim_apply_coe _ (f.hom x) n).trans
-        ((congrFun (coe_limMap_apply ((Functor.const ℕᵒᵖ).map f) (constToLim _ x)) n).trans
-          ((productMap_apply _ _ n).trans (congrArg f.hom (constToLim_apply_coe _ x n)))).symm
-
-/-- The isomorphism from `M` to the limit of the constant tower sends `x` to the constant
-family with value `x`. -/
-theorem constLimIso_hom_app (M : ModuleCat.{v} R) :
-    constLimIso.hom.app M = ModuleCat.ofHom (constToLim M) :=
-  (rfl)
+  exact surjective_seqTelescope_of_injective_module a M
 
 section Localization
 
@@ -245,6 +164,16 @@ theorem localizationHomToLim_apply_coe (Y : ModuleCat.{u} R)
     (localizationHomToLim a Y φ : Product ((seqSMul fun n ↦ (a n : R)).obj Y)) n =
       φ.hom (Localization.mk 1 (∏ k ∈ range n, a k)) :=
   coe_limLift_apply _ _ _ φ n
+
+/-- The map from `Hom_R(S⁻¹R, Y)` to the limit of `Y ←a₀ Y ←a₁ Y ← ⋯` is natural in `Y`. -/
+theorem localizationHomToLim_natural {Y Z : ModuleCat.{u} R} (f : Y ⟶ Z) :
+    localizationHomToLim a Z ∘ₗ ((ihom (ModuleCat.of R (Localization S))).map f).hom =
+      limMap ((seqSMul fun n ↦ (a n : R)).map f) ∘ₗ localizationHomToLim a Y := by
+  refine LinearMap.ext fun φ ↦ Subtype.ext (funext fun n ↦ ?_)
+  simp only [LinearMap.comp_apply, coe_limMap_apply, productMap_apply,
+    localizationHomToLim_apply_coe, seqSMul_map_app]
+  -- `(ihom _).map f` is composition with `f`.
+  rfl
 
 /-- If every element of `S` divides a product of consecutive terms of the sequence `a`, starting at
 any index, then linear maps `S⁻¹R → Y` correspond to elements of the limit of
@@ -288,13 +217,7 @@ def ihomLocalizationIsoLim
     ihom (ModuleCat.of R (Localization S)) ≅ seqSMul (fun n ↦ (a n : R)) ⋙ limFunctor R :=
   NatIso.ofComponents
     (fun Y ↦ (LinearEquiv.ofBijective _ (localizationHomToLim_bijective a h Y)).toModuleIso)
-    fun f ↦ by
-      ext φ
-      refine Subtype.ext (funext fun n ↦ ?_)
-      exact (localizationHomToLim_apply_coe a _ _ n).trans
-        ((congrFun (coe_limMap_apply ((seqSMul fun n ↦ (a n : R)).map f)
-          (localizationHomToLim a _ φ)) n).trans ((productMap_apply _ _ n).trans
-            (congrArg f.hom (localizationHomToLim_apply_coe a _ φ n)))).symm
+    fun f ↦ ModuleCat.hom_ext (localizationHomToLim_natural a f)
 
 /-- The isomorphism of `Hom_R(S⁻¹R, Y)` with the limit of the tower is
 `TauCeti.ModuleTower.localizationHomToLim`. -/

@@ -72,6 +72,8 @@ with localization.
 * `TauCeti.ModuleTower.derivedLimitIsoLimComplex`: the isomorphism `Rlim K ≅ lim K` in that case,
   compatible with the projections
   (`TauCeti.ModuleTower.derivedLimitIsoLimComplex_inv_comp_derivedLimitπ`).
+* `TauCeti.ModuleTower.constLimComplexIso`: the termwise limit of the constant tower on a complex
+  `K` is `K`; its levels are identified with `K` by `TauCeti.ModuleTower.constComplexEvalIso`.
 
 ## References
 
@@ -225,6 +227,41 @@ variable {R}
 @[simp]
 theorem limComplexι_app_f (K : CochainComplex (ModuleTower.{v} R) ℤ) (i : ℤ) :
     ((limComplexι R).app K).f i = (limι R).app (K.X i) :=
+  (rfl)
+
+variable (R) in
+/-- The termwise limit of the constant tower on a complex `K` is `K`, naturally in `K`. -/
+def constLimComplexIso : 𝟭 (CochainComplex (ModuleCat.{v} R) ℤ) ≅
+    (Functor.const ℕᵒᵖ).mapHomologicalComplex _ ⋙ limComplexFunctor R :=
+  NatIso.ofComponents (fun K ↦ HomologicalComplex.Hom.isoOfComponents
+    (fun n ↦ constLimIso.app (K.X n)) fun i j _ ↦ (constLimIso.hom.naturality (K.d i j)).symm)
+    fun f ↦ by
+      ext n : 1
+      exact constLimIso.hom.naturality (f.f n)
+
+/-- In each degree, `constLimComplexIso` is the isomorphism `constLimIso` for modules. -/
+@[simp]
+theorem constLimComplexIso_hom_app_f (K : CochainComplex (ModuleCat.{v} R) ℤ) (n : ℤ) :
+    ((constLimComplexIso R).hom.app K).f n = constLimIso.hom.app (K.X n) :=
+  (rfl)
+
+/-- The `n`-th level of the constant tower on a complex `K` is `K`. -/
+def constComplexEvalIso (n : ℕ) (K : CochainComplex (ModuleCat.{v} R) ℤ) :
+    (((evaluation ℕᵒᵖ (ModuleCat.{v} R)).obj (op n)).mapHomologicalComplex _).obj
+      (((Functor.const ℕᵒᵖ).mapHomologicalComplex (.up ℤ)).obj K) ≅ K :=
+  HomologicalComplex.Hom.isoOfComponents (fun _ ↦ Iso.refl _) fun i j _ ↦
+    (Category.id_comp (K.d i j)).trans (Category.comp_id (K.d i j)).symm
+
+/-- In each degree, `constComplexEvalIso` is the identity. -/
+@[simp]
+theorem constComplexEvalIso_hom_f (n : ℕ) (K : CochainComplex (ModuleCat.{v} R) ℤ) (i : ℤ) :
+    (constComplexEvalIso n K).hom.f i = 𝟙 (K.X i) :=
+  (rfl)
+
+/-- In each degree, the inverse of `constComplexEvalIso` is the identity. -/
+@[simp]
+theorem constComplexEvalIso_inv_f (n : ℕ) (K : CochainComplex (ModuleCat.{v} R) ℤ) (i : ℤ) :
+    (constComplexEvalIso n K).inv.f i = 𝟙 (K.X i) :=
   (rfl)
 
 /-- The termwise limit is killed by the shift: `lim K → ∏ₙ Kₙ → ∏ₙ Kₙ` vanishes. -/

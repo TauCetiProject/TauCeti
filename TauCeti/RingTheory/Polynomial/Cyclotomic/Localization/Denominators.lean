@@ -22,7 +22,8 @@ proper divisors of `m`.
 Over a commutative ring, membership is characterized by finite products of powers of these
 generators (`TauCeti.mem_xPowSubOneSubmonoid_iff`). Every denominator divides a finite product
 of consecutive generators starting at any index
-(`TauCeti.exists_dvd_prod_Ico_xPowSubOneDenominator`).
+(`TauCeti.exists_dvd_prod_Ico_X_pow_sub_one_of_mem`, and
+`TauCeti.exists_dvd_prod_Ico_xPowSubOneDenominator` for the bundled generators).
 -/
 
 public section
@@ -129,12 +130,19 @@ theorem mem_xPowSubOneSubmonoid_iff {p : R[X]} :
       ∃ e : ℕ →₀ ℕ, p = e.prod fun n k ↦ (X ^ (n + 1) - 1) ^ k := by
   rw [xPowSubOneSubmonoid_def, Submonoid.mem_closure_range_iff]
 
-/-- Every denominator divides a finite product of the polynomials `X ^ (k + 1) - 1` starting
-at any index. -/
+/-- Every element of `xPowSubOneSubmonoid R` divides a finite product of the polynomials
+`X ^ (k + 1) - 1` starting at any index. -/
+theorem exists_dvd_prod_Ico_X_pow_sub_one_of_mem (i : ℕ) {s : R[X]}
+    (hs : s ∈ xPowSubOneSubmonoid R) :
+    ∃ j ≥ i, s ∣ ∏ k ∈ Finset.Ico i j, (X ^ (k + 1) - 1 : R[X]) := by
+  rw [xPowSubOneSubmonoid_def] at hs
+  exact exists_dvd_prod_Ico_pow_sub_one X hs i
+
+/-- Every denominator divides a finite product of the bundled generators
+`xPowSubOneDenominator R k` starting at any index. -/
 theorem exists_dvd_prod_Ico_xPowSubOneDenominator (i : ℕ) (s : xPowSubOneSubmonoid R) :
     ∃ j ≥ i, (s : R[X]) ∣ ∏ k ∈ Finset.Ico i j, (xPowSubOneDenominator R k : R[X]) := by
-  have hs := (congrArg (fun S : Submonoid R[X] ↦ (s : R[X]) ∈ S)
-    (xPowSubOneSubmonoid_def R)).mp s.property
-  simpa only [coe_xPowSubOneDenominator] using exists_dvd_prod_Ico_pow_sub_one X hs i
+  simpa only [coe_xPowSubOneDenominator] using
+    exists_dvd_prod_Ico_X_pow_sub_one_of_mem R i s.property
 
 end TauCeti

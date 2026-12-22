@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Algebra.Module.Injective
 public import Mathlib.LinearAlgebra.Pi
+import Mathlib.Order.Filter.AtTopBot.Basic
+import Mathlib.Order.Filter.Germ.Basic
 import TauCeti.Algebra.Ring.Commute
 
 /-!
@@ -25,6 +28,8 @@ generated multiplicative sets, such as the localization of `R[q]` at all `q ^ m 
 
 If the telescope map is injective and every `aₖ` acts surjectively, then `M = 0`
 (`TauCeti.subsingleton_of_injective_seqTelescope`): this is Nakayama's lemma for the tower.
+Over a commutative ring, the telescope map of an injective module is surjective
+(`TauCeti.surjective_seqTelescope_of_injective_module`): `lim¹` of the tower vanishes.
 
 If the telescope map of a constant sequence `f` is bijective on `M`, then `1 - f • W` is bijective
 for every endomorphism `W` of `M` (`Function.Bijective.bijective_one_sub_smul_of_seqTelescope`):
@@ -44,6 +49,8 @@ bijective on `M` are closed under multiples `r * f` and sums `f + g`.
   invariant under linear equivalences.
 * `TauCeti.subsingleton_of_injective_seqTelescope`: a module with injective telescope map on which
   every `aₖ` acts surjectively is zero.
+* `TauCeti.surjective_seqTelescope_of_injective_module`: the telescope map of an injective module is
+  surjective.
 * `Function.Bijective.bijective_one_sub_smul_of_seqTelescope`: if the telescope map of the
   constant sequence `f` is bijective on `M`, then `1 - f • W` is bijective for every
   `W : Module.End R M`.
@@ -66,6 +73,8 @@ bijective on `M` are closed under multiples `r * f` and sums `f + g`.
 public section
 
 open Finset Function
+
+universe v u
 
 namespace TauCeti
 
@@ -225,6 +234,34 @@ theorem _root_.Function.Bijective.seqTelescope_const_add {f g : R}
   rw [hT]
   exact T.bijective.comp
     ((bijective_seqTelescope_pi fun _ : ℕ ↦ hg).bijective_one_sub_smul_of_seqTelescope _)
+
+/-- **The telescope map is surjective on injective modules.** For an injective module `M`, every
+sequence `(cₙ)` in `M` has the form `cₙ = xₙ - aₙ • xₙ₊₁`. -/
+theorem surjective_seqTelescope_of_injective_module {R : Type u} [CommRing R] (a : ℕ → R)
+    (M : Type v) [AddCommGroup M] [Module R M] [Module.Injective R M] :
+    Surjective (seqTelescope M a) := by
+  -- The partial sums of the formal solution `xₙ = cₙ + aₙ cₙ₊₁ + aₙ aₙ₊₁ cₙ₊₂ + ⋯` solve these
+  -- equations in the module of germs at infinity of sequences in `M`, and the injective module `M`,
+  -- embedded as the constant germs, is a retract of this module.
+  intro c
+  let j : M →ₗ[R] (Filter.atTop : Filter ℕ).Germ M :=
+    { toFun x := (x : (Filter.atTop : Filter ℕ).Germ M)
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl }
+  obtain ⟨r, hr⟩ := Module.Injective.out j (fun _ _ h ↦ Filter.Germ.const_inj.1 h) LinearMap.id
+  let x (n : ℕ) : (Filter.atTop : Filter ℕ).Germ M :=
+    ↑(fun k ↦ ∑ i ∈ Ico n k, (∏ l ∈ Ico n i, a l) • c i)
+  have hx (n : ℕ) : x n - a n • x (n + 1) = j (c n) := by
+    refine Filter.Germ.coe_eq.2 ?_
+    filter_upwards [Filter.eventually_ge_atTop (n + 1)] with k hk
+    have h : ∑ i ∈ Ico (n + 1) k, (∏ l ∈ Ico n i, a l) • c i =
+        a n • ∑ i ∈ Ico (n + 1) k, (∏ l ∈ Ico (n + 1) i, a l) • c i := by
+      rw [smul_sum]
+      refine sum_congr rfl fun i hi ↦ ?_
+      rw [prod_eq_prod_Ico_succ_bot (mem_Ico.1 hi).1, mul_smul]
+    simp [sum_eq_sum_Ico_succ_bot (Nat.lt_of_succ_le hk), h]
+  refine ⟨fun n ↦ r (x n), funext fun n ↦ ?_⟩
+  rw [seqTelescope_apply, ← map_smul, ← map_sub, hx, hr, LinearMap.id_apply]
 
 end SeqTelescope
 
