@@ -107,8 +107,8 @@ vector-space topology.** Let `f : M → V` be a localization at `S` of a finite 
 noetherian ring `R`, such that the multiples `s • M` for `s ∈ S` are open in `M` and some
 element of `S` lies in the Jacobson radical of `R`. Let `K` be a complete nontrivially normed field
 which is a localization of `R` at `S` and in which `R` is a neighbourhood of zero, such as
-`ℤ_ℓ ⊆ ℚ_ℓ`. Then the lattice topology on `V` is the module topology over `K`. In the proof, `V`
-is finite-dimensional over `K` by `Module.Finite.of_isLocalizedModule`, so this is the unique
+`ℤ_ℓ ⊆ ℚ_ℓ`. Then the lattice topology on `V` is the module topology over `K`. In particular, as
+`V` is finite-dimensional over `K` (`Module.Finite.of_isLocalizedModule`), this is the unique
 Hausdorff vector-space topology on `V` (`isModuleTopologyOfFiniteDimensional`). -/
 theorem isModuleTopology_latticeTopology [IsNoetherianRing R] [Module.Finite R M]
     (hM : ∀ s : S, IsOpen ((Ideal.span {(s : R)} • ⊤ : Submodule R M) : Set M))
@@ -120,6 +120,7 @@ theorem isModuleTopology_latticeTopology [IsNoetherianRing R] [Module.Finite R M
   have := isTopologicalAddGroup_latticeTopology S f
   have := continuousSMul_latticeTopology S f K hK
   have := t2Space_latticeTopology (f := f) hM hS
+  -- `V` is finite-dimensional, and a Hausdorff vector-space topology on it is the module topology.
   have : Module.Finite K V := Module.Finite.of_isLocalizedModule S f
   exact isModuleTopologyOfFiniteDimensional
 
