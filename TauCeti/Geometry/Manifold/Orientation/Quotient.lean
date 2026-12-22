@@ -39,6 +39,14 @@ lattice, which orient the flat torus.
   preserves orientation from `o` to the descended orientation.
 * `TauCeti.Manifold.Orientation.eq_quotient_iff`: the descended orientation is the only orientation
   of `M ⧸ G` from which the orbit projection preserves orientation everywhere.
+* `TauCeti.Manifold.Orientation.pullback_quotient`, `TauCeti.Manifold.Orientation.quotient_neg`:
+  the descended orientation pulls back to `o`, and descent commutes with negation.
+* `TauCeti.Manifold.Orientation.forall_isOrientationPreservingAt_smul_iff_exists`: `o` descends to
+  `M ⧸ G` exactly when every element of `G` preserves it.
+* `TauCeti.Manifold.Orientation.orientable_quotient_iff_forall_isOrientationPreservingAt`: for
+  connected `M`, the orbit space is orientable exactly when every element of `G` preserves `o`.
+* `TauCeti.Manifold.Orientation.eq_quotient_or_eq_neg_quotient`: over a connected orbit space the
+  only orientations are the descended one and its negative.
 
 ## References
 
@@ -164,29 +172,91 @@ theorem eq_quotient_iff {o' : Orientation I (MulAction.orbitRel.Quotient G M) ι
   obtain ⟨x, rfl⟩ := Quotient.mk_surjective y
   exact (h x).orientationAt_eq (isOrientationPreservingAt_quotientMk o ho x)
 
+/-- The pullback of the descended orientation along the orbit projection is the original
+orientation. -/
+@[to_additive (attr := simp) pullback_addQuotient /-- The pullback of the descended orientation
+along the additive orbit projection is the original orientation. -/]
+theorem pullback_quotient (hf : ContMDiff I I 1 π) (hdf : ∀ x, (mfderiv I I π x).IsInvertible)
+    (hι : Fintype.card ι = finrank ℝ E) : (o.quotient ho).pullback hf hdf hι = o :=
+  (((o.quotient ho).eq_pullback_iff hf hdf hι).mpr
+    (isOrientationPreservingAt_quotientMk o ho)).symm
+
+/-- Negation commutes with descent to the orbit space. -/
+@[to_additive addQuotient_neg /-- Negation commutes with descent to the additive orbit space. -/]
+theorem quotient_neg :
+    (-o).quotient (fun (g : G) x ↦ by simpa using ho g x) = -o.quotient ho :=
+  ((eq_quotient_iff (-o) _).mpr fun x ↦ by simp).symm
+
+/-- If the orbit space is preconnected, its only orientations are the descended orientation and
+its negative. -/
+@[to_additive eq_addQuotient_or_eq_neg_addQuotient /-- If the additive orbit space is
+preconnected, its only orientations are the descended orientation and its negative. -/]
+theorem eq_quotient_or_eq_neg_quotient [PreconnectedSpace (MulAction.orbitRel.Quotient G M)]
+    (o' : Orientation I (MulAction.orbitRel.Quotient G M) ι) :
+    o' = o.quotient ho ∨ o' = -o.quotient ho :=
+  o'.eq_or_eq_neg _
+
+omit ho in
+/-- If the orbit projection preserves orientation from `o` to some orientation of the orbit space,
+then every element of the group preserves `o`. -/
+@[to_additive isOrientationPreservingAt_vadd_of_addQuotientMk /-- If the additive orbit projection
+preserves orientation from `o` to some orientation of the orbit space, then every element of the
+group preserves `o`. -/]
+theorem isOrientationPreservingAt_smul_of_quotientMk
+    {o' : Orientation I (MulAction.orbitRel.Quotient G M) ι}
+    (h : ∀ x, IsOrientationPreservingAt o o' π x) (g : G) (x : M) :
+    IsOrientationPreservingAt o o (g • ·) x := by
+  have hcomp : π ∘ (g • ·) = π := funext fun y ↦
+    MulAction.orbitRel.Quotient.quotient_smul_eq (g := g) (a := y)
+  have hx : IsOrientationPreservingAt o o' (π ∘ (g • ·)) x := by
+    rw [hcomp]
+    exact h x
+  exact (h (g • x)).of_comp hx
+    ((contMDiff_const_smul g).mdifferentiableAt one_ne_zero)
+
+omit ho in
+/-- An orientation of `M` is preserved by every element of the group exactly when it descends to
+the orbit space. -/
+@[to_additive /-- An orientation of `M` is
+preserved by every element of the additive group exactly when it descends to the orbit space. -/]
+theorem forall_isOrientationPreservingAt_smul_iff_exists :
+    (∀ (g : G) x, IsOrientationPreservingAt o o (g • ·) x) ↔
+      ∃ o' : Orientation I (MulAction.orbitRel.Quotient G M) ι,
+        ∀ x, IsOrientationPreservingAt o o' π x :=
+  ⟨fun ho ↦ ⟨o.quotient ho, isOrientationPreservingAt_quotientMk o ho⟩,
+    fun ⟨_, h⟩ ↦ isOrientationPreservingAt_smul_of_quotientMk o h⟩
+
 omit ho in
 /-- The orbit space of a free, properly discontinuous action is orientable exactly when the
 source admits an orientation preserved by every element. -/
+@[to_additive orientable_addQuotient_iff /-- The orbit space of a free, properly discontinuous
+additive action is orientable exactly when the source admits an orientation preserved by every
+element. -/]
 theorem orientable_quotient_iff :
     Orientable I (MulAction.orbitRel.Quotient G M) ↔
       ∃ o : Orientation I M (Fin (finrank ℝ E)),
         ∀ (g : G) x, IsOrientationPreservingAt o o (g • ·) x := by
-  constructor
-  · intro h
-    obtain ⟨o'⟩ := h.nonempty_orientation
-    have hπ : IsLocalDiffeomorph I I 1 π := isLocalDiffeomorph_quotientMk
-    let o := o'.pullback hπ.contMDiff (hπ.isInvertible_mfderiv one_ne_zero) o'.card_eq
-    have hpres := o'.isOrientationPreservingAt_pullback hπ.contMDiff
-      (hπ.isInvertible_mfderiv one_ne_zero) o'.card_eq
-    refine ⟨o, fun g x ↦ ?_⟩
-    have hcomp : π ∘ (g • ·) = π := funext fun y ↦
-      MulAction.orbitRel.Quotient.quotient_smul_eq (g := g) (a := y)
-    have hx : IsOrientationPreservingAt o o' (π ∘ (g • ·)) x := by
-      rw [hcomp]
-      exact hpres x
-    exact (hpres (g • x)).of_comp hx
-      ((contMDiff_const_smul g).mdifferentiableAt one_ne_zero)
-  · rintro ⟨o, ho⟩
-    exact ⟨⟨o.quotient ho⟩⟩
+  refine ⟨fun h ↦ ?_, fun ⟨o, ho⟩ ↦ ⟨⟨o.quotient ho⟩⟩⟩
+  obtain ⟨o'⟩ := h.nonempty_orientation
+  have hπ : IsLocalDiffeomorph I I 1 π := isLocalDiffeomorph_quotientMk
+  exact ⟨o'.pullback hπ.contMDiff (hπ.isInvertible_mfderiv one_ne_zero) o'.card_eq,
+    isOrientationPreservingAt_smul_of_quotientMk _ (o'.isOrientationPreservingAt_pullback _ _ _)⟩
+
+omit ho in
+/-- For a preconnected manifold `M` with an orientation `o`, the orbit space of a free, properly
+discontinuous action is orientable exactly when every element of the group preserves `o`.
+Connectedness is needed: if `ℤ/2` exchanges two copies of an oriented manifold by an
+orientation-reversing diffeomorphism, the orbit space is one copy, which is orientable. -/
+@[to_additive orientable_addQuotient_iff_forall_isOrientationPreservingAt /-- For a preconnected
+manifold `M` with an orientation `o`, the orbit space of a free, properly discontinuous additive
+action is orientable exactly when every element of the group preserves `o`. -/]
+theorem orientable_quotient_iff_forall_isOrientationPreservingAt [PreconnectedSpace M]
+    (o : Orientation I M (Fin (finrank ℝ E))) :
+    Orientable I (MulAction.orbitRel.Quotient G M) ↔
+      ∀ (g : G) x, IsOrientationPreservingAt o o (g • ·) x := by
+  refine orientable_quotient_iff.trans ⟨fun ⟨o₁, h⟩ ↦ ?_, fun h ↦ ⟨o, h⟩⟩
+  obtain rfl | rfl := o₁.eq_or_eq_neg o
+  · exact h
+  · simpa using h
 
 end TauCeti.Manifold.Orientation
