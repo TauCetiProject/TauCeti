@@ -126,8 +126,9 @@ theorem Hom.exists_algebraMap_stalk_section_eq [IsIntegral X] [IsLocallyNoetheri
 /-- **A rational map into an affine scheme defined in codimension one of a section is defined along
 the section.** Let `p : Y ⟶ X` be a smooth morphism of integral schemes with a quasi-compact
 section `s` and `X` locally Noetherian, `Z` an affine scheme locally of finite type over a separated
-scheme `S`, and `f : Y ⤏ Z` an `S`-rational map. If `f` is defined at `s y` for every generization
-`y` of `x` of codimension at most one, then it is defined at `s x`. The codimension is that of `y`
+scheme `S`, `f : Y ⤏ Z` an `S`-rational map, and `x` a point of `X` whose local ring is integrally
+closed. If `f` is defined at `s y` for every generization `y` of `x` of codimension at most one,
+then it is defined at `s x`. The codimension is that of `y`
 in `X`, not of `s y` in `Y`. -/
 theorem RationalMap.section_mem_domain_of_isAffine {Z : Scheme.{u}} [IsIntegral X]
     [IsLocallyNoetherian X] [IsIntegral Y] [IsAffine Z] [S.IsSeparated] (p : Y ⟶ X) [Smooth p]
