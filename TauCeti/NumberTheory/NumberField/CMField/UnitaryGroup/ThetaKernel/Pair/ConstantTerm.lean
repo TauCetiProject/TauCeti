@@ -62,7 +62,7 @@ modulo its centre and its rational points.
 The proof combines the Gram-fibre expansion of the Fourier coefficients of the kernel along the
 centre (`TauCeti.IsotropicSplitting.centerCoeff_pairWeilRep_eq_tsum`), the trivial Heisenberg
 phase along isotropic directions
-(`TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_adelicMulConjTransposeGram`), the
+(`TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_adelicMulConjTransposeGram_eq_one`), the
 summability of the matrix slices
 (`TauCeti.IsotropicSplitting.summable_norm_homSlice_inv_frame_mul_map`) and term-by-term means
 over compact quotients (`AddSubgroup.hasSum_quotientMean`).
@@ -243,7 +243,7 @@ theorem thetaTerm_adelicUnipotent_add_of_isotropic {ξ : Matrix n' p E}
   -- absorbs with the trivial phase of the isotropic `ξ`.
   rw [h, h, map_add, V₀.adelicMulConjTransposeGram_map_algebraMap, dataHeisenbergRep_eq,
     hθ₀.isLatticeInvariant.apply_heisenbergRep_add, ← V₀.adelicMulConjTransposeGram_map_algebraMap,
-    V₀.adelicHeisenbergDatum_adelicMulConjTransposeGram T _ _ hξ, one_mul]
+    V₀.adelicHeisenbergDatum_adelicMulConjTransposeGram_eq_one T _ _ hξ, one_mul]
 
 include hθ hθ₀ in
 /-- **Bound on the term of the kernel along the radical.** The term `θ_ξ(f; n(c, 0), 1)` of the

@@ -40,8 +40,8 @@ pairwise orthogonal vectors span an isotropic subspace.
   rank-one map.
 * `TauCeti.FramedHermitianSpace.rationalVectors_hom_vec_mul_conjTranspose_mul_gram`: the frame
   coordinates of the vector `ξ q* J_S` of `Hom(S, T)`, for rational matrices `ξ` and `q`.
-* `TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_adelicMulConjTransposeGram`: for isotropic
-  `ξ`, the adelic Heisenberg datum is trivial on the image of `c ↦ ξ c* J_S`.
+* `TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_adelicMulConjTransposeGram_eq_one`: for
+  isotropic `ξ`, the adelic Heisenberg datum is trivial on the image of `c ↦ ξ c* J_S`.
 * `TauCeti.FramedHermitianSpace.rankOneMap_mem_lattice`: rank-one maps of lattice vectors lie in
   the lattice of `Hom(S, T)`.
 * `TauCeti.FramedHermitianSpace.vectorLength_hom_rankOneMap_le`: the length of `u ⟨v, ·⟩` is at
@@ -374,7 +374,7 @@ theorem adelicMulConjTransposeGram_map_algebraMap (ξ : Matrix n' p E) (q : Matr
 /-- **The adelic vectors `ξ c* J_S` of an isotropic `ξ` are isotropic.** For a rational `n′ × p`
 matrix `ξ` with `ξ* J_T ξ = 0`, the adelic Heisenberg datum of the signs of `Hom(S, T)` is trivial
 on any two adelic vectors `ξ c* J_S` and `ξ d* J_S`. -/
-theorem adelicHeisenbergDatum_adelicMulConjTransposeGram (t : E) (ht : t ∈ skewAdjoint E)
+theorem adelicHeisenbergDatum_adelicMulConjTransposeGram_eq_one (t : E) (ht : t ∈ skewAdjoint E)
     {ξ : Matrix n' p E} (hξ : ξᴴ * T.gram * ξ = 0)
     (c d : Matrix n p (InfiniteAdeleRing E) × Matrix n p 𝔸ᶠ[E]) :
     adelicHeisenbergDatum (n' × n) t ht (pairSigns s' s) ((S.adelicMulConjTransposeGram T ξ) c)

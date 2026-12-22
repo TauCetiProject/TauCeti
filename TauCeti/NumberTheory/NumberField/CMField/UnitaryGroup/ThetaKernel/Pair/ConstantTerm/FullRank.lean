@@ -103,7 +103,7 @@ theorem exists_radicalThetaTerm_eq_apply_homSlice (ξ : Matrix n' p E) :
   · exact ⟨0, fun f ↦ by simp [hξ], fun _ _ ↦ by simp⟩
   -- The translations by the adelic vectors `ξ c* J₀` of `Hom(V₀, T)` form an isotropic image,
   -- under whose rational points `θ₀` is invariant.
-  have hφ := V₀.adelicHeisenbergDatum_adelicMulConjTransposeGram T (W.j / 2)
+  have hφ := V₀.adelicHeisenbergDatum_adelicMulConjTransposeGram_eq_one T (W.j / 2)
     W.half_j_mem_skewAdjoint hξ
   have hinv : ∀ γ ∈ principalMatrixProdSubgroup E n₀ p, ∀ f,
       θ₀ (W.dataHeisenbergRep (pairSigns s' s₀) (V₀.adelicMulConjTransposeGram T ξ γ) f) =
