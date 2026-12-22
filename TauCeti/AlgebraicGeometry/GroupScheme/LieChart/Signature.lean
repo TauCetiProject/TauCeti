@@ -41,7 +41,7 @@ a theta family over a field `k` over a local ring, with `b = star β - b₀` and
 public section
 
 open CategoryTheory AlgebraicGeometry TrivSqZeroExt
-open TauCeti.AlgebraicGeometry (dualNumberScale_left)
+open TauCeti.AlgebraicGeometry (dualNumberScale dualNumberScale_left)
 open scoped Matrix CategoryTheory.MonObj
 
 universe u
@@ -115,8 +115,8 @@ theorem IsLieChart.exists_isTangentLine_of_hasSignature {s : Spec B ⟶ S} {U : 
       rw [snd_inr, ← mul_assoc, mul_comm (X i), ← hXi, Finset.sum_mul]
       exact Finset.sum_congr rfl fun j _ ↦ by simp [mul_assoc]
   · -- the substitution `ε ↦ c ε` multiplies the coordinates by `c`
-    refine (h_exu (c * d)).unique ⟨dualNumberScale_comp_mem_infinitesimalPoints c (hL d).1, ?_⟩
-      (hL (c * d))
+    refine (h_exu (c * d)).unique ⟨comp_mem_infinitesimalPoints (k := 𝟙 _) (hL d).1
+      (dualNumberScale s c) (by simp [π]), ?_⟩ (hL (c * d))
     rw [unitCoordinates_comp z hU (preimage_left_eq_top_of_mem_infinitesimalPoints hU (hL d).1)
       _ (dualNumberScale_left s c), (hL d).2]
     funext i

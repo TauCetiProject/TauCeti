@@ -30,8 +30,6 @@ A Lie chart with the signature condition gives a tangent line, by
 
 ## Main results
 
-* `TauCeti.GroupScheme.dualNumberScale_comp_mem_infinitesimalPoints`: the substitution `ε ↦ c ε`
-  maps tangent vectors at the unit to tangent vectors at the unit.
 * `TauCeti.GroupScheme.IsTangentLine`: an injective homomorphism `L` from `B` to the tangent
   vectors at the unit, compatible with the substitutions `ε ↦ c ε`, with `ρ a (L c) = L (χ a * c)`,
   such that `ρ b` maps every tangent vector into the image of `L`.
@@ -63,18 +61,6 @@ namespace TauCeti.GroupScheme
 
 variable {S : Scheme.{u}} {G : Over S} [GrpObj G] [IsCommMonObj G] {O : Type*} [Semiring O]
   {ρ : O →+* End (CommGrp.mk G)} {B : CommRingCat.{u}}
-
-omit [IsCommMonObj G] in
-/-- The substitution `ε ↦ c ε` maps tangent vectors at the unit to tangent vectors at the unit. -/
-theorem dualNumberScale_comp_mem_infinitesimalPoints {s : Spec B ⟶ S} (c : B)
-    {v : Over.mk (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s) ⟶ G}
-    (hv : v ∈ infinitesimalPoints G
-      (Spec.map (CommRingCat.ofHom (fstHom B B B : TrivSqZeroExt B B →+* B)))
-      (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s)) :
-    dualNumberScale s c ≫ v ∈ infinitesimalPoints G
-      (Spec.map (CommRingCat.ofHom (fstHom B B B : TrivSqZeroExt B B →+* B)))
-      (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s) :=
-  comp_mem_infinitesimalPoints (k := 𝟙 _) hv _ (by simp)
 
 variable (ρ) in
 /-- **Tangent lines.** Let `s : Spec B ⟶ S`. The tangent vectors at the unit over `B` are the
