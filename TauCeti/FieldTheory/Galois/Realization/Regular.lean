@@ -30,6 +30,8 @@ constants.
   is algebraically closed gives a regular realization.
 * `TauCeti.HasRegularRealization.hasRealization_ratFunc`: a group with a regular realization
   over `K(T)` is realized over `K(T)`.
+* `TauCeti.HasRegularRealization.of_mulEquiv`: regular realizability depends only on the
+  isomorphism class of the group.
 
 ## References
 
@@ -74,6 +76,16 @@ theorem HasRegularRealization.hasRealization_ratFunc (h : HasRegularRealization 
     HasRealization (RatFunc K) G :=
   let ⟨_, _, _, _, _, ⟨ρ⟩, _⟩ := hasRegularRealization_iff.mp h
   ρ.hasRealization
+
+/-- A group with a regular realization is finite. -/
+theorem HasRegularRealization.finite (h : HasRegularRealization K G) : Finite G :=
+  h.hasRealization_ratFunc.finite
+
+/-- Regular realizability over `K(T)` depends only on the isomorphism class of the group. -/
+theorem HasRegularRealization.of_mulEquiv {G' : Type*} [Group G'] (h : HasRegularRealization K G)
+    (φ : G ≃* G') : HasRegularRealization K G' :=
+  let ⟨_, _, _, _, _, ⟨ρ⟩, _⟩ := hasRegularRealization_iff.mp h
+  (ρ.congr AlgEquiv.refl φ).hasRegularRealization
 
 /-- The **regular inverse Galois problem** over `ℚ`: every finite group is the Galois group of a
 finite Galois extension of `ℚ(T)` in which `ℚ` is algebraically closed. This is an open
