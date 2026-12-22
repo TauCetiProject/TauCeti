@@ -1,0 +1,189 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Combinatorics.Tree.Plane.Lukasiewicz
+public import TauCeti.Topology.Instances.CantorSpace
+public import Mathlib.Dynamics.HittingTime
+
+/-!
+# The first-passage word of an offspring sequence
+
+Read an infinite sequence `x : ℕ → ℕ` as the numbers of children of the successive vertices of a
+plane forest in depth-first order. Its Łukasiewicz walk `TauCeti.forestWalk x` has steps
+`x i - 1 ≥ -1`, so it goes down one unit at a time, and the first `r` trees are complete at the
+first time `τ` at which the walk equals `-r`. This file defines
+`TauCeti.firstPassageWord r x`, the word `[x 0, …, x (τ - 1)]` read up to that time, and `none`
+when the walk never reaches `-r`.
+
+Reading a sequence up to its first passage at `-r` recognizes the words of forests of `r` trees:
+the first-passage word of `x` is `w` exactly when `w` is a forest code for `r` and `x` starts with
+`w` (`TauCeti.firstPassageWord_eq_some_iff`). So the event that the first-passage word is a given
+forest code is a cylinder. For independent offspring numbers this gives the law of the depth-first
+word of a Bienaymé–Galton–Watson forest.
+
+## Main definitions
+
+* `TauCeti.firstPassageWord r x`: the word of `x` up to the first passage of its walk at `-r`.
+
+## Main statements
+
+* `TauCeti.firstPassageWord_eq_some_iff` and `TauCeti.setOf_firstPassageWord_eq_some`: the
+  first-passage words are the forest codes that `x` starts with.
+* `TauCeti.firstPassageWord_eq_none_iff`: there is no first-passage word exactly when the walk
+  never equals `-r`.
+* `TauCeti.hittingAfter_forestWalk_eq_length`: the length of the first-passage word is the hitting
+  time of `-r`.
+* `TauCeti.firstPassageWord_degrees`: a sequence that starts with the word of a forest of `r` trees
+  has this word as its first-passage word at `-r`.
+
+## References
+
+* J.-F. Le Gall, *Random trees and applications*, Probab. Surveys 2 (2005), Proposition 1.1,
+  p. 249, and Corollary 1.6, p. 253.
+* J. Pitman, *Combinatorial stochastic processes*, Lecture Notes in Math. 1875, Springer (2006),
+  §6.2, Lemma 6.3, p. 128.
+-/
+
+public section
+
+namespace TauCeti
+
+variable {r : ℕ} {x : ℕ → ℕ} {w : List ℕ}
+
+/-- On a word that `x` starts with, the Łukasiewicz path is the walk of `x`. -/
+theorem lukasiewiczPath_eq_forestWalk (hx : x ∈ PiNat.wordCylinder w) {j : ℕ}
+    (hj : j ≤ w.length) : w.lukasiewiczPath j = forestWalk x j := by
+  have h := forestWalk_add_eq_lukasiewiczPath (x := x) (i := 0) (k := j) (w := w)
+    (fun i hi ↦ by
+      simp [PiNat.mem_wordCylinder_iff.1 hx i (hi.trans_le hj), hi.trans_le hj]) hj
+  simpa using h.symm
+
+/-- A word that `x` starts with is a forest code for `r` exactly when its length is the first time
+at which the walk of `x` equals `-r`. -/
+theorem isForestCode_iff_forestWalk (hx : x ∈ PiNat.wordCylinder w) :
+    w.IsForestCode r ↔
+      (∀ j < w.length, -(r : ℤ) < forestWalk x j) ∧ forestWalk x w.length = -r := by
+  rw [List.isForestCode_iff, lukasiewiczPath_eq_forestWalk hx le_rfl]
+  exact and_congr_left' (forall₂_congr fun j hj ↦ by rw [lukasiewiczPath_eq_forestWalk hx hj.le])
+
+/-- The walk of an offspring sequence goes down one unit at a time: as long as it has not been at
+`-r`, it is above `-r`. -/
+theorem neg_lt_forestWalk {n : ℕ} (h : ∀ j ≤ n, forestWalk x j ≠ -r) :
+    -(r : ℤ) < forestWalk x n := by
+  induction n with
+  | zero =>
+    have := h 0 le_rfl
+    rw [forestWalk_zero] at this ⊢
+    omega
+  | succ n ih =>
+    have := ih fun j hj ↦ h j (by omega)
+    have := h (n + 1) le_rfl
+    rw [forestWalk_succ] at this ⊢
+    omega
+
+open Classical in
+/-- The first-passage word at `-r` of an offspring sequence `x`: the word `[x 0, …, x (τ - 1)]`,
+where `τ` is the first time at which the walk `∑_{i < τ} (x i - 1)` equals `-r`, and `none` when
+the walk never equals `-r`. -/
+noncomputable def firstPassageWord (r : ℕ) (x : ℕ → ℕ) : Option (List ℕ) :=
+  if h : ∃ n, forestWalk x n = -r then some ((List.range (Nat.find h)).map x) else none
+
+/-- There is no first-passage word at `-r` exactly when the walk never equals `-r`. -/
+@[simp] theorem firstPassageWord_eq_none_iff :
+    firstPassageWord r x = none ↔ ∀ n, forestWalk x n ≠ -r := by
+  simp [firstPassageWord]
+
+/-- The first-passage word of `x` at `-r` is `w` exactly when `w` is a forest code for `r` and `x`
+starts with `w`. -/
+theorem firstPassageWord_eq_some_iff :
+    firstPassageWord r x = some w ↔ w.IsForestCode r ∧ x ∈ PiNat.wordCylinder w := by
+  classical
+  constructor
+  · intro h
+    rw [firstPassageWord] at h
+    split_ifs at h with hex
+    obtain rfl := Option.some_injective _ h
+    have hx : x ∈ PiNat.wordCylinder ((List.range (Nat.find hex)).map x) := by
+      simp [PiNat.mem_wordCylinder_iff]
+    refine ⟨(isForestCode_iff_forestWalk hx).2 ?_, hx⟩
+    rw [List.length_map, List.length_range]
+    exact ⟨fun j hj ↦ neg_lt_forestWalk fun i hi ↦ Nat.find_min hex (hi.trans_lt hj),
+      Nat.find_spec hex⟩
+  · rintro ⟨hw, hx⟩
+    obtain ⟨hlt, heq⟩ := (isForestCode_iff_forestWalk hx).1 hw
+    have hex : ∃ n, forestWalk x n = -r := ⟨_, heq⟩
+    have hfind : Nat.find hex = w.length :=
+      (Nat.find_eq_iff hex).2 ⟨heq, fun j hj ↦ (hlt j hj).ne'⟩
+    rw [firstPassageWord, dite_eq_left hex, hfind, Option.some_inj]
+    exact List.ext_getElem (by simp) fun i _ hi ↦ by
+      simpa using PiNat.mem_wordCylinder_iff.1 hx i hi
+
+/-- The sequences whose first-passage word at `-r` is a given forest code for `r` are those that
+start with it. -/
+theorem setOf_firstPassageWord_eq_some (hw : w.IsForestCode r) :
+    {x | firstPassageWord r x = some w} = PiNat.wordCylinder w := by
+  ext x
+  simp [firstPassageWord_eq_some_iff, hw]
+
+/-- A sequence that starts with the word of a forest of `r` trees has this word as its
+first-passage word at `-r`. -/
+theorem firstPassageWord_degrees {α : Type*} {f : PlaneForest α}
+    (hx : x ∈ PiNat.wordCylinder f.degrees) :
+    firstPassageWord f.length x = some f.degrees :=
+  firstPassageWord_eq_some_iff.2 ⟨f.isForestCode_degrees, hx⟩
+
+/-- The first-passage word at `0` is empty: the walk starts at `0`. -/
+@[simp] theorem firstPassageWord_zero (x : ℕ → ℕ) : firstPassageWord 0 x = some [] := by
+  simp [firstPassageWord_eq_some_iff]
+
+/-- The hitting time of `-r` by the walk is infinite exactly when there is no first-passage
+word. -/
+theorem hittingAfter_forestWalk_eq_top_iff :
+    Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 = ⊤ ↔ firstPassageWord r x = none := by
+  simp [Function.hittingAfter_eq_top_iff]
+
+/-- The length of the first-passage word is the hitting time of `-r` by the walk. -/
+theorem hittingAfter_forestWalk_eq_length (h : firstPassageWord r x = some w) :
+    Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 = w.length := by
+  obtain ⟨hw, hx⟩ := firstPassageWord_eq_some_iff.1 h
+  obtain ⟨hlt, heq⟩ := (isForestCode_iff_forestWalk hx).1 hw
+  refine le_antisymm (Function.hittingAfter_le_of_mem (Nat.zero_le _) heq)
+    (Function.le_hittingAfter_iff.2 fun j _ hj ↦ WithTop.coe_le_coe.2 ?_)
+  by_contra! hj'
+  exact (hlt j hj').ne' hj
+
+/-- The walk first equals `-r` at the finite time `n` exactly when the first-passage word at `-r`
+has length `n`. -/
+theorem hittingAfter_forestWalk_eq_natCast_iff {n : ℕ} :
+    Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 = n ↔
+      ∃ w, firstPassageWord r x = some w ∧ w.length = n := by
+  constructor
+  · intro h
+    have hne : firstPassageWord r x ≠ none := fun hnone ↦
+      WithTop.natCast_ne_top n (h.symm.trans (hittingAfter_forestWalk_eq_top_iff.2 hnone))
+    obtain ⟨w, hw⟩ := Option.ne_none_iff_exists'.1 hne
+    exact ⟨w, hw, by exact_mod_cast (hittingAfter_forestWalk_eq_length hw).symm.trans h⟩
+  · rintro ⟨w, hw, rfl⟩
+    exact hittingAfter_forestWalk_eq_length hw
+
+/-- The walk first equals `-r` at the finite time `n` exactly when it is above `-r` before time `n`
+and equals `-r` at time `n`. -/
+theorem hittingAfter_forestWalk_eq_natCast_iff_forestWalk {n : ℕ} :
+    Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 = n ↔
+      (∀ j < n, -(r : ℤ) < forestWalk x j) ∧ forestWalk x n = -r := by
+  rw [hittingAfter_forestWalk_eq_natCast_iff]
+  constructor
+  · rintro ⟨w, hw, rfl⟩
+    obtain ⟨hw, hx⟩ := firstPassageWord_eq_some_iff.1 hw
+    exact (isForestCode_iff_forestWalk hx).1 hw
+  · intro h
+    have hx : x ∈ PiNat.wordCylinder ((List.range n).map x) := by
+      simp [PiNat.mem_wordCylinder_iff]
+    exact ⟨_, firstPassageWord_eq_some_iff.2
+      ⟨(isForestCode_iff_forestWalk hx).2 (by simpa using h), hx⟩, by simp⟩
+
+end TauCeti

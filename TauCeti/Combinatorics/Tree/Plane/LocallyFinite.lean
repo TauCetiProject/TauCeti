@@ -26,7 +26,8 @@ on their degrees at the addresses of length less than `h`.
 * `TauCeti.LocallyFiniteTree.truncate h T`: the unlabelled plane tree of the vertices of `T` of
   depth at most `h`.
 * `TauCeti.LocallyFiniteTree.toPlaneTree?`: the partial inverse of `toLocallyFinite`, defined on
-  the finite trees.
+  the finite trees, and `TauCeti.LocallyFiniteTree.toPlaneForest?`, its version for lists of
+  trees.
 
 ## Main statements
 
@@ -51,8 +52,9 @@ on their degrees at the addresses of length less than `h`.
   (`TauCeti.LocallyFiniteTree.truncate_height_add_one_eq_iff`).
 * `TauCeti.LocallyFiniteTree.truncate_toLocallyFinite`: truncating a finite plane tree at a
   height at least its own gives it back.
-* `TauCeti.LocallyFiniteTree.toPlaneTree?_eq_some_iff`: `toPlaneTree?` inverts
-  `toLocallyFinite`.
+* `TauCeti.LocallyFiniteTree.toPlaneTree?_eq_some_iff` and
+  `TauCeti.LocallyFiniteTree.toPlaneForest?_eq_some_iff`: `toPlaneTree?` and `toPlaneForest?`
+  invert `toLocallyFinite`.
 
 ## References
 
@@ -405,6 +407,53 @@ theorem toPlaneTree?_eq_none_iff {T : LocallyFiniteTree} :
 @[simp] theorem toPlaneTree?_toLocallyFinite (t : PlaneTree Unit) :
     t.toLocallyFinite.toPlaneTree? = some t :=
   Function.partialInv_left PlaneTree.toLocallyFinite_injective t
+
+/-- The finite plane forest of a list of locally finite trees, when all of them are finite, and
+`none` when one of them is infinite. -/
+noncomputable def toPlaneForest? (L : List LocallyFiniteTree) : Option (PlaneForest Unit) :=
+  L.mapM toPlaneTree?
+
+/-- `toPlaneForest?` inverts `toLocallyFinite` tree by tree. -/
+theorem toPlaneForest?_eq_some_iff {L : List LocallyFiniteTree} {f : PlaneForest Unit} :
+    toPlaneForest? L = some f ↔ f.map PlaneTree.toLocallyFinite = L := by
+  rw [toPlaneForest?, List.mapM_eq_some_iff_forall₂, ← List.forall₂_eq_eq_eq,
+    List.forall₂_map_left_iff]
+  simp only [toPlaneTree?_eq_some_iff]
+  exact ⟨List.Forall₂.flip, List.Forall₂.flip⟩
+
+/-- `toPlaneForest?` is `none` exactly when one of the trees is infinite. -/
+@[simp] theorem toPlaneForest?_eq_none_iff {L : List LocallyFiniteTree} :
+    toPlaneForest? L = none ↔ ∃ T ∈ L, ¬T.IsFinite := by
+  simp [toPlaneForest?, toPlaneTree?_eq_none_iff]
+
+/-- A list of one tree gives the forest of this tree. -/
+@[simp] theorem toPlaneForest?_singleton (T : LocallyFiniteTree) :
+    toPlaneForest? [T] = T.toPlaneTree?.map ([·]) := by
+  simp [toPlaneForest?, Option.map_eq_bind]
+
+/-- The trees of a list have `n` vertices in total, with `n` finite, exactly when they form a finite
+plane forest with `n` vertices. -/
+theorem sum_map_vertexCount_eq_natCast_iff {L : List LocallyFiniteTree} {n : ℕ} :
+    (L.map vertexCount).sum = n ↔ ∃ f, toPlaneForest? L = some f ∧ f.size = n := by
+  have hsize (f : PlaneForest Unit) :
+      ((f.map PlaneTree.toLocallyFinite).map vertexCount).sum = f.size := by
+    rw [PlaneForest.size_def, Nat.cast_list_sum]
+    simp [Function.comp_def]
+  constructor
+  · intro h
+    have hne : toPlaneForest? L ≠ none := by
+      rw [ne_eq, toPlaneForest?_eq_none_iff]
+      rintro ⟨T, hT, hinf⟩
+      rw [← vertexCount_ne_top_iff, not_not] at hinf
+      have hle := List.single_le_sum (l := L.map vertexCount) (by simp) _ (List.mem_map_of_mem hT)
+      rw [h, hinf, top_le_iff] at hle
+      exact ENat.natCast_ne_top n hle
+    obtain ⟨f, hf⟩ := Option.ne_none_iff_exists'.1 hne
+    refine ⟨f, hf, ?_⟩
+    rw [← toPlaneForest?_eq_some_iff.1 hf, hsize] at h
+    exact_mod_cast h
+  · rintro ⟨f, hf, rfl⟩
+    rw [← toPlaneForest?_eq_some_iff.1 hf, hsize]
 
 end LocallyFiniteTree
 

@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.MeasureTheory.Measure.Dirac.Basic
 
 /-! # Probability measure support lemmas
 
@@ -32,6 +33,8 @@ simplifies totalized distribution laws that reduce to zero outside their paramet
 * `MeasureTheory.Measure.measure_singleton_add_measure_singleton_le`: the masses of two distinct
   points add up to at most one.
 * `MeasureTheory.not_isProbabilityMeasure_zero`
+* `MeasureTheory.Measure.ext_of_singleton_of_ne`: on a countable space, probability measures that
+  agree on all singletons but one are equal.
 * `Finset.norm_prod_measureReal_le_one`: a finite product of real masses of a zero-or-probability
   measure has norm at most one.
 
@@ -116,6 +119,25 @@ theorem ext_of_singleton_of_tsum_eq_one {β : Type*} [MeasurableSpace β]
     rw [hts, hsum (hS.mono Set.inter_subset_right)]
   refine Measure.ext fun t ht => ?_
   rw [key μ hμ t ht, key ν hν t ht]
+
+/-- On a countable space with measurable singletons, two probability measures are equal as soon as
+they agree on all singletons but one: the mass of the remaining point is one minus the mass of the
+others. -/
+theorem ext_of_singleton_of_ne {β : Type*} [MeasurableSpace β] [MeasurableSingletonClass β]
+    [Countable β] {μ ν : Measure β} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (a : β)
+    (h : ∀ b ≠ a, μ {b} = ν {b}) : μ = ν := by
+  have hsum (m : Measure β) : m {a}ᶜ = ∑' b : ↥({a}ᶜ : Set β), m {(b : β)} := by
+    rw [← measure_biUnion (Set.to_countable _)
+      (fun _ _ _ _ hne ↦ Set.disjoint_singleton.2 hne) fun _ _ ↦ measurableSet_singleton _,
+      Set.biUnion_of_singleton]
+  have hcompl : μ {a}ᶜ = ν {a}ᶜ := by
+    rw [hsum, hsum]
+    exact tsum_congr fun b ↦ h b b.property
+  refine ext_of_singleton fun b ↦ ?_
+  by_cases hb : b = a
+  · have ha : MeasurableSet ({a}ᶜ : Set β) := (measurableSet_singleton a).compl
+    rw [hb, ← compl_compl ({a} : Set β), prob_compl_eq_one_sub ha, hcompl, prob_compl_eq_one_sub ha]
+  · exact h b hb
 
 end MeasureTheory.Measure
 
