@@ -222,13 +222,6 @@ theorem diffeomorphOfEquivariant_symm_inl {b : B} (p : P b) :
   obtain ⟨q, rfl⟩ := (homeomorph H Q).surjective x; simp
 end ReductionDiffeomorph
 
--- Keep the action on the total space so the homeomorphism's equivariance rule applies
--- before `FiberBundleCore.fiber_op_smul` expands the action on a stored coordinate.
-private theorem smul_homeomorph_eq {M X F : Type*} {E : X → Type*}
-    [TopologicalSpace (TotalSpace F E)] [∀ b, SMul M (E b)] (m : M) (p : TotalSpace F E) :
-    m • homeomorph F E p = homeomorph F E (m • p) := by
-  rw [smul_homeomorph, ← TotalSpace.smul_mk, TotalSpace.eta]
-
 section Congr
 variable {H EH HH : Type*} [NormedAddCommGroup EH] [NormedSpace 𝕜 EH] [TopologicalSpace HH]
   {IH : ModelWithCorners 𝕜 EH HH} [Group H] [TopologicalSpace H] [ContinuousMul H]

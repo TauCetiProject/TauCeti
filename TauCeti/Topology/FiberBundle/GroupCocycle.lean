@@ -388,19 +388,8 @@ lemma homeomorphOfCohomologous_smul {M : Type*} [SMul M F] [SMulCommClass G M F]
       m • homeomorphOfCohomologous U c hc hU indexAt hindex hcontinuous c' hc' hcontinuous' h hh
         hcc' p := by
   obtain ⟨b, v⟩ := p
-  let e := (fiberBundleCoreOfGroupCocycle U c' hc' F hU indexAt hindex hcontinuous').localTriv
-    (indexAt b)
-  -- The chart has base set `U (indexAt b)` by definition. Both the cochain map and the
-  -- scalar action preserve the projection definitionally, so both points lie over `b`.
-  have he : b ∈ e.baseSet := hindex b
-  refine e.toOpenPartialHomeomorph.injOn (e.mem_source.2 he) (e.mem_source.2 he) ?_
-  rw [Trivialization.coe_coe]
-  dsimp only [e]
-  have hchart := localTriv_homeomorphOfCohomologous (F := F) U c hc hU indexAt hindex hcontinuous
-    c' hc' hcontinuous' h hh hcc' (indexAt b) (hindex b)
-  rw [fiberBundleCoreOfGroupCocycle_localTriv_smul, TotalSpace.smul_mk, hchart (m • v), hchart v,
-    fiberBundleCoreOfGroupCocycle_localTriv_mk_smul]
-  exact congrArg (Prod.mk b) (smul_comm _ m _)
+  simp only [TotalSpace.smul_mk, FiberBundleCore.fiber_smul, homeomorphOfCohomologous_apply]
+  exact congrArg (TotalSpace.mk b) (smul_comm (α := F) (h (indexAt b) b)⁻¹ m v)
 
 /-- The inverse homeomorphism between the bundles glued from cohomologous cocycles is equivariant
 for any scalar action on `F` that commutes with the action of `G`. -/
@@ -413,9 +402,9 @@ lemma homeomorphOfCohomologous_symm_smul {M : Type*} [SMul M F] [SMulCommClass G
         hcc').symm (m • p) =
       m • (homeomorphOfCohomologous U c hc hU indexAt hindex hcontinuous c' hc' hcontinuous' h hh
         hcc').symm p := by
-  apply (homeomorphOfCohomologous U c hc hU indexAt hindex hcontinuous c' hc' hcontinuous'
-    h hh hcc').injective
-  rw [Homeomorph.apply_symm_apply, homeomorphOfCohomologous_smul, Homeomorph.apply_symm_apply]
+  obtain ⟨b, v⟩ := p
+  simp only [TotalSpace.smul_mk, FiberBundleCore.fiber_smul, homeomorphOfCohomologous_symm_apply]
+  exact congrArg (TotalSpace.mk b) (smul_comm (α := F) (h (indexAt b) b) m v)
 
 end Cohomologous
 
