@@ -28,6 +28,8 @@ functors.
   same property as an equality of subgroups of points.
 * `TauCeti.CommHopfAlgCat.mapDomain_quotientPointsHom_eq_one`: a morphism kills the points of
   every closed subgroup contained in its kernel.
+* `TauCeti.CommHopfAlgCat.isCentralPoint_of_mapDomain_eq_one`: a point killed by a morphism with
+  central kernel is central.
 -/
 
 public section
@@ -94,6 +96,15 @@ theorem mapDomain_quotientPointsHom_eq_one {I : HopfIdeal R K} (f : H ⟶ K)
   have hu := quotientPointsHom_mem_quotientPointsSubgroup K I A u
   rw [mem_quotientPointsSubgroup_iff] at hu ⊢
   exact fun h hh => hu h (hf hh)
+
+/-- A point killed by a homomorphism with central kernel is a central point of the source group. -/
+theorem isCentralPoint_of_mapDomain_eq_one {f : H ⟶ K}
+    (hker : (kernelHopfIdeal f).IsCentral) {A : Type w} [CommRing A] [Algebra R A]
+    {g : WithConv (K →ₐ[R] A)} (hg : BialgHom.mapDomain f.hom g = 1) :
+    HopfAlgebra.IsCentralPoint g := by
+  apply isCentralPoint_of_mem_quotientPointsSubgroup K _ hker (CommAlgCat.of R A)
+  apply (mapPointsFunctor_app_eq_one_iff f (CommAlgCat.of R A) g).mp
+  rwa [← BialgHom.mapDomain_apply]
 
 end CommHopfAlgCat
 

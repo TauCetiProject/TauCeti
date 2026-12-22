@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Center.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Kernel
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FaithfullyFlatPoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
@@ -28,8 +29,6 @@ The second one compares the adjoint groups of the source and target of a central
 
 ## Main declarations
 
-* `TauCeti.CommHopfAlgCat.exists_injective_mapDomain_eq_mapValue`: points lift along a faithfully
-  flat homomorphism after an injective extension of the value algebra.
 * `TauCeti.CommHopfAlgCat.isCentralPoint_mapDomain_of_faithfullyFlat_comp`: the first statement.
 * `TauCeti.CommHopfAlgCat.isCentralPoint_mapDomain_of_isCentralPoint_mapDomain`: the second
   statement.
@@ -42,45 +41,12 @@ The second one compares the adjoint groups of the source and target of a central
 public section
 
 open CategoryTheory WithConv
-open scoped TensorProduct
 
 namespace TauCeti.CommHopfAlgCat
 
-universe u v w
+universe u v
 
 variable {R : Type u} [CommRing R] {H K L : _root_.CommHopfAlgCat.{v} R}
-
-/-- A point of the target of a faithfully flat affine group homomorphism lifts to the source
-after an injective extension of its value algebra. -/
-theorem exists_injective_mapDomain_eq_mapValue (f : H ⟶ K)
-    (hf : f.hom.toAlgHom.toRingHom.FaithfullyFlat) {B : Type w} [CommRing B] [Algebra R B]
-    (h : WithConv (H →ₐ[R] B)) :
-    ∃ (C : Type (max v w)) (_ : CommRing C) (_ : Algebra R C) (i : B →ₐ[R] C)
-      (l : WithConv (K →ₐ[R] C)),
-      Function.Injective i ∧ BialgHom.mapDomain f.hom l = AlgHom.mapValue i h := by
-  let _ : Algebra H K := f.hom.toAlgHom.toRingHom.toAlgebra
-  let _ : Algebra H B := h.ofConv.toRingHom.toAlgebra
-  have : IsScalarTower R H K := .of_algebraMap_eq fun x ↦ (f.hom.toAlgHom.commutes x).symm
-  have : IsScalarTower R H B := .of_algebraMap_eq fun x ↦ (h.ofConv.commutes x).symm
-  have : Module.FaithfullyFlat H K := hf
-  refine ⟨B ⊗[H] K, inferInstance, inferInstance,
-    (Algebra.TensorProduct.includeLeft : B →ₐ[H] B ⊗[H] K).restrictScalars R,
-    toConv ((Algebra.TensorProduct.includeRight : K →ₐ[H] B ⊗[H] K).restrictScalars R),
-    FaithfulSMul.algebraMap_injective B (B ⊗[H] K), ?_⟩
-  apply ofConv_injective
-  ext x
-  simp only [BialgHom.mapDomain_apply, AlgHom.mapValue_apply, ofConv_toConv]
-  exact ((Algebra.TensorProduct.includeRight : K →ₐ[H] B ⊗[H] K).commutes x).trans
-    ((Algebra.TensorProduct.includeLeft : B →ₐ[H] B ⊗[H] K).commutes x).symm
-
-/-- A point killed by a homomorphism with central kernel is central. -/
-private theorem isCentralPoint_of_mapDomain_eq_one {f : H ⟶ K}
-    (hker : (kernelHopfIdeal f).IsCentral) {A : Type v} [CommRing A] [Algebra R A]
-    {g : WithConv (K →ₐ[R] A)} (hg : BialgHom.mapDomain f.hom g = 1) :
-    HopfAlgebra.IsCentralPoint g := by
-  apply isCentralPoint_of_mem_quotientPointsSubgroup K _ hker (CommAlgCat.of R A)
-  apply (mapPointsFunctor_app_eq_one_iff f (CommAlgCat.of R A) g).mp
-  rwa [← BialgHom.mapDomain_apply]
 
 /-- Let `p : G → Q` have central kernel and let `q : D → G` be such that the composite `D → Q`
 is faithfully flat. Then `q` carries central points to central points. In coordinates `p` and `q`
@@ -102,18 +68,12 @@ theorem isCentralPoint_mapDomain_of_faithfullyFlat_comp {f : H ⟶ K} {g : K ⟶
     have hfl : BialgHom.mapDomain f.hom (BialgHom.mapDomain g.hom l) =
         AlgHom.mapValue i (BialgHom.mapDomain f.hom h) := by
       rw [← hl, _root_.CommHopfAlgCat.hom_comp, BialgHom.mapDomain_comp, MonoidHom.comp_apply]
-    have hfh : BialgHom.mapDomain f.hom (AlgHom.mapValue i h) =
-        AlgHom.mapValue i (BialgHom.mapDomain f.hom h) :=
-      DFunLike.congr_fun (BialgHom.mapValue_mapDomain f.hom i) h
-    rw [map_mul, map_inv, hfl, hfh, inv_mul_cancel]
+    rw [map_mul, map_inv, hfl, BialgHom.mapDomain_mapValue_apply, inv_mul_cancel]
   have hh : AlgHom.mapValue i h = BialgHom.mapDomain g.hom l * c := (mul_inv_cancel_left _ _).symm
   rw [hh]
   refine Commute.mul_right ?_ (hc.commute _).symm
   have hz' := (hz.commute_mapValue (i.comp φ) l).map (BialgHom.mapDomain g.hom)
-  have hgz : BialgHom.mapDomain g.hom (AlgHom.mapValue (i.comp φ) z) =
-      AlgHom.mapValue (i.comp φ) (BialgHom.mapDomain g.hom z) :=
-    DFunLike.congr_fun (BialgHom.mapValue_mapDomain g.hom (i.comp φ)) z
-  rwa [AlgHom.mapValue_mapValue, ← hgz]
+  rwa [AlgHom.mapValue_mapValue, ← BialgHom.mapDomain_mapValue_apply]
 
 /-- Let `p : G → Q` have central kernel, and let `π : G → P` be faithfully flat and kill the
 kernel of `p`. Then `π` carries each point of `G` whose image in `Q` is central to a central
@@ -130,7 +90,7 @@ theorem isCentralPoint_mapDomain_of_isCentralPoint_mapDomain {f : H ⟶ K} {g : 
   let y := AlgHom.mapValue (i.comp φ) x
   have hy (M : _root_.CommHopfAlgCat.{v} R) (m : M ⟶ K) : BialgHom.mapDomain m.hom y =
       AlgHom.mapValue (i.comp φ) (BialgHom.mapDomain m.hom x) :=
-    DFunLike.congr_fun (BialgHom.mapValue_mapDomain m.hom (i.comp φ)) x
+    BialgHom.mapDomain_mapValue_apply m.hom (i.comp φ) x
   -- The images of `y` and `l` in `Q` commute, so their commutator lies in the kernel of `π`.
   have hcomm : Commute (BialgHom.mapDomain f.hom y) (BialgHom.mapDomain f.hom l) :=
     hy H f ▸ hx.commute_mapValue (i.comp φ) _

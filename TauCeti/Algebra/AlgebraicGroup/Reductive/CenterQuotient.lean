@@ -35,10 +35,14 @@ dimension.
 
 ## Main declarations
 
+* `TauCeti.reductiveCommHopfAlgProperty.faithfullyFlat_comp_mkQuotient_derivedDefiningIdeal`:
+  the comparison `G_der → G/Z(G)` is a quotient homomorphism.
 * `TauCeti.reductiveCommHopfAlgProperty.map_centerDefiningIdeal_mkQuotient_derivedDefiningIdeal`:
   the center of `G_der` is the intersection of `G_der` with the center of `G`.
 * `TauCeti.reductiveCommHopfAlgProperty.adjointSemisimple_centerQuotient`: the quotient of a
   reductive group by its center is an adjoint semisimple group.
+* `TauCeti.reductiveCommHopfAlgProperty.isIso_centerQuotientι_centerQuotient`: the adjoint group
+  is its own center quotient.
 * `TauCeti.reductiveCommHopfAlgProperty.map_centerDefiningIdeal_eq`: the inverse image of the
   center under a quotient homomorphism with central kernel is the center.
 
@@ -57,9 +61,10 @@ universe u
 
 variable {k : Type u} [Field k] [CharZero k] {G Q : FiniteTypeCommHopfAlgCat.{u, u} k}
 
-/-- Restricting a quotient of a reductive group by its center to the derived subgroup is again a
-quotient homomorphism: the center quotient is semisimple, hence equal to its derived subgroup. -/
-private theorem faithfullyFlat_comp_mkQuotient_derivedDefiningIdeal
+/-- The comparison `G_der → G^ad` is a quotient homomorphism: if `G → Q` is a quotient of a
+reductive group by its center, then its restriction `G_der → Q` to the derived subgroup is
+faithfully flat. Indeed `Q` is semisimple, hence equal to its derived subgroup. -/
+theorem faithfullyFlat_comp_mkQuotient_derivedDefiningIdeal
     (hG : reductiveCommHopfAlgProperty k G) (f : Q.obj ⟶ G.obj)
     (hf : f.hom.toAlgHom.toRingHom.FaithfullyFlat)
     (hker : CommHopfAlgCat.kernelHopfIdeal f = CommHopfAlgCat.centerDefiningIdeal G.obj) :
@@ -124,6 +129,12 @@ theorem adjointSemisimple_centerQuotient (hG : reductiveCommHopfAlgProperty k G)
   (adjointSemisimpleCommHopfAlgProperty_iff _).mpr
     (hG.centerDefiningIdeal_eq_augmentation_of_kernel_eq_center G.centerQuotientι
       G.faithfullyFlat_centerQuotientι G.kernelHopfIdeal_centerQuotientι_eq)
+
+/-- The adjoint group `G/Z(G)` of a reductive group is its own center quotient. -/
+theorem isIso_centerQuotientι_centerQuotient (hG : reductiveCommHopfAlgProperty k G) :
+    IsIso G.centerQuotient.centerQuotientι :=
+  FiniteTypeCommHopfAlgCat.isIso_centerQuotientι_iff.mpr
+    ((adjointSemisimpleCommHopfAlgProperty_iff _).mp hG.adjointSemisimple_centerQuotient)
 
 /-- The inverse image of the center under a quotient homomorphism with central kernel from a
 reductive group is the center. The homomorphism need not be an isogeny. -/

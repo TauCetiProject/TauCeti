@@ -100,13 +100,12 @@ theorem cotangentSpaceMap_injective_of_injective (f : H ⟶ K) (hf : Function.In
 induces a surjection on Lie algebras written as duals of cotangent spaces. -/
 theorem dualCotangentMap_surjective_of_injective (f : H ⟶ K) (hf : Function.Injective f.hom) :
     Function.Surjective (Derivation.dualCotangentMap f.hom) := by
-  intro y
-  obtain ⟨x, hx⟩ := LinearMap.dualMap_surjective_of_injective
-    (cotangentSpaceMap_injective_of_injective f hf) y
-  refine ⟨x, LinearMap.ext fun c ↦ ?_⟩
-  obtain ⟨a, rfl⟩ := cotangentMap_surjective k H c
-  rw [Derivation.dualCotangentMap_apply_cotangentMap, ← hx, LinearMap.dualMap_apply,
-    cotangentSpaceMap_cotangentMap]
+  have h : Derivation.dualCotangentMap f.hom = (cotangentSpaceMap f.hom).dualMap := by
+    ext y c
+    obtain ⟨a, rfl⟩ := cotangentMap_surjective k H c
+    simp
+  rw [h]
+  exact LinearMap.dualMap_surjective_of_injective (cotangentSpaceMap_injective_of_injective f hf)
 
 /-- Over a field of characteristic zero, the cotangent map at the identity is injective exactly
 when the coordinate kernel lies in the square of the augmentation ideal. -/

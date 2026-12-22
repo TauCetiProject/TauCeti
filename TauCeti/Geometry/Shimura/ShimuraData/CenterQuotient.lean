@@ -60,12 +60,6 @@ local notation "Fℝ" => CommHopfAlgCat.baseChangeFunctor (k := ℚ) (K := ℝ)
 
 variable (D : PureDatum)
 
-/-- The adjoint group of a pure Shimura datum is its own center quotient. -/
-private theorem isIso_centerQuotientι_centerQuotient :
-    IsIso D.G.obj.centerQuotient.centerQuotientι :=
-  FiniteTypeCommHopfAlgCat.isIso_centerQuotientι_iff.mpr
-    ((adjointSemisimpleCommHopfAlgProperty_iff _).mp D.G.property.adjointSemisimple_centerQuotient)
-
 /-- The three axioms hold for every member of the class of composites with the projection to the
 adjoint group. -/
 private theorem adjoint_axioms
@@ -78,7 +72,7 @@ private theorem adjoint_axioms
       IsNontrivialOnRationalQuotients
         (CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotient.centerQuotientι ≫ x) := by
   obtain ⟨h⟩ := (inferInstance : Nonempty D.Point)
-  have := D.isIso_centerQuotientι_centerQuotient
+  have := D.G.property.isIso_centerQuotientι_centerQuotient
   -- It suffices to check the axioms on the image of one member of `X`.
   let E := ofHom ⟨D.G.obj.centerQuotient, D.G.property.semisimple_centerQuotient.reductive⟩
     (CommHopfAlgCat.baseChangeMap D.G.obj.centerQuotientι ≫ h.val)
@@ -241,11 +235,14 @@ theorem isIso_adjointMap (f : D ⟶ E) (hf : Function.Injective f.comap.hom)
     exact D.G.property.map_centerDefiningIdeal_eq f.comap hf hker
 
 /-- The adjoint datum of a torus datum has trivial group. -/
-theorem augmentation_adjoint_ofTorus (T : TorusCommHopfAlgCat ℚ)
+theorem augmentation_adjoint_ofTorus_eq_bot (T : TorusCommHopfAlgCat ℚ)
     (h : (Fℝ).obj T.obj.obj ⟶ S₀) :
-    HopfIdeal.augmentation ℚ (ofTorus T h).adjoint.G.obj.obj = ⊥ :=
+    HopfIdeal.augmentation ℚ (ofTorus T h).adjoint.G.obj.obj = ⊥ := by
   have := torusCommHopfAlgProperty.isCocomm ℚ T.obj T.property
-  T.obj.augmentation_centerQuotient_eq_bot_of_isCocomm
+  have hG : (ofTorus T h).adjoint.G.obj = T.obj.centerQuotient := by
+    simp only [adjoint_G, ofTorus_G]
+  rw [hG]
+  exact T.obj.augmentation_centerQuotient_eq_bot_of_isCocomm
 
 end
 
