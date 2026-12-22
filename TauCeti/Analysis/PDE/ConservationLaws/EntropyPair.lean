@@ -136,7 +136,7 @@ theorem fderiv_entropyFlux (h : IsEntropyPair f U η q) (hu : u ∈ U) (j : ι) 
 /-- **Regularity of entropy fluxes.** On an open set on which the entropy and the flux component
 `fⱼ` are of class `C^(n+1)`, the entropy flux `qⱼ` is of class `C^(n+1)`, since its derivative
 `Dη ∘ Dfⱼ` is of class `Cⁿ`. -/
-theorem contDiffOn_entropyFlux (h : IsEntropyPair f U η q) (hU : IsOpen U) {n : ℕ} {j : ι}
+theorem contDiffOn_entropyFlux (h : IsEntropyPair f U η q) (hU : IsOpen U) {n : ℕ∞} {j : ι}
     (hη : ContDiffOn ℝ (n + 1) η U) (hf : ContDiffOn ℝ (n + 1) (f j) U) :
     ContDiffOn ℝ (n + 1) (q j) U := by
   rw [contDiffOn_succ_iff_fderiv_of_isOpen hU]

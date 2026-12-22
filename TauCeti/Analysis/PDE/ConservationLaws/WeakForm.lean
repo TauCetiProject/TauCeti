@@ -12,9 +12,8 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
-import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.Topology.ContinuousMap.ZeroAtInfty
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -29,8 +28,8 @@ support on `ℝ × ℝ` gives the weak form
 
 whose boundary term on `t = 0` carries the trace of `A`. This is the identity that the weak
 solutions of `∂ₜu + ∂ₓf(u) = 0` (`A = u`, `B = f(u)`) and the entropy-admissible solutions
-(`A = η(u)`, `B = q(u)`, with `≤ 0` in place of `= 0`) satisfy; for classical solutions it holds
-with equality.
+(`A = η(u)`, `B = q(u)`, with `≥ 0` in place of `= 0` for nonnegative `φ`, the weak form of
+`∂ₜη(u) + ∂ₓq(u) ≤ 0`) satisfy; for classical solutions it holds with equality.
 
 ## Main results
 
@@ -52,22 +51,6 @@ open MeasureTheory Set Filter Function
 namespace TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-omit [NormedSpace ℝ F] in
-/-- A function on `ℝ × ℝ` that is continuous on the closed half-plane `t ≥ 0` and vanishes off a
-compact set is integrable on the open half-plane `t > 0`. -/
-private theorem integrable_prod_restrict_Ioi {g : ℝ × ℝ → F} {K : Set (ℝ × ℝ)}
-    (hK : IsCompact K) (hg : ContinuousOn g {z | 0 ≤ z.1}) (hgK : ∀ z ∉ K, g z = 0) :
-    Integrable g ((volume.restrict (Ioi 0)).prod volume) := by
-  have hH : IsClosed {z : ℝ × ℝ | 0 ≤ z.1} := isClosed_le continuous_const continuous_fst
-  have h : IntegrableOn g {z : ℝ × ℝ | 0 ≤ z.1} (volume.prod volume) :=
-    ((hg.mono inter_subset_right).integrableOn_compact (hK.inter_right hH)).of_forall_sdiff_eq_zero
-      hH.measurableSet fun z hz ↦ hgK z fun hzK ↦ hz.2 ⟨hzK, hz.1⟩
-  have hμ : (volume.restrict (Ioi (0 : ℝ))).prod (volume : Measure ℝ) =
-      (volume.prod volume).restrict (Ioi 0 ×ˢ univ) := by
-    rw [← Measure.prod_restrict, Measure.restrict_univ]
-  rw [hμ]
-  exact h.mono_set fun z hz ↦ le_of_lt hz.1
 
 variable {φ : ℝ × ℝ → ℝ}
 
