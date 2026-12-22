@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Localization.Away.Basic
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Map
 
 import TauCeti.RingTheory.Etale.Lifting
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Infinitesimal Fontaine thickenings
@@ -158,22 +159,13 @@ theorem algebraMap_map_mem_ker_fontaineThetaInvertP_pow (f : R →+* S) (n : ℕ
     {z : WittVector p (PreTilt R p)} (hz : z ∈ RingHom.ker (fontaineTheta R p) ^ n) :
     algebraMap (WittVector p (PreTilt S p)) (Localization.Away (p : WittVector p (PreTilt S p)))
         (WittVector.map (PreTilt.map p f) z) ∈ RingHom.ker (fontaineThetaInvertP S p) ^ n := by
-  have hle : (RingHom.ker (fontaineTheta R p)).map
-      (algebraMap (WittVector p (PreTilt R p))
-        (Localization.Away (p : WittVector p (PreTilt R p)))) ≤
-      RingHom.ker (fontaineThetaInvertP R p) := by
-    rw [Ideal.map_le_iff_le_comap]
-    intro w hw
-    rw [Ideal.mem_comap, RingHom.mem_ker, fontaineThetaInvertP_algebraMap, RingHom.mem_ker.mp hw,
-      map_zero]
-  have hR : algebraMap _ (Localization.Away (p : WittVector p (PreTilt R p))) z ∈
-      RingHom.ker (fontaineThetaInvertP R p) ^ n := by
-    refine Ideal.pow_right_mono hle n ?_
-    rw [← Ideal.map_pow]
-    exact Ideal.mem_map_of_mem _ hz
-  have hS := ((Ideal.pow_right_mono (ker_fontaineThetaInvertP_le_comap p f) n).trans
-    (Ideal.le_comap_pow _ n)) hR
-  rwa [Ideal.mem_comap, Localization.awayNatCastMap_algebraMap] at hS
+  have h : RingHom.ker (fontaineTheta R p) ≤ (RingHom.ker (fontaineThetaInvertP S p)).comap
+      ((Localization.awayNatCastMap p (WittVector.map (PreTilt.map p f))).comp
+        (algebraMap _ (Localization.Away (p : WittVector p (PreTilt R p))))) := fun w hw ↦
+    ker_fontaineThetaInvertP_le_comap p f <| by
+      rw [RingHom.mem_ker, fontaineThetaInvertP_algebraMap, RingHom.mem_ker.mp hw, map_zero]
+  have hS := Ideal.map_mem_pow_of_le_comap _ h hz
+  rwa [RingHom.comp_apply, Localization.awayNatCastMap_algebraMap] at hS
 
 /-- The ring homomorphism `fontaineThickening R p n →+* fontaineThickening S p n` induced by `f`. -/
 noncomputable def fontaineThickeningMap (n : ℕ) (f : R →+* S) :

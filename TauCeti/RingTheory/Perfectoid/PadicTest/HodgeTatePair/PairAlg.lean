@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.PadicTest.Thickening.Basic
 public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.HodgeTateMap
-public import Mathlib.RingTheory.LocalRing.Pullback
+public import TauCeti.RingTheory.Pullback
 
 import Mathlib.Algebra.TrivSqZeroExt.Ideal
 
@@ -193,26 +193,24 @@ private theorem pairRingMapFst_apply {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x 
 /-- The map `B_{S,M} → B_{S',M'}` of a map of pairs `(f, (φ₀, φ₁))`:
 `(b, (s, m)) ↦ (f(b) + ι(φ₀ m), (f(s), φ₁ m))`. -/
 def pairRingMap {P Q : HodgeTatePair p R} (f : P ⟶ Q) : P.pairRing →+* Q.pairRing :=
-  RingHom.codRestrict
-    ((pairRingMapFst hker hτ f).prod
-      ((sqZeroMap f).comp (RingHom.pullbackSnd _ _)))
-    Q.pairRing fun x ↦ by
-      rw [mem_pairRing, RingHom.prod_apply, RingHom.comp_apply, pairRingMapFst_apply,
-        thickeningProj_thickeningMap_add_thickeningι, thickeningProj_pairRing, fst_sqZeroMap,
-        RingHom.comp_apply, Subring.coe_subtype, RingHom.coe_snd]
+  RingHom.pullbackLift _ _ (pairRingMapFst hker hτ f)
+    ((sqZeroMap f).comp (RingHom.pullbackSnd _ _)) <| RingHom.ext fun x ↦
+      -- both legs send `(b, (s, m))` to `f(θ(b)) = f(s)` in `T'`
+      (thickeningProj_thickeningMap_add_thickeningι hker hτ f _ _).trans <|
+        (congrArg _ (thickeningProj_pairRing x)).trans (fst_sqZeroMap f x.val.2).symm
 
 /-- The `B_{S'}` component of `pairRingMap f (b, (s, m))` is `f(b) + ι(φ₀ m)`. -/
 @[simp]
 theorem pairRingMap_apply_val_fst {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x : P.pairRing) :
     (pairRingMap hker hτ f x).val.1 = thickeningMap f.testHom x.val.1 +
       Q.test.thickeningι hker hτ (f.modHom (P.freeModuleULiftEquiv x.val.2.snd)).fst :=
-  (rfl)
+  congrArg Prod.fst (RingHom.coe_pullbackLift_apply _ _ _ x)
 
 /-- The `T' ⊕ M'` component of `pairRingMap f (b, (s, m))` is `sqZeroMap f (s, m)`. -/
 @[simp]
 theorem pairRingMap_apply_val_snd {P Q : HodgeTatePair p R} (f : P ⟶ Q) (x : P.pairRing) :
     (pairRingMap hker hτ f x).val.2 = sqZeroMap f x.val.2 :=
-  (rfl)
+  congrArg Prod.snd (RingHom.coe_pullbackLift_apply _ _ _ x)
 
 /-- `pairRingMap` sends identities to identities. -/
 @[simp]
@@ -257,11 +255,9 @@ variable {k : Type u} [CommRing k] (ρ : k →+* fontaineThickening R p 2)
 
 /-- The `k`-algebra structure `t ↦ (ρ(t), θ(ρ(t)))` of `B_{S,M}` induced by `ρ : k →+* B_R`. -/
 def pairRingAlgebraMap (P : HodgeTatePair p R) : k →+* P.pairRing :=
-  RingHom.codRestrict
-    ((P.test.thickeningStructureMap.comp ρ).prod ((inlHom P.GenericRing _).comp
-      (P.test.genericStructureMap.comp ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ))))
-    P.pairRing fun t ↦
-      (P.mem_pairRing _).mpr (P.test.thickeningProj_thickeningStructureMap (ρ t))
+  RingHom.pullbackLift _ _ (P.test.thickeningStructureMap.comp ρ) ((inlHom P.GenericRing _).comp
+      (P.test.genericStructureMap.comp ((fontaineThickeningProj R p 2 two_ne_zero).comp ρ))) <|
+    RingHom.ext fun t ↦ P.test.thickeningProj_thickeningStructureMap (ρ t)
 
 omit [Perfectoid.IsIntegralPerfectoid p R] in
 /-- `pairRingAlgebraMap ρ` sends `t` to `(ρ(t), θ(ρ(t)))`. -/
@@ -269,7 +265,7 @@ omit [Perfectoid.IsIntegralPerfectoid p R] in
 theorem pairRingAlgebraMap_apply_val (P : HodgeTatePair p R) (t : k) :
     (pairRingAlgebraMap ρ P t).val = (P.test.thickeningStructureMap (ρ t),
       inl (P.test.genericStructureMap (fontaineThickeningProj R p 2 two_ne_zero (ρ t)))) :=
-  (rfl)
+  RingHom.coe_pullbackLift_apply _ _ _ t
 
 omit [Perfectoid.IsIntegralPerfectoid p R] in
 /-- The projection `B_{S,M} → T` carries the `k`-algebra structure of `B_{S,M}` to that of `T`. -/
@@ -337,15 +333,18 @@ def pairAlgToSqZero :
       CommAlgCat.HodgePair.sqZeroExt where
   app P :=
     let : Algebra k P.pairRing := (pairRingAlgebraMap ρ P).toAlgebra
-    -- `commutes'`: the `T ⊕ M` component of `pairRingAlgebraMap ρ P t` is `inl (θ(ρ(t)))` by
-    -- definition (`pairRingAlgebraMap_apply_val`), which is the algebra map of `T ⊕ M` for the
+    -- `commutes'`: the `T ⊕ M` component of `pairRingAlgebraMap ρ P t` is `inl (θ(ρ(t)))`
+    -- (`pairRingAlgebraMap_apply_val`), which is by definition the algebra map of `T ⊕ M` for the
     -- structure `k → R[1/p] → T` that `toHodgePair` puts on `T`.
     CommAlgCat.ofHom
-      { RingHom.pullbackSnd _ _ with commutes' := fun _ ↦ rfl }
+      { RingHom.pullbackSnd P.test.thickeningProj
+          (TrivSqZeroExt.fstHom P.GenericRing P.GenericRing
+            (ULift.{u} (Fin P.rank) → P.GenericRing)).toRingHom with
+        commutes' := fun t ↦ congrArg Prod.snd (pairRingAlgebraMap_apply_val ρ P t) }
   naturality {P Q} f := by
     apply ConcreteCategory.hom_ext
-    intro x
-    exact sqZeroMap_eq_sqZeroExt_map _ f x.val.2
+    intro (x : P.pairRing)
+    exact (pairRingMap_apply_val_snd hker hτ f x).trans (sqZeroMap_eq_sqZeroExt_map _ f x.val.2)
 
 /-- On elements, `pairAlgToSqZero` is the second projection. -/
 @[simp]
