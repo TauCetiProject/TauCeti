@@ -28,12 +28,17 @@ divisions cleared.
 * `Representation.IsAbsolutelyIrreducible.finrank_smul_sum_conj`: the average of an endomorphism.
 * `Representation.IsAbsolutelyIrreducible.finrank_mul_sum_toMatrix_mul`: the orthogonality
   relations.
-* `Representation.IsMatrixCoeffOrthogonal`: the orthogonality relations with a constant `c`, over a
-  commutative ring. They persist under extension of scalars
-  (`Representation.IsMatrixCoeffOrthogonal.baseChange`), and imply that the operators `ρ g` span all
-  endomorphisms (`Representation.IsMatrixCoeffOrthogonal.span_range_eq_top`), hence over a field
-  that `ρ` is absolutely irreducible
-  (`Representation.IsMatrixCoeffOrthogonal.isAbsolutelyIrreducible`).
+* `Representation.IsMatrixCoefficientOrthogonal`: the orthogonality relations with a constant `c`,
+  over a commutative ring. An absolutely irreducible representation satisfies them with
+  `c = n / |G|` when `|G|` is not zero in the field
+  (`Representation.IsAbsolutelyIrreducible.isMatrixCoefficientOrthogonal`). They persist under
+  extension of scalars (`Representation.IsMatrixCoefficientOrthogonal.baseChange`), descend along an
+  injective one (`Representation.IsMatrixCoefficientOrthogonal.of_baseChange`), and imply that the
+  operators `ρ g` span all endomorphisms
+  (`Representation.IsMatrixCoefficientOrthogonal.span_range_eq_top`), hence over a field that `ρ` is
+  absolutely irreducible (`Representation.IsMatrixCoefficientOrthogonal.isAbsolutelyIrreducible`).
+  Averaging a diagonal matrix coefficient over conjugates gives the trace
+  (`Representation.IsMatrixCoefficientOrthogonal.mul_sum_toMatrix_conj_eq_trace`).
 
 ## References
 
@@ -57,8 +62,9 @@ variable {R G L : Type*} [CommRing R] [Group G] [Fintype G] [AddCommGroup L] [Mo
 satisfy the orthogonality relations with constant `c`: with `M g` the matrix of `ρ g`,
 `c ∑ g, M(g⁻¹) i j · M(g) l m` is `1` if `i = m` and `j = l`, and `0` otherwise. For an absolutely
 irreducible representation of dimension `n` over a field, `c` is `n / |G|` when this makes sense
-(`Representation.IsAbsolutelyIrreducible.finrank_mul_sum_toMatrix_mul`). -/
-structure IsMatrixCoeffOrthogonal (ρ : Representation R G L) (β : Basis ι R L) (c : R) : Prop where
+(`Representation.IsAbsolutelyIrreducible.isMatrixCoefficientOrthogonal`). -/
+structure IsMatrixCoefficientOrthogonal (ρ : Representation R G L) (β : Basis ι R L) (c : R) :
+    Prop where
   /-- The orthogonality relations. -/
   mul_sum_toMatrix_mul : ∀ i j l m, c * ∑ g, toMatrix β β (ρ g⁻¹) i j * toMatrix β β (ρ g) l m =
     if i = m ∧ j = l then 1 else 0
@@ -66,18 +72,54 @@ structure IsMatrixCoeffOrthogonal (ρ : Representation R G L) (β : Basis ι R L
 variable {β : Basis ι R L} {c : R} {ρ : Representation R G L}
 
 /-- The orthogonality relations persist under extension of scalars. -/
-theorem IsMatrixCoeffOrthogonal.baseChange (h : ρ.IsMatrixCoeffOrthogonal β c) (A : Type*)
-    [CommRing A] [Algebra R A] :
-    (ρ.baseChange A).IsMatrixCoeffOrthogonal (Algebra.TensorProduct.basis A β)
+theorem IsMatrixCoefficientOrthogonal.baseChange (h : ρ.IsMatrixCoefficientOrthogonal β c)
+    (A : Type*) [CommRing A] [Algebra R A] :
+    (ρ.baseChange A).IsMatrixCoefficientOrthogonal (Algebra.TensorProduct.basis A β)
       (algebraMap R A c) := by
   refine ⟨fun i j l m ↦ ?_⟩
   have := congrArg (algebraMap R A) (h.mul_sum_toMatrix_mul i j l m)
   simpa [baseChange_apply, LinearMap.toMatrix_baseChange, apply_ite] using this
 
+/-- The orthogonality relations descend along an injective extension of scalars. -/
+theorem IsMatrixCoefficientOrthogonal.of_baseChange {A : Type*} [CommRing A] [Algebra R A]
+    (hA : Function.Injective (algebraMap R A))
+    (h : (ρ.baseChange A).IsMatrixCoefficientOrthogonal (Algebra.TensorProduct.basis A β)
+      (algebraMap R A c)) :
+    ρ.IsMatrixCoefficientOrthogonal β c := by
+  refine ⟨fun i j l m ↦ hA ?_⟩
+  have := h.mul_sum_toMatrix_mul i j l m
+  simpa [baseChange_apply, LinearMap.toMatrix_baseChange, apply_ite] using this
+
+/-- Averaging a diagonal matrix coefficient over conjugates gives the trace: with `M g` the matrix
+of `ρ g`, `c ∑ x, M((x⁻¹ g x)⁻¹) i i = tr(ρ(g⁻¹))`. -/
+theorem IsMatrixCoefficientOrthogonal.mul_sum_toMatrix_conj_eq_trace
+    (h : ρ.IsMatrixCoefficientOrthogonal β c) (i : ι) (g : G) :
+    c * ∑ x, toMatrix β β (ρ (x⁻¹ * g * x)⁻¹) i i = LinearMap.trace R L (ρ g⁻¹) := by
+  have hx (x : G) : toMatrix β β (ρ (x⁻¹ * g * x)⁻¹) i i =
+      ∑ j, ∑ l, toMatrix β β (ρ g⁻¹) j l *
+        (toMatrix β β (ρ x⁻¹) i j * toMatrix β β (ρ x) l i) := by
+    have hρ : ρ (x⁻¹ * g * x)⁻¹ = ρ x⁻¹ * (ρ g⁻¹ * ρ x) := by
+      rw [← map_mul ρ, ← map_mul ρ]
+      exact congrArg ρ (by group)
+    rw [hρ, LinearMap.toMatrix_mul, LinearMap.toMatrix_mul, Matrix.mul_apply]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [Matrix.mul_apply, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun l _ ↦ mul_left_comm _ _ _
+  simp_rw [hx]
+  rw [Finset.sum_comm, Finset.mul_sum, LinearMap.trace_eq_matrix_trace R β, Matrix.trace]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Finset.sum_comm, Finset.mul_sum, Finset.sum_eq_single j]
+  · rw [← Finset.mul_sum, mul_left_comm, h.mul_sum_toMatrix_mul i j j i]
+    simp
+  · intro l _ hl
+    rw [← Finset.mul_sum, mul_left_comm, h.mul_sum_toMatrix_mul i j l i]
+    simp [hl.symm]
+  · simp
+
 /-- Fourier inversion for the elementary matrices: the operator with matrix `Eⱼᵢ` is a combination
 of the operators `ρ g`. -/
-theorem IsMatrixCoeffOrthogonal.sum_smul_eq_toLin_single
-    (h : ρ.IsMatrixCoeffOrthogonal β c) (i j : ι) :
+theorem IsMatrixCoefficientOrthogonal.sum_smul_eq_toLin_single
+    (h : ρ.IsMatrixCoefficientOrthogonal β c) (i j : ι) :
     ∑ g, (c * toMatrix β β (ρ g⁻¹) i j) • ρ g = Matrix.toLin β β (Matrix.single j i 1) := by
   apply (toMatrix β β).injective
   ext l m
@@ -87,7 +129,7 @@ theorem IsMatrixCoeffOrthogonal.sum_smul_eq_toLin_single
   simp [and_comm]
 
 /-- A representation satisfying the orthogonality relations spans the endomorphisms. -/
-theorem IsMatrixCoeffOrthogonal.span_range_eq_top (h : ρ.IsMatrixCoeffOrthogonal β c) :
+theorem IsMatrixCoefficientOrthogonal.span_range_eq_top (h : ρ.IsMatrixCoefficientOrthogonal β c) :
     Submodule.span R (Set.range ρ) = ⊤ := by
   refine eq_top_iff.2 fun X _ ↦ ?_
   have hX : X = ∑ j, ∑ i, toMatrix β β X j i •
@@ -103,9 +145,9 @@ theorem IsMatrixCoeffOrthogonal.span_range_eq_top (h : ρ.IsMatrixCoeffOrthogona
 
 /-- Over a field, a representation satisfying the orthogonality relations is absolutely
 irreducible. -/
-theorem IsMatrixCoeffOrthogonal.isAbsolutelyIrreducible {k V : Type*} [Field k] [AddCommGroup V]
-    [Module k V] [Nonempty ι] {β : Basis ι k V} {c : k} {ρ : Representation k G V}
-    (h : ρ.IsMatrixCoeffOrthogonal β c) :
+theorem IsMatrixCoefficientOrthogonal.isAbsolutelyIrreducible {k V : Type*} [Field k]
+    [AddCommGroup V] [Module k V] [Nonempty ι] {β : Basis ι k V} {c : k} {ρ : Representation k G V}
+    (h : ρ.IsMatrixCoefficientOrthogonal β c) :
     ρ.IsAbsolutelyIrreducible :=
   ⟨by rw [finrank_eq_card_basis β]; exact Fintype.card_pos, h.span_range_eq_top⟩
 
@@ -161,6 +203,18 @@ theorem IsAbsolutelyIrreducible.finrank_mul_sum_toMatrix_mul (hρ : ρ.IsAbsolut
   rw [h]
   by_cases hi : i = m <;> by_cases hj : j = l <;>
     simp [hi, hj, Matrix.one_apply, eq_comm]
+
+/-- **Orthogonality of matrix coefficients**, as the predicate: when `|G|` is not zero in `k`, the
+matrix coefficients of an absolutely irreducible representation of dimension `n` satisfy the
+orthogonality relations with constant `n / |G|`. -/
+theorem IsAbsolutelyIrreducible.isMatrixCoefficientOrthogonal (hρ : ρ.IsAbsolutelyIrreducible)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (β : Basis ι k V) (hG : (Nat.card G : k) ≠ 0) :
+    ρ.IsMatrixCoefficientOrthogonal β (finrank k V / Nat.card G) := by
+  refine ⟨fun i j l m ↦ ?_⟩
+  rw [div_mul_eq_mul_div, hρ.finrank_mul_sum_toMatrix_mul β i j l m]
+  split_ifs
+  · exact div_self hG
+  · exact zero_div _
 
 end Field
 

@@ -28,7 +28,7 @@ ideal because iterated Frobenius on the residue field is injective.
 
 * `IsLocalRing.isUnit_natCast_iff_not_dvd`: `n` is a unit of a local ring `R` exactly when
   the residue characteristic of `R` does not divide `n`.
-* `IsLocalRing.exists_mul_natCast_eq_iff_ordProj_dvd`: in a local domain of characteristic `0` and
+* `IsLocalRing.natCast_dvd_natCast_iff_ordProj_dvd`: in a local domain of characteristic `0` and
   residue characteristic `p`, the natural number `N` divides `n` in `R` exactly when the `p`-part of
   `N` divides `n` in `ℕ`.
 * `IsLocalRing.natCast_ringChar_mem_maximalIdeal`: the residue characteristic lies in the
@@ -55,14 +55,15 @@ theorem isUnit_natCast_iff_not_dvd {R : Type*} [CommRing R] [IsLocalRing R]
   rw [← IsLocalRing.residue_ne_zero_iff_isUnit, map_natCast, ne_eq, ← ringChar.spec]
 
 /-- In a local domain `R` of characteristic `0` whose residue field has characteristic `p`, the
-quotient `n / N` of two natural numbers lies in `R` exactly when the `p`-part of `N` divides `n`. -/
-theorem exists_mul_natCast_eq_iff_ordProj_dvd {R : Type*} [CommRing R] [IsLocalRing R] [IsDomain R]
+natural number `N` divides `n` in `R` exactly when the `p`-part of `N` divides `n` in `ℕ`. -/
+theorem natCast_dvd_natCast_iff_ordProj_dvd {R : Type*} [CommRing R] [IsLocalRing R] [IsDomain R]
     [CharZero R] (p : ℕ) [Fact p.Prime] [CharP (ResidueField R) p] {N n : ℕ} (hN : N ≠ 0) :
-    (∃ c : R, c * N = n) ↔ ordProj[p] N ∣ n := by
+    (N : R) ∣ (n : R) ↔ ordProj[p] N ∣ n := by
   have hunit (m : ℕ) : IsUnit (m : R) ↔ ¬ p ∣ m := by
     rw [isUnit_natCast_iff_not_dvd, ringChar.eq (ResidueField R) p]
   constructor
   · rintro ⟨c, hc⟩
+    replace hc : c * N = n := by rw [hc, mul_comm]
     obtain ⟨N', n', hcop, h1, h2⟩ := Nat.exists_coprime N n
     generalize N.gcd n = d at h1 h2
     subst h1 h2
@@ -84,7 +85,7 @@ theorem exists_mul_natCast_eq_iff_ordProj_dvd {R : Type*} [CommRing R] [IsLocalR
     have hN' : (N : R) = (ordProj[p] N : ℕ) * u := by
       rw [hu, ← Nat.cast_mul, Nat.ordProj_mul_ordCompl_eq_self]
     rw [hN', Nat.cast_mul]
-    linear_combination ((ordProj[p] N : ℕ) * d : R) * u.inv_mul
+    linear_combination (-((ordProj[p] N : ℕ) * d : R)) * u.inv_mul
 
 variable (R) in
 /-- The residue characteristic of a commutative local ring lies in its maximal ideal. -/

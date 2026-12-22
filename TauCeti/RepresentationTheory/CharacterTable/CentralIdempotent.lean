@@ -9,6 +9,7 @@ import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.SetTheory.Cardinal.Finite
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.CharacterTable.CentralCharacter
+public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Basic
 public import TauCeti.RepresentationTheory.Irreducible.Absolute.Orthogonality
 
 /-!
@@ -65,9 +66,14 @@ completeness of the irreducible characters.
   is the rescaled form for `e_ρ`.
 * `Representation.mul_characterSum_coeff`:
   `(a * characterSum ρ).coeff g = Tr(ρ(g⁻¹) ∘ ρ(a))`.
-* `Representation.IsMatrixCoeffOrthogonal.asAlgebraHom_smul_characterSum`: if the matrix
+* `Representation.IsMatrixCoefficientOrthogonal.asAlgebraHom_smul_characterSum`: if the matrix
   coefficients of `ρ` are orthogonal with constant `c`, then `c ∑_g χ(g⁻¹) g` acts on `ρ` as `1`.
-* `Representation.mapRingHom_characterSum`: the character sum commutes with extension of scalars.
+* `Representation.mapRingHom_characterSum` and
+  `Representation.centerMapRingHom_characterSumCenter`: the character sum commutes with
+  extension of scalars.
+* `Representation.IsMatrixCoefficientOrthogonal.isBlockIdempotent_smul_characterSumCenter`: over a
+  domain, if the matrix coefficients of `ρ` are orthogonal with constant `c`, then
+  `c ∑_g χ(g⁻¹) g` is a block idempotent.
 * `Representation.IsIrreducible.nonempty_equiv_of_asAlgebraHom_characterSum_ne_zero`: over any
   field, an irreducible representation on which the character sum of an irreducible `ρ` is not zero
   is equivalent to `ρ`.
@@ -190,8 +196,8 @@ theorem asAlgebraHom_characterSum :
 
 /-- The action of the character sum of `ρ` on a representation `σ`, in terms of the diagonal matrix
 coefficients of `ρ`. -/
-theorem asAlgebraHom_characterSum_eq_sum_toMatrix {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (β : Module.Basis ι k V) : σ.asAlgebraHom (characterSum ρ) =
+theorem _root_.Representation.asAlgebraHom_characterSum_eq_sum_toMatrix {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (β : Module.Basis ι k V) : σ.asAlgebraHom (characterSum ρ) =
       ∑ i, ∑ g : G, LinearMap.toMatrix β β (ρ g⁻¹) i i • σ g := by
   rw [asAlgebraHom_characterSum, Finset.sum_comm]
   refine Finset.sum_congr rfl fun g _ ↦ ?_
@@ -202,10 +208,10 @@ theorem asAlgebraHom_characterSum_eq_sum_toMatrix {ι : Type*} [Fintype ι] [Dec
 variable {ρ} in
 /-- If the matrix coefficients of `ρ` satisfy the orthogonality relations with constant `c`, then
 `c ∑_g χ(g⁻¹) g` acts on `ρ` as the identity. -/
-theorem _root_.Representation.IsMatrixCoeffOrthogonal.asAlgebraHom_smul_characterSum {ι : Type*}
-    [Fintype ι] [DecidableEq ι] {β : Module.Basis ι k V} {c : k}
-    (h : ρ.IsMatrixCoeffOrthogonal β c) : ρ.asAlgebraHom (c • characterSum ρ) = 1 := by
-  rw [map_smul, asAlgebraHom_characterSum_eq_sum_toMatrix ρ ρ β]
+theorem _root_.Representation.IsMatrixCoefficientOrthogonal.asAlgebraHom_smul_characterSum
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {β : Module.Basis ι k V} {c : k}
+    (h : ρ.IsMatrixCoefficientOrthogonal β c) : ρ.asAlgebraHom (c • characterSum ρ) = 1 := by
+  rw [map_smul, _root_.Representation.asAlgebraHom_characterSum_eq_sum_toMatrix ρ ρ β]
   simp_rw [Finset.smul_sum, smul_smul, h.sum_smul_eq_toLin_single, ← map_sum]
   apply (LinearMap.toMatrix β β).injective
   rw [LinearMap.toMatrix_toLin, LinearMap.toMatrix_one]
@@ -217,10 +223,9 @@ theorem _root_.Representation.mul_characterSum_coeff (a : k[G]) (g : G) :
     (a * characterSum ρ).coeff g = LinearMap.trace k V (ρ g⁻¹ * ρ.asAlgebraHom a) := by
   classical
   rw [MonoidAlgebra.coeff_mul_apply_left, Finsupp.sum_fintype _ _ fun _ ↦ by simp,
-    _root_.Representation.asAlgebraHom_eq_sum, Finset.mul_sum, map_sum]
+    ρ.trace_mul_asAlgebraHom_eq_sum a g⁻¹]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
-  rw [mul_smul_comm, ← map_mul ρ, map_smul, smul_eq_mul, characterSum_coeff, mul_inv_rev, inv_inv,
-    _root_.Representation.character]
+  rw [smul_eq_mul, characterSum_coeff, mul_inv_rev, inv_inv]
 
 /-- **Compatibility with scalar extension.** For a representation on a finite free module over a
 commutative ring `k`, and a commutative `k`-algebra `A`, the image of `∑_g χ(g⁻¹) g` in `A[G]` is
@@ -233,6 +238,18 @@ theorem _root_.Representation.mapRingHom_characterSum [Module.Free k V] [Module.
   ext g
   simp [_root_.Representation.character, _root_.Representation.baseChange_apply,
     LinearMap.trace_baseChange]
+
+/-- **Compatibility with scalar extension**, for the character sum read in the centre: the image of
+`∑_g χ(g⁻¹) g` in `Z(A[G])` is the central character sum of the base change. -/
+@[simp]
+theorem _root_.Representation.centerMapRingHom_characterSumCenter [Module.Free k V]
+    [Module.Finite k V]
+    (A : Type*) [CommRing A] [Algebra k A] :
+    MonoidAlgebra.centerMapRingHom G (algebraMap k A) (characterSumCenter ρ) =
+      characterSumCenter (ρ.baseChange A) :=
+  Subtype.ext <| by
+    rw [MonoidAlgebra.coe_centerMapRingHom, characterSumCenter_coe, characterSumCenter_coe,
+      _root_.Representation.mapRingHom_characterSum]
 
 end Defs
 
@@ -252,8 +269,8 @@ theorem _root_.Representation.IsIrreducible.nonempty_equiv_of_asAlgebraHom_chara
   -- the matrix coefficients of `ρ` give intertwining maps to `σ`, one of which is not zero
   have hs : σ.asAlgebraHom (characterSum ρ) w =
       ∑ i, ∑ g, β.repr (ρ g⁻¹ (β i)) i • σ g w := by
-    simp only [asAlgebraHom_characterSum_eq_sum_toMatrix ρ σ β, LinearMap.sum_apply,
-      LinearMap.smul_apply, LinearMap.toMatrix_apply]
+    simp only [_root_.Representation.asAlgebraHom_characterSum_eq_sum_toMatrix ρ σ β,
+      LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.toMatrix_apply]
   obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hs ▸ hw)
   let f : V →ₗ[k] W := ∑ g, (β.coord i ∘ₗ ρ g⁻¹).smulRight (σ g w)
   have hf (v : V) : f v = ∑ g, β.repr (ρ g⁻¹ v) i • σ g w := by simp [f]
@@ -263,7 +280,7 @@ theorem _root_.Representation.IsIrreducible.nonempty_equiv_of_asAlgebraHom_chara
     simp
   refine hρ.nonempty_equiv_of_ne_zero F fun h0 ↦ hi ?_
   rw [← hf]
-  exact congrArg (fun F' : ρ.IntertwiningMap σ ↦ F' (β i)) h0
+  simpa [F] using DFunLike.congr_fun h0 (β i)
 
 /-! ### Multiplying by a character sum -/
 
@@ -527,3 +544,46 @@ end Idempotent
 end Representation
 
 end TauCeti
+
+namespace Representation.IsMatrixCoefficientOrthogonal
+
+open TauCeti.Representation
+
+variable {k G V : Type*} [CommRing k] [IsDomain k] [Group G] [Fintype G] [AddCommGroup V]
+  [Module k V] {ρ : Representation k G V} {ι : Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+  {β : Module.Basis ι k V} {c : k}
+
+/-- **Primitivity of the idempotent of a character.** Over a domain, if the matrix coefficients of
+`ρ` satisfy the orthogonality relations with constant `c`, then `c ∑_g χ(g⁻¹) g` is a block
+idempotent of `k[G]`: it acts on `ρ` as the identity, and a central idempotent below it acts on `ρ`
+as `0` or `1`, so it is `0` or all of it. -/
+theorem isBlockIdempotent_smul_characterSumCenter (h : ρ.IsMatrixCoefficientOrthogonal β c) :
+    TauCeti.IsBlockIdempotent (c • characterSumCenter ρ) := by
+  have hcoe : ((c • characterSumCenter ρ : Subalgebra.center k (MonoidAlgebra k G)) :
+      MonoidAlgebra k G) = c • characterSum ρ := by
+    rw [Subalgebra.coe_smul, characterSumCenter_coe]
+  have : Module.Free k V := .of_basis β
+  have : Nontrivial V := β.repr.toEquiv.nontrivial
+  -- an element acting as the scalar `a` multiplies `c ∑ g, χ(g⁻¹) g` by `a`
+  have hmul (f : Subalgebra.center k (MonoidAlgebra k G)) {a : k}
+      (ha : ρ.asAlgebraHom f = a • 1) :
+      f * (c • characterSumCenter ρ) = a • (c • characterSumCenter ρ) := by
+    refine Subtype.ext ?_
+    rw [Subalgebra.coe_mul, hcoe, Subalgebra.coe_smul, hcoe, mul_smul_comm, smul_comm a c]
+    congr 1
+    ext g
+    rw [ρ.mul_characterSum_coeff, ha, mul_smul_comm, mul_one, map_smul,
+      MonoidAlgebra.coeff_smul_apply, characterSum_coeff, Representation.character]
+  have hact := h.asAlgebraHom_smul_characterSum
+  rw [← hcoe] at hact
+  refine TauCeti.isPrimitiveIdempotent_of_eq_zero_or_eq ?_ (fun h0 ↦ ?_) fun f hf _ hfe ↦ ?_
+  · rw [IsIdempotentElem, hmul _ (hact.trans (one_smul k _).symm), one_smul]
+  · rw [h0, ZeroMemClass.coe_zero, map_zero] at hact
+    exact one_ne_zero hact.symm
+  · rw [← hfe]
+    rcases asAlgebraHom_eq_zero_or_one_of_span_range_eq_top h.span_range_eq_top
+      (hf.map (Subalgebra.val _)) f.property with h0 | h1
+    · exact .inl ((hmul f (h0.trans (zero_smul k _).symm)).trans (zero_smul k _))
+    · exact .inr ((hmul f (h1.trans (one_smul k _).symm)).trans (one_smul k _))
+
+end Representation.IsMatrixCoefficientOrthogonal

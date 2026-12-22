@@ -115,7 +115,7 @@ theorem ordProj_card_S₃ : ordProj[2] (Nat.card S₃) = 2 := by
   rw [PrincipalBlockDefectExamples.factorization_card_two, pow_one]
 
 /-- The standard representation of `S₃` over `ℚ₂` is absolutely irreducible. -/
-theorem isAbsolutelyIrreducible_standardRepresentation :
+theorem isAbsolutelyIrreducible_standardRepresentation_fin_three :
     (standardRepresentation ℚ_[2] (Fin 3)).IsAbsolutelyIrreducible :=
   (isIrreducible_standardRepresentation_fin_three
     (by norm_num)).isAbsolutelyIrreducible_of_algebraMap_intertwiningMap_surjective
@@ -158,7 +158,7 @@ theorem isDefectGroup_one_sub_principalS₃_bot (hu : 3 * u = 1) :
         MonoidAlgebra (ResidueField ℤ_[2]) S₃) ⊥ := by
   rw [(isBlockIdempotent_one_sub_principalS₃
     hu).isDefectGroup_bot_iff_ordProj_dvd_finrank_of_isAbsolutelyIrreducible
-      isAbsolutelyIrreducible_standardRepresentation
+      isAbsolutelyIrreducible_standardRepresentation_fin_three
       (asAlgebraHom_one_sub_principalS₃_ne_zero u),
     ordProj_card_S₃, finrank_augmentationSubrepresentation, Fintype.card_fin]
 
@@ -169,8 +169,8 @@ theorem nonempty_equiv_standardRepresentation (hu : 3 * u = 1) {W : Type*} [AddC
     (h : ψ.asAlgebraHom (centerMapRingHom S₃ (algebraMap ℤ_[2] ℚ_[2]) (1 - principalS₃ u)) ≠ 0) :
     Nonempty (ψ.Equiv (standardRepresentation ℚ_[2] (Fin 3))) :=
   (isBlockIdempotent_one_sub_principalS₃ hu).nonempty_equiv_of_isDefectGroup_bot
-    isAbsolutelyIrreducible_standardRepresentation (asAlgebraHom_one_sub_principalS₃_ne_zero u)
-    (isDefectGroup_one_sub_principalS₃_bot hu) hψ h
+    isAbsolutelyIrreducible_standardRepresentation_fin_three
+    (asAlgebraHom_one_sub_principalS₃_ne_zero u) (isDefectGroup_one_sub_principalS₃_bot hu) hψ h
 
 /-- **Check.** The trivial subgroup is not a defect group of the block `(1 + ρ + ρ²)/3` of
 `ℤ₂[S₃]`, since it contains the trivial representation, whose degree `1` is not divisible by

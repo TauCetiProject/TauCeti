@@ -12,7 +12,7 @@ public import TauCeti.RepresentationTheory.GroupAlgebra.Split
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.MonoidAlgebra.Basic
-import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent
+public import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent
 import TauCeti.RepresentationTheory.GroupAlgebra.DefectGroup.DefectZero.Basic
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
@@ -66,7 +66,7 @@ lattice, which gives the statements for representations over `K`.
   `TauCeti.IsBlockIdempotent.nonempty_equiv_baseChange_of_ordProj_dvd_finrank`: over every field
   `F` with an `O`-algebra structure, `F ⊗_O L` is absolutely irreducible and the only irreducible
   representation in the block; `b` acts on it as the identity by
-  `TauCeti.IsBlockIdempotent.asAlgebraHom_baseChange_eq_one`. For `F = k` these say that the
+  `Representation.asAlgebraHom_baseChange_mapRingHom_eq_one`. For `F = k` these say that the
   irreducible representations of the block over `k` are those equivalent to `k ⊗_O L`, that is
   `IBr(B) = {χ⁰}`.
 * `TauCeti.IsBlockIdempotent.isDefectGroup_bot_iff_ordProj_dvd_finrank_of_isAbsolutelyIrreducible`,
@@ -91,7 +91,7 @@ public section
 open Module MonoidAlgebra
 open LinearMap (toMatrix)
 open TauCeti.Representation (characterSum characterSumCenter characterSumCenter_coe
-  characterSum_coeff asAlgebraHom_characterSum)
+  characterSum_coeff)
 
 namespace TauCeti
 
@@ -105,71 +105,17 @@ variable {R G L : Type*} [CommRing R] [Group G] [Fintype G] [AddCommGroup L] [Mo
 
 /-- `c ∑ g, χ(g⁻¹) g` is a relative trace from the trivial subgroup. -/
 private theorem sum_conjRepresentation_eq_smul_characterSum
-    (h : ρ.IsMatrixCoeffOrthogonal β c) (i : ι) :
+    (h : ρ.IsMatrixCoefficientOrthogonal β c) (i : ι) :
     ∑ x, conjRepresentation R G x (∑ g, single g (c * (c * toMatrix β β (ρ g⁻¹) i i))) =
       c • characterSum ρ := by
-  have key (g : G) : c * ∑ x, toMatrix β β (ρ (x⁻¹ * g * x)⁻¹) i i =
-      LinearMap.trace R L (ρ g⁻¹) := by
-    have hx (x : G) : toMatrix β β (ρ (x⁻¹ * g * x)⁻¹) i i =
-        ∑ j, ∑ l, toMatrix β β (ρ g⁻¹) j l *
-          (toMatrix β β (ρ x⁻¹) i j * toMatrix β β (ρ x) l i) := by
-      have hρ : ρ (x⁻¹ * g * x)⁻¹ = ρ x⁻¹ * (ρ g⁻¹ * ρ x) := by
-        rw [← map_mul ρ, ← map_mul ρ]
-        exact congrArg ρ (by group)
-      rw [hρ, LinearMap.toMatrix_mul, LinearMap.toMatrix_mul, Matrix.mul_apply]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [Matrix.mul_apply, Finset.mul_sum]
-      exact Finset.sum_congr rfl fun l _ ↦ mul_left_comm _ _ _
-    simp_rw [hx]
-    rw [Finset.sum_comm, Finset.mul_sum, LinearMap.trace_eq_matrix_trace R β, Matrix.trace]
-    refine Finset.sum_congr rfl fun j _ ↦ ?_
-    rw [Finset.sum_comm, Finset.mul_sum, Finset.sum_eq_single j]
-    · rw [← Finset.mul_sum, mul_left_comm, h.mul_sum_toMatrix_mul i j j i]
-      simp
-    · intro l _ hl
-      rw [← Finset.mul_sum, mul_left_comm, h.mul_sum_toMatrix_mul i j l i]
-      simp [hl.symm]
-    · simp
   have hcoeff (f : G → R) (g : G) : (∑ g, single g (f g) : MonoidAlgebra R G).coeff g = f g := by
     classical
     simp [coeff_sum, Finsupp.single_apply]
   ext g
-  rw [coeff_smul_apply, characterSum_coeff, Representation.character, ← key g, smul_eq_mul,
+  rw [coeff_smul_apply, characterSum_coeff, Representation.character,
+    ← h.mul_sum_toMatrix_conj_eq_trace i g, smul_eq_mul,
     Finset.mul_sum, Finset.mul_sum, coeff_sum, FunLike.coe_sum, Finset.sum_apply]
   exact Finset.sum_congr rfl fun x _ ↦ by rw [coeff_conjRepresentation, hcoeff]
-
-/-- **Primitivity of the idempotent of a character of defect zero**: `c ∑ g, χ(g⁻¹) g` is a block
-idempotent when the matrix coefficients satisfy the orthogonality relations with constant `c`, over
-a domain. -/
-private theorem isBlockIdempotent_smul_characterSumCenter [IsDomain R] [Nonempty ι]
-    (h : ρ.IsMatrixCoeffOrthogonal β c) :
-    IsBlockIdempotent (c • characterSumCenter ρ) := by
-  have hcoe : ((c • characterSumCenter ρ : Subalgebra.center R (MonoidAlgebra R G)) :
-      MonoidAlgebra R G) = c • characterSum ρ := by
-    rw [Subalgebra.coe_smul, characterSumCenter_coe]
-  have : Module.Free R L := .of_basis β
-  have : Nontrivial L := β.repr.toEquiv.nontrivial
-  -- an element acting as the scalar `a` multiplies `c ∑ g, χ(g⁻¹) g` by `a`
-  have hmul (f : Subalgebra.center R (MonoidAlgebra R G)) {a : R}
-      (ha : ρ.asAlgebraHom f = a • 1) :
-      f * (c • characterSumCenter ρ) = a • (c • characterSumCenter ρ) := by
-    refine Subtype.ext ?_
-    rw [Subalgebra.coe_mul, hcoe, Subalgebra.coe_smul, hcoe, mul_smul_comm, smul_comm a c]
-    congr 1
-    ext g
-    rw [ρ.mul_characterSum_coeff, ha, mul_smul_comm, mul_one, map_smul, coeff_smul_apply,
-      characterSum_coeff, Representation.character]
-  have hact := h.asAlgebraHom_smul_characterSum
-  rw [← hcoe] at hact
-  refine isPrimitiveIdempotent_of_eq_zero_or_eq ?_ (fun h0 ↦ ?_) fun f hf _ hfe ↦ ?_
-  · rw [IsIdempotentElem, hmul _ (hact.trans (one_smul R _).symm), one_smul]
-  · rw [h0, ZeroMemClass.coe_zero, map_zero] at hact
-    exact one_ne_zero hact.symm
-  · rw [← hfe]
-    rcases Representation.asAlgebraHom_eq_zero_or_one_of_span_range_eq_top h.span_range_eq_top
-      (hf.map (Subalgebra.val _)) f.property with h0 | h1
-    · exact .inl ((hmul f (h0.trans (zero_smul R _).symm)).trans (zero_smul R _))
-    · exact .inr ((hmul f (h1.trans (one_smul R _).symm)).trans (one_smul R _))
 
 end Relations
 
@@ -186,57 +132,41 @@ variable {O G L : Type*} [CommRing O] [IsLocalRing O] [Group G] [AddCommGroup L]
 
 include K in
 /-- If `|G|_p ∣ χ(1)`, the orthogonality relations hold over `O` with the constant `χ(1) / |G|`. -/
-private theorem exists_isMatrixCoeffOrthogonal [Fintype G]
+private theorem exists_isMatrixCoefficientOrthogonal [Fintype G]
     (hρ : (Representation.baseChange K ρ).IsAbsolutelyIrreducible)
     (h : ordProj[p] (Nat.card G) ∣ finrank O L) :
     ∃ c : O, c * Nat.card G = finrank O L ∧
-      ρ.IsMatrixCoeffOrthogonal (finBasis O L) c := by
+      ρ.IsMatrixCoefficientOrthogonal (finBasis O L) c := by
   have hG : (Nat.card G : K) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
   have := (FaithfulSMul.algebraMap_injective O K).isDomain
   have : CharZero O := (algebraMap O K).charZero
-  obtain ⟨c, hc⟩ := (exists_mul_natCast_eq_iff_ordProj_dvd (R := O) p Nat.card_pos.ne').2 h
-  refine ⟨c, hc, ⟨fun i j l m ↦ FaithfulSMul.algebraMap_injective O K (mul_right_cancel₀ hG ?_)⟩⟩
-  have hc' : algebraMap O K c * Nat.card G = finrank O L := by
-    simpa using congrArg (algebraMap O K) hc
-  have key := hρ.finrank_mul_sum_toMatrix_mul (Algebra.TensorProduct.basis K (finBasis O L)) i j l m
-  rw [finrank_baseChange, ← hc'] at key
-  simp only [Representation.baseChange_apply, LinearMap.toMatrix_baseChange, Matrix.map_apply,
-    ← map_mul, ← map_sum] at key
-  rw [map_mul, mul_right_comm, key]
-  split_ifs <;> simp
+  obtain ⟨c, hc⟩ := (natCast_dvd_natCast_iff_ordProj_dvd (R := O) p Nat.card_pos.ne').2 h
+  refine ⟨c, by rw [hc, mul_comm], .of_baseChange (FaithfulSMul.algebraMap_injective O K) ?_⟩
+  have hc' : algebraMap O K c = finrank O L / Nat.card G := by
+    rw [eq_div_iff hG, mul_comm]
+    simpa using (congrArg (algebraMap O K) hc).symm
+  have := hρ.isMatrixCoefficientOrthogonal (Algebra.TensorProduct.basis K (finBasis O L)) hG
+  rwa [finrank_baseChange, ← hc'] at this
 
 namespace IsBlockIdempotent
 
 variable {b : Subalgebra.center O (MonoidAlgebra O G)}
 
-private theorem exists_isMatrixCoeffOrthogonal_and_eq [Fintype G] (hb : IsBlockIdempotent b)
+private theorem exists_isMatrixCoefficientOrthogonal_and_eq [Fintype G] (hb : IsBlockIdempotent b)
     (hρ : (Representation.baseChange K ρ).IsAbsolutelyIrreducible)
     (hbρ : ρ.asAlgebraHom b ≠ 0) (h : ordProj[p] (Nat.card G) ∣ finrank O L) :
     ∃ c : O, c * Nat.card G = finrank O L ∧
-      ρ.IsMatrixCoeffOrthogonal (finBasis O L) c ∧
+      ρ.IsMatrixCoefficientOrthogonal (finBasis O L) c ∧
       b = c • characterSumCenter ρ := by
-  obtain ⟨c, hc, hr⟩ := exists_isMatrixCoeffOrthogonal K hρ h
+  obtain ⟨c, hc, hr⟩ := exists_isMatrixCoefficientOrthogonal K hρ h
   have := (FaithfulSMul.algebraMap_injective O K).isDomain
   have : Nonempty (Fin (finrank O L)) := ⟨⟨0, by simpa using hρ.finrank_pos⟩⟩
   refine ⟨c, hc, hr, hb.eq_of_commute_of_mul_ne_zero
-    (isBlockIdempotent_smul_characterSumCenter hr) (Commute.all _ _) fun h0 ↦ hbρ ?_⟩
+    hr.isBlockIdempotent_smul_characterSumCenter (Commute.all _ _) fun h0 ↦ hbρ ?_⟩
   have h1 : ρ.asAlgebraHom (b * (c • characterSumCenter ρ) : Subalgebra.center O _) =
       ρ.asAlgebraHom (0 : Subalgebra.center O (MonoidAlgebra O G)) := by rw [h0]
   rwa [Subalgebra.coe_mul, map_mul, Subalgebra.coe_smul, characterSumCenter_coe,
     hr.asAlgebraHom_smul_characterSum, mul_one, ZeroMemClass.coe_zero, map_zero] at h1
-
-omit [IsLocalRing O] [Module.Finite O L] [CharZero K] in
-/-- A block idempotent acting nontrivially on a lattice `L` with `K ⊗_O L` absolutely irreducible
-acts as the identity on every scalar extension of `L`. -/
-theorem asAlgebraHom_baseChange_eq_one (hb : IsBlockIdempotent b)
-    (hρ : (Representation.baseChange K ρ).IsAbsolutelyIrreducible) (hbρ : ρ.asAlgebraHom b ≠ 0)
-    (A : Type*) [CommRing A] [Algebra O A] :
-    (Representation.baseChange A ρ).asAlgebraHom (centerMapRingHom G (algebraMap O A) b) = 1 := by
-  have hone : ρ.asAlgebraHom b = 1 := (Representation.asAlgebraHom_eq_zero_or_one_of_mem_center K hρ
-    hb.isIdempotentElem_val b.property).resolve_left hbρ
-  rw [coe_centerMapRingHom]
-  refine (ρ.asAlgebraHom_baseChange_mapAlgHom (A := A) b).trans ?_
-  rw [hone, Module.End.one_eq_id, LinearMap.baseChange_id, Module.End.one_eq_id]
 
 /-- **The block idempotent of a character of defect zero.** Let `χ` be the character of an
 absolutely irreducible representation with an `O`-form on which the block idempotent `b` of `O[G]`
@@ -245,14 +175,10 @@ division. -/
 theorem card_smul_eq_of_ordProj_dvd_finrank [Fintype G] (hb : IsBlockIdempotent b)
     (hρ : (Representation.baseChange K ρ).IsAbsolutelyIrreducible)
     (hbρ : ρ.asAlgebraHom b ≠ 0) (h : ordProj[p] (Nat.card G) ∣ finrank O L) :
-    Nat.card G • (b : MonoidAlgebra O G) =
-      ∑ g, single g (finrank O L * LinearMap.trace O L (ρ g⁻¹)) := by
-  obtain ⟨c, hc, -, hbc⟩ := hb.exists_isMatrixCoeffOrthogonal_and_eq K hρ hbρ h
-  rw [hbc, Subalgebra.coe_smul, characterSumCenter_coe,
-    TauCeti.Representation.characterSum_eq_sum, Finset.smul_sum, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun g _ ↦ ?_
-  rw [smul_single, smul_single, nsmul_eq_mul, smul_eq_mul, ← mul_assoc, mul_comm _ c, hc,
-    Representation.character]
+    Nat.card G • (b : MonoidAlgebra O G) = finrank O L • characterSum ρ := by
+  obtain ⟨c, hc, -, hbc⟩ := hb.exists_isMatrixCoefficientOrthogonal_and_eq K hρ hbρ h
+  rw [hbc, Subalgebra.coe_smul, characterSumCenter_coe, ← Nat.cast_smul_eq_nsmul O,
+    ← Nat.cast_smul_eq_nsmul O, smul_smul, mul_comm, hc]
 
 /-- **Characters of degree divisible by `|G|_p` lie in blocks of defect zero.** Let `χ` be the
 character of an absolutely irreducible representation with an `O`-form on which the block
@@ -264,17 +190,15 @@ theorem isDefectGroup_bot_of_ordProj_dvd_finrank [Finite G] (hb : IsBlockIdempot
     IsDefectGroup (ResidueField O) p
       (centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) ⊥ := by
   let _ := Fintype.ofFinite G
-  obtain ⟨c, -, hr, hbc⟩ := hb.exists_isMatrixCoeffOrthogonal_and_eq K hρ hbρ h
+  obtain ⟨c, -, hr, hbc⟩ := hb.exists_isMatrixCoefficientOrthogonal_and_eq K hρ hbρ h
   have hbc' : centerMapRingHom G (residue O) b = algebraMap O (ResidueField O) c •
       characterSumCenter (Representation.baseChange (ResidueField O) ρ) := by
-    rw [hbc, centerMapRingHom_smul, IsLocalRing.ResidueField.algebraMap_eq]
-    refine congrArg (residue O c • ·) (Subtype.ext ?_)
-    rw [coe_centerMapRingHom, characterSumCenter_coe, characterSumCenter_coe,
-      ← ρ.mapRingHom_characterSum, IsLocalRing.ResidueField.algebraMap_eq]
+    rw [← IsLocalRing.ResidueField.algebraMap_eq, hbc, centerMapRingHom_smul,
+      ρ.centerMapRingHom_characterSumCenter]
   have hpos : 0 < finrank O L := by simpa using hρ.finrank_pos
   have : Nonempty (Fin (finrank O L)) := ⟨⟨0, hpos⟩⟩
   have hr' := hr.baseChange (ResidueField O)
-  have hblock := isBlockIdempotent_smul_characterSumCenter hr'
+  have hblock := hr'.isBlockIdempotent_smul_characterSumCenter
   rw [hbc', hblock.isDefectGroup_bot_iff, Subalgebra.coe_smul, characterSumCenter_coe]
   exact ⟨_, sum_conjRepresentation_eq_smul_characterSum hr' ⟨0, hpos⟩⟩
 
@@ -312,8 +236,8 @@ theorem ordProj_dvd_finrank_of_isDefectGroup_bot [Finite G] [HenselianRing O (ma
   let _ := Fintype.ofFinite G
   obtain ⟨a, ha⟩ := hb.exists_sum_conjRepresentation_eq hD
   have hone : ρ.asAlgebraHom b = 1 :=
-    (Representation.asAlgebraHom_eq_zero_or_one_of_mem_center K hρ hb.isIdempotentElem_val
-      b.property).resolve_left hbρ
+    (Representation.asAlgebraHom_eq_zero_or_one_of_isAbsolutelyIrreducible_baseChange K hρ
+      hb.isIdempotentElem_val b.property).resolve_left hbρ
   have hsum : ∑ g, ρ g * ρ.asAlgebraHom a * ρ g⁻¹ = 1 := by
     rw [← hone, ← ha, map_sum]
     refine Finset.sum_congr rfl fun g _ ↦ ?_
@@ -332,11 +256,10 @@ theorem ordProj_dvd_finrank_of_isDefectGroup_bot [Finite G] [HenselianRing O (ma
   have hK := smul_left_injective K (M := End K (TensorProduct O K L)) one_ne_zero key
   have := (FaithfulSMul.algebraMap_injective O K).isDomain
   have : CharZero O := (algebraMap O K).charZero
-  refine (exists_mul_natCast_eq_iff_ordProj_dvd (R := O) p Nat.card_pos.ne').1
-    ⟨LinearMap.trace O L (ρ.asAlgebraHom a),
-      FaithfulSMul.algebraMap_injective O K ?_⟩
-  rw [map_mul, map_natCast, map_natCast, mul_comm]
-  exact hK.symm
+  refine (natCast_dvd_natCast_iff_ordProj_dvd (R := O) p Nat.card_pos.ne').1
+    ⟨LinearMap.trace O L (ρ.asAlgebraHom a), FaithfulSMul.algebraMap_injective O K ?_⟩
+  rw [map_mul, map_natCast, map_natCast]
+  exact hK
 
 /-- **Defect zero is read off from character degrees**, for a representation given by a lattice.
 Let `O` be a Henselian local ring with residue field of characteristic `p`, and `χ` the character
@@ -360,7 +283,7 @@ theorem _root_.Representation.isAbsolutelyIrreducible_baseChange_of_ordProj_dvd_
     (h : ordProj[p] (Nat.card G) ∣ finrank O L) (F : Type*) [Field F] [Algebra O F] :
     (Representation.baseChange F ρ).IsAbsolutelyIrreducible := by
   let _ := Fintype.ofFinite G
-  obtain ⟨c, -, hr⟩ := exists_isMatrixCoeffOrthogonal K hρ h
+  obtain ⟨c, -, hr⟩ := exists_isMatrixCoefficientOrthogonal K hρ h
   have : Nonempty (Fin (finrank O L)) := ⟨⟨0, by simpa using hρ.finrank_pos⟩⟩
   exact (hr.baseChange F).isAbsolutelyIrreducible
 
@@ -368,7 +291,7 @@ theorem _root_.Representation.isAbsolutelyIrreducible_baseChange_of_ordProj_dvd_
 `O[G]` acts nontrivially on `L`, with `K ⊗_O L` absolutely irreducible of dimension divisible by
 `|G|_p`, then for every field `F` with an `O`-algebra structure, every irreducible representation
 of `G` over `F` on which `b` acts nontrivially is equivalent to `F ⊗_O L`. As `b` acts on `F ⊗_O L`
-as the identity (`TauCeti.IsBlockIdempotent.asAlgebraHom_baseChange_eq_one`), this is
+as the identity (`Representation.asAlgebraHom_baseChange_mapRingHom_eq_one`), this is
 `IBr(B) = {χ⁰}` for the residue field of `O` (Webb, Theorem 9.6.1, p. 161). -/
 theorem nonempty_equiv_baseChange_of_ordProj_dvd_finrank [Finite G] (hb : IsBlockIdempotent b)
     (hρ : (Representation.baseChange K ρ).IsAbsolutelyIrreducible)
@@ -378,12 +301,12 @@ theorem nonempty_equiv_baseChange_of_ordProj_dvd_finrank [Finite G] (hb : IsBloc
     (hbσ : σ.asAlgebraHom (centerMapRingHom G (algebraMap O F) b) ≠ 0) :
     Nonempty (σ.Equiv (Representation.baseChange F ρ)) := by
   let _ := Fintype.ofFinite G
-  obtain ⟨c, -, -, hbc⟩ := hb.exists_isMatrixCoeffOrthogonal_and_eq K hρ hbρ h
+  obtain ⟨c, -, -, hbc⟩ := hb.exists_isMatrixCoefficientOrthogonal_and_eq K hρ hbρ h
   refine ((Representation.isAbsolutelyIrreducible_baseChange_of_ordProj_dvd_finrank K hρ h
     F).isIrreducible.nonempty_equiv_of_asAlgebraHom_characterSum_ne_zero hσ fun h0 ↦ hbσ ?_).map
       (·.symm)
-  rw [coe_centerMapRingHom, hbc, Subalgebra.coe_smul, characterSumCenter_coe, mapRingHom_smul,
-    ρ.mapRingHom_characterSum, map_smul, h0, smul_zero]
+  rw [hbc, centerMapRingHom_smul, ρ.centerMapRingHom_characterSumCenter, Subalgebra.coe_smul,
+    characterSumCenter_coe, map_smul, h0, smul_zero]
 
 end IsBlockIdempotent
 
