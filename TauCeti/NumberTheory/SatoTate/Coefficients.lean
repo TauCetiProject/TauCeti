@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 public import TauCeti.NumberTheory.SatoTate.Ambient
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Data.Fin.Extend
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Symplectic
 import TauCeti.Topology.Instances.Matrix
@@ -238,5 +239,27 @@ theorem coeffVec_apply (g : U d) (i : Fin (d + 1)) : coeffVec g i = coeff g i :=
 @[continuity, fun_prop]
 theorem continuous_coeffVec : Continuous (coeffVec : U d → Fin (d + 1) → ℂ) :=
   continuous_pi fun i ↦ continuous_coeff i
+
+/-- Extending the coefficient vector by zero recovers the coefficients at all natural indices,
+including the coefficient at `1` in degree zero. -/
+@[simp]
+theorem extend_coeffVec (g : U d) : Function.extend Fin.val (coeffVec g) 0 = coeff g := by
+  funext i
+  rcases lt_or_ge i (d + 1) with hi | hi
+  · exact (Fin.val_injective.extend_apply (coeffVec g) 0 ⟨i, hi⟩).trans (coeffVec_apply g _)
+  · rw [Fin.extend_val_apply_of_le _ _ hi, Pi.zero_apply, coeff_eq_zero_of_dim_lt g hi]
+
+/-- The finite vector determines the entire reversed characteristic polynomial. -/
+theorem coeffVec_eq_iff_charpolyRev_eq {g h : U d} :
+    coeffVec g = coeffVec h ↔
+      (g : Matrix (Fin d) (Fin d) ℂ).charpolyRev = (h : Matrix (Fin d) (Fin d) ℂ).charpolyRev := by
+  constructor
+  · intro heq
+    have hc : coeff g = coeff h := by rw [← extend_coeffVec g, heq, extend_coeffVec]
+    ext i
+    simpa only [coeff_def] using congrFun hc i
+  · intro heq
+    funext i
+    rw [coeffVec_apply, coeffVec_apply, coeff_def, coeff_def, heq]
 
 end TauCeti.SatoTate
