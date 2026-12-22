@@ -86,8 +86,10 @@ map is multiplication by `p`, is exact (`Ideal.exact_mulLeft_mkₐ_span_singleto
 A linear endomorphism commuting with multiplication by each element of a set `s` induces an
 endomorphism of the quotient by `Ideal.span s` (`Ideal.exists_quotient_linearMap_of_map_mul`).
 Left scalar multiplication on a residue class is multiplication of representatives
-(`Ideal.Quotient.smul_mk`), and an element of the base ring of an algebra whose image lies in `I`
-kills the quotient by `I` (`Ideal.Quotient.smul_eq_zero_of_algebraMap_mem`).
+(`Ideal.Quotient.smul_mk`), scalar multiplication by the base ring commutes with reduction
+(`Ideal.Quotient.mk_smul`), an element of the base ring of an algebra whose image lies in `I`
+kills the quotient by `I` (`Ideal.Quotient.smul_eq_zero_of_algebraMap_mem`), and additive maps out
+of `A ⧸ I` are determined on residue classes (`Ideal.Quotient.addMonoidHom_ext`).
 -/
 
 public section
@@ -478,5 +480,22 @@ theorem liftₐEquiv_symm_apply (R : Type*) {A B : Type*} [CommSemiring R] [Ring
     [Semiring B] [Algebra R B] (I : Ideal A) [I.IsTwoSided] (φ : A ⧸ I →ₐ[R] B) :
     ((liftₐEquiv R I).symm φ).val = φ.comp (Ideal.Quotient.mkₐ R I) := by
   rfl
+
+/-- Scalar multiplication by `r : R` commutes with `Ideal.Quotient.mk I` on an `R`-algebra `A`. -/
+@[simp]
+theorem mk_smul {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] (I : Ideal A)
+    [I.IsTwoSided] (r : R) (a : A) :
+    Ideal.Quotient.mk I (r • a) = r • Ideal.Quotient.mk I a := by
+  rw [← Ideal.Quotient.mkₐ_eq_mk R, map_smul]
+
+/-- Extensionality for additive maps out of `A ⧸ I`: two additive maps agreeing on every residue
+class `Ideal.Quotient.mk I a` are equal. -/
+@[ext]
+theorem addMonoidHom_ext {A M : Type*} [Ring A] {I : Ideal A} [I.IsTwoSided] [AddMonoid M]
+    {φ ψ : (A ⧸ I) →+ M} (h : ∀ a : A, φ (Ideal.Quotient.mk I a) = ψ (Ideal.Quotient.mk I a)) :
+    φ = ψ := by
+  ext x
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
+  exact h a
 
 end Ideal.Quotient

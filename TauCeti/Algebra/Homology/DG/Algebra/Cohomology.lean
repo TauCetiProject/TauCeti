@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Homology.DG.Algebra.Defs
 public import TauCeti.Algebra.Homology.DG.Module.Defs
 public import TauCeti.RingTheory.GradedAlgebra.Homogeneous.Quotient
 public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
+public import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # The cohomology algebra of a differential graded algebra
@@ -330,27 +331,6 @@ theorem cohomologyEnd_mk (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ a, d 
   -- `Ideal.Quotient.mk I z` is definitionally `QuotientAddGroup.mk z`.
   QuotientAddGroup.lift_mk (N := h.boundaries.asIdeal.toAddSubgroup) _ z
 
-/-- Scalar multiplication by `r : R` commutes with `Ideal.Quotient.mk h.boundaries.asIdeal`
-on DG-algebra cohomology. -/
-@[simp]
-theorem quotientMk_smul (h : IsDGAlgebra 𝒜 d) (r : R) (z : h.cycles) :
-    Ideal.Quotient.mk h.boundaries.asIdeal (r • z) =
-      r • Ideal.Quotient.mk h.boundaries.asIdeal z := by
-  rw [← Ideal.Quotient.mkₐ_eq_mk R, _root_.map_smul]
-
-/-- Extensionality for additive maps out of `h.Cohomology`: two additive maps agreeing on every
-cycle class `Ideal.Quotient.mk h.boundaries.asIdeal z` are equal. -/
-@[ext]
-theorem cohomology_addMonoidHom_ext (h : IsDGAlgebra 𝒜 d) {M : Type*} [AddMonoid M]
-    {φ ψ : (h.cycles ⧸ h.boundaries.asIdeal) →+ M}
-    (heq : ∀ z : h.cycles,
-      φ (Ideal.Quotient.mk h.boundaries.asIdeal z) =
-        ψ (Ideal.Quotient.mk h.boundaries.asIdeal z)) :
-    φ = ψ := by
-  ext x
-  obtain ⟨z, rfl⟩ := Ideal.Quotient.mk_surjective x
-  exact heq z
-
 /-- `h.cohomologyEnd` depends only on the additive endomorphism, not the commutation proof. -/
 theorem cohomologyEnd_congr (h : IsDGAlgebra 𝒜 d) {f g : A →+ A}
     (hf : ∀ a, d (f a) = f (d a)) (hg : ∀ a, d (g a) = g (d a)) (hfg : f = g) :
@@ -390,7 +370,7 @@ theorem cohomologyEnd_mul (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ a, d
 @[simp]
 theorem cohomologyEnd_zero (h : IsDGAlgebra 𝒜 d) :
     h.cohomologyEnd 0 (fun _ ↦ by simp) = 0 :=
-  h.cohomology_addMonoidHom_ext fun z ↦ by
+  Ideal.Quotient.addMonoidHom_ext fun z ↦ by
     simp only [h.cohomologyEnd_mk, AddMonoidHom.zero_apply, ← map_zero (Ideal.Quotient.mk _)]
     exact congrArg (Ideal.Quotient.mk _) (Subtype.ext rfl)
 
@@ -399,14 +379,14 @@ theorem cohomologyEnd_add (h : IsDGAlgebra 𝒜 d) (f g : A →+ A)
     (hf : ∀ a, d (f a) = f (d a)) (hg : ∀ a, d (g a) = g (d a)) :
     h.cohomologyEnd (f + g) (fun a ↦ by simp [hf a, hg a]) =
       h.cohomologyEnd f hf + h.cohomologyEnd g hg :=
-  h.cohomology_addMonoidHom_ext fun z ↦ by
+  Ideal.Quotient.addMonoidHom_ext fun z ↦ by
     simp only [h.cohomologyEnd_mk, AddMonoidHom.add_apply, ← map_add]
     exact congrArg (Ideal.Quotient.mk _) (Subtype.ext rfl)
 
 /-- `h.cohomologyEnd` respects negation of the endomorphism. -/
 theorem cohomologyEnd_neg (h : IsDGAlgebra 𝒜 d) (f : A →+ A) (hf : ∀ a, d (f a) = f (d a)) :
     h.cohomologyEnd (-f) (fun a ↦ by simp [hf a]) = -h.cohomologyEnd f hf :=
-  h.cohomology_addMonoidHom_ext fun z ↦ by
+  Ideal.Quotient.addMonoidHom_ext fun z ↦ by
     simp only [h.cohomologyEnd_mk, AddMonoidHom.neg_apply, ← map_neg (Ideal.Quotient.mk _)]
     exact congrArg (Ideal.Quotient.mk _) (Subtype.ext rfl)
 
@@ -415,7 +395,7 @@ theorem cohomologyEnd_sub (h : IsDGAlgebra 𝒜 d) (f g : A →+ A)
     (hf : ∀ a, d (f a) = f (d a)) (hg : ∀ a, d (g a) = g (d a)) :
     h.cohomologyEnd (f - g) (fun a ↦ by simp [hf a, hg a]) =
       h.cohomologyEnd f hf - h.cohomologyEnd g hg :=
-  h.cohomology_addMonoidHom_ext fun z ↦ by
+  Ideal.Quotient.addMonoidHom_ext fun z ↦ by
     simp only [h.cohomologyEnd_mk, AddMonoidHom.sub_apply, ← map_sub (Ideal.Quotient.mk _)]
     exact congrArg (Ideal.Quotient.mk _) (Subtype.ext rfl)
 
@@ -423,7 +403,7 @@ theorem cohomologyEnd_sub (h : IsDGAlgebra 𝒜 d) (f g : A →+ A)
 @[simp]
 theorem cohomologyEnd_id (h : IsDGAlgebra 𝒜 d) :
     h.cohomologyEnd (AddMonoidHom.id A) (fun _ ↦ rfl) = AddMonoidHom.id _ :=
-  h.cohomology_addMonoidHom_ext fun z ↦ by
+  Ideal.Quotient.addMonoidHom_ext fun z ↦ by
     simp only [h.cohomologyEnd_mk, AddMonoidHom.id_apply]
     exact congrArg (Ideal.Quotient.mk _) (Subtype.ext rfl)
 
@@ -432,8 +412,8 @@ theorem cohomologyEnd_smul (h : IsDGAlgebra 𝒜 d) (c : R) (f : A →+ A)
     (hf : ∀ a, d (f a) = f (d a)) :
     h.cohomologyEnd (c • f) (fun a ↦ by simp [map_smul, hf a]) =
       c • h.cohomologyEnd f hf :=
-  h.cohomology_addMonoidHom_ext fun z ↦ by
-    simp only [h.cohomologyEnd_mk, AddMonoidHom.smul_apply, ← h.quotientMk_smul]
+  Ideal.Quotient.addMonoidHom_ext fun z ↦ by
+    simp only [h.cohomologyEnd_mk, AddMonoidHom.smul_apply, ← Ideal.Quotient.mk_smul]
     exact congrArg (Ideal.Quotient.mk _) (Subtype.ext rfl)
 
 /-- `h.cohomologyEnd` respects composition of endomorphisms. -/
@@ -441,7 +421,7 @@ theorem cohomologyEnd_comp (h : IsDGAlgebra 𝒜 d) (f g : A →+ A)
     (hf : ∀ a, d (f a) = f (d a)) (hg : ∀ a, d (g a) = g (d a)) :
     h.cohomologyEnd (f.comp g) (fun a ↦ by simp [hf, hg]) =
       (h.cohomologyEnd f hf).comp (h.cohomologyEnd g hg) :=
-  h.cohomology_addMonoidHom_ext fun z ↦ by
+  Ideal.Quotient.addMonoidHom_ext fun z ↦ by
     simp only [h.cohomologyEnd_mk, AddMonoidHom.comp_apply]
     exact congrArg (Ideal.Quotient.mk _) (Subtype.ext rfl)
 

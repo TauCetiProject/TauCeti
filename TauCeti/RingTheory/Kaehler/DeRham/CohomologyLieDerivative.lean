@@ -256,7 +256,7 @@ theorem Compatible.deRhamCohomologyLieDeriv_smul (P : Derivation.couple k R S) (
       P.val.2 r • x +
         r • P.val.1.deRhamCohomologyLieDeriv (Compatible.D_apply_algebraMap_eq_zero P) x := by
   obtain ⟨ω, rfl⟩ := Ideal.Quotient.mk_surjective x
-  simp only [← TauCeti.IsDGAlgebra.quotientMk_smul, deRhamCohomologyLieDeriv_mk, ← map_add]
+  simp only [← Ideal.Quotient.mk_smul, deRhamCohomologyLieDeriv_mk, ← map_add]
   refine congrArg (Ideal.Quotient.mk _) (Subtype.ext ?_)
   have hP : P.val.1 (algebraMap R S r) = algebraMap R S (P.val.2 r) := Compatible.apply P r
   simpa [hP, algebraMap_smul S] using
