@@ -191,7 +191,8 @@ end Points
 
 /-- **The coordinate Hopf algebra of the isometry group scheme**, the kernel of the multiplier. -/
 abbrev isometryCoordinate : _root_.CommHopfAlgCat.{0} ℤ :=
-  EquivariantSimilitude.isometryCoordinateHopfAlgebra ℤ n (L.gramMatrix b) (L.actionMatrices b)
+  EquivariantSimilitude.multiplierKernelCoordinateHopfAlgebra ℤ n (L.gramMatrix b)
+    (L.actionMatrices b)
 
 section IsometryPoints
 
@@ -202,7 +203,8 @@ variable (R : Type*) [CommRing R]
 def isometryCoordinatePoints :
     HopfAlgebra.points (R := ℤ) (H := L.isometryCoordinate b) (CommAlgCat.of ℤ R) ≃*
       L.isometryPoints R :=
-  (EquivariantSimilitude.isometryPointsMulEquiv ℤ n (L.gramMatrix b) (L.actionMatrices b)).trans <|
+  (EquivariantSimilitude.multiplierKernelPointsMulEquiv ℤ n (L.gramMatrix b)
+      (L.actionMatrices b)).trans <|
     (Subgroup.congrOfMapEq (L.similitudePointsEquivMatrix b) (Subgroup.ext fun p ↦ by
       obtain ⟨q, rfl⟩ := (L.similitudePointsEquivMatrix b).surjective p
       refine Subgroup.mem_map_equiv.trans ?_
@@ -217,8 +219,9 @@ variable {R}
 theorem coe_isometryCoordinatePoints
     (f : HopfAlgebra.points (R := ℤ) (H := L.isometryCoordinate b) (CommAlgCat.of ℤ R)) :
     (L.isometryCoordinatePoints b R f : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) =
-      ((L.similitudePointsEquivMatrix b).symm (EquivariantSimilitude.isometryPointsMulEquiv ℤ n
-        (L.gramMatrix b) (L.actionMatrices b) (A := R) f)).val.1 := by
+      ((L.similitudePointsEquivMatrix b).symm
+        (EquivariantSimilitude.multiplierKernelPointsMulEquiv ℤ n (L.gramMatrix b)
+          (L.actionMatrices b) (A := R) f)).val.1 := by
   rw [isometryCoordinatePoints, MulEquiv.trans_apply, MulEquiv.trans_apply,
     coe_isometryPointsEquivKer_symm, Subgroup.coe_congrOfMapEq_symm_apply]
 
@@ -227,19 +230,19 @@ points. -/
 theorem coe_coordinatePoints_quotientPointsHom
     (f : HopfAlgebra.points (R := ℤ) (H := L.isometryCoordinate b) (CommAlgCat.of ℤ R)) :
     (L.coordinatePoints b R (CommHopfAlgCat.quotientPointsHom (L.similitudeCoordinate b)
-        (EquivariantSimilitude.isometryHopfIdeal ℤ n (L.gramMatrix b) (L.actionMatrices b))
+        (EquivariantSimilitude.multiplierKernelHopfIdeal ℤ n (L.gramMatrix b) (L.actionMatrices b))
         (CommAlgCat.of ℤ R) f) : (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ) =
       ((L.isometryCoordinatePoints b R f : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice), 1) := by
   have h := L.similitudePointsEquivMatrix_coordinatePoints b
     (CommHopfAlgCat.quotientPointsHom (L.similitudeCoordinate b)
-      (EquivariantSimilitude.isometryHopfIdeal ℤ n (L.gramMatrix b) (L.actionMatrices b))
+      (EquivariantSimilitude.multiplierKernelHopfIdeal ℤ n (L.gramMatrix b) (L.actionMatrices b))
       (CommAlgCat.of ℤ R) f)
-  rw [← EquivariantSimilitude.coe_isometryPointsMulEquiv] at h
+  rw [← EquivariantSimilitude.coe_multiplierKernelPointsMulEquiv] at h
   refine Prod.ext ?_ ?_
   · rw [coe_isometryCoordinatePoints, ← h, MulEquiv.symm_apply_apply]
   · have h₂ := (EquivariantSimilitude.mem_ker_multiplierPoints_iff _).mp
-      (EquivariantSimilitude.isometryPointsMulEquiv ℤ n (L.gramMatrix b) (L.actionMatrices b)
-        (A := R) f).property
+      (EquivariantSimilitude.multiplierKernelPointsMulEquiv ℤ n (L.gramMatrix b)
+        (L.actionMatrices b) (A := R) f).property
     rwa [← h, coe_similitudePointsEquivMatrix] at h₂
 
 /-- **The identification of the points of the isometry group scheme is natural in the ring.** -/
@@ -266,7 +269,7 @@ variable (b' : Module.Basis (Fin n) ℤ L.lattice)
 those of two bases, inducing the identity on similitudes
 (`coordinatePoints_similitudeCoordinateIso`). -/
 def similitudeCoordinateIso : L.similitudeCoordinate b' ≅ L.similitudeCoordinate b :=
-  EquivariantSimilitude.coordinateIso (b.toMatrixGL b')
+  EquivariantSimilitude.coordinateIso ((LinearEquiv.refl ℤ L.lattice).toMatrixGL b' b)
     (L.transpose_toMatrixGL_mul_gramMatrix_mul_toMatrixGL b b')
     (L.mem_actionMatrices_iff_toMatrixGL_mul_mul_inv_mem b b')
 
@@ -288,8 +291,9 @@ theorem coordinatePoints_similitudeCoordinateIso {R : Type} [CommRing R]
   rw [mul_assoc, inv_mul_eq_iff_eq_mul]
   -- Both sides are the matrix of the same map from the basis `b'` to the basis `b`.
   refine Units.ext ?_
-  have hP : (Matrix.GeneralLinearGroup.map (algebraMap ℤ R) (b.toMatrixGL b') :
-      Matrix (Fin n) (Fin n) R) = (b.baseChange R).toMatrix (b'.baseChange R) := by
+  have hP : (Matrix.GeneralLinearGroup.map (algebraMap ℤ R)
+      ((LinearEquiv.refl ℤ L.lattice).toMatrixGL b' b) : Matrix (Fin n) (Fin n) R) =
+        (b.baseChange R).toMatrix (b'.baseChange R) := by
     rw [Module.Basis.baseChange_toMatrix_baseChange]
     ext i j
     simp
@@ -337,7 +341,7 @@ immersions into `GL₂ₘ × 𝔾_m`, where that of `Sp₂ₘ` is `h ↦ (h, 1)`
 coordinate algebras, this determines the identification. -/
 theorem coordinateMap_isometryCoordinateIsoSymplectic_hom :
     EquivariantSimilitude.coordinateMap ℤ (m + m) (L.gramMatrix b) (L.actionMatrices b) ≫
-        CommHopfAlgCat.mkQuotient _ (EquivariantSimilitude.isometryHopfIdeal ℤ (m + m)
+        CommHopfAlgCat.mkQuotient _ (EquivariantSimilitude.multiplierKernelHopfIdeal ℤ (m + m)
           (L.gramMatrix b) (L.actionMatrices b)) ≫
         (L.isometryCoordinateIsoSymplectic b hb).hom =
       ConstantFormSimilitude.coordinateMap ℤ (m + m) (JFin m ℤ) ≫
@@ -345,8 +349,8 @@ theorem coordinateMap_isometryCoordinateIsoSymplectic_hom :
   rw [ConstantFormSimilitude.kernelInclusionCoordinateMap_def,
     ConstantFormSimilitude.coordinateMap_def, EquivariantSimilitude.coordinateMap_def,
     isometryCoordinateIsoSymplectic]
-  -- `rw [Iso.trans_hom]` fails, since the source is written with `isometryHopfIdeal`, which is
-  -- only by definition the ideal in the general lemma; `exact` unfolds it.
+  -- `rw [Iso.trans_hom]` fails, since the source is written with `multiplierKernelHopfIdeal`,
+  -- which is only by definition the ideal in the general lemma; `exact` unfolds it.
   exact ConstantFormSimilitude.mkQuotient_comp_mkQuotient_comp_eqToHom_assoc
     (L.definingHopfIdeal_eq_symplecticSimilitude b hb) _
 

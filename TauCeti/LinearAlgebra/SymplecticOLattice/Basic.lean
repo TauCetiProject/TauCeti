@@ -228,6 +228,17 @@ theorem pairing_rationalizationEquiv (x y : ℚ ⊗[ℤ] L.lattice) :
   exact IsBaseChange.bilinForm_baseChange (Submodule.isBaseChange_subtype L.lattice)
     L.integralPairing L.pairing (fun z w ↦ (L.integralPairing_spec z w).symm) x y
 
+/-- The integral pairing on a nonzero symplectic lattice is nonzero. -/
+theorem integralPairing_ne_zero [Nontrivial V] : L.integralPairing ≠ 0 := by
+  intro h
+  obtain ⟨x, hx⟩ := exists_ne (0 : V)
+  refine hx (L.nondegenerate.1 x fun y ↦ ?_)
+  let e : ℚ ⊗[ℤ] L.lattice ≃ₗ[ℚ] V := Submodule.rationalizationEquiv L.lattice
+  obtain ⟨x, rfl⟩ := e.surjective x
+  obtain ⟨y, rfl⟩ := e.surjective y
+  rw [L.pairing_rationalizationEquiv, baseChange_def, h]
+  simp
+
 variable (O V) in
 /-- The zero symplectic lattice, over any ring with involution. -/
 def zero [Subsingleton V] : SymplecticOLattice O V where

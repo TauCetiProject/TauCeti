@@ -46,10 +46,10 @@ their solutions form a group in every value algebra.
 * `TauCeti.EquivariantSimilitude.pointsMulEquiv`: the points of the coordinate Hopf algebra are
   the pairs `(g, r)`, naturally in the value algebra (`pointsMulEquiv_mapValue`).
 * `TauCeti.EquivariantSimilitude.multiplier`: the character `(g, r) ↦ r`.
-* `TauCeti.EquivariantSimilitude.isometryCoordinateHopfAlgebra`: the coordinate Hopf algebra of
-  the kernel of the multiplier, with points `isometryPointsMulEquiv`, naturally in the value
-  algebra (`isometryPointsMulEquiv_mapValue`). It is the instance at `definingHopfIdeal` of
-  `TauCeti.ConstantFormSimilitude.quotientMultiplierKernel`.
+* `TauCeti.EquivariantSimilitude.multiplierKernelCoordinateHopfAlgebra`: the coordinate Hopf
+  algebra of the kernel of the multiplier, with points `multiplierKernelPointsMulEquiv`, naturally
+  in the value algebra (`multiplierKernelPointsMulEquiv_mapValue`). It is the instance at
+  `definingHopfIdeal` of `TauCeti.ConstantFormSimilitude.quotientMultiplierKernel`.
 
 ## References
 
@@ -323,41 +323,41 @@ end Points
 /-! ### The kernel of the multiplier -/
 
 /-- The Hopf ideal cutting out the kernel of the multiplier, the kernel Hopf ideal of its coordinate
-morphism (`isometryHopfIdeal_def`). -/
+morphism (`multiplierKernelHopfIdeal_def`). -/
 -- Exposed so that the kernel is recognized as an instance of `quotientMultiplierKernel`.
 @[expose]
-noncomputable def isometryHopfIdeal : HopfIdeal R (coordinateHopfAlgebra R n C S) :=
+noncomputable def multiplierKernelHopfIdeal : HopfIdeal R (coordinateHopfAlgebra R n C S) :=
   ConstantFormSimilitude.quotientMultiplierKernelHopfIdeal R n (definingHopfIdeal R n C S)
 
-theorem isometryHopfIdeal_def : isometryHopfIdeal R n C S =
+theorem multiplierKernelHopfIdeal_def : multiplierKernelHopfIdeal R n C S =
     CommHopfAlgCat.kernelHopfIdeal (multiplierCoordinateMap R n C S) := by
-  rw [isometryHopfIdeal, ConstantFormSimilitude.quotientMultiplierKernelHopfIdeal_def,
+  rw [multiplierKernelHopfIdeal, ConstantFormSimilitude.quotientMultiplierKernelHopfIdeal_def,
     multiplierCoordinateMap_def, coordinateMap_def]
 
 /-- The coordinate Hopf algebra of the equivariant isometry group scheme, the kernel of the
 multiplier. -/
-noncomputable abbrev isometryCoordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
-  CommHopfAlgCat.quotient (coordinateHopfAlgebra R n C S) (isometryHopfIdeal R n C S)
+noncomputable abbrev multiplierKernelCoordinateHopfAlgebra : _root_.CommHopfAlgCat.{u} R :=
+  CommHopfAlgCat.quotient (coordinateHopfAlgebra R n C S) (multiplierKernelHopfIdeal R n C S)
 
-section IsometryPoints
+section MultiplierKernelPoints
 
 variable {A : Type w} [CommRing A] [Algebra R A] {B : Type*} [CommRing B] [Algebra R B]
 
 /-- A point lies in the kernel of the multiplier exactly when its multiplier is `1`. -/
-theorem mem_quotientPointsSubgroup_isometryHopfIdeal_iff
+theorem mem_quotientPointsSubgroup_multiplierKernelHopfIdeal_iff
     (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n C S) (CommAlgCat.of R A)) :
     f ∈ CommHopfAlgCat.quotientPointsSubgroup (coordinateHopfAlgebra R n C S)
-        (isometryHopfIdeal R n C S) (CommAlgCat.of R A) ↔
+        (multiplierKernelHopfIdeal R n C S) (CommAlgCat.of R A) ↔
       pointsMulEquiv R n C S (A := A) f ∈ (multiplierPoints R n C S A).ker := by
-  rw [isometryHopfIdeal,
+  rw [multiplierKernelHopfIdeal,
     ConstantFormSimilitude.mem_quotientPointsSubgroup_quotientMultiplierKernelHopfIdeal_iff,
     ConstantFormSimilitude.quotientPointsMulEquiv_coe R n _ _
       (mem_definingPointsSubgroup_iff R n C S), mem_ker_multiplierPoints_iff, pointsMulEquiv]
 
 /-- **The points of the equivariant isometry group scheme** are the equivariant similitudes with
 multiplier `1`. -/
-noncomputable def isometryPointsMulEquiv :
-    HopfAlgebra.points (R := R) (H := isometryCoordinateHopfAlgebra R n C S)
+noncomputable def multiplierKernelPointsMulEquiv :
+    HopfAlgebra.points (R := R) (H := multiplierKernelCoordinateHopfAlgebra R n C S)
         (CommAlgCat.of R A) ≃*
       (multiplierPoints R n C S A).ker :=
   ConstantFormSimilitude.quotientMultiplierKernelPointsMulEquiv R n (definingHopfIdeal R n C S)
@@ -365,27 +365,27 @@ noncomputable def isometryPointsMulEquiv :
 
 /-- The similitude underlying a point of the isometry group scheme is that of its image in the
 similitude group scheme. -/
-theorem coe_isometryPointsMulEquiv
-    (f : HopfAlgebra.points (R := R) (H := isometryCoordinateHopfAlgebra R n C S)
+theorem coe_multiplierKernelPointsMulEquiv
+    (f : HopfAlgebra.points (R := R) (H := multiplierKernelCoordinateHopfAlgebra R n C S)
       (CommAlgCat.of R A)) :
-    (isometryPointsMulEquiv R n C S (A := A) f : pointsSubgroup R n C S A) =
+    (multiplierKernelPointsMulEquiv R n C S (A := A) f : pointsSubgroup R n C S A) =
       pointsMulEquiv R n C S (A := A)
         (CommHopfAlgCat.quotientPointsHom (coordinateHopfAlgebra R n C S)
-          (isometryHopfIdeal R n C S) (CommAlgCat.of R A) f) :=
+          (multiplierKernelHopfIdeal R n C S) (CommAlgCat.of R A) f) :=
   ConstantFormSimilitude.coe_quotientMultiplierKernelPointsMulEquiv R n _ _ _ f
 
 /-- **The identification of the points of the isometry group scheme is natural in the value
 algebra.** -/
-theorem isometryPointsMulEquiv_mapValue (φ : A →ₐ[R] B)
-    (f : HopfAlgebra.points (R := R) (H := isometryCoordinateHopfAlgebra R n C S)
+theorem multiplierKernelPointsMulEquiv_mapValue (φ : A →ₐ[R] B)
+    (f : HopfAlgebra.points (R := R) (H := multiplierKernelCoordinateHopfAlgebra R n C S)
       (CommAlgCat.of R A)) :
-    (isometryPointsMulEquiv R n C S (A := B)
-        (AlgHom.mapValue (H := isometryCoordinateHopfAlgebra R n C S) φ f) :
+    (multiplierKernelPointsMulEquiv R n C S (A := B)
+        (AlgHom.mapValue (H := multiplierKernelCoordinateHopfAlgebra R n C S) φ f) :
           pointsSubgroup R n C S B) =
-      pointsSubgroupMap R n C S φ (isometryPointsMulEquiv R n C S (A := A) f) :=
+      pointsSubgroupMap R n C S φ (multiplierKernelPointsMulEquiv R n C S (A := A) f) :=
   Subtype.ext
     (ConstantFormSimilitude.quotientMultiplierKernelPointsMulEquiv_mapValue R n _ φ _ _ _ _ f)
 
-end IsometryPoints
+end MultiplierKernelPoints
 
 end TauCeti.EquivariantSimilitude

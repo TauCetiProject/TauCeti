@@ -75,21 +75,29 @@ theorem exists_eq_smul_one_of_mem_actionMatrices {V : Type*} [AddCommGroup V] [M
 
 variable (b' : Module.Basis ι ℤ L.lattice)
 
-/-- The Gram matrix in the basis `b'` is congruent to that in `b` by the change-of-basis matrix. -/
+/-- The Gram matrix in the basis `b'` is congruent to that in `b` by the change-of-basis matrix, the
+matrix of the identity from `b'` to `b`. -/
 theorem transpose_toMatrixGL_mul_gramMatrix_mul_toMatrixGL :
-    (b.toMatrixGL b' : Matrix ι ι ℤ)ᵀ * L.gramMatrix b * b.toMatrixGL b' = L.gramMatrix b' := by
-  rw [Module.Basis.coe_toMatrixGL, gramMatrix_def, gramMatrix_def,
+    ((LinearEquiv.refl ℤ L.lattice).toMatrixGL b' b : Matrix ι ι ℤ)ᵀ * L.gramMatrix b *
+      (LinearEquiv.refl ℤ L.lattice).toMatrixGL b' b = L.gramMatrix b' := by
+  rw [LinearEquiv.coe_toMatrixGL, LinearEquiv.refl_toLinearMap,
+    LinearMap.toMatrix_id_eq_basis_toMatrix, gramMatrix_def, gramMatrix_def,
     LinearMap.BilinForm.toMatrix_mul_basis_toMatrix]
 
 /-- The action matrices in the bases `b` and `b'` are conjugate by the change-of-basis matrix. -/
 theorem mem_actionMatrices_iff_toMatrixGL_mul_mul_inv_mem (s : Matrix ι ι ℤ) :
     s ∈ L.actionMatrices b' ↔
-      (b.toMatrixGL b' : Matrix ι ι ℤ) * s * ((b.toMatrixGL b')⁻¹ : GL ι ℤ) ∈
+      ((LinearEquiv.refl ℤ L.lattice).toMatrixGL b' b : Matrix ι ι ℤ) * s *
+          (((LinearEquiv.refl ℤ L.lattice).toMatrixGL b' b)⁻¹ : GL ι ℤ) ∈
         L.actionMatrices b := by
-  have h (f : L.lattice →ₗ[ℤ] L.lattice) : (b.toMatrixGL b' : Matrix ι ι ℤ) *
-      LinearMap.toMatrix b' b' f * ((b.toMatrixGL b')⁻¹ : GL ι ℤ) = LinearMap.toMatrix b b f := by
-    rw [Module.Basis.inv_toMatrixGL, Module.Basis.coe_toMatrixGL, Module.Basis.coe_toMatrixGL,
-      basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix]
+  have h (f : L.lattice →ₗ[ℤ] L.lattice) :
+      ((LinearEquiv.refl ℤ L.lattice).toMatrixGL b' b : Matrix ι ι ℤ) *
+          LinearMap.toMatrix b' b' f * (((LinearEquiv.refl ℤ L.lattice).toMatrixGL b' b)⁻¹ :
+            GL ι ℤ) =
+        LinearMap.toMatrix b b f := by
+    simp only [LinearEquiv.inv_toMatrixGL, LinearEquiv.refl_symm, LinearEquiv.coe_toMatrixGL,
+      LinearEquiv.refl_toLinearMap, LinearMap.toMatrix_id_eq_basis_toMatrix]
+    rw [basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix]
   simp only [mem_actionMatrices_iff, ← h, Units.mul_left_inj, Units.mul_right_inj]
 
 end TauCeti.SymplecticOLattice

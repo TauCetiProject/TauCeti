@@ -31,7 +31,8 @@ vanish modulo a prime.
 
 ## Main declarations
 
-* `SymplecticOLattice.similitudePoints`, with membership criterion `mem_similitudePoints_iff`.
+* `SymplecticOLattice.similitudePoints`, with membership criterion `mem_similitudePoints_iff`;
+  for `O = ℤ` only the multiplier equation remains (`mem_similitudePoints_int_iff`).
 * `SymplecticOLattice.similitudeMultiplier`: the character `(g, r) ↦ r`.
 * `SymplecticOLattice.isometryPoints`: the `O`-linear isometries of `R ⊗ L`, identified with the
   kernel of the multiplier by `isometryPointsEquivKer`.
@@ -167,22 +168,33 @@ theorem coe_isometryPointsEquivKer_symm (p : (L.similitudeMultiplier R).ker) :
 
 end Group
 
+/-! ### Lattices over `ℤ` -/
+
+section Int
+
+variable {V : Type*} [AddCommGroup V] [Module ℚ V] (L : SymplecticOLattice ℤ V)
+  {R : Type*} [CommRing R]
+
+/-- For `O = ℤ`, linearity over the order is automatic. -/
+theorem mem_similitudePoints_int_iff {p : (R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice) × Rˣ} :
+    p ∈ L.similitudePoints R ↔
+      ∀ x y, L.baseChange R (p.1 x) (p.1 y) = p.2 * L.baseChange R x y := by
+  refine L.mem_similitudePoints_iff.trans (and_iff_right fun a x ↦ ?_)
+  rw [← Int.cast_id (n := a), map_intCast, intCast_apply_eq_smul, intCast_apply_eq_smul,
+    map_zsmul]
+
+/-- For `O = ℤ`, the isometry group is that of the alternating form. -/
+theorem mem_isometryPoints_int_iff {g : R ⊗[ℤ] L.lattice ≃ₗ[R] R ⊗[ℤ] L.lattice} :
+    g ∈ L.isometryPoints R ↔ ∀ x y, L.baseChange R (g x) (g y) = L.baseChange R x y := by
+  simp [← mk_one_mem_similitudePoints_iff, mem_similitudePoints_int_iff]
+
+end Int
+
 /-! ### Uniqueness of the multiplier -/
 
 section Unique
 
 variable {R : Type*} [CommRing R]
-
-/-- The integral pairing on a nonzero symplectic lattice is nonzero. -/
-theorem integralPairing_ne_zero [Nontrivial V] : L.integralPairing ≠ 0 := by
-  intro h
-  obtain ⟨x, hx⟩ := exists_ne (0 : V)
-  refine hx (L.nondegenerate.1 x fun y ↦ ?_)
-  let e : ℚ ⊗[ℤ] L.lattice ≃ₗ[ℚ] V := Submodule.rationalizationEquiv L.lattice
-  obtain ⟨x, rfl⟩ := e.surjective x
-  obtain ⟨y, rfl⟩ := e.surjective y
-  rw [L.pairing_rationalizationEquiv, baseChange_def, h]
-  simp
 
 /-- **The multiplier is determined by the automorphism** when some value of the integral pairing is
 a nonzerodivisor on the coefficient ring. -/
