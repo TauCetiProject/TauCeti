@@ -18,6 +18,10 @@ invariant under negation, its cotype-infinity constant equals one at every momen
 In particular these formulas cover real signs and complex uniform phases, and include the
 essential-supremum moment. The constants on the zero space are zero, as in the basic API.
 
+For a sign-symmetric unimodular law, the optimal cotype constant at any sequence exponent is an
+admissible multiplier even when it is infinite, because a tuple with vanishing random norm is
+zero (`TauCeti.TypeCotype.ofReal_norm_toLp_le_cot_mul_of_ae_norm_eq_one`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces II*,

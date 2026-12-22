@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
-public import TauCeti.Analysis.Normed.Module.TypeCotype.Endpoints
+public import TauCeti.Analysis.Normed.Module.TypeCotype.Basic
 import TauCeti.Analysis.Normed.Module.TypeCotype.Independent
 import TauCeti.Data.Set.Finite
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
@@ -190,12 +190,7 @@ theorem familyBound_iUnion_le_tau_mul_cot_mul_eLpNorm [u.IsNegInvariant]
       eLpNorm (fun j ↦ familyBound g p p (F j)) r Measure.count := by
   have hpq : p ≤ q := ENNReal.HolderTriple.le q r p
   have : Fact (1 ≤ q) := ⟨(Fact.out : 1 ≤ p).trans hpq⟩
-  rw [familyBound_def]
-  refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
-  rcases eq_or_ne (lawNorm g q x) ∞ with hx | hx
-  · rw [hx, ENNReal.div_top]
-    exact zero_le
-  refine ENNReal.div_le_of_le_mul ?_
+  refine familyBound_le_of_forall_of_ne_top fun k T hT x hx ↦ ?_
   obtain ⟨m, σ, h⟩ := exists_lawNorm_le_tau_mul_eLpNorm_mul_eLpNorm (r := r) (s := q) hg hu hT
     (ne_top_of_le_ne_top hx (lawNorm_mono_exponent hpq x))
   calc
@@ -220,12 +215,7 @@ theorem familyBound_iUnion_le_tau_mul_eLpNorm (hg : SymmetricLaw 𝕜 id g)
     (hu : ∀ᵐ z ∂u, ‖z‖ = 1) [Fact (1 ≤ p)] (F : ι → Set (X →L[𝕜] Y)) :
     familyBound g p p (⋃ j, F j) ≤
       TypeCotype.tau Y u p p * eLpNorm (fun j ↦ familyBound g p p (F j)) p Measure.count := by
-  rw [familyBound_def]
-  refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
-  rcases eq_or_ne (lawNorm g p x) ∞ with hx | hx
-  · rw [hx, ENNReal.div_top]
-    exact zero_le
-  refine ENNReal.div_le_of_le_mul ?_
+  refine familyBound_le_of_forall_of_ne_top fun k T hT x hx ↦ ?_
   obtain ⟨m, σ, h⟩ := exists_lawNorm_le_tau_mul_eLpNorm_mul_eLpNorm (r := p) (s := ∞) hg hu hT hx
   calc
     _ ≤ _ := h

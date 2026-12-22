@@ -115,15 +115,27 @@ theorem div_le_familyBound_of_ne_zero {k : ℕ} {T : Fin k → X →L[𝕜] Y} {
     (T := fun i ↦ if x i = 0 then U else T i)
     (fun i ↦ by split_ifs with h; exacts [hU, hT i h]) x
 
+/-- A constant passing every finite test with finite input moment bounds `familyBound`: a test
+with infinite input moment has ratio `0`. Infinite constants and vanishing input norms are
+allowed. -/
+theorem familyBound_le_of_forall_of_ne_top {C : ℝ≥0∞}
+    (h : ∀ (k : ℕ) (T : Fin k → X →L[𝕜] Y), (∀ i, T i ∈ S) → ∀ x : Fin k → X,
+      lawNorm ν q x ≠ ∞ → lawNorm ν p (fun i ↦ T i (x i)) ≤ C * lawNorm ν q x) :
+    familyBound ν p q S ≤ C := by
+  rw [familyBound_def]
+  refine iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦ ?_
+  rcases eq_or_ne (lawNorm ν q x) ∞ with hx | hx
+  · rw [hx, ENNReal.div_top]
+    exact zero_le
+  exact ENNReal.div_le_of_le_mul (h k T hT x hx)
+
 /-- A constant passing every finite test bounds `familyBound`. Infinite constants and
 vanishing input norms are allowed. -/
 theorem familyBound_le_of_forall {C : ℝ≥0∞}
     (h : ∀ (k : ℕ) (T : Fin k → X →L[𝕜] Y), (∀ i, T i ∈ S) → ∀ x : Fin k → X,
       lawNorm ν p (fun i ↦ T i (x i)) ≤ C * lawNorm ν q x) :
-    familyBound ν p q S ≤ C := by
-  rw [familyBound_def]
-  exact iSup_le fun k ↦ iSup_le fun T ↦ iSup_le fun hT ↦ iSup_le fun x ↦
-    ENNReal.div_le_of_le_mul (h k T hT x)
+    familyBound ν p q S ≤ C :=
+  familyBound_le_of_forall_of_ne_top fun k T hT x _ ↦ h k T hT x
 
 /-- A finite `familyBound` is an admissible constant in every finite test with finite input
 moment. -/
