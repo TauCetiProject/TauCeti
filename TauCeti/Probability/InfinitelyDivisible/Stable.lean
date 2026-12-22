@@ -9,11 +9,14 @@ public import Mathlib.Probability.Distributions.Cauchy
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.MeasureTheory.Measure.Dirac
 public import TauCeti.Probability.InfinitelyDivisible.Basic
+import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
 import TauCeti.Probability.Distributions.Affine
 import TauCeti.Probability.Distributions.Cauchy.Basic
 import TauCeti.Probability.Distributions.Gaussian.Affine
 import TauCeti.Probability.Distributions.Gaussian.Sum.Real
+import TauCeti.Topology.Instances.NNRat
 
 /-!
 # Stable laws
@@ -28,7 +31,9 @@ independent copies of `(X - b / n) / a` sum to a variable with the law of `X`.
 
 In terms of the characteristic function `φ` of `μ`, the stability relation for `n`, `a`, `b`
 reads `φ(t) ^ n = exp (i b t) φ(a t)`. With it, a nondegenerate normal law is stable with index
-`2` and a nondegenerate Cauchy law is stable with index `1`.
+`2` and a nondegenerate Cauchy law is stable with index `1`. Taking moduli removes the centering:
+`‖φ(t)‖ ^ n = ‖φ(n ^ (1 / α) t)‖`. This extends from natural to real exponents by continuity, so
+the index alone determines the modulus of `φ` up to a scale, `‖φ(t)‖ = exp (-c |t| ^ α)`.
 
 ## Main definitions
 
@@ -44,6 +49,11 @@ reads `φ(t) ^ n = exp (i b t) φ(a t)`. With it, a nondegenerate normal law is 
   characteristic function.
 * `TauCeti.not_isDegenerate_iidSumLaw`: the sum of `k ≥ 1` independent draws from a
   nondegenerate law is nondegenerate.
+* `TauCeti.IsStableLawWithIndex.index_pos`: the index of a stable law is positive.
+* `TauCeti.IsStableLawWithIndex.norm_charFun_rpow_mul`: `‖φ(r ^ (1 / α) t)‖ = ‖φ(t)‖ ^ r` for
+  real `r ≥ 0`, where `φ` is the characteristic function of a stable law with index `α`.
+* `TauCeti.IsStableLawWithIndex.exists_norm_charFun_eq`: the characteristic function of a stable
+  law with index `α` has modulus `exp (-c |t| ^ α)` for some `c > 0`.
 * `TauCeti.isStableLawWithIndex_two_gaussianReal`: a normal law with nonzero variance is stable
   with index `2`.
 * `TauCeti.isStableLawWithIndex_one_cauchyMeasure`: a Cauchy law with nonzero scale is stable
@@ -61,9 +71,9 @@ public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Complex
+open MeasureTheory ProbabilityTheory Complex Filter
 
-open scoped NNReal
+open scoped NNReal Topology
 
 namespace TauCeti
 
@@ -116,8 +126,8 @@ theorem IsStableLaw.isInfinitelyDivisible (h : IsStableLaw μ) : IsInfinitelyDiv
 
 /-- A law on `ℝ` is **stable with index `α`** when it is a nondegenerate probability law and,
 for every `n ≥ 1`, the sum of `n` independent draws from it has the law of `n ^ (1 / α) X + b`
-for some `b`. The definition is stated for every real `α`; for `α = 0` the factor is
-`n ^ 0 = 1`. -/
+for some `b`. The definition is stated for every real `α`, but only `α > 0` occurs
+(`TauCeti.IsStableLawWithIndex.index_pos`). -/
 def IsStableLawWithIndex (α : ℝ) (μ : Measure ℝ) : Prop :=
   IsProbabilityMeasure μ ∧ ¬ IsDegenerate μ ∧
     ∀ n : ℕ, 0 < n → ∃ b : ℝ, iidSumLaw μ n = μ.map fun x ↦ (n : ℝ) ^ α⁻¹ * x + b
@@ -190,6 +200,82 @@ theorem not_isDegenerate_iidSumLaw [SigmaFinite μ] (hμ : ¬ IsDegenerate μ) {
   refine fun h ↦ hμ (isDegenerate_of_forall_norm_charFun_eq_one μ fun t ↦ ?_)
   have := h.norm_charFun_eq_one t
   rwa [charFun_iidSumLaw, norm_pow, pow_eq_one_iff_of_nonneg (norm_nonneg _) hk.ne'] at this
+
+/-! ### The modulus of the characteristic function -/
+
+/-- If `μ` is stable with index `α` and characteristic function `φ`, then
+`‖φ(t)‖ ^ n = ‖φ(n ^ (1 / α) t)‖` for every `n ≥ 1`. The centering of the stability relation does
+not enter. For real exponents see `TauCeti.IsStableLawWithIndex.norm_charFun_rpow_mul`. -/
+private theorem IsStableLawWithIndex.norm_charFun_pow (h : IsStableLawWithIndex α μ) {n : ℕ}
+    (hn : 0 < n) (t : ℝ) : ‖charFun μ t‖ ^ n = ‖charFun μ ((n : ℝ) ^ α⁻¹ * t)‖ := by
+  obtain ⟨b, hb⟩ := (isStableLawWithIndex_iff_charFun.1 h).2.2 n hn
+  rw [← norm_pow, hb, norm_mul, ← ofReal_mul, norm_exp_ofReal_mul_I, one_mul]
+
+/-- The index of a stable law is positive. -/
+theorem IsStableLawWithIndex.index_pos (h : IsStableLawWithIndex α μ) : 0 < α := by
+  have := h.isProbabilityMeasure
+  by_contra! hα
+  refine h.not_isDegenerate (isDegenerate_of_forall_norm_charFun_eq_one μ fun t ↦ ?_)
+  -- `‖φ(n ^ (1 / α) t)‖ = ‖φ(t)‖ ^ n` stays away from `0`, as `n ^ (1 / α) t` stays in
+  -- `[-|t|, |t|]`.
+  obtain ⟨s, -, hs⟩ := (isCompact_Icc (a := -|t|) (b := |t|)).exists_isMinOn
+    ⟨0, by simp⟩ (continuous_charFun_of_opensMeasurableSpace (μ := μ)).norm.continuousOn
+  by_contra ht
+  have hlt : ‖charFun μ t‖ < 1 := (norm_charFun_le_one t).lt_of_ne ht
+  refine (norm_pos_iff.2 (h.isStableLaw.isInfinitelyDivisible.charFun_ne_zero s)).not_ge ?_
+  refine ge_of_tendsto (tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg _) hlt) ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  rw [h.norm_charFun_pow hn]
+  refine hs (abs_le.1 ?_)
+  rw [abs_mul, abs_of_nonneg (by positivity)]
+  exact mul_le_of_le_one_left (abs_nonneg t)
+    (Real.rpow_le_one_of_one_le_of_nonpos (Nat.one_le_cast.2 hn) (inv_nonpos.2 hα))
+
+/-- If `μ` is stable with index `α` and characteristic function `φ`, then
+`‖φ(r ^ (1 / α) t)‖ = ‖φ(t)‖ ^ r` for every real `r ≥ 0`. -/
+theorem IsStableLawWithIndex.norm_charFun_rpow_mul (h : IsStableLawWithIndex α μ) {r : ℝ}
+    (hr : 0 ≤ r) (t : ℝ) : ‖charFun μ (r ^ α⁻¹ * t)‖ = ‖charFun μ t‖ ^ r := by
+  have := h.isProbabilityMeasure
+  have hα := h.index_pos
+  have hne (s : ℝ) : ‖charFun μ s‖ ≠ 0 :=
+    norm_ne_zero_iff.2 (h.isStableLaw.isInfinitelyDivisible.charFun_ne_zero s)
+  -- Both sides are continuous in `r`, so it is enough to take `r` rational.
+  lift r to ℝ≥0 using hr
+  refine congrFun (NNRat.denseRange_cast_nnreal.equalizer
+    (g := fun r : ℝ≥0 ↦ ‖charFun μ ((r : ℝ) ^ α⁻¹ * t)‖) (h := fun r ↦ ‖charFun μ t‖ ^ (r : ℝ))
+    ?_ ?_ (funext fun q ↦ ?_)) r
+  · exact (continuous_charFun_of_opensMeasurableSpace.comp ((NNReal.continuous_coe.rpow_const
+      fun _ ↦ Or.inr (inv_nonneg.2 hα.le)).mul_const t)).norm
+  · exact continuous_const.rpow NNReal.continuous_coe fun _ ↦ Or.inl (hne t)
+  -- For `r = m / n`, both sides have the `n`-th power `‖φ(t)‖ ^ m`.
+  have hq : ((q : ℝ≥0) : ℝ) * q.den = q.num :=
+    mod_cast congrArg (NNRat.cast : ℚ≥0 → ℝ≥0) q.mul_den_eq_num
+  have hroot : (q.den : ℝ) ^ α⁻¹ * (((q : ℝ≥0) : ℝ) ^ α⁻¹ * t) = (q.num : ℝ) ^ α⁻¹ * t := by
+    rw [← mul_assoc, ← Real.mul_rpow (Nat.cast_nonneg _) (NNReal.coe_nonneg _),
+      mul_comm (q.den : ℝ), hq]
+  simp only [Function.comp_apply]
+  refine (pow_left_inj₀ (norm_nonneg _) (Real.rpow_nonneg (norm_nonneg _) _) q.den_ne_zero).1 ?_
+  rw [h.norm_charFun_pow q.den_pos, hroot, ← Real.rpow_mul_natCast (norm_nonneg _), hq,
+    Real.rpow_natCast]
+  rcases Nat.eq_zero_or_pos q.num with h0 | h0
+  · simp [h0, Real.zero_rpow (inv_ne_zero hα.ne')]
+  · rw [h.norm_charFun_pow h0]
+
+/-- **The modulus of a stable characteristic function.** If `μ` is stable with index `α`, then
+`‖φ(t)‖ = exp (-c |t| ^ α)` for some `c > 0`, where `φ` is the characteristic function of `μ`. -/
+theorem IsStableLawWithIndex.exists_norm_charFun_eq (h : IsStableLawWithIndex α μ) :
+    ∃ c > 0, ∀ t : ℝ, ‖charFun μ t‖ = Real.exp (-(c * |t| ^ α)) := by
+  have := h.isProbabilityMeasure
+  have hα := h.index_pos
+  have hpos : 0 < ‖charFun μ 1‖ :=
+    norm_pos_iff.2 (h.isStableLaw.isInfinitelyDivisible.charFun_ne_zero 1)
+  have habs (t : ℝ) : ‖charFun μ t‖ = ‖charFun μ 1‖ ^ (|t| ^ α) := by
+    rw [← h.norm_charFun_rpow_mul (by positivity), Real.rpow_rpow_inv (abs_nonneg t) hα.ne',
+      mul_one, Measure.norm_charFun_abs]
+  have hlt : ‖charFun μ 1‖ < 1 := (norm_charFun_le_one 1).lt_of_ne fun h1 ↦
+    h.not_isDegenerate (isDegenerate_of_forall_norm_charFun_eq_one μ fun t ↦ by simp [habs t, h1])
+  refine ⟨-Real.log ‖charFun μ 1‖, neg_pos.2 (Real.log_neg hpos hlt), fun t ↦ ?_⟩
+  rw [habs, Real.rpow_def_of_pos hpos, neg_mul, neg_neg]
 
 /-! ### Examples -/
 

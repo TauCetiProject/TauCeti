@@ -49,7 +49,8 @@ summands with an infinite second moment. The **doubling inequality**
 (`MeasureTheory.Measure.one_sub_norm_charFun_two_mul_sq_le`).
 A translation does not change the modulus of the characteristic function
 (`MeasureTheory.Measure.norm_charFun_map_add_const`, and
-`MeasureTheory.Measure.norm_charFun_map_sub_const` for a random variable `X - m`).
+`MeasureTheory.Measure.norm_charFun_map_sub_const` for a random variable `X - m`), and on `ℝ` the
+modulus is an even function (`MeasureTheory.Measure.norm_charFun_abs`).
 
 ## References
 
@@ -101,6 +102,12 @@ theorem _root_.MeasureTheory.Measure.norm_charFun_map_sub_const {Ω E : Type*}
     rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
     simp only [Function.comp_def, sub_eq_add_neg]
   rw [h, Measure.norm_charFun_map_add_const]
+
+/-- The modulus of the characteristic function of a measure on `ℝ` is an even function. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.norm_charFun_abs (μ : Measure ℝ) (t : ℝ) :
+    ‖charFun μ |t|‖ = ‖charFun μ t‖ := by
+  rcases abs_choice t with ht | ht <;> simp [ht, charFun_neg]
 
 variable {μ : Measure ℝ}
 

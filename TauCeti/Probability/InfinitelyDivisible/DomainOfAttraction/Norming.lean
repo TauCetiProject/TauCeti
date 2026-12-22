@@ -1,0 +1,318 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Asymptotics.RegularVariation.Basic
+public import TauCeti.Probability.InfinitelyDivisible.DomainOfAttraction.Basic
+import Mathlib.MeasureTheory.Function.Floor
+import Mathlib.MeasureTheory.Measure.LevyConvergence
+import Mathlib.Topology.MetricSpace.Sequences
+import TauCeti.Analysis.Asymptotics.RegularVariation.Sequence
+import TauCeti.Analysis.Bochner.CharFun.Basic
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.ConvergenceOfTypes
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
+
+/-!
+# The norming constants of a domain of attraction
+
+Let `X 0, X 1, …` be independent identically distributed real random variables with sums
+`S n = X 0 + ⋯ + X (n - 1)`, and suppose that `(S n - b n) / a n` converges in distribution to a
+law `ν`, with `a n > 0` for large `n`. If `ν` is not a point mass, then `a n → ∞`. If `ν` is stable
+with index `α`, then `a` is regularly varying with index `1 / α`: `a n = n ^ (1 / α) L(n)` for
+`n ≥ 1`, with `L` measurable and slowly varying, that is, regularly varying with index `0`. This
+holds for every choice of the constants, not only for a monotone or an explicit one. It gives the
+growth of the scale at which limit theorems for `S n` are stated.
+
+The centering `b` plays no role in the proofs. With `φ` and `ψ` the characteristic functions of
+`X 0` and `ν`, the convergence in distribution gives
+
+  `‖φ(t / a n)‖ ^ n → ‖ψ(t)‖` for every `t`,
+
+and the results are first proved for any real sequence `a` with this property, for `|a n|` in place
+of `a n`. The squares of these moduli are the characteristic functions of the symmetrized sums, so
+the convergence is locally uniform.
+
+* If `a` had a bounded subsequence, then `‖φ(v)‖ ^ n = ‖φ(v a n / a n)‖ ^ n` would stay away from
+  `0` along it for all small `v`, so `‖φ‖ = 1` near `0` and both laws would be point masses.
+* If `n i → ∞` and `m i / n i → r > 0`, then
+  `‖φ(t / a (n i))‖ ^ m i = (‖φ(t / a (n i))‖ ^ n i) ^ (m i / n i)` tends to
+  `‖ψ(t)‖ ^ r = ‖ψ(r ^ (1 / α) t)‖`, and the convergence of types theorem, applied to the
+  symmetrized sums of `m i` terms, gives `|a (m i)| / |a (n i)| → r ^ (1 / α)`. This is
+  regular variation of `|a|`, by which the ratios also converge for `r = 0`.
+
+## Main results
+
+* `TauCeti.tendsto_abs_atTop_of_tendsto_norm_charFun_pow`,
+  `TauCeti.isRegularlyVarying_abs_of_tendsto_norm_charFun_pow`: the results for a real sequence `a`
+  with convergent moduli.
+* `ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_of_tendstoInDistribution`: the
+  convergence of the moduli for normalized sums.
+* `ProbabilityTheory.iIndepFun.tendsto_norming_atTop`: `a n → ∞` when `ν` is not a point mass.
+* `ProbabilityTheory.iIndepFun.isRegularlyVarying_norming`: `x ↦ a ⌈x⌉₊` is regularly varying with
+  index `1 / α`.
+* `ProbabilityTheory.iIndepFun.tendsto_norming_div`: `a (m i) / a (n i) → r ^ (1 / α)` when
+  `n i → ∞` and `m i / n i → r`.
+* `ProbabilityTheory.iIndepFun.exists_isRegularlyVarying_zero_norming`: `a n = n ^ (1 / α) L(n)` for
+  `n ≥ 1`, with `L` measurable and slowly varying.
+
+## References
+
+* I. A. Ibragimov and Yu. V. Linnik, *Independent and Stationary Sequences of Random Variables*,
+  Wolters-Noordhoff, 1971, (2.1.4), p. 38, and (2.2.18), p. 46.
+* N. H. Bingham, C. M. Goldie and J. L. Teugels, *Regular Variation*, Encyclopedia of
+  Mathematics and its Applications 27, Cambridge University Press, 1987, §8.3.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory ProbabilityTheory Complex Filter
+open scoped Topology
+
+namespace TauCeti
+
+variable {μ ν : Measure ℝ} {α : ℝ} {a : ℕ → ℝ}
+
+/-! ### Constants with convergent moduli of characteristic functions -/
+
+section Modulus
+
+/-- The square of `t ↦ ‖charFun μ (t / a)‖ ^ n` is a characteristic function: that of the
+difference of two independent copies of the sum of `n` independent draws from `μ`, divided by
+`a`. -/
+private theorem exists_charFun_eq_norm_pow_sq (μ : Measure ℝ) [IsProbabilityMeasure μ] (a : ℝ)
+    (n : ℕ) : ∃ ρ : ProbabilityMeasure ℝ,
+      ∀ t, charFun (ρ : Measure ℝ) t = ((‖charFun μ (t / a)‖ ^ n : ℝ) : ℂ) ^ 2 := by
+  let σ : Measure ℝ := iidSumLaw (μ.map (a⁻¹ * ·)) n
+  refine ⟨((σ.prod σ).map fun p ↦ p.1 - p.2).toProbabilityMeasure, fun t ↦ ?_⟩
+  rw [Measure.coe_toProbabilityMeasure, charFun_map_sub_prod_self, charFun_iidSumLaw,
+    charFun_map_mul, norm_pow, inv_mul_eq_div]
+
+/-- If the moduli `‖charFun μ (t / a n)‖ ^ n` converge to `‖charFun ν t‖`, the laws with their
+squares as characteristic functions converge weakly. -/
+private theorem exists_tendsto_charFun_eq_norm_pow_sq [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν]
+    (h : ∀ t, Tendsto (fun n ↦ ‖charFun μ (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖)) :
+    ∃ (ρ : ℕ → ProbabilityMeasure ℝ) (ρ₀ : ProbabilityMeasure ℝ),
+      (∀ n t, charFun (ρ n : Measure ℝ) t = ((‖charFun μ (t / a n)‖ ^ n : ℝ) : ℂ) ^ 2) ∧
+      (∀ t, charFun (ρ₀ : Measure ℝ) t = (‖charFun ν t‖ : ℂ) ^ 2) ∧ Tendsto ρ atTop (𝓝 ρ₀) := by
+  choose ρ hρ using fun n ↦ exists_charFun_eq_norm_pow_sq μ (a n) n
+  obtain ⟨ρ₀, hρ₀⟩ := exists_charFun_eq_norm_pow_sq ν 1 1
+  simp only [div_one, pow_one] at hρ₀
+  refine ⟨ρ, ρ₀, hρ, hρ₀, ProbabilityMeasure.tendsto_iff_tendsto_charFun.2 fun t ↦ ?_⟩
+  simp_rw [hρ, hρ₀]
+  exact ((continuous_ofReal.tendsto _).comp (h t)).pow 2
+
+/-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` for every `t` along constants that are nonzero
+for large `n` and have a bounded subsequence, then the characteristic function of `μ` has modulus
+one near `0`. -/
+private theorem eventually_norm_charFun_eq_one [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (h : ∀ t, Tendsto (fun n ↦ ‖charFun μ (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖))
+    (ha0 : ∀ᶠ n in atTop, a n ≠ 0) (ha : ¬ Tendsto (fun n ↦ |a n|) atTop atTop) :
+    ∀ᶠ v in 𝓝 (0 : ℝ), ‖charFun μ v‖ = 1 := by
+  obtain ⟨ρ, ρ₀, hρ, -, hlim⟩ := exists_tendsto_charFun_eq_norm_pow_sq h
+  -- A subsequence `a (k j)` converges, to `a₀` say.
+  obtain ⟨M, hM⟩ : ∃ M, ∃ᶠ n in atTop, a n ∈ Metric.ball 0 M := by
+    simpa only [tendsto_atTop, not_forall, not_eventually, not_le, mem_ball_zero_iff,
+      Real.norm_eq_abs] using ha
+  obtain ⟨a₀, -, k, hk, hka⟩ := tendsto_subseq_of_frequently_bounded Metric.isBounded_ball hM
+  -- Then `‖φ v‖ ^ (2 k j) = ‖φ (v a (k j) / a (k j))‖ ^ (2 k j) → ‖ψ (v a₀)‖ ^ 2`, so `‖φ v‖ = 1`
+  -- wherever `ψ (v a₀) ≠ 0`, hence near `0`.
+  have hcont : Tendsto (fun v ↦ charFun (ρ₀ : Measure ℝ) (v * a₀)) (𝓝 0) (𝓝 1) := by
+    have := (continuous_charFun_of_opensMeasurableSpace (μ := (ρ₀ : Measure ℝ))).comp
+      (continuous_mul_const a₀)
+    simpa [Function.comp_def] using this.tendsto 0
+  filter_upwards [hcont.eventually_ne one_ne_zero] with v hv
+  by_contra hne
+  have hlt : ‖charFun μ v‖ < 1 := (norm_charFun_le_one v).lt_of_ne hne
+  refine hv (tendsto_nhds_unique (tendsto_charFun_apply_of_tendsto (hlim.comp hk.tendsto_atTop)
+    (hka.const_mul v)) ?_)
+  have hpow := ((continuous_ofReal.tendsto _).comp
+    ((tendsto_pow_atTop_nhds_zero_of_lt_one (norm_nonneg _) hlt).comp hk.tendsto_atTop)).pow 2
+  rw [ofReal_zero, zero_pow two_ne_zero] at hpow
+  refine hpow.congr' ?_
+  filter_upwards [hk.tendsto_atTop.eventually ha0] with j hj
+  simp [hρ, mul_div_cancel_right₀ v hj]
+
+/-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` for every `t`, where `μ` is a probability law and
+`ν` is not a point mass, then `|a n| → ∞`. -/
+theorem tendsto_abs_atTop_of_tendsto_norm_charFun_pow [IsProbabilityMeasure μ]
+    (hν : ¬ IsDegenerate ν)
+    (h : ∀ t, Tendsto (fun n ↦ ‖charFun μ (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖)) :
+    Tendsto (fun n ↦ |a n|) atTop atTop := by
+  have : IsProbabilityMeasure ν :=
+    ν.norm_charFun_zero_eq_one_iff.1 (tendsto_nhds_unique (h 0) (by simp))
+  obtain ⟨t₁, ht₁⟩ : ∃ t, ‖charFun ν t‖ ≠ 1 := by
+    by_contra! H
+    exact hν (isDegenerate_of_forall_norm_charFun_eq_one ν H)
+  -- `a n ≠ 0` for large `n`, as `‖φ (t₁ / a n)‖ ^ n = 1` when `a n = 0`.
+  have ha0 : ∀ᶠ n in atTop, a n ≠ 0 :=
+    ((h t₁).eventually_ne ht₁).mono fun n hn h0 ↦ hn (by simp [h0])
+  by_contra hcon
+  have hdeg := isDegenerate_of_eventually_norm_charFun_eq_one μ
+    (eventually_norm_charFun_eq_one h ha0 hcon)
+  exact ht₁ (tendsto_nhds_unique (h t₁) (by simp [hdeg.norm_charFun_eq_one]))
+
+/-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` at `t = 0`, where `ν` is a probability law, then
+`μ` is a probability law. -/
+private theorem isProbabilityMeasure_of_tendsto_norm_charFun_pow [IsProbabilityMeasure ν]
+    (h : Tendsto (fun n ↦ ‖charFun μ (0 / a n)‖ ^ n) atTop (𝓝 ‖charFun ν 0‖)) :
+    IsProbabilityMeasure μ := by
+  rw [ν.norm_charFun_zero_eq_one_iff.2 inferInstance] at h
+  simp only [zero_div] at h
+  -- With `c = ‖charFun μ 0‖`, both `c ^ (n + 1)` and `c ^ n` tend to `1`, so `c = 1`.
+  refine μ.norm_charFun_zero_eq_one_iff.1
+    (tendsto_nhds_unique ?_ (h.comp (tendsto_add_atTop_nat 1)))
+  simpa [Function.comp_def, pow_succ] using h.mul_const ‖charFun μ 0‖
+
+/-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` for every `t`, where `μ` is a probability law and
+`ν` is stable with index `α`, then `|a (m j)| / |a (n j)| → r ^ (1 / α)` for all sequences with
+`n j → ∞` and `m j / n j → r > 0`. -/
+private theorem tendsto_abs_div_abs_of_pos [IsProbabilityMeasure μ]
+    (hν : IsStableLawWithIndex α ν)
+    (h : ∀ t, Tendsto (fun n ↦ ‖charFun μ (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖))
+    {m n : ℕ → ℕ} {r : ℝ} (hr : 0 < r) (hn : Tendsto n atTop atTop)
+    (hmn : Tendsto (fun j ↦ (m j : ℝ) / n j) atTop (𝓝 r)) :
+    Tendsto (fun j ↦ |a (m j)| / |a (n j)|) atTop (𝓝 (r ^ α⁻¹)) := by
+  have := hν.isProbabilityMeasure
+  have hm : Tendsto m atTop atTop :=
+    tendsto_natCast_atTop_iff.1 ((tendsto_natCast_atTop_iff.2 hn).num hr hmn)
+  have ha := tendsto_abs_atTop_of_tendsto_norm_charFun_pow hν.not_isDegenerate h
+  obtain ⟨ρ, ρ₀, hρ, hρ₀, hlim⟩ := exists_tendsto_charFun_eq_norm_pow_sq h
+  have hnd : ¬ IsDegenerate (ρ₀ : Measure ℝ) := fun hd ↦ hν.not_isDegenerate <|
+    isDegenerate_of_forall_norm_charFun_eq_one ν fun t ↦ by
+      have := hd.norm_charFun_eq_one t
+      rwa [hρ₀, norm_pow, norm_real, norm_norm,
+        pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero] at this
+  have hr' : 0 < r ^ α⁻¹ := Real.rpow_pos_of_pos hr _
+  -- The symmetrized sums of `m j` terms converge under both normalizations.
+  have hscaled : Tendsto (fun j ↦ affineMap (ρ (m j)) (|a (m j)| / |a (n j)|) 0) atTop
+      (𝓝 (affineMap ρ₀ (r ^ α⁻¹) 0)) := by
+    refine ProbabilityMeasure.tendsto_iff_tendsto_charFun.2 fun t ↦ ?_
+    simp only [charFun_affineMap, hρ, hρ₀, hν.norm_charFun_rpow_mul hr.le, zero_mul, ofReal_zero,
+      Complex.exp_zero, mul_one]
+    refine ((continuous_ofReal.tendsto _).comp ?_).pow 2
+    have hψ : ‖charFun ν t‖ ≠ 0 :=
+      norm_ne_zero_iff.2 (hν.isStableLaw.isInfinitelyDivisible.charFun_ne_zero t)
+    refine (((h t).comp hn).rpow hmn (Or.inl hψ)).congr' ?_
+    filter_upwards [(ha.comp hm).eventually_gt_atTop 0, hn.eventually_gt_atTop 0] with j hmj hj
+    have harg : ‖charFun μ (|a (m j)| / |a (n j)| * t / a (m j))‖ = ‖charFun μ (t / a (n j))‖ := by
+      rw [← Measure.norm_charFun_abs, ← Measure.norm_charFun_abs _ (t / a (n j))]
+      congr 2
+      simp only [Function.comp_apply] at hmj
+      simp only [abs_div, abs_mul, abs_abs]
+      field_simp
+    simp only [Function.comp_apply]
+    rw [harg, ← Real.rpow_natCast_mul (norm_nonneg _), mul_div_cancel₀ _ (by positivity),
+      Real.rpow_natCast]
+  obtain ⟨a₀, b₀, ha₀, hlim₀, -, heq⟩ := convergence_of_types (fun j ↦ by positivity)
+    (hlim.comp hm) hscaled hnd ((isDegenerate_affineMap_iff _ hr'.ne' _).not.2 hnd)
+  rwa [(eq_and_eq_of_affineMap_eq hnd hr'.le ha₀.le heq).1]
+
+/-- If `‖charFun μ (t / a n)‖ ^ n → ‖charFun ν t‖` for every `t`, where `ν` is stable with index
+`α`, then `x ↦ |a ⌈x⌉₊|` is regularly varying with index `1 / α`. -/
+theorem isRegularlyVarying_abs_of_tendsto_norm_charFun_pow (hν : IsStableLawWithIndex α ν)
+    (h : ∀ t, Tendsto (fun n ↦ ‖charFun μ (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖)) :
+    IsRegularlyVarying α⁻¹ (fun x ↦ |a ⌈x⌉₊|) := by
+  have := hν.isProbabilityMeasure
+  have := isProbabilityMeasure_of_tendsto_norm_charFun_pow (h 0)
+  exact isRegularlyVarying_natCeil_of_tendsto_div
+    ((tendsto_abs_atTop_of_tendsto_norm_charFun_pow hν.not_isDegenerate h).eventually_gt_atTop 0)
+    fun x hx _ _ hn hmn ↦ tendsto_abs_div_abs_of_pos hν h hx hn hmn
+
+end Modulus
+
+/-! ### The norming constants of an independent sequence -/
+
+section Sequence
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+  [IsProbabilityMeasure ν] {X : ℕ → Ω → ℝ} {b : ℕ → ℝ}
+
+/-- If the normalized sums `(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically
+distributed random variables converge in distribution to `ν`, then
+`‖φ(t / a n)‖ ^ n → ‖ψ(t)‖` for every `t`, where `φ` and `ψ` are the characteristic functions of
+`X 0` and `ν`. The centering `b` does not enter. -/
+theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norm_charFun_pow_of_tendstoInDistribution
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) (t : ℝ) :
+    Tendsto (fun n ↦ ‖charFun (P.map (X 0)) (t / a n)‖ ^ n) atTop (𝓝 ‖charFun ν t‖) := by
+  refine ((hindep.tendstoInDistribution_sum_range_sub_div_iff hident).1 hconv
+    t).norm.congr fun n ↦ ?_
+  have hexp : -((b n : ℂ) / a n * t) * I = (-(b n / a n * t) : ℝ) * I := by push_cast; ring
+  rw [norm_mul, hexp, norm_exp_ofReal_mul_I, one_mul, norm_pow]
+
+/-- **Norming constants tend to infinity.** If the normalized sums
+`(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables, with
+`a n > 0` for large `n`, converge in distribution to a law that is not a point mass, then
+`a n → ∞`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norming_atTop (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (ha : ∀ᶠ n in atTop, 0 < a n)
+    (hν : ¬ IsDegenerate ν)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) :
+    Tendsto a atTop atTop :=
+  (tendsto_abs_atTop_of_tendsto_norm_charFun_pow hν
+    (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv)).congr'
+      (ha.mono fun _ ↦ abs_of_pos)
+
+/-- **Norming constants are regularly varying.** If the normalized sums
+`(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables, with
+`a n > 0` for large `n`, converge in distribution to a stable law with index `α`, then
+`x ↦ a ⌈x⌉₊` is regularly varying with index `1 / α`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.isRegularlyVarying_norming (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (ha : ∀ᶠ n in atTop, 0 < a n)
+    (hν : IsStableLawWithIndex α ν)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) :
+    IsRegularlyVarying α⁻¹ (fun x ↦ a ⌈x⌉₊) :=
+  (isRegularlyVarying_abs_of_tendsto_norm_charFun_pow hν
+    (hindep.tendsto_norm_charFun_pow_of_tendstoInDistribution hident hconv)).congr
+      ((tendsto_nat_ceil_atTop.eventually ha).mono fun _ ↦ abs_of_pos)
+
+/-- **Ratios of norming constants.** If the normalized sums `(X 0 + ⋯ + X (n - 1) - b n) / a n` of
+independent identically distributed random variables, with `a n > 0` for large `n`, converge in
+distribution to a stable law with index `α`, then `a (m i) / a (n i) → r ^ (1 / α)` whenever
+`n i → ∞` and `m i / n i → r`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.tendsto_norming_div (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (ha : ∀ᶠ n in atTop, 0 < a n)
+    (hν : IsStableLawWithIndex α ν)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν)
+    {ι : Type*} {l : Filter ι} {m n : ι → ℕ} {r : ℝ}
+    (hn : Tendsto n l atTop) (hmn : Tendsto (fun i ↦ (m i : ℝ) / n i) l (𝓝 r)) :
+    Tendsto (fun i ↦ a (m i) / a (n i)) l (𝓝 (r ^ α⁻¹)) :=
+  (hindep.isRegularlyVarying_norming hident ha hν hconv).tendsto_natCeil_div
+    (Or.inr (inv_pos.2 hν.index_pos)) hn hmn
+
+/-- **The form of the norming constants.** If the normalized sums
+`(X 0 + ⋯ + X (n - 1) - b n) / a n` of independent identically distributed random variables, with
+`a n > 0` for large `n`, converge in distribution to a stable law with index `α`, then
+`a n = n ^ (1 / α) L(n)` for every `n ≥ 1`, where `L` is measurable and slowly varying, that is,
+regularly varying with index `0`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.exists_isRegularlyVarying_zero_norming
+    (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    (ha : ∀ᶠ n in atTop, 0 < a n)
+    (hν : IsStableLawWithIndex α ν)
+    (hconv : TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+      (fun _ ↦ P) ν) :
+    ∃ L : ℝ → ℝ, Measurable L ∧ IsRegularlyVarying 0 L ∧
+      ∀ n : ℕ, 1 ≤ n → a n = (n : ℝ) ^ α⁻¹ * L n := by
+  refine ⟨fun x ↦ x ^ (-α⁻¹) * a ⌈x⌉₊, (measurable_id.pow_const _).mul
+    (measurable_from_nat.comp Nat.measurable_ceil), ?_, fun n hn ↦ ?_⟩
+  · simpa using (isRegularlyVarying_rpow (-α⁻¹)).mul
+      (hindep.isRegularlyVarying_norming hident ha hν hconv)
+  · have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
+    beta_reduce
+    rw [Nat.ceil_natCast, ← mul_assoc, ← Real.rpow_add hn', add_neg_cancel, Real.rpow_zero, one_mul]
+
+end Sequence
+
+end TauCeti

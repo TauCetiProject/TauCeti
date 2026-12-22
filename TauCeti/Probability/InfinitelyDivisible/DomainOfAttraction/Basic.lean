@@ -36,6 +36,8 @@ the stability relation for `k`.
 
 * `TauCeti.isInDomainOfAttraction_iff_tendsto_charFun`: the domain of attraction in terms of
   characteristic functions.
+* `ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_div_iff`: the same criterion for
+  the normalized sums of an independent identically distributed sequence on any probability space.
 * `TauCeti.IsStableLaw.isInDomainOfAttraction_self`: a stable law lies in its own domain of
   attraction.
 * `TauCeti.IsInDomainOfAttraction.isStableLaw`: a nondegenerate law that attracts some law is
@@ -112,6 +114,47 @@ theorem isInDomainOfAttraction_iff_tendsto_charFun [IsProbabilityMeasure μ]
   rw [tendstoInDistribution_iff_tendsto_charFun (fun _ ↦ by fun_prop) aemeasurable_id,
     Measure.map_id]
   simp_rw [charFun_map_pi_sum_sub_div]
+
+/-! ### Sums of an independent sequence -/
+
+section Sequence
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → ℝ}
+
+/-- For independent identically distributed `X 0, X 1, …`, the normalized sum
+`(X 0 + ⋯ + X (n - 1) - b) / a` has the law of the normalized sum of `n` independent draws from the
+law of `X 0`, the coordinates of the product space `Fin n → ℝ`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.map_sum_range_sub_div_eq_map_pi (hindep : iIndepFun X P)
+    (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (n : ℕ) (a b : ℝ) :
+    P.map (fun ω ↦ (∑ i ∈ Finset.range n, X i ω - b) / a) =
+      (Measure.pi fun _ : Fin n ↦ P.map (X 0)).map fun x ↦ (∑ i, x i - b) / a := by
+  have hpi : HasLaw (fun ω (i : Fin n) ↦ X i ω) (Measure.pi fun _ ↦ P.map (X 0)) P :=
+    (hindep.precomp Fin.val_injective).hasLaw_pi fun i ↦
+      ⟨(hident i).aemeasurable_fst, (hident i).map_eq⟩
+  simp_rw [Finset.sum_range]
+  rw [← hpi.map_eq, AEMeasurable.map_map_of_aemeasurable (by fun_prop) hpi.aemeasurable,
+    Function.comp_def]
+
+/-- **Convergence of normalized sums through characteristic functions.** For independent
+identically distributed `X 0, X 1, …` with sums `S n = X 0 + ⋯ + X (n - 1)`, the normalized sums
+`(S n - b n) / a n` converge in distribution to `ν` exactly when
+`exp (-i (b n / a n) t) φ(t / a n) ^ n → ψ(t)` for every `t`, where `φ` and `ψ` are the
+characteristic functions of `X 0` and `ν`. -/
+theorem _root_.ProbabilityTheory.iIndepFun.tendstoInDistribution_sum_range_sub_div_iff
+    [IsProbabilityMeasure P] (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P)
+    [IsProbabilityMeasure ν] {a b : ℕ → ℝ} :
+    TendstoInDistribution (fun n ω ↦ (∑ i ∈ Finset.range n, X i ω - b n) / a n) atTop id
+        (fun _ ↦ P) ν ↔
+      ∀ t : ℝ, Tendsto (fun n ↦ cexp (-(b n / a n * t) * I) * charFun (P.map (X 0)) (t / a n) ^ n)
+        atTop (𝓝 (charFun ν t)) := by
+  have hX (i : ℕ) : AEMeasurable (X i) P := (hident i).aemeasurable_fst
+  rw [tendstoInDistribution_iff_tendsto_charFun (fun _ ↦ by fun_prop) aemeasurable_id,
+    Measure.map_id]
+  simp_rw [hindep.map_sum_range_sub_div_eq_map_pi hident, charFun_map_pi_sum_sub_div]
+
+end Sequence
+
+/-! ### Stable laws are the limits -/
 
 /-- **Self-attraction.** A stable law lies in its own domain of attraction: if the sum `S n` of
 `n` independent draws has the law of `a n X + b n`, then `(S n - b n) / a n` has the law of
