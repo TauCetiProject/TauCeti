@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Algebra.Ring.GeomSum
+import TauCeti.Analysis.Real.Inequalities
 
 /-!
 # Adam and RMSProp: moments, update maps and step bounds
@@ -26,9 +27,10 @@ being `G t x`, and run on points `x : ι → ℝ`. Adam keeps the state `(x, m, 
 queries `g = G t x`, updates both moments, and moves to `x - α * m̂ / (√v̂ + ε)` coordinatewise,
 where `m̂` and `v̂` are the bias-corrected moments. RMSProp keeps `(x, v)` and moves to
 `x - α * g / (√v + ε)`, without first moment or bias correction. The step bound applies to the
-gradients each method actually queries, so every coordinate of every step of Adam is at most
-`α * C` in absolute value, and every coordinate of every step of RMSProp at most
-`α / √(1 - β₂)`.
+gradients each method actually queries. For a step size `α ≥ 0` and `ε ≥ 0`: if
+`β₁ ^ 2 < β₂ < 1`, then every coordinate of every step of Adam is at most `α * C` in absolute
+value, with the constant `C` of `TauCeti.adam_step_le` below; and if `0 ≤ β₂ < 1`, then every
+coordinate of every step of RMSProp is at most `α / √(1 - β₂)`.
 
 ## Main definitions
 
@@ -53,15 +55,17 @@ gradients each method actually queries, so every coordinate of every step of Ada
   `|m t i / (1 - β₁ ^ t)|` is at most `C * √(v t i / (1 - β₂ ^ t))` with
   `C = (1 - β₁) / (1 - β₁ ^ t) * √((1 - β₂ ^ t) / (1 - β₂)) * √((1 - r ^ t) / (1 - r))`. Hence
   the `i`-th coordinate `α * m̂ t i / (√(v̂ t i) + ε)` of Adam's update, with step size `α ≥ 0`,
-  `ε > 0` and the bias-corrected moments `m̂` and `v̂`, has absolute value at most `α * C`.
+  `ε ≥ 0` and the bias-corrected moments `m̂` and `v̂`, has absolute value at most `α * C`.
 * `TauCeti.adam_firstMoment`, `TauCeti.adam_secondMoment`, `TauCeti.adam_point_succ`: the state
   of Adam is given by the moments of the gradients it queried, and its step is
   `x (t + 1) = x t - adamUpdate α β₁ β₂ ε (t + 1) (m (t + 1)) (v (t + 1))`.
 * `TauCeti.adam_one_point`: the first step of Adam is `α * g / (|g| + ε)` coordinatewise.
 * `TauCeti.abs_adam_point_succ_sub_le`: the step bound of Adam, for its iterates, and
-  `TauCeti.abs_adamUpdate_le`, for its update from the moments of any gradients.
+  `TauCeti.abs_adamUpdate_le`, for its update from the moments of any gradients, both for
+  `α ≥ 0`, `ε ≥ 0` and `β₁ ^ 2 < β₂ < 1`.
 * `TauCeti.rmsProp_secondMoment`, `TauCeti.rmsProp_point_succ`: the state and step of RMSProp.
-* `TauCeti.abs_rmsProp_point_succ_sub_le`: the step bound `α / √(1 - β₂)` of RMSProp.
+* `TauCeti.abs_rmsProp_point_succ_sub_le`: the step bound `α / √(1 - β₂)` of RMSProp, for
+  `α ≥ 0`, `ε ≥ 0` and `0 ≤ β₂ < 1`.
 
 ## References
 
@@ -261,17 +265,6 @@ section Update
 
 variable {ι : Type*}
 
-/-- A coordinate `α * a / (√b + ε)` of an adaptive update is at most `α * C` in absolute value
-when `|a| ≤ C * √b`. -/
-private theorem abs_mul_div_sqrt_add_le {α ε a b C : ℝ} (hα : 0 ≤ α) (hε : 0 ≤ ε) (hC : 0 ≤ C)
-    (h : |a| ≤ C * √b) : |α * a / (√b + ε)| ≤ α * C := by
-  rcases (add_nonneg (Real.sqrt_nonneg b) hε).eq_or_lt with h0 | hpos
-  · rw [← h0, div_zero, abs_zero]
-    positivity
-  rw [abs_div, abs_mul, abs_of_nonneg hα, abs_of_pos hpos, div_le_iff₀ hpos]
-  calc α * |a| ≤ α * (C * √b) := by gcongr
-    _ ≤ α * C * (√b + ε) := by nlinarith [mul_nonneg hα hC]
-
 /-- The update of Adam at round `t` from the moments `m = m t` and `v = v t`, with step size `α`
 and `ε` added to the denominator: coordinatewise `α * m̂ i / (√(v̂ i) + ε)`, where
 `m̂ = m / (1 - β₁ ^ t)` and `v̂ = v / (1 - β₂ ^ t)` are the bias-corrected moments. -/
@@ -297,7 +290,7 @@ theorem abs_adamUpdate_le {α β₁ β₂ ε : ℝ} (hα : 0 ≤ α) (hε : 0 �
     refine sub_nonneg.2 ((le_abs_self _).trans ?_)
     rw [abs_pow]
     exact pow_le_one₀ (abs_nonneg _) hβ₁.le
-  exact abs_mul_div_sqrt_add_le hα hε (by positivity) (adam_step_le hβ₂ hβ g t i)
+  exact Real.abs_mul_div_sqrt_add_le hα hε (by positivity) (adam_step_le hβ₂ hβ g t i)
 
 /-- The state of Adam after a round: the current point and the first and second moments. -/
 @[ext]
@@ -509,7 +502,7 @@ theorem abs_rmsProp_point_succ_sub_le (hα : 0 ≤ α) (hε : 0 ≤ ε) (h₀ : 
     |(rmsProp α β₂ ε G x₀ (t + 1)).point i - (rmsProp α β₂ ε G x₀ t).point i| ≤
       α / √(1 - β₂) := by
   rw [rmsProp_point_succ, sub_sub_cancel_left, abs_neg, div_eq_mul_inv α]
-  refine abs_mul_div_sqrt_add_le hα hε (by positivity) ?_
+  refine Real.abs_mul_div_sqrt_add_le hα hε (by positivity) ?_
   have hpos : 0 < √(1 - β₂) := Real.sqrt_pos.2 (sub_pos.2 h₁)
   rw [← div_eq_inv_mul, le_div_iff₀ hpos, ← Real.sqrt_sq_eq_abs, ← Real.sqrt_mul (sq_nonneg _),
     mul_comm]
