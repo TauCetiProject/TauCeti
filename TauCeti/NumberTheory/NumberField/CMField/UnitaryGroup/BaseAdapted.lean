@@ -488,7 +488,7 @@ theorem adelicFrames_reindexAmbient {n' : Type*} [Fintype n'] [DecidableEq n']
   refine Prod.ext ?_ ?_ <;>
   · simp only [adelicFrames_fst, adelicFrames_snd, FramedHermitianSpace.frame_reindex, hl, hk, hι,
       ← map_inv, Equiv.coe_reindexGL, ← submatrix_map, submatrix_mul_equiv]
-    ext i ((j | j) | j) <;> rfl
+    ext i ((j | j) | j) <;> simp [Matrix.mul_apply]
 
 /-- **Reindexing the ambient space keeps a splitting base-adapted**: if `D` is a base-adapted
 splitting of `V` over `V₀`, then `D.reindexAmbient e` is a base-adapted splitting of
