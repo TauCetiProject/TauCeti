@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.SharedVectors
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
+import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.CornerMinor
 import TauCeti.Logic.Function.Extend
@@ -89,9 +90,7 @@ theorem BesselNormOnePairOccursFrom.exists_mulVec_besselSubframe_eq {γ : G} (hi
     have hs := besselFrame_selfGram (R := ℂ) (ϱ := r) (κ := κ) (N := 1)
     simp only [Equiv.coe_refl] at h hs
     rw [← h, ← mulVec_mulVec, ← mulVec_mulVec (M := γ.val.val), ← hγx, mulVec_mulVec, hs,
-      single_mulVec_eq]
-    ext b
-    rcases eq_or_ne b (Fin.last r) with rfl | hb <;> simp [*]
+      single_mulVec_eq, Pi.smul_single_one, neg_one_mul]
   refine ⟨x, c, ?_, by simpa [c] using hx'z, ?_, ?_⟩
   · exact CStarRing.norm_of_mem_unitary (Unitary.mem_iff_star_mul_self.2 (by
       rw [star_mul_self_last_eq_of_mulVec_eq hγx, hx'z, star_one, one_mul]))
@@ -102,11 +101,9 @@ theorem BesselNormOnePairOccursFrom.exists_mulVec_besselSubframe_eq {γ : G} (hi
     rw [← hc, mulVec_extend_zero (besselSubframe_injective hi)] at h1
     -- The rows of the block are the rows of `Z.submatrix id (besselSubframe hi)` at the subframe.
     refine h1.trans ?_
-    induction l using Fin.lastCases with
-    | last => simp
-    | cast l =>
-      rw [Pi.single_eq_of_ne (Fin.castSucc_lt_last _).ne, besselSubframe_castSucc,
-        Pi.single_eq_of_ne (Fin.castSucc_lt_last _).ne]
+    rw [← besselSubframe_last hi]
+    exact Function.update_apply_of_injective (0 : Fin (r + 1) → ℂ) (besselSubframe_injective hi)
+      _ _ l
 
 /-- **The block of the frame products at the subframe.** Let norm-one pairs occur for `γ` from
 `j ≤ r + 1` and let `i = min r j`. The determinant of the block of `Z = fᴴ J γ f` at the subframe
@@ -124,19 +121,16 @@ theorem norm_det_submatrix_besselSubframe_frameGram_eq_norm_frameMinor {γ : G} 
   · obtain rfl : i = j := hij.trans (min_eq_right h_low)
     obtain ⟨x, c, hx, hc, -, hBc⟩ := hγ.exists_mulVec_besselSubframe_eq hi
     set B := Z.submatrix (besselSubframe hi) (besselSubframe hi)
-    -- By Cramer's rule, as `c = 1` at the last index, replacing the last column of `B` by `B c`
-    -- leaves the determinant unchanged.
-    have h_update : (B.updateCol (Fin.last i) (Pi.single (Fin.last i) (-x (Fin.last r)))).det =
-        B.det := by
-      simpa [hc] using (det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul (c := 1)
-        (i := Fin.last i) (hBc.trans (one_smul _ _).symm)).symm
-    have h_minor : (B.updateCol (Fin.last i) (Pi.single (Fin.last i) (-x (Fin.last r)))).submatrix
-        Fin.castSucc Fin.castSucc = Z.submatrix (Fin.castLE hj) (Fin.castLE hj) := by
+    -- By Cramer's rule, as `B c = -x_z e_last` and `c = 1` at the last index, `det B` is `-x_z`
+    -- times the determinant of `B` with last column `e_last`, that is, its corner minor.
+    have h_det := det_mul_apply_eq_mul_det_updateCol_of_mulVec_eq_smul (i := Fin.last i)
+      (hBc.trans (Pi.smul_single_one _ _).symm)
+    have h_minor : B.submatrix Fin.castSucc Fin.castSucc =
+        Z.submatrix (Fin.castLE hj) (Fin.castLE hj) := by
       ext a b
       simp [B]
-    rw [← h_update, det_eq_mul_det_submatrix_castSucc_of_col _ fun a ha ↦ by
-      simp [Pi.single_eq_of_ne ha], h_minor]
-    simp [hx]
+    rw [hc, mul_one, det_updateCol_last_single, h_minor] at h_det
+    simp [h_det, hx]
   · obtain rfl : r = i := (hij.trans (min_eq_left h_top.le)).symm
     obtain rfl : j = r + 1 := le_antisymm hj h_top
     rw [besselSubframe_self, Fin.castLE_rfl]

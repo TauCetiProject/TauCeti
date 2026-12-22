@@ -10,7 +10,9 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+import TauCeti.Algebra.GroupWithZero.Pi
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The split hermitian form, levels, floors, and the Bessel subgroups
@@ -823,9 +825,9 @@ theorem besselFrame_selfGram {N : R} :
 theorem star_mulVec_dotProduct_splitGram_mulVec_besselFrame {N : R} (x : Fin (ϱ + 1) → R) :
     star (E *ᵥ x) ⬝ᵥ splitGram ϱ (middleGram N) *ᵥ E *ᵥ x =
       -(star (x (Fin.last ϱ)) * N * x (Fin.last ϱ)) := by
-  rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec, besselFrame_selfGram,
-    single_mulVec]
-  simp [dotProduct, Function.update_apply, mul_assoc]
+  rw [← star_dotProduct_conjTranspose_mul_mul_mulVec, besselFrame_selfGram, single_mulVec_eq,
+    Pi.smul_single_one, dotProduct_single]
+  simp [mul_assoc]
 
 end FrameSelfGram
 
