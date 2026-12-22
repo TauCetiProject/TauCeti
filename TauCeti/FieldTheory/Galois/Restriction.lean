@@ -37,6 +37,8 @@ restriction, and conjugation transport properties.
   `AlgEquiv.restrictNormalHom`.
 * `IntermediateField.restrictNormalHom_val`: for the inclusion of an intermediate field this is
   `AlgEquiv.restrictNormalHom`.
+* `IntermediateField.fixingSubgroup_lift`: an automorphism fixes an intermediate field of a normal
+  intermediate field exactly when its restriction does.
 * `IntermediateField.restrictRestrictAlgEquivMapHom_eq_restrictNormal`: Mathlib's restriction
   `Gal(L/K) →* Gal(H/F)` is `AlgEquiv.restrictNormal` applied after restricting scalars to `F`.
 * `IntermediateField.units_map_val_restrictNormalHom`: the inclusion of units of a normal
@@ -182,6 +184,16 @@ theorem IntermediateField.restrictNormalHom_val (L : IntermediateField F K) [Nor
     L.val.restrictNormalHom = AlgEquiv.restrictNormalHom L :=
   MonoidHom.ext fun σ ↦ L.val.restrictNormalHom_eq_iff.2 fun x ↦
     (AlgEquiv.restrictNormal_commutes σ L x).symm
+
+/-- An automorphism of `K` fixes an intermediate field `L'` of a normal intermediate field `L`
+exactly when its restriction to `L` does. -/
+theorem IntermediateField.fixingSubgroup_lift {L : IntermediateField F K} [Normal F L]
+    (L' : IntermediateField F L) :
+    (IntermediateField.lift L').fixingSubgroup =
+      L'.fixingSubgroup.comap (AlgEquiv.restrictNormalHom (K₁ := K) L) := by
+  -- `lift` maps along the inclusion; `map_fixingSubgroup` names it via the scalar tower.
+  have hval : L.val = IsScalarTower.toAlgHom F L K := (rfl)
+  rw [IntermediateField.lift, hval, IntermediateField.map_fixingSubgroup]
 
 /-- Including the units of a normal intermediate field `L` into `Kˣ` intertwines the action of
 `Gal(L/F)` on `Lˣ`, through restriction, with the action of `Gal(K/F)` on `Kˣ`. -/

@@ -146,7 +146,7 @@ theorem isIso_pullback_affineChart_map_symmetricAlgebraToNormalConeAlgebra (n : 
             Submodule Γ(i.coborderRange, U) ↥(i.liftCoborder.ker.ideal U ^ n))) :=
       Module.Finite.of_restrictScalars_finite Γ(i.coborderRange, U) _ _
     exact Module.Finite.equiv ((Ideal.extendScalarsMkEquivQuotSMul _ _).symm ≪≫ₗ
-      (tilde.toTildeΓNatIso.app _ ≪≫ moduleSpecΓFunctor.mapIso eT.symm).toLinearEquiv)
+      moduleSpecΓLinearEquivOfTildeIso eT.symm)
   -- For a regular sequence `Symⁿ (J/J²) ≅ (Γ(U) ⧸ J) ⊗ Jⁿ`, so source and target are isomorphic.
   exact @Scheme.Modules.isIso_of_epi_of_iso _ _ _ hS hT _ hepi
     (i.pullbackSymmetricPowerConormalAffineChartIsoTilde n U ≪≫ (tilde.functor _).mapIso
