@@ -19,12 +19,13 @@ agrees with canonical evaluation `ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 
 and `b` via `bidualEquivOfDualEquiv b.symm a.symm` yields the corresponding strong-bidual
 equivalence on `F` (`ContinuousLinearEquiv.trans_bidualEquivOfDualEquiv`).
 
-The strong dual of a finite product is the product of the strong duals
-(`StrongDual.piEquiv`). Consequently an identification `A` of the strong dual of `V` with
-families of functionals on spaces `E i` dualizes to an identification `A.bidualPi` of the strong
-bidual of `V` with families of bidual vectors of the `E i`, under which a bidual functional pairs
-with a functional as the sum of the pairings of their coordinates
-(`ContinuousLinearEquiv.sum_bidualPi_apply`).
+Continuous linear maps on a finite product correspond to families of continuous linear maps on
+the factors (`ContinuousLinearMap.piDomainEquivL`); in particular the strong dual of a finite
+product is the product of the strong duals. Consequently an identification `A` of `W` with
+families of vectors of spaces `F i` dualizes to an identification `A.dualPi` of the strong dual
+of `W` with families of functionals on the `F i`, under which a functional pairs with a vector as
+the sum of the pairings of their coordinates (`ContinuousLinearEquiv.sum_dualPi_apply`). Applied
+to coordinates of a strong dual, this gives coordinates of the strong bidual.
 
 ## Main declarations
 
@@ -37,27 +38,32 @@ with a functional as the sum of the pairings of their coordinates
   evaluation `ContinuousLinearMap.applyₗ 𝕜 (RingHom.id 𝕜)` when `b x (a ℓ) = ℓ x`.
 * `ContinuousLinearEquiv.trans_bidualEquivOfDualEquiv`: compatibility of `a` composed with
   `bidualEquivOfDualEquiv b.symm a.symm` against `b.arrowCongr (.refl 𝕜 𝕜)`.
-* `StrongDual.piEquiv`: the strong dual of a finite product is the product of the strong duals.
-* `ContinuousLinearEquiv.bidualPi`: coordinates of a strong dual by families of functionals
-  induce coordinates of the strong bidual by families of bidual vectors.
+* `ContinuousLinearMap.piDomainEquivL`: continuous linear maps on a finite product are families
+  of continuous linear maps on the factors.
+* `ContinuousLinearEquiv.dualPi`: coordinates of a space by families of vectors induce
+  coordinates of its strong dual by families of functionals.
 -/
 
 public section
 
-namespace StrongDual
+namespace ContinuousLinearMap
 
 section Pi
 
 variable {𝕜 ι : Type*} [NormedField 𝕜] [Fintype ι] [DecidableEq ι]
   {E : ι → Type*} [∀ i, AddCommGroup (E i)] [∀ i, Module 𝕜 (E i)] [∀ i, TopologicalSpace (E i)]
+  {G : Type*} [AddCommGroup G] [Module 𝕜 G] [TopologicalSpace G] [IsTopologicalAddGroup G]
+  [ContinuousConstSMul 𝕜 G]
 
-variable (𝕜 E) in
-/-- The strong dual of a finite product of topological modules is the product of their strong
-duals: a functional corresponds to the family of its restrictions to the factors. -/
-noncomputable def piEquiv : StrongDual 𝕜 (∀ i, E i) ≃L[𝕜] ∀ i, StrongDual 𝕜 (E i) :=
+variable (𝕜 E G) in
+/-- Continuous linear maps on a finite product of topological modules correspond to families of
+continuous linear maps on the factors: a map corresponds to the family of its restrictions to the
+factors. This is the inverse direction of the finite-product analogue of
+`ContinuousLinearMap.coprodEquivL`. -/
+noncomputable def piDomainEquivL : ((∀ i, E i) →L[𝕜] G) ≃L[𝕜] ∀ i, E i →L[𝕜] G :=
   .ofContinuousLinearMap
-    (.pi fun i ↦ .precomp 𝕜 (.single 𝕜 E i))
-    (∑ i, (ContinuousLinearMap.precomp 𝕜 (.proj i)).comp (.proj i))
+    (.pi fun i ↦ .precomp G (.single 𝕜 E i))
+    (∑ i, (ContinuousLinearMap.precomp G (.proj i)).comp (.proj i))
     (by
       ext g i x
       simpa using Finset.sum_eq_single (f := fun j ↦ g j (Pi.single i x j)) i
@@ -66,21 +72,21 @@ noncomputable def piEquiv : StrongDual 𝕜 (∀ i, E i) ≃L[𝕜] ∀ i, Stron
       ext f x
       simp [← map_sum, Finset.univ_sum_single])
 
-/-- The `i`-th component of a functional on a product is its restriction to the `i`-th factor. -/
+/-- The `i`-th component of a map on a product is its restriction to the `i`-th factor. -/
 @[simp]
-theorem piEquiv_apply (f : StrongDual 𝕜 (∀ i, E i)) (i : ι) (x : E i) :
-    piEquiv 𝕜 E f i x = f (Pi.single i x) :=
+theorem piDomainEquivL_apply (f : (∀ i, E i) →L[𝕜] G) (i : ι) (x : E i) :
+    piDomainEquivL 𝕜 E G f i x = f (Pi.single i x) :=
   (rfl)
 
-/-- A family of functionals acts on a product by the sum of the coordinate pairings. -/
+/-- A family of maps acts on a product by the sum of the coordinate values. -/
 @[simp]
-theorem piEquiv_symm_apply (g : ∀ i, StrongDual 𝕜 (E i)) (x : ∀ i, E i) :
-    (piEquiv 𝕜 E).symm g x = ∑ i, g i (x i) := by
-  simp [piEquiv]
+theorem piDomainEquivL_symm_apply (g : ∀ i, E i →L[𝕜] G) (x : ∀ i, E i) :
+    (piDomainEquivL 𝕜 E G).symm g x = ∑ i, g i (x i) := by
+  simp [piDomainEquivL]
 
 end Pi
 
-end StrongDual
+end ContinuousLinearMap
 
 namespace ContinuousLinearEquiv
 
@@ -136,38 +142,33 @@ end DualReflexivity
 
 section Pi
 
-variable {𝕜 ι V : Type*} [NormedField 𝕜] [Fintype ι] [DecidableEq ι]
-  [AddCommGroup V] [Module 𝕜 V] [TopologicalSpace V] {E : ι → Type*} [∀ i, AddCommGroup (E i)]
-  [∀ i, Module 𝕜 (E i)] [∀ i, TopologicalSpace (E i)]
+variable {𝕜 ι W : Type*} [NormedField 𝕜] [Fintype ι] [DecidableEq ι]
+  [AddCommGroup W] [Module 𝕜 W] [TopologicalSpace W] {F : ι → Type*} [∀ i, AddCommGroup (F i)]
+  [∀ i, Module 𝕜 (F i)] [∀ i, TopologicalSpace (F i)]
 
-/-- Coordinates `A` of the dual of `V` by families of functionals on the spaces `E i` induce
-coordinates of the bidual of `V` by families of bidual vectors: the `i`-th coordinate of a
-bidual functional `Φ` evaluates `Φ` on the functionals whose coordinates vanish off `i`. -/
-noncomputable def bidualPi (A : StrongDual 𝕜 V ≃L[𝕜] ∀ i, StrongDual 𝕜 (E i)) :
-    StrongDual 𝕜 (StrongDual 𝕜 V) ≃L[𝕜] ∀ i, StrongDual 𝕜 (StrongDual 𝕜 (E i)) :=
-  (A.arrowCongr (.refl 𝕜 𝕜)).trans (StrongDual.piEquiv 𝕜 fun i ↦ StrongDual 𝕜 (E i))
+/-- Coordinates `A` of `W` by families of vectors of the spaces `F i` induce coordinates of the
+strong dual of `W` by families of functionals: the `i`-th coordinate of a functional `Φ` evaluates
+`Φ` on the vectors whose coordinates vanish off `i`. -/
+noncomputable def dualPi (A : W ≃L[𝕜] ∀ i, F i) :
+    StrongDual 𝕜 W ≃L[𝕜] ∀ i, StrongDual 𝕜 (F i) :=
+  (A.arrowCongr (.refl 𝕜 𝕜)).trans (ContinuousLinearMap.piDomainEquivL 𝕜 F 𝕜)
 
-/-- A bidual coordinate evaluates the bidual functional on a functional with a single nonzero
-coordinate. -/
+/-- A dual coordinate evaluates the functional on a vector with a single nonzero coordinate. -/
 @[simp]
-theorem bidualPi_apply (A : StrongDual 𝕜 V ≃L[𝕜] ∀ i, StrongDual 𝕜 (E i))
-    (Φ : StrongDual 𝕜 (StrongDual 𝕜 V)) (i : ι) (f : StrongDual 𝕜 (E i)) :
-    A.bidualPi Φ i f = Φ (A.symm (Pi.single i f)) := by
-  simp [bidualPi]
+theorem dualPi_apply (A : W ≃L[𝕜] ∀ i, F i) (Φ : StrongDual 𝕜 W) (i : ι) (f : F i) :
+    A.dualPi Φ i f = Φ (A.symm (Pi.single i f)) := by
+  simp [dualPi]
 
-/-- A family of bidual vectors acts on a functional through the coordinates of the functional. -/
+/-- A family of functionals acts on a vector through the coordinates of the vector. -/
 @[simp]
-theorem bidualPi_symm_apply (A : StrongDual 𝕜 V ≃L[𝕜] ∀ i, StrongDual 𝕜 (E i))
-    (w : ∀ i, StrongDual 𝕜 (StrongDual 𝕜 (E i))) (L : StrongDual 𝕜 V) :
-    A.bidualPi.symm w L = ∑ i, w i (A L i) := by
-  simp [bidualPi]
+theorem dualPi_symm_apply (A : W ≃L[𝕜] ∀ i, F i) (w : ∀ i, StrongDual 𝕜 (F i)) (L : W) :
+    A.dualPi.symm w L = ∑ i, w i (A L i) := by
+  simp [dualPi]
 
-/-- A bidual functional pairs with a functional as the sum of the pairings of their
-coordinates. -/
-theorem sum_bidualPi_apply (A : StrongDual 𝕜 V ≃L[𝕜] ∀ i, StrongDual 𝕜 (E i))
-    (Φ : StrongDual 𝕜 (StrongDual 𝕜 V)) (L : StrongDual 𝕜 V) :
-    ∑ i, A.bidualPi Φ i (A L i) = Φ L := by
-  rw [← bidualPi_symm_apply, symm_apply_apply]
+/-- A functional pairs with a vector as the sum of the pairings of their coordinates. -/
+theorem sum_dualPi_apply (A : W ≃L[𝕜] ∀ i, F i) (Φ : StrongDual 𝕜 W) (L : W) :
+    ∑ i, A.dualPi Φ i (A L i) = Φ L := by
+  rw [← dualPi_symm_apply, symm_apply_apply]
 
 end Pi
 
