@@ -46,6 +46,9 @@ the diagonal is `Re (B - B₁) (u, u) = π E (i u, u)`. For a positive datum thi
 * `TauCeti.AppellHumbertData.IsAmpleType`: positive data whose semicharacter has finite order.
 * `TauCeti.AppellHumbertData.complexBilinearPart`, `TauCeti.AppellHumbertData.hermitianPart`: the
   complex bilinear part of `B` and the rest.
+* `TauCeti.AppellHumbertData.conj_hermitianPart_apply`,
+  `TauCeti.AppellHumbertData.riemannForm_hermitianPart`: the Hermitian part is Hermitian and has
+  the Riemann form of `B`.
 
 ## Provenance
 
@@ -68,7 +71,7 @@ Anthropic, PBC).
 public section
 
 open Complex
-open scoped Real
+open scoped Real ComplexConjugate
 
 namespace ContinuousLinearMap
 
@@ -445,6 +448,30 @@ theorem re_hermitianPart_self (u : V) : (D.hermitianPart u u).re = π * D.rieman
   simp only [sub_re, div_ofNat_re, mul_re, I_re, I_im, sub_im, mul_im]
   field_simp
   ring
+
+/-- The Hermitian part of `B` is Hermitian: `conj ((B - B₁) (u, v)) = (B - B₁) (v, u)`. -/
+theorem conj_hermitianPart_apply (u v : V) :
+    conj (D.hermitianPart u v) = D.hermitianPart v u := by
+  rw [hermitianPart_apply, hermitianPart_apply, complexBilinearPart_apply,
+    complexBilinearPart_apply]
+  have h1 := D.re_form_I_smul u v
+  have h2 := D.re_form_I_smul v u
+  have h3 := D.re_form_comm u v
+  have h4 := D.re_form_comm (I • u) (I • v)
+  simp only [(D.form _).map_smul, smul_eq_mul, mul_re, I_re, I_im, zero_mul, one_mul,
+    zero_sub] at h4
+  apply Complex.ext <;>
+    simp only [conj_re, conj_im, sub_re, sub_im, div_ofNat_re, div_ofNat_im, mul_re, mul_im,
+      I_re, I_im] <;> linarith
+
+/-- The Hermitian part of `B` has the Riemann form of `B`. -/
+@[simp]
+theorem riemannForm_hermitianPart : D.hermitianPart.riemannForm = D.riemannForm := by
+  refine LinearMap.ext₂ fun u v ↦ ?_
+  rw [ContinuousLinearMap.riemannForm_apply, hermitianPart_sub_hermitianPart]
+  rw [show (2 * π * I * (D.riemannForm u v : ℂ)) = ((2 * π * D.riemannForm u v : ℝ) : ℂ) * I by
+    push_cast; ring, mul_I_im, ofReal_re]
+  field_simp
 
 /-- The imaginary parts of `B` and of its complex bilinear part agree on the diagonal. -/
 theorem im_complexBilinearPart_self (u : V) : (D.complexBilinearPart u u).im = (D.form u u).im := by
