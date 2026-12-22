@@ -179,11 +179,11 @@ theorem _root_.Path.exists_isJordanCurve_range_subpath_union_range_subpath
     γ.exists_range_subpath_inter_range_subpath_eq_pair δ hγ ht
   let β := (δ.subpath c d).cast hc hd
   have hβ : (β : unitInterval → X) = δ.subpath c d := Path.cast_coe _ _ _
-  have hiβ : Function.Injective β := hβ ▸ δ.injective_subpath hδ hcd
+  have hiβ : Function.Injective β := hβ ▸ Path.injective_subpath hδ hcd
   have hmβ : range (γ.subpath a b) ∩ range β = {γ a, γ b} := hβ ▸ hmeet
   refine ⟨a, b, c, d, hat, htb, hc, hd, ?_⟩
   have hJ := isJordanCurve_range_union_range_of_inter_eq_pair
-    (γ.injective_subpath hγ (hat.trans htb).ne) hiβ hmβ
+    (Path.injective_subpath hγ (hat.trans htb).ne) hiβ hmβ
   rwa [hβ] at hJ
 
 omit [T2Space X] in

@@ -230,11 +230,6 @@ theorem range_subpath_subset (γ : Path x y) (a b : unitInterval) :
   rw [range_subpath]
   exact image_subset_range _ _
 
-/-- A nonconstant parameter interval in an injective path gives an injective subpath. -/
-theorem injective_subpath (γ : Path x y) (hγ : Injective γ) {a b : unitInterval}
-    (hab : a ≠ b) : Injective (γ.subpath a b) :=
-  hγ.comp (Icc.convexComb_injective hab)
-
 /-- If a path starts and ends in a closed set but leaves it at `t`, there is a subpath
 containing that parameter which meets the set exactly at its endpoints. The endpoints of
 this subpath need not be distinct. -/
