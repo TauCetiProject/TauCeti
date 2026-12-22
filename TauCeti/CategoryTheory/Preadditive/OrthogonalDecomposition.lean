@@ -7,130 +7,76 @@ module
 
 public import Mathlib.CategoryTheory.ObjectProperty.FullSubcategory
 public import Mathlib.CategoryTheory.Pi.Basic
-public import Mathlib.CategoryTheory.Preadditive.Biproducts
-public import Mathlib.Data.Set.Finite.Basic
+public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.FiniteSupport
 
 /-!
 # Orthogonal decompositions of preadditive categories
 
 Let `C` be a preadditive category and let `F t : A t ⥤ C` be a family of functors, for `t` in a
 type `T` that may be infinite. The family is an **orthogonal decomposition** of `C`
-(`CategoryTheory.IsOrthogonalDecomposition`) if every `F t` is fully faithful, there are no nonzero
+(`TauCeti.IsOrthogonalDecomposition`) if every `F t` is fully faithful, there are no nonzero
 morphisms from objects in the image of `F s` to objects in the image of `F t` for `s ≠ t`, and every
 object of `C` is the direct sum of objects `F t (Y t)`, one for each `t`, of which only finitely
 many are nonzero.
 
 If `C` has finite biproducts, then `C` is equivalent to the category of families of objects
 `X t : A t` for which only finitely many `F t (X t)` are nonzero
-(`CategoryTheory.IsOrthogonalDecomposition.equivalence`). Two cases are of interest.
+(`TauCeti.IsOrthogonalDecomposition.equivalence`). Two cases are of interest.
 
 * The `F t` are the inclusions of full subcategories. Then `C` is the direct sum of these
   subcategories, as for the blocks of a category of modules.
 * All `A t` are one category `A`. Then `C` is the category of finitely supported `T`-graded objects
   of `A`.
 
+The biproducts over the possibly infinite type `T` come from two general results in
+`TauCeti.CategoryTheory.Limits.Shapes.Biproduct.FiniteSupport`: a bicone is a biproduct if a finite
+sum of the `π t ≫ ι t` is the identity, and if `C` has finite biproducts, then a family with only
+finitely many nonzero members has a biproduct.
+
 ## Main definitions
 
-* `CategoryTheory.IsOrthogonalDecomposition`: orthogonal decompositions.
-* `CategoryTheory.finiteSupport`: the families `X` for which only finitely many `F t (X t)` are
+* `TauCeti.IsOrthogonalDecomposition`: orthogonal decompositions.
+* `TauCeti.finiteSupport`: the families `X` for which only finitely many `F t (X t)` are
   nonzero.
-* `CategoryTheory.finiteSupportSum`: the functor `X ↦ ⨁ F t (X t)` on these families.
-* `CategoryTheory.IsOrthogonalDecomposition.equivalence`: the equivalence of categories.
+* `TauCeti.finiteSupportSum`: the functor `X ↦ ⨁ F t (X t)` on these families.
+* `TauCeti.IsOrthogonalDecomposition.equivalence`: the equivalence of categories.
 -/
 
 public section
 
 universe w v₁ v₂ u₁ u₂
 
-namespace CategoryTheory
+open CategoryTheory Limits
 
-open Limits
+namespace TauCeti
 
-section Bicone
-
-variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] {J : Type w} {f : J → C}
-
-/-- A bicone in a preadditive category is a biproduct if a finite sum of the idempotents `πⱼ ≫ ιⱼ`
-is the identity. The index type may be infinite. -/
-def Limits.isBilimitOfSumEqId (b : Bicone f) (S : Finset J)
-    (h : ∑ j ∈ S, b.π j ≫ b.ι j = 𝟙 b.pt) : b.IsBilimit := by
-  classical
-  -- outside `S` the summands vanish
-  have hzero {j : J} (hj : j ∉ S) : 𝟙 (f j) = 0 := by
-    have h1 : b.ι j ≫ (∑ i ∈ S, b.π i ≫ b.ι i) = 0 := by
-      rw [Preadditive.comp_sum]
-      refine Finset.sum_eq_zero fun i hi ↦ ?_
-      rw [← Category.assoc, bicone_ι_π_ne b (ne_of_mem_of_not_mem hi hj).symm, zero_comp]
-    rw [← bicone_ι_π_self b j, ← Category.comp_id (b.ι j), ← h, h1, zero_comp]
-  exact
-  { isLimit :=
-      { lift := fun s ↦ ∑ j ∈ S, s.π.app ⟨j⟩ ≫ b.ι j
-        fac := by
-          rintro s ⟨j⟩
-          change (∑ i ∈ S, s.π.app ⟨i⟩ ≫ b.ι i) ≫ b.π j = s.π.app ⟨j⟩
-          rw [Preadditive.sum_comp, Finset.sum_eq_single j]
-          · rw [Category.assoc, bicone_ι_π_self b]
-            exact Category.comp_id _
-          · intro i _ hij
-            rw [Category.assoc, bicone_ι_π_ne b hij, comp_zero]
-          · intro hj
-            rw [Category.assoc, bicone_ι_π_self b, hzero hj, comp_zero]
-        uniq := fun s m hm ↦ by
-          have hm (j : J) : m ≫ b.π j = s.π.app ⟨j⟩ := hm ⟨j⟩
-          rw [← Category.comp_id m]
-          refine (congrArg (m ≫ ·) h.symm).trans ?_
-          rw [Preadditive.comp_sum]
-          exact Finset.sum_congr rfl fun j _ ↦ by rw [← Category.assoc, hm] }
-    isColimit :=
-      { desc := fun s ↦ ∑ j ∈ S, b.π j ≫ s.ι.app ⟨j⟩
-        fac := by
-          rintro s ⟨j⟩
-          change b.ι j ≫ (∑ i ∈ S, b.π i ≫ s.ι.app ⟨i⟩) = s.ι.app ⟨j⟩
-          rw [Preadditive.comp_sum, Finset.sum_eq_single j]
-          · rw [← Category.assoc, bicone_ι_π_self b]
-            exact Category.id_comp _
-          · intro i _ hij
-            rw [← Category.assoc, bicone_ι_π_ne b hij.symm, zero_comp]
-          · intro hj
-            rw [← Category.assoc, bicone_ι_π_self b, hzero hj, zero_comp]
-        uniq := fun s m hm ↦ by
-          have hm (j : J) : b.ι j ≫ m = s.ι.app ⟨j⟩ := hm ⟨j⟩
-          rw [← Category.id_comp m]
-          refine (congrArg (· ≫ m) h.symm).trans ?_
-          rw [Preadditive.sum_comp]
-          exact Finset.sum_congr rfl fun j _ ↦ by rw [Category.assoc, hm] } }
-
-/-- In a preadditive category with finite biproducts, a family with only finitely many nonzero
-members has a biproduct. -/
-theorem Limits.hasBiproduct_of_finite_setOf_not_isZero [HasFiniteBiproducts C]
-    (hf : {j | ¬ IsZero (f j)}.Finite) : HasBiproduct f := by
-  classical
-  let S := hf.toFinset
-  let g : S → C := fun j ↦ f j
-  have hS {j : J} (hj : j ∉ S) : 𝟙 (f j) = 0 :=
-    IsZero.eq_zero_of_src (by simpa [S] using hj) _
-  let b : Bicone f :=
-    { pt := ⨁ g
-      π := fun j ↦ if hj : j ∈ S then biproduct.π g ⟨j, hj⟩ else 0
-      ι := fun j ↦ if hj : j ∈ S then biproduct.ι g ⟨j, hj⟩ else 0
-      ι_π := fun i j ↦ by
-        by_cases hij : i = j
-        · subst hij
-          by_cases hi : i ∈ S
-          · simp [hi, g]
-          · simp [hi, hS hi]
-        · by_cases hi : i ∈ S <;> by_cases hj : j ∈ S <;> simp only [hi, hj, hij, dite_true,
-            dite_false, zero_comp, comp_zero]
-          exact biproduct.ι_π_ne g fun h ↦ hij (congrArg Subtype.val h) }
-  refine HasBiproduct.mk ⟨b, isBilimitOfSumEqId b S ?_⟩
-  rw [← Finset.sum_attach]
-  refine Eq.trans (Finset.sum_congr rfl fun j _ ↦ ?_) (biproduct.total (f := g))
-  simp [b, j.property]
-
-end Bicone
-
-variable {C : Type u₁} [Category.{v₁} C] [Preadditive C] {T : Type w} {A : T → Type u₂}
+variable {C : Type u₁} [Category.{v₁} C] {T : Type w} {A : T → Type u₂}
   [∀ t, Category.{v₂} (A t)] (F : ∀ t, A t ⥤ C)
+
+/-- The families of objects `X t` for which only finitely many `F t (X t)` are nonzero. -/
+def finiteSupport : ObjectProperty (∀ t, A t) := fun X ↦ {t | ¬ IsZero ((F t).obj (X t))}.Finite
+
+theorem finiteSupport_iff {X : ∀ t, A t} :
+    finiteSupport F X ↔ {t | ¬ IsZero ((F t).obj (X t))}.Finite := Iff.rfl
+
+section FiniteSupportSum
+
+variable [HasZeroMorphisms C] [HasFiniteBiproducts C]
+
+instance hasBiproduct_of_finiteSupport (X : (finiteSupport F).FullSubcategory) :
+    HasBiproduct fun t ↦ (F t).obj (X.obj t) :=
+  hasBiproduct_of_finite_setOf_not_isZero ((finiteSupport_iff F).mp X.property)
+
+/-- The functor `X ↦ ⨁ F t (X t)` on the families with only finitely many nonzero `F t (X t)`. -/
+-- The body is exposed because the type of `finiteSupportSum_map` depends on the value on objects.
+@[expose, simps]
+noncomputable def finiteSupportSum : (finiteSupport F).FullSubcategory ⥤ C where
+  obj X := ⨁ fun t ↦ (F t).obj (X.obj t)
+  map f := biproduct.map fun t ↦ (F t).map (f.hom t)
+
+end FiniteSupportSum
+
+variable [Preadditive C]
 
 /-- An **orthogonal decomposition** of a preadditive category `C`: a family of fully faithful
 functors `F t : A t ⥤ C` such that there are no nonzero morphisms from the image of `F s` to the
@@ -145,32 +91,11 @@ structure IsOrthogonalDecomposition : Prop where
     (p : ∀ t, X ⟶ (F t).obj (Y t)) (S : Finset T),
       (∀ t, i t ≫ p t = 𝟙 _) ∧ ∑ t ∈ S, p t ≫ i t = 𝟙 X
 
-/-- The families of objects `X t` for which only finitely many `F t (X t)` are nonzero. -/
-@[expose]
-def finiteSupport : ObjectProperty (∀ t, A t) := fun X ↦ {t | ¬ IsZero ((F t).obj (X t))}.Finite
-
-omit [Preadditive C] in
-theorem finiteSupport_iff {X : ∀ t, A t} :
-    finiteSupport F X ↔ {t | ¬ IsZero ((F t).obj (X t))}.Finite := Iff.rfl
-
-variable [HasFiniteBiproducts C]
-
-instance hasBiproduct_of_finiteSupport (X : (finiteSupport F).FullSubcategory) :
-    HasBiproduct fun t ↦ (F t).obj (X.obj t) :=
-  hasBiproduct_of_finite_setOf_not_isZero X.property
-
-/-- The functor `X ↦ ⨁ F t (X t)` on the families with only finitely many nonzero `F t (X t)`. -/
-@[expose, simps]
-noncomputable def finiteSupportSum : (finiteSupport F).FullSubcategory ⥤ C where
-  obj X := ⨁ fun t ↦ (F t).obj (X.obj t)
-  map f := biproduct.map fun t ↦ (F t).map (f.hom t)
-
 namespace IsOrthogonalDecomposition
 
 variable {F} (h : IsOrthogonalDecomposition F)
 include h
 
-omit [HasFiniteBiproducts C] in
 /-- A morphism between sums is determined by its diagonal components. -/
 private theorem eq_map {X Y : ∀ t, A t} [HasBiproduct fun t ↦ (F t).obj (X t)]
     [HasBiproduct fun t ↦ (F t).obj (Y t)]
@@ -186,13 +111,14 @@ private theorem eq_map {X Y : ∀ t, A t} [HasBiproduct fun t ↦ (F t).obj (X t
   · rw [biproduct.ι_π_ne_assoc _ hst, zero_comp]
     exact h.hom_eq_zero hst _
 
+variable [HasFiniteBiproducts C]
+
 theorem faithful_finiteSupportSum : (finiteSupportSum F).Faithful where
   map_injective {X Y f g} hfg := by
     refine ObjectProperty.hom_ext _ (funext fun t ↦ ?_)
     have := h.faithful t
     refine (F t).map_injective ?_
-    have hfg : (biproduct.map fun t ↦ (F t).map (f.hom t)) =
-      biproduct.map fun t ↦ (F t).map (g.hom t) := hfg
+    simp only [finiteSupportSum_map] at hfg
     have := congrArg (fun u ↦ biproduct.ι (fun t ↦ (F t).obj (X.obj t)) t ≫ u ≫
       biproduct.π (fun t ↦ (F t).obj (Y.obj t)) t) hfg
     simpa using this
@@ -203,9 +129,8 @@ theorem full_finiteSupportSum : (finiteSupportSum F).Full where
     refine ⟨ObjectProperty.homMk fun t ↦ (F t).preimage
       (biproduct.ι (fun t ↦ (F t).obj (X.obj t)) t ≫ g ≫
         biproduct.π (fun t ↦ (F t).obj (Y.obj t)) t), ?_⟩
-    refine Eq.trans ?_ (h.eq_map g).symm
     simp only [finiteSupportSum_map, ObjectProperty.homMk_hom, Functor.map_preimage]
-    rfl
+    exact (h.eq_map g).symm
 
 theorem essSurj_finiteSupportSum : (finiteSupportSum F).EssSurj where
   mem_essImage X := by
@@ -219,8 +144,9 @@ theorem essSurj_finiteSupportSum : (finiteSupportSum F).EssSurj where
           by_cases hst : s = t
           · subst hst
             simpa using hip s
-          · simpa [hst] using h.hom_eq_zero hst _ }
+          · simpa [hst] using h.hom_eq_zero hst (i s ≫ p t) }
     have hY : finiteSupport F Y := by
+      rw [finiteSupport_iff]
       refine S.finite_toSet.subset fun t ht ↦ ?_
       by_contra htS
       refine ht ((IsZero.iff_id_eq_zero _).mpr ?_)
@@ -229,10 +155,10 @@ theorem essSurj_finiteSupportSum : (finiteSupportSum F).EssSurj where
       rw [← Category.assoc, h.hom_eq_zero (ne_of_mem_of_not_mem hs htS).symm (i t ≫ p s), zero_comp,
         zero_comp]
     have := hasBiproduct_of_finiteSupport F ⟨Y, hY⟩
-    exact ⟨⟨Y, hY⟩, ⟨biproduct.uniqueUpToIso _ (isBilimitOfSumEqId b S hS) |>.symm⟩⟩
+    exact ⟨⟨Y, hY⟩, ⟨biproduct.uniqueUpToIso _ (isBilimitOfTotalFinset b S hS) |>.symm⟩⟩
 
-/-- **A category with an orthogonal decomposition is equivalent to the category of finitely
-supported families**, by `X ↦ ⨁ F t (X t)`. -/
+/-- **A preadditive category with finite biproducts and an orthogonal decomposition is equivalent
+to the category of finitely supported families**, by `X ↦ ⨁ F t (X t)`. -/
 noncomputable def equivalence : (finiteSupport F).FullSubcategory ≌ C :=
   have := h.faithful_finiteSupportSum
   have := h.full_finiteSupportSum
@@ -245,4 +171,4 @@ theorem equivalence_functor : h.equivalence.functor = finiteSupportSum F := (rfl
 
 end IsOrthogonalDecomposition
 
-end CategoryTheory
+end TauCeti
