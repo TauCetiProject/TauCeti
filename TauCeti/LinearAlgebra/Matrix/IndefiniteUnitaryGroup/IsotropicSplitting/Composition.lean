@@ -170,8 +170,7 @@ variable (D : IsotropicSplitting A A₀ p) (e : n ≃ n')
 @[simp] theorem reindexAmbient_ιCoord :
     (D.reindexAmbient e).ιCoord = D.ιCoord.submatrix id e.symm := by
   rw [ιCoord_def, ιCoord_def, reindexAmbient_ι, conjTranspose_submatrix, reindex_apply,
-    ← submatrix_id_id A₀⁻¹, ← Equiv.coe_refl, submatrix_mul_equiv, Equiv.coe_refl,
-    submatrix_mul_equiv, submatrix_id_id]
+    mul_submatrix_id_left, submatrix_mul_equiv]
 
 end ReindexAmbient
 
