@@ -31,7 +31,7 @@ This is the sheaf form of `TauCeti.NumberField.isInternal_embeddingEigenspace`.
 
 ## Main definitions
 
-* `AlgebraicGeometry.Scheme.Modules.embeddingGlobalSection S σ`: the ring homomorphism
+* `AlgebraicGeometry.Scheme.embeddingGlobalSection S σ`: the ring homomorphism
   `𝓞 L →+* Γ(S, ⊤)` at an embedding `σ`. That `𝓞 L` acts through `σ` on the image of `f : N ⟶ M` is
   `ActsThrough act (embeddingGlobalSection S σ) f`.
 * `AlgebraicGeometry.Scheme.Modules.embeddingEigenIdempotent`: the idempotent of `End M` at `σ`.
@@ -80,20 +80,20 @@ section Action
 variable (S) in
 /-- The global function `σ(ℓ)` on a scheme over `𝓞 K`, for an embedding `σ : L →+* K` and an
 algebraic integer `ℓ` of `L`. -/
-def embeddingGlobalSection (σ : L →+* K) : 𝓞 L →+* Γ(S, ⊤) :=
+def _root_.AlgebraicGeometry.Scheme.embeddingGlobalSection (σ : L →+* K) : 𝓞 L →+* Γ(S, ⊤) :=
   letI := (baseRingToGlobalSections (𝓞 K) S).toAlgebra
   embeddingRingHom L K Γ(S, ⊤) σ
 
 /-- `TauCeti.NumberField.embeddingRingHom` on the global sections of a scheme over `𝓞 K` is the
 global function `σ(ℓ)`. -/
 @[simp]
-theorem embeddingRingHom_eq_embeddingGlobalSection (σ : L →+* K) :
+theorem _root_.AlgebraicGeometry.Scheme.embeddingRingHom_eq_embeddingGlobalSection (σ : L →+* K) :
     letI := (baseRingToGlobalSections (𝓞 K) S).toAlgebra
     embeddingRingHom L K Γ(S, ⊤) σ = embeddingGlobalSection S σ :=
   (rfl)
 
 @[simp]
-theorem embeddingGlobalSection_apply (σ : L →+* K) (ℓ : 𝓞 L) :
+theorem _root_.AlgebraicGeometry.Scheme.embeddingGlobalSection_apply (σ : L →+* K) (ℓ : 𝓞 L) :
     embeddingGlobalSection S σ ℓ =
       baseRingToGlobalSections (𝓞 K) S (RingOfIntegers.mapRingHom σ ℓ) := by
   rw [embeddingGlobalSection, embeddingRingHom_apply, RingHom.algebraMap_toAlgebra]
@@ -279,12 +279,12 @@ def embeddingEigensheafRetract : Retract (embeddingEigensheaf hK hd act σ) M :=
 @[simp]
 theorem embeddingEigensheafRetract_i :
     (embeddingEigensheafRetract hK hd act σ).i = embeddingEigensheafι hK hd act σ :=
-  (rfl)
+  IsIdempotentElem.imageRetract_i _
 
 @[simp]
 theorem embeddingEigensheafRetract_r :
     (embeddingEigensheafRetract hK hd act σ).r = embeddingEigensheafπ hK hd act σ :=
-  (rfl)
+  IsIdempotentElem.imageRetract_r _
 
 instance : IsSplitMono (embeddingEigensheafι hK hd act σ) :=
   inferInstanceAs (IsSplitMono (IsIdempotentElem.imageι _))

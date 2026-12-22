@@ -69,10 +69,17 @@ theorem imageπ_comp_imageι : hp.imageπ ≫ hp.imageι = p.asHom :=
   hp.exists_split.choose_spec.choose_spec.choose_spec.2
 
 /-- The image of an idempotent of `End M` is a retract of `M`. -/
-@[expose, simps]
 noncomputable def imageRetract : Retract hp.image M where
   i := hp.imageι
   r := hp.imageπ
+
+@[simp]
+theorem imageRetract_i : hp.imageRetract.i = hp.imageι :=
+  (rfl)
+
+@[simp]
+theorem imageRetract_r : hp.imageRetract.r = hp.imageπ :=
+  (rfl)
 
 instance isSplitMono_imageι : IsSplitMono hp.imageι :=
   ⟨⟨⟨hp.imageπ, hp.imageι_comp_imageπ⟩⟩⟩
