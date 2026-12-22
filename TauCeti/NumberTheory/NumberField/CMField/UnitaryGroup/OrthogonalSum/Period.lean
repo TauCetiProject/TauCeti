@@ -34,16 +34,16 @@ depends only on the image of that frame under `h⁻¹`, the right block of colum
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.sumPeriod_sumHom_one_mul`: the period at `diag(1, g′) h` is
+* `TauCeti.FramedHermitianSpace.sumPeriod_sumHom_one_mk_mul`: the period at `diag(1, g′) h` is
   `∫ Y(diag(g, g′) h) dg`.
 * `TauCeti.FramedHermitianSpace.continuous_sumPeriod`: the period of a bounded continuous function
   is continuous.
 * `TauCeti.FramedHermitianSpace.sumPeriod_eq_of_toCols₂_eq`: the period at `h` depends only on the
   right block of columns of `h⁻¹`.
-* `TauCeti.FramedHermitianSpace.integral_mul_cutoffMeasure_rationalFrameStabilizer_eq`: an integral
-  of `w Y` over the quotient by the rational stabilizer of the standard frame of `V′`, for a weight
-  `w` left invariant under `G(s)`, is the integral of `w` times the period of `Y` over
-  `G(s) \ G(Sum.elim s s′)`.
+* `integral_mul_cutoffMeasure_rationalFrameStabilizer_eq_integral_mul_sumPeriod`, in the same
+  namespace: an integral of `w Y` over the quotient by the rational stabilizer of the standard frame
+  of `V′`, for a weight `w` left invariant under `G(s)`, is the integral of `w` times the period of
+  `Y` over `G(s) \ G(Sum.elim s s′)`.
 
 ## Attribution
 
@@ -91,7 +91,7 @@ theorem sumPeriod_apply (h : adelicUnitaryGroup E (Sum.elim s s')) :
   (rfl)
 
 /-- The period at `diag(1, g′) h` is the integral of `Y(diag(g, g′) h)`. -/
-theorem sumPeriod_sumHom_one_mul (g' : adelicUnitaryGroup E s')
+theorem sumPeriod_sumHom_one_mk_mul (g' : adelicUnitaryGroup E s')
     (h : adelicUnitaryGroup E (Sum.elim s s')) :
     V.sumPeriod μ Y (adelicUnitaryGroup.sumHom E s s' (1, g') * h) =
       ∫ g, Y (adelicUnitaryGroup.sumHom E s s' (g, g') * h) ∂V.rationalPoints.cutoffMeasure μ := by
@@ -115,7 +115,7 @@ variable [SFinite μ] [μ.IsMulLeftInvariant] [μ.IsMulRightInvariant] [Measurab
 
 /-- If `Y` is left invariant under the rational points of the first summand, its period does not
 change when the argument is multiplied on the left by `diag(u, 1)`. -/
-theorem sumPeriod_sumHom_mul (hY : Measurable Y)
+theorem sumPeriod_sumHom_mk_one_mul (hY : Measurable Y)
     (hY_inv : ∀ γ ∈ V.rationalPoints, ∀ h, Y (adelicUnitaryGroup.sumHom E s s' (γ, 1) * h) = Y h)
     (u : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E (Sum.elim s s')) :
     V.sumPeriod μ Y (adelicUnitaryGroup.sumHom E s s' (u, 1) * h) = V.sumPeriod μ Y h := by
@@ -143,7 +143,7 @@ theorem sumPeriod_eq_of_toCols₂_eq (hY : Measurable Y)
     V.sumPeriod μ Y a = V.sumPeriod μ Y b := by
   obtain ⟨u, hu⟩ :=
     (adelicUnitaryGroup.toCols₂_toAdeleMatrix_eq_iff_exists_inv_mul_eq_sumHom _ _).1 hab
-  rw [← V.sumPeriod_sumHom_mul hY hY_inv u b, ← hu, inv_inv, inv_mul_cancel_right]
+  rw [← V.sumPeriod_sumHom_mk_one_mul hY hY_inv u b, ← hu, inv_inv, inv_mul_cancel_right]
 
 end Period
 
@@ -161,7 +161,7 @@ the standard frame `ξ` of `V′`. Let `w` be left invariant under the elements 
 `u ∈ G(s)`, and `Y` left invariant under `Stab(ξ)(E)`. If `w Y` is integrable over
 `Stab(ξ)(E) \ G(Sum.elim s s′)`, then its integral there is the integral over
 `G(s) \ G(Sum.elim s s′)` of `w` times the period of `Y` over the first summand. -/
-theorem integral_mul_cutoffMeasure_rationalFrameStabilizer_eq
+theorem integral_mul_cutoffMeasure_rationalFrameStabilizer_eq_integral_mul_sumPeriod
     {w Y : adelicUnitaryGroup E (Sum.elim s s') → ℂ} (hw : Measurable w) (hY : Measurable Y)
     (hw_inv : ∀ u h, w (adelicUnitaryGroup.sumHom E s s' (u, 1) * h) = w h)
     (hY_inv : ∀ γ ∈ (V.sum V').rationalFrameStabilizer (fromRows 0 1 : Matrix (ι ⊕ κ) κ E),
