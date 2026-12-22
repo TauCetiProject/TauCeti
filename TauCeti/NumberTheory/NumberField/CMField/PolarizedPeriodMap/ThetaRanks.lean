@@ -13,7 +13,7 @@ import TauCeti.Analysis.Complex.AppellHumbert.Frobenius
 
 Let `x` be a polarized period map for PEL data `D` (`TauCeti.PolarizedPeriodMap`), with Riemann
 form `E_B`, period lattice `Λ_0`, lattices `Λ_S` over subgroups `S ⊆ T_n`, the group `T` of `D`
-and its level `r` (`TauCeti.PELData.paddedNorm`). For `m ≠ 0` the dual of `Λ_0` for `m E_B` is
+and its padded norm `r` (`TauCeti.PELData.paddedNorm`). For `m ≠ 0` the dual of `Λ_0` for `m E_B` is
 the lattice over the classes `y` with `m y ∈ T`, since `Λ_T` is the dual of `Λ_0` for `E_B`; its
 index over `Λ_0` is the number of these classes. By Frobenius' dimension formula
 (`TauCeti.AppellHumbertData.IsPositive.finrank_thetaSpace_sq`) and the dual lattice

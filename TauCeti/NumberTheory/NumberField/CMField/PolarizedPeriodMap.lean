@@ -143,12 +143,17 @@ functions for the self-dual lattice `Λ_Λ` form a line.
   `src/Lib/Shimura/ThetaModuli/PELThetaTori.lean` of
   https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
   descended from https://github.com/lsernau/grh-lean).
-* `TauCeti.PolarizedPeriodMap.mem_latticeOver_ker_nsmulAddMonoidHom_iff` (with its specialization
-  `mem_latticeOver_rTorsion_iff`) is adapted from the proof of
-  `New.ThetaTori.ThetaTorus.riemann_relation` in
+* `TauCeti.PolarizedPeriodMap.mem_latticeOver_comap_nsmulAddMonoidHom_iff` (with its
+  specializations `mem_latticeOver_ker_nsmulAddMonoidHom_iff` and `mem_latticeOver_rTorsion_iff`)
+  is adapted from the proof of `New.ThetaTori.ThetaTorus.riemann_relation` in
   `src/Lib/Shimura/ThetaNormality/RiemannRelation.lean` of the folder `grh` of
   https://github.com/lsernau/grh-lean at commit `72fead1` (Apache 2.0, Copyright 2026
   Anthropic, PBC).
+* `TauCeti.PolarizedPeriodMap.dualSubmodule_nsmul_periodLattice` is adapted from the dual-lattice
+  step of `New.ThetaTori.ThetaTorus.isCutOutAt_reduction` in
+  `src/Lib/Shimura/ThetaNormality/RiemannRelation.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
+  descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
