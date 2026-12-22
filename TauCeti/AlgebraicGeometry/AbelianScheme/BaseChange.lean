@@ -9,10 +9,14 @@ public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.CategoryTheory.Preadditive.Endomorphism
 
 /-!
-# Base change of commutative abelian schemes and their global functions
+# Base change of abelian schemes and their global functions
+
+Base change of abelian schemes along a composite `f ≫ g` is base change along `g` followed by base
+change along `f` (`TauCeti.AlgebraicGeometry.AbelianScheme.baseChangeCompIso`).
 
 A commutative group scheme over `S` is a commutative group object of `Over S`, and an action of
 a commutative ring `O` on it is a ring homomorphism from `O` to its endomorphism ring, which is
@@ -59,6 +63,29 @@ namespace AbelianScheme
 universe u
 
 variable {S T : Scheme.{u}}
+
+/-- Base change of an abelian scheme along `g : T ⟶ S` followed by base change along
+`f : W ⟶ T` is base change along any `h : W ⟶ S` with `f ≫ g = h`. -/
+noncomputable def baseChangeCompIso {W : Scheme.{u}} (A : AbelianScheme S) (f : W ⟶ T)
+    {g : T ⟶ S} {h : W ⟶ S}
+    (w : f ≫ g = h) : (A.baseChange g).baseChange f ≅ A.baseChange h :=
+  InducedCategory.isoMk ((Over.mapGrpPullbackCompOfEq f w).app (Grp.mk A.toOver))
+
+/-- The morphism over `W` underlying `baseChangeCompIso` is the comparison
+`Over.pullbackCompIsoOfEq` of pullbacks. -/
+@[simp]
+lemma toOverHom_baseChangeCompIso_hom {W : Scheme.{u}} (A : AbelianScheme S) (f : W ⟶ T) {g : T ⟶ S}
+    {h : W ⟶ S} (w : f ≫ g = h) :
+    toOverHom (A.baseChangeCompIso f w).hom = (Over.pullbackCompIsoOfEq w).hom.app A.toOver :=
+  Over.mapGrpPullbackCompOfEq_hom_app_hom_hom_eq_pullbackCompIsoOfEq_hom_app f w (Grp.mk A.toOver)
+
+/-- The morphism over `W` underlying the inverse of `baseChangeCompIso` is the inverse of the
+comparison `Over.pullbackCompIsoOfEq` of pullbacks. -/
+@[simp]
+lemma toOverHom_baseChangeCompIso_inv {W : Scheme.{u}} (A : AbelianScheme S) (f : W ⟶ T) {g : T ⟶ S}
+    {h : W ⟶ S} (w : f ≫ g = h) :
+    toOverHom (A.baseChangeCompIso f w).inv = (Over.pullbackCompIsoOfEq w).inv.app A.toOver :=
+  Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app f w (Grp.mk A.toOver)
 
 /-- The base change of a commutative abelian scheme is commutative. -/
 instance isCommMonObj_baseChange (A : AbelianScheme S) [IsCommMonObj A.toOver] (f : T ⟶ S) :

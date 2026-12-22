@@ -10,13 +10,15 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
 public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Noetherian
+public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
+public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 import TauCeti.AlgebraicGeometry.Cohomology.Fiber.Semicontinuity
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.StructureSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.Trivial
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Geometrically.Connected
-import TauCeti.AlgebraicGeometry.Geometrically.ConnectedDescent
+import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 import TauCeti.AlgebraicGeometry.LineBundle.Stalk
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
@@ -31,11 +33,19 @@ Noetherian scheme, for instance a proper smooth morphism. The set of points `s` 
 
 A geometrically reduced proper scheme `X_s` over `κ(s)` is geometrically connected exactly when it
 is nonempty and `dim H⁰(X_s, 𝒪) ≤ 1`, that is, when its global functions are the constants. The
-second condition is open by the semicontinuity theorem, and the first because `f` is open.
+second condition is open by the semicontinuity theorem, and the first because `f` is open. The
+characterization holds for all proper morphisms with geometrically reduced fibres
+(`AlgebraicGeometry.Scheme.Hom.geometricallyConnected_fiberToSpecResidueField_iff`).
 
-Consequently, if the base change of `f` to a local scheme `Spec 𝒪_{S,s}` is geometrically connected,
-then so is `f` over an open neighbourhood of `s`
+Consequently, if the fibre of `f` at `s` is geometrically connected, then `f` is geometrically
+connected over an open neighbourhood of `s`
 (`AlgebraicGeometry.Scheme.Hom.exists_geometricallyConnected_morphismRestrict`).
+
+## References
+
+* [The Stacks Project, Tag 0E0N](https://stacks.math.columbia.edu/tag/0E0N): for a proper flat
+  morphism of finite presentation with reduced geometric fibres, the number of geometric connected
+  components of the fibres is locally constant.
 -/
 
 public section
@@ -47,27 +57,18 @@ universe u
 
 namespace AlgebraicGeometry
 
-/-- A quasi-compact quasi-separated scheme over a field whose only global functions are the
-constants is geometrically connected: this persists under extension of the field. -/
-theorem GeometricallyConnected.of_isIso_appTop {K : Type u} [Field K] {X : Scheme.{u}}
-    (f : X ⟶ Spec (.of K)) [QuasiCompact f] [QuasiSeparated f] [IsIso f.appTop] :
-    GeometricallyConnected f :=
-  .of_forall_isIso_appTop_pullback_snd fun _ _ y ↦
-    TauCeti.AlgebraicGeometry.isIso_app_of_isPullback_of_isIso_appTop
-      (IsPullback.of_hasPullback f y) ⊤
-
 namespace Scheme.Hom
 
 variable {X S : Scheme.{u}} (f : X ⟶ S)
 
-/-- The fibre of `f` at `s` is geometrically connected exactly when it is nonempty and its space of
-global functions has dimension less than two over `κ(s)`. -/
-private theorem geometricallyConnected_fiberToSpecResidueField_iff [IsProper f]
+/-- If `f` is proper with geometrically reduced fibres, then the fibre of `f` at `s` is
+geometrically connected exactly when it is nonempty and its space of global functions has dimension
+less than two over `κ(s)`. -/
+theorem geometricallyConnected_fiberToSpecResidueField_iff [IsProper f]
     [GeometricallyReduced f] (s : S) :
     GeometricallyConnected (f.fiberToSpecResidueField s) ↔
       Modules.fiberCohomologyFinrank (InvertibleSheaf.trivial X).obj f 0 s < 2 ∧
         s ∈ Set.range f := by
-  let := f.fiberOverSpecResidueField s
   let K : Type u := S.residueField s
   let F : Scheme.{u} := f.fiber s
   let : F.Over (Spec (.of K)) := f.fiberOverSpecResidueField s
@@ -118,27 +119,23 @@ theorem isOpen_setOf_geometricallyConnected_fiberToSpecResidueField [IsLocallyNo
   let := Module.compHom ((InvertibleSheaf.trivial X).obj.presheaf.stalk x) (f.stalkMap x).hom
   have : IsScalarTower (S.presheaf.stalk (f x)) (X.presheaf.stalk x)
       ((InvertibleSheaf.trivial X).obj.presheaf.stalk x) :=
-    ⟨fun a b m ↦ by rw [Algebra.smul_def, mul_smul]; rfl⟩
+    -- Both the algebra structure and the scalar action on the right are defined through `f_x`.
+    .of_algebraMap_smul fun _ _ ↦ rfl
   have : Module.Flat (S.presheaf.stalk (f x)) (X.presheaf.stalk x) := Flat.stalkMap f x
   exact Module.Flat.trans _ (X.presheaf.stalk x) _
 
 /-- **Geometrically connected fibres spread out.** Let `f : X ⟶ S` be a proper flat morphism with
-geometrically reduced fibres over a locally Noetherian scheme. If the base change of `f` to the
-local scheme `Spec 𝒪_{S,s}` has a geometrically connected fibre at the closed point, for instance if
-`s` is the generic point of an integral scheme `S` and the generic fibre of `f` is geometrically
-connected, then the fibres of `f` over an open neighbourhood of `s` are geometrically connected. -/
+geometrically reduced fibres over a locally Noetherian scheme. If the fibre of `f` at `s` is
+geometrically connected, for instance if `s` is the generic point of an integral scheme `S` and the
+generic fibre of `f` is geometrically connected, then `f` is geometrically connected over an open
+neighbourhood of `s`. -/
 theorem exists_geometricallyConnected_morphismRestrict [IsLocallyNoetherian S]
-    [IsProper f] [Flat f] [GeometricallyReduced f] (s : S)
-    [GeometricallyConnected (pullback.snd f (S.fromSpecStalk s))] :
-    ∃ U : S.Opens, s ∈ U ∧ GeometricallyConnected (f ∣_ U) := by
-  refine ⟨⟨_, f.isOpen_setOf_geometricallyConnected_fiberToSpecResidueField⟩, ?_, ?_⟩
-  · have h := (geometricallyConnected_fiberToSpecResidueField_iff_of_isPullback
-      (IsPullback.of_hasPullback f (S.fromSpecStalk s)) (IsLocalRing.closedPoint _)).mp
-        ((GeometricallyConnected.iff_geometricallyConnected_fiber _).mp ‹_› _)
-    rwa [S.fromSpecStalk_closedPoint] at h
-  · rw [GeometricallyConnected.iff_geometricallyConnected_fiber]
-    exact fun t ↦ (geometricallyConnected_fiberToSpecResidueField_iff_of_isPullback
-      (isPullback_morphismRestrict f _).flip t).mpr t.property
+    [IsProper f] [Flat f] [GeometricallyReduced f] {s : S}
+    (hs : GeometricallyConnected (f.fiberToSpecResidueField s)) :
+    ∃ U : S.Opens, s ∈ U ∧ GeometricallyConnected (f ∣_ U) :=
+  ⟨⟨_, f.isOpen_setOf_geometricallyConnected_fiberToSpecResidueField⟩, hs,
+    (geometricallyConnected_iff_forall_fiberToSpecResidueField_of_isPullback
+      (isPullback_morphismRestrict f _).flip).mpr fun t ↦ t.property⟩
 
 end Scheme.Hom
 

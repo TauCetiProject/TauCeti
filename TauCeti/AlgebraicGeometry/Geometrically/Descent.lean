@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Geometrically.Connected
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.SchemeTheoreticallyDominant
@@ -20,19 +21,27 @@ point of `X ×_Z Spec K`, with residue field `M`. The base change of `Y` to `M` 
 of `X ×_Z Y ⟶ X`, and it maps faithfully flatly onto the base change of `Y` to `K`.
 
 Reducedness descends along flat surjective quasi-compact morphisms, which are scheme-theoretically
-dominant, and irreducibility descends along every surjective continuous map. Hence geometric
-reducedness, geometric irreducibility and geometric integrality descend along surjective
-morphisms. For a field extension `K / k` this says that a `k`-scheme is geometrically integral
-as soon as its base change to `K` is.
+dominant, and irreducibility and connectedness descend along every surjective continuous map. Hence
+geometric reducedness, geometric irreducibility, geometric integrality and geometric connectedness
+descend along surjective morphisms. For a field extension `K / k` this says that a `k`-scheme is
+geometrically integral as soon as its base change to `K` is.
+
+Every residue field extension is such a base change. For an arbitrary `g : T ⟶ S`, the fibre of
+`X ×_S T` at `t` is therefore geometrically connected exactly when the fibre of `X` at `g t` is.
 
 ## Main declarations
 
 * `AlgebraicGeometry.geometrically_descendsAlong_surjective`: `geometrically P` descends along
   surjective morphisms whenever `P` descends along faithfully flat quasi-compact morphisms.
 * `AlgebraicGeometry.GeometricallyReduced.descendsAlong_surjective`,
-  `AlgebraicGeometry.GeometricallyIrreducible.descendsAlong_surjective` and
-  `AlgebraicGeometry.GeometricallyIntegral.descendsAlong_surjective`: the instances for geometric
-  reducedness, irreducibility and integrality.
+  `AlgebraicGeometry.GeometricallyIrreducible.descendsAlong_surjective`,
+  `AlgebraicGeometry.GeometricallyIntegral.descendsAlong_surjective` and
+  `AlgebraicGeometry.GeometricallyConnected.descendsAlong_surjective`: the instances for geometric
+  reducedness, irreducibility, integrality and connectedness.
+* `geometricallyConnected_fiberToSpecResidueField_iff_of_isPullback` and
+  `geometricallyConnected_iff_forall_fiberToSpecResidueField_of_isPullback`, both in the namespace
+  `TauCeti.AlgebraicGeometry`: the locus of geometrically connected fibres is compatible with base
+  change.
 
 ## References
 
@@ -94,4 +103,41 @@ instance GeometricallyIntegral.descendsAlong_surjective :
   rw [GeometricallyIntegral.eq_geometricallyReduced_inf_geometricallyIrreducible]
   exact DescendsAlong.inf
 
+/-- Geometric connectedness descends along surjective morphisms: if `X ×_S T ⟶ T` is geometrically
+connected and `T ⟶ S` is surjective, then `X ⟶ S` is geometrically connected. -/
+instance GeometricallyConnected.descendsAlong_surjective :
+    DescendsAlong @GeometricallyConnected.{u} @Surjective := by
+  rw [GeometricallyConnected.eq_geometrically]
+  exact geometrically_descendsAlong_surjective _ fun p _ _ _ _ ↦
+    p.surjective.connectedSpace p.continuous
+
 end AlgebraicGeometry
+
+namespace TauCeti.AlgebraicGeometry
+
+open _root_.AlgebraicGeometry
+
+universe u
+
+variable {X S X' T : Scheme.{u}} {f : X ⟶ S} {g : T ⟶ S} {g' : X' ⟶ X} {f' : X' ⟶ T}
+
+/-- The fibre of a base change `f' : X ×_S T ⟶ T` at `t` is geometrically connected exactly when
+the fibre of `f : X ⟶ S` at the image of `t` is. -/
+theorem geometricallyConnected_fiberToSpecResidueField_iff_of_isPullback
+    (h : IsPullback g' f' f g) (t : T) :
+    GeometricallyConnected (f'.fiberToSpecResidueField t) ↔
+      GeometricallyConnected (f.fiberToSpecResidueField (g t)) := by
+  have : Surjective (Spec.map (g.residueFieldMap t)) :=
+    ⟨Function.surjective_to_subsingleton _⟩
+  exact MorphismProperty.iff_of_isPullback (Q := @Surjective)
+    (isPullback_fiberToSpecResidueField_of_isPullback h t).flip this
+
+/-- A base change `f' : X ×_S T ⟶ T` of `f : X ⟶ S` along `g : T ⟶ S` is geometrically connected
+exactly when the fibres of `f` at all points in the image of `g` are. -/
+theorem geometricallyConnected_iff_forall_fiberToSpecResidueField_of_isPullback
+    (h : IsPullback g' f' f g) :
+    GeometricallyConnected f' ↔ ∀ t, GeometricallyConnected (f.fiberToSpecResidueField (g t)) :=
+  (GeometricallyConnected.iff_geometricallyConnected_fiber f').trans
+    (forall_congr' (geometricallyConnected_fiberToSpecResidueField_iff_of_isPullback h))
+
+end TauCeti.AlgebraicGeometry

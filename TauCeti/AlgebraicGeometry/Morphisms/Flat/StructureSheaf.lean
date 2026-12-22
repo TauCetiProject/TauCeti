@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.RationalPoint.Basic
 public import TauCeti.AlgebraicGeometry.Geometrically.GlobalSections
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
+import TauCeti.AlgebraicGeometry.Geometrically.Connected
 
 /-!
 # The pushforward of the structure sheaf under flat base change
@@ -62,6 +63,8 @@ point is needed in this version.
   `p_* 𝒪_{X_T} = 𝒪_T` after every base change.
 * `TauCeti.AlgebraicGeometry.isIso_app_of_isPullback_of_isIso_appTop`: the same for the
   projection `X ×_K T ⟶ T` of any pullback square.
+* `AlgebraicGeometry.GeometricallyConnected.of_isIso_appTop`: a quasi-compact quasi-separated
+  scheme over a field with constant global functions is geometrically connected.
 * `TauCeti.AlgebraicGeometry.isIso_app_pullback_fst_of_section`: the same for a universally
   closed quasi-separated integral scheme with a rational point, such as a proper one.
 * `TauCeti.AlgebraicGeometry.appTop_eq_of_comp_snd_eq`: for `X` quasi-compact and
@@ -230,6 +233,13 @@ theorem isIso_app_of_isPullback_of_isIso_appTop {P : Scheme.{u}} {f : X ⟶ Spec
     {g : T ⟶ Spec (.of K)} {pX : P ⟶ X} {π : P ⟶ T} (H : IsPullback pX π f g) [QuasiCompact f]
     [QuasiSeparated f] [IsIso f.appTop] (U : T.Opens) : IsIso (π.app U) :=
   isIso_app_of_isPullback_of_flat H (fun V ↦ f.isIso_app_of_isIso_appTop V) U
+
+/-- A quasi-compact quasi-separated scheme over a field `K` whose only global functions are the
+constants is geometrically connected. -/
+theorem _root_.AlgebraicGeometry.GeometricallyConnected.of_isIso_appTop (f : X ⟶ Spec (.of K))
+    [QuasiCompact f] [QuasiSeparated f] [IsIso f.appTop] : GeometricallyConnected f :=
+  .of_forall_isIso_appTop_pullback_snd fun _ _ y ↦
+    isIso_app_of_isPullback_of_isIso_appTop (IsPullback.of_hasPullback f y) ⊤
 
 /-- **`f_* 𝒪_X = 𝒪` universally for a proper integral scheme with a rational point.** If `X` is
 integral, universally closed and quasi-separated over a field `K` (for instance proper) and has a

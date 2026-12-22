@@ -10,8 +10,9 @@ public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.AbelianScheme.AbelianVariety
 public import TauCeti.AlgebraicGeometry.GoodReduction.AbelianVariety
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
+import TauCeti.AlgebraicGeometry.AbelianScheme.BaseChange
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.GeometricallyConnected
-import TauCeti.AlgebraicGeometry.Geometrically.ConnectedDescent
+import TauCeti.AlgebraicGeometry.Geometrically.Descent
 import TauCeti.AlgebraicGeometry.Limits.Affine.Localization
 import TauCeti.AlgebraicGeometry.Limits.GrpObj
 import TauCeti.AlgebraicGeometry.Limits.MorphismProperty
@@ -66,43 +67,11 @@ namespace TauCeti.AlgebraicGeometry
 
 namespace AbelianScheme
 
-variable {S T W : Scheme.{u}}
-
-/-- Base change of an abelian scheme along `g : T ⟶ S` followed by base change along
-`f : W ⟶ T` is base change along any `h : W ⟶ S` with `f ≫ g = h`. -/
-noncomputable def baseChangeCompIso (A : AbelianScheme S) (f : W ⟶ T) {g : T ⟶ S} {h : W ⟶ S}
-    (w : f ≫ g = h) : (A.baseChange g).baseChange f ≅ A.baseChange h :=
-  InducedCategory.isoMk ((Over.mapGrpPullbackCompOfEq f w).app (Grp.mk A.toOver))
-
-/-- The morphism over `W` underlying `baseChangeCompIso` is the comparison
-`Over.pullbackCompIsoOfEq` of pullbacks. -/
-@[simp]
-lemma toOverHom_baseChangeCompIso_hom (A : AbelianScheme S) (f : W ⟶ T) {g : T ⟶ S}
-    {h : W ⟶ S} (w : f ≫ g = h) :
-    toOverHom (A.baseChangeCompIso f w).hom = (Over.pullbackCompIsoOfEq w).hom.app A.toOver :=
-  Over.mapGrpPullbackCompOfEq_hom_app_hom_hom_eq_pullbackCompIsoOfEq_hom_app f w (Grp.mk A.toOver)
-
-/-- The morphism over `W` underlying the inverse of `baseChangeCompIso` is the inverse of the
-comparison `Over.pullbackCompIsoOfEq` of pullbacks. -/
-@[simp]
-lemma toOverHom_baseChangeCompIso_inv (A : AbelianScheme S) (f : W ⟶ T) {g : T ⟶ S}
-    {h : W ⟶ S} (w : f ≫ g = h) :
-    toOverHom (A.baseChangeCompIso f w).inv = (Over.pullbackCompIsoOfEq w).inv.app A.toOver :=
-  Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq_pullbackCompIsoOfEq_inv_app f w (Grp.mk A.toOver)
+variable {S : Scheme.{u}}
 
 section Limit
 
 variable {I : Type u} [SmallCategory I] {D : I ⥤ Scheme.{u}} {c : Cone D}
-
-/-- If the base change of `Y` along `g` is isomorphic to a group scheme `G` whose structure
-morphism has a property, then so does the projection from the base change of `Y`. -/
-private lemma property_pullback_snd (P : MorphismProperty Scheme.{u}) [P.RespectsIso]
-    {G : Grp (Over T)} {Y : Grp (Over S)} {g : T ⟶ S} (e : (Over.pullback g).mapGrp.obj Y ≅ G)
-    (h : P G.X.hom) : P (pullback.snd Y.X.hom g) := by
-  let e' : (Over.pullback g).obj Y.X ≅ G.X := (Grp.forget _).mapIso e
-  have : IsIso e'.hom.left := inferInstanceAs (IsIso ((Over.forget _).map e'.hom))
-  have h' := (P.cancel_left_of_respectsIso e'.hom.left G.X.hom).mpr h
-  rwa [Over.w e'.hom] at h'
 
 /-- **Abelian schemes over a cofiltered limit descend to a member of the diagram.** Let `S` be the
 limit of a cofiltered diagram `D` of quasi-compact locally Noetherian schemes with affine transition
@@ -121,41 +90,41 @@ theorem exists_baseChange_iso_of_isLimit [IsCofiltered I]
   have : Smooth (pullback.snd X.hom (c.π.app j)) :=
     -- Instance search does not find this instance.
     have := MorphismProperty.IsStableUnderBaseChange.respectsIso (P := @Smooth)
-    property_pullback_snd @Smooth eY A.smooth
+    MorphismProperty.pullback_snd_of_mapGrp_obj_iso @Smooth eY A.smooth
   obtain ⟨k, a, _⟩ := hc.exists_smooth_pullback_snd X.hom
   let Y₁ : Grp (Over (D.obj k)) := (Over.pullback (D.map a)).mapGrp.obj Y
   let e₁ : (Over.pullback (c.π.app k)).mapGrp.obj Y₁ ≅ Grp.mk A.toOver :=
     (Over.mapGrpPullbackCompOfEq (c.π.app k) (c.w a)).app Y ≪≫ eY
-  have : Smooth Y₁.X.hom := ‹_›
+  -- The structure morphism of a base change is by definition the projection `pullback.snd`.
+  have : Smooth Y₁.X.hom := inferInstanceAs (Smooth (pullback.snd X.hom (D.map a)))
   have : QuasiCompact Y₁.X.hom := inferInstanceAs (QuasiCompact (pullback.snd X.hom (D.map a)))
   have : QuasiSeparated Y₁.X.hom := inferInstanceAs (QuasiSeparated (pullback.snd X.hom (D.map a)))
   -- Properness holds at a later member.
   have : IsProper (pullback.snd Y₁.X.hom (c.π.app k)) :=
-    property_pullback_snd @IsProper e₁ A.isProper
+    MorphismProperty.pullback_snd_of_mapGrp_obj_iso @IsProper e₁ A.isProper
   obtain ⟨l, b, _⟩ := hc.exists_isProper_pullback_snd Y₁.X.hom
   let Y₂ : Grp (Over (D.obj l)) := (Over.pullback (D.map b)).mapGrp.obj Y₁
   let e₂ : (Over.pullback (c.π.app l)).mapGrp.obj Y₂ ≅ Grp.mk A.toOver :=
     (Over.mapGrpPullbackCompOfEq (c.π.app l) (c.w b)).app Y₁ ≪≫ e₁
-  have : IsProper Y₂.X.hom := ‹_›
+  have : IsProper Y₂.X.hom := inferInstanceAs (IsProper (pullback.snd Y₁.X.hom (D.map b)))
   have : Smooth Y₂.X.hom := inferInstanceAs (Smooth (pullback.snd Y₁.X.hom (D.map b)))
   -- The locus of geometrically connected fibres is open and contains the image of the limit.
   have : GeometricallyConnected (pullback.snd Y₂.X.hom (c.π.app l)) :=
     have := MorphismProperty.IsStableUnderBaseChange.respectsIso (P := @GeometricallyConnected)
-    property_pullback_snd @GeometricallyConnected e₂ A.geometricallyConnected
+    MorphismProperty.pullback_snd_of_mapGrp_obj_iso @GeometricallyConnected e₂
+      A.geometricallyConnected
   let V : (D.obj l).Opens :=
     ⟨_, Y₂.X.hom.isOpen_setOf_geometricallyConnected_fiberToSpecResidueField⟩
-  have hV : c.π.app l ⁻¹ᵁ V = ⊤ := top_le_iff.mp fun s _ ↦
-    (geometricallyConnected_fiberToSpecResidueField_iff_of_isPullback
-      (IsPullback.of_hasPullback Y₂.X.hom (c.π.app l)) s).mp
-        ((GeometricallyConnected.iff_geometricallyConnected_fiber _).mp this s)
+  have hV : c.π.app l ⁻¹ᵁ V = ⊤ := top_le_iff.mp fun s _ ↦ (Scheme.Hom.mem_preimage _).mpr <|
+    (geometricallyConnected_iff_forall_fiberToSpecResidueField_of_isPullback
+      (IsPullback.of_hasPullback Y₂.X.hom (c.π.app l))).mp this s
   -- A later member maps into this locus.
   obtain ⟨m, d, hd⟩ := exists_map_eq_top D c hc V hV
   let Y₃ : Grp (Over (D.obj m)) := (Over.pullback (D.map d)).mapGrp.obj Y₂
-  have hY₃ : GeometricallyConnected (pullback.snd Y₂.X.hom (D.map d)) := by
-    rw [GeometricallyConnected.iff_geometricallyConnected_fiber]
-    exact fun t ↦ (geometricallyConnected_fiberToSpecResidueField_iff_of_isPullback
-      (IsPullback.of_hasPullback Y₂.X.hom (D.map d)) t).mpr
-        (show t ∈ D.map d ⁻¹ᵁ V from hd ▸ trivial)
+  have hY₃ : GeometricallyConnected (pullback.snd Y₂.X.hom (D.map d)) :=
+    (geometricallyConnected_iff_forall_fiberToSpecResidueField_of_isPullback
+      (IsPullback.of_hasPullback Y₂.X.hom (D.map d))).mpr fun t ↦
+        (Scheme.Hom.mem_preimage _).mp (hd.ge (Set.mem_univ t))
   refine ⟨m, ⟨Y₃.X, Y₃.grp, inferInstanceAs (IsProper (pullback.snd Y₂.X.hom (D.map d))),
     inferInstanceAs (Smooth (pullback.snd Y₂.X.hom (D.map d))), hY₃⟩, ⟨InducedCategory.isoMk ?_⟩⟩
   exact (Over.mapGrpPullbackCompOfEq (c.π.app m) (c.w d)).app Y₂ ≪≫ e₂
