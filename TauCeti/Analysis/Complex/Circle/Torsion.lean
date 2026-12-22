@@ -186,10 +186,9 @@ theorem isOfFinOrder_exp_iff {θ : ℝ} : IsOfFinOrder (exp θ) ↔ ∃ q : ℚ,
 /-- The rotation `exp (2π i q)` by a rational number `q` of turns has order the denominator
 of `q`. -/
 theorem orderOf_exp_two_pi_mul_ratCast (q : ℚ) : orderOf (exp (2 * π * q)) = q.den := by
-  rw [← orderOf_injective coeHom Subtype.coe_injective,
-    (Complex.isPrimitiveRoot_exp_rat q).eq_orderOf]
-  change orderOf (exp _ : ℂ) = _
-  rw [coe_exp]
+  rw [(Complex.isPrimitiveRoot_exp_rat q).eq_orderOf, orderOf_eq_orderOf_iff]
+  intro n
+  rw [← coe_inj, coe_pow, coe_one, coe_exp]
   push_cast
   ring_nf
 
