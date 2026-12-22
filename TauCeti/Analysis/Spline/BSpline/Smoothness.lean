@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import TauCeti.Analysis.Spline.BSpline.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Spline.BSpline.DividedDifference
+import TauCeti.Topology.Separation.Basic
 
 /-!
 # Smoothness of B-splines at multiple knots
@@ -49,23 +50,10 @@ open Filter Finset Topology
 
 namespace TauCeti
 
-/-- Near `x`, no point occurs more often than `x` among the knots `t i, …, t (i + m - 1)`: the
-other points equal to a knot are a finite set avoiding `x`. -/
-private theorem eventually_card_filter_le (t : ℕ → ℝ) (i m : ℕ) (x : ℝ) :
-    ∀ᶠ y in 𝓝 x, #{j ∈ range m | t (i + j) = y} ≤ #{j ∈ range m | t (i + j) = x} := by
-  set S : Finset ℝ := {j ∈ range m | t (i + j) ≠ x}.image fun j => t (i + j)
-  have hx : x ∉ (S : Set ℝ) := by simp [S]
-  filter_upwards [S.finite_toSet.isClosed.isOpen_compl.mem_nhds hx] with y hy
-  rcases eq_or_ne y x with rfl | hne
-  · exact le_rfl
-  · rw [card_eq_zero.2 (filter_eq_empty_iff.2 fun j hj hjy => hy ?_)]
-    · exact Nat.zero_le _
-    · exact mem_image.2 ⟨j, mem_filter.2 ⟨hj, hjy ▸ hne⟩, hjy⟩
-
 /-- The B-spline is continuous near a point that occurs at most `k` times among its knots. -/
 private theorem contDiffAt_zero_bSpline {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : ℝ}
     (hx : #{j ∈ range (k + 2) | t (i + j) = x} ≤ k) : ContDiffAt ℝ 0 (bSpline t k i) x :=
-  contDiffAt_zero.2 ⟨_, eventually_card_filter_le t i (k + 2) x,
+  contDiffAt_zero.2 ⟨_, eventually_card_filter_eq_le (range (k + 2)) (fun j => t (i + j)) x,
     fun _ hy => (continuousAt_bSpline ht k i (le_trans hy hx)).continuousWithinAt⟩
 
 /-- **Smoothness of B-splines.** At a point `x` that occurs `μ ≤ k` times among the knots
@@ -98,7 +86,8 @@ theorem contDiffAt_bSpline {t : ℕ → ℝ} (ht : Monotone t) (k i : ℕ) {x : 
       · exact_mod_cast Nat.sub_le_sub_left h₀ k
       · exact_mod_cast Nat.sub_le_sub_left h₁ k
     rw [show k + 1 - μ = (k - μ : ℕ) + 1 by omega, Nat.cast_add_one]
-    exact contDiffAt_succ_iff_hasFDerivAt.2 ⟨_, ⟨_, eventually_card_filter_le t i (k + 1 + 2) x,
+    exact contDiffAt_succ_iff_hasFDerivAt.2 ⟨_,
+      ⟨_, eventually_card_filter_eq_le (range (k + 1 + 2)) (fun j => t (i + j)) x,
       fun y hy => (hasDerivAt_bSpline_of_card_le ht k i (hy.trans (by omega))).hasFDerivAt⟩,
       by simpa only [ContinuousLinearMap.smulRight_one_eq_toSpanSingleton] using
         (contDiffAt_const (c := (1 : ℝ →L[ℝ] ℝ))).smulRight hg⟩
