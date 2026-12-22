@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.Analysis.Polynomial.Monic.RootBound
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
@@ -328,12 +329,7 @@ theorem IsWeilPolynomial.abs_weilPowerSum_le {q : ℕ} {P : ℤ[X]} (h : IsWeilP
     (r : ℕ) : |((weilPowerSum h.monic r : ℤ) : ℝ)| ≤ P.natDegree * Real.sqrt q ^ r := by
   have hs := weilPowerSum_eq (K := ℂ) h.monic r
   rw [algebraMap_int_eq, eq_intCast] at hs
-  rw [← Complex.norm_intCast, hs]
-  calc ‖((P.aroots ℂ).map (· ^ r)).sum‖
-      ≤ (((P.aroots ℂ).map (· ^ r)).map (‖·‖)).sum := norm_multiset_sum_le _
-    _ = (((P.map (Int.castRingHom ℂ)).roots.map (‖·‖)).map (· ^ r)).sum := by
-        simp only [aroots_def, algebraMap_int_eq, Multiset.map_map, Function.comp_def, norm_pow]
-    _ = P.natDegree * Real.sqrt q ^ r := by
-        rw [h.map_norm_roots_map, Multiset.map_replicate, Multiset.sum_replicate, nsmul_eq_mul]
+  rw [← Complex.norm_intCast, hs, ← IsAlgClosed.card_aroots_eq_natDegree (B := ℂ) (p := P)]
+  exact Multiset.norm_sum_map_pow_le (fun α hα ↦ (h.norm_eq_of_mem_aroots hα).le) r
 
 end TauCeti

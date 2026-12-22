@@ -155,8 +155,7 @@ theorem virtualAbvarCount_monic_one (r : ℕ) : virtualAbvarCount monic_one r = 
 complex roots `α` of `P` with multiplicity. -/
 theorem abs_virtualAbvarCount (hP : P.Monic) (r : ℕ) :
     |(virtualAbvarCount hP r : ℝ)| = ((P.aroots ℂ).map fun α ↦ ‖1 - α ^ r‖).prod := by
-  rw [← Complex.norm_intCast, virtualAbvarCount_eq, Multiset.norm_prod, Multiset.map_map,
-    Function.comp_def]
+  rw [← Complex.norm_intCast, virtualAbvarCount_eq, Multiset.norm_prod_map]
 
 /-- **The Weil bound for the curve counts.** If `P` is a Weil `q`-polynomial of degree `n`, then
 `|N_r - q ^ r - 1| ≤ n * √q ^ r`, here in the squared form
@@ -168,7 +167,7 @@ theorem IsWeilPolynomial.virtualCurveCount_sub_sq_le {q : ℕ} (hP : IsWeilPolyn
     rw [virtualCurveCount_def]
     ring
   have hsq : (Real.sqrt q ^ r) ^ 2 = (q : ℝ) ^ r := by
-    rw [← pow_mul, mul_comm, pow_mul, Real.sq_sqrt (Nat.cast_nonneg q)]
+    rw [pow_right_comm, Real.sq_sqrt (Nat.cast_nonneg q)]
   have h : ((weilPowerSum hP.monic r : ℤ) : ℝ) ^ 2 ≤
       ((P.natDegree : ℤ) : ℝ) ^ 2 * ((q : ℤ) : ℝ) ^ r := by
     rw [← sq_abs]
