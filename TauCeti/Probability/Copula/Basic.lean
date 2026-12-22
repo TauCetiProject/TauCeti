@@ -314,7 +314,7 @@ theorem isCopula_countermonotoneLaw_uniform :
     IsCopula ((volume.restrict (Icc (0 : ℝ) 1)).countermonotoneLaw
       (volume.restrict (Icc (0 : ℝ) 1))) := by
   have : IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) := ⟨by simp⟩
-  exact ⟨inferInstance, Fin.forall_fin_two.2 ⟨by simp, by simp⟩⟩
+  exact isCopula_iff.2 ⟨inferInstance, Fin.forall_fin_two.2 ⟨by simp, by simp⟩⟩
 
 /-- **Joint distribution function of the countermonotone law.** For any measures `μ₁` and `μ₂`
 on `ℝ`, the countermonotone law of `μ₁` and `μ₂`, the joint law of `μ₁.quantile U` and
