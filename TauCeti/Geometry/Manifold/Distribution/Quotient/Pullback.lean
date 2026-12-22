@@ -6,51 +6,43 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Distribution.Quotient
-public import TauCeti.Geometry.Manifold.VectorBundle.Subbundle.Pullback
 import TauCeti.Geometry.Manifold.PartitionOfUnity.TangentCoordinates
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 
 /-!
-# The quotient bundle `TM ⧸ D` along a map, and lifts of its maps
+# Maps of the quotient bundles `TM ⧸ D` along maps, and their lifts
 
-Let `D` be a `C^n` distribution of rank `k` on a manifold `M` of dimension `k + r`, and let
-`f : Q → M` be a `C^n` map. The subspaces `D (f q)` of the fibres of the pullback `f^* TM` form a
-`C^n` subbundle (`TauCeti.HasLocalContMDiffSubbundleFrames.pullback`), so the quotients
-`T_(f q) M ⧸ D (f q)` form a `C^n` vector bundle over `Q` of rank `r`, the pullback of the
-quotient bundle `TM ⧸ D` (`TauCeti.IsContMDiffDistribution.pullbackQuotientPrebundle`).
+Let `D` be a `C^n` distribution of rank `k` on a manifold `M` of dimension `k + r`, so that
+`TM ⧸ D` is a `C^n` vector bundle (`TauCeti.IsContMDiffDistribution.quotientPrebundle`), and let
+`f : Q → M` be a `C^n` map. The pullback `f^* (TM ⧸ D)` is the Mathlib pullback bundle
+`(f : Q → M) *ᵖ fun x ↦ TangentSpace I x ⧸ D x`, with fibres `T_(f q) M ⧸ D (f q)`.
 
-For a second smooth distribution `D'` on `N` and a smooth map `g : Q → N`, a field of linear maps
-`c q : T_(f q) M ⧸ D (f q) → T_(g q) N ⧸ D' (g q)` is a smooth bundle map
-`f^* (TM ⧸ D) → g^* (TN ⧸ D')` over `Q` when `(q, w) ↦ (q, c q w)` is smooth. A smooth field of
-linear maps `C q : T_(f q) M → T_(g q) N` carrying `D` into `D'` induces such a map
-(`TauCeti.HasLocalContMDiffSubbundleFrames.contMDiff_totalSpace_mapQ`). Conversely, every smooth
-bundle map `c` is induced by a field `C`, with `[C q v] = c q [v]`, smooth as a map
-`(q, v) ↦ (g q, C q v)` from `f^* TM` to `TN`
+For a second `C^n` distribution `D'` on `N` and a `C^n` map `g : Q → N`, a field of linear maps
+`c q : T_(f q) M ⧸ D (f q) → T_(g q) N ⧸ D' (g q)` is a `C^n` bundle map
+`f^* (TM ⧸ D) → g^* (TN ⧸ D')` over `Q` when `(q, w) ↦ (q, c q w)` is `C^n`. A field of maps
+`C q : T_(f q) M → T_(g q) N` with `[C q v] = c q [v]`, `C^n` as a map `(q, v) ↦ (g q, C q v)` from
+`f^* TM` to `TN`, makes `c` a `C^n` bundle map
+(`TauCeti.IsContMDiffDistribution.contMDiff_totalSpace_of_mkQ_apply_eq`). Conversely, for real
+manifolds, every such bundle map `c` is induced by a `C^n` field `C` of continuous linear maps
 (`TauCeti.IsContMDiffDistribution.exists_contMDiff_mkQ_apply_eq`): near a point,
-`C q = L q ∘ c q ∘ mkQ` for a smooth linear local lift `L` of `g^* (TN ⧸ D')`, and these local
-fields glue by a partition of unity, since the condition `[C q v] = c q [v]` is affine in `C q`.
+`C q = L (g q) ∘ c q ∘ mkQ` for a `C^n` linear local lift `L` of `TN ⧸ D'`
+(`TauCeti.IsContMDiffDistribution.exists_contMDiffAt_linearMap_mk_eq`), and these local fields glue
+by a partition of unity, since the condition `[C q v] = c q [v]` is affine in `C q`.
 
 For a contact structure the quotient bundle is the contact line, so this describes the maps of
 contact lines along a pair of embeddings, the normal data of the isotropic neighbourhood theorem.
 
-## Main definitions
-
-* `TauCeti.IsContMDiffDistribution.pullbackQuotientPrebundle`: the bundle `f^* (TM ⧸ D)` over `Q`,
-  as a vector prebundle with fibres `T_(f q) M ⧸ D (f q)`.
-
 ## Main results
 
-* `TauCeti.IsContMDiffDistribution.contMDiffVectorBundle_pullbackQuotientPrebundle`: it is a `C^n`
-  vector bundle.
-* `TauCeti.IsContMDiffDistribution.contMDiff_totalSpace_pullback_mkQ`: the quotient map
-  `f^* TM → f^* (TM ⧸ D)` is `C^n`.
-* `TauCeti.IsContMDiffDistribution.exists_contMDiff_mkQ_apply_eq`: smooth bundle maps
-  `f^* (TM ⧸ D) → g^* (TN ⧸ D')` lift to smooth fields of linear maps between tangent spaces.
+* `TauCeti.IsContMDiffDistribution.contMDiff_totalSpace_of_mkQ_apply_eq`: a `C^n` field of maps
+  `T_(f q) M → T_(g q) N` induces a `C^n` bundle map `f^* (TM ⧸ D) → g^* (TN ⧸ D')`.
+* `TauCeti.IsContMDiffDistribution.exists_contMDiff_mkQ_apply_eq`: `C^n` bundle maps
+  `f^* (TM ⧸ D) → g^* (TN ⧸ D')` lift to `C^n` fields of linear maps between tangent spaces.
 
 ## References
 
 * J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Springer GTM 218 (2013), Chapter 10
-  (subbundles, quotients and pullbacks of vector bundles) and Chapter 13 (partitions of unity).
+  (quotients and pullbacks of vector bundles) and Chapter 13 (partitions of unity).
 -/
 
 public section
@@ -62,56 +54,72 @@ open scoped Manifold ContDiff
 
 namespace TauCeti.IsContMDiffDistribution
 
-section Prebundle
+section Map
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M] {n : ℕ∞ω}
-  [IsManifold I (n + 1) M]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
-  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'}
-  {Q : Type*} [TopologicalSpace Q] [ChartedSpace H' Q]
-  {P : Type*} [FunLike P Q M] [ContinuousMapClass P Q M] {f : P}
-  {k r : ℕ} {D : Π x : M, Submodule 𝕜 (TangentSpace I x)}
-  (hD : IsContMDiffDistribution I n k D) (hf : ContMDiff J I n f) (hr : k + r = finrank 𝕜 E)
+  {E F E' H G H' M N Q P P' : Type*}
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [FiniteDimensional 𝕜 F]
+  [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  [TopologicalSpace H] [TopologicalSpace G] [TopologicalSpace H']
+  {I : ModelWithCorners 𝕜 E H} {K : ModelWithCorners 𝕜 F G} {J : ModelWithCorners 𝕜 E' H'}
+  {n : ℕ∞ω}
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M] [IsManifold I (n + 1) M]
+  [TopologicalSpace N] [ChartedSpace G N] [IsManifold K 1 N] [IsManifold K (n + 1) N]
+  [TopologicalSpace Q] [ChartedSpace H' Q]
+  [FunLike P Q M] [ContinuousMapClass P Q M] [FunLike P' Q N] [ContinuousMapClass P' Q N]
+  {f : P} {g : P'} {k r k' r' : ℕ} {D : Π x : M, Submodule 𝕜 (TangentSpace I x)}
+  {D' : Π y : N, Submodule 𝕜 (TangentSpace K y)}
 
-/-- **The quotient bundle `TM ⧸ D` along a map.** For a `C^n` distribution `D` of rank `k` on a
-manifold of dimension `k + r` and a `C^n` map `f : Q → M`, the quotients `T_(f q) M ⧸ D (f q)` form
-a vector prebundle over `Q` with model fibre `Fin r → 𝕜`: the quotient of the pullback `f^* TM` by
-its subbundle `q ↦ D (f q)`. Install the total-space topology
-`(hD.pullbackQuotientPrebundle hf hr).totalSpaceTopology` and the fibre bundle structure
-`(hD.pullbackQuotientPrebundle hf hr).toFiberBundle` with `letI`. -/
-def pullbackQuotientPrebundle :
-    VectorPrebundle 𝕜 (Fin r → 𝕜) fun q ↦ TangentSpace I (f q) ⧸ D (f q) :=
-  have := TangentBundle.contMDiffVectorBundle (n := n) (I := I) (M := M)
-  have := Bundle.Pullback.contMDiffVectorBundle (F := E) (E := TangentSpace I) hf
-  (hD.hasLocalContMDiffSubbundleFrames.pullback hf).quotientPrebundle (by simpa using hr)
-
-/-- **The quotient bundle `TM ⧸ D` along a `C^n` map is a `C^n` vector bundle.** -/
-theorem contMDiffVectorBundle_pullbackQuotientPrebundle :
-    letI := (hD.pullbackQuotientPrebundle hf hr).totalSpaceTopology
-    letI := (hD.pullbackQuotientPrebundle hf hr).toFiberBundle
-    letI := (hD.pullbackQuotientPrebundle hf hr).toVectorBundle
-    ContMDiffVectorBundle n (Fin r → 𝕜) (fun q ↦ TangentSpace I (f q) ⧸ D (f q)) J :=
-  have := TangentBundle.contMDiffVectorBundle (n := n) (I := I) (M := M)
-  have := Bundle.Pullback.contMDiffVectorBundle (F := E) (E := TangentSpace I) hf
-  (hD.hasLocalContMDiffSubbundleFrames.pullback hf).contMDiffVectorBundle_quotientPrebundle
-    (by simpa using hr)
-
-/-- **The quotient map `f^* TM → f^* (TM ⧸ D)` is `C^n`.** -/
-theorem contMDiff_totalSpace_pullback_mkQ :
-    letI := (hD.pullbackQuotientPrebundle hf hr).totalSpaceTopology
-    letI := (hD.pullbackQuotientPrebundle hf hr).toFiberBundle
-    ContMDiff (J.prod 𝓘(𝕜, E)) (J.prod 𝓘(𝕜, Fin r → 𝕜)) n
+/-- **Maps of quotient bundles along maps.** Let `D` and `D'` be `C^n` distributions of ranks `k`
+and `k'` on manifolds `M` and `N` of dimensions `k + r` and `k' + r'`, and let `f : Q → M` and
+`g : Q → N` be `C^n`. If maps `C q : T_(f q) M → T_(g q) N` form a `C^n` map
+`(q, v) ↦ (g q, C q v)` from the pullback `f^* TM` to `TN` and induce maps
+`c q : T_(f q) M ⧸ D (f q) → T_(g q) N ⧸ D' (g q)`, `[C q v] = c q [v]`, then `c` is a `C^n` map
+`f^* (TM ⧸ D) → g^* (TN ⧸ D')` over `Q`. Neither `C` nor `c` need be linear. -/
+theorem contMDiff_totalSpace_of_mkQ_apply_eq (hD : IsContMDiffDistribution I n k D)
+    (hD' : IsContMDiffDistribution K n k' D') (hf : ContMDiff J I n f) (hg : ContMDiff J K n g)
+    (hr : k + r = finrank 𝕜 E) (hr' : k' + r' = finrank 𝕜 F)
+    (c : ∀ q, (TangentSpace I (f q) ⧸ D (f q)) → TangentSpace K (g q) ⧸ D' (g q))
+    {C : ∀ q, TangentSpace I (f q) → TangentSpace K (g q)}
+    (hC : ContMDiff (J.prod 𝓘(𝕜, E)) (K.prod 𝓘(𝕜, F)) n
       (fun p : TotalSpace E ((f : Q → M) *ᵖ (TangentSpace I)) ↦
-        TotalSpace.mk' (Fin r → 𝕜) (E := fun q ↦ TangentSpace I (f q) ⧸ D (f q)) p.proj
-          (Submodule.Quotient.mk p.snd)) :=
-  have := TangentBundle.contMDiffVectorBundle (n := n) (I := I) (M := M)
-  have := Bundle.Pullback.contMDiffVectorBundle (F := E) (E := TangentSpace I) hf
-  (hD.hasLocalContMDiffSubbundleFrames.pullback hf).contMDiff_totalSpace_mkQ (by simpa using hr)
+        (⟨g p.proj, C p.proj p.snd⟩ : TangentBundle K N)))
+    (hCc : ∀ q v, (D' (g q)).mkQ (C q v) = c q ((D (f q)).mkQ v)) :
+    letI := (hD.quotientPrebundle hr).totalSpaceTopology
+    letI := (hD.quotientPrebundle hr).toFiberBundle
+    letI := (hD'.quotientPrebundle hr').totalSpaceTopology
+    letI := (hD'.quotientPrebundle hr').toFiberBundle
+    ContMDiff (J.prod 𝓘(𝕜, Fin r → 𝕜)) (J.prod 𝓘(𝕜, Fin r' → 𝕜)) n
+      (fun p : TotalSpace (Fin r → 𝕜) ((f : Q → M) *ᵖ fun x ↦ TangentSpace I x ⧸ D x) ↦
+        TotalSpace.mk' (Fin r' → 𝕜) (E := (g : Q → N) *ᵖ fun y ↦ TangentSpace K y ⧸ D' y)
+          p.proj (c p.proj p.snd)) := by
+  let := (hD.quotientPrebundle hr).totalSpaceTopology
+  let := (hD.quotientPrebundle hr).toFiberBundle
+  let := (hD'.quotientPrebundle hr').totalSpaceTopology
+  let := (hD'.quotientPrebundle hr').toFiberBundle
+  intro p₀
+  obtain ⟨U, hU, hU₀, L, hL, hLn⟩ := hD.exists_contMDiffAt_linearMap_mk_eq hr (f p₀.proj)
+  have hproj : ContMDiffAt (J.prod 𝓘(𝕜, Fin r → 𝕜)) J n
+      (fun p : TotalSpace (Fin r → 𝕜) ((f : Q → M) *ᵖ fun x ↦ TangentSpace I x ⧸ D x) ↦ p.proj)
+      p₀ :=
+    (contMDiff_proj _).contMDiffAt
+  -- Near `p₀`, the classes of `f^* (TM ⧸ D)` lift to `f^* TM` through `L`.
+  have hσ : ContMDiffAt (J.prod 𝓘(𝕜, Fin r → 𝕜)) (J.prod 𝓘(𝕜, E)) n
+      (fun p : TotalSpace (Fin r → 𝕜) ((f : Q → M) *ᵖ fun x ↦ TangentSpace I x ⧸ D x) ↦
+        TotalSpace.mk' E (E := (f : Q → M) *ᵖ (TangentSpace I)) p.proj (L (f p.proj) p.snd))
+      p₀ :=
+    (Bundle.Pullback.contMDiffAt_iff f (hf p₀.proj)).2
+      ⟨hproj, (hLn (Pullback.lift f p₀) hU₀).comp p₀ (Pullback.contMDiffAt_lift f (hf p₀.proj))⟩
+  refine (Bundle.Pullback.contMDiffAt_iff g (hg p₀.proj)).2 ⟨hproj,
+    (hD'.contMDiffAt_totalSpace_iff_exists_mk_eq hr').2
+      ⟨fun p ↦ C p.proj (L (f p.proj) p.snd), (hC _).comp p₀ hσ, ?_⟩⟩
+  filter_upwards [hproj.continuousAt.preimage_mem_nhds
+    ((hU.preimage (map_continuous f)).mem_nhds hU₀)] with p hp
+  rw [Pullback.lift_mk, ← Submodule.mkQ_apply, hCc, Submodule.mkQ_apply]
+  exact congrArg (c p.proj) (hL _ hp p.snd)
 
-end Prebundle
+end Map
 
 section Lift
 
@@ -121,97 +129,89 @@ variable {E F E' H G H' M N Q P P' : Type*}
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
   [TopologicalSpace H] [TopologicalSpace G] [TopologicalSpace H']
   {I : ModelWithCorners ℝ E H} {K : ModelWithCorners ℝ F G} {J : ModelWithCorners ℝ E' H'}
-  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [TopologicalSpace N] [ChartedSpace G N] [IsManifold K ∞ N]
-  [TopologicalSpace Q] [ChartedSpace H' Q] [IsManifold J ∞ Q]
+  {n : ℕ∞}
+  [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M] [IsManifold I (n + 1) M]
+  [TopologicalSpace N] [ChartedSpace G N] [IsManifold K 1 N] [IsManifold K (n + 1) N]
+  [TopologicalSpace Q] [ChartedSpace H' Q]
   [FunLike P Q M] [ContinuousMapClass P Q M] [FunLike P' Q N] [ContinuousMapClass P' Q N]
   {f : P} {g : P'} {k r k' r' : ℕ} {D : Π x : M, Submodule ℝ (TangentSpace I x)}
   {D' : Π y : N, Submodule ℝ (TangentSpace K y)}
 
-omit [FiniteDimensional ℝ E] in
-/-- `C^(∞ + 1)` charts on `M`, needed by the smooth quotient bundles of smooth distributions. -/
-local instance instIsManifoldPullbackQuotientSource :
-    IsManifold I ((∞ : WithTop ℕ∞) + 1) M :=
-  IsManifold.of_le (n := ∞) (by simp)
-
-omit [FiniteDimensional ℝ F] in
-/-- `C^(∞ + 1)` charts on `N`, as for `M`. -/
-local instance instIsManifoldPullbackQuotientTarget :
-    IsManifold K ((∞ : WithTop ℕ∞) + 1) N :=
-  IsManifold.of_le (n := ∞) (by simp)
-
-omit [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] in
-/-- Near every point of `Q`, a smooth map `c` of quotient bundles along `f` and `g` is induced by
-a field of linear maps `L q ∘ c q ∘ mkQ`, smooth in tangent coordinates, for a smooth linear local
-lift `L` of `g^* (TN ⧸ D')`. -/
-private theorem exists_local_mkQ_apply_eq (hD : IsContMDiffDistribution I ∞ k D)
-    (hD' : IsContMDiffDistribution K ∞ k' D') (hf : ContMDiff J I ∞ f) (hg : ContMDiff J K ∞ g)
+omit [FiniteDimensional ℝ E'] in
+/-- Near every point of `Q`, a `C^n` map `c` of quotient bundles along `f` and `g` is induced by
+a field of linear maps `L (g q) ∘ c q ∘ mkQ`, `C^n` in tangent coordinates, for a `C^n` linear
+local lift `L` of `TN ⧸ D'`. -/
+private theorem exists_local_mkQ_apply_eq (hD : IsContMDiffDistribution I n k D)
+    (hD' : IsContMDiffDistribution K n k' D') (hf : ContMDiff J I n f) (hg : ContMDiff J K n g)
     (hr : k + r = finrank ℝ E) (hr' : k' + r' = finrank ℝ F)
     (c : ∀ q, (TangentSpace I (f q) ⧸ D (f q)) →ₗ[ℝ] TangentSpace K (g q) ⧸ D' (g q))
-    (hc : letI := (hD.pullbackQuotientPrebundle hf hr).totalSpaceTopology
-      letI := (hD.pullbackQuotientPrebundle hf hr).toFiberBundle
-      letI := (hD'.pullbackQuotientPrebundle hg hr').totalSpaceTopology
-      letI := (hD'.pullbackQuotientPrebundle hg hr').toFiberBundle
-      ContMDiff (J.prod 𝓘(ℝ, Fin r → ℝ)) (J.prod 𝓘(ℝ, Fin r' → ℝ)) ∞
-        (fun p : TotalSpace (Fin r → ℝ) (fun q ↦ TangentSpace I (f q) ⧸ D (f q)) ↦
-          TotalSpace.mk' (Fin r' → ℝ) (E := fun q ↦ TangentSpace K (g q) ⧸ D' (g q)) p.proj
-            (c p.proj p.snd)))
+    (hc : letI := (hD.quotientPrebundle hr).totalSpaceTopology
+      letI := (hD.quotientPrebundle hr).toFiberBundle
+      letI := (hD'.quotientPrebundle hr').totalSpaceTopology
+      letI := (hD'.quotientPrebundle hr').toFiberBundle
+      ContMDiff (J.prod 𝓘(ℝ, Fin r → ℝ)) (J.prod 𝓘(ℝ, Fin r' → ℝ)) n
+        (fun p : TotalSpace (Fin r → ℝ) ((f : Q → M) *ᵖ fun x ↦ TangentSpace I x ⧸ D x) ↦
+          TotalSpace.mk' (Fin r' → ℝ) (E := (g : Q → N) *ᵖ fun y ↦ TangentSpace K y ⧸ D' y)
+            p.proj (c p.proj p.snd)))
     (q₀ : Q) :
     ∃ U : Set Q, IsOpen U ∧ q₀ ∈ U ∧
       ∃ A : ∀ q, TangentSpace I (f q) →L[ℝ] TangentSpace K (g q),
-        (∀ q ∈ U, ContMDiffAt J 𝓘(ℝ, E →L[ℝ] F) ∞ (inTangentCoordinates I K f g A q) q) ∧
+        (∀ q ∈ U, ContMDiffAt J 𝓘(ℝ, E →L[ℝ] F) n (inTangentCoordinates I K f g A q) q) ∧
         ∀ q ∈ U, ∀ v, (D' (g q)).mkQ (A q v) = c q ((D (f q)).mkQ v) := by
-  have := TangentBundle.contMDiffVectorBundle (n := ∞) (I := K) (M := N)
-  have := Bundle.Pullback.contMDiffVectorBundle (F := F) (E := TangentSpace K) hg
-  let := (hD.pullbackQuotientPrebundle hf hr).totalSpaceTopology
-  let := (hD.pullbackQuotientPrebundle hf hr).toFiberBundle
-  let := (hD'.pullbackQuotientPrebundle hg hr').totalSpaceTopology
-  let := (hD'.pullbackQuotientPrebundle hg hr').toFiberBundle
-  -- A smooth linear local lift of `g^* (TN ⧸ D')`, with its fibres read as quotients of `TN`.
-  have hlift : ∃ U : Set Q, IsOpen U ∧ q₀ ∈ U ∧
-      ∃ L : ∀ q, (TangentSpace K (g q) ⧸ D' (g q)) →ₗ[ℝ] TangentSpace K (g q),
-        (∀ q ∈ U, ∀ w, Submodule.Quotient.mk (L q w) = w) ∧
-        ∀ p : TotalSpace (Fin r' → ℝ) (fun q ↦ TangentSpace K (g q) ⧸ D' (g q)), p.proj ∈ U →
-          ContMDiffAt (J.prod 𝓘(ℝ, Fin r' → ℝ)) (J.prod 𝓘(ℝ, F)) ∞
-            (fun p ↦ TotalSpace.mk' F (E := (g : Q → N) *ᵖ (TangentSpace K)) p.proj
-              (L p.proj p.snd)) p :=
-    (hD'.hasLocalContMDiffSubbundleFrames.pullback hg).exists_contMDiffAt_linearMap_mk_eq
-      (by simpa using hr' : Fintype.card (Fin k') + Fintype.card (Fin r') = finrank ℝ F) q₀
-  obtain ⟨U, hU, hU₀, L, hL, hLn⟩ := hlift
+  let := (hD.quotientPrebundle hr).totalSpaceTopology
+  let := (hD.quotientPrebundle hr).toFiberBundle
+  let := (hD'.quotientPrebundle hr').totalSpaceTopology
+  let := (hD'.quotientPrebundle hr').toFiberBundle
+  obtain ⟨U, hU, hU₀, L, hL, hLn⟩ := hD'.exists_contMDiffAt_linearMap_mk_eq hr' (g q₀)
   let A (q : Q) : TangentSpace I (f q) →L[ℝ] TangentSpace K (g q) :=
-    LinearMap.toContinuousLinearMap (L q ∘ₗ c q ∘ₗ (D (f q)).mkQ)
-  have hA (p : TotalSpace E ((f : Q → M) *ᵖ (TangentSpace I))) (hp : p.proj ∈ U) :
-      ContMDiffAt (J.prod 𝓘(ℝ, E)) (K.prod 𝓘(ℝ, F)) ∞
+    LinearMap.toContinuousLinearMap (L (g q) ∘ₗ c q ∘ₗ (D (f q)).mkQ)
+  have hA_apply (q : Q) (v : TangentSpace I (f q)) :
+      A q v = L (g q) (c q (Submodule.Quotient.mk v)) := by
+    simp [A, LinearMap.coe_toContinuousLinearMap']
+  -- The quotient map `f^* TM → f^* (TM ⧸ D)` is `C^n`.
+  have hmk : ContMDiff (J.prod 𝓘(ℝ, E)) (J.prod 𝓘(ℝ, Fin r → ℝ)) n
+      (fun p : TotalSpace E ((f : Q → M) *ᵖ (TangentSpace I)) ↦
+        TotalSpace.mk' (Fin r → ℝ) (E := (f : Q → M) *ᵖ fun x ↦ TangentSpace I x ⧸ D x) p.proj
+          (Submodule.Quotient.mk p.snd)) :=
+    (Bundle.Pullback.contMDiff_iff f hf).2
+      ⟨contMDiff_proj _, (hD.contMDiff_totalSpace_mkQ hr).comp (Pullback.contMDiff_lift f hf)⟩
+  have hA (p : TotalSpace E ((f : Q → M) *ᵖ (TangentSpace I))) (hp : g p.proj ∈ U) :
+      ContMDiffAt (J.prod 𝓘(ℝ, E)) (K.prod 𝓘(ℝ, F)) n
         (fun p : TotalSpace E ((f : Q → M) *ᵖ (TangentSpace I)) ↦
-          (⟨g p.proj, A p.proj p.snd⟩ : TangentBundle K N)) p :=
-    (Bundle.Pullback.contMDiff_lift (F := F) (E := TangentSpace K) g hg).contMDiffAt.comp p
-      ((hLn _ hp).comp p ((hc _).comp p (hD.contMDiff_totalSpace_pullback_mkQ hf hr).contMDiffAt))
-  exact ⟨U, hU, hU₀, A, fun q hq ↦ Bundle.Pullback.contMDiffAt_inCoordinates_of_contMDiffAt f g
-    (hg q) A fun v ↦ hA ⟨q, v⟩ hq, fun q hq v ↦ hL _ hq _⟩
+          (⟨g p.proj, A p.proj p.snd⟩ : TangentBundle K N)) p := by
+    have h := (hLn _ hp).comp p ((Pullback.contMDiff_lift g hg).contMDiffAt.comp p
+      ((hc _).comp p (hmk _)))
+    refine h.congr_of_eventuallyEq (.of_forall fun p ↦ ?_)
+    simp only [Function.comp_apply, Pullback.lift_mk]
+    exact congrArg (TotalSpace.mk' F (g p.proj)) (hA_apply p.proj p.snd)
+  exact ⟨g ⁻¹' U, hU.preimage (map_continuous g), hU₀, A,
+    fun q hq ↦ Bundle.Pullback.contMDiffAt_inCoordinates_of_contMDiffAt f g (hg q) A
+      fun v ↦ hA ⟨q, v⟩ hq,
+    fun q hq v ↦ by rw [Submodule.mkQ_apply, hA_apply, hL _ hq, Submodule.mkQ_apply]⟩
 
-variable [T2Space Q] [SigmaCompactSpace Q]
+variable [IsManifold J ∞ Q] [T2Space Q] [SigmaCompactSpace Q]
 
-/-- **Maps of quotient bundles lift.** Let `D` and `D'` be smooth distributions of ranks `k` and
-`k'` on manifolds `M` and `N` of dimensions `k + r` and `k' + r'`, let `f : Q → M` and `g : Q → N`
-be smooth, and let `c q : T_(f q) M ⧸ D (f q) → T_(g q) N ⧸ D' (g q)` be linear maps forming a
-smooth bundle map `f^* (TM ⧸ D) → g^* (TN ⧸ D')` over `Q`
-(`TauCeti.IsContMDiffDistribution.pullbackQuotientPrebundle`). Then there are linear maps
-`C q : T_(f q) M → T_(g q) N` inducing `c`, `[C q v] = c q [v]`, which are smooth as a map
-`(q, v) ↦ (g q, C q v)` from the pullback `f^* TM` to `TN`. -/
-theorem exists_contMDiff_mkQ_apply_eq (hD : IsContMDiffDistribution I ∞ k D)
-    (hD' : IsContMDiffDistribution K ∞ k' D') (hf : ContMDiff J I ∞ f) (hg : ContMDiff J K ∞ g)
+/-- **Maps of quotient bundles lift.** Let `D` and `D'` be `C^n` distributions of ranks `k` and
+`k'` on real manifolds `M` and `N` of dimensions `k + r` and `k' + r'`, let `f : Q → M` and
+`g : Q → N` be `C^n`, and let `c q : T_(f q) M ⧸ D (f q) → T_(g q) N ⧸ D' (g q)` be linear maps
+forming a `C^n` bundle map `f^* (TM ⧸ D) → g^* (TN ⧸ D')` over `Q`. Then there are linear maps
+`C q : T_(f q) M → T_(g q) N` inducing `c`, `[C q v] = c q [v]`, which are `C^n` as a map
+`(q, v) ↦ (g q, C q v)` from the pullback `f^* TM` to `TN`. This is the converse of
+`TauCeti.IsContMDiffDistribution.contMDiff_totalSpace_of_mkQ_apply_eq`. -/
+theorem exists_contMDiff_mkQ_apply_eq (hD : IsContMDiffDistribution I n k D)
+    (hD' : IsContMDiffDistribution K n k' D') (hf : ContMDiff J I n f) (hg : ContMDiff J K n g)
     (hr : k + r = finrank ℝ E) (hr' : k' + r' = finrank ℝ F)
     (c : ∀ q, (TangentSpace I (f q) ⧸ D (f q)) →ₗ[ℝ] TangentSpace K (g q) ⧸ D' (g q))
-    (hc : letI := (hD.pullbackQuotientPrebundle hf hr).totalSpaceTopology
-      letI := (hD.pullbackQuotientPrebundle hf hr).toFiberBundle
-      letI := (hD'.pullbackQuotientPrebundle hg hr').totalSpaceTopology
-      letI := (hD'.pullbackQuotientPrebundle hg hr').toFiberBundle
-      ContMDiff (J.prod 𝓘(ℝ, Fin r → ℝ)) (J.prod 𝓘(ℝ, Fin r' → ℝ)) ∞
-        (fun p : TotalSpace (Fin r → ℝ) (fun q ↦ TangentSpace I (f q) ⧸ D (f q)) ↦
-          TotalSpace.mk' (Fin r' → ℝ) (E := fun q ↦ TangentSpace K (g q) ⧸ D' (g q)) p.proj
-            (c p.proj p.snd))) :
+    (hc : letI := (hD.quotientPrebundle hr).totalSpaceTopology
+      letI := (hD.quotientPrebundle hr).toFiberBundle
+      letI := (hD'.quotientPrebundle hr').totalSpaceTopology
+      letI := (hD'.quotientPrebundle hr').toFiberBundle
+      ContMDiff (J.prod 𝓘(ℝ, Fin r → ℝ)) (J.prod 𝓘(ℝ, Fin r' → ℝ)) n
+        (fun p : TotalSpace (Fin r → ℝ) ((f : Q → M) *ᵖ fun x ↦ TangentSpace I x ⧸ D x) ↦
+          TotalSpace.mk' (Fin r' → ℝ) (E := (g : Q → N) *ᵖ fun y ↦ TangentSpace K y ⧸ D' y)
+            p.proj (c p.proj p.snd))) :
     ∃ C : ∀ q, TangentSpace I (f q) →L[ℝ] TangentSpace K (g q),
-      ContMDiff (J.prod 𝓘(ℝ, E)) (K.prod 𝓘(ℝ, F)) ∞
+      ContMDiff (J.prod 𝓘(ℝ, E)) (K.prod 𝓘(ℝ, F)) n
         (fun p : TotalSpace E ((f : Q → M) *ᵖ (TangentSpace I)) ↦
           (⟨g p.proj, C p.proj p.snd⟩ : TangentBundle K N)) ∧
       ∀ q v, (D' (g q)).mkQ (C q v) = c q ((D (f q)).mkQ v) := by
