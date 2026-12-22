@@ -11,8 +11,6 @@ public import TauCeti.RepresentationTheory.Level.Algebra
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.LineParahoric.Trace
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.LocalRep
 import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RepresentationTheory.Stabilizer
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 
 /-!
 # Traces at a level from traces at the level cut at one split place
@@ -85,12 +83,8 @@ private def offFixed (hw : w.conjPlace ≠ w) (K : Subgroup (finiteAdelicUnitary
     Subrepresentation (ρ.atSplitPlace w hw) where
   toSubmodule := invariants ((ρ.comp (off E ι w)).comp K.subtype)
   apply_mem_toSubmodule x y hy := (mem_invariants _ _).2 fun k ↦ by
-    have h : Commute (off E ι w k) (ofSplitPlace E ι w hw x) :=
-      commute_ofSplitPlace hw (cut_mem_supportedOn _ _) x
     have hy' : ρ (off E ι w k) y = y := (mem_invariants _ _).1 hy k
-    have h' := LinearMap.congr_fun (h.map ρ).eq y
-    rw [mul_apply_eq_comp, mul_apply_eq_comp, hy'] at h'
-    simpa using h'
+    simpa [hy'] using ρ.apply_ofSplitPlace_comm hw (cut_mem_supportedOn _ (k : _)) x y
 
 /-- A vector is fixed by the elements of `K` with component at `w` in `H` exactly when it is fixed
 by the elements of `K` with their components at `w` and its conjugate removed and by `H` at `w`. -/
@@ -161,12 +155,11 @@ private theorem asAlgebraHom_off_apply (hw : w.conjPlace ≠ w)
   simp only [asAlgebraHom_def, lift_apply, Finsupp.sum, LinearMap.sum_apply,
     LinearMap.smul_apply]
   refine Finset.sum_congr rfl fun b hb ↦ congrArg _ ?_
-  have h_comm : Commute (off E ι w b) (ofSplitPlace E ι w hw (proj E ι w b)) :=
-    commute_ofSplitPlace hw (cut_mem_supportedOn _ _) _
   calc ρ (off E ι w b) y = ρ (off E ι w b) (ρ (ofSplitPlace E ι w hw (proj E ι w b)) y) := by
         rw [hy _ (ha b hb)]
     _ = ρ b y := by
-        rw [← mul_apply_eq_comp, ← map_mul, h_comm.eq, ofSplitPlace_proj_mul_cut_compl hw b]
+        rw [ρ.apply_ofSplitPlace_comm hw (cut_mem_supportedOn _ _), ← mul_apply_eq_comp, ← map_mul,
+          ofSplitPlace_proj_mul_cut_compl hw b]
 
 /-- Powers of an operator on a space of vectors of `M` act by the powers of an operator of `M`. -/
 private theorem coe_coe_pow_apply {N : Submodule ℂ M} {P : Submodule ℂ N} {S : Module.End ℂ P}
@@ -346,9 +339,7 @@ theorem trace_eq_of_trace_cut_eq (hw : w.conjPlace ≠ w)
     LinearMap.trace ℂ _ T = LinearMap.trace ℂ _ T' := by
   subst hK'_eq
   have hJ : lineParahoric (w.adicCompletionIntegers E) (w.adicCompletion E) i ≤
-      integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι := by
-    rw [lineParahoric_def]
-    exact Subgroup.map_le_range _ _
+      integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι := lineParahoric_le_integralGL
   have := (offFixedEquiv ρ hw hK hK' hJ rfl).symm.finiteDimensional
   have := (offFixedEquiv ρ' hw hK hK' hJ rfl).symm.finiteDimensional
   obtain ⟨A, U, A₁, A₀, hA, hU, hA₁, hA₀, hAT, h_op⟩ :=

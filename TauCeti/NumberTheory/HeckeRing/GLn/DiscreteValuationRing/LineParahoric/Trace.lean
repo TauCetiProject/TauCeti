@@ -53,11 +53,6 @@ namespace Representation
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {R : Type*} [CommRing R] [IsDomain R]
   [IsDiscreteValuationRing R] {K : Type*} [Field K] [Algebra R K] {ϖ : R} {π : Kˣ} {i : ι}
 
-/-- The stabiliser of a line modulo the maximal ideal lies in `GL_ι(R)`. -/
-private theorem lineParahoric_le : lineParahoric R K i ≤ integralGL R K ι := by
-  rw [lineParahoric_def]
-  exact Subgroup.map_le_range _ _
-
 section Mean
 
 variable {V : Type*} [AddCommGroup V] [Module ℂ V] {σ : Representation ℂ (GL ι K) V}
@@ -74,7 +69,7 @@ variable (σ R i) in
 private noncomputable def lineInclusion :
     invariants (σ.comp (integralGL R K ι).subtype) →ₗ[ℂ]
       invariants (σ.comp (lineParahoric R K i).subtype) :=
-  Submodule.inclusion (invariants_comp_subtype_antitone lineParahoric_le)
+  Submodule.inclusion (invariants_comp_subtype_antitone lineParahoric_le_integralGL)
 
 variable [Fintype (integralGL R K ι ⧸ (lineParahoric R K i).subgroupOf (integralGL R K ι))]
 

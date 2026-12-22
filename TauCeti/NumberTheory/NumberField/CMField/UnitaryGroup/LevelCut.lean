@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport.ConvIndicator
 public import Mathlib.Topology.Algebra.Group.Units
@@ -23,6 +24,11 @@ The removal uses the existing `cut` along `Sᶜ`; the usual application takes
 images of distinct supported elements are combined correctly. This identity is used to
 compare traces after imposing an auxiliary local level.
 
+If moreover `w` is split and the element with its components removed is multiplied on the left by an
+element `u` of the group algebra of `GL_n(E_w)`, placed at `w`, then on the support of the test
+function at the cut level the component at `w` lies in `supp(u) J`
+(`TauCeti.finiteAdelicUnitaryGroup.proj_mem_support_mul_of_convIndicator_ne_zero`).
+
 ## Attribution
 
 The statement follows `New.convIndicator_mapDomain_offPlace` in
@@ -30,6 +36,11 @@ The statement follows `New.convIndicator_mapDomain_offPlace` in
 (https://github.com/lsernau/grh-lean at commit
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0). The proofs use the existing adelic
 cut homomorphisms and the abstract convolution-indicator identity.
+
+The statement on the support is adapted from `New.exists_atPlace_eq_of_convIndicator_ne_zero` in
+`src/Lib/Adelic/TraceFormula/OffPlace.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC), descended from https://github.com/lsernau/grh-lean.
 -/
 
 public section
@@ -37,7 +48,7 @@ public section
 noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix NumberField MonoidAlgebra
-open scoped NumberField.AdeleRing
+open scoped NumberField.AdeleRing Pointwise
 
 open TauCeti TauCeti.finiteAdelicUnitaryGroup
 
@@ -75,5 +86,29 @@ theorem convIndicator_mapDomain_cut_compl {R : Type*} [Semiring R]
   · intro b _
     rw [OpenSubgroup.mem_comap, proj_cut_of_notMem hSc b (by simpa using hw)]
     exact J.one_mem
+
+/-- **The support at `w` after cutting the level.** Let `u` be an element of the group algebra of
+`GL_n(E_w)`, at a split place `w`, and `b` one of that of `G_f`, and let `S` be a conjugation-stable
+set of places containing `w`. Where the test function of level `{k ∈ K | k_w ∈ J}` of the product
+of `u`, placed at `w`, and `b` with its components on `S` removed is not zero, the component at `w`
+lies in `supp(u) J`. -/
+theorem proj_mem_support_mul_of_convIndicator_ne_zero {R : Type*}
+    [Semiring R] (hw : w.conjPlace ≠ w) {K : OpenSubgroup (finiteAdelicUnitaryGroup E ι)}
+    {J : OpenSubgroup (GL ι (w.adicCompletion E))}
+    {hK : IsCompact ((K ⊓ J.comap (proj E ι w) (continuous_proj w) :
+      OpenSubgroup (finiteAdelicUnitaryGroup E ι)) : Set (finiteAdelicUnitaryGroup E ι))}
+    {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' Sᶜ = Sᶜ) (hwS : w ∈ S)
+    (u : R[GL ι (w.adicCompletion E)]) (b : R[finiteAdelicUnitaryGroup E ι])
+    {g : finiteAdelicUnitaryGroup E ι}
+    (hg : (convIndicator R _ hK
+      (mapDomain (ofSplitPlace E ι w hw) u * mapDomain (cut E ι Sᶜ hS) b) :
+        LocallyConstant _ R) g ≠ 0) :
+    proj E ι w g ∈ (u.coeff.support : Set (GL ι (w.adicCompletion E))) * (J : Set _) := by
+  classical
+  obtain ⟨y, hy, k, hk, rfl⟩ := support_convIndicator_subset _ hg
+  obtain ⟨y₁, hy₁, y₂, hy₂, rfl⟩ := Finset.mem_mul.1 (support_coeff_mul_subset _ _ hy)
+  obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 (Finsupp.mapDomain_support hy₁)
+  obtain ⟨z, -, rfl⟩ := Finset.mem_image.1 (Finsupp.mapDomain_support hy₂)
+  exact ⟨x, hx, proj E ι w k, hk.2, by simp [proj_cut_of_notMem hS z (by simpa using hwS)]⟩
 
 end TauCeti.finiteAdelicUnitaryGroup
