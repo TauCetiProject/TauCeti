@@ -34,8 +34,7 @@ objectwise to a diagram of quasicategories.
   categorical equivalence exactly when the composite `C ⟶ D ⟶ D.localization V` is a localization
   at `W`.
 * `SSet.localization.isCategoricalEquivalence_ι_iff`: for a quasicategory `C`, the map to the
-  localization is a categorical equivalence exactly when `W` consists of equivalences, for instance
-  when `W` is empty.
+  localization is a categorical equivalence exactly when `W` consists of equivalences.
 * `SSet.localizationDiagram`, `SSet.localizationDiagramι`: the objectwise localization of a diagram
   of simplicial sets, and the natural transformation to it.
 
@@ -69,17 +68,31 @@ variable (W : Set (C _⦋1⦌))
 instance : Quasicategory (C.localization W) :=
   inferInstanceAs (Quasicategory (innerFibrantReplacement.obj _))
 
+/-- The inner fibrant replacement map from the simplicial set obtained from `C` by attaching a
+coherent isomorphism along every edge of `W` to the localization of `C` at `W`. -/
+private noncomputable def attachmentι : C.equivalenceAttachment W ⟶ C.localization W :=
+  innerFibrantReplacementι.app _
+
+private lemma innerAnodyneExtensions_attachmentι : innerAnodyneExtensions (attachmentι W) :=
+  innerAnodyneExtensions_innerFibrantReplacementι_app _
+
+private instance : Mono (attachmentι W) :=
+  inferInstanceAs (Mono (innerFibrantReplacementι.app _))
+
 /-- The map from a simplicial set to its localization at `W`. -/
 noncomputable def ι : C ⟶ C.localization W :=
-  equivalenceAttachment.ι W ≫ innerFibrantReplacementι.app _
+  equivalenceAttachment.ι W ≫ attachmentι W
 
-instance : Mono (ι W) :=
-  inferInstanceAs (Mono (equivalenceAttachment.ι W ≫ innerFibrantReplacementι.app _))
+private lemma ι_eq : ι W = equivalenceAttachment.ι W ≫ attachmentι W := rfl
+
+instance : Mono (ι W) := by
+  rw [ι_eq]
+  infer_instance
 
 /-- **The map `C ⟶ C.localization W` is a localization at `W`.** -/
 theorem isLocalization_ι : IsLocalization (ι W) W :=
   (equivalenceAttachment.isLocalization_ι W).comp_innerAnodyneExtensions
-    (innerAnodyneExtensions_innerFibrantReplacementι_app _)
+    (innerAnodyneExtensions_attachmentι W)
 
 section Map
 
@@ -91,17 +104,15 @@ noncomputable def map (f : C ⟶ D) (hf : ∀ w ∈ W, f.app _ w ∈ V) :
     C.localization W ⟶ D.localization V :=
   innerFibrantReplacement.map (equivalenceAttachment.map W f fun w ↦ hf w w.property)
 
+private lemma attachmentι_map (f : C ⟶ D) (hf : ∀ w ∈ W, f.app _ w ∈ V) :
+    attachmentι W ≫ map f hf =
+      equivalenceAttachment.map W f (fun w ↦ hf w w.property) ≫ attachmentι V :=
+  (innerFibrantReplacementι.naturality _).symm
+
 /-- The induced map of localizations commutes with the maps from the original simplicial sets. -/
 @[reassoc (attr := simp)]
 lemma ι_map (f : C ⟶ D) (hf : ∀ w ∈ W, f.app _ w ∈ V) : ι W ≫ map f hf = f ≫ ι V := by
-  let g := equivalenceAttachment.map W f fun w ↦ hf w w.property
-  -- This is the statement with the definitions of `localization`, `ι` and `map` unfolded.
-  have h : (equivalenceAttachment.ι W ≫ innerFibrantReplacementι.app _) ≫
-      innerFibrantReplacement.map g =
-        f ≫ equivalenceAttachment.ι V ≫ innerFibrantReplacementι.app _ := by
-    rw [Category.assoc, ← innerFibrantReplacementι.naturality, Functor.id_map,
-      equivalenceAttachment.ι_map_assoc]
-  exact h
+  rw [ι_eq, ι_eq, Category.assoc, attachmentι_map, equivalenceAttachment.ι_map_assoc]
 
 variable (W) in
 /-- The identity induces the identity of the localization. -/
@@ -143,13 +154,11 @@ theorem exists_extension_iff [Quasicategory E] (f : C ⟶ E) :
   · obtain ⟨g, rfl⟩ := (equivalenceAttachment.exists_extension_iff W f).2 fun w ↦ by
       simpa only [Edge.map_edge, Edge.mk'_edge] using
         (Edge.isEquivalence_mk'_edge_iff _).2 (h w w.property)
-    have : HasLiftingProperty (innerFibrantReplacementι.app (C.equivalenceAttachment W))
-        (terminal.from E) :=
-      innerAnodyneExtensions_innerFibrantReplacementι_app _ _
-        (mem_innerFibrations (terminal.from E))
-    have sq : CommSq g (innerFibrantReplacementι.app (C.equivalenceAttachment W))
-        (terminal.from E) (terminal.from _) := ⟨terminal.hom_ext _ _⟩
-    exact ⟨sq.lift, (Category.assoc _ _ _).trans (congrArg _ sq.fac_left)⟩
+    have : HasLiftingProperty (attachmentι W) (terminal.from E) :=
+      innerAnodyneExtensions_attachmentι W _ (mem_innerFibrations (terminal.from E))
+    have sq : CommSq g (attachmentι W) (terminal.from E) (terminal.from _) :=
+      ⟨terminal.hom_ext _ _⟩
+    exact ⟨sq.lift, by rw [ι_eq, Category.assoc, sq.fac_left]⟩
 
 /-- Every localization `f : C ⟶ D` at `W` with a quasicategory as target factors strictly as the
 map to `C.localization W` followed by a categorical equivalence. -/
@@ -171,14 +180,6 @@ theorem isCategoricalEquivalence_ι_iff [Quasicategory C] :
     fun h ↦ ?_⟩
   exact (isLocalization_id W fun w hw ↦ (h w hw).isIso_homotopyCategoryHomMk)
     |>.isCategoricalEquivalence_of_comp_eq (isLocalization_ι W) (Category.id_comp _)
-
-variable (C) in
-/-- For a quasicategory `C`, the map from `C` to its localization at the empty set of edges is a
-categorical equivalence. -/
-theorem isCategoricalEquivalence_ι_empty [Quasicategory C] :
-    QCat.IsCategoricalEquivalence (X := ⟨C, inferInstance⟩)
-      (Y := ⟨C.localization ∅, inferInstance⟩) (ObjectProperty.homMk (ι ∅)) :=
-  (isCategoricalEquivalence_ι_iff ∅).2 (by simp)
 
 end localization
 
