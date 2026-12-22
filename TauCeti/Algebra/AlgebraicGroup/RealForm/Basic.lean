@@ -152,7 +152,7 @@ theorem conjugation_symm : F.conjugation.symm = F.conjugation :=
   ContinuousMulEquiv.ext fun x ↦ F.conjugation.symm_apply_eq.mpr (F.conjugation_conjugation x).symm
 
 /-- The conjugation of a real form, as a function, is an involution. -/
-theorem involutive_conjugation : Function.Involutive F.conjugation := F.conjugation_conjugation
+theorem conjugation_involutive : Function.Involutive F.conjugation := F.conjugation_conjugation
 
 /-- The coordinate ring of a real form embeds in `H` by `a ↦ F.equiv (1 ⊗ₜ a)`. -/
 theorem equiv_one_tmul_injective :
@@ -205,7 +205,7 @@ theorem coordinateConj_symm : F.coordinateConj.symm = F.coordinateConj :=
   RingEquiv.ext fun h ↦ F.coordinateConj.symm_apply_eq.mpr (F.coordinateConj_coordinateConj h).symm
 
 /-- The coordinate conjugation, as a function, is an involution. -/
-theorem involutive_coordinateConj : Function.Involutive F.coordinateConj :=
+theorem coordinateConj_involutive : Function.Involutive F.coordinateConj :=
   F.coordinateConj_coordinateConj
 
 /-- **The conjugation of a real form is antiholomorphic**, in algebraic form: for every regular
