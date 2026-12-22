@@ -569,10 +569,8 @@ private theorem toLieCochain_wedge {k l : ℕ} (φ : Ω[k]) (ψ : Ω[l]) :
           ((MultilinearMap.domCoprod (A.toLieCochain k φ : (Fin k → A.Sections) →ₘₗ[ℝ] _)
             (A.toLieCochain l ψ : (Fin l → A.Sections) →ₘₗ[ℝ] _)).domDomCongr
               finSumFinEquiv)) := by
-    rw [LinearMap.compMultilinearMap_alternatization, MultilinearMap.alternatization_domDomCongr,
-      MultilinearMap.domCoprod_alternatization_eq, Fintype.card_fin, Fintype.card_fin,
-      AlternatingMap.domDomCongr_smul, LinearMap.compAlternatingMap_smul,
-      AlternatingMap.pairedWedge_def, ← Nat.cast_smul_eq_nsmul ℝ, Nat.cast_mul]
+    rw [AlternatingMap.alternatization_domCoprod_eq_pairedWedge, ← Nat.cast_smul_eq_nsmul ℝ,
+      Nat.cast_mul]
   rw [← inv_smul_smul₀ hc (AlternatingMap.pairedWedge _ _ _), key]
   ext s
   simp [ContMDiffSection.evalAlternating_wedge_apply, MultilinearMap.alternatization_apply,

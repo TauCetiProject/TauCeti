@@ -44,7 +44,9 @@ is a single shuffle when one of the two blocks is empty (`Equiv.Perm.subsingleto
 The continuous real counterpart with the same normalization is
 `ContinuousAlternatingMap.pairedWedge`, which divides the full alternatization by `k! l!`; its
 underlying alternating map is this paired wedge
-(`ContinuousAlternatingMap.pairedWedge_toAlternatingMap_eq_pairedWedge`).
+(`ContinuousAlternatingMap.pairedWedge_toAlternatingMap_eq_pairedWedge`), because alternatizing the
+paired product of two alternating maps counts each shuffle `k! l!` times
+(`AlternatingMap.alternatization_domCoprod_eq_pairedWedge`).
 
 ## References
 
@@ -173,6 +175,18 @@ theorem pairedWedge_alternatization (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {k
         ((f.domCoprod g).domDomCongr finSumFinEquiv)) := by
   rw [pairedWedge_def, ← domCoprod_alternatization,
     LinearMap.compMultilinearMap_alternatization, alternatization_domDomCongr]
+
+/-- Alternatizing the paired product of two alternating maps gives `k! l!` times their paired
+wedge: each shuffle is counted once for every permutation within the two blocks. -/
+theorem alternatization_domCoprod_eq_pairedWedge (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {k l : ℕ}
+    (φ : E [⋀^Fin k]→ₗ[R] F₁) (ψ : E [⋀^Fin l]→ₗ[R] F₂) :
+    alternatization ((TensorProduct.lift μ).compMultilinearMap
+        (((φ : (Fin k → E) →ₘₗ[R] F₁).domCoprod (ψ : (Fin l → E) →ₘₗ[R] F₂)).domDomCongr
+          finSumFinEquiv)) =
+      (k.factorial * l.factorial) • pairedWedge μ φ ψ := by
+  rw [LinearMap.compMultilinearMap_alternatization, alternatization_domDomCongr,
+    domCoprod_alternatization_eq, Fintype.card_fin, Fintype.card_fin, domDomCongr_smul,
+    LinearMap.compAlternatingMap_smul, pairedWedge_def]
 
 /-- The antiderivation rule `AlternatingMap.curryLeft_pairedWedge` for alternatizations. -/
 private theorem curryLeft_pairedWedge_alternatization (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {k l : ℕ}
