@@ -62,8 +62,8 @@ universal property of the kernel.
 public section
 
 open CategoryTheory AlgebraicGeometry TrivSqZeroExt
-open TauCeti.AlgebraicGeometry (tangentTestReduction tangentTestReduction_left
-  dualNumberScale dualNumberScale_left
+open TauCeti.AlgebraicGeometry (specMap_fstHom_comp_specMap_inlHom dualNumberScale
+  dualNumberScale_left
   specMap_fstHom_comp_dualNumberScale_left dualNumberScale_comp_homMk_specMap_inlHom_assoc)
 open scoped Matrix CategoryTheory.MonObj
 
@@ -207,9 +207,7 @@ theorem IsTangentLine.exists_forall_eq_dualNumberScale_comp {s : Spec B ⟶ S} {
   let ε := CommRingCat.ofHom (inlHom B B)
   let π := CommRingCat.ofHom (fstHom B B B : TrivSqZeroExt B B →+* B)
   -- `π` is a `B`-algebra retraction of `ε`
-  have hπε : Spec.map π ≫ Spec.map ε = 𝟙 _ := by
-    simpa only [tangentTestReduction_left, AlgHom.toRingHom_eq_coe, Over.mk_hom,
-      algebraMap_eq_inlHom] using Over.w (tangentTestReduction B B)
+  have hπε : Spec.map π ≫ Spec.map ε = 𝟙 _ := specMap_fstHom_comp_specMap_inlHom B
   -- `p` is the constant tangent vector at `o`, and `v₀` lifts its translate by `L 1`.
   let p : Over.mk (Spec.map ε ≫ s) ⟶ G :=
     Over.homMk (U := Over.mk (Spec.map ε ≫ s)) (V := Over.mk s) (Spec.map ε) ≫ o ≫ j

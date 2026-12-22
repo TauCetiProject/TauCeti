@@ -148,6 +148,14 @@ theorem dualNumberScale_one (s : Spec B ⟶ S) : dualNumberScale s 1 = 𝟙 _ :=
   -- `(Over.map s).obj (tangentTest B B)` is the source of `dualNumberScale`, as noted above
   rfl
 
+/-- The reduction `Spec B ⟶ Spec B[ε]` is a section of the projection `Spec B[ε] ⟶ Spec B`. -/
+@[reassoc]
+theorem specMap_fstHom_comp_specMap_inlHom (B : CommRingCat.{u}) :
+    Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom B B B : TrivSqZeroExt B B →+* B)) ≫
+      Spec.map (CommRingCat.ofHom (TrivSqZeroExt.inlHom B B)) = 𝟙 _ := by
+  simpa only [tangentTestReduction_left, AlgHom.toRingHom_eq_coe, Over.mk_hom,
+    TrivSqZeroExt.algebraMap_eq_inlHom] using Over.w (tangentTestReduction B B)
+
 /-- The substitution `ε ↦ 0` factors through the reduction `Spec B ⟶ Spec B[ε]`. -/
 @[simp, reassoc]
 theorem dualNumberScale_zero (s : Spec B ⟶ S) :
@@ -156,12 +164,8 @@ theorem dualNumberScale_zero (s : Spec B ⟶ S) :
         Over.mk (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.inlHom B B)) ≫ s) ⟶ Over.mk s) ≫
       Over.homMk (V := Over.mk (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.inlHom B B)) ≫ s))
         (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom B B B : TrivSqZeroExt B B →+* B))) (by
-          -- `tangentTestReduction B B` lies over `Spec B`
-          have h := Over.w (tangentTestReduction B B) =≫ s
-          simp only [tangentTestReduction_left, AlgHom.toRingHom_eq_coe, Over.mk_hom,
-            TrivSqZeroExt.algebraMap_eq_inlHom, Category.assoc] at h
           simp only [Over.mk_hom]
-          exact h.trans (Category.id_comp s)) := by
+          rw [specMap_fstHom_comp_specMap_inlHom_assoc]) := by
   ext : 1
   simpa only [Over.comp_left, Over.toUnit_left, tangentTestReduction_left, tangentTestMap_left,
     AlgHom.toRingHom_eq_coe, Over.mk_hom, TrivSqZeroExt.algebraMap_eq_inlHom, zero_smul,
@@ -185,7 +189,9 @@ theorem dualNumberScale_comp_homMk_specMap_inlHom (s : Spec B ⟶ S) (c : B) :
         Over.homMk (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.inlHom B B))) := by
   -- `tangentTestMap (c • id)` lies over `Spec B`
   ext : 1
-  exact Over.w (tangentTestMap (c • LinearMap.id : B →ₗ[B] B))
+  simpa only [Over.comp_left, dualNumberScale_left, Over.homMk_left, tangentTestMap_left,
+    AlgHom.toRingHom_eq_coe, Over.mk_hom, TrivSqZeroExt.algebraMap_eq_inlHom] using
+    Over.w (tangentTestMap (c • LinearMap.id : B →ₗ[B] B))
 
 /-- The substitution `ε ↦ c ε` fixes the reduction `Spec B ⟶ Spec B[ε]`, that is the points of
 `Spec B[ε]` coming from `B`. -/
