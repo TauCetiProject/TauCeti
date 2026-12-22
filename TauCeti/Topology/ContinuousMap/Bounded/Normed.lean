@@ -74,6 +74,9 @@ a function continuous and bounded on that set.
 `BoundedContinuousFunction.exists_finite_range_dist_lt` says that on a discrete space every bounded
 function to a proper space is a uniform limit of finite-valued bounded functions.
 
+`BoundedContinuousFunction.isUnit_iff_exists_pos_le_norm` says that a bounded continuous function
+with values in a normed division ring is a unit exactly when it is bounded away from zero.
+
 `BoundedContinuousFunction.norm_smul_apply_le` bounds `‖c • f x‖` by `‖c‖ * ‖f‖`.
 
 `BoundedContinuousFunction.norm_norm_smul_one_sub_le_of_nonneg` says that a nonnegative real
@@ -504,6 +507,27 @@ theorem ringInverse_apply {α R : Type*} [TopologicalSpace α] [SeminormedRing R
   simpa using
     hF.map_ringInverse
       ((Pi.evalMonoidHom (fun _ ↦ R) x).comp (FunLike.coeMonoidHom (α →ᵇ R)))
+
+/-- **Units among bounded functions**: a bounded continuous function with values in a normed
+division ring is a unit exactly when it is bounded away from zero, that is, when its pointwise
+inverse is bounded. -/
+theorem isUnit_iff_exists_pos_le_norm {α K : Type*} [TopologicalSpace α] [NormedDivisionRing K]
+    {f : α →ᵇ K} : IsUnit f ↔ ∃ c > 0, ∀ x, c ≤ ‖f x‖ := by
+  constructor
+  · rintro ⟨u, rfl⟩
+    refine ⟨(‖(↑u⁻¹ : α →ᵇ K)‖ + 1)⁻¹, by positivity, fun x ↦ ?_⟩
+    have h : (u : α →ᵇ K) x * (↑u⁻¹ : α →ᵇ K) x = 1 := by
+      rw [← mul_apply, u.mul_inv, one_apply]
+    rw [eq_inv_of_mul_eq_one_left h, norm_inv]
+    have h0 : 0 < ‖(↑u⁻¹ : α →ᵇ K) x‖ := norm_pos_iff.2 (right_ne_zero_of_mul_eq_one h)
+    gcongr
+    linarith [(↑u⁻¹ : α →ᵇ K).norm_coe_le_norm x]
+  · rintro ⟨c, hc, hf⟩
+    have h0 (x : α) : f x ≠ 0 := norm_pos_iff.1 (hc.trans_le (hf x))
+    let g : α →ᵇ K := ofNormedAddCommGroup (fun x ↦ (f x)⁻¹) (f.continuous.inv₀ h0) c⁻¹ fun x ↦ by
+      rw [norm_inv]
+      exact inv_anti₀ hc (hf x)
+    exact ⟨⟨f, g, by ext x; simp [g, h0 x], by ext x; simp [g, h0 x]⟩, rfl⟩
 
 section Dilate
 

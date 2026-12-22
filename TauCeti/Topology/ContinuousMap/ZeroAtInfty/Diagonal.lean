@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Matrix.Basic
+import TauCeti.Topology.ContinuousMap.Bounded.Normed
 
 /-!
 # Diagonal operators on the model space `C₀(I, R)`
@@ -27,7 +28,8 @@ compactness is treated in `TauCeti.Analysis.Normed.Operator.RowCompact.Diagonal`
 They are also the basic examples of non-strict injections. On an infinite index type, the
 diagonal operator of a family `d` tending to zero whose entries are right regular, such as
 `n ↦ c ^ n` on `ℕ` for a scalar `0 < ‖c‖ < 1`, is injective, but its range is not closed. When
-the entries are units the range is moreover dense.
+the entries are units the range is moreover dense. Over a normed division ring the diagonal operator
+is invertible, and already surjective, exactly when the entries are bounded away from zero.
 
 ## Main definitions
 
@@ -50,6 +52,12 @@ the entries are units the range is moreover dense.
 * `ZeroAtInftyContinuousMap.diagonalCLM_injective_iff`: a diagonal operator is injective exactly
   when its entries are right regular.
 * `ZeroAtInftyContinuousMap.denseRange_diagonalCLM`: unit entries give dense range.
+* `ZeroAtInftyContinuousMap.isUnit_diagonalCLM_iff`: over Tate scalars a diagonal operator is
+  invertible exactly when its family is a unit of the ring of bounded families.
+* `ZeroAtInftyContinuousMap.diagonalCLM_surjective_iff`,
+  `ZeroAtInftyContinuousMap.isUnit_diagonalCLM_iff_exists_pos_le_norm`: over a normed division ring
+  a diagonal operator is surjective, equivalently invertible, exactly when its entries are bounded
+  away from zero.
 * `ZeroAtInftyContinuousMap.not_isClosed_range_diagonalCLM_toBCF`: on an infinite index type, the
   diagonal operator of a null family of right regular entries has non-closed range: the family
   lies in the closure of the range (`ZeroAtInftyContinuousMap.mem_closure_range_diagonalCLM_toBCF`)
@@ -204,6 +212,39 @@ theorem denseRange_diagonalCLM {d : I →ᵇ R} (hd : ∀ i, IsUnit (d i)) :
       LinearMap.mem_range.2 ⟨single i ((hd i).unit⁻¹ : Rˣ), by simp⟩
   exact dense_span_single_one.mono fun x hx ↦ LinearMap.mem_range.1 (h hx)
 
+/-- The diagonal operator of a unit of the ring of bounded families is invertible, with inverse the
+diagonal operator of the inverse family. -/
+theorem isUnit_diagonalCLM {d : I →ᵇ R} (hd : IsUnit d) : IsUnit (diagonalCLM d) := by
+  obtain ⟨u, rfl⟩ := hd
+  exact ⟨⟨diagonalCLM u, diagonalCLM ↑u⁻¹, by simp [← diagonalCLM_mul],
+    by simp [← diagonalCLM_mul]⟩, rfl⟩
+
+/-- **Invertible diagonal operators over Tate scalars**: the diagonal operator of `d` is invertible
+exactly when `d` is a unit of the ring of bounded families, that is, when every entry is a unit
+and the inverses are bounded. -/
+theorem isUnit_diagonalCLM_iff [TauCeti.NormedRing.IsTate R] {d : I →ᵇ R} :
+    IsUnit (diagonalCLM d) ↔ IsUnit d := by
+  classical
+  refine ⟨?_, isUnit_diagonalCLM⟩
+  rintro ⟨u, hu⟩
+  -- the inverse family is the diagonal of the matrix of the inverse operator
+  let v : C₀(I, R) →L[R] C₀(I, R) := ↑u⁻¹
+  let e : I →ᵇ R := .ofNormedAddCommGroupDiscrete (fun i ↦ v.matrixCoeff i i) ‖v‖
+    fun i ↦ v.norm_matrixCoeff_le i i
+  have h₁ (i : I) : d i * v.matrixCoeff i i = 1 := by
+    have h : v (diagonalCLM d (single i 1)) = single i 1 := by
+      rw [← hu]
+      exact congr($(u.inv_mul) (single i 1))
+    rw [diagonalCLM_single, one_mul, ← mul_one (d i), ← smul_eq_mul, ← smul_single_one,
+      map_smul] at h
+    simpa [ContinuousLinearMap.matrixCoeff_apply] using congr($h i)
+  have h₂ (i : I) : v.matrixCoeff i i * d i = 1 := by
+    have h : diagonalCLM d (v (single i 1)) = single i 1 := by
+      rw [← hu]
+      exact congr($(u.mul_inv) (single i 1))
+    simpa [ContinuousLinearMap.matrixCoeff_apply] using congr($h i)
+  exact ⟨⟨d, e, by ext i; exact h₁ i, by ext i; exact h₂ i⟩, rfl⟩
+
 /-- A family `d` tending to zero lies in the closure of the range of its own diagonal operator:
 it is the limit of the images `diagonalCLM d.toBCF (∑ i ∈ s, single i 1)` over finite sets `s`. -/
 theorem mem_closure_range_diagonalCLM_toBCF (d : C₀(I, R)) :
@@ -254,5 +295,65 @@ theorem not_isClosed_range_diagonalCLM_toBCF {d : C₀(I, R)} (hd : ∀ i, IsRig
   notMem_range_diagonalCLM_toBCF hd (h.closure_subset (mem_closure_range_diagonalCLM_toBCF d))
 
 end NormedRing
+
+section NormedDivisionRing
+
+variable {K : Type*} [NormedDivisionRing K]
+
+/-- **Surjective diagonal operators**: over a normed division ring, the diagonal operator of `d` is
+surjective exactly when the entries of `d` are bounded away from zero. Completeness is not
+needed. -/
+theorem diagonalCLM_surjective_iff {d : I →ᵇ K} :
+    Function.Surjective (diagonalCLM d) ↔ ∃ c > 0, ∀ i, c ≤ ‖d i‖ := by
+  classical
+  refine ⟨fun hs ↦ ?_, fun hd ↦ ?_⟩
+  · by_contra! H
+    have h0 (i : I) : d i ≠ 0 := fun hi ↦ by
+      obtain ⟨x, hx⟩ := hs (single i 1)
+      simpa [hi] using congr($hx i)
+    -- there are entries `d (s n)` tending to zero, and `d` is null along the range of `s`
+    have : (comap (fun i ↦ ‖d i‖) (𝓝 0)).NeBot := by
+      refine comap_neBot_iff.2 fun t ht ↦ ?_
+      obtain ⟨c, hc, hct⟩ := Metric.mem_nhds_iff.1 ht
+      obtain ⟨i, hi⟩ := H c hc
+      exact ⟨i, hct (by simpa using hi)⟩
+    obtain ⟨s, hs'⟩ := exists_seq_tendsto (comap (fun i ↦ ‖d i‖) (𝓝 0))
+    have hds : Tendsto (fun n ↦ ‖d (s n)‖) atTop (𝓝 0) :=
+      (tendsto_comap (f := fun i ↦ ‖d i‖)).comp hs'
+    have hnull : Tendsto ((Set.range s).indicator d) cofinite (𝓝 0) := by
+      refine NormedAddGroup.tendsto_nhds_zero.2 fun ε hε ↦ ?_
+      obtain ⟨N, hN⟩ := eventually_atTop.1 (hds.eventually_lt_const hε)
+      filter_upwards [((Set.finite_Iio N).image s).compl_mem_cofinite] with i hi
+      by_cases his : i ∈ Set.range s
+      · obtain ⟨n, rfl⟩ := his
+        simpa using hN n (not_lt.1 fun hn ↦ hi ⟨n, hn, rfl⟩)
+      · simpa [his] using hε
+    -- a preimage of this null family would be `1` on the range of `s`, which is infinite
+    obtain ⟨x, hx⟩ := hs (mkOfDiscrete _ hnull)
+    have hx1 (n : ℕ) : x (s n) = 1 := by
+      have h := congr($hx (s n))
+      simpa [h0 (s n)] using h
+    have hfin : (Set.range s).Finite := by
+      have h := NormedAddGroup.tendsto_nhds_zero.1 x.tendsto_cofinite 1 one_pos
+      refine (eventually_cofinite.1 h).subset ?_
+      rintro _ ⟨n, rfl⟩
+      simp [hx1]
+    obtain ⟨i, -, hi⟩ := (hfin.image fun i ↦ ‖d i‖).isClosed.mem_of_tendsto hds <|
+      .of_forall fun n ↦ Set.mem_image_of_mem _ ⟨n, rfl⟩
+    exact h0 i (norm_eq_zero.1 hi)
+  · have h := isUnit_diagonalCLM (BoundedContinuousFunction.isUnit_iff_exists_pos_le_norm.2 hd)
+    exact ((Module.End.isUnit_iff _).1 (h.map ContinuousLinearMap.toLinearMapRingHom)).2
+
+/-- **Invertible diagonal operators**: over a normed division ring, the diagonal operator of `d` is
+invertible exactly when the entries of `d` are bounded away from zero, equivalently when `d` is a
+unit of the ring of bounded families (`BoundedContinuousFunction.isUnit_iff_exists_pos_le_norm`),
+whose inverse is then the bounded family of inverses. -/
+theorem isUnit_diagonalCLM_iff_exists_pos_le_norm {d : I →ᵇ K} :
+    IsUnit (diagonalCLM d) ↔ ∃ c > 0, ∀ i, c ≤ ‖d i‖ := by
+  refine ⟨fun h ↦ diagonalCLM_surjective_iff.1 ?_, fun h ↦
+    isUnit_diagonalCLM (BoundedContinuousFunction.isUnit_iff_exists_pos_le_norm.2 h)⟩
+  exact ((Module.End.isUnit_iff _).1 (h.map ContinuousLinearMap.toLinearMapRingHom)).2
+
+end NormedDivisionRing
 
 end ZeroAtInftyContinuousMap
