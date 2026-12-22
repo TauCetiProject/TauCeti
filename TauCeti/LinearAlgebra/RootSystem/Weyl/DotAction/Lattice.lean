@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Inversions
 
 /-!
 # The dot action on the weight lattice of a root datum
@@ -86,39 +87,6 @@ theorem two_smul_latticeDotAction_add (w : P.weylGroup) (x : M) :
 theorem latticeDotAction_eq_dotAction [Invertible (2 : R)] (w : P.weylGroup) (x : M) :
     latticeDotAction P b w x = dotAction P b w x := by
   rw [latticeDotAction_def, dotAction_eq_smul_sub_sum]
-
-omit [Finite ι] in
-include b in
-/-- An element of the `ℤ`-span of the roots whose double is `0` is `0`: this span is free over `ℤ`,
-with the simple roots as a basis. -/
-private theorem eq_zero_of_two_smul_eq_zero_of_mem_rootSpan {z : M} (hz : z ∈ P.rootSpan ℤ)
-    (h : (2 : R) • z = 0) : z = 0 := by
-  have : Module.Free ℤ (P.rootSpan ℤ) := .of_basis b.toWeightBasisInt
-  have h' : (2 : ℤ) • (⟨z, hz⟩ : P.rootSpan ℤ) = (2 : ℤ) • 0 :=
-    Subtype.ext (by simpa [two_smul] using h)
-  exact congrArg Subtype.val (smul_right_injective _ two_ne_zero h')
-
-/-- The cocycle identity `ρ - v w ρ = (ρ - v ρ) + v (ρ - w ρ)`. Both sides are in the `ℤ`-span of
-the roots, where `2` can be cancelled. -/
-private theorem sum_root_inversionsFinset_mul (v w : P.weylGroup) :
-    ∑ i ∈ inversionsFinset P b (v * w)⁻¹, P.root i =
-      ∑ i ∈ inversionsFinset P b v⁻¹, P.root i +
-        v • ∑ i ∈ inversionsFinset P b w⁻¹, P.root i := by
-  have h (u : P.weylGroup) : (2 : R) • ∑ i ∈ inversionsFinset P b u⁻¹, P.root i =
-      twoWeylVector P b - u • twoWeylVector P b := by
-    rw [← neg_sub, smul_twoWeylVector_sub_twoWeylVector, neg_smul, neg_neg]
-  have hmem (u : P.weylGroup) : ∑ i ∈ inversionsFinset P b u⁻¹, P.root i ∈
-      P.rootSpan ℤ :=
-    sum_mem fun i _ ↦ Submodule.subset_span ⟨i, rfl⟩
-  have hsmul : v • ∑ i ∈ inversionsFinset P b w⁻¹, P.root i ∈
-      P.rootSpan ℤ := by
-    rw [Finset.smul_sum]
-    exact sum_mem fun i _ ↦ Submodule.subset_span ⟨_, (P.weylGroup_apply_root v i).symm⟩
-  rw [← sub_eq_zero]
-  refine P.eq_zero_of_two_smul_eq_zero_of_mem_rootSpan b
-    (sub_mem (hmem _) (add_mem (hmem _) hsmul)) ?_
-  rw [smul_sub, smul_add, ← smul_comm v (2 : R), h, h, h, mul_smul, smul_sub]
-  abel
 
 /-- The dot action is an action: it turns multiplication in the Weyl group into composition. -/
 @[simp]

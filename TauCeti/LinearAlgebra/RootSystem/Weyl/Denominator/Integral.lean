@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Invariant
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.DotAction.Lattice
 import Mathlib.Algebra.BigOperators.Field
-import TauCeti.LinearAlgebra.RootSystem.Inversions.DominantChamber
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector.Inversions
 
 /-!
 # The dot alternatization and the Weyl denominator identity for a root datum
@@ -114,22 +114,14 @@ variable {ι M N : Type*} [AddCommGroup M] [AddCommGroup N] (P : RootPairing ι 
 /-- The shift `ρ - w ρ = ∑_{β > 0, w⁻¹ β < 0} β`, which is a weight even when `ρ` is not. -/
 private abbrev rhoShift (w : P.weylGroup) : M := ∑ i ∈ inversionsFinset P b w⁻¹, P.root i
 
-/-- The cocycle identity `ρ - v w ρ = (ρ - v ρ) + v(ρ - w ρ)`, from the composition law of the dot
-action at the weight `0`. -/
-private lemma rhoShift_mul (v w : P.weylGroup) :
-    rhoShift P b (v * w) = rhoShift P b v + v • rhoShift P b w := by
-  have h := latticeDotAction_mul P b v w 0
-  simp only [latticeDotAction_def, smul_zero, zero_sub, smul_neg] at h
-  rw [← neg_inj, h, neg_add_rev, sub_eq_add_neg]
-
 /-- The twisted reindexing `T_w(f) = e^{-(ρ - w ρ)} w(f)`, under which `e^x ↦ e^{w ⬝ x}`. -/
 private abbrev dotReindex (w : P.weylGroup) : AddMonoidAlgebra ℤ M →ₗ[ℤ] AddMonoidAlgebra ℤ M :=
   twistedWeylReindex P (-rhoShift P b w) w
 
 private lemma dotReindex_dotReindex (v w : P.weylGroup) (f : AddMonoidAlgebra ℤ M) :
     dotReindex P b v (dotReindex P b w f) = dotReindex P b (v * w) f := by
-  simp only [twistedWeylReindex_apply, smul_mul', mul_smul, ← mul_assoc, rhoShift_mul,
-    comapSMul_single, single_mul_single, mul_one, smul_neg, neg_add]
+  simp only [twistedWeylReindex_apply, smul_mul', mul_smul, ← mul_assoc,
+    sum_root_inversionsFinset_mul, comapSMul_single, single_mul_single, mul_one, smul_neg, neg_add]
 
 /-- The coefficient of `T_w(f)` at `w ⬝ x` is the coefficient of `f` at `x`. -/
 private lemma coeff_dotReindex (w : P.weylGroup) (f : AddMonoidAlgebra ℤ M) (x : M) :
