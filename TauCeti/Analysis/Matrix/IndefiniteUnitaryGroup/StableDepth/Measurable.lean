@@ -70,11 +70,9 @@ theorem isOpen_setOf_mem_stableProducts (hC : IsOpen C)
   filter_upwards [(hC.preimage hf).mem_nhds hf0] with p hp
   refine mem_stableProducts_iff.2 ⟨ω + (p.2 - c) • ζ,
     isStableBelow_iff.2 ⟨fun b hb ↦ ?_, ω' + (p.2 - c) • ζ, ?_, hp⟩, ?_⟩
-  · rw [mulVec_add, mulVec_smul, dotProduct_add, dotProduct_smul, hort b hb, hζ b hb, smul_zero,
-      add_zero]
+  · simp [mulVec_add, mulVec_smul, hort b hb, hζ b hb]
   · rwa [add_sub_add_right_eq_sub]
-  · rw [mulVec_add, mulVec_smul, dotProduct_add, dotProduct_smul, hc, hζ1, smul_eq_mul, mul_one,
-      add_sub_cancel]
+  · simp [mulVec_add, mulVec_smul, hc, hζ1]
 
 variable [MeasurableSpace A] {μ : Measure A}
 
@@ -106,11 +104,11 @@ theorem stableDepth_ne_top [μ.IsOpenPosMeasure] (hC : IsOpen C)
 /-- **The depth is measurable** in the two points, when the close pairs are an open set and `e_a`
 has a dual. The points are continuous functions of a parameter, such as a pair of elements of the
 unitary group of a form. -/
-theorem measurable_stableDepth [BorelSpace A] [SFinite μ]
+theorem measurable_stableDepth [OpensMeasurableSpace A] [SFinite μ]
     (hC : IsOpen C)
     (hdual : ∃ ζ, (∀ b < a, star (e b) ⬝ᵥ J *ᵥ ζ = 0) ∧ star (e a) ⬝ᵥ J *ᵥ ζ = 1)
-    {X : Type*} [TopologicalSpace X] [SecondCountableTopology X] [MeasurableSpace X]
-    [OpensMeasurableSpace X] {x y : X → GL ι A} (hx : Continuous x) (hy : Continuous y) :
+    {X : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    [SecondCountableTopologyEither X A] {x y : X → GL ι A} (hx : Continuous x) (hy : Continuous y) :
     Measurable fun t ↦ stableDepth J e C μ a (x t) (y t) := by
   have h := (isOpen_setOf_mem_stableProducts (J := J) hC hdual).preimage
     (((hx.comp continuous_fst).prodMk (hy.comp continuous_fst)).prodMk
