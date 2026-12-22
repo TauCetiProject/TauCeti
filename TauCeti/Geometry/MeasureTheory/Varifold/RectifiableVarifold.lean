@@ -130,27 +130,11 @@ def rectifiableVarifold : Measure (W × grassmannian ℝ E k) :=
   else 0
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-variable (W) in
-private theorem measurableEmbedding_coe : MeasurableEmbedding (Subtype.val : W → E) :=
-  .subtypeVal W.isOpen.measurableSet
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-private theorem map_comap_coe (μ : Measure E) :
-    (μ.comap (Subtype.val : W → E)).map Subtype.val = μ.restrict W := by
-  rw [(measurableEmbedding_coe W).map_comap, Subtype.range_coe]
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-private theorem ae_comap_subtypeVal {μ : Measure E} {p : E → Prop} (h : ∀ᵐ x ∂μ, p x) :
-    ∀ᵐ x : W ∂μ.comap (Subtype.val : W → E), p x := by
-  rw [← (measurableEmbedding_coe W).ae_map_iff, map_comap_coe]
-  exact ae_restrict_of_ae h
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
 private theorem ae_comap_withDensity {p : E → Prop} (hSm : NullMeasurableSet S μHE[k])
     (h : ∀ᵐ x ∂μHE[k], x ∈ S → p x) :
     ∀ᵐ x : W ∂((μHE[k].restrict S).withDensity θ).comap (Subtype.val : W → E), p x :=
-  ae_comap_subtypeVal
-    ((withDensity_absolutelyContinuous _ _).ae_le ((ae_restrict_iff'₀ hSm).2 h))
+  (ae_restrict_iff_subtype W.isOpen.measurableSet).1 <| ae_restrict_of_ae <|
+    (withDensity_absolutelyContinuous _ _).ae_le ((ae_restrict_iff'₀ hSm).2 h)
 
 /-- **Independence of the tangent plane field.** The varifold `v(S, θ)` is the varifold over
 `θ μHE[k]⌞S` of every measurable tangent plane field of `S`. -/
@@ -184,7 +168,8 @@ theorem weight_rectifiableVarifold (hS : CountablyRectifiable k S)
   rw [inter_comm, ← Measure.restrict_restrict hW, ← restrict_withDensity hW]
   rcases rectifiableVarifold_cases hS hSm with ⟨P, hPm, hP⟩ | ⟨hE, h0⟩
   · rw [rectifiableVarifold_eq_graphPlan hS hSm hPm hP,
-      weight_graphPlan (hPm.comp measurable_subtypeVal).aemeasurable, map_comap_coe]
+      weight_graphPlan (hPm.comp measurable_subtypeVal).aemeasurable]
+    exact map_comap_subtypeVal hW _
   · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold k W S θ), h0]
     simp
 
@@ -231,7 +216,7 @@ theorem eq_rectifiableVarifold_iff (hS : CountablyRectifiable k S)
     exact ae_snd_eq_graphPlan hPW.aemeasurable
   · rintro ⟨hw, hV⟩
     have hfst : V.fst = ((μHE[k].restrict S).withDensity θ).comap (Subtype.val : W → E) := by
-      have he := measurableEmbedding_coe W
+      have he : MeasurableEmbedding (Subtype.val : W → E) := .subtypeVal W.isOpen.measurableSet
       rw [← he.comap_map V.fst, Measure.fst, ← weight_eq_map_map_fst, hw,
         ← weight_rectifiableVarifold hS hSm, rectifiableVarifold_eq_graphPlan hS hSm hPm hP,
         weight_graphPlan hPW.aemeasurable, he.comap_map]
@@ -354,12 +339,13 @@ theorem restrict_rectifiableVarifold (hS : CountablyRectifiable k S)
       rectifiableVarifold k W (S ∩ A) θ := by
   have hSA : CountablyRectifiable k (S ∩ A) := hS.mono inter_subset_left
   have hSAm : NullMeasurableSet (S ∩ A) μHE[k] := hSm.inter hA.nullMeasurableSet
+  have he : MeasurableEmbedding (Subtype.val : W → E) := .subtypeVal W.isOpen.measurableSet
   rcases rectifiableVarifold_cases hS hSm with ⟨P, hPm, hP⟩ | ⟨hE, -⟩
   · rw [rectifiableVarifold_eq_graphPlan hS hSm hPm hP,
       rectifiableVarifold_eq_graphPlan hSA hSAm hPm (hP.mono inter_subset_left),
       restrict_graphPlan (hPm.comp measurable_subtypeVal).aemeasurable
         (measurable_subtypeVal hA),
-      ← (measurableEmbedding_coe W).comap_restrict,
+      ← he.comap_restrict,
       restrict_withDensity hA, Measure.restrict_restrict hA, inter_comm A S]
   · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold k W S θ), Measure.eq_zero_of_isEmpty
       (rectifiableVarifold k W (S ∩ A) θ), Measure.restrict_zero]
@@ -375,7 +361,8 @@ theorem restrictOpens_rectifiableVarifold {W' : Opens E} (h : W' ≤ W)
     -- The inclusion of `W'` in `E` is the composite of its inclusions in `W` and of `W` in `E`.
     exact congrArg (graphPlan (P ∘ Subtype.val)) <| Measure.comap_comap
       (W'.isOpen.measurableSet.measurableEmbedding_inclusion h).measurableSet_image'
-      Subtype.val_injective (measurableEmbedding_coe W).measurableSet_image' _
+      Subtype.val_injective
+      (MeasurableEmbedding.subtypeVal W.isOpen.measurableSet).measurableSet_image' _
   · rw [Measure.eq_zero_of_isEmpty (restrictOpens _ h), Measure.eq_zero_of_isEmpty
       (rectifiableVarifold k W' S θ)]
 
@@ -393,8 +380,8 @@ theorem rectifiableVarifold_add_right (hS : CountablyRectifiable k S)
       simp only [withDensity_apply _ hB, add_apply, Pi.add_apply]
       exact lintegral_add_left' hθ₁.restrict _
     simp only [rectifiableVarifold_eq_graphPlan hS hSm hPm hP]
-    rw [← graphPlan_add (hPW _) (hPW _), hadd,
-      (measurableEmbedding_coe W).comap_add]
+    have he : MeasurableEmbedding (Subtype.val : W → E) := .subtypeVal W.isOpen.measurableSet
+    rw [← graphPlan_add (hPW _) (hPW _), hadd, he.comap_add]
   · rw [Measure.eq_zero_of_isEmpty (rectifiableVarifold k W S _), Measure.eq_zero_of_isEmpty
       (_ + _)]
 
