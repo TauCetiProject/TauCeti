@@ -9,7 +9,6 @@ public import Mathlib.Algebra.RingQuot
 public import TauCeti.Algebra.Lie.Presentation.Serre
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Specialization
 
-import TauCeti.Algebra.Lie.AdjointAction.Basic
 import TauCeti.Algebra.Lie.AdjointAction.DividedPower
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 
@@ -32,8 +31,9 @@ This file studies the quotient `IntegralFormAtOne D R` of `U_R = R ⊗_A U_A` by
 
 When the quotient has no additive torsion, for instance when `R` contains `ℚ`, it follows that
 `Hᵢ = H_(hᵢ)`. The torsion hypothesis comes from this proof, which cancels `dᵢ`; the equality itself
-does not depend on it. For a datum of finite type these are then the Chevalley--Serre relations of
-the split reductive Lie algebra with Cartan subalgebra `R ⊗ Y`.
+does not depend on it. For a datum of finite type with `X` and `Y` free of finite rank, these are
+then the Chevalley--Serre relations of the split reductive Lie algebra with Cartan subalgebra
+`R ⊗ Y`.
 
 ## Main definitions
 
@@ -51,6 +51,8 @@ the split reductive Lie algebra with Cartan subalgebra `R ⊗ Y`.
   relations for the `Hᵢ`.
 * `IntegralFormAtOne.symmetrizer_smul_simpleH`, `IntegralFormAtOne.simpleH_eq_toralH_coroot`: the
   classical `H` of a simple coroot.
+* `IntegralFormAtOne.lie_dividedE_one_dividedF_one_self`,
+  `IntegralFormAtOne.lie_dividedE_one_dividedF_one_of_ne`: the commutators `[Eᵢ, Fⱼ]`, for any `R`.
 * `IntegralFormAtOne.isSerreSystem`: the Serre relations.
 * `IntegralFormAtOne.factorial_smul_dividedE`, `IntegralFormAtOne.factorial_smul_dividedF`,
   `IntegralFormAtOne.dividedE_mul_dividedE`, `IntegralFormAtOne.dividedF_mul_dividedF`: the divided
@@ -310,30 +312,24 @@ theorem algHom_ext {B : Type*} [Semiring B] [Algebra R B] {f g : IntegralFormAtO
 `IntegralFormAtOne D R` are those on `U_R` that send every `K_y` to `1`. -/
 noncomputable def lift {B : Type*} [Semiring B] [Algebra R B] :
     {f : IntegralFormBaseChange D R →ₐ[R] B // ∀ y, f (specializedK D R y) = 1} ≃
-      (IntegralFormAtOne D R →ₐ[R] B) where
-  toFun f := RingQuot.liftAlgHom R ⟨f.val, by
-    rintro _ _ ⟨y, rfl, rfl⟩
-    rw [f.property, map_one]⟩
-  invFun g := ⟨g.comp (mk D R), fun y ↦ by rw [AlgHom.comp_apply, mk_specializedK, map_one]⟩
-  left_inv f := Subtype.ext <| AlgHom.ext fun x ↦ by
-    simp only [AlgHom.comp_apply, mk_def, RingQuot.liftAlgHom_mkAlgHom_apply]
-  right_inv g := algHom_ext D R <| AlgHom.ext fun x ↦ by
-    simp only [AlgHom.comp_apply, mk_def, RingQuot.liftAlgHom_mkAlgHom_apply]
+      (IntegralFormAtOne D R →ₐ[R] B) :=
+  (Equiv.subtypeEquivRight fun f => ⟨by rintro h _ _ ⟨y, rfl, rfl⟩; rw [h, map_one],
+    fun h y => by rw [h ⟨y, rfl, rfl⟩, map_one]⟩).trans (RingQuot.liftAlgHom R)
 
 @[simp]
 theorem lift_mk {B : Type*} [Semiring B] [Algebra R B]
     (f : {f : IntegralFormBaseChange D R →ₐ[R] B // ∀ y, f (specializedK D R y) = 1})
     (x : IntegralFormBaseChange D R) : lift D R f (mk D R x) = f.val x := by
-  rw [lift, Equiv.coe_fn_mk, mk, RingQuot.liftAlgHom_mkAlgHom_apply]
+  rw [lift, Equiv.trans_apply, Equiv.subtypeEquivRight_apply, mk,
+    RingQuot.liftAlgHom_mkAlgHom_apply]
 
 /-- The map `U_A → IntegralFormAtOne D R`. -/
 private noncomputable def ofIntegralForm : integralForm D 𝕂 →ₐ[ℤ[T;T⁻¹]] IntegralFormAtOne D R :=
-  ((mk D R).restrictScalars ℤ[T;T⁻¹]).comp Algebra.TensorProduct.includeRight
+  (AlgHom.liftEquiv ℤ[T;T⁻¹] R (integralForm D 𝕂) (IntegralFormAtOne D R)).symm (mk D R)
 
 private theorem ofIntegralForm_apply (x : integralForm D 𝕂) :
     ofIntegralForm D R x = mk D R (1 ⊗ₜ x) := by
-  rw [ofIntegralForm, AlgHom.comp_apply, AlgHom.restrictScalars_apply,
-    Algebra.TensorProduct.includeRight_apply]
+  rw [ofIntegralForm, AlgHom.liftEquiv_symm_apply]
 
 private theorem ofIntegralForm_k (y : Y) :
     ofIntegralForm D R ⟨k D v y, k_mem_integralForm y⟩ = 1 := by
@@ -419,6 +415,9 @@ variable (D R) in
 @[simp] theorem toralH_sub (y z : Y) : toralH D R (y - z) = toralH D R y - toralH D R z :=
   map_sub (toralHHom D R) y z
 
+@[simp] theorem toralH_nsmul (n : ℕ) (y : Y) : toralH D R (n • y) = n • toralH D R y :=
+  map_nsmul (toralHHom D R) n y
+
 @[simp] theorem toralH_zsmul (n : ℤ) (y : Y) : toralH D R (n • y) = n • toralH D R y :=
   map_zsmul (toralHHom D R) n y
 
@@ -466,15 +465,19 @@ theorem lie_simpleH_dividedF (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i j : 
   exact lie_map_toralBinomial_dividedF hR (ofIntegralForm_k D R) (D.symmetrizer_pos i)
     (zpow_pairing_simpleTorus D v i j) (simpleToralBinomial_def D v i 1) n
 
-/-- `[H_y, Eⱼ] = ⟨αⱼ, y⟩ Eⱼ`, when `v = 1` in `R`. -/
-theorem lie_toralH_dividedE_one (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y) (j : ι) :
-    ⁅toralH D R y, dividedE D R j 1⁆ = D.pairing (D.root j) y • dividedE D R j 1 := by
-  rw [lie_toralH_dividedE hR, Nat.cast_one, one_mul]
+/-- `[Eᵢ, Fᵢ] = Hᵢ`. -/
+@[simp]
+theorem lie_dividedE_one_dividedF_one_self (i : ι) :
+    ⁅dividedE D R i 1, dividedF D R i 1⁆ = simpleH D R i := by
+  rw [simpleH_eq, dividedE_eq, dividedF_eq]
+  exact lie_map_e_f_self i
 
-/-- `[H_y, Fⱼ] = -⟨αⱼ, y⟩ Fⱼ`, when `v = 1` in `R`. -/
-theorem lie_toralH_dividedF_one (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (y : Y) (j : ι) :
-    ⁅toralH D R y, dividedF D R j 1⁆ = -(D.pairing (D.root j) y • dividedF D R j 1) := by
-  rw [lie_toralH_dividedF hR, Nat.cast_one, one_mul]
+/-- `[Eᵢ, Fⱼ] = 0` for `i ≠ j`. -/
+@[simp]
+theorem lie_dividedE_one_dividedF_one_of_ne {i j : ι} (hij : i ≠ j) :
+    ⁅dividedE D R i 1, dividedF D R j 1⁆ = 0 := by
+  rw [dividedE_eq, dividedF_eq]
+  exact lie_map_e_f_of_ne hij
 
 /-- `n! Eᵢ^(n) = Eᵢⁿ`, when `v = 1` in `R`. -/
 theorem factorial_smul_dividedE (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) (i : ι) (n : ℕ) :
@@ -520,12 +523,8 @@ theorem isSerreSystem (hR : algebraMap ℤ[T;T⁻¹] R (T 1) = 1) :
     quantumFactorial_ne_zero (generic_pow 𝕂 (D.symmetrizer_pos i)) _
   exact
     { lie_H_H := fun i j => (commute_simpleH_simpleH i j).lie_eq
-      lie_E_F_self := fun i => by
-        rw [simpleH_eq, dividedE_eq, dividedF_eq]
-        exact lie_map_e_f_self i
-      lie_E_F_of_ne := fun i j hij => by
-        rw [dividedE_eq, dividedF_eq]
-        exact lie_map_e_f_of_ne hij
+      lie_E_F_self := lie_dividedE_one_dividedF_one_self
+      lie_E_F_of_ne := fun _ _ hij => lie_dividedE_one_dividedF_one_of_ne hij
       lie_H_E := fun i j => by rw [lie_simpleH_dividedE hR, Nat.cast_one, one_mul]
       lie_H_F := fun i j => by rw [lie_simpleH_dividedF hR, Nat.cast_one, one_mul]
       ad_pow_lie_E_E := fun i j => by
