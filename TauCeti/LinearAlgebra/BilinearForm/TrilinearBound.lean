@@ -247,10 +247,12 @@ private theorem abs_apply_self_le (hQ : Q.IsPosSemidef)
     simp [hz, ← hu]
   have ha := Real.sqrt_pos.mpr hd
   have hb := Real.sqrt_pos.mpr hu
-  have hd1 : Q ((√(Q d d))⁻¹ • d) ((√(Q d d))⁻¹ • d) = 1 :=
-    QuadraticMap.map_inv_sqrt_smul_eq_one (Q := Q.toQuadraticMap) hd
-  have hu1 : Q ((√(Q u u))⁻¹ • u) ((√(Q u u))⁻¹ • u) = 1 :=
-    QuadraticMap.map_inv_sqrt_smul_eq_one (Q := Q.toQuadraticMap) hu
+  have hnormalize (w : E) (hw : 0 < Q w w) : Q ((√(Q w w))⁻¹ • w) ((√(Q w w))⁻¹ • w) = 1 := by
+    simpa only [LinearMap.BilinMap.toQuadraticMap_apply] using
+      QuadraticMap.map_inv_sqrt_smul_eq_one (Q := Q.toQuadraticMap) (v := w)
+        (by simpa only [LinearMap.BilinMap.toQuadraticMap_apply] using hw)
+  have hd1 := hnormalize d hd
+  have hu1 := hnormalize u hu
   have hi := abs_apply_le_of_apply_self_eq_one hQ hl hr diag hd1 hu1
   simp only [map_smul, LinearMap.smul_apply, smul_eq_mul, abs_mul, abs_inv, abs_of_pos ha,
     abs_of_pos hb] at hi

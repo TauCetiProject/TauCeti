@@ -75,8 +75,14 @@ theorem localNorm_zero (f : E → ℝ) (x : E) : localNorm f x 0 = 0 := by
 
 @[simp]
 theorem localNorm_smul (f : E → ℝ) (x : E) (c : ℝ) (h : E) :
-    localNorm f x (c • h) = |c| * localNorm f x h :=
-  QuadraticMap.sqrt_map_smul (fderiv ℝ (fderiv ℝ f) x).toBilinForm.toQuadraticMap c h
+    localNorm f x (c • h) = |c| * localNorm f x h := by
+  simpa only [localNorm_def, LinearMap.BilinMap.toQuadraticMap_apply,
+    ContinuousLinearMap.toBilinForm_apply] using
+    QuadraticMap.sqrt_map_smul (fderiv ℝ (fderiv ℝ f) x).toBilinForm.toQuadraticMap c h
+
+@[simp]
+theorem localNorm_neg (f : E → ℝ) (x h : E) : localNorm f x (-h) = localNorm f x h := by
+  simpa using localNorm_smul f x (-1) h
 
 /-- The square of the local norm is the second derivative, where the latter is nonnegative. -/
 @[simp]
@@ -87,11 +93,14 @@ theorem sq_localNorm_of_nonneg {f : E → ℝ} {x h : E} (hnn : 0 ≤ fderiv ℝ
 /-- **The triangle inequality for the local norm.** If `D²f(x)[h, h] ≥ 0` for every `h`, then
 `|u + v|ₓ ≤ |u|ₓ + |v|ₓ`. -/
 theorem localNorm_add_le {f : E → ℝ} {x : E} (hnn : ∀ h, 0 ≤ fderiv ℝ (fderiv ℝ f) x h h)
-    (u v : E) : localNorm f x (u + v) ≤ localNorm f x u + localNorm f x v :=
-  sqrt_add_le_of_convexOn_smul_sq (Q := fun h ↦ fderiv ℝ (fderiv ℝ f) x h h)
-    (LinearMap.convexOn_re_apply_self (𝕜 := ℝ)
-      (a := (fderiv ℝ (fderiv ℝ f) x).toBilinForm) hnn)
-    (fun c h ↦ by simp [sq, mul_assoc]) u v
+    (u v : E) : localNorm f x (u + v) ≤ localNorm f x u + localNorm f x v := by
+  -- The Hessian as a sesquilinear form: conjugation on `ℝ` is the identity by definition.
+  obtain ⟨a, ha⟩ : ∃ a : E →ₗ⋆[ℝ] E →ₗ[ℝ] ℝ, ∀ u v, a u v = fderiv ℝ (fderiv ℝ f) x u v :=
+    ⟨(fderiv ℝ (fderiv ℝ f) x).toBilinForm, fun _ _ ↦ rfl⟩
+  have hc := LinearMap.convexOn_re_apply_self (𝕜 := ℝ) (a := a)
+    (by simpa only [RCLike.re_to_real, ha] using hnn)
+  simp only [RCLike.re_to_real, ha] at hc
+  exact sqrt_add_le_of_convexOn_smul_sq hc (fun c h ↦ by simp [sq, mul_assoc]) u v
 
 end Seminormed
 
@@ -130,10 +139,14 @@ theorem abs_third_le_localNorm (hf : SelfConcordantOn f U) {x : E} (hx : x ∈ U
     rw [← Real.rpow_ofNat, ← Real.rpow_div_two_eq_sqrt 3 (hf.fderiv_fderiv_self_nonneg hx u)]
     exact hf.abs_fderiv_fderiv_fderiv_le hx u
   -- The Hessian and the third derivative at `x`, as bilinear and trilinear forms.
-  exact abs_trilinear_apply_le_mul_sqrt_mul_sqrt_mul_sqrt
-    (Q := (fderiv ℝ (fderiv ℝ f) x).toBilinForm)
-    (T := ContinuousLinearMap.toLinearMap₁₂.comp (fderiv ℝ (fderiv ℝ (fderiv ℝ f)) x).toLinearMap)
-    hl hr diag h₁ h₂ h₃
+  obtain ⟨Q, hQ⟩ : ∃ Q : LinearMap.BilinForm ℝ E, ∀ u v, Q u v = fderiv ℝ (fderiv ℝ f) x u v :=
+    ⟨(fderiv ℝ (fderiv ℝ f) x).toBilinForm, fun _ _ ↦ by simp⟩
+  obtain ⟨T, hT⟩ : ∃ T : E →ₗ[ℝ] E →ₗ[ℝ] E →ₗ[ℝ] ℝ,
+      ∀ u v w, T u v w = fderiv ℝ (fderiv ℝ (fderiv ℝ f)) x u v w :=
+    ⟨ContinuousLinearMap.toLinearMap₁₂.comp (fderiv ℝ (fderiv ℝ (fderiv ℝ f)) x).toLinearMap,
+      fun _ _ _ ↦ by simp⟩
+  simp only [localNorm_def, ← hQ, ← hT] at hl hr diag ⊢
+  exact abs_trilinear_apply_le_mul_sqrt_mul_sqrt_mul_sqrt hl hr diag h₁ h₂ h₃
 
 end SelfConcordantOn
 
