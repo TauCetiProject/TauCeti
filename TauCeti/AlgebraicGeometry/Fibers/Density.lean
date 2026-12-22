@@ -16,16 +16,18 @@ import TauCeti.AlgebraicGeometry.Morphisms.Generalizing.Dimension
 # Opens dense in the fibres of a morphism
 
 An open `U` of `X` is dense in every fibre of `f : X ⟶ S` when `f.fiberι s ⁻¹' U` is dense for every
-point `s` of `S`. This is the condition under which a partial map on `U` is an `S`-rational map.
+point `s` of `S`. This is a hypothesis on the domain of definition in Weil's theorem on the
+extension of rational maps into group schemes
+(`AlgebraicGeometry.Scheme.PartialMap.existsUnique_hom_of_grpObj`).
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.exists_mem_of_diagonal_mem`: if `U` is dense in the fibres, then
-  over every point of `X` a neighbourhood of the diagonal of `X ×_S X` has a point whose second
-  projection lies in `U`.
-* `AlgebraicGeometry.Scheme.Hom.dense_fiberι_preimage_of_forall_coheight_le`: if the points of `S`
-  have codimension at most `n`, an open containing the points of codimension at most `n` of a flat
-  `S`-scheme is dense in the fibres.
+* `AlgebraicGeometry.Scheme.Hom.exists_mem_of_diagonal_mem`: if `U` is dense in the fibre
+  through a point `x` of `X`, then every neighbourhood of the diagonal of `X ×_S X` has a point over
+  `x` whose second projection lies in `U`.
+* `AlgebraicGeometry.Scheme.Hom.dense_fiberι_preimage_of_coheight_le`: an open containing the points
+  of codimension at most `n` of a flat `S`-scheme is dense in the fibres over the points of `S` of
+  codimension at most `n`.
 -/
 
 public section
@@ -39,10 +41,10 @@ namespace AlgebraicGeometry.Scheme
 variable {X S : Scheme.{u}}
 
 /-- Let `D` be an open neighbourhood of the diagonal in `X ×_S X`, and `U` an open of `X` which is
-dense in every fibre over `S`. Every point of `X` is the first projection of a point of `D` whose
+dense in the fibre through a point `x`. Then `x` is the first projection of a point of `D` whose
 second projection lies in `U`. -/
-theorem Hom.exists_mem_of_diagonal_mem (f : X ⟶ S) {U : X.Opens}
-    (hU : ∀ s : S, Dense (f.fiberι s ⁻¹' (U : Set X))) {D : (pullback f f).Opens} {x : X}
+theorem Hom.exists_mem_of_diagonal_mem (f : X ⟶ S) {U : X.Opens} {x : X}
+    (hU : Dense (f.fiberι (f x) ⁻¹' (U : Set X))) {D : (pullback f f).Opens}
     (hD : pullback.diagonal f x ∈ D) :
     ∃ z ∈ D, pullback.fst f f z = x ∧ pullback.snd f f z ∈ U := by
   -- The fibre `T` of the first projection over `x`, as a base change of the fibre through `x`.
@@ -56,7 +58,7 @@ theorem Hom.exists_mem_of_diagonal_mem (f : X ⟶ S) {U : X.Opens}
   have hT : ((i ⁻¹ᵁ D : T.Opens) : Set T).Nonempty := by
     refine ⟨t default, Scheme.Hom.mem_preimage _ |>.mpr ?_⟩
     rwa [← Scheme.Hom.comp_apply, ht, Scheme.Hom.comp_apply, Scheme.fromSpecResidueField_apply]
-  obtain ⟨z, hz, hzU⟩ := (hU (f x)).inter_open_nonempty _
+  obtain ⟨z, hz, hzU⟩ := hU.inter_open_nonempty _
     ((pullback.fst (f.fiberToSpecResidueField (f x))
       (Spec.map (f.residueFieldMap x))).isOpenMap _ (i ⁻¹ᵁ D).isOpen) (hT.image _)
   obtain ⟨z, hz, rfl⟩ := hz
@@ -66,13 +68,12 @@ theorem Hom.exists_mem_of_diagonal_mem (f : X ⟶ S) {U : X.Opens}
   · rw [← Scheme.Hom.comp_apply, pullback.lift_snd, Scheme.Hom.comp_apply]
     exact hzU
 
-/-- If every point of `S` has codimension at most `n`, and `f : X ⟶ S` lifts generizations (for
-instance is flat), then an open of `X` containing all points of codimension at most `n` is dense in
-every fibre: by the dimension formula, a generic point of a fibre has the codimension of its
-image. -/
-theorem Hom.dense_fiberι_preimage_of_forall_coheight_le [IsLocallyNoetherian X] (f : X ⟶ S)
-    (hf : GeneralizingMap f) {n : ℕ∞} (hS : ∀ s : S, Order.coheight s ≤ n) {U : X.Opens}
-    (hU : ∀ x : X, Order.coheight x ≤ n → x ∈ U) (s : S) :
+/-- If `f : X ⟶ S` lifts generizations (for instance is flat), then an open of `X` containing all
+points of codimension at most `n` is dense in the fibre over every point `s` of codimension at most
+`n`: by the dimension formula, a generic point of the fibre has the codimension of `s`. -/
+theorem Hom.dense_fiberι_preimage_of_coheight_le [IsLocallyNoetherian X] (f : X ⟶ S)
+    (hf : GeneralizingMap f) {n : ℕ∞} {s : S} (hs : Order.coheight s ≤ n) {U : X.Opens}
+    (hU : ∀ x : X, Order.coheight x ≤ n → x ∈ U) :
     Dense (f.fiberι s ⁻¹' (U : Set X)) := by
   refine (dense_iff_closure_eq.mpr (genericPoints.closure (X := f.fiber s))).mono fun ξ hξ ↦ ?_
   obtain ⟨x, hx⟩ : ∃ x, f.fiberι s ξ = x := ⟨_, rfl⟩
@@ -86,6 +87,6 @@ theorem Hom.dense_fiberι_preimage_of_forall_coheight_le [IsLocallyNoetherian X]
     (Subtype.ext (f.isFiberGenericPoint_iff_forall_specializes x |>.mp hgen z z.property hz)).le
   refine Set.mem_preimage.mpr (hx.symm ▸ hU x ?_)
   rw [f.coheight_eq_coheight_add_coheight_preimage hf x, Order.coheight_eq_zero.mpr hmax, add_zero]
-  exact hS _
+  exact hs
 
 end AlgebraicGeometry.Scheme

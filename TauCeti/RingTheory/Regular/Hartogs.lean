@@ -42,16 +42,6 @@ namespace RingTheory.Sequence.IsWeaklyRegular
 
 variable {R T : Type*} [CommRing R] [CommRing T] {rs : List R}
 
-/-- An element which is a nonzerodivisor modulo the ideal `I` of a weakly regular sequence is a
-nonzerodivisor modulo every power of `I`. -/
-theorem mem_pow_of_mul_mem_pow (hrs : IsWeaklyRegular R rs) {b : R}
-    (hb : ∀ y, b * y ∈ ofList rs → y ∈ ofList rs) (n : ℕ) {y : R} (hy : b * y ∈ ofList rs ^ n) :
-    y ∈ ofList rs ^ n := by
-  have hQ {ν : ℕ} {F : MvPolynomial (Fin rs.length) R} (hF : F.IsHomogeneous ν) :=
-    hrs.coeff_mem_of_eval_mem_pow_succ hF
-  rw [ofList_eq_span_range_getElem] at hb hy hQ ⊢
-  exact mem_span_pow_of_mul_mem_span_pow hQ hb n hy
-
 /-- The coefficient step of Hartogs' principle along a regular sequence: if a form `F` of degree
 `n` satisfies `s * (c * b + F(rs)) ∈ (b)` for enough `s`, then its coefficients are divisible by
 `b` modulo the ideal of the sequence. -/

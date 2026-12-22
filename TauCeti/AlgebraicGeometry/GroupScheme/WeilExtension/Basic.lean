@@ -21,9 +21,9 @@ import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
 # Weil's theorem on rational maps into group schemes
 
 Let `S` be a locally Noetherian normal scheme, `X` a smooth `S`-scheme and `G` a group scheme over
-`S`, separated and locally of finite type. An `S`-rational map from `X` to `G`, that is, one whose
-domain of definition is dense in every fibre of `X`, is defined everywhere as soon as it is defined
-at the points of `X` of codimension at most one. Neither smoothness nor commutativity of `G` is
+`S`, separated and locally of finite type. An `S`-rational map from `X` to `G` whose domain of
+definition is dense in every fibre of `X` and contains the points of `X` of codimension at most one
+is defined everywhere. Neither smoothness nor commutativity of `G` is
 needed, and `X` need not be separated or quasi-compact.
 
 The hypothesis on codimension one is automatic when `G` is proper, by the valuative criterion
@@ -97,9 +97,9 @@ private theorem divHom_diagonal (sX : X ⟶ S) (u : X.PartialMap G.left) [u.IsOv
     simp only [Over.comp_left, Over.homMk_left, d, fstHom, sndHom, ← Category.assoc]
     congr 1
     simp only [← cancel_mono u.domain.ι, Category.assoc, Scheme.Hom.resLE_comp_ι]
-    exact (Scheme.Hom.resLE_comp_ι_assoc (pullback.diagonal sX) hW _).trans
-      ((by simp : _ = _ ≫ pullback.diagonal sX ≫ pullback.snd sX sX).trans
-        (Scheme.Hom.resLE_comp_ι_assoc (pullback.diagonal sX) hW _).symm)
+    have hfs : pullback.diagonal sX ≫ pullback.fst sX sX =
+        pullback.diagonal sX ≫ pullback.snd sX sX := by simp
+    simp only [W, Scheme.Hom.resLE_comp_ι_assoc, hfs]
   refine ⟨hW hx, ?_⟩
   have h1 : d.left ≫ (divHom sX u).left = u.domain.ι ≫ sX ≫ η[G].left := by
     rw [← Over.comp_left, hd, Hom.one_def]
@@ -113,7 +113,7 @@ private noncomputable def divPartialMap (sX : X ⟶ S) [Smooth sX] (u : X.Partia
     [u.IsOver sX G.hom] : (pullback sX sX).PartialMap G.left where
   domain := divDomain sX u
   dense_domain := (u.dense_domain.preimage (pullback.fst sX sX).isOpenMap).inter_of_isOpen_left
-    (u.dense_domain.preimage (pullback.snd sX sX).isOpenMap) 
+    (u.dense_domain.preimage (pullback.snd sX sX).isOpenMap)
     (pullback.fst sX sX ⁻¹ᵁ u.domain).isOpen
   hom := (divHom sX u).left
 
@@ -188,8 +188,7 @@ private theorem exists_hom_eq_fst_comp [IsSeparated G.hom] (sX : X ⟶ S)
     rw [MonObj.comp_mul, hce, hcb, divHom, GrpObj.comp_div, div_mul_cancel]
   have hm : N.ι.resLE W M hM ≫ p.resLE u.domain W inf_le_left = q ∣_ u.domain := by
     simp only [← cancel_mono u.domain.ι, Category.assoc, Scheme.Hom.resLE_comp_ι,
-      Scheme.Hom.resLE_comp_ι_assoc, morphismRestrict_ι, q]
-    rfl
+      Scheme.Hom.resLE_comp_ι_assoc, morphismRestrict_ι, q, M]
   exact ⟨(e * b).left, Over.w (e * b),
     congr($(hw).left).trans ((Category.assoc _ _ _).symm.trans congr($hm ≫ u.hom))⟩
 
@@ -211,7 +210,7 @@ theorem PartialMap.existsUnique_hom_of_grpObj [IsLocallyNoetherian S] [IsNormalS
     (divPartialMap sX u).toRationalMap.domainOver (pullback.fst sX sX ≫ sX) G.hom ⊓
       pullback.snd sX sX ⁻¹ᵁ u.domain
   have : Surjective (N.ι ≫ pullback.fst sX sX) := ⟨fun x ↦ by
-    obtain ⟨z, hz, hzx, hzU⟩ := sX.exists_mem_of_diagonal_mem hfib
+    obtain ⟨z, hz, hzx, hzU⟩ := sX.exists_mem_of_diagonal_mem (hfib (sX x))
       (diagonal_mem_domainOver_divPartialMap sX u h x)
     exact ⟨⟨z, hz, hzU⟩, hzx⟩⟩
   obtain ⟨w, hw, hwu⟩ := exists_hom_eq_fst_comp sX u (N := N) inf_le_left inf_le_right

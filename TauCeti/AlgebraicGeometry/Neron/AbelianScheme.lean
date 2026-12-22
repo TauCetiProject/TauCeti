@@ -23,9 +23,6 @@ is moreover smooth, so it is the Néron model of its generic fibre.
 
 * `TauCeti.AlgebraicGeometry.Neron.NeronMappingProperty.of_isProper_of_grpObj`: proper group schemes
   have the Néron mapping property.
-* `TauCeti.AlgebraicGeometry.AbelianScheme.bijective_pullback_map`: for an abelian scheme `A` and a
-  smooth `S`-scheme `X`, restriction to the generic fibre is a bijection from `S`-morphisms `X ⟶ A`
-  to morphisms between the generic fibres.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.neronModel`: an abelian scheme as the marked Néron model
   of its generic fibre.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.extend_mulBy`: multiplication by `n` on the generic fibre
@@ -63,15 +60,6 @@ theorem Neron.NeronMappingProperty.of_isProper_of_grpObj (hdim : topologicalKrul
     exact huniq g'.left ⟨Over.w g', by simpa using congr($(hg').left)⟩
 
 namespace AbelianScheme
-
-/-- **Weil extension for abelian schemes over a Dedekind base.** For an abelian scheme `A` over a
-connected Dedekind scheme `S` and a smooth `S`-scheme `X`, restriction to the generic fibre is a
-bijection from `S`-morphisms `X ⟶ A` to morphisms between the generic fibres. -/
-theorem bijective_pullback_map (hdim : topologicalKrullDim S ≤ 1) (A : AbelianScheme S)
-    (X : Over S) [Smooth X.hom] :
-    Function.Bijective fun f : X ⟶ A.toOver ↦
-      (Over.pullback (S.fromSpecStalk (genericPoint S))).map f :=
-  (Neron.NeronMappingProperty.of_isProper_of_grpObj hdim A.toOver).bijective X ‹_›
 
 /-- **Abelian schemes are Néron models**: an abelian scheme over a connected Dedekind scheme is the
 marked Néron model of its generic fibre (Bosch–Lütkebohmert–Raynaud, *Néron Models*, §1.2,

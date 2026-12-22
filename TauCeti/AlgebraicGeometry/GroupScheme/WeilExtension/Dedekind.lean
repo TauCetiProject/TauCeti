@@ -11,8 +11,10 @@ public import Mathlib.AlgebraicGeometry.FunctionField
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.Normal
 import TauCeti.AlgebraicGeometry.Fibers.Density
+import TauCeti.AlgebraicGeometry.Fibers.GenericExtension
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
+import TauCeti.AlgebraicGeometry.Scheme.Normal.ConnectedComponent
 import TauCeti.Topology.KrullDimension.Basic
 
 /-!
@@ -31,9 +33,6 @@ include the generic points of all fibres, because `S` has dimension at most one,
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.Hom.eq_of_pullback_fst_comp_eq`: over an irreducible base, morphisms
-  from a flat, locally finitely presented, reduced scheme to a separated scheme are determined by
-  their restrictions to the generic fibre.
 * `AlgebraicGeometry.Scheme.existsUnique_hom_of_isProper_of_grpObj`: the extension theorem.
 
 ## References
@@ -52,52 +51,6 @@ universe u
 namespace AlgebraicGeometry.Scheme
 
 variable {X S : Scheme.{u}} {G : Over S}
-
-/-- A morphism from a flat, locally finitely presented and reduced scheme over an irreducible
-scheme `S` to a separated `S`-scheme is determined by its restriction to the generic fibre. -/
-theorem Hom.eq_of_pullback_fst_comp_eq [IrreducibleSpace S] [IsReduced X] (sX : X ⟶ S) [Flat sX]
-    [LocallyOfFinitePresentation sX] {Y : Scheme.{u}} (sY : Y ⟶ S) [IsSeparated sY] {g h : X ⟶ Y}
-    (hg : g ≫ sY = sX) (hh : h ≫ sY = sX)
-    (hgh : pullback.fst sX (S.fromSpecStalk (genericPoint S)) ≫ g =
-      pullback.fst sX (S.fromSpecStalk (genericPoint S)) ≫ h) : g = h :=
-  have := IsDominant.pullback_fst_of_isOpenMap sX (S.fromSpecStalk (genericPoint S)) sX.isOpenMap
-  ext_of_isDominant_of_isSeparated sY (hg.trans hh.symm) _ hgh
-
-/-- Extensions of a morphism from the generic fibre glue: it is enough to extend it locally. An
-extension over an open `V` is one which agrees with `v` on every scheme mapping compatibly to `V`
-and to the generic fibre. -/
-private theorem exists_hom_of_forall_exists_opens [IrreducibleSpace S] [IsReduced X] (sX : X ⟶ S)
-    [Flat sX] [LocallyOfFinitePresentation sX] {Y : Scheme.{u}} (sY : Y ⟶ S) [IsSeparated sY]
-    (v : pullback sX (S.fromSpecStalk (genericPoint S)) ⟶ Y)
-    (h : ∀ x : X, ∃ (V : X.Opens) (g : V.toScheme ⟶ Y), x ∈ V ∧ g ≫ sY = V.ι ≫ sX ∧
-      ∀ {T : Scheme.{u}} (b : T ⟶ V) (c : T ⟶ pullback sX (S.fromSpecStalk (genericPoint S))),
-        c ≫ pullback.fst _ _ = b ≫ V.ι → b ≫ g = c ≫ v) :
-    ∃ g : X ⟶ Y, g ≫ sY = sX ∧ pullback.fst _ _ ≫ g = v := by
-  choose V g hxV hg hgv using h
-  let j := S.fromSpecStalk (genericPoint S)
-  have hcompat (a b : X) : pullback.fst (V a).ι (V b).ι ≫ g a = pullback.snd _ _ ≫ g b := by
-    let q := pullback.fst (V a).ι (V b).ι ≫ (V a).ι
-    have : IsReduced (pullback (V a).ι (V b).ι) := isReduced_of_isOpenImmersion q
-    let t : pullback (q ≫ sX) j ⟶ pullback sX j :=
-      pullback.lift (pullback.fst _ _ ≫ q) (pullback.snd _ _) (by simp [pullback.condition])
-    have ht : t ≫ pullback.fst sX j = pullback.fst _ _ ≫ q := pullback.lift_fst _ _ _
-    refine (q ≫ sX).eq_of_pullback_fst_comp_eq sY ?_ ?_ ?_
-    · rw [Category.assoc, hg, Category.assoc]
-    · rw [Category.assoc, hg, ← pullback.condition_assoc, Category.assoc]
-    · rw [← Category.assoc, ← Category.assoc, hgv a _ t (ht.trans (Category.assoc _ _ _).symm),
-        hgv b _ t (ht.trans (congr(pullback.fst (q ≫ sX) j ≫ $(pullback.condition)).trans
-          (Category.assoc _ _ _).symm))]
-  let 𝒰 : X.OpenCover := X.openCoverOfIsOpenCover V <| top_le_iff.mp fun x _ ↦
-    TopologicalSpace.Opens.mem_iSup.mpr ⟨x, hxV x⟩
-  let G : X ⟶ Y := 𝒰.glueMorphisms g hcompat
-  have hG (x : X) : (V x).ι ≫ G = g x := 𝒰.ι_glueMorphisms g hcompat x
-  refine ⟨G, 𝒰.hom_ext _ _ fun (x : X) ↦ ?_,
-    Cover.hom_ext (𝒰.pullback₁ (pullback.fst sX j)) _ _ fun (x : X) ↦ ?_⟩
-  · exact (Category.assoc _ _ _).symm.trans (congr($(hG x) ≫ sY).trans (hg x))
-  · refine Eq.trans ?_ (hgv x (pullback.snd (pullback.fst sX j) (V x).ι) (pullback.fst _ _)
-      pullback.condition)
-    rw [← hG]
-    exact pullback.condition_assoc _
 
 variable [IsIntegral S] [IsLocallyNoetherian S] [IsNormalScheme S]
 
@@ -139,7 +92,7 @@ private theorem exists_hom_of_isIntegral [GrpObj G] [IsProper G.hom] [IsIntegral
     exact_mod_cast (TauCeti.coheight_le_topologicalKrullDim s).trans hdim
   let w := f.toPartialMapOver sX G.hom
   obtain ⟨g, ⟨hg, hgw⟩, -⟩ := w.existsUnique_hom_of_grpObj sX
-    (sX.dense_fiberι_preimage_of_forall_coheight_le (Flat.generalizingMap sX) hS hf) hf
+    (fun s ↦ sX.dense_fiberι_preimage_of_coheight_le (Flat.generalizingMap sX) (hS s) hf) hf
   have hgi : X.fromSpecStalk _ ≫ g = i ≫ v := by
     rw [← RationalMap.fromFunctionField_ofFunctionField sX G.hom (i ≫ v) hiv,
       ← f.fromFunctionField_toPartialMapOver sX G.hom, PartialMap.fromFunctionField,
@@ -163,7 +116,7 @@ theorem existsUnique_hom_of_isProper_of_grpObj [GrpObj G] [IsProper G.hom]
   have : IsNormalScheme X := .of_smooth sX
   have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian sX
   -- The connected components of `X` are integral opens.
-  obtain ⟨g, hg, hgv⟩ := exists_hom_of_forall_exists_opens sX G.hom v fun x ↦ by
+  obtain ⟨g, hg, hgv⟩ := exists_pullback_fst_comp_eq_of_forall_exists_opens sX G.hom v fun x ↦ by
     let V := X.connectedComponentOpen x
     let t : pullback (V.ι ≫ sX) (S.fromSpecStalk (genericPoint S)) ⟶
         pullback sX (S.fromSpecStalk (genericPoint S)) :=

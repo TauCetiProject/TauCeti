@@ -54,8 +54,7 @@ theorem PartialMap.exists_hom_of_smooth_of_surjective [IsNormalScheme X] (sX : X
       rw [← Scheme.Hom.resLE_comp_ι_assoc t hle, h, ← Category.assoc]
       congr 1
       simp only [← cancel_mono u.domain.ι, Category.assoc, morphismRestrict_ι,
-        Scheme.Hom.resLE_comp_ι_assoc, ht]
-      rfl
+        Scheme.Hom.resLE_comp_ι_assoc, ht, V]
     refine ext_of_isDominant_of_isSeparated sY ?_ V.ι ?_
     · rw [Category.assoc, Category.assoc, hw, pullback.condition_assoc]
     · rw [hV _ rfl, hV _ pullback.condition.symm]

@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.Hartogs
 public import TauCeti.AlgebraicGeometry.Birational.RationalMap.Over
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Normal
+import TauCeti.AlgebraicGeometry.Scheme.Normal.ConnectedComponent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Section
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
@@ -163,8 +164,7 @@ private theorem PartialMap.section_mem_domainOver_of_isIntegral {Z : Scheme.{u}}
   have : f.IsOver (p ≫ sX) sZ₀ := ⟨by
     rw [← cancel_mono S₀.ι]
     simp only [sZ₀, Category.assoc, Scheme.Hom.resLE_comp_ι, reassoc_of% hfv,
-      v.over (p ≫ sX ≫ S₀.ι) sZ, Scheme.homOfLE_ι_assoc]
-    rfl⟩
+      v.over (p ≫ sX ≫ S₀.ι) sZ, Scheme.homOfLE_ι_assoc, f]⟩
   have hf : s x ∈ f.toRationalMap.domainOver (p ≫ sX) sZ₀ := by
     rw [RationalMap.domainOver_eq_domain]
     exact f.toRationalMap.section_mem_domain_of_isAffine p s hs (p ≫ sX) sZ₀ fun y hy hy1 ↦
