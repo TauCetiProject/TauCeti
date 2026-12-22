@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.Valuation.Discrete.LocalizationAtCenter
 public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol
 public import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import TauCeti.RingTheory.Ideal.Height
-import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
+import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Intersection.PrincipalDivisor
 import TauCeti.RingTheory.OrderOfVanishing
 import TauCeti.RingTheory.Valuation.Discrete.SteinbergPairing
@@ -97,7 +97,8 @@ private lemma finsum_divisorTerm {a : A} (ha : a ≠ 0) (b : A) :
       Ring.ord (A ⧸ p.asIdeal) (Ideal.Quotient.mk p.asIdeal b) = divisorTerm a b p := by
     rw [divisorTerm, Ideal.map_span, Set.image_singleton, Ring.ord, Ring.ord]
   simp_rw [h]
-  have hmin := forall_mem_minimalPrimes_notMem_of_ne_zero ha
+  have hmin := forall_mem_minimalPrimes_notMem_of_mem_nonZeroDivisors
+    (mem_nonZeroDivisors_of_ne_zero ha)
   refine (finsum_set_coe_eq_finsum_mem {q : PrimeSpectrum A | q.asIdeal.height = 1}).trans
     (finsum_mem_inter_support_eq' _ {q : PrimeSpectrum A | q.asIdeal.height = 1}
       {q | q.asIdeal ∈ (span {a}).minimalPrimes} fun q hq ↦ ⟨fun hq₁ ↦ ?_, fun hq' ↦
@@ -145,8 +146,9 @@ private lemma finsum_toNat_divisorTerm_comm {a b : A} (ha : a ≠ 0) (hb : b ≠
   exact finsum_length_mul_ord_comm (mem_nonZeroDivisors_of_ne_zero ha)
     (mem_nonZeroDivisors_of_ne_zero hb) fun p hp ↦
       (hab ⟨⟨p, hp.isPrime⟩, height_eq_one_of_mem_minimalPrimes_span_singleton
-        (forall_mem_minimalPrimes_notMem_of_ne_zero ha) hp⟩).resolve_left
-          (not_not.2 (hp.le (mem_span_singleton_self a)))
+        (forall_mem_minimalPrimes_notMem_of_mem_nonZeroDivisors
+          (mem_nonZeroDivisors_of_ne_zero ha)) hp⟩).resolve_left
+            (not_not.2 (hp.le (mem_span_singleton_self a)))
 
 section Reciprocity
 

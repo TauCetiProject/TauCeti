@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.UniqueFactorizationDomain.Ideal
 
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
-import TauCeti.RingTheory.Ideal.MinimalPrime.Basic
+import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
@@ -180,9 +180,10 @@ element. -/
 theorem finite_setOf_height_eq_one_and_mem_of_ne_zero {R : Type*} [CommRing R] [IsDomain R]
     [IsNoetherianRing R] {a : R} (ha : a ≠ 0) :
     {q : {q : PrimeSpectrum R // q.asIdeal.height = 1} | a ∈ q.val.asIdeal}.Finite :=
-  ((finite_setOf_height_eq_one_and_mem
-    (forall_mem_minimalPrimes_notMem_of_ne_zero ha)).preimage
-      Subtype.val_injective.injOn).subset fun q hq ↦ ⟨q.property, hq⟩
+  ((finite_setOf_height_eq_one_and_mem <|
+    forall_mem_minimalPrimes_notMem_of_mem_nonZeroDivisors <|
+      mem_nonZeroDivisors_of_ne_zero ha).preimage
+        Subtype.val_injective.injOn).subset fun q hq ↦ ⟨q.property, hq⟩
 
 /-- A prime `p` of finite positive height contains a prime of height one. In a domain, every
 nonzero prime has positive height, see `Ideal.height_eq_zero_iff_eq_bot`. -/
