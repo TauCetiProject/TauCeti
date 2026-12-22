@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.QuadraticForm.MaxIsotropic.Card
 public import Mathlib.Basic.Real.Basic
 import Mathlib.Algebra.BigOperators.Field
 public import TauCeti.LinearAlgebra.Submodule.Basic
-import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 
 /-!
@@ -108,56 +107,44 @@ theorem IsMaxIsotropic.intersectionWeight_finrank [FiniteDimensional K W]
 variable [Finite K] [FiniteDimensional K V]
 
 private theorem IsWeaklyMetabolic.intersectionWeight_eq_gaussianBinomial
-    (hQ : Q.IsWeaklyMetabolic) (hV : finrank K V = 2 * n) (hW : Q.IsMaxIsotropic W)
-    (hd : d ≤ n) :
+    (hQ : Q.IsWeaklyMetabolic) (hV : finrank K V = 2 * n) (hW : Q.IsMaxIsotropic W) :
     Q.intersectionWeight W d =
       (∏ i ∈ range n, (1 + (Nat.card K : ℝ)⁻¹ ^ i)⁻¹) *
         ((Nat.card K : ℝ)⁻¹ ^ d.choose 2 * gaussianBinomial (Nat.card K : ℝ)⁻¹ n d) := by
+  obtain hd | hd := lt_or_ge n d
+  · rw [intersectionWeight_eq_zero_of_lt (by rwa [hQ.finrank_eq hV hW]),
+      gaussianBinomial_eq_zero_of_lt _ hd, mul_zero, mul_zero]
   classical
   have := Fintype.ofFinite Q.maxIsotropicSubspaces
-  let q : ℝ := Nat.card K
-  have hq : q ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+  have hq : (Nat.card K : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+  -- Factor the field-size power out of each linear term.
   have factor (i : ℕ) : (X + (Nat.card K : ℝ[X]) ^ i) =
-      C (q ^ i) * (1 + C q⁻¹ ^ i * X) := by
-    have hcancel : C (q ^ i) * C q⁻¹ ^ i = (1 : ℝ[X]) := by
+      C ((Nat.card K : ℝ) ^ i) * (1 + C (Nat.card K : ℝ)⁻¹ ^ i * X) := by
+    have hcancel : C ((Nat.card K : ℝ) ^ i) * C (Nat.card K : ℝ)⁻¹ ^ i = (1 : ℝ[X]) := by
       rw [← map_pow, ← map_mul, inv_pow, mul_inv_cancel₀ (pow_ne_zero i hq), map_one]
     rw [mul_add, mul_one, ← mul_assoc, hcancel, one_mul, add_comm]
-    simp [q]
+    simp
   have h := hQ.finsum_pow_finrank_inf_eq_prod hV hW (X : ℝ[X])
   simp_rw [factor] at h
+  -- Expand the remaining product by Cauchy's finite binomial theorem.
   rw [finsum_eq_sum_of_fintype, prod_mul_distrib, ← map_prod,
     prod_one_add_pow_mul_eq_sum_gaussianBinomial] at h
+  -- In degree d the left side counts the fibre and the right side selects one summand.
+  have coeff_sum (a : ℕ → ℝ) :
+      (∑ k ∈ range (n + 1), C (a k) * X ^ k).coeff d = a d := by
+    simp only [finsetSum_coeff, coeff_C_mul_X_pow, sum_ite_eq,
+      ite_eq_left (mem_range.mpr (Nat.lt_succ_of_le hd))]
   have hc := congrArg (fun P : ℝ[X] ↦ P.coeff d) h
-  simp only [finsetSum_coeff, coeff_X_pow, coeff_C_mul, ← map_gaussianBinomial,
-    ← map_pow, ← map_mul] at hc
-  rw [sum_boole, sum_mul_boole, ite_eq_left (mem_range.mpr (Nat.lt_succ_of_le hd))] at hc
+  simp only [coeff_C_mul, ← map_gaussianBinomial, ← map_pow, ← map_mul, coeff_sum,
+    finsetSum_coeff, coeff_X_pow, sum_boole] at hc
+  -- Divide the fibre count by the total number of maximal isotropic subspaces.
   rw [intersectionWeight_def, Nat.card_eq_fintype_card, Fintype.card_subtype,
     Nat.card_coe_set_eq, hQ.ncard_maxIsotropicSubspaces hV]
   simp only [Nat.cast_prod, Nat.cast_add, Nat.cast_pow, Nat.cast_one]
-  simp_rw [@eq_comm ℕ d] at hc
-  rw [hc, mul_div_right_comm, ← prod_div_distrib]
+  rw [filter_congr (fun _ _ ↦ eq_comm), hc, mul_div_right_comm, ← prod_div_distrib]
   congr 1
   refine prod_congr rfl fun i _ ↦ ?_
   rw [inv_pow, ← inv_div, add_div, div_self (pow_ne_zero i hq), one_div]
-
-private theorem weighted_gaussianBinomial_inv_eq_prod {q : ℝ} (hq : 1 < q) (hd : d ≤ n) :
-    q⁻¹ ^ d.choose 2 * gaussianBinomial q⁻¹ n d =
-      (∏ i ∈ range d, q / (q ^ (i + 1) - 1)) * ∏ i ∈ range d, (1 - q ^ i / q ^ n) := by
-  have hpos : 0 < q := zero_lt_one.trans hq
-  have hne (i : ℕ) : q⁻¹ ^ (i + 1) ≠ 1 :=
-    (pow_lt_one₀ (by positivity) (inv_lt_one_of_one_lt₀ hq) (Nat.succ_ne_zero i)).ne
-  -- Reverse the numerator to pair the factor at n - i with the denominator at i + 1.
-  rw [gaussianBinomial_eq_prod_div hd (fun i _ ↦ hne i), prod_div_distrib,
-    ← prod_range_add_sub_eq (fun j ↦ 1 - q⁻¹ ^ j), Nat.sub_add_cancel hd]
-  -- Distribute the triangular power across the d factors.
-  rw [Nat.choose_two_right, ← sum_range_id, ← prod_pow_eq_pow_sum,
-    ← prod_div_distrib, ← prod_mul_distrib, ← prod_mul_distrib]
-  refine prod_congr rfl fun i hi ↦ ?_
-  have hi' := mem_range.mp hi
-  have hden : q ^ (i + 1) - 1 ≠ 0 := sub_ne_zero.mpr (one_lt_pow₀ hq (by omega)).ne'
-  simp only [inv_pow, pow_sub₀ q hpos.ne' (hi'.le.trans hd)]
-  field_simp
-  ring
 
 /-- **Finite intersection law.** In dimension `2n` over a field of order `q`, the probability
 of intersection dimension `d` is the product of the mass at zero, the first `d`
@@ -169,14 +156,8 @@ theorem IsWeaklyMetabolic.intersectionWeight_eq_prod (hQ : Q.IsWeaklyMetabolic)
       (∏ i ∈ range d, (Nat.card K : ℝ) / ((Nat.card K : ℝ) ^ (i + 1) - 1)) *
       ∏ i ∈ range d, (1 - (Nat.card K : ℝ) ^ i / (Nat.card K : ℝ) ^ n) := by
   have hq : 1 < (Nat.card K : ℝ) := Nat.one_lt_cast.mpr Finite.one_lt_card
-  by_cases hd : d ≤ n
-  · rw [hQ.intersectionWeight_eq_gaussianBinomial hV hW hd,
-      weighted_gaussianBinomial_inv_eq_prod hq hd, mul_assoc]
-  have hlt : n < d := lt_of_not_ge hd
-  rw [intersectionWeight_eq_zero_of_lt (by rwa [hQ.finrank_eq hV hW])]
-  symm
-  apply mul_eq_zero_of_right
-  exact prod_eq_zero (mem_range.mpr hlt)
-    (by rw [div_self (pow_ne_zero n (zero_lt_one.trans hq).ne'), sub_self])
+  rw [hQ.intersectionWeight_eq_gaussianBinomial hV hW,
+    pow_choose_mul_gaussianBinomial_inv_eq_prod (zero_lt_one.trans hq).ne'
+      (fun i _ ↦ (one_lt_pow₀ hq (Nat.succ_ne_zero i)).ne'), mul_assoc]
 
 end QuadraticMap

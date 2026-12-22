@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 import Mathlib.Algebra.Polynomial.Laurent
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 import TauCeti.Algebra.BigOperators.Finset.Range
@@ -59,6 +60,7 @@ comparison is in `TauCeti.QuantumGroups.QuantumInteger.Gaussian`.
 * `TauCeti.gaussianBinomial_mul_qFactorial_mul_qFactorial`: the factorial form
   `[n k]_t [k]_t! [n-k]_t! = [n]_t!` over every commutative semiring.
 * `TauCeti.gaussianBinomial_eq_prod_div`: the quotient formula over a field.
+* `TauCeti.pow_choose_mul_gaussianBinomial_inv_eq_prod`: the weighted inverse-parameter formula.
 * `TauCeti.prod_one_add_pow_mul_eq_sum_gaussianBinomial`: **Cauchy's `q`-binomial theorem**
   `∏_{i<n} (1 + t^i z) = ∑_{k ≤ n} t^(k(k-1)/2) [n k]_t z^k` over every commutative semiring.
 * `TauCeti.prod_one_add_mul_pow_eq_sum_bilateral_gaussianBinomial`: the bilateral form of Cauchy's
@@ -391,6 +393,32 @@ theorem gaussianBinomial_eq_prod_div {K : Type*} [Field K] {t : K} {n k : ℕ} (
     exact ht i (mem_range.2 hi) (by rwa [pow_succ'])
   rw [prod_div_distrib, ← qPochhammer_self, eq_div_iff hden, gaussianBinomial_mul_qPochhammer,
     ← prod_range_add_sub_eq (fun j ↦ 1 - t ^ j), Nat.sub_add_cancel h]
+
+/-- The weighted Gaussian coefficient at the inverse parameter factors into a product
+independent of `n` and a correction that vanishes for `n < d`. -/
+theorem pow_choose_mul_gaussianBinomial_inv_eq_prod {K : Type*} [Field K] {q : K} {n d : ℕ}
+    (hq : q ≠ 0) (hne : ∀ i ∈ range d, q ^ (i + 1) ≠ 1) :
+    q⁻¹ ^ d.choose 2 * gaussianBinomial q⁻¹ n d =
+      (∏ i ∈ range d, q / (q ^ (i + 1) - 1)) * ∏ i ∈ range d, (1 - q ^ i / q ^ n) := by
+  by_cases hd : d ≤ n
+  · have hinv (i : ℕ) (hi : i ∈ range d) : q⁻¹ ^ (i + 1) ≠ 1 := by
+      simpa only [inv_pow, inv_ne_one] using hne i hi
+    -- Reverse the numerator to pair the factor at n - i with the denominator at i + 1.
+    rw [gaussianBinomial_eq_prod_div hd hinv, prod_div_distrib,
+      ← prod_range_add_sub_eq (fun j ↦ 1 - q⁻¹ ^ j), Nat.sub_add_cancel hd]
+    -- Distribute the triangular power across the d factors.
+    rw [Nat.choose_two_right, ← sum_range_id, ← prod_pow_eq_pow_sum,
+      ← prod_div_distrib, ← prod_mul_distrib, ← prod_mul_distrib]
+    refine prod_congr rfl fun i hi ↦ ?_
+    have hi' := mem_range.mp hi
+    have hden : q ^ (i + 1) - 1 ≠ 0 := sub_ne_zero.mpr (hne i hi)
+    simp only [inv_pow, pow_sub₀ q hq (hi'.le.trans hd)]
+    field_simp
+    ring
+  have hlt : n < d := lt_of_not_ge hd
+  rw [gaussianBinomial_eq_zero_of_lt _ hlt, mul_zero,
+    prod_eq_zero (f := fun i ↦ 1 - q ^ i / q ^ n) (mem_range.mpr hlt)
+      (by rw [div_self (pow_ne_zero n hq), sub_self]), mul_zero]
 
 /-- **Cauchy's `q`-binomial theorem**: over every commutative semiring,
 `∏_{i<n} (1 + t^i z) = ∑_{k ≤ n} t^(k(k-1)/2) [n k]_t z^k`, where `k(k-1)/2 = k.choose 2`. Taking
