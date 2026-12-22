@@ -12,7 +12,8 @@ public import TauCeti.Geometry.Symplectic.Manifold.Darboux
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Symplectic.Hamiltonian.DarbouxChart
+import TauCeti.Geometry.Symplectic.Hamiltonian.CanonicalTransformation
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 import TauCeti.Geometry.Symplectic.Hamiltonian.Quadratic.Symplectomorphism
 import TauCeti.Geometry.Symplectic.Manifold.StronglyNondegenerate
 
@@ -54,7 +55,7 @@ exist and Poisson-commute.
   Hamiltonian endomorphisms in `sp(T_x M, σ_x)` commute
   (`TauCeti.SmoothTwoForm.IsSymplectic.commute_hamiltonianEnd_criticalHessian`). The proof reads
   `f` and `g` in a Darboux chart `κ` at `x`: there the Poisson bracket is that of the constant form
-  `ω₀` of the chart (`TauCeti.SmoothTwoForm.IsNondegenerate.poissonBracket_comp_symm`), the linear
+  `ω₀` of the chart (`TauCeti.SmoothTwoForm.IsSymplecticMapOn.poissonBracket_comp_symm`), the linear
   statement `TauCeti.SymplecticForm.quadraticPoissonBracket_hessianQuadraticForm_eq_zero` applies,
   and the differential of `κ` at `x` is a linear symplectomorphism carrying the critical Hessians
   to the coordinate Hessians
@@ -232,16 +233,14 @@ theorem quadraticPoissonBracket_criticalHessian_eq_zero {f g : M → ℝ}
   -- statement applies to their coordinate expressions.
   obtain ⟨κ, ω₀, hxs, -, hκσ⟩ := hσ.exists_darbouxChart x
   have : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
-  have hd {k : M → ℝ} (hk : ContMDiffAt I 𝓘(ℝ) 2 k x) :
-      ∀ᶠ y in 𝓝 x, MDifferentiableAt I 𝓘(ℝ) k y :=
-    ((contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hk).mono fun _ h ↦
-      h.mdifferentiableAt two_ne_zero
+  have hκ : σ.IsSymplecticMapOn ω₀.constSmooth κ κ.source := isSymplecticMapOn_iff.2
+    fun y hy v w ↦ (ω₀.eval₂_constSmooth_mfderiv_eq κ y v w).trans (hκσ y hy v w).symm
   have h := ω₀.quadraticPoissonBracket_hessianQuadraticForm_eq_zero
     (κ.contDiffAt_comp_symm (by simp) hxs hf) (κ.contDiffAt_comp_symm (by simp) hxs hg)
     (κ.fderiv_comp_symm_eq_zero (by simp) hxs (hf.mdifferentiableAt two_ne_zero) hfx)
     (κ.fderiv_comp_symm_eq_zero (by simp) hxs (hg.mdifferentiableAt two_ne_zero) hgx)
-    (hσ.isNondegenerate.poissonBracket_comp_symm_eventuallyEq_zero (by simp) hκσ hxs (hd hf)
-      (hd hg) hfg)
+    (SymplecticForm.poissonBracket_constSmooth ω₀ (f ∘ κ.symm) (g ∘ κ.symm) ▸
+      hκ.poissonBracket_comp_symm_eventuallyEq_zero (by simp) hxs hfg)
   rw [SymplecticForm.quadraticPoissonBracket_smul_left,
     SymplecticForm.quadraticPoissonBracket_smul_right, smul_smul, smul_eq_zero] at h
   -- The differential of `κ` at `x` is a linear symplectomorphism from `σ_x` to `ω₀`, along which

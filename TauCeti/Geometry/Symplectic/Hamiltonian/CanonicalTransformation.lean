@@ -42,7 +42,10 @@ hold at the points of a set `s` on which `φ` is a symplectic map
 `TauCeti.SmoothTwoForm.IsSymplecticMapOn.mfderiv_hamiltonianVectorField_comp`,
 `TauCeti.SmoothTwoForm.IsSymplecticMapOn.poissonBracket_comp`). For a partial diffeomorphism
 `Φ` this says that Poisson brackets can be computed in the coordinates that `Φ` provides
-(`TauCeti.SmoothTwoForm.IsSymplecticMapOn.poissonBracket_comp_symm`).
+(`TauCeti.SmoothTwoForm.IsSymplecticMapOn.poissonBracket_comp_symm`), and that functions which
+Poisson-commute near a point have coordinate expressions which Poisson-commute near its image
+(`TauCeti.SmoothTwoForm.IsSymplecticMapOn.poissonBracket_comp_symm_eventuallyEq_zero`). This applies
+to a chart pulling a constant symplectic form back to `σ`, such as a Darboux chart.
 
 For the equation `ι_X σ = dh` itself (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField`), which is
 the meaningful notion for weakly nondegenerate forms, a differentiable symplectic map with
@@ -72,8 +75,9 @@ inclusions of open submanifolds.
 * `TauCeti.SmoothTwoForm.IsSymplecticMapOn.mfderiv_hamiltonianVectorField_comp` and
   `TauCeti.SmoothTwoForm.IsSymplecticMapOn.poissonBracket_comp`: the same at the points of a set
   on which `φ` is a symplectic map.
-* `TauCeti.SmoothTwoForm.IsSymplecticMapOn.poissonBracket_comp_symm`: Poisson brackets in the
-  coordinates of a symplectic partial diffeomorphism.
+* `TauCeti.SmoothTwoForm.IsSymplecticMapOn.poissonBracket_comp_symm` and
+  `TauCeti.SmoothTwoForm.IsSymplecticMapOn.poissonBracket_comp_symm_eventuallyEq_zero`: Poisson
+  brackets in the coordinates of a symplectic partial diffeomorphism.
 * `TauCeti.SmoothTwoForm.IsSymplecticMap.isMIntegralCurveOn_comp_hamiltonianVectorField` and
   `TauCeti.SmoothTwoForm.IsSymplectomorphism.isMIntegralCurveOn_comp_hamiltonianVectorField`,
   with their `IsMIntegralCurveAt` and `IsMIntegralCurve` versions: transport of Hamiltonian
@@ -193,6 +197,25 @@ theorem poissonBracket_comp_symm {n : WithTop ℕ∞} {Φ : PartialDiffeomorph I
       hamiltonianVectorField_eq_zero_of_not_mdifferentiableAt hg,
       hamiltonianVectorField_eq_zero_of_not_mdifferentiableAt (mt (hd g).1 hg),
       SmoothBundleForm.eval₂_zero_right, SmoothBundleForm.eval₂_zero_right]
+
+/-- **Poisson-commuting functions in the coordinates of a symplectic partial diffeomorphism.** Let
+`Φ` be a partial diffeomorphism, of nonzero regularity, which is a symplectic map on its source. If
+`f` and `g` Poisson-commute near a point `x` of the source, their coordinate expressions
+`f ∘ Φ⁻¹` and `g ∘ Φ⁻¹` Poisson-commute near `Φ x`. -/
+theorem poissonBracket_comp_symm_eventuallyEq_zero {n : WithTop ℕ∞}
+    {Φ : PartialDiffeomorph I I' M M' n} (h : σ.IsSymplecticMapOn σ' Φ Φ.source) (hn : n ≠ 0)
+    {x : M} (hx : x ∈ Φ.source) {f g : M → ℝ} (hfg : σ.poissonBracket f g =ᶠ[𝓝 x] 0) :
+    σ'.poissonBracket (f ∘ Φ.symm) (g ∘ Φ.symm) =ᶠ[𝓝 (Φ x)] 0 := by
+  have hz : Φ x ∈ Φ.target := Φ.map_source hx
+  -- Pull the vanishing near `x` back along `Φ⁻¹`, continuous at `Φ x`.
+  have hev := (Φ.symm.contMDiffOn.contMDiffAt (Φ.open_target.mem_nhds hz)).continuousAt.eventually
+    ((Φ.left_inv hx).symm ▸ hfg)
+  filter_upwards [hev, Φ.open_target.mem_nhds hz] with z h0 hz'
+  have hb := h.poissonBracket_comp_symm hn (Φ.map_target hz') f g
+  rw [Φ.right_inv hz'] at hb
+  rw [Pi.zero_apply] at h0
+  rw [hb, Pi.zero_apply]
+  exact h0
 
 end IsSymplecticMapOn
 

@@ -83,9 +83,10 @@ the namespace `TauCeti.CotangentBundle`).
 * `exists_partialDiffeomorph_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction`, in
   the namespace `TauCeti.CotangentBundle`: the same chart together with the normal form `Φ` that
   induces it, a symplectic partial diffeomorphism intertwining the momentum maps, so that
-  statements about the local model can be carried to the reduced space; the module
-  `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Poisson.Chart` carries its Poisson
-  structure.
+  statements about the local model can be carried to the reduced space. The module
+  `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitType.Poisson.Chart` shows that
+  restriction of invariant functions along the slice map matches the vanishing ideals, is onto and
+  matches Poisson brackets at the points of the level.
 * `exists_openPartialHomeomorph_orbitRelQuotient_orbitPreimageSubMulAction_of_isLocallyClosed`, in
   the namespace `TauCeti.CotangentBundle`: the same chart of `μ⁻¹(O) / G` for a locally closed
   coadjoint orbit `O` of `ν`, which need not be fixed by the coadjoint action.
