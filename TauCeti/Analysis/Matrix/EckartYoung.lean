@@ -8,8 +8,10 @@ module
 public import TauCeti.Analysis.InnerProductSpace.SingularValues
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.Rank
 import TauCeti.Analysis.Matrix.EuclideanLin
+import TauCeti.Analysis.Matrix.Eigenvalues.Gram
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.Matrix.SingularValues
 import TauCeti.Analysis.Matrix.HoffmanWielandt
@@ -42,6 +44,8 @@ Mathlib's scoped `Matrix.Norms.Frobenius` instance; each statement opens only th
 
 * `Matrix.truncSVD A k`: the truncated singular value expansion `∑_{i < k} σᵢ uᵢ vᵢᴴ`.
 * `Matrix.tailSq A k`: the squared tail `∑_{i ≥ k} σᵢ²` of the singular values.
+* `Matrix.tailSq_eq_sum_eigenvalues₀`: the squared tail is the sum of the decreasing eigenvalues
+  of `A Aᴴ` of index at least `k`.
 * `Matrix.toEuclideanLin_truncSVD`: the operator of `truncSVD A k` is `A ∘ P`, for `P` the
   orthogonal projection onto the span of the first `k` right singular vectors.
 * `Matrix.sub_truncSVD_mul_conjTranspose_truncSVD`: the rows of `A - truncSVD A k` are orthogonal
@@ -129,6 +133,35 @@ theorem tailSq_eq_zero_of_rank_le (A : Matrix m n 𝕜) {k : ℕ} (hk : A.rank �
   refine Finset.sum_eq_zero fun i hi ↦ ?_
   rw [singularValues_toEuclideanLin_eq_zero_of_rank_le hk (Finset.mem_Ico.mp hi).1,
     zero_pow (by decide : 2 ≠ 0)]
+
+/-- The squared tail `∑_{i ≥ k} σᵢ²` of the singular values of `A` is the sum of the decreasing
+eigenvalues of the row Gram matrix `A Aᴴ` of index at least `k`. -/
+theorem tailSq_eq_sum_eigenvalues₀ [DecidableEq m] (A : Matrix m n 𝕜) (k : ℕ) :
+    tailSq A k = ∑ j : Fin (Fintype.card m) with k ≤ j.val,
+      (isHermitian_mul_conjTranspose_self A).eigenvalues₀ j := by
+  set σ := (toEuclideanLin A).singularValues
+  -- Both sides are sums of `σᵢ²` over `k ≤ i < N`, for an `N` beyond which `σ` vanishes.
+  have hext {N : ℕ} (hNM : N ≤ Fintype.card m + Fintype.card n) (hN : ∀ i, N ≤ i → σ i = 0) :
+      ∑ i ∈ Finset.Ico k N, σ i ^ 2 =
+        ∑ i ∈ Finset.Ico k (Fintype.card m + Fintype.card n), σ i ^ 2 := by
+    refine Finset.sum_subset (Finset.Ico_subset_Ico_right hNM) fun i hi hi' ↦ ?_
+    rw [Finset.mem_Ico] at hi hi'
+    rw [hN i (by omega), sq, zero_mul]
+  have hrow : ∑ j : Fin (Fintype.card m) with k ≤ j.val,
+      (isHermitian_mul_conjTranspose_self A).eigenvalues₀ j =
+        ∑ i ∈ Finset.Ico k (Fintype.card m), σ i ^ 2 := by
+    simp_rw [eigenvalues₀_mul_conjTranspose_self_eq_sq_singularValues]
+    rw [Finset.sum_filter, Fin.sum_univ_eq_sum_range (fun i ↦ if k ≤ i then σ i ^ 2 else 0),
+      ← Finset.sum_filter]
+    congr 1
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]
+    omega
+  rw [hrow, tailSq_def,
+    hext (Nat.le_add_left _ _) fun i hi ↦
+      singularValues_toEuclideanLin_eq_zero_of_rank_le A.rank_le_card_width hi,
+    hext (Nat.le_add_right _ _) fun i hi ↦
+      singularValues_toEuclideanLin_eq_zero_of_rank_le A.rank_le_card_height hi]
 
 /-- The operator of the truncated expansion is the sum of the rank-one maps
 `x ↦ σᵢ ⟪vᵢ, x⟫ uᵢ` over `i < k`. -/
