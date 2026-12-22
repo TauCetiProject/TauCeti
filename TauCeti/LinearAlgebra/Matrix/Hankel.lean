@@ -509,12 +509,7 @@ private theorem exists_ne_zero_forall_sum_mul_eq_zero_of_rank_hankelMatrix_le {K
   -- the chain `Z 0 ≥ Z 1 ≥ ⋯` stabilizes at some `Z n`
   have hanti : Antitone Z := fun L L' hL β hβ => (hmem L β).mpr fun i =>
     (hmem L' β).mp hβ (Fin.castLE hL i)
-  obtain ⟨n, hn⟩ := IsArtinian.monotone_stabilizes
-    ⟨fun L => OrderDual.toDual (Z L), fun _ _ hL => hanti hL⟩
-  -- `hn` is about the order hom `⟨fun L => toDual (Z L), _⟩`, whose value at `L` is
-  -- `toDual (Z L)` by definition; `hn'` restates it for `Z` itself
-  have hn' (L : ℕ) (hL : n ≤ L) : Z n = Z L :=
-    OrderDual.toDual_inj.mp (show OrderDual.toDual (Z n) = OrderDual.toDual (Z L) from hn L hL)
+  obtain ⟨n, hn'⟩ := WellFoundedLT.antitone_chain_condition hanti
   obtain ⟨β, hβ, hβ0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (hne n)
   refine ⟨β, hβ0, fun i => ?_⟩
   have hβ' : β ∈ Z (max n (i + 1)) := by
