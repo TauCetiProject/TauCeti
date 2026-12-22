@@ -134,6 +134,17 @@ theorem exists_add_eventuallyEq_chartAt {e : OpenPartialHomeomorph M E} (he : e 
   simpa only [Multiplicative.exists, ofAdd_smul, vadd_eq_add] using
     exists_smul_eventuallyEq_chartAt (G := Multiplicative E) he hy
 
+/-- If near a point of the source of a chart `e'` of a translation atlas an open partial
+homeomorphism `e` differs from the preferred chart there by a constant, then near the image of the
+point the transition map from `e'` to `e` is a translation. -/
+theorem exists_symm_trans_eventuallyEq_add {e e' : OpenPartialHomeomorph M E}
+    (he' : e' ∈ atlas E M) {x : E} (hx : x ∈ e'.target)
+    (h : ∃ c : E, e =ᶠ[𝓝 (e'.symm x)] fun z ↦ c + chartAt E (e'.symm x) z) :
+    ∃ c : E, e'.symm ≫ₕ e =ᶠ[𝓝 x] (c + ·) := by
+  simpa only [Multiplicative.exists, ofAdd_smul, vadd_eq_add] using
+    exists_symm_trans_eventuallyEq_smul (G := Multiplicative E) he' hx
+      (by simpa only [Multiplicative.exists, ofAdd_smul, vadd_eq_add] using h)
+
 /-- An open partial homeomorphism is a chart of the maximal translation atlas iff, near each point
 `y` of its source, it differs from the preferred chart at `y` by a constant. -/
 theorem mem_maximalAtlas_translationGroupoid_iff {e : OpenPartialHomeomorph M E} :
@@ -222,7 +233,7 @@ variable (M : Type*) [TopologicalSpace M] [ChartedSpace E M] [HasGroupoid M (tra
 variable (𝕜 E n) in
 /-- A space whose transition maps are locally translations is a `C^n` manifold, for every `n`
 including `ω`. -/
-theorem isManifold_of_hasGroupoid_translationGroupoid : IsManifold 𝓘(𝕜, E) n M where
+instance isManifold_of_hasGroupoid_translationGroupoid : IsManifold 𝓘(𝕜, E) n M where
   __ := hasGroupoid_of_le ‹HasGroupoid M (translationGroupoid E)›
     (translationGroupoid_le_contDiffGroupoid 𝕜 E n)
 
@@ -230,8 +241,7 @@ variable {M} in
 /-- The coordinate changes of the tangent bundle of a manifold with a translation atlas are the
 identity: a vector of the model space defines the same tangent vector in every chart. -/
 theorem tangentCoordChange_eq_id_of_hasGroupoid_translationGroupoid
-    [IsManifold 𝓘(𝕜, E) 1 M] {x y z : M}
-    (hx : z ∈ (chartAt E x).source) (hy : z ∈ (chartAt E y).source) :
+    {x y z : M} (hx : z ∈ (chartAt E x).source) (hy : z ∈ (chartAt E y).source) :
     tangentCoordChange 𝓘(𝕜, E) x y z = ContinuousLinearMap.id 𝕜 E := by
   have h := hasFDerivWithinAt_tangentCoordChange (I := 𝓘(𝕜, E)) (x := x) (y := y) (z := z)
     (by simpa using ⟨hx, hy⟩)

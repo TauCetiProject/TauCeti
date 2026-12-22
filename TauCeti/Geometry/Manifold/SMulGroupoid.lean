@@ -201,6 +201,23 @@ theorem exists_smul_eventuallyEq_chartAt {M : Type*} [TopologicalSpace M] [Chart
   exists_smul_eventuallyEq_of_mem_maximalAtlas ((smulGroupoid G X).chart_mem_maximalAtlas y)
     ((smulGroupoid G X).subset_maximalAtlas he) (mem_chart_source X y) hy
 
+/-- If near a point of the source of a chart `e'` of a (G, X)-manifold an open partial homeomorphism
+`e` is the preferred chart there followed by the action of an element of `G`, then near the image of
+the point the transition map from `e'` to `e` is the action of an element of `G`. -/
+theorem exists_symm_trans_eventuallyEq_smul {M : Type*} [TopologicalSpace M] [ChartedSpace X M]
+    [HasGroupoid M (smulGroupoid G X)] {e e' : OpenPartialHomeomorph M X} (he' : e' ∈ atlas X M)
+    {x : X} (hx : x ∈ e'.target)
+    (h : ∃ g : G, e =ᶠ[𝓝 (e'.symm x)] fun z ↦ g • chartAt X (e'.symm x) z) :
+    ∃ g : G, e'.symm ≫ₕ e =ᶠ[𝓝 x] (g • ·) := by
+  obtain ⟨g, hg⟩ := h
+  obtain ⟨g', hg'⟩ := exists_smul_eventuallyEq_chartAt (G := G) he' (e'.map_target hx)
+  refine ⟨g * g'⁻¹, ?_⟩
+  filter_upwards [(e'.continuousAt_symm hx).eventually (hg.and hg'),
+    e'.open_target.mem_nhds hx] with z hz hzt
+  have h₁ : g'⁻¹ • z = chartAt X (e'.symm x) (e'.symm z) := by
+    rw [inv_smul_eq_iff, ← hz.2, e'.right_inv hzt]
+  simpa [mul_smul, h₁] using hz.1
+
 /-- An open partial homeomorphism is a chart of the maximal (G, X)-atlas exactly when, near each
 point `y` of its source, it is the preferred chart at `y` followed by the action of an element
 of `G`. -/
@@ -215,16 +232,8 @@ theorem mem_maximalAtlas_smulGroupoid_iff {M : Type*} [TopologicalSpace M] [Char
       simpa [OpenPartialHomeomorph.trans_symm_eq_symm_trans_symm] using
         (smulGroupoid G X).symm hmem,
       hmem⟩
-  refine mem_smulGroupoid_iff.2 fun x hx ↦ ?_
-  have hx' : x ∈ e'.target := hx.1
-  obtain ⟨g, hg⟩ := h _ hx.2
-  obtain ⟨g', hg'⟩ := exists_smul_eventuallyEq_chartAt (G := G) he' (e'.map_target hx')
-  refine ⟨g * g'⁻¹, ?_⟩
-  filter_upwards [(e'.continuousAt_symm hx').eventually (hg.and hg'),
-    e'.open_target.mem_nhds hx'] with z hz hzt
-  have h₁ : g'⁻¹ • z = chartAt X (e'.symm x) (e'.symm z) := by
-    rw [inv_smul_eq_iff, ← hz.2, e'.right_inv hzt]
-  simpa [mul_smul, h₁] using hz.1
+  exact mem_smulGroupoid_iff.2 fun x hx ↦
+    exists_symm_trans_eventuallyEq_smul he' hx.1 (h _ hx.2)
 
 /-- If a function `f` agrees near `q` with the preferred chart at `q` followed by the action of an
 element of `G`, then on some neighbourhood of `q` inside a given one it is a chart of the maximal

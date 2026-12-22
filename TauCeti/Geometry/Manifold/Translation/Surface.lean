@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import TauCeti.Geometry.Manifold.Opens
 public import TauCeti.Geometry.Manifold.Translation.Groupoid
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Complex.OffCountable
 
@@ -239,48 +239,16 @@ section Marked
 
 variable [T1Space X] [ChartedSpace ℂ X] [HasGroupoid X (translationGroupoid ℂ)] {S : Set X}
 
-omit [HasGroupoid X (translationGroupoid ℂ)] in
-/-- The atlas on the complement of a finite set `S` whose charts are the restrictions of the charts
-of `X`. -/
-@[instance_reducible]
-noncomputable def complChartedSpace (hS : S.Finite) : ChartedSpace ℂ ↥Sᶜ :=
-  inferInstanceAs (ChartedSpace ℂ (⟨Sᶜ, hS.isClosed.isOpen_compl⟩ : TopologicalSpace.Opens X))
-
-omit [HasGroupoid X (translationGroupoid ℂ)] in
-/-- The preferred chart at a point of the complement of `S` is the restriction of the preferred
-chart of `X` there. -/
-theorem complChartedSpace_chartAt_eq (hS : S.Finite) (q : ↥Sᶜ) :
-    letI := complChartedSpace hS
-    chartAt ℂ q = (chartAt ℂ (q : X)).subtypeRestr
-      (s := ⟨Sᶜ, hS.isClosed.isOpen_compl⟩) ⟨q⟩ :=
-  TopologicalSpace.Opens.chartAt_eq (s := ⟨Sᶜ, hS.isClosed.isOpen_compl⟩)
-
-omit [HasGroupoid X (translationGroupoid ℂ)] in
-/-- The preferred charts of the complement of `S` have the same values as those of `X`. -/
-theorem complChartedSpace_chartAt_apply (hS : S.Finite) (q y : ↥Sᶜ) :
-    letI := complChartedSpace hS
-    chartAt ℂ q y = chartAt ℂ (q : X) y := by
-  rw [complChartedSpace_chartAt_eq, OpenPartialHomeomorph.subtypeRestr_coe]
-  exact domRestrict_apply _ _ y
-
-/-- The restrictions of the charts of a translation atlas to the complement of a finite set form a
-translation atlas. -/
-theorem hasGroupoid_complChartedSpace (hS : S.Finite) :
-    letI := complChartedSpace hS
-    HasGroupoid ↥Sᶜ (translationGroupoid ℂ) :=
-  inferInstanceAs (HasGroupoid (⟨Sᶜ, hS.isClosed.isOpen_compl⟩ : TopologicalSpace.Opens X)
-    (translationGroupoid ℂ))
-
 /-- In a space with a translation atlas, each point `p` of a finite set `S` has a cone chart of
 multiplicity `1`, for the translation atlas induced on the complement of `S`: the translation chart
 at `p`, normalised to vanish at `p` and restricted to a disc. -/
 theorem exists_isConeChart_one (hS : S.Finite) (p : X) :
-    letI := complChartedSpace hS
+    letI := hS.isClosed.isOpen_compl.chartedSpace ℂ
     ∃ φ, IsConeChart S 1 p φ := by
-  let := complChartedSpace hS
-  have := hasGroupoid_complChartedSpace hS
-  set χ := (chartAt ℂ p).transHomeomorph (Homeomorph.vadd (-chartAt ℂ p p))
-  have hχa (x : X) : χ x = -chartAt ℂ p p + chartAt ℂ p x := rfl
+  let := hS.isClosed.isOpen_compl.chartedSpace ℂ
+  have := hS.isClosed.isOpen_compl.hasGroupoid_chartedSpace (translationGroupoid ℂ)
+  set χ := (chartAt ℂ p).transHomeomorph (Homeomorph.vadd (-chartAt ℂ p p)) with hχ
+  have hχa (x : X) : χ x = -chartAt ℂ p p + chartAt ℂ p x := by simp [hχ]
   have hp : p ∈ χ.source := mem_chart_source ℂ p
   have hp0 : χ p = 0 := by rw [hχa, neg_add_cancel]
   have h0 : (0 : ℂ) ∈ χ.target := hp0 ▸ χ.map_source hp
@@ -289,10 +257,10 @@ theorem exists_isConeChart_one (hS : S.Finite) (p : X) :
     refine inter_mem (χ.open_target.mem_nhds h0) ((χ.symm.continuousAt h0).preimage_mem_nhds ?_)
     refine (hS.subset sdiff_subset).isClosed.isOpen_compl.mem_nhds fun h ↦ h.2 ?_
     rw [← hp0, χ.left_inv hp]
-    rfl
+    exact mem_singleton p
   obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hT
   set φ := χ ≫ₕ OpenPartialHomeomorph.ofSet (Metric.ball 0 r) Metric.isOpen_ball with hφ
-  have hφa (x : X) : φ x = χ x := rfl
+  have hφa (x : X) : φ x = χ x := by simp [hφ]
   have hφs {x : X} : x ∈ φ.source ↔ x ∈ χ.source ∧ χ x ∈ Metric.ball (0 : ℂ) r := by simp [hφ]
   refine ⟨φ, hφs.2 ⟨hp, by simp [hp0, hr]⟩, hp0, ⟨r, hr, ?_⟩, fun q hq hqS ↦ ?_, fun q hq ↦ ?_⟩
   · ext z
@@ -308,7 +276,7 @@ theorem exists_isConeChart_one (hS : S.Finite) (p : X) :
       (continuous_subtypeVal.continuousAt.preimage_mem_nhds (φ.open_source.mem_nhds hq))
     filter_upwards [continuous_subtypeVal.continuousAt.eventually hc] with y hy
     rw [pow_one, Nat.cast_one, div_one, hφa, hχa, hy, add_assoc,
-      complChartedSpace_chartAt_apply]
+      IsOpen.chartedSpace_chartAt_apply]
 
 omit [T1Space X] in
 /-- A chart that is a translation chart off a countable set is a translation chart: the points of
@@ -319,16 +287,11 @@ theorem mem_maximalAtlas_translationGroupoid_of_countable_of_eventuallyEq_add_ch
     φ ∈ (translationGroupoid ℂ).maximalAtlas X := by
   refine mem_maximalAtlas_smulGroupoid_iff.2 fun p hp ↦ ?_
   set χ := chartAt ℂ p
-  set T := χ.symm ≫ₕ φ with hT
+  set T := χ.symm ≫ₕ φ
   have hoff (v : ℂ) (hv : v ∈ T.source) (hvS : v ∉ χ '' S) : HasDerivAt T 1 v := by
-    obtain ⟨c, hc⟩ := h (χ.symm v) hv.2 fun h ↦ hvS ⟨_, h, χ.right_inv hv.1⟩
-    obtain ⟨d, hd⟩ := exists_add_eventuallyEq_chartAt (chart_mem_atlas ℂ p) (χ.map_target hv.1)
-    refine ((hasDerivAt_id v).const_add (c - d)).congr_of_eventuallyEq ?_
-    filter_upwards [(χ.continuousAt_symm hv.1).eventually (hc.and hd),
-      χ.open_target.mem_nhds hv.1] with w hw hwt
-    have h₁ : w = d + chartAt ℂ (χ.symm v) (χ.symm w) := (χ.right_inv hwt).symm.trans hw.2
-    simp only [hT, OpenPartialHomeomorph.coe_trans, Function.comp_apply, hw.1, id_eq]
-    linear_combination -h₁
+    obtain ⟨c, hc⟩ := exists_symm_trans_eventuallyEq_add (chart_mem_atlas ℂ p) hv.1
+      (h (χ.symm v) hv.2 fun h ↦ hvS ⟨_, h, χ.right_inv hv.1⟩)
+    exact ((hasDerivAt_id' v).const_add c).congr_of_eventuallyEq hc
   have hTG : T ∈ translationGroupoid ℂ := mem_translationGroupoid_iff_hasDerivAt.2 fun w hw ↦ by
     have hc := hS.image χ
     have hA := Complex.analyticOnNhd_of_differentiable_off_countable T.open_source hc T.continuousOn
@@ -458,8 +421,8 @@ surface without cone points. -/
 noncomputable def ofMarkedPoints (S : Set X) (hS : S.Finite) : TranslationSurface X where
   conePoints := S
   finite_conePoints := hS
-  translationAtlas := complChartedSpace hS
-  hasGroupoid := hasGroupoid_complChartedSpace hS
+  translationAtlas := hS.isClosed.isOpen_compl.chartedSpace ℂ
+  hasGroupoid := hS.isClosed.isOpen_compl.hasGroupoid_chartedSpace (translationGroupoid ℂ)
   multiplicity _ := 1
   multiplicity_pos _ := one_pos
   exists_isConeChart p := exists_isConeChart_one hS p
@@ -471,19 +434,22 @@ theorem conePoints_ofMarkedPoints (S : Set X) (hS : S.Finite) :
   rfl
 
 /-- The preferred translation chart of `ofMarkedPoints S hS` at a point outside `S` is the
-restriction of the preferred chart of `X` there. -/
+inclusion followed by the preferred chart of `X` there. -/
 theorem chartAt_ofMarkedPoints (S : Set X) (hS : S.Finite)
     (q : ↥(ofMarkedPoints S hS).conePointsᶜ) :
-    chartAt ℂ q = (chartAt ℂ (q : X)).subtypeRestr
-      (s := ⟨_, (ofMarkedPoints S hS).isOpen_compl_conePoints⟩) ⟨q⟩ :=
-  complChartedSpace_chartAt_eq hS q
+    haveI : Nonempty ↥(ofMarkedPoints S hS).conePointsᶜ := ⟨q⟩
+    chartAt ℂ q = ((ofMarkedPoints S hS).isOpen_compl_conePoints.isOpenEmbedding_subtypeVal
+      |>.toOpenPartialHomeomorph _).trans (chartAt ℂ (q : X)) :=
+  -- By definition the cone points of `ofMarkedPoints S hS` are the points of `S`, and its
+  -- translation atlas is the atlas of the open subset `Sᶜ` of `X`.
+  hS.isClosed.isOpen_compl.chartedSpace_chartAt q
 
 /-- The preferred translation charts of `ofMarkedPoints S hS` have the same values as those
 of `X`. -/
 @[simp]
 theorem chartAt_ofMarkedPoints_apply (S : Set X) (hS : S.Finite)
-    (q y : ↥(ofMarkedPoints S hS).conePointsᶜ) : chartAt ℂ q y = chartAt ℂ (q : X) y :=
-  complChartedSpace_chartAt_apply hS q y
+    (q y : ↥(ofMarkedPoints S hS).conePointsᶜ) : chartAt ℂ q y = chartAt ℂ (q : X) y := by
+  simp [chartAt_ofMarkedPoints]
 
 /-- A marked point has multiplicity `1`. -/
 @[simp]
@@ -504,21 +470,21 @@ theorem atlas_ofMarkedPoints_subset_maximalAtlas (S : Set X) (hS : S.Finite) :
   intro e he
   refine mem_maximalAtlas_translationGroupoid_of_countable_of_eventuallyEq_add_chartAt
     hS.countable fun q hq hqS ↦ ?_
-  have hemb : IsOpenEmbedding (Subtype.val : ↥Sᶜ → X) :=
-    hS.isClosed.isOpen_compl.isOpenEmbedding_subtypeVal
-  -- By definition the cone points of `ofMarkedPoints S hS` are the points of `S`.
-  let := complChartedSpace hS
-  have := hasGroupoid_complChartedSpace hS
-  -- It is enough to compare `e` with the translation chart on the complement of `S`.
-  suffices h : ∃ c : ℂ, (fun y : ↥Sᶜ ↦ e y) =ᶠ[𝓝 ⟨q, hqS⟩]
-      fun y ↦ c + chartAt ℂ (⟨q, hqS⟩ : ↥Sᶜ) y by
+  have hqS' : q ∈ (ofMarkedPoints S hS).conePointsᶜ := by simpa using hqS
+  have hemb := (ofMarkedPoints S hS).isOpen_compl_conePoints.isOpenEmbedding_subtypeVal
+  -- It is enough to compare `e` with the translation chart on the complement of the cone points.
+  suffices h : ∃ c : ℂ, (fun y : ↥(ofMarkedPoints S hS).conePointsᶜ ↦ e y) =ᶠ[𝓝 ⟨q, hqS'⟩]
+      fun y ↦ c + chartAt ℂ (⟨q, hqS'⟩ : ↥(ofMarkedPoints S hS).conePointsᶜ) y by
     obtain ⟨c, hc⟩ := h
-    exact ⟨c, by rw [← hemb.map_nhds_eq ⟨q, hqS⟩]; exact hc⟩
+    refine ⟨c, ?_⟩
+    rw [EventuallyEq, ← hemb.map_nhds_eq ⟨q, hqS'⟩, eventually_map]
+    filter_upwards [hc] with y hy
+    rw [hy, chartAt_ofMarkedPoints_apply]
   rcases (ofMarkedPoints S hS).mem_atlas_iff.1 he with ⟨e₀, he₀, rfl⟩ | ⟨p, hp⟩
   · obtain ⟨y, hy, rfl⟩ := hq
     obtain ⟨c, hc⟩ := exists_add_eventuallyEq_chartAt he₀ hy
     exact ⟨c, hc.mono fun z hz ↦ (e₀.liftOpenEmbedding_apply hemb).trans hz⟩
-  · obtain ⟨c, hc⟩ := hp.exists_eventuallyEq (q := ⟨q, hqS⟩) hq
+  · obtain ⟨c, hc⟩ := hp.exists_eventuallyEq (q := ⟨q, hqS'⟩) hq
     simp only [multiplicity_ofMarkedPoints, pow_one, Nat.cast_one, div_one] at hc
     exact ⟨c, hc⟩
 
