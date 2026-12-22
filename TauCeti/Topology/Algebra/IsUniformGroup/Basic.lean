@@ -15,7 +15,8 @@ import Mathlib.Topology.Algebra.UniformConvergence
 
 In a commutative uniform group, a finite product of families converging locally uniformly on a
 set converges locally uniformly to the product of the limits
-(`TendstoLocallyUniformlyOn.finsetProd`, additively `TendstoLocallyUniformlyOn.finsetSum`). Uniformly convergent families also admit finite sums (`TendstoUniformly.finsetSum`).
+(`TendstoLocallyUniformlyOn.finsetProd`, additively `TendstoLocallyUniformlyOn.finsetSum`).
+Uniformly convergent families also admit finite sums (`TendstoUniformly.finsetSum`).
 -/
 
 public section
@@ -51,5 +52,6 @@ theorem TendstoUniformly.finsetSum {α ι κ X : Type*} [UniformSpace α] [AddCo
   have hbundled k hk : Tendsto (fun i ↦ UniformFun.ofFun (F k i)) l
       (nhds (UniformFun.ofFun (f k))) :=
     UniformFun.tendsto_iff_tendstoUniformly.2 (h k hk)
-  simpa only [Function.comp_def, ← UniformFun.ofFun_sum, UniformFun.toFun_ofFun, Finset.sum_fn] using
+  simpa only [Function.comp_def, ← UniformFun.ofFun_sum, UniformFun.toFun_ofFun,
+    Finset.sum_fn] using
     UniformFun.tendsto_iff_tendstoUniformly.1 (tendsto_finsetSum t hbundled)

@@ -15,7 +15,8 @@ import TauCeti.Topology.Algebra.IsUniformGroup.Basic
 # Smooth approximation of compactly supported `C¹` functions in `C¹`
 
 A compactly supported `C¹` function `ζ` on a boundaryless manifold with a continuous
-Riemannian metric is the uniform limit of smooth functions `ζₙ`, all supported in one compact subset of a prescribed open neighbourhood of the support,
+Riemannian metric is the uniform limit of smooth functions `ζₙ`, all supported in one
+compact subset of a prescribed open neighbourhood of the support,
 whose gradients converge uniformly to that of `ζ` in the Riemannian norm
 (`ContMDiff.exists_contMDiff_tendstoUniformly_mgradient`). This is how an inequality proved
 for smooth compactly supported test functions, such as a stability inequality, passes to
@@ -101,7 +102,8 @@ variable [J.Boundaryless] [T2Space N]
 function is the uniform limit of smooth functions supported in one compact subset of any
 prescribed open neighbourhood of its support. The gradients converge uniformly in the
 Riemannian norm. -/
-theorem _root_.ContMDiff.exists_contMDiff_tendstoUniformly_mgradient {ζ : N → ℝ} (hζ : ContMDiff J 𝓘(ℝ) 1 ζ)
+theorem _root_.ContMDiff.exists_contMDiff_tendstoUniformly_mgradient {ζ : N → ℝ}
+    (hζ : ContMDiff J 𝓘(ℝ) 1 ζ)
     (hc : HasCompactSupport ζ) {U : Set N} (hU : IsOpen U) (hζU : tsupport ζ ⊆ U) :
     ∃ (ζs : ℕ → N → ℝ) (K : Set N), IsCompact K ∧ K ⊆ U ∧
       (∀ n, ContMDiff J 𝓘(ℝ) ∞ (ζs n) ∧ tsupport (ζs n) ⊆ K) ∧
