@@ -27,6 +27,13 @@ Standardness is invariant under unitary transport: if the
 comparison `rightDualIso P Q` between the right duals of two exact pairings `P` and `Q` of `X`
 is unitary and `P` is standard, then so is `Q`.
 
+Mates and tensor products are compatible with the dagger of exact pairings: the mate of `(hᘁ)†`
+with respect to the dagger pairings is `h†` (`CategoryTheory.ExactPairing.rightMate_dagger`), and
+the dagger of a tensor product pairing is the reversed tensor product of the daggers
+(`CategoryTheory.ExactPairing.dagger_tensor`). In a dagger monoidal category with chosen right
+duals, the dagger pairings make each `Xᘁ` a left dual of `X`, which gives a rigid structure
+(`TauCeti.rigidCategoryOfDagger`).
+
 ## References
 
 * R. Longo and J. E. Roberts, *A theory of dimension*, §3.
@@ -120,6 +127,53 @@ theorem IsStandard.of_isUnitary_rightDualIso_hom {P : ExactPairing X Y} (hP : P.
 
 end Transport
 
+section DaggerMate
+
+variable [DaggerMonoidalCategory C]
+
+/-- With respect to the dagger pairings, the mate of the dagger of the mate of `h` is the dagger
+of `h`. -/
+theorem rightMate_dagger {X X' Y Y' : C} (pX : ExactPairing X X') (pY : ExactPairing Y Y')
+    (h : Y ⟶ X) :
+    rightMate pY.dagger pX.dagger (dagger (rightMate pY pX h)) = dagger h := by
+  refine @rightHom_ext C _ _ Y' Y X pY.dagger _ _ ?_
+  rw [rightMate_comp_evaluation, dagger_evaluation, dagger_evaluation, ← dagger_whiskerLeft,
+    ← TauCeti.dagger_comp, coevaluation_comp_rightMate, TauCeti.dagger_comp, dagger_whiskerRight]
+
+/-- If the comparison between two right duals of `X` is unitary, then its mate with respect to the
+dagger pairings is the identity. -/
+theorem rightMate_dagger_rightDualIso_hom {X Y₁ Y₂ : C} (p₁ : ExactPairing X Y₁)
+    (p₂ : ExactPairing X Y₂) (h : IsUnitary (rightDualIso p₁ p₂).hom) :
+    rightMate p₁.dagger p₂.dagger (rightDualIso p₁ p₂).hom = 𝟙 X := by
+  have h' : (rightDualIso p₁ p₂).hom = dagger (rightMate p₁ p₂ (𝟙 X)) := by
+    rw [← rightDualIso_inv, ← (rightDualIso p₁ p₂).dagger_hom_eq_inv_of_isUnitary h,
+      dagger_dagger]
+  rw [h', rightMate_dagger, dagger_id]
+
+/-- The dagger of the self-pairing of the unit is the self-pairing of the unit. -/
+@[simp]
+theorem dagger_exactPairingUnit :
+    (exactPairingUnit : ExactPairing (𝟙_ C) (𝟙_ C)).dagger = exactPairingUnit := by
+  refine ext_of_evaluation_eq _ _ ?_
+  rw [dagger_evaluation, TauCeti.ExactPairing.unit_coevaluation,
+    TauCeti.ExactPairing.unit_evaluation, dagger_rightUnitor_inv]
+
+/-- The dagger of a tensor product pairing is the tensor product, in the reverse order, of the
+dagger pairings. -/
+@[simp]
+theorem dagger_tensor {X X' Y Y' : C} (pX : ExactPairing X X') (pY : ExactPairing Y Y') :
+    (tensor : ExactPairing (X ⊗ Y) (Y' ⊗ X')).dagger =
+      @tensor C _ _ Y' X' Y X pY.dagger pX.dagger := by
+  refine ext_of_evaluation_eq _ _ ?_
+  rw [dagger_evaluation, tensor_coevaluation_eq_comp,
+    @tensor_evaluation_eq_comp C _ _ Y' X' Y X pY.dagger pX.dagger, dagger_evaluation,
+    dagger_evaluation]
+  simp only [TauCeti.dagger_comp, dagger_whiskerLeft, dagger_whiskerRight, dagger_associator_hom,
+    dagger_associator_inv, dagger_rightUnitor_inv]
+  monoidal
+
+end DaggerMate
+
 variable [Preadditive C] [MonoidalPreadditive C]
 
 /-- For an object with scalar endomorphisms it suffices to compare the two closed loops. -/
@@ -131,3 +185,37 @@ theorem isStandard_iff_of_surjective (P : ExactPairing X Y) {R : Type*} [CommSem
   simp [h]
 
 end CategoryTheory.ExactPairing
+
+namespace TauCeti
+
+open CategoryTheory.ExactPairing
+
+variable {C : Type*} [Category* C] [MonoidalCategory C] [DaggerCategory C]
+  [DaggerMonoidalCategory C] [RightRigidCategory C]
+
+variable (C) in
+/-- The rigid structure on a dagger monoidal category with chosen right duals in which the left
+dual of `X` is `Xᘁ`, paired with `X` through the daggers of the chosen evaluation and
+coevaluation. Not an instance: it would compete with any given left duals. -/
+@[expose, instance_reducible]
+def rigidCategoryOfDagger : RigidCategory C where
+  toRightRigidCategory := ‹_›
+  leftDual X :=
+    { leftDual := Xᘁ
+      exact := (HasRightDual.exact (X := X)).dagger }
+
+/-- The evaluation of the left dual of `X` in `TauCeti.rigidCategoryOfDagger` is the dagger of the
+coevaluation of `(X, Xᘁ)`. -/
+theorem rigidCategoryOfDagger_evaluation (X : C) :
+    letI := rigidCategoryOfDagger C
+    ε_ (ᘁX) X = dagger (η_ X Xᘁ) :=
+  dagger_evaluation _
+
+/-- The coevaluation of the left dual of `X` in `TauCeti.rigidCategoryOfDagger` is the dagger of
+the evaluation of `(X, Xᘁ)`. -/
+theorem rigidCategoryOfDagger_coevaluation (X : C) :
+    letI := rigidCategoryOfDagger C
+    η_ (ᘁX) X = dagger (ε_ X Xᘁ) :=
+  dagger_coevaluation _
+
+end TauCeti
