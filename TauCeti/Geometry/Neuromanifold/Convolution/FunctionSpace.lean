@@ -25,6 +25,8 @@ multiplicity, plus the degree deficit `k - 1 - natDegree (ofFn k u)`. When `K` i
 the roots in `K` and the point at infinity, counted with the degree deficit. The zero form vanishes
 on the whole projective line; for `u = 0` the same formula gives the conventional value `k - 1`
 (`TauCeti.Neuromanifold.projectiveRootCount_zero`), which is at least every bound considered below.
+The count is at least `k - 1` exactly when the filter polynomial splits
+(`TauCeti.Neuromanifold.sub_one_le_projectiveRootCount_iff_splits`).
 
 Let `A` be a linear convolutional network over a real closed field `K` (for instance `ℝ`): bias
 free, with identity hidden activations, every stride `1`, positive filter lengths `k_i` and a
@@ -56,7 +58,7 @@ Kohn–Merkh–Montúfar–Trager:
 * `ConvolutionSpec.realizedFunctions_realizeWeights_of_depth_two`: over a field of characteristic
   other than two, two such layers realize exactly the filters `a X² + b X + c` whose discriminant
   `b² - 4 a c` is a square; over `ℝ`, these are the filters with nonnegative discriminant
-  (`ConvolutionSpec.realizedFunctions_realizeWeights_of_depth_two_of_isRealClosed`).
+  (`ConvolutionSpec.realizedFunctions_realizeWeights_depth_two_of_filterLength_le_two`).
 
 ## References
 
@@ -103,6 +105,19 @@ of degree less than `k`. -/
 theorem projectiveRootCount_toFn {k : ℕ} {P : K[X]} (hP : P.natDegree < k) :
     projectiveRootCount (toFn k P) = P.roots.card + (k - 1 - P.natDegree) := by
   rw [projectiveRootCount_def, ofFn_comp_toFn_eq_id_of_natDegree_lt hP]
+
+/-- A filter of length `k` has projective root count at least `k - 1`, the degree of its binary
+form, exactly when its filter polynomial splits over `K`, that is, when it has as many roots in `K`
+as its degree. The zero filter is among these filters. -/
+theorem sub_one_le_projectiveRootCount_iff_splits {k : ℕ} (u : Fin k → K) :
+    k - 1 ≤ projectiveRootCount u ↔ (ofFn k u).Splits := by
+  have hdeg : (ofFn k u).natDegree ≤ k - 1 := by
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · simp [ofFn_zero']
+    · exact Nat.le_sub_one_of_lt (ofFn_natDegree_lt hk u)
+  have := (ofFn k u).card_roots'
+  rw [projectiveRootCount_def, splits_iff_card_roots]
+  omega
 
 end RootCount
 
@@ -242,7 +257,7 @@ theorem realizedFunctions_realizeWeights_of_depth_two [NeZero (2 : K)] (A : Conv
 Example 2.4). Over an ordered real closed field such as `ℝ`, the network of
 `ConvolutionSpec.realizedFunctions_realizeWeights_of_depth_two` realizes exactly the valid
 convolutions whose filter polynomial `a X² + b X + c` has a nonnegative discriminant. -/
-theorem realizedFunctions_realizeWeights_of_depth_two_of_isRealClosed [LinearOrder K]
+theorem realizedFunctions_realizeWeights_depth_two_of_filterLength_le_two [LinearOrder K]
     [IsStrictOrderedRing K] [IsRealClosed K] (A : ConvolutionSpec K 2)
     (hact : ∀ j, A.activation j = id) (hs : ∀ i, A.stride i = 1)
     (hk : ∀ i, 0 < A.filterLength i) (hk₂ : ∀ i, A.filterLength i ≤ 2)

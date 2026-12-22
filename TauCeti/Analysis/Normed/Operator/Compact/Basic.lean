@@ -21,7 +21,7 @@ perturbations of the identity. It also shows that the compact operators form a t
 the algebra of bounded operators, that a compact operator descends to a compact operator on the
 quotient by a submodule of its kernel, and characterizes compact operators into complete spaces by
 total boundedness of the image of a closed ball; in particular the range of a compact operator is
-separable.
+separable, and so is a target space in which that range is dense.
 
 The ideal property also controls perturbations that are compact only relative to an operator `T`:
 if `K T` is compact, then replacing `F` by `F + K` keeps `(F² - 1) T` compact, provided `[F, T]`
@@ -45,6 +45,8 @@ the compact perturbations of Fredholm modules.
 * `IsCompactOperator.totallyBounded_image_closedBall`: a compact operator maps closed balls to
   totally bounded sets.
 * `IsCompactOperator.isSeparable_range`: the range of a compact operator is separable.
+* `IsCompactOperator.separableSpace_of_denseRange`: the target of a compact operator of dense range
+  is separable.
 * `ContinuousLinearMap.norm_mkQL_span_comp_le_of_isCover`: quotienting the target by the span of
   the centres of an `ε`-cover of the image of the unit ball leaves an operator of norm at most
   `‖c‖ ε`, for any scalar `c` with `1 < ‖c‖`.
@@ -206,6 +208,13 @@ theorem IsCompactOperator.isSeparable_range [(uniformity M₂).IsCountablyGenera
     (hf : IsCompactOperator f) : TopologicalSpace.IsSeparable (Set.range f) := by
   rw [← Set.image_univ, ← Metric.iUnion_closedBall_nat 0, Set.image_iUnion]
   exact .iUnion fun n ↦ (hf.totallyBounded_image_closedBall n).isSeparable
+
+/-- The target space of a compact operator of dense range is separable, when its uniformity is
+countably generated. -/
+theorem IsCompactOperator.separableSpace_of_denseRange [(uniformity M₂).IsCountablyGenerated]
+    (hf : IsCompactOperator f) (hd : DenseRange f) : TopologicalSpace.SeparableSpace M₂ := by
+  rw [← TopologicalSpace.isSeparable_univ_iff, ← hd.closure_range]
+  exact hf.isSeparable_range.closure
 
 end TotallyBounded
 

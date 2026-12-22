@@ -114,19 +114,33 @@ theorem measurable_coordinateFluxIntegrand (g : EuclideanSpace ℝ (Fin n) → F
   rw [funext (coordinateFluxIntegrand_def g)]
   fun_prop
 
+/-- Coefficients whose derivatives are `O(u)` along a filter have flux density `O(u)`. -/
+theorem isBigO_coordinateFluxIntegrand {l : Filter (EuclideanSpace ℝ (Fin n))}
+    {u : EuclideanSpace ℝ (Fin n) → ℝ} {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
+    (hg : ∀ i j, (fun x ↦ fderiv ℝ (fun y ↦ g y i j) x) =O[l] u) :
+    coordinateFluxIntegrand g =O[l] u := by
+  have hD (i j k : Fin n) : (fun x ↦ fderiv ℝ (fun y ↦ g y i j) x (EuclideanSpace.single k 1))
+      =O[l] u :=
+    ((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single k 1)).isBigO_comp _ _).trans (hg i j)
+  rw [funext (coordinateFluxIntegrand_def g)]
+  refine Asymptotics.IsBigO.fun_sum fun j _ ↦ ?_
+  simpa using (Asymptotics.IsBigO.fun_sum fun i _ ↦ (hD i j i).sub (hD i i j)).mul
+    (EuclideanSpace.isBigO_apply_div_norm l j)
+
 /-- Coefficients with derivatives `o(|x|⁻¹)` at infinity have flux density `o(|x|⁻¹)`. -/
 theorem isLittleO_coordinateFluxIntegrand {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
     (hg : ∀ i j, (fun x ↦ fderiv ℝ (fun y ↦ g y i j) x) =o[Bornology.cobounded _]
       fun x ↦ ‖x‖⁻¹) :
-    coordinateFluxIntegrand g =o[Bornology.cobounded _] fun x ↦ ‖x‖⁻¹ := by
-  have hD (i j k : Fin n) : (fun x ↦ fderiv ℝ (fun y ↦ g y i j) x (EuclideanSpace.single k 1))
-      =o[Bornology.cobounded _] fun x ↦ ‖x‖⁻¹ :=
-    ((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single k 1)).isBigO_comp _ _).trans_isLittleO
-      (hg i j)
-  rw [funext (coordinateFluxIntegrand_def g)]
-  refine Asymptotics.IsLittleO.fun_sum fun j _ ↦ ?_
-  simpa using ((Asymptotics.IsLittleO.fun_sum fun i _ ↦ (hD i j i).sub (hD i i j))).mul_isBigO
-    (EuclideanSpace.isBigO_apply_div_norm _ j)
+    coordinateFluxIntegrand g =o[Bornology.cobounded _] fun x ↦ ‖x‖⁻¹ :=
+  (isBigO_coordinateFluxIntegrand (u := fun x ↦ ∑ i, ∑ j, ‖fderiv ℝ (fun y ↦ g y i j) x‖)
+    fun i j ↦ .of_norm_left <| Asymptotics.isBigO_of_le _ fun x ↦ by
+      rw [norm_norm, Real.norm_of_nonneg (by positivity)]
+      exact (Finset.single_le_sum (f := fun j ↦ ‖fderiv ℝ (fun y ↦ g y i j) x‖)
+        (fun _ _ ↦ norm_nonneg _) (Finset.mem_univ j)).trans
+        (Finset.single_le_sum (f := fun i ↦ ∑ j, ‖fderiv ℝ (fun y ↦ g y i j) x‖)
+          (fun _ _ ↦ by positivity) (Finset.mem_univ i))).trans_isLittleO
+    (Asymptotics.IsLittleO.fun_sum fun i _ ↦ Asymptotics.IsLittleO.fun_sum fun j _ ↦
+      (hg i j).norm_left)
 
 /-- Continuous coefficient derivatives give a continuous flux density on sets avoiding the
 origin. -/
@@ -206,6 +220,15 @@ theorem normalizedCoordinateFlux_eventuallyEq_of_eqOn
     {g g' : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {R : ℝ} (h : EqOn g g' {x | R < ‖x‖}) :
     normalizedCoordinateFlux g =ᶠ[atTop] normalizedCoordinateFlux g' :=
   (eventually_gt_atTop R).mono fun _ hr ↦ normalizedCoordinateFlux_congr_of_eqOn h hr
+
+/-- In dimension at most one the normalized flux vanishes: for `n = 1` the normalization
+`2 (n - 1)` is zero, and for `n = 0` the flux density is an empty sum. -/
+theorem normalizedCoordinateFlux_eq_zero_of_le_one (hn : n ≤ 1)
+    (g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ) (r : ℝ) :
+    normalizedCoordinateFlux g r = 0 := by
+  rcases Nat.le_one_iff_eq_zero_or_eq_one.1 hn with rfl | rfl
+  · simp [normalizedCoordinateFlux_def, coordinateFluxIntegrand_def]
+  · simp [normalizedCoordinateFlux_def]
 
 /-- If the flux density is constant, equal to `c`, on the sphere of radius `r > 0`, then the
 normalized flux at radius `r` is `r ^ (n - 1) c / (2 (n - 1))`. -/
