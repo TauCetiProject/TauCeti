@@ -94,12 +94,9 @@ theorem gaussianPerimeter_eq_setLIntegral_frontier (hn : 2 ≤ finrank ℝ F)
 dimension: `e^{−W}` is bounded on its compact frontier and its Euclidean perimeter is finite. For an
 unbounded Lipschitz domain this can fail, as for a half-space with the weight `0`. -/
 theorem weightedPerimeter_lt_top (hW : ContDiff ℝ 1 W) (hΩ : Ω.IsLipschitzDomain E)
-    (hb : Bornology.IsBounded Ω) : weightedPerimeter W ⊤ Ω < ∞ := by
-  have hfr : IsCompact (frontier Ω) :=
-    hb.isCompact_closure.of_isClosed_subset isClosed_frontier frontier_subset_closure
-  obtain ⟨M, hM⟩ := (hfr.image hW.continuous.neg.rexp).bddAbove
-  exact (weightedPerimeter_le_ofReal_mul_perimeter hW hΩ.isOpen.measurableSet.nullMeasurableSet
-    fun x hx ↦ hM (mem_image_of_mem _ hx.1)).trans_lt
-      (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hΩ.perimeter_lt_top hb))
+    (hb : Bornology.IsBounded Ω) : weightedPerimeter W ⊤ Ω < ∞ :=
+  weightedPerimeter_lt_top_of_isBounded_frontier_inter hW
+    hΩ.isOpen.measurableSet.nullMeasurableSet
+    (hb.closure.subset (inter_subset_left.trans frontier_subset_closure)) (hΩ.perimeter_lt_top hb)
 
 end Set.IsLipschitzDomain
