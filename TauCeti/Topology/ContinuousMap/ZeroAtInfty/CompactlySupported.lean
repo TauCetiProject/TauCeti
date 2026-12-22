@@ -16,9 +16,11 @@ import Mathlib.Topology.UrysohnsLemma
 * `ZeroAtInftyContinuousMap.exists_compactlySupported_norm_sub_le`: on a locally compact regular
   space, every `g : C₀(X, E)` is uniformly within `ε` of a compactly supported function, obtained by
   cutting `g` off outside a compact set.
-* `ZeroAtInftyContinuousMap.exists_eqOn_one_norm_le_one`: on a locally compact regular space, every
-  compact set carries a function vanishing at infinity, with values in a normed `ℝ`-algebra, that
-  equals `1` on it and has norm at most `1`.
+* `IsCompact.exists_zeroAtInfty_eqOn_one_norm_le_one`: on a locally compact regular space, every
+  compact set carries a function vanishing at infinity, with values in a real normed space with an
+  element `1` of norm one, that equals `1` on the set and has norm at most `1`;
+  `ZeroAtInftyContinuousMap.exists_eventually_eq_one_norm_le_one` is the version equal to `1` near
+  a point.
 -/
 
 public section
@@ -47,17 +49,32 @@ theorem exists_compactlySupported_norm_sub_le (g : C₀(X, E)) {ε : ℝ} (hε :
       Real.norm_eq_abs, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 (hφ01 x).2)]
     nlinarith [norm_nonneg (g x), (hφ01 x).1, (hφ01 x).2]
 
+section Cutoff
+
+variable {R : Type*} [SeminormedAddCommGroup R] [NormedSpace ℝ R] [One R] [NormOneClass R]
+
 /-- **Urysohn cutoffs vanishing at infinity.** On a locally compact regular space, every compact
-set `K` carries a function vanishing at infinity, with values in a normed `ℝ`-algebra whose unit
-has norm one, that equals `1` on `K` and has norm at most `1`. -/
-theorem exists_eqOn_one_norm_le_one {R : Type*} [SeminormedRing R] [NormedAlgebra ℝ R]
-    [NormOneClass R] {K : Set X} (hK : IsCompact K) : ∃ u : C₀(X, R), Set.EqOn u 1 K ∧ ‖u‖ ≤ 1 := by
+set `K` carries a function vanishing at infinity, with values in a real normed space with an
+element `1` of norm one, that equals `1` on `K` and has norm at most `1`. -/
+theorem _root_.IsCompact.exists_zeroAtInfty_eqOn_one_norm_le_one {K : Set X} (hK : IsCompact K) :
+    ∃ u : C₀(X, R), Set.EqOn u 1 K ∧ ‖u‖ ≤ 1 := by
   obtain ⟨φ, hφK, -, hφc, hφ01⟩ := exists_continuous_one_zero_of_isCompact hK isClosed_empty
     (Set.disjoint_empty K)
-  refine ⟨⟨⟨fun x ↦ algebraMap ℝ R (φ x), (continuous_algebraMap ℝ R).comp φ.continuous⟩,
-    (hφc.comp_left (map_zero (algebraMap ℝ R))).is_zero_at_infty⟩, fun x hx ↦ ?_,
+  refine ⟨⟨⟨fun x ↦ φ x • (1 : R), φ.continuous.smul continuous_const⟩,
+    (hφc.smul_right (f' := fun _ ↦ (1 : R))).is_zero_at_infty⟩, fun x hx ↦ ?_,
     (norm_le zero_le_one).2 fun x ↦ ?_⟩
   · simp [hφK hx]
-  · simpa [norm_algebraMap', abs_of_nonneg (hφ01 x).1] using (hφ01 x).2
+  · simpa [norm_smul, abs_of_nonneg (hφ01 x).1] using (hφ01 x).2
+
+/-- **Urysohn cutoffs near a point.** On a locally compact regular space, every point carries a
+function vanishing at infinity, with values in a real normed space with an element `1` of norm
+one, that equals `1` near the point and has norm at most `1`. -/
+theorem exists_eventually_eq_one_norm_le_one (x : X) :
+    ∃ u : C₀(X, R), (∀ᶠ y in 𝓝 x, u y = 1) ∧ ‖u‖ ≤ 1 := by
+  obtain ⟨K, hK, hKx⟩ := exists_compact_mem_nhds x
+  obtain ⟨u, hu, hu1⟩ := hK.exists_zeroAtInfty_eqOn_one_norm_le_one (R := R)
+  exact ⟨u, eventually_of_mem hKx hu, hu1⟩
+
+end Cutoff
 
 end ZeroAtInftyContinuousMap

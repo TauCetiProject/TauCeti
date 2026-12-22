@@ -15,8 +15,8 @@ public import TauCeti.Topology.Order.Interval.LocallyCompact
 Concrete checks of `ZeroAtInftyContinuousMap.multiplierStarAlgEquiv` and of the strict topology
 for the half-open interval `(0, 1]`, whose multiplier algebra is `C_b((0, 1])`:
 
-1. `t ↦ sin (1 / t)` is bounded and continuous on `(0, 1]` but has no limit as `t → 0⁺`, so its
-   multiplier does not lie in `C₀((0, 1], ℂ)` (`sinInv_multiplier_notMem_range_coe`).
+1. `t ↦ sin (1 / t)` is bounded and continuous on `(0, 1]` but does not tend to `0` as `t → 0⁺`,
+   so its multiplier does not lie in `C₀((0, 1], ℂ)` (`sinInv_multiplier_notMem_range_coe`).
 2. The functions `t ↦ (1 - t) ^ n` are bounded by `1` and converge strictly to `0`
    (`tendsto_strict_oneSubPow`), but not in norm, since each has norm at least `1 / 2`
    (`not_tendsto_oneSubPow`).
@@ -94,7 +94,7 @@ theorem not_tendsto_sinInv : ¬ Tendsto sinInv (cocompact (Set.Ioc (0 : ℝ) 1))
 does not come from `C₀((0, 1], ℂ)`. -/
 theorem sinInv_multiplier_notMem_range_coe :
     (multiplierStarAlgEquiv _).symm sinInv ∉ Set.range (DoubleCentralizer.coe ℂ) := by
-  rw [multiplierStarAlgEquiv_symm_mem_range_coe_iff]
+  rw [BoundedContinuousFunction.multiplierStarAlgEquiv_symm_mem_range_coe_iff]
   exact not_tendsto_sinInv
 
 /-! ### 2. Strict convergence without norm convergence -/
@@ -184,26 +184,19 @@ theorem not_tendsto_strict_coordPow (m₀ : 𝓜ₛ(ℂ, C₀(Set.Ioc (0 : ℝ) 
   intro h
   set g₀ := multiplierStarAlgEquiv _ m₀.toDoubleCentralizer
   have hpt (t : Set.Ioc (0 : ℝ) 1) : Tendsto (fun n => coordPow n t) atTop (𝓝 (g₀ t)) := by
-    simpa using tendsto_multiplierStarAlgEquiv_apply_of_tendsto h t
+    simpa using h.tendsto_multiplierStarAlgEquiv_apply t
   have hone : g₀ ⟨1, one_pos, le_rfl⟩ = 1 := tendsto_nhds_unique (hpt _) (by simp)
   have hzero (t : Set.Ioc (0 : ℝ) 1) (ht : (t : ℝ) < 1) : g₀ t = 0 := by
     refine tendsto_nhds_unique (hpt t) ?_
     simpa [Function.comp_def] using (Complex.continuous_ofReal.tendsto 0).comp
       (tendsto_pow_atTop_nhds_zero_of_lt_one t.property.1.le ht)
-  have hs (k : ℕ) : 0 < 1 - 1 / (2 * ((k : ℝ) + 1)) ∧ 1 - 1 / (2 * ((k : ℝ) + 1)) < 1 := by
-    have h₁ : 1 / (2 * ((k : ℝ) + 1)) ≤ 1 / 2 :=
-      one_div_le_one_div_of_le two_pos (by linarith [k.cast_nonneg' (α := ℝ)])
-    have h₂ : 0 < 1 / (2 * ((k : ℝ) + 1)) := by positivity
-    constructor <;> linarith
-  let s (k : ℕ) : Set.Ioc (0 : ℝ) 1 := ⟨_, (hs k).1, (hs k).2.le⟩
-  have hlim : Tendsto s atTop (𝓝 ⟨1, one_pos, le_rfl⟩) := by
-    refine tendsto_subtype_rng.2 ?_
-    simpa [s, mul_comm, div_eq_mul_inv] using
-      (tendsto_one_div_add_atTop_nhds_zero_nat.div_const 2).const_sub (1 : ℝ)
+  obtain ⟨u, -, hu, hulim⟩ := exists_seq_strictMono_tendsto' (zero_lt_one : (0 : ℝ) < 1)
+  let s (k : ℕ) : Set.Ioc (0 : ℝ) 1 := ⟨u k, (hu k).1, (hu k).2.le⟩
+  have hlim : Tendsto s atTop (𝓝 ⟨1, one_pos, le_rfl⟩) := tendsto_subtype_rng.2 hulim
   have h₁ := (g₀.continuous.tendsto _).comp hlim
   rw [hone] at h₁
   have h₀ : Tendsto (g₀ ∘ s) atTop (𝓝 0) := by
-    simp [Function.comp_def, hzero (s _) (hs _).2]
+    simp [Function.comp_def, hzero (s _) (hu _).2]
   exact one_ne_zero (tendsto_nhds_unique h₁ h₀)
 
 /-! ### 4. An oscillating sequence without strict limit -/
@@ -227,7 +220,7 @@ theorem not_tendsto_strict_sinNatMul (m₀ : 𝓜ₛ(ℂ, C₀(Set.Ioc (0 : ℝ)
   let t : Set.Ioc (0 : ℝ) 1 := ⟨Real.pi / 4, by positivity, by linarith [Real.pi_le_four]⟩
   have hpt : Tendsto (fun n => sinNatMul n t) atTop
       (𝓝 (multiplierStarAlgEquiv _ m₀.toDoubleCentralizer t)) := by
-    simpa using tendsto_multiplierStarAlgEquiv_apply_of_tendsto h t
+    simpa using h.tendsto_multiplierStarAlgEquiv_apply t
   have h₀ (k : ℕ) : sinNatMul (8 * k) t = 0 := by
     rw [sinNatMul_apply, show ((8 * k : ℕ) : ℝ) * (Real.pi / 4) = ((2 * k : ℕ) : ℝ) * Real.pi by
       push_cast; ring, Real.sin_nat_mul_pi, Complex.ofReal_zero]
