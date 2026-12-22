@@ -322,15 +322,16 @@ theorem integrable_exp_neg_mul_iff {t : ℝ} :
 /-- The Bochner integral of `e^{-tx}` against the offspring intensity is the Laplace transform,
 read as a real number; both sides vanish when `m(t) = ∞`. -/
 theorem integral_exp_neg_mul (t : ℝ) :
-    ∫ x, Real.exp (-t * x) ∂intensity L = (laplace L t).toReal :=
-  mgf_eq_toReal_lintegral (μ := intensity L) aemeasurable_id (-t)
+    ∫ x, Real.exp (-t * x) ∂intensity L = (laplace L t).toReal := by
+  rw [laplace_def]
+  exact integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ (Real.exp_pos _).le) (by fun_prop)
 
 /-- The Laplace exponent `ψ(t) = TauCeti.logLaplace (intensity L) t` of the offspring intensity is
 the logarithm of its Laplace transform. -/
 theorem logLaplace_intensity (t : ℝ) :
     logLaplace (intensity L) t = Real.log (laplace L t).toReal := by
-  rw [logLaplace_eq_log_mgf, ← integral_exp_neg_mul]
-  rfl
+  rw [logLaplace_eq_log_mgf, mgf, ← integral_exp_neg_mul]
+  simp only [id]
 
 theorem exp_logLaplace {t : ℝ} (ht : Admissible L t) :
     Real.exp (logLaplace (intensity L) t) = (laplace L t).toReal := by
