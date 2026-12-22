@@ -10,6 +10,8 @@ public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Algebra.Module.ZLattice.Scaling
 import TauCeti.Algebra.Module.ZLattice.ShortVectorSpan
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
+import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.NumberTheory.GeometryOfNumbers.Gaussian.Characteristic
 import TauCeti.NumberTheory.GeometryOfNumbers.PlanarTransference
 
@@ -20,7 +22,7 @@ For a full lattice `L` in a Euclidean space of dimension `n ≥ 1` and every ind
 `i`-th Euclidean successive minimum of `L` times the oppositely indexed minimum of its
 inner-product dual `Lᵛ` is at most `n`
 (`ZLattice.successiveMin_mul_successiveMin_dual_rev_le_finrank`). With zero-based indices, the
-minimum paired with `i` is `i.rev`. In dimension at least three the product is even strictly less
+minimum paired with `i` is `i.rev`. In dimension at least two the product is even strictly less
 than `n`
 (`ZLattice.successiveMin_mul_successiveMin_dual_rev_lt_finrank`).
 
@@ -28,9 +30,11 @@ In dimension at least three the proof compares two estimates for the Gaussian ch
 function. After rescaling, suppose the `i`-th minimum of `L` and the paired minimum of `Lᵛ`
 are both at least `√n`. The short vectors of `L` and of `Lᵛ` then span subspaces of total
 dimension less than `n`, so some `u` of norm `√n / 4` is orthogonal to both. Orthogonality to
-the short vectors of `L` keeps the characteristic function at `u` close to `1`, while
-orthogonality to the short vectors of `Lᵛ` makes the Gaussian mass of `u + Lᵛ` small. By Poisson
-summation these are the same quantity, a contradiction. The plane is
+the short vectors of `L` bounds the characteristic function at `u` below by `1` minus a Gaussian
+tail, while orthogonality to the short vectors of `Lᵛ` bounds the relative Gaussian mass
+`ρ(u + Lᵛ) / ρ(Lᵛ)` above by `exp (-π‖u‖²)` plus a Gaussian tail. For `n ≥ 3` the three error
+terms total less than one, but by Poisson summation the characteristic function and the relative
+mass are the same quantity, a contradiction. The plane is
 `ZLattice.successiveMin_mul_successiveMin_dual_rev_le_of_finrank_eq_two`, and on a line the
 product is at most one.
 
@@ -48,15 +52,6 @@ open scoped Pointwise RealInnerProductSpace
 namespace ZLattice
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- A lower bound `1 + x₀ + x₀² / 2 ≥ 1 / q` for `exp x₀` bounds `exp (-x)` by `q` for `x ≥ x₀`. -/
-private theorem exp_neg_le_of_le {x x₀ q : ℝ} (hx₀ : 0 ≤ x₀) (hx : x₀ ≤ x) (hq : 0 < q)
-    (h : 1 ≤ q * (1 + x₀ + x₀ ^ 2 / 2)) : exp (-x) ≤ q := by
-  have h₁ := quadratic_le_exp_of_nonneg hx₀
-  have h₂ : exp (-x) * exp x₀ ≤ 1 := by
-    rw [← exp_add, exp_le_one_iff]
-    linarith
-  nlinarith [exp_pos (-x), exp_pos x₀]
 
 /-- The numerical inequality behind the transference theorem: in dimension `n ≥ 3`, a vector of
 norm `√n / 4` and thresholds `√n` leave the two Gaussian estimates incompatible. -/
@@ -78,15 +73,15 @@ private theorem gaussian_estimates_lt_one {n : ℕ} (hn : 3 ≤ n) :
     ring_nf
   rw [e₁, e₂, e₃]
   have ha : exp (-(π / 16)) ≤ 83 / 100 :=
-    exp_neg_le_of_le (x₀ := 3 / 16) (by norm_num) (by linarith [pi_gt_three]) (by norm_num)
-      (by norm_num)
+    exp_neg_le_of_one_le_mul_quadratic (x₀ := 3 / 16) (by norm_num) (by linarith [pi_gt_three])
+      (by norm_num) (by norm_num)
   have hb : 2 * exp (-(27 * π / 64)) ≤ 66 / 100 := by
-    have := exp_neg_le_of_le (x := 27 * π / 64) (x₀ := 81 / 64) (q := 33 / 100) (by norm_num)
-      (by linarith [pi_gt_three]) (by norm_num) (by norm_num)
+    have := exp_neg_le_of_one_le_mul_quadratic (x := 27 * π / 64) (x₀ := 81 / 64)
+      (q := 33 / 100) (by norm_num) (by linarith [pi_gt_three]) (by norm_num) (by norm_num)
     linarith
   have hc : 2 * exp (-(3 * π / 4)) ≤ 35 / 100 := by
-    have := exp_neg_le_of_le (x := 3 * π / 4) (x₀ := 9 / 4) (q := 35 / 200) (by norm_num)
-      (by linarith [pi_gt_three]) (by norm_num) (by norm_num)
+    have := TauCeti.two_mul_exp_neg_three_pi_div_four_lt_one_div_four
+    rw [neg_mul, neg_div] at this
     linarith
   -- Each base is less than one, so the worst case is `n = 3`.
   have hpow {a q : ℝ} (ha₀ : 0 ≤ a) (haq : a ≤ q) (hq : q ≤ 1) : a ^ n ≤ q ^ 3 :=
@@ -96,29 +91,6 @@ private theorem gaussian_estimates_lt_one {n : ℕ} (hn : 3 ≤ n) :
   have h₃ := hpow (by positivity) hc (by norm_num)
   norm_num at h₁ h₂ h₃
   linarith
-
-/-- On a line, every vector of `L` is an integer multiple of a shortest nonzero vector `v`, so
-`v / ‖v‖²` lies in the dual lattice. -/
-private theorem inv_norm_sq_smul_mem_dual_of_finrank_eq_one
-    (L : Submodule ℤ E) (hE : finrank ℝ E = 1) {v : E} (hv : v ∈ L) (hv₀ : v ≠ 0)
-    (hmin : ∀ z ∈ L, z ≠ 0 → ‖v‖ ≤ ‖z‖) : (‖v‖ ^ 2)⁻¹ • v ∈ dual L := by
-  refine mem_dual.mpr fun y hy ↦ ?_
-  obtain ⟨t, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' v hv₀).mp hE y
-  have hnv : 0 < ‖v‖ := norm_pos_iff.mpr hv₀
-  -- The fractional part of `t` must vanish, or it would give a shorter nonzero vector.
-  have ht : t = ⌊t⌋ := by
-    by_contra hne
-    have hfrac : 0 < t - ⌊t⌋ := lt_of_le_of_ne (sub_nonneg.mpr (Int.floor_le t))
-      (fun h ↦ hne (by linarith))
-    have hz : (t - ⌊t⌋) • v ∈ L := by
-      rw [sub_smul, Int.cast_smul_eq_zsmul ℝ]
-      exact L.sub_mem hy (L.smul_mem _ hv)
-    have hle := hmin _ hz (smul_ne_zero hfrac.ne' hv₀)
-    rw [norm_smul, norm_of_nonneg hfrac.le] at hle
-    nlinarith [Int.lt_floor_add_one t]
-  refine ⟨⌊t⌋, ?_⟩
-  rw [real_inner_smul_left, real_inner_smul_right, real_inner_self_eq_norm_sq, ← ht]
-  field_simp
 
 public section
 
@@ -130,18 +102,17 @@ theorem successiveMin_mul_successiveMin_dual_le_one_of_finrank_eq_one (L : Submo
     [DiscreteTopology L] [IsZLattice ℝ L] (hE : finrank ℝ E = 1) :
     successiveMin L (ConvexBody.closedUnitBall E) ⟨0, by omega⟩ *
       successiveMin (dual L) (ConvexBody.closedUnitBall E) ⟨0, by omega⟩ ≤ 1 := by
-  have hK : 0 ∈ interior (ConvexBody.closedUnitBall E : Set E) :=
-    ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall
-  set d := successiveMin L (ConvexBody.closedUnitBall E) ⟨0, by omega⟩
-  have hd := successiveMin_nonneg L (ConvexBody.closedUnitBall E) ⟨0, by omega⟩
-  obtain ⟨v, hv, hv₀, hvK⟩ := (successiveMin_zero_le_iff L hK (by omega) hd).mp le_rfl
-  have hvd : ‖v‖ ≤ d :=
-    (ConvexBody.mem_smul_iff_norm_le_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall hd).mp hvK
-  have hmin (z : E) (hz : z ∈ L) (hz₀ : z ≠ 0) : ‖v‖ ≤ ‖z‖ :=
-    hvd.trans (firstMinimum_le_norm L (by omega) hz hz₀)
-  have hw := inv_norm_sq_smul_mem_dual_of_finrank_eq_one L hE hv hv₀ hmin
-  have hw₀ : (‖v‖ ^ 2)⁻¹ • v ≠ 0 := smul_ne_zero (by positivity) hv₀
-  have hdual := firstMinimum_le_norm (dual L) (by omega) hw hw₀
+  -- A generator `v` of the rank-one lattice, so that `v / ‖v‖²` lies in the dual.
+  obtain ⟨v, hv, hv₀, hspan⟩ := (rank_submodule_eq_one_iff L).mp
+    (Module.rank_eq_one_iff_finrank_eq_one.mpr ((ZLattice.rank ℝ L).trans hE))
+  have _ : 0 < ‖v‖ := norm_pos_iff.mpr hv₀
+  have hw : (‖v‖ ^ 2)⁻¹ • v ∈ dual L := mem_dual.mpr fun y hy ↦ by
+    obtain ⟨m, rfl⟩ := Submodule.mem_span_singleton.mp (hspan hy)
+    exact ⟨m, by
+      rw [real_inner_smul_left, ← Int.cast_smul_eq_zsmul ℝ, real_inner_smul_right,
+        real_inner_self_eq_norm_sq]
+      field_simp⟩
+  have hdual := firstMinimum_le_norm (dual L) (by omega) hw (smul_ne_zero (by positivity) hv₀)
   rw [norm_smul, norm_of_nonneg (by positivity)] at hdual
   calc
     _ ≤ ‖v‖ * ((‖v‖ ^ 2)⁻¹ * ‖v‖) :=
@@ -149,10 +120,8 @@ theorem successiveMin_mul_successiveMin_dual_le_one_of_finrank_eq_one (L : Submo
         (successiveMin_nonneg _ _ _) (norm_nonneg v)
     _ = 1 := by field_simp
 
-/-- **Banaszczyk's transference theorem in dimension at least three.** For a full lattice in a
-Euclidean space of dimension `n ≥ 3`, the `i`-th Euclidean successive minimum times the
-oppositely indexed minimum of the inner-product dual is strictly less than `n`. -/
-theorem successiveMin_mul_successiveMin_dual_rev_lt_finrank (L : Submodule ℤ E)
+/-- The Gaussian argument for the strict transference bound in dimension at least three. -/
+private theorem successiveMin_mul_successiveMin_dual_rev_lt_finrank_of_three_le (L : Submodule ℤ E)
     [DiscreteTopology L] [IsZLattice ℝ L] (hn : 3 ≤ finrank ℝ E) (i : Fin (finrank ℝ E)) :
     successiveMin L (ConvexBody.closedUnitBall E) i *
       successiveMin (dual L) (ConvexBody.closedUnitBall E) i.rev < finrank ℝ E := by
@@ -202,6 +171,19 @@ theorem successiveMin_mul_successiveMin_dual_rev_lt_finrank (L : Submodule ℤ E
   rw [hu] at hhigh
   nlinarith only [hlow, hhigh, hρ, key]
 
+/-- **Banaszczyk's transference theorem, strict form.** For a full lattice in a Euclidean space of
+dimension `n ≥ 2`, the `i`-th Euclidean successive minimum times the oppositely indexed minimum of
+the inner-product dual is strictly less than `n`. -/
+theorem successiveMin_mul_successiveMin_dual_rev_lt_finrank (L : Submodule ℤ E)
+    [DiscreteTopology L] [IsZLattice ℝ L] (hn : 2 ≤ finrank ℝ E) (i : Fin (finrank ℝ E)) :
+    successiveMin L (ConvexBody.closedUnitBall E) i *
+      successiveMin (dual L) (ConvexBody.closedUnitBall E) i.rev < finrank ℝ E := by
+  rcases hn.eq_or_lt with h2 | h3
+  · refine (successiveMin_mul_successiveMin_dual_rev_le_of_finrank_eq_two L h2.symm i).trans_lt ?_
+    rw [← h2, Nat.cast_ofNat, div_lt_iff₀ (by positivity)]
+    nlinarith [sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num), sqrt_nonneg (3 : ℝ)]
+  · exact successiveMin_mul_successiveMin_dual_rev_lt_finrank_of_three_le L h3 i
+
 /-- **Banaszczyk's transference theorem.** For a full lattice `L` in a Euclidean space of
 dimension `n`, the `i`-th Euclidean successive minimum of `L` times the oppositely indexed
 Euclidean successive minimum of its inner-product dual is at most `n`. With zero-based indices
@@ -211,16 +193,13 @@ theorem successiveMin_mul_successiveMin_dual_rev_le_finrank (L : Submodule ℤ E
     successiveMin L (ConvexBody.closedUnitBall E) i *
       successiveMin (dual L) (ConvexBody.closedUnitBall E) i.rev ≤ finrank ℝ E := by
   have hi := i.isLt
-  rcases (show finrank ℝ E = 1 ∨ finrank ℝ E = 2 ∨ 3 ≤ finrank ℝ E by omega) with h1 | h2 | h3
+  rcases (show finrank ℝ E = 1 ∨ 2 ≤ finrank ℝ E by omega) with h1 | h2
   · have hi₀ : i = ⟨0, by omega⟩ := Fin.ext (by omega)
     have hir : i.rev = ⟨0, by omega⟩ := Fin.ext (by simp only [Fin.val_rev]; omega)
     rw [hir, hi₀]
     exact (successiveMin_mul_successiveMin_dual_le_one_of_finrank_eq_one L h1).trans
       (by simp [h1])
-  · refine (successiveMin_mul_successiveMin_dual_rev_le_of_finrank_eq_two L h2 i).trans ?_
-    rw [h2, Nat.cast_ofNat]
-    exact div_le_self zero_le_two (one_le_sqrt.mpr (by norm_num))
-  · exact (successiveMin_mul_successiveMin_dual_rev_lt_finrank L h3 i).le
+  · exact (successiveMin_mul_successiveMin_dual_rev_lt_finrank L (by omega) i).le
 
 end
 

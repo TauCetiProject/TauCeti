@@ -41,6 +41,11 @@ theorem gaussianSum_def (s : ℝ) (u : E) :
     gaussianSum L s u = ∑' x : L, Real.exp (-(Real.pi / s ^ 2) * ‖u + (x : E)‖ ^ 2) :=
   (rfl)
 
+/-- The unit-scale Gaussian mass of the unshifted lattice, written with the plain weights. -/
+theorem gaussianSum_one_zero :
+    gaussianSum L 1 0 = ∑' x : L, Real.exp (-π * ‖(x : E)‖ ^ 2) := by
+  simp only [gaussianSum_def, one_pow, div_one, zero_add]
+
 /-- The Gaussian sum does not depend on the representative of a lattice coset. -/
 theorem gaussianSum_eq_of_sub_mem (s : ℝ) {u v : E} (h : u - v ∈ L) :
     gaussianSum L s u = gaussianSum L s v := by
@@ -159,6 +164,34 @@ theorem gaussianSum_eq_tsum_dual [MeasurableSpace E] [BorelSpace E] {s : ℝ}
   simp_rw [hF, inv_pow, div_inv_eq_mul, mul_assoc]
   rw [tsum_mul_left]
 
+/-- **Poisson summation in cosine form.** The Gaussian mass of the translate `u + L` at scale `s`
+is `s ^ dim / covolume L` times the cosine-weighted Gaussian sum over the dual lattice at
+reciprocal scale. -/
+theorem gaussianSum_eq_tsum_dual_cos [MeasurableSpace E] [BorelSpace E] {s : ℝ}
+    (hs : 0 < s) (u : E) :
+    gaussianSum L s u = (covolume L)⁻¹ * s ^ finrank ℝ E *
+      ∑' y : dual L, Real.exp (-(π / (s⁻¹) ^ 2) * ‖(y : E)‖ ^ 2) *
+        Real.cos (2 * π * ⟪(y : E), u⟫) := by
+  have h := congrArg Complex.re (gaussianSum_eq_tsum_dual L hs u)
+  have hsum : Summable fun y : dual L ↦
+      (Real.exp (-(π / (s⁻¹) ^ 2) * ‖(y : E)‖ ^ 2) : ℂ) *
+        Complex.exp (2 * π * I * ⟪u, (y : E)⟫) := by
+    refine (summable_exp_neg_mul_norm_add_sq (dual L)
+      (div_pos Real.pi_pos (sq_pos_of_pos (inv_pos.mpr hs))) 0).of_norm_bounded fun y ↦ le_of_eq ?_
+    rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.exp_nonneg _),
+      show 2 * (π : ℂ) * I * ⟪u, (y : E)⟫ = ((2 * π * ⟪u, (y : E)⟫ : ℝ) : ℂ) * I by
+        push_cast; ring,
+      Complex.norm_exp_ofReal_mul_I, mul_one]
+    simp
+  simp only [ofReal_re, ← ofReal_inv, ← ofReal_pow, ← ofReal_mul, re_ofReal_mul,
+    re_tsum hsum] at h
+  rw [h]
+  congr 1
+  refine tsum_congr fun y ↦ ?_
+  rw [show 2 * (π : ℂ) * I * ⟪u, (y : E)⟫ = ((2 * π * ⟪(y : E), u⟫ : ℝ) : ℂ) * I by
+      rw [real_inner_comm]; push_cast; ring,
+    exp_ofReal_mul_I_re, neg_mul]
+
 /-- The unshifted Gaussian sum is the dual sum at reciprocal scale, multiplied by
 `s^dim / covolume L`. -/
 theorem gaussianSum_zero_eq [MeasurableSpace E] [BorelSpace E] {s : ℝ} (hs : 0 < s) :
@@ -247,5 +280,59 @@ theorem tsum_gaussian_outside_sqrt_finrank_le (u : E) :
   have h : -(π - π / (2 : ℝ) ^ 2) = -3 * π / 4 := by ring
   rw [h, mul_comm (finrank ℝ E : ℝ) (-3 * π / 4)]
   ac_rfl
+
+omit [FiniteDimensional ℝ E] [DiscreteTopology L] [IsZLattice ℝ L] in
+/-- A translate by a vector orthogonal to `x` moves `x` perpendicularly away from the origin. -/
+theorem exp_neg_pi_mul_norm_add_sq_of_inner_eq_zero {u x : E} (h : ⟪x, u⟫ = 0) :
+    Real.exp (-π * ‖u + x‖ ^ 2) = Real.exp (-π * ‖u‖ ^ 2) * Real.exp (-π * ‖x‖ ^ 2) := by
+  rw [← Real.exp_add, norm_add_sq_real, real_inner_comm, h]
+  ring_nf
+
+/-- If `u` has norm at most `r` and is orthogonal to every vector of `L` of norm less than `r`,
+then for every `σ ≥ 1` the Gaussian mass of `u + L` is at most
+`exp(-π‖u‖²) + σⁿ exp(-π(1 - 1/σ²)(r - ‖u‖)²)` times the mass of `L`. The short vectors are
+moved perpendicularly by `u`, and the long ones stay outside the ball of radius `r - ‖u‖`. -/
+theorem gaussianSum_le_of_forall_inner_eq_zero {r σ : ℝ} (hσ : 1 ≤ σ) {u : E} (hur : ‖u‖ ≤ r)
+    (hu : ∀ x ∈ L, ‖x‖ < r → ⟪x, u⟫ = 0) :
+    gaussianSum L 1 u ≤ (Real.exp (-π * ‖u‖ ^ 2) +
+      Real.exp (-(π - π / σ ^ 2) * (r - ‖u‖) ^ 2) * σ ^ finrank ℝ E) * gaussianSum L 1 0 := by
+  classical
+  set S : Set L := {x | ‖(x : E)‖ < r}
+  let f (x : L) : ℝ := Real.exp (-π * ‖u + (x : E)‖ ^ 2)
+  let g (x : L) : ℝ := Real.exp (-π * ‖(x : E)‖ ^ 2)
+  have hf : Summable f := summable_exp_neg_mul_norm_add_sq L Real.pi_pos u
+  have hg : Summable g := by
+    simpa only [zero_add] using summable_exp_neg_mul_norm_add_sq L Real.pi_pos 0
+  have hmass : gaussianSum L 1 u = ∑' x : L, f x := by
+    simp only [gaussianSum_def, one_pow, div_one, f]
+  -- Short vectors: the translate is perpendicular.
+  have hshort : ∑' x : L, S.indicator f x ≤ Real.exp (-π * ‖u‖ ^ 2) * gaussianSum L 1 0 := by
+    rw [gaussianSum_one_zero, ← tsum_mul_left]
+    refine (hf.indicator S).tsum_le_tsum (fun x ↦ ?_) (hg.mul_left _)
+    by_cases hx : x ∈ S
+    · rw [Set.indicator_of_mem hx]
+      exact (exp_neg_pi_mul_norm_add_sq_of_inner_eq_zero (hu x x.property hx)).le
+    · rw [Set.indicator_of_notMem hx]
+      positivity
+  -- Long vectors: their translates avoid the ball of radius `r - ‖u‖`.
+  have hlong : ∑' x : L, Sᶜ.indicator f x ≤
+      Real.exp (-(π - π / σ ^ 2) * (r - ‖u‖) ^ 2) * σ ^ finrank ℝ E * gaussianSum L 1 0 := by
+    let T : Set L := {x | r - ‖u‖ ≤ ‖u + (x : E)‖}
+    have hST : Sᶜ ⊆ T := fun x hx ↦ by
+      have hx : r ≤ ‖(x : E)‖ := not_lt.mp hx
+      have := norm_sub_norm_le (x : E) (-u)
+      rw [sub_neg_eq_add, norm_neg, add_comm] at this
+      simp only [T, Set.mem_ofPred_eq]
+      linarith
+    calc
+      _ ≤ ∑' x : L, T.indicator f x :=
+        (hf.indicator _).tsum_le_tsum (Set.indicator_le_indicator_of_subset hST
+          fun _ ↦ Real.exp_nonneg _) (hf.indicator _)
+      _ = ∑' x : T, f x := (tsum_subtype T f).symm
+      _ ≤ _ := by
+        rw [mul_assoc]
+        exact tsum_gaussian_outside_le L hσ (sub_nonneg.mpr hur) u
+  rw [hmass, ← hf.tsum_subtype_add_tsum_subtype_compl S, tsum_subtype, tsum_subtype, add_mul]
+  linarith
 
 end ZLattice
