@@ -63,8 +63,8 @@ ring of the scheme-theoretic intersection `V(I) ∩ V(J)`, cut out by `I` in `V(
 `V(J)` properly, this length is their local intersection multiplicity at `x`
 (`AlgebraicGeometry.Scheme.IdealSheafData.length_stalk_subscheme_comap`).
 
-When `V(I)` is flat over an integral scheme `S`, its stalk ideals are saturated with respect to the
-nonzero germs of functions on `S`
+When `V(I)` is flat over `S`, its stalk ideals are saturated with respect to the germs of functions
+on `S` that are nonzerodivisors
 (`AlgebraicGeometry.Scheme.IdealSheafData.mem_stalkIdeal_of_stalkMap_mul_mem`).
 
 The order convention follows Bierstone–Milman, *Canonical desingularization in characteristic
@@ -557,11 +557,12 @@ theorem stalkIdeal_eq_top_of_notMem_support (I : X.IdealSheafData) {x : X} (hx :
     I.stalkIdeal x = ⊤ :=
   not_ne_iff.mp (mt (I.mem_support_iff_stalkIdeal_ne_top x).mpr hx)
 
-/-- If the closed subscheme `V(I)` of `X` is flat over the integral scheme `S`, then the stalk
-`I_x` is saturated with respect to the nonzero germs at `p x` of functions on `S`. -/
-theorem mem_stalkIdeal_of_stalkMap_mul_mem {S : Scheme.{u}} [IsIntegral S] {p : X ⟶ S}
+/-- If the closed subscheme `V(I)` of `X` is flat over `S`, then the stalk `I_x` is saturated with
+respect to the germs at `p x` of functions on `S` that are nonzerodivisors. -/
+theorem mem_stalkIdeal_of_stalkMap_mul_mem {S : Scheme.{u}} {p : X ⟶ S}
     (I : X.IdealSheafData) [Flat (I.subschemeι ≫ p)] (x : X) {a : S.presheaf.stalk (p x)}
-    (ha : a ≠ 0) {r : X.presheaf.stalk x} (h : p.stalkMap x a * r ∈ I.stalkIdeal x) :
+    (ha : a ∈ nonZeroDivisors (S.presheaf.stalk (p x))) {r : X.presheaf.stalk x}
+    (h : (p.stalkMap x).hom a * r ∈ I.stalkIdeal x) :
     r ∈ I.stalkIdeal x := by
   by_cases hx : x ∈ I.support
   swap
@@ -577,7 +578,8 @@ theorem mem_stalkIdeal_of_stalkMap_mul_mem {S : Scheme.{u}} [IsIntegral S] {p : 
       (((I.subschemeι ≫ p).stalkMap z).hom a) := by
     algebraize [((I.subschemeι ≫ p).stalkMap z).hom]
     exact IsSMulRegular.of_flat (R := S.presheaf.stalk ((I.subschemeι ≫ p) z))
-      (S := I.subscheme.presheaf.stalk z) (IsSMulRegular.of_ne_zero ha)
+      (S := I.subscheme.presheaf.stalk z)
+      (isRegular_iff_mem_nonZeroDivisors.mpr ha).left.isSMulRegular
   refine hreg.right_eq_zero_of_smul ?_
   rw [smul_eq_mul, Scheme.Hom.stalkMap_comp]
   exact h

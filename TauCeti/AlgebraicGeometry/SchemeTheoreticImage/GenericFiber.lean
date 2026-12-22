@@ -83,10 +83,10 @@ theorem fromSpecStalk_mem_range_of_comap_stalkMap_eq_bot [IsIntegral S]
   rw [Scheme.Pullback.range_fst_of_isPullback h, Set.mem_preimage, range_fromSpecStalk,
     Set.mem_ofPred_eq, ← Scheme.Hom.comp_apply, ← Scheme.SpecMap_stalkMap_fromSpecStalk,
     Scheme.Hom.comp_apply]
-  have hP' : Spec.map (p.stalkMap x) P = genericPoint (Spec (S.presheaf.stalk (p x))) :=
-    (Spec.map_apply _ P).trans (PrimeSpectrum.ext ((PrimeSpectrum.comap_asIdeal _ P).trans
-      (hP.trans (congrArg PrimeSpectrum.asIdeal
-        (genericPoint_eq_bot_of_affine (S.presheaf.stalk (p x)))).symm)))
+  have hP' : Spec.map (p.stalkMap x) P = genericPoint (Spec (S.presheaf.stalk (p x))) := by
+    rw [Spec.map_apply, genericPoint_eq_bot_of_affine]
+    refine PrimeSpectrum.ext ((PrimeSpectrum.comap_asIdeal _ P).trans ?_)
+    rwa [PrimeSpectrum.asIdeal_bot]
   rw [hP', isDominant_iff_genericPoint_eq.mp inferInstance]
 
 namespace IdealSheafData
