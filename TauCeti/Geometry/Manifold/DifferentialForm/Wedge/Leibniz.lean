@@ -21,12 +21,14 @@ For fixed-coefficient forms `φ` of degree `k` and `ψ`, and a fixed continuous 
 `d (φ ∧ ψ) = dφ ∧ ψ + (-1) ^ k • φ ∧ dψ`.
 
 The coordinate expression of a paired wedge in a chart is the paired wedge of the coordinate
-expressions (and that of a pointwise wedge power is the wedge power of the coordinate expression,
-`TauCeti.RoughForm.inChartAt_wedgePow`), so the rule follows from the flat Leibniz rule
-`TauCeti.extDerivWithin_pairedWedge`. The within-set statement only needs differentiability of both
-forms at the point and unique derivatives there, so it applies at boundary and corner points. The
-degrees `k + 1 + l` and `k + (l + 1)` of the two terms are identified with `k + l + 1` by
-`Fin.cast`. The real wedge `TauCeti.RoughForm.wedge` is the specialization to multiplication.
+expressions, so the rule follows from the flat Leibniz rule `TauCeti.extDerivWithin_pairedWedge`.
+The within-set statement only needs differentiability of both forms at the point and unique
+derivatives there, so it applies at boundary and corner points. The degrees `k + 1 + l` and
+`k + (l + 1)` of the two terms are identified with `k + l + 1` by `Fin.cast`. The real wedge
+`TauCeti.RoughForm.wedge` is the specialization to multiplication.
+
+The coordinate expression of a pointwise wedge power of a real form is likewise the wedge power of
+its coordinate expression (`TauCeti.RoughForm.inChartAt_wedgePow`).
 
 With this rule the wedge product descends to closed and exact forms, which is what makes de Rham
 cohomology a ring.
