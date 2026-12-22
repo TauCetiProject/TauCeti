@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RationalPoint
+public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
@@ -34,6 +35,9 @@ from the base change to `X` is dominant, as `Spec K ⟶ Spec k` is dominant and 
   of the images of the `K`-points.
 * `AlgebraicGeometry.Scheme.Hom.ext_of_points`: for `X` smooth over `k` and `K` separably closed,
   two morphisms from `X` that agree over a separated morphism and on all `K`-points are equal.
+* `AlgebraicGeometry.Scheme.Hom.ext_of_sectionValue_points`: for `X` smooth over `k` and `K`
+  separably closed, a regular function on an open subset of `X` is determined by its values at the
+  `K`-points.
 
 ## References
 
@@ -84,5 +88,22 @@ theorem ext_of_points [IsSepClosed K] [Smooth f] {Y Z : Scheme.{u}} {g h : X ⟶
   have : IsDomain k := (FaithfulSMul.algebraMap_injective k K).isDomain
   have : IsReduced X := f.isReduced_of_smooth
   exact ext_of_dense_iUnion_range_of_isSeparated s hs _ (dense_iUnion_range_points f) hgh
+
+/-- Let `X` be smooth over a ring `k` contained in a separably closed field `K`. Two regular
+functions on an open subset of `X` with the same values at all `K`-points of `X` over `k` are
+equal. -/
+theorem ext_of_sectionValue_points [IsSepClosed K] [Smooth f] {U : X.Opens} {s t : Γ(X, U)}
+    (hst : ∀ x : Points (R := K) f, x.val.sectionValue s = x.val.sectionValue t) : s = t := by
+  have : IsDomain k := (FaithfulSMul.algebraMap_injective k K).isDomain
+  have : IsReduced X := f.isReduced_of_smooth
+  rw [← sub_eq_zero, ← AlgebraicGeometry.basicOpen_eq_bot_iff,
+    ← TopologicalSpace.Opens.not_nonempty_iff_eq_bot]
+  intro hne
+  -- a `K`-point at which `s - t` does not vanish
+  obtain ⟨x, hx⟩ := (denseRange_points (K := K) f).exists_mem_open (X.basicOpen _).isOpen hne
+  have h := ((x.val.apply_closedPoint_mem_basicOpen_iff (s - t)).1
+    (Subsingleton.elim (default : Spec (.of K)) (IsLocalRing.closedPoint K) ▸ hx)).2
+  rw [sectionValue_sub, hst x, sub_self] at h
+  exact not_isUnit_zero h
 
 end AlgebraicGeometry.Scheme.Hom

@@ -310,6 +310,13 @@ theorem exists_comp_yOneι_eq_iff {S : Scheme.{u}}
     rw [Scheme.Opens.range_ι]
     exact ht s
 
+/-- For `N = 0` the conditions defining `Y₁(N)` are empty, so `yOneι 0` is an isomorphism. -/
+theorem isIso_yOneι_zero : IsIso (yOneι.{u} 0) := by
+  obtain ⟨h, hh⟩ := (exists_comp_yOneι_eq_iff (𝟙 (Spec (.of (ULift.{u} UniversalTate.Ring)))) 0).2
+    ⟨by simp [EllipticCurveGeom.hom_one_left], by simp⟩
+  have : IsSplitEpi (yOneι.{u} 0) := ⟨⟨h, hh⟩⟩
+  exact isIso_of_mono_of_isSplitEpi _
+
 end TauCeti.AlgebraicGeometry.UniversalTate
 
 namespace TauCeti.AlgebraicGeometry.EllipticCurveGeom
