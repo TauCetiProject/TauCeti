@@ -68,7 +68,7 @@ theorem gradient_comp_smul (c : 𝕜) (f : F → 𝕜) (x : F) :
   apply (toDual 𝕜 F).injective
   rw [toDual_gradient, fderiv_comp_smul, map_smulₛₗ, toDual_gradient, RCLike.conj_conj]
 
-/-- Scaling and reflecting the variable around `b` scales the gradient by `-conj a`:
+/-- Translating the variable by `-b` and then scaling it by `-a` scales the gradient by `-conj a`:
 `∇ (fun y ↦ f (a • (b - y))) x = -(conj a • ∇ f (a • (b - x)))`. Over `ℝ` the conjugation is the
 identity. No differentiability hypothesis is needed. -/
 theorem gradient_comp_smul_sub_left (a : 𝕜) (f : F → 𝕜) (b x : F) :
