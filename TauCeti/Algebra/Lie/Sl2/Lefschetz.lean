@@ -42,10 +42,10 @@ hold on a module of any size, as soon as `F` (respectively `E`) is locally nilpo
 relevant eigenspace. This is the form needed for integrable modules over Kac–Moody algebras, whose
 weight spaces need not be finite-dimensional.
 
-The eigenspace shifts hold over any commutative ring, and the injectivity statements for a
-torsion-free module over a domain of characteristic zero which is finite or on which the relevant
-operator is locally nilpotent. Bijectivity needs more: over `ℤ`, on the
-quadratic forms `ℤ x² ⊕ ℤ xy ⊕ ℤ y²` with `E = x ∂/∂y` and `F = y ∂/∂x`, the map
+The eigenspace shifts hold over any commutative ring. The locally nilpotent injectivity statements
+only require the additive group of the module to be torsion-free; the finite-module corollaries
+use a torsion-free module over a domain of characteristic zero. Bijectivity needs more: over `ℤ`,
+on the quadratic forms `ℤ x² ⊕ ℤ xy ⊕ ℤ y²` with `E = x ∂/∂y` and `F = y ∂/∂x`, the map
 `E ^ 2 : ℤ y² → ℤ x²` is multiplication by `2`.
 
 ## Main results
@@ -106,7 +106,9 @@ theorem f_pow_apply_mem_eigenspace (hhf : H * F - F * H = -(2 • F)) {μ : R} {
   congr 1
   module
 
-variable [IsDomain R] [CharZero R] [IsTorsionFree R M]
+section LocallyNilpotent
+
+variable [HasUniqueDiv M]
 
 /-- The inductive step behind both injectivity theorems: a vector `v` of `H`-weight `-k` killed by
 `E ^ j` with `j ≤ k` vanishes, provided `F v`, of weight `-k - 2`, vanishes as soon as it is killed
@@ -120,22 +122,23 @@ private theorem eq_zero_of_e_pow_apply_eq_zero_of_f_apply (hhe : H * E - E * H =
   | zero => simpa using hjv
   | succ j ihj =>
     -- Apply `F * E ^ (j + 1) = E ^ (j + 1) * F - (j + 1) • (E ^ j * (H + j))` to `v`.
-    have hkey : (E ^ (j + 1)) (F v) = (((j : R) + 1) * ((j : R) - k)) • (E ^ j) v := by
+    have hkey : (E ^ (j + 1)) (F v) = (((j : ℤ) + 1) * ((j : ℤ) - k)) • (E ^ j) v := by
       have h := congr($(f_mul_e_pow_succ hef hhe j) v)
       rw [mem_eigenspace_iff] at hv
       simp only [mul_apply_eq_comp, hjv, map_zero, LinearMap.sub_apply, LinearMap.smul_apply,
         LinearMap.add_apply, natCast_apply_eq_smul, hv, eq_comm (a := (0 : M)), sub_eq_zero] at h
-      rw [h, show -(k : R) • v + j • v = ((j : R) - k) • v by module, map_smul]
+      rw [h, show -(k : R) • v + j • v = ((j : ℤ) - k) • v by
+        simp only [sub_smul, neg_smul, Nat.cast_smul_eq_nsmul]
+        abel, map_zsmul]
       module
     have hFv0 : F v = 0 := by
       refine hF (pow_map_zero_of_le (k := j + 2) (by omega) ?_)
       simp only [pow_apply_eq_iterate, Function.iterate_succ_apply'] at hkey hjv ⊢
       simp [hkey, hjv]
-    have hc : ((j : R) + 1) * ((j : R) - k) ≠ 0 :=
-      mul_ne_zero (by exact_mod_cast j.succ_ne_zero)
-        (sub_ne_zero.mpr (by exact_mod_cast (by omega : j ≠ k)))
-    rw [hFv0, map_zero, eq_comm, smul_eq_zero] at hkey
-    exact ihj (by omega) (hkey.resolve_left hc)
+    have hc : ((j : ℤ) + 1) * ((j : ℤ) - k) ≠ 0 :=
+      mul_ne_zero (by omega) (by omega)
+    rw [hFv0, map_zero, eq_comm, IsAddTorsionFree.zsmul_eq_zero_iff_right hc] at hkey
+    exact ihj (by omega) hkey
 
 /-- For `j ≤ k`, the power `E ^ j` of the raising operator is injective on the `(-k)`-eigenspace of
 the Cartan element, as soon as the lowering operator `F` is locally nilpotent on that eigenspace.
@@ -175,13 +178,16 @@ theorem injOn_f_pow_eigenspace_of_forall_exists_pow_apply_eq_zero
   exact injOn_e_pow_eigenspace_neg_of_forall_exists_pow_apply_eq_zero (H := -H) (E := F) (F := E)
     hhf' hhe' hfe (fun v hv ↦ hE v (by simpa using hv)) hjk
 
-variable [Module.Finite R M]
+end LocallyNilpotent
+
+variable [IsDomain R] [CharZero R] [IsTorsionFree R M] [Module.Finite R M]
 
 /-- For `j ≤ k`, the power `E ^ j` of the raising operator is injective on the `(-k)`-eigenspace of
 the Cartan element. -/
 theorem injOn_e_pow_eigenspace_neg (hhe : H * E - E * H = 2 • E)
     (hhf : H * F - F * H = -(2 • F)) (hef : E * F - F * E = H) {j k : ℕ} (hjk : j ≤ k) :
     Set.InjOn (E ^ j) (H.eigenspace (-(k : R))) := by
+  let := HasUniqueDiv.of_isTorsionFree R M
   -- Only finitely many eigenvalues: the eigenspaces at `-n` vanish for `N ≤ n`.
   obtain ⟨N, hN⟩ := eventually_atTop.mp <| Nat.cofinite_eq_atTop ▸
     H.eventually_cofinite_eigenspace_eq_bot (μ := fun n : ℕ ↦ -(n : R)) fun a b hab ↦ by

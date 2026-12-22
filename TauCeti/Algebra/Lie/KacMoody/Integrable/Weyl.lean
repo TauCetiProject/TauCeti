@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Lie.KacMoody.Integrable
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Basic
 import TauCeti.Algebra.Lie.Sl2.Lefschetz
-import TauCeti.Algebra.Lie.Sl2.TripleOrZero.EigenspaceMap
 
 /-!
 # Weyl symmetry of the weight multiplicities of integrable Kac–Moody modules
@@ -69,23 +68,19 @@ theorem exists_apply_coroot_eq_intCast_of_mem_weightSpace (hdiag : A i i = 2)
     (hf : ∀ m : M, ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) m = 0)
     {μ : Dual K H} {v : M} (hv : v ∈ weightSpace R M μ) (hv0 : v ≠ 0) :
     ∃ z : ℤ, μ (R.coroot i) = z := by
-  obtain ⟨n, hn⟩ := he v
-  -- Raise `v` until the next step would kill it: induction on the exponent killing `v`.
-  induction n generalizing μ v with
-  | zero => exact absurd (by simpa using hn) hv0
-  | succ n ih =>
-    by_cases hev : ⁅positiveGenerator R i, v⁆ = 0
-    · obtain ⟨k, hk⟩ := hf v
-      obtain ⟨N, hN⟩ := exists_nat_of_pow_negativeGenerator_eq_zero hdiag hv0
-        (mem_weightSpace_iff.mp hv _) hev hk
-      exact ⟨N, by rw [hN, Int.cast_natCast]⟩
-    · obtain ⟨z, hz⟩ := ih (lie_positiveGenerator_mem_weightSpace hv i) hev
-        (by rwa [pow_succ, mul_apply_eq_comp, toEnd_apply_apply] at hn)
-      refine ⟨z - 2, ?_⟩
-      rw [LinearMap.add_apply, R.root_coroot, Matrix.map_apply, hdiag] at hz
-      push_cast at hz ⊢
-      linear_combination hz
+  obtain ⟨k, hk, hk'⟩ := Nat.exists_not_and_succ_of_not_zero_of_exists
+    (by simpa using hv0) (he v)
+  obtain ⟨n, hn⟩ := hf ((toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ k) v)
+  obtain ⟨N, hN⟩ := exists_nat_of_pow_negativeGenerator_eq_zero hdiag hk
+    (mem_weightSpace_iff.mp (pow_positiveGenerator_mem_weightSpace hv i k) _)
+    (by simpa [pow_succ', mul_apply_eq_comp] using hk') hn
+  refine ⟨(N : ℤ) - 2 * k, ?_⟩
+  rw [LinearMap.add_apply, LinearMap.smul_apply, R.root_coroot, Matrix.map_apply, hdiag,
+    nsmul_eq_mul] at hN
+  push_cast at hN ⊢
+  linear_combination hN
 
+attribute [local instance 100] LieRing.ofAssociativeRing in
 /-- For `μ(hᵢ) = n ≥ 0`, the weight spaces of `μ` and of `μ - nαᵢ` have the same rank: `fᵢⁿ` and
 `eᵢⁿ` inject each into the other. -/
 private theorem rank_weightSpace_sub_nsmul_root (hdiag : A i i = 2)
@@ -93,8 +88,9 @@ private theorem rank_weightSpace_sub_nsmul_root (hdiag : A i i = 2)
     (hf : ∀ m : M, ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) m = 0)
     {μ : Dual K H} {n : ℕ} (hn : μ (R.coroot i) = n) :
     Module.rank K (weightSpace R M (μ - n • R.root i)) = Module.rank K (weightSpace R M μ) := by
-  obtain ⟨hhe, hhf, hef⟩ :=
-    (isSl2TripleOrZero_generators (R := R) hdiag).toEnd_sl2_relations (K := K) (M := M)
+  let := HasUniqueDiv.of_isTorsionFree K M
+  have ht := (isSl2TripleOrZero_generators (R := R) hdiag).map
+    (toEnd K (PresentedLieAlgebra R) M)
   have hαi : R.root i (R.coroot i) = 2 := by rw [R.root_coroot, Matrix.map_apply, hdiag]; simp
   -- `fᵢⁿ` maps `M_μ` into `M_(μ - nαᵢ)`, injectively.
   have hF : ∀ v ∈ weightSpace R M μ,
@@ -103,11 +99,10 @@ private theorem rank_weightSpace_sub_nsmul_root (hdiag : A i i = 2)
     fun v hv ↦ pow_negativeGenerator_mem_weightSpace hv i n
   have hFinj : Function.Injective
       ((toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n).restrict hF) := by
-    intro x y hxy
-    refine Subtype.ext (Sl2.injOn_f_pow_eigenspace_of_forall_exists_pow_apply_eq_zero hhe hhf hef
-      (fun v _ ↦ he v) le_rfl ?_ ?_ (congrArg Subtype.val hxy))
-    · simpa [hn] using weightSpace_le_eigenspace μ (R.coroot i) x.property
-    · simpa [hn] using weightSpace_le_eigenspace μ (R.coroot i) y.property
+    rw [LinearMap.injective_restrict_iff, LinearMap.disjoint_ker_iff_injOn]
+    exact (Sl2.injOn_f_pow_eigenspace_of_forall_exists_pow_apply_eq_zero
+      ht.lie_h_e_nsmul ht.lie_h_f_nsmul ht.lie_e_f (fun v _ ↦ he v) le_rfl).mono
+      (by simpa [hn] using weightSpace_le_eigenspace (M := M) μ (R.coroot i))
   -- `eᵢⁿ` maps `M_(μ - nαᵢ)` into `M_μ`, injectively.
   have hE : ∀ v ∈ weightSpace R M (μ - n • R.root i),
       (toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ n) v ∈ weightSpace R M μ :=
@@ -117,11 +112,10 @@ private theorem rank_weightSpace_sub_nsmul_root (hdiag : A i i = 2)
     ring
   have hEinj : Function.Injective
       ((toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ n).restrict hE) := by
-    intro x y hxy
-    refine Subtype.ext (Sl2.injOn_e_pow_eigenspace_neg_of_forall_exists_pow_apply_eq_zero hhe hhf
-      hef (fun v _ ↦ hf v) le_rfl ?_ ?_ (congrArg Subtype.val hxy))
-    · simpa [hval] using weightSpace_le_eigenspace _ (R.coroot i) x.property
-    · simpa [hval] using weightSpace_le_eigenspace _ (R.coroot i) y.property
+    rw [LinearMap.injective_restrict_iff, LinearMap.disjoint_ker_iff_injOn]
+    exact (Sl2.injOn_e_pow_eigenspace_neg_of_forall_exists_pow_apply_eq_zero
+      ht.lie_h_e_nsmul ht.lie_h_f_nsmul ht.lie_e_f (fun v _ ↦ hf v) le_rfl).mono
+      (by simpa [hval] using weightSpace_le_eigenspace (M := M) (μ - n • R.root i) (R.coroot i))
   exact le_antisymm (LinearMap.rank_le_of_injective _ hEinj)
     (LinearMap.rank_le_of_injective _ hFinj)
 
@@ -139,6 +133,8 @@ theorem rank_weightSpace_simpleReflection
   have hs : ∀ {ν : Dual K H} {n : ℕ}, ν (R.coroot i) = n →
       R.simpleReflection hA i ν = ν - n • R.root i := fun hn ↦ by
     rw [R.simpleReflection_apply, hn, Nat.cast_smul_eq_nsmul]
+  have heval : R.simpleReflection hA i μ (R.coroot i) = -μ (R.coroot i) := by
+    rw [R.simpleReflection_apply_apply, R.simpleCoreflection_coroot_self, map_neg]
   by_cases hint : ∃ z : ℤ, μ (R.coroot i) = z
   · obtain ⟨z, hz⟩ := hint
     obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg z
@@ -146,10 +142,7 @@ theorem rank_weightSpace_simpleReflection
       rw [hs hz, rank_weightSpace_sub_nsmul_root (hdiag i) he hf hz]
     · -- Apply the nonnegative case to `sᵢμ`, whose value on `hᵢ` is `n`.
       have hn : R.simpleReflection hA i μ (R.coroot i) = n := by
-        rw [R.simpleReflection_apply, LinearMap.sub_apply, LinearMap.smul_apply,
-          R.root_coroot_two hA, hz]
-        push_cast
-        ring
+        rw [heval, hz, Int.cast_neg, Int.cast_natCast, neg_neg]
       have h := rank_weightSpace_sub_nsmul_root (hdiag i) he hf hn
       rwa [← hs hn, R.simpleReflection_simpleReflection, eq_comm] at h
   · -- A non-integral value on `hᵢ` forces both weight spaces to vanish.
@@ -159,10 +152,8 @@ theorem rank_weightSpace_simpleReflection
     have hint' : ¬∃ z : ℤ, R.simpleReflection hA i μ (R.coroot i) = z := by
       rintro ⟨z, hz⟩
       refine hint ⟨-z, ?_⟩
-      rw [R.simpleReflection_apply, LinearMap.sub_apply, LinearMap.smul_apply,
-        R.root_coroot_two hA] at hz
-      push_cast
-      linear_combination -hz
+      rw [heval, neg_eq_iff_eq_neg] at hz
+      simpa using hz
     rw [hbot μ hint, hbot _ hint']
 
 /-- **Weyl symmetry of weight multiplicities** (Kac, Proposition 3.7). If every Chevalley
