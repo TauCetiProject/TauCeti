@@ -11,8 +11,6 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.LinearAlgebra.ExteriorPower.Invertible
 public import TauCeti.NumberTheory.NumberField.HermitianBundle.BaseChange
 
-import TauCeti.LinearAlgebra.ExteriorPower.Localization
-
 /-!
 # Exterior powers and determinants of hermitian vector bundles
 
