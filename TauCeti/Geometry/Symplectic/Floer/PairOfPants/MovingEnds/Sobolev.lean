@@ -72,7 +72,10 @@ property: finite-dimensional kernel and closed range.
   in the namespace `TauCeti.SymplecticForm`), and Peetre's argument gives finite-dimensional kernel
   (`TauCeti.SymplecticForm.finiteDimensional_ker_floerConformalSobolevOperator_of_movingEnds`) and
   closed range
-  (`TauCeti.SymplecticForm.isClosed_range_floerConformalSobolevOperator_of_movingEnds`).
+  (`TauCeti.SymplecticForm.isClosed_range_floerConformalSobolevOperator_of_movingEnds`). Its end
+  structures `J_e` are compatible with `ω` whenever `J` is compatible with `ω` off the centers
+  and equals the end structures far out on the ends
+  (`TauCeti.SymplecticForm.compatible_of_movingEnds_eq`).
 
 These results hold for all Floer data `(J, K_s, K_t)` that are `C²` along `u` off the centers and
 equal to `K` beyond some height `s = R₁` in every end chart, along maps that solve the Floer
@@ -1177,6 +1180,33 @@ theorem finiteDimensional_ker_floerConformalSobolevOperator_of_movingEnds
       hx hnd hJe hJex hXout hxout hndout hJout hJoutx hJeq hJoutq hK hKout hJ hKs hKt hu hc hF hFout
       hux hδ huxout hδout
   exact finiteDimensional_ker_of_estimate (isWeight_movingEndsWeight c) hS hSU _ hest
+
+omit [FiniteDimensional ℝ V] [Fintype ι] in
+/-- **The end structures inherit compatibility.** On a sphere with moving input ends whose end
+discs `‖w - c i‖ < ‖a i‖ / 2` are pairwise disjoint and lie in the disc `‖w‖ ≤ 2 exp (2π)`, let the
+structures `J` be compatible with `ω` off the centers, and be the structures `Je i (t)` and
+`Jout (t)` beyond some height `R₁` of the input ends and the output end. Then these end structures
+are compatible with `ω`. -/
+theorem compatible_of_movingEnds_eq (ω : SymplecticForm V) (ha : ∀ i, a i ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Je : ι → ℝ → V → AlmostComplexStructure V}
+    {Jout : ℝ → V → AlmostComplexStructure V} {R₁ : ℝ}
+    (hJc : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) → ∀ y, ω.Compatible (J z y))
+    (hJeq : ∀ i (ζ : ℝ × ℝ), R₁ < ζ.1 →
+      J (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = Je i ζ.2)
+    (hJout : ∀ ζ : ℝ × ℝ, R₁ < ζ.1 → J (positiveEndChart inf ζ) = Jout ζ.2) :
+    (∀ i t y, ω.Compatible (Je i t y)) ∧ ∀ t y, ω.Compatible (Jout t y) := by
+  -- Beyond the height `max R₁ 1`, every end chart misses the centers.
+  have hR₁ (t : ℝ) : R₁ < (max R₁ 1 + 1, t).1 := by dsimp only; linarith [le_max_left R₁ 1]
+  have hmem (e : Option ι) (t : ℝ) :=
+    movingEndChart_mem_of_one_lt (e := e) (fun i _ ↦ ha i) hsep hout
+      (ζ := (max R₁ 1 + 1, t)) (by dsimp only; linarith [le_max_right R₁ 1])
+  refine ⟨fun i t y ↦ ?_, fun t y ↦ ?_⟩
+  · rw [← hJeq i _ (hR₁ t)]
+    exact hJc _ (by simpa only [movingEndChart_some, mem_ofPred_eq] using hmem (some i) t) y
+  · rw [← hJout _ (hR₁ t)]
+    exact hJc _ (by simpa only [movingEndChart_none, mem_ofPred_eq] using hmem none t) y
 
 /-- **The linearized operator on a sphere with moving input ends has closed range on `W^{1,2}`.**
 Under the hypotheses of `finiteDimensional_ker_floerConformalSobolevOperator_of_movingEnds`, the

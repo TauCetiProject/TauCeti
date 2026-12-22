@@ -60,9 +60,13 @@ controls the number of bubbling points
 **Bubble trees.** When every frozen structure `J_c(z, ·)` is a smooth almost complex structure, a
 variant gives, along one subsequence of its own, the same conclusions with the lower bound on the
 energy of small discs about the bubbling points of `S₁` replaced by the masses of those points,
-together with a bubble tree at each of them
+together with a bubble tree at each of them, and with a mass and a bubble tree at every bubbling
+point of every level along the two ends
 (`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedExchange`, in the same
-namespace). It extracts its limit on `S₁` from the compactness theorem with bubble trees
+namespace). The end structures are then smooth almost complex structures too, being frozen
+structures of the family far out on the ends, so the chains of levels with their trees
+(`exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_cappedExchange`) apply. It
+extracts its limit on `S₁` from the compactness theorem with bubble trees
 `exists_pos_forall_exists_isBubbleTree_off_finset_cappedExchange_ne_one`, in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LeftCapping.Bubble.Tree`, whose
 rescalings read the data at parameters near the limit parameter, so there the structures are
@@ -73,8 +77,8 @@ in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.LeftCapping.LimitO
 theorems extract the chains of levels first, which then hold along every further subsequence whose
 solutions converge on `S₁`.
 
-The bubble trees at the bubbling points of the levels, the energy carried by the necks between `v`
-and its levels, and the long-neck end `L → ∞` are not treated here.
+The energy carried by the necks between `v` and its levels, and inside the bubble trees, and the
+long-neck end `L → ∞` are not treated here.
 
 ## References
 
@@ -212,9 +216,165 @@ private theorem eventually_tendsto_endChart_inf_add_ne_one {u : ℕ → ℝ × �
   exact ⟨h, fun hmem ↦ hz.2 (Finset.mem_coe.2 (Finset.mem_image.2
     ⟨_, hmem, add_sub_cancel_right _ _⟩))⟩
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] in
+/-- **The chain along the input end starts at the end orbit of the limit.** Let maps `uₙ` converge
+pointwise to `v` on `S₁ \ Z`, for a finite set `Z`, and let the loops `t ↦ v(φ_1(s, t))` converge
+to a one-periodic orbit `y₁` of `H_1`, pointwise in `M` and uniformly after applying `e`. Let `γ₀`
+be equal to every one-periodic orbit of `H_1` that is the end orbit of a limit `g` of the `uₙ` at
+the points `φ_1(s, 0)`, measured through `e`, as the first orbit of the chain of levels along the
+input end is. Then the loops of `v` along the input end converge to `γ₀`. -/
+private theorem tendstoUniformly_and_tendsto_endChart_one_of_forall_eq {u : ℕ → ℝ × ℝ → M}
+    {v : ℝ × ℝ → M} {Z : Finset (ℝ × ℝ)} (he : Continuous e)
+    (hpt : ∀ z ∈ {z | equivRealProdCLM.symm z ≠ 1} \ ↑Z,
+      Tendsto (fun n ↦ u n z) atTop (𝓝 (v z)))
+    {y₁ : ℝ → M} (hy₁ : y₁ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H one t)) 1)
+    (hy₁u : TendstoUniformly (fun s t ↦ e (v (endChart one (s, t)))) (e ∘ y₁) atTop)
+    (hy₁p : ∀ t, Tendsto (fun s ↦ v (endChart one (s, t))) atTop (𝓝 (y₁ t)))
+    {γ₀ : ℝ → M} (hbase : ∀ ⦃g : ℝ × ℝ → M⦄,
+      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (endChart one (s, 0)))) atTop
+        (𝓝 (e (g (s, 0))))) →
+      ∀ ⦃y : ℝ → M⦄, y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H one t)) 1 →
+      Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (y 0))) → γ₀ = y) :
+    TendstoUniformly (fun s t ↦ e (v (endChart one (s, t)))) (e ∘ γ₀) atTop ∧
+      ∀ t, Tendsto (fun s ↦ v (endChart one (s, t))) atTop (𝓝 (γ₀ t)) := by
+  obtain rfl : γ₀ = y₁ := hbase (g := fun ζ ↦ v (endChart one ζ))
+    (eventually_tendsto_endChart_one he hpt) hy₁ ((he.tendsto _).comp (hy₁p 0))
+  exact ⟨hy₁u, hy₁p⟩
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] in
+/-- **The chain along the output end starts at the end orbit of the limit, run backwards.** Let
+parameters `cₙ` converge to `c₀ ∈ [0, 1]`, and let maps `uₙ` converge to `v` on `S₁ \ Z`, for a
+finite set `Z`, locally uniformly after applying `e`, with `v` continuous there. Let the loops
+`t ↦ v(φ_∞(-s, t) + (c₀, 0))` of the output end recentred at `c₀` converge to a one-periodic orbit
+`y_∞` of `H_∞`, pointwise in `M` and uniformly after applying `e`. Let `γ₀` be equal to every
+one-periodic orbit of `-H_∞(-t)` that is the end orbit of a limit `g` of the `uₙ` at the points
+`φ_∞(-s, 0) + (cₙ, 0)`, measured through `e`, as the first orbit of the chain of levels along the
+output end is. Then the loops `t ↦ v(φ_∞(-s, -t) + (c₀, 0))` converge to `γ₀`, which is
+`t ↦ y_∞(-t)`. -/
+private theorem tendstoUniformly_and_tendsto_endChart_inf_add_of_forall_eq {u : ℕ → ℝ × ℝ → M}
+    {v : ℝ × ℝ → M} {Z : Finset (ℝ × ℝ)} {c : ℕ → ℝ} {c₀ : ℝ} (hc₀ : c₀ ∈ Icc 0 1)
+    (hc : Tendsto c atTop (𝓝 c₀)) (he : Continuous e)
+    (hv : ContinuousOn v ({z | equivRealProdCLM.symm z ≠ 1} \ ↑Z))
+    (hconv : TendstoLocallyUniformlyOn (fun n ↦ e ∘ u n) (e ∘ v) atTop
+      ({z | equivRealProdCLM.symm z ≠ 1} \ ↑Z))
+    {yinf : ℝ → M} (hyinf : yinf ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H inf t)) 1)
+    (hyinfu : TendstoUniformly (fun s t ↦ e (v (endChart inf (-s, t) + (c₀, 0)))) (e ∘ yinf) atTop)
+    (hyinfp : ∀ t, Tendsto (fun s ↦ v (endChart inf (-s, t) + (c₀, 0))) atTop (𝓝 (yinf t)))
+    {γ₀ : ℝ → M} (hbase : ∀ ⦃g : ℝ × ℝ → M⦄,
+      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (endChart inf (-(s, 0)) + (c n, 0)))) atTop
+        (𝓝 (e (g (s, 0))))) →
+      ∀ ⦃y : ℝ → M⦄,
+      y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H inf (-t) y)) 1 →
+      Tendsto (fun s ↦ e (g (s, 0))) atTop (𝓝 (e (y 0))) → γ₀ = y) :
+    TendstoUniformly (fun s t ↦ e (v (endChart inf (-(s, t)) + (c₀, 0)))) (e ∘ γ₀) atTop ∧
+      ∀ t, Tendsto (fun s ↦ v (endChart inf (-(s, t)) + (c₀, 0))) atTop (𝓝 (γ₀ t)) := by
+  -- The limit `v`, read along the recentred output end, is a limit of the `uₙ` there, and its end
+  -- orbit `y_∞`, run backwards, is an orbit of `-H_∞(-t)`.
+  have hγ0 : γ₀ = fun t ↦ yinf (-t) := hbase (g := fun ζ ↦ v (endChart inf (-ζ) + (c₀, 0)))
+    (eventually_tendsto_endChart_inf_add_ne_one hc₀ hc he hv hconv)
+    ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω (H inf)).1
+      (by simpa using hyinf))
+    (by simpa only [Prod.neg_mk, neg_zero, Function.comp_def] using (he.tendsto _).comp (hyinfp 0))
+  refine ⟨?_, fun t ↦ ?_⟩
+  · simpa only [hγ0, Prod.neg_mk, Function.comp_def] using hyinfu.comp fun t ↦ -t
+  · simpa only [hγ0, Prod.neg_mk] using hyinfp (-t)
+
 variable {J : ℝ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {W : Set (ℝ × (ℝ × ℝ))} {C : Set ℝ} {T₀ : ℝ}
   {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
+  [FiniteDimensional ℝ F] in
+/-- The end structures `J_1(t)` and `J_∞(t)` of a family `J_c` of structures over a window
+`C ⊆ [0, 1]` of parameters of the left capping family, equal beyond `T₀` to `J_1(t)` in the end
+chart of the input end at `1` and to `J_∞(t)` in the chart of the output end recentred at `c`, are
+smooth almost complex structures when the frozen structures `J_c(z, ·)`, `c ∈ C`, `z ∈ S₁`, are:
+each is the structure of `J_{c₁}`, for any `c₁ ∈ C`, at a point far out on its end. -/
+private theorem exists_smoothAlmostComplexStructure_eq_cappedExchange (hC₀₁ : C ⊆ Icc 0 1)
+    (hJ₀ : ∀ c ∈ C, ∀ z, equivRealProdCLM.symm z ≠ 1 →
+      ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J c z x v = J₀ x v)
+    (hJe : ∀ c ∈ C, ∀ q, q ≠ .inf → ∀ s t x, T₀ ≤ s →
+      J c (endChart q (q.endSign * s, t)) x = Jq q t x)
+    (hJe' : ∀ c ∈ C, ∀ s t x, T₀ ≤ s → J c (endChart inf (-s, t) + (c, 0)) x = Jq inf t x)
+    {c₁ : ℝ} (hc₁ : c₁ ∈ C) (q : Puncture) (hq : q ≠ zero) (t : ℝ) :
+    ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, Jq q t x v = J₀ x v := by
+  cases q
+  · exact absurd rfl hq
+  · -- A point `φ_1(s₀, t)` of the input end at `1` lies in `S₁`.
+    obtain ⟨J₀, hJ₀'⟩ := hJ₀ c₁ hc₁ (endChart one (max T₀ 0, t))
+      (mem_thricePuncturedSphereReal_iff.1
+        (endChart_mem_thricePuncturedSphereReal_of_nonneg (by decide) (le_max_right T₀ 0) t)).2
+    refine ⟨J₀, fun x v ↦ ?_⟩
+    have h := hJe c₁ hc₁ one (by decide) _ t x (le_max_left T₀ 0)
+    rw [endSign_one, one_mul] at h
+    rw [← h]
+    exact hJ₀' x v
+  · -- A point `φ_∞(-s₀, t) + (c₁, 0)` far out on the recentred output end lies in `S₁`.
+    have hz := equivRealProdCLM_symm_positiveEndChart_inf_add_ne_one (hC₀₁ hc₁).1 (hC₀₁ hc₁).2
+      (ζ := (max T₀ 1, -t)) (one_pos.trans_le (le_max_right T₀ 1))
+    rw [positiveEndChart_inf, neg_neg] at hz
+    obtain ⟨J₀, hJ₀'⟩ := hJ₀ c₁ hc₁ _ hz
+    exact ⟨J₀, fun x v ↦ by rw [← hJe' c₁ hc₁ _ t x (le_max_left T₀ 1)]; exact hJ₀' x v⟩
+
+omit [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
+/-- The hypotheses on the solutions of the chains of levels of the left capping family along both
+ends, `exists_pos_forall_exists_strictMono_forall_levels_cappedExchange` and its counterpart with
+bubble trees, for solutions `uₖ` at parameters `cₖ ∈ C`, with end loops converging to `x₁` along
+the input end and to `x_∞` along the output end recentred at `cₖ`, and topological energy at most
+`A`: the structures `J_{cₖ}` are `J_1(t)` beyond `T₀` in the end chart of the input end, the energy
+over `S₁` is at most `E₀ = A + (B_0 + (B_0 + B_1 + B_∞))` with `E₀ ≥ 0`, the orbit `x_∞` run
+backwards is an orbit of `-H_∞(-t)`, and the end loops at `t = 0` converge after applying `e`. -/
+private theorem forall_eq_and_lintegral_le_and_tendsto_cappedExchange (hω : ω.IsNondegenerate)
+    (hH : ∀ q, Periodic (H q) 1)
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {B : Puncture → ℝ}
+    (hB : ∀ q t x, |H q t x| ≤ B q) (hL : 4 < L) (hC₀₁ : C ⊆ Icc 0 1)
+    (hJt : ∀ c ∈ C, ∀ z, equivRealProdCLM.symm z ≠ 1 → ∀ x,
+      (hω.symplecticFormAt x).Tames (J c z x))
+    (hJe : ∀ c ∈ C, ∀ q, q ≠ .inf → ∀ s t x, T₀ ≤ s →
+      J c (endChart q (q.endSign * s, t)) x = Jq q t x)
+    (he : Continuous e) {c : ℕ → ℝ} {u : ℕ → ℝ × ℝ → M} {x₁ xinf : ℝ → M} {A : ℝ}
+    (hcC : ∀ k, c k ∈ C)
+    (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) {z | equivRealProdCLM.symm z ≠ 1})
+    (hfl : ∀ k z, equivRealProdCLM.symm z ≠ 1 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (c k) z (u k z))
+        (ω.perturbedMFDeriv
+          (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x Complex.I)
+          (u k) z).toLinearMap)
+    (hxinf : xinf ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H inf t)) 1)
+    (hux₁ : ∀ k t, Tendsto (fun s ↦ u k (endChart one (s, t))) atTop (𝓝 (x₁ t)))
+    (huxinf : ∀ k t, Tendsto (fun s ↦ u k (endChart inf (-s, t) + (c k, 0))) atTop (𝓝 (xinf t)))
+    (harea : ∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
+    (htop : ∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+        (∫ t in (0 : ℝ)..1, H one t (x₁ t)) - (∫ t in (0 : ℝ)..1, H inf t (xinf t)) ≤ A) :
+    (∀ k s t x, T₀ ≤ s → J (c k) (endChart one (s, t)) x = Jq one t x) ∧
+      0 ≤ A + (B zero + ∑ q, B q) ∧
+      (∀ k, ∫⁻ z in {z | equivRealProdCLM.symm z ≠ 1}, ENNReal.ofReal (ω.floerEnergyDensity
+        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x Complex.I)
+        (u k) z) ≤ ENNReal.ofReal (A + (B zero + ∑ q, B q))) ∧
+      (fun t ↦ xinf (-t)) ∈
+        periodicSolutions (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H inf (-t) y)) 1 ∧
+      (∀ k, Tendsto (fun s ↦ e (u k (endChart one (s, 0)))) atTop (𝓝 (e (x₁ 0)))) ∧
+      ∀ k, Tendsto (fun s ↦ e (u k (endChart inf (-(s, 0)) + (c k, 0)))) atTop
+        (𝓝 (e (xinf (-0)))) := by
+  -- The energy over `S₁` is at most `E₀ = A + (B_0 + (B_0 + B_1 + B_∞))`.
+  have hE (k : ℕ) := nonneg_and_lintegral_floerEnergyDensity_le_cappedExchange hω hH hHs hB hL
+    (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2 (hu k) (hux₁ k) (huxinf k) (harea k) (hJt _ (hcC k))
+    (hfl k) (htop k)
+  refine ⟨fun k s t x hs ↦ by
+      simpa only [endSign_one, one_mul] using hJe _ (hcC k) one (by decide) s t x hs,
+    (hE 0).1, fun k ↦ (hE k).2, ?_, fun k ↦ (he.tendsto _).comp (hux₁ k 0), fun k ↦ ?_⟩
+  · -- The orbit of the output end in its positive chart is `x_∞` run backwards.
+    exact (comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω (H inf)
+      (γ := fun t ↦ xinf (-t))).1 (by simpa using hxinf)
+  · simpa only [Prod.neg_mk, neg_zero, Function.comp_def] using (he.tendsto _).comp (huxinf k 0)
 
 /-- **The chains of levels along the two ends, for every limit on `S₁`.** Let `ω`, `H_q`, `K_c`,
 `J_c`, `C`, `W`, `T₀`, `J_q` and `e` be as in
@@ -227,8 +387,7 @@ finite set `Z`, to a map `v` continuous there, locally uniformly after applying 
 `M`, the chains of levels along the two ends of that theorem hold, each starting at the end orbit
 of `v`: at the orbit `y₁` of `H_1` to which the loops of `v` along the input end converge, and at
 the orbit `y_∞` of `H_∞`, run backwards, to which its loops along the output end recentred at `c₀`
-converge. The broken limits of the family, with and without bubble trees, extract the limit on
-`S₁` along `φ`. -/
+converge. The broken limit of the family extracts the limit on `S₁` along `φ`. -/
 private theorem exists_pos_forall_exists_strictMono_forall_levels_of_tendsto_cappedExchange
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
@@ -371,42 +530,27 @@ private theorem exists_pos_forall_exists_strictMono_forall_levels_of_tendsto_cap
   refine ⟨δ₁, hδ₁, ℓ₁, hℓ₁, κ₁, hκ₁, δ', hδ', ℓ', hℓ', κ', hκ',
     fun c u x₁ xinf A hcC hu hfl hx₁ hxinf hux₁ huxinf harea htop ↦ ?_⟩
   -- The energy over `S₁` is at most `E₀ = A + (B_0 + (B_0 + B_1 + B_∞))`.
-  have hE (k : ℕ) := nonneg_and_lintegral_floerEnergyDensity_le_cappedExchange hω hH hHs hB hL
-    (hC₀₁ (hcC k)).1 (hC₀₁ (hcC k)).2 (hu k) (hux₁ k) (huxinf k) (harea k) (hJt _ (hcC k))
-    (hfl k) (htop k)
+  obtain ⟨hJe₁, hE0, hE, hxinf', hux₁', huxinf'⟩ :=
+    forall_eq_and_lintegral_le_and_tendsto_cappedExchange hω hH hHs hB hL hC₀₁ hJt hJe
+      he.continuous hcC hu hfl hxinf hux₁ huxinf harea htop
   -- The chains along both ends, along `φ` and all its further subsequences; the orbit of the
   -- output end in its positive chart is `x_∞` run backwards.
   obtain ⟨φ, hφ, hin, hout⟩ := hlev (T₀ := T₀) (L := fun _ ↦ L) (c := c) (u := u)
     (J := fun k ↦ J (c k)) (fun _ ↦ by linarith) (fun k ↦ (hC₀₁ (hcC k)).1)
-    (fun k ↦ (hC₀₁ (hcC k)).2)
-    (fun k s t x hs ↦ by
-      simpa only [endSign_one, one_mul] using hJe _ (hcC k) one (by decide) s t x hs)
-    (fun k ↦ hJe' _ (hcC k)) hu hfl (hE 0).1 (fun k ↦ (hE k).2) hx₁
-    ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω (H inf)
-      (γ := fun t ↦ xinf (-t))).1 (by simpa using hxinf))
-    (fun k ↦ (he.continuous.tendsto _).comp (hux₁ k 0))
-    (fun k ↦ by simpa only [Prod.neg_mk, neg_zero, Function.comp_def] using
-      (he.continuous.tendsto _).comp (huxinf k 0))
+    (fun k ↦ (hC₀₁ (hcC k)).2) hJe₁ (fun k ↦ hJe' _ (hcC k)) hu hfl hE0 hE hx₁ hxinf' hux₁'
+    huxinf'
   refine ⟨φ, hφ, fun ψ hψ c₀ hc₀ hcψ Z v hv hconv hpt y₁ hy₁ hy₁u hy₁p yinf hyinf hyinfu hyinfp ↦
     ⟨?_, ?_⟩⟩
   · -- The chain along the input end starts at the end orbit `y₁` of `v`.
     obtain ⟨m, σ, hσ, htop', hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw, hbase⟩ := hin hψ
-    obtain rfl : γ 0 = y₁ := hbase strictMono_id (g := fun ζ ↦ v (endChart one ζ))
-      (eventually_tendsto_endChart_one he.continuous hpt) hy₁
-      ((he.continuous.tendsto _).comp (hy₁p 0))
-    exact ⟨m, σ, hσ, htop', hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw, hy₁u, hy₁p⟩
+    exact ⟨m, σ, hσ, htop', hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw,
+      tendstoUniformly_and_tendsto_endChart_one_of_forall_eq he.continuous hpt hy₁ hy₁u hy₁p
+        (hbase strictMono_id)⟩
   · -- The chain along the output end starts at the end orbit `y_∞` of `v`, run backwards.
     obtain ⟨m, σ, hσ, htop', hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw, hbase⟩ := hout hψ
-    have hγ0 : γ 0 = fun t ↦ yinf (-t) := hbase strictMono_id
-      (g := fun ζ ↦ v (endChart inf (-ζ) + (c₀, 0)))
-      (eventually_tendsto_endChart_inf_add_ne_one (hC₀₁ hc₀) hcψ he.continuous hv hconv)
-      ((comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω (H inf)).1
-        (by simpa using hyinf))
-      (by simpa only [Prod.neg_mk, neg_zero, Function.comp_def] using
-        (he.continuous.tendsto _).comp (hyinfp 0))
-    refine ⟨m, σ, hσ, htop', hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw, ?_, fun t ↦ ?_⟩
-    · simpa only [hγ0, Prod.neg_mk, Function.comp_def] using hyinfu.comp fun t ↦ -t
-    · simpa only [hγ0, Prod.neg_mk] using hyinfp (-t)
+    exact ⟨m, σ, hσ, htop', hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw,
+      tendstoUniformly_and_tendsto_endChart_inf_add_of_forall_eq (hC₀₁ hc₀) hcψ he.continuous hv
+        hconv hyinf hyinfu hyinfp (hbase strictMono_id)⟩
 
 /-- **Solutions of the left capping family converge to a broken configuration.** Let `ω` be a
 nondegenerate two-form on a closed smooth manifold `M`, and let
@@ -617,27 +761,9 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_cappedExchange
       (hJt c₀ hc₀ · ·.1 _) hvfl hδμ hμE, hconc, hv, hconv, hpt, hvfl, hint_v,
     hends hψ hc₀ hcψ hv.continuousOn hconv hpt hy₁ hy₁u hy₁p hyinf hyinfu hyinfp⟩
 
-/-- **Solutions of the left capping family converge to a broken configuration with bubble trees.**
-Let `ω`, `H_q`, `K_c`, `J_c`, `C`, `W`, `T₀`, `J_q` and `e` be as in
-`exists_pos_forall_exists_strictMono_levels_and_tendsto_cappedExchange`, except that the
-structures `J_c(z, ·)` are tamed by `ω` at every point `(c, z)` of `W` off the puncture `1` and
-uniformly tame with respect to `e` over the compact subsets of `W` off the puncture, and let
-moreover every frozen structure `J_c(z, ·)`, `c ∈ C`, `z ∈ S₁`, be a smooth almost complex
-structure. Then the conclusions of that theorem hold along one subsequence `φ`, except that the
-energy near each bubbling point is recorded by its mass rather than by a lower bound on small
-discs, and moreover every bubbling point carries a bubble tree:
+section BubbleTree
 
-* every `z ∈ Z` carries a mass `m z ≥ δ`: for small `ε > 0` the energies of `u_(φ n)` over
-  `B_ε(z)` converge to `m z` plus the energy of `v` over the punctured disc, and
-  `∫_{S₁ \ Z} ρ(v) + ∑ m z ≤ E₀`;
-* every `z ∈ Z` carries a bubble tree of mass `m z` (`TauCeti.SmoothTwoForm.IsBubbleTree`) along
-  `u ∘ φ`, for the energies of the data at the parameters `c_(φ n)` and the smooth structure
-  `J_{c₀}(z, ·)` frozen at the limit parameter and at `z`, with a mass gap `η > 0`.
-
-The rescalings at a bubbling point read the data at parameters near `c₀`, possibly outside `C`,
-which is why taming is assumed on `W`. -/
-theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedExchange
-    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
+variable (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
     (hHs₄ : ∀ q, q ≠ zero → ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 4 (uncurry (H q)))
     (hnd : ∀ q, q ≠ zero → ∀ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1,
@@ -660,7 +786,219 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedExchan
     (hJe : ∀ c ∈ C, ∀ q, q ≠ .inf → ∀ s t x, T₀ ≤ s →
       J c (endChart q (q.endSign * s, t)) x = Jq q t x)
     (hJe' : ∀ c ∈ C, ∀ s t x, T₀ ≤ s → J c (endChart inf (-s, t) + (c, 0)) x = Jq inf t x)
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) (hde : ∀ p, Injective (mvfderiv I e p)) :
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) (hde : ∀ p, Injective (mvfderiv I e p))
+
+include hω hH hHs hHs₄ hnd hndinf hB hL hC₀₁ hCW hJ hJt hJ₀ hJe hJe' he he_inj hde in
+/-- **The chains of levels along the two ends with their bubble trees, for every limit on `S₁`.**
+Under the hypotheses of
+`exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedExchange`, the conclusion of
+`exists_pos_forall_exists_strictMono_forall_levels_of_tendsto_cappedExchange` holds with masses
+`μ i` at the bubbling points of every level and a bubble tree at each of them, as in
+`exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_cappedExchange`. The broken
+limit of the family with bubble trees extracts the limit on `S₁` along its subsequence. -/
+private theorem exists_forall_levels_and_isBubbleTree_of_tendsto_cappedExchange :
+    ∃ δ₁ > 0, ∃ ℓ₁ > 0, ∃ κ₁ > 0, ∃ δ' > 0, ∃ ℓ' > 0, ∃ κ' > 0,
+      ∀ ⦃c : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃x₁ xinf : ℝ → M⦄ ⦃A : ℝ⦄,
+      (∀ k, c k ∈ C) →
+      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) {z | equivRealProdCLM.symm z ≠ 1}) →
+      (∀ k z, equivRealProdCLM.symm z ≠ 1 →
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J (c k) z (u k z))
+          (ω.perturbedMFDeriv
+            (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x 1)
+            (fun z x ↦ cappedExchangePerturbation H L (c k) (equivRealProdCLM.symm z) x Complex.I)
+            (u k) z).toLinearMap) →
+      x₁ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H one t)) 1 →
+      xinf ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H inf t)) 1 →
+      (∀ k t, Tendsto (fun s ↦ u k (endChart one (s, t))) atTop (𝓝 (x₁ t))) →
+      (∀ k t, Tendsto (fun s ↦ u k (endChart inf (-s, t) + (c k, 0))) atTop (𝓝 (xinf t))) →
+      (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
+      (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+          (∫ t in (0 : ℝ)..1, H one t (x₁ t)) - (∫ t in (0 : ℝ)..1, H inf t (xinf t)) ≤
+        A) →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ ⦃ψ : ℕ → ℕ⦄, StrictMono ψ → ∀ ⦃c₀ : ℝ⦄, c₀ ∈ C →
+        Tendsto (fun n ↦ c (φ (ψ n))) atTop (𝓝 c₀) → ∀ ⦃Z : Finset (ℝ × ℝ)⦄ ⦃v : ℝ × ℝ → M⦄,
+        ContinuousOn v ({z | equivRealProdCLM.symm z ≠ 1} \ ↑Z) →
+        TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ (ψ n))) (e ∘ v) atTop
+          ({z | equivRealProdCLM.symm z ≠ 1} \ ↑Z) →
+        (∀ z ∈ {z | equivRealProdCLM.symm z ≠ 1} \ ↑Z,
+          Tendsto (fun n ↦ u (φ (ψ n)) z) atTop (𝓝 (v z))) →
+        ∀ ⦃y₁ : ℝ → M⦄, y₁ ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H one t)) 1 →
+        TendstoUniformly (fun s t ↦ e (v (endChart one (s, t)))) (e ∘ y₁) atTop →
+        (∀ t, Tendsto (fun s ↦ v (endChart one (s, t))) atTop (𝓝 (y₁ t))) →
+        ∀ ⦃yinf : ℝ → M⦄,
+        yinf ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H inf t)) 1 →
+        TendstoUniformly (fun s t ↦ e (v (endChart inf (-s, t) + (c₀, 0)))) (e ∘ yinf) atTop →
+        (∀ t, Tendsto (fun s ↦ v (endChart inf (-s, t) + (c₀, 0))) atTop (𝓝 (yinf t))) →
+        (∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
+          (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
+          (∀ i, Tendsto (σ i) atTop atTop) ∧ (∀ i n, max T₀ 2 + 1 < σ i n) ∧
+          (∀ i n, ENNReal.ofReal δ₁ ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ₁) ×ˢ Icc 0 1,
+            ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H one w.2)
+              (u (φ (ψ n)) ∘ endChart one) z)) ∧
+          (∃ D : ℝ, ∀ n s, max T₀ 2 + 1 + D ≤ s → (∀ i, D < |s - σ i n|) →
+            ∫⁻ z in Ioo s (s + ℓ₁) ×ˢ Icc 0 1,
+              ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H one w.2)
+                (u (φ (ψ n)) ∘ endChart one) z) < ENNReal.ofReal δ₁) ∧
+          ∃ (γ : Fin (m + 1) → ℝ → M) (Zq : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M)
+            (μ : Fin m → ℝ × ℝ → ℝ),
+            γ (Fin.last m) = x₁ ∧
+            (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H one t)) 1) ∧
+            (∀ i, (Zq i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
+              (Zq i).card * κ₁ ≤ A + (B zero + ∑ q, B q) ∧
+              ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (w i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i} ∧
+              (∀ s t, w i (s, t + 1) = w i (s, t)) ∧
+              TendstoLocallyUniformlyOn
+                (fun n ↦ e ∘ fun z ↦ u (φ (ψ n)) (endChart one (z + (σ i n, 0)))) (e ∘ w i)
+                atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i} ∧
+              (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i},
+                IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq one y.2 (w i y))
+                  (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H one w.2) (w i) y).toLinearMap) ∧
+              IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H one w.2) (w i))
+                (univ ×ˢ Ico 0 1) ∧
+              (∀ z ∈ Zq i, κ₁ ≤ μ i z) ∧
+              (∀ z ∈ Zq i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+                  ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H one w.2)
+                    (fun w ↦ u (φ (ψ n)) (endChart one (w + (σ i n, 0)))) y) atTop
+                (𝓝 (μ i z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+                  (fun w ↦ H one w.2) (w i) y))) ∧
+              (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H one w.2)
+                (w i) y) + ∑ z ∈ Zq i, μ i z ≤ A + (B zero + ∑ q, B q) ∧
+              (∀ z ∈ Zq i, ∃ J₀ : SmoothAlmostComplexStructure I M,
+                (∀ x v, Jq one z.2 x v = J₀ x v) ∧
+                ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w ↦ H one w.2) J₀ e η
+                  (fun n w ↦ u (φ (ψ n)) (endChart one (w + (σ i n, 0)))) (fun _ ↦ 0)
+                  (fun _ ↦ 1) z (μ i z)) ∧
+              TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.castSucc) atBot ∧
+              (∀ t, Tendsto (fun s ↦ w i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
+              TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.succ) atTop ∧
+              ∀ t, Tendsto (fun s ↦ w i (s, t)) atTop (𝓝 (γ i.succ t))) ∧
+            TendstoUniformly (fun s t ↦ e (v (endChart one (s, t)))) (e ∘ γ 0) atTop ∧
+            ∀ t, Tendsto (fun s ↦ v (endChart one (s, t))) atTop (𝓝 (γ 0 t))) ∧
+        ∃ m : ℕ, ∃ σ : Fin m → ℕ → ℝ,
+          (∀ i j, i < j → Tendsto (fun n ↦ σ j n - σ i n) atTop atTop) ∧
+          (∀ i, Tendsto (σ i) atTop atTop) ∧ (∀ i n, max T₀ 2 + 1 < σ i n) ∧
+          (∀ i n, ENNReal.ofReal δ' ≤ ∫⁻ z in Ioo (σ i n) (σ i n + ℓ') ×ˢ Icc 0 1,
+            ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H inf (-w.2) x)
+              (fun ζ ↦ u (φ (ψ n)) (endChart inf (-ζ) + (c (φ (ψ n)), 0))) z)) ∧
+          (∃ D : ℝ, ∀ n s, max T₀ 2 + 1 + D ≤ s → (∀ i, D < |s - σ i n|) →
+            ∫⁻ z in Ioo s (s + ℓ') ×ˢ Icc 0 1,
+              ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H inf (-w.2) x)
+                (fun ζ ↦ u (φ (ψ n)) (endChart inf (-ζ) + (c (φ (ψ n)), 0))) z) <
+              ENNReal.ofReal δ') ∧
+          ∃ (γ : Fin (m + 1) → ℝ → M) (Zq : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M)
+            (μ : Fin m → ℝ × ℝ → ℝ),
+            γ (Fin.last m) = (fun t ↦ xinf (-t)) ∧
+            (∀ j, γ j ∈ periodicSolutions
+              (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H inf (-t) y)) 1) ∧
+            (∀ i, (Zq i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
+              (Zq i).card * κ' ≤ A + (B zero + ∑ q, B q) ∧
+              ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (w i) {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i} ∧
+              (∀ s t, w i (s, t + 1) = w i (s, t)) ∧
+              TendstoLocallyUniformlyOn
+                (fun n ↦ e ∘ fun z ↦
+                  u (φ (ψ n)) (endChart inf (-(z + (σ i n, 0))) + (c (φ (ψ n)), 0)))
+                (e ∘ w i) atTop {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i} ∧
+              (∀ y ∈ {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ Zq i},
+                IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq inf (-y.2) (w i y))
+                  (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w x ↦ -H inf (-w.2) x)
+                    (w i) y).toLinearMap) ∧
+              IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H inf (-w.2) x) (w i))
+                (univ ×ˢ Ico 0 1) ∧
+              (∀ z ∈ Zq i, κ' ≤ μ i z) ∧
+              (∀ z ∈ Zq i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+                  ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H inf (-w.2) x)
+                    (fun w ↦ u (φ (ψ n)) (endChart inf (-(w + (σ i n, 0))) + (c (φ (ψ n)), 0)))
+                    y) atTop
+                (𝓝 (μ i z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+                  (fun w x ↦ -H inf (-w.2) x) (w i) y))) ∧
+              (∫ y in univ ×ˢ Ico 0 1,
+                ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H inf (-w.2) x) (w i) y) +
+                  ∑ z ∈ Zq i, μ i z ≤ A + (B zero + ∑ q, B q) ∧
+              (∀ z ∈ Zq i, ∃ J₀ : SmoothAlmostComplexStructure I M,
+                (∀ x v, Jq inf (-z.2) x v = J₀ x v) ∧
+                ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w x ↦ -H inf (-w.2) x) J₀ e η
+                  (fun n w ↦ u (φ (ψ n)) (endChart inf (-(w + (σ i n, 0))) + (c (φ (ψ n)), 0)))
+                  (fun _ ↦ 0) (fun _ ↦ 1) z (μ i z)) ∧
+              TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.castSucc) atBot ∧
+              (∀ t, Tendsto (fun s ↦ w i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
+              TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.succ) atTop ∧
+              ∀ t, Tendsto (fun s ↦ w i (s, t)) atTop (𝓝 (γ i.succ t))) ∧
+            TendstoUniformly (fun s t ↦ e (v (endChart inf (-(s, t)) + (c₀, 0)))) (e ∘ γ 0)
+              atTop ∧
+            ∀ t, Tendsto (fun s ↦ v (endChart inf (-(s, t)) + (c₀, 0))) atTop (𝓝 (γ 0 t)) := by
+  have hJtC (c : ℝ) (hc : c ∈ C) (z : ℝ × ℝ) (hz : equivRealProdCLM.symm z ≠ 1) :=
+    hJt (c, z) (hCW (mk_mem_prod hc hz)) hz
+  -- Without parameters there are no solutions.
+  rcases C.eq_empty_or_nonempty with rfl | ⟨c₁, hc₁⟩
+  · exact ⟨1, one_pos, 1, one_pos, 1, one_pos, 1, one_pos, 1, one_pos, 1, one_pos,
+      fun c _ _ _ _ hcC ↦ absurd (hcC 0) (notMem_empty _)⟩
+  -- The chains of levels along the two ends, with their masses and trees.
+  have hJq := contDiffOn_and_tames_and_periodic_cappedExchange hω hC₀₁ hCW hJ hJtC hJe hJe' hc₁
+  obtain ⟨δ₁, hδ₁, ℓ₁, hℓ₁, κ₁, hκ₁, δ', hδ', ℓ', hℓ', κ', hκ', hlev⟩ :=
+    hω.exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_cappedExchange
+      (fun q _ ↦ hH q) hHs₄ (fun q hq ↦ (hJq q hq).2.1) (fun q hq ↦ (hJq q hq).2.2.1)
+      (fun q hq ↦ (hJq q hq).2.2.2)
+      (exists_smoothAlmostComplexStructure_eq_cappedExchange hC₀₁ hJ₀ hJe hJe' hc₁) he he_inj hde
+      (hnd one (by decide)) hndinf
+  refine ⟨δ₁, hδ₁, ℓ₁, hℓ₁, κ₁, hκ₁, δ', hδ', ℓ', hℓ', κ', hκ',
+    fun c u x₁ xinf A hcC hu hfl hx₁ hxinf hux₁ huxinf harea htop ↦ ?_⟩
+  -- The energy over `S₁` is at most `E₀ = A + (B_0 + (B_0 + B_1 + B_∞))`.
+  obtain ⟨hJe₁, hE0, hE, hxinf', hux₁', huxinf'⟩ :=
+    forall_eq_and_lintegral_le_and_tendsto_cappedExchange hω hH
+      (fun q ↦ (hHs q).of_le (by norm_num)) hB hL hC₀₁ hJtC hJe he.continuous hcC hu hfl hxinf
+      hux₁ huxinf harea htop
+  -- The chains along both ends, along `φ` and all its further subsequences; the orbit of the
+  -- output end in its positive chart is `x_∞` run backwards.
+  obtain ⟨φ, hφ, hin, hout⟩ := hlev (T₀ := T₀) (L := fun _ ↦ L) (c := c) (u := u)
+    (J := fun k ↦ J (c k)) (fun _ ↦ by linarith) (fun k ↦ (hC₀₁ (hcC k)).1)
+    (fun k ↦ (hC₀₁ (hcC k)).2) hJe₁ (fun k ↦ hJe' _ (hcC k)) hu hfl hE0 hE hx₁ hxinf' hux₁'
+    huxinf'
+  refine ⟨φ, hφ, fun ψ hψ c₀ hc₀ hcψ Z v hv hconv hpt y₁ hy₁ hy₁u hy₁p yinf hyinf hyinfu hyinfp ↦
+    ⟨?_, ?_⟩⟩
+  · -- The chain along the input end starts at the end orbit `y₁` of `v`.
+    obtain ⟨m, σ, hσ, htop', hb, hheavy, hlight, γ, Zq, w, μ, hγm, hγ, hw, hbase⟩ := hin hψ
+    exact ⟨m, σ, hσ, htop', hb, hheavy, hlight, γ, Zq, w, μ, hγm, hγ, hw,
+      tendstoUniformly_and_tendsto_endChart_one_of_forall_eq he.continuous hpt hy₁ hy₁u hy₁p
+        (hbase strictMono_id)⟩
+  · -- The chain along the output end starts at the end orbit `y_∞` of `v`, run backwards.
+    obtain ⟨m, σ, hσ, htop', hb, hheavy, hlight, γ, Zq, w, μ, hγm, hγ, hw, hbase⟩ := hout hψ
+    exact ⟨m, σ, hσ, htop', hb, hheavy, hlight, γ, Zq, w, μ, hγm, hγ, hw,
+      tendstoUniformly_and_tendsto_endChart_inf_add_of_forall_eq (hC₀₁ hc₀) hcψ he.continuous hv
+        hconv hyinf hyinfu hyinfp (hbase strictMono_id)⟩
+
+include hω hH hHs hHs₄ hnd hndinf hB hL hW hC hC₀₁ hCW hJ hJt hJc hJ₀ hJe hJe' he he_inj hde in
+/-- **Solutions of the left capping family converge to a broken configuration with bubble trees.**
+Let `ω`, `H_q`, `K_c`, `J_c`, `C`, `W`, `T₀`, `J_q` and `e` be as in
+`exists_pos_forall_exists_strictMono_levels_and_tendsto_cappedExchange`, except that the
+structures `J_c(z, ·)` are tamed by `ω` at every point `(c, z)` of `W` off the puncture `1` and
+uniformly tame with respect to `e` over the compact subsets of `W` off the puncture, and let
+moreover every frozen structure `J_c(z, ·)`, `c ∈ C`, `z ∈ S₁`, be a smooth almost complex
+structure. Then the conclusions of that theorem hold along one subsequence `φ`, except that the
+energy near each bubbling point of `S₁`, and the energy of each level along an end, are recorded
+together with the masses at their bubbling points rather than by a lower bound on small discs and
+a bound on the level alone, and moreover every bubbling point, of `S₁` and of every level, carries
+a bubble tree:
+
+* every `z ∈ Z` carries a mass `m z ≥ δ`: for small `ε > 0` the energies of `u_(φ n)` over
+  `B_ε(z)` converge to `m z` plus the energy of `v` over the punctured disc, and
+  `∫_{S₁ \ Z} ρ(v) + ∑ m z ≤ E₀`;
+* every `z ∈ Z` carries a bubble tree of mass `m z` (`TauCeti.SmoothTwoForm.IsBubbleTree`) along
+  `u ∘ φ`, for the energies of the data at the parameters `c_(φ n)` and the smooth structure
+  `J_{c₀}(z, ·)` frozen at the limit parameter and at `z`, with a mass gap `η > 0`;
+* every bubbling point `z = (s, t)` of every level `w i` along an end carries a mass `μ i z`, at
+  least the constant `κ₁` of the input end or `κ'` of the output end: the limit of the energies of
+  the translated ends over small discs about `z` minus that of `w i`, with
+  `∫_{ℝ × [0, 1)} ρ(w i) + ∑ μ i z ≤ E₀`; and a bubble tree of mass `μ i z` along the translated
+  ends, for the smooth structure frozen at `z` (`J_1(t)` on the input end, `J_∞(-t)` on the
+  recentred output end), with a mass gap `η > 0`.
+
+The rescalings at a bubbling point read the data at parameters near `c₀`, possibly outside `C`,
+which is why taming is assumed on `W`. -/
+theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedExchange :
     ∃ δ > 0, ∃ δ₁ > 0, ∃ ℓ₁ > 0, ∃ κ₁ > 0, ∃ δ' > 0, ∃ ℓ' > 0, ∃ κ' > 0,
       ∀ ⦃c : ℕ → ℝ⦄ ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃x₁ xinf : ℝ → M⦄ ⦃A : ℝ⦄,
       (∀ k, c k ∈ C) →
@@ -730,7 +1068,8 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedExchan
             ∫⁻ z in Ioo s (s + ℓ₁) ×ˢ Icc 0 1,
               ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H one w.2)
                 (u (φ n) ∘ endChart one) z) < ENNReal.ofReal δ₁) ∧
-          ∃ (γ : Fin (m + 1) → ℝ → M) (Zq : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M),
+          ∃ (γ : Fin (m + 1) → ℝ → M) (Zq : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M)
+            (μ : Fin m → ℝ × ℝ → ℝ),
             γ (Fin.last m) = x₁ ∧
             (∀ j, γ j ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H one t)) 1) ∧
             (∀ i, (Zq i : Set (ℝ × ℝ)) ⊆ univ ×ˢ Ico 0 1 ∧
@@ -745,8 +1084,19 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedExchan
                   (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H one w.2) (w i) y).toLinearMap) ∧
               IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H one w.2) (w i))
                 (univ ×ˢ Ico 0 1) ∧
-              ∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H one w.2)
-                (w i) y ≤ A + (B zero + ∑ q, B q) ∧
+              (∀ z ∈ Zq i, κ₁ ≤ μ i z) ∧
+              (∀ z ∈ Zq i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+                  ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H one w.2)
+                    (fun w ↦ u (φ n) (endChart one (w + (σ i n, 0)))) y) atTop
+                (𝓝 (μ i z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+                  (fun w ↦ H one w.2) (w i) y))) ∧
+              (∫ y in univ ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H one w.2)
+                (w i) y) + ∑ z ∈ Zq i, μ i z ≤ A + (B zero + ∑ q, B q) ∧
+              (∀ z ∈ Zq i, ∃ J₀ : SmoothAlmostComplexStructure I M,
+                (∀ x v, Jq one z.2 x v = J₀ x v) ∧
+                ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w ↦ H one w.2) J₀ e η
+                  (fun n w ↦ u (φ n) (endChart one (w + (σ i n, 0)))) (fun _ ↦ 0)
+                  (fun _ ↦ 1) z (μ i z)) ∧
               TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.castSucc) atBot ∧
               (∀ t, Tendsto (fun s ↦ w i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
               TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.succ) atTop ∧
@@ -764,7 +1114,8 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedExchan
               ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H inf (-w.2) x)
                 (fun ζ ↦ u (φ n) (endChart inf (-ζ) + (c (φ n), 0))) z) <
               ENNReal.ofReal δ') ∧
-          ∃ (γ : Fin (m + 1) → ℝ → M) (Zq : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M),
+          ∃ (γ : Fin (m + 1) → ℝ → M) (Zq : Fin m → Finset (ℝ × ℝ)) (w : Fin m → ℝ × ℝ → M)
+            (μ : Fin m → ℝ × ℝ → ℝ),
             γ (Fin.last m) = (fun t ↦ xinf (-t)) ∧
             (∀ j, γ j ∈ periodicSolutions
               (fun t ↦ ω.hamiltonianVectorField (fun y ↦ -H inf (-t) y)) 1) ∧
@@ -781,9 +1132,21 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedExchan
                     (w i) y).toLinearMap) ∧
               IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H inf (-w.2) x) (w i))
                 (univ ×ˢ Ico 0 1) ∧
-              ∫ y in univ ×ˢ Ico 0 1,
-                ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H inf (-w.2) x) (w i) y ≤
-                  A + (B zero + ∑ q, B q) ∧
+              (∀ z ∈ Zq i, κ' ≤ μ i z) ∧
+              (∀ z ∈ Zq i, ∀ᶠ ε in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball z ε,
+                  ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H inf (-w.2) x)
+                    (fun w ↦ u (φ n) (endChart inf (-(w + (σ i n, 0))) + (c (φ n), 0)))
+                    y) atTop
+                (𝓝 (μ i z + ∫ y in ball z ε \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0)
+                  (fun w x ↦ -H inf (-w.2) x) (w i) y))) ∧
+              (∫ y in univ ×ˢ Ico 0 1,
+                ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w x ↦ -H inf (-w.2) x) (w i) y) +
+                  ∑ z ∈ Zq i, μ i z ≤ A + (B zero + ∑ q, B q) ∧
+              (∀ z ∈ Zq i, ∃ J₀ : SmoothAlmostComplexStructure I M,
+                (∀ x v, Jq inf (-z.2) x v = J₀ x v) ∧
+                ∃ η > 0, IsBubbleTree ω (fun _ _ _ ↦ 0) (fun _ w x ↦ -H inf (-w.2) x) J₀ e η
+                  (fun n w ↦ u (φ n) (endChart inf (-(w + (σ i n, 0))) + (c (φ n), 0)))
+                  (fun _ ↦ 0) (fun _ ↦ 1) z (μ i z)) ∧
               TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.castSucc) atBot ∧
               (∀ t, Tendsto (fun s ↦ w i (s, t)) atBot (𝓝 (γ i.castSucc t))) ∧
               TendstoUniformly (fun s t ↦ e (w i (s, t))) (e ∘ γ i.succ) atTop ∧
@@ -797,11 +1160,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedExchan
   obtain ⟨δ, hδ, hlim⟩ := hω.exists_pos_forall_exists_isBubbleTree_off_finset_cappedExchange_ne_one
     hH hHs hB hL hW hC hC₀₁ hCW (fun α ↦ (hJ α).of_le (by norm_num)) hJt hJc hJ₀ hJe hJe' he
     he_inj
-  -- The chains of levels along the two ends.
+  -- The chains of levels along the two ends, with their masses and trees.
   obtain ⟨δ₁, hδ₁, ℓ₁, hℓ₁, κ₁, hκ₁, δ', hδ', ℓ', hℓ', κ', hκ', hlev⟩ :=
-    exists_pos_forall_exists_strictMono_forall_levels_of_tendsto_cappedExchange hω hH
-      (fun q ↦ (hHs q).of_le (by norm_num)) hHs₄ (hnd one (by decide)) hndinf hB hL hC₀₁ hCW hJ
-      hJtC hJe hJe' he he_inj hde
+    exists_forall_levels_and_isBubbleTree_of_tendsto_cappedExchange hω hH hHs hHs₄ hnd hndinf hB hL
+      hC₀₁ hCW hJ hJt hJ₀ hJe hJe' he he_inj hde
   refine ⟨δ, hδ, δ₁, hδ₁, ℓ₁, hℓ₁, κ₁, hκ₁, δ', hδ', ℓ', hℓ', κ', hκ',
     fun c u x₁ xinf A hcC hu hfl hx₁ hxinf hux₁ huxinf harea htop ↦ ?_⟩
   obtain ⟨φ, hφ, hends⟩ := hlev hcC hu hfl hx₁ hxinf hux₁ huxinf harea htop
@@ -828,5 +1190,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_isBubbleTree_cappedExchan
   exact ⟨φ ∘ ψ, hφ.comp hψ, c₀, hc₀, hcψ, Z, v, m, hZ, hcard, hv, hconv, hpt, hvfl, hint_v, hδm,
     hm, hmE, htree,
     hends hψ hc₀ hcψ hv.continuousOn hconv hpt hy₁ hy₁u hy₁p hyinf hyinfu hyinfp⟩
+
+end BubbleTree
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

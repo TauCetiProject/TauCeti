@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.Probability.Distributions.Steinhaus.Basic
 
 /-!
 # Uniform complex phases
@@ -15,7 +17,10 @@ viewed as a measure on `ℂ`. It is concentrated on scalars of norm one and is i
 multiplication by each such scalar (`TauCeti.Probability.phaseLaw_map_const_mul`). This is the
 coefficient law of Steinhaus random sums. The invariance comes from
 `TauCeti.UnitAddCircle.map_mul_toCircle_haarAddCircle`: the circle-valued variable
-`z ↦ z.toCircle` of Haar probability on `AddCircle 1` has a rotation-invariant law.
+`z ↦ z.toCircle` of Haar probability on `AddCircle 1` has a rotation-invariant law. Its moments
+are those of one independent phase (`TauCeti.IndependentPhases`): the real part of a uniform phase
+has mean zero (`TauCeti.Probability.integral_re_phaseLaw`) and second moment `1 / 2`
+(`TauCeti.Probability.integral_re_sq_phaseLaw`).
 
 ## References
 
@@ -69,6 +74,31 @@ theorem phaseLaw_map_const_mul {a : ℂ} (ha : ‖a‖ = 1) :
     Measure.map_map (measurable_const_mul a) (Circle.measurable_coe.comp hm), hcomp,
     ← Measure.map_map Circle.measurable_coe hmul, UnitAddCircle.map_mul_toCircle_haarAddCircle,
     Measure.map_map Circle.measurable_coe hm]
+
+/-- Integrals against the uniform phase law are integrals of the single coordinate phase of the
+one-dimensional torus `Unit → AddCircle 1`, which is an independent phase. -/
+private theorem integral_phaseLaw_eq_integral_toCircle {f : ℂ → ℝ} (hf : Continuous f) :
+    ∫ z, f z ∂phaseLaw = ∫ ω : Unit → AddCircle (1 : ℝ), f ((ω ()).toCircle : ℂ) := by
+  have hg : Continuous fun t : AddCircle (1 : ℝ) ↦ f (t.toCircle : ℂ) := by fun_prop
+  calc ∫ z, f z ∂phaseLaw = ∫ t : AddCircle (1 : ℝ), f (t.toCircle : ℂ) := by
+        rw [UnitAddCircle.volume_eq_haarAddCircle, phaseLaw_def,
+          integral_map (by fun_prop) hf.aestronglyMeasurable]
+        simp only [AddCircle.fourier_one]
+    _ = _ := (MeasureTheory.integral_comp_eval
+          (μ := fun _ : Unit ↦ (volume : Measure (AddCircle (1 : ℝ)))) (i := ())
+          hg.aestronglyMeasurable).symm
+
+/-- The real part of a uniform phase has mean zero. -/
+@[simp]
+theorem integral_re_phaseLaw : ∫ z, z.re ∂phaseLaw = 0 := by
+  rw [integral_phaseLaw_eq_integral_toCircle Complex.continuous_re]
+  exact independentPhases_addCircle.integral_re_eq_zero ()
+
+/-- The real part of a uniform phase has second moment `1 / 2`. -/
+@[simp]
+theorem integral_re_sq_phaseLaw : ∫ z, z.re ^ 2 ∂phaseLaw = 1 / 2 := by
+  rw [integral_phaseLaw_eq_integral_toCircle (by fun_prop)]
+  exact independentPhases_addCircle.integral_re_sq ()
 
 end TauCeti.Probability
 
