@@ -7,11 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Character
 import TauCeti.LinearAlgebra.Trace.Pi
-import TauCeti.RepresentationTheory.AsAlgebraHom
-import TauCeti.RepresentationTheory.Intertwining.Transport
-import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Subrepresentation
-import TauCeti.RingTheory.Idempotents.Jacobson
 
 /-!
 # The representation carried by a `k[G]`-module
@@ -55,8 +51,6 @@ character of a direct sum of representations assembled as a `k[G]`-module.
   `k[G]`-module.
 * `TauCeti.Representation.isIrreducible_ofModule'_iff`: `ofModule' M` is irreducible exactly when
   `M` is simple.
-* `TauCeti.Representation.exists_isIrreducible_asAlgebraHom_ne_zero`: a nonzero idempotent of
-  `k[G]`, `G` finite, acts nontrivially on some irreducible representation.
 * `TauCeti.Representation.ofModuleEnd`: the action of `G` on a `k[G]`-module `M`, over
   `End_{k[G]}(M)`.
 * `TauCeti.Representation.ofModuleEnd_smul_mem`: the subrepresentations of `ofModuleEnd k G M`
@@ -239,24 +233,6 @@ theorem isIrreducible_ofModule'_iff :
       IsSimpleModule k[G] M := by
   rw [_root_.Representation.irreducible_iff_isSimpleModule_asModule]
   exact (ofModule'AsModuleEquiv M).isSimpleModule_iff
-
-/-- **A nonzero idempotent is seen by an irreducible representation.** For a finite monoid `G` and a
-nonzero idempotent `e` of `k[G]`, there is an irreducible representation of `G` on some `k ^ n` on
-which `e` does not act as zero. -/
-theorem exists_isIrreducible_asAlgebraHom_ne_zero [Finite G] {e : k[G]}
-    (he : IsIdempotentElem e) (h0 : e ≠ 0) :
-    ∃ (n : ℕ) (χ : _root_.Representation k G (Fin n → k)),
-      χ.IsIrreducible ∧ χ.asAlgebraHom e ≠ 0 := by
-  obtain ⟨I, hI, heI⟩ := he.exists_isCoatom_notMem h0
-  have hsimple : IsSimpleModule k[G] (k[G] ⧸ I) := isSimpleModule_iff_isCoatom.2 hI
-  have : Module.Finite k (k[G] ⧸ I) := Module.Finite.trans k[G] _
-  let σ := _root_.Representation.ofModule' (k := k) (G := G) (k[G] ⧸ I)
-  let E := σ.transportEquiv (Module.finBasis k (k[G] ⧸ I)).equivFun
-  refine ⟨_, _, E.isIrreducible ((isIrreducible_ofModule'_iff _).2 hsimple), fun hχ ↦ heI ?_⟩
-  have h1 := E.apply_asAlgebraHom e (Submodule.Quotient.mk 1)
-  rw [hχ, LinearMap.zero_apply, map_eq_zero_iff E E.injective, asAlgebraHom_ofModule'_apply,
-    ← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one] at h1
-  exact (Submodule.Quotient.mk_eq_zero I).1 h1
 
 end Field
 

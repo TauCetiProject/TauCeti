@@ -8,18 +8,20 @@ module
 public import Mathlib.Data.Nat.Factorization.Defs
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.CharacterTable.CentralIdempotent
+public import TauCeti.RepresentationTheory.GroupAlgebra.Block.SimpleModules
 public import TauCeti.RepresentationTheory.GroupAlgebra.DefectGroup.Reduction
 public import TauCeti.RepresentationTheory.GroupAlgebra.Split
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import TauCeti.Algebra.CharP.LocalRing
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.RepresentationTheory.AsAlgebraHom
+import TauCeti.RepresentationTheory.FDRep.Basic
 import TauCeti.RepresentationTheory.GroupAlgebra.Block.CharacterSum
 import TauCeti.RepresentationTheory.GroupAlgebra.DefectGroup.DefectZero.Basic
 import TauCeti.RepresentationTheory.Irreducible
 import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
 import TauCeti.RepresentationTheory.Irreducible.Absolute.Orthogonality
 import TauCeti.RepresentationTheory.Lattice
-import TauCeti.RepresentationTheory.OfModule
 
 /-!
 # Ordinary characters of blocks of defect zero
@@ -72,15 +74,19 @@ The following are in the namespace `TauCeti.IsBlockIdempotent`.
   `|G| b = χ(1) ∑_g χ(g⁻¹) g`.
 * `nonempty_equiv_baseChange_of_ordProj_dvd_finrank`: over every field `F` with an `O`-algebra
   structure, `F ⊗_O L` is the only irreducible representation in the block. It is absolutely
-  irreducible by `Representation.isAbsolutelyIrreducible_baseChange_of_ordProj_dvd_finrank`, and `b`
-  acts on it as the identity by `Representation.asAlgebraHom_baseChange_mapRingHom_eq_one`. For
-  `F = k` these say that the irreducible representations of the block over `k` are those equivalent
-  to `k ⊗_O L`, that is `IBr(B) = {χ⁰}`.
+  irreducible by `Representation.isAbsolutelyIrreducible_baseChange_of_ordProj_dvd_finrank`.
+* `blockSimpleClasses_eq_singleton_of_ordProj_dvd_finrank`: the same for the set
+  `TauCeti.blockSimpleClasses F b` of the simple modules of the block over `F`, whose only element
+  is the class of `F ⊗_O L`. For `F = k` this is `IBr(B) = {χ⁰}`.
 * `isDefectGroup_centerMapRingHom_bot_iff_ordProj_dvd_finrank_of_isAbsolutelyIrreducible`,
-  `nonempty_equiv_of_isDefectGroup_centerMapRingHom_bot`: the criterion and `Irr(B) = {χ}` for
-  representations over the fraction field `K`. The versions that start from `|G|_p ∣ χ(1)`,
-  `isDefectGroup_centerMapRingHom_bot_of_ordProj_dvd_finrank_of_isAbsolutelyIrreducible`
-  and `nonempty_equiv_of_ordProj_dvd_finrank`, do not need `O` Henselian.
+  `nonempty_equiv_of_isDefectGroup_centerMapRingHom_bot` and
+  `blockSimpleClasses_eq_singleton_of_isDefectGroup_centerMapRingHom_bot`: the criterion and
+  `Irr(B) = {χ}` for representations over the fraction field `K`. The versions that start from
+  `|G|_p ∣ χ(1)`,
+  `isDefectGroup_centerMapRingHom_bot_of_ordProj_dvd_finrank_of_isAbsolutelyIrreducible`,
+  `nonempty_equiv_of_ordProj_dvd_finrank` and
+  `blockSimpleClasses_eq_singleton_of_ordProj_dvd_finrank_of_isAbsolutelyIrreducible`, do not need
+  `O` Henselian.
 * `isDefectGroup_centerMapRingHom_bot_iff_exists_ordProj_dvd_of_scalarSchur`: if `K` splits `G`, a
   block has defect group `1` exactly when it contains an ordinary character `χ` with `|G|_p ∣ χ(1)`.
 
@@ -154,7 +160,7 @@ namespace TauCeti
 
 section Main
 
-open _root_.IsLocalRing
+open _root_.IsLocalRing CategoryTheory
 
 variable {O G L : Type*} [CommRing O] [IsLocalRing O] [Group G] [AddCommGroup L]
   [Module O L] [Module.Free O L] [Module.Finite O L] {ρ : Representation O G L} (K : Type*)
@@ -274,9 +280,9 @@ theorem isDefectGroup_centerMapRingHom_bot_iff_ordProj_dvd_finrank [Finite G]
 /-- **A block of defect zero has one irreducible representation.** If the block idempotent `b` of
 `O[G]` acts nontrivially on `L`, with `K ⊗_O L` absolutely irreducible of dimension divisible by
 `|G|_p`, then for every field `F` with an `O`-algebra structure, every irreducible representation
-of `G` over `F` on which `b` acts nontrivially is equivalent to `F ⊗_O L`. As `b` acts on `F ⊗_O L`
-as the identity (`Representation.asAlgebraHom_baseChange_mapRingHom_eq_one`), this is
-`IBr(B) = {χ⁰}` for the residue field of `O` (Webb, Theorem 9.6.1, p. 161). -/
+of `G` over `F` on which `b` acts nontrivially is equivalent to `F ⊗_O L` (Webb, Theorem 9.6.1,
+p. 161). See `TauCeti.IsBlockIdempotent.blockSimpleClasses_eq_singleton_of_ordProj_dvd_finrank` for
+the set of the simple modules of the block. -/
 theorem nonempty_equiv_baseChange_of_ordProj_dvd_finrank [Finite G] (hb : IsBlockIdempotent b)
     (hρ : (Representation.baseChange K ρ).IsAbsolutelyIrreducible)
     (hbρ : ρ.asAlgebraHom b ≠ 0) (h : ordProj[p] (Nat.card G) ∣ finrank O L)
@@ -291,6 +297,35 @@ theorem nonempty_equiv_baseChange_of_ordProj_dvd_finrank [Finite G] (hb : IsBloc
       (·.symm)
   rw [hbc, centerMapRingHom_smul, ρ.centerMapRingHom_characterSumCenter, Subalgebra.coe_smul,
     characterSumCenter_coe, map_smul, h0, smul_zero]
+
+/-- **`IBr(B) = {χ⁰}` for a block of defect zero.** If the block idempotent `b` of `O[G]` acts
+nontrivially on `L`, with `K ⊗_O L` absolutely irreducible of dimension divisible by `|G|_p`, then
+for every field `F` with an `O`-algebra structure, the class of `F ⊗_O L` is the only element of the
+set `TauCeti.blockSimpleClasses F b` of the simple modules of the block over `F`. Here `F ⊗_O L` is
+given as a simple object `X` of `FDRep F G`. For `F` the residue field of `O` the set is `IBr(B)`,
+also of the reduction of `b` by `TauCeti.blockSimpleClasses_centerMapRingHom` (Webb, Theorem 9.6.1,
+p. 161). -/
+theorem blockSimpleClasses_eq_singleton_of_ordProj_dvd_finrank [Finite G]
+    (hb : IsBlockIdempotent b) (hρ : (Representation.baseChange K ρ).IsAbsolutelyIrreducible)
+    (hbρ : ρ.asAlgebraHom b ≠ 0) (h : ordProj[p] (Nat.card G) ∣ finrank O L)
+    {F : Type*} [Field F] [Algebra O F] {X : FDRep F G} [Simple X]
+    (E : Representation.Equiv X.ρ (Representation.baseChange F ρ)) :
+    blockSimpleClasses F (b : MonoidAlgebra O G) = {SimpleFDRepClasses.mk X} := by
+  ext c
+  induction c using SimpleFDRepClasses.ind with
+  | h Y hY =>
+    rw [Set.mem_singleton_iff, SimpleFDRepClasses.mk_eq_mk_iff]
+    refine ⟨fun hbY ↦ ?_, fun ⟨i⟩ ↦ ?_⟩
+    · obtain ⟨E'⟩ := hb.nonempty_equiv_baseChange_of_ordProj_dvd_finrank K hρ hbρ h
+        (FDRep.isIrreducible_of_simple Y) (asAlgebraHom_ne_zero_of_mk_mem_blockSimpleClasses hbY)
+      exact ⟨(E'.trans E.symm).toLinearEquiv.toFDRepIso fun g x ↦
+        (E'.trans E.symm).toIntertwiningMap.isIntertwining _ _ g x⟩
+    · let E' := (FDRep.isoToEquiv i).trans E
+      rw [mk_mem_blockSimpleClasses_iff,
+        ← map_eq_one_iff _ (E'.toLinearEquiv.conjAlgEquiv F).injective,
+        E'.conjAlgEquiv_asAlgebraHom]
+      exact Representation.asAlgebraHom_baseChange_mapRingHom_eq_one K hρ hb.isIdempotentElem_val
+        b.property hbρ F
 
 end IsBlockIdempotent
 
@@ -391,37 +426,67 @@ theorem nonempty_equiv_of_isDefectGroup_centerMapRingHom_bot [HenselianRing O (m
     ((hb.isDefectGroup_centerMapRingHom_bot_iff_ordProj_dvd_finrank_of_isAbsolutelyIrreducible
       hχ hbχ).1 hD) hψ hbψ
 
+/-- **A character of degree divisible by `|G|_p` is alone in its block**, for the set
+`TauCeti.blockSimpleClasses K b` of the simple modules of the block over `K`. Let `O` be a local
+principal ideal domain with residue field of characteristic `p` and fraction field `K` of
+characteristic `0`. If the absolutely irreducible representation `X` over `K` lies in the block of
+the idempotent `b` of `O[G]`, and `|G|_p ∣ dim X`, then the class of `X` is the only element of the
+set (Webb, Theorem 9.6.1, p. 161). -/
+theorem blockSimpleClasses_eq_singleton_of_ordProj_dvd_finrank_of_isAbsolutelyIrreducible
+    (hb : IsBlockIdempotent b) {X : FDRep K G} [Simple X]
+    (hX : Representation.IsAbsolutelyIrreducible X.ρ)
+    (hbX : SimpleFDRepClasses.mk X ∈ blockSimpleClasses K (b : MonoidAlgebra O G))
+    (h : ordProj[p] (Nat.card G) ∣ finrank K X) :
+    blockSimpleClasses K (b : MonoidAlgebra O G) = {SimpleFDRepClasses.mk X} := by
+  obtain ⟨n, ρ, ⟨E⟩, hρ, hbρ, hn⟩ := exists_lattice hX
+    (asAlgebraHom_ne_zero_of_mk_mem_blockSimpleClasses hbX)
+  exact hb.blockSimpleClasses_eq_singleton_of_ordProj_dvd_finrank K hρ hbρ (hn ▸ h) E.symm
+
+/-- **`Irr(B) = {χ}` for a block of defect zero**, for the set `TauCeti.blockSimpleClasses K b` of
+the simple modules of the block over `K`. Let `O` be a Henselian local principal ideal domain. If
+the reduction of the block idempotent `b` of `O[G]` has defect group `1` and the absolutely
+irreducible representation `X` over `K` lies in the block, then the class of `X` is the only element
+of the set (Webb, Theorem 9.6.1, p. 161; Martínez, Corollary 2.9, p. 15). -/
+theorem blockSimpleClasses_eq_singleton_of_isDefectGroup_centerMapRingHom_bot
+    [HenselianRing O (maximalIdeal O)] (hb : IsBlockIdempotent b) {X : FDRep K G} [Simple X]
+    (hX : Representation.IsAbsolutelyIrreducible X.ρ)
+    (hbX : SimpleFDRepClasses.mk X ∈ blockSimpleClasses K (b : MonoidAlgebra O G))
+    (hD : IsDefectGroup (ResidueField O) p
+      (centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) ⊥) :
+    blockSimpleClasses K (b : MonoidAlgebra O G) = {SimpleFDRepClasses.mk X} :=
+  hb.blockSimpleClasses_eq_singleton_of_ordProj_dvd_finrank_of_isAbsolutelyIrreducible hX hbX
+    ((hb.isDefectGroup_centerMapRingHom_bot_iff_ordProj_dvd_finrank_of_isAbsolutelyIrreducible
+      hX (asAlgebraHom_ne_zero_of_mk_mem_blockSimpleClasses hbX)).1 hD)
+
 /-- **Blocks of defect zero contain a character of degree divisible by `|G|_p`.** Let `O` be a
 Henselian local principal ideal domain with residue field `k` of characteristic `p`, whose fraction
 field `K`, of characteristic `0`, splits `G`. A block of `O[G]` has defect group `1` exactly when it
-contains an ordinary irreducible character `χ` with `|G|_p ∣ χ(1)` (Webb, Theorem 9.6.1, p. 161;
-Martínez, Corollary 2.9, p. 15). By
-`TauCeti.IsBlockIdempotent.nonempty_equiv_of_isDefectGroup_centerMapRingHom_bot` that character is
-then the only one in the block. -/
+contains an ordinary irreducible character `χ` with `|G|_p ∣ χ(1)`, that is when the set
+`TauCeti.blockSimpleClasses K b` of its simple modules over `K` contains the class of an `X` with
+`|G|_p ∣ dim X` (Webb, Theorem 9.6.1, p. 161; Martínez, Corollary 2.9, p. 15). By
+`TauCeti.IsBlockIdempotent.blockSimpleClasses_eq_singleton_of_isDefectGroup_centerMapRingHom_bot`
+that class is then the only one in the set. -/
 theorem isDefectGroup_centerMapRingHom_bot_iff_exists_ordProj_dvd_of_scalarSchur
     [HenselianRing O (maximalIdeal O)]
     (hK : ∀ V : FDRep K G, Simple V → finrank K (V ⟶ V) = 1) (hb : IsBlockIdempotent b) :
     IsDefectGroup (ResidueField O) p
       (centerMapRingHom G (residue O) b : MonoidAlgebra (ResidueField O) G) ⊥ ↔
-        ∃ (n : ℕ) (χ : Representation K G (Fin n → K)), χ.IsIrreducible ∧
-          χ.asAlgebraHom (centerMapRingHom G (algebraMap O K) b) ≠ 0 ∧
-            ordProj[p] (Nat.card G) ∣ n := by
-  constructor
-  · intro hD
-    obtain ⟨n, χ, hχ, hbχ⟩ := Representation.exists_isIrreducible_asAlgebraHom_ne_zero
-      (hb.isIdempotentElem.map (centerMapRingHom G (algebraMap O K)) |>.map (Subalgebra.val _))
-      (by
-        intro h0
-        refine hb.ne_zero (Subtype.ext (mapRingHom_injective
-          (IsFractionRing.injective O K) ?_))
-        simpa using h0)
-    refine ⟨n, χ, hχ, hbχ, ?_⟩
-    simpa using
-      (hb.isDefectGroup_centerMapRingHom_bot_iff_ordProj_dvd_finrank_of_isAbsolutelyIrreducible
-        (hχ.isAbsolutelyIrreducible_of_scalarSchur hK) hbχ).1 hD
-  · rintro ⟨n, χ, hχ, hbχ, h⟩
-    exact (hb.isDefectGroup_centerMapRingHom_bot_iff_ordProj_dvd_finrank_of_isAbsolutelyIrreducible
-      (hχ.isAbsolutelyIrreducible_of_scalarSchur hK) hbχ).2 (by simpa using h)
+        ∃ (X : FDRep K G) (_ : Simple X),
+          SimpleFDRepClasses.mk X ∈ blockSimpleClasses K (b : MonoidAlgebra O G) ∧
+            ordProj[p] (Nat.card G) ∣ finrank K X := by
+  have key (X : FDRep K G) [Simple X]
+      (hbX : SimpleFDRepClasses.mk X ∈ blockSimpleClasses K (b : MonoidAlgebra O G)) :=
+    hb.isDefectGroup_centerMapRingHom_bot_iff_ordProj_dvd_finrank_of_isAbsolutelyIrreducible
+      (p := p) ((FDRep.isIrreducible_of_simple X).isAbsolutelyIrreducible_of_scalarSchur hK)
+      (asAlgebraHom_ne_zero_of_mk_mem_blockSimpleClasses hbX)
+  refine ⟨fun hD ↦ ?_, fun ⟨X, _, hbX, h⟩ ↦ (key X hbX).2 h⟩
+  have h0 : centerMapRingHom G (algebraMap O K) b ≠ 0 := fun h0 ↦
+    hb.ne_zero (Subtype.ext (mapRingHom_injective (IsFractionRing.injective O K)
+      (by simpa using congrArg Subtype.val h0)))
+  obtain ⟨c, hc⟩ := blockSimpleClasses_nonempty (hb.isIdempotentElem.map _) h0
+  rw [blockSimpleClasses_centerMapRingHom] at hc
+  induction c using SimpleFDRepClasses.ind with
+  | h X hX => exact ⟨X, hX, hc, (key X hc).1 hD⟩
 
 end IsBlockIdempotent
 

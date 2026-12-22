@@ -43,8 +43,6 @@ modulo `1 - e` to the image of some `x ∈ A`, so that `b e = x e`
   `Ring.jacobson R` of a not necessarily commutative ring is zero.
 * `IsIdempotentElem.mem_jacobson_iff`: an idempotent lies in `Ring.jacobson R` if and only if it is
   zero.
-* `IsIdempotentElem.exists_isCoatom_notMem`: a nonzero idempotent lies outside some maximal left
-  ideal.
 * `IsIdempotentElem.exists_isCoatom_forall_smul_eq_self`: a nonzero central idempotent of a ring `R`
   acts as the identity on `R ⧸ I` for some maximal left ideal `I`.
 * `IsIdempotentElem.eq_of_commute_of_sub_mem_jacobson`: in a not necessarily commutative ring,
@@ -87,19 +85,14 @@ theorem IsIdempotentElem.mem_jacobson_iff {R : Type*} [Ring R] {e : R}
     (he : IsIdempotentElem e) : e ∈ Ring.jacobson R ↔ e = 0 :=
   ⟨he.eq_zero_of_mem_jacobson, fun h ↦ h ▸ zero_mem _⟩
 
-/-- A nonzero idempotent of a (not necessarily commutative) ring lies outside some maximal left
-ideal. -/
-theorem IsIdempotentElem.exists_isCoatom_notMem {R : Type*} [Ring R] {e : R}
-    (he : IsIdempotentElem e) (h0 : e ≠ 0) : ∃ I : Submodule R R, IsCoatom I ∧ e ∉ I := by
-  by_contra! h
-  exact h0 (he.eq_zero_of_mem_jacobson (Submodule.mem_sInf.2 h))
-
 /-- **A nonzero central idempotent acts as the identity on some simple module**, namely on `R ⧸ I`
 for some maximal left ideal `I` of `R`. -/
 theorem IsIdempotentElem.exists_isCoatom_forall_smul_eq_self {R : Type*} [Ring R] {e : R}
     (he : IsIdempotentElem e) (hc : ∀ x, Commute e x) (h0 : e ≠ 0) :
     ∃ I : Submodule R R, IsCoatom I ∧ ∀ m : R ⧸ I, e • m = m := by
-  obtain ⟨I, hI, heI⟩ := he.exists_isCoatom_notMem h0
+  obtain ⟨I, hI, heI⟩ : ∃ I : Submodule R R, IsCoatom I ∧ e ∉ I := by
+    by_contra! h
+    exact h0 (he.eq_zero_of_mem_jacobson (Submodule.mem_sInf.2 h))
   -- `1 = i + r e` with `i ∈ I`, so `1 - e = (1 - e) i` lies in `I`.
   have h1 : 1 - e ∈ I := by
     have htop : I ⊔ Submodule.span R {e} = ⊤ :=
