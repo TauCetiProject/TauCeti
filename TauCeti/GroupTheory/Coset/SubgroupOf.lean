@@ -32,7 +32,7 @@ def quotientSubgroupOfToQuotient (K H : Subgroup G) (q : H ⧸ K.subgroupOf H) :
 
 /-- The induced map sends the coset of `h` to the coset of `h`. -/
 @[simp]
-theorem quotientSubgroupOfToQuotient_mk (K H : Subgroup G) (h : H) :
+theorem quotientSubgroupOfToQuotient_apply_mk (K H : Subgroup G) (h : H) :
     quotientSubgroupOfToQuotient K H (h : H ⧸ K.subgroupOf H) = ((h : G) : G ⧸ K) :=
   (rfl)
 

@@ -92,7 +92,7 @@ private theorem coindSupport_coindVRestrict
   ext q
   induction q using QuotientGroup.induction_on with | _ x
   obtain ⟨y, rfl⟩ := inv_surjective x
-  rw [coindSupport_mk_inv_mem_iff, mem_preimage, Subgroup.quotientSubgroupOfToQuotient_mk,
+  rw [coindSupport_mk_inv_mem_iff, mem_preimage, Subgroup.quotientSubgroupOfToQuotient_apply_mk,
     Subgroup.coe_inv, coindSupport_mk_inv_mem_iff, coindVRestrict_apply]
 
 private theorem coindVRestrict_mem_compactInduction (hH : IsClosed (H : Set G))

@@ -35,7 +35,7 @@ theorem continuous_quotientSubgroupOfToQuotient (K H : Subgroup G) :
     Continuous (quotientSubgroupOfToQuotient K H) := by
   rw [(QuotientGroup.isQuotientMap_mk (K.subgroupOf H)).continuous_iff]
   exact (QuotientGroup.continuous_mk.comp continuous_subtypeVal).congr fun h ↦
-    (quotientSubgroupOfToQuotient_mk K H h).symm
+    (quotientSubgroupOfToQuotient_apply_mk K H h).symm
 
 /-- If `K ≤ H` and `H` is closed in `G`, then `H ⧸ K.subgroupOf H → G ⧸ K` is a closed
 embedding. -/
@@ -51,13 +51,13 @@ theorem isClosedEmbedding_quotientSubgroupOfToQuotient {K H : Subgroup G} (hKH :
   constructor
   · rintro ⟨q, hq, hg⟩
     induction q using QuotientGroup.induction_on with | _ h
-    rw [quotientSubgroupOfToQuotient_mk, QuotientGroup.eq] at hg
+    rw [quotientSubgroupOfToQuotient_apply_mk, QuotientGroup.eq] at hg
     have hgH : g ∈ H := by simpa using H.mul_mem h.property (hKH hg)
     refine ⟨⟨g, hgH⟩, ?_, rfl⟩
     have : ((⟨g, hgH⟩ : H) : H ⧸ K.subgroupOf H) = h :=
       (QuotientGroup.eq.2 (by simpa [mem_subgroupOf] using hg)).symm
     simpa [this] using hq
   · rintro ⟨h, hh, rfl⟩
-    exact ⟨_, hh, quotientSubgroupOfToQuotient_mk K H h⟩
+    exact ⟨_, hh, quotientSubgroupOfToQuotient_apply_mk K H h⟩
 
 end Subgroup
