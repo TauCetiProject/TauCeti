@@ -1,0 +1,106 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.ClosedSurface
+public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Polarization
+
+/-!
+# The hyperbolic representative of a conformal class
+
+On a closed connected surface of negative Euler characteristic, uniformization selects a
+hyperbolic representative for every smooth conformal class. Pullback along a smooth
+diffeomorphism preserves conformality and scalar curvature, so uniqueness makes this choice
+natural under pullback. These identities give independence of representatives and compatibility
+with changes of marking in the marked hyperbolic model of Teichmüller space.
+
+See Y. Imayoshi and M. Taniguchi, *An Introduction to Teichmüller Spaces*,
+Chapter 2, §§2.1–2.4.
+-/
+
+public section
+
+open Module TauCeti
+open scoped ContDiff Manifold
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type} [TopologicalSpace M] [ChartedSpace E M] [T2Space M] [CompactSpace M]
+  [IsManifold 𝓘(ℝ, E) ∞ M] [PreconnectedSpace M]
+
+section Representative
+
+variable (g : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x))
+  (hE : finrank ℝ E = 2)
+  (hχ : haveI := FiniteCWType.of_isManifold (I := 𝓘(ℝ, E)) M; eulerChar M < 0)
+
+/-- The canonical hyperbolic metric in the conformal class of `g` on a closed connected surface
+of negative Euler characteristic. -/
+noncomputable def hyperbolicRepresentative : HyperbolicMetric (I := 𝓘(ℝ, E)) (M := M) :=
+  (g.existsUnique_hyperbolicMetric_mem_conformalClass_of_eulerChar_neg hE hχ).exists.choose
+
+/-- The hyperbolic representative lies in the conformal class of the original metric. -/
+theorem hyperbolicRepresentative_mem_conformalClass :
+    (g.hyperbolicRepresentative hE hχ).metric ∈ g.conformalClass :=
+  (g.existsUnique_hyperbolicMetric_mem_conformalClass_of_eulerChar_neg hE hχ).exists.choose_spec
+
+/-- A hyperbolic metric is the chosen representative precisely when it belongs to the original
+metric's conformal class. -/
+theorem hyperbolicRepresentative_eq_iff {G : HyperbolicMetric (I := 𝓘(ℝ, E)) (M := M)} :
+    g.hyperbolicRepresentative hE hχ = G ↔ G.metric ∈ g.conformalClass :=
+  ⟨fun h ↦ h ▸ g.hyperbolicRepresentative_mem_conformalClass hE hχ,
+    fun h ↦ (g.existsUnique_hyperbolicMetric_mem_conformalClass_of_eulerChar_neg hE hχ).unique
+      (g.hyperbolicRepresentative_mem_conformalClass hE hχ) h⟩
+
+/-- Conformal metrics have the same hyperbolic representative. -/
+theorem hyperbolicRepresentative_eq_of_mem_conformalClass
+    {g' : ContMDiffRiemannianMetric 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)}
+    (hg : g' ∈ g.conformalClass) :
+    g.hyperbolicRepresentative hE hχ = g'.hyperbolicRepresentative hE hχ :=
+  (g.hyperbolicRepresentative_eq_iff hE hχ).2
+    (mem_conformalClass_trans hg (g'.hyperbolicRepresentative_mem_conformalClass hE hχ))
+
+end Representative
+
+variable {F : Type} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
+  {N : Type} [TopologicalSpace N] [ChartedSpace F N] [T2Space N] [CompactSpace N]
+  [IsManifold 𝓘(ℝ, F) ∞ N] [PreconnectedSpace N]
+
+/-- The hyperbolic representative commutes with pulling back along a smooth diffeomorphism
+between closed connected surfaces of negative Euler characteristic. -/
+theorem hyperbolicRepresentative_pullback
+    (g : ContMDiffRiemannianMetric 𝓘(ℝ, F) ∞ F (fun y : N ↦ TangentSpace 𝓘(ℝ, F) y))
+    (f : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, F)⟯ N) (hE : finrank ℝ E = 2)
+    (hχM : haveI := FiniteCWType.of_isManifold (I := 𝓘(ℝ, E)) M; eulerChar M < 0)
+    (hF : finrank ℝ F = 2)
+    (hχN : haveI := FiniteCWType.of_isManifold (I := 𝓘(ℝ, F)) N; eulerChar N < 0) :
+    ((g.pullback f (by simpa using f.contMDiff) fun _ ↦
+      (f.isInvertible_mfderiv (by simp)).injective).hyperbolicRepresentative hE hχM).metric =
+      (g.hyperbolicRepresentative hF hχN).metric.pullback f (by simpa using f.contMDiff)
+        (fun _ ↦ (f.isInvertible_mfderiv (by simp)).injective) := by
+  let hf : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, F) (∞ + 1) f := by simpa using f.contMDiff
+  let hinj (x : M) : Function.Injective (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f x) :=
+    (f.isInvertible_mfderiv (x := x) (by simp)).injective
+  let G := g.hyperbolicRepresentative hF hχN
+  let g' := G.metric.pullback f hf hinj
+  have hcurv : g'.IsConstantCurvatureTensor (-1) := by
+    rw [g'.isConstantCurvatureTensor_iff_scalarCurvature_eq_of_finrank_eq_two hE]
+    intro x
+    simpa only [mul_neg_one] using
+      (G.metric.scalarCurvature_pullback f hf hinj x).trans
+        (G.scalarCurvature_metric_of_finrank_eq_two hF (f x))
+  have hmem : (HyperbolicMetric.ofCompactSpace hcurv).metric ∈
+      (g.pullback f hf hinj).conformalClass := by
+    rw [HyperbolicMetric.metric_ofCompactSpace]
+    exact pullback_mem_conformalClass_pullback
+      (g.hyperbolicRepresentative_mem_conformalClass hF hχN)
+  simpa only [HyperbolicMetric.metric_ofCompactSpace] using congrArg HyperbolicMetric.metric
+    (((g.pullback f hf hinj).hyperbolicRepresentative_eq_iff hE hχM).2 hmem)
+
+end Bundle.ContMDiffRiemannianMetric
