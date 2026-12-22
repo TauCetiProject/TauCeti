@@ -177,8 +177,13 @@ theorem IsTranscendenceBasis.isAlgebraic_adjoin_adjoin_image_compl {k M ι : Typ
     Algebra.IsAlgebraic (IntermediateField.adjoin (IntermediateField.adjoin k (x '' {j}ᶜ)) {x j})
       M := by
   have h := hx.isAlgebraic_field
-  rwa [← Set.image_univ, ← Set.compl_union_self {j}, Set.image_union, Set.image_singleton,
+  rw [← Set.image_univ, ← Set.compl_union_self {j}, Set.image_union, Set.image_singleton,
     ← IntermediateField.adjoin_adjoin_left] at h
+  -- `restrictScalars k` changes only the base field: the carrier and the `M`-algebra structure
+  -- of the intermediate field are unchanged, so the goal is `h` up to this unfolding.
+  change Algebra.IsAlgebraic ((IntermediateField.adjoin (IntermediateField.adjoin k
+    (x '' {j}ᶜ)) {x j}).restrictScalars k) M
+  exact h
 
 /-- An algebraically independent family in a field that generates the field together with
 the image of the coefficients forms a transcendence basis. -/
