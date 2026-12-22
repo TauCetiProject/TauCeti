@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.Category.Standard
 public import TauCeti.Analysis.CStarAlgebra.Category.Monoidal
-public import TauCeti.CategoryTheory.Dagger.Biproduct
-public import TauCeti.CategoryTheory.Monoidal.Rigid.Biproduct
+public import TauCeti.CategoryTheory.Dagger.RigidBiproduct
 import TauCeti.Analysis.CStarAlgebra.Category.Biproduct
 import TauCeti.Analysis.CStarAlgebra.Category.Idempotent
 
@@ -304,71 +303,6 @@ theorem TauCeti.exists_exactPairing_rightDual_norm_eq_lt [HasRightDual X] {r : �
 
 variable {ι : Type*} [Fintype ι] {X Y : ι → C} {c : Bicone X} {c' : Bicone Y}
 
-omit [Linear ℂ C] [DaggerLinear ℂ C] [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C]
-    [MonoidalLinear ℂ C] in
-/-- Orthogonality kills the cross terms of a closed loop through orthogonal sums: for morphisms
-`f i : W ⟶ X i ⊗ Y i`, the sum of the `f i` followed by the tensor products of the inclusions,
-composed with its dagger, is the sum of the closed loops `f i ≫ dagger (f i)`. -/
-theorem CategoryTheory.Limits.Bicone.IsOrthogonal.sum_comp_tensorHom_comp_dagger_sum
-    (ho : c.IsOrthogonal) (ho' : c'.IsOrthogonal) {W : C} (f : ∀ i, W ⟶ X i ⊗ Y i) :
-    (∑ i, f i ≫ (c.ι i ⊗ₘ c'.ι i)) ≫ dagger (∑ i, f i ≫ (c.ι i ⊗ₘ c'.ι i)) =
-      ∑ i, f i ≫ dagger (f i) := by
-  rw [dagger_sum, Preadditive.sum_comp]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [Preadditive.comp_sum, Finset.sum_eq_single i]
-  · simp [ho.ι_comp_dagger_ι, ho'.ι_comp_dagger_ι]
-  · intro j _ hj
-    simp [ho.ι_comp_dagger_ι_of_ne (Ne.symm hj)]
-  · simp
-
-omit [Linear ℂ C] [DaggerLinear ℂ C] [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C]
-    [MonoidalLinear ℂ C] in
-/-- For orthogonal limit bicones, the closed loop `η ≫ dagger η` of the pairing of the bicone
-points is the sum of the closed loops of the summands. -/
-theorem CategoryTheory.Limits.Bicone.IsBilimit.coevaluation_exactPairing_comp_dagger
-    [∀ i, ExactPairing (X i) (Y i)] (hc : c.IsBilimit) (hc' : c'.IsBilimit)
-    (ho : c.IsOrthogonal) (ho' : c'.IsOrthogonal) :
-    @ExactPairing.coevaluation C _ _ _ _ (hc.exactPairing hc') ≫
-        dagger (@ExactPairing.coevaluation C _ _ _ _ (hc.exactPairing hc')) =
-      ∑ i, η_ (X i) (Y i) ≫ dagger (η_ (X i) (Y i)) := by
-  rw [hc.exactPairing_coevaluation, ho.sum_comp_tensorHom_comp_dagger_sum ho']
-
-omit [Linear ℂ C] [DaggerLinear ℂ C] [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C]
-    [MonoidalLinear ℂ C] in
-/-- For orthogonal limit bicones, the dagger of the evaluation of the pairing of the bicone points
-is the sum of the daggers of the evaluations of the summands, followed by the inclusions. -/
-theorem CategoryTheory.Limits.Bicone.IsBilimit.dagger_evaluation_exactPairing
-    [∀ i, ExactPairing (X i) (Y i)] (hc : c.IsBilimit) (hc' : c'.IsBilimit)
-    (ho : c.IsOrthogonal) (ho' : c'.IsOrthogonal) :
-    dagger (@ExactPairing.evaluation C _ _ _ _ (hc.exactPairing hc')) =
-      ∑ i, dagger (ε_ (X i) (Y i)) ≫ (c'.ι i ⊗ₘ c.ι i) := by
-  simp [hc.exactPairing_evaluation, dagger_sum, ho.dagger_π, ho'.dagger_π]
-
-omit [Linear ℂ C] [DaggerLinear ℂ C] [∀ X Y : C, Norm (X ⟶ Y)] [CStarCategory C]
-    [MonoidalLinear ℂ C] in
-/-- For orthogonal limit bicones, the closed loop `dagger ε ≫ ε` of the pairing of the bicone
-points is the sum of the closed loops of the summands. -/
-theorem CategoryTheory.Limits.Bicone.IsBilimit.dagger_comp_evaluation_exactPairing
-    [∀ i, ExactPairing (X i) (Y i)] (hc : c.IsBilimit) (hc' : c'.IsBilimit)
-    (ho : c.IsOrthogonal) (ho' : c'.IsOrthogonal) :
-    dagger (@ExactPairing.evaluation C _ _ _ _ (hc.exactPairing hc')) ≫
-        @ExactPairing.evaluation C _ _ _ _ (hc.exactPairing hc') =
-      ∑ i, dagger (ε_ (X i) (Y i)) ≫ ε_ (X i) (Y i) := by
-  have h := ho'.sum_comp_tensorHom_comp_dagger_sum ho fun i ↦ dagger (ε_ (X i) (Y i))
-  rw [← hc.dagger_evaluation_exactPairing hc' ho ho'] at h
-  simpa using h
-
-omit [MonoidalLinear ℂ C] in
-/-- The squared norm of a sum through orthogonal inclusions is at most the sum of the squared
-norms of its terms. -/
-private theorem CategoryTheory.Limits.Bicone.IsOrthogonal.norm_sum_comp_tensorHom_sq_le
-    (ho : c.IsOrthogonal) (ho' : c'.IsOrthogonal) {W : C} (f : ∀ i, W ⟶ X i ⊗ Y i) :
-    ‖∑ i, f i ≫ (c.ι i ⊗ₘ c'.ι i)‖ ^ 2 ≤ ∑ i, ‖f i‖ ^ 2 := by
-  let := CStarCategory.normedAddCommGroup W W
-  rw [← CStarCategory.norm_self_comp_dagger, ho.sum_comp_tensorHom_comp_dagger_sum ho']
-  refine (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
-  exact CStarCategory.norm_self_comp_dagger _
-
 omit [MonoidalLinear ℂ C] in
 /-- The norm bound for orthogonal sums:
 `CategoryTheory.Limits.Bicone.IsBilimit.intrinsicDimension_pt_le` for orthogonal bicones, paired
@@ -416,24 +350,21 @@ dualizable objects is at most the sum of their intrinsic dimensions. -/
 theorem TauCeti.intrinsicDimension_biproduct_le (X : ι → C) [HasBiproduct X]
     [∀ i, HasRightDual (X i)] :
     intrinsicDimension (⨁ X) ≤ ∑ i, intrinsicDimension (X i) := by
-  -- Use balanced solutions for the summands whose norm products are within `δ / (card ι + 1)` of
-  -- optimal.
-  refine le_of_forall_pos_lt_add fun δ hδ ↦ ?_
-  have hn : (0 : ℝ) < Fintype.card ι + 1 := by positivity
+  refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
+  obtain ⟨ε, hε, hδε⟩ := exists_pos_mul_lt hδ (Fintype.card ι : ℝ)
   choose P hPeq hPlt using fun i ↦ exists_exactPairing_rightDual_norm_eq_lt (X := X i)
-    (r := intrinsicDimension (X i) + δ / (Fintype.card ι + 1)) (by linarith [div_pos hδ hn])
-  refine ((biproduct.isBilimit X).intrinsicDimension_pt_le (P := P)).trans_lt ?_
+    (r := intrinsicDimension (X i) + ε) (lt_add_of_pos_right _ hε)
+  refine ((biproduct.isBilimit X).intrinsicDimension_pt_le (P := P)).trans ?_
+  rw [Finset.sum_div]
   have hsum : (∑ i, (‖@ExactPairing.coevaluation C _ _ _ _ (P i)‖ ^ 2 +
-      ‖@ExactPairing.evaluation C _ _ _ _ (P i)‖ ^ 2)) / 2 <
-        ∑ i, (intrinsicDimension (X i) + δ / (Fintype.card ι + 1)) + δ / (Fintype.card ι + 1) := by
-    rw [Finset.sum_div]
-    refine lt_of_le_of_lt (Finset.sum_le_sum fun i _ ↦ ?_) (lt_add_of_pos_right _ (div_pos hδ hn))
-    have hi := hPlt i
+      ‖@ExactPairing.evaluation C _ _ _ _ (P i)‖ ^ 2) / 2) ≤
+      ∑ i, (intrinsicDimension (X i) + ε) := by
+    refine Finset.sum_le_sum fun i _ ↦ ?_
+    have hi := (hPlt i).le
     rw [hPeq i] at hi ⊢
     nlinarith
-  refine hsum.trans_le ?_
-  rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, add_assoc,
-    ← add_one_mul, mul_div_cancel₀ _ hn.ne']
+  simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at hsum
+  exact hsum.trans (add_le_add_right hδε.le _)
 
 end Biproduct
 

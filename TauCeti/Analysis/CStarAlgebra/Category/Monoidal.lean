@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import TauCeti.Analysis.CStarAlgebra.Category.Functor
+public import TauCeti.CategoryTheory.Dagger.RigidBiproduct
 public import TauCeti.CategoryTheory.Dagger.Monoidal
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Basic
 import TauCeti.CategoryTheory.Monoidal.Rigid.Mate
@@ -78,6 +79,19 @@ variable {C : Type u} [Category.{v} C] [Preadditive C] [Linear ℂ C]
 section TensorNorm
 
 variable [DaggerMonoidalCategory C]
+
+variable {ι : Type*} [Fintype ι] {X Y : ι → C} {c : Bicone X} {c' : Bicone Y}
+
+omit [MonoidalLinear ℂ C] in
+/-- The squared norm of a sum through orthogonal inclusions is at most the sum of the squared
+norms of its terms. -/
+theorem _root_.CategoryTheory.Limits.Bicone.IsOrthogonal.norm_sum_comp_tensorHom_sq_le
+    (ho : c.IsOrthogonal) (ho' : c'.IsOrthogonal) {W : C} (f : ∀ i, W ⟶ X i ⊗ Y i) :
+    ‖∑ i, f i ≫ (c.ι i ⊗ₘ c'.ι i)‖ ^ 2 ≤ ∑ i, ‖f i‖ ^ 2 := by
+  let := CStarCategory.normedAddCommGroup W W
+  rw [← CStarCategory.norm_self_comp_dagger, ho.sum_comp_tensorHom_comp_dagger_sum ho']
+  refine (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun i _ ↦ ?_)
+  exact CStarCategory.norm_self_comp_dagger _
 
 /-- Whiskering on the left is contractive. -/
 theorem norm_whiskerLeft_le (X : C) {Y Z : C} (f : Y ⟶ Z) : ‖X ◁ f‖ ≤ ‖f‖ :=

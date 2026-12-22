@@ -122,7 +122,7 @@ end BinaryBiproduct
 
 section RightDualBicone
 
-variable [Preadditive C] [MonoidalPreadditive C] {ι : Type w} {X : ι → C}
+variable [HasZeroMorphisms C] {ι : Type w} {X : ι → C}
   [∀ i, HasRightDual (X i)]
 
 /-- The right dual of the point of a bicone over `X` as a bicone over the right duals of the
@@ -153,7 +153,13 @@ variable (c : Bicone X) [HasRightDual c.pt]
 @[simp] theorem _root_.CategoryTheory.Limits.Bicone.rightDual_ι (i : ι) :
     c.rightDual.ι i = (c.π i)ᘁ := (rfl)
 
-variable {c} in
+end RightDualBicone
+
+section RightDualBilimit
+
+variable [Preadditive C] [MonoidalPreadditive C] {ι : Type w} {X : ι → C}
+  [∀ i, HasRightDual (X i)] {c : Bicone X} [HasRightDual c.pt]
+
 /-- The right dual of the point of a finite limit bicone is a limit bicone over the right duals
 of the summands. -/
 noncomputable def _root_.CategoryTheory.Limits.Bicone.IsBilimit.rightDual [Finite ι]
@@ -166,7 +172,7 @@ noncomputable def _root_.CategoryTheory.Limits.Bicone.IsBilimit.rightDual [Finit
         IsBilimit.total hc, rightAdjointMate_id]
     exact h
 
-end RightDualBicone
+end RightDualBilimit
 
 variable [Preadditive C] [MonoidalPreadditive C] {ι : Type w}
 
@@ -282,9 +288,78 @@ theorem _root_.CategoryTheory.Limits.Bicone.IsBilimit.exactPairing_evaluation
 
 end Bicone
 
-section Summand
+end TauCeti
 
-namespace ExactPairing
+namespace CategoryTheory.Limits.Bicone.IsBilimit
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
+  [Preadditive C] [MonoidalPreadditive C] {ι : Type w}
+
+variable [Finite ι] {X Y : ι → C} [∀ i, ExactPairing (X i) (Y i)]
+  {c : Bicone X} {c' : Bicone Y}
+
+/-- On the summand `Y i ⊗ X i`, the pairing of limit bicones evaluates as the `i`-th summand. -/
+@[reassoc (attr := simp)]
+theorem ι_tensorHom_ι_exactPairing_evaluation
+    (hc : c.IsBilimit) (hc' : c'.IsBilimit) (i : ι) :
+    (c'.ι i ⊗ₘ c.ι i) ≫ @CategoryTheory.ExactPairing.evaluation C _ _ _ _ (hc.exactPairing hc') =
+      ε_ (X i) (Y i) := by
+  let _ : Fintype ι := Fintype.ofFinite ι
+  rw [hc.exactPairing_evaluation hc', Preadditive.comp_sum,
+    Finset.sum_eq_single i (fun k _ hk ↦ by
+      rw [← Category.assoc, tensorHom_comp_tensorHom, bicone_ι_π_ne c' hk.symm,
+        MonoidalPreadditive.zero_tensor, Limits.zero_comp]) (by simp),
+    ← Category.assoc, tensorHom_comp_tensorHom, bicone_ι_π_self c', bicone_ι_π_self c,
+    tensorHom_id, id_whiskerRight, Category.id_comp]
+
+/-- On the summand `Y i ⊗ X j` with `i ≠ j`, the pairing of limit bicones evaluates to zero. -/
+@[reassoc (attr := simp)]
+theorem ι_tensorHom_ι_exactPairing_evaluation_of_ne
+    (hc : c.IsBilimit) (hc' : c'.IsBilimit) {i j : ι} (h : i ≠ j) :
+    (c'.ι i ⊗ₘ c.ι j) ≫ @CategoryTheory.ExactPairing.evaluation C _ _ _ _ (hc.exactPairing hc') =
+      0 := by
+  let _ : Fintype ι := Fintype.ofFinite ι
+  rw [hc.exactPairing_evaluation hc', Preadditive.comp_sum]
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  rw [← Category.assoc, tensorHom_comp_tensorHom]
+  obtain rfl | hk := eq_or_ne i k
+  · rw [bicone_ι_π_ne c h.symm, MonoidalPreadditive.tensor_zero, Limits.zero_comp]
+  · rw [bicone_ι_π_ne c' hk, MonoidalPreadditive.zero_tensor, Limits.zero_comp]
+
+/-- The coevaluation of the pairing of limit bicones projects to that of the `i`-th summand. -/
+@[reassoc (attr := simp)]
+theorem exactPairing_coevaluation_π_tensorHom_π
+    (hc : c.IsBilimit) (hc' : c'.IsBilimit) (i : ι) :
+    @CategoryTheory.ExactPairing.coevaluation C _ _ _ _ (hc.exactPairing hc') ≫ (c.π i ⊗ₘ c'.π i) =
+      η_ (X i) (Y i) := by
+  let _ : Fintype ι := Fintype.ofFinite ι
+  rw [hc.exactPairing_coevaluation hc', Preadditive.sum_comp,
+    Finset.sum_eq_single i (fun k _ hk ↦ by
+      rw [Category.assoc, tensorHom_comp_tensorHom, bicone_ι_π_ne c hk,
+        MonoidalPreadditive.zero_tensor, Limits.comp_zero]) (by simp),
+    Category.assoc, tensorHom_comp_tensorHom, bicone_ι_π_self c, bicone_ι_π_self c',
+    tensorHom_id, id_whiskerRight, Category.comp_id]
+
+/-- The coevaluation of the pairing of limit bicones projects to zero off the diagonal. -/
+@[reassoc (attr := simp)]
+theorem exactPairing_coevaluation_π_tensorHom_π_of_ne
+    (hc : c.IsBilimit) (hc' : c'.IsBilimit) {i j : ι} (h : i ≠ j) :
+    @CategoryTheory.ExactPairing.coevaluation C _ _ _ _ (hc.exactPairing hc') ≫ (c.π i ⊗ₘ c'.π j) =
+      0 := by
+  let _ : Fintype ι := Fintype.ofFinite ι
+  rw [hc.exactPairing_coevaluation hc', Preadditive.sum_comp]
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  rw [Category.assoc, tensorHom_comp_tensorHom]
+  obtain rfl | hk := eq_or_ne k i
+  · rw [bicone_ι_π_ne c' h, MonoidalPreadditive.tensor_zero, Limits.comp_zero]
+  · rw [bicone_ι_π_ne c hk, MonoidalPreadditive.zero_tensor, Limits.comp_zero]
+
+end CategoryTheory.Limits.Bicone.IsBilimit
+
+namespace TauCeti.ExactPairing
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
+  [Preadditive C] [MonoidalPreadditive C] {ι : Type w}
 
 variable [Finite ι] {X Y : ι → C} [HasBiproduct X] [HasBiproduct Y]
   [∀ i, ExactPairing (X i) (Y i)]
@@ -295,24 +370,18 @@ variable [Finite ι] {X Y : ι → C} [HasBiproduct X] [HasBiproduct Y]
 theorem biproduct_ι_tensorHom_biproduct_ι_evaluation (i : ι) :
     (biproduct.ι Y i ⊗ₘ biproduct.ι X i) ≫ ε_ (⨁ X) (⨁ Y) = ε_ (X i) (Y i) := by
   let _ : Fintype ι := Fintype.ofFinite ι
-  rw [biproduct_evaluation, Preadditive.comp_sum,
-    Finset.sum_eq_single i (fun k _ hk ↦ by
-      rw [← Category.assoc, tensorHom_comp_tensorHom, biproduct.ι_π_ne _ hk.symm,
-        MonoidalPreadditive.zero_tensor, Limits.zero_comp]) (by simp),
-    ← Category.assoc, tensorHom_comp_tensorHom, biproduct.ι_π_self, biproduct.ι_π_self,
-    tensorHom_id, id_whiskerRight, Category.id_comp]
+  simpa only [Bicone.IsBilimit.exactPairing_evaluation, biproduct_evaluation,
+    biproduct.bicone_ι, biproduct.bicone_π] using
+    (biproduct.isBilimit X).ι_tensorHom_ι_exactPairing_evaluation (biproduct.isBilimit Y) i
 
 /-- On the summand `Y i ⊗ X j` with `i ≠ j`, the evaluation of the biproduct pairing vanishes. -/
 @[reassoc (attr := simp)]
 theorem biproduct_ι_tensorHom_biproduct_ι_evaluation_of_ne {i j : ι} (h : i ≠ j) :
     (biproduct.ι Y i ⊗ₘ biproduct.ι X j) ≫ ε_ (⨁ X) (⨁ Y) = 0 := by
   let _ : Fintype ι := Fintype.ofFinite ι
-  rw [biproduct_evaluation, Preadditive.comp_sum]
-  refine Finset.sum_eq_zero fun k _ ↦ ?_
-  rw [← Category.assoc, tensorHom_comp_tensorHom]
-  obtain rfl | hk := eq_or_ne i k
-  · rw [biproduct.ι_π_ne _ h.symm, MonoidalPreadditive.tensor_zero, Limits.zero_comp]
-  · rw [biproduct.ι_π_ne _ hk, MonoidalPreadditive.zero_tensor, Limits.zero_comp]
+  simpa only [Bicone.IsBilimit.exactPairing_evaluation, biproduct_evaluation,
+    biproduct.bicone_ι, biproduct.bicone_π] using
+    (biproduct.isBilimit X).ι_tensorHom_ι_exactPairing_evaluation_of_ne (biproduct.isBilimit Y) h
 
 /-- The coevaluation of the biproduct pairing, projected to `X i ⊗ Y i`, is the coevaluation of
 the `i`-th summand. -/
@@ -320,27 +389,17 @@ the `i`-th summand. -/
 theorem coevaluation_biproduct_π_tensorHom_biproduct_π (i : ι) :
     η_ (⨁ X) (⨁ Y) ≫ (biproduct.π X i ⊗ₘ biproduct.π Y i) = η_ (X i) (Y i) := by
   let _ : Fintype ι := Fintype.ofFinite ι
-  rw [biproduct_coevaluation, Preadditive.sum_comp,
-    Finset.sum_eq_single i (fun k _ hk ↦ by
-      rw [Category.assoc, tensorHom_comp_tensorHom, biproduct.ι_π_ne _ hk,
-        MonoidalPreadditive.zero_tensor, Limits.comp_zero]) (by simp),
-    Category.assoc, tensorHom_comp_tensorHom, biproduct.ι_π_self, biproduct.ι_π_self,
-    tensorHom_id, id_whiskerRight, Category.comp_id]
+  simpa only [Bicone.IsBilimit.exactPairing_coevaluation, biproduct_coevaluation,
+    biproduct.bicone_ι, biproduct.bicone_π] using
+    (biproduct.isBilimit X).exactPairing_coevaluation_π_tensorHom_π (biproduct.isBilimit Y) i
 
 /-- The coevaluation of the biproduct pairing, projected to `X i ⊗ Y j` with `i ≠ j`, vanishes. -/
 @[reassoc (attr := simp)]
 theorem coevaluation_biproduct_π_tensorHom_biproduct_π_of_ne {i j : ι} (h : i ≠ j) :
     η_ (⨁ X) (⨁ Y) ≫ (biproduct.π X i ⊗ₘ biproduct.π Y j) = 0 := by
   let _ : Fintype ι := Fintype.ofFinite ι
-  rw [biproduct_coevaluation, Preadditive.sum_comp]
-  refine Finset.sum_eq_zero fun k _ ↦ ?_
-  rw [Category.assoc, tensorHom_comp_tensorHom]
-  obtain rfl | hk := eq_or_ne k i
-  · rw [biproduct.ι_π_ne _ h, MonoidalPreadditive.tensor_zero, Limits.comp_zero]
-  · rw [biproduct.ι_π_ne _ hk, MonoidalPreadditive.zero_tensor, Limits.comp_zero]
+  simpa only [Bicone.IsBilimit.exactPairing_coevaluation, biproduct_coevaluation,
+    biproduct.bicone_ι, biproduct.bicone_π] using
+    (biproduct.isBilimit X).exactPairing_coevaluation_π_tensorHom_π_of_ne (biproduct.isBilimit Y) h
 
-end ExactPairing
-
-end Summand
-
-end TauCeti
+end TauCeti.ExactPairing

@@ -55,11 +55,13 @@ def dual (S : SimpleClasses C) : SimpleClasses C :=
 def dualReprIso (S : SimpleClasses C) : S.dual.repr ≅ S.reprᘁ :=
   classOfReprIso _
 
+omit [MonoidalPreadditive C] in
 /-- The dual of the class of a simple object is the class of its right dual. -/
 @[simp]
 theorem dual_classOf (X : C) [Simple X] : (classOf X).dual = classOf Xᘁ :=
   (classOf_eq_iff_nonempty_iso _ _).2 ⟨(classOfReprIso X).rightAdjointMate.symm⟩
 
+omit [MonoidalPreadditive C] in
 /-- A simple class is the dual of `S` exactly when its representative is isomorphic to the right
 dual of the representative of `S`. -/
 theorem eq_dual_iff (S T : SimpleClasses C) : T = S.dual ↔ Nonempty (T.repr ≅ S.reprᘁ) := by
