@@ -10,6 +10,7 @@ public import Mathlib.Topology.DiscreteSubset
 public import Mathlib.Topology.LocallyFinite
 public import TauCeti.Geometry.Euclidean.Voronoi.Cell
 import Mathlib.Analysis.InnerProductSpace.LinearMap
+import TauCeti.Analysis.Convex.Exposed
 
 /-!
 # Voronoi cells of a closed discrete set
@@ -28,7 +29,7 @@ tessellation, beyond the convexity, closedness, covering and disjointness of int
 * *Face-to-face.* In a real inner product space two cells of points `x, x'` of `A` meet in the
   points of the cell of `x` that are equidistant from `x` and `x'`. When the cells meet, these are
   the maximizers on the cell of `x` of the functional `⟪x' - x, ·⟫`, so the intersection is an
-  exposed face of each cell.
+  exposed face of the cell of `x`; swapping `x` and `x'` shows it is one of the cell of `x'` too.
 
 The same properties are stated for `TauCeti.voronoiTess A`, the set of the compact cells. For a
 closed `A` in a proper real inner product space whose convex hull is the whole space, the compact
@@ -45,7 +46,8 @@ cells cover the space.
   `x` is not an accumulation point of `A`, and in a metric space exactly then; the cells of a
   discrete set have nonempty interiors.
 * `TauCeti.voronoiCellSet_inter_eq`, `TauCeti.isExposed_voronoiCellSet_inter`,
-  `TauCeti.isExposed_inter_of_mem_voronoiTess`: two cells meet in an exposed face of each.
+  `TauCeti.isExposed_inter_of_mem_voronoiTess`: two cells meet in an exposed face of the first
+  cell (swap the cells and use `Set.inter_comm` for the second).
 * `TauCeti.convex_of_mem_voronoiTess`, `TauCeti.disjoint_interior_of_mem_voronoiTess`: the compact
   cells are convex, and distinct ones have disjoint interiors in a strictly convex space.
 * `TauCeti.iUnion_voronoiTess_eq_univ`: for a closed `A` in a proper real inner product space
@@ -192,9 +194,6 @@ when they meet at all, their intersection is the set of maximizers on the cell o
 functional `⟪x' - x, ·⟫`. -/
 theorem isExposed_voronoiCellSet_inter (hx : x ∈ A) (hx' : x' ∈ A) :
     IsExposed ℝ (voronoiCellSet A x) (voronoiCellSet A x ∩ voronoiCellSet A x') := by
-  rintro ⟨y₀, hy₀, hy₀'⟩
-  refine ⟨innerSL ℝ (x' - x), ?_⟩
-  simp only [innerSL_apply_apply]
   -- on the cell of `x` the functional is at most `(‖x'‖ ^ 2 - ‖x‖ ^ 2) / 2`, and it is strictly
   -- smaller exactly at the points strictly closer to `x` than to `x'`
   have hle {y : E} (hy : y ∈ voronoiCellSet A x) : ⟪x' - x, y⟫ ≤ (‖x'‖ ^ 2 - ‖x‖ ^ 2) / 2 := by
@@ -210,16 +209,15 @@ theorem isExposed_voronoiCellSet_inter (hx : x ∈ A) (hx' : x' ∈ A) :
       dist y x = dist y x' ↔ ⟪x' - x, y⟫ = (‖x'‖ ^ 2 - ‖x‖ ^ 2) / 2 :=
     ⟨fun h ↦ (hle hy).antisymm (not_lt.1 fun h' ↦ (hlt.2 h').ne h),
       fun h ↦ (mem_voronoiCellSet.1 hy x' hx').antisymm (not_lt.1 fun h' ↦ (hlt.1 h').ne h)⟩
-  have hy₀e := (heq hy₀).1 (le_antisymm (mem_voronoiCellSet.1 hy₀ x' hx')
-    (mem_voronoiCellSet.1 hy₀' x hx))
   rw [voronoiCellSet_inter_eq hx hx']
+  convert (innerSL ℝ (x' - x)).toContinuousAffineMap.isExposed_setOf_eq_of_le
+    (c := (‖x'‖ ^ 2 - ‖x‖ ^ 2) / 2) (fun y hy ↦ hle hy) using 1
   ext y
-  refine ⟨fun ⟨hy, he⟩ ↦ ⟨hy, fun w hw ↦ ?_⟩, fun ⟨hy, hmax⟩ ↦ ⟨hy, ?_⟩⟩
-  · exact (hle hw).trans ((heq hy).1 he).ge
-  · exact (heq hy).2 ((hle hy).antisymm (hy₀e ▸ hmax y₀ hy₀))
+  exact and_congr_right heq
 
-/-- Two compact Voronoi cells of points of `A` meet in an exposed face of each: the Voronoi
-cells are face-to-face. -/
+/-- Two compact Voronoi cells of points of `A` meet in an exposed face of the first cell `K`.
+Swapping `K` and `L` and using `Set.inter_comm` gives exposure in `L`, so the Voronoi cells are
+face-to-face. -/
 theorem isExposed_inter_of_mem_voronoiTess {K L : NonemptyCompacts E} (hK : K ∈ voronoiTess A)
     (hL : L ∈ voronoiTess A) : IsExposed ℝ (K : Set E) (K ∩ L) := by
   obtain ⟨x, hx, hKx⟩ := mem_voronoiTess.1 hK
