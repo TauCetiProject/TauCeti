@@ -46,8 +46,9 @@ functions with compact support that are right invariant under `K`
 Adapted from `New.Space.tsum_kernel_eq_sum`, `New.Space.partialKernel_convIndicator_eq_sum` and
 `New.Space.volume_mul_trace_eq` in `src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean` of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
-descended from https://github.com/lsernau/grh-lean). There `π(a)` is assumed to preserve
-`𝒜(V, e, K)`.
+descended from https://github.com/lsernau/grh-lean). The last of these assumes that
+`π(a)` preserves `𝒜(V, e, K)`; here this is the case
+`TauCeti.FramedHermitianSpace.measureReal_mul_trace_eq_integral_partialKernel`.
 -/
 
 public section

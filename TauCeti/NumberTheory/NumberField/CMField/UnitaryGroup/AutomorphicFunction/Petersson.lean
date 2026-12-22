@@ -48,6 +48,8 @@ measure on `G(s)`).
 Ported from leanprover-community/riemann-hypothesis at bc0e48a9c6,
 `src/Lib/Adelic/AutomorphicForms/Basic.lean` (`New.Space.petersson`), which descends from
 grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0). Here the measure is a parameter.
+`TauCeti.FramedHermitianSpace.peterssonForm_cutoffMeasure_self_eq_zero_iff` is the counterpart of
+`New.Space.IsAutomorphic.eq_zero_of_petersson_self` in the same file.
 
 `TauCeti.FramedHermitianSpace.petersson_comp_mul_right` is adapted from grh-lean
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,

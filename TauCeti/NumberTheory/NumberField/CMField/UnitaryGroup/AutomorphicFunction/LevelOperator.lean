@@ -48,11 +48,13 @@ hermitian form on `𝒜(V, e, K)`, and `e_K` is self-adjoint for it.
 
 ## Attribution
 
-The average over a level and the orthonormal basis of forms in the trace formula are as in
-`New.Space.volume_mul_trace_eq` in `src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean` of
+The positive definite Petersson product on forms is adapted from `New.Space.peterssonCore` in
+`src/Lib/Adelic/AutomorphicForms/Basic.lean`, and the use of an orthonormal basis of forms from
+`New.Space.volume_mul_trace_eq` in `src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean`, of
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
-descended from https://github.com/lsernau/grh-lean), where `π(a)` is assumed to preserve
-`𝒜(V, e, K)` and no average is needed.
+descended from https://github.com/lsernau/grh-lean). The second assumes that `π(a)` preserves
+`𝒜(V, e, K)`. The average `levelAverage` and the operator `levelOperator` are not in that proof;
+they are added here to remove this assumption.
 -/
 
 public section
