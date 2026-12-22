@@ -156,15 +156,11 @@ coordinates: both character bases are the fundamental weights. -/
 private theorem torusRestriction_f4ShortRoot (s : Fin F4.rank → Kˣ) :
     (F4.scChevalleyDatum ht).torusRestriction F4ShortRoot.chevalleyDatum
       f4ShortRoot_weightLattice_eq.le s = s := by
-  funext i
-  have hb : Submodule.inclusion f4ShortRoot_weightLattice_eq.le
-      (F4ShortRoot.chevalleyDatum.weightLatticeBasis i) =
-        (F4.scChevalleyDatum ht).weightLatticeBasis i :=
-    Subtype.ext (by rw [Submodule.coe_inclusion, F4ShortRoot.coe_chevalleyDatum_weightLatticeBasis,
-      coe_scChevalleyDatum_weightLatticeBasis])
-  rw [ChevalleyDatum.torusRestriction_def, torusPointMap_apply,
-    ChevalleyDatum.weightLatticeInclusion_single, hb, Module.Basis.repr_self,
-    Finsupp.coe_single, torusCharacter_single, zpow_one]
+  have h := (F4.scChevalleyDatum ht).torusRestriction_fullWeightTorusRestriction
+    F4ShortRoot.chevalleyDatum f4ShortRoot_weightLattice_eq.le s
+  rwa [scChevalleyDatum_fullWeightTorusRestriction,
+    F4ShortRoot.chevalleyDatum.fullWeightTorusRestriction_eq_of_coe_weightLatticeBasis K
+      F4ShortRoot.coe_chevalleyDatum_weightLatticeBasis] at h
 
 private theorem f4ShortRootMatrix_torusPoints (s : Fin F4.rank → Kˣ) :
     f4ShortRootMatrix ht K
@@ -339,13 +335,15 @@ theorem f4ChevalleySpecialIsogeny_rootSubgroupPoints_simpleIndex (i : Fin F4.ran
   -- The node type `Fin F4.rank` is `Fin 4` by definition.
   exact f4SpecialIsogenyAux_simpleIndex i u
 
--- Not a simp lemma: simp rewrites `F4.simplyConnectedRootDatum ht` on the left-hand side, by
--- `simplyConnectedRootDatum_F4`, and the simp normal form linter rejects it.
+-- A pre-simplification lemma: simp rewrites `F4.simplyConnectedRootDatum ht` inside the left-hand
+-- side, by `simplyConnectedRootDatum_F4`, so the equation must fire before its arguments are
+-- simplified.
 /-- **The exceptional isogeny on a negative simple root element**, with the reversed node and the
 exponent written out: `τ (x_{-α_i}(u)) = x_{-α_{i.rev}}(u ^ e_i)`, where `e_i` is
 `TauCeti.F4ShortRoot.isogenyExponent`. See
 `TauCeti.DynkinType.f4ChevalleySpecialIsogeny_reflectionPerm_simpleIndex` for the statement with
 the special node permutation. -/
+@[simp↓]
 theorem f4ChevalleySpecialIsogeny_rootSubgroupPoints_reflectionPerm_simpleIndex
     (i : Fin F4.rank) (u : K) :
     f4ChevalleySpecialIsogeny ht K
@@ -401,12 +399,14 @@ theorem f4ChevalleySpecialIsogeny_reflectionPerm_simpleIndex {σ : Equiv.Perm (F
   rw [f4ChevalleySpecialIsogeny_rootSubgroupPoints_reflectionPerm_simpleIndex,
     F4ShortRoot.isogenyExponent_inl_eq_ite, hσi]
 
--- Not a simp lemma: simp rewrites the index type `Fin F4.rank` of the torus coordinates on the
--- left-hand side, by `rank_F4`, and the simp normal form linter rejects it.
+-- A pre-simplification lemma: simp rewrites the index type `Fin F4.rank` of the torus coordinates
+-- inside the left-hand side, by `rank_F4`, so the equation must fire before its arguments are
+-- simplified.
 /-- **The exceptional isogeny on the torus**: `τ` maps the torus point with fundamental-weight
 coordinates `s` to the torus point at `torusPointMap φ s`, where `φ` is the weight map of the
 special isogeny `TauCeti.DynkinType.f4SpecialIsogeny` of the root datum. Explicitly the new
 coordinates are `(s₃², s₂², s₁, s₀)`. -/
+@[simp↓]
 theorem f4ChevalleySpecialIsogeny_torusPoints (s : Fin F4.rank → Kˣ) :
     f4ChevalleySpecialIsogeny ht K
         ⟨(F4.scChevalleyDatum ht).torusPoints K s,
