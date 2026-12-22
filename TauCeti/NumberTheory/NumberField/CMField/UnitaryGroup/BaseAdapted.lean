@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Fintype.Fiber
 public import TauCeti.LinearAlgebra.Matrix.Block.Submatrix
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Composition
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Hyperbolic
@@ -45,6 +46,13 @@ and integral at the finite places (`TauCeti.IsOrthoIntegral`).
   base-adapted.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.reindex`: reindexing the frames keeps a splitting
   base-adapted.
+* `TauCeti.IsotropicSplitting.IsBaseAdapted.reindexAmbient`: reindexing the ambient space `V` along
+  `e : n ≃ n'` (`TauCeti.FramedHermitianSpace.reindex`,
+  `TauCeti.IsotropicSplitting.reindexAmbient`) keeps a splitting base-adapted; its adelic frames are
+  those of `D` with the rows reindexed (`TauCeti.IsotropicSplitting.adelicFrames_reindexAmbient`).
+* `TauCeti.IsotropicSplitting.exists_isBaseAdapted`: if each sign occurs in `t` exactly `|p|` more
+  times than in the signs of `V₀`, there are a space `V` of signs `t` and a base-adapted splitting
+  of `V` over `V₀` along `p`.
 * `TauCeti.IsotropicSplitting.IsBaseAdapted.splitOff`: splitting off hyperbolic planes from a
   base-adapted splitting along `p ⊕ q` gives a base-adapted splitting over `H_q ⊕ V₀` along `p`.
   Composing this transported splitting with the transported splitting that removes the planes
@@ -68,6 +76,12 @@ The notion and these results follow `New.Exchange.IsBaseAdapted`, `New.hyperboli
 `src/Lib/Weil/MixedModel/AdaptedSplitting.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); the
 formalization here is independent of that code.
+
+`TauCeti.IsotropicSplitting.exists_isBaseAdapted` is adapted from
+`New.Exchange.exists_isBaseAdapted` in `src/New/Determinant/Exchange/RemovingPlanes.lean` of
+leanprover-community/riemann-hypothesis (https://github.com/leanprover-community/riemann-hypothesis)
+at commit `bc0e48a9c6` (Apache 2.0, Copyright 2026 Anthropic, PBC; it descends from grh-lean),
+where the signs are matched by their number and rank and the frame of `H_p` is a fixed choice.
 -/
 
 public section
@@ -457,6 +471,35 @@ theorem IsBaseAdapted.reindex {p' : Type*} [Fintype p'] [DecidableEq p']
   exact (isBaseAdapted_iff.mp hD).submatrix (Equiv.refl n)
     (Equiv.sumCongr (Equiv.sumCongr e.symm e.symm) (Equiv.refl n₀)).injective
 
+/-! ### Reindexing the ambient space -/
+
+section ReindexAmbient
+
+variable {n' : Type*} [Fintype n'] [DecidableEq n']
+
+/-- The adelic frames of `D.reindexAmbient e`, a splitting of the reindexed space `V.reindex e`,
+are those of `D` with their rows reindexed along `e`. -/
+theorem adelicFrames_reindexAmbient (V : FramedHermitianSpace E s)
+    (V₀ : FramedHermitianSpace E s₀) (D : IsotropicSplitting V.gram V₀.gram p) (e : n ≃ n') :
+    adelicFrames (V.reindex e) V₀ ((D.reindexAmbient e).copy (V.gram_reindex e) rfl) =
+      ((adelicFrames V V₀ D).1.submatrix e.symm id,
+        (adelicFrames V V₀ D).2.submatrix e.symm id) := by
+  refine Prod.ext ?_ ?_ <;>
+  · simp only [adelicFrames_fst, adelicFrames_snd, copy_l, copy_k, copy_ι, reindexAmbient_l,
+      reindexAmbient_k, reindexAmbient_ι, FramedHermitianSpace.frame_reindex, ← map_inv,
+      Equiv.coe_reindexGL, ← submatrix_map, submatrix_mul_equiv]
+    ext i ((j | j) | j) <;> simp [Matrix.mul_apply]
+
+/-- **Reindexing the ambient space keeps a splitting base-adapted.** -/
+theorem IsBaseAdapted.reindexAmbient {V : FramedHermitianSpace E s}
+    {V₀ : FramedHermitianSpace E s₀} {D : IsotropicSplitting V.gram V₀.gram p}
+    (hD : IsBaseAdapted V V₀ D) (e : n ≃ n') :
+    IsBaseAdapted (V.reindex e) V₀ ((D.reindexAmbient e).copy (V.gram_reindex e) rfl) := by
+  rw [isBaseAdapted_iff, adelicFrames_reindexAmbient]
+  exact (isBaseAdapted_iff.mp hD).submatrix e.symm Function.injective_id
+
+end ReindexAmbient
+
 /-! ### Composition -/
 
 /-- The adelic frames of `D₁.comp D₂` are, up to column order, the product of the adelic frames of
@@ -709,5 +752,27 @@ theorem IsBaseAdapted.splitOff {V : FramedHermitianSpace E s} {V₀ : FramedHerm
       ((FramedHermitianSpace.isOrthoIntegral_frame_hyperbolic q hc hε hcO hεO).fromBlocks
         (IsOrthoIntegral.one (n := n₀))))
   simpa only [Equiv.coe_refl] using h
+
+include hc hε in
+/-- **Base-adapted splittings exist**: if each sign occurs in `t : r → ℤˣ` exactly `card p` more
+times than in the signs `s₀` of `V₀`, then there are a hermitian space `V` with an adelic frame of
+signs `t` and a base-adapted splitting of `V` over `V₀` along `p`, for integral finite adeles `c`
+with `conj c · c = −1` and `ε` with `ε + conj ε = 1`. -/
+theorem exists_isBaseAdapted (V₀ : FramedHermitianSpace E s₀) {r : Type*} [Fintype r]
+    [DecidableEq r] {t : r → ℤˣ}
+    (ht : ∀ σ : ℤˣ, Nat.card {i // t i = σ} = Nat.card p + Nat.card {i // s₀ i = σ}) :
+    ∃ (V : FramedHermitianSpace E t) (D : IsotropicSplitting V.gram V₀.gram p),
+      IsBaseAdapted V V₀ D := by
+  -- The signs of `H_p ⊕ V₀` occur as often as those of `t`, so they are `t` up to a bijection.
+  let u : (p ⊕ p) ⊕ n₀ → ℤˣ := Sum.elim (Sum.elim 1 (-1)) s₀
+  have hu (σ : ℤˣ) : Nat.card {a // u a = σ} = Nat.card {i // t i = σ} := by
+    rw [ht, Nat.card_congr Equiv.subtypeSum, Nat.card_sum, Nat.card_congr Equiv.subtypeSum,
+      Nat.card_sum]
+    rcases Int.units_eq_one_or σ with rfl | rfl <;> simp [u]
+  obtain ⟨e, he⟩ := Function.exists_equiv_of_occCount_eq (u := u) (v := t) fun σ ↦ by
+    simpa only [Function.occCount_def] using hu σ
+  obtain rfl : u ∘ e.symm = t := by
+    rw [← he, Function.comp_assoc, e.self_comp_symm, Function.comp_id]
+  exact ⟨_, _, (isBaseAdapted_removeHyperbolic hc hε hcO hεO p V₀).reindexAmbient e⟩
 
 end TauCeti.IsotropicSplitting
