@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Nat.Pow
 public import TauCeti.Data.Nat.Tower
 import Mathlib.Order.Monotone.Basic
 import Mathlib.Tactic.Ring
@@ -69,7 +68,8 @@ theorem strictMono_size : StrictMono σ.size := by
   have := σ.two_mul_size_le s
   omega
 
-/-- The least possible dimension at level `s` is attained by the polynomial scales. -/
+/-- The dimension at level `s` is at least `2 ^ (s + 1)`.
+The polynomial scales attain this bound. -/
 theorem two_pow_le_dimension (s : ℕ) : 2 ^ (s + 1) ≤ σ.dimension s := by
   induction s with
   | zero => simpa using σ.two_le_dimension 0
@@ -78,7 +78,8 @@ theorem two_pow_le_dimension (s : ℕ) : 2 ^ (s + 1) ≤ σ.dimension s := by
     exact (Nat.mul_le_mul_left 2 ih).trans (σ.two_mul_dimension_le s)
 
 /-- Iterating the square bound absorbs a power with exponent `2 ^ k`.
-Use `Nat.add_le_pow_two_pow (σ.two_le_size s) k` for the lower bound on this power. -/
+Import `TauCeti.Data.Nat.Pow` and use
+`Nat.add_le_pow_two_pow (σ.two_le_size s) k` for the lower bound on this power. -/
 theorem size_pow_two_pow_le (s k : ℕ) : σ.size s ^ (2 ^ k) ≤ σ.size (s + k) := by
   induction k with
   | zero => simp
