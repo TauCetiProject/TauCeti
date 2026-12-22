@@ -63,9 +63,6 @@ be null measurable.
 For a map `f` into a Lindelöf space, a measure is determined by its restrictions to the preimages
 of the sets of an open cover (`MeasureTheory.Measure.ext_of_restrict_preimage`).
 
-If a singleton `{a}` is not measurable, restricting a measure to `{a}ᶜ` leaves the measure
-unchanged (`MeasureTheory.Measure.restrict_compl_singleton_eq_self`).
-
 Splitting a closed box `Set.Icc a b` in a product `∀ i, α i` along a total coordinate `k` at
 `t ∈ Set.Icc (a k) (b k)` splits the restricted measure `μ.restrict (Set.Icc a b)` whenever the
 two sub-boxes are almost-everywhere disjoint
@@ -240,32 +237,6 @@ theorem isFiniteMeasure_restrict_setOf_measure_singleton_ne_top {α : Type*} [Fi
   have h := measure_biUnion_ne_top (μ := ν) (Set.toFinite {x | ν {x} ≠ ⊤})
     (f := fun x ↦ {x}) fun x hx ↦ hx
   rwa [Set.biUnion_of_singleton] at h
-
-/-- If a singleton `{a}` is not measurable, restricting a measure to `{a}ᶜ` leaves the measure
-unchanged. -/
-theorem restrict_compl_singleton_eq_self {α : Type*} [MeasurableSpace α] (μ : Measure α)
-    {a : α} (ha : ¬ MeasurableSet ({a} : Set α)) :
-    μ.restrict {a}ᶜ = μ := by
-  refine Measure.ext fun s hs ↦ ?_
-  rw [restrict_apply hs]
-  by_cases has : a ∈ s
-  · have hu : toMeasurable μ (s \ {a}) ∩ s = s := by
-      refine Subset.antisymm inter_subset_right fun x hx ↦ ⟨?_, hx⟩
-      rcases eq_or_ne x a with rfl | hxa
-      · by_contra hmem
-        have hsing : s \ (toMeasurable μ (s \ {x}) ∩ s) = {x} := by
-          ext y
-          simp only [mem_sdiff, mem_inter_iff, mem_singleton_iff]
-          refine ⟨fun ⟨hys, hnot⟩ ↦ ?_, by rintro rfl; exact ⟨has, fun h ↦ hmem h.1⟩⟩
-          by_contra hyx
-          exact hnot ⟨subset_toMeasurable μ (s \ {x}) ⟨hys, hyx⟩, hys⟩
-        exact ha (hsing ▸ hs.diff ((measurableSet_toMeasurable μ _).inter hs))
-      · exact subset_toMeasurable μ (s \ {a}) ⟨hx, hxa⟩
-    refine le_antisymm (measure_mono inter_subset_left) ?_
-    calc μ s = μ (toMeasurable μ (s \ {a}) ∩ s) := by rw [hu]
-      _ ≤ μ (toMeasurable μ (s \ {a})) := measure_mono inter_subset_left
-      _ = μ (s ∩ {a}ᶜ) := by rw [measure_toMeasurable, Set.sdiff_eq]
-  · rw [inter_eq_left.mpr (subset_compl_singleton_iff.mpr has)]
 
 /-- Splitting a closed box `Set.Icc a b` in a product `∀ i, α i` along a total coordinate `k` at
 `t ∈ Set.Icc (a k) (b k)` splits the restricted measure `μ.restrict (Set.Icc a b)` whenever the two

@@ -16,58 +16,65 @@ public import Mathlib.MeasureTheory.Measure.TotalVariation.Basic
 public import TauCeti.MeasureTheory.Measure.Support
 public import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.MeasureTheory.Measure.Restrict
+import TauCeti.MeasureTheory.Measure.Restrict.Singleton
 import TauCeti.MeasureTheory.Measure.TotalVariation.Integral
 
 /-!
 # Conditional measures and the law of total probability
 
-A measure whose fibres under a countably valued almost-everywhere measurable map have finite mass
-is the sum of its conditional measures on the fibres weighted by the masses of the fibres:
+Let `f` have countable codomain and null-measurable fibres of finite mass. Then `μ` is the sum
+of its conditional measures on the fibres weighted by their masses,
 
 ```text
 μ = Measure.sum fun b => μ (f ⁻¹' {b}) • μ[|f ⁻¹' {b}].
 ```
 
-Mathlib's `ProbabilityTheory.sum_meas_smul_cond_fiber` is the same decomposition for a random
-variable valued in a `Fintype` and a finite measure; this file extends it to countable value
-spaces with measurable singletons, where the finite sum of measures becomes
-`MeasureTheory.Measure.sum`. Fibres of mass zero contribute nothing, so no positivity hypothesis
-on the fibres is needed.
+This extends Mathlib's `ProbabilityTheory.sum_meas_smul_cond_fiber` from finite measures and
+finite value spaces. The fibre condition on measurability holds, for example, if `f` is
+almost-everywhere measurable and singletons in its codomain are measurable. Fibres of mass
+zero contribute nothing.
 
 The real conditional mass of `t` given a null-measurable event `s` is `μ.real (s ∩ t) / μ.real s`
 for every measure (`ProbabilityTheory.cond_real_apply`), and for any subset `t ⊆ s` the
 conditional mass is `(μ s)⁻¹ * μ t` without any measurability assumption
 (`ProbabilityTheory.cond_apply_of_subset`, `ProbabilityTheory.cond_real_of_subset`). For a finite
-measure the law of total probability holds for real masses,
+measure and a null-measurable event `s`, the law of total probability holds for real masses,
 `μ[|s].real t * μ.real s + μ[|sᶜ].real t * μ.real sᶜ = μ.real t`
 (`ProbabilityTheory.cond_real_add_cond_compl_real_eq`). With measurable singletons, the
 conditional mass of a point `y` given any event `s` is `(μ s)⁻¹ * μ {y}` when `y ∈ s` and `0`
 otherwise (`ProbabilityTheory.cond_apply_singleton`), and conditioning on the fibre of any map
-satisfies detailed balance for singleton masses (`ProbabilityTheory.mul_cond_apply_singleton_fiber`,
+satisfies detailed balance for singleton masses
+(`MeasureTheory.Measure.mul_cond_apply_singleton_fiber`,
 specialized to coordinate boxes in `MeasureTheory.Measure.mul_cond_apply_singleton_pi`).
 
-Conditioning on almost-everywhere equal events gives equal conditional measures, rescaling a
+Conditioning on almost-everywhere equal events gives equal conditional measures. Rescaling a
 measure by a positive finite factor leaves its conditional measures unchanged
-(`ProbabilityTheory.cond_smul`), and a function bounded on an event is integrable for the
-conditional measure on it. The product of two conditional measures is the product of the
-restrictions, rescaled by the inverse masses of the conditioning events. Conditioning a measure
+(`ProbabilityTheory.cond_smul`). A function bounded on an event and almost everywhere strongly
+measurable for the conditional measure is integrable for that measure.
+The product of two conditional measures is the product of the restrictions, rescaled by the
+inverse masses of the conditioning events. Conditioning a measure
 on any set on which its restriction has null singletons preserves null singletons. A measurable
 embedding transports conditional measures on preimages of events, as well as on arbitrary events
 via their images, without measurability assumptions, and any almost-everywhere measurable map
 carries `μ[|f ⁻¹' t]` to `(μ.map f)[|t]` for every `(μ.map f)`-null-measurable event `t`
 (`ProbabilityTheory.map_cond_preimage`).
+
 Conditional measures also depend measurably on a measurable family of finite measures and a
 jointly measurable family of conditioning events. In particular, conditioning between measurable
-moving endpoints is measurable for all four endpoint conventions.
-Conditioning a probability measure away from a single point removes that atom and rescales the
-rest by `1 / (1 - μ {a})`; this computes the masses of, and integrals against, the conditioned
-measure. Conditional measures on intervals agree across endpoint conventions whenever the relevant
-endpoint atoms vanish. These identities apply to any partially ordered measurable space,
-including atomless laws and atomic laws with null endpoints.
+moving endpoints in a second-countable preorder with measurable open sets and closed order
+graph is measurable for all four endpoint conventions.
 
-For any probability law, conditioning on a positive-mass event has total variation distance twice
-the excluded mass. Conditioning on events whose masses tend to one therefore recovers the law, in
-total variation and therefore weakly.
+Conditioning a probability measure away from a measurable singleton `{a}` removes the atom
+there and rescales the remaining measure by `1 / (1 - μ {a})`. If the singleton is not
+measurable, restriction to its complement leaves the measure unchanged. For finite measures,
+integrability is preserved under this restriction and normalization when the value at `a`
+has finite extended norm. Conditional measures on intervals agree across endpoint conventions
+whenever the relevant endpoint atoms vanish.
+
+For any probability law, conditioning on a positive-mass event `A` has total variation distance
+`2 * (1 - μ.real A)` from the original law. The excluded mass is the mass of the complement
+of the measurable hull `toMeasurable μ A`. Conditioning on events whose masses tend to one
+therefore recovers the law in total variation and hence weakly.
 
 Passing from conditioning on `s` to conditioning on `s ∩ E` changes the mass of any event by at
 most the mass of `Eᶜ` under conditioning on `s`, in either direction; for a decrease this needs no
@@ -76,14 +83,15 @@ elementary coupling bound between a law and its conditioning.
 
 ## Main results
 
-* `ProbabilityTheory.sum_meas_smul_cond_fiber_of_countable`
+* `MeasureTheory.Measure.sum_meas_smul_cond_fiber_of_countable`
 * `ProbabilityTheory.cond_congr_ae`
 * `ProbabilityTheory.cond_smul` — invariance under positive finite rescaling
 * `ProbabilityTheory.cond_prod_cond` — products of conditional measures
+* `ProbabilityTheory.cond_apply₀` and `ProbabilityTheory.cond_real_apply`
 * `ProbabilityTheory.cond_apply_of_subset` and `ProbabilityTheory.cond_real_of_subset`
 * `ProbabilityTheory.cond_apply_singleton` — the conditional mass of a point
 * `ProbabilityTheory.cond_real_singleton` — the real conditional mass of a point
-* `ProbabilityTheory.mul_cond_apply_singleton_fiber` and
+* `MeasureTheory.Measure.mul_cond_apply_singleton_fiber` and
   `MeasureTheory.Measure.mul_cond_apply_singleton_pi` — detailed balance for conditioning on fibres
 * `ProbabilityTheory.cond_real_add_cond_compl_real_eq` — the law of total probability for real
   masses
@@ -92,7 +100,8 @@ elementary coupling bound between a law and its conditioning.
 * `MeasureTheory.Measure.toNNReal_smul_integral_cond_eq_setIntegral`
 * `Measurable.cond`, `Measurable.cond_const`, and `Measurable.cond_preimage_Ioc` (with the
   corresponding `Icc`, `Ioo`, and `Ico` forms)
-* `ProbabilityTheory.integrable_cond_of_norm_le`
+* `ProbabilityTheory.integrable_cond_iff` and `ProbabilityTheory.integrable_cond_of_norm_le`
+* `ProbabilityTheory.isProbabilityMeasure_cond_compl`
 * `MeasurableEmbedding.map_cond_preimage` and `MeasurableEmbedding.map_cond`
 * `ProbabilityTheory.map_cond_preimage`
 * `ProbabilityTheory.cond_univ_restrict`
@@ -154,11 +163,16 @@ theorem cond_prod_cond (μ : Measure Ω) (ν : Measure β) (s : Set Ω) (t : Set
     exact hν inferInstance
   simp [cond, htop]
 
+/-- The conditional mass of any set given a null-measurable event. -/
+theorem cond_apply₀ {μ : Measure Ω} {s : Set Ω} (hs : NullMeasurableSet s μ) (t : Set Ω) :
+    μ[t | s] = (μ s)⁻¹ * μ (s ∩ t) := by
+  rw [cond, smul_apply, smul_eq_mul, Measure.restrict_apply₀' hs, inter_comm]
+
 /-- Given a null-measurable event `s`, the real conditional mass of `t` is the real mass of
 `s ∩ t` divided by the real mass of `s`, for every measure. -/
 theorem cond_real_apply {μ : Measure Ω} {s : Set Ω} (hs : NullMeasurableSet s μ) (t : Set Ω) :
     (cond μ s).real t = μ.real (s ∩ t) / μ.real s := by
-  simp [measureReal_def, cond, Measure.restrict_apply₀' hs, inter_comm, div_eq_mul_inv, mul_comm]
+  simp [measureReal_def, cond_apply₀ hs, div_eq_mul_inv, mul_comm]
 
 /-- On a subset of the conditioning event, the conditional mass is the original mass scaled by the
 inverse mass of the conditioning event. Neither set needs to be measurable. -/
@@ -200,7 +214,8 @@ theorem cond_real_singleton [MeasurableSingletonClass Ω] (μ : Measure Ω) (s :
 
 /-- Conditioning on the fibre of any map satisfies detailed balance for singleton masses. Neither
 measurability of `f` nor finiteness of the fibre is needed. -/
-theorem mul_cond_apply_singleton_fiber [MeasurableSingletonClass Ω] {γ : Type*}
+theorem _root_.MeasureTheory.Measure.mul_cond_apply_singleton_fiber
+    [MeasurableSingletonClass Ω] {γ : Type*}
     (μ : Measure Ω) (f : Ω → γ) (x y : Ω) :
     μ {x} * μ[{y} | f ⁻¹' {f x}] = μ {y} * μ[{x} | f ⁻¹' {f y}] := by
   classical
@@ -219,7 +234,7 @@ theorem _root_.MeasureTheory.Measure.mul_cond_apply_singleton_pi {ι : Type*} {�
   have hpi (z : ∀ i, α i) : (s.pi fun i ↦ {z i}) = s.domRestrict ⁻¹' {s.domRestrict z} := by
     ext w
     simp [Set.mem_pi, funext_iff, Set.domRestrict]
-  simpa only [hpi] using mul_cond_apply_singleton_fiber μ s.domRestrict x y
+  simpa only [hpi] using μ.mul_cond_apply_singleton_fiber s.domRestrict x y
 
 /-- The integral of a function against the conditional measure `μ[|s]` is its average over `s`
 with respect to `μ`. No measurability or finiteness assumption on `s` is needed. -/
@@ -278,66 +293,67 @@ theorem _root_.Measurable.cond_const {α : Type*} [MeasurableSpace α] {μ : α 
 
 section MovingIntervals
 
-variable {α δ : Type*} [MeasurableSpace α] [PartialOrder δ] [TopologicalSpace δ] [MeasurableSpace δ]
+variable {α δ : Type*} [MeasurableSpace α] [Preorder δ] [TopologicalSpace δ] [MeasurableSpace δ]
   [OpensMeasurableSpace δ] [SecondCountableTopology δ] [OrderClosedTopology δ]
   {μ : α → Measure Ω} {g : Ω → δ} {l r : α → δ}
+
+private theorem measurableSet_le_preorder {u v : α → δ} (hu : Measurable u)
+    (hv : Measurable v) : MeasurableSet {x | u x ≤ v x} :=
+  OrderClosedTopology.isClosed_le'.measurableSet.preimage (hu.prodMk hv)
+
+private theorem measurableSet_lt_preorder {u v : α → δ} (hu : Measurable u)
+    (hv : Measurable v) : MeasurableSet {x | u x < v x} := by
+  simpa only [lt_iff_le_not_ge] using!
+    (measurableSet_le_preorder hu hv).inter (measurableSet_le_preorder hv hu).compl
 
 /-- Conditioning on the inverse image of a moving closed interval `[l, r]` is measurable. -/
 theorem _root_.Measurable.cond_preimage_Icc (hμ : Measurable μ)
     (hfinite : ∀ a, IsFiniteMeasure (μ a)) (hg : Measurable g)
     (hl : Measurable l) (hr : Measurable r) :
     Measurable fun a ↦ ProbabilityTheory.cond (μ a) (g ⁻¹' Set.Icc (l a) (r a)) := by
-  have hs : MeasurableSet {p : α × Ω | g p.2 ∈ Set.Icc (l p.1) (r p.1)} := by
-    simpa only [Function.comp_apply, Set.mem_Icc, Set.ofPred_and] using
-      (measurableSet_le (hl.comp measurable_fst) (hg.comp measurable_snd)).inter
-        (measurableSet_le (hg.comp measurable_snd) (hr.comp measurable_fst))
-  exact hμ.cond hfinite hs
+  exact hμ.cond hfinite (s := {p : α × Ω | g p.2 ∈ Set.Icc (l p.1) (r p.1)})
+    ((measurableSet_le_preorder (hl.comp measurable_fst) (hg.comp measurable_snd)).inter
+      (measurableSet_le_preorder (hg.comp measurable_snd) (hr.comp measurable_fst)))
 
 /-- Conditioning on the inverse image of a moving half-open interval `(l, r]` is measurable. -/
 theorem _root_.Measurable.cond_preimage_Ioc (hμ : Measurable μ)
     (hfinite : ∀ a, IsFiniteMeasure (μ a)) (hg : Measurable g)
     (hl : Measurable l) (hr : Measurable r) :
     Measurable fun a ↦ ProbabilityTheory.cond (μ a) (g ⁻¹' Set.Ioc (l a) (r a)) := by
-  have hs : MeasurableSet {p : α × Ω | g p.2 ∈ Set.Ioc (l p.1) (r p.1)} := by
-    simpa only [Function.comp_apply, Set.mem_Ioc, lt_iff_le_not_ge, Set.ofPred_and,
-      Set.compl_ofPred] using
-      ((measurableSet_le (hl.comp measurable_fst) (hg.comp measurable_snd)).inter
-        (measurableSet_le (hg.comp measurable_snd) (hl.comp measurable_fst)).compl).inter
-        (measurableSet_le (hg.comp measurable_snd) (hr.comp measurable_fst))
-  exact hμ.cond hfinite hs
+  exact hμ.cond hfinite (s := {p : α × Ω | g p.2 ∈ Set.Ioc (l p.1) (r p.1)})
+    ((measurableSet_lt_preorder (hl.comp measurable_fst) (hg.comp measurable_snd)).inter
+      (measurableSet_le_preorder (hg.comp measurable_snd) (hr.comp measurable_fst)))
 
 /-- Conditioning on the inverse image of a moving open interval `(l, r)` is measurable. -/
 theorem _root_.Measurable.cond_preimage_Ioo (hμ : Measurable μ)
     (hfinite : ∀ a, IsFiniteMeasure (μ a)) (hg : Measurable g)
     (hl : Measurable l) (hr : Measurable r) :
     Measurable fun a ↦ ProbabilityTheory.cond (μ a) (g ⁻¹' Set.Ioo (l a) (r a)) := by
-  have hs : MeasurableSet {p : α × Ω | g p.2 ∈ Set.Ioo (l p.1) (r p.1)} := by
-    simpa only [Function.comp_apply, Set.mem_Ioo, lt_iff_le_not_ge, Set.ofPred_and,
-      Set.compl_ofPred] using
-      ((measurableSet_le (hl.comp measurable_fst) (hg.comp measurable_snd)).inter
-        (measurableSet_le (hg.comp measurable_snd) (hl.comp measurable_fst)).compl).inter
-        ((measurableSet_le (hg.comp measurable_snd) (hr.comp measurable_fst)).inter
-          (measurableSet_le (hr.comp measurable_fst) (hg.comp measurable_snd)).compl)
-  exact hμ.cond hfinite hs
+  exact hμ.cond hfinite (s := {p : α × Ω | g p.2 ∈ Set.Ioo (l p.1) (r p.1)})
+    ((measurableSet_lt_preorder (hl.comp measurable_fst) (hg.comp measurable_snd)).inter
+      (measurableSet_lt_preorder (hg.comp measurable_snd) (hr.comp measurable_fst)))
 
 /-- Conditioning on the inverse image of a moving half-open interval `[l, r)` is measurable. -/
 theorem _root_.Measurable.cond_preimage_Ico (hμ : Measurable μ)
     (hfinite : ∀ a, IsFiniteMeasure (μ a)) (hg : Measurable g)
     (hl : Measurable l) (hr : Measurable r) :
     Measurable fun a ↦ ProbabilityTheory.cond (μ a) (g ⁻¹' Set.Ico (l a) (r a)) := by
-  have hs : MeasurableSet {p : α × Ω | g p.2 ∈ Set.Ico (l p.1) (r p.1)} := by
-    simpa only [Function.comp_apply, Set.mem_Ico, lt_iff_le_not_ge, Set.ofPred_and,
-      Set.compl_ofPred] using
-      (measurableSet_le (hl.comp measurable_fst) (hg.comp measurable_snd)).inter
-        ((measurableSet_le (hg.comp measurable_snd) (hr.comp measurable_fst)).inter
-          (measurableSet_le (hr.comp measurable_fst) (hg.comp measurable_snd)).compl)
-  exact hμ.cond hfinite hs
+  exact hμ.cond hfinite (s := {p : α × Ω | g p.2 ∈ Set.Ico (l p.1) (r p.1)})
+    ((measurableSet_le_preorder (hl.comp measurable_fst) (hg.comp measurable_snd)).inter
+      (measurableSet_lt_preorder (hg.comp measurable_snd) (hr.comp measurable_fst)))
 
 end MovingIntervals
 
-/-- A function whose norm is bounded on an event `s`, measurable or not, is integrable for the
-conditional measure `μ[|s]`. For instance, the position of a point drawn from the conditional
-Lebesgue measure of a bounded set of a normed space is integrable. -/
+/-- For an event of finite mass, integrability after conditioning is integrability on the
+event. This also holds for events of mass zero. -/
+theorem integrable_cond_iff {E : Type*} [TopologicalSpace E] [ESeminormedAddMonoid E]
+    {μ : Measure Ω} {s : Set Ω} {f : Ω → E} (hs : μ s ≠ ∞) :
+    Integrable f μ[|s] ↔ IntegrableOn f s μ := by
+  have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.mpr hs
+  rw [cond, ← Measure.restrict_apply_univ, integrable_average, IntegrableOn]
+
+/-- A function bounded on an event `s` and almost everywhere strongly measurable for the
+conditional measure `μ[|s]` is integrable for that measure. The event need not be measurable. -/
 theorem integrable_cond_of_norm_le {E : Type*} [NormedAddCommGroup E] {μ : Measure Ω}
     {s : Set Ω} {f : Ω → E} (hf : AEStronglyMeasurable f μ[|s]) {C : ℝ}
     (hC : ∀ x ∈ s, ‖f x‖ ≤ C) : Integrable f μ[|s] := by
@@ -381,68 +397,54 @@ theorem map_cond_preimage {μ : Measure Ω} {f : Ω → β} (hf : AEMeasurable f
     {t : Set β} (ht : NullMeasurableSet t (μ.map f)) :
     (μ[|f ⁻¹' t]).map f = (μ.map f)[|t] := by
   have key {u : Set β} (hu : MeasurableSet u) : (μ[|f ⁻¹' u]).map f = (μ.map f)[|u] := by
-    ext A hA
-    rw [Measure.map_apply_of_aemeasurable (hf.mono_ac cond_absolutelyContinuous) hA,
-      cond, smul_apply, smul_eq_mul, Measure.restrict_apply₀' (hf.nullMeasurable hu),
-      inter_comm, ← preimage_inter, cond_apply hu,
-      Measure.map_apply_of_aemeasurable hf hu, Measure.map_apply_of_aemeasurable hf (hu.inter hA)]
+    rw [cond, cond, Measure.map_smul _ hf.restrict, Measure.restrict_map_of_aemeasurable hf hu,
+      Measure.map_apply_of_aemeasurable hf hu]
   rw [cond_congr_ae (hf.quasiMeasurePreserving.preimage_ae_eq ht.toMeasurable_ae_eq.symm),
     key (measurableSet_toMeasurable _ t), cond_toMeasurable_eq]
 
-/-- The **law of total probability** for a random variable with countably many values: a measure
-`μ` whose fibres under an almost-everywhere measurable `f` have finite mass is the sum of its
-conditional measures on those fibres, each weighted by the mass of its fibre. -/
-theorem sum_meas_smul_cond_fiber_of_countable [Countable β] [MeasurableSingletonClass β]
-    {f : Ω → β} (μ : Measure Ω) (hf : AEMeasurable f μ) (hμ : ∀ b, μ (f ⁻¹' {b}) ≠ ∞) :
+/-- **The law of total probability** for a map to a countable type with null-measurable
+fibres of finite mass. No measurable structure is needed on the codomain. -/
+theorem _root_.MeasureTheory.Measure.sum_meas_smul_cond_fiber_of_countable
+    {γ : Type*} [Countable γ] {f : Ω → γ} (μ : Measure Ω)
+    (hfib : ∀ b, NullMeasurableSet (f ⁻¹' {b}) μ) (hμ : ∀ b, μ (f ⁻¹' {b}) ≠ ∞) :
     Measure.sum (fun b => μ (f ⁻¹' {b}) • μ[|f ⁻¹' {b}]) = μ := by
-  ext E hE
-  have hfib (b : β) : NullMeasurableSet (f ⁻¹' {b}) μ :=
-    hf.nullMeasurable (measurableSet_singleton b)
-  calc (Measure.sum fun b => μ (f ⁻¹' {b}) • μ[|f ⁻¹' {b}]) E
-      = ∑' b, μ (f ⁻¹' {b} ∩ E) := by
-        simp only [MeasureTheory.Measure.sum_apply _ hE, _root_.smul_apply, smul_eq_mul]
-        refine tsum_congr fun b ↦ ?_
-        rw [cond, smul_apply, smul_eq_mul, Measure.restrict_apply₀' (hfib b), inter_comm E]
-        rcases eq_or_ne (μ (f ⁻¹' {b})) 0 with h0 | h0
-        · simp [h0, measure_inter_null_of_null_left E h0]
-        · rw [← mul_assoc, ENNReal.mul_inv_cancel h0 (hμ b), one_mul]
-    _ = μ E := by
-        rw [← measure_iUnion₀ (fun b c hbc =>
-          (((Set.disjoint_singleton.2 hbc).preimage f).mono Set.inter_subset_left
-            Set.inter_subset_left).aedisjoint) fun b => (hfib b).inter hE.nullMeasurableSet]
-        congr 1
-        ext ω
-        simp
+  have hrest (b : γ) : μ (f ⁻¹' {b}) • μ[|f ⁻¹' {b}] = μ.restrict (f ⁻¹' {b}) := by
+    have h := measurableSet_toMeasurable μ (f ⁻¹' {b})
+    ext E
+    rw [_root_.smul_apply, smul_eq_mul, mul_comm, ← cond_toMeasurable_eq,
+      ← measure_toMeasurable (μ := μ) (f ⁻¹' {b}), cond_mul_eq_inter' h (by simpa using hμ b),
+      ← Measure.restrict_toMeasurable (hμ b), Measure.restrict_apply' h, inter_comm]
+  simp_rw [hrest]
+  rw [← Measure.restrict_iUnion_ae (pairwise_disjoint_fiber f).aedisjoint hfib,
+    ← preimage_iUnion, iUnion_of_singleton, preimage_univ, Measure.restrict_univ]
 
-/-! ### Removing one atom -/
+/-- Conditioning outside an event of less than full mass gives a probability measure
+when the complement has finite mass. No measurability assumption is needed. -/
+theorem isProbabilityMeasure_cond_compl {μ : Measure Ω} {s : Set Ω} (h : μ s ≠ μ univ)
+    (hfin : μ sᶜ ≠ ∞ := by finiteness) : IsProbabilityMeasure μ[|sᶜ] :=
+  cond_isProbabilityMeasure_of_finite (fun h' ↦ h (measure_of_measure_compl_eq_zero h')) hfin
+
+/-! ### Conditioning away from a point -/
 
 section ComplSingleton
 
 variable {μ : Measure Ω} {a : Ω}
 
-/-- A function is integrable for a finite measure conditioned away from a point exactly when it is
-integrable for the measure itself: only the single atom at that point differs. -/
+/-- Integrability is unchanged by conditioning a finite measure away from a point where
+the function has finite extended norm. Restriction removes a measurable singleton before
+normalization. For a nonmeasurable singleton the restriction already equals the measure. -/
+@[simp]
 theorem integrable_cond_compl_singleton_iff [IsFiniteMeasure μ] {E : Type*}
-    [NormedAddCommGroup E] {f : Ω → E} : Integrable f μ[|{a}ᶜ] ↔ Integrable f μ := by
+    [TopologicalSpace E] [ESeminormedAddMonoid E] {f : Ω → E}
+    (hfa : ‖f a‖ₑ ≠ ∞ := by finiteness) : Integrable f μ[|{a}ᶜ] ↔ Integrable f μ := by
+  rw [integrable_cond_iff (measure_ne_top μ _)]
   by_cases ha : MeasurableSet ({a} : Set Ω)
-  · have hatom : IntegrableOn f {a} μ := by
-      refine (integrableOn_const (C := f a) (hs := measure_ne_top μ {a})).congr_fun_ae ?_
-      filter_upwards [ae_restrict_mem ha] with x hx
-      rw [mem_singleton_iff.1 hx]
-    have hcompl : Integrable f μ[|{a}ᶜ] ↔ IntegrableOn f {a}ᶜ μ := by
-      by_cases hμ : μ {a}ᶜ = 0
-      · simp [IntegrableOn, cond, Measure.restrict_eq_zero.2 hμ]
-      · rw [cond, integrable_smul_measure (ENNReal.inv_ne_zero.2 (measure_ne_top _ _))
-          (ENNReal.inv_ne_top.2 hμ), IntegrableOn]
-    rw [hcompl, ← integrableOn_univ, ← compl_union_self {a}, integrableOn_union,
-      and_iff_left hatom]
-  · have hrest := μ.restrict_compl_singleton_eq_self ha
-    have hmass : μ {a}ᶜ = μ univ := by rw [← Measure.restrict_apply_univ, hrest]
-    by_cases hμ : μ univ = 0
-    · simp [cond, Measure.measure_univ_eq_zero.1 hμ]
-    · rw [cond, hrest, hmass,
-        integrable_smul_measure (ENNReal.inv_ne_zero.2 (measure_ne_top _ _))
-          (ENNReal.inv_ne_top.2 hμ)]
+  · classical
+    have hatom : IntegrableOn f {a} μ :=
+      (integrableOn_const (measure_ne_top μ {a}) hfa).congr_fun (by simp [Set.EqOn]) ha
+    refine ⟨fun h ↦ ?_, fun h ↦ h.integrableOn⟩
+    simpa using Integrable.piecewise ha.nullMeasurableSet hatom h
+  · rw [IntegrableOn, μ.restrict_compl_singleton_eq_self ha]
 
 /-- Conditioning away from a point rescales the nonnegative integral of a function vanishing
 there by the reciprocal retained mass. This identity includes infinite integrals and arbitrary
@@ -455,17 +457,19 @@ theorem lintegral_cond_compl_singleton_of_eq_zero {f : Ω → ℝ≥0∞} (hf : 
       intro h
       exact hx (h ▸ hf)), smul_eq_mul]
 
-/-- A probability measure conditioned away from a point is a probability measure unless it is the
-point mass there. -/
-theorem isProbabilityMeasure_cond_compl_singleton [IsProbabilityMeasure μ] (h : μ {a} ≠ 1) :
-    IsProbabilityMeasure μ[|{a}ᶜ] := by
-  refine cond_isProbabilityMeasure fun h' ↦ ?_
-  by_cases ha : MeasurableSet ({a} : Set Ω)
-  · rw [prob_compl_eq_one_sub ha, tsub_eq_zero_iff_le] at h'
-    exact h (le_antisymm prob_le_one h')
-  · have h1 : μ {a}ᶜ = 1 := by
-      rw [← Measure.restrict_apply_univ, μ.restrict_compl_singleton_eq_self ha, measure_univ]
-    exact one_ne_zero (h1.symm.trans h')
+/-- Removing zero increments and dividing by a nonzero spacing rescales the extended mean by
+the reciprocal spacing and reciprocal retained mass. No normalization hypothesis is needed. -/
+theorem _root_.MeasureTheory.Measure.lintegral_div_cond_compl_zero
+    (μ : Measure ℝ≥0) {a : ℝ≥0} (ha : a ≠ 0) :
+    ∫⁻ t, (t / a : ℝ≥0) ∂μ[|{0}ᶜ] =
+      (∫⁻ t, (t : ℝ≥0∞) ∂μ) / ((a : ℝ≥0∞) * μ {0}ᶜ) := by
+  simp_rw [ENNReal.coe_div ha]
+  rw [lintegral_cond_compl_singleton_of_eq_zero
+    (f := fun t : ℝ≥0 ↦ (t : ℝ≥0∞) / a) (by simp)]
+  simp_rw [div_eq_mul_inv]
+  rw [lintegral_mul_const _ measurable_coe_nnreal_ennreal]
+  rw [ENNReal.mul_inv (.inl (by exact_mod_cast ha)) (.inl ENNReal.coe_ne_top)]
+  simp only [mul_comm, mul_left_comm, mul_assoc]
 
 variable [MeasurableSingletonClass Ω]
 

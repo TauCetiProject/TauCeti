@@ -1308,9 +1308,7 @@ theorem exists_ae_mem_Icc_tendsto_logarithmicEnergy {V : ℝ → ℝ} (μ : Prob
     exact one_ne_zero this
   set J : ℕ → Set ℝ := fun k ↦ I (k + k₀)
   have hJmono : Monotone J := fun k l hkl ↦ hImono (Nat.add_le_add_right hkl k₀)
-  have hJunion : ⋃ k, J k = univ := eq_univ_of_forall fun x ↦ by
-    obtain ⟨k, hk⟩ := mem_iUnion.1 (hIunion.symm ▸ mem_univ x : x ∈ ⋃ k, I k)
-    exact mem_iUnion.2 ⟨k, hImono (Nat.le_add_right k k₀) hk⟩
+  have hJunion : ⋃ k, J k = univ := (hImono.iUnion_nat_add k₀).trans hIunion
   have hJ0 (k : ℕ) : (μ : Measure ℝ) (J k) ≠ 0 :=
     fun h ↦ hk₀ (measure_mono_null (hImono (Nat.le_add_left k₀ k)) h)
   -- The masses `μ(J k)` increase to one.

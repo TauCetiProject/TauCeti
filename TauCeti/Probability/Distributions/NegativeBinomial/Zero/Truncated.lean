@@ -64,8 +64,8 @@ is a probability law. -/
 theorem isProbabilityMeasure_negativeBinomialMeasure_cond_compl_zero (hr : 0 < r) (hp : 0 < p)
     (hp1 : p < 1) : IsProbabilityMeasure (negativeBinomialMeasure r p)[|{0}ᶜ] := by
   let _ := isProbabilityMeasure_negativeBinomialMeasure hr.le hp hp1.le
-  exact isProbabilityMeasure_cond_compl_singleton
-    (negativeBinomialMeasure_singleton_zero_ne_one hr hp hp1)
+  exact isProbabilityMeasure_cond_compl
+    ((negativeBinomialMeasure_singleton_zero_ne_one hr hp hp1).trans_eq measure_univ.symm)
 
 /-- The masses of the zero-truncated negative-binomial law away from zero are the
 negative-binomial masses divided by `1 - p ^ r`. -/

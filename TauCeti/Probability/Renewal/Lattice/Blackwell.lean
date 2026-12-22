@@ -48,7 +48,7 @@ theorem IsLatticeSpan.tendsto_renewalMeasure_real_mul (ha : F.IsLatticeSpan a)
       (𝓝 ((a : ℝ) * ((∫⁻ t, (t : ℝ≥0∞) ∂F)⁻¹).toReal)) := by
   have hF := measure_singleton_zero_lt_one_of_isGreatest_isLatticeSpan hmax
   let ν := F[|{0}ᶜ].map (fun x ↦ ⌊x / a⌋₊)
-  have := isProbabilityMeasure_cond_compl_singleton hF.ne
+  have := isProbabilityMeasure_cond_compl (hF.ne.trans_eq measure_univ.symm)
   have hν : ν {0} = 0 := by
     simp [ν, ha.map_floor_div_cond_compl_zero_apply_singleton]
   have hgcd : Nat.setGcd {n | 0 < ν {n}} = 1 :=
