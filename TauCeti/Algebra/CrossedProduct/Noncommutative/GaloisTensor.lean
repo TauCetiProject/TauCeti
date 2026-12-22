@@ -20,7 +20,7 @@ when `K` is a field, and its rank over a nontrivial `K` is the square of the ord
 
 ## Main results
 
-* `TauCeti.CrossedSystem.Algebra.eq_zero_of_forall_mul_action_sub_eq_zero`: the action is free.
+* `TauCeti.CrossedSystem.eq_zero_of_forall_mul_action_sub_eq_zero`: the action is free.
 * `TauCeti.CrossedSystem.Algebra.isSimpleRing_of_isGaloisGroup`: simplicity for a field `K`.
 * `TauCeti.CrossedSystem.Algebra.isCentral_of_isGaloisGroup`: centrality over `K`.
 * `TauCeti.CrossedSystem.Algebra.finrank_eq_card_sq_of_isGaloisGroup`: the rank over `K`.
@@ -34,7 +34,7 @@ public section
 
 open scoped TensorProduct
 
-namespace TauCeti.CrossedSystem.Algebra
+namespace TauCeti.CrossedSystem
 
 universe u v w x
 
@@ -67,6 +67,8 @@ theorem eq_zero_of_forall_mul_action_sub_eq_zero
 
 end Faithful
 
+namespace Algebra
+
 variable [IsGaloisGroup G F L]
 
 section CommRing
@@ -81,51 +83,6 @@ theorem finrank_eq_card_sq_of_isGaloisGroup [Nontrivial K] :
   rw [finrank_eq_card_mul, Module.finrank_baseChange, ← IsGaloisGroup.card_eq_finrank G F L, sq]
 
 variable [Finite G]
-
-/-- The automorphism `g` of the crossed system, read on `L ⊗[F] K`, is `σ ⊗ id` where `σ` is the
-automorphism of `L` given by `g`. -/
-private theorem comm_map_eq_action
-    (hc : ∀ g x l, c.action g (x ⊗ₜ[F] l) = x ⊗ₜ[F] (g • l)) (g : G) (y : L ⊗[F] K) :
-    Algebra.TensorProduct.comm F L K (TensorProduct.map
-        (IsGaloisGroup.mulEquivAlgEquiv G F L g).toLinearMap LinearMap.id y) =
-      c.action g (Algebra.TensorProduct.comm F L K y) := by
-  induction y using TensorProduct.inductionOn with
-  | tmul l x => simp [hc]
-  | add a b ha hb => simp only [map_add, ha, hb]
-
-/-- Let `G` be a finite Galois group of the field extension `L / F`, and let the automorphisms of
-the crossed system on `K ⊗[F] L` act through the factor `L`. Then each ideal of `K ⊗[F] L` stable
-under `G` is extended from its contraction to `K`. -/
-theorem map_comap_includeLeft_eq_of_forall_action_mem
-    (hc : ∀ g x l, c.action g (x ⊗ₜ[F] l) = x ⊗ₜ[F] (g • l))
-    (J : Ideal (K ⊗[F] L)) (hJ : ∀ g, ∀ s ∈ J, c.action g s ∈ J) :
-    (J.comap (Algebra.TensorProduct.includeLeft : K →ₐ[K] K ⊗[F] L).toRingHom).map
-      (Algebra.TensorProduct.includeLeft : K →ₐ[K] K ⊗[F] L).toRingHom = J := by
-  have := IsGaloisGroup.isGalois G F L
-  have := (IsGaloisGroup.of_isGalois F L).isInvariant
-  set e := Algebra.TensorProduct.comm F L K
-  have hstab (σ : L ≃ₐ[F] L) (y : L ⊗[F] K) (hy : y ∈ J.comap e) :
-      TensorProduct.map σ.toLinearMap LinearMap.id y ∈ J.comap e := by
-    obtain ⟨g, rfl⟩ := (IsGaloisGroup.mulEquivAlgEquiv G F L).surjective σ
-    have h := hJ g (e y) hy
-    rw [← comm_map_eq_action c hc] at h
-    exact h
-  have hI := Ideal.map_comap_includeRight_eq_of_forall_map_mem
-    (k := F) (L := L) (A := K) (J.comap e) hstab
-  refine le_antisymm Ideal.map_comap_le fun s hs => ?_
-  have hs' : e.symm s ∈ J.comap e := by simpa using hs
-  rw [← hI] at hs'
-  have hle : ((J.comap e).comap
-          (Algebra.TensorProduct.includeRight : K →ₐ[F] L ⊗[F] K).toRingHom).map
-        (Algebra.TensorProduct.includeRight : K →ₐ[F] L ⊗[F] K).toRingHom ≤
-      ((J.comap (Algebra.TensorProduct.includeLeft : K →ₐ[K] K ⊗[F] L).toRingHom).map
-        (Algebra.TensorProduct.includeLeft : K →ₐ[K] K ⊗[F] L).toRingHom).comap e :=
-    Ideal.map_le_iff_le_comap.2 fun a ha => by
-      have ha' : a ⊗ₜ[F] (1 : L) ∈ J := by simpa [e] using ha
-      simpa [e] using Ideal.mem_map_of_mem
-        (Algebra.TensorProduct.includeLeft : K →ₐ[K] K ⊗[F] L).toRingHom
-        (Ideal.mem_comap.2 ha')
-  simpa using hle hs'
 
 /-- Let `G` be a finite Galois group of the field extension `L / F`, and let the automorphisms of
 the crossed system on `K ⊗[F] L` act through the factor `L`. Then the crossed product is central
@@ -145,7 +102,13 @@ theorem isCentral_of_isGaloisGroup
       (e.symm s)).1 fun σ => by
         obtain ⟨g, rfl⟩ := (IsGaloisGroup.mulEquivAlgEquiv G F L).surjective σ
         apply e.injective
-        rw [comm_map_eq_action c hc, e.apply_symm_apply, hs]
+        have h (y : L ⊗[F] K) : e (TensorProduct.map
+            (IsGaloisGroup.mulEquivAlgEquiv G F L g).toLinearMap LinearMap.id y) =
+            c.action g (e y) := by
+          induction y using TensorProduct.inductionOn with
+          | tmul l x => simp [e, hc]
+          | add a b ha hb => simp only [map_add, ha, hb]
+        rw [h, e.apply_symm_apply, hs]
     have hrs : algebraMap K (K ⊗[F] L) r = s := by
       simpa [e, Algebra.TensorProduct.algebraMap_apply] using congrArg e hr
     rw [← hrs, AlgHom.commutes]
@@ -169,9 +132,21 @@ theorem isSimpleRing_of_isGaloisGroup
     (by rw [Module.finrank_baseChange]; exact Module.finrank_pos)
   refine (isSimpleRing_iff c (eq_zero_of_forall_mul_action_sub_eq_zero c hc)).2
     ⟨hS, fun J hJ => ?_⟩
-  rw [← map_comap_includeLeft_eq_of_forall_action_mem c hc J hJ]
+  have := IsGaloisGroup.isGalois G F L
+  have := (IsGaloisGroup.of_isGalois F L).isInvariant
+  have hstab (σ : L ≃ₐ[F] L) (y : K ⊗[F] L) (hy : y ∈ J) :
+      TensorProduct.map LinearMap.id σ.toLinearMap y ∈ J := by
+    obtain ⟨g, rfl⟩ := (IsGaloisGroup.mulEquivAlgEquiv G F L).surjective σ
+    have h (z : K ⊗[F] L) : TensorProduct.map LinearMap.id
+        (IsGaloisGroup.mulEquivAlgEquiv G F L g).toLinearMap z = c.action g z := by
+      induction z using TensorProduct.inductionOn with
+      | tmul x l => simp [hc]
+      | add a b ha hb => simp only [map_add, ha, hb]
+    rw [h]
+    exact hJ g y hy
+  rw [← Ideal.map_comap_includeLeft_eq_of_forall_map_mem J hstab]
   rcases Ideal.eq_bot_or_top
-    (J.comap (Algebra.TensorProduct.includeLeft : K →ₐ[K] K ⊗[F] L).toRingHom) with h | h
+    (J.comap (Algebra.TensorProduct.includeLeftRingHom : K →+* K ⊗[F] L)) with h | h
   · exact Or.inl (by rw [h, Ideal.map_bot])
   · exact Or.inr (by rw [h, Ideal.map_top])
 
@@ -192,4 +167,6 @@ example [CommRing K] [_root_.Algebra F K] :
     | add a b ha hb => simp only [map_add, ha, hb]
   exact ⟨⟨σ, fun _ _ => 1, fun _ => rfl, fun g h d => by simp [hmul], fun _ _ _ => by simp⟩, hσ⟩
 
-end TauCeti.CrossedSystem.Algebra
+end Algebra
+
+end TauCeti.CrossedSystem

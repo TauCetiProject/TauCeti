@@ -33,6 +33,11 @@ characterize simplicity by the `G`-stable ideals of `S`, and compute the centre.
 
 ## References
 
+The argument with an element of minimal support and the computation of the centre follow
+`TauCeti.CrossedProduct.exists_ne_zero_and_inc_mem` and `TauCeti.CrossedProduct.instIsCentral` in
+`TauCeti/Algebra/CrossedProduct/CentralSimple.lean`.
+
+* P. Gille and T. Szamuely, *Central Simple Algebras and Galois Cohomology*, §4.4.
 * G. Karpilovsky, *Projective Representations of Finite Groups* (1985).
 -/
 

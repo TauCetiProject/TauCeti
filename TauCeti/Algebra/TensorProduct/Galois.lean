@@ -57,6 +57,8 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
   extension is the scalar extension of its intersection with the original space.
 * `Ideal.map_comap_includeRight_eq_of_forall_map_mem`: a stable left ideal of the scalar
   extension of an algebra is extended from its contraction.
+* `Ideal.map_comap_includeLeft_eq_of_forall_map_mem`: the same for the tensor product with the
+  algebra as the left factor.
 * `Submodule.existsUnique_baseChange_eq_iff_forall_map_mem`: the subspaces arising by scalar
   extension are exactly the stable ones, and each arises from a unique subspace.
 * `LinearMap.existsUnique_baseChange_eq_iff`: a linear map between scalar extensions descends
@@ -259,7 +261,7 @@ theorem map_comap_includeRight_eq_of_forall_map_mem (I : Ideal (L ⊗[k] A))
     (I.comap (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom).map
       (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom = I := by
   refine le_antisymm Ideal.map_comap_le fun x hx ↦ ?_
-  have hx' : x ∈ I.restrictScalars L := hx
+  have hx' : x ∈ I.restrictScalars L := (I.restrictScalars_mem L x).2 hx
   rw [← (I.restrictScalars L).baseChange_comap_eq_of_forall_map_mem hI,
     Submodule.baseChange_eq_span] at hx'
   clear hx
@@ -272,6 +274,27 @@ theorem map_comap_includeRight_eq_of_forall_map_mem (I : Ideal (L ⊗[k] A))
   | smul l y _ hy =>
     rw [Algebra.smul_def]
     exact Ideal.mul_mem_left _ _ hy
+
+/-- Along a field extension `L / k` whose automorphism group has fixed field `k`, an ideal of the
+scalar extension `A ⊗[k] L` of an algebra that is stable under the automorphisms of the
+extension field is extended from its contraction to `A`. -/
+theorem map_comap_includeLeft_eq_of_forall_map_mem (I : Ideal (A ⊗[k] L))
+    (hI : ∀ σ : L ≃ₐ[k] L, ∀ x ∈ I, TensorProduct.map LinearMap.id σ.toLinearMap x ∈ I) :
+    (I.comap (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[k] L)).map
+      (Algebra.TensorProduct.includeLeftRingHom : A →+* A ⊗[k] L) = I := by
+  -- Exchange the two factors and apply the statement for the right factor.
+  let e := Algebra.TensorProduct.comm k L A
+  let f : L ⊗[k] A →+* A ⊗[k] L := e.toAlgHom.toRingHom
+  have hf : f.comp (Algebra.TensorProduct.includeRight : A →ₐ[k] L ⊗[k] A).toRingHom =
+      Algebra.TensorProduct.includeLeftRingHom := by
+    ext a
+    simp [f, e]
+  have h := map_comap_includeRight_eq_of_forall_map_mem (I.comap f) fun σ y hy ↦ by
+    -- `f` is `TensorProduct.comm` as a map, so it exchanges the two factors of `map`.
+    exact Ideal.mem_comap.2 ((congrArg (· ∈ I)
+      (TensorProduct.map_comm LinearMap.id σ.toLinearMap y)).mp (hI σ (f y) hy))
+  replace h := congrArg (Ideal.map f) h
+  rwa [Ideal.map_map, Ideal.comap_comap, hf, Ideal.map_comap_of_surjective f e.surjective] at h
 
 end Ideal
 
