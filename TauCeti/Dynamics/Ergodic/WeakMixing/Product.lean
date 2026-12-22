@@ -8,7 +8,7 @@ module
 public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.InnerProductSpace.L2.Product
-import TauCeti.Analysis.SpecificLimits.Cesaro.Density
+import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.L2Space.MeasurePreserving
 import TauCeti.MeasureTheory.Function.Lp.Const

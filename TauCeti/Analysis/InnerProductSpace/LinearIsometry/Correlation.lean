@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.LinearIsometry.SpectralMeasure
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
-import TauCeti.Analysis.SpecificLimits.Cesaro.Density
+import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.MeasureTheory.Group.Circle.Wiener
 
 /-!

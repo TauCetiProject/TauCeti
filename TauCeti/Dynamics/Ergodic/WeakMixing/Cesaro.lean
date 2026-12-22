@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.Ergodic.WeakMixing.Basic
+import TauCeti.Analysis.SpecificLimits.Cesaro.Basic
 import TauCeti.Analysis.SpecificLimits.Cesaro.Density
 import TauCeti.Dynamics.Ergodic.InvariantProbabilities.Extreme
 import TauCeti.Dynamics.Ergodic.WeakMixing.Product
