@@ -166,9 +166,7 @@ theorem mem_shalikaSubgroup_iff {s : GL (n ⊕ n) R} :
   simp only [Matrix.zero_mul, zero_add, Matrix.mul_zero, add_zero] at hsN hNs
   have hright : A * N.toBlocks₂₂ = 1 := hsN.2.2.2
   have hleft : N.toBlocks₁₁ * A = 1 := hNs.1
-  have hN : N.toBlocks₁₁ = N.toBlocks₂₂ := by
-    calc N.toBlocks₁₁ = N.toBlocks₁₁ * (A * N.toBlocks₂₂) := by rw [hright, Matrix.mul_one]
-      _ = N.toBlocks₂₂ := by rw [← Matrix.mul_assoc, hleft, Matrix.one_mul]
+  have hN : N.toBlocks₁₁ = N.toBlocks₂₂ := left_inv_eq_right_inv hleft hright
   have hinv : N.toBlocks₂₂ * A = 1 := hN ▸ hleft
   let g : GL n R := ⟨A, N.toBlocks₂₂, hright, hinv⟩
   refine ⟨⟨ofAdd ((s : Matrix (n ⊕ n) (n ⊕ n) R).toBlocks₁₂ * N.toBlocks₂₂), g⟩, Units.ext ?_⟩
