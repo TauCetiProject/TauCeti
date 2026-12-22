@@ -87,8 +87,10 @@ private theorem grassmannianChartMap_pluckerChartHom {U V : X.affineOpens} (h : 
   rw [grassmannianChartMap_eq, grassmannianChartMap_eq, pluckerChartHom, pluckerChartHom,
     Category.assoc]
   refine IsBaseChange.grassmannianSchemeHom_comp_pluckerHom _ _ _ _ fun m ↦ ?_
-  refine (sectionsRestrictionLinearMap_apply _ _ _ _).trans
-    ((E.map_exteriorPowerSectionsEquiv_ιMulti U.property V.property h k m).trans ?_)
+  refine (sectionsRestrictionLinearMap_apply _ _ _ _).trans ?_
+  refine (congrArg _ (E.exteriorPowerSectionsEquiv_apply U.property k _)).trans ?_
+  refine Eq.trans ?_ (E.exteriorPowerSectionsEquiv_apply V.property k _).symm
+  refine (E.exteriorPowerSections_restrict_mk (homOfLE h) k m).trans ?_
   refine congrArg _ (congrArg _ (funext fun i ↦ ?_))
   exact (sectionsRestrictionLinearMap_apply _ _ _ _).symm
 
@@ -238,17 +240,11 @@ theorem grassmannianQuotientPoint_exteriorPowerFiniteLocallyFree (hk : ∀ x, Q.
         (FiniteLocallyFreeSheaf.rank_exteriorPower_eq_one hk) U =
       (E.exteriorPowerSectionsEquiv U.property k).grassmannianCongr
         (plucker (p.grassmannianQuotientPoint hk U)) := by
-  have hQ := (Q.obj.isFiniteLocallyFree_iff_forall_isAffineOpen).1 Q.property U U.property
-  have := hQ.1
-  have := hQ.2
-  have hN : p.grassmannianQuotientPoint hk U =
-      ofSurjective (p.appₗ U) (p.appₗ_surjective_of_epi_of_isAffineOpen U U.property)
-        (fun q ↦ (Q.rankAtStalk_sections U.property q).trans (hk _)) := by
-    ext : 1
-    rw [toSubmodule_grassmannianQuotientPoint, toSubmodule_ofSurjective]
   ext : 1
   rw [toSubmodule_grassmannianQuotientPoint, ker_appₗ_exteriorPowerFiniteLocallyFree,
-    LinearEquiv.toSubmodule_grassmannianCongr_apply, hN, toSubmodule_plucker_ofSurjective]
+    LinearEquiv.toSubmodule_grassmannianCongr_apply, toSubmodule_plucker_of_ker_eq _ (p.appₗ U)
+      (p.appₗ_surjective_of_epi_of_isAffineOpen U U.property)
+      (toSubmodule_grassmannianQuotientPoint _ _ _).symm]
 
 variable (hk : ∀ x, Q.rank x = k)
 

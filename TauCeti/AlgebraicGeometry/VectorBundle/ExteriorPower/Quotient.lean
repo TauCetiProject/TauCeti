@@ -58,14 +58,19 @@ theorem ker_appₗ_exteriorPowerFiniteLocallyFree (k : ℕ) (U : X.affineOpens) 
     LinearMap.ker ((p.exteriorPowerFiniteLocallyFree k).appₗ U.val) =
       (LinearMap.ker (exteriorPower.map k (p.appₗ U.val))).map
         (E.exteriorPowerSectionsEquiv U.property k).toLinearMap := by
-  have h := E.appₗ_exteriorPower_map_comp p U.property k
-  ext x
-  obtain ⟨y, rfl⟩ := (E.exteriorPowerSectionsEquiv U.property k).surjective x
-  have hy := LinearMap.congr_fun h y
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hy
-  rw [exteriorPowerFiniteLocallyFree_def, appₗ_comp, Submodule.mem_map_equiv,
-    LinearEquiv.symm_apply_apply, LinearMap.mem_ker, LinearMap.comp_apply, hy, appₗ_apply,
-    ← eqToIso.hom, ← sectionsLinearEquiv_apply, LinearEquiv.map_eq_zero_iff,
-    LinearEquiv.map_eq_zero_iff, LinearMap.mem_ker]
+  let e : (exteriorPower k).obj Q.obj ≅ ((FiniteLocallyFreeSheaf.exteriorPower X k).obj Q).obj :=
+    eqToIso (FiniteLocallyFreeSheaf.exteriorPower_obj_obj k Q).symm
+  have hdef : p.exteriorPowerFiniteLocallyFree k = (exteriorPower k).map p ≫ e.hom :=
+    p.exteriorPowerFiniteLocallyFree_def k
+  have he : LinearMap.ker (e.hom.appₗ U.val) = ⊥ := LinearMap.ker_eq_bot.2 fun x y hxy ↦
+    (sectionsLinearEquiv e U.val).injective <| by
+      simpa only [appₗ_apply, sectionsLinearEquiv_apply] using hxy
+  rw [hdef, appₗ_comp, LinearMap.ker_comp_of_ker_eq_bot _ he,
+    ← Submodule.map_comap_eq_of_surjective (E.exteriorPowerSectionsEquiv U.property k).surjective
+      (LinearMap.ker (((exteriorPower k).map p).appₗ U.val))]
+  -- both sides are now images under the identification of `⋀ᵏ Γ(E, U)` with `Γ(⋀ᵏ E, U)`
+  refine congrArg _ ?_
+  rw [← LinearEquiv.ker_comp (Q.obj.exteriorPowerSectionsEquiv U.property k),
+    ← E.appₗ_exteriorPower_map_comp p U.property k, LinearMap.ker_comp]
 
 end AlgebraicGeometry.Scheme.Modules.Hom

@@ -37,6 +37,8 @@ span `⋀ᵏ (A ⊗[R] M)`; equality then holds because comparable points of a G
 
 ## Main results
 
+* `Module.Grassmannian.toSubmodule_plucker_of_ker_eq`: if `N` is the kernel of `φ : X ↠ P`, its
+  Plücker point is the kernel of `⋀ᵏ φ`.
 * `Module.Grassmannian.toSubmodule_plucker_ofSurjective`: the Plücker point of the kernel of
   `φ : X ↠ P` is the kernel of `⋀ᵏ φ`.
 * `Module.Grassmannian.pluckerBaseChange_map`: naturality in the algebra.
@@ -77,19 +79,25 @@ theorem toSubmodule_plucker (N : G(k, X; R)) :
     (plucker N).toSubmodule = LinearMap.ker (exteriorPower.map k N.toSubmodule.mkQ) := by
   simp [plucker]
 
+/-- If `N` is the kernel of a surjection `φ : X → P`, the Plücker point of `N` is the kernel of
+`⋀ᵏ φ`. -/
+theorem toSubmodule_plucker_of_ker_eq {P : Type*} [AddCommGroup P] [Module R P] (N : G(k, X; R))
+    (φ : X →ₗ[R] P) (hφ : Function.Surjective φ) (h : LinearMap.ker φ = N.toSubmodule) :
+    (plucker N).toSubmodule = LinearMap.ker (exteriorPower.map k φ) := by
+  have hφe : φ = (φ.quotKerEquivOfSurjective hφ).toLinearMap ∘ₗ (LinearMap.ker φ).mkQ := by
+    ext x
+    simp
+  rw [toSubmodule_plucker, ← h]
+  conv_rhs => rw [hφe, exteriorPower.map_comp, ← LinearEquiv.exteriorPower_toLinearMap,
+    LinearEquiv.ker_comp]
+
 /-- The Plücker point of the kernel of a surjection `φ : X → P` onto a finite projective module of
 constant rank `k` is the kernel of `⋀ᵏ φ`. -/
 theorem toSubmodule_plucker_ofSurjective {P : Type*} [AddCommGroup P] [Module R P]
     [Module.Finite R P] [Module.Projective R P] (φ : X →ₗ[R] P) (hφ : Function.Surjective φ)
     (hP : ∀ p, rankAtStalk (R := R) P p = k) :
-    (plucker (ofSurjective φ hφ hP)).toSubmodule = LinearMap.ker (exteriorPower.map k φ) := by
-  set e := φ.quotKerEquivOfSurjective hφ
-  have hφe : φ = e.toLinearMap ∘ₗ (LinearMap.ker φ).mkQ := by
-    ext x
-    simp [e]
-  rw [toSubmodule_plucker, toSubmodule_ofSurjective]
-  conv_rhs => rw [hφe, exteriorPower.map_comp, ← LinearEquiv.exteriorPower_toLinearMap,
-    LinearMap.ker_comp, LinearEquiv.ker, Submodule.comap_bot]
+    (plucker (ofSurjective φ hφ hP)).toSubmodule = LinearMap.ker (exteriorPower.map k φ) :=
+  toSubmodule_plucker_of_ker_eq _ φ hφ (toSubmodule_ofSurjective φ hφ hP).symm
 
 /-- The Plücker point of the transport of `N` along a linear equivalence `e` is the transport of the
 Plücker point of `N` along the exterior power of `e`. -/
@@ -98,14 +106,13 @@ theorem plucker_grassmannianCongr {X' : Type v} [AddCommGroup X'] [Module R X'] 
     plucker (e.grassmannianCongr N) = (e.exteriorPower k).grassmannianCongr (plucker N) := by
   have hs : Function.Surjective (N.toSubmodule.mkQ ∘ₗ e.symm.toLinearMap) :=
     N.toSubmodule.mkQ_surjective.comp e.symm.surjective
-  have he : e.grassmannianCongr N =
-      ofSurjective (N.toSubmodule.mkQ ∘ₗ e.symm.toLinearMap) hs N.rankAtStalk_eq := by
-    ext : 1
-    rw [LinearEquiv.toSubmodule_grassmannianCongr_apply, toSubmodule_ofSurjective,
-      LinearMap.ker_comp, Submodule.ker_mkQ, Submodule.map_equiv_eq_comap_symm]
+  have hker : LinearMap.ker (N.toSubmodule.mkQ ∘ₗ e.symm.toLinearMap) =
+      (e.grassmannianCongr N).toSubmodule := by
+    rw [LinearMap.ker_comp, Submodule.ker_mkQ, LinearEquiv.toSubmodule_grassmannianCongr_apply,
+      Submodule.map_equiv_eq_comap_symm]
   ext : 1
-  rw [he, toSubmodule_plucker_ofSurjective, LinearEquiv.toSubmodule_grassmannianCongr_apply,
-    toSubmodule_plucker, exteriorPower.map_comp, LinearMap.ker_comp,
+  rw [toSubmodule_plucker_of_ker_eq _ _ hs hker, exteriorPower.map_comp, LinearMap.ker_comp,
+    ← toSubmodule_plucker, LinearEquiv.toSubmodule_grassmannianCongr_apply,
     Submodule.map_equiv_eq_comap_symm, LinearEquiv.exteriorPower_symm,
     LinearEquiv.exteriorPower_toLinearMap]
 
@@ -225,20 +232,26 @@ of `N`. -/
 @[simp]
 theorem pluckerBaseChange_baseChange (N : G(k, M; R)) :
     pluckerBaseChange (N.baseChange A) = (plucker N).baseChange A := by
-  have hN : N.baseChange A = ofSurjective (N.toSubmodule.mkQ.baseChange A)
-      (LinearMap.baseChange_surjective A N.toSubmodule.mkQ_surjective)
-      (fun p ↦ (Module.rankAtStalk_baseChange p).trans (N.rankAtStalk_eq _)) := by
-    ext : 1
-    rw [toSubmodule_baseChange, toSubmodule_ofSurjective,
-      LinearMap.ker_baseChange_of_surjective A _ N.toSubmodule.mkQ_surjective, Submodule.ker_mkQ]
-  ext x
-  rw [pluckerBaseChange_def, LinearEquiv.toSubmodule_grassmannianCongr_apply, hN,
-    toSubmodule_plucker_ofSurjective, toSubmodule_baseChange, toSubmodule_plucker,
-    ← LinearMap.ker_baseChange_of_surjective A _
-      (exteriorPower.map_surjective N.toSubmodule.mkQ_surjective),
-    Submodule.mem_map_equiv, LinearMap.mem_ker, LinearMap.mem_ker, LinearEquiv.symm_symm,
-    ← (exteriorPower.baseChangeEquiv R _ A k).symm.map_eq_zero_iff,
-    TauCeti.exteriorPower.baseChangeEquiv_symm_map, LinearEquiv.symm_apply_apply]
+  have hmap : (exteriorPower.baseChangeEquiv R _ A k).symm.toLinearMap ∘ₗ
+        exteriorPower.map k (N.toSubmodule.mkQ.baseChange A) =
+      (exteriorPower.map k N.toSubmodule.mkQ).baseChange A ∘ₗ
+        (exteriorPower.baseChangeEquiv R M A k).symm.toLinearMap :=
+    LinearMap.ext (TauCeti.exteriorPower.baseChangeEquiv_symm_map A k N.toSubmodule.mkQ)
+  have hker : LinearMap.ker (N.toSubmodule.mkQ.baseChange A) = (N.baseChange A).toSubmodule := by
+    rw [toSubmodule_baseChange, LinearMap.ker_baseChange_of_surjective A _
+      N.toSubmodule.mkQ_surjective, Submodule.ker_mkQ]
+  -- the Plücker point of `N.baseChange A` is the preimage of the extension of that of `N`
+  have hplucker : (plucker (N.baseChange A)).toSubmodule =
+      ((plucker N).toSubmodule.baseChange A).comap
+        (exteriorPower.baseChangeEquiv R M A k).symm.toLinearMap := by
+    rw [toSubmodule_plucker_of_ker_eq _ _
+        (LinearMap.baseChange_surjective A N.toSubmodule.mkQ_surjective) hker,
+      ← LinearEquiv.ker_comp (exteriorPower.baseChangeEquiv R _ A k).symm, hmap,
+      LinearMap.ker_comp, LinearMap.ker_baseChange_of_surjective A _
+        (exteriorPower.map_surjective N.toSubmodule.mkQ_surjective), toSubmodule_plucker]
+  ext : 1
+  rw [pluckerBaseChange_def, LinearEquiv.toSubmodule_grassmannianCongr_apply, hplucker,
+    Submodule.map_comap_eq_of_surjective (LinearEquiv.surjective _), toSubmodule_baseChange]
 
 end BaseChange
 

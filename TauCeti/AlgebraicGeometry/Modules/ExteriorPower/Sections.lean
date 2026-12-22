@@ -37,8 +37,7 @@ of `Scheme.Modules.symmetricPowerSectionsIso`.
   power of a morphism acts on wedges factorwise;
 * `AlgebraicGeometry.Scheme.Modules.bijective_exteriorPowerSections`: it is bijective for
   quasi-coherent `M` and affine `U`, giving the isomorphism
-  `AlgebraicGeometry.Scheme.Modules.exteriorPowerSectionsEquiv`, compatible with restriction
-  (`AlgebraicGeometry.Scheme.Modules.map_exteriorPowerSectionsEquiv_ιMulti`) and with morphisms
+  `AlgebraicGeometry.Scheme.Modules.exteriorPowerSectionsEquiv`, compatible with morphisms
   (`AlgebraicGeometry.Scheme.Modules.appₗ_exteriorPower_map_comp`);
 * `AlgebraicGeometry.Scheme.Modules.epi_exteriorPower_map`: exterior powers preserve epimorphisms of
   quasi-coherent modules.
@@ -151,17 +150,6 @@ theorem exteriorPower_map_app_exteriorPowerSections_mk {N : X.Modules} (φ : M �
   -- with the exterior power of the map on sections still to be evaluated on the wedge.
   exact h.symm.trans (congrArg (N.exteriorPowerSections U n).hom
     (ModuleCat.exteriorPower.map_mk ((sectionsFunctor U).map φ) m))
-
-/-- Restriction to a smaller affine open `V` sends the section of `⋀ⁿ M` given by a wedge of
-sections to the section given by the wedge of their restrictions. -/
-theorem map_exteriorPowerSectionsEquiv_ιMulti [M.IsQuasicoherent] (hU : IsAffineOpen U)
-    (hV : IsAffineOpen V) (h : V ≤ U) (n : ℕ) (m : Fin n → Γ(M, U)) :
-    ((exteriorPower n).obj M).presheaf.map (homOfLE h).op
-        (M.exteriorPowerSectionsEquiv hU n (_root_.exteriorPower.ιMulti _ n m)) =
-      M.exteriorPowerSectionsEquiv hV n
-        (_root_.exteriorPower.ιMulti _ n fun i ↦ M.presheaf.map (homOfLE h).op (m i)) := by
-  rw [exteriorPowerSectionsEquiv_apply, exteriorPowerSectionsEquiv_apply]
-  exact M.exteriorPowerSections_restrict_mk (homOfLE h) n m
 
 /-- On sections over an affine open `U`, `⋀ⁿ φ` is the exterior power of `φ` on sections, through
 the isomorphisms `exteriorPowerSectionsEquiv`. -/
