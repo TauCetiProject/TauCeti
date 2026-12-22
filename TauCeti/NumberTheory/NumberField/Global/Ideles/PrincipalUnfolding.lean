@@ -195,9 +195,8 @@ theorem integral_cutoffMeasure_mul_tsum_of_factor {𝕜 : Type*} [RCLike 𝕜]
   have h_split (x : IdeleGroup (𝓞 K) K) : ω x = ω (IdeleGroup.ofInfiniteIdele (𝓞 K) K (P x).1) *
       ω (IdeleGroup.ofFiniteIdele (𝓞 K) K (P x).2) := by
     obtain ⟨p, rfl⟩ := P.symm.surjective x
-    have h_val := ContinuousMulEquiv.val_prodUnits_symm_apply (InfiniteAdeleRing K) 𝔸ᶠ[K] p
     rw [P.apply_symm_apply, ← map_mul]
-    exact congrArg ω (Units.ext (Prod.ext (by simp [P, h_val]) (by simp [P, h_val])))
+    exact congrArg ω (IdeleGroup.prodUnits_symm_eq_ofInfiniteIdele_mul_ofFiniteIdele p)
   -- One term of the sum, at `x k`, is a function of `x_∞` times a function of `x_f`.
   have h_term (y₁ : Y₁) (y₂ : Y₂) (a : IdeleGroup (𝓞 K) K) (ξ : Kˣ) :
       ω (j a * u) * F y₁ y₂ (IdeleGroup.unitEmbedding (𝓞 K) K ξ * (j a * u)) =

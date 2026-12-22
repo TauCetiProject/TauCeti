@@ -14,9 +14,11 @@ import TauCeti.NumberTheory.NumberField.Global.Ideles.Haar
 
 Let `E` be a CM field, `ν` a character of the norm-one ideles of `E` that is trivial on the
 principal ones, `ν_E` its base change to a Hecke character of `E`, and `S` a finite set of finite
-places. Let `F` be a function of an idele and of parameters `y₁`, `y₂` that factors through the line
-factor `λ_fin` of `ν` at `S` (`TauCeti.GlobalNumberFields.HeckeCharacter.lineFiniteFactor`): for a
-fixed idele `k`, `F(y₁, y₂, x k) = Z(y₁, y₂, x_∞) λ_fin(x_f)`. Then for `Re s > 1` Tate's integral
+places that contains no place together with its conjugate, such that `ν_E` is unramified outside
+`S ∪ conj S`. Let `F` be a function of an idele and of parameters `y₁`, `y₂` that factors through
+the line factor `λ_fin` of `ν` at `S`
+(`TauCeti.GlobalNumberFields.HeckeCharacter.lineFiniteFactor`): for a fixed idele `k`,
+`F(y₁, y₂, x k) = Z(y₁, y₂, x_∞) λ_fin(x_f)`. Then for `Re s > 1` Tate's integral
 
   `∫ ν_E(x) |x|^s ∑_{ξ ∈ Eˣ} F(y₁, y₂, ξ x)`
 
@@ -25,9 +27,9 @@ does, and it is `ν_E(k) |k|^s (∫ Z ν_{E,∞} |·|^s) L^S(s, ν) ρ(Ô^×)`. 
 variable `x` may be `j(a) u` for an automorphism `j` of the ideles that permutes the principal
 ideles, such as `a ↦ (conj a)⁻¹`, and a fixed idele `u`.
 
-The theta values of a pair of hermitian spaces along an isotropic line, on data that are ramified at
-`S`, factor in this way, so the constant term of a theta integral along such a line is a multiple
-of a value of the partial L-function of `ν`.
+This is meant to be applied to the theta values of a pair of hermitian spaces along an isotropic
+line, on data that are ramified at `S`, which are expected to factor in this way; for `Re s > 1` it
+would then express the constant term of a theta integral along such a line through `L^S(s, ν)`.
 
 ## Main results
 
@@ -60,7 +62,9 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 field and let `ν`, `S` be as in
 `integrable_and_integral_lineFiniteFactor_mul_finitePart_mul_distribHaarChar_cpow`: `S` contains no
 place together with its conjugate, `ν` is trivial on the principal norm-one ideles and its base
-change `ν_E` is unramified outside `S ∪ conj S`. Let `F` satisfy
+change `ν_E` is unramified outside `S ∪ conj S`. Let `μ` be a Haar measure on the ideles, `j` an
+automorphism of the ideles that permutes the principal ideles, and `η`, `ρ` measures on the
+infinite and finite ideles such that `a ↦ (j(a)_∞, j(a)_f)` carries `μ` to `η × ρ`. Let `F` satisfy
 `F(y₁, y₂, x k) = Z(y₁, y₂, x_∞) λ_fin(x_f)` for a fixed idele `k` and all ideles `x`, with
 `Z ν_{E,∞} |·|^s` integrable. Then for `Re s > 1` and every idele `u` the function
 `(a, y₁, y₂) ↦ ν_E(x) |x|^s ∑_{ξ ∈ Eˣ} F(y₁, y₂, ξ x)`, with `x = j(a) u`, is integrable over the
@@ -113,29 +117,24 @@ theorem integrable_and_integral_mul_tsum_of_lineFiniteFactor
           (normOnePartialEulerProduct (circleNormOneAutomorphicCharacter ν hprin) ϖ S s *
             ρ.real (integralUnits (𝓞 E) E)) := by
   intro χ
-  -- The weight `ω = ν_E |·|^s` is multiplicative and trivial on the principal ideles.
-  let ω : IdeleGroup (𝓞 E) E →* ℂ :=
-    { toFun x := (χ (QuotientGroup.mk x) : ℂ) * (((ideleNorm x : ℝ≥0) : ℝ) : ℂ) ^ s
-      map_one' := by simp
-      map_mul' x y := by
-        simp only [QuotientGroup.mk_mul, map_mul, Units.val_mul, NNReal.coe_mul,
-          Complex.ofReal_mul]
-        rw [Complex.ofReal_mul_cpow (coe_ideleNorm_pos x).le]
-        ring }
+  -- The weight `ω = ν_E |·|^s` is the Hecke character `χ ‖·‖^s` on the ideles, so it is
+  -- multiplicative and trivial on the principal ideles.
+  let ω : IdeleGroup (𝓞 E) E →* ℂ := (Units.coeHom ℂ).comp
+    ((χ * normPow E s).toMonoidHom.comp (QuotientGroup.mk' (IdeleGroup.principalSubgroup (𝓞 E) E)))
   have hω_apply (x : IdeleGroup (𝓞 E) E) :
-      ω x = (χ (QuotientGroup.mk x) : ℂ) * (((ideleNorm x : ℝ≥0) : ℝ) : ℂ) ^ s := rfl
+      ω x = (χ (QuotientGroup.mk x) : ℂ) * (((ideleNorm x : ℝ≥0) : ℝ) : ℂ) ^ s := by
+    simp [ω, normPow_apply, ideleClassNorm_mk]
   have hω (ξ : Eˣ) : ω (IdeleGroup.unitEmbedding (𝓞 E) E ξ) = 1 := by
     have h_mk : (QuotientGroup.mk (IdeleGroup.unitEmbedding (𝓞 E) E ξ) :
         IdeleClassGroup (𝓞 E) E) = 1 := (QuotientGroup.eq_one_iff _).2 ⟨ξ, rfl⟩
-    simp [hω_apply, h_mk]
+    simp [ω, h_mk]
   -- On the finite ideles the idele norm is the Haar modulus.
   have h_norm (a : 𝔸ᶠ[E]ˣ) :
       ((ideleNorm (IdeleGroup.ofFiniteIdele (𝓞 E) E a) : ℝ≥0) : ℝ) =
         distribHaarChar (FiniteAdeleRing (𝓞 E) E) a := by
-    have h_val := ContinuousMulEquiv.val_prodUnits_symm_apply (InfiniteAdeleRing E) 𝔸ᶠ[E] (1, a)
     have h_eq : IdeleGroup.ofFiniteIdele (𝓞 E) E a =
-        (ContinuousMulEquiv.prodUnits (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm (1, a) :=
-      Units.ext (Prod.ext (by simp [h_val]) (by simp [h_val]))
+        (ContinuousMulEquiv.prodUnits (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm (1, a) := by
+      rw [IdeleGroup.prodUnits_symm_eq_ofInfiniteIdele_mul_ofFiniteIdele, map_one, one_mul]
     rw [h_eq, coe_ideleNorm_prodUnits_symm, Units.val_one, map_one, map_one, one_mul]
   obtain ⟨h_int, h_eq⟩ :=
     integrable_and_integral_lineFiniteFactor_mul_finitePart_mul_distribHaarChar_cpow hS hprin hν hϖ
