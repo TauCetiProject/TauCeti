@@ -177,9 +177,9 @@ theorem isRandomField_eval_iff_forall_finset {μ : Measure (F → ℝ)} :
   classical
   have key (I : Finset F) (f g h : I) (a b : ℝ) :
       (∀ᵐ v ∂μ.map I.restrict, v h = a * v f + b * v g) ↔ ∀ᵐ ω ∂μ, ω h = a * ω f + b * ω g := by
-    rw [ae_map_iff (Finset.measurable_restrict I).aemeasurable
-      (measurableSet_linearRelation h f g a b)]
-    simp only [Finset.restrict_def]
+    simpa only [Finset.restrict_def] using ae_map_iff (μ := μ)
+      (p := fun v : I → ℝ ↦ v h = a * v f + b * v g) (Finset.measurable_restrict I).aemeasurable
+      (measurableSet_linearRelation h f g a b)
   refine ⟨fun H I f g h a b hh ↦ (key I f g h a b).mpr ?_,
     fun H ↦ ⟨measurable_pi_apply, fun f g a b ↦ ?_⟩⟩
   · rw [hh]
