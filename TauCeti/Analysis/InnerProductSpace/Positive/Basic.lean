@@ -48,7 +48,7 @@ complex scalars. Conjugating a positive operator by a symmetric one keeps it pos
 of a positive operator are positive (`ContinuousLinearMap.IsPositive.pow`), and the powers of a
 positive contraction `0 ≤ T ≤ 1` decrease (`ContinuousLinearMap.pow_le_pow_of_le_one`), because
 `T - T²` is the positive sum `(1 - T) T (1 - T) + T (1 - T) T`. These inequalities drive Vigier's
-monotone convergence theorem. A positive contraction also satisfies the operator Bernoulli
+monotone convergence theorem. Every operator `T ≤ 1` satisfies the operator Bernoulli
 inequality `1 - (1 - T)ⁿ ≤ n • T` (`ContinuousLinearMap.one_sub_one_sub_pow_le_nsmul`).
 
 Compressing a positive operator to `Kᗮ` keeps it positive
@@ -369,13 +369,14 @@ theorem pow_le_pow_of_le_one {T : E →L[𝕜] E} (h0 : 0 ≤ T) (h1 : T ≤ 1) 
     (hmn : m ≤ n) : T ^ n ≤ T ^ m :=
   antitone_nat_of_succ_le (pow_succ_le_pow h0 h1) hmn
 
-/-- **Operator Bernoulli inequality.** A positive contraction `0 ≤ T ≤ 1` satisfies
-`1 - (1 - T)ⁿ ≤ n • T`: with `S = 1 - T`, the difference `n • T - (1 - Sⁿ)` is the sum over
-`i < n` of `T - T Sⁱ = ∑ j < i, T Sʲ T`, a sum of positive operators. -/
-theorem one_sub_one_sub_pow_le_nsmul {T : E →L[𝕜] E} (h0 : 0 ≤ T) (h1 : T ≤ 1) (n : ℕ) :
+/-- **Operator Bernoulli inequality.** An operator `T ≤ 1` satisfies `1 - (1 - T)ⁿ ≤ n • T`:
+with the positive operator `S = 1 - T`, the difference `n • T - (1 - Sⁿ)` is the sum over `i < n`
+of `T - T Sⁱ = ∑ j < i, T Sʲ T`, a sum of positive operators since `T = 1 - S` is symmetric. -/
+theorem one_sub_one_sub_pow_le_nsmul {T : E →L[𝕜] E} (h1 : T ≤ 1) (n : ℕ) :
     1 - (1 - T) ^ n ≤ n • T := by
-  have hT := nonneg_iff_isPositive.mp h0
   have hS : (1 - T).IsPositive := le_def.mp h1
+  have hT : (T : E →ₗ[𝕜] E).IsSymmetric := fun x y ↦ by
+    simpa [inner_sub_left, inner_sub_right] using hS.isSymmetric x y
   have hterm (i : ℕ) : T - T * (1 - T) ^ i = ∑ j ∈ Finset.range i, T * (1 - T) ^ j * T := by
     have h := geom_sum_mul_neg (1 - T) i
     rw [sub_sub_cancel] at h
@@ -386,7 +387,7 @@ theorem one_sub_one_sub_pow_le_nsmul {T : E →L[𝕜] E} (h0 : 0 ≤ T) (h1 : T
   rw [le_def, hdiff]
   refine isPositive_sum _ fun i _ ↦ ?_
   rw [hterm]
-  exact isPositive_sum _ fun j _ ↦ (hS.pow j).conj_of_isSymmetric hT.isSymmetric
+  exact isPositive_sum _ fun j _ ↦ (hS.pow j).conj_of_isSymmetric hT
 
 /-- Compressing a positive operator to the orthogonal complement of a subspace `K` keeps it
 positive: `0 ≤ (1 - P) R (1 - P)` for `P = K.starProjection`. -/

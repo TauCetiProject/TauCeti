@@ -83,7 +83,8 @@ theorem apply_le_of_projectionSubequivalent {p q : M.Projection}
   have hp : p.toNonneg = ⟨star w * w, star_mul_self_nonneg w⟩ :=
     Nonneg.ext (Subtype.ext (p.coe_toNonneg.trans hvp.symm))
   rw [hp, τ.map_star_mul_self w]
-  exact τ.monotone (hvq.trans_eq q.coe_toNonneg.symm)
+  exact τ.monotone
+    (Nonneg.val_le_val.1 (Subtype.coe_le_coe.1 (hvq.trans_eq q.coe_toNonneg.symm)))
 
 /-- Murray–von Neumann equivalent projections have the same trace. -/
 theorem apply_eq_of_projectionEquivalent {p q : M.Projection}
@@ -178,6 +179,17 @@ private theorem isCentralProjection_sSup :
   simp only [star_mul, star_star, z.star_coe, ← mul_assoc] at h
   rw [Commute, SemiconjBy, ← key hx, ← mul_assoc, h]
 
+/-- A positive element `x` of `M` that lies, as an operator, under a multiple `c • y` of a positive
+element `y` of trace zero has trace zero. -/
+private theorem apply_eq_zero_of_le_smul {x y : Nonneg M.toStarSubalgebra} (c : ℝ≥0)
+    (h : ((x : M.toStarSubalgebra) : H →L[ℂ] H) ≤
+      (c : ℝ) • ((y : M.toStarSubalgebra) : H →L[ℂ] H))
+    (hy : τ y = 0) : τ x = 0 := by
+  have hle : x ≤ ⟨(c : ℝ) • (y : M.toStarSubalgebra), smul_nonneg c.coe_nonneg y.val_nonneg⟩ :=
+    Nonneg.val_le_val.1 (Subtype.coe_le_coe.1 h)
+  refine nonpos_iff_eq_zero.1 ((τ.monotone hle).trans_eq ?_)
+  rw [τ.map_nnreal_smul, hy, mul_zero]
+
 /-- For a positive contraction `b` of `M` of trace zero, the positive elements `1 - (1 - b)ⁿ` have
 trace zero, as `1 - (1 - b)ⁿ ≤ n • b` (`ContinuousLinearMap.one_sub_one_sub_pow_le_nsmul`). -/
 private theorem apply_eq_zero_of_eq_one_sub_pow {b y : Nonneg M.toStarSubalgebra}
@@ -185,17 +197,9 @@ private theorem apply_eq_zero_of_eq_one_sub_pow {b y : Nonneg M.toStarSubalgebra
     (hy : ((y : M.toStarSubalgebra) : H →L[ℂ] H) =
       1 - (1 - ((b : M.toStarSubalgebra) : H →L[ℂ] H)) ^ n) :
     τ y = 0 := by
-  have hnb : 0 ≤ ((n : ℝ≥0) : ℝ) • (b : M.toStarSubalgebra) :=
-    smul_nonneg (NNReal.coe_nonneg _) b.val_nonneg
-  have hle : y ≤ ⟨_, hnb⟩ := by
-    -- Positive elements of `M` are ordered as operators on `H`; `change` states the order of
-    -- the underlying operators `y` and `n • b`.
-    change ((y : M.toStarSubalgebra) : H →L[ℂ] H) ≤
-      (n : ℝ) • ((b : M.toStarSubalgebra) : H →L[ℂ] H)
-    rw [hy, Nat.cast_smul_eq_nsmul]
-    exact ContinuousLinearMap.one_sub_one_sub_pow_le_nsmul b.val_nonneg hb1 n
-  refine nonpos_iff_eq_zero.1 ((τ.monotone hle).trans_eq ?_)
-  rw [τ.map_nnreal_smul, hb, mul_zero]
+  refine τ.apply_eq_zero_of_le_smul (n : ℝ≥0) ?_ hb
+  rw [hy, NNReal.coe_natCast, Nat.cast_smul_eq_nsmul]
+  exact ContinuousLinearMap.one_sub_one_sub_pow_le_nsmul hb1 n
 
 /-- For a positive contraction `b` of `M` of trace zero, the projection onto `(ker b)ᗮ` has trace
 zero: with `t = 1 - b`, the operators `1 - tⁿ` have trace zero and increase strongly to it, since
@@ -282,18 +286,10 @@ theorem exists_isCentralProjection_apply_eq_zero_iff :
     have ha0 : 0 ≤ a := x.val_nonneg
     have hsa : IsSelfAdjoint a := ha0.isSelfAdjoint
     have hxz : a * z = a := (hzc.commute (x : M.toStarSubalgebra).property).eq.symm.trans hzx
-    let w : Nonneg M.toStarSubalgebra :=
-      ⟨(‖a‖₊ : ℝ) • (z.toNonneg : M.toStarSubalgebra),
-        smul_nonneg (NNReal.coe_nonneg _) z.toNonneg.val_nonneg⟩
-    have hle : x ≤ w := by
-      -- Positive elements of `M` are ordered as operators on `H`; `change` states the order of
-      -- the underlying operators `x` and `‖x‖ • z`.
-      change a ≤ ‖a‖ • ((z.toNonneg : M.toStarSubalgebra) : H →L[ℂ] H)
-      rw [Projection.coe_toNonneg]
-      simpa only [z.star_coe, hzx, hxz, z.mul_self] using
-        CStarAlgebra.star_left_conjugate_le_norm_smul (z : H →L[ℂ] H) a hsa
-    refine nonpos_iff_eq_zero.1 ((τ.monotone hle).trans_eq ?_)
-    rw [τ.map_nnreal_smul, hz, mul_zero]
+    refine τ.apply_eq_zero_of_le_smul ‖a‖₊ ?_ hz
+    rw [coe_nnNorm, Projection.coe_toNonneg]
+    simpa only [z.star_coe, hzx, hxz, z.mul_self] using
+      CStarAlgebra.star_left_conjugate_le_norm_smul (z : H →L[ℂ] H) a hsa
 
 /-! ### Faithfulness on factors -/
 
