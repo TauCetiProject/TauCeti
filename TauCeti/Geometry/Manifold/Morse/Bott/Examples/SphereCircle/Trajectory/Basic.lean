@@ -170,8 +170,7 @@ theorem _root_.IsMIntegralCurve.eq_neg_one_of_neg_mgradient_mul_sphereHeight_one
   -- The function does not increase along `w` and is already minimal at `-∞`.
   have hanti := hw.antitone_comp_neg_mgradient (fun _ ↦ hg.mdifferentiableAt one_ne_zero)
   have hle : ε * sphereHeight 1 (w s) ≤ ε * sphereHeight 1 (-1) :=
-    ge_of_tendsto ((hg.continuous.tendsto _).comp hlim)
-      ((eventually_le_atBot s).mono fun t ht ↦ hanti ht)
+    hanti.ge_of_tendsto ((hg.continuous.tendsto _).comp hlim) s
   rw [sphereHeight_eq_neg_one_iff.2 rfl] at hle
   exact sphereHeight_eq_neg_one_iff.1
     (le_antisymm (le_of_mul_le_mul_left hle hε) (neg_one_le_sphereHeight 1 _))

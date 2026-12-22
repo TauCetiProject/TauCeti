@@ -455,8 +455,8 @@ theorem _root_.IsMIntegralCurve.tendsto_atTop_of_neg_mgradient_comp_sphereHeight
   have hp : sphereHeight v p = c₂ := by
     rcases sphereHeight_eq_or_eq_of_mem_criticalPoints hφd hc₁ hc₂ hderiv' hpc hpK.2.2 with h | h
     · have hFp : (φ ∘ sphereHeight v) p ≤ (φ ∘ sphereHeight v) (γ 0) :=
-        le_of_tendsto ((hf.continuous.tendsto p).comp hlim)
-          ((eventually_ge_atTop 0).mono fun t ht ↦ antitone_comp_of_isMIntegralCurve hγ hφd ht)
+        (antitone_comp_of_isMIntegralCurve hγ hφd).le_of_tendsto
+          ((hf.continuous.tendsto p).comp hlim) 0
       have h₁ := apply_lt_apply_left_of_deriv_neg hφ.continuous h₀ hderiv
       simp only [comp_apply, h] at hFp
       linarith
