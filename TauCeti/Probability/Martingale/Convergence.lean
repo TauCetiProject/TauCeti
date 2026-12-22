@@ -50,10 +50,11 @@ result (`Martingale/AntitoneLimit.lean`) all feed into `tendsto_ae_condExp_iInf`
   backward convergence of a martingale indexed by `ℤ` as time tends to `-∞`, almost everywhere for
   real martingales and in `Lᵖ`, `1 ≤ p < ∞`, for martingales with values in a real Banach space.
   The limit is the conditional expectation of any level on the tail σ-algebra `⨅ j, F j`.
-- `MemLp.tendsto_eLpNorm_condExp`: Lévy's upward theorem in `Lᵖ` — for a filtration `ℱ` indexed by
-  a preorder on which `atTop` is countably generated and `f ∈ Lᵖ` with values in a real
-  Banach space and `p < ∞`, `μ[f | ℱ i]` converges in `Lᵖ` to `μ[f | ⨆ i, ℱ i]`, upgrading
-  Mathlib's real `L¹` form `MeasureTheory.tendsto_eLpNorm_condExp`, which is indexed by `ℕ`.
+- `MemLp.tendsto_eLpNorm_condExp`: Lévy's upward theorem in `Lᵖ` — on a finite measure space, for a
+  filtration `ℱ` indexed by a preorder on which `atTop` is countably generated and `f ∈ Lᵖ` with
+  values in a real Banach space and `p < ∞`, `μ[f | ℱ i]` converges in `Lᵖ` to `μ[f | ⨆ i, ℱ i]`,
+  upgrading Mathlib's real `L¹` form `MeasureTheory.tendsto_eLpNorm_condExp`, which is indexed by
+  `ℕ`.
   Both `Lᵖ` forms reduce to the real `L¹` forms by approximating `f` with simple functions.
 - `tendsto_ae_condExp_iSup`: Lévy's upward theorem almost everywhere — for a filtration `ℱ` on
   whose levels `μ` is σ-finite and every `f` with values in a real Banach space, `μ[f | ℱ n]`
@@ -529,10 +530,10 @@ theorem Martingale.tendsto_eLpNorm_sub_condExp_iInf {F : Filtration ℤ mΩ}
 /-- **Conditional expectation converges in `Lᵖ` along a filtration (Lévy's upward theorem, `Lᵖ`
 form).**
 
-For a filtration `ℱ` indexed by a preorder on which `atTop` is countably generated (for
-instance `ℕ`, `ℤ` or `ℝ≥0`), a finite exponent `p` and `f ∈ Lᵖ` with values in a real Banach space,
-`μ[f | ℱ i]` converges in `Lᵖ` to `μ[f | ⨆ i, ℱ i]`. This upgrades Mathlib's real `L¹` form
-`MeasureTheory.tendsto_eLpNorm_condExp`, where no integrability hypothesis is needed. -/
+On a finite measure space, for a filtration `ℱ` indexed by a preorder on which `atTop` is countably
+generated (for instance `ℕ`, `ℤ` or `ℝ≥0`), a finite exponent `p` and `f ∈ Lᵖ` with values in a real
+Banach space, `μ[f | ℱ i]` converges in `Lᵖ` to `μ[f | ⨆ i, ℱ i]`. This upgrades Mathlib's real
+`L¹` form `MeasureTheory.tendsto_eLpNorm_condExp`, where no integrability hypothesis is needed. -/
 theorem MemLp.tendsto_eLpNorm_condExp [IsFiniteMeasure μ] {ι : Type*} [Preorder ι]
     [(atTop : Filter ι).IsCountablyGenerated] {ℱ : Filtration ι mΩ}
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]

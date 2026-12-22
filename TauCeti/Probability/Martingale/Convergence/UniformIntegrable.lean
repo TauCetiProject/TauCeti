@@ -30,10 +30,10 @@ preorder will do. The measure is finite.
 
 Together these give the terminal value `X_∞` of a right-continuous uniformly integrable martingale,
 Mathlib's `𝓕.limitProcess X P`: the paths converge to it almost surely, it closes the martingale,
-and its `Lᵖ` norm is the supremum of the `Lᵖ` norms of the `X t`. Hence `X_∞` determines `X` up to
-modification; for martingales bounded in `L²`, the inner product of the terminal values is the one
-used on the space of square-integrable martingales. Additivity of the terminal value is
-Mathlib's `MeasureTheory.Filtration.limitProcess_add`, applied to
+and, for `p ≥ 1`, its `Lᵖ` norm is the supremum of the `Lᵖ` norms of the `X t`. Hence `X_∞`
+determines `X` up to modification; for martingales bounded in `L²`, the inner product of the
+terminal values is the one used on the space of square-integrable martingales. Additivity of the
+terminal value is Mathlib's `MeasureTheory.Filtration.limitProcess_add`, applied to
 `MeasureTheory.Martingale.hasLimitProcess_of_uniformIntegrable`.
 
 Hilbert spaces, and more generally reflexive spaces, have the Radon–Nikodým property
@@ -51,8 +51,8 @@ martingale, but not for the convergence of a closed one.
   `MeasureTheory.Martingale.condExp_limitProcess_ae_eq`: the terminal value of a right-continuous
   uniformly integrable martingale is its almost sure limit and closes it.
 * `MeasureTheory.Martingale.iSup_eLpNorm_eq_eLpNorm_limitProcess`,
-  `MeasureTheory.Martingale.tendsto_eLpNorm_limitProcess`: the `Lᵖ` norm of the terminal value, and
-  convergence to it in `Lᵖ`.
+  `MeasureTheory.Martingale.tendsto_eLpNorm_limitProcess`: the `Lᵖ` norm of the terminal value for
+  `p ≥ 1`, and convergence to it in `Lᵖ` for `p < ∞` when it belongs to `Lᵖ`.
 
 ## References
 
