@@ -44,6 +44,8 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
   `P_J` for a unique label `J`.
 * `isProper_iff_exists_unique_iso_isModHom_flagScheme`: such a scheme is proper exactly when it
   is equivariantly isomorphic to the partial flag scheme of a unique label.
+* `parabolicType_stabilizerHopfIdeal_eq`: the stabilizers of any two rational points of a
+  homogeneous `GLₙ₊₁`-scheme have the same type.
 * `exists_iso_isModHom_iff_parabolicType_stabilizerHopfIdeal_eq` and
   `isIso_hom_iff_parabolicType_stabilizerHopfIdeal_eq_univ`: for a parabolic stabilizer, the
   label of the homogeneous scheme is the type of the stabilizer.
@@ -73,6 +75,29 @@ namespace TauCeti.GeneralLinear
 attribute [local instance] ModObj.regular
 
 universe u
+
+section Field
+
+variable {k : Type u} [Field k] {n : ℕ} {X : Over (Spec (CommRingCat.of k))}
+  [ModObj ((Spec (CommRingCat.of (coordinateHopfAlgebra k (n + 1)))).asOver
+    (Spec (CommRingCat.of k))) X]
+  {x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X}
+
+/-- **The type of a homogeneous scheme does not depend on the point.** If `GLₙ₊₁(k)` acts
+transitively on the rational points of `X`, the scheme-theoretic stabilizers of any two
+rational points have the same type, since they are conjugate. -/
+theorem parabolicType_stabilizerHopfIdeal_eq
+    (htrans : ∀ y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X,
+      ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
+        (Spec (CommRingCat.of (coordinateHopfAlgebra k (n + 1)))).asOver
+          (Spec (CommRingCat.of k)), g • x = y)
+    (y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X) :
+    parabolicType (SchemeAction.stabilizerHopfIdeal (coordinateHopfAlgebra k (n + 1)) y) =
+      parabolicType (SchemeAction.stabilizerHopfIdeal (coordinateHopfAlgebra k (n + 1)) x) := by
+  obtain ⟨g, hg⟩ := SchemeAction.exists_conjugate_stabilizerHopfIdeal_eq _ htrans y
+  rw [← hg, parabolicType_conjugate]
+
+end Field
 
 section General
 

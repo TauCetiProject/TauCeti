@@ -6,6 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Homogeneous.Scheme.Orbit
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 
 /-!
 # Equivariant isomorphisms of homogeneous quotient schemes
@@ -17,6 +18,8 @@ on either subgroup. It allows a classification of stabilizers up to conjugacy to
 homogeneous schemes with their given actions.
 
 The right-multiplication morphism `xP ↦ xgQ` is invertible exactly when `gQg⁻¹ = P`.
+Conversely, on a scheme representing `G/P` with its quotient action, the scheme-theoretic
+stabilizer of every rational point is a conjugate of `P`.
 The criterion is transported from the native fppf quotient to its representing schemes via
 `CommAlgCat.fullyFaithfulPointsSheafFunctor`.
 
@@ -27,7 +30,8 @@ The criterion is transported from the native fppf quotient to its representing s
 
 public section
 
-open CategoryTheory AlgebraicGeometry MonoidalCategory
+open CategoryTheory AlgebraicGeometry MonoidalCategory CartesianMonoidalCategory
+open scoped CategoryTheory.MonObj
 
 namespace CommHopfAlgCat
 
@@ -88,6 +92,27 @@ theorem exists_iso_isModHom_iff_exists_conjugate_eq :
     let f := representedQuotientRightMul H eI eJ g hg.le
     have : IsIso f := (isIso_representedQuotientRightMul_iff eI eJ g hg.le).mpr hg
     exact ⟨asIso f, isModHom_representedQuotientRightMul eI eJ g hg.le⟩
+
+include eI in
+/-- **Stabilizers of a represented quotient are conjugates of the subgroup.** On a scheme
+representing `G/P` with its quotient action, the scheme-theoretic stabilizer of every rational
+point is `gPg⁻¹` for some rational point `g`. This includes non-smooth subgroup schemes. -/
+theorem exists_conjugate_eq_stabilizerHopfIdeal (x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X) :
+    ∃ g : HopfAlgebra.points (R := k) (H := H) (CommAlgCat.of k k),
+      I.conjugate g = SchemeAction.stabilizerHopfIdeal H x := by
+  obtain ⟨p, hp⟩ :=
+    exists_mapMulEquiv_comp_representedQuotientProjection_eq H I eI (toUnit _ ≫ x)
+  refine ⟨p, HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ ?_⟩
+  ext h
+  -- The point `x`, seen over `A`, is the image of the extended point `p`.
+  have hx : toUnit ((Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of k))) ≫ x =
+      Spec.mapMulEquiv (HopfAlgebra.extendPoint H A p) ≫ representedQuotientProjection H I eI := by
+    rw [mapMulEquiv_extendPoint, Category.assoc, hp, ← Category.assoc, toUnit_unique (_ ≫ _)]
+  rw [← extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate,
+    SchemeAction.mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff,
+    MulAction.mem_stabilizer_iff, hx,
+    mapMulEquiv_smul_mapMulEquiv_comp_representedQuotientProjection, eq_comm,
+    mapMulEquiv_comp_representedQuotientProjection_eq_iff, mul_assoc]
 
 end AlgClosed
 

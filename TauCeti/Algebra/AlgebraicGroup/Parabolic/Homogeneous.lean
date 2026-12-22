@@ -21,6 +21,13 @@ In particular, proper homogeneous schemes in this setting are projective. Smooth
 stabilizer is needed only to express the criterion as parabolicity: in positive characteristic
 a proper homogeneous variety can have a non-smooth stabilizer.
 
+None of this depends on the chosen point: the stabilizers of two rational points are conjugate
+(`TauCeti.SchemeAction.exists_conjugate_stabilizerHopfIdeal_eq`), so the stabilizer is smooth,
+respectively parabolic, at one rational point exactly when it is at every rational point
+(`TauCeti.SchemeAction.smoothCommHopfAlgProperty_quotient_stabilizerHopfIdeal_iff` and
+`TauCeti.SchemeAction.isParabolicOverAlgClosed_stabilizerHopfIdeal_iff`). These two statements
+need neither reducedness nor an algebraically closed field.
+
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), Propositions 7.11 and 7.15, Theorem 17.16.
@@ -35,6 +42,43 @@ open scoped CategoryTheory.MonObj
 namespace TauCeti.SchemeAction
 
 universe u
+
+section Conjugate
+
+variable {k : Type u} [Field k] (G : FiniteTypeCommHopfAlgCat.{u, u} k)
+  {X : Over (Spec (CommRingCat.of k))}
+  [ModObj ((Spec (CommRingCat.of G)).asOver (Spec (CommRingCat.of k))) X]
+  {x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X}
+  (htrans : ∀ y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X,
+    ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
+      (Spec (CommRingCat.of G)).asOver (Spec (CommRingCat.of k)), g • x = y)
+  (y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X)
+
+include htrans
+
+/-- **Smoothness of the stabilizer does not depend on the point.** If `G(k)` acts transitively
+on the rational points of `X`, the scheme-theoretic stabilizer of a rational point `y` is smooth
+exactly when that of `x` is, since the two stabilizers are conjugate. -/
+theorem smoothCommHopfAlgProperty_quotient_stabilizerHopfIdeal_iff :
+    smoothCommHopfAlgProperty k
+        (FiniteTypeCommHopfAlgCat.quotient G (stabilizerHopfIdeal G.obj y)).obj ↔
+      smoothCommHopfAlgProperty k
+        (FiniteTypeCommHopfAlgCat.quotient G (stabilizerHopfIdeal G.obj x)).obj := by
+  obtain ⟨g, hg⟩ := exists_conjugate_stabilizerHopfIdeal_eq G.obj htrans y
+  exact (smoothCommHopfAlgProperty k).prop_iff_of_iso
+    ((forget₂ _ _).mapIso (HopfIdeal.quotientConjugationIso _ _ g hg.symm))
+
+/-- **Parabolicity of the stabilizer does not depend on the point.** If `G(k)` acts transitively
+on the rational points of `X`, the scheme-theoretic stabilizer of a rational point `y` is
+parabolic exactly when that of `x` is, since the two stabilizers are conjugate. -/
+theorem isParabolicOverAlgClosed_stabilizerHopfIdeal_iff :
+    HopfIdeal.IsParabolicOverAlgClosed k G (stabilizerHopfIdeal G.obj y) ↔
+      HopfIdeal.IsParabolicOverAlgClosed k G (stabilizerHopfIdeal G.obj x) := by
+  obtain ⟨g, hg⟩ := exists_conjugate_stabilizerHopfIdeal_eq G.obj htrans y
+  rw [← hg]
+  exact HopfIdeal.isParabolicOverAlgClosed_conjugate_iff _ g
+
+end Conjugate
 
 variable {k : Type u} [Field k] [IsAlgClosed k]
   (G : FiniteTypeCommHopfAlgCat.{u, u} k) [IsReduced G]

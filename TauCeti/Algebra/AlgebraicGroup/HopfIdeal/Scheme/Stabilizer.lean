@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Classification
 public import TauCeti.AlgebraicGeometry.GroupAction.Stabilizer
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Conjugation
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SchemePoints
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 /-!
@@ -26,6 +28,11 @@ left coset of the stabilizer
 (`TauCeti.SchemeAction.inv_mul_mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff`). No
 flatness, reducedness or finiteness hypothesis is needed, and the stabilizer may be nonreduced.
 
+Stabilizers along an orbit are conjugate: the stabilizer of `g • x` is `g N g⁻¹`, where `N` is
+the stabilizer of `x` (`TauCeti.SchemeAction.stabilizerHopfIdeal_smul`). So over a field, when
+`G(k)` acts transitively on the rational points, the stabilizers of any two rational points are
+conjugate by a rational point (`TauCeti.SchemeAction.exists_conjugate_stabilizerHopfIdeal_eq`).
+
 ## Main declarations
 
 * `TauCeti.SchemeAction.stabilizerClosedSubgroup`: the stabilizer as a closed subgroup scheme.
@@ -38,6 +45,10 @@ flatness, reducedness or finiteness hypothesis is needed, and the stabilizer may
   of the orbit map on points are the left cosets of the stabilizer.
 * `CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_of_isIso_hom`: the stabilizer of a point of the
   base scheme is the whole group.
+* `TauCeti.SchemeAction.stabilizerHopfIdeal_smul`: the stabilizer of `g • x` is the conjugate of
+  the stabilizer of `x` by `g`.
+* `TauCeti.SchemeAction.exists_conjugate_stabilizerHopfIdeal_eq`: over a field, the stabilizers of
+  two rational points of a homogeneous scheme are conjugate.
 
 ## References
 
@@ -47,7 +58,7 @@ flatness, reducedness or finiteness hypothesis is needed, and the stabilizer may
 
 public section
 
-open CategoryTheory Limits MonoidalCategory AlgebraicGeometry Opposite
+open CategoryTheory Limits MonoidalCategory CartesianMonoidalCategory AlgebraicGeometry Opposite
 open scoped CategoryTheory.MonObj
 
 universe u
@@ -176,6 +187,51 @@ theorem _root_.CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_of_isIso_hom [IsIso X.h
         rw [← cancel_mono X.hom]
         simp only [Over.comp_left, Category.assoc, Over.w]
 
+/-- **Stabilizers along an orbit are conjugate.** The scheme-theoretic stabilizer of `g • x` is
+the conjugate `g N g⁻¹` of the stabilizer `N` of `x`. Here `g` is a section of `Spec H`, read as
+an `R`-point of `H` through `Spec.mapMulEquiv`. -/
+theorem stabilizerHopfIdeal_smul
+    (g : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+      (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))
+    [IsClosedImmersion (g • x).left] :
+    stabilizerHopfIdeal H (g • x) =
+      (stabilizerHopfIdeal H x).conjugate (Spec.mapMulEquiv.symm (toUnit _ ≫ g)) := by
+  refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ ?_
+  ext h
+  rw [← extendPoint_inv_mul_mul_mem_quotientPointsSubgroup_iff_mem_conjugate,
+    mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff,
+    mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff, map_mul, map_mul, map_inv,
+    mapMulEquiv_extendPoint, MulEquiv.apply_symm_apply, ← Category.assoc,
+    toUnit_unique (_ ≫ toUnit _) (toUnit _)]
+  exact ⟨inv_conj_mem_stabilizerPoints_of_mem_smul _ x g, fun hh ↦ by
+    simpa [mul_assoc] using conj_mem_stabilizerPoints_smul _ x g hh⟩
+
 end SchemeAction
+
+section Field
+
+namespace SchemeAction
+
+variable {k : Type u} [Field k] (H : _root_.CommHopfAlgCat.{u} k)
+  {X : Over (Spec (CommRingCat.of k))}
+  [ModObj ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) X]
+
+/-- **Stabilizers of a homogeneous scheme are conjugate.** If `G(k)` acts transitively on the
+rational points of `X`, the scheme-theoretic stabilizers of any two rational points `x` and `y`
+are conjugate by a rational point of `G`. -/
+theorem exists_conjugate_stabilizerHopfIdeal_eq
+    {x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X}
+    (htrans : ∀ y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X,
+      ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
+        (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k)), g • x = y)
+    (y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X) :
+    ∃ g : WithConv (H →ₐ[k] k),
+      (stabilizerHopfIdeal H x).conjugate g = stabilizerHopfIdeal H y := by
+  obtain ⟨g, rfl⟩ := htrans y
+  exact ⟨_, (stabilizerHopfIdeal_smul H x g).symm⟩
+
+end SchemeAction
+
+end Field
 
 end TauCeti
