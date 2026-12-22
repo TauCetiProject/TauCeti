@@ -35,7 +35,9 @@ Inversion of the semidirect graph, in the coordinates `(u, h) ↦ ι h * u` give
 `U` is invariant under inversion and under every `φ h`, and `μ` on `H` is invariant under inversion
 (`Subgroup.measurePreserving_semidirectGraphAction_inv_prod`). The same holds in the coordinates
 `(u, h) ↦ u * ι h`, where inversion is `(u, h) ↦ (φ h⁻¹ u⁻¹, h⁻¹)`
-(`Subgroup.measurePreserving_semidirectGraphAction_inv_inv_prod`). These need no topology.
+(`Subgroup.measurePreserving_semidirectGraphAction_inv_inv_prod`). These need no topology, and
+both are cases of `MeasureTheory.Measure.measurePreserving_prod_apply_inv_inv`, for any jointly
+measurable family of maps `φ h` preserving `ν`.
 
 ## Provenance
 
@@ -201,6 +203,27 @@ end TauCeti
 
 open MeasureTheory
 
+namespace MeasureTheory.Measure
+
+/-- **Inversion twisted by measure-preserving fibre maps preserves product measures.** Let `ν` on
+`U` and `μ` on `H` be s-finite and invariant under inversion, and let `φ : H → U → U` be jointly
+measurable with every `φ h` preserving `ν`. Then `(u, h) ↦ (φ h u⁻¹, h⁻¹)` preserves `ν.prod μ`. -/
+theorem measurePreserving_prod_apply_inv_inv {U H : Type*} [MeasurableSpace U]
+    [MeasurableSpace H] [InvolutiveInv U] [MeasurableInv U] [InvolutiveInv H] [MeasurableInv H]
+    {ν : Measure U} {μ : Measure H} [SFinite ν] [SFinite μ] [ν.IsInvInvariant] [μ.IsInvInvariant]
+    {φ : H → U → U} (hmeas : Measurable (Function.uncurry φ))
+    (hν : ∀ h, MeasurePreserving (φ h) ν ν) :
+    MeasurePreserving (fun q : U × H ↦ (φ q.2 q.1⁻¹, q.2⁻¹)) (ν.prod μ) (ν.prod μ) := by
+  have hg : Measurable (Function.uncurry fun (h : H) (u : U) ↦ φ h u⁻¹) :=
+    hmeas.comp (measurable_fst.prodMk (measurable_inv.comp measurable_snd))
+  -- Over `h ↦ h⁻¹`, each fibre is moved by `u ↦ φ h u⁻¹`, which preserves `ν`.
+  have hskew := (measurePreserving_inv μ).skew_product (μc := ν) (μd := ν) hg
+    (.of_forall fun h ↦ ((hν h).comp (measurePreserving_inv ν)).map_eq)
+  convert measurePreserving_swap.comp (hskew.comp measurePreserving_swap) using 1
+  ext q <;> simp
+
+end MeasureTheory.Measure
+
 namespace Subgroup
 
 variable {G H : Type*} [Group G] [Group H] [MeasurableSpace H] [MeasurableInv H] {U : Subgroup G}
@@ -217,15 +240,8 @@ theorem measurePreserving_semidirectGraphAction_inv_prod
     (hmeas : Measurable fun p : H × U ↦ U.semidirectGraphAction ι hU p.1 p.2)
     (hν : ∀ h, MeasurePreserving (U.semidirectGraphAction ι hU h) ν ν) :
     MeasurePreserving (fun q : U × H ↦ (U.semidirectGraphAction ι hU q.2 q.1⁻¹, q.2⁻¹))
-      (ν.prod μ) (ν.prod μ) := by
-  have hg : Measurable (Function.uncurry fun (h : H) (u : U) ↦
-      U.semidirectGraphAction ι hU h u⁻¹) :=
-    hmeas.comp (measurable_fst.prodMk (measurable_inv.comp measurable_snd))
-  -- Over `h ↦ h⁻¹`, each fibre is moved by `u ↦ φ h u⁻¹`, which preserves `ν`.
-  have hskew := (Measure.measurePreserving_inv μ).skew_product (μc := ν) (μd := ν) hg
-    (.of_forall fun h ↦ ((hν h).comp (Measure.measurePreserving_inv ν)).map_eq)
-  convert Measure.measurePreserving_swap.comp (hskew.comp Measure.measurePreserving_swap) using 1
-  ext q <;> simp
+      (ν.prod μ) (ν.prod μ) :=
+  Measure.measurePreserving_prod_apply_inv_inv hmeas hν
 
 /-- **Inversion in a semidirect graph preserves product measures**, in the coordinates
 `(u, h) ↦ u * ι h`. Under the hypotheses of
@@ -235,13 +251,8 @@ theorem measurePreserving_semidirectGraphAction_inv_inv_prod
     (hmeas : Measurable fun p : H × U ↦ U.semidirectGraphAction ι hU p.1 p.2)
     (hν : ∀ h, MeasurePreserving (U.semidirectGraphAction ι hU h) ν ν) :
     MeasurePreserving (fun q : U × H ↦ (U.semidirectGraphAction ι hU q.2⁻¹ q.1⁻¹, q.2⁻¹))
-      (ν.prod μ) (ν.prod μ) := by
-  have hg : Measurable (Function.uncurry fun (h : H) (u : U) ↦
-      U.semidirectGraphAction ι hU h⁻¹ u⁻¹) :=
-    hmeas.comp ((measurable_inv.comp measurable_fst).prodMk (measurable_inv.comp measurable_snd))
-  -- Over `h ↦ h⁻¹`, each fibre is moved by `u ↦ φ h⁻¹ u⁻¹`, which preserves `ν`.
-  have hskew := (Measure.measurePreserving_inv μ).skew_product (μc := ν) (μd := ν) hg
-    (.of_forall fun h ↦ ((hν h⁻¹).comp (Measure.measurePreserving_inv ν)).map_eq)
-  exact Measure.measurePreserving_swap.comp (hskew.comp Measure.measurePreserving_swap)
+      (ν.prod μ) (ν.prod μ) :=
+  Measure.measurePreserving_prod_apply_inv_inv (φ := fun h ↦ U.semidirectGraphAction ι hU h⁻¹)
+    (hmeas.comp ((measurable_inv.comp measurable_fst).prodMk measurable_snd)) fun h ↦ hν h⁻¹
 
 end Subgroup
