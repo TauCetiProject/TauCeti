@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.InvariantWord.Colimit
+import TauCeti.GroupTheory.FreeGroup.Basic
 
 /-!
 # Evaluation of the invariant word algebra on crossed cocycles
@@ -82,26 +83,20 @@ the restriction of crossed cocycles. -/
 theorem cocycleComparison_ιCocycle (μ : FreeGroup (Fin n) →* Γ)
     (F : cocycleInvariants N φ hφ (q.comp μ)) :
     cocycleComparison N φ hφ q (ιCocycle N φ hφ q μ F) = cocycleInvariantsMap N φ hφ μ rfl F :=
-  AlgHom.congr_fun (descCocycle_comp_ιCocycle q
-    (fun X ↦ cocycleInvariantsMap N φ hφ (η' := q) X.mark rfl)
-    (cocycleInvariantsMap_mark_comp N φ hφ q) ⟨n, μ⟩) F
+  descCocycle_ιCocycle q (fun X ↦ cocycleInvariantsMap N φ hφ (η' := q) X.mark rfl)
+    (cocycleInvariantsMap_mark_comp N φ hφ q) ⟨n, μ⟩ F
 
 /-- The value of the comparison on a generator class. -/
 @[simp]
 theorem cocycleComparison_ι_apply (γ : Fin n → Γ) (f : invariants N φ hφ n) (R : CommAlgCat.{a} k)
     (c : CrossedCocycle ((φ R).comp q)) :
     (cocycleComparison N φ hφ q (ι N φ hφ q γ f)).val R c = f.val R (c.toSemidirectHom ∘ γ) := by
-  have e : FreeGroup.lift γ ∘ FreeGroup.of = γ := funext fun _ ↦ FreeGroup.lift_apply_of
-  have h := ιCocycle_toCocycleInvariants N φ hφ q (FreeGroup.lift γ) f
-  rw [e] at h
-  rw [← h, cocycleComparison_ιCocycle,
-    cocycleInvariantsMap_apply_eq N φ hφ (FreeGroup.lift γ) rfl _ c
-      (c.comap (FreeGroup.lift γ)) fun δ ↦
-        CrossedCocycle.comap_apply c (FreeGroup.lift γ) δ,
-    toCocycleInvariants_apply]
+  rw [cocycleComparison, descCocycle_ι,
+    cocycleInvariantsMap_apply_eq N φ hφ (FreeGroup.lift γ) rfl _ c (c.comap (FreeGroup.lift γ))
+      (CrossedCocycle.comap_apply c _), toCocycleInvariants_apply]
   refine congrArg (f.val R) (funext fun i ↦ ?_)
   exact (DFunLike.congr_fun (CrossedCocycle.toSemidirectHom_comap c (FreeGroup.lift γ))
-    (FreeGroup.of i)).trans (congrArg c.toSemidirectHom (congrFun e i))
+    (FreeGroup.of i)).trans (congrArg c.toSemidirectHom (congrFun (FreeGroup.lift_comp_of γ) i))
 
 /-- The comparison is natural in the group: a homomorphism `g : Γ →* Γ'` over `Q` induces the map of
 invariant word algebras and the pullback of invariant functions along the restriction of crossed
@@ -165,21 +160,24 @@ theorem evalCocycle_apply (c : CrossedCocycle ((φ R).comp q)) (x : InvariantWor
 @[simp]
 theorem evalCocycle_ι (c : CrossedCocycle ((φ R).comp q)) (γ : Fin n → Γ)
     (f : invariants N φ hφ n) :
-    evalCocycle c (ι N φ hφ q γ f) = f.val R (c.toSemidirectHom ∘ γ) :=
-  cocycleComparison_ι_apply N φ hφ q γ f R c
+    evalCocycle c (ι N φ hφ q γ f) = f.val R (c.toSemidirectHom ∘ γ) := by
+  rw [evalCocycle_apply, cocycleComparison_ι_apply]
 
 /-- Gauge equivalent crossed cocycles give the same evaluation. -/
 @[simp]
 theorem evalCocycle_smul (g : N.obj R) (c : CrossedCocycle ((φ R).comp q)) :
     evalCocycle (hφ := hφ) (g • c) = evalCocycle c :=
-  AlgHom.ext fun x ↦ (mem_cocycleInvariants.mp (cocycleComparison N φ hφ q x).property).2 R g c
+  AlgHom.ext fun x ↦ by
+    rw [evalCocycle_apply, evalCocycle_apply]
+    exact (mem_cocycleInvariants.mp (cocycleComparison N φ hφ q x).property).2 R g c
 
 /-- The evaluation is natural in the coefficient algebra. -/
 theorem evalCocycle_map (f : R ⟶ S) (c : CrossedCocycle ((φ R).comp q)) :
     evalCocycle (hφ := hφ) (c.map (N.map f).hom fun γ n ↦ hφ f (q γ) n) =
       f.hom.comp (evalCocycle c) :=
-  AlgHom.ext fun x ↦
-    ((mem_cocycleInvariants.mp (cocycleComparison N φ hφ q x).property).1 f c).symm
+  AlgHom.ext fun x ↦ by
+    rw [AlgHom.comp_apply, evalCocycle_apply, evalCocycle_apply]
+    exact ((mem_cocycleInvariants.mp (cocycleComparison N φ hφ q x).property).1 f c).symm
 
 end Eval
 
