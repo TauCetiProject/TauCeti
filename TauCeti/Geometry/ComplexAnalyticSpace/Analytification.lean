@@ -89,8 +89,8 @@ structure IsAnalytificationOn (φ : B.obj ⟶ S) (W : Opens S.left) : Prop where
 theorem range_ofRestrict_comp_subset (φ : B.obj ⟶ S) (W : Opens S.left) :
     Set.range ((B.ofRestrict ((Opens.map φ.left.base).obj W)).hom ≫ φ).left.base ⊆
       (W : Set S.left) := by
-  rw [Over.comp_left, ← LocallyRingedSpace.range_base_subset_map_iff,
-    range_ofRestrict_hom_left_base]
+  rw [Over.comp_left, ← LocallyRingedSpace.range_base_subset_preimage_iff]
+  exact (range_ofRestrict_hom_left_base B _).le
 
 namespace IsAnalytificationOn
 
@@ -106,15 +106,15 @@ theorem restrict (h : IsAnalytificationOn φ W) {W' : Opens S.left} (hW : W' ≤
         b ≫ B.ofRestrict ((Opens.map φ.left.base).obj W') :=
       h.hom_ext _ _ (by simpa using hab)
     have hr : Set.range (a ≫ B.ofRestrict ((Opens.map φ.left.base).obj W')).hom.left.base ⊆
-        ((Opens.map φ.left.base).obj W' : Set B.obj.left) := by
-      rw [← range_ofRestrict_hom_left_base B ((Opens.map φ.left.base).obj W'),
-        ObjectProperty.FullSubcategory.comp_hom, Over.comp_left]
-      exact LocallyRingedSpace.range_comp_base_subset _ _
+        φ.left.base ⁻¹' (W' : Set S.left) := by
+      rw [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left]
+      exact (LocallyRingedSpace.range_comp_base_subset _ _).trans
+        (range_ofRestrict_hom_left_base B _).le
     exact (eq_restrictLift _ hr a rfl).trans (eq_restrictLift _ hr b e.symm).symm
   exists_hom T f hf := by
     obtain ⟨l, rfl⟩ := h.exists_hom f (hf.trans hW)
-    have hl : Set.range l.hom.left.base ⊆ ((Opens.map φ.left.base).obj W' : Set B.obj.left) := by
-      rwa [LocallyRingedSpace.range_base_subset_map_iff, ← Over.comp_left]
+    have hl : Set.range l.hom.left.base ⊆ φ.left.base ⁻¹' (W' : Set S.left) := by
+      rwa [LocallyRingedSpace.range_base_subset_preimage_iff, ← Over.comp_left]
     refine ⟨restrictLift l hl, ?_⟩
     rw [← ObjectProperty.FullSubcategory.comp_hom_assoc, restrictLift_comp_ofRestrict]
 
@@ -168,16 +168,16 @@ private abbrev overlapι (φ : ∀ i, (U i).obj ⟶ S) (W : ι → Opens S.left)
 
 private theorem range_overlapι (i j : ι) :
     Set.range (overlapι φ W i j).base =
-      ((Opens.map (φ i).left.base).obj (W j) : Set (U i).obj.left) :=
+      (φ i).left.base ⁻¹' (W j : Set S.left) :=
   Subtype.range_coe
 
 include h in
 /-- The key construction: an open part of `U i` lying over `W j` maps to `U j` over `S`. -/
 private theorem exists_map {Q : LocallyRingedSpace.{u}} {i : ι} (j : ι) (o : Q ⟶ (U i).obj.left)
     [LocallyRingedSpace.IsOpenImmersion o]
-    (ho : Set.range o.base ⊆ ((Opens.map (φ i).left.base).obj (W j) : Set (U i).obj.left)) :
+    (ho : Set.range o.base ⊆ (φ i).left.base ⁻¹' (W j : Set S.left)) :
     ∃ l : Q ⟶ (U j).obj.left, l ≫ (φ j).left = o ≫ (φ i).left :=
-  (h j).exists_left o _ (LocallyRingedSpace.range_base_subset_map_iff.mp ho)
+  (h j).exists_left o _ (LocallyRingedSpace.range_base_subset_preimage_iff.mp ho)
     (by rw [Category.assoc, Over.w])
 
 include h in
@@ -186,7 +186,7 @@ private theorem exists_trans (i j : ι) : ∃ t : overlap φ W i j ⟶ overlap �
     t ≫ overlapι φ W j i ≫ (φ j).left = overlapι φ W i j ≫ (φ i).left := by
   obtain ⟨n, hn⟩ := exists_map h j (overlapι φ W i j) (range_overlapι i j).le
   have hr : Set.range n.base ⊆ Set.range (overlapι φ W j i).base := by
-    rw [range_overlapι, LocallyRingedSpace.range_base_subset_map_iff, hn]
+    rw [range_overlapι, LocallyRingedSpace.range_base_subset_preimage_iff, hn]
     exact (h i).range_comp_subset _
   exact ⟨LocallyRingedSpace.IsOpenImmersion.lift _ n hr, by
     rw [LocallyRingedSpace.IsOpenImmersion.lift_fac_assoc, hn]⟩
@@ -232,20 +232,20 @@ private theorem exists_tripleTrans (i j k : ι) :
     ∃ t : triple φ W i j k ⟶ triple φ W j k i,
       t ≫ tripleι φ W j k i ≫ (φ j).left = tripleι φ W i j k ≫ (φ i).left := by
   have hi : Set.range (tripleι φ W i j k).base ⊆
-      ((Opens.map (φ i).left.base).obj (W j) : Set (U i).obj.left) := by
+      (φ i).left.base ⁻¹' (W j : Set S.left) := by
     rw [← range_overlapι]
     exact LocallyRingedSpace.range_comp_base_subset _ _
   have hk : Set.range (tripleι φ W i j k).base ⊆
-      ((Opens.map (φ i).left.base).obj (W k) : Set (U i).obj.left) := by
+      (φ i).left.base ⁻¹' (W k : Set S.left) := by
     rw [← range_overlapι,
       show tripleι φ W i j k = pullback.snd _ _ ≫ overlapι φ W i k from pullback.condition]
     exact LocallyRingedSpace.range_comp_base_subset _ _
   obtain ⟨n, hn⟩ := exists_map h j (tripleι φ W i j k) hi
   have h₁ : Set.range n.base ⊆ Set.range (overlapι φ W j k).base := by
-    rwa [range_overlapι, LocallyRingedSpace.range_base_subset_map_iff, hn,
-      ← LocallyRingedSpace.range_base_subset_map_iff]
+    rwa [range_overlapι, LocallyRingedSpace.range_base_subset_preimage_iff, hn,
+      ← LocallyRingedSpace.range_base_subset_preimage_iff]
   have h₂ : Set.range n.base ⊆ Set.range (overlapι φ W j i).base := by
-    rw [range_overlapι, LocallyRingedSpace.range_base_subset_map_iff, hn]
+    rw [range_overlapι, LocallyRingedSpace.range_base_subset_preimage_iff, hn]
     exact (h i).range_comp_subset _
   refine ⟨pullback.lift (LocallyRingedSpace.IsOpenImmersion.lift _ n h₁)
     (LocallyRingedSpace.IsOpenImmersion.lift _ n h₂) ?_, ?_⟩
@@ -305,13 +305,13 @@ private theorem exists_glued :
     ∃ (G : ComplexAnalyticSpace.{u}) (Φ : G.obj ⟶ S) (c : ∀ i, U i ⟶ G),
       (∀ i, LocallyRingedSpace.IsOpenImmersion (c i).hom.left) ∧ (∀ i, (c i).hom ≫ Φ = φ i) ∧
       (∀ x : G.obj.left, ∃ i, x ∈ Set.range (c i).hom.left.base) ∧
-      ∀ i, ((Opens.map Φ.left.base).obj (W i) : Set G.obj.left) ⊆
+      ∀ i, Φ.left.base ⁻¹' (W i : Set S.left) ⊆
         Set.range (c i).hom.left.base := by
   let D := glueData h
   -- The fields `t` and `f` of `glueData h` are `trans h` and `overlapι φ W` by definition.
   have hp (i j : D.J) : D.t i j ≫ D.f j i ≫ (φ j).left = D.f i j ≫ (φ i).left := trans_comp h i j
   have hf (i j : D.J) : Set.range (D.f j i).base =
-      ((Opens.map (φ j).left.base).obj (W i) : Set (U j).obj.left) := range_overlapι j i
+      (φ j).left.base ⁻¹' (W i : Set S.left) := range_overlapι j i
   let Φ : D.glued.obj ⟶ S := D.descOver (fun i ↦ (φ i).left) (fun i ↦ Over.w (φ i)) hp
   -- By `glueData_piece`, `D.ι i` is a morphism from `U i`, and it is used as one from here on.
   have hc (i : ι) : (D.ι i).hom ≫ Φ = φ i :=
@@ -338,7 +338,7 @@ private theorem exists_base_mem {G : ComplexAnalyticSpace.{u}} {Φ : G.obj ⟶ S
 private theorem glued_hom_ext {G : ComplexAnalyticSpace.{u}} {Φ : G.obj ⟶ S} (c : ∀ i, U i ⟶ G)
     [∀ i, LocallyRingedSpace.IsOpenImmersion (c i).hom.left] (hc : ∀ i, (c i).hom ≫ Φ = φ i)
     (hs : ∀ x : G.obj.left, ∃ i, x ∈ Set.range (c i).hom.left.base)
-    (hr : ∀ i, ((Opens.map Φ.left.base).obj (W i) : Set G.obj.left) ⊆ Set.range (c i).hom.left.base)
+    (hr : ∀ i, Φ.left.base ⁻¹' (W i : Set S.left) ⊆ Set.range (c i).hom.left.base)
     (h : ∀ i, IsAnalytificationOn (φ i) (W i))
     ⦃T : ComplexAnalyticSpace.{u}⦄ (a b : T ⟶ G) (hab : a.hom ≫ Φ = b.hom ≫ Φ) : a = b := by
   refine hom_ext_of_ofRestrict (fun i ↦ (Opens.map (a.hom ≫ Φ).left.base).obj (W i))
@@ -351,7 +351,7 @@ private theorem glued_hom_ext {G : ComplexAnalyticSpace.{u}} {Φ : G.obj ⟶ S} 
           l ≫ (φ i).left = o.hom.left ≫ (a.hom ≫ Φ).left := by
       have hd' : Set.range (o ≫ d).hom.left.base ⊆ Set.range (c i).hom.left.base := by
         refine subset_trans ?_ (hr i)
-        rw [LocallyRingedSpace.range_base_subset_map_iff, ← Over.comp_left,
+        rw [LocallyRingedSpace.range_base_subset_preimage_iff, ← Over.comp_left,
           ObjectProperty.FullSubcategory.comp_hom, Category.assoc, hd]
         exact range_ofRestrict_comp_subset _ _
       refine ⟨LocallyRingedSpace.IsOpenImmersion.lift _ _ hd',

@@ -20,7 +20,7 @@ We also record left/right cancellation of global-section maps of an isomorphism
 factorization (`isLocalHom_stalkMap_of_comp_eq`). The range on points of a composite is the image
 of the range of the first morphism (`range_comp_base`), so it lies in the range of the second one
 (`range_comp_base_subset`). The points of `X` sent into an open subset by a composite are described
-through the factors (`range_base_subset_map_iff`, `base_mem_iff_of_comp_eq`). Descent along quotient maps is in
+through the factors (`range_base_subset_preimage_iff`, `base_mem_iff_of_comp_eq`). Descent along quotient maps is in
 `TauCeti.Geometry.RingedSpace.LocallyRingedSpace.Descent`.
 -/
 
@@ -47,11 +47,10 @@ theorem range_comp_base_subset {X Y Z : LocallyRingedSpace} (f : X ⟶ Y) (g : Y
 
 /-- The range on points of `f` lies in the preimage under `g` of an open subset `W` exactly when
 the range of `f ≫ g` lies in `W`. -/
-theorem range_base_subset_map_iff {X Y Z : LocallyRingedSpace} {f : X ⟶ Y} {g : Y ⟶ Z}
+theorem range_base_subset_preimage_iff {X Y Z : LocallyRingedSpace} {f : X ⟶ Y} {g : Y ⟶ Z}
     {W : Opens Z} :
-    Set.range f.base ⊆ ((Opens.map g.base).obj W : Set Y) ↔
-      Set.range (f ≫ g).base ⊆ (W : Set Z) := by
-  rw [range_comp_base, Opens.map_coe, Set.image_subset_iff]
+    Set.range f.base ⊆ g.base ⁻¹' (W : Set Z) ↔ Set.range (f ≫ g).base ⊆ (W : Set Z) := by
+  rw [range_comp_base, Set.image_subset_iff]
 
 /-- If `f ≫ g = h`, then `g` sends the image of a point under `f` into `W` exactly when `h` sends
 the point into `W`. -/
