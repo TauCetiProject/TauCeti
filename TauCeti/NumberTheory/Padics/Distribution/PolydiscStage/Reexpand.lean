@@ -130,18 +130,20 @@ end Coefficients
 
 section Seminormed
 
-variable {E : Type*} [SeminormedAddCommGroup E] [Module ℤ_[p] E] [IsBoundedSMul ℤ_[p] E]
+variable {E : Type*} [SeminormedAddCommGroup E] [Module ℤ_[p] E]
 
 /-- For coefficients tending to zero, the series defining a re-expanded coefficient converges. -/
-theorem hasSum_reexpand [IsUltrametricDist E] [CompleteSpace E] (s t : ι → ℤ_[p])
-    {c : (ι → ℕ) → E} (hc : Tendsto c cofinite (𝓝 0)) (j : ι → ℕ) :
+theorem hasSum_reexpand [IsUltrametricDist E] [CompleteSpace E] [ContinuousSMul ℤ_[p] E]
+    (s t : ι → ℤ_[p]) {c : (ι → ℕ) → E} (hc : Tendsto c cofinite (𝓝 0)) (j : ι → ℕ) :
     HasSum (fun n ↦ reexpandScalar s t n j • c n) (reexpand s t c j) :=
-  (summable_smul_of_tendsto_of_norm_le_one hc fun _ ↦ PadicInt.norm_le_one _).hasSum
+  (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero <| squeeze_zero_norm
+    (fun _ ↦ PadicInt.norm_smul_le_norm_of_continuousSMul _ _)
+    (tendsto_zero_iff_norm_tendsto_zero.mp hc)).hasSum
 
 /-- The coefficient of `vʲ` in a re-expansion along `s + t v` is bounded by `∏ᵢ ‖tᵢ‖ ^ jᵢ` times
 any bound on the coefficients `cₙ` with `j ≤ n`: only these contribute. -/
-theorem norm_reexpand_le [IsUltrametricDist E] (s t : ι → ℤ_[p]) {c : (ι → ℕ) → E} {C : ℝ}
-    {j : ι → ℕ} (hc : ∀ n, j ≤ n → ‖c n‖ ≤ C) :
+theorem norm_reexpand_le [IsBoundedSMul ℤ_[p] E] [IsUltrametricDist E] (s t : ι → ℤ_[p])
+    {c : (ι → ℕ) → E} {C : ℝ} {j : ι → ℕ} (hc : ∀ n, j ≤ n → ‖c n‖ ≤ C) :
     ‖reexpand s t c j‖ ≤ (∏ i, ‖t i‖ ^ j i) * C := by
   have hC : 0 ≤ C := (norm_nonneg _).trans (hc j le_rfl)
   refine IsUltrametricDist.norm_tsum_le_of_forall_le_of_nonneg (by positivity) fun n ↦ ?_
@@ -151,7 +153,7 @@ theorem norm_reexpand_le [IsUltrametricDist E] (s t : ι → ℤ_[p]) {c : (ι �
   · rw [reexpandScalar_eq_zero_of_not_le s t hjn, zero_smul, norm_zero]
     positivity
 
-variable [IsUltrametricDist E] [CompleteSpace E] in
+variable [IsUltrametricDist E] [CompleteSpace E] [ContinuousSMul ℤ_[p] E] in
 /-- **Summing a re-expansion.** For coefficients tending to zero, summing the re-expanded series
 `∑ⱼ wʲ • reexpand s t c j` at `w` gives the original series `∑ₙ (s + t w)ⁿ • cₙ`. -/
 theorem hasSum_prod_pow_smul_reexpand (s t : ι → ℤ_[p]) {c : (ι → ℕ) → E}
@@ -161,19 +163,15 @@ theorem hasSum_prod_pow_smul_reexpand (s t : ι → ℤ_[p]) {c : (ι → ℕ) �
   -- The double series `∑_{(j, n)} (wʲ R(n, j)) • cₙ`, whose term vanishes unless `j ≤ n`.
   set F : (ι → ℕ) × (ι → ℕ) → E := fun x ↦
     ((∏ i, w i ^ x.1 i) * reexpandScalar s t x.2 x.1) • c x.2
+  -- Its row `n` is summable, hence null, and is bounded by `‖cₙ‖`.
+  have hF' : Tendsto (fun x : (ι → ℕ) × (ι → ℕ) ↦ F x.swap) cofinite (𝓝 0) :=
+    tendsto_cofinite_zero_of_rows (tendsto_zero_iff_norm_tendsto_zero.mp hc)
+      (.of_forall fun _ _ ↦ PadicInt.norm_smul_le_norm_of_continuousSMul _ _) fun n ↦
+        Summable.tendsto_cofinite_zero
+          ((hasSum_prod_pow_mul_reexpandScalar s t w n).smul_const (c n)).summable
   have hF : Tendsto F cofinite (𝓝 0) := by
-    refine NormedAddGroup.tendsto_nhds_zero.mpr fun ε hε ↦ ?_
-    have hc' := NormedAddGroup.tendsto_nhds_zero.mp hc ε hε
-    rw [eventually_cofinite] at hc' ⊢
-    refine (hc'.biUnion fun n _ ↦ (Set.Finite.pi fun i ↦ Set.finite_Iic (n i)).prod
-      (Set.finite_singleton n)).subset fun x hx ↦ ?_
-    rw [Set.mem_ofPred_eq, not_lt] at hx
-    have hle : x.1 ≤ x.2 := by
-      by_contra hle
-      simp only [F, reexpandScalar_eq_zero_of_not_le s t hle, mul_zero, zero_smul, norm_zero] at hx
-      exact hε.not_ge hx
-    exact Set.mem_biUnion (x := x.2) (not_lt.mpr (hx.trans (PadicInt.norm_smul_le_norm _ _)))
-      ⟨fun i _ ↦ hle i, rfl⟩
+    simpa only [Function.comp_def, Equiv.prodComm_apply, Prod.swap_swap] using
+      hF'.comp (Equiv.prodComm _ _).injective.tendsto_cofinite
   have hFs := (NonarchimedeanAddGroup.summable_of_tendsto_cofinite_zero hF).hasSum
   -- Summing first over `n` gives the re-expanded series, first over `j` the original one.
   have hsum := ((Equiv.prodComm _ _).hasSum_iff.mpr hFs).prod_fiberwise fun n ↦
@@ -208,15 +206,15 @@ many charts over `a`. -/
 private theorem tendsto_polydiscReexpand_entry [DecidableEq T] (y : T × (ι → ℕ)) :
     Tendsto (fun x : T' × (ι → ℕ) ↦
       if σ x.1 = y.1 then reexpandScalar (s x.1) (t x.1) y.2 x.2 else 0) cofinite (𝓝 0) := by
-  refine tendsto_const_nhds.congr' (eventually_cofinite.mpr <|
-    (Set.finite_univ.prod (Set.Finite.pi fun i ↦ Set.finite_Iic (y.2 i))).subset
-      fun x hx ↦ ⟨trivial, fun i _ ↦ ?_⟩)
-  by_contra hi
-  refine hx ?_
+  -- There are finitely many charts, and on each the column is the summable family of
+  -- re-expansion scalars at `w = 1`.
+  refine tendsto_cofinite_zero_of_rows (u := 0) tendsto_const_nhds
+    (by simp only [cofinite_eq_bot, eventually_bot]) fun b ↦ ?_
   dsimp only
   split_ifs
-  · exact (reexpandScalar_eq_zero_of_not_le _ _ fun h ↦ hi (h i)).symm
-  · rfl
+  · simpa only [Pi.one_apply, one_pow, Finset.prod_const_one, one_mul] using
+      (hasSum_prod_pow_mul_reexpandScalar (s b) (t b) 1 y.2).summable.tendsto_cofinite_zero
+  · exact tendsto_const_nhds
 
 open Classical in
 /-- The **pullback of polydisc stages along affine chart maps**. Given a map `σ : T' → T` of

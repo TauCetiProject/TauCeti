@@ -835,6 +835,14 @@ variable {k l : ℕ}
 noncomputable def transitionLE (hhk : h ≤ k) : AnalyticStage p h E →L[S] AnalyticStage p k E :=
   ContinuousLinearMap.natLERec (F := fun n ↦ AnalyticStage p n E) (fun _ ↦ transition S) h k hhk
 
+/-- Re-expansion from level `h` to level `k` is the composite `ContinuousLinearMap.natLERec` of
+the adjacent transitions. -/
+theorem transitionLE_def (hhk : h ≤ k) :
+    transitionLE (p := p) (E := E) S hhk =
+      ContinuousLinearMap.natLERec (F := fun n ↦ AnalyticStage p n E) (fun _ ↦ transition S) h k
+        hhk :=
+  (rfl)
+
 /-- Re-expansion from a level to itself is the identity. -/
 @[simp]
 theorem transitionLE_self :
