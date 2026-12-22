@@ -44,14 +44,14 @@ except `powOf_zero`.
   `f ^ (-a) f ^ a = 1` and `f ^ (a b) = (f ^ a) ^ b`.
 * `PowerSeries.one_powOf`, `PowerSeries.mul_powOf`: `1 ^ a = 1` and `(f g) ^ a = f ^ a g ^ a`.
 * `PowerSeries.derivative_powOf`: `f D(f ^ a) = a f ^ a D f`.
-* `PowerSeries.coeff_one_powOf`, `PowerSeries.coeff_one_logOf`: the linear coefficient of
-  `f ^ a` is `a` times that of `log f`, which is the linear coefficient of `f`.
-* `PowerSeries.coeff_two_powOf`, `PowerSeries.coeff_two_logOf`: if `f` has no linear term, the
-  same holds for the quadratic coefficients.
+* `PowerSeries.coeff_one_logOf`, `PowerSeries.coeff_two_logOf`: `log f` has the linear
+  coefficient of `f`, and also its quadratic coefficient if `f` has no linear term.
 * `PowerSeries.subst_powOf`: `(f ^ a) (g) = (f (g)) ^ a` for substitutable `g`.
 * `PowerSeries.map_powOf`: powers commute with ring homomorphisms between `ℚ`-algebras.
 * `PowerSeries.coeff_powOf_one_add_X`: Newton's binomial series, the coefficients of
   `(1 + X) ^ a` written with `descPochhammer`.
+* `PowerSeries.coeff_one_powOf`, `PowerSeries.coeff_two_powOf`: the linear coefficient of
+  `f ^ a` is `a` times that of `f`, and so is the quadratic one if `f` has no linear term.
 * `PowerSeries.powOf_algebraMap_eq_binomialPow`,
   `PowerSeries.powOf_one_add_X_algebraMap_eq_binomialSeries`,
   `PowerSeries.powOf_algebraMap_eq_subst_binomialSeries`: for an exponent `r` in a binomial ring
@@ -122,28 +122,19 @@ theorem powOf_zero (f : A⟦X⟧) : powOf f 0 = 1 := by
 theorem powOf_one {f : A⟦X⟧} (hf : constantCoeff f = 1) : powOf f 1 = f := by
   simpa [powOf_def] using subst_exp_logOf hf
 
-/-- The linear coefficient of `f ^ a = exp (a log f)` is `a` times that of `log f`. -/
-theorem coeff_one_powOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (a : A) :
-    coeff 1 (powOf f a) = a * coeff 1 (logOf f) := by
-  rw [powOf_def, coeff_one_subst (by simp [constantCoeff_logOf hf]), coeff_exp]
-  simp
-
 /-- The series `log f` has the same linear coefficient as `f`. -/
 theorem coeff_one_logOf {f : A⟦X⟧} (hf : constantCoeff f = 1) :
     coeff 1 (logOf f) = coeff 1 f := by
-  simpa [powOf_one hf] using (coeff_one_powOf hf 1).symm
-
-/-- If `f` has no linear term, the quadratic coefficient of `f ^ a = exp (a log f)` is `a` times
-that of `log f`. -/
-theorem coeff_two_powOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (hf₁ : coeff 1 f = 0) (a : A) :
-    coeff 2 (powOf f a) = a * coeff 2 (logOf f) := by
-  rw [powOf_def, coeff_two_subst (by simp [constantCoeff_logOf hf]), coeff_exp, coeff_exp]
-  simp [coeff_one_logOf hf, hf₁]
+  conv_rhs => rw [← subst_exp_logOf hf]
+  rw [coeff_one_subst (by simp [constantCoeff_logOf hf]), coeff_exp]
+  simp
 
 /-- If `f` has no linear term, `log f` has the same quadratic coefficient as `f`. -/
 theorem coeff_two_logOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (hf₁ : coeff 1 f = 0) :
     coeff 2 (logOf f) = coeff 2 f := by
-  simpa [powOf_one hf] using (coeff_two_powOf hf hf₁ 1).symm
+  conv_rhs => rw [← subst_exp_logOf hf]
+  rw [coeff_two_subst (by simp [constantCoeff_logOf hf]), coeff_exp, coeff_exp]
+  simp [coeff_one_logOf hf, hf₁]
 
 /-- `1 ^ a = 1`. -/
 @[simp]
@@ -258,7 +249,7 @@ theorem powOf_eq_subst_binomialSeries [BinomialRing A] {f : A⟦X⟧} (hf : cons
     (a : A) : powOf f a = (binomialSeries A a).subst (f - 1) := by
   simpa using powOf_algebraMap_eq_subst_binomialSeries hf a
 
-section NewtonBinomial
+section Coefficients
 
 -- A `ℚ`-algebra is a binomial ring, through its `ℚ≥0`-module structure.
 attribute [local instance] TauCeti.moduleNNRat
@@ -274,6 +265,16 @@ theorem coeff_powOf_one_add_X (a : A) (n : ℕ) :
   rw [h, ← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ (Nat.cast_ne_zero.mpr n.factorial_ne_zero)]
   simp [powOf_one_add_X_eq_binomialSeries, binomialSeries_coeff]
 
-end NewtonBinomial
+/-- The linear coefficient of `f ^ a` is `a` times that of `f`. -/
+theorem coeff_one_powOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (a : A) :
+    coeff 1 (powOf f a) = a * coeff 1 f := by
+  rw [powOf_eq_binomialPow hf, coeff_one_binomialPow hf, smul_eq_mul]
+
+/-- If `f` has no linear term, the quadratic coefficient of `f ^ a` is `a` times that of `f`. -/
+theorem coeff_two_powOf {f : A⟦X⟧} (hf : constantCoeff f = 1) (hf₁ : coeff 1 f = 0) (a : A) :
+    coeff 2 (powOf f a) = a * coeff 2 f := by
+  simp [powOf_eq_binomialPow hf, coeff_two_binomialPow hf, hf₁]
+
+end Coefficients
 
 end PowerSeries

@@ -191,13 +191,12 @@ theorem norm_map_mul_sub_mul_weierstrassP_add_sigmaCorrection_le_one (h : L.IsCM
   set f := Θ.rescale (ι α) * powOf Θ (-ι (α * conj α))
   have hf := h.rescale_map_taylorSeries_translatedTheta_mul_powOf_mem_substSubring hd hsq ι hα
   have hf₁ : coeff 1 f = 0 := by
-    simp [f, coeff_mul, Finset.Nat.antidiagonal_succ, coeff_rescale, hΘ, hΘ₁, coeff_one_powOf hΘ,
-      coeff_one_logOf hΘ]
+    simp [f, coeff_mul, Finset.Nat.antidiagonal_succ, coeff_rescale, hΘ, hΘ₁, coeff_one_powOf hΘ]
   have hf₂ : coeff 2 f = ι (α * (conj α - α) * (℘[L] t + L.sigmaCorrection) / 2) := by
     simp only [f, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
       Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.reduceSub, coeff_rescale,
       coeff_zero_eq_constantCoeff_apply, hΘ, hΘ₁, hΘ₂, constantCoeff_powOf hΘ, coeff_one_powOf hΘ,
-      coeff_one_logOf hΘ, coeff_two_powOf hΘ hΘ₁, coeff_two_logOf hΘ hΘ₁]
+      coeff_two_powOf hΘ hΘ₁]
     simp only [map_div₀, map_mul, map_sub, map_add, map_ofNat]
     ring
   rw [← hf₂, ← Subring.mem_unitClosedBall]
