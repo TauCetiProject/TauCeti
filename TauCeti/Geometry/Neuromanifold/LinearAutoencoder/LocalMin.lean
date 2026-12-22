@@ -8,9 +8,10 @@ module
 public import Mathlib.Order.Filter.Extr
 public import Mathlib.Topology.Order.LocalExtr
 public import TauCeti.Geometry.Neuromanifold.LinearAutoencoder.CriticalPoint
-import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.Matrix.Frobenius.Projection
+import TauCeti.Analysis.Matrix.RangeFinder
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Local minima of the square loss of a linear autoencoder are global
@@ -134,10 +135,9 @@ private theorem _root_.IsLocalMin.linearAutoencoder_rankOne {X : Matrix (Fin n) 
   have hL : (vecMulVec w v * q.1 + q.2 * vecMulVec c w) * X =
       vecMulVec w ((v ᵥ* q.1) ᵥ* X) + vecMulVec (q.2 *ᵥ c) (w ᵥ* X) := by
     rw [Matrix.add_mul, vecMulVec_mul, vecMulVec_mul, mul_vecMulVec, vecMulVec_mul]
-  rw [hQ, hL, hin, hR, norm_add_sq_real, ← real_inner_self_eq_norm_sq,
-    ← real_inner_self_eq_norm_sq, hin, hin, hin, vecMul_vecMulVec, vecMul_vecMulVec,
-    vecMul_vecMulVec, smul_vecMul, hwu] at h2
-  simp only [smul_dotProduct, dotProduct_smul, smul_eq_mul, zero_mul, mul_zero, add_zero] at h2
+  rw [hQ, hL, norm_add_sq_real] at h2
+  simp only [← real_inner_self_eq_norm_sq, hin, hR, vecMul_vecMulVec, smul_vecMul, hwu,
+    smul_dotProduct, dotProduct_smul, smul_eq_mul, zero_mul, mul_zero, add_zero] at h2
   linarith
 
 /-- At a local minimum `(A, B)`, for a row vector `u` in the column space of `B` and a row vector
@@ -168,11 +168,6 @@ private theorem _root_.IsLocalMin.linearAutoencoder_vecMul_eq_zero {X : Matrix (
     {q : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ}
     (h : IsLocalMin (linearAutoencoderLoss X) q) {c : Fin p → ℝ} (hc : c ≠ 0)
     (hBc : q.2 *ᵥ c = 0) {w : Fin n → ℝ} (hw : w ᵥ* q.2 = 0) : w ᵥ* X = 0 := by
-  have hcc : 0 < c ⬝ᵥ c :=
-    lt_of_le_of_ne (by simpa only [star_trivial] using dotProduct_self_star_nonneg c)
-      (Ne.symm (dotProduct_self_eq_zero.not.2 hc))
-  have hb : 0 ≤ w ᵥ* X ⬝ᵥ w ᵥ* X := by
-    simpa only [star_trivial] using dotProduct_self_star_nonneg (w ᵥ* X)
   set a := (w ⬝ᵥ w) * ((c ᵥ* q.1) ᵥ* X ⬝ᵥ (c ᵥ* q.1) ᵥ* X)
   -- Along `dA = s c wᵀ`, `dB = w cᵀ` the second-order coefficient is
   -- `a - 2 s ‖c‖² ‖wᵀ X‖²`, which is negative for large `s` unless `wᵀ X = 0`.
@@ -181,14 +176,10 @@ private theorem _root_.IsLocalMin.linearAutoencoder_vecMul_eq_zero {X : Matrix (
     rw [mulVec_smul, hBc, smul_zero, zero_dotProduct, zero_mul, add_zero, dotProduct_smul,
       smul_eq_mul] at h2
     linarith
-  rw [← dotProduct_self_eq_zero]
   by_contra hne
-  have hden : 2 * (c ⬝ᵥ c) * (w ᵥ* X ⬝ᵥ w ᵥ* X) ≠ 0 :=
-    (mul_pos (mul_pos two_pos hcc) (lt_of_le_of_ne hb (Ne.symm hne))).ne'
-  have := hs ((a + 1) / (2 * (c ⬝ᵥ c) * (w ᵥ* X ⬝ᵥ w ᵥ* X)))
-  rw [show 2 * ((a + 1) / (2 * (c ⬝ᵥ c) * (w ᵥ* X ⬝ᵥ w ᵥ* X))) * (c ⬝ᵥ c) *
-      (w ᵥ* X ⬝ᵥ w ᵥ* X) = a + 1 by field_simp [hden]] at this
-  linarith
+  obtain ⟨s, -, hlt⟩ := exists_pos_lt_mul (mul_pos (mul_pos two_pos
+    (dotProduct_self_pos_iff.mpr hc)) (dotProduct_self_pos_iff.mpr hne)) a
+  linarith [hs s]
 
 /-- At a local minimum `(A, B)` with `rank B = p`, the projection `P = rangeProj B` onto the column
 space of `B` leaves a residual `‖X - P X‖²` no larger than that of any star projection `Q` of rank
@@ -214,16 +205,13 @@ private theorem _root_.IsLocalMin.linearAutoencoder_norm_sub_rangeProj_mul_le
     have : (Q.rank : ℝ) ≤ p := by exact_mod_cast hQr
     linarith
   -- Summing the dominance of Rayleigh quotients over the rows of `U` and `W`.
-  have hrows (N : Matrix (Fin n) (Fin n) ℝ) : ‖N‖ ^ 2 = ∑ i, N i ⬝ᵥ N i := by
-    simp only [← real_inner_self_eq_norm_sq, frobenius_real_inner_eq_sum_mul, dotProduct]
-  have hrowsX (N : Matrix (Fin n) ι ℝ) : ‖N‖ ^ 2 = ∑ i, N i ⬝ᵥ N i := by
-    simp only [← real_inner_self_eq_norm_sq, frobenius_real_inner_eq_sum_mul, dotProduct]
   have hUP : U * P = U := by
     rw [Matrix.sub_mul, Matrix.mul_assoc, hP.isIdempotentElem.eq]
   have hWB : W * q.2 = 0 := by
     rw [Matrix.sub_mul, Matrix.mul_assoc, rangeProj_mul_self, sub_self]
   have hpair : ‖U‖ ^ 2 * ‖W * X‖ ^ 2 ≤ ‖U * X‖ ^ 2 * ‖W‖ ^ 2 := by
-    simp only [hrows, hrowsX, Finset.sum_mul_sum]
+    simp only [frobenius_norm_sq_eq_sum_norm_sq, Real.norm_eq_abs, sq_abs,
+      ← dotProduct_self_eq_sum_sq, Finset.sum_mul_sum]
     refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
     have := h.linearAutoencoder_dotProduct_le (u := U i) (w := W j)
       (by rw [← mul_apply_eq_vecMul, hUP]) (by rw [← mul_apply_eq_vecMul, hWB]; rfl)
@@ -254,18 +242,14 @@ theorem _root_.IsLocalMin.isMinOn_linearAutoencoderLoss {X : Matrix (Fin n) ι �
   by_cases hinj : Function.Injective q.2.mulVecLin
   · -- The decoder has rank `p`: compare with the projection `Q` onto the column space of `B'`.
     have hB : q.2.rank = p := by
-      rw [← finrank_range_mulVecLin, LinearMap.finrank_range_of_inj hinj, Module.finrank_fin_fun]
-    set Q := rangeProj q'.2
-    have hQ : IsStarProjection Q := isStarProjection_rangeProj q'.2
-    have hQX : X - q'.2 * q'.1 * X - Q * (X - q'.2 * q'.1 * X) = X - Q * X := by
-      rw [Matrix.mul_sub, ← Matrix.mul_assoc, ← Matrix.mul_assoc, rangeProj_mul_self]
-      abel
-    calc ‖X - rangeProj q.2 * X‖ ^ 2 ≤ ‖X - Q * X‖ ^ 2 :=
-          h.linearAutoencoder_norm_sub_rangeProj_mul_le hB hQ
+      simpa using (rank_eq_card_iff_mulVec_injective q.2).2 hinj
+    calc ‖X - rangeProj q.2 * X‖ ^ 2 ≤ ‖X - rangeProj q'.2 * X‖ ^ 2 :=
+          h.linearAutoencoder_norm_sub_rangeProj_mul_le hB (isStarProjection_rangeProj q'.2)
             ((rank_rangeProj q'.2).trans_le (rank_le_width q'.2))
       _ ≤ ‖X - q'.2 * q'.1 * X‖ ^ 2 := by
-          rw [hQ.frobenius_norm_sq_eq_add (X - q'.2 * q'.1 * X), hQX]
-          exact le_add_of_nonneg_left (sq_nonneg _)
+          rw [Matrix.mul_assoc]
+          gcongr
+          exact frobenius_norm_sub_rangeProj_mul_le X q'.2 (q'.1 * X)
   · -- The decoder has a nonzero kernel vector: the network reproduces the data.
     rw [injective_iff_map_eq_zero] at hinj
     push Not at hinj

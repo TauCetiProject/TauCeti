@@ -82,26 +82,17 @@ theorem _root_.IsStarProjection.frobenius_norm_sub_mul_sq_add_of_commute
   set V := (1 - Q) * ((1 - P) * X)
   have hsplit : X - Q * X = (1 - Q) * (P * X) + V := by
     rw [hsub, ← Matrix.mul_add, ← Matrix.add_mul, add_sub_cancel, Matrix.one_mul]
-  have horth : inner 𝕜 ((1 - Q) * (P * X)) V = 0 := by
-    have hUV : ((1 - Q) * (P * X))ᴴ * V = Xᴴ * (P * (1 - Q) * (1 - Q) * ((1 - P) * X)) := by
-      simp only [V, conjTranspose_mul, conjTranspose_sub, conjTranspose_one, hPh, hQh,
-        Matrix.mul_assoc]
-    rw [frobenius_inner_eq_trace_conjTranspose_mul, hUV]
-    calc (Xᴴ * (P * (1 - Q) * (1 - Q) * ((1 - P) * X))).trace
-        = ((P * (1 - Q) * (1 - Q)) * ((1 - P) * X * Xᴴ)).trace := by
-          rw [trace_mul_comm]
-          simp only [Matrix.mul_assoc]
-      _ = ((1 - P) * X * Xᴴ * P * (1 - Q) * (1 - Q)).trace := by
-          rw [trace_mul_comm]
-          simp only [Matrix.mul_assoc]
-      _ = (0 : 𝕜) := by rw [hcomm, Matrix.zero_mul, Matrix.zero_mul, trace_zero]
+  have hVU : V * ((1 - Q) * (P * X))ᴴ = 0 := by
+    simpa only [V, conjTranspose_mul, conjTranspose_sub, conjTranspose_one, hPh, hQh,
+      Matrix.mul_assoc, Matrix.mul_zero, Matrix.zero_mul] using
+      congrArg (fun M => (1 - Q) * M * (1 - Q)) hcomm
   -- `X - P X` splits into the orthogonal parts `Q (X - P X)` and `V`.
   have hQV : ‖X - P * X‖ ^ 2 = ‖Q * X - Q * (P * X)‖ ^ 2 + ‖V‖ ^ 2 := by
     have hV : X - P * X - (Q * X - Q * (P * X)) = V := by
       simp only [V, Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul]
     rw [hQ.frobenius_norm_sq_eq_add (X - P * X), Matrix.mul_sub, hV]
-  rw [hsplit, sq, sq, norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ horth, hQV,
-    ← hsub Q (P * X)]
+  rw [hsplit, add_comm ((1 - Q) * (P * X)),
+    frobenius_norm_add_sq_of_mul_conjTranspose_eq_zero hVU, hQV, ← hsub Q (P * X)]
   ring
 
 end Matrix
