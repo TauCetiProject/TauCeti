@@ -18,7 +18,6 @@ import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Logic.Equiv.Fintype
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
-import TauCeti.GroupTheory.Perm.Basic
 
 /-!
 # Symmetric association schemes and the Bose–Mesner algebra
@@ -546,8 +545,15 @@ theorem isAssocScheme_ite_eq [DecidableEq X] [Nontrivial X] :
     · exact ⟨x, y, by simp [hxy]⟩
   card_eq i j x y x' y' hxy := by
     -- Some permutation of `X` maps `(x, y)` to `(x', y')`, and permutations preserve the classes.
-    obtain ⟨σ, rfl, rfl⟩ := exists_perm_apply_eq_and_apply_eq_of_eq_iff (x := x) (y := y)
-      (x' := x') (y' := y') (by split_ifs at hxy <;> simp_all)
+    obtain ⟨σ, rfl, rfl⟩ : ∃ σ : Equiv.Perm X, σ x = x' ∧ σ y = y' := by
+      by_cases hxy' : x = y
+      · subst hxy'
+        have : x' = y' := by simpa [eq_comm] using hxy
+        exact ⟨Equiv.swap x x', by simp, by simp [this]⟩
+      · have hx'y' : x' ≠ y' := by simpa [hxy'] using hxy
+        obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_extending_pair ![x, y] ![x', y']
+          (Matrix.injective_pair_iff_ne.2 hxy') (Matrix.injective_pair_iff_ne.2 hx'y')
+        exact ⟨σ, hσ 0, hσ 1⟩
     exact card_equiv σ fun z => by simp
 
 end TauCeti

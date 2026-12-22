@@ -66,8 +66,12 @@ theorem hammingGraph_isDistanceTransitive_of_nonempty [Nonempty Q] :
     simpa only [Finset.mem_map_equiv, Equiv.symm_apply_apply, mem_filter, mem_univ, true_and,
       not_not] using not_congr hmem
   -- at each coordinate, a permutation `τ u` of the alphabet carrying the two letters along
-  have hτ (u : Fin d) : ∃ τ : Equiv.Perm Q, τ (x u) = x' (σ u) ∧ τ (y u) = y' (σ u) :=
-    TauCeti.exists_perm_apply_eq_and_apply_eq_of_eq_iff (hmatch u)
+  have hτ (u : Fin d) : ∃ τ : Equiv.Perm Q, τ (x u) = x' (σ u) ∧ τ (y u) = y' (σ u) := by
+    obtain ⟨τ, -, hτ⟩ := TauCeti.exists_perm_apply_eq_of_eq_iff (fun _ : Q ↦ ())
+      (a := ![x u, y u]) (b := ![x' (σ u), y' (σ u)]) (fun i j ↦ by
+        fin_cases i <;> fin_cases j <;>
+          simp [hmatch u, eq_comm (a := y u), eq_comm (a := y' (σ u))]) fun _ ↦ rfl
+    exact ⟨τ, by simpa using hτ 0, by simpa using hτ 1⟩
   choose τ hx hy using hτ
   let e : (Fin d → Q) ≃ (Fin d → Q) := σ.piCongr τ
   have he (u : Fin d → Q) (i : Fin d) : e u (σ i) = τ i (u i) := Equiv.piCongr_apply_apply ..
