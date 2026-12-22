@@ -832,14 +832,8 @@ theorem symmL_christoffelMap_sub_christoffelMap [Fintype ι]
     e.symmL 𝕜 x (christoffelMap b (cov.isCovariantDerivativeOn (s := e.baseSet)) x v w -
         christoffelMap b (cov'.isCovariantDerivativeOn (s := e.baseSet)) x v w) =
       cov.difference cov' x (e.symmL 𝕜 x v) (e.symmL 𝕜 x w) := by
-  have hσ : MDiffAt (T% (fun y ↦ e.symm y v)) x :=
-    ((contMDiffOn_symm_baseSet v).mdifferentiableOn one_ne_zero).mdifferentiableAt
-      (e.open_baseSet.mem_nhds hx)
-  have hΔ := cov.difference_apply cov' hσ
-  rw [map_sub]
-  simp only [e.symmL_apply hx]
-  rw [← covariantDerivative_symm_apply_symm b _ hx, ← covariantDerivative_symm_apply_symm b _ hx,
-    hΔ, sub_apply]
+  rw [christoffelMap_apply, christoffelMap_apply, ← map_sub, e.symmL_continuousLinearMapAt hx,
+    ← sub_apply, christoffelForm_sub_christoffelForm b cov cov' hx]
 
 /-- **The coordinate formula for a covariant derivative on the tangent bundle.**  The covariant
 derivative of the vector field with coordinates `g` in the trivialization `e`, in the direction

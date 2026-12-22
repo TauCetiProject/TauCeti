@@ -37,10 +37,10 @@ and `∇J` is taken for the induced connection on endomorphisms, and proves the 
 * **Dependence on the connection.** For two torsion-free connections with difference tensor `Δ`,
   the operators differ by the zeroth-order term `Δ(ξ, ∂bar_J u)`
   (`TauCeti.covariantCauchyRiemannLinearization_sub_covariantCauchyRiemannLinearization`). So
-  where `u` is pseudoholomorphic `D` does not depend on `∇`
+  where `u` is pseudoholomorphic `D` is the same for all torsion-free `∇`
   (`TauCeti.IsPseudoholomorphicAt.covariantCauchyRiemannLinearization_eq`).
-* **Comparison with the chart formula.** Where a smooth curve `f` from a Riemann surface is
-  pseudoholomorphic, `D` is the linearization
+* **Comparison with the chart formula.** For a torsion-free `∇`, where a smooth curve `f` from a
+  Riemann surface is pseudoholomorphic, `D` is the linearization
   `TauCeti.normalizedManifoldCauchyRiemannLinearization` defined by the preferred charts
   (`covariantCauchyRiemannLinearization_apply_eq_normalizedManifoldCauchyRiemannLinearization`),
   hence the linearized operator `D_f` on the complex bundle `f^*(TM', J)`
@@ -173,6 +173,7 @@ theorem covariantCauchyRiemannLinearization_const_apply (c : M') (ξ : M → Tan
     exact symmL_trivializationAt_self (I := I') c _
   rw [covariantCauchyRiemannLinearization_apply, hmap, hmap, mfderiv_const, _root_.zero_apply,
     map_zero, add_zero]
+  -- The sides agree once the `letI`s `ζ`, `T` and the coercion `J c = J.toEndomorphism c` unfold.
   rfl
 
 end Definition
@@ -208,8 +209,8 @@ theorem covariantCauchyRiemannLinearization_sub_covariantCauchyRiemannLinearizat
   simp only [map_add, map_smul]
   module
 
-/-- **At a zero of the Cauchy–Riemann section the linearization does not depend on the
-connection.** -/
+/-- **At a zero of the Cauchy–Riemann section the linearization is the same for all torsion-free
+connections.** -/
 theorem IsPseudoholomorphicAt.covariantCauchyRiemannLinearization_eq
     (hu : IsPseudoholomorphicAt j J u x) (ht : cov.IsTorsionFree) (ht' : cov'.IsTorsionFree)
     (ξ : ∀ y, TangentSpace I' (u y)) :
@@ -320,12 +321,9 @@ theorem covariantCauchyRiemannLinearization_apply_eq_normalizedManifoldCauchyRie
     (ξ : ∀ y, TangentSpace I' (f y)) (v : TangentSpace 𝓘(ℝ, ℂ) x) :
     covariantCauchyRiemannLinearization cov (SmoothAlmostComplexStructure.ofComplexManifold ℂ S)
         J f ξ x v = normalizedManifoldCauchyRiemannLinearization f J ξ x v := by
-  have hwx : writtenInExtChartAt 𝓘(ℝ, ℂ) I' x f (extChartAt 𝓘(ℝ, ℂ) x x) =
-      extChartAt I' (f x) (f x) := writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)
   have hξx : sectionCoord ℝ (F := E') f ξ (f x) x = ξ x :=
     (sectionCoord_apply (𝕜 := ℝ) (F := E') (f : S → M') ξ (f x) x).trans
       (continuousLinearMapAt_trivializationAt_self (f x) (ξ x))
-  have hcomm (w : TangentSpace 𝓘(ℝ, ℂ) x) := hf.mfderiv_apply_commute w
   -- The Christoffel form, the chart derivative of `ξ` and that of `J`, on the model space `E'`.
   let Γ : E' →L[ℝ] E' →L[ℝ] E' := christoffelForm (Module.finBasis ℝ E')
     (cov.isCovariantDerivativeOn (s := (trivializationAt E' (TangentSpace I') (f x)).baseSet)) (f x)
@@ -334,15 +332,13 @@ theorem covariantCauchyRiemannLinearization_apply_eq_normalizedManifoldCauchyRie
   let L : ℂ →L[ℝ] E' := fderiv ℝ (sectionCoord ℝ (F := E') f ξ (f x) ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm)
     (extChartAt 𝓘(ℝ, ℂ) x x)
   have hT (a : E') : T (T a) = -a := J.apply_apply (f x) a
-  have : IsManifold I' (minSmoothness ℝ 2) M' := by
-    rw [minSmoothness_of_isRCLikeNormedField]
-    infer_instance
+  have : IsManifold I' (minSmoothness ℝ 2) M' :=
+    (minSmoothness_of_isRCLikeNormedField (𝕜 := ℝ)).symm ▸ inferInstance
   have hΓ (a b : E') : Γ a b = Γ b a :=
     christoffelForm_comm ht (Module.finBasis ℝ E') (f x) (mem_extChartAt_source (f x)) a b
   have hA (d a : E') : A d (T a) = -T (A d a) := by
-    have h := J.fderivWithin_inChart_apply_apply (f x) d a
-    rw [I'.range_eq_univ, fderivWithin_univ, J.inChart_extChartAt_self] at h
-    exact h
+    simpa only [I'.range_eq_univ, fderivWithin_univ, J.inChart_extChartAt_self] using
+      J.fderivWithin_inChart_apply_apply (f x) d a
   have hmap (w : TangentSpace 𝓘(ℝ, ℂ) x) : cov.alongMap 𝓘(ℝ, ℂ) f ξ x w =
       L w + Γ (ξ x) (mfderiv 𝓘(ℝ, ℂ) I' f x w) :=
     sub_eq_iff_eq_add.1 (cov.alongMap_apply_sub_christoffelForm f ξ x w)
@@ -359,16 +355,21 @@ theorem covariantCauchyRiemannLinearization_apply_eq_normalizedManifoldCauchyRie
       (SmoothAlmostComplexStructure.ofComplexManifold ℂ S) J f ξ x v =
       ((2⁻¹ : ℝ) • (L z + Γ (ξ x) d + T (L (Complex.I * z) + Γ (ξ x) (T d)) +
         (A (ξ x) (T d) + (Γ (T (T d)) (ξ x) - T (Γ (T d) (ξ x))))) : E') := by
-    rw [covariantCauchyRiemannLinearization_apply, hmap, hmap, hcomm,
+    rw [covariantCauchyRiemannLinearization_apply, hmap, hmap, hf.mfderiv_apply_commute,
       SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace]
+    -- `rw [hhom (T d)]` finds no match: the goal applies `J (f x)` with the instances of
+    -- `TangentSpace I' (f x)`, `T d` with those of `E'`. The two terms agree by unfolding.
     exact congrArg (fun a : E' ↦ (2⁻¹ : ℝ) • (L z + Γ (ξ x) d + T (L (Complex.I * z) +
       Γ (ξ x) (T d)) + a)) (hhom (T d))
   have hr : normalizedCauchyRiemannLinearization (lsmul ℝ ℂ Complex.I : ℂ →L[ℝ] ℂ)
       (J.inChart (f x)) (writtenInExtChartAt 𝓘(ℝ, ℂ) I' x f)
       (sectionCoord ℝ (F := E') f ξ (f x) ∘ (extChartAt 𝓘(ℝ, ℂ) x).symm)
       (extChartAt 𝓘(ℝ, ℂ) x x) z = (2⁻¹ : ℝ) • T (L (Complex.I * z) - T (L z) - A (ξ x) d) := by
-    rw [normalizedCauchyRiemannLinearization_apply, cauchyRiemannLinearization_apply, hwx,
-      J.inChart_extChartAt_self, hf.mdifferentiableAt.fderiv_writtenInExtChartAt]
+    rw [normalizedCauchyRiemannLinearization_apply, cauchyRiemannLinearization_apply,
+      writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x), J.inChart_extChartAt_self,
+      hf.mdifferentiableAt.fderiv_writtenInExtChartAt]
+    -- `rw [extChartAt_to_inv x, hξx]` fails: its motive is not type correct, since it retypes
+    -- `J (f x)` from `TangentSpace I' (f x)` to `E'`. The sides agree up to the `let`s.
     exact congrArg (fun a : E' ↦ (2⁻¹ : ℝ) • T (L (Complex.I * z) - T (L z) - A a d))
       ((congrArg (sectionCoord ℝ (F := E') f ξ (f x)) (extChartAt_to_inv x)).trans hξx)
   exact hl.trans ((covariant_eq_chart_aux hT hΓ hA (ξ x) (L z) (L (Complex.I * z)) d).trans
