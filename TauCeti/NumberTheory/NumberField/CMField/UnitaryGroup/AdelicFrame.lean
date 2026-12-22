@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
@@ -70,6 +71,7 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   the embedding `γ ↦ x⁻¹ γ x` and the groups `Γ_V` and `Γ_{V,f}`, and
   `TauCeti.FramedHermitianSpace.infiniteRationalEmbedding`, `finiteRationalEmbedding`: the
   components `γ ↦ x_∞⁻¹ γ x_∞` and `γ ↦ x_f⁻¹ γ x_f` of the embedding.
+* `TauCeti.FramedHermitianSpace.adelicFrame`: the frame as one matrix in `GL_n(𝔸)`.
 * `TauCeti.FramedHermitianSpace.gramForm`, `TauCeti.FramedHermitianSpace.gramDual`: the
   Hermitian pairing `h_J` on `E^n` and the integral dual of an `𝓞_E`-submodule for it.
 * `TauCeti.FramedHermitianSpace.lattice`: the lattice `Λ_V`.
@@ -255,6 +257,29 @@ theorem star_mul_gram_mul_finiteFrame (g : finiteAdelicUnitaryGroup E ι) :
   star_mul_mul_mul_eq_of_mem_unitaryGroupOf V.star_mul_gram_mul_snd
     (unitaryGroupOf_one.ge g.property)
 
+/-! ### The frame as one adelic matrix -/
+
+/-- The frame of a space with an adelic frame, as one matrix in `GL_n(𝔸)`. -/
+def adelicFrame : GL ι 𝔸[E] :=
+  (prodEquivGL ι (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm V.frame
+
+/-- The adelic frame is the element of `GL_n(𝔸)` whose components are those of the frame. -/
+theorem adelicFrame_def :
+    V.adelicFrame = (prodEquivGL ι (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm V.frame :=
+  (rfl)
+
+/-- The archimedean component of the adelic frame is `x_∞`. -/
+@[simp]
+theorem map_fst_adelicFrame :
+    GeneralLinearGroup.map (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) V.adelicFrame = V.frame.1 :=
+  unitsMap_fst_prodEquivGL_symm V.frame
+
+/-- The finite component of the adelic frame is `x_f`. -/
+@[simp]
+theorem map_snd_adelicFrame :
+    GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) V.adelicFrame = V.frame.2 :=
+  unitsMap_snd_prodEquivGL_symm V.frame
+
 /-! ### The Gram pairing -/
 
 /-- The Hermitian pairing `h_J(u, v) = (conj u)ᵀ J v` of the rational Gram matrix,
@@ -276,6 +301,10 @@ Not `@[simp]`: `simp` rewrites `star` on `E` to `complexConj E`
 normal form and the `simpNF` linter rejects the attribute. -/
 theorem star_gramForm (x y : ι → E) : star (V.gramForm x y) = V.gramForm y x := by
   simpa only [gramForm_apply] using V.isHermitian_gram.star_dotProduct_mulVec_comm x y
+
+/-- The rational Gram pairing is reflexive: orthogonality is symmetric. -/
+theorem isRefl_gramForm : V.gramForm.IsRefl := fun x y h ↦ by
+  rw [← V.star_gramForm x y, h, star_zero]
 
 /-- The rational Gram pairing is nondegenerate. -/
 theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
