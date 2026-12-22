@@ -29,8 +29,8 @@ integrated over unitary groups through the unitary factor of `G B`
   `isFlagDensity_def` and `isFlagDensity_zero_iff`.
 * Closure under sums, scalar multiples, left translation (`IsFlagDensity.comp_mul_left`) and
   real linear maps (`IsFlagDensity.linearMap_comp`).
-* `TauCeti.DiscreteSeries.isFlagDensity_principalMinorProd_div`: for an injective order `o` and
-  weights `w`, `w'` antitone along `o` with `w - w' = 2ρ`, the quotients
+* `TauCeti.DiscreteSeries.isFlagDensity_principalMinorProd_div`: for an injective order `o`, a
+  weight `w` antitone along `o` and `w' = w - 2ρ`, the quotients
   `y ↦ m_w(yᴴ M y) / m_w'(yᴴ A y)` of products of principal minors are densities on flags. This
   follows from the equivariance of `y ↦ m_w(yᴴ M y)` under `B` for `w` antitone along `o`,
   `TauCeti.DiscreteSeries.principalMinorProd_conjTranspose_mul_mul_of_mem_blockTriangularGroup`.
@@ -136,14 +136,21 @@ theorem principalMinorProd_conjTranspose_mul_mul_of_mem_blockTriangularGroup {w 
     Complex.ofReal_pow, ← Complex.conj_mul']
   ring
 
-/-- **Quotients of principal minors as densities on flags.** Let `o` be injective and `w`, `w'`
-weights antitone along `o` whose difference is `2ρ = twoRhoOn o ⊤`. For all matrices `M` and `A`,
-`y ↦ m_w(yᴴ M y) / m_w'(yᴴ A y)` is a density on the flags of `o`. -/
+/-- **Quotients of principal minors as densities on flags.** Let `o` be injective, `w` a
+weight antitone along `o` and `w' = w - 2ρ` with `2ρ = twoRhoOn o ⊤`; then `w'` is antitone along
+`o` too. For all matrices `M` and `A`, `y ↦ m_w(yᴴ M y) / m_w'(yᴴ A y)` is a density on the flags
+of `o`. -/
 theorem isFlagDensity_principalMinorProd_div {w w' : n → ℤ} (ho : o.Injective)
-    (hw : IsKDominant (1 : n → ℤˣ) o w) (hw' : IsKDominant (1 : n → ℤˣ) o w')
+    (hw : IsKDominant (1 : n → ℤˣ) o w)
     (hρ : w = w' + twoRhoOn o fun _ _ ↦ True) (M A : Matrix n n ℂ) :
     IsFlagDensity o fun y ↦
       (yᴴ * M * y).principalMinorProd w / (yᴴ * A * y).principalMinorProd w' := by
+  -- `w' = w - 2ρ` is antitone along `o`, as `w` is and `2ρ` is monotone along `o`.
+  have hw' : IsKDominant (1 : n → ℤˣ) o w' := isKDominant_iff.2 fun i j hij hlt ↦ by
+    have h := twoRhoOn_sub_twoRhoOn o (fun _ _ ↦ True) (fun _ ↦ Iff.rfl) hlt.le
+    have hle := isKDominant_iff.1 hw i j hij hlt
+    simp only [hρ, Pi.add_apply] at hle
+    omega
   refine isFlagDensity_def.2 ⟨ho, fun y b hb ↦ ?_⟩
   have hd := apply_self_ne_zero_of_mem_blockTriangularGroup ℂ hb ho
   have h0 : (‖diagChar w' (b : Matrix n n ℂ)‖ : ℂ) ≠ 0 := by

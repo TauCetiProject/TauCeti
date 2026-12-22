@@ -115,7 +115,7 @@ theorem isFlagDensity_principalMinorProd_neg_lowestKType_div (hl : l.Injective)
     IsFlagDensity l fun y ↦ (yᴴ * M * y).principalMinorProd (-lowestKType (1 : n → ℤˣ) l) /
       (yᴴ * A * y).principalMinorProd (-paramAddRho l) :=
   isFlagDensity_principalMinorProd_div hl (isKDominant_neg_lowestKType 1 hl hpar)
-    (isKDominant_neg_paramAddRho 1 l) (neg_lowestKType_one l) M A
+    (neg_lowestKType_one l) M A
 
 /-- For `A` strictly accretive, the integrand `y ↦ m_{-(λ - ρ)}(yᴴ J y) / m_{-(λ + ρ)}(yᴴ A y)` of
 `offOrbitIntegral ε l A`, with `J = diag ε` and `l = 2λ`, is continuous on the general linear
