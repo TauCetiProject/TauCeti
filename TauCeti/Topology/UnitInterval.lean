@@ -6,7 +6,9 @@ Authors: Kim Morrison
 module
 
 public import Mathlib.Topology.UnitInterval
+public import Mathlib.Topology.MetricSpace.Lipschitz
 public import Mathlib.Topology.Order.ProjIcc
+import Mathlib.Algebra.Order.Floor.Semiring
 
 /-!
 # Partitions and clipped subdivisions of intervals
@@ -33,6 +35,9 @@ conversely by `unitInterval.arcIndex r s` and `unitInterval.arcParam r s`, the a
 point `s` and the position of `s` in it, the end point `1` being counted in the last arc.
 `unitInterval.natCast_mul_mem_Ico_floor` places `n s` in `[k, k + 1)` for `k = ⌊n s⌋₊`, without
 this exception at `1`.
+Distances within an arc scale by `1 / r` (`unitInterval.dist_arcPoint`). For an `L`-Lipschitz map,
+image distances along each arc are at most `L / r` and the sum of consecutive image-vertex
+distances is at most `L` (`LipschitzWith.dist_arcPoint_le`, `LipschitzWith.sum_edist_arcPoint_le`).
 
 `unitInterval.dyadicArcParam i` continuously rescales the dyadic arc
 `[1 / 2^(i+1), 1 / 2^i]` to the unit interval using `Set.projIcc`. It stays at the corresponding
@@ -195,6 +200,61 @@ theorem coe_arcPoint {r i : ℕ} (hi : i < r) (a : I) : (arcPoint r i a : ℝ) =
   have hir : (i : ℝ) + 1 ≤ r := by exact_mod_cast hi
   rw [arcPoint, projIcc_of_mem]
   exact ⟨by have := a.property.1; positivity, (div_le_one hr).2 (by linarith [a.property.2])⟩
+
+/-- Distances within one subdivision arc scale by the reciprocal of the number of arcs. -/
+theorem dist_arcPoint {r i : ℕ} (hi : i < r) (a b : I) :
+    dist (arcPoint r i a) (arcPoint r i b) = dist a b / r := by
+  have hr : (0 : ℝ) < r := by exact_mod_cast (Nat.zero_le i).trans_lt hi
+  simp only [Subtype.dist_eq, Real.dist_eq, coe_arcPoint hi, ← sub_div, abs_div,
+    abs_of_pos hr]
+  congr 2
+  ring
+
+section Lipschitz
+
+open scoped NNReal ENNReal BigOperators
+
+/-- The image of a subdivision arc stays within `L / n` of its initial vertex. -/
+theorem _root_.LipschitzWith.dist_arcPoint_le {X : Type*} [PseudoMetricSpace X]
+    {f : unitInterval → X} {L : ℝ≥0} (hf : LipschitzWith L f)
+    {n j : ℕ} (hj : j < n) (a : unitInterval) :
+    dist (f (arcPoint n j 0)) (f (arcPoint n j a)) ≤ (L : ℝ) / n := by
+  calc
+    _ ≤ (L : ℝ) * dist (arcPoint n j 0) (arcPoint n j a) := hf.dist_le_mul _ _
+    _ = (L : ℝ) * (dist (0 : unitInterval) a / n) := by rw [unitInterval.dist_arcPoint hj]
+    _ ≤ (L : ℝ) * (1 / (n : ℝ)) := mul_le_mul_of_nonneg_left
+      (div_le_div_of_nonneg_right (by
+        simpa [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg a.property.1] using a.property.2)
+        (Nat.cast_nonneg n)) L.val_nonneg
+    _ = (L : ℝ) / n := by ring
+
+/-- The sum of the endpoint distances of an equal subdivision is bounded by the Lipschitz
+constant on the unit interval. -/
+theorem _root_.LipschitzWith.sum_edist_arcPoint_le {X : Type*} [PseudoEMetricSpace X]
+    {f : unitInterval → X} {L : ℝ≥0} (hf : LipschitzWith L f)
+    (n : ℕ) :
+    (∑ j : Fin n, edist (f (arcPoint n j 0)) (f (arcPoint n j 1))) ≤ (L : ℝ≥0∞) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · simp
+  have hnr : (0 : ℝ) < n := by exact_mod_cast hn
+  calc
+    _ ≤ ∑ _j : Fin n, ENNReal.ofReal ((L : ℝ) / n) := by
+      refine Finset.sum_le_sum fun j _ ↦ ?_
+      have h01 : dist (0 : unitInterval) 1 = 1 := by
+        norm_num [Subtype.dist_eq, Real.dist_eq, Icc.coe_zero, Icc.coe_one]
+      calc
+        _ ≤ (L : ℝ≥0∞) * edist (arcPoint n j 0) (arcPoint n j 1) := hf.edist_le_mul _ _
+        _ = _ := by
+          rw [edist_dist, dist_arcPoint j.isLt, h01, ← ENNReal.ofReal_coe_nnreal,
+            ← ENNReal.ofReal_mul (p := (L : ℝ)) L.val_nonneg]
+          congr 1
+          ring
+    _ = (L : ℝ≥0∞) := by
+      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg n),
+        mul_div_cancel₀ _ hnr.ne', ENNReal.ofReal_coe_nnreal]
+
+end Lipschitz
 
 @[fun_prop]
 theorem continuous_arcPoint (r i : ℕ) : Continuous (arcPoint r i) := by
