@@ -12,6 +12,7 @@ public import TauCeti.Analysis.StarAlgebra.GNS.Basic
 import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Topology.Algebra.Order.Floor
 import Mathlib.Topology.ContinuousMap.Polynomial
+import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.StarAlgebra.GNS.AutomaticContinuity
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
@@ -164,6 +165,7 @@ theorem eval_polynomialEquiv_star (p : Poly) (t : ℝ) :
     Polynomial.eval₂_at_apply, Complex.conj_ofReal]
 
 /-- Restriction to `[-1, 1]` commutes with the involutions. -/
+@[simp]
 theorem toContinuousMap_star (p : Poly) :
     toContinuousMap (star p) = star (toContinuousMap p) := by
   ext t
@@ -318,11 +320,6 @@ theorem exists_inner_ne_gaussianFunctional {H : Type*} [NormedAddCommGroup H]
     [MulHomClass F Poly (H →L[ℂ] H)] (π : F) (ξ : H) :
     ∃ p : Poly, ⟪ξ, π p ξ⟫_ℂ ≠ gaussianFunctional p := by
   by_contra! h
-  have hpow : ∀ n : ℕ, π (X ^ (n + 1)) = π X ^ (n + 1) := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih => rw [pow_succ, map_mul, ih, ← pow_succ]
   obtain ⟨n, hn⟩ := ((tendsto_add_atTop_nat 1).eventually
     (eventually_mul_pow_lt_norm_classMap_X_pow_sq (‖ξ‖ ^ 2) (‖π X‖ ^ 2))).exists
   rw [norm_classMap_X_pow_sq] at hn
@@ -333,7 +330,7 @@ theorem exists_inner_ne_gaussianFunctional {H : Type*} [NormedAddCommGroup H]
             Real.norm_of_nonneg (Real.Gamma_pos_of_pos (by positivity)).le]
       _ = ‖⟪ξ, π (X ^ (2 * n + 1 + 1)) ξ⟫_ℂ‖ := by rw [h]; ring_nf
       _ ≤ ‖ξ‖ * (‖π X‖ ^ (2 * n + 1 + 1) * ‖ξ‖) := by
-          rw [hpow]
+          rw [map_pow_succ]
           refine (norm_inner_le_norm _ _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
           exact ((π X ^ (2 * n + 1 + 1)).le_opNorm ξ).trans
             (mul_le_mul_of_nonneg_right (norm_pow_le' _ (Nat.succ_pos _)) (norm_nonneg _))
