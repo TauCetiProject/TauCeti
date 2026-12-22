@@ -57,6 +57,7 @@ and the **sign** `ε(g) = det g = ±1` is an integer. The rotation `r_θ = exp(�
   elements.
 * `TauCeti.orthogonalRotation_zero`, `TauCeti.orthogonalRotation_add`,
   `TauCeti.orthogonalRotation_inv`: the rotations form a one-parameter subgroup of `O(2)`.
+* `TauCeti.norm_orthogonalPhase`: the phase has absolute value one.
 * `TauCeti.orthogonalPhase_mul`: `z(gh) = z(g) z(h) ^ (det g)`.
 * `TauCeti.orthogonalComplexMatrix_eq_of_det_eq_one`: the complex matrix of a rotation.
 -/
@@ -260,6 +261,13 @@ theorem orthogonalPhase_mul_conj (g : orthogonalGroup (Fin 2) ℝ) :
   have h := ofReal_sq_add_ofReal_sq_of_mem_orthogonalGroup_fin_two g.property
   rw [conj_orthogonalPhase, orthogonalPhase_def]
   linear_combination h - ((g : Matrix (Fin 2) (Fin 2) ℝ) 1 0 : ℂ) ^ 2 * I_sq
+
+/-- The phase has absolute value one. -/
+@[simp]
+theorem norm_orthogonalPhase (g : orthogonalGroup (Fin 2) ℝ) : ‖orthogonalPhase g‖ = 1 := by
+  have h := congrArg (fun w : ℂ ↦ ‖w‖) (orthogonalPhase_mul_conj g)
+  simp only [norm_mul, Complex.norm_conj, norm_one] at h
+  nlinarith [norm_nonneg (orthogonalPhase g)]
 
 /-- The phase is nonzero. -/
 theorem orthogonalPhase_ne_zero (g : orthogonalGroup (Fin 2) ℝ) : orthogonalPhase g ≠ 0 :=

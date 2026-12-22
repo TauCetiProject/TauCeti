@@ -44,7 +44,7 @@ nonzero, `M` is isomorphic to `D_p(μ)`, and if it is zero, `M` is finite-dimens
 
 * `TauCeti.GKModule.IsIrreducible.exists_compactWeightSpace_eq_span_singleton`,
   `TauCeti.GKModule.IsIrreducible.finrank_compactWeightSpace_le_one`: the compact weights of an
-  irreducible admissible module have multiplicity at most one.
+  irreducible admissible module with compact weights have multiplicity at most one.
 * `TauCeti.GKModule.IsIrreducible.finiteDimensional_or_principalSeries_or_discreteSeries`: the
   classification, for modules that have compact weights.
 * `TauCeti.GKModule.IsCompatible.finiteDimensional_or_principalSeries_or_discreteSeries`: the
@@ -157,7 +157,7 @@ private theorem lift_ρ (hw : IsWeightFamily M S δ k w) (hS : ∀ ℓ, -ℓ ∈
   rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup g.property with hg | hg
   · rw [orthogonalSign_of_det_eq_one hg, mem_compactWeightSpace_iff.1 (hw.mem hℓ) g hg]
     simp
-  · obtain ⟨r, hr, rfl⟩ := exists_eq_mul_orthogonalDiagonalReflection hg
+  · obtain ⟨r, hr, rfl⟩ := exists_eq_mul_orthogonalDiagonalReflection hg 1
     rw [orthogonalSign_of_det_eq_neg_one hg, map_mul, mul_apply_eq_comp, hw.reflect hℓ, map_smul,
       mem_compactWeightSpace_iff.1 (hw.mem ((hS ℓ).2 hℓ)) r hr, orthogonalPhase_mul]
     simp
@@ -191,8 +191,7 @@ private theorem exists_discreteSeriesHom {m : ℕ} (h : M.HasCompactWeights)
     map_ρ := fun g x ↦ ?_ }, fun _ ↦ rfl⟩
   refine (congrArg (lift m μ w) (discreteSeriesGKModule_ρ_apply_coe m μ g x)).trans ?_
   refine Eq.trans ?_ (lift_ρ hw hS g (mem_discreteSeries_iff.1 x.property))
-  rw [ZMod.val_zero, pow_zero, one_smul]
-  rfl
+  rw [ZMod.val_zero, pow_zero, one_smul, LieSubmodule.incl_coe, Submodule.subtype_apply]
 
 end Lift
 
@@ -232,15 +231,6 @@ private def LadderCloses (M : GKModule (orthogonalAd (Fin 2)) V) (k : ℂ) (m : 
   (m = 1 ∧ M.ρ (orthogonalDiagonalReflection ℝ 1) ⁅compactCartanY, v⁆ =
     ((-1 : ℂ) ^ δ.val) • ((k - 1) / 2) • v) ∨
   (1 ≤ m ∧ k = m ∧ ⁅compactCartanY, v⁆ = 0)
-
-/-- The weights of the family are `m + 2n` and `-(m + 2n)`. -/
-private theorem exists_eq_of_mem_discreteSeriesWeights {m : ℕ} {ℓ : ℤ}
-    (hℓ : ℓ ∈ discreteSeriesWeights m) :
-    ∃ n : ℕ, ℓ = (m + 2 * n : ℕ) ∨ ℓ = -(m + 2 * n : ℕ) := by
-  rw [mem_discreteSeriesWeights] at hℓ
-  rcases abs_cases ℓ with h' | h'
-  · exact ⟨((ℓ - m) / 2).toNat, .inl (by omega)⟩
-  · exact ⟨((-ℓ - m) / 2).toNat, .inr (by omega)⟩
 
 private theorem ladderFamily_neg_natCast {k : ℂ} {m : ℕ} {δ : ZMod 2} {v : V}
     (hclose : LadderCloses M k m δ v) (n : ℕ) : ladderFamily M k m δ v (-(m + 2 * n : ℕ)) =
@@ -320,14 +310,6 @@ private theorem isWeightFamily_ladderFamily (h : M.HasCompactWeights) {k : ℂ}
 
 /-! ### Finding a ladder that closes -/
 
-/-- The weights of the principal series of parity `m ≤ 1` are the `ℓ ≡ m mod 2` with `|ℓ| ≥ m`. -/
-private theorem principalSeriesWeights_natCast {m : ℕ} (hm : m ≤ 1) :
-    principalSeriesWeights (m : ZMod 2) = discreteSeriesWeights m := by
-  ext ℓ
-  rw [mem_principalSeriesWeights, mem_discreteSeriesWeights, ← Int.cast_natCast (R := ZMod 2),
-    ZMod.intCast_eq_intCast_iff']
-  rcases abs_cases ℓ with h | h <;> push_cast <;> omega
-
 /-- A root `k` of `k (k - 2) / 4 = c` with real part at least `1`. -/
 private theorem exists_root (c : ℂ) : ∃ k : ℂ, k * (k - 2) / 4 = c ∧ 1 ≤ k.re := by
   obtain ⟨s, hs⟩ := IsAlgClosed.exists_pow_nat_eq (4 * c + 1) two_pos
@@ -371,7 +353,7 @@ private theorem exists_ladderCloses_one (h : M.HasCompactWeights) {k : ℂ}
     (hc : ∀ v : V, gl2Casimir V v = (k * (k - 2) / 4) • v) {v : V}
     (hv : v ∈ M.compactWeightSpace (1 : ℕ)) (hv0 : v ≠ 0) :
     ∃ (δ : ZMod 2) (w : V), w ≠ 0 ∧ w ∈ M.compactWeightSpace (1 : ℕ) ∧ LadderCloses M k 1 δ w := by
-  let A := M.ρ (orthogonalDiagonalReflection ℝ 1)
+  set A := M.ρ (orthogonalDiagonalReflection ℝ 1) with hAdef
   have hT : A ⁅compactCartanY, A ⁅compactCartanY, v⁆⁆ = ((k - 1) / 2) ^ 2 • v := by
     rw [ρ_orthogonalDiagonalReflection_lie_compactCartanY,
       ρ_orthogonalDiagonalReflection_apply_self, h.lie_compactCartanX_lie_compactCartanY (hc _) hv]
@@ -386,8 +368,7 @@ private theorem exists_ladderCloses_one (h : M.HasCompactWeights) {k : ℂ}
     refine ⟨0, A ⁅compactCartanY, v⁆ + ((k - 1) / 2) • v,
       fun h0 ↦ hA (eq_neg_of_add_eq_zero_left h0),
       add_mem hmem (Submodule.smul_mem _ _ hv), .inr (.inl ⟨rfl, ?_⟩)⟩
-    change A _ = _
-    rw [lie_add, map_add, hT, lie_smul, map_smul]
+    rw [← hAdef, lie_add, map_add, hT, lie_smul, map_smul]
     simp only [ZMod.val_zero, pow_zero, one_smul]
     module
 
@@ -441,13 +422,6 @@ section Classification
 
 variable {k μ : ℂ} {m : ℕ} {δ : ZMod 2} {v : V}
 
-private theorem add_natCast_ne_zero (hk : 1 ≤ k.re) (n : ℕ) : k + n ≠ 0 := by
-  intro h
-  have := congrArg re h
-  rw [add_re, natCast_re, zero_re] at this
-  have := n.cast_nonneg (α := ℝ)
-  linarith
-
 /-- A ladder that closes at a weight `m ≤ 1` gives a map from the principal series onto an
 irreducible module. -/
 private theorem exists_surjective_principalSeriesHom (hM : M.IsIrreducible)
@@ -456,8 +430,10 @@ private theorem exists_surjective_principalSeriesHom (hM : M.IsIrreducible)
     (hv0 : v ≠ 0) (hv : v ∈ M.compactWeightSpace m) (hclose : LadderCloses M k m δ v) :
     ∃ φ : Hom (principalSeriesGKModule (m : ZMod 2) δ k μ) M, Function.Surjective φ ∧
       Submodule.span ℂ (ladderFamily M k m δ v '' discreteSeriesWeights m) = ⊤ := by
-  have hw := isWeightFamily_ladderFamily h hc hv (fun n ↦ add_natCast_ne_zero hk _) hclose
-  have hS := principalSeriesWeights_natCast hm
+  have hk' (n : ℕ) : k + n ≠ 0 :=
+    ne_zero_of_re_pos (by simp; linarith [n.cast_nonneg (α := ℝ)])
+  have hw := isWeightFamily_ladderFamily h hc hv (fun n ↦ hk' _) hclose
+  have hS := principalSeriesWeights_natCast_eq_discreteSeriesWeights hm
   rw [← hS] at hw
   obtain ⟨φ, hφ⟩ := exists_principalSeriesHom h hw hμ
   have hmem : (m : ℤ) ∈ principalSeriesWeights (m : ZMod 2) := by simp
@@ -477,10 +453,8 @@ private theorem exists_bijective_discreteSeriesHom (hM : M.IsIrreducible)
     (hv0 : v ≠ 0) (hv : v ∈ M.compactWeightSpace m) (hY : ⁅compactCartanY, v⁆ = 0) :
     ∃ φ : Hom (discreteSeriesGKModule m μ) M, Function.Bijective φ ∧
       Submodule.span ℂ (ladderFamily M m m 0 v '' discreteSeriesWeights m) = ⊤ := by
-  have hk : 1 ≤ (m : ℂ).re := by
-    rw [natCast_re]
-    exact_mod_cast hm
-  have hw := isWeightFamily_ladderFamily h hc hv (fun n ↦ add_natCast_ne_zero hk _)
+  have hk' (n : ℕ) : (m : ℂ) + n ≠ 0 := by exact_mod_cast (by omega : m + n ≠ 0)
+  have hw := isWeightFamily_ladderFamily h hc hv (fun n ↦ hk' _)
     (.inr (.inr ⟨hm, rfl, hY⟩) : LadderCloses M m m 0 v)
   obtain ⟨φ, hφ⟩ := exists_discreteSeriesHom h hw hμ
   have hmem : (m : ℤ) ∈ discreteSeriesWeights m := by simp
@@ -569,8 +543,8 @@ theorem IsIrreducible.finiteDimensional_or_principalSeries_or_discreteSeries
     (ladder_mem hv (N + 1)) hY
   exact .inr (.inr ⟨_, μ, by omega, φ, hφ⟩)
 
-/-- **The compact weights of an irreducible admissible `(𝔤𝔩₂(ℂ), O(2))`-module have multiplicity at
-most one**: each compact weight space is spanned by one vector. -/
+/-- **The compact weights of an irreducible admissible `(𝔤𝔩₂(ℂ), O(2))`-module that has compact
+weights have multiplicity at most one**: each compact weight space is spanned by one vector. -/
 theorem IsIrreducible.exists_compactWeightSpace_eq_span_singleton
     (hM : M.IsIrreducible) (hadm : M.ρ.HasFiniteMultiplicities) (h : M.HasCompactWeights) (ℓ : ℤ) :
     ∃ u : V, M.compactWeightSpace ℓ = ℂ ∙ u := by
@@ -578,7 +552,9 @@ theorem IsIrreducible.exists_compactWeightSpace_eq_span_singleton
   obtain ⟨μ, hμ⟩ := hM.exists_one_lie_eq_smul hadm
   obtain ⟨c, hc⟩ := hM.exists_gl2Casimir_eq_smul hadm
   obtain ⟨k, m, δ, v, rfl, hk, hv0, hv, hclose, hcases⟩ := exists_ladderCloses h hc
-  have hw := isWeightFamily_ladderFamily h hc hv (fun n ↦ add_natCast_ne_zero hk _) hclose
+  have hk' (n : ℕ) : k + n ≠ 0 :=
+    ne_zero_of_re_pos (by simp; linarith [n.cast_nonneg (α := ℝ)])
+  have hw := isWeightFamily_ladderFamily h hc hv (fun n ↦ hk' _) hclose
   have hspan : Submodule.span ℂ (ladderFamily M k m δ v '' discreteSeriesWeights m) = ⊤ := by
     rcases hcases with hm | ⟨rfl, rfl, hY⟩
     · exact (exists_surjective_principalSeriesHom hM h hμ hc hk hm hv0 hv hclose).choose_spec.2
@@ -602,8 +578,8 @@ theorem IsIrreducible.exists_compactWeightSpace_eq_span_singleton
   have hbℓ : b ∈ M.compactWeightSpace ℓ := by simpa using sub_mem hx (huℓ ha)
   rwa [Submodule.disjoint_def.1 (h.iSupIndep_compactWeightSpace ℓ) b hbℓ hb, add_zero]
 
-/-- The compact weight spaces of an irreducible admissible `(𝔤𝔩₂(ℂ), O(2))`-module are at most
-one-dimensional. -/
+/-- The compact weight spaces of an irreducible admissible `(𝔤𝔩₂(ℂ), O(2))`-module that has compact
+weights are at most one-dimensional. -/
 theorem IsIrreducible.finrank_compactWeightSpace_le_one
     (hM : M.IsIrreducible) (hadm : M.ρ.HasFiniteMultiplicities) (h : M.HasCompactWeights) (ℓ : ℤ) :
     Module.finrank ℂ (M.compactWeightSpace ℓ) ≤ 1 := by

@@ -161,7 +161,7 @@ theorem ρ_gl2Casimir (M : GKModule (orthogonalAd (Fin 2)) V) (g : orthogonalGro
     simp [hz]
   rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup g.property with hg | hg
   · exact hrot hg v
-  obtain ⟨r, hr, rfl⟩ := exists_eq_mul_orthogonalDiagonalReflection hg
+  obtain ⟨r, hr, rfl⟩ := exists_eq_mul_orthogonalDiagonalReflection hg 1
   rw [map_mul, mul_apply_eq_comp, mul_apply_eq_comp, ← hrot hr]
   congr 1
   simp only [gl2Casimir_apply, map_smul, map_add, M.map_lie,

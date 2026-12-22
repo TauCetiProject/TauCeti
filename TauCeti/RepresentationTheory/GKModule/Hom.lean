@@ -129,11 +129,8 @@ theorem mem_ker {φ : Hom M N} {v : V} : v ∈ φ.ker ↔ φ v = 0 :=
 
 /-- A morphism of `(𝔤, K)`-modules is injective exactly when its kernel is `⊥`. -/
 theorem ker_eq_bot_iff {φ : Hom M N} : φ.ker = ⊥ ↔ Function.Injective φ := by
-  rw [injective_iff_map_eq_zero]
-  exact ⟨fun h v hv ↦ GKSubmodule.mem_bot.1 (h ▸ mem_ker.2 hv),
-    fun h ↦ GKSubmodule.ext fun v ↦ by
-      rw [mem_ker, GKSubmodule.mem_bot]
-      exact ⟨h v, fun hv ↦ by rw [hv, map_zero]⟩⟩
+  rw [← GKSubmodule.toLieSubmodule_inj, GKSubmodule.toLieSubmodule_bot]
+  exact LieModuleHom.ker_eq_bot (f := φ.toLieModuleHom)
 
 /-- The **range** of a morphism of `(𝔤, K)`-modules, a `(𝔤, K)`-submodule. -/
 def range (φ : Hom M N) : GKSubmodule N where
@@ -147,9 +144,9 @@ theorem mem_range {φ : Hom M N} {w : W} : w ∈ φ.range ↔ ∃ v, φ v = w :=
   LieModuleHom.mem_range _ _
 
 /-- A morphism of `(𝔤, K)`-modules is surjective exactly when its range is `⊤`. -/
-theorem range_eq_top_iff {φ : Hom M N} : φ.range = ⊤ ↔ Function.Surjective φ :=
-  ⟨fun h w ↦ mem_range.1 (h ▸ GKSubmodule.mem_top w),
-    fun h ↦ GKSubmodule.ext fun w ↦ iff_of_true (mem_range.2 (h w)) (GKSubmodule.mem_top w)⟩
+theorem range_eq_top_iff {φ : Hom M N} : φ.range = ⊤ ↔ Function.Surjective φ := by
+  rw [← GKSubmodule.toLieSubmodule_inj, GKSubmodule.toLieSubmodule_top]
+  exact LieModuleHom.range_eq_top (f := φ.toLieModuleHom)
 
 variable (M) in
 /-- The identity morphism. -/

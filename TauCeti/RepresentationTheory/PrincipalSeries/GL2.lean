@@ -51,6 +51,8 @@ in Casselman's embedding of the discrete series.
 * `TauCeti.gl2Casimir_principalSeries`: its Casimir operator is `k (k - 2) / 4`.
 * `TauCeti.discreteSeries_le_principalSeries`: `D_k(μ)` is a Lie submodule of the principal series
   of parity `k`.
+* `TauCeti.principalSeriesWeights_natCast_eq_discreteSeriesWeights`: for `m ≤ 1` the weights of
+  the principal series of parity `m` are those of `D_m`.
 * `TauCeti.discreteSeries_one_eq_principalSeries`: at `k = 1` the odd principal series is
   `D₁(μ)`.
 * `TauCeti.eq_bot_or_eq_principalSeries`: when `k` is not an integer of parity `ε`, the principal
@@ -187,6 +189,15 @@ theorem discreteSeries_le_principalSeries (k : ℕ) (μ : ℂ) :
   rw [mem_principalSeriesWeights, ← Int.cast_natCast (R := ZMod 2),
     ZMod.intCast_eq_intCast_iff']
   exact_mod_cast hj
+
+/-- The weights of the principal series of parity `m ≤ 1` are those of `D_m`, the `ℓ ≡ m mod 2`
+with `|ℓ| ≥ m`. -/
+theorem principalSeriesWeights_natCast_eq_discreteSeriesWeights {m : ℕ} (hm : m ≤ 1) :
+    principalSeriesWeights (m : ZMod 2) = discreteSeriesWeights m := by
+  ext ℓ
+  rw [mem_principalSeriesWeights, mem_discreteSeriesWeights, ← Int.cast_natCast (R := ZMod 2),
+    ZMod.intCast_eq_intCast_iff']
+  rcases abs_cases ℓ with h | h <;> push_cast <;> omega
 
 /-- At `k = 1` the odd principal series is `D₁(μ)`, the sum of the limits of discrete series
 `D₁^±`: every odd weight `ℓ` has `|ℓ| ≥ 1`. -/

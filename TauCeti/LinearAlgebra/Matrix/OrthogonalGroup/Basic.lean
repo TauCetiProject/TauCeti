@@ -39,6 +39,8 @@ are the orthogonal matrices.
   is `1` or `-1`.
 * `TauCeti.det_orthogonalDiagonalReflection`: the diagonal reflection has determinant `-1`.
 * `TauCeti.orthogonalDiagonalReflection_mul_self`: the diagonal reflection is an involution.
+* `TauCeti.exists_eq_mul_orthogonalDiagonalReflection`: an orthogonal matrix of determinant `-1`
+  is one of determinant `1` times a diagonal reflection.
 * `Matrix.permMatrix_mem_orthogonalGroup`: a permutation matrix is orthogonal.
 * `Matrix.mem_orthogonalGroup_iff_dotProduct_mulVec`: a matrix is orthogonal exactly when it
   preserves the dot product.
@@ -121,6 +123,18 @@ theorem orthogonalDiagonalReflection_mul_self (i : n) :
   congr 1
   funext j
   by_cases hj : j = i <;> simp [hj]
+
+variable {R} in
+/-- An orthogonal matrix of determinant `-1` is an orthogonal matrix of determinant `1` followed by
+the diagonal reflection negating the coordinate `i`. -/
+theorem exists_eq_mul_orthogonalDiagonalReflection {g : Matrix.orthogonalGroup n R}
+    (hg : (g : Matrix n n R).det = -1) (i : n) :
+    ∃ r : Matrix.orthogonalGroup n R, (r : Matrix n n R).det = 1 ∧
+      g = r * orthogonalDiagonalReflection R i := by
+  refine ⟨g * orthogonalDiagonalReflection R i, ?_, by
+    rw [mul_assoc, orthogonalDiagonalReflection_mul_self, mul_one]⟩
+  rw [Submonoid.coe_mul, Matrix.det_mul, hg, det_orthogonalDiagonalReflection, neg_one_mul,
+    neg_neg]
 
 end DiagonalReflection
 

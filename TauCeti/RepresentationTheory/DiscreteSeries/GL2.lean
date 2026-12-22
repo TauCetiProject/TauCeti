@@ -37,6 +37,7 @@ definitions accept every `k : ℕ`, but only `k ≥ 1` gives a discrete series o
 
 * `TauCeti.one_lie_discreteSeries`: the central scalar of `D_k(μ)` is `μ`.
 * `TauCeti.gl2Casimir_discreteSeries`: the Casimir operator of `D_k(μ)` is `k (k - 2) / 4`.
+* `TauCeti.exists_eq_of_mem_discreteSeriesWeights`: the weights of `D_k(μ)` are the `±(k + 2n)`.
 * `TauCeti.discreteSeries_eq_sup`: `D_k(μ)` is the sum of its two rays.
 * `TauCeti.CompactWeightModule.reflection_mem_negativeDiscreteSeries_iff`: the reflection
   interchanges the two rays.
@@ -118,6 +119,15 @@ theorem neg_mem_discreteSeriesWeights_iff {k : ℕ} {ℓ : ℤ} :
     -ℓ ∈ discreteSeriesWeights k ↔ ℓ ∈ discreteSeriesWeights k := by
   simp only [mem_discreteSeriesWeights, abs_neg]
   omega
+
+/-- The weights of `D_k` are the `k + 2n` and the `-(k + 2n)`, for `n : ℕ`. -/
+theorem exists_eq_of_mem_discreteSeriesWeights {k : ℕ} {ℓ : ℤ}
+    (hℓ : ℓ ∈ discreteSeriesWeights k) :
+    ∃ n : ℕ, ℓ = (k + 2 * n : ℕ) ∨ ℓ = -(k + 2 * n : ℕ) := by
+  rw [mem_discreteSeriesWeights] at hℓ
+  rcases abs_cases ℓ with h' | h'
+  · exact ⟨((ℓ - k) / 2).toNat, .inl (by omega)⟩
+  · exact ⟨((-ℓ - k) / 2).toNat, .inr (by omega)⟩
 
 /-- The weights of `D_k` are those of its two rays. -/
 theorem discreteSeriesWeights_eq_union (k : ℕ) :
