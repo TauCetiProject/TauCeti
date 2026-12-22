@@ -39,6 +39,8 @@ uniformly to the identity and `x i ∘ r i → y` uniformly
   function, with a junk value when the function is not càdlàg.
 * `TauCeti.CadlagUnit.j1Dist`: Billingsley's distance.
 * `TauCeti.CadlagUnit.instMetricSpace`: the metric space structure with distance `j1Dist`.
+* `TauCeti.CadlagUnit.dist_le_of_orderIso`, `TauCeti.CadlagUnit.exists_orderIso_of_dist_lt`: bounds
+  on the distance from time changes, and time changes from bounds on the distance.
 * `TauCeti.CadlagUnit.tendsto_iff_exists_orderIso`: J1 convergence through time changes.
 
 ## References
@@ -346,6 +348,34 @@ noncomputable instance instPseudoMetricSpace : PseudoMetricSpace (CadlagUnit E) 
 
 /-- The distance between paths is Billingsley's J1 distance. -/
 theorem dist_eq_j1Dist (f g : CadlagUnit E) : dist f g = j1Dist f g := (rfl)
+
+/-- Any time change bounds the J1 distance. -/
+theorem dist_le_of_orderIso {f g : CadlagUnit E} {c : ℝ} (r : I ≃o I)
+    (hr : ∀ t, dist (r t) t ≤ c) (h : ∀ t, dist (f t) (g (r t)) ≤ c) : dist f g ≤ c := by
+  have hc : 0 ≤ c := dist_nonneg.trans (hr 0)
+  rw [← edist_le_ofReal hc]
+  exact edist_le_of_orderIso r (fun t ↦ (edist_le_ofReal hc).2 (hr t))
+    fun t ↦ (edist_le_ofReal hc).2 (h t)
+
+/-- The J1 distance is at most the uniform one. -/
+theorem dist_le_of_forall_dist_le {f g : CadlagUnit E} {c : ℝ}
+    (h : ∀ t, dist (f t) (g t) ≤ c) : dist f g ≤ c :=
+  dist_le_of_orderIso (OrderIso.refl I) (by simpa using dist_nonneg.trans (h 0)) h
+
+/-- A strict bound on the J1 distance is realized by a time change. -/
+theorem exists_orderIso_of_dist_lt {f g : CadlagUnit E} {c : ℝ} (h : dist f g < c) :
+    ∃ r : I ≃o I, (∀ t, dist (r t) t < c) ∧ ∀ t, dist (f t) (g (r t)) < c := by
+  simpa only [edist_lt_ofReal] using exists_orderIso_of_edist_lt (edist_lt_ofReal.2 h)
+
+/-- Time changes fix the initial time, so initial values are at most the J1 distance apart. -/
+theorem dist_apply_zero_le (f g : CadlagUnit E) : dist (f 0) (g 0) ≤ dist f g := by
+  rw [← edist_le_ofReal dist_nonneg, ← edist_dist]
+  exact edist_apply_zero_le f g
+
+/-- Time changes fix the final time, so final values are at most the J1 distance apart. -/
+theorem dist_apply_one_le (f g : CadlagUnit E) : dist (f 1) (g 1) ≤ dist f g := by
+  rw [← edist_le_ofReal dist_nonneg, ← edist_dist]
+  exact edist_apply_one_le f g
 
 /-- The J1 distance between constant paths is the distance of their values. -/
 @[simp] theorem dist_const_const (a b : E) : dist (const a) (const b) = dist a b :=

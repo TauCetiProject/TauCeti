@@ -28,7 +28,7 @@ These examples check the statements of `TauCeti.Probability.Process.SkorokhodSpa
 -/
 
 open Filter Set TauCeti.Cadlag Topology
-open scoped ENNReal NNReal unitInterval
+open scoped NNReal unitInterval
 
 public noncomputable section
 
@@ -73,13 +73,11 @@ theorem tendsto_cutoff : Tendsto cutoff (𝓝 1) (𝓝 (cutoff 1)) := by
 distance `1`: a time change of `[0, 1]` sends some time before `1` to `a`. -/
 theorem dist_restrictUnit_cutoff {a : ℝ≥0} (ha : a < 1) :
     dist (restrictUnit 1 (cutoff 1)) (restrictUnit 1 (cutoff a)) = 1 := by
-  suffices h : edist (restrictUnit 1 (cutoff 1)) (restrictUnit 1 (cutoff a)) = 1 by
-    rw [dist_edist, h, ENNReal.toReal_one]
-  refine le_antisymm (CadlagUnit.edist_le_of_forall_edist_le fun s ↦ ?_)
+  refine le_antisymm (CadlagUnit.dist_le_of_forall_dist_le fun s ↦ ?_)
     (le_of_not_gt fun h ↦ ?_)
   · simp only [restrictUnit_apply, cutoff_apply]
-    split_ifs <;> simp [edist_dist]
-  · obtain ⟨r, -, hr⟩ := CadlagUnit.exists_orderIso_of_edist_lt h
+    split_ifs <;> simp
+  · obtain ⟨r, -, hr⟩ := CadlagUnit.exists_orderIso_of_dist_lt h
     obtain ⟨u, rfl⟩ := unitInterval.mem_range_toNNReal.2 ha.le
     rw [← unitInterval.toNNReal_one, unitInterval.strictMono_toNNReal.lt_iff_lt] at ha
     have hu : ¬1 ≤ unitInterval.toNNReal (r.symm u) := by
@@ -87,7 +85,7 @@ theorem dist_restrictUnit_cutoff {a : ℝ≥0} (ha : a < 1) :
       have : r.symm u < 1 := h1 ▸ r.symm.strictMono ha
       rwa [not_le, ← unitInterval.toNNReal_one, unitInterval.strictMono_toNNReal.lt_iff_lt]
     have := hr (r.symm u)
-    simp [cutoff_apply, hu, edist_dist] at this
+    simp [cutoff_apply, hu] at this
 
 /-- The restrictions of `1_{[0, a)}` to `[0, 1]` do not tend to that of `1_{[0, 1)}` as
 `a ↑ 1`. -/
