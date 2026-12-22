@@ -109,8 +109,8 @@ end IsLocalization
 
 namespace Ideal
 
-/-- In a reduced commutative semiring, localizing away from all minimal primes is localization at the
-nonzerodivisors. This is the nonzerodivisor criterion in the reduced order decomposition of
+/-- In a reduced commutative semiring, localizing away from all minimal primes is localization
+at the nonzerodivisors. This is the nonzerodivisor criterion in the reduced order decomposition of
 Paul-Lez/GromovWitten, `GromovWitten/Algebra/ReducedOrderSum.lean` (Apache 2.0). -/
 theorem sInfPrimeCompl_minimalPrimes_eq_nonZeroDivisors (R : Type*) [CommSemiring R] [IsReduced R] :
     Ideal.sInfPrimeCompl (minimalPrimes R) (fun p hp ↦ hp.isPrime) = nonZeroDivisors R := by
