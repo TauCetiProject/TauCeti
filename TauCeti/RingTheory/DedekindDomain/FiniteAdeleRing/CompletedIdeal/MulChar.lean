@@ -55,9 +55,11 @@ theorem quotientCompletedIdealMulChar_apply_units (hN₀ : N ≠ ⊥) (χ : (R �
 @[simp]
 theorem quotientCompletedIdealMulChar_apply_quotientEquivQuotientCompletedIdeal (hN₀ : N ≠ ⊥)
     (χ : (R ⧸ N)ˣ →* Circle) (u : (R ⧸ N)ˣ) :
-    quotientCompletedIdealMulChar K hN₀ χ
-        (Units.map (quotientEquivQuotientCompletedIdeal K hN₀).toMonoidHom u) = χ u := by
-  rw [quotientCompletedIdealMulChar_apply_units]
+    quotientCompletedIdealMulChar K hN₀ χ (quotientEquivQuotientCompletedIdeal K hN₀ u) =
+      χ u := by
+  rw [show quotientEquivQuotientCompletedIdeal K hN₀ u =
+      Units.map (quotientEquivQuotientCompletedIdeal K hN₀).toMonoidHom u from rfl,
+    quotientCompletedIdealMulChar_apply_units]
   congr 2
   ext
   simp
