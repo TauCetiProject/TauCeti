@@ -5,11 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
-public import Mathlib.Topology.FiberBundle.Constructions
-public import Mathlib.Topology.VectorBundle.Hom
+public import Mathlib.Geometry.Manifold.VectorBundle.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
-import TauCeti.Topology.VectorBundle.Coordinates
 import TauCeti.Topology.VectorBundle.Hom
 
 /-!
@@ -51,6 +48,8 @@ Joint atlases of two bundles exist on every compact Hausdorff manifold
 * `TauCeti.FiniteBundleAtlas.coord_prod`, `TauCeti.FiniteBundleAtlas.coord_hom`,
   `TauCeti.FiniteBundleAtlas.coord_hom_apply`, `TauCeti.FiniteBundleAtlas.coord_tangentHom`: the
   chart readings of sections of the derived bundles.
+* `TauCeti.FiniteBundleAtlas.differentiableAt_coord_tangentHom_apply`: the reading of a
+  differentiable one-form evaluated at a fixed model vector is differentiable.
 * `TauCeti.FiniteBundleAtlas.coord_tangentHom_prod`: a one-form with values in `V ×ᵇ V'` is read
   in the charts of `A.prod h` as the `prod` of the readings of its components.
 * `TauCeti.FiniteBundleAtlas.coord_hom_eq_coordChange`,
@@ -58,9 +57,11 @@ Joint atlases of two bundles exist on every compact Hausdorff manifold
   section of the hom bundle in two charts differ by the coordinate changes of both bundles, which
   for a `V`-valued one-form are the derivative of the chart transition and the coordinate change
   of `V` (`TauCeti.FiniteBundleAtlas.fderiv_transition`).
-* `TauCeti.FiniteBundleAtlas.chart_tangentHom`, `TauCeti.FiniteBundleAtlas.image_tangentHom`,
+* `TauCeti.FiniteBundleAtlas.center_tangentHom`, `TauCeti.FiniteBundleAtlas.chart_tangentHom`,
+  `TauCeti.FiniteBundleAtlas.image_tangentHom`,
   `TauCeti.FiniteBundleAtlas.overlap_tangentHom`, `TauCeti.FiniteBundleAtlas.transition_tangentHom`:
-  the atlas of `V`-valued one-forms has the charts, chart images, overlaps and transitions of `A`.
+  the atlas of `V`-valued one-forms has the same centres, charts, chart images, overlaps and
+  transitions as `A`.
 -/
 
 public section
@@ -307,6 +308,12 @@ abbrev tangentHom :
     FiniteBundleAtlas E M (E →L[ℝ] F) (fun x ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x) :=
   A.tangent.hom A.closure_dom_subset_baseSet
 
+/-- The chart centres of the atlas of `V`-valued one-forms are those of `A`. -/
+@[simp]
+theorem center_tangentHom (i : Fin A.n) : A.tangentHom.center i = A.center i :=
+  (A.tangent.hom_center (𝕜 := ℝ) A.closure_dom_subset_baseSet i).trans
+    (A.ofBaseSet_center A.closure_dom_subset_source i)
+
 /-- The charts of the atlas of `V`-valued one-forms are those of `A`. -/
 @[simp]
 theorem chart_tangentHom (i : Fin A.n) : A.tangentHom.chart i = A.chart i :=
@@ -316,6 +323,14 @@ theorem chart_tangentHom (i : Fin A.n) : A.tangentHom.chart i = A.chart i :=
 @[simp]
 theorem image_tangentHom (i : Fin A.n) : A.tangentHom.image i = A.image i :=
   (image_hom (A := A.tangent) i).trans (image_ofBaseSet i)
+
+/-- The image of chart `i` is read from the base set of the trivialization of `V`-valued
+one-forms. -/
+theorem image_subset_target_inter_preimage_baseSet_tangentHom (i : Fin A.n) :
+    (A.image i : Set E) ⊆
+      (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet := by
+  simpa only [image_tangentHom, chart_tangentHom] using
+    A.tangentHom.image_subset_target_inter_preimage_baseSet i
 
 /-- The chart overlaps of the atlas of `V`-valued one-forms are those of `A`. -/
 @[simp]
@@ -352,6 +367,23 @@ theorem coord_tangentHom_apply (i : Fin A.n) (ω : ∀ x, TangentSpace 𝓘(ℝ,
     A.tangentHom.coord i ω y (A.tangent.coord i v y) = A.coord i (fun x ↦ ω x (v x)) y :=
   A.tangent.coord_hom_apply A.closure_dom_subset_baseSet i ω v
     (A.tangent.mem_image.2 (A.mem_image.1 hy))
+
+/-- If a one-form is differentiable at a point, its reading evaluated at a fixed model
+vector `v` is differentiable at the corresponding chart point. -/
+theorem differentiableAt_coord_tangentHom_apply
+    [ContMDiffVectorBundle 1 (E →L[ℝ] F) (fun x ↦ TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x) 𝓘(ℝ, E)]
+    (i : Fin A.n) (v : E)
+    {η : Π x : M, TangentSpace 𝓘(ℝ, E) x →L[ℝ] V x}
+    {y : E} (hy : y ∈ (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet)
+    (hη : MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, E →L[ℝ] F)) (fun x ↦
+      TotalSpace.mk' (E →L[ℝ] F) (E := fun y ↦ TangentSpace 𝓘(ℝ, E) y →L[ℝ] V y) x (η x))
+      ((A.chart i).symm y)) :
+    DifferentiableAt ℝ (fun z ↦ A.tangentHom.coord i η z v) y := by
+  have hsymm : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, E) (A.chart i).symm y :=
+    mdifferentiableAt_atlas_symm (chart_mem_atlas E (A.center i)) hy.1
+  have hd := ((A.tangentHom.triv i).mdifferentiableAt_section_iff 𝓘(ℝ, E) η hy.2).1 hη
+  rw [funext (A.tangentHom.coord_def i η), chart_tangentHom]
+  exact (hd.comp y hsymm).differentiableAt.clm_apply (differentiableAt_const v)
 
 /-- For a `𝕜`-vector bundle `V`, the reading of the one-form `c • θ` in chart `i` is `c` times the
 reading of `θ`, for every scalar `c : 𝕜`. -/

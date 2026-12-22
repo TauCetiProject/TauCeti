@@ -124,25 +124,25 @@ path of `u`. -/
 theorem coe_componentPath_reflect_apply (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
     (s : unitInterval) :
     (hu.reflect.componentPath s : SeamedPath ψ.symm) =
-      seamedPathComponentSymm γ₀ (hu.componentPath s) := by
+      seamedPathComponentCongr γ₀ (SeamedPath.symmHomeomorph ψ) (hu.componentPath s) := by
   refine Subtype.ext <| ContinuousMap.ext fun t ↦ ?_
-  rw [componentPath_apply, coe_seamedPathComponentSymm_apply, SeamedPath.symmHomeomorph_apply,
+  rw [componentPath_apply, coe_seamedPathComponentCongr_apply, SeamedPath.symmHomeomorph_apply,
     componentPath_apply, unitInterval.coe_symm_eq]
   simp only [Function.comp_apply, Prod.map_apply, id_eq]
 
 /-- **The point of the universal cover of the reflected cylinder** is the image of the point of
-`u` under reversal of the path components (`TauCeti.Floer.seamedPathComponentSymm`). -/
+`u` under reversal of the path components (`TauCeti.Floer.seamedPathComponentCongr`). -/
 theorem toUniversalCover_reflect (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) :
     hu.reflect.toUniversalCover =
       -- `UniversalCover.map` takes a continuous map, so the base-point equation is read through
       -- the coercion `toContinuousMap`, as in `TauCeti.Floer.referenceCylinderCoverSymm`.
-      UniversalCover.map (seamedPathComponentSymm γ₀).toContinuousMap
-        (show (seamedPathComponentSymm γ₀).toContinuousMap _ = _ from
-          seamedPathComponentSymm_self γ₀) hu.toUniversalCover := by
+      UniversalCover.map
+        (seamedPathComponentCongr γ₀ (SeamedPath.symmHomeomorph ψ)).toContinuousMap
+        (seamedPathComponentCongr_toContinuousMap_self γ₀ _) hu.toUniversalCover := by
   rw [toUniversalCover_def, toUniversalCover_def, UniversalCover.map_mk,
     ← Path.Homotopic.Quotient.mk_map, ← Path.Homotopic.Quotient.mk_cast]
   refine UniversalCover.ext (Subtype.ext ?_) (Path.Homotopic.hpath_hext fun s ↦ Subtype.ext ?_)
-  · simp only [Homeomorph.coe_toContinuousMap, coe_seamedPathComponentSymm_apply]
+  · simp only [Homeomorph.coe_toContinuousMap, coe_seamedPathComponentCongr_apply]
   · rw [coe_componentPath_reflect_apply, Path.cast_coe, Path.map_coe, Function.comp_apply,
       Homeomorph.coe_toContinuousMap]
 
@@ -178,7 +178,7 @@ theorem referenceCylinderCoverSymm_mem_fiber (hu : IsSmoothReferenceCylinder I �
         {⟨SeamedPath.symmHomeomorph ψ γ, hu.reflect.mem_pathComponent⟩} := by
   rw [mem_preimage, referenceCylinderCoverProj_referenceCylinderCoverSymm, mem_singleton_iff,
     e.property]
-  exact Subtype.ext (coe_seamedPathComponentSymm_apply γ₀ _)
+  exact Subtype.ext (coe_seamedPathComponentCongr_apply γ₀ _ _)
 
 /-- **Reversal negates differences from the reflected cylinder.** Let `e` be a point of the
 reference-cylinder cover over `γ`. Its reversal `R e` differs from the point of the reflected

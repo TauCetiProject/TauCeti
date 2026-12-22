@@ -29,9 +29,12 @@ This is the cutoff step used after smoothing in whole-space Sobolev density argu
 The approximation holds for functions of finite smoothness `m ≥ k`, with approximants of the same
 smoothness. For `Cᵐ` functions, `1 ≤ m`, with value and derivative in `Lᵖ`, the approximants
 converge together with their derivatives
-(`TauCeti.exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub`); for `C¹` integrable
-functions with integrable derivative it gives compactly supported
-`C¹` approximants converging in `L¹`, with `L¹` norms of the derivatives bounded by `‖Du‖₁`
+(`TauCeti.exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub`). For a sequence of
+smooth functions with all derivatives in `Lᵖ`, a diagonal choice of cutoffs gives smooth compactly
+supported `u k` that approach the `k`-th function in every derivative
+(`TauCeti.exists_seq_contDiff_hasCompactSupport_tendsto_eLpNorm_iteratedFDeriv_sub`). For `C¹`
+integrable functions with integrable derivative it gives compactly supported `C¹` approximants
+converging in `L¹`, with `L¹` norms of the derivatives bounded by `‖Du‖₁`
 plus a sequence tending to zero
 (`TauCeti.exists_contDiff_hasCompactSupport_tendsto_eLpNorm_fderiv`). An open-set form
 (`TauCeti.tendsto_eLpNorm_iteratedFDeriv_cutoff_sub_of_isOpen`) proves convergence in
@@ -182,9 +185,9 @@ theorem memLp_iteratedFDeriv_smul_of_bounded
         (Nat.cast_nonneg _)) (norm_nonneg _))
 
 /-- A `Cᵐ` function with `Lᵖ` classical derivatives through order `k ≤ m` admits `Cᵐ`
-compactly supported approximations converging in the `Lᵖ` seminorm of every such derivative.
-The same approximation sequence works for all orders through `k` and is
-pointwise bounded in norm by the original function. -/
+compactly supported approximations bounded in norm by `‖f x‖`, converging pointwise to `f`, and
+converging in the `Lᵖ` seminorm of every derivative through order `k`. The same approximation
+sequence works for all orders through `k`. -/
 theorem exists_contDiff_hasCompactSupport_approximation_norm_le
     [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure E} {p : ENNReal} (hp : p ≠ ⊤)
@@ -194,8 +197,9 @@ theorem exists_contDiff_hasCompactSupport_approximation_norm_le
       (∀ n, ContDiff ℝ m (g n) ∧ HasCompactSupport (g n)) ∧
       (∀ n x, ‖g n x‖ ≤ ‖f x‖) ∧
       (∀ n i, i ≤ k → MemLp (iteratedFDeriv ℝ i (g n)) p μ) ∧
-      ∀ i ≤ k, Tendsto (fun n ↦
-        eLpNorm (iteratedFDeriv ℝ i (g n) - iteratedFDeriv ℝ i f) p μ) atTop (𝓝 0) := by
+      (∀ i ≤ k, Tendsto (fun n ↦
+        eLpNorm (iteratedFDeriv ℝ i (g n) - iteratedFDeriv ℝ i f) p μ) atTop (𝓝 0)) ∧
+      ∀ x, Tendsto (fun n ↦ g n x) atTop (𝓝 (f x)) := by
   let χ : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
   have hbdd (i : ℕ) : ∃ B, ∀ x, ‖iteratedFDeriv ℝ i χ x‖ ≤ B :=
     (χ.contDiff.continuous_iteratedFDeriv (mod_cast le_top)).bounded_above_of_compact_support
@@ -212,7 +216,9 @@ theorem exists_contDiff_hasCompactSupport_approximation_norm_le
     simpa only [one_mul] using mul_le_mul hpow (hB i _) (norm_nonneg _) zero_le_one
   have hfk (i : ℕ) (hi : i ≤ k) : ContDiff ℝ i f :=
     hf.of_le (by exact_mod_cast (Nat.cast_le.2 hi).trans hk)
-  refine ⟨fun n x ↦ χ (((n : ℝ) + 1)⁻¹ • x) • f x, ?_, ?_, ?_, ?_⟩
+  have hr : Tendsto (fun n : ℕ ↦ (n : ℝ) + 1) atTop atTop :=
+    tendsto_atTop_mono (fun n : ℕ ↦ by linarith) tendsto_natCast_atTop_atTop
+  refine ⟨fun n x ↦ χ (((n : ℝ) + 1)⁻¹ • x) • f x, ?_, ?_, ?_, ?_, ?_⟩
   · intro n
     exact ⟨(χ.contDiff.comp (contDiff_const_smul _)).smul hf,
       (χ.hasCompactSupport.comp_smul (by positivity : ((n : ℝ) + 1)⁻¹ ≠ 0)).smul_right⟩
@@ -225,12 +231,41 @@ theorem exists_contDiff_hasCompactSupport_approximation_norm_le
       (fun j _ x ↦ hscaled n j x) (hfk i hi)
       (fun j hj ↦ hmem j (hj.trans hi))
   · intro i hi
-    exact tendsto_eLpNorm_iteratedFDeriv_cutoff_sub hp
-      (r := fun n : ℕ ↦ (n : ℝ) + 1)
-      (tendsto_atTop_mono (fun n : ℕ ↦ by linarith) tendsto_natCast_atTop_atTop)
+    exact tendsto_eLpNorm_iteratedFDeriv_cutoff_sub hp hr
       (χ.contDiff.of_le (mod_cast le_top)) χ.eventuallyEq_one
       (fun j _ x ↦ hB j x) (hfk i hi)
       (fun j hj ↦ hmem j (hj.trans hi))
+  · intro x
+    have ht : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ • x) atTop (𝓝 0) := by
+      simpa only [Function.comp_def, zero_smul] using
+        ((tendsto_inv_atTop_zero (𝕜 := ℝ)).comp hr).smul_const x
+    refine (tendsto_congr' ?_).2 tendsto_const_nhds
+    filter_upwards [ht.eventually χ.eventuallyEq_one] with n hn
+    simp only [hn, Pi.one_apply, one_smul]
+
+/-- **Diagonal cutoffs of a sequence of smooth functions.** If every `f k` is smooth with all its
+classical derivatives in `Lᵖ`, `p < ∞`, then there are smooth compactly supported `u k` such that
+`D^i (u k) - D^i (f k) → 0` in `Lᵖ` for every order `i`. -/
+theorem exists_seq_contDiff_hasCompactSupport_tendsto_eLpNorm_iteratedFDeriv_sub
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    {μ : Measure E} {p : ENNReal} (hp : p ≠ ⊤) {f : ℕ → E → F} (hf : ∀ k, ContDiff ℝ ∞ (f k))
+    (hmem : ∀ k i, MemLp (iteratedFDeriv ℝ i (f k)) p μ) :
+    ∃ u : ℕ → E → F, (∀ k, ContDiff ℝ ∞ (u k) ∧ HasCompactSupport (u k)) ∧
+      ∀ i, Tendsto (fun k ↦
+        eLpNorm (iteratedFDeriv ℝ i (u k) - iteratedFDeriv ℝ i (f k)) p μ) atTop (𝓝 0) := by
+  -- Cut off `f k` to accuracy `1 / k` in every derivative of order at most `k`.
+  have hcut (k : ℕ) : ∃ w : E → F, (ContDiff ℝ ∞ w ∧ HasCompactSupport w) ∧ ∀ i ≤ k,
+      eLpNorm (iteratedFDeriv ℝ i w - iteratedFDeriv ℝ i (f k)) p μ < (k : ENNReal)⁻¹ := by
+    obtain ⟨h, hh, -, -, hlim, -⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le hp
+      (hf k) k (by exact_mod_cast le_top) fun i _ ↦ hmem k i
+    obtain ⟨r, hr⟩ := ((Finset.range (k + 1)).eventually_all.2 fun i hi ↦
+      (hlim i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi))).eventually
+        (gt_mem_nhds (ENNReal.inv_pos.2 (ENNReal.natCast_ne_top k)))).exists
+    exact ⟨h r, hh r, fun i hi ↦ hr i (Finset.mem_range.2 (Nat.lt_succ_of_le hi))⟩
+  choose u hu hclose using hcut
+  exact ⟨u, hu, fun i ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    ENNReal.tendsto_inv_nat_nhds_zero (.of_forall fun _ ↦ zero_le)
+    (eventually_atTop.2 ⟨i, fun k hk ↦ (hclose k i hk).le⟩)⟩
 
 /-- A `Cᵐ` function `f`, `1 ≤ m`, such that `f` and its derivative lie in `Lᵖ` admits `Cᵐ`
 compactly supported approximations `g n` with `g n → f` and `fderiv ℝ (g n) → fderiv ℝ f` in the
@@ -244,12 +279,8 @@ theorem exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub
       Tendsto (fun n ↦ eLpNorm (g n - f) p μ) atTop (𝓝 0) ∧
       Tendsto (fun n ↦ eLpNorm (fderiv ℝ (g n) - fderiv ℝ f) p μ) atTop (𝓝 0) := by
   have hf1 : ContDiff ℝ 1 f := hf.of_le (by exact_mod_cast hm)
-  have hmem : ∀ i ≤ 1, MemLp (iteratedFDeriv ℝ i f) p μ := fun i hi ↦ by
-    interval_cases i
-    · exact memLp_iteratedFDeriv_zero_iff.2 hfp
-    · exact hdf.congr_norm (hf1.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
-        (.of_forall fun x ↦ (norm_iteratedFDeriv_one f).symm)
-  obtain ⟨g, hg, -, -, hlim⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le hp hf 1
+  have hmem := memLp_iteratedFDeriv_le_one (𝕜 := ℝ) hfp hdf
+  obtain ⟨g, hg, -, -, hlim, -⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le hp hf 1
     (by exact_mod_cast hm) hmem
   have hg1 (n : ℕ) : ContDiff ℝ 1 (g n) := (hg n).1.of_le (by exact_mod_cast hm)
   refine ⟨g, hg, (hlim 0 zero_le_one).congr fun n ↦ ?_, (hlim 1 le_rfl).congr fun n ↦ ?_⟩
@@ -281,7 +312,7 @@ theorem exists_contDiff_hasCompactSupport_tendsto_eLpNorm_fderiv
       ∀ n, eLpNorm (fderiv ℝ (g n)) 1 μ ≤ eLpNorm (fderiv ℝ u) 1 μ + ε n := by
   obtain ⟨g, hg, hval, hlim⟩ := exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub
     (μ := μ) ENNReal.one_ne_top hu le_rfl (memLp_one_iff_integrable.2 hi)
-    (memLp_iff.2 htop.lt_top)
+    ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 htop.lt_top)
   refine ⟨g, _, fun n => (hg n).1, fun n => (hg n).2, hval, hlim, fun n => ?_⟩
   rw [add_comm]
   simpa using eLpNorm_add_le (μ := μ)

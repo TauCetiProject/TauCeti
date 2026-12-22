@@ -94,10 +94,10 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M]
-  [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ} {e : M → F}
 
-omit [FiniteDimensional ℝ E] [IsManifold I ⊤ M] [CompactSpace M] in
+omit [FiniteDimensional ℝ E] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] in
 /-- An input end `q` of the exchange family, read through the identity `w ↦ 0 + 1 w` as an end read
 through an affine map: beyond some `T`, the datum `K_{c₀}` is `H_q(t) dt`, the end lies in `S \ Z`,
 and the structures are the end structures `J_q(t)`. -/
@@ -126,7 +126,7 @@ private theorem exists_inputEnd_exchangePerturbation {c₀ : ℝ} (hc₀ : 0 ≤
     rw [endChart_eq_positiveEndChart, hε, one_mul] at h
     rwa [realChart_zero_add_one_mul]
 
-omit [FiniteDimensional ℝ E] [IsManifold I ⊤ M] [CompactSpace M] in
+omit [FiniteDimensional ℝ E] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] in
 /-- The output end of the exchange family recentred at `c₀`, read through the translation
 `w ↦ c₀ + 1 w` as an end read through an affine map: beyond some `T`, the datum `K_{c₀}` is
 `H_∞(t) dt`, the end lies in `S \ Z`, and the structures are the end structures `J_∞(-t)`, with
@@ -147,14 +147,12 @@ private theorem exists_outputEnd_exchangePerturbation {c₀ : ℝ} (hc₀ : 0 �
   -- the end, and the end avoids `0`, `1` and `Z`.
   obtain ⟨T₁, hT₁⟩ := exists_forall_positiveEndChart_inf_add_mem_sdiff c₀ Z
   set T := max (max T₀ 2) T₁
-  have hpos (s t : ℝ) : positiveEndChart .inf (s, t) = endChart .inf (-s, -t) := by
-    rw [positiveEndChart_mk, endSign_inf, neg_one_mul, neg_one_mul]
   refine ⟨T, fun w x hw ↦ exchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hc₀ hc₁ w x
       ((le_max_right T₀ 2).trans ((le_max_left _ T₁).trans hw)), fun ζ hζ ↦ ?_,
     fun s t x hs ↦ ?_⟩
   · rw [realChart_ofReal_add_one_mul]
     exact hT₁ ζ ((le_max_right _ T₁).trans_lt hζ)
-  · rw [hpos, realChart_ofReal_add_one_mul]
+  · rw [realChart_ofReal_add_one_mul_positiveEndChart_inf, Prod.neg_mk]
     exact hJe s (-t) x (((le_max_left T₀ 2).trans (le_max_left _ T₁)).trans hs)
 
 /-- **The limit of the input-exchange family breaks off an orbit at each input end.** Let `ω` be a

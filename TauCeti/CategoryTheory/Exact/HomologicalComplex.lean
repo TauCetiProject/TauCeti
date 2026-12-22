@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.HomologicalComplexBiprod
 public import Mathlib.Algebra.Homology.HomologicalComplexLimits
 public import TauCeti.CategoryTheory.Exact.Functor
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
 /-!
 # The degreewise exact structure on homological complexes
@@ -141,8 +142,8 @@ private theorem homologicalComplexConflationClass_isInflation_iff
       obtain ⟨M, p, zero, hS⟩ := hf i
       have : HasCokernel (f.f i) :=
         ⟨⟨⟨_, (E.isKernelCokernelPair _ hS).gIsCokernel⟩⟩⟩
-      exact hasColimit_of_iso (F := parallelPair (f.f i) 0) (diagramIsoParallelPair _ ≪≫
-        parallelPair.ext (Iso.refl _) (Iso.refl _) (by simp) (by simp))
+      exact hasColimit_of_iso (F := parallelPair (f.f i) 0)
+        ((HomologicalComplex.eval C c i).mapParallelPairZeroIso f)
     refine ⟨cokernel f, cokernel.π f, cokernel.condition f, fun i => ?_⟩
     have hπ : IsColimit (CokernelCofork.ofπ (cokernel.π f) (cokernel.condition f)) :=
       cokernelIsCokernel f
@@ -170,8 +171,7 @@ private theorem homologicalComplexConflationClass_isDeflation_iff
       have : HasKernel (f.f i) :=
         ⟨⟨⟨_, (E.isKernelCokernelPair _ hS).fIsKernel⟩⟩⟩
       exact hasLimit_of_iso (F := parallelPair (f.f i) 0)
-        (parallelPair.ext (Iso.refl _) (Iso.refl _) (by simp) (by simp) ≪≫
-          (diagramIsoParallelPair (parallelPair f 0 ⋙ HomologicalComplex.eval C c i)).symm)
+        ((HomologicalComplex.eval C c i).mapParallelPairZeroIso f).symm
     refine ⟨kernel f, kernel.ι f, kernel.condition f, fun i => ?_⟩
     have hι : IsLimit (KernelFork.ofι (kernel.ι f) (kernel.condition f)) := kernelIsKernel f
     exact E.conflation_of_isLimit_of_isDeflation

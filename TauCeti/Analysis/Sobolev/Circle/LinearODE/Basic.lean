@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Calculus.ContinuousMap.Basic
 public import TauCeti.Analysis.Fredholm.CompactPerturbation
 public import TauCeti.Analysis.Sobolev.Circle.LoopMultiplication
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 
 /-!
@@ -459,12 +459,35 @@ theorem exists_forall_norm_I_smul_loopOperator_sub_apply_le {S : ℝ → C(AddCi
     (htop : Tendsto S atTop (𝓝 Sp)) (S' : C(AddCircle T, F →L[ℝ] F)) :
     ∃ c, ∀ s a, ‖(I • loopOperator T (S s) - I • loopOperator T S') a‖ ≤
       c * ‖inclusion zero_le_one a‖ := by
-  obtain ⟨M, hM⟩ := exists_forall_norm_le_of_tendsto (F := C(AddCircle T, F →L[ℝ] F)) hS hbot htop
+  obtain ⟨M, hM⟩ := hS.exists_forall_norm_le_of_tendsto (F := C(AddCircle T, F →L[ℝ] F)) hbot htop
   refine ⟨M + ‖S'‖, fun s a ↦ ?_⟩
   rw [sub_apply, smul_apply, smul_apply, ← smul_sub, norm_smul, Complex.norm_I, one_mul]
   refine (norm_loopOperator_apply_sub_loopOperator_apply_le T _ _ a).trans ?_
   gcongr
   exact (norm_sub_le (S s) S').trans (by linarith [hM s])
+
+/-- For two loops `S₁` and `S₂`, the operators `i L_{S₁}` and `i L_{S₂}` differ by an operator
+bounded through the inclusion `H¹ → H⁰`, read as a real-linear map. -/
+theorem exists_norm_I_smul_loopOperator_sub_apply_le (S₁ S₂ : C(AddCircle T, F →L[ℝ] F)) :
+    ∃ c, ∀ a, ‖(I • loopOperator T S₁ - I • loopOperator T S₂) a‖ ≤
+      c * ‖(inclusion (E := F) zero_le_one).restrictScalars ℝ a‖ :=
+  (exists_forall_norm_I_smul_loopOperator_sub_apply_le T (S := fun _ : ℝ ↦ S₁) continuous_const
+    tendsto_const_nhds tendsto_const_nhds S₂).imp fun _ hc a ↦ by
+      rw [ContinuousLinearMap.coe_restrictScalars']; exact hc 0 a
+
+/-- The bound of `exists_forall_norm_I_smul_loopOperator_sub_apply_le` for almost every `s` in
+each bounded interval, through the inclusion `H¹ → H⁰` read as a real-linear map: the form taken
+by the index theorems for trajectory operators. -/
+theorem forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le
+    {S : ℝ → C(AddCircle T, F →L[ℝ] F)} (hS : Continuous S) {Sm Sp : C(AddCircle T, F →L[ℝ] F)}
+    (hbot : Tendsto S atBot (𝓝 Sm)) (htop : Tendsto S atTop (𝓝 Sp))
+    (S' : C(AddCircle T, F →L[ℝ] F)) (r : ℝ) :
+    ∃ c, ∀ᵐ s ∂MeasureTheory.volume, s ∈ Set.Ioo (-r) r → ∀ a,
+      ‖(I • loopOperator T (S s) - I • loopOperator T S') a‖ ≤
+        c * ‖(inclusion (E := F) zero_le_one).restrictScalars ℝ a‖ :=
+  (exists_forall_norm_I_smul_loopOperator_sub_apply_le T hS hbot htop S').imp fun _ hc ↦
+    MeasureTheory.ae_of_all _ fun s _ a ↦ by
+      rw [ContinuousLinearMap.coe_restrictScalars']; exact hc s a
 
 /-- **The `H¹` estimate for `ζ ↦ ζ' - S ζ`.** If `‖S t‖ ≤ M` for every `t`, the `H¹` norm of `a`
 is controlled by the `H⁰` norms of `a` and of `L_S a = a' - S a`:

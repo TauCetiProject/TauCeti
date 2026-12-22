@@ -65,6 +65,9 @@ eigenfunction.
   `IsCoercive.isCompactOperator_formSolutionOperator`,
   `IsCoercive.isSymmetric_formSolutionOperator` and
   `IsCoercive.inner_formSolutionOperator_self_nonneg`.
+* `IsCoercive.formSolutionMap_eq` and `IsCoercive.formSolutionOperator_eq`: these maps are the
+  sesquilinear Lax--Milgram solution maps `InnerProductSpace.formSolutionMap` and
+  `InnerProductSpace.formSolutionOperator` of `B` at `𝕜 = ℝ`.
 * `IsCoercive.ker_formSolutionOperator`: the kernel of `S` is `(range J)ᗮ`, and
   `IsCoercive.formSolutionOperator_injective`: `S` is injective when `J` has dense range.
 * `IsCoercive.denseRange_formSolutionOperator`: `S` has dense range when `H` is complete and `J`
@@ -177,6 +180,22 @@ def formSolutionOperator (hB : IsCoercive B) (J : V →L[ℝ] H) : H →L[ℝ] H
 theorem formSolutionOperator_apply (hB : IsCoercive B) (J : V →L[ℝ] H) (h : H) :
     hB.formSolutionOperator J h = J (hB.formSolutionMap J h) := by
   rw [formSolutionOperator, ContinuousLinearMap.comp_apply]
+
+/-- Over `ℝ`, the solution map of a coercive form is the sesquilinear Lax--Milgram solution map
+`InnerProductSpace.formSolutionMap` of the same form. -/
+theorem formSolutionMap_eq (hB : IsCoercive B) (J : V →L[ℝ] H)
+    (hB' : IsUnit (InnerProductSpace.continuousLinearMapOfBilin B)) :
+    hB.formSolutionMap J = InnerProductSpace.formSolutionMap B hB' J :=
+  ContinuousLinearMap.ext fun h =>
+    InnerProductSpace.eq_formSolutionMap B hB' J (hB.apply_formSolutionMap J h)
+
+/-- Over `ℝ`, the solution operator of a coercive form is the sesquilinear Lax--Milgram solution
+operator `InnerProductSpace.formSolutionOperator` of the same form. -/
+theorem formSolutionOperator_eq (hB : IsCoercive B) (J : V →L[ℝ] H)
+    (hB' : IsUnit (InnerProductSpace.continuousLinearMapOfBilin B)) :
+    hB.formSolutionOperator J = InnerProductSpace.formSolutionOperator B hB' J := by
+  rw [formSolutionOperator, InnerProductSpace.formSolutionOperator_eq_comp,
+    hB.formSolutionMap_eq J hB']
 
 /-- Passing the target to its completion preserves the solution map on the original space. -/
 @[simp]
@@ -299,16 +318,9 @@ dense range. -/
 theorem ker_formSolutionOperator (hB : IsCoercive B) (J : V →L[ℝ] H) :
     LinearMap.ker (hB.formSolutionOperator J : H →ₗ[ℝ] H) =
       (LinearMap.range (J : V →ₗ[ℝ] H))ᗮ := by
-  ext h
-  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-    formSolutionOperator_apply_eq_zero_iff hB J h, Submodule.mem_orthogonal]
-  constructor
-  · rintro hh - ⟨v, rfl⟩
-    rw [real_inner_comm]
-    exact hh v
-  · intro hh v
-    rw [real_inner_comm]
-    exact hh (J v) ⟨v, rfl⟩
+  rw [hB.formSolutionOperator_eq J hB.isUnit_continuousLinearMapOfBilin]
+  exact InnerProductSpace.ker_formSolutionOperator B _
+    (fun u hu ↦ by_contra fun hne ↦ (hB.apply_self_pos hne).ne' hu) J
 
 /-- With `J` of dense range, `0` is not an eigenvalue of the solution operator. -/
 theorem eigenspace_formSolutionOperator_zero_eq_bot (hB : IsCoercive B) {J : V →L[ℝ] H}
@@ -329,19 +341,9 @@ theorem formSolutionOperator_injective (hB : IsCoercive B) {J : V →L[ℝ] H} (
 /-- When `H` is complete and `J` has dense range, the solution operator has dense range. -/
 theorem denseRange_formSolutionOperator [CompleteSpace H] (hB : IsCoercive B) {J : V →L[ℝ] H}
     (hJ : DenseRange J) : DenseRange (hB.formSolutionOperator J) := by
-  have horth : (LinearMap.range (hB.formSolutionOperator J : H →ₗ[ℝ] H))ᗮ = ⊥ := by
-    refine (Submodule.eq_bot_iff _).2 fun g hg => ?_
-    have hself : ⟪g, hB.formSolutionOperator J g⟫_ℝ = 0 := by
-      rw [real_inner_comm]
-      exact (Submodule.mem_orthogonal _ _).1 hg _ (LinearMap.mem_range_self _ g)
-    rw [inner_formSolutionOperator_self] at hself
-    have hw : hB.formSolutionMap J g = 0 := by
-      by_contra hne
-      exact (hB.apply_self_pos hne).ne' hself
-    refine (injective_iff_map_eq_zero _).1 (hB.formSolutionOperator_injective hJ) g ?_
-    rw [formSolutionOperator_apply, hw, map_zero]
-  simpa [DenseRange, LinearMap.coe_range] using Submodule.dense_iff_topologicalClosure_eq_top.2
-    (Submodule.topologicalClosure_eq_top_iff.2 horth)
+  rw [hB.formSolutionOperator_eq J hB.isUnit_continuousLinearMapOfBilin]
+  exact InnerProductSpace.denseRange_formSolutionOperator B _
+    (fun u hu ↦ by_contra fun hne ↦ (hB.apply_self_pos hne).ne' hu) hJ
 
 /-- When `H` is complete, `I + S` is invertible for the solution operator `S`. -/
 theorem isUnit_one_add_formSolutionOperator [CompleteSpace H] (hB : IsCoercive B)
@@ -726,7 +728,7 @@ theorem exists_hilbertBasis_nat_monotone [CompleteSpace H] (hB : IsCoercive B)
       (B'.repr.map_eq_zero_iff.1 (lp.ext (funext fun x ↦ ?_)))
     have h := hsymm w (u x)
     rw [hweq, heq, hJu', real_inner_comm] at h
-    rw [HilbertBasis.repr_apply_apply, lp.coeFn_zero, Pi.zero_apply]
+    rw [HilbertBasis.repr_apply_apply, FunLike.coe_zero, Pi.zero_apply]
     exact (mul_eq_mul_right_iff.1 h.symm).resolve_left (by simpa using hne (e.symm x))
   refine ⟨b, kappa ∘ e, u ∘ e, he, TauCeti.tendsto_comp_atTop_of_finite_setOf_le hfin e.injective,
     fun k ↦ hpos (e k), fun k ↦ by rw [hb]; exact hJu' (e k), fun k v ↦ heq (e k) v, hiff,

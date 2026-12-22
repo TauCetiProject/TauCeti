@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.Error
+public import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.StandardModel
 public import TauCeti.Algebra.FreeMagma
 public import Mathlib.Data.List.FinRange
+import TauCeti.NumericalAnalysis.FloatingPoint.Rounding.SumError
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Multiset
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 
 /-!
@@ -20,7 +23,10 @@ Every scheme that sums a list of terms by repeatedly replacing two members by th
 (recursive summation in any order, pairwise summation, insertion) is the evaluation of a binary
 tree `FreeAddMagma ι` whose leaves are the terms, with one rounding at each internal node. The
 depth of the tree, the largest number of additions on a path from a leaf to the root, controls
-the error under the standard model of floating-point arithmetic.
+the error under the standard model of floating-point arithmetic. With correct rounding to nearest
+in a floating-point format, terms that are numbers of the format and no overflow, the error of
+every tree with `n` leaves is at most `(n - 1) u` times the sum of the absolute values of the
+terms, without the second-order terms of `γ_{n-1}`.
 
 ## Main definitions
 
@@ -32,6 +38,8 @@ the error under the standard model of floating-point arithmetic.
   model `∘(a + b) = (a + b)(1 + δ)` and its inverse form `a + b = ∘(a + b)(1 + δ)`, `|δ| ≤ u`, at
   every addition.
 * `FreeAddMagma.sumAbsComputed`: the sum of the absolute values of the computed partial sums.
+* `FreeAddMagma.SumsBoundedBy`: no overflow, every exact sum that is rounded is at most `M` in
+  absolute value.
 * `FreeAddMagma.leftComb n`, `FreeAddMagma.balanced r`: recursive summation of `n + 1`
   terms and pairwise summation of `2 ^ r` terms.
 
@@ -42,6 +50,9 @@ the error under the standard model of floating-point arithmetic.
 * `FreeAddMagma.exists_roundedEval_eq_sum_mul`: **backward error**. A tree summing `n` terms, each
   once, under the standard model with `(n - 1) u < 1` has depth at most `n - 1` and returns
   `∑ xᵢ (1 + εᵢ)` with `|εᵢ| ≤ γ_depth`.
+* `FreeAddMagma.exists_roundedEval_mul_eq_sum_map_leaves_mul`: **backward error relative to one
+  leaf**. For a tree with `n` distinct leaves and `(n - 1) u < 1`, the computed sum times
+  `1 + θ₀`, `|θ₀| ≤ γ_(n-1)`, is `x i₀ + ∑ xᵢ (1 + εᵢ)` over the other leaves, `|εᵢ| ≤ γ_(n-2)`.
 * `FreeAddMagma.abs_roundedEval_sub_sum_le`: **forward error** `|S' - S| ≤ γ_depth ∑ |xᵢ|` for the
   computed sum `S'`, hence `≤ γ_{n-1} ∑ |xᵢ|`.
 * `FreeAddMagma.abs_roundedEval_balanced_sub_sum_le`: **pairwise summation** of `2 ^ r` terms has
@@ -49,19 +60,33 @@ the error under the standard model of floating-point arithmetic.
 * `FreeAddMagma.abs_roundedEval_sub_sum_le_computed`: **a posteriori bound**. Under the inverse
   model,
   `|S' - S| ≤ u ∑ |Tᵢ'|` over the computed partial sums `Tᵢ'`.
+* `FreeAddMagma.hasStableEvaluation_of_isRoundToNearest`,
+  `FreeAddMagma.hasInverseRelativeError_of_isRoundToNearest`: with correct rounding to nearest
+  in a floating-point format, terms that are numbers of the format and no overflow, both models
+  hold with the unit roundoff of rounding to nearest, so the bounds above apply to actual
+  floating-point sums.
+* `FreeAddMagma.abs_roundedEval_sub_sum_le_of_isRoundToNearest`: **Rump's bound**. With correct
+  rounding to nearest, terms that are numbers of the format and no overflow, summation of `n`
+  terms on any tree has error at most `(n - 1) u ∑ |xᵢ|`, for every `n`.
 
-The general forms `FreeAddMagma.abs_roundedEval_sub_sum_map_leaves_le` (any tree, terms possibly
+The general forms `FreeAddMagma.abs_roundedEval_sub_sum_map_leaves_le` and
+`FreeAddMagma.abs_roundedEval_sub_sum_map_leaves_le_of_isRoundToNearest` (any tree, terms possibly
 repeated) and `FreeAddMagma.exists_roundedEval_eq_sum_map_leaves_mul` (leaves without repetition)
 are stated for the list of leaves.
 
 ## References
 
 * N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 1st ed., SIAM, 1996,
-  Algorithm 4.1 and (4.1)–(4.6), pp. 89–92.
+  Algorithm 4.1 and (4.1)–(4.6), pp. 89–92, and the proof of Lemma 8.4, p. 154.
 * J.-M. Muller et al., *Handbook of Floating-Point Arithmetic*, 2nd ed., Birkhäuser, 2018,
-  Algorithm 5.5, (5.5) and (5.13), pp. 168–178.
+  Algorithm 5.5, (5.5) and (5.13), pp. 168–178; Theorem 5.1, p. 171, and its extension to
+  every summation order, p. 172.
 * S. M. Rump, *Verification methods: rigorous results using floating-point arithmetic*,
   Acta Numerica 19 (2010), 287–449, Theorem 2.1 / (2.5), p. 303.
+* S. M. Rump, *Error estimation of floating-point summation and dot product*, BIT Numerical
+  Mathematics 52 (2012), 201–220 (the bound `(n - 1) u` for recursive summation).
+* C.-P. Jeannerod and S. M. Rump, *Improved error bounds for inner products in floating-point
+  arithmetic*, SIAM J. Matrix Anal. Appl. 34 (2013), 338–344 (the bound for every order).
 
 The evaluation and the standard-model predicates, the forward error bound and the
 a posteriori bound are adapted from `lean-NASC` (https://github.com/bjbraams/lean-NASC),
@@ -109,6 +134,14 @@ theorem roundedEval_id (x : ι → ℝ) (t : FreeAddMagma ι) :
   | ih1 i => simp
   | ih2 a b iha ihb => simp [iha, ihb]
 
+/-- If the terms and all values of the rounding map lie in a set `s`, then so does the computed
+sum. -/
+theorem roundedEval_mem {s : Set ℝ} {rnd : ℝ → ℝ} {x : ι → ℝ} (hrnd : ∀ y, rnd y ∈ s)
+    (hx : ∀ i, x i ∈ s) (t : FreeAddMagma ι) : t.roundedEval rnd x ∈ s := by
+  induction t using FreeAddMagma.recOnAdd with
+  | ih1 i => exact hx i
+  | ih2 a b _ _ => exact hrnd _
+
 /-- The standard model `∘(a + b) = (a + b)(1 + δ)`, `|δ| ≤ u`, at every addition. -/
 def HasStableEvaluation (rnd : ℝ → ℝ) (x : ι → ℝ) (u : ℝ) : FreeAddMagma ι → Prop
   | .of _ => True
@@ -136,6 +169,13 @@ theorem hasStableEvaluation_map (rnd : ℝ → ℝ) (x : κ → ℝ) (u : ℝ)
   induction t using FreeAddMagma.recOnAdd with
   | ih1 i => simp
   | ih2 a b iha ihb => simp [hasStableEvaluation_add_iff, iha, ihb]
+
+/-- Exact addition satisfies the standard model for every `0 ≤ u`. -/
+theorem hasStableEvaluation_id (x : ι → ℝ) (t : FreeAddMagma ι) {u : ℝ} (hu : 0 ≤ u) :
+    t.HasStableEvaluation id x u := by
+  induction t using FreeAddMagma.recOnAdd with
+  | ih1 i => simp
+  | ih2 a b iha ihb => exact ⟨iha, ihb, hasRelativeError_self hu⟩
 
 /-- The inverse model `a + b = ∘(a + b)(1 + δ)`, `|δ| ≤ u`, at every addition. -/
 def HasInverseRelativeError (rnd : ℝ → ℝ) (x : ι → ℝ) (u : ℝ) : FreeAddMagma ι → Prop
@@ -191,6 +231,33 @@ theorem sumAbsComputed_map (rnd : ℝ → ℝ) (x : κ → ℝ) (f : ι → κ) 
   induction t using FreeAddMagma.recOnAdd with
   | ih1 i => simp
   | ih2 a b iha ihb => simp [iha, ihb]
+
+/-- No addition overflows: every exact sum `a + b` of two computed values that the evaluation
+rounds has absolute value at most `M`. -/
+def SumsBoundedBy (rnd : ℝ → ℝ) (x : ι → ℝ) (M : ℝ) : FreeAddMagma ι → Prop
+  | .of _ => True
+  | .add a b =>
+    a.SumsBoundedBy rnd x M ∧ b.SumsBoundedBy rnd x M ∧
+      |a.roundedEval rnd x + b.roundedEval rnd x| ≤ M
+
+@[simp]
+theorem sumsBoundedBy_of (rnd : ℝ → ℝ) (x : ι → ℝ) (M : ℝ) (i : ι) :
+    (of i).SumsBoundedBy rnd x M := trivial
+
+@[simp]
+theorem sumsBoundedBy_add_iff {rnd : ℝ → ℝ} {x : ι → ℝ} {M : ℝ} {a b : FreeAddMagma ι} :
+    (a + b).SumsBoundedBy rnd x M ↔
+      a.SumsBoundedBy rnd x M ∧ b.SumsBoundedBy rnd x M ∧
+        |a.roundedEval rnd x + b.roundedEval rnd x| ≤ M :=
+  Iff.rfl
+
+/-- The absence of overflow is preserved by relabelling the terms. -/
+@[simp]
+theorem sumsBoundedBy_map (rnd : ℝ → ℝ) (x : κ → ℝ) (M : ℝ) (f : ι → κ) (t : FreeAddMagma ι) :
+    (map f t).SumsBoundedBy rnd x M ↔ t.SumsBoundedBy rnd (x ∘ f) M := by
+  induction t using FreeAddMagma.recOnAdd with
+  | ih1 i => simp
+  | ih2 a b iha ihb => simp [sumsBoundedBy_add_iff, iha, ihb]
 
 /-! ### Recursive and pairwise summation -/
 
@@ -278,6 +345,12 @@ theorem HasStableEvaluation.nonneg {t : FreeAddMagma ι} {rnd : ℝ → ℝ} {x 
   | of i => simp at hd
   | add a b => exact (hasStableEvaluation_add_iff.1 ht).2.2.nonneg
 
+/-- The exact sum of the leaves is at most the sum of their absolute values. -/
+private theorem abs_sum_map_leaves_le (x : ι → ℝ) (t : FreeAddMagma ι) :
+    |(t.leaves.map x).sum| ≤ (t.leaves.map fun i ↦ |x i|).sum := by
+  simpa [Function.comp_def] using
+    Multiset.abs_sum_le_sum_abs (s := ((t.leaves.map x : List ℝ) : Multiset ℝ))
+
 private theorem stableEvaluation_add_step {a b : FreeAddMagma ι} {rnd : ℝ → ℝ}
     {x : ι → ℝ} {u : ℝ} (hd : ((a + b).depth : ℝ) * u < 1)
     (ht : (a + b).HasStableEvaluation rnd x u) :
@@ -307,10 +380,6 @@ theorem abs_roundedEval_sub_sum_map_leaves_le (t : FreeAddMagma ι) {rnd : ℝ �
     set d := max a.depth b.depth
     have hA (v : FreeAddMagma ι) : 0 ≤ (v.leaves.map fun i ↦ |x i|).sum :=
       List.sum_nonneg (by simp)
-    have habs (v : FreeAddMagma ι) :
-        |(v.leaves.map x).sum| ≤ (v.leaves.map fun i ↦ |x i|).sum := by
-      simpa [Function.comp_def] using
-        Multiset.abs_sum_le_sum_abs (s := ((v.leaves.map x : List ℝ) : Multiset ℝ))
     -- Each subtree has error at most `γ_d` times its absolute sum.
     have hsub (v : FreeAddMagma ι) (hv : v.depth ≤ d)
         (ih : (v.depth : ℝ) * u < 1 → |v.roundedEval rnd x - (v.leaves.map x).sum| ≤
@@ -330,7 +399,7 @@ theorem abs_roundedEval_sub_sum_map_leaves_le (t : FreeAddMagma ι) {rnd : ℝ �
     rw [hnode]
     simp only [leaves_add, List.map_append, List.sum_append]
     refine (abs_mul_one_add_sub_le_of_abs_sub_le hsum ((abs_add_le _ _).trans
-      (add_le_add (habs a) (habs b))) hδ).trans ?_
+      (add_le_add (abs_sum_map_leaves_le x a) (abs_sum_map_leaves_le x b))) hδ).trans ?_
     exact mul_le_mul_of_nonneg_right (roundingGamma_add_add_mul_le hd) (add_nonneg (hA a) (hA b))
 
 /-- **Backward error on a tree.** If no index occurs twice among the leaves, then under the
@@ -367,14 +436,105 @@ theorem exists_roundedEval_eq_sum_map_leaves_mul (t : FreeAddMagma ι) (hnd : t.
         ring
     · have hθ (θ : ℝ) (hθ : |θ| ≤ roundingGamma u d) : |(1 + θ) * (1 + δ) - 1| ≤
           roundingGamma u (d + 1) := by
-        simpa using hasRelativeError_one_left_iff.1
-          (hasRelativeError_mul_of_roundingGamma hd hθ hδ)
+        simpa using abs_one_add_mul_one_add_sub_one_le hd hθ hδ
       have hmono {k : ℕ} (hk : k ≤ d) : roundingGamma u k ≤ roundingGamma u d :=
         roundingGamma_mono hu hk (hlt d.le_succ)
       dsimp only
       split_ifs
       · exact hθ _ ((hεa' i).trans (hmono (le_max_left _ _)))
       · exact hθ _ ((hεb' i).trans (hmono (le_max_right _ _)))
+
+/-- One addition joining the subtree with the distinguished leaf `i₀` (leaves `ls`) and another
+subtree (leaves `lo`): the inverse of the new rounding factor joins the factor on `x i₀`, and the
+leaves of `lo` take the factor of `i₀` in the first subtree. -/
+private theorem exists_mul_eq_sum_append_step {ls lo : List ι} {i₀ : ι} (hi₀ : i₀ ∈ ls)
+    (hdisj : ∀ j ∈ lo, j ∉ ls) {ns no : ℕ} (hns : 1 ≤ ns) (hno : 1 ≤ no) {x εs η : ι → ℝ}
+    {u θs δ Ss So : ℝ} (hu : 0 ≤ u) (hn : ((ns + no - 1 : ℕ) : ℝ) * u < 1)
+    (hθs : |θs| ≤ roundingGamma u (ns - 1)) (hεs₀ : εs i₀ = 0)
+    (hεs : ∀ i ≠ i₀, |εs i| ≤ roundingGamma u (ns - 2))
+    (hS : Ss * (1 + θs) = (ls.map fun i ↦ x i * (1 + εs i)).sum)
+    (hη : ∀ i, |η i| ≤ roundingGamma u (no - 1)) (hO : So = (lo.map fun i ↦ x i * (1 + η i)).sum)
+    (hδ : |δ| ≤ u) :
+    ∃ (θ₀ : ℝ) (ε : ι → ℝ), |θ₀| ≤ roundingGamma u (ns + no - 1) ∧ ε i₀ = 0 ∧
+      (∀ i ≠ i₀, |ε i| ≤ roundingGamma u (ns + no - 2)) ∧
+      (Ss + So) * (1 + δ) * (1 + θ₀) =
+        (ls.map fun i ↦ x i * (1 + ε i)).sum + (lo.map fun i ↦ x i * (1 + ε i)).sum := by
+  classical
+  have hu1 : u < 1 := lt_one_of_natCast_mul_lt_one (by omega) hn
+  have hδ0 : 1 + δ ≠ 0 := by linarith [(abs_le.1 hδ).1]
+  have hmono {j k : ℕ} (hjk : j ≤ k) (hk : k ≤ ns + no - 1) :
+      roundingGamma u j ≤ roundingGamma u k :=
+    roundingGamma_mono hu hjk (natCast_mul_lt_one_of_le hk hn)
+  -- The new factor on `x i₀` is `(1 + θs) / (1 + δ)`.
+  have hθ₀ := abs_one_add_mul_inv_one_add_sub_one_le
+    (natCast_mul_lt_one_of_le (k := ns + no - 1) (by omega) hn) hθs hδ
+  refine ⟨(1 + θs) * (1 + δ)⁻¹ - 1,
+    fun i ↦ if i ∈ ls then εs i else (1 + η i) * (1 + θs) - 1, ?_, by simp [hi₀, hεs₀],
+    fun i hi ↦ ?_, ?_⟩
+  · exact hθ₀.trans (hmono (by omega) le_rfl)
+  · dsimp only
+    split_ifs
+    · exact (hεs i hi).trans (hmono (by omega) (by omega))
+    · have := abs_one_add_mul_one_add_sub_one_le
+        (natCast_mul_lt_one_of_le (k := ns + no - 1) (by omega) hn) (hη i) hθs
+      simpa [show no - 1 + (ns - 1) = ns + no - 2 by omega] using this
+  · rw [add_sub_cancel, show (Ss + So) * (1 + δ) * ((1 + θs) * (1 + δ)⁻¹) =
+        Ss * (1 + θs) + So * (1 + θs) by field_simp, hS, hO, ← List.sum_map_mul_right]
+    congr 1
+    · refine congrArg List.sum (List.map_congr_left fun i hi ↦ ?_)
+      simp [hi]
+    · refine congrArg List.sum (List.map_congr_left fun i hi ↦ ?_)
+      simp only [hdisj i hi, ↓reduceIte]
+      ring
+
+/-- **Backward error relative to one leaf.** If no index occurs twice among the `n` leaves, then
+under the standard model at every addition, with `(n - 1) u < 1`, the computed sum, multiplied by
+a factor `1 + θ₀` with `|θ₀| ≤ γ_(n-1)`, is `x i₀ + ∑ xᵢ (1 + εᵢ)` over the other leaves, with
+`|εᵢ| ≤ γ_(n-2)`. The rounding factors that the leaf `i₀` shares with another leaf cancel. -/
+theorem exists_roundedEval_mul_eq_sum_map_leaves_mul (t : FreeAddMagma ι) (hnd : t.leaves.Nodup)
+    {i₀ : ι} (hi₀ : i₀ ∈ t.leaves) {rnd : ℝ → ℝ} {x : ι → ℝ} {u : ℝ}
+    (hn : ((t.length - 1 : ℕ) : ℝ) * u < 1) (ht : t.HasStableEvaluation rnd x u) :
+    ∃ (θ₀ : ℝ) (ε : ι → ℝ), |θ₀| ≤ roundingGamma u (t.length - 1) ∧ ε i₀ = 0 ∧
+      (∀ i ≠ i₀, |ε i| ≤ roundingGamma u (t.length - 2)) ∧
+      t.roundedEval rnd x * (1 + θ₀) = (t.leaves.map fun i ↦ x i * (1 + ε i)).sum := by
+  induction t using FreeAddMagma.recOnAdd with
+  | ih1 i =>
+    obtain rfl : i₀ = i := by simpa using hi₀
+    exact ⟨0, 0, by simp, rfl, fun j _ ↦ by simp, by simp⟩
+  | ih2 a b iha ihb =>
+    obtain ⟨ha, hb, δ, hδ, hnode⟩ := hasStableEvaluation_add_iff.1 ht
+    have hu := (abs_nonneg δ).trans hδ
+    rw [leaves_add, List.nodup_append] at hnd
+    rw [leaves_add, List.mem_append] at hi₀
+    simp only [length, leaves_add, List.map_append, List.sum_append, roundedEval_add] at hn hnode ⊢
+    have hla := a.length_pos
+    have hlb := b.length_pos
+    -- The subtree without `i₀` is a plain backward error sum, with depth below its length.
+    have hother (v : FreeAddMagma ι) (hv : v.leaves.Nodup)
+        (hl : v.length - 1 ≤ a.length + b.length - 1) (hvs : v.HasStableEvaluation rnd x u) :
+        ∃ η : ι → ℝ, v.roundedEval rnd x = (v.leaves.map fun i ↦ x i * (1 + η i)).sum ∧
+          ∀ i, |η i| ≤ roundingGamma u (v.length - 1) := by
+      have hd : v.depth ≤ v.length - 1 := by have := v.depth_lt_length; omega
+      have hlt := natCast_mul_lt_one_of_le hl hn
+      obtain ⟨η, hη, hη'⟩ := v.exists_roundedEval_eq_sum_map_leaves_mul hv
+        (natCast_mul_lt_one_of_le hd hlt) hvs
+      exact ⟨η, hη, fun i ↦ (hη' i).trans (roundingGamma_mono hu hd hlt)⟩
+    rcases hi₀ with hia | hib
+    · obtain ⟨θa, εa, hθa, hεa₀, hεa, hSa⟩ := iha hnd.1 hia
+        (natCast_mul_lt_one_of_le (by omega) hn) ha
+      obtain ⟨η, hSb, hη⟩ := hother b hnd.2.1 (by omega) hb
+      have hdisj : ∀ j ∈ b.leaves, j ∉ a.leaves := fun j hj hja ↦ hnd.2.2 j hja j hj rfl
+      obtain ⟨θ₀, ε, h⟩ := exists_mul_eq_sum_append_step hia hdisj hla hlb hu hn hθa hεa₀ hεa
+        hSa hη hSb hδ
+      exact ⟨θ₀, ε, by rwa [hnode]⟩
+    · obtain ⟨θb, εb, hθb, hεb₀, hεb, hSb⟩ := ihb hnd.2.1 hib
+        (natCast_mul_lt_one_of_le (by omega) hn) hb
+      obtain ⟨η, hSa, hη⟩ := hother a hnd.1 (by omega) ha
+      have hdisj : ∀ j ∈ a.leaves, j ∉ b.leaves := fun j hj hjb ↦ hnd.2.2 j hj j hjb rfl
+      obtain ⟨θ₀, ε, h₁, h₂, h₃, h₄⟩ := exists_mul_eq_sum_append_step hib hdisj hlb hla hu
+        (by rwa [add_comm b.length]) hθb hεb₀ hεb hSb hη hSa hδ
+      refine ⟨θ₀, ε, by rwa [add_comm a.length], h₂, by rwa [add_comm a.length], ?_⟩
+      rw [hnode, add_comm (a.roundedEval rnd x), h₄, add_comm]
 
 /-- A tree whose leaves are a permutation of `0, …, n - 1` sums every function on `Fin n`. -/
 theorem sum_map_leaves_eq_sum {n : ℕ} {t : FreeAddMagma (Fin n)}
@@ -457,5 +617,123 @@ theorem abs_roundedEval_sub_sum_le_computed (t : FreeAddMagma ι) {rnd : ℝ →
               |b.roundedEval rnd x - (b.leaves.map x).sum| :=
           (abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl)
       _ ≤ _ := add_le_add (add_le_add hloc (iha ha)) (ihb hb)
+
+/-! ### Correct rounding to nearest in a format -/
+
+section Nearest
+
+variable {F : FloatingPointFormat} {rnd : ℝ → ℝ} {x : ι → ℝ}
+
+/-- **Correctly rounded summation satisfies the standard model.** If `rnd` rounds to nearest in a
+format `F`, the terms are numbers of `F` and no addition overflows, then every addition satisfies
+`∘(a + b) = (a + b)(1 + δ)` with `|δ| ≤ u`, the unit roundoff of rounding to nearest. -/
+theorem hasStableEvaluation_of_isRoundToNearest (h : F.IsRoundToNearest rnd)
+    (hx : ∀ i, x i ∈ F.numbers) {t : FreeAddMagma ι} (hΩ : t.SumsBoundedBy rnd x F.maxFinite) :
+    t.HasStableEvaluation rnd x (F.unitRoundoff .nearest) := by
+  induction t using FreeAddMagma.recOnAdd with
+  | ih1 i => simp
+  | ih2 a b iha ihb =>
+    obtain ⟨ha, hb, hab⟩ := sumsBoundedBy_add_iff.1 hΩ
+    exact ⟨iha ha, ihb hb, (h.hasRelativeError_add (roundedEval_mem h.mem_numbers hx a)
+      (roundedEval_mem h.mem_numbers hx b) hab).1⟩
+
+/-- **Correctly rounded summation satisfies the inverse model.** If `rnd` rounds to nearest in a
+format `F`, the terms are numbers of `F` and no addition overflows, then every addition satisfies
+`a + b = ∘(a + b)(1 + δ)` with `|δ| ≤ u`, the unit roundoff of rounding to nearest. -/
+theorem hasInverseRelativeError_of_isRoundToNearest (h : F.IsRoundToNearest rnd)
+    (hx : ∀ i, x i ∈ F.numbers) {t : FreeAddMagma ι} (hΩ : t.SumsBoundedBy rnd x F.maxFinite) :
+    t.HasInverseRelativeError rnd x (F.unitRoundoff .nearest) := by
+  induction t using FreeAddMagma.recOnAdd with
+  | ih1 i => simp
+  | ih2 a b iha ihb =>
+    obtain ⟨ha, hb, hab⟩ := sumsBoundedBy_add_iff.1 hΩ
+    exact ⟨iha ha, ihb hb, (h.hasRelativeError_add (roundedEval_mem h.mem_numbers hx a)
+      (roundedEval_mem h.mem_numbers hx b) hab).2⟩
+
+/-- One addition in Rump's bound. Let `a`, `b` be computed sums of two groups of terms, with
+exact sums `A`, `B`, absolute sums `S`, `T` and errors at most `m u S` and `n u T`. If the
+rounded sum `y` of `a + b` has error at most `u |a + b|`, `|a|` and `|b|`, then its error from
+`A + B` is at most `(m + n + 1) u (S + T)`. -/
+private theorem abs_sub_add_le_of_abs_sub_le_min {A B a b y S T m n u : ℝ} (hu₀ : 0 ≤ u)
+    (hu₁ : u ≤ 1) (hm : 0 ≤ m) (hn : 0 ≤ n) (hA : |A| ≤ S) (hB : |B| ≤ T)
+    (ha : |a - A| ≤ m * u * S) (hb : |b - B| ≤ n * u * T) (hy : |y - (a + b)| ≤ u * |a + b|)
+    (hymin : |y - (a + b)| ≤ min |a| |b|) :
+    |y - (A + B)| ≤ (m + n + 1) * u * (S + T) := by
+  have hS : 0 ≤ S := (abs_nonneg A).trans hA
+  have hT : 0 ≤ T := (abs_nonneg B).trans hB
+  have ha' : |a| ≤ S + m * u * S := by linarith [abs_sub_abs_le_abs_sub a A]
+  have hb' : |b| ≤ T + n * u * T := by linarith [abs_sub_abs_le_abs_sub b B]
+  have hmu : 0 ≤ m * u := mul_nonneg hm hu₀
+  have hnu : 0 ≤ n * u := mul_nonneg hn hu₀
+  -- The rounding error at this addition is within the budget left by the subtree errors. If one
+  -- absolute sum is at most `u` times the other, bound it by the smaller summand; otherwise bound
+  -- it by `u |a + b|`, where `u` times each subtree error is absorbed by the other absolute sum.
+  have hδ : |y - (a + b)| ≤ u * (S + T) + n * u * S + m * u * T := by
+    rcases le_or_gt T (u * S) with hTS | hTS
+    · have hTS' : T ≤ S := hTS.trans (mul_le_of_le_one_left hS hu₁)
+      have := mul_le_mul_of_nonneg_left hTS' hnu
+      have := (le_min_iff.1 hymin).2
+      linarith [mul_nonneg hu₀ hT, mul_nonneg hmu hT]
+    rcases le_or_gt S (u * T) with hST | hST
+    · have hST' : S ≤ T := hST.trans (mul_le_of_le_one_left hT hu₁)
+      have := mul_le_mul_of_nonneg_left hST' hmu
+      have := (le_min_iff.1 hymin).1
+      linarith [mul_nonneg hu₀ hS, mul_nonneg hnu hS]
+    have hab : |a + b| ≤ S + T + m * u * S + n * u * T :=
+      (abs_add_le a b).trans (by linarith)
+    have h₁ := mul_le_mul_of_nonneg_left hab hu₀
+    have h₂ := mul_le_mul_of_nonneg_left hTS.le hmu
+    have h₃ := mul_le_mul_of_nonneg_left hST.le hnu
+    linarith
+  have hsplit : y - (A + B) = (y - (a + b)) + (a - A) + (b - B) := by ring
+  rw [hsplit]
+  refine ((abs_add_le _ _).trans (add_le_add (abs_add_le _ _) le_rfl)).trans ?_
+  linarith
+
+/-- **Rump's bound on a tree.** If `rnd` rounds to nearest in a format `F` with unit roundoff `u`,
+the terms are numbers of `F` and no addition overflows, then a tree with `n` leaves returns a
+computed sum within `(n - 1) u ∑ |xᵢ|` of the exact sum, the sums running over the leaves with
+multiplicity. -/
+theorem abs_roundedEval_sub_sum_map_leaves_le_of_isRoundToNearest (h : F.IsRoundToNearest rnd)
+    (hx : ∀ i, x i ∈ F.numbers) {t : FreeAddMagma ι} (hΩ : t.SumsBoundedBy rnd x F.maxFinite) :
+    |t.roundedEval rnd x - (t.leaves.map x).sum| ≤
+      ((t.length - 1 : ℕ) : ℝ) * F.unitRoundoff .nearest * (t.leaves.map fun i ↦ |x i|).sum := by
+  have hu₀ := (F.unitRoundoff_pos .nearest).le
+  have hu₁ : F.unitRoundoff .nearest ≤ 1 := F.unitRoundoff_nearest_le_one_div_four.trans
+    (by norm_num)
+  induction t using FreeAddMagma.recOnAdd with
+  | ih1 i => simp
+  | ih2 a b iha ihb =>
+    obtain ⟨ha, hb, hab⟩ := sumsBoundedBy_add_iff.1 hΩ
+    have hma := roundedEval_mem h.mem_numbers hx a
+    have hmb := roundedEval_mem h.mem_numbers hx b
+    have hlen : (((a + b).length - 1 : ℕ) : ℝ) =
+        ((a.length - 1 : ℕ) : ℝ) + ((b.length - 1 : ℕ) : ℝ) + 1 := by
+      have := a.length_pos
+      have := b.length_pos
+      simp only [FreeAddMagma.length]
+      norm_cast
+      omega
+    simp only [roundedEval_add, leaves_add, List.map_append, List.sum_append, hlen]
+    exact abs_sub_add_le_of_abs_sub_le_min hu₀ hu₁ (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+      (abs_sum_map_leaves_le x a) (abs_sum_map_leaves_le x b) (iha ha) (ihb hb)
+      (h.hasRelativeError_add hma hmb hab).1.abs_sub_le (h.abs_sub_add_le_min hma hmb)
+
+/-- **Rump's bound.** If `rnd` rounds to nearest in a format `F` with unit roundoff `u`, the `n`
+terms are numbers of `F` and no addition overflows, then summation in any order, on any tree whose
+leaves are a permutation of the terms, returns a computed sum within `(n - 1) u ∑ |xᵢ|` of the
+exact sum, for every `n`. This improves the bound `γ_{n-1} ∑ |xᵢ|` of the standard model, and
+requires no condition such as `(n - 1) u < 1`. -/
+theorem abs_roundedEval_sub_sum_le_of_isRoundToNearest {n : ℕ} (t : FreeAddMagma (Fin n))
+    (hperm : t.leaves.Perm (List.finRange n)) {x : Fin n → ℝ} (h : F.IsRoundToNearest rnd)
+    (hx : ∀ i, x i ∈ F.numbers) (hΩ : t.SumsBoundedBy rnd x F.maxFinite) :
+    |t.roundedEval rnd x - ∑ i, x i| ≤
+      ((n - 1 : ℕ) : ℝ) * F.unitRoundoff .nearest * ∑ i, |x i| := by
+  have hlen : t.length = n := by
+    rw [← length_leaves, hperm.length_eq, List.length_finRange]
+  have := abs_roundedEval_sub_sum_map_leaves_le_of_isRoundToNearest h hx hΩ
+  rwa [sum_map_leaves_eq_sum hperm, sum_map_leaves_eq_sum hperm, hlen] at this
+
+end Nearest
 
 end FreeAddMagma

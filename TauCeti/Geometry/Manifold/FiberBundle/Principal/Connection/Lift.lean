@@ -23,6 +23,14 @@ on `R` (`TauCeti.PrincipalBundle.FiberProd.liftForm`,
 `TauCeti.PrincipalBundle.IsConnectionForm.liftForm`), the pullback of the product connection
 `(pr₁^* A, pr₂^* A')` of `TauCeti.PrincipalBundle.FiberProd.prodForm` read in `𝔨` through `e`.
 
+**Components.** The two components of the lift under `e` are the pullbacks `f^* pr₁^* A` and
+`f^* pr₂^* A'` (`TauCeti.PrincipalBundle.FiberProd.mapCoeff_fst_comp_liftForm`,
+`TauCeti.PrincipalBundle.FiberProd.mapCoeff_snd_comp_liftForm`). So `f` composed with the first
+projection relates the lift and `A` along the first component of `φ`, and the connections they
+induce on associated bundles agree. Since `e` is injective, these two components determine the
+lift: it is the only `𝔨`-valued one-form on `R` with these components
+(`TauCeti.PrincipalBundle.FiberProd.eq_liftForm_iff`).
+
 **Changing one of the two connections.** Two connection forms on `Q` differ by a form pulled back
 from the base when `H` is abelian; changing `A'` to `A' + π_Q^* a` for an `𝔥`-valued one-form `a`
 on `B` changes the lift by the pullback of `a` to `R`, read in `𝔨` through `e⁻¹ (0, ·)`
@@ -50,6 +58,11 @@ For `Spinᶜ(n)`, `SO(n) × U(1)` and `[s, z] ↦ (π(s), z²)` this is the `Spi
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.liftForm`: the lift of connection forms is a
   connection form.
+* `TauCeti.PrincipalBundle.FiberProd.mapCoeff_fst_comp_liftForm`,
+  `TauCeti.PrincipalBundle.FiberProd.mapCoeff_snd_comp_liftForm`: the components of the lift are
+  the pullbacks of the two forms.
+* `TauCeti.PrincipalBundle.FiberProd.eq_liftForm_iff`: the lift is the only one-form with these
+  components.
 * `TauCeti.PrincipalBundle.FiberProd.mpullback_mpullback_mpullback_eq_mpullback_proj`: if `f`
   covers the identity of `B`, forms pulled back from `B` through the fibre product pull back along
   `f` to forms pulled back from `B` to `R`.
@@ -137,6 +150,46 @@ theorem mapCoeff_liftForm :
       SmoothForm.mpullback f hf (prodForm A A') := by
   rw [liftForm, SmoothForm.mapCoeff_mapCoeff, ContinuousLinearEquiv.coe_comp_coe_symm,
     SmoothForm.mapCoeff_id, LinearMap.id_apply]
+
+/-- **The `𝔤`-component of the lift.** The first component `pr₁ ∘ e` of the lift is the pullback
+`f^* pr₁^* A` of the first form. -/
+theorem mapCoeff_fst_comp_liftForm :
+    SmoothForm.mapCoeff ((ContinuousLinearMap.fst ℝ EG EH).comp (e : EK →L[ℝ] EG × EH))
+        (liftForm hf e A A') =
+      SmoothForm.mpullback f hf (SmoothForm.mpullback _ contMDiff_fiberwiseMap_fst A) := by
+  rw [← SmoothForm.mapCoeff_mapCoeff, mapCoeff_liftForm, ← SmoothForm.mpullback_mapCoeff,
+    mapCoeff_fst_prodForm]
+
+/-- **The `𝔥`-component of the lift.** The second component `pr₂ ∘ e` of the lift is the
+pullback `f^* pr₂^* A'` of the second form. -/
+theorem mapCoeff_snd_comp_liftForm :
+    SmoothForm.mapCoeff ((ContinuousLinearMap.snd ℝ EG EH).comp (e : EK →L[ℝ] EG × EH))
+        (liftForm hf e A A') =
+      SmoothForm.mpullback f hf (SmoothForm.mpullback _ contMDiff_fiberwiseMap_snd A') := by
+  rw [← SmoothForm.mapCoeff_mapCoeff, mapCoeff_liftForm, ← SmoothForm.mpullback_mapCoeff,
+    mapCoeff_snd_prodForm]
+
+/-- **The lift is determined by its components.** An `EK`-valued one-form `C` on `R` is the lift
+of `A` and `A'` exactly when its two components under `e` are the pullbacks `f^* pr₁^* A` and
+`f^* pr₂^* A'`. -/
+theorem eq_liftForm_iff {C : SmoothForm (IB.prod IK) (ManifoldTotalSpace K R) EK 1} :
+    C = liftForm hf e A A' ↔
+      SmoothForm.mapCoeff ((ContinuousLinearMap.fst ℝ EG EH).comp (e : EK →L[ℝ] EG × EH)) C =
+          SmoothForm.mpullback f hf (SmoothForm.mpullback _ contMDiff_fiberwiseMap_fst A) ∧
+        SmoothForm.mapCoeff ((ContinuousLinearMap.snd ℝ EG EH).comp (e : EK →L[ℝ] EG × EH)) C =
+          SmoothForm.mpullback f hf (SmoothForm.mpullback _ contMDiff_fiberwiseMap_snd A') := by
+  refine ⟨?_, fun ⟨h₁, h₂⟩ ↦ SmoothBundleForm.ext_eval₁ fun x v ↦ e.injective ?_⟩
+  · rintro rfl
+    exact ⟨mapCoeff_fst_comp_liftForm hf e A A', mapCoeff_snd_comp_liftForm hf e A A'⟩
+  · -- Compare the two components of `e` applied to the values at `v`.
+    have h₁' := congrArg (fun φ : SmoothForm _ _ EG 1 ↦ φ.val x ![v])
+      (h₁.trans (mapCoeff_fst_comp_liftForm hf e A A').symm)
+    have h₂' := congrArg (fun φ : SmoothForm _ _ EH 1 ↦ φ.val x ![v])
+      (h₂.trans (mapCoeff_snd_comp_liftForm hf e A A').symm)
+    simp only [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', ContinuousLinearEquiv.coe_coe]
+      at h₁' h₂'
+    exact Prod.ext h₁' h₂'
 
 /-- **Forms from the base pull back to forms from the base.** If `f` covers the identity of `B`
 and a smooth map `g` from the fibre product to a manifold `M` covers the identity of `B` through

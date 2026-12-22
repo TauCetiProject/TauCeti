@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Combinatorics.Young.HookLength.Basic
 public import TauCeti.Combinatorics.Young.Kostka
 public import TauCeti.Order.Hom.Basic
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Rectangular Young diagrams and column chains of semistandard tableaux
@@ -17,12 +19,24 @@ the pairs `(i, j)` with `i < d` and `j < m`. Reading a bounded semistandard Youn
 a strictly increasing map `Fin d ↪o Fin n`, and weak increase along rows becomes monotonicity across
 columns with respect to the componentwise order on `Fin d ↪o Fin n`.
 
+The cell `(i, j)` of `YoungDiagram.rect d m` has hook length `(d - 1 - i) + (m - 1 - j) + 1`, so the
+half turn of the rectangle carries it to a cell of hook length `i + j + 1`.
+
 ## Main definitions
 
 * `YoungDiagram.rect d m`: the `d × m` rectangular Young diagram.
 * `TauCeti.BoundedSSYT.rectColsEquiv n d m`: the equivalence
   `(Fin m →o (Fin d ↪o Fin n)) ≃ TauCeti.BoundedSSYT n (YoungDiagram.rect d m)` between monotone
   chains of `m` column embeddings and bounded rectangular semistandard tableaux.
+
+## Main results
+
+* `YoungDiagram.hookLength_rect`: the hook lengths of a rectangle.
+* `YoungDiagram.prod_hookLength_rect`: the product of the values of any function at the hook
+  lengths of `rect d m` is `∏_(i < d) ∏_(j < m) f (i + j + 1)`.
+* `YoungDiagram.prod_cells_rect_apply_add_sub`: the product of the values of any function at the
+  shifted contents `d + k + j - i` of the cells `(i, j)` of `rect d m` is
+  `∏_(i < d) ∏_(j < m) f (i + j + k + 1)`.
 -/
 
 public section
@@ -43,6 +57,11 @@ theorem cells_rect (d m : ℕ) : (rect d m).cells = Finset.range d ×ˢ Finset.r
 
 @[simp]
 theorem mem_rect {d m : ℕ} {c : ℕ × ℕ} : c ∈ rect d m ↔ c.1 < d ∧ c.2 < m := by simp [← mem_cells]
+
+/-- The cell `(i, j)` given by indices `i : Fin d` and `j : Fin m` lies in the `d × m`
+rectangle. -/
+theorem mk_val_mem_rect {d m : ℕ} (i : Fin d) (j : Fin m) : ((i : ℕ), (j : ℕ)) ∈ rect d m :=
+  mem_rect.2 ⟨i.isLt, j.isLt⟩
 
 @[simp]
 theorem transpose_rect (d m : ℕ) : (rect d m).transpose = rect m d := by ext; simp [and_comm]
@@ -66,6 +85,66 @@ theorem rowLen_rect (d m i : ℕ) : (rect d m).rowLen i = if i < d then m else 0
 @[simp]
 theorem colLen_rect (d m j : ℕ) : (rect d m).colLen j = if j < m then d else 0 := by
   rw [← rowLen_transpose, transpose_rect, rowLen_rect]
+
+/-- A product over the cells of the `d × m` rectangle is a product over `Fin d × Fin m`. -/
+@[to_additive /-- A sum over the cells of the `d × m` rectangle is a sum over `Fin d × Fin m`. -/]
+theorem prod_cells_rect {M : Type*} [CommMonoid M] (d m : ℕ) (f : ℕ × ℕ → M) :
+    ∏ c ∈ (rect d m).cells, f c = ∏ p : Fin d × Fin m, f ((p.1 : ℕ), (p.2 : ℕ)) := by
+  rw [cells_rect, Finset.prod_product, Fintype.prod_prod_type, ← Fin.prod_univ_eq_prod_range]
+  exact Fintype.prod_congr _ _ fun i => (Fin.prod_univ_eq_prod_range (fun j => f (i, j)) m).symm
+
+/-- In the `d × m` rectangle, the arm of a cell `(i, j)` in one of its rows consists of the
+`m - j - 1` cells to its right. -/
+@[simp]
+theorem armLength_rect {d m : ℕ} {c : ℕ × ℕ} (hc : c.1 < d) :
+    (rect d m).armLength c = m - c.2 - 1 := by
+  rw [armLength_def, rowLen_rect, ite_eq_left hc]
+
+/-- In the `d × m` rectangle, the leg of a cell `(i, j)` in one of its columns consists of the
+`d - i - 1` cells below it. -/
+@[simp]
+theorem legLength_rect {d m : ℕ} {c : ℕ × ℕ} (hc : c.2 < m) :
+    (rect d m).legLength c = d - c.1 - 1 := by
+  rw [legLength_def, colLen_rect, ite_eq_left hc]
+
+/-- **The hook lengths of a rectangle**: the cell `(i, j)` of the `d × m` rectangle has hook length
+`(d - 1 - i) + (m - 1 - j) + 1`. -/
+@[simp]
+theorem hookLength_rect {d m : ℕ} {c : ℕ × ℕ} (hc : c ∈ rect d m) :
+    (rect d m).hookLength c = (d - 1 - c.1) + (m - 1 - c.2) + 1 := by
+  rw [hookLength_def, armLength_rect (mem_rect.1 hc).1, legLength_rect (mem_rect.1 hc).2]
+  omega
+
+/-- **The product over the hook lengths of a rectangle**: for any function `f` of the hook
+lengths, `∏_(c ∈ rect d m) f (h(c)) = ∏_(i < d) ∏_(j < m) f (i + j + 1)`, since the half turn of
+the rectangle carries the cell `(i, j)` to a cell of hook length `i + j + 1`. -/
+theorem prod_hookLength_rect {M : Type*} [CommMonoid M] (d m : ℕ) (f : ℕ → M) :
+    ∏ c ∈ (rect d m).cells, f ((rect d m).hookLength c) =
+      ∏ i ∈ Finset.range d, ∏ j ∈ Finset.range m, f (i + j + 1) := by
+  rw [cells_rect, Finset.prod_product, ← Finset.prod_range_reflect]
+  refine Finset.prod_congr rfl fun i hi => ?_
+  rw [← Finset.prod_range_reflect]
+  refine Finset.prod_congr rfl fun j hj => ?_
+  rw [hookLength_rect (mem_rect.2 ⟨Nat.sub_one_sub_lt_of_lt (Finset.mem_range.1 hi),
+    Nat.sub_one_sub_lt_of_lt (Finset.mem_range.1 hj)⟩)]
+  congr 1
+  have := Finset.mem_range.1 hi
+  have := Finset.mem_range.1 hj
+  omega
+
+/-- **The product over the shifted contents of a rectangle**: for any function `f` and any `k`,
+`∏_((i, j) ∈ rect d m) f (d + k + j - i) = ∏_(i < d) ∏_(j < m) f (i + j + k + 1)`, since the
+reflection `i ↦ d - 1 - i` of the rows carries the cell `(i, j)` to a cell `(i', j)` with
+`d + k + j - i' = i + j + k + 1`. Specializing `f` to the `q`-integers `m ↦ [m]_q` gives the
+shifted-content product of the hook-content formula for the rectangle in `d + k` variables. -/
+theorem prod_cells_rect_apply_add_sub {M : Type*} [CommMonoid M] (d m k : ℕ) (f : ℕ → M) :
+    ∏ c ∈ (rect d m).cells, f (d + k + c.2 - c.1) =
+      ∏ i ∈ Finset.range d, ∏ j ∈ Finset.range m, f (i + j + k + 1) := by
+  rw [cells_rect, Finset.prod_product, Finset.prod_comm, Finset.prod_comm (s := Finset.range d)]
+  refine Finset.prod_congr rfl fun j _ => ?_
+  dsimp only
+  rw [show d + k + j = k + j + d by omega, Finset.prod_range_add_sub_eq]
+  exact Finset.prod_congr rfl fun i _ => congrArg f (by omega)
 
 /-- **A Young diagram fits in the `d × m` rectangle** exactly when it has at most `d` rows and its
 first row has at most `m` cells. -/

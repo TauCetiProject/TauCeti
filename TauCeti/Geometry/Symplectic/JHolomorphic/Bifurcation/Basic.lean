@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Finsupp.Filter
 public import TauCeti.Geometry.Symplectic.JHolomorphic.ConfigurationCount
 
 /-!
@@ -82,6 +83,8 @@ bifurcation models of a generic path of almost complex structures is separate.
   `TauCeti.configurationCount_insert_eq_insert_insert_of_eq_torusWeight_succ`: period doubling.
 * `TauCeti.configurationCount_insert_eq_insert_of_area_lt_two_mul`: changing the index of a torus
   whose double cover lies beyond the area cutoff.
+* `TauCeti.configurationCount_insert_eq_insert_of_eq_torusWeight`: replacing a torus by one of the
+  same class, label and compatibility.
 
 ## References
 
@@ -102,37 +105,6 @@ section Cluster
 
 variable [AddCommGroup H] {r : ι → ι → Prop} {cls : ι → H} {K K' s U : Set ι} {A B : H}
 
-/-- A configuration `m` of the cluster `K` together with a configuration `n` of the candidates
-`U` compatible with `K` is a configuration of `K ∪ s`, and splitting it along `K` recovers `m`
-and `n`. -/
-private theorem add_mem_compatibleConfigurations_union [DecidablePred (· ∈ K)]
-    (hKs : Disjoint K s) (hUs : U ⊆ s) (hU : ∀ k ∈ K, ∀ d ∈ s, r k d ∧ r d k ↔ d ∈ U)
-    {m n : ι →₀ ℕ} (hm : m ∈ compatibleConfigurations r cls K B)
-    (hn : n ∈ compatibleConfigurations r cls U (A - B)) :
-    m + n ∈ compatibleConfigurations r cls (K ∪ s) A ∧ (m + n).filter (· ∈ K) = m ∧
-      (m + n).filter (· ∉ K) = n := by
-  classical
-  rw [mem_compatibleConfigurations] at hm hn
-  rw [mem_compatibleConfigurations]
-  have hnK : ∀ d ∈ n.support, d ∉ K := fun d hd hdK ↦
-    Set.disjoint_left.1 hKs hdK (hUs (hn.1 hd))
-  have hsupp : ↑(m + n).support ⊆ (↑m.support ∪ ↑n.support : Set ι) := by
-    exact_mod_cast Finsupp.support_add
-  refine ⟨⟨fun d hd ↦ ?_, ?_, ?_⟩, ?_, ?_⟩
-  · rcases hsupp hd with hd | hd
-    exacts [Or.inl (hm.1 hd), Or.inr (hUs (hn.1 hd))]
-  · refine Set.Pairwise.mono hsupp (Set.pairwise_union.2 ⟨hm.2.1, hn.2.1, fun a ha b hb _ ↦ ?_⟩)
-    exact (hU a (hm.1 ha) b (hUs (hn.1 hb))).2 (hn.1 hb)
-  · rw [map_add, hm.2.2, hn.2.2, add_sub_cancel]
-  · rw [Finsupp.filter_add,
-      (Finsupp.filter_eq_self_iff _ _).2 fun d hd ↦ hm.1 (Finsupp.mem_support_iff.2 hd),
-      (Finsupp.filter_eq_zero_iff _ _).2 fun d hd ↦ Finsupp.notMem_support_iff.1 fun h ↦ hnK d h hd,
-      add_zero]
-  · rw [Finsupp.filter_add,
-      (Finsupp.filter_eq_zero_iff _ _).2 fun d hd ↦
-        Finsupp.notMem_support_iff.1 fun h ↦ hd (hm.1 h),
-      (Finsupp.filter_eq_self_iff _ _).2 fun d hd ↦ hnK d (Finsupp.mem_support_iff.2 hd), zero_add]
-
 /-- A configuration of `K ∪ s` meeting the cluster `K` splits into a configuration of `K` and a
 configuration of the candidates `U` compatible with `K`. -/
 private theorem filter_mem_compatibleConfigurations [DecidablePred (· ∈ K)]
@@ -146,15 +118,12 @@ private theorem filter_mem_compatibleConfigurations [DecidablePred (· ∈ K)]
   rw [mem_compatibleConfigurations] at hl
   rw [mem_compatibleConfigurations, mem_compatibleConfigurations]
   have hsub (p : ι → Prop) [DecidablePred p] : ↑(l.filter p).support ⊆ (↑l.support : Set ι) :=
-    fun d hd ↦ by
-      rw [Finset.mem_coe, Finsupp.support_filter, Finset.mem_filter] at hd
-      exact hd.1
+    fun d hd ↦ (Finsupp.mem_support_filter.1 hd).1
   obtain ⟨k, hk⟩ := Finsupp.support_nonempty_iff.2 hlK
-  rw [Finsupp.support_filter, Finset.mem_filter] at hk
+  rw [Finsupp.mem_support_filter] at hk
   refine ⟨⟨fun d hd ↦ ?_, hl.2.1.mono (hsub _), rfl⟩, ⟨fun d hd ↦ ?_, hl.2.1.mono (hsub _), ?_⟩⟩
-  · rw [Finset.mem_coe, Finsupp.support_filter, Finset.mem_filter] at hd
-    exact hd.2
-  · rw [Finset.mem_coe, Finsupp.support_filter, Finset.mem_filter] at hd
+  · exact (Finsupp.mem_support_filter.1 hd).2
+  · rw [Finset.mem_coe, Finsupp.mem_support_filter] at hd
     have hds : d ∈ s := (hl.1 hd.1).resolve_left hd.2
     exact (hU k hk.2 d hds).1 ⟨hl.2.1 hk.1 hd.1 fun h ↦ hd.2 (h ▸ hk.2),
       hl.2.1 hd.1 hk.1 fun h ↦ hd.2 (h ▸ hk.2)⟩
@@ -182,7 +151,7 @@ private theorem linearCombination_filter_ne_zero_of_finite [DecidablePred (· �
   rw [mem_compatibleConfigurations] at hl
   have hsupp (j : ℕ) : ↑(l + j • l.filter (· ∈ K)).support ⊆ (↑l.support : Set ι) :=
     fun d hd ↦ by
-      simp only [Finset.mem_coe, Finsupp.mem_support_iff, Finsupp.coe_add, Finsupp.coe_smul,
+      simp only [Finset.mem_coe, Finsupp.mem_support_iff, FunLike.coe_add, FunLike.coe_smul,
         Pi.add_apply, Pi.smul_apply, smul_eq_mul, Finsupp.filter_apply] at hd ⊢
       intro hd'
       simp [hd'] at hd
@@ -190,7 +159,7 @@ private theorem linearCombination_filter_ne_zero_of_finite [DecidablePred (· �
     (f := fun j : ℕ ↦ l + j • l.filter (· ∈ K)) (fun j j' hj ↦ ?_) fun j ↦ ?_)
   · obtain ⟨k, hk⟩ := Finsupp.support_nonempty_iff.2 hlK
     have := DFunLike.congr_fun (add_left_cancel hj) k
-    simp only [Finsupp.coe_smul, Pi.smul_apply, smul_eq_mul] at this
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul] at this
     exact Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero (Finsupp.mem_support_iff.1 hk)) this
   · rw [mem_compatibleConfigurations]
     exact ⟨(hsupp j).trans hl.1, hl.2.1.mono (hsupp j), by
@@ -700,6 +669,40 @@ theorem configurationCount_insert_eq_insert_of_area_lt_two_mul {c c' : ι} (hc :
     · rw [coeff_zero_eq_constantCoeff_apply, coeff_zero_eq_constantCoeff_apply,
         constantCoeff_torusWeightSeries, constantCoeff_torusWeightSeries]
     · simp
+
+/-- **Replacing a torus by one of the same label.** Let `c` and `c'` be tori outside `s` of the
+same class, the same label `(σ, j)` and the same compatibility with the candidates of `s`. If the
+candidates have positive area `ω`, with finitely many of area at most `ω A`, then replacing `c` by
+`c'` does not change the count in class `A`. -/
+theorem configurationCount_insert_eq_insert_of_eq_torusWeight {c c' : ι} (hc : c ∉ s)
+    (hc' : c' ∉ s) (hcls' : cls c' = cls c) (hcomp' : ∀ e ∈ s, r c' e ∧ r e c' ↔ r c e ∧ r e c)
+    {σ₀ : Bool} {j : Fin 4} (hwc : w c = torusWeight σ₀ j) (hwc' : w c' = torusWeight σ₀ j)
+    (hpos : ∀ e ∈ insert c (insert c' s), 0 < ω (cls e))
+    (hfin : {e ∈ insert c (insert c' s) | ω (cls e) ≤ ω A}.Finite) :
+    configurationCount r cls w (insert c s) A = configurationCount r cls w (insert c' s) A := by
+  classical
+  have hK (e : ι) : (↑({e} : Finset ι) : Set ι) ∪ s = insert e s := by simp
+  have hKK : (↑({c} : Finset ι) ∪ ↑({c'} : Finset ι) : Set ι) ∪ s = insert c (insert c' s) := by
+    ext e
+    simp only [Finset.coe_singleton, Set.mem_union, Set.mem_insert_iff, Set.mem_singleton_iff]
+    tauto
+  have hmem {e : ι} (he : e ∈ (↑({c} : Finset ι) ∪ ↑({c'} : Finset ι) : Set ι)) :
+      e = c ∨ e = c' := by
+    simpa only [Finset.coe_singleton, Set.mem_union, Set.mem_singleton_iff] using he
+  rw [← hK, ← hK]
+  refine configurationCount_union_eq_union_of_coeff_rayTorusWeightSeries_eq (A₀ := cls c)
+    (m := fun _ ↦ 1) (σ := fun _ ↦ σ₀) (i := fun _ ↦ j)
+    (U := {e ∈ s | r c e ∧ r e c}) (by simpa using hc) (by simpa using hc') (Set.sep_subset _ _)
+    (compatible_iff_mem_sep fun k hk e _ ↦ by rw [Finset.mem_singleton.1 hk])
+    (compatible_iff_mem_sep fun k hk e he ↦ Finset.mem_singleton.1 hk ▸ hcomp' e he) (by simp)
+    (by simp) (fun e he ↦ ?_) (fun e he ↦ ?_) (hKK ▸ hpos) (hKK ▸ hfin) fun n _ ↦ ?_
+  · rcases hmem he with rfl | rfl
+    · simp
+    · simp [hcls']
+  · rcases hmem he with rfl | rfl
+    · exact hwc
+    · exact hwc'
+  · simp [rayTorusWeightSeries_def]
 
 end Ray
 

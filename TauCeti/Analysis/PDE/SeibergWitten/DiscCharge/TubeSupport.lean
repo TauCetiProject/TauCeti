@@ -49,6 +49,19 @@ of points of the tube at which `|α|² ≤ σ` for a fixed `σ < 1`, such as mar
 `|α|`, lies on it
 (`TauCeti.SeibergWitten.mem_rootGraph_of_tendsto_of_normSq_le`).
 
+The limit also keeps the normal extent of the zero sets. This needs only the Hausdorff
+convergence of the `Z i` to the root graph, which
+`TauCeti.SeibergWitten.tendsto_hausdorffEDist_rootGraph_of_tendstoUniformlyOn` supplies, so it is
+stated for root graphs in general. If
+eventually every point of `Z i` has normal modulus `|w| ≤ a`, so does every point of the limiting
+root graph (`Polynomial.norm_snd_le_of_mem_rootGraph_of_tendsto_hausdorffEDist`). If eventually
+some point of `Z i` has normal modulus exactly `a`, then so does some point of the limiting root
+graph (`Polynomial.exists_mem_rootGraph_norm_snd_eq_of_tendsto_hausdorffEDist`). When the normal
+coordinate is dilated so that the zeros farthest from the curve have modulus one, a maximal zero
+thus keeps normal modulus one. That point is a nonzero root of some `q x`, so the limiting
+multigraph is not the zero section: some `q x ≠ Vᵐ`
+(`Polynomial.exists_ne_X_pow_of_tendsto_hausdorffEDist`).
+
 The inputs that the coupled equations have to supply are hypotheses here, as in
 `TauCeti.Analysis.PDE.SeibergWitten.DiscCharge.Root.Support`: the smallness of the Newton variance,
 the off-zero bound, the positivity of the winding number of the field around its zeros, and the

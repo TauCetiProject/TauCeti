@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.MaximumPrinciple.DivergenceFormHopf
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables.Bounds
 import TauCeti.Topology.Instances.Matrix
 
@@ -47,6 +48,14 @@ The proofs rescale a small ball tangent to `B` at `x₀` to the unit annulus and
 in normal form there (`TauCeti.Analysis.PDE.MaximumPrinciple.DivergenceFormHopf`). Under
 the blow-up the drift and the mass become small in `L^q` and `L^{q/2}` because `q > n + 1`, and
 the Morrey norm of the mass is multiplied by a positive power of `ε`.
+
+The first-order term inside the divergence is treated in
+`TauCeti.Analysis.PDE.MaximumPrinciple.DivergenceFormHopf.Flux`: for supersolutions of
+`-∂ᵢ(aⁱʲ ∂ⱼu + eⁱ u) + βⁱ ∂ᵢu + c u ≥ 0` with a Hölder flux coefficient `e`, under the sign
+condition `-∂ᵢeⁱ + c ≥ 0` and `g x₀ ≤ 0`, the same conclusion holds
+(`TauCeti.PDE.exists_pos_mul_le_sub_of_forall_energyFormH1_add_setIntegral_flux_nonneg`). That
+proof reduces to the results here by the change of unknown `v = e^H (u - g x₀)`, which removes
+the flux term. Together they cover the class of Rosales's Theorem 4.1 on a ball, again with `q > 2`.
 
 ## References
 
@@ -247,28 +256,17 @@ private theorem morreyNormPow_rescaled_le {c : E → ℝ} {y p : E} {R ε : ℝ}
         push_cast
         ring
 
-/-- For `δ > 0`, `K ≥ 0` and `m > 0`, every small enough `ε > 0` has `ε^δ K ≤ m`. -/
-private theorem exists_pos_forall_rpow_mul_le {δ K m : ℝ} (hδ : 0 < δ) (hK : 0 ≤ K) (hm : 0 < m) :
-    ∃ ε₀ > 0, ∀ ε, 0 < ε → ε ≤ ε₀ → ε ^ δ * K ≤ m := by
-  refine ⟨(m / (K + 1)) ^ δ⁻¹, by positivity, fun ε hε hεε₀ => ?_⟩
-  have h : ε ^ δ ≤ m / (K + 1) :=
-    (Real.rpow_le_rpow hε.le hεε₀ hδ.le).trans_eq (Real.rpow_inv_rpow (by positivity) hδ.ne')
-  calc ε ^ δ * K ≤ m / (K + 1) * K := by gcongr
-    _ ≤ m := by
-      rw [div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
-      nlinarith
-
 /-- A scale `ε ∈ (0, R]` as in `exists_scale` at which moreover
-`D (ε^{δ₁} N₁ + ε^{δ₂} N₂ + ε^{δ₃} N₃) ≤ m` for exponents `δᵢ > 0` and `Nᵢ ≥ 0`. -/
+`D (ε^{δ₁} N₁ + ε^{δ₂} N₂ + ε^{δ₃} N₃) ≤ m` for exponents `δᵢ > 0`. -/
 private theorem exists_scale_of_rpow {K C m R α D δ₁ δ₂ δ₃ N₁ N₂ N₃ : ℝ} (hK : 0 ≤ K) (hC : 0 ≤ C)
     (hm : 0 < m) (hR : 0 < R) (hα : 0 < α) (hD : 0 ≤ D) (hδ₁ : 0 < δ₁) (hδ₂ : 0 < δ₂)
-    (hδ₃ : 0 < δ₃) (hN₁ : 0 ≤ N₁) (hN₂ : 0 ≤ N₂) (hN₃ : 0 ≤ N₃) :
+    (hδ₃ : 0 < δ₃) :
     ∃ ε, 0 < ε ∧ ε ≤ R ∧ K * (2 * ε) ^ α ≤ 1 ∧ C * (K * (2 * ε) ^ α) ≤ m ∧
       D * (ε ^ δ₁ * N₁ + ε ^ δ₂ * N₂ + ε ^ δ₃ * N₃) ≤ m := by
   have hm' : 0 < m / (3 * (D + 1)) := by positivity
-  obtain ⟨ε₁, hε₁, H₁⟩ := exists_pos_forall_rpow_mul_le hδ₁ hN₁ hm'
-  obtain ⟨ε₂, hε₂, H₂⟩ := exists_pos_forall_rpow_mul_le hδ₂ hN₂ hm'
-  obtain ⟨ε₃, hε₃, H₃⟩ := exists_pos_forall_rpow_mul_le hδ₃ hN₃ hm'
+  obtain ⟨ε₁, hε₁, H₁⟩ := Real.exists_pos_forall_mul_rpow_le N₁ hδ₁ hm'
+  obtain ⟨ε₂, hε₂, H₂⟩ := Real.exists_pos_forall_mul_rpow_le N₂ hδ₂ hm'
+  obtain ⟨ε₃, hε₃, H₃⟩ := Real.exists_pos_forall_mul_rpow_le N₃ hδ₃ hm'
   obtain ⟨ε, hε, hεR, hη1, hCη⟩ := exists_scale hK hC (by positivity : 0 < 2 * m)
     (lt_min hR (lt_min hε₁ (lt_min hε₂ hε₃))) hα
   refine ⟨ε, hε, hεR.trans (min_le_left _ _), hη1, by linarith, ?_⟩
@@ -420,8 +418,7 @@ theorem exists_pos_mul_le_sub_of_forall_energyFormH1_nonneg_of_memLp {Ω : Opens
   obtain ⟨ε, hε, hεR, hη1, hCη, hsmall⟩ := exists_scale_of_rpow K₁.coe_nonneg hC
     (lt_min one_pos (by positivity) : 0 < m₁) hR (NNReal.coe_pos.2 hα₁) hD hδβ hδc
     (by positivity : 0 < 1 + (α₁ : ℝ)) (N₁ := (eLpNorm β q (volume.restrict (ball y R))).toReal)
-    (N₂ := (eLpNorm c (q / 2) (volume.restrict (ball y R))).toReal) ENNReal.toReal_nonneg
-    ENNReal.toReal_nonneg Mc.coe_nonneg
+    (N₂ := (eLpNorm c (q / 2) (volume.restrict (ball y R))).toReal) (N₃ := Mc)
   set p : E := y + (R - ε) • ν
   obtain ⟨hmaps, hmapsO, hbell, hbh, hbA⟩ := rescaled_coefficient hν hell hhol₁ hε hεR
   have hT : Continuous fun z : E => ε • z + p := (continuous_id.const_smul ε).add continuous_const

@@ -8,7 +8,9 @@ module
 public import TauCeti.AlgebraicTopology.UniversalCover.Action
 public import TauCeti.Geometry.Symplectic.Floer.Seamed.Action
 public import TauCeti.Geometry.Symplectic.Manifold.ConleyZehnder.MappingTorus
-public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Vertical.Transgression
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Vertical.ChernNumber
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Vertical.Refl
+public import TauCeti.Topology.PathSpace.Seamed.Component
 
 /-!
 # The Conley–Zehnder index on the universal cover of seamed paths
@@ -26,7 +28,9 @@ A loop of seamed paths in `C` at `γ₀` sweeps out a torus `(t, s) ↦ [t, γ_s
 by `dt ∧ ds`. The **Chern transgression** of the loop
 (`TauCeti.Floer.seamedChernTransgression`, the homomorphism
 `TauCeti.SmoothMappingTorus.chernTransgression` read on the fundamental group of `C`) is the first
-Chern number of `(V, σ_v)` on that torus.
+Chern number of `(V, σ_v)` on that torus. It only depends on the class of the torus in `H₂`: it is
+the vertical Chern number `TauCeti.SmoothMappingTorus.verticalChernNumberHom` of that class
+(`TauCeti.Floer.seamedChernTransgression_eq_verticalChernNumberHom`).
 
 Two reference cylinders `u` and `u'` from `γ` to `γ₀`, glued, `u` run backwards followed by `u'`,
 sweep out a torus `w (s, t) = [t, rectangleTrans (u ∘ (1 - ·)) u' (s, t)]` with the loop coordinate
@@ -61,6 +65,15 @@ When `D = dφ⁻¹`, it is `CZ(Φ; u')` at the point of every reference cylinder
 depend on `u`. At a nondegenerate seamed orbit it is an integer
 (`IsSmoothReferenceCylinder.exists_int_universalCoverConleyZehnderIndex_eq`).
 
+A sphere `p` at a fixed point `x` of `φ⁻¹` traces a loop `t ↦ (s ↦ p (s, t))` of seamed paths at
+the constant path at `x`, which stays in its path component (`TauCeti.SeamedPath.sphereLoopClass`).
+For the identity of `M`, whose seamed paths are the free loops, its Chern transgression is the
+first Chern number `c₁[p]` of `σ` on `p`
+(`TauCeti.Floer.seamedChernTransgression_sphereLoopClass`), so recapping by the sphere raises the
+index by `2 c₁[p]`
+(`IsSmoothReferenceCylinder.universalCoverConleyZehnderIndex_sphereLoopClass_smul`): the index
+shift of this deck transformation is twice the Chern number, not the Chern number itself.
+
 The index needs a seam map `D` of `φ⁻¹` preserving `σ`, a seamed symplectic frame `φ₀` along `γ₀`
 and a family `Φ` of linear maps along `γ` preserving `σ`, such as the linearized flow along a seamed
 orbit. These are stated along `γ` and `γ₀`, and read along the boundary curves of each reference
@@ -77,6 +90,8 @@ reference cylinder need `D = dφ⁻¹`.
 
 ## Main results
 
+* `TauCeti.Floer.seamedChernTransgression_eq_verticalChernNumberHom`: the Chern transgression of a
+  loop is the vertical Chern number of its torus class.
 * `IsSmoothReferenceCylinder.verticalTorusChernNumber_eq_neg_seamedChernTransgression`: the torus
   swept out by two reference cylinders has vertical Chern number minus the Chern transgression of
   the loop they bound.
@@ -90,6 +105,11 @@ reference cylinder need `D = dφ⁻¹`.
   the index on the universal cover does not depend on the reference cylinder used to define it.
 * `IsSmoothReferenceCylinder.exists_int_universalCoverConleyZehnderIndex_eq`: it is an integer at a
   nondegenerate seamed orbit.
+* `TauCeti.Floer.seamedChernTransgression_sphereLoopClass`: for the identity of `M`, the Chern
+  transgression of the loop traced by a sphere is its first Chern number.
+* `IsSmoothReferenceCylinder.universalCoverConleyZehnderIndex_sphereLoopClass_smul`: for the
+  identity of `M` with the constant reference loop, recapping by a sphere raises the index by twice
+  its first Chern number.
 
 ## References
 
@@ -122,41 +142,13 @@ section Curves
 variable [IsManifold I ∞ M] {σ : SmoothTwoForm I M} {W : Type} [NormedAddCommGroup W]
   [NormedSpace ℝ W] {ω₀ : SymplecticForm W} {ψ : M ≃ₜ M} {γ γ₀ : SeamedPath ψ} {u : ℝ × ℝ → M}
 
-omit [NormedSpace ℝ W] in
-/-- A family along a curve of the unit interval takes the same point of the tangent bundle along
-equal curves. -/
-private theorem continuous_tangentBundle_congr {c c' : unitInterval → M} (h : c = c')
-    {Φ : ∀ t, TangentSpace I (c 0) ≃L[ℝ] TangentSpace I (c t)}
-    (hΦ : Continuous fun q : unitInterval × TangentSpace I (c 0) ↦
-      (⟨c q.1, Φ q.1 q.2⟩ : TangentBundle I M)) :
-    Continuous fun q : unitInterval × TangentSpace I (c' 0) ↦
-      (⟨c' q.1, Φ q.1 q.2⟩ : TangentBundle I M) := by
-  subst h
-  exact hΦ
-
-/-- A family along a curve of the unit interval preserving `σ` preserves it along equal curves. -/
-private theorem eval₂_congr {c c' : unitInterval → M} (h : c = c')
-    {Φ : ∀ t, TangentSpace I (c 0) ≃L[ℝ] TangentSpace I (c t)}
-    (hΦσ : ∀ (t : unitInterval) a b, σ.eval₂ (c t) (Φ t a) (Φ t b) = σ.eval₂ (c 0) a b)
-    (t : unitInterval) (a b : TangentSpace I (c' 0)) :
-    σ.eval₂ (c' t) (Φ t a) (Φ t b) = σ.eval₂ (c' 0) a b := by
-  subst h
-  exact hΦσ t a b
-
-/-- A symplectic frame along a curve is a symplectic frame along every equal curve. -/
-private theorem isSymplecticFrame_congr {c c' : unitInterval → M} (h : c = c')
-    {φ₀ : ∀ t, W ≃L[ℝ] TangentSpace I (c t)} (hφ₀ : IsSymplecticFrame σ ω₀ c φ₀) :
-    IsSymplecticFrame σ ω₀ c' φ₀ := by
-  subst h
-  exact hφ₀
-
 /-- A symplectic frame along `γ₀` is a symplectic frame along the final curve `u (1, ·)` of a
 reference cylinder to `γ₀`. -/
 theorem isSymplecticFrame_apply_one (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
     {φ₀ : ∀ t : unitInterval, W ≃L[ℝ] TangentSpace I (γ₀.val t)}
     (hφ₀ : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀.val t) φ₀) :
     IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ u (1, t)) φ₀ :=
-  isSymplecticFrame_congr (funext hu.apply_one).symm hφ₀
+  hφ₀.congr hu.apply_one
 
 omit [IsManifold I ∞ M] in
 /-- A frame along `γ₀` carried along its seam by `D` is carried along the seam of the final curve
@@ -176,8 +168,7 @@ theorem continuous_tangentBundle_apply_zero (hu : IsSmoothReferenceCylinder I ψ
       (⟨γ.val q.1, Φ q.1 q.2⟩ : TangentBundle I M)) :
     Continuous fun q : unitInterval × TangentSpace I (u (0, 0)) ↦
       (⟨u (0, q.1), Φ q.1 q.2⟩ : TangentBundle I M) :=
-  continuous_tangentBundle_congr (c := fun t : unitInterval ↦ γ.val t)
-    (c' := fun t : unitInterval ↦ u (0, t)) (funext hu.apply_zero).symm hΦ
+  continuous_family_reparam hΦ continuous_id hu.apply_zero
 
 /-- A family of linear maps along `γ` preserving `σ` preserves it along the initial curve
 `u (0, ·)` of a reference cylinder from `γ`. -/
@@ -186,8 +177,7 @@ theorem eval₂_apply_zero (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u)
     (hΦσ : ∀ (t : unitInterval) a b, σ.eval₂ (γ.val t) (Φ t a) (Φ t b) = σ.eval₂ (γ.val 0) a b)
     (t : unitInterval) (a b : TangentSpace I (u (0, 0))) :
     σ.eval₂ (u (0, t)) (Φ t a) (Φ t b) = σ.eval₂ (u (0, 0)) a b :=
-  eval₂_congr (c := fun t : unitInterval ↦ γ.val t) (c' := fun t : unitInterval ↦ u (0, t))
-    (funext hu.apply_zero).symm hΦσ t a b
+  eval₂_family_reparam hΦσ rfl hu.apply_zero t a b
 
 end Curves
 
@@ -280,6 +270,17 @@ theorem seamedChernTransgression_apply (γ₀ : SeamedPath φ.toHomeomorph.symm)
         (⟨Subtype.val, continuous_subtypeVal⟩ : C(pathComponent γ₀, SeamedPath φ.toHomeomorph.symm))
           rfl (HomotopyGroup.pi1MulEquivFundamentalGroup.symm g))) :=
   (rfl)
+
+/-- **The Chern transgression is the vertical Chern number of the torus class.** The Chern
+transgression of a loop `g` of seamed paths in the path component of `γ₀` is the vertical Chern
+number of the class of the torus that `g` sweeps out in the mapping torus. -/
+theorem seamedChernTransgression_eq_verticalChernNumberHom {γ₀ : SeamedPath φ.toHomeomorph.symm}
+    (g : FundamentalGroup (pathComponent γ₀) (pathComponentSelf γ₀)) :
+    seamedChernTransgression hσ h G γ₀ (Additive.ofMul g) =
+      SmoothMappingTorus.verticalChernNumberHom hσ h G (seamedTorusClassHom γ₀
+        (Additive.ofMul (HomotopyGroup.pi1MulEquivFundamentalGroup.symm g))) := by
+  rw [seamedChernTransgression_apply, seamedTorusClassHom_apply, toMul_ofMul,
+    SmoothMappingTorus.verticalChernNumberHom_torusClassHom]
 
 namespace IsSmoothReferenceCylinder
 
@@ -497,5 +498,71 @@ theorem exists_int_universalCoverConleyZehnderIndex_eq
 end IsSmoothReferenceCylinder
 
 end Chern
+
+/-! ### Recapping by a sphere -/
+
+section SphereLoop
+
+variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
+  [SigmaCompactSpace M] {σ : SmoothTwoForm I M}
+  (hσ : SmoothForm.mpullback (Diffeomorph.refl I M ∞) (Diffeomorph.refl I M ∞).contMDiff σ = σ)
+  (h : σ.IsNondegenerate) (G : Type*) [NormedAddCommGroup G] [NormedSpace ℂ G]
+  [FiniteDimensional ℂ G] [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G)]
+
+/-- **The Chern transgression of the loop traced by a sphere.** For the identity of `M`, the Chern
+transgression of the loop of free loops traced by a sphere `p` is the first Chern number `c₁[p]` of
+`σ` on the sphere. -/
+theorem seamedChernTransgression_sphereLoopClass (x : M) (p : Ω^ (Fin 2) M x) :
+    seamedChernTransgression hσ h G _ (Additive.ofMul (SeamedPath.sphereLoopClass
+      (SmoothMappingTorus.isFixedPt_refl_symm (I := I) x) p)) =
+      h.firstChernHom x (Additive.ofMul ⟦p⟧) := by
+  rw [seamedChernTransgression_apply, SeamedPath.map_subtypeVal_sphereLoopClass,
+    SmoothMappingTorus.chernTransgression_refl_sphereLoop]
+
+namespace IsSmoothReferenceCylinder
+
+variable {x : M} {γ : SeamedPath (Diffeomorph.refl I M ∞).toHomeomorph.symm} {u : ℝ × ℝ → M}
+  {W : Type} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
+  {ω₀ : SymplecticForm W}
+  {D : ∀ x : M, TangentSpace I x ≃L[ℝ] TangentSpace I ((Diffeomorph.refl I M ∞).symm x)}
+  (hD : Continuous fun v : TangentBundle I M ↦
+    (⟨(Diffeomorph.refl I M ∞).symm v.proj, D v.proj v.snd⟩ : TangentBundle I M))
+  (hDσ : ∀ x v w, σ.eval₂ ((Diffeomorph.refl I M ∞).symm x) (D x v) (D x w) = σ.eval₂ x v w)
+  {φ₀ : ∀ t : unitInterval, W ≃L[ℝ] TangentSpace I
+    ((SeamedPath.const x (SmoothMappingTorus.isFixedPt_refl_symm (I := I) x)).val t)}
+  (hφ₀ : IsSymplecticFrame σ ω₀
+    (fun t : unitInterval ↦ (SeamedPath.const x (SmoothMappingTorus.isFixedPt_refl_symm x)).val t)
+    φ₀)
+  (hφ₀₁ : ∀ v, φ₀ 1 v =
+    D ((SeamedPath.const x (SmoothMappingTorus.isFixedPt_refl_symm x)).val 0) (φ₀ 0 v))
+  {Φ : ∀ t : unitInterval, TangentSpace I (γ.val 0) ≃L[ℝ] TangentSpace I (γ.val t)}
+  (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ.val 0) ↦
+    (⟨γ.val q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+  (hΦσ : ∀ (t : unitInterval) a b, σ.eval₂ (γ.val t) (Φ t a) (Φ t b) = σ.eval₂ (γ.val 0) a b)
+
+/-- **Recapping by a sphere.** For the identity of `M` and the constant reference loop at `x`,
+moving a point of the fibre of the universal cover over `γ` by the loop of free loops traced by a
+sphere `p` at `x` raises its Conley–Zehnder index by twice the first Chern number `c₁[p]` of `σ` on
+the sphere. -/
+theorem universalCoverConleyZehnderIndex_sphereLoopClass_smul
+    (hu : IsSmoothReferenceCylinder I (Diffeomorph.refl I M ∞).toHomeomorph.symm γ
+      (SeamedPath.const x (SmoothMappingTorus.isFixedPt_refl_symm x)) u)
+    (p : Ω^ (Fin 2) M x)
+    (e : (UniversalCover.proj : UniversalCover (pathComponentSelf
+      (SeamedPath.const x (SmoothMappingTorus.isFixedPt_refl_symm x))) → pathComponent _) ⁻¹'
+        {⟨γ, hu.mem_pathComponent⟩}) :
+    hu.universalCoverConleyZehnderIndex hσ h G hD hDσ hφ₀ hφ₀₁ hΦ hΦσ
+        ⟨SeamedPath.sphereLoopClass (SmoothMappingTorus.isFixedPt_refl_symm (I := I) x) p •
+          (e : UniversalCover (pathComponentSelf
+            (SeamedPath.const x (SmoothMappingTorus.isFixedPt_refl_symm x)))), by
+          rw [mem_preimage, proj_smul]
+          exact e.property⟩ =
+      hu.universalCoverConleyZehnderIndex hσ h G hD hDσ hφ₀ hφ₀₁ hΦ hΦσ e +
+        2 * h.firstChernHom x (Additive.ofMul ⟦p⟧) := by
+  rw [universalCoverConleyZehnderIndex_smul, seamedChernTransgression_sphereLoopClass]
+
+end IsSmoothReferenceCylinder
+
+end SphereLoop
 
 end TauCeti.Floer

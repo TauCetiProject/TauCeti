@@ -78,7 +78,12 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   `#Z * δ ≤ E` and `#Z' * δ ≤ E`.
 
 The bubbles at the points of `Z` and `Z'`, the Floer cylinders that break off along the neck and the
-regularity of the limits are not treated here.
+regularity of the limits are not treated here. The Floer cylinders along the neck are those of the
+plumbed datum, with `Pi.single ∞ H_q` as inserted Hamiltonians
+(`exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_plumbedPerturbation_neck`,
+in the same namespace, applied to the solutions restricted to the plumbed spheres), and the capping
+structures satisfy its hypothesis on the structures along the neck
+(`TauCeti.SmoothTwoForm.Compatible.cappingAlmostComplex_positiveEndChart`).
 
 ## References
 
@@ -106,7 +111,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {q : Puncture} {Hb : Puncture → ℝ → M → ℝ}
   {e : M → F}
 

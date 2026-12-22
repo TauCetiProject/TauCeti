@@ -139,6 +139,15 @@ theorem isCrossingCompatible_iff :
           aLeft a₀ = bLeft (bNext.symm b₀) ∧ aRight a₀ = bLeft b₀) :=
   Iff.rfl
 
+/-- Crossing compatibility is transported along an equivalence `e` of the arcs of the first curve
+that carries its successor and its labels along. -/
+theorem isCrossingCompatible_permCongr {A' : Type*} (e : A ≃ A') {a₀' : A'} :
+    IsCrossingCompatible (e.permCongr aNext) (aLeft ∘ e.symm) (aRight ∘ e.symm) bNext bLeft bRight
+        a₀' b₀ ↔
+      IsCrossingCompatible aNext aLeft aRight bNext bLeft bRight (e.symm a₀') b₀ := by
+  simp only [isCrossingCompatible_iff, Equiv.permCongr_def, Function.comp_apply,
+    Equiv.symm_trans_apply, Equiv.symm_symm, Equiv.symm_apply_apply]
+
 /-- At a compatible crossing, the boundaries along the two curves of every region chain cancel:
 the `a`-boundary of the `a`-part of `∂D` and the `b`-boundary of its `b`-part sum to zero there. -/
 theorem IsCrossingCompatible.sum_eq_zero
@@ -306,6 +315,12 @@ theorem beta_betaNext (p : Point) : H.beta (H.betaNext p) = H.beta p :=
 @[simp]
 theorem beta_betaNext_symm (p : Point) : H.beta (H.betaNext.symm p) = H.beta p := by
   simpa using (H.beta_betaNext (H.betaNext.symm p)).symm
+
+/-- Two points on the same `β`-curve lie on the same cycle of the successor along the `β`-curves:
+each is reached from the other by going along the curve. -/
+theorem sameCycle_betaNext_of_beta_eq {q r : Point} (h : H.beta q = H.beta r) :
+    H.betaNext.SameCycle q r :=
+  (H.betaNext_isCycleOn (H.beta r)).2 (Set.mem_ofPred.2 h) (Set.mem_ofPred.2 rfl)
 
 include H in
 /-- A diagram has finitely many regions: each region lies on a side of one of the finitely many
@@ -695,6 +710,18 @@ def WeaklyAdmissible : Prop :=
 theorem weaklyAdmissible_iff :
     H.WeaklyAdmissible ↔ ∀ P ∈ H.periodicDomains, 0 ≤ P → P = 0 :=
   H.periodicDomains.forall_exists_pos_and_neg_iff_forall_nonneg_eq_zero
+
+/-- A diagram with no nonzero periodic domain is weakly admissible. -/
+theorem weaklyAdmissible_of_periodicDomains_eq_bot (h : H.periodicDomains = ⊥) :
+    H.WeaklyAdmissible := by
+  rw [weaklyAdmissible_iff, h]
+  exact fun P hP _ ↦ hP
+
+/-- A diagram with a nonzero periodic domain with no negative coefficient is not weakly
+admissible. -/
+theorem not_weaklyAdmissible_of_mem_periodicDomains {P : Region → ℤ}
+    (hP : P ∈ H.periodicDomains) (h0 : 0 ≤ P) (hne : P ≠ 0) : ¬H.WeaklyAdmissible :=
+  fun h ↦ hne (H.weaklyAdmissible_iff.mp h P hP h0)
 
 end Domain
 

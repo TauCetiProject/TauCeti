@@ -19,6 +19,15 @@ antidiagonal as one over the smaller antidiagonal
 and symmetrically for the first component. This is the bookkeeping behind the product rule for
 partial derivatives of formal power series, where differentiating `x^a x^b` in the variable `i`
 produces the factors `a i` and `b i`.
+
+The antidiagonal of the indicator `∑ i ∈ s, single i 1` of a finite set `s` consists of the pairs
+of indicators of a subset `t ⊆ s` and of its complement `s \ t`
+(`Finsupp.prod_antidiagonal_sum_single_one`): this is how the coefficient of a squarefree monomial
+in a product of two polynomials splits over the subsets of its variables.
+
+For finite `α`, a pair in the antidiagonal of `n` is a family of pairs in the antidiagonals of the
+`n i`, so a product over `i` of sums over the antidiagonals of the `n i` expands to a sum over the
+antidiagonal of `n` (`Finsupp.prod_univ_sum_antidiagonal`).
 -/
 
 public section
@@ -66,5 +75,45 @@ theorem prod_antidiagonal_add_single_pow_fst (n : α →₀ ℕ) (i : α)
   have h₁ := prod_antidiagonal_swap (n + single i 1) fun a b => f a b ^ a i
   have h₂ := prod_antidiagonal_swap n fun a b => f (a + single i 1) b ^ (a i + 1)
   exact h₁.trans ((prod_antidiagonal_add_single_pow_snd n i fun a b => f b a).trans h₂.symm)
+
+/-- A product over the antidiagonal of the indicator `∑ i ∈ s, single i 1` of a finite set `s` is a
+product over the subsets `t ⊆ s`, the factor at `t` being the one at the indicators of `t` and of
+`s \ t`. -/
+@[to_additive sum_antidiagonal_sum_single_one /-- A sum over the antidiagonal of the indicator
+`∑ i ∈ s, single i 1` of a finite set `s` is a sum over the subsets `t ⊆ s`, the term at `t` being
+the one at the indicators of `t` and of `s \ t`. -/]
+theorem prod_antidiagonal_sum_single_one (s : Finset α) (f : (α →₀ ℕ) × (α →₀ ℕ) → M) :
+    ∏ p ∈ antidiagonal (∑ i ∈ s, single i 1), f p =
+      ∏ t ∈ s.powerset, f (∑ i ∈ t, single i 1, ∑ i ∈ s \ t, single i 1) := by
+  -- The value of an indicator, and the values of the two halves of a splitting of `s`.
+  have hind (t : Finset α) (i : α) : (∑ j ∈ t, single j 1 : α →₀ ℕ) i = if i ∈ t then 1 else 0 :=
+    by simp [single_apply]
+  have hsplit {p : (α →₀ ℕ) × (α →₀ ℕ)} (hp : p ∈ antidiagonal (∑ i ∈ s, single i 1)) (i : α) :
+      p.1 i + p.2 i = if i ∈ s then 1 else 0 := by
+    rw [← hind, ← add_apply, mem_antidiagonal.mp hp]
+  symm
+  refine prod_bij' (fun t _ => (∑ i ∈ t, single i 1, ∑ i ∈ s \ t, single i 1))
+    (fun p _ => p.1.support) (fun t ht => ?_) (fun p hp => mem_powerset.mpr fun i hi => ?_)
+    (fun t _ => ?_) (fun p hp => ?_) fun _ _ => rfl
+  · rw [mem_antidiagonal, add_comm, sum_sdiff (mem_powerset.mp ht)]
+  · have := hsplit hp i
+    rw [Finsupp.mem_support_iff] at hi
+    split_ifs at this with his
+    · exact his
+    · omega
+  · ext i
+    rw [Finsupp.mem_support_iff, hind]
+    simp
+  · ext i <;> have := hsplit hp i <;> rw [hind] <;> grind
+
+/-- **Expanding a product of sums over antidiagonals**: for finite `α`, the product over `i` of the
+sums over the antidiagonals of the `n i` is a sum over the antidiagonal of `n`. -/
+theorem prod_univ_sum_antidiagonal {R : Type*} [CommSemiring R] [Fintype α] (n : α →₀ ℕ)
+    (f : α → ℕ × ℕ → R) :
+    ∏ i, ∑ p ∈ antidiagonal (n i), f i p = ∑ p ∈ antidiagonal n, ∏ i, f i (p.1 i, p.2 i) := by
+  rw [prod_univ_sum]
+  refine sum_bij' (fun p _ => (equivFunOnFinite.symm fun i => (p i).1,
+    equivFunOnFinite.symm fun i => (p i).2)) (fun p _ i => (p.1 i, p.2 i)) ?_ ?_ ?_ ?_ ?_ <;>
+  simp [Fintype.mem_piFinset, Finsupp.ext_iff]
 
 end Finsupp

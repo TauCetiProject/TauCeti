@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Topology.Maps.Proper.Basic
 
 /-!
 # Extended-real limits, `limsup`, local bounds, and lower semicontinuity lemmas
@@ -23,6 +24,14 @@ semicontinuity lemmas for `EReal`-valued families:
   to `1` preserves its `limsup`.
 * `EReal.limsup_coe_add`, `EReal.liminf_coe_add`: adding a real constant commutes with `limsup`
   and `liminf`.
+* `EReal.liminf_mul_eq_of_tendsto_one`: multiplying an `EReal`-valued family by factors converging
+  to `1` preserves its `liminf`.
+* `EReal.limsup_add_of_right_tendsto` and `EReal.liminf_add_of_right_tendsto`: adding an
+  `EReal`-valued family converging to `c` shifts `limsup` and `liminf` by `c` whenever the sum is
+  not indeterminate.
+* `EReal.limsup_add_div_natCast_add` and `EReal.liminf_add_div_natCast_add`: adding a real
+  constant `c` to the numerator and shifting the denominator from `n` to `n + k` preserves the
+  extended-real `limsup` and `liminf` of `t n / n`.
 * `EReal.tendsto_natCeil_mul_div_atTop`: `⌈a * n⌉₊ / n → a` in `EReal` for real `a ≥ 0`, the
   `EReal` form of Mathlib's `tendsto_nat_ceil_mul_div_atTop`.
 * `EReal.isBoundedUnder_abs_of_limsup_ne_top_of_liminf_ne_bot`: a real function whose lower and
@@ -31,6 +40,16 @@ semicontinuity lemmas for `EReal`-valued families:
   limits is defined.
 * `LowerSemicontinuous.ereal_add`: sums of lower semicontinuous extended-real functions are lower
   semicontinuous.
+* `LowerSemicontinuousOn.ereal_sub_coe`: subtracting an upper semicontinuous real function from a
+  lower semicontinuous extended-real function preserves lower semicontinuity on a set.
+* `LowerSemicontinuousOn.exists_forall_coe_le`: an extended-real function lower semicontinuous on
+  a compact set and never `⊥` there has a real lower bound there.
+* `IsCompact.isClosed_setOf_exists_le`: real vectors majorizing a family of lower
+  semicontinuous extended-real functions at a common point of a compact set form a closed set.
+* `UpperSemicontinuousOn.ereal_sub_coe`: subtracting a continuous real function from an upper
+  semicontinuous extended-real function keeps it upper semicontinuous.
+* `UpperSemicontinuousOn.ereal_neg` and `LowerSemicontinuousOn.ereal_neg`: negation exchanges
+  upper and lower semicontinuity of extended-real functions.
 -/
 
 public section
@@ -143,6 +162,74 @@ theorem isBoundedUnder_abs_of_limsup_ne_top_of_liminf_ne_bot {α : Type*} {f : F
   exact abs_le.2 ⟨by linarith [neg_abs_le y, le_max_right |x| |y|],
     by linarith [le_abs_self x, le_max_left |x| |y|]⟩
 
+/-- Multiplying an `EReal`-valued family by factors converging to `1` preserves its `liminf`. -/
+theorem liminf_mul_eq_of_tendsto_one {ι : Type*} {l : Filter ι} {u b : ι → EReal}
+    (hb : Tendsto b l (𝓝 1)) :
+    liminf (u * b) l = liminf u l := by
+  have hneg : -(u * b) = (-u) * b := by ext n; simp
+  exact neg_injective (by simpa only [← hneg, EReal.limsup_neg] using
+    limsup_mul_eq_of_tendsto_one (u := -u) hb)
+
+/-- Adding an `EReal`-valued family converging to `c` shifts `limsup` by `c` whenever the sum
+`limsup u l + c` is not indeterminate. -/
+theorem limsup_add_of_right_tendsto {ι : Type*} {l : Filter ι} {u a : ι → EReal} {c : EReal}
+    (ha : Tendsto a l (𝓝 c)) (h₁ : limsup u l ≠ ⊥ ∨ c ≠ ⊤) (h₂ : limsup u l ≠ ⊤ ∨ c ≠ ⊥) :
+    limsup (u + a) l = limsup u l + c := by
+  rcases l.eq_or_neBot with rfl | _
+  · simp
+  exact le_antisymm
+    ((EReal.limsup_add_le (by rwa [ha.limsup_eq]) (by rwa [ha.limsup_eq])).trans_eq
+      (by rw [ha.limsup_eq]))
+    (by simpa only [ha.liminf_eq] using EReal.le_limsup_add (u := u) (v := a) (f := l))
+
+/-- Adding an `EReal`-valued family converging to `c` shifts `liminf` by `c` whenever the sum
+`liminf u l + c` is not indeterminate. -/
+theorem liminf_add_of_right_tendsto {ι : Type*} {l : Filter ι} {u a : ι → EReal} {c : EReal}
+    (ha : Tendsto a l (𝓝 c)) (h₁ : liminf u l ≠ ⊥ ∨ c ≠ ⊤) (h₂ : liminf u l ≠ ⊤ ∨ c ≠ ⊥) :
+    liminf (u + a) l = liminf u l + c := by
+  rcases l.eq_or_neBot with rfl | _
+  · simp only [liminf_bot] at h₂ ⊢
+    exact (EReal.top_add_of_ne_bot (h₂.resolve_left (not_not.mpr rfl))).symm
+  refine le_antisymm ?_
+    (by simpa only [ha.liminf_eq] using EReal.le_liminf_add (u := u) (v := a) (f := l))
+  rw [add_comm u a, add_comm (liminf u l) c]
+  exact (EReal.liminf_add_le (by rw [ha.limsup_eq]; exact h₂.symm)
+    (by rw [ha.limsup_eq]; exact h₁.symm)).trans_eq (by rw [ha.limsup_eq])
+
+private theorem tendsto_div_natCast_add_and_eventuallyEq (t : ℕ → ℝ) (c k : ℝ) :
+    Tendsto (fun n : ℕ ↦ (((n : ℝ) / ((n : ℝ) + k) : ℝ) : EReal)) atTop (𝓝 1) ∧
+    Tendsto (fun n : ℕ ↦ ((c / ((n : ℝ) + k) : ℝ) : EReal)) atTop (𝓝 ((0 : ℝ) : EReal)) ∧
+    (fun n : ℕ ↦ (((t n + c) / ((n : ℝ) + k) : ℝ) : EReal)) =ᶠ[atTop]
+      (fun n : ℕ ↦ ((t n / n : ℝ) : EReal)) *
+        (fun n : ℕ ↦ (((n : ℝ) / ((n : ℝ) + k) : ℝ) : EReal)) +
+        (fun n : ℕ ↦ ((c / ((n : ℝ) + k) : ℝ) : EReal)) := by
+  have hden : Tendsto (fun n : ℕ ↦ (n : ℝ) + k) atTop atTop :=
+    tendsto_atTop_add_const_right atTop k tendsto_natCast_atTop_atTop
+  refine ⟨EReal.tendsto_coe.mpr (tendsto_natCast_div_add_atTop k),
+    EReal.tendsto_coe.mpr (hden.const_div_atTop c), ?_⟩
+  filter_upwards [eventually_ne_atTop 0, hden.eventually_ne_atTop 0] with n hn hnk
+  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
+  simp only [Pi.add_apply, Pi.mul_apply, ← EReal.coe_mul, ← EReal.coe_add, EReal.coe_eq_coe_iff]
+  field_simp [hn', hnk]
+
+/-- Adding a real constant `c` to the numerator and shifting the denominator from `n` to `n + k`
+preserves the extended-real `limsup` of `t n / n`. -/
+theorem limsup_add_div_natCast_add (t : ℕ → ℝ) (c k : ℝ) :
+    limsup (fun n : ℕ ↦ (((t n + c) / ((n : ℝ) + k) : ℝ) : EReal)) atTop =
+      limsup (fun n : ℕ ↦ ((t n / n : ℝ) : EReal)) atTop := by
+  obtain ⟨hb, ha, heq⟩ := tendsto_div_natCast_add_and_eventuallyEq t c k
+  rw [limsup_congr heq, limsup_add_of_right_tendsto ha (.inr (EReal.coe_ne_top 0))
+    (.inr (EReal.coe_ne_bot 0)), EReal.coe_zero, add_zero, limsup_mul_eq_of_tendsto_one hb]
+
+/-- Adding a real constant `c` to the numerator and shifting the denominator from `n` to `n + k`
+preserves the extended-real `liminf` of `t n / n`. -/
+theorem liminf_add_div_natCast_add (t : ℕ → ℝ) (c k : ℝ) :
+    liminf (fun n : ℕ ↦ (((t n + c) / ((n : ℝ) + k) : ℝ) : EReal)) atTop =
+      liminf (fun n : ℕ ↦ ((t n / n : ℝ) : EReal)) atTop := by
+  obtain ⟨hb, ha, heq⟩ := tendsto_div_natCast_add_and_eventuallyEq t c k
+  rw [liminf_congr heq, liminf_add_of_right_tendsto ha (.inr (EReal.coe_ne_top 0))
+    (.inr (EReal.coe_ne_bot 0)), EReal.coe_zero, add_zero, liminf_mul_eq_of_tendsto_one hb]
+
 end EReal
 
 /-- The sum of two lower semicontinuous extended-real functions is lower semicontinuous. -/
@@ -158,3 +245,60 @@ theorem LowerSemicontinuous.ereal_add {X : Type*} [TopologicalSpace X] {f g : X 
     simp [h] at hy
   exact LowerSemicontinuousAt.add' (hf x) (hg x)
     (EReal.continuousAt_add (.inr hgbot) (.inl hfbot)) y hy
+
+/-- Subtracting an upper semicontinuous real function from a lower semicontinuous extended-real
+function preserves lower semicontinuity on a set. -/
+theorem LowerSemicontinuousOn.ereal_sub_coe {X : Type*} [TopologicalSpace X] {f : X → EReal}
+    {g : X → ℝ} {A : Set X} (hf : LowerSemicontinuousOn f A) (hg : UpperSemicontinuousOn g A) :
+    LowerSemicontinuousOn (fun x ↦ f x - g x) A := by
+  simp only [sub_eq_add_neg, ← EReal.coe_neg]
+  exact hf.add'
+    (continuous_coe_real_ereal.comp_lowerSemicontinuousOn hg.neg EReal.coe_strictMono.monotone)
+    (fun _ _ ↦ EReal.continuousAt_add (.inr (EReal.coe_ne_bot _)) (.inr (EReal.coe_ne_top _)))
+
+/-- An extended-real function lower semicontinuous on a compact set and never `⊥` there is
+bounded below there by a real constant. -/
+theorem LowerSemicontinuousOn.exists_forall_coe_le {X : Type*} [TopologicalSpace X]
+    {f : X → EReal} {K : Set X} (hK : IsCompact K) (hf : LowerSemicontinuousOn f K)
+    (hbot : ∀ x ∈ K, f x ≠ ⊥) : ∃ c : ℝ, ∀ x ∈ K, (c : EReal) ≤ f x := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨0, fun _ hx ↦ hx.elim⟩
+  obtain ⟨a, ha, hmin⟩ := hf.exists_isMinOn hne hK
+  obtain ⟨c, -, hc⟩ := EReal.exists_between_coe_real (bot_lt_iff_ne_bot.2 (hbot a ha))
+  exact ⟨c, fun x hx ↦ hc.le.trans (hmin hx)⟩
+
+/-- The real vectors lying above the values of a family of lower semicontinuous functions at a
+common point of a compact set form a closed set. -/
+theorem IsCompact.isClosed_setOf_exists_le {W ι : Type*} [TopologicalSpace W] {K : Set W}
+    (hK : IsCompact K) {g : ι → W → EReal} (hg : ∀ i, LowerSemicontinuousOn (g i) K) :
+    IsClosed {v : ι → ℝ | ∃ y ∈ K, ∀ i, g i y ≤ v i} := by
+  have : CompactSpace K := isCompact_iff_compactSpace.1 hK
+  have hS : IsClosed {q : (ι → ℝ) × K | ∀ i, g i q.2 ≤ q.1 i} := by
+    simp only [Set.ofPred_forall]
+    refine isClosed_iInter fun i ↦ ?_
+    exact (lowerSemicontinuous_restrict_iff.2 (hg i)).isClosed_epigraph.preimage
+      (continuous_snd.prodMk
+        (continuous_coe_real_ereal.comp ((continuous_apply i).comp continuous_fst)))
+  convert isClosedMap_fst_of_compactSpace _ hS using 1
+  ext v
+  simp
+
+/-- Subtracting a continuous real function from an upper semicontinuous extended-real function
+keeps it upper semicontinuous on a set. -/
+theorem UpperSemicontinuousOn.ereal_sub_coe {X : Type*} [TopologicalSpace X] {f : X → EReal}
+    {g : X → ℝ} {s : Set X} (hf : UpperSemicontinuousOn f s) (hg : ContinuousOn g s) :
+    UpperSemicontinuousOn (fun x ↦ f x - g x) s := by
+  simp_rw [sub_eq_add_neg]
+  exact hf.add' (continuous_neg.comp_continuousOn
+    (continuous_coe_real_ereal.comp_continuousOn hg)).upperSemicontinuousOn
+    fun _ _ ↦ EReal.continuousAt_add (.inr (by simp)) (.inr (by simp))
+
+/-- The negative of an upper semicontinuous extended-real function is lower semicontinuous. -/
+theorem UpperSemicontinuousOn.ereal_neg {X : Type*} [TopologicalSpace X] {f : X → EReal}
+    {s : Set X} (hf : UpperSemicontinuousOn f s) : LowerSemicontinuousOn (-f) s :=
+  continuous_neg.comp_upperSemicontinuousOn_antitone hf fun _ _ h ↦ EReal.neg_le_neg_iff.2 h
+
+/-- The negative of a lower semicontinuous extended-real function is upper semicontinuous. -/
+theorem LowerSemicontinuousOn.ereal_neg {X : Type*} [TopologicalSpace X] {f : X → EReal}
+    {s : Set X} (hf : LowerSemicontinuousOn f s) : UpperSemicontinuousOn (-f) s :=
+  continuous_neg.comp_lowerSemicontinuousOn_antitone hf fun _ _ h ↦ EReal.neg_le_neg_iff.2 h

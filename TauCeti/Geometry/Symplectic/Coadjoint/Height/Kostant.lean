@@ -15,6 +15,7 @@ import TauCeti.Topology.Algebra.Module.Baire
 -- Proof-only: convexity of projections of moment images, to planes and to the duals of tori.
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RankTwo
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # Projected coadjoint orbits and the convex hull of a projected Weyl orbit
@@ -137,19 +138,18 @@ namespace TauCeti.IsRootPlaneDecomposition
 variable {ι : Type*} {α : ι → Dual ℝ t} {F : ι → Submodule ℝ (GroupLieAlgebra I G)}
   {J : (i : ι) → End ℝ (F i)}
 
-/-- **A regular height attains its maximum at a Weyl group point.** Let `T` be a maximal torus of a
-compact Lie group, `B` an invariant form with trivial left radical, and `𝔤 = t + Σ F_i` a
-root-plane decomposition over the image `t` of the Lie algebra `𝔱` of `T`. For `μ ∈ 𝔱` and `X ∈ t`
-at which no root vanishes, some Weyl group element `w` satisfies `f_X(y) ≤ ⟨B (e (w μ)), X⟩` for
-every point `y` of the coadjoint orbit of `B (e μ)`. -/
-theorem exists_forall_orbitMap_coadjointRepresentation_apply_le [CompactSpace G] [Finite ι]
-    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
+/-- **A regular height attains its maximum at a Weyl group point.** Let `T` be a torus of a
+compact Lie group and `B` an `Ad`-invariant form, possibly degenerate. Suppose `t ⊆ e(𝔱)` and no
+root of a nonzero plane vanishes at `X ∈ t`. For `μ ∈ 𝔱`, some Weyl group element `w` satisfies
+`f_X(y) ≤ ⟨B (e (w μ)), X⟩` for every point `y` of the coadjoint orbit of `B (e μ)`. -/
+theorem exists_forall_orbitMap_coadjointRepresentation_apply_le [CompactSpace G]
+    (hD : IsRootPlaneDecomposition B t α F J) (hT : IsTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
-    (hsep : B.SeparatingLeft)
-    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+    (ht : t ≤ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
       (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
         BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
-    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) {X : t} (hX : ∀ i, α i X ≠ 0) :
+    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule)
+    {X : t} (hX : ∀ i, F i ≠ ⊥ → α i X ≠ 0) :
     ∃ w : T.normalizerQuotient, ∀ y,
       (coadjointRepresentation ℝ I G).orbitMap
           (B (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
@@ -162,7 +162,7 @@ theorem exists_forall_orbitMap_coadjointRepresentation_apply_le [CompactSpace G]
     (Module.Dual.contMDiff_orbitMap_coadjointRepresentation_apply _ (X : GroupLieAlgebra I G)
       ).continuous.continuousOn
   have hcrit : y₀ ∈ range (normalizerQuotientToCoadjointOrbit B hB μ) := by
-    rw [← hD.criticalPoints_eq_range_normalizerQuotientToCoadjointOrbit hT hB hsep ht μ hX]
+    rw [← hD.criticalPoints_eq_range_normalizerQuotientToCoadjointOrbit hT hB ht μ hX]
     exact hy₀.mem_criticalPoints BoundarylessManifold.isInteriorPoint
   obtain ⟨w, rfl⟩ := hcrit
   refine ⟨w, fun y ↦ ?_⟩
@@ -186,9 +186,7 @@ private theorem convex_range_domRestrict_coadjointRepresentation_of_orbitMap [Co
       Convex ℝ (range fun x ↦ ((coadjointRepresentation ℝ I G).orbitMap ν x).domRestrict s)) :
     Convex ℝ (range fun g : G ↦ (coadjointRepresentation ℝ I G g ν).domRestrict s) := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : ConnectedSpace (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :=
-    QuotientGroup.mk_surjective.connectedSpace continuous_quot_mk
-  have h := h ‹_› ‹_›
+  have h := h ‹_› inferInstance
   rw [← QuotientGroup.mk_surjective.range_comp] at h
   simpa only [comp_def, Representation.orbitMap_mk] using h
 
@@ -250,9 +248,6 @@ theorem domRestrict_coadjointRepresentation_mem_convexHull [CompactSpace G]
           BoundarylessManifold.isInteriorPoint
             (T.weylAdjointRepresentation (I := I) w μ))).domRestrict t) := by
   have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
-  have hsep : B.SeparatingLeft := fun a ha ↦ by
-    by_contra h
-    exact (hpos a h).ne' (ha a)
   obtain ⟨r, α, F, J, hD, -, X₀, hX₀⟩ := hT.exists_isRootPlaneDecomposition hBs hpos
     (lieInvariant_of_isInvariantForm_adjointRepresentation hB) ht
   -- The regular elements of `t`, at which no root vanishes, are dense: `t` is a finite-dimensional
@@ -265,15 +260,15 @@ theorem domRestrict_coadjointRepresentation_mem_convexHull [CompactSpace G]
       (fun k ↦ (LinearMap.ker (α k)).isClosed_of_finiteDimensional)
       fun k hk ↦ hX₀ k (by rw [← LinearMap.mem_ker, hk]; trivial)
   -- Apply the support-function criterion on the finite set of Weyl group points of the orbit.
-  have hfin := hD.finite_criticalPoints_orbitMap_coadjointRepresentation hT hB hsep ht μ hX₀
-  rw [hD.criticalPoints_eq_range_normalizerQuotientToCoadjointOrbit hT hB hsep ht μ hX₀] at hfin
+  have := hT.finite_normalizerQuotient (I := I)
+  have hfin := finite_range (normalizerQuotientToCoadjointOrbit B hB μ)
   have hmem := hfin.isCompact.mem_convexHull_image_of_dense
     (ν := fun y ↦ ((coadjointRepresentation ℝ I G).orbitMap _ y).domRestrict t)
     (p := ((coadjointRepresentation ℝ I G).orbitMap _ (g : G ⧸ _)).domRestrict t)
     (fun X ↦ (Module.Dual.contMDiff_orbitMap_coadjointRepresentation_apply _
       (X : GroupLieAlgebra I G)).continuous.continuousOn) hdense fun X hX ↦ by
-      obtain ⟨w, hw⟩ := hD.exists_forall_orbitMap_coadjointRepresentation_apply_le hT hB hsep ht μ
-        fun k ↦ by simpa using hX k
+      obtain ⟨w, hw⟩ := hD.exists_forall_orbitMap_coadjointRepresentation_apply_le
+        hT.isTorus hB ht.le μ fun k _ ↦ by simpa using hX k
       refine ⟨_, mem_range_self w, ?_⟩
       rw [LinearMap.domRestrict_apply, LinearMap.domRestrict_apply,
         orbitMap_normalizerQuotientToCoadjointOrbit]

@@ -8,11 +8,15 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Basic
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Invertible
+public import TauCeti.Analysis.Normed.Operator.Compact.Nonlinear
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
+import TauCeti.Analysis.Convex.SchauderFixedPoint
+import TauCeti.Analysis.Fredholm.CompactPerturbation
+import TauCeti.Analysis.NonlinearEquations.RadiiPolynomial
+import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
@@ -30,27 +34,47 @@ of a zero of `F` in the closed ball of radius `α` about `ω`.
   range, `0 ≤ α`, `δ ≤ α / K - G(α)` and `K g(α) < 1`, then `F` has a zero `u` with
   `‖u - ω‖ ≤ α`, and `F'(u)` is bijective. Differentiability of `F` on the ball is not assumed:
   it follows from `K g(α) < 1`.
+* `TauCeti.exists_zero_of_plum_compact`: **Plum's theorem, compact case.** If `F = L₀ + N` with
+  `L₀` bounded and bijective between Banach spaces and `N` a compact map differentiable on the
+  ball, `0 ≤ α` and `δ ≤ α / K - G(α)`, then `F` has a zero `u` with `‖u - ω‖ ≤ α`, and `F'(u)`
+  is bijective when `K g(α) < 1`.
+* `TauCeti.exists_zero_of_plum_remainder`: **the remainder form.** In the compact case, a bound
+  `ρ` for the linearization remainder `N(ω + v) - N(ω) - N'(ω) v` on the sphere `‖v‖ = α` with
+  `δ ≤ α / K - ρ` gives a zero with `‖u - ω‖ ≤ α`. For a nondecreasing majorant `G` of the
+  remainder, `ρ = G(α)`.
 * `TauCeti.plum_zero_subsingleton`: **local uniqueness.** If `F` is differentiable on the closed
   ball of radius `α'` about `ω` and `δ < α' / K - G(α')`, then `F` has at most one zero with
   `‖u - ω‖ ≤ α'`; neither surjectivity of `L` nor completeness of `X` is needed.
 
-The existence proof uses that `L` is bijective
-(`ContinuousLinearMap.bijective_of_denseRange_of_norm_le`) and that the simplified Newton map
-`x ↦ x - L⁻¹ F x` is a contraction of the closed ball of radius `α` with constant `K g(α)`; the
-linearization remainder `‖F(ω + v) - F ω - L v‖ ≤ G(‖v‖)` is
-`TauCeti.norm_add_sub_sub_fderiv_le_integral`. The compact case of Plum's theorem and its form
-with a remainder majorant are not treated here.
+The existence proof in the dense-range case uses that `L` is bijective
+(`ContinuousLinearMap.bijective_of_denseRange_of_norm_le`). It is then the case `A = L⁻¹` of the
+Newton–Kantorovich theorem with a derivative bound
+(`ContinuousLinearMap.existsUnique_eq_zero_of_norm_id_sub_comp_fderiv_le`), with the bound
+`‖I - L⁻¹ F'(x)‖ ≤ K g(‖x - ω‖)`: the simplified Newton map `x ↦ x - L⁻¹ F x` is a contraction
+of the closed ball of radius `α` with constant `K g(α)`. The uniqueness proof uses the
+linearization remainder `‖F(ω + v) - F ω - L v‖ ≤ G(‖v‖)`
+(`TauCeti.norm_add_sub_sub_fderiv_le_integral`).
 
-The existence proof is adapted from B. Braams, `lean-NASC`
+In the compact case `L = L₀ + N'(ω)` is a compact perturbation of `L₀`
+(`TauCeti.IsCompactMap.isCompactOperator_fderiv`) and injective by the inverse bound, so it is
+invertible by Fredholm theory
+(`ContinuousLinearMap.IsInvertible.isInvertible_add_of_isCompactOperator_of_injective`). The
+simplified Newton map `v ↦ -L⁻¹ (L₀ ω + N(ω + v) - N'(ω) v)` sends the ball of radius `α` to a
+set with compact closure and maps the sphere of radius `α` into the closed ball, so it has a
+fixed point by the Leray–Schauder theorem (`TauCeti.leraySchauderFixedPoint_closedBall`).
+
+The contraction argument behind the dense-range existence proof, now
+`TauCeti.existsUnique_fixedPoint_of_norm_fderiv_le`, is adapted from B. Braams, `lean-NASC`
 (<https://github.com/bjbraams/lean-NASC>), file `NASC/VerifiedComputation/Enclosures.lean`,
 with AI assistance (Claude); the local uniqueness proof is new.
 
 ## References
 
 * M. T. Nakao, M. Plum and Y. Watanabe, *Numerical Verification Methods and Computer-Assisted
-  Proofs for Partial Differential Equations*, Springer, 2019, §6.1, Theorem 6.2 and Remark 6.3.
+  Proofs for Partial Differential Equations*, Springer, 2019, §6.1, Theorem 6.2, Remark 6.3 and
+  Theorem 6.4.
 * S. M. Rump, *Verification methods: rigorous results using floating-point arithmetic*,
-  Acta Numerica 19 (2010), 287–449, Theorem 16.1.
+  Acta Numerica 19 (2010), 287–449, Theorem 16.1 and the compact case (16.10).
 -/
 
 public section
@@ -76,25 +100,6 @@ private theorem nonneg_of_mem_Icc {r : ℝ} (hg : MonotoneOn g (Icc 0 r))
     (ht : t ∈ Icc 0 r) : 0 ≤ g t :=
   (norm_nonneg _).trans ((hgF 0 (by simpa using ht.1.trans ht.2)).trans
     (by simpa using hg ⟨le_rfl, ht.1.trans ht.2⟩ ht ht.1))
-
-/-- If `K g(r) < 1`, then `F` is differentiable on the closed ball of radius `r` about `ω`: at a
-point where it is not, `F'` takes the value `0`, so `‖F'(ω)‖ ≤ g(r)`, which contradicts
-`‖v‖ ≤ K ‖F'(ω) v‖` unless `X` is trivial. -/
-private theorem differentiableAt_of_mem_closedBall {K r : ℝ} (hg : MonotoneOn g (Icc 0 r))
-    (hKL : ∀ v, ‖v‖ ≤ K * ‖fderiv ℝ F ω v‖)
-    (hgF : ∀ v, ‖v‖ ≤ r → ‖fderiv ℝ F (ω + v) - fderiv ℝ F ω‖ ≤ g ‖v‖) (hKg : K * g r < 1) {z : X}
-    (hz : z ∈ closedBall ω r) : DifferentiableAt ℝ F z := by
-  by_contra hz'
-  have h := norm_fderiv_sub_le_of_mem_closedBall hg hgF hz
-  rw [fderiv_zero_of_not_differentiableAt hz', zero_sub, norm_neg] at h
-  have hX (v : X) : v = 0 := by
-    have hLv := ((fderiv ℝ F ω).le_opNorm v).trans (mul_le_mul_of_nonneg_right h (norm_nonneg v))
-    refine norm_le_zero_iff.1 ?_
-    rcases le_or_gt K 0 with hK | hK
-    · nlinarith [hKL v, norm_nonneg (fderiv ℝ F ω v)]
-    · nlinarith [hKL v, mul_le_mul_of_nonneg_left hLv hK.le, norm_nonneg v]
-  exact hz' ((differentiableAt_const (F z)).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun y ↦ by rw [hX y, hX z]))
 
 /-- On the closed ball of radius `r` about `ω`, `‖F x - F y - F'(ω) (x - y)‖ ≤ g(r) ‖x - y‖`. -/
 private theorem norm_sub_sub_fderiv_le_of_mem_closedBall {r : ℝ} (hg : MonotoneOn g (Icc 0 r))
@@ -157,45 +162,32 @@ theorem exists_zero_of_plum_denseRange [CompleteSpace X] (F : X → Y) (ω : X) 
     have hFω : F ω = 0 := norm_le_zero_iff.1 <| hδ.trans <| hαδ.trans <| by
       linarith [div_nonpos_of_nonneg_of_nonpos hα hK]
     exact ⟨ω, mem_closedBall_self hα, hFω, L.bijective_of_denseRange_of_norm_le hKL hdense⟩
-  have hF (z : X) (hz : z ∈ closedBall ω α) : DifferentiableAt ℝ F z :=
-    differentiableAt_of_mem_closedBall hg hKL hgF hKg hz
-  have hrem {x : X} (hx : x ∈ closedBall ω α) :=
-    norm_sub_sub_fderiv_le_integral_of_mem_closedBall hg hF hgF hx
   have hsurj : Function.Surjective L := (L.bijective_of_denseRange_of_norm_le hKL hdense).2
   have hLi : L.IsInvertible :=
     ContinuousLinearMap.isInvertible_of_surjective_of_forall_norm_le hsurj hKL
   have hinv (y : Y) : ‖L.inverse y‖ ≤ K * ‖y‖ :=
     ContinuousLinearMap.norm_inverse_apply_le_of_forall_norm_le hsurj hKL y
-  -- The simplified Newton map `T x = x - L⁻¹ F x`.
-  set T : X → X := fun x ↦ x - L.inverse (F x)
-  have hmaps : MapsTo T (closedBall ω α) (closedBall ω α) := by
-    intro x hx
-    have hT : T x - ω = -L.inverse (F x - F ω - L (x - ω) + F ω) := by
-      simp only [T, map_add, map_sub, hLi.inverse_apply_self]
-      abel
-    rw [mem_closedBall_iff_norm, hT, norm_neg]
-    calc _ ≤ K * ‖F x - F ω - L (x - ω) + F ω‖ := hinv _
-      _ ≤ K * ((∫ t in (0 : ℝ)..α, g t) + δ) :=
-        mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (add_le_add (hrem hx) hδ)) hK.le
-      _ ≤ α := by
-        rw [le_sub_iff_add_le, le_div_iff₀ hK] at hαδ
-        linarith
-  set q : NNReal := ⟨K * g α, mul_nonneg hK.le <| (norm_nonneg _).trans
-    (norm_fderiv_sub_le_of_mem_closedBall hg hgF (mem_closedBall_self hα))⟩
-  have hq : (q : ℝ) = K * g α := rfl
-  have hlip : LipschitzOnWith q T (closedBall ω α) :=
-    LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ by
-      have hT : T x - T y = -L.inverse (F x - F y - L (x - y)) := by
-        simp only [T, map_sub, hLi.inverse_apply_self]
-        abel
-      rw [dist_eq_norm, dist_eq_norm, hT, norm_neg, hq, mul_assoc]
-      exact (hinv _).trans (mul_le_mul_of_nonneg_left
-        (norm_sub_sub_fderiv_le_of_mem_closedBall hg hF hgF hx hy) hK.le)
-  obtain ⟨u, hu, hfix, -⟩ := ContractingWith.exists_fixedPoint'
-    isClosed_closedBall.isComplete hmaps
-    ⟨by rwa [← NNReal.coe_lt_coe, hq, NNReal.coe_one], hlip.mapsToRestrict hmaps⟩
-    (mem_closedBall_self hα) (edist_ne_top _ _)
-  have hFu : F u = 0 := by rw [← hLi.self_apply_inverse (F u), sub_eq_self.mp hfix.eq, map_zero]
+  -- Apply Newton–Kantorovich with a derivative bound, `A = L⁻¹` and the bound `K g`:
+  -- `I - L⁻¹ F'(x) = L⁻¹ (L - F'(x))`, so `‖I - L⁻¹ F'(x)‖ ≤ K g(‖x - ω‖)`.
+  have hZ (x : X) (hx : x ∈ closedBall ω α) :
+      ‖ContinuousLinearMap.id ℝ X - L.inverse ∘L fderiv ℝ F x‖ ≤ K * g ‖x - ω‖ := by
+    have hgx : ‖L - fderiv ℝ F x‖ ≤ g ‖x - ω‖ := by
+      simpa [norm_sub_rev] using hgF (x - ω) (mem_closedBall_iff_norm.1 hx)
+    rw [← hLi.inverse_comp_self, ← ContinuousLinearMap.comp_sub]
+    refine ContinuousLinearMap.opNorm_le_bound _
+      (mul_nonneg hK.le ((norm_nonneg _).trans hgx)) fun v ↦ ?_
+    refine (hinv _).trans ?_
+    rw [mul_assoc]
+    exact mul_le_mul_of_nonneg_left (((L - fderiv ℝ F x).le_opNorm v).trans
+      (mul_le_mul_of_nonneg_right hgx (norm_nonneg v))) hK.le
+  have hrad : K * δ + ∫ t in (0 : ℝ)..α, K * g t ≤ α := by
+    rw [intervalIntegral.integral_const_mul]
+    rw [le_sub_iff_add_le, le_div_iff₀ hK] at hαδ
+    linarith
+  obtain ⟨u, ⟨hu, hFu⟩, -⟩ := L.inverse.existsUnique_eq_zero_of_norm_id_sub_comp_fderiv_le
+    (fun y y' h ↦ by simpa only [hLi.self_apply_inverse] using congrArg L h) hα
+    (fun s hs t ht hst ↦ mul_le_mul_of_nonneg_left (hg hs ht hst) hK.le)
+    ((hinv _).trans (mul_le_mul_of_nonneg_left hδ hK.le)) hZ hrad hKg
   exact ⟨u, hu, hFu, (ContinuousLinearMap.isInvertible_of_mul_norm_sub_lt hsurj hKL
     ((mul_le_mul_of_nonneg_left (norm_fderiv_sub_le_of_mem_closedBall hg hgF hu) hK.le).trans_lt
       hKg)).bijective⟩
@@ -250,5 +242,109 @@ theorem plum_zero_subsingleton (F : X → Y) (ω : X) (g : ℝ → ℝ) {K δ α
     (hKL _).trans ((mul_le_mul_of_nonneg_left h hK.le).trans_eq (mul_assoc _ _ _).symm)
   by_contra hne
   nlinarith [norm_pos_iff.2 (sub_ne_zero.2 hne)]
+
+section Compact
+
+variable [CompleteSpace X] [CompleteSpace Y]
+
+/-- The linearization `L₀ + N'(ω)` of a compact perturbation `L₀ + N` of a bijective operator
+between Banach spaces is invertible once it satisfies an inverse bound. -/
+private theorem isInvertible_add_fderiv {L₀ : X →L[ℝ] Y} {N : X → Y}
+    (hL₀ : Function.Bijective L₀) (hN : IsCompactMap N) {K : ℝ}
+    (hKL : ∀ v, ‖v‖ ≤ K * ‖L₀ v + fderiv ℝ N ω v‖) : (L₀ + fderiv ℝ N ω).IsInvertible :=
+  (ContinuousLinearMap.isInvertible_iff_bijective.2
+    hL₀).isInvertible_add_of_isCompactOperator_of_injective (hN.isCompactOperator_fderiv ω)
+    (ContinuousLinearMap.injective_of_forall_norm_le (f := L₀ + fderiv ℝ N ω) (by simpa using hKL))
+
+/-- **Plum's theorem, remainder form.** Let `L₀` be a bounded bijective operator between Banach
+spaces and `N` a compact map, with residual `‖L₀ ω + N ω‖ ≤ δ` and inverse bound `K` for
+`L = L₀ + N'(ω)`. If the linearization remainder `N(ω + v) - N(ω) - N'(ω) v` is at most `ρ` on
+the sphere `‖v‖ = α`, `0 ≤ α` and `δ ≤ α / K - ρ`, then `L₀ u + N u = 0` has a solution with
+`‖u - ω‖ ≤ α`. For a nondecreasing majorant `G` of the remainder this applies with `ρ = G(α)`.
+Differentiability of `N` at `ω` is not assumed: where `N` is not differentiable, `N'(ω) = 0`. -/
+theorem exists_zero_of_plum_remainder (L₀ : X →L[ℝ] Y) (N : X → Y) (ω : X) {K δ α ρ : ℝ}
+    (hL₀ : Function.Bijective L₀) (hN : IsCompactMap N) (hα : 0 ≤ α)
+    (hδ : ‖L₀ ω + N ω‖ ≤ δ) (hKL : ∀ v, ‖v‖ ≤ K * ‖L₀ v + fderiv ℝ N ω v‖)
+    (hρ : ∀ v, ‖v‖ = α → ‖N (ω + v) - N ω - fderiv ℝ N ω v‖ ≤ ρ) (hαδ : δ ≤ α / K - ρ) :
+    ∃ u ∈ closedBall ω α, L₀ u + N u = 0 := by
+  have hLi := isInvertible_add_fderiv hL₀ hN hKL
+  set N' := fderiv ℝ N ω
+  rcases le_or_gt K 0 with hK | hK
+  · -- For `K ≤ 0` the space `X` is trivial, and so is `Y`, the image of `L₀ + N'`.
+    refine ⟨ω, mem_closedBall_self hα, ?_⟩
+    obtain ⟨w, hw⟩ := hLi.surjective (L₀ ω + N ω)
+    rw [← hw, norm_le_zero_iff.1 ((hKL w).trans
+      (mul_nonpos_of_nonpos_of_nonneg hK (norm_nonneg _))), map_zero]
+  rcases hα.eq_or_lt with rfl | hα0
+  · -- For `α = 0` the bounds force `L₀ ω + N ω = 0`.
+    have hρ0 := hρ 0 norm_zero
+    rw [add_zero, sub_self, map_zero, sub_zero, norm_zero] at hρ0
+    rw [zero_div] at hαδ
+    exact ⟨ω, mem_closedBall_self le_rfl, norm_le_zero_iff.1 (by linarith)⟩
+  have hinv (y : Y) : ‖(L₀ + N').inverse y‖ ≤ K * ‖y‖ :=
+    ContinuousLinearMap.norm_inverse_apply_le_of_forall_norm_le hLi.surjective
+      (by simpa using hKL) y
+  -- The simplified Newton map `v ↦ v - L⁻¹ (L₀ (ω + v) + N (ω + v))`.
+  set T : X → X := fun v ↦ -(L₀ + N').inverse (L₀ ω + N (ω + v) - N' v)
+  have hTc : IsCompactMap T :=
+    (((isCompactMap_const _).add (hN.comp_add_left ω)).sub
+      (hN.isCompactOperator_fderiv ω).isCompactMap).clm_comp _ |>.neg
+  -- On the sphere, `‖T v‖ ≤ K (δ + ρ) ≤ α`.
+  have hT (v : X) (hv : ‖v‖ = α) : ‖T v‖ ≤ α := by
+    have hsplit : L₀ ω + N (ω + v) - N' v = (L₀ ω + N ω) + (N (ω + v) - N ω - N' v) := by abel
+    rw [le_sub_iff_add_le, le_div_iff₀ hK] at hαδ
+    calc ‖T v‖ ≤ K * ‖L₀ ω + N (ω + v) - N' v‖ := (norm_neg _).trans_le (hinv _)
+      _ ≤ K * (δ + ρ) := by
+        rw [hsplit]
+        exact mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (add_le_add hδ (hρ v hv))) hK.le
+      _ ≤ α := by linarith
+  obtain ⟨v, hv, hTv⟩ := leraySchauderFixedPoint_closedBall hα0 hTc.continuous.continuousOn
+    (hTc.isCompact_closure_image isBounded_closedBall) fun u hu θ hθ huθ ↦ by
+    have hu' : ‖u‖ ≤ θ * α := by
+      rw [huθ, norm_smul, Real.norm_of_nonneg hθ.1.le]
+      exact mul_le_mul_of_nonneg_left (hT u hu) hθ.1.le
+    linarith [mul_lt_of_lt_one_left hα0 hθ.2]
+  refine ⟨ω + v, ?_, ?_⟩
+  · exact add_mem_closedBall_iff_norm.2 (mem_closedBall_zero_iff.1 hv)
+  -- A fixed point satisfies `L v = -(L₀ ω + N (ω + v) - N' v)`.
+  have hLv := congrArg (L₀ + N') hTv
+  simp only [T, map_neg, hLi.self_apply_inverse] at hLv
+  rw [map_add, ← neg_add_cancel (L₀ ω + N (ω + v) - N' v), hLv, add_apply]
+  abel
+
+/-- **Plum's theorem, compact case.** Let `L₀` be a bounded bijective operator between Banach
+spaces and `N` a compact map, differentiable on the closed ball of radius `α` about `ω`. With
+residual `‖L₀ ω + N ω‖ ≤ δ`, inverse bound `K` for `L = L₀ + N'(ω)`, a majorant `g`,
+nondecreasing on `[0, α]`, of the modulus of continuity of `N'` at `ω` on that ball,
+`G(α) = ∫₀^α g`, `0 ≤ α` and `δ ≤ α / K - G(α)`, the equation `L₀ u + N u = 0` has a solution
+with `‖u - ω‖ ≤ α`, at which the derivative `L₀ + N'(u)` is bijective when `K g(α) < 1`. -/
+theorem exists_zero_of_plum_compact (L₀ : X →L[ℝ] Y) (N : X → Y) (ω : X) (g : ℝ → ℝ)
+    {K δ α : ℝ} (hL₀ : Function.Bijective L₀) (hN : IsCompactMap N) (hα : 0 ≤ α)
+    (hg : MonotoneOn g (Icc 0 α)) (hNd : ∀ z ∈ closedBall ω α, DifferentiableAt ℝ N z)
+    (hδ : ‖L₀ ω + N ω‖ ≤ δ) (hKL : ∀ v, ‖v‖ ≤ K * ‖L₀ v + fderiv ℝ N ω v‖)
+    (hgN : ∀ v, ‖v‖ ≤ α → ‖fderiv ℝ N (ω + v) - fderiv ℝ N ω‖ ≤ g ‖v‖)
+    (hαδ : δ ≤ α / K - ∫ t in (0 : ℝ)..α, g t) :
+    ∃ u ∈ closedBall ω α, L₀ u + N u = 0 ∧
+      (K * g α < 1 → Function.Bijective (L₀ + fderiv ℝ N u)) := by
+  -- On the sphere `‖v‖ = α` the remainder is at most `G(α)`.
+  have hrem (v : X) (hv : ‖v‖ = α) :
+      ‖N (ω + v) - N ω - fderiv ℝ N ω v‖ ≤ ∫ t in (0 : ℝ)..α, g t := by
+    rw [← hv]
+    refine norm_add_sub_sub_fderiv_le_integral ω v (fun w hw ↦ hNd _ ?_) (hv ▸ hg)
+      fun w hw ↦ hgN w (hw.trans_eq hv)
+    exact add_mem_closedBall_iff_norm.2 (hw.trans_eq hv)
+  obtain ⟨u, hu, hFu⟩ := exists_zero_of_plum_remainder L₀ N ω hL₀ hN hα hδ hKL hrem hαδ
+  refine ⟨u, hu, hFu, fun hKg ↦ ?_⟩
+  -- `‖L₀ + N'(u) - L‖ = ‖N'(u) - N'(ω)‖ ≤ g(α)`, and `K g(α) < 1`.
+  have hlt : K * ‖(L₀ + fderiv ℝ N u) - (L₀ + fderiv ℝ N ω)‖ < 1 := by
+    rw [add_sub_add_left_eq_sub]
+    rcases le_or_gt K 0 with hK | hK
+    · exact (mul_nonpos_of_nonpos_of_nonneg hK (norm_nonneg _)).trans_lt one_pos
+    exact (mul_le_mul_of_nonneg_left (norm_fderiv_sub_le_of_mem_closedBall hg hgN hu)
+      hK.le).trans_lt hKg
+  exact (ContinuousLinearMap.isInvertible_of_mul_norm_sub_lt
+    (isInvertible_add_fderiv hL₀ hN hKL).surjective (by simpa using hKL) hlt).bijective
+
+end Compact
 
 end TauCeti

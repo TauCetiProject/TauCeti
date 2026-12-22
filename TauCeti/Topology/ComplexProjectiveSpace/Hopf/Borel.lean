@@ -46,6 +46,19 @@ inclusion `(CPⁿ)^ι → (CPⁿ⁺¹)^ι`, commuting with the fibre inclusions
 maps induced by equivariant maps
 (`TauCeti.ComplexProjectiveSpace.torusBorelInclusion_totalSpaceMap`).
 
+When the torus acts trivially on `M`, the Borel construction is the product `(CPⁿ)^ι × M`, by the
+homeomorphism `TauCeti.AssociatedBundle.prodHomeomorphOfTrivial` sending `[x, v]` to the pair of the
+image of `x` and `v` (`TauCeti.ComplexProjectiveSpace.prodHomeomorphOfTrivial_torusBorelMk`); under
+it the stage inclusions are the coordinatewise inclusions times the identity
+(`TauCeti.ComplexProjectiveSpace.prodHomeomorphOfTrivial_torusBorelInclusion`). This applies to a
+closed invariant subspace `F ⊆ M` on which the torus acts trivially, such as the fixed locus `M^T`
+of a Hausdorff torus space. The map `(CPⁿ)^ι × F → ETₙ ×_T M` sending the image of `x` and `v` to
+`[x, v]` is a closed embedding over `(CPⁿ)^ι`, compatible with the stage inclusions
+(`TauCeti.ComplexProjectiveSpace.isClosedEmbedding_totalSpaceMap_comp_prodHomeomorphOfTrivial_symm`,
+`TauCeti.ComplexProjectiveSpace.torusBorelInclusion_totalSpaceMap_prodHomeomorphOfTrivial_symm`).
+Pulling back along it is the restriction from the equivariant cohomology of `M` to that of its
+fixed locus, the map that the localization theorem compares.
+
 For the rank-zero torus (`ι` empty) the model `(CPⁿ)^ι` is a point and the Borel construction is
 `M` itself (`TauCeti.ComplexProjectiveSpace.torusBorelHomeomorphOfIsEmpty`).
 
@@ -65,8 +78,20 @@ is constructed here.
   `v ↦ [x, v]`, as a continuous map.
 * `TauCeti.ComplexProjectiveSpace.torusBorelInclusion ι n M`: the stage inclusion
   `ETₙ ×_T M → ETₙ₊₁ ×_T M`.
+* `TauCeti.ComplexProjectiveSpace.torusBorelSndOfTrivial n hM`: for a trivial action, the
+  projection `ETₙ ×_T M → M`, `[x, v] ↦ v`.
 * `TauCeti.ComplexProjectiveSpace.torusBorelHomeomorphOfIsEmpty`: the Borel construction for the
   rank-zero torus is `M`.
+
+## Main results
+
+* `TauCeti.ComplexProjectiveSpace.prodHomeomorphOfTrivial_torusBorelMk`: for a trivial action the
+  Borel construction is `(CPⁿ)^ι × M`, with `[x, v]` corresponding to the image of `x` and `v`.
+* `TauCeti.ComplexProjectiveSpace.prodHomeomorphOfTrivial_torusBorelInclusion`: the stage
+  inclusions of a trivial torus space are the inclusions `(CPⁿ)^ι → (CPⁿ⁺¹)^ι` times the identity.
+* `isClosedEmbedding_totalSpaceMap_comp_prodHomeomorphOfTrivial_symm`, in the namespace
+  `TauCeti.ComplexProjectiveSpace`: the Borel map `(CPⁿ)^ι × F → ETₙ ×_T M` of an equivariant
+  closed embedding of a trivial torus space is a closed embedding.
 
 ## References
 
@@ -284,6 +309,109 @@ theorem torusBorelInclusion_totalSpaceMap {N : Type*} [TopologicalSpace N]
     (h : M →[ι → sphere (0 : ℂ) 1] N) (z : TotalSpace M (TorusBorel ι n M)) :
     torusBorelInclusion ι n N (totalSpaceMap h z) = totalSpaceMap h (torusBorelInclusion ι n M z) :=
   totalSpaceBaseMap_totalSpaceMap _ _ _ h z
+
+/-! ### Trivial actions and the Borel construction of a fixed locus -/
+
+section Trivial
+
+variable (hM : ∀ (t : ι → sphere (0 : ℂ) 1) (v : M), t • v = v)
+include hM
+
+/-- **The Borel construction of a trivial torus space is a product.** When the torus acts
+trivially on `M`, the homeomorphism `ETₙ ×_T M ≃ₜ (CPⁿ)^ι × M` of an associated bundle of a trivial
+action sends the class `[x, v]` to the pair of the image of `x` and `v`. -/
+@[simp]
+theorem prodHomeomorphOfTrivial_torusBorelMk (x : ET ι n) (v : M) :
+    prodHomeomorphOfTrivial (MapFiber (torusModelProj ι n)) hM (torusBorelMk x v) =
+      (torusModelProj ι n x, v) :=
+  prodHomeomorphOfTrivial_mk hM _ v
+
+/-- For a trivial torus space, the inverse of the homeomorphism `ETₙ ×_T M ≃ₜ (CPⁿ)^ι × M` sends
+the pair of the image of `x` and `v` to the class `[x, v]`. -/
+theorem prodHomeomorphOfTrivial_symm_torusModelProj (x : ET ι n) (v : M) :
+    (prodHomeomorphOfTrivial (MapFiber (torusModelProj ι n)) hM).symm (torusModelProj ι n x, v) =
+      torusBorelMk x v :=
+  (Homeomorph.symm_apply_eq _).2 (prodHomeomorphOfTrivial_torusBorelMk hM x v).symm
+
+/-- For a trivial torus space, the stage inclusion `ETₙ ×_T M → ETₙ₊₁ ×_T M` is the product of the
+coordinatewise inclusion `(CPⁿ)^ι → (CPⁿ⁺¹)^ι` with the identity of `M`. -/
+theorem prodHomeomorphOfTrivial_torusBorelInclusion (z : TotalSpace M (TorusBorel ι n M)) :
+    prodHomeomorphOfTrivial (MapFiber (torusModelProj ι (n + 1))) hM (torusBorelInclusion ι n M z) =
+      Prod.map (fun b i ↦ inclusion n (b i)) id
+        (prodHomeomorphOfTrivial (MapFiber (torusModelProj ι n)) hM z) := by
+  obtain ⟨x, v, rfl⟩ := exists_torusBorelMk z
+  simp [torusModelProj_torusModelInclusion]
+
+variable (n) in
+/-- For a trivial torus space, the projection `ETₙ ×_T M → M`, `[x, v] ↦ v`: the second
+coordinate of the homeomorphism `ETₙ ×_T M ≃ₜ (CPⁿ)^ι × M`. -/
+def torusBorelSndOfTrivial : C(TotalSpace M (TorusBorel ι n M), M) :=
+  ContinuousMap.snd.comp
+    (prodHomeomorphOfTrivial (MapFiber (torusModelProj ι n)) hM).toContinuousMap
+
+/-- For a trivial torus space, the projection `ETₙ ×_T M → M` sends `[x, v]` to `v`. -/
+@[simp]
+theorem torusBorelSndOfTrivial_torusBorelMk (x : ET ι n) (v : M) :
+    torusBorelSndOfTrivial n hM (torusBorelMk x v) = v := by
+  simp [torusBorelSndOfTrivial]
+
+/-- For a trivial torus space, the projection `[x, v] ↦ v` is a left inverse of every fibre
+inclusion `v ↦ [x, v]`. -/
+@[simp]
+theorem torusBorelSndOfTrivial_comp_torusBorelFiberInclusion (x : ET ι n) :
+    (torusBorelSndOfTrivial n hM).comp (torusBorelFiberInclusion M x) = ContinuousMap.id M :=
+  ContinuousMap.ext fun v ↦ by simp
+
+variable {F : Type*} [TopologicalSpace F] [MulAction (ι → sphere (0 : ℂ) 1) F]
+  [ContinuousSMul (ι → sphere (0 : ℂ) 1) F]
+
+omit hM in
+/-- A class `[x, v]` lies in the image of the map of Borel constructions induced by an equivariant
+map `f : F → M` exactly when `v` lies in the image of `f`. -/
+theorem torusBorelMk_mem_range_totalSpaceMap_iff (f : F →[ι → sphere (0 : ℂ) 1] M) (x : ET ι n)
+    (v : M) : torusBorelMk x v ∈ range (totalSpaceMap (P := MapFiber (torusModelProj ι n)) f) ↔
+      v ∈ range f :=
+  mk_mem_range_totalSpaceMap_iff f _ v
+
+variable (hF : ∀ (t : ι → sphere (0 : ℂ) 1) (v : F), t • v = v)
+include hF
+omit hM
+
+/-- **The Borel map of a trivial subspace.** For an equivariant map `f : F → M` from a space on
+which the torus acts trivially, such as the inclusion of the fixed locus of `M`, the composite of
+the homeomorphism `(CPⁿ)^ι × F ≃ₜ ETₙ ×_T F` with the induced map `ETₙ ×_T F → ETₙ ×_T M` sends the
+pair of the image of `x` and `v` to the class `[x, f v]`. -/
+theorem totalSpaceMap_prodHomeomorphOfTrivial_symm_torusModelProj
+    (f : F →[ι → sphere (0 : ℂ) 1] M) (x : ET ι n) (v : F) :
+    totalSpaceMap f ((prodHomeomorphOfTrivial (MapFiber (torusModelProj ι n)) hF).symm
+      (torusModelProj ι n x, v)) = torusBorelMk x (f v) := by
+  rw [prodHomeomorphOfTrivial_symm_torusModelProj hF, totalSpaceMap_torusBorelMk]
+
+/-- The Borel map `(CPⁿ)^ι × F → ETₙ ×_T M` of an equivariant closed embedding `f : F → M` from a
+space with trivial action is a closed embedding over `(CPⁿ)^ι`. For the inclusion of the fixed
+locus `M^T` of a Hausdorff torus space, with the trivial action, it embeds the Borel construction
+`(CPⁿ)^ι × M^T` of the fixed locus as a closed subspace of the Borel construction of `M`. -/
+theorem isClosedEmbedding_totalSpaceMap_comp_prodHomeomorphOfTrivial_symm
+    (f : F →[ι → sphere (0 : ℂ) 1] M) (hf : IsClosedEmbedding f) :
+    IsClosedEmbedding (totalSpaceMap f ∘
+      (prodHomeomorphOfTrivial (MapFiber (torusModelProj ι n)) hF).symm) :=
+  (isClosedEmbedding_totalSpaceMap f hf).comp (Homeomorph.isClosedEmbedding _)
+
+/-- The Borel map `(CPⁿ)^ι × F → ETₙ ×_T M` of an equivariant map from a space with trivial
+action commutes with the stage inclusions: on `(CPⁿ)^ι × F` the stage inclusion is the product of
+the coordinatewise inclusion `(CPⁿ)^ι → (CPⁿ⁺¹)^ι` with the identity of `F`. -/
+theorem torusBorelInclusion_totalSpaceMap_prodHomeomorphOfTrivial_symm
+    (f : F →[ι → sphere (0 : ℂ) 1] M) (y : (ι → ComplexProjectiveSpace n) × F) :
+    torusBorelInclusion ι n M (totalSpaceMap f
+      ((prodHomeomorphOfTrivial (MapFiber (torusModelProj ι n)) hF).symm y)) =
+    totalSpaceMap f ((prodHomeomorphOfTrivial (MapFiber (torusModelProj ι (n + 1))) hF).symm
+      (Prod.map (fun b i ↦ inclusion n (b i)) id y)) := by
+  rw [torusBorelInclusion_totalSpaceMap]
+  congr 1
+  rw [Homeomorph.eq_symm_apply, prodHomeomorphOfTrivial_torusBorelInclusion hF,
+    Homeomorph.apply_symm_apply]
+
+end Trivial
 
 /-! ### The rank-zero torus -/
 

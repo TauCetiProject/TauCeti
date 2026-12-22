@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.Gram.Projection
 public import TauCeti.MeasureTheory.Function.L2Space.MeanZero
 import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
 import TauCeti.Analysis.InnerProductSpace.RangeProjection
+import TauCeti.MeasureTheory.Function.L2Space.MeasurePreserving
 
 /-!
 # Hilbert geometry of score spaces
@@ -58,6 +59,9 @@ semiparametric efficiency theory. The generic `L²` background lives in its meas
   `MeasureTheory.Measure.starProjection_tangentSpace_union_of_isOrtho`: tangent space of a union,
   orthogonal sum decomposition, and additivity of projections.
 * `MeasureTheory.Measure.efficientScore_efficientScore`: idempotence of `efficientScore`.
+* `MeasureTheory.Measure.efficientScore_eq_self_of_measurePreserving`: a score that a
+  measure-preserving map sends to its negative is its own efficient score relative to nuisance
+  scores that are invariant under the map.
 * `MeasureTheory.Measure.posSemidef_informationMatrix` and
   `MeasureTheory.Measure.posSemidef_efficientInformationMatrix`: positive semidefiniteness.
 * `MeasureTheory.Measure.posDef_informationMatrix_iff` and
@@ -240,6 +244,13 @@ theorem efficientScore_eq_sub_starProjection {P : Measure X} (N : Set (Lp ℝ 2 
     efficientScore P N ℓ = ℓ - (tangentSpace P N).toSubmodule.starProjection ℓ :=
   Submodule.starProjection_orthogonal_val ℓ
 
+/-- The score `ℓ + g` is the efficient score of `ℓ` if and only if `g` is minus the orthogonal
+projection of `ℓ` onto the nuisance tangent space (the least favourable direction). -/
+theorem add_eq_efficientScore_iff {P : Measure X} (N : Set (Lp ℝ 2 P))
+    (ℓ g : Lp ℝ 2 P) :
+    ℓ + g = efficientScore P N ℓ ↔ g = -(tangentSpace P N).toSubmodule.starProjection ℓ := by
+  rw [efficientScore_eq_sub_starProjection, sub_eq_add_neg, _root_.add_right_inj]
+
 /-- The efficient score is orthogonal to the nuisance tangent space. -/
 theorem efficientScore_mem_orthogonal {P : Measure X} (N : Set (Lp ℝ 2 P)) (ℓ : Lp ℝ 2 P) :
     efficientScore P N ℓ ∈ (tangentSpace P N).toSubmoduleᗮ :=
@@ -267,11 +278,31 @@ theorem efficientScore_eq_self_iff {P : Measure X} (N : Set (Lp ℝ 2 P)) (ℓ :
     efficientScore P N ℓ = ℓ ↔ ∀ g ∈ N, ⟪g, ℓ⟫_ℝ = 0 := by
   rw [efficientScore_def, Submodule.starProjection_eq_self_iff, mem_orthogonal_tangentSpace_iff]
 
+/-- If `T` preserves `P`, the score `ℓ` changes sign under `T`, and every nuisance score in `N` is
+invariant under `T`, then `ℓ` is orthogonal to `N`, so it is its own efficient score.
+
+This generalizes the symmetry argument in B. Braams, `lean-CKSD`,
+`CKSD/Asymptotics/Semiparametric.lean` (`efficientScore_locationScore_eq`). -/
+theorem efficientScore_eq_self_of_measurePreserving
+    {P : Measure X} {T : X → X} (hT : MeasurePreserving T P P)
+    {N : Set (Lp ℝ 2 P)} {ℓ : Lp ℝ 2 P} (hN : ∀ u ∈ N, u ∘ T =ᵐ[P] u) (hℓ : ℓ ∘ T =ᵐ[P] -ℓ) :
+    efficientScore P N ℓ = ℓ :=
+  (efficientScore_eq_self_iff N ℓ).2 fun u hu ↦
+    L2.inner_eq_zero_of_measurePreserving hT (hN u hu) hℓ
+
 /-- The efficient score vanishes if and only if `ℓ` lies in the nuisance tangent space. -/
 theorem efficientScore_eq_zero_iff {P : Measure X} (N : Set (Lp ℝ 2 P)) (ℓ : Lp ℝ 2 P) :
     efficientScore P N ℓ = 0 ↔ ℓ ∈ tangentSpace P N := by
   rw [efficientScore_eq_sub_starProjection, sub_eq_zero, eq_comm,
     Submodule.starProjection_eq_self_iff, ClosedSubmodule.mem_toSubmodule_iff]
+
+/-- Adding an element of the nuisance tangent space to a score does not change its efficient
+score. -/
+@[simp]
+theorem efficientScore_add_of_mem_tangentSpace {P : Measure X}
+    (N : Set (Lp ℝ 2 P)) (ℓ : Lp ℝ 2 P) {g : Lp ℝ 2 P} (hg : g ∈ tangentSpace P N) :
+    efficientScore P N (ℓ + g) = efficientScore P N ℓ := by
+  rw [map_add, (efficientScore_eq_zero_iff N g).mpr hg, add_zero]
 
 /-- With no nuisance scores, the efficient score is the score itself. -/
 @[simp]
@@ -285,13 +316,19 @@ theorem efficientScore_singleton {P : Measure X} (n ℓ : Lp ℝ 2 P) :
   simp_rw [toSubmodule_tangentSpace_singleton n]
   simp [Submodule.starProjection_singleton ℝ ℓ]
 
+/-- A closed subspace that contains `ℓ` and every nuisance score in `N` contains the efficient
+score of `ℓ`. -/
+theorem efficientScore_mem {P : Measure X} {N : Set (Lp ℝ 2 P)} {ℓ : Lp ℝ 2 P}
+    {K : ClosedSubmodule ℝ (Lp ℝ 2 P)} (hN : N ⊆ K) (hℓ : ℓ ∈ K) : efficientScore P N ℓ ∈ K := by
+  rw [efficientScore_eq_sub_starProjection]
+  exact K.toSubmodule.sub_mem hℓ
+    (tangentSpace_le_iff.mpr hN (Submodule.starProjection_apply_mem _ ℓ))
+
 /-- If `ℓ` and every nuisance score in `N` have mean zero, then so does the efficient score. -/
 theorem efficientScore_mem_meanZeroL2 {P : Measure X} [IsFiniteMeasure P] {N : Set (Lp ℝ 2 P)}
     {ℓ : Lp ℝ 2 P} (hN : N ⊆ meanZeroL2 P ℝ (E := ℝ)) (hℓ : ℓ ∈ meanZeroL2 P ℝ) :
-    efficientScore P N ℓ ∈ meanZeroL2 P ℝ := by
-  rw [efficientScore_eq_sub_starProjection]
-  exact Submodule.sub_mem _ hℓ
-    (tangentSpace_le_meanZeroL2 hN (Submodule.starProjection_apply_mem _ ℓ))
+    efficientScore P N ℓ ∈ meanZeroL2 P ℝ :=
+  efficientScore_mem (K := ⟨meanZeroL2 P ℝ, isClosed_meanZeroL2 P ℝ⟩) hN hℓ
 
 /-- The ordinary information matrix of the score family `ℓ`: its Gram matrix in `L²(P)`. -/
 def informationMatrix (P : Measure X) {ι : Type*} (ℓ : ι → Lp ℝ 2 P) : Matrix ι ι ℝ :=
@@ -337,6 +374,26 @@ theorem efficientInformationMatrix_apply {P : Measure X} {ι : Type*} (N : Set (
     (ℓ : ι → Lp ℝ 2 P) (i j : ι) :
     efficientInformationMatrix P N ℓ i j = ⟪efficientScore P N (ℓ i), efficientScore P N (ℓ j)⟫_ℝ :=
   (rfl)
+
+/-- Adding elements of the nuisance tangent space to a family of scores does not change its
+efficient information matrix. -/
+@[simp]
+theorem efficientInformationMatrix_add_of_mem_tangentSpace {P : Measure X} {ι : Type*}
+    (N : Set (Lp ℝ 2 P)) (ℓ : ι → Lp ℝ 2 P) {g : ι → Lp ℝ 2 P} (hg : ∀ i, g i ∈ tangentSpace P N) :
+    efficientInformationMatrix P N (fun i ↦ ℓ i + g i) = efficientInformationMatrix P N ℓ := by
+  simp only [efficientInformationMatrix_def, efficientScore_add_of_mem_tangentSpace N _ (hg _)]
+
+/-- The efficient score of `ℓ j` pairs with a score `∑ i, a i • ℓ i + g`, where `g` lies in the
+nuisance tangent space, as the `j`-th entry of the efficient information matrix applied to `a`. -/
+theorem inner_efficientScore_sum_smul_add {P : Measure X} {ι : Type*} [Fintype ι]
+    (N : Set (Lp ℝ 2 P)) (ℓ : ι → Lp ℝ 2 P) (a : ι → ℝ) {g : Lp ℝ 2 P}
+    (hg : g ∈ tangentSpace P N) (j : ι) :
+    ⟪efficientScore P N (ℓ j), ∑ i, a i • ℓ i + g⟫_ℝ =
+      (efficientInformationMatrix P N ℓ).mulVec a j := by
+  rw [← efficientScore_efficientScore N (ℓ j), efficientScore_def,
+    Submodule.inner_starProjection_left_eq_right, ← efficientScore_def,
+    efficientScore_add_of_mem_tangentSpace N _ hg]
+  simp [Matrix.mulVec_apply_eq_sum, inner_sum, real_inner_smul_right, mul_comm]
 
 /-- With no nuisance scores, the efficient information matrix equals `informationMatrix P ℓ`. -/
 @[simp]

@@ -178,17 +178,21 @@ private lemma ofLE_self_comp {S : Subobject A} (h : S ≤ S) (f : (S : C) ⟶ X)
     ofLE S S h ≫ f = f := by
   rw [ofLE_refl, Category.id_comp]
 
-/-- Two subquotient presentations are equal when they have the same subobjects and the same
-projection. -/
+/-- Two subquotient presentations are equal when they have the same larger subobject and the same
+projection. The smaller subobjects then agree, the kernel of the projection determining them. -/
 @[ext (iff := false)]
-lemma ext {P Q : SubquotientPresentation A X} (hB : P.B = Q.B) (hZ : P.Z = Q.Z)
+lemma ext {P Q : SubquotientPresentation A X} (hZ : P.Z = Q.Z)
     (hπ : P.π = ofLE P.Z Q.Z hZ.le ≫ Q.π) : P = Q := by
   obtain ⟨B, Z, le, iso⟩ := P
   obtain ⟨B', Z', le', iso'⟩ := Q
-  obtain rfl : B = B' := hB
   obtain rfl : Z = Z' := hZ
-  rw [ofLE_refl, Category.id_comp, ← cokernel_π_iso_hom, ← cokernel_π_iso_hom,
-    cancel_epi] at hπ
+  rw [ofLE_refl, Category.id_comp] at hπ
+  obtain rfl : B = B' := by
+    have h := kernelSubobject_π ⟨B, Z, le, iso⟩
+    rw [hπ, kernelSubobject_π ⟨B', Z, le', iso'⟩] at h
+    rw [← map_pullback_arrow_of_le le, ← map_pullback_arrow_of_le le']
+    exact congrArg (map Z.arrow).obj h.symm
+  rw [← cokernel_π_iso_hom, ← cokernel_π_iso_hom, cancel_epi] at hπ
   cases Iso.ext hπ
   rfl
 
@@ -225,7 +229,7 @@ end OfEpi
 
 /-- Every subquotient presentation is the one given by its projection. -/
 lemma ofEpi_π (P : SubquotientPresentation A X) : ofEpi P.le P.π P.kernelSubobject_π = P :=
-  ext rfl rfl (by
+  ext rfl (by
     rw [π_ofEpi]
     exact (ofLE_self_comp _ _).symm)
 
@@ -320,6 +324,12 @@ lemma preimage_image {S : Subobject A} (h₁ : P.B ≤ S) (h₂ : S ≤ P.Z) :
     map_pullback_arrow_of_le h₂]
   rw [kernelSubobject_π]
   exact (Subobject.pullback _).monotone h₁
+
+/-- The image is strictly monotone on the interval `[B, Z]`. -/
+lemma image_lt_image {K L : Subobject A} (hBK : P.B ≤ K) (hLZ : L ≤ P.Z) (h : K < L) :
+    P.image K < P.image L :=
+  (P.image_monotone h.le).lt_of_ne fun e ↦ h.ne (by
+    rw [← P.preimage_image hBK (h.le.trans hLZ), e, P.preimage_image (hBK.trans h.le) hLZ])
 
 lemma preimage_injective : Function.Injective P.preimage :=
   Function.LeftInverse.injective P.image_preimage
@@ -483,6 +493,9 @@ lemma trans_B : (P.trans Q).B = P.preimage Q.B := (rfl)
 @[simp]
 lemma trans_Z : (P.trans Q).Z = P.preimage Q.Z := (rfl)
 
+/-- The larger subobject of a composite presentation lies below that of the outer one. -/
+lemma trans_Z_le : (P.trans Q).Z ≤ P.Z := P.preimage_le_Z Q.Z
+
 @[simp]
 lemma π_trans : (P.trans Q).π = P.preimageπ Q.Z ≫ Q.π := π_ofEpi _ _ _
 
@@ -529,7 +542,7 @@ lemma preimageπ_trans (K : Subobject Y) :
 /-- Composition of subquotient presentations is associative. -/
 lemma trans_assoc {V : C} (R : SubquotientPresentation Y V) :
     (P.trans Q).trans R = P.trans (Q.trans R) :=
-  ext (P.preimage_trans Q R.B) (P.preimage_trans Q R.Z) (by
+  ext (P.preimage_trans Q R.Z) (by
     -- Both sides are the inclusion into `P.preimage (Q.preimage R.Z)` followed by
     -- `P.preimageπ (Q.preimage R.Z) ≫ Q.preimageπ R.Z ≫ R.π`.
     simp only [π_trans', preimageπ_trans, preimageπ_ofLE_assoc, ofLE_comp_ofLE_assoc,
@@ -630,13 +643,13 @@ variable (P : SubquotientPresentation A X)
 /-- The identity presentation is a right unit for composition. -/
 @[simp]
 lemma trans_refl : P.trans (refl X) = P :=
-  ext P.preimage_bot P.preimage_top (by
+  ext P.preimage_top (by
     rw [π_trans', π_refl, preimageπ_arrow, ofLE_comp_ofLE_assoc])
 
 /-- The identity presentation is a left unit for composition. -/
 @[simp]
 lemma refl_trans : (refl A).trans P = P :=
-  ext (preimage_refl P.B) (preimage_refl P.Z) (by
+  ext (preimage_refl P.Z) (by
     have h : (refl A).preimageπ P.Z = ofLE _ _ (preimage_refl P.Z).le := by
       rw [← cancel_mono P.Z.arrow, preimageπ_arrow, π_refl, ofLE_arrow, ofLE_arrow]
     rw [π_trans', h, ofLE_comp_ofLE_assoc])
@@ -671,12 +684,12 @@ lemma π_mapIso' (e : X ≅ Y) : (P.mapIso e).π = ofLE _ P.Z (P.mapIso_Z e).le 
 
 @[simp]
 lemma mapIso_refl : P.mapIso (Iso.refl X) = P :=
-  ext rfl rfl (by rw [π_mapIso', Iso.refl_hom, Category.comp_id])
+  ext rfl (by rw [π_mapIso', Iso.refl_hom, Category.comp_id])
 
 @[simp]
 lemma mapIso_trans (e₁ : X ≅ Y) (e₂ : Y ≅ W) :
     (P.mapIso e₁).mapIso e₂ = P.mapIso (e₁ ≪≫ e₂) :=
-  ext rfl rfl (by
+  ext rfl (by
     simp only [π_mapIso', ofLE_comp_ofLE_assoc, Iso.trans_hom, Category.assoc])
 
 @[simp]
@@ -689,7 +702,7 @@ lemma preimage_mapIso (e : X ≅ Y) (K : Subobject Y) :
 along that isomorphism. -/
 lemma trans_mapIso (Q : SubquotientPresentation X Y) (e : Y ≅ W) :
     P.trans (Q.mapIso e) = (P.trans Q).mapIso e :=
-  ext (by simp) (by simp) (by
+  ext (by simp) (by
     simp only [π_trans', π_mapIso', preimageπ_ofLE_assoc, ofLE_comp_ofLE_assoc, Category.assoc])
 
 /-- The isomorphism between two objects presented inside `A` by the same subobjects: it is
@@ -710,7 +723,7 @@ subobjects gives that presentation. -/
 @[simp]
 lemma mapIso_isoOfEq (P' : SubquotientPresentation A Y) (hB : P.B = P'.B) (hZ : P.Z = P'.Z) :
     P.mapIso (P.isoOfEq P' hB hZ) = P' :=
-  ext hB hZ (by rw [π_mapIso', π_isoOfEq_hom, ofLE_comp_ofLE_assoc])
+  ext hZ (by rw [π_mapIso', π_isoOfEq_hom, ofLE_comp_ofLE_assoc])
 
 /-- Equal subquotient presentations of `Y` inside `A` have equal projections out of any common
 subobject `S ≤ Q₁.Z, Q₂.Z`. -/

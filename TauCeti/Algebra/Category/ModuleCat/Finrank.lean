@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finite
 import Mathlib.RingTheory.Finiteness.Prod
 import TauCeti.Algebra.Category.ModuleCat.Biproducts
 import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
+import TauCeti.LinearAlgebra.LinearMap.Range
 
 /-!
 # Finrank and rank of zero objects, biproducts and short exact sequences in `ModuleCat`
@@ -21,8 +22,12 @@ Vanishing and direct sums of objects of `ModuleCat R` are naturally expressed ca
 `CategoryTheory.Limits.IsZero` and biproducts `M ⊞ N`, while the dimension counts that consume them
 speak of `Module.finrank`. This file supplies the translations between the two: the ring itself
 has finrank one (`ModuleCat.finrank_of_self`), a zero object is finitely generated
-(`ModuleCat.finite_of_isZero`) of finrank zero, and finrank is additive on biproducts of finite
-free modules (`ModuleCat.finrank_biprod`, the analogue of `FGModuleCat.finrank_biprod`).
+(`ModuleCat.finite_of_isZero`) of finrank zero, a module isomorphic to a finite coproduct of
+finitely generated modules is finitely generated (`ModuleCat.finite_of_iso_sigma`), and finrank is
+additive on biproducts of finite free modules (`ModuleCat.finrank_biprod`, the analogue of
+`FGModuleCat.finrank_biprod`). In a commuting square of morphisms of modules whose vertical sides
+are an epimorphism and an isomorphism, the ranges of the horizontal sides have the same finrank
+(`ModuleCat.finrank_range_hom_eq_of_comp_eq`).
 
 Over a ring satisfying the rank-nullity theorem (`HasRankNullity`), such as a division ring or a
 commutative domain, the rank is additive on every short exact sequence
@@ -31,7 +36,8 @@ short exact sequence whose middle term is finitely generated
 (`CategoryTheory.ShortComplex.ShortExact.moduleCat_finrank_eq_add`), hence on binary biproducts
 (`ModuleCat.finrank_biprod_of_hasRankNullity`) and finite biproducts
 (`ModuleCat.finrank_biproduct`) of finitely generated modules, and so on every finitely generated
-module isomorphic to a finite coproduct (`ModuleCat.finrank_eq_sum_of_iso_sigma`). Unlike Mathlib's
+module isomorphic to a finite coproduct (`ModuleCat.finrank_eq_sum_of_iso_sigma`, and
+`ModuleCat.finrank_eq_natCard_mul_of_iso_sigma_const` for copies of one module). Unlike Mathlib's
 `ModuleCat.free_shortExact_rank_add` and `ModuleCat.free_shortExact_finrank_add`, no freeness is
 assumed, so this covers biproducts and sequences of finitely generated abelian groups with torsion.
 
@@ -56,6 +62,13 @@ variable {R : Type u} [Ring R]
 theorem finite_of_isZero {X : ModuleCat.{v} R} (hX : IsZero X) : Module.Finite R X :=
   have := subsingleton_of_isZero hX
   inferInstance
+
+/-- A module isomorphic to a coproduct `∐ W` of finitely many finitely generated modules is
+finitely generated. -/
+theorem finite_of_iso_sigma {ι : Type*} [Finite ι] {X : ModuleCat.{v} R}
+    {W : ι → ModuleCat.{v} R} [∀ i, Module.Finite R (W i)] (e : X ≅ ∐ W) : Module.Finite R X :=
+  have := finite_biproduct W
+  Module.Finite.equiv (e ≪≫ (biproduct.isoCoproduct W).symm).symm.toLinearEquiv
 
 section Nontrivial
 
@@ -83,6 +96,16 @@ theorem finsum_neg_one_pow_finrank_eq_sum_range {M : ℕ → ModuleCat.{v} R} {N
   simp [finrank_eq_zero_of_isZero (hN n (by simpa using hn))]
 
 end Nontrivial
+
+/-- In a commuting square `e₁ ≫ g = f ≫ e₂` in `ModuleCat R` with `e₁` an epimorphism and `e₂` an
+isomorphism, the ranges of `f` and `g` have the same finrank. This is
+`LinearMap.finrank_range_eq_of_comp_eq` for morphisms of `ModuleCat R`. -/
+theorem finrank_range_hom_eq_of_comp_eq {M N M' N' : ModuleCat.{v} R} {f : M ⟶ N}
+    {g : M' ⟶ N'} {e₁ : M ⟶ M'} {e₂ : N ⟶ N'} [Epi e₁] [IsIso e₂] (h : e₁ ≫ g = f ≫ e₂) :
+    Module.finrank R (LinearMap.range g.hom) = Module.finrank R (LinearMap.range f.hom) :=
+  LinearMap.finrank_range_eq_of_comp_eq f.hom (asIso e₂).toLinearEquiv
+    ((epi_iff_surjective e₁).1 inferInstance)
+    ((hom_comp _ _).symm.trans ((congrArg Hom.hom h).trans (hom_comp _ _)))
 
 /-- The finrank of a biproduct of finite free modules is the sum of their finranks. -/
 @[simp]
@@ -169,5 +192,17 @@ theorem finrank_eq_sum_of_iso_sigma {ι : Type*} [Fintype ι] {X : ModuleCat.{v}
   have := Module.Finite.equiv e'.toLinearEquiv
   have := finite_of_finite_biproduct W
   rw [e'.toLinearEquiv.finrank_eq, finrank_biproduct]
+
+/-- Over a ring satisfying the strong rank condition and the rank-nullity property
+(`HasRankNullity`), such as a division ring or a commutative domain, a module isomorphic to a
+coproduct `∐ _ : ι, V` of finitely many copies of a finitely generated module `V` has finrank
+`Nat.card ι * finrank V`. -/
+theorem finrank_eq_natCard_mul_of_iso_sigma_const {ι : Type*} [Finite ι] {X V : ModuleCat.{v} R}
+    [Module.Finite R V] (e : X ≅ ∐ fun _ : ι ↦ V) :
+    Module.finrank R X = Nat.card ι * Module.finrank R V := by
+  have := Fintype.ofFinite ι
+  have := finite_of_iso_sigma e
+  rw [finrank_eq_sum_of_iso_sigma e, Finset.sum_const, Finset.card_univ, smul_eq_mul,
+    Nat.card_eq_fintype_card]
 
 end ModuleCat

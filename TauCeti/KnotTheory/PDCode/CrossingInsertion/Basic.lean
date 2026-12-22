@@ -149,8 +149,8 @@ private theorem crossing_ext {F G : Perm (α ⊕ Fin 4)}
     · subst hxe; exact hep
     by_cases hxe' : x = E.val q
     · subst hxe'; exact heq
-    refine hx x hxp hxq hxe hxe' (fun h => hxe (by rw [← h, E.apply_apply]))
-      (fun h => hxe' (by rw [← h, E.apply_apply])) (fun h => hxp (E.val.injective h))
+    refine hx x hxp hxq hxe hxe' (E.apply_ne_of_ne_apply hxe)
+      (E.apply_ne_of_ne_apply hxe') (fun h => hxp (E.val.injective h))
       (fun h => hxq (E.val.injective h))
   · exact hi i
 

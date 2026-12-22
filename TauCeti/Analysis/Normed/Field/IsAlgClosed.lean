@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.Instances
 public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
+public import Mathlib.Topology.Algebra.Field
 public import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
@@ -38,6 +39,8 @@ algebraic closure is not complete.
   dense algebraically closed subfield is algebraically closed.
 * `UniformSpace.Completion.instIsAlgClosed`: the completion of an algebraically closed
   nonarchimedean normed field is algebraically closed.
+* `Subfield.isAlgClosed_topologicalClosure`: the closure of an algebraically closed subfield of a
+  complete nonarchimedean normed field is algebraically closed.
 
 ## References
 
@@ -96,6 +99,29 @@ theorem of_isAlgClosed_of_denseRange {K L : Type*} [Field K] [NormedField L] [Co
 
 end IsAlgClosed
 
+namespace TauCeti
+
+/-- In an algebraically closed normed field `K`, every `b` with `‖1 - b‖ < 1` has an `f`-th root
+`a` with `‖1 - a‖ < 1` for any `f ≠ 0`.
+
+Adapted from `New.Period.exists_root_near_one` in `src/Lib/PadicHodge/Characters.lean` of
+`grh-lean` (https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem exists_pow_nat_eq_and_norm_sub_lt_one {K : Type*} [NormedField K] [IsAlgClosed K]
+    {b : K} {f : ℕ} (hf : f ≠ 0) (hb : ‖1 - b‖ < 1) : ∃ a : K, a ^ f = b ∧ ‖1 - a‖ < 1 := by
+  by_contra! hfar
+  set P : K[X] := X ^ f - C b
+  have hmonic : P.Monic := monic_X_pow_sub_C b hf
+  have heval : 1 - b = (P.roots.map (1 - ·)).prod := by
+    simpa [P] using (IsAlgClosed.splits P).eval_eq_prod_roots_of_monic hmonic 1
+  have hnorm : 1 ≤ ‖1 - b‖ := by
+    rw [heval, Multiset.norm_prod_map]
+    exact Multiset.one_le_prod_map fun r hr ↦
+      hfar r (sub_eq_zero.mp (by simpa [P] using (mem_roots hmonic.ne_zero).mp hr))
+  exact hb.not_ge hnorm
+
+end TauCeti
+
 namespace UniformSpace.Completion
 
 /-- **The completion of an algebraically closed nonarchimedean normed field is algebraically
@@ -106,3 +132,16 @@ instance instIsAlgClosed {K : Type*} [NormedField K] [IsUltrametricDist K] [IsAl
   IsAlgClosed.of_isAlgClosed_of_denseRange (K := K) denseRange_coe
 
 end UniformSpace.Completion
+
+namespace Subfield
+
+/-- **The closure of an algebraically closed subfield of a complete nonarchimedean normed field is
+algebraically closed**, in every characteristic. -/
+theorem isAlgClosed_topologicalClosure {L : Type*} [NormedField L] [CompleteSpace L]
+    [IsUltrametricDist L] (s : Subfield L) [IsAlgClosed s] : IsAlgClosed s.topologicalClosure := by
+  have : CompleteSpace s.topologicalClosure := s.isClosed_topologicalClosure.completeSpace_coe
+  let := (inclusion s.le_topologicalClosure).toAlgebra
+  exact IsAlgClosed.of_isAlgClosed_of_denseRange (K := s)
+    ((denseRange_inclusion_iff (s.le_topologicalClosure : (s : Set L) ⊆ _)).2 subset_rfl)
+
+end Subfield

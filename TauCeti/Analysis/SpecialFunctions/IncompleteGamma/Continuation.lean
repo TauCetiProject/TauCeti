@@ -11,6 +11,7 @@ import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.ExpForm
 
 /-!
 # The upper incomplete Gamma function on the logarithmic plane
@@ -43,6 +44,8 @@ continuation formulas DLMF 8.2.9–8.2.11.
   function `γ(a, e^w) = Γ(a) e^{aw} γ*(a, e^w)`;
 * `Complex.upperIncompleteGammaLog_eq_Gamma_sub`: `Γ(a) − Γ(a) e^{aw} γ*(a, e^w)` for `a ∉ −ℕ`;
 * `Complex.upperIncompleteGammaLog_add_two_pi_mul_I`: DLMF 8.2.9 for `a ∉ −ℕ`;
+* `Complex.exp_two_pi_mul_I_mul_sub_one_mul_Gamma_one_sub`: its jump at `a = 1 − p` in
+  reflection form, `(e^{2πimp} − 1) Γ(1 − p) = 2πi e^{mpπi} Γ(p)⁻¹ (sin(mpπ)/sin(pπ))`;
 * `Complex.upperIncompleteGammaLog_neg_natCast_add_two_pi_mul_I`: its limiting form at `a = −n`,
   `Γ(−n, e^{w + 2πim}) = Γ(−n, e^w) − 2πim (−1)ⁿ/n!`;
 * `Complex.exp_mul_upperIncompleteGammaLog_add_pi_mul_I_sub`: DLMF 8.2.10 for every `a`;
@@ -301,6 +304,34 @@ theorem upperIncompleteGammaLog_add_two_pi_mul_I {a : ℂ} (ha : ∀ n : ℕ, a 
   rw [upperIncompleteGammaLog_eq_Gamma_sub ha, upperIncompleteGammaLog_eq_Gamma_sub ha,
     Gamma_mul_exp_mul_tricomiIncompleteGamma_exp_add_two_pi_mul_I]
   ring
+
+/-- The jump of `Γ(1 − p, ·)` around the origin in reflection form: for every complex `p` and every
+integer `m`, `(e^{2πimp} − 1) Γ(1 − p) = 2πi e^{mpπi} Γ(p)⁻¹ (sin(mpπ)/sin(pπ))`. At the integers
+both sides vanish, the left because `e^{2πimp} = 1` or `Γ(1 − p) = 0`, the right because
+`sin(pπ) = 0`. -/
+theorem exp_two_pi_mul_I_mul_sub_one_mul_Gamma_one_sub (p : ℂ) (m : ℤ) :
+    (cexp (2 * π * I * m * p) - 1) * Gamma (1 - p) =
+      2 * π * I * cexp (m * p * π * I) / Gamma p * (sin (m * p * π) / sin (p * π)) := by
+  by_cases hs : sin (p * π) = 0
+  · obtain ⟨k, hk⟩ := sin_eq_zero_iff.1 hs
+    obtain rfl : p = k := mul_right_cancel₀ (ofReal_ne_zero.2 Real.pi_ne_zero) hk
+    rw [show 2 * π * I * m * k = ((m * k : ℤ) : ℂ) * (2 * π * I) by push_cast; ring,
+      exp_int_mul_two_pi_mul_I, hs, div_zero, mul_zero, sub_self, zero_mul]
+  -- the reflection formula `Γ(p) Γ(1 − p) = π / sin(pπ)`
+  have hΓ : Gamma p * Gamma (1 - p) = π / sin (p * π) := by
+    rw [Gamma_mul_Gamma_one_sub, mul_comm (π : ℂ) p]
+  have hGp : Gamma p ≠ 0 := fun h => by
+    rw [h, zero_mul] at hΓ
+    exact div_ne_zero (ofReal_ne_zero.2 Real.pi_ne_zero) hs hΓ.symm
+  -- `e^{2iθ} − 1 = 2i e^{iθ} sin θ` at `θ = mpπ`
+  have he : cexp (2 * π * I * m * p) - 1 = 2 * I * cexp (m * p * π * I) * sin (m * p * π) := by
+    rw [show 2 * π * I * m * p = 2 * I * (m * p * π) by ring,
+      show (m : ℂ) * p * π * I = I * (m * p * π) by ring, ← neg_sub, one_sub_exp_two_mul_I_mul]
+    ring
+  have h₁ : Gamma (1 - p) = π / sin (p * π) / Gamma p :=
+    eq_div_of_mul_eq hGp (by rw [mul_comm]; exact hΓ)
+  rw [he, h₁]
+  field_simp
 
 /-- **DLMF 8.2.9 at `a = −n`**, the limiting form:
 `Γ(−n, e^{w + 2πim}) = Γ(−n, e^w) − 2πim (−1)ⁿ/n!`. -/

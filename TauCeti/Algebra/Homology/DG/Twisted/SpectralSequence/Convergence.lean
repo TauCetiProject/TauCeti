@@ -651,6 +651,25 @@ theorem iSup_range_colimMap_indexAbutmentFiltrationι (n : ℤ) :
   exact hle.trans
     (le_iSup (fun q ↦ LinearMap.range (colimMap (S.indexAbutmentFiltrationι hM h𝒜 q n)).hom) b)
 
+/-- **The filtration of the direct limit is increasing**: the image in the direct limit of the
+cohomology of the direct limit of the pieces `F_q H^n` grows with `q`. -/
+theorem monotone_range_colimMap_indexAbutmentFiltrationι (n : ℤ) :
+    Monotone fun q ↦ LinearMap.range (colimMap (S.indexAbutmentFiltrationι hM h𝒜 q n)).hom :=
+  monotone_int_of_le_succ fun q ↦ by
+    rw [← S.colimMap_indexAbutmentFiltrationMap_comp_colimMap_indexAbutmentFiltrationι hM h𝒜,
+      ModuleCat.hom_comp]
+    exact LinearMap.range_comp_le_range _ _
+
+/-- **Every class of the direct limit lies in a piece of its filtration**: since the filtration of
+the direct limit of the cohomology of the system is increasing and exhaustive, every class is the
+image of a class of the direct limit of the pieces `F_q H^n` for some `q`. -/
+theorem exists_mem_range_colimMap_indexAbutmentFiltrationι (n : ℤ)
+    (x : ↑(colimit (S.homologyFunctor hM n))) :
+    ∃ q, x ∈ LinearMap.range (colimMap (S.indexAbutmentFiltrationι hM h𝒜 q n)).hom :=
+  (Submodule.mem_iSup_of_directed _
+    (S.monotone_range_colimMap_indexAbutmentFiltrationι hM h𝒜 n).directed_le).1
+    ((S.iSup_range_colimMap_indexAbutmentFiltrationι hM h𝒜 n).symm ▸ Submodule.mem_top)
+
 /-- **The filtration of the direct limit for coefficients cohomologically bounded below is bounded
 below.** If the cohomology of the coefficients vanishes in degrees `< k₀`, the direct limit of the
 pieces `F_q H^n` vanishes for `n + q < k₀`, whatever the indices of the generators: the stage `F_q`
@@ -740,23 +759,28 @@ theorem indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero_inv (i : �
 /-- **Strong convergence is natural along a continuation system**: through the identification
 of the pages of `indexSpectralSequenceFunctor` with those of the index spectral sequences and the
 strong convergence isomorphisms, the map of `i ≤ j` on the terms at `(p, q)` is the map induced by
-the continuation cocycle on the graded pieces of the abutments. -/
+the continuation cocycle on the graded pieces of the abutments. Only the two stages `i` and `j` are
+asked to satisfy the vanishing hypotheses. -/
 @[reassoc]
 theorem indexSpectralSequenceFunctor_map_hom_f_comp_pageXIsoGradedOfIsZero_hom {i j : ι}
     (g : i ⟶ j) (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ)
-    (h₀ : ∀ i, IsZero (((S.m i).twistedIndexSubobject hM (pq.2 - r + 2) :
+    (hi₀ : IsZero (((S.m i).twistedIndexSubobject hM (pq.2 - r + 2) :
       CochainComplex (ModuleCat.{max uP uM} R) ℤ).homology (pq.1 + pq.2 + 1)))
-    (h₃ : ∀ i j, pq.2 + r - 1 ≤ j → IsZero ((cokernel (Subobject.ofLE
-      ((S.m i).twistedIndexSubobject hM j) ((S.m i).twistedIndexSubobject hM (j + 1))
+    (hi₃ : ∀ k, pq.2 + r - 1 ≤ k → IsZero ((cokernel (Subobject.ofLE
+      ((S.m i).twistedIndexSubobject hM k) ((S.m i).twistedIndexSubobject hM (k + 1))
       ((S.m i).twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).homology
+        (pq.1 + pq.2 - 1)))
+    (hj₀ : IsZero (((S.m j).twistedIndexSubobject hM (pq.2 - r + 2) :
+      CochainComplex (ModuleCat.{max uP uM} R) ℤ).homology (pq.1 + pq.2 + 1)))
+    (hj₃ : ∀ k, pq.2 + r - 1 ≤ k → IsZero ((cokernel (Subobject.ofLE
+      ((S.m j).twistedIndexSubobject hM k) ((S.m j).twistedIndexSubobject hM (k + 1))
+      ((S.m j).twistedIndexSubobject_mono hM (Int.le_add_one le_rfl)))).homology
         (pq.1 + pq.2 - 1))) :
     (((S.indexSpectralSequenceFunctor hM h𝒜).map g).hom r).f pq ≫
         (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 j r hr pq).hom ≫
-          ((S.m j).indexSpectralSequencePageXIsoGradedOfIsZero hM r (by omega) pq (h₀ j)
-            (h₃ j)).hom =
+          ((S.m j).indexSpectralSequencePageXIsoGradedOfIsZero hM r (by omega) pq hj₀ hj₃).hom =
       (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq).hom ≫
-        ((S.m i).indexSpectralSequencePageXIsoGradedOfIsZero hM r (by omega) pq (h₀ i)
-          (h₃ i)).hom ≫
+        ((S.m i).indexSpectralSequencePageXIsoGradedOfIsZero hM r (by omega) pq hi₀ hi₃).hom ≫
           (S.indexAbutmentGradedFunctor hM h𝒜 pq.2 (pq.1 + pq.2)).map g := by
   rw [indexSpectralSequenceFunctor_map_hom_f_assoc,
     ContinuationCocycle.indexSpectralSequenceMap_hom_f_comp_pageXIsoGradedOfIsZero_hom]
@@ -786,8 +810,8 @@ noncomputable def indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero 
   NatIso.ofComponents
     (fun i ↦ S.indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero hM h𝒜 i r hr pq (h₀ i)
       (h₃ i))
-    fun g ↦ S.indexSpectralSequenceFunctor_map_hom_f_comp_pageXIsoGradedOfIsZero_hom hM h𝒜 g r hr
-      pq h₀ h₃
+    fun {i j} g ↦ S.indexSpectralSequenceFunctor_map_hom_f_comp_pageXIsoGradedOfIsZero_hom hM h𝒜 g
+      r hr pq (h₀ i) (h₃ i) (h₀ j) (h₃ j)
 
 /-- The components of `indexSpectralSequenceFunctorPageXNatIsoAbutmentGradedOfIsZero` are the
 isomorphisms `indexSpectralSequenceFunctorObjPageXIsoAbutmentGradedOfIsZero`. -/

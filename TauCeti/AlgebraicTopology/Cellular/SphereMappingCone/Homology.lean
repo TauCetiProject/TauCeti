@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.ModuleCat.Basic
+public import TauCeti.Algebra.Homology.ModuleCat.HomologyOfDEqZero
 public import TauCeti.AlgebraicTopology.Cellular.EdgeIncidence
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Singular
 public import TauCeti.AlgebraicTopology.Cellular.Lacunary
@@ -117,7 +117,7 @@ variable {k : ℕ} (hk : n + 1 ≤ k)
 
 /-- The cellular differential of `Sⁿ⁺¹ ∪_f Dᵏ⁺¹` out of degree `n + 1` vanishes. For `n ≥ 1` its
 target carries no cell, and for `n = 0` both ends of the `1`-cell lie at the single `0`-cell. -/
-private lemma cellularChainComplex_d_succ_eq_zero :
+theorem cellularChainComplex_sphereMappingCone_d_succ_eq_zero :
     letI := sphereMappingConeCWComplex h hk f
     (cellularChainComplex (sphereMappingCone f) (ModuleCat.of R R)).d (n + 1) n = 0 := by
   let := sphereMappingConeCWComplex h hk f
@@ -130,13 +130,13 @@ private lemma cellularChainComplex_d_succ_eq_zero :
       (.inr (isEmpty_cell_sphereMappingConeCWComplex h hk f (by omega) (by omega) (by omega)))
 
 /-- The cellular differential of `Sⁿ⁺¹ ∪_f Dᵏ⁺¹` out of degree `1` vanishes: for `n = 0` this is
-`cellularChainComplex_d_succ_eq_zero`, and for `n ≥ 1` there is no `1`-cell. -/
+`cellularChainComplex_sphereMappingCone_d_succ_eq_zero`, and for `n ≥ 1` there is no `1`-cell. -/
 private lemma cellularChainComplex_d_one_eq_zero :
     letI := sphereMappingConeCWComplex h hk f
     (cellularChainComplex (sphereMappingCone f) (ModuleCat.of R R)).d 1 0 = 0 := by
   let := sphereMappingConeCWComplex h hk f
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · exact cellularChainComplex_d_succ_eq_zero h R hk f
+  · exact cellularChainComplex_sphereMappingCone_d_succ_eq_zero h R hk f
   · exact cellularChainComplex_d_eq_zero_of_isEmpty_or _ _
       (.inl (isEmpty_cell_sphereMappingConeCWComplex h hk f (by omega) (by omega) (by omega)))
 
@@ -227,7 +227,7 @@ def sphereMappingConeSingularHomologyLinearEquiv :
     HomologicalComplex.homologyEquivQuotOfOutgoingDEqZero
       (cellularChainComplex (sphereMappingCone f) (ModuleCat.of R R)) (by simp) (by simp)
       (sphereMappingConeSphereCoord h R b (uniqueCellSphereCWComplex h n.succ_ne_zero).default f)
-      (cellularChainComplex_d_succ_eq_zero h R le_rfl f)
+      (cellularChainComplex_sphereMappingCone_d_succ_eq_zero h R le_rfl f)
       ((LinearMap.map_range_eq_range_of_comp_eq _ (sphereMappingConeTopCoord h R f).surjective
         (toSpanSingleton_comp_topCoord h R f b hf)).trans (LinearMap.range_toSpanSingleton _))
 
@@ -333,7 +333,7 @@ private lemma cellularChainComplex_d_into_sphere_eq_zero :
 
 /-- For `n + 1 < k`, the cellular differential of `Sⁿ⁺¹ ∪_f Dᵏ⁺¹` out of degree `k + 1` vanishes:
 its target, of dimension `k`, carries no cell. -/
-private lemma cellularChainComplex_d_top_eq_zero_of_lt :
+theorem cellularChainComplex_sphereMappingCone_d_top_eq_zero :
     letI := sphereMappingConeCWComplex h hk.le f
     (cellularChainComplex (sphereMappingCone f) (ModuleCat.of R R)).d (k + 1) k = 0 := by
   let := sphereMappingConeCWComplex h hk.le f
@@ -352,7 +352,7 @@ def sphereMappingConeSingularHomologySphereLinearEquiv :
     HomologicalComplex.homologyEquivOfDEqZero
       (cellularChainComplex (sphereMappingCone f) (ModuleCat.of R R)) (by simp) (by simp)
       (cellularChainCoord _ R default) (cellularChainComplex_d_into_sphere_eq_zero h R hk f)
-      (cellularChainComplex_d_succ_eq_zero h R hk.le f)
+      (cellularChainComplex_sphereMappingCone_d_succ_eq_zero h R hk.le f)
 
 /-- `TauCeti.sphereMappingConeSingularHomologySphereLinearEquiv` identifies `r : R` with the
 homology class of `r` times the basis chain of the `(n + 1)`-cell: `.symm r` is the image, under the
@@ -392,7 +392,7 @@ def sphereMappingConeSingularHomologyTopCellLinearEquiv :
       (cellularChainComplex (sphereMappingCone f) (ModuleCat.of R R)) (by simp) (by simp)
       (cellularChainCoord _ R default)
       (cellularChainComplex_d_into_top_eq_zero h R hk.le f)
-      (cellularChainComplex_d_top_eq_zero_of_lt h R hk f)
+      (cellularChainComplex_sphereMappingCone_d_top_eq_zero h R hk f)
 
 /-- `TauCeti.sphereMappingConeSingularHomologyTopCellLinearEquiv` identifies `r : R` with the
 homology class of `r` times the basis chain of the `(k + 1)`-cell

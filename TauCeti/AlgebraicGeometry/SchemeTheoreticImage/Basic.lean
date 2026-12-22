@@ -10,6 +10,8 @@ public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.Morphisms.Dominant
 
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
+
 /-!
 # Scheme-theoretic images
 
@@ -28,6 +30,8 @@ factorization is surjective on points.
   kernel of the corresponding ring homomorphism.
 * `AlgebraicGeometry.Scheme.Hom.ker_imageι_comp`: following the inclusion of the scheme-theoretic
   image of `f` by `g` has the same kernel as `f ≫ g`.
+* `AlgebraicGeometry.Scheme.Hom.isIntegral_of_isSchemeTheoreticallyDominant`: the target of a
+  scheme-theoretically dominant morphism from an integral scheme is integral.
 
 ## References
 
@@ -40,7 +44,7 @@ open CategoryTheory Opposite
 
 namespace TauCeti
 
-open AlgebraicGeometry
+open _root_.AlgebraicGeometry
 
 universe u
 
@@ -61,6 +65,17 @@ theorem specTargetImageIdeal_specMap (f : R ⟶ S) :
   exact (Scheme.ΓSpecIso S).symm.commRingCatIsoToRingEquiv.map_eq_zero_iff
 
 end TauCeti
+
+namespace AlgebraicGeometry.Scheme.IdealSheafData
+
+/-- Pulling an ideal sheaf back through the schematic image agrees with pulling it back
+along the original morphism. -/
+@[simp]
+theorem comap_imageι_comap_toImage {X Y : Scheme} (I : Y.IdealSheafData) (f : X ⟶ Y) :
+    (I.comap f.imageι).comap f.toImage = I.comap f := by
+  rw [← comap_comp, Scheme.Hom.toImage_imageι]
+
+end AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace AlgebraicGeometry.Scheme.Hom
 
@@ -97,6 +112,11 @@ instance isIntegral_image [IsIntegral X] : IsIntegral f.image := by
   refine Scheme.IdealSheafData.isIntegral_subscheme_vanishingIdeal ?_
   rw [TopologicalSpace.Closeds.coe_closure, ← Set.image_univ]
   exact ((IrreducibleSpace.isIrreducible_univ X).image f f.continuous.continuousOn).closure
+
+/-- The target of a scheme-theoretically dominant morphism from an integral scheme is integral. -/
+theorem isIntegral_of_isSchemeTheoreticallyDominant [IsIntegral X]
+    [IsSchemeTheoreticallyDominant f] : IsIntegral Y :=
+  .of_isIso f.imageι
 
 /-- The scheme-theoretic image of a morphism from a reduced scheme is supported on the closure of
 the topological image. -/

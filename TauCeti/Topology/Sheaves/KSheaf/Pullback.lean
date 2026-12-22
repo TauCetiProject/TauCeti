@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Linear.FunctorCategory
+public import TauCeti.Topology.Category.TopCat.Opens
 public import TauCeti.Topology.Sets.Compacts
 public import TauCeti.Topology.Sheaves.KSheaf.Homotopy
+public import TauCeti.Topology.Sheaves.KSheaf.ToPresheaf
 
 /-!
 # Pullback of K-sheaves along injective maps
@@ -41,6 +43,17 @@ colimit property of `P` at `f(K)` and at the `f(K')` combine. For homotopy K-she
 axiom is checked on cohomology, which commutes with filtered colimits.
 
 Pullback of K-sheaves along an injective map is the functor `TopCat.KSheaf.pullback`.
+
+A section of the presheaf `P.toPresheaf` over an open `W ⊆ Y` pulls back to a section of the
+presheaf `(f^* P).toPresheaf` over every open `V ⊆ X` with `f(V) ⊆ W`, by taking its components on
+the images of the compact subsets of `V` (`TopCat.KPresheaf.toPresheafPullbackMap`). For an
+embedding `f`, with `W` inside the range of `f` and `V = f⁻¹(W)`, this is an isomorphism
+(`TopCat.KPresheaf.isIso_toPresheafPullbackMap`): the compact subsets of `V` and of `W` correspond
+under `f`. In particular the presheaf of a K-presheaf, restricted along an open embedding, is the
+presheaf of its pullback (`TopCat.KPresheaf.toPresheafPullbackIso`); equivalently, the
+restriction of the presheaf of a K-presheaf to the open range of an open embedding, carried to the
+source along the homeomorphism onto that range, is the presheaf of its pullback
+(`TopCat.KPresheaf.toPresheafRangeRestrictIso`).
 
 ## References
 
@@ -92,6 +105,112 @@ lemma pullback_map_smul {R : Type*} [Semiring R] [Preadditive A] [Linear R A]
     (pullback f).map (r • φ) = r • (pullback f).map φ :=
   NatTrans.ext (funext fun _ ↦ rfl)
 
+section ToPresheaf
+
+variable [HasLimitsOfSize.{w, w} A] (P : KPresheaf A Y) {V V' : Opens X} {W W' : Opens Y}
+
+/-- **Sections of the presheaf of a K-presheaf pull back.** For a continuous map `f : X ⟶ Y` and
+open sets `V ⊆ X`, `W ⊆ Y` with `f(V) ⊆ W`, a section of `P.toPresheaf` over `W` gives a section of
+the presheaf of the pullback `f^* P` over `V`: its component on a compact `K ⊆ V` is the component
+of the given section on the compact `f(K) ⊆ W`. -/
+noncomputable def toPresheafPullbackMap (h : f '' V ⊆ W) :
+    P.toPresheaf.obj (op W) ⟶ ((pullback f).obj P).toPresheaf.obj (op V) :=
+  (((pullback f).obj P).isLimitKRestrictCone V).lift
+    { pt := P.toPresheaf.obj (op W)
+      π :=
+        { app K := P.kRestrict W (Compacts.map f f.hom.continuous K.unop.val)
+            ((Set.image_mono K.unop.property).trans h)
+          naturality _ _ i := (Category.id_comp _).trans <| (P.kRestrict_map W
+            (opHomOfLE (Compacts.map_mono f f.hom.continuous i.unop.le)) _).symm } }
+
+/-- The component on a compact `K ⊆ V` of the pullback of a section is the component of the
+section on `f(K)`. -/
+@[reassoc (attr := simp)]
+theorem toPresheafPullbackMap_kRestrict (h : f '' V ⊆ W) (K : Compacts X)
+    (hK : (K : Set X) ⊆ V) :
+    P.toPresheafPullbackMap f h ≫ ((pullback f).obj P).kRestrict V K hK =
+      P.kRestrict W (Compacts.map f f.hom.continuous K) ((Set.image_mono hK).trans h) :=
+  (((pullback f).obj P).isLimitKRestrictCone V).fac _ (op ⟨K, hK⟩)
+
+/-- Pulling back sections commutes with restriction to smaller open sets. -/
+@[reassoc]
+theorem toPresheaf_map_toPresheafPullbackMap (i : W' ⟶ W) (j : V' ⟶ V) (h : f '' V ⊆ W)
+    (h' : f '' V' ⊆ W') :
+    P.toPresheaf.map i.op ≫ P.toPresheafPullbackMap f h' =
+      P.toPresheafPullbackMap f h ≫ ((pullback f).obj P).toPresheaf.map j.op := by
+  ext K hK
+  simp only [Category.assoc, toPresheafPullbackMap_kRestrict, toPresheaf_map, Quiver.Hom.unop_op,
+    toPresheaf_map_kRestrict]
+  exact P.toPresheaf_map_kRestrict i _ _
+
+/-- **Pulling back sections along an embedding is bijective over its range.** For an embedding
+`f : X ⟶ Y` and open sets `V ⊆ X`, `W ⊆ Y` with `W` inside the range of `f` and `f⁻¹(W) = V`, the
+pullback of sections `P.toPresheaf(W) ⟶ (f^* P).toPresheaf(V)` is an isomorphism: the compact
+subsets of `V` and of `W` correspond under `f`. -/
+theorem isIso_toPresheafPullbackMap (hf : Topology.IsEmbedding f) (h : f '' V ⊆ W)
+    (hW : (W : Set Y) ⊆ Set.range f) (hV : f ⁻¹' W ⊆ V) :
+    IsIso (P.toPresheafPullbackMap f h) :=
+  -- the cone defining the map is the limit cone of `P` over the compact subsets of `W`,
+  -- reindexed along the equivalence of the compact subsets of `V` and of `W`
+  ((((P.isLimitKRestrictCone W).whiskerEquivalence
+    (hf.compactsInsideOrderIso h hW hV).equivalence.op).conePointUniqueUpToIso
+      (((pullback f).obj P).isLimitKRestrictCone V))).isIso_hom
+
+/-- **The presheaf of a K-presheaf, restricted along an open embedding, is the presheaf of its
+pullback.** For an open embedding `f : X ⟶ Y`, the sections of `P.toPresheaf` over `f(V)` are the
+sections of `(f^* P).toPresheaf` over `V`, naturally in the open set `V ⊆ X`; the components are
+`TopCat.KPresheaf.toPresheafPullbackMap`. -/
+noncomputable def toPresheafPullbackIso (hf : Topology.IsOpenEmbedding f) :
+    hf.isOpenMap.functor.op ⋙ P.toPresheaf ≅ ((pullback f).obj P).toPresheaf :=
+  NatIso.ofComponents
+    (fun V ↦
+      have := isIso_toPresheafPullbackMap f P hf.isEmbedding (V := V.unop)
+        (W := hf.isOpenMap.functor.obj V.unop) Set.Subset.rfl (Set.image_subset_range _ _)
+        (hf.injective.preimage_image _).le
+      asIso (toPresheafPullbackMap f P (V := V.unop) Set.Subset.rfl))
+    fun i ↦ toPresheaf_map_toPresheafPullbackMap f P _ i.unop Set.Subset.rfl Set.Subset.rfl
+
+/-- The component on a compact `K ⊆ V` of the image of a section under
+`TopCat.KPresheaf.toPresheafPullbackIso` is the component of the section on `f(K)`. -/
+@[reassoc (attr := simp)]
+theorem toPresheafPullbackIso_hom_app_kRestrict (hf : Topology.IsOpenEmbedding f) (V : Opens X)
+    (K : Compacts X) (hK : (K : Set X) ⊆ V) :
+    (toPresheafPullbackIso f P hf).hom.app (op V) ≫ ((pullback f).obj P).kRestrict V K hK =
+      P.kRestrict (hf.isOpenMap.functor.obj V) (Compacts.map f f.hom.continuous K)
+        (Set.image_mono hK) :=
+  toPresheafPullbackMap_kRestrict f P (V := V) Set.Subset.rfl K hK
+
+/-- **The presheaf of a K-presheaf, restricted to the open range of an open embedding, is the
+presheaf of its pullback.** For an open embedding `f : X ⟶ Y`, the restriction of `P.toPresheaf`
+to the open range of `f`, carried to `X` along the homeomorphism of `X` with that range, is the
+presheaf of the pullback `f^* P`. -/
+noncomputable def toPresheafRangeRestrictIso (hf : Topology.IsOpenEmbedding f) :
+    (⟨Set.range f, hf.isOpen_range⟩ : Opens Y).isOpenEmbedding.isOpenMap.functor.op ⋙
+        P.toPresheaf ≅
+      (Presheaf.pushforward A (ofHom hf.isEmbedding.toHomeomorph.toContinuousMap :
+        X ⟶ (Opens.toTopCat Y).obj ⟨Set.range f, hf.isOpen_range⟩)).obj
+          ((pullback f).obj P).toPresheaf :=
+  Functor.isoWhiskerRight (NatIso.op hf.opensMapCompFunctorIso) P.toPresheaf ≪≫
+    Functor.isoWhiskerLeft (Opens.map _).op (toPresheafPullbackIso f P hf)
+
+/-- The component on a compact `K ⊆ X` of the image of a section under
+`TopCat.KPresheaf.toPresheafRangeRestrictIso` is the component of the section on `f(K)`. -/
+@[reassoc (attr := simp)]
+theorem toPresheafRangeRestrictIso_hom_app_kRestrict (hf : Topology.IsOpenEmbedding f)
+    (V : Opens ((Opens.toTopCat Y).obj ⟨Set.range f, hf.isOpen_range⟩)) (K : Compacts X)
+    (hK : (K : Set X) ⊆ (Opens.map (ofHom hf.isEmbedding.toHomeomorph.toContinuousMap :
+        X ⟶ (Opens.toTopCat Y).obj ⟨Set.range f, hf.isOpen_range⟩)).obj V) :
+    (toPresheafRangeRestrictIso f P hf).hom.app (op V) ≫
+        ((pullback f).obj P).kRestrict _ K hK =
+      P.kRestrict _ (Compacts.map f f.hom.continuous K)
+        (by rintro _ ⟨x, hx, rfl⟩; exact ⟨_, hK hx, rfl⟩) :=
+  -- the iso is restriction from the open range to `f(V)`, followed by pulling back sections
+  ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+    (toPresheafPullbackIso_hom_app_kRestrict f P hf _ K hK))).trans
+      (P.toPresheaf_map_kRestrict _ _ _)
+
+end ToPresheaf
+
 variable [T2Space X]
 
 omit [T2Space X] in
@@ -99,7 +218,7 @@ omit [T2Space X] in
 two compact neighbourhoods `K₂ ⊆ K₁` of `K` agree after restriction from a compact set `L`
 containing `f(K₁)`. -/
 private lemma map_comp_ι_eq_of_le (P : KPresheaf A Y) {K : Compacts X}
-    (s : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ (pullback f).obj P))
+    (s : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ (pullback f).obj P))
     {K₁ K₂ : K.compactNhds} (h : K₂ ≤ K₁) {L : Compacts Y}
     (h₁ : Compacts.map f f.hom.continuous K₁.val ≤ L) :
     P.map (opHomOfLE h₁) ≫ s.ι.app (op K₁) =
@@ -112,7 +231,7 @@ private lemma map_comp_ι_eq_of_le (P : KPresheaf A Y) {K : Compacts X}
 any two compact neighbourhoods `K₁`, `K₂` of `K` agree after restriction from a compact set `L`
 containing `f(K₁)` and `f(K₂)`. -/
 private lemma map_comp_ι_eq (P : KPresheaf A Y) {K : Compacts X}
-    (s : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ (pullback f).obj P))
+    (s : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ (pullback f).obj P))
     {K₁ K₂ : K.compactNhds} {L : Compacts Y} (h₁ : Compacts.map f f.hom.continuous K₁.val ≤ L)
     (h₂ : Compacts.map f f.hom.continuous K₂.val ≤ L) :
     P.map (opHomOfLE h₁) ≫ s.ι.app (op K₁) = P.map (opHomOfLE h₂) ≫ s.ι.app (op K₂) := by
@@ -141,8 +260,8 @@ theorem nonempty_isColimit_coconeOfCompacts_pullback {P : KPresheaf A Y}
     hL ⟨y.val, Set.image_mono (Compacts.subset_of_mem_compactNhds hK') y.property⟩
   -- a cocone over `L ↦ P(L)`, `L` a compact neighbourhood of `f(K)`, from one over
   -- `K' ↦ P(f(K'))`: restrict from `L` to `f(g L)`
-  let t (s : Cocone ((Set.mono_coe K.compactNhds).functor.op ⋙ (pullback f).obj P)) :
-      Cocone ((Set.mono_coe (fK K).compactNhds).functor.op ⋙ P) :=
+  let t (s : Cocone ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ (pullback f).obj P)) :
+      Cocone ((Set.subtypeVal_monotone (fK K).compactNhds).functor.op ⋙ P) :=
     { pt := s.pt
       ι :=
         { app L := P.map (opHomOfLE (hle L.unop)) ≫ s.ι.app (op ⟨g L.unop, hg L.unop⟩)
@@ -227,7 +346,7 @@ theorem IsHomotopyKSheaf.pullback (hf : Function.Injective f)
     -- cohomology of the comparison map is the comparison map of two colimits
     let s := ((KPresheaf.pullback f).obj F).coconeOfCompacts K
     let hc := isColimitOfPreserves H (colimit.isColimit
-      ((Set.mono_coe K.compactNhds).functor.op ⋙ (KPresheaf.pullback f).obj F))
+      ((Set.subtypeVal_monotone K.compactNhds).functor.op ⋙ (KPresheaf.pullback f).obj F))
     -- the image of `s` under `H` is, by definition, the cocone of the pullback of `F ⋙ H` at `K`:
     -- both have point `H(F(f(K)))` and legs `H` applied to the restrictions of `F`, and their
     -- diagrams differ by the definitional reassociation of the composite functors

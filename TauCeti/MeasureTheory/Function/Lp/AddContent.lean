@@ -208,10 +208,13 @@ private theorem norm_integralSimple_le (g : SimpleFunc α ℝ) :
 private theorem integral_toLpTop (g : SimpleFunc α ℝ) :
     integral μ ν (SimpleFunc.toLpTop μ ℝ g) =
       ν.integralSimple isSetRing_measurableSet (fun _ hs => hs) g :=
-  LinearMap.extendOfNorm_eq SimpleFunc.denseRange_toLpTop ⟨_, norm_integralSimple_le hν₀ hνμ⟩ g
+  -- Naming `f` fixes the scalar ring before the density of simple functions is checked.
+  LinearMap.extendOfNorm_eq (f := ν.integralSimple isSetRing_measurableSet fun _ hs => hs)
+    SimpleFunc.denseRange_toLpTop ⟨_, norm_integralSimple_le hν₀ hνμ⟩ g
 
 private theorem norm_integral_apply_le (φ : Lp ℝ ∞ μ) : ‖integral μ ν φ‖ ≤ ν univ * ‖φ‖ :=
-  LinearMap.norm_extendOfNorm_apply_le SimpleFunc.denseRange_toLpTop _
+  LinearMap.norm_extendOfNorm_apply_le
+    (f := ν.integralSimple isSetRing_measurableSet fun _ hs => hs) SimpleFunc.denseRange_toLpTop _
     (norm_integralSimple_le hν₀ hνμ) φ
 
 private theorem integral_linftyIndicator {s : Set α} (hs : MeasurableSet s) :

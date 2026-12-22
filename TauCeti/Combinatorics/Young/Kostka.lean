@@ -10,6 +10,7 @@ public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 public import TauCeti.Combinatorics.Young.SemistandardTableau
+import Mathlib.Algebra.BigOperators.Intervals
 import TauCeti.Combinatorics.Young.Diagram
 
 /-!
@@ -48,6 +49,9 @@ highest-weight tableau `SemistandardYoungTableau.highestWeight μ` is `μ.rowLen
   in a semistandard tableau of shape `μ`.
 * `SemistandardYoungTableau.sum_content_le_sum_take_rowLens`: the partial sums of the
   content of a tableau of shape `μ` are bounded by those of the row lengths of `μ`.
+* `SemistandardYoungTableau.sum_content_sub_le_sum_take_rowLens`: for a tableau with entries
+  smaller than `N`, the multiplicities of the `k` largest letters `N - 1, …, N - k` also sum to at
+  most the first `k` row lengths of `μ`.
 * `SemistandardYoungTableau.eq_highestWeight_of_content_eq_rowLen`: a tableau of shape `μ`
   and content `μ.rowLen` is the highest-weight tableau.
 * `SemistandardYoungTableau.finite_content_eq`: the tableaux of a fixed shape and content
@@ -145,6 +149,56 @@ theorem sum_content_le_sum_take_rowLens (T : _root_.SemistandardYoungTableau μ)
     ∑ i ∈ Finset.range k, content T i ≤ (μ.rowLens.take k).sum := by
   rw [sum_content_eq_card_filter, YoungDiagram.sum_take_rowLens_eq_card_filter_fst]
   exact Finset.card_le_card (filter_entry_lt_subset_filter_fst_lt T k)
+
+/-- In a semistandard tableau of shape `μ` with entries smaller than `N`, the cells carrying an
+entry at least `N - k` are at most as many as the cells in the first `k` rows. -/
+theorem card_filter_sub_le_entry_le_sum_take_rowLens (T : _root_.SemistandardYoungTableau μ)
+    {N : ℕ} (hN : ∀ c ∈ μ.cells, T c.1 c.2 < N) (k : ℕ) :
+    (μ.cells.filter fun c => N - k ≤ T c.1 c.2).card ≤ (μ.rowLens.take k).sum := by
+  -- the entries strictly increase down a column and stay below `N`, so a cell carrying an entry
+  -- at least `N - k` has fewer than `k` cells below it in its column; reflecting each column of
+  -- `μ` upside down sends these cells injectively into the first `k` rows
+  rw [YoungDiagram.sum_take_rowLens_eq_card_filter_fst]
+  refine Finset.card_le_card_of_injOn (fun c => (μ.colLen c.2 - 1 - c.1, c.2)) ?_ ?_
+  · intro c hc
+    simp only [Finset.coe_filter, YoungDiagram.mem_cells, Set.mem_ofPred_eq] at hc ⊢
+    obtain ⟨hc, hk⟩ := hc
+    have hlt : c.1 < μ.colLen c.2 := YoungDiagram.mem_iff_lt_colLen.mp hc
+    have hlast : (μ.colLen c.2 - 1, c.2) ∈ μ := YoungDiagram.mem_iff_lt_colLen.mpr (by omega)
+    -- the entry at the bottom of the column is below `N` and exceeds `T c` by the height of `c`
+    have h₁ := T.entry_add_sub_le_entry (i := c.1) (by omega) hlast
+    have h₂ := hN _ ((YoungDiagram.mem_cells _).mpr hlast)
+    exact ⟨YoungDiagram.mem_iff_lt_colLen.mpr (by omega), by simp only at h₂; omega⟩
+  · intro c hc c' hc' h
+    simp only [Finset.coe_filter, YoungDiagram.mem_cells, Set.mem_ofPred_eq] at hc hc'
+    have hlt := YoungDiagram.mem_iff_lt_colLen.mp hc.1
+    have hlt' := YoungDiagram.mem_iff_lt_colLen.mp hc'.1
+    obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
+    rw [h₂] at h₁ hlt
+    exact Prod.ext (by omega) h₂
+
+/-- **Lowest-weight dominance bound for the content of a tableau**: in a semistandard tableau of
+shape `μ` with entries smaller than `N`, the multiplicities of the `k` largest letters
+`N - 1, …, N - k` sum to at most the first `k` row lengths of `μ`. -/
+theorem sum_content_sub_le_sum_take_rowLens (T : _root_.SemistandardYoungTableau μ)
+    {N : ℕ} (hN : ∀ c ∈ μ.cells, T c.1 c.2 < N) {k : ℕ} (hk : k ≤ N) :
+    ∑ i ∈ Finset.range k, content T (N - 1 - i) ≤ (μ.rowLens.take k).sum := by
+  refine le_of_eq_of_le ?_ (card_filter_sub_le_entry_le_sum_take_rowLens T hN k)
+  -- the letters `N - k, …, N - 1` count the cells outside those with an entry below `N - k`
+  have hsplit := Finset.sum_range_add (fun i => content T i) (N - k) k
+  rw [Nat.sub_add_cancel hk, sum_content_eq_card hN, sum_content_eq_card_filter,
+    ← Finset.sum_range_reflect] at hsplit
+  have hrefl : ∑ i ∈ Finset.range k, content T (N - k + (k - 1 - i)) =
+      ∑ i ∈ Finset.range k, content T (N - 1 - i) :=
+    Finset.sum_congr rfl fun i hi => by
+      have := Finset.mem_range.mp hi
+      congr 1
+      omega
+  have hcard := Finset.card_filter_add_card_filter_not (s := μ.cells)
+    (fun c => T c.1 c.2 < N - k)
+  simp only [not_lt] at hcard
+  rw [hrefl, YoungDiagram.card] at hsplit
+  omega
 
 /-- The highest-weight tableau, whose `i`-th row consists of `i`s, has content the row lengths of
 its shape. -/

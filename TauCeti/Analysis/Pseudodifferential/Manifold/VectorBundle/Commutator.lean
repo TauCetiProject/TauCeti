@@ -197,6 +197,20 @@ theorem smulCommutator_mem_sectionClassicalPseudodifferentialOperators
     exact smulCommutator_mem_classicalPseudodifferentialOperators
       ((mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).2 t ψ hψ v t' χ hχ ℓ) g
 
+/-- **Double commutators with multiplication operators lose two orders.** If `P` is a classical
+pseudodifferential operator of order `m` between bundles and `gᵢ` are finitely many complex-valued
+smooth functions on the base, the sum of the double commutators `∑ᵢ [[P, gᵢ], gᵢ]` has order
+`m - 2`. -/
+theorem sum_smulCommutator_smulCommutator_mem_sectionClassicalPseudodifferentialOperators
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m) {ι : Type*} (s : Finset ι)
+    (g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ∑ i ∈ s, smulCommutator ℂ (g i) (smulCommutator ℂ (g i) P) ∈
+      sectionClassicalPseudodifferentialOperators (m - 2) :=
+  Submodule.sum_mem _ fun i _ ↦ by
+    simpa [sub_sub, one_add_one_eq_two] using
+      smulCommutator_mem_sectionClassicalPseudodifferentialOperators
+        (smulCommutator_mem_sectionClassicalPseudodifferentialOperators hP (g i)) (g i)
+
 /-- **Square partitions reproduce an operator modulo order `m - 2`.** If `P` is a classical
 pseudodifferential operator of order `m` between bundles and the complex-valued smooth functions
 `gᵢ` satisfy `∑ᵢ gᵢ² = 1`, then `s ↦ ∑ᵢ gᵢ P (gᵢ s)` differs from `P` by an operator of order
@@ -207,18 +221,13 @@ theorem sum_smul_comp_smul_sub_mem_sectionClassicalPseudodifferentialOperators
     ∑ i ∈ s, g i • (P ∘ₗ (g i • LinearMap.id)) - P ∈
       sectionClassicalPseudodifferentialOperators (m - 2) := by
   -- The difference is `-½ ∑ᵢ [[P, gᵢ], gᵢ]`, and each double commutator has order `m - 2`.
-  have hmem : ∑ i ∈ s, smulCommutator ℂ (g i) (smulCommutator ℂ (g i) P) ∈
-      sectionClassicalPseudodifferentialOperators (m - 2) :=
-    Submodule.sum_mem _ fun i _ ↦ by
-      simpa [sub_sub, one_add_one_eq_two] using
-        smulCommutator_mem_sectionClassicalPseudodifferentialOperators
-          (smulCommutator_mem_sectionClassicalPseudodifferentialOperators hP (g i)) (g i)
   -- Multiplication by `gᵢ` on sections is `Algebra.lsmul ℂ ℂ _ gᵢ`.
   have hcomp : ∑ i ∈ s, g i • (P ∘ₗ (g i • LinearMap.id)) =
       ∑ i ∈ s, g i • P ∘ₗ Algebra.lsmul ℂ ℂ _ (g i) := by
     simp only [Algebra.lsmul_eq_smul_one, Module.End.one_eq_id]
   rw [hcomp, ← neg_mem_iff, neg_sub, sub_sum_smul_comp_lsmul_eq hg]
-  exact Submodule.smul_mem _ _ hmem
+  exact Submodule.smul_mem _ _
+    (sum_smulCommutator_smulCommutator_mem_sectionClassicalPseudodifferentialOperators hP s g)
 
 /-! ### Iterated commutators with a function -/
 
@@ -397,19 +406,14 @@ private theorem principal_comp_eq_of_quantizeSchwartzValue_eq {m : ℝ}
   · -- In the chart, `σ(a)` and `σ(b)` are `σ(P)` and `σ(Q)` read in the frame, times cutoffs.
     have hx : e.symm y ∈ e.source := e.map_target hy
     have hxE : e.symm y ∈ t.baseSet := hE hx
-    have hc := (hPQ (e.symm y) ((innerSL ℝ η).comp
-      (mvfderiv 𝓘(ℝ, CoordinateSpace n) e (e.symm y)))).eq
-    have hst (w : E (e.symm y)) :
-        t.symm (e.symm y) (t.continuousLinearMapAt ℂ (e.symm y) w) = w := by
-      rw [← t.symmL_apply (R := ℂ) hxE, t.symmL_continuousLinearMapAt hxE]
     rw [← e.right_inv hy]
     ext1 w
-    have hcw := LinearMap.congr_fun hc (t.symm (e.symm y) w)
-    simp only [Module.End.mul_eq_comp, LinearMap.comp_apply] at hcw
     simp only [ContinuousLinearMap.comp_apply,
       coefficient_principal_apply_eq_sectionClassicalPrincipalSymbol hQ hE hb hx,
       coefficient_principal_apply_eq_sectionClassicalPrincipalSymbol hP hE ha hx,
-      t.symm_apply_smul hxE, map_smul, hst, hcw]
+      t.symm_apply_smul hxE, map_smul]
+    rw [t.continuousLinearMapAt_symm_comm_of_commute (hPQ _ _) hxE,
+      smul_comm]
   · -- Off the chart, both chart symbols vanish.
     have hzero {k : ℝ} (c : ClassicalSymbol n V V k) {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ]
         Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
@@ -490,7 +494,15 @@ symbol of `⁅P, Q⁆` at the covector `⟪η, ·⟫ ∘ de_x`, read in the fram
 at `(e x, η)`, where `a_{m'-1}` and `b_{m-1}` are the second homogeneous terms of `a` and `b`. The
 first sum is the matrix Poisson bracket of the principal symbols; unlike for scalar operators
 (`TauCeti.chartClassicalPrincipalSymbol_lie`), the commutators of a principal with a subprincipal
-term remain, although the principal symbols commute. -/
+term remain, although the principal symbols commute.
+
+The same formula for full symbols of `P` and `Q` in the chart and the frame, whose chart
+quantizations represent `P` and `Q` for every pair of cutoffs, is
+`TauCeti.HasSectionChartFullSymbol.sectionClassicalPrincipalSymbol_lie_apply`. Neither theorem is
+a case of the other: `a` and `b` here have compact spatial support and represent `P` and `Q` only
+through the cutoffs `χ` and `χ₂`, so they are not full symbols, and a full symbol is not the exact
+symbol of a compression, whose second homogeneous term near `e x` would first have to be matched
+with that of the full symbol. -/
 theorem sectionClassicalPrincipalSymbol_lie_of_commute {m : ℝ}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m')
     (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m)

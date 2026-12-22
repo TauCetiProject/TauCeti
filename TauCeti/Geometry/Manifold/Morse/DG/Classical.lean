@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Classical.Basic
-public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Differential
+public import TauCeti.Geometry.Manifold.Morse.Boundary.LocalCoefficient.Complex
 public import TauCeti.Geometry.Manifold.Morse.DG.Coefficients
 public import TauCeti.Geometry.Manifold.Morse.DG.DegreeZero
 public import TauCeti.Geometry.Manifold.Morse.DG.TwistedComplex
@@ -78,6 +78,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   the class of the trajectory.
 * `IsMorseSmale.mk_toPath_morseLoopEvaluation_eq_trajectoryPathClass`: the same, through the
   middle-level slice.
+* `IsMorseSmale.loopChainToGroupAlgebra_barraudCorneaCocycle_m_eq_finsum`: the images in the group
+  ring of the entries of index difference one are the weighted sums of the classes of the images
+  of the trajectories.
 * `IsMorseSmale.classicalAction_barraudCorneaCocycle_m`: the entries of index difference one act on
   a classical local system by the weighted transports along the trajectories.
 * `IsMorseSmale.classicalAction_barraudCorneaCocycle_m_eq_twistedMorseBoundaryMap`,
@@ -271,6 +274,39 @@ variable {Y : Type u} [TopologicalSpace Y] {θ : C(M, Y)} {y₀ : Y}
   {R : Type u} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f)]
   {ind : criticalPoints 𝓘(ℝ, E) f → ℤ}
 
+/-- **Between consecutive indices the truncated Barraud–Cornea cocycle counts the classes of the
+trajectories.** Under the Morse–Smale condition, let `ind x = ind y + 1`. The image in the group
+ring `R[π₁(Y, y₀)]` of the entry at `(x, y)` of the Barraud–Cornea cocycle of a twisting chain
+system `S` is the sum, over the trajectories from `x` to `y` read on the middle-level slice, of the
+classes of the loops of their images under `θ`, weighted by the coefficients of the trajectories in
+the `0`-chain of `S`. A Moore loop has as class the inverse of the class of its path
+(`TauCeti.MooreLoopSpace.fundamentalGroupHom`), whence the inverse. -/
+theorem loopChainToGroupAlgebra_barraudCorneaCocycle_m_eq_finsum (h : hX.IsMorseSmale)
+    (hf : IsMorse 𝓘(ℝ, E) f)
+    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+    (hθ : ∀ x : criticalPoints 𝓘(ℝ, E) f, θ x = y₀)
+    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+    (S : TwistingChainSystem ind (hX.morseBrokenTrajectorySpaceComp hc) R)
+    {x y : criticalPoints 𝓘(ℝ, E) f}
+    (hind : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1) :
+    loopChainToGroupAlgebra Y y₀ R ((hX.barraudCorneaCocycle hf hdense hθ hc S).m x y) =
+      ∑ᶠ z : hX.morseTrajectorySlice x y,
+        MonoidAlgebra.single (FundamentalGroup.fromPath
+            (((hX.trajectoryPathClass z).map θ).cast (hθ x).symm (hθ y).symm))⁻¹
+          (NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0)
+            ((h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hind).symm z)) := by
+  set e := h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hind
+  rw [loopChainToGroupAlgebra_barraudCorneaCocycle_m, Finsupp.sum,
+    ← finsum_eq_sum_of_support_subset _
+      (s := (NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0)).support) fun w hw ↦ ?_,
+    ← finsum_comp_equiv e.symm]
+  · refine finsum_congr fun z ↦ ?_
+    rw [MooreLoopSpace.fundamentalGroupHom_apply,
+      h.mk_toPath_morseLoopEvaluation_eq_trajectoryPathClass hf hind hdense hθ,
+      Equiv.apply_symm_apply]
+  · -- Outside the support of the `0`-chain the term is a monomial with coefficient zero.
+    exact Finsupp.mem_support_iff.2 fun h0 ↦ hw (by simp [h0])
+
 /-- **Between consecutive indices the Barraud–Cornea cocycle acts on a classical local system by
 transport along the trajectories.** Under the Morse–Smale condition, let `ind x = ind y + 1`, and
 let `L` be a local system on `Y`, read at `y₀` as a DG local system in degree zero
@@ -291,28 +327,18 @@ theorem classicalAction_barraudCorneaCocycle_m (h : hX.IsMorseSmale) (hf : IsMor
             ((h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hind).symm z) •
           (LocalCoefficientSystem.transport L
             (((hX.trajectoryPathClass z).map θ).cast (hθ x).symm (hθ y).symm)).toLinearMap := by
-  set e := h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hind
-  -- A Moore loop acts on the fibre by the transport along its class.
-  have hF (w : hX.morseBrokenTrajectorySpace c x y) :
-      (L.fiberRightAction (MooreLoopSpace.fundamentalGroupHom y₀ (hX.morseLoopEvaluation hf hdense
-        hθ x y (ContinuousMap.inclusion (morseBrokenTrajectorySpace_subset _ _) w)))).unop =
-      (LocalCoefficientSystem.transport L
-        (((hX.trajectoryPathClass (e w)).map θ).cast (hθ x).symm (hθ y).symm)).toLinearMap := by
-    rw [← h.mk_toPath_morseLoopEvaluation_eq_trajectoryPathClass hf hind hdense hθ w]
-    ext v
-    rw [MooreLoopSpace.fundamentalGroupHom_apply, LocalCoefficientSystem.fiberRightAction_apply,
-      unop_op, inv_inv, LocalCoefficientSystem.monodromyRepresentation_apply,
-      LinearEquiv.coe_toLinearMap,
-      LocalCoefficientSystem.transport_apply]
-  rw [classicalAction_op_apply, loopChainToGroupAlgebra_barraudCorneaCocycle_m, map_finsuppSum]
-  simp only [MonoidAlgebra.lift_single]
-  rw [MulOpposite.unop_finsuppSum]
-  simp only [MulOpposite.unop_smul, hF, Finsupp.sum]
-  rw [← finsum_eq_sum_of_support_subset _
-    (s := (NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0)).support) fun w hw ↦ ?_,
-    ← finsum_comp_equiv e.symm]
-  · simp only [Equiv.apply_symm_apply]
-  · simpa using left_ne_zero_of_smul hw
+  have := (h.finite_morseTrajectorySlice hf hind).to_subtype
+  have := Fintype.ofFinite (hX.morseTrajectorySlice x y)
+  rw [classicalAction_op_apply,
+    h.loopChainToGroupAlgebra_barraudCorneaCocycle_m_eq_finsum hf hdense hθ hc S hind,
+    finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype, map_sum, Finset.unop_sum]
+  refine Finset.sum_congr rfl fun z _ ↦ ?_
+  -- A loop class acts on the fibre by the transport along the inverse class.
+  ext v
+  rw [MonoidAlgebra.lift_single, unop_smul, LocalCoefficientSystem.fiberRightAction_apply, unop_op,
+    inv_inv, LinearMap.smul_apply, LinearMap.smul_apply,
+    LocalCoefficientSystem.monodromyRepresentation_apply, LinearEquiv.coe_toLinearMap,
+    LocalCoefficientSystem.transport_apply]
 
 /-- **Classical recovery.** Under the Morse–Smale condition, let the index of the twisting chain
 system `S` be the Morse index, and let `S` give each trajectory between critical points of
@@ -474,19 +500,19 @@ system with the Morse complex with local coefficients: the transport of the fibr
 points, restricted to the chains of each degree. -/
 private noncomputable def dgMorseComplexClassicalXEquiv (n : ℤ) :
     (hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L)).X n ≃ₗ[R]
-      (hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 _)).X n :=
+      (h.twistedMorseComplex hf 𝔬
+        ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L)).X n :=
   (twistedCochainComplexXEquiv (hX.barraudCorneaCocycle hf hdense hθ hc S).mem_graded
       (hX.barraudCorneaCocycle hf hdense hθ hc S).twisting (isDGRightModule_fiber L) n).trans
     (((criticalPointsFiberTransportEquiv hθ L).ofSubmodules _ _
       (map_twistedTotalGrading_criticalPointsFiberTransportEquiv_eq_twistedMorseGrading hθ L
         n)).trans
-        (twistedMorseComplexXEquiv hf _ n).symm)
+        (h.twistedMorseComplexXEquiv hf 𝔬 _ n).symm)
 
 omit hS in
 private theorem twistedMorseComplexXEquiv_dgMorseComplexClassicalXEquiv (n : ℤ)
     (g : (hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L)).X n) :
-    (twistedMorseComplexXEquiv hf _ n
+    (h.twistedMorseComplexXEquiv hf 𝔬 _ n
         (dgMorseComplexClassicalXEquiv h hf hdense hθ hc S 𝔬 L n g) :
           (x : criticalPoints 𝓘(ℝ, E) f) →
             ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L).obj
@@ -496,7 +522,7 @@ private theorem twistedMorseComplexXEquiv_dgMorseComplexClassicalXEquiv (n : ℤ
           (hX.barraudCorneaCocycle hf hdense hθ hc S).twisting (isDGRightModule_fiber L) n g) :=
   -- The composite of linear equivalences unfolds to the transport of `g`, read back through the
   -- inverse of `twistedMorseComplexXEquiv`.
-  congrArg Subtype.val (LinearEquiv.apply_symm_apply (twistedMorseComplexXEquiv hf _ n) _)
+  congrArg Subtype.val (LinearEquiv.apply_symm_apply (h.twistedMorseComplexXEquiv hf 𝔬 _ n) _)
 
 /-- **The DG Morse complex with coefficients in a classical local system is the Morse complex with
 local coefficients.** Under the Morse–Smale condition, let `S` be a twisting chain system graded
@@ -504,24 +530,23 @@ by the Morse index that gives each trajectory between critical points of consecu
 sign for the orientations `𝔬`. For a local system `L` on `Y`, the DG Morse complex of `S` with
 coefficients in `L`, read at `y₀` as a DG local system concentrated in degree zero
 (`TauCeti.classicalDGLocalSystem`), is isomorphic to the Morse complex of `f` with coefficients
-in `θ^* L` (`TauCeti.IsAdaptedPseudoGradient.twistedMorseComplex`), through the transport of the
-fibres at the critical points (`TauCeti.criticalPointsFiberTransportEquiv`). So their cohomologies
-agree: DG Morse homology with coefficients concentrated in degree zero is Morse homology with
-local coefficients. -/
+in `θ^* L` (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.twistedMorseComplex`), through the
+transport of the fibres at the critical points (`TauCeti.criticalPointsFiberTransportEquiv`). So
+their cohomologies agree: DG Morse homology with coefficients concentrated in degree zero is Morse
+homology with local coefficients. -/
 noncomputable def dgMorseComplexClassicalIso :
     hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L) ≅
-      hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 _) :=
+      h.twistedMorseComplex hf 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L) :=
   HomologicalComplex.Hom.isoOfComponents
     (fun n ↦ (dgMorseComplexClassicalXEquiv h hf hdense hθ hc S 𝔬 L n).toModuleIso)
     fun i j hij ↦ by
       obtain rfl : i + 1 = j := hij
       refine ModuleCat.hom_ext (LinearMap.ext fun g ↦
-        (twistedMorseComplexXEquiv hf _ (i + 1)).injective (Subtype.ext ?_))
+        (h.twistedMorseComplexXEquiv hf 𝔬 _ (i + 1)).injective (Subtype.ext ?_))
       simp only [ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_hom,
         ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
       -- Both composites send `g` to the transport of its twisted differential.
-      rw [twistedMorseComplexXEquiv_d_of_add_one_eq hf _ rfl,
+      rw [h.twistedMorseComplexXEquiv_d_of_add_one_eq hf rfl,
         twistedMorseComplexXEquiv_dgMorseComplexClassicalXEquiv,
         twistedMorseComplexXEquiv_dgMorseComplexClassicalXEquiv,
         ← h.criticalPointsFiberTransportEquiv_twistedDifferential_eq_twistedMorseBoundary
@@ -534,7 +559,7 @@ classical local system with the Morse complex with local coefficients is the tra
 fibres at the critical points. -/
 theorem twistedMorseComplexXEquiv_dgMorseComplexClassicalIso_hom_f (n : ℤ)
     (g : (hX.dgMorseComplex hf hdense hθ hc S (classicalDGLocalSystem y₀ L)).X n) :
-    (twistedMorseComplexXEquiv hf _ n
+    (h.twistedMorseComplexXEquiv hf 𝔬 _ n
         (((dgMorseComplexClassicalIso h hf hdense hθ hc S 𝔬 hS L).hom.f n).hom g) :
           (x : criticalPoints 𝓘(ℝ, E) f) →
             ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L).obj
@@ -550,14 +575,14 @@ theorem twistedMorseComplexXEquiv_dgMorseComplexClassicalIso_hom_f (n : ℤ)
 coefficients in a classical local system with the Morse complex with local coefficients is the
 inverse transport of the fibres at the critical points. -/
 theorem twistedCochainComplexXEquiv_dgMorseComplexClassicalIso_inv_f (n : ℤ)
-    (b : (hX.twistedMorseComplex 𝔬 ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L)
-      hf (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 _)).X n) :
+    (b : (h.twistedMorseComplex hf 𝔬
+      ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L)).X n) :
     (twistedCochainComplexXEquiv (hX.barraudCorneaCocycle hf hdense hθ hc S).mem_graded
         (hX.barraudCorneaCocycle hf hdense hθ hc S).twisting (isDGRightModule_fiber L) n
         (((dgMorseComplexClassicalIso h hf hdense hθ hc S 𝔬 hS L).inv.f n).hom b) :
           criticalPoints 𝓘(ℝ, E) f → L.obj (FundamentalGroupoid.mk y₀)) =
       (criticalPointsFiberTransportEquiv hθ L).symm
-        (twistedMorseComplexXEquiv hf _ n b :
+        (h.twistedMorseComplexXEquiv hf 𝔬 _ n b :
           (x : criticalPoints 𝓘(ℝ, E) f) →
             ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).obj L).obj
               (FundamentalGroupoid.mk (x : M))) := by
@@ -581,11 +606,9 @@ theorem dgMorseComplexClassicalIso_hom_naturality {L' : LocalCoefficientSystem.{
         ((classicalDGLocalSystemFunctor R y₀).map η) ≫
       (h.dgMorseComplexClassicalIso hf hdense hθ hc S 𝔬 hS L').hom =
     (h.dgMorseComplexClassicalIso hf hdense hθ hc S 𝔬 hS L).hom ≫
-      h.twistedMorseComplexMap hf
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 _)
-        (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 _)
+      h.twistedMorseComplexMap hf 𝔬
         ((LocalCoefficientSystem.pullback (X := TopCat.of M) θ).map η) :=
-  twistedMorseComplex_hom_ext hf _ fun n g ↦ funext fun x ↦ by
+  h.twistedMorseComplex_hom_ext hf fun n g ↦ funext fun x ↦ by
     -- The source of the functor's map is the DG Morse complex of `L` only up to unfolding the two
     -- functors, so the goal is not rewritten: the equation is assembled from the component
     -- formulas by `Eq.trans`, from left to right. On the left, the identification of `L'` after
@@ -606,8 +629,7 @@ theorem dgMorseComplexClassicalIso_hom_naturality {L' : LocalCoefficientSystem.{
           (FundamentalGroupoid.mk (x : M)))
         (congrFun (twistedMorseComplexXEquiv_dgMorseComplexClassicalIso_hom_f h hf hdense hθ hc S
           𝔬 hS L n g) x).symm).trans
-        (h.twistedMorseComplexXEquiv_twistedMorseComplexMap_f hf _
-          (h.twistedMorseBoundary_comp_twistedMorseBoundary hf 𝔬 _) _ n _ x).symm
+        (h.twistedMorseComplexXEquiv_twistedMorseComplexMap_f hf _ n _ x).symm
 
 end Complex
 

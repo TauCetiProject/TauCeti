@@ -82,7 +82,7 @@ theorem cayley_apply (A : E →ₗ.[ℂ] E) (x : E) :
   simp [cayley]
 
 /-- The Cayley transform sends `-i y - A y` to `i y - A y` on the domain of `A`. -/
-theorem cayley_neg_I_smul_sub_apply (h : -I ∈ A.resolventSet) (y : A.domain) :
+theorem cayley_neg_I_smul_sub_apply (h : -I ∈ A.continuousResolventSet) (y : A.domain) :
     A.cayley (-I • (y : E) - A y) = I • (y : E) - A y := by
   rw [cayley_apply, resolvent_smul_sub_apply h y]
   module
@@ -90,7 +90,7 @@ theorem cayley_neg_I_smul_sub_apply (h : -I ∈ A.resolventSet) (y : A.domain) :
 /-- **The Cayley transform determines the operator.** If `-i` is a resolvent point of `A`, the
 graph of `A` consists exactly of the pairs `(x - U x, i (x + U x))`, where `U` is the Cayley
 transform; this is the operator identity `A = i (1 + U) (1 - U)⁻¹`. -/
-theorem mem_graph_iff_exists_cayley (h : -I ∈ A.resolventSet) {p : E × E} :
+theorem mem_graph_iff_exists_cayley (h : -I ∈ A.continuousResolventSet) {p : E × E} :
     p ∈ A.graph ↔ ∃ x : E, (x - A.cayley x, I • (x + A.cayley x)) = p := by
   constructor
   · obtain ⟨p₁, p₂⟩ := p
@@ -108,7 +108,7 @@ theorem mem_graph_iff_exists_cayley (h : -I ∈ A.resolventSet) {p : E × E} :
 /-- **`1` is not an eigenvalue of the Cayley transform** at an operator having `-i` as a
 resolvent point. -/
 @[simp]
-theorem cayley_apply_eq_self_iff (h : -I ∈ A.resolventSet) {x : E} :
+theorem cayley_apply_eq_self_iff (h : -I ∈ A.continuousResolventSet) {x : E} :
     A.cayley x = x ↔ x = 0 := by
   refine ⟨fun hx => ?_, fun hx => by rw [hx, ContinuousLinearMap.map_zero]⟩
   have hmem := (mem_graph_iff_exists_cayley h).mpr ⟨x, rfl⟩
@@ -118,7 +118,7 @@ theorem cayley_apply_eq_self_iff (h : -I ∈ A.resolventSet) {x : E} :
 
 /-- `1` is not an eigenvalue of the Cayley transform at an operator having `-i` as a resolvent
 point, stated with `Module.End.HasEigenvalue`. -/
-theorem not_hasEigenvalue_cayley_one (h : -I ∈ A.resolventSet) :
+theorem not_hasEigenvalue_cayley_one (h : -I ∈ A.continuousResolventSet) :
     ¬ Module.End.HasEigenvalue (A.cayley : E →ₗ[ℂ] E) 1 := fun hμ => by
   obtain ⟨x, hx⟩ := hμ.exists_hasEigenvector
   exact hx.2 ((cayley_apply_eq_self_iff h).mp (by simpa using hx.apply_eq_smul))
@@ -126,7 +126,7 @@ theorem not_hasEigenvalue_cayley_one (h : -I ∈ A.resolventSet) :
 /-- **Spectral mapping for the Cayley transform.** If `-i` is a resolvent point of `A`, a scalar
 `z ≠ 1` lies in the spectrum of the Cayley transform exactly when its inverse Cayley image
 `i (1 + z) / (1 - z)` lies in the spectrum of `A`. -/
-theorem mem_spectrum_cayley_iff (h : -I ∈ A.resolventSet) {z : ℂ} (hz : z ≠ 1) :
+theorem mem_spectrum_cayley_iff (h : -I ∈ A.continuousResolventSet) {z : ℂ} (hz : z ≠ 1) :
     z ∈ _root_.spectrum ℂ A.cayley ↔ I * (1 + z) / (1 - z) ∈ A.spectrum := by
   -- Write `U = 1 + (2i) R(-i)` and `z = 1 + (2i) w`, so that `z ∈ σ(U)` iff `w ∈ σ(R(-i))`.
   have h2I : (2 * I : ℂ) ≠ 0 := by simp
@@ -155,8 +155,8 @@ theorem mem_spectrum_cayley_iff (h : -I ∈ A.resolventSet) {z : ℂ} (hz : z �
 /-- At a resolvent point `z`, the denominator `(z - i) - (z + i) w` of the resolvent symbol of the
 Cayley transform does not vanish on its spectrum: at `w = 1` it is `-2i`, and otherwise its
 vanishing would make `z = i (1 + w) / (1 - w)` a point of the spectrum of `A`. -/
-theorem sub_I_sub_add_I_mul_ne_zero_of_mem_spectrum_cayley (h : -I ∈ A.resolventSet) {z w : ℂ}
-    (hz : z ∈ A.resolventSet) (hw : w ∈ _root_.spectrum ℂ A.cayley) :
+theorem sub_I_sub_add_I_mul_ne_zero_of_mem_spectrum_cayley (h : -I ∈ A.continuousResolventSet)
+    {z w : ℂ} (hz : z ∈ A.continuousResolventSet) (hw : w ∈ _root_.spectrum ℂ A.cayley) :
     z - I - (z + I) * w ≠ 0 := by
   intro h0
   by_cases h1 : w = 1
@@ -169,14 +169,14 @@ theorem sub_I_sub_add_I_mul_ne_zero_of_mem_spectrum_cayley (h : -I ∈ A.resolve
 
 /-- At a resolvent point `z`, the resolvent symbol `w ↦ (1 - w) / ((z - i) - (z + i) w)` is
 continuous on the spectrum of the Cayley transform. -/
-theorem continuousOn_one_sub_div_sub_I_sub_add_I_mul (h : -I ∈ A.resolventSet) {z : ℂ}
-    (hz : z ∈ A.resolventSet) :
+theorem continuousOn_one_sub_div_sub_I_sub_add_I_mul (h : -I ∈ A.continuousResolventSet) {z : ℂ}
+    (hz : z ∈ A.continuousResolventSet) :
     ContinuousOn (fun w => (1 - w) / (z - I - (z + I) * w)) (_root_.spectrum ℂ A.cayley) :=
   ContinuousOn.div (by fun_prop) (by fun_prop) fun _ hw =>
     sub_I_sub_add_I_mul_ne_zero_of_mem_spectrum_cayley h hz hw
 
 /-- The Cayley transform is surjective when both `i` and `-i` are resolvent points. -/
-theorem cayley_surjective (hp : I ∈ A.resolventSet) (hm : -I ∈ A.resolventSet) :
+theorem cayley_surjective (hp : I ∈ A.continuousResolventSet) (hm : -I ∈ A.continuousResolventSet) :
     Function.Surjective A.cayley := fun y =>
   ⟨-I • A.resolvent I y - A ⟨A.resolvent I y, resolvent_mem_domain hp y⟩,
     (cayley_neg_I_smul_sub_apply hm ⟨A.resolvent I y, resolvent_mem_domain hp y⟩).trans
@@ -188,14 +188,15 @@ variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {B : F →ₗ.[�
 
 /-- **Cayley intertwining.** If `-i` is a resolvent point of both partial linear maps, a bounded
 operator intertwines them exactly when it intertwines their Cayley transforms. -/
-theorem intertwines_iff_comp_cayley_eq (hA : -I ∈ A.resolventSet) (hB : -I ∈ B.resolventSet) :
+theorem intertwines_iff_comp_cayley_eq (hA : -I ∈ A.continuousResolventSet)
+    (hB : -I ∈ B.continuousResolventSet) :
     A.Intertwines B X ↔ X ∘L A.cayley = B.cayley ∘L X := by
   simp [intertwines_iff_comp_resolvent_eq hA hB, cayley, ContinuousLinearMap.one_def]
 
 /-- An intertwiner of two partial linear maps having `-i` as a resolvent point intertwines their
 Cayley transforms. -/
-theorem Intertwines.comp_cayley_eq (h : A.Intertwines B X) (hA : -I ∈ A.resolventSet)
-    (hB : -I ∈ B.resolventSet) : X ∘L A.cayley = B.cayley ∘L X :=
+theorem Intertwines.comp_cayley_eq (h : A.Intertwines B X) (hA : -I ∈ A.continuousResolventSet)
+    (hB : -I ∈ B.continuousResolventSet) : X ∘L A.cayley = B.cayley ∘L X :=
   (intertwines_iff_comp_cayley_eq hA hB).mp h
 
 end Intertwining

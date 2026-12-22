@@ -24,6 +24,11 @@ prime-power blocks. For a divisor `n ∣ m`, the `p`-free parts are related by
 `x ↦ x ^ (m / n)` between groups of roots of unity acts on their `p`-primary parts. For a prime `p`,
 a divisor of `p * k` with the same `p`-free part as `k` either divides `k` or is `p * k`, and a
 divisor of `n` that does not divide `n / p` is divisible by the full `p`-part `p ^ v_p(n)` of `n`.
+For a divisor `m` of `M ≠ 0`, `p` divides `M / m` exactly when `m` is not divisible by
+`p ^ v_p(M)` (`Nat.Prime.dvd_div_iff_not_ordProj_dvd`). If also `p ∣ M`, the same condition says
+that `m` divides `M / p` (`Nat.Prime.dvd_div_prime_iff_not_ordProj_dvd`).
+At a prime `p`, the exponent `n.factorization p` is the `p`-adic valuation `padicValNat p n`
+(`Nat.factorization_eq_padicValNat`).
 The product of any set of prime factors of `n` divides `n`, and for `n ≠ 0` a number is coprime to
 the product of all the prime factors of `n` exactly when it is coprime to `n`. Monomial products of
 an injective family of primes (or fixed positive powers of their casts in characteristic zero) are
@@ -40,10 +45,15 @@ interval `[a, b)` with `0 < a` and `b ≤ p ^ k`) counts the multiples of `p ^ i
 `Nat.sum_Ico_factorization_eq_sum_card_filter_pow_dvd`), and summing `c.factorization p` over
 `c ∈ [1, n]` gives `(n !).factorization p` (`Nat.sum_Icc_factorization_eq_factorization_factorial`).
 
-Conversely, a nonzero `n` is coprime to `q` once no prime factor of `n` divides `q`. Thus, for a
-set `S`, the nonzero `n` all of whose prime factors lie in `S` (the `S`-factored numbers) are all
-nonzero `n` when `S` contains every prime, only `1` when `S = ∅`, and the `n` coprime to `q` when
-`S = {p | ¬ p ∣ q}`.
+For `n ≠ 0`, the primes dividing `n` form the set of prime factors of `n`
+(`Nat.setOf_prime_and_dvd`). Conversely, a nonzero `n` is coprime to `q` once no prime factor of
+`n` divides `q`. Thus, for a set `S`, the nonzero `n` all of whose prime factors lie in `S` (the
+`S`-factored numbers) are all nonzero `n` when `S` contains every prime, only `1` when `S = ∅`,
+and the `n` coprime to `q` when `S = {p | ¬ p ∣ q}`.
+
+In a commutative monoid, a product `n.factorization.prod f` over the factorization splits over
+coprime factors, because their factorizations have disjoint supports
+(`TauCeti.Nat.factorization_prod_mul_of_coprime`).
 
 ## Provenance
 
@@ -135,6 +145,33 @@ theorem Prime.pow_multiplicity_dvd_of_dvd_of_not_dvd_div {p n d : ℕ} (hp : p.P
   exact (Nat.Coprime.pow_left _ ((Nat.Prime.coprime_iff_not_dvd hp).2 hc)).dvd_of_dvd_mul_right
     (pow_multiplicity_dvd p (d * c))
 
+/-- For a prime `p` and a divisor `m` of `M ≠ 0`, `p` divides the cofactor `M / m` exactly when
+`m` does not contain the full power of `p` in `M`. -/
+theorem Prime.dvd_div_iff_not_ordProj_dvd {p M m : ℕ} (hp : p.Prime) (hM : M ≠ 0) (hm : m ∣ M) :
+    p ∣ M / m ↔ ¬p ^ M.factorization p ∣ m := by
+  obtain ⟨c, hc⟩ := hm
+  have hm0 : m ≠ 0 := by rintro rfl; exact hM (by simpa using hc)
+  rw [hc, Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero hm0)]
+  refine ⟨fun hpc h => Nat.pow_succ_factorization_not_dvd hM hp ?_, fun h => ?_⟩
+  · have := Nat.mul_dvd_mul h hpc
+    rwa [← pow_succ, ← hc] at this
+  · by_contra hpc
+    refine h (Nat.Coprime.dvd_of_dvd_mul_right ((hp.coprime_iff_not_dvd.2 hpc).pow_left _) ?_)
+    rw [← hc]
+    exact Nat.ordProj_dvd M p
+
+/-- For a prime `p` dividing `M ≠ 0` and a divisor `m` of `M`, `m` divides `M / p` exactly when
+`m` does not contain the full power of `p` in `M`. -/
+theorem Prime.dvd_div_prime_iff_not_ordProj_dvd {p M m : ℕ} (hp : p.Prime) (hM : M ≠ 0)
+    (hpM : p ∣ M) (hm : m ∣ M) : m ∣ M / p ↔ ¬p ^ M.factorization p ∣ m := by
+  refine ⟨fun hd h => Nat.pow_succ_factorization_not_dvd hM hp ?_, fun h => ?_⟩
+  · rw [pow_succ', ← Nat.dvd_div_iff_mul_dvd hpM]
+    exact h.trans hd
+  · by_contra hd
+    refine h ?_
+    rw [← Nat.multiplicity_eq_factorization hp]
+    exact hp.pow_multiplicity_dvd_of_dvd_of_not_dvd_div hm hd
+
 /-- No prime factor of `n` divides `p` when `n` and `p` are coprime. -/
 theorem Coprime.not_dvd_of_mem_primeFactors {n p q : ℕ} (hcop : n.Coprime p)
     (hq : q ∈ n.primeFactors) : ¬ q ∣ p :=
@@ -154,6 +191,12 @@ theorem coprime_iff_forall_mem_primeFactors_not_dvd {n q : ℕ} (hn : n ≠ 0) :
   ⟨fun h _ hp ↦ h.not_dvd_of_mem_primeFactors hp,
     fun h ↦ coprime_of_dvd fun p hp hpn ↦ h p (mem_primeFactors.2 ⟨hp, hpn, hn⟩)⟩
 
+/-- For `n ≠ 0`, the primes dividing `n` are exactly the prime factors of `n`. -/
+theorem setOf_prime_and_dvd {n : ℕ} (hn : n ≠ 0) :
+    {p : ℕ | p.Prime ∧ p ∣ n} = n.primeFactors := by
+  ext p
+  simp [hn]
+
 /-- If `S` contains every prime, every prime factor of every `n` lies in `S`. -/
 theorem forall_mem_primeFactors_mem_of_setOf_prime_subset {S : Set ℕ}
     (hS : {p : ℕ | p.Prime} ⊆ S) (n : ℕ) : ∀ p ∈ n.primeFactors, p ∈ S :=
@@ -166,12 +209,18 @@ theorem forall_mem_primeFactors_mem_empty_iff {n : ℕ} (hn : n ≠ 0) :
     primeFactors_eq_empty]
   omega
 
+/-- At a prime `p`, the exponent of `p` in the factorization of `n` is the `p`-adic valuation of
+`n`. -/
+theorem factorization_eq_padicValNat (n : ℕ) {p : ℕ} (hp : p.Prime) :
+    n.factorization p = padicValNat p n :=
+  (factorization_def n hp).trans padicValNat_def.symm
+
 /-- For a prime `p` and `m ≠ 0`, the exponent of `q` in `p ^ k * m` is that of `q` in `m`, plus
 `k` when `q = p`. -/
 theorem Prime.factorization_pow_mul_apply {p : ℕ} (hp : p.Prime) (k : ℕ) {m : ℕ} (hm : m ≠ 0)
     (q : ℕ) : (p ^ k * m).factorization q = (if p = q then k else 0) + m.factorization q := by
-  rw [factorization_mul (pow_ne_zero k hp.ne_zero) hm, Finsupp.add_apply, hp.factorization_pow,
-    Finsupp.single_apply]
+  rw [factorization_mul (pow_ne_zero k hp.ne_zero) hm, add_apply, hp.factorization_pow,
+    Finsupp.single_apply, if_congr eq_comm rfl rfl]
 
 /-- For a prime `p` and `m` not divisible by `p`, the exponent of `p` in `p ^ k * m` is `k`. -/
 theorem Prime.factorization_pow_mul_of_not_dvd {p m : ℕ} (hp : p.Prime) (k : ℕ) (hm : ¬ p ∣ m) :
@@ -183,15 +232,15 @@ theorem Prime.factorization_pow_mul_of_not_dvd {p m : ℕ} (hp : p.Prime) (k : �
 /-- For a prime `p` and `a ≠ 0`, the exponent of `p` in `a * p` is that of `p` in `a`, plus `1`. -/
 theorem Prime.factorization_mul_self_apply {p a : ℕ} (hp : p.Prime) (ha : a ≠ 0) :
     (a * p).factorization p = a.factorization p + 1 := by
-  rw [factorization_mul ha hp.ne_zero, Finsupp.add_apply, hp.factorization_self]
+  rw [factorization_mul ha hp.ne_zero, add_apply, hp.factorization_self]
 
 /-- A product `∏ p ∈ s, p ^ e p` over a finite set `s` of primes has exponent `e q` at each
 `q ∈ s` and `0` elsewhere. -/
 theorem factorization_prod_pow_apply {s : Finset ℕ} (hs : ∀ p ∈ s, p.Prime) (e : ℕ → ℕ)
     (q : ℕ) : (∏ p ∈ s, p ^ e p).factorization q = if q ∈ s then e q else 0 := by
-  rw [factorization_prod fun p hp ↦ pow_ne_zero _ (hs p hp).ne_zero, Finset.sum_apply',
+  rw [factorization_prod fun p hp ↦ pow_ne_zero _ (hs p hp).ne_zero, sum_apply,
     Finset.sum_congr rfl fun p hp ↦ by rw [(hs p hp).factorization_pow, Finsupp.single_apply],
-    Finset.sum_ite_eq']
+    Finset.sum_ite_eq]
 
 /-- For a finite set `s` of positive naturals below `p ^ k` with `p` prime, the sum of
 `m.factorization p` over `s` equals the sum over `1 ≤ i < k` of the number of multiples of `p ^ i`
@@ -275,5 +324,13 @@ theorem finsuppProd_natCast_prime_pow_injective {R ι : Type*} [CommSemiring R] 
   exact Finsupp.mapRange_injective (m * ·) (mul_zero m) (mul_right_injective₀ hm)
     (finsuppProd_prime_pow_injective hp hinj
       (Nat.cast_injective ((hcast d₁).symm.trans (h.trans (hcast d₂)))))
+
+/-- **A factorization product splits over coprime arguments**: for coprime `m` and `n`, the
+product of the blocks `f p (v_p(m n))` is the product over `m` times the product over `n`. -/
+theorem Nat.factorization_prod_mul_of_coprime {M : Type*} [CommMonoid M] (f : ℕ → ℕ → M)
+    {m n : ℕ} (hmn : m.Coprime n) :
+    (m * n).factorization.prod f = m.factorization.prod f * n.factorization.prod f := by
+  rw [Nat.factorization_mul_of_coprime hmn,
+    Finsupp.prod_add_index_of_disjoint hmn.disjoint_primeFactors]
 
 end TauCeti

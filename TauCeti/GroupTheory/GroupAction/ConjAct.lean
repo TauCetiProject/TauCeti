@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Algebra.GroupWithZero.Action.End
 public import Mathlib.Data.ZMod.Defs
-import Mathlib.Algebra.Group.Subgroup.Actions
+public import Mathlib.Algebra.Group.Subgroup.Actions
 import TauCeti.Data.ZMod.MonoidHomEquiv
 import Mathlib.Tactic.Group
 
@@ -17,7 +17,8 @@ import Mathlib.Tactic.Group
 # Conjugation of homomorphisms and subgroups
 
 A normal subgroup `N` of `G` carries the conjugation action `MulAut.conjNormal` of the whole of
-`G`. Conjugation by an element of `N` itself is inner, so a homomorphism `ψ : N →* M` to a
+`G`. Its kernel is the centralizer of `N`, and it carries `N` itself onto the inner automorphisms
+of `N`. Conjugation by an element of `N` itself is inner, so a homomorphism `ψ : N →* M` to a
 *commutative* monoid cannot see it: conjugate elements of `N` have the same image in `M`.
 
 Dually, conjugation by `c` cannot move an element commuting with `c`, so such an element lies
@@ -69,6 +70,9 @@ value of `ρ`.
   unchanged by conjugation by an element of that subgroup.
 * `MonoidHom.map_conjNormal_eq_of_inv_mul_mem`: composed with conjugation by `g`, such a
   homomorphism depends only on the coset `g N`.
+* `MulAut.ker_conjNormal`: the kernel of conjugation on a normal subgroup is its centralizer.
+* `MulAut.map_conjNormal_self_eq_range_conj`: conjugation carries a normal subgroup onto its
+  inner automorphisms.
 * `MulAut.conjNormal_pow_conjNormal_pow`: if `x ^ l ∈ N`, conjugating by `x ^ i` and then by
   `x ^ j` (`i j : Fin l`) agrees with conjugating by `x ^ (i + j)`, up to an inner automorphism of
   `N` by a power of `x ^ l`.
@@ -461,6 +465,32 @@ end MonoidHom
 
 namespace MulAut
 
+section ConjNormal
+
+variable {G : Type*} [Group G] (N : Subgroup G) [N.Normal]
+
+/-- **The kernel of conjugation on a normal subgroup is its centralizer.** -/
+theorem ker_conjNormal :
+    (conjNormal : G →* MulAut N).ker = Subgroup.centralizer (N : Set G) := by
+  ext g
+  simp only [MonoidHom.mem_ker, MulEquiv.ext_iff, one_apply, Subtype.ext_iff, conjNormal_apply,
+    mul_inv_eq_iff_eq_mul, Subgroup.mem_centralizer_iff, SetLike.mem_coe, Subtype.forall]
+  exact forall₂_congr fun _ _ ↦ eq_comm
+
+/-- Conjugation by an element of a normal subgroup `N` is the inner automorphism of `N` it
+defines. -/
+@[simp]
+theorem conjNormal_comp_subtype :
+    (conjNormal : G →* MulAut N).comp N.subtype = (conj : N →* MulAut N) :=
+  MonoidHom.ext fun _ ↦ conjNormal_val
+
+/-- **Conjugation carries a normal subgroup onto its inner automorphisms.** -/
+theorem map_conjNormal_self_eq_range_conj :
+    N.map (conjNormal : G →* MulAut N) = (conj : N →* MulAut N).range := by
+  rw [← conjNormal_comp_subtype, MonoidHom.range_comp, N.range_subtype]
+
+end ConjNormal
+
 /-- **Powers of `x` conjugate a normal subgroup modulo `x ^ l`.** If `x ^ l ∈ N`, then for
 `i j : Fin l` conjugation by `x ^ j` followed by `x ^ i` is conjugation by `x ^ (i + j)` (the sum
 taken in `Fin l`) followed by the inner automorphism of `N` by `(x ^ l) ^ ((i + j) / l)`. -/
@@ -490,6 +520,18 @@ theorem conjNormal_conjNormal_of_mul_self_eq_one {G : Type*} [Group G] {N : Subg
 end MulAut
 
 namespace Subgroup
+
+/-- Ambient conjugation on a normal subgroup `W` preserves the restriction to `W` of any
+normal subgroup `U`. -/
+@[simp]
+theorem map_conjNormal_subgroupOf {G : Type*} [Group G] {U W : Subgroup G}
+    [U.Normal] [W.Normal] (g : G) :
+    (U.subgroupOf W).map (MulAut.conjNormal (H := W) g : W →* W) = U.subgroupOf W := by
+  rw [← MulEquiv.toMonoidHom_eq_coe]
+  ext x
+  simp only [mem_map_equiv, mem_subgroupOf, MulAut.conjNormal_symm_apply]
+  exact ⟨fun hx ↦ by simpa [mul_assoc] using ‹U.Normal›.conj_mem _ hx g,
+    fun hx ↦ ‹U.Normal›.conj_mem' _ hx g⟩
 
 open scoped Pointwise
 
@@ -601,6 +643,16 @@ theorem subgroupOf_conjAct_smul_mul_left_of_mem_normalizer {G : Type*} [Group G]
 
 end Subgroup
 
+/-- The automorphism induced by an ambient element intertwines the restricted action of a
+normal subgroup with the action transported by conjugation on that subgroup. -/
+theorem TauCeti.toMulAut_trans_conjNormal {B Γ : Type*} [Group B] [Monoid Γ]
+    [MulDistribMulAction B Γ] {A : Subgroup B} [A.Normal] (b : B) (a : A) :
+    (MulDistribMulAction.toMulAut A Γ a).trans (MulDistribMulAction.toMulAut B Γ b) =
+      (MulDistribMulAction.toMulAut B Γ b).trans
+        (MulDistribMulAction.toMulAut A Γ (MulAut.conjNormal b a)) := by
+  ext g
+  simp [MulAut.conjNormal_apply, Subgroup.smul_def, mul_smul]
+
 namespace TauCeti.MulAction
 
 open scoped Pointwise
@@ -654,8 +706,7 @@ theorem Subgroup.stabilizer_conjNormal_injective {G X : Type*} [Group G] [MulAct
     Subtype.ext (eq_of_smul_eq_smul (α := X) fun y ↦ ?_)
   rw [MonoidHom.comp_apply, Subgroup.coe_subtype] at hh
   obtain ⟨n, rfl⟩ := exists_smul_eq N x y
-  have hcomm : (h : G) * n = n * h := by
-    have hc := congrArg (fun f : MulAut N ↦ ((f n : N) : G)) hh
-    simpa only [MulAut.conjNormal_apply, MulAut.one_apply, mul_inv_eq_iff_eq_mul] using hc
+  have hcomm : (h : G) * n = n * h :=
+    (Subgroup.mem_centralizer_iff.1 ((MulAut.ker_conjNormal N).le hh) n n.property).symm
   rw [OneMemClass.coe_one, subgroup_smul_def, ← mul_smul, hcomm, mul_smul,
     mem_stabilizer_iff.mp h.property, one_smul]

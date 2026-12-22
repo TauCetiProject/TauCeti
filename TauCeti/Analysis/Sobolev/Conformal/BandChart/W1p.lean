@@ -40,13 +40,27 @@ with the power `2 / p`.
   (`TauCeti.ConformalBandChart.orthonormalJet_transferSection_chart`). For `p = 2` it is the jet
   coefficient of the `W^{1,2}` transfer (`TauCeti.ConformalBandChart.areaTransferCoeff_two`), and
   it is bounded in terms of `c`, `β` and `r dβ`
-  (`TauCeti.ConformalBandChart.norm_areaTransferCoeff_le`). For `p ≥ 2` the power of `c` is
+  (`TauCeti.ConformalBandChart.norm_areaTransferCoeff_le`), and measurable when the jet coefficient
+  of the `W^{1,2}` transfer is
+  (`TauCeti.ConformalBandChart.aestronglyMeasurable_areaTransferCoeff`).
+  For `p ≥ 2` the power of `c` is
   nonpositive, so where `c ≥ m > 0` the `W^{1,p}` jet coefficient is at most `m ^ (2 / p - 1)`
   times the jet coefficient of the `W^{1,2}` transfer
   (`TauCeti.ConformalBandChart.norm_areaTransferCoeff_le_mul_norm_transferCoeff`), and it is
   essentially bounded when that one is
   (`TauCeti.ConformalBandChart.memLp_areaTransferCoeff_of_le`). On the end charts of the pair of
   pants `c ≥ 2π`.
+* **Orthonormal jets read in the chart.** Conversely, the orthonormal jet of a map `f` at `φ(ζ)`
+  is the image of the jet of `f ∘ φ` at `ζ` under the `W^{1,p}` jet coefficient with the cutoff
+  `1`, divided by the area scale (`TauCeti.ConformalBandChart.orthonormalJet_chart`). Where
+  `1 ≤ c ≤ M` that coefficient is at most `M (M + 2)`
+  (`TauCeti.ConformalBandChart.norm_areaTransferCoeff_one_le`). So on a part of `U` which the
+  chart reads as the part `s > T` of the strip, where `1 ≤ c ≤ M`, the `Lᵖ(U, ρ ds dt)` norm of an
+  orthonormal jet is at most `M (M + 2)` times the `Lᵖ` norm on the strip of the jet read in the
+  chart (`TauCeti.ConformalBandChart.eLpNorm_indicator_orthonormalJet_le`), a case of the bound
+  from any bound of that coefficient on any part of the strip
+  (`TauCeti.ConformalBandChart.eLpNorm_indicator_orthonormalJet_le_of_norm_areaTransferCoeff_le`).
+  This is how `Lᵖ` norms on the ends of a surface are estimated from the strip.
 * **Transfer of `W^{1,p}`.** For an essentially bounded `W^{1,p}` jet coefficient, the first-order
   operator of that coefficient followed by the isometry,
   `TauCeti.ConformalBandChart.areaTransfer`, sends the jet of every test section of the cylinder to
@@ -168,6 +182,13 @@ def areaLpEquiv (hρ : IsWeight U ρ) (hp : p ≠ ∞) :
     Lp W p StripSobolev.stripMeasure ≃ₗᵢ[ℝ] Lp W p (areaMeasure U ρ) :=
   (Φ.isLpScale_areaScale hρ (zero_lt_one.trans_le Fact.out).ne' hp).lpEquiv
 
+/-- The `Lᵖ` isometry along the chart for the area measure is the `Lᵖ` isometry of the area
+scale. -/
+theorem areaLpEquiv_def (hρ : IsWeight U ρ) (hp : p ≠ ∞) :
+    Φ.areaLpEquiv (W := W) hρ hp =
+      (Φ.isLpScale_areaScale hρ (zero_lt_one.trans_le Fact.out).ne' hp).lpEquiv :=
+  (rfl)
+
 /-- The inverse of the `Lᵖ` isometry along the chart reads a function on `U` in the chart and
 multiplies it by the area scale. -/
 theorem coeFn_areaLpEquiv_symm (hρ : IsWeight U ρ) (hp : p ≠ ∞) (g : Lp W p (areaMeasure U ρ)) :
@@ -240,6 +261,13 @@ theorem norm_areaTransferCoeff_le_mul_norm_transferCoeff (hp : 2 ≤ p) (β : �
   rw [areaTransferCoeff_def, norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg (by linarith) _)]
   exact mul_le_mul_of_nonneg_right (Real.rpow_le_rpow_of_nonpos hm hc hexp) (norm_nonneg _)
 
+/-- The `W^{1,p}` jet coefficient of the transfer is almost everywhere strongly measurable on the
+strip if the jet coefficient of the transfer is. -/
+theorem aestronglyMeasurable_areaTransferCoeff (hρ : IsWeight U ρ) {β : ℝ × ℝ → ℝ}
+    (hN : AEStronglyMeasurable (Φ.transferCoeff (V := V) ρ β) StripSobolev.stripMeasure) :
+    AEStronglyMeasurable (Φ.areaTransferCoeff (V := V) p ρ β) StripSobolev.stripMeasure :=
+  ((Φ.aemeasurable_scale_mul_sqrt_comp_chart hρ).pow_const _).aestronglyMeasurable.smul hN
+
 /-- For `p ≥ 2`, the `W^{1,p}` jet coefficient of the transfer is essentially bounded if the jet
 coefficient of the transfer is and the conformal factor `r √ρ` read in the chart is almost
 everywhere bounded below by some `m > 0`. -/
@@ -248,8 +276,7 @@ theorem memLp_areaTransferCoeff_of_le (hρ : IsWeight U ρ) (hp : 2 ≤ p) {β :
     (hc : ∀ᵐ ζ ∂StripSobolev.stripMeasure, m ≤ Φ.scale ζ * √(ρ (Φ.chart ζ))) :
     MemLp (Φ.areaTransferCoeff (V := V) p ρ β) ∞ StripSobolev.stripMeasure :=
   (hN.const_smul (m ^ (2 / p.toReal - 1))).of_le
-    (((Φ.aemeasurable_scale_mul_sqrt_comp_chart hρ).pow_const _).aestronglyMeasurable.smul
-      hN.aestronglyMeasurable)
+    (Φ.aestronglyMeasurable_areaTransferCoeff hρ hN.aestronglyMeasurable)
     (hc.mono fun ζ hζ ↦ by
       rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg (Real.rpow_nonneg hm.le _)]
       exact Φ.norm_areaTransferCoeff_le_mul_norm_transferCoeff hp β hm hζ)
@@ -279,7 +306,113 @@ theorem orthonormalJet_transferSection_chart {β : ℝ × ℝ → ℝ} {ξ : ℝ
   congr 1
   field_simp
 
+/-- **Orthonormal jets read in a conformal band chart.** At a point `φ(ζ)` where `f` is
+differentiable and the weight is positive, the orthonormal jet `(f, ρ^(-1/2) ∂s f, ρ^(-1/2) ∂t f)`
+of `f` is the image of the jet of `f ∘ φ` at `ζ` under the `W^{1,p}` jet coefficient of the
+transfer with the cutoff `1`, divided by the area scale. -/
+theorem orthonormalJet_chart (p : ℝ≥0∞) {f : ℝ × ℝ → V} {ζ : ℝ × ℝ}
+    (hf : DifferentiableAt ℝ f (Φ.chart ζ)) (hζ : 0 < ρ (Φ.chart ζ)) :
+    orthonormalJet ρ f (Φ.chart ζ) =
+      (Φ.areaScale p ρ ζ)⁻¹ •
+        Φ.areaTransferCoeff p ρ (fun _ ↦ 1) ζ (StripSobolev.jet (f ∘ Φ.chart) ζ) := by
+  have hc : Φ.chart ζ ≠ Φ.center := Φ.chart_ne_center ζ
+  -- Away from the center, reading `f ∘ φ` in the band coordinates gives back `f`.
+  have he : (f ∘ Φ.chart) ∘ Φ.bandCoord =ᶠ[𝓝 (Φ.chart ζ)] f := by
+    filter_upwards [isOpen_ne.mem_nhds hc] with z hz
+    rw [Function.comp_apply, Function.comp_apply, Φ.chart_bandCoord hz]
+  have hT : Φ.transferSection (fun _ ↦ 1) (f ∘ Φ.chart) =ᶠ[𝓝 (Φ.chart ζ)] f := by
+    filter_upwards [Φ.transferSection_eventuallyEq (fun _ ↦ 1) (f ∘ Φ.chart) hc, he]
+      with z hz hz'
+    rw [hz, one_smul]
+    exact hz'
+  have h := Φ.orthonormalJet_transferSection_chart (p := p) (β := fun _ ↦ 1) (ξ := f ∘ Φ.chart)
+    (fun s t ↦ by simp only [Function.comp_apply, Φ.chart_add_one])
+    (he.differentiableAt_iff.2 hf) (differentiableAt_const (1 : ℝ)) hζ
+  rwa [orthonormalJet_apply, hT.eq_of_nhds, hT.fderiv_eq, ← orthonormalJet_apply] at h
+
+/-- Where the conformal factor `c = r √ρ` read in the chart lies between `1` and `M`, the
+`W^{1,p}` jet coefficient of the transfer with the cutoff `1` is at most `M (M + 2)`, for
+`p ≥ 1`. -/
+theorem norm_areaTransferCoeff_one_le [Fact (1 ≤ p)] {M : ℝ} {ζ : ℝ × ℝ}
+    (h₁ : 1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ))) (hM : Φ.scale ζ * √(ρ (Φ.chart ζ)) ≤ M) :
+    ‖Φ.areaTransferCoeff (V := V) p ρ (fun _ ↦ 1) ζ‖ ≤ M * (M + 2) := by
+  have h := Φ.norm_areaTransferCoeff_le (V := V) (p := p) (ρ := ρ) (fun _ ↦ 1) ζ
+  set c := Φ.scale ζ * √(ρ (Φ.chart ζ))
+  rw [show fderiv ℝ (fun _ : ℝ × ℝ ↦ (1 : ℝ)) (Φ.chart ζ) = 0 from fderiv_const_apply 1] at h
+  simp only [abs_one, mul_one, norm_zero, mul_zero, add_zero] at h
+  -- The exponent `2 / p - 1` is at most `1`, also for `p = ∞`, where `2 / p.toReal = 0`.
+  have hexp : 2 / p.toReal - 1 ≤ 1 := by
+    rcases eq_or_ne p ∞ with rfl | hp
+    · simp
+    · have h1 : 1 ≤ p.toReal := by
+        simpa using ENNReal.toReal_mono hp (Fact.out : 1 ≤ p)
+      linarith [div_le_self (zero_le_two : (0 : ℝ) ≤ 2) h1]
+  have hpow : c ^ (2 / p.toReal - 1) ≤ c := by
+    simpa using Real.rpow_le_rpow_of_exponent_le h₁ hexp
+  have h0 : 0 ≤ c ^ (2 / p.toReal - 1) := Real.rpow_nonneg (by linarith) _
+  calc _ ≤ c ^ (2 / p.toReal - 1) * (c + 2) := h
+    _ ≤ M * (M + 2) := by nlinarith [h0, hpow]
+
 end Jet
+
+/-! ### `Lᵖ` norms read in the chart -/
+
+section ChartNorm
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **`Lᵖ` norms of orthonormal jets from the strip.** Let `1 ≤ p < ∞` and `ρ` a weight on `U`. Let
+`E` be a measurable subset of the plane whose points in the image of the chart are the images of a
+set `A` of the cylinder. If on `A` the weight read in the chart is positive, `f` is differentiable
+in the chart and the `W^{1,p}` jet coefficient of the transfer with the cutoff `1` is at most `M`,
+then the `Lᵖ(U, ρ ds dt)` norm of the orthonormal jet of `f` on `E` is at most `M` times the `Lᵖ`
+norm on the strip of the jet of `f ∘ φ` on `A`. -/
+theorem eLpNorm_indicator_orthonormalJet_le_of_norm_areaTransferCoeff_le (hρ : IsWeight U ρ)
+    (hp : p ≠ ∞) {E A : Set (ℝ × ℝ)} (hE : MeasurableSet E) (hEA : ∀ ζ, Φ.chart ζ ∈ E ↔ ζ ∈ A)
+    {M : ℝ} (hM : ∀ ζ ∈ A, ‖Φ.areaTransferCoeff (V := V) p ρ (fun _ ↦ 1) ζ‖ ≤ M)
+    (hpos : ∀ ζ ∈ A, 0 < ρ (Φ.chart ζ)) {f : ℝ × ℝ → V}
+    (hfm : AEStronglyMeasurable (orthonormalJet ρ f) (areaMeasure U ρ))
+    (hf : ∀ ζ ∈ A, DifferentiableAt ℝ f (Φ.chart ζ)) :
+    eLpNorm (E.indicator (orthonormalJet ρ f)) p (areaMeasure U ρ) ≤
+      ENNReal.ofReal M *
+        eLpNorm (A.indicator (StripSobolev.jet (f ∘ Φ.chart))) p StripSobolev.stripMeasure := by
+  have ha := Φ.isLpScale_areaScale hρ (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' hp
+  rw [← ha.eLpNorm_smul_comp_chart (hfm.indicator hE)]
+  refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul
+    (ha.aemeasurable.aestronglyMeasurable.smul ((hfm.indicator hE).comp_quasiMeasurePreserving
+      ha.quasiMeasurePreserving_chart)) (.of_forall fun ζ ↦ ?_) p
+  rw [Pi.smul_apply', Function.comp_apply]
+  by_cases hζ : ζ ∈ A
+  · have ha0 : Φ.areaScale p ρ ζ ≠ 0 := (Φ.areaScale_pos (hpos ζ hζ)).ne'
+    rw [indicator_of_mem ((hEA ζ).2 hζ), indicator_of_mem hζ,
+      Φ.orthonormalJet_chart p (hf ζ hζ) (hpos ζ hζ), smul_inv_smul₀ ha0]
+    exact (ContinuousLinearMap.le_opNorm _ _).trans
+      (mul_le_mul_of_nonneg_right (hM ζ hζ) (norm_nonneg _))
+  · simp [indicator_of_notMem (mt (hEA ζ).1 hζ), indicator_of_notMem hζ]
+
+/-- **`Lᵖ` norms of orthonormal jets beyond a height, from the strip.** Let `E` be a measurable
+set whose points read in the chart are those beyond the height `T`, and suppose that beyond `T`
+the conformal factor `r √ρ` read in the chart lies between `1` and `M`. Then for `1 ≤ p < ∞` the
+`Lᵖ(U, ρ ds dt)` norm on `E` of the orthonormal jet of a map `f`, differentiable along the chart
+beyond `T`, is at most `M (M + 2)` times the `Lᵖ` norm on the strip of the jet of `f ∘ φ` beyond
+`T`. -/
+theorem eLpNorm_indicator_orthonormalJet_le (hρ : IsWeight U ρ) (hp : p ≠ ∞)
+    {E : Set (ℝ × ℝ)} (hEm : MeasurableSet E) {T M : ℝ} (hE : ∀ ζ, Φ.chart ζ ∈ E ↔ T < ζ.1)
+    (hc : ∀ ζ : ℝ × ℝ, T < ζ.1 →
+      1 ≤ Φ.scale ζ * √(ρ (Φ.chart ζ)) ∧ Φ.scale ζ * √(ρ (Φ.chart ζ)) ≤ M)
+    {f : ℝ × ℝ → V} (hfm : AEStronglyMeasurable (orthonormalJet ρ f) (areaMeasure U ρ))
+    (hf : ∀ ζ : ℝ × ℝ, T < ζ.1 → DifferentiableAt ℝ f (Φ.chart ζ)) :
+    eLpNorm (E.indicator (orthonormalJet ρ f)) p (areaMeasure U ρ) ≤
+      ENNReal.ofReal (M * (M + 2)) *
+        eLpNorm ({ζ : ℝ × ℝ | T < ζ.1}.indicator (StripSobolev.jet (f ∘ Φ.chart))) p
+          StripSobolev.stripMeasure :=
+  Φ.eLpNorm_indicator_orthonormalJet_le_of_norm_areaTransferCoeff_le hρ hp hEm hE
+    (fun ζ hζ ↦ Φ.norm_areaTransferCoeff_one_le (hc ζ hζ).1 (hc ζ hζ).2)
+    (fun ζ hζ ↦ Real.sqrt_pos.1
+      (pos_of_mul_pos_right (one_pos.trans_le (hc ζ hζ).1) (Φ.scale_pos ζ).le))
+    hfm hf
+
+end ChartNorm
 
 /-! ### The transfer of `W^{1,p}` -/
 

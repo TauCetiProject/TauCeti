@@ -57,6 +57,9 @@ boundary circle.
   orientation and negates the clutching number (`TauCeti.torusClutchingNumber_comp_squareSwap`):
   read through the transposition, a torus frame is again a torus frame, and the degree around the
   boundary of the square changes sign (`TauCeti.squareBoundaryDegree_comp_squareSwap`).
+* **Reflection.** Reflecting the first coordinate of the torus, `(s, t) ↦ u (1 - s, t)`, also
+  reverses its orientation and negates the clutching number
+  (`TauCeti.torusClutchingNumber_comp_squareReflect`).
 * **Additivity.** If `w₁` and `w₂` are maps of the torus with the same bottom edge, the map `w`
   running through `w₁` and then `w₂` in the second coordinate has clutching number the sum of
   theirs (`TauCeti.torusClutchingNumber_eq_add`). Frames over the two squares that agree with a
@@ -434,6 +437,48 @@ theorem torusClutchingNumber_comp_squareSwap (u : C(Fin 2 → I, X)) :
     rw [torusClutchingNumber_eq_zero_of_not_periodic hu,
       torusClutchingNumber_eq_zero_of_not_periodic hu', neg_zero]
 
+/-! ### Reflecting the torus -/
+
+omit [FiniteDimensional ℂ F] [FiberBundle F E] [VectorBundle ℂ F E]
+  [∀ x, IsTopologicalAddGroup (E x)] [∀ x, ContinuousSMul ℂ (E x)] in
+open SingularCube in
+/-- A torus frame along `u`, read through the reflection `(s, t) ↦ (1 - s, t)` of the square, is a
+torus frame along the reflected map: the reflection exchanges the left and right edges and maps
+the top and bottom edges to themselves. -/
+theorem IsTorusFrame.comp_squareReflect {u : C(Fin 2 → I, X)} {τ : ∀ y, F ≃L[ℂ] E (u y)}
+    (hτ : IsTorusFrame u τ) : IsTorusFrame (u.comp squareReflect) fun y ↦ τ (squareReflect y) where
+  continuousOn := hτ.continuousOn.comp
+    (squareReflect.continuous.prodMap continuous_id).continuousOn
+    fun _ hq ↦ ⟨squareReflect_mem_boundary.2 hq.1, mem_univ _⟩
+  right_eq_left t v := (totalSpaceMk_congr τ (by simp : squareReflect ![1, t] = ![0, t]) v).trans
+    ((hτ.right_eq_left t v).symm.trans
+      (totalSpaceMk_congr τ (by simp : squareReflect ![0, t] = ![1, t]) v).symm)
+  top_eq_bottom s v := (totalSpaceMk_congr τ (by simp : squareReflect ![s, 1] = ![σ s, 1]) v).trans
+    ((hτ.top_eq_bottom (σ s) v).trans
+      (totalSpaceMk_congr τ (by simp : squareReflect ![s, 0] = ![σ s, 0]) v).symm)
+
+open SingularCube in
+/-- **Reflecting the torus reverses the clutching number.** The map `(s, t) ↦ u (1 - s, t)` of the
+torus has clutching number minus that of `u`: the reflection reverses the orientation of the
+torus, so `c₁` changes sign on it. -/
+theorem torusClutchingNumber_comp_squareReflect (u : C(Fin 2 → I, X)) :
+    torusClutchingNumber F E (u.comp squareReflect) = -torusClutchingNumber F E u := by
+  by_cases hu : (∀ t, u ![1, t] = u ![0, t]) ∧ ∀ s, u ![s, 1] = u ![s, 0]
+  · obtain ⟨τ, hτ⟩ := exists_isTorusFrame (F := F) (E := E) u hu.1 hu.2
+    obtain ⟨φ, hφ⟩ := exists_continuous_frame (𝕜 := ℂ) (F := F) (E := E) (map_continuous u)
+    -- Both clutching numbers are degrees of the same transition, read through the reflection.
+    rw [hτ.comp_squareReflect.torusClutchingNumber_eq, hτ.torusClutchingNumber_eq,
+      relativeClutchingNumber_eq_squareBoundaryDegree _ _ hφ,
+      relativeClutchingNumber_eq_squareBoundaryDegree (u.comp squareReflect) _
+        (φ := fun y ↦ φ (squareReflect y))
+        (hφ.comp (squareReflect.continuous.prodMap continuous_id))]
+    exact squareBoundaryDegree_comp_squareReflect fun y ↦ ((τ y).trans (φ y).symm).normalizedDet
+  · have hu' : ¬((∀ t, u.comp squareReflect ![1, t] = u.comp squareReflect ![0, t]) ∧
+        ∀ s, u.comp squareReflect ![s, 1] = u.comp squareReflect ![s, 0]) := fun h ↦
+      hu ⟨fun t ↦ by simpa using (h.1 t).symm, fun s ↦ by simpa using h.2 (σ s)⟩
+    rw [torusClutchingNumber_eq_zero_of_not_periodic hu,
+      torusClutchingNumber_eq_zero_of_not_periodic hu', neg_zero]
+
 /-! ### The clutching number from a frame over the square -/
 
 omit [TopologicalSpace X] [FiniteDimensional ℂ F] [TopologicalSpace (TotalSpace F E)]
@@ -732,16 +777,8 @@ private theorem exists_frames_concat {w w₁ w₂ : C(Fin 2 → I, X)}
     fun s v ↦ (hΨ₂T s v).trans (hΨ₂B s v).symm, hΨ₁, hΨ₂⟩
   -- On the top edge `Ψ` is `Ψ₂` on its top edge, on the bottom edge `Ψ₁` on its bottom edge, and
   -- both are `τ` there.
-  have hmk₁ {y y' : Fin 2 → I} (h : y = y') (v : F) :
-      TotalSpace.mk' F (w₁ y) (Ψ₁ y v) = TotalSpace.mk' F (w₁ y') (Ψ₁ y' v) := by
-    subst h
-    rfl
-  have hmk₂ {y y' : Fin 2 → I} (h : y = y') (v : F) :
-      TotalSpace.mk' F (w₂ y) (Ψ₂ y v) = TotalSpace.mk' F (w₂ y') (Ψ₂ y' v) := by
-    subst h
-    rfl
-  rw [hΨ₂ _ (by norm_num), hΨ₁ _ (by norm_num), hmk₂ (y' := ![s, 1]) (by norm_num),
-    hmk₁ (y' := ![s, 0]) (by norm_num), hΨ₂T, hΨ₁B]
+  rw [hΨ₂ _ (by norm_num), hΨ₁ _ (by norm_num), totalSpaceMk_congr Ψ₂ (y' := ![s, 1]) (by norm_num),
+    totalSpaceMk_congr Ψ₁ (y' := ![s, 0]) (by norm_num), hΨ₂T, hΨ₁B]
   simp [mk_fiberCast]
 
 /-- **Additivity under concatenation.** Let `w₁` and `w₂` be maps of the torus with the same bottom

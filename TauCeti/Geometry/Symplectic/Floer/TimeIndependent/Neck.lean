@@ -168,6 +168,20 @@ private theorem neg_comp_fderiv_hamiltonianVectorField_div_two_mul_norm_sq (c : 
   ext v
   simp [AlmostComplexStructure.ofComplexModule_apply, smul_smul]
 
+/-- **The coefficient field of `∂s + i ∂t - c(s)` on jets.** For the symplectic form `Im ⟪·, ·⟫`,
+the complex structure `i` and the Hamiltonians `H_s(y) = (c(s) / 2) ‖y‖²`, the coefficient field of
+the linearized Floer operator on jets, along any map `u` of the cylinder, is that of
+`∂s + i ∂t - c(s)`, whatever `u` is. -/
+theorem floerJetCoeff_div_two_mul_norm_sq (c : ℝ → ℝ) (u : ℝ × ℝ → F) (z : ℝ × ℝ) :
+    (imInnerSymplecticForm F).floerJetCoeff
+        (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+        (fun _ _ ↦ 0) (fun z y ↦ c z.1 / 2 * ‖y‖ ^ 2) u z =
+      firstOrderJetCoeff
+        (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
+        (-c z.1 • ContinuousLinearMap.id ℝ F) := by
+  rw [SymplecticForm.floerJetCoeff_const_eq,
+    neg_comp_fderiv_hamiltonianVectorField_div_two_mul_norm_sq]
+
 /-- **`∂s + i ∂t - c(s)` is a linearized Floer operator.** The Sobolev realization of the
 linearized Floer operator of the Hamiltonians `H_s(y) = (c(s) / 2) ‖y‖²` for the symplectic form
 `Im ⟪·, ·⟫` and the complex structure `i`, along any map `u` of the cylinder, is
@@ -181,8 +195,7 @@ theorem floerSobolevOperator_div_two_mul_norm_sq (c : ℝ → ℝ) (u : ℝ × �
   rw [SymplecticForm.floerSobolevOperator_def, scalarCauchyRiemannOperator_def]
   congr 2
   funext z
-  rw [SymplecticForm.floerJetCoeff_const_eq,
-    neg_comp_fderiv_hamiltonianVectorField_div_two_mul_norm_sq]
+  exact floerJetCoeff_div_two_mul_norm_sq c u z
 
 /-! ### Comparison with the zero mode -/
 

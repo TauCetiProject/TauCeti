@@ -8,9 +8,11 @@ module
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.AsModule
+public import TauCeti.RepresentationTheory.Character.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RingTheory.Semisimple.Multiplicity
 public import TauCeti.RingTheory.Semisimple.Trace.Basic
+import TauCeti.RingTheory.Semisimple.HomDimension
 -- Non-public: used only inside the proofs about the image of `k[G]`.
 import TauCeti.RingTheory.SimpleModule.Basic
 import TauCeti.RingTheory.SimpleModule.Subalgebra
@@ -41,8 +43,6 @@ dimension.
 
 ## Main results
 
-* `Representation.trace_asAlgebraHom_eq_of_character_eq`: representations with the same character
-  have the same trace function on `k[G]`.
 * `Representation.nonempty_equiv_of_character_eq_of_isSemisimpleRepresentation`: **semisimple
   representations with the same character are equivalent.**
 * `Representation.isSemisimpleRepresentation_prod`: a product of semisimple representations is
@@ -54,6 +54,8 @@ dimension.
 * `Representation.isSemisimpleRepresentation_of_isSemisimpleRing_range_asAlgebraHom` and
   `Representation.isSemisimpleRing_range_asAlgebraHom`: a representation is semisimple when the
   image of `k[G]` is a semisimple ring, and conversely in finite dimension.
+* `Representation.finrank_intertwiningMap_comm_of_isSemisimpleRepresentation`: intertwining-space
+  dimension is symmetric for finite-dimensional semisimple representations.
 * `Representation.nonempty_equiv_of_finrank_intertwiningMap_eq`: over any field, two
   finite-dimensional semisimple representations are equivalent when every irreducible
   subrepresentation of either has intertwiner spaces of the same dimension into both.
@@ -88,17 +90,6 @@ end CommRing
 
 variable {k G V W : Type*} [Field k] [Monoid G]
   [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
-
-/-- **The character determines the trace on the monoid algebra.** If two representations have the
-same character, then every element of `k[G]` acts on them with the same trace. -/
-theorem trace_asAlgebraHom_eq_of_character_eq {ρ : Representation k G V}
-    {σ : Representation k G W} (h : ρ.character = σ.character) (a : k[G]) :
-    LinearMap.trace k V (ρ.asAlgebraHom a) = LinearMap.trace k W (σ.asAlgebraHom a) := by
-  have hlin : (LinearMap.trace k V).comp ρ.asAlgebraHom.toLinearMap =
-      (LinearMap.trace k W).comp σ.asAlgebraHom.toLinearMap :=
-    MonoidAlgebra.lhom_ext' fun g => LinearMap.ext_ring <| by
-      simpa [character] using congrFun h g
-  exact LinearMap.congr_fun hlin a
 
 /-- **Semisimple representations are determined by their characters.** Over a field of
 characteristic zero, two finite-dimensional semisimple representations of a monoid with the same
@@ -160,6 +151,18 @@ theorem isSemisimpleRing_range_asAlgebraHom_iff (ρ : Representation k G V)
     IsSemisimpleRing ρ.asAlgebraHom.range ↔ ρ.IsSemisimpleRepresentation :=
   ⟨fun _ ↦ isSemisimpleRepresentation_of_isSemisimpleRing_range_asAlgebraHom ρ,
     fun _ ↦ isSemisimpleRing_range_asAlgebraHom ρ⟩
+
+/-- The spaces of intertwining maps in the two directions between finite-dimensional semisimple
+representations have equal dimension. The monoid need not be finite. -/
+theorem finrank_intertwiningMap_comm_of_isSemisimpleRepresentation
+    [FiniteDimensional k V] [FiniteDimensional k W] (ρ : Representation k G V)
+    (σ : Representation k G W) [ρ.IsSemisimpleRepresentation] [σ.IsSemisimpleRepresentation] :
+    Module.finrank k (IntertwiningMap ρ σ) = Module.finrank k (IntertwiningMap σ ρ) := by
+  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
+  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule σ).mp ‹_›
+  rw [(IntertwiningMap.equivLinearMapAsModule ρ σ).finrank_eq,
+    (IntertwiningMap.equivLinearMapAsModule σ ρ).finrank_eq]
+  exact TauCeti.finrank_linearMap_comm_of_isSemisimpleModule ρ.asModule σ.asModule
 
 /-- **Semisimple representations are determined by intertwiner dimensions.** Two
 finite-dimensional semisimple representations `ρ` and `σ` of a monoid over a field are equivalent

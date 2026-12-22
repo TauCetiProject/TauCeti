@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DifferentialOperator.LaplaceType.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Schrodinger.Coercivity
-public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity
+public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Regularity.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Schrodinger
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
@@ -70,7 +70,7 @@ namespace TauCeti.Manifold
 
 open SobolevH1
 
-attribute [local instance] SobolevH1.instIsContinuousRiemannianBundleOfContMDiffInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}

@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Nat.Log
 public import Mathlib.Data.Set.Card
 public import TauCeti.Statistics.Learning.Online.MistakeBound
+public import TauCeti.Statistics.Learning.Online.StandardOptimalLearner
 
 /-!
 # The halving bound
@@ -38,6 +39,9 @@ space, and they are at least half of it. So after `M` mistakes the version space
   on `s`.
 * `Set.mistakeBound_halvingLearner_le`: the halving bound, `mistakeBound (halvingLearner H) H
   ≤ ⌊log₂ |H|⌋` for a finite class `H`.
+* `Set.mistakeBound_halvingLearner_univ`: on the class of all classifiers on `X`, the halving
+  learner has mistake bound the number of elements of `X`. By Littlestone's theorem no learner
+  does better, and on a finite type the halving bound is attained.
 
 The finiteness of `H` is necessary: `Set.ncard` is `0` on an infinite set, so the right-hand side
 is then `0`, while the halving learner on the thresholds `x ↦ decide (x < a)` on `ℕ` predicts
@@ -127,5 +131,15 @@ theorem mistakeBound_halvingLearner_le (H : Set (X → Bool)) (hH : H.Finite) :
   exact_mod_cast Nat.le_log_of_pow_le one_lt_two
     ((Nat.le_mul_of_pos_right _ hV).trans
       (two_pow_mistakes_halvingLearner_mul_ncard_versionSpace_le H hH s))
+
+/-- On the class of all classifiers on `X`, the halving learner makes at most as many mistakes as
+`X` has elements, and no learner does better: its mistake bound is the number of elements of `X`,
+`⊤` when `X` is infinite. On a finite type this attains the halving bound. -/
+theorem mistakeBound_halvingLearner_univ :
+    mistakeBound (halvingLearner univ) (univ : Set (X → Bool)) = ENat.card X := by
+  refine le_antisymm ?_ (littlestoneDim_univ.symm.trans_le (littlestoneDim_le_mistakeBound _ _))
+  cases finite_or_infinite X
+  · exact (mistakeBound_halvingLearner_le _ (toFinite _)).trans_eq natCast_log_ncard_univ
+  · simp [ENat.card_eq_top_of_infinite]
 
 end Set

@@ -9,6 +9,9 @@ public import TauCeti.LowDimTopology.Heegaard.CircleTimesSphere.Torus.Basic
 public import TauCeti.Topology.ConnectedComponents
 public import TauCeti.Topology.Order.RegionBetween
 import TauCeti.Algebra.AddCircle
+import TauCeti.Topology.Homeomorph.RegionBetween
+import TauCeti.Topology.Homeomorph.SetCongr
+import TauCeti.Topology.Maps.IsOpenMap
 import TauCeti.Topology.Circle.AddCircle
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 import Mathlib.Tactic.FinCases
@@ -42,6 +45,17 @@ These three sets are open (`TauCeti.isOpen_circleTimesSphereTorusRegion`), conne
 components (`TauCeti.connectedComponentIn_eq_circleTimesSphereTorusRegion`), and `k ↦ R_k` is a
 bijection from `Fin 3` onto the components (`TauCeti.circleTimesSphereTorusRegionEquiv`).
 
+**The regions are two discs and an annulus.** The map `ℝ² → T²` is injective on the bands of
+the bigons for `0 < ε ≤ 1`, whose heights stay in an interval of length one, so each bigon is
+homeomorphic to its band and hence to an open rectangle
+(`TauCeti.circleTimesSphereTorusRegionOneHomeomorph`,
+`TauCeti.circleTimesSphereTorusRegionTwoHomeomorph`). The heights of `β` descend to the circle, and
+the band `max (h θ) 0 < y < 1 + min (h θ) 0` over the whole circle maps injectively onto `R₀`. For
+`|ε| < 1` its fibres are nonempty, so `R₀` is homeomorphic to the annulus `S¹ × (0, 1)`
+(`TauCeti.circleTimesSphereTorusRegionZeroHomeomorph`). This is the topology behind the Euler
+characteristics `χ(A) = 0` and `χ(B₁) = χ(B₂) = 1` used with the region system
+`circleTimesSphere r`.
+
 **Incidences.** The region system `circleTimesSphere r` has the regions `0, 1, 2` for `A`, `B₁`
 and `B₂`, and records to which side of each arc of `α` and `β` each region lies. These labels are
 those of the torus. Both curves are graphs over the `x`-axis oriented by increasing `x`, so the
@@ -63,6 +77,10 @@ arcs are written as in `TauCeti.circleTimesSphereTorusPoint_add_notMem` and
 * `TauCeti.circleTimesSphereTorusRegion`: the regions `A`, `B₁`, `B₂` of the drawn diagram.
 * `TauCeti.circleTimesSphereTorusRegionEquiv`: `Fin 3` is the set of connected components of the
   complement of `α ∪ β`.
+* `TauCeti.circleTimesSphereTorusRegionZeroHomeomorph`: the region `A` is an annulus `S¹ × (0, 1)`.
+* `TauCeti.circleTimesSphereTorusRegionOneHomeomorph`,
+  `TauCeti.circleTimesSphereTorusRegionTwoHomeomorph`: the bigons `B₁` and `B₂` are open
+  rectangles.
 
 ## Main results
 
@@ -95,9 +113,7 @@ open Filter Function Set Topology
 
 namespace TauCeti
 
-/-- The point `([u], [y])` of the torus `T² = ℝ² / ℤ²`. -/
-private def torusMk (p : ℝ × ℝ) : UnitAddTorus (Fin 2) :=
-  ![(p.1 : UnitAddCircle), (p.2 : UnitAddCircle)]
+open UnitAddTorus
 
 /-- The open bands of `ℝ²` whose images in the torus are the regions of the diagram of
 `S¹ × S²`. -/
@@ -118,7 +134,7 @@ For `0 < ε < 1` these are the connected components of the complement of the str
 of direction `(1, 0)` and the graph `β` of `h`
 (`TauCeti.connectedComponentIn_eq_circleTimesSphereTorusRegion`). -/
 def circleTimesSphereTorusRegion (ε : ℝ) (k : Fin 3) : Set (UnitAddTorus (Fin 2)) :=
-  torusMk '' circleTimesSphereBand ε k
+  ofProd '' circleTimesSphereBand ε k
 
 variable {ε : ℝ}
 
@@ -146,8 +162,9 @@ theorem mem_circleTimesSphereTorusRegion_zero_iff {x : UnitAddTorus (Fin 2)} :
     x ∈ circleTimesSphereTorusRegion ε 0 ↔
       ∃ u y : ℝ, ![(u : UnitAddCircle), (y : UnitAddCircle)] = x ∧
         max (circleTimesSphereHeight ε u) 0 < y ∧ y < 1 + min (circleTimesSphereHeight ε u) 0 :=
-  ⟨fun ⟨⟨u, y⟩, h, hx⟩ ↦ ⟨u, y, hx, mk_mem_circleTimesSphereBand_zero.1 h⟩,
-    fun ⟨u, y, hx, h⟩ ↦ ⟨(u, y), mk_mem_circleTimesSphereBand_zero.2 h, hx⟩⟩
+  ⟨fun ⟨⟨u, y⟩, h, hx⟩ ↦
+      ⟨u, y, (ofProd_def _).symm.trans hx, mk_mem_circleTimesSphereBand_zero.1 h⟩,
+    fun ⟨u, y, hx, h⟩ ↦ ⟨(u, y), mk_mem_circleTimesSphereBand_zero.2 h, (ofProd_def _).trans hx⟩⟩
 
 /-- A point lies in the bigon `R₁` exactly when it has a lift `(u, y) ∈ ℝ²` with `0 < u < 1/2`
 and `0 < y < h u`, where `h u = ε sin (2π u)` is the height of `β`. -/
@@ -155,7 +172,8 @@ theorem mem_circleTimesSphereTorusRegion_one_iff {x : UnitAddTorus (Fin 2)} :
     x ∈ circleTimesSphereTorusRegion ε 1 ↔
       ∃ u y : ℝ, ![(u : UnitAddCircle), (y : UnitAddCircle)] = x ∧ u ∈ Ioo (0 : ℝ) (1 / 2) ∧
         0 < y ∧ y < circleTimesSphereHeight ε u :=
-  ⟨fun ⟨⟨u, y⟩, h, hx⟩ ↦ ⟨u, y, hx, h⟩, fun ⟨u, y, hx, h⟩ ↦ ⟨(u, y), h, hx⟩⟩
+  ⟨fun ⟨⟨u, y⟩, h, hx⟩ ↦ ⟨u, y, (ofProd_def _).symm.trans hx, h⟩,
+    fun ⟨u, y, hx, h⟩ ↦ ⟨(u, y), h, (ofProd_def _).trans hx⟩⟩
 
 /-- A point lies in the bigon `R₂` exactly when it has a lift `(u, y) ∈ ℝ²` with `1/2 < u < 1`
 and `h u < y < 0`, where `h u = ε sin (2π u)` is the height of `β`. -/
@@ -163,50 +181,10 @@ theorem mem_circleTimesSphereTorusRegion_two_iff {x : UnitAddTorus (Fin 2)} :
     x ∈ circleTimesSphereTorusRegion ε 2 ↔
       ∃ u y : ℝ, ![(u : UnitAddCircle), (y : UnitAddCircle)] = x ∧ u ∈ Ioo (1 / 2 : ℝ) 1 ∧
         circleTimesSphereHeight ε u < y ∧ y < 0 :=
-  ⟨fun ⟨⟨u, y⟩, h, hx⟩ ↦ ⟨u, y, hx, h⟩, fun ⟨u, y, hx, h⟩ ↦ ⟨(u, y), h, hx⟩⟩
+  ⟨fun ⟨⟨u, y⟩, h, hx⟩ ↦ ⟨u, y, (ofProd_def _).symm.trans hx, h⟩,
+    fun ⟨u, y, hx, h⟩ ↦ ⟨(u, y), h, (ofProd_def _).trans hx⟩⟩
 
 /-! ### Lifts to the plane -/
-
-/-- The point `([u], [y])` does not move when `y` is translated by `1`. -/
-private theorem torusMk_add_one (u y : ℝ) : torusMk (u, y + 1) = torusMk (u, y) := by
-  ext i
-  fin_cases i <;> simp [torusMk]
-
-/-- Two lifts of a common point have the same image on the circle in the first coordinate, and
-differ by an integer in the second. -/
-private theorem exists_int_of_torusMk_eq {p q : ℝ × ℝ} (h : torusMk p = torusMk q) :
-    (p.1 : UnitAddCircle) = q.1 ∧ ∃ n : ℤ, p.2 - q.2 = n :=
-  ⟨congrFun h 0, UnitAddCircle.coe_eq_coe_iff.1 (congrFun h 1)⟩
-
-/-- The map `(u, y) ↦ ([u], [y])` from `ℝ²` to the torus is open. -/
-private theorem isOpenMap_torusMk : IsOpenMap torusMk := by
-  have h : torusMk = (fun v : Fin 2 → ℝ ↦ fun i ↦ (v i : UnitAddCircle)) ∘
-      (Homeomorph.finTwoArrow (X := ℝ)).symm := by
-    ext p i
-    fin_cases i <;> simp [torusMk, Homeomorph.finTwoArrow_symm_apply]
-  rw [h]
-  exact UnitAddTorus.isOpenQuotientMap_coe.isOpenMap.comp (Homeomorph.isOpenMap _)
-
-/-- The map `(u, y) ↦ ([u], [y])` from `ℝ²` to the torus is continuous. -/
-private theorem continuous_torusMk : Continuous torusMk := by
-  unfold torusMk
-  fun_prop
-
-/-- Every point of the torus is `([u], [y])` for some `0 ≤ u < 1` and `0 ≤ y < 1`. -/
-private theorem exists_torusMk_eq (x : UnitAddTorus (Fin 2)) :
-    ∃ u ∈ Ico (0 : ℝ) 1, ∃ y ∈ Ico (0 : ℝ) 1, torusMk (u, y) = x := by
-  obtain ⟨u, hu, hu'⟩ := AddCircle.eq_coe_Ico (x 0)
-  obtain ⟨y, hy, hy'⟩ := AddCircle.eq_coe_Ico (x 1)
-  refine ⟨u, hu, y, hy, ?_⟩
-  ext i
-  fin_cases i
-  · simpa [torusMk] using hu'
-  · simpa [torusMk] using hy'
-
-/-- The height `x ↦ ε sin (2π x)` of `β`, read on `ℝ`, is continuous. -/
-private theorem continuous_circleTimesSphereHeight_coe (ε : ℝ) :
-    Continuous fun x : ℝ ↦ circleTimesSphereHeight ε x :=
-  (circleTimesSphereHeight ε).continuous.comp continuous_quotient_mk'
 
 /-- The height of `β` stays strictly between `-1` and `1` for `0 < ε < 1`. -/
 private theorem abs_circleTimesSphereHeight_lt_one (hε : 0 < ε) (hε₁ : ε < 1)
@@ -215,25 +193,31 @@ private theorem abs_circleTimesSphereHeight_lt_one (hε : 0 < ε) (hε₁ : ε <
 
 /-- The point `([u], [y])` lies on `α`, the straight circle of direction `(1, 0)`, exactly when
 `[y] = 0`. -/
-private theorem torusMk_mem_straightCircle_iff {p : ℝ × ℝ} :
-    torusMk p ∈ range (straightCircleHom UnitAddCircle ![1, 0]) ↔ (p.2 : UnitAddCircle) = 0 := by
-  rw [← AddMonoidHom.coe_range, SetLike.mem_coe]
-  exact mem_straightCircle_one_zero_iff
+private theorem ofProd_mem_straightCircle_iff {p : ℝ × ℝ} :
+    ofProd p ∈ range (straightCircleHom UnitAddCircle ![1, 0]) ↔ (p.2 : UnitAddCircle) = 0 := by
+  rw [← AddMonoidHom.coe_range, SetLike.mem_coe, mem_straightCircle_one_zero_iff, ofProd_apply_one]
 
 /-- The point `([u], [y])` lies on `β`, the graph of the height `h`, exactly when `[y] = [h u]`. -/
-private theorem torusMk_mem_range_graphCircleMap_iff {p : ℝ × ℝ} :
-    torusMk p ∈ range (graphCircleMap (circleTimesSphereHeight ε)) ↔
+private theorem ofProd_mem_range_graphCircleMap_iff {p : ℝ × ℝ} :
+    ofProd p ∈ range (graphCircleMap (circleTimesSphereHeight ε)) ↔
       (p.2 : UnitAddCircle) = (circleTimesSphereHeight ε p.1 : UnitAddCircle) := by
   refine ⟨fun ⟨θ, hθ⟩ ↦ ?_, fun h ↦ ⟨p.1, ?_⟩⟩
-  · have h₀ : θ = p.1 := by simpa [torusMk] using congrFun hθ 0
+  · have h₀ : θ = p.1 := by simpa using congrFun hθ 0
     subst h₀
     have h₁ := congrFun hθ 1
-    rw [graphCircleMap_apply_one] at h₁
+    rw [graphCircleMap_apply_one, ofProd_apply_one] at h₁
     exact h₁.symm
   · ext i
     fin_cases i
-    · simp [torusMk]
-    · simp [torusMk, h]
+    · simp
+    · simp [h]
+
+/-- For `|ε| < 1` the annulus has fibres of positive length: above every point `θ` of the circle,
+`max (h θ) 0 < 1 + min (h θ) 0`. -/
+private theorem max_circleTimesSphereHeight_lt_one_add_min (hε : |ε| < 1) (θ : UnitAddCircle) :
+    max (circleTimesSphereHeight ε θ) 0 < 1 + min (circleTimesSphereHeight ε θ) 0 := by
+  rw [← sub_lt_iff_lt_add, max_sub_min_eq_abs', sub_zero]
+  exact (abs_circleTimesSphereHeight_le ε θ).trans_lt hε
 
 /-! ### The regions partition the complement of `α ∪ β` -/
 
@@ -242,7 +226,7 @@ theorem isOpen_circleTimesSphereTorusRegion (ε : ℝ) (k : Fin 3) :
     IsOpen (circleTimesSphereTorusRegion ε k) := by
   -- Each region is the image of an open band under the open map `ℝ² → T²`.
   have hh := continuous_circleTimesSphereHeight_coe ε
-  refine isOpenMap_torusMk _ ?_
+  refine isOpenMap_ofProd _ ?_
   fin_cases k
   · exact isOpen_regionBetween isOpen_univ (hh.max continuous_const).continuousOn
       (continuous_const.add (hh.min continuous_const)).continuousOn
@@ -255,18 +239,11 @@ theorem isConnected_circleTimesSphereTorusRegion (hε : 0 < ε) (hε₁ : ε < 1
   -- Each region is the image of a band between two strictly ordered continuous graphs over an
   -- interval.
   have hh := continuous_circleTimesSphereHeight_coe ε
-  refine IsConnected.image ?_ _ continuous_torusMk.continuousOn
+  refine IsConnected.image ?_ _ continuous_ofProd.continuousOn
   fin_cases k
-  · have hlt (x : ℝ) :
-        max (circleTimesSphereHeight ε x) 0 < 1 + min (circleTimesSphereHeight ε x) 0 := by
-      have h := abs_circleTimesSphereHeight_lt_one hε hε₁ x
-      rcases le_total (circleTimesSphereHeight ε x) 0 with hle | hle
-      · rw [max_eq_right hle, min_eq_left hle]
-        linarith
-      · rw [max_eq_left hle, min_eq_right hle]
-        linarith
-    exact isConnected_regionBetween isConnected_univ (hh.max continuous_const).continuousOn
-      (continuous_const.add (hh.min continuous_const)).continuousOn fun x _ ↦ hlt x
+  · exact isConnected_regionBetween isConnected_univ (hh.max continuous_const).continuousOn
+      (continuous_const.add (hh.min continuous_const)).continuousOn fun x _ ↦
+        max_circleTimesSphereHeight_lt_one_add_min (by rwa [abs_of_pos hε]) x
   · exact isConnected_regionBetween (isConnected_Ioo (by norm_num)) continuousOn_const
       hh.continuousOn fun x hx ↦ circleTimesSphereHeight_coe_pos hε hx
   · exact isConnected_regionBetween (isConnected_Ioo (by norm_num)) hh.continuousOn
@@ -280,7 +257,8 @@ private theorem disjoint_circleTimesSphereTorusRegion_zero (k : Fin 3) (hk : k �
     Disjoint (circleTimesSphereTorusRegion ε 0) (circleTimesSphereTorusRegion ε k) := by
   refine Set.disjoint_left.2 ?_
   rintro _ ⟨⟨u, y⟩, hp, rfl⟩ ⟨⟨u', y'⟩, hq, hpq⟩
-  obtain ⟨h₀, n, hn⟩ := exists_int_of_torusMk_eq hpq.symm
+  obtain ⟨h₀, h₁⟩ := ofProd_eq_ofProd_iff.1 hpq.symm
+  obtain ⟨n, hn⟩ := UnitAddCircle.coe_eq_coe_iff.1 h₁
   have hH : circleTimesSphereHeight ε u = circleTimesSphereHeight ε u' := congrArg _ h₀
   dsimp only at hn
   obtain ⟨hp₀, hp₁⟩ := mk_mem_circleTimesSphereBand_zero.1 hp
@@ -308,7 +286,7 @@ private theorem disjoint_circleTimesSphereTorusRegion_one_two :
     Disjoint (circleTimesSphereTorusRegion ε 1) (circleTimesSphereTorusRegion ε 2) := by
   refine Set.disjoint_left.2 ?_
   rintro _ ⟨⟨u, y⟩, hp, rfl⟩ ⟨⟨u', y'⟩, hq, hpq⟩
-  obtain ⟨h₀, -⟩ := exists_int_of_torusMk_eq hpq
+  obtain ⟨h₀, -⟩ := ofProd_eq_ofProd_iff.1 hpq
   have hH : circleTimesSphereHeight ε u' = circleTimesSphereHeight ε u := congrArg _ h₀
   obtain ⟨-, hp₀, hp₁⟩ := mk_mem_circleTimesSphereBand_one.1 hp
   obtain ⟨-, hq₀, hq₁⟩ := mk_mem_circleTimesSphereBand_two.1 hq
@@ -337,13 +315,13 @@ private theorem circleTimesSphereTorusRegion_subset_compl (hε : 0 < ε) (hε₁
       (range (straightCircleHom UnitAddCircle ![1, 0]) ∪
         range (graphCircleMap (circleTimesSphereHeight ε)))ᶜ := by
   rintro _ ⟨⟨u, y⟩, hp, rfl⟩
-  simp only [mem_compl_iff, mem_union, torusMk_mem_straightCircle_iff,
-    torusMk_mem_range_graphCircleMap_iff, not_or]
+  simp only [mem_compl_iff, mem_union, ofProd_mem_straightCircle_iff,
+    ofProd_mem_range_graphCircleMap_iff, not_or]
   rw [← (AddCircle.coe_zero 1 : ((0 : ℝ) : UnitAddCircle) = 0)]
   have hc := abs_circleTimesSphereHeight_lt_one hε hε₁ u
   -- Two reals less than `1` apart have distinct images in the circle.
-  have hne {a b : ℝ} (h₁ : a < b) (h₂ : b < a + 1) : (a : UnitAddCircle) ≠ b := fun h ↦
-    h₁.ne (AddCircle.eq_of_coe_eq_of_abs_sub_lt h (abs_lt.2 ⟨by linarith, by linarith⟩))
+  have hne {a b : ℝ} (h₁ : a < b) (h₂ : b < a + 1) : (a : UnitAddCircle) ≠ b :=
+    AddCircle.coe_ne_coe_of_lt_of_lt_add h₁ h₂
   fin_cases k
   · obtain ⟨hp₀, hp₁⟩ := mk_mem_circleTimesSphereBand_zero.1 hp
     have h₁ := (le_max_left _ _).trans_lt hp₀
@@ -387,9 +365,10 @@ theorem iUnion_circleTimesSphereTorusRegion (hε : 0 < ε) (hε₁ : ε < 1) :
     fun x hx ↦ ?_
   -- Lift `x` to `(u, y)` with `0 ≤ u < 1` and `0 ≤ y < 1`. Then `y ≠ 0`, and `y ≠ c`, `c + 1`
   -- for the height `c = h u` of `β`; place `y` according to the sign of `c`.
-  obtain ⟨u, hu, y, hy, rfl⟩ := exists_torusMk_eq x
-  simp only [mem_compl_iff, mem_union, torusMk_mem_straightCircle_iff,
-    torusMk_mem_range_graphCircleMap_iff, not_or] at hx
+  obtain ⟨⟨u, y⟩, ⟨hu, hy⟩, rfl⟩ := surjOn_ofProd_Ico_prod_Ico (mem_univ x)
+  dsimp only at hu hy
+  simp only [mem_compl_iff, mem_union, ofProd_mem_straightCircle_iff,
+    ofProd_mem_range_graphCircleMap_iff, not_or] at hx
   obtain ⟨hα, hβ⟩ := hx
   have hc := abs_circleTimesSphereHeight_lt_one hε hε₁ u
   have hsign := mem_Ioo_of_circleTimesSphereHeight hε hu
@@ -407,7 +386,7 @@ theorem iUnion_circleTimesSphereTorusRegion (hε : 0 < ε) (hε₁ : ε < 1) :
     · refine ⟨2, (u, y - 1), mk_mem_circleTimesSphereBand_two.2 ?_, ?_⟩
       · rw [hc_def]
         exact ⟨hsign.2 hneg, by linarith, by linarith [hy.2]⟩
-      · rw [← torusMk_add_one, sub_add_cancel]
+      · rw [← ofProd_mk_add_one_right, sub_add_cancel]
   · -- `u` lies under an intersection point of `α` and `β`: `y` is in the annulus.
     refine ⟨0, _, mk_mem_circleTimesSphereBand_zero.2 ?_, rfl⟩
     rw [hc_def, max_self, min_self, add_zero]
@@ -464,29 +443,196 @@ theorem circleTimesSphereTorusRegionEquiv_symm_mk (hε : 0 < ε) (hε₁ : ε < 
     (circleTimesSphereTorusRegionEquiv hε hε₁).symm (.mk x) = k :=
   ConnectedComponents.equivOfIsOpenOfIsConnected_mk _ _ _ _ x hx
 
+/-! ### The regions are two discs and an annulus -/
+
+/-- For `0 < ε ≤ 1` the band `0 < y < h(u)` over `0 < u < 1/2` lies in `[0, 1) × [0, 1)`, so the
+map `(u, y) ↦ ([u], [y])` is injective on it. -/
+private theorem injOn_ofProd_regionBetween_one (hε : 0 < ε) (hε₁ : ε ≤ 1) :
+    InjOn ofProd (regionBetween 0 (fun x : ℝ ↦ circleTimesSphereHeight ε x) (Ioo 0 (1 / 2))) := by
+  refine (injOn_ofProd_Ico_prod_Ico 0 0).mono ?_
+  rintro ⟨u, y⟩ ⟨hu, hy₀, hy⟩
+  simp only [Pi.zero_apply] at hy₀
+  exact ⟨⟨hu.1.le, by linarith [hu.2]⟩, hy₀.le, by
+    linarith [(le_abs_self _).trans (abs_circleTimesSphereHeight_le ε u), abs_of_pos hε]⟩
+
+/-- For `0 < ε ≤ 1` the band `h(u) < y < 0` over `1/2 < u < 1` lies in `[0, 1) × [-1, 0)`, so the
+map `(u, y) ↦ ([u], [y])` is injective on it. -/
+private theorem injOn_ofProd_regionBetween_two (hε : 0 < ε) (hε₁ : ε ≤ 1) :
+    InjOn ofProd (regionBetween (fun x : ℝ ↦ circleTimesSphereHeight ε x) 0 (Ioo (1 / 2) 1)) := by
+  refine (injOn_ofProd_Ico_prod_Ico 0 (-1)).mono ?_
+  rintro ⟨u, y⟩ ⟨hu, hy, hy₀⟩
+  simp only [Pi.zero_apply] at hy₀
+  exact ⟨⟨by linarith [hu.1], by linarith [hu.2]⟩, by
+    linarith [neg_abs_le (circleTimesSphereHeight ε u), abs_circleTimesSphereHeight_le ε u,
+      abs_of_pos hε], by linarith⟩
+
+/-- The bigon `R₁` is the image of the band `0 < y < h(u)` over `0 < u < 1/2`. -/
+private theorem circleTimesSphereTorusRegion_one_eq_image :
+    circleTimesSphereTorusRegion ε 1 =
+      ofProd '' regionBetween 0 (fun x ↦ circleTimesSphereHeight ε x) (Ioo 0 (1 / 2)) :=
+  rfl
+
+/-- The bigon `R₂` is the image of the band `h(u) < y < 0` over `1/2 < u < 1`. -/
+private theorem circleTimesSphereTorusRegion_two_eq_image :
+    circleTimesSphereTorusRegion ε 2 =
+      ofProd '' regionBetween (fun x ↦ circleTimesSphereHeight ε x) 0 (Ioo (1 / 2) 1) :=
+  rfl
+
+/-- **The bigon `B₁` is a disc.** For `0 < ε ≤ 1`, the region `R₁` is homeomorphic to the open
+rectangle `(0, 1/2) × (0, 1)`. The inverse sends `(u, t)` to `([u], [t h(u)])`, with `h` the height
+of `β` (`TauCeti.coe_circleTimesSphereTorusRegionOneHomeomorph_symm_apply`). Both hypotheses are
+needed: `R₁` is empty for `ε ≤ 0`, and for `ε > 1` the band `0 < y < h(u)` reaches above `y = 1`,
+where its image in the torus overlaps itself. -/
+noncomputable def circleTimesSphereTorusRegionOneHomeomorph (hε : 0 < ε) (hε₁ : ε ≤ 1) :
+    circleTimesSphereTorusRegion ε 1 ≃ₜ Ioo (0 : ℝ) (1 / 2) ×ˢ Ioo (0 : ℝ) 1 :=
+  ((isOpenMap_ofProd.homeomorphImage (s := regionBetween 0
+      (fun x : ℝ ↦ circleTimesSphereHeight ε x) (Ioo 0 (1 / 2)))
+    continuous_ofProd.continuousOn
+    (isOpen_regionBetween isOpen_Ioo continuous_zero.continuousOn
+      (continuous_circleTimesSphereHeight_coe ε).continuousOn)
+    (injOn_ofProd_regionBetween_one hε hε₁)).trans
+    (Homeomorph.setCongr circleTimesSphereTorusRegion_one_eq_image.symm)).symm.trans
+    (regionBetweenHomeomorph continuous_zero.continuousOn
+      (continuous_circleTimesSphereHeight_coe ε).continuousOn
+      fun _ hu ↦ circleTimesSphereHeight_coe_pos hε hu)
+
+/-- The inverse of the homeomorphism of `R₁` with `(0, 1/2) × (0, 1)` sends `(u, t)` to
+`([u], [t h(u)])`, where `h` is the height of `β`. -/
+@[simp]
+theorem coe_circleTimesSphereTorusRegionOneHomeomorph_symm_apply (hε : 0 < ε) (hε₁ : ε ≤ 1)
+    (q : Ioo (0 : ℝ) (1 / 2) ×ˢ Ioo (0 : ℝ) 1) :
+    ((circleTimesSphereTorusRegionOneHomeomorph hε hε₁).symm q : UnitAddTorus (Fin 2)) =
+      ![((q : ℝ × ℝ).1 : UnitAddCircle),
+        (((q : ℝ × ℝ).2 * circleTimesSphereHeight ε (q : ℝ × ℝ).1 : ℝ) : UnitAddCircle)] := by
+  simp [circleTimesSphereTorusRegionOneHomeomorph, ofProd_def]
+
+/-- **The bigon `B₂` is a disc.** For `0 < ε ≤ 1`, the region `R₂` is homeomorphic to the open
+rectangle `(1/2, 1) × (0, 1)`. The inverse sends `(u, t)` to `([u], [h(u) - t h(u)])`, with `h` the
+height of `β` (`TauCeti.coe_circleTimesSphereTorusRegionTwoHomeomorph_symm_apply`). -/
+noncomputable def circleTimesSphereTorusRegionTwoHomeomorph (hε : 0 < ε) (hε₁ : ε ≤ 1) :
+    circleTimesSphereTorusRegion ε 2 ≃ₜ Ioo (1 / 2 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1 :=
+  ((isOpenMap_ofProd.homeomorphImage (s := regionBetween
+      (fun x : ℝ ↦ circleTimesSphereHeight ε x) 0 (Ioo (1 / 2) 1))
+    continuous_ofProd.continuousOn
+    (isOpen_regionBetween isOpen_Ioo (continuous_circleTimesSphereHeight_coe ε).continuousOn
+      continuous_zero.continuousOn)
+    (injOn_ofProd_regionBetween_two hε hε₁)).trans
+    (Homeomorph.setCongr circleTimesSphereTorusRegion_two_eq_image.symm)).symm.trans
+    (regionBetweenHomeomorph (continuous_circleTimesSphereHeight_coe ε).continuousOn
+      continuous_zero.continuousOn fun _ hu ↦ circleTimesSphereHeight_coe_neg hε hu)
+
+/-- The inverse of the homeomorphism of `R₂` with `(1/2, 1) × (0, 1)` sends `(u, t)` to
+`([u], [h(u) - t h(u)])`, where `h` is the height of `β`. -/
+@[simp]
+theorem coe_circleTimesSphereTorusRegionTwoHomeomorph_symm_apply (hε : 0 < ε) (hε₁ : ε ≤ 1)
+    (q : Ioo (1 / 2 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1) :
+    ((circleTimesSphereTorusRegionTwoHomeomorph hε hε₁).symm q : UnitAddTorus (Fin 2)) =
+      ![((q : ℝ × ℝ).1 : UnitAddCircle),
+        ((circleTimesSphereHeight ε (q : ℝ × ℝ).1 -
+          (q : ℝ × ℝ).2 * circleTimesSphereHeight ε (q : ℝ × ℝ).1 : ℝ) : UnitAddCircle)] := by
+  simp [circleTimesSphereTorusRegionTwoHomeomorph, ofProd_def, sub_eq_add_neg]
+
+/-- The map `(θ, y) ↦ (θ, [y])` from `S¹ × ℝ` to the torus. -/
+private def annulusMk (q : UnitAddCircle × ℝ) : UnitAddTorus (Fin 2) :=
+  ![q.1, (q.2 : UnitAddCircle)]
+
+private theorem continuous_annulusMk : Continuous annulusMk := by
+  unfold annulusMk
+  fun_prop
+
+private theorem isOpenMap_annulusMk : IsOpenMap annulusMk := by
+  have h : annulusMk = (Homeomorph.finTwoArrow (X := UnitAddCircle)).symm ∘
+      Prod.map id ((↑) : ℝ → UnitAddCircle) := by
+    ext q i
+    fin_cases i <;> simp [annulusMk, Homeomorph.finTwoArrow_symm_apply]
+  rw [h]
+  exact (Homeomorph.isOpenMap _).comp (IsOpenMap.id.prodMap QuotientAddGroup.isOpenMap_coe)
+
+/-- Two points of the band `max (h θ) 0 < y < 1 + min (h θ) 0` of `S¹ × ℝ` with the same image in
+the torus lie on one fibre, an interval of length at
+most one, so they are equal. -/
+private theorem injOn_annulusMk :
+    InjOn annulusMk (regionBetween (fun θ ↦ max (circleTimesSphereHeight ε θ) 0)
+      (fun θ ↦ 1 + min (circleTimesSphereHeight ε θ) 0) univ) := by
+  rintro ⟨θ, y⟩ ⟨-, hy⟩ ⟨θ', y'⟩ ⟨-, hy'⟩ h
+  obtain rfl : θ = θ' := congrFun h 0
+  have hfib : ∀ {z : ℝ}, z ∈ Ioo (max (circleTimesSphereHeight ε θ) 0)
+      (1 + min (circleTimesSphereHeight ε θ) 0) →
+      z ∈ Ico (max (circleTimesSphereHeight ε θ) 0) (max (circleTimesSphereHeight ε θ) 0 + 1) :=
+    fun hz ↦ ⟨hz.1.le, by linarith [hz.2, min_le_max (a := circleTimesSphereHeight ε θ) (b := 0)]⟩
+  exact Prod.ext rfl ((AddCircle.coe_eq_coe_iff_of_mem_Ico (hfib hy) (hfib hy')).1 (congrFun h 1))
+
+/-- The annulus `R₀` is the image of the band `max (h θ) 0 < y < 1 + min (h θ) 0` of `S¹ × ℝ`. -/
+private theorem image_annulusMk_regionBetween :
+    annulusMk '' regionBetween (fun θ ↦ max (circleTimesSphereHeight ε θ) 0)
+      (fun θ ↦ 1 + min (circleTimesSphereHeight ε θ) 0) univ =
+      circleTimesSphereTorusRegion ε 0 := by
+  ext x
+  rw [mem_circleTimesSphereTorusRegion_zero_iff]
+  constructor
+  · rintro ⟨⟨θ, y⟩, ⟨-, hy⟩, rfl⟩
+    obtain ⟨u, rfl⟩ := QuotientAddGroup.mk_surjective θ
+    exact ⟨u, y, rfl, hy⟩
+  · rintro ⟨u, y, rfl, hy⟩
+    exact ⟨((u : UnitAddCircle), y), ⟨mem_univ _, hy⟩, rfl⟩
+
+/-- **The region `R₀` is an annulus.** For `|ε| < 1`, the region `R₀` is homeomorphic to
+`S¹ × (0, 1)`. The inverse sends `(θ, t)` to the point at relative height `t` between the two
+curves, `(θ, [max (h θ) 0 + t (1 + min (h θ) 0 - max (h θ) 0)])`, with `h` the height of `β`
+(`TauCeti.coe_circleTimesSphereTorusRegionZeroHomeomorph_symm_apply`). For `|ε| = 1` the fibres
+over the two points where `|h| = 1` are empty, and `R₀` splits into two discs. -/
+noncomputable def circleTimesSphereTorusRegionZeroHomeomorph (hε : |ε| < 1) :
+    circleTimesSphereTorusRegion ε 0 ≃ₜ UnitAddCircle × Ioo (0 : ℝ) 1 :=
+  have hh := (circleTimesSphereHeight ε).continuous
+  ((isOpenMap_annulusMk.homeomorphImage (s := regionBetween
+      (fun θ ↦ max (circleTimesSphereHeight ε θ) 0)
+      (fun θ ↦ 1 + min (circleTimesSphereHeight ε θ) 0) univ)
+    continuous_annulusMk.continuousOn
+    (isOpen_regionBetween isOpen_univ (hh.max continuous_const).continuousOn
+      (continuous_const.add (hh.min continuous_const)).continuousOn)
+    injOn_annulusMk).trans (Homeomorph.setCongr image_annulusMk_regionBetween)).symm.trans <|
+  (regionBetweenHomeomorph (hh.max continuous_const).continuousOn
+    (continuous_const.add (hh.min continuous_const)).continuousOn
+    fun θ _ ↦ max_circleTimesSphereHeight_lt_one_add_min hε θ).trans <|
+  (Homeomorph.Set.prod univ (Ioo (0 : ℝ) 1)).trans <|
+    (Homeomorph.Set.univ UnitAddCircle).prodCongr (Homeomorph.refl _)
+
+/-- The inverse of the homeomorphism of `R₀` with `S¹ × (0, 1)` sends `(θ, t)` to the point at
+relative height `t` between the upper curve and the translate of the lower one by `(0, 1)`, where
+`h` is the height of `β`. -/
+@[simp]
+theorem coe_circleTimesSphereTorusRegionZeroHomeomorph_symm_apply (hε : |ε| < 1)
+    (q : UnitAddCircle × Ioo (0 : ℝ) 1) :
+    ((circleTimesSphereTorusRegionZeroHomeomorph hε).symm q : UnitAddTorus (Fin 2)) =
+      ![q.1, ((max (circleTimesSphereHeight ε q.1) 0 + q.2 *
+        (1 + min (circleTimesSphereHeight ε q.1) 0 - max (circleTimesSphereHeight ε q.1) 0) :
+          ℝ) : UnitAddCircle)] := by
+  simp only [circleTimesSphereTorusRegionZeroHomeomorph, Homeomorph.symm_trans_apply,
+    Homeomorph.trans_apply, Homeomorph.symm_symm]
+  simp [annulusMk]
+
 /-! ### The regions to either side of the arcs -/
 
 /-- The point `p₀ + (s, δ)` of the torus is `([s], [δ])`. -/
 private theorem circleTimesSphereTorusPoint_zero_add (s δ : ℝ) :
     circleTimesSphereTorusPoint 0 + ![(s : UnitAddCircle), (δ : UnitAddCircle)] =
-      torusMk (s, δ) := by
-  rw [circleTimesSphereTorusPoint_zero, zero_add]
-  rfl
+      ofProd (s, δ) := by
+  rw [circleTimesSphereTorusPoint_zero, zero_add, ofProd_def]
 
 /-- The point `p₁ + (s, δ)` of the torus is `([1/2 + s], [δ])`. -/
 private theorem circleTimesSphereTorusPoint_one_add (s δ : ℝ) :
     circleTimesSphereTorusPoint 1 + ![(s : UnitAddCircle), (δ : UnitAddCircle)] =
-      torusMk (1 / 2 + s, δ) := by
+      ofProd (1 / 2 + s, δ) := by
   ext i
-  fin_cases i <;> simp [torusMk]
+  fin_cases i <;> simp
 
 /-- The point of `β` over `u` moved by `(0, δ)` is `([u], [h u + δ])`. -/
 private theorem graphCircleMap_add_eq (u δ : ℝ) :
     graphCircleMap (circleTimesSphereHeight ε) (u : UnitAddCircle) +
         ![(0 : UnitAddCircle), (δ : UnitAddCircle)] =
-      torusMk (u, circleTimesSphereHeight ε u + δ) := by
+      ofProd (u, circleTimesSphereHeight ε u + δ) := by
   ext i
-  fin_cases i <;> simp [torusMk]
+  fin_cases i <;> simp
 
 namespace HeegaardRegionSystem
 
@@ -532,7 +678,7 @@ theorem eventually_mem_circleTimesSphereTorusRegion_alphaRight (r : Fin 3) (hε 
     have hc := circleTimesSphereHeight_coe_pos hε hs
     have hc₁ := (abs_circleTimesSphereHeight_lt_one hε hε₁ (s : UnitAddCircle)).2
     filter_upwards [Ioo_mem_nhdsLT (sub_neg.2 hc₁)] with δ hδ
-    rw [circleTimesSphereTorusPoint_zero_add, ← torusMk_add_one]
+    rw [circleTimesSphereTorusPoint_zero_add, ← ofProd_mk_add_one_right]
     refine mem_image_of_mem _ (mk_mem_circleTimesSphereBand_zero.2 ?_)
     rw [max_eq_left hc.le, min_eq_right hc.le]
     constructor <;> linarith [hδ.1, hδ.2]
@@ -603,7 +749,7 @@ theorem eventually_mem_circleTimesSphereTorusRegion_betaRight (r : Fin 3) (hε :
     have hc₁ := (abs_circleTimesSphereHeight_lt_one hε hε₁ ((1 / 2 + s : ℝ) : UnitAddCircle)).1
     filter_upwards [Ioo_mem_nhdsLT (show -1 - circleTimesSphereHeight ε (1 / 2 + s : ℝ) < 0 by
       linarith)] with δ hδ
-    rw [graphCircleMap_add_eq, ← torusMk_add_one]
+    rw [graphCircleMap_add_eq, ← ofProd_mk_add_one_right]
     refine mem_image_of_mem _ (mk_mem_circleTimesSphereBand_zero.2 ?_)
     rw [max_eq_right hc.le, min_eq_left hc.le]
     constructor <;> linarith [hδ.1, hδ.2]

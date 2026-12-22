@@ -11,7 +11,6 @@ import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Borel
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Borel
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.Classification
 import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.TitsSystem
-import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.GroupTheory.TitsSystem.Parabolic.Conjugate
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 
@@ -24,7 +23,7 @@ block upper-triangular matrices whose diagonal blocks are the runs of coordinate
 pairs in `J`. This file classifies the parabolic subgroup schemes of `GLₙ₊₁` up to conjugacy by
 rational points.
 
-**Conjugate standard parabolics are equal.** Over every field with more than two elements,
+**Conjugate standard parabolics are equal.** Over every field,
 `g P_J g⁻¹ = P_K` holds exactly when `J = K` and `g ∈ P_J(k)`. This is an equality of subgroup
 schemes, not just of rational points. In particular distinct labels give non-conjugate
 parabolics, and each `P_J` is its own pointwise normalizer.
@@ -76,11 +75,11 @@ universe u
 
 variable {k : Type u} [Field k] {n : ℕ}
 
-/-- **Conjugate standard block parabolics of `GLₙ₊₁` are equal.** Over a field with more than
-two elements, conjugation by a rational point `g` carries `P_J` onto `P_K` exactly when `J = K`
+/-- **Conjugate standard block parabolics of `GLₙ₊₁` are equal.** Over every field,
+conjugation by a rational point `g` carries `P_J` onto `P_K` exactly when `J = K`
 and `g` is a rational point of `P_J`. With `HopfIdeal.conjugate` cutting out `g P g⁻¹`, this is
 an equality of closed subgroup schemes. -/
-theorem conjugate_weightParabolicDefiningHopfIdeal_standardWeight_eq_iff [Nontrivial kˣ]
+theorem conjugate_weightParabolicDefiningHopfIdeal_standardWeight_eq_iff
     (J K : Finset (Fin n)) (g : WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k)) :
     (weightParabolicDefiningHopfIdeal k (standardWeight J)).conjugate g =
         weightParabolicDefiningHopfIdeal k (standardWeight K) ↔
@@ -122,7 +121,7 @@ theorem conjugate_weightParabolicDefiningHopfIdeal_standardWeight_eq_iff [Nontri
     exact HopfIdeal.conjugate_eq_self_of_mem_quotientPointsSubgroup _ hg
 
 /-- Two conjugates of standard block parabolics that coincide have the same label. -/
-theorem eq_of_conjugate_standardWeight_eq_conjugate [Nontrivial kˣ] {J K : Finset (Fin n)}
+theorem eq_of_conjugate_standardWeight_eq_conjugate {J K : Finset (Fin n)}
     {g h : WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k)}
     (hgh : (weightParabolicDefiningHopfIdeal k (standardWeight J)).conjugate g =
       (weightParabolicDefiningHopfIdeal k (standardWeight K)).conjugate h) :
@@ -179,8 +178,8 @@ section ParabolicType
 
 open Classical in
 /-- The **type** of a closed subgroup scheme `I` of `GLₙ₊₁`: the label `J` of a standard block
-parabolic `P_J` that some rational point conjugates onto `I`. Over a field with more than two
-elements this label is unique (`parabolicType_conjugate_standardWeight`), and over an
+parabolic `P_J` that some rational point conjugates onto `I`. Over every field
+this label is unique (`parabolicType_conjugate_standardWeight`), and over an
 algebraically closed field such a label exists exactly when `I` is parabolic
 (`isParabolicOverAlgClosed_iff_exists_conjugate_standardWeight_eq`). When no such label exists,
 the type is `∅` by convention. -/
@@ -192,7 +191,7 @@ noncomputable def parabolicType (I : HopfIdeal k (coordinateHopfAlgebra k (n + 1
   else ∅
 
 /-- The type of a conjugate of the standard block parabolic `P_J` is `J`. -/
-theorem parabolicType_conjugate_standardWeight [Nontrivial kˣ] (J : Finset (Fin n))
+theorem parabolicType_conjugate_standardWeight (J : Finset (Fin n))
     (g : WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k)) :
     parabolicType ((weightParabolicDefiningHopfIdeal k (standardWeight J)).conjugate g) = J := by
   have h : ∃ K : Finset (Fin n), ∃ h : WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k),
@@ -204,14 +203,14 @@ theorem parabolicType_conjugate_standardWeight [Nontrivial kˣ] (J : Finset (Fin
 
 /-- The type of the standard block parabolic `P_J` is `J`. -/
 @[simp]
-theorem parabolicType_standardWeight [Nontrivial kˣ] (J : Finset (Fin n)) :
+theorem parabolicType_standardWeight (J : Finset (Fin n)) :
     parabolicType (weightParabolicDefiningHopfIdeal k (standardWeight J)) = J := by
   simpa only [HopfIdeal.conjugate_one] using parabolicType_conjugate_standardWeight J 1
 
 /-- **The type is invariant under conjugation** by rational points. This holds for every
 closed subgroup scheme, parabolic or not. -/
 @[simp]
-theorem parabolicType_conjugate [Nontrivial kˣ] (I : HopfIdeal k (coordinateHopfAlgebra k (n + 1)))
+theorem parabolicType_conjugate (I : HopfIdeal k (coordinateHopfAlgebra k (n + 1)))
     (g : WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k)) :
     parabolicType (I.conjugate g) = parabolicType I := by
   by_cases hI : ∃ J : Finset (Fin n), ∃ h : WithConv (coordinateHopfAlgebra k (n + 1) →ₐ[k] k),

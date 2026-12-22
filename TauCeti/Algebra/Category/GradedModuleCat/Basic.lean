@@ -10,6 +10,8 @@ public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.Algebra.GradedMulAction
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import TauCeti.Algebra.Module.GradedModule.Shift
+import Mathlib.Order.Int.LeastGreatest
+public import TauCeti.RingTheory.GradedAlgebra.Trivial
 
 /-!
 # The category of graded modules
@@ -31,6 +33,8 @@ graded algebras are formed in this category with this shift.
 ## Main definitions
 
 * `TauCeti.GradedModuleCat 𝒜`: the category of graded `𝒜`-modules.
+* `TauCeti.GradedModuleCat.ofInternalGrading`: an internally graded module over the trivially
+  graded coefficient ring.
 * `TauCeti.GradedModuleCat.ofHom`: the morphism given by an `A`-linear map of degree zero.
 * `TauCeti.GradedModuleCat.isoMk`: the isomorphism given by an `A`-linear equivalence which
   preserves and reflects degrees.
@@ -81,6 +85,12 @@ variable {𝒜}
 instance : CoeSort (GradedModuleCat.{v} 𝒜) (Type v) :=
   ⟨GradedModuleCat.carrier⟩
 
+/-- A module with an integer grading, as a graded module over the trivially graded
+coefficient ring. -/
+abbrev ofInternalGrading {Q : Type v} [AddCommGroup Q] [Module k Q]
+    (H : InternalGrading k Q ℤ) : GradedModuleCat.{v} (trivialGrading k k) :=
+  { carrier := Q, grading := H }
+
 /-- When the coefficient algebra is the base ring itself, its action on a graded
 module agrees with the carried base-ring action. -/
 theorem algebraModule_smul_eq_baseModule_smul {ℬ : ℤ → Submodule k k}
@@ -100,6 +110,34 @@ noncomputable abbrev regular [DirectSum.Decomposition 𝒜] [SetLike.GradedMul �
 theorem regular_grading_piece [DirectSum.Decomposition 𝒜] [SetLike.GradedMul 𝒜] (p : ℤ) :
     (regular (𝒜 := 𝒜)).grading.piece p = 𝒜 p :=
   congrFun (InternalGrading.ofDecomposition_piece 𝒜) p
+
+/-- A nontrivial graded module has a nonzero homogeneous element. -/
+theorem exists_ne_zero_mem_piece (M : GradedModuleCat.{v} 𝒜) [Nontrivial M] :
+    ∃ d, ∃ m ∈ M.grading.piece d, m ≠ 0 := by
+  obtain ⟨x, hx⟩ := exists_ne (0 : M)
+  by_contra! h
+  exact hx (_root_.DirectSum.Decomposition.inductionOn M.grading.piece
+    (motive := fun y : M ↦ y = 0) rfl (fun y ↦ h _ y y.property)
+    (fun _ _ hy hz ↦ by rw [hy, hz, add_zero]) x)
+
+/-- A nontrivial graded module whose pieces vanish below some degree has a lowest nonzero
+homogeneous piece. -/
+theorem exists_least_piece_ne_bot (M : GradedModuleCat.{v} 𝒜) [Nontrivial M]
+    {b : ℤ} (hb : ∀ p < b, M.grading.piece p = ⊥) :
+    ∃ e, M.grading.piece e ≠ ⊥ ∧ ∀ p < e, M.grading.piece p = ⊥ := by
+  classical
+  obtain ⟨d, m, hm, hne⟩ := exists_ne_zero_mem_piece M
+  obtain ⟨e, he, hmin⟩ := Int.exists_least_of_bdd (P := fun p ↦ M.grading.piece p ≠ ⊥)
+    ⟨b, fun p hp ↦ not_lt.mp fun hlt ↦ hp (hb p hlt)⟩ ⟨d, fun h ↦ hne (by simpa [h] using hm)⟩
+  exact ⟨e, he, fun p hp ↦ by_contra fun h ↦ (hmin p h).not_gt hp⟩
+
+/-- If the pieces of a graded module vanish below degree `b`, a homogeneous scalar of degree `i`
+kills every homogeneous vector of degree `j` with `i + j < b`. -/
+theorem smul_eq_zero_of_add_lt {M : GradedModuleCat.{v} 𝒜} {b : ℤ}
+    (hb : ∀ p < b, M.grading.piece p = ⊥) {a : A} {i : ℤ} (ha : a ∈ 𝒜 i) {m : M} {j : ℤ}
+    (hm : m ∈ M.grading.piece j) (hij : i + j < b) : a • m = 0 := by
+  have h := SetLike.GradedSMul.smul_mem (B := M.grading.piece) ha hm
+  rwa [vadd_eq_add, hb _ hij, Submodule.mem_bot] at h
 
 /-- A morphism of graded `𝒜`-modules: an `A`-linear map of degree zero. -/
 structure Hom (M N : GradedModuleCat.{v} 𝒜) where
@@ -146,10 +184,27 @@ theorem hom_ext {f g : M ⟶ N} (h : f.hom = g.hom) : f = g := by
 theorem hom_injective : Function.Injective (fun f : M ⟶ N ↦ f.hom) :=
   fun _ _ ↦ hom_ext
 
+/-- An idempotent endomorphism in a full subcategory of graded modules has an idempotent
+underlying linear map, since composition of graded maps is composition of linear maps. -/
+theorem isIdempotentElem_hom_hom {Q : ObjectProperty (GradedModuleCat.{v} 𝒜)}
+    {X : Q.FullSubcategory} {φ : X ⟶ X} (hφ : φ ≫ φ = φ) : IsIdempotentElem φ.hom.hom := by
+  rw [IsIdempotentElem, Module.End.mul_eq_comp]
+  simpa only [ObjectProperty.FullSubcategory.comp_hom, hom_comp] using
+    congrArg (fun ψ => ψ.hom.hom) hφ
+
 /-- A morphism of graded modules sends elements of degree `p` to elements of degree `p`. -/
 theorem map_mem (f : M ⟶ N) {p : ℤ} {x : M} (hx : x ∈ M.grading.piece p) :
     f.hom x ∈ N.grading.piece p := by
   simpa using f.isHomogeneous.map_mem hx
+
+/-- Two graded maps agree on a piece whenever the corresponding target piece is zero. -/
+theorem hom_apply_eq_of_piece_eq_bot {p : ℤ}
+    (hN : N.grading.piece p = ⊥) (f g : M ⟶ N) {x : M} (hx : x ∈ M.grading.piece p) :
+    f.hom x = g.hom x := by
+  have hf := map_mem f hx
+  have hg := map_mem g hx
+  rw [hN, Submodule.mem_bot] at hf hg
+  exact hf.trans hg.symm
 
 /-- Along a surjective morphism of graded modules, every element of degree `p` has a preimage of
 degree `p`. -/
@@ -339,18 +394,118 @@ theorem hom_shiftFunctor_map {M N : GradedModuleCat.{v} 𝒜} (n : ℤ) (f : M �
     ((shiftFunctor n).map f).hom = f.hom :=
   rfl
 
+section
+
+variable (𝒜)
+
+/-- Transport along equality of internal shift amounts fixes the underlying module. -/
+@[simp]
+theorem hom_eqToHom_shiftObj (M : GradedModuleCat.{v} 𝒜) {a b : ℤ} (h : a = b) :
+    (eqToHom (congrArg M.shiftObj h)).hom = LinearMap.id := by
+  subst b
+  exact hom_id
+
+/-- The internal shift by zero is naturally isomorphic to the identity functor. -/
+def shiftFunctorZeroIso : shiftFunctor (𝒜 := 𝒜) 0 ≅ 𝟭 (GradedModuleCat.{v} 𝒜) :=
+  NatIso.ofComponents (fun M ↦ isoMk (LinearEquiv.refl A M) fun p x ↦ by simp)
+    fun _ ↦ by ext; rfl
+
+@[simp]
+theorem hom_shiftFunctorZeroIso_hom_app (M : GradedModuleCat.{v} 𝒜) :
+    ((shiftFunctorZeroIso 𝒜).hom.app M).hom = LinearMap.id :=
+  (rfl)
+
+@[simp]
+theorem hom_shiftFunctorZeroIso_inv_app (M : GradedModuleCat.{v} 𝒜) :
+    ((shiftFunctorZeroIso 𝒜).inv.app M).hom = LinearMap.id :=
+  (rfl)
+
+/-- Successive internal shifts add their amounts; the comparison preserves the underlying
+linear maps. -/
+def shiftFunctorAddIso (a b : ℤ) :
+    shiftFunctor (𝒜 := 𝒜) a ⋙ shiftFunctor b ≅ shiftFunctor (a + b) :=
+  NatIso.ofComponents (fun M ↦ isoMk (LinearEquiv.refl A M) fun p x ↦ by
+    simp [add_comm]) fun _ ↦ by ext; rfl
+
+@[simp]
+theorem hom_shiftFunctorAddIso_hom_app (a b : ℤ) (M : GradedModuleCat.{v} 𝒜) :
+    ((shiftFunctorAddIso 𝒜 a b).hom.app M).hom = LinearMap.id :=
+  (rfl)
+
+@[simp]
+theorem hom_shiftFunctorAddIso_inv_app (a b : ℤ) (M : GradedModuleCat.{v} 𝒜) :
+    ((shiftFunctorAddIso 𝒜 a b).inv.app M).hom = LinearMap.id :=
+  (rfl)
+
+/-- Internal shifts by opposite integers are inverse equivalences. -/
+@[expose]
+def shiftFunctorEquivalence (n : ℤ) : GradedModuleCat.{v} 𝒜 ≌ GradedModuleCat.{v} 𝒜 where
+  functor := shiftFunctor n
+  inverse := shiftFunctor (-n)
+  unitIso := (shiftFunctorAddIso 𝒜 n (-n) ≪≫
+    eqToIso (congrArg (shiftFunctor (𝒜 := 𝒜)) (add_neg_cancel n)) ≪≫
+      shiftFunctorZeroIso 𝒜).symm
+  counitIso := shiftFunctorAddIso 𝒜 (-n) n ≪≫
+    eqToIso (congrArg (shiftFunctor (𝒜 := 𝒜)) (neg_add_cancel n)) ≪≫
+      shiftFunctorZeroIso 𝒜
+  functor_unitIso_comp M := by
+    apply hom_ext
+    simp [hom_comp, hom_shiftFunctor_map, eqToHom_app]
+
+/-- The forward functor of the internal-shift equivalence is shift by `n`. -/
+@[simp]
+theorem shiftFunctorEquivalence_functor (n : ℤ) :
+    (shiftFunctorEquivalence 𝒜 n).functor = shiftFunctor n := (rfl)
+
+instance (n : ℤ) : (shiftFunctor (𝒜 := 𝒜) n).IsEquivalence :=
+  (shiftFunctorEquivalence 𝒜 n).isEquivalence_functor
+
+/-- The inverse functor of the internal-shift equivalence is shift by `-n`. -/
+@[simp]
+theorem shiftFunctorEquivalence_inverse (n : ℤ) :
+    (shiftFunctorEquivalence 𝒜 n).inverse = shiftFunctor (-n) := (rfl)
+
+/-- The hom components of the shift equivalence's unitIso preserve vectors. -/
+@[simp]
+theorem hom_shiftFunctorEquivalence_unitIso_hom_app (n : ℤ)
+    (M : GradedModuleCat.{v} 𝒜) :
+    (((shiftFunctorEquivalence 𝒜 n).unitIso.hom).app M).hom = LinearMap.id := by
+  simp [shiftFunctorEquivalence, eqToHom_app]
+  rfl
+
+/-- The inv components of the shift equivalence's unitIso preserve vectors. -/
+@[simp]
+theorem hom_shiftFunctorEquivalence_unitIso_inv_app (n : ℤ)
+    (M : GradedModuleCat.{v} 𝒜) :
+    (((shiftFunctorEquivalence 𝒜 n).unitIso.inv).app M).hom = LinearMap.id := by
+  simp [shiftFunctorEquivalence, eqToHom_app]
+  rfl
+
+/-- The hom components of the shift equivalence's counitIso preserve vectors. -/
+@[simp]
+theorem hom_shiftFunctorEquivalence_counitIso_hom_app (n : ℤ)
+    (M : GradedModuleCat.{v} 𝒜) :
+    (((shiftFunctorEquivalence 𝒜 n).counitIso.hom).app M).hom = LinearMap.id := by
+  simp [shiftFunctorEquivalence, eqToHom_app]
+  rfl
+
+/-- The inv components of the shift equivalence's counitIso preserve vectors. -/
+@[simp]
+theorem hom_shiftFunctorEquivalence_counitIso_inv_app (n : ℤ)
+    (M : GradedModuleCat.{v} 𝒜) :
+    (((shiftFunctorEquivalence 𝒜 n).counitIso.inv).app M).hom = LinearMap.id := by
+  simp [shiftFunctorEquivalence, eqToHom_app]
+  rfl
+
+
+end
+
 variable (𝒜) in
 /-- The **grading shift** `M ↦ M{1}` of graded `𝒜`-modules, with `(M{1})ₚ = M_{p-1}`, as an
 autoequivalence; its inverse is `M ↦ M{-1}`. -/
 @[expose]
-def shift : GradedModuleCat.{v} 𝒜 ≌ GradedModuleCat.{v} 𝒜 where
-  functor := shiftFunctor (𝒜 := 𝒜) 1
-  inverse := shiftFunctor (𝒜 := 𝒜) (-1)
-  unitIso := NatIso.ofComponents (fun M ↦ isoMk (LinearEquiv.refl A M) fun p x ↦ by simp)
-    fun _ ↦ by ext; rfl
-  counitIso := NatIso.ofComponents (fun M ↦ isoMk (LinearEquiv.refl A M) fun p x ↦ by simp)
-    fun _ ↦ by ext; rfl
-  functor_unitIso_comp _ := by ext; rfl
+def shift : GradedModuleCat.{v} 𝒜 ≌ GradedModuleCat.{v} 𝒜 :=
+  shiftFunctorEquivalence 𝒜 1
 
 /-- The grading-shift autoequivalence sends a module to its shift by one. -/
 @[simp]

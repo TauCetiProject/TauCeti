@@ -46,6 +46,9 @@ bounds.
   of `g` on `ball z t ∩ H` is nondecreasing in the radius while the ball stays inside `U`.
 * `MeasureTheory.L1.norm_eq_integral_of_nonneg`: the norm of a nonnegative real `L¹` function is
   its integral.
+* `MeasureTheory.MemLp.eLpNorm_le_mul_of_ae_le_majorant_of_integral_nonpos`: an a.e. power
+  majorant with nonpositive integral bounds the finite-exponent seminorm of an a.e. strongly
+  measurable `g` by that of `f ∈ Lᵖ`.
 * `MeasureTheory.Lp.integral_norm_rpow_eq_norm_rpow`: for `0 < p < ∞`, the integral of the `p`-th
   power of the pointwise norm of an `Lᵖ` function is the `p`-th power of its `Lᵖ` norm.
 * `MeasureTheory.Lp.norm_add_rpow_add_mul_norm_sub_rpow_le_mul_of_forall`: a two-point bound
@@ -56,6 +59,8 @@ bounds.
   equal to the class.
 * `MeasureTheory.Lp.eNorm_rpow_eq_lintegral` and `MeasureTheory.Lp.eNorm_rpow_two_eq_lintegral`:
   the same identities for the extended norm and the lower integral of an `Lᵖ` function.
+* `MeasureTheory.Lp.eLpNorm_rpow_eq_lintegral_lintegral`: for an `Lᵖ`-valued function `g`, the
+  `p`-th power of its `Lᵖ` seminorm is the iterated lower integral of `‖g x y‖ₑ ^ p`.
 * `MeasureTheory.Lp.integral_norm_mul_norm_le`: Cauchy–Schwarz, `∫ ‖f‖ ‖g‖ ≤ ‖f‖₂ ‖g‖₂` for
   `L²` functions.
 * `MeasureTheory.MemLp.norm_toLp_sq`: the same for the class of a square-integrable function.
@@ -63,7 +68,9 @@ bounds.
   norm of any a.e. strongly measurable function is its squared `L²` seminorm, as a real number.
 * `MeasureTheory.integral_norm_sq_eq_toReal_lintegral_enorm` and
   `MeasureTheory.integral_sq_eq_toReal_lintegral_enorm`: the integral of `‖f‖²` (and `f²` for
-  real-valued `f`) is the real part of `∫⁻ ‖f‖ₑ²` for any a.e. strongly measurable function.
+  real-valued `f`) is the real part of `∫⁻ ‖f‖ₑ²` for any a.e. strongly measurable function;
+  `MeasureTheory.MemLp.ofReal_integral_norm_sq_eq_lintegral_enorm`: for `f ∈ L²` the two
+  integrals agree, `ENNReal.ofReal (∫ ‖f‖²) = ∫⁻ ‖f‖ₑ²`.
 * `MeasureTheory.MemLp.eLpNorm_two_eq_ofReal_sqrt_integral`: the `L²` seminorm of a
   square-integrable function is the square root of the integral of its squared norm.
 * `MeasureTheory.MemLp.eLpNorm_two_le_ofReal_mul_sqrt`: `∫ ‖g‖² ≤ M² c` with `0 ≤ M` bounds
@@ -121,6 +128,8 @@ bounds.
   `measureUnivNNReal μ ^ p.toReal⁻¹ * C`.
 * `MeasureTheory.MemLp.norm_toLp_le_of_eLpNorm_le`: an `eLpNorm` bound `‖g‖_q ≤ B ‖u‖_p` against
   a representative `u` of `v ∈ Lᵖ` is the norm bound `‖g‖ ≤ B ‖v‖`, with `g` read in `L^q`.
+* `MeasureTheory.Lp.norm_le_mul_norm_of_eLpNorm_le`: an `eLpNorm` bound `‖u‖_q ≤ B ‖v‖_p` between
+  representatives of `U ∈ L^q` and `V ∈ Lᵖ` is the norm bound `‖U‖ ≤ B ‖V‖`.
 * `MeasureTheory.memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul`: a bound `‖g‖_p ≤ K ‖f‖_p` with
   `‖f‖_p ≤ N` puts `g` in `Lᵖ`, with `‖g‖_p ≤ K N` as a real number.
 * `TauCeti.Lp.isBounded_range_of_ae_bound` and `TauCeti.isBounded_range_toLp_of_ae_bound`: on a
@@ -130,6 +139,8 @@ bounds.
   measurable set `s` and `p ≠ 0`.
 * `MeasureTheory.MemLp.norm_toLp_le_measureReal_rpow_mul`: on a set `s` of finite measure, a
   function bounded by `M` has `Lᵖ(s)` norm at most `μ(s)^{1/p} M`, `1 ≤ p < ∞`.
+* `MeasureTheory.Lp.norm_le_of_ae_eq_of_forall_norm_le`: an `Lᵖ` class, `p = ∞` included, bounded by
+  `M ≥ 0` and vanishing off a set `s` of finite measure has norm at most `μ(s)^{1/p} M`.
 * `MeasureTheory.memLp_and_eLpNorm_le_of_norm_le_add`: a function vanishing off a measurable set
   `s` and dominated there by `c₁ ‖g₁‖ + c₂ ‖g₂‖` with `g₁, g₂ ∈ Lʳ(s)` lies in `Lʳ`, with the
   matching norm bound.
@@ -587,6 +598,18 @@ theorem Lp.eNorm_rpow_eq_lintegral {alpha F : Type*} [MeasurableSpace alpha]
     ‖f‖ₑ ^ p.toReal = ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂m := by
   rw [Lp.eNorm_def, lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp (Lp.aestronglyMeasurable f)]
 
+/-- For `1 ≤ p < ∞`, the `p`-th power of the `Lᵖ` seminorm of an almost everywhere strongly
+measurable function `g` with values in `Lᵖ(β; F)` is the iterated lower integral of the `p`-th
+power of the pointwise extended norm of the representatives. -/
+theorem Lp.eLpNorm_rpow_eq_lintegral_lintegral {alpha beta F : Type*} [MeasurableSpace alpha]
+    [MeasurableSpace beta] {ν : Measure alpha} {m : Measure beta} [NormedAddCommGroup F]
+    {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞) {g : alpha → Lp F p m}
+    (hg : AEStronglyMeasurable g ν) :
+    eLpNorm g p ν ^ p.toReal = ∫⁻ x, ∫⁻ y, ‖(g x : beta → F) y‖ₑ ^ p.toReal ∂m ∂ν := by
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  rw [← lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp hg]
+  exact lintegral_congr fun x ↦ Lp.eNorm_rpow_eq_lintegral hp0 hp (g x)
+
 /-- The squared extended norm of an `L²` function is the lower integral of its squared pointwise
 extended norm. -/
 theorem Lp.eNorm_rpow_two_eq_lintegral {alpha F : Type*} [MeasurableSpace alpha]
@@ -653,18 +676,26 @@ theorem MemLp.inner_toLp_indicator_self {X 𝕜 F : Type*} [MeasurableSpace X] [
   · simp only [Set.indicator_of_notMem hx, norm_zero, zero_pow two_ne_zero]
 
 
+/-- The integral of a nonnegative power of the pointwise norm of an a.e. strongly measurable
+function is the real part of the lower integral of the corresponding extended norm power. -/
+theorem integral_norm_rpow_eq_toReal_lintegral_enorm {α F : Type*} [MeasurableSpace α]
+    {μ : Measure α} [SeminormedAddGroup F] {f : α → F} (hf : AEStronglyMeasurable f μ)
+    {r : ℝ} (hr : 0 ≤ r) : (∫ x, ‖f x‖ ^ r ∂μ) = (∫⁻ x, ‖f x‖ₑ ^ r ∂μ).toReal := by
+  rw [← integral_toReal (hf.eNorm.pow_const _)
+    (.of_forall fun _ ↦ ENNReal.rpow_lt_top_of_nonneg hr eNorm_ne_top)]
+  simp only [← ENNReal.toReal_rpow, toReal_eNorm]
+
 /-- The integral of the squared pointwise norm of an a.e. strongly measurable function is the
 square of the real part of its `L²` seminorm. Both sides vanish when the function is not square
 integrable. -/
 theorem integral_norm_sq_eq_toReal_eLpNorm_sq {alpha F : Type*} [MeasurableSpace alpha]
     {m : Measure alpha} [SeminormedAddGroup F] {f : alpha → F} (hf : AEStronglyMeasurable f m) :
     ∫ x, ‖f x‖ ^ 2 ∂m = (eLpNorm f 2 m).toReal ^ 2 := by
-  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ sq_nonneg _)
-      ((continuous_norm.comp_aestronglyMeasurable hf).pow 2),
-    ← ENNReal.toReal_pow, TauCeti.eLpNorm_two_sq_eq_lintegral hf]
-  congr 1
-  refine lintegral_congr fun x ↦ ?_
-  rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
+  calc
+    _ = (∫⁻ x, ‖f x‖ₑ ^ 2 ∂m).toReal := by
+      simpa only [Real.rpow_two, ENNReal.rpow_two] using
+        integral_norm_rpow_eq_toReal_lintegral_enorm hf (r := 2) (by norm_num)
+    _ = _ := by rw [← TauCeti.eLpNorm_two_sq_eq_lintegral hf, ENNReal.toReal_pow]
 
 /-- The integral of the squared pointwise norm of an a.e. strongly measurable function is the
 real part of the lower integral of its squared extended norm. -/
@@ -673,6 +704,15 @@ theorem integral_norm_sq_eq_toReal_lintegral_enorm {alpha F : Type*} [Measurable
     ∫ x, ‖f x‖ ^ 2 ∂m = (∫⁻ x, ‖f x‖ₑ ^ 2 ∂m).toReal := by
   rw [integral_norm_sq_eq_toReal_eLpNorm_sq hf, ← ENNReal.toReal_pow,
     TauCeti.eLpNorm_two_sq_eq_lintegral hf]
+
+/-- For a square-integrable function, the lower integral of its squared extended norm is the
+integral of its squared norm. -/
+theorem MemLp.ofReal_integral_norm_sq_eq_lintegral_enorm {alpha F : Type*}
+    [MeasurableSpace alpha] {m : Measure alpha} [SeminormedAddGroup F] {f : alpha → F}
+    (hf : MemLp f 2 m) : ENNReal.ofReal (∫ x, ‖f x‖ ^ 2 ∂m) = ∫⁻ x, ‖f x‖ₑ ^ 2 ∂m := by
+  rw [integral_norm_sq_eq_toReal_lintegral_enorm hf.aestronglyMeasurable, ENNReal.ofReal_toReal]
+  rw [← TauCeti.eLpNorm_two_sq_eq_lintegral hf.aestronglyMeasurable]
+  exact ENNReal.pow_ne_top hf.eLpNorm_ne_top
 
 /-- The integral of the square of an a.e. strongly measurable real-valued function is the real
 part of the lower integral of its squared extended norm. -/
@@ -845,14 +885,15 @@ theorem Lp.ofReal_norm_add_mul_norm {α E : Type*} [MeasurableSpace α] {μ : Me
     (mul_nonneg ht ENNReal.toReal_nonneg), ENNReal.ofReal_mul ht,
     ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top g), ENNReal.ofReal_toReal (Lp.eLpNorm_ne_top h)]
 
-/-- A splitting of finite cost `‖f₀‖_{p₀} + t ‖f₁‖_{p₁}`, with `t > 0`, is a pair of `L^{p₀}` and
-`L^{p₁}` functions. -/
+/-- A splitting of finite cost `‖f₀‖_{p₀} + t ‖f₁‖_{p₁}`, with `t > 0` and nonzero exponents, is a
+pair of `L^{p₀}` and `L^{p₁}` functions. -/
 theorem memLp_of_eLpNorm_add_mul_ne_top {α E : Type*} [MeasurableSpace α] {μ : Measure α}
-    [NormedAddCommGroup E] {p₀ p₁ : ℝ≥0∞} {f₀ f₁ : α → E} {t : ℝ} (ht : 0 < t)
-    (hfin : eLpNorm f₀ p₀ μ + ENNReal.ofReal t * eLpNorm f₁ p₁ μ ≠ ∞) :
+    [NormedAddCommGroup E] {p₀ p₁ : ℝ≥0∞} {f₀ f₁ : α → E} {t : ℝ} (hp₀ : p₀ ≠ 0) (hp₁ : p₁ ≠ 0)
+    (ht : 0 < t) (hfin : eLpNorm f₀ p₀ μ + ENNReal.ofReal t * eLpNorm f₁ p₁ μ ≠ ∞) :
     MemLp f₀ p₀ μ ∧ MemLp f₁ p₁ μ := by
   obtain ⟨hfin₀, hfin₁⟩ := ENNReal.add_ne_top.1 hfin
-  refine ⟨memLp_iff.2 hfin₀.lt_top, memLp_iff.2 (lt_top_iff_ne_top.2 fun htop => hfin₁ ?_)⟩
+  refine ⟨(memLp_iff_eLpNorm_of_ne_zero hp₀).2 hfin₀.lt_top,
+    (memLp_iff_eLpNorm_of_ne_zero hp₁).2 (lt_top_iff_ne_top.2 fun htop => hfin₁ ?_)⟩
   rw [htop, ENNReal.mul_top (by simpa using ht)]
 
 /-- An `eLpNorm` bound `‖g‖_q ≤ B ‖u‖_p`, with `u` a representative of `v ∈ Lᵖ`, is the norm
@@ -867,27 +908,40 @@ theorem MemLp.norm_toLp_le_of_eLpNorm_le {α β E F : Type*} [MeasurableSpace α
   exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top
     ((eLpNorm_congr_ae hv).trans_ne (Lp.eLpNorm_ne_top v))) h
 
-/-- A bound `‖g‖_p ≤ K ‖f‖_p` with `‖f‖_p ≤ N` puts `g` in `Lᵖ`, with `‖g‖_p ≤ K N` as a real
-number. -/
+/-- An `eLpNorm` bound `‖u‖_q ≤ B ‖v‖_p` between representatives `u` of `U ∈ L^q` and `v` of
+`V ∈ Lᵖ` is the norm bound `‖U‖ ≤ B ‖V‖` between the classes. -/
+theorem Lp.norm_le_mul_norm_of_eLpNorm_le {α β E F : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [NormedAddCommGroup E] [NormedAddCommGroup F] {μ : Measure α}
+    {ν : Measure β} {p q : ℝ≥0∞} {U : Lp E q μ} {V : Lp F p ν} {u : α → E} {v : β → F}
+    (hU : U =ᵐ[μ] u) (hV : V =ᵐ[ν] v) {B : ℝ≥0} (h : eLpNorm u q μ ≤ B * eLpNorm v p ν) :
+    ‖U‖ ≤ B * ‖V‖ := by
+  have hu : MemLp u q μ := (Lp.memLp U).ae_eq hU
+  rw [← Lp.ext (hu.coeFn_toLp.trans hU.symm)]
+  exact hu.norm_toLp_le_of_eLpNorm_le hV.symm h
+
+/-- A bound `‖g‖_p ≤ K ‖f‖_p` with `‖f‖_p ≤ N` puts `g` in `Lᵖ` for `p ≠ 0`, with `‖g‖_p ≤ K N`
+as a real number. -/
 theorem memLp_and_toReal_eLpNorm_le_of_eLpNorm_le_mul {α ε ε' : Type*} [MeasurableSpace α]
     [TopologicalSpace ε] [ENorm ε] [TopologicalSpace ε'] [ENorm ε'] {μ : Measure α} {p : ℝ≥0∞}
-    {g : α → ε} {f : α → ε'} {K : ℝ≥0} {N : ℝ} (hN : 0 ≤ N)
+    [NeZero p] {g : α → ε} {f : α → ε'} {K : ℝ≥0} {N : ℝ} (hN : 0 ≤ N)
     (hgf : eLpNorm g p μ ≤ K * eLpNorm f p μ) (hf : eLpNorm f p μ ≤ ENNReal.ofReal N) :
     MemLp g p μ ∧ (eLpNorm g p μ).toReal ≤ K * N := by
   have h : eLpNorm g p μ ≤ ENNReal.ofReal (K * N) := by
     rw [ENNReal.ofReal_mul K.coe_nonneg, ENNReal.ofReal_coe_nnreal]
     exact hgf.trans (by gcongr)
-  exact ⟨memLp_iff.2 (h.trans_lt ENNReal.ofReal_lt_top),
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero (NeZero.ne p)).2 (h.trans_lt ENNReal.ofReal_lt_top),
     ENNReal.toReal_le_of_le_ofReal (by positivity) h⟩
 
 /-- An almost everywhere limit of functions bounded by `C < ∞` in `Lᵖ` is in `Lᵖ`. -/
 theorem memLp_of_ae_tendsto_of_eLpNorm_le {α ι V : Type*} [MeasurableSpace α] {μ : Measure α}
     [NormedAddCommGroup V] {u : Filter ι} [u.NeBot] [u.IsCountablyGenerated] {p : ℝ≥0∞}
-    {f : ι → α → V} {g : α → V} {C : ℝ≥0∞} (hC : C ≠ ∞) (hbdd : ∀ᶠ i in u, eLpNorm (f i) p μ ≤ C)
+    {f : ι → α → V} {g : α → V} {C : ℝ≥0∞} (hp : p ≠ 0) (hC : C ≠ ∞)
+    (hbdd : ∀ᶠ i in u, eLpNorm (f i) p μ ≤ C)
     (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hlim : ∀ᵐ x ∂μ, Tendsto (f · x) u (𝓝 (g x))) :
     MemLp g p μ :=
-  (Lp.eLpNorm_le_of_ae_tendsto hbdd hf (aestronglyMeasurable_of_tendsto_ae u hf hlim)
-    hlim).trans_lt hC.lt_top
+  (memLp_iff_eLpNorm_of_ne_zero hp).2 <|
+    (Lp.eLpNorm_le_of_ae_tendsto hbdd hf (aestronglyMeasurable_of_tendsto_ae u hf hlim)
+      hlim).trans_lt hC.lt_top
 
 section Restrict
 
@@ -933,6 +987,29 @@ theorem MemLp.norm_toLp_le_measureReal_rpow_mul {p : ℝ≥0∞} [Fact (1 ≤ p)
     obtain ⟨x, hx⟩ := hgM.exists
     have h := hg.norm_toLp_le_of_ae_bound ((norm_nonneg _).trans hx) hgM
     rwa [← measureReal_restrict_apply_univ]
+
+/-- **An `Lᵖ` bound from a uniform bound on a set of finite measure.** An `Lᵖ(μ)` class, for any
+exponent `p`, `∞` included, represented by a function bounded by `M ≥ 0` and vanishing off a set
+`s` of finite measure has norm at most `μ(s)^{1/p} M`. This is the analogue on the whole space of
+`MeasureTheory.MemLp.norm_toLp_le_measureReal_rpow_mul`, which bounds classes in `Lᵖ(s)` for
+`p < ∞` only and needs no sign condition on `M`; for `p = ∞` that sign condition cannot be dropped
+when `μ s = 0`. -/
+theorem Lp.norm_le_of_ae_eq_of_forall_norm_le {p : ℝ≥0∞} (hs : μ s ≠ ∞)
+    {f : Lp F p μ} (hfg : f =ᵐ[μ] g) {M : ℝ} (hM : 0 ≤ M) (hgM : ∀ x, ‖g x‖ ≤ M)
+    (hgs : ∀ x ∉ s, g x = 0) :
+    ‖f‖ ≤ μ.real s ^ p.toReal⁻¹ * M := by
+  have hg : AEStronglyMeasurable g μ := (Lp.aestronglyMeasurable f).congr hfg
+  have hsupp : Function.support g ⊆ s := fun x hx ↦ by_contra fun h ↦ hx (hgs x h)
+  have hle : eLpNorm g p μ ≤ μ s ^ p.toReal⁻¹ * ENNReal.ofReal M := by
+    rw [← eLpNorm_restrict_eq_of_support_subset hg hsupp]
+    simpa [Measure.restrict_apply_univ] using
+      eLpNorm_le_of_ae_bound (μ := μ.restrict s) (p := p) hg.restrict (.of_forall hgM)
+  rw [Lp.norm_def, eLpNorm_congr_ae hfg]
+  calc (eLpNorm g p μ).toReal
+      ≤ (μ s ^ p.toReal⁻¹ * ENNReal.ofReal M).toReal :=
+        ENNReal.toReal_mono (by finiteness) hle
+    _ = μ.real s ^ p.toReal⁻¹ * M := by
+        rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, ENNReal.toReal_ofReal hM, measureReal_def]
 
 /-- **Gluing `Lᵖ` classes along a finite cover.** For `1 ≤ p`, let finitely many sets `u i` cover
 `s`. If each `f i ∈ Lᵖ(u i)` agrees almost everywhere on `u i` with one function `g`, then some
@@ -1075,12 +1152,51 @@ theorem MemLp.eLpNorm_rpow_toReal_eq_enorm_integral {V : Type*} [NormedAddCommGr
 theorem integral_norm_rpow_le_toReal_rpow_of_eLpNorm_le {V : Type*} [NormedAddCommGroup V]
     {f : α → V} {p : ℝ} (hp : 0 < p) {B : ℝ≥0∞} (hB : B ≠ ∞)
     (hfB : eLpNorm f (ENNReal.ofReal p) μ ≤ B) : ∫ x, ‖f x‖ ^ p ∂μ ≤ B.toReal ^ p := by
-  have hf : MemLp f (ENNReal.ofReal p) μ := hfB.trans_lt hB.lt_top
+  have hf : MemLp f (ENNReal.ofReal p) μ :=
+    (memLp_iff_eLpNorm_of_ne_zero (ENNReal.ofReal_pos.2 hp).ne').2 (hfB.trans_lt hB.lt_top)
   rw [hf.eLpNorm_eq_integral_rpow_norm (by simpa using hp) ENNReal.ofReal_ne_top,
     ENNReal.toReal_ofReal hp.le, ENNReal.ofReal_le_iff_le_toReal hB] at hfB
   have hI : 0 ≤ ∫ x, ‖f x‖ ^ p ∂μ := integral_nonneg fun x ↦ by positivity
   calc ∫ x, ‖f x‖ ^ p ∂μ = ((∫ x, ‖f x‖ ^ p ∂μ) ^ p⁻¹) ^ p := (Real.rpow_inv_rpow hI hp.ne').symm
     _ ≤ B.toReal ^ p := Real.rpow_le_rpow (by positivity) hfB hp.le
+
+/-- An integrable majorant of the difference of the `p`th powers of two norms, with
+nonpositive integral, yields the corresponding `Lᵖ` bound when the majorization holds
+almost everywhere, `f` belongs to `Lᵖ`, and `g` is a.e. strongly measurable. The exponent
+is finite; zero is allowed, where the seminorm vanishes. The moment comparison is extracted
+from `TauCeti.ZigzagConcave.eLpNorm_paleyWalshProcess_le`. -/
+theorem MemLp.eLpNorm_le_mul_of_ae_le_majorant_of_integral_nonpos
+    {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F]
+    {f : α → E} {g : α → F} {p : ℝ≥0∞}
+    (hf : MemLp f p μ) (hg : AEStronglyMeasurable g μ) (hp : p ≠ ∞) {C : ℝ≥0} {U : α → ℝ}
+    (hU : Integrable U μ)
+    (hmajorant : ∀ᵐ x ∂μ, ‖g x‖ ^ p.toReal - (C : ℝ) ^ p.toReal * ‖f x‖ ^ p.toReal ≤ U x)
+    (hzero : ∫ x, U x ∂μ ≤ 0) : eLpNorm g p μ ≤ C * eLpNorm f p μ := by
+  by_cases hp₀ : p = 0
+  · subst p
+    rw [eLpNorm_exponent_zero hg]
+    exact zero_le
+  have hfi := hf.integrable_norm_rpow hp₀ hp
+  have hgi : Integrable (fun x ↦ ‖g x‖ ^ p.toReal) μ :=
+    (hU.add (hfi.const_mul _)).mono_nonneg (hg.norm.aemeasurable.pow_const _).aestronglyMeasurable
+      (.of_forall fun x ↦ Real.rpow_nonneg (norm_nonneg _) _)
+      (hmajorant.mono fun x hx ↦ sub_le_iff_le_add.1 hx)
+  have hmoment : (∫ x, ‖g x‖ ^ p.toReal ∂μ) ≤
+      (C : ℝ) ^ p.toReal * ∫ x, ‖f x‖ ^ p.toReal ∂μ := by
+    have hle := integral_mono_ae (hgi.sub (hfi.const_mul _)) hU hmajorant
+    simp only [Pi.sub_apply] at hle
+    rw [integral_sub hgi (hfi.const_mul _), integral_const_mul] at hle
+    exact sub_nonpos.mp (hle.trans hzero)
+  have hmoment' := ENNReal.ofReal_le_ofReal hmoment
+  rw [ofReal_integral_eq_lintegral_ofReal hgi
+      (.of_forall fun x ↦ Real.rpow_nonneg (norm_nonneg _) _),
+    ENNReal.ofReal_mul (Real.rpow_nonneg C.coe_nonneg _),
+    ofReal_integral_eq_lintegral_ofReal hfi
+      (.of_forall fun x ↦ Real.rpow_nonneg (norm_nonneg _) _)] at hmoment'
+  rw [ENNReal.coe_nnreal_eq]
+  apply TauCeti.eLpNorm_le_eLpNorm_of_lintegral_rpow_le C.coe_nonneg hp hg
+  simpa only [← ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) ENNReal.toReal_nonneg,
+    ofReal_norm] using hmoment'
 
 end IntegralRpow
 

@@ -59,6 +59,8 @@ The API is dot notation on the ring homomorphism, respectively the ring isomorph
 * `ModuleCat.uliftUnitToRestrictScalars`: the `R`-linear map `ULift R → S`, `x ↦ f x.down`, into
   the restriction of scalars of `S` along `f : R →+* S`, and `ModuleCat.unitToRestrictScalars`,
   the map `R → S`, `x ↦ f x`.
+* `ModuleCat.isScalarTower_restrictScalars_algebraMap`: the actions of `R` and `S` on the
+  restriction of scalars of an `S`-module along `algebraMap R S` form a scalar tower.
 * `ModuleCat.restrictScalarsAlgebraMapIso`: restricting the scalars of an `S`-module along
   `algebraMap R S` gives back its compatible `R`-module structure.
 * `ModuleCat.restrictScalarsOpOpIso`: restricting scalars along `A ≃+* Aᵐᵒᵖᵐᵒᵖ` carries the
@@ -373,6 +375,36 @@ instance preservesColimitsOfShape_restrictScalars
 section Algebra
 
 variable {R : Type u₁} {S : Type u₂} [CommRing R] [Ring S] [Algebra R S]
+
+/-- The restriction of scalars of an `S`-module along `algebraMap R S` is an `R`-module for which
+the actions of `R` and `S` form a scalar tower. -/
+instance isScalarTower_restrictScalars_algebraMap (N : ModuleCat.{v} S) :
+    IsScalarTower R S ((restrictScalars (algebraMap R S)).obj N) :=
+  IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
+
+namespace RestrictedAction
+
+variable {K L : Type*} [CommRing K] [CommRing L] [Algebra K L] in
+/-- The original coefficient action on the carrier of a restricted module. -/
+scoped instance module (V : ModuleCat.{v} L) :
+    Module L ((ModuleCat.restrictScalars (algebraMap K L)).obj V) := V.isModule
+
+variable {K L : Type*} [CommRing K] [CommRing L] [Algebra K L] in
+/-- `ModuleCat.isScalarTower_restrictScalars_algebraMap`, restated for the local action above:
+instance synthesis does not unify that action with the one in the global statement. -/
+scoped instance (V : ModuleCat.{v} L) :
+    IsScalarTower K L ((ModuleCat.restrictScalars (algebraMap K L)).obj V) :=
+  ModuleCat.isScalarTower_restrictScalars_algebraMap V
+
+variable {K L : Type*} [CommRing K] [CommRing L] [Algebra K L] in
+/-- Commutativity of the `L`- and `K`-actions on the carrier of a restricted module. -/
+scoped instance (V : ModuleCat.{v} L) :
+    SMulCommClass L K ((ModuleCat.restrictScalars (algebraMap K L)).obj V) :=
+  ⟨fun a c x ↦ by
+    rw [ModuleCat.restrictScalars.smul_def, ModuleCat.restrictScalars.smul_def]
+    exact smul_comm a (algebraMap K L c) (x : V)⟩
+
+end RestrictedAction
 
 /-- For an `S`-module `M` whose `R`-module structure factors through `algebraMap R S`,
 restricting the scalars of `M` along `algebraMap R S` gives back `M` as an `R`-module. -/

@@ -482,7 +482,8 @@ private theorem HasCompactSpatialSupport.exists_norm_integral_fourierChar_smul_l
         mul_le_mul_of_nonneg_right (card_filter_two_pow_le_mul_two_pow_le _ j hQ) (by positivity)
     _ ≤ 3 * (Cψ * max CK 0) * (2 * c) ^ (1 + |r - m|) *
           (1 + ‖θ‖ ^ 2) ^ (-((n : ℝ) + 1) / 2) * M :=
-        two_mul_add_one_mul_le hc hM0 (mul_nonneg Cψ.property (le_max_right CK 0)) (abs_nonneg _) θ
+        two_mul_add_one_mul_le hc hM0 (mul_nonneg Cψ.val_nonneg (le_max_right CK 0))
+          (abs_nonneg _) θ
 
 /-! ### The Zygmund estimate -/
 
@@ -564,7 +565,8 @@ theorem
     refine le_trans ?_ (v.rpow_mul_norm_block_le k)
     rw [BesovSpace.block_toBesovSpaceCLM]
     gcongr
-    exact Lp.norm_le_norm_top_of_ae_eq_of_continuousAt (SchwartzMap.coeFn_toLp _ ⊤ volume)
+    exact Lp.norm_le_norm_top_of_ae_eq_of_continuousAt
+      (SchwartzMap.coeFn_toLp _ ENNReal.top_ne_zero volume)
       (SchwartzMap.continuous _).continuousAt
   rw [BesovSpace.norm_eq_ciSup]
   refine ciSup_le fun j ↦ ?_

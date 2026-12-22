@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 import TauCeti.LinearAlgebra.Pi.Map
 
@@ -29,14 +30,19 @@ the finite places.
 * `IsDedekindDomain.FiniteAdeleRing.mem_piIntegralAdeles`,
   `IsDedekindDomain.FiniteAdeleRing.coe_piIntegralAdeles`: membership is integrality of every
   coordinate, and `Ôⁱ` is the box `Set.univ.pi fun _ ↦ Ô`.
+* `IsDedekindDomain.FiniteAdeleRing.mem_comap_piIntegralAdeles`: a vector lies in the preimage
+  of `Ôⁱ` under a matrix `A` exactly when every coordinate of `A *ᵥ a` is integral.
 * `IsDedekindDomain.FiniteAdeleRing.toAddSubgroup_range_compLeft_algebraLinearMap`: `Ôⁱ` is the
   image of the `Ô`-module `ι → Ô`.
+* `Units.smul_mem_piIntegralAdeles_iff`: multiplying by a unit of `Ô` keeps `Ôⁱ`.
 * `IsDedekindDomain.FiniteAdeleRing.isOpen_piIntegralAdeles`: `Ôⁱ` is open for finite `ι`.
 -/
 
 public section
 
 noncomputable section
+
+open scoped Matrix
 
 namespace IsDedekindDomain.FiniteAdeleRing
 
@@ -64,6 +70,24 @@ theorem toAddSubgroup_range_compLeft_algebraLinearMap :
   ext x
   rw [Submodule.mem_toAddSubgroup, Subalgebra.mem_range_compLeft_algebraLinearMap_iff,
     mem_piIntegralAdeles]
+
+/-- A vector lies in the preimage of `Ôⁱ` under a matrix `A` exactly when its image under `A` is
+integral in every coordinate. -/
+theorem mem_comap_piIntegralAdeles {m : Type*} [Fintype ι]
+    {A : Matrix m ι (FiniteAdeleRing R K)} {a : ι → FiniteAdeleRing R K} :
+    a ∈ (piIntegralAdeles R K m).comap A.mulVecLin.toAddMonoidHom ↔
+      ∀ i, (A *ᵥ a) i ∈ integralAdeles R K := by
+  simp only [AddSubgroup.mem_comap, LinearMap.toAddMonoidHom_coe, Matrix.mulVecLin_apply,
+    mem_piIntegralAdeles]
+
+/-- Multiplying by a unit of `Ô` keeps `Ôⁱ`: `u x ∈ Ôⁱ` exactly when `x ∈ Ôⁱ`. -/
+theorem _root_.Units.smul_mem_piIntegralAdeles_iff (u : (integralAdeles R K)ˣ)
+    (x : ι → FiniteAdeleRing R K) :
+    u • x ∈ piIntegralAdeles R K ι ↔ x ∈ piIntegralAdeles R K ι := by
+  -- `Ôⁱ` is an `Ô`-submodule.
+  rw [← toAddSubgroup_range_compLeft_algebraLinearMap, Submodule.mem_toAddSubgroup,
+    Submodule.mem_toAddSubgroup]
+  exact Submodule.smul_mem_iff' _ u
 
 variable (R K ι)
 

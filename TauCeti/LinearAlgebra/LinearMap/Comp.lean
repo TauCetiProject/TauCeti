@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Prod
+public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.Span.Defs
 
 /-!
@@ -17,8 +18,13 @@ A linear map `f : M → N` intertwines endomorphisms `dM` and `dN` when `dN ∘ 
 file records that intertwining is stable under composition, the step behind the composition law
 of cochain maps assembled from maps commuting with differentials. It also records that
 precomposition with a retraction of a section is a section of precomposition
-(`LinearMap.lcomp_comp_lcomp_eq_id`), that commuting squares `f' ∘ e₁ = e₂ ∘ f` and
-`g' ∘ e₁' = e₂' ∘ g` give the commuting square of products
+(`LinearMap.lcomp_comp_lcomp_eq_id`), that the powers of precomposition by an endomorphism are
+the precompositions by its powers (`LinearMap.lcomp_pow`), that precomposition by the inclusion of
+a submodule `P` kills exactly the maps vanishing on `P` (`LinearMap.mem_ker_lcomp_subtype`), so
+that it kills precomposition by every map with range in `P`
+(`LinearMap.ker_lcomp_subtype_le_ker_lcomp`) and the kernels for complementary submodules are
+complementary (`LinearMap.isCompl_ker_lcomp_subtype`), that commuting squares
+`f' ∘ e₁ = e₂ ∘ f` and `g' ∘ e₁' = e₂' ∘ g` give the commuting square of products
 (`LinearMap.prodMap_comp_prodCongr_eq_of_comp_eq`), that negation commutes with every linear
 map (`LinearMap.comp_neg_eq_neg_comp`), that multiplication by a scalar commutes with every linear
 endomorphism (`LinearMap.lsmul_comp_comm`), and that a composite `P ∘ L` is bijective exactly when
@@ -57,6 +63,43 @@ theorem lcomp_comp_lcomp_eq_id {R M N F : Type*} [CommSemiring R] [AddCommMonoid
     {p : F →ₗ[R] M} (hpi : p ∘ₗ i = .id) : lcomp R N i ∘ₗ lcomp R N p = .id := by
   ext x : 1
   simp [lcomp_apply', comp_assoc, hpi]
+
+/-- The powers of precomposition by an endomorphism `T` are the precompositions by the powers
+of `T`. -/
+theorem lcomp_pow {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M] (S D : Type*)
+    [Semiring S] [AddCommMonoid D] [Module R D] [Module S D] [SMulCommClass R S D]
+    (T : Module.End R M) (n : ℕ) : lcomp S D T ^ n = lcomp S D (T ^ n) := by
+  induction n with
+  | zero => ext; simp
+  | succ n ih =>
+    rw [pow_succ, ih, pow_succ']
+    ext
+    simp
+
+section Subtype
+
+variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N]
+  [Module R N] (S D : Type*) [Semiring S] [AddCommMonoid D] [Module R D] [Module S D]
+  [SMulCommClass R S D]
+
+/-- A linear map lies in the kernel of precomposition by the inclusion of a submodule `P` exactly
+when it vanishes on `P`. -/
+theorem mem_ker_lcomp_subtype {P : Submodule R M} {g : M →ₗ[R] D} :
+    g ∈ ker (lcomp S D P.subtype) ↔ ∀ x ∈ P, g x = 0 := by
+  simp only [mem_ker, lcomp_apply', LinearMap.ext_iff, comp_apply, Submodule.subtype_apply,
+    LinearMap.zero_apply, Subtype.forall]
+
+/-- A linear map vanishing on a submodule `P` containing the range of `f` is killed by
+precomposition by `f`. -/
+theorem ker_lcomp_subtype_le_ker_lcomp {P : Submodule R M} {f : N →ₗ[R] M} (hf : range f ≤ P) :
+    ker (lcomp S D P.subtype) ≤ ker (lcomp S D f) := by
+  intro g hg
+  rw [mem_ker, lcomp_apply']
+  ext x
+  rw [comp_apply, LinearMap.zero_apply]
+  exact (mem_ker_lcomp_subtype S D).1 hg _ (hf (mem_range_self _ x))
+
+end Subtype
 
 /-- Commuting squares `f' ∘ e₁ = e₂ ∘ f` and `g' ∘ e₁' = e₂' ∘ g` of linear maps give the
 commuting square `(f' × g') ∘ (e₁ × e₁') = (e₂ × e₂') ∘ (f × g)` of their products. -/
@@ -124,6 +167,26 @@ theorem isCompl_range_ker_of_leftInverse {f : E →ₗ[R] F} {g : F →ₗ[R] E}
     (h : Function.LeftInverse g f) : IsCompl (range f) (ker g) :=
   (bijective_comp_iff.1 (by rw [coe_comp, h.id]; exact Function.bijective_id)).2.1
 
+/-- For complementary submodules `K` and `I` of `E`, the linear maps out of `E` vanishing on `I`
+and those vanishing on `K` are complementary: every linear map out of `E` is uniquely the sum of
+one of each. -/
+theorem isCompl_ker_lcomp_subtype (S D : Type*) [Semiring S] [AddCommMonoid D] [Module R D]
+    [Module S D] [SMulCommClass R S D] {K I : Submodule R E} (hKI : IsCompl K I) :
+    IsCompl (ker (lcomp S D I.subtype)) (ker (lcomp S D K.subtype)) := by
+  refine ⟨Submodule.disjoint_def.2 fun g hgI hgK ↦ ext fun x ↦ ?_,
+    Submodule.codisjoint_iff_exists_add_eq.2 fun g ↦
+      ⟨g ∘ₗ K.projection I hKI, g ∘ₗ I.projection K hKI.symm, ?_, ?_, ?_⟩⟩
+  · obtain ⟨k, i, hk, hi, rfl⟩ := Submodule.codisjoint_iff_exists_add_eq.1 hKI.codisjoint x
+    rw [map_add, (mem_ker_lcomp_subtype S D).1 hgK k hk, (mem_ker_lcomp_subtype S D).1 hgI i hi,
+      add_zero, LinearMap.zero_apply]
+  · refine (mem_ker_lcomp_subtype S D).2 fun x hx ↦ ?_
+    rw [comp_apply, Submodule.projection_apply_of_mem_right hKI hx, map_zero]
+  · refine (mem_ker_lcomp_subtype S D).2 fun x hx ↦ ?_
+    rw [comp_apply, Submodule.projection_apply_of_mem_right hKI.symm hx, map_zero]
+  · ext x
+    rw [LinearMap.add_apply, comp_apply, comp_apply, ← map_add,
+      Submodule.projection_add_projection_eq_self]
+
 end Ring
 
 end LinearMap
@@ -162,5 +225,14 @@ theorem compUpTo_zero_apply (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1)) (x : M 0)
 theorem compUpTo_succ_apply (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1)) (j : ℕ) (x : M 0) :
     compUpTo L (j + 1) x = L j (compUpTo L j x) := by
   rw [compUpTo_succ, comp_apply]
+
+/-- The composite through stage `n` depends only on the maps at stages `j < n`. -/
+theorem compUpTo_congr {L L' : ∀ j, M j →ₗ[R] M (j + 1)} {n : ℕ}
+    (h : ∀ j < n, L j = L' j) : compUpTo L n = compUpTo L' n := by
+  induction n with
+  | zero => simp only [compUpTo_zero]
+  | succ n ih =>
+    rw [compUpTo_succ, compUpTo_succ, h n n.lt_succ_self,
+      ih (fun j hj ↦ h j (Nat.lt_succ_of_lt hj))]
 
 end LinearMap

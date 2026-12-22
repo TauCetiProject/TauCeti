@@ -152,7 +152,45 @@ theorem cubeVertex_le_cubeVertex_iff {v : ι → ℕ} {S T : Finset ι} :
 theorem cubeVertex_injective (v : ι → ℕ) : Function.Injective (cubeVertex v) := fun _ _ h ↦
   (cubeVertex_le_cubeVertex_iff.1 h.le).antisymm (cubeVertex_le_cubeVertex_iff.1 h.ge)
 
+/-- The vertices of a unit cube spanned by the directions other than `a` keep the coordinate of
+their base in the direction `a`. -/
+theorem cubeVertex_map_subtype_self {a : ι} (v : ι → ℕ) (S : Finset {b // b ≠ a}) :
+    cubeVertex v (S.map (Function.Embedding.subtype _)) a = v a := by
+  simp [S.notMem_map_subtype_of_not_property (not_not_intro rfl)]
+
+/-- Raising a vertex of a unit cube in the direction `a` moves it to the cube one layer up. -/
+theorem cubeVertex_insert_map_subtype {a : ι} (v : ι → ℕ) (S : Finset {b // b ≠ a}) :
+    cubeVertex v (insert a (S.map (Function.Embedding.subtype _))) =
+      cubeVertex (Function.update v a (v a + 1)) (S.map (Function.Embedding.subtype _)) := by
+  funext j
+  by_cases hj : j = a
+  · subst hj
+    simp
+  · simp [hj]
+
+/-- Raising a vertex of the unit cube above `v` with its `a`-coordinate set to `j` in the
+direction `a` moves it to the cube above `v` with its `a`-coordinate set to `j + 1`. -/
+theorem cubeVertex_update_insert_map_subtype {a : ι} (v : ι → ℕ) (j : ℕ)
+    (S : Finset {b // b ≠ a}) :
+    cubeVertex (Function.update v a j) (insert a (S.map (Function.Embedding.subtype _))) =
+      cubeVertex (Function.update v a (j + 1)) (S.map (Function.Embedding.subtype _)) := by
+  rw [cubeVertex_insert_map_subtype, Function.update_self, Function.update_idem]
+
+/-- The vertex of the unit cube above `v` given by the empty set of directions is `v`. -/
+@[simp]
+theorem cubeVertex_empty (v : ι → ℕ) : cubeVertex v ∅ = v :=
+  funext fun j ↦ by simp
+
 variable [Fintype ι]
+
+/-- The coordinates of the vertex `v + 1_S` of the unit cube above `v` sum to those of `v` plus the
+number of directions in `S`. -/
+theorem sum_cubeVertex (v : ι → ℕ) (S : Finset ι) : ∑ j, cubeVertex v S j = ∑ j, v j + #S := by
+  have h (j : ι) : cubeVertex v S j = v j + if j ∈ S then 1 else 0 := by
+    simp only [cubeVertex_apply]
+    split_ifs <;> simp
+  simp_rw [h, sum_add_distrib, sum_boole]
+  simp
 
 omit [Fintype ι] in
 /-- Every lattice point between `v` and `v + 1` is a vertex of the unit cube above `v`. -/
@@ -164,6 +202,17 @@ theorem exists_cubeVertex_eq [Finite ι] {v u : ι → ℕ} (hvu : v ≤ u) (hu 
   have h₂ : u j ≤ v j + 1 := by simpa using hu j
   simp only [cubeVertex_apply, mem_filter, mem_univ, true_and]
   split_ifs <;> omega
+
+omit [Fintype ι] in
+/-- A lattice point between a vertex `w` and `w + 1` with the same coordinate as `w` in the
+direction `a` is a vertex of the unit cube above `w` spanned by the other directions. -/
+theorem exists_cubeVertex_map_subtype_eq [Finite ι] {a : ι} {w u : ι → ℕ} (hwu : w ≤ u)
+    (huw : u ≤ w + 1) (ha : u a = w a) :
+    ∃ U : Finset {b // b ≠ a}, cubeVertex w (U.map (Function.Embedding.subtype _)) = u := by
+  obtain ⟨S, rfl⟩ := exists_cubeVertex_eq hwu huw
+  have haS : a ∉ S := fun h ↦ by simp [h] at ha
+  exact ⟨S.subtype (· ≠ a), by
+    rw [subtype_map_of_mem fun _ hb ↦ ne_of_mem_of_not_mem hb haS]⟩
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- A lattice point `w` lies below `v + 1` if it does so in a direction `i` and in every other

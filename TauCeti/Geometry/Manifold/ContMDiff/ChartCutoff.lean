@@ -8,7 +8,10 @@ module
 public import Mathlib.Analysis.Calculus.BumpFunction.Basic
 public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
+import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import Mathlib.Analysis.Calculus.FDeriv.Mul
+import TauCeti.Topology.OpenPartialHomeomorph.Support
 
 /-!
 # Cutting a function off in a chart
@@ -42,11 +45,19 @@ space to a manifold.
   model space with compact support in the target of the extended chart.
 * `OpenPartialHomeomorph.exists_contMDiff_eq_comp_prodMap`: the same through the product of two
   charts, giving a compactly supported `C^n` function on a product of manifolds.
+* `PartialDiffeomorph.contMDiff_indicator_comp`: the same through a partial diffeomorphism to
+  another manifold, such as a chart to a vector space other than the model space; its support
+  lies in the compact set `κ⁻¹ (supp w)`
+  (`OpenPartialHomeomorph.isCompact_symm_image_tsupport_of_hasCompactSupport`).
 * `TauCeti.Manifold.exists_contMDiff_comp_extChartAt_symm_eq`: a `C^n` function on the model
   space with compact support in the chart target is the coordinate expression of a compactly
   supported `C^n` function on the manifold, and
   `TauCeti.Manifold.exists_contMDiff_comp_extChartAt_symm_comp_symm_eq`, the same for a function
   read through a continuous linear equivalence with the model space.
+* `TauCeti.Manifold.exists_contDiff_eq_comp_extChartAt_symm`: conversely, a `C^n` function
+  (`n ≤ ∞`) on a finite-dimensional manifold without boundary supported in the chart preimage of a
+  coordinate ball has a compactly supported `C^n` coordinate expression on the model space,
+  supported in any larger concentric ball inside the chart target.
 * `TauCeti.Manifold.exists_contMDiff_transplant`: a `C^n` nonnegative function on the model space
   supported in a compact subset of a coordinate ball transplants to a `C^n` nonnegative compactly
   supported function on the manifold supported in any prescribed set containing the chart
@@ -203,6 +214,34 @@ theorem exists_contMDiff_eq_comp_prodMap [NormedSpace 𝕜 F] {E' : Type*} [Norm
 
 end OpenPartialHomeomorph
 
+namespace PartialDiffeomorph
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
+  [NormedSpace 𝕜 E] {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] {H' : Type*} [TopologicalSpace H']
+  {J : ModelWithCorners 𝕜 E' H'} {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+  {n : WithTop ℕ∞} {κ : PartialDiffeomorph I J M N n} {w : N → F}
+
+/-- **Transplanting a compactly supported function through a partial diffeomorphism.** For a
+partial diffeomorphism `κ` of regularity `n` from `M` to `N` and a `C^n` function `w` on `N` whose
+support is a compact subset of the target of `κ`, the function equal to `w ∘ κ` on the source of
+`κ` and to `0` elsewhere is `C^n`. Its support lies in the compact set `κ⁻¹ (supp w)`
+(`OpenPartialHomeomorph.tsupport_indicator_comp_subset_image`,
+`OpenPartialHomeomorph.isCompact_symm_image_tsupport_of_hasCompactSupport`). -/
+theorem contMDiff_indicator_comp (hw : ContMDiff J 𝓘(𝕜, F) n w) (hwc : HasCompactSupport w)
+    (hwt : tsupport w ⊆ κ.target) : ContMDiff I 𝓘(𝕜, F) n (κ.source.indicator (w ∘ κ)) := by
+  refine contMDiff_of_tsupport fun x hx ↦ ?_
+  obtain ⟨z, hz, rfl⟩ := κ.toOpenPartialHomeomorph.tsupport_indicator_comp_subset_image hwc hwt hx
+  have hs : κ.symm z ∈ κ.source := κ.map_target (hwt hz)
+  -- On the source of `κ`, the function is `w ∘ κ`.
+  exact (hw.contMDiffAt.comp _ (κ.contMDiffOn.contMDiffAt (κ.open_source.mem_nhds hs)))
+    |>.congr_of_eventuallyEq (Filter.eventually_of_mem (κ.open_source.mem_nhds hs)
+      fun y hy ↦ indicator_of_mem hy _)
+
+end PartialDiffeomorph
+
 namespace TauCeti.Manifold
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
@@ -255,6 +294,50 @@ theorem exists_contMDiff_comp_extChartAt_symm_comp_symm_eq {n : WithTop ℕ∞} 
     (hts ▸ mapsTo_iff_image_subset.1 hwt)
   refine ⟨u, hu, huc, hts ▸ hut, fun y hy ↦ ?_⟩
   rw [hu_eq _ hy, Function.comp_apply, L.apply_symm_apply]
+
+end TauCeti.Manifold
+
+namespace TauCeti.Manifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+/-- **Cutting a function off in a chart.** If the coordinate ball of radius `R` around the chart
+image of `p` lies in the chart target, a `C^n` function `w` (`n ≤ ∞`) supported in the chart
+preimage of the concentric ball of radius `r < R` has a compactly supported `C^n` coordinate
+expression `W` on the model space: `W` is supported in the ball of radius `R` and equals `w ∘ φ⁻¹`
+on the chart target, where `φ` is the extended chart at `p`. -/
+theorem exists_contDiff_eq_comp_extChartAt_symm {n : ℕ∞} [I.Boundaryless] [IsManifold I n M]
+    (p : M) {r R : ℝ} (hr : 0 < r) (hrR : r < R)
+    (hRt : ball (extChartAt I p p) R ⊆ (extChartAt I p).target) {w : M → ℝ}
+    (hw : ContMDiff I 𝓘(ℝ) n w)
+    (hwV : tsupport w ⊆ (extChartAt I p).source ∩ extChartAt I p ⁻¹' ball (extChartAt I p p) r) :
+    ∃ W : E → ℝ, ContDiff ℝ n W ∧ HasCompactSupport W ∧ tsupport W ⊆ ball (extChartAt I p p) R ∧
+      ∀ y ∈ (extChartAt I p).target, W y = w ((extChartAt I p).symm y) := by
+  set φ := extChartAt I p
+  -- The bump `b` is one on the ball of radius `r` and supported in the ball of radius
+  -- `(r + R) / 2`.
+  let b : ContDiffBump (φ p) := ⟨r, (r + R) / 2, hr, by linarith⟩
+  have hRout : b.rOut < R := by
+    dsimp only [b]
+    linarith
+  have hbt : closedBall (φ p) b.rOut ⊆ φ.target := (closedBall_subset_ball hRout).trans hRt
+  set W : E → ℝ := fun y ↦ b y * w (φ.symm y)
+  have hw0 (y : E) (hyt : y ∈ φ.target) (hy : y ∉ ball (φ p) r) : w (φ.symm y) = 0 :=
+    image_eq_zero_of_notMem_tsupport fun h ↦ hy (by simpa [φ.right_inv hyt] using (hwV h).2)
+  have hWw (y : E) (hy : y ∈ φ.target) : W y = w (φ.symm y) := by
+    by_cases hyb : y ∈ ball (φ p) r
+    · simp [W, b.one_of_mem_closedBall (ball_subset_closedBall hyb)]
+    · simp [W, hw0 y hy hyb]
+  have hW0 (y : E) (hy : y ∉ ball (φ p) r) : W y = 0 := by
+    by_cases hyt : y ∈ φ.target
+    · rw [hWw y hyt, hw0 y hyt hy]
+    · simp [W, b.zero_of_le_dist (not_le.1 fun h ↦ hyt (hbt (mem_closedBall.2 h))).le]
+  exact ⟨W, b.contDiff.mul_comp_extChartAt_symm (b.tsupport_eq.trans_subset hbt) hw,
+    b.hasCompactSupport.mul_right,
+    (closure_mono fun y hy ↦ by_contra fun h ↦ Function.mem_support.1 hy (hW0 y h)).trans
+      (closure_ball_subset_closedBall.trans (closedBall_subset_ball hrR)), hWw⟩
 
 end TauCeti.Manifold
 

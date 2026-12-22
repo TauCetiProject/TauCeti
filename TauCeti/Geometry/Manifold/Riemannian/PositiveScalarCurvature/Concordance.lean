@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.PositiveScalarCurvature.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.VectorSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Piecewise
@@ -19,8 +20,8 @@ of positive scalar curvature on the cylinder `M × ℝ` which is the product met
 `t ≤ 0` and `g₁ + dt²` where `t ≥ 1`. Concordance is the relation between metrics of positive
 scalar curvature produced by the surgery and bordism constructions.
 
-This file sets up the cylinder metric `g + dt²`, whose scalar curvature at `(x, t)` is that of `g`
-at `x`, and reparametrisations of the `ℝ`-coordinate of a metric on `M × ℝ`, pullbacks along
+This file studies the scalar curvature of the cylinder metric `g + dt²` from `Prod.Basic`
+and reparametrisations of the `ℝ`-coordinate of a metric on `M × ℝ`, pullbacks along
 `(x, t) ↦ (x, φ t)` for a smooth `φ` with nowhere vanishing derivative. Reparametrising by
 `t ↦ 1 - t` reverses a concordance. To concatenate two concordances, the second is translated by
 `2`, glued to the first along `1 < t < 2`, where both are the same product metric, and the window
@@ -49,7 +50,6 @@ the product ends: it is pulled back to `M × ℝ` along `(x, t) ↦ (x, θ t)` f
 
 ## Main definitions
 
-* `Bundle.ContMDiffRiemannianMetric.cylinder`: the cylinder metric `g + dt²` on `M × ℝ`.
 * `Bundle.ContMDiffRiemannianMetric.reparamTime`: the pullback of a metric on `M × ℝ` along
   `(x, t) ↦ (x, φ t)`.
 * `Bundle.ContMDiffRiemannianMetric.IsConcordance`: a concordance from `g₀` to `g₁`.
@@ -120,48 +120,16 @@ section Cylinder
 
 variable [IsManifold I ∞ M] (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x))
 
-/-- The cylinder metric `g + dt²` on `M × ℝ`: the product of `g` with the standard metric of
-`ℝ`. -/
-def cylinder : ContMDiffRiemannianMetric (I.prod 𝓘(ℝ)) ∞ (E × ℝ)
-    (fun p : M × ℝ ↦ TangentSpace (I.prod 𝓘(ℝ)) p) :=
-  g.prodTangentSpace ((riemannianMetricVectorSpace ℝ).ofLE le_top)
-
-/-- The cylinder metric `g + dt²` pairs the `M`-components with `g` and multiplies the
-`ℝ`-components. -/
-@[simp]
-theorem cylinder_inner (p : M × ℝ) (v w : TangentSpace (I.prod 𝓘(ℝ)) p) :
-    g.cylinder.inner p v w =
-      g.inner p.1 (tangentSpaceProdEquiv p v).1 (tangentSpaceProdEquiv p w).1 +
-        NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2 *
-          NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p w).2 := by
-  rw [cylinder, prodTangentSpace_inner, ofLE_inner]
-  -- The standard metric of `ℝ` is the inner product of `ℝ`, read through the identification
-  -- `NormedSpace.fromTangentSpace` of each tangent space of `ℝ` with `ℝ`, which is the identity.
-  exact congrArg (_ + ·) (Real.inner_apply _ _)
-
-/-- The cylinder metric `g + dt²` at `(x, s)` and at `(x, t)` is the same bilinear form. -/
-theorem cylinder_inner_mk (x : M) (s t : ℝ) :
-    g.cylinder.inner (x, s) = g.cylinder.inner (x, t) := by
-  ext v w
-  refine (cylinder_inner g (x, s) v w).trans (Eq.trans ?_ (cylinder_inner g (x, t) v w).symm)
-  rw [TauCeti.Manifold.tangentSpaceProdEquiv_apply (x, s) v,
-    TauCeti.Manifold.tangentSpaceProdEquiv_apply (x, s) w,
-    TauCeti.Manifold.tangentSpaceProdEquiv_apply (x, t) v,
-    TauCeti.Manifold.tangentSpaceProdEquiv_apply (x, t) w]
-  -- `NormedSpace.fromTangentSpace` is the identity of `ℝ` at every point.
-  rfl
-
 variable [FiniteDimensional ℝ E] [T2Space M]
 
 /-- The scalar curvature of the cylinder metric `g + dt²` at `(x, t)` is that of `g` at `x`. -/
 @[simp]
 theorem scalarCurvature_cylinder (p : M × ℝ) :
     g.cylinder.scalarCurvature p = g.scalarCurvature p.1 := by
-  -- Mathlib's `RiemannianBundle` instance on the tangent spaces of `ℝ` is defined to be the
-  -- standard metric `riemannianMetricVectorSpace ℝ`, whose scalar curvature vanishes.
-  rw [cylinder, scalarCurvature_prodTangentSpace,
+  rw [cylinder_eq_prodTangentSpace, scalarCurvature_prodTangentSpace,
     scalarCurvature_eq_scalarCurvature_leviCivitaConnection
-      ((riemannianMetricVectorSpace ℝ).ofLE le_top) (by rw [toRiemannianMetric_ofLE]; rfl),
+      ((riemannianMetricVectorSpace ℝ).ofLE le_top) (by
+        rw [toRiemannianMetric_ofLE, TauCeti.toRiemannianMetric_riemannianMetricVectorSpace]),
     TauCeti.Manifold.scalarCurvature_leviCivitaConnection_model_space, add_zero]
 
 /-- The cylinder metric `g + dt²` has positive scalar curvature exactly when `g` does. -/

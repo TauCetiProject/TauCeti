@@ -399,6 +399,20 @@ theorem compactFlux_mextDerivₗ [T2Space M] (θ : SmoothForm J M ℝ 1)
   rw [compactFlux_def, compactlySupportedDeRhamCohomology.mk_eq_mk_iff]
   exact Φ.fluxForm_mextDerivₗ_sub_mem_exactCompactlySupportedForms θ hK hΦK
 
+/-- **Diffeotopies with compact support act trivially on `H¹_c`.** If a diffeotopy `φ_t` is the
+identity outside a compact set at every time, then for every compactly supported closed one-form
+`β` the difference `φ₁^* β - β` is the differential of a compactly supported function. -/
+theorem mpullback_final_sub_mem_exactCompactlySupportedForms [R1Space M] {K : Set M}
+    (hK : IsCompact K) (hΦK : ∀ t, EqOn (fun x ↦ Φ (t, x)) id Kᶜ)
+    (β : compactlySupportedClosedForms J M 1) :
+    SmoothForm.mpullback Φ.final Φ.final.contMDiff β.val - β.val ∈
+      exactCompactlySupportedForms J M 1 := by
+  -- `φ₁^* β - β` differs from the flux form of `dβ = 0` by a compactly supported exact form.
+  have h := Φ.fluxForm_mextDerivₗ_sub_mem_exactCompactlySupportedForms β.val hK hΦK
+  rwa [(mem_closedForms_iff_mextDerivₗ_eq_zero J _).mp
+      (compactlySupportedClosedForms_le_closedForms J 1 β.property), fluxForm_zero, zero_sub,
+    neg_mem_iff] at h
+
 /-- For an exact two-form, two diffeotopies which are the identity outside compact sets and have
 the same final diffeomorphism have the same compactly supported flux. -/
 theorem compactFlux_eq_of_final_eq [T2Space M] {Ψ : Diffeotopy J ∞ M} (σ : closedForms J M 2)
@@ -602,6 +616,25 @@ end Hamiltonian
 section Flow
 
 variable [FiniteDimensional ℝ E] [J.Boundaryless] [T2Space M]
+
+omit [FiniteDimensional ℝ E] [J.Boundaryless] in
+/-- **Contractions of compactly supported symplectic vector fields.** The contraction `ι_Y σ` of a
+symplectic vector field `Y` vanishing outside a compact set is a compactly supported closed
+one-form. -/
+theorem _root_.TauCeti.SmoothTwoForm.interiorₗ_mem_compactlySupportedClosedForms
+    {σ : SmoothTwoForm J M} {Y : Cₛ^∞⟮J; E, TangentSpace J (M := M)⟯}
+    (hY : Y ∈ σ.symplecticVectorFields) {L : Set M} (hL : IsCompact L)
+    (hYL : ∀ x ∉ L, Y x = 0) :
+    σ.interiorₗ Y ∈ compactlySupportedClosedForms J M 1 := by
+  refine (mem_compactlySupportedClosedForms _).2 ⟨(mem_compactlySupportedForms _).2 ?_, ?_⟩
+  · refine hL.of_isClosed_subset (isClosed_tsupport _) ?_
+    rw [SmoothTwoForm.coe_interiorₗ]
+    refine (RoughForm.tsupport_interior_subset _ _).trans
+      (closure_minimal (fun x hx ↦ ?_) hL.isClosed)
+    by_contra hxL
+    exact hx (hYL x hxL)
+  · rw [mem_closedForms, SmoothTwoForm.coe_interiorₗ]
+    exact SmoothTwoForm.mem_symplecticVectorFields_iff.1 hY
 
 /-- **The symplectic vector field dual to a compactly supported closed one-form.** On a Hausdorff
 boundaryless finite-dimensional manifold with a closed nondegenerate two-form `σ`, the vector field

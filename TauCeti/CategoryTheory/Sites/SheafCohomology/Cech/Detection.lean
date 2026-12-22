@@ -11,7 +11,7 @@ public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.DegreeZero
 import Mathlib.Algebra.Homology.ShortComplex.Ab
 import TauCeti.Algebra.Category.Grp.ForgetCorepresentable
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
-import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Leray
+import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Leray.Basic
 
 /-!
 # Detecting cohomology classes by a Čech cover

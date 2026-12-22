@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.Injective.Dimension
+public import TauCeti.CategoryTheory.Abelian.Injective.Dimension.Basic
 
 import TauCeti.Algebra.Homology.Ext.Equivalence
 

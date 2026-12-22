@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Kernel.Composition.CompMap
 public import Mathlib.Probability.Kernel.Invariance
+import Mathlib.MeasureTheory.Integral.Lebesgue.DominatedConvergence
 import TauCeti.MeasureTheory.Measure.GiryMonad
 
 /-!
@@ -16,6 +17,13 @@ Iterating an s-finite kernel remains s-finite; iterating a uniformly finite kern
 uniformly finite. The latter permits taking finite transition masses, and thus nonnegative real
 transition matrices, for every iterate.
 Iterating a Markov kernel also preserves the probability normalization of every row.
+A setwise limit of the powers from one state is invariant if the one-step probabilities also
+converge in integral. An invariant probability agrees with a common limit if the powers have
+mass at most one and converge on each measurable set almost everywhere under that probability.
+In coupling from the past (`TauCeti.Probability.MarkovChain.CouplingFromThePast.Coalescence`)
+and the Lindley recursion (`TauCeti.Probability.Queueing.Lindley.Stationary`), these criteria
+identify the limiting law as the unique invariant probability measure.
+
 Every power of a kernel preserves each of its invariant measures. Consequently, for an invariant
 measure `π` of a Markov kernel, the chain started from `π` restricted to a measurable set `A` has
 mass at most `t` times the one-step flow out of `A` outside `A` after `t` steps. If the law of a
@@ -26,7 +34,9 @@ The powers of a deterministic kernel are the deterministic kernels of the iterat
 that one step keeps fixed is kept fixed by every power. Restricting
 the Chapman–Kolmogorov integral to one intermediate state bounds `(κ ^ (m + n)) x s` below by
 `(κ ^ m) x {y} * (κ ^ n) y s`; this is how positivity of multi-step transition masses propagates
-along paths of states.
+along paths of states. On a countable space with measurable singletons, the discrete
+Chapman–Kolmogorov identities `pow_add_apply_eq_sum` and `pow_add_apply_eq_tsum` expand
+`(κ ^ (m + n)) a` as a weighted sum over the intermediate state.
 -/
 
 public section
@@ -106,6 +116,45 @@ theorem Invariant.pow_comp {κ : Kernel α α} {ν : Measure α} (hν : κ.Invar
     simpa only [Nat.add_comm n 1, pow_add, pow_one, ← Measure.comp_assoc, ih]
       using hν.def
 
+section Limits
+
+open Filter Topology
+
+/-- A setwise limit of the powers from one state is invariant if the integrals of the
+one-step transition probabilities also converge to their integrals under the limit. -/
+theorem invariant_of_tendsto_pow_apply (κ : Kernel α α) {x : α} {μ : Measure α}
+    (hlim : ∀ s, MeasurableSet s → Tendsto (fun n : ℕ ↦ (κ ^ n) x s) atTop (𝓝 (μ s)))
+    (hstep : ∀ s, MeasurableSet s →
+      Tendsto (fun n : ℕ ↦ ∫⁻ y, κ y s ∂(κ ^ n) x) atTop (𝓝 (∫⁻ y, κ y s ∂μ))) :
+    κ.Invariant μ := by
+  rw [Invariant]
+  ext s hs
+  rw [Measure.bind_apply hs κ.aemeasurable]
+  exact tendsto_nhds_unique
+    ((hstep s hs).congr fun n ↦ (κ.pow_succ_apply_eq_lintegral n x hs).symm)
+    ((tendsto_add_atTop_iff_nat (f := fun n ↦ (κ ^ n) x s) 1).2 (hlim s hs))
+
+/-- An invariant probability `π` equals `μ` if each power has mass at most one `π`-almost
+everywhere and, for each measurable set, the transition probabilities converge to its
+`μ`-mass from `π`-almost every state. -/
+theorem Invariant.eq_of_tendsto_pow_apply {κ : Kernel α α} {π μ : Measure α}
+    [IsProbabilityMeasure π] (hπ : κ.Invariant π)
+    (hle : ∀ n : ℕ, ∀ᵐ x ∂π, (κ ^ n) x Set.univ ≤ 1)
+    (hlim : ∀ s, MeasurableSet s → ∀ᵐ x ∂π,
+      Tendsto (fun n : ℕ ↦ (κ ^ n) x s) atTop (𝓝 (μ s))) :
+    π = μ := by
+  ext s hs
+  have hstat (n : ℕ) : ∫⁻ x, (κ ^ n) x s ∂π = π s := by
+    rw [← Measure.bind_apply hs (κ ^ n).aemeasurable, hπ.pow_comp n]
+  have hconv := tendsto_lintegral_of_dominated_convergence (μ := π) (fun _ ↦ 1)
+    (fun n ↦ (κ ^ n).measurable_coe hs)
+    (fun n ↦ (hle n).mono fun _ hx ↦ (measure_mono (Set.subset_univ s)).trans hx)
+    (by simp) (hlim s hs)
+  simp only [hstat, MeasureTheory.lintegral_const, measure_univ, mul_one] at hconv
+  exact tendsto_nhds_unique tendsto_const_nhds hconv
+
+end Limits
+
 /-- For an invariant measure `π` of a Markov kernel `κ` and a measurable set `A`, the chain
 started from `π` restricted to `A` carries mass at most `t` times the one-step flow
 `∫⁻ x in A, κ x Aᶜ ∂π` outside `A` after `t` steps. -/
@@ -156,13 +205,6 @@ theorem map_pow_apply_of_map_apply {β : Type*} [MeasurableSpace β] {η : Kerne
     simp only [Kernel.ext_iff, deterministic_comp_eq_map, comp_deterministic_eq_comap,
       map_apply _ hf, comap_apply]
   exact (hiff _ _).1 (comp_pow_eq_pow_comp_of_comp_eq ((hiff η κ).2 h) n) s
-
-/-- A measure invariant under a kernel is invariant under every natural power of it. -/
-theorem Invariant.pow {κ : Kernel α α} {μ : Measure α} (hκ : κ.Invariant μ) (n : ℕ) :
-    (κ ^ n).Invariant μ := by
-  induction n with
-  | zero => exact Measure.id_comp
-  | succ n ih => exact ih.comp hκ
 
 /-- The `n`-th power of the deterministic kernel of `f` is the deterministic kernel of the
 `n`-th iterate of `f`. -/
@@ -216,6 +258,22 @@ theorem pow_add_apply_pos {κ : Kernel α α} {m n : ℕ} {x y : α} {s : Set α
     0 < (κ ^ (m + n)) x s :=
   (ENNReal.mul_pos hxy.ne' hy.ne').trans_le
     (pow_apply_singleton_mul_le_pow_add_apply κ m n x y)
+
+/-- **Discrete Chapman–Kolmogorov equation.** On a countable space with measurable singletons,
+the `(m + n)`-step transition measure is the sum of the `n`-step rows weighted by the `m`-step
+singleton masses. -/
+theorem pow_add_apply_eq_sum [Countable α] [MeasurableSingletonClass α]
+    (κ : Kernel α α) (m n : ℕ) (a : α) :
+    (κ ^ (m + n)) a = Measure.sum fun c => (κ ^ m) a {c} • (κ ^ n) c := by
+  rw [add_comm, pow_add, comp_apply, Measure.comp_eq_sum_of_countable]
+
+/-- **Discrete Chapman–Kolmogorov equation**, set evaluation form: sum over the intermediate
+state. -/
+theorem pow_add_apply_eq_tsum [Countable α] [MeasurableSingletonClass α]
+    (κ : Kernel α α) (m n : ℕ) (a : α) (s : Set α) :
+    (κ ^ (m + n)) a s = ∑' c, (κ ^ m) a {c} * (κ ^ n) c s := by
+  rw [pow_add_apply_eq_sum, Measure.sum_apply _ .of_discrete]
+  simp only [smul_apply, smul_eq_mul]
 
 end Kernel
 

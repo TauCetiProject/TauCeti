@@ -57,10 +57,14 @@ its symmetric part `aₛ = (a + aᵀ) / 2` with the row divergence of `a - aₛ`
 `H¹(Ω) × H¹₀(Ω)` (`TauCeti.PDE.energyFormH1_add_const_eq_of_transpose_eq_neg`); without
 lower-order terms this is `TauCeti.PDE.energyFormH1_const_coefficientSymmetricPart`. The test
 functions must vanish on the boundary: on `H¹(Ω) × H¹(Ω)` the antisymmetric part contributes
-boundary terms. These are absent when `K` vanishes near `∂Ω`: for `K` with compact support inside
-`Ω` the identity holds for all `u, v ∈ H¹(Ω)`
-(`TauCeti.PDE.energyFormH1_eq_of_transpose_eq_neg_of_hasCompactSupport`), and adding `K` to the
-principal coefficient is adding `g` to the drift on all of `H¹(Ω) × H¹(Ω)`
+boundary terms. For two functions with constant gradients `p` and `q`, a constant matrix `A` added
+to the principal coefficient adds `|Ω| qᵀ A p` to the energy form
+(`TauCeti.PDE.energyFormH1_add_const_eq_add_of_gradient_ae_eq`), so on a nonempty bounded open set
+every nonzero constant `A`, antisymmetric or not, changes the energy form on `H¹(Ω) × H¹(Ω)`
+(`TauCeti.PDE.exists_energyFormH1_add_const_ne`). These boundary terms are absent when `K`
+vanishes near `∂Ω`: for `K` with compact support inside `Ω` the identity holds for all
+`u, v ∈ H¹(Ω)` (`TauCeti.PDE.energyFormH1_eq_of_transpose_eq_neg_of_hasCompactSupport`), and
+adding `K` to the principal coefficient is adding `g` to the drift on all of `H¹(Ω) × H¹(Ω)`
 (`TauCeti.PDE.energyFormH1_add_eq_of_transpose_eq_neg_of_hasCompactSupport`).
 
 In the plane, with `J = !![0, -1; 1, 0]`, the constant coefficient `1 + k J` has the energy form
@@ -69,12 +73,16 @@ and `Δu = 0` have the same weak solutions, although the ellipticity constants o
 `1` and `√(1 + k²)`. The variable coefficient `1 + x₀ J` satisfies `ξ · (1 + x₀ J) ξ = ‖ξ‖²`, yet
 its operator is `-Δu + ∂₁u` (`TauCeti.PDE.energyFormH1_one_add_coord_smul_skew`), with a
 different solution set; here the coordinates are `x₀, x₁` and `∂₁` differentiates in `x₁`. Its
-energy form is not symmetric on `H¹₀(Ω)` for nonempty bounded `Ω`
-(`TauCeti.PDE.exists_energyFormH1_one_add_coord_smul_skew_ne`): on a test function `ψ` and its
-derivative `∂₁ψ` the two orders differ by `2 ∫_Ω (∂₁ψ)²`
-(`TauCeti.PDE.energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq`). The solution sets differ
-too: a function `u ∈ H¹(Ω)` represented by `exp x₁` solves `div ((1 + x₀ J) ∇u) = 0`, that is
-`Δu - ∂₁u = 0`, weakly
+energy form `B` is not symmetric on `H¹₀(Ω)` for nonempty bounded `Ω`
+(`TauCeti.PDE.exists_energyFormH1_one_add_coord_smul_skew_ne`). Its antisymmetric part is twice
+the drift: `B(u, v) - B(v, u) = -2 ∫_Ω u ∂₁v` for all `u, v ∈ H¹₀(Ω)`
+(`TauCeti.PDE.energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq_neg_two_mul_setIntegral`).
+On a test function `ψ` and its derivative `∂₁ψ` the two orders differ by `2 ∫_Ω (∂₁ψ)²`
+(`TauCeti.PDE.energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq`), and on `ψ` and `x₁ ψ`
+by `-∫_Ω ψ²` (in `TauCeti`,
+`PDE.energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_smulLeftCLM_eq_neg_setIntegral`).
+The solution sets differ too: a function `u ∈ H¹(Ω)` represented by `exp x₁` solves
+`div ((1 + x₀ J) ∇u) = 0`, that is `Δu - ∂₁u = 0`, weakly
 (`TauCeti.PDE.energyFormH1_one_add_coord_smul_skew_eq_zero_of_value_ae_eq_exp`), but not `Δu = 0`
 (`TauCeti.PDE.exists_energyFormH1_one_zero_zero_ne_zero_of_value_ae_eq_exp`), and on every nonempty
 bounded open set such a `u` exists
@@ -125,6 +133,11 @@ All in the `TauCeti.PDE` namespace, except
   coefficient field is measurable, as `exists_energyFormH1_eq_coefficientSymmetricPart` requires.
 * `energyFormH1_add_const_eq_of_transpose_eq_neg`: adding a constant antisymmetric matrix to the
   principal coefficient does not change the energy form on `H¹(Ω) × H¹₀(Ω)`.
+* `energyFormH1_const_zero_zero_of_gradient_ae_eq` and
+  `energyFormH1_add_const_eq_add_of_gradient_ae_eq`: a constant principal coefficient `A`
+  contributes `|Ω| qᵀ A p` to the energy form of two functions with constant gradients `p` and `q`.
+* `exists_energyFormH1_add_const_ne`: on `H¹(Ω) × H¹(Ω)` a nonzero constant matrix added to the
+  principal coefficient changes the energy form, even when it is antisymmetric.
 * `energyFormH1_eq_of_transpose_eq_neg_of_hasCompactSupport` and
   `energyFormH1_add_eq_of_transpose_eq_neg_of_hasCompactSupport`: the same two statements on all of
   `H¹(Ω) × H¹(Ω)`, for `K` with compact support inside `Ω`.
@@ -132,6 +145,11 @@ All in the `TauCeti.PDE` namespace, except
   witnesses `1 + k J` and `1 + x₀ J`.
 * `exists_energyFormH1_one_add_coord_smul_skew_ne`: the energy form of `1 + x₀ J` is not
   symmetric.
+* `energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq_neg_two_mul_setIntegral`: its
+  antisymmetric part on `H¹₀(Ω)` is `-2 ∫_Ω u ∂₁v`, with the witnesses
+  `energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq` for `(ψ, ∂₁ψ)` and
+  `energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_smulLeftCLM_eq_neg_setIntegral` for
+  `(ψ, x₁ ψ)`.
 * `energyFormH1_one_add_coord_smul_skew_eq_zero_of_value_ae_eq_exp`,
   `exists_energyFormH1_one_zero_zero_ne_zero_of_value_ae_eq_exp` and
   `exists_forall_energyFormH1_one_add_coord_smul_skew_eq_zero_and_exists_ne_zero`: `exp x₁` solves
@@ -583,6 +601,65 @@ theorem energyFormH1_add_const_eq_of_transpose_eq_neg {a : EuclideanSpace ℝ ι
     (ae_of_all _ fun _ ↦ (norm_zero (E := EuclideanSpace ℝ ι)).le) u v
   rwa [add_zero] at h
 
+/-! ### The boundary term on `H¹(Ω) × H¹(Ω)` -/
+
+omit [DecidableEq ι] in
+/-- With a constant principal coefficient `A` and no lower-order terms, the energy form of two
+functions whose weak gradients are the constants `p` and `q` on `Ω` is `|Ω| qᵀ A p`. -/
+theorem energyFormH1_const_zero_zero_of_gradient_ae_eq (A : Matrix ι ι ℝ) {u v : W1p mu Ω 2}
+    {p q : EuclideanSpace ℝ ι} (hu : W1p.gradient u =ᵐ[mu.restrict Ω] fun _ ↦ p)
+    (hv : W1p.gradient v =ᵐ[mu.restrict Ω] fun _ ↦ q) :
+    energyFormH1 (fun _ ↦ A) 0 0 u v = mu.real Ω * matrixBilinearForm A q p := by
+  rw [energyFormH1_def, ← smul_eq_mul, ← setIntegral_const]
+  refine integral_congr_ae ?_
+  filter_upwards [hu, hv] with x hux hvx
+  simp [jetField_apply, hux, hvx]
+
+omit [DecidableEq ι] in
+/-- Adding a constant matrix `A` to the principal coefficient of a bounded coefficient triple adds
+`|Ω| qᵀ A p` to the energy form of two functions whose weak gradients are the constants `p` and `q`
+on `Ω`. The added term is `∫_Ω ∇v · A ∇u`; for antisymmetric `A` this integral vanishes whenever
+`v ∈ H¹₀(Ω)` (`TauCeti.PDE.energyFormH1_add_const_eq_of_transpose_eq_neg`), so it is a boundary
+term. -/
+theorem energyFormH1_add_const_eq_add_of_gradient_ae_eq {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
+    (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Ω))
+    (A : Matrix ι ι ℝ) {u v : W1p mu Ω 2} {p q : EuclideanSpace ℝ ι}
+    (hu : W1p.gradient u =ᵐ[mu.restrict Ω] fun _ ↦ p)
+    (hv : W1p.gradient v =ᵐ[mu.restrict Ω] fun _ ↦ q) :
+    energyFormH1 (fun x ↦ a x + A) b c u v =
+      energyFormH1 a b c u v + mu.real Ω * matrixBilinearForm A q p := by
+  have h := energyFormH1_add (a' := fun _ ↦ A) (b' := 0) (c' := 0) hcoeff
+    (memLp_energyIntegrand_const_zero_zero A) u v
+  rw [add_zero, add_zero, energyFormH1_const_zero_zero_of_gradient_ae_eq A hu hv] at h
+  exact h
+
+omit [DecidableEq ι] in
+/-- **A constant antisymmetric part is seen on `H¹(Ω) × H¹(Ω)`.** On a nonempty bounded open set,
+adding a nonzero constant matrix `A` to the principal coefficient of a bounded coefficient triple
+changes the energy form on `H¹(Ω) × H¹(Ω)`: if `Aᵢⱼ ≠ 0`, the coordinate functions `xⱼ` and `xᵢ`
+pick up the extra term `|Ω| Aᵢⱼ`. For antisymmetric `A` the energy form is unchanged on
+`H¹(Ω) × H¹₀(Ω)` (`TauCeti.PDE.energyFormH1_add_const_eq_of_transpose_eq_neg`), so there the
+restriction of the second argument to `H¹₀(Ω)` cannot be dropped. -/
+theorem exists_energyFormH1_add_const_ne
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι)))
+    (hne : (Ω : Set (EuclideanSpace ℝ ι)).Nonempty) {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
+    (hcoeff : MemLp (fun x ↦ energyIntegrand (a x) (b x) (c x)) ⊤ (mu.restrict Ω))
+    {A : Matrix ι ι ℝ} (hA : A ≠ 0) :
+    ∃ u v : W1p mu Ω 2, energyFormH1 (fun x ↦ a x + A) b c u v ≠ energyFormH1 a b c u v := by
+  classical
+  obtain ⟨i, j, hij⟩ : ∃ i j, A i j ≠ 0 := by
+    by_contra! h
+    exact hA (Matrix.ext h)
+  obtain ⟨u, -, hu⟩ := W1p.exists_value_gradient_ae_eq_apply (mu := mu) (p := 2) hΩ j
+  obtain ⟨v, -, hv⟩ := W1p.exists_value_gradient_ae_eq_apply (mu := mu) (p := 2) hΩ i
+  refine ⟨u, v, ?_⟩
+  rw [energyFormH1_add_const_eq_add_of_gradient_ae_eq hcoeff A hu hv, ne_eq, add_eq_left]
+  have hpos : 0 < mu.real Ω :=
+    ENNReal.toReal_pos (Ω.isOpen.measure_ne_zero mu hne) hΩ.measure_lt_top.ne
+  simpa [hpos.ne'] using hij
+
 /-! ### Compactly supported antisymmetric parts -/
 
 /-- The row divergence of a matrix field vanishes at the points of `Ω` outside the support of the
@@ -728,6 +805,55 @@ theorem energyFormH1_one_add_coord_smul_skew
     rw [hsum]
     linarith
 
+/-- On `H¹₀(Ω)` the antisymmetric part of the energy form of `1 + x₀ J` is twice its drift `∂₁`:
+`B(u, v) - B(v, u) = -2 ∫_Ω (∂₁v) u`. The Dirichlet part of the form is symmetric, and the drift
+form of the constant field `e₁` is antisymmetric on `H¹₀(Ω)`. -/
+private theorem energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq_neg_two_mul_drift
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin 2)))) (u v : W1p0 mu Ω 2) :
+    energyFormH1 (fun x ↦ 1 + x 0 • !![0, -1; 1, 0]) 0 0 (u : W1p mu Ω 2) (v : W1p mu Ω 2) -
+        energyFormH1 (fun x ↦ 1 + x 0 • !![0, -1; 1, 0]) 0 0 (v : W1p mu Ω 2) (u : W1p mu Ω 2) =
+      -2 * energyFormH1 0 (fun _ ↦ EuclideanSpace.single (1 : Fin 2) (1 : ℝ)) 0
+        (v : W1p mu Ω 2) (u : W1p mu Ω 2) := by
+  set e : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single (1 : Fin 2) (1 : ℝ)
+  have hD : MemLp (fun x ↦ energyIntegrand
+      ((0 : EuclideanSpace ℝ (Fin 2) → Matrix (Fin 2) (Fin 2) ℝ) x) ((fun _ ↦ e) x)
+      ((0 : EuclideanSpace ℝ (Fin 2) → ℝ) x)) ⊤ (mu.restrict Ω) := by
+    simpa using memLp_top_const (μ := mu.restrict Ω) (energyIntegrand 0 e 0)
+  -- The form is that of `-Δ + ∂₁`, split into its Dirichlet part and its drift part.
+  have hsplit (f g : W1p0 mu Ω 2) :
+      energyFormH1 (fun x ↦ 1 + x 0 • !![0, -1; 1, 0]) 0 0 (f : W1p mu Ω 2) (g : W1p mu Ω 2) =
+        energyFormH1 1 0 0 (f : W1p mu Ω 2) (g : W1p mu Ω 2) +
+          energyFormH1 0 (fun _ ↦ e) 0 (f : W1p mu Ω 2) (g : W1p mu Ω 2) := by
+    have h := energyFormH1_add (a := 1) (b := 0) (c := 0) (a' := 0) (b' := fun _ ↦ e) (c' := 0)
+      (memLp_energyIntegrand_const_zero_zero 1) hD (f : W1p mu Ω 2) (g : W1p mu Ω 2)
+    simp only [add_zero, zero_add] at h
+    rw [← h]
+    exact energyFormH1_one_add_coord_smul_skew hΩ _ g
+  rw [hsplit, hsplit, energyFormH1_comm_of_isSymm_ae (a := 1)
+    (.of_forall fun _ ↦ Matrix.isSymm_one) (u : W1p mu Ω 2),
+    energyFormH1_zero_const_eq_neg_of_mem_w1p0Submodule e u.property (v : W1p mu Ω 2)]
+  ring
+
+/-- **The antisymmetric part of the energy form of `1 + x₀ J`.** On a bounded open set of the
+plane, for `u, v ∈ H¹₀(Ω)`, the energy form `B` of the variable coefficient `1 + x₀ J`, with
+`J = !![0, -1; 1, 0]`, satisfies
+
+`B(u, v) - B(v, u) = -2 ∫_Ω u ∂₁v`.
+
+So `B` is symmetric only up to twice the drift `∂₁` of its operator `-Δu + ∂₁u`
+(`TauCeti.PDE.energyFormH1_one_add_coord_smul_skew`), although `ξ · (1 + x₀ J) ξ = ‖ξ‖²`. -/
+theorem energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq_neg_two_mul_setIntegral
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin 2)))) (u v : W1p0 mu Ω 2) :
+    energyFormH1 (fun x ↦ 1 + x 0 • !![0, -1; 1, 0]) 0 0 (u : W1p mu Ω 2) (v : W1p mu Ω 2) -
+        energyFormH1 (fun x ↦ 1 + x 0 • !![0, -1; 1, 0]) 0 0 (v : W1p mu Ω 2) (u : W1p mu Ω 2) =
+      -2 * ∫ x in Ω, W1p.value (u : W1p mu Ω 2) x * W1p.gradient (v : W1p mu Ω 2) x 1 ∂mu := by
+  rw [energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq_neg_two_mul_drift hΩ,
+    energyFormH1_def]
+  congr 1
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp [energyIntegrand_apply, driftForm_apply, massForm_apply, jetField_apply,
+    EuclideanSpace.inner_single_left, mul_comm]
+
 /-- On a bounded open set of the plane, the variable coefficient `1 + x₀ J` gives a form whose
 antisymmetric part is twice the drift `∂₁`: for a test function `ψ` and its derivative
 `∂₁ψ` along `e₁`, `B(ψ, ∂₁ψ) - B(∂₁ψ, ψ) = 2 ∫_Ω (∂₁ψ)²`. -/
@@ -740,36 +866,62 @@ theorem energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq
         (W1p.ofTestFunctionₗ mu Ω 2 ψ) =
       2 * ∫ x in Ω, (∂_{EuclideanSpace.single (1 : Fin 2) (1 : ℝ)} ψ) x ^ 2 ∂mu := by
   set e : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single (1 : Fin 2) (1 : ℝ)
-  have hD : MemLp (fun x ↦ energyIntegrand
-      ((0 : EuclideanSpace ℝ (Fin 2) → Matrix (Fin 2) (Fin 2) ℝ) x) ((fun _ ↦ e) x)
-      ((0 : EuclideanSpace ℝ (Fin 2) → ℝ) x)) ⊤ (mu.restrict Ω) := by
-    simpa using memLp_top_const (μ := mu.restrict Ω) (energyIntegrand 0 e 0)
-  -- The form is that of `-Δ + ∂₁`; the Dirichlet part is symmetric, so only the drift remains.
-  have hsplit (f g : 𝓓(Ω, ℝ)) :
-      energyFormH1 (fun x ↦ 1 + x 0 • !![0, -1; 1, 0]) 0 0 (W1p.ofTestFunctionₗ mu Ω 2 f)
-          (W1p.ofTestFunctionₗ mu Ω 2 g) =
-        energyFormH1 1 0 0 (W1p.ofTestFunctionₗ mu Ω 2 f) (W1p.ofTestFunctionₗ mu Ω 2 g) +
-          energyFormH1 0 (fun _ ↦ e) 0 (W1p.ofTestFunctionₗ mu Ω 2 f)
-            (W1p.ofTestFunctionₗ mu Ω 2 g) := by
-    have h := energyFormH1_add (a := 1) (b := 0) (c := 0) (a' := 0) (b' := fun _ ↦ e) (c' := 0)
-      (memLp_energyIntegrand_const_zero_zero 1) hD (W1p.ofTestFunctionₗ mu Ω 2 f)
-      (W1p.ofTestFunctionₗ mu Ω 2 g)
-    simp only [add_zero, zero_add] at h
-    rw [← h]
-    exact energyFormH1_one_add_coord_smul_skew hΩ _ ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule g⟩
-  -- Integration by parts moves the drift from `∂₁ψ` onto `ψ`.
-  have hparts : energyFormH1 0 (fun _ ↦ e) 0 (W1p.ofTestFunctionₗ mu Ω 2 (∂_{e} ψ))
-      (W1p.ofTestFunctionₗ mu Ω 2 ψ) =
-        -energyFormH1 0 (fun _ ↦ e) 0 (W1p.ofTestFunctionₗ mu Ω 2 ψ)
-          (W1p.ofTestFunctionₗ mu Ω 2 (∂_{e} ψ)) := by
-    rw [energyFormH1_drift_ofTestFunctionₗ contDiffOn_const, energyFormH1_zero_ofTestFunctionₗ,
-      energyFormH1_zero_ofTestFunctionₗ, ← integral_neg]
-    refine integral_congr_ae (.of_forall fun x ↦ ?_)
-    simp [inner_neg_left]
-  rw [hsplit, hsplit, energyFormH1_comm_of_isSymm_ae (a := 1)
-    (.of_forall fun _ ↦ Matrix.isSymm_one) (W1p.ofTestFunctionₗ mu Ω 2 (∂_{e} ψ)), hparts,
+  refine (energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq_neg_two_mul_drift hΩ
+    ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule ψ⟩
+    ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule (∂_{e} ψ)⟩).trans ?_
+  -- Moving the drift back from `∂₁ψ` onto `ψ` gives `2 ∫ (∂₁ψ) ∂₁ψ`.
+  rw [energyFormH1_zero_const_eq_neg_of_mem_w1p0Submodule e
+    (W1p.ofTestFunctionₗ_mem_w1p0Submodule (∂_{e} ψ)),
     energyFormH1_zero_const_ofTestFunctionₗ_ofTestFunctionₗ]
   simp only [← sq]
+  ring
+
+/-- **The witness `(ψ, x₁ ψ)` for the nonsymmetry of the energy form of `1 + x₀ J`.** On a bounded
+open set of the plane, for a test function `ψ` and the test function `x₁ ψ`, the energy form `B`
+of the variable coefficient `1 + x₀ J` satisfies `B(ψ, x₁ ψ) - B(x₁ ψ, ψ) = -∫_Ω ψ²`, which is
+negative for `ψ ≠ 0` (`TestFunction.setIntegral_norm_sq_pos`). -/
+theorem energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_smulLeftCLM_eq_neg_setIntegral
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin 2)))) (ψ : 𝓓(Ω, ℝ)) :
+    energyFormH1 (fun x ↦ 1 + x 0 • !![0, -1; 1, 0]) 0 0 (W1p.ofTestFunctionₗ mu Ω 2 ψ)
+        (W1p.ofTestFunctionₗ mu Ω 2
+          (smulLeftCLM Ω ℝ ⊤ (fun x : EuclideanSpace ℝ (Fin 2) ↦ x 1) ψ)) -
+      energyFormH1 (fun x ↦ 1 + x 0 • !![0, -1; 1, 0]) 0 0
+        (W1p.ofTestFunctionₗ mu Ω 2
+          (smulLeftCLM Ω ℝ ⊤ (fun x : EuclideanSpace ℝ (Fin 2) ↦ x 1) ψ))
+        (W1p.ofTestFunctionₗ mu Ω 2 ψ) =
+      -∫ x in Ω, ψ x ^ 2 ∂mu := by
+  set e : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single (1 : Fin 2) (1 : ℝ)
+  set φ := smulLeftCLM Ω ℝ ⊤ (fun x : EuclideanSpace ℝ (Fin 2) ↦ x 1) ψ
+  have hx : ContDiff ℝ ∞ fun x : EuclideanSpace ℝ (Fin 2) ↦ x 1 :=
+    (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).contDiff
+  have hφ (x : EuclideanSpace ℝ (Fin 2)) : φ x = x 1 * ψ x := by
+    simp [φ, smulLeftCLM_apply_apply hx]
+  -- The product rule `∂₁(x₁ ψ) = ψ + x₁ ∂₁ψ`.
+  have hdφ (x : EuclideanSpace ℝ (Fin 2)) : (∂_{e} φ) x = x 1 * (∂_{e} ψ) x + ψ x := by
+    have hd : fderiv ℝ (fun y : EuclideanSpace ℝ (Fin 2) ↦ y 1) x =
+        EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2) :=
+      (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).hasFDerivAt.fderiv
+    simp [φ, e, lineDerivOp_smulLeftCLM_apply hx, hd]
+  have hint (f g : 𝓓(Ω, ℝ)) : Integrable (fun x ↦ f x * g x) (mu.restrict Ω) :=
+    ((f.continuous.mul g.continuous).integrable_of_hasCompactSupport
+      g.hasCompactSupport.mul_left).restrict
+  -- With `A = ∫ (∂₁(x₁ ψ)) ψ`, the drift is antisymmetric, `A = -∫ (∂₁ψ) x₁ ψ`, so that
+  -- `2 A = ∫ ψ²`, and the antisymmetric part of the form is `-2 A`.
+  have hanti := energyFormH1_zero_const_eq_neg_of_mem_w1p0Submodule (mu := mu) e
+    (W1p.ofTestFunctionₗ_mem_w1p0Submodule φ) (W1p.ofTestFunctionₗ mu Ω 2 ψ)
+  rw [energyFormH1_zero_const_ofTestFunctionₗ_ofTestFunctionₗ,
+    energyFormH1_zero_const_ofTestFunctionₗ_ofTestFunctionₗ] at hanti
+  have htwo : 2 * ∫ x in Ω, (∂_{e} φ) x * ψ x ∂mu = ∫ x in Ω, ψ x ^ 2 ∂mu := by
+    rw [two_mul]
+    nth_rw 2 [hanti]
+    rw [← sub_eq_add_neg, ← integral_sub (hint _ _) (hint _ _)]
+    refine integral_congr_ae (.of_forall fun x ↦ ?_)
+    simp only [hdφ, hφ]
+    ring
+  refine (energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq_neg_two_mul_drift hΩ
+    ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule ψ⟩
+    ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩).trans ?_
+  rw [energyFormH1_zero_const_ofTestFunctionₗ_ofTestFunctionₗ, ← htwo]
   ring
 
 /-- **The coefficient `1 + x₀ J` gives a nonsymmetric form.** On a nonempty bounded open set of
@@ -792,7 +944,9 @@ theorem exists_energyFormH1_one_add_coord_smul_skew_ne
     ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule (∂_{e} ψ)⟩, fun h ↦ ?_⟩
   have hsub := energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq (mu := mu) hΩ ψ
   rw [h, sub_self] at hsub
-  linarith [setIntegral_sq_pos (μ := mu) hψ']
+  have hpos := setIntegral_norm_sq_pos (μ := mu) hψ'
+  simp only [Real.norm_eq_abs, sq_abs] at hpos
+  linarith
 
 /-- The function `exp x₁` is the plane wave `exp ⟪e₁, ·⟫`. -/
 private theorem exp_coord_one_eq :

@@ -129,7 +129,8 @@ theorem conjPostcompCLM_toTemperedDistribution_eq {μ : Measure E} [μ.HasTemper
     (ENNReal.HolderConjugate.inv_one_sub_inv' hp.out).symm
   have hφf : Integrable (fun x ↦ SchwartzMap.conjCLM φ x • f x) μ :=
     memLp_one_iff_integrable.1
-      (((SchwartzMap.conjCLM φ).memLp (1 - p⁻¹)⁻¹ (μ := μ)).smul (Lp.memLp f))
+      (((SchwartzMap.conjCLM φ).memLp (1 - p⁻¹)⁻¹
+        (ENNReal.inv_ne_zero.2 (ENNReal.sub_ne_top ENNReal.one_ne_top)) μ).smul (Lp.memLp f))
   rw [conjPostcompCLM_apply_apply, Lp.toTemperedDistribution_apply,
     Lp.toTemperedDistribution_apply, ← L.integral_comp_commSL (fun r z ↦ by simp) hφf]
   refine integral_congr_ae ((L.coeFn_compLp f).mono fun x hx ↦ ?_)

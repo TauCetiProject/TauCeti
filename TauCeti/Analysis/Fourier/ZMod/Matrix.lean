@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Fourier.ZMod
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import Mathlib.LinearAlgebra.Matrix.Circulant
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
+import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.Circulant
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.RingTheory.RootsOfUnity.Chebotarev
 
@@ -44,6 +47,9 @@ These identities are what turn a factorization of `F` into a factorization of it
 * `TauCeti.charpoly_circulant`, `TauCeti.roots_charpoly_circulant`, `TauCeti.spectrum_circulant`:
   the eigenvalues of a circulant matrix, with multiplicity, are the values of the discrete Fourier
   transform of its first column.
+* `TauCeti.circulant_mulVec_stdAddChar_mul`, `TauCeti.hasEigenvector_circulant`: the character
+  `j ↦ ZMod.stdAddChar (j * k)`, the `k`-th column of `Fᴴ`, is an eigenvector of the circulant
+  with first column `a`, with eigenvalue `ZMod.dft a k`.
 * `TauCeti.det_circulant`, `TauCeti.isUnit_circulant_iff`: its determinant is the product of
   those values, so it is invertible exactly when the transform of its first column has no zero.
 * `TauCeti.dftMatrix_mul_shift`: the Fourier matrix intertwines the cyclic shift by `s` with
@@ -58,7 +64,8 @@ These identities are what turn a factorization of `F` into a factorization of it
 * M. Vetterli, J. Kovačević and V. K. Goyal, *Foundations of Signal Processing*,
   §3.6.3, equations (3.181a) and (3.181b), p. 259 of version 1.1.
 * G. Plonka, D. Potts, G. Steidl and M. Tasche, *Numerical Fourier Analysis*, Birkhäuser, 2018,
-  §3.2, (3.28), pp. 119–120, and Theorem 3.16, p. 124.
+  §3.2, (3.28), pp. 119–120, and Theorem 3.16, p. 124; §3.3, Corollary 3.33, (3.48),
+  pp. 138–139.
 * N. G. Chebotarëv (1926), as presented in P. Stevenhagen and H. W. Lenstra, Jr., *Chebotarëv and
   his density theorem*, Math. Intelligencer 18 (1996), no. 2, pp. 26–37.
 * T. Tao, *An uncertainty principle for cyclic groups of prime order*, Math. Res. Lett. 12 (2005),
@@ -111,17 +118,21 @@ theorem dftMatrix_mul_circulant (v : ZMod N → ℂ) :
     ring
   rw [h, mul_right_comm]
 
+/-- The discrete Fourier transform of the vector supported at `s` with value `c` is
+`k ↦ ZMod.stdAddChar (-(s * k)) • c`. -/
+@[simp]
+theorem dft_single {E : Type*} [AddCommGroup E] [Module ℂ E] (s : ZMod N) (c : E) :
+    ZMod.dft (Pi.single s c) = fun k ↦ ZMod.stdAddChar (-(s * k)) • c := by
+  funext k
+  simp [ZMod.dft_apply, Pi.single_apply]
+
 /-- The cyclic shift by `s` moves the input at `j` to `j + s` and is diagonalized by the
 Fourier matrix with multiplier `ZMod.stdAddChar (-(s * k))` at frequency `k`. In particular,
 for `s = 1` this is the negative-exponent Fourier phase of Plonka et al., equation (3.43). -/
 theorem dftMatrix_mul_shift (s : ZMod N) :
     dftMatrix N * circulant (Pi.single s (1 : ℂ)) =
       diagonal (fun k ↦ ZMod.stdAddChar (-(s * k))) * dftMatrix N := by
-  have h : ZMod.dft (Pi.single s (1 : ℂ)) = fun k ↦ ZMod.stdAddChar (-(s * k)) := by
-    rw [← dftMatrix_mulVec, Matrix.mulVec_single_one]
-    funext k
-    rw [Matrix.col_apply, dftMatrix_apply]
-  rw [dftMatrix_mul_circulant, h]
+  simp only [dftMatrix_mul_circulant, dft_single, smul_eq_mul, mul_one]
 
 /-- The additive convolution of two discrete Fourier transforms is `N` times the
 discrete Fourier transform of the pointwise product (Plonka et al., Theorem 3.26, property 5). -/
@@ -173,6 +184,31 @@ theorem spectrum_circulant (v : ZMod N → ℂ) :
   rw [mem_spectrum_iff_isRoot_charpoly, charpoly_circulant, IsRoot.def, eval_prod,
     Finset.prod_eq_zero_iff]
   simp [sub_eq_zero, eq_comm (a := r)]
+
+/-- The circulant with first column `a` multiplies the character `j ↦ ZMod.stdAddChar (j * k)`,
+the `k`-th column of the conjugate transpose of the Fourier matrix, by `ZMod.dft a k`. -/
+theorem circulant_mulVec_stdAddChar_mul (a : ZMod N → ℂ) (k : ZMod N) :
+    circulant a *ᵥ (fun j ↦ (ZMod.stdAddChar (j * k) : ℂ)) =
+      ZMod.dft a k • fun j ↦ (ZMod.stdAddChar (j * k) : ℂ) := by
+  have hψ : ⇑((ZMod.stdAddChar (N := N)).mulShift k) = fun j ↦ ZMod.stdAddChar (j * k) := by
+    funext j
+    rw [AddChar.mulShift_apply, mul_comm]
+  have hdft : ∑ m, a m * (ZMod.stdAddChar (N := N)).mulShift k (-m) = ZMod.dft a k := by
+    rw [ZMod.dft_apply]
+    refine Fintype.sum_congr _ _ fun m ↦ ?_
+    rw [AddChar.mulShift_apply, smul_eq_mul, mul_comm, mul_neg, mul_comm k]
+  rw [← hψ, Matrix.circulant_mulVec_addChar, hdft]
+
+/-- **The characters are eigenvectors of every circulant matrix.** The character
+`j ↦ ZMod.stdAddChar (j * k)`, the `k`-th column of the conjugate transpose of the Fourier matrix,
+is an eigenvector of the circulant with first column `a`, with eigenvalue `ZMod.dft a k`. See
+Plonka, Potts, Steidl and Tasche, *Numerical Fourier Analysis*, Corollary 3.33, (3.48). -/
+theorem hasEigenvector_circulant (a : ZMod N → ℂ) (k : ZMod N) :
+    Module.End.HasEigenvector (circulant a).mulVecLin (ZMod.dft a k)
+      (fun j ↦ (ZMod.stdAddChar (j * k) : ℂ)) := by
+  refine ⟨Module.End.mem_eigenspace_iff.2 ?_, fun h ↦ ?_⟩
+  · rw [Matrix.mulVecLin_apply, circulant_mulVec_stdAddChar_mul]
+  · simpa using congrFun h 0
 
 /-- The determinant of the circulant with first column `v` is the product of the values of the
 discrete Fourier transform of `v`. -/
@@ -236,13 +272,9 @@ theorem inv_dftMatrix : (dftMatrix N)⁻¹ = (N : ℂ)⁻¹ • (dftMatrix N)ᴴ
 
 /-- The Fourier matrix divided by `√N` is unitary. -/
 theorem inv_sqrt_smul_dftMatrix_mem_unitaryGroup :
-    ((√N : ℝ) : ℂ)⁻¹ • dftMatrix N ∈ unitaryGroup (ZMod N) ℂ := by
-  have h : ((√N : ℝ) : ℂ) ^ 2 = N := by exact_mod_cast Real.sq_sqrt N.cast_nonneg
-  rw [mem_unitaryGroup_iff, star_eq_conjTranspose, conjTranspose_smul, smul_mul_smul_comm,
-    dftMatrix_mul_conjTranspose_dftMatrix, smul_smul]
-  convert one_smul ℂ (1 : Matrix (ZMod N) (ZMod N) ℂ)
-  simp only [Complex.star_def, map_inv₀, Complex.conj_ofReal, ← sq, inv_pow, h]
-  exact inv_mul_cancel₀ (Nat.cast_ne_zero.2 (NeZero.ne N))
+    ((√N : ℝ) : ℂ)⁻¹ • dftMatrix N ∈ unitaryGroup (ZMod N) ℂ :=
+  inv_sqrt_smul_mem_unitaryGroup_of_mul_conjTranspose_eq (Nat.cast_pos.2 N.pos_of_neZero)
+    (by rw [RCLike.ofReal_natCast]; exact dftMatrix_mul_conjTranspose_dftMatrix)
 
 /-- The Fourier matrix is symmetric, both adjoint products are `N • 1`, its inverse is
 `(N : ℂ)⁻¹` times its adjoint, and dividing by `Real.sqrt N` gives a unitary matrix.

@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -13,6 +13,7 @@ public import TauCeti.Geometry.Manifold.Degree.Global
 public import TauCeti.Geometry.Manifold.RegularValue.Fibre
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Geometry.Diffeomorphism.OrientationPreserving
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
 import TauCeti.Geometry.Manifold.ModelTransport.RegularValue
 import TauCeti.Geometry.Manifold.ModelTransport.Boundaryless
@@ -90,11 +91,16 @@ disc.
   `Manifold.Orientation.singularHomologyMap_intFundamentalClass_eq_degreeAtRegularValue_smul`.
 * `Diffeomorph.mapFundamentalClass_toHomologicalOrientation`: an orientation-preserving
   diffeomorphism of compact manifolds carries `[M]` to `[N]`.
+* `Diffeomorph.mapFundamentalClass_symm_toHomologicalOrientation`: its inverse carries `[N]` to
+  `[M]`.
 * `TauCeti.Manifold.Orientation.exists_singularHomologyMap_eq_degreeAtRegularValue_smul`: for a
   `C¹` map between compact connected boundaryless manifolds with any models, `f_* μ` is `±` the
   signed count of preimages of a regular value times `ν`, for any integral fundamental classes `μ`
   and `ν`; with coefficients in `ℤ` rather than `ULift ℤ` this is
   `TauCeti.Manifold.Orientation.exists_singularHomologyMap_int_eq_degreeAtRegularValue_smul`.
+* `TauCeti.Manifold.Orientation.exists_singularHomologyMap_int_eq_degree_smul`: for a `C¹` map
+  between such manifolds, `f_* μ` is `±` the mapping degree `TauCeti.degree o o' f` times `ν`, with
+  no regular value named.
 * `TauCeti.Manifold.Orientation.degree_toHomologicalOrientation_eq_degree`: the homological
   degree of a proper `C¹` map onto a preconnected σ-compact manifold is its mapping degree.
 * `TauCeti.Manifold.Orientation.integralTopForm_mpullback_eq_degree_toHomologicalOrientation_mul`:
@@ -311,6 +317,19 @@ theorem degree_toHomologicalOrientation [PreconnectedSpace N] {f : C(M, N)} (hf 
     ((isRegularPoint_iff_isInvertible_mfderiv hdim).1
       (hy.isRegularPoint (hfin.mem_toFinset.1 hx)))
 
+/-- The homological degree of a `C¹` self-diffeomorphism of a positive-dimensional preconnected
+boundaryless manifold equals its orientation sign at any point. -/
+theorem _root_.Diffeomorph.homologicalDegree_eq_orientationSign [PreconnectedSpace M]
+    (f : M ≃ₘ^1⟮I, I⟯ M) (x : M) :
+    (o.toHomologicalOrientation hE).degree (o.toHomologicalOrientation hE) hE
+      f.toHomeomorph.toContinuousMap = orientationSign o o f x := by
+  have hp : IsProperMap f.toHomeomorph.toContinuousMap := f.toHomeomorph.isProperMap
+  have hr : IsRegularValue I I f.toHomeomorph.toContinuousMap (f x) :=
+    f.isLocalDiffeomorph.isRegularValue one_ne_zero (f x)
+  rw [degree_toHomologicalOrientation hE hE o o hp hr, Homeomorph.coe_toContinuousMap,
+    Diffeomorph.coe_toHomeomorph, Diffeomorph.degreeAtRegularValue_eq_degreeHom one_ne_zero o,
+    Diffeomorph.degreeHom_eq_orientationSign]
+
 /-- **The signed count of preimages computes the image of the fundamental class.** For a continuous
 map `f : M → N` between compact manifolds, with `N` preconnected, and a regular value `y` of `f`,
 `f_*[M] = (degreeAtRegularValue o o' f y) • [N]` in `Hₙ₊₁(N; ℤ)`, for the fundamental classes of
@@ -361,6 +380,19 @@ theorem _root_.Diffeomorph.mapFundamentalClass_toHomologicalOrientation [Compact
   refine (mapFundamentalClass_eq_degreeAtRegularValue_smul hE hF o o'
     (Φ.isLocalDiffeomorph.isRegularValue hk y)).trans ?_
   rw [Homeomorph.coe_toContinuousMap, Diffeomorph.coe_toHomeomorph, hdeg, one_smul]
+
+/-- **Inverses of orientation-preserving diffeomorphisms preserve fundamental classes.** If a
+`C^k` diffeomorphism `Φ : M ≃ N`, `k ≠ 0`, between compact manifolds with `M` preconnected
+preserves the orientations `o` and `o'` at every point, then its inverse carries the fundamental
+class of `N` to that of `M`. -/
+theorem _root_.Diffeomorph.mapFundamentalClass_symm_toHomologicalOrientation [CompactSpace M]
+    [CompactSpace N] [PreconnectedSpace M] {k : WithTop ℕ∞} (Φ : M ≃ₘ^k⟮I, J⟯ N) (hk : k ≠ 0)
+    (hΦ : ∀ x, IsOrientationPreservingAt o o' Φ x) :
+    (o'.toHomologicalOrientation hF).mapFundamentalClass hF Φ.toHomeomorph.symm.toContinuousMap =
+      (o.toHomologicalOrientation hE).fundamentalClass hE := by
+  rw [← Diffeomorph.symm_toHomeomorph]
+  exact Φ.symm.mapFundamentalClass_toHomologicalOrientation hF hE o' o hk
+    fun y ↦ (hΦ (Φ.symm y)).diffeomorph_symm hk
 
 end General
 
@@ -618,6 +650,29 @@ theorem exists_singularHomologyMap_int_eq_degreeAtRegularValue_smul {k : ℕ}
     (((singularHomologyFunctor (ModuleCat.{0} ℤ) (k + 1)).mapIso integralCoeffIso.symm).app
       (TopCat.of N)).toLinearEquiv.injective
   exact hinj ((hnat.trans h).trans (map_zsmul (ModuleCat.Hom.hom _) _ ν).symm)
+
+/-- **The mapping degree computes the image of an integral fundamental class, for any models.**
+Let `f : M → N` be a `C¹` map between compact connected boundaryless manifolds of dimension
+`k + 1`, modelled on any finite-dimensional real normed spaces, with orientations `o` and `o'`.
+Then `f` sends any integral fundamental class `μ` of `M` to `±` its mapping degree
+`TauCeti.degree o o' f` times any integral fundamental class `ν` of `N`. No regular value is
+named: by Sard's theorem `f` has one, and the mapping degree is the signed count of preimages
+there. -/
+theorem exists_singularHomologyMap_int_eq_degree_smul {k : ℕ}
+    (hW : finrank ℝ W = k + 1) (hW' : finrank ℝ W' = k + 1)
+    (o : Manifold.Orientation I M (Fin (k + 1))) (o' : Manifold.Orientation J N (Fin (k + 1)))
+    {f : C(M, N)} (hf : ContMDiff I J 1 f)
+    {μ : ((singularChains ℤ).obj (TopCat.of M)).homology (k + 1)}
+    (hμ : IsFundamentalClass (M := M) (N := ModuleCat.of ℤ ℤ) μ)
+    {ν : ((singularChains ℤ).obj (TopCat.of N)).homology (k + 1)}
+    (hν : IsFundamentalClass (M := N) (N := ModuleCat.of ℤ ℤ) ν) :
+    ∃ s : ℤ, (s = 1 ∨ s = -1) ∧
+      ContinuousMap.singularHomologyMap ℤ (k + 1) f μ = (s * degree o o' f) • ν := by
+  have h : ∃ y, IsRegularValue I J f y :=
+    (dense_isRegularValue (hW.trans hW'.symm) (hf.mdifferentiable one_ne_zero)).nonempty
+  rw [degree_eq_degreeAtRegularValue_choose h]
+  exact exists_singularHomologyMap_int_eq_degreeAtRegularValue_smul hW hW' o o' hf
+    h.choose_spec hμ hν
 
 end AnyModel
 

@@ -70,7 +70,7 @@ include hτ
 theorem generalLinearTangentMatrixLieHom_derivationComp_cocharacter_applyAddHom
     (ht : DynkinType.E7.Valid) (i : Fin 7) :
     GeneralLinear.tangentMatrixLieHom q
-        (derivationComp (τ.cocharacter (Finsupp.applyAddHom i).toMultiplicative)
+        (derivationComp (τ.cocharacter (FunLike.evalAddMonoidHom (Fin 7 →₀ ℤ) i).toMultiplicative)
           (MultiplicativeGroup.tangentLinearEquiv.symm (1 : R))) =
       Matrix.diagonal fun a ↦
         ((DynkinType.E7.simplyConnectedRootDatum ht).coroot'

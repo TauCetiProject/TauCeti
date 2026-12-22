@@ -58,9 +58,18 @@ dimension two that kernel vanishes identically, so the planar case is instead
 * `TauCeti.ballGreenKernel_eq_zero_of_norm_eq_one_left`,
   `TauCeti.ballGreenKernel_eq_zero_of_norm_eq_one_right`: vanishing when either argument lies on
   the unit sphere.
+* `TauCeti.tendsto_ballGreenKernel_of_norm_eq_one_right`: the kernel tends to `0` at every point
+  of the unit sphere.
 * `TauCeti.ballGreenKernel_pos`: positivity inside the ball outside dimension two.
 * `TauCeti.ballGreenKernel_le_newtonianKernel_sub`: outside dimension one, domination by the
   Newtonian kernel, since the corrector is nonnegative (`TauCeti.ballGreenCorrector_nonneg`).
+* `TauCeti.ballGreenCorrector_one`, `TauCeti.ballGreenKernel_one`: in dimension one, the
+  corrector is `-|1 - ⟪x, y⟫| / 2`, and the Green kernel is the classical
+  `(|1 - ⟪x, y⟫| - ‖y - x‖) / 2`.
+* `TauCeti.newtonianKernel_sub_lt_ballGreenKernel_one`: in dimension one, `Φ(y - x) < G(x, y)`
+  whenever `⟪x, y⟫ ≠ 1`, so domination fails at every pair of points of the ball;
+  `TauCeti.forall_ballGreenKernel_le_newtonianKernel_sub_iff`: the domination holds on the ball
+  exactly when `n ≠ 1`.
 * `TauCeti.abs_ballGreenKernel_le`: the bound `|G(x, y)| ≤ |Φ(y - x)| + |Φ(z)|`, `‖z‖ = 2`, off the
   diagonal of the ball, from the lower bound `TauCeti.newtonianKernel_le_ballGreenCorrector`.
 * `TauCeti.exists_abs_ballGreenKernel_le`: hence `|G(x, y)| ≤ |Φ(x - y)| + C` off the diagonal of
@@ -111,6 +120,13 @@ whenever one of `x`, `y` lies in the open unit ball and the other in the closed 
 theorem norm_sq_mul_norm_sq_sub_two_mul_inner_add_one_pos {x y : F} (h : ‖x‖ * ‖y‖ ≠ 1) :
     0 < ‖x‖ ^ 2 * ‖y‖ ^ 2 - 2 * ⟪x, y⟫_ℝ + 1 :=
   (sq_pos_iff.mpr (sub_ne_zero.mpr h.symm)).trans_le (one_sub_norm_mul_norm_sq_le x y)
+
+omit [InnerProductSpace ℝ F] in
+/-- If `x` lies in the open unit ball and `y` in the closed one, then `‖x‖ ‖y‖ ≠ 1`, so the
+reflection polynomial is positive at `(x, y)`. -/
+theorem norm_mul_norm_ne_one_of_norm_lt_one_of_norm_le_one {x y : F} (hx : ‖x‖ < 1)
+    (hy : ‖y‖ ≤ 1) : ‖x‖ * ‖y‖ ≠ 1 :=
+  ((mul_le_of_le_one_right (norm_nonneg x) hy).trans_lt hx).ne
 
 /-- On the unit sphere, the reflection polynomial is the squared distance to the pole. -/
 theorem norm_sub_sq_eq_of_norm_eq_one (x : F) {y : F} (hy : ‖y‖ = 1) :
@@ -229,6 +245,13 @@ theorem harmonicOnNhd_ballGreenCorrector {x : EuclideanSpace ℝ (Fin n)}
   exact harmonicAt_ballGreenCorrector
     (norm_sq_mul_norm_sq_sub_two_mul_inner_add_one_pos hxy.ne)
 
+/-- For a pole in the open unit ball, the corrector is harmonic on a neighbourhood of the closed
+unit ball. -/
+theorem harmonicOnNhd_ballGreenCorrector_closedBall {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x‖ < 1) :
+    HarmonicOnNhd (ballGreenCorrector n x) (closedBall 0 1) := fun _ hy =>
+  harmonicAt_ballGreenCorrector (norm_sq_mul_norm_sq_sub_two_mul_inner_add_one_pos
+    (norm_mul_norm_ne_one_of_norm_lt_one_of_norm_le_one hx (mem_closedBall_zero_iff.1 hy)))
+
 /-- The scalar identity turning the derivative of the corrector into the normalization of the
 derivative of the Newtonian kernel. -/
 private theorem inv_mul_div_two_mul_two (hn : n ≠ 2) (w : ℝ) :
@@ -315,6 +338,18 @@ theorem ballGreenKernel_def (x y : EuclideanSpace ℝ (Fin n)) :
     ballGreenKernel n x y = newtonianKernel n (y - x) - ballGreenCorrector n x y := by
   rw [ballGreenKernel]
 
+/-- In dimension two the normalizing constants of the Newtonian kernel and of the corrector are
+`0⁻¹ = 0`, so `TauCeti.ballGreenKernel 2` is the zero function. -/
+@[simp]
+theorem ballGreenKernel_two : ballGreenKernel 2 = 0 :=
+  funext₂ fun x y => by simp [ballGreenKernel_def, ballGreenCorrector_def]
+
+/-- In dimension zero the normalizing constants of the Newtonian kernel and of the corrector are
+`0⁻¹ = 0`, so `TauCeti.ballGreenKernel 0` is the zero function. -/
+@[simp]
+theorem ballGreenKernel_dim_zero : ballGreenKernel 0 = 0 :=
+  funext₂ fun x y => by simp [ballGreenKernel_def, ballGreenCorrector_def]
+
 /-- The Green kernel with pole `x`, as a function of the variable. -/
 private theorem ballGreenKernel_fun (x : EuclideanSpace ℝ (Fin n)) :
     ballGreenKernel n x = fun z => newtonianKernel n (z - x) - ballGreenCorrector n x z := by
@@ -349,6 +384,23 @@ theorem harmonicAt_ballGreenKernel {x y : EuclideanSpace ℝ (Fin n)} (hxy : y �
     HarmonicAt (ballGreenKernel n x) y := by
   rw [ballGreenKernel_fun]
   exact (harmonicAt_newtonianKernel_sub n hxy).sub (harmonicAt_ballGreenCorrector h)
+
+open Filter Topology in
+/-- The Green kernel of the unit ball with any pole `x` tends to `0` at every point `ξ` of the
+unit sphere. -/
+theorem tendsto_ballGreenKernel_of_norm_eq_one_right (x : EuclideanSpace ℝ (Fin n))
+    {ξ : EuclideanSpace ℝ (Fin n)} (hξ : ‖ξ‖ = 1) : Tendsto (ballGreenKernel n x) (𝓝 ξ) (𝓝 0) := by
+  rcases eq_or_ne ‖x‖ 1 with hx | hx
+  · -- For a pole on the sphere the kernel vanishes identically.
+    have h0 : ballGreenKernel n x = fun _ ↦ 0 :=
+      funext (ballGreenKernel_eq_zero_of_norm_eq_one_left hx)
+    rw [h0]
+    exact tendsto_const_nhds
+  have hξx : ξ ≠ x := fun h ↦ hx (h ▸ hξ)
+  have hpos : 0 < ‖x‖ ^ 2 * ‖ξ‖ ^ 2 - 2 * ⟪x, ξ⟫_ℝ + 1 :=
+    norm_sq_mul_norm_sq_sub_two_mul_inner_add_one_pos (by rw [hξ, mul_one]; exact hx)
+  simpa [ballGreenKernel_eq_zero_of_norm_eq_one_right x hξ] using
+    (harmonicAt_ballGreenKernel hξx hpos).1.continuousAt.tendsto
 
 /-- For a pole in the closed unit ball, the Green kernel is harmonic on the punctured open ball. -/
 theorem harmonicOnNhd_ballGreenKernel {x : EuclideanSpace ℝ (Fin n)} (hx : ‖x‖ ≤ 1) :
@@ -411,6 +463,52 @@ theorem ballGreenKernel_le_newtonianKernel_sub (hn : n ≠ 1) (x y : EuclideanSp
     ballGreenKernel n x y ≤ newtonianKernel n (y - x) := by
   rw [ballGreenKernel_def]
   exact sub_le_self _ (ballGreenCorrector_nonneg hn x y)
+
+/-- In dimension one the corrector of the Green kernel of the unit ball is `-|1 - ⟪x, y⟫| / 2`:
+on the line `⟪x, y⟫² = ‖x‖² ‖y‖²`, so the reflection polynomial is `(1 - ⟪x, y⟫)²`. -/
+theorem ballGreenCorrector_one (x y : EuclideanSpace ℝ (Fin 1)) :
+    ballGreenCorrector 1 x y = -|1 - ⟪x, y⟫_ℝ| / 2 := by
+  have hP : ‖x‖ ^ 2 * ‖y‖ ^ 2 - 2 * ⟪x, y⟫_ℝ + 1 = (1 - ⟪x, y⟫_ℝ) ^ 2 := by
+    have hxy : ⟪x, y⟫_ℝ = x 0 * y 0 := by simp [PiLp.inner_apply, mul_comm]
+    rw [hxy, EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq]
+    simp only [Fin.sum_univ_one]
+    ring
+  rw [ballGreenCorrector_def,
+    volume_real_ball_of_finrank_eq_one finrank_euclideanSpace_fin 0 zero_le_one, hP]
+  norm_num [← Real.sqrt_eq_rpow, Real.sqrt_sq_eq_abs, div_eq_inv_mul]
+
+/-- **The Green kernel of the unit interval.** In dimension one
+`G(x, y) = (|1 - ⟪x, y⟫| - ‖y - x‖) / 2`; for `x`, `y` in `(-1, 1)` this is the classical
+`(1 - x y - |x - y|) / 2`. -/
+theorem ballGreenKernel_one (x y : EuclideanSpace ℝ (Fin 1)) :
+    ballGreenKernel 1 x y = (|1 - ⟪x, y⟫_ℝ| - ‖y - x‖) / 2 := by
+  rw [ballGreenKernel_def, newtonianKernel_one, ballGreenCorrector_one]
+  ring
+
+/-- **In dimension one the Green kernel of the unit ball lies strictly above the Newtonian
+kernel**: `Φ(y - x) < G(x, y)` whenever `⟪x, y⟫ ≠ 1`, in particular for all `x`, `y` in the open
+unit ball. So the domination `G(x, y) ≤ Φ(y - x)` of
+`TauCeti.ballGreenKernel_le_newtonianKernel_sub` fails at every pair of points of the ball when
+`n = 1`: there `G(x, y) - Φ(y - x) = |1 - ⟪x, y⟫| / 2` is the negative of the corrector. -/
+theorem newtonianKernel_sub_lt_ballGreenKernel_one {x y : EuclideanSpace ℝ (Fin 1)}
+    (hxy : ⟪x, y⟫_ℝ ≠ 1) :
+    newtonianKernel 1 (y - x) < ballGreenKernel 1 x y := by
+  have h : 0 < |1 - ⟪x, y⟫_ℝ| := abs_pos.2 (sub_ne_zero.2 hxy.symm)
+  rw [ballGreenKernel_def, ballGreenCorrector_one]
+  linarith
+
+/-- **The Green kernel of the unit ball is dominated by the Newtonian kernel exactly outside
+dimension one.** `G(x, y) ≤ Φ(y - x)` for all `x`, `y` in the open unit ball of `ℝⁿ` if and only
+if `n ≠ 1`. In dimension two both kernels vanish identically, and the planar Green kernel
+`TauCeti.planarGreenKernel` built from the logarithmic kernel is not dominated either
+(`TauCeti.planarNewtonianKernel_sub_lt_planarGreenKernel_neg`). -/
+theorem forall_ballGreenKernel_le_newtonianKernel_sub_iff :
+    (∀ x y : EuclideanSpace ℝ (Fin n), ‖x‖ < 1 → ‖y‖ < 1 →
+      ballGreenKernel n x y ≤ newtonianKernel n (y - x)) ↔ n ≠ 1 := by
+  refine ⟨?_, fun hn x y _ _ => ballGreenKernel_le_newtonianKernel_sub hn x y⟩
+  rintro h rfl
+  have h0 : ‖(0 : EuclideanSpace ℝ (Fin 1))‖ < 1 := by simp
+  exact (newtonianKernel_sub_lt_ballGreenKernel_one (by simp)).not_ge (h 0 0 h0 h0)
 
 /-- The corrector is bounded below by the value of the Newtonian kernel at distance `2` whenever
 `‖x‖ ‖y‖ < 1`: outside dimension two the corrector is the radially decreasing profile of `Φ` at

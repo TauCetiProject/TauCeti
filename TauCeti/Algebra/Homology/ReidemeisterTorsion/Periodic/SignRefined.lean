@@ -63,6 +63,13 @@ isomorphisms. Hence an identity between componentwise sign-refined torsions up t
 gives the same identity between componentwise torsions up to such an element `ε`
 (`HomologicalComplex.exists_componentwiseParityTorsion_eq_mul_of_signRefined`).
 
+Since the ranks of the differentials do not depend on the bases, the componentwise sign-refined
+torsion changes under a change of bases by the same determinants as the componentwise torsion. So
+its class modulo signed deck monomials (`TauCeti.TorsionClass`) does not change when the bases are
+reordered or rescaled by signed deck monomials, or transported along an isomorphism of complexes
+that matches the bases up to signed deck monomials
+(`TauCeti.TorsionClass.mk_componentwiseSignRefinedParityTorsion_eq_of_iso`).
+
 ## Main definitions
 
 * `HomologicalComplex.signRefinedParityTorsion`: the sign-refined torsion of a based two-periodic
@@ -101,6 +108,10 @@ gives the same identity between componentwise torsions up to such an element `ε
   `HomologicalComplex.componentwiseSignRefinedParityTorsion_reindex`,
   `HomologicalComplex.componentwiseSignRefinedParityTorsion_map`: invariance under a change of
   coefficient ring preserving the matrices, reordering of the bases, and isomorphisms.
+* `TauCeti.TorsionClass.mk_componentwiseSignRefinedParityTorsion_eq_of_mk_det_eq_one`,
+  `TauCeti.TorsionClass.mk_componentwiseSignRefinedParityTorsion_eq_of_iso`,
+  `TauCeti.TorsionClass.mk_componentwiseSignRefinedParityTorsion_reindex`: the class modulo signed
+  deck monomials does not depend on bases chosen up to signed deck monomials and their order.
 
 ## References
 
@@ -495,3 +506,66 @@ theorem componentwiseSignRefinedParityTorsion_map
 end Componentwise
 
 end HomologicalComplex
+
+namespace TauCeti.TorsionClass
+
+/-! ### Classes of sign-refined torsions modulo signs and deck monomials -/
+
+open HomologicalComplex
+
+variable {G A Q : Type*} [Group G] [CommRing A] [CommRing Q] [IsArtinianRing Q] [IsReduced Q]
+  {m : G →* Aˣ} {m' : G →* Qˣ} {f : A →+* Q}
+
+/-- **Classes of sign-refined torsions do not depend on bases chosen up to signed deck
+monomials.** If the determinant of each `c' i` with respect to `c i` has trivial class, that is,
+is a signed deck monomial of `A`, then the componentwise sign-refined torsions of a based
+two-periodic complex in the bases `c` and `c'` have the same class modulo the signed deck
+monomials of `Q`, for a ring homomorphism `f : A →+* Q` sending deck monomials to deck
+monomials. -/
+theorem mk_componentwiseSignRefinedParityTorsion_eq_of_mk_det_eq_one
+    {C : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod 2))} {n : ZMod 2 → ℕ}
+    {c c' : ∀ i, Basis (Fin (n i)) A (C.X i)} (hf : ∀ g, Units.map f (m g) = m' g)
+    (h : ∀ i, mk m ((c i).det (c' i)) = 1) :
+    mk m' (C.componentwiseSignRefinedParityTorsion c' f) =
+      mk m' (C.componentwiseSignRefinedParityTorsion c f) := by
+  -- The inverse change of bases has trivial class as well.
+  have h₁ : mk m ((c' 1).det (c 1)) = 1 := by
+    rw [← (c 1).det_inv (c' 1), mk_coe_eq_one_iff]
+    exact inv_mem ((mk_coe_eq_one_iff m _).1 (h 1))
+  rw [componentwiseSignRefinedParityTorsion_eq_mul_det (c := c) c', map_mul, map_mul,
+    ← map_mk f hf, ← map_mk f hf, h 0, h₁, map_one, mul_one, mul_one]
+
+/-- **Sign-refined torsion classes of isomorphic based complexes.** Let `e : C ≅ D` be an
+isomorphism of two-periodic complexes with bases `c` and `c'`, which sends each basis vector
+`c i j` to a signed deck monomial times the basis vector `c' i (τ i j)`, along bijections `τ i` of
+the index sets. Then the componentwise sign-refined torsions of `(C, c)` and `(D, c')` have the
+same class modulo the signed deck monomials of `Q`, for a ring homomorphism `f : A →+* Q` sending
+deck monomials to deck monomials. -/
+theorem mk_componentwiseSignRefinedParityTorsion_eq_of_iso
+    {C D : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod 2))} {n n' : ZMod 2 → ℕ}
+    {c : ∀ i, Basis (Fin (n i)) A (C.X i)} {c' : ∀ i, Basis (Fin (n' i)) A (D.X i)}
+    (hf : ∀ g, Units.map f (m g) = m' g) (e : C ≅ D) (τ : ∀ i, Fin (n i) ≃ Fin (n' i))
+    {u : ∀ i, Fin (n i) → Aˣ} (hu : ∀ i j, u i j ∈ signedMonomialSubgroup m)
+    (he : ∀ i j, (e.hom.f i).hom (c i j) = (u i j : A) • c' i (τ i j)) :
+    mk m' (D.componentwiseSignRefinedParityTorsion c' f) =
+      mk m' (C.componentwiseSignRefinedParityTorsion c f) := by
+  obtain rfl : n = n' := funext fun i ↦ by simpa using Fintype.card_congr (τ i)
+  rw [← componentwiseSignRefinedParityTorsion_map (c := c) (f := f) e]
+  refine mk_componentwiseSignRefinedParityTorsion_eq_of_mk_det_eq_one hf fun i ↦ ?_
+  -- The bases `c'` are the transported bases `c` up to signed deck monomials and the bijections.
+  refine mk_det_eq_one_of_eq_smul _ (τ i).symm (u := fun j ↦ (u i ((τ i).symm j))⁻¹)
+    (fun j ↦ inv_mem (hu i _)) fun j ↦ ?_
+  rw [Basis.map_apply, Iso.toLinearEquiv_apply, Hom.isoApp_hom, he, smul_smul,
+    Equiv.apply_symm_apply, Units.inv_mul, one_smul]
+
+/-- **Reordering bases.** Reordering the bases of a based two-periodic complex by permutations
+`π i` does not change the class of its componentwise sign-refined torsion modulo signed deck
+monomials: the sign-refined torsion only changes by the signs of the permutations. -/
+theorem mk_componentwiseSignRefinedParityTorsion_reindex
+    {C : HomologicalComplex (ModuleCat A) (ComplexShape.up (ZMod 2))} {n : ZMod 2 → ℕ}
+    (c : ∀ i, Basis (Fin (n i)) A (C.X i)) (π : ∀ i, Equiv.Perm (Fin (n i))) (f : A →+* Q) :
+    mk m' (C.componentwiseSignRefinedParityTorsion (fun i ↦ (c i).reindex (π i)) f) =
+      mk m' (C.componentwiseSignRefinedParityTorsion c f) := by
+  rw [componentwiseSignRefinedParityTorsion_reindex, map_mul, mk_intCast_units, mul_one]
+
+end TauCeti.TorsionClass

@@ -135,7 +135,8 @@ theorem spec_map_rootProductCoordinateMap (l : List (Fin t.numRoots)) :
     (MvPolynomial {γ // γ ∈ l} ℤ) ((GeneralLinear.groupSchemePointMulEquiv D.dim _).symm p)
   have he := congrArg (fun z ↦ z.left)
     ((GeneralLinear.groupSchemePointMulEquiv D.dim _).apply_symm_apply p)
-  simpa only [rootProductCoordinateMap] using! h.symm.trans he
+  rw [rootProductCoordinateMap, AlgHom.toRingHom_eq_coe]
+  exact h.symm.trans he
 
 /-- Ordered multiplication of distinct roots positive for a common rational degree is a
 closed immersion into the group scheme of the Chevalley datum. -/
@@ -152,7 +153,7 @@ theorem isClosedImmersion_rootProduct_of_degree
   have hp : IsClosedImmersion
       (t.rootProductParametersPoint l ≫ D.rootProduct l ≫ D.groupSchemeι.hom.hom).left := by
     rw [← D.spec_map_rootProductCoordinateMap]
-    exact @IsClosedImmersion.comp _ _ _ _ _ hs inferInstance
+    exact (MorphismProperty.cancel_right_of_respectsIso @IsClosedImmersion _ _).mpr hs
   have hGL : IsClosedImmersion ((D.rootProduct l).left ≫ D.groupSchemeι.hom.hom.left) := by
     rw [← MorphismProperty.cancel_left_of_respectsIso @IsClosedImmersion
       (t.rootProductParametersPoint l).left]

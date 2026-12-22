@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Group.Subgroup.Ker
 public import Mathlib.SetTheory.Cardinal.Finite
 -- Proof-only: `smulAddHom`, the `n • ·` homomorphism the zsmul case is read through.
 import Mathlib.Algebra.Module.End
+import Mathlib.Algebra.BigOperators.Field
 -- Proof-only: `Set.Finite.preimage'`, for the kernel of a composite.
 import Mathlib.Data.Set.Finite.Lattice
 import TauCeti.Algebra.BigOperators.Finset.Filter
@@ -47,6 +48,8 @@ and the reindexing results therefore take a point in the fiber as an argument.
 * `AddMonoidHom.apply_eq_apply_iff_exists_vadd_eq` (and
   `MonoidHom.apply_eq_apply_iff_exists_smul_eq`): the fibers are the orbits of the kernel, acting
   by translation.
+* `AddMonoidHom.existsUnique_preimage_iff_ker_eq_bot` (and its multiplicative form):
+  an inhabited fiber is unique exactly when the kernel is trivial.
 * `AddMonoidHom.card_fiber_eq_card_ker` (and `MonoidHom.card_fiber_eq_card_ker`): a nonempty
   fiber has as many elements as the kernel.
 * `AddMonoidHom.natCard_fiber_eq_ite` (and `MonoidHom.natCard_fiber_eq_ite`): the fiber over `b`
@@ -121,6 +124,41 @@ theorem MonoidHom.subtypeFiberEquivKer_symm_apply {G H : Type*} [Group G] [MulOn
     (f : G →* H) {b : H} {a : G} (ha : f a = b) (t : f.ker) :
     (((f.subtypeFiberEquivKer ha).symm t : {x : G // f x = b}) : G) = a * (t : G) := by
   simp [MonoidHom.subtypeFiberEquivKer]
+
+namespace MonoidHom
+
+/-- An inhabited fiber of a homomorphism from a group is unique precisely when its kernel
+is trivial. No inverse, cancellation, or associativity assumption is needed on the codomain. -/
+@[to_additive /-- An inhabited fiber of an additive homomorphism from a group is unique
+precisely when its kernel is trivial. The codomain only needs addition with zero. -/]
+theorem existsUnique_preimage_iff_ker_eq_bot
+    {G M : Type*} [Group G] [MulOneClass M] (f : G →* M) {y : M}
+    (hy : y ∈ Set.range f) : (∃! x, f x = y) ↔ f.ker = ⊥ := by
+  obtain ⟨a, ha⟩ := hy
+  constructor
+  · intro h
+    have hFiber : Subsingleton {x : G // f x = y} :=
+      ⟨fun x z ↦ Subtype.ext (h.unique x.property z.property)⟩
+    have hKer : Subsingleton f.ker :=
+      (f.subtypeFiberEquivKer ha).subsingleton_congr.mp hFiber
+    exact @Subgroup.eq_bot_of_subsingleton _ _ f.ker hKer
+  · intro hker
+    exact (f.ker_eq_bot_iff.mp hker).existsUnique_iff_exists.mpr ⟨a, ha⟩
+
+/-- Without a range hypothesis, existence and a trivial kernel are separate requirements. -/
+@[to_additive /-- Without a range hypothesis, existence and a trivial additive kernel are
+separate requirements. -/]
+theorem existsUnique_preimage_iff_mem_range_and_ker_eq_bot
+    {G M : Type*} [Group G] [MulOneClass M] (f : G →* M) (y : M) :
+    (∃! x, f x = y) ↔ y ∈ Set.range f ∧ f.ker = ⊥ := by
+  constructor
+  · intro h
+    have hy : y ∈ Set.range f := ⟨h.choose, h.choose_spec.1⟩
+    exact ⟨hy, (f.existsUnique_preimage_iff_ker_eq_bot hy).mp h⟩
+  · rintro ⟨hy, hker⟩
+    exact (f.existsUnique_preimage_iff_ker_eq_bot hy).mpr hker
+
+end MonoidHom
 
 /-- **The fibers are the orbits of the kernel**, acting by left multiplication: `f x = f y`
 exactly when `y = k * x` for some `k` in the kernel. -/
@@ -278,6 +316,17 @@ theorem AddMonoidHom.expect_comp_of_surjective {G H M : Type*} [AddGroup G] [Add
   rw [Finset.expect, Finset.expect, f.sum_comp_of_surjective hf, Finset.card_univ,
     Finset.card_univ, h_card, Nat.cast_mul, mul_inv_rev, mul_smul,
     ← Nat.cast_smul_eq_nsmul ℚ≥0, inv_smul_smul₀ h_ker]
+
+open Finset in
+/-- A surjective homomorphism sends the uniform mass function to the uniform mass function. -/
+theorem AddMonoidHom.sum_fiber_one_div_card_of_surjective {G H : Type*} [AddGroup G]
+    [AddZeroClass H] [Fintype G] [Fintype H] [DecidableEq H] (f : G →+ H)
+    (hf : Function.Surjective f)
+    (K : Type*) [Semifield K] [CharZero K] (y : H) :
+    ∑ x with f x = y, (1 : K) / Fintype.card G = 1 / (Fintype.card H : K) := by
+  have h := f.expect_comp_of_surjective hf (fun z ↦ if z = y then (1 : K) else 0)
+  simpa only [Fintype.expect_eq_sum_div_card, sum_ite_eq', mem_univ, ite_true,
+    ← sum_filter, sum_div] using h
 
 namespace TauCeti
 

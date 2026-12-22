@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Level
 public import TauCeti.RingTheory.WittVector.RegularSequence
 
+import Mathlib.RingTheory.WittVector.Complete
 import Mathlib.RingTheory.WittVector.Identities
 import TauCeti.RingTheory.Regular.PrimePair
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
@@ -38,6 +39,8 @@ it is not a unit.
   on `W(S) ⧸ (ξ)`.
 * `TauCeti.Perfectoid.isWeaklyRegular_natCast_xi`: over any perfect ring `S` of characteristic `p`,
   if `ξ` is regular modulo `p` in `W(S)`, then `[p, ξ]` is a weakly regular sequence on `W(S)`.
+* `TauCeti.Perfectoid.isSMulRegular_xi`: `ξ` is regular modulo `p` when `ε ^ (1 / p) - 1` is a
+  nonzerodivisor of `S`.
 * `PreTilt.isRegular_natCast_mu`, `PreTilt.isRegular_natCast_xi`,
   `PreTilt.isRegular_natCast_xiTilde`, `PreTilt.isRegular_natCast_xiLevel`,
   `PreTilt.isRegular_natCast_xiTildeLevel`: the regular pairs.
@@ -113,6 +116,31 @@ theorem isWeaklyRegular_natCast_xi (p : ℕ) [Fact p.Prime] {S : Type*} [CommRin
           Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
         exact h)))
 
+/-- `ξ` is regular modulo `p` when `ε ^ (1 / p) - 1` is a nonzerodivisor of `S`. Under
+`W(S) ⧸ p ≃+* S` the image of `ξ` is `∑_{j < p} ε ^ (j / p)`, and multiplying it by
+`ε ^ (1 / p) - 1` gives `(ε ^ (1 / p) - 1) ^ p`. -/
+theorem isSMulRegular_xi (p : ℕ) [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p]
+    [PerfectRing S p] (ε : S)
+    (hε : (_root_.frobeniusEquiv S p).symm ε - 1 ∈ nonZeroDivisors S) :
+    IsSMulRegular (WittVector p S ⧸ Ideal.span {(p : WittVector p S)})
+      (xi p ε) := by
+  set x := (_root_.frobeniusEquiv S p).symm ε
+  have hc : constantCoeff (xi p ε) = ∑ j ∈ Finset.range p, x ^ j := by
+    simp only [xi_eq, map_sum, map_pow]
+    simp [x, teichmuller_coeff_zero]
+  have hmem : ∑ j ∈ Finset.range p, x ^ j ∈ nonZeroDivisors S := by
+    have h : (x - 1) * ∑ j ∈ Finset.range p, x ^ j = (x - 1) ^ p := by
+      rw [mul_geom_sum, sub_pow_char, one_pow]
+    exact (mul_mem_nonZeroDivisors.mp (h ▸ pow_mem hε p)).2
+  intro a b hab
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
+  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
+  simp only [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul] at hab
+  have h : constantCoeff (xi p ε * a) = constantCoeff (xi p ε * b) :=
+    congrArg (quotientPEquiv (p := p) (k := S)) hab
+  rw [map_mul, map_mul, hc, mul_cancel_left_mem_nonZeroDivisors hmem] at h
+  exact (quotientPEquiv (p := p) (k := S)).injective h
+
 end TauCeti.Perfectoid
 
 namespace PreTilt
@@ -123,6 +151,15 @@ section RegularPairs
 
 variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [IsDomain A] [Fact ¬IsUnit (p : A)]
   [IsAdicComplete (Ideal.span {(p : A)}) A]
+
+/-- In the tilt of a domain, `ξ` is regular modulo `p` if the inverse Frobenius
+of `ε` does not untilt to one. -/
+theorem isSMulRegular_xi_of_untilt_ne_one (ε : PreTilt A p)
+    (hε : untilt ((_root_.frobeniusEquiv (PreTilt A p) p).symm ε) ≠ 1) :
+    IsSMulRegular (WittVector p (PreTilt A p) ⧸ Ideal.span {(p : WittVector p (PreTilt A p))})
+      (xi p ε) :=
+  isSMulRegular_xi p ε (mem_nonZeroDivisors_of_ne_zero
+    (sub_ne_zero.mpr fun h ↦ hε (by rw [h, map_one])))
 
 /-- **The regular pair `(p, μ)`.** -/
 theorem isRegular_natCast_mu (ε : PreTilt A p)

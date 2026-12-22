@@ -20,10 +20,11 @@ the curve to the centre `x` stays in `Ω`, so it avoids every point outside `Ω`
 This discharges the null-homology hypothesis carried by the homology form of Cauchy's theorem for
 cycles and by everything built on it, on the domains that ordinary applications supply — a disc, a
 half-plane, a strip, a rectangle, the slit plane. Star-shapedness is a condition on the *domain*
-alone. For a single piecewise-`C¹` loop, the homotopy route,
-`TauCeti.Contour.isNullHomologous_of_pathHomotopy_refl`, covers strictly more domains, but asks the
-caller to exhibit a homotopy contracting that loop; a star-shaped domain supplies one for free, and
-this file covers cycles of absolutely continuous curves, which that route does not.
+alone. For a single absolutely continuous loop, the homotopy route,
+`AbsolutelyContinuousOnInterval.isNullHomologous_of_pathHomotopy_refl`, covers strictly more
+domains, but asks the caller to exhibit a homotopy contracting that loop; a star-shaped domain
+supplies one for free, and this file covers cycles of absolutely continuous curves, which that
+route does not.
 
 ## Main results
 

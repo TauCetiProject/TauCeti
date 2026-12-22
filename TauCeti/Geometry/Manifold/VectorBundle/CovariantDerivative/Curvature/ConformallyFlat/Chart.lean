@@ -479,7 +479,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M] [IsManifold I ∞ M]
 
-/-! ### Locality and pullback invariance of `IsLocallyConformallyFlat` -/
+/-! ### Transport along local isometries and pullback invariance of `IsLocallyConformallyFlat` -/
 
 open scoped TauCeti in
 /-- **Transporting conformal flatness along a local Riemannian isometry.** If an open neighbourhood
@@ -580,23 +580,6 @@ theorem exists_eventually_curvatureTensor_rescale_eq_zero_of_isLocalRiemannianIs
       ⟨y, hy⟩).2
     ((hf₁.curvatureTensor_eq_zero_iff ⟨y, hy⟩).1 (hUW_flat _ hyW₁))
 
-/-- **Locality of `IsLocallyConformallyFlat` on open covers.** A smooth Riemannian metric `g` is
-locally conformally flat if and only if every point belongs to an open subset `W` on which the
-restricted metric `g|_W` is locally conformally flat. -/
-theorem isLocallyConformallyFlat_iff_forall_exists_opens
-    (g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x)) :
-    g.IsLocallyConformallyFlat ↔
-      ∀ x : M, ∃ W : Opens M, x ∈ W ∧ (g.restrictOpenTangentSpace W).IsLocallyConformallyFlat := by
-  refine ⟨fun hg x ↦ ⟨⊤, trivial, hg.restrictOpenTangentSpace ⊤⟩, fun h ↦ ?_⟩
-  rw [g.isLocallyConformallyFlat_iff]
-  intro x
-  obtain ⟨W, hxW, hgW⟩ := h x
-  exact g.exists_eventually_curvatureTensor_rescale_eq_zero_of_isLocalRiemannianIsometry hxW
-    (g.restrictOpenTangentSpace W) hgW
-    (letI : RiemannianBundle (fun y : W ↦ TangentSpace I y) :=
-      ⟨(g.restrictOpenTangentSpace W).toRiemannianMetric⟩
-     TauCeti.IsLocalRiemannianIsometry.id I W)
-
 /-- Pulling back a locally conformally flat metric along a smooth map whose differential is
 invertible at every point yields a locally conformally flat metric. -/
 theorem IsLocallyConformallyFlat.pullback_of_isInvertible
@@ -676,9 +659,7 @@ theorem IsLocallyConformallyFlat.exists_partialDiffeomorph_ball_of_isInteriorPoi
     TauCeti.exists_riemannianIsometry_ball_of_eventually_curvatureTensor_eq_zero_of_isInteriorPoint
       hx₀ hflat hU L
   have hW : Nonempty W := ⟨⟨x₀, hx₀W⟩⟩
-  have hB : Nonempty (⟨Metric.ball (0 : F) r, Metric.isOpen_ball⟩ : Opens F) :=
-    ⟨Ψ ⟨x₀, hx₀W⟩⟩
-  let e := Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hW hB
+  let e := Ψ.toDiffeomorph.toPartialDiffeomorph.liftOpens hW
   have he_src : e.source = W := by
     simp [e, Diffeomorph.toPartialDiffeomorph_toPartialEquiv]
   have he_tgt : e.target = Metric.ball 0 r := by
@@ -695,7 +676,7 @@ theorem IsLocallyConformallyFlat.exists_partialDiffeomorph_ball_of_isInteriorPoi
   have hinner_eq :
       ⟪mfderiv I 𝓘(ℝ, F) e y u, mfderiv I 𝓘(ℝ, F) e y v⟫_ℝ = f y * g.inner y u v := by
     calc ⟪mfderiv I 𝓘(ℝ, F) e y u, mfderiv I 𝓘(ℝ, F) e y v⟫_ℝ
-        = ⟪u, v⟫_ℝ := Ψ.inner_mfderiv_liftOpens hW hB hyW u v
+        = ⟪u, v⟫_ℝ := Ψ.inner_mfderiv_liftOpens hyW u v
       _ = g₁.inner y u v := inner_riemannianBundle g₁ y u v
       _ = f y * g.inner y u v := g.rescale_inner f hf hf_pos y u v
   rw [hinner_eq, inv_mul_cancel_left₀ (hf_pos y).ne']

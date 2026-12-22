@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.Commensurable
 
 /-!
-# Commensurators: the whole group, and transport along injective homomorphisms
+# Commensurators: the whole group, intersections, and transport along injective homomorphisms
 
 The commensurator of a subgroup `H` of `G` is all of `G` exactly when every conjugate `g H g⁻¹`
 meets `H` in a subgroup of finite index in `H`. Commensurability of `g H g⁻¹` with `H` also asks
@@ -27,17 +27,37 @@ has finite index relative to the commensurator of `f(H)` (for instance, finite i
 `PSL(2, ℝ)` is compared with the commensurator of its image in `PGL(2, ℝ)`, where the image of
 `PSL(2, ℝ)` has index two.
 
+Intersections of commensurable subgroups are commensurable: if `A, B` and `C, D` are
+commensurable, so are `A ⊓ C` and `B ⊓ D`. Consequently an element commensurating both `L` and `H`
+commensurates `L ⊓ H`, and since every subgroup lies in its own commensurator, `L` commensurates
+`L ⊓ H` as soon as it commensurates `H`. This is how a level `L ⊓ U` cut out of a subgroup `L` by
+a compact open subgroup `U` of a topological group is seen to be commensurated by `L`.
+
 ## Main results
 
 * `Subgroup.Commensurable.commensurator_eq_top_iff`: `commensurator H = ⊤` if and only if
   `g H g⁻¹ ∩ H` has finite index in `H` for every `g`.
+* `Subgroup.Commensurable.inf`: `A ⊓ C` and `B ⊓ D` are commensurable if `A, B` and `C, D` are.
+* `Subgroup.le_commensurator`: `H ≤ commensurator H`.
+* `Subgroup.commensurator_inf_commensurator_le_commensurator_inf`:
+  `commensurator L ⊓ commensurator H ≤ commensurator (L ⊓ H)`.
 * `Subgroup.Commensurable.comap_commensurator_map`: for injective `f`, the preimage of the
   commensurator of `f(H)` is the commensurator of `H`.
+* `Subgroup.Commensurable.comap_commensurator_le`: for any `f : G →* G'`, the preimage of the
+  commensurator of `H'` lies in the commensurator of the preimage of `H'`.
 * `Subgroup.Commensurable.map_commensurator`: for injective `f`, the image of the commensurator of
   `H` is the part of the commensurator of `f(H)` lying in the range of `f`.
 * `Subgroup.IsFiniteRelIndex.map_commensurator`: if `H` has finite index in its commensurator and
   `f` is injective with range of finite index relative to the commensurator of `f(H)`, then `f(H)`
   has finite index in its commensurator.
+
+## References
+
+* https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
+  it descends from https://github.com/lsernau/grh-lean): `Subgroup.Commensurable.inf` generalises
+  the relative-index argument of the anonymous instance at the end of
+  `src/Lib/Shimura/HeckeTower/Model.lean`, that `(levelGU n 𝔪).subgroupOf (levelGU n 𝔑)` has
+  finite index, where each level is an intersection with `GU`.
 -/
 
 public section
@@ -71,13 +91,53 @@ theorem comap_commensurator_map (hf : Function.Injective f) (H : Subgroup G) :
     simp [pointwise_smul_def]
   rw [mem_comap, commensurator_mem_iff, commensurator_mem_iff, hconj, map_injective_iff hf]
 
+/-- **Commensurating a preimage.** Along any homomorphism `f : G →* G'`, if `f g` commensurates a
+subgroup `H'` of `G'`, then `g` commensurates its preimage `f⁻¹(H')`. -/
+theorem comap_commensurator_le (f : G →* G') (H' : Subgroup G') :
+    (commensurator H').comap f ≤ commensurator (H'.comap f) := by
+  intro g hg
+  have hconj : MulAut.conj g • H'.comap f = (MulAut.conj (f g) • H').comap f := by
+    ext x
+    simp [mem_pointwise_smul_iff_inv_smul_mem, MulAut.inv_def]
+  rw [commensurator_mem_iff, hconj]
+  exact ((commensurator_mem_iff H' (f g)).1 hg).comap f
+
 /-- Along an injective homomorphism `f`, the image of the commensurator of `H` consists of the
 elements of the range of `f` that commensurate `f(H)`. -/
 theorem map_commensurator (hf : Function.Injective f) (H : Subgroup G) :
     (commensurator H).map f = f.range ⊓ commensurator (H.map f) := by
   rw [← map_comap_eq, comap_commensurator_map hf]
 
+/-- **Intersections of commensurable subgroups are commensurable**: if `A` and `B` are
+commensurable and `C` and `D` are commensurable, then so are `A ⊓ C` and `B ⊓ D`. -/
+theorem inf {A B C D : Subgroup G} (hAB : Commensurable A B) (hCD : Commensurable C D) :
+    Commensurable (A ⊓ C) (B ⊓ D) :=
+  ⟨have := hAB.1; have := hCD.1
+    .inf (isFiniteRelIndex_of_le_right A inf_le_left) (isFiniteRelIndex_of_le_right C inf_le_right),
+  have := hAB.2; have := hCD.2
+    .inf (isFiniteRelIndex_of_le_right B inf_le_left) (isFiniteRelIndex_of_le_right D inf_le_right)⟩
+
 end Subgroup.Commensurable
+
+namespace Subgroup
+
+open Subgroup.Commensurable
+
+variable {G : Type*} [Group G]
+
+/-- **A subgroup lies in its own commensurator**: conjugation by an element of `H` fixes `H`. -/
+theorem le_commensurator (H : Subgroup G) : H ≤ commensurator H := fun g hg ↦
+  (commensurator_mem_iff H g).mpr (by simpa only [conj_smul_eq_self_of_mem hg] using .refl H)
+
+/-- **The commensurator of an intersection**: an element commensurating both `L` and `H` also
+commensurates `L ⊓ H`. -/
+theorem commensurator_inf_commensurator_le_commensurator_inf (L H : Subgroup G) :
+    commensurator L ⊓ commensurator H ≤ commensurator (L ⊓ H) := fun g hg ↦ by
+  rw [commensurator_mem_iff, smul_inf]
+  exact ((commensurator_mem_iff L g).mp (mem_inf.mp hg).1).inf
+    ((commensurator_mem_iff H g).mp (mem_inf.mp hg).2)
+
+end Subgroup
 
 namespace Subgroup.IsFiniteRelIndex
 

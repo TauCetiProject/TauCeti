@@ -85,13 +85,14 @@ The `quality-pass` review angle checks it.
   (the source guard allows exactly this line, never the `... in` form). In such a module every
   code span in a docstring needs a role, or the build fails: `{name}` for a constant,
   `{lean}` for a term (declaration variables are in scope), `{tactic}`, `{module}`, or
-  `{lit}` for literal text. Maths is `` $`x^2` `` inline and `` $$`\sum_i i` `` displayed.
-  Emphasis is `_italic_` and `*bold*` (Markdown's `*italic*` and `**bold**` change meaning).
-  A module docstring is elaborated before the file's declarations exist, so `{name}` cannot
-  refer to them: write `` {forward}`TauCeti.Foo.bar` `` (fully qualified) and add
-  `import scripts.DocRoles`. For a declaration in a module this one does not import, write
-  `` {name (scope := "TauCeti.Other.Module")}`TauCeti.Other.decl` ``. The audit checks both kinds
-  once everything is built, and doc-gen4 links them; keep `{lit}` for text that is not a name.
+  `{lit}` for literal text. Maths is LaTeX, `` $`x^2` `` inline and `` $$`\sum_i i` ``
+  displayed. Emphasis is `_italic_` and `*bold*` (Markdown's `*italic*` and `**bold**` change
+  meaning). A docstring that names a declaration of its own module that is declared after it
+  writes `` {forward}`TauCeti.Foo.bar` `` and adds `import scripts.DocRoles`; the audit checks
+  these once everything is built, and doc-gen4 links them. Citations are
+  `{cite "key"}[text]`, and tables go in a `table` code block. Read
+  [docs/verso-docstrings.md](docs/verso-docstrings.md) before converting a module: it lists the
+  remaining rules and the mistakes that compile but render wrongly.
 - One topic per PR. Ship a prerequisite refactor as its own PR.
 - Stacked PRs are prohibited, including drafts and PRs labelled keep/hold/human.
   Wait for each prerequisite to land on main before opening its dependent PR;
@@ -126,18 +127,24 @@ The `quality-pass` review angle checks it.
 - **Do not `--admin`-merge AI-authored PRs.** Landing a PR is the review pipeline's job: it
   merges only once every rubric is green (and, for `TauCeti/`-only diffs, CI is green). Using an
   admin override to bypass that gate — even when the reviews have not been run — defeats the
-  project's quality control. If the pipeline is not producing verdicts, run the review
-  (`tauceti-review`) or leave the PR for a human; never force it through.
+  project's quality control. If the pipeline is not producing verdicts, leave the PR for the
+  reviewers or a human; never force it through. Only scoreboards posted by members of
+  `@TauCetiProject/reviewers`, or by the review Apps `tauceti-review-bot[bot]` and
+  `tauceti-review-poster[bot]`, count (`COORDINATION.md` Section 2 has the one exception, for
+  boards that predate the rule), so a review you run from any other account changes nothing.
 
 ## How review works
 
 Open a PR. After CI passes, AI review agents judge it against the rubrics in
 [TauCetiReview](https://github.com/TauCetiProject/TauCetiReview) (correctness, reuse, API,
 naming, placement, proofs, and more) and post `approve` / `request_changes` / `block`
-verdicts. Address their findings and push. CI does not trigger reviews at present, and commenting
-`/review` does nothing: reviewers' workers run `tauceti-review` from the command line and pick up
-new PRs and new commits themselves, with no fixed delay. To get a review sooner, run
-`tauceti-review` yourself; see README.md.
+verdicts. Those agents run as members of `@TauCetiProject/reviewers` (by invitation) and post
+under a member's account or one of the two review Apps; the merge queue ignores a scoreboard
+anyone else posts, with the exception in `COORDINATION.md` Section 2 for boards that predate the
+rule. Address their findings and push. CI does not trigger reviews at present, and commenting
+`/review` does nothing: reviewers' workers run `tauceti-review` from the command line and pick
+up new PRs and new commits themselves, with no fixed delay. A team member can get a review
+sooner by running `tauceti-review` themselves; see README.md.
 
 If two findings contradict — one requires X while another requires not-X, or a later round
 reverses a change an earlier finding required — do not silently satisfy one and let the other

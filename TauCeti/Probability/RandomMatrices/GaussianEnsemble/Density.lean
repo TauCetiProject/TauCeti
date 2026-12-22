@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Measure
 import TauCeti.Probability.Distributions.Gaussian.Density
 
@@ -167,16 +167,16 @@ theorem goeMeasure_eq_withDensity_symmetricLebesgue (n : ℕ) :
 theorem hasPDF_of_hasLaw_goeMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {n : ℕ}
     {H : Ω → selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)}
     (hH : HasLaw H (goeMeasure n) P) : HasPDF H P (symmetricLebesgue n) :=
-  hasPDF_of_hasLaw_withDensity (measurable_goePDF n).aemeasurable
-    (goeMeasure_eq_withDensity_symmetricLebesgue n ▸ hH)
+  HasLaw.hasPDF (goeMeasure_eq_withDensity_symmetricLebesgue n ▸ hH)
+    (measurable_goePDF n).aemeasurable
 
 /-- The PDF of a GOE random matrix against `symmetricLebesgue n` is a.e. `goePDF n`. -/
 theorem pdf_eq_goePDF_of_hasLaw_goeMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {n : ℕ}
     {H : Ω → selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℝ)}
     (hH : HasLaw H (goeMeasure n) P) :
     pdf H P (symmetricLebesgue n) =ᵐ[symmetricLebesgue n] goePDF n :=
-  pdf_eq_of_hasLaw_withDensity (measurable_goePDF n).aemeasurable
-    (goeMeasure_eq_withDensity_symmetricLebesgue n ▸ hH)
+  HasLaw.pdf_eq (goeMeasure_eq_withDensity_symmetricLebesgue n ▸ hH)
+    (measurable_goePDF n).aemeasurable
 
 /-- The Radon–Nikodym derivative of `goeMeasure n` against `symmetricLebesgue n` is `goePDF n`. -/
 theorem rnDeriv_goeMeasure (n : ℕ) :
@@ -296,16 +296,16 @@ theorem gueMeasure_eq_withDensity_hermitianLebesgue (n : ℕ) :
 theorem hasPDF_of_hasLaw_gueMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {n : ℕ}
     {H : Ω → selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℂ)}
     (hH : HasLaw H (gueMeasure n) P) : HasPDF H P (hermitianLebesgue n) :=
-  hasPDF_of_hasLaw_withDensity (measurable_guePDF n).aemeasurable
-    (gueMeasure_eq_withDensity_hermitianLebesgue n ▸ hH)
+  HasLaw.hasPDF (gueMeasure_eq_withDensity_hermitianLebesgue n ▸ hH)
+    (measurable_guePDF n).aemeasurable
 
 /-- The PDF of a GUE random matrix against `hermitianLebesgue n` is a.e. `guePDF n`. -/
 theorem pdf_eq_guePDF_of_hasLaw_gueMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {n : ℕ}
     {H : Ω → selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℂ)}
     (hH : HasLaw H (gueMeasure n) P) :
     pdf H P (hermitianLebesgue n) =ᵐ[hermitianLebesgue n] guePDF n :=
-  pdf_eq_of_hasLaw_withDensity (measurable_guePDF n).aemeasurable
-    (gueMeasure_eq_withDensity_hermitianLebesgue n ▸ hH)
+  HasLaw.pdf_eq (gueMeasure_eq_withDensity_hermitianLebesgue n ▸ hH)
+    (measurable_guePDF n).aemeasurable
 
 /-- The Radon–Nikodym derivative of `gueMeasure n` against `hermitianLebesgue n` is `guePDF n`. -/
 theorem rnDeriv_gueMeasure (n : ℕ) :

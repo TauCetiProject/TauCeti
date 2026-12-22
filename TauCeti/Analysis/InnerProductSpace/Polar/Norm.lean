@@ -36,6 +36,11 @@ theorem opNorm_polarFactor_le_one (A : E →ₗ[𝕜] F) :
   rw [opNorm_apply, A.toContinuousLinearMap_polarFactor]
   exact ContinuousLinearMap.norm_factorThru_le zero_le_one fun x ↦ by simp
 
+/-- The canonical polar factor does not increase norms: `‖U x‖ ≤ ‖x‖`. -/
+theorem norm_polarFactor_apply_le (A : E →ₗ[𝕜] F) (x : E) : ‖A.polarFactor x‖ ≤ ‖x‖ :=
+  (norm_apply_le_opNorm_mul _ x).trans
+    (mul_le_of_le_one_left (norm_nonneg x) A.opNorm_polarFactor_le_one)
+
 /-- The polar factor of a nonzero map has operator norm one. -/
 theorem opNorm_polarFactor_of_ne_zero {A : E →ₗ[𝕜] F} (hA : A ≠ 0) :
     opNorm 𝕜 E F A.polarFactor = 1 := by

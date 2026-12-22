@@ -33,6 +33,8 @@ junk value `0`).
 
 * `TauCeti.hasRelativeError_prod_zpow`: `∏ (1 + δᵢ) ^ ρᵢ = 1 + θ` with `|θ| ≤ γ_n` for
   `|δᵢ| ≤ u`, `ρᵢ = ±1` and `n u < 1`.
+* `TauCeti.one_add_pow_sub_one_le_roundingGamma`: `(1 + u) ^ n - 1 ≤ γ_n` for `0 ≤ u` and
+  `n u < 1`.
 * `TauCeti.hasRelativeError_mul_of_roundingGamma`: for `|θ₁| ≤ γ_k`, `|θ₂| ≤ γ_j` and
   `(k + j) u < 1`, `(1 + θ₁)(1 + θ₂) = 1 + θ` with `|θ| ≤ γ_{k+j}`.
 * `TauCeti.hasRelativeError_div_of_roundingGamma`: `(1 + θ_k) / (1 + θ_j)` is `1 + θ_{k+j}` for
@@ -42,6 +44,8 @@ junk value `0`).
   the pole; the product bound requires `max(k, j) u ≤ 1/2`.
 * `TauCeti.hasRelativeError_prod_of_mul_le`: `∏ (1 + δᵢ) = 1 + η` with `|η| ≤ 1.01 n u` when
   `n u ≤ 0.01`.
+* `TauCeti.abs_sum_sub_sum_one_add_mul_le`: a computed sum `∑ (1 + θᵢ) fᵢ` with `|θᵢ| ≤ g` has
+  forward error at most `g ∑ |fᵢ|`.
 
 ## References
 
@@ -123,6 +127,11 @@ theorem roundingGamma_def (u : ℝ) (n : ℕ) : roundingGamma u n = n * u / (1 -
 theorem roundingGamma_zero (u : ℝ) : roundingGamma u 0 = 0 := by
   simp [roundingGamma_def]
 
+/-- With zero unit roundoff, the accumulated rounding constant is zero. -/
+@[simp]
+theorem roundingGamma_zero_left (n : ℕ) : roundingGamma 0 n = 0 := by
+  simp [roundingGamma_def]
+
 /-- `γ_n ≥ 0` for `0 ≤ u` and `n u < 1`. -/
 theorem roundingGamma_nonneg {u : ℝ} {n : ℕ} (hu : 0 ≤ u) (hn : (n : ℝ) * u < 1) :
     0 ≤ roundingGamma u n :=
@@ -139,6 +148,11 @@ theorem natCast_mul_lt_one_of_le {u : ℝ} {j k : ℕ} (hjk : j ≤ k) (hk : (k 
   rcases le_total 0 u with hu | hu
   · exact (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hjk) hu).trans_lt hk
   · exact (mul_nonpos_of_nonneg_of_nonpos (Nat.cast_nonneg j) hu).trans_lt one_pos
+
+/-- `u < 1` follows from `k u < 1` for `1 ≤ k`, for every sign of `u`. -/
+theorem lt_one_of_natCast_mul_lt_one {u : ℝ} {k : ℕ} (hk : 1 ≤ k) (h : (k : ℝ) * u < 1) :
+    u < 1 := by
+  simpa using natCast_mul_lt_one_of_le hk h
 
 /-- **Monotonicity**: `γ_j ≤ γ_k` for `0 ≤ u`, `j ≤ k` and `k u < 1`. -/
 theorem roundingGamma_mono {u : ℝ} {j k : ℕ} (hu : 0 ≤ u) (hjk : j ≤ k)
@@ -257,15 +271,72 @@ theorem abs_mul_one_add_sub_le_of_abs_sub_le {a b δ p q w : ℝ} (hab : |a - b|
   rw [abs_mul]
   nlinarith [mul_le_mul ha hδ (abs_nonneg _) ((abs_nonneg _).trans ha)]
 
+/-- The growth of the first accumulator `s` and of the sum `A` of the magnitudes of the rounding
+errors in one step, relative to the sum `T` of the magnitudes of the terms. -/
+theorem abs_le_mul_one_add_and_add_abs_le {u a s s' x e A T : ℝ} (hu : 0 ≤ u) (ha : 1 ≤ a)
+    (hs : |s| ≤ a * T) (hA : A ≤ (a - 1) * T) (hs' : |s'| ≤ (1 + u) * |s + x|)
+    (he : |e| ≤ u * |s + x|) :
+    |s'| ≤ a * (1 + u) * (T + |x|) ∧ A + |e| ≤ (a * (1 + u) - 1) * (T + |x|) := by
+  have hsx : |s + x| ≤ a * T + a * |x| :=
+    (abs_add_le s x).trans (add_le_add hs (le_mul_of_one_le_left (abs_nonneg x) ha))
+  have hx := mul_nonneg (sub_nonneg.2 ha) (abs_nonneg x)
+  constructor
+  · nlinarith [mul_le_mul_of_nonneg_left hsx (add_nonneg zero_le_one hu)]
+  · nlinarith [mul_le_mul_of_nonneg_left hsx hu]
+
+/-- Adding `d` with relative error at most `u` updates the absolute error coefficient
+from `b - 1` to `b * (1 + u) - 1` and the magnitude bound from `A` to `A + |d|`. -/
+theorem HasRelativeError.abs_sub_add_le {u b e e' E d A : ℝ}
+    (he' : HasRelativeError u (e + d) e') (hb : 1 ≤ b)
+    (hE : |E| ≤ A) (he : |e - E| ≤ (b - 1) * A) :
+    |e' - (E + d)| ≤ (b * (1 + u) - 1) * (A + |d|) := by
+  obtain ⟨δ, hδ, rfl⟩ := he'
+  have hprev : |e + d - (E + d)| ≤ (b - 1) * (A + |d|) := by
+    rw [add_sub_add_right_eq_sub]
+    exact he.trans (mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (abs_nonneg d))
+      (sub_nonneg.mpr hb))
+  refine (abs_mul_one_add_sub_le_of_abs_sub_le hprev
+    ((abs_add_le E d).trans (add_le_add hE le_rfl)) hδ).trans_eq ?_
+  ring
+
+/-- `|(1 + θ₁)(1 + θ₂) - 1| ≤ γ_{k+j}` for `|θ₁| ≤ γ_k`, `|θ₂| ≤ γ_j` and `(k + j) u < 1`. -/
+theorem abs_one_add_mul_one_add_sub_one_le {u θ₁ θ₂ : ℝ} {k j : ℕ}
+    (h : ((k + j : ℕ) : ℝ) * u < 1) (h₁ : |θ₁| ≤ roundingGamma u k)
+    (h₂ : |θ₂| ≤ roundingGamma u j) :
+    |(1 + θ₁) * (1 + θ₂) - 1| ≤ roundingGamma u (k + j) :=
+  (abs_mul_sub_one_le (by simpa using h₁) (by simpa using h₂)).trans
+    (roundingGamma_add_add_mul_le h)
+
 /-- **Product rule**: for `|θ₁| ≤ γ_k`, `|θ₂| ≤ γ_j` and `(k + j) u < 1`,
 `(1 + θ₁)(1 + θ₂) = 1 + θ` with `|θ| ≤ γ_{k+j}`. -/
 theorem hasRelativeError_mul_of_roundingGamma {u θ₁ θ₂ : ℝ} {k j : ℕ}
     (h : ((k + j : ℕ) : ℝ) * u < 1) (h₁ : |θ₁| ≤ roundingGamma u k)
     (h₂ : |θ₂| ≤ roundingGamma u j) :
-    HasRelativeError (roundingGamma u (k + j)) 1 ((1 + θ₁) * (1 + θ₂)) := by
-  rw [hasRelativeError_one_left_iff]
-  refine (abs_mul_sub_one_le (by simpa using h₁) (by simpa using h₂)).trans ?_
-  exact roundingGamma_add_add_mul_le h
+    HasRelativeError (roundingGamma u (k + j)) 1 ((1 + θ₁) * (1 + θ₂)) :=
+  hasRelativeError_one_left_iff.2 (abs_one_add_mul_one_add_sub_one_le h h₁ h₂)
+
+/-- A rounded sum `r` of the rounded products `a' w` and `b' z`, with `a'`, `b'` within `η |a|`,
+`η |b|` of `a`, `b`, is within `((1 + η)(1 + γ₂) - 1) (|a| |w| + |b| |z|)` of `a w + b z`. -/
+theorem abs_sub_mul_add_mul_le_of_hasRelativeError {u η a a' b b' w z α β r : ℝ} (h2 : 2 * u < 1)
+    (ha : |a' - a| ≤ η * |a|) (hb : |b' - b| ≤ η * |b|) (hα : HasRelativeError u (a' * w) α)
+    (hβ : HasRelativeError u (b' * z) β) (hr : HasRelativeError u (α + β) r) :
+    |r - (a * w + b * z)| ≤ ((1 + η) * (1 + roundingGamma u 2) - 1) * (|a| * |w| + |b| * |z|) := by
+  obtain ⟨δ₁, hδ₁, rfl⟩ := hα
+  obtain ⟨δ₂, hδ₂, rfl⟩ := hβ
+  obtain ⟨δ₃, hδ₃, rfl⟩ := hr
+  have hu1 : u ≤ roundingGamma u 1 := le_roundingGamma_one (by linarith [abs_nonneg δ₁])
+  have hγ {δ : ℝ} (hδ : |δ| ≤ u) : |(1 + δ) * (1 + δ₃) - 1| ≤ roundingGamma u 2 :=
+    abs_one_add_mul_one_add_sub_one_le (k := 1) (j := 1) (by norm_num; linarith)
+      (hδ.trans hu1) (hδ₃.trans hu1)
+  have h₁ := abs_mul_one_add_sub_le_of_abs_sub_le ha le_rfl (hγ hδ₁)
+  have h₂ := abs_mul_one_add_sub_le_of_abs_sub_le hb le_rfl (hγ hδ₂)
+  rw [show (a' * w * (1 + δ₁) + b' * z * (1 + δ₂)) * (1 + δ₃) - (a * w + b * z) =
+      (a' * (1 + ((1 + δ₁) * (1 + δ₃) - 1)) - a) * w +
+        (b' * (1 + ((1 + δ₂) * (1 + δ₃) - 1)) - b) * z by ring]
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_mul, abs_mul]
+  exact (add_le_add (mul_le_mul_of_nonneg_right h₁ (abs_nonneg w))
+    (mul_le_mul_of_nonneg_right h₂ (abs_nonneg z))).trans_eq (by ring)
 
 /-- A single factor `(1 + δ) ^ (±1)` with `|δ| ≤ u < 1` is within `γ_1` of `1`. -/
 theorem abs_zpow_one_add_sub_one_le {u δ : ℝ} (h : u < 1) (hδ : |δ| ≤ u) {ρ : ℤ}
@@ -284,6 +355,16 @@ theorem abs_zpow_one_add_sub_one_le {u δ : ℝ} (h : u < 1) (hδ : |δ| ≤ u) 
     exact (div_le_div_of_nonneg_right hδ hd.le).trans
       (div_le_div_of_nonneg_left hu (sub_pos.2 h) (by linarith [(abs_le.1 hδ).1]))
 
+/-- Dividing a factor `1 + θ` with `|θ| ≤ γ_k` by one rounding factor `1 + δ` with `|δ| ≤ u`
+gives `|(1 + θ)(1 + δ)⁻¹ - 1| ≤ γ_{k+1}`, for `(k + 1) u < 1`. -/
+theorem abs_one_add_mul_inv_one_add_sub_one_le {u θ δ : ℝ} {k : ℕ}
+    (h : ((k + 1 : ℕ) : ℝ) * u < 1) (hθ : |θ| ≤ roundingGamma u k) (hδ : |δ| ≤ u) :
+    |(1 + θ) * (1 + δ)⁻¹ - 1| ≤ roundingGamma u (k + 1) := by
+  have hinv : |(1 + δ)⁻¹ - 1| ≤ roundingGamma u 1 := by
+    simpa using abs_zpow_one_add_sub_one_le (lt_one_of_natCast_mul_lt_one (by omega) h) hδ
+      (ρ := -1) (Or.inr rfl)
+  simpa using abs_one_add_mul_one_add_sub_one_le h hθ hinv
+
 /-- **Products of rounding factors**: `∏ (1 + δᵢ) ^ ρᵢ = 1 + θ` with `|θ| ≤ γ_n`, for `|δᵢ| ≤ u`,
 `ρᵢ = ±1` and `n u < 1`. -/
 theorem hasRelativeError_prod_zpow {u : ℝ} {n : ℕ} (hn : (n : ℝ) * u < 1)
@@ -294,15 +375,22 @@ theorem hasRelativeError_prod_zpow {u : ℝ} {n : ℕ} (hn : (n : ℝ) * u < 1)
   | succ n ih =>
     have hu : 0 ≤ u := (abs_nonneg _).trans (hδ 0)
     have hn' : ((n + 1 : ℕ) : ℝ) * u < 1 := by exact_mod_cast hn
-    have hu1 : u < 1 := by
-      have := mul_le_mul_of_nonneg_right (show (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) by simp) hu
-      linarith
+    have hu1 : u < 1 := lt_one_of_natCast_mul_lt_one (by omega) hn'
     have htail : (n : ℝ) * u < 1 := by push_cast at hn'; nlinarith
     have ih' := hasRelativeError_one_left_iff.1 (ih htail (fun i ↦ hδ i.succ) fun i ↦ hρ i.succ)
     rw [hasRelativeError_one_left_iff, Fin.prod_univ_succ]
     refine (abs_mul_sub_one_le (abs_zpow_one_add_sub_one_le hu1 (hδ 0) (hρ 0)) ih').trans ?_
     have := roundingGamma_add_add_mul_le (j := 1) (k := n) (by rwa [add_comm])
     rwa [add_comm 1 n] at this
+
+/-- `(1 + u) ^ n - 1 ≤ γ_n` for `0 ≤ u` and `n u < 1`: the growth of `n` rounding factors
+`1 + u` is bounded by `γ_n`. -/
+theorem one_add_pow_sub_one_le_roundingGamma {u : ℝ} {n : ℕ} (hu : 0 ≤ u)
+    (hn : (n : ℝ) * u < 1) : (1 + u) ^ n - 1 ≤ roundingGamma u n := by
+  have h := hasRelativeError_one_left_iff.1 (hasRelativeError_prod_zpow hn (δ := fun _ ↦ u)
+    (fun _ ↦ (abs_of_nonneg hu).le) (ρ := fun _ ↦ 1) fun _ ↦ Or.inl rfl)
+  simp only [zpow_one, Finset.prod_const, Finset.card_univ, Fintype.card_fin] at h
+  exact (le_abs_self _).trans h
 
 /-- `|(1 + θ₁) / (1 + θ₂) - 1| ≤ (g₁ + g₂) / (1 - g₂)` when `|θ₁| ≤ g₁` and `|θ₂| ≤ g₂ < 1`. -/
 theorem abs_one_add_div_one_add_sub_one_le {θ₁ θ₂ g₁ g₂ : ℝ} (h₁ : |θ₁| ≤ g₁) (h₂ : |θ₂| ≤ g₂)
@@ -386,5 +474,17 @@ theorem hasRelativeError_prod_of_mul_le {u : ℝ} {n : ℕ} (hn : (n : ℝ) * u 
       have := Real.abs_exp_sub_one_sub_id_le (x := n * u) (by rw [abs_of_nonneg hnu]; linarith)
       linarith [le_abs_self (Real.exp (n * u) - 1 - n * u)]
     _ ≤ 1.01 * n * u := by nlinarith
+
+/-! ### Forward error from relative perturbations -/
+
+/-- **Forward error from a backward error**: a computed sum `∑ (1 + θᵢ) fᵢ` with `|θᵢ| ≤ g`
+differs from `∑ fᵢ` by at most `g ∑ |fᵢ|`. -/
+theorem abs_sum_sub_sum_one_add_mul_le {ι : Type*} (s : Finset ι) {f θ : ι → ℝ} {g : ℝ}
+    (hθ : ∀ i ∈ s, |θ i| ≤ g) :
+    |∑ i ∈ s, f i - ∑ i ∈ s, (1 + θ i) * f i| ≤ g * ∑ i ∈ s, |f i| := by
+  rw [← Finset.sum_sub_distrib, Finset.mul_sum]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i hi ↦ ?_)
+  simp only [add_mul, one_mul, sub_add_eq_sub_sub, sub_self, zero_sub, abs_neg, abs_mul]
+  exact mul_le_mul_of_nonneg_right (hθ i hi) (abs_nonneg _)
 
 end TauCeti

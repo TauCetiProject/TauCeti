@@ -126,7 +126,7 @@ private theorem isRelEigenvalueVector_of_tendsto {F : Filter ι} [F.NeBot]
     rw [apply_eq_star_dotProduct_toMatrix₂_mulVec b (B := s₀)]
     refine (((by fun_prop : Continuous fun z : Matrix (Fin (finrank 𝕜 E)) (Fin (finrank 𝕜 E)) 𝕜 ×
       (Fin (finrank 𝕜 E) → 𝕜) × (Fin (finrank 𝕜 E) → 𝕜) ↦ star z.2.1 ⬝ᵥ z.1 *ᵥ z.2.2).tendsto
-        _).comp ((LinearMap.tendsto_toMatrix₂ b b hs).prodMk_nhds
+        _).comp (((LinearMap.tendsto_toMatrix₂_iff b b).2 fun i j ↦ hs (b i) (b j)).prodMk_nhds
           ((hcoord k).prodMk_nhds (hcoord k')))).congr fun i ↦ ?_
     exact (apply_eq_star_dotProduct_toMatrix₂_mulVec b (B := s i) _ _).symm
   refine (isRelEigenvalueVector_def _ _ _).2 ⟨B₀, fun k k' ↦ ⟨?_, ?_⟩⟩
@@ -184,8 +184,8 @@ theorem tendsto_relEigenvalueVector {l : Filter ι}
   set b := Module.finBasis 𝕜 E
   set M := fun i ↦ relEigenvalueVector (h i · ·) (a i · ·)
   -- Gram matrices of the forms in the basis `b`
-  have hG := LinearMap.tendsto_toMatrix₂ b b hhl
-  have hA := LinearMap.tendsto_toMatrix₂ b b hal
+  have hG := (LinearMap.tendsto_toMatrix₂_iff b b).2 fun i j ↦ hhl (b i) (b j)
+  have hA := (LinearMap.tendsto_toMatrix₂_iff b b).2 fun i j ↦ hal (b i) (b j)
   have hG₀ := (LinearMap.forall_re_pos_iff_toMatrix₂ b).1 hpos₀
   -- eventually `h i` dominates `c` times the coordinate form and `t`, `t'` times `± a i`
   obtain ⟨c, hc, hlow⟩ := exists_pos_eventually_re_add_smul_pos hG

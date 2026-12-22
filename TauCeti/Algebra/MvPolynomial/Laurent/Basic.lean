@@ -156,6 +156,13 @@ theorem single_eq_smul_prod (m : K →₀ ℤ) (r : R) :
     simp [X_def]
   simp [h, smul_single]
 
+/-- A product of integer powers of variables is the monomial whose exponent is the sum of the
+corresponding single exponents. -/
+theorem val_prod_unitX_zpow {ι : Type*} (s : Finset ι) (f : ι → K) (n : ι → ℤ) :
+    ((∏ i ∈ s, unitX (f i) ^ n i : (LaurentRing R K)ˣ) : LaurentRing R K) =
+      single (∑ i ∈ s, Finsupp.single (f i) (n i)) 1 := by
+  simp [Units.coe_prod]
+
 section Semiring
 
 variable {A : Type*} [Semiring A] [Algebra R A]
@@ -203,6 +210,12 @@ theorem aeval_single_eq_zero_iff (x : K → Aˣ) (m : K →₀ ℤ) (r : R) :
 @[simp]
 theorem aeval_X (x : K → Aˣ) (i : K) : aeval x (X i : LaurentRing R K) = x i := by
   simp [X_def]
+
+/-- Evaluation of Laurent polynomials over `R` at a family of units of `R` is onto, since it
+fixes the constants. -/
+theorem aeval_surjective (x : K → Rˣ) :
+    Function.Surjective (aeval (R := R) x : LaurentRing R K → R) :=
+  fun c ↦ ⟨single 0 c, by simp⟩
 
 /-- The unit of `A` obtained from the variable `X i` under evaluation at `x` is `x i`. -/
 @[simp]

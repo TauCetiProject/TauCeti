@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basis
 import Mathlib.LinearAlgebra.Matrix.Dual
+import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.RingTheory.MvPolynomial.Evaluation.Span
@@ -30,20 +31,36 @@ be used to test linear maps on the Weyl module.
 ## Main results
 
 * `TauCeti.DualWeylModule.evalVector_map`: base change of evaluation vectors.
+* `TauCeti.DualWeylModule.evalVector_mvPolynomialX`: evaluation on the generic matrix recovers the
+  standard bideterminants.
+* `TauCeti.DualWeylModule.evalVector_submatrix_castLE`: an evaluation vector only depends on the
+  first `μ.colLen 0` columns of the matrix.
 * `TauCeti.DualWeylModule.evalVector_apply_highestWeight_of_blockTriangular`,
   `TauCeti.DualWeylModule.evalVector_apply_eq_zero_of_blockTriangular`,
   `TauCeti.DualWeylModule.evalVector_of_blockTriangular`, and
   `TauCeti.DualWeylModule.evalVector_one_eq_single_highestWeight`: upper triangular matrices scale
   `evalVector μ hμ 1` by the product of diagonal powers, and `evalVector μ hμ 1` is
   `Pi.single (highestWeight μ hμ) 1`.
+* `TauCeti.DualWeylModule.evalVector_transpose_apply_highestWeight` and
+  `TauCeti.DualWeylModule.evalVector_apply_highestWeight_of_isLowerTriangular`: the highest-weight
+  entry is unchanged under transposition, and at a lower triangular matrix it is the product of
+  diagonal powers.
 * `TauCeti.DualWeylModule.span_range_evalVector_eq_top`,
+  `TauCeti.DualWeylModule.span_range_evalVector_isUnit_det_eq_top`,
+  `TauCeti.DualWeylModule.span_range_evalVector_map_eq_top`,
   `TauCeti.DualWeylModule.span_range_algebraMap_evalVector_eq_top`, and
   `TauCeti.DualWeylModule.eq_zero_of_dotProduct_evalVector_eq_zero`: evaluations on a box with
-  infinite sides span (including `R`-valued matrices over `FractionRing R`), so a covector
-  orthogonal to all evaluation vectors is zero.
+  infinite sides span (including square matrices with unit determinant, and the images of
+  `R`-valued matrices under any ring homomorphism `φ : R →+* K` with infinite image, such as
+  `R`-valued matrices over `FractionRing R`), so a covector orthogonal to all evaluation vectors
+  is zero.
 
 The evaluation criterion is the field case of `New.GL.ext_weylEval` in
 [lsernau/grh-lean][short-proof], using the standard bideterminant basis.
+The value at a lower triangular matrix follows the evaluation of the product of leading minors in
+`New.mem_uniformClosure_nablaEval`, in `src/Lib/GaloisRep/WeightCongruence.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6 (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/GLn/SchurModule/WeylKernel.lean
 -/
@@ -81,6 +98,25 @@ theorem evalVector_map {S : Type*} [CommRing S] (hμ : μ.colLen 0 ≤ n) (φ : 
   rw [Function.comp_apply, evalVector_apply, evalVector_apply, ← map_bideterminant R φ, eval_map,
     eval₂_comp, hy]
 
+/-- Evaluation vectors only see the first `μ.colLen 0` columns: restricting an `N × n'` matrix
+to its first `n` columns does not change its evaluation vector. -/
+theorem evalVector_submatrix_castLE {n' : ℕ} (hμ : μ.colLen 0 ≤ n) (hn : n ≤ n')
+    (y : Matrix (Fin N) (Fin n') R) :
+    evalVector μ hμ (y.submatrix id (Fin.castLE hn)) = evalVector μ (hμ.trans hn) y := by
+  ext U
+  simp only [evalVector_apply, bideterminant_eq_prod_univ, MvPolynomial.eval_prod,
+    eval_columnMinor, Matrix.submatrix_submatrix, Function.id_comp]
+  -- `Fin.castLE hn ∘ Fin.castLE _` and `Fin.castLE _` agree pointwise, so the minors coincide
+  rfl
+
+/-- The components of the evaluation vector of the generic matrix are the standard
+bideterminants themselves. -/
+theorem evalVector_mvPolynomialX (hμ : μ.colLen 0 ≤ n) (U : BoundedSSYT N μ) :
+    evalVector μ hμ (Matrix.mvPolynomialX (Fin N) (Fin n) R) U =
+      bideterminant R μ hμ (ssytFilling U) := by
+  rw [evalVector_apply, ← map_bideterminant R (C (σ := Fin N × Fin n)), eval_map]
+  simp only [Matrix.mvPolynomialX_apply, Prod.mk.eta, eval₂_eta]
+
 end EvalVector
 
 /-- Evaluation vectors of the matrices in a box with infinite sides span the Weyl module in dual
@@ -100,6 +136,40 @@ theorem span_range_evalVector_eq_top {K : Type*} [Field K] {N n : ℕ}
   exact (span_range_eval_eq_top_iff _ hs hg).2
     (linearIndependent_bideterminant_ssytFilling K N μ hμ)
 
+/-- Over an infinite field `K`, the evaluation vectors of the square matrices with unit
+determinant span the Weyl module in dual basis coordinates. -/
+theorem span_range_evalVector_isUnit_det_eq_top {K : Type*} [Field K] [Infinite K] {N : ℕ}
+    (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ N) :
+    Submodule.span K (Set.range fun y : {y : Matrix (Fin N) (Fin N) K // IsUnit y.det} ↦
+      evalVector μ hμ y.val) = ⊤ := by
+  have hs := span_range_evalVector_eq_top (K := K) (N := N) μ hμ (s := fun _ ↦ Set.univ)
+    (fun _ ↦ Set.infinite_univ) (Matrix.det_mvPolynomialX_ne_zero (Fin N) K)
+  rw [eq_top_iff, ← hs, Submodule.span_le]
+  rintro _ ⟨x, rfl⟩
+  refine Submodule.subset_span ⟨⟨Matrix.of fun a b ↦ x.val (a, b), isUnit_iff_ne_zero.mpr ?_⟩, rfl⟩
+  rw [← Matrix.eval_det_mvPolynomialX]
+  exact x.property.right
+
+/-- For a ring homomorphism `φ : R →+* K` into a field with infinite image, the evaluation vectors
+`evalVector μ hμ (x.map φ)` at the images of `R`-valued matrices span `BoundedSSYT N μ → K`,
+whenever `μ` has at most `n` rows. -/
+theorem span_range_evalVector_map_eq_top {R K : Type*} [CommRing R] [Field K] {N n : ℕ}
+    {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n) (φ : R →+* K) (hφ : (Set.range φ).Infinite) :
+    Submodule.span K (Set.range fun x : Matrix (Fin N) (Fin n) R ↦ evalVector μ hμ (x.map φ)) =
+      ⊤ := by
+  have hs := span_range_evalVector_eq_top (N := N) μ hμ (s := fun _ ↦ Set.range φ)
+    (fun _ ↦ hφ) (g := 1) one_ne_zero
+  rw [eq_top_iff, ← hs, Submodule.span_le]
+  rintro _ ⟨x, rfl⟩
+  obtain ⟨x', hx'⟩ : x.val ∈ Set.range (Pi.map fun _ : Fin N × Fin n ↦ φ) := by
+    rw [Set.range_piMap]
+    exact x.prop.1
+  refine Submodule.subset_span ⟨Matrix.of fun a b ↦ x' (a, b), ?_⟩
+  dsimp only
+  congr 1
+  ext a b
+  simp [← hx']
+
 /-- Over the fraction field of an infinite integral domain `R`, the images of the evaluation
 vectors `evalVector μ hμ x` at `R`-valued matrices span `BoundedSSYT N μ → FractionRing R`,
 whenever `μ` has at most `n` rows. -/
@@ -107,21 +177,8 @@ theorem span_range_algebraMap_evalVector_eq_top {R : Type*} [CommRing R] [IsDoma
     {N n : ℕ} {μ : YoungDiagram} (hμ : μ.colLen 0 ≤ n) :
     Submodule.span (FractionRing R) (Set.range fun x : Matrix (Fin N) (Fin n) R ↦
         algebraMap R (FractionRing R) ∘ evalVector μ hμ x) = ⊤ := by
-  let φ := algebraMap R (FractionRing R)
-  have hφ : Function.Injective φ := IsFractionRing.injective R (FractionRing R)
-  have hs := span_range_evalVector_eq_top (N := N) μ hμ
-    (s := fun _ ↦ Set.range φ) (fun _ ↦ Set.infinite_range_of_injective hφ) (g := 1) one_ne_zero
-  rw [eq_top_iff, ← hs, Submodule.span_le]
-  rintro _ ⟨x, rfl⟩
-  obtain ⟨x', hx'⟩ : x.val ∈ Set.range (Pi.map fun _ : Fin N × Fin n ↦ φ) := by
-    rw [Set.range_piMap]
-    exact x.prop.1
-  refine Submodule.subset_span ⟨Matrix.of fun a b ↦ x' (a, b), ?_⟩
-  have hx : (Matrix.of fun a b ↦ x.val (a, b)) = (Matrix.of fun a b ↦ x' (a, b)).map φ := by
-    ext a b
-    simp [← hx']
-  dsimp only
-  rw [hx, evalVector_map]
+  simpa only [evalVector_map] using span_range_evalVector_map_eq_top (N := N) hμ _
+    (Set.infinite_range_of_injective (IsFractionRing.injective R (FractionRing R)))
 
 /-- Over an infinite field `K`, any covector orthogonal to every evaluation vector
 `evalVector μ hμ z` is zero. -/
@@ -173,6 +230,25 @@ theorem evalVector_apply_highestWeight_of_blockTriangular (hμ : μ.colLen 0 ≤
   refine Finset.prod_congr rfl fun a _ ↦ ?_
   rw [← Finset.prod_filter, μ.filter_range_lt_colLen le_rfl a,
     Finset.prod_const, Finset.card_range]
+
+/-- The highest-weight entry of the evaluation vector is a product of leading principal minors, so
+it is the same at a square matrix and at its transpose. -/
+theorem evalVector_transpose_apply_highestWeight (hμ : μ.colLen 0 ≤ N)
+    (M : Matrix (Fin N) (Fin N) R) :
+    evalVector μ hμ Mᵀ (BoundedSSYT.highestWeight μ hμ) =
+      evalVector μ hμ M (BoundedSSYT.highestWeight μ hμ) := by
+  simp only [evalVector_apply, bideterminant_eq_prod_univ, map_prod,
+    eval_columnMinor_highestWeight]
+  exact Finset.prod_congr rfl fun j _ ↦ by rw [← transpose_submatrix, det_transpose]
+
+/-- For a lower triangular matrix `M : Matrix (Fin N) (Fin N) R`, the highest-weight entry of
+`evalVector μ hμ M` is `∏ a, M a a ^ μ.rowLen a`. -/
+theorem evalVector_apply_highestWeight_of_isLowerTriangular (hμ : μ.colLen 0 ≤ N)
+    {M : Matrix (Fin N) (Fin N) R} (hM : M.IsLowerTriangular) :
+    evalVector μ hμ M (BoundedSSYT.highestWeight μ hμ) = ∏ a : Fin N, M a a ^ μ.rowLen a := by
+  rw [← evalVector_transpose_apply_highestWeight,
+    evalVector_apply_highestWeight_of_blockTriangular hμ (M := Mᵀ) fun _ _ h ↦ hM h]
+  simp only [transpose_apply]
 
 /-- For an upper triangular matrix `M : Matrix (Fin N) (Fin N) R`, `evalVector μ hμ M` vanishes
 at every tableau other than `BoundedSSYT.highestWeight μ hμ`. -/

@@ -31,6 +31,16 @@ block operator
 pointwise to two principal symbols, this is the external product of symbols used for the index of
 a product of elliptic operators.
 
+The block is the case `A' = A†`, `B' = B†` of the block with four independent entries
+
+`[[A ⊗ 1, -(1 ⊗ B')], [1 ⊗ B, A' ⊗ 1]]`,
+
+`ContinuousLinearMap.externalProductBlockOfEntries A A' B B'`, which is linear and continuous in
+the four entries jointly (`ContinuousLinearMap.externalProductBlockOfEntriesL`). The ties between
+the entries are lost when the block is assembled from approximations of two operators `P`, `Q`
+and of their adjoints `P*`, `Q*`: for instance the full symbol of the formal adjoint of a
+pseudodifferential operator is not the pointwise adjoint of its full symbol.
+
 When the four tensor products are complete, for example when the factors are finite-dimensional,
 the adjoint is again such a block, `(externalProductBlock A B)† = externalProductBlock A† (-B)`.
 The cross terms cancel in `externalProductBlock A† (-B) ∘ externalProductBlock A B`, because
@@ -60,6 +70,11 @@ restrictions of `P` and `Q` to pairs of finite-dimensional eigenspaces of `P†P
 
 ## Main declarations
 
+* `ContinuousLinearMap.externalProductBlockOfEntries`: the block with four independent entries,
+  bounded by the sum of the norms of its entries
+  (`ContinuousLinearMap.norm_externalProductBlockOfEntries_le`), and
+  `ContinuousLinearMap.externalProductBlockOfEntriesL`, the same block as a continuous linear map
+  of the four entries.
 * `ContinuousLinearMap.externalProductBlock`: the block operator above.
 * `ContinuousLinearMap.adjoint_externalProductBlock`: its adjoint is
   `externalProductBlock A† (-B)`.
@@ -87,6 +102,18 @@ restrictions of `P` and `Q` to pairs of finite-dimensional eigenspaces of `P†P
 * `ContinuousLinearMap.isInvertible_externalProductBlock_of_left`,
   `ContinuousLinearMap.isInvertible_externalProductBlock_of_right`: in finite dimensions the
   block is invertible as soon as one of `A` and `B` is.
+* `ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply`: rescaling the two
+  factors by real scalars `r` and `s` gives a block whose pairing with the original block has real
+  part `r (‖(A ⊗ 1) w₀‖² + ‖(A† ⊗ 1) w₁‖²) + s (‖(1 ⊗ B) w₀‖² + ‖(1 ⊗ B†) w₁‖²)`; the cross terms
+  have no real part.
+* `ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply_pos_of_left`,
+  `ContinuousLinearMap.re_inner_externalProductBlock_ofReal_smul_apply_pos_of_right`: so for
+  `r, s ≥ 0` the rescaled block is positive relative to the block,
+  `0 < re ⟪externalProductBlock A B w, externalProductBlock (r A) (s B) w⟫` for `w ≠ 0`, as soon
+  as the scalar of one factor that is injective with injective adjoint is positive. Applied
+  pointwise to principal symbols, an external product of two elliptic symbols whose factors are
+  multiplied by nonnegative scalar cutoffs is positive relative to the uncut external product
+  wherever the cutoff of a factor at a nonzero covector is positive.
 * `ContinuousLinearMap.norm_externalProductBlock_le`: `‖externalProductBlock A B‖ ≤ 2 (‖A‖ + ‖B‖)`.
   Together with `ContinuousLinearMap.externalProductBlock_add` and
   `ContinuousLinearMap.externalProductBlock_ofReal_smul`, this makes the block a bounded real-linear
@@ -110,23 +137,148 @@ open scoped TensorProduct InnerProductSpace
 namespace ContinuousLinearMap
 
 variable {𝕜 V₀ V₁ W₀ W₁ : Type*} [RCLike 𝕜]
-  [NormedAddCommGroup V₀] [InnerProductSpace 𝕜 V₀] [CompleteSpace V₀]
-  [NormedAddCommGroup V₁] [InnerProductSpace 𝕜 V₁] [CompleteSpace V₁]
-  [NormedAddCommGroup W₀] [InnerProductSpace 𝕜 W₀] [CompleteSpace W₀]
-  [NormedAddCommGroup W₁] [InnerProductSpace 𝕜 W₁] [CompleteSpace W₁]
+  [NormedAddCommGroup V₀] [InnerProductSpace 𝕜 V₀] [NormedAddCommGroup V₁]
+  [InnerProductSpace 𝕜 V₁] [NormedAddCommGroup W₀] [InnerProductSpace 𝕜 W₀]
+  [NormedAddCommGroup W₁] [InnerProductSpace 𝕜 W₁]
+
+section Entries
+
+/-- The block operator with four independent entries `A : V₀ → V₁`, `A' : V₁ → V₀`,
+`B : W₀ → W₁` and `B' : W₁ → W₀`,
+
+`[[A ⊗ 1, -(1 ⊗ B')], [1 ⊗ B, A' ⊗ 1]] : (V₀ ⊗ W₀) ⊕ (V₁ ⊗ W₁) → (V₁ ⊗ W₀) ⊕ (V₀ ⊗ W₁)`
+
+on the Hilbert sums. For `A' = A†` and `B' = B†` it is the external product block
+`externalProductBlock A B`. -/
+def externalProductBlockOfEntries (A : V₀ →L[𝕜] V₁) (A' : V₁ →L[𝕜] V₀) (B : W₀ →L[𝕜] W₁)
+    (B' : W₁ →L[𝕜] W₀) :
+    WithLp 2 ((V₀ ⊗[𝕜] W₀) × (V₁ ⊗[𝕜] W₁)) →L[𝕜] WithLp 2 ((V₁ ⊗[𝕜] W₀) × (V₀ ⊗[𝕜] W₁)) :=
+  (WithLp.prodContinuousLinearEquiv 2 𝕜 _ _).symm.toContinuousLinearMap ∘L
+    ((A.rTensor W₀ ∘L fst 𝕜 _ _ - B'.lTensor V₁ ∘L snd 𝕜 _ _).prod
+      (B.lTensor V₀ ∘L fst 𝕜 _ _ + A'.rTensor W₁ ∘L snd 𝕜 _ _)) ∘L
+    (WithLp.prodContinuousLinearEquiv 2 𝕜 _ _).toContinuousLinearMap
+
+variable (A : V₀ →L[𝕜] V₁) (A' : V₁ →L[𝕜] V₀) (B : W₀ →L[𝕜] W₁) (B' : W₁ →L[𝕜] W₀)
+
+theorem externalProductBlockOfEntries_apply (w : WithLp 2 ((V₀ ⊗[𝕜] W₀) × (V₁ ⊗[𝕜] W₁))) :
+    externalProductBlockOfEntries A A' B B' w = WithLp.toLp 2
+      (A.rTensor W₀ w.fst - B'.lTensor V₁ w.snd, B.lTensor V₀ w.fst + A'.rTensor W₁ w.snd) :=
+  (rfl)
+
+@[simp]
+theorem fst_externalProductBlockOfEntries (w : WithLp 2 ((V₀ ⊗[𝕜] W₀) × (V₁ ⊗[𝕜] W₁))) :
+    (externalProductBlockOfEntries A A' B B' w).fst =
+      A.rTensor W₀ w.fst - B'.lTensor V₁ w.snd :=
+  (rfl)
+
+@[simp]
+theorem snd_externalProductBlockOfEntries (w : WithLp 2 ((V₀ ⊗[𝕜] W₀) × (V₁ ⊗[𝕜] W₁))) :
+    (externalProductBlockOfEntries A A' B B' w).snd =
+      B.lTensor V₀ w.fst + A'.rTensor W₁ w.snd :=
+  (rfl)
+
+@[simp]
+theorem externalProductBlockOfEntries_zero :
+    externalProductBlockOfEntries (0 : V₀ →L[𝕜] V₁) (0 : V₁ →L[𝕜] V₀) (0 : W₀ →L[𝕜] W₁)
+      (0 : W₁ →L[𝕜] W₀) = 0 := by
+  ext w : 1
+  exact WithLp.ofLp_injective 2 <| Prod.ext (by simp) (by simp)
+
+/-- The block with independent entries is additive in the four entries. -/
+theorem externalProductBlockOfEntries_add (A₂ : V₀ →L[𝕜] V₁) (A₂' : V₁ →L[𝕜] V₀)
+    (B₂ : W₀ →L[𝕜] W₁) (B₂' : W₁ →L[𝕜] W₀) :
+    externalProductBlockOfEntries (A + A₂) (A' + A₂') (B + B₂) (B' + B₂') =
+      externalProductBlockOfEntries A A' B B' + externalProductBlockOfEntries A₂ A₂' B₂ B₂' := by
+  ext w : 1
+  refine WithLp.ofLp_injective 2 <| Prod.ext ?_ ?_
+  · simp only [WithLp.ofLp_fst, fst_externalProductBlockOfEntries, rTensor_add, lTensor_add,
+      add_apply, WithLp.add_fst]
+    abel
+  · simp only [WithLp.ofLp_snd, snd_externalProductBlockOfEntries, rTensor_add, lTensor_add,
+      add_apply, WithLp.add_snd]
+    abel
+
+/-- The block with independent entries is homogeneous in the four entries. -/
+theorem externalProductBlockOfEntries_smul (c : 𝕜) :
+    externalProductBlockOfEntries (c • A) (c • A') (c • B) (c • B') =
+      c • externalProductBlockOfEntries A A' B B' := by
+  ext w : 1
+  refine WithLp.ofLp_injective 2 <| Prod.ext ?_ ?_
+  · simp [smul_sub]
+  · simp [smul_add]
+
+/-- The block with independent entries is bounded by the sum of the norms of its entries. -/
+theorem norm_externalProductBlockOfEntries_le :
+    ‖externalProductBlockOfEntries A A' B B'‖ ≤ ‖A‖ + ‖A'‖ + ‖B‖ + ‖B'‖ := by
+  refine opNorm_le_bound _ (by positivity) fun w ↦ ?_
+  have h₁ := WithLp.norm_fst_le (x := w)
+  have h₂ := WithLp.norm_snd_le (x := w)
+  have hA : ‖A.rTensor W₀ w.fst‖ ≤ ‖A‖ * ‖w‖ :=
+    (le_opNorm_of_le _ h₁).trans (by gcongr; exact norm_rTensor_le _ _)
+  have hA' : ‖A'.rTensor W₁ w.snd‖ ≤ ‖A'‖ * ‖w‖ :=
+    (le_opNorm_of_le _ h₂).trans (by gcongr; exact norm_rTensor_le _ _)
+  have hB : ‖B.lTensor V₀ w.fst‖ ≤ ‖B‖ * ‖w‖ :=
+    (le_opNorm_of_le _ h₁).trans (by gcongr; exact norm_lTensor_le _ _)
+  have hB' : ‖B'.lTensor V₁ w.snd‖ ≤ ‖B'‖ * ‖w‖ :=
+    (le_opNorm_of_le _ h₂).trans (by gcongr; exact norm_lTensor_le _ _)
+  have hX : ‖(externalProductBlockOfEntries A A' B B' w).fst‖ ≤ (‖A‖ + ‖B'‖) * ‖w‖ := by
+    rw [fst_externalProductBlockOfEntries]
+    linarith [norm_sub_le (A.rTensor W₀ w.fst) (B'.lTensor V₁ w.snd)]
+  have hY : ‖(externalProductBlockOfEntries A A' B B' w).snd‖ ≤ (‖B‖ + ‖A'‖) * ‖w‖ := by
+    rw [snd_externalProductBlockOfEntries]
+    linarith [norm_add_le (B.lTensor V₀ w.fst) (A'.rTensor W₁ w.snd)]
+  -- The `L²` norm is at most the sum of the norms of the two components.
+  have hsq := WithLp.prod_norm_sq_eq_of_L2 (externalProductBlockOfEntries A A' B B' w)
+  have hc₁ : 0 ≤ (‖A‖ + ‖B'‖) * ‖w‖ := by positivity
+  have hc₂ : 0 ≤ (‖B‖ + ‖A'‖) * ‖w‖ := by positivity
+  nlinarith [norm_nonneg (externalProductBlockOfEntries A A' B B' w),
+    norm_nonneg (externalProductBlockOfEntries A A' B B' w).fst,
+    norm_nonneg (externalProductBlockOfEntries A A' B B' w).snd]
+
+variable (𝕜 V₀ V₁ W₀ W₁) in
+/-- The block with independent entries, `[[A ⊗ 1, -(1 ⊗ B')], [1 ⊗ B, A' ⊗ 1]]`, as a continuous
+linear map of the four entries `((A, A'), (B, B'))`. -/
+def externalProductBlockOfEntriesL :
+    ((V₀ →L[𝕜] V₁) × (V₁ →L[𝕜] V₀)) × ((W₀ →L[𝕜] W₁) × (W₁ →L[𝕜] W₀)) →L[𝕜]
+      WithLp 2 ((V₀ ⊗[𝕜] W₀) × (V₁ ⊗[𝕜] W₁)) →L[𝕜] WithLp 2 ((V₁ ⊗[𝕜] W₀) × (V₀ ⊗[𝕜] W₁)) :=
+  LinearMap.mkContinuous
+    { toFun T := externalProductBlockOfEntries T.1.1 T.1.2 T.2.1 T.2.2
+      map_add' _ _ := externalProductBlockOfEntries_add _ _ _ _ _ _ _ _
+      map_smul' _ _ := externalProductBlockOfEntries_smul _ _ _ _ _ }
+    4 fun T ↦ (norm_externalProductBlockOfEntries_le _ _ _ _).trans (by
+      have h₁ := (norm_fst_le T.1).trans (norm_fst_le T)
+      have h₂ := (norm_snd_le T.1).trans (norm_fst_le T)
+      have h₃ := (norm_fst_le T.2).trans (norm_snd_le T)
+      have h₄ := (norm_snd_le T.2).trans (norm_snd_le T)
+      linarith)
+
+@[simp]
+theorem externalProductBlockOfEntriesL_apply
+    (T : ((V₀ →L[𝕜] V₁) × (V₁ →L[𝕜] V₀)) × ((W₀ →L[𝕜] W₁) × (W₁ →L[𝕜] W₀))) :
+    externalProductBlockOfEntriesL 𝕜 V₀ V₁ W₀ W₁ T =
+      externalProductBlockOfEntries T.1.1 T.1.2 T.2.1 T.2.2 :=
+  (rfl)
+
+end Entries
+
+variable [CompleteSpace V₀] [CompleteSpace V₁] [CompleteSpace W₀] [CompleteSpace W₁]
 
 /-- The external product block of `A : V₀ →L[𝕜] V₁` and `B : W₀ →L[𝕜] W₁`, the operator
 
 `[[A ⊗ 1, -(1 ⊗ B†)], [1 ⊗ B, A† ⊗ 1]] : (V₀ ⊗ W₀) ⊕ (V₁ ⊗ W₁) → (V₁ ⊗ W₀) ⊕ (V₀ ⊗ W₁)`
 
-on the Hilbert sums. It is the even-to-odd part of the graded tensor product
-`D_A ⊗ 1 + Γ ⊗ D_B` of `D_A = [[0, A†], [A, 0]]` and `D_B = [[0, B†], [B, 0]]`. -/
+on the Hilbert sums, the block `externalProductBlockOfEntries A A† B B†`. It is the even-to-odd
+part of the graded tensor product `D_A ⊗ 1 + Γ ⊗ D_B` of `D_A = [[0, A†], [A, 0]]` and
+`D_B = [[0, B†], [B, 0]]`. -/
 def externalProductBlock (A : V₀ →L[𝕜] V₁) (B : W₀ →L[𝕜] W₁) :
     WithLp 2 ((V₀ ⊗[𝕜] W₀) × (V₁ ⊗[𝕜] W₁)) →L[𝕜] WithLp 2 ((V₁ ⊗[𝕜] W₀) × (V₀ ⊗[𝕜] W₁)) :=
-  (WithLp.prodContinuousLinearEquiv 2 𝕜 _ _).symm.toContinuousLinearMap ∘L
-    ((A.rTensor W₀ ∘L fst 𝕜 _ _ - B.adjoint.lTensor V₁ ∘L snd 𝕜 _ _).prod
-      (B.lTensor V₀ ∘L fst 𝕜 _ _ + A.adjoint.rTensor W₁ ∘L snd 𝕜 _ _)) ∘L
-    (WithLp.prodContinuousLinearEquiv 2 𝕜 _ _).toContinuousLinearMap
+  externalProductBlockOfEntries A A.adjoint B B.adjoint
+
+/-- **The external product block is the block of adjoint entries.** -/
+@[simp]
+theorem externalProductBlockOfEntries_adjoint_adjoint (A : V₀ →L[𝕜] V₁) (B : W₀ →L[𝕜] W₁) :
+    externalProductBlockOfEntries A A.adjoint B B.adjoint = externalProductBlock A B :=
+  (rfl)
 
 theorem externalProductBlock_apply (A : V₀ →L[𝕜] V₁) (B : W₀ →L[𝕜] W₁)
     (w : WithLp 2 ((V₀ ⊗[𝕜] W₀) × (V₁ ⊗[𝕜] W₁))) :
@@ -150,21 +302,13 @@ theorem snd_externalProductBlock (A : V₀ →L[𝕜] V₁) (B : W₀ →L[𝕜]
 @[simp]
 theorem externalProductBlock_zero_zero :
     externalProductBlock (0 : V₀ →L[𝕜] V₁) (0 : W₀ →L[𝕜] W₁) = 0 := by
-  ext w : 1
-  exact WithLp.ofLp_injective 2 <| Prod.ext (by simp) (by simp)
+  rw [externalProductBlock, map_zero, map_zero, externalProductBlockOfEntries_zero]
 
 /-- The external product block is additive in the pair `(A, B)`. -/
 theorem externalProductBlock_add (A A' : V₀ →L[𝕜] V₁) (B B' : W₀ →L[𝕜] W₁) :
     externalProductBlock (A + A') (B + B') =
       externalProductBlock A B + externalProductBlock A' B' := by
-  ext w : 1
-  refine WithLp.ofLp_injective 2 <| Prod.ext ?_ ?_
-  · simp only [WithLp.ofLp_fst, fst_externalProductBlock, map_add, rTensor_add, lTensor_add,
-      add_apply, WithLp.add_fst]
-    abel
-  · simp only [WithLp.ofLp_snd, snd_externalProductBlock, map_add, rTensor_add, lTensor_add,
-      add_apply, WithLp.add_snd]
-    abel
+  simp only [externalProductBlock, map_add, externalProductBlockOfEntries_add]
 
 /-- The external product block is subtractive in the pair `(A, B)`. -/
 theorem externalProductBlock_sub (A A' : V₀ →L[𝕜] V₁) (B B' : W₀ →L[𝕜] W₁) :
@@ -176,38 +320,15 @@ theorem externalProductBlock_sub (A A' : V₀ →L[𝕜] V₁) (B B' : W₀ →L
 `𝕜`. It is not `𝕜`-homogeneous, since the adjoint is conjugate linear. -/
 theorem externalProductBlock_ofReal_smul (r : ℝ) (A : V₀ →L[𝕜] V₁) (B : W₀ →L[𝕜] W₁) :
     externalProductBlock ((r : 𝕜) • A) ((r : 𝕜) • B) = (r : 𝕜) • externalProductBlock A B := by
-  ext w : 1
-  refine WithLp.ofLp_injective 2 <| Prod.ext ?_ ?_
-  · simp [adjoint_ofReal_smul, smul_sub]
-  · simp [adjoint_ofReal_smul, smul_add]
+  simp only [externalProductBlock, adjoint_ofReal_smul, externalProductBlockOfEntries_smul]
 
 /-- The external product block is bounded by `2 (‖A‖ + ‖B‖)`. Together with
 `externalProductBlock_add`, this makes it continuous in `(A, B)`. -/
 theorem norm_externalProductBlock_le (A : V₀ →L[𝕜] V₁) (B : W₀ →L[𝕜] W₁) :
-    ‖externalProductBlock A B‖ ≤ 2 * (‖A‖ + ‖B‖) := by
-  refine opNorm_le_bound _ (by positivity) fun w ↦ ?_
-  have h₁ := WithLp.norm_fst_le (x := w)
-  have h₂ := WithLp.norm_snd_le (x := w)
-  have hA₁ : ‖A.rTensor W₀ w.fst‖ ≤ ‖A‖ * ‖w‖ :=
-    (le_opNorm_of_le _ h₁).trans (by gcongr; exact norm_rTensor_le _ _)
-  have hA₂ : ‖A.adjoint.rTensor W₁ w.snd‖ ≤ ‖A‖ * ‖w‖ :=
-    (le_opNorm_of_le _ h₂).trans
-      (by gcongr; exact (norm_rTensor_le _ _).trans_eq (adjoint.norm_map A))
-  have hB₁ : ‖B.lTensor V₀ w.fst‖ ≤ ‖B‖ * ‖w‖ :=
-    (le_opNorm_of_le _ h₁).trans (by gcongr; exact norm_lTensor_le _ _)
-  have hB₂ : ‖B.adjoint.lTensor V₁ w.snd‖ ≤ ‖B‖ * ‖w‖ :=
-    (le_opNorm_of_le _ h₂).trans
-      (by gcongr; exact (norm_lTensor_le _ _).trans_eq (adjoint.norm_map B))
-  have hX : ‖(externalProductBlock A B w).fst‖ ≤ (‖A‖ + ‖B‖) * ‖w‖ := by
-    rw [fst_externalProductBlock]
-    linarith [norm_sub_le (A.rTensor W₀ w.fst) (B.adjoint.lTensor V₁ w.snd)]
-  have hY : ‖(externalProductBlock A B w).snd‖ ≤ (‖A‖ + ‖B‖) * ‖w‖ := by
-    rw [snd_externalProductBlock]
-    linarith [norm_add_le (B.lTensor V₀ w.fst) (A.adjoint.rTensor W₁ w.snd)]
-  have hsq := WithLp.prod_norm_sq_eq_of_L2 (externalProductBlock A B w)
-  have hc : 0 ≤ (‖A‖ + ‖B‖) * ‖w‖ := by positivity
-  nlinarith [norm_nonneg (externalProductBlock A B w),
-    norm_nonneg (externalProductBlock A B w).fst, norm_nonneg (externalProductBlock A B w).snd]
+    ‖externalProductBlock A B‖ ≤ 2 * (‖A‖ + ‖B‖) :=
+  (norm_externalProductBlockOfEntries_le A A.adjoint B B.adjoint).trans_eq (by
+    rw [adjoint.norm_map, adjoint.norm_map]
+    ring)
 
 /-- The cross terms cancel: `externalProductBlock A† (-B) ∘ externalProductBlock A B` is the
 block diagonal operator `(A†A ⊗ 1 + 1 ⊗ B†B) ⊕ (AA† ⊗ 1 + 1 ⊗ BB†)`. -/
@@ -469,6 +590,79 @@ theorem isInvertible_externalProductBlock_of_right {B : W₀ →L[𝕜] W₁} (h
     (.inr e.toLinearEquiv.finrank_eq)
 
 end Invertible
+
+section Positivity
+
+open Function
+
+/-- **Rescaling the two factors of an external product block.** For real `r` and `s`, the real
+part of `⟪externalProductBlock A B w, externalProductBlock (r A) (s B) w⟫` is
+
+`r (‖(A ⊗ 1) w₀‖² + ‖(A† ⊗ 1) w₁‖²) + s (‖(1 ⊗ B) w₀‖² + ‖(1 ⊗ B†) w₁‖²)`.
+
+Up to conjugation, every cross term is the inner product `z` of `(A ⊗ 1) w₀` and `(1 ⊗ B†) w₁`,
+because `A ⊗ 1` and `1 ⊗ B` commute, and together they contribute the purely imaginary
+`(r - s) (z - conj z)`. The tensor products need not be complete. -/
+theorem re_inner_externalProductBlock_ofReal_smul_apply
+    (A : V₀ →L[𝕜] V₁) (B : W₀ →L[𝕜] W₁) (r s : ℝ)
+    (w : WithLp 2 ((V₀ ⊗[𝕜] W₀) × (V₁ ⊗[𝕜] W₁))) :
+    RCLike.re ⟪externalProductBlock A B w,
+        externalProductBlock ((r : 𝕜) • A) ((s : 𝕜) • B) w⟫_𝕜 =
+      r * (‖A.rTensor W₀ w.fst‖ ^ 2 + ‖A.adjoint.rTensor W₁ w.snd‖ ^ 2) +
+        s * (‖B.lTensor V₀ w.fst‖ ^ 2 + ‖B.adjoint.lTensor V₁ w.snd‖ ^ 2) := by
+  have hz : ⟪A.rTensor W₀ w.fst, B.adjoint.lTensor V₁ w.snd⟫_𝕜 =
+      ⟪B.lTensor V₀ w.fst, A.adjoint.rTensor W₁ w.snd⟫_𝕜 := by
+    rw [lTensor_adjoint_inner_right, rTensor_adjoint_inner_right,
+      rTensor_lTensor_apply_comm A B]
+  simp only [WithLp.prod_inner_apply, WithLp.ofLp_fst, WithLp.ofLp_snd, fst_externalProductBlock,
+    snd_externalProductBlock, adjoint_ofReal_smul, rTensor_smul, lTensor_smul, smul_apply,
+    inner_add_left, inner_sub_left, inner_add_right, inner_sub_right, inner_smul_right,
+    inner_self_eq_norm_sq_to_K, map_add, map_sub, RCLike.re_ofReal_mul, ← RCLike.ofReal_pow,
+    RCLike.ofReal_re]
+  rw [inner_re_symm (𝕜 := 𝕜) (B.adjoint.lTensor V₁ w.snd), hz,
+    inner_re_symm (𝕜 := 𝕜) (A.adjoint.rTensor W₁ w.snd)]
+  ring
+
+/-- **Rescaled blocks are positive relative to the block, from the left factor.** If `A` and `A†`
+are injective, `r > 0` and `s ≥ 0`, then `0 < re ⟪externalProductBlock A B w,
+externalProductBlock (r A) (s B) w⟫` for every `w ≠ 0`. The scalars may vanish elsewhere: only
+the factor whose scalar is positive needs to be injective. -/
+theorem re_inner_externalProductBlock_ofReal_smul_apply_pos_of_left
+    {A : V₀ →L[𝕜] V₁} (hA : Injective A) (hA' : Injective A.adjoint) (B : W₀ →L[𝕜] W₁)
+    {r s : ℝ} (hr : 0 < r) (hs : 0 ≤ s) {w : WithLp 2 ((V₀ ⊗[𝕜] W₀) × (V₁ ⊗[𝕜] W₁))}
+    (hw : w ≠ 0) :
+    0 < RCLike.re ⟪externalProductBlock A B w,
+      externalProductBlock ((r : 𝕜) • A) ((s : 𝕜) • B) w⟫_𝕜 := by
+  have hpos : 0 < ‖A.rTensor W₀ w.fst‖ ^ 2 + ‖A.adjoint.rTensor W₁ w.snd‖ ^ 2 := by
+    -- Otherwise `w` lies in the kernel of the injective block of `A` and `0`.
+    refine lt_of_le_of_ne (by positivity) fun h ↦ hw <|
+      injective_externalProductBlock_of_left hA hA' (0 : W₀ →L[𝕜] W₁) ?_
+    obtain ⟨h₁, h₂⟩ := (add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity)).1 h.symm
+    rw [sq_eq_zero_iff, norm_eq_zero] at h₁ h₂
+    exact WithLp.ofLp_injective 2 <| Prod.ext (by simp [h₁]) (by simp [h₂])
+  rw [re_inner_externalProductBlock_ofReal_smul_apply]
+  positivity
+
+/-- **Rescaled blocks are positive relative to the block, from the right factor.** If `B` and
+`B†` are injective, `r ≥ 0` and `s > 0`, then `0 < re ⟪externalProductBlock A B w,
+externalProductBlock (r A) (s B) w⟫` for every `w ≠ 0`. -/
+theorem re_inner_externalProductBlock_ofReal_smul_apply_pos_of_right
+    {B : W₀ →L[𝕜] W₁} (hB : Injective B) (hB' : Injective B.adjoint) (A : V₀ →L[𝕜] V₁)
+    {r s : ℝ} (hr : 0 ≤ r) (hs : 0 < s) {w : WithLp 2 ((V₀ ⊗[𝕜] W₀) × (V₁ ⊗[𝕜] W₁))}
+    (hw : w ≠ 0) :
+    0 < RCLike.re ⟪externalProductBlock A B w,
+      externalProductBlock ((r : 𝕜) • A) ((s : 𝕜) • B) w⟫_𝕜 := by
+  have hpos : 0 < ‖B.lTensor V₀ w.fst‖ ^ 2 + ‖B.adjoint.lTensor V₁ w.snd‖ ^ 2 := by
+    -- Otherwise `w` lies in the kernel of the injective block of `0` and `B`.
+    refine lt_of_le_of_ne (by positivity) fun h ↦ hw <|
+      injective_externalProductBlock_of_right hB hB' (0 : V₀ →L[𝕜] V₁) ?_
+    obtain ⟨h₁, h₂⟩ := (add_eq_zero_iff_of_nonneg_left (by positivity) (by positivity)).1 h.symm
+    rw [sq_eq_zero_iff, norm_eq_zero] at h₁ h₂
+    exact WithLp.ofLp_injective 2 <| Prod.ext (by simp [h₂]) (by simp [h₁])
+  rw [re_inner_externalProductBlock_ofReal_smul_apply]
+  positivity
+
+end Positivity
 
 section Adjoint
 

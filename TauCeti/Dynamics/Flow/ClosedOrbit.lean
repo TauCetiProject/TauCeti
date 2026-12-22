@@ -105,6 +105,8 @@ iterates.
   image.
 * `Flow.ClosedOrbit.existsUnique_isPrimitive_support_eq`: every closed orbit has exactly one
   primitive closed orbit with the same image.
+* `Flow.ClosedOrbit.exists_isPrimitive_support_eq_iff`: the supports of primitive closed orbits
+  are exactly the orbits of points of positive minimal period.
 * `Flow.ClosedOrbit.multiplicity_mul_minimalPeriod`: the period is the multiplicity times the
   minimal period.
 * `Flow.PeriodicTrajectory.circleMap_eq_circleMap_iff`,
@@ -159,6 +161,14 @@ theorem coe_periods (x : α) : (ϕ.periods x : Set τ) = (fun t ↦ ϕ t x) ⁻�
 theorem isClosed_periods [T1Space α] (x : α) : IsClosed (ϕ.periods x : Set τ) := by
   rw [coe_periods]
   exact isClosed_singleton.preimage (ϕ.continuous continuous_id continuous_const)
+
+/-- An injective map intertwining two flows preserves the periods of every point. -/
+theorem periods_eq_of_injective_semiconj {β : Type*} [TopologicalSpace β] {ψ : Flow τ β}
+    {f : α → β} (hf : Function.Injective f) (h : ∀ t, Function.Semiconj f (ϕ t) (ψ t)) (x : α) :
+    ϕ.periods x = ψ.periods (f x) := by
+  ext t
+  rw [mem_periods, mem_periods, ← h t x]
+  exact hf.eq_iff.symm
 
 end AddGroup
 
@@ -285,6 +295,12 @@ theorem minimalPeriod_eq_of_periods_eq_zmultiples (h : ϕ.periods x = AddSubgrou
     rwa [← mem_periods, h, AddSubgroup.zmultiples_zero_eq_bot, AddSubgroup.mem_bot] at hT
   rw [minimalPeriod, h]
   exact (AddSubgroup.isLeast_of_closure_iff_eq_abs.2 ⟨(abs_of_pos ht).symm, ht⟩).csInf_eq
+
+/-- An injective map intertwining two real flows preserves the minimal period of every point. -/
+theorem minimalPeriod_eq_of_injective_semiconj {β : Type*} [TopologicalSpace β] {ψ : Flow ℝ β}
+    {f : α → β} (hf : Function.Injective f) (h : ∀ t, Function.Semiconj f (ϕ t) (ψ t)) (x : α) :
+    ϕ.minimalPeriod x = ψ.minimalPeriod (f x) := by
+  rw [minimalPeriod, minimalPeriod, ϕ.periods_eq_of_injective_semiconj hf h]
 
 /-- The minimal period is positive exactly at periodic points which are not rest points. -/
 theorem minimalPeriod_pos_iff [T1Space α] :
@@ -669,6 +685,26 @@ primitivity cannot be dropped. -/
 theorem IsPrimitive.eq_of_support_eq {γ γ' : ClosedOrbit ϕ} (hγ : γ.IsPrimitive)
     (hγ' : γ'.IsPrimitive) (hs : γ.support = γ'.support) : γ = γ' :=
   ext hs (by rw [isPrimitive_iff.1 hγ, isPrimitive_iff.1 hγ', minimalPeriod_eq_of_support_eq hs])
+
+/-- **Periodic orbits are the supports of primitive closed orbits.** A set is the support of a
+primitive closed orbit exactly when it is the orbit of a point of positive minimal period. That
+primitive closed orbit is then unique (`Flow.ClosedOrbit.IsPrimitive.eq_of_support_eq`). -/
+theorem exists_isPrimitive_support_eq_iff {S : Set α} :
+    (∃ γ : ClosedOrbit ϕ, γ.IsPrimitive ∧ γ.support = S) ↔
+      ∃ x, 0 < ϕ.minimalPeriod x ∧ orbit ϕ x = S := by
+  constructor
+  · rintro ⟨γ, hγ, rfl⟩
+    induction γ using ind with | h γ => ?_
+    have h := isPrimitive_iff.1 hγ
+    rw [period_mk, minimalPeriod_mk] at h
+    exact ⟨γ.point, h ▸ γ.period_pos, (support_mk γ).symm⟩
+  · rintro ⟨x, hx, rfl⟩
+    -- A fixed point has minimal period `0`.
+    have hne : ∃ t, ϕ t x ≠ x := by
+      by_contra! h
+      exact hx.ne' (ϕ.minimalPeriod_eq_zero_of_forall_apply_eq h)
+    exact ⟨mk ⟨x, ϕ.minimalPeriod x, hx, ϕ.apply_minimalPeriod x, hne⟩,
+      isPrimitive_iff.2 (by rw [period_mk, minimalPeriod_mk]), support_mk _⟩
 
 section T1Space
 

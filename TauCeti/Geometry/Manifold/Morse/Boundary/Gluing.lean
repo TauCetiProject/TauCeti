@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Compactification
 public import TauCeti.Geometry.Manifold.Morse.Gluing.Transverse
 import Mathlib.Topology.Order.IsLocallyClosed
-import TauCeti.Geometry.Manifold.Boundary.Collar.Topological
 import TauCeti.Geometry.Manifold.Boundary.LocalModels
 import TauCeti.Geometry.Manifold.Morse.Bott.LevelCrossing
 import TauCeti.Topology.LocallyClosed
@@ -49,6 +48,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
   broken pairs.
 * `exists_homeomorph_Ico_of_mem_unstableSet_inter_stableSet`: a half-open chart among the
   trajectory pairs and a specified broken pair.
+* `exists_path_of_mem_unstableSet_inter_stableSet`: the same half-open chart read as a continuous
+  path of trajectory pairs, injective on `[0, s₁]` and starting at the broken pair, with an open
+  window whose only points among the broken pair and the unbroken pairs lie on the path.
 * `exists_homeomorph_Ico_of_mem_morseBrokenTrajectoryPairs`: every broken pair has a
   neighbourhood in the compactified space homeomorphic to a half-open interval `[0, δ)`.
 * `isCollared_closure_diff_morseTrajectoryPairs`: the broken pairs have a collar in the
@@ -228,6 +230,71 @@ theorem exists_homeomorph_Ico_of_mem_unstableSet_inter_stableSet
   exact ⟨N, δ, hδ, e, he₀, hN, hNw⟩
 
 include h hf in
+/-- **The gluing arc at a broken trajectory, as a path.** For a trajectory broken once, at `q`,
+through the points `a₁` and `a₂`, the half-open gluing arc of
+`IsMorseSmale.exists_homeomorph_Ico_of_mem_unstableSet_inter_stableSet` is read here as a continuous
+path `γ` of trajectory pairs, injective on `[0, s₁]` and starting at the broken pair, together with
+an open set `W` around the broken pair whose only points among the broken pair `(a₁, a₂)` and the
+unbroken trajectory pairs are those of the arc on `[0, s₁)`. -/
+theorem exists_path_of_mem_unstableSet_inter_stableSet {p q r a₁ a₂ : M}
+    (hpq : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1)
+    (hqr : manifoldMorseIndex 𝓘(ℝ, E) f q = manifoldMorseIndex 𝓘(ℝ, E) f r + 1)
+    (ha₁ : a₁ ∈ hX.flow.unstableSet p ∩ hX.flow.stableSet q)
+    (ha₂ : a₂ ∈ hX.flow.unstableSet q ∩ hX.flow.stableSet r) :
+    ∃ (s₁ : ℝ) (γ : ℝ → M × M) (W : Set (M × M)), 0 < s₁ ∧ Continuous γ ∧
+      InjOn γ (Icc 0 s₁) ∧ γ 0 = (a₁, a₂) ∧
+      (∀ s ∈ Ioc 0 s₁, γ s ∈ hX.morseTrajectoryPairs p r (f a₁) (f a₂)) ∧ IsOpen W ∧
+      (∀ s ∈ Ico 0 s₁, γ s ∈ W) ∧
+      ∀ w ∈ W, w ∈ insert (a₁, a₂) (hX.morseTrajectoryPairs p r (f a₁) (f a₂)) →
+        ∃ s ∈ Ico 0 s₁, γ s = w := by
+  obtain ⟨N, δ, hδ, e, he₀, hN, hNw⟩ :=
+    h.exists_homeomorph_Ico_of_mem_unstableSet_inter_stableSet hf hpq hqr ha₁ ha₂
+  obtain ⟨W₁, hW₁, haW₁, hW₁N⟩ := mem_nhdsWithin.1 hNw
+  -- The arc, clamped to `[0, δ / 2]`.
+  have hcl (s : ℝ) : max 0 (min s (δ / 2)) ∈ Ico 0 δ :=
+    ⟨le_max_left _ _, max_lt hδ ((min_le_right _ _).trans_lt (half_lt_self hδ))⟩
+  set γ : ℝ → M × M := fun s ↦ (e ⟨_, hcl s⟩ : M × M)
+  have hγ : Continuous γ := continuous_subtypeVal.comp (e.continuous.comp
+    ((continuous_const.max (continuous_id.min continuous_const)).subtype_mk _))
+  have hγs {s : ℝ} (hs : s ∈ Icc 0 (δ / 2)) : max 0 (min s (δ / 2)) = s := by
+    rw [min_eq_left hs.2, max_eq_right hs.1]
+  have hγ0 : γ 0 = (a₁, a₂) := by simpa only [γ, hγs ⟨le_rfl, (half_pos hδ).le⟩] using he₀
+  -- Near `0` the arc stays in `W₁`.
+  obtain ⟨ε, hε, hεW⟩ := Metric.mem_nhds_iff.1 (hγ.continuousAt.preimage_mem_nhds
+    (x := 0) (hW₁.mem_nhds (hγ0 ▸ haW₁)))
+  set s₁ := min (ε / 2) (δ / 2)
+  have hs₁ : 0 < s₁ := lt_min (half_pos hε) (half_pos hδ)
+  have hs₁δ {s : ℝ} (hs : s ∈ Icc 0 s₁) : s ∈ Icc 0 (δ / 2) := ⟨hs.1, hs.2.trans (min_le_right _ _)⟩
+  -- The part of the arc before `s₁` is open in the arc.
+  obtain ⟨W₂, hW₂, hW₂e⟩ := isOpen_induced_iff.1 (e.isOpenMap {s | (s : ℝ) < s₁}
+    (isOpen_lt continuous_subtypeVal continuous_const))
+  refine ⟨s₁, γ, W₁ ∩ W₂, hs₁, hγ, fun s hs s' hs' hss' ↦ ?_, ?_, fun s hs ↦ ?_,
+    hW₁.inter hW₂, fun s hs ↦ ⟨?_, ?_⟩, fun w hw hwS ↦ ?_⟩
+  · have := e.injective (Subtype.val_injective hss')
+    simpa only [Subtype.mk.injEq, hγs (hs₁δ hs), hγs (hs₁δ hs')] using this
+  · exact hγ0
+  · -- Away from `0` the arc consists of unbroken pairs.
+    refine ((hN (e _).property).resolve_left fun h0 ↦ hs.1.ne' ?_)
+    have := e.injective (Subtype.val_injective (h0.trans he₀.symm))
+    simpa only [Subtype.mk.injEq, hγs (hs₁δ (Ioc_subset_Icc_self hs))] using this
+  · refine hεW ?_
+    rw [Metric.mem_ball, Real.dist_0_eq_abs, abs_of_nonneg hs.1]
+    exact hs.2.trans_le ((min_le_left _ _).trans (half_lt_self hε).le)
+  · have : e ⟨_, hcl s⟩ ∈ e '' {s | (s : ℝ) < s₁} :=
+      ⟨_, by simpa only [mem_ofPred_eq, hγs (hs₁δ (Ico_subset_Icc_self hs))] using hs.2, rfl⟩
+    rw [← hW₂e] at this
+    exact this
+  · -- The broken pair or an unbroken pair in `W` lies on the arc before `s₁`.
+    have hwN : w ∈ N := hW₁N ⟨hw.1, hwS⟩
+    have : (⟨w, hwN⟩ : N) ∈ Subtype.val ⁻¹' W₂ := hw.2
+    rw [hW₂e] at this
+    obtain ⟨s, hs, hsw⟩ := this
+    refine ⟨s, ⟨s.property.1, hs⟩, ?_⟩
+    have hs' : (s : ℝ) ∈ Icc 0 (δ / 2) := hs₁δ ⟨s.property.1, (le_of_lt hs)⟩
+    simp only [γ, hγs hs']
+    exact congrArg Subtype.val hsw
+
+include h hf in
 /-- **A broken trajectory is an endpoint of the compactified space.** A broken pair has a
 neighbourhood in the closure of the unbroken pairs homeomorphic to a half-open interval, with the
 broken pair corresponding to its endpoint. -/
@@ -271,9 +338,8 @@ include h hf in
 hypotheses of `closure_morseTrajectoryPairs`, the points of the closure of the unbroken pairs that
 are not unbroken pairs, which are the broken pairs, have a collar: an open embedding of their set
 times `[0, 1)` into the closure which is the inclusion at depth `0`. The closure is a compact space
-modelled on the half-line whose boundary is the set of broken pairs
-(`TauCeti.exists_chartedSpace_euclideanHalfSpace_one_boundary_eq`), and the boundary of a compact
-manifold is collared (`TauCeti.isCollared_subtypeVal_boundary_of_compactSpace`). -/
+modelled on the half-line whose boundary is the set of broken pairs, so this boundary is collared
+(`TauCeti.isCollared_of_forall_exists_homeomorph_Ico`). -/
 theorem isCollared_closure_diff_morseTrajectoryPairs {p r : M}
     (hind : manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f r + 2) {c₁ c₂ : ℝ}
     (hr₂ : f r < c₂) (h₂₁ : c₂ < c₁) (h₁p : c₁ < f p)
@@ -283,20 +349,12 @@ theorem isCollared_closure_diff_morseTrajectoryPairs {p r : M}
         closure (hX.morseTrajectoryPairs p r c₁ c₂)) := by
   have : CompactSpace (closure (hX.morseTrajectoryPairs p r c₁ c₂)) :=
     isCompact_iff_compactSpace.1 isClosed_closure.isCompact
-  obtain ⟨C, hC⟩ := exists_chartedSpace_euclideanHalfSpace_one_boundary_eq (F := ℝ)
-    (Module.finrank_self ℝ) (B := {x : closure (hX.morseTrajectoryPairs p r c₁ c₂) |
-      (x : M × M) ∉ hX.morseTrajectoryPairs p r c₁ c₂})
+  exact isCollared_of_forall_exists_homeomorph_Ico (F := ℝ) (Module.finrank_self ℝ)
     (fun x hx ↦ h.exists_homeomorph_Ico_of_mem_morseBrokenTrajectoryPairs hf x (by
         rw [← h.closure_diff_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap]
         exact ⟨x.property, hx⟩))
     fun x hx ↦ h.exists_nhds_homeomorph_of_mem_morseTrajectoryPairs hf hind hr₂ h₂₁ h₁p hgap
       x.property (not_not.1 hx)
-  -- Install the charted structure `C`, so that the boundary `(𝓡∂ 1).boundary` below elaborates.
-  let _ := C
-  have hcol : IsCollared ((↑) : (𝓡∂ 1).boundary (closure (hX.morseTrajectoryPairs p r c₁ c₂)) →
-      closure (hX.morseTrajectoryPairs p r c₁ c₂)) :=
-    isCollared_subtypeVal_boundary_of_compactSpace (n := 0)
-  exact hC ▸ hcol
 
 end IsMorseSmale
 

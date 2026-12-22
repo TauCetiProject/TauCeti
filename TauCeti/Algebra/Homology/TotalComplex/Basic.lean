@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Homology.TotalComplexSymmetry
 public import Mathlib.CategoryTheory.GradedObject.Monoidal
 public import TauCeti.Algebra.Homology.ComplexShape.Signs
-public import TauCeti.Algebra.Homology.Embedding.DownNatAdd
+public import TauCeti.Algebra.Homology.Embedding.Add
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 
@@ -328,7 +328,7 @@ in degree `Q`. -/
 namespace HomologicalComplex₂
 
 open HomologicalComplex
-open ComplexShape (embeddingDownNatAdd embeddingDownNatAdd_f)
+open ComplexShape (embeddingDownAdd embeddingDownAdd_f)
 
 section AugmentationRows
 
@@ -462,14 +462,14 @@ private lemma d₂_dropRowZeroX_succ (p q n : ℕ) :
 /-- The projection killing row `0`, as a chain map out of the total complex restricted to the
 degrees `≥ 1`. -/
 private noncomputable def dropRowZeroAux :
-    (K.total (ComplexShape.down ℕ)).restriction (embeddingDownNatAdd 1) ⟶
+    (K.total (ComplexShape.down ℕ)).restriction (embeddingDownAdd 1) ⟶
       (rowsSucc K).total (ComplexShape.down ℕ) where
-  f n := ((K.total (ComplexShape.down ℕ)).restrictionXIso (embeddingDownNatAdd 1)
-    (embeddingDownNatAdd_f 1 n)).hom ≫ dropRowZeroX K n
+  f n := ((K.total (ComplexShape.down ℕ)).restrictionXIso (embeddingDownAdd 1)
+    (embeddingDownAdd_f 1 n)).hom ≫ dropRowZeroX K n
   comm' := by
     rintro _ n rfl
     -- The differential of the restriction is that of the total complex in the shifted degrees.
-    rw [restriction_d_eq _ _ (embeddingDownNatAdd_f 1 (n + 1)) (embeddingDownNatAdd_f 1 n)]
+    rw [restriction_d_eq _ _ (embeddingDownAdd_f 1 (n + 1)) (embeddingDownAdd_f 1 n)]
     simp only [Category.assoc, Iso.inv_hom_id_assoc]
     congr 1
     refine total.hom_ext _ fun p q h ↦ ?_
@@ -524,15 +524,15 @@ variable [HasZeroObject C]
 degree higher. -/
 noncomputable def dropRowZero :
     K.total (ComplexShape.down ℕ) ⟶
-      ((rowsSucc K).total (ComplexShape.down ℕ)).extend (embeddingDownNatAdd 1) :=
-  (embeddingDownNatAdd 1).liftExtend (dropRowZeroAux K)
+      ((rowsSucc K).total (ComplexShape.down ℕ)).extend (embeddingDownAdd 1) :=
+  (embeddingDownAdd 1).liftExtend (dropRowZeroAux K)
     (ComplexShape.Embedding.hasLift_of_isTruncLE _ _)
 
 private lemma dropRowZero_f_succ (n : ℕ) :
     (dropRowZero K).f (n + 1) =
       dropRowZeroX K n ≫ (((rowsSucc K).total (ComplexShape.down ℕ)).extendXIso
-        (embeddingDownNatAdd 1) (embeddingDownNatAdd_f 1 n)).inv := by
-  rw [dropRowZero, (embeddingDownNatAdd 1).liftExtend_f _ _ (embeddingDownNatAdd_f 1 n)]
+        (embeddingDownAdd 1) (embeddingDownAdd_f 1 n)).inv := by
+  rw [dropRowZero, (embeddingDownAdd 1).liftExtend_f _ _ (embeddingDownAdd_f 1 n)]
   simp [dropRowZeroAux]
 
 /-- The projection killing row `0` vanishes on the summands of row `0`. -/
@@ -540,7 +540,7 @@ private lemma dropRowZero_f_succ (n : ℕ) :
 lemma ιTotal_dropRowZero_f_zero (p n : ℕ) (h) :
     K.ιTotal (ComplexShape.down ℕ) p 0 n h ≫ (dropRowZero K).f n = 0 := by
   rcases n with _ | n
-  · exact (isZero_extend_X _ _ 0 fun _ ↦ by simp).eq_of_tgt _ _
+  · exact (isZero_extend_embeddingDownAdd_X _ (by simp)).eq_of_tgt _ _
   · simp [dropRowZero_f_succ]
 
 /-- The projection killing row `0` sends the summand `(K.X p).X (q + 1)` of the total complex in
@@ -549,14 +549,14 @@ degree `n + 1` to the same summand of the total complex of `rowsSucc K` in degre
 lemma ιTotal_dropRowZero_f_succ (p q n : ℕ) (h) :
     K.ιTotal (ComplexShape.down ℕ) p (q + 1) (n + 1) h ≫ (dropRowZero K).f (n + 1) =
       (rowsSucc K).ιTotal (ComplexShape.down ℕ) p q n (by simp at h ⊢; omega) ≫
-        (((rowsSucc K).total (ComplexShape.down ℕ)).extendXIso (embeddingDownNatAdd 1)
-          (embeddingDownNatAdd_f 1 n)).inv := by
+        (((rowsSucc K).total (ComplexShape.down ℕ)).extendXIso (embeddingDownAdd 1)
+          (embeddingDownAdd_f 1 n)).inv := by
   simp [dropRowZero_f_succ]
 
 @[reassoc (attr := simp)]
 lemma rowZeroι_dropRowZero : rowZeroι K ≫ dropRowZero K = 0 := by
   ext (_ | n)
-  · exact (isZero_extend_X _ _ 0 fun _ ↦ by simp).eq_of_tgt _ _
+  · exact (isZero_extend_embeddingDownAdd_X _ (by simp)).eq_of_tgt _ _
   · simp [dropRowZero_f_succ]
 
 /-- The short complex `row 0 ⟶ Tot K ⟶ Tot (rowsSucc K)[1]`. It is an abbreviation so that its
@@ -579,15 +579,15 @@ private noncomputable def rowZeroShortComplexXSplitting (n : ℕ) :
     { r := rowZeroπX K 0
       s := 0
       f_r := by simp
-      s_g := (isZero_extend_X _ _ 0 fun _ ↦ by simp).eq_of_src _ _
+      s_g := (isZero_extend_embeddingDownAdd_X _ (by simp)).eq_of_src _ _
       id := by
         refine total.hom_ext _ fun p q h ↦ ?_
         obtain ⟨rfl, rfl⟩ : p = 0 ∧ q = 0 := by simp at h; omega
         simp }
   | n + 1 =>
     { r := rowZeroπX K (n + 1)
-      s := (((rowsSucc K).total (ComplexShape.down ℕ)).extendXIso (embeddingDownNatAdd 1)
-        (embeddingDownNatAdd_f 1 n)).hom ≫
+      s := (((rowsSucc K).total (ComplexShape.down ℕ)).extendXIso (embeddingDownAdd 1)
+        (embeddingDownAdd_f 1 n)).hom ≫
         dropRowZeroSectionX K n
       f_r := by simp
       s_g := by simp [dropRowZero_f_succ]
@@ -659,14 +659,14 @@ private noncomputable def rowZeroShortComplexMap :
     rowZeroShortComplex K ⟶ rowZeroShortComplex L where
   τ₁ := ((eval C (ComplexShape.down ℕ) 0).mapHomologicalComplex _).map φ
   τ₂ := total.map φ (ComplexShape.down ℕ)
-  τ₃ := extendMap (total.map (rowsSuccMap φ) (ComplexShape.down ℕ)) (embeddingDownNatAdd 1)
+  τ₃ := extendMap (total.map (rowsSuccMap φ) (ComplexShape.down ℕ)) (embeddingDownAdd 1)
   comm₁₂ := rowZeroι_naturality φ
   comm₂₃ := by
     refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
     rcases n with _ | n
-    · exact (isZero_extend_X _ _ 0 fun _ ↦ by simp).eq_of_tgt _ _
+    · exact (isZero_extend_embeddingDownAdd_X _ (by simp)).eq_of_tgt _ _
     · simp only [HomologicalComplex.comp_f, dropRowZero_f_succ,
-        extendMap_f _ (embeddingDownNatAdd 1) (embeddingDownNatAdd_f 1 n), Category.assoc,
+        extendMap_f _ (embeddingDownAdd 1) (embeddingDownAdd_f 1 n), Category.assoc,
         Iso.inv_hom_id_assoc]
       rw [dropRowZeroX_naturality_assoc]
 
@@ -676,7 +676,7 @@ variable [HasZeroObject C] in
 lemma dropRowZero_naturality :
     total.map φ (ComplexShape.down ℕ) ≫ dropRowZero L =
       dropRowZero K ≫
-        extendMap (total.map (rowsSuccMap φ) (ComplexShape.down ℕ)) (embeddingDownNatAdd 1) :=
+        extendMap (total.map (rowsSuccMap φ) (ComplexShape.down ℕ)) (embeddingDownAdd 1) :=
   (rowZeroShortComplexMap φ).comm₂₃
 
 end Preadditive
@@ -723,16 +723,16 @@ private lemma total_map_aux (Q : ℕ) :
     · refine isIso_homologyMap_τ₂ (rowZeroShortComplexMap φ) (rowZeroShortComplex_shortExact K)
         (rowZeroShortComplex_shortExact L) m ?_ inferInstance ?_ fun _ _ ↦ inferInstance
       · rintro i rfl
-        exact (epi_homologyMap_extendMap_iff _ (embeddingDownNatAdd_f 1 m)).2 (hepi m (by omega))
+        exact (epi_homologyMap_extendMap_iff _ (embeddingDownAdd_f 1 m)).2 (hepi m (by omega))
       · rcases m with _ | m
         · exact isIso_homologyMap_extendMap_of_forall_ne _ fun _ ↦ by simp
         · have := ih₁ m (by omega)
           rw [← quasiIsoAt_iff_isIso_homologyMap] at this ⊢
-          exact (quasiIsoAt_extendMap_iff _ (embeddingDownNatAdd 1)
-            (embeddingDownNatAdd_f 1 m)).2 this
+          exact (quasiIsoAt_extendMap_iff _ (embeddingDownAdd 1)
+            (embeddingDownAdd_f 1 m)).2 this
     · exact epi_homologyMap_τ₂ (rowZeroShortComplexMap φ) (rowZeroShortComplex_shortExact K)
         (rowZeroShortComplex_shortExact L) (Q + 1) inferInstance
-        ((epi_homologyMap_extendMap_iff _ (embeddingDownNatAdd_f 1 Q)).2 ih₂)
+        ((epi_homologyMap_extendMap_iff _ (embeddingDownAdd_f 1 Q)).2 ih₂)
         fun _ _ ↦ inferInstance
 
 /-- **A map of first-quadrant bicomplexes which is a quasi-isomorphism on every row induces a
@@ -768,7 +768,7 @@ theorem exactAt_total_of_rows
     refine exactAt_iff_isZero_homology _ _ |>.2 <|
       ((rowZeroShortComplex_shortExact K).homology_exact₂ (m + 1)).isZero_X₂
         ((hK (m + 1) 0 rfl).isZero_homology.eq_of_src _ _) ?_
-    exact ((extend_exactAt_iff _ _ (embeddingDownNatAdd_f 1 m)).2 h).isZero_homology.eq_of_tgt _ _
+    exact ((extend_exactAt_iff _ _ (embeddingDownAdd_f 1 m)).2 h).isZero_homology.eq_of_tgt _ _
 
 variable {E : ChainComplex C ℕ}
 

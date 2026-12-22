@@ -9,6 +9,7 @@ public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Equivalence
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.OfPseudofunctor
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Prestackification.Universal
 public import TauCeti.CategoryTheory.Sites.Descent.Stackification.Universal
+import TauCeti.CategoryTheory.Equivalence.EssImage
 
 /-!
 # The universal property of the stackification of a pseudofunctor
@@ -35,6 +36,7 @@ which covers the big site of a scheme in `Scheme.{u}` with `w = u` and values in
 * `TauCeti.Stack.stackificationOfPseudofunctorLift`,
   `TauCeti.Stack.toStackificationOfPseudofunctorCompLiftIso`: the extension of a strong
   transformation into a stack along the unit.
+* `TauCeti.Stack.stackificationOfPseudofunctorLiftFunctor`: extension on maps and modifications.
 * `TauCeti.Stack.stackificationOfPseudofunctorUniversal`: the universal property.
 * `TauCeti.Stack.stackificationOfPseudofunctorEquivalence`: a locally fully faithful and locally
   essentially surjective strong transformation into a stack exhibits it as the associated stack.
@@ -109,7 +111,8 @@ variable [G.IsStack J]
 
 /-- The extension along the unit of the associated stack of a strong transformation `ψ : F ⟶ G`
 into a stack: its extension to the Hom-sheafification of `F`, extended to the stackification. -/
--- Expose the composite to state the dependent component formula.
+-- Exposed so that the component formulas for `toStackificationOfPseudofunctorCompLiftIso`
+-- typecheck: their two sides have the same type only after unfolding this composite.
 @[expose] def stackificationOfPseudofunctorLift (ψ : F ⟶ G) :
     stackificationOfPseudofunctor.{w} J F ⟶ G :=
   stackificationLift.{w, v', u'} J (prestackificationLift J ψ)
@@ -133,6 +136,45 @@ def toStackificationOfPseudofunctorCompLiftIso (ψ : F ⟶ G) :
     (toStackificationCompStackificationLiftIso.{w, v', u'} J (prestackificationLift J ψ))
     (toPrestackificationCompLiftIso J ψ)
 
+/-- On objects, the restriction isomorphism of `stackificationOfPseudofunctorLift J ψ` is that of
+the extension of `prestackificationLift J ψ` to the stackification, at the image of the object in
+the Hom-sheafification. -/
+@[simp]
+lemma toStackificationOfPseudofunctorCompLiftIso_hom_as_app_toNatTrans_app (ψ : F ⟶ G)
+    (a : LocallyDiscrete Cᵒᵖ) (M : F.obj a) :
+    ((toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).hom.as.app a).toNatTrans.app M =
+      ((toStackificationCompStackificationLiftIso.{w, v', u'} J
+        (prestackificationLift J ψ)).hom.as.app a).toNatTrans.app
+          (((toPrestackification J F).app a).toFunctor.obj M) := by
+  -- The associator of `Cat` and the whiskering by `toPrestackification J F` are the identity and
+  -- precomposition on components by definition.
+  change 𝟙 _ ≫ ((toStackificationCompStackificationLiftIso.{w, v', u'} J
+      (prestackificationLift J ψ)).hom.as.app a).toNatTrans.app
+          (((toPrestackification J F).app a).toFunctor.obj M) ≫
+        ((toPrestackificationCompLiftIso J ψ).hom.as.app a).toNatTrans.app M = _
+  rw [toPrestackificationCompLiftIso_hom_as_app_toNatTrans_app, Category.id_comp]
+  -- The trailing identity is on an object that agrees with the target only up to unfolding the
+  -- composite strong transformations, so it is removed by `exact` rather than `rw`.
+  exact Category.comp_id _
+
+/-- On objects, the inverse of the restriction isomorphism of
+`stackificationOfPseudofunctorLift J ψ` is that of the extension of `prestackificationLift J ψ` to
+the stackification. -/
+@[simp]
+lemma toStackificationOfPseudofunctorCompLiftIso_inv_as_app_toNatTrans_app (ψ : F ⟶ G)
+    (a : LocallyDiscrete Cᵒᵖ) (M : F.obj a) :
+    ((toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).inv.as.app a).toNatTrans.app M =
+      ((toStackificationCompStackificationLiftIso.{w, v', u'} J
+        (prestackificationLift J ψ)).inv.as.app a).toNatTrans.app
+          (((toPrestackification J F).app a).toFunctor.obj M) := by
+  -- As for `toStackificationOfPseudofunctorCompLiftIso_hom_as_app_toNatTrans_app`.
+  change (((toPrestackificationCompLiftIso J ψ).inv.as.app a).toNatTrans.app M ≫
+      ((toStackificationCompStackificationLiftIso.{w, v', u'} J
+        (prestackificationLift J ψ)).inv.as.app a).toNatTrans.app
+          (((toPrestackification J F).app a).toFunctor.obj M)) ≫ 𝟙 _ = _
+  rw [toPrestackificationCompLiftIso_inv_as_app_toNatTrans_app]
+  exact (Category.comp_id _).trans (Category.id_comp _)
+
 variable (F G) in
 /-- Precomposition with the unit of the associated stack is an equivalence on strong
 transformations into a stack. -/
@@ -142,13 +184,56 @@ instance isEquivalence_precomp_toStackificationOfPseudofunctor :
     ⟨toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ⟩⟩⟩
 
 variable (F G) in
+/-- Canonical extension along the unit on strong transformations and modifications. -/
+-- Exposed so that consumers can apply the map to the specified canonical lifts.
+@[expose]
+def stackificationOfPseudofunctorLiftFunctor :
+    (F ⟶ G) ⥤ (stackificationOfPseudofunctor.{w} J F ⟶ G) :=
+  let P := precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F)
+  P.inv.copyObj (stackificationOfPseudofunctorLift.{w, v', u'} J) fun ψ ↦
+    P.preimageIso (P.asEquivalence.counitIso.app ψ ≪≫
+      (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).symm)
+
+/-- On objects, the extension functor is the canonical lift of a strong transformation. -/
+@[simp]
+lemma stackificationOfPseudofunctorLiftFunctor_obj (ψ : F ⟶ G) :
+    (stackificationOfPseudofunctorLiftFunctor.{w, v', u'} J F G).obj ψ =
+      stackificationOfPseudofunctorLift.{w, v', u'} J ψ := (rfl)
+
+/-- The restriction comparisons are natural in modifications of strong transformations. -/
+@[reassoc, simp]
+lemma toStackificationOfPseudofunctorCompLiftIso_hom_naturality {ψ φ : F ⟶ G} (α : ψ ⟶ φ) :
+    (toStackificationOfPseudofunctor.{w, v', u'} J F ◁
+      (stackificationOfPseudofunctorLiftFunctor.{w, v', u'} J F G).map α) ≫
+        (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J φ).hom =
+      (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).hom ≫ α := by
+  rw [← precomp_map]
+  simp only [stackificationOfPseudofunctorLiftFunctor, Functor.copyObj, Functor.map_comp,
+    Functor.preimageIso, Functor.map_preimage, Functor.fun_inv_map]
+  let P := precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F)
+  let e (θ : F ⟶ G) : P.obj (P.inv.obj θ) ≅ θ := P.asEquivalence.counitIso.app θ
+  let c (θ : F ⟶ G) : P.obj (stackificationOfPseudofunctorLift.{w, v', u'} J θ) ≅ θ :=
+    toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J θ
+  -- Put the comparisons in the same hom-category, with precomposition expressed on objects.
+  change ((e ψ ≪≫ (c ψ).symm).inv ≫ ((e ψ).hom ≫ α ≫ (e φ).inv) ≫
+    (e φ ≪≫ (c φ).symm).hom) ≫ (c φ).hom = (c ψ).hom ≫ α
+  simp
+
+variable (F G) in
 /-- **The universal property of the associated stack** (Stacks, Lemmas 02ZN and 0435): for an
 arbitrary pseudofunctor `F` and a stack `G`, precomposition with the unit is an equivalence from the
 category of strong transformations `stackificationOfPseudofunctor J F ⟶ G` and their modifications
 to the category of strong transformations `F ⟶ G` and their modifications. -/
 def stackificationOfPseudofunctorUniversal :
     (stackificationOfPseudofunctor.{w} J F ⟶ G) ≌ (F ⟶ G) :=
-  (precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F)).asEquivalence
+  let P := precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F)
+  let L := stackificationOfPseudofunctorLiftFunctor.{w, v', u'} J F G
+  let ε : L ⋙ P ≅ 𝟭 (F ⟶ G) := NatIso.ofComponents
+    (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J)
+    (fun α ↦ toStackificationOfPseudofunctorCompLiftIso_hom_naturality.{w, v', u'} J α)
+  letI : (L ⋙ P).IsEquivalence := Functor.isEquivalence_of_iso ε.symm
+  letI : L.IsEquivalence := Functor.isEquivalence_of_comp_right L P
+  (L.equivOfCompIso ε).symm
 
 /-- The functor of `stackificationOfPseudofunctorUniversal` is precomposition with the unit. -/
 @[simp]
@@ -156,14 +241,53 @@ lemma stackificationOfPseudofunctorUniversal_functor :
     (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).functor =
       precomp G (toStackificationOfPseudofunctor.{w, v', u'} J F) := (rfl)
 
-/-- The inverse of `stackificationOfPseudofunctorUniversal` sends `ψ : F ⟶ G` to its extension
-`stackificationOfPseudofunctorLift J ψ`, up to an invertible modification. -/
-def stackificationOfPseudofunctorUniversalInverseObjIso (ψ : F ⟶ G) :
-    (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).inverse.obj ψ ≅
-      stackificationOfPseudofunctorLift.{w, v', u'} J ψ :=
-  (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).fullyFaithfulFunctor.preimageIso
-    ((stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).counitIso.app ψ ≪≫
-      (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).symm)
+/-- The inverse of precomposition is the canonical extension functor. -/
+@[simp]
+lemma stackificationOfPseudofunctorUniversal_inverse :
+    (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).inverse =
+      stackificationOfPseudofunctorLiftFunctor.{w, v', u'} J F G := (rfl)
+
+private lemma stackificationOfPseudofunctorUniversal_counit_source (ψ : F ⟶ G) :
+    ((stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).inverse ⋙
+      (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).functor).obj ψ =
+        toStackificationOfPseudofunctor.{w, v', u'} J F ≫
+          stackificationOfPseudofunctorLift.{w, v', u'} J ψ := by
+  simp only [Functor.comp_obj, stackificationOfPseudofunctorUniversal_inverse,
+    stackificationOfPseudofunctorUniversal_functor, precomp_obj,
+    stackificationOfPseudofunctorLiftFunctor_obj]
+
+/-- The counit restricts the canonical extension back to the original transformation. -/
+@[simp]
+lemma stackificationOfPseudofunctorUniversal_counitIso_app (ψ : F ⟶ G) :
+    (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).counitIso.app ψ =
+      eqToIso (by
+        exact stackificationOfPseudofunctorUniversal_counit_source.{w, v', u'} J ψ) ≪≫
+        toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ := by
+  apply Iso.ext
+  simp only [stackificationOfPseudofunctorUniversal, Equivalence.symm_counitIso,
+    Functor.equivOfCompIso_unitIso, Iso.app_hom, Iso.trans_hom]
+  -- The component of the specified comparison is its given map, and the transport is reflexive.
+  exact (Category.id_comp _).symm
+
+/-- The forward counit component is the restriction map of the canonical lift. -/
+@[reassoc, simp]
+lemma stackificationOfPseudofunctorUniversal_counit_app (ψ : F ⟶ G) :
+    (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).counit.app ψ =
+      eqToHom (by
+        exact stackificationOfPseudofunctorUniversal_counit_source.{w, v', u'} J ψ) ≫
+        (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).hom := by
+  simpa only [Iso.app_hom, Iso.trans_hom, eqToIso.hom] using
+    congrArg Iso.hom (stackificationOfPseudofunctorUniversal_counitIso_app.{w, v', u'} J ψ)
+
+/-- The inverse counit component is the inverse of the restriction comparison. -/
+@[reassoc, simp]
+lemma stackificationOfPseudofunctorUniversal_counitInv_app (ψ : F ⟶ G) :
+    (stackificationOfPseudofunctorUniversal.{w, v', u'} J F G).counitInv.app ψ =
+      (toStackificationOfPseudofunctorCompLiftIso.{w, v', u'} J ψ).inv ≫
+        eqToHom (by
+        exact (stackificationOfPseudofunctorUniversal_counit_source.{w, v', u'} J ψ).symm) := by
+  simpa only [Iso.app_inv, Iso.trans_inv, eqToIso.inv] using
+    congrArg Iso.inv (stackificationOfPseudofunctorUniversal_counitIso_app.{w, v', u'} J ψ)
 
 section Equivalence
 

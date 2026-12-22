@@ -96,6 +96,22 @@ theorem coe_normOneWeightCharacter_apply (Φ : CMType E) (e : InfinitePlace E �
           RingHom.comp_apply, Circle.coe_zpow, ← inv_zpow']
         exact congrArg (· ^ e w) hcoord
 
+/-- The weight character is trivial on a norm-one idele with trivial infinite coordinates. -/
+theorem normOneWeightCharacter_apply_of_ideleInfiniteCoord_eq_one (Φ : CMType E)
+    (e : InfinitePlace E → ℤ) {x : U} (hx : ∀ w : InfinitePlace E, w.ideleInfiniteCoord x.val = 1) :
+    Φ.normOneWeightCharacter e x = 1 := by
+  rw [← Circle.coe_eq_one, coe_normOneWeightCharacter_apply]
+  simp only [hx, Units.val_one, map_one, one_zpow, Finset.prod_const_one]
+
+/-- At a principal norm-one idele, the weight character is the product of the powers of the
+images of the global element under the embeddings of the CM type. -/
+theorem coe_normOneWeightCharacter_unitEmbedding (Φ : CMType E) (e : InfinitePlace E → ℤ)
+    (u : Eˣ) (hu : IdeleGroup.unitEmbedding (𝓞 E) E u ∈ U) :
+    (Φ.normOneWeightCharacter e ⟨_, hu⟩ : ℂ) = ∏ w, Φ.embedding w u ^ e w := by
+  rw [coe_normOneWeightCharacter_apply]
+  simp only [ideleInfiniteCoord_unitEmbedding, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+    MonoidHom.coe_ofClass, completionEmbedding_algebraMap]
+
 /-- For a fixed CM type, equality on the ideles with trivial finite part implies equality of
 weights. -/
 theorem eq_of_normOneWeightCharacter_eq_on_trivialFinite (Φ : CMType E)

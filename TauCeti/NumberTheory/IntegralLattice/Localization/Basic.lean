@@ -207,7 +207,8 @@ theorem isBaseChange_localizationToCompletion :
 /-- **The canonical map `L_p → V_p` is injective.** -/
 theorem localizationToCompletion_injective :
     Function.Injective (L.localizationToCompletion p) :=
-  (L.isBaseChange_localizationToCompletion p).injective_of_tensorProduct_mk_injective
+  (LinearMap.injective_iff_tensorProduct_mk_injective
+    (L.isBaseChange_localizationToCompletion p).liftBaseChange_injective).mpr
     (Module.Flat.tensorProduct_mk_injective ℤ_[p] (L.LocalCarrier p) ℚ_[p])
 
 /-- **The image of `L_p` spans `V_p` over `ℚ_p`**, so `L_p` is full in the completion. -/
@@ -318,6 +319,18 @@ theorem det_toMatrix_localIntegralForm (e : Basis ι ℤ L) :
   rw [toMatrix_localIntegralForm, L.determinant_eq_gramDet e, gramDet_def, Int.cast_det]
 
 end Gram
+
+/-- **The localized form of a rank-one lattice.** In a basis indexed by a one-element type, the
+localized integral form pairs any two base-changed basis vectors to the determinant of the
+lattice. -/
+theorem localIntegralForm_baseChange_apply_of_unique {ι : Type*} [Unique ι] (e : Basis ι ℤ L)
+    (j k : ι) :
+    L.localIntegralForm p (e.baseChange ℤ_[p] j) (e.baseChange ℤ_[p] k) =
+      (L.determinant : ℤ_[p]) := by
+  classical
+  have h := L.det_toMatrix_localIntegralForm p e
+  rw [Matrix.det_unique, LinearMap.BilinForm.toMatrix_apply] at h
+  rwa [Subsingleton.elim j default, Subsingleton.elim k default]
 
 /-- The localized integral form is nondegenerate exactly when the rational form of the lattice
 is. -/

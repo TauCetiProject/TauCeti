@@ -78,6 +78,10 @@ diagram of a lens space are counted in `TauCeti.LowDimTopology.Heegaard.LensSpac
 * `TauCeti.HeegaardRegionSystem.EpsilonClass.epsilon_eq_zero_iff`,
   `TauCeti.HeegaardRegionSystem.EpsilonClass.epsilon_right_injective`: the difference of classes
   vanishes only on equal classes, and the classes embed into `CurveHomology`.
+* `TauCeti.HeegaardRegionSystem.epsilonClass_eq_epsilonClass_iff_of_epsilon_eq`,
+  `TauCeti.HeegaardRegionSystem.EpsilonClass.epsilon_embedding`: a map of generators along which
+  an injective homomorphism of curve homology groups carries `ε(x, y)` to `ε(f x, f y)` preserves
+  and reflects the `ε`-classes, and the induced embedding of classes transports their differences.
 * `TauCeti.HeegaardRegionSystem.isInternal_epsilonSummand`: the chain group is the internal direct
   sum of the summands.
 * `TauCeti.HeegaardRegionSystem.hatDifferential_mem_epsilonSummand`,
@@ -88,6 +92,8 @@ diagram of a lens space are counted in `TauCeti.LowDimTopology.Heegaard.LensSpac
   `TauCeti.HeegaardRegionSystem.minusDifferential_filter`,
   `TauCeti.HeegaardRegionSystem.infinityDifferential_filter`: the differentials commute with the
   projections onto the summands.
+* `TauCeti.HeegaardRegionSystem.epsilonProjection_comp_hatDifferential`: the same for the hat
+  differential, as an identity of linear maps.
 
 ## References
 
@@ -290,6 +296,53 @@ theorem epsilon_left_injective (d : H.EpsilonClass) :
 
 end EpsilonClass
 
+section Transport
+
+variable {n' : ℕ} {Point' Region' Basepoint' : Type*}
+  {H' : HeegaardRegionSystem n' Point' Region' Basepoint'} {f : H.Generator → H'.Generator}
+
+/-- A map of generators along which an injective homomorphism of curve homology groups carries
+`ε(x, y)` to `ε(f x, f y)` preserves and reflects lying in the same `ε`-class. -/
+theorem epsilonClass_eq_epsilonClass_iff_of_epsilon_eq {F : Type*}
+    [FunLike F H.CurveHomology H'.CurveHomology]
+    [AddMonoidHomClass F H.CurveHomology H'.CurveHomology] {φ : F} (hφ : Function.Injective φ)
+    (hf : ∀ x y, H'.epsilon (f x) (f y) = φ (H.epsilon x y)) :
+    H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔ H.epsilonClass x = H.epsilonClass y := by
+  rw [epsilonClass_eq_epsilonClass_iff, epsilonClass_eq_epsilonClass_iff, hf, map_eq_zero_iff _ hφ]
+
+namespace EpsilonClass
+
+/-- **Transport of the differences of `ε`-classes.** If a map `φ` of curve homology groups carries
+`ε(x, y)` to `ε(f x, f y)`, then it carries the difference of two classes to the difference of
+their images under the embedding induced by `f`. -/
+theorem epsilon_embedding
+    (hf : ∀ x y, H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔
+      H.epsilonClass x = H.epsilonClass y)
+    {φ : H.CurveHomology → H'.CurveHomology}
+    (hφ : ∀ x y, H'.epsilon (f x) (f y) = φ (H.epsilon x y)) (c d : H.EpsilonClass) :
+    EpsilonClass.epsilon H' (EpsilonClass.embedding f hf c) (EpsilonClass.embedding f hf d) =
+      φ (EpsilonClass.epsilon H c d) := by
+  induction c using EpsilonClass.ind with
+  | h x =>
+    induction d using EpsilonClass.ind with
+    | h y => exact hφ x y
+
+/-- **Transport of the differences of `ε`-classes** under the identification induced by a map of
+generators meeting every class. -/
+theorem epsilon_equivOfSurjective
+    (hf : ∀ x y, H'.epsilonClass (f x) = H'.epsilonClass (f y) ↔
+      H.epsilonClass x = H.epsilonClass y)
+    (hs : Function.Surjective (H'.epsilonClass ∘ f)) {φ : H.CurveHomology → H'.CurveHomology}
+    (hφ : ∀ x y, H'.epsilon (f x) (f y) = φ (H.epsilon x y)) (c d : H.EpsilonClass) :
+    EpsilonClass.epsilon H' (EpsilonClass.equivOfSurjective f hf hs c)
+        (EpsilonClass.equivOfSurjective f hf hs d) =
+      φ (EpsilonClass.epsilon H c d) :=
+  epsilon_embedding hf hφ c d
+
+end EpsilonClass
+
+end Transport
+
 end EpsilonClass
 
 section Summand
@@ -321,17 +374,12 @@ theorem single_mem_epsilonSummand (x : H.Generator) (a : R) :
 variable (H R)
 
 /-- The summands of distinct `ε`-classes are independent. -/
-theorem iSupIndep_epsilonSummand : iSupIndep (H.epsilonSummand R) := fun c =>
-  (Finsupp.disjoint_supported_supported (s := {x | H.epsilonClass x = c})
-    (t := {x | H.epsilonClass x ≠ c}) (Set.disjoint_left.mpr fun _ h₁ h₂ => h₂ h₁)).mono_right
-    (iSup₂_le fun d hd =>
-      Finsupp.supported_mono fun _ hx => (hx : H.epsilonClass _ = d).trans_ne hd)
+theorem iSupIndep_epsilonSummand : iSupIndep (H.epsilonSummand R) :=
+  Finsupp.iSupIndep_supported_setOf_eq R H.epsilonClass
 
 /-- The summands span the chain group. -/
-theorem iSup_epsilonSummand : ⨆ c, H.epsilonSummand R c = ⊤ := by
-  simp_rw [epsilonSummand]
-  rw [← Finsupp.supported_iUnion,
-    Set.iUnion_eq_univ_iff.mpr fun x => ⟨H.epsilonClass x, rfl⟩, Finsupp.supported_univ]
+theorem iSup_epsilonSummand : ⨆ c, H.epsilonSummand R c = ⊤ :=
+  Finsupp.iSup_supported_setOf_eq R H.epsilonClass
 
 /-- **The splitting of the chain group along `ε`-classes.** The free module on generators is the
 internal direct sum of the summands spanned by the `ε`-classes. -/
@@ -442,6 +490,13 @@ theorem hatDifferential_filter [DecidableEq H.EpsilonClass] (c : H.EpsilonClass)
       (H.hatDifferential χ v).filter fun y => H.epsilonClass y = c :=
   Finsupp.filter_of_apply_eq_sum hatDifferential_apply
     (fun _ _ h => by rw [epsilonClass_eq_of_hatCoefficient_ne_zero h]) v
+
+/-- The projection of `CF̂` onto the summand of an `ε`-class commutes with the hat
+differential. -/
+theorem epsilonProjection_comp_hatDifferential [DecidableEq H.EpsilonClass] (c : H.EpsilonClass) :
+    H.epsilonProjection (ZMod 2) (ZMod 2) c ∘ₗ H.hatDifferential χ =
+      H.hatDifferential χ ∘ₗ H.epsilonProjection (ZMod 2) (ZMod 2) c :=
+  LinearMap.ext fun v => by simp [hatDifferential_filter]
 
 variable [Fintype Basepoint]
 

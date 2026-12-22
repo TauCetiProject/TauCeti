@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.NonTorsionKernel
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Comparison.Basic
 public import TauCeti.Topology.MappingSpace.Sphere.Moore.Replacement
 
+import TauCeti.Algebra.Category.ModuleCat.Products
+
 /-!
 # The homology of a space with coefficients pulled back along the constant loops
 
@@ -57,6 +59,13 @@ homology of `Q` with coefficients in its pullback `i_Q^* 𝓕`, and the direct m
 * If `π₂(Q, x)` is nontrivial, the kernel of `i_{Q*}` in degree `0` contains a copy of the
   coefficient ring, an infinite cyclic subgroup over `ℤ`
   (`exists_injective_homologyMap_directMap_constContractibleLoop_zero` in `TauCeti.BrownModel`).
+  Exactly, that kernel is `H~₀(Ω²Q; R)`, the kernel of the augmentation `R[π₂(Q, x)] → R`: it is
+  free, with a basis `[γ] - [1]` indexed by the nontrivial elements of `π₂(Q, x)`
+  (`TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv`), so its
+  rank is their number
+  (`TauCeti.BrownModel.rank_kernel_homologyMap_directMap_constContractibleLoop_zero`), that is
+  `|π₂(Q, x)| - 1` when `π₂(Q, x)` is finite
+  (`TauCeti.BrownModel.finrank_kernel_homologyMap_directMap_constContractibleLoop_zero`).
   The map `i_{Q*}` vanishes in every negative degree `-(n + 1)`
   (`TauCeti.BrownModel.homologyMap_directMap_constContractibleLoop_succ_eq_zero`), and if moreover
   `π_{j+2}(Q, x)` vanishes for `j ≤ n`, then over `ℤ` its kernel there is `π_{n+3}(Q, x)`
@@ -77,6 +86,8 @@ homology of `Q` with coefficients in its pullback `i_Q^* 𝓕`, and the direct m
 * `TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopIso`: `ker i_{Q*} ≅ H~_n(Ω²Q)`.
 * `TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopAddEquiv`:
   `ker i_{Q*} ≅ π_{n+3}(Q, x)` below the first nontrivial higher homotopy group.
+* `TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv`:
+  `ker i_{Q*} ≃ₗ[R] ({a : π₂(Q, x) // a ≠ 1} →₀ R)` in degree zero.
 
 ## Main results
 
@@ -91,6 +102,10 @@ homology of `Q` with coefficients in its pullback `i_Q^* 𝓕`, and the direct m
   mod-two kernel of `i_{Q*}` is nonzero.
 * `exists_injective_homologyMap_directMap_constContractibleLoop_zero` in `TauCeti.BrownModel`:
   **Proposition 5.11, case `k = 2`**, a copy of the coefficient ring in the kernel in degree `0`.
+* `TauCeti.BrownModel.free_kernel_homologyMap_directMap_constContractibleLoop_zero`,
+  `TauCeti.BrownModel.rank_kernel_homologyMap_directMap_constContractibleLoop_zero`,
+  `TauCeti.BrownModel.finrank_kernel_homologyMap_directMap_constContractibleLoop_zero`: in degree
+  `0` the kernel is free, of rank the number of nontrivial elements of `π₂(Q, x)`.
 * `TauCeti.BrownModel.homologyMap_directMap_constContractibleLoop_succ_eq_zero`: `i_{Q*}` vanishes
   in negative degrees.
 * `isAspherical_iff_forall_injective_homologyMap_directMap_constContractibleLoop` in the namespace
@@ -442,6 +457,81 @@ theorem exists_injective_homologyMap_directMap_constContractibleLoop_zero
   exact ⟨e.toLinearMap ∘ₗ g, e.injective.comp hg, fun r ↦
     (homologyMap_directMap_constContractibleLoop_inv_eq_zero_iff Q x M N ν hk_mem hk (g r)).2
       (hg0 r)⟩
+
+/-- **The kernel of `i_{Q*}` in degree zero is free on the nontrivial elements of `π₂(Q, x)`.**
+In the setting of `TauCeti.BrownModel.homologyMap_directMap_moorePathFromSingularHomologyIso_hom`,
+the kernel of the direct map `i_{Q*} : H(Q; i_Q^* 𝓕) → H(𝓛₀Q; 𝓕)` in degree `0` is the reduced
+homology `H~₀(Ω²Q; R)` (`TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopIso`),
+the kernel of the augmentation `R[π₂(Q, x)] → R`. It is the module of finitely supported families
+of elements of `R` indexed by the nontrivial elements of `π₂(Q, x)`, the family supported at the
+class of a double loop `γ` with value `1` corresponding to `[γ] - [1]`
+(`TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv_symm_single`).
+-/
+def kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv :
+    ↑(kernel (homologyMap (ν.directMap (fibrationLocalSystem R
+        (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x))) 0)) ≃ₗ[R]
+      ({a : π_ 2 Q x // a ≠ 1} →₀ R) :=
+  -- The isomorphism for `n = 0` is stated in degree `-(0 : ℕ)`, which is `0` by definition.
+  (kernelHomologyMapDirectMapConstContractibleLoopIso Q x M N ν hk_mem hk 0 ≪≫
+      doubleLoopSpaceReducedHomology₀Iso (ModuleCat.of R R) x).toLinearEquiv.trans
+    (ModuleCat.coprodLinearEquivFinsupp (ModuleCat.of R R) _)
+
+/-- The class of the kernel of `i_{Q*}` in degree zero given by the value `r` at the class of a
+nontrivial double loop `γ` under
+`TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv` is, read in
+`H₀(Ω²Q; R)` through `TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopIso`, the
+image of `r` under the difference `[γ] - [1]` of the classes of the points `γ` and `1`, that is
+`r • ([γ] - [1])`. -/
+theorem kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv_symm_single
+    (γ : Ω (Ω Q x) (Path.refl x)) (h : zerothHomotopyDoubleLoopSpaceEquiv x (.mk γ) ≠ 1) (r : R) :
+    (reducedSingularHomologyι (ModuleCat.of R R) 0).app (TopCat.of (Ω (Ω Q x) (Path.refl x)))
+        ((kernelHomologyMapDirectMapConstContractibleLoopIso Q x M N ν hk_mem hk 0).hom
+          ((kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv Q x M N ν hk_mem
+            hk).symm (Finsupp.single ⟨_, h⟩ r))) =
+      (singularHomology₀Section (ModuleCat.of R R) (X := TopCat.of (Ω (Ω Q x) (Path.refl x))) γ -
+        singularHomology₀Section (ModuleCat.of R R) (X := TopCat.of (Ω (Ω Q x) (Path.refl x)))
+          (Path.refl (Path.refl x))).hom r := by
+  rw [← ι_doubleLoopSpaceReducedHomology₀Iso_inv_ι (ModuleCat.of R R) x γ h,
+    kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv, LinearEquiv.symm_trans_apply,
+    ModuleCat.coprodLinearEquivFinsupp_symm_single]
+  simp
+
+/-- **The kernel of `i_{Q*}` in degree zero is a free module.** In the setting of
+`TauCeti.BrownModel.homologyMap_directMap_moorePathFromSingularHomologyIso_hom`, it has a basis
+indexed by the nontrivial elements of `π₂(Q, x)`
+(`TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv`). -/
+theorem free_kernel_homologyMap_directMap_constContractibleLoop_zero :
+    Module.Free R ↑(kernel (homologyMap (ν.directMap (fibrationLocalSystem R
+        (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x))) 0)) :=
+  .of_equiv
+    (kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv Q x M N ν hk_mem hk).symm
+
+/-- **The rank of the kernel of `i_{Q*}` in degree zero is the number of nontrivial elements of
+`π₂(Q, x)`.** In the setting of
+`TauCeti.BrownModel.homologyMap_directMap_moorePathFromSingularHomologyIso_hom`, over a nontrivial
+ring. -/
+theorem rank_kernel_homologyMap_directMap_constContractibleLoop_zero [Nontrivial R] :
+    Module.rank R ↑(kernel (homologyMap (ν.directMap (fibrationLocalSystem R
+        (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x))) 0)) =
+      Cardinal.mk {a : π_ 2 Q x // a ≠ 1} := by
+  rw [(kernelHomologyMapDirectMapConstContractibleLoopZeroLinearEquiv Q x M N ν hk_mem hk).rank_eq,
+    rank_finsupp_self']
+
+/-- **The dimension of the kernel of `i_{Q*}` in degree zero.** In the setting of
+`TauCeti.BrownModel.homologyMap_directMap_moorePathFromSingularHomologyIso_hom`, over a nontrivial
+ring, the kernel of the direct map `i_{Q*} : H(Q; i_Q^* 𝓕) → H(𝓛₀Q; 𝓕)` in degree `0` has rank one
+less than the order of `π₂(Q, x)` when this group is finite: `Ω²Q` has one path component for each
+element of `π₂(Q, x)`, and the kernel of the augmentation `H₀(Ω²Q; R) → R` has corank one. When
+`π₂(Q, x)` is infinite, both sides are `0`. -/
+theorem finrank_kernel_homologyMap_directMap_constContractibleLoop_zero [Nontrivial R] :
+    Module.finrank R ↑(kernel (homologyMap (ν.directMap (fibrationLocalSystem R
+        (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x))) 0)) =
+      Nat.card (π_ 2 Q x) - 1 := by
+  rw [Module.finrank,
+    rank_kernel_homologyMap_directMap_constContractibleLoop_zero Q x M N ν hk_mem hk,
+    Cardinal.toNat_mk]
+  -- The nontrivial elements are the complement of `{1}`.
+  exact (Nat.card_coe_set_eq {1}ᶜ).trans (by simp)
 
 /-- **The direct map of the constant loops vanishes in negative cohomological degrees.** In the
 setting of `TauCeti.BrownModel.homologyMap_directMap_moorePathFromSingularHomologyIso_hom`, the

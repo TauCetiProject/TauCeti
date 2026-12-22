@@ -1,0 +1,191 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.CategoryTheory.Subfunctor.Image
+
+/-!
+# Ranges and preimages of subfunctors
+
+A subfunctor equal to the range of a monomorphism is isomorphic to its source
+(`CategoryTheory.Subfunctor.isoOfRangeEq`); in particular pulling a subfunctor `U` back to a
+subfunctor `G` gives `G ⊓ U` (`CategoryTheory.Subfunctor.preimageιIso`), and the preimage of a
+subfunctor along an isomorphism is isomorphic to it. The range of the inclusion of two subfunctors
+is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`). Image and preimage form a Galois
+connection (`CategoryTheory.Subfunctor.gc_image_preimage`), so preimages are monotone
+(`CategoryTheory.Subfunctor.preimage_mono`). Preimages commute with intersections
+(`CategoryTheory.Subfunctor.preimage_inf`), the preimage of a subfunctor under its own inclusion is
+everything (`CategoryTheory.Subfunctor.preimage_ι_self`), and inside `A` the intersection `A ⊓ B`
+is the preimage of `B` (`CategoryTheory.Subfunctor.preimage_ι_inf`), so the preimage of `U` in `A`
+depends only on `U ⊓ A` (`CategoryTheory.Subfunctor.preimage_ι_eq_of_inf_eq`); inclusions
+`A ⟶ B` respect these preimages (`CategoryTheory.Subfunctor.preimage_ι_le_preimage_homOfLe`).
+
+Maps out of a union of ranges `⨆ i, range (f i)` are glued from maps on the sources of the `f i`
+which agree on elements with the same image (`CategoryTheory.Subfunctor.exists_desc_iSup_range`),
+and are determined by these restrictions (`CategoryTheory.Subfunctor.hom_ext_iSup_range`). A map
+lands in the range of an idempotent iff the idempotent fixes it
+(`CategoryTheory.Subfunctor.range_le_range_iff_of_idempotent`).
+-/
+
+public section
+
+open CategoryTheory
+
+universe u v w
+
+namespace CategoryTheory.Subfunctor
+
+section Range
+
+variable {C : Type u} [Category.{v} C] {F F' : C ⥤ Type w}
+
+/-- A subfunctor which is the range of a monomorphism is isomorphic to its source. -/
+noncomputable def isoOfRangeEq (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : range p = G) :
+    F' ≅ G.toFunctor :=
+  asIso (toRange p) ≪≫
+    { hom := homOfLe h.le
+      inv := homOfLe h.ge
+      hom_inv_id := by rw [← cancel_mono (range p).ι]; simp [homOfLe_ι]
+      inv_hom_id := by rw [← cancel_mono G.ι]; simp [homOfLe_ι] }
+
+/-- The isomorphism `isoOfRangeEq` is compatible with the inclusion of the subfunctor. -/
+@[reassoc (attr := simp)]
+theorem isoOfRangeEq_hom_ι (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : range p = G) :
+    (isoOfRangeEq p h).hom ≫ G.ι = p := by
+  simp [isoOfRangeEq, homOfLe_ι, toRange_ι]
+
+/-- The image of the preimage of `G` along `p` is the part of `G` inside the range of `p`. -/
+theorem image_preimage_eq_range_inf (G : Subfunctor F) (p : F' ⟶ F) :
+    (G.preimage p).image p = range p ⊓ G := by
+  ext X x
+  simp only [image_obj, preimage_obj, min_obj, range_obj, Set.mem_image, Set.mem_preimage,
+    Set.mem_inter_iff, Set.mem_range]
+  exact ⟨fun ⟨y, hy, hyx⟩ ↦ ⟨⟨y, hyx⟩, hyx ▸ hy⟩, fun ⟨⟨y, hyx⟩, hx⟩ ↦ ⟨y, hyx ▸ hx, hyx⟩⟩
+
+/-- Pulling a subfunctor `U` back to a subfunctor `G` gives the subfunctor `G ⊓ U`, up to
+isomorphism. -/
+noncomputable def preimageιIso {G U V : Subfunctor F} (h : G ⊓ U = V) :
+    (U.preimage G.ι).toFunctor ≅ V.toFunctor :=
+  isoOfRangeEq ((U.preimage G.ι).ι ≫ G.ι) (by
+    rw [range_comp, range_ι, image_preimage_eq_range_inf, range_ι, h])
+
+/-- The isomorphism `preimageιIso` is compatible with the inclusions into `F`. -/
+@[reassoc (attr := simp)]
+theorem preimageιIso_hom_ι {G U V : Subfunctor F} (h : G ⊓ U = V) :
+    (preimageιIso h).hom ≫ V.ι = (U.preimage G.ι).ι ≫ G.ι :=
+  isoOfRangeEq_hom_ι _ _
+
+/-- Along an isomorphism `p`, the canonical map from the preimage of `G` to `G` is an
+isomorphism. -/
+instance isIso_fromPreimage (G : Subfunctor F) (p : F' ⟶ F) [IsIso p] :
+    IsIso (G.fromPreimage p) := by
+  have (X : C) : IsIso ((G.fromPreimage p).app X) := by
+    rw [isIso_iff_bijective]
+    exact Set.restrictPreimage_bijective (G.obj X) (asIso (p.app X)).toEquiv.bijective
+  exact NatIso.isIso_of_isIso_app _
+
+/-- The range of the inclusion `A ⟶ B` of two subfunctors of `F` is the preimage of `A` in `B`. -/
+@[simp]
+theorem range_homOfLe {A B : Subfunctor F} (h : A ≤ B) : range (homOfLe h) = A.preimage B.ι := by
+  ext d x
+  refine ⟨fun ⟨a, ha⟩ ↦ ?_, fun hx ↦ ⟨⟨x.val, hx⟩, rfl⟩⟩
+  subst ha
+  exact a.prop
+
+/-- The preimage of an intersection is the intersection of the preimages. -/
+@[simp]
+theorem preimage_inf (A B : Subfunctor F) (p : F' ⟶ F) :
+    (A ⊓ B).preimage p = A.preimage p ⊓ B.preimage p :=
+  rfl
+
+/-- Image and preimage of subfunctors along `p : F' ⟶ F` form a Galois connection. -/
+theorem gc_image_preimage (p : F' ⟶ F) :
+    GaloisConnection (fun A : Subfunctor F' ↦ A.image p) (fun B : Subfunctor F ↦ B.preimage p) :=
+  fun A B ↦ image_le_iff A p B
+
+/-- Preimage of subfunctors along `p : F' ⟶ F` is monotone. -/
+theorem preimage_mono (A : Subfunctor F) {B : Subfunctor F} (h : A ≤ B) (p : F' ⟶ F) :
+    A.preimage p ≤ B.preimage p :=
+  (gc_image_preimage p).monotone_u h
+
+/-- The preimage of a subfunctor under its own inclusion is everything. -/
+@[simp]
+theorem preimage_ι_self (A : Subfunctor F) : A.preimage A.ι = ⊤ :=
+  (preimage_eq_top_iff A A.ι).2 (range_ι A).le
+
+/-- Inside `A`, the intersection `A ⊓ B` is the preimage of `B`. -/
+theorem preimage_ι_inf (A B : Subfunctor F) : (A ⊓ B).preimage A.ι = B.preimage A.ι := by
+  rw [preimage_inf, preimage_ι_self, top_inf_eq]
+
+/-- The preimage of `U` in `A` depends only on `U ⊓ A`. -/
+theorem preimage_ι_eq_of_inf_eq (U U' A : Subfunctor F) (h : U' ⊓ A = U ⊓ A) :
+    U'.preimage A.ι = U.preimage A.ι := by
+  rw [← preimage_ι_inf A U', ← preimage_ι_inf A U, inf_comm A, inf_comm A, h]
+
+/-- For `A ≤ B`, the inclusion `A ⟶ B` carries the preimage of `U` in `A` into that in `B`. -/
+theorem preimage_ι_le_preimage_homOfLe (U : Subfunctor F) {A B : Subfunctor F} (h : A ≤ B) :
+    U.preimage A.ι ≤ (U.preimage B.ι).preimage (homOfLe h) :=
+  fun _ _ hx ↦ hx
+
+end Range
+
+section Gluing
+
+variable {C : Type u} [Category.{v} C] {X Y : C ⥤ Type w}
+
+/-- Factoring a map through a subfunctor and then a larger subfunctor agrees with the direct
+factorization. -/
+@[reassoc (attr := simp)]
+lemma lift_homOfLe (f : Y ⟶ X) {U V : Subfunctor X} (hf : range f ≤ U) (hUV : U ≤ V) :
+    lift f hf ≫ homOfLe hUV = lift f (hf.trans hUV) := by
+  rw [← cancel_mono V.ι]
+  simp
+
+/-- **Gluing maps along a jointly surjective family.** Maps `g i : Z i ⟶ Y` glue to the union of
+the ranges of maps `f i : Z i ⟶ X` as soon as `g i` and `g j` agree on all elements of `Z i` and
+`Z j` with the same image in `X`. The maps `f i` need not be monomorphisms. -/
+lemma exists_desc_iSup_range {ι : Type*} {Z : ι → C ⥤ Type w} (f : ∀ i, Z i ⟶ X) (g : ∀ i, Z i ⟶ Y)
+    (h : ∀ i j n (z : (Z i).obj n) (w : (Z j).obj n), (f i).app n z = (f j).app n w →
+      (g i).app n z = (g j).app n w) :
+    ∃ φ : (⨆ i, range (f i) : Subfunctor X).toFunctor ⟶ Y,
+      ∀ i, lift (f i) (le_iSup (fun i ↦ range (f i)) i) ≫ φ = g i := by
+  have hx {n : C} (x : (⨆ i, range (f i) : Subfunctor X).toFunctor.obj n) :
+      ∃ (i : ι) (z : (Z i).obj n), (f i).app n z = x.val := by
+    simpa using x.property
+  choose i z hz using @hx
+  refine ⟨{ app n := ↾fun x ↦ (g (i x)).app n (z x), naturality n m a := ?_ }, fun j ↦ ?_⟩
+  · ext x
+    simp only [ConcreteCategory.comp_apply, TypeCat.ofHom_apply, TypeCat.Fun.toFun_apply,
+      ← NatTrans.naturality_apply]
+    exact h _ _ _ _ _ (by
+      rw [hz, NatTrans.naturality_apply, hz, toFunctor_map, TypeCat.ofHom_apply])
+  · ext n x
+    exact h _ _ _ _ _ (hz _)
+
+/-- Maps out of the union of the ranges of maps `f i : Z i ⟶ X` are equal when their restrictions
+to every `Z i` are. -/
+lemma hom_ext_iSup_range {ι : Type*} {Z : ι → C ⥤ Type w} {f : ∀ i, Z i ⟶ X}
+    {φ ψ : (⨆ i, range (f i) : Subfunctor X).toFunctor ⟶ Y}
+    (h : ∀ i, lift (f i) (le_iSup (fun i ↦ range (f i)) i) ≫ φ =
+      lift (f i) (le_iSup (fun i ↦ range (f i)) i) ≫ ψ) : φ = ψ := by
+  ext n ⟨x, hx⟩
+  obtain ⟨i, z, rfl⟩ : ∃ (i : ι) (z : (Z i).obj n), (f i).app n z = x := by simpa using hx
+  exact congr($(h i).app n z)
+
+/-- A map lands in the image of an idempotent iff it is fixed by it. -/
+lemma range_le_range_iff_of_idempotent {Z : C ⥤ Type w} {s : X ⟶ X} (hs : s ≫ s = s) (z : Z ⟶ X) :
+    range z ≤ range s ↔ z ≫ s = z := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have hι : (range s).ι ≫ s = (range s).ι := by
+      rw [← cancel_epi (toRange s), toRange_ι_assoc, hs,
+        toRange_ι]
+    rw [← lift_ι z h, Category.assoc, hι]
+  · rw [← h]
+    exact Subfunctor.range_comp_le _ _
+
+end Gluing
+
+end CategoryTheory.Subfunctor

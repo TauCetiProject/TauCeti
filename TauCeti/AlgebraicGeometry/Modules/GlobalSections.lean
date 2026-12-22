@@ -28,6 +28,8 @@ sheaf over the whole scheme are identified base-linearly with global functions b
 over the base preserves these images
 (`AlgebraicGeometry.Scheme.Modules.app_baseRingToStructurePresheaf`), and so does pullback of
 global functions (`AlgebraicGeometry.Scheme.Hom.appTop_baseRingToGlobalSections`).
+The structure morphism factors through the spectrum of the global functions
+(`AlgebraicGeometry.Scheme.toSpecΓ_SpecMap_baseRingToGlobalSections`).
 
 In a commuting square over `Spec S ⟶ Spec R`,
 `Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app` gives the compatible base-ring
@@ -268,6 +270,20 @@ lemma baseRingToGlobalSections_apply (r : R) :
       (X ↘ Spec (.of R)).appTop ((Scheme.ΓSpecIso (.of R)).inv r) :=
   (rfl)
 
+/-- The structure morphism to an affine base factors through the spectrum of global
+functions. -/
+theorem _root_.AlgebraicGeometry.Scheme.toSpecΓ_SpecMap_baseRingToGlobalSections
+    (X : Scheme.{u}) (R : Type u) [CommRing R] [X.Over (Spec (.of R))] :
+    X.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (baseRingToGlobalSections R X)) =
+      X ↘ Spec (.of R) := by
+  have hring : CommRingCat.ofHom (baseRingToGlobalSections R X) =
+      (Scheme.ΓSpecIso (.of R)).inv ≫ (X ↘ Spec (.of R)).appTop := by
+    ext r
+    exact baseRingToGlobalSections_apply R X r
+  rw [hring, Spec.map_comp, ← Category.assoc, ← Scheme.toSpecΓ_naturality,
+    ← SpecMap_ΓSpecIso_hom, Category.assoc, ← Spec.map_comp, Iso.inv_hom_id,
+    Spec.map_id, Category.comp_id]
+
 /-- Through `f ≫ Y.toSpecΓ`, a global function `r` on `Y` acts on `X` as `f^* r`. -/
 lemma _root_.AlgebraicGeometry.Scheme.Hom.baseRingToGlobalSections_eq_appTop
     {X Y : Scheme.{u}} (f : X ⟶ Y) (r : Γ(Y, ⊤)) :
@@ -315,6 +331,21 @@ lemma baseRingToStructurePresheaf_app_eq_appLE (U : X.Opens) :
   -- Both sides restrict the pullback of `r` from `⊤` to `U`; `appLE ⊤ U` is by definition
   -- `app ⊤` followed by that restriction.
   rfl
+
+variable {X} in
+/-- The base-ring map on an open subscheme is obtained from the map on the image open. -/
+theorem baseRingToStructurePresheaf_ι_appLE (V : X.Opens) (A : V.toScheme.Opens) :
+    letI : V.toScheme.Over (Spec (.of R)) := ⟨V.ι ≫ (X ↘ Spec (.of R))⟩
+    (V.toScheme.baseRingToStructurePresheaf R).app (op A) =
+      (X.baseRingToStructurePresheaf R).app (op (V.ι ''ᵁ A)) ≫
+        V.ι.appLE (V.ι ''ᵁ A) A (V.ι.preimage_image_eq A).ge := by
+  let : V.toScheme.Over (Spec (.of R)) := ⟨V.ι ≫ (X ↘ Spec (.of R))⟩
+  exact (V.toScheme.baseRingToStructurePresheaf_app_eq_appLE R A).trans <|
+    ((Scheme.ΓSpecIso (.of R)).inv ≫=
+      (Scheme.Hom.appLE_comp_appLE V.ι (X ↘ Spec (.of R)) ⊤ (V.ι ''ᵁ A) A
+        le_top (V.ι.preimage_image_eq A).ge).symm).trans <|
+      (Category.assoc _ _ _).symm.trans
+        (congrArg (· ≫ _) (X.baseRingToStructurePresheaf_app_eq_appLE R (V.ι ''ᵁ A)).symm)
 
 /-- On the whole scheme, the base-ring map to sections is `baseRingToGlobalSections`. -/
 lemma baseRingToStructurePresheaf_app_top :

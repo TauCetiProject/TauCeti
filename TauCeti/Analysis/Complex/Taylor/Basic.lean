@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Complex.TaylorSeries
 public import TauCeti.Analysis.Analytic.OfScalars
 public import TauCeti.Analysis.Analytic.TaylorSeries
+import Mathlib.Analysis.Complex.LocallyUniformLimit
+import TauCeti.Analysis.Analytic.Basic
+import TauCeti.Analysis.Complex.IteratedDeriv
 
 /-!
 # Formal power series on open extended discs for holomorphic functions
@@ -18,11 +21,20 @@ throughout that open extended disc. Packaging this with term decay on every smal
 `HasFPowerSeriesOnBall` on the entire open extended disc `Metric.eball z₀ r` for `0 < r`
 (`DifferentiableOn.hasFPowerSeriesOnBall_eball` and the scalar specialization
 `DifferentiableOn.hasFPowerSeriesOnBall_ofScalars_eball`), without requiring continuity on the
-boundary or a finite radius. We also record uniqueness of entire functions from their formal Taylor
-series at a point (`Differentiable.eq_of_taylorSeries_eq`, adapted from
+boundary or a finite radius. The termwise derivative of the Taylor series on an open disc sums to
+the derivative of the function (`Complex.hasSum_deriv_taylorSeries_on_ball`). We also record
+uniqueness of entire functions from their formal Taylor series at a point
+(`Differentiable.eq_of_taylorSeries_eq`, adapted from
 `grh/src/Lib/General/Analysis/MeanValueAndTaylor.lean` of `lsernau/grh-lean`,
 https://github.com/lsernau/grh-lean/blob/main/grh/src/Lib/General/Analysis/MeanValueAndTaylor.lean,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+Weierstrass's theorem makes Taylor coefficients continuous under locally uniform convergence of
+holomorphic functions (`TendstoLocallyUniformlyOn.tendsto_coeff_taylorSeries`). Hence a formal
+power series whose coefficients are eventually those of the approximants is the Taylor series of
+the limit (`TendstoLocallyUniformlyOn.taylorSeries_eq_of_eventually_coeff_eq`): this transfers
+formal identities, such as coefficientwise limits of finite products and sums, to holomorphic
+functions.
 -/
 
 public section
@@ -39,25 +51,13 @@ theorem DifferentiableOn.hasFPowerSeriesOnBall_eball
     (hf : DifferentiableOn ℂ f (Metric.eball z₀ r)) (hr : 0 < r) :
     HasFPowerSeriesOnBall f
       (TauCeti.mkPiRingSeries ℂ fun n ↦ (n ! : ℂ)⁻¹ • iteratedDeriv n f z₀) z₀ r := by
-  let c : ℕ → E := fun n ↦ (n ! : ℂ)⁻¹ • iteratedDeriv n f z₀
-  have hsum : ∀ {y : ℂ}, y ∈ Metric.eball (0 : ℂ) r →
-      HasSum (fun n ↦ TauCeti.mkPiRingSeries ℂ c n fun _ ↦ y) (f (z₀ + y)) := by
-    intro y hy
-    have hzy : z₀ + y ∈ Metric.eball z₀ r := by
-      rw [Metric.mem_eball, eDist_eq_eNorm_sub, add_sub_cancel_left]
-      exact mem_eball_zero_iff.mp hy
-    convert Complex.hasSum_taylorSeries_on_eball hf hzy using 1
-    ext n
-    simp [c, smul_comm ((n ! : ℂ)⁻¹) (y ^ n)]
-  refine ⟨ENNReal.le_of_forall_nnreal_lt fun R hRr ↦ ?_, hr, fun {y} hy ↦ hsum hy⟩
-  have hR_mem : ((R : ℝ) : ℂ) ∈ Metric.eball (0 : ℂ) r := by
-    rw [mem_eball_zero_iff]
-    simpa [eNorm_eq_nnNorm] using hRr
-  have htend :
-      Tendsto (fun n ↦ ‖TauCeti.mkPiRingSeries ℂ c n fun _ ↦ ((R : ℝ) : ℂ)‖) atTop (𝓝 0) := by
-    simpa using (hsum hR_mem).summable.tendsto_atTop_zero.norm
-  refine (TauCeti.mkPiRingSeries ℂ c).le_radius_of_tendsto (htend.congr fun n ↦ ?_)
-  simp [norm_smul, mul_comm]
+  refine TauCeti.hasFPowerSeriesOnBall_mkPiRingSeries_of_hasSum hr fun y hy ↦ ?_
+  have hzy : z₀ + y ∈ Metric.eball z₀ r := by
+    rw [Metric.mem_eball, eDist_eq_eNorm_sub, add_sub_cancel_left]
+    exact mem_eball_zero_iff.mp hy
+  convert Complex.hasSum_taylorSeries_on_eball hf hzy using 1
+  ext n
+  simp [smul_comm ((n ! : ℂ)⁻¹) (y ^ n)]
 
 /-- A scalar function `f : ℂ → ℂ` that is complex differentiable on an open extended disc
 `Metric.eball z₀ r` (`0 < r ≤ ∞`) admits its scalar iterated-derivative Taylor series
@@ -71,11 +71,71 @@ theorem DifferentiableOn.hasFPowerSeriesOnBall_ofScalars_eball
   simpa only [smul_eq_mul, TauCeti.mkPiRingSeries_eq_ofScalars] using
     hf.hasFPowerSeriesOnBall_eball hr
 
+/-- The termwise derivative of the Taylor series of a function holomorphic on an open disc sums
+to its derivative: `∑ₙ (n!)⁻¹ • (n (z - c) ^ (n - 1)) • iteratedDeriv n f c = deriv f z` for
+`z ∈ ball c r`. -/
+theorem Complex.hasSum_deriv_taylorSeries_on_ball
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [CompleteSpace E]
+    {f : ℂ → E} {c z : ℂ} {r : ℝ} (hf : DifferentiableOn ℂ f (ball c r)) (hz : z ∈ ball c r) :
+    HasSum (fun n : ℕ ↦ (n ! : ℂ)⁻¹ • ((n : ℂ) * (z - c) ^ (n - 1)) • iteratedDeriv n f c)
+      (deriv f z) := by
+  rw [← hasSum_nat_add_iff' 1]
+  simp only [Finset.range_one, Finset.sum_singleton, Nat.cast_zero, zero_mul, zero_smul,
+    smul_zero, sub_zero]
+  convert Complex.hasSum_taylorSeries_on_ball (hf.deriv isOpen_ball) hz using 2 with n
+  rw [iteratedDeriv_succ', smul_smul, smul_smul, Nat.add_sub_cancel, Nat.factorial_succ]
+  congr 1
+  push_cast
+  field_simp
+
 /-- **Uniqueness of entire functions from their Taylor series.** Two entire functions `f, g : ℂ → A`
 with the same formal Taylor series at a point `a : ℂ` are equal everywhere. -/
 theorem Differentiable.eq_of_taylorSeries_eq {A : Type*} [NormedRing A] [NormedAlgebra ℂ A]
     [CompleteSpace A] {f g : ℂ → A} {a : ℂ} (hf : Differentiable ℂ f) (hg : Differentiable ℂ g)
     (h : TauCeti.taylorSeries f a = TauCeti.taylorSeries g a) : f = g :=
   AnalyticOnNhd.eq_of_taylorSeries_eq (fun z _ ↦ hf.analyticAt z) (fun z _ ↦ hg.analyticAt z) h
+
+/-- An entire function `f : ℂ → ℂ` is even if and only if `PowerSeries.rescale (-1)` fixes its
+Taylor series at `0`. -/
+theorem Differentiable.even_iff_rescale_taylorSeries_eq {f : ℂ → ℂ} (hf : Differentiable ℂ f) :
+    f.Even ↔
+      PowerSeries.rescale (-1 : ℂ) (TauCeti.taylorSeries f 0) = TauCeti.taylorSeries f 0 := by
+  have hneg : TauCeti.taylorSeries (fun x ↦ f (-x)) 0 =
+      PowerSeries.rescale (-1 : ℂ) (TauCeti.taylorSeries f 0) := by
+    rw [show (fun x ↦ f (-x)) = fun x ↦ f ((-1 : ℂ) * x) from funext fun x ↦ by simp]
+    exact TauCeti.taylorSeries_comp_mul_left_zero (hf.analyticAt 0)
+  rw [← hneg]
+  exact ⟨fun h ↦ congrArg (TauCeti.taylorSeries · 0) (funext h),
+    fun h ↦ congrFun <| (hf.comp differentiable_neg).eq_of_taylorSeries_eq hf h⟩
+
+/-- **Taylor coefficients of a locally uniform limit.** If holomorphic maps `F n` converge to `f`
+locally uniformly on an open set `U ⊆ ℂ`, then at every `a ∈ U` each Taylor coefficient of `F n`
+converges to the corresponding Taylor coefficient of `f`. -/
+theorem TendstoLocallyUniformlyOn.tendsto_coeff_taylorSeries {A : Type*} [NormedRing A]
+    [NormedAlgebra ℂ A] [CompleteSpace A] {ι : Type*} {l : Filter ι} [l.NeBot] {F : ι → ℂ → A}
+    {f : ℂ → A} {U : Set ℂ} {a : ℂ} (hf : TendstoLocallyUniformlyOn F f l U)
+    (hF : ∀ᶠ n in l, DifferentiableOn ℂ (F n) U) (hU : IsOpen U) (ha : a ∈ U) (k : ℕ) :
+    Tendsto (fun n ↦ PowerSeries.coeff k (TauCeti.taylorSeries (F n) a)) l
+      (𝓝 (PowerSeries.coeff k (TauCeti.taylorSeries f a))) := by
+  have hfa : AnalyticAt ℂ f a := (hf.differentiableOn hF hU).analyticAt (hU.mem_nhds ha)
+  rw [hfa.coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv]
+  refine (((hf.iteratedDeriv hF hU k).tendsto_at ha).const_smul _).congr' ?_
+  filter_upwards [hF] with n hn
+  rw [(hn.analyticAt (hU.mem_nhds ha)).coeff_taylorSeries_eq_inv_factorial_smul_iteratedDeriv]
+
+/-- **Formal identities pass to locally uniform limits.** If holomorphic maps `F n` converge to `f`
+locally uniformly on an open set `U ⊆ ℂ` containing `a`, and every coefficient of the formal power
+series `P` is eventually the corresponding Taylor coefficient of `F n` at `a`, then `P` is the
+Taylor series of `f` at `a`. -/
+theorem TendstoLocallyUniformlyOn.taylorSeries_eq_of_eventually_coeff_eq {A : Type*}
+    [NormedRing A] [NormedAlgebra ℂ A] [CompleteSpace A] {ι : Type*} {l : Filter ι} [l.NeBot]
+    {F : ι → ℂ → A} {f : ℂ → A} {U : Set ℂ} {a : ℂ} {P : PowerSeries A}
+    (hf : TendstoLocallyUniformlyOn F f l U) (hF : ∀ᶠ n in l, DifferentiableOn ℂ (F n) U)
+    (hU : IsOpen U) (ha : a ∈ U)
+    (hP : ∀ k, ∀ᶠ n in l, PowerSeries.coeff k (TauCeti.taylorSeries (F n) a) =
+      PowerSeries.coeff k P) :
+    TauCeti.taylorSeries f a = P :=
+  PowerSeries.ext fun k ↦ tendsto_nhds_unique (hf.tendsto_coeff_taylorSeries hF hU ha k)
+    (tendsto_const_nhds.congr' ((hP k).mono fun _ h ↦ h.symm))
 
 end

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Algebra.Spectrum
 import Mathlib.Analysis.Matrix.Spectrum
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.NeumannSeries
 
 /-!
@@ -65,9 +66,9 @@ theorem spectralRadius_inv_mul_lt_one_iff_of_weakRegular {A M N : Matrix ι ι �
     (hAMN : A = M - N) (hM : IsUnit M) (hMinv : ∀ i j, 0 ≤ M⁻¹ i j)
     (hG : ∀ i j, 0 ≤ (M⁻¹ * N) i j) :
     spectralRadius ℂ ((M⁻¹ * N).map ((↑) : ℝ → ℂ)) < 1 ↔ IsUnit A ∧ ∀ i j, 0 ≤ A⁻¹ i j := by
+  have hfac := inv_mul_eq_one_sub_inv_mul hAMN hM
   set G := M⁻¹ * N
   have hMd : IsUnit M.det := (isUnit_iff_isUnit_det M).1 hM
-  have hfac : M⁻¹ * A = 1 - G := by rw [hAMN, mul_sub, nonsing_inv_mul _ hMd]
   have hA : A = M * (1 - G) := by rw [← hfac, mul_nonsing_inv_cancel_left _ _ hMd]
   constructor
   · intro hρ

@@ -468,8 +468,8 @@ theorem functionFieldEquiv_germToFunctionField_overlap
     (k := algebraMap (overlapChart R u) B) (RingHom.ext fun x ↦ by
       obtain ⟨a, rfl⟩ := (finiteChartSectionsEquiv R u).surjective x
       simp only [RingHom.comp_apply, RingHom.algebraMap_toAlgebra, AlgHom.toRingHom_eq_coe,
-        AlgHom.coe_toRingHom, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
-        AlgEquiv.coe_toRingEquiv, Subalgebra.algebraMap_apply, coe_finiteChartRestriction]
+        RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
+        Subalgebra.algebraMap_apply, coe_finiteChartRestriction]
       rw [finiteChartRestriction_finiteChartSectionsEquiv, RingEquiv.symm_apply_apply,
         TopCat.Presheaf.germ_res_apply, functionFieldEquiv_germToFunctionField])
   simpa using congr($key (overlapChartSectionsEquiv R u a))

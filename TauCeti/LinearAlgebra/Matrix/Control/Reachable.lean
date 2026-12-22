@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 public import Mathlib.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
 # The reachable subspace and the Kalman rank condition
@@ -39,6 +40,8 @@ rank `N`.
 * `Matrix.range_mulVecLin_ctrbMatrix`: the column space of the controllability matrix is the
   reachable subspace.
 * `Matrix.isControllable_iff_rank_ctrbMatrix`: the Kalman rank condition.
+* `Matrix.reachableSubspace_replicateCol`: for a single input `b`, the reachable subspace is the
+  span of the vectors `A ^ j b` with `j < Fintype.card n`.
 
 ## References
 
@@ -210,6 +213,15 @@ theorem range_mulVecLin_ctrbMatrix :
 /-- The rank of the controllability matrix is the dimension of the reachable subspace. -/
 theorem rank_ctrbMatrix : (ctrbMatrix A B).rank = finrank R (reachableSubspace A B) := by
   rw [← finrank_range_mulVecLin, range_mulVecLin_ctrbMatrix]
+
+/-- The reachable subspace of a single-input pair `(A, b)` is the span of the vectors `A ^ j b`
+with `j < Fintype.card n`. -/
+theorem reachableSubspace_replicateCol (b : n → R) :
+    reachableSubspace A (replicateCol Unit b) =
+      Submodule.span R (Set.range fun j : Fin (Fintype.card n) => A ^ (j : ℕ) *ᵥ b) := by
+  rw [reachableSubspace_eq_iSup_fin_card, Submodule.span_range_eq_iSup]
+  refine iSup_congr fun j => ?_
+  rw [← replicateCol_mulVec, range_mulVecLin_replicateCol]
 
 end CommRing
 

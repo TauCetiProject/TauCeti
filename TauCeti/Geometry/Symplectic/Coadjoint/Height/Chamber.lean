@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Convex.Cone.ClosedChamber
 public import TauCeti.Geometry.Lie.Adjoint.Compact
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Algebra.Field.ULift
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
@@ -151,7 +152,6 @@ theorem existsUnique_mem_range_weylOrbitPoint_and_mem_closedChamber
   -- The coadjoint orbit `O_μ` is a connected manifold, so it is path connected and `b₀(O_μ) = 1`.
   set O := G ⧸ (coadjointRepresentation ℝ I G).stabilizer
     (B (evalOne (μ : LeftInvariantDerivation I G)))
-  have : ConnectedSpace O := QuotientGroup.mk_surjective.connectedSpace continuous_quot_mk
   have : LocallyPathConnectedSpace O := ChartedSpace.locallyPathConnectedSpace
     (Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer
       (B (evalOne (μ : LeftInvariantDerivation I G))))) _
@@ -159,7 +159,7 @@ theorem existsUnique_mem_range_weylOrbitPoint_and_mem_closedChamber
   -- The perfect Morse height `f_{-X}` has as many minima as the orbit has path components, one,
   -- and its minima are the points of the Weyl orbit at which no root has the sign it has at `-X`.
   have hb := hD.bettiNumber_quotient_stabilizer_coadjointRepresentation_two_mul_eq_ncard
-    (ULift.{u} ℚ) hT hB hsep hF ht μ (X := -X) (fun i ↦ by simpa using hX i) 0
+    (ULift.{u} ℚ) hT.isTorus hB hsep hF ht μ (X := -X) (fun i ↦ by simpa using hX i) 0
   rw [mul_zero, bettiNumber_zero, Nat.card_eq_one_iff_unique.mpr ⟨inferInstance, inferInstance⟩,
     eq_comm, Set.ncard_eq_one] at hb
   obtain ⟨p, hp⟩ := hb

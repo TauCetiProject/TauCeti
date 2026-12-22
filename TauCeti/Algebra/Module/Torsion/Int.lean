@@ -39,6 +39,8 @@ abelian group without `p`-torsion for every prime `p` is torsion-free, and by Na
 * `TauCeti.finrank_zmod_quotSMulTop_two`: its dimension is the rank of a finite free `M`.
 * `TauCeti.mem_torsion_int_iff`: the torsion submodule of an abelian group over `ℤ` consists of
   the elements of finite additive order.
+* `TauCeti.exists_apply_eq_ite_and_isOfFinAddOrder_sub_sum_smul`: a finitely generated abelian
+  group has dual families of elements and functionals spanning it modulo torsion.
 * `AddEquiv.isTorsion'_iff`: for a submonoid `S` of `ℤ`, being `S`-torsion is invariant under
   additive equivalences.
 * `AddMonoidHom.map_mem_torsion'`: an additive homomorphism maps `S`-torsion elements to
@@ -125,6 +127,24 @@ finite additive order. -/
 theorem mem_torsion_int_iff {A : Type*} [AddCommGroup A] {x : A} :
     x ∈ Submodule.torsion ℤ A ↔ IsOfFinAddOrder x := by
   rw [← Submodule.mem_toAddSubgroup, Submodule.torsion_int, AddCommGroup.mem_torsion]
+
+/-- **Dual families modulo torsion.** A finitely generated abelian group `M` has finitely many
+elements `e i` and functionals `f i : M →ₗ[ℤ] ℤ` with `f i (e j) = δᵢⱼ` such that every `x ∈ M`
+differs from `∑ i, f i x • e i` by an element of finite additive order. -/
+theorem exists_apply_eq_ite_and_isOfFinAddOrder_sub_sum_smul (M : Type*) [AddCommGroup M]
+    [Module ℤ M] [Module.Finite ℤ M] :
+    ∃ (n : ℕ) (e : Fin n → M) (f : Fin n → M →ₗ[ℤ] ℤ),
+      (∀ i j, f i (e j) = if i = j then 1 else 0) ∧
+        ∀ x, IsOfFinAddOrder (x - ∑ i, f i x • e i) := by
+  -- `M` has only one `ℤ`-module structure, the one `mem_torsion_int_iff` uses.
+  obtain rfl : ‹Module ℤ M› = AddCommGroup.toIntModule M := Subsingleton.elim _ _
+  let b := Module.finBasis ℤ (M ⧸ Submodule.torsion ℤ M)
+  choose e he using fun k ↦ Submodule.mkQ_surjective (Submodule.torsion ℤ M) (b k)
+  refine ⟨_, e, fun i ↦ b.coord i ∘ₗ (Submodule.torsion ℤ M).mkQ, fun i j ↦ ?_, fun x ↦ ?_⟩
+  · simp [he, Finsupp.single_apply]
+  · refine mem_torsion_int_iff.mp ((Submodule.Quotient.mk_eq_zero _).mp ?_)
+    simp only [← Submodule.mkQ_apply, map_sub, map_sum, map_zsmul, LinearMap.comp_apply, he,
+      Module.Basis.coord_apply, Module.Basis.sum_repr, sub_self]
 
 /-- An element of a commutative group `G` lies in the torsion submodule of the `ℤ`-module
 `Additive G` exactly when it lies in the torsion subgroup of `G`. -/
@@ -273,11 +293,6 @@ themselves. -/
 theorem torsionPoints_le_comap {L : Submodule ℤ V} {f : V →ₗ[ℤ] V} (hf : L ≤ L.comap f) :
     L.torsionPoints ≤ L.torsionPoints.comap f := fun _ ⟨n, hn, ha⟩ ↦
   ⟨n, hn, by simpa only [Submodule.mem_comap, map_nsmul] using hf ha⟩
-
-/-- An element of `L` lies in `L.torsionPoints`. -/
-theorem mem_torsionPoints_of_mem {L : Submodule ℤ V} {a : V} (ha : a ∈ L) :
-    a ∈ L.torsionPoints :=
-  L.le_torsionPoints ha
 
 /-- `torsionPoints` is monotone in the lattice. -/
 theorem torsionPoints_mono {L L₀ : Submodule ℤ V} (h : L ≤ L₀) :

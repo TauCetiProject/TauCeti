@@ -48,7 +48,7 @@ orientation of the positive orientation of `ℝ` at `p / 2`, since the quotient 
 has derivative `1`
 (`OpenPartialHomeomorph.localHomologyMap_restrict_localOrientationOfOrientedChart`). That local
 orientation is minus the class of the increasing path `t ↦ t p`
-(`TauCeti.coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom`), which the quotient map
+(`TauCeti.coe_realLocalOrientation_eq_neg_pathPairHom`), which the quotient map
 sends to the image of the circuit simplex. The sign is thus the convention for the local
 orientations of `ℝ`, inherited from the generator `[-1] - [1]` of the reduced homology of the
 zero-sphere of `ℝ`.
@@ -167,7 +167,7 @@ private theorem circuitIntervalMap_preimage :
 
 /-- **Excision step.** Read in `AddCircle.circuitInterval p`, the local orientation at `p / 2` of
 the positive orientation of `ℝ` is minus the class of the path `t ↦ t p`
-(`TauCeti.coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom`). -/
+(`TauCeti.coe_realLocalOrientation_eq_neg_pathPairHom`). -/
 private theorem coe_localOrientationEquiv_symm_circuitInterval :
     ((isOpen_Ioo.isOpenEmbedding_subtypeVal.localOrientationEquiv (circuitIntervalHalf p) 1).symm
       ((OpenPartialHomeomorph.refl ℝ).localOrientationOfOrientedChart
@@ -197,7 +197,8 @@ private theorem coe_localOrientationEquiv_symm_circuitInterval :
     rw [localHomologyIsoOfIsOpenEmbedding_hom, singularHomologyMap_pathPairHom_localHomologyMap]
     simp only [hγ]
   rw [Topology.IsOpenEmbedding.coe_localOrientationEquiv_symm]
-  rw [coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom γR hγR₀ hγR₁]
+  rw [← realLocalOrientation_eq_localOrientationOfOrientedChart,
+    coe_realLocalOrientation_eq_neg_pathPairHom γR hγR₀ hγR₁]
   rw [← hg, ← Category.assoc, ConcreteCategory.comp_apply, ← map_neg, Iso.hom_inv_id_apply]
 
 /-- **Quotient step.** The quotient map carries the class of the path `t ↦ t p` of
@@ -296,7 +297,7 @@ theorem fundamentalClass_toHomologicalOrientation_orientation :
 `AddCircle.orientation p`, on which the time form `dt_p` is positive, is `-[ℝ / pℤ]`, minus the
 class `AddCircle.fundamentalClass p` of the loop `t ↦ [t p]`. The sign comes from the convention
 for the local orientations of `ℝ`
-(`TauCeti.coe_localOrientationOfOrientedChart_refl_eq_neg_pathPairHom`). -/
+(`TauCeti.coe_realLocalOrientation_eq_neg_pathPairHom`). -/
 theorem intFundamentalClass_toHomologicalOrientation_orientation :
     ((AddCircle.orientation p).toHomologicalOrientation (by simp : finrank ℝ ℝ = 0 + 1)
         ).intFundamentalClass (by simp) = -fundamentalClass p := by
@@ -345,13 +346,12 @@ theorem map_prodMap_intFundamentalClass_prod {N E : Type} [TopologicalSpace N] [
         rfl (fundamentalClass p)
         ((((singularHomologyFunctor (ModuleCat.{0} ℤ) m).obj (𝟙_ (ModuleCat.{0} ℤ))).map
           (TopCat.ofHom g)).hom (o.intFundamentalClass hm)) := by
-  rw [HomologicalOrientation.intFundamentalClass_prod (by simp) hm,
-    intFundamentalClass_toHomologicalOrientation_neg_orientation]
-  have h := TopCat.singularHomologyCrossBilinear_naturality_right ℤ g 1 m (1 + m) rfl
-    (fundamentalClass p) (o.intFundamentalClass hm)
-  rw [ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
-    ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map] at h
-  exact h
+  refine (HomologicalOrientation.map_prodMap_intFundamentalClass_prod (by simp) hm _ o
+    (X := TopCat.of (AddCircle p)) (Y := TopCat.of Y) (ContinuousMap.id _) g).trans
+    (congrArg (fun x ↦ TopCat.singularHomologyCrossBilinear ℤ _ _ 1 m (1 + m) rfl x _) ?_)
+  rw [TopCat.ofHom_id, CategoryTheory.Functor.map_id]
+  exact (ModuleCat.id_apply _ _).trans
+    (intFundamentalClass_toHomologicalOrientation_neg_orientation p)
 
 end AddCircle
 

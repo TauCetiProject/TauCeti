@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.DirectSum.Decomposition
 public import Mathlib.Algebra.GradedMonoid
 public import TauCeti.Algebra.DirectSum.HomogeneousExtend
+import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # Sums over selected homogeneous components
@@ -273,6 +274,27 @@ theorem map_mem_iSup_iff (f : F) (hinj : Function.Injective f) {e : ι → κ}
   exact supportedProj_mem_iSup ℳ S x
 
 end Map
+
+variable {ℳ S} in
+/-- A degree-preserving linear map that is injective on each selected homogeneous piece is
+injective on their sum. -/
+theorem _root_.LinearMap.injective_comp_subtype_iSup_of_injOn
+    {N : Type*} [AddCommMonoid N] [Module R N]
+    {𝒩 : ι → Submodule R N} [_root_.DirectSum.Decomposition 𝒩]
+    (f : M →ₗ[R] N) (hf : ∀ i x, x ∈ ℳ i → f x ∈ 𝒩 i)
+    (hinj : ∀ i ∈ S, Set.InjOn f (ℳ i)) :
+    Function.Injective (f ∘ₗ (⨆ i : S, ℳ i).subtype) := by
+  intro x y hxy
+  have h : f (x : M) = f (y : M) := by
+    simpa only [LinearMap.comp_apply, Submodule.subtype_apply] using hxy
+  apply Subtype.ext
+  apply (_root_.DirectSum.decompose ℳ).injective
+  refine DFinsupp.ext fun i => Subtype.ext ?_
+  by_cases hi : i ∈ S
+  · apply hinj i hi (SetLike.coe_mem _) (SetLike.coe_mem _)
+    rw [map_decompose_restrict 𝒩 ℳ f hf, map_decompose_restrict 𝒩 ℳ f hf, h]
+  · rw [(mem_iSup_iff_decompose_eq_zero ℳ S).mp x.property i hi,
+      (mem_iSup_iff_decompose_eq_zero ℳ S).mp y.property i hi]
 
 section Mul
 

@@ -348,7 +348,7 @@ theorem IsFormalAdjoint.ker_comp_add_comp_eq_inf_ker (hPQ : P.IsFormalAdjoint Q 
   have h0 := hPQ.integral_inner_comp_add_comp_apply_self hRR' u.isClosed_tsupport.isCompact
   rw [h] at h0
   simp only [ContMDiffSection.coe_zero, Pi.zero_apply, inner_zero_left, integral_zero] at h0
-  have h' := (add_eq_zero_iff_of_nonneg (integral_nonneg fun _ ↦ real_inner_self_nonneg)
+  have h' := (add_eq_zero_iff_of_nonneg_left (integral_nonneg fun _ ↦ real_inner_self_nonneg)
     (integral_nonneg fun _ ↦ real_inner_self_nonneg)).1 h0.symm
   exact ⟨ContMDiffSection.eq_zero_of_integral_inner_self_eq_zero
       (Q u).isClosed_tsupport.isCompact h'.1,
@@ -511,11 +511,9 @@ theorem IsFormalAdjoint.smulCommutator_pow (h : P.IsFormalAdjoint Q μ)
   | succ j ih =>
     rw [pow_succ, mul_apply_eq_comp, pow_succ, mul_apply_eq_comp]
     -- The formal adjoint `-[Q, a]` of `[P, a]` is the commutator `[Q, -a]`.
-    have hneg : -TauCeti.smulCommutator ℝ a Q = TauCeti.smulCommutator ℝ (-a) Q := by
-      ext t : 1
-      simp only [LinearMap.neg_apply, smulCommutator_apply_apply, neg_smul, map_neg]
-      abel
-    exact ih (hneg ▸ h.smulCommutator hPs hQs a)
+    have h' := h.smulCommutator hPs hQs a
+    rw [← LinearMap.neg_apply, ← smulCommutator_neg] at h'
+    exact ih h'
       (tsupport_smulCommutator_section_apply_subset hPs a)
       (tsupport_smulCommutator_section_apply_subset hQs (-a))
 

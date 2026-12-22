@@ -16,8 +16,8 @@ import TauCeti.Topology.Homeomorph.SetCongr
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Topology.Order.IntermediateValue
 import Mathlib.Analysis.Calculus.Deriv.Shift
-import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.Morse.Trajectory
+import TauCeti.Geometry.Manifold.Riemannian.Gradient.Trajectory
 
 /-!
 # Gradient trajectories of functions of the height run along meridians
@@ -27,7 +27,7 @@ Let `h` be the height function on the unit sphere `Sⁿ` in the direction of a u
 consists of the two poles and the latitudes `h = c` at the critical points `c` of `φ`
 (`TauCeti.criticalPoints_comp_sphereHeight`); when `φ'' (c) ≠ 0` such a latitude is a Morse–Bott
 critical submanifold (`TauCeti.Geometry.Manifold.Morse.Sphere.Bott`). This file follows the
-negative gradient trajectories of `f` for a Riemannian metric on the sphere that is invariant under
+negative gradient trajectories of `f` for a `C¹` Riemannian metric on the sphere invariant under
 the reflections in the hyperplanes containing `v`, such as the round metric, for which every
 linear isometry acts by Riemannian isometries (`LinearIsometryEquiv.unitSphereRiemannianIsometry`).
 
@@ -231,16 +231,6 @@ private theorem sphereHeight_eq_or_eq_of_mem_criticalPoints {φ : ℝ → ℝ} {
   · rw [mem_singleton_iff.1 hy, sphereHeight_neg_self] at hyI'
     linarith [hyI'.1]
 
-/-- A point of a level `h = c` with `c = ±1` or `φ'(c) = 0` is a critical point of `φ ∘ h`. -/
-private theorem mem_criticalPoints_of_sphereHeight_eq {φ : ℝ → ℝ} {v y : sphere (0 : E) 1}
-    {c : ℝ} (hφ : Differentiable ℝ φ) (hc : c = 1 ∨ c = -1 ∨ deriv φ c = 0)
-    (hy : sphereHeight v y = c) : y ∈ criticalPoints (𝓡 n) (φ ∘ sphereHeight v) := by
-  rw [criticalPoints_comp_sphereHeight hφ]
-  rcases hc with rfl | rfl | hc
-  · exact Or.inr (Or.inl (sphereHeight_eq_one_iff.1 hy))
-  · exact Or.inr (Or.inr (sphereHeight_eq_neg_one_iff.1 hy))
-  · exact Or.inl (by simpa only [mem_preimage, mem_ofPred_eq, hy] using hc)
-
 /-- A point strictly inside a band on whose interior `φ'` does not vanish is not a critical point
 of `φ ∘ h`. -/
 private theorem notMem_criticalPoints_of_sphereHeight_mem_Ioo {φ : ℝ → ℝ}
@@ -335,36 +325,27 @@ omit [IsContMDiffRiemannianBundle (𝓡 n) 1 (EuclideanSpace ℝ (Fin n))
   (fun y : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) y)] in
 /-- The function `φ ∘ h` does not increase along its negative gradient trajectories. -/
 private theorem antitone_comp_of_isMIntegralCurve
-    (hγ : IsMIntegralCurve γ (-mgradient (𝓡 n) (φ ∘ sphereHeight v))) (hφ : ContDiff ℝ 2 φ) :
+    (hγ : IsMIntegralCurve γ (-mgradient (𝓡 n) (φ ∘ sphereHeight v))) (hφ : Differentiable ℝ φ) :
     Antitone ((φ ∘ sphereHeight v) ∘ γ) :=
-  hγ.antitone_comp_neg_mgradient
-    ((hφ.comp_contMDiff (contMDiff_sphereHeight v)).mdifferentiable two_ne_zero)
-
-/-- A gradient trajectory of `φ ∘ h` through a regular point never reaches a critical point. -/
-private theorem notMem_criticalPoints_of_isMIntegralCurve
-    (hγ : IsMIntegralCurve γ (-mgradient (𝓡 n) (φ ∘ sphereHeight v))) (hφ : ContDiff ℝ 2 φ)
-    (h0 : γ 0 ∉ criticalPoints (𝓡 n) (φ ∘ sphereHeight v)) (t : ℝ) :
-    γ t ∉ criticalPoints (𝓡 n) (φ ∘ sphereHeight v) := fun ht ↦ h0 <| by
-  rwa [hγ.apply_eq_of_mem_criticalPoints_neg_mgradient
-    (hφ.comp_contMDiff (contMDiff_sphereHeight v)) ht 0]
+  hγ.antitone_comp_neg_mgradient fun _ ↦
+    hφ.comp_mdifferentiableAt ((contMDiff_sphereHeight v).mdifferentiableAt one_ne_zero)
 
 /-- **A gradient trajectory of the height through a pole is constant.** If a negative gradient
-trajectory of the height `h` passes through `v` or `-v`, it stays there. -/
+trajectory of the height `h` for a `C¹` metric passes through `v` or `-v`, it stays there. -/
 theorem _root_.IsMIntegralCurve.apply_eq_of_neg_mgradient_sphereHeight
     (hγ : IsMIntegralCurve γ (-mgradient (𝓡 n) (sphereHeight v))) {t₀ : ℝ}
     (h : γ t₀ = v ∨ γ t₀ = -v) (t : ℝ) : γ t = γ t₀ :=
-  hγ.apply_eq_of_mem_criticalPoints_neg_mgradient (contMDiff_sphereHeight v)
-    (mem_criticalPoints.2 ((mvfderiv_sphereHeight_eq_zero_iff v _).2 h)) t
+  hγ.apply_eq_of_mem_criticalPoints_neg_mgradient (contMDiff_sphereHeight v _)
+    (mem_criticalPoints_sphereHeight_iff.mpr h) t
 
 /-- **The height strictly decreases along a gradient trajectory off the poles.** If a negative
-gradient trajectory of the height `h` starts at a point with `-1 < h < 1`, then `h` is strictly
-decreasing along it. -/
+gradient trajectory of the height `h` for a `C¹` metric meets a point with `-1 < h < 1`, then
+`h` is strictly decreasing along it. -/
 theorem _root_.IsMIntegralCurve.strictAnti_sphereHeight_comp_of_neg_mgradient_sphereHeight
     (hγ : IsMIntegralCurve γ (-mgradient (𝓡 n) (sphereHeight v)))
-    (h₀ : sphereHeight v (γ 0) ∈ Ioo (-1) 1) : StrictAnti (sphereHeight v ∘ γ) :=
-  hγ.strictAnti_comp_neg_mgradient (contMDiff_sphereHeight v) fun h ↦
-    not_or.2 (sphereHeight_mem_Ioo_iff.1 h₀)
-      ((mvfderiv_sphereHeight_eq_zero_iff v _).1 (mem_criticalPoints.1 h))
+    {t₀ : ℝ} (h₀ : sphereHeight v (γ t₀) ∈ Ioo (-1) 1) : StrictAnti (sphereHeight v ∘ γ) :=
+  hγ.strictAnti_comp_neg_mgradient (fun _ _ ↦ contMDiff_sphereHeight v _) (t₀ := t₀) fun h ↦
+    not_or.2 (sphereHeight_mem_Ioo_iff.1 h₀) (mem_criticalPoints_sphereHeight_iff.mp h)
 
 /-- A gradient trajectory of `φ ∘ h` through a regular point `x` stays on the side of `x` of the
 line through the poles: `⟪γ t, x - h x • v⟫ > 0`. -/
@@ -384,7 +365,9 @@ private theorem inner_pos_of_isMIntegralCurve
   · have h := sphereHeight_sq_eq_one_of_mem_span_pair hx
       (hγ.coe_mem_span_pair_of_neg_mgradient_comp_sphereHeight hsymm hφ 0 s) hs.symm
     exact (sphereHeight_sq_lt_one_of_notMem_criticalPoints hφd
-      (notMem_criticalPoints_of_isMIntegralCurve hγ hφ h0 s)).ne h
+      ((hγ.isMIntegralCurveOn univ).notMem_criticalPoints_neg_mgradient isPreconnected_univ
+        (fun _ _ _ ↦ hφ.comp_contMDiffAt (contMDiff_sphereHeight v _))
+        (mem_univ 0) h0 (mem_univ s))).ne h
   · have hxx : ⟪(γ 0 : E), (γ 0 : E)⟫ = 1 :=
       inner_self_eq_one_of_norm_eq_one (norm_eq_of_mem_sphere _)
     simp only [comp_apply, inner_sub_right, real_inner_smul_right, hxx, ← sphereHeight_apply]
@@ -419,21 +402,23 @@ private theorem sphereHeight_mem_Ioo_of_isMIntegralCurve
   have hx := notMem_criticalPoints_of_sphereHeight_mem_Ioo (n := n) hφd hc₁ hc₂
     (fun c hc ↦ (hderiv c hc).ne) h₀
   have hg : ContinuousOn (fun t ↦ sphereHeight v (γ t)) (Ici 0) :=
-    ((contMDiff_sphereHeight (n := n) (m := 0) v).continuous.comp hγ.continuous).continuousOn
+    ((continuous_sphereHeight v).comp hγ.continuous).continuousOn
   refine ⟨isPreconnected_Ici.forall_lt_of_lt (continuousOn_const (c := c₁)) hg
     (Or.inr fun s hs hsc ↦ ?_) (mem_Ici.2 le_rfl) h₀.1 t ht, ?_⟩
   · -- `φ ∘ h` does not increase along `γ`, but `φ c₁ > φ (h (γ 0))`.
     have h₁ := apply_lt_apply_left_of_deriv_neg hφ.continuous h₀ hderiv
     have h₂ : (φ ∘ sphereHeight v) (γ s) ≤ (φ ∘ sphereHeight v) (γ 0) :=
-      antitone_comp_of_isMIntegralCurve hγ hφ hs
+      antitone_comp_of_isMIntegralCurve hγ hφd hs
     simp only [comp_apply, ← hsc] at h₂
     linarith
   · -- The level `c₂` consists of critical points, which `γ` never reaches.
     have hcrit₂ (y : sphere (0 : E) 1) (hy : sphereHeight v y = c₂) :
         y ∈ criticalPoints (𝓡 n) (φ ∘ sphereHeight v) :=
-      mem_criticalPoints_of_sphereHeight_eq hφd (hcrit.imp_right Or.inr) hy
+      hφd.differentiableAt.mem_criticalPoints_comp_sphereHeight_of_eq (hcrit.imp_right Or.inr) hy
     exact isPreconnected_Ici.forall_lt_of_lt hg (continuousOn_const (c := c₂))
-      (Or.inr fun s _ hs ↦ notMem_criticalPoints_of_isMIntegralCurve hγ hφ hx s (hcrit₂ _ hs))
+      (Or.inr fun s hs he ↦ (hγ.isMIntegralCurveOn (Ici 0)).notMem_criticalPoints_neg_mgradient
+        isPreconnected_Ici (fun _ _ _ ↦ hφ.comp_contMDiffAt (contMDiff_sphereHeight v _))
+        (mem_Ici.mpr le_rfl) hx hs (hcrit₂ _ he))
       (mem_Ici.2 le_rfl) h₀.2 t ht
 
 /-- **The forward limit of a gradient trajectory of a function of the height.** Let the metric be
@@ -470,8 +455,8 @@ theorem _root_.IsMIntegralCurve.tendsto_atTop_of_neg_mgradient_comp_sphereHeight
   have hp : sphereHeight v p = c₂ := by
     rcases sphereHeight_eq_or_eq_of_mem_criticalPoints hφd hc₁ hc₂ hderiv' hpc hpK.2.2 with h | h
     · have hFp : (φ ∘ sphereHeight v) p ≤ (φ ∘ sphereHeight v) (γ 0) :=
-        le_of_tendsto ((hf.continuous.tendsto p).comp hlim)
-          ((eventually_ge_atTop 0).mono fun t ht ↦ antitone_comp_of_isMIntegralCurve hγ hφ ht)
+        (antitone_comp_of_isMIntegralCurve hγ hφd).le_of_tendsto
+          ((hf.continuous.tendsto p).comp hlim) 0
       have h₁ := apply_lt_apply_left_of_deriv_neg hφ.continuous h₀ hderiv
       simp only [comp_apply, h] at hFp
       linarith
@@ -646,19 +631,18 @@ theorem tendsto_of_neg_mgradient_mul_sub_pow_three_comp_sphereHeight_of_lt_neg_s
     Tendsto (fun t ↦ (γ t : E)) atBot (𝓝 (-(v : E))) ∧
       Tendsto (fun t ↦ (γ t : E)) atTop (𝓝 (-√(b / 3) • (v : E) + (√(1 - b / 3) /
         √(1 - sphereHeight v (γ 0) ^ 2)) • ((γ 0 : E) - sphereHeight v (γ 0) • (v : E)))) := by
-  have ha := Real.sq_sqrt (div_nonneg hb (by norm_num : (0 : ℝ) ≤ 3))
+  have ha := sq_sqrt_div_three hb
   have ha₀ := Real.sqrt_nonneg (b / 3)
   have hderiv (c : ℝ) (hc : c ∈ Ioo (-1 : ℝ) (-√(b / 3))) :
-      deriv (fun t : ℝ ↦ b * t - t ^ 3) c < 0 := by
-    simp only [deriv_mul_sub_pow_three]
-    nlinarith [hc.2]
+      deriv (fun t : ℝ ↦ b * t - t ^ 3) c < 0 :=
+    deriv_mul_sub_pow_three_neg_of_lt_neg_sqrt hc.2
   constructor
   · convert hγ.tendsto_atBot_of_neg_mgradient_comp_sphereHeight_of_deriv_neg hsymm (by fun_prop)
       le_rfl (by linarith) ⟨h₀, h₁⟩ hderiv (Or.inl rfl) using 2
     simp
   · convert hγ.tendsto_atTop_of_neg_mgradient_comp_sphereHeight_of_deriv_neg hsymm (by fun_prop)
       le_rfl (by linarith) ⟨h₀, h₁⟩ hderiv
-      (Or.inr (deriv_mul_sub_pow_three_eq_zero_of_sq_eq (by rw [neg_sq, ha]))) using 4
+      (Or.inr (deriv_mul_sub_pow_three_neg_sqrt_eq_zero hb)) using 4
     rw [neg_sq, ha]
 
 /-- **The trajectories of `b h - h³` between the critical latitudes run from the upper to the
@@ -681,19 +665,18 @@ theorem tendsto_of_neg_mgradient_mul_sub_pow_three_comp_sphereHeight_of_mem_Ioo
     by_contra! h
     have : √(b / 3) = 0 := Real.sqrt_eq_zero_of_nonpos (by linarith)
     linarith [h₀.1, h₀.2]
-  have ha := Real.sq_sqrt (div_nonneg hb₀ (by norm_num : (0 : ℝ) ≤ 3))
+  have ha := sq_sqrt_div_three hb₀
   have ha₁ : √(b / 3) ≤ 1 := Real.sqrt_le_one.2 (by linarith)
   have hderiv (c : ℝ) (hc : c ∈ Ioo (-√(b / 3)) √(b / 3)) :
-      0 < deriv (fun t : ℝ ↦ b * t - t ^ 3) c := by
-    simp only [deriv_mul_sub_pow_three]
-    nlinarith [hc.1, hc.2]
+      0 < deriv (fun t : ℝ ↦ b * t - t ^ 3) c :=
+    deriv_mul_sub_pow_three_pos_of_mem_Ioo hc
   constructor
   · convert hγ.tendsto_atBot_of_neg_mgradient_comp_sphereHeight_of_deriv_pos hsymm (by fun_prop)
-      (by linarith) ha₁ h₀ hderiv (Or.inr (deriv_mul_sub_pow_three_eq_zero_of_sq_eq ha)) using 4
+      (by linarith) ha₁ h₀ hderiv (Or.inr (deriv_mul_sub_pow_three_sqrt_eq_zero hb₀)) using 4
     rw [ha]
   · convert hγ.tendsto_atTop_of_neg_mgradient_comp_sphereHeight_of_deriv_pos hsymm (by fun_prop)
       (by linarith) ha₁ h₀ hderiv
-      (Or.inr (deriv_mul_sub_pow_three_eq_zero_of_sq_eq (by rw [neg_sq, ha]))) using 4
+      (Or.inr (deriv_mul_sub_pow_three_neg_sqrt_eq_zero hb₀)) using 4
     rw [neg_sq, ha]
 
 /-- **The trajectories of `b h - h³` above the upper critical latitude run from it to the north
@@ -710,16 +693,15 @@ theorem tendsto_of_neg_mgradient_mul_sub_pow_three_comp_sphereHeight_of_sqrt_lt
     Tendsto (fun t ↦ (γ t : E)) atBot (𝓝 (√(b / 3) • (v : E) + (√(1 - b / 3) /
         √(1 - sphereHeight v (γ 0) ^ 2)) • ((γ 0 : E) - sphereHeight v (γ 0) • (v : E)))) ∧
       Tendsto (fun t ↦ (γ t : E)) atTop (𝓝 (v : E)) := by
-  have ha := Real.sq_sqrt (div_nonneg hb (by norm_num : (0 : ℝ) ≤ 3))
+  have ha := sq_sqrt_div_three hb
   have ha₀ := Real.sqrt_nonneg (b / 3)
   have hderiv (c : ℝ) (hc : c ∈ Ioo √(b / 3) 1) :
-      deriv (fun t : ℝ ↦ b * t - t ^ 3) c < 0 := by
-    simp only [deriv_mul_sub_pow_three]
-    nlinarith [hc.1]
+      deriv (fun t : ℝ ↦ b * t - t ^ 3) c < 0 :=
+    deriv_mul_sub_pow_three_neg_of_sqrt_lt hc.1
   constructor
   · convert hγ.tendsto_atBot_of_neg_mgradient_comp_sphereHeight_of_deriv_neg hsymm (by fun_prop)
       (by linarith) le_rfl ⟨h₀, h₁⟩ hderiv
-      (Or.inr (deriv_mul_sub_pow_three_eq_zero_of_sq_eq ha)) using 4
+      (Or.inr (deriv_mul_sub_pow_three_sqrt_eq_zero hb)) using 4
     rw [ha]
   · convert hγ.tendsto_atTop_of_neg_mgradient_comp_sphereHeight_of_deriv_neg hsymm (by fun_prop)
       (by linarith) le_rfl ⟨h₀, h₁⟩ hderiv (Or.inl rfl) using 2
@@ -727,7 +709,11 @@ theorem tendsto_of_neg_mgradient_mul_sub_pow_three_comp_sphereHeight_of_sqrt_lt
 
 end IsMIntegralCurve
 
-/-! ### Trajectory spaces across a band -/
+/-! ### Trajectory spaces across a band
+
+The fixed levels, cluster point bounds and invariant bands below use a `C¹` metric. They only
+require the negative gradient equation on the boundary levels, where uniqueness applies.
+They do not require reflection symmetry of the metric. -/
 
 namespace TauCeti
 
@@ -737,66 +723,62 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
     (fun y : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) y)]
   {v : sphere (0 : E) 1} {φ : ℝ → ℝ} {c c₁ c₂ : ℝ} {Φ : Flow ℝ (sphere (0 : E) 1)}
 
-/-- The points of a critical level `h = c` of `φ ∘ h`, where `c = ±1` or `φ'(c) = 0`, are fixed by
-a flow whose orbits are the negative gradient trajectories of `φ ∘ h`. -/
-private theorem flow_apply_eq_of_sphereHeight_eq
-    (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
-    (hφ : ContDiff ℝ 2 φ) (hc : c = 1 ∨ c = -1 ∨ deriv φ c = 0) (y : sphere (0 : E) 1)
+/-- A point `y` of a critical level `h = c`, where `c = ±1` or `φ'(c) = 0`, is fixed by a
+flow if its orbit solves the negative gradient equation for `φ ∘ h` with a `C¹` metric and `φ` is
+`C²` at `c`. -/
+theorem flow_apply_eq_of_sphereHeight_eq (y : sphere (0 : E) 1)
+    (hΦ : IsMIntegralCurve (fun t ↦ Φ t y) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
+    (hφ : ContDiffAt ℝ 2 φ c) (hc : c = 1 ∨ c = -1 ∨ deriv φ c = 0)
     (hy : sphereHeight v y = c) (t : ℝ) : Φ t y = y := by
-  have hcrit := mem_criticalPoints_of_sphereHeight_eq (n := n) (hφ.differentiable (by norm_num))
-    hc hy
-  have hz : (-mgradient (𝓡 n) (φ ∘ sphereHeight v)) (Φ 0 y) = 0 := by
-    rw [Φ.map_zero_apply, Pi.neg_apply, neg_eq_zero, mgradient_eq_zero_iff]
-    exact mem_criticalPoints.1 hcrit
-  have h := (hΦ y).apply_eq_of_eq_zero
-    (contMDiff_neg_mgradient_one (hφ.comp_contMDiff (contMDiff_sphereHeight v))).contMDiffAt hz t
-  rwa [Φ.map_zero_apply] at h
+  subst c
+  have hf := hφ.comp_contMDiffAt (contMDiff_sphereHeight (n := n) v y)
+  exact hf.apply_eq_self_of_mem_criticalPoints_of_isMIntegralCurve_neg_mgradient hΦ
+    ((hφ.differentiableAt (by norm_num)).mem_criticalPoints_comp_sphereHeight_of_eq hc rfl) t
 
-/-- The points of the lower critical level `h = c₁` of a band are fixed by the flow. -/
-private theorem flow_apply_eq_of_sphereHeight_eq_left
-    (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
-    (hφ : ContDiff ℝ 2 φ) (hcrit₁ : c₁ = -1 ∨ deriv φ c₁ = 0) :
-    ∀ y, sphereHeight v y = c₁ → ∀ t, Φ t y = y :=
-  flow_apply_eq_of_sphereHeight_eq hΦ hφ (hcrit₁.elim (fun h ↦ .inr (.inl h)) fun h ↦ .inr (.inr h))
+/-- An orbit with a cluster point above a critical level `h = c₁` starts above that level.
+For a `C¹` metric, only orbits from the level must solve the negative gradient equation. -/
+theorem lt_sphereHeight_of_mapClusterPt
+    (hΦ : ∀ y, sphereHeight v y = c₁ →
+      IsMIntegralCurve (fun t ↦ Φ t y) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
+    (hφ : ContDiffAt ℝ 2 φ c₁) (hcrit₁ : c₁ = -1 ∨ deriv φ c₁ = 0) {x p : sphere (0 : E) 1}
+    {l : Filter ℝ} (hx : MapClusterPt p l (fun t ↦ Φ t x))
+    (hp : c₁ < sphereHeight v p) : c₁ < sphereHeight v x := by
+  have hcont := continuous_sphereHeight v
+  have hfix (y) (hy : sphereHeight v y = c₁) :=
+    flow_apply_eq_of_sphereHeight_eq y (hΦ y hy) hφ (.inr hcrit₁) hy
+  refine lt_of_not_ge fun hle ↦ hp.not_ge ?_
+  exact (isClosed_le hcont continuous_const).mem_of_mapClusterPt hx
+    (Eventually.of_forall (Flow.apply_flow_le_of_le hcont hfix hle))
 
-/-- The points of the upper critical level `h = c₂` of a band are fixed by the flow. -/
-private theorem flow_apply_eq_of_sphereHeight_eq_right
-    (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
-    (hφ : ContDiff ℝ 2 φ) (hcrit₂ : c₂ = 1 ∨ deriv φ c₂ = 0) :
-    ∀ y, sphereHeight v y = c₂ → ∀ t, Φ t y = y :=
-  flow_apply_eq_of_sphereHeight_eq hΦ hφ (hcrit₂.elim .inl fun h ↦ .inr (.inr h))
+/-- An orbit with a cluster point below a critical level `h = c₂` starts below that level.
+For a `C¹` metric, only orbits from the level must solve the negative gradient equation. -/
+theorem sphereHeight_lt_of_mapClusterPt
+    (hΦ : ∀ y, sphereHeight v y = c₂ →
+      IsMIntegralCurve (fun t ↦ Φ t y) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
+    (hφ : ContDiffAt ℝ 2 φ c₂) (hcrit₂ : c₂ = 1 ∨ deriv φ c₂ = 0) {x p : sphere (0 : E) 1}
+    {l : Filter ℝ} (hx : MapClusterPt p l (fun t ↦ Φ t x))
+    (hp : sphereHeight v p < c₂) : sphereHeight v x < c₂ := by
+  have hcont := continuous_sphereHeight v
+  have hfix (y) (hy : sphereHeight v y = c₂) :=
+    flow_apply_eq_of_sphereHeight_eq y (hΦ y hy) hφ (hcrit₂.imp_right Or.inr) hy
+  refine lt_of_not_ge fun hle ↦ hp.not_ge ?_
+  exact (isClosed_le continuous_const hcont).mem_of_mapClusterPt hx
+    (Eventually.of_forall (Flow.le_apply_flow_of_le hcont hfix hle))
 
-/-- **A band between two critical levels of a function of the height is invariant** under a flow
-whose orbits are the negative gradient trajectories of the function: no trajectory crosses a
-critical level, which consists of rest points. -/
+/-- **A band between two critical levels of a function of the height is invariant** if the
+orbits from both levels solve the negative gradient equation for a `C¹` metric and `φ` is `C²`
+at both heights.
+The two levels consist of rest points, so no trajectory crosses either one. -/
 theorem isInvariant_preimage_sphereHeight_Ioo
-    (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
-    (hφ : ContDiff ℝ 2 φ) (hcrit₁ : c₁ = -1 ∨ deriv φ c₁ = 0)
-    (hcrit₂ : c₂ = 1 ∨ deriv φ c₂ = 0) :
+    (hΦ : ∀ y, sphereHeight v y = c₁ ∨ sphereHeight v y = c₂ →
+      IsMIntegralCurve (fun t ↦ Φ t y) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
+    (hφ₁ : ContDiffAt ℝ 2 φ c₁) (hφ₂ : ContDiffAt ℝ 2 φ c₂)
+    (hcrit₁ : c₁ = -1 ∨ deriv φ c₁ = 0) (hcrit₂ : c₂ = 1 ∨ deriv φ c₂ = 0) :
     IsInvariant Φ (sphereHeight v ⁻¹' Ioo c₁ c₂) :=
-  Flow.isInvariant_preimage_Ioo (contMDiff_sphereHeight (n := n) (m := 0) v).continuous
-    (flow_apply_eq_of_sphereHeight_eq_left hΦ hφ hcrit₁)
-    (flow_apply_eq_of_sphereHeight_eq_right hΦ hφ hcrit₂)
-
-/-- Along an orbit in a band between two critical levels, on whose interior `φ'` does not vanish,
-`φ ∘ h` strictly decreases. -/
-private theorem strictAnti_comp_flow
-    (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
-    (hφ : ContDiff ℝ 2 φ) (hc₁ : -1 ≤ c₁) (hc₂ : c₂ ≤ 1)
-    (hderiv : ∀ c ∈ Ioo c₁ c₂, deriv φ c ≠ 0) (hcrit₁ : c₁ = -1 ∨ deriv φ c₁ = 0)
-    (hcrit₂ : c₂ = 1 ∨ deriv φ c₂ = 0) {x : sphere (0 : E) 1}
-    (hx : x ∈ sphereHeight v ⁻¹' Ioo c₁ c₂) :
-    StrictAnti fun t ↦ (φ ∘ sphereHeight v) (Φ t x) := by
-  have hf : ContMDiff (𝓡 n) 𝓘(ℝ) 2 (φ ∘ sphereHeight v) :=
-    hφ.comp_contMDiff (contMDiff_sphereHeight v)
-  refine strictAntiOn_univ.1 <| ((hΦ x).isMIntegralCurveOn univ).strictAntiOn_comp convex_univ
-    (fun t _ ↦ hf.mdifferentiable (by norm_num) _) fun t _ ↦ ?_
-  have hcrit := notMem_criticalPoints_of_sphereHeight_mem_Ioo (n := n)
-    (hφ.differentiable (by norm_num)) hc₁ hc₂ hderiv
-    (isInvariant_preimage_sphereHeight_Ioo hΦ hφ hcrit₁ hcrit₂ t hx)
-  rw [mem_criticalPoints, ← mgradient_eq_zero_iff] at hcrit
-  rw [Pi.neg_apply, mvfderiv_apply_neg_mgradient, neg_lt_zero]
-  positivity
+  Flow.isInvariant_preimage_Ioo (continuous_sphereHeight v)
+    (fun y hy ↦ flow_apply_eq_of_sphereHeight_eq y (hΦ y (.inl hy)) hφ₁ (.inr hcrit₁) hy)
+    (fun y hy ↦ flow_apply_eq_of_sphereHeight_eq y (hΦ y (.inr hy)) hφ₂
+      (hcrit₂.imp_right Or.inr) hy)
 
 /-- Points of the sphere converging to `c v + k (x - h(x) v)` have heights converging to `c`. -/
 private theorem tendsto_sphereHeight_of_tendsto_coe {f : ℝ → sphere (0 : E) 1} {l : Filter ℝ}
@@ -830,7 +812,7 @@ private theorem exists_sphereHeight_flow_eq_of_deriv_neg
   obtain ⟨a, ha⟩ := (h₁.eventually (gt_mem_nhds hm.1)).exists
   obtain ⟨b, hb⟩ := (h₂.eventually (lt_mem_nhds hm.2)).exists
   have hcx : Continuous fun t ↦ sphereHeight v (Φ t x) :=
-    (contMDiff_sphereHeight (n := n) (m := 0) v).continuous.comp (Φ.continuous_eval_const x)
+    (continuous_sphereHeight v).comp (Φ.continuous_eval_const x)
   exact intermediate_value_univ a b hcx ⟨ha.le, hb.le⟩
 
 /-- The orbits in a band on which `φ' < 0` correspond to their points on a level `h = m` of the
@@ -847,12 +829,17 @@ private theorem exists_homeomorph_quotient_orbitRelOn_of_deriv_neg
       ∀ x : ↥(sphereHeight v ⁻¹' Ioo c₁ c₂), ∃ t, latitude v (Ψ (Quotient.mk _ x)) m = Φ t x := by
   have hm₁ : m ∈ Ioo (-1 : ℝ) 1 := ⟨hc₁.trans_lt hm.1, hm.2.trans_le hc₂⟩
   -- `φ ∘ h` strictly decreases along the orbits in the band, and each of them meets `h = m`.
-  have hS := isInvariant_preimage_sphereHeight_Ioo hΦ hφ hcrit₁ hcrit₂
+  have hS := isInvariant_preimage_sphereHeight_Ioo (fun y _ ↦ hΦ y)
+    hφ.contDiffAt hφ.contDiffAt hcrit₁ hcrit₂
   have hF : ContinuousOn (φ ∘ sphereHeight v) (sphereHeight v ⁻¹' Ioo c₁ c₂) :=
-    (hφ.continuous.comp (contMDiff_sphereHeight (n := n) (m := 0) v).continuous).continuousOn
+    (hφ.continuous.comp (continuous_sphereHeight v)).continuousOn
   have hanti (x : sphere (0 : E) 1) (hx : x ∈ sphereHeight v ⁻¹' Ioo c₁ c₂) :
-      StrictAnti fun t ↦ (φ ∘ sphereHeight v) (Φ t x) :=
-    strictAnti_comp_flow hΦ hφ hc₁ hc₂ (fun c hc ↦ (hderiv c hc).ne) hcrit₁ hcrit₂ hx
+      StrictAnti fun t ↦ (φ ∘ sphereHeight v) (Φ t x) := by
+    refine (hΦ x).strictAnti_comp_neg_mgradient
+      (fun _ _ ↦ hφ.comp_contMDiffAt (contMDiff_sphereHeight v _)) (t₀ := 0) ?_
+    rw [Flow.map_zero_apply]
+    exact notMem_criticalPoints_of_sphereHeight_mem_Ioo (hφ.differentiable (by norm_num))
+      hc₁ hc₂ (fun c hc ↦ (hderiv c hc).ne) hx
   have hex (x : sphere (0 : E) 1) (hx : x ∈ sphereHeight v ⁻¹' Ioo c₁ c₂) :
       ∃ t, (φ ∘ sphereHeight v) (Φ t x) = φ m := by
     obtain ⟨t, ht⟩ := exists_sphereHeight_flow_eq_of_deriv_neg hΦ hsymm hφ hc₁ hc₂ hderiv hcrit₁
@@ -939,7 +926,7 @@ theorem exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_of_deriv
 omit [IsContMDiffRiemannianBundle (𝓡 n) 1 (EuclideanSpace ℝ (Fin n))
   (fun y : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) y)] in
 /-- Reversing time turns a flow along `-grad (φ ∘ h)` into a flow along `-grad ((-φ) ∘ h)`. -/
-private theorem isMIntegralCurve_reverse
+theorem isMIntegralCurve_reverse_neg_mgradient_comp_sphereHeight
     (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
     (x : sphere (0 : E) 1) :
     IsMIntegralCurve (fun t ↦ Φ.reverse t x) (-mgradient (𝓡 n) ((-φ) ∘ sphereHeight v)) := by
@@ -947,11 +934,21 @@ private theorem isMIntegralCurve_reverse
 
 /-- A band on which `φ' > 0`, between critical levels of `φ`, is a band on which `(-φ)' < 0`,
 between critical levels of `-φ`. -/
-private theorem deriv_neg_band_of_deriv_pos (hderiv : ∀ c ∈ Ioo c₁ c₂, 0 < deriv φ c)
+theorem deriv_neg_band_of_deriv_pos (hderiv : ∀ c ∈ Ioo c₁ c₂, 0 < deriv φ c)
     (hcrit₁ : c₁ = -1 ∨ deriv φ c₁ = 0) (hcrit₂ : c₂ = 1 ∨ deriv φ c₂ = 0) :
     (∀ c ∈ Ioo c₁ c₂, deriv (-φ) c < 0) ∧ (c₁ = -1 ∨ deriv (-φ) c₁ = 0) ∧
       (c₂ = 1 ∨ deriv (-φ) c₂ = 0) :=
   ⟨fun c hc ↦ by rw [deriv.neg, neg_lt_zero]; exact hderiv c hc,
+    hcrit₁.imp_right fun h ↦ by rw [deriv.neg, h, neg_zero],
+    hcrit₂.imp_right fun h ↦ by rw [deriv.neg, h, neg_zero]⟩
+
+/-- A band on which `φ' < 0`, between critical levels of `φ`, is a band on which `(-φ)' > 0`,
+between critical levels of `-φ`. -/
+theorem deriv_pos_band_of_deriv_neg (hderiv : ∀ c ∈ Ioo c₁ c₂, deriv φ c < 0)
+    (hcrit₁ : c₁ = -1 ∨ deriv φ c₁ = 0) (hcrit₂ : c₂ = 1 ∨ deriv φ c₂ = 0) :
+    (∀ c ∈ Ioo c₁ c₂, 0 < deriv (-φ) c) ∧ (c₁ = -1 ∨ deriv (-φ) c₁ = 0) ∧
+      (c₂ = 1 ∨ deriv (-φ) c₂ = 0) :=
+  ⟨fun c hc ↦ by rw [deriv.neg, neg_pos]; exact hderiv c hc,
     hcrit₁.imp_right fun h ↦ by rw [deriv.neg, h, neg_zero],
     hcrit₂.imp_right fun h ↦ by rw [deriv.neg, h, neg_zero]⟩
 
@@ -976,7 +973,8 @@ theorem exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_of_deriv
   -- Reversing time turns the flow into one along `-grad ((-φ) ∘ h)`, with `(-φ)' < 0`.
   obtain ⟨hd, h₁, h₂⟩ := deriv_neg_band_of_deriv_pos hderiv hcrit₁ hcrit₂
   have key := exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_of_deriv_neg
-    (isMIntegralCurve_reverse hΦ) hsymm hφ.neg hc₁ hc₁₂ hc₂ hd h₁ h₂
+    (isMIntegralCurve_reverse_neg_mgradient_comp_sphereHeight hΦ) hsymm hφ.neg hc₁ hc₁₂ hc₂ hd
+    h₁ h₂
   -- The reversed flow has the same orbits.
   rw [Flow.orbitRelOn_reverse] at key
   obtain ⟨Ψ, hΨ⟩ := key
@@ -1001,25 +999,15 @@ theorem biUnion_unstableSet_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo
         (⋃ q ∈ sphereHeight v ⁻¹' {c₂}, Φ.stableSet q) = sphereHeight v ⁻¹' Ioo c₁ c₂ := by
   obtain ⟨Ψ, hΨ⟩ := exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_of_deriv_neg hΦ
     hsymm hφ hc₁ hc₁₂ hc₂ hderiv hcrit₁ hcrit₂
-  have hfix₁ := flow_apply_eq_of_sphereHeight_eq_left hΦ hφ hcrit₁
-  have hfix₂ := flow_apply_eq_of_sphereHeight_eq_right hΦ hφ hcrit₂
-  have hcont : Continuous (sphereHeight v) :=
-    (contMDiff_sphereHeight (n := n) (m := 0) v).continuous
   ext x
   simp only [mem_inter_iff, mem_iUnion, mem_preimage, mem_singleton_iff, exists_prop,
     Flow.mem_unstableSet, Flow.mem_stableSet]
   refine ⟨fun ⟨⟨p, hp, hxp⟩, ⟨q, hq, hxq⟩⟩ ↦ ?_, fun hx ↦ ?_⟩
-  · -- Along the orbit the height tends to `c₁` backwards and to `c₂` forwards.
-    have hbot : Tendsto (fun t ↦ sphereHeight v (Φ t x)) atBot (𝓝 c₁) :=
-      hp ▸ (hcont.tendsto p).comp hxp
-    have htop : Tendsto (fun t ↦ sphereHeight v (Φ t x)) atTop (𝓝 c₂) :=
-      hq ▸ (hcont.tendsto q).comp hxq
-    refine ⟨lt_of_not_ge fun hle ↦ ?_, lt_of_not_ge fun hle ↦ ?_⟩
-    · -- An orbit starting at or below the level `c₁` of fixed points stays there.
-      have := le_of_tendsto' htop (Flow.apply_flow_le_of_le hcont hfix₁ hle)
-      linarith
-    · have := ge_of_tendsto' hbot (Flow.le_apply_flow_of_le hcont hfix₂ hle)
-      linarith
+  · -- The orbit converges to points strictly inside the band ends, so it starts in the band.
+    exact ⟨lt_sphereHeight_of_mapClusterPt (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₁
+        hxq.mapClusterPt (hq ▸ hc₁₂),
+      sphereHeight_lt_of_mapClusterPt (fun y _ ↦ hΦ y) hφ.contDiffAt hcrit₂
+        hxp.mapClusterPt (hp ▸ hc₁₂)⟩
   · -- A point of the band flows from its meridian point on `h = c₁` to that on `h = c₂`.
     obtain ⟨-, hb, ht⟩ := hΨ ⟨x, hx⟩
     exact ⟨⟨_, sphereHeight_latitude_of_mem v _ ⟨hc₁, hc₁₂.le.trans hc₂⟩, hb⟩,
@@ -1040,7 +1028,8 @@ theorem biUnion_unstableSet_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo
         (⋃ q ∈ sphereHeight v ⁻¹' {c₁}, Φ.stableSet q) = sphereHeight v ⁻¹' Ioo c₁ c₂ := by
   obtain ⟨hd, h₁, h₂⟩ := deriv_neg_band_of_deriv_pos hderiv hcrit₁ hcrit₂
   have h := biUnion_unstableSet_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo_of_deriv_neg
-    (isMIntegralCurve_reverse hΦ) hsymm hφ.neg hc₁ hc₁₂ hc₂ hd h₁ h₂
+    (isMIntegralCurve_reverse_neg_mgradient_comp_sphereHeight hΦ) hsymm hφ.neg hc₁ hc₁₂ hc₂ hd
+    h₁ h₂
   simp only [Flow.unstableSet_reverse, Flow.stableSet_reverse] at h
   rwa [inter_comm]
 
@@ -1048,7 +1037,7 @@ theorem biUnion_unstableSet_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo
 
 /-- The northern band `0 < h < 1` of `h²` lies between the critical level `h = 0` and the north
 pole, and `t ↦ t²` increases on it. -/
-private theorem band_zero_one_sq :
+theorem deriv_sq_band_zero_one :
     (∀ c ∈ Ioo (0 : ℝ) 1, 0 < deriv (fun t : ℝ ↦ t ^ 2) c) ∧
       ((0 : ℝ) = -1 ∨ deriv (fun t : ℝ ↦ t ^ 2) 0 = 0) ∧
       ((1 : ℝ) = 1 ∨ deriv (fun t : ℝ ↦ t ^ 2) 1 = 0) :=
@@ -1056,7 +1045,7 @@ private theorem band_zero_one_sq :
 
 /-- The southern band `-1 < h < 0` of `h²` lies between the south pole and the critical level
 `h = 0`, and `t ↦ t²` decreases on it. -/
-private theorem band_neg_one_zero_sq :
+theorem deriv_sq_band_neg_one_zero :
     (∀ c ∈ Ioo (-1 : ℝ) 0, deriv (fun t : ℝ ↦ t ^ 2) c < 0) ∧
       ((-1 : ℝ) = -1 ∨ deriv (fun t : ℝ ↦ t ^ 2) (-1) = 0) ∧
       ((0 : ℝ) = 1 ∨ deriv (fun t : ℝ ↦ t ^ 2) 0 = 0) :=
@@ -1074,8 +1063,8 @@ theorem unstableSet_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo_zero_on
     Φ.unstableSet v ∩ (⋃ q ∈ sphereHeight v ⁻¹' {0}, Φ.stableSet q) =
       sphereHeight v ⁻¹' Ioo 0 1 := by
   have h := biUnion_unstableSet_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo_of_deriv_pos
-    hΦ hsymm (by fun_prop) (by norm_num) one_pos le_rfl band_zero_one_sq.1 band_zero_one_sq.2.1
-    band_zero_one_sq.2.2
+    hΦ hsymm (by fun_prop) (by norm_num) one_pos le_rfl deriv_sq_band_zero_one.1
+    deriv_sq_band_zero_one.2.1 deriv_sq_band_zero_one.2.2
   rwa [show sphereHeight v ⁻¹' {1} = {v} from ext fun _ ↦ sphereHeight_eq_one_iff,
     biUnion_singleton] at h
 
@@ -1092,7 +1081,7 @@ theorem unstableSet_neg_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo_neg
       sphereHeight v ⁻¹' Ioo (-1) 0 := by
   have h := biUnion_unstableSet_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo_of_deriv_neg
     (c₁ := -1) (c₂ := 0) hΦ hsymm (by fun_prop) le_rfl (by norm_num) (by norm_num)
-    band_neg_one_zero_sq.1 band_neg_one_zero_sq.2.1 band_neg_one_zero_sq.2.2
+    deriv_sq_band_neg_one_zero.1 deriv_sq_band_neg_one_zero.2.1 deriv_sq_band_neg_one_zero.2.2
   rwa [show sphereHeight v ⁻¹' {-1} = {-v} from ext fun _ ↦ sphereHeight_eq_neg_one_iff,
     biUnion_singleton] at h
 
@@ -1110,8 +1099,8 @@ theorem exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_zero_one
       ∀ x : ↥(sphereHeight v ⁻¹' Ioo 0 1), Tendsto (fun t ↦ Φ t x) atBot (𝓝 v) ∧
         Tendsto (fun t ↦ Φ t x) atTop (𝓝 (e (Quotient.mk _ x))) := by
   obtain ⟨Ψ, hΨ⟩ := exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_of_deriv_pos
-    hΦ hsymm (by fun_prop) (by norm_num) one_pos le_rfl band_zero_one_sq.1 band_zero_one_sq.2.1
-    band_zero_one_sq.2.2
+    hΦ hsymm (by fun_prop) (by norm_num) one_pos le_rfl deriv_sq_band_zero_one.1
+    deriv_sq_band_zero_one.2.1 deriv_sq_band_zero_one.2.2
   have h0 : (0 : ℝ) ∈ Ioo (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
   refine ⟨Ψ.trans (latitudeHomeomorphParallel v h0), fun x ↦ ⟨?_, ?_⟩⟩
   · simpa only [latitude_of_one_le v _ le_rfl] using (hΨ x).2.1
@@ -1132,7 +1121,7 @@ theorem exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_neg_one_
         Tendsto (fun t ↦ Φ t x) atTop (𝓝 (e (Quotient.mk _ x))) := by
   obtain ⟨Ψ, hΨ⟩ := exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_of_deriv_neg
     (c₁ := -1) (c₂ := 0) hΦ hsymm (by fun_prop) le_rfl (by norm_num) (by norm_num)
-    band_neg_one_zero_sq.1 band_neg_one_zero_sq.2.1 band_neg_one_zero_sq.2.2
+    deriv_sq_band_neg_one_zero.1 deriv_sq_band_neg_one_zero.2.1 deriv_sq_band_neg_one_zero.2.2
   have h0 : (0 : ℝ) ∈ Ioo (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
   refine ⟨Ψ.trans (latitudeHomeomorphParallel v h0), fun x ↦ ⟨?_, ?_⟩⟩
   · simpa only [latitude_of_le_neg_one v _ le_rfl] using (hΨ x).2.1

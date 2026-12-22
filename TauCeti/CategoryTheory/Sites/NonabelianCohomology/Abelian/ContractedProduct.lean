@@ -130,7 +130,7 @@ lemma toMul_eq_toMap (P Q : Torsor G) :
   (rfl)
 
 /-- The morphism `P × Q ⟶ P ∧ Q` sends a pair of sections to its class. -/
-lemma toMul_hom_app {U : Cᵒᵖ} (x : P.sheaf.obj.obj U × Q.sheaf.obj.obj U) :
+lemma toMul_hom_app_apply {U : Cᵒᵖ} (x : P.sheaf.obj.obj U × Q.sheaf.obj.obj U) :
     (toMul P Q).hom.app U x = mulMk x.1 x.2 :=
   (rfl)
 
@@ -213,8 +213,8 @@ lemma mulMk_eq_mulMk_iff {U : Cᵒᵖ} {p p' : P.sheaf.obj.obj U} {q q' : Q.shea
 which both `P` and `Q` have a section, it is the class of a pair of sections. -/
 instance isLocallySurjective_toMul : Presheaf.IsLocallySurjective J (toMul P Q).hom :=
   isLocallySurjective_of_exists_eq_smul (P := P.prod Q) (toMul P Q) fun _ x a ↦
-    ⟨(a • x.1, x.2), (toMul_hom_app _).trans
-      ((mulMk_smul_left a x.1 x.2).trans (congrArg (a • ·) (toMul_hom_app x).symm))⟩
+    ⟨(a • x.1, x.2), (toMul_hom_app_apply _).trans
+      ((mulMk_smul_left a x.1 x.2).trans (congrArg (a • ·) (toMul_hom_app_apply x).symm))⟩
 
 /-! ### Functoriality -/
 
@@ -222,33 +222,34 @@ section Functoriality
 
 variable {P' Q' P'' Q'' : Torsor G}
 
-/-- The composite `P × Q ⟶ P' × Q' ⟶ P' ∧ Q'` sends `(p, q)` to `[f p, g q]`. -/
-private lemma tensorHom_toMul_hom_app (f : P ⟶ P') (g : Q ⟶ Q') {U : Cᵒᵖ}
-    (p : P.sheaf.obj.obj U) (q : Q.sheaf.obj.obj U) :
-    ((f.hom ⊗ₘ g.hom) ≫ toMul P' Q').hom.app U (p, q) =
-      mulMk (f.hom.hom.app U p) (g.hom.hom.app U q) :=
-  (types_comp_apply ((f.hom ⊗ₘ g.hom).hom.app U) ((toMul P' Q').hom.app U) (p, q)).trans
+/-- A tensor of sheaf morphisms followed by the contracted-product map sends
+`(p, q)` to `[f p, g q]`. -/
+lemma tensorHom_toMul_hom_app {A B : Sheaf J (Type w)} (f : A ⟶ P'.sheaf) (g : B ⟶ Q'.sheaf)
+    {U : Cᵒᵖ} (p : A.obj.obj U) (q : B.obj.obj U) :
+    ((f ⊗ₘ g) ≫ toMul P' Q').hom.app U (p, q) =
+      mulMk (f.hom.app U p) (g.hom.app U q) :=
+  (types_comp_apply ((f ⊗ₘ g).hom.app U) ((toMul P' Q').hom.app U) (p, q)).trans
     ((congrArg ((toMul P' Q').hom.app U)
-      (tensorHom_hom_app f.hom g.hom ((p, q) : (P.sheaf ⊗ Q.sheaf).obj.obj U))).trans
-        (toMul_hom_app _))
+      (tensorHom_hom_app_apply f g ((p, q) : (A ⊗ B).obj.obj U))).trans
+        (toMul_hom_app_apply _))
 
 /-- The morphism `P ∧ Q ⟶ P' ∧ Q'`, `[p, q] ↦ [f p, g q]`, induced by morphisms of torsors
 `f : P ⟶ P'` and `g : Q ⟶ Q'`. -/
 def mulMap (f : P ⟶ P') (g : Q ⟶ Q') : P.mul Q ⟶ P'.mul Q' :=
   mulLift ((f.hom ⊗ₘ g.hom) ≫ toMul P' Q')
-    (fun U a p q ↦ (tensorHom_toMul_hom_app f g (a • p) q).trans <|
+    (fun U a p q ↦ (tensorHom_toMul_hom_app f.hom g.hom (a • p) q).trans <|
       ((congrArg (mulMk · _) (f.map_smul U a p)).trans (mulMk_smul_left _ _ _)).trans
-        (congrArg (a • ·) (tensorHom_toMul_hom_app f g p q).symm))
-    (fun U a p q ↦ (tensorHom_toMul_hom_app f g p (a • q)).trans <|
+        (congrArg (a • ·) (tensorHom_toMul_hom_app f.hom g.hom p q).symm))
+    (fun U a p q ↦ (tensorHom_toMul_hom_app f.hom g.hom p (a • q)).trans <|
       ((congrArg (mulMk _) (g.map_smul U a q)).trans (mulMk_smul_right _ _ _)).trans
-        (congrArg (a • ·) (tensorHom_toMul_hom_app f g p q).symm))
+        (congrArg (a • ·) (tensorHom_toMul_hom_app f.hom g.hom p q).symm))
 
 /-- The morphism induced by `f` and `g` sends `[p, q]` to `[f p, g q]`. -/
 @[simp]
 lemma mulMap_hom_app_mulMk (f : P ⟶ P') (g : Q ⟶ Q') {U : Cᵒᵖ} (p : P.sheaf.obj.obj U)
     (q : Q.sheaf.obj.obj U) :
     (mulMap f g).hom.hom.app U (mulMk p q) = mulMk (f.hom.hom.app U p) (g.hom.hom.app U q) :=
-  (mulLift_hom_app_mulMk _ _ _ p q).trans (tensorHom_toMul_hom_app f g p q)
+  (mulLift_hom_app_mulMk _ _ _ p q).trans (tensorHom_toMul_hom_app f.hom g.hom p q)
 
 /-- The canonical morphism `P × Q ⟶ P ∧ Q` is natural in the two torsors. -/
 @[reassoc]
@@ -296,7 +297,7 @@ private lemma actRight_hom_app {U : Cᵒᵖ}
     (actRight P).hom.app U x =
       @HSMul.hSMul (G.obj.obj U) (P.sheaf.obj.obj U) _ _ x.2 x.1 := by
   simp only [actRight, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-    comp_apply, braiding_hom_app]
+    comp_apply, braiding_hom_app_apply]
   rfl
 
 variable (P) in
@@ -319,7 +320,7 @@ lemma trivialMulIso_hom_hom_hom_app_mulMk {U : Cᵒᵖ} (a : (trivial G).sheaf.o
 
 /-- The inverse of the isomorphism `G ∧ P ≅ P` sends `p` to `[1, p]`. -/
 @[simp]
-lemma trivialMulIso_inv_hom_hom_app {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) :
+lemma trivialMulIso_inv_hom_hom_app_apply {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) :
     (trivialMulIso P).inv.hom.hom.app U p = mulMk (P := trivial G) (1 : G.obj.obj U) p := by
   have h := (trivialMulIso P).torsor_hom_inv_id_apply
     (mulMk (P := trivial G) (1 : G.obj.obj U) p)
@@ -351,7 +352,7 @@ lemma mulTrivialIso_hom_hom_hom_app_mulMk {U : Cᵒᵖ} (p : P.sheaf.obj.obj U)
 
 /-- The inverse of the isomorphism `P ∧ G ≅ P` sends `p` to `[p, 1]`. -/
 @[simp]
-lemma mulTrivialIso_inv_hom_hom_app {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) :
+lemma mulTrivialIso_inv_hom_hom_app_apply {U : Cᵒᵖ} (p : P.sheaf.obj.obj U) :
     (mulTrivialIso P).inv.hom.hom.app U p = mulMk (Q := trivial G) p (1 : G.obj.obj U) := by
   have h := (mulTrivialIso P).torsor_hom_inv_id_apply
     (mulMk (Q := trivial G) p (1 : G.obj.obj U))
@@ -371,7 +372,7 @@ private def swapMul : P.sheaf ⊗ Q.sheaf ⟶ (Q.mul P).sheaf :=
 private lemma swapMul_hom_app {U : Cᵒᵖ} (x : (P.sheaf ⊗ Q.sheaf).obj.obj U) :
     (swapMul P Q).hom.app U x = mulMk x.2 x.1 := by
   simp only [swapMul, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-    comp_apply, braiding_hom_app, toMul_hom_app]
+    comp_apply, braiding_hom_app_apply, toMul_hom_app_apply]
 
 variable (P Q) in
 /-- The contracted product is commutative: `P ∧ Q ≅ Q ∧ P`, `[p, q] ↦ [q, p]`. -/
@@ -438,26 +439,25 @@ variable {P Q R} in
 private lemma toMulMulLeft_hom_app {U : Cᵒᵖ}
     (x : ((P.sheaf ⊗ Q.sheaf) ⊗ R.sheaf).obj.obj U) :
     (toMulMulLeft P Q R).hom.app U x = mulMk (mulMk x.1.1 x.1.2) x.2 := by
-  simp only [toMulMulLeft, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app,
-    comp_apply, ← tensorHom_id, tensorHom_hom_app, toMul_hom_app,
-    ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, types_id_apply]
+  rw [toMulMulLeft, ← tensorHom_id]
+  have hx : ((x.1, x.2) : ((P.sheaf ⊗ Q.sheaf) ⊗ R.sheaf).obj.obj U) = x := Prod.eta x
+  conv_lhs => rw [← hx]
+  simpa only [toMul_hom_app_apply, ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app,
+    types_id_apply] using tensorHom_toMul_hom_app (P.toMul Q) (𝟙 R.sheaf) x.1 x.2
 
 variable {P Q R} in
 /-- The morphism `(P × Q) × R ⟶ P ∧ (Q ∧ R)` sends `((p, q), r)` to `[p, [q, r]]`. -/
 private lemma toMulMulRight_hom_app {U : Cᵒᵖ}
     (x : ((P.sheaf ⊗ Q.sheaf) ⊗ R.sheaf).obj.obj U) :
     (toMulMulRight P Q R).hom.app U x = mulMk x.1.1 (mulMk x.1.2 x.2) := by
-  have h := tensorHom_hom_app (𝟙 P.sheaf) (toMul Q R)
-    ((x.1.1, x.1.2, x.2) : (P.sheaf ⊗ (Q.sheaf ⊗ R.sheaf)).obj.obj U)
-  simp only [ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, types_id_apply] at h
-  rw [toMul_hom_app (x.1.2, x.2)] at h
-  exact (types_comp_apply ((α_ P.sheaf Q.sheaf R.sheaf).hom.hom.app U)
-    ((P.sheaf ◁ toMul Q R ≫ toMul P (Q.mul R)).hom.app U) x).trans
-      ((congrArg ((P.sheaf ◁ toMul Q R ≫ toMul P (Q.mul R)).hom.app U)
-        (associator_hom_app P.sheaf Q.sheaf R.sheaf x)).trans
-          ((types_comp_apply ((P.sheaf ◁ toMul Q R).hom.app U)
-            ((toMul P (Q.mul R)).hom.app U) (x.1.1, x.1.2, x.2)).trans
-              ((congrArg ((toMul P (Q.mul R)).hom.app U) h).trans (toMul_hom_app _))))
+  let f := P.sheaf ◁ toMul Q R ≫ toMul P (Q.mul R)
+  refine (types_comp_apply ((α_ P.sheaf Q.sheaf R.sheaf).hom.hom.app U) (f.hom.app U) x).trans
+    ((congrArg (f.hom.app U) (associator_hom_app_apply P.sheaf Q.sheaf R.sheaf x)).trans ?_)
+  dsimp only [f]
+  rw [← id_tensorHom]
+  simpa only [toMul_hom_app_apply, ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app,
+    types_id_apply] using
+    tensorHom_toMul_hom_app (𝟙 P.sheaf) (Q.toMul R) x.1.1 (x.1.2, x.2)
 
 /-- The morphism `P ∧ Q ∧ R ⟶ (P ∧ Q) ∧ R`, `[p, q, r] ↦ [[p, q], r]`. -/
 private def mul₃ToLeft : mul₃ P Q R ⟶ (P.mul Q).mul R :=

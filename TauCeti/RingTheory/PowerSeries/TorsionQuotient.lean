@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.TensorProduct.Projective
 public import Mathlib.LinearAlgebra.TensorProduct.Quotient
-public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import Mathlib.RingTheory.Regular.IsSMulRegular
 public import Mathlib.RingTheory.TensorProduct.Free
@@ -26,23 +26,23 @@ this form. This file compares projectivity of `Λ` over `R⟦X⟧` with projecti
 coefficient ring `R`, for arbitrary `R`, including nonreduced and non-Noetherian ones.
 
 * If `F` is projective and `Q` is projective over `R`, then `Λ` is projective over `R⟦X⟧`
-  (`PowerSeries.projective_of_projective_quotient`). The proof resolves `Q` by
+  (`TauCeti.PowerSeries.projective_of_projective_quotient`). The proof resolves `Q` by
   `0 → R⟦X⟧ ⊗[R] Q → R⟦X⟧ ⊗[R] Q → Q → 0`, whose first map is `X ⊗ 1 - 1 ⊗ X`
-  (`PowerSeries.koszulDiff`): for every module killed by a power of `X`, its range is the kernel
-  of the multiplication map (`PowerSeries.range_koszulDiff`) and it is injective
-  (`PowerSeries.koszulDiff_injective`). Schanuel's lemma then compares the two
+  (`TauCeti.PowerSeries.koszulDiff`): for every module killed by a power of `X`, its range is the
+  kernel of the multiplication map (`TauCeti.PowerSeries.range_koszulDiff`) and it is injective
+  (`TauCeti.PowerSeries.koszulDiff_injective`). Schanuel's lemma then compares the two
   presentations `F → Q` and `R⟦X⟧ ⊗[R] Q → Q`.
 * If `Λ` is flat over `R⟦X⟧` and `F ⧸ Λ₀` is flat over `R` for a submodule `Λ₀ ≤ Λ`, then `Q` is
-  flat over `R` (`PowerSeries.flat_quotient_of_flat`). The point is that for an ideal `I` of `R`,
-  `X` is a nonzerodivisor on `Λ ⧸ I Λ`, so `Λ ∩ I F = I Λ`
-  (`PowerSeries.mem_smul_of_mem_of_mem_smul_top`).
+  flat over `R` (`TauCeti.PowerSeries.flat_quotient_of_flat`). The point is that for an ideal `I`
+  of `R`, `X` is a nonzerodivisor on `Λ ⧸ I Λ`, so `Λ ∩ I F = I Λ`
+  (`TauCeti.PowerSeries.mem_smul_of_mem_of_mem_smul_top`).
 
 The second statement is applied with `Λ₀ = X ^ N R⟦X⟧ⁿ ⊆ F = X ^ (-N) R⟦X⟧ⁿ`, where `F ⧸ Λ₀` is
 free of finite rank over `R`; together with finite presentation it gives projectivity of `Q`.
 
 Finally an `R`-submodule whose elements are killed by powers of `X` and that is stable under `X`
-is stable under all of `R⟦X⟧` (`PowerSeries.smul_mem_of_forall_X_smul_mem`), so it is an
-`R⟦X⟧`-submodule (`PowerSeries.submoduleOfXSMulMem`).
+is stable under all of `R⟦X⟧` (`TauCeti.PowerSeries.smul_mem_of_forall_X_smul_mem`), so it is an
+`R⟦X⟧`-submodule (`TauCeti.PowerSeries.submoduleOfXSMulMem`).
 
 ## References
 
@@ -53,9 +53,9 @@ is stable under all of `R⟦X⟧` (`PowerSeries.smul_mem_of_forall_X_smul_mem`),
 public section
 
 open scoped Polynomial PowerSeries TensorProduct
-open TensorProduct LinearMap
+open TensorProduct LinearMap PowerSeries
 
-namespace PowerSeries
+namespace TauCeti.PowerSeries
 
 variable {R : Type*} [CommRing R]
 
@@ -335,4 +335,4 @@ theorem projective_of_projective_quotient {F : Type*} [AddCommGroup F] [Module R
 
 end Resolution
 
-end PowerSeries
+end TauCeti.PowerSeries

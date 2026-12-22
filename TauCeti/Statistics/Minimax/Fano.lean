@@ -364,9 +364,10 @@ theorem fano {M : ℕ} (hM : 2 ≤ M) (P : Fin M → Measure X) [∀ j, IsProbab
     (ψ : Kernel X (Fin M)) [IsMarkovKernel ψ] :
     1 - ((mutualInfoUniform P).toReal + Real.log 2) / Real.log M ≤
       ⨆ j, (ψ ∘ₘ P j).real {j}ᶜ := by
+  have : Nonempty (Fin M) := ⟨⟨0, by omega⟩⟩
   refine (fano_average hM P ψ).trans ?_
-  simpa only [Fintype.card_fin] using
-    Fintype.inv_card_mul_sum_le_iSup fun j ↦ (ψ ∘ₘ P j).real {j}ᶜ
+  simpa only [Fintype.expect_eq_sum_div_card, div_eq_inv_mul, Fintype.card_fin] using
+    Fintype.expect_le_ciSup fun j ↦ (ψ ∘ₘ P j).real {j}ᶜ
 
 /-- **Fano's method for estimation.** For `2 s`-separated parameters and a reference law `Q`
 with finite divergences, every estimator `κ` misses some parameter by at least `s` with
@@ -380,8 +381,8 @@ theorem max_measure_ge_of_fano {M : ℕ} (hM : 2 ≤ M) (P : Fin M → Measure X
       ⨆ j, (κ ∘ₘ P j).real {y | s ≤ dist y (θ j)} := by
   have : Nonempty (Fin M) := ⟨⟨0, by omega⟩⟩
   obtain ⟨ψ, hψ, hle⟩ := exists_isMarkovKernel_measure_compl_le_measure_dist_ge P θ hs κ
-  have hmean := Fintype.inv_card_mul_sum_le_iSup fun j ↦ (κ ∘ₘ P j).real {y | s ≤ dist y (θ j)}
-  rw [Fintype.card_fin] at hmean
+  have hmean := Fintype.expect_le_ciSup fun j ↦ (κ ∘ₘ P j).real {y | s ≤ dist y (θ j)}
+  rw [Fintype.expect_eq_sum_div_card, div_eq_inv_mul, Fintype.card_fin] at hmean
   refine (fano_average_of_klDiv_ne_top hM P Q hQ ψ).trans (le_trans ?_ hmean)
   gcongr with j
   exact ENNReal.toReal_mono (measure_ne_top _ _) (hle j)

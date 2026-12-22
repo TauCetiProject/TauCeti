@@ -13,7 +13,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 public import Mathlib.LinearAlgebra.QuadraticForm.TensorProduct
 public import Mathlib.LinearAlgebra.TensorProduct.Pi
-public import TauCeti.LinearAlgebra.QuadraticForm.Binary
+public import TauCeti.LinearAlgebra.QuadraticForm.Binary.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.MvPolynomial
 public import TauCeti.LinearAlgebra.TensorProduct.Pi.Basic
 import Mathlib.LinearAlgebra.QuadraticForm.Basis
@@ -22,7 +22,7 @@ import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Algebra.Pi
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
-import TauCeti.LinearAlgebra.QuadraticForm.FreeBaseChange
+import TauCeti.LinearAlgebra.QuadraticForm.ScalarExtension
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 import TauCeti.RingTheory.MvPolynomial.DualNumber
 
@@ -455,6 +455,13 @@ theorem not_anisotropic_extendScalars [FaithfulSMul K L] {Q : QuadraticForm K (�
   ext i
   exact hinj (by simpa using congr_fun this i)
 
+/-- The extension of `Q` is anisotropic exactly when the coordinate polynomial of `Q`, with its
+coefficients mapped into `L`, is anisotropic. -/
+theorem anisotropic_extendScalars_iff_map_toMvPolynomial {Q : QuadraticForm K (ι → K)} :
+    (extendScalars L Q).Anisotropic ↔
+      (MvPolynomial.map (algebraMap K L) Q.toMvPolynomial).Anisotropic := by
+  rw [← anisotropic_toMvPolynomial_iff, toMvPolynomial_extendScalars]
+
 /-- With `2` invertible, the coordinate extension, read on `L ⊗[K] (ι → K)`, is Mathlib's
 `QuadraticForm.baseChange`. -/
 theorem extendScalars_comp_piScalarRight [Invertible (2 : K)] (Q : QuadraticForm K (ι → K)) :
@@ -534,12 +541,12 @@ theorem nondegenerate_extendScalars_iff (A : Type*) [CommRing A] [Algebra K A]
     [Nontrivial A] [IsReduced A] (Q : QuadraticForm K (ι → K)) :
     (Q.extendScalars A).Nondegenerate ↔ Q.Nondegenerate := by
   let e := TensorProduct.piScalarRight K A A ι
-  have he : (Q.extendScalars A).comp e.toLinearMap = Q.freeBaseChange A :=
-    eq_freeBaseChange_iff.mpr fun v ↦ by
+  have he : (Q.extendScalars A).comp e.toLinearMap = Q.scalarExtension A :=
+    eq_scalarExtension_iff.mpr fun v ↦ by
       rw [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap,
         TensorProduct.piScalarRight_one_tmul, extendScalars_apply_algebraMap_comp]
   have hnd := ((Q.extendScalars A).isometryEquivOfCompLinearEquiv e).nondegenerate_iff
-  simpa only [he, nondegenerate_freeBaseChange_iff] using hnd
+  simpa only [he, nondegenerate_scalarExtension_iff] using hnd
 
 end Field
 

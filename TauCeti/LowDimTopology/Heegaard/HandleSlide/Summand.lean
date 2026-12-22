@@ -276,9 +276,9 @@ same class of the new diagram exactly when they lie in the same class of the old
 theorem epsilonClass_handleSlideGenerator_eq_iff {x y : H.Generator} :
     (H.handleSlide h).epsilonClass (handleSlideGenerator h x) =
         (H.handleSlide h).epsilonClass (handleSlideGenerator h y) ↔
-      H.epsilonClass x = H.epsilonClass y := by
-  rw [epsilonClass_eq_epsilonClass_iff, epsilonClass_eq_epsilonClass_iff,
-    epsilon_handleSlideGenerator, map_eq_zero_iff _ (handleSlideCurveHomology_injective h)]
+      H.epsilonClass x = H.epsilonClass y :=
+  epsilonClass_eq_epsilonClass_iff_of_epsilon_eq (handleSlideCurveHomology_injective h)
+    (epsilon_handleSlideGenerator h)
 
 /-- The embedding of the `ε`-classes of a diagram into those of the diagram after a handle slide,
 sending the class of `x` to the class of `x` in the new diagram. -/
@@ -300,11 +300,8 @@ two `ε`-classes is the image of their difference in curve homology. -/
 theorem EpsilonClass.epsilon_handleSlideEpsilonClassEmbedding (d e : H.EpsilonClass) :
     EpsilonClass.epsilon (H.handleSlide h) (handleSlideEpsilonClassEmbedding h d)
         (handleSlideEpsilonClassEmbedding h e) =
-      handleSlideCurveHomology h (EpsilonClass.epsilon H d e) := by
-  induction d using EpsilonClass.ind with
-  | h x =>
-    induction e using EpsilonClass.ind with
-    | h y => simp
+      handleSlideCurveHomology h (EpsilonClass.epsilon H d e) :=
+  EpsilonClass.epsilon_embedding _ (epsilon_handleSlideGenerator h) d e
 
 end EpsilonClass
 

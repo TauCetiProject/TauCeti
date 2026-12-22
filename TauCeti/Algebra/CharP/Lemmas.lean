@@ -11,6 +11,8 @@ public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.CharP.Basic
 import Mathlib.Data.Nat.Factorization.Basic
 import Mathlib.Data.Nat.Choose.Dvd
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 
 /-!
 # Natural casts and `p`-power maps in exponential characteristic `p`
@@ -20,7 +22,8 @@ In an additive monoid with one of exponential characteristic `p`, the natural-nu
 one in which `1 ≠ 0` some prime, `2` or `3`, has a nonzero cast; this is how one picks a prime `ℓ`
 different from the characteristic of a field. In a nontrivial ring only the characteristic can
 vanish among the primes, so there are arbitrarily large primes with nonzero cast. A natural number
-prime to the characteristic of a nontrivial ring is nonzero; conversely, when the characteristic
+prime to the characteristic of a nontrivial ring is nonzero, and so is `4` when the ring has no
+zero divisors and characteristic other than `2`; conversely, when the characteristic
 is prime, a natural number with nonzero cast is prime to it. In a nontrivial ring without zero
 divisors the characteristic `p` is prime or zero, so `p ^ k ∣ n` exactly when
 `k ≤ n.factorization p` for `n ≠ 0`. A ring map from a ring of prime
@@ -38,7 +41,9 @@ law.
 
 Without any characteristic assumption, the `p`-th power map for a prime `p` is still additive
 along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
-`(y - w) ^ p = y ^ p - w ^ p`.
+`(y - w) ^ p = y ^ p - w ^ p`. It is also additive modulo `p`: `p` divides
+`(∑ i, f i) ^ p - ∑ i, f i ^ p` for every finite family. Consequently a natural number prime to
+`p` can be divided out of a `p`-th power modulo any divisor of `p`.
 
 ## Main results
 
@@ -50,6 +55,8 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
   nonzero cast.
 * `TauCeti.ne_zero_of_coprime_ringChar`: a natural number prime to the characteristic of a
   nontrivial ring is nonzero.
+* `TauCeti.four_ne_zero_of_ringChar_ne_two`: `4 ≠ 0` in a nontrivial ring without zero divisors
+  whose characteristic is not `2`.
 * `TauCeti.coprime_ringChar_of_natCast_ne_zero`: when the characteristic is prime, a natural
   number with nonzero cast is prime to it.
 * `TauCeti.ringChar_pow_dvd_iff_le_factorization`: in a nontrivial ring without zero divisors,
@@ -70,6 +77,9 @@ along `p`-torsion: if `p w = 0`, then `(y + w) ^ p = y ^ p + w ^ p` and
 * `TauCeti.add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero`,
   `TauCeti.sub_pow_eq_pow_sub_pow_of_natCast_mul_eq_zero`: `(y ± w) ^ p = y ^ p ± w ^ p` for a
   prime `p` with `p w = 0`.
+* `TauCeti.natCast_dvd_sum_pow_sub_sum_pow`: `p ∣ (∑ i, f i) ^ p - ∑ i, f i ^ p` for a prime `p`.
+* `TauCeti.exists_dvd_sub_pow_of_dvd_natCast_mul_sub_pow`: for `π ∣ p` and `m` prime to `p`, if
+  `m x` is a `p`-th power modulo `π`, then so is `x`.
 -/
 
 public section
@@ -104,6 +114,12 @@ theorem ne_zero_of_coprime_ringChar {R : Type*} [NonAssocSemiring R] [Nontrivial
     (hm : m.Coprime (ringChar R)) : m ≠ 0 := by
   rintro rfl
   exact CharP.ringChar_ne_one (Nat.coprime_zero_left _ |>.1 hm)
+
+/-- In a nontrivial ring without zero divisors whose characteristic is not `2`, `4` is nonzero. -/
+theorem four_ne_zero_of_ringChar_ne_two {R : Type*} [NonAssocSemiring R] [Nontrivial R]
+    [NoZeroDivisors R] (hR : ringChar R ≠ 2) : (4 : R) ≠ 0 := by
+  rw [← two_add_two_eq_four, ← mul_two]
+  exact mul_ne_zero (Ring.two_ne_zero hR) (Ring.two_ne_zero hR)
 
 /-- When the characteristic of a semiring is prime, a natural number with nonzero cast is prime to
 it. -/
@@ -202,5 +218,42 @@ theorem add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero {R : Type*} [CommSemiring 
 theorem sub_pow_eq_pow_sub_pow_of_natCast_mul_eq_zero {R : Type*} [CommRing R] {p : ℕ}
     (hp : p.Prime) {y w : R} (hw : (p : R) * w = 0) : (y - w) ^ p = y ^ p - w ^ p := by
   rw [eq_sub_iff_add_eq, ← add_pow_eq_pow_add_pow_of_natCast_mul_eq_zero hp hw, sub_add_cancel]
+
+/-- For a prime `p`, the `p`-th power map is additive modulo `p` in every commutative ring:
+`p` divides `(∑ i ∈ s, f i) ^ p - ∑ i ∈ s, f i ^ p`. In characteristic `p` the difference vanishes
+(Mathlib's `sum_pow_char`). -/
+theorem natCast_dvd_sum_pow_sub_sum_pow {R ι : Type*} [CommRing R] {p : ℕ} (hp : p.Prime)
+    (s : Finset ι) (f : ι → R) : (p : R) ∣ (∑ i ∈ s, f i) ^ p - ∑ i ∈ s, f i ^ p := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [zero_pow hp.ne_zero]
+  | insert a s ha ih =>
+    obtain ⟨c, hc⟩ := ih
+    obtain ⟨r, hr⟩ := exists_add_pow_prime_eq hp (f a) (∑ i ∈ s, f i)
+    rw [Finset.sum_insert ha, Finset.sum_insert ha, hr]
+    exact ⟨f a * (∑ i ∈ s, f i) * r + c, by linear_combination hc⟩
+
+/-- **Dividing out a unit modulo `p` from a `p`-th power.** Let `p` be a prime, `m` a natural
+number prime to `p`, and `π` a divisor of `p` in a commutative ring. If `m x` is a `p`-th power
+modulo `π`, then so is `x`: if `c` inverts `m` modulo `p`, then `x ≡ c ^ p t ^ p` modulo `π`,
+because `c ^ p ≡ c` modulo `p`. -/
+theorem exists_dvd_sub_pow_of_dvd_natCast_mul_sub_pow {R : Type*} [CommRing R] {p m : ℕ}
+    (hp : p.Prime) (hm : ¬p ∣ m) {π x t : R} (hπ : π ∣ p) (h : π ∣ m * x - t ^ p) :
+    ∃ y, π ∣ x - y ^ p := by
+  set c : ℕ := ((m : ZMod p)⁻¹).val
+  have h1 : (p : R) ∣ m * c - 1 := by
+    have hmc := ((ZMod.natCast_eq_natCast_iff (m * c) 1 p).mp (by
+      push_cast
+      exact ZMod.mul_val_inv ((Nat.Prime.coprime_iff_not_dvd hp).mpr hm).symm)).symm.dvd
+    simpa using map_dvd (Int.castRingHom R) hmc
+  -- `c ^ p - c` is `(1 + ⋯ + 1) ^ p - (1 ^ p + ⋯ + 1 ^ p)` with `c` summands.
+  have h2 : (p : R) ∣ (c : R) ^ p - c := by
+    simpa using natCast_dvd_sum_pow_sub_sum_pow hp (Finset.range c) fun _ ↦ (1 : R)
+  refine ⟨c * t, ?_⟩
+  have hx : x - (c * t) ^ p =
+      c * (m * x - t ^ p) - ((m * c - 1) * x + ((c : R) ^ p - c) * t ^ p) := by
+    ring
+  rw [hx]
+  exact dvd_sub (h.mul_left _) (dvd_add ((hπ.trans h1).mul_right _) ((hπ.trans h2).mul_right _))
 
 end TauCeti

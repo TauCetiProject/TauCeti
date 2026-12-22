@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import Mathlib.CategoryTheory.Monoidal.Action.LinearFunctor
-public import TauCeti.CategoryTheory.Monoidal.Action.Pseudofunctor
+public import TauCeti.CategoryTheory.Monoidal.Action.Pseudofunctor.Basic
 
 /-!
 # Equivariant functors as strong transformations

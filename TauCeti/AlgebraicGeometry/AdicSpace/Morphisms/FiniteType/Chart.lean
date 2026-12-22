@@ -73,15 +73,9 @@ theorem LocallyOfFiniteType.exists_complete_openImmersion_chart {f : X ⟶ Y}
     (hf : LocallyOfFiniteType f) (x : X.obj) :
     ∃ (CY : CompleteAffinoidOpen Y.obj) (CX : CompleteAffinoidOpen X.obj)
       (φ : Pair.Hom CY.pair CX.pair) (_ : φ.IsTopologicallyFiniteType) (b₀ : CX.space),
-      CX.hom.base b₀ = x ∧ CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f.hom := by
-  obtain ⟨U, hxU, V, -, A, _, _, _, _, _, _, _, S, P, hP, B, _, _, _, _, _, _, _, T, P', hP',
-    φ, hφ, hsheafB, eU, eV, hfac⟩ := exists_complete_chart_of_chartLocally
-      (fun φ ↦ φ.IsTopologicallyFiniteType) (fun _ h ↦ .of_comp h)
-      ((locallyOfFiniteType_iff_chartLocally f).mp hf) x
-  have hsheafA := isSheaf_of_restrict_iso P hP eV
-  exact ⟨ofRestrictIso S P hP hsheafA eV, ofRestrictIso T P' hP' hsheafB eU, φ, hφ,
-    eU.hom.base ⟨x, hxU⟩, ofRestrictIso_hom_base T P' hP' hsheafB eU hxU,
-    ofRestrictIso_pairComap_comp_hom S P hP hsheafA eV T P' hP' hsheafB eU φ hfac⟩
+      CX.hom.base b₀ = x ∧ CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f.hom :=
+  exists_complete_openImmersion_chart_of_chartLocally (fun φ ↦ φ.IsTopologicallyFiniteType)
+    (fun _ h ↦ .of_comp h) ((locallyOfFiniteType_iff_chartLocally f).mp hf) x
 
 /-- **Open-immersion chart criterion for `LocallyOfFiniteType`**: a morphism `f : X ⟶ Y` of adic
 spaces is locally of finite type if every point `x ∈ X` is covered by a complete affinoid
@@ -90,21 +84,8 @@ theorem locallyOfFiniteType_of_forall_openImmersion_sq {f : X ⟶ Y}
     (h : ∀ x : X.obj, ∃ (CY : CompleteAffinoidOpen Y.obj) (CX : CompleteAffinoidOpen X.obj)
       (φ : Pair.Hom CY.pair CX.pair) (_ : φ.IsTopologicallyFiniteType) (b₀ : CX.space),
       CX.hom.base b₀ = x ∧ CY.pairComap CX φ ≫ CY.hom = CX.hom ≫ f.hom) :
-    LocallyOfFiniteType f := by
-  choose CY CX φ hφ b₀ hb₀ hsq using h
-  let U (x : X.obj) : Opens X.obj :=
-    ⟨Set.range (CX x).hom.base, (CX x).hom.isOpenEmbedding.isOpen_range⟩
-  rw [locallyOfFiniteType_iff]
-  refine PreAdicSpace.LocallyOfFiniteType.of_iSup_eq_top U
-    (eq_top_iff.mpr fun x _ ↦ Opens.mem_iSup.mpr ⟨x, b₀ x, hb₀ x⟩) fun x ↦ ?_
-  have h1 : PreAdicSpace.LocallyOfFiniteType ((CX x).hom ≫ f.hom) := by
-    rw [← hsq x, pairComap, presentationLimitPreAdicSpacePairComap_def]
-    exact (ValuationSpectrum.locallyOfFiniteType_presentationLimitPreAdicSpaceComap
-      (CY x).pairOfDefinition (CX x).pairOfDefinition (CY x).le_plus (CX x).le_plus
-      (CX x).isSheaf (φ x) (hφ x)).comp_of_isOpenImmersion (CY x).hom
-  rwa [← PreAdicSpace.IsOpenImmersion.isoOfRangeEq_hom_comp (X.obj.ofRestrict (U x).isOpenEmbedding)
-      (CX x).hom (Opens.set_range_inclusion' (U x)), Category.assoc,
-    MorphismProperty.cancel_left_of_respectsIso @PreAdicSpace.LocallyOfFiniteType.{u}]
+    LocallyOfFiniteType f :=
+  (locallyOfFiniteType_iff_chartLocally f).mpr (chartLocally_of_forall_openImmersion_sq h)
 
 /-- **Chart refinement over a prescribed target open for `LocallyOfFiniteType`**: given
 `f : X ⟶ Y` locally of finite type, a complete affinoid open `CY` of `Y`, and a point `x ∈ X`
@@ -119,32 +100,21 @@ theorem LocallyOfFiniteType.exists_openImmersion_over_rationalLocalization {f : 
       let CY₁ := CY.rationalLocalization TA sA hTA
       ∃ (CX : CompleteAffinoidOpen X.obj) (β : Pair.Hom CY₁.pair CX.pair)
         (_ : β.IsTopologicallyFiniteType) (c₀ : CX.space),
-        CX.hom.base c₀ = x ∧ CY₁.pairComap CX β ≫ CY₁.hom = CX.hom ≫ f.hom := by
-  obtain ⟨CY', CX₀, φ', hφ', c₀₀, hc₀₀, hsq'⟩ := hf.exists_complete_openImmersion_chart x
-  obtain ⟨TA, sA, hTA, ha₀R, a₁, α₁, ha₁, hsq_α⟩ := exists_ofRationalLocalization_lift
-    CY.pairOfDefinition CY.le_plus CY.isSheaf CY.hom CY' (𝟙 _)
-    (by rw [Category.comp_id, ha₀, ← hc₀₀, ← CY'.pairComap_comp_hom_base CX₀ φ' hsq' c₀₀])
-  obtain ⟨TC, sC, hTC, β, c₁, hc₁, hsq, hβα⟩ :=
-    exists_rationalLocalization_lift_sq (f := f.hom) (g := 𝟙 Y.obj) CY'
-      (CY.rationalLocalization TA sA hTA) CX₀ α₁ φ' (ha₁.trans ha₀) hc₀₀ hsq_α (by simpa using hsq')
-  exact ⟨TA, sA, hTA, ha₀R, CX₀.rationalLocalization TC sC hTC, β,
-    .of_comp (hβα ▸ (isTopologicallyFiniteType_toRationalLocalizationHom
-      CX₀.pairOfDefinition CX₀.le_plus CX₀.isSheaf CX₀.hom TC sC hTC).comp hφ'),
-    c₁, hc₁, hsq⟩
+        CX.hom.base c₀ = x ∧ CY₁.pairComap CX β ≫ CY₁.hom = CX.hom ≫ f.hom :=
+  exists_openImmersion_over_rationalLocalization_of_chartLocally (fun hα hβ ↦ hβ.comp hα)
+    (fun C T s hT ↦ isTopologicallyFiniteType_toRationalLocalizationHom
+      C.pairOfDefinition C.le_plus C.isSheaf C.hom T s hT) (fun h ↦ .of_comp h)
+    ((locallyOfFiniteType_iff_chartLocally f).mp hf) CY x ha₀
 
 /-- **Composition of morphisms locally of finite type**: if `f : X ⟶ Y` and `g : Y ⟶ Z` are
 locally of finite type, then `f ≫ g` is locally of finite type. -/
 theorem LocallyOfFiniteType.comp {f : X ⟶ Y} {g : Y ⟶ Z}
-    (hf : LocallyOfFiniteType f) (hg : LocallyOfFiniteType g) : LocallyOfFiniteType (f ≫ g) := by
-  refine locallyOfFiniteType_of_forall_openImmersion_sq fun x ↦ ?_
-  obtain ⟨CZ, CY, ψ, hψ, b₀, hb₀, hsq_g⟩ := hg.exists_complete_openImmersion_chart (f.hom.base x)
-  obtain ⟨TB, sB, hTB, -, CX, β, hβ, c₀, hc₀, hsq_f⟩ :=
-    hf.exists_openImmersion_over_rationalLocalization CY x hb₀
-  exact ⟨CZ, CX, β.comp ((CY.rationalLocalizationHom TB sB hTB).comp ψ),
-    hβ.comp ((isTopologicallyFiniteType_toRationalLocalizationHom
-      CY.pairOfDefinition CY.le_plus CY.isSheaf CY.hom TB sB hTB).comp hψ), c₀, hc₀, by
-      rw [ObjectProperty.FullSubcategory.comp_hom]
-      exact CZ.pairComap_comp_rationalLocalization_sq CY hTB CX ψ β hsq_g hsq_f⟩
+    (hf : LocallyOfFiniteType f) (hg : LocallyOfFiniteType g) : LocallyOfFiniteType (f ≫ g) :=
+  (locallyOfFiniteType_iff_chartLocally _).mpr <| chartLocally_comp (fun hα hβ ↦ hβ.comp hα)
+    (fun C T s hT ↦ isTopologicallyFiniteType_toRationalLocalizationHom
+      C.pairOfDefinition C.le_plus C.isSheaf C.hom T s hT) (fun h ↦ .of_comp h)
+    ((locallyOfFiniteType_iff_chartLocally f).mp hf)
+    ((locallyOfFiniteType_iff_chartLocally g).mp hg)
 
 /-- `LocallyOfFiniteType` is stable under composition. -/
 instance LocallyOfFiniteType.isStableUnderComposition :

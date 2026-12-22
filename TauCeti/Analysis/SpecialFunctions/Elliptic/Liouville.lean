@@ -7,13 +7,16 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Function
 public import Mathlib.Analysis.Meromorphic.Divisor
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Parallelogram.Boundary
 import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.Meromorphic.IsolatedZeros
 import Mathlib.Analysis.Meromorphic.RCLike
+import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
+import TauCeti.Analysis.Contour.Residue.ChangeOfVariables
 import TauCeti.Analysis.Meromorphic.NormalForm
 
 /-!
-# Liouville's first theorem for elliptic functions
+# Liouville's first and second theorems for elliptic functions
 
 An elliptic function without poles is constant off a discrete set
 (`PeriodPair.IsEllipticFunction.exists_eventuallyEq_const`; Whittaker–Watson §20.12 (IV), p. 431;
@@ -32,19 +35,28 @@ Consequences:
   differ by a constant (`PeriodPair.IsEllipticFunction.exists_eventuallyEq_add_const`;
   Freitag–Busam Exercise V.1.5 (a), p. 260; Lawden §8.11, p. 230).
 
+**Liouville's second theorem**: the residues of an elliptic function in a half-open period
+parallelogram add up to `0` (`PeriodPair.IsEllipticFunction.finsum_residue_eq_zero`;
+Whittaker–Watson §20.12 (III), p. 431; Lang, *Elliptic Functions*, Chapter 1, §1, Theorem 1,
+p. 6; Freitag–Busam Theorem V.1.4, p. 256). Residues are periodic, so the sum does not depend on
+the corner of the parallelogram; for a corner whose frontier avoids the poles, the residue theorem
+expresses the sum through the contour integral along the boundary, in which the integrals along
+opposite edges cancel by periodicity.
+
 Identities between meromorphic functions are stated on the filter `Filter.codiscrete ℂ`, that
 is, off a closed discrete set, since raw values at poles are junk.
 
 ## References
 
 * E. T. Whittaker and G. N. Watson, *A Course of Modern Analysis*, §20.12.
+* S. Lang, *Elliptic Functions*, Chapter 1, §1.
 * E. Freitag and R. Busam, *Complex Analysis*, Chapter V.1.
 * D. F. Lawden, *Elliptic Functions and Applications*, §8.11.
 -/
 
 public section
 
-open Filter Set
+open Filter Set Complex
 
 namespace PeriodPair.IsEllipticFunction
 
@@ -64,9 +76,8 @@ theorem exists_eventuallyEq_const (hf : L.IsEllipticFunction f)
     rw [meromorphicOrderAt_toMeromorphicNFOn hmo (mem_univ z)]
     exact hpole z
   -- `F` is periodic, since taking the normal form commutes with translation
-  have hper (z l : ℂ) (hl : l ∈ L.lattice) : F (z + l) = F z := by
-    simpa [show f ∘ (· + l) = f from funext (hf.periodic l hl)] using
-      (TauCeti.toMeromorphicNFOn_comp_add_const_apply f univ l z).symm
+  have hper (z l : ℂ) (hl : l ∈ L.lattice) : F (z + l) = F z :=
+    (hf.periodic l hl).toMeromorphicNFOn_univ z
   -- an entire periodic function has compact range, so it is constant
   have hbdd := IsZLattice.isCompact_range_of_periodic L.lattice F hF.continuous hper
   refine ⟨F 0, ?_⟩
@@ -128,5 +139,27 @@ theorem exists_eventuallyEq_const_mul_of_divisor_eq
   refine ⟨c, fun h0 ↦ hf0 ?_, hfg⟩
   filter_upwards [hfg] with z hz
   rw [hz, h0, zero_mul, Pi.zero_apply]
+
+/-- **Liouville's second theorem.** The residues of an elliptic function in a period
+parallelogram add up to `0`. -/
+theorem finsum_residue_eq_zero (hf : L.IsEllipticFunction f) (a : ℂ) :
+    ∑ᶠ z ∈ L.periodParallelogram a, TauCeti.Contour.residue f z = 0 := by
+  have hg : ∀ᶠ z in codiscrete ℂ, AnalyticAt ℂ f z :=
+    (meromorphicOn_univ.2 hf.meromorphic).analyticAt_mem_codiscreteWithin
+  -- Residues are periodic, so the sum does not depend on the corner: choose one whose frontier
+  -- avoids the poles.
+  obtain ⟨b, hb⟩ := L.exists_frontier_periodParallelogram_subset hg
+  rw [L.finsum_mem_periodParallelogram_eq (fun l hl z ↦ by
+    rw [← TauCeti.Contour.residue_comp_add_const, funext (hf.periodic l hl)]) a b]
+  -- The contour integral along the boundary vanishes by periodicity.
+  have h := L.integral_parallelogramPolygon_eq_finsum_residue hg hb
+  rw [L.integral_parallelogramPolygon_eq_zero (fun z hz ↦ (hb hz).continuousAt.continuousWithinAt)
+    (hf.periodic _ L.ω₁_mem_lattice) (hf.periodic _ L.ω₂_mem_lattice), eq_comm,
+    smul_eq_zero] at h
+  -- The factor `2πi · sign (Im (ω₂ / ω₁))` is nonzero.
+  refine h.resolve_left (mul_ne_zero (by simp [Real.pi_ne_zero]) ?_)
+  rcases L.im_ω₂_div_ω₁_ne_zero.lt_or_gt with h | h
+  · simp [sign_neg h]
+  · simp [sign_pos h]
 
 end PeriodPair.IsEllipticFunction

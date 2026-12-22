@@ -53,10 +53,14 @@ nontrivial. The restriction of `graphAut` to `R × R` is its conjugation `(a, b)
 
 * `TauCeti.Octonion.mem_range_specialLinearAut_iff`: an automorphism lies in the long-root `SL₃`
   exactly when it fixes `⟨1, 0, 0, 0⟩`.
+* `TauCeti.Octonion.range_specialLinearAut_eq_stabilizer_diag`: it is also the stabilizer of
+  `⟨c, d, 0, 0⟩` whenever `c - d` is a unit.
 * `TauCeti.Octonion.range_specialLinearAut_eq_fixingSubgroup`: the long-root `SL₃` is the
   pointwise stabilizer of `R × R`, over every commutative ring.
 * `TauCeti.Octonion.graphAut_mul_specialLinearAut_mul_graphAut`: conjugation by `graphAut`
   induces the pinned graph automorphism of `SL₃`.
+* `TauCeti.Octonion.graphAut_mul_specialLinearAut`: moving `graphAut` past the long-root `SL₃`
+  applies the pinned graph automorphism.
 * `TauCeti.Octonion.range_specialLinearSemidirectAut_le_stabilizer`: over every commutative ring,
   the image of `SL₃(R) ⋊ C₂` preserves `R × R`.
 * `TauCeti.Octonion.range_specialLinearSemidirectAut_eq_stabilizer`: over a ring without zero
@@ -216,6 +220,20 @@ theorem range_specialLinearAut_eq_stabilizer_diagIdempotent :
   rw [mem_range_specialLinearAut_iff, MulAction.mem_stabilizer_iff, Subgroup.smul_def,
     LinearEquiv.smul_def]
 
+/-- **The long-root `SL₃` is the stabilizer of every regular diagonal element**: when `c - d` is a
+unit, an automorphism of `𝕆` fixes `⟨c, d, 0, 0⟩ = (c - d) • ⟨1, 0, 0, 0⟩ + d • 1` exactly when it
+fixes `⟨1, 0, 0, 0⟩`. For `c = 1` and `d = -1` this is the imaginary octonion `⟨1, -1, 0, 0⟩`, when
+`2` is a unit. -/
+theorem range_specialLinearAut_eq_stabilizer_diag {c d : R} (h : IsUnit (c - d)) :
+    (specialLinearAut (R := R)).range =
+      MulAction.stabilizer (automorphismGroup R (Octonion R)) (⟨c, d, 0, 0⟩ : Octonion R) := by
+  have hcd : (⟨c, d, 0, 0⟩ : Octonion R) = (c - d) • ⟨1, 0, 0, 0⟩ + d • 1 := by
+    ext <;> simp
+  ext g
+  rw [mem_range_specialLinearAut_iff, MulAction.mem_stabilizer_iff, Subgroup.smul_def,
+    LinearEquiv.smul_def, hcd]
+  simp [map_one_of_mem_automorphismGroup g.property, h.smul_left_cancel]
+
 /-- **The long-root `SL₃` is the pointwise stabilizer of the split quadratic subalgebra
 `R × R`**, over every commutative ring. -/
 theorem range_specialLinearAut_eq_fixingSubgroup :
@@ -327,6 +345,13 @@ theorem graphAut_mul_specialLinearAut_mul_graphAut (A : SpecialLinearGroup (Fin 
   · simp [SpecialLinearGroup.coe_typeAGraphAutomorphism, hQt, ← mulVec_mulVec, mulVec_neg]
   · simp [hadj, ← mulVec_mulVec, transpose_mul, hQt, mulVec_neg]
 
+/-- Moving the pinned involution past the long-root `SL₃` applies the pinned graph automorphism:
+`graphAut * specialLinearAut A = specialLinearAut (θ A) * graphAut`. -/
+theorem graphAut_mul_specialLinearAut (A : SpecialLinearGroup (Fin 3) R) :
+    graphAut * specialLinearAut A =
+      specialLinearAut (SpecialLinearGroup.typeAGraphAutomorphism 2 R A) * graphAut := by
+  rw [← graphAut_mul_specialLinearAut_mul_graphAut, mul_assoc, graphAut_mul_self, mul_one]
+
 /-! ### The setwise stabilizer -/
 
 /-- The homomorphism `C₂ → Aut(𝕆)` sending the generator to the pinned involution. -/
@@ -393,9 +418,11 @@ theorem specialLinearSemidirectAut_mk_ofAdd_one (A : SpecialLinearGroup (Fin 3) 
     specialLinearSemidirectAut ⟨A, .ofAdd 1⟩ = specialLinearAut A * graphAut := by
   simp
 
-/-- The two diagonal idempotents are exchanged by the pinned involution. -/
-private theorem graphAut_apply_idempotent :
-    (graphAut : automorphismGroup R (Octonion R)).val ⟨1, 0, 0, 0⟩ = 1 - ⟨1, 0, 0, 0⟩ := by
+/-- The two diagonal idempotents `⟨1, 0, 0, 0⟩` and `1 - ⟨1, 0, 0, 0⟩` are exchanged by the pinned
+involution. -/
+theorem graphAut_apply_diagIdempotent :
+    ((graphAut : automorphismGroup R (Octonion R)) : Octonion R ≃ₗ[R] Octonion R) ⟨1, 0, 0, 0⟩ =
+      1 - ⟨1, 0, 0, 0⟩ := by
   ext <;> simp
 
 /-- **`SL₃(R) ⋊ C₂` embeds in `Aut(𝕆)`** over every nontrivial commutative ring: the pinned
@@ -413,7 +440,7 @@ theorem specialLinearSemidirectAut_injective [Nontrivial R] :
     rw [hc] at h'
     have := congrArg Octonion.a
       (LinearEquiv.congr_fun (congrArg Subtype.val h') (⟨1, 0, 0, 0⟩ : Octonion R))
-    simp [graphAut_apply_idempotent] at this
+    simp [graphAut_apply_diagIdempotent] at this
 
 /-- The pinned involution preserves the split quadratic subalgebra `R × R` setwise. -/
 theorem graphAut_mem_stabilizer_diagonalSubalgebra :
@@ -503,7 +530,7 @@ theorem range_specialLinearSemidirectAut_eq_stabilizer [NoZeroDivisors R] :
     exact ⟨.inl A, by rw [specialLinearSemidirectAut_inl, hA]⟩
   · -- `g * graphAut` fixes `⟨1, 0, 0, 0⟩`, since `graphAut` exchanges the two idempotents.
     have he' : (g * graphAut).val ⟨1, 0, 0, 0⟩ = ⟨1, 0, 0, 0⟩ := by
-      simp [graphAut_apply_idempotent, map_sub, map_one_of_mem_automorphismGroup g.property, he]
+      simp [graphAut_apply_diagIdempotent, map_sub, map_one_of_mem_automorphismGroup g.property, he]
     obtain ⟨A, hA⟩ := mem_range_specialLinearAut_iff.2 he'
     refine ⟨⟨A, .ofAdd 1⟩, ?_⟩
     rw [specialLinearSemidirectAut_apply, hA, graphAutHom_ofAdd_one, mul_assoc, graphAut_mul_self,

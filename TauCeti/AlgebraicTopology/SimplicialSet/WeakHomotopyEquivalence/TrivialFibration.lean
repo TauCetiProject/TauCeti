@@ -40,10 +40,14 @@ complexes with the maps which are weak homotopy equivalences.
 * `SSet.rlp_monomorphisms_iff_exists_homotopy_inverse`: the corresponding characterization.
 * `SSet.isWeakHomotopyEquivalence_of_rlp_monomorphisms`: a trivial fibration is a weak homotopy
   equivalence.
+* `SSet.isWeakHomotopyEquivalence_overPullbackMap_of_rlp_monomorphisms` compares maps
+  over a base after arbitrary base change by cancelling trivial fibrations.
 * `SSet.rlp_monomorphisms_iff_isWeakHomotopyEquivalence`: a Kan fibration with target a Kan
   complex is a trivial fibration exactly when it is a weak homotopy equivalence.
 * `SSet.anodyneExtensions_iff_isWeakHomotopyEquivalence`: a monomorphism into a Kan complex is
   anodyne exactly when it is a weak homotopy equivalence.
+* `SSet.isWeakHomotopyEquivalence_fiber_map_of_section`: a section of a trivial fibration followed
+  by a trivial fibration, over a base, induces weak homotopy equivalences on the fibres.
 
 ## References
 
@@ -133,5 +137,80 @@ theorem anodyneExtensions_iff_isWeakHomotopyEquivalence {A B : SSet.{u}} (i : A 
     (monomorphisms.infer_property i)
   exact MorphismProperty.of_retract (P := (fibrations SSet.{u}).llp)
     (RetractArrow.ofLeftLiftingProperty h.fac) h.hi
+
+/-- Suppose a map `f` over `S` lifts to a map `g` between trivial fibrations over its source
+and target. If `g` commutes with trivial fibrations to a common object over `S`, then `f`
+is a weak homotopy equivalence after any base change along `u`. -/
+theorem isWeakHomotopyEquivalence_overPullbackMap_of_rlp_monomorphisms
+    {S K : SSet.{u}} {A B T U V : Over S} (f : U ⟶ V)
+    (a : A ⟶ U) (b : B ⟶ V) (g : A ⟶ B) (k : B ⟶ T) (hg : g ≫ b = a ≫ f)
+    (ha : (monomorphisms SSet.{u}).rlp a.left)
+    (hb : (monomorphisms SSet.{u}).rlp b.left)
+    (hk : (monomorphisms SSet.{u}).rlp k.left)
+    (hgk : (monomorphisms SSet.{u}).rlp (g ≫ k).left) (u : K ⟶ S) :
+    IsWeakHomotopyEquivalence ((Over.pullback u).map f).left := by
+  let F := Over.pullback u ⋙ Over.forget K
+  have preserve {C D : Over S} (h : C ⟶ D) (hh : (monomorphisms SSet.{u}).rlp h.left) :
+      IsWeakHomotopyEquivalence (F.map h) := by
+    simpa only [F, Functor.comp_map, Over.forget_map] using
+      isWeakHomotopyEquivalence_of_rlp_monomorphisms
+        ((monomorphisms SSet.{u}).rlp.overPullbackMap u h hh)
+  have := preserve k hk
+  have : IsWeakHomotopyEquivalence (F.map g ≫ F.map k) := by
+    rw [← F.map_comp]
+    exact preserve _ hgk
+  have := IsWeakHomotopyEquivalence.of_postcomp (F.map g) (F.map k)
+  have := preserve b hb
+  have := preserve a ha
+  have : IsWeakHomotopyEquivalence (F.map a ≫ F.map f) := by
+    rw [← F.map_comp, ← hg, F.map_comp]
+    infer_instance
+  simpa only [F, Functor.comp_map, Over.forget_map] using
+    IsWeakHomotopyEquivalence.of_precomp (F.map a) (F.map f)
+
+/-- Compare a commuting square of simplicial maps using trivial fibrations from its
+two upper corners to a common object. The comparison survives arbitrary base change. -/
+theorem isWeakHomotopyEquivalence_overPullbackMap_of_comparison
+    {S A B D K : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y} (hf : f ≫ q = p)
+    (a : A ⟶ X) (b : B ⟶ Y) (d : D ⟶ S) (g : A ⟶ B) (k : B ⟶ D)
+    (hg : g ≫ b = a ≫ f) (hk : k ≫ d = b ≫ q)
+    (ha : (monomorphisms SSet.{u}).rlp a) (hb : (monomorphisms SSet.{u}).rlp b)
+    (h₁ : (monomorphisms SSet.{u}).rlp k) (h₂ : (monomorphisms SSet.{u}).rlp (g ≫ k))
+    (u : K ⟶ S) : IsWeakHomotopyEquivalence ((Over.pullback u).map
+      (Over.homMk f hf : Over.mk p ⟶ Over.mk q)).left := by
+  exact isWeakHomotopyEquivalence_overPullbackMap_of_rlp_monomorphisms
+    (Over.homMk f hf : Over.mk p ⟶ Over.mk q)
+    (Over.homMk a rfl : Over.mk (a ≫ p) ⟶ Over.mk p)
+    (Over.homMk b rfl : Over.mk (b ≫ q) ⟶ Over.mk q)
+    (Over.homMk g (by
+      dsimp only [CategoryTheory.Over.mk_hom]
+      rw [← Category.assoc, hg, Category.assoc, hf]))
+    (Over.homMk k hk : Over.mk (b ≫ q) ⟶ Over.mk d)
+    (Over.OverMorphism.ext (by simpa only [Over.comp_left, Over.homMk_left] using hg))
+    (by simpa only [Over.homMk_left] using ha)
+    (by simpa only [Over.homMk_left] using hb)
+    (by simpa only [Over.homMk_left] using h₁)
+    (by simpa only [Over.comp_left, Over.homMk_left] using h₂) u
+
+/-- Let `m` be a section of a trivial fibration `b` and `a` a trivial fibration, over `C`. Then
+`m ≫ a` induces weak homotopy equivalences on the fibres over the vertices of `C`. -/
+theorem isWeakHomotopyEquivalence_fiber_map_of_section {C D E E' : SSet.{u}} {π : E ⟶ C}
+    {π' : E' ⟶ C} {m : E ⟶ D} {b : D ⟶ E} {a : D ⟶ E'} {g : E ⟶ E'}
+    (hb : (monomorphisms SSet.{u}).rlp b) (ha : (monomorphisms SSet.{u}).rlp a) (hmb : m ≫ b = 𝟙 _)
+    (hma : m ≫ a = g) (hba : b ≫ π = a ≫ π') (hg : g ≫ π' = π) (y : C _⦋0⦌) :
+    IsWeakHomotopyEquivalence (fiber.map g hg y) := by
+  subst hma
+  have hm : m ≫ a ≫ π' = π := by rw [← hba, reassoc_of% hmb]
+  have := isWeakHomotopyEquivalence_of_rlp_monomorphisms
+    ((monomorphisms SSet.{u}).rlp.of_isPullback (fiber.isPullback_map b hba y) hb)
+  have := isWeakHomotopyEquivalence_of_rlp_monomorphisms
+    ((monomorphisms SSet.{u}).rlp.of_isPullback (fiber.isPullback_map a (rfl : a ≫ π' = _) y) ha)
+  have : IsWeakHomotopyEquivalence (fiber.map m hm y ≫ fiber.map b hba y) := by
+    rw [← fiber.map_comp]
+    simp only [hmb, fiber.map_id]
+    infer_instance
+  have := IsWeakHomotopyEquivalence.of_postcomp (fiber.map m hm y) (fiber.map b hba y)
+  rw [fiber.map_comp m hm a rfl]
+  infer_instance
 
 end SSet

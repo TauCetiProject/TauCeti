@@ -45,8 +45,10 @@ in `Type`.
 * `TauCeti.homologyPeriodHom_homologyπ`: its value on the class of a cycle `Σ nᵢ σᵢ` is
   `Σ nᵢ ∫_{σᵢ} φ`.
 * `TauCeti.homologyPeriodHom_hurewicz₁`: the period of a loop is the value on its Hurewicz class.
-* `TauCeti.pathIntegral_eq_zero_of_loopClass_eq_zero`: the line integral along a `C¹` loop whose
-  class in `H₁(M; ℤ)` vanishes is zero.
+* `TauCeti.pathClassIntegral_mk_eq_zero_of_loopClass_eq_zero` and
+  `TauCeti.pathIntegral_eq_zero_of_loopClass_eq_zero`: the integral along a loop whose class in
+  `H₁(M; R)` vanishes is zero, for any coefficient ring `R` acting on the coefficients, such as
+  `ℤ` or `ℝ`.
 * `TauCeti.homologyPeriodHom_mextDeriv`: exact forms have vanishing periods, for any coefficients.
 * `TauCeti.homologyPeriodHom_mapCoeff`: the periods commute with continuous linear maps of the
   coefficients.
@@ -117,20 +119,29 @@ theorem homologyPeriodHom_loopClass {x : M} (γ : Path x x) :
   rw [homologyPeriodHom, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
     AddEquiv.symm_apply_apply, H₁.liftPathClass_loopClass (fun p q ↦ pathClassIntegral_trans p q)]
 
-/-- **Null-homologous loops have zero periods.** Let `c` be a `C¹` curve whose restriction to
-`[a, b]`, reparametrized affinely by `[0, 1]`, is a loop `γ` whose class in `H₁(M; ℤ)` vanishes.
-Then the line integral of a closed `C¹` `1`-form along `c` from `a` to `b` is zero. -/
-theorem pathIntegral_eq_zero_of_loopClass_eq_zero (hφ : IsSmoothForm I 1 φ)
-    (hclosed : mextDeriv φ = 0) {c : ℝ → M} (hc : ContMDiff 𝓘(ℝ, ℝ) I 1 c) {a b : ℝ} {x : M}
-    {γ : Path x x} (hγ : ∀ t : unitInterval, γ t = c ((b - a) * t + a))
-    (h0 : H₁AddEquivHomology ℤ (.of M) (loopClass ℤ (X := .of M) γ) = 0) :
-    pathIntegral φ c a b = 0 := by
-  have hc' : ContMDiff 𝓘(ℝ, ℝ) I 1 fun t : ℝ ↦ c ((b - a) * t + a) :=
-    hc.comp (contMDiff_iff_contDiff.mpr ((contDiff_const.mul contDiff_id).add contDiff_const))
-  have h := pathIntegral_comp_mul_add (hφ.of_le (by norm_num)) hc (b - a) a 0 1
-  rw [mul_zero, zero_add, mul_one, sub_add_cancel, ← pathClassIntegral_mk_eq_pathIntegral hφ
-    hclosed hc' hγ, ← homologyPeriodHom_loopClass, h0, map_zero] at h
+/-- **Loops that vanish in homology have zero periods**, for any coefficient ring `R` acting on
+the coefficients `F` of the form: the integral of a `1`-form along a loop whose class in
+`H₁(M; R)` vanishes is zero. For `R = ℝ` this is the vanishing of the periods on the loops that
+vanish in real homology. -/
+theorem pathClassIntegral_mk_eq_zero_of_loopClass_eq_zero {R : Type} [Ring R] [Module R F]
+    {x : M} {γ : Path x x} (h0 : loopClass R (X := .of M) γ = 0) :
+    pathClassIntegral φ (.mk γ) = 0 := by
+  have h := H₁.liftPathClass_loopClass (R := R) (X := .of M) (f := fun q ↦ pathClassIntegral φ q)
+    (fun p q ↦ pathClassIntegral_trans p q) γ
+  rw [h0, map_zero] at h
   exact h.symm
+
+/-- **Null-homologous loops have zero periods.** Let `c` be a `C¹` curve whose restriction to
+`[a, b]`, reparametrized affinely by `[0, 1]`, is a loop `γ` whose class in `H₁(M; R)` vanishes,
+for a coefficient ring `R` acting on `F`, such as `ℤ` or, for real forms, `ℝ`. Then the line
+integral of a closed `C¹` `1`-form along `c` from `a` to `b` is zero. -/
+theorem pathIntegral_eq_zero_of_loopClass_eq_zero {R : Type} [Ring R] [Module R F]
+    (hφ : IsSmoothForm I 1 φ) (hclosed : mextDeriv φ = 0) {c : ℝ → M}
+    (hc : ContMDiff 𝓘(ℝ, ℝ) I 1 c) {a b : ℝ} {x : M} {γ : Path x x}
+    (hγ : ∀ t : unitInterval, γ t = c ((b - a) * t + a)) (h0 : loopClass R (X := .of M) γ = 0) :
+    pathIntegral φ c a b = 0 := by
+  rw [← pathClassIntegral_mk_eq_pathIntegral_of_eq_mul_add hφ hclosed hc hγ]
+  exact pathClassIntegral_mk_eq_zero_of_loopClass_eq_zero h0
 
 /-- **The periods factor through `H₁(M; ℤ)`**: the period of a loop class `g` at any base point is
 the value of `homologyPeriodHom φ` on the Hurewicz class of `g`. -/
@@ -175,7 +186,7 @@ theorem homologyPeriodHom_add (hφ : IsSmoothForm I 1 φ) (hφc : mextDeriv φ =
   homologyPeriodHom_eq_of_simplexChain (chainsDesc (fun s ↦ pathClassIntegral φ (.mk (path₁ s))) +
       chainsDesc (fun s ↦ pathClassIntegral ψ (.mk (path₁ s))))
     (fun c ↦ by
-      rw [AddMonoidHom.add_apply, homologyPeriodHom_H₁AddEquivHomology_mk,
+      rw [add_apply, homologyPeriodHom_H₁AddEquivHomology_mk,
         homologyPeriodHom_H₁AddEquivHomology_mk, LinearMap.add_apply])
     fun s ↦ by
       rw [LinearMap.add_apply, chainsDesc_simplexChain_one, chainsDesc_simplexChain_one,
@@ -209,7 +220,7 @@ theorem homologyPeriodHom_mapCoeff {G : Type} [NormedAddCommGroup G] [NormedSpac
 theorem homologyPeriodHom_undef (h : ¬(IsSmoothForm I 1 φ ∧ mextDeriv φ = 0)) :
     homologyPeriodHom φ = 0 :=
   homology_one_addMonoidHom_ext fun c ↦ by
-    rw [homologyPeriodHom_H₁AddEquivHomology_mk, AddMonoidHom.zero_apply]
+    rw [homologyPeriodHom_H₁AddEquivHomology_mk, zero_apply]
     refine LinearMap.congr_fun (singularChains_linearMap_ext (L' := 0) fun s ↦ ?_) _
     rw [chainsDesc_simplexChain_one, pathClassIntegral_undef h, LinearMap.zero_apply]
 
@@ -277,7 +288,7 @@ derivative of a `C²` function vanish. -/
 theorem homologyPeriodHom_mextDeriv {ψ : RoughForm I M F 0} (hψ : IsSmoothForm I 2 ψ) :
     homologyPeriodHom (mextDeriv ψ) = 0 := by
   refine homology_one_addMonoidHom_ext fun c ↦ ?_
-  rw [homologyPeriodHom_H₁AddEquivHomology_mk, AddMonoidHom.zero_apply,
+  rw [homologyPeriodHom_H₁AddEquivHomology_mk, zero_apply,
     chainsDesc_pathClassIntegral_mextDeriv hψ, LinearMap.comp_apply, mem_cycles₁_iff.1 c.property,
     map_zero]
 
@@ -296,7 +307,7 @@ private theorem pathClassIntegral_mk_eq_of_homologyPeriodHom_eq_zero
     pathClassIntegral φ (.mk p) = pathClassIntegral φ (.mk q) := by
   subst e
   have hl := homologyPeriodHom_loopClass (φ := φ) (p.trans q.symm)
-  rw [h, AddMonoidHom.zero_apply, Path.Homotopic.Quotient.mk_trans,
+  rw [h, zero_apply, Path.Homotopic.Quotient.mk_trans,
     Path.Homotopic.Quotient.mk_symm, pathClassIntegral_trans, pathClassIntegral_symm,
     ← sub_eq_add_neg] at hl
   exact sub_eq_zero.mp hl.symm

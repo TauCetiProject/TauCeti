@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RepresentationTheory.Continuous.Basic
 public import TauCeti.Geometry.Lie.Exponential.Derivative.Basic
+public import TauCeti.RepresentationTheory.Continuous.Infinitesimal.Basic
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import TauCeti.Geometry.Lie.InvariantVectorField.Basic
 import TauCeti.Geometry.Manifold.VectorField.Regularity
@@ -173,6 +174,12 @@ theorem lieDerivative_def (X : LeftInvariantDerivation I G) (v : V) :
   rw [lieDerivative]
 
 variable {I} in
+/-- The derived action of `X` is the infinitesimal operator along `t ↦ lieExp (t • X)`. -/
+theorem lieDerivative_eq_infinitesimal (X : LeftInvariantDerivation I G) (v : V) :
+    lieDerivative π X v = π.infinitesimal (fun t : ℝ ↦ lieExp (t • X)) v := by
+  rw [lieDerivative_def, infinitesimal_def]
+
+variable {I} in
 /-- The derived action of the trivial representation vanishes. -/
 @[simp]
 theorem lieDerivative_trivial (X : LeftInvariantDerivation I G) (v : V) :
@@ -197,7 +204,7 @@ theorem IsLieSmoothVector.hasDerivAt_apply_mul_lieExp_smul {v : V}
         BoundarylessManifold.isInteriorPoint X) := by
     rw [lieExp_eq_mulInvariantExp, map_smul]
   simp only [hexp]
-  rw [mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact hf.hasDerivAt_comp_mul_mulInvariantExp_smul_zero _
 
 /-- On a smooth vector, the derived action is the derivative of the orbit along the exponential

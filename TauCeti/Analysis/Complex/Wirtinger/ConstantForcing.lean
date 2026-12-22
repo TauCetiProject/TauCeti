@@ -30,7 +30,9 @@ since `\bar∂ (conj (w - c) • b) = b`. This file draws two consequences.
   compact set `K`, satisfies `\bar∂u = b` at the interior points where `‖u‖ > C`, and satisfies
   `‖u‖ ≤ C` on the frontier of `K`, then `‖u‖ ≤ C` on all of `K`. This is the weak maximum
   principle applied to the harmonic functions `ℓ ∘ u` for the continuous real functionals `ℓ` of
-  norm at most one, followed by Hahn–Banach.
+  norm at most one, followed by Hahn–Banach. On a closed disc it applies to solutions of
+  `u_s + i u_t = G(z, u)` whose forcing `G(z, w)` is a constant `a` wherever `‖w‖ > C`, since
+  `u_s + i u_t = a` says `\bar∂u = a / 2`.
 
 Both are the a priori estimates for holomorphic discs with a Hamiltonian perturbation that is
 linear far out. In Gromov's proof that a compact Lagrangian submanifold `L` of `ℂⁿ` bounds a
@@ -50,6 +52,9 @@ bound confines all solutions of the intermediate equations to a fixed ball.
   `∮_{|z - c| = R} u(z) dz = 2 π i R² b`.
 * `TauCeti.mul_norm_le_of_conjWirtingerDeriv_apply_one_eq`: the exclusion estimate `R ‖b‖ ≤ M`.
 * `TauCeti.norm_le_of_conjWirtingerDeriv_apply_one_eq_of_norm_le_frontier`: the image bound.
+* `TauCeti.norm_le_of_fderiv_one_add_I_smul_fderiv_I_eq_of_norm_le_sphere`: the image bound on a
+  closed disc for `u_s + i u_t = G(z, u)` with a forcing `G` that is a constant `a` wherever
+  `‖w‖ > C`.
 
 ## References
 
@@ -206,5 +211,24 @@ theorem norm_le_of_conjWirtingerDeriv_apply_one_eq_of_norm_le_frontier {u : ℂ 
   intro z hz
   obtain ⟨g, hg, hgu⟩ := exists_dual_vector'' ℝ (u z)
   simpa [hgu] using hℓ g hg z hz
+
+/-- **The image bound for forced discs.** Let `u` be continuous on the closed disc
+`‖z - c‖ ≤ r`, `r > 0`, and solve `u_s + i u_t = G(z, u)` at the points of the open disc where
+`‖u‖ > C`, for a forcing `G` which is a constant `a` wherever `‖w‖ > C`. If `‖u‖ ≤ C` on the
+boundary circle, then `‖u‖ ≤ C` on the whole closed disc. Nothing is assumed where `‖u‖ ≤ C`. -/
+theorem norm_le_of_fderiv_one_add_I_smul_fderiv_I_eq_of_norm_le_sphere {u : ℂ → E} {c : ℂ}
+    {r : ℝ} {G : ℂ → E → E} {a : E} {C : ℝ} (hr : 0 < r) (hc : ContinuousOn u (closedBall c r))
+    (hd : ∀ z ∈ ball c r, C < ‖u z‖ → DifferentiableAt ℝ u z)
+    (hu : ∀ z ∈ ball c r, C < ‖u z‖ → fderiv ℝ u z 1 + I • fderiv ℝ u z I = G z (u z))
+    (hG : ∀ z ∈ ball c r, ∀ w, C < ‖w‖ → G z w = a)
+    (hbd : ∀ z ∈ sphere c r, ‖u z‖ ≤ C) :
+    ∀ z ∈ closedBall c r, ‖u z‖ ≤ C := by
+  refine norm_le_of_conjWirtingerDeriv_apply_one_eq_of_norm_le_frontier (b := (2 : ℂ)⁻¹ • a)
+    (isCompact_closedBall c r) hc ?_ ?_ ?_
+  · rwa [interior_closedBall c hr.ne']
+  · rw [interior_closedBall c hr.ne']
+    exact fun z hz hlt ↦ conjWirtingerDeriv_apply_one_eq_of_fderiv_one_add_I_smul_fderiv_I_eq
+      ((hu z hz hlt).trans (hG z hz _ hlt))
+  · rwa [frontier_closedBall c hr.ne']
 
 end TauCeti

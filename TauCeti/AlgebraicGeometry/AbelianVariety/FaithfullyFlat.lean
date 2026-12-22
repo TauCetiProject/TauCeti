@@ -58,7 +58,6 @@ variable {K : Type u} [Field K] {A B : AbelianVariety K}
 /-- **Surjective homomorphisms of abelian varieties are flat.** -/
 theorem flat_of_surjective (f : A ⟶ B) [Surjective (Hom.toSchemeHom f)] :
     Flat (Hom.toSchemeHom f) := by
-  have : IsProper (Hom.toSchemeHom f) := isProper_toSchemeHom f
   exact GroupScheme.flat_of_surjective (Hom.toOverHom f)
 
 /-- An isogeny of abelian varieties is flat: it is a surjective homomorphism. -/

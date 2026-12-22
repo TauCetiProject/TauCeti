@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Normed.Lp.ProdLp
-public import TauCeti.Analysis.InnerProductSpace.NormDet
+public import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 public import TauCeti.Analysis.Normed.Lp.GraphDomain
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Inv
@@ -54,7 +54,8 @@ derivative of the graph parametrization `x ↦ (x, φ x)` of `φ : V → W` is t
   `v ↦ (0, dg v)` at every point.
 * `TauCeti.hasFDerivAt_mul_fst_snd`, `TauCeti.contDiff_mul_fst_snd`: a product
   `x ↦ A x.fst * B x.snd` of functions of the two coordinates of `WithLp p (𝕜 × 𝕜)` is
-  differentiable, with partial derivatives `A' B` and `A B'`, and is `Cⁿ` when `A` and `B` are.
+  differentiable, with partial derivatives `A' B` and `A B'`, and a product of `Cⁿ` scalar
+  functions of the two coordinates of `WithLp p (E × F)` is `Cⁿ`.
 * `TauCeti.gradient_eq_toLp`: on the Euclidean plane, a function differentiable at `x` with
   derivative `a • fst + b • snd` (partial derivatives `a` and `b`) has gradient `(a, b)`.
 * `DifferentiableAt.fderiv_withLp_snd`: the derivative of the second component of a map into
@@ -208,11 +209,11 @@ theorem hasFDerivAt_mul_fst_snd {A B : 𝕜 → 𝕜} {A' B' : 𝕜} {x : WithLp
     smul_eq_mul]
   ring
 
-/-- A product `x ↦ A x.fst * B x.snd` of `Cⁿ` functions of the two coordinates of
-`WithLp p (𝕜 × 𝕜)` is `Cⁿ`. -/
-theorem contDiff_mul_fst_snd {n : WithTop ℕ∞} {A B : 𝕜 → 𝕜} (hA : ContDiff 𝕜 n A)
-    (hB : ContDiff 𝕜 n B) : ContDiff 𝕜 n (fun y : WithLp p (𝕜 × 𝕜) ↦ A y.fst * B y.snd) :=
-  (hA.comp (WithLp.fstL p 𝕜 𝕜 𝕜).contDiff).mul (hB.comp (WithLp.sndL p 𝕜 𝕜 𝕜).contDiff)
+/-- A product `x ↦ A x.fst * B x.snd` of `Cⁿ` scalar functions of the two coordinates of
+`WithLp p (E × F)` is `Cⁿ`. -/
+theorem contDiff_mul_fst_snd {n : WithTop ℕ∞} {A : E → 𝕜} {B : F → 𝕜} (hA : ContDiff 𝕜 n A)
+    (hB : ContDiff 𝕜 n B) : ContDiff 𝕜 n (fun y : WithLp p (E × F) ↦ A y.fst * B y.snd) :=
+  (hA.comp (WithLp.fstL p 𝕜 E F).contDiff).mul (hB.comp (WithLp.sndL p 𝕜 E F).contDiff)
 
 /-- On the Euclidean plane `WithLp 2 (ℝ × ℝ)`, a function differentiable at `x` with derivative
 `a • fst + b • snd` (partial derivatives `a` and `b`) has gradient `(a, b)` there. Partial

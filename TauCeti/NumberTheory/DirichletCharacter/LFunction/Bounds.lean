@@ -38,11 +38,14 @@ every character `χ` of level `N`, principal or nonprincipal.
 
 The bounds on `Re(s) > 0` above are for the native analytic continuation, not the Dirichlet
 series (which need not converge absolutely in this half-plane). No zero-free hypothesis is
-required. With the principal pole removed, the Möbius series gives a level-independent lower
-bound on `Re s > 1`.
+required. On `Re s > 1` the Möbius series gives the level-independent lower bound
+`‖L(s, χ)‖ ≥ 1 / (1 + (Re s - 1)⁻¹)`
+(`DirichletCharacter.one_div_one_add_inv_sub_one_le_norm_LFunction`), and a corresponding bound
+for the L-function with the principal pole removed.
 
-On `Re(s) ≥ 1 + 1 / A`, where the Dirichlet series converges absolutely, comparison with
-`ζ(Re s) < 1 + 1 / (Re s - 1)` gives `‖L(s, χ)‖ ≤ 1 + A`
+On `Re s > 1`, where the Dirichlet series converges absolutely, it is dominated termwise by that
+of `ζ`, so `‖L(s, χ)‖ ≤ ζ(Re s)` (`DirichletCharacter.norm_LFunction_le_riemannZeta_re`). On
+`Re(s) ≥ 1 + 1 / A`, `ζ(Re s) < 1 + 1 / (Re s - 1)` then gives `‖L(s, χ)‖ ≤ 1 + A`
 (`DirichletCharacter.norm_LSeries_le_one_add`).
 
 ## Provenance
@@ -153,21 +156,27 @@ theorem norm_LFunction_le {s : ℂ} (hs : 0 < s.re) (h1 : s ≠ 1 ∨ χ ≠ 1) 
       _ ≤ (N : ℝ) * (‖s - 1‖⁻¹ + 1 + ‖s‖ / s.re) :=
           mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (by positivity)) (Nat.cast_nonneg N)
 
+/-- On `Re s > 1`, the norm of the L-function is bounded below by `1 / (1 + (Re s - 1)⁻¹)`,
+independently of the level: `‖L(s, χ)‖ ≥ ζ(2 Re s) / ζ(Re s)`, with `ζ(2 Re s) > 1` and
+`ζ(Re s) < 1 + (Re s - 1)⁻¹`. -/
+theorem one_div_one_add_inv_sub_one_le_norm_LFunction {s : ℂ} (hs : 1 < s.re) :
+    1 / (1 + (s.re - 1)⁻¹) ≤ ‖χ.LFunction s‖ := by
+  have hζ := TauCeti.norm_riemannZeta_lt_one_add_one_div_sub_one (s := (s.re : ℂ))
+    (by simpa using hs)
+  refine le_trans ?_ (χ.norm_riemannZeta_two_mul_re_div_le_norm_LFunction hs)
+  rw [norm_div]
+  have hden : 0 < ‖riemannZeta s.re‖ :=
+    norm_pos_iff.mpr (riemannZeta_ne_zero_of_one_lt_re (by simpa using hs))
+  have hnum := (TauCeti.one_lt_riemannZeta_re (by linarith : 1 < 2 * s.re)).le.trans
+    (re_le_norm (riemannZeta ((2 * s.re : ℝ) : ℂ)))
+  push_cast at hnum
+  exact div_le_div₀ (norm_nonneg _) hnum hden (by simpa [one_div] using hζ.le)
+
 /-- On `Re s > 1`, the norm of the pole-removed L-function is bounded below by
 `min 1 ‖s - 1‖ / (1 + (Re s - 1)⁻¹)`, independently of the level. -/
 theorem min_one_norm_sub_one_div_le_norm_entireLFunction {s : ℂ} (hs : 1 < s.re) :
     min 1 ‖s - 1‖ / (1 + (s.re - 1)⁻¹) ≤ ‖χ.entireLFunction s‖ := by
-  have hζ := TauCeti.norm_riemannZeta_lt_one_add_one_div_sub_one (s := (s.re : ℂ))
-    (by simpa using hs)
-  have hL : 1 / (1 + (s.re - 1)⁻¹) ≤ ‖χ.LFunction s‖ := by
-    refine le_trans ?_ (χ.norm_riemannZeta_two_mul_re_div_le_norm_LFunction hs)
-    rw [norm_div]
-    have hden : 0 < ‖riemannZeta s.re‖ :=
-      norm_pos_iff.mpr (riemannZeta_ne_zero_of_one_lt_re (by simpa using hs))
-    have hnum := (TauCeti.one_lt_riemannZeta_re (by linarith : 1 < 2 * s.re)).le.trans
-      (re_le_norm (riemannZeta ((2 * s.re : ℝ) : ℂ)))
-    push_cast at hnum
-    exact div_le_div₀ (norm_nonneg _) hnum hden (by simpa [one_div] using hζ.le)
+  have hL := χ.one_div_one_add_inv_sub_one_le_norm_LFunction hs
   rw [div_eq_mul_one_div]
   have hnonneg : (0 : ℝ) ≤ 1 / (1 + (s.re - 1)⁻¹) := by positivity
   by_cases hχ : χ = 1
@@ -178,6 +187,13 @@ theorem min_one_norm_sub_one_div_le_norm_entireLFunction {s : ℂ} (hs : 1 < s.r
   · rw [entireLFunction_of_ne_one hχ]
     exact (mul_le_mul_of_nonneg_right (min_le_left _ _) hnonneg).trans (by simpa using hL)
 
+/-- On `Re s > 1` the Dirichlet series of `χ` is dominated termwise by that of `ζ`:
+`‖L(s, χ)‖ ≤ ζ(Re s)`, for every Dirichlet character `χ`. -/
+theorem norm_LFunction_le_riemannZeta_re {s : ℂ} (hs : 1 < s.re) :
+    ‖χ.LFunction s‖ ≤ (riemannZeta s.re).re := by
+  rw [χ.LFunction_eq_LSeries hs]
+  exact TauCeti.norm_LSeries_le_riemannZeta_re (fun n ↦ χ.norm_le_one n) hs
+
 omit [NeZero N] in
 /-- If `Re s ≥ 1 + 1 / A` with `A > 0`, then the Dirichlet series of `χ` has
 `‖L(s, χ)‖ ≤ 1 + A`. -/
@@ -185,21 +201,9 @@ theorem norm_LSeries_le_one_add {s : ℂ} {A : ℝ} (hA : 0 < A) (hs : 1 + 1 / A
     ‖LSeries (fun n ↦ χ n) s‖ ≤ 1 + A := by
   -- The series is dominated termwise by `ζ(Re s) < 1 + 1 / (Re s - 1)`.
   have hs_one : 1 < s.re := by linarith [one_div_pos.2 hA]
-  have h_summable : Summable fun n : ℕ ↦ 1 / (n : ℝ) ^ s.re :=
-    Real.summable_one_div_nat_rpow.2 hs_one
-  have term_le (n : ℕ) : ‖LSeries.term (χ ·) s n‖ ≤ 1 / (n : ℝ) ^ s.re := by
-    rw [LSeries.norm_term_eq]
-    split_ifs
-    · positivity
-    · exact div_le_div_of_nonneg_right (χ.norm_le_one _) (by positivity)
   calc ‖LSeries (fun n ↦ χ n) s‖
-    _ ≤ ∑' n : ℕ, 1 / (n : ℝ) ^ s.re := tsum_of_norm_bounded h_summable.hasSum term_le
-    _ = ∑' n : ℕ, 1 / ((n : ℝ) + 1) ^ s.re := by
-      rw [h_summable.tsum_eq_zero_add]
-      simp [Real.zero_rpow (one_pos.trans hs_one).ne']
-    _ = ∑' n : ℕ, ((n : ℝ) + 1) ^ (-s.re) :=
-      tsum_congr fun n ↦ by rw [Real.rpow_neg (by positivity), one_div]
-    _ = (riemannZeta s.re).re := (TauCeti.hasSum_nat_add_one_rpow_neg_riemannZeta_re hs_one).tsum_eq
+    _ ≤ (riemannZeta s.re).re :=
+      TauCeti.norm_LSeries_le_riemannZeta_re (fun n ↦ χ.norm_le_one n) hs_one
     _ ≤ 1 + 1 / (s.re - 1) :=
       (TauCeti.riemannZeta_re_lt_one_add_one_div_sub_one (by linarith) hs_one.ne').le
     _ ≤ 1 + A := by linarith [(one_div_le hA (sub_pos.2 hs_one)).1 (by linarith)]

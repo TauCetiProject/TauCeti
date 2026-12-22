@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Order.Module.Defs
 import Mathlib.Analysis.Normed.Group.Completeness
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
+import TauCeti.MeasureTheory.Function.AEEqFun
 
 /-!
 # Function norms and the spaces they define
@@ -51,6 +52,8 @@ The order instances on `ρ.space` follow `Mathlib/MeasureTheory/Function/LpOrder
 * `TauCeti.FunctionNorm.space`: the space `E_ρ(μ)` of real classes of finite norm, with
   its `NormedAddCommGroup`, `NormedSpace ℝ`, `Lattice`, `IsOrderedAddMonoid`,
   `IsOrderedModule ℝ` and `HasSolidNorm` instances.
+* `TauCeti.FunctionNorm.ae_eq_zero_or_eq_zero_of_abs_inf_abs_eq_zero`: lattice-disjoint
+  elements of `ρ.space` have almost everywhere disjoint supports.
 * `TauCeti.FunctionNorm.completeSpace_space`: completeness under the Fatou property.
 * `TauCeti.FunctionNorm.exists_between_of_forall_le`: countable interpolation.
 
@@ -205,10 +208,7 @@ theorem hasFatouProperty_lintegral : (lintegral μ).HasFatouProperty := by
   intro f g hf hg
   simp only [lintegral_apply]
   rw [lintegral_congr_ae hg]
-  refine lintegral_iSup' (fun n ↦ (f n).aemeasurable) ?_
-  filter_upwards [ae_all_iff.2 fun m ↦ ae_all_iff.2 fun n ↦ ae_all_iff.2 fun (_ : m ≤ n) ↦
-    AEEqFun.coeFn_le.2 (hf ‹_›)] with x hx
-  exact hx
+  exact lintegral_iSup' (fun n ↦ (f n).aemeasurable) (AEEqFun.ae_monotone_coeFn hf)
 
 /-! ### The norm of a real class -/
 
@@ -252,6 +252,17 @@ theorem eNormOf_add_le (f g : α →ₘ[μ] ℝ) : ρ.eNormOf (f + g) ≤ ρ.eNo
     filter_upwards [AEEqFun.coeFn_add f g] with x hx
     simpa [hx] using norm_add_le (f x) (g x)
 
+/-- `ρ ‖f + g‖ₑ ≤ ρ (‖f‖ₑ + ‖g‖ₑ)`: the triangle inequality before applying the subadditivity of
+`ρ`. -/
+theorem eNormOf_add_le_map_add (f g : α →ₘ[μ] ℝ) :
+    ρ.eNormOf (f + g) ≤ ρ (f.comp (‖·‖ₑ) continuous_eNorm + g.comp (‖·‖ₑ) continuous_eNorm) :=
+  eNormOf_le_of_ae <| by
+    filter_upwards [AEEqFun.coeFn_add f g, coeFn_comp_eNorm f, coeFn_comp_eNorm g,
+      AEEqFun.coeFn_add (f.comp (‖·‖ₑ) continuous_eNorm) (g.comp (‖·‖ₑ) continuous_eNorm)]
+      with x hfg hf hg hsum
+    rw [hfg, hsum, Pi.add_apply, Pi.add_apply, hf, hg]
+    exact eNorm_add_le _ _
+
 @[simp]
 theorem eNormOf_eq_zero_iff {f : α →ₘ[μ] ℝ} : ρ.eNormOf f = 0 ↔ f = 0 := by
   rw [eNormOf, eq_zero_iff, AEEqFun.ext_iff, AEEqFun.ext_iff]
@@ -294,6 +305,22 @@ def space : Submodule ℝ (α →ₘ[μ] ℝ) where
 
 theorem mem_space_iff {f : α →ₘ[μ] ℝ} : f ∈ ρ.space ↔ ρ.eNormOf f < ∞ :=
   Iff.rfl
+
+/-- A nonnegative extended-real class of finite function norm is represented by a
+nonnegative element of the real function space, with the same function norm. -/
+theorem exists_mem_space_of_map_lt_top (hf : ρ f < ∞) :
+    ∃ v : ρ.space, (∀ᵐ x ∂μ, 0 ≤ v.val x) ∧ (fun x ↦ ‖v.val x‖ₑ) =ᵐ[μ] f ∧
+      ρ.eNormOf v.val = ρ f := by
+  let v : α →ₘ[μ] ℝ := AEEqFun.mk (fun x ↦ (f x).toReal)
+    f.aemeasurable.ennreal_toReal.aestronglyMeasurable
+  have hv : ⇑v =ᵐ[μ] fun x ↦ (f x).toReal := AEEqFun.coeFn_mk _ _
+  have hnorm : (fun x ↦ ‖v x‖ₑ) =ᵐ[μ] f := by
+    filter_upwards [hv, ae_lt_top hf.ne] with x hx hfin
+    simp only [hx, Real.eNorm_toReal hfin.ne]
+  have he : ρ.eNormOf v = ρ f := by
+    rw [eNormOf_def, AEEqFun.ext ((coeFn_comp_eNorm v).trans hnorm)]
+  exact ⟨⟨v, mem_space_iff.2 (he.symm ▸ hf)⟩,
+    hv.mono (fun _ hx ↦ hx ▸ ENNReal.toReal_nonneg), hnorm, he⟩
 
 theorem mem_space_of_ae_norm_le_add {f g h : α →ₘ[μ] ℝ} (hg : g ∈ ρ.space) (hh : h ∈ ρ.space)
     (hfgh : ∀ᵐ x ∂μ, ‖f x‖ ≤ ‖g x‖ + ‖h x‖) : f ∈ ρ.space :=
@@ -371,6 +398,19 @@ theorem coeFn_inf (f g : ρ.space) : ((f ⊓ g : ρ.space) : α → ℝ) =ᵐ[μ
 theorem coeFn_abs (f : ρ.space) : ((|f| : ρ.space) : α → ℝ) =ᵐ[μ] fun x ↦ |(f : α → ℝ) x| := by
   rw [coe_abs]
   exact AEEqFun.coeFn_abs _
+
+/-- Elements `f` and `g` of `ρ.space` with `|f| ⊓ |g| = 0` have almost everywhere disjoint
+supports. -/
+theorem ae_eq_zero_or_eq_zero_of_abs_inf_abs_eq_zero {f g : ρ.space} (hfg : |f| ⊓ |g| = 0) :
+    ∀ᵐ x ∂μ, (f : α → ℝ) x = 0 ∨ (g : α → ℝ) x = 0 := by
+  have h0 : ((|f| ⊓ |g| : ρ.space) : α → ℝ) =ᵐ[μ] 0 := by
+    rw [hfg, Submodule.coe_zero]
+    exact AEEqFun.coeFn_zero
+  filter_upwards [h0, coeFn_inf |f| |g|, coeFn_abs f, coeFn_abs g] with x h0 hinf hf hg
+  rw [hinf, Pi.inf_apply, hf, hg, Pi.zero_apply] at h0
+  rcases le_total |(f : α → ℝ) x| |(g : α → ℝ) x| with hle | hle
+  · exact Or.inl (abs_eq_zero.1 ((inf_eq_left.2 hle).symm.trans h0))
+  · exact Or.inr (abs_eq_zero.1 ((inf_eq_right.2 hle).symm.trans h0))
 
 instance : IsOrderedAddMonoid ρ.space where
   add_le_add_left f g hfg h := by

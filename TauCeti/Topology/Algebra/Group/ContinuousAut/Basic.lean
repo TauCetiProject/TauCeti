@@ -11,6 +11,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Algebra.Group.Basic
 public import TauCeti.GroupTheory.Automorphism.Outer.Basic
 public import TauCeti.Topology.Algebra.Group.Basic
+import TauCeti.GroupTheory.GroupAction.ConjAct
 
 /-!
 # Continuous automorphisms and continuous outer automorphisms
@@ -193,6 +194,14 @@ def conj : G →* ContinuousAut G where
 theorem conj_apply (g x : G) : conj g x = g * x * g⁻¹ :=
   (rfl)
 
+/-- Iterating conjugation is conjugation by the corresponding power. -/
+@[simp] theorem iterate_conj (s g : G) (n : ℕ) : (conj s)^[n] g = s ^ n * g * (s ^ n)⁻¹ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih, conj_apply, pow_succ', mul_inv_rev]
+    simp only [mul_assoc]
+
 @[simp]
 theorem conj_symm_apply (g x : G) : (conj g).symm x = g⁻¹ * x * g :=
   (rfl)
@@ -293,11 +302,9 @@ theorem conjNormal_coe (n : N) : conjNormal (n : G) = conj n :=
 /-- The kernel of conjugation on a normal subgroup `N` is the centralizer of `N`. -/
 theorem ker_conjNormal :
     (conjNormal : G →* ContinuousAut N).ker = Subgroup.centralizer (N : Set G) := by
-  ext g
-  simp only [MonoidHom.mem_ker, ContinuousMulEquiv.ext_iff, one_apply, Subtype.ext_iff,
-    conjNormal_apply, Subgroup.mem_centralizer_iff, Subtype.forall, SetLike.mem_coe,
-    mul_inv_eq_iff_eq_mul]
-  exact forall₂_congr fun _ _ ↦ eq_comm
+  rw [← MonoidHom.ker_comp_of_injective _ _ toMulAut_injective,
+    (MonoidHom.ext toMulAut_conjNormal : toMulAut.comp conjNormal = MulAut.conjNormal),
+    MulAut.ker_conjNormal]
 
 end Normal
 

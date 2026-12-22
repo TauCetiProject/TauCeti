@@ -5,7 +5,8 @@ Authors: Claude
 -/
 module
 
-public import TauCeti.Probability.Density
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Sinc
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.Probability.Distributions.Uniform
 public import Mathlib.Probability.CDF
@@ -247,8 +248,8 @@ interval the law is the zero measure, so no probability-measure claim is made he
 theorem hasPDF_of_hasLaw_uniformMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X : Ω → ℝ} {a b : ℝ} (hX : HasLaw X (uniformMeasure a b) P) :
     HasPDF X P :=
-  hasPDF_of_hasLaw_withDensity (measurable_uniformPDF measurableSet_Ioc volume).aemeasurable
-    (by rwa [uniformMeasure_eq_withDensity] at hX)
+  HasLaw.hasPDF (by rwa [uniformMeasure_eq_withDensity] at hX)
+    (measurable_uniformPDF measurableSet_Ioc volume).aemeasurable
 
 /-- The Radon-Nikodym derivative of the uniform measure against Lebesgue measure is its density. -/
 theorem rnDeriv_uniformMeasure {a b : ℝ} :
@@ -474,6 +475,18 @@ theorem charFun_uniformMeasure {a b t : ℝ} (hab : a < b) (ht : t ≠ 0) :
   push_cast
   field_simp
 
+/-- The characteristic function of the uniform law on `[-1, 1]` is the sinc function. -/
+@[simp]
+theorem charFun_uniformMeasure_neg_one_one (t : ℝ) :
+    charFun (uniformMeasure (-1) 1) t = (Real.sinc t : ℂ) := by
+  rcases eq_or_ne t 0 with rfl | ht
+  · simp [charFun_uniformMeasure_zero (by norm_num : (-1 : ℝ) < 1)]
+  have hexp (x : ℝ) : Complex.exp (Complex.I * x * t) =
+      Complex.cos (x * (t : ℂ)) + Complex.sin (x * (t : ℂ)) * Complex.I := by
+    rw [mul_assoc, mul_comm, Complex.exp_mul_I]
+  rw [charFun_uniformMeasure (by norm_num) ht, hexp, hexp, Real.sinc_of_ne_zero ht]
+  simp
+  field_simp
 
 end Probability
 
@@ -561,6 +574,22 @@ theorem uniformMeasure_zero_one_eq_restrict_Ioc :
     uniformMeasure 0 1 = volume.restrict (Set.Ioc (0 : ℝ) 1) := by
   rw [uniformMeasure_eq_smul]
   norm_num
+
+/-- The distribution function of the uniform law on the open unit interval is the identity
+there. -/
+theorem cdf_volume_restrict_Ioo {s : ℝ} (hs : s ∈ Set.Ioo (0 : ℝ) 1) :
+    cdf (volume.restrict (Set.Ioo (0 : ℝ) 1)) s = s := by
+  rw [Measure.restrict_congr_set Ioo_ae_eq_Ioc,
+    ← uniformMeasure_zero_one_eq_restrict_Ioc]
+  simp [cdf_uniformMeasure zero_lt_one, hs.1.not_ge, hs.2.not_ge]
+
+/-- The distribution function of the uniform law on the closed unit interval is the identity
+there. -/
+theorem cdf_volume_restrict_Icc_zero_one {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
+    cdf (volume.restrict (Set.Icc (0 : ℝ) 1)) t = t := by
+  rw [Measure.restrict_congr_set Ioc_ae_eq_Icc.symm, ← uniformMeasure_zero_one_eq_restrict_Ioc,
+    cdf_uniformMeasure zero_lt_one]
+  split_ifs <;> linarith [ht.1, ht.2]
 
 /-- **Every uniform law is an affine image of the standard one.** -/
 theorem map_uniformMeasure_affine {a b : ℝ} (hab : a < b) :

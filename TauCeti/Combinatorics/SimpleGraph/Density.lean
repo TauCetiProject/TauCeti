@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.SimpleGraph.Density
+public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Combinatorics.SimpleGraph.Maps
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.Order.Partition.Finpartition
 import Mathlib.Algebra.BigOperators.Field
+import Mathlib.Algebra.Order.Chebyshev
+import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 
 /-!
 # Related-pair counts between finsets
@@ -22,8 +25,20 @@ two finsets splits along the traces of the parts of finite partitions on them. T
 `SimpleGraph` results are specializations to the adjacency relation. Edge densities are invariant
 under relabelling the vertices along an equivalence (`SimpleGraph.edgeDensity_comap_symm`). The
 edge count from `s` to `t` is the sum over `x ∈ s` of the number of points of `t` related to `x`
-(`Rel.card_interedges_eq_sum`), and the edge count of a finset with itself is even
-(`SimpleGraph.even_card_interedges_self`).
+(`Rel.card_interedges_eq_sum`), the edge count less `c` times the size product is the sum over
+the pairs of the adjacency indicator less `c`
+(`SimpleGraph.card_interedges_sub_mul_card_mul_card`), or the sum over all pairs of vertices of
+that indicator cut down to the pairs
+(`SimpleGraph.card_interedges_sub_mul_card_mul_card_eq_sum_univ`), and the edge count of a finset
+with itself is even (`SimpleGraph.even_card_interedges_self`). The edge count of the whole vertex
+type with itself is twice the number of edges (`SimpleGraph.card_interedges_univ_univ`), and in
+the complete graph the edge count between `s` and `t` misses from `#s * #t` exactly the diagonal
+pairs, of which there are `#(s ∩ t)` (`SimpleGraph.card_interedges_top_add_card_inter`).
+In a graph the edge count from `s` to `t` is the edge count from `t` to `s`
+(`SimpleGraph.card_interedges_comm`).
+By Cauchy–Schwarz, the deviation of the edge count from `p |s| |t|` is controlled by the
+deviations of the counts of related points in `t` (`Rel.sq_card_interedges_sub_le` and
+`SimpleGraph.sq_card_interedges_sub_le`).
 
 For graphs, `SimpleGraph.edgeDensityIcc G s t` bundles the real-valued edge density as an element
 of `Set.Icc (0 : ℝ) 1`, and `SimpleGraph.patternDensity G e s t` is the edge density of `(s, t)` if
@@ -115,6 +130,20 @@ theorem card_interedges_eq_sum (s : Finset α) (t : Finset β) :
     #(Rel.interedges r s t) = ∑ a ∈ s, #{b ∈ t | r a b} := by
   simp only [interedges, card_filter, sum_product]
 
+/-- **Cauchy–Schwarz for related pairs.** The deviation of the pair count between `X` and `Y`
+from `p |X| |Y|` is controlled by the deviations of the counts of related points in `Y`
+over `X`. -/
+theorem sq_card_interedges_sub_le {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    (p : R) (X : Finset α) (Y : Finset β) :
+    ((#(Rel.interedges r X Y) : R) - p * #X * #Y) ^ 2 ≤
+      #X * ∑ x ∈ X, ((#{y ∈ Y | r x y} : R) - p * #Y) ^ 2 := by
+  have he : (#(Rel.interedges r X Y) : R) - p * #X * #Y =
+      ∑ x ∈ X, ((#{y ∈ Y | r x y} : R) - p * #Y) := by
+    rw [sum_sub_distrib, sum_const, nsmul_eq_mul, card_interedges_eq_sum, Nat.cast_sum,
+      ← mul_assoc, Nat.cast_comm #X p]
+  rw [he]
+  exact sq_sum_le_card_mul_sum_sq
+
 /-- Between two singletons, `Rel.interedges` has cardinality `1` if the points are related and `0`
 otherwise. -/
 @[simp]
@@ -153,6 +182,30 @@ theorem card_interedges_eq_sum (s t : Finset V) :
     #(G.interedges s t) = ∑ x ∈ s, #{y ∈ t | G.Adj x y} :=
   Rel.card_interedges_eq_sum G.Adj s t
 
+/-- In a graph the number of ordered adjacent pairs from `s` to `t` equals the number from `t` to
+`s`: swapping the coordinates exchanges them. -/
+theorem card_interedges_comm (s t : Finset V) : #(G.interedges s t) = #(G.interedges t s) :=
+  have := G.symm
+  Rel.card_interedges_comm s t
+
+/-- The number of ordered adjacent pairs from `s` to `t`, less `c` times the number `#s * #t` of
+all ordered pairs, is the sum over `s ×ˢ t` of the adjacency indicator less `c`. -/
+theorem card_interedges_sub_mul_card_mul_card {R : Type*} [Ring R] (c : R) (s t : Finset V) :
+    (#(G.interedges s t) : R) - c * #s * #t =
+      ∑ x ∈ s, ∑ y ∈ t, ((if G.Adj x y then 1 else 0) - c) := by
+  simp_rw [sum_sub_distrib, card_interedges_eq_sum, Nat.cast_sum, natCast_card_filter, sum_const,
+    nsmul_eq_mul]
+  rw [Nat.cast_comm #t, ← mul_assoc, Nat.cast_comm #s]
+
+/-- The number of ordered adjacent pairs from `s` to `t`, less `c` times the number `#s * #t` of
+all ordered pairs, is the sum over all ordered pairs of vertices of the adjacency indicator less
+`c`, cut down to `s ×ˢ t`. -/
+theorem card_interedges_sub_mul_card_mul_card_eq_sum_univ [Fintype V] [DecidableEq V] {R : Type*}
+    [Ring R] (c : R) (s t : Finset V) :
+    (#(G.interedges s t) : R) - c * #s * #t =
+      ∑ x, ∑ y, if x ∈ s ∧ y ∈ t then (if G.Adj x y then 1 else 0) - c else 0 := by
+  simp_rw [card_interedges_sub_mul_card_mul_card, ite_and, ← ite_sum_zero, Fintype.sum_ite_mem]
+
 /-- Between two singletons, `G.interedges` has cardinality `1` if the vertices are adjacent and `0`
 otherwise. -/
 @[simp]
@@ -185,6 +238,21 @@ theorem even_card_interedges_self (S : Finset V) : Even #(G.interedges S S) := b
       · exact ⟨hab, rfl⟩
       · exact ⟨⟨hab.2.1, hab.1, hab.2.2.symm⟩, Sym2.eq_swap⟩
   rw [hfib, card_pair fun h ↦ hab.2.2.ne (Prod.mk.inj h).1]
+
+/-- The ordered adjacent pairs of a finite graph number twice its edges. -/
+@[simp]
+theorem card_interedges_univ_univ [Fintype V] :
+    #(G.interedges univ univ) = 2 * #G.edgeFinset := by
+  rw [card_interedges_eq_sum, ← sum_degrees_eq_twice_card_edges]
+  simp_rw [← card_neighborFinset_eq_degree, neighborFinset_eq_filter]
+
+/-- **Cauchy–Schwarz for edge counts.** The deviation of the edge count between `X` and `Y`
+from `p |X| |Y|` is controlled by the deviations of the numbers of neighbours in `Y` over `X`. -/
+theorem sq_card_interedges_sub_le {R : Type*} [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+    (p : R) (X Y : Finset V) :
+    ((#(G.interedges X Y) : R) - p * #X * #Y) ^ 2 ≤
+      #X * ∑ x ∈ X, ((#{y ∈ Y | G.Adj x y} : R) - p * #Y) ^ 2 :=
+  Rel.sq_card_interedges_sub_le G.Adj p X Y
 
 /-- **Edge counts are invariant under relabelling.** Relabelling the vertices along `e`, the graph
 as `G.comap e.symm` and both finsets by mapping along `e`, leaves the number of edges between them
@@ -338,5 +406,15 @@ theorem sum_sum_card_interedges_fiber_real {s : Finset V} {P Q : Finpartition s}
       ∑ D with Finpartition.refinementParent h D = C,
         (#(G.interedges B.val D.val) : ℝ) = #(G.interedges A.val C.val) :=
   Rel.sum_sum_card_interedges_fiber_real G.Adj h h A C
+
+/-- In the complete graph, the ordered adjacent pairs in `s ×ˢ t` are all pairs except the
+`#(s ∩ t)` diagonal ones. -/
+theorem card_interedges_top_add_card_inter (s t : Finset V) :
+    #((⊤ : SimpleGraph V).interedges s t) + #(s ∩ t) = #s * #t := by
+  -- the pairs of `s ×ˢ t` that are not adjacent in `⊤` are the diagonal pairs `(a, a)`
+  have hdiag : #{x ∈ s ×ˢ t | ¬(⊤ : SimpleGraph V).Adj x.1 x.2} = #(s ∩ t) := by
+    refine card_nbij' Prod.fst (fun a ↦ (a, a)) ?_ ?_ ?_ ?_ <;> intro x hx <;>
+      simp at hx ⊢ <;> grind
+  rw [← hdiag, interedges_def, card_filter_add_card_filter_not, card_product]
 
 end SimpleGraph

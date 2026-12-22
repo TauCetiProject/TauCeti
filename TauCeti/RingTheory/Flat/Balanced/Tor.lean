@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.BalancedTor.Basic
 public import TauCeti.RingTheory.Flat.Balanced.Lambek
 
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+import Mathlib.Algebra.Module.Shrink
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Tor
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.LongExact
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.SingleObj
@@ -29,9 +30,11 @@ For a left module `M` over a ring `A`, the following are equivalent
 6. (Lambek) the character module `Hom_ℤ(M, ℚ ⧸ ℤ)` is an injective right module.
 
 A flat module also has `Tor_{n+1}^A(N, M) = 0` for all `n`
-(`TauCeti.Module.BalancedFlat.isZero_balancedTor_succ`). The `Tor` statements hold for
-`BalancedTor R A` over any commutative ring `R` with `A` an `R`-algebra, since the vanishing of
-`BalancedTor R A` does not depend on `R`.
+(`TauCeti.Module.BalancedFlat.isZero_balancedTor_succ`). The cyclic test (5) ⇒ (1) holds in
+every module universe `v` with `A` small in `v`, testing against `Shrink.{v} (A ⧸ I)`
+(`TauCeti.Module.balancedFlat_of_isZero_balancedTor_one_shrink_quotient`). The `Tor` statements
+hold for `BalancedTor R A` over any commutative ring `R` with `A` an `R`-algebra, since the
+vanishing of `BalancedTor R A` does not depend on `R`.
 
 Everything is deduced from the corresponding statements for modules over the one-object category
 `SingleObj Aᵐᵒᵖ` (`TauCeti.ModCat.flat_tfae`), through the identification of flatness
@@ -52,7 +55,7 @@ public section
 
 open CategoryTheory Limits CharacterModule TauCeti BalancedTensorProduct
 
-universe u
+universe v u
 
 namespace TauCeti.Module
 
@@ -77,20 +80,46 @@ theorem BalancedFlat.isZero_balancedTor_succ [BalancedFlat A M] (n : ℕ)
   have := balancedFlat_iff_flat_singleObj.mp ‹BalancedFlat A M›
   exact (isZero_balancedTor_obj_obj_iff R A (n + 1) N _).mpr (ModCat.Flat.isZero_tor_succ n _)
 
+/-- A left module `N` in any universe `v` in which `A` is small is flat as soon as
+`Tor_1(A ⧸ I, N)` vanishes for every finitely generated right ideal `I`, the quotient being
+shrunk to `v`. -/
+theorem balancedFlat_of_isZero_balancedTor_one_shrink_quotient [Small.{v} A] {N : Type v}
+    [AddCommGroup N] [Module A N]
+    (h : ∀ I : Submodule Aᵐᵒᵖ A, I.FG →
+      IsZero (((BalancedTor R A 1).obj (.of Aᵐᵒᵖ (Shrink.{v} (A ⧸ I)))).obj (.of A N))) :
+    BalancedFlat A N := by
+  refine ⟨fun I hI ↦ ?_⟩
+  let eI := Shrink.linearEquiv.{v} Aᵐᵒᵖ I
+  let eA := Shrink.linearEquiv.{v} Aᵐᵒᵖ A
+  let eQ := Shrink.linearEquiv.{v} Aᵐᵒᵖ (A ⧸ I)
+  -- The short exact sequence `I → A → A ⧸ I`, shrunk to the universe `v`.
+  let f := eA.symm.toLinearMap ∘ₗ I.subtype ∘ₗ eI.toLinearMap
+  let g := eQ.symm.toLinearMap ∘ₗ I.mkQ ∘ₗ eA.toLinearMap
+  have hfg : Function.Exact f g := Function.Exact.of_ladder_linearEquiv_of_exact (e₁ := eI.symm)
+    (e₂ := eA.symm) (e₃ := eQ.symm) (by ext; simp [f]) (by ext; simp [g])
+    (LinearMap.exact_subtype_mkQ I)
+  have hS := (ModuleCat.shortComplex_shortExact
+    (ModuleCat.shortComplexOfCompEqZero f g (LinearMap.ext hfg.apply_apply_eq_zero)) hfg
+    (eA.symm.injective.comp (I.injective_subtype.comp eI.injective))
+    (eQ.symm.surjective.comp (I.mkQ_surjective.comp eA.surjective))).map_of_exact
+      (moduleCatMulOppositeEquivModCatOp A).functor
+  have hf := (ModuleCat.mono_tensor_map_app_iff_injective_rTensor (ModuleCat.ofHom f)
+    (.of A N)).mp (hS.mono_tensor_map_app_of_isZero_tor_one _
+      ((isZero_balancedTor_obj_obj_iff R A 1 _ _).mp (h I hI)))
+  have hcomp : rTensor ℤ N I.subtype = rTensor ℤ N eA.toLinearMap ∘ₗ rTensor ℤ N f ∘ₗ
+      rTensor ℤ N eI.symm.toLinearMap :=
+    hom_ext fun _ _ ↦ by simp [f]
+  rw [hcomp]
+  exact (rTensor_injective eA).comp (hf.comp (rTensor_injective eI.symm))
+
 /-- A left module `M` is flat as soon as `Tor_1(A ⧸ I, M)` vanishes for every finitely generated
 right ideal `I`. -/
 theorem balancedFlat_of_isZero_balancedTor_one_quotient
     (h : ∀ I : Submodule Aᵐᵒᵖ A, I.FG →
       IsZero (((BalancedTor R A 1).obj (.of Aᵐᵒᵖ (A ⧸ I))).obj (.of A M))) :
-    BalancedFlat A M := by
-  refine ⟨fun I hI ↦ ?_⟩
-  have hS := (ModuleCat.shortComplex_shortExact
-    (ModuleCat.shortComplexOfCompEqZero I.subtype I.mkQ (by ext; simp))
-    (LinearMap.exact_subtype_mkQ I) I.injective_subtype I.mkQ_surjective).map_of_exact
-      (moduleCatMulOppositeEquivModCatOp A).functor
-  exact (ModuleCat.mono_tensor_map_app_iff_injective_rTensor (ModuleCat.ofHom I.subtype)
-    (.of A M)).mp (hS.mono_tensor_map_app_of_isZero_tor_one _
-      ((isZero_balancedTor_obj_obj_iff R A 1 _ _).mp (h I hI)))
+    BalancedFlat A M :=
+  balancedFlat_of_isZero_balancedTor_one_shrink_quotient R fun I hI ↦ (h I hI).of_iso
+    (((BalancedTor R A 1).mapIso (Shrink.linearEquiv.{u} Aᵐᵒᵖ (A ⧸ I)).toModuleIso).app _)
 
 /-- A left module is flat if and only if `Tor_1` against it vanishes. -/
 theorem balancedFlat_iff_forall_isZero_balancedTor_one :

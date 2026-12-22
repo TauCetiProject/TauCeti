@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Projection
+public import TauCeti.LinearAlgebra.End.GroupInverse
 import TauCeti.LinearAlgebra.Submodule.Compl
 
 /-!
@@ -28,6 +28,17 @@ the summand `Q' (Q w)` of an element killed by `Q` lies in `range Q' ⊓ ker Q`,
 `ker Q ⧸ range P` is isomorphic to the space of harmonic elements
 (`LinearMap.kerQuotientRangeEquivOfCodisjoint`).
 
+If the range and the kernel of `Δ` are complementary, its group inverse `G = Δ^#`
+(`LinearMap.groupInverse`) chooses primitives. Write `Π` for the projection onto `ker Δ` along
+`range Δ`. When `Q ∘ P = 0`, the range of `Q'` meets `ker Q` trivially and `ker Δ ≤ ker Q`, every
+`x ∈ ker Q` satisfies `P (P' (G x)) = x - Π x`
+(`LinearMap.apply_apply_groupInverse_comp_add_comp_of_mem_ker`). If moreover the range of `P` meets
+`ker P'` trivially and `ker Δ ≤ ker P'`, then `Π` vanishes on the range of `P`, so `P' (G x)` is a
+primitive of every `x` in the range of `P`
+(`LinearMap.apply_apply_groupInverse_comp_add_comp_of_mem_range`); when also the range of `P'`
+meets `ker P` trivially, it is the only primitive in the range of `P'`
+(`LinearMap.apply_groupInverse_comp_add_comp_apply_of_mem_range`).
+
 ## Main results
 
 * `LinearMap.range_sup_ker_inf_ker_sup_range_eq_top_of_codisjoint`: the Hodge splitting.
@@ -36,11 +47,17 @@ the summand `Q' (Q w)` of an element killed by `Q` lies in `range Q' ⊓ ker Q`,
 * `LinearMap.kerQuotientRangeEquivOfCodisjoint`: the cohomology `ker Q ⧸ range P` is isomorphic to
   the space of harmonic elements, with `LinearMap.kerQuotientRangeEquivOfCodisjoint_symm_apply`
   and `LinearMap.sub_kerQuotientRangeEquivOfCodisjoint_mk_mem_range`.
+* `LinearMap.apply_apply_groupInverse_comp_add_comp_of_mem_ker`,
+  `LinearMap.apply_apply_groupInverse_comp_add_comp_of_mem_range`,
+  `LinearMap.apply_groupInverse_comp_add_comp_apply_of_mem_range`: the primitives chosen by the
+  group inverse of the Laplacian.
 
 ## References
 
 * M. F. Atiyah and I. M. Singer, *The index of elliptic operators: I*, Ann. of Math. 87 (1968),
   484–530, §7, pp. 520–522 (elliptic complexes, their Laplacians and finite cohomology).
+* F. W. Warner, *Foundations of Differentiable Manifolds and Lie Groups*, Springer GTM 94, §6.10
+  (the Green operator).
 -/
 
 public section
@@ -135,5 +152,68 @@ theorem sub_kerQuotientRangeEquivOfCodisjoint_mk_mem_range
   rw [kerQuotientRangeEquivOfCodisjoint_symm_apply, eq_comm, Submodule.Quotient.eq,
     Submodule.mem_comap, Submodule.coe_subtype, Submodule.coe_sub] at h
   exact h
+
+/-! ### The group inverse of the Laplacian -/
+
+/-- **The group inverse of the Laplacian of a complex chooses primitives.** Let the range and the
+kernel of the Laplacian `Δ = P P' + Q' Q` be complementary, and let `Q ∘ P = 0`. If the range of
+`Q'` meets the kernel of `Q` trivially and the kernel of `Δ` is killed by `Q`, then every `x` with
+`Q x = 0` satisfies `P (P' (Δ^# x)) = x - Π x`, for the group inverse `Δ^#`
+(`LinearMap.groupInverse`) and the projection `Π` onto `ker Δ` along `range Δ`. -/
+theorem apply_apply_groupInverse_comp_add_comp_of_mem_ker
+    (h : IsCompl (range (P ∘ₗ P' + Q' ∘ₗ Q)) (ker (P ∘ₗ P' + Q' ∘ₗ Q))) (hQP : Q ∘ₗ P = 0)
+    (hQ' : Disjoint (range Q') (ker Q)) (hker : ker (P ∘ₗ P' + Q' ∘ₗ Q) ≤ ker Q) {x : M₂}
+    (hx : x ∈ ker Q) :
+    P (P' ((P ∘ₗ P' + Q' ∘ₗ Q).groupInverse h x)) =
+      x - (ker (P ∘ₗ P' + Q' ∘ₗ Q)).projection (range (P ∘ₗ P' + Q' ∘ₗ Q)) h.symm x := by
+  set y := (P ∘ₗ P' + Q' ∘ₗ Q).groupInverse h x
+  have hy := apply_groupInverse_apply h x
+  rw [LinearMap.add_apply, comp_apply, comp_apply] at hy
+  -- `Q' (Q y) = x - Π x - P (P' y)` is killed by `Q`, so it vanishes.
+  have hQy : Q' (Q y) = 0 := by
+    refine Submodule.disjoint_def.1 hQ' _ (mem_range_self Q' _) ?_
+    rw [eq_sub_of_add_eq' hy, mem_ker, map_sub, map_sub, mem_ker.1 hx,
+      mem_ker.1 (hker (Submodule.projection_apply_mem h.symm x)), ← comp_apply Q P, hQP,
+      LinearMap.zero_apply, sub_self, sub_zero]
+  rw [← hy, hQy, add_zero]
+
+/-- **The group inverse of the Laplacian chooses primitives of exact elements.** Under the
+hypotheses of `LinearMap.apply_apply_groupInverse_comp_add_comp_of_mem_ker`, if moreover the range
+of `P` meets the kernel of `P'` trivially and the kernel of `Δ = P P' + Q' Q` is killed by `P'`,
+then every `x` in the range of `P` satisfies `P (P' (Δ^# x)) = x`: `P' (Δ^# x)` is a primitive of
+`x`. -/
+theorem apply_apply_groupInverse_comp_add_comp_of_mem_range
+    (h : IsCompl (range (P ∘ₗ P' + Q' ∘ₗ Q)) (ker (P ∘ₗ P' + Q' ∘ₗ Q))) (hQP : Q ∘ₗ P = 0)
+    (hP : Disjoint (range P) (ker P')) (hQ' : Disjoint (range Q') (ker Q))
+    (hker : ker (P ∘ₗ P' + Q' ∘ₗ Q) ≤ ker P' ⊓ ker Q) {x : M₂} (hx : x ∈ range P) :
+    P (P' ((P ∘ₗ P' + Q' ∘ₗ Q).groupInverse h x)) = x := by
+  obtain ⟨u, rfl⟩ := hx
+  have hprim := apply_apply_groupInverse_comp_add_comp_of_mem_ker h hQP hQ'
+    (hker.trans inf_le_right) (range_le_ker_iff.2 hQP (mem_range_self P u))
+  -- The harmonic part `Π (P u) = P (u - P' (Δ^# (P u)))` lies in the range of `P` and is killed by
+  -- `P'`, so it vanishes.
+  have hharm :
+      (ker (P ∘ₗ P' + Q' ∘ₗ Q)).projection (range (P ∘ₗ P' + Q' ∘ₗ Q)) h.symm (P u) = 0 := by
+    refine Submodule.disjoint_def.1 hP _ ⟨u - P' ((P ∘ₗ P' + Q' ∘ₗ Q).groupInverse h (P u)), ?_⟩
+      (hker (Submodule.projection_apply_mem h.symm (P u))).1
+    rw [map_sub, hprim, sub_sub_cancel]
+  rw [hprim, hharm, sub_zero]
+
+/-- **Uniqueness of the primitive.** Under the hypotheses of
+`LinearMap.apply_apply_groupInverse_comp_add_comp_of_mem_range`, if moreover the range of `P'`
+meets the kernel of `P` trivially, then `P' (Δ^# (P u))` is the only primitive of `P u` in the
+range of `P'`: every `u` in the range of `P'` satisfies `P' (Δ^# (P u)) = u`. -/
+theorem apply_groupInverse_comp_add_comp_apply_of_mem_range
+    (h : IsCompl (range (P ∘ₗ P' + Q' ∘ₗ Q)) (ker (P ∘ₗ P' + Q' ∘ₗ Q))) (hQP : Q ∘ₗ P = 0)
+    (hP : Disjoint (range P) (ker P')) (hP' : Disjoint (range P') (ker P))
+    (hQ' : Disjoint (range Q') (ker Q)) (hker : ker (P ∘ₗ P' + Q' ∘ₗ Q) ≤ ker P' ⊓ ker Q) {u : M₁}
+    (hu : u ∈ range P') :
+    P' ((P ∘ₗ P' + Q' ∘ₗ Q).groupInverse h (P u)) = u := by
+  have hprim := apply_apply_groupInverse_comp_add_comp_of_mem_range h hQP hP hQ' hker
+    (mem_range_self P u)
+  -- The difference of the two primitives lies in the range of `P'` and is killed by `P`.
+  rw [← sub_eq_zero]
+  refine Submodule.disjoint_def.1 hP' _ (sub_mem (mem_range_self P' _) hu) ?_
+  rw [mem_ker, map_sub, hprim, sub_self]
 
 end LinearMap

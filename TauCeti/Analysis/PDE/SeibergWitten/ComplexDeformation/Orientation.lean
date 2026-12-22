@@ -41,10 +41,11 @@ family `u` of `c` vectors of `C`, the element of the determinant line correspond
 frame of `C` is then the frame `1` of `H⁰` followed by the frame `(ω_u, ρ₀, -D_J ρ₀ / 2, …)` of
 `H⁺`: this is the complex orientation in the order `H¹`, then `H⁰ ⊕ H⁺`. For `S¹ × S¹ × S²`
 with its product Kähler structure and `J ∂_s = ∂_t`, `H¹` has the frame `(ds, dt)` with
-`J₁ ds = dt` and `H⁰ ⊕ H⁺` the frame `(1, ω_u)`. The identification of the kernel and the
-cokernel with harmonic forms (Hodge theory) is not done here; the statement takes the complement
-`C` as a hypothesis, as
-`TauCeti.SeibergWitten.sameRay_detLineEquivOfIsCompl_asdDeformationDetLineEquiv` does for `δ₀`.
+`J₁ ds = dt` and `H⁰ ⊕ H⁺` the frame `(1, ω_u)`. The statement here takes the complement `C` as a
+hypothesis, as `TauCeti.SeibergWitten.sameRay_detLineEquivOfIsCompl_asdDeformationDetLineEquiv`
+does for `δ₀`. The Hodge decomposition `Ω⁰ × Ω⁺ = δ_ω Ω¹ ⊕ ker δ_ω*` supplies `C = ker δ_ω*`, which
+meets the hypotheses on `C` when `ω` is closed
+(`TauCeti.Analysis.PDE.SeibergWitten.ComplexDeformation.Decomposition`).
 
 ## Main results
 

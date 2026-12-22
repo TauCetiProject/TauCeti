@@ -72,6 +72,8 @@ low-frequency blocks sum in `L^∞`
   `u` only modulo distributions with spectrum at the origin, and
   `TemperedDistribution.memHomogeneousBesov_of_isVanishingOn_fourier`: these lie in every
   `\dot B^s_{p,q}`.
+* `TemperedDistribution.memHomogeneousBesov_of_homogeneousLittlewoodPaleyBlock_eq_ite`: a
+  distribution with a single homogeneous block in `Lᵖ` lies in every `\dot B^s_{p,q}`.
 * `TemperedDistribution.MemHomogeneousBesov.mono`: `\dot B^s_{p,q} ⊆ \dot B^s_{p,q'}` for `q ≤ q'`.
 * `TemperedDistribution.MemHomogeneousBesov.of_lt_of_lt`:
   `\dot B^{s₀}_{p,q₀} ∩ \dot B^{s₁}_{p,q₁} ⊆ \dot B^s_{p,q}` for `s₀ < s < s₁` and every `q ≠ 0`.
@@ -92,6 +94,8 @@ low-frequency blocks sum in `L^∞`
   of the weighted block norms in `[0, ∞]`.
 * `TauCeti.HomogeneousBesovSpace.tsum_eNorm_weightedBlocks`: for `q = 1` the seminorm is the sum
   of the weighted block norms.
+* `TauCeti.HomogeneousBesovSpace.norm_eq_of_block_eq_zero`: an element with the single block
+  `Pₘ u` has seminorm `2^{ms} ‖Pₘ u‖_p`.
 * `TauCeti.HomogeneousBesovSpace.block_eq_fourierMultiplierCLM`: the blocks of an `L²` element of
   `\dot B^s_{2,q}` are its `L²` Fourier multiplier blocks.
 * `TauCeti.HomogeneousBesovSpace.exists_sum_fourierMultiplierCLM_block_eq`: the blocks of an element
@@ -214,6 +218,19 @@ theorem memHomogeneousBesov_iff_memℓp {u : 𝓢'(E, F)} {f : ℤ → Lp F p (v
     simp only [← hg, hf]
   rwa [hgf] at hmem
 
+/-- **A single homogeneous block.** If every homogeneous block `Pₖ u` other than `Pₘ u` vanishes and
+`Pₘ u` is an `Lᵖ` function, then `u ∈ \dot B^s_{p,q}` for every `s` and `q`. -/
+theorem memHomogeneousBesov_of_homogeneousLittlewoodPaleyBlock_eq_ite {u : 𝓢'(E, F)} {m : ℤ}
+    {f : Lp F p (volume : Measure E)}
+    (hu : ∀ k, homogeneousLittlewoodPaleyBlock F φ k u = if k = m then (f : 𝓢'(E, F)) else 0) :
+    u.MemHomogeneousBesov φ s p q := by
+  refine memHomogeneousBesov_iff.2 ⟨fun k ↦ if k = m then f else 0, fun k ↦ ?_, ?_⟩
+  · rw [hu k]
+    by_cases hk : k = m <;> simp [hk]
+  · refine (memℓp_zero ((Set.finite_singleton m).subset fun k hk ↦ ?_)).of_exponent_ge bot_le
+    by_contra hkm
+    exact hk (by simp [Set.mem_singleton_iff.not.1 hkm])
+
 theorem MemHomogeneousBesov.zero : (0 : 𝓢'(E, F)).MemHomogeneousBesov φ s p q :=
   ⟨0, fun j ↦ by simp⟩
 
@@ -222,13 +239,13 @@ theorem MemHomogeneousBesov.add {u v : 𝓢'(E, F)} (hu : u.MemHomogeneousBesov 
   obtain ⟨a, ha⟩ := hu
   obtain ⟨b, hb⟩ := hv
   refine ⟨a + b, fun j ↦ ?_⟩
-  rw [lp.coeFn_add, Pi.add_apply, Lp.toTemperedDistribution_add, ha, hb, map_add, smul_add]
+  rw [FunLike.coe_add, Pi.add_apply, Lp.toTemperedDistribution_add, ha, hb, map_add, smul_add]
 
 theorem MemHomogeneousBesov.smul {u : 𝓢'(E, F)} (hu : u.MemHomogeneousBesov φ s p q) (c : ℂ) :
     (c • u).MemHomogeneousBesov φ s p q := by
   obtain ⟨a, ha⟩ := hu
   refine ⟨c • a, fun j ↦ ?_⟩
-  rw [lp.coeFn_smul, Pi.smul_apply, Lp.toTemperedDistribution_smul, ha, map_smul, smul_comm]
+  rw [FunLike.coe_smul, Pi.smul_apply, Lp.toTemperedDistribution_smul, ha, map_smul, smul_comm]
 
 theorem MemHomogeneousBesov.neg {u : 𝓢'(E, F)} (hu : u.MemHomogeneousBesov φ s p q) :
     (-u).MemHomogeneousBesov φ s p q := by
@@ -504,7 +521,7 @@ instance : Sub (HomogeneousBesovSpace F φ s p q) where
 
 instance : SMul ℂ (HomogeneousBesovSpace F φ s p q) where
   smul c u := ⟨c • u.toDistr, c • u.weightedBlocks, fun j ↦ by
-    rw [lp.coeFn_smul, Pi.smul_apply, Lp.toTemperedDistribution_smul, u.coe_weightedBlocks_apply,
+    rw [FunLike.coe_smul, Pi.smul_apply, Lp.toTemperedDistribution_smul, u.coe_weightedBlocks_apply,
       map_smul, smul_comm]⟩
 
 instance : SMul ℕ (HomogeneousBesovSpace F φ s p q) where
@@ -629,7 +646,7 @@ theorem block_sub (u v : HomogeneousBesovSpace F φ s p q) (j : ℤ) :
 @[simp]
 theorem block_smul (c : ℂ) (u : HomogeneousBesovSpace F φ s p q) (j : ℤ) :
     (c • u).block j = c • u.block j := by
-  rw [block, block, weightedBlocks_smul, lp.coeFn_smul, Pi.smul_apply, smul_comm]
+  rw [block, block, weightedBlocks_smul, FunLike.coe_smul, Pi.smul_apply, smul_comm]
 
 /-- Elements of two homogeneous Besov spaces with the same tempered distribution and the same
 integrability exponent have the same blocks. -/
@@ -667,7 +684,7 @@ theorem weightedBlocks_eq_zero_iff (u : HomogeneousBesovSpace F φ s p q) :
     refine lp.ext <| funext fun j ↦ Lp.toTemperedDistribution_injective ?_
     simp only [coe_weightedBlocks_apply,
       homogeneousLittlewoodPaleyBlock_eq_zero_of_isVanishingOn_compl_zero φ h, smul_zero,
-      lp.coeFn_zero, Pi.zero_apply, Lp.toTemperedDistribution_zero]
+      FunLike.coe_zero, Pi.zero_apply, Lp.toTemperedDistribution_zero]
 
 section Seminormed
 
@@ -725,7 +742,7 @@ theorem eNorm_eq_tsum_rpow (hq : q ≠ ∞) (u : HomogeneousBesovSpace F φ s p 
     ‖u‖ₑ = (∑' j, ‖u.weightedBlocks j‖ₑ ^ q.toReal) ^ (1 / q.toReal) := by
   have hq₀ : 0 < q.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hq
   have hsum : Summable fun j ↦ ‖u.weightedBlocks j‖ ^ q.toReal :=
-    (memℓp_gen_iff hq₀).1 u.weightedBlocks.prop
+    (memℓp_gen_iff hq₀).1 u.weightedBlocks.memℓp
   rw [← ofReal_norm, ← norm_weightedBlocks, lp.norm_eq_tsum_rpow hq₀,
     ← ENNReal.ofReal_rpow_of_nonneg (tsum_nonneg fun _ ↦ by positivity) (by positivity),
     ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hsum]
@@ -738,7 +755,7 @@ extended real number. -/
 theorem tsum_eNorm_weightedBlocks (u : HomogeneousBesovSpace F φ s p 1) :
     ∑' j, ‖u.weightedBlocks j‖ₑ = ‖u‖ₑ := by
   have hsum : Summable fun j ↦ ‖u.weightedBlocks j‖ := by
-    simpa using (memℓp_gen_iff (by simp)).1 u.weightedBlocks.prop
+    simpa using (memℓp_gen_iff (by simp)).1 u.weightedBlocks.memℓp
   rw [← ofReal_norm, ← norm_weightedBlocks, lp.norm_eq_tsum_rpow (by simp)]
   simp only [ENNReal.toReal_one, Real.rpow_one, div_one]
   rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ norm_nonneg _) hsum]
@@ -749,6 +766,18 @@ theorem norm_eq_ciSup (u : HomogeneousBesovSpace F φ s p ∞) :
     ‖u‖ = ⨆ j : ℤ, 2 ^ (s * j) * ‖u.block j‖ := by
   rw [← norm_weightedBlocks, lp.norm_eq_ciSup]
   simp_rw [norm_weightedBlocks_apply]
+
+/-- **The seminorm of an element with a single block.** If every homogeneous block of `u` other
+than `Pₘ u` vanishes, then `‖u‖ = 2^{ms} ‖Pₘ u‖_p`, for every `q`. -/
+theorem norm_eq_of_block_eq_zero {u : HomogeneousBesovSpace F φ s p q} {m : ℤ}
+    (hu : ∀ k, k ≠ m → u.block k = 0) : ‖u‖ = 2 ^ (s * m) * ‖u.block m‖ := by
+  have h : u.weightedBlocks = lp.single q m (u.weightedBlocks m) := by
+    refine lp.ext (funext fun k ↦ ?_)
+    rcases eq_or_ne k m with rfl | hk
+    · rw [lp.single_apply_self]
+    · rw [lp.single_apply_ne _ _ _ hk, weightedBlocks_apply, hu k hk, smul_zero]
+  rw [← norm_weightedBlocks, h, lp.norm_single (zero_lt_one.trans_le Fact.out),
+    norm_weightedBlocks_apply]
 
 /-- **The null space of the homogeneous Besov seminorm.** `‖u‖ = 0` exactly when the Fourier
 transform of `u` vanishes on `E \ {0}`, that is, when `u` has spectrum at the origin, as a
@@ -846,7 +875,7 @@ private theorem exists_norm_le_of_toDistr_eq_of_exponent_le (hpr : p ≤ r) :
   obtain ⟨g, hg, hgf⟩ := hB j u.toDistr (u.block j) (coe_block u j).symm
   have hvg : v.block j = g := Lp.toTemperedDistribution_injective <| by
     simp only [coe_block, ← h, hg]
-  rw [norm_weightedBlocks_apply, hvg, lp.coeFn_smul, Pi.smul_apply, norm_smul,
+  rw [norm_weightedBlocks_apply, hvg, FunLike.coe_smul, Pi.smul_apply, norm_smul,
     Complex.norm_of_nonneg hC, norm_weightedBlocks_apply,
     ← Real.rpow_sub_mul_mul_rpow_mul two_pos s (Module.finrank ℝ E * (p.toReal⁻¹ - r.toReal⁻¹)) j]
   exact (mul_le_mul_of_nonneg_left hgf (by positivity)).trans_eq (by ring)
@@ -899,17 +928,17 @@ private theorem exists_norm_toHomogeneousBesovSpace_of_bump_le (φ' : ContDiffBu
   refine ⟨K * (2 * L), fun u ↦ ?_⟩
   obtain ⟨f', hf', hle⟩ := hKL u.block fun k ↦ (coe_block u k).symm
   -- The weighted block norms of `u`, and their window sums, as elements of `ℓ^q(ℤ)`.
-  set b := lp.normSeq u.weightedBlocks
+  set b := lp.toNorm u.weightedBlocks
   obtain ⟨w, hw, hwn⟩ := lp.exists_eq_sum_Ico_add_and_norm_le b L
   obtain ⟨v, hv, hvn⟩ := exists_toDistr_eq_and_norm_le_of_homogeneousLittlewoodPaleyBlock_eq f'
     (K • w) hf' fun j ↦ by
-      rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, hw]
-      simpa only [b, lp.normSeq_apply, norm_weightedBlocks_apply] using hle j
+      rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hw]
+      simpa only [b, lp.coe_toNorm, norm_weightedBlocks_apply] using hle j
   rw [← ext (hv.trans (MemHomogeneousBesov.toDistr_toHomogeneousBesovSpace _).symm)]
   calc ‖v‖ ≤ ‖K • w‖ := hvn
     _ = K * ‖w‖ := by rw [norm_smul, Real.norm_of_nonneg hK]
     _ ≤ K * (2 * L * ‖b‖) := by gcongr
-    _ = K * (2 * L) * ‖u‖ := by rw [lp.norm_normSeq, norm_weightedBlocks, mul_assoc K]
+    _ = K * (2 * L) * ‖u‖ := by rw [lp.norm_toNorm, norm_weightedBlocks, mul_assoc K]
 
 variable (F) in
 /-- **Independence of the bump function.** The homogeneous Besov spaces `\dot B^s_{p,q}` built

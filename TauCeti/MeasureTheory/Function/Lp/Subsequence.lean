@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
-import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+public import Mathlib.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.LpSeminorm.AeEq
 import TauCeti.Topology.Compactness.SigmaCompact
@@ -31,8 +32,14 @@ overlap, and are glued along the exhaustion
 
 * `TauCeti.exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure`: a sequence relatively compact
   in `Lᵖ(K)` for every compact `K ⊆ Ω` has a subsequence converging in `Lᵖ_loc(Ω)`.
+* `TauCeti.exists_subseq_tendsto_setLIntegral_enorm_sub_of_isCompact_closure`: the same for
+  `p = 1`, with the convergence written as set integrals and a locally integrable limit.
+* `TauCeti.exists_subseq_ae_tendsto_of_tendsto_setLIntegral_enorm_sub`: in a σ-compact space, a
+  sequence converging in `L¹_loc` has an almost everywhere convergent subsequence.
 * `TauCeti.ae_norm_le_of_tendsto_setLIntegral_enorm_sub`: an almost everywhere bound on the norms
   passes to a limit in `L¹_loc`.
+* `TauCeti.tendsto_setAverage_of_tendsto_setLIntegral_enorm_sub`: convergence in `L¹_loc` gives
+  convergence of the averages over every set contained in a compact subset of the domain.
 -/
 
 public section
@@ -99,22 +106,92 @@ theorem exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure (hΩ : IsOpen Ω)
       _ = eLpNorm (u (φ j) - ⇑(a m)) p (μ.restrict (L m)) :=
           eLpNorm_congr_ae (EventuallyEq.rfl.sub (hva m))
 
+/-- **Sequential compactness in `L¹_loc`, with set integrals.** Let `Ω` be open, and let `u n` be
+a sequence of functions integrable on every compact `K ⊆ Ω` whose classes form a relatively
+compact subset of `L¹(K)` for every such `K`. Then there are a function `v`, locally integrable on
+`Ω`, and a subsequence `u ∘ φ` with `∫_K ‖u (φ j) - v‖ → 0` for every compact `K ⊆ Ω`. -/
+theorem exists_subseq_tendsto_setLIntegral_enorm_sub_of_isCompact_closure (hΩ : IsOpen Ω)
+    (hu : ∀ n K, IsCompact K → K ⊆ Ω → IntegrableOn (u n) K μ)
+    (hcpt : ∀ K, IsCompact K → K ⊆ Ω →
+      IsCompact (closure {f : Lp F 1 (μ.restrict K) | ∃ n, f =ᵐ[μ.restrict K] u n})) :
+    ∃ v : X → F, LocallyIntegrableOn v Ω μ ∧ ∃ φ : ℕ → ℕ, StrictMono φ ∧
+      ∀ K, IsCompact K → K ⊆ Ω →
+        Tendsto (fun j => ∫⁻ x in K, ‖u (φ j) x - v x‖ₑ ∂μ) atTop (𝓝 0) := by
+  obtain ⟨v, hv, φ, hφ, hlim⟩ := exists_subseq_tendsto_eLpNorm_sub_of_isCompact_closure hΩ
+    (fun n K hK hKΩ => memLp_one_iff_integrable.2 (hu n K hK hKΩ)) hcpt
+  refine ⟨v, (locallyIntegrableOn_iff hΩ.isLocallyClosed).2 fun K hKΩ hK =>
+    memLp_one_iff_integrable.1 (hv K hK hKΩ), φ, hφ, fun K hK hKΩ =>
+      (hlim K hK hKΩ).congr fun j => ?_⟩
+  rw [eLpNorm_one_eq_lintegral_eNorm ((hu _ K hK hKΩ).aestronglyMeasurable.sub
+    (hv K hK hKΩ).aestronglyMeasurable)]
+  simp only [Pi.sub_apply]
+
+omit [T2Space X] [LocallyCompactSpace X] [SecondCountableTopology X] [OpensMeasurableSpace X] in
+/-- **Convergence in `L¹_loc` gives an almost everywhere convergent subsequence.** In a σ-compact
+space, if `∫_K ‖u n - v‖ → 0` for every compact `K`, then a subsequence of `u n` converges to `v`
+almost everywhere. -/
+theorem exists_subseq_ae_tendsto_of_tendsto_setLIntegral_enorm_sub [SigmaCompactSpace X]
+    {v : X → F} (hu : ∀ n, AEStronglyMeasurable (u n) μ) (hv : AEStronglyMeasurable v μ)
+    (hlim : ∀ K, IsCompact K → Tendsto (fun n => ∫⁻ x in K, ‖u n x - v x‖ₑ ∂μ) atTop (𝓝 0)) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ x ∂μ, Tendsto (fun j => u (φ j) x) atTop (𝓝 (v x)) := by
+  -- Along the subsequence, the error on the `m`-th set of the compact exhaustion is below `2⁻ᵐ`.
+  obtain ⟨φ, hφ, hφL⟩ := extraction_forall_of_eventually fun m =>
+    (hlim _ (isCompact_compactCovering X m)).eventually_lt_const
+      (ENNReal.pow_pos (ENNReal.inv_pos.2 ENNReal.ofNat_ne_top) m : (0 : ℝ≥0∞) < 2⁻¹ ^ m)
+  refine ⟨φ, hφ, ?_⟩
+  have hL (m : ℕ) : ∀ᵐ x ∂μ.restrict (compactCovering X m),
+      Tendsto (fun j => u (φ j) x) atTop (𝓝 (v x)) := by
+    -- On the `m`-th set the errors from the `m`-th on have summable integrals, so they are
+    -- summable, hence tend to zero, almost everywhere.
+    have hmeas (j : ℕ) : AEMeasurable (fun x => ‖u (φ (j + m)) x - v x‖ₑ)
+        (μ.restrict (compactCovering X m)) :=
+      ((hu _).sub hv).eNorm.restrict
+    have hsum : ∫⁻ x in compactCovering X m, ∑' j, ‖u (φ (j + m)) x - v x‖ₑ ∂μ ≠ ∞ := by
+      rw [lintegral_tsum hmeas]
+      refine ne_top_of_le_ne_top (b := ∑' j : ℕ, (2⁻¹ : ℝ≥0∞) ^ j) ?_ (tsum_le_tsum fun j => ?_)
+      · rw [ENNReal.tsum_geometric, ENNReal.one_sub_inv_two, inv_inv]
+        exact ENNReal.ofNat_ne_top
+      · calc ∫⁻ x in compactCovering X m, ‖u (φ (j + m)) x - v x‖ₑ ∂μ
+            ≤ ∫⁻ x in compactCovering X (j + m), ‖u (φ (j + m)) x - v x‖ₑ ∂μ :=
+              lintegral_mono_set (compactCovering_subset X (Nat.le_add_left m j))
+          _ ≤ 2⁻¹ ^ (j + m) := (hφL (j + m)).le
+          _ ≤ 2⁻¹ ^ j := pow_le_pow_right_of_le_one (ENNReal.inv_le_one.2 one_le_two)
+              (Nat.le_add_right j m)
+    filter_upwards [ae_lt_top' (AEMeasurable.tsum hmeas) hsum] with x hx
+    rw [← tendsto_add_atTop_iff_nat m, tendsto_iff_edist_tendsto_0]
+    simpa only [eDist_eq_eNorm_sub] using ENNReal.tendsto_atTop_zero_of_tsum_ne_top hx.ne
+  have h := (ae_restrict_iUnion_iff (compactCovering X)
+    fun x => Tendsto (fun j => u (φ j) x) atTop (𝓝 (v x))).2 hL
+  rwa [iUnion_compactCovering, Measure.restrict_univ] at h
+
 omit [T2Space X] [LocallyCompactSpace X] [SecondCountableTopology X] [OpensMeasurableSpace X] in
 /-- **An almost everywhere bound passes to limits in `L¹_loc`.** In a σ-compact space, if
 `‖u n x‖ ≤ Λ` almost everywhere for every `n` and `∫_K ‖u n - v‖ → 0` for every compact `K`, then
-`‖v x‖ ≤ Λ` almost everywhere. On each compact set a subsequence converges almost everywhere. -/
+`‖v x‖ ≤ Λ` almost everywhere. -/
 theorem ae_norm_le_of_tendsto_setLIntegral_enorm_sub [SigmaCompactSpace X] {v : X → F}
     (hu : ∀ n, AEStronglyMeasurable (u n) μ) (hv : AEStronglyMeasurable v μ) {Λ : ℝ}
     (hΛ : ∀ n, ∀ᵐ x ∂μ, ‖u n x‖ ≤ Λ)
     (hlim : ∀ K, IsCompact K → Tendsto (fun n => ∫⁻ x in K, ‖u n x - v x‖ₑ ∂μ) atTop (𝓝 0)) :
     ∀ᵐ x ∂μ, ‖v x‖ ≤ Λ := by
-  have hK (m : ℕ) : ∀ᵐ x ∂μ.restrict (compactCovering X m), ‖v x‖ ≤ Λ := by
-    obtain ⟨ns, -, hns⟩ := exists_subseq_ae_tendsto_of_tendsto_lintegral_enorm_sub
-      (μ := μ.restrict (compactCovering X m)) (fun n => (hu n).restrict) hv.restrict
-      (hlim _ (isCompact_compactCovering X m))
-    filter_upwards [hns, ae_all_iff.2 fun i => ae_restrict_of_ae (hΛ (ns i))] with x hx hxΛ
-    exact le_of_tendsto' hx.norm hxΛ
-  have h := (ae_restrict_iUnion_iff (compactCovering X) fun x => ‖v x‖ ≤ Λ).2 hK
-  rwa [iUnion_compactCovering, Measure.restrict_univ] at h
+  obtain ⟨φ, -, hφ⟩ := exists_subseq_ae_tendsto_of_tendsto_setLIntegral_enorm_sub hu hv hlim
+  filter_upwards [hφ, ae_all_iff.2 fun j => hΛ (φ j)] with x hx hxΛ
+  exact le_of_tendsto' hx.norm hxΛ
+
+/-- **Averages converge under convergence in `L¹_loc`.** If `f i → g` in `L¹_loc(U)`, that is,
+`∫⁻ x in K, ‖f i x - g x‖ₑ ∂μ → 0` for every compact `K ⊆ U`, then the averages of `f i` over any
+set `s` contained in a compact subset of `U` converge to the average of `g` over `s`. -/
+theorem tendsto_setAverage_of_tendsto_setLIntegral_enorm_sub {Y E : Type*} [TopologicalSpace Y]
+    [MeasurableSpace Y] {ν : Measure Y} [NormedAddCommGroup E] [NormedSpace ℝ E] {ι : Type*}
+    {l : Filter ι} {f : ι → Y → E} {g : Y → E} {U K s : Set Y}
+    (hf : ∀ i, LocallyIntegrableOn (f i) U ν) (hg : LocallyIntegrableOn g U ν)
+    (hlim : ∀ K, IsCompact K → K ⊆ U → Tendsto (fun i ↦ ∫⁻ x in K, ‖f i x - g x‖ₑ ∂ν) l (𝓝 0))
+    (hK : IsCompact K) (hKU : K ⊆ U) (hsK : s ⊆ K) :
+    Tendsto (fun i ↦ ⨍ x in s, f i x ∂ν) l (𝓝 (⨍ x in s, g x ∂ν)) := by
+  simp only [setAverage_eq]
+  refine Tendsto.const_smul (tendsto_integral_of_L1 _
+    ((hg.integrableOn_compact_subset hKU hK).mono_set hsK).aestronglyMeasurable
+    (.of_forall fun i ↦ ((hf i).integrableOn_compact_subset hKU hK).mono_set hsK) ?_) _
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds (hlim _ hK hKU)
+    (fun _ ↦ zero_le) fun _ ↦ lintegral_mono_set hsK
 
 end TauCeti

@@ -57,6 +57,8 @@ theorem.
 * `TauCeti.absoluteLogHeightAff_eq_logHeightAff_div`: over a number field `K`,
   `h_aff(x) = Height.logHeightAff x / [K : ℚ]`.
 * `TauCeti.absoluteLogHeightAff_fin_one`: `h_aff(x) = h(x)` for a one-element tuple.
+* `TauCeti.absLogHeight₁_le_absoluteLogHeightAff`: `h(x i) ≤ h_aff(x)` for a tuple of algebraic
+  numbers.
 
 ## References
 
@@ -394,6 +396,20 @@ theorem absoluteLogHeightAff_fin_one (x : F) : absoluteLogHeightAff ![x] = absLo
     fin_cases i <;> rfl
   rw [absoluteLogHeightAff_def, h, absoluteProjectiveTupleHeight_comp_equiv, absLogHeight₁,
     absMulHeight₁_eq_absoluteProjectiveTupleHeight]
+
+/-- Each coordinate of a tuple of algebraic numbers has absolute logarithmic height at most the
+absolute affine logarithmic height of the tuple: `h(x i) ≤ h(1 : x₁ : … : xₙ)`. This is the
+absolute form of `Height.logHeight₁_le_logHeightAff`. Together with
+`TauCeti.absoluteLogHeightAff_le_scalarSumHeight` it gives
+`max_i h(x i) ≤ h(1 : x₁ : … : xₙ) ≤ ∑ i, h(x i)`. The algebraicity hypothesis is needed because a
+tuple with a transcendental coordinate has the junk height `0`. -/
+theorem absLogHeight₁_le_absoluteLogHeightAff {x : Fin n → F} (hx : ∀ i, IsAlgebraic ℚ (x i))
+    (i : Fin n) : absLogHeight₁ (x i) ≤ absoluteLogHeightAff x := by
+  obtain ⟨K, _, y, rfl⟩ := exists_numberField_comp hx
+  rw [absoluteLogHeightAff_comp, absoluteLogHeightAff_eq_logHeightAff_div, Function.comp_apply,
+    absLogHeight₁_map, absLogHeight₁_eq_div]
+  gcongr
+  exact logHeight₁_le_logHeightAff y i
 
 end Affine
 

@@ -42,8 +42,12 @@ operator of `C'` is this product `s χ * s (χ + ι)`
 (`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`, matching
 `TauCeti.coverTwistSign_ker_domRestrict`). For the characters of a double cover that are not
 restrictions it is not `-1`, so it is the prescribed `+` at nondegenerate data
-(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker`); for covers of
-higher degree the identification is not proved here. At the level of kernels, the
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_ne_neg_one_of_eq_map_ker`). For covers
+whose degree is a power of two, every nondegenerate twisted determinant sign is the prescribed one
+(`TauCeti.torusTwistSign_eq_coverTwistSign_of_relIndex_eq_two_pow`, read through
+`TauCeti.coverTwistSign_addSubgroupOf` for a cover given by a sublattice), and with the covers of
+odd degree this gives every finite cover (`TauCeti.torusTwistSign_eq_coverTwistSign`). At the
+level of kernels, the
 splitting is proved for double covers in
 `TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DoubleCover`
 (`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker_of_domRestrict`), and for covers of
@@ -119,6 +123,7 @@ The resulting invariance of the weighted count is
 
 ## Main results
 
+* `TauCeti.coverTwistSign_map_addEquiv`: transport of the signs along an isomorphism of groups.
 * `TauCeti.coverTwistSign_domRestrict`: the sign of a restriction as a product over the sign
   characters vanishing on the cover.
 * `TauCeti.coverTwistSign_coverTwistSign`: covers of covers.
@@ -162,6 +167,47 @@ noncomputable def coverTwistSign (H : AddSubgroup Λ) (s : (Λ →+ ZMod 2) → 
 theorem coverTwistSign_def (H : AddSubgroup Λ) (s : (Λ →+ ZMod 2) → SignType)
     (φ : H →+ ZMod 2) :
     coverTwistSign H s φ = ∏ᶠ χ ∈ {χ : Λ →+ ZMod 2 | χ.domRestrict H = φ}, s χ := (rfl)
+
+/-- **Covers given by nested subgroups.** When `H ≤ K` are subgroups of an ambient group, such as
+the lattices of a torus `ℂ ⧸ K` and of its cover `ℂ ⧸ H`, the sign that `K` prescribes to a sign
+character `φ` of `H`, read on `H.addSubgroupOf K`, is the product of the signs of the sign
+characters of `K` whose composite with the inclusion `H → K` is `φ`. -/
+theorem coverTwistSign_addSubgroupOf {H K : AddSubgroup Λ} (h : H ≤ K)
+    (s : (K →+ ZMod 2) → SignType) (φ : H →+ ZMod 2) :
+    coverTwistSign (H.addSubgroupOf K) s
+        (φ.comp (AddSubgroup.addSubgroupOfEquivOfLe h).toAddMonoidHom) =
+      ∏ᶠ χ ∈ {χ : K →+ ZMod 2 | χ.comp (AddSubgroup.inclusion h) = φ}, s χ := by
+  rw [coverTwistSign_def]
+  congr! 3 with χ
+  rw [Set.mem_ofPred_eq, Set.mem_ofPred_eq, AddMonoidHom.ext_iff, AddMonoidHom.ext_iff,
+    (AddSubgroup.addSubgroupOfEquivOfLe h).surjective.forall]
+  exact forall_congr' fun x ↦ by simp [AddSubgroup.inclusion]
+
+/-- **Transport along an isomorphism.** An isomorphism `f : Λ ≃+ Λ'`, such as a basis
+`ℤ × ℤ ≃+ Λ` of the lattice of a torus, carries a subgroup `H` of `Λ` to the subgroup `H.map f` of
+`Λ'`. The signs of the cover given by `H.map f`, for signs `s` on the sign characters of `Λ'`, are
+those of the cover given by `H` for the transported signs `χ ↦ s (χ ∘ f⁻¹)`, with the sign
+characters of `H.map f` read on `H` through `f`. -/
+theorem coverTwistSign_map_addEquiv {Λ' : Type*} [AddCommGroup Λ'] (f : Λ ≃+ Λ')
+    (H : AddSubgroup Λ) (s : (Λ' →+ ZMod 2) → SignType) (φ : H.map (f : Λ →+ Λ') →+ ZMod 2) :
+    coverTwistSign (H.map (f : Λ →+ Λ')) s φ =
+      coverTwistSign H (fun χ ↦ s (χ.comp f.symm.toAddMonoidHom))
+        (φ.comp (f.addSubgroupMap H).toAddMonoidHom) := by
+  -- A sign character `χ` of `Λ` restricts to `φ ∘ f` on `H` exactly when `χ ∘ f⁻¹` restricts to
+  -- `φ` on `H.map f`.
+  have hres (χ : Λ →+ ZMod 2) : (χ.comp f.symm.toAddMonoidHom).domRestrict (H.map (f : Λ →+ Λ')) =
+      φ ↔ χ.domRestrict H = φ.comp (f.addSubgroupMap H).toAddMonoidHom := by
+    rw [AddMonoidHom.ext_iff, AddMonoidHom.ext_iff, (f.addSubgroupMap H).surjective.forall]
+    exact forall_congr' fun x ↦ by simp
+  have hbij : Set.BijOn (fun χ : Λ →+ ZMod 2 ↦ χ.comp f.symm.toAddMonoidHom)
+      {χ | χ.domRestrict H = φ.comp (f.addSubgroupMap H).toAddMonoidHom}
+      {χ' | χ'.domRestrict (H.map (f : Λ →+ Λ')) = φ} := by
+    set E := f.addMonoidHomCongrLeftEquiv (N := ZMod 2)
+    refine ⟨fun χ hχ ↦ (hres χ).2 hχ, E.injective.injOn, fun χ' hχ' ↦
+      ⟨E.symm χ', (hres _).1 ?_, E.apply_symm_apply χ'⟩⟩
+    rwa [← E.apply_symm_apply χ'] at hχ'
+  rw [coverTwistSign_def, coverTwistSign_def]
+  exact (finprod_mem_eq_of_bijOn _ hbij fun _ _ ↦ rfl).symm
 
 /-- A sign character of the cover that is not the restriction of a sign character of `C` has sign
 `+`. -/

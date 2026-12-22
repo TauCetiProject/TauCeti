@@ -5,37 +5,36 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.MvPowerSeries
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Monomial
-public import TauCeti.RingTheory.MvPowerSeries.Rename
 public import TauCeti.RingTheory.MvPowerSeries.Symmetric
 import TauCeti.Data.Finsupp.Fin
 
 /-!
 # The symmetric functions as symmetric power series
 
-A symmetric function over a commutative semiring `R` is a compatible family of symmetric
-polynomials, one in each finite alphabet `Fin d`. Reading all of them at once gives a power series
-in the countably many variables `x₀, x₁, …`: its coefficient at an exponent vector `s : ℕ →₀ ℕ` is
-the coefficient of the same monomial in the specialization to any alphabet `Fin d` containing the
-support of `s`. The compatibility of the specializations is what makes this independent of `d`.
-This is the classical description of `Λ_R` as the ring of symmetric power series of bounded degree.
+A symmetric function over a commutative semiring `R` is a compatible family of symmetric polynomials
+of bounded degree, one in each finite alphabet `Fin d`. Reading all of them at once gives a power
+series in the countably many variables `x₀, x₁, …`: its coefficient at an exponent vector
+`s : ℕ →₀ ℕ` is the coefficient of the same monomial in the specialization to any alphabet `Fin d`
+containing the support of `s`. The compatibility of the specializations is what makes this
+independent of `d`. This is the classical description of `Λ_R` as the ring of symmetric power series
+of bounded degree.
 
-The map is the algebra homomorphism `TauCeti.SymmetricFunction.toMvPowerSeries R`. It is
-characterized by `TauCeti.SymmetricFunction.killCompl_toMvPowerSeries`: setting the variables
-`x_d, x_(d+1), …` to zero turns it into the specialization to `d` variables. Since a power series in
-the variables `ℕ` is determined by these restrictions
-(`MvPowerSeries.ext_killCompl_finValEmbedding`), the algebra laws of the power series map are those
-of the specializations.
+The map is the algebra homomorphism `TauCeti.SymmetricFunction.toMvPowerSeries R`, the restriction
+to `Λ_R` of the power series map `TauCeti.QuasisymmetricFunction.toMvPowerSeries R` of the ring of
+quasisymmetric functions. It is characterized by
+`TauCeti.SymmetricFunction.killCompl_toMvPowerSeries`: setting the variables `x_d, x_(d+1), …` to
+zero turns it into the specialization to `d` variables.
 
-The map is injective, since the specializations detect equality. Its image is the set of power
-series that are symmetric (`MvPowerSeries.IsSymmetric`: invariant under every permutation of the
-variables) and of bounded degree (all coefficients vanish above some total degree). A symmetric
-power series of bounded degree is the finite combination of the monomial symmetric functions `m_μ`
-with its own coefficients at the sorted monomials, since `m_μ` becomes the sum of the monomials
-whose nonzero exponents are the parts of `μ`
-(`TauCeti.SymmetricFunction.coeff_toMvPowerSeries_of_stableMsymm`). Over a commutative ring the
-coefficients of the power series of `x` are therefore the coordinates of `x` in the monomial basis
-(`TauCeti.SymmetricFunction.coeff_toMvPowerSeries`).
+The map is injective, and its image is the set of power series that are symmetric
+(`MvPowerSeries.IsSymmetric`: invariant under every permutation of the variables) and of bounded
+degree (all coefficients vanish above some total degree). A symmetric power series of bounded degree
+is the finite combination of the monomial symmetric functions `m_μ` with its own coefficients at the
+sorted monomials, since `m_μ` becomes the sum of the monomials whose nonzero exponents are the parts
+of `μ` (`TauCeti.SymmetricFunction.coeff_toMvPowerSeries_of_stableMsymm`). Over a commutative ring
+the coefficients of the power series of `x` are therefore the coordinates of `x` in the monomial
+basis (`TauCeti.SymmetricFunction.coeff_toMvPowerSeries`).
 
 The comparison of the specializations along the inclusions `Fin d → Fin e` is
 `TauCeti.SymmetricFunction.killCompl_specialization`, and their symmetry is
@@ -55,6 +54,8 @@ symmetric function.
   `TauCeti.SymmetricFunction.coeff_embDomain_toMvPowerSeries`: the power series restricts to every
   specialization, so its coefficient at a monomial in `x₀, …, x_(d-1)` is the coefficient in the
   specialization to `d` variables.
+* `TauCeti.SymmetricFunction.toMvPowerSeries_toQuasisymmetricFunction`: a symmetric function
+  and the quasisymmetric function it defines have the same power series.
 * `TauCeti.SymmetricFunction.toMvPowerSeries_injective`: the map is injective.
 * `TauCeti.SymmetricFunction.isSymmetric_toMvPowerSeries`,
   `TauCeti.SymmetricFunction.homogeneousComponent_toMvPowerSeries`: the image is symmetric, and the
@@ -87,71 +88,25 @@ section CommSemiring
 
 variable {R : Type*} [CommSemiring R]
 
-/-- The coefficient of a monomial in a specialization depends only on the monomial, read in the
-variables `ℕ`, and not on the alphabet. -/
-private theorem coeff_specialization_eq_of_embDomain_eq {d e : ℕ} (x : SymmetricFunction R)
-    {s : Fin d →₀ ℕ} {t : Fin e →₀ ℕ}
-    (h : s.embDomain Fin.valEmbedding = t.embDomain Fin.valEmbedding) :
-    (specialization R d x).coeff s = (specialization R e x).coeff t := by
-  rw [← killCompl_specialization (le_max_left d e) x,
-    ← killCompl_specialization (le_max_right d e) x, coeff_killCompl, coeff_killCompl]
-  congr 1
-  refine Finsupp.embDomain_injective (Fin.valEmbedding (n := max d e)) ?_
-  have hval {k : ℕ} (hk : k ≤ max d e) :
-      ⇑(Fin.valEmbedding (n := max d e)) ∘ Fin.castLE hk = Fin.valEmbedding :=
-    funext fun i => Fin.val_castLE hk i
-  simp only [Finsupp.embDomain_eq_mapDomain, ← Finsupp.mapDomain_comp, hval] at h ⊢
-  exact h
-
-/-- Implementation of `TauCeti.SymmetricFunction.toMvPowerSeries`: the coefficient at `s` is read in
-the specialization to the smallest initial segment of `ℕ` containing the support of `s`. -/
-private noncomputable def toMvPowerSeriesFun (x : SymmetricFunction R) : MvPowerSeries ℕ R :=
-  fun s => (specialization R (s.support.sup (· + 1)) x).coeff
-    (s.comapDomain Fin.valEmbedding Fin.valEmbedding.injective.injOn)
-
-/-- A power series is a function on exponent vectors, and its coefficient at `s` is its value at
-`s`, so the coefficients of `toMvPowerSeriesFun x` are its defining values. -/
-private theorem coeff_toMvPowerSeriesFun (x : SymmetricFunction R) (s : ℕ →₀ ℕ) :
-    MvPowerSeries.coeff s (toMvPowerSeriesFun x) =
-      (specialization R (s.support.sup (· + 1)) x).coeff
-        (s.comapDomain Fin.valEmbedding Fin.valEmbedding.injective.injOn) :=
-  rfl
-
-private theorem coeff_embDomain_toMvPowerSeriesFun {d : ℕ} (x : SymmetricFunction R)
-    (t : Fin d →₀ ℕ) :
-    MvPowerSeries.coeff (t.embDomain Fin.valEmbedding) (toMvPowerSeriesFun x) =
-      (specialization R d x).coeff t := by
-  rw [coeff_toMvPowerSeriesFun]
-  refine coeff_specialization_eq_of_embDomain_eq x (Finsupp.embDomain_comapDomain ?_)
-  intro i hi
-  exact ⟨⟨i, Nat.lt_of_succ_le (Finset.le_sup (f := (· + 1)) hi)⟩, rfl⟩
-
-private theorem killCompl_toMvPowerSeriesFun (d : ℕ) (x : SymmetricFunction R) :
-    MvPowerSeries.killCompl Fin.valEmbedding (toMvPowerSeriesFun x) =
-      (specialization R d x : MvPowerSeries (Fin d) R) := by
-  ext t
-  rw [MvPowerSeries.coeff_killCompl, coeff_embDomain_toMvPowerSeriesFun, MvPolynomial.coeff_coe]
-
 variable (R) in
 /-- **The power series of a symmetric function**: the algebra homomorphism from the ring `Λ_R` of
 symmetric functions to the power series in the variables `x₀, x₁, …` whose coefficient at a
 monomial is the coefficient of the same monomial in the specialization to any finite alphabet
-containing its variables (`TauCeti.SymmetricFunction.coeff_embDomain_toMvPowerSeries`). -/
-noncomputable def toMvPowerSeries : SymmetricFunction R →ₐ[R] MvPowerSeries ℕ R where
-  toFun := toMvPowerSeriesFun
-  map_one' := MvPowerSeries.ext_killCompl_finValEmbedding fun d => by
-    rw [killCompl_toMvPowerSeriesFun, map_one, map_one, MvPolynomial.coe_one]
-  map_mul' x y := MvPowerSeries.ext_killCompl_finValEmbedding fun d => by
-    rw [map_mul, killCompl_toMvPowerSeriesFun, killCompl_toMvPowerSeriesFun,
-      killCompl_toMvPowerSeriesFun, map_mul, MvPolynomial.coe_mul]
-  map_zero' := MvPowerSeries.ext_killCompl_finValEmbedding fun d => by
-    rw [killCompl_toMvPowerSeriesFun, map_zero, map_zero, MvPolynomial.coe_zero]
-  map_add' x y := MvPowerSeries.ext_killCompl_finValEmbedding fun d => by
-    rw [map_add, killCompl_toMvPowerSeriesFun, killCompl_toMvPowerSeriesFun,
-      killCompl_toMvPowerSeriesFun, map_add, MvPolynomial.coe_add]
-  commutes' r := MvPowerSeries.ext_killCompl_finValEmbedding fun d => by
-    rw [killCompl_toMvPowerSeriesFun, AlgHom.commutes, AlgHom.commutes, MvPolynomial.algebraMap_eq,
-      MvPolynomial.coe_C, MvPowerSeries.c_eq_algebraMap]
+containing its variables (`TauCeti.SymmetricFunction.coeff_embDomain_toMvPowerSeries`). It is the
+power series of the symmetric function viewed as a quasisymmetric function
+(`TauCeti.SymmetricFunction.toMvPowerSeries_toQuasisymmetricFunction`). -/
+noncomputable def toMvPowerSeries : SymmetricFunction R →ₐ[R] MvPowerSeries ℕ R :=
+  (QuasisymmetricFunction.toMvPowerSeries R).comp (toQuasisymmetricFunction R)
+
+/-- **The inclusion `ι` of the symmetric into the quasisymmetric functions commutes with the power
+series**: a symmetric function and the quasisymmetric function it defines have the same power
+series. -/
+@[simp]
+theorem toMvPowerSeries_toQuasisymmetricFunction
+    (x : SymmetricFunction R) :
+    QuasisymmetricFunction.toMvPowerSeries R (toQuasisymmetricFunction R x) =
+      toMvPowerSeries R x := by
+  rw [toMvPowerSeries, AlgHom.comp_apply]
 
 /-- **The power series of a symmetric function restricts to its specializations**: setting the
 variables `x_d, x_(d+1), …` to zero gives the specialization to `d` variables. Together with
@@ -159,8 +114,9 @@ variables `x_d, x_(d+1), …` to zero gives the specialization to `d` variables.
 @[simp]
 theorem killCompl_toMvPowerSeries (d : ℕ) (x : SymmetricFunction R) :
     MvPowerSeries.killCompl Fin.valEmbedding (toMvPowerSeries R x) =
-      (specialization R d x : MvPowerSeries (Fin d) R) :=
-  killCompl_toMvPowerSeriesFun d x
+      (specialization R d x : MvPowerSeries (Fin d) R) := by
+  rw [← toMvPowerSeries_toQuasisymmetricFunction,
+    QuasisymmetricFunction.killCompl_toMvPowerSeries, specialization_toQuasisymmetricFunction]
 
 /-- **The coefficients of the power series of a symmetric function**: the coefficient at a
 monomial in the variables `x₀, …, x_(d-1)` is its coefficient in the specialization to `d`
@@ -168,13 +124,14 @@ variables. -/
 @[simp]
 theorem coeff_embDomain_toMvPowerSeries {d : ℕ} (x : SymmetricFunction R) (t : Fin d →₀ ℕ) :
     MvPowerSeries.coeff (t.embDomain Fin.valEmbedding) (toMvPowerSeries R x) =
-      (specialization R d x).coeff t :=
-  coeff_embDomain_toMvPowerSeriesFun x t
+      (specialization R d x).coeff t := by
+  rw [← toMvPowerSeries_toQuasisymmetricFunction,
+    QuasisymmetricFunction.coeff_embDomain_toMvPowerSeries, specialization_toQuasisymmetricFunction]
 
 /-- **A symmetric function is determined by its power series.** -/
-theorem toMvPowerSeries_injective : Function.Injective (toMvPowerSeries R) := fun x y h =>
-  ext_specialization fun d => MvPolynomial.coe_injective _ _ <| by
-    rw [← killCompl_toMvPowerSeries, h, killCompl_toMvPowerSeries]
+theorem toMvPowerSeries_injective : Function.Injective (toMvPowerSeries R) := by
+  rw [toMvPowerSeries, AlgHom.coe_comp]
+  exact QuasisymmetricFunction.toMvPowerSeries_injective.comp toQuasisymmetricFunction_injective
 
 /-! ### The image -/
 
@@ -201,29 +158,18 @@ component of degree `n` is the power series of the component of `x` of degree `n
 theorem homogeneousComponent_toMvPowerSeries (n : ℕ) (x : SymmetricFunction R) :
     MvPowerSeries.homogeneousComponent n (toMvPowerSeries R x) =
       toMvPowerSeries R (DirectSum.of _ n (x n)) := by
-  ext s
-  obtain ⟨d, t, rfl⟩ := Finsupp.exists_embDomain_finValEmbedding_eq s
-  rw [MvPowerSeries.coeff_homogeneousComponent, coeff_embDomain_toMvPowerSeries,
-    coeff_embDomain_toMvPowerSeries, specialization_of, ← homogeneousComponent_specialization,
-    coeff_homogeneousComponent, Finsupp.embDomain_eq_mapDomain, Finsupp.degree_mapDomain]
+  simp only [← toMvPowerSeries_toQuasisymmetricFunction,
+    QuasisymmetricFunction.homogeneousComponent_toMvPowerSeries, toQuasisymmetricFunction_apply,
+    toQuasisymmetricFunction_of]
 
-/-- The power series of a symmetric function has bounded degree. -/
-private theorem exists_degree_bound_toMvPowerSeries (x : SymmetricFunction R) :
-    ∃ N : ℕ, ∀ s : ℕ →₀ ℕ, N < s.degree → MvPowerSeries.coeff s (toMvPowerSeries R x) = 0 := by
-  induction x using DirectSum.induction_on with
-  | zero => exact ⟨0, fun s _ => by rw [map_zero, map_zero]⟩
-  | of n f =>
-    refine ⟨n, fun s hs => ?_⟩
-    have h := congrArg (MvPowerSeries.coeff s)
-      (homogeneousComponent_toMvPowerSeries s.degree (DirectSum.of _ n f))
-    simpa only [MvPowerSeries.coeff_homogeneousComponent, ↓reduceIte,
-      DirectSum.of_eq_of_ne _ _ _ hs.ne', map_zero] using h
-  | add x y hx hy =>
-    obtain ⟨N₁, h₁⟩ := hx
-    obtain ⟨N₂, h₂⟩ := hy
-    refine ⟨max N₁ N₂, fun s hs => ?_⟩
-    rw [map_add, map_add, h₁ s (lt_of_le_of_lt (le_max_left _ _) hs),
-      h₂ s (lt_of_le_of_lt (le_max_right _ _) hs), add_zero]
+/-- **The coefficients of the power series of a symmetric function by degree**: the coefficient at
+`s` is that of the power series of the homogeneous component of degree `|s|`. -/
+theorem coeff_toMvPowerSeries_eq_of_degree (x : SymmetricFunction R) (s : ℕ →₀ ℕ) :
+    MvPowerSeries.coeff s (toMvPowerSeries R x) =
+      MvPowerSeries.coeff s (toMvPowerSeries R (DirectSum.of _ s.degree (x s.degree))) := by
+  rw [← toMvPowerSeries_toQuasisymmetricFunction,
+    QuasisymmetricFunction.coeff_toMvPowerSeries_eq_of_degree, toQuasisymmetricFunction_apply,
+    ← toQuasisymmetricFunction_of, toMvPowerSeries_toQuasisymmetricFunction]
 
 /-- **The power series of a monomial symmetric function** `m_ν` is the sum of the monomials whose
 nonzero exponents are the parts of `ν`: its coefficient at `s` is `1` when the partition of the
@@ -262,8 +208,11 @@ theorem mem_range_toMvPowerSeries_iff {f : MvPowerSeries ℕ R} :
     f ∈ (toMvPowerSeries R).range ↔
       f.IsSymmetric ∧ ∃ N : ℕ, ∀ s : ℕ →₀ ℕ, N < s.degree → MvPowerSeries.coeff s f = 0 := by
   constructor
-  · rintro ⟨x, rfl⟩
-    exact ⟨isSymmetric_toMvPowerSeries x, exists_degree_bound_toMvPowerSeries x⟩
+  · intro h
+    obtain ⟨x, rfl⟩ := (AlgHom.mem_range _).mp h
+    refine ⟨isSymmetric_toMvPowerSeries x, ?_⟩
+    rw [← toMvPowerSeries_toQuasisymmetricFunction]
+    exact QuasisymmetricFunction.exists_forall_coeff_toMvPowerSeries_eq_zero _
   rintro ⟨hf, N, hN⟩
   rw [MvPowerSeries.isSymmetric_iff_coeff_mapDomain] at hf
   -- `f` is the combination of the `m_μ` with `|μ| ≤ N`, weighted by its sorted coefficients.

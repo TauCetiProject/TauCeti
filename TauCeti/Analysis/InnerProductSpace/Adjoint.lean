@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors, Jon Crall, Claude Opus 5
 -/
 module
 
-public import Mathlib.Algebra.Module.LinearMap.FiniteRange
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Rank
 public import TauCeti.Analysis.InnerProductSpace.Compression
 public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
@@ -50,15 +50,21 @@ On real Hilbert spaces the Riesz isomorphisms carry the adjoint to the transpose
 For a continuous linear equivalence between complete inner product spaces, the adjoint is
 bijective (`ContinuousLinearEquiv.adjoint_bijective`).
 Its adjoint gives an equivalence in the reverse direction (`ContinuousLinearEquiv.adjointEquiv`),
-with the adjoint of the inverse as inverse. For a family of equivalences continuous in the
-operator norm, the adjoints are again continuous
+with the adjoint of the inverse as inverse; the adjoint of a dilation by `c` is the dilation
+by the conjugate of `c` (`ContinuousLinearEquiv.adjointEquiv_apply_of_eq_smul`). For a family of
+equivalences continuous in the operator norm, the adjoints are again continuous
 (`ContinuousLinearEquiv.continuous_adjointEquiv`).
 For a finite-dimensional linear isometry, the adjoint returns its image vectors to their
 preimages (`LinearIsometry.adjoint_apply_apply`); for an isometry of a space to itself it is also
-a right inverse (`LinearIsometry.apply_adjoint_apply`). The inverse of a unitary operator undoes it
-on vectors (`Unitary.inv_apply_apply`, `Unitary.apply_inv_apply`), so it carries the images
-`g eᵢ` of a family back to `eᵢ` (`Unitary.inv_apply_eq_of_forall_apply_eq`), and conjugation by a
-unitary operator transports inner products (`Unitary.inner_inv_mul_mul_apply`).
+a right inverse (`LinearIsometry.apply_adjoint_apply`). The adjoint of any linear isometry is a
+contraction (`LinearIsometry.norm_adjoint_toContinuousLinearMap_le`). The inverse of a unitary
+operator undoes it on vectors (`Unitary.inv_apply_apply`, `Unitary.apply_inv_apply`), so it
+carries the images `g eᵢ` of a family back to `eᵢ` (`Unitary.inv_apply_eq_of_forall_apply_eq`),
+and conjugation by a unitary operator transports inner products
+(`Unitary.inner_inv_mul_mul_apply`).
+If unitary operators `S₀`, `S₁` carry `A` to `A'`, `A' ∘ S₀ = S₁ ∘ A`, they carry the adjoints
+in the reverse direction, `A'† ∘ S₁ = S₀ ∘ A†`
+(`ContinuousLinearMap.adjoint_comp_eq_comp_adjoint_of_mem_unitary`).
 
 An isometric inclusion also identifies the operator algebra of its source isometrically with
 an orthogonal corner in the target's operator algebra: extend by zero using `e T e†`.
@@ -201,6 +207,14 @@ theorem adjoint_injective_iff_denseRange [CompleteSpace E] [CompleteSpace F] {u 
     ← Submodule.topologicalClosure_eq_top_iff, ← Submodule.dense_iff_topologicalClosure_eq_top,
     LinearMap.coe_range, coe_coe]
   rfl
+
+/-- The domain of an injective bounded operator into a separable Hilbert space is separable,
+because the adjoint has dense range. -/
+theorem separableSpace_of_injective [CompleteSpace E] [CompleteSpace F]
+    [TopologicalSpace.SeparableSpace F] (u : E →L[𝕜] F) (hu : Function.Injective u) :
+    TopologicalSpace.SeparableSpace E := by
+  have hu' : DenseRange u.adjoint := adjoint_injective_iff_denseRange.mp (by simpa using hu)
+  exact hu'.separableSpace u.adjoint.continuous
 
 /-- The pointwise adjoint `x ↦ (f x)†` of a continuous family of operators between Hilbert spaces
 is continuous. -/
@@ -389,7 +403,7 @@ theorem _root_.fderiv_clm_adjoint {G : Type*} [NormedAddCommGroup G] [NormedSpac
 
 /-- The real-bilinear map `(S, T) ↦ S† ∘ T` on operators between Hilbert spaces. -/
 noncomputable def adjointCompL : (V →L[𝕜] W) →L[ℝ] (V →L[𝕜] W) →L[ℝ] (V →L[𝕜] V) :=
-  (bilinearRestrictScalars ℝ (compL 𝕜 V W V)).comp adjointRealCLM
+  (bilinearRestrictScalars ℝ ℝ (compL 𝕜 V W V)).comp adjointRealCLM
 
 @[simp]
 theorem adjointCompL_apply (S T : V →L[𝕜] W) : adjointCompL S T = adjoint S ∘L T := by
@@ -401,7 +415,7 @@ theorem norm_adjointCompL_apply_le (S T : V →L[𝕜] W) : ‖adjointCompL S T�
 
 /-- The real-bilinear map `(T, S) ↦ S ∘ T†` on operators between Hilbert spaces. -/
 noncomputable def compAdjointL : (V →L[𝕜] W) →L[ℝ] (V →L[𝕜] W) →L[ℝ] (W →L[𝕜] W) :=
-  (bilinearRestrictScalars ℝ (compL 𝕜 W V W)).flip.comp adjointRealCLM
+  (bilinearRestrictScalars ℝ ℝ (compL 𝕜 W V W)).flip.comp adjointRealCLM
 
 @[simp]
 theorem compAdjointL_apply (T S : V →L[𝕜] W) : compAdjointL T S = S ∘L adjoint T := by
@@ -627,6 +641,13 @@ theorem coe_adjointEquiv [CompleteSpace E] [CompleteSpace F] (A : E ≃L[𝕜] F
     (A.adjointEquiv : F →L[𝕜] E) = ContinuousLinearMap.adjoint (A : E →L[𝕜] F) :=
   ContinuousLinearMap.ext A.adjointEquiv_apply
 
+/-- The adjoint of the dilation `x ↦ c x` is the dilation by the conjugate of `c`. -/
+theorem adjointEquiv_apply_of_eq_smul [CompleteSpace E] {A : E ≃L[𝕜] E} {c : 𝕜}
+    (hA : ∀ x, A x = c • x) (x : E) : A.adjointEquiv x = starRingEnd 𝕜 c • x := by
+  refine ext_inner_right 𝕜 fun y ↦ ?_
+  rw [adjointEquiv_apply, ContinuousLinearMap.adjoint_inner_left, coe_coe, hA, inner_smul_right,
+    inner_smul_left, RCLike.conj_conj]
+
 /-- The adjoint equivalence depends continuously on the operator: if `A x` depends continuously on
 `x` as a continuous linear map, then so does its adjoint. -/
 theorem continuous_adjointEquiv [CompleteSpace E] [CompleteSpace F] {X : Type*}
@@ -694,6 +715,21 @@ theorem IsInvertible.adjoint {A : E →L[𝕜] F} (hA : A.IsInvertible) : (adjoi
 theorem isInvertible_adjoint_iff {A : E →L[𝕜] F} : (adjoint A).IsInvertible ↔ A.IsInvertible :=
   ⟨fun h ↦ adjoint_adjoint A ▸ h.adjoint, IsInvertible.adjoint⟩
 
+/-- **Adjoints of intertwined operators.** If unitary operators `S₀` and `S₁` carry `A` to `A'`,
+`A' ∘ S₀ = S₁ ∘ A`, then they carry the adjoints in the reverse direction:
+`A'† ∘ S₁ = S₀ ∘ A†`. -/
+theorem adjoint_comp_eq_comp_adjoint_of_mem_unitary {A A' : E →L[𝕜] F} {S₀ : E →L[𝕜] E}
+    {S₁ : F →L[𝕜] F} (hS₀ : S₀ ∈ unitary (E →L[𝕜] E)) (hS₁ : S₁ ∈ unitary (F →L[𝕜] F))
+    (h : A' ∘L S₀ = S₁ ∘L A) : adjoint A' ∘L S₁ = S₀ ∘L adjoint A := by
+  have hS₀' : S₀ ∘L adjoint S₀ = 1 := by
+    simpa only [star_eq_adjoint, mul_def] using Unitary.mul_star_self_of_mem hS₀
+  have hS₁' : adjoint S₁ ∘L S₁ = 1 := by
+    simpa only [star_eq_adjoint, mul_def] using Unitary.star_mul_self_of_mem hS₁
+  have hA' : A' = S₁ ∘L A ∘L adjoint S₀ := by
+    rw [← comp_assoc, ← h, comp_assoc, hS₀', one_def, comp_id]
+  rw [hA', adjoint_comp, adjoint_comp, adjoint_adjoint, comp_assoc, comp_assoc, hS₁', one_def,
+    comp_id]
+
 /-- The Hilbert-space adjoint of a finite-rank bounded operator has finite rank. -/
 theorem _root_.LinearMap.HasFiniteRange.adjoint {A : E →L[𝕜] F}
     (hA : (A : E →ₗ[𝕜] F).HasFiniteRange) :
@@ -730,12 +766,17 @@ omit [CompleteSpace F] in
 variable (𝕜 E) in
 /-- The nonunital star subalgebra of finite-rank bounded operators on a Hilbert space `E`. -/
 def finiteRankOperators : NonUnitalStarSubalgebra 𝕜 (E →L[𝕜] E) where
-  carrier := {F | (F : E →ₗ[𝕜] E).HasFiniteRange}
-  add_mem' hF₁ hF₂ := hF₁.add hF₂
-  zero_mem' := LinearMap.HasFiniteRange.zero
-  mul_mem' hF₁ _ := hF₁.comp_right _
-  smul_mem' c _ hF := hF.smul c
-  star_mem' hF := hF.star
+  __ := finiteRange 𝕜 E E
+  mul_mem' hA _ := (mem_finiteRange_iff_hasFiniteRange ..).mpr
+    (((mem_finiteRange_iff_hasFiniteRange ..).mp hA).comp_right _)
+  star_mem' hA := (mem_finiteRange_iff_hasFiniteRange ..).mpr
+    (((mem_finiteRange_iff_hasFiniteRange ..).mp hA).star)
+
+omit [CompleteSpace F] in
+/-- The underlying submodule of the finite-rank star algebra is the finite-range submodule. -/
+@[simp]
+theorem toSubmodule_finiteRankOperators :
+    (finiteRankOperators 𝕜 E).toNonUnitalSubalgebra.toSubmodule = finiteRange 𝕜 E E := (rfl)
 
 omit [CompleteSpace F] in
 /-- A bounded operator belongs to `ContinuousLinearMap.finiteRankOperators 𝕜 E` if and only if
@@ -743,7 +784,7 @@ its underlying linear map has finite rank. -/
 @[simp]
 theorem mem_finiteRankOperators {T : E →L[𝕜] E} :
     T ∈ finiteRankOperators 𝕜 E ↔ (T : E →ₗ[𝕜] E).HasFiniteRange :=
-  Iff.rfl
+  mem_finiteRange_iff_hasFiniteRange ..
 
 end ContinuousLinearMap
 
@@ -756,6 +797,11 @@ namespace LinearIsometry
 open ContinuousLinearMap
 
 variable [CompleteSpace E] [CompleteSpace F]
+
+/-- The adjoint of a linear isometry is a contraction. -/
+theorem norm_adjoint_toContinuousLinearMap_le (e : E →ₗᵢ[𝕜] F) :
+    ‖e.toContinuousLinearMap.adjoint‖ ≤ 1 :=
+  (adjoint.norm_map _).trans_le e.norm_toContinuousLinearMap_le
 
 /-- Extend an operator along an isometric inclusion by zero on the orthogonal complement.
 This is an isometric embedding of operator spaces, preserving composition and adjoints.

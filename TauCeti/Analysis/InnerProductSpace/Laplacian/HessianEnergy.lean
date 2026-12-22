@@ -56,8 +56,7 @@ theorem integral_sq_hilbertSchmidtNorm_hessianOperator_eq_integral_laplacian_sq
       hH)]
   -- The Laplacian is the trace of the Hessian operator, the derivative of the gradient.
   have hΔ (x : E) : Δ φ x = LinearMap.trace ℝ E (hessianOperator φ x).toLinearMap := by
-    rw [laplacian_eq_trace_iteratedGradientChain_one, ← fderiv_gradient,
-      ← iteratedGradientChain_zero, ← iteratedGradientChain_succ]
+    rw [laplacian_eq_trace_fderiv_gradient, fderiv_gradient]
   simp [fun x ↦ (hφ.contDiffAt (x := x)).isSelfAdjoint_hessianOperator.adjoint_eq, hΔ]
 
 end ContDiff

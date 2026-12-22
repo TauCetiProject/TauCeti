@@ -21,7 +21,9 @@ of the suspension:
   (`TauCeti.mfderiv_timeDependentFlowOf_trans_of_mem`);
 * propagation of short-time invariance of a time-dependent family of tangent subspaces along every
   trajectory (`TauCeti.map_mfderiv_timeDependentFlowOf_le_of_eventually` and
-  `TauCeti.map_mfderiv_timeDependentFlowOf_eq_of_eventually`);
+  `TauCeti.map_mfderiv_timeDependentFlowOf_eq_of_eventually`), also when the invariance is only
+  known at the times of an interval and at the points of the trajectory
+  (`TauCeti.map_mfderiv_timeDependentFlowOf_eq_of_eventually_of_mem`);
 * `C^m` regularity of the linearized flow `(u, v) ↦ dφ_{s, u} v` into the tangent bundle when `X` is
   jointly `C^n` with `m + 1 ≤ n`
   (`TauCeti.contMDiffAt_totalSpaceMk_mfderiv_timeDependentFlowOf_prod` and
@@ -34,6 +36,10 @@ of the suspension:
 * `TauCeti.map_mfderiv_timeDependentFlowOf_le_of_eventually` and
   `TauCeti.map_mfderiv_timeDependentFlowOf_eq_of_eventually`: a family of subspaces of the tangent
   spaces which the flow carries along over short times is carried along every trajectory.
+* `TauCeti.map_mfderiv_timeDependentFlowOf_le_of_eventually_of_mem` and
+  `TauCeti.map_mfderiv_timeDependentFlowOf_eq_of_eventually_of_mem`: the same between two times of
+  an interval, assuming short-time invariance only from the times of that interval and the points
+  of a set containing the trajectory at those times.
 * `TauCeti.contMDiffAt_totalSpaceMk_mfderiv_timeDependentFlowOf_prod` and
   `TauCeti.contMDiffAt_totalSpaceMk_mfderiv_timeDependentFlowOf`: along a trajectory, the
   linearized flow `(u, v) ↦ dφ_{s, u} v` and `u ↦ dφ_{s, u} v` are one degree less regular than the
@@ -92,30 +98,38 @@ theorem mfderiv_timeDependentFlowOf_trans_of_mem [CompleteSpace E] [T2Space M]
 section Subspaces
 
 variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M] [IsManifold I 1 M]
-  {ξ : ℝ → (x : M) → Submodule ℝ (TangentSpace I x)}
+  {ξ : ℝ → (x : M) → Submodule ℝ (TangentSpace I x)} {J : Set ℝ}
   (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
-  (hloc : ∀ u₀ y₀, ∀ᶠ u in 𝓝 u₀,
+
+section Interval
+
+variable (hJ : J.OrdConnected) {A : Set (ℝ × M)}
+  (hloc : ∀ u₀ ∈ J, ∀ y₀, (u₀, y₀) ∈ A → ∀ᶠ u in 𝓝 u₀,
     (∀ v ∈ ξ u₀ y₀, mfderiv I I (timeDependentFlowOf X u₀ u) y₀ v ∈
       ξ u (timeDependentFlowOf X u₀ u y₀)) ∧
     ∀ v ∈ ξ u (timeDependentFlowOf X u₀ u y₀),
       mfderiv I I (timeDependentFlowOf X u u₀) (timeDependentFlowOf X u₀ u y₀) v ∈ ξ u₀ y₀)
-include hX hloc
+include hX hJ hloc
 
-/-- **Short-time invariance of a family of subspaces propagates along trajectories.** Let `ξ_t` be
-a time-dependent family of subspaces of the tangent spaces, and let `X` be a jointly `C¹`
-time-dependent vector field whose flow, over short times, maps each subspace `ξ_{u₀}` into `ξ_u`
-and back. Then along every trajectory the differential of the flow from `s` to `t` maps `ξ_s` into
-`ξ_t`. -/
-theorem map_mfderiv_timeDependentFlowOf_le_of_eventually
+/-- **Short-time invariance of a family of subspaces propagates along trajectories, within an
+interval of times.** Let `ξ_t` be a time-dependent family of subspaces of the tangent spaces, and
+let `X` be a jointly `C¹` time-dependent vector field whose flow, over short times starting at a
+time `u₀` of an order-connected set `J` and a point `y₀` with `(u₀, y₀) ∈ A`, maps the subspace
+`ξ_{u₀}` at `y₀` into `ξ_u` and back. Then for times `s` and `t` of `J`, along a trajectory which
+stays in `A` at the times of `J`, the differential of the flow from `s` to `t` maps `ξ_s` into
+`ξ_t`. Nothing is assumed at times outside `J` or at points outside `A`. -/
+theorem map_mfderiv_timeDependentFlowOf_le_of_eventually_of_mem (hs : s ∈ J) (ht : t ∈ J)
+    (hA : ∀ u ∈ J, ((s, u), x) ∈ timeDependentFlowDomain X →
+      (u, timeDependentFlowOf X s u x) ∈ A)
     (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
     (ξ s x).map (mfderiv I I (timeDependentFlowOf X s t) x).toLinearMap ≤
       ξ t (timeDependentFlowOf X s t x) := by
-  -- The times of the trajectory form an interval, and the two-time composition law chains the
-  -- short steps.
+  -- The times of the trajectory in `J` form an interval, and the two-time composition law chains
+  -- the short steps.
   refine Submodule.map_le_iff_le_comap.2 fun v hv ↦ ?_
   -- Between two times of the trajectory, the flow is defined along it and follows it.
-  have hJ (a : ℝ) (ha : ((s, a), x) ∈ timeDependentFlowDomain X) (b : ℝ)
+  have hJ' (a : ℝ) (ha : ((s, a), x) ∈ timeDependentFlowDomain X) (b : ℝ)
       (hb : ((s, b), x) ∈ timeDependentFlowDomain X) :
       ((a, b), timeDependentFlowOf X s a x) ∈ timeDependentFlowDomain X ∧
         timeDependentFlowOf X a b (timeDependentFlowOf X s a x) = timeDependentFlowOf X s b x := by
@@ -131,37 +145,47 @@ theorem map_mfderiv_timeDependentFlowOf_le_of_eventually
   let P : ℝ → ℝ → Prop := fun a b ↦ ∀ y, y = timeDependentFlowOf X s a x → ∀ w ∈ ξ a y,
     mfderiv I I (timeDependentFlowOf X a b) y w ∈ ξ b (timeDependentFlowOf X s b x)
   have hP : P s t := by
-    refine (ordConnected_setOf_mem_timeDependentFlowDomain s x).isPreconnected.induction₂' P
-      (fun u₀ hu₀ ↦ ?_) (fun a b c ha hb hc hab hbc ↦ ?_)
-      (mem_timeDependentFlowDomain_self_of_mem h) h
-    · filter_upwards [nhdsWithin_le_nhds (hloc u₀ (timeDependentFlowOf X s u₀ x)),
-        self_mem_nhdsWithin] with u hu huJ
-      rw [(hJ u₀ hu₀ u huJ).2] at hu
+    refine ((ordConnected_setOf_mem_timeDependentFlowDomain s x).inter hJ).isPreconnected
+      |>.induction₂' P (fun u₀ hu₀ ↦ ?_) (fun a b c ha hb hc hab hbc ↦ ?_)
+      ⟨mem_timeDependentFlowDomain_self_of_mem h, hs⟩ ⟨h, ht⟩
+    · filter_upwards [nhdsWithin_le_nhds (hloc u₀ hu₀.2 (timeDependentFlowOf X s u₀ x)
+        (hA u₀ hu₀.2 hu₀.1)), self_mem_nhdsWithin] with u hu huJ
+      rw [(hJ' u₀ hu₀.1 u huJ.1).2] at hu
       exact ⟨fun y hy ↦ hy ▸ hu.1, fun y hy ↦ hy ▸ hu.2⟩
     · -- The chain rule for the composition law `φ_{b,c} ∘ φ_{a,b} = φ_{a,c}`.
       rintro y rfl w hw
-      have hdom := hJ b hb c hc
-      rw [← (hJ a ha b hb).2] at hdom
-      have e := mfderiv_timeDependentFlowOf_trans_of_mem hX (hJ a ha b hb).1 hdom.1
-      rw [(hJ a ha b hb).2] at e
+      have hdom := hJ' b hb.1 c hc.1
+      rw [← (hJ' a ha.1 b hb.1).2] at hdom
+      have e := mfderiv_timeDependentFlowOf_trans_of_mem hX (hJ' a ha.1 b hb.1).1 hdom.1
+      rw [(hJ' a ha.1 b hb.1).2] at e
       rw [e]
       -- The composite of the two differentials, applied to `w`.
       exact hbc _ rfl _ (hab _ rfl w hw)
   exact hP x (timeDependentFlowOf_self X s x).symm v hv
 
-/-- **Short-time invariance of a family of subspaces gives invariance along trajectories.** Under
-the hypotheses of `TauCeti.map_mfderiv_timeDependentFlowOf_le_of_eventually`, the differential of
-the flow from `s` to `t` at `x` maps `ξ_s` at `x` onto `ξ_t` at the image of `x`. -/
-theorem map_mfderiv_timeDependentFlowOf_eq_of_eventually
+/-- **Short-time invariance of a family of subspaces gives invariance along trajectories, within
+an interval of times.** Under the hypotheses of
+`TauCeti.map_mfderiv_timeDependentFlowOf_le_of_eventually_of_mem`, for times `s` and `t` of `J` the
+differential of the flow from `s` to `t` at `x` maps `ξ_s` at `x` onto `ξ_t` at the image of `x`. -/
+theorem map_mfderiv_timeDependentFlowOf_eq_of_eventually_of_mem (hs : s ∈ J) (ht : t ∈ J)
+    (hA : ∀ u ∈ J, ((s, u), x) ∈ timeDependentFlowDomain X →
+      (u, timeDependentFlowOf X s u x) ∈ A)
     (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
     (ξ s x).map (mfderiv I I (timeDependentFlowOf X s t) x).toLinearMap =
       ξ t (timeDependentFlowOf X s t x) := by
-  refine le_antisymm (map_mfderiv_timeDependentFlowOf_le_of_eventually hX hloc h) fun w hw ↦ ?_
+  refine le_antisymm
+    (map_mfderiv_timeDependentFlowOf_le_of_eventually_of_mem hX hJ hloc hs ht hA h) fun w hw ↦ ?_
   -- Flowing back from `t` to `s` maps `ξ_t` into `ξ_s`, and its differential inverts that of the
-  -- flow from `s` to `t`.
+  -- flow from `s` to `t`. The trajectory through the image of `x` is the trajectory of `x`.
   obtain ⟨hb, hb'⟩ := timeDependentFlowOf_symm_of_mem hX h
+  have hA' (u : ℝ) (hu : u ∈ J)
+      (hd : ((t, u), timeDependentFlowOf X s t x) ∈ timeDependentFlowDomain X) :
+      (u, timeDependentFlowOf X t u (timeDependentFlowOf X s t x)) ∈ A := by
+    obtain ⟨hd', he⟩ := timeDependentFlowOf_trans_of_mem hX h hd
+    rw [he]
+    exact hA u hu hd'
   have hw' := Submodule.map_le_iff_le_comap.1
-    (map_mfderiv_timeDependentFlowOf_le_of_eventually hX hloc hb) hw
+    (map_mfderiv_timeDependentFlowOf_le_of_eventually_of_mem hX hJ hloc ht hs hA' hb) hw
   rw [Submodule.mem_comap, hb'] at hw'
   have hcomp := mfderiv_timeDependentFlowOf_trans_of_mem hX hb (by rwa [hb'])
   rw [mfderiv_timeDependentFlowOf_self] at hcomp
@@ -171,6 +195,37 @@ theorem map_mfderiv_timeDependentFlowOf_eq_of_eventually
     congrArg (fun L ↦ L w) hcomp
   rw [hb'] at hinv
   exact Submodule.mem_map.2 ⟨_, hw', hinv.symm⟩
+
+end Interval
+
+variable (hloc : ∀ u₀ y₀, ∀ᶠ u in 𝓝 u₀,
+    (∀ v ∈ ξ u₀ y₀, mfderiv I I (timeDependentFlowOf X u₀ u) y₀ v ∈
+      ξ u (timeDependentFlowOf X u₀ u y₀)) ∧
+    ∀ v ∈ ξ u (timeDependentFlowOf X u₀ u y₀),
+      mfderiv I I (timeDependentFlowOf X u u₀) (timeDependentFlowOf X u₀ u y₀) v ∈ ξ u₀ y₀)
+include hX hloc
+
+/-- **Short-time invariance of a family of subspaces propagates along trajectories.** Let `ξ_t` be
+a time-dependent family of subspaces of the tangent spaces, and let `X` be a jointly `C¹`
+time-dependent vector field whose flow, over short times, maps each subspace `ξ_{u₀}` into `ξ_u`
+and back. Then along every trajectory the differential of the flow from `s` to `t` maps `ξ_s` into
+`ξ_t`. -/
+theorem map_mfderiv_timeDependentFlowOf_le_of_eventually
+    (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
+    (ξ s x).map (mfderiv I I (timeDependentFlowOf X s t) x).toLinearMap ≤
+      ξ t (timeDependentFlowOf X s t x) :=
+  map_mfderiv_timeDependentFlowOf_le_of_eventually_of_mem hX Set.ordConnected_univ
+    (A := Set.univ) (fun u₀ _ y₀ _ ↦ hloc u₀ y₀) trivial trivial (fun _ _ _ ↦ trivial) h
+
+/-- **Short-time invariance of a family of subspaces gives invariance along trajectories.** Under
+the hypotheses of `TauCeti.map_mfderiv_timeDependentFlowOf_le_of_eventually`, the differential of
+the flow from `s` to `t` at `x` maps `ξ_s` at `x` onto `ξ_t` at the image of `x`. -/
+theorem map_mfderiv_timeDependentFlowOf_eq_of_eventually
+    (h : ((s, t), x) ∈ timeDependentFlowDomain X) :
+    (ξ s x).map (mfderiv I I (timeDependentFlowOf X s t) x).toLinearMap =
+      ξ t (timeDependentFlowOf X s t x) :=
+  map_mfderiv_timeDependentFlowOf_eq_of_eventually_of_mem hX Set.ordConnected_univ
+    (A := Set.univ) (fun u₀ _ y₀ _ ↦ hloc u₀ y₀) trivial trivial (fun _ _ _ ↦ trivial) h
 
 end Subspaces
 

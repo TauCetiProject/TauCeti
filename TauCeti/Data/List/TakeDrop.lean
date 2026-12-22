@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.List.TakeDrop
+public import Mathlib.Order.Monotone.Basic
 
 /-!
 # Prefixes and suffixes of lists
@@ -30,6 +31,16 @@ If a predicate `p` holds of an entry whenever it holds of a later one (for insta
 weakly increasing list), the entries satisfying `p` form a prefix of the list: the first
 `l.countP p` entries are `l.filter p` (`List.take_countP_eq_filter`), and the remaining ones are
 those failing `p` (`List.drop_countP_eq_filter`).
+
+Reading the last `m` entries of `W` followed by `W` reads `W` cyclically from position
+`|W| - m` (`List.getElem?_drop_append_self`).
+
+The first `r` entries of `List.finRange n` are the letters below `r`, and the entries after them
+are at least `r` (`List.val_lt_of_mem_take_finRange`, `List.le_val_of_mem_drop_finRange`).
+
+The values of a function `f` into a preorder at the prefixes of `l ++ [a]` are monotone in the
+prefix length exactly when those at the prefixes of `l` are and `f l ≤ f (l ++ [a])`
+(`List.monotone_take_append_singleton_iff`).
 -/
 
 public section
@@ -117,5 +128,57 @@ theorem drop_countP_eq_filter {l : List α} {p : α → Bool}
   conv_rhs => rw [← hl, take_countP_eq_filter h, filter_append, filter_filter]
   rw [filter_eq_nil_iff.2 fun _ _ ↦ by simp, nil_append,
     filter_eq_self.2 fun b hb ↦ by simpa using countP_eq_zero.1 hdrop b hb]
+
+/-- Reading the last `m` letters of `W` followed by `W` is reading `W` cyclically from
+position `|W| - m` on. -/
+theorem getElem?_drop_append_self {W : List α} {m t : ℕ}
+    (hm : m ≤ W.length) (ht : t < m + W.length) :
+    (W.drop (W.length - m) ++ W)[t]? = W[(W.length - m + t) % W.length]? := by
+  rcases Nat.lt_or_ge t m with h | h
+  · rw [getElem?_append_left (by simp only [length_drop]; omega), getElem?_drop,
+      Nat.mod_eq_of_lt (by omega)]
+  · rw [getElem?_append_right (by simp only [length_drop]; omega),
+      Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega), length_drop,
+      show t - (W.length - (W.length - m)) = W.length - m + t - W.length by omega]
+
+/-- An entry among the first `r` entries of `List.finRange n` is less than `r`. -/
+theorem val_lt_of_mem_take_finRange {n r : ℕ} {j : Fin n} (hj : j ∈ (finRange n).take r) :
+    (j : ℕ) < r := by
+  obtain ⟨t, ht, rfl⟩ := mem_take_iff_getElem.mp hj
+  simp only [getElem_finRange, Fin.val_cast]
+  omega
+
+/-- An entry of `List.finRange n` after its first `r` entries is at least `r`. -/
+theorem le_val_of_mem_drop_finRange {n r : ℕ} {j : Fin n} (hj : j ∈ (finRange n).drop r) :
+    r ≤ (j : ℕ) := by
+  obtain ⟨t, ht, rfl⟩ := mem_drop_iff_getElem.mp hj
+  simp only [getElem_finRange, Fin.val_cast]
+  omega
+
+/-- The values of `f` at the prefixes of `l ++ [a]` are monotone in the prefix length if and
+only if those at the prefixes of `l` are and `f l ≤ f (l ++ [a])`. -/
+theorem monotone_take_append_singleton_iff {γ : Type*} [Preorder γ] {f : List α → γ}
+    {l : List α} {a : α} : (Monotone fun n ↦ f ((l ++ [a]).take n)) ↔
+      (Monotone fun n ↦ f (l.take n)) ∧ f l ≤ f (l ++ [a]) := by
+  have hlow (n : ℕ) (hn : n ≤ l.length) : (l ++ [a]).take n = l.take n :=
+    take_append_of_le_length hn
+  have hhigh (n : ℕ) (hn : l.length < n) : (l ++ [a]).take n = l ++ [a] :=
+    take_of_length_le (by simp; omega)
+  constructor
+  · intro hf
+    refine ⟨?_, ?_⟩
+    · have hg : (fun n ↦ f (l.take n)) = fun n ↦ f ((l ++ [a]).take (min n l.length)) := by
+        ext n
+        rw [hlow _ (min_le_right _ _), ← take_take, take_length]
+      rw [hg]
+      exact fun m n h ↦ hf (by omega)
+    · simpa [hlow _ le_rfl, hhigh _ (Nat.lt_succ_self _)] using hf (Nat.le_succ l.length)
+  · rintro ⟨hf, hl⟩
+    refine monotone_nat_of_le_succ fun n ↦ ?_
+    rcases lt_trichotomy n l.length with hn | rfl | hn
+    · rw [hlow _ hn.le, hlow _ hn]
+      exact hf (Nat.le_succ n)
+    · rwa [hlow _ le_rfl, hhigh _ (Nat.lt_succ_self _), take_length]
+    · rw [hhigh _ hn, hhigh _ (Nat.lt_succ_of_lt hn)]
 
 end List

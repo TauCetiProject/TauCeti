@@ -37,7 +37,8 @@ restriction of that of `X`, not its reduction.
 * `TauCeti.ComplexAnalyticSpace.restrictLift g hg`: the factorisation through `X.restrict V` of a
   morphism `g` into `X` whose image lies in `V`
   (`TauCeti.ComplexAnalyticSpace.restrictLift_comp_ofRestrict`), unique by
-  `TauCeti.ComplexAnalyticSpace.eq_restrictLift`.
+  `TauCeti.ComplexAnalyticSpace.eq_restrictLift`. When `g` is an open immersion with image exactly
+  `V`, the lift is an isomorphism (`TauCeti.ComplexAnalyticSpace.isIso_restrictLift`).
 
 ## References
 
@@ -214,6 +215,14 @@ def restrictLift : Y ⟶ X.restrict V :=
     rw [← Over.w (X.ofRestrict V).hom, LocallyRingedSpace.IsOpenImmersion.lift_fac_assoc,
       Over.w g.hom]
 
+/-- The underlying morphism of locally ringed spaces of the lift of `g` through an open subspace
+is the lift of the underlying morphism of `g` through the open immersion `X.ofRestrict V`. -/
+@[simp]
+theorem restrictLift_hom_left :
+    (restrictLift g hg).hom.left = LocallyRingedSpace.IsOpenImmersion.lift
+      (X.ofRestrict V).hom.left g.hom.left (hg.trans (range_ofRestrict_hom_left_base X V).ge) :=
+  (rfl)
+
 /-- The lift of `g` through an open subspace, followed by the inclusion, is `g`. -/
 @[reassoc (attr := simp)]
 theorem restrictLift_comp_ofRestrict : restrictLift g hg ≫ X.ofRestrict V = g :=
@@ -229,6 +238,26 @@ theorem eq_restrictLift (l : Y ⟶ X.restrict V) (hl : l ≫ X.ofRestrict V = g)
     LocallyRingedSpace.IsOpenImmersion.lift_uniq _ _
       (hg.trans (range_ofRestrict_hom_left_base X V).ge) _ <|
       congrArg (fun φ : Y ⟶ X ↦ φ.hom.left) hl
+
+/-- **Open immersions onto an open subset.** If `g : Y ⟶ X` is an open immersion whose image is
+exactly the open subset `V`, its lift through the open subspace `X.restrict V` is an isomorphism:
+`Y` is the open subspace of `X` on `V`. -/
+theorem isIso_restrictLift [LocallyRingedSpace.IsOpenImmersion g.hom.left]
+    (hV : Set.range g.hom.left.base = (V : Set X.obj.left)) : IsIso (restrictLift g hV.le) := by
+  -- The lift is an open immersion of locally ringed spaces which is surjective on points, hence
+  -- an isomorphism; isomorphisms are reflected by `Over.forget` and by the full subcategory.
+  have : LocallyRingedSpace.IsOpenImmersion (restrictLift g hV.le).hom.left := by
+    rw [restrictLift_hom_left]
+    infer_instance
+  have : Epi (restrictLift g hV.le).hom.left.base := by
+    rw [TopCat.epi_iff_surjective, ← Set.range_eq_univ, restrictLift_hom_left,
+      LocallyRingedSpace.IsOpenImmersion.lift_range, hV, ← range_ofRestrict_hom_left_base X V,
+      Set.preimage_range]
+  have : IsIso ((Over.forget _).map (restrictLift g hV.le).hom) := by
+    rw [Over.forget_map]
+    exact LocallyRingedSpace.IsOpenImmersion.to_iso _
+  have : IsIso (restrictLift g hV.le).hom := isIso_of_reflects_iso _ (Over.forget _)
+  exact (ObjectProperty.isIso_hom_iff _).mp this
 
 end ComplexAnalyticSpace
 

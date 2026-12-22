@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.OneForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.ContinuousAlternatingMap
 import TauCeti.Geometry.Manifold.ContMDiff.FiniteDimension
@@ -71,7 +72,8 @@ model vectors (`TauCeti.contMDiffAt_continuousAlternatingMap_apply`).
 * `TauCeti.SmoothForm.coe_hodgeStar_ofFunction_one`,
   `TauCeti.SmoothForm.exists_eq_funSMulₗ_hodgeStar_ofFunction_one`: `⋆1 = vol`, and every smooth
   top-degree form is a smooth function times `⋆1`.
-* `TauCeti.RoughForm.hodgeStar_mextDeriv_ofFunction`: `⋆df = ι_(grad f) vol`.
+* `TauCeti.RoughForm.hodgeStar_eq_interior_metricDual`: `⋆α = ι_(α♯) vol` for a one-form `α`, and
+  `TauCeti.RoughForm.hodgeStar_mextDeriv_ofFunction`: `⋆df = ι_(grad f) vol`.
 * `TauCeti.RoughForm.hodgeStar_hodgeStar_of_even`,
   `TauCeti.RoughForm.alternatingFormInner_hodgeStar_left`: in an even middle degree the star is
   an involution and is pointwise self-adjoint.
@@ -231,6 +233,25 @@ theorem hodgeStar_smul_riemannianVolumeForm (o : Manifold.Orientation I M (Fin m
   ext v
   simp
 
+/-- **The Hodge star of a one-form**: on an oriented Riemannian manifold of dimension `l + 1`,
+the star of a one-form `α` is the contraction of the volume form with its metric dual,
+`⋆α = ι_(α♯) vol`. -/
+theorem hodgeStar_eq_interior_metricDual (o : Manifold.Orientation I M (Fin (l + 1)))
+    (hl : 1 + l = l + 1) (α : RoughForm I M ℝ 1) :
+    hodgeStar o hl α = (riemannianVolumeForm o).interior α.metricDual := by
+  funext x
+  let := o.fact_finrank_tangentSpace x
+  ext w
+  rw [hodgeStar_apply, apply_eq_ofSubsingleton_innerSL_metricDual (α := α),
+    ofSubsingleton_innerSL_eq_alternatingFormEquiv_ιMulti,
+    Orientation.formHodgeStar_alternatingFormEquiv_ιMulti_apply, interior_apply,
+    riemannianVolumeForm_apply, Fin.append_left_eq_cons]
+  simp only [Function.comp_def, Fin.cast_cast, Fin.cast_eq_self, Matrix.cons_val_zero]
+  -- The interior product inserts `α♯` with `Matrix.vecCons`, the volume form with `Fin.cons`.
+  refine congrArg _ (funext fun i ↦ ?_)
+  cases i using Fin.cases <;> simp only [Fin.cons_zero, Fin.cons_succ, Matrix.cons_val_zero,
+    Matrix.cons_val_succ]
+
 /-- **The Hodge star of a differential**: on an oriented Riemannian manifold of dimension
 `l + 1`, the star of the differential of a function is the contraction of the volume form with the
 gradient, `⋆df = ι_(grad f) vol`. -/
@@ -238,21 +259,7 @@ theorem hodgeStar_mextDeriv_ofFunction (o : Manifold.Orientation I M (Fin (l + 1
     (hl : 1 + l = l + 1) (f : M → ℝ) :
     hodgeStar o hl (mextDeriv (ofFunction I f)) =
       (riemannianVolumeForm o).interior (Manifold.mgradient I f) := by
-  funext x
-  let := o.fact_finrank_tangentSpace x
-  -- The differential `df_x = ⟪grad f x, ·⟫` is the form dual to the vector `grad f x`.
-  have hdf : mextDeriv (ofFunction I f) x = alternatingFormEquiv (TangentSpace I x) 1
-      (exteriorPower.ιMulti ℝ 1 ![Manifold.mgradient I f x]) := by
-    ext v
-    rw [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
-      alternatingFormEquiv_ιMulti_apply, Matrix.det_unique, Matrix.of_apply,
-      Fin.default_eq_zero, Matrix.cons_val_zero, Manifold.inner_mgradient]
-  ext w
-  rw [hodgeStar_apply, hdf, Orientation.formHodgeStar_alternatingFormEquiv_ιMulti_apply,
-    interior_apply, riemannianVolumeForm_apply, Fin.append_left_eq_cons]
-  simp only [Function.comp_def, Fin.cast_cast, Fin.cast_eq_self, Matrix.cons_val_zero]
-  -- `Matrix.vecCons`, used by the interior product, is by definition `Fin.cons`.
-  rfl
+  rw [hodgeStar_eq_interior_metricDual, metricDual_mextDeriv_ofFunction]
 
 /-- The Hodge star does not enlarge supports. -/
 theorem tsupport_hodgeStar_subset (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m)

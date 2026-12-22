@@ -71,7 +71,7 @@ namespace TauCeti.SeibergWitten
 
 /-- The coarse bound on `β` under an off-zero bound: if `1 - s ≤ A / r + D` with `0 ≤ A` and
 `0 ≤ D`, then `b ≤ (C / r) max (1 - s) 0 + C / r²` gives `b ≤ (C A + C) / r² + C D / r`. -/
-private theorem le_div_sq_add_div_of_one_sub_le {s b r C A D : ℝ} (hr : 0 < r) (hC : 0 ≤ C)
+theorem le_div_sq_add_div_of_one_sub_le {s b r C A D : ℝ} (hr : 0 < r) (hC : 0 ≤ C)
     (hA : 0 ≤ A) (hD : 0 ≤ D) (hs : 1 - s ≤ A / r + D)
     (hb : b ≤ C / r * max (1 - s) 0 + C / r ^ 2) :
     b ≤ (C * A + C) / r ^ 2 + C * D / r := by
@@ -81,7 +81,7 @@ private theorem le_div_sq_add_div_of_one_sub_le {s b r C A D : ℝ} (hr : 0 < r)
 
 /-- The coarse gradient bound under an off-zero bound: if `1 - s ≤ A / r + D` with `0 ≤ A` and
 `0 ≤ D`, then `g ≤ C r max (1 - s) 0 + C` gives `g ≤ C A + C + C D r`. -/
-private theorem le_add_mul_of_one_sub_le {s g r C A D : ℝ} (hr : 0 < r) (hC : 0 ≤ C)
+theorem le_add_mul_of_one_sub_le {s g r C A D : ℝ} (hr : 0 < r) (hC : 0 ≤ C)
     (hA : 0 ≤ A) (hD : 0 ≤ D) (hs : 1 - s ≤ A / r + D)
     (hg : g ≤ C * r * max (1 - s) 0 + C) :
     g ≤ C * A + C + C * D * r := by

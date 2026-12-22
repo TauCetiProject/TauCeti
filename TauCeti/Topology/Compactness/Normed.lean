@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.Normed.Group.Real
 import Mathlib.Topology.MetricSpace.Thickening
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.UniformSpace.HeineCantor
 
@@ -32,13 +34,22 @@ It also gives a norm-ball version of the tube lemma for properties near a compac
   `K` compact, vanishing outside `K × L` for a compact `L ⊆ X`, is bounded on `K × X`.
 * `IsCompact.exists_forall_le_and_one_le_mul_of_continuousOn`: a real function continuous and
   positive on a compact set `K` satisfies `w ≤ Λ` and `1 ≤ Λ w` on `K`, for some `Λ ≥ 0`.
+* `IsCompact.continuousAt_of_abs_sub_le_mul`: a real function whose increments at `σ₀` are
+  controlled by the supremum over a compact set `K` of a continuous nonnegative function vanishing
+  at `σ₀` is continuous at `σ₀`.
+* `IsCompact.exists_norm_sum_smul_le`: on a compact set, a finite combination with continuous
+  coefficients is bounded by a constant times a common bound of the vectors.
 * `TauCeti.exists_nonneg_forall_notMem_norm_lt`: in a compact space covered by open sets `U` and
   `V`, the coordinates of the points of `U` outside `V` are bounded.
+* `TauCeti.exists_pos_forall_norm_le_and_exists_norm_eq`: a continuous injective map from a compact
+  space with two distinct points into a normed group attains a positive maximal norm.
 * `TauCeti.exists_isCompact_subset_mapsTo_affine`: small affine variations of a compact interval
   path fit in one compact subset of its open spatial domain.
 * `TauCeti.eventually_principal_closedBall_prod_cocompact_iff`: a statement holds eventually
   along `𝓟 (closedBall 0 s) ×ˢ cocompact E` exactly when it holds on a region `‖p‖ ≤ s`,
   `‖z‖ ≥ R`.
+* `TauCeti.isBigO_principal_closedBall_prod_cocompact_of_forall_eq_of_forall_norm_le`: bounds on a
+  region `‖p‖ < r₂`, `‖z‖ > R₁` give `O(ρ)` along `𝓟 (closedBall 0 s) ×ˢ cocompact E` for `s < r₂`.
 * `TauCeti.not_exists_isCompact_forall_mapsTo_of_tendsto_norm_atTop`: a family whose values at
   one point of `S` have norms tending to infinity has images of `S` in no fixed compact set.
 * `TauCeti.tendsto_comap_fst_cocompact_of_eq_zero`: a map on `ℝ × X` vanishing for `|s| > R`
@@ -49,7 +60,7 @@ It also gives a norm-ball version of the tube lemma for properties near a compac
 public section
 
 open Filter Set
-open scoped Topology
+open scoped NNReal Topology
 
 variable {X P H : Type*} [TopologicalSpace X] [TopologicalSpace P] [SeminormedAddGroup H]
 
@@ -119,6 +130,48 @@ theorem IsCompact.exists_forall_le_and_one_le_mul_of_continuousOn {K : Set X} (h
   rw [← inv_mul_cancel₀ hw.ne']
   exact mul_le_mul_of_nonneg_right (by linarith) hw.le
 
+/-- A real function `f` on `X` is continuous at `σ₀` if `|f σ - f σ₀| ≤ C c` whenever `c` bounds
+`N (σ, ·)` on a compact set `K`, for a nonnegative continuous function `N` on `X × P` which
+vanishes at `σ₀`. -/
+theorem IsCompact.continuousAt_of_abs_sub_le_mul {K : Set P} (hK : IsCompact K) {N : X × P → ℝ}
+    (hN : Continuous N) (hN_nonneg : ∀ p, 0 ≤ N p) {f : X → ℝ} {σ₀ : X} {C : ℝ}
+    (hN₀ : ∀ y, N (σ₀, y) = 0)
+    (hf : ∀ σ (c : ℝ≥0), (∀ y ∈ K, N (σ, y) ≤ c) → |f σ - f σ₀| ≤ C * c) :
+    ContinuousAt f σ₀ := by
+  set q : X → ℝ := fun σ ↦ sSup ((fun y ↦ N (σ, y)) '' K)
+  have hq : Continuous q := hK.continuous_sSup (f := fun σ y ↦ N (σ, y)) hN
+  have hq_nonneg (σ : X) : 0 ≤ q σ := Real.sSup_nonneg fun _ ⟨_, _, h⟩ ↦ h ▸ hN_nonneg _
+  have hq₀ : q σ₀ = 0 := le_antisymm
+    (Real.sSup_nonpos fun _ ⟨y, _, h⟩ ↦ h ▸ (hN₀ y).le) (hq_nonneg σ₀)
+  have hlim : Tendsto (fun σ ↦ C * q σ) (𝓝 σ₀) (𝓝 0) := by
+    have h := (tendsto_const_nhds (x := C)).mul (hq.tendsto σ₀)
+    rwa [hq₀, mul_zero] at h
+  rw [ContinuousAt, tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero_norm (fun σ ↦ ?_) hlim
+  rw [norm_norm, Real.norm_eq_abs]
+  exact hf σ ⟨q σ, hq_nonneg σ⟩ fun y hy ↦
+    le_csSup (hK.image (hN.comp (continuous_const.prodMk continuous_id))).bddAbove ⟨y, hy, rfl⟩
+
+/-- On a compact set `K`, a combination `∑ i, r x i • s i` with finitely many coefficients
+`r · i` continuous on `K` is bounded by a constant, which depends only on `K` and `r`, times any
+common bound `S` of the `‖s i‖`. -/
+theorem IsCompact.exists_norm_sum_smul_le {ι R F : Type*} [Fintype ι] [SeminormedRing R]
+    [SeminormedAddCommGroup F] [Module R F] [IsBoundedSMul R F] {K : Set X} (hK : IsCompact K)
+    {r : X → ι → R} (hr : ∀ i, ContinuousOn (fun x ↦ r x i) K) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ x ∈ K, ∀ (s : ι → F) (S : ℝ), 0 ≤ S → (∀ i, ‖s i‖ ≤ S) →
+      ‖∑ i, r x i • s i‖ ≤ C * S := by
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn
+    (continuousOn_finsetSum _ fun i _ ↦ (hr i).norm)
+  refine ⟨max C 0, le_max_right _ _, fun x hx s S hS hs ↦ ?_⟩
+  calc ‖∑ i, r x i • s i‖ ≤ ∑ i, ‖r x i‖ * S := norm_sum_le_of_le _ fun i _ ↦
+        (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left (hs i) (norm_nonneg _))
+    _ = (∑ i, ‖r x i‖) * S := (Finset.sum_mul _ _ _).symm
+    _ ≤ max C 0 * S := by
+        refine mul_le_mul_of_nonneg_right ?_ hS
+        have := hC x hx
+        rw [Real.norm_of_nonneg (Finset.sum_nonneg fun i _ ↦ norm_nonneg _)] at this
+        exact this.trans (le_max_left _ _)
+
 namespace TauCeti
 
 /-- An affine variation of a continuous path, for sufficiently small parameters, takes
@@ -168,6 +221,23 @@ theorem exists_nonneg_forall_notMem_norm_lt [CompactSpace X] {U V : Set X} (hV :
   obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn eU.continuous.continuousOn
   exact ⟨max C 0 + 1, by positivity, fun x hx ↦ (hC x hx).trans_lt (by linarith [le_max_left C 0])⟩
 
+/-- **The radius of a compact submanifold is positive.** Let `L` be a compact space with at least
+two points, such as a compact, nonempty manifold modelled on a nontrivial real normed space
+(`ModelWithCorners.perfectSpace` and `PerfectSpace.nontrivial`), and `i : L → F` continuous and
+injective, such as a compact Lagrangian submanifold of `ℂⁿ`, `n ≥ 1`. Then `‖i‖` attains its
+maximum `R`, and `R > 0`. -/
+theorem exists_pos_forall_norm_le_and_exists_norm_eq {L F : Type*} [TopologicalSpace L]
+    [CompactSpace L] [Nontrivial L] [NormedAddCommGroup F] {i : L → F} (hi : Continuous i)
+    (hinj : Function.Injective i) :
+    ∃ R > 0, (∀ x, ‖i x‖ ≤ R) ∧ ∃ x, ‖i x‖ = R := by
+  obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMaxOn univ_nonempty
+    (continuous_norm.comp hi).continuousOn
+  have hle : ∀ x, ‖i x‖ ≤ ‖i x₀‖ := fun x ↦ hx₀ (mem_univ x)
+  -- The range of `i` has two distinct points, so one of them is nonzero.
+  obtain ⟨x, y, hxy⟩ := exists_pair_ne L
+  have hrange : (range i).Nontrivial := ⟨i x, mem_range_self x, i y, mem_range_self y, hinj.ne hxy⟩
+  exact ⟨‖i x₀‖, hrange.pos_of_forall_norm_le (forall_mem_range.2 hle), hle, x₀, rfl⟩
+
 /-- A statement holds eventually along `𝓟 (closedBall 0 s) ×ˢ cocompact E` exactly when it holds
 on a region `‖p‖ ≤ s`, `‖z‖ ≥ R`. -/
 theorem eventually_principal_closedBall_prod_cocompact_iff {E : Type*} [SeminormedAddGroup E]
@@ -185,6 +255,22 @@ theorem eventually_principal_closedBall_prod_cocompact_iff {E : Type*} [Seminorm
     exact eventually_prod_iff.2 ⟨fun p ↦ ‖p‖ ≤ s,
       eventually_principal.2 fun p hp ↦ mem_closedBall_zero_iff.1 hp, fun z ↦ R ≤ ‖z‖,
       tendsto_norm_cocompact_atTop.eventually_ge_atTop R, fun hp _ hz ↦ hR (_, _) hp hz⟩
+
+/-- Bounds on a region for `φ` give the same bounds, as `O(ρ)` along
+`𝓟 (closedBall 0 s) ×ˢ cocompact E`, for a function `φ'` agreeing with `φ` on a smaller region
+`‖p‖ < r₂`, `‖z‖ > R₁`, for `s < r₂`. -/
+theorem isBigO_principal_closedBall_prod_cocompact_of_forall_eq_of_forall_norm_le {E F : Type*}
+    [SeminormedAddGroup E] [ProperSpace E] [Norm F] {φ φ' : H × E → F} {ρ : H × E → ℝ}
+    (hρ : ∀ w, 0 ≤ ρ w) {s r₂ R₁ K : ℝ} (hs : s < r₂)
+    (heq : ∀ w : H × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → φ' w = φ w)
+    (hK : ∀ w : H × E, ‖w.1‖ < r₂ → R₁ < ‖w.2‖ → ‖φ w‖ ≤ K * ρ w) :
+    φ' =O[𝓟 (Metric.closedBall (0 : H) s) ×ˢ cocompact E] ρ := by
+  refine Asymptotics.IsBigO.of_bound K (eventually_principal_closedBall_prod_cocompact_iff.2
+    ⟨R₁ + 1, fun w hw₁ hw₂ ↦ ?_⟩)
+  have h₁ : ‖w.1‖ < r₂ := by linarith
+  have h₂ : R₁ < ‖w.2‖ := by linarith
+  rw [heq w h₁ h₂, Real.norm_of_nonneg (hρ w)]
+  exact hK w h₁ h₂
 
 /-- **Unbounded values violate every image bound.** If the norms of the values `u i z` at one point
 `z ∈ S` tend to infinity, then no compact set contains the images `u i '' S` for every `i`. -/

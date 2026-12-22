@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
+public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.StdSimplex
 public import TauCeti.CategoryTheory.Functor.Currying
@@ -20,10 +21,14 @@ preserves products, its nerve is a simplicial homotopy `N C ⊗ Δ[1] ⟶ N D` f
 `nerveMap G` (`CategoryTheory.NatTrans.nerveHomotopy`): an `n`-simplex `(x, s)` of the cylinder,
 a string `x` of `n` composable arrows of `C` together with a monotone map `s : [n] ⟶ [1]`, goes to
 the string of `D` obtained by applying `F` at the positions where `s` is `0` and `G` where it is
-`1`, joined by a component of `η`. Over a vertex `c` of `N C`, the homotopy moves along the edge
-`η.app c` (`CategoryTheory.NatTrans.nerveHomotopy_h_app_verticalEdge`).
+`1`, joined by a component of `η`; its `k`-th vertex is `F.obj (x.obj k)` or `G.obj (x.obj k)`
+according to `s k` (`CategoryTheory.NatTrans.nerveHomotopy_h_app_obj`). Over a vertex `c` of
+`N C`, the homotopy moves along the edge `η.app c`
+(`CategoryTheory.NatTrans.nerveHomotopy_h_app_verticalEdge`).
 
 Realized, this is the homotopy of classifying spaces induced by a natural transformation.
+In particular, the unique arrows out of an initial object contract the nerve to its vertex
+(`CategoryTheory.Limits.IsInitial.nerveContraction`).
 
 ## References
 
@@ -78,6 +83,20 @@ lemma nerveHomotopy_h_app (η : F ⟶ G) {m : SimplexCategoryᵒᵖ}
       Functor.uncurry.obj (ComposableArrows.mk₁ η) :=
   (rfl)
 
+/-- The `k`-th vertex of the image of an `n`-simplex `(x, s)` of `N C ⊗ Δ[1]` under the homotopy
+induced by `η` is `F.obj (x.obj k)` when `s k = 0` and `G.obj (x.obj k)` otherwise. -/
+@[simp]
+lemma nerveHomotopy_h_app_obj (η : F ⟶ G) {n : ℕ}
+    (x : (nerve C ⊗ Δ[1] : SSet.{max u v}) _⦋n⦌) (k : Fin (n + 1)) :
+    dsimp% (η.nerveHomotopy.h.app _ x).obj k =
+      if x.2 k = 0 then F.obj (x.1.obj k) else G.obj (x.1.obj k) := by
+  rw [nerveHomotopy_h_app]
+  -- `x.1` is typed as a simplex of the nerve, not as a functor, so `Functor.prod'_obj` does not
+  -- rewrite at implicit transparency; evaluate the uncurried functor on objects directly.
+  change ((ComposableArrows.mk₁ η).obj (x.2 k)).obj (x.1.obj k) = _
+  generalize x.2 k = a
+  fin_cases a <;> rfl
+
 /-- Over the vertex of an object `c`, the homotopy induced by `η` moves along the edge `η.app c`:
 it sends the vertical edge `{c} × Δ[1]` of the cylinder to the `1`-simplex `η.app c` of `N D`. -/
 lemma nerveHomotopy_h_app_verticalEdge (η : F ⟶ G) (c : C) :
@@ -93,3 +112,31 @@ lemma nerveHomotopy_h_app_verticalEdge (η : F ⟶ G) (c : C) :
   exact ComposableArrows.ext₁ rfl rfl (by simp)
 
 end CategoryTheory.NatTrans
+
+namespace CategoryTheory.Limits.IsInitial
+
+variable {C : Type u} [Category.{v} C] {x : C}
+
+/-- The arrows from an initial object give a simplicial contraction of the nerve. -/
+noncomputable def nerveContraction (hx : IsInitial x) :
+    SSet.Homotopy (SSet.const (nerveEquiv.symm x)) (𝟙 (nerve C)) :=
+  let η : (Functor.const C).obj x ⟶ 𝟭 C :=
+    { app := hx.to, naturality _ _ _ := hx.hom_ext _ _ }
+  let H := η.nerveHomotopy
+  SSet.Homotopy.mk' H.h
+    (by simpa only [TauCeti.nerveMap_const, nerve.objEquiv_symm_eq] using H.h₀)
+    -- On `Cat.of C`, the identity has underlying functor `𝟭 C`, so its image under
+    -- `nerveFunctor` is definitionally `nerveMap (𝟭 C)`, the endpoint of `H`.
+    (H.h₁.trans (nerveFunctor.map_id (Cat.of C)))
+
+/-- The contraction replaces precisely the vertices at interval coordinate zero by `x`. -/
+@[simp]
+lemma nerveContraction_h_app_obj (hx : IsInitial x) {n : ℕ}
+    (p : (nerve C ⊗ Δ[1] : SSet.{max u v}) _⦋n⦌) (k : Fin (n + 1)) :
+    dsimp% (hx.nerveContraction.h.app _ p).obj k =
+      if p.2 k = 0 then x else p.1.obj k := by
+  simp only [nerveContraction]
+  rw [SSet.Homotopy.mk'_h, NatTrans.nerveHomotopy_h_app_obj, Functor.const_obj_obj,
+    Functor.id_obj]
+
+end CategoryTheory.Limits.IsInitial

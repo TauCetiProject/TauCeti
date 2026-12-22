@@ -53,7 +53,10 @@ The roots, coroots and root order are not built anew: they are those of the base
 * `TauCeti.SymplecticSimilitude.simpleRoot`: the simple roots `eᵢ - eᵢ₊₁` and `2e_g - e_t`.
 * `TauCeti.SymplecticSimilitude.mem_dominantWeights_iff_mem_dominantChamber`: the dominant
   weights are the dominant chamber of `TauCeti.gspBase`, cut out by the simple coroots
-  `(m, u) ↦ uᵢ - uᵢ₊₁` and `(m, u) ↦ u_g`.
+  `(m, u) ↦ uᵢ - uᵢ₊₁` and `(m, u) ↦ u_g`. The coroots of the roots `eᵢ - eⱼ` and `e_t - 2eᵢ`
+  are `(m, u) ↦ uᵢ - uⱼ` and `(m, u) ↦ -uᵢ`
+  (`TauCeti.SymplecticSimilitude.coroot'_difference_toGspCharacterLattice`,
+  `TauCeti.SymplecticSimilitude.coroot'_negativeLong_toGspCharacterLattice`).
 * `TauCeti.SymplecticSimilitude.rootLE`: the root order, with
   `TauCeti.SymplecticSimilitude.rootLE_iff_exists_nat` (a natural combination of simple roots),
   reflexivity, transitivity, antisymmetry and
@@ -128,6 +131,15 @@ theorem pairedWeight_snd (i : Fin g) : (pairedWeight i).2 = -Pi.single i 1 := by
 theorem standardWeight_add_pairedWeight (i : Fin g) :
     standardWeight i + pairedWeight i = multiplierWeight g := by
   simp [pairedWeight]
+
+/-- Every weight is an integer combination of the multiplier weight and the standard weights:
+`(m, u) = m e_t + ∑ᵢ uᵢ eᵢ`, that is, `t^m z^u = t^m ∏ᵢ zᵢ^uᵢ`. -/
+theorem eq_zsmul_multiplierWeight_add_sum (wt : Weight g) :
+    wt = wt.1 • multiplierWeight g + ∑ i, wt.2 i • standardWeight i := by
+  refine Prod.ext ?_ ?_
+  · simp [Prod.fst_sum]
+  · simp only [Prod.snd_add, Prod.smul_snd, Prod.snd_sum, multiplierWeight_snd, standardWeight_snd,
+      smul_zero, zero_add, ← Pi.single_smul, smul_eq_mul, mul_one, Finset.univ_sum_single]
 
 /-- **The central degree** `d(m, u) = 2m + ∑ uᵢ`. The scalar matrix `c • 1` has torus coordinates
 `t = c²` and `zᵢ = c`, so it acts on the weight `(m, u)` by `c ^ d(m, u)`. -/
@@ -278,6 +290,19 @@ theorem centralDegree_simpleRoot (i : Fin g) : centralDegree g (simpleRoot i) = 
       centralDegree_multiplierWeight]
     norm_num
 
+/-- The coroot of the root `e_t - 2eᵢ` (the index `negativeLong i`) pairs `(m, u)` to `-uᵢ`. -/
+theorem coroot'_negativeLong_toGspCharacterLattice (i : Fin g) (wt : Weight g) :
+    (gspRootDatum.{0} g).coroot' (.negativeLong i) (toGspCharacterLattice g wt) = -wt.2 i := by
+  simp [Symplectic.diagonalRootDatum_coroot_negativeLong, SplitTorus.dotPairing_apply,
+    Finsupp.sum_fintype, Pi.single_apply]
+
+/-- The coroot of the root `eᵢ - eⱼ` pairs `(m, u)` to `uᵢ - uⱼ`. -/
+theorem coroot'_difference_toGspCharacterLattice {i j : Fin g} (hij : i ≠ j) (wt : Weight g) :
+    (gspRootDatum.{0} g).coroot' (.difference i j hij) (toGspCharacterLattice g wt) =
+      wt.2 i - wt.2 j := by
+  simp [Symplectic.diagonalRootDatum_coroot_difference, SplitTorus.dotPairing_apply,
+    Finsupp.sum_fintype, Pi.single_apply, mul_sub, Finset.sum_sub_distrib]
+
 /-- Before the last node, the simple coroot of `TauCeti.gspBase` at node `i` pairs `(m, u)` to
 `uᵢ - uᵢ₊₁`. -/
 theorem coroot'_diagonalSimpleRootIndex_toGspCharacterLattice_of_lt (i : Fin g)
@@ -285,9 +310,7 @@ theorem coroot'_diagonalSimpleRootIndex_toGspCharacterLattice_of_lt (i : Fin g)
     (gspRootDatum.{0} g).coroot' (Symplectic.diagonalSimpleRootIndex g i)
         (toGspCharacterLattice g wt) =
       wt.2 i - wt.2 ⟨i + 1, h⟩ := by
-  simp [Symplectic.diagonalSimpleRootIndex_of_lt i h,
-    Symplectic.diagonalRootDatum_coroot_difference, SplitTorus.dotPairing_apply,
-    Finsupp.sum_fintype, Pi.single_apply, mul_sub, Finset.sum_sub_distrib]
+  rw [Symplectic.diagonalSimpleRootIndex_of_lt i h, coroot'_difference_toGspCharacterLattice]
 
 /-- At the last node, the simple coroot of `TauCeti.gspBase` pairs `(m, u)` to `u_g`. -/
 theorem coroot'_diagonalSimpleRootIndex_toGspCharacterLattice_of_not_lt (i : Fin g)

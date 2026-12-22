@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.LocallyFlat.TwoSided
 import TauCeti.Topology.Connected.Basic
 import TauCeti.Topology.ConnectedComponents
+import TauCeti.Topology.Frontier
 
 /-!
 # Separating locally bicollared embeddings are two-sided
@@ -61,6 +62,12 @@ single connected component of the complement of the image
 * `TauCeti.IsLocallyBicollared.exists_isBicollar` and
   `TauCeti.IsLocallyBicollared.isBicollared_of_not_isPreconnected_compl_range`: for a compact
   domain, it is bicollared.
+* `TauCeti.IsLocallyBicollared.exists_isBicollar_of_not_isPreconnected_compl_range` and
+  `TauCeti.IsLocallyFlat.exists_isBicollar_of_not_isPreconnected_compl_range`: an injective
+  locally bicollared map, or a locally flat embedding with one-dimensional complementary model, of
+  a compact, connected, locally connected space, such as a closed connected manifold, whose image
+  separates a connected Hausdorff space is bicollared, the two sides of the bicollar lying in the
+  two components of the complement (Brown, Theorem 1).
 * `TauCeti.IsBicollar.mapsTo_and_mapsTo_or_mapsTo_and_mapsTo` and
   `TauCeti.IsBicollar.exists_isOpen_compl_range_eq_union`: the two sides of a bicollar lie on
   opposite sides of a separation of the complement of the image.
@@ -73,6 +80,8 @@ single connected component of the complement of the image
   bicollared map between preconnected spaces has at most two components, those of the two sides.
 * `TauCeti.IsBicollar.isPreconnected_compl_range_iff`: that complement is preconnected exactly when
   the two sides lie in the same component.
+* `TauCeti.IsBicollar.not_isPreconnected_compl_range_of_disjoint`: disjoint components at the ends
+  of one transverse segment imply that the complement is disconnected.
 * `TauCeti.IsBicollar.closure_connectedComponentIn_compl_range_apply`: the closure of the component
   containing a side is that component together with the image.
 
@@ -518,6 +527,17 @@ theorem compl_range_eq_union_connectedComponentIn [PreconnectedSpace M] [Preconn
   · exact .inl (hpos ▸ mem_connectedComponentIn hy)
   · exact .inr (hneg ▸ mem_connectedComponentIn hy)
 
+/-- If the ends of a transverse segment lie in disjoint complementary components, the
+complement is not preconnected. -/
+theorem not_isPreconnected_compl_range_of_disjoint (h : IsBicollar f b) (x : N)
+    (hd : Disjoint (connectedComponentIn (range f)ᶜ (b (x, 1)))
+      (connectedComponentIn (range f)ᶜ (b (x, -1)))) : ¬ IsPreconnected (range f)ᶜ := by
+  intro hc
+  have hm := h.apply_mem_compl_range x (neg_ne_zero.2 one_ne_zero)
+  exact disjoint_left.1 hd
+    (hc.subset_connectedComponentIn (h.apply_mem_compl_range x one_ne_zero) subset_rfl hm)
+    (mem_connectedComponentIn hm)
+
 /-- Under the hypotheses of `connectedComponentIn_compl_range_eq_or_eq`, the complement of the
 image of a bicollared map is preconnected exactly when the two sides of the bicollar lie in the
 same component of it. -/
@@ -553,8 +573,7 @@ theorem closure_connectedComponentIn_compl_range_apply [PreconnectedSpace N] (h 
 /-- The two components of a disconnected bicollared complement contain the two collar sides.
 Each is open and connected, and its closure also contains exactly the image of the zero slice. -/
 theorem components_of_not_isPreconnected_compl [PreconnectedSpace M] [PreconnectedSpace N]
-    (h : IsBicollar f b) (hclosed : IsClosed (range f)) (a : N)
-    (hsep : ¬ IsPreconnected (range f)ᶜ) :
+    (h : IsBicollar f b) (a : N) (hsep : ¬ IsPreconnected (range f)ᶜ) :
     let A := connectedComponentIn (range f)ᶜ (b (a, 1))
     let B := connectedComponentIn (range f)ᶜ (b (a, -1))
     IsOpen A ∧ IsOpen B ∧ IsConnected A ∧ IsConnected B ∧ Disjoint A B ∧
@@ -568,21 +587,109 @@ theorem components_of_not_isPreconnected_compl [PreconnectedSpace M] [Preconnect
   have hu := (h.compl_range_eq_union_connectedComponentIn a).symm
   have hcA := h.closure_connectedComponentIn_compl_range_apply a one_ne_zero
   have hcB := h.closure_connectedComponentIn_compl_range_apply a (t := -1) (by norm_num)
-  -- Each component is the complement of the closure of the other in the open set `(range f)ᶜ`.
+  -- Each component is the complement of the closure of the other.
   have hopen {C D : Set M} (hCD : Disjoint C D) (hCDu : C ∪ D = (range f)ᶜ)
       (hD : closure D = D ∪ range f) : IsOpen C := by
-    convert hclosed.isOpen_compl.inter isClosed_closure.isOpen_compl using 1
-    rw [hD, compl_union, ← hCDu]
-    ext x
-    simp only [mem_inter_iff, mem_compl_iff, mem_union]
-    exact ⟨fun hx ↦ ⟨Or.inl hx, disjoint_left.1 hCD hx, Or.inl hx⟩,
-      fun ⟨hx, hxD, _⟩ ↦ hx.resolve_right hxD⟩
+    have heq : C = (closure D)ᶜ := by
+      rw [hD, compl_union, ← hCDu]
+      ext x
+      simp only [mem_inter_iff, mem_compl_iff, mem_union]
+      exact ⟨fun hx ↦ ⟨disjoint_left.1 hCD hx, Or.inl hx⟩,
+        fun ⟨hxD, hx⟩ ↦ hx.resolve_right hxD⟩
+    rw [heq]
+    exact isClosed_closure.isOpen_compl
   exact ⟨hopen hd hu hcB, hopen hd.symm (union_comm _ _ ▸ hu) hcA,
     isConnected_connectedComponentIn_iff.2 hp, isConnected_connectedComponentIn_iff.2 hm, hd, hu,
     h.image_subset_connectedComponentIn isPreconnected_Ioi (lt_irrefl 0) a (mem_Ioi.2 one_pos),
     h.image_subset_connectedComponentIn isPreconnected_Iio (lt_irrefl 0) a
       (mem_Iio.2 (by norm_num)), hcA, hcB⟩
 
+/-- Suppose the positive complementary component of a bicollar is open, its frontier lies in
+the bicollared image, and it misses the negative side. Then it avoids any preconnected root
+containing the bicollared image and missing the positive side. -/
+theorem disjoint_connectedComponentIn_compl_range_of_root
+    (h : IsBicollar f b) {A : Set M} (hconn : IsPreconnected A) (hroot : range f ⊆ A)
+    (hpos : Disjoint (b '' (univ ×ˢ Ioi 0)) A) (a : N)
+    (hV : IsOpen (connectedComponentIn (range f)ᶜ (b (a, 1))))
+    (hneg : Disjoint (connectedComponentIn (range f)ᶜ (b (a, 1))) (b '' (univ ×ˢ Iio 0)))
+    (hfront : frontier (connectedComponentIn (range f)ᶜ (b (a, 1))) ⊆ range f) :
+    Disjoint (connectedComponentIn (range f)ᶜ (b (a, 1))) A := by
+  let V := connectedComponentIn (range f)ᶜ (b (a, 1))
+  have hfrontier : frontier V ⊆ range b := hfront.trans h.range_subset_range
+  have havoid : Disjoint (A ∩ V) (range b) := by
+    refine disjoint_left.mpr ?_
+    rintro x ⟨hxA, hxV⟩ hxB
+    have hxS := connectedComponentIn_subset (range f)ᶜ (b (a, 1)) hxV
+    have hside : x ∈ b '' (univ ×ˢ Ioi 0) ∪ b '' (univ ×ˢ Iio 0) := by
+      rw [← h.range_diff_range_eq_union]
+      exact ⟨hxB, hxS⟩
+    rcases hside with hp | hm
+    · exact disjoint_left.mp hpos hp hxA
+    · exact disjoint_left.mp hneg hxV hm
+  have hout : (A \ V).Nonempty := ⟨f a, hroot (mem_range_self a),
+    fun hx ↦ connectedComponentIn_subset (range f)ᶜ (b (a, 1)) hx (mem_range_self a)⟩
+  exact (hconn.disjoint_of_frontier_neighborhood hV h.isOpenEmbedding.isOpen_range
+    hfrontier havoid hout).symm
+
+/-- A bicollared image separating a preconnected space is closed when its source is
+preconnected. It is the intersection of the closures of the two complementary components. -/
+theorem isClosed_range_of_not_isPreconnected_compl [PreconnectedSpace M] [PreconnectedSpace N]
+    (h : IsBicollar f b) (hsep : ¬ IsPreconnected (range f)ᶜ) :
+    IsClosed (range f) := by
+  rcases isEmpty_or_nonempty N with hN | hN
+  · let := hN
+    simpa only [range_eq_empty] using (isClosed_empty : IsClosed (∅ : Set M))
+  obtain ⟨a⟩ := hN
+  obtain ⟨_, _, _, _, hd, _, _, _, hcA, hcB⟩ :=
+    h.components_of_not_isPreconnected_compl a hsep
+  have heq : closure (connectedComponentIn (range f)ᶜ (b (a, 1))) ∩
+      closure (connectedComponentIn (range f)ᶜ (b (a, -1))) = range f := by
+    rw [hcA, hcB, ← inter_union_distrib_right, disjoint_iff_inter_eq_empty.mp hd, empty_union]
+  exact heq ▸ isClosed_closure.inter isClosed_closure
+
 end IsBicollar
+
+/-- **Brown's bicollaring theorem for separating hypersurfaces.** Let `f` be an injective locally
+bicollared map of a compact, connected, locally connected space `N` into a connected Hausdorff
+space `M`, and suppose that the image of `f` separates `M`. Then `f` has a global bicollar `b`, and
+the complement of the image consists of exactly two components, open and connected, containing the
+positive and the negative side of `b` respectively. The locally flat form is
+`TauCeti.IsLocallyFlat.exists_isBicollar_of_not_isPreconnected_compl_range`. -/
+theorem IsLocallyBicollared.exists_isBicollar_of_not_isPreconnected_compl_range [CompactSpace N]
+    [PreconnectedSpace N] [LocallyConnectedSpace N] [T2Space M] [PreconnectedSpace M]
+    (h : IsLocallyBicollared f) (hinj : Injective f) (hsep : ¬ IsPreconnected (range f)ᶜ) :
+    ∃ b : N × ℝ → M, IsBicollar f b ∧ ∃ U V : Set M, IsOpen U ∧ IsOpen V ∧ IsConnected U ∧
+      IsConnected V ∧ Disjoint U V ∧ U ∪ V = (range f)ᶜ ∧ MapsTo b (univ ×ˢ Ioi 0) U ∧
+      MapsTo b (univ ×ˢ Iio 0) V := by
+  obtain ⟨b, hb⟩ := isBicollared_iff.1 <|
+    h.isBicollared_of_not_isPreconnected_compl_range hinj hsep
+  -- The image of an empty domain is empty, and its complement `M` is preconnected.
+  obtain ⟨a⟩ : Nonempty N := not_isEmpty_iff.1 fun _ => hsep <| by
+    rw [range_eq_empty, compl_empty]
+    exact isPreconnected_univ
+  obtain ⟨hU, hV, hUc, hVc, hd, hu, hpos, hneg, -, -⟩ :=
+    hb.components_of_not_isPreconnected_compl a hsep
+  exact ⟨b, hb, _, _, hU, hV, hUc, hVc, hd, hu, mapsTo_iff_image_subset.2 hpos,
+    mapsTo_iff_image_subset.2 hneg⟩
+
+/-- **Brown's bicollaring theorem for locally flat separating hypersurfaces.** Let `f` be a
+locally flat embedding, with one-dimensional complementary model, of a compact, connected, locally
+connected space `N` into a connected Hausdorff space `M`, and suppose that the image of `f`
+separates `M`. Then `f` has a global bicollar `b`, and the complement of the image consists of
+exactly two components, open and connected, containing the positive and the negative side of `b`
+respectively. For `N` a closed connected manifold, local connectedness comes from its charts
+(`ChartedSpace.locallyConnectedSpace`).
+
+This is Brown's Theorem 1 for locally flat embeddings. It is
+`TauCeti.IsLocallyBicollared.exists_isBicollar_of_not_isPreconnected_compl_range` applied to the
+local bicollars of `TauCeti.IsLocallyFlat.isLocallyBicollared`. -/
+theorem IsLocallyFlat.exists_isBicollar_of_not_isPreconnected_compl_range {F : Type*}
+    [TopologicalSpace F] [CompactSpace N] [PreconnectedSpace N] [LocallyConnectedSpace N]
+    [T2Space M] [PreconnectedSpace M] (hf : IsLocallyFlat F ℝ f)
+    (hsep : ¬ IsPreconnected (range f)ᶜ) :
+    ∃ b : N × ℝ → M, IsBicollar f b ∧ ∃ U V : Set M, IsOpen U ∧ IsOpen V ∧ IsConnected U ∧
+      IsConnected V ∧ Disjoint U V ∧ U ∪ V = (range f)ᶜ ∧ MapsTo b (univ ×ˢ Ioi 0) U ∧
+      MapsTo b (univ ×ˢ Iio 0) V :=
+  hf.isLocallyBicollared.exists_isBicollar_of_not_isPreconnected_compl_range hf.injective hsep
 
 end TauCeti
