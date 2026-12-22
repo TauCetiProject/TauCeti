@@ -100,8 +100,7 @@ theorem freeHamiltonian_of_subsingleton [Subsingleton E] (m : ℝ) :
   have h : (fun ξ : E ↦ ((4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m) : ℝ) : ℂ)) = 0 := by
     ext ξ
     simp [Subsingleton.elim ξ 0]
-  rw [freeHamiltonian_def, h, Lp.maximalMultiplication_zero]
-  exact LinearPMap.ext (SetLike.ext fun u ↦ by simp) fun u hu _ ↦ by simp
+  rw [freeHamiltonian_def, h, Lp.maximalMultiplication_zero, LinearPMap.zero_conj]
 
 /-- At mass `0` the multiplier `4π² ‖ξ‖² / (2m)` is `0` by the convention for division, and the
 free Hamiltonian is the everywhere-defined zero operator. -/
@@ -110,8 +109,7 @@ theorem freeHamiltonian_zero : freeHamiltonian (E := E) F 0 = 0 := by
   have h : (fun ξ : E ↦ ((4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * 0) : ℝ) : ℂ)) = 0 := by
     ext ξ
     simp
-  rw [freeHamiltonian_def, h, Lp.maximalMultiplication_zero]
-  exact LinearPMap.ext (SetLike.ext fun u ↦ by simp) fun u hu _ ↦ by simp
+  rw [freeHamiltonian_def, h, Lp.maximalMultiplication_zero, LinearPMap.zero_conj]
 
 /-- **The Fourier transform diagonalises the free Hamiltonian**: `𝓕 H₀ 𝓕⁻¹` is multiplication by
 `4π² ‖ξ‖² / (2m)` on its maximal domain. -/
@@ -202,7 +200,7 @@ theorem mem_domain_freeHamiltonian_iff_memSobolev (hm : m ≠ 0)
   · rw [map_sub, ← hg]
     abel
 
-/-- **The domain does not depend on the mass.** -/
+/-- **The domain is the same for all nonzero masses.** -/
 theorem domain_freeHamiltonian_eq (hm : m ≠ 0) {m' : ℝ} (hm' : m' ≠ 0) :
     (freeHamiltonian (E := E) F m).domain = (freeHamiltonian F m').domain :=
   SetLike.ext fun _ ↦ (mem_domain_freeHamiltonian_iff_memSobolev hm).trans
@@ -237,8 +235,8 @@ theorem isSelfAdjoint_freeHamiltonian (m : ℝ) : IsSelfAdjoint (freeHamiltonian
   · exact ae_of_all _ fun ξ ↦ Complex.conj_ofReal _
 
 open Semigroups.StronglyContinuousGroup in
-/-- **The free Hamiltonian is the Stone generator of the free Schrödinger group**: `H₀` is the
-self-adjoint generator of the unitary group `exp(itH₀)` with phase
+/-- **`H₀` is the Stone generator of the unitary group `exp(itH₀)`**, the time reversal of the
+free Schrödinger evolution: `H₀` is the self-adjoint generator of the unitary group with phase
 `ξ ↦ -laplacianSymbol ξ / (2m) = 4π² ‖ξ‖² / (2m)`, constructed in `TauCeti.phaseGroup`. -/
 theorem freeHamiltonian_eq_stoneGenerator (m : ℝ) :
     freeHamiltonian (E := E) F m =
@@ -271,12 +269,17 @@ theorem re_inner_freeHamiltonian_self (u : (freeHamiltonian (E := E) F m).domain
     (⟪freeHamiltonian F m u, (u : Lp F 2 (volume : Measure E))⟫_ℂ).re =
       ∫ ξ, 4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m) *
         ‖(𝓕 (u : Lp F 2 (volume : Measure E)) : Lp F 2 (volume : Measure E)) ξ‖ ^ 2 := by
-  rw [← Lp.inner_fourier_eq, L2.inner_def, ← RCLike.re_to_complex,
-    ← integral_re (L2.integrable_inner _ _)]
-  refine integral_congr_ae ?_
-  filter_upwards [coeFn_fourier_freeHamiltonian u] with ξ hξ
-  rw [hξ, inner_smul_left, inner_self_eq_norm_sq_to_K, Complex.conj_ofReal, ← RCLike.ofReal_pow]
-  exact (Complex.re_ofReal_mul _ _).trans (congrArg _ (Complex.ofReal_re _))
+  -- On the Fourier side `H₀` is multiplication by the real symbol `4π² ‖ξ‖² / (2m)`.
+  let w : (Lp.maximalMultiplication (E := F) 2 (volume : Measure E)
+      fun ξ ↦ ((4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m) : ℝ) : ℂ)).domain :=
+    ⟨𝓕 (u : Lp F 2 (volume : Measure E)), Lp.mem_domain_maximalMultiplication.2
+      (mem_domain_freeHamiltonian_iff.1 u.property)⟩
+  have h : (𝓕 (freeHamiltonian F m u) : Lp F 2 (volume : Measure E)) =
+      Lp.maximalMultiplication 2 volume
+        (fun ξ ↦ ((4 * Real.pi ^ 2 * ‖ξ‖ ^ 2 / (2 * m) : ℝ) : ℂ)) w :=
+    Lp.ext ((coeFn_fourier_freeHamiltonian u).trans (Lp.coeFn_maximalMultiplication w).symm)
+  rw [← Lp.inner_fourier_eq, h, ← RCLike.re_to_complex]
+  exact Lp.re_inner_maximalMultiplication_self w
 
 /-- **The free Hamiltonian is nonnegative** for a nonnegative mass. -/
 theorem re_inner_freeHamiltonian_self_nonneg (hm : 0 ≤ m)
@@ -309,22 +312,31 @@ theorem mem_graph_freeHamiltonian_iff_weakLaplacianLp (hm : m ≠ 0)
   have := hsub h
   rwa [mem_ofPred_eq, inv_smul_smul₀ hm'] at this
 
+/-- The classes of Schwartz functions lie in the domain of the free Hamiltonian. -/
+private theorem range_toLpCLM_le_domain_freeHamiltonian :
+    LinearMap.range (SchwartzMap.toLpCLM ℂ F 2 (volume : Measure E)).toLinearMap ≤
+      (freeHamiltonian (E := E) F m).domain := by
+  rintro _ ⟨φ, rfl⟩
+  exact LinearPMap.mem_domain_of_mem_graph (toLp_mem_graph_freeHamiltonian φ)
+
+omit [CompleteSpace F] in
+/-- The classes of test functions are classes of Schwartz functions. -/
+private theorem range_ambientToLp_le_range_toLpCLM :
+    LinearMap.range (TestFunction.ambientToLp ℂ 2 (volume : Measure E) :
+        𝓓((⊤ : Opens E), F) →L[ℂ] Lp F 2 (volume : Measure E)).toLinearMap ≤
+      LinearMap.range (SchwartzMap.toLpCLM ℂ F 2 (volume : Measure E)).toLinearMap := by
+  rintro _ ⟨φ, rfl⟩
+  exact ⟨TestFunction.toSchwartzMapCLM ℝ φ,
+    (TestFunction.ambientToLp_eq_toLp_toSchwartzMapCLM φ).symm⟩
+
 /-- Test functions form a core for the free Hamiltonian of nonzero mass. -/
 private theorem hasCore_freeHamiltonian_testFunction_of_ne_zero (hm : m ≠ 0) :
     (freeHamiltonian (E := E) F m).HasCore
       (LinearMap.range (TestFunction.ambientToLp ℂ 2 (volume : Measure E) :
         𝓓((⊤ : Opens E), F) →L[ℂ] Lp F 2 (volume : Measure E)).toLinearMap) := by
   have hm' : -(2 * m : ℂ) ≠ 0 := by simpa using hm
-  have hle : LinearMap.range (TestFunction.ambientToLp ℂ 2 (volume : Measure E) :
-      𝓓((⊤ : Opens E), F) →L[ℂ] Lp F 2 (volume : Measure E)).toLinearMap ≤
-        (freeHamiltonian (E := E) F m).domain := by
-    rintro _ ⟨φ, rfl⟩
-    refine LinearPMap.mem_domain_of_mem_graph (y := (-(2 * m : ℂ))⁻¹ •
-      (Δ (TestFunction.toSchwartzMapCLM ℂ φ)).toLp 2 volume) ?_
-    convert toLp_mem_graph_freeHamiltonian (TestFunction.toSchwartzMapCLM ℂ φ) using 2
-    refine Lp.ext ((TestFunction.coeFn_ambientToLp φ).trans ?_)
-    rw [← TestFunction.coe_toSchwartzMapCLM (𝕜 := ℂ)]
-    exact (SchwartzMap.coeFn_toLp _ two_ne_zero volume).symm
+  have hle := range_ambientToLp_le_range_toLpCLM.trans
+    (range_toLpCLM_le_domain_freeHamiltonian (E := E) (F := F) (m := m))
   have hcl := (isSelfAdjoint_freeHamiltonian (E := E) (F := F) m).isClosed
   refine (hcl.hasCore_iff_graph_subset_closure hle).2 fun q hq ↦ ?_
   have hW := (weakLaplacianLp_hasCore_range_ambientToLp (E := E) (F := F) (p := 2)
@@ -351,61 +363,25 @@ private theorem hasCore_freeHamiltonian_testFunction_of_ne_zero (hm : m ≠ 0) :
       TestFunction.ambientToLp_apply, TestFunction.ambientToLp_apply]
   · exact (LinearPMap.domRestrict_apply (y := y) hy.symm).trans hy'
 
-/-- At mass `0` the free Hamiltonian is the zero operator, so a core of the free Hamiltonian of
-mass `1`, which is dense, is a core at mass `0`. -/
-private theorem hasCore_freeHamiltonian_zero {S : Submodule ℂ (Lp F 2 (volume : Measure E))}
-    (hS : (freeHamiltonian F 1).HasCore S) : (freeHamiltonian F 0).HasCore S := by
-  -- The closure of `S` contains the dense domain of the free Hamiltonian of mass `1`.
-  have hdense : Dense (S : Set (Lp F 2 (volume : Measure E))) := by
-    refine dense_closure.1 ((isSelfAdjoint_freeHamiltonian (E := E) (F := F) 1).dense_domain.mono
-      fun x hx ↦ hS.graph_subset_of_isClosed (isClosed_closure.preimage continuous_fst) ?_
-        ((freeHamiltonian F 1).mem_graph ⟨x, hx⟩))
-    intro p hp
-    obtain ⟨y, rfl⟩ := (LinearPMap.mem_graph_iff' _).1 hp
-    exact subset_closure (Submodule.mem_inf.1 y.property).1
-  have hle : S ≤ (freeHamiltonian (E := E) F 0).domain := by
-    rw [freeHamiltonian_zero, LinearPMap.zero_domain]
-    exact le_top
-  have hcl := (isSelfAdjoint_freeHamiltonian (E := E) (F := F) 0).isClosed
-  refine (hcl.hasCore_iff_graph_subset_closure hle).2 ?_
-  rw [freeHamiltonian_zero]
-  intro q hq
-  obtain ⟨x, rfl⟩ := (LinearPMap.mem_graph_iff' _).1 hq
-  refine map_mem_closure (f := fun s : Lp F 2 (volume : Measure E) ↦ (s, 0))
-    (continuous_id.prodMk continuous_const) (hdense (x : Lp F 2 (volume : Measure E)))
-    fun s hs ↦ (LinearPMap.mem_graph_iff _).2 ⟨⟨s, Submodule.mem_inf.2 ⟨hs, Submodule.mem_top⟩⟩,
-      rfl, (LinearPMap.domRestrict_apply (y := ⟨s, Submodule.mem_top⟩) rfl).trans
-        (LinearPMap.zero_apply _)⟩
 /-- **Test functions form a core for the free Hamiltonian.** -/
 theorem hasCore_freeHamiltonian_testFunction :
     (freeHamiltonian (E := E) F m).HasCore
       (LinearMap.range (TestFunction.ambientToLp ℂ 2 (volume : Measure E) :
         𝓓((⊤ : Opens E), F) →L[ℂ] Lp F 2 (volume : Measure E)).toLinearMap) := by
   rcases eq_or_ne m 0 with rfl | hm
-  · exact hasCore_freeHamiltonian_zero (hasCore_freeHamiltonian_testFunction_of_ne_zero one_ne_zero)
+  · -- At mass `0` the operator is zero, and the core at mass `1` is dense.
+    rw [freeHamiltonian_zero]
+    exact LinearPMap.hasCore_zero_of_dense
+      ((hasCore_freeHamiltonian_testFunction_of_ne_zero one_ne_zero).dense
+        (isSelfAdjoint_freeHamiltonian 1).dense_domain)
   · exact hasCore_freeHamiltonian_testFunction_of_ne_zero hm
 
 /-- **Schwartz functions form a core for the free Hamiltonian.** -/
 theorem hasCore_freeHamiltonian_schwartzMap :
     (freeHamiltonian (E := E) F m).HasCore
-      (LinearMap.range (SchwartzMap.toLpCLM ℂ F 2 (volume : Measure E)).toLinearMap) := by
-  have hle : LinearMap.range (SchwartzMap.toLpCLM ℂ F 2 (volume : Measure E)).toLinearMap ≤
-      (freeHamiltonian (E := E) F m).domain := by
-    rintro _ ⟨φ, rfl⟩
-    exact LinearPMap.mem_domain_of_mem_graph (toLp_mem_graph_freeHamiltonian φ)
-  have hcl := (isSelfAdjoint_freeHamiltonian (E := E) (F := F) m).isClosed
-  refine (hcl.hasCore_iff_graph_subset_closure hle).2 ?_
-  refine hasCore_freeHamiltonian_testFunction.graph_subset_of_isClosed isClosed_closure
-    (Subset.trans ?_ subset_closure)
-  refine LinearPMap.le_graph_of_le ⟨inf_le_inf_right _ ?_, fun x y h ↦ ?_⟩
-  swap
-  · let z : (freeHamiltonian (E := E) F m).domain := ⟨x, (Submodule.mem_inf.1 x.property).2⟩
-    rw [LinearPMap.domRestrict_apply (y := z) rfl, LinearPMap.domRestrict_apply (y := z) h.symm]
-  rintro _ ⟨φ, rfl⟩
-  refine ⟨TestFunction.toSchwartzMapCLM ℂ φ, Lp.ext ?_⟩
-  refine (SchwartzMap.coeFn_toLp _ two_ne_zero volume).trans ?_
-  rw [TestFunction.coe_toSchwartzMapCLM]
-  exact (TestFunction.coeFn_ambientToLp φ).symm
+      (LinearMap.range (SchwartzMap.toLpCLM ℂ F 2 (volume : Measure E)).toLinearMap) :=
+  hasCore_freeHamiltonian_testFunction.mono (isSelfAdjoint_freeHamiltonian m).isClosed
+    range_ambientToLp_le_range_toLpCLM range_toLpCLM_le_domain_freeHamiltonian
 
 /-! ### The spectrum -/
 

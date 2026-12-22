@@ -32,14 +32,16 @@ self-adjoint operator, so `H_V` has the domain and the cores of `-Δ`.
 For any real potential `V`, `TauCeti.mem_domain_schrodingerOperator_iff` and
 `TauCeti.schrodingerOperator_apply` describe the domain and the action of `H_V`, and
 `TauCeti.mul_norm_sq_le_re_inner_schrodingerOperator` shows that a lower bound `γ ≤ V` gives
-`H_V ≥ γ`. For an essentially bounded real potential `V`:
+`H_V ≥ γ`, so that `H_V ≥ ess inf V` for a potential bounded below almost everywhere
+(`TauCeti.essInf_mul_norm_sq_le_re_inner_schrodingerOperator`). For a constant potential `c`,
+`H_V` is the free Hamiltonian shifted by `c` (`TauCeti.schrodingerOperator_const`). For an
+essentially bounded real potential `V`:
 
 * `TauCeti.mem_domain_schrodingerOperator_iff_memSobolev`: the domain is `H²(E; F)`.
 * `TauCeti.isSelfAdjoint_schrodingerOperator`: `H_V` is self-adjoint.
 * `TauCeti.hasCore_schrodingerOperator_testFunction` and
   `TauCeti.hasCore_schrodingerOperator_schwartzMap`: test functions and Schwartz functions form
   cores, so that `-Δ + V` is essentially self-adjoint on each.
-* `TauCeti.essInf_mul_norm_sq_le_re_inner_schrodingerOperator`: `H_V ≥ ess inf V`.
 * `TauCeti.realSpectrum_schrodingerOperator_subset_Ici`: `σ(H_V) ⊆ [ess inf V, ∞)`.
 * `TauCeti.spectrum_schrodingerOperator_const`: for a constant potential `c` the spectrum is
   `[c, ∞)`, so the lower bound is attained.
@@ -172,30 +174,30 @@ theorem mul_norm_sq_le_re_inner_schrodingerOperator {γ : ℝ} (hγ : ∀ᵐ x �
     ⟨u, Lp.mem_domain_maximalMultiplication.2 (mem_domain_schrodingerOperator_iff.1 hu).2⟩
   have h₂ : γ * ‖u‖ ^ 2 ≤
       (⟪Lp.maximalMultiplication 2 volume (fun x ↦ (V x : ℂ)) u₂, u⟫_ℂ).re := by
-    rw [← inner_self_eq_norm_sq (𝕜 := ℂ), L2.inner_def, L2.inner_def, ← RCLike.re_to_complex,
-      ← integral_re (L2.integrable_inner _ _), ← integral_re (L2.integrable_inner _ _),
-      ← integral_const_mul]
+    have h : (⟪Lp.maximalMultiplication 2 volume (fun x ↦ (V x : ℂ)) u₂, u⟫_ℂ).re =
+        ∫ x, V x * ‖u x‖ ^ 2 := Lp.re_inner_maximalMultiplication_self u₂
+    rw [h, ← inner_self_eq_norm_sq (𝕜 := ℂ) u, L2.inner_def,
+      ← integral_re (L2.integrable_inner _ _), ← integral_const_mul]
     refine integral_mono_ae ((L2.integrable_inner u u).re.const_mul γ)
-      (L2.integrable_inner _ _).re ?_
-    filter_upwards [hγ, Lp.coeFn_maximalMultiplication u₂] with x hx hux
-    rw [hux, inner_smul_left, Complex.conj_ofReal, RCLike.re_to_complex, RCLike.re_to_complex,
-      Complex.re_ofReal_mul]
-    exact mul_le_mul_of_nonneg_right hx (inner_self_nonneg (𝕜 := ℂ))
+      (Lp.integrable_mul_norm_sq_of_mem_domain_maximalMultiplication u₂) ?_
+    filter_upwards [hγ] with x hx
+    rw [inner_self_eq_norm_sq]
+    exact mul_le_mul_of_nonneg_right hx (sq_nonneg _)
   rw [schrodingerOperator_apply, inner_add_left, Complex.add_re]
   linarith [re_inner_freeHamiltonian_self_nonneg (by norm_num) u₁]
 
-/-- **`-Δ + V ≥ ess inf V`** for an essentially bounded potential. -/
-theorem essInf_mul_norm_sq_le_re_inner_schrodingerOperator (hV : MemLp V ∞ volume)
-    (u : (schrodingerOperator F V).domain) :
+/-- **`-Δ + V ≥ ess inf V`** for a potential bounded below almost everywhere. -/
+theorem essInf_mul_norm_sq_le_re_inner_schrodingerOperator
+    (hV : IsBoundedUnder (· ≥ ·) (ae volume) V) (u : (schrodingerOperator F V).domain) :
     essInf V volume * ‖(u : Lp F 2 (volume : Measure E))‖ ^ 2 ≤
       (⟪schrodingerOperator F V u, (u : Lp F 2 (volume : Measure E))⟫_ℂ).re :=
-  mul_norm_sq_le_re_inner_schrodingerOperator (ae_essInf_le_of_memLp_top hV) u
+  mul_norm_sq_le_re_inner_schrodingerOperator (ae_essInf_le hV) u
 
 /-- **The spectrum of `-Δ + V` lies in `[ess inf V, ∞)`** for an essentially bounded potential. -/
 theorem realSpectrum_schrodingerOperator_subset_Ici (hV : MemLp V ∞ volume) :
     LinearPMap.realSpectrum (schrodingerOperator F V) ⊆ Ici (essInf V volume) :=
   (isSelfAdjoint_schrodingerOperator hV).realSpectrum_subset_Ici
-    (essInf_mul_norm_sq_le_re_inner_schrodingerOperator hV)
+    (essInf_mul_norm_sq_le_re_inner_schrodingerOperator hV.isBoundedUnder_ge)
 
 /-- The bottom of the spectrum of `-Δ + V` is at least `ess inf V`. -/
 theorem essInf_le_spectralBottom_schrodingerOperator [Nontrivial F] (hV : MemLp V ∞ volume) :
@@ -205,24 +207,28 @@ theorem essInf_le_spectralBottom_schrodingerOperator [Nontrivial F] (hV : MemLp 
       (Metric.measure_ball_pos _ (0 : E) one_pos).ne', measure_ball_lt_top.ne⟩
   exact ((isSelfAdjoint_schrodingerOperator hV).le_spectralBottom_iff
     ⟨_, realSpectrum_schrodingerOperator_subset_Ici hV⟩).2
-    (essInf_mul_norm_sq_le_re_inner_schrodingerOperator hV)
+    (essInf_mul_norm_sq_le_re_inner_schrodingerOperator hV.isBoundedUnder_ge)
 
 /-! ### Constant potentials -/
+
+/-- **A constant potential shifts the free Hamiltonian**: `-Δ + c` is `-Δ - (-c)`, on the domain
+of `-Δ`. -/
+theorem schrodingerOperator_const (c : ℝ) :
+    (schrodingerOperator F fun _ : E ↦ c) = (freeHamiltonian F (1 / 2)).subScalar (-(c : ℂ)) := by
+  rw [schrodingerOperator_def, Lp.maximalMultiplication_const]
+  refine LinearPMap.ext ?_ fun u _ _ ↦ ?_
+  · rw [LinearPMap.add_domain, LinearMap.toPMap_domain, inf_top_eq, LinearPMap.subScalar_domain]
+  rw [LinearPMap.add_apply, LinearPMap.subScalar_apply, neg_smul, sub_neg_eq_add,
+    LinearMap.toPMap_apply, LinearMap.smul_apply, LinearMap.id_apply]
 
 /-- **A constant potential shifts the spectrum**: `σ(-Δ + c) = [c, ∞)`. In particular the lower
 bound `ess inf V` for the spectrum is attained. -/
 theorem spectrum_schrodingerOperator_const [Nontrivial E] [Nontrivial F] (c : ℝ) :
     (schrodingerOperator F fun _ : E ↦ c).spectrum = Complex.ofReal '' Ici c := by
-  have hop : (schrodingerOperator F fun _ : E ↦ c) =
-      (freeHamiltonian F (1 / 2)).subScalar (-(c : ℂ)) := by
-    rw [schrodingerOperator_def, Lp.maximalMultiplication_const]
-    refine LinearPMap.ext ?_ fun u _ _ ↦ ?_
-    · rw [LinearPMap.add_domain, LinearMap.toPMap_domain, inf_top_eq, LinearPMap.subScalar_domain]
-    rw [LinearPMap.add_apply, LinearPMap.subScalar_apply, neg_smul, sub_neg_eq_add,
-      LinearMap.toPMap_apply, LinearMap.smul_apply, LinearMap.id_apply]
   ext z
-  rw [hop, LinearPMap.mem_spectrum_iff, LinearPMap.mem_continuousResolventSet_subScalar_iff,
-    ← LinearPMap.mem_spectrum_iff, spectrum_freeHamiltonian (by norm_num)]
+  rw [schrodingerOperator_const, LinearPMap.mem_spectrum_iff,
+    LinearPMap.mem_continuousResolventSet_subScalar_iff, ← LinearPMap.mem_spectrum_iff,
+    spectrum_freeHamiltonian (by norm_num)]
   constructor
   · rintro ⟨t, ht, hz⟩
     refine ⟨t + c, by simpa using ht, ?_⟩
