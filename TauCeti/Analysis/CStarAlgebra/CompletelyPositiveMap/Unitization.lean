@@ -366,9 +366,9 @@ noncomputable def unitizationConjStar (u : B⁺¹) : B →CP B :=
     unitizationConjStar u b = u.conjStar b := by
   simp [unitizationConjStar]
 
-/-- If `v v⋆ + w w⋆ = 1` in `B⁺¹`, then `a ↦ v ψ(a) v⋆ + w φ(a) w⋆` is a contraction for all
+/-- If `v v⋆ + w w⋆ ≤ 1` in `B⁺¹`, then `a ↦ v ψ(a) v⋆ + w φ(a) w⋆` is a contraction for all
 completely positive contractions `ψ` and `φ`. -/
-theorem norm_unitizationConjStar_comp_add_apply_le {v w : B⁺¹} (h : v * star v + w * star w = 1)
+theorem norm_unitizationConjStar_comp_add_apply_le {v w : B⁺¹} (h : v * star v + w * star w ≤ 1)
     {ψ φ : A →CP B} (hψ : ∀ a, ‖ψ a‖ ≤ ‖a‖) (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) (a : A) :
     ‖((unitizationConjStar v).comp ψ + (unitizationConjStar w).comp φ) a‖ ≤ ‖a‖ := by
   set θ := (unitizationConjStar v).comp ψ + (unitizationConjStar w).comp φ
@@ -383,7 +383,8 @@ theorem norm_unitizationConjStar_comp_add_apply_le {v w : B⁺¹} (h : v * star 
     simpa using star_right_conjugate_le_conjugate h1 u
   have hp0 : 0 ≤ θ p := map_nonneg θ hp
   rw [coe_toLinearMap, ← Unitization.norm_inr (𝕜 := ℂ),
-    CStarAlgebra.norm_le_one_iff_of_nonneg _ (Unitization.inr_nonneg_iff ℂ |>.mpr hp0), ← h]
+    CStarAlgebra.norm_le_one_iff_of_nonneg _ (Unitization.inr_nonneg_iff ℂ |>.mpr hp0)]
+  refine le_trans ?_ h
   simpa [θ, Unitization.inr_add] using add_le_add (key ψ hψ v) (key φ hφ w)
 
 end Conjugation

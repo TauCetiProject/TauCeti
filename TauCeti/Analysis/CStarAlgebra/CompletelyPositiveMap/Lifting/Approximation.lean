@@ -12,6 +12,7 @@ import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Limit
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commutator
 import TauCeti.Analysis.CStarAlgebra.Hom
 import TauCeti.Analysis.CStarAlgebra.Lift
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.CStarAlgebra
 
 /-!
 # Completely positive liftings from approximate liftings
@@ -66,14 +67,6 @@ private theorem eventually_inr_nonneg_and_le_one (hl : I.IsQuasicentralApproxima
   exact ⟨h0, sub_nonneg.mpr <| (CStarAlgebra.norm_le_one_iff_of_nonneg _ h0).mp <| by
     rwa [Unitization.norm_inr]⟩
 
-private theorem star_sqrt (a : B⁺¹) : star (CFC.sqrt a) = CFC.sqrt a :=
-  (CFC.sqrt_nonneg a).isSelfAdjoint.star_eq
-
-/-- The square root of a positive contraction is a contraction. -/
-private theorem norm_sqrt_le_one {a : B⁺¹} (h0 : 0 ≤ a) (h1 : a ≤ 1) : ‖CFC.sqrt a‖ ≤ 1 := by
-  rw [CFC.norm_sqrt a h0]
-  exact Real.sqrt_le_one.mpr ((CStarAlgebra.norm_le_one_iff_of_nonneg a h0).mpr h1)
-
 private theorem tendsto_sqrt_inr_commutator (hl : I.IsQuasicentralApproximateUnit l) (x : B) :
     Tendsto (fun e : B => CFC.sqrt (e : B⁺¹) * (x : B⁺¹) - x * CFC.sqrt (e : B⁺¹)) l (𝓝 0) ∧
       Tendsto (fun e : B => CFC.sqrt (1 - (e : B⁺¹)) * (x : B⁺¹) - x * CFC.sqrt (1 - (e : B⁺¹)))
@@ -89,28 +82,21 @@ private theorem tendsto_sqrt_inr_commutator (hl : I.IsQuasicentralApproximateUni
   · refine (by simpa using hc.neg : Tendsto _ l (𝓝 (0 : B⁺¹))).congr fun e => ?_
     noncomm_ring
 
-/-- A `⋆`-homomorphism sends the square root of a positive element to the function `√` of its
-image. -/
-private theorem map_sqrt_starMap (q : F) {a : B⁺¹} (ha : 0 ≤ a) :
-    Unitization.starMap (NonUnitalStarAlgHom.ofClass q : B →⋆ₙₐ[ℂ] C) (CFC.sqrt a) =
-      cfc Real.sqrt
-        (Unitization.starMap (NonUnitalStarAlgHom.ofClass q : B →⋆ₙₐ[ℂ] C) a) := by
-  set Q := Unitization.starMap (NonUnitalStarAlgHom.ofClass q : B →⋆ₙₐ[ℂ] C)
-  rw [CFC.sqrt_eq_real_sqrt a ha, cfcₙ_eq_cfc]
-  exact StarAlgHomClass.map_cfc Q _ _ (by fun_prop) (map_continuous Q) ha.isSelfAdjoint
-    (ha.isSelfAdjoint.map Q)
-
 /-- If `q e = 0`, then `q` extended to the unitizations maps `√e` to `0`. -/
 private theorem map_sqrt_of_map_eq_zero (q : F) {e : B} (he : q e = 0) (h0 : 0 ≤ (e : B⁺¹)) :
     Unitization.starMap (NonUnitalStarAlgHom.ofClass q : B →⋆ₙₐ[ℂ] C) (CFC.sqrt (e : B⁺¹)) = 0 := by
-  simp [map_sqrt_starMap q h0, he]
+  let _ := CStarAlgebra.spectralOrder C⁺¹
+  have _ := CStarAlgebra.spectralOrderedRing C⁺¹
+  simp [CFC.map_sqrt _ h0, he]
 
 /-- If `q e = 0`, then `q` extended to the unitizations maps `√(1 - e)` to `1`. -/
 private theorem map_sqrt_one_sub_of_map_eq_zero (q : F) {e : B} (he : q e = 0)
     (h1 : 0 ≤ 1 - (e : B⁺¹)) :
     Unitization.starMap (NonUnitalStarAlgHom.ofClass q : B →⋆ₙₐ[ℂ] C)
       (CFC.sqrt (1 - (e : B⁺¹))) = 1 := by
-  simp [map_sqrt_starMap q h1, he]
+  let _ := CStarAlgebra.spectralOrder C⁺¹
+  have _ := CStarAlgebra.spectralOrderedRing C⁺¹
+  simp [CFC.map_sqrt _ h1, he]
 
 end Sqrt
 
@@ -174,8 +160,10 @@ private theorem eventually_norm_conjStar_add_sub_lt (q : F) {l : Filter B}
   have hx : x = c + j + y := by rw [hjdef]; abel
   have hcε : ‖c‖ < ε := by rwa [hcn, map_sub]
   have hv1 : ∀ᶠ e : B in l, ‖CFC.sqrt (1 - (e : B⁺¹))‖ ≤ 1 :=
-    h01.mono fun e h => norm_sqrt_le_one h.2 (sub_le_self _ h.1)
-  have hlim := tendsto_conj_sub hv1 (h01.mono fun e h => norm_sqrt_le_one h.1 (sub_nonneg.mp h.2))
+    h01.mono fun e h => CFC.norm_sqrt_le_one h.2 <|
+      (CStarAlgebra.norm_le_one_iff_of_nonneg _ h.2).mpr (sub_le_self _ h.1)
+  have hlim := tendsto_conj_sub hv1 (h01.mono fun e h => CFC.norm_sqrt_le_one h.1 <|
+    (CStarAlgebra.norm_le_one_iff_of_nonneg _ h.1).mpr (sub_nonneg.mp h.2))
     (h01.mono fun e h => CFC.sqrt_mul_sqrt_self _ h.2)
     (h01.mono fun e h => CFC.sqrt_mul_sqrt_self _ h.1)
     (fun x => (tendsto_sqrt_inr_commutator hl x).2) (fun x => (tendsto_sqrt_inr_commutator hl x).1)
@@ -191,7 +179,7 @@ private theorem eventually_norm_conjStar_add_sub_lt (q : F) {l : Filter B}
   have key : ((v.conjStar x + w.conjStar y - y : B) : B⁺¹) =
       v * (c : B⁺¹) * v + (v * (j : B⁺¹) * v + (v * (y : B⁺¹) * v + w * y * w - y)) := by
     simp only [Unitization.inr_sub, Unitization.inr_add, Unitization.inr_conjStar,
-      star_sqrt (1 - (e : B⁺¹)), star_sqrt (e : B⁺¹), v, w]
+      CFC.star_sqrt (1 - (e : B⁺¹)), CFC.star_sqrt (e : B⁺¹), v, w]
     rw [hx, Unitization.inr_add, Unitization.inr_add]
     noncomm_ring
   rw [← Unitization.norm_inr (𝕜 := ℂ), key]
@@ -215,8 +203,7 @@ theorem exists_map_eq_norm_sub_lt (q : F) {ψ φ : A →CP B} (hψ : ∀ a, ‖�
     (unitizationConjStar (CFC.sqrt (e : B⁺¹))).comp φ,
     norm_unitizationConjStar_comp_add_apply_le ?_ hψ hφ, fun a => ?_, fun a ha => by
       simpa using he a ha⟩
-  · rw [star_sqrt, star_sqrt, CFC.sqrt_mul_sqrt_self _ h01.1, CFC.sqrt_mul_sqrt_self _ h01.2,
-      sub_add_cancel]
+  · simp [CFC.sqrt_mul_sqrt_self _ h01.1, CFC.sqrt_mul_sqrt_self _ h01.2]
   · simp only [add_apply, comp_apply, unitizationConjStar_apply]
     exact map_conjStar_add_conjStar q (map_sqrt_one_sub_of_map_eq_zero q he0 h01.2)
       (map_sqrt_of_map_eq_zero q he0 h01.1) (ψ a) (φ a)
