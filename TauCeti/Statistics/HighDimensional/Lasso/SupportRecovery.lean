@@ -40,10 +40,10 @@ column span of `X_S` and its complement: the complement part is `⟪X_j, Πε⟫
 in the column span, and the span part is `⟪u_j, X_Sᵀr⟫` with `u_j = (X_SᵀX_S)⁻¹X_SᵀX_j`, since the
 projection of `X_j` is `X_S u_j`. Incoherence and the choice of `λ` give the strict dual
 feasibility `|⟪X_j, r⟫| / n ≤ (1 + α) λ / 2 < λ`, so `β̂` satisfies the optimality conditions
-of the full lasso. Every solution has the same fit (`TauCeti.IsLassoSolution.toEuclideanLin_eq`),
+of the full lasso. By `TauCeti.IsLassoSolution.eq_of_abs_lt` (every solution has the same fit,
 hence the same residual, so strict dual feasibility forces it to vanish outside `S`, and the
-injectivity of `X_S` makes it equal to `β̂`. On `S`, `G(β̂ - β) = X_Sᵀ(ε - r) / n` gives the error
-bound.
+injectivity of `X_S` makes it equal to `β̂`) it is the only solution. On `S`,
+`G(β̂ - β) = X_Sᵀ(ε - r) / n` gives the error bound.
 
 ## References
 
@@ -174,30 +174,6 @@ private theorem abs_sub_le_of_isUnit_det_gram {βh β : EuclideanSpace ℝ ι}
   rw [hdj]
   exact (abs_sub _ _).trans (add_le_add le_rfl hgj)
 
-/-- Uniqueness: if `X_S` satisfies the quadratic-form eigenvalue bound, a lasso solution `β̂`
-vanishing outside `S` whose residual satisfies the strict dual bound `|⟪X_j, y - Xβ̂⟫| / n < λ`
-for `j ∉ S` is the only lasso solution. -/
-private theorem eq_of_isLassoSolution {y : EuclideanSpace ℝ (Fin n)} {lam cmin : ℝ}
-    (hlam : 0 < lam) (hcmin : 0 < cmin)
-    (hmin : ∀ v : S → ℝ, cmin * ∑ k, v k ^ 2 ≤ (n : ℝ)⁻¹ * ∑ i, (∑ k : S, X i k * v k) ^ 2)
-    {βh b : EuclideanSpace ℝ ι} (hβh : ∀ j ∉ S, βh j = 0) (hsol : IsLassoSolution X y lam βh)
-    (hoff : ∀ j ∉ S, |toEuclideanLin Xᵀ (y - toEuclideanLin X βh) j / n| < lam)
-    (hb : IsLassoSolution X y lam b) : b = βh := by
-  have hfit := hb.toEuclideanLin_eq hlam.le hsol
-  have hb0 (j : ι) (hj : j ∉ S) : b j = 0 := by
-    by_contra hne
-    have h := hoff j hj
-    rw [← hfit, ((isLassoSolution_iff X y hlam.le b).1 hb j).1 hne, abs_mul, abs_of_pos hlam,
-      Real.abs_sign_of_ne_zero hne, mul_one] at h
-    exact lt_irrefl _ h
-  rw [X.toEuclideanLin_eq_toEuclideanLin_submatrix hb0,
-    X.toEuclideanLin_eq_toEuclideanLin_submatrix hβh] at hfit
-  have hd := (injective_toEuclideanLin_iff _).2 (injective_mulVec_submatrix hcmin hmin) hfit
-  ext j
-  by_cases hj : j ∈ S
-  · simpa using congrArg (fun v ↦ v ⟨j, hj⟩) hd
-  · rw [hb0 j hj, hβh j hj]
-
 /-- The restricted solution: a solution of the lasso for the design `X_S`, extended by zero
 outside `S`, satisfies the optimality conditions of the full lasso at every `j ∈ S`. -/
 private theorem exists_restricted_isLassoSolution (X : Matrix (Fin n) ι ℝ) (S : Finset ι)
@@ -288,7 +264,8 @@ theorem lasso_support_recovery (X : Matrix (Fin n) ι ℝ) (S : Finset ι) (hS :
       abel
     rw [hεr, div_le_iff₀ hn0, mul_comm]
     exact hg k
-  exact ⟨βh, fun b ↦ ⟨fun hb ↦ eq_of_isLassoSolution hlam0 hcmin hmin hβh0 hsol hoff hb,
+  exact ⟨βh, fun b ↦ ⟨fun hb ↦
+    hsol.eq_of_abs_lt hlam0.le (injective_mulVec_submatrix hcmin hmin) hoff hb,
     fun h ↦ h ▸ hsol⟩, hβh0, herr,
     fun j hj hB ↦ Real.sign_eq_of_abs_sub_lt ((herr j hj).trans_lt hB)⟩
 

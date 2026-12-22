@@ -75,6 +75,11 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
   `j`-th coordinate of `W *ᵥ y`;
 * `Matrix.exists_mem_unitaryGroup_mul_mul_star_apply_self_eq_inner` — the values of the quadratic
   form of `A` on an orthonormal basis are the diagonal entries of a unitary conjugate `U A Uᴴ`;
+* `Matrix.mulVec_injective_of_mul_sum_norm_sq_le` — a matrix with `c ‖v‖² ≤ a ‖Av‖²` for every
+  `v`, where `c > 0`, is injective;
+* `Matrix.toEuclideanLin_submatrix_apply`, `Matrix.toEuclideanLin_eq_toEuclideanLin_submatrix` —
+  the coordinates of a product with a matrix of selected rows, and `Xb = X_s b_s` for `b`
+  vanishing outside `s`, with `X_s` the restriction of `X` to the columns in `s`;
 * `Matrix.rank_eq_finrank_range_toEuclideanLin`, `Matrix.rank_coe_toEuclideanCLM` — the matrix
   rank is the dimension of the range of the induced map, and the `LinearMap.rank` of the induced
   continuous linear map;
@@ -372,6 +377,43 @@ theorem injective_toEuclideanLin_iff (A : Matrix κ ι 𝕜) :
   refine ⟨fun h x y hxy ↦ ?_, fun h x y hxy ↦ ?_⟩
   · simpa using congrArg WithLp.ofLp (@h (WithLp.toLp 2 x) (WithLp.toLp 2 y) (by simp [hxy]))
   · exact WithLp.ofLp_injective 2 (h (by simpa using congrArg WithLp.ofLp hxy))
+
+omit [DecidableEq ι] [DecidableEq κ] in
+/-- A matrix `A` with `c ‖v‖² ≤ a ‖Av‖²` for every `v`, where `c > 0`, is injective. For `a = 1`
+this is a lower bound on the smallest eigenvalue of `AᴴA`. -/
+theorem mulVec_injective_of_mul_sum_norm_sq_le {A : Matrix κ ι 𝕜} {a c : ℝ}
+    (hc : 0 < c) (h : ∀ v : ι → 𝕜, c * ∑ k, ‖v k‖ ^ 2 ≤ a * ∑ i, ‖(A *ᵥ v) i‖ ^ 2) :
+    Function.Injective A.mulVec := by
+  intro v w hvw
+  have h0 := h (v - w)
+  rw [mulVec_sub, sub_eq_zero.2 hvw] at h0
+  simp only [Pi.zero_apply, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
+    Finset.sum_const_zero, mul_zero] at h0
+  have hsum : ∑ k, ‖(v - w) k‖ ^ 2 = 0 :=
+    le_antisymm (nonpos_of_mul_nonpos_right h0 hc) (Finset.sum_nonneg fun k _ ↦ sq_nonneg _)
+  funext k
+  have hk := (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ sq_nonneg _).1 hsum k (Finset.mem_univ k)
+  rwa [sq_eq_zero_iff, norm_eq_zero, Pi.sub_apply, sub_eq_zero] at hk
+
+omit [Fintype κ] [DecidableEq κ] in
+/-- The `k`-th coordinate of the product with a matrix of selected rows `f k` of `A` is the
+`f k`-th coordinate of the product with `A`. -/
+theorem toEuclideanLin_submatrix_apply {μ : Type*} (A : Matrix μ ι 𝕜) (f : κ → μ)
+    (v : EuclideanSpace 𝕜 ι) (k : κ) :
+    toEuclideanLin (A.submatrix f id) v k = toEuclideanLin A v (f k) := by
+  simp [toLpLin_apply, mulVec, dotProduct]
+
+omit [Fintype κ] [DecidableEq κ] in
+/-- For `b` vanishing outside `s`, `Xb = X_s b_s`, with `X_s` the restriction of `X` to the columns
+in `s` and `b_s` the restriction of `b` to `s`. -/
+theorem toEuclideanLin_eq_toEuclideanLin_submatrix (X : Matrix κ ι 𝕜) {s : Finset ι}
+    {b : EuclideanSpace 𝕜 ι} (hb : ∀ j ∉ s, b j = 0) :
+    toEuclideanLin X b =
+      toEuclideanLin (X.submatrix id (Subtype.val : s → ι)) (WithLp.toLp 2 fun k : s ↦ b k) := by
+  ext i
+  simp only [toLpLin_apply, WithLp.ofLp_toLp, mulVec, dotProduct, submatrix_apply, id_eq]
+  rw [Finset.sum_coe_sort s fun j ↦ X i j * b j]
+  exact (Finset.sum_subset (Finset.subset_univ s) fun j _ hj ↦ by rw [hb j hj, mul_zero]).symm
 
 omit [Fintype κ] [DecidableEq κ] in
 /-- The rank of a matrix is the dimension of the range of the linear map it induces on Euclidean

@@ -45,6 +45,10 @@ The objective is continuous (`TauCeti.continuous_lassoObjective`) and equals `�
   `|(Xᵀy)ⱼ| / n ≤ λ` for every `j`.
 * `TauCeti.IsLassoSolution.toEuclideanLin_eq`, `TauCeti.IsLassoSolution.fit_eq`: for `λ ≥ 0`
   any two solutions have the same fit `Xβ̂`, and for `λ > 0` also the same `ℓ¹` norm.
+* `TauCeti.IsLassoSolution.apply_eq_zero_of_abs_lt`, `TauCeti.IsLassoSolution.eq_of_abs_lt`:
+  strict dual feasibility `|(Xᵀ(y - Xβ̂))ⱼ / n| < λ` of one solution at `j` forces every
+  solution to vanish at `j`; for `λ ≥ 0`, if it holds off a set `S` of columns on which `X` is
+  injective, then `β̂` is the only solution (Wainwright, Lemma 7.23, p. 223).
 * `TauCeti.IsLassoSolution.variational`: the variational inequality
   `‖X(β̂ - b)‖² / n ≤ ⟪y - Xb, X(β̂ - b)⟫ / n + λ (‖b‖₁ - ‖β̂‖₁)` for every `b` (van de Geer,
   §2.4, p. 9), twice as sharp as the comparison of objective values.
@@ -57,7 +61,7 @@ conditions for penalized least squares in
 ## References
 
 * M. J. Wainwright, *High-Dimensional Statistics: A Non-Asymptotic Viewpoint*, Cambridge
-  University Press, 2019, §7.3.
+  University Press, 2019, §7.3, and Lemma 7.23, p. 223.
 * S. van de Geer, *Estimation and Testing Under Sparsity*, Lecture Notes in Mathematics 2159,
   Springer, 2016, §2.1–2.4.
 
@@ -260,6 +264,38 @@ theorem IsLassoSolution.fit_eq (hlam : 0 < lam) (h : IsLassoSolution X y lam βh
   refine ⟨h.toEuclideanLin_eq hlam.le h', (mul_right_inj' hlam.ne').1 ?_⟩
   rw [isLassoSolution_def, lassoObjective_eq] at h h'
   exact (h.apply_eq_of_isMinOn (inv_nonneg.2 n.cast_nonneg) (convexOn_penalty hlam.le) h' :)
+
+/-- **Strict dual feasibility.** If a lasso solution `β̂` satisfies the strict dual bound
+`|(Xᵀ(y - Xβ̂))ⱼ / n| < λ` at `j`, then every lasso solution vanishes at `j`. The bound forces
+`λ > 0`. -/
+theorem IsLassoSolution.apply_eq_zero_of_abs_lt (h : IsLassoSolution X y lam βh) {j : ι}
+    (hj : |Matrix.toEuclideanLin Xᵀ (y - Matrix.toEuclideanLin X βh) j / n| < lam)
+    (h' : IsLassoSolution X y lam βh') : βh' j = 0 := by
+  have hlam : 0 < lam := (abs_nonneg _).trans_lt hj
+  by_contra hne
+  rw [h.toEuclideanLin_eq hlam.le h', ((isLassoSolution_iff X y hlam.le βh').1 h' j).1 hne,
+    abs_mul, abs_of_pos hlam, Real.abs_sign_of_ne_zero hne, mul_one] at hj
+  exact lt_irrefl _ hj
+
+/-- **Uniqueness of the lasso solution** (Wainwright, Lemma 7.23): for `λ ≥ 0`, if a lasso
+solution `β̂` satisfies the strict dual bound `|(Xᵀ(y - Xβ̂))ⱼ / n| < λ` for `j ∉ S` and the
+restriction `X_S` of `X` to the columns in `S` is injective, then `β̂` is the only lasso solution,
+and it vanishes outside `S`. -/
+theorem IsLassoSolution.eq_of_abs_lt {S : Finset ι} (hlam : 0 ≤ lam)
+    (hS : Function.Injective (X.submatrix id (Subtype.val : S → ι)).mulVec)
+    (h : IsLassoSolution X y lam βh)
+    (hoff : ∀ j ∉ S, |Matrix.toEuclideanLin Xᵀ (y - Matrix.toEuclideanLin X βh) j / n| < lam)
+    (h' : IsLassoSolution X y lam βh') : βh' = βh := by
+  have h0 {b} (hb : IsLassoSolution X y lam b) (j : ι) (hj : j ∉ S) : b j = 0 :=
+    h.apply_eq_zero_of_abs_lt (hoff j hj) hb
+  have hfit := h'.toEuclideanLin_eq hlam h
+  rw [X.toEuclideanLin_eq_toEuclideanLin_submatrix (h0 h'),
+    X.toEuclideanLin_eq_toEuclideanLin_submatrix (h0 h)] at hfit
+  have hd := (Matrix.injective_toEuclideanLin_iff _).2 hS hfit
+  ext j
+  by_cases hj : j ∈ S
+  · simpa using congrArg (fun v ↦ v ⟨j, hj⟩) hd
+  · rw [h0 h' j hj, h0 h j hj]
 
 /-- The variational inequality of a lasso solution: for `λ ≥ 0` and every `b`,
 `‖X(β̂ - b)‖² / n ≤ ⟪y - Xb, X(β̂ - b)⟫ / n + λ (‖b‖₁ - ‖β̂‖₁)`. -/

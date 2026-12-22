@@ -36,12 +36,8 @@ its inner products, and the span of the columns indexed by a finite set.
 * `Matrix.finrank_columnSpan_le`: `dim (columnSpan X s) ≤ |s|`.
 * `Matrix.range_toEuclideanLin_submatrix`: the column span of `s` is the range of `X_s`, the
   restriction of `X` to the columns in `s`.
-* `Matrix.toEuclideanLin_submatrix_apply`, `Matrix.toEuclideanLin_eq_toEuclideanLin_submatrix`:
-  the coordinates of a product with a matrix of selected rows, and `Xb = X_s b_s` for `b`
-  vanishing outside `s`.
 * `Matrix.isUnit_det_submatrix_conjTranspose_mul_self`: the Gram matrix `X_sᴴX_s` is invertible
-  when `X_s` is injective, for instance under the eigenvalue bound of
-  `Matrix.mulVec_injective_of_mul_sum_norm_sq_le`.
+  when `X_s` is injective.
 * `Matrix.starProjection_columnSpan_apply`: the orthogonal projection onto the column span of `s`
   is `X_s (X_sᴴX_s)⁻¹X_sᴴ` when `X_sᴴX_s` is invertible.
 -/
@@ -188,24 +184,6 @@ theorem toEuclideanLin_mem_columnSpan [Fintype ι] [DecidableEq ι] (X : Matrix 
 
 /-! ### The design restricted to a set of columns -/
 
-/-- The `k`-th coordinate of the product with a matrix of selected rows `f k` of `A` is the
-`f k`-th coordinate of the product with `A`. -/
-theorem toEuclideanLin_submatrix_apply {κ : Type*} [Fintype ι] [DecidableEq ι] (A : Matrix m ι 𝕜)
-    (f : κ → m) (v : EuclideanSpace 𝕜 ι) (k : κ) :
-    toEuclideanLin (A.submatrix f id) v k = toEuclideanLin A v (f k) := by
-  simp [toLpLin_apply, mulVec, dotProduct]
-
-/-- For `b` vanishing outside `s`, `Xb = X_s b_s`, with `X_s` the restriction of `X` to the columns
-in `s` and `b_s` the restriction of `b` to `s`. -/
-theorem toEuclideanLin_eq_toEuclideanLin_submatrix [Fintype ι] [DecidableEq ι] (X : Matrix m ι 𝕜)
-    {s : Finset ι} {b : EuclideanSpace 𝕜 ι} (hb : ∀ j ∉ s, b j = 0) :
-    toEuclideanLin X b =
-      toEuclideanLin (X.submatrix id (Subtype.val : s → ι)) (WithLp.toLp 2 fun k : s ↦ b k) := by
-  ext i
-  simp only [toLpLin_apply, WithLp.ofLp_toLp, mulVec, dotProduct, submatrix_apply, id_eq]
-  rw [Finset.sum_coe_sort s fun j ↦ X i j * b j]
-  exact (Finset.sum_subset (Finset.subset_univ s) fun j _ hj ↦ by rw [hb j hj, mul_zero]).symm
-
 /-- The range of the restriction of `X` to the columns in `s` is the column span of `s`. -/
 theorem range_toEuclideanLin_submatrix [DecidableEq ι] (X : Matrix m ι 𝕜) (s : Finset ι) :
     LinearMap.range (toEuclideanLin (X.submatrix id (Subtype.val : s → ι))) = X.columnSpan s := by
@@ -217,22 +195,6 @@ theorem range_toEuclideanLin_submatrix [DecidableEq ι] (X : Matrix m ι 𝕜) (
   rw [LinearMap.range_eq_map, ← (PiLp.basisFun 2 𝕜 s).span_eq, Submodule.map_span, ← Set.range_comp,
     columnSpan_def, Set.image_eq_range]
   exact congrArg (fun g : s → EuclideanSpace 𝕜 m ↦ Submodule.span 𝕜 (Set.range g)) (funext h)
-
-/-- A matrix `A` with `c ‖v‖² ≤ a ‖Av‖²` for every `v`, where `c > 0`, is injective. For `a = 1`
-this is a lower bound on the smallest eigenvalue of `AᴴA`. -/
-theorem mulVec_injective_of_mul_sum_norm_sq_le [Fintype m] [Fintype ι] {A : Matrix m ι 𝕜}
-    {a c : ℝ} (hc : 0 < c) (h : ∀ v : ι → 𝕜, c * ∑ k, ‖v k‖ ^ 2 ≤ a * ∑ i, ‖(A *ᵥ v) i‖ ^ 2) :
-    Function.Injective A.mulVec := by
-  intro v w hvw
-  have h0 := h (v - w)
-  rw [mulVec_sub, sub_eq_zero.2 hvw] at h0
-  simp only [Pi.zero_apply, norm_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-    Finset.sum_const_zero, mul_zero] at h0
-  have hsum : ∑ k, ‖(v - w) k‖ ^ 2 = 0 :=
-    le_antisymm (nonpos_of_mul_nonpos_right h0 hc) (Finset.sum_nonneg fun k _ ↦ sq_nonneg _)
-  funext k
-  have hk := (Finset.sum_eq_zero_iff_of_nonneg fun k _ ↦ sq_nonneg _).1 hsum k (Finset.mem_univ k)
-  rwa [sq_eq_zero_iff, norm_eq_zero, Pi.sub_apply, sub_eq_zero] at hk
 
 variable [Fintype m] [DecidableEq ι]
 
