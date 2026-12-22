@@ -47,8 +47,7 @@ identity and composition laws. It also gives the criterion of Deligne and Milne 
   to `U`, so it does not depend on the inverse of the reconstruction equivalence.
 * `CategoryTheory.Functor.reconstructionBialgHom_congr`: invariance under natural transformations
   of `U` that are compatible with the comparisons of fibre functors.
-* `CategoryTheory.Functor.reconstructionBialgHom_id`,
-  `CategoryTheory.Functor.reconstructionBialgHom_eq_id` and
+* `CategoryTheory.Functor.reconstructionBialgHom_id` and
   `CategoryTheory.Functor.reconstructionBialgHom_comp`: the identity and composition laws.
 * `CategoryTheory.Functor.surjective_reconstructionBialgHom_iff` and
   `CategoryTheory.Functor.isClosedImmersion_hopfSpec_map_reconstructionBialgHom_iff`: the
@@ -92,22 +91,13 @@ private noncomputable def liftFiberIso :
   associator _ _ _ ≪≫ isoWhiskerLeft U ω'.reconstructionFiberIso ≪≫ (associator _ _ _).symm ≪≫
     isoWhiskerRight α ModuleCat.equivalenceSemimoduleCat.functor ≪≫ ω.reconstructionFiberIso.symm
 
-/-- The counit of the reconstruction equivalence, on underlying vector spaces. -/
-private noncomputable def counitFiberIso :
-    ω.reconstructionEquivalence.inverse ⋙ ω.toReconstructionComodule ⋙
-        forget₂ (FGComoduleCat.{u, u, u} K ω.ReconstructionCoalgebra) (SemimoduleCat.{u} K) ≅
-      forget₂ (FGComoduleCat.{u, u, u} K ω.ReconstructionCoalgebra) (SemimoduleCat.{u} K) :=
-  (associator _ _ _).symm ≪≫
-    isoWhiskerRight ω.reconstructionEquivalence.counitIso (forget₂ _ _) ≪≫ leftUnitor _
-
 /-- The fibre comparison of the functor `E⁻¹ ⋙ U ⋙ E'` between finite comodules given by `α`,
 where `E` and `E'` are the reconstruction equivalences. -/
 private noncomputable def comoduleFiberIso :
     (ω.reconstructionEquivalence.inverse ⋙ U ⋙ ω'.toReconstructionComodule) ⋙
         forget₂ (FGComoduleCat.{u, u, u} K ω'.ReconstructionCoalgebra) (SemimoduleCat.{u} K) ≅
       forget₂ (FGComoduleCat.{u, u, u} K ω.ReconstructionCoalgebra) (SemimoduleCat.{u} K) :=
-  associator _ _ _ ≪≫ isoWhiskerLeft ω.reconstructionEquivalence.inverse (ω.liftFiberIso U α) ≪≫
-    ω.counitFiberIso
+  associator _ _ _ ≪≫ Iso.inverseCompIso (G := ω.reconstructionEquivalence) (ω.liftFiberIso U α)
 
 omit [LeftRigidCategory C] [LeftRigidCategory D] in
 /-- On underlying vector spaces, the components of `liftFiberIso` are those of `α`. -/
@@ -120,22 +110,6 @@ private theorem liftFiberIso_hom_app_hom (X : C) :
   exact (ω.reconstructionFiberIso_inv_app_hom_apply X _).trans <|
     congrArg (α.hom.app X).hom (ω'.reconstructionFiberIso_hom_app_hom_apply (U.obj X) x)
 
-omit [LeftRigidCategory C] in
-/-- The triangle identity of the reconstruction equivalence, on underlying vector spaces. -/
-private theorem map_unitIso_comp_counitFiberIso (X : C) :
-    (forget₂ _ (SemimoduleCat.{u} K)).map
-        (ω.toReconstructionComodule.map (ω.reconstructionEquivalence.unitIso.hom.app X)) ≫
-      ω.counitFiberIso.hom.app (ω.toReconstructionComodule.obj X) = 𝟙 _ := by
-  have h : ω.counitFiberIso.hom.app (ω.toReconstructionComodule.obj X) =
-      (forget₂ _ (SemimoduleCat.{u} K)).map
-        (ω.reconstructionEquivalence.counitIso.hom.app (ω.toReconstructionComodule.obj X)) :=
-    (Category.id_comp _).trans (Category.comp_id _)
-  rw [h]
-  -- The functor of `ω.reconstructionEquivalence` is `ω.toReconstructionComodule`.
-  exact ((forget₂ _ _).map_comp _ _).symm.trans <|
-    (congrArg (forget₂ _ (SemimoduleCat.{u} K)).map
-      (ω.reconstructionEquivalence.functor_unitIso_comp X)).trans ((forget₂ _ _).map_id _)
-
 omit [LeftRigidCategory C] [LeftRigidCategory D] in
 /-- At the comodule attached to `X`, the comparison `comoduleFiberIso` is that of `α` at `X`, read
 through the unit of the reconstruction equivalence. -/
@@ -144,20 +118,21 @@ private theorem map_unitIso_comp_comoduleFiberIso (X : C) :
         (U.map (ω.reconstructionEquivalence.unitIso.hom.app X))) ≫
       (ω.comoduleFiberIso U α).hom.app (ω.toReconstructionComodule.obj X) =
       (ω.liftFiberIso U α).hom.app X := by
-  -- The associator in `comoduleFiberIso` is an identity; slide the unit past `liftFiberIso` and
-  -- cancel it against the counit.
-  exact (congrArg _ (Category.id_comp _)).trans <|
-    ((ω.liftFiberIso U α).hom.naturality_assoc
-      (ω.reconstructionEquivalence.unitIso.hom.app X) _).trans <|
-    (congrArg _ (ω.map_unitIso_comp_counitFiberIso X)).trans (Category.comp_id _)
-
-private instance : NatTrans.IsMonoidal ω.counitFiberIso.hom :=
+  have h : (ω.comoduleFiberIso U α).hom.app (ω.toReconstructionComodule.obj X) =
+      (ω.liftFiberIso U α).hom.app
+          (ω.reconstructionEquivalence.inverse.obj (ω.toReconstructionComodule.obj X)) ≫
+        (forget₂ _ (SemimoduleCat.{u} K)).map
+          (ω.reconstructionEquivalence.counitIso.hom.app (ω.toReconstructionComodule.obj X)) :=
+    (Category.id_comp _).trans (Iso.inverseCompIso_hom_app _ _)
+  rw [h]
+  -- Slide the unit past `liftFiberIso` and cancel it against the counit by the triangle identity.
   -- The functor of `ω.reconstructionEquivalence` is `ω.toReconstructionComodule`.
-  inferInstanceAs (NatTrans.IsMonoidal
-    ((associator ω.reconstructionEquivalence.inverse ω.reconstructionEquivalence.functor
-      (forget₂ _ _)).symm ≪≫ isoWhiskerRight ω.reconstructionEquivalence.counitIso
-        (forget₂ (FGComoduleCat.{u, u, u} K ω.ReconstructionCoalgebra) (SemimoduleCat.{u} K)) ≪≫
-          leftUnitor _).hom)
+  refine ((ω.liftFiberIso U α).hom.naturality_assoc
+    (ω.reconstructionEquivalence.unitIso.hom.app X) _).trans <|
+      (congrArg _ ?_).trans (Category.comp_id _)
+  exact ((forget₂ _ _).map_comp _ _).symm.trans <|
+    (congrArg (forget₂ _ (SemimoduleCat.{u} K)).map
+      (ω.reconstructionEquivalence.functor_unitIso_comp X)).trans ((forget₂ _ _).map_id _)
 
 variable [U.LaxMonoidal] [NatTrans.IsMonoidal α.hom]
 
@@ -166,8 +141,12 @@ private instance : NatTrans.IsMonoidal (ω.liftFiberIso U α).hom := by
   infer_instance
 
 private instance : NatTrans.IsMonoidal (ω.comoduleFiberIso U α).hom := by
-  unfold comoduleFiberIso
-  infer_instance
+  -- The functor of `ω.reconstructionEquivalence` is `ω.toReconstructionComodule`.
+  let i : (U ⋙ ω'.toReconstructionComodule) ⋙ forget₂ _ _ ≅
+      ω.reconstructionEquivalence.functor ⋙ forget₂ _ _ := ω.liftFiberIso U α
+  have : NatTrans.IsMonoidal i.hom :=
+    inferInstanceAs (NatTrans.IsMonoidal (ω.liftFiberIso U α).hom)
+  exact inferInstanceAs (NatTrans.IsMonoidal (associator _ _ _ ≪≫ Iso.inverseCompIso i).hom)
 
 end Lift
 
@@ -190,9 +169,7 @@ of group schemes. The components are those of `α`. -/
 noncomputable def compToReconstructionComoduleIso :
     U ⋙ ω'.toReconstructionComodule ≅ ω.toReconstructionComodule ⋙
       FGComoduleCat.corestrict (ω.reconstructionBialgHom U α).toCoalgHom :=
-  isoWhiskerRight ω.reconstructionEquivalence.unitIso (U ⋙ ω'.toReconstructionComodule) ≪≫
-    associator _ _ _ ≪≫
-      isoWhiskerLeft ω.toReconstructionComodule (Tannaka.fiberIsoCorestrict _ _)
+  Iso.isoInverseComp (G := ω.reconstructionEquivalence.symm) (Tannaka.fiberIsoCorestrict _ _)
 
 /-- On underlying vector spaces, the components of `compToReconstructionComoduleIso` are those of
 `α`. -/
@@ -205,8 +182,7 @@ theorem compToReconstructionComoduleIso_hom_app_toLinearMap (X : C) :
       ω'.toReconstructionComodule.map (U.map (ω.reconstructionEquivalence.unitIso.hom.app X)) ≫
         (Tannaka.fiberIsoCorestrict _ (ω.comoduleFiberIso U α)).hom.app
           (ω.toReconstructionComodule.obj X) :=
-    congrArg (ω'.toReconstructionComodule.map (U.map
-      (ω.reconstructionEquivalence.unitIso.hom.app X)) ≫ ·) (Category.id_comp _)
+    Iso.isoInverseComp_hom_app (G := ω.reconstructionEquivalence.symm) _ X
   rw [h]
   exact (LinearMap.congr_fun (Tannaka.fiberIsoCorestrict_hom_app_toLinearMap _
     (ω.comoduleFiberIso U α) (ω.toReconstructionComodule.obj X)) _).trans
@@ -216,16 +192,11 @@ theorem compToReconstructionComoduleIso_hom_app_toLinearMap (X : C) :
 those of `α`. -/
 @[simp]
 theorem compToReconstructionComoduleIso_inv_app_toLinearMap (X : C) :
-    ((ω.compToReconstructionComoduleIso U α).inv.app X).hom.toLinearMap = (α.inv.app X).hom := by
-  refine LinearMap.ext fun x ↦ ?_
-  have h₁ := LinearMap.congr_fun (ω.compToReconstructionComoduleIso_hom_app_toLinearMap U α X)
-    ((α.inv.app X).hom x)
-  have h₂ : (α.hom.app X).hom ((α.inv.app X).hom x) = x :=
-    LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (α.inv_hom_id_app X)) x
-  have h₃ := congrArg ((ω.compToReconstructionComoduleIso U α).inv.app X).hom.toLinearMap
-    (h₁.trans h₂)
-  exact h₃.symm.trans (congrArg (fun g ↦ g.hom.toLinearMap ((α.inv.app X).hom x))
-    ((ω.compToReconstructionComoduleIso U α).hom_inv_id_app X))
+    ((ω.compToReconstructionComoduleIso U α).inv.app X).hom.toLinearMap = (α.inv.app X).hom :=
+  SemimoduleCat.inv_hom_eq_symm_toLinearMap
+    ((forget₂ _ (SemimoduleCat.{u} K)).mapIso ((ω.compToReconstructionComoduleIso U α).app X))
+    (f := (α.app X).toLinearEquiv)
+    (ω.compToReconstructionComoduleIso_hom_app_toLinearMap U α X)
 
 /-- **The value on matrix coefficients.** The map of Hopf algebras sends the coefficient of `ω X` at
 `x` and `φ` to the coefficient of `ω' (U X)` at the vector and the functional that correspond to
@@ -323,14 +294,6 @@ theorem reconstructionBialgHom_id :
   ((ω.eq_reconstructionBialgHom_iff (𝟭 C) ω.leftUnitor _).2 fun _ _ _ ↦
     -- The components of the left unitor are identities.
     rfl).symm
-
-variable {ω} in
-/-- An endofunctor with a natural transformation to the identity functor that is compatible with
-the comparisons of fibre functors induces the identity map. -/
-theorem reconstructionBialgHom_eq_id {U : C ⥤ C} [U.LaxMonoidal] {α : U ⋙ ω ≅ ω}
-    [NatTrans.IsMonoidal α.hom] (i : U ⟶ 𝟭 C) (h : whiskerRight i ω ≫ ω.leftUnitor.hom = α.hom) :
-    ω.reconstructionBialgHom U α = BialgHom.id K ω.ReconstructionCoalgebra :=
-  (reconstructionBialgHom_congr i h).trans ω.reconstructionBialgHom_id
 
 section Comp
 
