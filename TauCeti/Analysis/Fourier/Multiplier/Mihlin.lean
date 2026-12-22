@@ -145,6 +145,28 @@ namespace IsMihlinFamily
 variable {p : ℝ} {cuts cuts' : ℤ → (ι → Fin 4) → ι → Finset ℝ}
   {D E : Finset ι → EuclideanSpace ℝ ι → X →L[ℂ] Y} {C C' : Finset ι → ℝ≥0}
 
+/-- On a dyadic orbit based at a point of supremum norm at least one, replacing the norm
+weight by the scale to the derivative order preserves the Rademacher bound. The scale index
+map may repeat or omit scales. -/
+theorem radBound_dilate {κ : Type*} (hp : 1 ≤ p) (hD : IsMihlinFamily p cuts D C)
+    (A : Finset ι) {ξ : EuclideanSpace ℝ ι} (hξ : 1 ≤ ‖WithLp.ofLp ξ‖) {k : κ → ℤ}
+    (hreg : ∀ j, (2 : ℝ) ^ k j • ξ ∈ mihlinRegularSet cuts) :
+    RadBound p (range fun j ↦ ((2 : ℝ) ^ k j) ^ A.card • D A ((2 : ℝ) ^ k j • ξ))
+      (C A) := by
+  have hn : ‖WithLp.ofLp ξ‖ ≠ 0 := by linarith
+  have hc : ((‖WithLp.ofLp ξ‖⁻¹ ^ A.card : ℝ) : ℂ) ∈ Metric.closedBall 0 1 := by
+    simp only [Metric.mem_closedBall, dist_zero_right, Complex.norm_real,
+      Real.norm_of_nonneg (by positivity : 0 ≤ ‖WithLp.ofLp ξ‖⁻¹ ^ A.card)]
+    exact pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ hξ)
+  refine ((hD.radBound A ξ).closedBall_smul hp).mono ?_ le_rfl
+  rintro _ ⟨j, rfl⟩
+  refine mem_smul.mpr ⟨_, hc, _, ⟨k j, hreg j, rfl⟩, ?_⟩
+  have hw : ‖WithLp.ofLp ((2 : ℝ) ^ k j • ξ)‖ = (2 : ℝ) ^ k j * ‖WithLp.ofLp ξ‖ := by
+    simp [norm_smul, Real.norm_of_nonneg (zpow_pos two_pos (k j)).le]
+  rw [hw, Complex.coe_smul, smul_smul]
+  congr 1
+  rw [mul_pow, mul_left_comm, ← mul_pow, inv_mul_cancel₀ hn, one_pow, mul_one]
+
 /-- A Mihlin family stays one for finer cuts and larger bounds. -/
 theorem mono (h : IsMihlinFamily p cuts D C) (hcuts : cuts ≤ cuts') (hC : C ≤ C') :
     IsMihlinFamily p cuts' D C' where

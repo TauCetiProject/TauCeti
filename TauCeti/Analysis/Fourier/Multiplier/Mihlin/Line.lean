@@ -82,42 +82,18 @@ private theorem exists_countable_line_cuts {ι : Type*} [Countable ι]
     ∃ s : Set ℝ, s.Countable ∧ ∀ t ∈ Ioo (1 : ℝ) 2 \ s, ∀ i,
       (2 : ℝ) ^ k i • EuclideanSpace.single (0 : Fin 1) t ∈ mihlinRegularSet cuts := by
   classical
-  let s : Set ℝ := ⋃ i, (fun u : ℝ ↦ u / (2 : ℝ) ^ k i) ''
+  let s : Set ℝ := ⋃ i, (fun u : ℝ ↦ u * (2 : ℝ) ^ k i) ⁻¹'
     (cuts (k i) (fun _ ↦ 3) 0 : Set ℝ)
   have hs : s.Countable :=
-    countable_iUnion fun i ↦ (cuts (k i) (fun _ ↦ 3) 0).countable_toSet.image _
+    countable_iUnion fun i ↦ (cuts (k i) (fun _ ↦ 3) 0).countable_toSet.preimage
+      (mul_left_injective₀ (zpow_ne_zero _ two_ne_zero))
   refine ⟨s, hs, fun t ht i ↦ ?_⟩
   refine mem_mihlinRegularSet.mpr ⟨k i, fun _ ↦ 3, by simp, line_mem_open_whitney ht.1 _, ?_⟩
   intro j hj
   have hj0 : j = 0 := Subsingleton.elim _ _
   subst j
   apply ht.2
-  exact mem_iUnion.mpr ⟨i, ⟨(2 : ℝ) ^ k i * t, by simpa using hj,
-    mul_div_cancel_left₀ t (zpow_ne_zero _ two_ne_zero)⟩⟩
-
-private theorem radBound_line_dilate {ι : Type*} {p : ℝ} (hp : 1 ≤ p)
-    {cuts : ℤ → (Fin 1 → Fin 4) → Fin 1 → Finset ℝ}
-    {D : Finset (Fin 1) → EuclideanSpace ℝ (Fin 1) → X →L[ℂ] Y}
-    {K : Finset (Fin 1) → ℝ≥0} (hf : IsMihlinFamily p cuts D K)
-    {t : ℝ} (ht : t ∈ Ioo (1 : ℝ) 2) {k : ι → ℤ}
-    (hreg : ∀ i, (2 : ℝ) ^ k i • EuclideanSpace.single (0 : Fin 1) t ∈ mihlinRegularSet cuts) :
-    RadBound p (range (fun i ↦ (2 : ℝ) ^ k i •
-      D {0} ((2 : ℝ) ^ k i • EuclideanSpace.single (0 : Fin 1) t))) (K {0}) := by
-  refine ((hf.radBound {0} (EuclideanSpace.single (0 : Fin 1) t)).closedBall_smul hp).mono
-    ?_ le_rfl
-  rintro _ ⟨i, rfl⟩
-  refine mem_smul.mpr ⟨((t⁻¹ : ℝ) : ℂ), ?_, _, ⟨k i, hreg i, rfl⟩, ?_⟩
-  · simp only [mem_closedBall_zero_iff, Complex.norm_real, Real.norm_eq_abs]
-    rw [abs_of_pos (inv_pos.mpr (zero_lt_one.trans ht.1))]
-    exact inv_le_one_of_one_le₀ ht.1.le
-  · dsimp only
-    have hn : ‖WithLp.ofLp ((2 : ℝ) ^ k i • EuclideanSpace.single (0 : Fin 1) t)‖ =
-        (2 : ℝ) ^ k i * t := by
-      simp [norm_smul, Pi.norm_single, Real.norm_of_nonneg (zpow_pos two_pos (k i)).le,
-        Real.norm_of_nonneg (zero_lt_one.trans ht.1).le]
-    simp only [Finset.card_singleton, pow_one, hn, Complex.coe_smul, smul_smul]
-    rw [mul_comm ((2 : ℝ) ^ k i) t,
-      inv_mul_cancel_left₀ (ne_of_gt (zero_lt_one.trans ht.1))]
+  exact mem_iUnion_of_mem i (by simpa [mul_comm] using hj)
 
 variable [CompleteSpace X] [CompleteSpace Y]
   {ν : Measure Circle} [IsProbabilityMeasure ν] [ν.IsMulLeftInvariant]
@@ -177,11 +153,10 @@ theorem MihlinBound.randomized_line_cutoff_le
   have hderiv : ∀ᵐ t ∂volume.restrict (Ioo (1 : ℝ) 2),
       RadBound p.toReal (range (fun i ↦ deriv (q i) t)) (K {0}) := by
     filter_upwards [hae] with t ht
-    have he : (fun i ↦ deriv (q i) t) = (fun i ↦ (2 : ℝ) ^ k i •
-        D {0} ((2 : ℝ) ^ k i • EuclideanSpace.single (0 : Fin 1) t)) :=
-      funext fun i ↦ (hd i t ht).deriv
-    rw [he]
-    exact radBound_line_dilate hpR hf ht.1 (hreg t ht)
+    have hnorm : 1 ≤ ‖WithLp.ofLp (EuclideanSpace.single (0 : Fin 1) t)‖ := by
+      simpa [Pi.norm_single, Real.norm_of_nonneg (zero_lt_one.trans ht.1.1).le] using ht.1.1.le
+    simpa only [funext fun i ↦ (hd i t ht).deriv, Finset.card_singleton, pow_one] using
+      hf.radBound_dilate hpR {0} hnorm (hreg t ht)
   have hb := eLpNorm_sum_fourierInv_open_affine_operator_cutoff_le_of_radBound_deriv
     (ν := ν) hH hp hp_top hs q hcont (fun i t ht ↦ (hd i t ht).differentiableAt)
     (radBound_range_of_ae isOpen_Ioo hpR

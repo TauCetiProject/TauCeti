@@ -44,7 +44,7 @@ variable {ι X Y : Type*} [Fintype ι] [DecidableEq ι]
 private def commonRegularBox (cuts : ℤ → (ι → Fin 4) → ι → Finset ℝ)
     (s : ι → Fin 4) : Set (ι → ℝ) :=
   univ.pi fun i ↦ Ioo (dyadicWhitneyPosition s i : ℝ) (dyadicWhitneyPosition s i + 1) \
-    ⋃ k : ℤ, (fun t : ℝ ↦ t / 2 ^ k) '' (cuts k s i : Set ℝ)
+    ⋃ k : ℤ, (fun t : ℝ ↦ t * 2 ^ k) ⁻¹' (cuts k s i : Set ℝ)
 
 omit [Fintype ι] [DecidableEq ι] in
 private theorem mul_mem_regularBox {y : ι → ℝ} (hy : y ∈ commonRegularBox cuts s) (k : ℤ) :
@@ -55,8 +55,7 @@ private theorem mul_mem_regularBox {y : ι → ℝ} (hy : y ∈ commonRegularBox
   have hi := hy i (mem_univ i)
   refine ⟨⟨mul_lt_mul_of_pos_right hi.1.1 (by positivity),
     mul_lt_mul_of_pos_right hi.1.2 (by positivity)⟩, fun hcut ↦ hi.2 ?_⟩
-  exact mem_iUnion.mpr ⟨k, y i * 2 ^ k, hcut,
-    mul_div_cancel_right₀ _ (zpow_ne_zero _ two_ne_zero)⟩
+  exact mem_iUnion_of_mem k hcut
 
 omit [Fintype ι] [DecidableEq ι] in
 private theorem tendsto_mul_regularBox (x : ι → ℝ) (k : ℤ) :
@@ -71,38 +70,8 @@ private theorem tendsto_mul_regularBox (x : ι → ℝ) (k : ℤ) :
 private theorem smul_mem_regularSet (hs : s ∈ dyadicWhitneyShapes)
     {y : ι → ℝ} (hy : y ∈ commonRegularBox cuts s) (k : ℤ) :
     (2 : ℝ) ^ k • WithLp.toLp 2 y ∈ mihlinRegularSet cuts := by
-  have hyk := mul_mem_regularBox hy k
-  refine mem_mihlinRegularSet.mpr ⟨k, s, hs, ?_, ?_⟩
-  · rw [interior_dyadicCube]
-    intro i hi
-    simpa [PiLp.toLp_apply, mul_comm] using (hyk i hi).1
-  · intro i
-    simpa [PiLp.toLp_apply, mul_comm] using (hyk i (mem_univ i)).2
-
-private theorem radBound_side_weight (hp : 1 ≤ p) (hD : IsMihlinFamily p cuts D C)
-    (hs : s ∈ dyadicWhitneyShapes) (A : Finset ι) {y : ι → ℝ}
-    (hy : y ∈ interior (dyadicCube 0 (dyadicWhitneyPosition s)))
-    (hreg : ∀ k : ℤ, (2 : ℝ) ^ k • WithLp.toLp 2 y ∈ mihlinRegularSet cuts) :
-    RadBound p (range fun k : ℤ ↦ ((2 : ℝ) ^ k) ^ A.card •
-      D A ((2 : ℝ) ^ k • WithLp.toLp 2 y)) (C A) := by
-  have hnorm : 1 ≤ ‖y‖ := by
-    obtain ⟨i, hi⟩ := exists_coordinate_separated_dyadicWhitneyCube hs
-    have h := (hi 0 y (interior_subset hy)).trans
-      (by simpa only [Real.norm_eq_abs] using norm_le_pi_norm y i)
-    simpa using h
-  have hn : ‖y‖ ≠ 0 := by linarith
-  have hc : ((‖y‖⁻¹ ^ A.card : ℝ) : ℂ) ∈ Metric.closedBall 0 1 := by
-    simp only [Metric.mem_closedBall, dist_zero_right, Complex.norm_real,
-      Real.norm_of_nonneg (by positivity : 0 ≤ ‖y‖⁻¹ ^ A.card)]
-    exact pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ hnorm)
-  refine ((hD.radBound A (WithLp.toLp 2 y)).closedBall_smul hp).mono ?_ le_rfl
-  rintro _ ⟨k, rfl⟩
-  refine mem_smul.mpr ⟨_, hc, _, ⟨k, hreg k, rfl⟩, ?_⟩
-  have hw : ‖WithLp.ofLp ((2 : ℝ) ^ k • WithLp.toLp 2 y)‖ = (2 : ℝ) ^ k * ‖y‖ := by
-    simp [norm_smul, Real.norm_of_nonneg (zpow_pos two_pos k).le]
-  rw [hw, Complex.coe_smul, smul_smul]
-  congr 1
-  rw [mul_pow, mul_left_comm, ← mul_pow, inv_mul_cancel₀ hn, one_pow, mul_one]
+  simpa only [← WithLp.toLp_smul, Pi.smul_def, smul_eq_mul, mul_comm] using
+    toLp_mem_mihlinRegularSet hs (mul_mem_regularBox hy k)
 
 variable [CompleteSpace Y]
 
@@ -127,7 +96,8 @@ theorem radBound_extendFrom (hp : 1 ≤ p) (hD : IsMihlinFamily p cuts D C)
   classical
   let U := commonRegularBox cuts s
   have hU : x ∈ closure U := Icc_subset_closure_pi_Ioo_diff
-    (fun i ↦ countable_iUnion fun k ↦ (cuts k s i).countable_toSet.image _)
+    (fun i ↦ countable_iUnion fun k ↦ (cuts k s i).countable_toSet.preimage
+      (mul_left_injective₀ (zpow_ne_zero _ two_ne_zero)))
     (fun _ ↦ lt_add_one _) hx
   have : NeBot (𝓝[U] x) := mem_closure_iff_nhdsWithin_neBot.mp hU
   rw [radBound_iff]
@@ -142,11 +112,8 @@ theorem radBound_extendFrom (hp : 1 ≤ p) (hD : IsMihlinFamily p cuts D C)
       (((2 : ℝ) ^ k j) ^ A.card • D A ((2 : ℝ) ^ k j • WithLp.toLp 2 y)) (v j))
       (𝓝[U] x) (𝓝 (T j (v j))) := by
     rw [← hk j]
-    have he (y : ι → ℝ) : WithLp.toLp 2 (fun i ↦ y i * 2 ^ k j) =
-        (2 : ℝ) ^ k j • WithLp.toLp 2 y := by
-      ext i
-      simp [mul_comm]
-    simpa only [Function.comp_def, ContinuousLinearMap.apply_apply, he, U] using
+    simpa only [Function.comp_def, ContinuousLinearMap.apply_apply, ← WithLp.toLp_smul,
+      Pi.smul_def, smul_eq_mul, mul_comm, U] using
       ((ContinuousLinearMap.apply ℂ Y (v j)).continuous.tendsto _).comp (hlim j)
   refine le_of_tendsto ((continuous_steinhausMoment hp n).tendsto _ |>.comp
     (tendsto_pi_nhds.mpr hlim')) ?_
@@ -154,7 +121,10 @@ theorem radBound_extendFrom (hp : 1 ≤ p) (hD : IsMihlinFamily p cuts D C)
   have hyQ : y ∈ interior (dyadicCube 0 (dyadicWhitneyPosition s)) := by
     rw [interior_dyadicCube]
     simpa using fun i hi ↦ (hy i hi).1
-  exact radBound_iff.mp (radBound_side_weight hp hD hs A hyQ (smul_mem_regularSet hs hy)) n _ v
+  have hnorm : 1 ≤ ‖WithLp.ofLp (WithLp.toLp 2 y)‖ := by
+    simpa [infDist_zero_dyadicWhitneyCube _ hs] using
+      (Metric.infDist_le_dist_of_mem (x := 0) (interior_subset hyQ))
+  exact radBound_iff.mp (hD.radBound_dilate hp A hnorm (smul_mem_regularSet hs hy)) n _ v
     (fun j ↦ mem_range_self (k j))
 
 /-- For almost every unit-cube face parameter, all dyadic traces in the face expansion
@@ -172,17 +142,14 @@ theorem ae_radBound_extendFrom_piecewise (hp : 1 ≤ p) (hD : IsMihlinFamily p c
           (A.piecewise (fun i ↦ (dyadicWhitneyPosition s i : ℝ) * 2 ^ k + 2 ^ k * t i)
             fun i ↦ (dyadicWhitneyPosition s i : ℝ) * 2 ^ k)) (C A) := by
   classical
-  let F (i : ι) : Set ℝ := insert 0 (insert 1 (⋃ k : ℤ,
-    (fun γ : ℝ ↦ γ / 2 ^ k - dyadicWhitneyPosition s i) '' (cuts k s i : Set ℝ)))
-  have hnull (i : ι) : ∀ᵐ t : ι → ℝ, t i ∉ F i := by
-    have hF : (F i).Countable :=
-      ((countable_iUnion fun k ↦ (cuts k s i).countable_toSet.image _).insert 1).insert 0
-    have hz : volume ((fun t : ι → ℝ ↦ t i) ⁻¹' F i) = 0 := by
-      rw [volume_pi]
-      exact Measure.pi_eval_preimage_null _ (hF.measure_zero volume)
-    exact measure_eq_zero_iff_ae_notMem.mp hz
-  filter_upwards [ae_restrict_mem measurableSet_Icc,
-    ae_restrict_of_ae (ae_all_iff.2 hnull)] with t ht havoid
+  have hregular (k : ℤ) := ae_piecewise_mem_cutTraceSet (c := cuts k s)
+    (fun i ↦ mul_lt_mul_of_pos_right (lt_add_one (dyadicWhitneyPosition s i : ℝ))
+      (zpow_pos two_pos k)) A
+  have hside (i : ι) (k : ℤ) :
+      ((dyadicWhitneyPosition s i : ℝ) + 1) * 2 ^ k -
+        (dyadicWhitneyPosition s i : ℝ) * 2 ^ k = 2 ^ k := by ring
+  simp_rw [hside] at hregular
+  filter_upwards [ae_restrict_mem measurableSet_Icc, ae_all_iff.2 hregular] with t ht hreg
   let x := A.piecewise (fun i ↦ (dyadicWhitneyPosition s i : ℝ) + t i)
     (fun i ↦ (dyadicWhitneyPosition s i : ℝ))
   have he (k : ℤ) : A.piecewise
@@ -200,16 +167,6 @@ theorem ae_radBound_extendFrom_piecewise (hp : 1 ≤ p) (hD : IsMihlinFamily p c
     constructor <;> intro i <;> by_cases hi : i ∈ A <;>
       simp only [x, Finset.piecewise, hi, ↓reduceIte] <;> linarith [(hti i).1, (hti i).2]
   refine hD.radBound_extendFrom hp hs h0 A hx fun k i hi ↦ ?_
-  have ht0 : t i ≠ 0 := fun h ↦ havoid i (by simp [F, h])
-  have ht1 : t i ≠ 1 := fun h ↦ havoid i (by simp [F, h])
-  have ht0' : 0 < t i := lt_of_le_of_ne (ht.1 i) (Ne.symm ht0)
-  have ht1' : t i < 1 := lt_of_le_of_ne (ht.2 i) ht1
-  simp only [x, Finset.piecewise, hi, ↓reduceIte]
-  refine ⟨⟨by nlinarith [zpow_pos (two_pos : (0 : ℝ) < 2) k],
-    by nlinarith [zpow_pos (two_pos : (0 : ℝ) < 2) k]⟩,
-    fun hc ↦ havoid i ?_⟩
-  refine Or.inr (Or.inr (mem_iUnion.mpr ⟨k, _, hc, ?_⟩))
-  field_simp
-  ring
+  simpa only [he] using (hreg k).2 i hi
 
 end TauCeti.IsMihlinFamily

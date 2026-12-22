@@ -61,7 +61,7 @@ variable {p : ℝ} {cuts : ℤ → (ι → Fin 4) → ι → Finset ℝ}
   {D : Finset ι → EuclideanSpace ℝ ι → X →L[ℂ] Y} {C : Finset ι → ℝ≥0} {k : ℤ} {s : ι → Fin 4}
 
 /-- The points of an open Whitney cube with no coordinate on a cut of the cube are regular. -/
-private theorem toLp_mem_mihlinRegularSet (hs : s ∈ dyadicWhitneyShapes) {x : ι → ℝ}
+theorem toLp_mem_mihlinRegularSet (hs : s ∈ dyadicWhitneyShapes) {x : ι → ℝ}
     (hx : x ∈ univ.pi fun i ↦ Ioo ((dyadicWhitneyPosition s i : ℝ) * 2 ^ k)
       ((dyadicWhitneyPosition s i + 1) * 2 ^ k) \ (cuts k s i : Set ℝ)) :
     WithLp.toLp 2 x ∈ mihlinRegularSet cuts :=
@@ -79,14 +79,13 @@ private theorem norm_le_of_mem_pi (hp : 0 < p) (hD : IsMihlinFamily p cuts D C)
   have hreg := toLp_mem_mihlinRegularSet hs hx
   have hT := (hD.radBound A (WithLp.toLp 2 x)).norm_le hp ⟨0, by simpa using hreg, rfl⟩
   simp only [zpow_zero, one_smul, WithLp.ofLp_toLp, norm_smul, norm_pow, norm_norm] at hT
-  -- Every point of the Whitney cube has a coordinate of modulus at least `2 ^ k`.
-  obtain ⟨i, hi⟩ := exists_coordinate_separated_dyadicWhitneyCube hs
   have hxQ : x ∈ dyadicCube k (dyadicWhitneyPosition s) := by
     refine interior_subset ?_
     rw [interior_dyadicCube]
     exact fun j hj ↦ (hx j hj).1
   have hlow : (2 : ℝ) ^ k ≤ ‖x‖ :=
-    (hi k x hxQ).trans (by simpa [Real.norm_eq_abs] using norm_le_pi_norm x i)
+    by simpa [infDist_zero_dyadicWhitneyCube _ hs] using
+      (Metric.infDist_le_dist_of_mem (x := 0) hxQ)
   rw [le_div_iff₀ (by positivity)]
   calc ‖D A (WithLp.toLp 2 x)‖ * ((2 : ℝ) ^ k) ^ A.card
       ≤ ‖D A (WithLp.toLp 2 x)‖ * ‖x‖ ^ A.card :=

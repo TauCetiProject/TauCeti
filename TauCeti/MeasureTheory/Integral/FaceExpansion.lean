@@ -736,9 +736,11 @@ private theorem extendFrom_eq_add [Finite ι] (h : IsCutFamily a b c D) (hab : �
 
 omit [CompleteSpace E] [NormedSpace ℝ E] in
 /-- Almost every face point of the unit cube parametrization has regular coordinates in `A`. -/
-private theorem ae_piecewise_mem_cutTraceSet [Fintype ι] (hab : ∀ i, a i < b i) (A : Finset ι) :
+theorem ae_piecewise_mem_cutTraceSet [Fintype ι] (hab : ∀ i, a i < b i) (A : Finset ι) :
     ∀ᵐ t ∂volume.restrict (Icc (0 : ι → ℝ) 1),
-      A.piecewise (fun i ↦ a i + (b i - a i) * t i) a ∈ cutTraceSet a b c A := by
+      A.piecewise (fun i ↦ a i + (b i - a i) * t i) a ∈ Icc a b ∧
+        ∀ i ∈ A, (A.piecewise (fun j ↦ a j + (b j - a j) * t j) a) i ∈
+          Ioo (a i) (b i) \ (c i : Set ℝ) := by
   set F : ι → Finset ℝ := fun i ↦ insert 0 (insert 1 ((c i).image fun γ ↦ (γ - a i) / (b i - a i)))
   have hnull (i : ι) : ∀ᵐ t : ι → ℝ, ∀ v ∈ F i, t i ≠ v := by
     refine (Finset.eventually_all (F i)).2 fun v _ ↦ ?_
