@@ -831,12 +831,7 @@ theorem existsUnique_dynamicLevi_mul_dynamicUnipotent (hG : IsClosed (G : Set (G
     exact h.congr key
   refine ⟨(l, l⁻¹ * g), ⟨hl, hu, mul_inv_cancel_left l g⟩, ?_⟩
   rintro ⟨l', u'⟩ ⟨hl', hu', rfl⟩
-  have h : l⁻¹ * l' ∈ G.dynamicLevi X ⊓ G.dynamicUnipotent X := by
-    refine mem_inf.2 ⟨(G.dynamicLevi X).mul_mem ((G.dynamicLevi X).inv_mem hl) hl', ?_⟩
-    rw [show l⁻¹ * l' = l⁻¹ * (l' * u') * u'⁻¹ by group]
-    exact (G.dynamicUnipotent X).mul_mem hu ((G.dynamicUnipotent X).inv_mem hu')
-  rw [dynamicLevi_inf_dynamicUnipotent, mem_bot, inv_mul_eq_one] at h
-  subst h
+  obtain rfl := eq_of_inv_mul_mul_mem_dynamicUnipotent hl' hl hu' hu
   simp
 
 /-- **The Levi factor is continuous.** Let `X` be symmetric and let `G` be closed and normalized by

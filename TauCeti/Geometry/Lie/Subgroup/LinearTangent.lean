@@ -16,8 +16,8 @@ For every subgroup and every representation, tangent vectors are exactly
 the generators of exponential lines in the image of the subgroup
 (`Subgroup.mem_linearTangent_iff`). For a closed subgroup and a closed embedding, logarithms of
 elements near one are tangent (`Subgroup.eventually_log_mem_linearTangent`).
-The map `TauCeti.linearExp` lifts the exponential to the group. For a closed embedding, on tangent
-vectors the lift lies in the subgroup and maps back to the given exponential.
+The map `TauCeti.linearExp` lifts the exponential to the group. For an injective representation, on
+tangent vectors the lift lies in the subgroup and maps back to the given exponential.
 -/
 
 public section
@@ -135,25 +135,26 @@ end
 
 variable [FiniteDimensional ℝ R]
 
-variable {ρ : G →* Rˣ} {H : Subgroup G} {v : R}
-  [TopologicalSpace G] (hρ : IsClosedEmbedding ρ)
+variable {ρ : G →* Rˣ} {H : Subgroup G} {v : R} (hρ : Function.Injective ρ)
 
 include hρ in
 private theorem linearExp_mem_and_map (hv : v ∈ linearTangent ρ H) :
     linearExp ρ v ∈ H ∧ ρ (linearExp ρ v) = TauCeti.expUnit v := by
   obtain ⟨g, hg, he⟩ := mem_linearTangent_iff.mp hv 1
   rw [one_smul] at he
-  rw [linearExp_eq_of_map_eq_expUnit hρ.injective he]
+  rw [linearExp_eq_of_map_eq_expUnit hρ he]
   exact ⟨hg, he⟩
 
 include hρ in
-/-- A tangent vector exponentiates to an element of the subgroup. -/
+/-- For an injective representation, a tangent vector exponentiates to an element of the
+subgroup. -/
 theorem linearExp_mem (hv : v ∈ linearTangent ρ H) :
     linearExp ρ v ∈ H :=
   (linearExp_mem_and_map hρ hv).1
 
 include hρ in
-/-- The representation sends the lifted exponential to the exponential of the vector. -/
+/-- An injective representation sends the lifted exponential of a tangent vector to the exponential
+of the vector. -/
 theorem map_linearExp (hv : v ∈ linearTangent ρ H) :
     ρ (linearExp ρ v) = TauCeti.expUnit v :=
   (linearExp_mem_and_map hρ hv).2
