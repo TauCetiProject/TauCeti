@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.PNat.Basic
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.NumericalType.Minimal
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.NumericalType.Topology
 import Mathlib.Algebra.BigOperators.Field

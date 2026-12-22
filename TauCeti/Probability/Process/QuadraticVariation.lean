@@ -8,12 +8,16 @@ module
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.Topology.Instances.NNReal.Lemmas
 public import TauCeti.Analysis.QuadraticSums.BoundedVariation
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Quadratic sums and continuous finite-variation perturbations
 
 The quadratic sum of a real process is its sum of squared increments along a finite grid.
 Repeated dates and grids with no intervals are allowed.
+`covariationSum` sums products of increments, and `tendstoInMeasure_covariationSum`
+transfers convergence of quadratic sums to convergence of these cross-increment sums by
+polarization.
 
 Adding a continuous finite-variation process to a continuous real process does not change
 its partition quadratic-variation limit in probability. The pathwise difference of quadratic
@@ -61,6 +65,51 @@ theorem quadraticSum_zero {Ω : Type*} (B : ℝ≥0 → Ω → ℝ) (t : Fin 1 �
 theorem quadraticSum_nonneg {Ω : Type*} {n : ℕ} (B : ℝ≥0 → Ω → ℝ)
     (t : Fin (n + 1) → ℝ≥0) (ω : Ω) : 0 ≤ quadraticSum B t ω :=
   Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
+
+/-- The sum of products of increments of two real processes along a finite grid. -/
+def covariationSum {Ω : Type*} {n : ℕ} (X Y : ℝ≥0 → Ω → ℝ) (t : Fin (n + 1) → ℝ≥0) (ω : Ω) : ℝ :=
+  ∑ i : Fin n, (X (t i.succ) ω - X (t i.castSucc) ω) * (Y (t i.succ) ω - Y (t i.castSucc) ω)
+
+/-- Evaluating `covariationSum` gives the finite sum of cross-increment products. -/
+theorem covariationSum_def {Ω : Type*} {n : ℕ} (X Y : ℝ≥0 → Ω → ℝ)
+    (t : Fin (n + 1) → ℝ≥0) (ω : Ω) : covariationSum X Y t ω =
+      ∑ i : Fin n, (X (t i.succ) ω - X (t i.castSucc) ω) * (Y (t i.succ) ω - Y (t i.castSucc) ω) :=
+  (rfl)
+
+/-- Cross-increment sums on the diagonal are quadratic sums. -/
+@[simp]
+theorem covariationSum_self {Ω : Type*} {n : ℕ} (X : ℝ≥0 → Ω → ℝ)
+    (t : Fin (n + 1) → ℝ≥0) : covariationSum X X t = quadraticSum X t := by
+  funext ω
+  simp only [covariationSum_def, quadraticSum_def, pow_two]
+
+/-- Cross-increment sums are symmetric in the two processes. -/
+theorem covariationSum_comm {Ω : Type*} {n : ℕ} (X Y : ℝ≥0 → Ω → ℝ)
+    (t : Fin (n + 1) → ℝ≥0) : covariationSum X Y t = covariationSum Y X t := by
+  funext ω
+  simp only [covariationSum_def, mul_comm]
+
+/-- Polarization expresses cross-increment sums in terms of two quadratic sums. -/
+theorem covariationSum_eq_quadraticSum_sub {Ω : Type*} {n : ℕ}
+    (X Y : ℝ≥0 → Ω → ℝ) (t : Fin (n + 1) → ℝ≥0) :
+    covariationSum X Y t =
+      fun ω ↦ (1 / 4 : ℝ) * (quadraticSum (X + Y) t ω - quadraticSum (X - Y) t ω) := by
+  funext ω
+  simp only [covariationSum_def, quadraticSum_def, ← Finset.sum_sub_distrib, Finset.mul_sum,
+    Pi.add_apply, Pi.sub_apply]
+  exact Finset.sum_congr rfl fun i _ ↦ by ring
+
+/-- If the quadratic sums of `X + Y` and `X - Y` converge in measure, then the cross-increment
+sums converge in measure to one quarter of the difference of the limits. -/
+theorem tendstoInMeasure_covariationSum {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {l : Filter ι} {N : ι → ℕ} {grid : ∀ k, Fin (N k + 1) → ℝ≥0}
+    {X Y : ℝ≥0 → Ω → ℝ} {f g : Ω → ℝ}
+    (hadd : TendstoInMeasure P (fun k ↦ quadraticSum (X + Y) (grid k)) l f)
+    (hsub : TendstoInMeasure P (fun k ↦ quadraticSum (X - Y) (grid k)) l g) :
+    TendstoInMeasure P (fun k ↦ covariationSum X Y (grid k)) l
+      (fun ω ↦ (1 / 4 : ℝ) * (f ω - g ω)) := by
+  simpa only [covariationSum_eq_quadraticSum_sub, smul_eq_mul] using
+    (hadd.sub hsub).const_smul (1 / 4 : ℝ)
 
 variable {Ω : Type*} {X A : ℝ≥0 → Ω → ℝ} {s : Set ℝ≥0}
 

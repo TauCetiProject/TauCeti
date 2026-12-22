@@ -21,7 +21,9 @@ The relation of the identity is equality, and the relation of a composite is exa
 the composite of the relations. For diffeomorphisms it is the graph of the existing
 cotangent lift `Diffeomorph.cotangent`. For a map invariant under a group action, the
 relation does not see the cotangent-lifted action
-(`TauCeti.CotangentBundle.cotangentRel_smul_iff`). Under
+(`TauCeti.CotangentBundle.cotangentRel_smul_iff`), and the relation of a map with
+`f (g • x) = r • f x` intertwines the cotangent-lifted actions of `g` and `r`
+(`TauCeti.CotangentBundle.cotangentRel_smul_smul_iff`). Under
 `TauCeti.CotangentBundle.prodDiffeomorph`, the cotangent relation of a product map
 `Prod.map i₁ i₂` splits into the cotangent relations of its factors
 (`TauCeti.CotangentBundle.cotangentRel_prodMap_iff`). For constant maps, all target
@@ -213,6 +215,31 @@ theorem cotangentRel_smul_iff {f : M → N} (g : G) (hinv : ∀ x, f (g • x) =
   rw [hcomp] at h
   rw [h]
   simp only [Relation.Comp, cotangentRel_diffeomorph_iff, ← smul_def, exists_eq_left']
+
+/-- **Equivariant maps intertwine the cotangent-lifted actions.** Let `R` act on `N` and let
+`f (g • x) = r • f x` for every `x`. If `f` is differentiable at `x`, then `g • (x, p)` is related
+to `r • (y, q)` exactly when `(x, p)` is related to `(y, q)`. -/
+theorem cotangentRel_smul_smul_iff {R : Type*} [Group R] [MulAction R N]
+    [ContMDiffConstSMul J ∞ R N] [IsManifold J 2 N] {f : M → N} (g : G) (r : R)
+    (hf : ∀ x, f (g • x) = r • f x) (z : CotangentBundle I M)
+    (hfz : MDifferentiableAt I J f z.proj) (w : CotangentBundle J N) :
+    cotangentRel I J f (g • z) (r • w) ↔ cotangentRel I J f z w := by
+  have hcomp : f ∘ (Diffeomorph.constSmul I ∞ g : M ≃ₘ⟮I, I⟯ M) =
+      (Diffeomorph.constSmul J ∞ r : N ≃ₘ⟮J, J⟯ N) ∘ f := by
+    rw [Diffeomorph.coe_constSmul, Diffeomorph.coe_constSmul]
+    exact funext hf
+  -- Both sides of `f ∘ g = r ∘ f` have the composite of the cotangent relations as relation.
+  have hleft := cotangentRel_comp_iff I I J z (r • w) (g := f)
+    ((Diffeomorph.constSmul I ∞ g).mdifferentiable (by simp) _)
+    (by
+      rw [Diffeomorph.coe_constSmul]
+      exact hfz.smul_point_of_apply_smul (n := ∞) (by simp) hf)
+  have hright := cotangentRel_comp_iff I J J z (r • w) (f := f) hfz
+    ((Diffeomorph.constSmul J ∞ r).mdifferentiable (by simp) _)
+  rw [hcomp, hright] at hleft
+  simp only [Relation.Comp, cotangentRel_diffeomorph_iff, ← smul_def, exists_eq_left',
+    smul_left_cancel_iff, exists_eq_right] at hleft
+  exact hleft.symm
 
 end Action
 

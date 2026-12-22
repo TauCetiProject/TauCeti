@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Polydisc.Torus
 
 import TauCeti.RingTheory.Huber.Padic.Field
 import TauCeti.RingTheory.Huber.WeightedRestrictedSeries.Iterate.Pair
+import Mathlib.Topology.Instances.ZMod
 
 /-!
 # Checks for relative closed polydiscs and tori over Huber pairs
@@ -127,10 +128,6 @@ example (m n : ℕ) :
 end Padic
 
 section ZeroRing
-
-/-- Discrete topology on the concrete zero ring `ZMod 1` (with no `UniformSpace` instance). -/
-local instance zmodOneTopologicalSpace : TopologicalSpace (ZMod 1) := ⊥
-local instance : DiscreteTopology (ZMod 1) := ⟨rfl⟩
 
 /-- Degenerate zero-ring check: `Pair.polydisc` and `Pair.torusLocus` instantiate on `ZMod 1`
 without nontriviality or uniform-space hypotheses, and its adic spectrum is empty. -/

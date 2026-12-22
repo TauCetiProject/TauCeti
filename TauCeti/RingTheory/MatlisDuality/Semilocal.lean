@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.HopkinsLevitzki
-public import TauCeti.Algebra.Module.Injective.Cogenerator
+public import TauCeti.Algebra.Module.Injective.Cogenerator.Basic
 public import TauCeti.Algebra.Module.Injective.Envelope.Existence
 public import TauCeti.Algebra.Module.Injective.SelfInjective
+public import TauCeti.RingTheory.Jacobson.Semilocal
 import Mathlib.RingTheory.SimpleModule.InjectiveProjective
+import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # Matlis duality over a semilocal ring
@@ -24,7 +26,7 @@ there up to evaluation. No locality is assumed; over a local ring `R ⧸ J(R)` i
 the case treated in `TauCeti/RingTheory/MatlisDuality/FiniteLength.lean`.
 
 The argument applies the cogenerator criteria of
-`TauCeti/Algebra/Module/Injective/Cogenerator.lean`: an injective module `E` such that
+`TauCeti/Algebra/Module/Injective/Cogenerator/Basic.lean`: an injective module `E` such that
 `Hom_R(R ⧸ 𝔪, E)` has length one for every maximal ideal `𝔪` gives a duality preserving length,
 with biduality on modules of finite length. For the injective hull of `R ⧸ J(R)`, every map from
 `R ⧸ 𝔪` lands in the essential image of `R ⧸ J(R)`, and `Hom_R(R ⧸ 𝔪, R ⧸ J(R))` is simple:
@@ -70,7 +72,7 @@ universe u v w
 
 namespace Ideal
 
-variable {R : Type u} [CommRing R] [IsSemisimpleRing (R ⧸ Ring.jacobson R)]
+variable {R : Type u} [CommRing R] [TauCeti.IsSemilocalRing R]
 
 /-- **Each simple module occurs once in `R ⧸ J(R)`.** If `R ⧸ J(R)` is a semisimple ring, then for
 every maximal ideal `𝔪` the module `Hom_R(R ⧸ 𝔪, R ⧸ J(R))` is simple. -/
@@ -91,8 +93,6 @@ theorem length_linearMap_quotient_jacobson_eq_one (𝔪 : Ideal R) [h𝔪 : 𝔪
   -- Two elements of the layer are proportional, since `J(R)` is a radical ideal.
   refine isSimpleModule_iff_toSpanSingleton_surjective.mpr
     ⟨(𝔪.quotientLinearMapEquivTorsionBySet _).symm.toEquiv.nontrivial, fun x hx y => ?_⟩
-  have hJ : (Ring.jacobson R).IsRadical := by
-    simpa only [Ideal.jacobson_bot] using Ideal.isRadical_jacobson (⊥ : Ideal R)
   have hsmul (r : R) (z : R ⧸ Ring.jacobson R) : r • z = Ideal.Quotient.mk _ r * z := by
     rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq]
   obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (x : R ⧸ Ring.jacobson R)
@@ -101,7 +101,7 @@ theorem length_linearMap_quotient_jacobson_eq_one (𝔪 : Ideal R) [h𝔪 : 𝔪
     have h0 := (Submodule.mem_torsionBySet_iff _ _).mp x.prop ⟨a, ha𝔪⟩
     rw [hsmul, ← ha, ← map_mul, Ideal.Quotient.eq_zero_iff_mem, ← pow_two] at h0
     rw [Submodule.coe_zero, ← ha, Ideal.Quotient.eq_zero_iff_mem]
-    exact hJ ⟨2, h0⟩
+    exact Ring.isRadical_jacobson R ⟨2, h0⟩
   obtain ⟨c, i, hi, hci⟩ := h𝔪.exists_inv ha𝔪
   have hiy := (Submodule.mem_torsionBySet_iff _ _).mp y.prop ⟨i, hi⟩
   rw [hsmul, ← hb, ← map_mul, Ideal.Quotient.eq_zero_iff_mem] at hiy
@@ -122,7 +122,7 @@ section Semilocal
 
 section Quotient
 
-variable {R : Type u} [CommRing R] [IsSemisimpleRing (R ⧸ Ring.jacobson R)]
+variable {R : Type u} [CommRing R] [IsSemilocalRing R]
   {E : Type v} [AddCommGroup E] [Module R E] {f : R ⧸ Ring.jacobson R →ₗ[R] E}
 
 /-- In an injective hull of `R ⧸ J(R)`, each simple module occurs once: `Hom_R(R ⧸ 𝔪, E)` has
@@ -145,7 +145,7 @@ theorem IsInjectiveEnvelope.length_quotient_linearMap_eq_one (hf : IsInjectiveEn
 
 end Quotient
 
-variable {R : Type u} [CommRing R] [IsSemisimpleRing (R ⧸ Ring.jacobson R)]
+variable {R : Type u} [CommRing R] [IsSemilocalRing R]
   {E : Type v} [AddCommGroup E] [Module R E] [Small.{v} R]
   {f : R ⧸ Ring.jacobson R →ₗ[R] E}
 

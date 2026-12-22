@@ -177,7 +177,7 @@ theorem formCurrent_smul (o : Orientation ℝ E (Fin (j + l))) (Ω : Opens E) (c
       simp only [_root_.smul_apply, smul_eq_mul,
         formCurrent_apply_eq_signBasis_mul o Ω b hω,
         formCurrent_apply_eq_signBasis_mul o Ω b (hω.smul c), Pi.smul_apply, wedge_smul_left,
-        ContinuousAlternatingMap.smul_apply, integral_const_mul]
+        smul_apply, integral_const_mul]
       ring
     · rcases eq_or_ne c 0 with rfl | hc
       · simp

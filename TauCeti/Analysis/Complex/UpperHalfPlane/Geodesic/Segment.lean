@@ -17,8 +17,14 @@ import Mathlib.Topology.Order.IntermediateValue
 `UpperHalfPlane.geodesicSegment_comm`, `UpperHalfPlane.isCompact_geodesicSegment`, …), and
 segments transform naturally under `PSL(2, ℝ)` (`smul_geodesicSegment`).
 
+If an endpoint minimizes distance to a point along the segment, the other endpoint is at least
+as close to that endpoint as to the given point
+(`dist_le_dist_of_forall_mem_geodesicSegment`).
+
 Along any geodesic line the real part is monotone or antitone
-(`monotone_re_geodesicLine_or_antitone`); the set of parameters at which a geodesic line lies in
+(`monotone_re_geodesicLine_or_antitone`), and a segment of a semicircle between two real points
+consists of the points of the line whose real part lies between those of its ends
+(`geodesicSegment_eq_setOf_re_mem_uIcc`); the set of parameters at which a geodesic line lies in
 a given half-plane or its closure is an interval
 (`ordConnected_preimage_geodesicLine_rightHalfPlane` and companions); and half-planes and
 their closures are convex: they contain the segment between any two of their points
@@ -41,7 +47,7 @@ public section
 noncomputable section
 
 open Matrix.ProjectiveSpecialLinearGroup Set UpperHalfPlane
-open scoped MatrixGroups Pointwise
+open scoped MatrixGroups OnePoint Pointwise
 
 namespace UpperHalfPlane
 
@@ -131,6 +137,27 @@ theorem geodesicSegment_geodesicLine {g : PSL(2, ℝ)} {s t : ℝ} :
     funext (geodesicLine_mul_dilation g s)
   rw [h, image_comp, image_const_add_Icc, add_zero, add_sub_cancel]
 
+/-- **Segments of a semicircular geodesic are real-part intervals.** For two points `z`, `w` of
+the geodesic line running from the real point `e₀` to the real point `e₁ > e₀`, the geodesic
+segment from `z` to `w` consists of the points of the line whose real part lies between `Re z`
+and `Re w`. -/
+theorem geodesicSegment_eq_setOf_re_mem_uIcc {g : PSL(2, ℝ)} {e₀ e₁ : ℝ}
+    (h₀ : g • ((0 : ℝ) : OnePoint ℝ) = e₀) (h₁ : g • (∞ : OnePoint ℝ) = e₁) (h : e₀ < e₁)
+    {z w : ℍ} (hz : z ∈ range (geodesicLine g)) (hw : w ∈ range (geodesicLine g)) :
+    geodesicSegment z w = {u | u ∈ range (geodesicLine g) ∧ u.re ∈ uIcc z.re w.re} := by
+  obtain ⟨s, rfl⟩ := hz
+  obtain ⟨t, rfl⟩ := hw
+  -- along the line, the real part is a strictly monotone function of the parameter
+  have key (r : ℝ) := Set.ext_iff.1
+    ((OrderEmbedding.ofStrictMono _ (strictMono_re_geodesicLine h₀ h₁ h)).preimage_uIcc s t) r
+  rw [geodesicSegment_geodesicLine]
+  ext u
+  constructor
+  · rintro ⟨r, hr, rfl⟩
+    exact ⟨⟨r, rfl⟩, (key r).2 hr⟩
+  · rintro ⟨⟨r, rfl⟩, hr⟩
+    exact ⟨r, (key r).1 hr, rfl⟩
+
 /-- Segments transform naturally under the action. -/
 @[simp]
 theorem smul_geodesicSegment (h : PSL(2, ℝ)) (z w : ℍ) :
@@ -140,6 +167,77 @@ theorem smul_geodesicSegment (h : PSL(2, ℝ)) (z w : ℍ) :
   rw [geodesicSegment, geodesicSegment, geodesicBetween_smul h hzw, (isometry_smul ℍ h).dist_eq,
     ← image_smul, image_image]
   simp only [smul_geodesicLine]
+
+/-! ### Distance comparison at a segment minimizer -/
+
+private theorem cosh_dist_geodesicLine_one (w : ℍ) (t : ℝ) :
+    Real.cosh (dist w (geodesicLine 1 t)) =
+      (w.re ^ 2 + w.im ^ 2 + Real.exp t ^ 2) / (2 * w.im * Real.exp t) := by
+  rw [cosh_dist', geodesicLine_one_apply]
+  simp only [UpperHalfPlane.mk_re, UpperHalfPlane.mk_im, sub_zero]
+
+private theorem normSq_le_one_of_dist_geodesicLine_min {w : ℍ} {d : ℝ} (hd : 0 < d)
+    (h : ∀ t ∈ Icc 0 d, dist w (geodesicLine 1 0) ≤ dist w (geodesicLine 1 t)) :
+    w.re ^ 2 + w.im ^ 2 ≤ 1 := by
+  by_contra! hn
+  -- At any height strictly between 1 and the squared norm, the distance decreases.
+  let a := min (Real.exp d) ((w.re ^ 2 + w.im ^ 2 + 1) / 2)
+  have ha : 1 < a := lt_min (Real.one_lt_exp_iff.2 hd) (by linarith)
+  have ha' : 0 < a := zero_lt_one.trans ha
+  have haNorm : a < w.re ^ 2 + w.im ^ 2 := (min_le_right _ _).trans_lt (by linarith)
+  have ht : Real.log a ∈ Icc 0 d := ⟨Real.log_nonneg ha.le,
+    (Real.log_le_iff_le_exp ha').2 (min_le_left _ _)⟩
+  have hle : Real.cosh (dist w (geodesicLine 1 0)) ≤
+      Real.cosh (dist w (geodesicLine 1 (Real.log a))) := by
+    simpa only [Real.cosh_le_cosh, abs_of_nonneg dist_nonneg] using h (Real.log a) ht
+  rw [cosh_dist_geodesicLine_one, cosh_dist_geodesicLine_one, Real.exp_zero, Real.exp_log ha',
+    one_pow, mul_one, div_le_div_iff₀ (by positivity) (by positivity)] at hle
+  have hneg : (2 * w.im) * ((a - 1) * (a - (w.re ^ 2 + w.im ^ 2))) < 0 :=
+    mul_neg_of_pos_of_neg (by positivity)
+      (mul_neg_of_pos_of_neg (sub_pos.2 ha) (sub_neg.2 haNorm))
+  nlinarith only [hle, hneg]
+
+private theorem dist_geodesicLine_one_le_dist_of_normSq_le_one {w : ℍ} {d : ℝ}
+    (hd : 0 ≤ d) (h : w.re ^ 2 + w.im ^ 2 ≤ 1) :
+    dist (geodesicLine 1 0) (geodesicLine 1 d) ≤ dist w (geodesicLine 1 d) := by
+  have him : w.im ≤ 1 := by
+    nlinarith only [w.im_pos, h, sq_nonneg w.re]
+  have he := Real.one_le_exp_iff.2 hd
+  rw [← abs_of_nonneg (dist_nonneg (x := geodesicLine 1 0) (y := geodesicLine 1 d)),
+    ← abs_of_nonneg (dist_nonneg (x := w) (y := geodesicLine 1 d)), ← Real.cosh_le_cosh]
+  rw [cosh_dist_geodesicLine_one, cosh_dist_geodesicLine_one,
+    geodesicLine_one_apply (t := 0)]
+  simp only [UpperHalfPlane.mk_re, UpperHalfPlane.mk_im, Real.exp_zero,
+    zero_pow (by decide : 2 ≠ 0), one_pow, zero_add, mul_one]
+  rw [div_le_div_iff₀ (by positivity) (by positivity)]
+  -- The distance comparison at height 1 is nonnegative, and only increases with height.
+  have hnonneg : 0 ≤ (2 * Real.exp d) *
+      (w.re ^ 2 + (w.im - 1) ^ 2 + (1 - w.im) * (Real.exp d ^ 2 - 1)) := by
+    exact mul_nonneg (by positivity) (add_nonneg (by positivity)
+      (mul_nonneg (sub_nonneg.2 him) (by nlinarith only [he, sq_nonneg (Real.exp d - 1)])))
+  nlinarith only [hnonneg]
+
+/-- If the initial point of a geodesic segment minimizes distance to a point along the
+segment, then the other endpoint is at least as close to the initial point as to the given point. -/
+theorem dist_le_dist_of_forall_mem_geodesicSegment {x p q : ℍ}
+    (h : ∀ z ∈ geodesicSegment p q, dist x p ≤ dist x z) : dist q p ≤ dist q x := by
+  by_cases hpq : p = q
+  · simp [← hpq]
+  let g := geodesicBetween p q
+  let w : ℍ := g⁻¹ • x
+  have hg (t : ℝ) : g⁻¹ • geodesicLine g t = geodesicLine 1 t := by
+    rw [smul_geodesicLine, inv_mul_cancel]
+  have h0 : g⁻¹ • p = geodesicLine 1 0 := by
+    rw [← hg, geodesicLine_geodesicBetween_zero]
+  have hd : g⁻¹ • q = geodesicLine 1 (dist p q) := by
+    rw [← hg, geodesicLine_geodesicBetween_dist]
+  have hmin (t : ℝ) (ht : t ∈ Icc 0 (dist p q)) :
+      dist w (geodesicLine 1 0) ≤ dist w (geodesicLine 1 t) := by
+    rw [← h0, ← hg]
+    simpa only [w, dist_smul] using h _ ((mem_geodesicSegment_iff _ _ _).2 ⟨t, ht, rfl⟩)
+  rw [dist_comm q p, dist_comm q x, ← dist_smul g⁻¹ p q, ← dist_smul g⁻¹ x q, h0, hd]
+  exact dist_geodesicLine_one_le_dist_of_normSq_le_one dist_nonneg
+    (normSq_le_one_of_dist_geodesicLine_min (dist_pos.2 hpq) hmin)
 
 /-! ### The real part is monotone along a geodesic line -/
 

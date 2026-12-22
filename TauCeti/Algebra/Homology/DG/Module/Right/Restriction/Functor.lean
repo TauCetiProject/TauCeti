@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Module.Right.Category
 public import TauCeti.Algebra.Homology.DG.Module.Right.QuasiIso
+public import TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Cohomology
 public import TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Basic
 
 /-!
@@ -21,7 +22,8 @@ These comparisons identify the carrier wrappers introduced by restriction, and p
 internal grading and the differential. They provide the ordinary categorical restriction side
 of extension/restriction of scalars. Restriction changes neither the underlying complexes nor the
 underlying chain maps, so it preserves and reflects quasi-isomorphisms
-(`TauCeti.DGRightModuleCat.isQuasiIso_restrictScalars_map_iff`).
+(`TauCeti.DGRightModuleCat.isQuasiIso_restrictScalars_map_iff`) and does not change cohomology
+(`TauCeti.DGRightModuleCat.restrictScalarsCohomologyEquiv`).
 
 The construction follows the change-of-rings interface of Mathlib's
 `ModuleCat.restrictScalarsId` and `ModuleCat.restrictScalarsComp`, with the additional grading and
@@ -143,6 +145,41 @@ theorem restrictScalarsEquiv_symm_differential (f : DGAlgHom hA hB)
   (restrictScalarsEquiv f M).injective <| by
     rw [restrictScalarsEquiv_differential, LinearEquiv.apply_symm_apply,
       LinearEquiv.apply_symm_apply]
+
+/-- **Restriction of scalars does not change cohomology**, on the bundled restricted object: the
+cohomology of `(restrictScalars f).obj M` is that of `M`, as an `R`-module. This is
+`TauCeti.IsDGRightModule.restrictScalarsCohomologyEquiv`, stated here because `restrictScalars` is
+not exposed. A class is sent to the class of the same underlying cycle
+(`TauCeti.DGRightModuleCat.restrictScalarsCohomologyEquiv_mk`). -/
+noncomputable def restrictScalarsCohomologyEquiv (f : DGAlgHom hA hB)
+    (M : DGRightModuleCat.{uR, uB, uM} hB) :
+    ((restrictScalars f).obj M).isDGRightModule.Cohomology ≃ₗ[R] M.isDGRightModule.Cohomology :=
+  M.isDGRightModule.restrictScalarsCohomologyEquiv f
+
+/-- The class of a cycle of the restricted object is the class of the underlying cycle. -/
+@[simp]
+theorem restrictScalarsCohomologyEquiv_mk (f : DGAlgHom hA hB)
+    (M : DGRightModuleCat.{uR, uB, uM} hB)
+    (z : ((restrictScalars f).obj M).isDGRightModule.cycles) :
+    restrictScalarsCohomologyEquiv f M (Submodule.Quotient.mk z) =
+      Submodule.Quotient.mk ⟨restrictScalarsEquiv f M z, by
+        rw [IsDGRightModule.mem_cycles, ← restrictScalarsEquiv_differential,
+          ((restrictScalars f).obj M).isDGRightModule.mem_cycles.mp z.property, map_zero]⟩ :=
+  (IsDGRightModule.restrictScalarsCohomologyEquiv_mk f M.isDGRightModule z).trans <|
+    congrArg Submodule.Quotient.mk <| Subtype.ext <|
+      (DGRightModule.RestrictScalars.linearEquiv_apply f M z.val).symm
+
+/-- **The cohomology of a restricted object is restricted along the map on cohomology**: a class
+`c` of the source algebra acts on the cohomology of `(restrictScalars f).obj M` as its image under
+the cohomology map of `f` acts on the cohomology of `M`. -/
+theorem restrictScalarsCohomologyEquiv_cohomologyAction (f : DGAlgHom hA hB)
+    (M : DGRightModuleCat.{uR, uB, uM} hB) (c : hA.Cohomology)
+    (x : ((restrictScalars f).obj M).isDGRightModule.Cohomology) :
+    restrictScalarsCohomologyEquiv f M
+        ((((restrictScalars f).obj M).isDGRightModule.cohomologyAction c).unop x) =
+      (M.isDGRightModule.cohomologyAction (f.cohomologyMap c)).unop
+        (restrictScalarsCohomologyEquiv f M x) :=
+  M.isDGRightModule.restrictScalarsCohomologyEquiv_cohomologyAction f c x
 
 /-- A **morphism into a restriction of scalars** `M ⟶ f^* N`, from a map of the underlying modules
 over the ground ring that is semilinear along `f` for the actions, `φ (x · a) = φ x · f a`,
@@ -525,11 +562,11 @@ theorem restrictScalars_homotopyRetract (f : DGAlgHom hA hB)
               (restrictScalarsEquiv f M).toLinearMap) x) +
           ((restrictScalarsEquiv f M).symm.toLinearMap ∘ₗ K ∘ₗ
             (restrictScalarsEquiv f M).toLinearMap) (((restrictScalars f).obj M).differential x) :=
-  ⟨fun x ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hi,
+  ⟨fun x ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hi,
       restrictScalarsEquiv_differential],
-    fun x ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_coe,
+    fun x ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       restrictScalarsEquiv_symm_differential, hr],
-    fun x ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hK, map_add,
+    fun x ↦ by simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hK, map_add,
       LinearEquiv.symm_apply_apply, restrictScalarsEquiv_symm_differential,
       restrictScalarsEquiv_differential]⟩
 

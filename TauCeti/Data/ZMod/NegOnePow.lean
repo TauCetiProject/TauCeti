@@ -29,6 +29,8 @@ moduli `2`, `4` and `8`.
   the reduction of `p` modulo `2`.
 * `ZMod.apply_intCast_eq_negOnePow`: a sign function which is `1` at `0` and alternates along
   `p ↦ p + 1` is `Int.negOnePow k` at the class of `k`, for every `n`.
+* `Int.negOnePow_eq_negOnePow_iff_intCast`: two integers have the same sign exactly when they
+  have the same class in `ZMod 2`.
 -/
 
 public section
@@ -137,3 +139,8 @@ theorem negOnePow_eq (p : ZMod n) : p.negOnePow = (p.cast : ℤ).negOnePow := by
   rw [← negOnePow_intCast (n := n), intCast_zmod_cast]
 
 end ZMod
+
+/-- Two integers have the same sign `(-1)^k` exactly when they have the same class in `ZMod 2`. -/
+theorem Int.negOnePow_eq_negOnePow_iff_intCast {a b : ℤ} :
+    a.negOnePow = b.negOnePow ↔ (a : ZMod 2) = b := by
+  rw [Int.negOnePow_eq_iff, ← ZMod.intCast_eq_zero_iff_even, Int.cast_sub, sub_eq_zero]

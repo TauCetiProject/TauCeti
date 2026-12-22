@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.PushoutI.Basic
+import TauCeti.Algebra.Group.Subgroup.EqOn
 
 /-!
 # Dehn twists of amalgamated products
@@ -19,7 +20,12 @@ twist is the identity exactly when its parameter is central in the right factor.
 The construction works even for noninjective boundary maps; the identity criterion and the
 necessity of the centralizer hypothesis need injectivity. The two factors are indexed by `false`
 and `true`. Subgroup image formulas express preservation of their conjugacy classes, as used in
-modular groups of one-edge splittings. The construction uses Mathlib's `Monoid.PushoutI.lift`.
+modular groups of one-edge splittings. More generally, on each conjugate `w G_i w⁻¹` of a factor
+the twist `τ` agrees with an inner automorphism of the amalgamated product: with conjugation by
+`τ(w) w⁻¹` on the conjugates of the left factor, and by `τ(w) z w⁻¹` on those of the right factor
+(`Monoid.PushoutI.eqOn_dehnTwist_conj_of_false`, `Monoid.PushoutI.eqOn_dehnTwist_conj_of_true`).
+So `τ` carries every subgroup of such a conjugate to a conjugate of that subgroup, though in
+general not to itself. The construction uses Mathlib's `Monoid.PushoutI.lift`.
 
 The centralizer hypothesis is necessary: with injective boundary maps, the rule fixing the left
 factor and conjugating the right factor by an element `z` of the right factor extends to an
@@ -99,13 +105,15 @@ private theorem rightHom_comp (z w : Subgroup.centralizer (Set.range (φ true)))
 private theorem rightHom_one : rightHom φ 1 = MonoidHom.id _ := by
   simpa [rightHom] using twistHom_one φ
 
-/-- The Dehn twist fixing the left factor and conjugating the right factor by `z`.
-The parameter centralizes the right-hand image of the amalgamating group. -/
-def dehnTwist (z : Subgroup.centralizer (Set.range (φ true))) :
-    MulAut (PushoutI φ) :=
-  MonoidHom.toMulEquiv (rightHom φ z) (rightHom φ z⁻¹)
+/-- The Dehn twist fixing the left factor and conjugating the right factor by `z`, as a
+homomorphism from the parameters, which centralize the right-hand image of the amalgamating
+group. Composition has the same order as multiplication of the parameters. -/
+def dehnTwist : Subgroup.centralizer (Set.range (φ true)) →* MulAut (PushoutI φ) where
+  toFun z := MonoidHom.toMulEquiv (rightHom φ z) (rightHom φ z⁻¹)
     (by rw [rightHom_comp, inv_mul_cancel, rightHom_one])
     (by rw [rightHom_comp, mul_inv_cancel, rightHom_one])
+  map_one' := MulEquiv.toMonoidHom_injective (rightHom_one φ)
+  map_mul' z w := MulEquiv.toMonoidHom_injective (rightHom_comp φ z w).symm
 
 /-- The left factor is fixed pointwise. -/
 @[simp] theorem dehnTwist_of_false
@@ -124,23 +132,6 @@ def dehnTwist (z : Subgroup.centralizer (Set.range (φ true))) :
     (z : Subgroup.centralizer (Set.range (φ true))) (c : C) :
     dehnTwist φ z (base φ c) = base φ c := by
   rw [← of_apply_eq_base φ false, dehnTwist_of_false]
-
-/-- The parameter one gives the identity twist. -/
-@[simp] theorem dehnTwist_one : dehnTwist φ 1 = 1 :=
-  MulEquiv.toMonoidHom_injective (rightHom_one φ)
-
-/-- Composition has the same order as multiplication of the parameters in the right factor. -/
-@[simp] theorem dehnTwist_mul
-    (z w : Subgroup.centralizer (Set.range (φ true))) :
-    dehnTwist φ (z * w) = dehnTwist φ z * dehnTwist φ w :=
-  MulEquiv.toMonoidHom_injective (rightHom_comp φ z w).symm
-
-/-- Inverting the parameter gives the inverse twist. -/
-@[simp] theorem dehnTwist_inv
-    (z : Subgroup.centralizer (Set.range (φ true))) :
-    dehnTwist φ z⁻¹ = (dehnTwist φ z)⁻¹ := by
-  apply eq_inv_of_mul_eq_one_left
-  rw [← dehnTwist_mul, inv_mul_cancel, dehnTwist_one]
 
 /-- A parameter central in the right factor gives the identity twist, even without
 injective boundary maps. -/
@@ -186,6 +177,31 @@ exactly when its parameter is central in the right factor. -/
       (K.map (of true)).map (MulAut.conj (of (φ := φ) true z) : PushoutI φ →* PushoutI φ) := by
   simp only [Subgroup.map_map]
   exact congrArg K.map (MonoidHom.ext fun b => by simp [MulAut.conj_apply])
+
+/-- On every conjugate `w A w⁻¹` of the left factor `A`, the twist `τ` agrees with conjugation by
+`τ(w) w⁻¹` in the amalgamated product. -/
+theorem eqOn_dehnTwist_conj_of_false (z : Subgroup.centralizer (Set.range (φ true)))
+    (w : PushoutI φ) :
+    Set.EqOn (dehnTwist φ z) (MulAut.conj (dehnTwist φ z w * w⁻¹))
+      ((of false).range.map (MulAut.conj w : PushoutI φ →* PushoutI φ)) := by
+  -- On the left factor itself the twist is the identity, conjugation by `1`.
+  have h : Set.EqOn (dehnTwist φ z) (MulAut.conj 1) (of (φ := φ) false).range := by
+    rintro _ ⟨a, rfl⟩
+    simp
+  simpa only [mul_one, Subgroup.coe_map, MonoidHom.coe_ofClass] using h.map_conj w
+
+/-- On every conjugate `w B w⁻¹` of the right factor `B`, the twist `τ` with parameter `z` agrees
+with conjugation by `τ(w) z w⁻¹` in the amalgamated product. -/
+theorem eqOn_dehnTwist_conj_of_true (z : Subgroup.centralizer (Set.range (φ true)))
+    (w : PushoutI φ) :
+    Set.EqOn (dehnTwist φ z) (MulAut.conj (dehnTwist φ z w * of true (z : G true) * w⁻¹))
+      ((of true).range.map (MulAut.conj w : PushoutI φ →* PushoutI φ)) := by
+  -- On the right factor itself the twist is conjugation by `z`.
+  have h : Set.EqOn (dehnTwist φ z) (MulAut.conj (of true (z : G true)))
+      (of (φ := φ) true).range := by
+    rintro _ ⟨b, rfl⟩
+    simp [MulAut.conj_apply]
+  simpa only [Subgroup.coe_map, MonoidHom.coe_ofClass] using h.map_conj w
 
 /-! ### Necessity of the centralizer hypothesis -/
 

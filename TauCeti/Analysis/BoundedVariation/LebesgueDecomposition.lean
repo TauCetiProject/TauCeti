@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 import TauCeti.Analysis.Distribution.AELeOfIntegral
 import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.Measure.Decomposition.Lebesgue
 import Mathlib.MeasureTheory.Measure.WithDensity
 
@@ -45,7 +46,7 @@ noncomputable section
 
 namespace TauCeti
 
-open MeasureTheory TopologicalSpace TestFunction Set
+open _root_.MeasureTheory TopologicalSpace TestFunction Set
 open scoped ENNReal Distributions RealInnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -80,14 +81,7 @@ theorem ae_enorm_acDerivativeDensity_eq_rnDeriv :
     (fun x => ‖acDerivativeDensity μ Ω u ν x‖ₑ) =ᵐ[ν]
       (variationMeasure μ Ω u).rnDeriv ν := by
   have := Ω.isOpen.locallyCompactSpace
-  have hnorm := Measure.ae_rnDeriv_eq_zero_of_measure_eq_zero (ν := ν)
-    (ae_iff.1 (ae_norm_polarDensity_eq_one hu hfin))
-  filter_upwards [hnorm, Measure.rnDeriv_ne_top (variationMeasure μ Ω u) ν] with x hx htop
-  rw [acDerivativeDensity_def, eNorm_smul, Real.eNorm_eq_ofReal
-    ENNReal.toReal_nonneg, ENNReal.ofReal_toReal htop]
-  by_cases hzero : (variationMeasure μ Ω u).rnDeriv ν x = 0
-  · simp [hzero]
-  · rw [← ofReal_norm, not_imp_comm.mp hx hzero, ENNReal.ofReal_one, mul_one]
+  exact Measure.ae_enorm_toReal_rnDeriv_smul_eq_rnDeriv (ae_norm_polarDensity_eq_one hu hfin)
 
 /-- The variation measure splits into the norm of the absolutely continuous derivative
 and the singular variation measure. The latter is mutually singular to `ν`. -/
@@ -95,8 +89,8 @@ theorem withDensity_enorm_acDerivativeDensity_add_singularPart [SigmaFinite ν] 
     ν.withDensity (fun x => ‖acDerivativeDensity μ Ω u ν x‖ₑ) +
       (variationMeasure μ Ω u).singularPart ν = variationMeasure μ Ω u := by
   have := Ω.isOpen.locallyCompactSpace
-  rw [withDensity_congr_ae (ae_enorm_acDerivativeDensity_eq_rnDeriv hu hfin ν)]
-  exact Measure.rnDeriv_add_singularPart _ _
+  exact Measure.withDensity_enorm_toReal_rnDeriv_smul_add_singularPart
+    (ae_norm_polarDensity_eq_one hu hfin)
 
 /-- On every subset, variation is the integral of the norm of the absolutely continuous
 derivative plus the singular variation, as an extended-valued identity. -/
@@ -145,16 +139,13 @@ theorem integral_divergenceCLM_mul_eq_neg_integral_inner_acDerivativeDensity_sub
         ∫ x : Ω, ⟪φ x, polarDensity μ Ω u x⟫ ∂(variationMeasure μ Ω u).singularPart ν := by
   have := Ω.isOpen.locallyCompactSpace
   let lam := variationMeasure μ Ω u
-  have hint := φ.integrable_inner_subtype
+  have hint := φ.integrable_inner_subtype (𝕜 := ℝ)
     (locallyIntegrable_polarDensity (μ := μ) (Ω := Ω) (u := u))
-  have hac := hint.mono_measure (Measure.withDensity_rnDeriv_le lam ν)
-  have hsing := hint.mono_measure (Measure.singularPart_le lam ν)
   have hsplit := congrArg
     (fun m : Measure Ω => ∫ x : Ω, ⟪φ x, polarDensity μ Ω u x⟫ ∂m)
     (Measure.rnDeriv_add_singularPart lam ν)
-  rw [integral_add_measure hac hsing,
-    integral_withDensity_eq_integral_toReal_smul (Measure.measurable_rnDeriv _ _)
-      (Measure.rnDeriv_lt_top lam ν)] at hsplit
+  rw [TauCeti.MeasureTheory.integral_withDensity_add (Measure.measurable_rnDeriv _ _).aemeasurable
+    (Measure.rnDeriv_lt_top lam ν) (by rwa [Measure.rnDeriv_add_singularPart])] at hsplit
   rw [integral_divergenceCLM_mul_eq_neg_integral_inner_polarDensity hu hfin, ← hsplit]
   simp only [acDerivativeDensity_def, inner_smul_right, smul_eq_mul, neg_add, sub_eq_add_neg, lam]
 
@@ -189,9 +180,8 @@ theorem ae_eq_acDerivativeDensity [SigmaFinite ν] {g τ : Ω → E} {ξ : Measu
   have hηρ : η ≪ ρ := Measure.absolutelyContinuous_of_le (Measure.le_add_left le_rfl)
   -- Transfer the difference of the absolutely continuous densities to the common measure.
   let f := fun x => (ν.rnDeriv ρ x).toReal • (g x - acDerivativeDensity μ Ω u ν x)
-  have hg' := hg.sub (locallyIntegrable_acDerivativeDensity hu hfin ν)
-  have := Ω.isOpen.locallyCompactSpace
-  have hf : LocallyIntegrable f ρ := locallyIntegrable_toReal_rnDeriv_smul hνρ hg'
+  have hac := locallyIntegrable_acDerivativeDensity hu hfin ν
+  have hf : LocallyIntegrable f ρ := locallyIntegrable_toReal_rnDeriv_smul hνρ (hg.sub hac)
   have hle := ae_enorm_le_of_forall_enorm_integral_inner_le hf
     (Measure.measurable_rnDeriv η ρ)
     (fun K hK => ne_top_of_le_ne_top hK.measure_lt_top.ne (Measure.setLIntegral_rnDeriv_le K))
@@ -201,19 +191,16 @@ theorem ae_eq_acDerivativeDensity [SigmaFinite ν] {g τ : Ω → E} {ξ : Measu
           (∫ x : Ω, ⟪φ x, polarDensity μ Ω u x⟫ ∂ω) - ∫ x : Ω, ⟪φ x, τ x⟫ ∂ξ := by
         simp only [f, inner_smul_right, inner_sub_right]
         rw [integral_toReal_rnDeriv_mul hνρ,
-          integral_sub (φ.integrable_inner_subtype hg)
-            (φ.integrable_inner_subtype (locallyIntegrable_acDerivativeDensity hu hfin ν))]
-        have h₁ := h φ
-        have h₂ :=
+          integral_sub (φ.integrable_inner_subtype hg) (φ.integrable_inner_subtype hac)]
+        linarith only [h φ,
           integral_divergenceCLM_mul_eq_neg_integral_inner_acDerivativeDensity_sub_singularPart
-            hu hfin ν φ
-        linarith
+            hu hfin ν φ]
       rw [heq, Measure.setLIntegral_rnDeriv hηρ]
-      exact eNorm_sub_le.trans (by
-        simpa only [η, _root_.add_apply, add_comm] using add_le_add
-          (TestFunction.enorm_integral_inner_le_withDensity U.isOpen.measurableSet hφU hφ ω
-            (polarDensity μ Ω u))
-          (TestFunction.enorm_integral_inner_le_withDensity U.isOpen.measurableSet hφU hφ ξ τ))
+      have bound := TestFunction.enorm_integral_inner_le_withDensity (𝕜 := ℝ)
+        ((subset_tsupport φ).trans hφU) hφ
+      refine eNorm_sub_le.trans ?_
+      simpa only [η, _root_.add_apply, add_comm] using
+        add_le_add (bound ω (polarDensity μ Ω u)) (bound ξ τ)
   -- The singular bound vanishes ν-a.e., while the density of ν in ρ is positive there.
   filter_upwards [hνρ.ae_le hle, Measure.rnDeriv_eq_zero_of_mutuallySingular hην hνρ,
     Measure.rnDeriv_pos hνρ, hνρ.ae_le (Measure.rnDeriv_ne_top ν ρ)] with x hx hz hp ht

@@ -130,7 +130,7 @@ function. -/
 theorem charFun_eq_of_mgf_eq [IsFiniteMeasure ν]
     (hμ : (0 : ℝ) ∈ interior (integrableExpSet id μ)) (hmgf : mgf id μ =ᶠ[𝓝 0] mgf id ν) :
     charFun μ = charFun ν := by
-  have _ := isFiniteMeasure_of_zero_mem_integrableExpSet (interior_subset hμ)
+  have _ := zero_mem_integrableExpSet_iff.1 (interior_subset hμ)
   have hzero : μ = 0 ↔ ν = 0 := by
     have h0 : μ.real Set.univ = ν.real Set.univ := by
       simpa only [mgf_zero'] using hmgf.self_of_nhds
@@ -168,7 +168,7 @@ the first at every rate near `0`. -/
 theorem Measure.ext_of_mgf [IsFiniteMeasure ν]
     (hμ : (0 : ℝ) ∈ interior (integrableExpSet id μ)) (hmgf : mgf id μ =ᶠ[𝓝 0] mgf id ν) :
     μ = ν := by
-  have _ := isFiniteMeasure_of_zero_mem_integrableExpSet (interior_subset hμ)
+  have _ := zero_mem_integrableExpSet_iff.1 (interior_subset hμ)
   exact Measure.ext_of_charFun (charFun_eq_of_mgf_eq hμ hmgf)
 
 /-! ### Determinacy from the moments -/
@@ -232,8 +232,8 @@ theorem Measure.ext_of_forall_integral_pow_eq
     (hμ : (0 : ℝ) ∈ interior (integrableExpSet id μ))
     (hν : (0 : ℝ) ∈ interior (integrableExpSet id ν)) (hmom : ∀ n, ∫ x, x ^ n ∂μ = ∫ x, x ^ n ∂ν) :
     μ = ν := by
-  have := isFiniteMeasure_of_zero_mem_integrableExpSet (interior_subset hμ)
-  have := isFiniteMeasure_of_zero_mem_integrableExpSet (interior_subset hν)
+  have := zero_mem_integrableExpSet_iff.1 (interior_subset hμ)
+  have := zero_mem_integrableExpSet_iff.1 (interior_subset hν)
   exact Measure.ext_of_charFun (charFun_eq_of_forall_integral_pow_eq hμ hν hmom)
 
 /-- If `∫ e^{a|x|} dμ` is finite for a single `a > 0`, then `0` lies in the interior of the

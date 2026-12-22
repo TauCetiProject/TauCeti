@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.CliffordAlgebra.Reversal.Basic
 import TauCeti.LinearAlgebra.CliffordAlgebra.VolumeElement.Basic
 import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
+import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.CharP.Invertible
 
 /-!
@@ -365,9 +366,7 @@ private theorem coeff_eq_one_or_neg_one (hQ : ∀ i, Q (b i) = 1 ∨ Q (b i) = -
     (-1 : R) ^ (∑ i ∈ s, (t.filter (· < i)).card) * ∏ i ∈ s ∩ t, Q (b i) = 1 ∨
       (-1 : R) ^ (∑ i ∈ s, (t.filter (· < i)).card) * ∏ i ∈ s ∩ t, Q (b i) = -1 := by
   have hprod : ∏ i ∈ s ∩ t, Q (b i) = 1 ∨ ∏ i ∈ s ∩ t, Q (b i) = -1 :=
-    Finset.prod_induction _ (fun x : R ↦ x = 1 ∨ x = -1)
-      (fun x y hx hy ↦ by rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> simp)
-      (Or.inl rfl) fun i _ ↦ hQ i
+    Finset.prod_eq_one_or_neg_one (s ∩ t) fun i _ ↦ hQ i
   rcases neg_one_pow_eq_or R (∑ i ∈ s, (t.filter (· < i)).card) with h | h <;> rw [h] <;>
     rcases hprod with h' | h' <;> rw [h'] <;> simp
 
@@ -429,7 +428,7 @@ theorem commute_basis_iff [Nontrivial R] (hb : (QuadraticMap.associated Q).IsOrt
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
   -- Compare the coefficients of `e_{s ∆ t}` on both sides and cancel the unit `∏ Q (b i)`.
   have hc := congrArg (fun z ↦ (basis Q b).repr z (s ∆ t)) h
-  simp only [map_smul, Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_eq_same,
+  simp only [map_smul, Module.Basis.repr_self, smul_apply, Finsupp.single_eq_same,
     smul_eq_mul, mul_one] at hc
   have hc' := (IsUnit.mul_left_inj (IsUnit.prod_iff.mpr fun i _ ↦ hQ i)).mp hc
   have h1 : (-1 : R) ≠ 1 := fun h ↦ Nat.not_even_one
@@ -563,8 +562,7 @@ theorem scalarTrace_reverse_basis_mul (hb : (QuadraticMap.associated Q).IsOrtho�
     (f₂ := (∏ i ∈ s, Q (b i)) • (basis Q b).coord s) fun t ↦ ?_) x
   simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, LinearMap.smul_apply,
     Module.Basis.coord_apply, Module.Basis.repr_self, smul_eq_mul,
-    scalarTrace_reverse_basis_mul_basis hb, Finsupp.single_apply, mul_ite, mul_one, mul_zero,
-    eq_comm]
+    scalarTrace_reverse_basis_mul_basis hb, Finsupp.single_apply, mul_ite, mul_one, mul_zero]
 
 /-- **The trace pairing in coordinates**: for an orthogonal basis `b`,
 `τ (reverse x * y) = ∑ₛ xₛ * ((∏ i ∈ s, Q (b i)) * yₛ)`, the sum running over the support of the

@@ -52,8 +52,15 @@ changed without any metrizability or countability assumption on the model fibre.
 ## Main results
 
 * `TauCeti.AEStronglyMeasurableSection.of_continuous`: continuous sections are measurable.
+* `Bundle.Trivialization.aestronglyMeasurable_coord_restrict_inter`: measurability of coordinates
+  passes between any two linear trivializations, in the atlas or not;
+  `TauCeti.AEStronglyMeasurableSection.aestronglyMeasurable_coord_of_isLinear` and
+  `Bundle.Trivialization.aestronglyMeasurableSection_sectionFromCoordinates` read measurable
+  sections in, and build them from, such a trivialization.
 * `TauCeti.aestronglyMeasurableSection_restrict_iUnion_iff`: measurability is tested on a
   countable measurable partition subordinate to atlas charts.
+* `TauCeti.aestronglyMeasurableSection_iUnion_iff`: measurability for a restriction to a countable
+  union is tested on each set.
 * `TauCeti.AEStronglyMeasurableSection.aestronglyMeasurable_norm`,
   `TauCeti.AEStronglyMeasurableSection.aestronglyMeasurable_inner`: fibre norms and fibre inner
   products of measurable sections are measurable.
@@ -166,6 +173,13 @@ theorem AEStronglyMeasurableSection.sub (hs : AEStronglyMeasurableSection 𝕜 F
     AEStronglyMeasurableSection 𝕜 F μ (fun x ↦ s x - t x) :=
   fun e _ ↦ ((hs e).sub (ht e)).congr (.of_forall fun x ↦ by simp)
 
+/-- A finite sum of a.e.-strongly measurable sections is a.e.-strongly measurable. -/
+theorem AEStronglyMeasurableSection.sum {ι : Type*} (I : Finset ι) {s : ι → ∀ x, E x}
+    (hs : ∀ i ∈ I, AEStronglyMeasurableSection 𝕜 F μ (s i)) :
+    AEStronglyMeasurableSection 𝕜 F μ (fun x ↦ ∑ i ∈ I, s i x) :=
+  fun e _ ↦ (I.aestronglyMeasurable_fun_sum fun i hi ↦ hs i hi e).congr
+    (.of_forall fun x ↦ by simp)
+
 /-- The section equal to `s` on a measurable set `A` and to `t` off it is a.e.-strongly measurable
 when `s` and `t` are. -/
 theorem AEStronglyMeasurableSection.piecewise {A : Set B} [DecidablePred (· ∈ A)]
@@ -202,6 +216,62 @@ theorem AEStronglyMeasurableSection.of_continuous [SecondCountableTopologyEither
     (hs : Continuous fun x ↦ TotalSpace.mk' F x (s x)) : AEStronglyMeasurableSection 𝕜 F μ s :=
   .of_coord fun e _ ↦ (continuous_snd.comp_continuousOn (e.continuousOn.comp hs.continuousOn
     fun _ hx ↦ e.mem_source.2 hx)).aestronglyMeasurable e.open_baseSet.measurableSet
+
+omit [VectorBundle 𝕜 F E] in
+variable (𝕜) in
+/-- **Change of linear trivialization.** If the coordinates of a section in a linear
+trivialization `e` are a.e.-strongly measurable for `μ` restricted to a subset `U` of the base set
+of `e`, then its coordinates in any linear trivialization `e'` are a.e.-strongly measurable for `μ`
+restricted to `U ∩ e'.baseSet`. Neither trivialization needs to belong to the bundle atlas. -/
+theorem _root_.Bundle.Trivialization.aestronglyMeasurable_coord_restrict_inter
+    [SecondCountableTopologyEither B F] (e e' : Trivialization F (π F E)) [e.IsLinear 𝕜]
+    [e'.IsLinear 𝕜] {U : Set B} (hU : U ⊆ e.baseSet)
+    (hs : AEStronglyMeasurable (fun x ↦ (e ⟨x, s x⟩).2) (μ.restrict U)) :
+    AEStronglyMeasurable (fun x ↦ (e' ⟨x, s x⟩).2) (μ.restrict (U ∩ e'.baseSet)) := by
+  have ho : IsOpen (e.baseSet ∩ e'.baseSet) := e.open_baseSet.inter e'.open_baseSet
+  have hsub : U ∩ e'.baseSet ⊆ e.baseSet ∩ e'.baseSet := inter_subset_inter_left _ hU
+  -- On the overlap, the coordinates in `e'` are the coordinates in `e` read through
+  -- `e'.continuousLinearMapAt 𝕜 x ∘L e.symmL 𝕜 x`, which is continuous in `x` for each vector.
+  refine ((hs.mono_measure (Measure.restrict_mono inter_subset_left le_rfl))
+    |>.apply_of_forall_of_continuousAt
+      (g := fun x ↦ e'.continuousLinearMapAt 𝕜 x ∘L e.symmL 𝕜 x) (fun v ↦ ?_)
+      (ae_of_all _ fun x ↦ (ContinuousLinearMap.continuous _).continuousAt)).congr ?_
+  · refine (ContinuousOn.aestronglyMeasurable ?_ ho.measurableSet).mono_measure
+      (Measure.restrict_mono hsub le_rfl)
+    refine (continuous_snd.comp_continuousOn (e'.continuousOn.comp
+      ((e.continuousOn_mk_symmL (𝕜 := 𝕜) v).mono inter_subset_left)
+      fun x hx ↦ e'.mem_source.2 hx.2)).congr fun x hx ↦ ?_
+    simp [e'.continuousLinearMapAt_apply_of_mem (R := 𝕜) hx.2]
+  · filter_upwards [ae_restrict_of_ae_restrict_of_subset hsub
+      (ae_restrict_mem ho.measurableSet)] with x hx
+    simp [e'.continuousLinearMapAt_apply_of_mem (R := 𝕜) hx.2, e.symmL_apply hx.1,
+      e.symm_apply_apply_mk hx.1]
+
+/-- Inverse coordinates in a linear trivialization `e` of an a.e.-strongly measurable function, on
+a measurable subset `U` of the base set of `e`, form an a.e.-strongly measurable section for `μ`
+restricted to `U`. The trivialization need not belong to the bundle atlas. -/
+theorem aestronglyMeasurableSection_restrict_symm [SecondCountableTopologyEither B F] {U : Set B}
+    (hU : MeasurableSet U) (e : Trivialization F (π F E)) [e.IsLinear 𝕜] (hUe : U ⊆ e.baseSet)
+    {g : B → F} (hg : AEStronglyMeasurable g (μ.restrict U)) :
+    AEStronglyMeasurableSection 𝕜 F (μ.restrict U) (fun x ↦ e.symm x (g x)) := by
+  refine .of_coord fun e' _ ↦ ?_
+  rw [Measure.restrict_restrict e'.open_baseSet.measurableSet, inter_comm]
+  refine e.aestronglyMeasurable_coord_restrict_inter 𝕜 e' hUe (hg.congr ?_)
+  filter_upwards [ae_restrict_mem hU] with x hx
+  rw [e.apply_mk_symm (hUe hx)]
+
+/-- The section with coordinates `g` in a linear trivialization `e`, for a measure carried by the
+base set of `e`, is a.e.-strongly measurable when `g` is. The trivialization need not belong to the
+bundle atlas. -/
+theorem _root_.Bundle.Trivialization.aestronglyMeasurableSection_sectionFromCoordinates
+    [SecondCountableTopologyEither B F] (e : Trivialization F (π F E)) [e.IsLinear 𝕜]
+    (hμ : ∀ᵐ x ∂μ, x ∈ e.baseSet) {g : B → F} (hg : AEStronglyMeasurable g μ) :
+    AEStronglyMeasurableSection 𝕜 F μ (e.sectionFromCoordinates (𝕜 := 𝕜) g) := by
+  rw [← Measure.restrict_eq_self_of_ae_mem hμ] at hg ⊢
+  refine (aestronglyMeasurableSection_restrict_symm e.open_baseSet.measurableSet e subset_rfl
+    hg).congr ?_
+  filter_upwards [ae_restrict_mem e.open_baseSet.measurableSet] with x hx
+  rw [Trivialization.sectionFromCoordinates_apply, e.symmL_apply hx]
 
 variable [SecondCountableTopology B]
 
@@ -247,17 +317,6 @@ theorem aestronglyMeasurableSection_restrict_iff_of_subset_baseSet {U : Set B}
     aestronglyMeasurableSection_restrict_iUnion_iff (𝕜 := 𝕜) (μ := μ) (s := s) (ι := Unit)
       (fun _ ↦ hU) (fun _ ↦ e) fun _ ↦ hUe
 
-/-- Inverse coordinates in an atlas chart `e` of an a.e.-strongly measurable function, on a
-measurable subset `U` of the base set of `e`, form an a.e.-strongly measurable section for `μ`
-restricted to `U`. -/
-theorem aestronglyMeasurableSection_restrict_symm {U : Set B} (hU : MeasurableSet U)
-    (e : Trivialization F (π F E)) [MemTrivializationAtlas e] (hUe : U ⊆ e.baseSet) {g : B → F}
-    (hg : AEStronglyMeasurable g (μ.restrict U)) :
-    AEStronglyMeasurableSection 𝕜 F (μ.restrict U) (fun x ↦ e.symm x (g x)) := by
-  refine (aestronglyMeasurableSection_restrict_iff_of_subset_baseSet hU e hUe).2 (hg.congr ?_)
-  filter_upwards [ae_restrict_mem hU] with x hx
-  rw [e.apply_mk_symm (hUe hx)]
-
 /-- Measurability of a section can be tested on a countable family of atlas charts whose base sets
 cover the base. -/
 theorem aestronglyMeasurableSection_iff_of_iUnion_baseSet_eq_univ {ι : Type*} [Countable ι]
@@ -290,6 +349,28 @@ theorem AEStronglyMeasurableSection.aestronglyMeasurable_norm [ContinuousFiberNo
   · filter_upwards [ae_restrict_mem hm] with x hx
     rw [e.symmL_apply hx, e.symm_apply_apply_mk hx]
 
+/-- The coordinates of an a.e.-strongly measurable section in any linear trivialization `e`, not
+necessarily in the bundle atlas, are a.e.-strongly measurable on the base set of `e`. -/
+theorem AEStronglyMeasurableSection.aestronglyMeasurable_coord_of_isLinear
+    (hs : AEStronglyMeasurableSection 𝕜 F μ s) (e : Trivialization F (π F E)) [e.IsLinear 𝕜] :
+    AEStronglyMeasurable (fun x ↦ (e ⟨x, s x⟩).2) (μ.restrict e.baseSet) := by
+  cases isEmpty_or_nonempty B
+  · exact .of_subsingleton_dom
+  obtain ⟨p, hp⟩ := FiberBundle.exists_iUnion_baseSet_trivializationAt_eq_univ F E (B := B)
+  rw [← univ_inter e.baseSet, ← hp, iUnion_inter, aestronglyMeasurable_iUnion_iff]
+  exact fun n ↦ (trivializationAt F E (p n)).aestronglyMeasurable_coord_restrict_inter 𝕜 e
+    subset_rfl (hs.aestronglyMeasurable_coord _)
+
+omit [SecondCountableTopology B] in
+/-- A section is a.e.-strongly measurable for `μ` restricted to a countable union of sets exactly
+when it is so for `μ` restricted to each of them. -/
+theorem aestronglyMeasurableSection_iUnion_iff {ι : Type*} [Countable ι] {A : ι → Set B} :
+    AEStronglyMeasurableSection 𝕜 F (μ.restrict (⋃ i, A i)) s ↔
+      ∀ i, AEStronglyMeasurableSection 𝕜 F (μ.restrict (A i)) s := by
+  refine ⟨fun hs i ↦ hs.mono_measure (Measure.restrict_mono (subset_iUnion A i) le_rfl),
+    fun h e _ ↦ ?_⟩
+  rw [Measure.restrict_comm e.open_baseSet.measurableSet, aestronglyMeasurable_iUnion_iff]
+  exact fun i ↦ by rw [← Measure.restrict_comm e.open_baseSet.measurableSet]; exact h i e
 
 end Normed
 

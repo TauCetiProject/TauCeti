@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.LocalField.Unramified.Basic
 public import TauCeti.RingTheory.DedekindDomain.Different
+public import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.FieldTheory.Separable.FractionRing.Basic
 
 /-!
 # The different exponent of an extension of local fields
@@ -72,16 +74,8 @@ attribute [local instance] FractionRing.liftAlgebra FractionRing.isScalarTower_l
 /-- Separability of `L / K` transported to the canonical fraction fields of `𝒪[K]` and `𝒪[L]`,
 which is the form of the hypothesis taken by Mathlib's theory of the different ideal. -/
 instance isSeparable_fractionRing_integerRing [Algebra.IsSeparable K L] :
-    Algebra.IsSeparable (FractionRing 𝒪[K]) (FractionRing 𝒪[L]) := by
-  have := isLocalization_integerRing K L
-  refine Algebra.IsSeparable.of_equiv_equiv (FractionRing.algEquiv 𝒪[K] K).symm.toRingEquiv
-    (FractionRing.algEquiv 𝒪[L] L).symm.toRingEquiv ?_
-  apply IsLocalization.ringHom_ext (nonZeroDivisors 𝒪[K])
-  ext a
-  simp only [RingHom.coe_comp, Function.comp_apply, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv,
-    AlgEquiv.commutes, ← IsScalarTower.algebraMap_apply]
-  rw [IsScalarTower.algebraMap_apply 𝒪[K] 𝒪[L] L, AlgEquiv.commutes,
-    ← IsScalarTower.algebraMap_apply]
+    Algebra.IsSeparable (FractionRing 𝒪[K]) (FractionRing 𝒪[L]) :=
+  isSeparable_fractionRing_of_isFractionRing 𝒪[K] 𝒪[L] K L
 
 end FractionRing
 
@@ -96,6 +90,15 @@ omit [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
 /-- The defining formula of `differentExponent`. -/
 theorem differentExponent_def :
     differentExponent K L = multiplicity 𝓂[L] (differentIdeal 𝒪[K] 𝒪[L]) := (rfl)
+
+omit [TopologicalSpace K] [IsNonarchimedeanLocalField K] in
+/-- The different exponent expressed using the valuation subrings of the local fields. -/
+theorem differentExponent_eq_multiplicity_valuationSubring :
+    differentExponent K L = multiplicity (maximalIdeal (valuation L).valuationSubring)
+      (differentIdeal (valuation K).valuationSubring (valuation L).valuationSubring) := by
+  -- The valuation subrings extend `Valuation.integer`, so the ideal and algebra structures
+  -- agree on the same underlying subtypes as the local integer rings.
+  exact differentExponent_def K L
 
 variable [Algebra.IsSeparable K L]
 

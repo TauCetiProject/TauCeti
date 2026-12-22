@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Path
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 
 /-!
 # Pair-of-pants almost complex data on a manifold
@@ -273,6 +274,21 @@ theorem pairOfPantsAlmostComplex_cylindricalEndLift (w : ThricePuncturedSphere)
     rw [almostComplexStructureAt_pairOfPantsAlmostComplex, hw]
     exact Floer.pairOfPantsAlmostComplex_cylindricalEndLift (h₀.compatibleAt x)
       (fun t => by simp only [hJp t]) hz ()
+
+/-- On the part `±s ≥ 2` of the end `q`, read in its positive end chart, the extension is the end
+structure `J q (±t)`. -/
+theorem pairOfPantsAlmostComplex_positiveEndChart {q : Puncture}
+    (hJp : Function.Periodic (J q) 1) {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1)
+    (hζS : Floer.positiveEndChart q ζ ∈ Floer.thricePuncturedSphereReal) :
+    h₀.pairOfPantsAlmostComplex J hJ
+        ⟨Complex.equivRealProdCLM.symm (Floer.positiveEndChart q ζ), hζS⟩ =
+      J q (q.endSign * ζ.2) := by
+  obtain ⟨s, t⟩ := ζ
+  refine (pairOfPantsAlmostComplex_cylindricalEndLift h₀ J hJ _ hJp
+    (z := Complex.equivRealProdCLM.symm (q.endSign * s, q.endSign * t)) ?_ ?_).trans ?_
+  · simp only [Floer.positiveEndChart_mk, Floer.equivRealProdCLM_symm_endChart]
+  · simpa [Complex.equivRealProdCLM_symm_apply, ← mul_assoc] using hζ
+  · simp [Complex.equivRealProdCLM_symm_apply]
 
 /-- Where all the end cutoffs vanish, the extension is the base structure. -/
 theorem pairOfPantsAlmostComplex_eq_base_of_forall_le_one (w : ThricePuncturedSphere)

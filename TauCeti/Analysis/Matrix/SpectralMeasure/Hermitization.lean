@@ -40,12 +40,17 @@ infinity, leaving the tail at zero to be estimated from the small singular value
 * `Matrix.ae_tendsto_eigenvalueMeasure_of_ae_tendsto_singularValueMeasure`: transfer of almost-sure
   eigenvalue convergence from a reference sequence via common limiting singular-value laws and
   logarithmic tail bounds.
+* `Matrix.ae_tendsto_eigenvalueMeasure_of_ae_ae_tendsto_singularValueMeasure`: Girko's
+  hermitization lemma, identifying the almost-sure weak limit of the eigenvalue measures from
+  limiting singular-value laws whose logarithmic integrals are its logarithmic potential.
 
 ## References
 
 * T. Tao, *Topics in Random Matrix Theory*, Graduate Studies in Mathematics 132, AMS (2012),
   §2.8.3, identity (2.179).
 * V. L. Girko, *The circular law*, Teor. Veroyatnost. i Primenen. 29 (1984), 669–679.
+* C. Bordenave and D. Chafaï, *Around the circular law*, Probab. Surv. 9 (2012), 1–89,
+  Lemma 4.3, for the hermitization lemma identifying the limit by its logarithmic potential.
 -/
 
 public section
@@ -247,6 +252,30 @@ theorem ae_tendsto_eigenvalueMeasure_of_ae_tendsto_singularValueMeasure
   simp_rw [logarithmicPotential_eigenvalueMeasure_eq_integral_log_singularValueMeasure _ (hsωX _),
     logarithmicPotential_eigenvalueMeasure_eq_integral_log_singularValueMeasure _ (hsωY _)]
   simpa only [sub_self] using hlogX.sub hlogY
+
+/-- **Girko's hermitization lemma**, almost-sure form. Suppose that at almost every shift `z`,
+almost surely, the singular-value measures of `X n - z • 1` converge weakly to a probability
+measure whose logarithmic integral is the logarithmic potential of `μ` at `z`. If moreover the
+normalized squared Frobenius norms of `X n` are almost surely bounded and, at almost every shift,
+the logarithmic tails at zero almost surely vanish uniformly in the limit, then almost surely the
+eigenvalue measures of `X n` converge weakly to `μ`. -/
+theorem ae_tendsto_eigenvalueMeasure_of_ae_ae_tendsto_singularValueMeasure
+    (hX : ∀ n, AEMeasurable (X n) P)
+    (hμ : Integrable (fun w : ℂ ↦ Real.posLog ‖w‖) (μ : Measure ℂ))
+    (hbound : ∀ᵐ ω ∂P, ∃ C : ℝ≥0, ∀ᶠ n in atTop, ‖X n ω‖ ^ 2 / Fintype.card (ιs n) ≤ (C : ℝ))
+    (hweak : ∀ᵐ z : ℂ ∂volume, ∀ᵐ ω ∂P, ∃ ν : ProbabilityMeasure ℝ,
+      Tendsto (fun n ↦ (X n ω - z • 1).singularValueMeasure) atTop (𝓝 ν) ∧
+        ∫ x, Real.log x ∂(ν : Measure ℝ) = (μ : Measure ℂ).logarithmicPotential z)
+    (hzero : ∀ᵐ z : ℂ ∂volume, ∀ᵐ ω ∂P, ∀ ε : ℝ, 0 < ε → ∃ a > (0 : ℝ),
+      ∀ᶠ n in atTop, ∫⁻ x in Ioo 0 a, ENNReal.ofReal (-Real.log x)
+        ∂((X n ω - z • 1).singularValueMeasure : Measure ℝ) ≤ ENNReal.ofReal ε) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ (X n ω).eigenvalueMeasure) atTop (𝓝 μ) := by
+  refine ae_tendsto_eigenvalueMeasure_of_ae_ae_tendsto_logarithmicPotential hX hμ ?_
+  filter_upwards [hweak, hzero, ae_ae_forall_notMem_spectrum hX] with z hw hz hs
+  filter_upwards [hw, hz, hs, hbound] with ω ⟨ν, hν, hlog⟩ hωz hsω hb
+  simp_rw [logarithmicPotential_eigenvalueMeasure_eq_integral_log_singularValueMeasure _ (hsω _),
+    ← hlog]
+  exact (tendsto_integral_log_singularValueMeasure_sub_smul_one hν (.of_forall hsω) hb hωz).2.2
 
 end Convergence
 

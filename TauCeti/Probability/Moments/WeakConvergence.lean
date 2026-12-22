@@ -45,6 +45,8 @@ to its moments does not identify a weak limit.
   moment-determinate law is convergence of all moments.
 * `MeasureTheory.ProbabilityMeasure.tendsto_of_tendsto_integral_pow` — the special case of a
   compactly supported limit.
+* `MeasureTheory.ProbabilityMeasure.tendsto_integral_pow_of_tendsto` — conversely, along a weakly
+  convergent family eventually concentrated on a common compact set, every moment converges.
 * `MeasureTheory.ProbabilityMeasure.exists_forall_mem_of_integral_pow_close_of_mem_nhds` — every
   weak neighbourhood of a moment-determinate law contains all laws whose moment of some even order
   `2N` is finite and whose moments up to order `2N` are close to its own.
@@ -232,6 +234,30 @@ theorem tendsto_of_tendsto_integral_pow {μs : ι → ProbabilityMeasure ℝ}
   tendsto_of_tendsto_integral_pow_of_isMomentDeterminate
     (.of_isCompact_of_measure_compl_eq_zero hK hμK) hμs h
 
+/-- **Moments along weak convergence on a common compact set.** If probability measures `μᵢ → μ`
+weakly on `ℝ` and eventually every `μᵢ` is concentrated on a fixed compact set `K`, then every
+moment converges: `∫ xⁿ dμᵢ → ∫ xⁿ dμ`. -/
+theorem tendsto_integral_pow_of_tendsto {μs : ι → ProbabilityMeasure ℝ}
+    {μ : ProbabilityMeasure ℝ} (h : Tendsto μs l (𝓝 μ)) {K : Set ℝ} (hK : IsCompact K)
+    (hμs : ∀ᶠ i in l, (μs i : Measure ℝ) Kᶜ = 0) (n : ℕ) :
+    Tendsto (fun i ↦ ∫ x, x ^ n ∂(μs i : Measure ℝ)) l (𝓝 (∫ x, x ^ n ∂(μ : Measure ℝ))) := by
+  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall 0
+  -- On `K` the moment of order `2 (n + 1)` is bounded by `R ^ (2 (n + 1))`.
+  have hbound : ∀ᶠ i in l, ∀ᵐ x ∂(μs i : Measure ℝ),
+      ‖x ^ (2 * (n + 1))‖ ≤ R ^ (2 * (n + 1)) := by
+    filter_upwards [hμs] with i hi
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hi] with x hx
+    rw [norm_pow, Real.norm_eq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg x)
+      (by simpa using hR (Set.notMem_compl_iff.1 hx)) _
+  refine FiniteMeasure.tendsto_integral_pow_of_tendsto
+    ((tendsto_nhds_iff_toFiniteMeasure_tendsto_nhds l).1 h) (k := n + 1)
+    (C := R ^ (2 * (n + 1))) ?_ ?_ (by omega)
+  · filter_upwards [hbound] with i hi
+    exact Integrable.of_bound (by fun_prop) _ hi
+  · filter_upwards [hbound] with i hi
+    simpa using (le_abs_self _).trans (norm_integral_le_of_norm_le_const hi)
+
 /-- **Weak neighbourhoods of a moment-determinate law.** Every weak neighbourhood `U` of a
 moment-determinate probability measure `μ` on `ℝ` contains, for some `N` and `δ > 0`, each
 probability measure whose moment of order `2N` is finite and whose moments of order at most `2N`
@@ -287,7 +313,7 @@ theorem tendsto_measure_notMem_nhds_of_tendsto_measure_integral_pow
       {ω | δ ≤ |∫ x, x ^ n ∂(μs i ω : Measure ℝ) - ∫ x, x ^ n ∂(μ : Measure ℝ)|})
     (fun n _ ↦ tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
       (by simpa using (hint N).add (h n δ hδ)) (fun _ ↦ zero_le) fun _ ↦ measure_union_le _ _)
-    fun i ω hω ↦ ?_
+    (Eventually.of_forall fun i ω hω ↦ ?_)
   by_contra hcon
   simp only [mem_iUnion, mem_union, mem_ofPred_eq, Finset.mem_range, not_exists, not_or,
     not_le, not_not] at hcon
@@ -325,10 +351,10 @@ theorem tendstoInDistribution_of_tendsto_integral_pow {ι : Type*} {l : Filter �
     TendstoInDistribution X l Z P P' := by
   refine ⟨hX, hZ, ProbabilityMeasure.tendsto_of_tendsto_integral_pow_of_isMomentDeterminate
     hdet (fun n ↦ (hint n).mono fun i hi ↦ ?_) fun n ↦ ?_⟩
-  · simpa only [ProbabilityMeasure.coe_mk] using
+  · simpa only [Measure.coe_toProbabilityMeasure] using
       (integrable_map_measure (g := fun x : ℝ ↦ x ^ (2 * n)) (by fun_prop) (hX i)).2 hi
-  · simpa only [ProbabilityMeasure.coe_mk, integral_map (hX _) (by fun_prop : AEStronglyMeasurable
-      (fun x : ℝ ↦ x ^ n) _), integral_map hZ (by fun_prop : AEStronglyMeasurable
-      (fun x : ℝ ↦ x ^ n) _)] using h n
+  · simpa only [Measure.coe_toProbabilityMeasure, integral_map (hX _)
+      (by fun_prop : AEStronglyMeasurable (fun x : ℝ ↦ x ^ n) _),
+      integral_map hZ (by fun_prop : AEStronglyMeasurable (fun x : ℝ ↦ x ^ n) _)] using h n
 
 end MeasureTheory

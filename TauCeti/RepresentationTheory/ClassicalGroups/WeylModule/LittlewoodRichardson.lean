@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.Multiplicity
-public import TauCeti.RepresentationTheory.ClassicalGroups.UnitaryTrick
+public import TauCeti.RepresentationTheory.ClassicalGroups.Unitary.Trick
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Character
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Differential
 public import TauCeti.RepresentationTheory.ClassicalGroups.WeylModule.Laurent
@@ -125,12 +125,15 @@ private theorem nonempty_equiv_tprod_directSum_of_forall_character_diagGL_eq
     (h : letI : AddCommGroup (weylModuleOfShape ℂ n a).toSubmodule := inferInstance
       letI : AddCommGroup (weylModuleOfShape ℂ n b).toSubmodule := inferInstance
       letI (i : ι) : AddCommGroup (weylModuleOfShape ℂ n (c i)).toSubmodule := inferInstance
-      ∀ t : Fin n → ℂˣ, ρ.character (diagGL t) * σ.character (diagGL t) =
-        ∑ i, (τ i).character (diagGL t)) :
+      ∀ t : Fin n → ℂˣ, ρ.character (Matrix.GeneralLinearGroup.diagonal t) *
+          σ.character (Matrix.GeneralLinearGroup.diagonal t) =
+        ∑ i, (τ i).character (Matrix.GeneralLinearGroup.diagonal t)) :
     Nonempty (Representation.Equiv (ρ.tprod σ) (Representation.directSum τ)) := by
   -- Instance search does not find the additive groups of the summands under the binder of the
   -- direct sum, through the tensor power they are submodules of, so they are supplied here.
   let _ (i : ι) : AddCommGroup (weylModuleOfShape ℂ n (c i)).toSubmodule := inferInstance
+  let _ : AddCommGroup (weylModuleOfShape ℂ n a).toSubmodule := inferInstance
+  let _ : AddCommGroup (weylModuleOfShape ℂ n b).toSubmodule := inferInstance
   -- Nor does it find the additive group of the tensor product: its additive monoid is built from
   -- those of the two submodules, which unification cannot recognize as coming from additive
   -- groups. The two agree up to instance unfolding, so the group is given explicitly.
@@ -143,7 +146,8 @@ private theorem nonempty_equiv_tprod_directSum_of_forall_character_diagGL_eq
   -- `Representation.char_tensor` is stated for the additive group of the tensor product given
   -- above, which `rw` does not match syntactically, so it is applied up to unfolding.
   refine (congrFun (Representation.char_tensor (V := (weylModuleOfShape ℂ n a).toSubmodule)
-    (W := (weylModuleOfShape ℂ n b).toSubmodule) ρ σ) (diagGL t)).trans ?_
+    (W := (weylModuleOfShape ℂ n b).toSubmodule) ρ σ) (Matrix.GeneralLinearGroup.diagonal
+        t)).trans ?_
   rw [Pi.mul_apply, Representation.char_directSum, h]
 
 open scoped Classical in
@@ -205,6 +209,26 @@ theorem nonempty_equiv_tprod_rationalWeylRep (l m : DominantWeight n) :
   refine Fintype.sum_congr _ _ fun ν => ?_
   simp only [char_rationalWeylRep_shift_weightOfShape_diagonal ℂ n ν.property, sum_const, card_univ,
     Fintype.card_subtype, map_nsmul, mul_smul_comm]
+
+variable {n} in
+open CategoryTheory MonoidalCategory in
+/-- The `FDRep` tensor-product form of `TauCeti.nonempty_equiv_tprod_rationalWeylRep`:
+`(rationalWeylFDRep ℂ n lam ⊗ rationalWeylFDRep ℂ n μ).ρ` is equivalent to the direct sum of
+`rationalWeylFDRep ℂ n ((weightOfShape n (ofPartition p.1.val)).shift (lam.detShift + μ.detShift))`
+indexed by `λ₀`-Yamanouchi semistandard tableaux of shape `μ₀`. -/
+theorem nonempty_equiv_tensor_rationalWeylFDRep (lam μ : DominantWeight n) :
+    Nonempty (Representation.Equiv
+      (rationalWeylFDRep ℂ n lam ⊗ rationalWeylFDRep ℂ n μ).ρ
+      (Representation.directSum fun p :
+          Σ ν : {ν : (lam.detShiftShape.card + μ.detShiftShape.card).Partition //
+              (ofPartition ν).colLen 0 ≤ n},
+            {T : BoundedSSYT n μ.detShiftShape //
+              T.val.IsYamanouchi lam.detShiftShape ∧
+                ∀ i, lam.detShiftShape.rowLen i + T.val.content i = (ofPartition ν.val).rowLen i} =>
+        (rationalWeylFDRep ℂ n
+          ((weightOfShape n (ofPartition p.fst.val)).shift (lam.detShift + μ.detShift))).ρ)) :=
+  let ⟨e⟩ := nonempty_equiv_tprod_rationalWeylRep n lam μ
+  ⟨(FDRep.tprodEquiv _ _).trans e⟩
 
 /-- **The Littlewood–Richardson rule for `GL n ℂ`, with Littlewood–Richardson tableaux.** The
 tensor product of the Weyl modules of two Young diagrams `λ` and `μ` is equivalent to the direct

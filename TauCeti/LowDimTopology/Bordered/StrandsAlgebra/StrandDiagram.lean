@@ -330,6 +330,16 @@ theorem endpoint_mem_target {φ : StrandDiagram α} {x : α} (hx : x ∈ φ.sour
     φ.endpoint x ∈ φ.target :=
   mem_target.2 ⟨x, endpoint_mem hx⟩
 
+/-- The strand starting at a point of the source goes upwards. -/
+theorem le_endpoint {φ : StrandDiagram α} {x : α} (hx : x ∈ φ.source) : x ≤ φ.endpoint x :=
+  φ.le_of_mem (endpoint_mem hx)
+
+/-- A point that is not a starting point of `φ` is its own end point. -/
+theorem endpoint_of_notMem_source {φ : StrandDiagram α} {x : α} (hx : x ∉ φ.source) :
+    φ.endpoint x = x := by
+  rw [mem_source, not_exists] at hx
+  rw [endpoint_def, Option.eq_none_iff_forall_not_mem.2 hx, Option.getD_none]
+
 /-- Strands starting at distinct points of the source end at distinct points. -/
 theorem endpoint_injOn (φ : StrandDiagram α) : Set.InjOn φ.endpoint φ.source :=
   fun _ hx _ hy h ↦ φ.eq_of_mem_of_mem (endpoint_mem hx) (h ▸ endpoint_mem hy)
@@ -593,6 +603,23 @@ theorem inversions_eq_empty_of_card_source_le_one {φ : StrandDiagram α} (h : #
   Finset.eq_empty_of_forall_notMem fun _ hp ↦ (mem_inversions.1 hp).1.ne <|
     Finset.card_le_one.1 h _ (fst_mem_source_of_mem_inversions hp) _
       (snd_mem_source_of_mem_inversions hp)
+
+/-- **The crossings of a diagram with two strands.** If `φ` has the two strands `x ↦ x'` and
+`y ↦ y'` and no others, it has one crossing when the strands cross and none otherwise. -/
+theorem inversionCount_eq_ite_of_source_eq_pair {φ : StrandDiagram α} {x y x' y' : α}
+    (hx : x' ∈ φ x) (hy : y' ∈ φ y) (hs : φ.source = {x, y}) :
+    φ.inversionCount = if x < y ∧ y' < x' ∨ y < x ∧ x' < y' then 1 else 0 := by
+  have hinv : φ.inversions =
+      if x < y ∧ y' < x' then {(x, y)} else if y < x ∧ x' < y' then {(y, x)} else ∅ := by
+    have hex : φ.endpoint x = x' := endpoint_eq_of_mem hx
+    have hey : φ.endpoint y = y' := endpoint_eq_of_mem hy
+    ext ⟨p, q⟩
+    rw [inversions_def, Finset.mem_inversions, hs]
+    simp only [mem_insert, mem_singleton]
+    split_ifs with h₁ h₂ <;> simp only [mem_singleton, Prod.mk.injEq, notMem_empty] <;>
+      grind
+  rw [inversionCount_def, hinv]
+  split_ifs <;> grind
 
 /-- A single strand has no crossing. -/
 @[simp]

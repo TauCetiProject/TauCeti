@@ -91,8 +91,8 @@ theorem norm_toLp_two_le_of_support_subset_closedBall (f : 𝓢(V, H)) {t M : �
       ENNReal.ofReal (t ^ finrank ℝ V * volume.real (ball (0 : V) 1)) := by
     rw [Measure.addHaar_closedBall _ _ ht, ← ofReal_measureReal,
       ← ENNReal.ofReal_mul (by positivity)]
-  have hle := eLpNorm_le_of_ae_bound_of_support_subset (p := 2) (μ := volume)
-    f.continuous.aestronglyMeasurable hf (.of_forall hfM)
+  have hle := eLpNorm_le_of_ae_bound_of_ae_compl_eq_zero (p := 2) (μ := volume)
+    f.continuous.aestronglyMeasurable (.of_forall (support_subset_iff'.1 hf)) (.of_forall hfM)
   rw [hvol, ENNReal.toReal_ofNat,
     ENNReal.ofReal_rpow_of_nonneg (by positivity) (by norm_num),
     ← ENNReal.ofReal_mul (by positivity)] at hle

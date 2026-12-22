@@ -12,11 +12,12 @@ public import Mathlib.RingTheory.Nilpotent.Defs
 public import Mathlib.RingTheory.Idempotents
 public import Mathlib.RingTheory.SimpleModule.IsAlgClosed
 public import Mathlib.RingTheory.SimpleModule.WedderburnArtin
+public import TauCeti.RingTheory.Jacobson.Semilocal
 -- Non-public: used only inside proofs.  A reduced matrix ring has at most one index, a
--- one-by-one matrix ring collapses to its base ring, and an equivalence of rings carries the
--- Jacobson radical onto the Jacobson radical and so descends to the quotients.
+-- one-by-one matrix ring collapses to its base ring, and a ring equivalence descends to the
+-- quotients by the Jacobson radicals.
 import Mathlib.LinearAlgebra.Matrix.Unique
-import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.Jacobson.Quotient
 import TauCeti.RingTheory.Nilpotent.Reduced
 
 /-!
@@ -145,11 +146,7 @@ radical onto the Jacobson radical, hence descends to an equivalence of the quoti
 both semisimplicity and reducedness transport. -/
 theorem _root_.RingEquiv.isBasic_iff {A : Type v} {B : Type w} [Ring A] [Ring B] (e : A ≃+* B) :
     IsBasic A ↔ IsBasic B := by
-  have hmap : Ring.jacobson B = (Ring.jacobson A).map (e : A →+* B) :=
-    le_antisymm (by rw [Ideal.map_comap_of_equiv]; exact Ring.le_comap_jacobson (e.symm : B →+* A))
-      (Ideal.map_le_iff_le_comap.mpr (Ring.le_comap_jacobson (e : A →+* B)))
-  let q : (A ⧸ Ring.jacobson A) ≃+* (B ⧸ Ring.jacobson B) :=
-    Ideal.quotientEquiv _ _ e hmap
+  let q := e.quotientJacobsonCongr
   exact and_congr q.isSemisimpleRing_iff
     ⟨fun _ => isReduced_of_injective q.symm q.symm.injective,
       fun _ => isReduced_of_injective q q.injective⟩
@@ -164,20 +161,20 @@ theorem isBasic_iff_pi_divisionRing (A : Type v) [Ring A] :
   refine ⟨fun ⟨_, h⟩ => (isReduced_iff_pi_divisionRing _).mp h, fun ⟨n, D, _, ⟨e⟩⟩ => ?_⟩
   exact ⟨e.symm.isSemisimpleRing, isReduced_of_injective e e.injective⟩
 
-/-- **A ring with semisimple quotient by its Jacobson radical is basic exactly when that quotient
-is reduced.**  The semisimplicity half of `TauCeti.IsBasic` is then automatic and only reducedness
-is a condition.  This covers every Artinian, and more generally every semiprimary, ring, in
-particular every finite-dimensional algebra over a field. -/
-theorem isBasic_iff_isReduced (A : Type v) [Ring A] [IsSemisimpleRing (A ⧸ Ring.jacobson A)] :
+/-- **A semilocal ring, one with semisimple quotient by its Jacobson radical, is basic exactly when
+that quotient is reduced.**  The semisimplicity half of `TauCeti.IsBasic` is then automatic and
+only reducedness is a condition.  This covers every Artinian, and more generally every
+semiprimary, ring, in particular every finite-dimensional algebra over a field. -/
+theorem isBasic_iff_isReduced (A : Type v) [Ring A] [IsSemilocalRing A] :
     IsBasic A ↔ IsReduced (A ⧸ Ring.jacobson A) :=
-  and_iff_right ‹_›
+  and_iff_right inferInstance
 
-/-- **A commutative ring with semisimple quotient by its Jacobson radical is basic**, a commutative
-semisimple ring being reduced.  This covers every commutative Artinian ring, in particular every
-finite-dimensional commutative algebra over a field. -/
-theorem isBasic_of_commRing (A : Type v) [CommRing A] [IsSemisimpleRing (A ⧸ Ring.jacobson A)] :
+/-- **A commutative semilocal ring is basic**, its quotient by the Jacobson radical being a
+commutative semisimple ring, hence reduced.  This covers every commutative Artinian ring, in
+particular every finite-dimensional commutative algebra over a field. -/
+theorem isBasic_of_commRing (A : Type v) [CommRing A] [IsSemilocalRing A] :
     IsBasic A :=
-  ⟨‹_›, inferInstance⟩
+  ⟨inferInstance, inferInstance⟩
 
 /-! ### Idempotents of a basic algebra over an algebraically closed field -/
 

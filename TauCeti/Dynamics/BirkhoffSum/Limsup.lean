@@ -8,7 +8,6 @@ module
 public import Mathlib.Dynamics.BirkhoffSum.Average
 public import Mathlib.Data.EReal.Operations
 public import Mathlib.Order.LiminfLimsup
-import Mathlib.Analysis.SpecificLimits.Basic
 import TauCeti.Topology.Instances.EReal
 
 /-!
@@ -49,33 +48,20 @@ theorem limsup_birkhoffAverage_apply_eq_limsup_birkhoffAverage {Ω : Type*} (T :
     (g : Ω → ℝ) (x : Ω) :
     limsup (fun n ↦ ((birkhoffAverage ℝ T g n (T x) : ℝ) : EReal)) atTop =
       limsup (fun n ↦ ((birkhoffAverage ℝ T g n x : ℝ) : EReal)) atTop := by
-  -- Re-index `A_n(x)` to `A_{n+1}(x)` and decompose for `n ≠ 0`:
-  --   `A_{n+1}(x) = A_n(T x) * (n / (n + 1)) + g x / (n + 1) = u n * b n + a n`,
-  -- where `a n → 0` and `b n → 1`.
+  -- Re-index `A_n(x)` to `A_{n+1}(x) = (S_n(T x) + g x) / (n + 1)`.
   rw [← limsup_nat_add (fun n ↦ ((birkhoffAverage ℝ T g n x : ℝ) : EReal)) 1]
-  let u : ℕ → EReal := fun n ↦ ((birkhoffAverage ℝ T g n (T x) : ℝ) : EReal)
-  let a : ℕ → EReal := fun n ↦ ((((n + 1 : ℕ) : ℝ)⁻¹ * g x : ℝ) : EReal)
-  let b : ℕ → EReal := fun n ↦ (((n : ℝ) / ((n + 1 : ℕ) : ℝ) : ℝ) : EReal)
-  have hinv : Tendsto (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ)⁻¹) atTop (𝓝 0) := by
-    simpa only [Nat.cast_add, Nat.cast_one, one_div] using
-      (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ))
-  have ha : Tendsto a atTop (𝓝 0) :=
-    EReal.tendsto_coe.mpr (by simpa using hinv.mul_const (g x))
-  have hb : Tendsto b atTop (𝓝 1) := EReal.tendsto_coe.mpr <| by
-    simpa only [Nat.cast_add, Nat.cast_one] using tendsto_natCast_div_add_atTop (1 : ℝ)
-  have heq : (fun n ↦ ((birkhoffAverage ℝ T g (n + 1) x : ℝ) : EReal)) =ᶠ[atTop] u * b + a := by
-    filter_upwards [eventually_ne_atTop 0] with n hn
-    have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn
-    simp only [Pi.add_apply, Pi.mul_apply, u, b, a, ← EReal.coe_mul, ← EReal.coe_add,
-      EReal.coe_eq_coe_iff, birkhoffAverage, smul_eq_mul, birkhoffSum_succ_apply']
-    field_simp [hn']; ring
-  rw [limsup_congr heq]
-  -- Drop the vanishing additive perturbation `a → 0`.
-  have hadd : limsup (u * b + a) atTop = limsup (u * b) atTop := le_antisymm
-    ((EReal.limsup_add_le (.inr (by simp [ha.limsup_eq]))
-      (.inr (by simp [ha.limsup_eq]))).trans (by simp [ha.limsup_eq]))
-    (by simpa [ha.liminf_eq] using EReal.le_limsup_add (u := u * b) (v := a) (f := atTop))
-  rw [hadd, EReal.limsup_mul_eq_of_tendsto_one hb]
+  have heq : (fun n ↦ ((birkhoffAverage ℝ T g (n + 1) x : ℝ) : EReal)) =
+      fun n ↦ (((birkhoffSum T g n (T x) + g x) / ((n : ℝ) + 1) : ℝ) : EReal) := by
+    ext n
+    congr 1
+    simp only [birkhoffAverage, birkhoffSum_succ_apply', smul_eq_mul, inv_mul_eq_div]
+    push_cast
+    ring
+  have heq' : (fun n ↦ ((birkhoffAverage ℝ T g n (T x) : ℝ) : EReal)) =
+      fun n ↦ ((birkhoffSum T g n (T x) / n : ℝ) : EReal) := by
+    ext n
+    simp only [birkhoffAverage, smul_eq_mul, inv_mul_eq_div]
+  rw [heq, heq', EReal.limsup_add_div_natCast_add]
 
 /-- The extended-real `liminf` of the Birkhoff averages of a real-valued function along a forward
 orbit is invariant under shifting the starting point from `x` to `T x`. -/

@@ -59,7 +59,7 @@ noncomputable def localOrthogonalSumIsometry :
     (bilinFormBaseChangeProdIsometry ℤ_[p] L.integralForm M.integralForm).toLinearEquiv
   map_app' x y := by
     simp only [localIntegralForm_def, AddHom.toFun_eq_coe, LinearMap.coe_toAddHom,
-      LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
       LinearMap.BilinForm.IsometryEquiv.coe_toLinearEquiv]
     rw [(bilinFormBaseChangeProdIsometry ℤ_[p] L.integralForm M.integralForm).map_app,
       ((L.orthogonalSumCarrierIsometry M).baseChange ℤ_[p]).map_app]
@@ -106,7 +106,7 @@ noncomputable def completedOrthogonalSumIsometry :
       ((L.completedRationalForm p).prod (M.completedRationalForm p)) where
   toLinearEquiv := (bilinFormBaseChangeProdIsometry ℚ_[p] L.form M.form).toLinearEquiv
   map_app' x y := by
-    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe,
+    simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
       LinearMap.BilinForm.IsometryEquiv.coe_toLinearEquiv]
     simpa only [completedRationalForm_def, orthogonalSum_form] using
       (bilinFormBaseChangeProdIsometry ℚ_[p] L.form M.form).map_app y x
@@ -167,7 +167,7 @@ theorem map_range_localizationToCompletion_orthogonalSum :
     apply LinearMap.ext
     intro x
     simpa only [LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-      LinearEquiv.coe_coe, LinearMap.BilinForm.IsometryEquiv.coe_toLinearEquiv,
+      LinearEquiv.coe_toLinearMap, LinearMap.BilinForm.IsometryEquiv.coe_toLinearEquiv,
       LinearMap.prodMap_apply] using
       L.completedOrthogonalSumIsometry_localizationToCompletion M p x
   rw [hcomp, LinearEquiv.range_comp, LinearMap.range_prodMap]

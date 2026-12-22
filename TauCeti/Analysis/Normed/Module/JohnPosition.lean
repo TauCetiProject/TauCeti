@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Algebra.Module.Determinant
 public import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 public import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.Analysis.Normed.Module.FiniteDimension
 
 /-!
 # Inscribed ellipsoids of maximal volume
@@ -51,8 +52,8 @@ norm at most `1` (`ContinuousLinearMap.norm_det_le_opNorm_pow`).
   contained in `K`.
 * `IsCompact.exists_isJohnPosition_preimage`: every compact neighbourhood of `0` is moved into
   John's position by a linear equivalence.
-* `TauCeti.isJohnPosition_closedBall`: over an `RCLike` field, the unit ball of a
-  finite-dimensional normed space is in John's position.
+* `TauCeti.isJohnPosition_closedBall`: over an `RCLike` field, the unit ball of a normed space is
+  in John's position.
 * `TauCeti.IsJohnPosition.addHaar_image_le`: over `ℝ`, in John's position no linear image of the
   unit ball contained in `K` has larger volume than the unit ball.
 
@@ -168,10 +169,8 @@ end Normed
 section RCLike
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [FiniteDimensional 𝕜 E]
 
-/-- Over an `RCLike` field, the closed unit ball of a finite-dimensional normed space is in John's
-position. -/
+/-- Over an `RCLike` field, the closed unit ball of a normed space is in John's position. -/
 theorem isJohnPosition_closedBall : IsJohnPosition 𝕜 (closedBall (0 : E) 1) := by
   -- A linear map sending the unit ball into itself has operator norm at most `1`, hence
   -- determinant of norm at most `1`.

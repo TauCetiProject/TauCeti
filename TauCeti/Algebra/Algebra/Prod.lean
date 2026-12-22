@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Algebra.Prod
 public import Mathlib.Algebra.GroupWithZero.Idempotent
 public import Mathlib.Basic.Finite.Sum
 public import Mathlib.LinearAlgebra.Prod
+public import Mathlib.Algebra.Ring.Idempotent
 
 /-!
 # Algebra maps into and out of products
@@ -41,6 +42,8 @@ an `R`-linear equivalence `R ≃ A × B`.
   projection returns `φ`.
 * `AlgHom.prodFirst_surjective_iff`: it is surjective exactly when `φ` is.
 * `AlgHom.coe_prodMap`, `AlgHom.prodMap_apply`: `f.prodMap g` acts as `Prod.map f g`.
+* `AlgHom.prodEquivIsIdempotentElem`: `R`-algebra maps `R × R →ₐ[R] A` are the idempotents of
+  `A`, via `φ ↦ φ (1, 0)`.
 * `RingHom.exists_eq_comp_fst_or_snd`: a ring homomorphism out of `E₁ × E₂` factors through a
   projection.
 * `RingHom.comp_fst_ne_comp_snd`, `RingHom.disjoint_image_comp_fst_image_comp_snd`,
@@ -48,6 +51,8 @@ an `R`-linear equivalence `R ≃ A × B`.
   factors through only one.
 * `RingHom.instFiniteProd`: finitely many homomorphisms out of each factor give finitely many out of
   the product.
+* `RingHom.map_algebraMap_of_forall_eq_swap`: a ring endomorphism of `A × A` acting as the swap
+  fixes the image of the scalars.
 * `Algebra.algebraMap_surjective_fst_of_surjective_prod` and
   `Algebra.algebraMap_surjective_snd_of_surjective_prod`: if `R → A × B` is surjective, so are
   `R → A` and `R → B`.
@@ -124,6 +129,62 @@ theorem prodMap_apply {D : Type*} [Semiring D] [Algebra F D] (f : A →ₐ[F] B)
   (rfl)
 
 end Semiring
+
+section Idempotent
+
+variable {R : Type*} [CommSemiring R] (A : Type*) [Ring A] [Algebra R A]
+
+/-- **Algebra maps out of `R × R` are idempotents.** An `R`-algebra map `R × R →ₐ[R] A` is
+determined by the idempotent image `e` of `(1, 0)`, and an idempotent `e` gives the algebra map
+`(a, b) ↦ a e + b (1 - e)`. -/
+noncomputable def prodEquivIsIdempotentElem : (R × R →ₐ[R] A) ≃ {e : A // IsIdempotentElem e} where
+  toFun f := ⟨f (1, 0), by rw [IsIdempotentElem, ← map_mul, Prod.mk_mul_mk, mul_one, mul_zero]⟩
+  invFun e :=
+    { toFun p := algebraMap R A p.1 * e + algebraMap R A p.2 * (1 - e)
+      map_one' := by simp
+      map_mul' p q := by
+        -- The coefficients `algebraMap R A _` are central, and `e`, `1 - e` are orthogonal
+        -- idempotents.
+        have h₁ : (e : A) * (1 - e) = 0 := e.property.mul_one_sub_self
+        have h₂ : (1 - e : A) * e = 0 := e.property.one_sub_mul_self
+        simp only [Prod.fst_mul, Prod.snd_mul, map_mul, add_mul, mul_add, mul_assoc,
+          Algebra.left_comm _ q.1, Algebra.left_comm _ q.2, e.property.eq,
+          e.property.one_sub.eq, h₁, h₂, mul_zero, add_zero, zero_add]
+      map_zero' := by simp
+      map_add' p q := by
+        simp only [Prod.fst_add, Prod.snd_add, map_add, add_mul]
+        exact add_add_add_comm _ _ _ _
+      commutes' r := by
+        simp only [Prod.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+        rw [← mul_add, add_sub_cancel, mul_one] }
+  left_inv f := by
+    ext ⟨a, b⟩
+    have hp : ((a, b) : R × R) =
+        algebraMap R (R × R) a * (1, 0) + algebraMap R (R × R) b * (0, 1) := by
+      ext <;> simp
+    have h01 : f (0, 1) = 1 - f (1, 0) := by
+      rw [eq_sub_iff_add_eq, ← map_add, ← map_one f]
+      congr 1
+      ext <;> simp
+    -- The round trip evaluates by the definition of the inverse map.
+    change algebraMap R A a * f (1, 0) + algebraMap R A b * (1 - f (1, 0)) = f (a, b)
+    rw [hp, map_add, map_mul, map_mul, AlgHom.commutes, AlgHom.commutes, h01]
+  right_inv e := by ext; simp
+
+/-- `AlgHom.prodEquivIsIdempotentElem` sends an algebra map to the image of `(1, 0)`. -/
+@[simp]
+theorem prodEquivIsIdempotentElem_apply_coe (f : R × R →ₐ[R] A) :
+    (prodEquivIsIdempotentElem A f : A) = f (1, 0) :=
+  (rfl)
+
+/-- The algebra map attached to an idempotent `e` sends `(a, b)` to `a e + b (1 - e)`. -/
+@[simp]
+theorem prodEquivIsIdempotentElem_symm_apply_apply (e : {e : A // IsIdempotentElem e}) (p : R × R) :
+    (prodEquivIsIdempotentElem A).symm e p =
+      algebraMap R A p.1 * e + algebraMap R A p.2 * (1 - e) :=
+  (rfl)
+
+end Idempotent
 
 end AlgHom
 
@@ -209,6 +270,13 @@ instance instFiniteProd [IsLeftCancelMulZero K] [_root_.Finite (E₁ →+* K)]
     fun φ : E₁ × E₂ →+* K ↦ by
       rcases φ.exists_eq_comp_fst_or_snd with ⟨ψ, rfl⟩ | ⟨ψ, rfl⟩
       exacts [⟨.inl ψ, rfl⟩, ⟨.inr ψ, rfl⟩]
+
+/-- A ring endomorphism of `A × A` acting as the swap `(a, b) ↦ (b, a)` fixes the image
+`(algebraMap R A r, algebraMap R A r)` of the scalars. -/
+theorem map_algebraMap_of_forall_eq_swap {R A : Type*} [CommSemiring R] [Semiring A]
+    [Algebra R A] {σ : A × A →+* A × A} (hσ : ∀ x, σ x = x.swap) (r : R) :
+    σ (algebraMap R (A × A) r) = algebraMap R (A × A) r := by
+  simp [hσ]
 
 end RingHom
 

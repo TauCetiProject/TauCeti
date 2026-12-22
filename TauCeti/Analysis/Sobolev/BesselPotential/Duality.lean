@@ -11,13 +11,17 @@ public import Mathlib.MeasureTheory.Function.Holder
 public import TauCeti.Analysis.Sobolev.BesselPotential.ComplexOrder
 public import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 public import TauCeti.Analysis.Sobolev.BesselPotential.Schwartz
+public import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.Basic
 import Mathlib.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Distribution.SchwartzSpace.ReciprocalWeight
 import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 import TauCeti.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Function.Lp.Dual
+import TauCeti.MeasureTheory.Function.Lp.BochnerDual
+import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.BochnerDual
+import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.LpDual
+import TauCeti.MeasureTheory.VectorMeasure.RadonNikodymProperty.SeparableDual
 
 /-!
 # The density pairing of the Bessel-potential spaces `H^{s,p}` and `H^{-s,q}`
@@ -37,14 +41,18 @@ symbol (`SchwartzMap.integral_bilin_fourierMultiplierCLM_eq`), the Bessel potent
 symbol `⟨ξ⟩ ^ s`, so they are symmetric, and `J^s` and `J^{-s}` cancel. For scalar test functions
 it is the distributional action `u ψ` of `u`.
 
-For `1 < p < ∞` and a complex Hilbert space `F`, the pairing of `H^{s,p}(E, F)` with
+For `1 ≤ p < ∞` and a complex Banach space `F` whose dual has the Radon–Nikodým
+property with respect to Lebesgue measure, the pairing of `H^{s,p}(E, F)` with
 `H^{-s,q}(E, F⋆)`, `F⋆ = StrongDual ℂ F`, identifies `H^{-s,q}(E, F⋆)` isometrically with the
 continuous dual of `H^{s,p}(E, F)`. This is the duality between positive and negative order Sobolev
 spaces used to extend operators to distributions by transposition. The pairing is bilinear, not
 sesquilinear: no complex conjugation is involved, and the identification is complex-linear. The
 Bessel potentials `J^s : H^{s,p} → Lᵖ` and `J^{-s} : H^{-s,q} → L^q` are isometric isomorphisms,
 which reduce the statement to the duality `L^q(E, F⋆) ≃ (Lᵖ(E, F))⋆` of Lebesgue–Bochner spaces
-with values in a Hilbert space (`MeasureTheory.Lp.strongDualEquiv`).
+with Banach values: the Bochner integral pairing is isometric
+(`TauCeti.norm_bochnerDualMap`) and onto (`TauCeti.HasRNPWith.bochnerDualMap_surjective`).
+Without the Radon–Nikodým assumption, `BesselPotentialSpace.toDualₗᵢ` is still an isometric
+embedding; for `1 ≤ p < ∞`, its surjectivity is equivalent to that property.
 
 The sesquilinear counterpart is the `L²` inner product: for Schwartz functions `a` and `b` with
 values in a complex Hilbert space, the inner product of the `L²` parts of `a ∈ H^{-r}` and
@@ -61,23 +69,35 @@ values in a complex Hilbert space, the inner product of the `L²` parts of `a �
   `ContinuousLinearMap.eq_besselPotentialPairing_of_forall`: for `p, q < ∞` it is the only
   continuous bilinear map with this property.
 * `BesselPotentialSpace.toDistr_apply_eq_besselPotentialPairing`: the distribution `u` acts on a
-  scalar Schwartz function `ψ` by `u ψ = ⟨u, ψ⟩`.
+  scalar Schwartz function `ψ` by `u ψ = ⟨u, ψ⟩`, and
+  `BesselPotentialSpace.toDistr_apply_eq_besselPotentialPairing_left` is the same with `ψ` in the
+  first slot.
 * `BesselPotentialSpace.norm_toDistr_apply_le`: hence `‖u ψ‖ ≤ ‖u‖_{H^{s,p}} ‖ψ‖_{H^{-s,q}}`.
+* `BesselPotentialSpace.toDualₗᵢ`: the isometric embedding induced by the density pairing,
+  with `BesselPotentialSpace.norm_le_of_forall_toDualₗᵢ_le` showing that the pairing is norming
+  without a Radon–Nikodým assumption, and `BesselPotentialSpace.toDualₗᵢ_surjective_iff`
+  characterizing when it represents every functional for `1 ≤ p < ∞`.
 * `BesselPotentialSpace.dualEquiv`: the isometric isomorphism
-  `H^{-s,q}(E, F⋆) ≃ₗᵢ[ℂ] (H^{s,p}(E, F))⋆` given by the density pairing, for `1 < p < ∞`, with
+  `H^{-s,q}(E, F⋆) ≃ₗᵢ[ℂ] (H^{s,p}(E, F))⋆` given by the density pairing when the dual fibre has
+  the Radon–Nikodým property and `1 ≤ p < ∞`, with
   `BesselPotentialSpace.dualEquiv_apply_eq_integral` and its Schwartz-function form
   `BesselPotentialSpace.dualEquiv_toBesselPotentialSpaceCLM`.
 * `TemperedDistribution.memSobolev_neg_of_norm_le`: a scalar tempered distribution `u` with
-  `‖u φ‖ ≤ C ‖φ‖_{H^t}` for all Schwartz functions `φ` lies in `H^{-t}`.
+  `‖u φ‖ ≤ C ‖φ‖_{H^{t,p}}` for all Schwartz functions `φ` lies in `H^{-t,q}`.
 * `SchwartzMap.inner_toLp_toBesselPotentialSpaceCLM_neg`,
   `SchwartzMap.norm_integral_inner_le_norm_toBesselPotentialSpaceCLM_mul_norm`: the `L²` pairing
   of `H^{-r}` and `H^r` on Schwartz functions, and `|∫ ⟪a, b⟫| ≤ ‖a‖_{H^{-r}} ‖b‖_{H^r}`.
+* `SchwartzMap.inner_toBesselPotentialSpaceCLM_eq_integral`: the `H^s` inner product of Schwartz
+  functions on the Fourier side, `⟪u, v⟫_{H^s} = ∫ (1 + ‖ξ‖²) ^ s ⟪𝓕 u ξ, 𝓕 v ξ⟫`, whose integrand
+  is integrable (`SchwartzMap.integrable_one_add_norm_sq_rpow_mul_inner_fourier_fourier`).
 * `SchwartzMap.norm_toBesselPotentialSpaceCLM_neg_le_of_forall`: conversely, a bound
   `|∫ ⟪a, v⟫| ≤ C ‖v‖_{H^r}` for all Schwartz `v` gives `‖a‖_{H^{-r}} ≤ C`; together
   (`SchwartzMap.norm_toBesselPotentialSpaceCLM_neg_le_iff`), the `H^{-r}` norm is the dual norm of
   the `H^r` norm for the `L²` pairing.
 * `SchwartzMap.inner_toLp_besselPotentialCLM_left`: the Bessel potentials `J^a` of real order are
   symmetric for the `L²` inner product of Schwartz functions.
+* `BesselPotentialSpace.eq_zero_of_forall_inner_toLp_eq_zero`: an element of `H^r` whose `L²` part
+  is orthogonal to the `L²` parts of all Schwartz functions in `H^{-r}` is zero.
 * `BesselPotentialSpace.inner_inclusion_toBesselPotentialSpaceCLM`,
   `BesselPotentialSpace.norm_inner_inclusion_le`: for `m ≤ r`, the `H^m` inner product of
   `Y ∈ H^r` with a Schwartz function `φ` is `⟪Y, J^{2 (m - r)} φ⟫_{H^r}`, hence bounded by
@@ -204,6 +224,17 @@ theorem toDistr_apply_eq_besselPotentialPairing {s : ℝ} (u : H^{s, p}(E, F)) (
   rw [hx]
   simp
 
+/-- The distribution underlying `w ∈ H^{-s,q}(E, F)` acts on a scalar Schwartz function `ψ`, viewed
+in `H^{s,p}(E)`, by the density pairing with the scalar multiplication `(c, v) ↦ c • v`, the
+Schwartz function in the first slot. -/
+theorem toDistr_apply_eq_besselPotentialPairing_left {s : ℝ} (w : H^{-s, q}(E, F))
+    (ψ : 𝓢(E, ℂ)) :
+    w.toDistr ψ = (ContinuousLinearMap.lsmul ℂ ℂ).besselPotentialPairing s p q
+      (SchwartzMap.toBesselPotentialSpaceCLM s p ψ) w := by
+  rw [toDistr_apply_eq_besselPotentialPairing p, ContinuousLinearMap.besselPotentialPairing_apply,
+    ContinuousLinearMap.besselPotentialPairing_apply, neg_neg]
+  simp
+
 variable (q) in
 /-- The distribution underlying `u ∈ H^{s,p}(E, F)` is bounded on scalar Schwartz functions by the
 dual norm: `‖u ψ‖ ≤ ‖u‖_{H^{s,p}} ‖ψ‖_{H^{-s,q}}`. -/
@@ -227,82 +258,122 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteS
 theorem inner_toLp_toLp {s : ℝ} (f g : H^{s}(E, F)) : inner ℂ f.toLp g.toLp = inner ℂ f g :=
   rfl
 
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F]
+
 variable {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
 
-/-- The density pairing with `w ∈ H^{-s,q}(E, F⋆)` is the functional on `Lᵖ(E, F)` represented by
-the `L^q` part of `w`, applied to the `Lᵖ` part. -/
-private theorem flip_besselPotentialPairing_eq_comp (hp : 1 < p) (hp_top : p ≠ ∞) (s : ℝ)
-    (w : H^{-s, q}(E, StrongDual ℂ F)) :
+/-- The density pairing with `w ∈ H^{-s,q}(E, F⋆)` is the Bochner integral pairing of the `L^q`
+part of `w` with the `Lᵖ` part. -/
+private theorem flip_besselPotentialPairing_eq_comp (s : ℝ) (w : H^{-s, q}(E, StrongDual ℂ F)) :
     ((ContinuousLinearMap.id ℂ (StrongDual ℂ F)).flip.besselPotentialPairing s p q).flip w =
-      (Lp.strongDualEquiv ℂ volume q p hp hp_top w.toLp).comp
+      (TauCeti.bochnerDualMap ℂ F volume p q w.toLp).comp
         (toLpₗᵢ E F s p : H^{s, p}(E, F) →L[ℂ] Lp F p (volume : Measure E)) := by
   ext u
-  simp [ContinuousLinearMap.besselPotentialPairing_apply, Lp.strongDualEquiv_apply]
+  simp [ContinuousLinearMap.besselPotentialPairing_apply, TauCeti.bochnerDualMap_apply]
 
 variable (s) in
 /-- The density pairing as a linear isometry `H^{-s,q}(E, F⋆) → (H^{s,p}(E, F))⋆`: through the
-Bessel potentials it is the integral representation of functionals on `Lᵖ(E, F)` by
-`L^q(E, F⋆)`, which is isometric. -/
-private def toDualₗᵢ (hp : 1 < p) (hp_top : p ≠ ∞) :
-    H^{-s, q}(E, StrongDual ℂ F) →ₗᵢ[ℂ] StrongDual ℂ H^{s, p}(E, F) where
+Bessel potentials it is the Bochner integral pairing of `L^q(E, F⋆)` with `Lᵖ(E, F)`, which is
+isometric. -/
+def toDualₗᵢ : H^{-s, q}(E, StrongDual ℂ F) →ₗᵢ[ℂ] StrongDual ℂ H^{s, p}(E, F) where
   toLinearMap :=
     ((ContinuousLinearMap.id ℂ (StrongDual ℂ F)).flip.besselPotentialPairing (E := E) s p q).flip
   norm_map' w := by
-    rw [ContinuousLinearMap.coe_coe, flip_besselPotentialPairing_eq_comp hp hp_top,
-      ContinuousLinearMap.opNorm_comp_linearIsometryEquiv, LinearIsometryEquiv.norm_map,
+    rw [ContinuousLinearMap.coe_coe, flip_besselPotentialPairing_eq_comp,
+      ContinuousLinearMap.opNorm_comp_linearIsometryEquiv, TauCeti.norm_bochnerDualMap,
       norm_toLp_eq]
 
 variable (s) in
-private theorem toDualₗᵢ_apply (hp : 1 < p) (hp_top : p ≠ ∞) (w : H^{-s, q}(E, StrongDual ℂ F))
-    (u : H^{s, p}(E, F)) :
-    toDualₗᵢ s hp hp_top w u =
-      (ContinuousLinearMap.id ℂ (StrongDual ℂ F)).flip.besselPotentialPairing s p q u w :=
-  rfl
+/-- The dual embedding is the density pairing with the dual-valued argument. -/
+@[simp]
+theorem toDualₗᵢ_apply (w : H^{-s, q}(E, StrongDual ℂ F)) (u : H^{s, p}(E, F)) :
+    toDualₗᵢ s w u =
+      (ContinuousLinearMap.id ℂ (StrongDual ℂ F)).flip.besselPotentialPairing s p q u w := by rfl
+
+/-- Evaluation of the dual embedding is the Bochner pairing of the `Lᵖ` parts. -/
+private theorem toDualₗᵢ_apply_eq_bochnerDualMap (s : ℝ)
+    (w : H^{-s, q}(E, StrongDual ℂ F)) (u : H^{s, p}(E, F)) :
+    toDualₗᵢ s w u = TauCeti.bochnerDualMap ℂ F volume p q w.toLp u.toLp := by
+  simpa [toDualₗᵢ_apply, ContinuousLinearMap.flip_apply] using
+    congrArg (fun Λ ↦ Λ u) (flip_besselPotentialPairing_eq_comp s w)
+
+/-- Dual-valued Bessel potentials norm the primal space, without a Radon–Nikodým
+assumption on the fibre. The estimate includes both endpoint exponents. -/
+theorem norm_le_of_forall_toDualₗᵢ_le {s : ℝ} (u : H^{s, p}(E, F)) {C : ℝ} (hC : 0 ≤ C)
+    (hbound : ∀ w : H^{-s, q}(E, StrongDual ℂ F), ‖toDualₗᵢ s w u‖ ≤ C * ‖w‖) :
+    ‖u‖ ≤ C := by
+  rw [← norm_toLp_eq u]
+  apply TauCeti.norm_le_of_dual_pairing_bound (𝕜 := ℂ) (q := q) _ hC
+  intro g
+  have hg : ‖ofLp (-s) g‖ = ‖g‖ := by rw [← norm_toLp_eq, toLp_ofLp]
+  simpa only [toDualₗᵢ_apply_eq_bochnerDualMap, toLp_ofLp, hg] using hbound (ofLp (-s) g)
 
 variable (s) in
 /-- Every functional `Λ` on `H^{s,p}(E, F)` is a density pairing: `Λ ∘ J^{-s}` is a functional on
 `Lᵖ(E, F)`, represented by some `g ∈ L^q(E, F⋆)`, and `Λ` is the density pairing with the element
 of `H^{-s,q}(E, F⋆)` whose `L^q` part is `g`. -/
-private theorem toDualₗᵢ_surjective (hp : 1 < p) (hp_top : p ≠ ∞) :
-    Function.Surjective (toDualₗᵢ (E := E) (F := F) (q := q) s hp hp_top) := by
+private theorem toDualₗᵢ_surjective (hp_top : p ≠ ∞)
+    (hF : TauCeti.HasRNPWith (StrongDual ℂ F) (volume : Measure E)) :
+    Function.Surjective (toDualₗᵢ (E := E) (F := F) (p := p) (q := q) s) := by
   intro Λ
   set e := toLpₗᵢ E F s p
-  refine ⟨ofLp (-s) ((Lp.strongDualEquiv ℂ volume q p hp hp_top).symm
-    (Λ.comp e.symm.toLinearIsometry.toContinuousLinearMap)), ContinuousLinearMap.ext fun u ↦ ?_⟩
-  rw [toDualₗᵢ_apply, ContinuousLinearMap.besselPotentialPairing_apply, toLp_ofLp]
-  simp only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.id_apply,
-    Lp.integral_strongDualEquiv_symm_apply, ContinuousLinearMap.comp_apply]
+  obtain ⟨g, hg⟩ := hF.bochnerDualMap_surjective (p := p) (q := q) hp_top
+    (Λ.comp e.symm.toLinearIsometry.toContinuousLinearMap)
+  refine ⟨ofLp (-s) g, ContinuousLinearMap.ext fun u ↦ ?_⟩
+  rw [toDualₗᵢ_apply_eq_bochnerDualMap, toLp_ofLp, hg, ContinuousLinearMap.comp_apply]
   simp only [e, LinearIsometry.coe_toContinuousLinearMap,
     LinearIsometryEquiv.coe_toLinearIsometry, ← toLpₗᵢ_apply, LinearIsometryEquiv.symm_apply_apply]
 
-/-- **Duality of the Bessel-potential spaces.** For Hölder conjugate exponents `1 < p, q < ∞`, the
+/-- For `1 ≤ p < ∞`, the density pairing represents every continuous functional precisely when
+the dual fibre has the Radon–Nikodým property with respect to Lebesgue measure. -/
+theorem toDualₗᵢ_surjective_iff (s : ℝ) (hp_top : p ≠ ∞) :
+    Function.Surjective (toDualₗᵢ (E := E) (F := F) (p := p) (q := q) s) ↔
+      TauCeti.HasRNPWith (StrongDual ℂ F) (volume : Measure E) := by
+  refine ⟨fun h ↦ ?_, toDualₗᵢ_surjective s hp_top⟩
+  apply (TauCeti.bochnerDualMap_surjective_iff (p := p) (q := q) hp_top).mp
+  intro Λ
+  let e := toLpₗᵢ E F s p
+  obtain ⟨w, hw⟩ := h (Λ.comp e.toLinearIsometry.toContinuousLinearMap)
+  refine ⟨w.toLp, ContinuousLinearMap.ext fun f ↦ ?_⟩
+  have heq := congrArg (fun Ψ ↦ Ψ (e.symm f)) hw
+  simpa only [toDualₗᵢ_apply_eq_bochnerDualMap, ContinuousLinearMap.comp_apply,
+    LinearIsometry.coe_toContinuousLinearMap, LinearIsometryEquiv.coe_toLinearIsometry,
+    ← toLpₗᵢ_apply, e, LinearIsometryEquiv.apply_symm_apply] using heq
+
+/-- **Duality of the Bessel-potential spaces.** For Hölder conjugate exponents with `1 ≤ p < ∞`, the
 density pairing `⟨w, u⟩ = ∫ (J^{-s} w) x ((J^s u) x) dx` identifies `H^{-s,q}(E, F⋆)`,
 `F⋆ = StrongDual ℂ F`, complex-linearly and isometrically with the continuous dual of
-`H^{s,p}(E, F)`, for every real `s` and every complex Hilbert space `F`. -/
+`H^{s,p}(E, F)`, for every real `s` and every complex Banach space `F` whose dual has the
+Radon–Nikodým property with respect to Lebesgue measure.
+The endpoint `p = 1`, `q = ∞` is included. -/
 def dualEquiv (s : ℝ) (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)] [p.HolderConjugate q]
-    (hp : 1 < p) (hp_top : p ≠ ∞) :
+    (hp_top : p ≠ ∞) (hF : TauCeti.HasRNPWith (StrongDual ℂ F) (volume : Measure E)) :
     H^{-s, q}(E, StrongDual ℂ F) ≃ₗᵢ[ℂ] StrongDual ℂ H^{s, p}(E, F) :=
-  LinearIsometryEquiv.ofSurjective (toDualₗᵢ s hp hp_top) (toDualₗᵢ_surjective s hp hp_top)
+  LinearIsometryEquiv.ofSurjective (toDualₗᵢ s) (toDualₗᵢ_surjective s hp_top hF)
 
-/-- `dualEquiv s p q hp hp_top w` is the density pairing with `w`, for the evaluation pairing of
+/-- `dualEquiv s p q hp_top hF w` is the density pairing with `w`, for the evaluation pairing of
 `F` with `F⋆`. -/
-theorem dualEquiv_apply {s : ℝ} (hp : 1 < p) (hp_top : p ≠ ∞) (w : H^{-s, q}(E, StrongDual ℂ F))
+theorem dualEquiv_apply {s : ℝ} (hp_top : p ≠ ∞)
+    (hF : TauCeti.HasRNPWith (StrongDual ℂ F) (volume : Measure E))
+    (w : H^{-s, q}(E, StrongDual ℂ F))
     (u : H^{s, p}(E, F)) :
-    dualEquiv s p q hp hp_top w u =
+    dualEquiv s p q hp_top hF w u =
       (ContinuousLinearMap.id ℂ (StrongDual ℂ F)).flip.besselPotentialPairing s p q u w := by
   rw [dualEquiv, LinearIsometryEquiv.coe_ofSurjective, toDualₗᵢ_apply]
 
 /-- The integral formula for `dualEquiv`: `w` acts on `u` by `∫ (J^{-s} w) x ((J^s u) x) dx`. -/
-theorem dualEquiv_apply_eq_integral {s : ℝ} (hp : 1 < p) (hp_top : p ≠ ∞)
+theorem dualEquiv_apply_eq_integral {s : ℝ} (hp_top : p ≠ ∞)
+    (hF : TauCeti.HasRNPWith (StrongDual ℂ F) (volume : Measure E))
     (w : H^{-s, q}(E, StrongDual ℂ F)) (u : H^{s, p}(E, F)) :
-    dualEquiv s p q hp hp_top w u = ∫ x, w.toLp x (u.toLp x) := by
+    dualEquiv s p q hp_top hF w u = ∫ x, w.toLp x (u.toLp x) := by
   simp [dualEquiv_apply, ContinuousLinearMap.besselPotentialPairing_apply]
 
 /-- On Schwartz functions `dualEquiv` is the integral of the pointwise evaluation pairing. -/
 @[simp]
-theorem dualEquiv_toBesselPotentialSpaceCLM {s : ℝ} (hp : 1 < p) (hp_top : p ≠ ∞)
+theorem dualEquiv_toBesselPotentialSpaceCLM {s : ℝ} (hp_top : p ≠ ∞)
+    (hF : TauCeti.HasRNPWith (StrongDual ℂ F) (volume : Measure E))
     (ψ : 𝓢(E, StrongDual ℂ F)) (φ : 𝓢(E, F)) :
-    dualEquiv s p q hp hp_top (SchwartzMap.toBesselPotentialSpaceCLM (-s) q ψ)
+    dualEquiv s p q hp_top hF (SchwartzMap.toBesselPotentialSpaceCLM (-s) q ψ)
         (SchwartzMap.toBesselPotentialSpaceCLM s p φ) = ∫ x, ψ x (φ x) := by
   simp [dualEquiv_apply]
 
@@ -312,32 +383,33 @@ end BesselPotentialSpace
 
 namespace TemperedDistribution
 
-/-- **Bounded functionals on `H^t` are in `H^{-t}`.** A scalar tempered distribution `u` with
-`‖u φ‖ ≤ C ‖φ‖_{H^t}` for every Schwartz function `φ` lies in `H^{-t}`: it extends to a functional
-on `H^t`, which `BesselPotentialSpace.dualEquiv` writes as the density pairing with an element of
-`H^{-t}`. -/
-theorem memSobolev_neg_of_norm_le {u : 𝓢'(E, ℂ)} {t C : ℝ}
-    (hu : ∀ φ : 𝓢(E, ℂ), ‖u φ‖ ≤ C * ‖SchwartzMap.toBesselPotentialSpaceCLM t 2 φ‖) :
-    u.MemSobolev (-t) 2 := by
-  set A := (SchwartzMap.toBesselPotentialSpaceCLM t 2 : 𝓢(E, ℂ) →L[ℂ] H^{t}(E, ℂ)).toLinearMap
-  -- Schwartz functions are dense in `H^t`, so `A φ ↦ u φ` extends to a functional `ℓ` on `H^t`.
+/-- **Bounded functionals on `H^{t,p}` are in `H^{-t,q}`.** For Hölder conjugate exponents with
+`1 ≤ p < ∞`, a scalar tempered distribution `u` with `‖u φ‖ ≤ C ‖φ‖_{H^{t,p}}` for every Schwartz
+function `φ` lies in `H^{-t,q}`: it extends to a functional on `H^{t,p}`, which
+`BesselPotentialSpace.dualEquiv` writes as the density pairing with an element of `H^{-t,q}`. -/
+theorem memSobolev_neg_of_norm_le {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)]
+    [p.HolderConjugate q] (hp_top : p ≠ ∞) {u : 𝓢'(E, ℂ)} {t C : ℝ}
+    (hu : ∀ φ : 𝓢(E, ℂ), ‖u φ‖ ≤ C * ‖SchwartzMap.toBesselPotentialSpaceCLM t p φ‖) :
+    u.MemSobolev (-t) q := by
+  set A := (SchwartzMap.toBesselPotentialSpaceCLM t p : 𝓢(E, ℂ) →L[ℂ] H^{t, p}(E, ℂ)).toLinearMap
+  -- Schwartz functions are dense in `H^{t,p}`, so `A φ ↦ u φ` extends to a functional `ℓ` on it.
   set ℓ := (u : 𝓢(E, ℂ) →L[ℂ] ℂ).toLinearMap.extendOfNorm A
   have hℓA (φ : 𝓢(E, ℂ)) : ℓ (A φ) = u φ :=
-    LinearMap.extendOfNorm_eq
-      (SchwartzMap.denseRange_toBesselPotentialSpaceCLM (p := 2) t ENNReal.ofNat_ne_top) ⟨C, hu⟩ φ
-  -- By duality, `ℓ` is the density pairing with some `w ∈ H^{-t}(E, ℂ⋆)`; evaluating `w` at `1`
-  -- pointwise gives a scalar element `v ∈ H^{-t}(E, ℂ)`.
-  set w := (BesselPotentialSpace.dualEquiv t 2 2 ENNReal.one_lt_two ENNReal.ofNat_ne_top).symm ℓ
-  obtain ⟨v, hv⟩ : ∃ v : H^{-t}(E, ℂ), ∀ᵐ x, v.toLp x = w.toLp x 1 :=
+    LinearMap.extendOfNorm_eq (SchwartzMap.denseRange_toBesselPotentialSpaceCLM t hp_top) ⟨C, hu⟩ φ
+  -- By duality, `ℓ` is the density pairing with some `w ∈ H^{-t,q}(E, ℂ⋆)`; evaluating `w` at `1`
+  -- pointwise gives a scalar element `v ∈ H^{-t,q}(E, ℂ)`.
+  have hF := MeasureTheory.Measure.hasRNPWith_strongDual_of_separable (𝕜 := ℂ) (X := ℂ)
+    (volume : Measure E)
+  set w := (BesselPotentialSpace.dualEquiv t p q hp_top hF).symm ℓ
+  obtain ⟨v, hv⟩ : ∃ v : H^{-t, q}(E, ℂ), ∀ᵐ x, v.toLp x = w.toLp x 1 :=
     ⟨BesselPotentialSpace.ofLp (-t) ((ContinuousLinearMap.apply ℂ ℂ (1 : ℂ)).compLp w.toLp),
       by simpa using (ContinuousLinearMap.apply ℂ ℂ (1 : ℂ)).coeFn_compLp w.toLp⟩
   convert BesselPotentialSpace.memSobolev_toDistr v using 1
   ext φ
-  have hw : BesselPotentialSpace.dualEquiv t 2 2 ENNReal.one_lt_two ENNReal.ofNat_ne_top w
-      (A φ) = u φ := by
+  have hw : BesselPotentialSpace.dualEquiv t p q hp_top hF w (A φ) = u φ := by
     rw [LinearIsometryEquiv.apply_symm_apply, hℓA]
   rw [← hw, BesselPotentialSpace.dualEquiv_apply_eq_integral,
-    BesselPotentialSpace.toDistr_apply_eq_besselPotentialPairing (q := 2),
+    BesselPotentialSpace.toDistr_apply_eq_besselPotentialPairing (q := p),
     ContinuousLinearMap.besselPotentialPairing_apply, neg_neg]
   refine integral_congr_ae (hv.mono fun x hx ↦ ?_)
   simp [A, hx]
@@ -366,6 +438,41 @@ theorem inner_toLp_toBesselPotentialSpaceCLM_neg (r : ℝ) (a b : 𝓢(E, F)) :
   funext ξ
   simp only [fourierMultiplierCLM_apply, fourier_fourierInv_eq]
   rw [smulLeftCLM_apply_apply (by fun_prop), smulLeftCLM_apply_apply (by fun_prop)]
+
+/-- **The `H^s` inner product on the Fourier side.** For Schwartz functions `u` and `v`,
+`⟪u, v⟫_{H^s} = ∫ (1 + ‖ξ‖²) ^ s ⟪𝓕 u ξ, 𝓕 v ξ⟫`. -/
+theorem inner_toBesselPotentialSpaceCLM_eq_integral (s : ℝ) (u v : 𝓢(E, F)) :
+    ⟪toBesselPotentialSpaceCLM s 2 u, toBesselPotentialSpaceCLM s 2 v⟫_ℂ =
+      ∫ ξ, (((1 + ‖ξ‖ ^ 2) ^ s : ℝ) : ℂ) * ⟪𝓕 u ξ, 𝓕 v ξ⟫_ℂ := by
+  have hw : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)).HasTemperateGrowth := by
+    fun_prop
+  -- Plancherel's theorem for the Schwartz functions `J^s u` and `J^s v`.
+  rw [← BesselPotentialSpace.inner_toLp_toLp, toLp_toBesselPotentialSpaceCLM,
+    toLp_toBesselPotentialSpaceCLM, ← inner_fourier_toL2_eq]
+  simp only [fourierMultiplierCLM_apply, fourier_fourierInv_eq, inner_toL2_toL2_eq,
+    smulLeftCLM_apply_apply hw, inner_smul_left, inner_smul_right, Complex.conj_ofReal]
+  refine integral_congr_ae (.of_forall fun ξ ↦ ?_)
+  have h1 : 0 < 1 + ‖ξ‖ ^ 2 := by positivity
+  have hsq : (1 + ‖ξ‖ ^ 2) ^ (s / 2) * (1 + ‖ξ‖ ^ 2) ^ (s / 2) = (1 + ‖ξ‖ ^ 2) ^ s := by
+    rw [← Real.rpow_add h1]
+    ring_nf
+  dsimp only
+  rw [← hsq, Complex.ofReal_mul]
+  ring
+
+omit [CompleteSpace F] in
+/-- The integrand `(1 + ‖ξ‖²) ^ s ⟪𝓕 u ξ, 𝓕 v ξ⟫` of the `H^s` inner product of two Schwartz
+functions on the Fourier side (`SchwartzMap.inner_toBesselPotentialSpaceCLM_eq_integral`) is
+integrable. -/
+theorem integrable_one_add_norm_sq_rpow_mul_inner_fourier_fourier (s : ℝ) (u v : 𝓢(E, F)) :
+    Integrable fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ s : ℝ) : ℂ) * ⟪𝓕 u ξ, 𝓕 v ξ⟫_ℂ := by
+  have hw : (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ s : ℝ) : ℂ)).HasTemperateGrowth := by
+    fun_prop
+  -- The integrand is the pointwise inner product of `𝓕 u` and the Schwartz function `w 𝓕 v`.
+  refine (integrable_inner (𝕜 := ℂ) (𝓕 u)
+    (smulLeftCLM F (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ s : ℝ) : ℂ)) (𝓕 v))).congr
+    (.of_forall fun ξ ↦ ?_)
+  simp only [smulLeftCLM_apply_apply hw, inner_smul_right]
 
 /-- **Duality of `H^{-r}` and `H^r` under the `L²` pairing**:
 `|∫ ⟪a, b⟫| ≤ ‖a‖_{H^{-r}} ‖b‖_{H^r}` for Schwartz functions `a` and `b`. -/
@@ -443,6 +550,18 @@ theorem inner_inclusion_toBesselPotentialSpaceCLM {m r : ℝ} (h : m ≤ r) (Y :
   rw [hψ, inner_toLp_besselPotentialCLM_left, besselPotentialCLM_besselPotentialCLM_apply,
     besselPotentialCLM_besselPotentialCLM_apply,
     show (m : ℂ) + ((m - r : ℝ) : ℂ) = ((2 * (m - r) : ℝ) : ℂ) + r by push_cast; ring]
+
+/-- **`H^{-r}` separates the points of `H^r` under the `L²` pairing.** An element `x` of `H^r`
+whose `L²` part is orthogonal to the `L²` parts of all Schwartz functions read in `H^{-r}` is zero.
+Indeed these are dense in `L²`, and `x` is determined by its `L²` part. -/
+theorem eq_zero_of_forall_inner_toLp_eq_zero {r : ℝ} (x : H^{r}(E, F))
+    (hx : ∀ b : 𝓢(E, F), ⟪(toBesselPotentialSpaceCLM (-r) 2 b).toLp, x.toLp⟫_ℂ = 0) : x = 0 := by
+  have hdense : DenseRange (toLpₗᵢ E F (-r) 2 ∘ toBesselPotentialSpaceCLM (-r) 2) :=
+    (toLpₗᵢ E F (-r) 2).surjective.denseRange.comp
+      (denseRange_toBesselPotentialSpaceCLM (-r) ENNReal.ofNat_ne_top)
+      (toLpₗᵢ E F (-r) 2).continuous
+  have h : x.toLp = 0 := hdense.eq_zero_of_inner_right ℂ fun b ↦ by simpa using hx b
+  rw [← norm_eq_zero, ← norm_toLp_eq, h, norm_zero]
 
 /-- For `x ∈ H^s` and `m ≤ s`, the `H^m` inner product of a Schwartz function `φ` with `x` is
 bounded by `‖φ‖_{H^{2m - s}} ‖x‖_{H^s}`. -/

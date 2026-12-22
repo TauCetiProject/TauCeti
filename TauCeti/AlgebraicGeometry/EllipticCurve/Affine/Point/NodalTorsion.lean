@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Singular
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Galois.Basic
 public import TauCeti.NumberTheory.LocalField.Unramified.Reduction
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 

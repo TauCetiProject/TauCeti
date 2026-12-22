@@ -7,7 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Quasicoherent.Monoidal
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Closed
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.TensorProduct.Flat
 public import TauCeti.Algebra.Category.ModuleCat.Presheaf.Evaluation
 public import TauCeti.CategoryTheory.Monoidal.TensorPow.Basic
 
@@ -33,9 +33,12 @@ product of `𝒪ₓ`-modules is `M ⊗ N`.
   `AlgebraicGeometry.Scheme.Modules.isMonoidal_isQuasicoherent`: tensor products of
   quasi-coherent `𝒪ₓ`-modules are quasi-coherent, so quasi-coherence is a monoidal property of
   `𝒪ₓ`-modules;
-* `TauCeti.AlgebraicGeometry.isQuasicoherent_unit` and
-  `TauCeti.AlgebraicGeometry.isQuasicoherent_structureSheaf`: the structure sheaf, viewed as a
-  module over itself, is quasi-coherent in monoidal-unit and explicit-unit notation;
+* `AlgebraicGeometry.Scheme.Modules.isFinitePresentation_tensorObj`: the tensor product of two
+  finitely presented `𝒪ₓ`-modules is finitely presented;
+* `TauCeti.AlgebraicGeometry.isQuasicoherent_unit`,
+  `TauCeti.AlgebraicGeometry.isQuasicoherent_structureSheaf`, and
+  `TauCeti.AlgebraicGeometry.isFiniteType_unit`: the structure sheaf, viewed as a
+  module over itself, is quasi-coherent and of finite type;
 * `AlgebraicGeometry.Scheme.Modules.isQuasicoherent_tensorPow`: tensor powers of a quasi-coherent
   `𝒪ₓ`-module are quasi-coherent;
 * `AlgebraicGeometry.Scheme.Modules.sectionsFunctor` and
@@ -90,6 +93,12 @@ instance _root_.AlgebraicGeometry.Scheme.Modules.instMonoidalPreadditive :
     MonoidalPreadditive X.Modules :=
   SheafOfModules.monoidalPreadditive X.sheaf
 
+/-- A free `𝒪ₓ`-module on any basis is flat: tensoring with it preserves finite limits. -/
+instance _root_.AlgebraicGeometry.Scheme.Modules.preservesFiniteLimits_tensorLeft_free
+    (I : Type v) :
+    Limits.PreservesFiniteLimits (tensorLeft (C := X.Modules) (_root_.SheafOfModules.free I)) :=
+  SheafOfModules.preservesFiniteLimits_tensorLeft_free (R := X.sheaf) I
+
 /-- The tensor product of two quasi-coherent `𝒪ₓ`-modules is quasi-coherent. -/
 instance _root_.AlgebraicGeometry.Scheme.Modules.isQuasicoherent_tensorObj (M N : X.Modules)
     [M.IsQuasicoherent] [N.IsQuasicoherent] : (M ⊗ N).IsQuasicoherent :=
@@ -101,6 +110,11 @@ instance _root_.AlgebraicGeometry.Scheme.Modules.isMonoidal_isQuasicoherent :
     ObjectProperty.IsMonoidal (C := X.Modules)
       (_root_.SheafOfModules.isQuasicoherent X.ringCatSheaf) :=
   SheafOfModules.isMonoidal_isQuasicoherent (R := X.sheaf)
+
+/-- The tensor product of two finitely presented `𝒪ₓ`-modules is finitely presented. -/
+instance _root_.AlgebraicGeometry.Scheme.Modules.isFinitePresentation_tensorObj (M N : X.Modules)
+    [M.IsFinitePresentation] [N.IsFinitePresentation] : (M ⊗ N).IsFinitePresentation :=
+  SheafOfModules.isFinitePresentation_tensorObj (R := X.sheaf)
 
 /-- The structure sheaf, viewed as a module over itself, is quasicoherent. -/
 instance AlgebraicGeometry.isQuasicoherent_unit :
@@ -114,6 +128,13 @@ This instance also supports goals that do not use monoidal-unit notation. -/
 instance AlgebraicGeometry.isQuasicoherent_structureSheaf :
     (_root_.SheafOfModules.unit X.ringCatSheaf).IsQuasicoherent :=
   AlgebraicGeometry.isQuasicoherent_unit X
+
+/-- The structure sheaf, viewed as a module over itself, is of finite type. -/
+instance AlgebraicGeometry.isFiniteType_unit :
+    (𝟙_ X.Modules).IsFiniteType :=
+  haveI : (𝟙_ X.Modules).IsFinitePresentation :=
+    (SheafOfModules.isMonoidal_isFinitePresentation (R := X.sheaf)).prop_unit
+  inferInstance
 
 variable {X} in
 /-- The tensor powers of a quasi-coherent `𝒪_X`-module are quasi-coherent. -/

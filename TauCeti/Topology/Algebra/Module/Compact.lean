@@ -40,8 +40,9 @@ to the closed cosets it describes. Together these are the inverse-limit descript
 
 The predicate `IsCompactModule R M` packages the four topological hypotheses so that they can be
 carried as a single hypothesis on a module whose topology is given by hand; its API restates the
-two facts above for it, shows that it passes to quotients by closed submodules, and records the
-witness that a compact totally disconnected topological ring is a compact module over itself.
+two facts above for it, shows that it passes to quotients by closed submodules and to products,
+and records the witness that a compact totally disconnected topological ring is a compact module
+over itself.
 
 ## Main definitions
 
@@ -73,6 +74,7 @@ witness that a compact totally disconnected topological ring is a compact module
   quotients by closed submodules, and the self-module witness.
 * `TauCeti.IsCompactModule.of_finite`: a finitely generated Hausdorff topological module over a
   compact totally disconnected ring is a compact module.
+* `TauCeti.IsCompactModule.pi`: a product of compact modules is a compact module.
 
 ## References
 
@@ -324,6 +326,17 @@ theorem of_finite [IsTopologicalRing R] [CompactSpace R] [TotallyDisconnectedSpa
     (eq_moduleTopology R M).symm ▸ nonarchimedeanAddGroup_moduleTopology (A := R)
   refine ⟨inferInstance, inferInstance, ⟨?_⟩, inferInstance⟩
   simpa using (Module.Finite.fg_top (R := R) (M := M)).isCompact
+
+/-- **Products of compact modules are compact modules.** By Tychonoff's theorem, the product of
+any family of compact modules, with the product topology, is a compact module. -/
+theorem pi {ι : Type*} {M : ι → Type*} [∀ i, AddCommGroup (M i)] [∀ i, Module R (M i)]
+    [∀ i, TopologicalSpace (M i)] (h : ∀ i, IsCompactModule R (M i)) :
+    IsCompactModule R (∀ i, M i) :=
+  have := fun i ↦ (h i).isTopologicalAddGroup
+  have := fun i ↦ (h i).continuousSMul
+  have := fun i ↦ (h i).compactSpace
+  have := fun i ↦ (h i).totallyDisconnectedSpace
+  ⟨inferInstance, inferInstance, inferInstance, inferInstance⟩
 
 variable (hM : IsCompactModule R M)
 include hM

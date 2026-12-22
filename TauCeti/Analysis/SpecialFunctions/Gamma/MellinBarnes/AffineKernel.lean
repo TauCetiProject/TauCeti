@@ -1,0 +1,131 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.Basic
+
+/-!
+# The Gamma kernel of the affine group and its composition law
+
+The affine group of the line acts on functions on the half-line `(0, ∞)` by
+`(R_λ(a, b) f)(x) = e^{λ b x} f(a x)`. Under the Mellin transform this action becomes an integral
+operator along a vertical line, whose kernel is the **Gamma kernel**
+
+`K_λ(a, b; w, z) = Γ(w - z) a^{-w} (-λb/a)^{z-w} / (2πi)`
+
+(Vilenkin–Klimyk, Vol. 1, §3.4.2 (10), p. 131), with the principal power. This file defines the
+kernel and proves its composition law along `g(1, b) g(1, 1) = g(1, b + 1)`: for `b > 0`, every
+complex `λ` and real `c` with `Re z < c < Re w`,
+
+`K_λ(1, b + 1; w, z) = i ∫ K_λ(1, b; w, c + is) K_λ(1, 1; c + is, z) ds`
+
+(Vilenkin–Klimyk, Vol. 1, §3.4.5 (1)–(2), p. 135). The principal powers factor as
+`(-λβ)^s = β^s (-λ)^s` for real `β > 0`, which removes `λ`; after the shift `s ↦ s + Im w` the
+identity is the Mellin–Barnes integral of `(1 + b)^{-(w-z)}`
+(`Complex.integral_Gamma_add_mul_Gamma_neg_mul_cpow`), which is the addition formula of the Gamma
+function, `Γ(W) (t/(t + 1))^W = (1/2π) ∫ Γ(W - c' - is) Γ(c' + is) t^{c' + is} ds` for `t > 0` and
+`0 < c' < Re W` (§3.4.5 (3)). At `λ = 0` both sides vanish.
+
+## Main declarations
+
+* `TauCeti.affineGammaKernel`: the Gamma kernel `Γ(w - z) a^{-w} (-λb/a)^{z-w} / (2πi)`, with its
+  form at `a = 1` (`TauCeti.affineGammaKernel_one`).
+* `TauCeti.affineGammaKernel_composition`: the composition law of the Gamma kernels.
+
+## References
+
+* N. Ja. Vilenkin and A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
+  Kluwer, 1991, §3.4.2 (10), p. 131, and §3.4.5 (1)–(5), p. 135.
+* A. U. Klimyk and N. Ja. Vilenkin, *Representations of Lie groups and special functions*, in
+  *Representation Theory and Noncommutative Harmonic Analysis II*, Encyclopaedia of Mathematical
+  Sciences 59, Springer, 1995, Chapter 4, §3.1, p. 218.
+
+The definition of the kernel is adapted from the lean-SFVK project (B. Braams, `lean-SFVK`,
+<https://github.com/bjbraams/lean-SFVK>), `SFVK/AffineHeisenberg/Basic/Models.lean`
+(`affineGammaKernel`); the composition law is proved here from the Mellin–Barnes integral.
+-/
+
+public section
+
+noncomputable section
+
+open Complex MeasureTheory
+open scoped Real
+
+namespace TauCeti
+
+/-- The **Gamma kernel** of the affine group (Vilenkin–Klimyk, Vol. 1, §3.4.2 (10)):
+`Γ(w - z) a^{-w} (-λb/a)^{z-w} / (2πi)`, with the principal power. It is the kernel along a
+vertical line of the Mellin transform of the action `f(x) ↦ e^{λ b x} f(a x)`. -/
+def affineGammaKernel (lam : ℂ) (a b : ℝ) (w z : ℂ) : ℂ :=
+  Gamma (w - z) * (a : ℂ) ^ (-w) * (-lam * b / a) ^ (z - w) / (2 * π * I)
+
+/-- The defining formula of `TauCeti.affineGammaKernel`. -/
+theorem affineGammaKernel_def (lam : ℂ) (a b : ℝ) (w z : ℂ) :
+    affineGammaKernel lam a b w z =
+      Gamma (w - z) * (a : ℂ) ^ (-w) * (-lam * b / a) ^ (z - w) / (2 * π * I) := (rfl)
+
+/-- At `a = 1` the Gamma kernel is `Γ(w - z) (-λb)^{z-w} / (2πi)`. -/
+@[simp]
+theorem affineGammaKernel_one (lam : ℂ) (b : ℝ) (w z : ℂ) :
+    affineGammaKernel lam 1 b w z = Gamma (w - z) * (-lam * b) ^ (z - w) / (2 * π * I) := by
+  rw [affineGammaKernel_def, ofReal_one, one_cpow, mul_one, div_one]
+
+/-- The product of the two Gamma kernels in `TauCeti.affineGammaKernel_composition` at the point
+`w + μ` of the contour, after the factorization `(-λb)^s = b^s (-λ)^s` of the principal powers. -/
+private theorem affineGammaKernel_mul_affineGammaKernel {lam : ℂ} (hlam : lam ≠ 0) {b : ℝ}
+    (hb : 0 ≤ b) (w z μ : ℂ) :
+    affineGammaKernel lam 1 b w (w + μ) * affineGammaKernel lam 1 1 (w + μ) z =
+      ((2 * π * I) ^ 2)⁻¹ * (-lam) ^ (z - w) *
+        (Gamma ((w - z) + μ) * Gamma (-μ) * (b : ℂ) ^ μ) := by
+  rw [affineGammaKernel_one, affineGammaKernel_one, ofReal_one, mul_one, mul_comm (-lam),
+    ofReal_mul_cpow hb, show w - (w + μ) = -μ by ring, show w + μ - w = μ by ring,
+    show w + μ - z = (w - z) + μ by ring]
+  have hcpow : (-lam) ^ μ * (-lam) ^ (z - (w + μ)) = (-lam) ^ (z - w) := by
+    rw [← cpow_add _ _ (neg_ne_zero.2 hlam)]
+    congr 1
+    ring
+  rw [← hcpow]
+  field_simp
+
+/-- **Composition of Gamma kernels** (Vilenkin–Klimyk, Vol. 1, §3.4.5 (1)–(2)): for `b > 0`, every
+complex `λ` and real `c` with `Re z < c < Re w`, the kernels compose along
+`g(1, b) g(1, 1) = g(1, b + 1)`:
+`K_λ(1, b + 1; w, z) = i ∫ K_λ(1, b; w, c + is) K_λ(1, 1; c + is, z) ds`. This is the addition
+formula of the Gamma function (§3.4.5 (3)). -/
+theorem affineGammaKernel_composition (lam w z : ℂ) (b c : ℝ) (hb : 0 < b) (hzc : z.re < c)
+    (hcw : c < w.re) :
+    affineGammaKernel lam 1 (b + 1) w z =
+      I * ∫ s : ℝ, affineGammaKernel lam 1 b w (c + s * I) *
+        affineGammaKernel lam 1 1 (c + s * I) z := by
+  rcases eq_or_ne lam 0 with rfl | hlam
+  · -- At `λ = 0` both kernels vanish, since `0^s = 0` for `s ≠ 0`.
+    have hne : ∀ u v : ℂ, u.re < v.re → u - v ≠ 0 := fun u v h huv ↦ by
+      have := congrArg re huv
+      simp only [sub_re, zero_re] at this
+      linarith
+    have hint : ∀ s : ℝ, affineGammaKernel 0 1 b w (c + s * I) = 0 := fun s ↦ by
+      rw [affineGammaKernel_one, neg_zero, zero_mul,
+        zero_cpow (hne _ _ (by simpa using hcw)), mul_zero, zero_div]
+    rw [affineGammaKernel_one, neg_zero, zero_mul,
+      zero_cpow (hne _ _ (by linarith)), mul_zero, zero_div]
+    simp only [hint, zero_mul, integral_zero, mul_zero]
+  have hν (y : ℝ) : (c : ℂ) + ((y + w.im : ℝ) : ℂ) * I = w + (((c - w.re : ℝ) : ℂ) + y * I) := by
+    apply Complex.ext <;> simp only [add_re, add_im, ofReal_re, ofReal_im, mul_re, mul_im,
+      I_re, I_im] <;> ring
+  have hMB := integral_Gamma_add_mul_Gamma_neg_mul_cpow (a := w - z) (z := (b : ℂ))
+    (σ := c - w.re) (by linarith) (by simp only [sub_re]; linarith) (ofReal_mem_slitPlane.2 hb)
+  rw [← integral_add_right_eq_self _ w.im]
+  simp only [hν, affineGammaKernel_mul_affineGammaKernel hlam hb.le]
+  rw [inv_mul_eq_iff_eq_mul₀ (mul_ne_zero two_ne_zero (ofReal_ne_zero.2 Real.pi_ne_zero))] at hMB
+  rw [integral_const_mul, hMB, affineGammaKernel_one, show (-(w - z)) = z - w by ring,
+    mul_comm (-lam), ofReal_mul_cpow (by positivity), ofReal_add, ofReal_one, add_comm (b : ℂ)]
+  field_simp
+
+end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.DiagonalSum
 public import TauCeti.Analysis.InnerProductSpace.KyFan
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.KyFan
 public import TauCeti.Analysis.Normed.Module.FiniteDimension
 
 /-!
@@ -85,17 +86,10 @@ Ky Fan sum of `C`. -/
 theorem mem_twoSidedUnitaryOrbitHull_iff_kyFanSum_le {A C : E →ₗ[𝕜] F} :
     A ∈ C.twoSidedUnitaryOrbitHull ↔ ∀ k, A.kyFanSum k ≤ C.kyFanSum k := by
   constructor
-  · -- Each Ky Fan sum is subadditive, homogeneous, and constant on the orbit of `C`.
+  · -- Each Ky Fan sum is a unitarily invariant seminorm.
     intro hA k
-    obtain ⟨n, t, Y, ht, htsum, hY, rfl⟩ := mem_twoSidedUnitaryOrbitHull.mp hA
-    calc (∑ i, (t i : 𝕜) • Y i).kyFanSum k ≤ ∑ i, ((t i : 𝕜) • Y i).kyFanSum k :=
-          Finset.le_sum_of_subadditive (kyFanSum · k) (by simp) (fun X Y ↦ kyFanSum_add_le X Y k)
-            _ _
-      _ = ∑ i, t i * C.kyFanSum k := by
-          refine Finset.sum_congr rfl fun i _ ↦ ?_
-          rw [kyFanSum_smul, RCLike.norm_ofReal, abs_of_nonneg (ht i), kyFanSum_def,
-            kyFanSum_def, singularValues_eq_of_mem_twoSidedUnitaryOrbit (hY i)]
-      _ = C.kyFanSum k := by rw [← Finset.sum_mul, htsum, one_mul]
+    simpa only [TauCeti.UnitarilyInvariantSeminorm.kyFan_apply] using
+      (TauCeti.UnitarilyInvariantSeminorm.kyFan 𝕜 E F k).map_le_of_mem_twoSidedUnitaryOrbitHull hA
   · intro h
     classical
     obtain ⟨vA, wA, hvA, hwA, hA⟩ := A.exists_orthonormal_eq_sum_singularValues_smul_rankOne
@@ -167,7 +161,7 @@ theorem map_le_mul_of_norm_apply_le (N : UnitarilyInvariantSeminorm 𝕜 E F) {A
     simp [hA, hB]
   calc N B ≤ N ((c : 𝕜) • A) := N.map_le_of_kyFanSum_le fun k ↦ by
         simp only [LinearMap.kyFanSum_def, LinearMap.singularValues_smul, RCLike.norm_ofReal,
-          abs_of_nonneg hc, Finsupp.smul_apply, smul_eq_mul]
+          abs_of_nonneg hc, smul_apply, smul_eq_mul]
         exact Finset.sum_le_sum fun i _ ↦ LinearMap.singularValues_le_mul_of_norm_apply_le h i
     _ = c * N A := by rw [map_smul_eq_mul, RCLike.norm_ofReal, abs_of_nonneg hc]
 

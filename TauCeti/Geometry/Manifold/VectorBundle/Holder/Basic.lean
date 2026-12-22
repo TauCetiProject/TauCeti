@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import TauCeti.Analysis.Holder.OpenSet.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.FiniteBundleAtlas.Basic
+import Mathlib.Analysis.Normed.Operator.Banach
 
 /-!
 # Hölder spaces of sections of a vector bundle
@@ -34,7 +36,8 @@ product of Hölder spaces (`TauCeti.FiniteBundleAtlas.isClosed_holderSections`),
 when `F` is.
 
 A section is determined by its readings, so every element of `C^{k,α}(V)` has a unique underlying
-section (`TauCeti.HolderSection.toSection`), which is continuous. Conversely a section lies in
+section (`TauCeti.HolderSection.toSection`), which is continuous, and differentiable when `k ≥ 1`
+(`TauCeti.HolderSection.mdifferentiableAt_toSection`). Conversely a section lies in
 `C^{k,α}(V)` exactly when its readings in all charts are `C^{k,α}`
 (`TauCeti.FiniteBundleAtlas.MemHolderSection`).
 
@@ -58,11 +61,17 @@ section (`TauCeti.HolderSection.toSection`), which is continuous. Conversely a s
 * `TauCeti.HolderSection.coord_toSection`: the readings of the underlying section are the
   components, and `TauCeti.HolderSection.continuous_toSection`: the underlying section is
   continuous.
+* `TauCeti.HolderSection.mdifferentiableAt_toSection`: for `k ≥ 1` the underlying section is
+  differentiable.
 * `TauCeti.HolderSection.norm_coord_toSection_le`: the readings are bounded by the norm.
 * `TauCeti.HolderSection.continuous_coord_toSection`: the readings at a point depend continuously
   on the element.
+* `TauCeti.HolderSection.continuous_of_continuous_coord_chart`: a linear map from a Banach space
+  into `C^{k,α}(V)` is continuous when its pointwise readings are, by the closed graph theorem.
 * `TauCeti.FiniteBundleAtlas.memHolderSection_iff_exists_toSection_eq`: the sections with
   `C^{k,α}` readings are exactly the underlying sections of the elements of `C^{k,α}(V)`.
+* `TauCeti.FiniteBundleAtlas.memHolderSection_of_subsingleton`: over a manifold of dimension
+  zero every section is of class `C^{k,α}`.
 
 ## References
 
@@ -77,7 +86,7 @@ public section
 noncomputable section
 
 open Bundle Set TopologicalSpace
-open scoped NNReal
+open scoped Manifold NNReal
 
 universe u
 
@@ -171,12 +180,10 @@ theorem isClosed_holderSections :
     simp only [SetLike.mem_coe, mem_holderSections_iff_forall_eqOn, mem_iInter, EqOn,
       mem_ofPred_eq]
   rw [hset]
-  refine isClosed_iInter fun i ↦ isClosed_iInter fun i' ↦ isClosed_biInter fun y hy ↦
-    isClosed_eq ((CkHolderSpaceOn.continuous_extend_apply
-      (A.overlap_subset_image i i' hy)).comp (continuous_apply i')) ?_
+  refine isClosed_iInter fun i ↦ isClosed_iInter fun i' ↦ isClosed_biInter fun y _ ↦
+    isClosed_eq ((CkHolderSpaceOn.continuous_extend_apply _).comp (continuous_apply i')) ?_
   exact ((A.triv i).coordChangeL ℝ (A.triv i') ((A.chart i').symm y)).continuous.comp
-    ((CkHolderSpaceOn.continuous_extend_apply
-      (A.overlap_subset_image i' i (A.transition_mem_overlap hy))).comp (continuous_apply i))
+    ((CkHolderSpaceOn.continuous_extend_apply _).comp (continuous_apply i))
 
 end FiniteBundleAtlas
 
@@ -263,6 +270,16 @@ theorem continuous_toSection (w : HolderSection A k α) :
     rw [htw i hy, coord_toSection w i ⟨y, hy⟩, ← CkHolderSpaceOn.extend_apply]
   exact ht
 
+/-- The underlying section of an element of `C^{k+1,α}(V)` is differentiable. -/
+theorem mdifferentiableAt_toSection [IsManifold 𝓘(ℝ, E) 1 M]
+    [ContMDiffVectorBundle 1 F V 𝓘(ℝ, E)] (w : HolderSection A (k + 1) α) (x : M) :
+    MDifferentiableAt 𝓘(ℝ, E) (𝓘(ℝ, E).prod 𝓘(ℝ, F))
+      (fun x ↦ TotalSpace.mk' F x (toSection w x)) x :=
+  (FiniteBundleAtlas.contMDiff_of_forall_contDiffOn_coord (n := 1) (A := A) (fun i ↦
+    ((((w : ∀ i : Fin A.n, CkHolderSpaceOn (k + 1) α (A.image i) F) i).contDiffOn
+      fun y ↦ coord_toSection w i y).of_le (by norm_cast; omega))) x)
+    |>.mdifferentiableAt one_ne_zero
+
 /-- The readings of the underlying section are bounded by the norm of the section. -/
 theorem norm_coord_toSection_le (w : HolderSection A k α) (i : Fin A.n) (y : A.image i) :
     ‖A.coord i (toSection w) y‖ ≤ ‖w‖ := by
@@ -273,10 +290,24 @@ theorem norm_coord_toSection_le (w : HolderSection A k α) (i : Fin A.n) (y : A.
 a chart depends continuously on the element. -/
 theorem continuous_coord_toSection {i : Fin A.n} {y : E} (hy : y ∈ A.image i) :
     Continuous fun w : HolderSection A k α ↦ A.coord i (toSection w) y := by
-  refine ((CkHolderSpaceOn.continuous_extend_apply hy).comp
+  refine ((CkHolderSpaceOn.continuous_extend_apply y).comp
     ((continuous_apply i).comp continuous_subtypeVal)).congr fun w ↦ ?_
   rw [Function.comp_apply, Function.comp_apply, coord_toSection w i ⟨y, hy⟩,
     ← CkHolderSpaceOn.extend_apply]
+
+/-- **Continuity from pointwise readings.** When the model fibre is complete, a linear map from a
+Banach space into `C^{k,α}(V)` is continuous as soon as the reading of the underlying section at the
+image of each point of each chart domain depends continuously on the argument: by the closed graph
+theorem, since these readings determine the section. -/
+theorem continuous_of_continuous_coord_chart {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℝ X] [CompleteSpace X] [CompleteSpace F] (L : X →ₗ[ℝ] HolderSection A k α)
+    (h : ∀ i x, x ∈ A.dom i → Continuous fun u ↦ A.coord i (toSection (L u)) (A.chart i x)) :
+    Continuous L :=
+  L.continuous_of_seq_closed_graph fun _ w v hu hv ↦ ext <| funext fun x ↦
+    let ⟨i, hx⟩ := A.exists_mem_dom x
+    A.eq_of_coord_chart_eq hx <| tendsto_nhds_unique
+      (((continuous_coord_toSection (A.mem_image.2 ⟨x, hx, rfl⟩)).tendsto v).comp hv)
+      (((h i x hx).tendsto w).comp hu)
 
 /-- The element of `C^{k,α}(V)` defined by a section whose readings are `C^{k,α}`. -/
 def ofSection (s : ∀ x, V x) (hs : A.MemHolderSection k α s) : HolderSection A k α :=
@@ -321,6 +352,19 @@ theorem memHolderSection_iff_exists_toSection_eq {s : ∀ x, V x} :
 /-- The zero section is of class `C^{k,α}`. -/
 theorem MemHolderSection.zero : A.MemHolderSection k α (0 : ∀ x, V x) :=
   memHolderSection_iff_exists_toSection_eq.2 ⟨0, map_zero _⟩
+
+omit [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] in
+/-- **Sections over a manifold of dimension zero.** If the model space has at most one point,
+every section is of class `C^{k,α}`: its readings are constant on the chart images. -/
+theorem memHolderSection_of_subsingleton [Subsingleton E] (s : ∀ x, V x) :
+    A.MemHolderSection k α s := fun i ↦ by
+  set g := A.coord i s
+  have hg : ContDiffOn ℝ k g (A.image i) :=
+    (contDiffOn_const (c := g 0)).congr fun y _ ↦ congrArg g (Subsingleton.elim y 0)
+  refine ⟨CkHolderSpaceOn.ofContDiffOn g hg
+    (fun m _ ↦ ⟨‖iteratedFDeriv ℝ m g 0‖, fun y ↦ by rw [Subsingleton.elim (y : E) 0]⟩)
+    ⟨0, fun y z ↦ by rw [Subtype.ext (Subsingleton.elim (y : E) z), edist_self]; exact zero_le⟩,
+    fun y ↦ CkHolderSpaceOn.ofContDiffOn_apply _ _ _ _ y⟩
 
 /-- A sum of sections of class `C^{k,α}` is of class `C^{k,α}`. -/
 theorem MemHolderSection.add {s t : ∀ x, V x} (hs : A.MemHolderSection k α s)

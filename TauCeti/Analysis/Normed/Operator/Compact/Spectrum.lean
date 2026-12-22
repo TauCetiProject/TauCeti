@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Operator.Compact.Basic
 public import Mathlib.Analysis.Normed.Operator.Compact.FredholmAlternative
 public import Mathlib.Analysis.Complex.Basic
-import Mathlib.Data.Set.Countable
+import Mathlib.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Normed.Operator.Compact.RieszTheory
 import TauCeti.LinearAlgebra.Eigenspace.KernelChain
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Intertwining
@@ -24,11 +23,19 @@ eigenvectors `v n` with distinct eigenvalues `μ n`, the kernels of the operator
 `K - μ n • 1` steps down, which the ascending-chain criterion
 `IsCompactOperator.exists_succ_eq_of_ascending_chain` rules out when the `μ n` are bounded away
 from zero. On a complete ambient space, the Fredholm alternative then shows that the spectrum is
-countable and can accumulate only at zero, still without completeness of `𝕜`.
+countable and can accumulate only at zero, still without completeness of `𝕜`. In particular,
+each nonzero point `μ` of the spectrum is isolated
+(`IsCompactOperator.eventually_mem_spectrum_imp_eq`) and forms a clopen part `{μ}` of the
+spectrum. The same alternative makes `1 - K` invertible as soon as it is injective
+(`IsCompactOperator.isUnit_one_sub_iff_injective`). On an infinite-dimensional space over a
+complete field, `IsCompactOperator.zero_mem_spectrum` uses
+`IsCompactOperator.finiteDimensional_of_norm_le_mul_norm` to put zero in the spectrum without
+requiring completeness of the space.
 
 ## References
 
 * J. B. Conway, *A Course in Functional Analysis*, Chapter VI, Section 5.
+* R. Kress, *Linear Integral Equations*, Theorem 3.9.
 -/
 
 public section
@@ -85,6 +92,17 @@ theorem countable_eigenvalues (hK : IsCompactOperator K) :
   · obtain ⟨n, hn⟩ := exists_nat_one_div_lt (norm_pos_iff.mpr hzero)
     exact Or.inr (Set.mem_iUnion.mpr ⟨n, hμ, hn.le⟩)
 
+/-- Zero belongs to the spectrum of a compact operator on an infinite-dimensional normed space
+over a complete field, even when the space is not complete (Kress, Theorem 3.9). -/
+theorem zero_mem_spectrum [CompleteSpace 𝕜] (hK : IsCompactOperator K)
+    (hE : ¬FiniteDimensional 𝕜 E) : (0 : 𝕜) ∈ spectrum 𝕜 K := by
+  rw [spectrum.zero_mem_iff]
+  rintro ⟨u, rfl⟩
+  refine hE (hK.finiteDimensional_of_norm_le_mul_norm (C := ‖(↑u⁻¹ : E →L[𝕜] E)‖) ?_)
+  intro x
+  have h := (↑u⁻¹ : E →L[𝕜] E).le_opNorm ((u : E →L[𝕜] E) x)
+  simpa only [← mul_apply_eq_comp, Units.inv_mul, one_apply_eq_self] using h
+
 variable [CompleteSpace E]
 
 /-- Away from any ball of positive radius about zero, the spectrum of a compact operator on a
@@ -103,6 +121,19 @@ theorem countable_spectrum (hK : IsCompactOperator K) : (spectrum 𝕜 K).Counta
   by_cases hzero : μ = 0
   · exact Or.inl hzero
   · exact Or.inr ((hK.hasEigenvalue_iff_mem_spectrum hzero).mpr hμ)
+
+/-- For a compact operator `K` on a Banach space over a nontrivially normed field, `1 - K` is
+invertible as soon as it is injective (Kress, *Linear Integral Equations*, Theorem 3.4). -/
+theorem isUnit_one_sub_iff_injective (hK : IsCompactOperator K) :
+    IsUnit (1 - K) ↔ Function.Injective (1 - K : E →L[𝕜] E) := by
+  refine ⟨fun h ↦ (ContinuousLinearMap.isUnit_iff_bijective.1 h).1, fun h ↦ ?_⟩
+  have hnot : ¬ Module.End.HasEigenvalue (K : Module.End 𝕜 E) 1 := fun he ↦ by
+    obtain ⟨x, hx⟩ := he.exists_hasEigenvector
+    refine hx.2 (h ?_)
+    have hKx : K x = x := by simpa using Module.End.mem_eigenspace_iff.1 hx.1
+    rw [map_zero, sub_apply, one_apply_eq_self, hKx, sub_self]
+  simpa [spectrum.mem_resolventSet_iff] using
+    (hK.hasEigenvalue_or_mem_resolventSet one_ne_zero).resolve_left hnot
 
 open Filter Topology in
 /-- Zero is the only possible accumulation point of the spectrum of a compact operator on a Banach
@@ -123,17 +154,34 @@ theorem eq_zero_of_accPt_spectrum (hK : IsCompactOperator K) {μ : 𝕜}
   exact hnot ⟨⟨hν, hnorm.le⟩, hne⟩
 
 open Filter Topology in
+/-- The nonzero points of the spectrum of a compact operator on a Banach space over a nontrivially
+normed field are isolated. -/
+theorem eventually_mem_spectrum_imp_eq (hK : IsCompactOperator K) {μ : 𝕜} (hμ : μ ≠ 0) :
+    ∀ᶠ y in 𝓝 μ, y ∈ spectrum 𝕜 K → y = μ :=
+  (not_frequently.1 fun hacc ↦ hμ (hK.eq_zero_of_accPt_spectrum (accPt_iff_frequently.2 hacc))).mono
+    fun _ hy hmem ↦ not_not.1 fun hne ↦ hy ⟨hne, hmem⟩
+
+open Filter Topology in
+/-- For a compact operator on a Banach space over a nontrivially normed field and a nonzero scalar
+`μ`, the points of the spectrum equal to `μ` form a clopen part of the spectrum, empty when `μ` is
+not a spectral value. -/
+theorem isClopen_setOf_coe_eq (hK : IsCompactOperator K) {μ : 𝕜} (hμ : μ ≠ 0) :
+    IsClopen {x : spectrum 𝕜 K | (x : 𝕜) = μ} := by
+  refine ⟨isClosed_eq continuous_subtypeVal continuous_const,
+    isOpen_iff_mem_nhds.mpr fun x (hx : (x : 𝕜) = μ) ↦ ?_⟩
+  have h := hK.eventually_mem_spectrum_imp_eq hμ
+  rw [← hx] at h
+  filter_upwards [(continuous_subtypeVal.tendsto x).eventually h] with y hy
+  exact (hy y.property).trans hx
+
+open Filter Topology in
 /-- The nonzero points of the real spectrum of a compact operator on a complex Banach space are
 isolated. -/
 theorem eventually_mem_spectrum_real_imp_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
     [CompleteSpace E] {T : E →L[ℂ] E} (hT : IsCompactOperator T) {μ : ℝ}
-    (hμ : μ ≠ 0) : ∀ᶠ y in 𝓝 μ, y ∈ spectrum ℝ T → y = μ := by
-  by_contra hacc
-  simp only [not_eventually, Classical.not_imp] at hacc
-  have hacc' : AccPt (μ : ℂ) (𝓟 (spectrum ℂ T)) :=
-    accPt_iff_frequently.2 <| Complex.continuous_ofReal.tendsto μ |>.frequently <|
-      hacc.mono fun _ ⟨hy, hne⟩ ↦
-        ⟨Complex.ofReal_injective.ne hne, (spectrum.algebraMap_mem_iff ℂ).2 hy⟩
-  exact hμ (Complex.ofReal_eq_zero.1 (hT.eq_zero_of_accPt_spectrum hacc'))
+    (hμ : μ ≠ 0) : ∀ᶠ y in 𝓝 μ, y ∈ spectrum ℝ T → y = μ :=
+  ((Complex.continuous_ofReal.tendsto μ).eventually
+    (hT.eventually_mem_spectrum_imp_eq (Complex.ofReal_ne_zero.2 hμ))).mono
+    fun _ hy hmem ↦ Complex.ofReal_injective (hy ((spectrum.algebraMap_mem_iff ℂ).2 hmem))
 
 end IsCompactOperator

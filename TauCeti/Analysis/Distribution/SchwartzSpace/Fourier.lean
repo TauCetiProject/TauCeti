@@ -7,11 +7,14 @@ module
 
 public import Mathlib.Analysis.Distribution.FourierMultiplier
 public import Mathlib.Analysis.Fourier.LpSpace
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
+public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
+import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.InnerProductSpace.PiL2
-import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Fourier.ChangeOfVariables
+import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!
@@ -57,8 +60,17 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
 `y ↦ exp(i ⟪y, ξ⟫) φ(ε y) v` is a Schwartz function whose Fourier transform
 `|ε|⁻ⁿ 𝓕 φ (ε⁻¹ (ζ - ξ / 2π)) v` concentrates at the frequency `ξ / 2π` as `ε → 0`.
 
+Inverse transforms of compactly supported Schwartz frequency data are dense in Bochner `Lᵖ`
+at every finite exponent at least one, providing test inputs for sharp frequency cutoffs.
+
 ## Main declarations
 
+* `SchwartzMap.dense_image_fourierInv_toLp_hasCompactSupport`: density of inverse transforms
+  of compactly supported Schwartz frequency data in finite-exponent Bochner `Lᵖ`.
+* `SchwartzMap.integral_fourierInv_eq_apply_zero`: the integral of the inverse transform is the
+  value at the origin for a complex Banach target.
+* `SchwartzMap.fourier_dilate_apply`: the Fourier transform of a nonzero scalar dilation is
+  `|c ^ d|⁻¹ • 𝓕 f (c⁻¹ • y)` in dimension `d`, via `TauCeti.fourier_comp_smul`.
 * `SchwartzMap.fourierMultiplierCLM_add`: Fourier multipliers are additive in the symbol.
 * `SchwartzMap.fourier_fourierMultiplierCLM_apply`: on the Fourier side a Fourier multiplier is
   multiplication by its symbol.
@@ -94,6 +106,8 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
   `SchwartzMap.fourier_compCLMOfContinuousLinearEquiv`,
   `SchwartzMap.fourierInv_compCLMOfContinuousLinearEquiv`: composition with a linear isometry
   equivalence commutes with the Fourier transform and its inverse, `𝓕 (u ∘ A) ξ = 𝓕 u (A ξ)`.
+* `SchwartzMap.fourierInv_reflectTranslateCLM_apply`: the inverse Fourier transform of the
+  reflected translate `z ↦ u (x - z)` is `𝐞 ⟪ζ, x⟫ • 𝓕 u ζ`.
 * `SchwartzMap.fourierMultiplierCLM_compCLMOfContinuousLinearEquiv`:
   composition with a linear isometry equivalence `A` carries the Fourier multiplier with symbol `g`
   to the one with symbol `g ∘ A`, `T_{g ∘ A} (f ∘ A) = (T_g f) ∘ A`.
@@ -108,7 +122,6 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
   Fourier transform is bounded by finitely many Schwartz seminorms of `g`.
 * `SchwartzMap.fourier_postcompCLM_apply`, `SchwartzMap.fourierInv_postcompCLM_apply`: the
   Fourier transform and its inverse commute with postcomposition by a continuous linear map.
-* `SchwartzMap.norm_fourierInv_toL2_eq`: Plancherel's theorem for the inverse Fourier transform.
 * `SchwartzMap.norm_toLp_fourierMultiplierCLM_eq`: Plancherel's theorem for Fourier multipliers,
   `‖𝓕⁻ (w • 𝓕 f)‖_{L²} = ‖w • 𝓕 f‖_{L²}`.
 * `SchwartzMap.sum_sum_norm_toLp_lineDerivOp_lineDerivOp_sq`: the squared `L²` norms of the
@@ -122,6 +135,8 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
 * `SchwartzMap.fourier_cutoffExponential`: its Fourier transform.
 * `SchwartzMap.tendsto_integral_mul_cutoffExponential`: as `ε → 0`, it tends to the exponential
   `φ(0) exp(i ⟪y, ξ⟫)` as a tempered distribution, tested against integrable functions.
+* `MeasureTheory.Integrable.integral_mul_eq_integral_fourierInv_mul_fourier`: Parseval's pairing
+  `∫ g a = ∫ 𝓕⁻ g · 𝓕 a` of an integrable function `g` with a Schwartz function `a`.
 
 ## References
 
@@ -138,8 +153,35 @@ open FourierTransform MeasureTheory
 
 namespace SchwartzMap
 
+section CompactFrequencyDensity
+
+open scoped ENNReal
+
+variable {V X : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+  [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+  [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+  {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- Inverse transforms of compactly supported Schwartz frequency data form a dense subset
+of Bochner `Lᵖ` at every finite exponent at least one. -/
+theorem dense_image_fourierInv_toLp_hasCompactSupport (hp : p ≠ ∞) :
+    Dense ((fun φ : 𝓢(V, X) ↦ (𝓕⁻ φ).toLp p volume) ''
+      {φ : 𝓢(V, X) | HasCompactSupport (φ : V → X)}) := by
+  have hd : DenseRange (fun φ : 𝓢(V, X) ↦ (𝓕⁻ φ).toLp p volume) :=
+    (denseRange_toLpCLM (F := X) hp).comp
+      (fourierCLE ℂ 𝓢(V, X)).symm.surjective.denseRange (toLpCLM ℝ X p volume).continuous
+  exact hd.dense_image (by fun_prop) dense_hasCompactSupport
+
+end CompactFrequencyDensity
+
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F]
+
+/-- The integral of the inverse Fourier transform of a Schwartz function with values in a
+complex Banach space is its value at the origin. -/
+theorem integral_fourierInv_eq_apply_zero [NormedSpace ℂ F] [CompleteSpace F] (f : 𝓢(E, F)) :
+    ∫ x, 𝓕⁻ f x = f 0 := by
+  rw [← Real.fourier_apply_zero, ← SchwartzMap.fourier_coe, fourier_fourierInv_eq]
 
 section NotCompleteSpace
 
@@ -415,6 +457,22 @@ theorem fourierMultiplierCLM_compSubConstCLM [CompleteSpace F] {g : E → ℂ}
   rw [smulLeftCLM_apply_apply hg, fourier_compSubConstCLM_apply, fourier_compSubConstCLM_apply,
     fourierMultiplierCLM_apply, fourier_fourierInv_eq, smulLeftCLM_apply_apply hg, smul_comm]
 
+/-- The transpose `f ↦ 𝓕 (g • 𝓕⁻ f)` of the Fourier multiplier with symbol `g` commutes with
+translations of scalar Schwartz functions: translation becomes the modulation `𝐞 ⟪a, ·⟫` under
+`𝓕⁻`, which `𝓕` turns back into the translation. -/
+theorem fourier_smulLeftCLM_fourierInv_compSubConstCLM {g : E → ℂ}
+    (hg : g.HasTemperateGrowth) (a : E) (f : 𝓢(E, ℂ)) :
+    𝓕 (smulLeftCLM ℂ g (𝓕⁻ (f.compSubConstCLM ℂ a))) =
+      (𝓕 (smulLeftCLM ℂ g (𝓕⁻ f))).compSubConstCLM ℂ a := by
+  ext x
+  have hmod : (fun ξ ↦ g ξ • 𝓕⁻ (fun y ↦ f (y - a)) ξ) =
+      fun ξ ↦ 𝐞 ⟪ξ, a⟫ • (g ξ • 𝓕⁻ (f : E → ℂ) ξ) := by
+    ext ξ
+    rw [TauCeti.fourierInv_comp_sub_const, real_inner_comm, smul_comm]
+  rw [compSubConstCLM_apply, fourier_coe, fourier_coe, smulLeftCLM_apply hg, smulLeftCLM_apply hg,
+    fourierInv_coe, fourierInv_coe, funext (compSubConstCLM_apply f a), hmod,
+    TauCeti.fourier_fourierChar_smul]
+
 /-- The Fourier transform commutes with composition by a linear isometry equivalence:
 `𝓕 (u ∘ A) ξ = 𝓕 u (A ξ)`. -/
 theorem fourier_compCLMOfContinuousLinearEquiv_apply {D : Type*} [NormedAddCommGroup D]
@@ -432,6 +490,13 @@ theorem fourierInv_compCLMOfContinuousLinearEquiv_apply {D : Type*} [NormedAddCo
     𝓕⁻ (compCLMOfContinuousLinearEquiv ℂ A.toContinuousLinearEquiv u) ξ = 𝓕⁻ u (A ξ) := by
   rw [fourierInv_coe, fourierInv_coe, compCLMOfContinuousLinearEquiv_apply]
   exact Real.fourierInv_comp_linearIsometry A u ξ
+
+/-- The inverse Fourier transform of the reflected translate `z ↦ u (x - z)` is the modulated
+Fourier transform: `𝓕⁻ (u (x - ·)) ζ = 𝐞 ⟪ζ, x⟫ • 𝓕 u ζ`. -/
+theorem fourierInv_reflectTranslateCLM_apply (u : 𝓢(E, F)) (x ζ : E) :
+    𝓕⁻ (reflectTranslateCLM ℂ x u) ζ = 𝐞 ⟪ζ, x⟫ • 𝓕 u ζ := by
+  simp [reflectTranslateCLM_apply_eq_compSubConstCLM, fourierInv_apply_eq_fourier_neg,
+    fourier_compSubConstCLM_apply, fourier_compCLMOfContinuousLinearEquiv_apply, real_inner_comm]
 
 /-- The Fourier transform commutes with composition by a linear isometry equivalence:
 `𝓕 (u ∘ A) = (𝓕 u) ∘ A`. -/
@@ -533,7 +598,7 @@ theorem exists_seminorm_fourier_le_sum_seminorm (k : ℕ) :
   have hq : Continuous ((SchwartzMap.seminorm ℂ k 0).comp (fourierCLM ℂ 𝓢(E, F)).toLinearMap) :=
     ((schwartz_withSeminorms ℂ _ _).continuous_seminorm (k, 0)).comp (fourierCLM ℂ _).continuous
   obtain ⟨s, c, -, hc⟩ := Seminorm.bound_sum_of_continuous (schwartz_withSeminorms ℂ _ _) _ hq
-  refine ⟨s, c, c.property, fun g ↦ (hc g).trans_eq ?_⟩
+  refine ⟨s, c, c.val_nonneg, fun g ↦ (hc g).trans_eq ?_⟩
   simp [schwartzSeminormFamily, NNReal.smul_def]
 
 /-- The Fourier transform of a Schwartz function commutes with postcomposition by a continuous
@@ -656,8 +721,7 @@ theorem iteratedFDeriv_fourier_zero_apply (K : 𝓢(E, ℂ)) (n : ℕ) (m : Fin 
         simpa [mul_assoc] using
           VectorFourier.norm_fourierPowSMulRight_le (innerSL ℝ) (K : E → ℂ) v n)
   rw [Real.iteratedFDeriv_fourier (N := n) (fun k _ ↦ K.integrable_pow_mul volume k)
-    K.continuous.aestronglyMeasurable le_rfl, Real.fourier_eq]
-  simp only [inner_zero_right, neg_zero, AddChar.map_zero_eq_one, one_smul]
+    K.continuous.aestronglyMeasurable le_rfl, Real.fourier_apply_zero]
   rw [ContinuousMultilinearMap.integral_apply hint, ← integral_const_mul]
   refine integral_congr_ae (Filter.Eventually.of_forall fun y ↦ ?_)
   simp only [VectorFourier.fourierPowSMulRight_apply, smul_eq_mul, Complex.real_smul,
@@ -713,11 +777,6 @@ end Moments
 
 variable [InnerProductSpace ℂ F] [CompleteSpace F]
 
-/-- **Plancherel's theorem** for the inverse Fourier transform of Schwartz functions. -/
-@[simp]
-theorem norm_fourierInv_toL2_eq (f : 𝓢(E, F)) : ‖(𝓕⁻ f).toLp 2‖ = ‖f.toLp 2‖ := by
-  rw [← norm_fourier_toL2_eq (𝓕⁻ f), FourierTransform.fourier_fourierInv_eq]
-
 /-- **Plancherel for Fourier multipliers.** For a symbol `w` of temperate growth, the `L²` norm
 of the Fourier multiplier `𝓕⁻ (w • 𝓕 f)` of a Schwartz function is the `L²` norm of `w • 𝓕 f`. -/
 theorem norm_toLp_fourierMultiplierCLM_eq {w : E → ℂ} (hw : w.HasTemperateGrowth)
@@ -741,7 +800,7 @@ theorem sum_sum_norm_toLp_lineDerivOp_lineDerivOp_sq {ι : Type*} [Fintype ι]
       ← Real.rpow_mul (integral_nonneg fun _ ↦ by positivity)]
     norm_num
   have hint (g : 𝓢(E, F)) : Integrable (fun ξ ↦ ‖𝓕 g ξ‖ ^ 2) :=
-    ((𝓕 g).memLp 2).integrable_norm_pow two_ne_zero
+    ((𝓕 g).memLp 2 two_ne_zero).integrable_norm_pow two_ne_zero
   simp only [hF]
   simp_rw [← integral_finsetSum _ fun _ _ ↦ hint _]
   rw [← integral_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ hint _]
@@ -752,3 +811,27 @@ theorem sum_sum_norm_toLp_lineDerivOp_lineDerivOp_sq {ι : Type*} [Fintype ι]
     mul_pow, Real.norm_eq_abs, sq_abs, ← hsum, Finset.mul_sum, Finset.sum_mul]
 
 end SchwartzMap
+
+namespace SchwartzMap
+
+/-- In finite dimension, dilation by `c ≠ 0` rescales the Fourier argument by `c⁻¹`
+and the value by the inverse absolute determinant of the dilation. -/
+theorem fourier_dilate_apply {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F] (f : 𝓢(E, F)) {c : ℝ} (hc : c ≠ 0) (y : E) :
+    𝓕 (f.dilate hc) y = |c ^ Module.finrank ℝ E|⁻¹ • 𝓕 f (c⁻¹ • y) := by
+  rw [fourier_coe, f.coe_dilate, TauCeti.fourier_comp_smul, ← fourier_coe]
+
+end SchwartzMap
+
+/-- **Parseval's pairing against a Schwartz function.** For an integrable `g` and a Schwartz
+function `a`, `∫ g a = ∫ 𝓕⁻ g · 𝓕 a`. -/
+theorem MeasureTheory.Integrable.integral_mul_eq_integral_fourierInv_mul_fourier {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E]
+    [BorelSpace E] {g : E → ℂ} (hg : Integrable g) (a : 𝓢(E, ℂ)) :
+    ∫ x, g x * a x = ∫ ξ, 𝓕⁻ g ξ * 𝓕 (a : E → ℂ) ξ := by
+  -- Self-duality of `𝓕⁻` for integrable functions, paired with `𝓕 a`, whose inverse is `a`.
+  have h := hg.integral_bilin_fourierInv_eq (𝓕 a).integrable (.mul ℂ ℂ)
+  simp only [ContinuousLinearMap.mul_apply', ← SchwartzMap.fourierInv_coe,
+    FourierTransform.fourierInv_fourier_eq] at h
+  exact h.symm

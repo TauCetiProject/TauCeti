@@ -83,7 +83,7 @@ theorem IsTriangulable.exists_finite_triangulation_card_ge
       exact Finset.singleton_injective (congrArg Subtype.val hij)
     have hns : ¬ Function.Surjective f := by
       intro hs
-      have hK : K = ⊥ := K.eq_bot_of_surjective_singleton hs
+      have hK : K = ⊥ := K.eq_bot_iff_surjective_singleton.mpr hs
       subst K
       have hsurj : Function.Surjective (e ∘ vertex (⊥ : AbstractSimplicialComplex ι)) :=
         e.surjective.comp vertex_bot_surjective

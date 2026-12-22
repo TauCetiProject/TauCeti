@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.Fourier.Torus.Smooth
 public import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Torus
-import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Basic
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Normed.Lp.Reindex
+import TauCeti.Analysis.SpecificLimits.DyadicSum
 
 /-!
 # Multiplication by smooth functions on periodic Besov spaces

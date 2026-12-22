@@ -9,10 +9,9 @@ public import TauCeti.Analysis.Contour.Winding.Number.Segment.Jump
 public import TauCeti.Analysis.Normed.Module.FilledHull
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import TauCeti.Analysis.Calculus.ContDiff.Approximation
+import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.Closing
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.LocallyConstant
-import TauCeti.Order.Interval.Set.Piecewise
 import TauCeti.Topology.ConnectedComponents
 
 /-!
@@ -45,27 +44,6 @@ namespace TauCeti.Contour
 
 variable {K : Set ℂ} {v z₀ : ℂ} {a b s : ℝ}
 
-/-- A segment `t ↦ v t + z₀` on `[a, b]` whose ends lie in one connected component of the
-complement of a closed set `K` closes up, through that component, to a piecewise-`C¹` closed curve
-on `[a, b + 1]` that follows the segment on `[a, b]` and avoids `K` on `[b, b + 1]`. -/
-private theorem exists_isPiecewiseC1On_eqOn_segment_mapsTo_compl (hK : IsClosed K) (hab : a ≤ b)
-    (hmem : v * b + z₀ ∈ connectedComponentIn Kᶜ (v * a + z₀)) :
-    ∃ Γ : ℝ → ℂ, IsPiecewiseC1On Γ a (b + 1) ∧ Γ a = Γ (b + 1) ∧
-      EqOn Γ (fun t : ℝ ↦ v * t + z₀) (Icc a b) ∧ MapsTo Γ (Icc b (b + 1)) Kᶜ := by
-  obtain ⟨g, hg, hg0, hg1, hgK⟩ :=
-    ((hK.isOpen_compl.joinedIn_of_mem_connectedComponentIn hmem).symm.mono
-      (connectedComponentIn_subset _ _)).exists_contDiff_mapsTo hK.isOpen_compl
-  let Γ : ℝ → ℂ := fun t ↦ if t ≤ b then v * t + z₀ else g (t - b)
-  have hΓg : EqOn Γ (fun t ↦ g (t - b)) (Ici b) := eqOn_ite_le_Ici (by simp [hg0])
-  refine ⟨Γ, (IsPiecewiseC1On.of_contDiffOn
-    ((contDiff_const.mul Complex.ofRealCLM.contDiff).add contDiff_const).contDiffOn).if_le
-    (.of_contDiffOn ((hg.of_le le_top).comp (contDiff_id.sub contDiff_const)).contDiffOn) hab
-    (by linarith) (by simp [hg0]), ?_, fun t ht ↦ ite_eq_left ht.2, fun t ht ↦ ?_⟩
-  · simp only [hΓg (show b ≤ b + 1 by linarith), add_sub_cancel_left, hg1]
-    exact ite_eq_left hab
-  · rw [hΓg ht.1]
-    exact hgK ⟨by linarith [ht.1], by linarith [ht.2]⟩
-
 /-- **A segment crossing a set once has its ends in different components of the complement.**
 Let `K` be closed with `K \ {p}` preconnected, crossed by a straight segment at an interior point
 `p = v · s + z₀` with `K` adherent from both sides of the segment. Then the two endpoints
@@ -78,17 +56,19 @@ theorem notMem_connectedComponentIn_compl_of_isPreconnected_sdiff_singleton (hK 
     (hright : v * s + z₀ ∈ closure (K ∩ {q | ((q - (v * s + z₀)) / v).im < 0})) :
     v * b + z₀ ∉ connectedComponentIn Kᶜ (v * a + z₀) := by
   intro hmem
-  have hv : v ≠ 0 := by rintro rfl; simp at hleft
   set p : ℂ := v * s + z₀
   have hp : p ∈ K := hK.closure_subset (closure_mono inter_subset_left hleft)
-  have hab : a < b := hs.1.trans hs.2
   -- Stage 1: the closed curve Γ = segment ∪ smooth return through `Kᶜ`
   obtain ⟨Γ, hΓpw, hΓclosed, hΓseg, hΓK⟩ :=
-    exists_isPiecewiseC1On_eqOn_segment_mapsTo_compl hK hab.le hmem
+    (IsPiecewiseC1On.of_contDiffOn ((contDiff_const.mul Complex.ofRealCLM.contDiff).add
+      contDiff_const).contDiffOn).exists_isPiecewiseC1On_eqOn_mapsTo_of_joinedIn hK.isOpen_compl
+      ((hK.isOpen_compl.joinedIn_of_mem_connectedComponentIn hmem).symm.mono
+        (connectedComponentIn_subset _ _))
   -- Stage 2: the return avoids p, so the jump formula applies
   have hpg : p ∉ Γ '' Icc b (b + 1) := fun ⟨_, ht, hpt⟩ ↦ hΓK ht (hpt ▸ hp)
-  obtain ⟨r, hr, hjump⟩ := exists_forall_windingNumber_eq_add_one_of_eqOn_segment hΓpw hΓclosed
-    (by linarith : b ≤ b + 1) hΓseg hv hs hpg
+  obtain ⟨r, hr, hjump⟩ :=
+    hΓpw.absolutelyContinuousOnInterval.exists_forall_windingNumber_eq_add_one_of_eqOn_segment
+      hΓclosed (by linarith : b ≤ b + 1) hΓseg hs hpg
   -- Stage 3: winding number is constant on K \ {p} yet jumps — contradiction
   obtain ⟨q₁, ⟨hq₁K, hq₁im⟩, hq₁r⟩ := Metric.mem_closure_iff.mp hleft r hr
   obtain ⟨q₂, ⟨hq₂K, hq₂im⟩, hq₂r⟩ := Metric.mem_closure_iff.mp hright r hr
@@ -97,7 +77,7 @@ theorem notMem_connectedComponentIn_compl_of_isPreconnected_sdiff_singleton (hK 
   have hq₂p : q₂ ≠ p := by rintro rfl; simp at hq₂im
   have hKΓ : K \ {p} ⊆ (Γ '' uIcc a (b + 1))ᶜ := by
     rintro q ⟨hqK, hqp⟩ ⟨t, ht, hqt⟩
-    rw [uIcc_of_le (by linarith : a ≤ b + 1)] at ht
+    rw [uIcc_of_le (by linarith [hs.1, hs.2] : a ≤ b + 1)] at ht
     rcases le_or_gt t b with htb | htb
     · have hΓt : Γ t = v * t + z₀ := hΓseg ⟨ht.1, htb⟩
       have hts : t = s := hseg t ⟨ht.1, htb⟩ (by rw [← hΓt, hqt]; exact hqK)

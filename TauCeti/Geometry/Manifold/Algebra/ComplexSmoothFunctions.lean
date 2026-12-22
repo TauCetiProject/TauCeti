@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Topology.Algebra.Support.Complex
 
 /-!
 # Complex-valued smooth functions on real manifolds
@@ -23,15 +24,21 @@ complexifies to a complex-linear map between complex-valued ones
 (`ContMDiffMap.complexifyLinearMap`), and conjugation is a real algebra involution. Conjugating
 the input and output of a complex-linear map, `f ↦ conj (P (conj f))`, gives a complex-linear map
 (`ContMDiffMap.intrinsicConj`); it fixes exactly the complexifications of real-linear maps
-(`ContMDiffMap.intrinsicConj_eq_self_iff`), so every complex-linear map is `A + i B` with `A`
+(`ContMDiffMap.intrinsicConj_eq_self_iff`), so every complex-linear map `P` is `A + i B` with `A`
 and `B` complexifications
-(`ContMDiffMap.exists_complexifyLinearMap_add_I_smul_complexifyLinearMap_eq`).
+(`ContMDiffMap.exists_complexifyLinearMap_add_I_smul_complexifyLinearMap_eq`), namely of
+`u ↦ Re (P u)` and `u ↦ Im (P u)` on real-valued functions
+(`ContMDiffMap.complexifyLinearMap_re_comp_add_I_smul_complexifyLinearMap_im_comp`).
 Differentiation commutes with real and imaginary parts at every nonzero differentiability
 order. Precomposition with a smooth map is a complex algebra homomorphism
 (`ContMDiffMap.compRightComplexAlgHom`), used to pull back complex-valued differential data.
 For a diffeomorphism it is a complex algebra isomorphism (`Diffeomorph.compRightComplexAlgEquiv`),
 and conjugating by it carries the complex-linear operators on the functions on one manifold to
-those on the other (`Diffeomorph.pushforwardOperator`), functorially in the diffeomorphism.
+those on the other (`Diffeomorph.pushforwardOperator`), functorially in the diffeomorphism. An
+operator is invariant under the pushforward along a self-diffeomorphism exactly when it commutes
+with precomposition by it (`Diffeomorph.pushforwardOperator_eq_self_iff`).
+The complexification of an operator that does not enlarge supports does not enlarge supports
+either (`ContMDiffMap.tsupport_complexifyLinearMap_apply_subset`).
 
 The constructions use Mathlib's pointwise smooth-function ring, `compLeftRingHom`, and
 its continuous real-linear maps `Complex.reCLM`, `Complex.imCLM`, `Complex.ofRealCLM`
@@ -175,6 +182,44 @@ theorem ofReal_apply (f : C^n⟮I, M; ℝ⟯) (x : M) :
     ofReal f x = (f x : ℂ) := by
   rfl
 
+/-- The inclusion of real functions into complex ones does not change the support. -/
+@[simp]
+theorem support_ofReal (f : C^n⟮I, M; ℝ⟯) : Function.support (ofReal f) = Function.support f := by
+  ext x
+  simp
+
+/-- The inclusion of real functions into complex ones does not change the topological support. -/
+@[simp]
+theorem tsupport_ofReal (f : C^n⟮I, M; ℝ⟯) : tsupport (ofReal f) = tsupport f := by
+  rw [tsupport, support_ofReal, tsupport]
+
+/-- The inclusion of real functions into complex ones preserves and reflects compact support. -/
+@[simp]
+theorem hasCompactSupport_ofReal {f : C^n⟮I, M; ℝ⟯} :
+    HasCompactSupport (ofReal f) ↔ HasCompactSupport f := by
+  rw [HasCompactSupport, tsupport_ofReal, HasCompactSupport]
+
+/-- The real part of a compactly supported complex-valued function has compact support: the form of
+`HasCompactSupport.re` for `ContMDiffMap.re`. -/
+theorem hasCompactSupport_re {f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f) :
+    HasCompactSupport f.re :=
+  hf.re
+
+/-- The imaginary part of a compactly supported complex-valued function has compact support: the
+form of `HasCompactSupport.im` for `ContMDiffMap.im`. -/
+theorem hasCompactSupport_im {f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : HasCompactSupport f) :
+    HasCompactSupport f.im :=
+  hf.im
+
+/-- Multiplying a complex-valued function `g` by a real function equal to `1` on the support of `g`
+does not change `g`. -/
+theorem ofReal_mul_eq_self_of_eqOn_one {χ : C^n⟮I, M; ℝ⟯} {g : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hχ : Set.EqOn χ 1 (Function.support g)) : ofReal χ * g = g := by
+  ext x
+  by_cases hx : x ∈ Function.support g
+  · simp [hχ hx]
+  · simp [Function.notMem_support.1 hx]
+
 @[simp]
 theorem ofReal_re (f : C^n⟮I, M; ℝ⟯) : (ofReal f).re = f := by
   ext x
@@ -185,11 +230,36 @@ theorem ofReal_im (f : C^n⟮I, M; ℝ⟯) : (ofReal f).im = 0 := by
   ext x
   simp
 
+/-- Real part of the product of a real-valued and a complex-valued smooth function. -/
+@[simp]
+theorem re_ofReal_mul (f : C^n⟮I, M; ℝ⟯) (g : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    (ofReal f * g).re = f * g.re := by
+  ext x
+  simp
+
+/-- Imaginary part of the product of a real-valued and a complex-valued smooth function. -/
+@[simp]
+theorem im_ofReal_mul (f : C^n⟮I, M; ℝ⟯) (g : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    (ofReal f * g).im = f * g.im := by
+  ext x
+  simp
+
 /-- Inclusion of real-valued functions is injective. -/
 theorem ofReal_injective :
     Function.Injective (ofReal (I := I) (M := M) (n := n)) := by
   intro f g h
   simpa using congrArg re h
+
+/-- **Splitting by a partition of unity on a set.** If real-valued smooth functions `ρ i` add up
+to `1` on a set `K`, then a complex-valued smooth function `g` agrees on `K` with the sum of the
+products `ρ i · g`. -/
+theorem eqOn_sum_mulLeft_ofReal {ι : Type*} (s : Finset ι) (ρ : ι → C^n⟮I, M; ℝ⟯) {K : Set M}
+    (g : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (hρ : ∀ x ∈ K, ∑ i ∈ s, ρ i x = 1) :
+    Set.EqOn g ⇑(∑ i ∈ s, LinearMap.mulLeft ℂ (ofReal (ρ i)) g) K := by
+  intro x hx
+  simp only [coe_sum, Finset.sum_apply, LinearMap.mulLeft_apply, coe_mul, Pi.mul_apply,
+    ofReal_apply, ← Finset.sum_mul]
+  rw [← Complex.ofReal_sum, hρ x hx, Complex.ofReal_one, one_mul]
 
 /-- **Splitting by a partition of unity.** If real-valued smooth functions `ρ i` add up to `1` on a
 set `K` containing the support of a complex-valued smooth function `g`, then `g` is the sum of the
@@ -199,11 +269,9 @@ theorem eq_sum_mulLeft_ofReal {ι : Type*} (s : Finset ι) (ρ : ι → C^n⟮I,
     (hρ : ∀ x ∈ K, ∑ i ∈ s, ρ i x = 1) :
     g = ∑ i ∈ s, LinearMap.mulLeft ℂ (ofReal (ρ i)) g := by
   ext x
-  simp only [coe_sum, Finset.sum_apply, LinearMap.mulLeft_apply, coe_mul, Pi.mul_apply,
-    ofReal_apply, ← Finset.sum_mul]
   by_cases hx : x ∈ K
-  · rw [← Complex.ofReal_sum, hρ x hx, Complex.ofReal_one, one_mul]
-  · rw [Function.notMem_support.1 fun h ↦ hx (hg h), mul_zero]
+  · exact eqOn_sum_mulLeft_ofReal s ρ g hρ hx
+  · simp [Function.notMem_support.1 fun h ↦ hx (hg h)]
 
 /-- Real and imaginary parts reconstruct the original smooth function. -/
 theorem ofReal_re_add_I_smul_im (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
@@ -258,12 +326,11 @@ def conj : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ ≃ₐ[ℝ] C^n⟮I, M; 𝓘(ℝ, 
           fun x ↦ (Complex.conjCLE_apply (f x)).symm⟩
       left_inv f := by ext x; exact star_star (f x)
       right_inv f := by ext x; exact star_star (f x) }
-  commutes' r := by
+  map_smul' r f := by
     ext x
-    -- Mathlib has no application lemmas for compLeftRingHom or the real algebra map.
-    -- Expose their pointwise definitions before simplifying conjugation of a real constant.
-    dsimp [compLeftRingHom, algebraMap, C]
-    exact Complex.conj_ofReal r
+    -- Mathlib has no application lemma for compLeftRingHom; state the pointwise goal directly.
+    change (starRingEnd ℂ) ((r • f) x) = (r : ℂ) * (starRingEnd ℂ) (f x)
+    simp [Complex.real_smul]
 
 @[simp]
 theorem conj_apply (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) : conj f x = star (f x) := by
@@ -410,6 +477,13 @@ theorem complexifyLinearMap_apply (D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮J, N
     complexifyLinearMap D f = ofReal (D f.re) + Complex.I • ofReal (D f.im) :=
   (rfl)
 
+/-- The complexification of the identity is the identity. -/
+@[simp]
+theorem complexifyLinearMap_id :
+    complexifyLinearMap (LinearMap.id : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮I, M; ℝ⟯) = LinearMap.id := by
+  ext1 f
+  exact ofReal_re_add_I_smul_im f
+
 /-- The complexification of `D` extends `D` from real to complex functions. -/
 theorem complexifyLinearMap_ofReal (D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮J, N; ℝ⟯) (u : C^n⟮I, M; ℝ⟯) :
     complexifyLinearMap D (ofReal u) = ofReal (D u) := by
@@ -424,6 +498,17 @@ theorem complexifyLinearMap_apply_eq_zero {D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^
     {f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} (hf : ∀ᶠ y in nhds x, f y = 0) :
     complexifyLinearMap D f x = 0 := by
   simp [hD f.re (hf.mono fun y hy ↦ by simp [hy]), hD f.im (hf.mono fun y hy ↦ by simp [hy])]
+
+/-- **The complexification of a support-preserving operator preserves supports.** If `D` does not
+enlarge the closed support of real-valued functions, as differential operators do, then neither
+does `complexifyLinearMap D` on complex-valued functions. -/
+theorem tsupport_complexifyLinearMap_apply_subset {D : C^n⟮I, M; ℝ⟯ →ₗ[ℝ] C^n⟮I, M; ℝ⟯}
+    (hD : ∀ g, tsupport (D g) ⊆ tsupport g) (f : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    tsupport (complexifyLinearMap D f) ⊆ tsupport f := by
+  refine closure_minimal (fun x hx ↦ by_contra fun hf ↦ hx ?_) (isClosed_tsupport f)
+  refine complexifyLinearMap_apply_eq_zero (fun g hg ↦ ?_) (notMem_tsupport_iff_eventuallyEq.1 hf)
+  exact image_eq_zero_of_notMem_tsupport fun h ↦
+    notMem_tsupport_iff_eventuallyEq.2 hg (hD g h)
 
 /-- The **complex conjugate** `f ↦ conj (P (conj f))` of a complex-linear map `P` between
 complex-valued smooth functions, again complex-linear. This is the intrinsic star of linear maps
@@ -547,6 +632,16 @@ theorem exists_complexifyLinearMap_add_I_smul_complexifyLinearMap_eq
     field_simp
   rw [hA, hB, smul_smul, hI]
   module
+
+/-- **Real and imaginary parts of an operator, explicitly.** Every complex-linear map `P` between
+complex-valued smooth functions is `A + i B` for the complexifications of the real-linear maps
+`A u = Re (P u)` and `B u = Im (P u)` on real-valued functions `u`. -/
+theorem complexifyLinearMap_re_comp_add_I_smul_complexifyLinearMap_im_comp
+    (P : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^n⟮J, N; 𝓘(ℝ, ℂ), ℂ⟯) :
+    complexifyLinearMap (re ∘ₗ P.restrictScalars ℝ ∘ₗ ofReal.toLinearMap) +
+      Complex.I • complexifyLinearMap (im ∘ₗ P.restrictScalars ℝ ∘ₗ ofReal.toLinearMap) = P :=
+  linearMap_ext_ofReal fun u ↦ by
+    simpa [complexifyLinearMap_ofReal] using ofReal_re_add_I_smul_im (P (ofReal u))
 
 variable {U V : TopologicalSpace.Opens M}
 
@@ -714,5 +809,17 @@ theorem pushforwardOperator_trans {E'' H'' P : Type*} [NormedAddCommGroup E''] [
     pushforwardOperator (Φ.trans Ψ) = (pushforwardOperator Φ).trans (pushforwardOperator Ψ) := by
   ext P u x
   simp [compRightComplexAlgEquiv_trans]
+
+/-- An operator is invariant under the pushforward along `Φ` exactly when it commutes with
+precomposition by `Φ`: `P (u ∘ Φ) = (P u) ∘ Φ` for every `u`. -/
+theorem pushforwardOperator_eq_self_iff (Φ : M ≃ₘ^n⟮I, I⟯ M)
+    {P : Module.End ℂ C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯} :
+    pushforwardOperator Φ P = P ↔
+      ∀ u, P (compRightComplexAlgEquiv Φ u) = compRightComplexAlgEquiv Φ (P u) := by
+  refine ⟨fun h u ↦ ContMDiffMap.ext fun x ↦ ?_, fun h ↦ LinearMap.ext fun u ↦
+    ContMDiffMap.ext fun y ↦ ?_⟩
+  · conv_rhs => rw [compRightComplexAlgEquiv_apply, ← h, pushforwardOperator_apply_apply,
+      Φ.symm_apply_apply]
+  · rw [pushforwardOperator_apply_apply, h, compRightComplexAlgEquiv_apply, Φ.apply_symm_apply]
 
 end Diffeomorph

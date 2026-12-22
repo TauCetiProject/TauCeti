@@ -35,6 +35,8 @@ cohomology with constant coefficients along `f`.
 * `TopCat.isSheaf_locallyConstantAlgCatPresheaf`: locally constant functions glue.
 * `TopCat.locallyConstantAlgCatPresheaf_comp_forget₂`: forgetting the algebra structure gives the
   presheaf of rings `TopCat.locallyConstantRingCatPresheaf X R`.
+* `TopCat.Hom.locallyConstantAlgCatComap_id`, `TopCat.Hom.locallyConstantAlgCatComap_comp`:
+  composing with continuous maps is functorial.
 -/
 
 public section
@@ -102,5 +104,22 @@ theorem Hom.locallyConstantAlgCatComap_app_apply (U : (Opens Y)ᵒᵖ)
     (g : LocallyConstant U.unop R) :
     (f.locallyConstantAlgCatComap R).app U g = g.comap (f.hom.restrictPreimage U.unop) :=
   (rfl)
+
+/-- Composing with the identity is the canonical identification `𝟙_* R_X ≅ R_X`. -/
+theorem Hom.locallyConstantAlgCatComap_id :
+    Hom.locallyConstantAlgCatComap R (𝟙 X) =
+      (Presheaf.Pushforward.id (locallyConstantAlgCatPresheaf X R)).inv := by
+  ext U g
+  rfl
+
+/-- Composing with `f ≫ g` is composing with `g` and then with `f`:
+`R_Z ⟶ g_* R_Y ⟶ g_* f_* R_X ≅ (f ≫ g)_* R_X`. -/
+theorem Hom.locallyConstantAlgCatComap_comp {Z : TopCat.{u}} (g : Y ⟶ Z) :
+    Hom.locallyConstantAlgCatComap R (f ≫ g) =
+      g.locallyConstantAlgCatComap R ≫
+        (Presheaf.pushforward (AlgCat.{u} R) g).map (f.locallyConstantAlgCatComap R) ≫
+          (Presheaf.Pushforward.comp f g (locallyConstantAlgCatPresheaf X R)).inv := by
+  ext U h
+  rfl
 
 end TopCat

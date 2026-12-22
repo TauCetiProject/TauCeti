@@ -18,16 +18,15 @@ import Mathlib.Tactic.NormNum.RealSqrt
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Bounds
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.Units.Basic
 import TauCeti.NumberTheory.NumberField.Units.Elimination.GoldenRatio
 import TauCeti.NumberTheory.NumberField.Units.Regulator.Basic
-import TauCeti.NumberTheory.NumberField.Units.Torsion
 import TauCeti.NumberTheory.LSeries.Zeta.Mul
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 import TauCeti.NumberTheory.LSeries.Quadratic.Character
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.Quadratic.TotalRamification
 import TauCeti.NumberTheory.NumberField.Quadratic.Units
-import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
@@ -110,6 +109,7 @@ public section
 open Filter IsDedekindDomain Ideal Module NumberField NumberField.InfinitePlace
 open TauCeti.IdealArithmeticFunction TauCeti.Multiquadratic
 open scoped ComplexOrder NumberField Real Topology
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.NumberField
 
@@ -124,19 +124,18 @@ variable {p : ℕ} [hp : Fact p.Prime]
 /-- The local Euler factor at a prime `p` that splits in a quadratic field: two primes above `p`,
 each of norm `p`. -/
 private theorem normCoeff_one_apply_prime_pow_of_split (hK : finrank ℚ K = 2) (k : ℕ)
-    (h : fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) p = 1) :
+    (h : fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = 1) :
     normCoeff K 1 (p ^ k) = ∑ i ∈ Finset.range (k + 1),
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) p : ℤ) : ℂ) ^ i := by
+      ((fundamentalDiscriminantChar (discr K)
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p : ℤ) : ℂ) ^ i := by
   classical
   obtain ⟨𝔭, 𝔮, hne, hT⟩ := Set.ncard_eq_two.mp
     ((fundamentalDiscriminantChar_discr_eq_one_iff hK p).mp h)
   have h𝔭 : 𝔭 ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) := hT ▸ Set.mem_insert _ _
   have h𝔮 : 𝔮 ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) := hT ▸ by simp
   have := h𝔭.1; have := h𝔭.2; have := h𝔮.1; have := h𝔮.2
-  have hsplit : ((span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K)).ncard = finrank ℚ K := by
-    rw [hT, Set.ncard_pair hne, hK]
-  have hN𝔭 := absNorm_eq_of_ncard_primesOver_eq_finrank 𝔭 hsplit
-  have hN𝔮 := absNorm_eq_of_ncard_primesOver_eq_finrank 𝔮 hsplit
+  have hN𝔭 := absNorm_eq_of_fundamentalDiscriminantChar_discr_ne_neg_one hK p 𝔭 (by rw [h]; decide)
+  have hN𝔮 := absNorm_eq_of_fundamentalDiscriminantChar_discr_ne_neg_one hK p 𝔮 (by rw [h]; decide)
   rw [← heightOneSpectrumOfLiesOver_asIdeal p 𝔭] at hN𝔭
   rw [← heightOneSpectrumOfLiesOver_asIdeal p 𝔮] at hN𝔮
   have hne' : heightOneSpectrumOfLiesOver p 𝔭 ≠ heightOneSpectrumOfLiesOver p 𝔮 :=
@@ -156,19 +155,16 @@ private theorem normCoeff_one_apply_prime_pow_of_split (hK : finrank ℚ K = 2) 
 /-- The local Euler factor at a prime `p` that is inert in a quadratic field: a single prime above
 `p`, of norm `p ^ 2`. -/
 private theorem normCoeff_one_apply_prime_pow_of_inert (hK : finrank ℚ K = 2) (k : ℕ)
-    (h : fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) p = -1) :
+    (h : fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p = -1) :
     normCoeff K 1 (p ^ k) = ∑ i ∈ Finset.range (k + 1),
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) p : ℤ) : ℂ) ^ i := by
+      ((fundamentalDiscriminantChar (discr K)
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p : ℤ) : ℂ) ^ i := by
   classical
-  obtain ⟨hunram, hone⟩ := (fundamentalDiscriminantChar_discr_eq_neg_one_iff hK p).mp h
-  obtain ⟨𝔭, hT⟩ := Set.ncard_eq_one.mp hone
+  obtain ⟨𝔭, hT⟩ := Set.ncard_eq_one.mp
+    ((fundamentalDiscriminantChar_discr_eq_neg_one_iff hK p).mp h).2
   have h𝔭 : 𝔭 ∈ (span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K) := hT ▸ rfl
   have := h𝔭.1; have := h𝔭.2
-  have he : 𝔭.ramificationIdx ℤ = 1 :=
-    (Algebra.isUnramifiedIn_iff_forall_ramificationIdx_eq_one.mp
-      (by simpa [hp.out] using hunram)) 𝔭 inferInstance
-  have hN : absNorm 𝔭 = p ^ 2 := by
-    rw [absNorm_eq_pow_finrank_of_primesOver_eq_singleton 𝔭 hT he, hK]
+  have hN := absNorm_eq_sq_of_fundamentalDiscriminantChar_discr_eq_neg_one hK p 𝔭 h
   rw [normCoeff_apply_prime_pow_eq_localArithmeticFactor isMultiplicative_one hp.out _
     (eq_heightOneSpectrumOfLiesOver_of_primesOver_eq_singleton 𝔭 hT), h, Int.cast_neg,
     Int.cast_one, neg_one_geom_sum]
@@ -188,9 +184,11 @@ private theorem normCoeff_one_apply_prime_pow_of_inert (hK : finrank ℚ K = 2) 
 number of integral ideals of norm `p ^ k` is `∑_{i ≤ k} χ_D(p) ^ i`. -/
 private theorem normCoeff_one_apply_prime_pow (hK : finrank ℚ K = 2) (k : ℕ) :
     normCoeff K 1 (p ^ k) = ∑ i ∈ Finset.range (k + 1),
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) p : ℤ) : ℂ) ^ i := by
+      ((fundamentalDiscriminantChar (discr K)
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p : ℤ) : ℂ) ^ i := by
   classical
-  rcases fundamentalDiscriminantChar_isQuadratic (isFundamentalDiscr_discr hK) p with h | h | h
+  rcases fundamentalDiscriminantChar_isQuadratic
+    (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) p with h | h | h
   · -- `p` ramifies: a single prime above `p`, of norm `p`.
     have hram := (fundamentalDiscriminantChar_discr_eq_zero_iff hK p).mp h
     obtain ⟨𝔭, _, _⟩ := (inferInstance : Nonempty ((span {(p : ℤ)} : Ideal ℤ).primesOver (𝓞 K)))
@@ -217,7 +215,7 @@ convolution `DirichletCharacter.zetaMul` of the constant function `1` with the c
 `χ_D` of the discriminant `D` of `K`. -/
 theorem normCoeff_one_eq_zetaMul :
     normCoeff K 1 = DirichletCharacter.zetaMul
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) := by
   refine (ArithmeticFunction.IsMultiplicative.eq_iff_eq_on_prime_powers _
     isMultiplicative_one.normCoeff _
@@ -233,7 +231,8 @@ discriminant `D`, the number `dedekindZetaCoeff K n` of ideals of `𝓞 K` of no
 `∑_{d ∣ n} χ_D(d)`. -/
 theorem dedekindZetaCoeff_eq_sum_divisors {n : ℕ} (hn : n ≠ 0) :
     (dedekindZetaCoeff K n : ℤ) =
-      ∑ d ∈ n.divisors, fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK) d := by
+      ∑ d ∈ n.divisors, fundamentalDiscriminantChar (discr K)
+        (@isFundamentalDiscr_discr K _ _ ⟨hK⟩) d := by
   have h := congr($(normCoeff_one_eq_zetaMul hK) n)
   simp only [normCoeff_one_apply, hn, ↓reduceIte] at h
   apply Int.cast_injective (α := ℂ)
@@ -257,15 +256,16 @@ theorem dedekindZetaCoeff_le_card_divisors {n : ℕ} (hn : n ≠ 0) :
 `B (B + 1) / 2` nonzero integral ideals of norm at most `x`, where `B = ⌊x⌋₊`. -/
 theorem two_mul_card_idealsLE_le (x : ℝ) : 2 * (idealsLE K x).card ≤ ⌊x⌋₊ * (⌊x⌋₊ + 1) := by
   classical
-  have hsum : (idealsLE K x).card = ∑ n ∈ Finset.range (⌊x⌋₊ + 1), (normFiber K n).card := by
-    have h := idealSummatory_eq_sum_range_normFiber K (fun _ ↦ 1) x
+  have hsum : (idealsLE K x).card =
+      ∑ n ∈ Finset.range (⌊x⌋₊ + 1), (Ideal.absNormFiber (𝓞 K) n).card := by
+    have h := idealSummatory_eq_sum_range_absNormFiber K (fun _ ↦ 1) x
     rw [idealSummatory_apply] at h
     simpa only [Finset.card_eq_sum_ones] using h
   -- There are at most `n` ideals of norm `n`, so at most `∑_{n ≤ ⌊x⌋} n` in all.
-  have hfib (n : ℕ) : (normFiber K n).card ≤ n := by
+  have hfib (n : ℕ) : (Ideal.absNormFiber (𝓞 K) n).card ≤ n := by
     rcases eq_or_ne n 0 with rfl | hn
-    · simp [normFiber_zero]
-    · rw [card_normFiber_eq_dedekindZetaCoeff K hn]
+    · simp [Ideal.absNormFiber_zero]
+    · rw [card_absNormFiber_eq_dedekindZetaCoeff K hn]
       exact (dedekindZetaCoeff_le_card_divisors hK hn).trans (Nat.card_divisors_le_self n)
   have hle := Finset.sum_le_sum fun n (_ : n ∈ Finset.range (⌊x⌋₊ + 1)) ↦ hfib n
   have hgauss := Finset.sum_range_id_mul_two (⌊x⌋₊ + 1)
@@ -277,7 +277,7 @@ half-plane `Re s > 1`, where `χ_D` is the complex quadratic character of the di
 of `K`. -/
 theorem dedekindZeta_eq_riemannZeta_mul_LFunction {s : ℂ} (hs : 1 < s.re) :
     dedekindZeta K s = riemannZeta s * DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) s := by
   rw [dedekindZeta_eq_LSeries_normCoeff_one, normCoeff_one_eq_zetaMul hK,
     DirichletCharacter.LSeries_zetaMul _ hs]
@@ -287,10 +287,10 @@ theorem dedekindZeta_eq_riemannZeta_mul_LFunction {s : ℂ} (hs : 1 < s.re) :
 `L`-function of the complex quadratic character `χ_D` of the discriminant `D` of `K`. -/
 theorem dedekindZeta_residue_eq_LFunction_one :
     (dedekindZeta_residue K : ℂ) = DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) 1 := by
   set χ : DirichletCharacter ℂ (discr K).natAbs :=
-    (fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+    (fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
       (Int.castRingHom ℂ)
   -- As `s → 1⁺`, `(s - 1) ζ(s) → 1` and `L(s, χ) → L(1, χ)`, while `(s - 1) ζ_K(s) → ρ`.
   have hζ := TauCeti.tendsto_sub_one_mul_riemannZeta_nhdsGT
@@ -310,7 +310,7 @@ theorem dedekindZeta_residue_eq_LFunction_one :
 discriminant `D` of a quadratic field `K`. -/
 theorem LFunction_one_pos :
     0 < DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) 1 :=
   DirichletCharacter.LFunction_apply_one_pos
     ((fundamentalDiscriminantChar_isQuadratic _).comp _)
@@ -328,7 +328,7 @@ of `K`, `w` is the number of units of `𝓞 K` and `χ_D` is the complex quadrat
 `D`. -/
 theorem classNumber_eq_card_units_mul_LFunction_one :
     (classNumber K : ℂ) = Nat.card (𝓞 K)ˣ * √|(discr K : ℝ)| * DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) 1 / (2 * π) := by
   -- The signature is `(0, 1)`, the regulator is `1` and every unit is a root of unity.
   have hc : nrComplexPlaces K = 1 := by
@@ -352,7 +352,7 @@ discriminant `D`, then `L(1, χ_D)` is the real number `2π h / (w √|D|)`, whe
 number of `K` and `w` is the number of units of `𝓞 K`. -/
 theorem LFunction_one_eq_two_mul_pi_mul_classNumber_div :
     DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) 1 =
       ((2 * π * classNumber K / (Nat.card (𝓞 K)ˣ * √|(discr K : ℝ)|) : ℝ) : ℂ) := by
   have hD : (√|(discr K : ℝ)| : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (sqrt_abs_cast_discr_pos K).ne'
@@ -368,7 +368,7 @@ theorem LFunction_one_eq_two_mul_pi_mul_classNumber_div :
 `L(1, χ_D)`. This is the class number formula with the number of units bounded below by `2`. -/
 theorem sqrt_mul_LFunction_one_re_div_le_classNumber :
     √|(discr K : ℝ)| * (DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) 1).re / π ≤ classNumber K := by
   have hD : 0 < √|(discr K : ℝ)| := sqrt_abs_cast_discr_pos K
   have hw : (2 : ℝ) ≤ Nat.card (𝓞 K)ˣ := by
@@ -387,7 +387,7 @@ theorem sqrt_mul_LFunction_one_re_div_le_classNumber :
 quadratic of discriminant `D`, then `π / (3 √|D|) ≤ Re L(1, χ_D)` (attained at `D = -3`). -/
 theorem pi_div_three_mul_sqrt_le_LFunction_one_re :
     π / (3 * √|(discr K : ℝ)|) ≤ (DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) 1).re := by
   have hD : 0 < √|(discr K : ℝ)| := sqrt_abs_cast_discr_pos K
   have hw_pos : (0 : ℝ) < Nat.card (𝓞 K)ˣ := by
@@ -404,7 +404,7 @@ theorem pi_div_three_mul_sqrt_le_LFunction_one_re :
 `h = 3 √3 L(1, χ_{-3}) / π`. -/
 theorem classNumber_eq_LFunction_one_of_discr_eq_neg_three (h3 : discr K = -3) :
     (classNumber K : ℂ) = 3 * √3 * DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) 1 / π := by
   rw [classNumber_eq_card_units_mul_LFunction_one hK,
     Units.card_units_of_isTotallyComplex_of_discr hK]
@@ -417,7 +417,7 @@ theorem classNumber_eq_LFunction_one_of_discr_eq_neg_three (h3 : discr K = -3) :
 `h = 4 L(1, χ_{-4}) / π`. -/
 theorem classNumber_eq_LFunction_one_of_discr_eq_neg_four (h4 : discr K = -4) :
     (classNumber K : ℂ) = 4 * DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) 1 / π := by
   have hs : √|((-4 : ℤ) : ℝ)| = 2 := by norm_num
   rw [classNumber_eq_card_units_mul_LFunction_one hK,
@@ -430,7 +430,7 @@ theorem classNumber_eq_LFunction_one_of_discr_eq_neg_four (h4 : discr K = -4) :
 other discriminant `D` has two units, so `h = √|D| L(1, χ_D) / π`. -/
 theorem classNumber_eq_LFunction_one_of_discr_ne (h3 : discr K ≠ -3) (h4 : discr K ≠ -4) :
     (classNumber K : ℂ) = √|(discr K : ℝ)| * DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) 1 / π := by
   rw [classNumber_eq_card_units_mul_LFunction_one hK,
     Units.card_units_of_isTotallyComplex_of_discr hK]
@@ -479,7 +479,7 @@ its regulator. -/
 theorem classNumber_mul_regulator_eq_LFunction_one :
     (classNumber K : ℂ) * NumberField.Units.regulator K =
       √|(discr K : ℝ)| * DirichletCharacter.LFunction
-        ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+        ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
           (Int.castRingHom ℂ)) 1 / 2 := by
   have hr : nrRealPlaces K = 2 := (IsTotallyReal.finrank (K := K)).symm.trans hK
   obtain ⟨v⟩ := (inferInstance : Nonempty (InfinitePlace K))
@@ -496,7 +496,7 @@ theorem classNumber_mul_regulator_eq_LFunction_one :
 discriminant `D`, then `L(1, χ_D)` is the real number `2 h R / √|D|`. -/
 theorem LFunction_one_eq_two_mul_classNumber_mul_regulator_div :
     DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) 1 =
       ((2 * classNumber K * NumberField.Units.regulator K / √|(discr K : ℝ)| : ℝ) : ℂ) := by
   have hD : (√|(discr K : ℝ)| : ℂ) ≠ 0 :=
@@ -512,7 +512,7 @@ quadratic number field of discriminant `D`, then `2 log φ / √|D| ≤ Re L(1, 
 `ℚ(√5)`). -/
 theorem two_mul_log_goldenRatio_div_sqrt_le_LFunction_one_re :
     2 * Real.log Real.goldenRatio / √|(discr K : ℝ)| ≤ (DirichletCharacter.LFunction
-      ((fundamentalDiscriminantChar (discr K) (isFundamentalDiscr_discr hK)).ringHomComp
+      ((fundamentalDiscriminantChar (discr K) (@isFundamentalDiscr_discr K _ _ ⟨hK⟩)).ringHomComp
         (Int.castRingHom ℂ)) 1).re := by
   rcases lt_trichotomy (discr K) 0 with hd | hd | hd
   · have : IsTotallyComplex K := IsTotallyComplex.of_discr_lt_zero hd hK

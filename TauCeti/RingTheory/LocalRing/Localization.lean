@@ -38,6 +38,8 @@ kernel.
   ring `S` to its localization at its maximal ideal.
 * `IsLocalization.AtPrime.isLocalHom_lift`: the lift of a homomorphism to a local ring along the
   localization at a prime mapped into the maximal ideal is local.
+* `IsLocalization.AtPrime.exists_algebra_isScalarTower_isLocalHom`: a field `R`-algebra whose
+  structure map has kernel `p` is a local algebra over the localization of `R` at `p`.
 * `IsLocalization.AtPrime.isLocalHom_algebraMap_of_liesOver` and
   `Localization.AtPrime.isLocalHom_algebraMap_of_liesOver`: if `q` lies over `maximalIdeal R`, the
   algebra map from `R` to a localization at `q` is local.
@@ -88,6 +90,20 @@ theorem isLocalHom_lift {ψ : R →+* T} (hψ : ∀ y : p.primeCompl, IsUnit (ψ
   refine ((local_hom_tfae _).out 1 3).mpr ?_
   rw [← map_eq_maximalIdeal p S, Ideal.map_map, IsLocalization.lift_comp]
   exact Ideal.map_le_iff_le_comap.mpr hp
+
+/-- Let `F` be a field `R`-algebra whose structure map has kernel the prime `p`. Then `F` is an
+algebra over the localization `S` of `R` at `p`, compatibly with its `R`-algebra structure, and the
+structure map `S →+* F` is local. -/
+theorem exists_algebra_isScalarTower_isLocalHom (F : Type*) [Field F] [Algebra R F]
+    (hp : RingHom.ker (algebraMap R F) = p) :
+    ∃ _ : Algebra S F, IsScalarTower R S F ∧ IsLocalHom (algebraMap S F) := by
+  subst hp
+  -- The structure map inverts the complement of its kernel, so it lifts to `S`.
+  have hunit (s : (RingHom.ker (algebraMap R F)).primeCompl) : IsUnit (algebraMap R F s) :=
+    isUnit_iff_ne_zero.mpr fun hs ↦ s.property (RingHom.mem_ker.mpr hs)
+  let : Algebra S F := (IsLocalization.lift hunit).toAlgebra
+  exact ⟨this, .of_algebraMap_eq fun r ↦ (IsLocalization.lift_eq hunit r).symm,
+    isLocalHom_lift _ hunit fun r hr ↦ by simp [RingHom.mem_ker.mp hr]⟩
 
 /-- If `q` is a prime ideal of an `R`-algebra `S` lying over the maximal ideal of the local ring
 `R`, then the algebra map from `R` to any localization `T` of `S` at `q` is local. -/

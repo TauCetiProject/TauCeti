@@ -89,28 +89,6 @@ private theorem tricomiIncompleteGamma_ofReal_ne_zero_of_eq_neg_natCast {x : ℝ
   rw [ha, ofReal_neg, ofReal_natCast, tricomiIncompleteGamma_neg_natCast]
   exact pow_ne_zero _ (ofReal_ne_zero.2 hx)
 
-/-- For `x < 0`, the real sum `∑ (−x)ᵏ / (k! (a + k))` is strictly decreasing in `a` on each
-interval `−(k + 1) < a < −k`: every term is a positive multiple of `1 / (a + j)`, and `a + j` keeps
-its sign there. -/
-private theorem hasSum_lt_of_mem_Ioo {x : ℝ} (hx : x < 0) {k : ℕ} {a b : ℝ}
-    (ha : a ∈ Ioo (-(k + 1 : ℝ)) (-k)) (hb : b ∈ Ioo (-(k + 1 : ℝ)) (-k)) (hab : a < b)
-    {sa sb : ℝ} (hsa : HasSum (fun j : ℕ => (-x) ^ j / (j ! * (a + j))) sa)
-    (hsb : HasSum (fun j : ℕ => (-x) ^ j / (j ! * (b + j))) sb) : sb < sa := by
-  have hlt : ∀ j : ℕ, (-x) ^ j / (j ! * (b + j)) < (-x) ^ j / (j ! * (a + j)) := fun j => by
-    have hp : 0 < (a + j) * (b + j) := by
-      rcases le_or_gt j k with hj | hj
-      · have hj' : (j : ℝ) ≤ k := by exact_mod_cast hj
-        exact mul_pos_of_neg_of_neg (by linarith [ha.2]) (by linarith [hb.2])
-      · have hj' : (k : ℝ) + 1 ≤ j := by exact_mod_cast hj
-        exact mul_pos (by linarith [ha.1]) (by linarith [hb.1])
-    have hpow : 0 < (-x) ^ j := pow_pos (by linarith) j
-    rw [← sub_neg, show (-x) ^ j / (j ! * (b + j)) - (-x) ^ j / (j ! * (a + j)) =
-        (-x) ^ j / j ! * ((a - b) / ((a + j) * (b + j))) by
-      field_simp [left_ne_zero_of_mul hp.ne', right_ne_zero_of_mul hp.ne']
-      ring]
-    exact mul_neg_of_pos_of_neg (by positivity) (div_neg_of_neg_of_pos (by linarith) hp)
-  exact hasSum_lt (fun j => (hlt j).le) (hlt 0) hsb hsa
-
 /-- `a ↦ Re γ*(a, x)` is continuous on `ℝ`. -/
 private theorem continuous_re_tricomi_left (x : ℝ) :
     Continuous fun b : ℝ => (tricomiIncompleteGamma b x).re :=
@@ -160,9 +138,13 @@ private theorem eq_of_tricomiIncompleteGamma_eq_zero_of_mem_Ioo {x : ℝ} (hx : 
       hasSum_Gamma_mul_re_tricomiIncompleteGamma_ofReal (Real.ne_neg_natCast_of_mem_Ioo hc) x
     rwa [hc0, zero_re, mul_zero] at h
   rcases lt_trichotomy a b with h | h | h
-  · exact absurd (hasSum_lt_of_mem_Ioo hx ha hb h (hsum a ha ha0) (hsum b hb hb0)) (lt_irrefl 0)
+  · exact absurd (hasSum_tricomiIncompleteGamma_series_lt_of_mem_Ioo hx ha hb h
+      (hsum a ha ha0) (hsum b hb hb0))
+      (lt_irrefl 0)
   · exact h
-  · exact absurd (hasSum_lt_of_mem_Ioo hx hb ha h (hsum b hb hb0) (hsum a ha ha0)) (lt_irrefl 0)
+  · exact absurd (hasSum_tricomiIncompleteGamma_series_lt_of_mem_Ioo hx hb ha h
+      (hsum b hb hb0) (hsum a ha ha0))
+      (lt_irrefl 0)
 
 /-- For `x < 0` and `k : ℕ`, Tricomi's function `γ*(·, x)` has exactly one zero in the interval
 `−(k + 1) < a < −k`. -/

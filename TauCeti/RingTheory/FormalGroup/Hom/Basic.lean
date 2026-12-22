@@ -12,7 +12,7 @@ public import TauCeti.RingTheory.MvPowerSeries.Substitution
 import Mathlib.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.MvPowerSeries.Equiv
 public import TauCeti.RingTheory.PowerSeries.Substitution
-import TauCeti.RingTheory.PowerSeries.SubstInv
+import TauCeti.RingTheory.PowerSeries.Subst.Inv
 
 /-!
 # Homomorphisms and isomorphisms of formal group laws
@@ -48,6 +48,7 @@ series, commuting with `FormalGroup.homDefect` (`FormalGroup.map_homDefect`):
 isomorphisms between `F` and `G` to ones between `F.map φ` and `G.map φ`, compatibly with
 identities, composition, inverses and strictness. Base change along the identity ring
 homomorphism does nothing, and successive base changes agree with base change along the composite.
+`TauCeti.FormalGroupIso.ofEq` identifies equal endpoint laws by the identity coordinate.
 
 The bundles `TauCeti.FormalGroupHom`, `TauCeti.FormalGroupIso`, and
 `TauCeti.FormalGroupIso.IsStrict` are adapted from Wenrong Zou's Mathlib PR #38213
@@ -242,7 +243,7 @@ theorem coeff_subst_sub_subst_of_degree_le {τ : Type*} {x y z w : MvPowerSeries
   have hb₀ : ∀ i, constantCoeff (![y, w] i) = 0 := fun i ↦ by fin_cases i; exacts [hy, hw]
   rw [MvPowerSeries.coeff_subst_sub_subst_of_degree_le _ ha₀ hb₀
     (fun i ↦ by fin_cases i; exacts [hxy, hzw]) he,
-    Fin.sum_univ_two, G.lin_coeff_X, G.lin_coeff_Y, one_mul, one_mul]
+    Fin.sum_univ_two, G.lin_coeff_X, G.lin_coeff_Y, one_smul, one_smul]
   rfl
 
 variable (G) in
@@ -702,6 +703,32 @@ theorem refl_toHom (F : FormalGroup R) : (refl F).toHom = FormalGroupHom.id F :=
 @[simp]
 theorem refl_invHom (F : FormalGroup R) : (refl F).invHom = FormalGroupHom.id F := (rfl)
 
+/-- Equal formal group laws are isomorphic by the identity coordinate. -/
+noncomputable def ofEq (h : F = G) : FormalGroupIso F G := h ▸ refl F
+
+/-- Transport along reflexivity is the identity formal group isomorphism. -/
+@[simp]
+theorem ofEq_rfl : ofEq (rfl : F = F) = refl F := by rfl
+
+/-- The forward series of the isomorphism induced by equality is `X`. -/
+@[simp]
+theorem ofEq_toHom_toPowerSeries (h : F = G) : (ofEq h).toHom.toPowerSeries = PowerSeries.X := by
+  cases h
+  rw [ofEq_rfl, refl_toHom, FormalGroupHom.id_toPowerSeries]
+
+/-- The inverse series of the isomorphism induced by equality is `X`. -/
+@[simp]
+theorem ofEq_invHom_toPowerSeries (h : F = G) : (ofEq h).invHom.toPowerSeries = PowerSeries.X := by
+  cases h
+  rw [ofEq_rfl, refl_invHom, FormalGroupHom.id_toPowerSeries]
+
+/-- Reversing the isomorphism induced by equality reverses the equality. -/
+@[simp]
+theorem ofEq_symm (h : F = G) : (ofEq h).symm = ofEq h.symm := by
+  apply ext
+  apply FormalGroupHom.ext
+  simp only [symm_toHom, ofEq_invHom_toPowerSeries, ofEq_toHom_toPowerSeries]
+
 /-- The inverse followed by the forward map is the identity homomorphism. -/
 @[simp]
 theorem toHom_comp_invHom (f : FormalGroupIso F G) :
@@ -759,6 +786,13 @@ theorem symm_trans_self (f : FormalGroupIso F G) : f.symm.trans f = refl G := by
   ext
   simp
 
+/-- Composing equality-induced isomorphisms gives the isomorphism of the transitive equality. -/
+@[simp]
+theorem ofEq_trans (h : F = G) (k : G = H) : (ofEq h).trans (ofEq k) = ofEq (h.trans k) := by
+  cases h
+  cases k
+  simp only [ofEq_rfl, refl_trans]
+
 /-- Composition of formal group isomorphisms is associative. -/
 theorem trans_assoc (f : FormalGroupIso F G) (g : FormalGroupIso G H)
     (h : FormalGroupIso H K) : (f.trans g).trans h = f.trans (g.trans h) := by
@@ -766,6 +800,10 @@ theorem trans_assoc (f : FormalGroupIso F G) (g : FormalGroupIso G H)
   simp only [trans_toHom, FormalGroupHom.comp_assoc]
 
 instance (F : FormalGroup R) : (refl F).IsStrict where
+  coeff_one := by simp
+
+/-- The isomorphism induced by equality is strict because its forward series is `X`. -/
+instance instIsStrictOfEq (h : F = G) : (ofEq h).IsStrict where
   coeff_one := by simp
 
 instance (f : FormalGroupIso F G) [f.IsStrict] : f.symm.IsStrict where

@@ -125,6 +125,7 @@ theorem indFDRepUnit_injective (A : FDRep k S) : Function.Injective (indFDRepUni
       (indFDRepForgetIso A).hom.hom (indFDRepUnit A b) :=
     congrArg (indFDRepForgetIso A).hom.hom hab
   rw [indFDRepUnit_apply, indFDRepUnit_apply] at h
-  exact Representation.IndV.mk_one_injective S ((forget₂ (FDRep k S) (Rep k S)).obj A).ρ h
+  exact Representation.IndV.mk_one_injective S.subtype_injective
+    ((forget₂ (FDRep k S) (Rep k S)).obj A).ρ h
 
 end FDRep

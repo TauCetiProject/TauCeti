@@ -8,8 +8,8 @@ module
 public import Mathlib.CategoryTheory.Functor.KanExtension.Pointwise
 public import Mathlib.CategoryTheory.Limits.Final
 public import Mathlib.CategoryTheory.Monoidal.DayConvolution.DayFunctor
-public import Mathlib.Data.Fintype.Sort
 public import TauCeti.CategoryTheory.FiniteBijection
+public import TauCeti.GroupTheory.Perm.Shuffle
 
 /-!
 # Shuffles and the wedge formula for left Kan extensions along the block sum
@@ -73,19 +73,20 @@ variable {n m p q : FiniteBijection}
 /-! ### Shuffles -/
 
 /-- The shuffle of a subset `S` of `Fin n`: the bijection `mk #S ⊗ mk #Sᶜ ⟶ n` enumerating `S`
-on the first block and `Sᶜ` on the second block, both in increasing order. -/
+on the first block and `Sᶜ` on the second block, both in increasing order: the shuffle
+permutation `Finset.shufflePerm S`, with its domain read as `Fin (#S + #Sᶜ)`. -/
 def shuffle (S : Finset (Fin n.len)) : mk #S ⊗ mk #Sᶜ ⟶ n :=
-  ⟨finSumFinEquiv.symm.trans (finSumEquivOfFinset rfl rfl)⟩
+  ⟨(finCongr (S.card_add_card_compl.trans (Fintype.card_fin _))).trans S.shufflePerm⟩
 
 @[simp]
 lemma toEquiv_shuffle_castAdd (S : Finset (Fin n.len)) (i : Fin #S) :
     (shuffle S).toEquiv (Fin.castAdd #Sᶜ i) = S.orderEmbOfFin rfl i := by
-  simp [shuffle, finSumFinEquiv_symm_apply_castAdd i]
+  simp [shuffle]
 
 @[simp]
 lemma toEquiv_shuffle_natAdd (S : Finset (Fin n.len)) (i : Fin #Sᶜ) :
     (shuffle S).toEquiv (Fin.natAdd #S i) = Sᶜ.orderEmbOfFin rfl i := by
-  simp [shuffle, finSumFinEquiv_symm_apply_natAdd i]
+  simp [shuffle]
 
 /-! ### The shuffle factorization -/
 

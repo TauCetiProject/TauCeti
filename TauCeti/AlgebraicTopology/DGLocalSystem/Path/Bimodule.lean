@@ -66,6 +66,13 @@ noncomputable abbrev pathChainBimodule :
     DGBimoduleCat (loopChain_isDGAlgebra B b R) (loopChain_isDGAlgebra B b' R) :=
   DGBimoduleCat.of (pathChain_isDGBimodule B b b' R)
 
+/-- The differential of the path chain bimodule is the boundary of the cubical chains. -/
+@[simp]
+theorem pathChainBimodule_differential :
+    (pathChainBimodule B b b' R).differential =
+      cubicalChainModuleDifferential (MoorePathBetween B b b') (MooreLoopSpace B b') R :=
+  (rfl)
+
 section Point
 
 variable {B b b' R}

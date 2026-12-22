@@ -97,7 +97,7 @@ private theorem integralBaseChangeInv_map [Algebra.IsIntegral R S] (x : algebra 
           algebraMap S ((algebra I) ⊗[R] S) :=
         (integralBaseChangeInv I S).comp_algebraMap
       rw [heq, ← Ideal.map_map]
-      exact _root_.HenselianRing.jac.trans Ideal.jacobson_bot.ge
+      exact _root_.HenselianRing.jac
   exact DFunLike.congr_fun h x
 
 /-- Henselization commutes with integral base change. The scalar structure on the

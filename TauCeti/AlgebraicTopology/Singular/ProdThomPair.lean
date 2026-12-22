@@ -13,12 +13,13 @@ public import TauCeti.Analysis.Convex.Star
 public import TauCeti.AlgebraicTopology.Singular.Empty
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.Invariance
 public import TauCeti.AlgebraicTopology.Singular.MayerVietoris.SubspaceCompl
-public import TauCeti.Topology.Homotopy.HomotopyEquiv
+public import TauCeti.Topology.Homotopy.HomotopyEquiv.Basic
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Basic
 public import TauCeti.AlgebraicTopology.Singular.Reduced
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
-import TauCeti.Topology.Homotopy.PuncturedStarConvex
+import TauCeti.Topology.Homotopy.Contractible
+import TauCeti.Topology.Homotopy.Punctured.StarConvex
 
 /-!
 # Relative homology of the Thom pair of a product bundle
@@ -59,6 +60,11 @@ The isomorphism is built from a choice of such a step for each proper subspace o
   inclusion (`TauCeti.prodThomPairFiberMap_comp_prodThomPairSnd`).
 * `TauCeti.complZeroPairIsoProdThomPair`: over a point, the fibre inclusion is an isomorphism of
   pairs.
+* `TauCeti.prodThomPairSndCompFiberMapHomotopy`: over a contractible base, the projection followed
+  by inclusion of any fibre is homotopic to the identity as a map of pairs.
+* `TauCeti.prodThomPairSingularChainHomotopyEquiv`: the induced relative chain homotopy equivalence.
+* `TauCeti.prodThomPairSndSingularHomologyIso`: projection induces isomorphisms on relative
+  singular homology in every degree, with inverse the fibre inclusion.
 
 * `TauCeti.prodThomPairProj`, `TauCeti.prodThomPairPuncturedProj`: the projections
   `B × F → B` and `B × (F ∖ {0}) → B`.
@@ -82,11 +88,11 @@ The isomorphism is built from a choice of such a step for each proper subspace o
   `b` (`TauCeti.complZeroPairPointHom_comp_singularHomologyMap_prodThomPairFiberMap`).
 * `TauCeti.isLocalOrientation_complZeroPairPointHom_one`: with integral coefficients the point
   class of `1` is a local orientation of `(F, F ∖ {0})`.
-* `TauCeti.span_complZeroPairPointHom_one`,
-  `TauCeti.exists_eq_units_smul_complZeroPairPointHom_one`: with coefficients in a commutative
-  ring `K`, the point class of `1` generates `Hᵣ(F, F ∖ {0}; K)`, and every generator is a unit
-  multiple of it; `TauCeti.eq_complZeroPairPointHom_one`: it is the only generator when `1` is
-  the only unit of `K`.
+* `TauCeti.complZeroPairPointCoord`: the coordinate of a fibre class relative to the point
+  class of `1`, which generates `Hᵣ(F, F ∖ {0}; K)` (`TauCeti.span_complZeroPairPointHom_one`).
+  Over a Dedekind-finite ring, a class generates precisely when its coordinate is a unit
+  (`TauCeti.isUnit_complZeroPairPointCoord_iff`), giving its expression as a unit multiple of
+  the point class (`TauCeti.exists_eq_units_smul_complZeroPairPointHom_one`).
 * `TauCeti.singularHomologyMap_prodThomPairFiberMap_eq_of_joined`: fibre inclusions over points
   joined by a path agree on `Hᵣ`.
 * `TauCeti.singularHomology_prodThomPair_hom_ext`: morphisms out of
@@ -98,6 +104,8 @@ The isomorphism is built from a choice of such a step for each proper subspace o
   isomorphism, first over a trivializing open set and then by Mayer–Vietoris).
 * J. W. Milnor, J. D. Stasheff, *Characteristic Classes*, Annals of Mathematics Studies 76,
   Princeton (1974), §10.
+* The contractible-base normal-fibre comparison is adapted from
+  [Paul-Lez/HodgeConjecture, NormalSlicePurity.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/LocalHomology/NormalSlicePurity.lean).
 -/
 
 public section
@@ -130,7 +138,6 @@ lemma prodThomPairMap_fst_apply (g : C(B, B')) (p : B × F) :
     TopPair.Hom.fst (prodThomPairMap F g) p = (g p.1, p.2) :=
   TopPair.ofSubsetMap_fst_apply _ _ _
 
-@[simp]
 lemma prodThomPairMap_snd_apply (g : C(B, B')) (p : (prodThomPair B F).snd) :
     (TopPair.Hom.snd (prodThomPairMap F g) p).val = (g p.val.1, p.val.2) :=
   TopPair.ofSubsetMap_snd_apply _ _ _
@@ -214,7 +221,6 @@ variable (B) in
 def prodThomPairPuncturedProj : (prodThomPair B F).snd ⟶ TopCat.of B :=
   (prodThomPair B F).map ≫ prodThomPairProj B F
 
-@[simp]
 lemma prodThomPairPuncturedProj_apply (p : (prodThomPair B F).snd) :
     prodThomPairPuncturedProj B F p = p.val.1 :=
   (rfl)
@@ -233,7 +239,6 @@ def prodThomPairPuncturedSection (x : F) (hx : x ≠ 0) : TopCat.of B ⟶ (prodT
   TopCat.ofHom ⟨fun b ↦ ⟨(b, x), hx⟩, (continuous_id.prodMk continuous_const).subtype_mk _⟩
 
 variable {F} in
-@[simp]
 lemma prodThomPairPuncturedSection_apply (x : F) (hx : x ≠ 0) (b : B) :
     (prodThomPairPuncturedSection B x hx b).val = (b, x) :=
   (rfl)
@@ -253,6 +258,105 @@ theorem snd_prodThomPairMap_comp_prodThomPairPuncturedProj (g : C(B, B')) :
   TopCat.ext fun p ↦ congrArg Prod.fst (prodThomPairMap_snd_apply F g p)
 
 end Defs
+
+section ContractibleBase
+
+variable {B : Type w} [TopologicalSpace B] [ContractibleSpace B]
+  (F : Type w) [TopologicalSpace F] [Zero F]
+
+/-- Over a contractible base, projection to the fibre followed by inclusion of the fibre
+over `b` is homotopic to the identity of the product Thom pair. -/
+def prodThomPairSndCompFiberMapHomotopy (b : B) :
+    TopPair.Homotopy (prodThomPairSnd B F ≫ prodThomPairFiberMap F b)
+      (𝟙 (prodThomPair B F)) := by
+  let H := (ContinuousMap.homotopic_of_contractibleSpace (ContinuousMap.const B b)
+    (ContinuousMap.id B)).some
+  let G := TopPair.ofSubsetHomotopy
+    (g₀ := TopCat.ofHom ((ContinuousMap.const B b).prodMap (ContinuousMap.id F)))
+    (g₁ := TopCat.ofHom ((ContinuousMap.id B).prodMap (ContinuousMap.id F)))
+    (B := {p : TopCat.of (B × F) | p.2 ≠ 0})
+    (B' := {p : TopCat.of (B × F) | p.2 ≠ 0})
+    (H.prodMap (ContinuousMap.Homotopy.refl (ContinuousMap.id F))) (fun _ _ hx ↦ hx)
+  have h₀ : prodThomPairSnd B F ≫ prodThomPairFiberMap F b =
+      TopPair.ofSubsetMap
+        (TopCat.ofHom ((ContinuousMap.const B b).prodMap (ContinuousMap.id F)))
+        (fun _ hx ↦ hx) :=
+    TopPair.ofSubsetMap_comp_ofSubsetMap_of_comp_eq _ _ _ (by ext <;> rfl)
+  have h₁ := (prodThomPairMap_id (B := B) F).symm
+  exact
+    { fst := G.fst.cast (congrArg (fun f ↦ (TopPair.Hom.fst f).hom) h₀.symm)
+        (congrArg (fun f ↦ (TopPair.Hom.fst f).hom) h₁.symm)
+      snd := G.snd.cast (congrArg (fun f ↦ (TopPair.Hom.snd f).hom) h₀.symm)
+        (congrArg (fun f ↦ (TopPair.Hom.snd f).hom) h₁.symm)
+      w := G.w }
+
+/-- The normal coordinate stays fixed throughout the product Thom pair homotopy. -/
+@[simp]
+theorem prodThomPairSndCompFiberMapHomotopy_fst_apply_snd (b : B)
+    (t : unitInterval) (p : B × F) :
+    ((prodThomPairSndCompFiberMapHomotopy F b).fst (t, p)).2 = p.2 := by
+  simp only [prodThomPairSndCompFiberMapHomotopy, ContinuousMap.Homotopy.cast_apply]
+  -- erw crosses the definitional carrier identification TopCat.of (B × F) = B × F
+  -- in the ambient subset-homotopy evaluation.
+  erw [TopPair.ofSubsetHomotopy_fst_apply]
+  -- prodMap is built from prodMk and compContinuousMap; its second component is refl.
+  rfl
+
+variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Preadditive C]
+
+/-- Projection and inclusion of a fibre over a contractible base induce a homotopy equivalence
+on relative singular chain complexes. -/
+def prodThomPairSingularChainHomotopyEquiv (R : C) (b : B) :
+    HomotopyEquiv ((prodThomPair B F).singularChainComplex R)
+      ((TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularChainComplex R) where
+  hom := TopPair.singularChainComplexMap (prodThomPairSnd B F) R
+  inv := TopPair.singularChainComplexMap (prodThomPairFiberMap F b) R
+  homotopyHomInvId :=
+    (Homotopy.ofEq (TopPair.singularChainComplexMap_comp _ R _).symm).trans
+      (((prodThomPairSndCompFiberMapHomotopy F b).singularChainComplexMap R).trans
+        (Homotopy.ofEq (TopPair.singularChainComplexMap_id _ R)))
+  homotopyInvHomId := Homotopy.ofEq (by
+    rw [← TopPair.singularChainComplexMap_comp, prodThomPairFiberMap_comp_prodThomPairSnd,
+      TopPair.singularChainComplexMap_id])
+
+/-- The forward chain map is induced by projection to the fibre. -/
+@[simp]
+theorem prodThomPairSingularChainHomotopyEquiv_hom (R : C) (b : B) :
+    (prodThomPairSingularChainHomotopyEquiv F R b).hom =
+      TopPair.singularChainComplexMap (prodThomPairSnd B F) R := (rfl)
+
+/-- The inverse chain map is induced by inclusion of the fibre over `b`. -/
+@[simp]
+theorem prodThomPairSingularChainHomotopyEquiv_inv (R : C) (b : B) :
+    (prodThomPairSingularChainHomotopyEquiv F R b).inv =
+      TopPair.singularChainComplexMap (prodThomPairFiberMap F b) R := (rfl)
+
+variable [CategoryWithHomology C]
+
+/-- Projection onto the fibre over a contractible base induces an isomorphism in every degree of
+relative singular homology, inverse to inclusion of the fibre over `b`. -/
+def prodThomPairSndSingularHomologyIso (R : C) (b : B) (n : ℕ) :
+    (prodThomPair B F).singularHomology R n ≅
+      (TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularHomology R n :=
+  (prodThomPairSingularChainHomotopyEquiv F R b).toHomologyIso n
+
+/-- The forward map is singular homology of projection. -/
+@[simp]
+theorem prodThomPairSndSingularHomologyIso_hom (R : C) (b : B) (n : ℕ) :
+    (prodThomPairSndSingularHomologyIso F R b n).hom =
+      TopPair.singularHomologyMap (prodThomPairSnd B F) R n := by
+  rw [prodThomPairSndSingularHomologyIso, HomotopyEquiv.toHomologyIso_hom,
+    prodThomPairSingularChainHomotopyEquiv_hom]
+
+/-- The inverse map is singular homology of fibre inclusion. -/
+@[simp]
+theorem prodThomPairSndSingularHomologyIso_inv (R : C) (b : B) (n : ℕ) :
+    (prodThomPairSndSingularHomologyIso F R b n).inv =
+      TopPair.singularHomologyMap (prodThomPairFiberMap F b) R n := by
+  rw [prodThomPairSndSingularHomologyIso, HomotopyEquiv.toHomologyIso_inv,
+    prodThomPairSingularChainHomotopyEquiv_inv]
+
+end ContractibleBase
 
 section Punctured
 
@@ -301,7 +405,6 @@ def prodThomPairPuncturedHomotopyEquiv (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin 
     ((Homeomorph.ulift.{w}).symm.prodCongr (Homeomorph.refl B)).toHomotopyEquiv
 
 /-- The second component of `TauCeti.prodThomPairPuncturedHomotopyEquiv` is the base point. -/
-@[simp]
 theorem prodThomPairPuncturedHomotopyEquiv_apply_snd (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin (d + 1)))
     (p : (prodThomPair B F).snd) :
     (prodThomPairPuncturedHomotopyEquiv B e p).2 = p.val.1 :=
@@ -309,7 +412,6 @@ theorem prodThomPairPuncturedHomotopyEquiv_apply_snd (e : F ≃L[ℝ] EuclideanS
 
 /-- The first component of `TauCeti.prodThomPairPuncturedHomotopyEquiv` is the radial projection
 `(b, x) ↦ e x / ‖e x‖` onto the unit sphere of `ℝᵈ⁺¹`. -/
-@[simp]
 theorem coe_prodThomPairPuncturedHomotopyEquiv_apply_fst
     (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin (d + 1))) (p : (prodThomPair B F).snd) :
     ((prodThomPairPuncturedHomotopyEquiv B e p).1.down : EuclideanSpace ℝ (Fin (d + 1))) =
@@ -318,7 +420,6 @@ theorem coe_prodThomPairPuncturedHomotopyEquiv_apply_fst
 
 /-- The homotopy inverse of `TauCeti.prodThomPairPuncturedHomotopyEquiv` is
 `(s, b) ↦ (b, e⁻¹ s)`. -/
-@[simp]
 theorem coe_prodThomPairPuncturedHomotopyEquiv_symm_apply
     (e : F ≃L[ℝ] EuclideanSpace ℝ (Fin (d + 1)))
     (q : ↑(TopCat.sphere.{w} d ⊗ TopCat.of B : TopCat.{w})) :
@@ -343,21 +444,18 @@ def prodThomPairPuncturedHomotopyEquivSphere :
 
 /-- The second component of `TauCeti.prodThomPairPuncturedHomotopyEquivSphere` is the base
 point. -/
-@[simp]
 theorem prodThomPairPuncturedHomotopyEquivSphere_apply_snd (p : (prodThomPair B F).snd) :
     (prodThomPairPuncturedHomotopyEquivSphere B F p).2 = p.val.1 :=
   (rfl)
 
 /-- The first component of `TauCeti.prodThomPairPuncturedHomotopyEquivSphere` is the radial
 projection `(b, x) ↦ x / ‖x‖` onto the unit sphere of `F`. -/
-@[simp]
 theorem coe_prodThomPairPuncturedHomotopyEquivSphere_apply_fst (p : (prodThomPair B F).snd) :
     ((prodThomPairPuncturedHomotopyEquivSphere B F p).1 : F) = ‖p.val.2‖⁻¹ • p.val.2 :=
   (coe_complSingletonHomotopyEquivSphere_apply _ ⟨p.val.2, p.property⟩).trans (by simp)
 
 /-- The homotopy inverse of `TauCeti.prodThomPairPuncturedHomotopyEquivSphere` is
 `(s, b) ↦ (b, s)`. -/
-@[simp]
 theorem coe_prodThomPairPuncturedHomotopyEquivSphere_symm_apply
     (q : Metric.sphere (0 : F) 1 × B) :
     ((prodThomPairPuncturedHomotopyEquivSphere B F).symm q).val = (q.2, (q.1 : F)) :=
@@ -691,21 +789,52 @@ theorem span_complZeroPairPointHom_one [Ring K] :
     Submodule.span K {complZeroPairPointHom (ModuleCat.of K K) F (finrank ℝ F) rfl (1 : K)} = ⊤ :=
   (ModuleCat.span_singleton_apply_eq_top_iff _).2 Ideal.span_singleton_one
 
-variable [CommRing K]
+section Coordinate
+
+variable {F K} [Ring K]
+  (γ : ((TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularHomology
+    (ModuleCat.of K K) (finrank ℝ F) : ModuleCat.{w} K))
+
+/-- The linear coordinate on `Hᵣ(F, F ∖ {0}; K)` relative to the point class of `1`. -/
+def complZeroPairPointCoord :
+    ((TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularHomology
+      (ModuleCat.of K K) (finrank ℝ F) : ModuleCat.{w} K) →ₗ[K] K :=
+  (asIso (complZeroPairPointHom (ModuleCat.of K K) F (finrank ℝ F) rfl)).inv.hom
+
+/-- The point-class map sends a scalar to the class with that coordinate. -/
+@[simp]
+theorem complZeroPairPointCoord_pointHom (a : K) :
+    complZeroPairPointCoord
+      (no_index (complZeroPairPointHom (ModuleCat.of K K) F (finrank ℝ F) rfl a)) = a :=
+  IsIso.hom_inv_id_apply (complZeroPairPointHom (ModuleCat.of K K) F (finrank ℝ F) rfl) a
+
+/-- Multiplying the point class of `1` by the coordinate of `γ` recovers `γ`. -/
+@[simp]
+theorem complZeroPairPointCoord_smul_pointHom_one :
+    complZeroPairPointCoord γ • complZeroPairPointHom (ModuleCat.of K K) F (finrank ℝ F) rfl 1 =
+      γ := by
+  rw [← map_smul, smul_eq_mul, mul_one]
+  exact IsIso.inv_hom_id_apply _ γ
+
+/-- A class of the fibre pair generates its rank-degree homology exactly when its coordinate
+relative to the point class is a unit. -/
+theorem isUnit_complZeroPairPointCoord_iff [IsDedekindFiniteMonoid K] :
+    IsUnit (complZeroPairPointCoord γ) ↔ Submodule.span K {γ} = ⊤ := by
+  let e := (asIso (complZeroPairPointHom (ModuleCat.of K K) F (finrank ℝ F) rfl)).symm.toLinearEquiv
+  exact e.span_singleton_eq_top_iff_isUnit.symm
+
+end Coordinate
 
 /-- Every generator of `Hᵣ(F, F ∖ {0}; K) ≅ K` is a unit multiple of the point class of `1`. -/
-theorem exists_eq_units_smul_complZeroPairPointHom_one {x : ((TopPair.ofSubset
-    (X := TopCat.of F) ({0}ᶜ : Set F)).singularHomology (ModuleCat.of K K) (finrank ℝ F) :
-      ModuleCat.{w} K)} (hx : Submodule.span K {x} = ⊤) :
+theorem exists_eq_units_smul_complZeroPairPointHom_one [Ring K] [IsDedekindFiniteMonoid K]
+    {x : ((TopPair.ofSubset (X := TopCat.of F) ({0}ᶜ : Set F)).singularHomology
+      (ModuleCat.of K K) (finrank ℝ F) : ModuleCat.{w} K)} (hx : Submodule.span K {x} = ⊤) :
     ∃ u : Kˣ,
       x = (u : K) • complZeroPairPointHom (ModuleCat.of K K) F (finrank ℝ F) rfl (1 : K) := by
-  let φ := (singularHomologyComplSingletonFinrankIso (ModuleCat.of K K)
-    (OpenPartialHomeomorph.refl F) (Set.mem_univ 0)).toLinearEquiv
-  have hx' := φ.span_singleton_eq_top_iff_isUnit.1 hx
-  have hg := φ.span_singleton_eq_top_iff_isUnit.1 (span_complZeroPairPointHom_one F K)
-  refine ⟨hx'.unit * hg.unit⁻¹, φ.injective ?_⟩
-  rw [map_smul, smul_eq_mul, Units.val_mul, mul_assoc, IsUnit.val_inv_mul, mul_one,
-    IsUnit.unit_spec]
+  have hu := (isUnit_complZeroPairPointCoord_iff x).2 hx
+  exact ⟨hu.unit, by rw [hu.unit_spec, complZeroPairPointCoord_smul_pointHom_one]⟩
+
+variable [CommRing K]
 
 /-- With coefficients in a ring whose only unit is `1`, the point class of `1` is the only
 generator of `Hᵣ(F, F ∖ {0}; K) ≅ K`. -/

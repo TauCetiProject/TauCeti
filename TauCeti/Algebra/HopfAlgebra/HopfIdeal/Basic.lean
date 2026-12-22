@@ -469,9 +469,8 @@ instance instIsCoideal (I : HopfIdeal R H) :
   have := I.comul_mem hx
   rw [← Submodule.restrictScalars_mem R, Submodule.restrictScalars_sup,
     Ideal.leftTensorIdeal_def, Ideal.rightTensorIdeal_def] at this
-  simp only [AlgHom.toRingHom_eq_coe, ← AlgHom.coe_ideal_map] at this
-  rw [Ideal.map_includeLeft_eq, Ideal.map_includeRight_eq] at this
-  simpa only [sup_comm] using this
+  rw [← Ideal.map_includeLeft_eq, ← Ideal.map_includeRight_eq, sup_comm]
+  exact this
 
 /-- A `HopfIdeal` gives Mathlib's `Ideal.IsHopfIdeal`, so that Mathlib's quotient
 `HopfAlgebra` instance fires on `H ⧸ I.toIdeal`. -/
@@ -493,8 +492,14 @@ namespace HopfIdeal
 /-- A Hopf ideal lies in the kernel of an injective ring homomorphism exactly when it is zero. -/
 theorem toIdeal_le_ker_iff_of_injective {F A : Type*} [Semiring A] [FunLike F H A]
     [RingHomClass F H A] {f : F} (hf : Function.Injective f) {I : HopfIdeal R H} :
-    I.toIdeal ≤ RingHom.ker f ↔ I = ⊥ := by
-  rw [(RingHom.injective_iff_ker_eq_bot f).mp hf, le_bot_iff, toIdeal_eq_bot_iff]
+    I.toIdeal ≤ RingHom.ker (f : H →+* A) ↔ I = ⊥ := by
+  rw [(RingHom.injective_iff_ker_eq_bot (f : H →+* A)).mp hf, le_bot_iff, toIdeal_eq_bot_iff]
+
+/-- Two elements have the same class in the quotient by a Hopf ideal exactly when their
+difference lies in the Hopf ideal. -/
+theorem mkₐ_eq_mkₐ_iff {I : HopfIdeal R H} {x y : H} :
+    Ideal.Quotient.mkₐ R I.toIdeal x = Ideal.Quotient.mkₐ R I.toIdeal y ↔ x - y ∈ I := by
+  rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq, mem_toIdeal]
 
 end HopfIdeal
 

@@ -27,7 +27,10 @@ factors as an inert map followed by an active map: the inert map collapses the e
 `1 ≤ i ≤ n` the inert projection `ρ i : ⟨n⟩ ⟶ ⟨1⟩` sends `i` to `1` and everything else to the
 basepoint; these are the maps along which the Segal condition is stated. The fold map
 `fold n : ⟨n⟩ ⟶ ⟨1⟩` sending every element other than the basepoint to `1` is the unique active
-map to `⟨1⟩`; the multi-operations of an `∞`-operad lie over it.
+map to `⟨1⟩`; the multi-operations of an `∞`-operad lie over it. The fibers of a map over the
+elements other than the basepoint, listed in increasing order, index the ordered tensor products
+in the category of operators of a symmetric monoidal category; the fibers of a composite are, up
+to order, the concatenations of fibers.
 
 ## Main definitions
 
@@ -35,6 +38,8 @@ map to `⟨1⟩`; the multi-operations of an `∞`-operad lie over it.
 * `TauCeti.FinPointed.toPointed`: its fully faithful functor to `Pointed`.
 * `TauCeti.FinPointed.inert`, `TauCeti.FinPointed.active`: the inert and the active maps, both
   closed under composition.
+* `TauCeti.FinPointed.Hom.fiber f j`: the fiber of `f` over an element other than the
+  basepoint, as an increasing list.
 * `TauCeti.FinPointed.ρ i`: the inert projection `⟨n⟩ ⟶ ⟨1⟩` at `i`.
 * `TauCeti.FinPointed.fold n`: the fold map `⟨n⟩ ⟶ ⟨1⟩`.
 * `TauCeti.FinPointed.inertActiveFactorizationData`: the factorization of a map as an inert map
@@ -44,6 +49,8 @@ map to `⟨1⟩`; the multi-operations of an `∞`-operad lie over it.
 
 * `CategoryTheory.Pointed.exists_iso_finPointed`: every finite pointed type is isomorphic to some
   `⟨n⟩`.
+* `TauCeti.FinPointed.perm_fiber_comp`: the fiber of a composite `f ≫ g` is, up to order, the
+  concatenation of the fibers of `f` over the fiber of `g`.
 * `TauCeti.FinPointed.isInert_ρ`: the projections `ρ i` are inert.
 * `TauCeti.FinPointed.isActive_fold`, `TauCeti.FinPointed.eq_fold_of_isActive`: the fold map is
   the unique active map `⟨n⟩ ⟶ ⟨1⟩`.
@@ -106,6 +113,13 @@ lemma id_toFun (i : Fin (n.len + 1)) : Hom.toFun (𝟙 n) i = i := rfl
 lemma comp_toFun (f : m ⟶ n) (g : n ⟶ k) (i : Fin (m.len + 1)) :
     (f ≫ g).toFun i = g.toFun (f.toFun i) := rfl
 
+/-- If `g` does not send `x` to the basepoint, then `x` is not the basepoint. -/
+lemma exists_eq_succ_of_toFun_ne_zero {g : n ⟶ k} {x : Fin (n.len + 1)}
+    (h : g.toFun x ≠ 0) : ∃ j : Fin n.len, x = j.succ := by
+  obtain h0 | hj := Fin.eq_zero_or_eq_succ x
+  · exact absurd (h0 ▸ g.map_zero) h
+  · exact hj
+
 /-! ### The comparison with pointed types -/
 
 /-- The functor from `FinPointed` to pointed types, sending `⟨n⟩` to `Fin (n + 1)` pointed at
@@ -125,6 +139,63 @@ instance : toPointed.{u}.Full := fullyFaithfulToPointed.full
 
 instance : toPointed.{u}.Faithful := fullyFaithfulToPointed.faithful
 
+/-! ### Fibers -/
+
+/-- The fiber of `f : ⟨m⟩ ⟶ ⟨n⟩` over the element `j.succ` of `⟨n⟩` other than the basepoint:
+the list, in increasing order, of the `i : Fin m.len` with `f (i.succ) = j.succ`. Here the elements
+of `⟨m⟩` other than the basepoint are numbered `i.succ` by `i : Fin m.len`. -/
+def Hom.fiber (f : m ⟶ n) (j : Fin n.len) : List (Fin m.len) :=
+  (List.finRange m.len).filter fun i ↦ f.toFun i.succ = j.succ
+
+@[simp]
+lemma Hom.mem_fiber {f : m ⟶ n} {j : Fin n.len} {i : Fin m.len} :
+    i ∈ f.fiber j ↔ f.toFun i.succ = j.succ := by
+  simp [Hom.fiber]
+
+lemma Hom.nodup_fiber (f : m ⟶ n) (j : Fin n.len) : (f.fiber j).Nodup :=
+  (List.nodup_finRange _).filter _
+
+/-- The fibers of a map over distinct elements are disjoint. -/
+lemma Hom.disjoint_fiber (f : m ⟶ n) {j j' : Fin n.len} (h : j ≠ j') :
+    (f.fiber j).Disjoint (f.fiber j') := fun _ hi hi' ↦
+  h (Fin.succ_injective _ ((mem_fiber.1 hi).symm.trans (mem_fiber.1 hi')))
+
+/-- A list without repetitions that enumerates the elements sent by `f` to `j.succ` is a
+singleton when `j.succ` has exactly one preimage. It applies to the fiber `Hom.fiber f j` and to
+any other enumeration of it. -/
+lemma Hom.exists_eq_singleton_of_existsUnique {f : m ⟶ n} {j : Fin n.len}
+    {l : List (Fin m.len)} (hl : l.Nodup) (hmem : ∀ i, i ∈ l ↔ f.toFun i.succ = j.succ)
+    (hf : ∃! i, f.toFun i = j.succ) : ∃ i, l = [i] := by
+  obtain ⟨i', hi', huniq⟩ := hf
+  obtain ⟨i, rfl⟩ :=
+    exists_eq_succ_of_toFun_ne_zero fun h ↦ Fin.succ_ne_zero j (hi'.symm.trans h)
+  refine ⟨i, List.perm_singleton.1 ((List.perm_ext_iff_of_nodup hl
+    (List.nodup_singleton i)).2 fun k ↦ ?_)⟩
+  rw [hmem, List.mem_singleton]
+  exact ⟨fun h ↦ Fin.succ_injective _ (huniq _ h), fun h ↦ h ▸ hi'⟩
+
+/-- The fibers of the identity are the singletons. -/
+@[simp]
+lemma fiber_id (j : Fin n.len) : Hom.fiber (𝟙 n) j = [j] :=
+  List.perm_singleton.1 <| (List.perm_ext_iff_of_nodup (Hom.nodup_fiber _ _)
+    (List.nodup_singleton j)).2 fun i ↦ by simp
+
+/-- The fiber of a composite `f ≫ g` over `l` is, up to order, the concatenation of the fibers of
+`f` over the elements of the fiber of `g` over `l`. -/
+lemma perm_fiber_comp (f : m ⟶ n) (g : n ⟶ k) (l : Fin k.len) :
+    ((f ≫ g).fiber l).Perm ((g.fiber l).flatMap f.fiber) := by
+  refine (List.perm_ext_iff_of_nodup (Hom.nodup_fiber _ _) (List.nodup_flatMap.2
+    ⟨fun j _ ↦ Hom.nodup_fiber f j, (Hom.nodup_fiber g l).pairwise_of_forall_ne
+      fun j _ j' _ h ↦ Hom.disjoint_fiber f h⟩)).2 fun i ↦ ?_
+  simp only [Hom.mem_fiber, comp_toFun, List.mem_flatMap]
+  constructor
+  · intro h
+    obtain ⟨j, hj⟩ := Fin.exists_succ_eq.2 fun h' : f.toFun i.succ = 0 ↦
+      Fin.succ_ne_zero l (by simp [← h, h'])
+    exact ⟨j, by rw [hj, h], hj.symm⟩
+  · rintro ⟨j, hj, hi⟩
+    rw [hi, hj]
+
 /-! ### Inert and active maps -/
 
 /-- A map `f : ⟨m⟩ ⟶ ⟨n⟩` is inert when every element of `⟨n⟩` other than the basepoint has
@@ -143,6 +214,23 @@ lemma Hom.isInert_iff (f : m ⟶ n) :
 lemma Hom.isActive_iff (f : m ⟶ n) :
     f.IsActive ↔ ∀ i : Fin (m.len + 1), f.toFun i = 0 → i = 0 :=
   Iff.rfl
+
+/-- Along an inert map, every element other than the basepoint has exactly one preimage. -/
+lemma Hom.IsInert.existsUnique {f : m ⟶ n} (hf : f.IsInert) {j : Fin (n.len + 1)} (hj : j ≠ 0) :
+    ∃! i, f.toFun i = j :=
+  hf j hj
+
+/-- An inert map is injective on each fibre over an element `j.succ` other than the basepoint;
+the elements of the source other than the basepoint are indexed by `Fin.succ`. -/
+lemma Hom.IsInert.eq_of_toFun_succ_eq {f : m ⟶ n} (hf : f.IsInert) {i i' : Fin m.len}
+    {j : Fin n.len} (hi : f.toFun i.succ = j.succ) (hi' : f.toFun i'.succ = j.succ) : i = i' :=
+  Fin.succ_injective _ ((hf.existsUnique (Fin.succ_ne_zero j)).unique hi hi')
+
+/-- Every fibre of an inert map over an element other than the basepoint is a singleton. -/
+lemma Hom.IsInert.exists_fiber_eq_singleton {f : m ⟶ n} (hf : f.IsInert) (j : Fin n.len) :
+    ∃ i, f.fiber j = [i] :=
+  Hom.exists_eq_singleton_of_existsUnique (Hom.nodup_fiber f j) (fun _ ↦ Hom.mem_fiber)
+    (hf.existsUnique (Fin.succ_ne_zero j))
 
 /-- The inert maps of `FinPointed`. -/
 def inert : MorphismProperty FinPointed.{u} := fun _ _ f ↦ f.IsInert
@@ -179,6 +267,17 @@ lemma ρ_toFun (i : Fin n.len) (j : Fin (n.len + 1)) :
 @[simp]
 lemma ρ_toFun_self (i : Fin n.len) : (ρ i).toFun i.succ = 1 := by simp [ρ_toFun]
 
+/-- The unique non-basepoint fiber of an inert projection is its selected coordinate. -/
+@[simp]
+lemma fiber_ρ {b : FinPointed.{u}} (i : Fin b.len) (j : Fin 1) :
+    (ρ i).fiber j = [i] := by
+  have hj : j = 0 := Subsingleton.elim _ _
+  subst j
+  apply List.perm_singleton.1
+  apply (List.perm_ext_iff_of_nodup (Hom.nodup_fiber _ _) (List.nodup_singleton i)).2
+  intro k
+  simp [Hom.mem_fiber, ρ_toFun, Fin.succ_inj]
+
 /-- The projection `ρ i` is inert. -/
 lemma isInert_ρ (i : Fin n.len) : (ρ i).IsInert := by
   intro j hj
@@ -202,6 +301,13 @@ lemma isActive_fold (n : FinPointed.{u}) : (fold n).IsActive := by
   by_contra h
   simp [fold_toFun, h] at hj
 
+/-- The fibre of the fold map `⟨n⟩ ⟶ ⟨1⟩` over `1` is the list of all elements other than the
+basepoint, in increasing order. -/
+@[simp]
+lemma fiber_fold (n : FinPointed.{u}) (j : Fin 1) : (fold n).fiber j = List.finRange n.len := by
+  refine List.filter_eq_self.2 fun i _ ↦ ?_
+  simp [Subsingleton.elim j 0, fold_toFun]
+
 /-- The fold map is the only active map `⟨n⟩ ⟶ ⟨1⟩`. -/
 lemma eq_fold_of_isActive (f : n ⟶ mk 1) (hf : f.IsActive) : f = fold n := by
   ext j
@@ -213,6 +319,43 @@ lemma eq_fold_of_isActive (f : n ⟶ mk 1) (hf : f.IsActive) : f = fold n := by
     · obtain ⟨k, hk⟩ := h'
       rw [hk, Fin.fin_one_eq_zero k]
       rfl
+
+/-- The fold map `⟨1⟩ ⟶ ⟨1⟩` is the identity. -/
+@[simp]
+lemma fold_one : fold (mk 1) = 𝟙 (mk 1) :=
+  (eq_fold_of_isActive (𝟙 (mk 1)) (active.id_mem _)).symm
+
+/-- The only inert map `⟨1⟩ ⟶ ⟨1⟩` is the identity. -/
+lemma Hom.IsInert.eq_id {f : FinPointed.mk 1 ⟶ FinPointed.mk 1} (hf : f.IsInert) :
+    f = 𝟙 (FinPointed.mk 1) := by
+  obtain ⟨i, hi, -⟩ := hf 1 one_ne_zero
+  -- The preimage of `1` is not the basepoint, so it is `1`.
+  obtain rfl : i = 1 := by
+    obtain rfl | rfl := Fin.exists_fin_two.mp ⟨i, rfl⟩
+    · simp at hi
+    · rfl
+  refine hom_ext fun j ↦ ?_
+  obtain rfl | rfl := Fin.exists_fin_two.mp ⟨j, rfl⟩
+  · simp
+  · exact hi
+
+/-- An inert map `⟨m⟩ ⟶ ⟨n⟩` sending an element other than the basepoint to the basepoint has
+`n < m`: the preimages of the elements of `⟨n⟩` other than the basepoint are distinct, and they
+avoid that element. -/
+lemma Hom.IsInert.len_lt {f : m ⟶ n} (hf : f.IsInert) {i : Fin m.len} (hi : f.toFun i.succ = 0) :
+    n.len < m.len := by
+  -- The preimage of `j.succ` is not the basepoint.
+  have h (j : Fin n.len) : ∃ k : Fin m.len, f.toFun k.succ = j.succ := by
+    obtain ⟨k, hk, -⟩ := hf j.succ (Fin.succ_ne_zero j)
+    obtain ⟨k, rfl⟩ := exists_eq_succ_of_toFun_ne_zero (g := f) (hk ▸ Fin.succ_ne_zero j)
+    exact ⟨k, hk⟩
+  choose g hg using h
+  have hinj : Function.Injective g := fun j j' hjj' ↦
+    Fin.succ_injective _ ((hg j).symm.trans (hjj' ▸ hg j'))
+  have hi' : i ∉ Set.range g := by
+    rintro ⟨j, rfl⟩
+    exact Fin.succ_ne_zero j ((hg j).symm.trans hi)
+  simpa using Fintype.card_lt_of_injective_of_notMem g hinj hi'
 
 /-! ### The inert-active factorization -/
 

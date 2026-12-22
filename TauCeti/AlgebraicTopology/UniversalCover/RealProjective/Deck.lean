@@ -41,12 +41,18 @@ input to the computation of `π₁(RPⁿ)`.
 * `TauCeti.RealProjectiveSpace.antipode`: the antipodal map as a deck transformation of the
   cover `Sⁿ → RPⁿ`.
 * `TauCeti.RealProjectiveSpace.antipode_ne_one`: it is not the identity.
+* `TauCeti.RealProjectiveSpace.antipode_apply_ne`,
+  `TauCeti.RealProjectiveSpace.eq_or_eq_antipode_of_mk_eq`,
+  `TauCeti.RealProjectiveSpace.eq_or_eq_antipode_of_coverHom_eq`: it moves every point, and the
+  fibres of the cover are its orbits `{x, -x}`.
 * `TauCeti.RealProjectiveSpace.deckMulEquiv`: for `1 ≤ n`, the deck group of the antipodal
   cover is `ℤˣ`.
 * `TauCeti.RealProjectiveSpace.eq_one_or_eq_antipode`: for `1 ≤ n`, a deck transformation of
   the antipodal cover is the identity or the antipodal map.
 * `TauCeti.RealProjectiveSpace.card_deck`: for `1 ≤ n`, the deck group has two elements.
 * `TauCeti.RealProjectiveSpace.isRegular_mk`: the antipodal cover is regular.
+* `TauCeti.RealProjectiveSpace.coverHom_comp_antipode`: the antipode lies over the `TopCat` form
+  `TauCeti.RealProjectiveSpace.coverHom` of the antipodal cover.
 -/
 
 public section
@@ -143,6 +149,35 @@ theorem card_deck (hn : 1 ≤ n) : Nat.card (deck (mk n)) = 2 := by
 fibre. Unlike the identification of the deck group, this needs no connectedness. -/
 theorem isRegular_mk : IsRegular (mk n) :=
   IsQuotientCoveringMap.isRegular (isQuotientCoveringMap_mk n)
+
+/-- The antipodal deck transformation is a map over `RPⁿ`, as a continuous map and against
+`coverHom`. -/
+theorem coverHom_comp_antipode :
+    ⇑(coverHom n) ∘
+        ⇑((antipode n).val.toContinuousMap : C(sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1, _)) =
+      ⇑(coverHom n) := by
+  funext x
+  rw [Function.comp_apply, coverHom_apply, coverHom_apply]
+  exact congrFun (deck.comp_eq (antipode n)) x
+
+/-- The antipodal deck transformation moves every point of the sphere. -/
+theorem antipode_apply_ne (x : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1) :
+    (antipode n).val x ≠ x := by
+  rw [antipode_apply]
+  exact (isQuotientCoveringMap_mk n).ne_self_of_forall_eq_neg_one_smul
+    (fun y ↦ (Sphere.neg_one_smul y).symm) x
+
+/-- Two points of the sphere over the same point of `RPⁿ` are equal or antipodal: the fibres of
+the antipodal cover are the pairs `{x, -x}`. -/
+theorem eq_or_eq_antipode_of_mk_eq (x y : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)
+    (h : mk n y = mk n x) : y = x ∨ y = (antipode n).val x := by
+  rwa [antipode_apply, ← mk_eq_mk_iff]
+
+/-- Two points of the sphere over the same point of `RPⁿ`, read through the `TopCat` form
+`coverHom` of the cover, are equal or antipodal. -/
+theorem eq_or_eq_antipode_of_coverHom_eq (x y : sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1)
+    (h : coverHom n y = coverHom n x) : y = x ∨ y = (antipode n).val x :=
+  eq_or_eq_antipode_of_mk_eq n x y (by rwa [coverHom_apply, coverHom_apply] at h)
 
 end
 

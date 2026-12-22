@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Pseudodifferential.Symbol.LineSpatialDeriv
 public import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.SchwartzSpace.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
+import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 import TauCeti.Analysis.Pseudodifferential.Frequency.Multiplier
 import TauCeti.Analysis.Pseudodifferential.Recovery
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
@@ -342,8 +343,7 @@ theorem IsUniform.quantizeTempered_eq_comp_besselPotential {a : Symbol n ℂ ℂ
       (TemperedDistribution.besselPotential (CoordinateSpace n) F m T) := by
   have hg : (fun ζ : CoordinateSpace n ↦
       (((1 + ‖ζ‖ ^ 2) ^ (m / 2) : ℝ) : ℂ)).HasTemperateGrowth :=
-    Complex.ofRealCLM.hasTemperateGrowth.comp
-      (Function.hasTemperateGrowth_one_add_norm_sq_rpow _ (m / 2))
+    TauCeti.hasTemperateGrowth_ofReal_one_add_norm_sq_rpow _
   have hab (x ξ : CoordinateSpace n) :
       a.coefficient (x, ξ) = (((1 + ‖(2 * Real.pi)⁻¹ • ξ‖ ^ 2) ^ (m / 2) : ℝ) : ℂ) •
         (Symbol.inclusion (add_neg_cancel m).le
@@ -400,6 +400,27 @@ theorem memSobolev_quantizeTempered {a : Symbol n ℂ ℂ m} (ha : a.HasCompactS
     (quantizeTempered ℂ a ha.isUniform T).MemSobolev (s - m) 2 := by
   rw [← hT.toBesselPotentialSpace_toDistr, ← toDistr_quantizeSobolev ha s]
   exact BesselPotentialSpace.memSobolev_toDistr _
+
+/-- **Components of a matrix-valued quantization on tempered distributions.** For a symbol `a`
+with values in `V →L[ℂ] W` and compact spatial support, a basis `(e_j)` of `V` with dual basis
+`(c_j)` and a functional `ℓ` on `W`, the component `ℓ ∘ Op(a) u` of `u ∈ H^s(ℝⁿ; V)` is the sum
+over `j` of the scalar operators `Op(ℓ ∘ a ∘ e_j)` on tempered distributions, applied to the
+coordinates `c_j ∘ u`. -/
+theorem postcomp_toDistr_quantizeSobolev {V W : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℂ V] [CompleteSpace V] [FiniteDimensional ℂ V] [NormedAddCommGroup W]
+    [InnerProductSpace ℂ W] [CompleteSpace W] {a : Symbol n V W m}
+    (ha : a.HasCompactSpatialSupport) {ι : Type*} [Fintype ι] (b : Module.Basis ι ℂ V)
+    (ℓ : W →L[ℂ] ℂ) {s : ℝ} (u : H^{s}(CoordinateSpace n, V)) :
+    PointwiseConvergenceCLM.postcomp _ ℓ (a.quantizeSobolev ha s u).toDistr =
+      ∑ j, quantizeTempered ℂ (a.map (entryMap ℓ (b j))) (ha.map _).isUniform
+        (PointwiseConvergenceCLM.postcomp _ (b.coord j).toContinuousLinearMap u.toDistr) := by
+  have h := congrArg (fun L ↦ (L u).toDistr) (postcomp_comp_quantizeSobolev ha b ℓ s)
+  simp only [ContinuousLinearMap.comp_apply, _root_.sum_apply] at h
+  rw [← BesselPotentialSpace.toDistr_postcomp, h, ← BesselPotentialSpace.toDistrCLM_apply,
+    map_sum]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [BesselPotentialSpace.toDistrCLM_apply, toDistr_quantizeSobolev,
+    BesselPotentialSpace.toDistr_postcomp]
 
 end Sobolev
 

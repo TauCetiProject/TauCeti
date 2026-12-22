@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.GaloisCohomology.KummerCoeffProP
+public import TauCeti.FieldTheory.GaloisCohomology.Kummer.CoeffProP
 public import TauCeti.NumberTheory.ClassFieldTheory.Local.CohomologicalDimension.RootsOfUnity
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.ContinuousMulEquiv
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.CohomologicalDimension.TrivialFp

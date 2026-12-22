@@ -178,28 +178,25 @@ section QuotientZHat
 variable (K)
 
 /-- **The unramified quotient of `AbsoluteGaloisGroup K` is `zHat`.** Transporting from
-`Field.absoluteGaloisGroup K ⧸ inertiaSubgroup K` through `TauCeti.quotientInertiaSubgroupEquiv`
-and `TauCeti.maximalUnramifiedGaloisGroupEquivZHat` sends arithmetic Frobenius lifts to
-`zHat.gen`. -/
+`Field.absoluteGaloisGroup K ⧸ inertiaSubgroup K` through `TauCeti.unramifiedQuotientEquivZHat`
+sends arithmetic Frobenius lifts to `zHat.gen`. -/
 def quotientSeparableClosureInertiaSubgroupEquivZHat :
     (AbsoluteGaloisGroup K ⧸ separableClosureInertiaSubgroup K) ≃ₜ* zHat.{u} :=
   ((absoluteGaloisGroupRestrictEquiv K).quotientCongr (inertiaSubgroup K)
       (separableClosureInertiaSubgroup K) (separableClosureInertiaSubgroup_def K).symm).symm.trans
-    ((quotientInertiaSubgroupEquiv K).trans
-      (maximalUnramifiedGaloisGroupEquivZHat K (AlgebraicClosure K)))
+    (unramifiedQuotientEquivZHat K)
 
-/-- `quotientSeparableClosureInertiaSubgroupEquivZHat K` evaluates on the coset of `τ` via
-`(absoluteGaloisGroupRestrictEquiv K).symm`, restriction to the maximal unramified extension, and
-`maximalUnramifiedGaloisGroupEquivZHat`. -/
+/-- `quotientSeparableClosureInertiaSubgroupEquivZHat K` evaluates on the coset of `τ` as the
+unramified projection `TauCeti.unramifiedZHatHom` of `(absoluteGaloisGroupRestrictEquiv K).symm τ`.
+-/
 @[simp]
 theorem quotientSeparableClosureInertiaSubgroupEquivZHat_mk (τ : AbsoluteGaloisGroup K) :
     quotientSeparableClosureInertiaSubgroupEquivZHat K
         (τ : AbsoluteGaloisGroup K ⧸ separableClosureInertiaSubgroup K) =
-      maximalUnramifiedGaloisGroupEquivZHat K (AlgebraicClosure K)
-        (restrictMaximalUnramifiedHom K ((absoluteGaloisGroupRestrictEquiv K).symm τ)) := by
+      unramifiedZHatHom K ((absoluteGaloisGroupRestrictEquiv K).symm τ) := by
   rw [quotientSeparableClosureInertiaSubgroupEquivZHat, ContinuousMulEquiv.trans_apply,
-    ContinuousMulEquiv.trans_apply, ContinuousMulEquiv.quotientCongr_symm_mk,
-    ← unramifiedDegree_apply, quotientInertiaSubgroupEquiv_unramifiedDegree]
+    ContinuousMulEquiv.quotientCongr_symm_mk, ← unramifiedDegree_apply,
+    unramifiedQuotientEquivZHat_unramifiedDegree]
 
 variable {K} in
 /-- **An arithmetic Frobenius lift maps to `zHat.gen` in the unramified quotient.** -/
@@ -210,7 +207,7 @@ theorem quotientSeparableClosureInertiaSubgroupEquivZHat_mk_of_isArithFrobeniusL
           AbsoluteGaloisGroup K ⧸ separableClosureInertiaSubgroup K) =
       zHat.gen := by
   rw [quotientSeparableClosureInertiaSubgroupEquivZHat_mk, ContinuousMulEquiv.symm_apply_apply,
-    isArithFrobeniusLift_def.mp hσ, maximalUnramifiedGaloisGroupEquivZHat_apply_frobenius]
+    unramifiedZHatHom_apply_of_isArithFrobeniusLift hσ]
 
 /-- **The arithmetic Frobenius element of the unramified quotient** of `AbsoluteGaloisGroup K`,
 corresponding to `zHat.gen` under `quotientSeparableClosureInertiaSubgroupEquivZHat K`. -/

@@ -177,7 +177,7 @@ theorem coeff_one_formalSeries_ne_zero_iff_isSeparable :
     PowerSeries.coeff 1 φ.formalSeries ≠ 0 ↔
       Algebra.IsSeparable φ.fieldPullback.fieldRange W₁.toAffine.FunctionField := by
   rw [← order_formalSeries_eq_one_iff_isSeparable,
-    PowerSeries.order_eq_one_iff_of_constantCoeff_eq_zero φ.constantCoeff_formalSeries]
+    PowerSeries.order_eq_one_iff, and_iff_left φ.constantCoeff_formalSeries]
 
 /-- **A separable isogeny to an elliptic curve has nonzero linear coefficient in its formal
 series.** -/

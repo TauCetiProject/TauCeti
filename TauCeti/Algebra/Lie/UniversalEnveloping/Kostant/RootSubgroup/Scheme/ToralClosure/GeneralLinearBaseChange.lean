@@ -469,7 +469,7 @@ theorem kostantToralBaseChangePresentationIsoOfEq_hom_comp_rootSubgroupBaseChang
           CommHopfAlgCat.baseChangeMap
             (kostantRootSubgroupToralCoordinateMapOfEq e h ρ M hM hnil b wt hJ i) ≫
         (_root_.CommHopfAlgCat.ofHom
-          (AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := A))) =
+          (AdditiveGroup.gaScalarTensorBialgEquiv (k := ℤ) (K := A)).toBialgHom) =
       kostantRootSubgroupToralBaseChangePresentationCoordinateMap e h ρ M hM hnil b wt A i := by
   apply (cancel_epi (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra A n)
     (kostantToralBaseChangePresentationIdeal e h ρ M hM hnil b wt A))).1
@@ -519,9 +519,8 @@ theorem kostantToralBaseChangePresentationIsoOfEq_hom_comp_weightTorusBaseChange
           CommHopfAlgCat.baseChangeMap
             (kostantWeightTorusToralCoordinateMapOfEq e h ρ M hM hnil b wt hJ) ≫
         (_root_.CommHopfAlgCat.ofHom
-          (BialgHomClass.toBialgHom
-            (MonoidAlgebra.scalarTensorBialgEquiv ℤ A
-              (G := SplitTorus.characterGroup κ)))) =
+          (MonoidAlgebra.scalarTensorBialgEquiv ℤ A
+            (G := SplitTorus.characterGroup κ)).toBialgHom) =
       kostantWeightTorusToralBaseChangePresentationCoordinateMap e h ρ M hM hnil b wt A := by
   apply (cancel_epi (CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra A n)
     (kostantToralBaseChangePresentationIdeal e h ρ M hM hnil b wt A))).1
@@ -540,7 +539,6 @@ theorem kostantToralBaseChangePresentationIsoOfEq_hom_comp_weightTorusBaseChange
 /-- On points, the transported factored weight-torus map is the diagonal matrix obtained by
 evaluating the integral weights. -/
 theorem pointsMulEquiv_kostantWeightTorusToralBaseChangeCoordinateMap [Fintype κ]
-    (hJ : J = kostantToralDefiningIdeal e h ρ M hM hnil b wt)
     (B : CommAlgCat.{x} A)
     (q : HopfAlgebra.points
       (R := A)
@@ -555,6 +553,9 @@ theorem pointsMulEquiv_kostantWeightTorusToralBaseChangeCoordinateMap [Fintype �
               e h ρ M hM hnil b wt A)).app B q)) =
       (@kostantTorusMatrix κ V _ M _ n b wt B _ (Ring.toIntAlgebra B))
         (SplitTorus.pointsMulEquiv q) := by
+  -- The presentation lemmas take the defining ideal through an equality with a variable `J`.
+  obtain ⟨J, hJ⟩ : ∃ J : HopfIdeal ℤ (GeneralLinear.coordinateHopfAlgebra ℤ n),
+      J = kostantToralDefiningIdeal e h ρ M hM hnil b wt := ⟨_, rfl⟩
   let qTensor :=
     WithConv.toConv (q.ofConv.comp
       (DiagonalizableGroup.baseChangeCoordinateHopfAlgebraIso ℤ A

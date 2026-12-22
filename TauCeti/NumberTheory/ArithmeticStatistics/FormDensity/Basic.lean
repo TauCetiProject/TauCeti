@@ -81,7 +81,7 @@ theorem coeff_form (a : Monomials σ d → R) (m : σ →₀ ℕ) :
   · rw [Fintype.sum_eq_single ⟨m, h⟩ fun m' hm' ↦ ?_]
     · simp
     · simp only [coeff_monomial, ite_eq_right_iff]
-      exact fun h' ↦ (hm' (Subtype.ext h')).elim
+      exact fun h' ↦ (hm' (Subtype.ext h'.symm)).elim
   · refine Fintype.sum_eq_zero _ fun m' ↦ ?_
     simp only [coeff_monomial, ite_eq_right_iff]
     rintro rfl
@@ -162,6 +162,12 @@ def veronese (x : σ → R) (m : Monomials σ d) : R :=
 theorem veronese_apply (x : σ → R) (m : Monomials σ d) :
     veronese x m = ∏ i, x i ^ (m : σ →₀ ℕ) i :=
   (rfl)
+
+/-- The coordinate of the Veronese vector `ν(x)` at the pure power `X_k ^ d` is `x k ^ d`. -/
+theorem veronese_single (x : σ → R) (k : σ) :
+    veronese x (⟨Finsupp.single k d, by simp⟩ : Monomials σ d) = x k ^ d := by
+  rw [veronese_apply, ← Finsupp.prod_pow]
+  exact Finsupp.prod_single_index (pow_zero _)
 
 /-- **The coefficient evaluation identity.** Evaluating `f_a` at `x` pairs the coefficient vector
 with the Veronese vector: `f_a(x) = ∑ₘ aₘ xᵐ`. -/

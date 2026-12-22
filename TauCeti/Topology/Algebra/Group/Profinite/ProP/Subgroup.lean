@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
-public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization
+public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 
 /-!

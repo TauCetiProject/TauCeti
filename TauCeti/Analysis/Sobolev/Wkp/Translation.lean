@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Translation
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.Analysis.Sobolev.Translation
-import TauCeti.Analysis.Sobolev.WeakDeriv.Translation
+import TauCeti.Analysis.Sobolev.WeakDeriv.Translation.Basic
 
 /-!
 # Translation of arbitrary-order Sobolev functions

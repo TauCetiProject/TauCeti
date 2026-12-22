@@ -87,7 +87,7 @@ theorem trace_symmetricAlgebraOverInvariants_eq_zero {g : G} (hg : ρ g ≠ 1) :
     by_contra! h
     exact hg (LinearMap.ext h)
   let σ : SymmetricAlgebra R M →ₐ[ρ.symmetricAlgebraInvariants] SymmetricAlgebra R M :=
-    { SymmetricAlgebra.map R (ρ g) with
+    { toRingHom := (SymmetricAlgebra.map R (ρ g)).toRingHom
       commutes' a := by simpa using (ρ.mem_symmetricAlgebraInvariants a).1 a.property g }
   have hσ : σ.toLinearMap = ρ.symmetricAlgebraOverInvariants g :=
     LinearMap.ext fun _ ↦ by simp [σ]

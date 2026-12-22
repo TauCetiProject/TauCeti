@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.VectorBundle.Basic
 public import TauCeti.Analysis.Normed.Module.ContinuousInverse
+public import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # Subbundles spanned by continuous local frames
@@ -66,6 +67,7 @@ instance; install it with `letI := TauCeti.subbundleTopology F V`.
   space of `E`.
 * `TauCeti.continuous_norm_subbundle`: the fibre norm of a normed bundle stays continuous on the
   total space of a family of subspaces of its fibres.
+* `TauCeti.continuous_smul_subbundle`: so does fibrewise scalar multiplication.
 * `TauCeti.isInducing_totalSpaceMk_subbundle`: each fibre `V x` carries the topology induced from
   the total space of `V`.
 * `TauCeti.IsSubbundleFrameOn.continuousOn_coordChangeL`: the coordinate changes between the
@@ -255,6 +257,18 @@ theorem mono (hX : IsSubbundleFrameOn F V X U) (hU : U' ⊆ U) : IsSubbundleFram
   linearIndependent hx := hX.linearIndependent (hU hx)
   span_eq hx := hX.span_eq (hU hx)
 
+/-- A family which agrees on `U` with a local frame of `V` on `U` is a local frame of `V` on
+`U`. -/
+theorem congr {Y : ι → Π x, E x} (hX : IsSubbundleFrameOn F V X U)
+    (h : ∀ i, ∀ x ∈ U, Y i x = X i x) : IsSubbundleFrameOn F V Y U where
+  continuousOn i := (hX.continuousOn i).congr fun x hx ↦ by rw [h i x hx]
+  linearIndependent {x} hx := by
+    rw [show (Y · x) = (X · x) from funext fun i ↦ h i x hx]
+    exact hX.linearIndependent hx
+  span_eq {x} hx := by
+    rw [show (Y · x) = (X · x) from funext fun i ↦ h i x hx]
+    exact hX.span_eq hx
+
 /-- A local frame of `V` on `U` reindexed along an equivalence is a local frame of `V` on `U`. -/
 theorem comp_equiv {ι' : Type*} (hX : IsSubbundleFrameOn F V X U) (e : ι' ≃ ι) :
     IsSubbundleFrameOn F V (X ∘ e) U where
@@ -384,6 +398,20 @@ section Normed
 variable [NontriviallyNormedField 𝕜] [∀ x, AddCommMonoid (E x)] [∀ x, Module 𝕜 (E x)]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [∀ x, TopologicalSpace (E x)] [FiberBundle F E]
   [VectorBundle 𝕜 F E]
+
+variable (𝕜) in
+/-- **Fibrewise scalar multiplication on a family of subspaces is continuous.** For a family `V`
+of subspaces of the fibres of a topological vector bundle `E`, with the topology of a subspace of
+the total space of `E` (`TauCeti.subbundleTopology`), scalar multiplication in the fibres of `V`
+is jointly continuous, for any model fibre `F'`. No local frames of `V` are needed. -/
+theorem continuous_smul_subbundle (F' : Type*) (V : Π x, Submodule 𝕜 (E x)) :
+    letI := subbundleTopology F (F' := F') V
+    Continuous fun p : 𝕜 × TotalSpace F' (fun x ↦ V x) ↦
+      TotalSpace.mk' F' (E := fun x ↦ V x) p.2.proj (p.1 • p.2.snd) :=
+  letI := subbundleTopology F (F' := F') V
+  have hV := isEmbedding_totalSpace_subbundle F F' V
+  hV.continuous_iff.2 <| (VectorBundle.continuous_smul 𝕜 F E).comp
+    (continuous_fst.prodMk (hV.continuous.comp continuous_snd))
 
 namespace IsSubbundleFrameOn
 

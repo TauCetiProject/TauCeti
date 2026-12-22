@@ -170,12 +170,11 @@ theorem W1p.exists_isCompactOperator_value_smul_of_isLipschitzDomainWith {G : Ty
   obtain ⟨T, hT, _⟩ := W1p.exists_extensionL_of_isLipschitzDomainWith (p := q) hΩ hb
   have hTV (u : W1p volume Ω q) :
       W1p.value (T u) =ᵐ[volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))]
-        W1p.valueL (mu := volume) u := by
-    rw [W1p.valueL_apply]
+        W1p.value (mu := volume) u := by
     exact W1p.value_ae_eq_of_restrictL_comp_eq_id le_top hT u
   obtain ⟨M, hM, hMc⟩ := exists_isCompactOperator_value_smul_of_extensionL hb hnp hqp T
-    (W1p.isCompactOperator_valueL_of_isLipschitzDomainWith hΩ hb) hTV α
-  exact ⟨M, fun u => by simpa only [W1p.valueL_apply] using hM u, hMc⟩
+    (W1p.isCompactOperator_value_of_isLipschitzDomainWith hΩ hb) hTV α
+  exact ⟨M, fun u => by exact hM u, hMc⟩
 
 /-- Compact multiplication on `W^{1,q}_0(Ω)` by a coefficient `α ∈ Lʳ(Ω, G)` given as a function,
 for `n < r` and `q ≤ r`: the function form of `TauCeti.W1p0.exists_isCompactOperator_value_smul`. -/
@@ -222,9 +221,9 @@ theorem W1p.exists_isCompactOperator_value_smul_of_memLp_top_of_isLipschitzDomai
       (∀ u, M u =ᵐ[volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))]
         fun x => W1p.value u x • α x) ∧ IsCompactOperator M := by
   obtain ⟨M, hM, hMc⟩ := IsCompactOperator.exists_isCompactOperator_smul_of_memLp_top
-    (V := W1p.valueL (mu := volume) (Omega := Ω) (p := q))
-    (W1p.isCompactOperator_valueL_of_isLipschitzDomainWith hΩ hb) hα
-  exact ⟨M, fun u => by simpa only [W1p.valueL_apply] using hM u, hMc⟩
+    (V := W1p.value (mu := volume) (Omega := Ω) (p := q))
+    (W1p.isCompactOperator_value_of_isLipschitzDomainWith hΩ hb) hα
+  exact ⟨M, fun u => by exact hM u, hMc⟩
 
 /-- **Interior compact mixed multiplication.** On an open set with compact closure in `Ω`, fixing
 an `Lᵖ` coefficient in the bounded mixed bilinear product gives a compact operator. This includes
@@ -252,12 +251,12 @@ theorem W1p.isCompactOperator_mixedBilinL [Nontrivial E]
       ContinuousLinearMap.comp_apply]
   rw [heq]
   let hle : V ≤ Ω := SetLike.coe_subset_coe.2 (subset_closure.trans hVΩ)
-  let R : W1p μ Ω q →L[ℝ] Lp ℝ q (μ.restrict V) := W1p.valueL.comp (W1p.restrictL hle)
+  let R : W1p μ Ω q →L[ℝ] Lp ℝ q (μ.restrict V) := W1p.value.comp (W1p.restrictL hle)
   have hR (g : W1p μ Ω q) : R g =ᵐ[μ.restrict V] W1p.value g := by
-    simpa only [R, ContinuousLinearMap.comp_apply, W1p.valueL_apply] using
+    simpa only [R, ContinuousLinearMap.comp_apply] using
       W1p.value_restrictL_ae hle g
   exact B.isCompactOperator_holderL_comp_of_ae_eq ENNReal.coe_ne_top
-    (V := R) (W1p.isCompactOperator_valueL_restrictL hVc hVΩ) S
+    (V := R) (W1p.isCompactOperator_value_restrictL hVc hVΩ) S
     (fun g => (hS g).trans (hR g).symm) α
 
 end TauCeti

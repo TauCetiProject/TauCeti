@@ -62,6 +62,10 @@ Two special cases are worked out.
   `diag(w)` form exactly the permutohedron of `w`.
 * `Matrix.IsHermitian.range_re_diag_unitary_mul_mul_star`: the same for the unitary orbit of a
   Hermitian matrix and the permutohedron of its eigenvalues.
+* `Matrix.IsHermitian.exists_mem_doublyStochastic_re_diag_eq_mulVec`: the diagonal of `Uᴴ A U`
+  is the image of the eigenvalues of `A` under a doubly stochastic matrix.
+* `Matrix.IsHermitian.re_diag_conjTranspose_mul_mul_mem`: the diagonal entries of `Uᴴ A U` lie
+  in every convex set containing the spectrum of `A`.
 * `Matrix.range_re_diag_unitary_mul_diagonal_single_mul_star`: the orbit of `diag(c, 0, …, 0)` has
   the simplex with vertices `c eᵢ` as its diagonals.
 * `Matrix.exists_isSymm_fin_two_charpoly_eq_iff`: the `2 × 2` case, with an explicit matrix.
@@ -175,14 +179,8 @@ theorem exists_mem_unitaryGroup_re_diag_mul_diagonal_mul_star_eq {w d : ι → �
       (convex_convexHull ℝ _)
   -- Reindexing by `eqv` carries the permutohedron of `w` onto that of `w ∘ eqv.symm`.
   have hd' : d ∘ eqv.symm ∈
-      convexHull ℝ (Set.range fun σ : Equiv.Perm (Fin _) ↦ (w ∘ eqv.symm) ∘ σ) := by
-    have himage : LinearMap.funLeft ℝ ℝ eqv.symm '' Set.range (fun σ : Equiv.Perm ι ↦ w ∘ σ) ⊆
-        Set.range fun σ : Equiv.Perm (Fin _) ↦ (w ∘ eqv.symm) ∘ σ := by
-      rintro _ ⟨_, ⟨σ, rfl⟩, rfl⟩
-      exact ⟨eqv.permCongr σ, by ext; simp [Equiv.permCongr_apply]⟩
-    refine convexHull_mono himage ?_
-    rw [← LinearMap.image_convexHull]
-    exact ⟨d, hd, rfl⟩
+      convexHull ℝ (Set.range fun σ : Equiv.Perm (Fin _) ↦ (w ∘ eqv.symm) ∘ σ) :=
+    (Equiv.comp_mem_convexHull_range_comp_perm_iff eqv.symm).2 hd
   obtain ⟨e, he⟩ :=
     hT.exists_orthonormalBasis_re_inner_apply_self_eq_of_mem_convexHull hn (hsub hd')
   obtain ⟨U, hU, hUe⟩ :=
@@ -227,6 +225,41 @@ theorem IsHermitian.range_re_diag_unitary_mul_mul_star {A : Matrix ι ι 𝕜} (
   exact (Equiv.mulRight hA.eigenvectorUnitary).surjective.range_comp
     (fun (V : unitaryGroup ι 𝕜) (k : ι) ↦
       RCLike.re ((V * diagonal (fun i ↦ (hA.eigenvalues i : 𝕜)) * star V : Matrix ι ι 𝕜) k k))
+
+namespace IsHermitian
+
+/-- **Schur's averaging, doubly stochastic form.** For a Hermitian matrix `A` and a unitary `U`,
+the real parts of the diagonal entries of `Uᴴ * A * U` are the image `P *ᵥ λ` of the eigenvalues
+`λ` of `A` under a doubly stochastic matrix `P`. -/
+theorem exists_mem_doublyStochastic_re_diag_eq_mulVec {A : Matrix ι ι 𝕜} (hA : A.IsHermitian)
+    {U : Matrix ι ι 𝕜} (hU : U ∈ unitaryGroup ι 𝕜) :
+    ∃ P ∈ doublyStochastic ℝ ι,
+      (fun i ↦ RCLike.re ((Uᴴ * A * U) i i)) = P *ᵥ hA.eigenvalues := by
+  set V : Matrix ι ι 𝕜 := (hA.eigenvectorUnitary : Matrix ι ι 𝕜)
+  set W := Uᴴ * V
+  have hW : W ∈ unitaryGroup ι 𝕜 :=
+    Submonoid.mul_mem _ (Unitary.star_mem hU) hA.eigenvectorUnitary.property
+  -- By the spectral theorem `A = V diag(λ) Vᴴ`, so `Uᴴ A U = W diag(λ) Wᴴ`.
+  have hconj : Uᴴ * A * U = W * diagonal (fun i ↦ (hA.eigenvalues i : 𝕜)) * star W := by
+    conv_lhs => rw [hA.spectral_theorem]
+    simp [W, V, Unitary.conjStarAlgAut_apply, star_mul, mul_assoc, Function.comp_def,
+      star_eq_conjTranspose]
+  refine ⟨of fun i j ↦ ‖W i j‖ ^ 2, of_norm_sq_mem_doublyStochastic hW, funext fun i ↦ ?_⟩
+  rw [hconj, re_mul_diagonal_mul_star_apply_self]
+  simp [mulVec, dotProduct]
+
+/-- For a Hermitian matrix `A` with spectrum in a convex set `I` and a unitary `U`, the real parts
+of the diagonal entries of `Uᴴ * A * U` lie in `I`. -/
+theorem re_diag_conjTranspose_mul_mul_mem {A : Matrix ι ι 𝕜} (hA : A.IsHermitian) {I : Set ℝ}
+    (hI : Convex ℝ I) (hAI : spectrum ℝ A ⊆ I) {U : Matrix ι ι 𝕜} (hU : U ∈ unitaryGroup ι 𝕜)
+    (i : ι) : RCLike.re ((Uᴴ * A * U) i i) ∈ I := by
+  obtain ⟨P, hP, h⟩ := hA.exists_mem_doublyStochastic_re_diag_eq_mulVec hU
+  rw [congrFun h i]
+  simpa [mulVec, dotProduct] using hI.sum_mem
+    (fun j _ ↦ nonneg_of_mem_doublyStochastic hP) (sum_row_of_mem_doublyStochastic hP i)
+    fun j _ ↦ hAI (hA.eigenvalues_mem_spectrum_real j)
+
+end IsHermitian
 
 /-! ### Orbits of rank at most one and the standard simplex -/
 

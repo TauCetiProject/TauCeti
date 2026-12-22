@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Basic
-public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Conformal
+public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Homothety
 public import Mathlib.Analysis.Calculus.Deriv.Pow
 
 /-!
@@ -62,17 +62,33 @@ example
 
 /- For the homothety family `g_t = (1 + t)² g`, `|t| < 1`, in dimension `m`: `J_t = (1 + t)^m`,
 `J'_0 = m` and `J''_0 = m (m - 1)`, while the Gram determinant ratio, without the square root, has
-first derivative `2m`. -/
-example
-    (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
-    (G : ℝ → ContMDiffRiemannianMetric I n' E (fun x : M ↦ TangentSpace I x))
-    (hG : ∀ t ∈ Ioo (-1 : ℝ) 1, ∀ x, (G t).inner x = (1 + t) ^ 2 • g.inner x) (x : M) :
+first derivative `2m`. The family is built from `F_t = (1 + t) • f`; the choice at
+nonpositive ratios is immaterial near zero. -/
+example {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {f : M → F}
+    (hf : ContMDiff I 𝓘(ℝ, F) (n + 1) f)
+    (hinj : ∀ x, Function.Injective (mfderiv I 𝓘(ℝ, F) f x)) (x : M) :
+    let gF := ofIsContMDiffRiemannianBundle (IB := 𝓘(ℝ, F)) (F := F)
+      (n := n) (V := fun y : F ↦ TangentSpace 𝓘(ℝ, F) y)
+    let g := gF.pullback f hf hinj
+    let G : ℝ → ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x) := fun t ↦
+      if ht : 0 < 1 + t then
+        gF.pullback ((1 + t) • f) ((contDiff_const_smul (1 + t)).contMDiff.comp hf)
+          (fun y ↦ (hf.mdifferentiable (by simp) y).injective_mfderiv_const_smul (hinj y) ht.ne')
+      else g
     (∀ t ∈ Ioo (-1 : ℝ) 1, relativeVolumeDensity g (G t) x = (1 + t) ^ Module.finrank ℝ E) ∧
       deriv (fun t ↦ relativeVolumeDensity g (G t) x) 0 = Module.finrank ℝ E ∧
       deriv (deriv fun t ↦ relativeVolumeDensity g (G t) x) 0 =
         Module.finrank ℝ E * (Module.finrank ℝ E - 1 : ℝ) ∧
       deriv (fun t ↦ (g.inner x).toBilinForm.detRatio ((G t).inner x).toBilinForm) 0 =
         2 * Module.finrank ℝ E := by
+  intro gF g G
+  have hG (t : ℝ) (ht : t ∈ Ioo (-1 : ℝ) 1) (y : M) :
+      (G t).inner y = (1 + t) ^ 2 • g.inner y := by
+    have hp : 0 < 1 + t := by linarith [ht.1]
+    dsimp only [G]
+    rw [dite_eq_left hp, pullback_const_smul hf hinj hp.ne']
+    ext v w
+    simp only [g, gF, rescale_inner, smul_apply, smul_eq_mul]
   set m := Module.finrank ℝ E
   have hJ : ∀ t ∈ Ioo (-1 : ℝ) 1, relativeVolumeDensity g (G t) x = (1 + t) ^ m :=
     fun t ht ↦ relativeVolumeDensity_eq_pow_of_inner_eq_sq_smul g (G t)

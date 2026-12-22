@@ -32,10 +32,6 @@ local notation "E₁" => EuclideanSpace ℝ (Fin 1)
 
 local instance : IsManifold (𝓡 1) ω B := isManifold_boundary (n := 1) D
 
-local instance : CompactSpace B :=
-  isCompact_iff_compactSpace.mp
-    ((𝓡∂ (1 + 1)).isClosed_boundary (M := D) (by simp : (ω : ℕ∞ω) ≠ 0)).isCompact
-
 private def foldBoundary : B ⊕ B → B := Sum.elim id id
 
 private theorem foldBoundary_mem_chart_source {a : B ⊕ B} {x : B ⊕ B}
@@ -43,7 +39,7 @@ private theorem foldBoundary_mem_chart_source {a : B ⊕ B} {x : B ⊕ B}
     foldBoundary x ∈ (chartAt E₁ (foldBoundary a)).source := by
   cases a <;> cases x <;>
     simp_all [foldBoundary, ChartedSpace.sum_chartAt_inl, ChartedSpace.sum_chartAt_inr,
-      OpenPartialHomeomorph.lift_openEmbedding_source]
+      OpenPartialHomeomorph.liftOpenEmbedding_source]
 
 private def doubleBoundaryLift (l : Manifold.OrientationLift (𝓡 1) B (Fin 1)) :
     Manifold.OrientationLift (𝓡 1) (B ⊕ B) (Fin 1) where
@@ -56,7 +52,7 @@ private def doubleBoundaryLift (l : Manifold.OrientationLift (𝓡 1) B (Fin 1))
     cases a <;> cases b <;> cases x
     all_goals
       simp only [ChartedSpace.sum_chartAt_inl, ChartedSpace.sum_chartAt_inr,
-        OpenPartialHomeomorph.lift_openEmbedding_source] at ha hb
+        OpenPartialHomeomorph.liftOpenEmbedding_source] at ha hb
       simp only [mem_image, Sum.inl.injEq, Sum.inr.injEq, Sum.inl_ne_inr, Sum.inr_ne_inl,
         exists_eq_right, and_false, exists_false] at ha hb
     all_goals

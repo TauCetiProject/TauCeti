@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.Real.GoldenRatio
 
 import Mathlib.Algebra.GCDMonoid.IntegrallyClosed
 import Mathlib.Analysis.Polynomial.MahlerMeasure
+import TauCeti.FieldTheory.Minpoly.IsConjRoot
 import TauCeti.NumberTheory.Real.GoldenRatio
 
 /-!
@@ -80,10 +81,8 @@ the hypothesis only concerns the roots different from `θ`. -/
 theorem of_monic {P : ℤ[X]} (hP : P.Monic) (hθ : aeval θ P = 0) (h1 : 1 < θ)
     (hroots : ∀ z ∈ P.aroots ℂ, z ≠ θ → ‖z‖ < 1) : IsPisot θ := by
   have hint : IsIntegral ℤ θ := ⟨P, hP, by rwa [← aeval_def]⟩
-  have hle : (minpoly ℤ θ).aroots ℂ ≤ P.aroots ℂ :=
-    roots.le_of_dvd ((hP.map _).ne_zero) <|
-      Polynomial.map_dvd _ (minpoly.isIntegrallyClosed_dvd hint hθ)
-  exact ⟨hint, h1, fun z hz hne ↦ hroots z (Multiset.mem_of_le hle hz) hne⟩
+  exact ⟨hint, h1, fun z hz hne ↦
+    hroots z (Multiset.mem_of_le (aroots_minpoly_le_of_aeval_eq_zero ℂ hP hθ) hz) hne⟩
 
 end IsPisot
 

@@ -98,7 +98,7 @@ private theorem polynomialRepresentation_current (M : ModuleCat.{v} UP) (p : P) 
     (((polynomialRepresentation Φ hΦ hΦs a M).toLinearMap ∘ₗ
       LinearEquiv.toLinearMap (ofProdLinearEquiv cP) ∘ₗ LinearMap.inl R P ZP) p) m =
         envelopingι cP a p • m := by
-  simp only [polynomialRepresentation, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [polynomialRepresentation, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     coe_ofProdLinearEquiv, LinearMap.inl_apply, LieHom.coe_toLinearMap, LieHom.comp_apply,
     AlgHom.toLieHom_apply, Algebra.lsmul_apply, envelopingι_apply]
 

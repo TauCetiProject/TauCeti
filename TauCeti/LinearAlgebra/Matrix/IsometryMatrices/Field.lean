@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.Isometry
-public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 
 /-!
 # Matrices preserving a symmetric matrix over a field
@@ -67,7 +67,7 @@ theorem exists_mem_isometryMatrices_mulVec_eq [NeZero (2 : F)] {A : Matrix ι ι
       (Pi.basisFun F ι) (X := LinearMap.toMatrix' G.toLinearMap)).mp
     rw [LinearMap.BilinForm.toMatrix_basisFun, LinearMap.BilinForm.toMatrix'_toBilin'] at h
     refine h ?_
-    rwa [Matrix.toLin_eq_toLin', Matrix.toLin'_toMatrix']
+    rwa [Matrix.toLin_eq_toLin', Matrix.toLin'_apply', LinearMap.mulVecLin_toMatrix']
   · rw [LinearMap.toMatrix'_mulVec]
     exact QuadraticMap.reflectionTransport_apply _ x y _ _
 

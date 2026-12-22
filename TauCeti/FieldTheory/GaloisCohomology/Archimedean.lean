@@ -73,7 +73,7 @@ theorem herbrandQuotient_units_eq_finrank_of_ringEquiv {F : Type} [Field F] (φ 
   have : FiniteDimensional ℝ L := Module.finite_of_finrank_pos (hrank ▸ Module.finrank_pos)
   have hsurj : Function.Surjective
       (AlgEquiv.restrictScalarsHom ℝ : (L ≃ₐ[F] L) →* (L ≃ₐ[ℝ] L)) := fun ψ ↦ by
-    refine ⟨AlgEquiv.ofRingEquiv (f := ψ.toRingEquiv) fun a ↦ ?_, AlgEquiv.ext fun _ ↦ rfl⟩
+    refine ⟨AlgEquiv.ofCommutes (e := ψ.toRingEquiv) fun a ↦ ?_, AlgEquiv.ext fun _ ↦ rfl⟩
     obtain ⟨r, rfl⟩ := φ.surjective a
     exact ψ.commutes r
   rw [← hrank, ← herbrandQuotient_units_eq_finrank_real L,

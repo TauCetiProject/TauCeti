@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.SimpleGraph.Cohomology.Basic
-public import Mathlib.Combinatorics.SimpleGraph.Maps
+public import TauCeti.Combinatorics.SimpleGraph.Maps
 
 /-!
 # Relabelling graph cohomology
@@ -23,28 +23,11 @@ namespace TauCeti
 
 open SimpleGraph
 
-private theorem mapDart_symm {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    (f : G →g H) (d : G.Dart) : f.mapDart d.symm = (f.mapDart d).symm := by
-  apply Dart.ext
-  cases d.toProd with
-  | mk _ _ => rfl
-
-private theorem mapDart_comp {V W X : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
-    {I : SimpleGraph X} (f : G →g H) (g : H →g I) (d : G.Dart) :
-    (g.comp f).mapDart d = g.mapDart (f.mapDart d) := by
-  apply Dart.ext
-  rfl
-
-private theorem mapDart_refl {V : Type*} {G : SimpleGraph V} (d : G.Dart) :
-    (Iso.refl : G ≃g G).toHom.mapDart d = d := by
-  apply Dart.ext
-  rfl
-
 private theorem mapDart_iso_symm {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) (d : G.Dart) :
     e.symm.toHom.mapDart (e.toHom.mapDart d) = d := by
-  rw [← mapDart_comp, e.symm_toHom_comp_toHom]
-  exact mapDart_refl d
+  rw [← Hom.mapDart_comp, e.symm_toHom_comp_toHom]
+  exact Hom.mapDart_id d
 
 private theorem mapDart_iso_comp {V W X : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     {I : SimpleGraph X} (e : G ≃g H) (f : H ≃g I) (d : I.Dart) :
@@ -54,7 +37,7 @@ private theorem mapDart_iso_comp {V W X : Type*} {G : SimpleGraph V} {H : Simple
     ext v
     simp
   rw [h]
-  exact mapDart_comp _ _ d
+  exact Hom.mapDart_comp _ _ d
 
 end TauCeti
 
@@ -70,12 +53,12 @@ def oneCochainsRelabel (e : G ≃g H) : G.oneCochains A ≃* H.oneCochains A whe
   toFun σ := ⟨fun d => (σ : G.Dart → A) (e.symm.toHom.mapDart d), by
     rw [mem_oneCochains_iff]
     intro d
-    rw [mapDart_symm]
+    rw [Hom.mapDart_symm]
     exact (mem_oneCochains_iff.mp σ.property) (e.symm.toHom.mapDart d)⟩
   invFun σ := ⟨fun d => (σ : H.Dart → A) (e.toHom.mapDart d), by
     rw [mem_oneCochains_iff]
     intro d
-    rw [mapDart_symm]
+    rw [Hom.mapDart_symm]
     exact (mem_oneCochains_iff.mp σ.property) (e.toHom.mapDart d)⟩
   left_inv σ := by
     ext d
@@ -105,7 +88,7 @@ theorem oneCochainsRelabel_refl :
   ext σ d
   simp only [oneCochainsRelabel_apply, MulEquiv.refl_apply]
   apply congrArg (σ : G.Dart → A)
-  exact mapDart_refl d
+  exact Hom.mapDart_id d
 
 /-- Successive graph relabellings compose on one-cochains. -/
 theorem oneCochainsRelabel_comp {X : Type*} {I : SimpleGraph X}

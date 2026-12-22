@@ -10,8 +10,13 @@ public import Mathlib.Topology.GDelta.Basic
 public import Mathlib.Topology.Separation.Hausdorff
 public import Mathlib.Topology.LocallyClosed
 
+import Mathlib.Topology.Homeomorph.Lemmas
+
 /-!
 # Locally closed sets
+
+A set is locally closed exactly when it is a difference of two open sets
+(`TauCeti.isLocallyClosed_iff_exists_sdiff`).
 
 A locally closed set is nowhere dense exactly when its interior is empty
 (`IsLocallyClosed.isNowhereDense_iff`). Since finite unions of nowhere dense sets are nowhere dense,
@@ -25,7 +30,8 @@ dense in the real line. They are not locally closed.
 
 A locally compact subspace of a Hausdorff space is locally closed
 (`TauCeti.isLocallyClosed_of_locallyCompactSpace`), the converse of
-`IsLocallyClosed.locallyCompactSpace`.
+`IsLocallyClosed.locallyCompactSpace`. So is the range of an embedding of a locally compact space
+into a Hausdorff space (`Topology.IsEmbedding.isLocallyClosed_range`).
 -/
 
 public section
@@ -51,6 +57,15 @@ theorem IsLocallyClosed.isNowhereDense_iff (hs : IsLocallyClosed s) :
   simp [h] at hy
 
 namespace TauCeti
+
+/-- A set is locally closed exactly when it is a difference of two open sets. -/
+theorem isLocallyClosed_iff_exists_sdiff :
+    IsLocallyClosed s ↔ ∃ U V : Set X, IsOpen U ∧ IsOpen V ∧ s = U \ V := by
+  constructor
+  · rintro ⟨U, Z, hU, hZ, rfl⟩
+    exact ⟨U, Zᶜ, hU, hZ.isOpen_compl, by rw [Set.sdiff_eq, compl_compl]⟩
+  · rintro ⟨U, V, hU, hV, rfl⟩
+    exact ⟨U, Vᶜ, hU, hV.isClosed_compl, Set.sdiff_eq _ _⟩
 
 /-- **A locally compact subspace of a Hausdorff space is locally closed.** This is the converse of
 `IsLocallyClosed.locallyCompactSpace`. -/
@@ -80,3 +95,12 @@ theorem nonempty_interior_of_iUnion_of_isLocallyClosed [Nonempty X] [Finite ι] 
   exact univ_nonempty.ne_empty hnd
 
 end TauCeti
+
+/-- **An embedding of a locally compact space into a Hausdorff space has locally closed range.**
+The range is homeomorphic to the source, hence locally compact
+(`TauCeti.isLocallyClosed_of_locallyCompactSpace`). -/
+theorem Topology.IsEmbedding.isLocallyClosed_range {Y : Type*} [TopologicalSpace Y]
+    [LocallyCompactSpace Y] [T2Space X] {f : Y → X} (hf : IsEmbedding f) :
+    IsLocallyClosed (range f) :=
+  have : LocallyCompactSpace (range f) := hf.toHomeomorph.symm.isClosedEmbedding.locallyCompactSpace
+  TauCeti.isLocallyClosed_of_locallyCompactSpace

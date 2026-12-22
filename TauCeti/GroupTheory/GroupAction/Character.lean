@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.RootsOfUnity.Basic
 public import Mathlib.RingTheory.RootsOfUnity.EnoughRootsOfUnity
 
 public import TauCeti.Algebra.GroupAction.Trivial
+import TauCeti.Algebra.BigOperators.GroupWithZero.Finset
 import TauCeti.RingTheory.RootsOfUnity.Basic
 import Mathlib.GroupTheory.FiniteAbelian.Duality
 
@@ -47,8 +48,8 @@ variable [MulOneClass M] [SMul G M]
 def equivariantCharacterSubgroup : Subgroup (M →* A) where
   carrier := {χ | ∀ (g : G) (m : M), χ (g • m) = g • χ m}
   one_mem' := by simp
-  mul_mem' hχ hψ g m := by simp only [MonoidHom.mul_apply, hχ g m, hψ g m, smul_mul']
-  inv_mem' hχ g m := by simp only [MonoidHom.inv_apply, hχ g m, smul_inv']
+  mul_mem' hχ hψ g m := by simp only [mul_apply, hχ g m, hψ g m, smul_mul']
+  inv_mem' hχ g m := by simp only [inv_apply, hχ g m, smul_inv']
 
 @[simp]
 theorem mem_equivariantCharacterSubgroup (χ : M →* A) :
@@ -90,12 +91,12 @@ theorem natCard_additive_equivariantCharacterSubgroup_rootsOfUnity {ι : Type} [
     Nat.card (Additive (equivariantCharacterSubgroup G (∀ i, rootsOfUnity (n i) k) kˣ)) =
       ∏ i, n i := by
   classical
-  have : NeZero (∏ i, n i) := ⟨Finset.prod_ne_zero_iff.mpr fun i _ ↦ (NeZero.ne (n i))⟩
   have (i : ι) : HasEnoughRootsOfUnity k (n i) :=
     .of_dvd k (Finset.dvd_prod_of_mem n (Finset.mem_univ i))
   let M := ∀ i, rootsOfUnity (n i) k
   have : HasEnoughRootsOfUnity k (Monoid.exponent M) :=
-    .of_dvd k (exponent_pi_rootsOfUnity_dvd_prod n)
+    .of_dvd k ((exponent_pi_rootsOfUnity_dvd_lcm n).trans
+      (Finset.lcm_dvd fun i hi ↦ Finset.dvd_prod_of_mem n hi))
   let : MulDistribMulAction G M := trivialMulDistribMulAction G M
   have hcardM : Nat.card M = ∏ i, n i := by
     rw [Nat.card_pi]

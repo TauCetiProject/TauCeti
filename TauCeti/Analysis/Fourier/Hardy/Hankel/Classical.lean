@@ -64,7 +64,7 @@ theorem norm_classicalHankel_le (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1
 theorem inner_hardyBasis_classicalHankel_hardyBasis
     (a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) (i j : ℕ) :
     ⟪hardyBasis i, classicalHankel a (hardyBasis j)⟫_ℂ =
-      fourierCoeff a ((i : ℤ) + j + 1) := by
+      AddCircle.fourierCoeff a ((i : ℤ) + j + 1) := by
   calc
     _ = ⟪negativeHardyBasis i, hankel (Lp.compMeasurePreserving (fun t ↦ -t)
         (Measure.measurePreserving_neg AddCircle.haarAddCircle) a) (hardyBasis j)⟫_ℂ := by
@@ -109,7 +109,7 @@ theorem adjoint_hankel_comp_hardyFlip_symm
   calc
     _ = ⟪hankel (star a) (hardyBasis i), negativeHardyBasis j⟫_ℂ := by
       simp [ContinuousLinearMap.adjoint_inner_right]
-    _ = starRingEnd ℂ (fourierCoeff
+    _ = starRingEnd ℂ (AddCircle.fourierCoeff
         (star a : Lp ℂ ∞ (AddCircle.haarAddCircle (T := 1))) (-(j : ℤ) - 1 - i)) := by
       rw [← inner_conj_symm, inner_negativeHardyBasis_hankel_hardyBasis]
     _ = _ := by

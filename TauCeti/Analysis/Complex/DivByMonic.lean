@@ -31,12 +31,15 @@ variable, and as there the quotient and remainder are unique. Moreover:
 * the partial derivatives `∂ⱼ` with `j ≠ i` commute with `f ↦ f₀` and `f ↦ f₁`, so `f₀` and `f₁`
   are polynomials of degree at most `e` in `zⱼ` whenever `f` is;
 * `f₀ = 0`, that is `P(zᵢ)` divides `f`, if and only if `∂ᵢ^κ f` vanishes on the hyperplane
-  `zᵢ = ζ` for every root `ζ` of `P` and every `κ` less than its multiplicity.
+  `zᵢ = ζ` for every root `ζ` of `P` and every `κ` less than its multiplicity. Pointwise, `f₀`
+  vanishes at `z` as soon as these derivatives vanish at the points `z` with `zᵢ` replaced by a
+  root `ζ`, since `f₀` and `f₁` only see `f` on lines parallel to the `i`-th axis.
 
 Applied in each coordinate in turn to the polynomials `∏_{ζ ∈ Eᵢ} (X - ζ) ^ S₀`, this division
-proves Schwarz's lemma for Cartesian products `E₁ × ⋯ × Eₙ`, which bounds an entire function
-vanishing to order `S₀` on such a grid. That lemma is the extrapolation step of the transcendence
-method of Schneider, Lang and Baker.
+proves Schwarz's lemma for Cartesian products `E₁ × ⋯ × Eₙ`
+(`TauCeti.Baker.norm_le_pow_mul_of_mDeriv_eq_zero`), which bounds an entire function vanishing to
+order `S₀` on such a grid. That lemma is the extrapolation step of the transcendence method of
+Schneider, Lang and Baker.
 
 ## Main definitions and results
 
@@ -54,6 +57,9 @@ method of Schneider, Lang and Baker.
 * `TauCeti.iterate_partialDeriv_partialDivByMonic_of_ne`,
   `TauCeti.iterate_partialDeriv_partialModByMonic_of_ne`: `∂ⱼ^m` commutes with both for `j ≠ i`.
 * `TauCeti.partialModByMonic_eq_zero_iff`: the divisibility criterion.
+* `TauCeti.partialDivByMonic_comp_update`, `TauCeti.partialModByMonic_comp_update`: freezing the
+  variables other than `zᵢ` commutes with the quotient and the remainder.
+* `TauCeti.partialModByMonic_apply_eq_zero`: the pointwise divisibility criterion.
 
 ## References
 
@@ -167,6 +173,21 @@ private theorem partialModByMonic_eq_listRem {P : ℂ[X]} (hP : P.Monic) :
     partialModByMonic i f P = listRem i f P.roots.toList := by
   ext z
   rw [partialModByMonic_apply, listRem, prod_map_roots_toList hP, partialDivByMonic_eq_listQuot]
+
+/-- Division along `ζ :: l` is division by `zᵢ - ζ` followed by division along `l`. -/
+private theorem listQuot_cons (ζ : ℂ) (l : List ℂ) :
+    listQuot i f (ζ :: l) = listQuot i (partialDslope i f ζ) l := (rfl)
+
+/-- Division along `l` in the `i`-th variable only sees `f` on lines parallel to the `i`-th axis. -/
+private theorem listQuot_comp_update (z : ι → ℂ) (l : List ℂ) (w : ι → ℂ) :
+    listQuot i (fun w ↦ f (update z i (w i))) l w = listQuot i f l (update z i (w i)) := by
+  induction l generalizing f with
+  | nil => rfl
+  | cons ζ l ih =>
+    have h : partialDslope i (fun w ↦ f (update z i (w i))) ζ =
+        fun w ↦ partialDslope i f ζ (update z i (w i)) :=
+      funext (partialDslope_comp_update i f ζ z)
+    rw [listQuot_cons, listQuot_cons, h, ih]
 
 section Entire
 
@@ -406,6 +427,21 @@ end List
 
 /-! ### The quotient and the remainder -/
 
+/-- The quotient by `P(zᵢ)` only sees `f` on lines parallel to the `i`-th axis: freezing the other
+variables at those of `z` commutes with it. -/
+theorem partialDivByMonic_comp_update (i : ι) (f : (ι → ℂ) → E) (P : ℂ[X]) (z w : ι → ℂ) :
+    partialDivByMonic i (fun w ↦ f (update z i (w i))) P w =
+      partialDivByMonic i f P (update z i (w i)) := by
+  simp only [partialDivByMonic_eq_listQuot]
+  exact listQuot_comp_update z _ w
+
+/-- The remainder modulo `P(zᵢ)` only sees `f` on lines parallel to the `i`-th axis: freezing the
+other variables at those of `z` commutes with it. -/
+theorem partialModByMonic_comp_update (i : ι) (f : (ι → ℂ) → E) (P : ℂ[X]) (z w : ι → ℂ) :
+    partialModByMonic i (fun w ↦ f (update z i (w i))) P w =
+      partialModByMonic i f P (update z i (w i)) := by
+  rw [partialModByMonic_apply, partialModByMonic_apply, partialDivByMonic_comp_update, update_self]
+
 section Entire
 
 variable [Finite ι] [CompleteSpace E] {i : ι} {f : (ι → ℂ) → E} {P : ℂ[X]}
@@ -516,6 +552,27 @@ theorem partialModByMonic_eq_zero_iff (hP : P.Monic) (hf : Differentiable ℂ f)
       ∀ ζ, ∀ κ < rootMultiplicity ζ P, ∀ z, (partialDeriv i)^[κ] f (update z i ζ) = 0 := by
   simp_rw [partialModByMonic_eq_listRem hP, listRem_eq_zero_iff hf, ← count_roots,
     ← Multiset.coe_count, Multiset.coe_toList]
+
+/-- **Pointwise divisibility criterion.** For monic `P`, the remainder of the entire function `f`
+modulo `P(zᵢ)` vanishes at `z` if `∂ᵢ^κ f` vanishes at `z` with its `i`-th coordinate replaced by
+`ζ`, for every `ζ` and every `κ` less than the multiplicity of `ζ` as a root of `P`. -/
+theorem partialModByMonic_apply_eq_zero (hP : P.Monic) (hf : Differentiable ℂ f) {z : ι → ℂ}
+    (h : ∀ ζ, ∀ κ < rootMultiplicity ζ P, (partialDeriv i)^[κ] f (update z i ζ) = 0) :
+    partialModByMonic i f P z = 0 := by
+  -- `g` is `f` on the line through `z` parallel to the `i`-th axis, extended to be constant in the
+  -- other variables; the global criterion applies to it.
+  let g : (ι → ℂ) → E := fun w ↦ f (update z i (w i))
+  have := Fintype.ofFinite ι
+  have hg : Differentiable ℂ g :=
+    (differentiable_comp_update hf z i).comp (differentiable_apply i)
+  have hg0 : partialModByMonic i g P = 0 := by
+    refine (partialModByMonic_eq_zero_iff hP hg).2 fun ζ κ hκ w ↦ ?_
+    have h₁ := congrFun (iteratedDeriv_comp_update hg i w κ) ζ
+    have h₂ := congrFun (iteratedDeriv_comp_update hf i z κ) ζ
+    simp only [g, update_self] at h₁
+    rw [← h₁, h₂]
+    exact h ζ κ hκ
+  rw [← update_eq_self i z, ← partialModByMonic_comp_update, hg0, Pi.zero_apply]
 
 end Entire
 

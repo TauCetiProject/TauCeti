@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.Analysis.BoundedVariation.VariationMeasure
+import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
 import Mathlib.MeasureTheory.Integral.CompactlySupported
@@ -54,7 +56,11 @@ most one. Testing the definition of `|Du|(U)` as a supremum against this represe
 * `TauCeti.integral_lineDeriv_mul_eq_neg_integral_mul_inner_polarDensity`: its directional form
   `∫ ∂_v φ · u dμ = -∫ φ ⟪v, σ_u⟫ d|Du|` for scalar test functions.
 * `TauCeti.ae_norm_polarDensity_eq_one`: `‖σ_u‖ = 1` at `|Du|`-almost every point.
-* `TauCeti.locallyIntegrable_polarDensity`: `σ_u` is locally integrable with respect to `|Du|`.
+* `TauCeti.withDensity_enorm_polarDensity`: hence `|Du|` with density `‖σ_u‖ₑ` is `|Du|`.
+* `TauCeti.ae_norm_polarDensity_le_one`: `‖σ_u‖ ≤ 1` at `|Du|`-almost every point, without
+  hypotheses on `u`.
+* `TauCeti.locallyIntegrable_polarDensity`: `σ_u` is locally integrable with respect to `|Du|`,
+  and `TauCeti.integrable_polarDensity`: integrable when `|Du|(Ω) < ∞`.
 * `TauCeti.ae_eq_polarDensity`: a locally integrable vector field representing `Du` against `|Du|`
   is `σ_u` almost everywhere.
 * `TauCeti.enorm_integral_divergenceCLM_mul_le_lintegral_enorm`: the pairing is bounded by
@@ -68,6 +74,9 @@ most one. Testing the definition of `|Du|(U)` as a supremum against this represe
   (`ContDiff.exists_testFunction_dist_le_and_dist_fderiv_le`), and both sides are continuous for
   this convergence (`TauCeti.dist_integral_trace_fderiv_mul_le` and
   `TauCeti.dist_integral_inner_polarDensity_le`).
+* `TauCeti.tendsto_setAverage_polarDensity_of_ae_eq`: where `σ_u` agrees `|Du|`-almost everywhere
+  with a field `N` continuous at `x` and `|Du|` charges every small closed ball around `x`, its
+  averages over `closedBall x r` against `|Du|` tend to `N x`.
 * `TauCeti.polarDensity_congr_ae` and `TauCeti.polarDensity_const_sub`: `σ_u` only depends on `u`
   almost everywhere on `Ω`, and `σ_{c - u} = -σ_u` against an additive Haar measure.
 
@@ -86,7 +95,7 @@ noncomputable section
 namespace TauCeti
 
 open MeasureTheory TopologicalSpace TestFunction Set Filter LineDeriv
-open scoped ENNReal Distributions RealInnerProductSpace
+open scoped ENNReal Distributions RealInnerProductSpace Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} {Ω : Opens E} {u : E → ℝ}
@@ -251,21 +260,43 @@ theorem ae_norm_polarDensity_eq_one :
     ∀ᵐ x ∂variationMeasure μ Ω u, ‖polarDensity μ Ω u x‖ = 1 :=
   (polarDensity_spec hu hfin).1
 
+/-- Against `|Du|`, the density `‖σ_u‖ₑ` of a function of locally finite variation gives back
+`|Du|`. -/
+theorem withDensity_enorm_polarDensity :
+    (variationMeasure μ Ω u).withDensity (fun x => ‖polarDensity μ Ω u x‖ₑ) =
+      variationMeasure μ Ω u := by
+  conv_rhs => rw [← withDensity_one (μ := variationMeasure μ Ω u)]
+  refine withDensity_congr_ae ?_
+  filter_upwards [ae_norm_polarDensity_eq_one hu hfin] with x hx
+  rw [← ofReal_norm, hx, ENNReal.ofReal_one, Pi.one_apply]
+
+omit hu hfin in
+/-- The polar density has norm at most one at `|Du|`-almost every point. (If `u` is not locally
+integrable with locally finite variation, `|Du| = 0`.) -/
+theorem ae_norm_polarDensity_le_one :
+    ∀ᵐ x ∂variationMeasure μ Ω u, ‖polarDensity μ Ω u x‖ ≤ 1 := by
+  by_cases h : LocallyIntegrableOn u Ω μ ∧ ∀ K, IsCompact K → K ⊆ Ω →
+      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U u ≠ ∞
+  · exact (ae_norm_polarDensity_eq_one h.1 h.2).mono fun _ hx => hx.le
+  · rw [variationMeasure_eq_zero_of_not h]
+    simp
+
 omit hu hfin in
 /-- The polar density is locally integrable with respect to `|Du|`. (If `u` is not locally
 integrable with locally finite variation, `|Du| = 0`.) -/
 theorem locallyIntegrable_polarDensity :
     LocallyIntegrable (polarDensity μ Ω u) (variationMeasure μ Ω u) := by
   have := Ω.isOpen.locallyCompactSpace
-  by_cases h : LocallyIntegrableOn u Ω μ ∧ ∀ K, IsCompact K → K ⊆ Ω →
-      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn μ U u ≠ ∞
-  · exact locallyIntegrable_iff.2 fun K hK => Measure.integrableOn_of_bounded hK.measure_lt_top.ne
-      measurable_polarDensity.aestronglyMeasurable (M := 1)
-      (ae_restrict_of_ae ((ae_norm_polarDensity_eq_one h.1 h.2).mono fun x hx => hx.le))
-  · rw [variationMeasure_eq_zero_of_not h]
-    exact locallyIntegrable_iff.2 fun K _ => by
-      rw [IntegrableOn, Measure.restrict_zero]
-      exact integrable_zero_measure
+  exact (memLp_top_of_bound measurable_polarDensity.aestronglyMeasurable 1
+    ae_norm_polarDensity_le_one).locallyIntegrable le_top
+
+omit hu hfin in
+/-- The polar density of a function of finite total variation on `Ω` is integrable with respect
+to `|Du|`. -/
+theorem integrable_polarDensity (hfin : totalVariationOn μ Ω u ≠ ∞) :
+    Integrable (polarDensity μ Ω u) (variationMeasure μ Ω u) :=
+  have := isFiniteMeasure_variationMeasure hfin
+  .of_bound measurable_polarDensity.aestronglyMeasurable 1 ae_norm_polarDensity_le_one
 
 /-- **Uniqueness of the polar density.** A locally integrable vector field `σ` on `Ω` with
 `∫ u div φ dμ = -∫ ⟪φ, σ⟫ d|Du|` for every test vector field `φ` agrees with `σ_u` at
@@ -404,6 +435,47 @@ theorem dist_integral_inner_polarDensity_le
   filter_upwards [ae_restrict_of_ae (ae_norm_polarDensity_eq_one hu hfin)] with x hx
   exact (norm_inner_le_norm (f x - g x) (polarDensity μ Ω u x)).trans
     (by simpa [hx, dist_eq_norm] using hε x)
+
+open Metric in
+/-- **Averages of a polar density with a continuous representative.** If the polar density
+`σ_u` agrees `|Du|`-almost everywhere with a field `N` continuous at `x ∈ Ω`, and `|Du|` charges
+every small closed ball around `x`, then the averages of `σ_u` over `closedBall x r` against `|Du|`
+tend to `N x` as `r → 0⁺`. -/
+theorem tendsto_setAverage_polarDensity_of_ae_eq {x : E} (hx : x ∈ Ω) {N : E → E}
+    (hpol : ∀ᵐ y ∂variationMeasure μ Ω u, polarDensity μ Ω u y = N y)
+    (hN : ContinuousAt N x)
+    (hpos : ∀ᶠ r in 𝓝[>] (0 : ℝ),
+      variationMeasure μ Ω u (((↑) : Ω → E) ⁻¹' closedBall x r) ≠ 0) :
+    Tendsto (fun r : ℝ => ⨍ y in ((↑) : Ω → E) ⁻¹' closedBall x r,
+      polarDensity μ Ω u y ∂variationMeasure μ Ω u) (𝓝[>] 0) (𝓝 (N x)) := by
+  rw [Metric.tendsto_nhdsWithin_nhds]
+  intro ε hε
+  obtain ⟨δ, hδ, hδN⟩ := Metric.continuousAt_iff.1 hN (ε / 2) (half_pos hε)
+  obtain ⟨η, hη, hηΩ⟩ := Metric.nhds_basis_closedBall.mem_iff.1 (Ω.isOpen.mem_nhds hx)
+  obtain ⟨ρ₀, hρ₀, hsub⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hpos
+  refine ⟨min δ (min η ρ₀), lt_min hδ (lt_min hη hρ₀), fun ρ hρ hρd => ?_⟩
+  rw [mem_Ioi] at hρ
+  rw [dist_zero_right, Real.norm_of_nonneg hρ.le, lt_min_iff, lt_min_iff] at hρd
+  have hSm : MeasurableSet (((↑) : Ω → E) ⁻¹' closedBall x ρ) :=
+    continuous_subtypeVal.measurable measurableSet_closedBall
+  -- On `closedBall x ρ`, the polar density lies within `ε / 2` of `N x`.
+  have hball : ∀ᵐ y ∂(variationMeasure μ Ω u).restrict (((↑) : Ω → E) ⁻¹' closedBall x ρ),
+      polarDensity μ Ω u y ∈ closedBall (N x) (ε / 2) :=
+    (ae_restrict_iff' hSm).2 (hpol.mono fun y hy hyS => by
+      rw [hy, mem_closedBall]
+      exact (hδN ((mem_closedBall.1 (mem_preimage.1 hyS)).trans_lt hρd.1)).le)
+  -- The closed ball is compact and lies in `Ω`, so it has finite variation measure. Naming the
+  -- regularity instance lets instance search find `IsFiniteMeasureOnCompacts` through it.
+  have : (variationMeasure μ Ω u).Regular := inferInstance
+  have hfin : variationMeasure μ Ω u (((↑) : Ω → E) ⁻¹' closedBall x ρ) ≠ ∞ :=
+    (Ω.isOpen.isOpenEmbedding_subtypeVal.isInducing.isCompact_preimage' (isCompact_closedBall x ρ)
+      (by simpa using (closedBall_subset_closedBall hρd.2.1.le).trans hηΩ)).measure_lt_top.ne
+  have hmem := Convex.set_average_mem (convex_closedBall (N x) (ε / 2)) isClosed_closedBall
+    (hsub ⟨hρ, hρd.2.2⟩) hfin hball
+    (Measure.integrableOn_of_bounded (M := ‖N x‖ + ε / 2) hfin
+      measurable_polarDensity.aestronglyMeasurable
+      (hball.mono fun y hy => norm_le_of_mem_closedBall hy))
+  exact (mem_closedBall.1 hmem).trans_lt (half_lt_self hε)
 
 open Metric in
 /-- **Integration by parts against `C¹` vector fields.** For `u` locally integrable on `Ω` with

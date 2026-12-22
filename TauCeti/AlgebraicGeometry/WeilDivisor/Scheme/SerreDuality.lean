@@ -97,10 +97,6 @@ variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsInte
   (hex : ValuativeCriterion.Existence (X ↘ Spec (.of k)))
   (hdim : ∀ x : X, coheight x ≤ 1)
 
-/-- The top open of an integral scheme is nonempty. -/
-local instance nonemptyTopOpensSerreDuality : Nonempty (⊤ : X.Opens) :=
-  ⟨⟨Classical.choice inferInstance, trivial⟩⟩
-
 /-! ### Serre duality -/
 
 section Duality

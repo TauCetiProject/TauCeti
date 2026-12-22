@@ -96,6 +96,20 @@ theorem continuous_det : Continuous (det Q hQ) := by
   -- Function powers are pointwise, so this is the square of the second projection.
   exact continuous_snd.pow 2
 
+/-- The inverse determinant character `g ↦ (det g)⁻¹` is continuous. It is stated for the
+inverse in the group of homomorphisms, the form in which it is passed to constructions such as the
+extension of structure group along this character. -/
+@[fun_prop]
+theorem continuous_inv_det : Continuous ⇑(det Q hQ)⁻¹ :=
+  (continuous_det Q hQ).inv
+
+/-- The character `(g, w) ↦ (det g * w)⁻¹` of `Spinᶜ(Q) × U(1)` is continuous. -/
+@[fun_prop]
+theorem continuous_inv_det_comp_fst_mul_snd :
+    Continuous ⇑((det Q hQ).comp (MonoidHom.fst (spinCGroup Q hQ) Circle) *
+      MonoidHom.snd (spinCGroup Q hQ) Circle)⁻¹ :=
+  (((continuous_det Q hQ).comp continuous_fst).mul continuous_snd).inv
+
 /-- The quotient map `Spin(Q) × U(1) → Spinᶜ(Q)`, `(s, z) ↦ [s, z]`, is continuous. -/
 @[fun_prop]
 theorem continuous_mk : Continuous (mk Q hQ) := by
@@ -163,13 +177,18 @@ theorem detContinuousMonoidHom_apply (x : spinCGroup Q hQ) :
 theorem ofCircleContinuousMonoidHom_apply (z : Circle) :
     ofCircleContinuousMonoidHom Q hQ z = ofCircle Q hQ z := (rfl)
 
+/-- The bundled central inclusion has the weight-one circle inclusion as its underlying function. -/
+@[simp]
+theorem coe_ofCircleContinuousMonoidHom :
+    ⇑(ofCircleContinuousMonoidHom Q hQ) = ofCircle Q hQ := (rfl)
+
 /-- The determinant restricted to the central circle is the square character. -/
 @[simp]
 theorem detContinuousMonoidHom_comp_ofCircleContinuousMonoidHom :
     (detContinuousMonoidHom Q hQ).comp (ofCircleContinuousMonoidHom Q hQ) =
       (ContinuousMonoidHom.id Circle) ^ 2 := by
   ext z
-  simp [ContinuousMonoidHom.pow_apply, det_ofCircle]
+  simp [pow_apply, det_ofCircle]
 
 /-- **`Spinᶜ(Q)` is compact** for a positive- or negative-definite form on a finite-dimensional
 real space, such as `Q v = -‖v‖²`: it is a quotient of `Spin(Q) × U(1)`, and `Spin(Q)` is

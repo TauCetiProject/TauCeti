@@ -42,7 +42,9 @@ The class `-∑ j, c j D j` of the support constants is `a x + b y`
 (`TauCeti.Toric.sq_smul_add_smul_hirzebruch`), where `a b - k b² / 2` is the area of the trapezoid
 (`TauCeti.Toric.dualMeasure_facetPolyhedron_hirzebruch`) and `x y` corresponds to the point class:
 in this presentation the symplectic volume `[ω]² / 2` of `H_k` is `(2π)²` times the area of its
-moment polytope.
+moment polytope. In the general form `(-∑ j, c j D j) ^ 2 = 2 vol(Δ) pt`, with the point class
+and the lattice-normalized measure, it is `TauCeti.Toric.IsDelzant.mk_neg_supportClass_pow`
+applied to `TauCeti.Toric.isDelzant_hirzebruch`.
 
 ## Main results
 
@@ -237,20 +239,22 @@ private def hirzebruchGeneratorHom (k : ℤ) :
 
 private theorem hirzebruchGeneratorHom_X (j : Fin 4) :
     hirzebruchGeneratorHom R k (X j) = Ideal.Quotient.mk _ (hirzebruchGenerator R k j) := by
-  simp [hirzebruchGeneratorHom, Ideal.Quotient.mkₐ_eq_mk]
+  simp [hirzebruchGeneratorHom]
 
 /-- The relations of the facet ring of the Hirzebruch trapezoid hold in
 `R[x, y] ⧸ (x², y² + k x y)`. -/
 private theorem facetIdeal_hirzebruch_le_ker (hb : 0 < b) (ha : 0 < a) (hab : k * b < a) :
     facetIdeal ((Int.castAddHom ℝ).compLeft (Fin 2)) (hirzebruchNormal k)
         (hirzebruchSupport a b) R ≤
-      RingHom.ker (hirzebruchGeneratorHom R k) := by
+      RingHom.ker (hirzebruchGeneratorHom R k :
+        MvPolynomial (Fin 4) R →+* MvPolynomial (Fin 2) R ⧸ hirzebruchIdeal R k) := by
   rw [facetIdeal_le_iff, stanleyReisnerIdeal_hirzebruch R hb ha hab,
     linearRelationIdeal_hirzebruch, Ideal.span_le, Ideal.span_le]
   constructor
   · -- `D₁ D₂` goes to `(y + k x) y = y² + k x y` and `D₀ D₃` to `x²`.
     rintro _ (rfl | rfl) <;>
-      simp only [SetLike.mem_coe, RingHom.mem_ker, hirzebruchGeneratorHom, AlgHom.comp_apply,
+      simp only [SetLike.mem_coe, RingHom.mem_ker, RingHom.coe_coe, hirzebruchGeneratorHom,
+        AlgHom.comp_apply,
         Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem, hirzebruchIdeal_def]
     · exact Ideal.subset_span (Or.inr (by simp [hirzebruchGenerator]; ring))
     · exact Ideal.subset_span (Or.inl (by simp [hirzebruchGenerator, pow_two]))
@@ -334,13 +338,12 @@ def facetRingHirzebruchEquiv (hb : 0 < b) (ha : 0 < a) (hab : k * b < a) :
   AlgEquiv.ofAlgHom (facetRingHirzebruchHom R hb ha hab) (hirzebruchFacetRingHom R hb ha hab)
     (Ideal.Quotient.algHom_ext _ (MvPolynomial.algHom_ext fun i ↦ by
       fin_cases i <;>
-        simp [Ideal.Quotient.mkₐ_eq_mk, hirzebruchFacetRingHom_mk, facetRingHirzebruchHom_mk,
-          hirzebruchGeneratorHom_X, hirzebruchGenerator]))
+        simp [hirzebruchFacetRingHom_mk, facetRingHirzebruchHom_mk, hirzebruchGeneratorHom_X,
+          hirzebruchGenerator]))
     (Ideal.Quotient.algHom_ext _ (MvPolynomial.algHom_ext fun j ↦ by
       fin_cases j <;>
-        simp [Ideal.Quotient.mkₐ_eq_mk, hirzebruchFacetRingHom_mk, facetRingHirzebruchHom_mk,
-          hirzebruchGeneratorHom_X, hirzebruchGenerator,
-          mk_X_zero_hirzebruch R (hirzebruchSupport a b),
+        simp [hirzebruchFacetRingHom_mk, facetRingHirzebruchHom_mk, hirzebruchGeneratorHom_X,
+          hirzebruchGenerator, mk_X_zero_hirzebruch R (hirzebruchSupport a b),
           mk_X_one_hirzebruch R (hirzebruchSupport a b)]))
 
 /-- The isomorphism `facetRingHirzebruchEquiv` sends `D₀`, `D₁`, `D₂`, `D₃` to `x`, `y + k x`,

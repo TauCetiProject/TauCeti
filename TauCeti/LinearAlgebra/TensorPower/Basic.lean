@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.TensorPower.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
+public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 public import TauCeti.LinearAlgebra.PiTensorProduct.Map
+public import TauCeti.LinearAlgebra.PiTensorProduct.TensorProduct
 
 /-!
 # Basic operations on tensor powers
@@ -16,9 +18,10 @@ Mathlib's `TensorPower.mulEquiv` identifies `⨂[R]^k M ⊗[R] ⨂[R]^m M` with 
 file records the inverse operation: `TensorPower.splitAt` cuts a tensor power of length `n` after
 its first `k` factors, landing in `⨂[R]^k M ⊗[R] ⨂[R]^(n - k) M`, together with its value on pure
 tensors, the fact that it is injective, and the unit and associativity laws of the inverse of
-`TensorPower.mulEquiv`. It also identifies the first tensor power with the underlying module (and
-hence `⨂[R]^n M ⊗[R] M` with `⨂[R]^(n + 1) M`), describes tensor-power maps in degrees `0` and
-`1`, and shows that `TensorPower.mulEquiv` is natural with respect to tensor-power maps.
+`TensorPower.mulEquiv`. It also identifies the first tensor power with the underlying module,
+identifies `⨂[R]^n M ⊗[R] M` with `⨂[R]^(n + 1) M` by appending one factor via
+`PiTensorProduct.finSnocEquiv`, describes tensor-power maps in degrees `0` and `1`, and shows that
+`TensorPower.mulEquiv` is natural with respect to tensor-power maps.
 
 ## Main definitions
 
@@ -30,6 +33,10 @@ hence `⨂[R]^n M ⊗[R] M` with `⨂[R]^(n + 1) M`), describes tensor-power map
 
 * `TauCeti.TensorPower.mulEquiv_comp_map`: `TensorPower.mulEquiv` intertwines tensor-power maps
   with the tensor-power map of the appended family.
+* `TauCeti.TensorPower.assoc_trans_lTensor_mulEquiv_comp_rTensor`: the identification
+  `(P ⊗ ⨂^k M) ⊗ ⨂^m M ≅ P ⊗ ⨂^(k + m) M` carries `(f ⊗ 1) ⊗ 1` to `f ⊗ 1`.
+* `TauCeti.TensorPower.lTensor_isEmptyEquiv_trans_rid_comp_rTensor`: the identification
+  `P ⊗ ⨂^0 M ≅ P` carries `f ⊗ 1` to `f`.
 * `TensorPower.algebraMap₀_symm_map`, `TensorPower.oneEquiv_map`: a tensor-power map along
   `σ : R →+* S` is `σ` in degree `0` and its unique factor in degree `1`, under the
   identifications of `⨂[R]^0 M` with `R` and of `⨂[R]^1 M` with `M`.
@@ -69,15 +76,13 @@ theorem oneEquiv_symm_apply (a : M) :
 
 /-- Appending one factor to a tensor power: `⨂[R]^n M ⊗[R] M ≃ ⨂[R]^(n + 1) M`. -/
 noncomputable def succEquiv (n : ℕ) : TensorPower R n M ⊗[R] M ≃ₗ[R] TensorPower R (n + 1) M :=
-  TensorProduct.congr (.refl R _) (oneEquiv R M).symm ≪≫ₗ _root_.TensorPower.mulEquiv
+  PiTensorProduct.finSnocEquiv R (fun _ : Fin (n + 1) ↦ M)
 
 /-- Appending a letter to a pure tensor word gives the pure tensor of the extended word. -/
 @[simp]
 theorem succEquiv_tprod_tmul (n : ℕ) (x : Fin n → M) (m : M) :
-    succEquiv R M n (PiTensorProduct.tprod R x ⊗ₜ m) = PiTensorProduct.tprod R (Fin.snoc x m) := by
-  rw [succEquiv, LinearEquiv.trans_apply, TensorProduct.congr_tmul, LinearEquiv.refl_apply,
-    oneEquiv_symm_apply, ← _root_.TensorPower.gMul_def, _root_.TensorPower.tprod_mul_tprod,
-    Fin.append_right_eq_snoc]
+    succEquiv R M n (PiTensorProduct.tprod R x ⊗ₜ m) = PiTensorProduct.tprod R (Fin.snoc x m) :=
+  PiTensorProduct.finSnocEquiv_tmul R (fun _ : Fin (n + 1) ↦ M) x m
 
 section map
 
@@ -99,7 +104,7 @@ theorem mulEquiv_comp_map {d e : ℕ} (f : Fin d → M →ₗ[R] N) (g : Fin e �
   refine TensorProduct.ext ?_
   ext x y
   simp only [LinearMap.compMultilinearMap_apply, LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply,
-    LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply, TensorProduct.map_tmul,
+    LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply, TensorProduct.map_tmul,
     PiTensorProduct.map_tprod, ← TensorPower.gMul_def, TensorPower.tprod_mul_tprod]
   congr 1 with i
   refine Fin.addCases (fun _ ↦ ?_) (fun _ ↦ ?_) i <;> simp
@@ -122,6 +127,26 @@ theorem mulEquiv_conj_map {d e : ℕ} (f : Fin d → M →ₗ[R] M) (g : Fin e �
       PiTensorProduct.map (Fin.append f g) := by
   rw [LinearEquiv.conj_apply, mulEquiv_comp_map, LinearMap.comp_assoc,
     LinearEquiv.comp_symm, LinearMap.comp_id]
+
+/-- The identifications `(P ⊗ ⨂^k M) ⊗ ⨂^m M ≅ P ⊗ ⨂^(k + m) M`, by the associator followed by
+`TensorPower.mulEquiv`, carry `(f ⊗ 1) ⊗ 1` to `f ⊗ 1` for a linear map `f : P → Q`. -/
+theorem assoc_trans_lTensor_mulEquiv_comp_rTensor (k m : ℕ) {P Q : Type*} [AddCommMonoid P]
+    [Module R P] [AddCommMonoid Q] [Module R Q] (f : P →ₗ[R] Q) :
+    ((TensorProduct.assoc R Q _ _).trans (TensorPower.mulEquiv.lTensor Q)).toLinearMap ∘ₗ
+        (f.rTensor (⨂[R]^k M)).rTensor (⨂[R]^m M) =
+      f.rTensor (⨂[R]^(k + m) M) ∘ₗ
+        ((TensorProduct.assoc R P _ _).trans (TensorPower.mulEquiv.lTensor P)).toLinearMap :=
+  TensorProduct.ext_threefold fun _ _ _ ↦ by simp
+
+/-- The identifications `P ⊗ ⨂^0 M ≅ P`, by `PiTensorProduct.isEmptyEquiv` followed by the right
+unitor, carry `f ⊗ 1` to `f` for a linear map `f : P → Q`. -/
+theorem lTensor_isEmptyEquiv_trans_rid_comp_rTensor {P Q : Type*} [AddCommMonoid P] [Module R P]
+    [AddCommMonoid Q] [Module R Q] (f : P →ₗ[R] Q) :
+    (((PiTensorProduct.isEmptyEquiv (Fin 0)).lTensor Q).trans (TensorProduct.rid R Q)).toLinearMap
+        ∘ₗ f.rTensor (⨂[R]^0 M) =
+      f ∘ₗ (((PiTensorProduct.isEmptyEquiv (Fin 0)).lTensor P).trans
+        (TensorProduct.rid R P)).toLinearMap :=
+  TensorProduct.ext' fun _ _ ↦ by simp
 
 end map
 
@@ -183,6 +208,23 @@ theorem oneEquiv_map {S : Type*} [CommSemiring S] {σ : R →+* S} {P : Type*} [
   | smul_tprod r v => simp [Fin.fin_one_eq_zero]
   | add x y hx hy => simp only [map_add, hx, hy]
 
+/-- Regrouping in degree one commutes with identifying each tensor power with its
+coefficient module. -/
+@[simp]
+theorem map_oneEquiv_tensorDistribEquiv {A B : Type*} [AddCommMonoid A] [Module R A]
+    [AddCommMonoid B] [Module R B] (z : ⨂[R]^1 (A ⊗[R] B)) :
+    TensorProduct.map (TauCeti.TensorPower.oneEquiv R A).toLinearMap
+        (TauCeti.TensorPower.oneEquiv R B).toLinearMap
+        (PiTensorProduct.tensorDistribEquiv R (fun _ : Fin 1 ↦ A) (fun _ ↦ B) z) =
+      TauCeti.TensorPower.oneEquiv R (A ⊗[R] B) z := by
+  refine LinearMap.congr_fun (g := (TauCeti.TensorPower.oneEquiv R (A ⊗[R] B)).toLinearMap)
+    (f := TensorProduct.map (TauCeti.TensorPower.oneEquiv R A).toLinearMap
+      (TauCeti.TensorPower.oneEquiv R B).toLinearMap ∘ₗ
+      (PiTensorProduct.tensorDistribEquiv R (fun _ : Fin 1 ↦ A) (fun _ ↦ B)).toLinearMap) ?_ z
+  apply PiTensorProduct.ext_tprod_tmul
+  intro m n
+  simp
+
 /-- Identifying the empty left tensor block with scalars agrees with concatenation. -/
 theorem lid_map_algebraMap₀_symm (n : ℕ) (z : TensorPower R 0 M ⊗[R] TensorPower R n M) :
     TensorProduct.lid R (TensorPower R n M)
@@ -193,7 +235,7 @@ theorem lid_map_algebraMap₀_symm (n : ℕ) (z : TensorPower R 0 M ⊗[R] Tenso
   | add a b ha hb => simp only [map_add, ha, hb]
   | tmul a b =>
     obtain ⟨a, rfl⟩ := (algebraMap₀ (R := R) (M := M)).surjective a
-    simpa only [TensorProduct.map_tmul, LinearEquiv.coe_coe,
+    simpa only [TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply, LinearMap.id_apply, TensorProduct.lid_tmul,
       ← gMul_def] using (algebraMap₀_mul a b).symm
 
@@ -207,7 +249,7 @@ theorem rid_map_algebraMap₀_symm (n : ℕ) (z : TensorPower R n M ⊗[R] Tenso
   | add a b ha hb => simp only [map_add, ha, hb]
   | tmul a b =>
     obtain ⟨b, rfl⟩ := (algebraMap₀ (R := R) (M := M)).surjective b
-    simpa only [TensorProduct.map_tmul, LinearEquiv.coe_coe,
+    simpa only [TensorProduct.map_tmul, LinearEquiv.coe_toLinearMap,
       LinearEquiv.symm_apply_apply, LinearMap.id_apply, TensorProduct.rid_tmul,
       ← gMul_def] using (mul_algebraMap₀ b a).symm
 
@@ -232,9 +274,9 @@ theorem mulEquiv_symm_assoc (p q r : ℕ) (x : TensorPower R (p + q + r) M) :
     | add a b ha hb => simp only [map_add, TensorProduct.add_tmul, ha, hb]
     | tmul a b =>
       simp only [LinearEquiv.symm_apply_apply, TensorProduct.map_tmul,
-        LinearEquiv.coe_coe, LinearMap.id_apply, TensorProduct.assoc_tmul]
+        LinearEquiv.coe_toLinearMap, LinearMap.id_apply, TensorProduct.assoc_tmul]
       rw [← gMul_def, ← gMul_def, mul_assoc]
       simp only [gMul_def, LinearEquiv.symm_apply_apply,
-        TensorProduct.map_tmul, LinearMap.id_apply, LinearEquiv.coe_coe]
+        TensorProduct.map_tmul, LinearMap.id_apply, LinearEquiv.coe_toLinearMap]
 
 end TensorPower

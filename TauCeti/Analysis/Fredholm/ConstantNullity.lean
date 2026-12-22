@@ -34,6 +34,11 @@ of `T x`, and that there the kernels and the cokernels of `T x` move continuousl
   operators `κ x : ker (T x₀) →L[𝕜] E` which, where the nullity is that of `T x₀`, is injective with
   range `ker (T x)`. For a `C^n` family it is `C^n`
   (`ContinuousLinearMap.IsFredholm.exists_contDiffOn_ker_parametrization`).
+* `ContinuousLinearMap.IsFredholm.eventually_finrank_ker_add_smul_lt`: along the line `T + t P`
+  through a Fredholm `T`, the nullity drops strictly for every small `t ≠ 0` as soon as `P` sends
+  some element of the kernel of `T` off the range of `T`. A kernel element that persisted along
+  such `t` would be the limit of the parametrized kernel elements `κ t v`, whose images under `P`
+  lie in the closed range of `T`.
 * `ContinuousLinearMap.IsFredholm.exists_continuousOn_splitting`: continuous families of
   operators `R x : F →L[𝕜] E` and `P x : F →L[𝕜] S` with `T x ∘ R x + P x = id`, where `P x` is the
   projection onto `S` along the range of `T x` wherever the nullity is that of `T x₀`. So `R x` is a
@@ -44,6 +49,9 @@ of `T x`, and that there the kernels and the cokernels of `T x` move continuousl
 * `TauCeti.hasLocalSubbundleFrames_ker_of_isFredholm`: on a set of parameters where the operators
   are Fredholm of a fixed nullity, the kernels have continuous local frames, so over `ℝ` or `ℂ`
   they form a vector bundle, a subbundle of the trivial bundle with fibre `E`.
+* `TauCeti.hasLocalSubbundleFrames_ker_coprod_of_surjective`: on a set of parameters where the
+  stabilized operators `T x + inclusion_S` are onto and the index of `T x` is fixed, the stabilized
+  kernels have continuous local frames, even where the kernels of `T x` jump.
 
 The proofs read everything off the stabilized operator `T x + inclusion_S`. It is surjective near
 `x₀`, so `F = range (T x) + S` and the conullity of `T x` is at most `dim S`, which is the conullity
@@ -170,12 +178,8 @@ private theorem injective_and_range_fst_comp_kerSection {S : Submodule 𝕜 F} {
     Injective (fst 𝕜 E S ∘L (T.coprod S.subtypeL).kerSection q ∘L kerCoprodHom T₀ S.subtypeL) ∧
       (fst 𝕜 E S ∘L (T.coprod S.subtypeL).kerSection q ∘L kerCoprodHom T₀ S.subtypeL).range =
         T.ker := by
-  have hker₀ : (T₀.coprod S.subtypeL).ker = T₀.ker.prod ⊥ := by
-    simpa using ker_coprod_of_disjoint_range (f₂ := S.subtypeL) (by simpa [disjoint_comm] using hS₀)
-  have hk : Surjective (kerCoprodHom T₀ S.subtypeL) := fun g ↦ by
-    have hg := (hker₀ ▸ g.property : (g : E × S) ∈ T₀.ker.prod ⊥)
-    exact ⟨⟨(g : E × S).1, hg.1⟩, Subtype.ext <| (kerCoprodHom_apply _ _ _).trans
-      (Prod.ext rfl (Submodule.mem_bot 𝕜 |>.mp hg.2).symm)⟩
+  have hk := ((kerCoprodHom_bijective_iff T₀ S.subtypeL).2
+    ⟨by simpa using hS₀.symm, Subtype.val_injective⟩).2
   refine ⟨(injective_fst_comp_kerSection_coprod hinv hS).comp (kerCoprodHom_injective _ _), ?_⟩
   rw [← range_fst_comp_kerSection_coprod hinv hS]
   rw [← comp_assoc]
@@ -315,6 +319,56 @@ theorem IsFredholm.exists_contDiffOn_splitting {X : Type*} [NormedAddCommGroup X
 
 end Family
 
+section Line
+
+variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+
+/-- **The nullity drops off the range.** Let `T` be Fredholm and `ξ` an element of its kernel
+such that `P ξ` is not in the range of `T`, that is, the crossing map `ker T → F ⧸ range T` of the
+line `t ↦ T + t P` is not zero. Then for every `t ≠ 0` close to `0` the kernel of `T + t P` has
+smaller dimension than the kernel of `T`. -/
+theorem IsFredholm.eventually_finrank_ker_add_smul_lt {T P : E →L[𝕜] F} (hT : IsFredholm T)
+    {ξ : E} (hξ : T ξ = 0) (hP : P ξ ∉ T.range) :
+    ∀ᶠ t in 𝓝[≠] (0 : 𝕜), finrank 𝕜 (T + t • P).ker < finrank 𝕜 T.ker := by
+  set f : 𝕜 → E →L[𝕜] F := fun t ↦ T + t • P with hf
+  have hfc : Continuous f := continuous_const.add (continuous_id.smul continuous_const)
+  have hf0 : f 0 = T := by simp [hf]
+  have hT0 : IsFredholm (f 0) := hf0 ▸ hT
+  obtain ⟨U, -, hU, h0U, κ, hκ, hκU⟩ :=
+    hT0.exists_continuousOn_ker_parametrization hfc.continuousOn isOpen_univ (mem_univ 0)
+  -- `ξ` is the value at `0` of the parametrization of the kernels on some vector `v`.
+  obtain ⟨v, hv⟩ : ξ ∈ (κ 0 : (f 0).ker →ₗ[𝕜] E).range := by
+    rw [(hκU 0 h0U rfl).2, hf0]
+    exact hξ
+  have hg : Tendsto (fun t ↦ P (κ t v)) (𝓝[≠] 0) (𝓝 (P ξ)) := by
+    rw [← hv]
+    exact ((P.continuous.tendsto _).comp
+      (((hκ.continuousAt (hU.mem_nhds h0U)).clm_apply continuousAt_const))).mono_left
+        nhdsWithin_le_nhds
+  -- Where the nullity does not drop, `κ t v` is in the kernel of `T + t P`, so `P (κ t v)` lies in
+  -- the closed range of `T`; then so would its limit `P ξ`.
+  have hne : ∀ᶠ t in 𝓝[≠] (0 : 𝕜), finrank 𝕜 (f t).ker ≠ finrank 𝕜 (f 0).ker := by
+    refine Filter.not_frequently.1 fun hfreq ↦ hP ?_
+    refine hT.isClosed_range.mem_of_frequently_of_tendsto ?_ hg
+    refine (hfreq.and_eventually (eventually_mem_nhdsWithin.and
+      (nhdsWithin_le_nhds (hU.mem_nhds h0U)))).mono ?_
+    rintro t ⟨heq, ht0, htU⟩
+    rw [mem_compl_singleton_iff] at ht0
+    have hker : κ t v ∈ (f t).ker := (hκU t htU heq).2 ▸ LinearMap.mem_range_self _ v
+    refine ⟨-(t⁻¹ • κ t v), ?_⟩
+    have h : T (κ t v) + t • P (κ t v) = 0 := by
+      simpa only [hf, LinearMap.mem_ker, ContinuousLinearMap.coe_coe, add_apply, smul_apply]
+        using hker
+    simp only [ContinuousLinearMap.coe_coe, map_neg, map_smul, eq_neg_of_add_eq_zero_left h,
+      smul_neg, neg_neg, smul_smul, inv_mul_cancel₀ ht0, one_smul]
+  filter_upwards [nhdsWithin_le_nhds (hT0.eventually_finrank_ker_le hfc.continuousAt), hne]
+    with t h₁ h₂
+  rw [hf0] at h₁ h₂
+  exact lt_of_le_of_ne h₁ h₂
+
+end Line
 
 end ContinuousLinearMap
 
@@ -347,5 +401,30 @@ theorem hasLocalSubbundleFrames_ker_of_isFredholm {W s : Set X} (hT : Continuous
       (hκ.comp continuous_subtypeVal.continuousOn (mapsTo_preimage _ _))
       (finBasisOfFinrankEq 𝕜 _ (hr x₀ x₀.property)) (fun x hx ↦ (hκU' x hx).1) fun x hx v ↦ ?_⟩
   rw [Function.comp_apply, (hκU' x hx).2, Trivial.trivialization_symm_apply]
+
+/-- **Stabilized kernels of constant index have local frames.** Let `T` be continuous on an open
+set `W`, and let `s ⊆ W` be a set of parameters at which `T x` is Fredholm, the stabilized operator
+`(e, σ) ↦ T x e + σ` by a finite-dimensional subspace `S` is onto, and the index of `T x` plus
+`dim S` is `r`. Then the kernels of the stabilized operators, which have dimension `r`, have
+continuous local frames with `r` members near every point of `s`, as subspaces of the fibres of
+the trivial bundle `s × (E × S)`. Over `ℝ` or `ℂ` they form a vector bundle of rank `r`
+(`TauCeti.HasLocalSubbundleFrames.vectorBundle`), although the kernels of `T x` may jump. -/
+theorem hasLocalSubbundleFrames_ker_coprod_of_surjective {S : Submodule 𝕜 F}
+    [FiniteDimensional 𝕜 S] {W s : Set X} (hT : ContinuousOn T W) (hW : IsOpen W) (hsW : s ⊆ W)
+    {r : ℕ} (hfred : ∀ x ∈ s, IsFredholm (T x))
+    (hsurj : ∀ x ∈ s, Function.Surjective ((T x).coprod S.subtypeL))
+    (hr : ∀ x ∈ s, (T x).index + finrank 𝕜 S = r) :
+    -- The total space carries the topology of the trivial bundle, not that of a product of two
+    -- bundles, which instance search would otherwise find for the fibre `E × S`.
+    letI : TopologicalSpace (TotalSpace (E × S) (Trivial s (E × S))) :=
+      Trivial.topologicalSpace s (E × S)
+    HasLocalSubbundleFrames (E × S) (Fin r) (E := Trivial s (E × S))
+      fun x : s ↦ ((T x).coprod S.subtypeL).ker := by
+  have : CompleteSpace S := FiniteDimensional.completeSpace 𝕜 S
+  refine hasLocalSubbundleFrames_ker_of_isFredholm (T := fun x ↦ (T x).coprod S.subtypeL)
+    (hT.continuousLinearMapCoprod continuousOn_const) hW hsW
+    (fun x hx ↦ (hfred x hx).coprod_of_finiteDimensional _) fun x hx ↦ ?_
+  have := (hfred x hx).finite_ker
+  exact_mod_cast (finrank_ker_coprod_eq_index_add_of_surjective _ _ (hsurj x hx)).trans (hr x hx)
 
 end TauCeti

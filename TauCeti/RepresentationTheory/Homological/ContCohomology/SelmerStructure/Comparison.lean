@@ -169,6 +169,12 @@ theorem relaxedAt_localCondition_of_notMem {i : ι} (hi : i ∉ T) :
   simp [relaxedAt, hi]
 
 omit [IsTopologicalAddGroup M] [ContinuousSMul G M] in
+/-- Relaxing at no index changes nothing: `𝓕^∅ = 𝓕`. -/
+@[simp]
+theorem relaxedAt_empty : 𝓕.relaxedAt ∅ = 𝓕 := by
+  simp [relaxedAt]
+
+omit [IsTopologicalAddGroup M] [ContinuousSMul G M] in
 /-- At an index of `T`, the strict local condition is zero. -/
 @[simp]
 theorem strictAt_localCondition_of_mem {i : ι} (hi : i ∈ T) :

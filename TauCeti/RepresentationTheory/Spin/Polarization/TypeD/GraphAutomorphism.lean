@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Orthogonal.TypeD.GraphAutomorphism
 public import TauCeti.RepresentationTheory.Spin.Polarization.TypeD.KostantLattice
 import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
-import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 
 /-!
 # The graph automorphism of the type-`D` spin representation
@@ -121,6 +121,9 @@ exchange of the two fork highest weights.
 public section
 
 open CliffordAlgebra QuadraticMap
+open TauCeti.DynkinType (typeDBourbakiForkSwap typeDBourbakiForkSwap_apply_left
+  typeDBourbakiForkSwap_apply_right typeDBourbakiForkSwap_apply_of_ne_of_ne
+  typeDBourbakiForkSwap_apply_rev)
 
 namespace TauCeti.SpinPolarizationData
 
@@ -263,50 +266,50 @@ private theorem val_add_one_ne_last (hn : 2 ≤ n) {i : Fin n} (hi : (i : ℕ) �
     (i : ℕ) + 1 ≠ n - 1 := by omega
 
 /-- A positive representative at a chain node, in the raw Clifford form. -/
-private theorem typeDSimpleRootBivector_of_chain (hn : 2 ≤ n) {i j : Fin n}
+private theorem typeDBourbakiRootBivector_of_chain (hn : 2 ≤ n) {i j : Fin n}
     (h : (i : ℕ) + 1 < n) (hj : (j : ℕ) = (i : ℕ) + 1) :
-    P.typeDSimpleRootBivector b hn i = ι Q (b i : V) * ι Q (P.dualVector b j : V) := by
+    P.typeDBourbakiRootBivector b hn i = ι Q (b i : V) * ι Q (P.dualVector b j : V) := by
   have hij : (⟨(i : ℕ) + 1, h⟩ : Fin n) = j := Fin.ext hj.symm
-  rw [typeDSimpleRootBivector_def, dite_eq_left h, hij]
+  rw [typeDBourbakiRootBivector_def, dite_eq_left h, hij]
 
 /-- The positive representative at the fork node, in the raw Clifford form. -/
-private theorem typeDSimpleRootBivector_of_fork (hn : 2 ≤ n) {i : Fin n}
+private theorem typeDBourbakiRootBivector_of_fork (hn : 2 ≤ n) {i : Fin n}
     (h : ¬(i : ℕ) + 1 < n) :
-    P.typeDSimpleRootBivector b hn i =
+    P.typeDBourbakiRootBivector b hn i =
       ι Q (b ⟨n - 2, by omega⟩ : V) * ι Q (b ⟨n - 1, by omega⟩ : V) := by
-  rw [typeDSimpleRootBivector_def, dite_eq_right h]
+  rw [typeDBourbakiRootBivector_def, dite_eq_right h]
 
 /-- A negative representative at a chain node, in the raw Clifford form. -/
-private theorem typeDSimpleNegativeRootBivector_of_chain (hn : 2 ≤ n) {i j : Fin n}
+private theorem typeDBourbakiNegativeRootBivector_of_chain (hn : 2 ≤ n) {i j : Fin n}
     (h : (i : ℕ) + 1 < n) (hj : (j : ℕ) = (i : ℕ) + 1) :
-    P.typeDSimpleNegativeRootBivector b hn i = ι Q (b j : V) * ι Q (P.dualVector b i : V) := by
+    P.typeDBourbakiNegativeRootBivector b hn i = ι Q (b j : V) * ι Q (P.dualVector b i : V) := by
   have hij : (⟨(i : ℕ) + 1, h⟩ : Fin n) = j := Fin.ext hj.symm
-  rw [typeDSimpleNegativeRootBivector_def, dite_eq_left h, hij]
+  rw [typeDBourbakiNegativeRootBivector_def, dite_eq_left h, hij]
 
 /-- The negative representative at the fork node, in the raw Clifford form. -/
-private theorem typeDSimpleNegativeRootBivector_of_fork (hn : 2 ≤ n) {i : Fin n}
+private theorem typeDBourbakiNegativeRootBivector_of_fork (hn : 2 ≤ n) {i : Fin n}
     (h : ¬(i : ℕ) + 1 < n) :
-    P.typeDSimpleNegativeRootBivector b hn i =
+    P.typeDBourbakiNegativeRootBivector b hn i =
       ι Q (P.dualVector b ⟨n - 1, by omega⟩ : V) *
         ι Q (P.dualVector b ⟨n - 2, by omega⟩ : V) := by
-  rw [typeDSimpleNegativeRootBivector_def, dite_eq_right h]
+  rw [typeDBourbakiNegativeRootBivector_def, dite_eq_right h]
 
 /-- A coroot representative at a chain node, in the raw Clifford form. -/
-private theorem typeDSimpleCorootBivector_of_chain (hn : 2 ≤ n) {i j : Fin n}
+private theorem typeDBourbakiCorootBivector_of_chain (hn : 2 ≤ n) {i j : Fin n}
     (h : (i : ℕ) + 1 < n) (hj : (j : ℕ) = (i : ℕ) + 1) :
-    P.typeDSimpleCorootBivector b hn i =
+    P.typeDBourbakiCorootBivector b hn i =
       ι Q (b i : V) * ι Q (P.dualVector b i : V) -
         ι Q (b j : V) * ι Q (P.dualVector b j : V) := by
   have hij : (⟨(i : ℕ) + 1, h⟩ : Fin n) = j := Fin.ext hj.symm
-  rw [typeDSimpleCorootBivector_def, dite_eq_left h, hij]
+  rw [typeDBourbakiCorootBivector_def, dite_eq_left h, hij]
 
 /-- The coroot representative at the fork node, in the raw Clifford form. -/
-private theorem typeDSimpleCorootBivector_of_fork (hn : 2 ≤ n) {i : Fin n}
+private theorem typeDBourbakiCorootBivector_of_fork (hn : 2 ≤ n) {i : Fin n}
     (h : ¬(i : ℕ) + 1 < n) :
-    P.typeDSimpleCorootBivector b hn i =
+    P.typeDBourbakiCorootBivector b hn i =
       ι Q (b ⟨n - 2, by omega⟩ : V) * ι Q (P.dualVector b ⟨n - 2, by omega⟩ : V) +
         ι Q (b ⟨n - 1, by omega⟩ : V) * ι Q (P.dualVector b ⟨n - 1, by omega⟩ : V) - 1 := by
-  rw [typeDSimpleCorootBivector_def, dite_eq_right h]
+  rw [typeDBourbakiCorootBivector_def, dite_eq_right h]
 
 /-- The occupation product at a node other than the last commutes with the graph generator. -/
 private theorem ι_typeDGraphVector_mul_occupation_of_ne (hn : 2 ≤ n) {j : Fin n}
@@ -332,19 +335,19 @@ private theorem ι_typeDGraphVector_mul_occupation_last (hn : 2 ≤ n) :
     (P.ι_typeDGraphVector_mul_ι_basis_last b hn)
     (P.ι_typeDGraphVector_mul_ι_dualVector_last b hn)
 
-/-- The graph permutation sends the fork node to the penultimate node. -/
-private theorem graphPermD_of_val_eq_last (hn : 2 ≤ n) {i : Fin n} (hi : (i : ℕ) = n - 1) :
-    graphPermD n hn i = (⟨n - 2, by omega⟩ : Fin n) := by
+/-- The Bourbaki fork swap sends the fork node to the penultimate node. -/
+private theorem forkSwap_of_val_eq_last (hn : 2 ≤ n) {i : Fin n} (hi : (i : ℕ) = n - 1) :
+    typeDBourbakiForkSwap n hn i = (⟨n - 2, by omega⟩ : Fin n) := by
   have hlast : i = (⟨n - 1, by omega⟩ : Fin n) := Fin.ext hi
   rw [hlast]
-  exact graphPermD_apply_right n hn
+  exact typeDBourbakiForkSwap_apply_right n hn
 
-/-- The graph permutation sends the penultimate node to the fork node. -/
-private theorem graphPermD_of_val_eq_penultimate (hn : 2 ≤ n) {i : Fin n} (hi : (i : ℕ) = n - 2) :
-    graphPermD n hn i = (⟨n - 1, by omega⟩ : Fin n) := by
+/-- The Bourbaki fork swap sends the penultimate node to the fork node. -/
+private theorem forkSwap_of_val_eq_penultimate (hn : 2 ≤ n) {i : Fin n} (hi : (i : ℕ) = n - 2) :
+    typeDBourbakiForkSwap n hn i = (⟨n - 1, by omega⟩ : Fin n) := by
   have hpenultimate : i = (⟨n - 2, by omega⟩ : Fin n) := Fin.ext hi
   rw [hpenultimate]
-  exact graphPermD_apply_left n hn
+  exact typeDBourbakiForkSwap_apply_left n hn
 
 /-- The basis vector at a node known only through its value `n - 2`. The fork branches of the
 proofs below meet the penultimate node as the value equation `(i : ℕ) = n - 2` rather than as an
@@ -360,39 +363,117 @@ private theorem dualVector_coe_of_val_eq_penultimate {i : Fin n} (hi : (i : ℕ)
     (P.dualVector b i : V) = (P.dualVector b ⟨n - 2, by omega⟩ : V) :=
   congrArg _ (congrArg (P.dualVector b) (Fin.ext hi))
 
-/-- **The graph generator exchanges the two fork raising operators** and commutes with the others:
-multiplying the positive type-`D` representative at a node by the Clifford generator of the graph
-vector renumbers that representative by `TauCeti.graphPermD`. -/
-theorem ι_typeDGraphVector_mul_typeDSimpleRootBivector (hn : 2 ≤ n) (i : Fin n) :
-    ι Q (P.typeDGraphVector b hn) * P.typeDSimpleRootBivector b hn i =
-      P.typeDSimpleRootBivector b hn (graphPermD n hn i) * ι Q (P.typeDGraphVector b hn) := by
+/-- The graph generator exchanges the two Bourbaki-numbered fork raising operators and commutes
+with the others. -/
+theorem ι_typeDGraphVector_mul_typeDBourbakiRootBivector (hn : 2 ≤ n) (i : Fin n) :
+    ι Q (P.typeDGraphVector b hn) * P.typeDBourbakiRootBivector b hn i =
+      P.typeDBourbakiRootBivector b hn (typeDBourbakiForkSwap n hn i) *
+        ι Q (P.typeDGraphVector b hn) := by
   by_cases hfork : (i : ℕ) = n - 1
-  · rw [P.typeDSimpleRootBivector_of_fork b hn (by omega),
-      graphPermD_of_val_eq_last hn hfork,
-      P.typeDSimpleRootBivector_of_chain b hn (j := ⟨n - 1, by omega⟩)
+  · rw [P.typeDBourbakiRootBivector_of_fork b hn (by omega),
+      forkSwap_of_val_eq_last hn hfork,
+      P.typeDBourbakiRootBivector_of_chain b hn (j := ⟨n - 1, by omega⟩)
         (penultimate_add_one_lt hn) (last_eq_penultimate_add_one hn)]
     exact P.ι_typeDGraphVector_mul_ι_mul_ι b hn
       (ι_mul_ι_comm_of_isOrtho
         (P.isOrtho_typeDGraphVector_basis_of_ne b hn (penultimate_ne_last hn)))
       (P.ι_typeDGraphVector_mul_ι_basis_last b hn)
   · by_cases hpen : (i : ℕ) = n - 2
-    · rw [P.typeDSimpleRootBivector_of_chain b hn (j := ⟨n - 1, by omega⟩) (by omega)
+    · rw [P.typeDBourbakiRootBivector_of_chain b hn (j := ⟨n - 1, by omega⟩) (by omega)
           (last_eq_val_add_one hn hpen),
-        graphPermD_of_val_eq_penultimate hn hpen,
-        P.typeDSimpleRootBivector_of_fork b hn (not_last_add_one_lt hn),
+        forkSwap_of_val_eq_penultimate hn hpen,
+        P.typeDBourbakiRootBivector_of_fork b hn (not_last_add_one_lt hn),
         P.basis_coe_of_val_eq_penultimate b hpen]
       exact P.ι_typeDGraphVector_mul_ι_mul_ι b hn
         (ι_mul_ι_comm_of_isOrtho
           (P.isOrtho_typeDGraphVector_basis_of_ne b hn (penultimate_ne_last hn)))
         (P.ι_typeDGraphVector_mul_ι_dualVector_last b hn)
     · have hnext : (i : ℕ) + 1 < n := by omega
-      rw [P.typeDSimpleRootBivector_of_chain b hn (j := ⟨(i : ℕ) + 1, hnext⟩) hnext rfl,
-        graphPermD_apply_of_ne_of_ne n hn i hpen hfork,
-        P.typeDSimpleRootBivector_of_chain b hn (j := ⟨(i : ℕ) + 1, hnext⟩) hnext rfl]
+      rw [P.typeDBourbakiRootBivector_of_chain b hn (j := ⟨(i : ℕ) + 1, hnext⟩) hnext rfl,
+        typeDBourbakiForkSwap_apply_of_ne_of_ne n hn i hpen hfork,
+        P.typeDBourbakiRootBivector_of_chain b hn (j := ⟨(i : ℕ) + 1, hnext⟩) hnext rfl]
       exact P.ι_typeDGraphVector_mul_ι_mul_ι b hn
         (ι_mul_ι_comm_of_isOrtho (P.isOrtho_typeDGraphVector_basis_of_ne b hn hfork))
         (ι_mul_ι_comm_of_isOrtho
           (P.isOrtho_typeDGraphVector_dualVector_of_ne b hn (val_add_one_ne_last hn hpen)))
+
+/-- The graph generator exchanges the two Bourbaki-numbered fork lowering operators and commutes
+with the others. -/
+theorem ι_typeDGraphVector_mul_typeDBourbakiNegativeRootBivector (hn : 2 ≤ n) (i : Fin n) :
+    ι Q (P.typeDGraphVector b hn) * P.typeDBourbakiNegativeRootBivector b hn i =
+      P.typeDBourbakiNegativeRootBivector b hn (typeDBourbakiForkSwap n hn i) *
+        ι Q (P.typeDGraphVector b hn) := by
+  by_cases hfork : (i : ℕ) = n - 1
+  · rw [P.typeDBourbakiNegativeRootBivector_of_fork b hn (by omega),
+      forkSwap_of_val_eq_last hn hfork,
+      P.typeDBourbakiNegativeRootBivector_of_chain b hn (j := ⟨n - 1, by omega⟩)
+        (penultimate_add_one_lt hn) (last_eq_penultimate_add_one hn)]
+    exact P.ι_typeDGraphVector_mul_ι_mul_ι b hn
+      (P.ι_typeDGraphVector_mul_ι_dualVector_last b hn)
+      (ι_mul_ι_comm_of_isOrtho
+        (P.isOrtho_typeDGraphVector_dualVector_of_ne b hn (penultimate_ne_last hn)))
+  · by_cases hpen : (i : ℕ) = n - 2
+    · rw [P.typeDBourbakiNegativeRootBivector_of_chain b hn (j := ⟨n - 1, by omega⟩) (by omega)
+          (last_eq_val_add_one hn hpen),
+        forkSwap_of_val_eq_penultimate hn hpen,
+        P.typeDBourbakiNegativeRootBivector_of_fork b hn (not_last_add_one_lt hn),
+        P.dualVector_coe_of_val_eq_penultimate b hpen]
+      exact P.ι_typeDGraphVector_mul_ι_mul_ι b hn
+        (P.ι_typeDGraphVector_mul_ι_basis_last b hn)
+        (ι_mul_ι_comm_of_isOrtho
+          (P.isOrtho_typeDGraphVector_dualVector_of_ne b hn (penultimate_ne_last hn)))
+    · have hnext : (i : ℕ) + 1 < n := by omega
+      rw [P.typeDBourbakiNegativeRootBivector_of_chain b hn (j := ⟨(i : ℕ) + 1, hnext⟩) hnext rfl,
+        typeDBourbakiForkSwap_apply_of_ne_of_ne n hn i hpen hfork,
+        P.typeDBourbakiNegativeRootBivector_of_chain b hn (j := ⟨(i : ℕ) + 1, hnext⟩) hnext rfl]
+      exact P.ι_typeDGraphVector_mul_ι_mul_ι b hn
+        (ι_mul_ι_comm_of_isOrtho
+          (P.isOrtho_typeDGraphVector_basis_of_ne b hn (val_add_one_ne_last hn hpen)))
+        (ι_mul_ι_comm_of_isOrtho (P.isOrtho_typeDGraphVector_dualVector_of_ne b hn hfork))
+
+/-- The graph generator exchanges the two Bourbaki-numbered fork coroots and commutes with the
+others. The two fork coroots differ by the reversal of the occupation product at the last node,
+which is what turns the difference of the last two occupation products into their sum less `1`. -/
+theorem ι_typeDGraphVector_mul_typeDBourbakiCorootBivector (hn : 2 ≤ n) (i : Fin n) :
+    ι Q (P.typeDGraphVector b hn) * P.typeDBourbakiCorootBivector b hn i =
+      P.typeDBourbakiCorootBivector b hn (typeDBourbakiForkSwap n hn i) *
+        ι Q (P.typeDGraphVector b hn) := by
+  by_cases hfork : (i : ℕ) = n - 1
+  · rw [P.typeDBourbakiCorootBivector_of_fork b hn (by omega),
+      forkSwap_of_val_eq_last hn hfork,
+      P.typeDBourbakiCorootBivector_of_chain b hn (j := ⟨n - 1, by omega⟩)
+        (penultimate_add_one_lt hn) (last_eq_penultimate_add_one hn),
+      mul_sub, mul_one, mul_add,
+      P.ι_typeDGraphVector_mul_occupation_of_ne b hn (penultimate_ne_last hn),
+      P.ι_typeDGraphVector_mul_occupation_last b hn]
+    noncomm_ring
+  · by_cases hpen : (i : ℕ) = n - 2
+    · rw [P.typeDBourbakiCorootBivector_of_chain b hn (j := ⟨n - 1, by omega⟩) (by omega)
+          (last_eq_val_add_one hn hpen),
+        forkSwap_of_val_eq_penultimate hn hpen,
+        P.typeDBourbakiCorootBivector_of_fork b hn (not_last_add_one_lt hn),
+        P.basis_coe_of_val_eq_penultimate b hpen,
+        P.dualVector_coe_of_val_eq_penultimate b hpen, mul_sub,
+        P.ι_typeDGraphVector_mul_occupation_of_ne b hn (penultimate_ne_last hn),
+        P.ι_typeDGraphVector_mul_occupation_last b hn]
+      noncomm_ring
+    · have hnext : (i : ℕ) + 1 < n := by omega
+      rw [P.typeDBourbakiCorootBivector_of_chain b hn (j := ⟨(i : ℕ) + 1, hnext⟩) hnext rfl,
+        typeDBourbakiForkSwap_apply_of_ne_of_ne n hn i hpen hfork,
+        P.typeDBourbakiCorootBivector_of_chain b hn (j := ⟨(i : ℕ) + 1, hnext⟩) hnext rfl,
+        mul_sub, P.ι_typeDGraphVector_mul_occupation_of_ne b hn hfork,
+        P.ι_typeDGraphVector_mul_occupation_of_ne b hn (val_add_one_ne_last hn hpen)]
+      noncomm_ring
+
+/-- **The graph generator exchanges the two fork raising operators** and commutes with the others:
+multiplying the positive type-`D` representative at a node by the Clifford generator of the graph
+vector renumbers that representative by `TauCeti.graphPermD`. -/
+theorem ι_typeDGraphVector_mul_typeDSimpleRootBivector (hn : 2 ≤ n) (i : Fin n) :
+    ι Q (P.typeDGraphVector b hn) * P.typeDSimpleRootBivector b hn i =
+      P.typeDSimpleRootBivector b hn (graphPermD n hn i) * ι Q (P.typeDGraphVector b hn) := by
+  rw [typeDSimpleRootBivector_eq, typeDSimpleRootBivector_eq,
+    ← typeDBourbakiForkSwap_apply_rev]
+  exact P.ι_typeDGraphVector_mul_typeDBourbakiRootBivector b hn i.rev
 
 /-- **The graph generator exchanges the two fork lowering operators** and commutes with the
 others. -/
@@ -400,66 +481,17 @@ theorem ι_typeDGraphVector_mul_typeDSimpleNegativeRootBivector (hn : 2 ≤ n) (
     ι Q (P.typeDGraphVector b hn) * P.typeDSimpleNegativeRootBivector b hn i =
       P.typeDSimpleNegativeRootBivector b hn (graphPermD n hn i) *
         ι Q (P.typeDGraphVector b hn) := by
-  by_cases hfork : (i : ℕ) = n - 1
-  · rw [P.typeDSimpleNegativeRootBivector_of_fork b hn (by omega),
-      graphPermD_of_val_eq_last hn hfork,
-      P.typeDSimpleNegativeRootBivector_of_chain b hn (j := ⟨n - 1, by omega⟩)
-        (penultimate_add_one_lt hn) (last_eq_penultimate_add_one hn)]
-    exact P.ι_typeDGraphVector_mul_ι_mul_ι b hn
-      (P.ι_typeDGraphVector_mul_ι_dualVector_last b hn)
-      (ι_mul_ι_comm_of_isOrtho
-        (P.isOrtho_typeDGraphVector_dualVector_of_ne b hn (penultimate_ne_last hn)))
-  · by_cases hpen : (i : ℕ) = n - 2
-    · rw [P.typeDSimpleNegativeRootBivector_of_chain b hn (j := ⟨n - 1, by omega⟩) (by omega)
-          (last_eq_val_add_one hn hpen),
-        graphPermD_of_val_eq_penultimate hn hpen,
-        P.typeDSimpleNegativeRootBivector_of_fork b hn (not_last_add_one_lt hn),
-        P.dualVector_coe_of_val_eq_penultimate b hpen]
-      exact P.ι_typeDGraphVector_mul_ι_mul_ι b hn
-        (P.ι_typeDGraphVector_mul_ι_basis_last b hn)
-        (ι_mul_ι_comm_of_isOrtho
-          (P.isOrtho_typeDGraphVector_dualVector_of_ne b hn (penultimate_ne_last hn)))
-    · have hnext : (i : ℕ) + 1 < n := by omega
-      rw [P.typeDSimpleNegativeRootBivector_of_chain b hn (j := ⟨(i : ℕ) + 1, hnext⟩) hnext rfl,
-        graphPermD_apply_of_ne_of_ne n hn i hpen hfork,
-        P.typeDSimpleNegativeRootBivector_of_chain b hn (j := ⟨(i : ℕ) + 1, hnext⟩) hnext rfl]
-      exact P.ι_typeDGraphVector_mul_ι_mul_ι b hn
-        (ι_mul_ι_comm_of_isOrtho
-          (P.isOrtho_typeDGraphVector_basis_of_ne b hn (val_add_one_ne_last hn hpen)))
-        (ι_mul_ι_comm_of_isOrtho (P.isOrtho_typeDGraphVector_dualVector_of_ne b hn hfork))
+  rw [typeDSimpleNegativeRootBivector_eq, typeDSimpleNegativeRootBivector_eq,
+    ← typeDBourbakiForkSwap_apply_rev]
+  exact P.ι_typeDGraphVector_mul_typeDBourbakiNegativeRootBivector b hn i.rev
 
-/-- **The graph generator exchanges the two fork coroots** and commutes with the others. The two
-fork coroots differ by the reversal of the occupation product at the last node, which is what
-turns the difference of the last two occupation products into their sum less `1`. -/
+/-- **The graph generator exchanges the two fork coroots** and commutes with the others. -/
 theorem ι_typeDGraphVector_mul_typeDSimpleCorootBivector (hn : 2 ≤ n) (i : Fin n) :
     ι Q (P.typeDGraphVector b hn) * P.typeDSimpleCorootBivector b hn i =
       P.typeDSimpleCorootBivector b hn (graphPermD n hn i) * ι Q (P.typeDGraphVector b hn) := by
-  by_cases hfork : (i : ℕ) = n - 1
-  · rw [P.typeDSimpleCorootBivector_of_fork b hn (by omega),
-      graphPermD_of_val_eq_last hn hfork,
-      P.typeDSimpleCorootBivector_of_chain b hn (j := ⟨n - 1, by omega⟩)
-        (penultimate_add_one_lt hn) (last_eq_penultimate_add_one hn),
-      mul_sub, mul_one, mul_add,
-      P.ι_typeDGraphVector_mul_occupation_of_ne b hn (penultimate_ne_last hn),
-      P.ι_typeDGraphVector_mul_occupation_last b hn]
-    noncomm_ring
-  · by_cases hpen : (i : ℕ) = n - 2
-    · rw [P.typeDSimpleCorootBivector_of_chain b hn (j := ⟨n - 1, by omega⟩) (by omega)
-          (last_eq_val_add_one hn hpen),
-        graphPermD_of_val_eq_penultimate hn hpen,
-        P.typeDSimpleCorootBivector_of_fork b hn (not_last_add_one_lt hn),
-        P.basis_coe_of_val_eq_penultimate b hpen,
-        P.dualVector_coe_of_val_eq_penultimate b hpen, mul_sub,
-        P.ι_typeDGraphVector_mul_occupation_of_ne b hn (penultimate_ne_last hn),
-        P.ι_typeDGraphVector_mul_occupation_last b hn]
-      noncomm_ring
-    · have hnext : (i : ℕ) + 1 < n := by omega
-      rw [P.typeDSimpleCorootBivector_of_chain b hn (j := ⟨(i : ℕ) + 1, hnext⟩) hnext rfl,
-        graphPermD_apply_of_ne_of_ne n hn i hpen hfork,
-        P.typeDSimpleCorootBivector_of_chain b hn (j := ⟨(i : ℕ) + 1, hnext⟩) hnext rfl,
-        mul_sub, P.ι_typeDGraphVector_mul_occupation_of_ne b hn hfork,
-        P.ι_typeDGraphVector_mul_occupation_of_ne b hn (val_add_one_ne_last hn hpen)]
-      noncomm_ring
+  rw [typeDSimpleCorootBivector_eq, typeDSimpleCorootBivector_eq,
+    ← typeDBourbakiForkSwap_apply_rev]
+  exact P.ι_typeDGraphVector_mul_typeDBourbakiCorootBivector b hn i.rev
 
 /-! ## The graph operator on the spinor module -/
 
@@ -872,7 +904,7 @@ noncomputable def typeDGraphHalfSpinLieModuleEquiv (hn : 2 ≤ n) (hline : P.lin
     map_lie' := fun {A s} => by
       simp only [LieRingModule.compLieHom_apply, LieHom.coe_comp, Function.comp_apply,
         LieEquiv.coe_toLieHom, Module.End.lie_apply, AddHom.toFun_eq_coe,
-        LinearMap.coe_toAddHom, LinearEquiv.coe_coe]
+        LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap]
       rw [typeDGraphHalfSpinEquiv_typeDSpinPlusLieRep, typeDGraphLieEquiv_typeDGraphLieEquiv] }
 
 /-- The Lie module form of the fork exchange is the linear fork exchange of the half-spin

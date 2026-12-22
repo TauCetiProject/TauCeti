@@ -35,6 +35,9 @@ reflex field the compositum `E₁* E₂*` of the two reflex fields.
   `typeTrace_{Φ₁}(a) + typeTrace_{Φ₂}(b)`.
 * `TauCeti.CMType.reflexField_prod`: the reflex field of `prod Φ₁ Φ₂` is the compositum of the
   reflex fields of `Φ₁` and `Φ₂`.
+* `TauCeti.CMType.reflexField_le_reflexField_prod_left`,
+  `TauCeti.CMType.reflexField_le_reflexField_prod_right`: the reflex fields of `Φ₁` and `Φ₂` are
+  contained in that of `prod Φ₁ Φ₂`.
 
 ## References
 
@@ -170,5 +173,15 @@ theorem reflexField_prod (Φ₁ : CMType E₁) (Φ₂ : CMType E₂) :
     simpa using typeTrace_mem_reflexField (prod Φ₁ Φ₂) (a, 0)
   · refine reflexField_le_iff.mpr fun b ↦ ?_
     simpa using typeTrace_mem_reflexField (prod Φ₁ Φ₂) (0, b)
+
+/-- The reflex field of `Φ₁` is contained in the reflex field of `prod Φ₁ Φ₂`. -/
+theorem reflexField_le_reflexField_prod_left (Φ₁ : CMType E₁) (Φ₂ : CMType E₂) :
+    Φ₁.reflexField ≤ (prod Φ₁ Φ₂).reflexField :=
+  (reflexField_prod Φ₁ Φ₂).symm ▸ le_sup_left
+
+/-- The reflex field of `Φ₂` is contained in the reflex field of `prod Φ₁ Φ₂`. -/
+theorem reflexField_le_reflexField_prod_right (Φ₁ : CMType E₁) (Φ₂ : CMType E₂) :
+    Φ₂.reflexField ≤ (prod Φ₁ Φ₂).reflexField :=
+  (reflexField_prod Φ₁ Φ₂).symm ▸ le_sup_right
 
 end TauCeti.CMType

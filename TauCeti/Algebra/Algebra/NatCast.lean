@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Field.Defs
+import Mathlib.Tactic.NoncommRing
 
 /-!
 # Natural numbers invertible in algebras
@@ -28,6 +29,7 @@ explicit base argument `K`, follow Mathlib's `IsUnit.natCast_factorial_of_algebr
 
 ## Main results
 
+* `IsUnit.natCast_of_algebra`: if a natural number is a unit in `K` then it is a unit in `L`.
 * `IsUnit.ofNat_of_algebra`: if a numeral is a unit in `K` then it is a unit in `L`.
 * `IsUnit.natCast_ne_zero_of_algebra`: if `(m : K)` is a unit then `(m : L) ≠ 0`.
 * `TauCeti.isUnit_natCast_of_ne_zero`, `TauCeti.isUnit_natCast_add_of_ne_zero`,
@@ -41,6 +43,8 @@ as a scalar.
 * `TauCeti.natCast_mul_algebraMap_inv`, `TauCeti.ofNat_mul_algebraMap_inv`: `m · (1 / m) = 1` in a
   `K`-algebra, for a natural number or a numeral `m` with `(m : K) ≠ 0`;
   `TauCeti.algebraMap_inv_mul_ofNat` is the numeral form `(1 / m) · m = 1`.
+* `TauCeti.half_add_one_mul_self_sub_half_sub_one_mul_self`: when `2 ≠ 0` in `K`, every element
+  of a `K`-algebra is a difference of two squares, `a = ((a + 1) / 2)² - ((a - 1) / 2)²`.
 * `TauCeti.algebraMap_mul_algebraMap_inv`: `a · (1 / a) = 1` in `A` for `a` in the base `R` of a
   scalar tower `R → K → A`, when `a` is nonzero in `K`.
 * `TauCeti.nsmul_algebraMap_inv_natCast_smul`, `TauCeti.algebraMap_inv_natCast_smul_nsmul`:
@@ -54,6 +58,11 @@ as a scalar.
 -/
 
 public section
+
+/-- A natural number invertible in `K` is invertible in every `K`-algebra `L`. -/
+theorem IsUnit.natCast_of_algebra {K L : Type*} [CommSemiring K] [Semiring L] [Algebra K L]
+    {m : ℕ} (hm : IsUnit (m : K)) : IsUnit (m : L) := by
+  simpa only [map_natCast] using hm.map (algebraMap K L)
 
 /-- A numeral invertible in `K` is invertible in every `K`-algebra `L`; for instance `2` is
 invertible in every real algebra. -/
@@ -119,6 +128,20 @@ theorem algebraMap_inv_mul_ofNat {K A : Type*} [Semifield K] [Semiring A] [Algeb
     [n.AtLeastTwo] (hn : (ofNat(n) : K) ≠ 0) :
     algebraMap K A (ofNat(n) : K)⁻¹ * (ofNat(n) : A) = 1 :=
   (Algebra.commutes _ _).trans (ofNat_mul_algebraMap_inv hn)
+
+/-- Every element of an algebra over a semifield `K` in which `2 ≠ 0` is a difference of two
+squares: `((a + 1) / 2)² - ((a - 1) / 2)² = a`, where `/ 2` is multiplication by the image of
+`2⁻¹ : K`. -/
+theorem half_add_one_mul_self_sub_half_sub_one_mul_self {K A : Type*} [Semifield K] [Ring A]
+    [Algebra K A] (h2 : (2 : K) ≠ 0) (a : A) :
+    algebraMap K A 2⁻¹ * (a + 1) * (algebraMap K A 2⁻¹ * (a + 1)) -
+      algebraMap K A 2⁻¹ * (a - 1) * (algebraMap K A 2⁻¹ * (a - 1)) = a := by
+  -- In smul form the central factors `2⁻¹` move in front of `(a + 1)² - (a - 1)² = 2 • 2 • a`.
+  simp only [← Algebra.smul_def, smul_mul_assoc, mul_smul_comm, ← smul_sub]
+  have h4 : (a + 1) * (a + 1) - (a - 1) * (a - 1) = (2 : K) • (2 : K) • a := by
+    simp only [ofNat_smul_eq_nsmul, two_nsmul]
+    noncomm_ring
+  rw [h4, inv_smul_smul₀ h2, inv_smul_smul₀ h2]
 
 /-- In a module over a `K`-algebra `R`, the natural multiple `m • ·` cancels the scalar
 `algebraMap K R m⁻¹` applied first, provided `m` is nonzero in the semifield `K`. -/

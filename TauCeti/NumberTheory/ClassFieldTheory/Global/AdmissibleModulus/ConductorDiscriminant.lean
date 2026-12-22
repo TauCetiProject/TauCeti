@@ -142,7 +142,7 @@ theorem count_relDiscr_eq_finsum_abelianConductor_exponent (v : HeightOneSpectru
           (abelianConductor K (fixedField ψ.ker)).finitePart).count v.asIdeal := by
   have : NeZero (Monoid.exponent Gal(L/K)) := ⟨Monoid.exponent_ne_zero_of_finite⟩
   simp only [Modulus.count_normalizedFactors_finitePart]
-  rw [v.count_normalizedFactors_eq_multiplicity relDiscr_ne_bot,
+  rw [Ideal.count_normalizedFactors_eq_multiplicity,
     multiplicity_relDiscr_eq_finsum_exponent_abelianConductor ℂ v]
 
 variable (K L) in

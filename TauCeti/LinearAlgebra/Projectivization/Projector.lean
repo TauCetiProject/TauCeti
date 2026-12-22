@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Projectivization.Basic
-public import TauCeti.LinearAlgebra.Matrix.DotProduct
+public import TauCeti.Data.Matrix.DotProduct
 public import TauCeti.LinearAlgebra.Matrix.Symmetric
 public import TauCeti.LinearAlgebra.Projectivization.AffineChart
 public import TauCeti.LinearAlgebra.Trace.Idempotent
+
+import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
 # The rank-one projector of a line
@@ -42,11 +44,15 @@ are in `TauCeti.Geometry.RealAlgebraic.ProjectorEmbedding`.
 
 * `TauCeti.rankOneProjector_mem_projectorLocus`: the projector of a vector with `xᵀ x ≠ 0` lies
   in the locus.
+* `TauCeti.rank_rankOneProjector` and
+  `TauCeti.rankOneProjector_mul_rankOneProjector_eq_zero_of_dotProduct_eq_zero`: the projector of
+  a vector with `xᵀ x ≠ 0` has rank one, and the projectors of two orthogonal vectors multiply to
+  zero. These are the pieces of spectral decompositions with known eigenvectors.
 * `TauCeti.rankOneProjector_row_eq_self`: a matrix in the locus is the projector of each of its
   rows with nonzero diagonal entry. Its proof uses two matrix facts:
   `Matrix.IsSymm.mulVec_row_of_isIdempotentElem` (a symmetric idempotent fixes its rows) and
-  `Matrix.IsIdempotentElem.eq_zero_of_trace_eq_zero` (in characteristic zero an idempotent of
-  trace zero vanishes).
+  `Matrix.IsIdempotentElem.trace_eq_zero_iff` (in characteristic zero an idempotent of trace zero
+  vanishes).
 * `Projectivization.projector_apply_eq_one`: on a subsingleton coordinate type, every entry of the
   projector is `1`.
 * `Projectivization.mk_projector_row`: a line is recovered from any row of its projector with
@@ -148,6 +154,22 @@ theorem trace_rankOneProjector {x : ι → K} (hx : x ⬝ᵥ x ≠ 0) :
     (rankOneProjector x).trace = 1 := by
   rw [rankOneProjector, trace_smul, trace_vecMulVec, smul_eq_mul, inv_mul_cancel₀ hx]
 
+/-- The rank-one projector of a vector `x` with `xᵀ x ≠ 0` has rank one. -/
+theorem rank_rankOneProjector {x : ι → K} (hx : x ⬝ᵥ x ≠ 0) : (rankOneProjector x).rank = 1 := by
+  obtain ⟨i, hi⟩ : ∃ i, x i ≠ 0 := by
+    by_contra! h
+    exact hx (by simp [dotProduct, h])
+  rw [rankOneProjector_def, ← smul_vecMulVec]
+  refine rank_vecMulVec_eq_one_of_isUnit (i := i) (j := i) (Ne.isUnit ?_)
+  rw [vecMulVec_apply, Pi.smul_apply, smul_eq_mul]
+  exact mul_ne_zero (mul_ne_zero (inv_ne_zero hx) hi) hi
+
+/-- The rank-one projectors of two orthogonal vectors multiply to zero. -/
+theorem rankOneProjector_mul_rankOneProjector_eq_zero_of_dotProduct_eq_zero {x y : ι → K}
+    (h : x ⬝ᵥ y = 0) : rankOneProjector x * rankOneProjector y = 0 := by
+  rw [rankOneProjector_def, rankOneProjector_def, smul_mul_smul, vecMulVec_mul_vecMulVec, h,
+    zero_smul, vecMulVec_zero, smul_zero]
+
 /-- A vector `x` with `xᵀ x ≠ 0` has the same rank-one projector as `y` if and only if `x` and
 `y` span the same line. -/
 theorem rankOneProjector_eq_rankOneProjector_iff {x y : ι → K} (hx : x ⬝ᵥ x ≠ 0) :
@@ -187,7 +209,7 @@ theorem rankOneProjector_row_eq_self {A : Matrix ι ι K} (hA : A ∈ projectorL
     rw [IsIdempotentElem, sub_mul, mul_sub, mul_sub, hI.eq, hAP, hPA,
       (isIdempotentElem_rankOneProjector (A i)).eq]
     abel
-  exact (sub_eq_zero.mp (Matrix.IsIdempotentElem.eq_zero_of_trace_eq_zero hB
+  exact (sub_eq_zero.mp ((Matrix.IsIdempotentElem.trace_eq_zero_iff hB).mp
     (by rw [trace_sub, htr, trace_rankOneProjector hv, sub_self]))).symm
 
 /-- Every matrix in the projector locus is the rank-one projector of a nonzero vector. -/

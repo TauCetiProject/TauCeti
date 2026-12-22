@@ -102,9 +102,7 @@ theorem quantizeLp_comp_adjoint_eq_zero (a : Symbol n V W m₁) (b : Symbol n V 
   rw [quantizeLp_eq_integralOperatorLp (ae_of_all _ hA₁) (ae_of_all _ hB₁),
     quantizeLp_eq_integralOperatorLp (ae_of_all _ hA₂) (ae_of_all _ hB₂),
     integralOperatorLp_comp_adjoint _ _ _ _ _ _ hA hB]
-  refine ContinuousLinearMap.ext fun u ↦ integralOperatorLp_eq_iff.2 ?_
-  filter_upwards [Lp.coeFn_zero W 2 (volume : Measure (CoordinateSpace n))] with x hx
-  simp only [hzero, zero_apply, integral_zero, hx, Pi.zero_apply]
+  exact integralOperatorLp_eq_zero (funext₂ hzero)
 
 end Orthogonality
 

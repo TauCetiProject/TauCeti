@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Antidiag.Pi
-public import Mathlib.Data.Finset.NoncommProd
+public import TauCeti.GroupTheory.NoncommPiCoprod
 public import TauCeti.RingTheory.Derivation.DifferentialOperator
 import Mathlib.Algebra.Order.Pi
 import Mathlib.Algebra.Order.Sub.Prod
@@ -86,46 +86,36 @@ variable {R A : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A] {ι : Typ
 multi-index `α : ι → ℕ`, as an `R`-linear endomorphism of `A`. -/
 def multiIndexDeriv (d : ι → Derivation R A A)
     (hd : ∀ i j, Commute (d i : Module.End R A) (d j)) (α : ι → ℕ) : Module.End R A :=
-  univ.noncommProd (fun i ↦ (d i : Module.End R A) ^ α i)
-    (by intro i _ j _ _; exact (hd i j).pow_pow (α i) (α j))
+  multiIndexPow (fun i ↦ (d i : Module.End R A)) hd α
 
 variable (d : ι → Derivation R A A) (hd : ∀ i j, Commute (d i : Module.End R A) (d j))
 
+/-- The monomial `∂^α` is the monomial `TauCeti.multiIndexPow` in the derivations `∂ᵢ`. -/
+theorem multiIndexDeriv_def (α : ι → ℕ) :
+    multiIndexDeriv d hd α = multiIndexPow (fun i ↦ (d i : Module.End R A)) hd α :=
+  (rfl)
+
 @[simp]
-theorem multiIndexDeriv_zero : multiIndexDeriv d hd 0 = 1 :=
-  (noncommProd_eq_pow_card _ _ _ 1 fun _ _ ↦ pow_zero _).trans (one_pow _)
+theorem multiIndexDeriv_zero : multiIndexDeriv d hd 0 = 1 := by
+  rw [multiIndexDeriv_def, multiIndexPow_zero]
 
 /-- Monomials in commuting derivations multiply by adding their multi-indices. -/
 theorem multiIndexDeriv_add (α β : ι → ℕ) :
     multiIndexDeriv d hd (α + β) = multiIndexDeriv d hd α * multiIndexDeriv d hd β := by
-  have comm (γ : ι → ℕ) : ((univ : Finset ι) : Set ι).Pairwise
-      (Function.onFun Commute fun j ↦ (d j : Module.End R A) ^ γ j) :=
-    fun j _ k _ _ ↦ (hd j k).pow_pow _ _
-  calc multiIndexDeriv d hd (α + β)
-      = univ.noncommProd
-          ((fun j ↦ (d j : Module.End R A) ^ α j) * fun j ↦ (d j : Module.End R A) ^ β j)
-          (noncommProd_mul_distrib_aux (comm α) (comm β) fun j _ k _ _ ↦ (hd j k).pow_pow _ _) :=
-        noncommProd_congr rfl (fun j _ ↦ by simp [pow_add]) _
-    _ = multiIndexDeriv d hd α * multiIndexDeriv d hd β :=
-        noncommProd_mul_distrib _ _ (comm α) (comm β) fun j _ k _ _ ↦ (hd j k).pow_pow _ _
+  rw [multiIndexDeriv_def, multiIndexDeriv_def, multiIndexDeriv_def, multiIndexPow_add]
 
 @[simp]
 theorem multiIndexDeriv_single [DecidableEq ι] (i : ι) (k : ℕ) :
     multiIndexDeriv d hd (Pi.single i k) = d i ^ k := by
-  refine (mul_noncommProd_erase univ (mem_univ i)
-    (fun j ↦ (d j : Module.End R A) ^ Pi.single i k j)
-    fun j _ l _ _ ↦ (hd j l).pow_pow _ _).symm.trans ?_
-  refine (congrArg (_ * ·) (Finset.noncommProd_eq_pow_card _ _ _ 1
-    fun j hj ↦ by simp [ne_of_mem_erase hj])).trans ?_
-  simp
+  rw [multiIndexDeriv_def, multiIndexPow_single]
 
 theorem multiIndexDeriv_add_single [DecidableEq ι] (α : ι → ℕ) (i : ι) :
     multiIndexDeriv d hd (α + Pi.single i 1) = multiIndexDeriv d hd α * d i := by
-  rw [multiIndexDeriv_add, multiIndexDeriv_single, pow_one]
+  rw [multiIndexDeriv_def, multiIndexDeriv_def, multiIndexPow_add_single]
 
 theorem multiIndexDeriv_add_single' [DecidableEq ι] (α : ι → ℕ) (i : ι) :
     multiIndexDeriv d hd (α + Pi.single i 1) = d i * multiIndexDeriv d hd α := by
-  rw [add_comm, multiIndexDeriv_add, multiIndexDeriv_single, pow_one]
+  rw [multiIndexDeriv_def, multiIndexDeriv_def, multiIndexPow_add_single']
 
 end Semiring
 
@@ -136,6 +126,7 @@ variable {R A : Type*} [CommRing R] [CommRing A] [Algebra R A] {ι : Type*} [Fin
 theorem multiIndexDeriv_mem_differentialOperators (α : ι → ℕ) :
     multiIndexDeriv d hd α ∈ differentialOperators R A A A (∑ i, α i) := by
   classical
+  rw [multiIndexDeriv_def, multiIndexPow_def]
   suffices h : ∀ (s : Finset ι) (comm),
       s.noncommProd (fun i ↦ (d i : Module.End R A) ^ α i) comm ∈
         differentialOperators R A A A (∑ i ∈ s, α i) from h univ _
@@ -208,11 +199,11 @@ into `ker χ • N`, then it maps every element into `ker χ • N`: modulo `ker
 depend on `m`-jets at `χ`, which are spanned by these monomials. -/
 theorem apply_mem_smul_top_of_forall_prod_pow_mem {m : ℕ} {D : A →ₗ[R] N}
     (hD : D ∈ differentialOperators R A A N m) (ht : ∀ j, χ (t j) = 0)
-    (hI : RingHom.ker χ ≤ Ideal.span (Set.range t))
+    (hI : RingHom.ker (χ : A →+* R) ≤ Ideal.span (Set.range t))
     (hmono : ∀ β : ι → ℕ, ∑ j, β j ≤ m →
-      D (∏ j, t j ^ β j) ∈ RingHom.ker χ • (⊤ : Submodule A N)) (f : A) :
-    D f ∈ RingHom.ker χ • (⊤ : Submodule A N) := by
-  set I := RingHom.ker χ
+      D (∏ j, t j ^ β j) ∈ RingHom.ker (χ : A →+* R) • (⊤ : Submodule A N)) (f : A) :
+    D f ∈ RingHom.ker (χ : A →+* R) • (⊤ : Submodule A N) := by
+  set I := RingHom.ker (χ : A →+* R)
   let K : Submodule R A := ((I • ⊤ : Submodule A N).restrictScalars R).comap D
   -- Downward induction on the power of `I`: `I ^ (m + 1)` lies in `K`, and each lower power is
   -- spanned modulo the next one by monomials of degree at most `m`.
@@ -272,7 +263,7 @@ theorem coordinateOperator_apply_prod_pow_sub_mem {χ : A →ₐ[R] R} {t : ι �
     (hdt : ∀ i j, d i (t j) = if j = i then 1 else 0) (ht : ∀ j, χ (t j) = 0) {m : ℕ}
     (c : (ι → ℕ) → N) {β : ι → ℕ} (hβ : ∑ j, β j ≤ m) :
     coordinateOperator d hd m c (∏ j, t j ^ β j) - ((∏ j, (β j)! : ℕ) : R) • c β ∈
-      RingHom.ker χ • (⊤ : Submodule A N) := by
+      RingHom.ker (χ : A →+* R) • (⊤ : Submodule A N) := by
   have hcollapse : ∑ k ∈ range (m + 1), ∑ α ∈ piAntidiag univ k,
       χ (multiIndexDeriv d hd α (∏ j, t j ^ β j)) • c α = ((∏ j, (β j)! : ℕ) : R) • c β := by
     simp only [apply_multiIndexDeriv_prod_pow d hd χ hdt ht, ite_smul, zero_smul, sum_ite_eq',
@@ -333,7 +324,7 @@ theorem factorial_smul_coordinateCoeff_sub_apply_mem (χ : A →ₐ[R] R) (u : �
     (D : A →ₗ[R] N) (α : ι → ℕ) :
     ((∏ i, (α i)! : ℕ) : R) • coordinateCoeff u D α -
         D (∏ i, (u i - algebraMap R A (χ (u i))) ^ α i) ∈
-      RingHom.ker χ • (⊤ : Submodule A N) := by
+      RingHom.ker (χ : A →+* R) • (⊤ : Submodule A N) := by
   set coef : (ι → ℕ) → A := fun γ ↦ ∏ i, ((α i).choose (γ i) : A) * (-u i) ^ (α i - γ i)
   have hbin : ∏ i, (u i - algebraMap R A (χ (u i))) ^ α i =
       ∑ γ ∈ Fintype.piFinset fun i ↦ range (α i + 1), χ (coef γ) • ∏ i, u i ^ γ i := by
@@ -352,9 +343,9 @@ theorem factorial_smul_coordinateCoeff_sub_apply_mem (χ : A →ₐ[R] R) (u : �
 
 variable {u : ι → A} (hdu : ∀ i j, d i (u j) = if j = i then 1 else 0)
   {X : Type*} (ev : X → A →ₐ[R] R)
-  (hker : ∀ x, RingHom.ker (ev x) ≤
+  (hker : ∀ x, RingHom.ker (ev x : A →+* R) ≤
     Ideal.span (Set.range fun i ↦ u i - algebraMap R A (ev x (u i))))
-  (hsep : ∀ y : N, (∀ x, y ∈ RingHom.ker (ev x) • (⊤ : Submodule A N)) → y = 0)
+  (hsep : ∀ y : N, (∀ x, y ∈ RingHom.ker (ev x : A →+* R) • (⊤ : Submodule A N)) → y = 0)
 
 omit [Fintype ι] [Algebra ℚ R] in
 include hdu in

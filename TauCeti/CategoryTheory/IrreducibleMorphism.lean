@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Balanced
+public import Mathlib.CategoryTheory.Functor.EpiMono
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 
 /-!
@@ -201,6 +202,15 @@ theorem isIrreducibleMorphism_comp_iso_iff {Y' : C} (g : Y ⟶ Y') [IsIso g] :
 theorem isIrreducibleMorphism_iso_comp_iff {X' : C} (g : X' ⟶ X) [IsIso g] :
     IsIrreducibleMorphism (g ≫ f) ↔ IsIrreducibleMorphism f :=
   ⟨fun hf ↦ by simpa using hf.iso_comp (inv g), fun hf ↦ hf.iso_comp g⟩
+
+/-- **A fully faithful functor reflects irreducible morphisms**: it preserves split monomorphisms
+and split epimorphisms, reflects them, and lifts every factorization of `F.map f`. -/
+theorem IsIrreducibleMorphism.of_map {D : Type*} [Category* D] (F : C ⥤ D) [F.Full] [F.Faithful]
+    (hf : IsIrreducibleMorphism (F.map f)) : IsIrreducibleMorphism f :=
+  isIrreducibleMorphism_iff.mpr ⟨fun _ ↦ hf.not_isSplitMono inferInstance,
+    fun _ ↦ hf.not_isSplitEpi inferInstance, fun _ g h hgh ↦
+      (hf.factors (F.map g) (F.map h) (by rw [← F.map_comp, hgh])).imp
+        (F.isSplitMono_iff g).mp (F.isSplitEpi_iff h).mp⟩
 
 /-! ### Zero morphisms -/
 

@@ -5,12 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.AlgebraicGeometry.Sites.EtalePoint
-public import Mathlib.CategoryTheory.Sites.LocalSite
-public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
-public import TauCeti.Algebra.Category.Grp.Projective
 public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
+public import TauCeti.AlgebraicGeometry.Sites.Etale.Over.Basic
+public import TauCeti.CategoryTheory.Sites.Point.InitialElement
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.LocalSite
+
+import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
 # Étale sheaves on a separably closed field
@@ -22,7 +23,10 @@ object is the maximal one. This file deduces that étale sheaves on `Spec Ω` ar
 sections. For a coefficient category `A` such as `ModuleCat Λ`, `AddCommGrpCat` or `Type u`, the
 constant sheaf functor and the global sections functor are inverse equivalences between `A` and
 the sheaves on the small étale site of `Spec Ω` with values in `A`. In particular a geometric
-point has no étale cohomology in positive degrees.
+point has no étale cohomology in positive degrees, by the local-site instance
+`CategoryTheory.Sheaf.subsingleton_H_succ_of_isLocalSite`. Using that instance for `Sheaf.H`
+also needs `Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HasExt`, which provides the `Ext`
+groups of étale abelian sheaves and is not imported here.
 
 The global sections functor is identified with the stalk functor at the geometric point
 `𝟙 (Spec Ω)`, and that point alone is a conservative family of points by Mathlib's
@@ -38,13 +42,15 @@ from Mathlib's theory of local sites.
   geometric point `s` is its sections over `s`.
 * `AlgebraicGeometry.Scheme.isLocalSite_smallEtaleTopology`: the small étale site of a separably
   closed field is a local site.
+* `AlgebraicGeometry.Scheme.eq_top_of_mem_etaleTopology_of_isSepClosed`,
+  `AlgebraicGeometry.Scheme.eq_top_of_mem_etaleTopology_over_of_isSepClosed`: the only covering
+  sieve of `Spec Ω` in the big étale topology, and of `t : Spec Ω ⟶ X` in the big étale site of
+  `X`, is the maximal sieve.
 * `AlgebraicGeometry.Scheme.pointSmallEtaleIdSheafFiberIso`: the stalk at the geometric point of
   `Spec Ω` is the global sections functor.
 * `AlgebraicGeometry.Scheme.isEquivalence_constantSheaf`,
   `AlgebraicGeometry.Scheme.isEquivalence_Γ`: étale sheaves on `Spec Ω` are equivalent to the
   coefficient category, through constant sheaves and global sections.
-* `AlgebraicGeometry.Scheme.subsingleton_H_succ_of_isSepClosed`: abelian sheaves on the small étale
-  site of `Spec Ω` have no cohomology in positive degrees.
 
 ## References
 
@@ -102,13 +108,19 @@ theorem mem_of_mem_smallEtaleTopology {X : S.Etale} {R : Sieve X}
 
 variable {A : Type u'} [Category.{w} A] [HasColimitsOfSize.{u, u} A]
 
+/-- The stalk functor on presheaves at an étale geometric point `s` is evaluation at `s`: the
+geometric point with its universal element is initial among elements of the fibre functor. -/
+noncomputable def pointSmallEtalePresheafFiberNatIso :
+    (pointSmallEtale s).presheafFiber (A := A) ≅
+      (CategoryTheory.evaluation _ A).obj (op (Etale.mk s)) :=
+  ((pointSmallEtale s).presheafFiberIsoOfIsInitial A _
+    (Functor.Elements.isInitialOfCorepresentableBy (pointSmallEtaleFiberCorepresentableBy s))).symm
+
 /-- The stalk of a presheaf at an étale geometric point `s` is its value at `s`, viewed as an
 object of the small étale site. -/
 noncomputable def pointSmallEtalePresheafFiberIso (P : S.Etaleᵒᵖ ⥤ A) :
     (pointSmallEtale s).presheafFiber.obj P ≅ P.obj (op (Etale.mk s)) :=
-  (colimit.isColimit _).coconePointUniqueUpToIso
-    (colimitOfDiagramTerminal (Functor.Elements.isInitialOfCorepresentableBy
-      (pointSmallEtaleFiberCorepresentableBy s)).op _)
+  (pointSmallEtalePresheafFiberNatIso s).app P
 
 /-- Under `pointSmallEtalePresheafFiberIso`, the germ at the geometric point `s` of a section
 over `X`, through a lift `x` of `s` to `X`, is its restriction along that lift. -/
@@ -117,15 +129,9 @@ theorem toPresheafFiber_pointSmallEtalePresheafFiberIso_hom (P : S.Etaleᵒᵖ �
     (x : (pointSmallEtale s).fiber.obj X) :
     (pointSmallEtale s).toPresheafFiber X x P ≫ (pointSmallEtalePresheafFiberIso s P).hom =
       P.map ((pointSmallEtaleFiberCorepresentableBy s).homEquiv.symm x).op :=
-  -- `toPresheafFiber` is by definition a leg of the colimit cocone, and the legs of the cocone
-  -- over a diagram with terminal object are the maps to that object.
-  IsColimit.comp_coconePointUniqueUpToIso_hom _ _ _
-
-/-- The stalk functor on presheaves at an étale geometric point `s` is evaluation at `s`. -/
-noncomputable def pointSmallEtalePresheafFiberNatIso :
-    (pointSmallEtale s).presheafFiber (A := A) ≅
-      (CategoryTheory.evaluation _ A).obj (op (Etale.mk s)) :=
-  NatIso.ofComponents (pointSmallEtalePresheafFiberIso s) fun f ↦ by ext; simp
+  ((pointSmallEtale s).toPresheafFiber_presheafFiberIsoOfIsInitial_inv_app A _ _ P x).trans
+    (congrArg (fun f ↦ P.map f.op) (Functor.Elements.isInitialOfCorepresentableBy_to_hom
+      (pointSmallEtaleFiberCorepresentableBy s) ((pointSmallEtale s).fiber.elementsMk X x)))
 
 @[simp]
 lemma pointSmallEtalePresheafFiberNatIso_hom_app (P : S.Etaleᵒᵖ ⥤ A) :
@@ -166,10 +172,6 @@ theorem toPresheafFiber_pointSmallEtaleSheafFiberIso_hom_app (F : Sheaf (smallEt
 
 end EtalePoint
 
-/-- The identity of `S`, as an object of the small étale site of `S`, is a terminal object. -/
-noncomputable def Etale.mkIdTerminal (S : Scheme.{u}) : IsTerminal (Etale.mk (𝟙 S)) :=
-  IsTerminal.isTerminalOfObj (Etale.forget S) _ Over.mkIdTerminal
-
 section SepClosed
 
 variable (Ω : Type u) [Field Ω] [IsSepClosed Ω]
@@ -183,6 +185,23 @@ instance isLocalSite_smallEtaleTopology :
     let e := terminalIsoIsTerminal (Etale.mkIdTerminal (Spec (.of Ω)))
     rw [← Sieve.id_mem_iff_eq_top, ← e.hom_inv_id]
     exact R.downward_closed (mem_of_mem_smallEtaleTopology (𝟙 _) hR e.inv) _
+
+/-- **Étale covers of a separably closed field split.** The only covering sieve of `Spec Ω` in
+the big étale topology is the maximal sieve. -/
+theorem eq_top_of_mem_etaleTopology_of_isSepClosed (S : Sieve (Spec (.of Ω)))
+    (hS : S ∈ etaleTopology (Spec (.of Ω))) : S = ⊤ := by
+  -- Mathlib's point `geometricFiber Ω` of the étale site lifts `𝟙 (Spec Ω)` to a member of `S`.
+  obtain ⟨Y, f, hf, y, hy⟩ := (geometricFiber Ω).jointly_surjective S hS (𝟙 (Spec (.of Ω)))
+  rw [← Sieve.id_mem_iff_eq_top, ← show y ≫ f = 𝟙 _ from hy]
+  exact S.downward_closed hf y
+
+/-- **Étale covers of a geometric point split over any base.** For a morphism
+`t : Spec Ω ⟶ X`, the only covering sieve of `t` in the étale topology on schemes over `X` is the
+maximal sieve. -/
+theorem eq_top_of_mem_etaleTopology_over_of_isSepClosed {X : Scheme.{u}} (t : Spec (.of Ω) ⟶ X)
+    (R : Sieve (Over.mk t)) (hR : R ∈ (etaleTopology.over X) (Over.mk t)) : R = ⊤ :=
+  (etaleTopology.forall_mem_over_eq_top_iff (Over.mk t)).2
+    (eq_top_of_mem_etaleTopology_of_isSepClosed Ω) R hR
 
 /-- The geometric point `𝟙 (Spec Ω)` alone is a conservative family of points of the small
 étale site of `Spec Ω`. -/
@@ -269,24 +288,5 @@ instance isEquivalence_Γ : (Sheaf.Γ (smallEtaleTopology (Spec (.of Ω))) A).Is
   (constantSheafΓAdj _ A).isEquivalence_right_of_isEquivalence_left
 
 end SepClosed
-
-section Cohomology
-
-variable (Ω : Type u) [Field Ω] [IsSepClosed Ω]
-
-/-- **A geometric point has no higher étale cohomology**: every abelian sheaf on the small étale
-site of a separably closed field has vanishing cohomology in positive degrees. -/
-instance subsingleton_H_succ_of_isSepClosed
-    [HasExt.{w} (Sheaf (smallEtaleTopology (Spec (.of Ω))) AddCommGrpCat.{u})]
-    (F : Sheaf (smallEtaleTopology (Spec (.of Ω))) AddCommGrpCat.{u}) (n : ℕ) :
-    Subsingleton (F.H (n + 1)) :=
-  -- The constant sheaf on `ℤ` is projective, being the image of a projective object under a
-  -- left adjoint whose right adjoint `Γ` is an equivalence.
-  have : Projective ((constantSheaf (smallEtaleTopology (Spec (.of Ω))) AddCommGrpCat.{u}).obj
-      (AddCommGrpCat.of (ULift ℤ))) :=
-    (constantSheafΓAdj _ _).map_projective _ inferInstance
-  Abelian.Ext.subsingleton_of_projective _ F n
-
-end Cohomology
 
 end AlgebraicGeometry.Scheme

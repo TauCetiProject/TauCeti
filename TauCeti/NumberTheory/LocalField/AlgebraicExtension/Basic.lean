@@ -9,7 +9,8 @@ public import Mathlib.Analysis.Normed.Unbundled.SpectralNorm
 public import Mathlib.Topology.Algebra.Valued.NormedValued
 public import TauCeti.NumberTheory.LocalField.NormedField
 public import TauCeti.RingTheory.Valuation.ValuativeRel.Extension
-import TauCeti.RingTheory.Valuation.RootMonic
+import TauCeti.RingTheory.Valuation.Root.Monic
+import TauCeti.Topology.Algebra.ValuativeRel.ContinuousRingHom
 
 /-!
 # Algebraic extensions of a nonarchimedean local field
@@ -44,6 +45,8 @@ For finite-dimensional extensions, completeness and local compactness are proved
   topology.
 * `AlgHom.valuativeExtension` and `RingHom.map_vle_map_iff_of_vle_iff`: algebra maps and ring
   homomorphisms extending valuation-preserving base maps preserve the extended valuation.
+* `AlgHom.continuous_of_valuativeExtension`: a `K`-algebra map between algebraic extensions of `K`
+  is continuous for their valuative topologies.
 * `TauCeti.integerRing_eq_integralClosure`: identification of the valuation ring with the integral
   closure of `𝒪[K]`.
 
@@ -422,14 +425,14 @@ variable (K M) in
 as an `𝒪[K]`-algebra, is the integral closure of `𝒪[K]` in `M`; this is the equivalence given by
 `integerRing_eq_integralClosure`. -/
 def integerRingEquivIntegralClosure : 𝒪[M] ≃ₐ[𝒪[K]] integralClosure 𝒪[K] M :=
-  AlgEquiv.ofRingEquiv (f := RingEquiv.subringCongr (integerRing_eq_integralClosure K M))
+  AlgEquiv.ofCommutes (e := RingEquiv.subringCongr (integerRing_eq_integralClosure K M))
     fun _ ↦ Subtype.ext (RingEquiv.coe_subringCongr_apply _ _)
 
 /-- The equivalence `integerRingEquivIntegralClosure` does not change the underlying element. -/
 @[simp]
 theorem coe_integerRingEquivIntegralClosure_apply (x : 𝒪[M]) :
     (integerRingEquivIntegralClosure K M x : M) = x := by
-  rw [integerRingEquivIntegralClosure, AlgEquiv.ofRingEquiv_apply]
+  rw [integerRingEquivIntegralClosure, AlgEquiv.ofCommutes_apply]
   exact RingEquiv.coe_subringCongr_apply _ _
 
 /-- The inverse of `integerRingEquivIntegralClosure` does not change the underlying element. -/
@@ -454,17 +457,28 @@ theorem _root_.AlgEquiv.coe_integerRingEquiv_apply (e : L ≃ₐ[K] M) (x : 𝒪
 end IntegerRingEquiv
 
 variable {K M} in
+/-- **Embeddings are continuous.** A `K`-algebra map between algebraic extensions of a
+nonarchimedean local field `K` is continuous for their valuative topologies, since it preserves
+the extended valuations. Algebraicity of `M` cannot be dropped: compatibility of the valuations
+alone does not give continuity for transcendental extensions. -/
+theorem _root_.AlgHom.continuous_of_valuativeExtension {L : Type*} [Field L] [ValuativeRel L]
+    [Algebra K L] [ValuativeExtension K L] [Algebra.IsAlgebraic K L] [TopologicalSpace L]
+    [IsValuativeTopology L] [ValuativeRel M] [ValuativeExtension K M] [TopologicalSpace M]
+    [IsValuativeTopology M] (ι : L →ₐ[K] M) : Continuous ι := by
+  let _ := ι.toAlgebra
+  have := ι.valuativeExtension
+  have : IsScalarTower K L M := .of_algebraMap_eq fun x ↦ (ι.commutes x).symm
+  have : Algebra.IsAlgebraic L M := .tower_top (K := K) L
+  exact continuous_algebraMap_of_valuativeExtension L M
+
+variable {K M} in
 /-- **Galois automorphisms are continuous.** Every `K`-algebra automorphism of an algebraic
 extension `M` of a nonarchimedean local field `K` is continuous for its valuative topology, since
 it preserves the valuation. -/
 theorem _root_.AlgEquiv.continuous_of_valuativeExtension [ValuativeRel M]
     [ValuativeExtension K M] [TopologicalSpace M] [IsValuativeTopology M] (σ : M ≃ₐ[K] M) :
-    Continuous σ := by
-  refine continuous_of_continuousAt_zero σ ?_
-  rw [ContinuousAt, map_zero]
-  exact ((IsValuativeTopology.hasBasis_nhds_zero M).tendsto_iff
-    (IsValuativeTopology.hasBasis_nhds_zero M)).mpr fun γ _ ↦
-      ⟨γ, trivial, fun x hx ↦ by simpa [σ.valuation_eq] using hx⟩
+    Continuous σ :=
+  σ.toAlgHom.continuous_of_valuativeExtension
 
 end TauCeti
 

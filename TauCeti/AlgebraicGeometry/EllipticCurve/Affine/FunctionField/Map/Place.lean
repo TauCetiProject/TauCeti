@@ -46,6 +46,8 @@ No hypothesis on the extension `K / F` is needed: it may be transcendental or in
 
 ## Main results
 
+* `WeierstrassCurve.Affine.FunctionField.comap_valuation_infinity_map`: the place at infinity
+  restricts to the place at infinity.
 * `WeierstrassCurve.Affine.FunctionField.comap_valuation_pointEquivDegreeOnePlace_map`: the place
   of `f P` restricts to the place of `P`.
 * `WeierstrassCurve.Affine.FunctionField.ord_pointEquivDegreeOnePlace_map`: the order at `f P` of
@@ -82,7 +84,7 @@ theorem isTrivialOn_comap_valuation_map (w : Place K (W.map f).FunctionField) :
 
 /-- **The place at infinity of `W.map f` restricts to the place at infinity of `W`.** -/
 -- The two are equivalent, and `x / y` has order one at both.
-private theorem comap_valuation_infinity_map :
+theorem comap_valuation_infinity_map :
     (Place.infinity (W.map f)).valuation.comap (map W f) = (Place.infinity W).valuation := by
   have hxy (V : WeierstrassCurve.Affine K) : V.infinityPlace (V.genericX / V.genericY) =
       WithZero.exp (-1) := by

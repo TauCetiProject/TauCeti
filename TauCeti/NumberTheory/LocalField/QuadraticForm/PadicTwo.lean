@@ -13,7 +13,7 @@ public import Mathlib.NumberTheory.Padics.LocalField
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.HilbertSymbolForm
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.NumberTheory.LocalField.Padic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The Hilbert symbol over `ℚ_2`
@@ -43,6 +43,8 @@ full `8 × 8` table of the symbol over `ℚ_2`, the check that pins the dyadic s
 ## Main results
 
 * `TauCeti.hilbertSymbol_padicTwo`: Serre's formula for the Hilbert symbol over `ℚ_2`.
+* `TauCeti.hilbertSymbol_padicTwo_of_eq_two_zpow_mul_intCast`: the same formula for `2 ^ α m` and
+  `2 ^ β n` with odd integers `m` and `n`, with `ε(m) = (m - 1)/2` and `ω(m) = (m² - 1)/8`.
 * `TauCeti.hilbertSymbol_natCast_natCast_padicTwo`: for odd natural numbers `m` and `n`,
   `(m, n) = (-1) ^ ((m - 1)/2 · (n - 1)/2)` over `ℚ_2`.
 * `TauCeti.coe_hilbertSymbol_neg_one_natCast_padicTwo`,
@@ -55,6 +57,8 @@ full `8 × 8` table of the symbol over `ℚ_2`, the check that pins the dyadic s
   `TauCeti.hilbertSymbol_five_five_padicTwo`: `(-1, 2) = (-1, 5) = (5, 5) = 1` over `ℚ_2`.
 * `TauCeti.padicTwoSquareClassBasis`: the classes of `-1`, `2`, `5` as a `ZMod 2`-basis of the
   square-class group of `ℚ_2`.
+* `TauCeti.squareClass_eq_padicTwoSquareClassBasis_equivFun_symm`: the square class of `2 ^ β u`
+  has coordinates `(ε(u), β, ω(u))` in that basis.
 * `TauCeti.hilbertSymbolOnSquareClasses_padicTwo`: the symbol on square classes in the coordinates
   of that basis.
 * `TauCeti.toMatrix_hilbertSymbolForm_padicTwo`: the Gram matrix of the `ZMod 2`-bilinear Hilbert
@@ -196,18 +200,36 @@ theorem hilbertSymbol_padicTwo {a b : ℚ_[2]ˣ} {α β : ℤ} {u v : ℤ_[2]ˣ}
   simp only [Int.cast_natCast, ZMod.natCast_zmod_val]
   ring
 
+/-- **Serre's formula over `ℚ_2` for integers.** For `a = 2 ^ α m` and `b = 2 ^ β n` with odd
+integers `m` and `n`,
+
+`(a, b) = (-1) ^ ((m - 1)/2 · (n - 1)/2 + α (n² - 1)/8 + β (m² - 1)/8)`. -/
+theorem hilbertSymbol_padicTwo_of_eq_two_zpow_mul_intCast {a b : ℚ_[2]ˣ} {α β m n : ℤ}
+    (hm : Odd m) (hn : Odd n) (ha : (a : ℚ_[2]) = 2 ^ α * m) (hb : (b : ℚ_[2]) = 2 ^ β * n) :
+    hilbertSymbol a b = (-1 : ℤˣ) ^ ((((m - 1) / 2 * ((n - 1) / 2) + α * ((n ^ 2 - 1) / 8) +
+      β * ((m ^ 2 - 1) / 8) : ℤ) : ZMod 2)) := by
+  have hum := PadicInt.isUnit_intCast_iff (p := 2) |>.2 (by simpa [← even_iff_two_dvd] using hm)
+  have hun := PadicInt.isUnit_intCast_iff (p := 2) |>.2 (by simpa [← even_iff_two_dvd] using hn)
+  rw [hilbertSymbol_padicTwo (α := α) (β := β) (u := hum.unit) (v := hun.unit) (by simp [ha])
+    (by simp [hb]),
+    serreEps_eq_intCast_of_coe_eq_intCast hum.unit_spec,
+    serreEps_eq_intCast_of_coe_eq_intCast hun.unit_spec,
+    serreOmega_eq_intCast_of_coe_eq_intCast hum.unit_spec,
+    serreOmega_eq_intCast_of_coe_eq_intCast hun.unit_spec]
+  simp only [Int.cast_add, Int.cast_mul]
+
 /-- **The Hilbert symbol of two odd natural numbers over `ℚ_2`**: `(m, n) = (-1) ^ ((m - 1)/2 ·
 (n - 1)/2)`, which is `-1` exactly when `m ≡ n ≡ 3 (mod 4)`. This is the dyadic factor of the
 product formula behind quadratic reciprocity. -/
 theorem hilbertSymbol_natCast_natCast_padicTwo {m n : ℕ} (hm : Odd m) (hn : Odd n) :
     hilbertSymbol (Units.mk0 (m : ℚ_[2]) (Nat.cast_ne_zero.2 hm.pos.ne'))
       (Units.mk0 (n : ℚ_[2]) (Nat.cast_ne_zero.2 hn.pos.ne')) = (-1) ^ (m / 2 * (n / 2)) := by
-  have hum := PadicInt.isUnit_natCast_of_coprime (p := 2) (Nat.coprime_two_left.2 hm)
-  have hun := PadicInt.isUnit_natCast_of_coprime (p := 2) (Nat.coprime_two_left.2 hn)
-  rw [hilbertSymbol_padicTwo (α := 0) (β := 0) (u := hum.unit) (v := hun.unit) (by simp)
-    (by simp), serreEps_eq_natCast_div_two_of_coe_eq_natCast hum.unit_spec,
-    serreEps_eq_natCast_div_two_of_coe_eq_natCast hun.unit_spec]
-  simp only [Int.cast_zero, zero_mul, add_zero, ← Nat.cast_mul, uzpow_natCast]
+  have hm2 := Nat.odd_iff.1 hm
+  have hn2 := Nat.odd_iff.1 hn
+  rw [hilbertSymbol_padicTwo_of_eq_two_zpow_mul_intCast (α := 0) (β := 0) (m := m) (n := n)
+    hm.natCast hn.natCast (by simp) (by simp), show ((m : ℤ) - 1) / 2 = ((m / 2 : ℕ) : ℤ) by omega,
+    show ((n : ℤ) - 1) / 2 = ((n / 2 : ℕ) : ℤ) by omega]
+  simp only [zero_mul, add_zero, ← Nat.cast_mul, Int.cast_natCast, uzpow_natCast]
 
 /-- **The Hilbert symbol of `-1` and an odd natural number over `ℚ_2`**: `(-1, n) = χ₄(n)`, which is
 `-1` exactly when `n ≡ 3 (mod 4)`. This is the dyadic factor of the product formula behind the
@@ -326,6 +348,32 @@ theorem coe_padicTwoSquareClassBasis :
         squareClass (Units.mk0 (5 : ℚ_[2]) (by norm_num))] :=
   Module.Basis.coe_mk _ _
 
+/-- The square class of `(-1) ^ e 2 ^ a 5 ^ b` has coordinates `(e, a, b)` modulo `2` in the
+basis `-1`, `2`, `5` (`TauCeti.padicTwoSquareClassBasis`). -/
+theorem squareClass_neg_one_zpow_mul_two_zpow_mul_five_zpow_padicTwo (e a b : ℤ) :
+    squareClass ((-1) ^ e * Units.mk0 (2 : ℚ_[2]) two_ne_zero ^ a *
+        Units.mk0 (5 : ℚ_[2]) (by norm_num) ^ b) =
+      padicTwoSquareClassBasis.equivFun.symm ![(e : ZMod 2), (a : ZMod 2), (b : ZMod 2)] := by
+  rw [Module.Basis.equivFun_symm_apply, Fin.sum_univ_three, coe_padicTwoSquareClassBasis]
+  simp only [squareClass_mul, squareClass_zpow, Int.cast_smul_eq_zsmul (ZMod 2),
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+    Matrix.tail_cons]
+
+/-- **The coordinates of a square class of `ℚ_2`.** For `a = 2 ^ β u` with `u` a unit of `ℤ_2`,
+the square class of `a` has coordinates `(ε(u), β, ω(u))` in the basis `-1`, `2`, `5`
+(`TauCeti.padicTwoSquareClassBasis`), where `ε` and `ω` are Serre's signs. -/
+theorem squareClass_eq_padicTwoSquareClassBasis_equivFun_symm {a : ℚ_[2]ˣ} {β : ℤ}
+    {u : ℤ_[2]ˣ} (ha : (a : ℚ_[2]) = 2 ^ β * u) :
+    squareClass a =
+      padicTwoSquareClassBasis.equivFun.symm ![serreEps u, (β : ZMod 2), serreOmega u] := by
+  obtain ⟨w, hw⟩ := exists_eq_two_zpow_mul_neg_one_zpow_mul_unitFive_zpow_mul_sq ha
+  have h := squareClass_neg_one_zpow_mul_two_zpow_mul_five_zpow_padicTwo
+    ((serreEps u).val : ℤ) β ((serreOmega u).val : ℤ)
+  simp only [Int.cast_natCast, ZMod.natCast_zmod_val] at h
+  rw [← h, hw, mul_comm _ (w ^ 2), squareClass_sq_mul]
+  simp only [squareClass_mul]
+  abel
+
 private theorem squareClass_basisProd_repr (x : SquareClassGroup ℚ_[2]) :
     squareClass (basisProd (padicTwoSquareClassBasis.repr x)) = x := by
   have h := padicTwoSquareClassBasis.sum_repr x
@@ -373,7 +421,7 @@ theorem toMatrix_hilbertSymbolForm_padicTwo :
   have hcases : ∀ c : ZMod 2, c = 0 ∨ c = 1 := by decide
   have key (x y : SquareClassGroup ℚ_[2]) (e : ZMod 2)
       (h : hilbertSymbolOnSquareClasses x y = (-1 : ℤˣ) ^ e) : hilbertSymbolForm ℚ_[2] x y = e := by
-    rw [← hilbertSign_hilbertSymbolForm] at h
+    rw [← neg_one_uzpow_hilbertSymbolForm] at h
     rcases hcases (hilbertSymbolForm ℚ_[2] x y) with h₁ | h₁ <;>
       rcases hcases e with rfl | rfl <;> simp_all
   ext i j

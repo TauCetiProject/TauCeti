@@ -8,9 +8,10 @@ module
 public import TauCeti.FieldTheory.FunctionField.Consequences.WeierstrassGaps
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.RationalSubfield
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Conorm
--- Proof-only: `k(x)` has genus zero; degrees of places in an extension.
+-- Proof-only: `k(x)` has genus zero; degrees and single-place bounds in an extension.
 import TauCeti.FieldTheory.FunctionField.Consequences.GenusZero
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Degree
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 
 /-!
 # Weierstrass gaps at the rational places of a double cover of the line

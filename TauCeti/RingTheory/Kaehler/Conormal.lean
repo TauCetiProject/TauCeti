@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Etale.Basic
-import Mathlib.LinearAlgebra.TensorProduct.Quotient
+public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import TauCeti.RingTheory.Spectrum.Prime.Point
+import Mathlib.LinearAlgebra.TensorProduct.Quotient
+import TauCeti.RingTheory.LocalRing.MaximalIdeal.Square
+import Mathlib.RingTheory.Etale.Kaehler
 
 /-!
 # The conormal sequence of a formally smooth quotient
@@ -29,17 +32,34 @@ Equivalently, for an ideal `J` of `P` with `P ⧸ J` formally unramified over `R
 kernel of a section `P → R ⧸ I` of `Spec P → Spec R` over `V(I)`, every class in
 `Ω[P⁄R] ⧸ J • Ω[P⁄R]` is the class of `D x` for some `x ∈ J`.
 
-For a closed point of a scheme over a field whose residue field is separable over the base, this
-identifies the Zariski cotangent space `𝔪/𝔪²` with the fibre of the differentials. In particular,
-at a `k`-point of any `k`-algebra, with no Noetherian hypothesis, the residue field is `k` and
-`𝔪/𝔪² → κ ⊗[R] Ω[R⁄k]` is bijective for the local ring `R` at that point.
+For a closed point of a scheme over a field whose residue field `κ` is a finite separable extension
+of the base, `κ` is étale (formally smooth and formally unramified) over the base, so the conormal
+map is an isomorphism (`kerCotangentToTensor_bijective_of_formallyEtale`), identifying the Zariski
+cotangent space `𝔪/𝔪²` with the fibre of the differentials. In particular, at a `k`-point of any
+`k`-algebra, with no Noetherian hypothesis, the residue field is `k` and `𝔪/𝔪² → κ ⊗[R] Ω[R⁄k]` is
+bijective for the local ring `R` at that point. More generally, when `κ` is merely formally smooth
+over `k` (for example, separable without being finite), the conormal map is injective
+(`kerCotangentToTensor_injective_of_formallySmooth`), so the differentials `1 ⊗ d t_j` of any
+minimal generating set of `𝔪_A` are `κ`-linearly independent in `κ ⊗[A] Ω[A⁄k]`.
 
 ## Main results
 
+* `KaehlerDifferential.exists_retraction_kerCotangentToTensor_of_formallySmooth`: the conormal map
+  `I/I² → S ⊗[P] Ω[P⁄R]` admits a `P`-linear retraction when `S` is formally smooth over `R`.
 * `KaehlerDifferential.kerCotangentToTensor_injective_of_formallySmooth`: the conormal map
   `I/I² → S ⊗[P] Ω[P⁄R]` is injective when `S` is formally smooth over `R`.
 * `KaehlerDifferential.kerCotangentToTensor_bijective_of_formallyEtale`: it is bijective when `S`
   is formally étale over `R`.
+* `KaehlerDifferential.linearIndependent_tmul_D_of_linearIndependent_toCotangent`: when the
+  residue field `κ` of a local `k`-algebra `A` is formally smooth over `k`, elements of `𝔪_A`
+  with `κ`-linearly independent classes in `𝔪_A/𝔪_A²` have `κ`-linearly independent differentials
+  `1 ⊗ d t_j` in `κ ⊗[A] Ω[A⁄k]`; in particular
+  (`KaehlerDifferential.linearIndependent_tmul_D`) so do the elements of a minimal generating set
+  of `𝔪_A`.
+* `Ideal.linearIndependent_tmul_D_of_formallySmooth_quotient`: without assuming
+  formal smoothness of `κ`, if elements `t_j` lie in an ideal `J ≤ 𝔪_A` with `A ⧸ J` formally
+  smooth over `k` and have `κ`-linearly independent classes in `𝔪_A/𝔪_A²`, their differentials
+  `1 ⊗ d t_j` are `κ`-linearly independent in `κ ⊗[A] Ω[A⁄k]`.
 * `KaehlerDifferential.span_D_image_sup_eq_top`: if `P ⧸ I` is formally unramified over `R`, the
   `da` for `a ∈ I` generate `Ω[P⁄R]` modulo `I • Ω[P⁄R]`.
 * `KaehlerDifferential.exists_mem_and_mk_D_eq`: if `P ⧸ J` is formally unramified over `R`, every
@@ -51,7 +71,8 @@ at a `k`-point of any `k`-algebra, with no Noetherian hypothesis, the residue fi
 
 * [Stacks Project, Tag 031I](https://stacks.math.columbia.edu/tag/031I): a quotient `P/I` is
   formally smooth exactly when the conormal sequence is split exact on the left, given `P`
-  formally smooth. Only the implication from formal smoothness to injectivity is used here, and it
+  formally smooth. We use the implication from formal smoothness to the existence of
+  a retraction of the conormal map. This
   needs no hypothesis on `P`.
 -/
 
@@ -59,7 +80,7 @@ public section
 
 noncomputable section
 
-open Function Submodule TensorProduct
+open Function IsLocalRing Submodule TensorProduct
 
 namespace KaehlerDifferential
 
@@ -67,13 +88,14 @@ variable {R P S : Type*} [CommRing R] [CommRing P] [CommRing S] [Algebra R P] [A
   [Algebra R S] [IsScalarTower R P S]
 
 /-- For a surjection `P → S` with kernel `I` onto a formally smooth `R`-algebra, the conormal map
-`I/I² → S ⊗[P] Ω[P⁄R]` is injective. -/
-theorem kerCotangentToTensor_injective_of_formallySmooth [Algebra.FormallySmooth R S]
+`I/I² → S ⊗[P] Ω[P⁄R]` admits a `P`-linear retraction. -/
+theorem exists_retraction_kerCotangentToTensor_of_formallySmooth [Algebra.FormallySmooth R S]
     (hf : Surjective (algebraMap P S)) :
-    Injective (kerCotangentToTensor R P S) := by
+    ∃ l : S ⊗[P] Ω[P⁄R] →ₗ[P] (RingHom.ker (algebraMap P S)).Cotangent,
+      l ∘ₗ kerCotangentToTensor R P S = LinearMap.id := by
   let f := IsScalarTower.toAlgHom R P S
   -- The kernel of `P/I² → S` is `I/I²`, which squares to zero.
-  have hnil : IsNilpotent (RingHom.ker f.kerSquareLift) :=
+  have hnil : IsNilpotent (RingHom.ker f.kerSquareLift.toRingHom) :=
     ⟨2, (congrArg (· ^ 2) f.ker_kerSquareLift).trans (Ideal.cotangentIdeal_square _)⟩
   have hsurj : Surjective f.kerSquareLift := by
     intro s
@@ -84,7 +106,14 @@ theorem kerCotangentToTensor_injective_of_formallySmooth [Algebra.FormallySmooth
   have hg : f.kerSquareLift.comp g = AlgHom.id R S :=
     AlgHom.ext <| Algebra.FormallySmooth.liftOfSurjective_apply _ _ hsurj hnil
   -- A section gives a retraction of the conormal map.
-  obtain ⟨l, hl⟩ := (retractionKerCotangentToTensorEquivSection (R := R) hf).symm ⟨g, hg⟩
+  exact ⟨_, ((retractionKerCotangentToTensorEquivSection (R := R) hf).symm ⟨g, hg⟩).property⟩
+
+/-- For a surjection `P → S` with kernel `I` onto a formally smooth `R`-algebra, the conormal map
+`I/I² → S ⊗[P] Ω[P⁄R]` is injective. -/
+theorem kerCotangentToTensor_injective_of_formallySmooth [Algebra.FormallySmooth R S]
+    (hf : Surjective (algebraMap P S)) :
+    Injective (kerCotangentToTensor R P S) := by
+  obtain ⟨l, hl⟩ := exists_retraction_kerCotangentToTensor_of_formallySmooth (R := R) hf
   exact LeftInverse.injective (g := l) fun x ↦ congr($hl x)
 
 /-- For a surjection `P → S` with kernel `I` onto a formally étale `R`-algebra, the conormal map
@@ -94,6 +123,75 @@ theorem kerCotangentToTensor_bijective_of_formallyEtale [Algebra.FormallyEtale R
     Bijective (kerCotangentToTensor R P S) := by
   refine ⟨kerCotangentToTensor_injective_of_formallySmooth hf, fun x ↦ ?_⟩
   exact (exact_kerCotangentToTensor_mapBaseChange R P S hf x).1 (Subsingleton.elim _ _)
+
+/-- When elements `t i` of an ideal `J ≤ 𝔪_A` in a local `k`-algebra `A` with `A ⧸ J` formally
+smooth over `k` have `κ`-linearly independent classes in `𝔪_A/𝔪_A²`, their differentials
+`1 ⊗ d(t i)` are `κ`-linearly independent in `κ ⊗[A] Ω[A⁄k]`, with no smoothness assumption on
+the residue field `κ`. -/
+theorem _root_.Ideal.linearIndependent_tmul_D_of_formallySmooth_quotient {k A ι : Type*}
+    [CommRing k]
+    [CommRing A] [Algebra k A] [IsLocalRing A] (J : Ideal A) (hJ : J ≤ maximalIdeal A)
+    [Algebra.FormallySmooth k (A ⧸ J)] {t : ι → J}
+    (ht : LinearIndependent (ResidueField A) fun i ↦
+      (maximalIdeal A).toCotangent ⟨t i, hJ (t i).property⟩) :
+    LinearIndependent (ResidueField A)
+      (fun i ↦ (1 : ResidueField A) ⊗ₜ[A] KaehlerDifferential.D k A (t i)) := by
+  let S := A ⧸ J
+  let κ := ResidueField A
+  have hker : RingHom.ker (algebraMap A S) = J := by
+    rw [Ideal.Quotient.algebraMap_eq, Ideal.mk_ker]
+  obtain ⟨l, hl⟩ := exists_retraction_kerCotangentToTensor_of_formallySmooth (R := k) (P := A)
+    (S := S) Ideal.Quotient.mk_surjective
+  let e : (RingHom.ker (algebraMap A S)).Cotangent ≃ₗ[A] J.Cotangent :=
+    Ideal.Cotangent.equivOfEq _ _ hker
+  let m : J.Cotangent →ₗ[A] CotangentSpace A :=
+    J.mapCotangent (maximalIdeal A) (AlgHom.id A A) hJ
+  let ψ : S ⊗[A] Ω[A⁄k] →ₗ[A] CotangentSpace A := m ∘ₗ e.toLinearMap ∘ₗ l
+  let Ψ : κ ⊗[A] Ω[A⁄k] →ₗ[κ] CotangentSpace A :=
+    (ψ ∘ₗ TensorProduct.mk A S _ 1).liftBaseChange κ
+  have hcomp : Ψ ∘ (fun i ↦ (1 : κ) ⊗ₜ[A] D k A (t i)) =
+      fun i ↦ (maximalIdeal A).toCotangent ⟨t i, hJ (t i).property⟩ := by
+    ext i
+    have htker : (t i : A) ∈ RingHom.ker (algebraMap A S) := hker.symm ▸ (t i).property
+    have h1 : l ((1 : S) ⊗ₜ[A] D k A (t i)) =
+        (RingHom.ker (algebraMap A S)).toCotangent ⟨t i, htker⟩ := by
+      have := congr($hl ((RingHom.ker (algebraMap A S)).toCotangent ⟨t i, htker⟩))
+      simpa only [LinearMap.comp_apply, LinearMap.id_apply,
+        kerCotangentToTensor_toCotangent] using this
+    simp only [Function.comp_apply, Ψ, LinearMap.liftBaseChange_tmul, one_smul,
+      ψ, LinearMap.comp_apply, TensorProduct.mk_apply, LinearEquiv.coe_toLinearMap, h1, e, m,
+      Ideal.Cotangent.equivOfEq_toCotangent]
+    exact Ideal.mapCotangent_toCotangent J (maximalIdeal A) (AlgHom.id A A) hJ (t i)
+  exact LinearIndependent.of_comp Ψ (hcomp ▸ ht)
+
+/-- When the residue field `κ` of a local `k`-algebra `A` is formally smooth over `k`, elements
+`t i` of the maximal ideal whose classes in `𝔪/𝔪²` are `κ`-linearly independent have
+`κ`-linearly independent differentials `1 ⊗ d(t i)` in `κ ⊗[A] Ω[A⁄k]`: the conormal map
+`𝔪/𝔪² → κ ⊗[A] Ω[A⁄k]` is injective. -/
+theorem linearIndependent_tmul_D_of_linearIndependent_toCotangent {k A ι : Type*} [CommRing k]
+    [CommRing A] [Algebra k A] [IsLocalRing A] [Algebra.FormallySmooth k (ResidueField A)]
+    {t : ι → maximalIdeal A}
+    (ht : LinearIndependent (ResidueField A) fun i ↦ (maximalIdeal A).toCotangent (t i)) :
+    LinearIndependent (ResidueField A)
+      (fun i ↦ (1 : ResidueField A) ⊗ₜ[A] KaehlerDifferential.D k A (t i)) := by
+  -- ResidueField A is the quotient by maximalIdeal A with its induced algebra structure.
+  have : Algebra.FormallySmooth k (A ⧸ maximalIdeal A) :=
+    ‹Algebra.FormallySmooth k (ResidueField A)›
+  exact Ideal.linearIndependent_tmul_D_of_formallySmooth_quotient
+    (maximalIdeal A) le_rfl (t := t) ht
+
+/-- For a minimal system of generators `t : Fin r → A` of the maximal ideal of a local ring `A`
+whose residue field `κ` is formally smooth over `k`, the tensors `1 ⊗ d(t j)` are `κ`-linearly
+independent in `κ ⊗[A] Ω[A⁄k]`. -/
+theorem linearIndependent_tmul_D {k A : Type*} [CommRing k] [CommRing A] [Algebra k A]
+    [IsLocalRing A] [Algebra.FormallySmooth k (ResidueField A)]
+    {r : ℕ} {t : Fin r → A} (ht : Ideal.span (Set.range t) = maximalIdeal A)
+    (hr : (maximalIdeal A).spanFinrank = r) :
+    LinearIndependent (ResidueField A)
+      (fun j : Fin r ↦ (1 : ResidueField A) ⊗ₜ[A] KaehlerDifferential.D k A (t j)) :=
+  linearIndependent_tmul_D_of_linearIndependent_toCotangent (k := k)
+    (t := fun j ↦ ⟨t j, ht ▸ Ideal.subset_span ⟨j, rfl⟩⟩)
+    (TauCeti.IsLocalRing.linearIndependent_toCotangent ht hr)
 
 /-- If `P ⧸ I` is formally unramified over `R`, then `Ω[P⁄R]` is generated by the differentials `da`
 of elements `a ∈ I`, modulo `I • Ω[P⁄R]`. This is the surjectivity of the conormal map
@@ -138,7 +236,7 @@ attribute [local instance] RingHom.ker_isPrime
 /-- The residue field of a `k`-algebra at the kernel of a `k`-point is formally étale over `k`,
 being `k` itself. -/
 instance formallyEtale_residueField_ker :
-    Algebra.FormallyEtale k (RingHom.ker point).ResidueField :=
+    Algebra.FormallyEtale k (RingHom.ker (point : A →+* k)).ResidueField :=
   .of_equiv (AlgEquiv.ofBijective (Algebra.ofId k _) point.algebraMap_residueField_bijective)
 
 /-- **The conormal map at a rational point is bijective.** For the local ring `R` of a
@@ -146,7 +244,8 @@ instance formallyEtale_residueField_ker :
 hypothesis. -/
 theorem kerCotangentToTensor_residueField_bijective :
     Bijective (KaehlerDifferential.kerCotangentToTensor k
-      (Localization.AtPrime (RingHom.ker point)) (RingHom.ker point).ResidueField) :=
+      (Localization.AtPrime (RingHom.ker (point : A →+* k)))
+      (RingHom.ker (point : A →+* k)).ResidueField) :=
   KaehlerDifferential.kerCotangentToTensor_bijective_of_formallyEtale IsLocalRing.residue_surjective
 
 end AlgHom

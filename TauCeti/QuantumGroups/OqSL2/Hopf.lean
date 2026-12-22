@@ -204,7 +204,7 @@ noncomputable instance instHopfAlgebra : HopfAlgebra ℂ (OqSL2 q) :=
       rintro _ ⟨g, rfl⟩
       cases g <;>
         simp only [comul_a, comul_b, comul_c, comul_d, counit_a, counit_b, counit_c, counit_d,
-          map_add, LinearMap.rTensor_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe,
+          map_add, LinearMap.rTensor_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           MulOpposite.coe_opLinearEquiv_symm, AlgHom.toLinearMap_apply,
           antipodeOp_aAux, antipodeOp_bAux, antipodeOp_cAux, antipodeOp_dAux,
           LinearMap.mul'_apply, Algebra.linearMap_apply, map_one, map_zero] <;>
@@ -213,7 +213,7 @@ noncomputable instance instHopfAlgebra : HopfAlgebra ℂ (OqSL2 q) :=
       rintro _ ⟨g, rfl⟩
       cases g <;>
         simp only [comul_a, comul_b, comul_c, comul_d, counit_a, counit_b, counit_c, counit_d,
-          map_add, LinearMap.lTensor_tmul, LinearMap.comp_apply, LinearEquiv.coe_coe,
+          map_add, LinearMap.lTensor_tmul, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
           MulOpposite.coe_opLinearEquiv_symm, AlgHom.toLinearMap_apply,
           antipodeOp_aAux, antipodeOp_bAux, antipodeOp_cAux, antipodeOp_dAux,
           LinearMap.mul'_apply, Algebra.linearMap_apply, map_one, map_zero] <;>

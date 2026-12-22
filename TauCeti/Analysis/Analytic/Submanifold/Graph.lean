@@ -158,7 +158,7 @@ theorem IsAnalyticSubmanifold.graph (hS : IsAnalyticSubmanifold d S)
   intro v hv
   have hd : d ≤ n := hS.le
   -- Extend the intrinsic analytic function in a base chart and restrict that chart.
-  obtain ⟨U, hU, hxU, g, hg, hfg⟩ := hf.exists_analyticOnNhd_eqOn hS.le hv.1
+  obtain ⟨U, hU, hxU, g, hg, hfg⟩ := hf.exists_analyticOnNhd_eqOn hv.1
   obtain ⟨e₀, hx₀, he₀⟩ := hS.exists_isAnalyticChart (Fin.tail v) hv.1
   let e := e₀.restrOpen U hU
   have he := he₀.restrOpen hU

@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.Galois.Restriction
 import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.IntermediateField.Inclusion
 import TauCeti.GroupTheory.NormalSubgroup.SimpleQuotient
 
 /-!
@@ -88,6 +89,25 @@ theorem coe_restrictNormalHomISupPi_apply_apply (σ : Gal(↥(⨆ i, K i)/k)) (i
     ((restrictNormalHomISupPi K σ i x : K i) : Ω) = σ (inclusion (le_iSup K i) x) :=
   congrArg Subtype.val ((inclusion (le_iSup K i)).restrictNormalHom_commutes σ x)
 
+/-- Restricting an automorphism of `⨆ i, K i` to the compositum of the subfamily indexed by `s`
+and then to a member agrees with restricting it to that member directly. -/
+@[simp]
+theorem restrictNormalHomISupPi_restrictNormalHom_inclusion (s : Set ι)
+    (σ : Gal(↥(⨆ i, K i)/k)) (i : s) :
+    restrictNormalHomISupPi (fun i : s ↦ K i)
+        ((inclusion (iSup_comp_le K ((↑) : s → ι))).restrictNormalHom σ) i =
+      restrictNormalHomISupPi K σ i := by
+  rw [restrictNormalHomISupPi_apply, restrictNormalHomISupPi_apply,
+    AlgHom.restrictNormalHom_restrictNormalHom, inclusion_comp_inclusion]
+
+/-- Restricting an automorphism of `Ω` to the compositum `⨆ i, K i` and then to a member agrees
+with restricting it to that member directly. -/
+@[simp]
+theorem restrictNormalHomISupPi_restrictNormalHom (σ : Gal(Ω/k)) (i : ι) :
+    restrictNormalHomISupPi K (AlgEquiv.restrictNormalHom ↥(⨆ i, K i) σ) i =
+      AlgEquiv.restrictNormalHom (K i) σ := by
+  rw [restrictNormalHomISupPi_apply, restrictNormalHom_inclusion]
+
 /-- Restriction from the compositum `⨆ i, K i` to the members `K j` with `j` in a set `J`: the
 components of `restrictNormalHomISupPi K` indexed by `J`. -/
 noncomputable def restrictNormalHomBiSupPi (J : Set ι) :
@@ -110,6 +130,15 @@ theorem ker_restrictNormalHomBiSupPi (J : Set ι) :
     (inclusion (le_iSup K j)).restrictNormalHom.ker]
 
 variable {K}
+
+/-- The restrictions of an automorphism of the compositum `⨆ i, K i` to its members are
+compatible under restriction between members. -/
+theorem restrictNormalHom_inclusion_restrictNormalHomISupPi (τ : Gal(↥(⨆ i, K i)/k))
+    {i j : ι} (h : K i ≤ K j) :
+    (inclusion h).restrictNormalHom (restrictNormalHomISupPi K τ j) =
+      restrictNormalHomISupPi K τ i := by
+  rw [restrictNormalHomISupPi_apply, restrictNormalHomISupPi_apply,
+    restrictNormalHom_inclusion_restrictNormalHom_inclusion]
 
 /-- An automorphism of the compositum that restricts to the identity on `K i` for every `i ∈ I`
 fixes every element of the compositum of those `K i`. -/

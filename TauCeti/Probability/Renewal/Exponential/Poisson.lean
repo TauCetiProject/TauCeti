@@ -59,15 +59,11 @@ theorem isPoissonRandomMeasure_renewalArrivalMeasure_of_expMeasure
       renewalArrivalMeasure T ω (Iic t) = (renewalCountNat T t ω : ℝ≥0∞) := by
     filter_upwards [ae_tendsto_arrival_atTop_of_expMeasure hindep hlaw] with ω hω t
     rw [renewalArrivalMeasure_Iic, natCast_renewalCountNat hω]
-  have h0 : ∀ᵐ ω ∂P, renewalCountNat T 0 ω = 0 := by
-    have h := hasLaw_renewalCountNat_poissonMeasure hindep hlaw 0
-    simp only [mul_zero, poissonMeasure_zero] at h
-    exact h.ae_eq_of_dirac
-  refine (isPoissonRandomMeasure_smul_nnvolume_iff_count_increments
+  exact (isPoissonRandomMeasure_smul_nnvolume_iff_count_increments
     (measurable_renewalArrivalMeasure hT) hcount).mpr
-    ⟨h0, hasIndepIncrements_renewalCountNat_of_expMeasure hT hindep hlaw, fun s t hst ↦ ?_⟩
-  have h := hasLaw_renewalCountNat_sub_poissonMeasure hT hindep hlaw s (t - s)
-  rwa [add_tsub_cancel_of_le hst] at h
+    ⟨ae_renewalCountNat_zero_eq_zero_of_expMeasure (hlaw 0),
+      hasIndepIncrements_renewalCountNat_of_expMeasure hT hindep hlaw,
+      fun s t _ ↦ hasLaw_renewalCountNat_sub_renewalCountNat_poissonMeasure hT hindep hlaw s t⟩
 
 /-- **Equality of random-measure laws with the canonical Poisson construction.** The law of the
 exponential renewal arrival measure equals `((r : ℝ≥0∞) • nnvolume).poissonLaw`. Strict

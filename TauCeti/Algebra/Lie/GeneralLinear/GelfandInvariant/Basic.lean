@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.Casimir
+public import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.Embedding
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import Mathlib.LinearAlgebra.Matrix.Trace

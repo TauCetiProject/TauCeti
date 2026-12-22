@@ -83,7 +83,7 @@ theorem windingNumberHom_apply (u : C(AddCircle T, ℂ)ˣ) :
 /-- A unit of `C(AddCircle T, ℂ)` equal to the Fourier monomial `fourier k` has winding
 number `k`. -/
 theorem windingNumberHom_of_coe_eq_fourier [Fact (0 < T)] {u : C(AddCircle T, ℂ)ˣ} {k : ℤ}
-    (hu : (u : C(AddCircle T, ℂ)) = fourier k) : windingNumberHom T u = .ofAdd k := by
+    (hu : (u : C(AddCircle T, ℂ)) = AddCircle.fourier k) : windingNumberHom T u = .ofAdd k := by
   rw [windingNumberHom_apply, ← windingNumber_fourier (T := T) k]
   exact congrArg _ (windingNumber_congr _ _ fun x ↦ by rw [hu])
 
@@ -92,7 +92,7 @@ variable (T) in
 monomial `fourier k`. -/
 theorem windingNumberHom_surjective [Fact (0 < T)] :
     Function.Surjective (windingNumberHom T) := fun k ↦
-  have hk : IsUnit (fourier (T := T) k.toAdd) :=
+  have hk : IsUnit (AddCircle.fourier (T := T) k.toAdd) :=
     (isUnit_iff_forall_ne_zero _).2 (TauCeti.fourier_apply_ne_zero _)
   ⟨hk.unit, windingNumberHom_of_coe_eq_fourier hk.unit_spec⟩
 

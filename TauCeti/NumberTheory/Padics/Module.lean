@@ -17,9 +17,13 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.LinearAlgebra.Basis.Submodule
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Quotient.Basic
+public import TauCeti.Algebra.Module.LocalizedModule.Basic
 public import TauCeti.Algebra.Module.Torsion.PrimaryComponent
+public import TauCeti.NumberTheory.Padics.Basic
 import Mathlib.Algebra.Group.Equiv.TypeTags
 import Mathlib.LinearAlgebra.Dimension.Constructions
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.TypeTags
+import Mathlib.LinearAlgebra.FreeModule.PID
 
 /-!
 # Topological `ℤ_[p]`-modules and their additive groups
@@ -51,20 +55,31 @@ additive isomorphism between two such modules preserves `Module.finrank`, and `�
 * `AddMonoidHom.toPadicIntLinearMap`, `AddEquiv.toPadicIntLinearEquiv`: the resulting continuous
   `ℤ_[p]`-linear map and continuous `ℤ_[p]`-linear equivalence.
 * `AddEquiv.finrank_padicInt_eq`: a continuous additive isomorphism preserves the `ℤ_[p]`-rank.
-* `TauCeti.eq_of_continuousMulEquiv_pi_padicInt`: topologically isomorphic groups `ℤ_[p] ^ r` and
-  `ℤ_[p] ^ r'` have `r = r'`.
+* `ContinuousMulEquiv.lift_cardinalMk_eq_of_continuousMulEquiv_padicIntPi`: topologically
+  isomorphic finite products of the additive group of p-adic integers have equal coordinate ranks.
 * `Submodule.torsion_padicInt`: the torsion submodule of a `ℤ_[p]`-module is its torsion subgroup.
   This is purely algebraic, the `ℤ_[p]` counterpart of `Submodule.torsion_int`.
+* `PadicInt.smul_eq_appr_nsmul`: on an element killed by `p ^ n`, a `p`-adic integer acts as its
+  approximation modulo `p ^ n`, a natural number. This is purely algebraic as well.
+* `PadicInt.map_smul_of_pow_smul_eq_zero`: so an additive map commutes with the action of `ℤ_[p]`
+  on an element killed by `p ^ n`.
 * `TauCeti.restrictScalars_pPowerTorsion`: over `ℤ_p`, the `p`-power torsion is the whole torsion
   submodule.
 * `TauCeti.isTorsionFree_quotient_pPowerTorsion`: modulo its `p`-power torsion, a `ℤ_p`-module
   is torsion-free.
+* `TauCeti.isLocalizedModule_powers_of_nonZeroDivisors_padicInt`: a localization of
+  `ℤ_p`-modules at the nonzero divisors is one at the powers of `p`.
 * `LinearMap.padicIntCodRestrict`: a `ℚ_[p]`-valued `ℤ_[p]`-linear map with values in
   `ℤ_[p]`, as a `ℤ_[p]`-valued functional.
-* `TauCeti.instContinuousConstSMulPadicInt`: `ℤ_[p]` acts continuously on a topological
-  `ℚ_[p]`-module through `ℚ_[p]`.
+* `TauCeti.instContinuousConstSMulPadicInt`, `TauCeti.instContinuousSMulPadicInt`: `ℤ_[p]` acts
+  continuously on a topological `ℚ_[p]`-module through `ℚ_[p]`.
+* `TauCeti.mem_padicInt_pow_smul_top_iff`, `TauCeti.isOpen_padicInt_pow_smul_top`: for a
+  `ℤ_p`-submodule `T` of a `ℚ_p`-module, a vector `t` of `T` lies in `pⁿT` exactly when
+  `p⁻ⁿ t ∈ T`, so `pⁿT` is open in `T` when `T` is open, and `T/pⁿT` is then discrete.
 * `Module.Basis.mem_span_padicInt_iff_norm_repr_le_one`: the `ℤ_p`-span of a `ℚ_p`-basis is the
   set of vectors whose coordinates have norm at most `1`.
+* `Module.Basis.isOpen_span_padicInt_of_continuous_coord`: the `ℤ_p`-span of a finite
+  `ℚ_p`-basis with continuous coordinate functionals is open.
 * `Module.Basis.isOpen_span_padicInt`: the `ℤ_p`-span of a `ℚ_p`-basis of a finite-dimensional
   Hausdorff topological vector space is open.
 -/
@@ -93,15 +108,6 @@ invariant. -/
 theorem AddEquiv.finrank_padicInt_eq (e : E ≃+ F) (he : Continuous e) :
     Module.finrank ℤ_[p] E = Module.finrank ℤ_[p] F :=
   LinearEquiv.finrank_eq (e.toLinearEquiv (TauCeti.map_padicInt_smul e he))
-
-/-- The rank of `ℤ_[p] ^ r` is a topological invariant: if the additive groups `ℤ_[p] ^ r` and
-`ℤ_[p] ^ r'`, written multiplicatively, are topologically isomorphic, then `r = r'`. -/
-theorem TauCeti.eq_of_continuousMulEquiv_pi_padicInt {r r' : ℕ}
-    (e : Multiplicative (Fin r → ℤ_[p]) ≃ₜ* Multiplicative (Fin r' → ℤ_[p])) : r = r' := by
-  have hf : Continuous (AddEquiv.toMultiplicative.symm e.toMulEquiv) :=
-    continuous_toAdd.comp (e.continuous.comp continuous_ofAdd)
-  simpa [Module.finrank_fin_fun] using
-    (AddEquiv.toMultiplicative.symm e.toMulEquiv).finrank_padicInt_eq (p := p) hf
 
 end
 
@@ -211,6 +217,94 @@ theorem AddEquiv.coe_toPadicIntLinearEquiv_symm (e : E ≃+ F) (h₁ : Continuou
 
 end
 
+section ProductRank
+
+open Multiplicative Module
+
+universe u v
+
+variable {p : ℕ} [Fact p.Prime] {ι : Type u} {κ : Type v}
+
+namespace ContinuousMonoidHom
+
+variable (f : Multiplicative (ι → ℤ_[p]) →ₜ* Multiplicative (κ → ℤ_[p]))
+
+private noncomputable def productLinearMap : (ι → ℤ_[p]) →ₗ[ℤ_[p]] (κ → ℤ_[p]) :=
+  let g := ContinuousAddMonoidHom.toMultiplicative.symm f
+  (g.toAddMonoidHom.toPadicIntLinearMap p g.continuous).toLinearMap
+
+private theorem coe_productLinearMap :
+    ⇑(productLinearMap f) = Multiplicative.toAdd ∘ f ∘ Multiplicative.ofAdd := by
+  funext x
+  simp only [productLinearMap, ContinuousLinearMap.coe_coe,
+    AddMonoidHom.coe_toPadicIntLinearMap, ContinuousAddMonoidHom.coe_toAddMonoidHom,
+    Function.comp_apply]
+  exact ContinuousAddMonoidHom.toMultiplicative_symm_apply_apply f x
+
+private theorem productLinearMap_injective_iff :
+    Function.Injective (productLinearMap f) ↔ Function.Injective f := by
+  rw [coe_productLinearMap, Equiv.comp_injective, Equiv.injective_comp]
+
+private theorem productLinearMap_surjective (hf : Function.Surjective f) :
+    Function.Surjective (productLinearMap f) := by
+  rwa [coe_productLinearMap, Equiv.comp_surjective, Equiv.surjective_comp]
+
+/-- A continuous injective group homomorphism into a finite power of the additive group of p-adic
+integers can only increase the coordinate rank. In particular its source also has finite rank. -/
+theorem lift_cardinalMk_le_of_injective_padicIntPi [Finite κ] (hf : Function.Injective f) :
+    Cardinal.lift.{v} (Cardinal.mk ι) ≤ Cardinal.lift.{u} (Cardinal.mk κ) := by
+  classical
+  have hl := (productLinearMap_injective_iff f).mpr hf
+  have : Finite ι := ((Pi.linearIndependent_single_one ι ℤ_[p]).map' _
+    (LinearMap.ker_eq_bot.mpr hl)).finite_of_isNoetherian
+  let := Fintype.ofFinite ι
+  let := Fintype.ofFinite κ
+  simpa [rank_fun', Cardinal.mk_fintype] using LinearMap.lift_rank_le_of_injective _ hl
+
+/-- A continuous surjective group homomorphism from a finite power of the additive group of p-adic
+integers can only decrease the coordinate rank. In particular its target also has finite rank. -/
+theorem lift_cardinalMk_le_of_surjective_padicIntPi [Finite ι] (hf : Function.Surjective f) :
+    Cardinal.lift.{u} (Cardinal.mk κ) ≤ Cardinal.lift.{v} (Cardinal.mk ι) := by
+  classical
+  have hl := productLinearMap_surjective f hf
+  have : Module.Finite ℤ_[p] (κ → ℤ_[p]) := Module.Finite.of_surjective _ hl
+  have : Finite κ := (Pi.linearIndependent_single_one κ ℤ_[p]).finite_of_isNoetherian
+  let := Fintype.ofFinite ι
+  let := Fintype.ofFinite κ
+  simpa [rank_fun', Cardinal.mk_fintype] using LinearMap.lift_rank_le_of_surjective _ hl
+
+/-- A continuous surjective group homomorphism between finite powers of the additive group of p-adic
+integers of equal rank is injective. -/
+theorem injective_of_surjective_padicIntPi [Finite ι] (hf : Function.Surjective f)
+    (h : Cardinal.lift.{v} (Cardinal.mk ι) = Cardinal.lift.{u} (Cardinal.mk κ)) :
+    Function.Injective f := by
+  obtain ⟨σ⟩ := Cardinal.lift_mk_eq'.mp h
+  have : Finite κ := Finite.of_equiv ι σ
+  let e := LinearEquiv.funCongrLeft ℤ_[p] ℤ_[p] σ.symm
+  exact (productLinearMap_injective_iff f).mp
+    (OrzechProperty.injective_of_surjective_of_injective e.toLinearMap _ e.injective
+      (productLinearMap_surjective f hf))
+
+end ContinuousMonoidHom
+
+namespace ContinuousMulEquiv
+
+/-- Coordinate rank is an invariant of the topological group in finite rank, even for index
+types in different universes. -/
+theorem lift_cardinalMk_eq_of_continuousMulEquiv_padicIntPi [Finite ι]
+    (e : Multiplicative (ι → ℤ_[p]) ≃ₜ* Multiplicative (κ → ℤ_[p])) :
+    Cardinal.lift.{v} (Cardinal.mk ι) = Cardinal.lift.{u} (Cardinal.mk κ) := by
+  have hle := e.toContinuousMonoidHom.lift_cardinalMk_le_of_surjective_padicIntPi e.surjective
+  have : Finite κ := Cardinal.mk_lt_aleph0_iff.mp
+    (Cardinal.lift_lt_aleph0.mp (hle.trans_lt (by simp)))
+  exact le_antisymm
+    (e.symm.toContinuousMonoidHom.lift_cardinalMk_le_of_surjective_padicIntPi e.symm.surjective)
+    hle
+
+end ContinuousMulEquiv
+
+end ProductRank
+
 section Torsion
 
 variable (p : ℕ) [hp : Fact p.Prime] {M : Type*} [AddCommGroup M] [Module ℤ_[p] M]
@@ -237,6 +331,28 @@ theorem Submodule.torsion_padicInt :
     obtain ⟨n, hn, hnx⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp hx
     exact ⟨⟨n, mem_nonZeroDivisors_of_ne_zero (Nat.cast_ne_zero.mpr hn.ne')⟩,
       by simpa [Nat.cast_smul_eq_nsmul] using hnx⟩
+
+variable {p} in
+/-- **`ℤ_[p]` acts through its approximations on an element killed by `p ^ n`**: if
+`p ^ n • x = 0`, then `a • x = a.appr n • x` for every `a ∈ ℤ_[p]`, where the natural number
+`a.appr n` is congruent to `a` modulo `p ^ n`. So on a `ℤ_[p]`-module killed by `p ^ n` every
+additive map commutes with the action of `ℤ_[p]` through `ℤ/p^n`. -/
+theorem PadicInt.smul_eq_appr_nsmul (a : ℤ_[p]) {n : ℕ} {x : M} (hx : (p : ℤ_[p]) ^ n • x = 0) :
+    a • x = a.appr n • x := by
+  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton'.mp (PadicInt.appr_spec n a)
+  rw [← sub_eq_zero, ← Nat.cast_smul_eq_nsmul ℤ_[p], ← sub_smul, ← hb, mul_smul, hx, smul_zero]
+
+variable {p} in
+/-- **Additive maps commute with the action of `ℤ_[p]` on elements killed by `p ^ n`**: if
+`p ^ n • x = 0`, then `f (a • x) = a • f x` for every additive map `f` to a `ℤ_[p]`-module and
+every `a ∈ ℤ_[p]`, both sides being `a.appr n • f x`. So an additive map between `ℤ_[p]`-modules
+killed by `p ^ n` is `ℤ_[p]`-linear. -/
+theorem PadicInt.map_smul_of_pow_smul_eq_zero {N F : Type*} [AddCommGroup N] [Module ℤ_[p] N]
+    [FunLike F M N] [AddMonoidHomClass F M N] (f : F) (a : ℤ_[p]) {n : ℕ} {x : M}
+    (hx : (p : ℤ_[p]) ^ n • x = 0) : f (a • x) = a • f x := by
+  have hfx : (p : ℤ_[p]) ^ n • f x = 0 := by
+    simpa only [← Nat.cast_pow, Nat.cast_smul_eq_nsmul, map_nsmul, map_zero] using congrArg f hx
+  rw [a.smul_eq_appr_nsmul hx, map_nsmul, a.smul_eq_appr_nsmul hfx]
 
 namespace TauCeti
 
@@ -274,6 +390,18 @@ noncomputable instance isTorsionFree_quotient_pPowerTorsion {A : Type*} [Ring A]
   let e := (Submodule.Quotient.restrictScalarsEquiv ℤ_[p] (pPowerTorsion p A M)).symm ≪≫ₗ
     Submodule.quotEquivOfEq _ _ restrictScalars_pPowerTorsion
   e.injective.moduleIsTorsionFree _ (map_smul e)
+
+/-- **Localizing at the nonzero divisors of `ℤ_p` is localizing at the powers of `p`.** Every
+nonzero `s ∈ ℤ_p` is a unit times a power of `p`, so a localization of a `ℤ_p`-module at the nonzero
+divisors is one at the powers of `p`: the colimit of `M →p M →p ⋯`. -/
+theorem isLocalizedModule_powers_of_nonZeroDivisors_padicInt {M' : Type*} [AddCommGroup M']
+    [Module ℤ_[p] M'] (f : M →ₗ[ℤ_[p]] M') [IsLocalizedModule (nonZeroDivisors ℤ_[p]) f] :
+    IsLocalizedModule (Submonoid.powers (p : ℤ_[p])) f :=
+  IsLocalizedModule.of_isLocalizedModule_of_le_of_exists_mul_mem _ (nonZeroDivisors ℤ_[p])
+    (powers_le_nonZeroDivisors_of_noZeroDivisors
+      (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero))
+    (fun s ↦ ⟨↑(PadicInt.unitCoeff (nonZeroDivisors.coe_ne_zero s))⁻¹, (s : ℤ_[p]).valuation,
+      by rw [eq_comm, Units.inv_mul_eq_iff_eq_mul]; exact PadicInt.unitCoeff_spec _⟩) f
 
 end TauCeti
 
@@ -318,6 +446,53 @@ instance instContinuousConstSMulPadicInt [ContinuousConstSMul ℚ_[p] V] :
     ContinuousConstSMul ℤ_[p] V :=
   IsScalarTower.continuousConstSMul ℤ_[p] ℚ_[p] V
 
+/-- `ℤ_[p]` acts jointly continuously on a topological `ℚ_[p]`-module through `ℚ_[p]`. -/
+instance instContinuousSMulPadicInt [ContinuousSMul ℚ_[p] V] : ContinuousSMul ℤ_[p] V :=
+  IsScalarTower.continuousSMul ℚ_[p]
+
+open scoped Pointwise
+
+omit [TopologicalSpace V] in
+/-- The `p`-adic integer `pⁿ` acts on a `ℚ_[p]`-module as the `p`-adic number `pⁿ`. -/
+theorem padicInt_pow_smul_eq_padic_pow_smul (n : ℕ) (v : V) :
+    (p : ℤ_[p]) ^ n • v = (p : ℚ_[p]) ^ n • v := by
+  rw [← algebraMap_smul ℚ_[p]]
+  simp
+
+omit [TopologicalSpace V] in
+/-- Multiplication by the `p`-adic integer `pⁿ` is bijective on a `ℚ_[p]`-module. -/
+theorem bijective_padicInt_pow_smul (n : ℕ) :
+    Function.Bijective fun v : V ↦ (p : ℤ_[p]) ^ n • v := by
+  simp only [padicInt_pow_smul_eq_padic_pow_smul]
+  exact MulAction.bijective (β := V) (Units.mk0 ((p : ℚ_[p]) ^ n) (pow_ne_zero _ (NeZero.ne _)))
+
+omit [TopologicalSpace V] in
+/-- For a `ℤ_[p]`-submodule `T` of a `ℚ_[p]`-module `V`, a vector `t` of `T` lies in `pⁿT` exactly
+when `p⁻ⁿ • t` lies in `T`. -/
+theorem mem_padicInt_pow_smul_top_iff {T : Submodule ℤ_[p] V} {n : ℕ} {t : T} :
+    t ∈ (p : ℤ_[p]) ^ n • (⊤ : Submodule ℤ_[p] T) ↔ ((p : ℚ_[p]) ^ n)⁻¹ • (t : V) ∈ T := by
+  have hp : (p : ℚ_[p]) ^ n ≠ 0 := pow_ne_zero _ (NeZero.ne _)
+  rw [Submodule.mem_smul_pointwise_iff_exists]
+  constructor
+  · rintro ⟨b, -, rfl⟩
+    rw [Submodule.coe_smul, padicInt_pow_smul_eq_padic_pow_smul, inv_smul_smul₀ hp]
+    exact b.property
+  · intro h
+    refine ⟨⟨_, h⟩, Submodule.mem_top, Subtype.ext ?_⟩
+    rw [Submodule.coe_smul, padicInt_pow_smul_eq_padic_pow_smul, smul_inv_smul₀ hp]
+
+/-- For an open `ℤ_[p]`-submodule `T` of a topological `ℚ_[p]`-module, `pⁿT` is open in `T`, so
+`T/pⁿT` is discrete. -/
+theorem isOpen_padicInt_pow_smul_top [ContinuousConstSMul ℚ_[p] V] {T : Submodule ℤ_[p] V}
+    (hT : IsOpen (T : Set V)) (n : ℕ) :
+    IsOpen (((p : ℤ_[p]) ^ n • (⊤ : Submodule ℤ_[p] T) : Submodule ℤ_[p] T) : Set T) := by
+  have h : (((p : ℤ_[p]) ^ n • (⊤ : Submodule ℤ_[p] T) : Submodule ℤ_[p] T) : Set T) =
+      (fun t : T ↦ ((p : ℚ_[p]) ^ n)⁻¹ • (t : V)) ⁻¹' T := by
+    ext t
+    exact mem_padicInt_pow_smul_top_iff
+  rw [h]
+  exact hT.preimage ((continuous_const_smul _).comp continuous_subtypeVal)
+
 end TauCeti
 
 namespace Module.Basis
@@ -335,20 +510,27 @@ theorem mem_span_padicInt_iff_norm_repr_le_one (b : Module.Basis ι ℚ_[p] V) (
   rw [← hx, PadicInt.algebraMap_apply, ← PadicInt.norm_def]
   exact x.norm_le_one
 
-/-- The `ℤ_[p]`-span of a `ℚ_[p]`-basis of a finite-dimensional Hausdorff topological vector
-space is open. -/
-theorem isOpen_span_padicInt [TopologicalSpace V] [IsTopologicalAddGroup V]
-    [ContinuousSMul ℚ_[p] V] [T2Space V] [Finite ι] (b : Module.Basis ι ℚ_[p] V) :
+/-- The `ℤ_[p]`-span of a finite `ℚ_[p]`-basis whose coordinate functionals are continuous is
+open: it is the finite intersection of the preimages of the open unit ball under the
+coordinates. -/
+theorem isOpen_span_padicInt_of_continuous_coord [TopologicalSpace V] [Finite ι]
+    (b : Module.Basis ι ℚ_[p] V) (hb : ∀ i, Continuous (b.coord i)) :
     IsOpen (Submodule.span ℤ_[p] (Set.range b) : Set V) := by
-  have := Module.Finite.of_basis b
   have h : (Submodule.span ℤ_[p] (Set.range b) : Set V) =
       ⋂ i, (b.coord i) ⁻¹' Metric.closedBall 0 1 := by
     ext v
     simp [mem_span_padicInt_iff_norm_repr_le_one]
   rw [h]
   exact isOpen_iInter_of_finite fun i ↦
-    (IsUltrametricDist.isOpen_closedBall (0 : ℚ_[p]) one_ne_zero).preimage
-      (LinearMap.continuous_of_finiteDimensional _)
+    (IsUltrametricDist.isOpen_closedBall (0 : ℚ_[p]) one_ne_zero).preimage (hb i)
+
+/-- The `ℤ_[p]`-span of a `ℚ_[p]`-basis of a finite-dimensional Hausdorff topological vector
+space is open. -/
+theorem isOpen_span_padicInt [TopologicalSpace V] [IsTopologicalAddGroup V]
+    [ContinuousSMul ℚ_[p] V] [T2Space V] [Finite ι] (b : Module.Basis ι ℚ_[p] V) :
+    IsOpen (Submodule.span ℤ_[p] (Set.range b) : Set V) :=
+  have := Module.Finite.of_basis b
+  b.isOpen_span_padicInt_of_continuous_coord fun _ ↦ LinearMap.continuous_of_finiteDimensional _
 
 end Module.Basis
 

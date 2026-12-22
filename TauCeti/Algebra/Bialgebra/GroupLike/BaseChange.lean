@@ -133,13 +133,13 @@ theorem groupLikeBaseChange_bijective
     (H := _root_.GroupLike R A)).symm.trans eK.mapGroupLike
   have hq (g : _root_.GroupLike R A) : q g = groupLikeBaseChange (K := K) g := by
     apply _root_.GroupLike.val_injective
-    simp only [q, eK, f, e, BialgEquiv.toBialgHom_eq_coe,
+    simp only [q, eK, f, e, BialgEquiv.toBialgHom_eq_ofClass,
       GroupLike.evaluationBialgEquiv_toBialgHom, BialgEquiv.mapGroupLike_trans,
       MulEquiv.trans_apply, BialgEquiv.val_mapGroupLike,
       TauCeti.MonoidAlgebra.val_groupLikeEquiv_symm,
       MonoidAlgebra.scalarTensorBialgEquiv_symm_single,
       BialgEquiv.ofBijective_apply, Bialgebra.TensorProduct.map_tmul,
-      BialgHom.id_apply, MonoidAlgebra.liftGroupLikeBialgHom_single, one_smul,
+      BialgHom.id_apply, g.liftGroupLikeBialgHom_single, one_smul,
       val_groupLikeBaseChange]
   have hfun : (q : _ → _) = groupLikeBaseChange (R := R) (K := K) (A := A) := funext hq
   rw [← hfun]

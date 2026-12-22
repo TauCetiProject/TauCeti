@@ -70,6 +70,9 @@ Both bounds hold with derivatives measured in units of a length scale `h ≥ 0`:
 `ContDiffAt.pow_mul_norm_iteratedFDeriv_comp_le_sum`), because the parts of an ordered partition
 of `m` have sizes adding up to `m`. This is the form needed for changes of charts in semiclassical
 Sobolev norms, where a chart at scale `h` has `h ^ (k - 1) * ‖Dᵏ f‖` bounded rather than `‖Dᵏ f‖`.
+In particular, if `h ^ k * ‖Dᵏ g‖ ≤ A` for `k ≤ m`, then
+`h ^ m * ‖Dᵐ (g ∘ f)‖ ≤ max 1 B ^ m * #{ordered partitions of m} * A`
+(`ContDiffAt.pow_mul_norm_iteratedFDeriv_comp_le`).
 -/
 
 public section
@@ -867,6 +870,24 @@ theorem ContDiffAt.pow_mul_norm_iteratedFDeriv_comp_le_sum {g : F → G} {f : E 
   rw [iteratedFDeriv_comp hg hf le_rfl]
   exact FormalMultilinearSeries.pow_mul_norm_taylorComp_le _ _ hh hB
 
+/-- **A uniform weighted norm bound for the derivatives of a composite.** Let `h ≥ 0`. If `g` is
+`Cᵐ` at `f x`, `f` is `Cᵐ` at `x`, the derivatives of `f` at `x` of orders `1` through `m` satisfy
+`h ^ (k - 1) * ‖Dᵏ f x‖ ≤ B`, and the derivatives of `g` at `f x` of orders at most `m` satisfy
+`h ^ k * ‖Dᵏ g (f x)‖ ≤ A`, then
+`h ^ m * ‖Dᵐ (g ∘ f) x‖ ≤ max 1 B ^ m * #{ordered partitions of m} * A`. So scaled derivative
+bounds on `g` are carried through a map with derivatives bounded at the same scale, with a factor
+depending only on `m` and `B`. -/
+theorem ContDiffAt.pow_mul_norm_iteratedFDeriv_comp_le {g : F → G} {f : E → F} {x : E}
+    {m : ℕ} (hg : ContDiffAt 𝕜 m g (f x)) (hf : ContDiffAt 𝕜 m f x) {h A B : ℝ} (hh : 0 ≤ h)
+    (hB : ∀ k, 1 ≤ k → k ≤ m → h ^ (k - 1) * ‖iteratedFDeriv 𝕜 k f x‖ ≤ B)
+    (hA : ∀ k ≤ m, h ^ k * ‖iteratedFDeriv 𝕜 k g (f x)‖ ≤ A) :
+    h ^ m * ‖iteratedFDeriv 𝕜 m (g ∘ f) x‖ ≤
+      max 1 B ^ m * Fintype.card (OrderedFinpartition m) * A := by
+  refine (hg.pow_mul_norm_iteratedFDeriv_comp_le_sum hf hh hB).trans ?_
+  rw [mul_assoc, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
+  exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun c _ ↦ hA _ c.length_le)
+    (pow_nonneg (zero_le_one.trans (le_max_left _ _)) _)
+
 /-- **A norm bound for the derivatives of a composite.** If `g` is `Cᵐ` at `f x`, `f` is `Cᵐ` at
 `x`, and the derivatives of `f` at `x` of orders `1` through `m` have norm at most `B`, then the
 `m`-th derivative of `g ∘ f` at `x` has norm at most `max 1 B ^ m` times the sum, over the ordered
@@ -887,19 +908,8 @@ theorem ContDiff.exists_norm_iteratedFDeriv_comp_le [ProperSpace F] {g : F → G
     (hb : ∀ n ≤ m, ∃ C, ∀ x, ‖iteratedFDeriv 𝕜 n f x‖ ≤ C) :
     ∃ C, ∀ x, ‖iteratedFDeriv 𝕜 m (g ∘ f) x‖ ≤ C := by
   obtain ⟨R, hR⟩ := hb 0 (Nat.zero_le _)
-  obtain ⟨A, -, hA⟩ := hg.contDiffOn.exists_nonneg_bound_iteratedFDeriv_of_isOpen isOpen_univ
-    (isCompact_closedBall (0 : F) R) (Set.subset_univ _)
-  have hB (k : ℕ) : ∃ B, ∀ x, k ≤ m → ‖iteratedFDeriv 𝕜 k f x‖ ≤ B := by
-    by_cases hk : k ≤ m
-    · exact (hb k hk).imp fun B hB x _ ↦ hB x
-    · exact ⟨0, fun _ hk' ↦ absurd hk' hk⟩
-  choose B hB using hB
-  set B' := ∑ k ∈ Finset.range (m + 1), |B k|
-  refine ⟨max 1 B' ^ m * ∑ _c : OrderedFinpartition m, A, fun x ↦ ?_⟩
-  have hx : f x ∈ Metric.closedBall (0 : F) R := by simpa using hR x
-  refine (hg.contDiffAt.norm_iteratedFDeriv_comp_le_sum hf.contDiffAt (B := B')
-    fun k _ hkm ↦ ?_).trans ?_
-  · exact (hB k x hkm).trans ((le_abs_self _).trans (Finset.single_le_sum (f := fun k ↦ |B k|)
-      (fun _ _ ↦ abs_nonneg _) (Finset.mem_range.2 (by omega))))
-  · gcongr with c
-    exact hA _ c.length_le _ hx
+  obtain ⟨C, hC⟩ := TauCeti.exists_forall_norm_iteratedFDeriv_le_of_forall_exists hb
+  obtain ⟨C', hC'⟩ := TauCeti.exists_bound_iteratedFDeriv_comp_of_isCompact isOpen_univ
+    (isCompact_closedBall (0 : F) R) (Set.subset_univ _) hg.contDiffOn hf
+    (fun x ↦ by simpa using hR x) fun i _ hi x ↦ hC i hi x
+  exact ⟨C', hC' m le_rfl⟩

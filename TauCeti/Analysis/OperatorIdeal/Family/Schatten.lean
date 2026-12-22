@@ -120,6 +120,11 @@ noncomputable def schatten (𝕜 : Type u) [RCLike 𝕜] (p : ℝ) (hp : 1 ≤ p
     SymmetricOperatorIdealFamily.{u, v} 𝕜 :=
   (SymmetricGauge.lpGauge p hp).symmetricOperatorIdealFamily 𝕜
 
+/-- The symmetric Schatten `p` family is the family induced by the ℓᵖ symmetric gauge. -/
+theorem schatten_def (𝕜 : Type u) [RCLike 𝕜] (p : ℝ) (hp : 1 ≤ p) :
+    schatten.{u, v} 𝕜 p hp = (SymmetricGauge.lpGauge p hp).symmetricOperatorIdealFamily 𝕜 := by
+  rw [schatten]
+
 /-- The underlying rectangular family of the symmetric Schatten family. -/
 @[simp]
 theorem schatten_toOperatorIdealFamily (𝕜 : Type u) [RCLike 𝕜] (p : ℝ) (hp : 1 ≤ p) :

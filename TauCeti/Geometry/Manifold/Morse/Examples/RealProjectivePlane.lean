@@ -49,6 +49,16 @@ that the band of `[eₖ]` sits at `(-2k, k)`, with coefficients in a ring `R`.
   (`isZero_filteredSpaceSpectralSequence_page_three_X`). So the integral second page consists of
   the integral homology groups `ℤ`, `ℤ/2`, `0` of `ℝℙ²`.
 
+* **Homological indexing.** In the homological spectral sequence of the same filtration
+  (`TauCeti.filteredSpaceHomologicalSpectralSequence`), the band of `[eₖ]` sits at `(k + 1, -1)`.
+  With integer coefficients the cokernel of `d¹ : E¹_{3,-1} ⟶ E¹_{2,-1}` is `ℤ/2`
+  (`nonempty_cokernel_filteredSpaceHomologicalSpectralSequence_page_one_d_three_two_iso_zmod`),
+  `E²_{1,-1}` is one copy of the coefficients
+  (`nonempty_filteredSpaceHomologicalSpectralSequence_page_two_X_one_neg_one_iso`), `E²_{2,-1}` is
+  `ℤ/2` (`nonempty_filteredSpaceHomologicalSpectralSequence_page_two_X_two_neg_one_iso_zmod`), and
+  every other object of the second page is zero
+  (`isZero_filteredSpaceHomologicalSpectralSequence_page_two_X`).
+
 The results specific to `ℝℙ²` are in the namespace `TauCeti.RealProjectivePlane`, and all of them
 concern the spectral sequence of the filtration by sublevels of the moment function above.
 
@@ -329,5 +339,79 @@ theorem nonempty_filteredSpaceSpectralSequence_page_three_X_neg_two_one_iso_zmod
   obtain ⟨e⟩ :=
     nonempty_filteredSpaceSpectralSequence_page_three_X_neg_two_one_iso ℤ ha hcut
   exact ⟨e ≪≫ (Int.quotientSpanNatEquivZMod 2).toAddEquiv.toIntLinearEquiv.toModuleIso⟩
+
+/-! ### The homological indexing
+
+In the homological spectral sequence of the same filtration
+(`TauCeti.filteredSpaceHomologicalSpectralSequence`), the band `f⁻¹[a k, a (k + 1)]` of `[eₖ]`
+sits at `(k + 1, -1)`, its object on page `r` being the object at `(-2k, k)` on page `r + 1` of
+`TauCeti.filteredSpaceSpectralSequence`. -/
+
+/-- **The first differential of the homological spectral sequence of `ℝℙ²` has cokernel `ℤ/2`.**
+Under the hypotheses of
+`TauCeti.nonempty_filteredSpaceSpectralSequence_page_two_X_iso_projectiveMomentFunction`, with
+integer coefficients, the cokernel of the differential `d¹ : E¹_{3,-1} ⟶ E¹_{2,-1}` from the band of
+the maximum to the band of the saddle is `ℤ/2`. -/
+theorem nonempty_cokernel_filteredSpaceHomologicalSpectralSequence_page_one_d_three_two_iso_zmod
+    (ha : Monotone a) (hcut : ∀ k : Fin 3, w k ∈ Ioo (a k) (a ((k : ℕ) + 1))) :
+    Nonempty (cokernel (((filteredSpaceHomologicalSpectralSequence
+      (Y := TopCat.of (ℙ ℝ (Fin 3 → ℝ))) (ModuleCat.of ℤ ℤ)
+      ((sublevel_mono (projectiveMomentFunction ℝ w)).comp ha)).page 1).d (3, -1) (2, -1)) ≅
+        ModuleCat.of ℤ (ZMod 2)) := by
+  obtain ⟨e⟩ :=
+    nonempty_cokernel_filteredSpaceSpectralSequence_page_two_d_neg_four_two_iso_zmod ha hcut
+  -- The differential is that of `TauCeti.filteredSpaceSpectralSequence` from `(-4, 2)` to
+  -- `(-2, 1)`, between the identifications of the two indexings.
+  rw [(Iso.eq_comp_inv _).2 (CochainComplex.homologicalFiltrationSpectralSequencePageXIso_hom_d
+    _ (monotone_chainFiltration _ ((sublevel_mono (projectiveMomentFunction ℝ w)).comp ha)) 1 2
+    le_rfl rfl 3 (-1) 2 (-1)).symm]
+  exact ⟨cokernelCompIsIso _ _ ≪≫ cokernelEpiComp _ _ ≪≫ e⟩
+
+/-- **The homological second page of `ℝℙ²` at the band of the minimum.** Under the hypotheses of
+`TauCeti.nonempty_filteredSpaceSpectralSequence_page_two_X_iso_projectiveMomentFunction`, with
+coefficients in a ring `R`, the object `E²_{1,-1}` is one copy of `R`. -/
+theorem nonempty_filteredSpaceHomologicalSpectralSequence_page_two_X_one_neg_one_iso
+    (ha : Monotone a) (hcut : ∀ k : Fin 3, w k ∈ Ioo (a k) (a ((k : ℕ) + 1))) :
+    Nonempty (((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin 3 → ℝ)))
+      (ModuleCat.of R R) ((sublevel_mono (projectiveMomentFunction ℝ w)).comp ha)).page 2).X
+        (1, -1) ≅ ModuleCat.of R R) := by
+  obtain ⟨e⟩ :=
+    nonempty_filteredSpaceSpectralSequence_page_three_X_zero_iso_projectiveMomentFunction
+      (ModuleCat.of R R) ha hcut
+  exact ⟨CochainComplex.homologicalFiltrationSpectralSequencePageXIso _ _ 2 3 (by norm_num) rfl 1
+    (-1) 0 0 (by norm_num) (by norm_num) ≪≫ e⟩
+
+/-- **The integral homological second page of `ℝℙ²` at the band of the saddle is `ℤ/2`.** Under
+the hypotheses of
+`TauCeti.nonempty_filteredSpaceSpectralSequence_page_two_X_iso_projectiveMomentFunction`, with
+integer coefficients, the object `E²_{2,-1}` is `ℤ/2`. -/
+theorem nonempty_filteredSpaceHomologicalSpectralSequence_page_two_X_two_neg_one_iso_zmod
+    (ha : Monotone a) (hcut : ∀ k : Fin 3, w k ∈ Ioo (a k) (a ((k : ℕ) + 1))) :
+    Nonempty (((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin 3 → ℝ)))
+      (ModuleCat.of ℤ ℤ) ((sublevel_mono (projectiveMomentFunction ℝ w)).comp ha)).page 2).X
+        (2, -1) ≅ ModuleCat.of ℤ (ZMod 2)) := by
+  obtain ⟨e⟩ := nonempty_filteredSpaceSpectralSequence_page_three_X_neg_two_one_iso_zmod ha hcut
+  exact ⟨CochainComplex.homologicalFiltrationSpectralSequencePageXIso _ _ 2 3 (by norm_num) rfl 2
+    (-1) (-2) 1 (by norm_num) (by norm_num) ≪≫ e⟩
+
+/-- **The homological second page of `ℝℙ²` vanishes away from the bands of the minimum and the
+saddle.** Under the hypotheses of
+`TauCeti.nonempty_filteredSpaceSpectralSequence_page_two_X_iso_projectiveMomentFunction`, with
+coefficients in a ring `R` on which right multiplication by `2` is injective, every object
+`E²_{p,q}` other than `E²_{1,-1}` and `E²_{2,-1}` is zero. In particular the band of the maximum
+contributes nothing: with integer coefficients the second page consists of the homology groups
+`ℤ`, `ℤ/2`, `0` of `ℝℙ²`. -/
+theorem isZero_filteredSpaceHomologicalSpectralSequence_page_two_X
+    (ha : Monotone a) (hcut : ∀ k : Fin 3, w k ∈ Ioo (a k) (a ((k : ℕ) + 1)))
+    (h2 : IsRightRegular (2 : R)) (p q : ℤ) (h₁ : (p, q) ≠ (1, -1)) (h₂ : (p, q) ≠ (2, -1)) :
+    IsZero (((filteredSpaceHomologicalSpectralSequence (Y := TopCat.of (ℙ ℝ (Fin 3 → ℝ)))
+      (ModuleCat.of R R) ((sublevel_mono (projectiveMomentFunction ℝ w)).comp ha)).page 2).X
+        (p, q)) := by
+  simp only [ne_eq, Prod.mk.injEq, not_and] at h₁ h₂
+  exact (isZero_filteredSpaceSpectralSequence_page_three_X R ha hcut h2 (1 - 2 * p - q, p - 1)
+    (by simp only [ne_eq, Prod.mk.injEq, not_and]; lia)
+    (by simp only [ne_eq, Prod.mk.injEq, not_and]; lia)).of_iso
+    (CochainComplex.homologicalFiltrationSpectralSequencePageXIso _ _ 2 3 (by norm_num) rfl p q _ _
+      rfl rfl)
 
 end TauCeti.RealProjectivePlane

@@ -72,6 +72,14 @@ def resolutionDegeneracy : ∀ n, Fin (n + 1) →
 @[simp] lemma resolutionFace_succ_app (n : ℕ) (i : Fin (n + 1)) (X : C) :
     (G.resolutionFace (n + 1) i.succ).app X = G.map ((G.resolutionFace n i).app X) := (rfl)
 
+/-- Equal degree and value indices give heterogeneously equal components of resolution faces. -/
+lemma resolutionFace_app_heq {n₁ n₂ : ℕ} {i₁ : Fin (n₁ + 1)} {i₂ : Fin (n₂ + 1)}
+    (hn : n₁ = n₂) (hi : i₁.val = i₂.val) (X : C) :
+    (G.resolutionFace n₁ i₁).app X ≍ (G.resolutionFace n₂ i₂).app X := by
+  subst hn
+  obtain rfl := Fin.ext hi
+  rfl
+
 @[simp] lemma resolutionDegeneracy_zero_app (n : ℕ) (X : C) :
     (G.resolutionDegeneracy n 0).app X = G.δ.app ((G.resolutionStage n).obj X) := by
   cases n <;> rfl

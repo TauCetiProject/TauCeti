@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Matrix.Polar.Symplectic
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
 public import TauCeti.Topology.Algebra.Matrix.Realify
+import TauCeti.Topology.Algebra.Group.Connected
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 import TauCeti.Topology.Algebra.SymplecticGroup
 
 /-!
@@ -20,7 +22,8 @@ unitary group, which is path connected. Concatenating these paths joins every sy
 to the identity.
 
 We provide path connectedness both for the native matrix submonoid `Matrix.symplecticGroup`
-and for the subgroup `TauCeti.GLSymplectic` of the general linear group.
+and for the subgroup `TauCeti.GLSymplectic` of the general linear group, as well as for its
+`Fin (n + n)` version `TauCeti.GLSymplecticFin`.
 
 ## References
 
@@ -80,5 +83,11 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 instance instPathConnectedSpaceGLSymplectic : PathConnectedSpace (GLSymplectic n ℝ) :=
   (GLSymplectic.symplecticGroupContinuousMulEquiv n ℝ).surjective.pathConnectedSpace
     (GLSymplectic.symplecticGroupContinuousMulEquiv n ℝ).continuous
+
+/-- The real symplectic group `Sp(2n, ℝ)` on `Fin (n + n)` is path connected. -/
+instance instPathConnectedSpaceGLSymplecticFin (m : ℕ) :
+    PathConnectedSpace (GLSymplecticFin m ℝ) := by
+  rw [GLSymplecticFin_eq_map_reindexGL]
+  exact Subgroup.pathConnectedSpace_map _ _ Equiv.continuous_reindexGL
 
 end TauCeti

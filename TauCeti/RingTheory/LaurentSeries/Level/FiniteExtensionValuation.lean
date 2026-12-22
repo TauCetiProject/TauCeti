@@ -110,8 +110,8 @@ noncomputable def valuationSubringEquivOfFinrankEq (h : finrank K⸨X⸩ L = e)
     (φ : L ≃ₐ[K⸨X⸩] Level K e) :
     (valuationOfFinrankEq h).valuationSubring ≃ₐ[
       (Valued.v : Valuation K⸨X⸩ ℤᵐ⁰).valuationSubring] (valuation K e).valuationSubring :=
-  AlgEquiv.ofRingEquiv
-    (f := φ.toRingEquiv.restrict _ _ fun x ↦ by
+  AlgEquiv.ofCommutes
+    (e := φ.toRingEquiv.restrict _ _ fun x ↦ by
       simp [Valuation.mem_valuationSubring_iff, valuationOfFinrankEq_apply h φ])
     fun a ↦ Subtype.ext (φ.commutes a)
 
@@ -162,7 +162,7 @@ theorem ramificationIdx_valuationOfFinrankEq (h : finrank K⸨X⸩ L = e) :
     (maximalIdeal (valuationOfFinrankEq h).valuationSubring)
   have hm : (maximalIdeal (valuationOfFinrankEq h).valuationSubring).map φ =
       maximalIdeal (valuation K e).valuationSubring := by
-    simpa only [Ideal.map, AlgEquiv.coe_toRingEquiv] using
+    simpa only [Ideal.map, RingHom.coe_coe, AlgEquiv.coe_toRingEquiv] using
       IsLocalRing.map_ringEquiv_maximalIdeal φ.toRingEquiv
   rw [hm] at he
   exact he.symm.trans (ramificationIdx_maximalIdeal K e)

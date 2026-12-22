@@ -222,8 +222,8 @@ intersection, is again a member. -/
 theorem prod_pi_mem_of_inf_mem {ι : Type u} {U : ι → Opens X} (hU : ∀ i, U i ∈ B) {Y : Opens X}
     (hY : Y ∈ B) (n : ℕ) (a : Fin (n + 1) → ι) : (Y ⨯ ∏ᶜ fun j ↦ U (a j)) ∈ B := by
   classical
-  rw [CompleteLattice.prod_eq_inf, CompleteLattice.finite_product_eq_finset_image_inf]
-  exact inf_finsetInf_mem hinf hU hY _
+  rw [CompleteLattice.prod_eq_inf, CompleteLattice.finite_product_eq_finset_univ_inf]
+  exact Finset.inf_image Finset.univ a U ▸ inf_finsetInf_mem hinf hU hY _
 
 include hcpt hbasis in
 /-- For `F` Čech acyclic on `B`, sections of the cokernel `Q` of the chosen embedding `F ⟶ I` into
@@ -232,7 +232,8 @@ private lemma surjective_app_cokernel_π (hF : IsCechAcyclicOn B F) {Y : Opens X
     Function.Surjective ((cokernel.π (Injective.ι F)).hom.app (op Y)) := by
   intro s
   choose V hVB hxV hVY t ht using fun x : Y ↦
-    TopCat.Sheaf.exists_mem_lift_of_epi hbasis (cokernel.π (Injective.ι F)) hY s x.val x.property
+    TopCat.Sheaf.exists_mem_lift_of_epi (hbasis Y hY) (cokernel.π (Injective.ι F)) s x.val
+      x.property
   obtain ⟨c, hc⟩ := (hcpt Y hY).elim_finite_subcover (fun x : Y ↦ (V x : Set X))
     (fun x ↦ (V x).isOpen) (fun x hx ↦ Set.mem_iUnion.2 ⟨⟨x, hx⟩, hxV _⟩)
   -- an empty subcover only covers the empty open, over which every section vanishes

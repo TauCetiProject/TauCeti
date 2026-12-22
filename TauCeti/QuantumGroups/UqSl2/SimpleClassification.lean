@@ -51,7 +51,9 @@ theorem exists_linearEquiv_ladderModule (hq : IsGenericQuantumParameter q) :
   obtain ⟨μ, v, -, hv0, hk, he⟩ := exists_highest_weight_vector hq (V := V)
   have hv : v ∈ weightSpace q V μ := mem_weightSpace_iff.mpr hk
   obtain ⟨m, ε, rfl, hf, -⟩ := exists_eq_sign_mul_pow_of_highest_weight_vector hq hv hv0 he
-  have := LadderModule.isSimpleModule (m := m) (ε := ε) hq
+  have :=
+    LadderModule.isSimpleModule (m := m) (ε := ε)
+      (quantumFactorial_ne_zero hq _)
   have hne : LadderModule.lift hq hv he hf ≠ 0 := fun h0 => hv0 <| by
     rw [← LadderModule.lift_vec_zero hq hv he hf, h0, LinearMap.zero_apply]
   exact ⟨m, ε, ⟨LinearEquiv.ofBijective _ (LinearMap.bijective_of_ne_zero hne)⟩⟩

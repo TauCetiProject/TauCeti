@@ -6,15 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.EMetricSpace.Diam
+public import Mathlib.Topology.Instances.ENNReal.Lemmas
+public import Mathlib.Topology.Order.Compact
 
 /-!
-# Families at bounded distance from a point
+# Extended diameters of bounded families and compact sets
 
 A family at distance at most `R ≠ ⊤` from a point has range of finite diameter.
 
 ## Main results
 
 * `TauCeti.ediam_range_ne_top_of_edist_le`: the range of such a family has finite diameter.
+* `IsCompact.exists_mem_ediam_eq_edist`: a nonempty compact set attains its extended diameter.
 -/
 
 public section
@@ -35,3 +38,12 @@ theorem ediam_range_ne_top_of_edist_le {ι : Type*} {R : ℝ≥0∞} (hR : R ≠
   exact Metric.mem_closedEBall.2 (by rw [edist_comm]; exact hw i)
 
 end TauCeti
+
+/-- A nonempty compact set in a pseudoemetric space attains its extended diameter. -/
+theorem IsCompact.exists_mem_ediam_eq_edist {X : Type*} [PseudoEMetricSpace X] {s : Set X}
+    (hs : IsCompact s) (hne : s.Nonempty) :
+    ∃ x ∈ s, ∃ y ∈ s, Metric.ediam s = edist x y := by
+  obtain ⟨⟨x, y⟩, ⟨hx, hy⟩, hmax⟩ :=
+    (hs.prod hs).exists_isMaxOn (hne.prod hne) continuous_edist.continuousOn
+  refine ⟨x, hx, y, hy, le_antisymm ?_ (Metric.edist_le_ediam_of_mem hx hy)⟩
+  exact Metric.ediam_le fun u hu v hv ↦ @hmax (u, v) ⟨hu, hv⟩

@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Data.List.FinRange
+import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 
 /-!
@@ -32,10 +33,20 @@ evaluated on the directions.
 ## Main declarations
 
 * `TauCeti.iteratedFDerivAlong`: the iterated directional derivative along a list of directions.
-* `ContDiff.iteratedFDerivAlong`: differentiating a `C^n` map along `k` directions gives a map
-  which is `C^m` whenever `m + k ≤ n`.
+* `ContDiffAt.iteratedFDerivAlong`, `ContDiff.iteratedFDerivAlong`: differentiating a `C^n` map
+  along `k` directions gives a map which is `C^m` whenever `m + k ≤ n`.
 * `ContDiffOn.iteratedFDerivAlong`, `TauCeti.iteratedFDerivAlong_add_apply_of_isOpen`: the
   same smoothness, and additivity, for maps which are only `C^n` on an open set.
+* `ContDiffAt.eventually_hasDerivAt_deriv_slice_right_left`: near a point where a map on
+  `E × 𝕜 × F` is `C²`, its second partial derivative in the scalar middle variable is its
+  iterated directional derivative along `[(0, 1, 0), (0, 1, 0)]`.
+* `ContDiffAt.hasDerivAt_iteratedFDerivAlong_slice_left`,
+  `ContDiffOn.iterate_deriv_slice_left_eq_iteratedFDerivAlong`: for a map on `𝕜 × F`, partial
+  derivatives in the scalar first variable are iterated directional derivatives along `(1, 0)`.
+* `ContDiffAt.hasDerivAt_iteratedFDerivAlong_slice_right`,
+  `ContDiffAt.eventually_iteratedFDerivAlong_slice_right_eq`: for a map on `E × 𝕜`, partial
+  derivatives in the scalar second variable are iterated directional derivatives along `(0, 1)`,
+  and for a map on `E × F` the iterated directional derivatives of its slices are those of the map.
 * `TauCeti.tsupport_iteratedFDerivAlong_subset`, `HasCompactSupport.iteratedFDerivAlong`:
   differentiating along a list of directions does not enlarge `tsupport` and preserves compact
   support.
@@ -45,11 +56,15 @@ evaluated on the directions.
   `vs.length` continuous linear maps along `vs` vanishes.
 * `TauCeti.iteratedFDerivAlong_comp_of_hasFDerivAt`: the chain rule for an affine change of
   variables.
-* `List.Perm.iteratedFDerivAlong_eq`, `List.Perm.iteratedFDerivAlong_eq_of_contDiffAt`: reordering
-  the directions does not change the iterated directional derivative (over `ℝ` or `ℂ` for `C^k`
-  maps, and pointwise whenever `minSmoothness 𝕜 vs.length ≤ n`).
+* `List.Perm.iteratedFDerivAlong_eq`, `List.Perm.iteratedFDerivAlong_eq_of_contDiffAt`,
+  `ContDiffAt.iteratedFDerivAlong_append_comm`: reordering the directions does not change the
+  iterated directional derivative (over `ℝ` or `ℂ` for `C^k` maps, and pointwise whenever
+  `minSmoothness 𝕜 vs.length ≤ n`).
 * `TauCeti.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv`,
-  `ContDiffAt.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv`: comparison with `iteratedFDeriv`.
+  `ContDiffAt.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv`,
+  `ContDiffAt.norm_iteratedFDerivAlong_le`, `ContDiffAt.norm_iteratedFDerivAlong_prod_le`,
+  `ContDiffAt.norm_fderiv_fderiv_iteratedFDerivAlong_le`: comparison with `iteratedFDeriv` and its
+  norm bounds.
 * `ContDiffAt.iteratedFDeriv_comp_perm_of_minSmoothness`,
   `ContDiffAt.domDomCongr_iteratedFDeriv_of_minSmoothness`: symmetry of `iteratedFDeriv` at a
   point when `minSmoothness 𝕜 k ≤ n`.
@@ -151,16 +166,26 @@ theorem _root_.HasCompactSupport.iteratedFDerivAlong {f : E → F} (hf : HasComp
 
 variable {n : ℕ∞ω}
 
+/-- Differentiating a map which is `C^n` at `x` along `k` directions gives a map which is `C^m`
+at `x` whenever `m + k ≤ n`. -/
+theorem _root_.ContDiffAt.iteratedFDerivAlong {m : ℕ∞ω} {f : E → F} {x : E}
+    (hf : ContDiffAt 𝕜 n f x) (vs : List E) (hvs : m + vs.length ≤ n) :
+    ContDiffAt 𝕜 m (iteratedFDerivAlong 𝕜 vs f) x := by
+  induction vs generalizing m with
+  | nil =>
+    rw [iteratedFDerivAlong_nil]
+    exact hf.of_le (by simpa using hvs)
+  | cons v vs ih =>
+    rw [iteratedFDerivAlong_cons]
+    refine ((ih (m := m + 1) ?_).fderiv_right le_rfl).clm_apply contDiffAt_const
+    rwa [List.length_cons, Nat.cast_succ, add_comm (vs.length : ℕ∞ω), ← add_assoc] at hvs
+
 /-- Differentiating a map which is `C^n` on an open set `s` along `k` directions gives a map which
 is `C^m` on `s` whenever `m + k ≤ n`. -/
 theorem _root_.ContDiffOn.iteratedFDerivAlong {m : ℕ∞ω} {f : E → F} {s : Set E}
     (hf : ContDiffOn 𝕜 n f s) (hs : IsOpen s) (vs : List E) (hvs : m + vs.length ≤ n) :
-    ContDiffOn 𝕜 m (iteratedFDerivAlong 𝕜 vs f) s := by
-  induction vs generalizing m with
-  | nil => exact hf.of_le (by simpa using hvs)
-  | cons v vs ih =>
-    refine ((ih (m := m + 1) ?_).fderiv_of_isOpen hs le_rfl).clm_apply contDiffOn_const
-    rwa [List.length_cons, Nat.cast_succ, add_comm (vs.length : ℕ∞ω), ← add_assoc] at hvs
+    ContDiffOn 𝕜 m (iteratedFDerivAlong 𝕜 vs f) s :=
+  fun _ hx => ((hf.contDiffAt (hs.mem_nhds hx)).iteratedFDerivAlong vs hvs).contDiffWithinAt
 
 theorem _root_.ContDiffOn.differentiableOn_iteratedFDerivAlong {f : E → F} {s : Set E}
     (hf : ContDiffOn 𝕜 n f s) (hs : IsOpen s) (vs : List E) (hvs : vs.length < n) :
@@ -199,6 +224,91 @@ theorem _root_.ContDiff.iteratedFDerivAlong {m : ℕ∞ω} {f : E → F} (hf : C
 theorem _root_.ContDiff.differentiable_iteratedFDerivAlong {f : E → F} (hf : ContDiff 𝕜 n f)
     (vs : List E) (hvs : vs.length < n) : Differentiable 𝕜 (iteratedFDerivAlong 𝕜 vs f) :=
   differentiableOn_univ.1 (hf.contDiffOn.differentiableOn_iteratedFDerivAlong isOpen_univ vs hvs)
+
+/-- Near a point where `u` is `C²` on a triple product `E × 𝕜 × F`, the second partial derivative
+of `u` in its scalar middle variable is its iterated directional derivative along
+`[(0, 1, 0), (0, 1, 0)]`. -/
+theorem _root_.ContDiffAt.eventually_hasDerivAt_deriv_slice_right_left {u : E × 𝕜 × F → G}
+    {p : E × 𝕜 × F} (hu : ContDiffAt 𝕜 2 u p) :
+    ∀ᶠ q in 𝓝 p, HasDerivAt (deriv fun t ↦ u (q.1, t, q.2.2))
+      (iteratedFDerivAlong 𝕜 [(0, 1, 0), (0, 1, 0)] u q) q.2.1 := by
+  have hd : ∀ᶠ q in 𝓝 p, DifferentiableAt 𝕜 u q ∧
+      DifferentiableAt 𝕜 (iteratedFDerivAlong 𝕜 [(0, 1, 0)] u) q := by
+    filter_upwards [hu.eventually (by simp)] with q hq
+    exact ⟨hq.differentiableAt (by simp),
+      (hq.iteratedFDerivAlong (m := 1) _ (by norm_num)).differentiableAt one_ne_zero⟩
+  filter_upwards [hd, hd.eventually_nhds] with ⟨a, t, c⟩ ⟨_, hq⟩ hnear
+  rw [iteratedFDerivAlong_cons_apply]
+  refine (hasDerivAt_slice_right_left hq).congr_of_eventuallyEq ?_
+  filter_upwards [((by fun_prop : Continuous fun t' : 𝕜 ↦ (a, t', c)).tendsto t).eventually hnear]
+    with t' ht'
+  simpa using (hasDerivAt_slice_right_left ht'.1).deriv
+
+/-- Where `u : 𝕜 × F → G` is `C^n`, the partial derivative in the scalar first variable of its
+iterated directional derivative along `l`, `l.length < n`, is its iterated directional derivative
+along `(1, 0) :: l`. -/
+theorem _root_.ContDiffAt.hasDerivAt_iteratedFDerivAlong_slice_left {u : 𝕜 × F → G} {a : 𝕜}
+    {b : F} (hu : ContDiffAt 𝕜 n u (a, b)) (l : List (𝕜 × F)) (hl : l.length < n) :
+    HasDerivAt (fun s ↦ iteratedFDerivAlong 𝕜 l u (s, b))
+      (iteratedFDerivAlong 𝕜 ((1, 0) :: l) u (a, b)) a := by
+  rw [iteratedFDerivAlong_cons_apply]
+  refine hasDerivAt_slice_left ((hu.iteratedFDerivAlong (m := 1) l ?_).differentiableAt
+    one_ne_zero)
+  rw [add_comm]
+  exact_mod_cast ENat.add_one_natCast_le_withTop_of_lt hl
+
+/-- On an open set `U` on which `u : 𝕜 × F → G` is `C^n`, the `k`-th partial derivative of `u` in
+its scalar first variable, `k ≤ n`, is its iterated directional derivative along `k` copies of
+`(1, 0)`. -/
+theorem _root_.ContDiffOn.iterate_deriv_slice_left_eq_iteratedFDerivAlong {u : 𝕜 × F → G}
+    {U : Set (𝕜 × F)} (hu : ContDiffOn 𝕜 n u U) (hU : IsOpen U) {k : ℕ} (hk : k ≤ n) {a : 𝕜}
+    {b : F} (hab : (a, b) ∈ U) :
+    deriv^[k] (fun s ↦ u (s, b)) a = iteratedFDerivAlong 𝕜 (List.replicate k (1, 0)) u (a, b) := by
+  induction k generalizing a with
+  | zero => rfl
+  | succ k ih =>
+    have hk' : (k : ℕ∞ω) < n := lt_of_lt_of_le (by exact_mod_cast k.lt_succ_self) hk
+    have hev : deriv^[k] (fun s ↦ u (s, b)) =ᶠ[𝓝 a]
+        fun s ↦ iteratedFDerivAlong 𝕜 (List.replicate k (1, 0)) u (s, b) := by
+      filter_upwards [(continuous_id.prodMk continuous_const).continuousAt.preimage_mem_nhds
+        (hU.mem_nhds hab)] with s hs using ih hk'.le hs
+    rw [Function.iterate_succ_apply', hev.deriv_eq, List.replicate_succ]
+    exact ((hu.contDiffAt (hU.mem_nhds hab)).hasDerivAt_iteratedFDerivAlong_slice_left _
+      (by simpa using hk')).deriv
+
+/-- Where `u : E × 𝕜 → G` is `C^n`, the partial derivative in the scalar second variable of its
+iterated directional derivative along `l`, `l.length < n`, is its iterated directional derivative
+along `(0, 1) :: l`. -/
+theorem _root_.ContDiffAt.hasDerivAt_iteratedFDerivAlong_slice_right {u : E × 𝕜 → G} {a : E}
+    {b : 𝕜} (hu : ContDiffAt 𝕜 n u (a, b)) (l : List (E × 𝕜)) (hl : l.length < n) :
+    HasDerivAt (fun t ↦ iteratedFDerivAlong 𝕜 l u (a, t))
+      (iteratedFDerivAlong 𝕜 ((0, 1) :: l) u (a, b)) b := by
+  rw [iteratedFDerivAlong_cons_apply]
+  refine hasDerivAt_slice_right ((hu.iteratedFDerivAlong (m := 1) l ?_).differentiableAt
+    one_ne_zero)
+  rw [add_comm]
+  exact_mod_cast ENat.add_one_natCast_le_withTop_of_lt hl
+
+/-- Near a point where `u : E × F → G` is `C^n`, the iterated directional derivative along `l`,
+`l.length ≤ n`, of a slice `y ↦ u (a, y)` is the iterated directional derivative of `u` along the
+directions `(0, v)` for `v` in `l`. -/
+theorem _root_.ContDiffAt.eventually_iteratedFDerivAlong_slice_right_eq {u : E × F → G}
+    {p : E × F} (hu : ContDiffAt 𝕜 n u p) (l : List F) (hl : l.length ≤ n) :
+    ∀ᶠ q in 𝓝 p, iteratedFDerivAlong 𝕜 l (fun y ↦ u (q.1, y)) q.2 =
+      iteratedFDerivAlong 𝕜 (l.map fun v ↦ ((0 : E), v)) u q := by
+  induction l with
+  | nil => exact .of_forall fun _ ↦ rfl
+  | cons v l ih =>
+    have hlt : (l.length : ℕ∞ω) < n := lt_of_lt_of_le (by exact_mod_cast l.length.lt_succ_self) hl
+    filter_upwards [(ih hlt.le).eventually_nhds, (hu.of_le hl).eventually (by simp)]
+      with ⟨a, b⟩ hq hu'
+    have hd : DifferentiableAt 𝕜 (iteratedFDerivAlong 𝕜 (l.map fun v ↦ ((0 : E), v)) u) (a, b) :=
+      (hu'.iteratedFDerivAlong (m := 1) _ (by simp [add_comm])).differentiableAt one_ne_zero
+    have hev : iteratedFDerivAlong 𝕜 l (fun y ↦ u (a, y)) =ᶠ[𝓝 b]
+        fun y ↦ iteratedFDerivAlong 𝕜 (l.map fun v ↦ ((0 : E), v)) u (a, y) :=
+      ((continuous_const.prodMk continuous_id).tendsto' b (a, b) rfl).eventually hq
+    rw [iteratedFDerivAlong_cons_apply, hev.fderiv_eq, fderiv_slice_right hd, List.map_cons,
+      iteratedFDerivAlong_cons_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply]
 
 theorem iteratedFDerivAlong_add {f g : E → F} (hf : ContDiff 𝕜 n f) (hg : ContDiff 𝕜 n g)
     (vs : List E) (hvs : vs.length ≤ n) :
@@ -467,6 +577,56 @@ theorem iteratedFDerivAlong_ofFn_eq_iteratedFDeriv {f : E → F} {k : ℕ} (hf :
     (m : Fin k → E) (x : E) :
     iteratedFDerivAlong 𝕜 (List.ofFn m) f x = iteratedFDeriv 𝕜 k f x m :=
   hf.contDiffAt.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv le_rfl m
+
+/-- Exchanging two successive blocks of directions does not change the iterated directional
+derivative of a sufficiently smooth map. -/
+theorem _root_.ContDiffAt.iteratedFDerivAlong_append_comm {f : E → F} {x : E}
+    (hf : ContDiffAt 𝕜 n f x) (vs ws : List E)
+    (hvs : minSmoothness 𝕜 (vs ++ ws).length ≤ n) :
+    iteratedFDerivAlong 𝕜 (vs ++ ws) f x = iteratedFDerivAlong 𝕜 (ws ++ vs) f x :=
+  List.perm_append_comm.iteratedFDerivAlong_eq_of_contDiffAt hf hvs
+
+/-- An iterated directional derivative is bounded by the norm of the iterated Fréchet derivative
+times the product of the norms of the directions. -/
+theorem _root_.ContDiffAt.norm_iteratedFDerivAlong_le {f : E → F} {x : E}
+    (hf : ContDiffAt 𝕜 n f x) (vs : List E) (hvs : vs.length ≤ n) :
+    ‖iteratedFDerivAlong 𝕜 vs f x‖ ≤ ‖iteratedFDeriv 𝕜 vs.length f x‖ * (vs.map norm).prod := by
+  have heq := hf.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv hvs vs.get
+  rw [List.ofFn_get] at heq
+  rw [heq, ← List.ofFn_getElem_eq_map vs norm, List.prod_ofFn]
+  exact (iteratedFDeriv 𝕜 vs.length f x).le_opNorm vs.get
+
+/-- An iterated directional derivative along coordinate-axis directions `(u, 0)` and `(0, v)` on
+a product `E × F` is bounded by the norm of the iterated Fréchet derivative times the product of
+the norms of the directions. -/
+theorem _root_.ContDiffAt.norm_iteratedFDerivAlong_prod_le {f : E × F → G} {z : E × F}
+    (hf : ContDiffAt 𝕜 n f z) (vs : List (E ⊕ F)) (hvs : vs.length ≤ n) :
+    ‖iteratedFDerivAlong 𝕜 (vs.map (Sum.elim (·, 0) (0, ·))) f z‖ ≤
+      ‖iteratedFDeriv 𝕜 vs.length f z‖ * (vs.map (Sum.elim norm norm)).prod := by
+  have h := hf.norm_iteratedFDerivAlong_le (vs.map (Sum.elim (·, 0) (0, ·)))
+    (by rwa [List.length_map])
+  rw [List.length_map, List.map_map] at h
+  refine h.trans_eq ?_
+  congr 2
+  refine List.map_congr_left fun v _ => ?_
+  cases v <;> simp [Prod.norm_mk]
+
+/-- The second Fréchet derivative of `iteratedFDerivAlong 𝕜 vs f` at `x` has operator norm
+bounded by the norm of the `(vs.length + 2)`-th iterated Fréchet derivative times the product of
+the norms of `vs`. -/
+theorem _root_.ContDiffAt.norm_fderiv_fderiv_iteratedFDerivAlong_le {f : E → F} {x : E}
+    (hf : ContDiffAt 𝕜 n f x) (vs : List E) (hvs : ((vs.length + 2 : ℕ) : ℕ∞ω) ≤ n) :
+    ‖fderiv 𝕜 (fderiv 𝕜 (iteratedFDerivAlong 𝕜 vs f)) x‖ ≤
+      ‖iteratedFDeriv 𝕜 (vs.length + 2) f x‖ * (vs.map norm).prod := by
+  have hnonneg : 0 ≤ (vs.map norm).prod :=
+    List.prod_nonneg fun _ hr => by rcases List.mem_map.1 hr with ⟨_, _, rfl⟩; exact norm_nonneg _
+  refine ContinuousLinearMap.opNorm_le_bound₂ _ (mul_nonneg (norm_nonneg _) hnonneg) fun v w => ?_
+  have hlen : ((v :: w :: vs).length : ℕ∞ω) ≤ n := by
+    simpa only [List.length_cons, Nat.add_assoc] using hvs
+  rw [← hf.iteratedFDerivAlong_cons_cons_apply v w vs hlen]
+  have h := hf.norm_iteratedFDerivAlong_le (v :: w :: vs) hlen
+  simp only [List.length_cons, List.map_cons, List.prod_cons] at h
+  exact h.trans_eq (by ring)
 
 /-- If `f` has smoothness at least `minSmoothness 𝕜 k` at `x` (so `C^k` over `ℝ` or `ℂ`, and `C^ω`
 otherwise), then its `k`-th iterated derivative at `x` is symmetric under any permutation of its

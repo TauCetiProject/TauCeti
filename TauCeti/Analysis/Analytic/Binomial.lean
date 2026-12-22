@@ -7,9 +7,13 @@ module
 
 public import Mathlib.Analysis.Analytic.Binomial
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.RingTheory.PowerSeries.Binomial
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -34,7 +38,8 @@ of `1 / 2` is a square root of `1 + y` for `‖y‖ < 1`, in any Banach algebra 
 * `TauCeti.hasSum_multichoose_mul_geometric_of_abs_lt_one` — the multichoose binomial
   series on the open unit interval.
 * `TauCeti.hasSum_multichoose_mul_geometric_complex_of_norm_lt_one` — the complex-valued
-  multichoose binomial series on the open unit disk.
+  multichoose binomial series on the open unit disk, and
+  `TauCeti.hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one`, the same with sum `(1 - z) ^ (-r)`.
 * `TauCeti.hasSum_integral_mul_multichoose_mul_pow` — termwise integration over `[0, 1]` of the
   binomial series of `(1 - v t) ^ (-a)` against an integrable weight, when `‖v t‖ ≤ q < 1`.
 * `TauCeti.summable_multichoose_mul_geometric_iff_norm_lt_one` — exact summability of
@@ -43,23 +48,39 @@ of `1 / 2` is a square root of `1 + y` for `‖y‖ < 1`, in any Banach algebra 
   `‖Ring.multichoose w n‖ ≤ Ring.multichoose r n` for `‖w‖ ≤ r`.
 * `TauCeti.norm_eval_ascPochhammer_div_factorial_le` — norm bound
   `‖(ascPochhammer 𝕂 n).eval w / n !‖ ≤ Ring.multichoose r n` for `‖w‖ ≤ r`.
+* `TauCeti.norm_eval_ascPochhammer_div_factorial_sub_le` — Lipschitz bound
+  `‖(a)ₙ₊₁ / (n + 1)! - (b)ₙ₊₁ / (n + 1)!‖ ≤ Ring.multichoose (r + 1) n ‖a - b‖` for
+  `‖a‖, ‖b‖ ≤ r`.
 * `TauCeti.exists_abs_one_add_rpow_sub_sum_le` — the remainder of the real binomial series of
   `(1 + u) ^ r` after `K` terms is `O(|u| ^ K)` as `u → 0`.
 * `TauCeti.isBigO_one_add_cpow_sub_sum` — the remainder of the complex binomial series of
   `(1 + z) ^ c` after `K` terms is `O(z ^ K)` as `z → 0`.
+* `Complex.exists_norm_one_add_cpow_sub_sum_le_of_abs_arg_le` — the remainder of the series of
+  `(1 + u) ^ c` after `N` terms is at most `C * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re)`, with one
+  constant `C` for all `u` in a sector `|arg u| ≤ π - δ`, also beyond the disc of convergence.
+* `TauCeti.isBigO_one_add_pow_sub_one_add_mul` — the linear approximation to a natural power
+  has quadratic remainder near zero.
+* `TauCeti.exists_pos_eventually_cobounded_abs_re_one_sub_one_sub_inv_pow_le` — the
+  real part of the reciprocal-power expression decays quadratically in any fixed vertical strip.
 * `TauCeti.binomialSeries_radius_ge_one_of_normedRing` — the binomial series has radius at least
   `1` in every normed algebra over `ℝ` or `ℂ`.
 * `TauCeti.binomialSeries_sum_mul_binomialSeries_sum` — on the open unit ball of a Banach algebra,
   `(1 + y) ^ a * (1 + y) ^ b = (1 + y) ^ (a + b)` for the sums of the binomial series.
 * `TauCeti.binomialSeries_sum_natCast` — for a natural number `n` the binomial series sums to
   `(1 + y) ^ n`.
+* `Complex.summable_norm_and_hasSum_rescale_binomialSeries` — the rescaled formal binomial
+  series converges absolutely to the principal complex power.
+* `Real.hasSum_ringChoose_mul_pow` — `∑ₙ (a choose n) xⁿ = (1 + x) ^ a` for `|x| < 1`.
+* `Real.hasSum_ringChoose_two_mul_mul_pow_two_mul` — its even part,
+  `∑ₖ (a choose 2k) x²ᵏ = ((1 + x) ^ a + (1 - x) ^ a) / 2` for `|x| < 1`.
+* `Complex.hasSum_ringChoose_mul_pow` — `∑ₙ (a choose n) zⁿ = (1 + z) ^ a` on the open unit disk.
 * `TauCeti.differentiable_ringChoose` — the generalized binomial coefficient `Ring.choose r k` is
   an entire function of `r`.
 -/
 
 public section
 
-open Filter MeasureTheory Set Topology
+open Bornology Filter MeasureTheory Set Topology
 open scoped ENNReal NNReal
 
 namespace TauCeti
@@ -94,12 +115,26 @@ theorem norm_eval_ascPochhammer_div_factorial_le {𝕂 : Type*} [RCLike 𝕂]
   rw [div_eq_inv_mul, ← TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer]
   exact norm_multichoose_le_of_norm_le hr n
 
+/-- On the closed ball of radius `r`, `w ↦ (ascPochhammer 𝕂 (n + 1)).eval w / (n + 1)!` is
+Lipschitz with constant `Ring.multichoose (r + 1) n`: if `‖a‖ ≤ r` and `‖b‖ ≤ r`, then
+`‖(a)ₙ₊₁ / (n + 1)! - (b)ₙ₊₁ / (n + 1)!‖ ≤ Ring.multichoose (r + 1) n * ‖a - b‖`. -/
+theorem norm_eval_ascPochhammer_div_factorial_sub_le {𝕂 : Type*} [RCLike 𝕂]
+    {a b : 𝕂} {r : ℝ} (ha : ‖a‖ ≤ r) (hb : ‖b‖ ≤ r) (n : ℕ) :
+    ‖(ascPochhammer 𝕂 (n + 1)).eval a / ((n + 1).factorial : 𝕂) -
+        (ascPochhammer 𝕂 (n + 1)).eval b / ((n + 1).factorial : 𝕂)‖ ≤
+      Ring.multichoose (r + 1) n * ‖a - b‖ := by
+  have h := norm_ascPochhammer_eval_succ_sub_le n ha hb
+  rw [← sub_div, norm_div, RCLike.norm_natCast, div_le_iff₀ (by positivity),
+    TauCeti.Ring.multichoose_eq_inv_factorial_mul_eval_ascPochhammer, Nat.factorial_succ]
+  refine h.trans_eq ?_
+  push_cast
+  field_simp
+
 /-- The generalized multichoose power series sums to `(1 - x)⁻ʳ` when `|x| < 1`. -/
 theorem hasSum_multichoose_mul_geometric_of_abs_lt_one {r x : ℝ} (hx : |x| < 1) :
     HasSum (fun n : ℕ => Ring.multichoose r n * x ^ n) (1 / (1 - x) ^ r) := by
   have hmem : x ∈ Metric.eball (0 : ℝ) 1 := by
-    rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one,
-      Real.norm_eq_abs]
+    simpa [mem_eball_zero_iff, ← ofReal_norm, Real.norm_eq_abs] using hx
   simpa [Ring.multichoose_eq, mul_comm] using
     (Real.one_div_one_sub_rpow_hasFPowerSeriesOnBall_zero r).hasSum_sub hmem
 
@@ -109,9 +144,17 @@ theorem hasSum_multichoose_mul_geometric_complex_of_norm_lt_one {r z : ℂ}
     (hz : ‖z‖ < 1) :
     HasSum (fun n : ℕ => Ring.multichoose r n * z ^ n) (1 / (1 - z) ^ r) := by
   have hmem : z ∈ Metric.eball (0 : ℂ) 1 := by
-    rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one]
+    simpa [mem_eball_zero_iff, ← ofReal_norm] using hz
   simpa [Ring.multichoose_eq, mul_comm] using
     (Complex.one_div_one_sub_cpow_hasFPowerSeriesOnBall_zero r).hasSum_sub hmem
+
+/-- The generalized multichoose power series sums to `(1 - z) ^ (-r)` throughout the complex open
+unit disk; `hasSum_multichoose_mul_geometric_complex_of_norm_lt_one` with the sum written as a
+single principal power. -/
+theorem hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one {r z : ℂ} (hz : ‖z‖ < 1) :
+    HasSum (fun n : ℕ => Ring.multichoose r n * z ^ n) ((1 - z) ^ (-r)) := by
+  have h := hasSum_multichoose_mul_geometric_complex_of_norm_lt_one (r := r) hz
+  rwa [one_div, ← Complex.cpow_neg] at h
 
 /-- Termwise integration of the binomial series `(1 - v)^{-a} = ∑ₙ (a)ₙ / n! vⁿ` against a weight
 `w` integrable on `[0, 1]`, when `v` is continuous on `[0, 1]` and bounded there by `q < 1`. -/
@@ -139,10 +182,8 @@ theorem hasSum_integral_mul_multichoose_mul_pow (a : ℂ) {w v : ℝ → ℂ}
   · simp_rw [tsum_mul_left]
     exact hw.norm.mul_const _
   · rw [uIoc_of_le zero_le_one] at ht
-    have h := hasSum_multichoose_mul_geometric_complex_of_norm_lt_one (r := a)
-      ((hvq t ht).trans_lt hq)
-    rw [one_div, ← Complex.cpow_neg] at h
-    exact h.mul_left (w t)
+    exact (hasSum_multichoose_mul_pow_cpow_neg_of_norm_lt_one ((hvq t ht).trans_lt hq)).mul_left
+      (w t)
 
 /-- For positive real `r`, the generalized multichoose power series is unconditionally summable
 at a real or complex argument `q` exactly when `q` lies in the open unit ball. -/
@@ -200,6 +241,38 @@ theorem isBigO_one_add_cpow_sub_sum (c : ℂ) (K : ℕ) :
     |>.trans hpow).congr_left fun z ↦ ?_
   simp only [zero_add, FormalMultilinearSeries.partialSum, binomialSeries_apply, List.ofFn_const,
     List.prod_replicate, smul_eq_mul, mul_comm]
+
+/-- The first-order binomial approximation to `(1 + z) ^ n` has remainder `O(z ^ 2)` as
+`z → 0`. -/
+theorem isBigO_one_add_pow_sub_one_add_mul (n : ℕ) :
+    (fun z : ℂ ↦ (1 + z) ^ n - (1 + (n : ℂ) * z)) =O[𝓝 0] fun z ↦ z ^ 2 := by
+  simpa [Complex.cpow_natCast, Finset.sum_range_succ, Ring.choose_zero_right,
+    Ring.choose_one_right] using isBigO_one_add_cpow_sub_sum (n : ℂ) 2
+
+/-- For a complex variable with `|z.re| ≤ B`, the real part of `1 - (1 - z⁻¹) ^ n` is bounded
+by `A / ‖z‖ ^ 2` outside a bounded set, for some `A > 0`. -/
+theorem exists_pos_eventually_cobounded_abs_re_one_sub_one_sub_inv_pow_le (n : ℕ) (B : ℝ) :
+    ∃ A : ℝ, 0 < A ∧ ∀ᶠ ρ : ℂ in cobounded ℂ,
+      |ρ.re| ≤ B → |(1 - (1 - ρ⁻¹) ^ n).re| ≤ A / ‖ρ‖ ^ 2 := by
+  have hinv : Tendsto (fun ρ : ℂ ↦ -ρ⁻¹) (cobounded ℂ) (𝓝 0) := by
+    simpa only [neg_zero] using (tendsto_inv₀_cobounded (α := ℂ)).neg
+  obtain ⟨C, hC, hrem⟩ := ((isBigO_one_add_pow_sub_one_add_mul n).comp_tendsto hinv).exists_pos
+  refine ⟨(n : ℝ) * max B 0 + C, by positivity, ?_⟩
+  filter_upwards [hrem.bound] with ρ hremρ hρ
+  have hsign : (1 + -ρ⁻¹) ^ n - (1 + (n : ℂ) * -ρ⁻¹) =
+      -(1 - (1 - ρ⁻¹) ^ n - (n : ℂ) * ρ⁻¹) := by ring
+  have herror : ‖1 - (1 - ρ⁻¹) ^ n - (n : ℂ) * ρ⁻¹‖ ≤ C / ‖ρ‖ ^ 2 := by
+    simpa only [Function.comp_def, hsign, norm_neg, norm_pow, norm_inv, inv_pow,
+      div_eq_mul_inv] using hremρ
+  have hlinear : |(n : ℝ) * ρ⁻¹.re| ≤ ((n : ℝ) * max B 0) / ‖ρ‖ ^ 2 := by
+    simpa only [abs_mul, Nat.abs_cast, mul_div_assoc'] using
+      mul_le_mul_of_nonneg_left
+        (Complex.abs_inv_re_le_div_norm_sq (hρ.trans (le_max_left _ _))) (Nat.cast_nonneg n)
+  have hsplit : (1 - (1 - ρ⁻¹) ^ n).re =
+      (n : ℝ) * ρ⁻¹.re + (1 - (1 - ρ⁻¹) ^ n - (n : ℂ) * ρ⁻¹).re := by
+    simp [Complex.sub_re, Complex.mul_re]
+  rw [hsplit, add_div]
+  exact (abs_add_le _ _).trans (add_le_add hlinear ((Complex.abs_re_le_norm _).trans herror))
 
 section NormedAlgebra
 
@@ -278,5 +351,124 @@ theorem differentiable_ringChoose {𝕜 : Type*} [NontriviallyNormedField 𝕜] 
   exact (Polynomial.differentiable _).const_mul _
 
 end TauCeti
+
+namespace Real
+
+/-- **The real binomial series**: `∑ₙ (a choose n) xⁿ = (1 + x) ^ a` for every real `a` and
+`|x| < 1`. -/
+theorem hasSum_ringChoose_mul_pow (a : ℝ) {x : ℝ} (hx : |x| < 1) :
+    HasSum (fun n : ℕ => Ring.choose a n * x ^ n) ((1 + x) ^ a) := by
+  have h := (one_add_rpow_hasFPowerSeriesOnBall_zero (a := a)).hasSum (y := x)
+    (by rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one,
+      Real.norm_eq_abs])
+  simpa only [zero_add, _root_.binomialSeries_apply, List.ofFn_const, List.prod_replicate,
+    smul_eq_mul] using h
+
+/-- **The even part of the real binomial series**:
+`∑ₖ (a choose 2k) x²ᵏ = ((1 + x) ^ a + (1 - x) ^ a) / 2` for every real `a` and `|x| < 1`. -/
+theorem hasSum_ringChoose_two_mul_mul_pow_two_mul (a : ℝ) {x : ℝ} (hx : |x| < 1) :
+    HasSum (fun k : ℕ => Ring.choose a (2 * k) * x ^ (2 * k))
+      (((1 + x) ^ a + (1 - x) ^ a) / 2) := by
+  have h := ((hasSum_ringChoose_mul_pow a hx).add
+    (hasSum_ringChoose_mul_pow a (x := -x) (by rwa [abs_neg]))).div_const 2
+  rw [← sub_eq_add_neg] at h
+  -- The odd terms of `(1 + x) ^ a` and `(1 - x) ^ a` cancel.
+  rw [← (mul_right_injective₀ (two_ne_zero' ℕ)).hasSum_iff] at h
+  · convert h using 2 with k
+    rw [Function.comp_apply, (even_two_mul k).neg_pow]
+    ring
+  · intro n hn
+    rcases Nat.even_or_odd' n with ⟨k, rfl | rfl⟩
+    · exact absurd ⟨k, rfl⟩ hn
+    · rw [(odd_two_mul_add_one k).neg_pow]
+      ring
+
+end Real
+
+namespace Complex
+
+/-- The rescaled formal binomial series converges absolutely to the principal complex power
+`(1 - h * ζ) ^ a` whenever `‖h * ζ‖ < 1`. -/
+theorem summable_norm_and_hasSum_rescale_binomialSeries (a : ℂ) {h ζ : ℂ} (hζ : ‖h * ζ‖ < 1) :
+    Summable (fun n => ‖PowerSeries.coeff n
+      (PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ a)) * h ^ n‖) ∧
+      HasSum (fun n => PowerSeries.coeff n
+        (PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ a)) * h ^ n) ((1 - h * ζ) ^ a) := by
+  have hF := Complex.one_add_cpow_hasFPowerSeriesOnBall_zero (a := a)
+  have hmem : -(h * ζ) ∈ Metric.eball (0 : ℂ) 1 := by
+    simpa only [mem_eball_zero_iff, ← ofReal_norm, ENNReal.ofReal_lt_one, norm_neg] using hζ
+  have hterm (n : ℕ) : _root_.binomialSeries ℂ a n (fun _ => -(h * ζ)) =
+      PowerSeries.coeff n (PowerSeries.rescale (-ζ) (PowerSeries.binomialSeries ℂ a)) * h ^ n := by
+    simp only [_root_.binomialSeries_apply, List.ofFn_const, List.prod_replicate,
+      PowerSeries.coeff_rescale, PowerSeries.binomialSeries_coeff, smul_eq_mul]
+    rw [neg_pow, neg_pow, mul_pow]
+    ring
+  refine ⟨?_, ?_⟩
+  · simpa only [hterm] using (_root_.binomialSeries ℂ a).summable_norm_apply
+      (Metric.eball_subset_eball hF.r_le hmem)
+  · have := hF.hasSum hmem
+    rw [zero_add, ← sub_eq_add_neg] at this
+    simpa only [hterm] using this
+
+/-- **The complex binomial series**: `∑ₙ (a choose n) zⁿ = (1 + z) ^ a` for the principal power,
+for every complex `a` and `‖z‖ < 1`. -/
+theorem hasSum_ringChoose_mul_pow (a : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
+    HasSum (fun n : ℕ => Ring.choose a n * z ^ n) ((1 + z) ^ a) := by
+  have h := (one_add_cpow_hasFPowerSeriesOnBall_zero (a := a)).hasSum (y := z)
+    (by rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one])
+  simpa only [zero_add, _root_.binomialSeries_apply, List.ofFn_const, List.prod_replicate,
+    smul_eq_mul] using h
+
+/-- **The binomial remainder on a sector.** For `δ > 0`, the remainder of the binomial series of
+`(1 + u)^c` after `N` terms is at most a constant times `|u|^N (1 + |u|)^{max 0 (Re c)}`, for all
+`u` with `|arg u| ≤ π - δ`, whether or not the series converges at `u`. -/
+theorem exists_norm_one_add_cpow_sub_sum_le_of_abs_arg_le (c : ℂ) (N : ℕ) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ C, 0 ≤ C ∧ ∀ u : ℂ, |arg u| ≤ Real.pi - δ →
+      ‖(1 + u) ^ c - ∑ k ∈ Finset.range N, Ring.choose c k * u ^ k‖ ≤
+        C * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re) := by
+  obtain ⟨A, hA, hAb⟩ := (TauCeti.isBigO_one_add_cpow_sub_sum c N).exists_nonneg
+  obtain ⟨ε, hε, hεA⟩ := Metric.eventually_nhds_iff.1 hAb.bound
+  set B := |Real.exp (Real.pi * |c.im|) * Real.sin (δ / 2) ^ min 0 c.re|
+  set D := ∑ k ∈ Finset.range N, ‖Ring.choose c k‖ * ε⁻¹ ^ (N - k)
+  refine ⟨A + (B * ε⁻¹ ^ N + D), by positivity, fun u hu ↦ ?_⟩
+  have hW : 1 ≤ (1 + ‖u‖) ^ max 0 c.re :=
+    Real.one_le_rpow (by linarith [norm_nonneg u]) (le_max_left _ _)
+  rcases lt_or_ge ‖u‖ ε with hlt | hge
+  · calc _ ≤ A * ‖u ^ N‖ := hεA (by simpa using hlt)
+      _ = A * (‖u‖ ^ N * 1) := by rw [norm_pow, mul_one]
+      _ ≤ _ := by
+        gcongr
+        exact le_add_of_nonneg_right (by positivity)
+  · -- for `|u| ≥ ε` every lower power of `|u|` is at most a constant times `|u|^N`
+    have hpow {k : ℕ} (hk : k ≤ N) : ‖u‖ ^ k ≤ ε⁻¹ ^ (N - k) * ‖u‖ ^ N := by
+      have h : 1 ≤ (ε⁻¹ * ‖u‖) ^ (N - k) := one_le_pow₀ (by
+        rw [inv_mul_eq_div]
+        exact (one_le_div hε).2 hge)
+      calc ‖u‖ ^ k ≤ (ε⁻¹ * ‖u‖) ^ (N - k) * ‖u‖ ^ k := le_mul_of_one_le_left (by positivity) h
+        _ = ε⁻¹ ^ (N - k) * ‖u‖ ^ N := by rw [mul_pow, mul_assoc, ← pow_add, Nat.sub_add_cancel hk]
+    have hmain : ‖(1 + u) ^ c‖ ≤ B * ε⁻¹ ^ N * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re) := by
+      calc ‖(1 + u) ^ c‖ ≤ B * (1 + ‖u‖) ^ max 0 c.re := by
+            refine (norm_one_add_cpow_le_of_abs_arg_le hδ hu c).trans ?_
+            gcongr
+            exact le_abs_self _
+        _ ≤ B * (1 + ‖u‖) ^ max 0 c.re * (ε⁻¹ ^ N * ‖u‖ ^ N) :=
+            le_mul_of_one_le_right (by positivity) (by simpa using hpow N.zero_le)
+        _ = _ := by ring
+    have hsum : ‖∑ k ∈ Finset.range N, Ring.choose c k * u ^ k‖ ≤
+        D * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re) := by
+      rw [Finset.sum_mul]
+      refine norm_sum_le_of_le _ fun k hk ↦ ?_
+      rw [norm_mul, norm_pow, mul_assoc]
+      gcongr
+      calc ‖u‖ ^ k ≤ ε⁻¹ ^ (N - k) * ‖u‖ ^ N := hpow (Finset.mem_range.1 hk).le
+        _ ≤ ε⁻¹ ^ (N - k) * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re) := by
+            gcongr
+            exact le_mul_of_one_le_right (by positivity) hW
+    calc _ ≤ B * ε⁻¹ ^ N * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re) +
+          D * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re) := (norm_sub_le _ _).trans (add_le_add hmain hsum)
+      _ = (B * ε⁻¹ ^ N + D) * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hA) (by positivity)
+
+end Complex
 
 end

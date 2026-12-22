@@ -9,7 +9,10 @@ public import TauCeti.Analysis.Normed.Operator.Mul
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Hyperregular
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ModelSpace
 public import TauCeti.Geometry.Symplectic.Cotangent.SignConvention
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # Hamilton's equations on the cotangent bundle of a normed space
@@ -103,7 +106,7 @@ theorem symplecticForm_hamiltonianVectorField_comp_modelSpaceDiffeomorph
     rwa [mfderiv_modelSpaceDiffeomorph, SymplecticForm.hamiltonianVectorField_constSmooth] at key
   · have hd : ¬MDifferentiableAt (𝓘(ℝ, E).prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ)
         (h ∘ modelSpaceDiffeomorph E) z := by
-      rwa [(modelSpaceDiffeomorph E).mdifferentiableAt_comp_diffeomorph_iff (by simp),
+      rwa [((modelSpaceDiffeomorph E).isLocalDiffeomorph z).mdifferentiableAt_comp_iff (by simp),
         mdifferentiableAt_iff_differentiableAt]
     rw [SmoothTwoForm.hamiltonianVectorField_eq_zero_of_not_mdifferentiableAt hd]
     exact ((SymplecticForm.hamiltonianVectorField_eq_zero_iff _ _ _).2

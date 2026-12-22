@@ -25,9 +25,13 @@ holds with any localization of `Hⁿ(X, M)` at the powers of `f` in place of `H�
 (`Scheme.Modules.cohomologyWithSupportSuccComplBasicOpenLinearEquivOfIsLocalizedModule`).
 For the structure sheaf on an affine scheme, in degree one, this is
 `H¹_{V(f)}(X, 𝒪) ≅ Γ(X, 𝒪)_f / Γ(X, 𝒪)`
-(`AlgebraicGeometry.Scheme.Modules.cohomologyWithSupportOneComplBasicOpenUnitLinearEquiv`). For the
+(`AlgebraicGeometry.Scheme.Modules.cohomologyWithSupportOneComplBasicOpenUnitLinearEquiv`), and for
+`X = Spec A` with any localization `B` of `A` away from `f` in place of `Γ(X, 𝒪)_f` it is `B / A`
+(`AlgebraicGeometry.Scheme.Modules.cohomologyWithSupportOneComplBasicOpenSpecUnitAddEquiv`). For the
 affine line `Spec R[t]` with `Z` the origin this is `R[t, t⁻¹] / R[t]`
-(`TauCeti/Examples/AlgebraicGeometry/Cohomology/Support/DegreeOne.lean`).
+(`TauCeti/Examples/AlgebraicGeometry/Cohomology/Support/DegreeOne.lean`), and for a discrete
+valuation ring `R` with `f` a uniformizer it is `K / R` for the fraction field `K`
+(`TauCeti/Examples/AlgebraicGeometry/Cohomology/Support/DVR.lean`).
 
 ## Main declarations
 
@@ -38,8 +42,15 @@ affine line `Spec R[t]` with `Z` the origin this is `R[t, t⁻¹] / R[t]`
   on a quasi-compact quasi-separated scheme with `H^{n+1}(X, M) = 0`,
   `H^{n+1}_{V(f)}(X, M) ≅ N / Hⁿ(X, M)` for a localization `Hⁿ(X, M) → N` at the powers of `f`,
   with the specialization `cohomologyWithSupportSuccComplBasicOpenLinearEquiv` (`N = Hⁿ(X, M)_f`).
+* `AlgebraicGeometry.Scheme.Modules.exists_pow_smul_eq_zero_cohomologyWithSupport`: on any
+  scheme, cohomology with supports in `Z ⊆ V(f)` of a quasi-coherent sheaf, on a quasi-compact
+  quasi-separated open `W` with `W ∖ Z` quasi-compact, is `f`-power torsion. Its input is
+  `AlgebraicGeometry.Scheme.Modules.exists_cohomologyOnResLinear_eq_pow_smul`: a power of `f`
+  times a class on `W ∖ Z` is a restriction from `W`.
 * `AlgebraicGeometry.Scheme.Modules.cohomologyWithSupportOneComplBasicOpenUnitLinearEquiv`: on an
   affine scheme, `H¹_{V(f)}(X, 𝒪) ≅ Γ(X, 𝒪)_f / Γ(X, 𝒪)`.
+* `AlgebraicGeometry.Scheme.Modules.cohomologyWithSupportOneComplBasicOpenSpecUnitAddEquiv`: for a
+  localization `B` of a commutative ring `A` away from `f`, `H¹_{V(f)}(Spec A, 𝒪) ≅ B / A`.
 
 ## References
 
@@ -114,7 +125,7 @@ theorem map_range_cohomologyOnComplComplBasicOpenLinearEquiv :
       (M.cohomologyOnComplComplBasicOpenLinearEquiv f g).toLinearMap = LinearMap.range g := by
   rw [← LinearMap.range_comp]
   refine congrArg LinearMap.range (LinearMap.ext fun x ↦ ?_)
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, cohomologyOnResLinear_apply,
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, cohomologyOnResLinear_apply,
     cohomologyOnComplComplBasicOpenLinearEquiv_cohomologyOnRes]
 
 variable [Subsingleton (cohomologyOn M (n + 1) ⊤)]
@@ -138,7 +149,7 @@ lemma cohomologyWithSupportSuccComplBasicOpenLinearEquivOfIsLocalizedModule_coho
       Submodule.Quotient.mk (M.cohomologyOnComplComplBasicOpenLinearEquiv f g x) := by
   rw [cohomologyWithSupportSuccComplBasicOpenLinearEquivOfIsLocalizedModule,
     LinearEquiv.trans_apply, cohomologyWithSupportSuccLinearEquiv_symm_cohomologyWithSupportδ,
-    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_coe]
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
 
 /-- The identification of `H^{n+1}_{V(f)}(X, M)` with `N / g(Hⁿ(X, M))` sends the class of an
 element of `N` back to the image under the connecting map of the corresponding class on `D(f)`. -/
@@ -191,6 +202,75 @@ lemma cohomologyWithSupportSuccComplBasicOpenLinearEquiv_cohomologyWithSupportδ
     _ x
 
 end QuasiCompactQuasiSeparated
+
+section Torsion
+
+variable {f} [M.IsQuasicoherent] {Z : Closeds X} {W : X.Opens}
+
+/-- Let `M` be a quasi-coherent sheaf, `Z` a closed subset and `W` a quasi-compact quasi-separated
+open with `W ∖ Z` quasi-compact. If the global function `f` vanishes on `Z`, that is
+`D(f) ⊆ X ∖ Z`, then every class on `W ∖ Z`, multiplied by a suitable power of `f`, is the
+restriction of a class on `W`. -/
+theorem exists_cohomologyOnResLinear_eq_pow_smul (hW : IsCompact (W : Set X))
+    (hW' : IsQuasiSeparated (W : Set X)) (hWZ : IsCompact ((W ⊓ Z.compl : X.Opens) : Set X))
+    (hf : X.basicOpen f ≤ Z.compl) {q : ℕ} (z : cohomologyOn M q (W ⊓ Z.compl)) :
+    ∃ (n : ℕ) (w : cohomologyOn M q W),
+      cohomologyOnResLinear M q (inf_le_left : W ⊓ Z.compl ≤ W) w = f ^ n • z := by
+  have hWf : W ⊓ X.basicOpen f ≤ W ⊓ Z.compl := inf_le_inf_left _ hf
+  -- both restrictions to `W ⊓ D(f)` are localizations at the powers of `f`
+  have := isLocalizedModule_cohomologyOnResLinear_inf_basicOpen M f hW hW'
+    (inf_le_left : W ⊓ X.basicOpen f ≤ W) rfl q
+  have := isLocalizedModule_cohomologyOnResLinear_inf_basicOpen M f hWZ
+    (hW'.of_subset inf_le_left) hWf (by rw [inf_assoc, inf_eq_right.2 hf]) q
+  -- on `W ⊓ D(f)`, some `f ^ m • z` is the restriction of a class `w` on `W`
+  obtain ⟨⟨w, ⟨_, m, rfl⟩⟩, hw⟩ := IsLocalizedModule.surj (.powers f)
+    (cohomologyOnResLinear M q (inf_le_left : W ⊓ X.basicOpen f ≤ W))
+    (cohomologyOnResLinear M q hWf z)
+  -- restricting from `W` to `W ⊓ D(f)` factors through `W ⊓ Zᶜ`
+  have hres : cohomologyOnResLinear M q (inf_le_left : W ⊓ X.basicOpen f ≤ W) w =
+      cohomologyOnResLinear M q hWf (cohomologyOnResLinear M q inf_le_left w) :=
+    by simp only [cohomologyOnResLinear_apply, cohomologyOnRes_comp_apply]
+  rw [_root_.Submonoid.smul_def, ← _root_.map_smul, hres] at hw
+  -- so the two classes on `W ⊓ Zᶜ` agree after multiplication by a further power of `f`
+  obtain ⟨⟨_, l, rfl⟩, hl⟩ := IsLocalizedModule.exists_of_eq (S := .powers f) hw
+  simp only [_root_.Submonoid.smul_def] at hl
+  exact ⟨l + m, f ^ l • w, by rw [_root_.map_smul, ← hl, pow_add, mul_smul]⟩
+
+/-- **Cohomology with supports is torsion.** Let `M` be a quasi-coherent sheaf on a scheme `X`,
+`Z` a closed subset, and `W` a quasi-compact quasi-separated open with `W ∖ Z` quasi-compact. If
+the global function `f` vanishes on `Z`, that is `D(f) ⊆ X ∖ Z`, then every class in
+`H^q_Z(W, M)` is killed by a power of `f`. -/
+theorem exists_pow_smul_eq_zero_cohomologyWithSupport (hW : IsCompact (W : Set X))
+    (hW' : IsQuasiSeparated (W : Set X)) (hWZ : IsCompact ((W ⊓ Z.compl : X.Opens) : Set X))
+    (hf : X.basicOpen f ≤ Z.compl) {q : ℕ} (x : M.cohomologyWithSupport Z W q) :
+    ∃ n : ℕ, f ^ n • x = 0 := by
+  have hWf : W ⊓ X.basicOpen f ≤ W ⊓ Z.compl := inf_le_inf_left _ hf
+  -- the image of `x` in `H^q(W, M)` vanishes on `W ⊓ D(f) ⊆ W ∖ Z`, so a power of `f` kills it
+  have hy : cohomologyOnResLinear M q (inf_le_left : W ⊓ X.basicOpen f ≤ W)
+      (M.cohomologyWithSupportToCohomologyOn Z W q x) = 0 := by
+    rw [cohomologyOnResLinear_apply, ← cohomologyOnRes_comp_apply M q hWf inf_le_left,
+      ← cohomologyOnResLinear_apply M q (inf_le_left : W ⊓ Z.compl ≤ W),
+      (exact_cohomologyWithSupportToCohomologyOn_cohomologyOnResLinear M Z W q).apply_apply_eq_zero,
+      map_zero]
+  have := isLocalizedModule_cohomologyOnResLinear_inf_basicOpen M f hW hW'
+    (inf_le_left : W ⊓ X.basicOpen f ≤ W) rfl q
+  obtain ⟨⟨_, k, rfl⟩, hk⟩ := (IsLocalizedModule.eq_zero_iff (.powers f)
+    (cohomologyOnResLinear M q (inf_le_left : W ⊓ X.basicOpen f ≤ W))).1 hy
+  rw [_root_.Submonoid.smul_def, ← _root_.map_smul] at hk
+  rcases q with _ | q₀
+  · exact ⟨k, M.cohomologyWithSupportToCohomologyOn_zero_injective Z W
+      (hk.trans (map_zero _).symm)⟩
+  -- in positive degree, `f ^ k • x` is the boundary of a class `z` on `W ∖ Z`; some `f ^ n • z`
+  -- is a restriction from `W`, so its boundary vanishes
+  obtain ⟨z, hz⟩ := (exact_cohomologyWithSupportδ_cohomologyWithSupportToCohomologyOn M Z W
+    (add_comm 1 q₀) _).1 hk
+  obtain ⟨n, w, hw⟩ := M.exists_cohomologyOnResLinear_eq_pow_smul hW hW' hWZ hf z
+  refine ⟨n + k, ?_⟩
+  rw [pow_add, mul_smul, ← hz, ← _root_.map_smul, ← hw,
+    (exact_cohomologyOnResLinear_cohomologyWithSupportδ M Z W
+      (add_comm 1 q₀)).apply_apply_eq_zero]
+
+end Torsion
 
 /-- A localization `Γ(X, 𝒪) → A` of the global functions, composed with the identification of
 `H⁰(⊤, 𝒪_X)` with the global sections of `𝒪_X`, is a localization of `H⁰(⊤, 𝒪_X)`. This is
@@ -245,3 +325,71 @@ lemma cohomologyWithSupportOneComplBasicOpenUnitLinearEquiv_symm_mk (y : Localiz
     LinearEquiv.apply_symm_apply]
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme
+
+variable {A : Type u} [CommRing A] (f : A) (B : Type*) [CommRing B] [Algebra A B]
+  [IsLocalization.Away f B]
+
+/-- The ring isomorphism `Γ(Spec A, 𝒪) ≅ A` sends the localization of the global functions at `f`
+to any localization `B` of `A` away from `f`. -/
+noncomputable def localizationAwayΓSpecRingEquiv :
+    Localization.Away ((ΓSpecIso (.of A)).inv f) ≃+* B :=
+  IsLocalization.ringEquivOfRingEquiv _ _ (ΓSpecIso (.of A)).commRingCatIsoToRingEquiv
+    (show (Submonoid.powers ((ΓSpecIso (.of A)).inv f)).map _ = Submonoid.powers f by
+      rw [Submonoid.map_powers]
+      exact congrArg Submonoid.powers ((ΓSpecIso (.of A)).inv_hom_id_apply f))
+
+/-- `localizationAwayΓSpecRingEquiv` is compatible with the identification `Γ(Spec A, 𝒪) ≅ A`. -/
+lemma localizationAwayΓSpecRingEquiv_algebraMap (a : Γ(Spec (.of A), ⊤)) :
+    localizationAwayΓSpecRingEquiv f B (algebraMap _ _ a) =
+      algebraMap A B ((ΓSpecIso (.of A)).hom a) :=
+  IsLocalization.ringEquivOfRingEquiv_eq _ a
+
+/-- `localizationAwayΓSpecRingEquiv` carries the image of `Γ(Spec A, 𝒪)` onto the image of `A`. -/
+lemma map_range_localizationAwayΓSpecRingEquiv :
+    (LinearMap.range (Algebra.linearMap Γ(Spec (.of A), ⊤)
+        (Localization.Away ((ΓSpecIso (.of A)).inv f)))).toAddSubgroup.map
+        (localizationAwayΓSpecRingEquiv f B).toAddEquiv.toAddMonoidHom =
+      (algebraMap A B).toAddMonoidHom.range := by
+  ext y
+  simp only [AddSubgroup.mem_map, Submodule.mem_toAddSubgroup, LinearMap.mem_range,
+    Algebra.linearMap_apply, AddMonoidHom.mem_range]
+  constructor
+  · rintro ⟨_, ⟨a, rfl⟩, rfl⟩
+    exact ⟨(ΓSpecIso (.of A)).hom a, (localizationAwayΓSpecRingEquiv_algebraMap f B a).symm⟩
+  · rintro ⟨r, rfl⟩
+    refine ⟨_, ⟨(ΓSpecIso (.of A)).inv r, rfl⟩, ?_⟩
+    refine (localizationAwayΓSpecRingEquiv_algebraMap f B _).trans ?_
+    exact congrArg _ ((ΓSpecIso (.of A)).inv_hom_id_apply r)
+
+namespace Modules
+
+/-- **Local cohomology of the structure sheaf of `Spec A` in degree one along `V(f)`.** For a
+localization `B` of a commutative ring `A` away from `f`, `H¹_{V(f)}(Spec A, 𝒪)` is the quotient
+`B / A` of `B` by the image of `A`. -/
+noncomputable def cohomologyWithSupportOneComplBasicOpenSpecUnitAddEquiv :
+    (unit (Spec (.of A))).cohomologyWithSupport
+        ((Spec (.of A)).basicOpen ((ΓSpecIso (.of A)).inv f)).compl ⊤ 1 ≃+
+      B ⧸ (algebraMap A B).toAddMonoidHom.range :=
+  (cohomologyWithSupportOneComplBasicOpenUnitLinearEquiv _ _).toAddEquiv.trans
+    (QuotientAddGroup.congr _ _ (localizationAwayΓSpecRingEquiv f B).toAddEquiv
+      (map_range_localizationAwayΓSpecRingEquiv f B))
+
+/-- The identification of `H¹_{V(f)}(Spec A, 𝒪)` with `B / A` sends the class of an element of `B`
+back through `localizationAwayΓSpecRingEquiv` to
+`H¹_{V(f)}(Spec A, 𝒪) ≅ Γ(Spec A, 𝒪)_f / Γ(Spec A, 𝒪)`. -/
+lemma cohomologyWithSupportOneComplBasicOpenSpecUnitAddEquiv_symm_mk (y : B) :
+    (cohomologyWithSupportOneComplBasicOpenSpecUnitAddEquiv f B).symm (QuotientAddGroup.mk y) =
+      (cohomologyWithSupportOneComplBasicOpenUnitLinearEquiv _ _).symm
+        (Submodule.Quotient.mk ((localizationAwayΓSpecRingEquiv f B).symm y)) :=
+  -- `rfl` rather than `rw [AddEquiv.symm_trans_apply, QuotientAddGroup.congr_symm,
+  -- QuotientAddGroup.congr_mk]`: the definition composes an equivalence of `Submodule` quotients
+  -- with one of `AddSubgroup` quotients, and the two quotient types (and `Submodule.Quotient.mk`
+  -- and `QuotientAddGroup.mk`) agree only definitionally, so after unfolding the definition the
+  -- goal is not type-correct at the transparency `rw` uses. Every step is an `rfl` lemma.
+  (rfl)
+
+end Modules
+
+end AlgebraicGeometry.Scheme

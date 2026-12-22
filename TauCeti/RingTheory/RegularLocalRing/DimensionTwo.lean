@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Ideal.Cotangent.LocalRing
 public import TauCeti.RingTheory.RegularLocalRing.Basic
 public import Mathlib.RingTheory.Regular.RegularSequence
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Defs
@@ -12,13 +13,14 @@ public import Mathlib.LinearAlgebra.Dual.Defs
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.PID
 import Mathlib.RingTheory.Regular.Free
-import Mathlib.RingTheory.UniqueFactorizationDomain.Kaplansky
 import TauCeti.RingTheory.KrullDimension.Regular
 import TauCeti.RingTheory.LocalRing.MaximalIdeal.Generator
 import TauCeti.RingTheory.Regular.LinearMap
 import TauCeti.RingTheory.RegularLocalRing.CohenMacaulay
 
 import TauCeti.RingTheory.Regular.Pair
+import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Regular local rings of dimension two
@@ -28,39 +30,39 @@ Let `A` be a regular local ring of dimension two and let `x, y` generate its max
 which `x, y` is a weakly regular sequence is free: modulo `x` it is a torsion-free finite module
 over a principal ideal domain, and freeness lifts along the regular element `x`.
 
-Applied to a prime `𝔭 ≠ 𝔪`, this shows that `𝔭` is a free `A`-module, hence principal. Every
-nonzero prime ideal therefore contains a prime element (for `𝔪`, a regular parameter), and
-Kaplansky's criterion shows that `A` is a unique factorization domain. In particular `A` is
-integrally closed. This is the dimension-two case of the theorem of Auslander and Buchsbaum that
-regular local rings are factorial; it supplies the normality of the base needed for going down
-from finite algebras over a two-dimensional regular local ring.
+Factoriality in arbitrary dimension is proved in
+`TauCeti.RingTheory.RegularLocalRing.UniqueFactorization`.
 
-The same criterion shows that the dual `N* = Hom(N, A)` of a finite module is free: a regular
-sequence `x, y` on `A` stays weakly regular on `Hom(N, A)`. Hence over a regular local ring of
-dimension at most two every finite reflexive module is free. This is the step of the structure
-theory of finitely generated modules over such rings, for instance over the Iwasawa algebra
-`O⟦T⟧`, that handles the torsion-free part.
+The same freeness criterion shows that the dual `N* = Hom(N, A)` of a finite module is free: a
+regular sequence `x, y` on `A` stays weakly regular on `Hom(N, A)`. Over a regular local ring of
+dimension at most two, every finite reflexive module is therefore free. This controls the
+torsion-free part of the structure theory of finitely generated modules over such rings,
+for instance over the Iwasawa algebra `O⟦T⟧`.
 
 ## Main results
 
+* `TauCeti.IsRegularLocalRing.isRegular_of_span_pair_eq_maximalIdeal`: a pair generating the
+  maximal ideal of a two-dimensional regular local ring is a regular sequence.
+* `TauCeti.IsRegularLocalRing.exists_regular_pair_maximalIdeal`: such a generating pair can be
+  chosen with its second element a non-zero-divisor.
 * `TauCeti.IsRegularLocalRing.free_of_isWeaklyRegular`: a finite module on which a pair
   generating the maximal ideal is weakly regular is free.
-* `TauCeti.IsRegularLocalRing.isPrincipal_of_ne_maximalIdeal`: a prime ideal other than the
-  maximal ideal is principal.
-* `TauCeti.IsRegularLocalRing.uniqueFactorizationMonoid_of_ringKrullDim_le_two`: a regular local
-  ring of dimension at most two is a unique factorization domain.
+* `TauCeti.IsRegularLocalRing.free_of_ringKrullDim_le_two`: over a regular local ring of
+  dimension at most two, a finite torsion-free module on which weakly regular pairs stay weakly
+  regular is free.
 * `TauCeti.IsRegularLocalRing.free_dual`: over a regular local ring of dimension at most two, the
   dual of a finite module is free.
 * `TauCeti.IsRegularLocalRing.free_of_isReflexive`: over a regular local ring of dimension at most
   two, a finite reflexive module is free.
 
+* `TauCeti.IsLocalRing.map_maximalIdeal_eq_of_ringKrullDim_eq_two_of_transcendental_ratio`:
+  a generator and transcendental residue ratio in a local ring that is not a field detect generation
+  of the maximal ideal in a two-dimensional regular local ring.
+
 ## References
 
 * [The Stacks Project, Lemma 10.106.5](https://stacks.math.columbia.edu/tag/00NS), lifting
   freeness along a regular element.
-* H. Matsumura, *Commutative Ring Theory*, Theorem 20.3 (Auslander–Buchsbaum): regular local
-  rings are unique factorization domains.
-* Kaplansky's criterion, `UniqueFactorizationMonoid.iff_exists_prime_mem_of_isPrime` in Mathlib.
 * [The Stacks Project, Lemma 15.24.10](https://stacks.math.columbia.edu/tag/0AV5), the depth of a
   module of homomorphisms.
 -/
@@ -89,6 +91,29 @@ theorem exists_span_pair_eq_maximalIdeal (hdim : ringKrullDim A = 2) :
   obtain ⟨x, y, _, rfl⟩ :=
     Finset.card_eq_two.mp (hcard.trans (spanFinrank_maximalIdeal_eq_two hdim))
   exact ⟨x, y, by simpa using hspan⟩
+
+/-- In a two-dimensional regular local ring, any pair generating the maximal ideal is a regular
+sequence. -/
+theorem isRegular_of_span_pair_eq_maximalIdeal (hdim : ringKrullDim A = 2) {x y : A}
+    (hxy : span {x, y} = maximalIdeal A) : RingTheory.Sequence.IsRegular A [x, y] :=
+  isRegular_of_ofList_eq_maximalIdeal
+    (by rw [ofList_pair, hxy])
+    (by simp [spanFinrank_maximalIdeal_eq_two hdim])
+
+/-- The maximal ideal of a two-dimensional regular local ring is generated by a weakly regular
+pair whose second element is a non-zero-divisor. Adapted from
+[QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0),
+`QPainleve/AlgebraicGeometry/Blowup/Point/Cohomology.lean`. -/
+theorem exists_regular_pair_maximalIdeal (hdim : ringKrullDim A = 2) :
+    ∃ a b : A, Ideal.span {a, b} = IsLocalRing.maximalIdeal A ∧
+      IsWeaklyRegular A [a, b] ∧ b ∈ nonZeroDivisors A := by
+  obtain ⟨a, b, hab⟩ := exists_span_pair_eq_maximalIdeal hdim
+  have hba := isRegular_of_span_pair_eq_maximalIdeal hdim
+    (Set.pair_comm a b ▸ hab)
+  have hb := ((isWeaklyRegular_cons_iff A b [a]).mp hba.toIsWeaklyRegular).1
+  exact ⟨a, b, hab,
+    (isRegular_of_span_pair_eq_maximalIdeal hdim hab).toIsWeaklyRegular,
+    mem_nonZeroDivisors_iff_left.mpr (isSMulRegular_iff_right_eq_zero_of_smul.mp hb)⟩
 
 /-- Over a regular local ring, a finite module is free as soon as some pair generating the
 maximal ideal is a weakly regular sequence on it. The ring then has dimension two, unless the
@@ -122,8 +147,10 @@ theorem free_of_isWeaklyRegular {M : Type*} [AddCommGroup M] [Module A M] [Modul
   have : IsRegularLocalRing Q := quotient_span_singleton hxm hx2
   have : IsDiscreteValuationRing Q :=
     isDiscreteValuationRing_iff_ringKrullDim_eq_one.mpr
-      (TauCeti.ringKrullDim_quotient_span_singleton_eq_one hdim hxm
-        (mem_nonZeroDivisors_of_ne_zero hx0))
+      (TauCeti.ringKrullDim_quotient_span_singleton_eq_one hdim
+        ((ringJacobson_eq_maximalIdeal A).ge hxm) fun _ hp hxp ↦
+          notMem_nonZeroDivisors_of_mem_mem_minimalPrimes hxp hp
+            (mem_nonZeroDivisors_of_ne_zero hx0))
   have hπ : Irreducible (Ideal.Quotient.mk (span {x}) y) := by
     rw [IsDiscreteValuationRing.irreducible_iff_uniformizer,
       ← map_maximalIdeal_of_surjective _ Ideal.Quotient.mk_surjective, ← hxy, Ideal.map_span,
@@ -134,92 +161,32 @@ theorem free_of_isWeaklyRegular {M : Type*} [AddCommGroup M] [Module A M] [Modul
     rw [← Ideal.Quotient.algebraMap_eq, isSMulRegular_algebraMap_iff]
     exact (isWeaklyRegular_singleton_iff _ _).mp hyreg
   -- Every nonzero scalar of `Q` is a unit times a power of the regular uniformizer.
-  have : Module.IsTorsionFree Q (QuotSMulTop x M) := by
-    constructor
-    intro q hq
-    obtain ⟨n, u, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hq.ne_zero hπ
-    exact (u.isSMulRegular _).mul (hπreg.pow n)
+  have : Module.IsTorsionFree Q (QuotSMulTop x M) :=
+    (TauCeti.Module.isTorsionFree_iff_isSMulRegular_of_irreducible hπ).mpr hπreg
   have : Module.Finite Q (QuotSMulTop x M) := Module.Finite.of_restrictScalars_finite A Q _
   have : Module.FinitePresentation A M := Module.finitePresentation_of_finite A M
   exact (Module.free_quotSMulTop_iff_free A M
     (by rwa [ringJacobson_eq_maximalIdeal A]) hxreg).mp inferInstance
 
-/-- In a regular local ring of dimension at most two, every prime ideal other than the maximal
-ideal is principal. In dimension two such a prime is a free module, since a pair generating the
-maximal ideal is regular on it. -/
-theorem isPrincipal_of_ne_maximalIdeal (hdim : ringKrullDim A ≤ 2) {p : Ideal A} [p.IsPrime]
-    (hp : p ≠ maximalIdeal A) : p.IsPrincipal := by
-  rcases hdim.lt_or_eq with hlt | hdim
-  · have := valuationRing_of_ringKrullDim_le_one (Order.le_of_lt_succ hlt)
-    exact IsPrincipalIdealRing.principal p
-  obtain ⟨x, y, hxy⟩ := exists_span_pair_eq_maximalIdeal hdim
-  have hxm := mem_maximalIdeal_of_span_pair_eq_maximalIdeal hxy
-  have hprin : ¬ (maximalIdeal A).IsPrincipal :=
-    not_isPrincipal_maximalIdeal_of_one_lt_ringKrullDim (hdim ▸ by decide)
-  have hx2 := notMem_sq_of_span_pair_eq_maximalIdeal hprin hxy
-  have hx0 := ne_zero_of_span_pair_eq_maximalIdeal hprin hxy
-  have hprime : (span {x}).IsPrime := span_singleton_isPrime_of_notMem_sq hxm hx2
-  have hy := notMem_span_singleton_of_span_pair_eq_maximalIdeal hprin hxy
-  -- `p` does not contain both parameters, since it is not the maximal ideal.
-  have hxy_p : x ∉ p ∨ y ∉ p := by
-    by_contra! h
-    refine hp ((maximalIdeal.isMaximal A).eq_of_le ‹p.IsPrime›.ne_top ?_).symm
-    rw [← hxy, span_le]
-    rintro z (rfl | rfl | _) <;> simp_all
-  have hreg : IsWeaklyRegular p [x, y] := by
-    refine (isWeaklyRegular_cons_iff p x [y]).mpr ⟨fun a b hab ↦ ?_, ?_⟩
-    · exact Subtype.ext (mul_left_cancel₀ hx0 (congrArg Subtype.val hab))
-    refine (isWeaklyRegular_singleton_iff _ _).mpr
-      (TauCeti.isSMulRegular_quotSMulTop_iff.mpr fun a c hc ↦ ?_)
-    rw [Submodule.mem_smul_pointwise_iff_exists]
-    have hc' : x * c = y * a := congrArg Subtype.val hc
-    -- `y a ∈ (x)` and `(x)` is prime, so `a = x d`; then `c = y d`, and `d ∈ p`.
-    have hya : y * (a : A) ∈ span {x} := mem_span_singleton'.mpr ⟨c, by rw [mul_comm, hc']⟩
-    obtain ⟨d, hd⟩ := mem_span_singleton'.mp ((hprime.mem_or_mem hya).resolve_left hy)
-    have hcd : (c : A) = y * d := mul_left_cancel₀ hx0 (by rw [hc', ← hd]; ring)
-    have hdp : d ∈ p := by
-      rcases hxy_p with h | h
-      · exact (‹p.IsPrime›.mem_or_mem (by rw [mul_comm, hd]; exact a.property)).resolve_left h
-      · exact (‹p.IsPrime›.mem_or_mem (hcd ▸ c.property)).resolve_left h
-    exact ⟨⟨d, hdp⟩, Submodule.mem_top, Subtype.ext (by simp [← hd, mul_comm])⟩
-  have : Module.Free A p := free_of_isWeaklyRegular hxy hreg
-  exact (Submodule.rank_le_one_iff_isPrincipal p).mp
-    ((Submodule.rank_le p).trans_eq (Module.rank_self A))
-
-/-- **A regular local ring of dimension at most two is a unique factorization domain.** In
-dimension at most one it is a field or a discrete valuation ring. In dimension two every nonzero
-prime ideal contains a prime element, a regular parameter for the maximal ideal and a generator
-for every other prime, so Kaplansky's criterion applies. -/
-theorem uniqueFactorizationMonoid_of_ringKrullDim_le_two (hdim : ringKrullDim A ≤ 2) :
-    UniqueFactorizationMonoid A := by
+/-- Over a regular local ring of dimension at most two, a finite torsion-free module on which
+every weakly regular pair on `A` stays weakly regular is free. In dimension two a regular system
+of parameters `x, y` is a regular sequence on `A`, so it is weakly regular on the module; in
+smaller dimension `A` is a principal ideal domain. -/
+theorem free_of_ringKrullDim_le_two (hdim : ringKrullDim A ≤ 2) (M : Type*) [AddCommGroup M]
+    [Module A M] [Module.Finite A M] [Module.IsTorsionFree A M]
+    (hM : ∀ x y : A, IsWeaklyRegular A [x, y] → IsWeaklyRegular M [x, y]) : Module.Free A M := by
   rcases hdim.lt_or_eq with hlt | hdim
   · have := valuationRing_of_ringKrullDim_le_one (Order.le_of_lt_succ hlt)
     infer_instance
-  refine UniqueFactorizationMonoid.iff_exists_prime_mem_of_isPrime.mpr fun p hp0 hp ↦ ?_
-  by_cases hpm : p = maximalIdeal A
-  · obtain ⟨x, y, hxy⟩ := exists_span_pair_eq_maximalIdeal hdim
-    have hxm := mem_maximalIdeal_of_span_pair_eq_maximalIdeal hxy
-    have hprin : ¬ (maximalIdeal A).IsPrincipal :=
-      not_isPrincipal_maximalIdeal_of_one_lt_ringKrullDim (hdim ▸ by decide)
-    exact ⟨x, hpm ▸ hxm, (span_singleton_prime (ne_zero_of_span_pair_eq_maximalIdeal hprin hxy)).mp
-      (span_singleton_isPrime_of_notMem_sq hxm (notMem_sq_of_span_pair_eq_maximalIdeal hprin hxy))⟩
-  · obtain ⟨f, rfl⟩ := (isPrincipal_of_ne_maximalIdeal hdim.le hpm).principal
-    have hf0 : f ≠ 0 := by rintro rfl; simp at hp0
-    exact ⟨f, mem_span_singleton_self f, (span_singleton_prime hf0).mp hp⟩
+  obtain ⟨x, y, hxy⟩ := exists_span_pair_eq_maximalIdeal hdim
+  exact free_of_isWeaklyRegular hxy
+    (hM x y (isRegular_of_span_pair_eq_maximalIdeal hdim hxy).toIsWeaklyRegular)
 
 /-- Over a regular local ring of dimension at most two, the dual `Hom(N, A)` of a finite module `N`
-is free. In dimension two a regular system of parameters `x, y` is a regular sequence on `A`, so
-it is weakly regular on `Hom(N, A)`; in smaller dimension `A` is a principal ideal domain. -/
+is free, since a weakly regular pair on `A` is weakly regular on `Hom(N, A)`. -/
 theorem free_dual (hdim : ringKrullDim A ≤ 2) (N : Type*) [AddCommGroup N] [Module A N]
-    [Module.Finite A N] : Module.Free A (Dual A N) := by
-  rcases hdim.lt_or_eq with hlt | hdim
-  · have := valuationRing_of_ringKrullDim_le_one (Order.le_of_lt_succ hlt)
-    infer_instance
-  obtain ⟨x, y, hxy⟩ := exists_span_pair_eq_maximalIdeal hdim
-  have hreg : IsRegular A [x, y] := isRegular_of_ofList_eq_maximalIdeal
-    (by simpa [ofList_cons, ofList_singleton, ← span_insert] using hxy)
-    (by simp [spanFinrank_maximalIdeal_eq_two hdim])
-  exact free_of_isWeaklyRegular hxy (hreg.toIsWeaklyRegular.linearMap (by simp))
+    [Module.Finite A N] : Module.Free A (Dual A N) :=
+  free_of_ringKrullDim_le_two hdim _ fun _ _ h ↦ h.linearMap (by simp)
 
 /-- **Reflexive modules are free in dimension two.** Over a regular local ring of dimension at
 most two, a finite reflexive module is free, being isomorphic to the dual of its dual. -/
@@ -229,3 +196,32 @@ theorem free_of_isReflexive (hdim : ringKrullDim A ≤ 2) (N : Type*) [AddCommGr
   .of_equiv (evalEquiv A N).symm
 
 end TauCeti.IsRegularLocalRing
+
+namespace TauCeti.IsLocalRing
+
+/-- The image of the maximal ideal under `φ` generates the maximal ideal of the regular
+local ring `B` of dimension two if the residue extension is finite and the composite
+has a generator and a ratio with transcendental residue in a local ring that is not a field. -/
+theorem map_maximalIdeal_eq_of_ringKrullDim_eq_two_of_transcendental_ratio
+    {R B V : Type*} [CommRing R] [CommRing B] [CommRing V]
+    [IsLocalRing R] [IsRegularLocalRing B] [IsLocalRing V]
+    (hdimB : ringKrullDim B = 2) (hV : ¬ IsField V)
+    (φ : R →+* B) [IsLocalHom φ] (ψ : B →+* V) [IsLocalHom ψ]
+    (hfin : (ResidueField.map φ).Finite) {a g : R} {t : V}
+    (hspan : Ideal.span {ψ (φ a)} = maximalIdeal V) (hrel : ψ (φ g) = t * ψ (φ a))
+    (htrans : letI := (ResidueField.map (ψ.comp φ)).toAlgebra
+      Transcendental (ResidueField R) (IsLocalRing.residue V t)) :
+    (maximalIdeal R).map φ = maximalIdeal B := by
+  have halg : letI := (ResidueField.map φ).toAlgebra
+      Algebra.IsAlgebraic (ResidueField R) (ResidueField B) :=
+    letI := (ResidueField.map φ).toAlgebra
+    have : Module.Finite _ _ := hfin
+    Algebra.IsAlgebraic.of_finite _ _
+  have hB : Module.finrank (ResidueField B) (CotangentSpace B) = 2 := by
+    have h := (_root_.IsRegularLocalRing.iff_finrank_cotangentSpace B).mp ‹IsRegularLocalRing B›
+    rw [hdimB] at h
+    exact_mod_cast h
+  exact TauCeti.IsLocalRing.map_maximalIdeal_eq_of_transcendental_ratio
+    (IsNoetherian.noetherian _) hB hV φ ψ halg hspan hrel htrans
+
+end TauCeti.IsLocalRing

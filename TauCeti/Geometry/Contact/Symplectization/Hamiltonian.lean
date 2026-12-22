@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Contact.Hamiltonian
 public import TauCeti.Geometry.Contact.Symplectization.Basic
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 
 /-!
 # Hamiltonian vector fields on the symplectization

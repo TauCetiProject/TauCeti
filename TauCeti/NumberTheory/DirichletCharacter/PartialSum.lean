@@ -6,12 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.NumberTheory.ArithmeticFunction.Misc
 public import Mathlib.NumberTheory.DirichletCharacter.Bounds
+import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Analysis.SpecialFunctions.Log.Monotone
 import Mathlib.Data.Nat.Periodic
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Data.Nat.Factorization.Basic
 import TauCeti.Data.Nat.Interval
-import TauCeti.Data.ZMod.FinEquiv
+import TauCeti.NumberTheory.DirichletCharacter.Basic
 
 /-!
 # Partial sums of nonprincipal Dirichlet characters
@@ -36,27 +41,20 @@ namespace DirichletCharacter
 
 variable {N : ℕ}
 
-section Level
-
-variable [NeZero N]
-
-/-- The sum of a nonprincipal character over a full period vanishes. -/
-theorem sum_range_level_eq_zero {R : Type*} [CommRing R] [IsDomain R]
-    (χ : DirichletCharacter R N) (hχ : χ ≠ 1) : ∑ k ∈ range N, χ k = 0 := by
-  rw [← Fin.sum_univ_eq_sum_range]
-  simpa only [RingEquiv.toEquiv_eq_coe, RingEquiv.coe_toEquiv, ZMod.finEquiv_apply] using
-    ((ZMod.finEquiv N).toEquiv.sum_comp χ).trans (MulChar.sum_eq_zero_of_ne_one hχ)
-
 /-- The partial sum of a nonprincipal character depends only on the endpoint modulo its level. -/
-theorem sum_range_eq_sum_range_mod {R : Type*} [CommRing R] [IsDomain R]
+theorem sum_range_eq_sum_range_mod {R : Type*} [CommSemiring R] [IsCancelMulZero R]
     (χ : DirichletCharacter R N) (hχ : χ ≠ 1) (n : ℕ) :
     ∑ k ∈ range n, χ k = ∑ k ∈ range (n % N), χ k := by
   have hperiod : Function.Periodic (fun n : ℕ ↦ ∑ k ∈ range n, χ k) N := by
     intro n
     dsimp only
-    rw [add_comm n N, sum_range_add, χ.sum_range_level_eq_zero hχ, zero_add]
+    rw [add_comm n N, sum_range_add, χ.sum_range_eq_zero_of_ne_one hχ, zero_add]
     simp
   exact (hperiod.map_mod_nat n).symm
+
+section Level
+
+variable [NeZero N]
 
 /-- Partial sums of a nonprincipal character valued in a normed field are bounded by its level,
 independently of the endpoint. -/
@@ -80,6 +78,53 @@ theorem isBigO_sum_Icc_one {F : Type*} [NormedField F]
   isBigO_iff.mpr ⟨N, Eventually.of_forall fun n ↦ by simpa using χ.norm_sum_Icc_le_level hχ n⟩
 
 end Level
+
+/-- A level-zero Dirichlet character contributes only at `1` on the naturals, so its
+weighted sum vanishes if the weight vanishes at `1`. -/
+theorem sum_mul_eq_zero_of_level_zero {R : Type*} [CommSemiring R]
+    (χ : DirichletCharacter R 0) (s : Finset ℕ) (f : ℕ → R) (hf : f 1 = 0) :
+    ∑ n ∈ s, χ n * f n = 0 := by
+  refine sum_eq_zero fun n _ ↦ ?_
+  by_cases hn : n = 1
+  · simp only [hn, hf, mul_zero]
+  · have hunit : ¬ IsUnit (n : ZMod 0) := by
+      simpa only [ZMod.isUnit_iff_coprime, Nat.coprime_zero_right] using hn
+    rw [χ.map_nonunit hunit, zero_mul]
+
+/-- The partial sums of `χ(n) log n / n` are uniformly bounded for any nonprincipal
+complex Dirichlet character. -/
+theorem exists_norm_sum_mul_log_div_le (χ : DirichletCharacter ℂ N) (hχ : χ ≠ 1) :
+    ∃ B : ℝ, ∀ m : ℕ, ‖∑ n ∈ Ioc 0 m, χ n * (Real.log n : ℂ) / (n : ℂ)‖ ≤ B := by
+  by_cases hN : N = 0
+  · subst N
+    refine ⟨0, fun m ↦ ?_⟩
+    simp_rw [mul_div_assoc]
+    rw [χ.sum_mul_eq_zero_of_level_zero (Ioc 0 m) (fun n ↦ (Real.log n : ℂ) / n) (by simp),
+      norm_zero]
+  let _ : NeZero N := ⟨hN⟩
+  let w (n : ℕ) : ℝ := Real.log n / (n : ℝ)
+  have hanti : AntitoneOn w (Set.Ioi 2) := by
+    intro a ha b hb hab
+    have hmem (n : ℕ) (hn : n ∈ Set.Ioi 2) : (n : ℝ) ∈ Set.Ici (Real.exp 1) := by
+      have hn' : 3 ≤ n := Nat.succ_le_of_lt (Set.mem_Ioi.mp hn)
+      exact Real.exp_one_lt_three.le.trans (by exact_mod_cast hn')
+    exact Real.log_div_self_antitoneOn (hmem a ha) (hmem b hb) (by exact_mod_cast hab)
+  have htail (m : ℕ) := TauCeti.norm_sum_Ioc_smul_le (M := m) (a := fun n ↦ χ n)
+    (hanti.mono Set.Ioc_subset_Ioi_self) (by
+      have hn : 1 ≤ max 3 m := by omega
+      exact div_nonneg (Real.log_nonneg (by exact_mod_cast hn)) (Nat.cast_nonneg _))
+    (fun n _ _ ↦ χ.norm_sum_Icc_le_level hχ n)
+  have hw (n : ℕ) : w n • χ n = χ n * (Real.log n : ℂ) / (n : ℂ) := by
+    simp only [w, Complex.real_smul, Complex.ofReal_div, Complex.ofReal_natCast]
+    ring
+  simp only [hw] at htail
+  refine ⟨(∑ n ∈ Ioc (0 : ℕ) 2, ‖χ n * (Real.log n : ℂ) / (n : ℂ)‖) + 2 * N * w 3, fun m ↦ ?_⟩
+  by_cases hm : 2 ≤ m
+  · rw [← sum_Ioc_consecutive _ (by decide : 0 ≤ 2) hm]
+    exact (norm_add_le _ _).trans (add_le_add (norm_sum_le _ _) (htail m))
+  · refine ((norm_sum_le _ _).trans (sum_le_sum_of_subset_of_nonneg
+      (Ioc_subset_Ioc_right (le_of_not_ge hm)) fun _ _ _ ↦ norm_nonneg _)).trans ?_
+    exact le_add_of_nonneg_right (by positivity)
 
 section Sieve
 

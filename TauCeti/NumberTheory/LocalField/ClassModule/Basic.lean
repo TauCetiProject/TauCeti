@@ -106,9 +106,8 @@ theorem galoisClassModuleExtension_contCohomologyClass_generates {p : ℕ} [Fact
       (Additive (abelianizationProP p (AbsoluteGaloisGroup K) V)) (L ≃ₐ[K] L)
       (Additive (abelianizationProP p (AbsoluteGaloisGroup K) V)) e.symm
       (AddEquiv.refl _) continuous_id continuous_id
-      (fun h m ↦ by
-        simpa using congrArg (@Additive.ofMul (abelianizationProP p (AbsoluteGaloisGroup K) V))
-          (hsmul (e.symm h) m.toMul).symm)
+      (e.symm.toContinuousMonoidHom.id_additive_smul_of_smul_eq fun h m ↦ by
+        simpa using hsmul (e.symm h) m)
     rw [← Nat.card_congr c.toEquiv, hcard, Nat.card_congr e.toEquiv]
 
 end TauCeti

@@ -8,16 +8,20 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 
 /-!
-# Strict positivity of conditional expectations
+# Order properties of conditional expectations
 
 For a nonnegative integrable real random variable, its conditional expectation is
 strictly positive almost everywhere on the event where the variable is strictly positive.
 This applies to terminal densities, including conditioning at a bounded stopping time.
+
+If nonnegative functions `D N` have integrals tending to `0`, then by Markov's inequality almost
+everywhere some conditional expectation `μ[D N | m]` is below any given `ε > 0`
+(`MeasureTheory.ae_exists_condExp_lt_of_tendsto_integral`).
 -/
 
 public section
 
-open Filter Set
+open Filter Set Topology
 
 namespace MeasureTheory
 
@@ -43,5 +47,23 @@ theorem Integrable.condExp_pos {Ω : Type*} {m mΩ : MeasurableSpace Ω} {μ : M
     {f : Ω → ℝ} (hf : Integrable f μ) (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)]
     (hpos : ∀ᵐ ω ∂μ, 0 < f ω) : ∀ᵐ ω ∂μ, 0 < μ[f | m] ω :=
   hpos.mp (hf.ae_pos_imp_condExp_pos hm (hpos.mono fun _ h ↦ h.le))
+
+/-- If nonnegative functions `D N` have integrals tending to `0`, then almost everywhere some
+conditional expectation `μ[D N | m]` is below any given `ε > 0`, by Markov's inequality. -/
+theorem ae_exists_condExp_lt_of_tendsto_integral {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} [IsFiniteMeasure μ] {m : MeasurableSpace Ω} (hm : m ≤ mΩ)
+    {D : ℕ → Ω → ℝ} (hD_nonneg : ∀ N, 0 ≤ᵐ[μ] D N)
+    (hD : Tendsto (fun N ↦ ∫ y, D N y ∂μ) atTop (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᵐ x ∂μ, ∃ N, μ[D N | m] x < ε := by
+  rw [ae_iff]
+  simp only [not_exists, not_lt]
+  have hbound (N : ℕ) : μ.real {x | ∀ N, ε ≤ μ[D N | m] x} ≤ (∫ y, D N y ∂μ) / ε := by
+    rw [le_div_iff₀ hε, mul_comm, ← integral_condExp hm]
+    exact (mul_le_mul_of_nonneg_left (measureReal_mono
+      (Set.ofPred_subset_ofPred.2 fun _ hx ↦ hx N)) hε.le).trans
+      (mul_meas_ge_le_integral_of_nonneg (condExp_nonneg (hD_nonneg N)) integrable_condExp ε)
+  have h0 : μ.real {x | ∀ N, ε ≤ μ[D N | m] x} ≤ 0 :=
+    ge_of_tendsto' (by simpa using hD.div_const ε) hbound
+  exact (measureReal_eq_zero_iff (measure_ne_top _ _)).1 (le_antisymm h0 measureReal_nonneg)
 
 end MeasureTheory

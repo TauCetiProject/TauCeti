@@ -3,17 +3,20 @@ Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
+/- Copyright (c) 2026 The QPainleve contributors. All rights reserved. -/
 module
 
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Module
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.AlgebraicGeometry.Modules.Unit
-public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiSeparated
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.PullbackFree
+public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
+public import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
 
 /-!
 # The exact sequence of a closed subscheme
@@ -42,13 +45,23 @@ subscheme `V(I)`. Since `ι` is affine, `ι_* 𝒪_{V(I)}` is quasi-coherent, an
 * `Scheme.IdealSheafData.pushforwardSubschemeMap`: for `I ≤ J`, the restriction
   `ι_* 𝒪_{V(I)} ⟶ ι_* 𝒪_{V(J)}` of functions to the smaller closed subscheme, through which
   `𝒪_X ⟶ ι_* 𝒪_{V(J)}` factors
-  (`Scheme.IdealSheafData.toPushforwardSubscheme_pushforwardSubschemeMap`).
+  (`Scheme.IdealSheafData.toPushforwardSubscheme_pushforwardSubschemeMap`). On sections it is the
+  pullback of functions along the inclusion `V(J) ⟶ V(I)`
+  (`Scheme.IdealSheafData.pushforwardSubschemeMap_app`).
 * `Scheme.IdealSheafData.isQuasicoherent_sheaf`: the ideal sheaf `I` is quasi-coherent.
+* `Scheme.IdealSheafData.isFiniteType_sheaf`: on a locally Noetherian scheme, `I` is of finite
+  type.
 
 ## References
 
 * R. Hartshorne, *Algebraic Geometry*, Section II.5: the ideal sheaf `𝓘_Y` of a closed subscheme
   `Y` is the kernel of `𝒪_X ⟶ i_* 𝒪_Y`, which is surjective (Proposition II.5.9).
+* The section formula `Scheme.IdealSheafData.pushforwardSubschemeMap_app` is adapted from
+  [QPainleve's quotients of ideal sheaves](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/Quotient.lean)
+  (Apache-2.0).
+* The instance `Scheme.IdealSheafData.isFiniteType_sheaf` is adapted from
+  [QPainleve's finite-type ideal sheaves](https://github.com/q-painleve-lean/QPainleve/blob/fbf24d0498f093cb364f38006b99a5182db89c71/QPainleve/AlgebraicGeometry/IdealSheaf/FiniteType.lean)
+  (Apache-2.0).
 -/
 
 public section
@@ -182,6 +195,43 @@ lemma pushforwardSubschemeMap_comp {K : X.IdealSheafData} (h : I ≤ J) (h' : J 
   rw [← cancel_epi I.toPushforwardSubscheme, toPushforwardSubscheme_pushforwardSubschemeMap_assoc,
     toPushforwardSubscheme_pushforwardSubschemeMap, toPushforwardSubscheme_pushforwardSubschemeMap]
 
+/-- On sections over `U`, the restriction `ι_* 𝒪_{V(I)} ⟶ ι_* 𝒪_{V(J)}` is the pullback of
+functions along the inclusion `V(J) ⟶ V(I)` of closed subschemes. -/
+lemma pushforwardSubschemeMap_app (h : I ≤ J) (U : X.Opens)
+    (s : Γ(I.subscheme, I.subschemeι ⁻¹ᵁ U)) :
+    (pushforwardSubschemeMap h).app U s =
+      (inclusion h).appLE (I.subschemeι ⁻¹ᵁ U) (J.subschemeι ⁻¹ᵁ U)
+        (le_of_eq (by rw [← Scheme.Hom.comp_preimage, inclusion_subschemeι])) s := by
+  -- The pullback of functions along `inclusion h`, pushed forward to `X`, is a morphism `ψ`
+  -- with the same composite from `𝒪_X` as `pushforwardSubschemeMap h`.
+  have hab : inclusion h ≫ I.subschemeι = J.subschemeι := inclusion_subschemeι h
+  let ψ : I.pushforwardSubscheme ⟶ J.pushforwardSubscheme :=
+    (Scheme.Modules.pushforward I.subschemeι).map
+        (SheafOfModules.unitToPushforwardObjUnit (inclusion h).toRingCatSheafHom) ≫
+      (Scheme.Modules.pushforwardComp (inclusion h) I.subschemeι).hom.app
+        (SheafOfModules.unit J.subscheme.ringCatSheaf) ≫
+      (Scheme.Modules.pushforwardCongr hab).hom.app (SheafOfModules.unit J.subscheme.ringCatSheaf)
+  have happ (V : X.Opens) (t : Γ(I.subscheme, I.subschemeι ⁻¹ᵁ V)) :
+      ψ.app V t = (inclusion h).appLE (I.subschemeι ⁻¹ᵁ V) (J.subschemeι ⁻¹ᵁ V)
+        (le_of_eq (by rw [← Scheme.Hom.comp_preimage, hab])) t :=
+    TauCeti.AlgebraicGeometry.pushforward_composite_app (inclusion h) I.subschemeι J.subschemeι hab
+      (SheafOfModules.unit J.subscheme.ringCatSheaf) (SheafOfModules.unit I.subscheme.ringCatSheaf)
+      (SheafOfModules.unitToPushforwardObjUnit (inclusion h).toRingCatSheafHom) V t
+  have hψ : pushforwardSubschemeMap h = ψ := by
+    refine (cancel_epi I.toPushforwardSubscheme).mp
+      ((toPushforwardSubscheme_pushforwardSubschemeMap h).trans ?_)
+    refine (Scheme.Modules.hom_ext _ _ fun V ↦ ConcreteCategory.hom_ext _ _ fun t ↦ ?_).symm
+    have hle : J.subschemeι ⁻¹ᵁ V ≤ inclusion h ⁻¹ᵁ I.subschemeι ⁻¹ᵁ V :=
+      le_of_eq (by rw [← Scheme.Hom.comp_preimage, hab])
+    have hcomp : I.subschemeι.app V ≫ (inclusion h).appLE (I.subschemeι ⁻¹ᵁ V)
+        (J.subschemeι ⁻¹ᵁ V) hle = J.subschemeι.app V :=
+      (Scheme.Hom.comp_appLE (inclusion h) I.subschemeι V (J.subschemeι ⁻¹ᵁ V) hle).symm.trans
+        (by simpa only [hab] using Scheme.Hom.appLE_eq_app (f := J.subschemeι) (U := V))
+    exact (congrArg (ψ.app V) (I.toPushforwardSubscheme_app t)).trans ((happ V _).trans
+      ((DFunLike.congr_fun (congrArg CommRingCat.Hom.hom hcomp) t).trans
+        (J.toPushforwardSubscheme_app t).symm))
+  exact (congrArg (fun f ↦ f.app U s) hψ).trans (happ U s)
+
 end PushforwardSubschemeMap
 
 /-- An ideal sheaf is quasi-coherent: it is the kernel of the morphism `𝒪_X ⟶ ι_* 𝒪_{V(I)}`
@@ -194,6 +244,18 @@ instance isQuasicoherent_sheaf : I.sheaf.IsQuasicoherent := by
   exact (SheafOfModules.isQuasicoherent X.ringCatSheaf).prop_of_iso
     (IsLimit.conePointUniqueUpToIso (kernelIsKernel _) I.isLimitKernelForkSheafι)
     (Scheme.Modules.isQuasicoherent_kernel (N := I.pushforwardSubscheme) I.toPushforwardSubscheme)
+
+/-- On a locally Noetherian scheme an ideal sheaf is of finite type: over an affine open `U` its
+sections form an ideal of the Noetherian ring `Γ(X, U)`. -/
+instance isFiniteType_sheaf [IsLocallyNoetherian X] : I.sheaf.IsFiniteType :=
+  Scheme.Modules.isFiniteType_of_finite_sections I.sheaf fun U hU ↦ by
+    have := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+    -- The sections of `𝒪_X` over `U` are the ring `Γ(X, U)` itself, as a module over itself.
+    have : _root_.IsNoetherian Γ(X, U)
+        ((Scheme.Modules.sectionsFunctor U).obj (SheafOfModules.unit X.ringCatSheaf)) :=
+      inferInstanceAs (IsNoetherianRing Γ(X, U))
+    exact Module.Finite.of_injective
+      ((Scheme.Modules.sectionsFunctor U).map I.sheafι).hom (I.sheafι_app_injective U)
 
 end
 

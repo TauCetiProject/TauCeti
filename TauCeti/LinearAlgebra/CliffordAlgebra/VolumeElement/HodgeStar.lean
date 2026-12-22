@@ -91,7 +91,7 @@ private theorem exteriorAction_volumeElement_of_orientation (b : OrthonormalBasi
   have hsign := congrArg (fun u : ℤˣ ↦ ((u : ℤ) : ℝ)) (powersetCard.sign_mul_sign_compl hcard s)
   have hsq := congrArg (fun u : ℤˣ ↦ ((u : ℤ) : ℝ)) (Int.units_mul_self (powersetCard.sign s))
   push_cast at hsign hsq
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.smul_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearMap.smul_apply,
     Submodule.subtype_apply]
   rw [o.hodgeStar_basis b hb hkl s, ← ExteriorAlgebra.basis_eq_coe_basis,
     ← equivExterior_basis Q, exteriorAction_equivExterior, volumeElement_mul_basis o hQ b hb hcard,

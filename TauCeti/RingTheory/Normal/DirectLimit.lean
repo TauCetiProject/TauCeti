@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 import Mathlib.RingTheory.Polynomial.RationalRoot
 import TauCeti.Algebra.Colimit.Ring.Basic
 import TauCeti.RingTheory.IntegralClosure.DirectLimit
+import TauCeti.RingTheory.Localization.Normal
 
 /-!
 # Directed colimits of normal rings
@@ -130,8 +131,7 @@ theorem forall_isDomain_and_isIntegrallyClosed_directLimit
   · let e := Ring.DirectLimit.ringEquivIntOfIsEmpty f
     have : IsDomain (Ring.DirectLimit G fun i j h ↦ f i j h) := e.symm.toMulEquiv.isDomain _
     have : IsIntegrallyClosed (Ring.DirectLimit G fun i j h ↦ f i j h) := .of_equiv e
-    exact ⟨IsLocalization.isDomain_localization P.primeCompl_le_nonZeroDivisors,
-      isIntegrallyClosed_of_isLocalization _ _ P.primeCompl_le_nonZeroDivisors⟩
+    exact forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed _ P
   · exact forall_isDomain_and_isIntegrallyClosed_of_directed f (Ring.DirectLimit.of G _)
       (fun _ _ _ _ ↦ Ring.DirectLimit.of_f ..) Ring.DirectLimit.exists_of
       (fun _ _ ↦ Ring.DirectLimit.of.zero_exact) hG P

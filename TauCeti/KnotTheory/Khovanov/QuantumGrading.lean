@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.Basic
 public import TauCeti.Algebra.Algebra.Frobenius.Coalgebra.Graded
 public import TauCeti.Algebra.DualNumber.Grading
-public import TauCeti.Algebra.Module.GradedModule.Finsupp
+public import TauCeti.Algebra.Module.GradedModule.Basis
 public import TauCeti.Algebra.Module.GradedModule.GradedObject
 public import TauCeti.Algebra.Module.GradedModule.Shift
 public import TauCeti.Algebra.Module.GradedModule.TensorProduct.Basic
@@ -102,10 +102,10 @@ theorem quantumDegree_one : quantumDegree 1 = -1 := (rfl)
 
 /-- The **quantum grading** of the Khovanov Frobenius algebra `R[ε]`: the basis vector `1` spans
 degree `1`, the basis vector `ε` spans degree `-1`, and every other degree is zero. It is the
-grading of the free module on the basis `1, ε` by `TauCeti.Khovanov.quantumDegree`, transported
-to `R[ε]`. -/
+grading `TauCeti.InternalGrading.ofBasis` of the basis `1, ε` by
+`TauCeti.Khovanov.quantumDegree`. -/
 noncomputable def quantumGrading : InternalGrading R R[ε] ℤ :=
-  (InternalGrading.finsupp R quantumDegree).map (dualNumberBasis R).repr.symm
+  InternalGrading.ofBasis (dualNumberBasis R) quantumDegree
 
 /-- The homogeneous pieces of the quantum grading as a graded object of `R`-modules: the
 quantum-graded object `V` of Khovanov homology. Its categorical total is identified with `R[ε]` by
@@ -119,14 +119,14 @@ variable {R}
 `p = 1`, and its `ε`-coordinate vanishes unless `p = -1`. -/
 theorem mem_quantumGrading_piece_iff {p : ℤ} {x : R[ε]} :
     x ∈ (quantumGrading R).piece p ↔ (x.fst ≠ 0 → p = 1) ∧ (x.snd ≠ 0 → p = -1) := by
-  rw [quantumGrading, InternalGrading.mem_map_piece_iff, LinearEquiv.symm_symm,
-    InternalGrading.mem_finsupp_piece_iff, Fin.forall_fin_two]
+  rw [quantumGrading, InternalGrading.mem_ofBasis_piece_iff, Fin.forall_fin_two]
   simp [eq_comm]
 
 /-- Each basis vector of `R[ε]` is homogeneous of its quantum degree. -/
 theorem dualNumberBasis_mem_quantumGrading_piece (i : Fin 2) :
     dualNumberBasis R i ∈ (quantumGrading R).piece (quantumDegree i) := by
-  fin_cases i <;> simp [mem_quantumGrading_piece_iff]
+  rw [quantumGrading]
+  exact InternalGrading.basis_mem_ofBasis_piece _ _ i
 
 /-- The degree-`1` piece consists of the scalars. -/
 @[simp]
@@ -324,6 +324,8 @@ theorem isHomogeneous_counit_dualNumberIntegerGrade :
         simp [hx]
       · rw [dualNumberIntegerGrade_eq_bot R hp0 hp2, Submodule.mem_bot] at hx; simp [hx]
 
+attribute [local instance] dualNumberIntegerInternalGradedAlgebra
+
 /-- With `deg 1 = 0` and `deg X = 2` (`TauCeti.dualNumberIntegerGrade R`), the Khovanov coproduct
 has degree `2`. -/
 theorem isHomogeneous_comul_dualNumberIntegerGrade :
@@ -331,9 +333,6 @@ theorem isHomogeneous_comul_dualNumberIntegerGrade :
       (dualNumberIntegerGrade R)
       ((dualNumberIntegerInternalGrading R).tensorProduct
         (dualNumberIntegerInternalGrading R)).piece 2 := by
-  -- `dualNumberIntegerInternalGrading` is opaque across modules, so transport via `_piece`.
-  let _ : GradedAlgebra (dualNumberIntegerInternalGrading R).piece :=
-    (dualNumberIntegerInternalGrading_piece R).symm ▸ dualNumberIntegerGradedAlgebra R
   rw [← dualNumberIntegerInternalGrading_piece R]
   exact (Coalgebra.IsFrobenius.isHomogeneous_counit_iff_isHomogeneous_comul_piece
     (dualNumberIntegerInternalGrading R) 2).mp

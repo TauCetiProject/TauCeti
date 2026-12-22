@@ -134,7 +134,7 @@ theorem exists_injective_matlisDual_end (hN : IsFiniteLength R N) :
     (injective_iff_map_eq_zero _).2 fun θ hθ ↦ ?_⟩
   have h0 (i : Fin n) (χ : MatlisDual R E N) : equivLinearMap R E _ θ (τ i χ) = 0 := by
     have := congr_fun hθ i
-    simp only [LinearMap.pi_apply, LinearMap.comp_apply, LinearEquiv.coe_coe, Pi.zero_apply,
+    simp only [LinearMap.pi_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Pi.zero_apply,
       LinearEquiv.map_eq_zero_iff] at this
     simpa using congr(equivLinearMap R E _ $this χ)
   -- Every `b ∈ B` is `∑ᵢ rᵢ ∘ sᵢ ∘ b`, a sum of values of the maps `τᵢ`.

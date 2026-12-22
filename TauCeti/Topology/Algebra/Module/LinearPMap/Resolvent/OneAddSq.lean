@@ -75,7 +75,7 @@ theorem invOneAddSq_def : A.invOneAddSq = A.resolvent (-I) ∘L A.resolvent I :=
 
 theorem invOneAddSq_apply (y : X) : A.invOneAddSq y = A.resolvent (-I) (A.resolvent I y) := (rfl)
 
-variable (hp : I ∈ A.resolventSet) (hm : -I ∈ A.resolventSet)
+variable (hp : I ∈ A.continuousResolventSet) (hm : -I ∈ A.continuousResolventSet)
 include hp hm
 
 /-- The two resolvents defining `(1 + A²)⁻¹` commute: `(1 + A²)⁻¹ = R(i) R(-i)`. -/

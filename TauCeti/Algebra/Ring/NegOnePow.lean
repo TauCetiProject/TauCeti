@@ -38,14 +38,23 @@ This file provides the cast to a ground ring of Mathlib's unit-valued sign chara
   the ground ring.
 * `Int.negOnePow_smul_negOnePow_smul`, `TauCeti.neg_one_pow_smul_neg_one_pow_smul`: the
   unit-valued sign and the power `(-1) ^ n` act as involutions.
+* `TauCeti.neg_one_pow_mul_eq_neg_one_pow_smul`: left multiplication by `(-1) ^ n` in a ring is
+  the action of the scalar sign `(-1) ^ n`.
 * `TauCeti.neg_one_pow_smul_mem`: the power `(-1) ^ j` from the scalars preserves every additive
   subgroup.
 * `TauCeti.neg_one_pow_mul_succ_div_two_succ`: the signs of successive triangular numbers, as
   natural-number powers of `-1`.
-* `Int.negOnePow_mul_one_sub`, `Int.negOnePow_mul_two_sub`: signs of quadratic products.
+* `TauCeti.neg_one_pow_mul_succ_div_two_mul_neg_one_pow_mul_succ_div_two`: the signs of the
+  triangular numbers of `a`, `b` and `a + 1 + b` combine to `(-1) ^ ((a + 1) (b + 1))`.
+* `Int.negOnePow_mul_one_sub`, `Int.negOnePow_mul_two_sub`,
+  `Int.negOnePow_mul_self_sub_mul_self`: signs of quadratic products.
 * `Int.negOnePow_sub_sub_one`, `Int.negOnePow_eq_neg_of_odd_sub`,
+  `Int.negOnePow_mul_negOnePow_sub`, `Int.negOnePow_add_one_sub`,
   `TauCeti.negOnePow_mul_negOnePow_of_even`: the parity identities behind the sign cancellations
   of twisted differentials.
+* `Int.negOnePow_mul_negOnePow_mul_neg`: the sign `(-1) ^ (d (q - d))` of a reindexing by `d`.
+* `Int.negOnePow_mul_mul_negOnePow`: the signs `(-1) ^ (n d)` and `(-1) ^ n` combine to
+  `(-1) ^ (n (d + n))`.
 * `TauCeti.negOnePow_smul_op_smul_negOnePow_smul_op_smul`: reassociating two right actions past
   two signs.
 -/
@@ -67,6 +76,15 @@ def negOnePowCast (e : ℤ) : R := ((e.negOnePow : ℤ) : R)
 /-- The ground-ring sign is the cast of Mathlib's `Int.negOnePow`. -/
 theorem negOnePowCast_eq_intCast (e : ℤ) : negOnePowCast R e = ((e.negOnePow : ℤ) : R) :=
   (rfl)
+
+/-- Integer powers of the unit `-1` coerce to the ground-ring sign. -/
+theorem val_neg_one_zpow_eq_negOnePowCast (k : ℤ) :
+    (↑((-1 : Rˣ) ^ k) : R) = negOnePowCast R k := by
+  let φ : ℤˣ →* Rˣ := Units.map (Int.castRingHom R).toMonoidHom
+  have hφ : φ (-1) = -1 := by ext; simp [φ]
+  have hpow : φ (k.negOnePow) = (-1 : Rˣ) ^ k := by rw [Int.negOnePow_def, map_zpow, hφ]
+  rw [negOnePowCast_eq_intCast]
+  exact (congrArg (fun u : Rˣ ↦ (u : R)) hpow).symm
 
 @[simp]
 theorem negOnePowCast_zero : negOnePowCast R 0 = 1 := by simp [negOnePowCast]
@@ -177,6 +195,14 @@ theorem neg_one_pow_smul_neg_one_pow_smul {R : Type uR} [Monoid R] [HasDistribNe
     (-1 : R) ^ n • (-1 : R) ^ n • b = b := by
   rw [smul_smul, ← pow_add, Even.neg_one_pow ⟨n, rfl⟩, one_smul]
 
+/-- Left multiplication by the sign `(-1) ^ n` in a ring `B` is the action of the sign
+`(-1) ^ n` of the scalars `R`. -/
+theorem neg_one_pow_mul_eq_neg_one_pow_smul (R : Type uR) {B : Type uA} [Ring R] [Ring B]
+    [Module R B] [IsScalarTower R B B] (n : ℕ) (x : B) :
+    (-1 : B) ^ n * x = (-1 : R) ^ n • x := by
+  rw [← smul_one_mul]
+  rcases n.even_or_odd with h | h <;> simp [h.neg_one_pow]
+
 /-- A sign `(-1) ^ j` from the scalars preserves membership in any set closed under negation, such
 as an additive subgroup, even one that is not closed under the scalar action. -/
 theorem neg_one_pow_smul_mem {R M S : Type*} [Ring R] [AddCommGroup M] [Module R M]
@@ -210,6 +236,26 @@ theorem neg_one_pow_mul_succ_div_two_succ {M : Type uM} [Monoid M] [HasDistribNe
   have h : (n + 1) * (n + 1 + 1) = n * (n + 1) + (n + 1) * 2 := by ring
   rw [h, Nat.add_mul_div_right _ _ two_pos, pow_add, pow_mul_comm]
 
+/-- The signs `(-1) ^ T(n)` of the triangular numbers `T(n) = n (n + 1) / 2` satisfy
+`(-1) ^ T(a) * (-1) ^ T(b) = (-1) ^ ((a + 1) (b + 1)) * (-1) ^ T(a + 1 + b)`, since
+`T(a + 1 + b) = T(a) + T(b) + (a + 1) (b + 1)`. -/
+theorem neg_one_pow_mul_succ_div_two_mul_neg_one_pow_mul_succ_div_two {M : Type uM} [Monoid M]
+    [HasDistribNeg M] (a b : ℕ) :
+    (-1 : M) ^ (a * (a + 1) / 2) * (-1) ^ (b * (b + 1) / 2) =
+      (-1) ^ ((a + 1) * (b + 1)) * (-1) ^ ((a + 1 + b) * (a + 1 + b + 1) / 2) := by
+  obtain ⟨x, hx⟩ := Nat.even_mul_succ_self a
+  obtain ⟨y, hy⟩ := Nat.even_mul_succ_self b
+  have h : (a + 1 + b) * (a + 1 + b + 1) / 2 = x + y + (a + 1) * (b + 1) := by
+    rw [show (a + 1 + b) * (a + 1 + b + 1) = a * (a + 1) + b * (b + 1) + 2 * ((a + 1) * (b + 1))
+      by ring, hx, hy]
+    omega
+  -- `(-1) ^ ((a + 1) * (b + 1))` is central, since `-1` is, and squares to one.
+  have hc : Commute ((-1 : M) ^ ((a + 1) * (b + 1))) ((-1) ^ (x + y)) :=
+    (Commute.neg_one_left _).pow_left _
+  rw [show a * (a + 1) / 2 = x by omega, show b * (b + 1) / 2 = y by omega, h, pow_add,
+    hc.left_comm, ← pow_add _ ((a + 1) * (b + 1)), Even.neg_one_pow ⟨_, rfl⟩, mul_one,
+    pow_add]
+
 /-- The product of an integer and one minus that integer is even, so its sign is one. -/
 @[simp]
 theorem _root_.Int.negOnePow_mul_one_sub (n : ℤ) :
@@ -223,6 +269,12 @@ theorem _root_.Int.negOnePow_mul_two_sub (n : ℤ) :
     (n * (2 - n)).negOnePow = n.negOnePow := by
   simp only [mul_sub, mul_comm n 2, Int.negOnePow_sub, Int.negOnePow_two_mul,
     Int.negOnePow_mul_self, one_mul]
+
+/-- A difference of squares has the sign of the sum of the integers squared:
+`(-1) ^ (a * a - b * b) = (-1) ^ (a + b)`. -/
+theorem _root_.Int.negOnePow_mul_self_sub_mul_self (a b : ℤ) :
+    (a * a - b * b).negOnePow = (a + b).negOnePow := by
+  rw [Int.negOnePow_sub, Int.negOnePow_mul_self, Int.negOnePow_mul_self, Int.negOnePow_add]
 
 /-- Reversing a difference and shifting it by one flips the sign:
 `(-1) ^ (a - b - 1) = -(-1) ^ (b - a)`. -/
@@ -238,12 +290,38 @@ theorem _root_.Int.negOnePow_eq_neg_of_odd_sub {a b : ℤ} (h : Odd (a - b)) :
   obtain ⟨k, hk⟩ := h
   exact ⟨k, by omega⟩
 
+/-- Multiplying the sign of `i - j` by the sign of `i` gives the sign of `j`. -/
+theorem _root_.Int.negOnePow_mul_negOnePow_sub (i j : ℤ) :
+    i.negOnePow * (i - j).negOnePow = j.negOnePow := by
+  rw [Int.negOnePow_sub, ← mul_assoc, Int.units_mul_self, one_mul]
+
+/-- Shifting a difference up or down by one gives the same sign:
+`(-1) ^ (i + 1 - j) = (-1) ^ (i - j - 1)`. -/
+theorem _root_.Int.negOnePow_add_one_sub (i j : ℤ) :
+    (i + 1 - j).negOnePow = (i - j - 1).negOnePow := by
+  rw [Int.negOnePow_eq_iff]
+  exact ⟨1, by ring⟩
+
 /-- A product of two signs is the sign of any exponent congruent modulo two to the sum of their
 exponents. -/
 theorem negOnePow_mul_negOnePow_of_even {a b c : ℤ} (h : Even (a + b - c)) :
     a.negOnePow * b.negOnePow = c.negOnePow := by
   rw [← Int.negOnePow_add, Int.negOnePow_eq_iff]
   exact h
+
+/-- The signs `(-1) ^ d` and `(-1) ^ (q (-d))` combine to `(-1) ^ (d (q - d))`: the exponents
+differ by `d (d + 1) - 2 d q`, which is even. -/
+theorem _root_.Int.negOnePow_mul_negOnePow_mul_neg (d q : ℤ) :
+    d.negOnePow * (q * -d).negOnePow = (d * (q - d)).negOnePow :=
+  negOnePow_mul_negOnePow_of_even <| by
+    rw [show d + q * -d - d * (q - d) = d * (d + 1) - 2 * (d * q) by ring]
+    exact (Int.even_mul_succ_self d).sub (even_two_mul _)
+
+/-- The signs `(-1) ^ (n d)` and `(-1) ^ n` combine to `(-1) ^ (n (d + n))`, since
+`(-1) ^ (n n) = (-1) ^ n`. -/
+theorem _root_.Int.negOnePow_mul_mul_negOnePow (n d : ℤ) :
+    (n * d).negOnePow * n.negOnePow = (n * (d + n)).negOnePow := by
+  rw [mul_add, Int.negOnePow_add, Int.negOnePow_mul_self]
 
 end Parity
 

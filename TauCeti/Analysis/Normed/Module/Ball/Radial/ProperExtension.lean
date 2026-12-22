@@ -11,6 +11,7 @@ public import Mathlib.Topology.Maps.Proper.Basic
 import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 import TauCeti.Analysis.Normed.Module.Ball.Retraction
+import TauCeti.Topology.MetricSpace.ProperSpace
 
 /-!
 # Proper radial extension of a map from a closed ball
@@ -37,9 +38,18 @@ when `E` and `F` are normed, oriented and of the same finite dimension, the prop
 degree, which can be computed by summing local indices over any finite fibre. For `r = 0` the
 theorem only says that `g` agrees with `f` at the points at distance zero from `x₀`.
 
+When `x` is isolated in its fibre `f⁻¹(f x)` under a continuous map `f`, a small sphere about `x`
+stays at positive distance from `f x`, and the extension from the closed ball it bounds is a proper
+map agreeing with `f` near `x` whose fibre over `f x` is `{x}`
+(`ContinuousMap.exists_isProperMap_eventuallyEq_preimage_eq`).
+
 ## Main results
 
 * `ContinuousOn.exists_isProperMap_eqOn_closedBall_and_le_norm_sub`: the proper radial extension.
+* `Set.EqOn.preimage_singleton_eq_of_le_norm_sub`: its fibre over a point within `δ` of `y₀` is the
+  set of solutions in the open ball.
+* `ContinuousMap.exists_isProperMap_eventuallyEq_preimage_eq`: a map with `x` isolated in its fibre
+  agrees near `x` with a proper map whose fibre over `f x` is `{x}`.
 -/
 
 public section
@@ -107,5 +117,41 @@ theorem ContinuousOn.exists_isProperMap_eqOn_closedBall_and_le_norm_sub {f : E �
         Metric.inseparable_iff.2 (by rw [Subtype.dist_eq, dist_comm, ← h0])
       exact (hins.map hf.domRestrict).eq
     · rw [centeredRadialRetraction_of_dist_pos_of_dist_le hpos (mem_closedBall.1 hx)]
+
+omit [NormedSpace ℝ E] [ProperSpace E] [NormedSpace ℝ F] in
+/-- **Fibres of an extension from a closed ball.** If `g` agrees with `f` on the closed ball of
+radius `r` about `x₀` and stays at distance at least `δ` from `y₀` outside the open ball, then its
+fibre over a point `y` within `δ` of `y₀` is the set of solutions of `f x = y` in the open ball. -/
+theorem Set.EqOn.preimage_singleton_eq_of_le_norm_sub {f g : E → F} {x₀ : E} {y₀ y : F} {r δ : ℝ}
+    (hgf : EqOn g f (closedBall x₀ r)) (hgout : ∀ x, r ≤ dist x x₀ → δ ≤ ‖g x - y₀‖)
+    (hy : ‖y - y₀‖ < δ) : g ⁻¹' {y} = {x ∈ ball x₀ r | f x = y} := by
+  ext x
+  simp only [mem_preimage, mem_singleton_iff, mem_ofPred_eq]
+  refine ⟨fun hx ↦ ?_, fun hx ↦ (hgf (ball_subset_closedBall hx.1)).trans hx.2⟩
+  have hxb : x ∈ ball x₀ r := mem_ball.2 (not_le.1 fun h ↦ (hgout x h).not_gt (hx ▸ hy))
+  exact ⟨hxb, (hgf (ball_subset_closedBall hxb)).symm.trans hx⟩
+
+open Filter Topology in
+/-- **Proper extension at an isolated point of a fibre.** If `x` is isolated in its fibre
+`f⁻¹(f x)` under a continuous map `f : E → F`, then `f` agrees near `x` with a proper continuous
+map `g : E → F` whose fibre over `f x` is `{x}`. -/
+theorem ContinuousMap.exists_isProperMap_eventuallyEq_preimage_eq {f : C(E, F)} {x : E}
+    (hx : ∀ᶠ z in 𝓝[≠] x, f z ≠ f x) :
+    ∃ g : C(E, F), IsProperMap g ∧ g =ᶠ[𝓝 x] f ∧ g ⁻¹' {f x} = {x} := by
+  -- A closed ball isolating `x` in its fibre, on whose boundary sphere `f` stays at distance at
+  -- least `δ > 0` from `f x`.
+  obtain ⟨r, hr, δ, hδ, -, hfδ, hiso⟩ :=
+    f.continuous.continuousOn.exists_closedBall_subset_and_le_dist univ_mem hx
+  obtain ⟨g, hgp, hgf, hgout⟩ :=
+    f.continuous.continuousOn.exists_isProperMap_eqOn_closedBall_and_le_norm_sub hr.le hδ
+      fun z hz ↦ dist_eq_norm (f z) (f x) ▸ hfδ z hz
+  refine ⟨g, hgp, eventually_of_mem (ball_mem_nhds x hr) fun z hz ↦
+    hgf (ball_subset_closedBall hz), ?_⟩
+  rw [hgf.preimage_singleton_eq_of_le_norm_sub hgout (by rwa [sub_self, norm_zero])]
+  ext z
+  simp only [mem_ofPred_eq, mem_singleton_iff]
+  exact ⟨fun hz ↦ hiso z (ball_subset_closedBall hz.1) hz.2, by
+    rintro rfl
+    exact ⟨mem_ball_self hr, rfl⟩⟩
 
 end

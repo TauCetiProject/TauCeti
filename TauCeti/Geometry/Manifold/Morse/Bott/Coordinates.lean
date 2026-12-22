@@ -47,6 +47,7 @@ In the namespace `TauCeti.SmoothEmbedding`:
   on the fibre model.
 * `IsCriticalSubmanifold.contMDiff_normalHessian_apply_self`: the quadratic form of the normal
   Hessian is a `C^k` function on the total space of the normal bundle.
+* `IsCriticalSubmanifold.continuous_normalHessian_apply_self`: in particular it is continuous.
 * `IsNondegenerateCriticalSubmanifold.exists_contMDiffOn_normalHessian_normalSpaceTrivialization`:
   for a Morse–Bott submanifold these bilinear forms are nondegenerate.
 
@@ -176,6 +177,22 @@ theorem contMDiff_normalHessian_apply_self {k : ℕ∞ω} [IsManifold I (k + 2) 
   filter_upwards [(FiberBundle.continuous_proj P _).continuousAt.preimage_mem_nhds
     (e.open_baseSet.mem_nhds hx₀)] with x hx
   rw [← (hQe x.proj hx (e x).2 (e x).2).1, e.symm_proj_apply x hx]
+
+/-- **The quadratic form of the normal Hessian is continuous on the normal bundle.** For a
+critical submanifold `i` of `f`, the function `v ↦ Hessₛ (v, v)`, for `v` in the normal space over
+`s`, is continuous on the total space of the normal bundle. -/
+theorem continuous_normalHessian_apply_self [IsManifold I 2 M] (h : i.IsCriticalSubmanifold f)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ E - Module.finrank ℝ E') :
+    letI := i.normalSpaceFiberBundle hn hdim
+    Continuous fun x : TotalSpace P (fun s ↦ i.isImmersion.NormalSpace s hn) ↦
+      h.normalHessian hn x.proj x.snd x.snd := by
+  let := i.normalSpaceFiberBundle hn hdim
+  -- Adapt the smoothness degrees of `contMDiff_normalHessian_apply_self` to `k = 0`.
+  have : IsManifold I (0 + 2) M := by rwa [zero_add]
+  have : IsManifold J (0 + 1) S := by rwa [zero_add]
+  exact (h.contMDiff_normalHessian_apply_self hn (k := 0)
+    (by simpa using ENat.one_le_iff_ne_zero_withTop.mpr hn) (by simpa using h.contMDiffAt)
+    hdim).continuous
 
 end IsCriticalSubmanifold
 

@@ -159,12 +159,12 @@ theorem galoisEvens_embedding_independent (τ : L →ₐ[K] SeparableClosure K)
     galoisEvens K L σ hL = galoisEvens K L τ hL := by
   obtain ⟨γ, hγ⟩ := exists_galoisSubgroupComparison_eq_conj K L σ τ
   let κ : (galoisSubgroup K L τ).toSubgroup →ₜ* (galoisSubgroup K L σ).toSubgroup :=
-    galoisSubgroupComparison K L σ τ
+    (galoisSubgroupComparison K L σ τ).toContinuousMonoidHom
   have hinv : (galoisF2Iso K L τ 1).inv = (galoisF2Iso K L σ 1).inv ≫ trivialF2Map κ 1 := by
     rw [galoisF2Iso_inv, galoisF2Iso_inv, ← trivialF2Map_comp]
     congr 1
     ext v
-    simp [κ]
+    simp [κ, ContinuousMulEquiv.coe_toContinuousMonoidHom]
   ext x
   rw [galoisEvens_def, galoisEvens_def, hinv, ConcreteCategory.comp_apply,
     evensNormIndexTwo_comp_of_conj _ _ _ _ γ κ hγ]

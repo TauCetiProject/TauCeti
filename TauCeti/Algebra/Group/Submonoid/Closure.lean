@@ -74,7 +74,8 @@ theorem finite_closure_range_deg_eq {ι M : Type*} [AddCommMonoid M] [Finite ι]
     ((Finsupp.finite_of_nat_weight_eq (deg ∘ a) hdeg n).image f).subset ?_
   rintro ⟨s, hs⟩ (rfl : deg s = n)
   obtain ⟨u, rfl⟩ := AddSubmonoid.mem_closure_range_iff.1 hs
-  exact ⟨u, Finsupp.weight_comp_eq_apply_linearCombination deg a u,
+  exact ⟨u, (Finsupp.weight_comp deg a u).trans
+      (congrArg deg (Finsupp.weight_eq_linearCombination a u)),
     Subtype.ext (Finsupp.linearCombination_apply ℕ u)⟩
 
 variable {κ M : Type*} [Fintype κ] [SubtractionCommMonoid M] (v : κ → M)

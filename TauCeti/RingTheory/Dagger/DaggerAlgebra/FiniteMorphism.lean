@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.Dagger.DaggerAlgebra.Map
+public import Mathlib.Topology.Algebra.Module.ModuleTopology
+public import Mathlib.Topology.Maps.Strict.Basic
 
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import Mathlib.RingTheory.TensorProduct.Finite
@@ -94,7 +96,7 @@ private noncomputable def daggerCompletionMapₐ :
     letI := completionAlgebraOfTower (K := K) (A := A) (B := B)
     completion K A →ₐ[A] completion K B :=
   letI := completionAlgebraOfTower (K := K) (A := A) (B := B)
-  { (IsScalarTower.toAlgHom K A B).daggerCompletionMap with
+  { toRingHom := (IsScalarTower.toAlgHom K A B).daggerCompletionMap.toRingHom
     commutes' a := by simp [RingHom.algebraMap_toAlgebra] }
 
 /-- The completion map of `B`, as an `A`-algebra homomorphism. -/
@@ -102,7 +104,7 @@ private noncomputable def toCompletionₐ :
     letI := completionAlgebraOfTower (K := K) (A := A) (B := B)
     B →ₐ[A] completion K B :=
   letI := completionAlgebraOfTower (K := K) (A := A) (B := B)
-  { toCompletion K B with commutes' _ := rfl }
+  { toRingHom := (toCompletion K B).toRingHom, commutes' _ := rfl }
 
 /-- The canonical `K`-algebra homomorphism `Â ⊗[A] B → B̂`, `x ⊗ b ↦ φ̂ x * τ_B b`. -/
 private noncomputable def completionTensorToCompletion :
@@ -182,10 +184,11 @@ theorem completionTensorAlgEquiv_symm_daggerCompletionMap (x : completion K A) :
       x ⊗ₜ[A] (1 : B) :=
   completionToCompletionTensor_daggerCompletionMap x
 
+-- Not `@[simp]`: on its left-hand side `simp` times out synthesizing a
+-- `MulActionSemiHomClass` instance for `completionTensorAlgEquiv`, so `simpNF` cannot check it.
 /-- `completionTensorAlgEquiv` is compatible with the `completion K A`-actions: it sends
 `x • t` to `φ̂ x * e t`, where `e` is the isomorphism, so it is `Â`-linear for the action on `B̂`
 through `φ̂`. -/
-@[simp]
 theorem completionTensorAlgEquiv_smul (x : completion K A) (t : completion K A ⊗[A] B) :
     completionTensorAlgEquiv K A B (x • t) =
       (IsScalarTower.toAlgHom K A B).daggerCompletionMap x * completionTensorAlgEquiv K A B t := by
@@ -256,7 +259,8 @@ private noncomputable def completionTensorLinearEquiv :
     completion K A ⊗[A] B ≃ₗ[completion K A] completion K B :=
   letI := completionAlgebraOfMap (K := K) (A := A) (B := B)
   { (completionTensorAlgEquiv K A B).toRingEquiv with
-    map_smul' x t := by simp [Algebra.smul_def, RingHom.algebraMap_toAlgebra] }
+    map_smul' x t := by
+      simp [completionTensorAlgEquiv_smul, Algebra.smul_def, RingHom.algebraMap_toAlgebra] }
 
 /-- The `completion K A`-module topology on `completion K B` is its own topology. -/
 private theorem isModuleTopology_completionAlgebraOfMap :

@@ -101,7 +101,7 @@ open Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]
-  [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
+  [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {Hout : ℝ → M → ℝ} {e : M → F}
 
 namespace IsNondegenerate
@@ -404,11 +404,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
   have hf₁ : f ≤ 1 := by linarith
   -- The parameters and the domain points off the centers of the path form an open set.
   set S := {q : ℝ × (ℝ × ℝ) | ∀ i, equivRealProdCLM.symm q.2 ≠ associativityCenter f q.1 i}
-  have hSo : IsOpen S := by
-    simp only [S, ofPred_forall]
-    exact isOpen_iInter_of_finite fun i ↦ isOpen_ne_fun (by fun_prop)
-      ((continuous_apply i).comp ((contDiff_associativityCenter (n := 0) f).continuous.comp
-        continuous_fst))
+  have hSo : IsOpen S := isOpen_setOf_forall_ne_associativityCenter _
   -- The structures of the path are `C²` jointly in `(τ, z, x)` off the centers.
   have hJ' (q : ℝ × (ℝ × ℝ)) (hq : q ∈ S) (x : M) :
       ContMDiffAt (𝓘(ℝ, ℝ × (ℝ × ℝ)).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) (2 : ℕ∞)

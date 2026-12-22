@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic
+import TauCeti.Analysis.Complex.UpperHalfPlane.Rho
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
@@ -15,14 +16,11 @@ import TauCeti.Topology.MetricSpace.IsometricSMul
 
 Mathlib's action `UpperHalfPlane.glAction` of `GL(2, ℝ)` on `ℍ` sends `z` to `(az + b)/(cz + d)`
 when `det g > 0` and to `(a conj z + b)/(c conj z + d)` when `det g < 0`. Mathlib proves that
-`SL(2, ℝ)` acts by isometries of the hyperbolic distance. This file extends that to the whole of
-`GL(2, ℝ)`, including the orientation-reversing, antiholomorphic elements of negative
-determinant, and to `PGL(2, ℝ)`.
-
-A matrix of positive determinant acts as its determinant-normalized class in `PSL(2, ℝ)`
-(`UpperHalfPlane.glPosToPSL2R_smul`), which is an isometry. A matrix `g` of negative determinant
-is `J * (J * g)`, where `UpperHalfPlane.J = diag(-1, 1)` acts by the reflection `z ↦ -conj z` in the
-imaginary axis and `J * g` has positive determinant.
+`SL(2, ℝ)` acts by isometries of the hyperbolic distance, and the `IsIsometricSMul` instances of
+`TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction` extend that to the whole of `GL(2, ℝ)`,
+including the orientation-reversing, antiholomorphic elements of negative determinant, and to
+`PGL(2, ℝ)`. Among these, `UpperHalfPlane.J = diag(-1, 1)` acts by the reflection `z ↦ -conj z` in
+the imaginary axis (`TauCeti.UpperHalfPlane.isometry_J_smul`).
 
 Conversely, every map `f : ℍ → ℍ` preserving the hyperbolic distance, with no differentiability or
 surjectivity assumed, is the action of exactly one element of `PGL(2, ℝ)`. Composing with an element
@@ -35,11 +33,6 @@ the sign of `x`. Uniqueness is the faithfulness of the action. Hence the action 
 
 ## Main declarations
 
-* `TauCeti.UpperHalfPlane.isometry_J_smul`: the action of `UpperHalfPlane.J` is an isometry.
-* `TauCeti.UpperHalfPlane.instIsIsometricSMulGL`: every element of `GL(2, ℝ)` acts on `ℍ` by an
-  isometry.
-* `TauCeti.UpperHalfPlane.instIsIsometricSMulPGL`: every element of `PGL(2, ℝ)` acts on `ℍ` by an
-  isometry.
 * `Isometry.exists_pgl_smul_eq` and `Isometry.existsUnique_pgl_smul_eq`: every isometry
   `ℍ → ℍ` is the action of exactly one element of `PGL(2, ℝ)`.
 * `TauCeti.UpperHalfPlane.pglEquivIsometryEquiv`: the group isomorphism `PGL(2, ℝ) ≃* (ℍ ≃ᵢ ℍ)`.
@@ -57,42 +50,12 @@ public section
 noncomputable section
 
 open UpperHalfPlane
+open _root_.UpperHalfPlane (I)
 open scoped MatrixGroups
 
 namespace TauCeti.UpperHalfPlane
 
-/-- The orientation-reversing involution `UpperHalfPlane.J : z ↦ -conj z` acts on `ℍ` by an
-isometry. -/
-theorem isometry_J_smul : Isometry (J • · : ℍ → ℍ) :=
-  Isometry.of_dist_eq fun z w ↦ by
-    rw [UpperHalfPlane.dist_eq, UpperHalfPlane.dist_eq, coe_J_smul, coe_J_smul, dist_neg_neg,
-      Complex.dist_conj_conj, J_smul_im, J_smul_im]
-
-/-- Every element of `GL(2, ℝ)` acts on the upper half-plane by an isometry of the hyperbolic
-distance, including the elements of negative determinant, which act antiholomorphically by
-`z ↦ (a conj z + b)/(c conj z + d)`. -/
-instance instIsIsometricSMulGL : IsIsometricSMul (GL (Fin 2) ℝ) ℍ where
-  isometry_smul g := by
-    -- a matrix of positive determinant acts as its determinant-normalized class in `PSL(2, ℝ)`
-    have hpos {h : GL (Fin 2) ℝ} (hh : 0 < (h.det : ℝ)) : Isometry (h • · : ℍ → ℍ) := by
-      have e (z : ℍ) : glPosToPSL2R ⟨h, hh⟩ • z = h • z := glPosToPSL2R_smul ⟨h, hh⟩ z
-      simpa only [e] using isometry_smul ℍ (glPosToPSL2R ⟨h, hh⟩)
-    rcases g.det.ne_zero.lt_or_gt with hg | hg
-    · -- `g = J * (J * g)` and `J * g` has positive determinant
-      have hJg : 0 < ((J * g).det : ℝ) := by simpa using hg
-      have hcomp : (g • · : ℍ → ℍ) = (J • ·) ∘ ((J * g) • ·) := by
-        funext z
-        simp [smul_smul, ← mul_assoc, ← sq]
-      rw [hcomp]
-      exact isometry_J_smul.comp (hpos hJg)
-    · exact hpos hg
-
-/-- Every element of `PGL(2, ℝ)` acts on the upper half-plane by an isometry of the hyperbolic
-distance. -/
-instance instIsIsometricSMulPGL : IsIsometricSMul PGL(2, ℝ) ℍ where
-  isometry_smul q := by
-    induction q using Matrix.ProjGenLinGroup.induction_on with | mk g =>
-    simpa only [pglMk_smul] using isometry_smul ℍ g
+open _root_.UpperHalfPlane (twoI twoI_re twoI_im)
 
 /-- For a fixed point `p`, the hyperbolic distance from `p` determines
 `((re - p.re)² + im² + p.im²) / im`, by `UpperHalfPlane.cosh_dist'`. -/
@@ -104,14 +67,9 @@ private lemma sq_div_im_eq_of_dist_eq {p z w : ℍ} (h : dist w p = dist z p) :
   field_simp at hc ⊢
   linarith
 
-/-- The point `2i`. -/
-private def twoI : ℍ := ⟨⟨0, 2⟩, two_pos⟩
-
 /-- The point `1 + i`. -/
 private def oneAddI : ℍ := ⟨⟨1, 1⟩, one_pos⟩
 
-@[simp] private lemma twoI_re : twoI.re = 0 := rfl
-@[simp] private lemma twoI_im : twoI.im = 2 := rfl
 @[simp] private lemma oneAddI_re : oneAddI.re = 1 := rfl
 @[simp] private lemma oneAddI_im : oneAddI.im = 1 := rfl
 
@@ -144,7 +102,7 @@ private lemma dist_I_twoI : dist I twoI = Real.log 2 := by
     abs_neg, abs_of_pos (Real.log_pos one_lt_two)]
 
 private lemma geodesicLine_one_log_two : geodesicLine 1 (Real.log 2) = twoI :=
-  coe_injective (coe_geodesicLine_one_log two_pos)
+  coe_injective <| (coe_geodesicLine_one_log two_pos).trans (Complex.ext (by simp) (by simp))
 
 open Matrix.ProjectiveSpecialLinearGroup in
 /-- Every map of the upper half-plane preserving the hyperbolic distance is the action of an

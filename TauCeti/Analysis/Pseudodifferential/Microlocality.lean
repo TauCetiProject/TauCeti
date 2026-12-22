@@ -87,6 +87,8 @@ decays rapidly on a smaller cone whatever the regularity of `v`.
   Fourier transform of `Op(b) (χ v)`.
 * `TauCeti.Symbol.waveFrontSet_toDistribution_quantizeSobolev_subset`: **microlocality**,
   `WF(Op(a) v) ⊆ WF(v)`.
+* `TauCeti.Symbol.mapCLM_toDistribution_quantizeSobolev_eq_sum`: the components of a
+  matrix-valued quantization are sums of scalar quantizations of the coordinates.
 * `TauCeti.Symbol.vectorWaveFrontSet_toDistribution_quantizeSobolev_subset`: microlocality for
   matrix-valued symbols.
 * `TauCeti.Symbol.singularSupport_toDistribution_quantizeSobolev_subset`: the singular support of
@@ -652,6 +654,27 @@ the coordinates of `v` in a basis `(e_j)` of `V`: with dual basis `(c_j)`,
 variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
   [NormedAddCommGroup W] [InnerProductSpace ℂ W] [FiniteDimensional ℂ V]
 
+/-- **Components of a matrix-valued quantization, as distributions.** For a symbol `a` with values
+in `V →L[ℂ] W` and compact spatial support, a functional `ℓ` on `W` and a basis `(e_j)` of `V` with
+dual basis `(c_j)`, the component of `Op(a) v` along `ℓ` is, as a distribution on an open set
+`Ω ⊆ ℝⁿ`, the sum over `j` of the scalar quantizations of the entries `ℓ ∘ a ∘ e_j` applied to the
+coordinates `c_j v`. -/
+theorem mapCLM_toDistribution_quantizeSobolev_eq_sum [CompleteSpace W] {a : Symbol n V W m}
+    (ha : a.HasCompactSpatialSupport) {ι : Type*} [Fintype ι] (b : Module.Basis ι ℂ V)
+    (ℓ : W →L[ℂ] ℂ) (t : ℝ) {Ω : Opens (CoordinateSpace n)} :
+    haveI : CompleteSpace V := FiniteDimensional.completeSpace ℂ V
+    ∀ v : H^{t}(CoordinateSpace n, V),
+      mapCLM (ℓ.restrictScalars ℝ) (toDistribution Ω (a.quantizeSobolev ha t v).toDistr) =
+        ∑ j, toDistribution Ω ((a.map (entryMap ℓ (b j))).quantizeSobolev (ha.map _) t
+          (BesselPotentialSpace.postcomp _ t 2 (b.coord j).toContinuousLinearMap v)).toDistr := by
+  have : CompleteSpace V := FiniteDimensional.completeSpace ℂ V
+  intro v
+  have h := congrArg (fun T ↦ toDistribution Ω (BesselPotentialSpace.toDistrCLM _ _ _ 2 (T v)))
+    (postcomp_comp_quantizeSobolev ha b ℓ t)
+  simp only [_root_.sum_apply, map_sum, ContinuousLinearMap.comp_apply,
+    BesselPotentialSpace.toDistrCLM_apply] at h
+  rw [← h, BesselPotentialSpace.toDistribution_toDistr_postcomp]
+
 /-- **Microlocality of matrix-valued pseudodifferential operators.** Let `a` be a symbol of order
 `m` with values in `V →L[ℂ] W` and compact spatial support, where `V` is finite-dimensional. For
 every `v ∈ H^t(ℝⁿ; V)`, the wave front set of `Op(a) v` is contained in that of `v`:
@@ -669,16 +692,7 @@ theorem vectorWaveFrontSet_toDistribution_quantizeSobolev_subset [CompleteSpace 
   intro p hp
   obtain ⟨ℓ, hp⟩ := mem_vectorWaveFrontSet_iff.1 hp
   -- The component of `Op(a) v` along `ℓ` is a sum of scalar quantizations of components of `v`.
-  have hℓ : mapCLM (ℓ.restrictScalars ℝ) (toDistribution ⊤ (a.quantizeSobolev ha t v).toDistr) =
-      ∑ j, toDistribution ⊤ ((a.map (entryMap ℓ (b j))).quantizeSobolev (ha.map _) t
-        (BesselPotentialSpace.postcomp _ t 2 (b.coord j).toContinuousLinearMap v)
-        ).toDistr := by
-    have h := congrArg (fun T ↦ toDistribution ⊤ (BesselPotentialSpace.toDistrCLM _ _ _ 2 (T v)))
-      (postcomp_comp_quantizeSobolev ha b ℓ t)
-    simp only [_root_.sum_apply, map_sum, ContinuousLinearMap.comp_apply,
-      BesselPotentialSpace.toDistrCLM_apply] at h
-    rw [← h, BesselPotentialSpace.toDistribution_toDistr_postcomp]
-  rw [hℓ] at hp
+  rw [mapCLM_toDistribution_quantizeSobolev_eq_sum ha b ℓ t v] at hp
   obtain ⟨j, -, hj⟩ := mem_iUnion₂.1 (waveFrontSet_sum_subset _ _ hp)
   refine waveFrontSet_mapCLM_subset_vectorWaveFrontSet
     (b.coord j).toContinuousLinearMap _ ?_

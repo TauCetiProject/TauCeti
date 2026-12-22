@@ -72,7 +72,7 @@ private theorem moduleAugmentation_lid (f : A) :
         ((Algebra.linearMap A (L(f) × G(f))).rTensor M) := by
   apply TensorProduct.ext'
   intro a m
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.lid_tmul,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.lid_tmul,
     moduleAugmentation_apply, LinearMap.rTensor_tmul, Algebra.linearMap_apply,
     Prod.algebraMap_apply, TensorProduct.prodLeft_tmul]
   simp [Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul']
@@ -119,7 +119,7 @@ theorem exact_moduleAugmentation_moduleDiff (f : A) :
 theorem moduleDiff_surjective (f : A) : Function.Surjective (moduleDiff M f) := by
   apply Function.Surjective.of_comp
     (g := TensorProduct.prodLeft A A (L(f)) (G(f)) M)
-  rw [← LinearEquiv.coe_coe, ← LinearMap.coe_comp, moduleDiff_prodLeft]
+  rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, moduleDiff_prodLeft]
   exact LinearMap.rTensor_surjective M (diff_surjective f)
 
 section Affinoid
@@ -140,7 +140,7 @@ theorem moduleAugmentation_injective (f : A) :
     α (algebraMap_injective hA f) (exact_algebraMap_diff f) M
   have hr := (α.lTensor_inj_iff_rTensor_inj M).mp hi
   apply (EquivLike.injective_comp (TensorProduct.lid A M) _).mp
-  rw [← LinearEquiv.coe_coe, ← LinearMap.coe_comp, moduleAugmentation_lid]
+  rw [← LinearEquiv.coe_toLinearMap, ← LinearMap.coe_comp, moduleAugmentation_lid]
   exact (TensorProduct.prodLeft A A (L(f)) (G(f)) M).injective.comp hr
 
 include hA in

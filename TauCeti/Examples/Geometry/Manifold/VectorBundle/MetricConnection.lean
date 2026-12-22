@@ -8,9 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Existence
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
-import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Dual
+import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Trivial
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
-import TauCeti.Topology.Algebra.Module.BilinearForm
 
 /-!
 # Metric correction on the real line
@@ -53,12 +52,12 @@ private theorem constantConnection_defect (a x u v : ℝ) (X : TangentSpace 𝓘
         u * (a * ((NormedSpace.fromTangentSpace x) X * v)) := by
   have hu : MDifferentiableAt 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ))
       (fun y : ℝ ↦ TotalSpace.mk' ℝ y (u : Trivial ℝ ℝ y)) x := by
-    simp only [mdifferentiableAt_section, Trivial.fiberBundle_trivializationAt',
+    simp only [mdifferentiableAt_section_iff, Trivial.fiberBundle_trivializationAt',
       Trivial.trivialization_apply]
     exact mdifferentiableAt_const
   have hv : MDifferentiableAt 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ))
       (fun y : ℝ ↦ TotalSpace.mk' ℝ y (v : Trivial ℝ ℝ y)) x := by
-    simp only [mdifferentiableAt_section, Trivial.fiberBundle_trivializationAt',
+    simp only [mdifferentiableAt_section_iff, Trivial.fiberBundle_trivializationAt',
       Trivial.trivialization_apply]
     exact mdifferentiableAt_const
   rw [(constantConnection a).derivMetricTensor_apply (X := fun _ ↦ X) x hu hv]
@@ -91,24 +90,9 @@ example : flatConnection.IsMetricCompatible := by
 example (cov : CovariantDerivative 𝓘(ℝ) ℝ (Trivial ℝ ℝ))
     (h : cov.IsMetricCompatible) : cov.metricCorrected = cov := h.metricCorrected_eq
 
-private def standardMetric : ContMDiffRiemannianMetric 𝓘(ℝ) ∞ ℝ (Trivial ℝ ℝ) where
-  inner _ := innerSL ℝ
-  symm _ _ _ := by rw [innerSL_apply_apply, innerSL_apply_apply]; exact real_inner_comm _ _
-  pos _ _ hv := by rw [innerSL_apply_apply]; exact real_inner_self_pos.mpr hv
-  isVonNBounded _ :=
-    ((ContinuousLinearEquiv.refl ℝ ℝ).mem_setOfPred_symm_pos_isVonNBounded_of_inner
-      (g := innerSL ℝ) (by
-        intro u v
-        calc
-          innerSL ℝ u v = u * v := by rw [innerSL_apply_apply, Real.inner_apply]
-          _ = inner ℝ ((ContinuousLinearEquiv.refl ℝ ℝ) u)
-              ((ContinuousLinearEquiv.refl ℝ ℝ) v) := by
-            rw [ContinuousLinearEquiv.refl_apply, ContinuousLinearEquiv.refl_apply,
-              Real.inner_apply])).2.2
-  contMDiff := IsContMDiffRiemannianBundle.contMDiff_innerSL
-
-private def scaledStandardMetric := standardMetric.rescale (fun x : ℝ ↦ Real.exp (2*x))
-  (ContDiff.contMDiff (by fun_prop)) (fun x ↦ Real.exp_pos _)
+private def scaledStandardMetric :=
+  (Bundle.Trivial.contMDiffRiemannianMetric 𝓘(ℝ) ∞ ℝ ℝ).rescale (fun x : ℝ ↦ Real.exp (2*x))
+    (ContDiff.contMDiff (by fun_prop)) (fun x ↦ Real.exp_pos _)
 
 
 -- The automatic instance also matches the literal continuity order.
@@ -190,12 +174,12 @@ private theorem exp_inner (x : ℝ) (u v : MetricLine x) :
       -- Unfold the normed-fibre projections installed by `metricLineRiemannian`; the
       -- rescaling theorem uses the original topological/module bundle structures.
       erw [Bundle.ContMDiffRiemannianMetric.rescale_inner]
-      dsimp only [standardMetric]
-      -- Express the trivial-fibre Riesz map through `toReal`; evaluate the real inner
-      -- product by `Real.inner_apply` rather than unfolding it.
-      change Real.exp (2*x) * (innerSL ℝ (MetricLine.toReal u) (MetricLine.toReal v)) =
-        Real.exp (2*x) * (MetricLine.toReal v * MetricLine.toReal u)
-      rw [innerSL_apply_apply, Real.inner_apply, mul_comm (MetricLine.toReal u)]
+      -- Express the fibre vectors of `MetricLine` through `toReal` as vectors of the trivial
+      -- fibre `ℝ`; evaluate the real inner product by `Real.inner_apply` rather than unfolding it.
+      change Real.exp (2*x) * (Bundle.Trivial.contMDiffRiemannianMetric 𝓘(ℝ) ∞ ℝ ℝ).inner x
+        (MetricLine.toReal u) (MetricLine.toReal v) = _
+      rw [Bundle.Trivial.contMDiffRiemannianMetric_inner_apply, Real.inner_apply,
+        mul_comm (MetricLine.toReal u)]
 
 
 private theorem MetricLine.toReal_injective {x : ℝ} :
@@ -233,11 +217,11 @@ private theorem exponentialFlatConnection_defect (x : ℝ) (u v : MetricLine x)
   let sv : Π y, MetricLine y := fun _ ↦ v.toReal
   have hu : MDifferentiableAt 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ))
       (fun y ↦ TotalSpace.mk' ℝ y (su y)) x := by
-    simp only [mdifferentiableAt_section]
+    simp only [mdifferentiableAt_section_iff]
     exact mdifferentiableAt_const
   have hv : MDifferentiableAt 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ))
       (fun y ↦ TotalSpace.mk' ℝ y (sv y)) x := by
-    simp only [mdifferentiableAt_section]
+    simp only [mdifferentiableAt_section_iff]
     exact mdifferentiableAt_const
   have hp : (fun y ↦ inner ℝ (su y) (sv y)) =
       fun y ↦ Real.exp (2*y) * (v.toReal * u.toReal) := by

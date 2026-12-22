@@ -178,7 +178,8 @@ private theorem tangentScale_ne_zero : W.tangentScale ≠ 0 := by
   let v : TangentSpace 𝓘(ℂ) (0 : ℂ) := (1 : ℂ)
   have hκ : mfderiv 𝓘(ℂ) 𝓘(ℂ) (fun v ↦ (W.tangentExp v).localParameter) 0 v =
       W.tangentScale := by
-    rw [← mvfderiv_apply_eq_mfderiv_apply, TauCeti.mvfderiv_eq_fderiv_apply,
+    rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply, TauCeti.mvfderiv_eq_fderiv_apply,
       W.hasDerivAt_localParameter_tangentExp.hasFDerivAt.fderiv,
       ContinuousLinearMap.toSpanSingleton_apply (R₁ := ℂ) (r := v), smul_eq_mul (α := ℂ) v,
       one_mul]
@@ -420,10 +421,8 @@ theorem mvfderiv_eq_invariantDifferential_of_exp_comp_eventuallyEq_id {g : W.Poi
   have hmd : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) g Q := by
     have hcomp : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) 1 (W.exp ∘ g) Q :=
       contMDiffAt_id.congr_of_eventuallyEq hid
-    have hi : ContMDiffWithinAt 𝓘(ℂ) 𝓘(ℂ) 1 g Set.univ Q :=
-      hcomp.contMDiffWithinAt.of_comp_isLocalDiffeomorph
-        (W.isLocalDiffeomorphAt_exp (n := 1) (g Q)) hg.continuousWithinAt
-    exact hi.contMDiffAt (by simp) |>.mdifferentiableAt one_ne_zero
+    exact (((W.isLocalDiffeomorphAt_exp (n := 1) (g Q)).comp_contMDiffAt_iff hg).1
+      hcomp).mdifferentiableAt one_ne_zero
   apply ContinuousLinearMap.ext
   intro v
   have hv := TauCeti.mfderiv_apply_mfderiv_of_eventuallyEq_comp hid
@@ -432,7 +431,7 @@ theorem mvfderiv_eq_invariantDifferential_of_exp_comp_eventuallyEq_id {g : W.Poi
   have hω := W.invariantDifferential_apply_mfderiv_exp (g Q) (mfderiv 𝓘(ℂ) 𝓘(ℂ) g Q v)
   have hQ : W.exp (g Q) = Q := hid.self_of_nhds
   rw [hQ] at hω
-  rw [mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact hω.symm.trans (congrArg (W.invariantDifferential Q) hv)
 
 /-- `exp_E` is `tangentExp` after the rescaling `z ↦ c⁻¹ z` by the nonzero `tangentScale`. -/

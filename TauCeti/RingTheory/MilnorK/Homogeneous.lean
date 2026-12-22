@@ -36,6 +36,9 @@ K-groups of an algebraically closed field are uniquely divisible in degrees at l
 * `TauCeti.MilnorK.steinbergRelations R n`: the Steinberg relation module `R_n ⊆ U^{⊗ n}`.
 * `TauCeti.MilnorK.ofTensorPower R n`: the map `U^{⊗ n} → K_*ᴹ(R)` onto `K_nᴹ(R)`.
 * `TauCeti.MilnorK.degreeEquiv R n`: the presentation `U^{⊗ n} / R_n ≃ K_nᴹ(R)`.
+* `TauCeti.MilnorK.degreeLift`: the universal property of `K_nᴹ(R)`, turning a function on
+  `n`-tuples of units that is additive in each entry and vanishes when two neighbouring entries
+  add up to one into a `ℤ`-linear map out of `K_nᴹ(R)`.
 * `TauCeti.MilnorK.instGradedRingDegree`: the grading of `K_*ᴹ(R)` by the `K_nᴹ(R)`.
 
 ## Main results
@@ -50,6 +53,8 @@ K-groups of an algebraically closed field are uniquely divisible in degrees at l
   `TauCeti.MilnorK.gMul_mem_steinbergRelations_right`: `T_i R_j + R_i T_j ⊆ R_{i + j}`.
 * `TauCeti.MilnorK.steinbergRelations_eq_bot`: `R_0 = R_1 = 0`.
 * `TauCeti.MilnorK.range_ofTensorPower`: the image of `T_n` is `K_nᴹ(R)`.
+* `TauCeti.MilnorK.degreeLift_symbol`, `TauCeti.MilnorK.degree_linearMap_ext`: the value of
+  `degreeLift` on symbols, and uniqueness of maps out of `K_nᴹ(R)` agreeing on symbols.
 * `TauCeti.MilnorK.isInternal_degree`: `K_*ᴹ(R)` is the internal direct sum of the `K_nᴹ(R)`.
 * `TauCeti.MilnorK.coe_decompose_mk`: the degree-`n` component of the class of a tensor is the
   image of its degree-`n` component.
@@ -335,7 +340,7 @@ theorem range_ofTensorPower (n : ℕ) : LinearMap.range (ofTensorPower R n) = de
     have h := ofTensorPower_tprod (R := R) fun k ↦ (x k).toMul
     simp only [ofMul_toMul] at h
     rw [h]
-    simpa using symbol_mem_degree (List.ofFn fun k ↦ (x k).toMul)
+    exact symbol_ofFn_mem_degree _
   · rw [degree_eq_span, Submodule.span_le]
     rintro _ ⟨l, rfl, rfl⟩
     exact ⟨PiTensorProduct.tprod ℤ fun k ↦ Additive.ofMul (l.get k), by
@@ -359,11 +364,98 @@ theorem coe_degreeEquiv_mk {n : ℕ} (x : ⨂[ℤ]^n (Additive Rˣ)) :
 /-- The inverse of `degreeEquiv` sends a symbol `{a₁, …, aₙ}` to the class of `a₁ ⊗ ⋯ ⊗ aₙ`. -/
 @[simp]
 theorem degreeEquiv_symm_symbol {n : ℕ} (f : Fin n → Rˣ) :
-    (degreeEquiv R n).symm ⟨symbol (List.ofFn f), by simpa using symbol_mem_degree (List.ofFn f)⟩ =
+    (degreeEquiv R n).symm ⟨symbol (List.ofFn f), symbol_ofFn_mem_degree f⟩ =
       Submodule.Quotient.mk (PiTensorProduct.tprod ℤ fun k ↦ Additive.ofMul (f k)) := by
   rw [LinearEquiv.symm_apply_eq]
   ext
   simp
+
+/-- A symbol `{f₀, …, f_{n-1}}` with two neighbouring entries adding up to one vanishes. -/
+theorem symbol_ofFn_eq_zero_of_add_eq_one {n : ℕ} (f : Fin n → Rˣ) (i : ℕ) (hi : i + 1 < n)
+    (h : (f ⟨i, Nat.lt_of_succ_lt hi⟩ : R) + f ⟨i + 1, hi⟩ = 1) : symbol (List.ofFn f) = 0 := by
+  rw [← ofTensorPower_tprod, ← LinearMap.mem_ker, ker_ofTensorPower]
+  exact tprod_mem_steinbergRelations f i hi h
+
+/-! ### The universal property of `K_nᴹ(R)` -/
+
+section DegreeLift
+
+variable {M : Type*} [AddCommGroup M] {n : ℕ}
+
+/-- For a function `f` on `n`-tuples of units that is additive in each entry, the additive map
+`x ↦ f (update g i x)`. -/
+private def updateHom (f : (Fin n → Rˣ) → M)
+    (hmul : ∀ (g : Fin n → Rˣ) (i : Fin n) (a b : Rˣ),
+      f (Function.update g i (a * b)) = f (Function.update g i a) + f (Function.update g i b))
+    (g : Fin n → Rˣ) (i : Fin n) : Additive Rˣ →+ M where
+  toFun x := f (Function.update g i x.toMul)
+  map_zero' := by simpa using hmul g i 1 1
+  map_add' x y := hmul g i x.toMul y.toMul
+
+private theorem toMul_comp_update (g : Fin n → Additive Rˣ) (i : Fin n) (x : Additive Rˣ) :
+    (fun j ↦ (Function.update g i x j).toMul) =
+      Function.update (fun j ↦ (g j).toMul) i x.toMul :=
+  (Function.comp_update Additive.toMul g i x).symm
+
+/-- The multilinear map on `n`-tuples of units given by a function additive in each entry. -/
+private def multilinearOfMul (f : (Fin n → Rˣ) → M)
+    (hmul : ∀ (g : Fin n → Rˣ) (i : Fin n) (a b : Rˣ),
+      f (Function.update g i (a * b)) = f (Function.update g i a) + f (Function.update g i b)) :
+    (Π _ : Fin n, Additive Rˣ) →ₘₗ[ℤ] M where
+  toFun g := f fun i ↦ (g i).toMul
+  map_update_add' g i x y := by
+    -- The field quantifies over every `DecidableEq (Fin n)` instance; they are all equal.
+    rename_i inst
+    obtain rfl : inst = instDecidableEqFin n := Subsingleton.elim _ _
+    simp only [toMul_comp_update]
+    exact (updateHom f hmul (fun j ↦ (g j).toMul) i).map_add x y
+  map_update_smul' g i c x := by
+    rename_i inst
+    obtain rfl : inst = instDecidableEqFin n := Subsingleton.elim _ _
+    simp only [toMul_comp_update]
+    exact (updateHom f hmul (fun j ↦ (g j).toMul) i).map_zsmul c x
+
+/-- **The universal property of `K_nᴹ(R)`.** A function `f` on `n`-tuples of units with values in
+an abelian group, additive in each entry and vanishing whenever two neighbouring entries add up to
+one, induces a `ℤ`-linear map out of `K_nᴹ(R)` sending each symbol `{g₀, …, g_{n-1}}` to `f g`
+(`TauCeti.MilnorK.degreeLift_symbol`). -/
+def degreeLift (f : (Fin n → Rˣ) → M)
+    (hmul : ∀ (g : Fin n → Rˣ) (i : Fin n) (a b : Rˣ),
+      f (Function.update g i (a * b)) = f (Function.update g i a) + f (Function.update g i b))
+    (hst : ∀ (g : Fin n → Rˣ) (i : ℕ) (hi : i + 1 < n),
+      (g ⟨i, Nat.lt_of_succ_lt hi⟩ : R) + g ⟨i + 1, hi⟩ = 1 → f g = 0) :
+    degree R n →ₗ[ℤ] M :=
+  (steinbergRelations R n).liftQ (PiTensorProduct.lift (multilinearOfMul f hmul)) (by
+    rw [steinbergRelations_eq_span, Submodule.span_le]
+    rintro _ ⟨g, i, hi, h, rfl⟩
+    simpa [multilinearOfMul] using hst g i hi h) ∘ₗ (degreeEquiv R n).symm.toLinearMap
+
+@[simp]
+theorem degreeLift_symbol (f : (Fin n → Rˣ) → M)
+    (hmul : ∀ (g : Fin n → Rˣ) (i : Fin n) (a b : Rˣ),
+      f (Function.update g i (a * b)) = f (Function.update g i a) + f (Function.update g i b))
+    (hst : ∀ (g : Fin n → Rˣ) (i : ℕ) (hi : i + 1 < n),
+      (g ⟨i, Nat.lt_of_succ_lt hi⟩ : R) + g ⟨i + 1, hi⟩ = 1 → f g = 0) (g : Fin n → Rˣ) :
+    degreeLift f hmul hst ⟨symbol (List.ofFn g), symbol_ofFn_mem_degree g⟩ =
+      f g := by
+  simp [degreeLift, multilinearOfMul]
+
+/-- Two `ℤ`-linear maps out of `K_nᴹ(R)` agreeing on the symbols `{g₀, …, g_{n-1}}` are equal. -/
+theorem degree_linearMap_ext {φ ψ : degree R n →ₗ[ℤ] M}
+    (h : ∀ g : Fin n → Rˣ,
+      φ ⟨symbol (List.ofFn g), symbol_ofFn_mem_degree g⟩ =
+        ψ ⟨symbol (List.ofFn g), symbol_ofFn_mem_degree g⟩) :
+    φ = ψ := by
+  suffices φ ∘ₗ (degreeEquiv R n).toLinearMap = ψ ∘ₗ (degreeEquiv R n).toLinearMap by
+    ext x
+    simpa using LinearMap.congr_fun this ((degreeEquiv R n).symm x)
+  refine Submodule.linearMap_qext _ (PiTensorProduct.ext (MultilinearMap.ext fun g ↦ ?_))
+  have hg : degreeEquiv R n (Submodule.Quotient.mk (PiTensorProduct.tprod ℤ g)) =
+      ⟨symbol (List.ofFn fun i ↦ (g i).toMul), symbol_ofFn_mem_degree _⟩ :=
+    Subtype.ext ((coe_degreeEquiv_mk _).trans (ofTensorPower_tprod fun i ↦ (g i).toMul))
+  simpa [hg] using h fun i ↦ (g i).toMul
+
+end DegreeLift
 
 /-! ### The direct sum decomposition -/
 

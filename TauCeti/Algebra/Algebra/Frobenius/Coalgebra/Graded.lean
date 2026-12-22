@@ -6,23 +6,23 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Algebra.Frobenius.Coalgebra.Transport
-public import TauCeti.Algebra.Coalgebra.Graded
+public import TauCeti.Algebra.Coalgebra.Graded.Basic
 public import TauCeti.RingTheory.GradedAlgebra.TensorProduct
 
 /-!
 # Graded Frobenius coalgebras
 
 Develops the degree theory of `ℤ`-graded Frobenius coalgebras on top of
-`TauCeti.Algebra.Coalgebra.Graded`. On a `ℤ`-graded Frobenius coalgebra `A` over a commutative
+`TauCeti.Algebra.Coalgebra.Graded.Basic`. On a `ℤ`-graded Frobenius coalgebra `A` over a commutative
 semiring `R` (without commutativity or projectivity), the counit has degree `-d` into
 `TauCeti.trivialGrading R R` iff the coproduct has degree `d` into the total-degree tensor grading;
 whenever the coproduct has degree `d` (even without associativity), `Coalgebra.handleOp R A` has
 degree `d` and (in the unital graded setting) `Coalgebra.handleElem R A ∈ 𝒜 d`. On a commutative
 `ℤ`-graded `R`-algebra with a homogeneous perfect trace of degree `-d` and a homogeneous finite
 basis `b` (`b i ∈ 𝒜 (deg i)`), the trace-dual basis elements lie in `𝒜 (d - deg i)`. With
-`TauCeti.Algebra.Coalgebra.Graded`, this gives closure under counit-preserving degree-zero algebra
-equivalences, tensor products, and trivially graded scalar extensions, plus total degree of the
-scalar-extended handle element over `ℤ`-graded bases.
+`TauCeti.Algebra.Coalgebra.Graded.Basic`, this gives closure under counit-preserving degree-zero
+algebra equivalences, tensor products, and trivially graded scalar extensions, plus total degree of
+the scalar-extended handle element over `ℤ`-graded bases.
 
 ## Main results
 
@@ -76,7 +76,7 @@ private theorem isHomogeneous_lidCounitMulLeft [CoalgebraStruct R A] {d p : ℤ}
       (fun q u hu v hv => ?_) hz
   rw [InternalGrading.ofDecomposition_piece] at hu hv
   simp only [Submodule.mem_comap, lidCounitMulLeft, LinearMap.coe_mk, AddHom.coe_mk,
-    LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_coe,
+    LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap,
     _root_.LinearMap.mulLeft_apply, _root_.TensorProduct.lid_tmul]
   by_cases hpq : p + q + -d = 0
   · have hdeg : m + (p - d) = m - q := by omega

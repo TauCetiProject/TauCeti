@@ -139,7 +139,7 @@ private theorem mirrorResolutionCubeLinearEquiv_naturality {S T : Finset (Fin n)
     hsad'.symm R
   refine ModuleCat.hom_ext (LinearMap.ext fun x ↦ LinearMap.ext fun y ↦ ?_)
   simp only [ModuleCat.hom_comp, LinearMap.coe_comp, Function.comp_apply,
-    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_coe,
+    LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap,
     LinearMap.dualMap_apply, mirrorResolutionCubeLinearEquiv_apply]
   rw [hx, hreindex, circleDuality_resolutionEdgeMap, hy]
 

@@ -37,6 +37,8 @@ homomorphisms of any type, in the form in which a long exact cohomology sequence
 * `MonoidHom.card_dvd_card_mul_card_of_ker_le_range`: the order of the middle term of a sequence
   `A₀ → A₁ → A₂` whose outgoing kernel lies in the incoming range (for instance an exact one)
   divides the product of the orders of the outer ones.
+* `MonoidHom.card_eq_card_mul_card_of_exact`: the order of the middle term of a short exact
+  sequence `1 → A₀ → A₁ → A₂ → 1` is the product of the orders of the outer ones.
 * `Function.MulExact.finite`, `Function.Exact.finite`: the middle term of an exact sequence of
   groups with finite outer terms is finite.
 * `MonoidHom.card_mul_card_mul_card_mul_card_mul_card_of_exact`: the nine-term alternating
@@ -66,6 +68,17 @@ theorem card_dvd_card_mul_card_of_ker_le_range (f₀ : A₀ →* A₁) (f₁ : A
   rw [← Subgroup.card_ker_mul_card_range f₁]
   exact mul_dvd_mul ((Subgroup.card_dvd_of_le h).trans (Subgroup.card_range_dvd f₀))
     (Subgroup.card_subgroup_dvd_card f₁.range)
+
+/-- **The order of the middle term of a short exact sequence.** For a short exact sequence
+`1 → A₀ → A₁ → A₂ → 1` of groups, `|A₁| = |A₀| * |A₂|`. -/
+@[to_additive card_eq_card_mul_card_of_exact /-- **The order of the middle term of a short exact
+sequence.** For a short exact sequence `0 → A₀ → A₁ → A₂ → 0` of additive groups,
+`|A₁| = |A₀| * |A₂|`. -/]
+theorem card_eq_card_mul_card_of_exact (f₀ : A₀ →* A₁) (f₁ : A₁ →* A₂)
+    (h₀ : Function.Injective f₀) (h₁ : f₀.range = f₁.ker) (h₂ : Function.Surjective f₁) :
+    Nat.card A₁ = Nat.card A₀ * Nat.card A₂ := by
+  rw [← Subgroup.card_ker_mul_card_range f₁, ← h₁, range_eq_top.mpr h₂, Subgroup.card_top,
+    Nat.card_congr (ofInjective h₀).toEquiv]
 
 /-- **The alternating product of orders along a nine-term exact sequence.** For an exact sequence
 `1 → A₀ → A₁ → ⋯ → A₇ → A₈ → 1` of groups,

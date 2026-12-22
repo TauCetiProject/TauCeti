@@ -8,8 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Quotient.Bilinear
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 public import TauCeti.Geometry.Manifold.Morse.Hessian
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.Morse.Prod
 
@@ -48,9 +50,14 @@ conversely a nondegenerate critical point lies on no critical submanifold of pos
   critical submanifold carrying every critical point of a compact band around its level is
   compact.
 * `TauCeti.SmoothEmbedding.IsCriticalSubmanifold.normalHessian`: the normal Hessian.
+* `TauCeti.SmoothEmbedding.IsCriticalSubmanifold.normalHessian_smul_smul`: the normal Hessian is
+  quadratic, `Hessₛ (a • v, a • v) = a² Hessₛ (v, v)`.
 * `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`: Morse–Bott critical submanifolds.
 * `TauCeti.SmoothEmbedding.IsCriticalSubmanifold.isNondegenerateCriticalSubmanifold_iff`:
   nondegeneracy of the submanifold is nondegeneracy of the normal Hessian.
+* `IsCriticalSubmanifold.isNondegenerateCriticalSubmanifold_iff_finrank_ker`: in finite
+  dimensions, nondegeneracy says that the kernel of the critical Hessian has the dimension of the
+  submanifold.
 * `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.injective_of_normalHessian_eq`: a
   bilinear form representing the normal Hessian through a linear equivalence is nondegenerate.
 * `TauCeti.SmoothEmbedding.IsCriticalSubmanifold.sigNeg_normalHessian`: the Morse index is the
@@ -63,6 +70,9 @@ conversely a nondegenerate critical point lies on no critical submanifold of pos
   zero, Morse–Bott means Morse.
 * `TauCeti.SmoothEmbedding.isNondegenerateCriticalSubmanifold_ofOpens_const`: a constant function
   is Morse–Bott along every open subset, a critical submanifold of full dimension.
+* `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.compLocalDiffeomorph`: precomposing
+  with a local diffeomorphism which is a topological embedding, such as the inclusion of an open
+  subset of the source, preserves Morse–Bott critical submanifolds.
 * `TauCeti.SmoothEmbedding.isNondegenerateCriticalSubmanifold_comp_snd`: the model example, the
   slice `M × {y}` for `(x, v) ↦ q v` with `q` nondegenerate at `y`.
 * `TauCeti.SmoothEmbedding.isNondegenerateCriticalSubmanifold_comp_snd_iff`: conversely, the slice
@@ -201,6 +211,12 @@ theorem isSymm_normalHessian (s : S) : (h.normalHessian hn s).IsSymm := by
   obtain ⟨w, rfl⟩ := i.isImmersion.normalClass_surjective s hn q
   simp only [normalHessian_normalClass]
   exact criticalHessian_apply_swap (h.contMDiffAt s) v w
+
+/-- The normal Hessian is quadratic: `Hessₛ (a • v, a • v) = a² Hessₛ (v, v)`. -/
+theorem normalHessian_smul_smul {s : S} {v : i.isImmersion.NormalSpace s hn} (a : ℝ) :
+    h.normalHessian hn s (a • v) (a • v) = a ^ 2 * h.normalHessian hn s v v := by
+  simp only [map_smul, LinearMap.smul_apply, smul_eq_mul]
+  ring
 
 /-- The kernel of the normal Hessian is the image of the kernel of the critical Hessian in the
 normal space. -/
@@ -350,6 +366,21 @@ theorem IsCriticalSubmanifold.isNondegenerateCriticalSubmanifold_iff [I.Boundary
   ⟨fun h' s ↦ h'.ker_normalHessian hn s,
     fun hker ↦ ⟨h, fun s ↦ (h.ker_normalHessian_eq_bot_iff hn s).mp (hker s)⟩⟩
 
+include hn in
+/-- **Morse–Bott is a dimension count.** In finite dimensions, a critical submanifold modelled
+on `E'` is nondegenerate exactly when the kernel of the critical Hessian at each of its points has
+dimension `dim E'`: the tangent space of the submanifold always lies in that kernel. -/
+theorem IsCriticalSubmanifold.isNondegenerateCriticalSubmanifold_iff_finrank_ker [I.Boundaryless]
+    [FiniteDimensional ℝ E] [IsManifold I 2 M] (h : i.IsCriticalSubmanifold f) :
+    i.IsNondegenerateCriticalSubmanifold f ↔
+      ∀ s, Module.finrank ℝ (criticalHessian I f (i s)).ker = Module.finrank ℝ E' := by
+  have hrank (s : S) : Module.finrank ℝ (i.isImmersion.tangentRange s hn) =
+      Module.finrank ℝ E' :=
+    LinearMap.finrank_range_of_inj (i.isImmersion.mfderiv_injective hn s)
+  refine ⟨fun h' s ↦ by rw [h'.ker_criticalHessian hn s, hrank], fun hker ↦ ⟨h, fun s ↦ ?_⟩⟩
+  refine (Submodule.eq_of_le_of_finrank_le (h.tangentRange_le_ker_criticalHessian hn s) ?_).ge
+  rw [hker s, hrank]
+
 /-- A critical submanifold of `f` is a critical submanifold of `-f`. -/
 theorem IsCriticalSubmanifold.neg (h : i.IsCriticalSubmanifold f) :
     i.IsCriticalSubmanifold (-f) where
@@ -451,6 +482,26 @@ theorem isNondegenerateCriticalSubmanifold_ofOpens_const [IsManifold I n M] (hn 
       (Manifold.IsImmersion.mem_tangentRange_iff _ x hn v).1 <| by
     rw [tangentRange_ofOpens]
     exact Submodule.mem_top
+
+/-- **Precomposition with a local diffeomorphism preserves Morse–Bott critical submanifolds.**
+If `g : S' → S` is a local diffeomorphism and a topological embedding, for instance the inclusion
+of an open subset of `S`, and `i` is a Morse–Bott critical submanifold of `f`, then so is `i ∘ g`:
+the differential of `g` is onto at every point, so `i ∘ g` has the tangent spaces of `i`. -/
+theorem IsNondegenerateCriticalSubmanifold.compLocalDiffeomorph {S' : Type*}
+    [TopologicalSpace S'] [ChartedSpace H' S'] [IsManifold J n S'] (hn : n ≠ 0)
+    (h : i.IsNondegenerateCriticalSubmanifold f) {g : S' → S} (hg : IsLocalDiffeomorph J J n g)
+    (hge : IsEmbedding g) :
+    (i.compLocalDiffeomorph g hg hge).IsNondegenerateCriticalSubmanifold f where
+  contMDiffAt s := by
+    rw [compLocalDiffeomorph_apply]
+    exact h.contMDiffAt (g s)
+  mem_criticalPoints s := by
+    rw [compLocalDiffeomorph_apply]
+    exact h.mem_criticalPoints (g s)
+  ker_criticalHessian_le s v hv := by
+    rw [compLocalDiffeomorph_apply] at hv
+    rw [coe_compLocalDiffeomorph, (hg s).range_mfderiv_comp hn]
+    exact h.ker_criticalHessian_le (g s) hv
 
 section Prod
 

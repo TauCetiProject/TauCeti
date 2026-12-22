@@ -15,7 +15,7 @@ public import TauCeti.RingTheory.AdicCompletion.InitialTopology
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 import TauCeti.Topology.Algebra.Ring.Basic
 import TauCeti.Topology.Discrete
-import TauCeti.Topology.Sheaves.Presheaf
+import TauCeti.CategoryTheory.Thin
 
 /-!
 # The topology on rings of sections of the formal spectrum
@@ -819,7 +819,7 @@ theorem continuous_structureSheafMap_quotientSectionsTopology {B : Type u} [Comm
         (structureSheaf hJ).obj.map (homOfLE (hVle ⟨a, haU⟩)).op =
       (structureSheaf hI).obj.map (homOfLE haU).op ≫ (η.app (op (basicOpen a)) : _ ⟶ _) ≫
         (structureSheaf hJ).obj.map (homOfLE hVφ).op := by
-    refine (congrArg (_ ≫ ·) (TopCat.Presheaf.map_comp_eq_map_comp (structureSheaf hJ).obj
+    refine (congrArg (_ ≫ ·) (Functor.map_comp_map_eq_map_comp_map (structureSheaf hJ).obj
       (homOfLE hb).op (homOfLE (hVle ⟨a, haU⟩)).op
       ((Opens.map fBase).map (homOfLE haU)).op (homOfLE hVφ).op)).trans ?_
     rw [← Category.assoc]

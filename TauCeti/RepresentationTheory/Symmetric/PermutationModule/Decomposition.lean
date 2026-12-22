@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.PermutationModule.YoungRule
+public import Mathlib.LinearAlgebra.DirectSum.Finite
 import TauCeti.RepresentationTheory.Rep.DirectSum.Character
 import TauCeti.RepresentationTheory.CharacterTable.Determined
 
@@ -45,7 +46,7 @@ theorem nonempty_equiv_permutationModule_directSum_spechtModule (μ : n.Partitio
   rw [Representation.char_directSum, Fintype.sum_sigma]
   trans ∑ lam : n.Partition, (kostkaNumber lam μ : ℚ) * (spechtModule (R := ℚ) lam).character g
   · simpa only [← spechtChar_cast] using
-      char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar μ g
+      char_permutationModule_eq_sum_kostkaNumber_mul_spechtChar (R := ℚ) μ g
   · apply Finset.sum_congr rfl
     intro lam _
     rw [← FDRep.character_ρ (spechtModule (R := ℚ) lam) g]

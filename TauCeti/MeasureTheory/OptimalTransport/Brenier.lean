@@ -922,9 +922,9 @@ theorem exists_isKantorovichOptimalTransportMap_gradient_and_rnDeriv_ae_eq
       (∀ x, u x ≠ ⊥) ∧
       IsKantorovichOptimalTransportMap (fun z : E × E => ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2))
         μ ν (∇ fun x => (u x).toReal) ∧
-      ∃ H : E → E →L[ℝ] E, (∀ᵐ x ∂ρ, u x ≠ ⊤ → (H x).IsPositive ∧ ∀ ε > 0, ∀ᶠ x' in 𝓝 x,
-          ∀ y' ∈ subdifferential (innerₗ E) u x',
-            ‖y' - (∇ fun x => (u x).toReal) x - H x (x' - x)‖ ≤ ε * ‖x' - x‖) ∧
+      ∃ H : E → E →L[ℝ] E, (∀ᵐ x ∂ρ, u x ≠ ⊤ → (H x).IsPositive ∧
+          (fun p : E × E => p.2 - (∇ fun x => (u x).toReal) x - H x (p.1 - x))
+            =o[subdifferentialNhds (innerₗ E) u x] fun p => p.1 - x) ∧
         μ.rnDeriv ρ =ᵐ[ρ] (interior {x | u x ≠ ⊤}).indicator fun x =>
           ENNReal.ofReal (H x).det * ν.rnDeriv ρ ((∇ fun x => (u x).toReal) x) := by
   have := isProbabilityMeasure_right_of_transportCost_ne_top hfin
@@ -961,9 +961,9 @@ theorem
       (∀ x, u x ≠ ⊥) ∧
       IsKantorovichOptimalTransportMap (fun z : E × E => ENNReal.ofReal (‖z.1 - z.2‖ ^ 2 / 2))
         μ ν (∇ fun x => (u x).toReal) ∧
-      ∃ H : E → E →L[ℝ] E, (∀ᵐ x ∂ρ, u x ≠ ⊤ → (H x).IsPositive ∧ ∀ ε > 0, ∀ᶠ x' in 𝓝 x,
-          ∀ y' ∈ subdifferential (innerₗ E) u x',
-            ‖y' - (∇ fun x => (u x).toReal) x - H x (x' - x)‖ ≤ ε * ‖x' - x‖) ∧
+      ∃ H : E → E →L[ℝ] E, (∀ᵐ x ∂ρ, u x ≠ ⊤ → (H x).IsPositive ∧
+          (fun p : E × E => p.2 - (∇ fun x => (u x).toReal) x - H x (p.1 - x))
+            =o[subdifferentialNhds (innerₗ E) u x] fun p => p.1 - x) ∧
         ∀ t : ℝ, 0 ≤ t → t < 1 →
           μ.map (fun x => (1 - t) • x + t • (∇ fun x' => (u x').toReal) x) ≪ ρ ∧
           μ.rnDeriv ρ =ᵐ[ρ] (interior {x | u x ≠ ⊤}).indicator fun x =>

@@ -10,7 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.UnitEigenvector
-import TauCeti.LinearAlgebra.Matrix.MulVec
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
@@ -62,17 +63,13 @@ theorem coe_commutatorElement_eq_smul_one_iff {α : Type*} [CommRing α] [StarRi
     ((⁅A, B⁆ : specialUnitaryGroup n α) : Matrix n n α) = ζ • 1 ↔
       (A : Matrix n n α) * B = ζ • ((B : Matrix n n α) * A) := by
   have h : A * B = ⁅A, B⁆ * (B * A) := by rw [commutatorElement_def]; group
-  have hc : ((⁅A, B⁆ : specialUnitaryGroup n α) : Matrix n n α) =
-      (A : Matrix n n α) * B * star (A : Matrix n n α) * star (B : Matrix n n α) := by
-    rw [commutatorElement_def, ← star_eq_inv, ← star_eq_inv]
-    simp only [Submonoid.coe_mul, specialUnitaryGroup.coe_star]
   constructor
   · intro hAB
     rw [← Submonoid.coe_mul, h, Submonoid.coe_mul, hAB, smul_one_mul, Submonoid.coe_mul]
   · intro hAB
-    rw [hc, hAB, smul_mul_assoc, smul_mul_assoc, mul_assoc (B : Matrix n n α),
-      Unitary.mul_star_self_of_mem (specialUnitaryGroup_le_unitaryGroup A.property), mul_one,
-      Unitary.mul_star_self_of_mem (specialUnitaryGroup_le_unitaryGroup B.property)]
+    rw [specialUnitaryGroup.coe_commutatorElement, hAB, smul_mul_assoc, smul_mul_assoc,
+      mul_assoc (B : Matrix n n α),
+      specialUnitaryGroup.mul_star_self A, mul_one, specialUnitaryGroup.mul_star_self B]
 
 section Eigenframe
 

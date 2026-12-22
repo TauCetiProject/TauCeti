@@ -8,10 +8,13 @@ module
 public import TauCeti.Analysis.PDE.GreenFunction.Planar
 public import TauCeti.Analysis.PDE.GreenFunction.Representation.Basic
 public import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.DirichletBall
+public import TauCeti.Analysis.PDE.PoissonIntegral.Ball
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.DistributionalLaplacian
 import TauCeti.Analysis.PDE.FundamentalSolution.Planar.Potential
+import TauCeti.Analysis.PDE.GreenFunction.Representation.Jensen
 import TauCeti.MeasureTheory.Integral.Kernel.Potential
 import TauCeti.Topology.Algebra.Support
 
@@ -40,8 +43,8 @@ The kernel does not depend on the choice of `e`, since `‖e x - e y‖ = ‖x -
 ## Smooth data
 
 Let `f` be of class `C²` with `tsupport f ⊆ B`. Its Newtonian potential in the coordinates `e` is
-`V = (Φ ⋆ (f ∘ e⁻¹)) ∘ e`, so `V(x) = ∫ Φ(e y - e x) f(y) dy` and `-ΔV = f`
-(`TauCeti.laplacian_planarNewtonianKernel_convolution`). The corrector term
+`V = (Φ ∘ e) ⋆ f`, so `V(x) = ∫ Φ(e y - e x) f(y) dy` and `-ΔV = f`
+(`TauCeti.laplacian_planarNewtonianKernel_comp_convolution`). The corrector term
 `h(x) = ∫ Φ(1 - conj (e x) * e y) f(y) dy` is harmonic in `B`, since `Φ(1 - conj (e y) * w)` is
 harmonic in `w` on the unit disk for `‖e y‖ < 1`, and it is continuous on the closed disk. On the
 unit circle `‖1 - conj (e x) * e y‖ = ‖e x - e y‖`, so `h = V` there, and the weak solution is
@@ -49,13 +52,26 @@ unit circle `‖1 - conj (e x) * e y‖ = ‖e x - e y‖`, so `h = V` there, an
 Green potential of `f`
 (`TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_integral_planarGreenKernel_mul`).
 
+## Functions of class `C²`
+
+A function `v` of class `C²` on a neighbourhood of the closed disk is the Poisson integral of its
+values on the unit circle minus the Green potential of its Laplacian,
+`v(x) = P[v](x) - ∫_B G(x, y) Δv(y) dy` for `x ∈ B`
+(`TauCeti.eq_ballPoissonIntegral_sub_setIntegral_planarGreenKernel_mul_laplacian`). This is
+Green's representation formula on the disk of `ℂ`
+(`TauCeti.eq_sub_setIntegral_planarGreenKernelDisk_mul_laplacian`) read in the coordinates `e`,
+whose Laplacian and Lebesgue measure are those of `ℝ²`; the harmonic function with the boundary
+values of `v` is their Poisson integral
+(`TauCeti.exists_harmonicOnNhd_ball_continuousOn_closedBall_eq`).
+
 ## Data in `L²(B)`
 
-At distinct points of the disk `|G(x, y)| ≤ |Φ(e y - e x)| + |Φ(2)|`
-(`TauCeti.abs_planarGreenKernel_le`). As `Φ` is locally integrable, the Green operator acts on
-`L¹(B)` (`TauCeti.integrable_planarGreenKernel_mul`), and since `G` is symmetric
-(`TauCeti.planarGreenKernel_comm`) the representation for smooth data extends to `L²(B)` by
-duality (`TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_setIntegral_mul_of_forall_contDiff`).
+At distinct points of the disk `|G(x, y)| ≤ |Φ(e (x - y))| + |Φ(2)|`
+(`TauCeti.abs_planarGreenKernel_comp_le`, from `TauCeti.abs_planarGreenKernel_le`). As `Φ` is
+locally integrable, the Green operator acts on `L¹(B)` (`TauCeti.integrable_planarGreenKernel_mul`),
+and since `G` is symmetric (`TauCeti.planarGreenKernel_comm`) the representation for smooth data
+extends to `L²(B)` by duality
+(`TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_setIntegral_mul_of_forall_contDiff`).
 
 ## Main declarations
 
@@ -65,7 +81,11 @@ duality (`TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_setIntegral_mul_of_for
   boundary values.
 * `TauCeti.integral_planarGreenKernel_mul_eq_sub`: the Green potential is the corrected Newtonian
   potential.
+* `TauCeti.measurable_planarGreenKernel_comp`, `TauCeti.abs_planarGreenKernel_comp_le`: the
+  Green kernel in the coordinates `e` is measurable and dominated by `|Φ(e (x - y))| + |Φ(2)|`.
 * `TauCeti.integrable_planarGreenKernel_mul`: the Green operator on `L¹(B)`.
+* `TauCeti.eq_ballPoissonIntegral_sub_setIntegral_planarGreenKernel_mul_laplacian`: Green's
+  representation of functions of class `C²` on the closed disk.
 * `TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_integral_planarGreenKernel_mul`: the
   representation for data of class `C²` supported in the disk.
 * `TauCeti.PDE.IsWeakSolutionDirichlet.value_ae_eq_setIntegral_planarGreenKernel_mul`: the
@@ -92,21 +112,32 @@ variable (e : EuclideanSpace ℝ (Fin 2) ≃ₗᵢ[ℝ] ℂ)
 
 section Integrals
 
+/-- The Green kernel of the disk in the coordinates `e` is jointly measurable. -/
+theorem measurable_planarGreenKernel_comp :
+    Measurable (Function.uncurry fun x y : EuclideanSpace ℝ (Fin 2) ↦
+      planarGreenKernel (e x) (e y)) :=
+  measurable_planarGreenKernel.comp (e.continuous.measurable.prodMap e.continuous.measurable)
+
+/-- **The Green kernel of the disk is dominated by the logarithmic kernel.** At distinct points of
+the unit disk, `|G(x, y)| ≤ |Φ(e (x - y))| + |Φ(2)|`. -/
+theorem abs_planarGreenKernel_comp_le :
+    ∀ x ∈ ball (0 : EuclideanSpace ℝ (Fin 2)) 1, ∀ y ∈ ball 0 1, x ≠ y →
+      |planarGreenKernel (e x) (e y)| ≤
+        |(planarNewtonianKernel ∘ e) (x - y)| + |planarNewtonianKernel 2| := by
+  intro x hx y hy hxy
+  have h := abs_planarGreenKernel_le (by simpa using hx) (by simpa using hy)
+    (e.injective.ne hxy.symm)
+  rwa [planarNewtonianKernel_sub_comm, ← map_sub] at h
+
 /-- **The Green operator on `L¹` of the unit disk.** For `g` integrable on the unit disk of `ℝ²`,
 the function `(x, y) ↦ G(x, y) g(y)` is integrable on the square of the disk. -/
 theorem integrable_planarGreenKernel_mul {g : EuclideanSpace ℝ (Fin 2) → ℝ}
     (hg : IntegrableOn g (ball 0 1)) :
     Integrable (Function.uncurry fun x y ↦ planarGreenKernel (e x) (e y) * g y)
-      ((volume.restrict (ball 0 1)).prod (volume.restrict (ball 0 1))) := by
-  refine (locallyIntegrable_planarNewtonianKernel_comp e).integrable_uncurry_mul_of_abs_le
-    measurableSet_ball isBounded_ball (C := |planarNewtonianKernel 2|)
-    (G := fun x y ↦ planarGreenKernel (e x) (e y))
-    (measurable_planarGreenKernel.comp
-      (e.continuous.measurable.prodMap e.continuous.measurable)).aestronglyMeasurable
-    (fun x hx y hy hxy ↦ ?_) hg
-  have h := abs_planarGreenKernel_le (by simpa using hx) (by simpa using hy)
-    (e.injective.ne hxy.symm)
-  rwa [planarNewtonianKernel_sub_comm, ← map_sub] at h
+      ((volume.restrict (ball 0 1)).prod (volume.restrict (ball 0 1))) :=
+  (locallyIntegrable_planarNewtonianKernel_comp e).integrable_uncurry_mul_of_abs_le
+    measurableSet_ball isBounded_ball (measurable_planarGreenKernel_comp e).aestronglyMeasurable
+    (abs_planarGreenKernel_comp_le e) hg
 
 end Integrals
 
@@ -115,17 +146,6 @@ end Integrals
 section Smooth
 
 variable {f : EuclideanSpace ℝ (Fin 2) → ℝ}
-
-/-- The Newtonian potential in the coordinates `e`: `(Φ ⋆ (f ∘ e⁻¹))(e x) = ∫ Φ(e y - e x) f(y) dy`.
--/
-private theorem planarNewtonianKernel_convolution_comp_apply (x : EuclideanSpace ℝ (Fin 2)) :
-    ((planarNewtonianKernel ⋆ (f ∘ e.symm)) ∘ e) x =
-      ∫ y, planarNewtonianKernel (e y - e x) * f y := by
-  rw [Function.comp_apply, convolution_eq_swap]
-  simp only [ContinuousLinearMap.lsmul_apply, smul_eq_mul]
-  rw [← e.measurePreserving.integral_comp e.toHomeomorph.measurableEmbedding]
-  refine integral_congr_ae (Eventually.of_forall fun y ↦ ?_)
-  simp [planarNewtonianKernel_sub_comm (e x)]
 
 /-- The reflected logarithmic term does not vanish at a point of the closed disk and a point of
 the open disk. -/
@@ -226,6 +246,61 @@ theorem integral_planarGreenKernel_mul_eq_sub (hf : Continuous f)
 
 end Smooth
 
+/-! ### Functions of class `C²` -/
+
+section Laplacian
+
+variable {v : EuclideanSpace ℝ (Fin 2) → ℝ}
+
+/-- **Green's representation formula on the unit disk.** Let `B` be the unit disk of `ℝ²` and
+`G(x, y) = TauCeti.planarGreenKernel (e x) (e y)` its Green kernel. A function `v` of class `C²` on
+a neighbourhood of the closed disk is the Poisson integral of its values on the unit circle minus
+the Green potential of its Laplacian:
+
+`v(x) = P[v](x) - ∫_B G(x, y) Δv(y) dy` for `x ∈ B`.
+
+This is the two-dimensional counterpart of
+`TauCeti.eq_ballPoissonIntegral_sub_setIntegral_ballGreenKernel_mul_laplacian`, which excludes
+`n = 2`, where `TauCeti.ballGreenKernel` vanishes identically (`TauCeti.ballGreenKernel_two`). -/
+theorem eq_ballPoissonIntegral_sub_setIntegral_planarGreenKernel_mul_laplacian
+    (hv : ∀ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) 1, ContDiffAt ℝ 2 v x)
+    {x : EuclideanSpace ℝ (Fin 2)} (hx : x ∈ ball 0 1) :
+    v x = ballPoissonIntegral (fun y : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ v y) x -
+      ∫ y in ball 0 1, planarGreenKernel (e x) (e y) * Δ v y := by
+  -- The harmonic extension `h` of the boundary values of `v` is their Poisson integral.
+  obtain ⟨h, hh, hhc, hhv, hhP⟩ := exists_harmonicOnNhd_ball_continuousOn_closedBall_eq
+    (g := fun y : sphere (0 : EuclideanSpace ℝ (Fin 2)) 1 ↦ v y)
+    (continuous_iff_continuousAt.2 fun y ↦
+      (hv y (sphere_subset_closedBall y.property)).continuousAt.comp
+        continuous_subtypeVal.continuousAt)
+  have hball : e.symm ⁻¹' ball (0 : EuclideanSpace ℝ (Fin 2)) 1 = ball (0 : ℂ) 1 := by
+    rw [LinearIsometryEquiv.preimage_ball, LinearIsometryEquiv.symm_symm, map_zero]
+  have hball' : e ⁻¹' ball (0 : ℂ) 1 = ball (0 : EuclideanSpace ℝ (Fin 2)) 1 := by
+    rw [LinearIsometryEquiv.preimage_ball, map_zero]
+  have hcl : MapsTo e.symm (closedBall 0 1) (closedBall 0 1) := fun z hz ↦ by
+    simpa using hz
+  -- Green's representation on the unit disk of `ℂ` for `v ∘ e.symm` and `h ∘ e.symm`.
+  have hrep := eq_sub_setIntegral_planarGreenKernelDisk_mul_laplacian (c := 0) (ρ := 1)
+    (v := v ∘ e.symm) (h := h ∘ e.symm)
+    (fun z hz ↦ (hv _ (hcl hz)).comp z e.symm.contDiff.contDiffAt)
+    (by rw [← hball]; exact (harmonicOnNhd_comp_linearIsometryEquiv_right_iff e.symm).2 hh)
+    (hhc.comp e.symm.continuous.continuousOn hcl)
+    (fun z hz ↦ hhv ⟨e.symm z, by simpa using hz⟩)
+    (a := e x) (by simpa using ball_subset_closedBall hx)
+  rw [laplacian_comp_linearIsometryEquiv_right] at hrep
+  simp only [Function.comp_apply, LinearIsometryEquiv.symm_apply_apply,
+    planarGreenKernelDisk_zero_one] at hrep
+  -- The substitution `z = e y` carries the integral over the disk of `ℂ` to that of `ℝ²`.
+  have hsub : ∫ z in ball (0 : ℂ) 1, planarGreenKernel z (e x) * Δ v (e.symm z) =
+      ∫ y in ball 0 1, planarGreenKernel (e x) (e y) * Δ v y := by
+    rw [← (e.measurePreserving).setIntegral_preimage_emb e.toHomeomorph.measurableEmbedding,
+      hball']
+    refine setIntegral_congr_fun measurableSet_ball fun y _ ↦ ?_
+    simp [planarGreenKernel_comm]
+  rw [hrep, hsub, hhP hx]
+
+end Laplacian
+
 /-! ### Weak solutions of the Dirichlet problem -/
 
 namespace PDE
@@ -247,25 +322,18 @@ theorem IsWeakSolutionDirichlet.value_ae_eq_integral_planarGreenKernel_mul
     W1p.value (u : W1p volume Omega 2)
       =ᵐ[volume.restrict (Omega : Set (EuclideanSpace ℝ (Fin 2)))]
         fun x => ∫ y, planarGreenKernel (e x) (e y) * f y := by
-  have hc0 : HasCompactSupport f := HasCompactSupport.of_tsupport_subset_ball hsupp
-  have hc : HasCompactSupport (f ∘ e.symm) := hc0.comp_homeomorph e.symm.toHomeomorph
-  have hf' : ContDiff ℝ 2 (f ∘ e.symm) := hf.comp e.symm.contDiff
-  have hV : ContDiff ℝ 2 ((planarNewtonianKernel ⋆ (f ∘ e.symm)) ∘ e) :=
-    (contDiff_planarNewtonianKernel_convolution hf' hc).comp e.contDiff
-  have hΔV : ∀ x, Δ ((planarNewtonianKernel ⋆ (f ∘ e.symm)) ∘ e) x = -f x := fun x => by
-    rw [laplacian_comp_linearIsometryEquiv_right,
-      laplacian_planarNewtonianKernel_convolution hf' hc]
-    simp
+  have hc : HasCompactSupport f := HasCompactSupport.of_tsupport_subset_ball hsupp
+  have hV := contDiff_planarNewtonianKernel_comp_convolution e hf hc
   refine (hu.value_ae_eq_sub_of_laplacian_eq_neg hV.contDiffOn hV.continuous.continuousOn
-    (fun x _ => hΔV x)
+    (fun x _ => congrFun (laplacian_planarNewtonianKernel_comp_convolution e hf hc) x)
     (harmonicOnNhd_integral_planarNewtonianKernel_one_sub_conj_mul e hf.continuous hsupp)
     (continuousOn_integral_planarNewtonianKernel_one_sub_conj_mul e hf.continuous hsupp)
     (fun x hx => ?_) hΩ hg).trans ?_
   · rw [integral_planarNewtonianKernel_one_sub_conj_mul_eq e (mem_sphere_zero_iff_norm.1 hx),
-      planarNewtonianKernel_convolution_comp_apply]
+      planarNewtonianKernel_comp_convolution_apply]
   · filter_upwards [ae_restrict_mem Omega.isOpen.measurableSet] with x hx
     rw [hΩ, mem_ball_zero_iff] at hx
-    rw [Pi.sub_apply, planarNewtonianKernel_convolution_comp_apply,
+    rw [Pi.sub_apply, planarNewtonianKernel_comp_convolution_apply,
       integral_planarGreenKernel_mul_eq_sub e hf.continuous hsupp hx.le]
 
 /-- **Green's representation formula on the disk.** Let `B` be the unit disk of `ℝ²` and

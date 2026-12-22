@@ -85,7 +85,7 @@ private theorem eq_zero_of_divisorCechCohomologyMeromorphicMul {E E₁ : WeilDiv
     (Additive.ofMul (Units.mk0 g hg0))
   have hEE₂ : E ≤ E₂ := fun x ↦ by
     have := MeromorphicFunction.order_eq_principalDivisor_mk0 hg0 x ▸ hg x
-    simp only [E₂, Finsupp.add_apply]
+    simp only [E₂, add_apply]
     norm_cast at this
     omega
   have hginv (x : X) : ((E₁ x - E₂ x : ℤ) : WithTop ℤ) ≤ MeromorphicFunction.order x g⁻¹ := by
@@ -123,7 +123,7 @@ private theorem subsingleton_of_forall_injective {E : WeilDivisor X}
     (e.symm.toLinearMap ∘ₗ divisorCechCohomologyMeromorphicMul f hfo 1)
   obtain ⟨v, hv⟩ := hc.exists_hasEigenvector
   have hMv := hv.apply_eq_smul
-  rw [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_eq, map_smul] at hMv
+  rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_eq, map_smul] at hMv
   -- Multiplication by `f - c` kills the eigenvector.
   have hcb := sub_le_order_algebraMap hEE₁ c
   refine hv.2 (eq_zero_of_divisorCechCohomologyMeromorphicMul hE

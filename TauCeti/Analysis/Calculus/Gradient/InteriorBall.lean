@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
-import Mathlib.Analysis.Calculus.ContDiff.Comp
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 
 /-!
@@ -31,9 +30,7 @@ theorem ContDiffAt.exists_ball_subset_lt_of_fderiv_ne_zero (hf : ContDiffAt ℝ 
     (hreg : fderiv ℝ f x ≠ 0) {U : Set E} (hU : U ∈ 𝓝 x) :
     ∃ y : E, ∃ r > 0, x ∈ sphere y r ∧ ball y r ⊆ {z | f z < f x} ∩ U := by
   have hg : 0 < ‖∇ f x‖ := norm_pos_iff.mpr fun h ↦ hreg (by rw [← toDual_gradient, h, map_zero])
-  obtain ⟨δ, hδ, K, hTaylor⟩ := isCompact_singleton.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul
-    (F := fun (_ : ℝ) ↦ f) (x := fun _ ↦ x) (K := {0})
-    (fun _ _ ↦ hf.comp _ contDiffAt_snd) continuousOn_const
+  obtain ⟨δ, hδ, K, hTaylor⟩ := hf.exists_pos_forall_norm_sub_sub_fderiv_sub_le_mul
   obtain ⟨ε, hε, hnear⟩ := Metric.eventually_nhds_iff_ball.mp
     ((Filter.eventually_mem_set.mpr (ball_mem_nhds x hδ)).and
       (Filter.eventually_mem_set.mpr hU))
@@ -55,7 +52,7 @@ theorem ContDiffAt.exists_ball_subset_lt_of_fderiv_ne_zero (hf : ContDiffAt ℝ 
   refine ⟨?_, (hnear z hzx).2⟩
   set d := z - x with hd
   have hlin : f z - f x - ⟪d, ∇ f x⟫_ℝ ≤ K * ‖d‖ ^ 2 := by
-    have h := hTaylor 0 (mem_singleton 0) d 0
+    have h := hTaylor d 0
       (by rw [hd, ← dist_eq_norm]; exact (mem_ball.mp (hnear z hzx).1).le)
       (by simpa using hδ.le)
     rw [real_inner_comm, inner_gradient_left]

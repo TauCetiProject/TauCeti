@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.AddCircle
+public import TauCeti.LinearAlgebra.QuadraticForm.LightCone
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.Unit
 
 /-!
-# Line labels on `(ℝ / pℤ) × Y`: integral pullback and dimension
+# Line labels on `(ℝ / pℤ) × Y`: integral pullback, dimension and the self-dual part
 
 Let `Y` be a space and `X = (ℝ / pℤ) × Y`. A `Spinᶜ` structure on `X` twisted by a Hermitian line
 `E` has determinant class `l = 2e - κ`, where `e = c₁(E)` and `κ` is the canonical class, and the
@@ -39,7 +40,20 @@ every torsion class kept:
   particular `d(e) = 0` for every pulled-back label
   (`TauCeti.SeibergWitten.singularCupPairing_self_sub_eq_zero_of_mem_range`), and
   `l · l = 4 d(e)` for every label
-  (`TauCeti.SeibergWitten.singularCupPairing_two_smul_sub_self_addCircle_singularHomologyCross`).
+  (`TauCeti.SeibergWitten.singularCupPairing_two_smul_sub_self_addCircle_singularHomologyCross`);
+* the determinant class of a label with `d(e) > 0`, or of a label not pulled back from `Y` with
+  `d(e) ≥ 0`, pairs nontrivially with every maximal positive-definite subspace `P` of the scalar
+  extension of the pairing against `[ℝ / pℤ] × y` to `K ⊗[ℤ] H²((ℝ / pℤ) × Y; ℤ)`, for an ordered
+  field `K` such as `ℝ`
+  (`TauCeti.SeibergWitten.exists_mem_baseChange_one_tmul_two_smul_sub_ne_zero_of_pos`, and
+  `TauCeti.SeibergWitten.exists_mem_baseChange_one_tmul_two_smul_sub_ne_zero_of_nonneg` when that
+  extension is nondegenerate). A nonpullback `l` has infinite order, because torsion classes are
+  pulled back from `Y`, and `l · l = 4 d(e) ≥ 0`, and a nonzero class with nonnegative square is
+  not orthogonal to `P` (`LinearMap.BilinForm.exists_mem_baseChange_one_tmul_ne_zero_of_nonneg`).
+  If `y = [Y]` is the fundamental class of a closed oriented three-manifold, `K = ℝ`, and
+  `ℝ ⊗[ℤ] H²(X; ℤ) = H²(X; ℝ)` carries `P` to the space of self-dual harmonic forms of a metric
+  (none of these identifications is proved here), this reads `l⁺ ≠ 0`: the unperturbed equations
+  of such a label are off the wall `l⁺ = 0`, whatever the metric.
 
 When `y = [Y]` is the fundamental class of a closed oriented three-manifold, `[ℝ / pℤ] × [Y]` is
 a fundamental class of `X`, the pairing against it is the intersection form of `X`, and these are
@@ -57,7 +71,8 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits MonoidalCategory AlgebraicTopology
+open CategoryTheory Limits MonoidalCategory AlgebraicTopology Module
+open scoped TensorProduct
 
 -- As in `TauCeti.AlgebraicTopology.Cohomology.AddCircle`: for `k = ℤ`, instance search would
 -- otherwise find the `ℤ`-linear structure `Linear.preadditiveIntLinear` of a preadditive category.
@@ -198,5 +213,138 @@ theorem singularCupPairing_two_smul_sub_self_addCircle_singularHomologyCross
     Prod.fst_sub, Prod.snd_sub, Prod.smul_fst, Prod.smul_snd, sub_zero, LinearMap.sub_apply,
     LinearMap.smul_apply, smul_eq_mul]
   ring
+
+/-! ### The self-dual part of the determinant class -/
+
+section SelfDualPart
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+  (y : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 3).obj (𝟙_ (ModuleCat.{0} ℤ))).obj Y)
+  [FiniteDimensional K (K ⊗[ℤ]
+      (TopCat.of (AddCircle p) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+        (𝟙_ (ModuleCat.{0} ℤ)) 2)]
+
+/-- **Labels of positive dimension on `(ℝ / pℤ) × Y` have `l⁺ ≠ 0`**: let `κ` be pulled back
+from `Y`, and let `d(e) = e · e - κ · e > 0` against `[ℝ / pℤ] × y`. Let `P` be a subspace of the
+scalar extension `K ⊗[ℤ] H²((ℝ / pℤ) × Y; ℤ)`, for instance `ℝ ⊗[ℤ] H²`, on which the cup pairing
+is positive definite, of dimension at least its positive index of inertia. Then `l = 2e - κ` pairs
+nontrivially with `P`, since `l · l = 4 d(e) > 0`. If `y = [Y]` is the fundamental class of a
+closed oriented three-manifold, `K = ℝ`, and `ℝ ⊗[ℤ] H²(X; ℤ) = H²(X; ℝ)` carries `P` to the space
+of self-dual harmonic forms of a metric (none of these identifications is proved here), this says
+that the self-dual part `l⁺` of `l` is nonzero. -/
+theorem exists_mem_baseChange_one_tmul_two_smul_sub_ne_zero_of_pos
+    (hκ : κ ∈ LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ)) (k := ℤ)
+      (M := 𝟙_ (ModuleCat.{0} ℤ)) (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) Y)
+        2).hom)
+    (hd : 0 < (TopCat.of (AddCircle p) ⊗ Y).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
+        (((singularHomologyFunctor (ModuleCat.{0} ℤ) 4).map (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
+          (TopCat.of (AddCircle p) ⊗ Y)
+          (TopCat.singularHomologyCross (TopCat.of (AddCircle p)) Y (𝟙_ (ModuleCat.{0} ℤ))
+            (𝟙_ (ModuleCat.{0} ℤ)) 1 3 4 rfl (AddCircle.fundamentalClass p ⊗ₜ y))) e e -
+      (TopCat.of (AddCircle p) ⊗ Y).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
+        (((singularHomologyFunctor (ModuleCat.{0} ℤ) 4).map (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
+          (TopCat.of (AddCircle p) ⊗ Y)
+          (TopCat.singularHomologyCross (TopCat.of (AddCircle p)) Y (𝟙_ (ModuleCat.{0} ℤ))
+            (𝟙_ (ModuleCat.{0} ℤ)) 1 3 4 rfl (AddCircle.fundamentalClass p ⊗ₜ y))) κ e)
+    {P : Submodule K (K ⊗[ℤ]
+      (TopCat.of (AddCircle p) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+        (𝟙_ (ModuleCat.{0} ℤ)) 2)}
+    (hP : (QuadraticMap.restrict
+      (LinearMap.BilinMap.toQuadraticMap (LinearMap.BilinForm.baseChange K
+        ((TopCat.of (AddCircle p) ⊗ Y).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
+          (((singularHomologyFunctor (ModuleCat.{0} ℤ) 4).map (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
+            (TopCat.of (AddCircle p) ⊗ Y)
+            (TopCat.singularHomologyCross (TopCat.of (AddCircle p)) Y (𝟙_ (ModuleCat.{0} ℤ))
+              (𝟙_ (ModuleCat.{0} ℤ)) 1 3 4 rfl (AddCircle.fundamentalClass p ⊗ₜ y)))))) P).PosDef)
+    (hsig : sigPos
+      (LinearMap.BilinMap.toQuadraticMap (LinearMap.BilinForm.baseChange K
+        ((TopCat.of (AddCircle p) ⊗ Y).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
+          (((singularHomologyFunctor (ModuleCat.{0} ℤ) 4).map (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
+            (TopCat.of (AddCircle p) ⊗ Y)
+            (TopCat.singularHomologyCross (TopCat.of (AddCircle p)) Y (𝟙_ (ModuleCat.{0} ℤ))
+              (𝟙_ (ModuleCat.{0} ℤ)) 1 3 4 rfl (AddCircle.fundamentalClass p ⊗ₜ y)))))) ≤
+      finrank K P) :
+    ∃ h ∈ P, (LinearMap.BilinForm.baseChange K
+      ((TopCat.of (AddCircle p) ⊗ Y).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
+        (((singularHomologyFunctor (ModuleCat.{0} ℤ) 4).map (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
+          (TopCat.of (AddCircle p) ⊗ Y)
+          (TopCat.singularHomologyCross (TopCat.of (AddCircle p)) Y (𝟙_ (ModuleCat.{0} ℤ))
+            (𝟙_ (ModuleCat.{0} ℤ)) 1 3 4 rfl (AddCircle.fundamentalClass p ⊗ₜ y)))))
+        (1 ⊗ₜ ((2 : ℤ) • e - κ)) h ≠ 0 :=
+  LinearMap.BilinForm.exists_mem_baseChange_one_tmul_ne_zero_of_pos
+    (TopCat.isSymm_singularCupPairing _ ℤ even_two rfl _) hP hsig <| by
+      rw [singularCupPairing_two_smul_sub_self_addCircle_singularHomologyCross y hκ]
+      positivity
+
+/-- **Nonpullback labels with `d(e) ≥ 0` on `(ℝ / pℤ) × Y` have `l⁺ ≠ 0`**: let `κ` be pulled
+back from `Y`, let `e` not be pulled back from `Y`, and let `d(e) = e · e - κ · e ≥ 0` against
+`[ℝ / pℤ] × y`. Let the scalar extension of the cup pairing to `K ⊗[ℤ] H²((ℝ / pℤ) × Y; ℤ)` be
+nondegenerate, and let `P` be a subspace on which it is positive definite, of dimension at least
+its positive index of inertia. Then `l = 2e - κ` pairs nontrivially with `P`. If `y = [Y]` is the
+fundamental class of a closed oriented three-manifold, `K = ℝ`, and `ℝ ⊗[ℤ] H²(X; ℤ) = H²(X; ℝ)`
+carries `P` to the space of self-dual harmonic forms of a metric (none of these identifications is
+proved here), this says that the self-dual part `l⁺` of `l` is nonzero, so the unperturbed
+equations for such a label are off the wall `l⁺ = 0`. -/
+theorem exists_mem_baseChange_one_tmul_two_smul_sub_ne_zero_of_nonneg
+    (hκ : κ ∈ LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ)) (k := ℤ)
+      (M := 𝟙_ (ModuleCat.{0} ℤ)) (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) Y)
+        2).hom)
+    (he : e ∉ LinearMap.range (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ)) (k := ℤ)
+      (M := 𝟙_ (ModuleCat.{0} ℤ)) (CartesianMonoidalCategory.snd (TopCat.of (AddCircle p)) Y)
+        2).hom)
+    (hd : 0 ≤ (TopCat.of (AddCircle p) ⊗ Y).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
+        (((singularHomologyFunctor (ModuleCat.{0} ℤ) 4).map (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
+          (TopCat.of (AddCircle p) ⊗ Y)
+          (TopCat.singularHomologyCross (TopCat.of (AddCircle p)) Y (𝟙_ (ModuleCat.{0} ℤ))
+            (𝟙_ (ModuleCat.{0} ℤ)) 1 3 4 rfl (AddCircle.fundamentalClass p ⊗ₜ y))) e e -
+      (TopCat.of (AddCircle p) ⊗ Y).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
+        (((singularHomologyFunctor (ModuleCat.{0} ℤ) 4).map (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
+          (TopCat.of (AddCircle p) ⊗ Y)
+          (TopCat.singularHomologyCross (TopCat.of (AddCircle p)) Y (𝟙_ (ModuleCat.{0} ℤ))
+            (𝟙_ (ModuleCat.{0} ℤ)) 1 3 4 rfl (AddCircle.fundamentalClass p ⊗ₜ y))) κ e)
+    (hQ : QuadraticMap.Nondegenerate
+      (Q := LinearMap.BilinMap.toQuadraticMap (LinearMap.BilinForm.baseChange K
+        ((TopCat.of (AddCircle p) ⊗ Y).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
+          (((singularHomologyFunctor (ModuleCat.{0} ℤ) 4).map (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
+            (TopCat.of (AddCircle p) ⊗ Y)
+            (TopCat.singularHomologyCross (TopCat.of (AddCircle p)) Y (𝟙_ (ModuleCat.{0} ℤ))
+              (𝟙_ (ModuleCat.{0} ℤ)) 1 3 4 rfl (AddCircle.fundamentalClass p ⊗ₜ y)))))))
+    {P : Submodule K (K ⊗[ℤ]
+      (TopCat.of (AddCircle p) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+        (𝟙_ (ModuleCat.{0} ℤ)) 2)}
+    (hP : (QuadraticMap.restrict
+      (LinearMap.BilinMap.toQuadraticMap (LinearMap.BilinForm.baseChange K
+        ((TopCat.of (AddCircle p) ⊗ Y).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
+          (((singularHomologyFunctor (ModuleCat.{0} ℤ) 4).map (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
+            (TopCat.of (AddCircle p) ⊗ Y)
+            (TopCat.singularHomologyCross (TopCat.of (AddCircle p)) Y (𝟙_ (ModuleCat.{0} ℤ))
+              (𝟙_ (ModuleCat.{0} ℤ)) 1 3 4 rfl (AddCircle.fundamentalClass p ⊗ₜ y)))))) P).PosDef)
+    (hsig : sigPos
+      (LinearMap.BilinMap.toQuadraticMap (LinearMap.BilinForm.baseChange K
+        ((TopCat.of (AddCircle p) ⊗ Y).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
+          (((singularHomologyFunctor (ModuleCat.{0} ℤ) 4).map (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
+            (TopCat.of (AddCircle p) ⊗ Y)
+            (TopCat.singularHomologyCross (TopCat.of (AddCircle p)) Y (𝟙_ (ModuleCat.{0} ℤ))
+              (𝟙_ (ModuleCat.{0} ℤ)) 1 3 4 rfl (AddCircle.fundamentalClass p ⊗ₜ y)))))) ≤
+      finrank K P) :
+    ∃ h ∈ P, (LinearMap.BilinForm.baseChange K
+      ((TopCat.of (AddCircle p) ⊗ Y).singularCupPairing ℤ (p := 2) (q := 2) (n := 4) rfl
+        (((singularHomologyFunctor (ModuleCat.{0} ℤ) 4).map (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom).app
+          (TopCat.of (AddCircle p) ⊗ Y)
+          (TopCat.singularHomologyCross (TopCat.of (AddCircle p)) Y (𝟙_ (ModuleCat.{0} ℤ))
+            (𝟙_ (ModuleCat.{0} ℤ)) 1 3 4 rfl (AddCircle.fundamentalClass p ⊗ₜ y)))))
+        (1 ⊗ₜ ((2 : ℤ) • e - κ)) h ≠ 0 := by
+  -- `l` has infinite order, since the torsion classes of `H²((ℝ / pℤ) × Y; ℤ)` are pulled back
+  -- from `Y`, and `l · l = 4 d(e) ≥ 0`.
+  refine LinearMap.BilinForm.exists_mem_baseChange_one_tmul_ne_zero_of_nonneg
+    (TopCat.isSymm_singularCupPairing _ ℤ even_two rfl _) hQ hP hsig (fun hl ↦ he ?_) ?_
+  · -- A class of finite order is pulled back from `Y`, and `l` is pulled back only if `e` is.
+    obtain ⟨b, -, hb⟩ := (TopCat.isOfFinAddOrder_iff_exists_singularCohomologyMap_snd_addCircle
+      (𝟙_ (ModuleCat.{0} ℤ)) Y (n := 1) _).1 hl
+    exact (two_smul_sub_mem_range_singularCohomologyMap_snd_addCircle_iff hκ).1 ⟨b, hb⟩
+  · rw [singularCupPairing_two_smul_sub_self_addCircle_singularHomologyCross y hκ]
+    positivity
+
+end SelfDualPart
 
 end TauCeti.SeibergWitten

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Orientation.Sign
+public import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.BigOperators.ModEq
 import Mathlib.Data.Set.Card.Arithmetic
@@ -46,6 +47,16 @@ Hausdorff boundaryless one, is proved in `TauCeti.Geometry.Manifold.Degree.Globa
   `1` and a constant map into a manifold of positive dimension has degree `0`.
 * `TauCeti.degreeAtRegularValue_comp_of_bijective`: precomposing with a bijection that preserves
   orientation on the fibre does not change the degree.
+* `TauCeti.degreeAtRegularValue_comp_eq_finsum_inter_range`: precomposing with an
+  orientation-preserving injective local diffeomorphism restricts the signed count to the part of
+  the fibre in its range; `TauCeti.degreeAtRegularValue_restrict_comp_subtypeVal` is the case of
+  an open subset with the restricted orientation.
+* `TauCeti.degreeAtRegularValue_eq_add_of_isCompl_range`: over a finite fibre, the degree is
+  additive when the source is split into the images of two orientation-preserving injective local
+  diffeomorphisms.
+* `TauCeti.degreeAtRegularValue_eq_finsum_of_iSup_eq_top`: over a finite fibre, the degree is the
+  sum of the degrees on the pieces of any disjoint open partition of the source, with the
+  restricted orientations.
 * `TauCeti.degreeAtRegularValue_comp_left`: postcomposing with a map that is
   orientation-preserving at a value and has no other preimage of its image there does not change
   the degree at that value.
@@ -77,7 +88,7 @@ public section
 
 noncomputable section
 
-open Function Set
+open Function Set TopologicalSpace
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -175,6 +186,102 @@ theorem degreeAtRegularValue_comp_of_bijective {e : M₀ → M} (he : Bijective 
   rw [orientationSign_comp (hf x hx)
     (mdifferentiableAt_of_isInvertible_mfderiv (hpres x hx).isInvertible_mfderiv),
     orientationSign_of_isOrientationPreservingAt (hpres x hx), mul_one]
+
+/-- **The signed count through an injective local diffeomorphism.** If `j : M₀ → M` is an
+injective `C^m` local diffeomorphism (`m ≠ 0`) preserving the orientations everywhere, then the
+signed count of `g ∘ j` over `y` is the signed count of `g` over the part of the fibre of `g` in
+the range of `j`. -/
+theorem degreeAtRegularValue_comp_eq_finsum_inter_range (o : Manifold.Orientation I M ι)
+    (o₀ : Manifold.Orientation I₀ M₀ ι) (oN : Manifold.Orientation J N ι) {m : ℕ∞ω}
+    {j : M₀ → M} (hj : IsLocalDiffeomorph I₀ I m j) (hm : m ≠ 0) (hi : Injective j)
+    (ho : ∀ x, IsOrientationPreservingAt o₀ o j x) (g : M → N) (y : N) :
+    degreeAtRegularValue o₀ oN (g ∘ j) y =
+      ∑ᶠ x ∈ g ⁻¹' {y} ∩ range j, orientationSign o oN g x := by
+  rw [← image_preimage_eq_inter_range, ← preimage_comp, finsum_mem_image hi.injOn,
+    degreeAtRegularValue_def]
+  refine finsum_mem_congr rfl fun x _ ↦ ?_
+  rw [(hj x).orientationSign_comp hm o₀ o oN g,
+    orientationSign_of_isOrientationPreservingAt (ho x), mul_one]
+
+/-- The signed count of `f` restricted to an open subset `U`, with the restricted orientation, is
+the signed count of `f` over the part of the fibre in `U`. -/
+theorem degreeAtRegularValue_restrict_comp_subtypeVal (o : Manifold.Orientation I M ι)
+    (o' : Manifold.Orientation J N ι) (U : Opens M) (f : M → N) (y : N) :
+    degreeAtRegularValue (o.restrict U) o' (f ∘ (Subtype.val : U → M)) y =
+      ∑ᶠ x ∈ f ⁻¹' {y} ∩ (U : Set M), orientationSign o o' f x := by
+  rw [degreeAtRegularValue_comp_eq_finsum_inter_range o (o.restrict U) o'
+    (isLocalDiffeomorph_subtype_val (I := I) (n := 1)) one_ne_zero Subtype.val_injective
+    (o.isOrientationPreservingAt_restrict U)]
+  simp only [show range (Subtype.val : U → M) = (U : Set M) from Subtype.range_val]
+
+variable {E₁ H₁ M₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [FiniteDimensional ℝ E₁]
+  [TopologicalSpace H₁] {I₁ : ModelWithCorners ℝ E₁ H₁} [TopologicalSpace M₁]
+  [ChartedSpace H₁ M₁] [IsManifold I₁ 1 M₁] in
+/-- **Additivity of the signed count.** Let `M` be the disjoint union of the images of injective
+`C^m` local diffeomorphisms `j₀ : M₀ → M` and `j₁ : M₁ → M` (`m ≠ 0`) preserving the orientations.
+Over a value `y` with finite fibre, the signed count of `g : M → N` is the sum of those of
+`g ∘ j₀` and `g ∘ j₁`. -/
+theorem degreeAtRegularValue_eq_add_of_isCompl_range (o : Manifold.Orientation I M ι)
+    (o₀ : Manifold.Orientation I₀ M₀ ι) (o₁ : Manifold.Orientation I₁ M₁ ι)
+    (oN : Manifold.Orientation J N ι) {m : ℕ∞ω} {j₀ : M₀ → M} {j₁ : M₁ → M}
+    (hj₀ : IsLocalDiffeomorph I₀ I m j₀) (hj₁ : IsLocalDiffeomorph I₁ I m j₁) (hm : m ≠ 0)
+    (hi₀ : Injective j₀) (hi₁ : Injective j₁) (hc : IsCompl (range j₀) (range j₁))
+    (ho₀ : ∀ x, IsOrientationPreservingAt o₀ o j₀ x)
+    (ho₁ : ∀ x, IsOrientationPreservingAt o₁ o j₁ x) {g : M → N} {y : N}
+    (hfin : (g ⁻¹' {y}).Finite) :
+    degreeAtRegularValue o oN g y =
+      degreeAtRegularValue o₀ oN (g ∘ j₀) y + degreeAtRegularValue o₁ oN (g ∘ j₁) y := by
+  -- The fibre of `g` is the disjoint union of its parts in the two ranges.
+  rw [degreeAtRegularValue_comp_eq_finsum_inter_range o o₀ oN hj₀ hm hi₀ ho₀,
+    degreeAtRegularValue_comp_eq_finsum_inter_range o o₁ oN hj₁ hm hi₁ ho₁,
+    ← finsum_mem_union (hc.disjoint.mono inter_subset_right inter_subset_right)
+      (hfin.subset inter_subset_left) (hfin.subset inter_subset_left),
+    ← inter_union_distrib_left, hc.sup_eq_top, top_eq_univ, inter_univ, degreeAtRegularValue_def]
+
+/-- The signed count of a finite fibre is the sum of the signed counts on any disjoint open
+partition, with the restricted source orientations. Only pieces that meet the fibre contribute. -/
+theorem degreeAtRegularValue_eq_finsum_of_iSup_eq_top
+    {κ : Type*} (o : Manifold.Orientation I M ι) (o' : Manifold.Orientation J N ι)
+    (U : κ → Opens M) (hdisj : Pairwise (Disjoint on U)) (hU : ⨆ i, U i = ⊤)
+    {f : M → N} {y : N} (hfin : (f ⁻¹' {y}).Finite) :
+    degreeAtRegularValue o o' f y =
+      ∑ᶠ i, degreeAtRegularValue (o.restrict (U i)) o' (f ∘ (Subtype.val : U i → M)) y := by
+  have hCover : ⋃ i, f ⁻¹' {y} ∩ (U i : Set M) = f ⁻¹' {y} := by
+    rw [← inter_iUnion, ← Opens.coe_iSup, hU, Opens.coe_top, inter_univ]
+  have hd : Pairwise fun i j ↦ Disjoint (f ⁻¹' {y} ∩ (U i : Set M))
+      (f ⁻¹' {y} ∩ (U j : Set M)) := fun i j hij ↦
+    (Opens.coe_disjoint.mpr (hdisj hij)).mono inter_subset_right inter_subset_right
+  let K := {i | (f ⁻¹' {y} ∩ (U i : Set M)).Nonempty}
+  have hK : K.Finite := ((Set.finite_iUnion_iff hd).1 (by rw [hCover]; exact hfin)).2
+  have hKCover : (⋃ i ∈ K, f ⁻¹' {y} ∩ (U i : Set M)) =
+      ⋃ i, f ⁻¹' {y} ∩ (U i : Set M) := by
+    ext x
+    simp only [mem_iUnion]
+    exact ⟨fun ⟨i, _, hx⟩ ↦ ⟨i, hx⟩, fun ⟨i, hx⟩ ↦ ⟨i, ⟨x, hx⟩, hx⟩⟩
+  have hzero (i : κ) (hi : i ∉ K) :
+      degreeAtRegularValue (o.restrict (U i)) o' (f ∘ (Subtype.val : U i → M)) y = 0 := by
+    apply degreeAtRegularValue_of_notMem_range
+    rintro ⟨x, hx⟩
+    exact hi ⟨x, mem_preimage.mpr (mem_singleton_iff.mpr hx), x.property⟩
+  calc
+    degreeAtRegularValue o o' f y =
+        ∑ᶠ x ∈ ⋃ i ∈ K, f ⁻¹' {y} ∩ (U i : Set M), orientationSign o o' f x := by
+      rw [hKCover, hCover, degreeAtRegularValue_def]
+    _ = ∑ᶠ i ∈ K, ∑ᶠ x ∈ f ⁻¹' {y} ∩ (U i : Set M), orientationSign o o' f x :=
+      finsum_mem_biUnion (fun _ _ _ _ hij ↦ hd hij) hK
+        (fun _ _ ↦ hfin.subset inter_subset_left)
+    _ = ∑ᶠ i ∈ K, degreeAtRegularValue (o.restrict (U i)) o'
+        (f ∘ (Subtype.val : U i → M)) y :=
+      finsum_mem_congr rfl fun i _ ↦
+        (degreeAtRegularValue_restrict_comp_subtypeVal o o' (U i) f y).symm
+    _ = ∑ᶠ i ∈ univ, degreeAtRegularValue (o.restrict (U i)) o'
+        (f ∘ (Subtype.val : U i → M)) y := by
+      apply finsum_mem_inter_support_eq'
+      intro i hi
+      simp only [mem_univ, iff_true]
+      by_contra hnot
+      exact hi (hzero i hnot)
+    _ = _ := finsum_mem_univ _
 
 variable {E₁ H₁ N₁ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [FiniteDimensional ℝ E₁]
   [TopologicalSpace H₁] {J₁ : ModelWithCorners ℝ E₁ H₁} [TopologicalSpace N₁]

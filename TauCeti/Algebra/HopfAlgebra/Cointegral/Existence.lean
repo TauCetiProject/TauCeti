@@ -154,7 +154,7 @@ private theorem sum_act_antipode_tmul_mul_antipode (u : ConvolutionDual R H) (h 
       (TensorProduct.comm R (H ⊗[R] H) H).toLinearMap ∘ₗ (TensorProduct.assoc R H H H).symm
   have hΨ := congrArg Ψ (Coalgebra.sum_tmul_tmul_eq (ℛ R h) (fun j ↦ ℛ R ((ℛ R h).left j))
     (fun j ↦ ℛ R ((ℛ R h).right j)))
-  simp only [map_sum, Ψ, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [map_sum, Ψ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     TensorProduct.assoc_symm_tmul, TensorProduct.comm_tmul, TensorProduct.map_tmul,
     TensorProduct.mk_apply, LinearMap.lTensor_tmul, LinearMap.mul'_apply] at hΨ
   rw [← hΨ]
@@ -180,7 +180,7 @@ private theorem coact_comp_act :
   -- Pair both sides with `φ` in the `H` factor: the left side becomes `φ * (n ↼ h)` and,
   -- after expanding `Δ h = ∑ h₁ ⊗ h₂`, the right side becomes `∑ (φ ∘ (· * h₂) * n) ↼ h₁`.
   rw [LinearMap.comp_apply, tensorComponent_coact]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, TensorProduct.map_tmul]
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, TensorProduct.map_tmul]
   rw [← (ℛ R h).eq, TensorProduct.tmul_sum, map_sum, map_sum, map_sum]
   simp only [map_act_mul'_tensorTensorTensorComm, LinearMap.tensorComponent_map,
     tensorComponent_coact]
@@ -233,7 +233,7 @@ private theorem coact_coinvariantProj (f : ConvolutionDual R H) :
         TensorProduct.tmul_sum, tensorTensorTensorComm_tmul, LinearMap.mul'_apply]
     | add t u ht hu => simp only [map_add, ht, hu, TensorProduct.add_tmul]
   have hcomp := LinearMap.congr_fun coact_comp_act ((antipode R).lTensor _ (Comodule.coact f))
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hcomp
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hcomp
   rw [coinvariantProj, LinearMap.comp_apply, LinearMap.comp_apply, hcomp, hmap,
     ← Comodule.coassoc_symm_apply, hG]
 

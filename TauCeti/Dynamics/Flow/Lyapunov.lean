@@ -30,13 +30,18 @@ point with trivial stable set, and a strict minimum is a fixed point with trivia
 
 ## Main declarations
 
+* `Flow.antitone_apply_of_lt`: a function strictly decreasing along nonconstant orbits is antitone
+  along every orbit.
 * `Flow.exists_tendsto_atTop_of_antitone` and `Flow.exists_tendsto_atBot_of_antitone`: an orbit
   converges forward, and backward, in time to a point of `C`.
 * `Flow.isGLB_of_mapClusterPt_of_antitone` and `Flow.apply_flow_eq_of_mapClusterPt_of_antitone`:
   at a cluster point of the forward orbit, the function takes the infimum of its values along the
   orbit, and it is constant along the orbit of this cluster point.
 * `Flow.le_of_mem_stableSet_of_antitone` and `Flow.le_of_mem_unstableSet_of_antitone`: the value
-  at the limit bounds the values along the orbit.
+  at the limit bounds the values along the orbit;
+  `Flow.le_of_mem_closure_stableSet_of_antitone` and
+  `Flow.le_of_mem_closure_unstableSet_of_antitone`: the same bounds on the closures, for a
+  continuous function.
 * `Flow.fixed_of_antitone_of_strictMax` and `Flow.fixed_of_antitone_of_strictMin`: a strict
   maximum or minimum of a function antitone along orbits is a fixed point.
 * `Flow.stableSet_eq_singleton_of_antitone` and `Flow.unstableSet_eq_singleton_of_antitone`:
@@ -60,6 +65,20 @@ section Limit
 
 variable {φ : Flow ℝ α} {g : α → ℝ} {x y : α}
 
+/-- **A strict Lyapunov function is antitone along orbits.** A function which strictly decreases
+along every nonconstant orbit, `g (φ t x) < g x` whenever `t > 0` and `φ t x ≠ x`, never increases
+along the flow. -/
+theorem antitone_apply_of_lt (hlt : ∀ x t, 0 < t → φ t x ≠ x → g (φ t x) < g x) (x : α) :
+    Antitone fun t ↦ g (φ t x) := by
+  intro s t hst
+  dsimp only
+  rw [show t = (t - s) + s by ring, map_add]
+  rcases (sub_nonneg.2 hst).eq_or_lt with h | h
+  · rw [← h, map_zero_apply]
+  by_cases hne : φ (t - s) (φ s x) = φ s x
+  · rw [hne]
+  · exact (hlt _ _ h hne).le
+
 /-- If the orbit of `y` converges to `x` in forward time, a function antitone along the orbit and
 continuous at `x` takes at `y` a value at least its value at `x`. -/
 theorem le_of_mem_stableSet_of_antitone (hy : y ∈ φ.stableSet x) (hg : ContinuousAt g x)
@@ -71,6 +90,22 @@ continuous at `x` takes at `y` a value at most its value at `x`. -/
 theorem le_of_mem_unstableSet_of_antitone (hy : y ∈ φ.unstableSet x) (hg : ContinuousAt g x)
     (hanti : Antitone fun t ↦ g (φ t y)) : g y ≤ g x := by
   simpa only [map_zero_apply] using hanti.ge_of_tendsto (hg.tendsto.comp (mem_unstableSet.1 hy)) 0
+
+/-- A continuous function antitone along the orbits of the stable set of `x` takes at every point
+of the closure of that set a value at least its value at `x`. -/
+theorem le_of_mem_closure_stableSet_of_antitone (hg : Continuous g)
+    (hanti : ∀ z ∈ φ.stableSet x, Antitone fun t ↦ g (φ t z))
+    (hy : y ∈ closure (φ.stableSet x)) : g x ≤ g y :=
+  ((isClosed_le continuous_const hg).closure_subset_iff.2 fun z hz ↦
+    le_of_mem_stableSet_of_antitone hz hg.continuousAt (hanti z hz)) hy
+
+/-- A continuous function antitone along the orbits of the unstable set of `x` takes at every
+point of the closure of that set a value at most its value at `x`. -/
+theorem le_of_mem_closure_unstableSet_of_antitone (hg : Continuous g)
+    (hanti : ∀ z ∈ φ.unstableSet x, Antitone fun t ↦ g (φ t z))
+    (hy : y ∈ closure (φ.unstableSet x)) : g y ≤ g x :=
+  ((isClosed_le hg continuous_const).closure_subset_iff.2 fun z hz ↦
+    le_of_mem_unstableSet_of_antitone hz hg.continuousAt (hanti z hz)) hy
 
 /-- **A Lyapunov function attains its infimum along an orbit at the cluster points.** If `g` is
 antitone along the orbit of `y` and continuous at a cluster point `x` of the forward orbit, then

@@ -12,6 +12,7 @@ public import TauCeti.MeasureTheory.Function.Lp.Order
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Probability.Martingale.MaximalInequality.L2
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Order.Monotone.Basic
 
 /-!
 # Maximal errors of Brownian quadratic sums
@@ -154,7 +155,7 @@ theorem integral_quadraticSumSubTime (hB : IsPreBrownianReal B P) (n : ℕ)
     exact hB.integral_sq_sub_sub_eq_zero
       (hτ (by simp; omega) (by simp; omega) (Nat.le_succ i))
   · intro i _
-    exact hB.memLp_sq_sub_sub.integrable one_le_two
+    exact (hB.memLp_sq_sub_sub (p := 2) ENNReal.ofNat_ne_top).integrable one_le_two
 
 /-- The second moment of a Brownian time-centered quadratic sum is twice the sum of
 squared cell lengths. -/
@@ -190,7 +191,7 @@ theorem martingale_quadraticSumSubTime (hB : IsFilteredPreBrownianReal ℱ B P)
       simp [quadraticSumSubTime_succ]
     rw [heq, Filtration.comp_apply]
     have hsub := MeasureTheory.condExp_sub (m := ℱ (τ n))
-      ((hB.toIsPreBrownianReal.memLp_sq_sub (τ (n + 1)) (τ n)).integrable one_le_two)
+      (hB.toIsPreBrownianReal.integrable_pow_sub (τ n) (τ (n + 1)) 2)
       (integrable_const ((τ (n + 1) : ℝ) - τ n))
     simp only [Pi.sub_def] at hsub
     filter_upwards [hsub, hB.condExp_sub_sq (hτ (Nat.le_succ n))] with ω hω hsq
@@ -203,9 +204,7 @@ private theorem integral_sq_partialSups_abs_quadraticSumSubTime_le_filtered
   have : IsProbabilityMeasure P := (hB.hasLaw_eval 0).isProbabilityMeasure
   -- Only the finite prefix is ordered: hold the last date fixed to sample a full martingale.
   let τ' : ℕ → ℝ≥0 := fun j ↦ τ (min j n)
-  have hτ' : Monotone τ' := fun _ _ hij ↦
-    hτ (Set.mem_Iic.2 (min_le_right _ _)) (Set.mem_Iic.2 (min_le_right _ _))
-      (min_le_min_right n hij)
+  have hτ' : Monotone τ' := hτ.comp_inf_right
   have heq (j : ℕ) (hj : j ≤ n) : quadraticSumSubTime B τ' j = quadraticSumSubTime B τ j := by
     funext ω
     exact quadraticSumSubTime_congr (fun i hi ↦ congrArg τ (min_eq_left (hi.trans hj)))

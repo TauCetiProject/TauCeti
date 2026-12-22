@@ -90,7 +90,7 @@ lemma orderOfVanishingOnOrbit_mk [SlashInvariantFormClass F 𝒮ℒ k] (p : ℍ)
 poles. -/
 lemma orderOfVanishingOnOrbit_nonneg [ModularFormClass F 𝒮ℒ k] (f : F)
     (q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ) : 0 ≤ orderOfVanishingOnOrbit f q := by
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | _ p => simpa using orderOfVanishingAt_nonneg (ModularFormClass.holo f) p
 
 /-- Only finitely many orbits of a level-one form carry nonzero order. -/
@@ -263,7 +263,7 @@ lemma orderOfVanishingOnOrbit_eq_zero_of_notMem [SlashInvariantFormClass F 𝒮�
 orbits enter the formula through fractional weights instead. -/
 abbrev NonEllipticOrbit : Type :=
   {q : MulAction.orbitRel.Quotient SL(2, ℤ) ℍ //
-    q ≠ Quotient.mk'' I ∧ q ≠ Quotient.mk'' ρ}
+    q ≠ Quotient.mk'' UpperHalfPlane.I ∧ q ≠ Quotient.mk'' ρ}
 
 /-- Only finitely many non-elliptic orbits of a level-one form carry nonzero order: the finite
 support of `orderOfVanishingOnOrbit`, restricted along the inclusion of the non-elliptic

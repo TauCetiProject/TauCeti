@@ -25,6 +25,8 @@ projections `R × S → R` and `R × S → S` induce isomorphisms `V(R × S) ≃
   the sum of the images under the inclusions of its images under the two projections.
 * `TauCeti.ProjectionMonoid.prodEquiv`: `V(R × S) ≃+ V(R) × V(S)`.
 * `TauCeti.ProjectionKZero.prodEquiv`: `K₀(R × S) ≃+ K₀(R) × K₀(S)`.
+* `TauCeti.ProjectionKZero.map_inl_map_fst_add_map_inr_map_snd`: the same decomposition of a
+  class in `K₀(R × S)`.
 
 ## References
 
@@ -139,14 +141,14 @@ theorem map_snd_map_inr (y : ProjectionKZero S) :
 theorem map_fst_map_inr (y : ProjectionKZero S) :
     map (NonUnitalStarRingHom.fst R S) (map (NonUnitalStarRingHom.inr R S) y) = 0 := by
   rw [map_map, NonUnitalStarRingHom.fst_comp_inr,
-    map_eq_zero_of_forall_eq_zero NonUnitalStarRingHom.zero_apply, AddMonoidHom.zero_apply]
+    map_eq_zero_of_forall_eq_zero NonUnitalStarRingHom.zero_apply, zero_apply]
 
 /-- The second projection kills the image of the first inclusion on `K₀`. -/
 @[simp]
 theorem map_snd_map_inl (x : ProjectionKZero R) :
     map (NonUnitalStarRingHom.snd R S) (map (NonUnitalStarRingHom.inl R S) x) = 0 := by
   rw [map_map, NonUnitalStarRingHom.snd_comp_inl,
-    map_eq_zero_of_forall_eq_zero NonUnitalStarRingHom.zero_apply, AddMonoidHom.zero_apply]
+    map_eq_zero_of_forall_eq_zero NonUnitalStarRingHom.zero_apply, zero_apply]
 
 variable (R S) in
 /-- **`K₀` of a product**: `K₀(R × S) ≃+ K₀(R) × K₀(S)`, induced by the two projections, with
@@ -173,6 +175,13 @@ theorem prodEquiv_symm_apply (y : ProjectionKZero R × ProjectionKZero S) :
     (prodEquiv R S).symm y =
       map (NonUnitalStarRingHom.inl R S) y.1 + map (NonUnitalStarRingHom.inr R S) y.2 :=
   (rfl)
+
+/-- Every class in `K₀(R × S)` is the sum of the images under the inclusions of its images under
+the two projections. -/
+theorem map_inl_map_fst_add_map_inr_map_snd (x : ProjectionKZero (R × S)) :
+    map (NonUnitalStarRingHom.inl R S) (map (NonUnitalStarRingHom.fst R S) x) +
+      map (NonUnitalStarRingHom.inr R S) (map (NonUnitalStarRingHom.snd R S) x) = x :=
+  (prodEquiv R S).symm_apply_apply x
 
 -- Not `@[simp]`: the simp normal form of `Algebra.GrothendieckAddGroup.of x` is
 -- `AddLocalization.addMonoidOf ⊤ x`, as for `TauCeti.ProjectionKZero.map_of_mk`.

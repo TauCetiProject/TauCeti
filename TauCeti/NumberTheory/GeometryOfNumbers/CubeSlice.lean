@@ -175,7 +175,7 @@ theorem exists_basis_intPoints_prod_norm_le_prod_successiveMin (V : Submodule �
   refine ⟨b.map V.intPointsEquivIntLattice.symm, ?_⟩
   convert hb using 2 with j
   -- The sup norm of an integral point is that of the real point with the same coordinates.
-  rw [Basis.map_apply, ← TauCeti.pi_norm_intCast_real]
+  rw [Basis.map_apply, ← TauCeti.pi_norm_intCast (α := ℝ)]
   simp only [intCast_intPointsEquivIntLattice_symm_apply]
 
 end Submodule

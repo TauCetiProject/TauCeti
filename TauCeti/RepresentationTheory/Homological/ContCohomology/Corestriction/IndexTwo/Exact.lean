@@ -123,7 +123,7 @@ variable (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [CompactSpace G] [TotallyDisconnectedSpace G]
   (U : Subgroup G) (hU : IsOpen (U : Set G))
 
-attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass continuousSMul_trivialF2
+attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
 /-- **Exactness at `Hⁿ(U, 𝔽₂)`** for an open subgroup `U` of index two and trivial `𝔽₂`
 coefficients: a class of `Hⁿ(U, 𝔽₂)` has zero corestriction exactly when it is a restriction. -/

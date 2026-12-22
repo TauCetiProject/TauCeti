@@ -51,14 +51,12 @@ noncomputable def zmodForm : LinearMap.BilinForm (ZMod n) A := by
       map_zero' := by
         ext y
         apply ZMod.toRatAddCircle_injective n
-        simpa only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, hf,
-          AddMonoidHom.zero_apply, map_zero] using A.pairing_zero_left y
+        simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, hf, zero_apply, map_zero]
       map_add' := fun x y ↦ by
         ext z
         apply ZMod.toRatAddCircle_injective n
         simp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, map_add, hf,
-          AddMonoidHom.add_apply]
-        rfl }
+          add_apply] }
   exact LinearMap.mk₂ (ZMod n) (fun x y ↦ g x y)
     (fun x y z ↦ DFunLike.congr_fun (g.map_add x y) z)
     (fun c x y ↦ by rw [ZMod.map_smul, AddMonoidHom.smul_apply, smul_eq_mul])
@@ -95,7 +93,7 @@ finite pairing. -/
     exact sub_eq_zero.mp hzero
   · intro h
     have hl : (A.zmodForm n).SeparatingLeft := fun x hx ↦
-      IsNondegenerate.eq_zero_of_forall_pairing_eq_zero A h fun y ↦ by
+      IsNondegenerate.eq_zero_of_forall_pairing_eq_zero h fun y ↦ by
         rw [← toRatAddCircle_zmodForm A n, hx y, map_zero]
     exact ⟨hl, fun x hx ↦ hl x fun y ↦ (A.isSymm_zmodForm n).eq x y |>.trans (hx y)⟩
 

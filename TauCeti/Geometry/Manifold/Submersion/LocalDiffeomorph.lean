@@ -40,6 +40,8 @@ lift of the map to the covering manifold.
   fixed complement survives composing with a local diffeomorphism on the source or on the target.
 * `IsLocalDiffeomorph.isSubmersion_comp`, `IsLocalDiffeomorph.comp_isSubmersion`: the global
   statements, for composing with a local diffeomorphism everywhere.
+* `IsLocalDiffeomorph.isSubmersionOfComplement_comp_iff`: precomposing with a surjective local
+  diffeomorphism neither creates nor destroys being a submersion with complement `F`.
 * `Manifold.IsSubmersion.isLocalDiffeomorph_iff_finrank_eq`: a submersion with boundaryless
   source is a local diffeomorphism exactly when source and target have the same dimension.
 * `IsLocalDiffeomorphAt.isSubmersionAtOfComplement_comp_iff`: precomposing with a local
@@ -217,6 +219,19 @@ theorem comp_isSubmersion [IsManifold J n P] {k : N → P} (hk : IsLocalDiffeomo
     (h : IsSubmersion I J n f) : IsSubmersion I J n (k ∘ f) :=
   (isSubmersionOfComplement_iff.mpr fun x ↦ (hk (f x)).comp_isSubmersionAtOfComplement
     (h.isSubmersionOfComplement_complement.isSubmersionAt x)).isSubmersion
+
+/-- **Submersions out of a surjective local diffeomorphism.** If `g` is a surjective local
+diffeomorphism, then `f ∘ g` is a submersion with complement `F` exactly when `f` is. This is how a
+map out of a quotient manifold is shown to be a submersion: check its lift through the quotient
+map. -/
+theorem isSubmersionOfComplement_comp_iff {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [IsManifold I n M] [IsManifold I n M'] {g : M' → M} (hg : IsLocalDiffeomorph I I n g)
+    (hsurj : Function.Surjective g) :
+    IsSubmersionOfComplement F I J n (f ∘ g) ↔ IsSubmersionOfComplement F I J n f := by
+  simp only [isSubmersionOfComplement_iff]
+  refine ⟨fun h y ↦ ?_, fun h x ↦ (hg x).isSubmersionAtOfComplement_comp (h (g x))⟩
+  obtain ⟨x, rfl⟩ := hsurj y
+  exact (hg x).isSubmersionAtOfComplement_comp_iff.mp (h x)
 
 end IsLocalDiffeomorph
 

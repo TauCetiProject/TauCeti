@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.Regularity.Equitabilise
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Ring
+import TauCeti.Order.Partition.Equipartition
 import TauCeti.Order.Partition.Finpartition
 
 /-!
@@ -79,22 +80,13 @@ theorem IsEquipartition.exists_refining_equipartition_card_eq_mul (hP : P.IsEqui
     (R : Finpartition s) (hRP : R ≤ P) {a : ℕ} (ha : a ≠ 0) (hs : a * #P.parts ≤ #s) :
     ∃ Q : Finpartition s, Q.IsEquipartition ∧ #Q.parts = a * #P.parts ∧ Q ≤ P ∧
       #{x ∈ s | ¬Q.part x ⊆ R.part x} ≤ #R.parts * (#s / #P.parts / a) := by
-  -- Every part of `P` has size between `a * q` and `a * (q + 1)`.
   set q := #s / #P.parts / a
-  have hcard (A : Finset α) (hA : A ∈ P.parts) : a * q ≤ #A ∧ #A ≤ a * (q + 1) := by
-    have h₁ : a * q ≤ #s / #P.parts := by
-      rw [mul_comm]
-      exact Nat.div_mul_le_self _ _
-    have h₂ : #s / #P.parts < a * q + a := by
-      simpa [mul_add] using Nat.lt_mul_div_succ (#s / #P.parts) (Nat.pos_of_ne_zero ha)
-    have h₃ := hP.average_le_card_part hA
-    have h₄ := hP.card_part_le_average_add_one hA
-    rw [mul_add, mul_one]
-    omega
-  -- So it splits into `a` pieces, `#A - a * q` of size `q + 1` and the rest of size `q`.
+  -- Every part `A` of `P` has size between `a * q` and `a * (q + 1)`, so it splits into `a`
+  -- pieces, `#A - a * q` of size `q + 1` and the rest of size `q`.
   have hsplit (A : Finset α) (hA : A ∈ P.parts) :
       (a - (#A - a * q)) * q + (#A - a * q) * (q + 1) = #A := by
-    obtain ⟨hl, hu⟩ := hcard A hA
+    have hl : a * q ≤ #A := hP.mul_average_div_le_card_part a hA
+    have hu : #A ≤ a * (q + 1) := hP.card_part_le_mul_average_div_add_one ha hA
     obtain ⟨r, hr⟩ := Nat.exists_eq_add_of_le hl
     obtain ⟨t, ht⟩ : ∃ t, a = r + t := Nat.exists_eq_add_of_le (by rw [mul_add] at hu; omega)
     rw [hr, Nat.add_sub_cancel_left, ht, Nat.add_sub_cancel_left]
@@ -112,33 +104,26 @@ theorem IsEquipartition.exists_refining_equipartition_card_eq_mul (hP : P.IsEqui
       have hk : 0 < #P.parts := card_pos.2 ⟨A, A.property⟩
       refine (Nat.div_pos ?_ (Nat.pos_of_ne_zero ha)).ne'
       rwa [Nat.le_div_iff_mul_le hk]
-    have hA := (hcard A A.property).2
-    rw [mul_add, mul_one] at hA
+    have hA : #A.val ≤ a * q + a :=
+      (hP.card_part_le_mul_average_div_add_one ha A.property).trans_eq (by ring)
     rw [card_parts_equitabilise _ _ hq]
     omega
-  · -- Sum the local exceptional sets; their restrictions reconstruct `R`.
-    have hsub : {x ∈ s | ¬Q.part x ⊆ R.part x} ⊆
-        P.parts.biUnion fun A ↦ {x ∈ A | ¬Q.part x ⊆ R.part x} := by
-      intro x hx
-      exact mem_biUnion.2 ⟨P.part x, P.part_mem.2 (mem_filter.1 hx).1,
-        mem_filter.2 ⟨P.mem_part (mem_filter.1 hx).1, (mem_filter.1 hx).2⟩⟩
+  · -- Split the exceptional set along the parts of `P`, where `Q` and `R` restrict to the
+    -- equitabilisation `E A` and to `R.restrict`; these restrictions reconstruct `R`.
     calc #{x ∈ s | ¬Q.part x ⊆ R.part x}
-        ≤ ∑ A ∈ P.parts, #{x ∈ A | ¬Q.part x ⊆ R.part x} :=
-          (card_le_card hsub).trans card_biUnion_le
-      _ ≤ ∑ A ∈ P.parts.attach, #(R.restrict (P.le A.property)).parts * q := by
-        rw [← sum_attach P.parts (fun A ↦ #{x ∈ A | ¬Q.part x ⊆ R.part x})]
-        exact sum_le_sum fun A _ ↦ by
-          have hlocal := card_filter_not_part_equitabilise_subset_part_le
-            (R.restrict (P.le A.property)) (hsplit A A.property)
-          have heq : {x ∈ A.val | ¬Q.part x ⊆ R.part x} =
-              {x ∈ A.val | ¬(E A A.property).part x ⊆ (R.restrict (P.le A.property)).part x} := by
-            apply filter_congr
-            intro x hx
-            simp only [Q, part_bind A.property hx, part_restrict _ _ hx,
-              inter_eq_left.2 ((part_mono hRP x).trans
-                (le_of_eq (P.part_eq_of_mem A.property hx)))]
-          rw [heq]
-          exact hlocal
+        = ∑ A ∈ P.parts.attach, #({x ∈ s | ¬Q.part x ⊆ R.part x} ∩ A.val) := by
+          rw [sum_attach P.parts fun A ↦ #({x ∈ s | ¬Q.part x ⊆ R.part x} ∩ A),
+            P.sum_card_inter_parts (filter_subset _ _)]
+      _ = ∑ A ∈ P.parts.attach,
+            #{x ∈ A.val | ¬(E A A.property).part x ⊆ (R.restrict (P.le A.property)).part x} := by
+          refine sum_congr rfl fun A _ ↦ congrArg card ?_
+          rw [filter_inter, inter_eq_right.2 (P.le A.property)]
+          refine filter_congr fun x hx ↦ ?_
+          simp only [Q, part_bind A.property hx, part_restrict _ _ hx,
+            inter_eq_left.2 ((part_mono hRP x).trans (P.part_eq_of_mem A.property hx).le)]
+      _ ≤ ∑ A ∈ P.parts.attach, #(R.restrict (P.le A.property)).parts * q :=
+          sum_le_sum fun A _ ↦
+            card_filter_not_part_equitabilise_subset_part_le _ (hsplit A A.property)
       _ = #R.parts * q := by
         rw [← sum_mul, ← card_bind (fun A hA ↦ R.restrict (P.le hA)), bind_restrict hRP]
 

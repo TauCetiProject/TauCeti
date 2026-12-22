@@ -34,6 +34,10 @@ generated projective module over a self-injective ring is injective
 conversion `Module.Baer.of_injective` from injective modules costs a smallness hypothesis on the
 ring.
 
+Over a self-injective commutative ring, every finitely generated ideal is its double
+annihilator, by the Ikeda--Nakayama criterion
+`TauCeti.exists_eq_sum_mul_of_forall_mul_eq_zero`.
+
 ## Main results
 
 * `Function.Bijective.moduleBaer_self` and `Function.Bijective.moduleInjective_self`: an algebra
@@ -44,11 +48,16 @@ ring.
   elements fixed by right multiplication by an idempotent is Baer.
 * `Module.Injective.of_finite_projective`: every finitely generated projective module over a
   self-injective ring is injective.
+* `TauCeti.dvd_iff_forall_mul_eq_zero_imp_mul_eq_zero`: in a left self-injective ring, `d ∣ x` if
+  and only if every left annihilator of `d` also annihilates `x`.
+* `Ideal.annihilator_annihilator_of_fg`: a finitely generated ideal of a self-injective
+  commutative ring equals its double annihilator.
 
 ## References
 
 See Curtis--Reiner, *Methods of representation theory* I, Section 9, and Lam, *Lectures on modules
-and rings*, Sections 3 and 16, for Frobenius algebras and self-injectivity.
+and rings*, Sections 3 and 16, for Frobenius algebras and self-injectivity, and Section 15
+for the double-annihilator argument in quasi-Frobenius theory.
 -/
 
 public section
@@ -170,6 +179,36 @@ theorem exists_eq_sum_mul_of_forall_mul_eq_zero' [Module.Injective Rᵐᵒᵖ R]
   rw [hsingle, map_smul, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op]
 
 end Annihilator
+
+/-- **Divisibility from annihilators in a left self-injective ring.** In a ring `R` that is
+injective as a left module over itself, `d ∣ x` if and only if every left annihilator of `d` also
+annihilates `x`. -/
+theorem dvd_iff_forall_mul_eq_zero_imp_mul_eq_zero {R : Type*} [Ring R] [Module.Injective R R]
+    {d x : R} : d ∣ x ↔ ∀ r : R, r * d = 0 → r * x = 0 := by
+  refine ⟨by rintro ⟨c, rfl⟩ r hr; rw [← mul_assoc, hr, zero_mul], fun h ↦ ?_⟩
+  obtain ⟨c, hc⟩ := exists_eq_sum_mul_of_forall_mul_eq_zero (a := fun _ : Unit ↦ d)
+    fun r hr ↦ h r (hr ())
+  exact ⟨c (), by simpa only [Fintype.sum_unique] using hc⟩
+
+/-- A finitely generated ideal in a self-injective commutative ring is its double
+annihilator. -/
+@[simp]
+theorem _root_.Ideal.annihilator_annihilator_of_fg {R : Type*} [CommRing R] [Module.Injective R R]
+    (I : Ideal R) (hI : I.FG) : I.annihilator.annihilator = I := by
+  obtain ⟨n, a, ha⟩ := Submodule.fg_iff_exists_fin_generating_family.mp hI
+  apply le_antisymm
+  · intro x hx
+    obtain ⟨c, hc⟩ := TauCeti.exists_eq_sum_mul_of_forall_mul_eq_zero (a := a) (x := x)
+      fun r hr ↦ by
+        rw [mul_comm, ← smul_eq_mul]
+        exact Submodule.mem_annihilator.mp hx r (by
+          rw [← ha, Submodule.mem_annihilator_span]
+          rintro ⟨_, i, rfl⟩
+          simpa only [smul_eq_mul] using hr i)
+    rw [← ha]
+    exact Ideal.mem_span_range_iff_exists_fun.mpr ⟨c, by simpa only [mul_comm] using hc.symm⟩
+  · rw [Submodule.le_annihilator_iff, Ideal.smul_eq_mul]
+    exact Submodule.mul_annihilator I
 
 /-! ### Self-injectivity from an associative perfect form -/
 

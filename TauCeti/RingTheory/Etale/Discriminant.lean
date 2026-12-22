@@ -107,10 +107,10 @@ theorem Algebra.etale_of_isUnit_discr {A B ι : Type*} [CommRing A] [CommRing B]
   have : Module.Finite A B := Module.Finite.of_basis b
   have : Module.FinitePresentation A B := Module.finitePresentation_of_projective A B
   have : Algebra.FormallyUnramified A B :=
-    Algebra.FormallyUnramified.of_formallyUnramified_baseChange_field fun K _ _ ↦ by
-      have : Algebra.Etale K (K ⊗[A] B) :=
-        (Algebra.algebraMap_discr_ne_zero_iff_etale_baseChange b K).mp
-          (hb.map (algebraMap A K)).ne_zero
+    Algebra.FormallyUnramified.of_formallyUnramified_fiber fun p _ ↦ by
+      have : Algebra.Etale p.ResidueField (p.Fiber B) :=
+        (Algebra.algebraMap_discr_ne_zero_iff_etale_baseChange b p.ResidueField).mp
+          (hb.map (algebraMap A p.ResidueField)).ne_zero
       infer_instance
   exact Algebra.Etale.of_formallyUnramified_of_flat
 

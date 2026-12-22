@@ -166,6 +166,21 @@ theorem map_comp (f : M → M') (g : M' → M'')
       (M := M) (M' := M') (M'' := M'') f g hf hg k]
   rfl
 
+/-- Pulling a class back along `g` and then along `f` is pulling it back along `g ∘ f`. -/
+@[simp]
+theorem map_map (f : M → M') (g : M' → M'')
+    (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I' I'' ∞ g) (k : ℕ)
+    (c : deRhamCohomology I'' M'' k) :
+    map f hf k (map g hg k c) = map (g ∘ f) (hg.comp hf) k c := by
+  rw [map_comp (I := I) (I' := I') (I'' := I'') f g hf hg k, LinearMap.comp_apply]
+
+/-- Equal smooth maps induce the same map on de Rham cohomology, whichever proofs of smoothness
+accompany them. -/
+theorem map_congr {f g : M → M'} (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I I' ∞ g) (h : f = g)
+    (k : ℕ) : map f hf k = map g hg k := by
+  subst h
+  rfl
+
 /-- A constant map induces zero on de Rham cohomology in positive degrees: its derivative
 vanishes, so it pulls every form of positive degree back to zero. -/
 theorem map_const_eq_zero {k : ℕ} (hk : k ≠ 0) (c : M') :

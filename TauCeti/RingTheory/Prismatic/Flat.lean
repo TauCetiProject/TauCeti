@@ -1,0 +1,120 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.RingHom.FaithfullyFlat
+public import TauCeti.RingTheory.Flat.CompletelyFlat
+public import TauCeti.RingTheory.Prismatic.Hom
+
+/-!
+# Flat maps of prisms
+
+A map of prisms `f : (A, I) → (B, J)` is *flat*, resp. *faithfully flat* (Bhatt and Scholze,
+Definition 3.2 (3)), when `B`, as an `A`-module through `f`, is `(p, I)`-completely flat, resp.
+`(p, I)`-completely faithfully flat: its derived reduction modulo `(p, I)` is a flat, resp.
+faithfully flat, `A/(p, I)`-module in degree zero (`TauCeti.DerivedDeRham.IsCompletelyFlatModule`).
+
+A map whose underlying ring homomorphism is flat, resp. faithfully flat, is flat, resp. faithfully
+flat, as a map of prisms. In particular the identity map of a prism is faithfully flat, and so is
+every map of prisms whose ring homomorphism is bijective.
+
+## Main definitions
+
+* `TauCeti.Prism.Hom.module`: the target ring of a map of prisms as a module over the source.
+* `TauCeti.Prism.Hom.IsFlat`, `TauCeti.Prism.Hom.IsFaithfullyFlat`: flat and faithfully flat maps
+  of prisms.
+
+## Main results
+
+* `TauCeti.Prism.Hom.IsFaithfullyFlat.isFlat`: faithfully flat maps are flat.
+* `TauCeti.Prism.Hom.isFlat_of_flat`, `TauCeti.Prism.Hom.isFaithfullyFlat_of_faithfullyFlat`:
+  flatness of the underlying ring homomorphism suffices.
+* `TauCeti.Prism.Hom.isFaithfullyFlat_of_bijective`, `TauCeti.Prism.Hom.isFaithfullyFlat_id`:
+  bijective maps, and identities, are faithfully flat.
+
+## References
+
+* B. Bhatt and P. Scholze, *Prisms and prismatic cohomology*, Ann. of Math. 196 (2022), §3,
+  Definition 3.2.
+-/
+
+public section
+
+universe u
+
+namespace TauCeti.Prism.Hom
+
+open DerivedDeRham
+
+variable {p : ℕ} [Fact p.Prime] {A B : Type u} [CommRing A] [CommRing B] [DeltaRing p A]
+  [DeltaRing p B] {P : Prism p A} {Q : Prism p B}
+
+/-- The target ring `B` of a map of prisms `f : (A, I) → (B, J)`, as an `A`-module through `f`. -/
+noncomputable abbrev module (f : Hom P Q) : ModuleCat.{u} A :=
+  (ModuleCat.restrictScalars f.toRingHom).obj (ModuleCat.of B B)
+
+/-- A map of prisms `f : (A, I) → (B, J)` is **flat** (Bhatt and Scholze, Definition 3.2 (3)) when
+`B` is a `(p, I)`-completely flat `A`-module through `f`. -/
+def IsFlat (f : Hom P Q) : Prop :=
+  IsCompletelyFlatModule A (Ideal.span {(p : A)} ⊔ P.ideal) f.module
+
+/-- A map of prisms `f : (A, I) → (B, J)` is **faithfully flat** (Bhatt and Scholze,
+Definition 3.2 (3)) when `B` is a `(p, I)`-completely faithfully flat `A`-module through `f`. -/
+def IsFaithfullyFlat (f : Hom P Q) : Prop :=
+  IsCompletelyFaithfullyFlatModule A (Ideal.span {(p : A)} ⊔ P.ideal) f.module
+
+theorem isFlat_iff (f : Hom P Q) :
+    f.IsFlat ↔ IsCompletelyFlatModule A (Ideal.span {(p : A)} ⊔ P.ideal) f.module :=
+  Iff.rfl
+
+theorem isFaithfullyFlat_iff (f : Hom P Q) :
+    f.IsFaithfullyFlat ↔
+      IsCompletelyFaithfullyFlatModule A (Ideal.span {(p : A)} ⊔ P.ideal) f.module :=
+  Iff.rfl
+
+/-- `B` is flat as an `A`-module through a map of prisms `f` exactly when the underlying ring
+homomorphism is flat. This holds by `Iff.rfl`: the module structure that
+`ModuleCat.restrictScalars` puts on `B` is `Module.compHom B f`, which is definitionally the module
+structure of `f.toRingHom.toAlgebra` used in `RingHom.Flat`. -/
+theorem flat_module_iff (f : Hom P Q) : Module.Flat A f.module ↔ f.toRingHom.Flat :=
+  Iff.rfl
+
+/-- `B` is faithfully flat as an `A`-module through a map of prisms `f` exactly when the
+underlying ring homomorphism is faithfully flat. As for `flat_module_iff`, this holds by `Iff.rfl`
+because the two module structures on `B` agree definitionally. -/
+theorem faithfullyFlat_module_iff (f : Hom P Q) :
+    Module.FaithfullyFlat A f.module ↔ f.toRingHom.FaithfullyFlat :=
+  Iff.rfl
+
+/-- A faithfully flat map of prisms is flat. -/
+theorem IsFaithfullyFlat.isFlat {f : Hom P Q} (hf : f.IsFaithfullyFlat) : f.IsFlat :=
+  IsCompletelyFaithfullyFlatModule.isCompletelyFlatModule hf
+
+/-- A map of prisms whose underlying ring homomorphism is flat is flat. -/
+theorem isFlat_of_flat (f : Hom P Q) (hf : f.toRingHom.Flat) : f.IsFlat := by
+  have := (flat_module_iff f).2 hf
+  exact isCompletelyFlatModule_of_flat f.module
+
+/-- A map of prisms whose underlying ring homomorphism is faithfully flat is faithfully flat. -/
+theorem isFaithfullyFlat_of_faithfullyFlat (f : Hom P Q) (hf : f.toRingHom.FaithfullyFlat) :
+    f.IsFaithfullyFlat := by
+  have := (faithfullyFlat_module_iff f).2 hf
+  exact isCompletelyFaithfullyFlatModule_of_faithfullyFlat f.module
+
+/-- A map of prisms whose underlying ring homomorphism is bijective is faithfully flat. -/
+theorem isFaithfullyFlat_of_bijective (f : Hom P Q) (hf : Function.Bijective f) :
+    f.IsFaithfullyFlat :=
+  f.isFaithfullyFlat_of_faithfullyFlat (RingHom.FaithfullyFlat.of_bijective hf)
+
+/-- The identity map of a prism is faithfully flat. -/
+theorem isFaithfullyFlat_id (P : Prism p A) : (Hom.id P).IsFaithfullyFlat :=
+  (Hom.id P).isFaithfullyFlat_of_bijective (coe_id P ▸ Function.bijective_id)
+
+/-- The identity map of a prism is flat. -/
+theorem isFlat_id (P : Prism p A) : (Hom.id P).IsFlat :=
+  (isFaithfullyFlat_id P).isFlat
+
+end TauCeti.Prism.Hom

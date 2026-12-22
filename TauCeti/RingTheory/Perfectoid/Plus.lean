@@ -46,10 +46,8 @@ theorem exists_natCast_dvd_sub_pow (hplus : IsRingOfIntegralElements Rplus)
     (x : Rplus) : ∃ y : Rplus, (p : Rplus) ∣ x - y ^ p := by
   obtain ⟨ϖ, hϖ, hdvd, -, -⟩ :=
     IsPerfectoidTateRing.exists_pseudoUniformizer (p := p) (R := R)
-  have := IsPerfectoidTateRing.isUniform p (R := R)
-  obtain ⟨y, z, hz⟩ := exists_mul_natCast_dvd_sub_pow_of_forall_exists_natCast_dvd_sub_pow
-    (isRingOfIntegralElements_powerBoundedSubring R) hϖ hdvd
-    IsPerfectoidTateRing.exists_natCast_dvd_sub_pow
+  obtain ⟨y, z, hz⟩ := TauCeti.exists_mul_natCast_dvd_sub_pow
+    IsPerfectoidTateRing.exists_natCast_dvd_sub_pow hdvd
     (⟨x, hplus.le_powerBoundedSubring x.property⟩ : powerBoundedSubring R)
   have hzR : (x : R) - (y : R) ^ p = (ϖ : R) * p * (z : R) := by
     simpa only [map_sub, map_pow, map_mul, map_natCast, Subring.subtype_apply]
@@ -97,13 +95,10 @@ theorem exists_pseudoUniformizer_natCast_eq_pow_mul
   exact hcR
 
 /-- In any ring of integral elements, perfectoid Frobenius is surjective even modulo
-`ϖ p` for every pseudouniformiser with `ϖᵖ ∣ p` in that ring. -/
+`ϖ p` for every `ϖ` with `ϖᵖ ∣ p` in that ring. -/
 theorem exists_mul_natCast_dvd_sub_pow (hplus : IsRingOfIntegralElements Rplus)
-    {ϖ : Rplus} (hϖ : IsPseudoUniformizer (ϖ : R)) (hdvd : ϖ ^ p ∣ (p : Rplus))
-    (x : Rplus) : ∃ y : Rplus, ϖ * p ∣ x - y ^ p := by
-  have := IsPerfectoidTateRing.isUniform p (R := R)
-  exact hplus.exists_mul_natCast_dvd_sub_pow_of_forall_exists_natCast_dvd_sub_pow hϖ hdvd
-    (hplus.exists_natCast_dvd_sub_pow) x
+    {ϖ : Rplus} (hdvd : ϖ ^ p ∣ (p : Rplus)) (x : Rplus) : ∃ y : Rplus, ϖ * p ∣ x - y ^ p :=
+  TauCeti.exists_mul_natCast_dvd_sub_pow hplus.exists_natCast_dvd_sub_pow hdvd x
 
 /-- Relative Frobenius on any ring of integral elements of a perfectoid Tate ring is
 bijective for every pseudouniformiser satisfying the required divisibility in that ring. -/

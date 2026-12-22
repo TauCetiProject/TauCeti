@@ -208,7 +208,7 @@ theorem IsPure.lTensor (hf : f.IsPure) (Q : Type*) [AddCommGroup Q] [Module R Q]
     rw [lTensor_tensor]
     ext
     simp
-  simp only [this, coe_comp, LinearEquiv.coe_coe, EquivLike.injective_comp,
+  simp only [this, coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.injective_comp,
     EquivLike.comp_injective]
   exact hf.lTensor_injective _
 
@@ -236,7 +236,7 @@ theorem IsPure.baseChange (hf : f.IsPure) : (f.baseChange A).IsPure := fun P _ _
     ext
     simp
   have h := LinearMap.congr_fun key
-  simp only [comp_apply, LinearEquiv.coe_coe, AlgebraTensorModule.coe_lTensor] at h
+  simp only [comp_apply, LinearEquiv.coe_toLinearMap, AlgebraTensorModule.coe_lTensor] at h
   intro x y hxy
   apply (AlgebraTensorModule.cancelBaseChange R A A P M).injective
   apply hf.lTensor_injective P

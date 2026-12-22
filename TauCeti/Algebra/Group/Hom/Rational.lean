@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Integer
+public import TauCeti.LinearAlgebra.Matrix.Integer
 
 /-!
 # Clearing denominators of rational characters
@@ -33,9 +33,7 @@ theorem exists_pos_nat_mul_eq_intCast {ι : Type*} [Finite ι] (f : (ι → ℤ)
       map_zero' := by simp
       map_add' := fun μ ν => by simp [mul_add, Finset.sum_add_distrib] }
   refine ⟨a.den, degree, Nat.pos_of_ne_zero a.den_ne_zero, fun μ => Eq.symm ?_⟩
-  have hnum (i : ι) : (a.num () i : ℚ) = a.den * a () i := by
-    have h := (div_eq_iff (Nat.cast_ne_zero.mpr a.den_ne_zero)).mp (a.num_div_den () i)
-    simpa only [mul_comm] using h
+  have hnum (i : ι) : (a.num () i : ℚ) = a.den * a () i := a.num_apply_eq_den_mul () i
   have hμ : μ = ∑ i, μ i • Pi.single i (1 : ℤ) := by
     ext j
     simp [Pi.single_apply]

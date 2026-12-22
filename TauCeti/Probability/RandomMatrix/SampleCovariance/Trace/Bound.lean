@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.RandomMatrix.SampleCovariance.Trace.Word
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Combinatorics.TraceWord.Bipartite.Coding
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import Mathlib.Tactic.FieldSimp
 
 /-!
@@ -31,7 +30,7 @@ the input of the moment method for the largest eigenvalue of a sample covariance
 The proof expands the trace into closed bipartite words reading each position at least twice
 (`TauCeti.Probability.integral_trace_sampleCovariance_pow`). A position read `d` times contributes
 at most `K ^ (d - 2) * min v (K ^ 2)`
-(`TauCeti.Probability.norm_integral_prod_mul_star_le_of_no_singleton_edge`). The word weights are
+(`ProbabilityTheory.iIndepFun.norm_integral_prod_mul_star_le_of_norm_le`). The word weights are
 put in the form of the weighted bipartite Füredi–Komlós enumeration
 `TauCeti.sum_pow_div_sqrt_mul_pow_le_of_no_singleton_edge` by
 `TauCeti.pow_card_bipartiteEdge_mul_pow_le_of_no_singleton_edge` and counted by it.
@@ -86,17 +85,12 @@ private theorem norm_integral_trace_pow_sampleCovariance_le_mul_sum [DecidableEq
   rw [mul_sum]
   refine sum_le_sum fun w hw ↦ ?_
   have huw := (mem_filter.mp hw).2
-  -- A position read `d ≥ 2` times contributes at most `K ^ (d - 2) * min v (K ^ 2)`.
-  refine (norm_integral_prod_mul_star_le_of_no_singleton_edge (b := K) (c := min v (K ^ 2))
-    hindep (fun a ↦ (hXm _ _).aemeasurable) huw fun a ↦ ?_).trans ?_
-  · obtain ⟨d, hd⟩ := Nat.exists_eq_add_of_le'
-      (two_le_card_filter_eq_of_no_singleton_fiber huw _ (mem_image_of_mem _ (mem_univ a)))
-    rw [hd, Nat.add_sub_cancel]
-    exact integral_norm_pow_add_two_le (hXK _ _) (hXv _ _) d
-  · let i : Fin k := ⟨0, Nat.pos_of_ne_zero hk⟩
-    have hv : 0 ≤ v := (integral_nonneg fun _ ↦ by positivity).trans (hXv (u i) (w i))
-    exact pow_card_bipartiteEdge_mul_pow_le_of_no_singleton_edge hk huw hv
-      (by rwa [mul_right_comm])
+  refine (hindep.norm_integral_prod_mul_star_le_of_norm_le
+    (fun _ ↦ (hXm _ _).aemeasurable) (fun _ ↦ hXK _ _) (fun _ ↦ hXv _ _) huw).trans ?_
+  let i : Fin k := ⟨0, Nat.pos_of_ne_zero hk⟩
+  have hv : 0 ≤ v := (integral_nonneg fun _ ↦ by positivity).trans (hXv (u i) (w i))
+  exact pow_card_bipartiteEdge_mul_pow_le_of_no_singleton_edge hk huw hv
+    (by rwa [mul_right_comm])
 
 /-- **Füredi–Komlós bound on sample covariance traces.** Let the entries of a random `p × n`
 matrix `X` be independent, almost everywhere strongly measurable and centred, bounded by `K` in

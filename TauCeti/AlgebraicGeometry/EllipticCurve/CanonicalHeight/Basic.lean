@@ -388,6 +388,12 @@ theorem neronTatePairing_apply [W.toAffine.IsElliptic] (P Q : W.Point) : neronTa
     ((P + Q).canonicalHeight - P.canonicalHeight - Q.canonicalHeight) / 2 := by
   simp [neronTatePairing, QuadraticMap.associated_apply, inv_mul_eq_div]
 
+/-- The Néron–Tate pairing is `QuadraticMap.associated` of the canonical height: over `ℤ`, Mathlib's
+`QuadraticMap.associated'` and `QuadraticMap.associated` agree. -/
+theorem neronTatePairing_eq_associated [W.toAffine.IsElliptic] :
+    neronTatePairing W = QuadraticMap.associated (canonicalHeightQuadratic W) := by
+  rw [neronTatePairing, QuadraticMap.coe_associatedHom]
+
 /-- **The pairing recovers the canonical height on the diagonal.** -/
 @[simp]
 theorem neronTatePairing_self [W.toAffine.IsElliptic] (P : W.Point) :

@@ -20,7 +20,8 @@ geometrically and establishes their stability properties:
   jointly surjective étale families trivializing `F`.
 * `CategoryTheory.Sheaf.IsLocallyConstantIn.smallEtalePullback`: stability under base change.
 * `CategoryTheory.Sheaf.isLocallyConstantIn_smallEtaleTopology_iff_of_etaleCover` (and
-  specializations to surjective étale maps and open covers): étale and Zariski descent.
+  specializations to surjective étale maps, open covers and covering sieves): étale and Zariski
+  descent.
 
 ## References
 
@@ -69,8 +70,7 @@ theorem IsLocallyConstantIn.of_etaleCover_constantSheaf {P : ObjectProperty A}
     (h : ∀ i, ∃ M, P M ∧ Nonempty (((u i).smallEtalePullback A).obj F ≅
       (constantSheaf (smallEtaleTopology (U i)) A).obj M)) :
     F.IsLocallyConstantIn (smallEtaleTopology S) P := by
-  have hterm : IsTerminal (Etale.mk (𝟙 S)) :=
-    IsTerminal.isTerminalOfObj (Etale.forget S) _ CategoryTheory.Over.mkIdTerminal
+  have hterm : IsTerminal (Etale.mk (𝟙 S)) := Etale.mkIdTerminal S
   rw [F.isLocallyConstantIn_iff_of_isTerminal P hterm]
   let g (i : ι) : Etale.mk (u i) ⟶ Etale.mk (𝟙 S) :=
     MorphismProperty.Over.homMk (u i) (Category.comp_id (u i))
@@ -171,6 +171,22 @@ theorem isLocallyConstantIn_smallEtaleTopology_iff_of_openCover (𝒰 : S.OpenCo
       ∀ i, (((𝒰.f i).smallEtalePullback A).obj F).IsLocallyConstantIn
         (smallEtaleTopology (𝒰.X i)) P :=
   F.isLocallyConstantIn_smallEtaleTopology_iff_of_etaleCover P 𝒰.f 𝒰.iUnion_range
+
+/-- An étale sheaf `F` on `S` is locally constant with values in `P` if and only if its pullbacks
+to the members `W ⟶ S` of a covering sieve of `S` are locally constant. -/
+theorem isLocallyConstantIn_smallEtaleTopology_iff_of_mem {R : Sieve (Etale.mk (𝟙 S))}
+    (hR : R ∈ smallEtaleTopology S (Etale.mk (𝟙 S))) :
+    F.IsLocallyConstantIn (smallEtaleTopology S) P ↔
+      ∀ ⦃W : S.Etale⦄ (f : W ⟶ Etale.mk (𝟙 S)), R f →
+        (((W.hom : W.left ⟶ S).smallEtalePullback A).obj F).IsLocallyConstantIn
+          (smallEtaleTopology W.left) P := by
+  refine ⟨fun hF W _ _ ↦ hF.smallEtalePullback _, fun h ↦ ?_⟩
+  obtain ⟨ι, V, g, rfl⟩ := R.exists_eq_ofArrows
+  have hg (j : ι) : ((g j).left : (V j).left ⟶ S) = (V j).hom :=
+    (Category.comp_id _).symm.trans (CategoryTheory.Over.w ((Etale.forget S).map (g j)))
+  refine (F.isLocallyConstantIn_smallEtaleTopology_iff_of_etaleCover P (fun j ↦ (V j).hom)
+    ?_).2 fun j ↦ h (g j) (Sieve.ofArrows_mk _ _ j)
+  simpa only [hg] using (ofArrows_mem_smallEtaleTopology_iff g).mp hR
 
 end Descent
 

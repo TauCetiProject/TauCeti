@@ -5,13 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Counit
 public import Mathlib.Algebra.Ring.Pi
 public import TauCeti.RingTheory.WittVector.Big.StructurePolynomial
 
 public import Mathlib.Data.Fin.VecNotation
 
 import Mathlib.Algebra.Module.Torsion.Free
-import Mathlib.Algebra.MvPolynomial.Counit
 import Mathlib.Algebra.Ring.InjSurj
 import Mathlib.RingTheory.MvPolynomial.Basic
 
@@ -47,10 +47,13 @@ Witt ring.
 
 * `TauCeti.BigWittVector.ghostMap_injective`: the ghost map is injective when no prime in `S` is a
   zero-divisor of `R`.
+* `HasUniqueDiv (BigWittVector S R)`, an instance: big Witt vectors over a torsion-free ring are
+  torsion-free.
 * `TauCeti.BigWittVector.ghostMap_bijective_of_isUnit`: the ghost map is bijective when every
   element of `S` is a unit of `R`.
 * `TauCeti.BigWittVector.ghostMap_map` and `TauCeti.BigWittVector.ghostMap_restrict`: ghost
   components commute with coefficient maps and with restriction.
+* `TauCeti.BigWittVector.map_restrict`: coefficient maps commute with restriction.
 
 ## Implementation notes
 
@@ -472,6 +475,13 @@ theorem ghostMap_injective (hS : ∀ p ∈ S, p.Prime → IsSMulRegular R (p : R
     Injective (ghostMap : BigWittVector S R →+* (S → R)) :=
   ghostFun_injective hS
 
+/-- Big Witt vectors over a ring in which positive integers are non-zero-divisors form such a ring
+again. -/
+instance [HasUniqueDiv R] : HasUniqueDiv (BigWittVector S R) :=
+  Injective.hasUniqueDiv (ghostMap : BigWittVector S R →+* (S → R)).toAddMonoidHom <|
+    ghostMap_injective fun _ _ hp _ _ hab ↦
+      nsmul_right_injective hp.ne_zero (by simpa using hab)
+
 /-- If every element of `S` is a unit of `R`, the ghost map is bijective: every sequence indexed
 by `S` is the sequence of ghost components of exactly one big Witt vector. -/
 theorem ghostMap_bijective_of_isUnit (hS : ∀ n ∈ S, IsUnit (n : R)) :
@@ -526,6 +536,13 @@ theorem ghostMap_map (f : R →+* R') (x : BigWittVector S R) (n : S) :
     ghostMap (map f x) n = f (ghostMap x n) := by
   rw [ghostMap_apply, ghostMap_apply, map_ghostPolynomial]
   exact ghostPolynomial_congr fun d _ ↦ coeff_map f x d
+
+/-- Big Witt vectors over the integral polynomial ring with equal ghost components remain equal
+after specializing the variables by the polynomial counit. -/
+theorem map_counit_eq_of_ghostMap_eq {x y : BigWittVector S (MvPolynomial R ℤ)}
+    (h : ghostMap x = ghostMap y) : map (counit R) x = map (counit R) y :=
+  congrArg (map (counit R))
+    (ghostMap_injective (fun _ _ hp ↦ .of_ne_zero (Nat.cast_ne_zero.2 hp.ne_zero)) h)
 
 /-! ### Restriction to a smaller truncation set -/
 
@@ -583,6 +600,15 @@ theorem ghostMap_restrict (h : T ≤ S) (x : BigWittVector S R) (n : T) :
   rw [ghostMap_apply, ghostMap_apply]
   exact ghostPolynomial_congr fun d hd ↦ coeff_restrict_of_mem h x (T.mem_of_dvd n.prop hd)
 
+/-- Extending the coordinates of a big Witt vector by zero to a larger truncation set and
+restricting back recovers the vector. -/
+@[simp]
+theorem restrict_mk'_coeff (h : T ≤ S) (x : BigWittVector T R) : restrict h (mk' x.coeff) = x := by
+  ext n
+  by_cases hn : n ∈ T
+  · simp [hn, h hn]
+  · rw [coeff_eq_zero_of_notMem _ n hn, coeff_eq_zero_of_notMem _ n hn]
+
 @[simp]
 theorem restrict_self : restrict (le_refl S) = RingHom.id (BigWittVector S R) := by
   ext x n
@@ -604,6 +630,11 @@ theorem map_comp_restrict (h : T ≤ S) (f : R →+* R') :
   by_cases hn : n ∈ T
   · simp [hn]
   · simp [coeff_eq_zero_of_notMem _ n hn]
+
+/-- Coefficient maps commute with restriction to smaller truncation sets. -/
+theorem map_restrict (h : T ≤ S) (f : R →+* R') (x : BigWittVector S R) :
+    map f (restrict h x) = restrict h (map f x) :=
+  DFunLike.congr_fun (map_comp_restrict h f) x
 
 end BigWittVector
 

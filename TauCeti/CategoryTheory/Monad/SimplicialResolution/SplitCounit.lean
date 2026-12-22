@@ -20,9 +20,9 @@ resolution of `X` is contractible. Inserting `a` as the innermost layer, the map
 `Comonad.opResolutionExtraDegeneracy`.
 
 The main case is a free object `G W`, where the comultiplication `G W ⟶ G (G W)` is a section of
-the counit: `Comonad.freeOpResolutionExtraDegeneracy`. This expresses the projectivity of free
-objects relative to the comonad, the input for the vanishing of comonad cohomology whose first
-argument is such an object.
+the counit (`Comonad.isSplitEpi_ε_app_obj`): `Comonad.freeOpResolutionExtraDegeneracy`. This
+expresses the projectivity of free objects relative to the comonad, the input for the vanishing of
+comonad cohomology whose first argument is such an object.
 
 To compare the innermost layer with the outermost one, `Comonad.resolutionStageSuccObjIso` from
 `SimplicialResolution.Basic` identifies `G^n (G X)` with `G^(n+1) X`. Through it, the last face
@@ -142,6 +142,10 @@ lemma opResolutionExtraDegeneracy_s (a : SplitEpi (G.ε.app X)) (n : ℕ) :
         (G.resolutionStageSuccObjIso (n + 1) X).hom := (rfl)
 
 variable (G)
+
+/-- At a free object `G W`, the counit is split by the comultiplication. -/
+instance isSplitEpi_ε_app_obj (W : C) : IsSplitEpi (G.ε.app (G.obj W)) :=
+  IsSplitEpi.mk' ⟨G.δ.app W, G.left_counit W⟩
 
 /-- At a free object `G W`, the comultiplication `G W ⟶ G (G W)` is a section of the counit, and
 gives an extra degeneracy of the reversed augmented resolution of `G W`. -/

@@ -89,7 +89,8 @@ private theorem leftGenerator_apply (c d : TwoCocycle K L) (σ : L ≃ₐ[K] L) 
     (ρ τ : L ≃ₐ[K] L) :
     leftGenerator c d σ x ρ τ =
       if τ = ρ * σ then inc (c * d) (ρ x * c.toFun ρ σ) else 0 := by
-  simp only [leftGenerator, LinearMap.coe_comp, LinearEquiv.coe_coe, Matrix.coe_ofLinearEquiv,
+  simp only [leftGenerator, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+      Matrix.coe_ofLinearEquiv,
     Function.comp_apply, Matrix.of_apply, LinearMap.pi_apply]
   split_ifs <;> simp [leftEntry]
 
@@ -98,7 +99,8 @@ private theorem rightGenerator_apply (c d : TwoCocycle K L) (σ : L ≃ₐ[K] L)
     (ρ τ : L ≃ₐ[K] L) :
     rightGenerator c d σ x ρ τ = if ρ = σ * τ then
       inc (c * d) (x * (c.toFun σ τ)⁻¹) * basis (c * d) σ else 0 := by
-  simp only [rightGenerator, LinearMap.coe_comp, LinearEquiv.coe_coe, Matrix.coe_ofLinearEquiv,
+  simp only [rightGenerator, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+      Matrix.coe_ofLinearEquiv,
     Function.comp_apply, Matrix.of_apply, LinearMap.pi_apply]
   split_ifs <;> simp [rightEntry]
 

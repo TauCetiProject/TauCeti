@@ -126,6 +126,27 @@ theorem disjoint_basicOpen_one_sub (he : IsIdempotentElem e) :
     Disjoint (basicOpen e) (basicOpen (1 - e)) := by
   rw [disjoint_iff, ← basicOpen_mul, mul_sub, mul_one, he.eq, sub_self, basicOpen_zero]
 
+/-- For an idempotent `e`, `basicOpen e` and `basicOpen (1 - e)` are complementary. -/
+theorem isCompl_basicOpen_one_sub (he : IsIdempotentElem e) :
+    IsCompl (basicOpen e : Set (MaximalSpectrum R))
+      (basicOpen (1 - e) : Set (MaximalSpectrum R)) := by
+  have hdis : Disjoint (basicOpen e : Set (MaximalSpectrum R))
+      (basicOpen (1 - e) : Set (MaximalSpectrum R)) :=
+    TopologicalSpace.Opens.coe_disjoint.mpr (disjoint_basicOpen_one_sub he)
+  have hcov : Codisjoint (basicOpen e : Set (MaximalSpectrum R))
+      (basicOpen (1 - e) : Set (MaximalSpectrum R)) := by
+    simp only [codisjoint_iff, ← TopologicalSpace.Opens.coe_sup,
+      basicOpen_sup_basicOpen_one_sub, TopologicalSpace.Opens.coe_top, Set.top_eq_univ]
+  exact IsCompl.mk hdis hcov
+
+/-- For an idempotent `e`, the underlying set of `basicOpen (1 - e)` is the complement of
+`basicOpen e`. -/
+@[simp]
+theorem coe_basicOpen_one_sub (he : IsIdempotentElem e) :
+    (basicOpen (1 - e) : Set (MaximalSpectrum R)) =
+      (basicOpen e : Set (MaximalSpectrum R))ᶜ :=
+  (isCompl_basicOpen_one_sub he).compl_eq.symm
+
 /-- For an idempotent `e`, `basicOpen e` is empty if and only if `e = 0`. -/
 theorem basicOpen_eq_bot_iff_of_isIdempotentElem (he : IsIdempotentElem e) :
     basicOpen e = ⊥ ↔ e = 0 := by

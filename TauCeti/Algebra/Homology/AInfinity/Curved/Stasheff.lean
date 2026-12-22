@@ -61,6 +61,8 @@ encoding, where no structural coefficient appears.
   identities in arities zero and one, written out, and
   `TauCeti.AInfinity.curvatureInsertionSum_zero` and `TauCeti.AInfinity.curvatureInsertionSum_one`:
   the curvature insertions in arities zero and one.
+* `TauCeti.AInfinity.curvedSuspendedStasheffSum_eq_suspendedStasheffSum_add`: the same
+  decomposition in the suspended encoding.
 * `TauCeti.AInfinity.curvedSuspendedStasheffSum_eq_zero_iff`: the suspended curved identity holds
   exactly when the unsuspended one does.
 
@@ -216,6 +218,16 @@ theorem map_curvedStasheffSum {B : Type*} [AddCommMonoid B] [Module R B] (f : A 
   simp only [curvedStasheffSum_def, stasheffTerm_def, _root_.map_sum, map_smul, evalNat_def, hf,
     apply_replaceBlock f]
 
+/-- **Naturality of the curvature insertions.** A linear map which intertwines two families of
+operations sends the curvature insertions of a family `c` to those of its image. -/
+theorem map_curvatureInsertionSum {B : Type*} [AddCommMonoid B] [Module R B] (f : A →ₗ[R] B)
+    (m' : ∀ k : ℕ, MultilinearMap (RingHom.id R) (fun _ : Fin k ↦ B) B)
+    (hf : ∀ (k : ℕ) (y : Fin k → A), f (m k y) = m' k fun i ↦ f (y i)) (c : ℕ → A) (n : ℕ) :
+    f (curvatureInsertionSum m x c n) =
+      curvatureInsertionSum m' (fun i ↦ f (x i)) (fun p ↦ f (c p)) n := by
+  simp only [curvatureInsertionSum_def, _root_.map_sum, map_smul, evalNat_def, hf,
+    apply_replaceBlock f]
+
 end CurvedStasheff
 
 section CurvedStasheffGroup
@@ -264,6 +276,17 @@ def curvedSuspendedStasheffSum (n : ℕ) : A :=
 theorem curvedSuspendedStasheffSum_def (n : ℕ) : curvedSuspendedStasheffSum m d x n =
     ∑ p ∈ Finset.range (n + 1),
       ∑ s ∈ Finset.range (n - p + 1), suspendedStasheffTerm m d x p s (n - p - s) := (rfl)
+
+/-- **The suspended curved Stasheff sum is the suspended uncurved one plus the suspended curvature
+insertions**, its terms of inner arity zero. -/
+theorem curvedSuspendedStasheffSum_eq_suspendedStasheffSum_add (n : ℕ) :
+    curvedSuspendedStasheffSum m d x n =
+      suspendedStasheffSum m d x n +
+        ∑ p ∈ Finset.range (n + 1), suspendedStasheffTerm m d x p 0 (n - p) := by
+  rw [curvedSuspendedStasheffSum_def, suspendedStasheffSum_def, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun p _ ↦ ?_
+  rw [Nat.range_succ_eq_Icc_zero, ← Finset.insert_Icc_add_one_left_eq_Icc (Nat.zero_le _),
+    Finset.sum_insert (by simp), add_comm, Nat.sub_zero, zero_add]
 
 /-- **The suspended and unsuspended curved Stasheff sums agree up to a global sign**, the
 suspension sign of the whole arity. -/

@@ -261,7 +261,7 @@ theorem trivializationAt_twistEquivCanonicalBundle_symm (x₀ : ℙ 𝕜 (Fin 2 
             projectiveLineChartBasis := by
   have h := congrArg (fun β ↦ β projectiveLineChartBasis)
     (trivializationAt_twistEquivCanonicalBundle x₀ hx ((twistEquivCanonicalBundle x).symm α))
-  simp only [LinearEquiv.apply_symm_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [LinearEquiv.apply_symm_apply, _root_.smul_apply,
     Module.Basis.continuousDet_apply, Module.Basis.det_self, smul_eq_mul, mul_one] at h
   rw [h, ← mul_assoc, eulerFormSign_mul_self, one_mul]
 

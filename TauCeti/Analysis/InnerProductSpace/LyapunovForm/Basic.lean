@@ -275,7 +275,7 @@ theorem HasLyapunovForm.neg_adjoint [FiniteDimensional ℝ E] (h : A.HasLyapunov
       rw [LinearEquiv.coe_ofInjectiveEndo, coe_coe]⟩
   set T : E →L[ℝ] E := LinearMap.toContinuousLinearMap e.symm.toLinearMap with hT
   have hST (w : E) : S (T w) = w := by
-    rw [← he, hT, LinearMap.coe_toContinuousLinearMap', LinearEquiv.coe_coe,
+    rw [← he, hT, LinearMap.coe_toContinuousLinearMap', LinearEquiv.coe_toLinearMap,
       LinearEquiv.apply_symm_apply]
   have hTsym : (T : E →ₗ[ℝ] E).IsSymmetric := fun a b ↦ by
     simp only [coe_coe]

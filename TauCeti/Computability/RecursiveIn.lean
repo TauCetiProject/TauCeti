@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Computability.RecursiveIn
+import Mathlib.Order.Part
+import TauCeti.Computability.Partrec.Search
 
 /-!
 # Closure properties of oracle-relative computability
@@ -19,7 +21,10 @@ derives further closure properties from those constructors:
 * `Nat.RecursiveIn.rfind'`: unbounded search starting at a given value, the oracle-relative form of
   `Nat.Partrec.rfind'`;
 * `Nat.RecursiveIn.cond`: a conditional with a guard computable in `O`, which evaluates only the
-  selected branch.
+  selected branch;
+* `Nat.RecursiveIn.exists_recursiveIn_ge`: **oracle extension**: if every oracle in `O` is extended
+  pointwise by an oracle in `O'`, in the order of `Part`, every function recursive in `O` is
+  extended pointwise by a function recursive in `O'`.
 
 The search `rfind'` is the closure property needed to evaluate the search instruction of a code,
 whose search starts at the second component of its input rather than at zero. The conditional is
@@ -32,11 +37,12 @@ statement on codes `Nat.pair a b` of pairs. Total oracle-computable functions ar
 composition, pairing, primitive recursion, forming finite initial segments of a sequence, and
 total unbounded search (`ComputableIn.find`), derived from partial Boolean search
 (`RecursiveIn.rfind`); unbounded option search over a binary oracle-computable sequence
-(`RecursiveIn.rfindOpt`) is recursive in the same oracle. Empty and constant oracle sets reduce
-`RecursiveIn` and `ComputableIn` to `Partrec` and `Computable`.
+(`RecursiveIn.rfindOpt`) is recursive in the same oracle, and partial oracle-recursive functions are
+closed under precomposition with total oracle-computable functions (`RecursiveIn.comp`). Empty and
+constant oracle sets reduce `RecursiveIn` and `ComputableIn` to `Partrec` and `Computable`.
 These closure proofs adapt Mathlib's `Computable.comp`, `Computable.pair`, `Computable.nat_rec`,
-`Partrec.rfind`, and `Partrec.rfindOpt` in `Mathlib.Computability.Partrec`, and `Computable.find`
-in `Mathlib.Computability.RE`, to `Nat.RecursiveIn`.
+`Partrec.comp`, `Partrec.rfind`, and `Partrec.rfindOpt` in `Mathlib.Computability.Partrec`, and
+`Computable.find` in `Mathlib.Computability.RE`, to `Nat.RecursiveIn`.
 -/
 
 public section
@@ -116,6 +122,47 @@ protected theorem cond {c : ℕ → Bool} (hc : ComputableIn O c) (hf : Nat.Recu
   refine ((cond_unpair hc₁ hf).comp hs).of_eq fun n => ?_
   cases h : c n <;> simp [h, Seq.seq]
 
+/-- **Oracle extension.** If every oracle in `O` is extended pointwise by an oracle in `O'`, every
+function recursive in `O` is extended pointwise by a function recursive in `O'`: the same program,
+run against the oracles of `O'`, agrees with its run against `O` wherever the latter converges. -/
+theorem exists_recursiveIn_ge {O O' : Set (ℕ →. ℕ)} (hO : ∀ f ∈ O, ∃ h ∈ O', ∀ n, f n ≤ h n)
+    {g : ℕ →. ℕ} (hg : Nat.RecursiveIn O g) : ∃ g', Nat.RecursiveIn O' g' ∧ ∀ n, g n ≤ g' n := by
+  induction hg with
+  | zero => exact ⟨_, .zero, fun _ => le_rfl⟩
+  | succ => exact ⟨_, .succ, fun _ => le_rfl⟩
+  | left => exact ⟨_, .left, fun _ => le_rfl⟩
+  | right => exact ⟨_, .right, fun _ => le_rfl⟩
+  | oracle f hf =>
+    obtain ⟨h, hh, hfh⟩ := hO f hf
+    exact ⟨h, .oracle h hh, hfh⟩
+  | pair _ _ ihf ihh =>
+    obtain ⟨f', hf', ef⟩ := ihf
+    obtain ⟨h', hh', eh⟩ := ihh
+    exact ⟨_, .pair hf' hh', fun n => (monotone_fst.partMap.partSeq monotone_snd :
+      Monotone fun p : Part ℕ × Part ℕ => Nat.pair <$> p.1 <*> p.2)
+        (Prod.mk_le_mk.2 ⟨ef n, eh n⟩)⟩
+  | comp _ _ ihf ihh =>
+    obtain ⟨f', hf', ef⟩ := ihf
+    obtain ⟨h', hh', eh⟩ := ihh
+    exact ⟨_, .comp hf' hh', fun n => (monotone_snd.partBind monotone_fst :
+      Monotone fun p : (ℕ → Part ℕ) × Part ℕ => p.2.bind p.1)
+        (Prod.mk_le_mk.2 ⟨ef, eh n⟩)⟩
+  | prec _ _ ihf ihh =>
+    obtain ⟨f', hf', ef⟩ := ihf
+    obtain ⟨h', hh', eh⟩ := ihh
+    refine ⟨_, .prec hf' hh', fun p => ?_⟩
+    dsimp only
+    -- the recursion on the second component of `p` preserves extension at every step
+    induction (Nat.unpair p).2 with
+    | zero => exact ef _
+    | succ y ih =>
+      exact (monotone_fst.partBind monotone_snd :
+        Monotone fun q : Part ℕ × (ℕ → Part ℕ) => q.1.bind q.2)
+        (Prod.mk_le_mk.2 ⟨ih, fun _ => eh _⟩ : (_, _) ≤ (_, fun _ => h' _))
+  | rfind _ ihf =>
+    obtain ⟨f', hf', ef⟩ := ihf
+    exact ⟨_, .rfind hf', fun a => Nat.rfind_mono fun _ => monotone_id.partMap (ef _)⟩
+
 end Nat.RecursiveIn
 
 namespace ComputableIn₂
@@ -144,6 +191,27 @@ theorem comp {f : β → γ} {g : α → β} (hf : ComputableIn O f) (hg : Compu
     ComputableIn O (fun a => f (g a)) := by
   exact (Nat.RecursiveIn.comp hf hg).of_eq fun n => by
     cases decode (α := α) n <;> simp [Encodable.encodek]
+
+/-- An oracle-computable function whose range is the encoding of `S` can be decoded to an
+oracle-computable function with range `S`. Decoding preserves injectivity, and `a` supplies a
+default for numbers outside the encoding. -/
+theorem exists_decoded_range {f : α → ℕ} {S : Set β} (hf : ComputableIn O f) (a : β)
+    (hr : Set.range f = encode '' S) :
+    ∃ g : α → β, ComputableIn O g ∧ Set.range g = S ∧
+      (Function.Injective f → Function.Injective g) := by
+  let d (n : ℕ) := (decode n).getD a
+  have hd : Computable d := Computable.decode.option_getD (Computable.const a)
+  have hinv : Function.LeftInverse d (encode (α := β)) := fun x => by simp [d]
+  refine ⟨d ∘ f, hd.computableIn.comp hf, ?_, ?_⟩
+  · rw [Set.range_comp, hr]
+    exact hinv.image_image S
+  · intro h m n he
+    obtain ⟨x, _, hx⟩ := hr ▸ Set.mem_range_self m
+    obtain ⟨y, _, hy⟩ := hr ▸ Set.mem_range_self n
+    apply h
+    rw [← hx, ← hy]
+    apply congrArg encode
+    simpa only [Function.comp_apply, ← hx, ← hy, hinv x, hinv y] using he
 
 /-- Pairing total oracle-computable functions. -/
 theorem pair {f : α → β} {g : α → γ} (hf : ComputableIn O f) (hg : ComputableIn O g) :
@@ -177,6 +245,14 @@ end ComputableIn
 namespace RecursiveIn
 
 open Encodable
+
+/-- Precomposition of an oracle-recursive partial function with an oracle-computable total
+function. This is the oracle-relative form of `Partrec.comp`. -/
+theorem comp {α β σ : Type*} [Primcodable α] [Primcodable β] [Primcodable σ]
+    {O : Set (ℕ →. ℕ)} {f : β →. σ} {g : α → β} (hf : RecursiveIn O f) (hg : ComputableIn O g) :
+    RecursiveIn O fun a => f (g a) :=
+  (Nat.RecursiveIn.comp hf hg).of_eq fun n => by
+    cases decode (α := α) n <;> simp [Encodable.encodek]
 
 /-- Unbounded search over an oracle-recursive partial Boolean relation. -/
 theorem rfind {α : Type*} [Primcodable α] {O : Set (ℕ →. ℕ)} {p : α → ℕ →. Bool}

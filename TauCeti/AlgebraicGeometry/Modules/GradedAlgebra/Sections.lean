@@ -610,7 +610,7 @@ compatible with the structure morphisms from the structure presheaf. -/
 lemma toGradedSectionsPresheaf_gradedSectionsPresheafMap
     (φ : A ⟶ B) :
     A.toGradedSectionsPresheaf ≫ gradedSectionsPresheafMap φ = B.toGradedSectionsPresheaf := by
-  ext U r
+  ext ⟨U⟩ r
   exact (gradedSectionsMap φ U).commutes r
 
 end CategoryTheory.CommMon

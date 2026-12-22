@@ -137,7 +137,8 @@ private theorem novikovPairingOfMatrix_apply_eq_coordinates
         (novikovProductOfMatrix hF₁ hF₂ (F₀ := fun q : (Σ _ : Unit, H) => -N q.2) neg_period_vadd
           r₁ r₂ (fun _ => (0 : H)) (fun i j _ => G i j) a b) () := by
   simp only [novikovPairingOfMatrix, LinearMap.compr₂_apply, LinearMap.coe_comp,
-    Function.comp_apply, LinearEquiv.coe_coe, coordinatesLinearEquiv_apply, LinearMap.proj_apply]
+    Function.comp_apply, LinearEquiv.coe_toLinearMap, coordinatesLinearEquiv_apply,
+        LinearMap.proj_apply]
 
 /-- **The coordinate formula for the Novikov pairing of a matrix.** In the coordinates relative to
 the reference generators, the pairing of `a` and `b` is `∑ᵢ ∑ⱼ aᵢ bⱼ Gᵢⱼ`. -/
@@ -180,7 +181,7 @@ theorem novikovPairingOfMatrix_eq_compl₁₂ [DecidableEq ι₁] [DecidableEq �
   let := module (R := R) hF₂
   refine LinearMap.ext fun a => LinearMap.ext fun b => ?_
   rw [novikovPairingOfMatrix_apply, LinearMap.compl₁₂_apply, Matrix.toLinearMap₂'_apply']
-  simp only [LinearEquiv.coe_coe, coordinatesLinearEquiv_apply, dotProduct, Matrix.mulVec,
+  simp only [LinearEquiv.coe_toLinearMap, coordinatesLinearEquiv_apply, dotProduct, Matrix.mulVec,
     Finset.mul_sum]
   exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
 

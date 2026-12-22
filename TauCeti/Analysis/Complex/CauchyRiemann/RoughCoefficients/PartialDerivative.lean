@@ -197,7 +197,7 @@ theorem IsSobolevCRCoefficients.integral_inner_crFormalAdjoint_partial
     hS'.locallyIntegrableOn_clm_apply hξq hpq hloc
   -- `∫ ⟪∂_s φ, ∂_e ξ⟫ = ∫ ⟪∂_e φ, ∂_s ξ⟫`.
   have F1 := (hξ.hasWeakLineDerivOn e).integral_inner_lineDeriv_comm (hξ.hasWeakLineDerivOn 1) φ
-  simp only [TestFunction.lineDeriv_eq_fderiv] at F1
+  simp only [TestFunction.lineDeriv_eq_fderiv _ le_top] at F1
   -- `∫ ⟪∂_t (Jᵀ φ), ∂_e ξ⟫ = ∫ ⟪∂_e (Jᵀ φ), ∂_t ξ⟫`.
   have F2 := integral_inner_coeff_partial_comm hc hpq hp hq hξ hDξq φ e
   -- `∫ ⟪∂_e φ, S ξ⟫ = -∫ ⟪φ, (∂_e S) ξ + S ∂_e ξ⟫`, by the weak Leibniz rule for `S ξ`.
@@ -208,7 +208,7 @@ theorem IsSobolevCRCoefficients.integral_inner_crFormalAdjoint_partial
       (fun K hK hKΩ => memLpLoc_iff.1 hS' K hKΩ hK) (fun K hK hKΩ => memLpLoc_iff.1 hξq K hKΩ hK)
       (fun K hK hKΩ => memLpLoc_iff.1 (hD e) K hKΩ hK)
   have F3 := hSξw.integral_inner_lineDeriv_eq_neg φ
-  simp only [TestFunction.lineDeriv_eq_fderiv, inner_add_right] at F3
+  simp only [TestFunction.lineDeriv_eq_fderiv _ le_top, inner_add_right] at F3
   rw [integral_add (φ.integrable_inner hS'ξ) (φ.integrable_inner hSD)] at F3
   -- Expand both sides into integrals of single pairings and compare.
   rw [hc.integral_inner_crFormalAdjoint_eq_terms hpq (hD e) φ]
@@ -259,7 +259,7 @@ theorem IsSobolevCRCoefficients.isWeakCRSolution_partial
     · have hz' : z ∉ tsupport (φ : ℂ → V) := fun h' => hzΩ (φ.tsupport_subset h')
       simp [fderiv_of_notMem_tsupport ℝ hz']
   have hηw := hη.integral_inner_lineDeriv_eq_neg φ
-  simp only [TestFunction.lineDeriv_eq_fderiv] at hηw
+  simp only [TestFunction.lineDeriv_eq_fderiv _ le_top] at hηw
   rw [hc.integral_inner_crFormalAdjoint_partial hpq hp hq hξ hξq hDξq hS hS' φ, hφη, hηw]
   simp only [inner_sub_right, inner_add_right]
   rw [integral_sub ?_ (φ.integrable_inner hS'ξ),

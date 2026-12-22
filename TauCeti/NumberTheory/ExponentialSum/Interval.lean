@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Order.Interval.Finset.Floor
 public import TauCeti.NumberTheory.CircleMethod.AdditiveCharacter
+import TauCeti.Algebra.Order.Floor.Ring
 
 /-!
 # Exponential sums over the integers of a real interval
@@ -30,11 +31,13 @@ because those arguments shorten the interval by real amounts, and a half-open su
   `TauCeti.intervalExpSum_add_intCast_mul`, `TauCeti.intervalExpSum_neg`: adding a real constant
   to the phase multiplies the sum by `e(c)`, adding a function that is integral at the integers
   (such as `k x` with `k ∈ ℤ`) changes nothing, and negating the phase conjugates the sum.
+* `TauCeti.intervalExpSum_eq_sum_range`: reindexes `S_f[a, b]` onto `Finset.range` from `⌈a⌉`.
 * `TauCeti.intervalExpSum_add_adjacent`: `S_f[a, c] + S_f[c + 1, b] = S_f[a, b]` for an integer
   `c` with `a ≤ c + 1` and `c ≤ b`.
 * `TauCeti.norm_intervalExpSum_le_toNat` and `TauCeti.norm_intervalExpSum_le`: the trivial
   bounds `‖S_f[a, b]‖ ≤ (⌊b⌋ + 1 - ⌈a⌉).toNat` (the number of integers in `[a, b]`) and
-  `‖S_f[a, b]‖ ≤ b - a + 1` for `a ≤ b + 1`.
+  `‖S_f[a, b]‖ ≤ b - a + 1` for `a ≤ b + 1`, from `TauCeti.card_Icc_ceil_floor_le`: `[a, b]`
+  contains at most `b - a + 1` integers.
 
 ## References
 
@@ -138,6 +141,14 @@ theorem intervalExpSum_const (c a b : ℝ) :
     intervalExpSum (fun _ ↦ c) a b = (⌊b⌋ + 1 - ⌈a⌉).toNat * expTwoPiI c := by
   rw [intervalExpSum_def, sum_const, Int.card_Icc, nsmul_eq_mul]
 
+/-- Reindexing `S_f[a, b]` onto `Finset.range`: `intervalExpSum f a b` is the sum of
+`e(f(⌈a⌉ + r))` for `0 ≤ r < (⌊b⌋ + 1 - ⌈a⌉).toNat`. -/
+theorem intervalExpSum_eq_sum_range (f : ℝ → ℝ) (a b : ℝ) :
+    intervalExpSum f a b =
+      ∑ r ∈ range (⌊b⌋ + 1 - ⌈a⌉).toNat, expTwoPiI (f (⌈a⌉ + r : ℤ)) := by
+  rw [intervalExpSum_def, Int.Icc_eq_finset_map, sum_map]
+  simp
+
 /-! ### Splitting the interval -/
 
 /-- **Additivity in the interval.** For an integer `c` with `a ≤ c + 1` and `c ≤ b`,
@@ -174,10 +185,8 @@ theorem norm_intervalExpSum_le_toNat (f : ℝ → ℝ) (a b : ℝ) :
 theorem norm_intervalExpSum_le (f : ℝ → ℝ) (hab : a ≤ b + 1) :
     ‖intervalExpSum f a b‖ ≤ b - a + 1 := by
   refine (norm_intervalExpSum_le_toNat f a b).trans ?_
-  have hcast : ((⌊b⌋ + 1 - ⌈a⌉).toNat : ℝ) = max ((⌊b⌋ : ℝ) + 1 - ⌈a⌉) 0 := by
-    exact_mod_cast Int.toNat_eq_max (⌊b⌋ + 1 - ⌈a⌉)
-  rw [hcast]
-  exact max_le (by linarith [Int.floor_le b, Int.le_ceil a]) (by linarith)
+  rw [← Int.card_Icc]
+  exact card_Icc_ceil_floor_le hab
 
 /-! ### Checks -/
 

@@ -13,7 +13,7 @@ public import TauCeti.NumberTheory.Height.Naive
 import TauCeti.Algebra.Field.LinearFractional
 import TauCeti.Analysis.Normed.Field.Lipschitz
 import TauCeti.FieldTheory.IntermediateField.Adjoin.Mobius
-import TauCeti.NumberTheory.DiophantineApproximation.MahlerExponent
+import TauCeti.NumberTheory.DiophantineApproximation.Mahler.Exponent
 import TauCeti.NumberTheory.Height.Counting
 
 /-!

@@ -31,6 +31,10 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
 * `Finset.uniformOn_univ_real_finset`: finite-type uniform masses are normalized cardinalities.
 * `Finset.integral_uniformOn_finset`: integration against a finite uniform law is a
   normalized finite sum.
+* `TauCeti.Probability.integral_uniformOn_univ_eq_expect`: on a finite type it is the average
+  `𝔼 x, f x`.
+* `TauCeti.Probability.setIntegral_uniformOn_univ_prod`: a set integral on the product with a
+  finite uniform law is the average of the integrals over the sections.
 * `Finset.measureReal_map_uniformOn_finset_apply` and `Finset.cdf_map_uniformOn_finset`:
   label masses and cumulative masses are proportions of inputs.
 * `Set.integrable_map_uniformOn` and `Finset.integral_map_uniformOn_finset`:
@@ -40,6 +44,20 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
 * `Equiv.measurePreserving_uniformOn_univ`: a measurable bijection is measure preserving
   between the `uniformOn univ` measures on its domain and codomain (both are zero when the
   carriers are infinite or empty).
+* `TauCeti.Probability.smulInvariantMeasure_uniformOn`,
+  `TauCeti.Probability.vaddInvariantMeasure_uniformOn`: the uniform law on a set that every group
+  element maps onto itself is invariant under the group.
+* `TauCeti.Probability.isMulLeftInvariant_uniformOn_univ`,
+  `TauCeti.Probability.isAddLeftInvariant_uniformOn_univ`: in particular the uniform law on a
+  group is left-invariant (an instance), so on a nonempty finite group it is the left-invariant
+  probability measure.
+* `TauCeti.Probability.isMulLeftInvariant_uniformOfFinset_univ`,
+  `TauCeti.Probability.isAddLeftInvariant_uniformOfFinset_univ`: the same instance for the uniform
+  law `Measure.uniformOfFinset Finset.univ` on a finite group.
+* `TauCeti.Probability.uniformOn_univ_pi` identifies the uniform law on a finite dependent product
+  with the product of the uniform laws on its factors.
+* `TauCeti.Probability.uniformOn_univ_prod`: the uniform law on a product `α × β` is the
+  product of the uniform laws on `α` and on `β`.
 * `TauCeti.Probability.uniformOfFinset_univ_fin_two_prod_offDiagonal`: two independent uniform
   samples from `Fin 2` differ with probability `1 / 2`.
 -/
@@ -140,6 +158,29 @@ theorem integral_uniformOn_univ [Fintype α] [NormedAddCommGroup E] [NormedSpace
       (Fintype.card α : ℝ)⁻¹ • ∑ x, f x := by
   simpa using Finset.integral_uniformOn_finset (Finset.univ : Finset α) f
 
+open scoped BigOperators in
+/-- Integration against the uniform law on a finite type is the average `𝔼 x, f x`. -/
+theorem integral_uniformOn_univ_eq_expect [Fintype α] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [Module ℚ≥0 E] (f : α → E) :
+    ∫ x, f x ∂uniformOn (Set.univ : Set α) = 𝔼 x, f x := by
+  rw [integral_uniformOn_univ, Finset.expect_univ, ← NNRat.cast_smul_eq_nnqsmul ℝ]
+  simp
+
+/-- A set integral on the product of the uniform law on a finite type with an s-finite measure
+is the average, over the points of the finite type, of the integrals over the sections. -/
+theorem setIntegral_uniformOn_univ_prod [Fintype α] [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [MeasurableSpace β] {μ : Measure β} [SFinite μ] {h : α × β → E}
+    {A : Set (α × β)} (hA : MeasurableSet A)
+    (hh : IntegrableOn h A ((uniformOn (Set.univ : Set α)).prod μ)) :
+    ∫ z in A, h z ∂(uniformOn Set.univ).prod μ =
+      (Fintype.card α : ℝ)⁻¹ • ∑ a, ∫ b in Prod.mk a ⁻¹' A, h (a, b) ∂μ := by
+  rw [← integral_indicator hA, integral_prod _ (hh.integrable_indicator hA),
+    integral_uniformOn_univ]
+  congr 1
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [← integral_indicator (measurable_prodMk_left hA)]
+  exact integral_congr_ae (.of_forall fun b ↦ (Set.indicator_comp_right (Prod.mk a)).symm)
+
 end TauCeti.Probability
 
 namespace Set.BijOn
@@ -232,6 +273,85 @@ theorem map_uniformOn_univ (e : α ≃ β) :
 end Equiv
 
 namespace TauCeti.Probability
+
+variable {ι : Type*} [Fintype ι] {Ω : ι → Type*} in
+/-- The uniform measure on a finite dependent product is the product of the uniform measures on
+its factors. Each factor can carry any measurable structure with measurable singletons. -/
+theorem uniformOn_univ_pi [∀ i, Finite (Ω i)] [∀ i, MeasurableSpace (Ω i)]
+    [∀ i, MeasurableSingletonClass (Ω i)] :
+    uniformOn (Set.univ : Set (∀ i, Ω i)) =
+      Measure.pi (fun i ↦ uniformOn (Set.univ : Set (Ω i))) := by
+  classical
+  let (i : ι) : Fintype (Ω i) := Fintype.ofFinite _
+  apply Measure.ext_of_singleton
+  intro x
+  have (i : ι) : Nonempty (Ω i) := ⟨x i⟩
+  simp only [Measure.pi_singleton, uniformOn_univ, Measure.count_singleton, Fintype.card_pi,
+    Nat.cast_prod, one_div]
+  exact ENNReal.prod_inv_distrib fun _ _ _ _ _ ↦ Or.inr (ENNReal.natCast_ne_top _)
+
+/-- The uniform law on a product of two types is the product of the uniform laws on the
+factors, for any measurable structures on the factors. If a factor is infinite, both sides are
+the zero measure. -/
+theorem uniformOn_univ_prod {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] :
+    uniformOn (Set.univ : Set (α × β)) =
+      (uniformOn (Set.univ : Set α)).prod (uniformOn (Set.univ : Set β)) := by
+  rcases isEmpty_or_nonempty α with hα | hα
+  · exact Subsingleton.elim _ _
+  rcases isEmpty_or_nonempty β with hβ | hβ
+  · exact Subsingleton.elim _ _
+  -- If a factor is infinite, then `α × β` is infinite and both sides are `0`.
+  rcases finite_or_infinite α with hαf | hαf; swap
+  · have h : uniformOn (Set.univ : Set α) = 0 := by simp [Set.infinite_univ]
+    simp [h, Set.infinite_univ]
+  rcases finite_or_infinite β with hβf | hβf; swap
+  · have h : uniformOn (Set.univ : Set β) = 0 := by simp [Set.infinite_univ]
+    simp [h, Set.infinite_univ]
+  let _ : Fintype α := Fintype.ofFinite α
+  let _ : Fintype β := Fintype.ofFinite β
+  refine (Measure.prod_eq fun s t hs ht ↦ ?_).symm
+  rw [uniformOn_univ, uniformOn_univ, uniformOn_univ, Measure.count_apply (hs.prod ht),
+    Measure.count_apply hs, Measure.count_apply ht, Set.encard_prod, ENat.toENNReal_mul,
+    Fintype.card_prod, Nat.cast_mul]
+  exact ENNReal.mul_div_mul_comm (Or.inr (ENNReal.natCast_ne_top _))
+    (Or.inl (ENNReal.natCast_ne_top _))
+
+/-- If every element of a group maps a set onto itself, the uniform law on the set is invariant
+under the group. -/
+@[to_additive /-- If every element of an additive group maps a set onto itself, the uniform law
+on the set is invariant under the group. -/]
+theorem smulInvariantMeasure_uniformOn {G : Type*} [Group G] [MulAction G α] {s : Set α}
+    (hs : ∀ (g : G) (x : α), g • x ∈ s ↔ x ∈ s) : SMulInvariantMeasure G α (uniformOn s) := by
+  refine ⟨fun g t ht ↦ ?_⟩
+  have hbij : Set.BijOn (g • ·) s s :=
+    ⟨fun x hx ↦ (hs g x).2 hx, (MulAction.injective g).injOn,
+      fun y hy ↦ ⟨g⁻¹ • y, (hs g _).1 (by simpa using hy), smul_inv_smul g y⟩⟩
+  rw [← Measure.map_apply_of_aemeasurable (s.aemeasurable_uniformOn _) ht, hbij.map_uniformOn]
+
+/-- The uniform measure on a group is left-invariant. On a nonempty finite group it is therefore
+the left-invariant probability measure. -/
+@[to_additive /-- The uniform measure on an additive group is left-invariant. On a nonempty finite
+additive group it is therefore the left-invariant probability measure. -/]
+instance isMulLeftInvariant_uniformOn_univ {G : Type*} [Group G] [MeasurableSpace G]
+    [MeasurableSingletonClass G] [MeasurableMul G] :
+    (uniformOn (Set.univ : Set G)).IsMulLeftInvariant :=
+  have := smulInvariantMeasure_uniformOn (G := G) (s := Set.univ) fun _ _ ↦ by simp
+  (forall_measure_preimage_mul_iff _).1 fun g _ hA ↦ by
+    simpa only [smul_eq_mul] using this.measure_preimage_smul g hA
+
+/-- The uniform measure on a finite group, written with `Measure.uniformOfFinset`, is
+left-invariant. -/
+@[to_additive /-- The uniform measure on a finite additive group, written with
+`Measure.uniformOfFinset`, is left-invariant. -/]
+instance isMulLeftInvariant_uniformOfFinset_univ {G : Type*} [Group G] [Fintype G]
+    [MeasurableSpace G] [MeasurableMul G] :
+    (Measure.uniformOfFinset (Finset.univ : Finset G)).IsMulLeftInvariant := by
+  refine (forall_measure_preimage_mul_iff _).1 fun g A hA ↦ ?_
+  simp only [Measure.uniformOfFinset, sum_apply, smul_apply,
+    Measure.dirac_apply' _ hA, Measure.dirac_apply' _ (hA.preimage (measurable_const_mul g))]
+  -- Left multiplication by `g` permutes the atoms of the uniform law.
+  refine Fintype.sum_equiv (Equiv.mulLeft g) _ _ fun x ↦ ?_
+  rw [Equiv.coe_mulLeft, ← Set.indicator_comp_right, Pi.one_comp]
 
 /-- The uniform measure on all of a nonempty finite type is a probability measure. -/
 instance isProbabilityMeasure_uniformOfFinset_univ {α : Type*} [Fintype α] [Nonempty α]

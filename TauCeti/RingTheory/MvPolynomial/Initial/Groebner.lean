@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Initial.Ideal
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Cone
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Finite
+public import TauCeti.RingTheory.MvPolynomial.Groebner.Map
 
 /-!
 # Computing weight-initial ideals by Gröbner bases
@@ -22,6 +23,14 @@ ensure both stability of the Gröbner basis and a unique maximal-weight term in 
 element. A positive integral weight realizing these comparisons identifies the weight-initial
 ideal with the original monomial-order leading-term ideal. This only represents the finite
 data needed for this ideal, not every comparison of the monomial order.
+
+Since a change of coefficients carries a Gröbner basis whose nonzero members have unit leading
+coefficients to a Gröbner basis of the extended ideal, it commutes with taking weight-initial
+ideals whenever the weight-refined order admits such a basis
+(`MonomialOrder.IsGroebnerBasis.weightInitialIdeal_map`). Over a field `k`,
+for every ring homomorphism `φ : k →+* S`, for instance a field extension, the weight-initial
+ideal of the extension of an ideal `I` is the extension of the weight-initial ideal of `I`
+(`Ideal.weightInitialIdeal_map`).
 
 ## References
 
@@ -74,6 +83,15 @@ theorem IsRemainder.weightInitialForm_mem_span
       ((weightedTotalDegree_mul_le w (q g) (g : MvPolynomial σ R)).trans_lt
         (by simpa [add_comm] using hlt))]
     exact zero_mem _
+
+/-- A coefficient map that does not kill the leading coefficient of `f` for the weight-refined
+order commutes with taking the weight-initial form of `f`. -/
+theorem weightInitialForm_map_of_leadingCoeff_ne_zero {S : Type*} [CommSemiring S]
+    (φ : R →+* S) (h : φ ((m.weightRefinement w).leadingCoeff f) ≠ 0) :
+    weightInitialForm w (map φ f) = map φ (weightInitialForm w f) :=
+  weightInitialForm_map w φ <| by
+    rw [← m.weight_degree_weightRefinement w, ← m.weight_degree_weightRefinement w,
+      (m.weightRefinement w).degree_map_of_leadingCoeff_ne_zero φ h]
 
 end CommSemiring
 
@@ -146,6 +164,42 @@ theorem exists_pos_weight_weightInitialIdeal_eq_span_leadingTerm {k : Type*} [Fi
     fun g _ ↦ m.isUnit_leadingCoeff.2
   exact ⟨w, hw, heq⟩
 
+/-- **Weight-initial ideals under extension of coefficients.** If `I` has a Gröbner basis for the
+weight-refined order whose nonzero members have unit leading coefficients, then the weight-initial
+ideal of the extension of `I` along a coefficient map `φ` is the extension of the weight-initial
+ideal of `I`. -/
+theorem IsGroebnerBasis.weightInitialIdeal_map {S : Type*} [CommRing S] (φ : R →+* S)
+    (h : (m.weightRefinement w).IsGroebnerBasis G I)
+    (hG : ∀ g ∈ G, g ≠ 0 → IsUnit ((m.weightRefinement w).leadingCoeff g)) :
+    (I.map (MvPolynomial.map φ)).weightInitialIdeal w =
+      (I.weightInitialIdeal w).map (MvPolynomial.map φ) := by
+  rw [(h.map φ hG).weightInitialIdeal_eq_span, h.weightInitialIdeal_eq_span, Ideal.map_span,
+    Set.image_image, Set.image_image]
+  nontriviality S
+  refine congrArg _ (Set.image_congr fun g hg ↦ ?_)
+  rcases eq_or_ne g 0 with rfl | hg0
+  · simp
+  exact weightInitialForm_map_of_leadingCoeff_ne_zero φ ((hG g hg hg0).map φ).ne_zero
+
 end CommRing
 
 end MonomialOrder
+
+namespace Ideal
+
+/-- **Weight-initial ideals under extension of a field of coefficients.** For a field `k` and a
+ring homomorphism `φ : k →+* S`, for instance a field extension, the weight-initial ideal of the
+extension of an ideal `I` of `k[σ]` is the extension of the weight-initial ideal of `I`. -/
+@[simp]
+theorem weightInitialIdeal_map {σ k S : Type*} [Field k] [CommRing S] (φ : k →+* S)
+    (I : Ideal (MvPolynomial σ k)) (w : σ → ℕ) :
+    (I.map (MvPolynomial.map φ)).weightInitialIdeal w =
+      (I.weightInitialIdeal w).map (MvPolynomial.map φ) := by
+  rcases subsingleton_or_nontrivial S with _ | _
+  · exact Subsingleton.elim _ _
+  -- Any monomial order refined by `w` computes the weight-initial ideal; use a lexicographic one.
+  obtain ⟨_, _⟩ := exists_wellFoundedGT σ
+  exact (MonomialOrder.isGroebnerBasis_self I).weightInitialIdeal_map (m := MonomialOrder.lex)
+    φ fun _ _ ↦ MonomialOrder.isUnit_leadingCoeff.2
+
+end Ideal

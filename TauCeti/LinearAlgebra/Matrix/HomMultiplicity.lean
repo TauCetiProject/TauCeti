@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.Matrix.Trace
 import TauCeti.Data.Matrix.Basis
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.LinearAlgebra.Matrix.Rank.Block
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.RingTheory.Idempotents.Matrix
 

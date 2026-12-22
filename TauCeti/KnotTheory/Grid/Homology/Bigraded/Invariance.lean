@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.Homology.Bigraded.CyclicPermutation
+public import TauCeti.KnotTheory.Grid.Homology.Bigraded.Relation
 public import TauCeti.KnotTheory.Grid.Homology.Commutation.Invariance
 public import TauCeti.KnotTheory.Grid.Homology.Transpose
 public import TauCeti.KnotTheory.Grid.Move.Components
@@ -31,7 +32,11 @@ which is not a grid move but also preserves the bigrading
 cyclic permutations and commutations (`GridDiagram.IsStabilization.exists_commutationMovesTo`),
 knot grids connected by grid moves have isomorphic `GH⁻` as bigraded `K[U]`-modules
 (`GridDiagram.IsKnot.bigradedUnblockedHomologyIsomorphic_of_movesTo`), over every commutative ring
-`K` of characteristic two. It concerns the isomorphism class of the bigraded module: the maps
+`K` of characteristic two. As an immediate consequence, connected knot grids have equal ground-ring
+`finrank` in every Maslov--Alexander bidegree
+(`GridDiagram.IsKnot.finrank_bigradedUnblockedHomologyGrading_piece_eq_of_movesTo`), letting
+readers compute the invariant on any presenting diagram, as `TauCeti.KnotTheory.Grid.Move.Bigraded`
+does for the unknot. It concerns the isomorphism class of the bigraded module: the maps
 attached to different move sequences are not compared.
 
 Forgetting the Maslov grading gives the Alexander-graded relation
@@ -45,6 +50,8 @@ the invariance of the Alexander-graded `GH⁻` and of `τ` is derived in `Homolo
 * `TauCeti.GridDiagram.IsKnot.bigradedUnblockedHomologyIsomorphic_of_movesTo`: **invariance of the
   bigraded `GH⁻`**, knot grids connected by grid moves have isomorphic `GH⁻` as bigraded
   `K[U]`-modules.
+* `TauCeti.GridDiagram.IsKnot.finrank_bigradedUnblockedHomologyGrading_piece_eq_of_movesTo`: knot
+  grids connected by grid moves have equal ground-ring `finrank` in every bidegree of `GH⁻`.
 
 ## References
 
@@ -215,6 +222,14 @@ theorem bigradedUnblockedHomologyIsomorphic_of_movesTo (hG' : G'.IsKnot) (h : G.
     (fun _ ih hA hB ↦ (ih hB hA).symm)
     (fun h _ ih ih' hA hB ↦
       (ih hA (h.isKnot_iff.mpr hA)).trans (ih' (h.isKnot_iff.mpr hA) hB)) hG hG'
+
+/-- Knot grid diagrams connected by arbitrary grid moves have equal ground-ring `finrank` in every
+Maslov--Alexander bidegree of `GH⁻`. -/
+theorem finrank_bigradedUnblockedHomologyGrading_piece_eq_of_movesTo (hG' : G'.IsKnot)
+    (h : G.MovesTo G') (g : ℤ × ℤ) :
+    Module.finrank K ((hG.bigradedUnblockedHomologyGrading K).piece g) =
+      Module.finrank K ((hG'.bigradedUnblockedHomologyGrading K).piece g) :=
+  (hG.bigradedUnblockedHomologyIsomorphic_of_movesTo K hG' h).finrank_piece_eq g
 
 end MovesTo
 

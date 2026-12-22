@@ -71,7 +71,11 @@ develops the algebraic, differential, variational, and direct-method properties 
   `ContinuousLinearMap.mul_norm_sub_le_norm_sub_of_coercive`), uniqueness, and—on reflexive normed
   spaces—direct-method existence and uniqueness of constrained minimizers and weak solutions
   (`ContinuousLinearMap.existsUnique_isMinOn_quadraticEnergy_of_isClosed_convex`,
-  `ContinuousLinearMap.existsUnique_vadd_forall_apply_eq_of_isClosed_of_coercive`).
+  `ContinuousLinearMap.existsUnique_vadd_forall_apply_eq_of_isClosed_of_coercive`). On a complete
+  space, a bounded coercive (not necessarily symmetric) form makes the quadratic energy attain its
+  global minimum without reflexivity
+  (`ContinuousLinearMap.exists_isMinOn_quadraticEnergy_univ_of_coercive`), uniquely when the space
+  is normed (`ContinuousLinearMap.existsUnique_isMinOn_quadraticEnergy_univ_of_coercive`).
 * **Dirichlet's principle with a lifting.** For a symmetric real form `B` on `H`, nonnegative on the
   image of `S : V →L[ℝ] H`, `w₀` minimizes `B(g + S w, g + S w) / 2 - ℓ w` exactly when
   `B(g + S w₀, S v) = ℓ v` for every `v` (`ContinuousLinearMap.isMinOn_iff_forall_apply_eq`).
@@ -80,6 +84,10 @@ develops the algebraic, differential, variational, and direct-method properties 
   with `IsCoercive.solutionOfFunctional`, `IsCoercive.continuousLinearEquivOfBilin.symm`, and
   `IsCoercive.solutionOfInner` (and with `IsCoercive.formSolutionMap` in
   `TauCeti.Analysis.InnerProductSpace.Variational.Spectrum`).
+
+The Dirichlet principle on a complete space
+(`ContinuousLinearMap.exists_isMinOn_quadraticEnergy_univ_of_coercive`) is adapted from
+`NASC/Galerkin/VariationalAndMixed.lean` of https://github.com/bjbraams/lean-NASC.
 
 ## References
 
@@ -755,6 +763,49 @@ theorem hasBoundedSublevelsOn_quadraticEnergy_vadd (a : V →L⋆[𝕜] V →L[�
   a.hasBoundedSublevelsOn_quadraticEnergy_of_sub_coercive ℓ hc fun _ hx _ hy ↦
     hcoer _ (TauCeti.sub_mem_of_mem_vadd_set hy hx)
 
+/-- **The Dirichlet principle on a complete space.** In a complete seminormed space over `𝕜`,
+if `∀ w, c * ‖w‖² ≤ re (a w w)` (`c > 0`), then `a.quadraticEnergy ℓ` attains its global minimum
+on `V`. Neither reflexivity of `V` nor symmetry of `a` is required. -/
+theorem exists_isMinOn_quadraticEnergy_univ_of_coercive [CompleteSpace V]
+    (a : V →L⋆[𝕜] V →L[𝕜] 𝕜) {c : ℝ} (hc : 0 < c)
+    (hcoer : ∀ w, c * ‖w‖ ^ 2 ≤ re (a w w)) (ℓ : StrongDual 𝕜 V) :
+    ∃ u, IsMinOn (a.quadraticEnergy ℓ) univ u := by
+  let : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ 𝕜 V
+  have : IsScalarTower ℝ 𝕜 V := IsScalarTower.restrictScalars ℝ 𝕜 V
+  let φ := a.quadraticEnergy ℓ
+  have hbdd : BddBelow (Set.range φ) := by
+    refine ⟨-(‖ℓ‖ ^ 2 / c), ?_⟩
+    rintro _ ⟨x, rfl⟩
+    have hℓ : re (ℓ x) ≤ ‖ℓ‖ * ‖x‖ := (re_le_norm _).trans (ℓ.le_opNorm x)
+    simp only [φ, quadraticEnergy_apply]
+    rw [← neg_div, div_le_iff₀ hc]
+    nlinarith only [mul_le_mul_of_nonneg_left (hcoer x) hc.le,
+      mul_le_mul_of_nonneg_left hℓ hc.le, sq_nonneg (c * ‖x‖ - ‖ℓ‖)]
+  let m := sInf (Set.range φ)
+  have hle (x : V) : m ≤ φ x := csInf_le hbdd (Set.mem_range_self x)
+  -- The midpoint identity bounds the distance between two near-minimizers.
+  have hgap (x y : V) : c / 2 * ‖x - y‖ ^ 2 ≤ φ x + φ y - 2 * m := by
+    linarith only [a.quadraticEnergy_combo_add_mul_sub ℓ (t₁ := 1 / 2) (t₂ := 1 / 2)
+      (by norm_num) x y, hle ((1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y), hcoer (x - y)]
+  obtain ⟨s, -, hs, hsR⟩ := exists_seq_tendsto_sInf (Set.range_nonempty φ) hbdd
+  choose x hx using hsR
+  have hxlim : Tendsto (φ ∘ x) atTop (𝓝 m) := hs.congr fun i ↦ (hx i).symm
+  have hcau : CauchySeq x := by
+    refine Metric.cauchySeq_iff.2 fun ε hε ↦ ?_
+    obtain ⟨N, hN⟩ := eventually_atTop.1
+      (hxlim.eventually_lt_const (lt_add_of_pos_right m (by positivity : 0 < c * ε ^ 2 / 4)))
+    refine ⟨N, fun i hi j hj ↦ ?_⟩
+    rw [dist_eq_norm]
+    by_contra! hij
+    have hpow := mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hε.le hij 2)
+      (by positivity : 0 ≤ c / 2)
+    have hi' : φ (x i) < m + c * ε ^ 2 / 4 := hN i hi
+    have hj' : φ (x j) < m + c * ε ^ 2 / 4 := hN j hj
+    linarith only [hgap (x i) (x j), hpow, hi', hj']
+  obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete hcau
+  have he := tendsto_nhds_unique (((a.continuous_quadraticEnergy ℓ).tendsto y).comp hy) hxlim
+  exact ⟨y, fun x _ ↦ he.trans_le (hle x)⟩
+
 end Coercive
 
 section Lifting
@@ -902,30 +953,29 @@ theorem existsUnique_isMinOn_quadraticEnergy_of_isClosed_convex
     (hcoer : ∀ x ∈ C, ∀ y ∈ C, c * ‖y - x‖ ^ 2 ≤ re (a (y - x) (y - x)))
     (ℓ : StrongDual 𝕜 V) :
     ∃! u, u ∈ C ∧ IsMinOn (a.quadraticEnergy ℓ) C u := by
-  have : LocallyConvexSpace ℝ V := NormedSpace.toLocallyConvexSpace' 𝕜
-  have hwclosed : IsClosed (toWeakSpace 𝕜 V '' C) := hC.isClosed_toWeakSpace_image 𝕜 hclosed
   have hpos : ∀ u ∈ C, ∀ v ∈ C, 0 ≤ re (a (u - v) (u - v)) := fun u hu v hv ↦
     (mul_nonneg hc.le (sq_nonneg _)).trans (hcoer v hv u hu)
-  obtain ⟨u, hu, hmin⟩ := TauCeti.exists_isMinOn_of_weak_closed hV hne hwclosed
-    (a.lowerSemicontinuousOn_quadraticEnergy_comp_toWeakSpace_symm hC hpos ℓ)
-    (a.hasBoundedSublevelsOn_quadraticEnergy_of_sub_coercive ℓ hc hcoer)
+  obtain ⟨u, hu, hmin⟩ := (a.convexOn_quadraticEnergy_of_sub_nonneg hC hpos ℓ).quasiconvexOn
+    |>.exists_isMinOn_of_isClosed hV
+      (a.continuous_quadraticEnergy ℓ).continuousOn.lowerSemicontinuousOn hne hC hclosed
+      (a.hasBoundedSublevelsOn_quadraticEnergy_of_sub_coercive ℓ hc hcoer)
   exact ⟨u, ⟨hu, hmin⟩, fun y ⟨hy, hminy⟩ ↦
     a.eq_of_isLocalMinOn_quadraticEnergy_convex hC hc hcoer hy hu
       hminy.isLocalMinOn hmin.isLocalMinOn⟩
 
-/-- **Unconstrained direct-method existence and uniqueness.** In a reflexive normed space over `𝕜`,
+/-- **The Dirichlet principle on a Banach space.** In a complete normed space over `𝕜`,
 if `∀ w, c * ‖w‖² ≤ re (a w w)` (`c > 0`), then `a.quadraticEnergy ℓ` attains a unique global
-minimum on `V`. No symmetry of `a` is required. -/
-theorem existsUnique_isMinOn_quadraticEnergy_univ_of_coercive
-    (hV : Function.Surjective (inclusionInDoubleDual 𝕜 V))
+minimum on `V`. Neither reflexivity of `V` nor symmetry of `a` is required. -/
+theorem existsUnique_isMinOn_quadraticEnergy_univ_of_coercive [CompleteSpace V]
     (a : V →L⋆[𝕜] V →L[𝕜] 𝕜) {c : ℝ} (hc : 0 < c)
     (hcoer : ∀ w, c * ‖w‖ ^ 2 ≤ re (a w w)) (ℓ : StrongDual 𝕜 V) :
     ∃! u, IsMinOn (a.quadraticEnergy ℓ) univ u := by
   let : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ 𝕜 V
   have : IsScalarTower ℝ 𝕜 V := IsScalarTower.restrictScalars ℝ 𝕜 V
-  simpa only [mem_univ, true_and] using
-    a.existsUnique_isMinOn_quadraticEnergy_of_isClosed_convex hV univ_nonempty convex_univ
-      isClosed_univ hc (fun x _ y _ ↦ hcoer (y - x)) ℓ
+  obtain ⟨u, hu⟩ := a.exists_isMinOn_quadraticEnergy_univ_of_coercive hc hcoer ℓ
+  exact ⟨u, hu, fun y hy ↦ a.eq_of_isLocalMinOn_quadraticEnergy_convex convex_univ hc
+    (fun x _ y _ ↦ hcoer (y - x)) (mem_univ y) (mem_univ u)
+    hy.isLocalMinOn hu.isLocalMinOn⟩
 
 /-- **Direct-method existence and uniqueness of constrained weak solutions** on an affine coset
 `g +ᵥ W` of a closed `𝕜`-submodule `W` in a reflexive normed space over `𝕜`, when `a` is Hermitian

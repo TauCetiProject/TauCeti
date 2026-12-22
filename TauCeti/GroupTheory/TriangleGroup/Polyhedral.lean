@@ -40,6 +40,9 @@ dividing `3`, has index at most `4`, `8`, and `20` respectively.
 * `TauCeti.TriangleGroup.natCard_two_three_three`, `TauCeti.TriangleGroup.natCard_two_three_four`,
   `TauCeti.TriangleGroup.natCard_two_three_five`: the three polyhedral triangle groups have orders
   `12`, `24`, and `60`.
+* `TauCeti.TriangleGroup.nonempty_closure_mulEquiv_alternatingGroup`: elements `p`, `q` with
+  `p ^ 2 = q ^ 3 = (q * p) ^ 3 = 1` generating a subgroup of order divisible by `12` generate a
+  copy of `A₄`.
 
 ## References
 
@@ -119,16 +122,16 @@ theorem range_tetrahedralRep :
   have haEven : a ∈ alternatingGroup (Fin 4) :=
     Perm.mul_mem_alternatingGroup_of_isSwap
       (Perm.swap_isSwap_iff.mpr (by decide)) (Perm.swap_isSwap_iff.mpr (by decide))
-  have hbSupport : b.support.card = 3 := by
+  have hbSupport : b.supportFinset.card = 3 := by
     simp only [b]
-    rw [List.support_formPerm_of_nodup _ (by decide) (by decide)]
+    rw [List.supportFinset_formPerm_of_nodup _ (by decide) (by decide)]
     decide
-  have hbThree : b.IsThreeCycle := card_support_eq_three_iff.mp hbSupport
+  have hbThree : b.IsThreeCycle := card_supportFinset_eq_three_iff.mp hbSupport
   have htrans : IsPretransitive G (Fin 4) := isPretransitive_tetrahedralGenerators
   let _ : IsPretransitive G (Fin 4) := htrans
   have hprimitive : IsPreprimitive G (Fin 4) :=
     isPreprimitive_of_isCycle_mem_of_card_support_add_one_eq_card G hbThree.isCycle hb (by
-      rw [hbThree.card_support]
+      rw [hbThree.card_supportFinset]
       simp)
   apply le_antisymm
   · rw [Subgroup.closure_le]
@@ -185,8 +188,8 @@ private theorem isPretransitive_octahedralGenerators :
   have hgCycle : g.IsCycle := by
     rw [hg_eq]
     exact List.isCycle_formPerm (by decide) (by decide)
-  have hgSupport : g.support = Finset.univ := by
-    rw [hg_eq, List.support_formPerm_of_nodup _ (by decide) (by decide)]
+  have hgSupport : g.supportFinset = Finset.univ := by
+    rw [hg_eq, List.supportFinset_formPerm_of_nodup _ (by decide) (by decide)]
     decide
   exact isPretransitive_of_isCycle_mem_of_support_eq_univ hgCycle hg hgSupport
 
@@ -199,16 +202,16 @@ theorem range_octahedralRep : octahedralRep.range = ⊤ := by
   let G : Subgroup (Perm (Fin 4)) := Subgroup.closure {a, b}
   have ha : a ∈ G := Subgroup.subset_closure (Set.mem_insert a {b})
   have hb : b ∈ G := Subgroup.subset_closure (Set.mem_insert_of_mem a rfl)
-  have hbSupport : b.support.card = 3 := by
+  have hbSupport : b.supportFinset.card = 3 := by
     simp only [b]
-    rw [List.support_formPerm_of_nodup _ (by decide) (by decide)]
+    rw [List.supportFinset_formPerm_of_nodup _ (by decide) (by decide)]
     decide
-  have hbThree : b.IsThreeCycle := card_support_eq_three_iff.mp hbSupport
+  have hbThree : b.IsThreeCycle := card_supportFinset_eq_three_iff.mp hbSupport
   have htrans : IsPretransitive G (Fin 4) := isPretransitive_octahedralGenerators
   let _ : IsPretransitive G (Fin 4) := htrans
   have hprimitive : IsPreprimitive G (Fin 4) :=
     isPreprimitive_of_isCycle_mem_of_card_support_add_one_eq_card G hbThree.isCycle hb (by
-      rw [hbThree.card_support]
+      rw [hbThree.card_supportFinset]
       simp)
   exact subgroup_eq_top_of_isPreprimitive_of_isSwap_mem
     hprimitive a (Perm.swap_isSwap_iff.mpr (by decide)) ha
@@ -263,8 +266,8 @@ private theorem isPretransitive_icosahedralGenerators :
   have hgCycle : g.IsCycle := by
     rw [hg_eq]
     exact List.isCycle_formPerm (by decide) (by decide)
-  have hgSupport : g.support = Finset.univ := by
-    rw [hg_eq, List.support_formPerm_of_nodup _ (by decide) (by decide)]
+  have hgSupport : g.supportFinset = Finset.univ := by
+    rw [hg_eq, List.supportFinset_formPerm_of_nodup _ (by decide) (by decide)]
     decide
   exact isPretransitive_of_isCycle_mem_of_support_eq_univ hgCycle hg hgSupport
 
@@ -280,11 +283,11 @@ theorem range_icosahedralRep :
   have haEven : a ∈ alternatingGroup (Fin 5) :=
     Perm.mul_mem_alternatingGroup_of_isSwap
       (Perm.swap_isSwap_iff.mpr (by decide)) (Perm.swap_isSwap_iff.mpr (by decide))
-  have hbSupport : b.support.card = 3 := by
+  have hbSupport : b.supportFinset.card = 3 := by
     simp only [b]
-    rw [List.support_formPerm_of_nodup _ (by decide) (by decide)]
+    rw [List.supportFinset_formPerm_of_nodup _ (by decide) (by decide)]
     decide
-  have hbThree : b.IsThreeCycle := card_support_eq_three_iff.mp hbSupport
+  have hbThree : b.IsThreeCycle := card_supportFinset_eq_three_iff.mp hbSupport
   have htrans : IsPretransitive G (Fin 5) := isPretransitive_icosahedralGenerators
   apply le_antisymm
   · rw [Subgroup.closure_le]
@@ -438,6 +441,23 @@ theorem coe_equivTetrahedral_apply (g : TriangleGroup 2 3 3) :
     (equivTetrahedral g : Perm (Fin 4)) = tetrahedralRep g :=
   have := finite_two_three_three
   tetrahedralRep.coe_mulEquivOfRangeEq_apply _ _ g
+
+/-- **Recognizing `A₄` from generators.** If `p ^ 2 = q ^ 3 = (q * p) ^ 3 = 1` in a group and the
+subgroup generated by `p` and `q` has order divisible by `12`, then that subgroup is isomorphic to
+the alternating group `A₄`: it is a quotient of `Δ(2, 3, 3) ≅ A₄`, which has order `12`. -/
+theorem nonempty_closure_mulEquiv_alternatingGroup {Γ : Type*} [Group Γ] {p q : Γ}
+    (hp : p ^ 2 = 1) (hq : q ^ 3 = 1) (hqp : (q * p) ^ 3 = 1)
+    (hcard : 12 ∣ Nat.card (Subgroup.closure ({p, q} : Set Γ))) :
+    Nonempty (Subgroup.closure ({p, q} : Set Γ) ≃* alternatingGroup (Fin 4)) := by
+  have := finite_two_three_three
+  set φ := lift p q (q * p)⁻¹ hp hq (by rw [inv_pow, hqp, inv_one])
+    (by rw [mul_assoc, inv_mul_cancel])
+  have hrange : φ.range = Subgroup.closure {p, q} := by rw [range_eq_closure, lift_x, lift_y]
+  have : Finite (Subgroup.closure ({p, q} : Set Γ)) :=
+    hrange ▸ Finite.of_surjective φ.rangeRestrict φ.rangeRestrict_surjective
+  refine ⟨(φ.mulEquivOfRangeEq hrange ?_).symm.trans equivTetrahedral⟩
+  rw [natCard_two_three_three]
+  exact Nat.le_of_dvd Nat.card_pos hcard
 
 /-- The spherical signature `(2, 3, 4)` is the symmetric group `S₄`: the octahedral
 representation is an isomorphism. -/

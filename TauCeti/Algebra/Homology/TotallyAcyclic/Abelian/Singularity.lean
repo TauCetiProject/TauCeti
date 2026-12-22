@@ -227,7 +227,8 @@ private lemma exists_cyclesδ_comp_eq_zero (K : DerivedCategory.Bounded C)
   obtain ⟨n₀, hn₀⟩ := exists_singleHom_eq_zero_of_perfect hK
   refine ⟨n₀.toNat, DerivedCategory.Bounded.ι.map_injective ?_⟩
   rw [Functor.map_zero]
-  exact hn₀ _ (by lia) _ (hP.extLeftOrthogonal_cycles _) _
+  exact hn₀ _ (by lia) _
+    (ObjectProperty.positiveExtLeftOrthogonal_iff.2 (hP.extLeftOrthogonal_cycles _)) _
 
 /-- Every morphism from `Zᵏ[-k]` to an object of `C` in degree zero extends along `δₖ`. -/
 private lemma exists_eq_cyclesδ_comp {Y : C} : ∀ (k : ℕ)

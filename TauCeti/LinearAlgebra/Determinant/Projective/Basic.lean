@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Charpoly.BaseChange
 public import Mathlib.RingTheory.Finiteness.Projective
 public import TauCeti.LinearAlgebra.End.Split
 import TauCeti.LinearAlgebra.Determinant.Basic
+import Mathlib.LinearAlgebra.Determinant
 
 /-!
 # Determinants of endomorphisms of finite projective modules
@@ -119,6 +120,24 @@ theorem projectiveDet_eq_det_of_comp_eq_id {F : Type*} [AddCommGroup F] [Module 
     projectiveDet f = LinearMap.det (σ ∘ₗ f ∘ₗ π + (1 - σ ∘ₗ π)) := by
   rw [← splitEnd_apply π σ h]
   exact det_splitEnd_eq _ _ _ π σ h f
+
+/-- The projective determinant is a nonzerodivisor exactly when the endomorphism is injective. -/
+theorem projectiveDet_mem_nonZeroDivisors_iff (f : Module.End R M) :
+    projectiveDet f ∈ nonZeroDivisors R ↔ Function.Injective f := by
+  obtain ⟨n, π, σ, -, -, h⟩ := Module.Finite.exists_comp_eq_id_of_projective R M
+  let g := splitEnd π σ h f
+  have hg : Function.Injective g ↔ Function.Injective f := by
+    rw [← ker_eq_bot, ← ker_eq_bot, ← Submodule.subsingleton_iff_eq_bot,
+      ← Submodule.subsingleton_iff_eq_bot]
+    exact (kerSplitEndEquiv π σ h f).toEquiv.subsingleton_congr
+  have hdet : projectiveDet f = LinearMap.det g := by
+    rw [projectiveDet_eq_det_of_comp_eq_id π σ h, ← splitEnd_apply π σ h f]
+  rw [hdet, ← hg]
+  refine ⟨injective_of_det_mem_nonZeroDivisors, ?_⟩
+  intro hi
+  let b := Pi.basisFun R (Fin n)
+  have hb := b.det_mem_nonZeroDivisors (b.linearIndependent.map' g (ker_eq_bot.mpr hi))
+  simpa only [b.det_comp, b.det_self, mul_one] using hb
 
 /-- The determinant of a composite is the product of the determinants. -/
 @[simp]

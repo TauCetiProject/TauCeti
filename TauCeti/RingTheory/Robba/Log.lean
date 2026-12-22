@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Module.Basic
 public import Mathlib.NumberTheory.Padics.PadicNumbers
-public import TauCeti.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
 public import TauCeti.RingTheory.PowerSeries.OpenDisc.Topology
 public import TauCeti.RingTheory.Robba.OpenDisc
 import Mathlib.Analysis.SpecificLimits.Normed

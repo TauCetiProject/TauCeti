@@ -13,6 +13,7 @@ public import TauCeti.Topology.JordanCurve.Subcontinuum
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Analysis.LocallyConvex.WithSeminorms
 import TauCeti.Analysis.Complex.ContinuousLog.Path
+import TauCeti.Topology.Bornology.Basic
 import TauCeti.Topology.ConnectedComponents
 
 /-!
@@ -74,7 +75,7 @@ path in `ℂ` is connected. -/
 theorem _root_.Path.isConnected_compl_range_of_injective {p q : ℂ} (γ : Path p q)
     (hγ : Function.Injective γ) : IsConnected (range γ)ᶜ := by
   have hK : IsCompact (range γ) := isCompact_range γ.continuous
-  refine ⟨nonempty_compl.mpr fun h => NormedSpace.unbounded_univ ℝ ℂ (h ▸ hK.isBounded),
+  refine ⟨hK.isBounded.nonempty_compl,
     isPreconnected_of_forall_pair fun a ha b hb => ?_⟩
   exact ⟨connectedComponentIn (range γ)ᶜ a, connectedComponentIn_subset _ _,
     mem_connectedComponentIn ha,

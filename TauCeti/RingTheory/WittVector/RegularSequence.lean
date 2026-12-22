@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.WittVector.Complete
 
 import TauCeti.RingTheory.WittVector.Teichmuller.Coeff
 import TauCeti.RingTheory.WittVector.Units
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Regular pairs `(p, x)` in Witt vectors of a perfect ring
@@ -50,8 +51,7 @@ coordinate of `x : 𝕎 R` is a nonzerodivisor and not a unit, then `p, x` is a 
 theorem isRegular_natCast_cons_singleton (x : 𝕎 R) (hx : x.coeff 0 ∈ R⁰)
     (hu : ¬IsUnit (x.coeff 0)) : IsRegular (𝕎 R) [(p : 𝕎 R), x] := by
   rw [isRegular_iff, isWeaklyRegular_cons_iff, isWeaklyRegular_singleton_iff]
-  refine ⟨⟨(isRegular_iff_mem_nonZeroDivisors.mpr p_mem_nonZeroDivisors).left.isSMulRegular,
-    ?_⟩, fun htop ↦ hu ?_⟩
+  refine ⟨⟨WittVector.isRegular_natCast.left.isSMulRegular, ?_⟩, fun htop ↦ hu ?_⟩
   · rw [isSMulRegular_quotient_iff_mem_of_smul_mem]
     intro y hy
     obtain ⟨z, -, hz⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hy
@@ -63,7 +63,7 @@ theorem isRegular_natCast_cons_singleton (x : 𝕎 R) (hx : x.coeff 0 ∈ R⁰)
     exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).mpr ⟨w, trivial, hw.symm⟩
   · -- reducing `1 = a * p + b * x` to zeroth coordinates gives `1 = b₀ * x₀`
     have h1 : (1 : 𝕎 R) ∈ ofList [(p : 𝕎 R), x] • (⊤ : Ideal (𝕎 R)) := htop ▸ trivial
-    rw [smul_eq_mul, mul_top, ofList_cons, ofList_singleton, ← span_insert] at h1
+    rw [smul_eq_mul, mul_top, ofList_pair] at h1
     obtain ⟨a, b, hab⟩ := mem_span_pair.mp h1
     refine IsUnit.of_mul_eq_one (b.coeff 0) ?_
     have := congrArg (fun z : 𝕎 R ↦ z.coeff 0) hab

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Centralizer
 public import Mathlib.LinearAlgebra.DFinsupp
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import TauCeti.RingTheory.Semisimple.RegularIsotypicComponent
+import TauCeti.Algebra.Module.Submodule.RestrictScalars
 import TauCeti.RingTheory.SimpleModule.Isotypic
 
 /-!
@@ -47,6 +48,8 @@ construction works over any commutative semiring of scalars.
   two-sided ideal.
 * `TauCeti.mul_eq_zero_of_mem_isotypicComponents`: distinct isotypic components of the regular
   module multiply to zero.
+* `TauCeti.exists_sum_eq_of_isotypicComponents`: every element is a sum of elements of the
+  isotypic components of the regular module.
 * `TauCeti.exists_ne_zero_mem_center_of_mem_isotypicComponents`: it contains a nonzero central
   element.
 * `TauCeti.card_isotypicComponents_le_finrank_center`: the number of isotypic components of the
@@ -84,6 +87,18 @@ theorem mul_eq_zero_of_mem_isotypicComponents {c c' : Ideal R}
     (sSupIndep_isotypicComponents R R).pairwiseDisjoint hc' hc hne
   exact (Submodule.disjoint_def.mp hdisj) _ (c'.smul_mem b hx) (Ideal.mul_mem_right x c hb)
 
+/-- **Every element of a semisimple ring is a sum over the isotypic components.** For the finite
+set `s` of isotypic components of the regular module, every `x` is `∑_{c ∈ s} μ c` with
+`μ c ∈ c`. -/
+theorem exists_sum_eq_of_isotypicComponents [IsSemisimpleRing R] (x : R) :
+    ∃ μ : Ideal R → R, (∀ c, μ c ∈ c) ∧
+      ∑ c ∈ (isotypicComponents R R).toFinite.toFinset, μ c = x := by
+  have hx : x ∈ ⨆ c ∈ (isotypicComponents R R).toFinite.toFinset, c := by
+    simp_rw [Set.Finite.mem_toFinset, ← sSup_eq_iSup, sSup_isotypicComponents]
+    exact Submodule.mem_top
+  obtain ⟨μ, hμ⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ x).mp hx
+  exact ⟨fun c ↦ μ c, fun c ↦ (μ c).property, hμ⟩
+
 section CommSemiring
 
 variable (k R : Type*) [CommSemiring k] [Ring R] [Algebra k R] [IsSemisimpleRing R]
@@ -96,8 +111,7 @@ private theorem exists_center_family :
       ∀ c, e c ∈ Subalgebra.center k R := by
   classical
   let _ : Fintype (isotypicComponents R R) := Fintype.ofFinite _
-  have hind : iSupIndep fun c : isotypicComponents R R ↦ c.val :=
-    (sSupIndep_iff _).mp (sSupIndep_isotypicComponents R R)
+  have hind := iSupIndep_isotypicComponents R R
   have htop : ⨆ c : isotypicComponents R R, c.val = ⊤ :=
     (sSup_eq_iSup' (isotypicComponents R R)).symm.trans (sSup_isotypicComponents R R)
   -- Any two decompositions along the components agree term by term.
@@ -160,7 +174,8 @@ theorem card_isotypicComponents_le_finrank_center [Module.Finite k (Subalgebra.c
   obtain ⟨e, hmem, hne, hcen⟩ := exists_center_family k R
   -- The chosen elements are linearly independent over `k`, one from each independent summand.
   have hli : LinearIndependent k e :=
-    (iSupIndep_isotypicComponents_restrictScalars k (R := R) (M := R)).linearIndependent _ hmem hne
+    ((Submodule.iSupIndep_restrictScalars_iff k).mpr
+      (iSupIndep_isotypicComponents R R)).linearIndependent _ hmem hne
   -- Read the independence inside the center and count.
   have hli' : LinearIndependent k fun c ↦ (⟨e c, hcen c⟩ : Subalgebra.center k R) :=
     LinearIndependent.of_comp (Subalgebra.center k R).val.toLinearMap hli

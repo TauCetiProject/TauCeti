@@ -116,7 +116,7 @@ theorem euclideanDual_map_linearEquiv (C : Submodule R (ι → R)) (f : (ι → 
     rw [← f.apply_dotProduct_dotProductContragredient_apply]
     exact h _ (mem_map_of_mem hx)
   · rintro h _ ⟨x, hx, rfl⟩
-    rw [LinearEquiv.coe_coe, f.apply_dotProduct_dotProductContragredient_apply]
+    rw [LinearEquiv.coe_toLinearMap, f.apply_dotProduct_dotProductContragredient_apply]
     exact h x hx
 
 end Contragredient

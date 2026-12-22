@@ -9,7 +9,9 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
+import Mathlib.RingTheory.Ideal.GoingUp
 import TauCeti.RingTheory.Ideal.MinimalPrime.Localization
+import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.RegularLocalRing.Basic
 
 /-!
@@ -38,6 +40,10 @@ All statements are about a localization `Aₚ` of `A` at a prime `𝔭` minimal 
 * `TauCeti.isDiscreteValuationRing_of_mem_minimalPrimes` and
   `TauCeti.irreducible_algebraMap_of_mem_minimalPrimes`: `Aₚ` is a discrete valuation ring with
   uniformizer `f`.
+* `TauCeti.eq_ker_algebraMap_of_mem_minimalPrimes`: the only prime contained in `𝔭` and not
+  containing `f` is the kernel of `A → Aₚ`.
+* `TauCeti.eq_ker_algebraMap_of_isIntegral_of_mem_minimalPrimes`: the same over an integral
+  `A`-algebra `B`, for a prime `Q` of `B` over `𝔭` with `B_Q` a domain.
 
 ## References
 
@@ -95,5 +101,48 @@ theorem isDiscreteValuationRing_of_mem_minimalPrimes [IsDomain Aₚ] [IsNoetheri
     exact nonZeroDivisors.ne_zero (IsLocalization.nonZeroDivisors_le_comap 𝔭.primeCompl Aₚ hf)
   exact ((IsDiscreteValuationRing.TFAE Aₚ hnf).out 1 5).mpr
     (⟨_, hm⟩ : (maximalIdeal Aₚ).IsPrincipal)
+
+/-- Let `A` be a Noetherian ring, `f ∈ A` a nonzerodivisor with `A ⧸ (f)` reduced, and `𝔭` a prime
+minimal over `f`. Every prime `𝔮 ⊆ 𝔭` not containing `f` is the kernel of `A → Aₚ`: the discrete
+valuation ring `Aₚ` has only the primes `0` and its maximal ideal, which contains `f`. -/
+theorem eq_ker_algebraMap_of_mem_minimalPrimes [IsNoetherianRing A] [IsReduced (A ⧸ span {f})]
+    (hf : f ∈ nonZeroDivisors A) (h𝔭 : 𝔭 ∈ (span {f}).minimalPrimes) {𝔮 : Ideal A} [𝔮.IsPrime]
+    (h𝔮 : 𝔮 ≤ 𝔭) (hf𝔮 : f ∉ 𝔮) : 𝔮 = RingHom.ker (algebraMap A Aₚ) := by
+  have := isRegularLocalRing_of_mem_minimalPrimes Aₚ hf h𝔭
+  have := isDiscreteValuationRing_of_mem_minimalPrimes Aₚ hf h𝔭
+  have hd : Disjoint (𝔭.primeCompl : Set A) 𝔮 := Set.disjoint_left.mpr fun _ hx hx𝔮 ↦ hx (h𝔮 hx𝔮)
+  have hprime := IsLocalization.isPrime_of_isPrime_disjoint 𝔭.primeCompl Aₚ 𝔮 ‹_› hd
+  have hunder := IsLocalization.under_map_of_isPrime_disjoint 𝔭.primeCompl Aₚ ‹𝔮.IsPrime› hd
+  -- The prime `𝔮 Aₚ` is not the maximal ideal, which contains `f`, so it is zero.
+  have hbot : 𝔮.map (algebraMap A Aₚ) = ⊥ := by
+    by_contra hne
+    have hmax : 𝔮.map (algebraMap A Aₚ) = maximalIdeal Aₚ :=
+      IsLocalRing.eq_maximalIdeal (Ring.DimensionLEOne.maximalOfPrime hne hprime)
+    refine hf𝔮 ?_
+    rw [← hunder, under_def, mem_comap, hmax, IsLocalization.AtPrime.to_map_mem_maximal_iff Aₚ 𝔭]
+    exact h𝔭.1.2 (mem_span_singleton_self f)
+  rw [← hunder, hbot, under_def, ← RingHom.ker_eq_comap_bot]
+
+/-- Let `B` be an integral `A`-algebra, `f ∈ A` a nonzerodivisor with `A ⧸ (f)` reduced, and `Q` a
+prime of `B` over a prime minimal over `f`, whose localization `B_Q` is a domain. Every prime
+`𝔔 ⊆ Q` of `B` not containing `f` is the kernel of `B → B_Q`: both lie over the kernel of
+`A → A_{Q ∩ A}` by `TauCeti.eq_ker_algebraMap_of_mem_minimalPrimes`, and the kernel lies in `𝔔`,
+so incomparability forces equality. -/
+theorem eq_ker_algebraMap_of_isIntegral_of_mem_minimalPrimes {B : Type*} [CommRing B]
+    [Algebra A B] [Algebra.IsIntegral A B] (Bₚ : Type*) [CommRing Bₚ] [Algebra B Bₚ] [IsDomain Bₚ]
+    [IsNoetherianRing A] [IsReduced (A ⧸ span {f})] (hf : f ∈ nonZeroDivisors A) {Q 𝔔 : Ideal B}
+    [Q.IsPrime] [IsLocalization.AtPrime Bₚ Q] [𝔔.IsPrime]
+    (hQ : Q.under A ∈ (span {f}).minimalPrimes) (h𝔔Q : 𝔔 ≤ Q) (hf𝔔 : algebraMap A B f ∉ 𝔔) :
+    𝔔 = RingHom.ker (algebraMap B Bₚ) := by
+  set 𝔔₀ := RingHom.ker (algebraMap B Bₚ)
+  have : 𝔔₀.IsPrime := RingHom.ker_isPrime _
+  have hle : 𝔔₀ ≤ 𝔔 := IsLocalization.AtPrime.ker_algebraMap_le _ h𝔔Q
+  have hu : 𝔔₀.under A = 𝔔.under A := by
+    rw [eq_ker_algebraMap_of_mem_minimalPrimes (Localization.AtPrime (Q.under A)) hf hQ
+        (𝔮 := 𝔔₀.under A) (comap_mono (hle.trans h𝔔Q)) fun h ↦ hf𝔔 (hle h),
+      eq_ker_algebraMap_of_mem_minimalPrimes (Localization.AtPrime (Q.under A)) hf hQ
+        (𝔮 := 𝔔.under A) (comap_mono h𝔔Q) hf𝔔]
+  by_contra hne
+  exact (IsIntegral.under_lt_under (R := A) (lt_of_le_of_ne hle (Ne.symm hne))).ne hu
 
 end TauCeti

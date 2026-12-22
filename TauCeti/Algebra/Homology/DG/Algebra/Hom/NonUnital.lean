@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.NonUnitalHom
 public import Mathlib.Algebra.GradedFunLike
 public import TauCeti.Algebra.Homology.DG.Algebra.Defs
+public import TauCeti.Algebra.Module.GradedModule.Internal
 
 /-!
 # Morphisms of nonunital differential graded algebras
@@ -15,11 +16,17 @@ public import TauCeti.Algebra.Homology.DG.Algebra.Defs
 A morphism of nonunital differential graded algebras is an `R`-linear multiplicative map which
 preserves the internal degree and commutes with the differentials. This file bundles those maps
 as `TauCeti.NonUnitalDGAlgHom` and supplies their identity and composition operations.
+Since such a map preserves degrees, it commutes with every Koszul twist.
 
 ## Main definitions
 
 * `TauCeti.NonUnitalDGAlgHom`: a morphism of nonunital DG algebras.
 * `TauCeti.NonUnitalDGAlgHom.id` and `TauCeti.NonUnitalDGAlgHom.comp`: identity and composition.
+
+## Main results
+
+* `TauCeti.NonUnitalDGAlgHom.map_koszulTwist`: a nonunital DG algebra morphism commutes with the
+  Koszul twists.
 
 ## References
 
@@ -101,6 +108,23 @@ theorem ext {f g : NonUnitalDGAlgHom hA hB} (h : ∀ a, f a = g a) : f = g :=
 @[simp]
 theorem map_d (f : NonUnitalDGAlgHom hA hB) (a : A) : dB (f a) = f (dA a) :=
   f.map_d' a
+
+/-- A nonunital DG algebra morphism is homogeneous of degree zero over the ground ring. -/
+theorem isHomogeneous (f : NonUnitalDGAlgHom hA hB) :
+    LinearMap.IsHomogeneous (f : A →ₗ[R] B) 𝒜 ℬ 0 :=
+  LinearMap.isHomogeneous_def.mpr fun _ _ hx ↦ by
+    simpa only [add_zero, LinearMap.coe_ofClass] using GradedFunLike.map_mem f hx
+
+/-- A nonunital DG algebra morphism commutes with every Koszul twist, since it preserves
+degrees. -/
+theorem map_koszulTwist (f : NonUnitalDGAlgHom hA hB) (q : ℤ) (a : A) :
+    f ((InternalGrading.ofDecomposition 𝒜).koszulTwist q a) =
+      (InternalGrading.ofDecomposition ℬ).koszulTwist q (f a) := by
+  have hf : LinearMap.IsHomogeneous (f : A →ₗ[R] B)
+      (InternalGrading.ofDecomposition 𝒜).piece (InternalGrading.ofDecomposition ℬ).piece 0 := by
+    rw [InternalGrading.ofDecomposition_piece, InternalGrading.ofDecomposition_piece]
+    exact f.isHomogeneous
+  exact (hf.koszulTwist_apply_zero q a).symm
 
 /-- The identity morphism of a nonunital differential graded algebra. -/
 protected def id (hA : IsNonUnitalDGAlgebra 𝒜 dA) : NonUnitalDGAlgHom hA hA where

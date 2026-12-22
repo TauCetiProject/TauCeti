@@ -40,6 +40,8 @@ the product of its base changes to `A` and to `B`.
   `A ⊗[R] (P × Q) ≃ P` and `B ⊗[R] (P × Q) ≃ Q`.
 * `TensorProduct.equivProdOfBijective`: if `R → A × B` is bijective, then
   `M ≃ (A ⊗[R] M) × (B ⊗[R] M)` for every `R`-module `M`.
+* `TensorProduct.prodRight_rTensor`: `TensorProduct.prodRight` commutes with `f.rTensor` for a
+  linear map `f` of the left factor.
 -/
 
 public section
@@ -191,5 +193,26 @@ theorem equivProdOfBijective_apply (m : M) :
   simp [equivProdOfBijective]
 
 end Bijective
+
+section RTensor
+
+variable {R S S' M₁ M₁' M₂ M₃ : Type*} [CommSemiring R] [Semiring S] [Semiring S']
+  [Algebra R S] [Algebra R S'] [AddCommMonoid M₁] [AddCommMonoid M₁'] [AddCommMonoid M₂]
+  [AddCommMonoid M₃] [Module R M₁] [Module S M₁] [IsScalarTower R S M₁] [Module R M₁']
+  [Module S' M₁'] [IsScalarTower R S' M₁'] [Module R M₂] [Module R M₃]
+
+/-- **Naturality of `TensorProduct.prodRight` in the left factor.** Distributing
+`M₁ ⊗[R] (M₂ × M₃)` over the product commutes with `f.rTensor` for an `R`-linear map
+`f : M₁ → M₁'`. -/
+theorem prodRight_rTensor (f : M₁ →ₗ[R] M₁') (x : M₁ ⊗[R] (M₂ × M₃)) :
+    prodRight R S' M₁' M₂ M₃ (f.rTensor (M₂ × M₃) x) =
+      Prod.map (f.rTensor M₂) (f.rTensor M₃) (prodRight R S M₁ M₂ M₃ x) := by
+  induction x with
+  | tmul a m => simp
+  | add x y hx hy =>
+    rw [map_add, map_add, hx, hy, map_add]
+    ext <;> simp
+
+end RTensor
 
 end TensorProduct

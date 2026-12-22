@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Order.Bounds.Basic
 public import Mathlib.Order.Minimal
+public import Mathlib.Data.Set.Finite.Basic
+import Mathlib.Data.ENat.Lattice
+import Mathlib.Data.Set.Card
 
 /-!
 # A directed family in a well-founded order attains its infimum
@@ -21,10 +24,15 @@ from `WellFoundedGT` for a set closed under binary suprema. It is phrased for su
 it does not directly cover an arbitrary directed family — a chain is directed but rarely closed —
 and a directed family is what a descending filtration supplies.
 
+A downward-directed family of sets need not attain its intersection, but it does as soon as one
+member is finite: a member with the fewest elements lies inside every other member.
+
 ## Main results
 
 * `Directed.exists_eq_iInf`: a nonempty downward-directed family in a partial order with
   `WellFoundedLT` and an `OrderInfSet` structure attains its infimum.
+* `Directed.exists_eq_iInter_of_finite`: a downward-directed family of sets with a finite member
+  has a member equal to its intersection.
 -/
 
 public section
@@ -43,3 +51,24 @@ theorem Directed.exists_eq_iInf {α : Type*} [PartialOrder α] [OrderInfSet α] 
   obtain ⟨i, rfl⟩ := hmin.1
   -- By directedness, a minimal member of the range is its least element, hence its infimum.
   exact ⟨i, (hf.directedOn_range.minimal_iff_isLeast.mp hmin).isGLB.iInf_eq.symm⟩
+
+/-- **A downward-directed family of sets with a finite member attains its intersection**: some
+member equals the intersection of all members.
+
+The finite member is needed: the sets `Set.Ici n` of natural numbers form a downward-directed
+family with empty intersection and no empty member. -/
+theorem Directed.exists_eq_iInter_of_finite {ι α : Type*} {S : ι → Set α}
+    (hS : Directed (· ⊇ ·) S) {i₀ : ι} (h₀ : (S i₀).Finite) : ∃ i, S i = ⋂ j, S j := by
+  -- A member with the fewest elements is finite, and directedness puts a member inside both it
+  -- and any other member; having no fewer elements, that member equals it, so it lies inside
+  -- every member.
+  have : Nonempty ι := ⟨i₀⟩
+  have hdir : Directed (· ≥ ·) fun j ↦ (S j).encard := fun j k ↦
+    (hS j k).imp fun _ h ↦ ⟨Set.encard_le_encard h.1, Set.encard_le_encard h.2⟩
+  obtain ⟨i, hi⟩ := hdir.exists_eq_iInf
+  have hle : ∀ j, (S i).encard ≤ (S j).encard := fun j ↦ hi.trans_le (iInf_le _ j)
+  have hfin : (S i).Finite := Set.encard_lt_top_iff.1 ((hle i₀).trans_lt h₀.encard_lt_top)
+  refine ⟨i, Set.Subset.antisymm (Set.subset_iInter fun j ↦ ?_) (Set.iInter_subset _ i)⟩
+  obtain ⟨k, hik, hjk⟩ := hS i j
+  rw [← (hfin.subset hik).eq_of_subset_of_encard_le hik (hle k)]
+  exact hjk

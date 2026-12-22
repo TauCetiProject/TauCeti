@@ -225,7 +225,7 @@ theorem b2BasisWeight_eq_funCongrLeft :
       fun a => (LinearEquiv.funCongrLeft ℤ ℤ lengthPermRankTwo).toLinearMap (basisWeight 1 a) := by
   funext a
   ext i
-  rw [LinearEquiv.coe_coe, LinearEquiv.funCongrLeft_apply, b2BasisWeight_apply_apply]
+  rw [LinearEquiv.coe_toLinearMap, LinearEquiv.funCongrLeft_apply, b2BasisWeight_apply_apply]
   exact (LinearMap.funLeft_apply ℤ ℤ lengthPermRankTwo (basisWeight 1 a) i).symm
 
 /-- Every standard coordinate vector is a Cartan weight vector of weight `b2Weight a` for the

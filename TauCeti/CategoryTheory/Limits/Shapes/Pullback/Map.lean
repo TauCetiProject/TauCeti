@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Adjunction.Limits
+public import Mathlib.CategoryTheory.Comma.Over.Pullback
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.Pasting
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
 /-!
 # Base change of a fibre product
@@ -21,6 +23,10 @@ products over the base. The first step needs only `Y' ⟶ S'` to be a base chang
 `X' ⟶ X` (`CategoryTheory.IsPullback.pullback_map_fst`). The canonical comparison isomorphism
 `CategoryTheory.Limits.pullbackBaseChangeIso` has explicit projection formulas and is natural
 in both objects over the base.
+
+The map of pullbacks induced by monomorphisms on the two factors is a monomorphism
+(`CategoryTheory.Limits.pullback.map_mono`), including a change of just the second factor
+(`CategoryTheory.Limits.pullback.mapSnd_mono`).
 
 Fibre products over a common base also commute with each other: if `T` is the fibre product of
 `T₁` and `T₂` over `S`, and `X` that of `X₁` and `X₂`, then `T ×_S X` is the fibre product of
@@ -41,6 +47,24 @@ with `F ⋙ e.functor` replaced by an isomorphic functor `F'`
 -/
 
 public section
+
+namespace CategoryTheory.Limits
+
+/-- The map of pullbacks induced by monomorphisms on the two factors is a monomorphism. -/
+instance pullback.map_mono {C : Type*} [Category* C] {S T X Y X' Y' : C}
+    {f : X ⟶ S} {g : Y ⟶ S} {f' : X' ⟶ T} {g' : Y' ⟶ T}
+    [HasPullback f g] [HasPullback f' g'] {a : X ⟶ X'} {b : Y ⟶ Y'} (c : S ⟶ T)
+    [Mono a] [Mono b] (hf : f ≫ c = a ≫ f') (hg : g ≫ c = b ≫ g') :
+    Mono (pullback.map f g f' g' a b c hf hg) := by
+  constructor
+  intro W l r h
+  apply pullback.hom_ext
+  · apply (cancel_mono a).mp
+    simpa [pullback.map, Category.assoc] using congrArg (· ≫ pullback.fst f' g') h
+  · apply (cancel_mono b).mp
+    simpa [pullback.map, Category.assoc] using congrArg (· ≫ pullback.snd f' g') h
+
+end CategoryTheory.Limits
 
 namespace CategoryTheory.IsPullback
 
@@ -110,6 +134,40 @@ end Interchange
 end CategoryTheory.IsPullback
 
 namespace CategoryTheory.Limits
+
+section MapSnd
+
+variable {C : Type*} [Category* C] {X Y S : C} (i : X ⟶ Y) (f : Y ⟶ S)
+
+/-- The morphism induced by changing the second factor is the base change of that change
+along the second projection. -/
+theorem isPullback_mapSnd_snd {T : C} (π : T ⟶ S)
+    [HasPullback π f] [HasPullback π (i ≫ f)] :
+    IsPullback (pullback.mapSnd π f (i ≫ f) i rfl) (pullback.snd π (i ≫ f))
+      (pullback.snd π f) i := by
+  refine IsPullback.of_right ?_ (pullback.mapSnd_snd π f (i ≫ f) i rfl)
+    (IsPullback.of_hasPullback π f)
+  simpa only [pullback.mapSnd_fst, Category.assoc] using
+    (IsPullback.of_hasPullback π (i ≫ f))
+
+/-- Changing the first factor over the base gives a pullback square between the
+morphisms induced by changing the second factor. -/
+theorem isPullback_pullbackMap_left_mapSnd [HasPullbacksAlong f] [HasPullbacksAlong (i ≫ f)]
+    {T W : Over S} (a : W ⟶ T) :
+    IsPullback ((Over.pullback (i ≫ f)).map a).left (pullback.mapSnd W.hom f (i ≫ f) i rfl)
+      (pullback.mapSnd T.hom f (i ≫ f) i rfl) ((Over.pullback f).map a).left := by
+  refine (IsPullback.of_bot ?_ ?_ (isPullback_mapSnd_snd i f T.hom)).flip
+  · simpa only [Over.pullback_map_left, pullback.lift_snd] using isPullback_mapSnd_snd i f W.hom
+  · apply pullback.hom_ext <;> simp [Over.pullback_map_left]
+
+end MapSnd
+
+/-- Changing the second factor of a pullback by a monomorphism gives a monomorphism. -/
+instance pullback.mapSnd_mono {C : Type*} [Category* C] {S X Y Y' : C}
+    (π : X ⟶ S) (a : Y ⟶ S) (a' : Y' ⟶ S) (k : Y' ⟶ Y) (hk : k ≫ a = a')
+    [HasPullback π a] [HasPullback π a'] [Mono k] : Mono (pullback.mapSnd π a a' k hk) := by
+  rw [pullback.mapSnd_def]
+  infer_instance
 
 section BaseChange
 
