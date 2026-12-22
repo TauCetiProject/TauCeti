@@ -7,19 +7,18 @@ module
 
 public import Mathlib.Algebra.CharZero.Infinite
 public import Mathlib.NumberTheory.NumberField.Basic
+public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 public import Mathlib.RingTheory.DedekindDomain.Different
 public import Mathlib.RingTheory.Frobenius
 public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
-import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
-import TauCeti.NumberTheory.NumberField.Unramified.Descent
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Basic
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
+import TauCeti.RingTheory.Ideal.LiesOver
 import TauCeti.RingTheory.RamificationInertia.Bijective
-import TauCeti.RingTheory.Smooth.Field
-import TauCeti.RingTheory.Unramified.LocalRing
 
 /-!
 # Local invariants over `ℤ` and over `𝓞 ℚ`
@@ -61,7 +60,9 @@ over `ℤ` and a ramification criterion for primes over a ring of integers `R` o
 * `Rat.RingOfIntegers.isPrincipalIdealRing`: `𝓞 ℚ` is a principal ideal ring, transported from
   `ℤ` along `Rat.ringOfIntegersEquiv`.
 * `Rat.HeightOneSpectrum.ramificationIdx_eq_one_of_absNorm_notMem_ramifiedPrimes`: a prime
-  above an unramified rational prime has ramification index `1` over `R`.
+  above an unramified rational prime in a number field has ramification index `1` over `R`.
+* `IsDedekindDomain.HeightOneSpectrum.intValuation_natCast_of_isUnramifiedAt`: the valuation
+  of a rational prime at an unramified prime of a number field above it is `exp (-1)`.
 -/
 
 public section
@@ -189,21 +190,34 @@ open IsDedekindDomain
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R ℚ] [IsIntegralClosure R ℤ ℚ]
 
-/-- Let `P` be a prime of `𝓞 L` over a height-one prime `v` of `R`. If the rational prime below `v`
-is unramified in `L`, then `P` has ramification index `1` over `R`. The field `L` is arbitrary. -/
+/-- Let `P` be a prime of a number field `L` over a height-one prime `v` of `R`. If the rational
+prime below `v` is unramified in `L`, then `P` has ramification index `1` over `R`. -/
 theorem ramificationIdx_eq_one_of_absNorm_notMem_ramifiedPrimes {L : Type*} [Field L]
-    [Algebra R (𝓞 L)] (v : HeightOneSpectrum R)
+    [NumberField L] [Algebra R (𝓞 L)] (v : HeightOneSpectrum R)
     (hv : Ideal.absNorm v.asIdeal ∉ NumberField.ramifiedPrimes L) (P : Ideal (𝓞 L)) [P.IsPrime]
     [P.LiesOver v.asIdeal] : P.ramificationIdx R = 1 := by
   rw [NumberField.mem_ramifiedPrimes_iff, not_and, not_not] at hv
   have := hv (prime_absNorm_asIdeal v) P inferInstance (liesOver_span_absNorm v P)
   have := IsIntegralClosure.isFractionRing_of_finite_extension ℤ ℚ ℚ R
-  rw [Ideal.ramificationIdx_eq_of_surjective (Rat.int_algebraMap_surjective R)]
-  apply Ideal.ramificationIdx_eq_one_of_isUnramifiedAt_of_formallySmooth (P.under ℤ) P
-  rw [← NumberField.map_under_eq_maximalIdeal_of_isUnramifiedAt P, Ideal.map_quotient_self]
-  exact Submodule.fg_bot
+  rw [Ideal.ramificationIdx_eq_of_surjective (Rat.int_algebraMap_surjective R),
+    P.ramificationIdx_eq_one ℤ]
 
 end Rat.HeightOneSpectrum
+
+namespace IsDedekindDomain.HeightOneSpectrum
+
+/-- At an unramified prime `w` of a number field above the rational prime `p`, the valuation of
+`p` is `exp (-1)`. -/
+theorem intValuation_natCast_of_isUnramifiedAt {L : Type*} [Field L] [NumberField L]
+    (w : HeightOneSpectrum (𝓞 L)) {p : ℕ}
+    [w.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] [Algebra.IsUnramifiedAt ℤ w.asIdeal] :
+    w.intValuation (p : 𝓞 L) = WithZero.exp (-1) := by
+  have := w.isMaximal
+  have hp : p.Prime := w.asIdeal.prime_of_isMaximal_of_liesOver
+  rw [w.intValuation_natCast_eq_exp_neg_ramificationIdx (Nat.cast_ne_zero.mpr hp.ne_zero),
+    w.asIdeal.ramificationIdx_eq_one ℤ, Nat.cast_one]
+
+end IsDedekindDomain.HeightOneSpectrum
 
 namespace Ideal
 

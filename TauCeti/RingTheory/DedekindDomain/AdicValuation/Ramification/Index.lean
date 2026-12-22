@@ -8,8 +8,6 @@ module
 public import TauCeti.NumberTheory.LocalField.RamificationIndex
 public import TauCeti.NumberTheory.LocalField.Unramified.Basic
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeExtension
-import TauCeti.RingTheory.Smooth.Field
-import TauCeti.RingTheory.Unramified.LocalRing
 
 /-!
 # The local ramification index of a completion is the global one
@@ -25,8 +23,9 @@ ramification index of `w` over `R`:
 `TauCeti.ramificationIndex K_v L_w` with `w.asIdeal.ramificationIdx R`.
 
 So the local invariant, defined through the normalized valuations of `K_v` and `L_w` alone, is the
-global one, defined as a length of a localization of `B`. In particular, a place unramified over
-the base completes to an unramified extension of local fields.
+global one, defined as a length of a localization of `B`. In particular, when `B` is essentially
+of finite type over `R`, a place unramified over the base completes to an unramified extension of
+local fields.
 
 ## Main results
 
@@ -35,8 +34,9 @@ the base completes to an unramified extension of local fields.
 * `IsDedekindDomain.HeightOneSpectrum.isTamelyRamified_adicCompletion_iff` and
   `IsDedekindDomain.HeightOneSpectrum.isWildlyRamified_adicCompletion_iff`: `L_w / K_v` is tamely
   (wildly) ramified exactly when `w.asIdeal.ramificationIdx R` is nonzero (zero) in `R ⧸ v`.
-* `IsDedekindDomain.HeightOneSpectrum.isUnramified_adicCompletion_of_isUnramifiedAt`: if `w` is
-  unramified over `R`, then `L_w / K_v` is unramified.
+* `IsDedekindDomain.HeightOneSpectrum.isUnramified_adicCompletion_of_isUnramifiedAt`: for `B`
+  essentially of finite type over `R`, unramifiedness of `w` over `R` gives unramifiedness of
+  `L_w / K_v`.
 * `IsDedekindDomain.HeightOneSpectrum.asIdeal_eq_map_of_isPrime_map` and
   `IsDedekindDomain.HeightOneSpectrum.ramificationIdx_eq_one_of_isPrime_map`: if `v` stays prime
   in a Dedekind extension `S`, the only place of `S` above `v` is `v S`, with ramification index
@@ -99,9 +99,8 @@ variable {R : Type*} [CommRing R] [IsDedekindDomain R]
   {L : Type*} [Field L] [Algebra K L] [Algebra R L] [IsScalarTower R K L]
   [Algebra B L] [IsFractionRing B L] [IsScalarTower R B L]
   (v : HeightOneSpectrum R) (w : HeightOneSpectrum B) [w.asIdeal.LiesOver v.asIdeal]
-  [Finite (B ⧸ w.asIdeal)]
+  [Finite (R ⧸ v.asIdeal)] [Finite (B ⧸ w.asIdeal)]
 
-variable [Finite (R ⧸ v.asIdeal)] in
 private theorem normalizedValuationWithZero_adicCompletion_algebraMap
     (x : v.adicCompletion K) :
     TauCeti.normalizedValuationWithZero (w.adicCompletion L)
@@ -121,44 +120,10 @@ theorem ramificationIndex_adicCompletion :
     TauCeti.ramificationIndex (v.adicCompletion K) (w.adicCompletion L) =
       w.asIdeal.ramificationIdx R := by
   have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
-  have : Finite (R ⧸ v.asIdeal) :=
-    .of_injective _ (FaithfulSMul.algebraMap_injective (R ⧸ v.asIdeal) (B ⧸ w.asIdeal))
   refine TauCeti.ramificationIndex_eq_iff.2 fun x ↦ WithZero.coe_injective ?_
   simpa only [WithZero.coe_pow, ← TauCeti.normalizedValuationWithZero_coe,
     Units.coe_map, MonoidHom.coe_ofClass] using
       normalizedValuationWithZero_adicCompletion_algebraMap v w (x : v.adicCompletion K)
-
-/-- **Unramifiedness of the completed extension.** The extension of local fields `L_w / K_v` is
-unramified if and only if the ramification index of `w` over `R` equals `1`. -/
-@[simp]
-theorem isUnramified_adicCompletion_iff :
-    TauCeti.IsUnramified (v.adicCompletion K) (w.adicCompletion L) ↔
-      w.asIdeal.ramificationIdx R = 1 := by
-  rw [TauCeti.isUnramified_iff_ramificationIndex_eq_one, ramificationIndex_adicCompletion v w]
-
-/-- **An unramified place gives an unramified completed extension.** If `w` is unramified
-over `R`, the extension of local fields `L_w / K_v` is unramified. -/
-theorem isUnramified_adicCompletion_of_isUnramifiedAt
-    [Algebra.IsUnramifiedAt R w.asIdeal] :
-    TauCeti.IsUnramified (v.adicCompletion K) (w.adicCompletion L) := by
-  have : Finite (R ⧸ v.asIdeal) :=
-    .of_injective _ (FaithfulSMul.algebraMap_injective (R ⧸ v.asIdeal) (B ⧸ w.asIdeal))
-  exact (isUnramified_adicCompletion_iff v w).2
-    (Ideal.ramificationIdx_eq_one_of_isUnramifiedAt_of_formallySmooth v.asIdeal w.asIdeal
-      (IsNoetherian.noetherian _))
-
-scoped[AdicCompletionExtension] attribute [instance]
-  IsDedekindDomain.HeightOneSpectrum.isUnramified_adicCompletion_of_isUnramifiedAt
-
-/-- **An inert prime is locally unramified.** If the height-one prime `v` of `R` stays prime in
-`B` and the place `w` above it has finite residue field, the extension of local fields `L_w / K_v`
-is unramified. -/
-theorem isUnramified_adicCompletion_of_isPrime_map [(v.asIdeal.map (algebraMap R B)).IsPrime] :
-    TauCeti.IsUnramified (v.adicCompletion K) (w.adicCompletion L) := by
-  have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
-  exact (isUnramified_adicCompletion_iff v w).2 (v.ramificationIdx_eq_one_of_isPrime_map w)
-
-variable [Finite (R ⧸ v.asIdeal)]
 
 /-- **Tameness of the completed extension.** The extension of local fields `L_w / K_v` is tamely
 ramified exactly when the ramification index of `w` over `R` is nonzero in the residue field
@@ -181,6 +146,37 @@ theorem isWildlyRamified_adicCompletion_iff :
       ((w.asIdeal.ramificationIdx R : ℕ) : R ⧸ v.asIdeal) = 0 := by
   rw [← TauCeti.not_isTamelyRamified_iff, isTamelyRamified_adicCompletion_iff v w, not_ne_iff]
 
+/-- **Unramifiedness of the completed extension.** The extension of local fields `L_w / K_v` is
+unramified if and only if the ramification index of `w` over `R` equals `1`. -/
+@[simp]
+theorem isUnramified_adicCompletion_iff :
+    TauCeti.IsUnramified (v.adicCompletion K) (w.adicCompletion L) ↔
+      w.asIdeal.ramificationIdx R = 1 := by
+  rw [TauCeti.isUnramified_iff_ramificationIndex_eq_one, ramificationIndex_adicCompletion v w]
+
+/-- **An unramified place gives an unramified completed extension.** If `B` is essentially of
+finite type over `R` and `w` is unramified over `R`, the extension of local fields `L_w / K_v` is
+unramified. -/
+theorem isUnramified_adicCompletion_of_isUnramifiedAt [Algebra.EssFiniteType R B]
+    [Algebra.IsUnramifiedAt R w.asIdeal] :
+    TauCeti.IsUnramified (v.adicCompletion K) (w.adicCompletion L) :=
+  (isUnramified_adicCompletion_iff v w).2 (Ideal.ramificationIdx_eq_one w.asIdeal R)
+
+scoped[AdicCompletionExtension] attribute [instance]
+  IsDedekindDomain.HeightOneSpectrum.isUnramified_adicCompletion_of_isUnramifiedAt
+
+omit [Finite (R ⧸ v.asIdeal)] in
+/-- **An inert prime is locally unramified.** If the height-one prime `v` of `R` stays prime in
+`B` and the place `w` above it has finite residue field, the extension of local fields `L_w / K_v`
+is unramified. -/
+theorem isUnramified_adicCompletion_of_isPrime_map [(v.asIdeal.map (algebraMap R B)).IsPrime] :
+    TauCeti.IsUnramified (v.adicCompletion K) (w.adicCompletion L) := by
+  have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
+  -- the residue field of `v` embeds in the residue field of `w`, so it is finite too
+  have : Finite (R ⧸ v.asIdeal) :=
+    .of_injective _ (FaithfulSMul.algebraMap_injective (R ⧸ v.asIdeal) (B ⧸ w.asIdeal))
+  exact (isUnramified_adicCompletion_iff v w).2 (v.ramificationIdx_eq_one_of_isPrime_map w)
+
 /-- The normalized valuation of the image of `x ∈ K_vˣ` under `adicCompletionExtension` is the
 `e(w | v)`-th power of its normalized valuation in `K_v`. -/
 theorem normalizedValuation_adicCompletionExtension (x : (v.adicCompletion K)ˣ) :
@@ -195,18 +191,17 @@ theorem normalizedValuation_adicCompletionExtension (x : (v.adicCompletion K)ˣ)
 
 /-- Under an unramified extension of height-one primes `w | v`, `adicCompletionExtension` preserves
 the normalized valuation on units. -/
-theorem normalizedValuation_adicCompletionExtension_of_isUnramifiedAt
+theorem normalizedValuation_adicCompletionExtension_of_isUnramifiedAt [Algebra.EssFiniteType R B]
     [Algebra.IsUnramifiedAt R w.asIdeal] (x : (v.adicCompletion K)ˣ) :
     TauCeti.normalizedValuation (w.adicCompletion L)
         (Units.map (adicCompletionExtension K L v w).toMonoidHom x) =
       TauCeti.normalizedValuation (v.adicCompletion K) x := by
-  rw [normalizedValuation_adicCompletionExtension,
-    Ideal.ramificationIdx_eq_one_of_isUnramifiedAt_of_formallySmooth v.asIdeal w.asIdeal
-      (IsNoetherian.noetherian _), pow_one]
+  rw [normalizedValuation_adicCompletionExtension, Ideal.ramificationIdx_eq_one w.asIdeal R,
+    pow_one]
 
 /-- Under an unramified extension of height-one primes `w | v`, `adicCompletionExtension` maps a
 uniformizer of `K_v` to a uniformizer of `L_w`. -/
-theorem isUniformizer_adicCompletionExtension
+theorem isUniformizer_adicCompletionExtension [Algebra.EssFiniteType R B]
     [Algebra.IsUnramifiedAt R w.asIdeal] {π : (v.adicCompletion K)ˣ}
     (hπ : TauCeti.IsUniformizer (v.adicCompletion K) π) :
     TauCeti.IsUniformizer (w.adicCompletion L)
