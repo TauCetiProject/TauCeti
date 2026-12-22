@@ -115,8 +115,10 @@ private theorem sqrt_sum_norm_toLp_iterate_lineDerivOp_sq_le {ι : Type*} [Finty
   have hB (i : ι) := norm_toLp_two_le_of_support_subset_closedBall _ ht ((subset_tsupport _).trans
     ((iteratedLineDerivOp_const_eq_iter_lineDerivOp k (b i) f ▸
       tsupport_iteratedLineDerivOp_subset _ f).trans hf)) (hfM i)
-  simpa only [PiLp.norm_eq_of_L2] using PiLp.norm_le_sqrt_card_mul_of_forall_norm_le
+  have h := PiLp.norm_le_sqrt_card_mul_of_forall_norm_le
+    (β := fun _ : ι ↦ Lp H 2 (volume : Measure V))
     (x := WithLp.toLp 2 fun i ↦ ((∂_{b i})^[k] f).toLp 2) hB
+  rwa [PiLp.norm_eq_of_L2] at h
 
 /-- If `σ` is bounded by `M` and vanishes outside `closedBall 0 t`, then multiplying it by a
 continuous linear functional `L` gives `L²` norm at most `t ‖L‖ M √|B(0, 1)| t ^ (n/2)`. -/
