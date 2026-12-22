@@ -5,14 +5,15 @@ Authors: Kim Morrison
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Chart
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Locus
+import TauCeti.AlgebraicGeometry.Curves.Nonspecial.Family
 import TauCeti.AlgebraicGeometry.Hilbert.Curve.RelativeDivisor
 import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.LocalLift
 import TauCeti.AlgebraicGeometry.PicardFunctor.FpqcLocalKernel
-import TauCeti.AlgebraicGeometry.Sites.Fpqc
 
 /-!
 # The Abel map over the nonspecial locus of a curve
@@ -22,10 +23,10 @@ Let `X` be a smooth proper geometrically connected curve over a field `k`, of ge
 `X_T = T ×ₖ X` to the class of `𝒪(D)` in `Pic(X_T) / Pic(T)`.
 
 * The points of `T` at which a relative Picard class is rank-one nonspecial form an open subset of
-  `T` (`isOpen_relativePicardNonspecialLocus`).
+  `T` (`isOpen_relativePicardRankOneNonspecialLocus`).
 * A class which is rank-one nonspecial at every point of `T` is the Abel class of exactly one
   relative effective Cartier divisor of degree `g`
-  (`existsUnique_abelMap_app_eq_of_relativePicardNonspecialLocus_eq_univ`).
+  (`existsUnique_abelMap_app_eq_of_relativePicardRankOneNonspecialLocus_eq_univ`).
 
 There is no hypothesis on `T` and no rational point on `X`. Locally on `T`, the class comes from a
 scheme of finite type over `k`, over which the pushforward of a nonspecial line bundle has a
@@ -87,15 +88,15 @@ pullback of `D₀`. -/
 private theorem exists_chart_of_isNoetherianRing
     {R : Type u} [CommRing R] [IsNoetherianRing R] {r : Spec (.of R) ⟶ Spec (.of k)}
     (x : (Pic).obj (op (Over.mk r))) {t : Spec (.of R)}
-    (ht : t ∈ relativePicardNonspecialLocus f x) :
+    (ht : t ∈ relativePicardRankOneNonspecialLocus f x) :
     ∃ (W : Over (Spec (.of k))) (c : W ⟶ Over.mk r) (D₀ : (Div).obj (op W)),
       IsOpenImmersion c.left ∧ t ∈ Set.range c.left ∧ (Pic).map c.op x = abelClass D₀ ∧
-        relativePicardNonspecialLocus f (abelClass D₀) = Set.univ ∧
+        relativePicardRankOneNonspecialLocus f (abelClass D₀) = Set.univ ∧
         ∀ {T' : Over (Spec (.of k))} (b : T' ⟶ W) (D : (Div).obj (op T')),
           abelClass D = (Pic).map b.op (abelClass D₀) → D = (Div).map b.op D₀ := by
   obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
-  have ht' := (relativePicardNonspecialLocus_mk f (T := Over.mk r) L).le ht
+  have ht' := (relativePicardRankOneNonspecialLocus_mk f (T := Over.mk r) L).le ht
   have := SmoothOfRelativeDimension.smooth 1 f
   obtain ⟨R', _, _, r', c, hc, htc, M, s, hM, hloc, hs⟩ :=
     exists_isOpenImmersion_section_of_mem_rankOneNonspecialLocus f L ht'
@@ -109,7 +110,7 @@ private theorem exists_chart_of_isNoetherianRing
   refine ⟨Over.mk r', c, D₀, hc, htc, ?_, ?_, fun {T'} b D hD ↦ ?_⟩
   · rw [hD₀, relativePicardPresheaf_map_mk, hM, Quiver.Hom.unop_op]
   · rw [hD₀]
-    exact (relativePicardNonspecialLocus_mk f (T := Over.mk r') M).trans hloc
+    exact (relativePicardRankOneNonspecialLocus_mk f (T := Over.mk r') M).trans hloc
   · rw [hD₀] at hD
     refine Subtype.ext (Subtype.ext ?_)
     have h := val_eq_comap_zeroIdealSheaf_of_abelMap_app_eq f hloc hs b D.val hD
@@ -155,20 +156,20 @@ private theorem exists_isNoetherianRing_map_eq [QuasiCompact f] [QuasiSeparated 
 divisor `D₀` of degree the genus, and every divisor with class a pullback of that of `D₀` is the
 pullback of `D₀`. -/
 private theorem exists_chart {T : Over (Spec (.of k))} (x : (Pic).obj (op T)) {t : T.left}
-    (ht : t ∈ relativePicardNonspecialLocus f x) :
+    (ht : t ∈ relativePicardRankOneNonspecialLocus f x) :
     ∃ (U : T.left.Opens) (W : Over (Spec (.of k))) (c : Over.mk (U.ι ≫ T.hom) ⟶ W)
       (D₀ : (Div).obj (op W)), t ∈ U ∧
       (Pic).map (Over.homMk U.ι : Over.mk (U.ι ≫ T.hom) ⟶ T).op x = (Pic).map c.op (abelClass D₀) ∧
-        relativePicardNonspecialLocus f (abelClass D₀) = Set.univ ∧
+        relativePicardRankOneNonspecialLocus f (abelClass D₀) = Set.univ ∧
         ∀ {T' : Over (Spec (.of k))} (b : T' ⟶ W) (D : (Div).obj (op T')),
           abelClass D = (Pic).map b.op (abelClass D₀) → D = (Div).map b.op D₀ := by
   obtain ⟨V, hV, R, _, _, r, ι₁, y, htV, hy⟩ := exists_isNoetherianRing_map_eq x t
   let TV : Over (Spec (.of k)) := Over.mk (hV.fromSpec ≫ T.hom)
   let jV : TV ⟶ T := Over.homMk hV.fromSpec
   obtain ⟨tV, htV'⟩ : t ∈ Set.range hV.fromSpec := by rwa [hV.range_fromSpec]
-  have hty : ι₁.left tV ∈ relativePicardNonspecialLocus f y := by
-    rw [← Set.mem_preimage, ← relativePicardNonspecialLocus_map, hy,
-      relativePicardNonspecialLocus_map, Set.mem_preimage]
+  have hty : ι₁.left tV ∈ relativePicardRankOneNonspecialLocus f y := by
+    rw [← Set.mem_preimage, ← relativePicardRankOneNonspecialLocus_map, hy,
+      relativePicardRankOneNonspecialLocus_map, Set.mem_preimage]
     exact htV'.symm ▸ ht
   obtain ⟨W, c, D₀, hc, htc, hcy, hlocD, huniq⟩ := exists_chart_of_isNoetherianRing y hty
   let U₁ : (Spec (.of Γ(T.left, V))).Opens := ι₁.left ⁻¹ᵁ c.left.opensRange
@@ -202,7 +203,7 @@ private theorem exists_chart {T : Over (Spec (.of k))} (x : (Pic).obj (op T)) {t
 /-- A divisor of degree the genus with nonspecial class is determined by its class. -/
 private theorem eq_of_abelClass_eq {T : Over (Spec (.of k))} {D D' : (Div).obj (op T)}
     (h : abelClass D = abelClass D')
-    (hD : relativePicardNonspecialLocus f (abelClass D) = Set.univ) : D = D' := by
+    (hD : relativePicardRankOneNonspecialLocus f (abelClass D) = Set.univ) : D = D' := by
   refine Subtype.ext (Subtype.ext (baseChangeIdealSheaf_ext_of_forall_exists f fun t ↦ ?_))
   obtain ⟨U, W, c, D₀, htU, hc, -, huniq⟩ := exists_chart (abelClass D) (hD.ge (Set.mem_univ t))
   let j : Over.mk (U.ι ≫ T.hom) ⟶ T := Over.homMk U.ι
@@ -229,7 +230,7 @@ private theorem eq_of_forall_exists_map_eq {T : Over (Spec (.of k))} {x y : (Pic
 
 /-- A nonspecial class is the class of a divisor of degree the genus, glued from the charts. -/
 private theorem exists_abelClass_eq {T : Over (Spec (.of k))} {x : (Pic).obj (op T)}
-    (hx : relativePicardNonspecialLocus f x = Set.univ) : ∃ D : (Div).obj (op T),
+    (hx : relativePicardRankOneNonspecialLocus f x = Set.univ) : ∃ D : (Div).obj (op T),
       abelClass D = x := by
   choose U W c D₀ htU hc _ _ using fun t ↦ exists_chart x (hx.ge (Set.mem_univ t))
   let T' (t : T.left) : Over (Spec (.of k)) := Over.mk ((U t).ι ≫ T.hom)
@@ -262,7 +263,7 @@ private theorem exists_abelClass_eq {T : Over (Spec (.of k))} {x : (Pic).obj (op
     · rw [hab]
       refine ((relativePicardPresheaf_map_abelMap_app f b (D t).val).symm.trans ?_).symm
       rw [← abelClass, hD, op_comp, Functor.map_comp_apply]
-    · rw [ha, relativePicardNonspecialLocus_map, hx, Set.preimage_univ]
+    · rw [ha, relativePicardRankOneNonspecialLocus_map, hx, Set.preimage_univ]
   let ψ : T.left ⟶ _ := 𝒰.glueMorphisms (fun t ↦ (φ t).left) hglue
   have hψ (t : T.left) : (U t).ι ≫ ψ = (φ t).left := 𝒰.ι_glueMorphisms _ hglue t
   let Ψ : T ⟶ _ := Over.homMk ψ (𝒰.hom_ext _ _ fun t ↦ by
@@ -284,9 +285,9 @@ geometrically connected curve over a field `k`, and let `T` be any scheme over `
 in `Pic(X_T) / Pic(T)` is rank-one nonspecial at every point of `T`, there is exactly one relative
 effective Cartier divisor on `X_T` over `T`, of degree the genus of `X`, whose Abel class is `x`.
 No rational point of `X` is needed. -/
-theorem existsUnique_abelMap_app_eq_of_relativePicardNonspecialLocus_eq_univ
+theorem existsUnique_abelMap_app_eq_of_relativePicardRankOneNonspecialLocus_eq_univ
     {T : Over (Spec (.of k))} {x : (relativePicardPresheaf f).obj (op T)}
-    (hx : relativePicardNonspecialLocus f x = Set.univ) :
+    (hx : relativePicardRankOneNonspecialLocus f x = Set.univ) :
     ∃! D : (relativeEffectiveCartierDegreeSubfunctor f (X.genus k)).toFunctor.obj (op T),
       (abelMap f).app (op T) (ULift.up D.val) = x := by
   obtain ⟨D, hD⟩ := exists_abelClass_eq hx
@@ -295,13 +296,14 @@ theorem existsUnique_abelMap_app_eq_of_relativePicardNonspecialLocus_eq_univ
 
 /-- On a smooth proper geometrically connected curve over a field, the rank-one nonspecial locus
 of a relative Picard class over any scheme is open. -/
-theorem isOpen_relativePicardNonspecialLocus {T : Over (Spec (.of k))}
-    (x : (relativePicardPresheaf f).obj (op T)) : IsOpen (relativePicardNonspecialLocus f x) := by
+theorem isOpen_relativePicardRankOneNonspecialLocus {T : Over (Spec (.of k))}
+    (x : (relativePicardPresheaf f).obj (op T)) :
+    IsOpen (relativePicardRankOneNonspecialLocus f x) := by
   refine isOpen_iff_forall_mem_open.mpr fun t ht ↦ ?_
   obtain ⟨U, W, c, D₀, htU, hc, hD₀, -⟩ := exists_chart x ht
   refine ⟨U, fun z hz ↦ ?_, U.isOpen, htU⟩
-  have h := congrArg (relativePicardNonspecialLocus f) hc
-  rw [relativePicardNonspecialLocus_map, relativePicardNonspecialLocus_map, hD₀,
+  have h := congrArg (relativePicardRankOneNonspecialLocus f) hc
+  rw [relativePicardRankOneNonspecialLocus_map, relativePicardRankOneNonspecialLocus_map, hD₀,
     Set.preimage_univ] at h
   exact h.ge (Set.mem_univ (⟨z, hz⟩ : U))
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Relative
+import TauCeti.AlgebraicGeometry.LineBundle.Zariski.Cohomology
 import TauCeti.AlgebraicGeometry.Sites.Fppf.Covering
 public import Mathlib.Algebra.Category.Grp.Colimits
 public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
@@ -13,6 +14,7 @@ public import Mathlib.Algebra.Category.Grp.Limits
 public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
 public import Mathlib.CategoryTheory.HomCongr
+public import Mathlib.CategoryTheory.ShrinkYoneda
 public import Mathlib.CategoryTheory.Sites.LeftExact
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 
@@ -92,12 +94,34 @@ def relativePicardAddPresheafForgetIso :
     NatIso.ofComponents (fun T ↦ Equiv.toIso
       (Additive.toMul (α := (relativePicardPresheaf f).obj T))) (fun _ ↦ rfl)
 
+/-- The values of the relative Picard presheaf of a morphism of schemes in universe `u` are
+`u`-small. -/
+instance small_relativePicardGrpPresheaf :
+    FunctorToTypes.Small.{u} (relativePicardGrpPresheaf f ⋙ forget GrpCat) := fun T ↦
+  small_of_surjective (β := (relativePicardPresheaf f).obj T) QuotientGroup.mk_surjective
+
 /-- The section of the additive relative Picard presheaf represented by a line-bundle class. -/
 def relativePicardAddPresheafMk (T : (Over S)ᵒᵖ)
     (a : LineBundleClass (pullback T.unop.hom f)) : (relativePicardAddPresheaf f).obj T :=
   by
     unfold relativePicardAddPresheaf
     exact Additive.ofMul (QuotientGroup.mk a)
+
+/-- `relativePicardAddPresheafForgetIso` sends the additive section represented by a line-bundle
+class to the relative Picard class of that line-bundle class. -/
+lemma relativePicardAddPresheafForgetIso_hom_app_mk (T : (Over S)ᵒᵖ)
+    (a : LineBundleClass (pullback T.unop.hom f)) :
+    (relativePicardAddPresheafForgetIso f).hom.app T (relativePicardAddPresheafMk f T a) =
+      (QuotientGroup.mk a : (relativePicardPresheaf f).obj T) :=
+  (rfl)
+
+/-- The inverse of `relativePicardAddPresheafForgetIso` sends the relative Picard class of a
+line-bundle class to the additive section it represents. -/
+lemma relativePicardAddPresheafForgetIso_inv_app_mk (T : (Over S)ᵒᵖ)
+    (a : LineBundleClass (pullback T.unop.hom f)) :
+    (relativePicardAddPresheafForgetIso f).inv.app T
+      (QuotientGroup.mk a : (relativePicardPresheaf f).obj T) = relativePicardAddPresheafMk f T a :=
+  (rfl)
 
 /-- Transport along `relativePicardAddPresheaf_eq` sends a represented additive section to the
 corresponding multiplicative class, written additively. -/

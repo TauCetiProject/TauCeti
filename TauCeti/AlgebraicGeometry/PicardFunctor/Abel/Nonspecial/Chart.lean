@@ -6,11 +6,9 @@ Authors: Kim Morrison
 module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Reduced
-public import TauCeti.AlgebraicGeometry.Curves.Genus.BaseChange
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Section
 public import TauCeti.AlgebraicGeometry.LineBundle.Fiber.Nonspecial
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Basic
-import TauCeti.AlgebraicGeometry.Cohomology.Genus.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
 import TauCeti.AlgebraicGeometry.Fibers.BaseChange
@@ -30,10 +28,7 @@ is no finiteness hypothesis on `T`, and no section of `f` is used.
 
 If `f` is proper, flat, universally open and geometrically reduced, then over a Noetherian affine
 base each point of the rank-one nonspecial locus of a line bundle has an affine open neighborhood
-with a section as above (`exists_isOpenImmersion_section_of_mem_rankOneNonspecialLocus`). On a
-smooth proper geometrically connected curve over a field, a line bundle has degree equal to the
-genus on each fibre over its rank-one nonspecial locus
-(`InvertibleSheaf.eulerDegree_fiber_eq_of_mem_rankOneNonspecialLocus`).
+with a section as above (`exists_isOpenImmersion_section_of_mem_rankOneNonspecialLocus`).
 
 This is the chart of the Picard functor by nonspecial line bundles of degree the genus, as in
 Milne's construction of the Jacobian. The Jacobian Challenge builds the same chart from the
@@ -55,7 +50,6 @@ public section
 
 open CategoryTheory Limits Opposite AlgebraicGeometry AlgebraicGeometry.Scheme.Modules
 open TauCeti.AlgebraicGeometry.Scheme.Modules
-open Module (finrank)
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -66,23 +60,6 @@ noncomputable section
 section Chart
 
 variable {X S : Scheme.{u}} (f : X ⟶ S)
-
-/-- An open neighbourhood of a point of the spectrum of a Noetherian ring `R` over `S` contains an
-open neighbourhood of that point which is the spectrum of a Noetherian ring over `S`. -/
-private theorem exists_isOpenImmersion_forall_mem {R : Type u} [CommRing R] [IsNoetherianRing R]
-    (r : Spec (.of R) ⟶ S) {O : (Spec (.of R)).Opens} {t : Spec (.of R)} (htO : t ∈ O) :
-    ∃ (R' : Type u) (_ : CommRing R') (_ : IsNoetherianRing R') (r' : Spec (.of R') ⟶ S)
-      (c : Over.mk r' ⟶ Over.mk r), IsOpenImmersion c.left ∧ t ∈ Set.range c.left ∧
-        ∀ p, c.left p ∈ O := by
-  obtain ⟨V, hV, htV, hVO⟩ := exists_isAffineOpen_mem_and_subset htO
-  refine ⟨Γ(Spec (.of R), V), inferInstance, IsLocallyNoetherian.component_noetherian ⟨V, hV⟩,
-    hV.fromSpec ≫ r, Over.homMk hV.fromSpec, ?_, ?_, fun p ↦ hVO ?_⟩
-  · simp only [Over.homMk_left]
-    infer_instance
-  · simp only [Over.homMk_left, hV.range_fromSpec]
-    exact htV
-  · simp only [Over.homMk_left]
-    exact hV.range_fromSpec.le ⟨p, rfl⟩
 
 /-- Near a point of the rank-one nonspecial locus, there is an affine open neighborhood on which
 the zeroth fibre cohomology has dimension at most one and the first fibre cohomology vanishes. -/
@@ -104,11 +81,14 @@ private theorem exists_isOpenImmersion_forall_lt_two_and_subsingleton [IsProper 
   obtain ⟨O, htO, hO⟩ :=
     L.exists_opens_fiberCohomologyFinrank_lt_two_and_subsingleton_cohomology_one_fiber
       (R := R) ht
-  obtain ⟨R', _, _, r', c, hc, htc, hcO⟩ := exists_isOpenImmersion_forall_mem r htO
+  obtain ⟨R', j, hj, htj, hjO⟩ := Scheme.exists_affine_mem_range_and_range_subset htO
+  have : IsNoetherianRing R' :=
+    isLocallyNoetherian_Spec.mp (isLocallyNoetherian_of_isOpenImmersion j)
+  let c : Over.mk (j ≫ r) ⟶ Over.mk r := Over.homMk j
   have H := Over.isPullback_pullback_map_left f c
-  exact ⟨R', inferInstance, inferInstance, r', c, hc, htc, fun p ↦
-    ⟨(H.fiberCohomologyFinrank_baseChange L.obj 0 p).trans_lt (hO _ (hcO p)).1,
-      (H.subsingleton_cohomology_fiber_baseChange_iff L.obj 1 p).mpr (hO _ (hcO p)).2⟩⟩
+  exact ⟨R', inferInstance, inferInstance, j ≫ r, c, hj, htj, fun p ↦
+    ⟨(H.fiberCohomologyFinrank_baseChange L.obj 0 p).trans_lt (hO _ (hjO ⟨p, rfl⟩)).1,
+      (H.subsingleton_cohomology_fiber_baseChange_iff L.obj 1 p).mpr (hO _ (hjO ⟨p, rfl⟩)).2⟩⟩
 
 variable [IsProper f] [Flat f] [UniversallyOpen f] [GeometricallyReduced f]
 
@@ -134,20 +114,24 @@ private theorem exists_isOpenImmersion_section_of_forall_lt_two_and_subsingleton
   have : IsProper (pullback r f ↘ Spec (.of R)) := inferInstanceAs (IsProper (pullback.fst r f))
   have : Flat (pullback r f ↘ Spec (.of R)) := inferInstanceAs (Flat (pullback.fst r f))
   have ht' := ((InvertibleSheaf.mem_rankOneNonspecialLocus_iff _ _ _).mp ht).1
-  obtain ⟨s, hs⟩ := InvertibleSheaf.exists_pullbackSections_fiberι_ne_zero (R := R)
-    (X := pullback r f) (L := L) (fun p ↦ (hL p).2) (p := t) (ht'.symm ▸ one_pos)
+  obtain ⟨s, hs⟩ :=
+    InvertibleSheaf.exists_pullbackSections_fiberι_ne_zero_of_subsingleton_cohomology_one_fiber
+      (R := R) (X := pullback r f) (L := L) (fun p ↦ (hL p).2) (p := t) (ht'.symm ▸ one_pos)
   obtain ⟨V, -, htV, hnz⟩ := L.exists_isAffineOpen_forall_pullbackSections_fiberι_ne_zero
     (pullback.fst r f) (pullback.fst r f).isOpenMap hs
-  obtain ⟨R', _, _, r', c, hc, htc, hcV⟩ := exists_isOpenImmersion_forall_mem r (O := V) htV
+  obtain ⟨R', j, hj, htj, hjV⟩ := Scheme.exists_affine_mem_range_and_range_subset (U := V) htV
+  have : IsNoetherianRing R' :=
+    isLocallyNoetherian_Spec.mp (isLocallyNoetherian_of_isOpenImmersion j)
+  let c : Over.mk (j ≫ r) ⟶ Over.mk r := Over.homMk j
   have H := Over.isPullback_pullback_map_left f c
-  refine ⟨R', inferInstance, inferInstance, r', c, hc, htc,
+  refine ⟨R', inferInstance, inferInstance, j ≫ r, c, hj, htj,
     ((Over.pullback f).map c).left.pullbackSections L.obj ⊤ s, ?_, fun p ↦ ?_⟩
   · refine (InvertibleSheaf.rankOneNonspecialLocus_pullback H L).trans
       (Set.eq_univ_of_forall fun p ↦ ?_)
     rw [Set.mem_preimage, InvertibleSheaf.mem_rankOneNonspecialLocus_iff]
     exact ⟨le_antisymm (Nat.lt_succ_iff.mp (hL _).1)
-      (L.fiberCohomologyFinrank_zero_pos_of_ne_zero (hnz _ (hcV p))), (hL _).2⟩
-  · exact (L.pullbackSections_fiberι_ne_zero_iff_of_isPullback _ H s p).mpr (hnz _ (hcV p))
+      (L.fiberCohomologyFinrank_zero_pos_of_ne_zero (hnz _ (hjV ⟨p, rfl⟩))), (hL _).2⟩
+  · exact (L.pullbackSections_fiberι_ne_zero_iff_of_isPullback _ H s p).mpr (hnz _ (hjV ⟨p, rfl⟩))
 
 /-- Let `f` be proper, flat, universally open and geometrically reduced. Over a Noetherian affine
 base, each point of the rank-one nonspecial locus of a line bundle has an affine open neighborhood
@@ -261,54 +245,6 @@ theorem val_eq_comap_zeroIdealSheaf_of_abelMap_app_eq {T : Over S} (b : T ⟶ Ov
     rw [hn, LineBundleClass.pullback_mul] at h1
     exact eq_inv_of_mul_eq_one_left h1
 end
-end
-noncomputable section
-variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
-  [IsProper (X ↘ Spec (.of k))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))]
-  [GeometricallyConnected (X ↘ Spec (.of k))]
-
-local notation "f" => (X ↘ Spec (CommRingCat.of k))
-
-/-- On a smooth proper geometrically connected curve over a field, a line bundle has degree equal
-to the genus on each residue fibre over its rank-one nonspecial locus. -/
-theorem InvertibleSheaf.eulerDegree_fiber_eq_of_mem_rankOneNonspecialLocus
-    {T : Over (Spec (.of k))} (L : InvertibleSheaf (Limits.pullback T.hom f)) {t : T.left}
-    (ht : t ∈ L.rankOneNonspecialLocus (pullback.fst T.hom f)) :
-    letI := (pullback.fst T.hom f).fiberOverSpecResidueField t
-    ((InvertibleSheaf.pullback ((pullback.fst T.hom f).fiberι t)).obj L).eulerDegree
-      (T.left.residueField t) = X.genus k := by
-  let π := pullback.fst T.hom f
-  let K := T.left.residueField t
-  let _ : (π.fiber t).Over (Spec (.of K)) := π.fiberOverSpecResidueField t
-  let _ : Algebra k K :=
-    (Spec.preimage (T.left.fromSpecResidueField t ≫ T.hom)).hom.toAlgebra
-  have hmap : Spec.algebraMap k K = T.left.fromSpecResidueField t ≫ T.hom := Spec.map_preimage _
-  have H : IsPullback (π.fiberι t ≫ pullback.snd T.hom f) (π.fiber t ↘ Spec (.of K)) f
-      (Spec.algebraMap k K) := by
-    rw [hmap]
-    exact (IsPullback.of_hasPullback π (T.left.fromSpecResidueField t)).paste_horiz
-      (IsPullback.of_hasPullback T.hom f).flip
-  have : IsProper (π.fiber t ↘ Spec (.of K)) := MorphismProperty.of_isPullback H inferInstance
-  have : SmoothOfRelativeDimension 1 (π.fiber t ↘ Spec (.of K)) :=
-    MorphismProperty.of_isPullback H inferInstance
-  have : GeometricallyConnected (π.fiber t ↘ Spec (.of K)) :=
-    MorphismProperty.of_isPullback H inferInstance
-  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
-  have : QuasiSeparatedSpace X := quasiSeparatedSpace_of_quasiSeparated f
-  have hg := finrank_cohomology_trivial_eq_of_isPullback (k := k) (K := K) (X := X)
-    (Y := π.fiber t) H 1
-  rw [InvertibleSheaf.mem_rankOneNonspecialLocus_iff] at ht
-  have h0 : finrank K (Cohomology ((InvertibleSheaf.pullback (π.fiberι t)).obj L).obj 0) = 1 := by
-    rw [InvertibleSheaf.pullback_obj_obj]
-    exact (Scheme.Modules.fiberCohomologyFinrank_def L.obj π 0 t).symm.trans ht.1
-  have h1 : finrank K (Cohomology ((InvertibleSheaf.pullback (π.fiberι t)).obj L).obj 1) = 0 := by
-    rw [InvertibleSheaf.pullback_obj_obj]
-    have := ht.2
-    exact Module.finrank_zero_of_subsingleton
-  have ht0 := finrank_cohomology_zero_trivial_eq_one_of_geometricallyIntegral K (X := π.fiber t)
-  refine (InvertibleSheaf.eulerDegree_eq_finrank_sub K _).trans ?_
-  rw [h0, h1, ht0, Scheme.genus_def, hg]
-  omega
 
 end
 

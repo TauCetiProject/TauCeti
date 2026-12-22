@@ -36,7 +36,8 @@ that `S = Spec R` with `R` Noetherian and that `f` is proper and flat.
 * Near a point of the locus, the fibre `H⁰` has dimension at most one and the fibre `H¹` vanishes
   (`exists_opens_fiberCohomologyFinrank_lt_two_and_subsingleton_cohomology_one_fiber`).
 * If the fibre `H¹` vanishes everywhere, then a fibre with a nonzero section has one which extends
-  to `X` (`InvertibleSheaf.exists_pullbackSections_fiberι_ne_zero`).
+  to `X`
+  (`InvertibleSheaf.exists_pullbackSections_fiberι_ne_zero_of_subsingleton_cohomology_one_fiber`).
 * If the locus is all of `S`, then a global section `s` of `L` which is nonzero on every fibre
   spans the global sections of `L` after every base change `Spec A ⟶ Spec R`
   (`InvertibleSheaf.exists_eq_base_smul_pullbackSections`). Consequently all sections of the base
@@ -277,7 +278,7 @@ variable {L} in
 /-- If the first cohomology of a line bundle vanishes on every residue fibre of a proper flat family
 over a Noetherian ring, then a fibre on which the line bundle has a nonzero section has a nonzero
 section which extends to the whole family. -/
-theorem exists_pullbackSections_fiberι_ne_zero
+theorem exists_pullbackSections_fiberι_ne_zero_of_subsingleton_cohomology_one_fiber
     (hL : ∀ p : Spec (.of R), Subsingleton
       (Cohomology ((Scheme.Modules.pullback ((X ↘ Spec (.of R)).fiberι p)).obj L.obj) 1))
     {p : Spec (.of R)} (hp : 0 < fiberCohomologyFinrank L.obj (X ↘ Spec (.of R)) 0 p) :

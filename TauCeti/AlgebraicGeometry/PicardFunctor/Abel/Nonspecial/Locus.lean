@@ -17,8 +17,8 @@ of its global sections on the residue fibres of `X_T` over `T` nor the vanishing
 cohomology. So the set of points `t` of `T` at which a line bundle representing `x` has a
 one-dimensional space of global sections and vanishing first cohomology on the fibre `X_t` only
 depends on `x`. This is the rank-one nonspecial locus of `x`
-(`relativePicardNonspecialLocus`), and it commutes with every base change
-(`relativePicardNonspecialLocus_map`).
+(`relativePicardRankOneNonspecialLocus`), and it commutes with every base change
+(`relativePicardRankOneNonspecialLocus_map`).
 
 ## References
 
@@ -40,8 +40,8 @@ variable {X S : Scheme.{u}} (f : X ⟶ S)
 /-- The rank-one nonspecial locus of a relative Picard class `x` over `T`: the points `t` of `T`
 at which a line bundle on `X_T` representing `x` has a one-dimensional space of global sections
 and vanishing first cohomology on the residue fibre `X_t`. It does not depend on the
-representative, by `relativePicardNonspecialLocus_mk`. -/
-def relativePicardNonspecialLocus {T : Over S} (x : (relativePicardPresheaf f).obj (op T)) :
+representative, by `relativePicardRankOneNonspecialLocus_mk`. -/
+def relativePicardRankOneNonspecialLocus {T : Over S} (x : (relativePicardPresheaf f).obj (op T)) :
     Set T.left :=
   {t | ∃ L : InvertibleSheaf (pullback T.hom f),
     (QuotientGroup.mk (LineBundleClass.mk L) : (relativePicardPresheaf f).obj (op T)) = x ∧
@@ -50,8 +50,9 @@ def relativePicardNonspecialLocus {T : Over S} (x : (relativePicardPresheaf f).o
 /-- The rank-one nonspecial locus of the relative Picard class of a line bundle is the rank-one
 nonspecial locus of that line bundle. -/
 @[simp]
-theorem relativePicardNonspecialLocus_mk {T : Over S} (L : InvertibleSheaf (pullback T.hom f)) :
-    relativePicardNonspecialLocus f (T := T)
+theorem relativePicardRankOneNonspecialLocus_mk {T : Over S}
+    (L : InvertibleSheaf (pullback T.hom f)) :
+    relativePicardRankOneNonspecialLocus f (T := T)
       (QuotientGroup.mk (LineBundleClass.mk L) : (relativePicardPresheaf f).obj (op T)) =
       L.rankOneNonspecialLocus (pullback.fst T.hom f) := by
   ext t
@@ -65,17 +66,18 @@ theorem relativePicardNonspecialLocus_mk {T : Over S} (L : InvertibleSheaf (pull
 
 /-- The rank-one nonspecial locus of the pullback of a relative Picard class is the inverse image
 of its rank-one nonspecial locus. -/
-theorem relativePicardNonspecialLocus_map [QuasiCompact f] [QuasiSeparated f] {T T' : Over S}
+@[simp]
+theorem relativePicardRankOneNonspecialLocus_map [QuasiCompact f] [QuasiSeparated f] {T T' : Over S}
     (φ : T' ⟶ T) (x : (relativePicardPresheaf f).obj (op T)) :
-    relativePicardNonspecialLocus f ((relativePicardPresheaf f).map φ.op x) =
-      φ.left ⁻¹' relativePicardNonspecialLocus f x := by
+    relativePicardRankOneNonspecialLocus f ((relativePicardPresheaf f).map φ.op x) =
+      φ.left ⁻¹' relativePicardRankOneNonspecialLocus f x := by
   obtain ⟨a, rfl⟩ := QuotientGroup.mk_surjective x
   obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
   rw [relativePicardPresheaf_map_mk, LineBundleClass.pullback_mk]
-  exact (relativePicardNonspecialLocus_mk f _).trans
+  exact (relativePicardRankOneNonspecialLocus_mk f _).trans
     ((InvertibleSheaf.rankOneNonspecialLocus_pullback
       (Over.isPullback_pullback_map_left f φ) L).trans
-        (congrArg (φ.left ⁻¹' ·) (relativePicardNonspecialLocus_mk f L).symm))
+        (congrArg (φ.left ⁻¹' ·) (relativePicardRankOneNonspecialLocus_mk f L).symm))
 
 end
 

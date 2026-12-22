@@ -10,7 +10,6 @@ public import Mathlib.FieldTheory.IsSepClosed
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Abel.Nonspecial.Representability
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Decomposition
-import TauCeti.AlgebraicGeometry.LineBundle.Zariski.Cohomology
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.DensePoints
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
@@ -68,16 +67,6 @@ universe u
 
 noncomputable section
 
-section Presheaf
-
-variable {X S : Scheme.{u}} (f : X ⟶ S)
-
-private theorem small_relativePicardGrpPresheaf :
-    FunctorToTypes.Small.{u} (relativePicardGrpPresheaf f ⋙ forget GrpCat) := fun T ↦
-  small_of_surjective (β := (relativePicardPresheaf f).obj T) QuotientGroup.mk_surjective
-
-end Presheaf
-
 section Curve
 
 variable (k : Type u) [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))]
@@ -93,14 +82,14 @@ private theorem exists_opens_chart {T : Over (Spec (.of k))}
       (∃ b : W ⟶ nonspecialDivisorScheme k X, (relativePicardPresheaf f).map a.op x =
         (relativePicardPresheaf f).map b.op (nonspecialDivisorClass k X)) ↔
           Set.range a.left ⊆ U := by
-  refine ⟨⟨_, isOpen_relativePicardNonspecialLocus x⟩, fun W a ↦ ?_⟩
-  have h : Set.range a.left ⊆ relativePicardNonspecialLocus f x ↔
-      relativePicardNonspecialLocus f ((relativePicardPresheaf f).map a.op x) = Set.univ := by
-    rw [relativePicardNonspecialLocus_map, Set.preimage_eq_univ_iff]
+  refine ⟨⟨_, isOpen_relativePicardRankOneNonspecialLocus x⟩, fun W a ↦ ?_⟩
+  have h : Set.range a.left ⊆ relativePicardRankOneNonspecialLocus f x ↔
+      relativePicardRankOneNonspecialLocus f ((relativePicardPresheaf f).map a.op x) =
+        Set.univ := by
+    rw [relativePicardRankOneNonspecialLocus_map, Set.preimage_eq_univ_iff]
   refine Iff.trans ⟨?_, fun hx ↦ ?_⟩ h.symm
   · rintro ⟨b, hb⟩
-    rw [hb, relativePicardNonspecialLocus_map, relativePicardNonspecialLocus_nonspecialDivisorClass,
-      Set.preimage_univ]
+    simp [hb]
   · exact (exists_map_nonspecialDivisorClass_eq k X hx).imp fun _ h ↦ h.symm
 
 /-- Every field-valued class has a translate by a class over the base in the open chart. -/
@@ -129,9 +118,9 @@ private theorem exists_translate_chart [IsSepClosed k] (K : Type u) [Field K]
     rw [LineBundleClass.pullback_comp]
     congr 2
     simp
-  have hloc : relativePicardNonspecialLocus f (T := Over.mk (Spec.map φ))
+  have hloc : relativePicardRankOneNonspecialLocus f (T := Over.mk (Spec.map φ))
       (QuotientGroup.mk (LineBundleClass.mk N)) = Set.univ :=
-    (relativePicardNonspecialLocus_mk f (T := Over.mk (Spec.map φ)) N).trans
+    (relativePicardRankOneNonspecialLocus_mk f (T := Over.mk (Spec.map φ)) N).trans
       (N.rankOneNonspecialLocus_eq_univ_of_field h₀ h₁)
   obtain ⟨b, hb⟩ := exists_map_nonspecialDivisorClass_eq k X hloc
   refine ⟨g, b, ?_⟩
@@ -169,7 +158,6 @@ private theorem isSheaf_groupPresheaf [IsSepClosed k] :
 /-- **A smooth proper geometrically connected curve over a separably closed field has a Picard
 scheme.** The relative Picard fppf sheaf is representable, in every genus. -/
 instance hasPicardScheme_of_isSepClosed [IsSepClosed k] : HasPicardScheme f := by
-  have := small_relativePicardGrpPresheaf f
   have hrep : (relativePicardGrpPresheaf f ⋙ forget GrpCat).IsRepresentable :=
     Scheme.LocalRepresentability.isRepresentable_of_translates (relativePicardGrpPresheaf f)
       (isSheaf_groupPresheaf k X) (A := nonspecialDivisorScheme k X) (nonspecialDivisorClass k X)
