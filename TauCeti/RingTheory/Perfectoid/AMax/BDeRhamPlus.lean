@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.Perfectoid.BDeRham.CompletionEquiv
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Map
 
 import TauCeti.Algebra.Divisibility.Hom
+import TauCeti.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.Perfectoid.AMax.Reduction
 
 /-!
@@ -106,21 +107,15 @@ theorem ringHom_ext_of_isHausdorff {T : Type*} [CommRing T] (I : Ideal T) [IsHau
     (hξ : g₁ (algebraMap (WittVector p S) (BMaxPlus p ε) (xi p ε)) ∈ I)
     (h : ∀ a, g₁ (algebraMap (WittVector p S) (BMaxPlus p ε) a) =
       g₂ (algebraMap (WittVector p S) (BMaxPlus p ε) a)) : g₁ = g₂ := by
-  have h' (x : Localization.Away (p : WittVector p S)) :
-      g₁ (ofInvertP p ε x) = g₂ (ofInvertP p ε x) :=
-    RingHom.congr_fun (IsLocalization.ringHom_ext (Submonoid.powers (p : WittVector p S))
-      (j := g₁.comp (ofInvertP p ε).toRingHom) (k := g₂.comp (ofInvertP p ε).toRingHom)
-      (RingHom.ext fun a ↦ by simpa using h a)) x
-  ext y
-  refine sub_eq_zero.mp <| IsHausdorff.haus ‹_› _ fun n ↦ ?_
-  rw [SModEq.zero, smul_eq_mul, mul_top]
-  refine mem_of_dvd _ ?_ (pow_mem_pow hξ n)
+  have hle (g : BMaxPlus p ε →+* T) (hg : g (algebraMap _ _ (xi p ε)) ∈ I) :
+      span {algebraMap (WittVector p S) (BMaxPlus p ε) (xi p ε)} ≤ I.comap g := by
+    rwa [span_singleton_le_iff_mem, mem_comap]
+  refine IsHausdorff.ringHom_ext_of_forall_exists_sub_mem_pow (ι := (ofInvertP p ε).toRingHom)
+    (fun n y ↦ ?_) (hle g₁ hξ) (hle g₂ (h _ ▸ hξ)) <|
+      IsLocalization.ringHom_ext (Submonoid.powers (p : WittVector p S))
+        (RingHom.ext fun a ↦ by simpa using h a)
   obtain ⟨x, hx⟩ := exists_xi_pow_dvd_sub_ofInvertP p ε n y
-  have h₁ := map_dvd g₁ hx
-  have h₂ := map_dvd g₂ hx
-  rw [map_pow, map_sub] at h₁ h₂
-  rw [← h, ← h'] at h₂
-  simpa using dvd_sub h₁ h₂
+  exact ⟨x, by rwa [span_singleton_pow, mem_span_singleton]⟩
 
 end General
 
@@ -165,17 +160,21 @@ theorem xi_pow_dvd_ofInvertP_iff {n : ℕ} {x : Localization.Away (p : WittVecto
 
 /-- `B_dR⁺` is the `ξ`-adic completion of `B⁺_max`. -/
 noncomputable def bDeRhamPlusEquiv : BDeRhamPlus A p ≃+*
-    AdicCompletion (span {ofInvertP p ε (algebraMap _ _ (xi p ε))}) (BMaxPlus p ε) :=
-  (ofInvertP p ε).bDeRhamPlusEquiv (ker_fontaineThetaInvertP_eq_span A p hker)
+    AdicCompletion (span {algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) (xi p ε)})
+      (BMaxPlus p ε) :=
+  ((ofInvertP p ε).bDeRhamPlusEquiv (ker_fontaineThetaInvertP_eq_span A p hker)
     (fun y ↦ by simpa using exists_xi_pow_dvd_sub_ofInvertP p ε 1 y)
-    fun _ _ h ↦ (xi_pow_dvd_ofInvertP_iff p hξ hker).mp (by simpa using h)
+    fun _ _ h ↦ (xi_pow_dvd_ofInvertP_iff p hξ hker).mp (by simpa using h)).trans
+    (AdicCompletion.congrₐ (R := BMaxPlus p ε) AlgEquiv.refl (by simp [map_span])).toRingEquiv
 
 /-- The isomorphism `bDeRhamPlusEquiv` extends the map `W(A♭)[1/p] → B⁺_max`. -/
 @[simp]
 theorem bDeRhamPlusEquiv_of (x : Localization.Away (p : WittVector p (PreTilt A p))) :
     bDeRhamPlusEquiv p hξ hker (AdicCompletion.of (RingHom.ker (fontaineThetaInvertP A p)) _ x) =
-      AdicCompletion.of _ _ (ofInvertP p ε x) :=
-  AlgHom.bDeRhamPlusEquiv_of ..
+      AdicCompletion.of _ _ (ofInvertP p ε x) := by
+  refine (RingEquiv.trans_apply _ _ _).trans ?_
+  rw [AlgHom.bDeRhamPlusEquiv_of]
+  exact AdicCompletion.congrₐ_of ..
 
 /-- The map `B⁺_max → B_dR⁺`. -/
 noncomputable def toBDeRhamPlus : BMaxPlus p ε →+* BDeRhamPlus A p :=
@@ -186,6 +185,15 @@ noncomputable def toBDeRhamPlus : BMaxPlus p ε →+* BDeRhamPlus A p :=
 theorem bDeRhamPlusEquiv_toBDeRhamPlus (y : BMaxPlus p ε) :
     bDeRhamPlusEquiv p hξ hker (toBDeRhamPlus p hξ hker y) = AdicCompletion.of _ _ y :=
   (bDeRhamPlusEquiv p hξ hker).apply_symm_apply _
+
+/-- The map `B⁺_max → B_dR⁺` extends `W(A♭)[1/p] → B_dR⁺`. -/
+@[simp]
+theorem toBDeRhamPlus_ofInvertP (x : Localization.Away (p : WittVector p (PreTilt A p))) :
+    toBDeRhamPlus p hξ hker (ofInvertP p ε x) =
+      algebraMap (Localization.Away (p : WittVector p (PreTilt A p))) (BDeRhamPlus A p) x := by
+  apply (bDeRhamPlusEquiv p hξ hker).injective
+  rw [bDeRhamPlusEquiv_toBDeRhamPlus]
+  exact (bDeRhamPlusEquiv_of p hξ hker x).symm
 
 /-- The map `B⁺_max → B_dR⁺` extends `W(A♭) → B_dR⁺`. -/
 @[simp]
@@ -202,14 +210,14 @@ theorem toBDeRhamPlus_xi_pow_dvd_iff {n : ℕ} {y : BMaxPlus p ε} :
   refine ⟨fun h ↦ ?_, fun h ↦ by simpa using map_dvd (toBDeRhamPlus p hξ hker) h⟩
   obtain ⟨z, hz⟩ := h
   have hz' := congrArg (fun x ↦ AdicCompletion.evalₐ _ n (bDeRhamPlusEquiv p hξ hker x)) hz
-  have h₀ : Ideal.Quotient.mk (span {ofInvertP p ε (algebraMap _ _ (xi p ε))} ^ n)
+  have h₀ : Ideal.Quotient.mk
+      (span {algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) (xi p ε)} ^ n)
       (algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) (xi p ε)) ^ n = 0 := by
-    rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem, ← (ofInvertP p ε).commutes]
+    rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
     exact pow_mem_pow (mem_span_singleton_self _) n
   simp only [map_mul, map_pow, ← toBDeRhamPlus_algebraMap p hξ hker,
     bDeRhamPlusEquiv_toBDeRhamPlus, AdicCompletion.evalₐ_of, h₀, zero_mul] at hz'
-  rwa [Ideal.Quotient.eq_zero_iff_mem, span_singleton_pow, mem_span_singleton,
-    AlgHom.commutes] at hz'
+  rwa [Ideal.Quotient.eq_zero_iff_mem, span_singleton_pow, mem_span_singleton] at hz'
 
 /-- The map `B⁺_max → B_dR⁺` is injective. -/
 theorem toBDeRhamPlus_injective : Function.Injective (toBDeRhamPlus p hξ hker) :=
