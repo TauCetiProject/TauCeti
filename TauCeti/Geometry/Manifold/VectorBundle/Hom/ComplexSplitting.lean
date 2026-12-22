@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Splitting
+import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
 import TauCeti.Topology.VectorBundle.RestrictScalars
 
 /-!
@@ -23,8 +24,8 @@ complex vector bundles splits smoothly
 
 A smooth real linear inverse `r` exists by `ContMDiff.exists_contMDiff_clm_bundle_rightInverse` and
 `ContMDiff.exists_contMDiff_clm_bundle_leftInverse`. Its complex linear part
-`w ↦ ½ (r w - i • r (i • w))` is smooth, and it is still an inverse because `Φ` commutes with
-multiplication by `i`.
+`w ↦ ½ (r w - i • r (i • w))` (`ContinuousLinearMap.complexLinearPart`) is smooth, and it is still
+an inverse because `Φ` commutes with multiplication by `i`.
 -/
 
 public noncomputable section
@@ -49,49 +50,16 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimens
   [∀ x, TopologicalSpace (W x)] [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
   [FiberBundle G W] [VectorBundle ℝ G W] [VectorBundle ℂ G W]
 
-section Fibre
-
-variable {X Y : Type*} [AddCommGroup X] [Module ℝ X] [Module ℂ X] [IsScalarTower ℝ ℂ X]
-  [TopologicalSpace X] [ContinuousConstSMul ℂ X]
-  [AddCommGroup Y] [Module ℝ Y] [Module ℂ Y] [IsScalarTower ℝ ℂ Y] [TopologicalSpace Y]
-  [IsTopologicalAddGroup Y] [ContinuousConstSMul ℂ Y] [ContinuousConstSMul ℝ Y]
-
-/-- The complex linear part `x ↦ ½ (r x - i • r (i • x))` of a real linear map `r`. -/
-private def complexPart (r : X →L[ℝ] Y) : X →L[ℂ] Y where
-  toFun x := (2⁻¹ : ℝ) • (r x - Complex.I • r (Complex.I • x))
-  map_add' x y := by simp only [smul_add, map_add]; module
-  map_smul' z x := by
-    have hz (x : X) : z • x = z.re • x + z.im • Complex.I • x := by
-      rw [← algebraMap_smul ℂ z.re, ← algebraMap_smul ℂ z.im, smul_smul, ← add_smul]
-      simp
-    have hz' (y : Y) : z • y = z.re • y + z.im • Complex.I • y := by
-      rw [← algebraMap_smul ℂ z.re, ← algebraMap_smul ℂ z.im, smul_smul, ← add_smul]
-      simp
-    have hI : Complex.I • z • x = z.re • Complex.I • x - z.im • x := by
-      rw [smul_comm, hz, smul_smul Complex.I, Complex.I_mul_I, neg_one_smul]
-      module
-    rw [hI, hz, RingHom.id_apply, hz']
-    simp only [map_add, map_sub, map_smul, smul_sub, smul_comm Complex.I (_ : ℝ),
-      smul_smul Complex.I Complex.I, Complex.I_mul_I, neg_one_smul]
-    module
-  cont := by fun_prop
-
-private theorem complexPart_apply (r : X →L[ℝ] Y) (x : X) :
-    complexPart r x = (2⁻¹ : ℝ) • (r x - Complex.I • r (Complex.I • x)) :=
-  rfl
-
-end Fibre
-
 omit [FiniteDimensional ℝ EB] [IsManifold I ∞ B] [T2Space B] [SigmaCompactSpace B]
   [FiniteDimensional ℝ F] [FiniteDimensional ℝ G] in
 /-- The complex linear parts of a smooth family of real linear maps form a smooth family. -/
-private theorem contMDiff_complexPart [∀ x, ContinuousConstSMul ℂ (V x)]
+private theorem contMDiff_complexLinearPart [∀ x, ContinuousConstSMul ℂ (V x)]
     [∀ x, ContinuousConstSMul ℂ (W x)] {n : ℕ∞} {r : ∀ x, V x →L[ℝ] W x}
     (hr : ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x (r x))) :
     ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] G)) n
       (fun x ↦ TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
-        ((complexPart (r x)).restrictScalars ℝ)) := by
+        ((r x).complexLinearPart.restrictScalars ℝ)) := by
   -- Multiplication by `i` on `V` and on `W` are smooth families of endomorphisms.
   have hV := contMDiffOn_univ.1 (TauCeti.Manifold.contMDiffOn_hom_const_smul (I := I) (n := n)
     Complex.I (TauCeti.contMDiff_id_endomorphism (𝕜 := ℝ) (F₁ := F) (V := V) (I := I)).contMDiffOn)
@@ -99,7 +67,7 @@ private theorem contMDiff_complexPart [∀ x, ContinuousConstSMul ℂ (V x)]
     Complex.I (hr.clm_bundle_comp hV).contMDiffOn)
   refine ((hr.sub_section hW).const_smul_section (a := (2⁻¹ : ℝ))).congr fun x ↦ ?_
   refine congrArg (TotalSpace.mk x) (ContinuousLinearMap.ext fun v ↦ ?_)
-  simp [complexPart_apply]
+  simp
 
 /-- **Smooth complex linear right inverses.** A smooth bundle map between complex vector bundles
 of finite rank over a real manifold that is complex linear and surjective in every fibre has a
@@ -128,9 +96,10 @@ theorem ContMDiff.exists_contMDiff_clm_bundle_complexRightInverse {n : ℕ∞}
       (LinearMap.range_eq_top.2 (h x))
     exact ⟨s.toContinuousLinearMap, fun v ↦ LinearMap.congr_fun hs v⟩
   obtain ⟨s, hs, hps⟩ := hp.exists_contMDiff_clm_bundle_rightInverse hR
-  refine ⟨fun x ↦ complexPart (s x), contMDiff_complexPart hs, fun x v ↦ ?_⟩
+  refine ⟨fun x ↦ (s x).complexLinearPart, contMDiff_complexLinearPart hs, fun x v ↦ ?_⟩
   have h' (v : W x) : p x (s x v) = v := DFunLike.congr_fun (hps x) v
-  rw [complexPart_apply, ← ContinuousLinearMap.coe_restrictScalars' (R := ℝ), map_smul, map_sub,
+  rw [ContinuousLinearMap.complexLinearPart_apply,
+    ← ContinuousLinearMap.coe_restrictScalars' (R := ℝ), map_smul, map_sub,
     ContinuousLinearMap.coe_restrictScalars', map_smul, h', h', smul_smul, Complex.I_mul_I]
   module
 
@@ -159,9 +128,10 @@ theorem ContMDiff.exists_contMDiff_clm_bundle_complexLeftInverse {n : ℕ∞}
       (LinearMap.ker_eq_bot.2 (h x))
     exact ⟨r.toContinuousLinearMap, fun v ↦ LinearMap.congr_fun hr v⟩
   obtain ⟨r, hr, hri⟩ := hi.exists_contMDiff_clm_bundle_leftInverse hL
-  refine ⟨fun x ↦ complexPart (r x), contMDiff_complexPart hr, fun x v ↦ ?_⟩
+  refine ⟨fun x ↦ (r x).complexLinearPart, contMDiff_complexLinearPart hr, fun x v ↦ ?_⟩
   have h' (v : V x) : r x (i x v) = v := DFunLike.congr_fun (hri x) v
-  rw [complexPart_apply, ← map_smul (i x), h', h', smul_smul, Complex.I_mul_I]
+  rw [ContinuousLinearMap.complexLinearPart_apply, ← map_smul (i x), h', h', smul_smul,
+    Complex.I_mul_I]
   module
 
 /-- **Smooth complex linear splittings of short exact sequences.** A short exact sequence

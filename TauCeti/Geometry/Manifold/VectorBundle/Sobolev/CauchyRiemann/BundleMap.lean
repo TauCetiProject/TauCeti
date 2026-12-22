@@ -5,7 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Transport
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Atlas
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Fredholm
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.HigherOrder.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Complex
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
 
 /-!
@@ -32,6 +38,8 @@ bundle atlas `A` of `V`, through `A.ofBaseSet h`.
 
 ## Main results
 
+* `TauCeti.mem_zeroOneSobolevSections_of_comp`: complex linear maps preserve Sobolev
+  `(0,1)`-forms.
 * `TauCeti.chartValueL_zeroOneBundleMapL_ae_coord`: the one-form of the image is `Φ ∘ θ`.
 * `TauCeti.IsRealCauchyRiemannOperator.zeroOneBundleMapL_comp_sobolevSuccL`: bundle maps that
   intertwine two operators on `C¹` sections intertwine their realizations.
@@ -68,6 +76,31 @@ local instance instVectorBundleRealBundleMapV : VectorBundle ℝ F V :=
 local instance instVectorBundleRealBundleMapW : VectorBundle ℝ G W :=
   VectorBundle.restrictScalars ℝ ℂ G W
 
+/-! ### Sobolev `(0,1)`-forms -/
+
+section
+
+variable (μ : Measure ℂ) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ)
+
+omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
+/-- **Complex linear maps preserve Sobolev `(0,1)`-forms.** An element of `W^{k,p}` of `W`-valued
+one-forms whose chart data are the readings of `L ∘ θ`, for fibrewise complex linear maps `L` and a
+one-form `θ` which is a `(0,1)`-form almost everywhere in every chart, is a Sobolev
+`(0,1)`-form. -/
+theorem mem_zeroOneSobolevSections_of_comp {B : FiniteBundleAtlas ℂ M G W}
+    {w : SobolevSection B.tangentHom μ p k} (L : ∀ x, V x →L[ℂ] W x)
+    {θ : ∀ x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+    (hw : ∀ i, B.tangentHom.sectionChartData.chartValueL μ p k i w
+      =ᵐ[μ.restrict (B.tangentHom.image i)]
+        B.tangentHom.coord i fun x ↦ ((L x).restrictScalars ℝ).comp (θ x))
+    (hθ : ∀ i, ∀ᵐ y ∂μ.restrict (B.image i),
+      (ofComplexManifold ℂ M).IsZeroOneForm (θ ((B.chart i).symm y))) :
+    w ∈ zeroOneSobolevSections B μ p k :=
+  (mem_zeroOneSobolevSections_iff_isZeroOneForm hw).2 fun i ↦
+    (ae_image_tangentHom_iff B μ i).2 <| (hθ i).mono fun _ hy ↦ hy.restrictScalars_comp _
+
+end
+
 variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, ℂ)]
   {Φ : ∀ x, V x →L[ℂ] W x}
   (A : FiniteBundleAtlas ℂ M F V)
@@ -75,8 +108,6 @@ variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle �
   (hΦ : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F →L[ℝ] G)) ∞ fun x ↦
     TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x ((Φ x).restrictScalars ℝ))
   (μ : Measure ℂ) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ)
-
-/-! ### Sobolev `(0,1)`-forms -/
 
 /-- A smooth complex linear bundle map sends Sobolev `(0,1)`-forms to `(0,1)`-forms. -/
 theorem tangentHomMapL_mem_zeroOneSobolevSections {w : SobolevSection A.tangentHom μ p k}

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Smooth
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Atlas
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Fredholm
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.HigherOrder.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Complex
@@ -31,9 +32,9 @@ The Sobolev spaces of `W` use the charts of the finite bundle atlas `A` of `V`, 
 `k + 1` on sections and `TauCeti.zeroOneTransportEquivL` at order `k` on `(0,1)`-forms.
 Complex linearity ensures that the latter sends `(0,1)`-forms to `(0,1)`-forms. These
 isomorphisms intertwine the two realizations by
-`TauCeti.IsRealCauchyRiemannOperator.zeroOneTransportEquivL_comp_sobolevSuccL`. They
-intertwine on smooth sections by the smooth operator identity, and smooth sections are dense
-in `W^{k+1,p}` (`TauCeti.SobolevSection.denseRange_ofContMDiffSection`). Conjugation by
+`TauCeti.IsRealCauchyRiemannOperator.zeroOneTransportEquivL_comp_sobolevSuccL`, the case of
+an isomorphism of `TauCeti.IsRealCauchyRiemannOperator.zeroOneBundleMapL_comp_sobolevSuccL`:
+`Φ` intertwines `D` with its transport on smooth sections. Conjugation by
 isomorphisms preserves Fredholmness and the index. The `W^{1,p} → L^p` results are the case
 `k = 0`.
 
@@ -112,23 +113,6 @@ local instance instVectorBundleRealTransportW : VectorBundle ℝ G W :=
 /-! ### Sobolev `(0,1)`-forms -/
 
 variable (μ : Measure ℂ) [μ.IsAddHaarMeasure] (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ)
-
-omit [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)] in
-/-- **Complex linear maps preserve Sobolev `(0,1)`-forms.** An element of `W^{k,p}` of `W`-valued
-one-forms whose chart data are the readings of `L ∘ θ`, for fibrewise complex linear maps `L` and a
-one-form `θ` which is a `(0,1)`-form almost everywhere in every chart, is a Sobolev
-`(0,1)`-form. -/
-theorem mem_zeroOneSobolevSections_of_comp {B : FiniteBundleAtlas ℂ M G W}
-    {w : SobolevSection B.tangentHom μ p k} (L : ∀ x, V x →L[ℂ] W x)
-    {θ : ∀ x, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
-    (hw : ∀ i, B.tangentHom.sectionChartData.chartValueL μ p k i w
-      =ᵐ[μ.restrict (B.tangentHom.image i)]
-        B.tangentHom.coord i fun x ↦ ((L x).restrictScalars ℝ).comp (θ x))
-    (hθ : ∀ i, ∀ᵐ y ∂μ.restrict (B.image i),
-      (ofComplexManifold ℂ M).IsZeroOneForm (θ ((B.chart i).symm y))) :
-    w ∈ zeroOneSobolevSections B μ p k :=
-  (mem_zeroOneSobolevSections_iff_isZeroOneForm hw).2 fun i ↦
-    (ae_image_tangentHom_iff B μ i).2 <| (hθ i).mono fun _ hy ↦ hy.restrictScalars_comp _
 
 variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [ContMDiffVectorBundle ∞ G W 𝓘(ℝ, ℂ)]
   {Φ : ∀ x, V x ≃L[ℂ] W x}
@@ -315,38 +299,20 @@ theorem zeroOneTransportEquivL_comp_sobolevSuccL (hp : p ≠ ⊤) :
       (A.ofBaseSet h) (hDs.sectionTransport_of_contMDiff hΦ) μ p k).comp
       (SobolevSection.bundleEquivL A h μ p (k + 1) hΦ :
         SobolevSection A μ p (k + 1) →L[ℝ] SobolevSection (A.ofBaseSet h) μ p (k + 1)) := by
-  refine ContinuousLinearMap.ext fun w ↦
-    (SobolevSection.denseRange_ofContMDiffSection A μ p (k + 1) hp).induction_on w
-      (isClosed_eq (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _))
-      fun s ↦ ?_
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
-    SobolevSection.coe_bundleEquivL, SobolevSection.bundleMapL_ofContMDiffSection]
-  -- Both sides represent the same `(0,1)`-form `Φ ∘ D s`.
-  have hDs' : sectionTransport Φ D (fun x ↦ ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x) (s x)) =
-      fun x ↦ ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x).comp (D s x) := by
-    funext x
-    simp only [sectionTransport_apply, ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars',
-      ContinuousLinearMap.coe_restrictScalars', ContinuousLinearEquiv.coe_coe,
-      ContinuousLinearEquiv.symm_apply_apply]
-  refine Subtype.ext (SobolevSection.eq_of_ae_eq_coord
-    (s := fun x ↦ ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x).comp (D s x))
-    (fun (i : Fin A.n) ↦ ?_) fun (i : Fin A.n) ↦ ?_)
-  · rw [ContinuousLinearEquiv.coe_coe, coe_zeroOneTransportEquivL_apply,
-      SobolevSection.tangentHomEquivL_apply]
-    refine SobolevSection.chartValueL_tangentHomMapL_ae_coord (fun (i : Fin A.n) ↦ ?_) i
-    rw [image_tangentHom]
-    exact chartValueL_sobolevSuccL_ofContMDiffSection_ae A hD hDs μ p k s i
-  · have key := chartValueL_sobolevSuccL_ofContMDiffSection_ae (A.ofBaseSet h)
-      (hD.transport_of_contMDiff hΦ)
-      (hDs.sectionTransport_of_contMDiff hΦ) μ p k
-      ⟨fun x ↦ ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x) (s x),
-        ContMDiff.clm_bundle_apply (hΦ.of_le (by exact_mod_cast le_top)) s.contMDiff⟩ i
-    have hμ : μ.restrict ((A.ofBaseSet h).image i : Set ℂ) =
-        μ.restrict ((A.ofBaseSet h).tangentHom.image i : Set ℂ) :=
-      congrArg (fun U : TopologicalSpace.Opens ℂ ↦ μ.restrict (U : Set ℂ))
-        ((A.ofBaseSet h).image_tangentHom i).symm
-    simp only [hμ, ContMDiffSection.coeFn_mk, hDs'] at key
-    exact key
+  -- This is the case of the bundle map `Φ`, which intertwines `D` with its transport.
+  have hΦ' : ContMDiff 𝓘(ℝ, ℂ) (𝓘(ℝ, ℂ).prod 𝓘(ℝ, F →L[ℝ] G)) ∞ fun x ↦
+      TotalSpace.mk' (F →L[ℝ] G) (E := fun x ↦ V x →L[ℝ] W x) x
+        ((Φ x : V x →L[ℂ] W x).restrictScalars ℝ) := by
+    simpa only [ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using hΦ
+  convert zeroOneBundleMapL_comp_sobolevSuccL A h hΦ' μ p k hD hDs
+    (hD.transport_of_contMDiff hΦ) (hDs.sectionTransport_of_contMDiff hΦ)
+    (fun s x ↦ by simp [sectionTransport_apply]) hp using 2
+  · refine ContinuousLinearMap.ext fun w ↦ Subtype.ext ?_
+    simp only [ContinuousLinearEquiv.coe_coe, coe_zeroOneTransportEquivL_apply,
+      coe_zeroOneBundleMapL_apply, SobolevSection.tangentHomEquivL_apply,
+      ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars']
+  · simp only [SobolevSection.coe_bundleEquivL,
+      ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars']
 
 /-- At every finite Sobolev order over the same base charts and for finite `p ≥ 1`, the
 realizations of a smooth operator and its transport along a smooth bundle isomorphism have the
