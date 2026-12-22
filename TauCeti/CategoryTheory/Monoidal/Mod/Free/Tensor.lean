@@ -13,12 +13,14 @@ import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 /-!
 # The free module functor is strong monoidal
 
-Let `A` be a commutative monoid object in a braided monoidal category `C` with coequalizers
-preserved by tensoring on either side, and give left `A`-modules the balanced tensor product
-`M ⊗_A N` of `Mod.monoidalCategory`. Tensoring over `A` with the free module `A ⊗ V` is tensoring
+Let `A` be a commutative monoid object in a braided monoidal category `C` with coequalizers, such
+that tensoring on either side with any object preserves all (universe-`0` small) colimits, not only
+coequalizers. These are the hypotheses of `Mod.monoidalCategory`, which gives left `A`-modules the
+balanced tensor product `M ⊗_A N`. Tensoring over `A` with the free module `A ⊗ V` is tensoring
 with `V` in `C`, so the free module functor `X ↦ A ⊗ X` is strong monoidal:
 `(A ⊗ X) ⊗_A (A ⊗ Y) ≅ A ⊗ (X ⊗ Y)`. The braiding of `C` need not be symmetric, and `C` need not be
-closed.
+closed. Only `Mod.tensorLeftFreeIso`, which does not involve the balanced tensor product, needs no
+braiding, commutativity or colimit hypotheses.
 
 The coherence conditions come from the adjunction. The quotient maps `M ⊗ N ⟶ M ⊗_A N` and the
 unit of `A` make the forgetful functor lax monoidal, so its left adjoint is oplax monoidal, and it
@@ -160,7 +162,8 @@ private lemma smul_tensorFreeHom :
 end TensorFree
 
 /-- Balanced tensoring with a free module is tensoring with its generating object,
-naturally in that object. -/
+naturally in that object. As for the balanced tensor product itself, `C` has coequalizers and
+tensoring on either side preserves universe-`0` small colimits. -/
 noncomputable def tensorFreeIso (M : Mod C A) :
     freeMod A ⋙ MonoidalCategory.tensorLeft M ≅ Mod.tensorLeft M :=
   (NatIso.ofComponents (fun V ↦
@@ -231,7 +234,8 @@ section Monoidal
 
 /-- The forgetful functor from modules over a commutative monoid object to the ambient category is
 lax monoidal: its tensorator is the quotient map onto the balanced tensor product, and its unit
-comparison is the unit of the monoid. -/
+comparison is the unit of the monoid. The ambient category has coequalizers, and tensoring on either
+side preserves universe-`0` small colimits. -/
 noncomputable instance forgetLaxMonoidal : (Mod.forget (D := C) A).LaxMonoidal where
   «ε» := η[A]
   «μ» M N := tensorπ M N
@@ -290,7 +294,9 @@ private lemma isIso_freeModDesc_one : IsIso (freeModDesc A (𝟙_ (Mod C A)) η[
 
 /-- The free module functor over a commutative monoid object is strong monoidal for the balanced
 tensor product: `(A ⊗ X) ⊗_A (A ⊗ Y) ≅ A ⊗ (X ⊗ Y)`. The underlying oplax monoidal structure is the
-one induced by the free-forgetful adjunction from the lax monoidal structure on `Mod.forget`. -/
+one induced by the free-forgetful adjunction from the lax monoidal structure on `Mod.forget`. The
+ambient category has coequalizers, and tensoring on either side preserves universe-`0` small
+colimits. -/
 noncomputable instance freeModMonoidal : (freeMod A).Monoidal :=
   letI := (freeModAdjunction A).leftAdjointOplaxMonoidal
   haveI : IsIso (Functor.OplaxMonoidal.η (freeMod A)) := by
