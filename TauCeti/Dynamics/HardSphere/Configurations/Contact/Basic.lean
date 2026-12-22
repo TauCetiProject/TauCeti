@@ -162,10 +162,15 @@ theorem contactPartner_of_contactPairs_eq_empty {ε : ℝ} {Z : Fin N → X × V
     (h : contactPairs ε Z = ∅) (i : Fin N) : contactPartner ε Z i = i :=
   contactPartner_of_not_exists fun ⟨j, hj⟩ ↦ by simp [h] at hj
 
+/-- The contact partner depends only on the contact pairs. -/
+theorem contactPartner_eq_of_contactPairs_eq {ε : ℝ} {Z Z' : Fin N → X × V}
+    (h : contactPairs ε Z = contactPairs ε Z') : contactPartner ε Z = contactPartner ε Z' := by
+  rw [contactPartner, contactPartner, h]
+
 /-- The contact partner depends only on the positions. -/
 theorem contactPartner_congr {ε : ℝ} {Z Z' : Fin N → X × V} (h : ∀ i, (Z i).1 = (Z' i).1) :
-    contactPartner ε Z = contactPartner ε Z' := by
-  rw [contactPartner, contactPartner, contactPairs_congr h]
+    contactPartner ε Z = contactPartner ε Z' :=
+  contactPartner_eq_of_contactPairs_eq (contactPairs_congr h)
 
 /-- For a contact matching, relabelling by `e` conjugates the partner function by `e`. -/
 theorem contactPartner_comp {ε : ℝ} {Z : Fin N → X × V} (hM : IsContactMatching ε Z)
