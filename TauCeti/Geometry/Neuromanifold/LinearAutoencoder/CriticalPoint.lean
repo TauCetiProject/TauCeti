@@ -34,7 +34,8 @@ commutes with `Σ`, the network sends the data to their projections `P X`, and t
 Since `P` commutes with `Σ`, its range is spanned by eigenvectors of `Σ`, and `tr (P Σ)` is the
 sum of `rank B ≤ p` of the eigenvalues `λ_i` of `Σ`, counted with multiplicity. So the critical
 values of the loss are exactly the sums `∑ i ∉ s, λ_i` over the sets `s` of at most `p` indices:
-the variance a subspace spanned by at most `p` eigenvectors leaves unexplained.
+the residual squared Frobenius norm `‖X - P X‖²` of the data after projecting onto a subspace
+spanned by at most `p` eigenvectors.
 
 ## Main definitions
 
@@ -297,8 +298,9 @@ theorem exists_isLinearAutoencoderCriticalPoint_of_isStarProjection {X : Matrix 
 /-! ### Critical values -/
 
 /-- At a critical point `(A, B)` the loss is the sum of the eigenvalues `λ_i` of `X Xᴴ`, counted
-with multiplicity, over the complement of a set `s` of `rank B` indices: it is the variance left
-unexplained by a subspace spanned by `rank B ≤ p` eigenvectors of `X Xᴴ`. -/
+with multiplicity, over the complement of a set `s` of `rank B` indices: it is the residual
+squared Frobenius norm of the data after projecting onto a subspace spanned by `rank B ≤ p`
+eigenvectors of `X Xᴴ`. -/
 theorem IsLinearAutoencoderCriticalPoint.exists_linearAutoencoderLoss_eq_sum_eigenvalues
     {X : Matrix (Fin n) ι ℝ} {q : Matrix (Fin p) (Fin n) ℝ × Matrix (Fin n) (Fin p) ℝ}
     (hq : IsLinearAutoencoderCriticalPoint X q) :

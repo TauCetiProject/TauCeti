@@ -26,8 +26,9 @@ the orthogonal projection onto the span of the eigenvectors indexed by `s`.
 
 These are the possible values of the compressed trace `tr (P A)` over the orthogonal projections
 onto `A`-invariant subspaces. For the second-moment matrix `A = X Xᴴ` of data `X` they are the
-variances captured by subspaces spanned by eigenvectors; the variances these subspaces leave
-unexplained are the critical values of the square loss of a linear autoencoder.
+squared Frobenius norms `‖P X‖²` of the projected data. For subspaces of dimension at most the
+bottleneck width `p`, the residual squared Frobenius norms `‖X - P X‖² = tr A - tr (P A)` are the
+critical values of the square loss of a linear autoencoder with bottleneck width `p`.
 
 The proof decomposes `P` along the spectral projections `Q_c = cfc ({c}.indicator 1) A` of `A`.
 Each `Q_c P` is again idempotent, since `Q_c` commutes with `P`, so its trace is its rank `d_c`,
@@ -79,11 +80,10 @@ theorem IsHermitian.exists_trace_mul_eq_sum_eigenvalues (hA : A.IsHermitian)
   -- `rank (Q c * P) ≤ rank (Q c)`, which is the multiplicity of `c`.
   have hrank (c : ℝ) : (Q c * P).rank ≤ #{i | hA.eigenvalues i = c} := by
     refine (rank_mul_le_left _ _).trans_eq ?_
-    have h : ((Q c).rank : 𝕜) = #{i | hA.eigenvalues i = c} := by
-      rw [← IsIdempotentElem.trace_eq_rank
-        (TauCeti.isStarProjection_cfc_indicator A {c}).isIdempotentElem, hA.trace_cfc]
-      simp [Set.indicator_apply, sum_boole]
-    exact_mod_cast h
+    refine IsIdempotentElem.rank_eq_of_trace_eq
+      (TauCeti.isStarProjection_cfc_indicator A {c}).isIdempotentElem ?_
+    rw [hA.trace_cfc]
+    simp [Set.indicator_apply, sum_boole]
   -- Choose `rank (Q c * P)` indices of each eigenvalue `c`.
   obtain ⟨s, -, hfib⟩ := exists_subset_card_filter_eq (t := univ) hrank
   have hs (F : ℝ → 𝕜) :
@@ -91,12 +91,12 @@ theorem IsHermitian.exists_trace_mul_eq_sum_eigenvalues (hA : A.IsHermitian)
     rw [← sum_fiberwise_of_maps_to' fun i _ ↦ mem_image_of_mem _ (mem_univ i)]
     exact sum_congr rfl fun c _ ↦ by rw [sum_const, hfib]
   refine ⟨s, ?_, ?_⟩
-  · have hcard := hs fun _ ↦ 1
+  · refine (IsIdempotentElem.rank_eq_of_trace_eq hP ?_).symm
+    have hcard := hs fun _ ↦ 1
     have hP1 := htr fun _ ↦ 1
-    rw [cfc_const_one ℝ A, Matrix.mul_one,
-      IsIdempotentElem.trace_eq_rank hP] at hP1
+    rw [cfc_const_one ℝ A, Matrix.mul_one] at hP1
     simp only [sum_const, nsmul_eq_mul, mul_one, RCLike.ofReal_one, one_mul] at hcard hP1
-    exact_mod_cast hcard.trans hP1.symm
+    rw [hP1, ← hcard]
   · have hPA' : P * A = P * cfc (fun x : ℝ ↦ x) A := by rw [cfc_id' ℝ A hA.isSelfAdjoint]
     rw [hPA', htr, hs]
     exact sum_congr rfl fun c _ ↦ by rw [nsmul_eq_mul, mul_comm]
@@ -111,19 +111,17 @@ theorem IsHermitian.exists_isStarProjection_trace_mul_eq_sum_eigenvalues (hA : A
   set U := hA.eigenvectorUnitary
   set φ := Unitary.conjStarAlgAut 𝕜 (Matrix n n 𝕜) U
   set D : Matrix n n 𝕜 := diagonal ((s : Set n).indicator 1)
-  have htrace (M : Matrix n n 𝕜) : (φ M).trace = M.trace := by
-    rw [Unitary.conjStarAlgAut_apply, trace_mul_cycle, Unitary.coe_star_mul_self, one_mul]
   have hD : IsStarProjection D := isStarProjection_diagonal_indicator_one _
   have hφA : φ (diagonal (RCLike.ofReal ∘ hA.eigenvalues)) = A := hA.spectral_theorem.symm
   have hPA : (φ D * A).trace = ∑ i ∈ s, (hA.eigenvalues i : 𝕜) := by
     calc (φ D * A).trace = (φ (D * diagonal (RCLike.ofReal ∘ hA.eigenvalues))).trace := by
           rw [map_mul, hφA]
       _ = ∑ i ∈ s, (hA.eigenvalues i : 𝕜) := by
-          rw [htrace, diagonal_mul_diagonal, trace_diagonal]
+          rw [trace_map, diagonal_mul_diagonal, trace_diagonal]
           simp [Set.indicator_apply, ite_mul, sum_ite_mem]
   refine ⟨φ D, hD.map φ, hφA ▸ (commute_diagonal _ _).map φ, ?_, hPA⟩
   refine IsIdempotentElem.rank_eq_of_trace_eq (hD.map φ).isIdempotentElem ?_
-  rw [htrace, trace_diagonal]
+  rw [trace_map, trace_diagonal]
   simp [Set.indicator_apply, sum_ite_mem]
 
 end Matrix
