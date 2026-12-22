@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.AdditiveFrobeniusKernel.Basic
-public import TauCeti.Algebra.AlgebraicGroup.AdditiveGroup.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.WittGroup.Frobenius
 public import TauCeti.Algebra.AlgebraicGroup.WittGroup.Scheme
 
@@ -27,9 +26,9 @@ it restricts to the Frobenius kernels: the finite Witt group `W_1^1 = ker(F : W_
 (`TauCeti.WittGroup.frobeniusKernelHopfAlgebra`), with coordinate algebra `R[X₀]/(X₀ᵖ)`, is the
 group `αₚ` (`TauCeti.AlphaP.CoordinateRing`), with coordinate algebra `R[x]/(xᵖ)`.
 
-These are the smallest cases of the finite Witt groups `W_n^m` out of which the contravariant
-Dieudonné module of a unipotent finite group scheme over a perfect field is built; in
-particular `αₚ` is the finite Witt group `W_1^1`.
+So `αₚ` is the smallest of the finite Witt groups `W_n^m`, out of which the contravariant
+Dieudonné module of a finite commutative local–local group scheme over a perfect field is built.
+(`W_1` itself is not finite: it is the length-one case of the Witt vector groups `W_n`.)
 
 ## Main declarations
 
@@ -76,8 +75,9 @@ private def additiveGroupAlgEquiv :
 
 private theorem additiveGroupAlgEquiv_X :
     additiveGroupAlgEquiv p R (coordinateAlgEquiv p 1 R (X 0)) = SymmetricAlgebra.ι R R 1 := by
-  rw [additiveGroupAlgEquiv, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply, AlgEquiv.trans_apply,
-    renameEquiv_apply, rename_X, AlgEquiv.symm_apply_eq, AdditiveGroup.coordinateAlgEquiv_ι_one]
+  apply (AdditiveGroup.coordinateAlgEquiv R).injective
+  simp only [additiveGroupAlgEquiv, AlgEquiv.trans_apply, AlgEquiv.symm_apply_apply,
+    AlgEquiv.apply_symm_apply, renameEquiv_apply, rename_X, AdditiveGroup.coordinateAlgEquiv_ι_one]
   exact congrArg X (Subsingleton.elim _ _)
 
 private theorem counitAlgHom_comp_additiveGroupAlgEquiv :
@@ -141,6 +141,16 @@ def groupSchemeIsoAdditiveGroup : groupScheme p 1 R ≅ AdditiveGroup.groupSchem
       (coordinateHopfAlgebraIsoAdditiveGroup p R).op.symm ≪≫
     eqToIso (AdditiveGroup.groupScheme_def R).symm
 
+/-- `TauCeti.WittGroup.groupSchemeIsoAdditiveGroup` is the relative spectrum of the coordinate
+Hopf algebra isomorphism `TauCeti.WittGroup.coordinateHopfAlgebraIsoAdditiveGroup`, transported
+along the definitions of the two group schemes as relative spectra. -/
+theorem groupSchemeIsoAdditiveGroup_def :
+    groupSchemeIsoAdditiveGroup p R =
+      eqToIso (groupScheme_def p 1 R) ≪≫
+        (AlgebraicGeometry.hopfSpec (CommRingCat.of R)).mapIso
+          (coordinateHopfAlgebraIsoAdditiveGroup p R).op.symm ≪≫
+        eqToIso (AdditiveGroup.groupScheme_def R).symm := (rfl)
+
 section Points
 
 variable {p R} {A : Type v} [CommRing A] [Algebra R A]
@@ -182,20 +192,14 @@ private theorem hopfIdeal_comapOfSurjective_coordinateHopfAlgebraIsoAdditiveGrou
         (coordinateHopfAlgebraIsoAdditiveGroup p R).hom.hom
         (ConcreteCategory.bijective_of_isIso (coordinateHopfAlgebraIsoAdditiveGroup p R).hom).2 =
       CommHopfAlgCat.kernelHopfIdeal (iterateFrobenius p 1 R 1) := by
-  refine HopfIdeal.ext fun x ↦ ?_
-  rw [← HopfIdeal.mem_toIdeal, ← HopfIdeal.mem_toIdeal, HopfIdeal.comapOfSurjective_toIdeal,
-    kernelHopfIdeal_iterateFrobenius_toIdeal, AlphaP.hopfIdeal_toIdeal, Ideal.mem_comap,
-    Set.range_unique, Ideal.mem_span_singleton', Ideal.mem_span_singleton', pow_one]
-  set e := coordinateHopfAlgebraIsoAdditiveGroup p R
-  have hX :
-      e.hom.hom (coordinateAlgEquiv p 1 R (X default) ^ p) = SymmetricAlgebra.ι R R 1 ^ p := by
-    rw [map_pow, coordinateHopfAlgebraIsoAdditiveGroup_hom_X]
-  constructor
-  · rintro ⟨c, hc⟩
-    refine ⟨e.inv.hom c, (ConcreteCategory.bijective_of_isIso e.hom).1 ?_⟩
-    rw [map_mul, hX, CommHopfAlgCat.hom_inv_apply, hc, RingHom.coe_coe]
-  · rintro ⟨d, rfl⟩
-    exact ⟨e.hom.hom d, by rw [RingHom.coe_coe, map_mul, hX]⟩
+  have he := ConcreteCategory.bijective_of_isIso (coordinateHopfAlgebraIsoAdditiveGroup p R).hom
+  have h := congrArg CommHopfAlgCat.kernelHopfIdeal
+    (iterateFrobenius_comp_coordinateHopfAlgebraIsoAdditiveGroup_hom p R)
+  rw [CommHopfAlgCat.kernelHopfIdeal_comp, CommHopfAlgCat.kernelHopfIdeal_comp_of_surjective _ he.2,
+    CommHopfAlgCat.kernelHopfIdeal_def (CommHopfAlgCat.ofHom _), CommHopfAlgCat.hom_ofHom,
+    AlphaP.map_augmentation_frobeniusBialgHom_eq_hopfIdeal] at h
+  rw [← h]
+  exact HopfIdeal.comapOfSurjective_map_of_bijective _ _ he
 
 /-- **The finite Witt group `W_1^1` is `αₚ`.** Over a base of prime characteristic `p`, the
 isomorphism `W_1 ≅ 𝔾ₐ` identifies the Frobenius kernel `W_1^1 = ker(F : W_1 → W_1)`, with
