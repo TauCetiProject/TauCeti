@@ -212,6 +212,12 @@ theorem mk_zero_weights {n : ℕ} (c : B.cell n) :
   funext j
   rw [Function.extend_apply' _ _ _ (by rintro ⟨i, -⟩; exact Fin.elim0 i)]
 
+/-- If the rank-zero cell is unique, every rank-zero representative is the default one. -/
+@[simp]
+theorem mk_rankZero_eq_mk_default [Unique (B.cell 0)] (c : B.cell 0) (w : Fin 0 → M) :
+    mk c w = mk (n := 0) default Fin.elim0 :=
+  congrArg₂ mk (Unique.eq_default c) (Subsingleton.elim w Fin.elim0)
+
 /-- Eliminate a cone point by checking every representative `(c, w)`. -/
 @[elab_as_elim, induction_eliminator, cases_eliminator]
 protected theorem induction {motive : B.Cone M → Prop}
@@ -539,6 +545,16 @@ theorem mapWeight_smul {M₂ : Type w} [Zero M₂] [SMulZeroClass R M₂]
 
 end Scaling
 
+/-- Scaling by zero sends every point in a weighted cone to the unique rank-zero cell.
+Simplify this before `smul_mk` expands a chart representative's weights. -/
+@[simp↓]
+protected theorem zero_smul {B : BranchComplex.{u}} {R : Type*} {M : Type v}
+    [Zero R] [Zero M] [SMulWithZero R M] [Unique (B.cell 0)] (x : B.Cone M) :
+    (0 : R) • x = mk (n := 0) default Fin.elim0 := by
+  induction x using Cone.induction with
+  | mk c w =>
+    simp only [smul_mk, _root_.zero_smul, mk_zero_weights, mk_rankZero_eq_mk_default]
+
 instance instMulAction {B : BranchComplex.{u}} {R : Type*} {M : Type v}
     [Monoid R] [AddMonoid M] [DistribMulAction R M] : MulAction R (B.Cone M) where
   one_smul x := by induction x using Cone.induction with | mk c w => simp
@@ -589,6 +605,14 @@ theorem totalWeight_eq_zero_iff [PartialOrder M] [CanonicallyOrderedAdd M]
       exact ⟨B.restrict (Fin.castLEEmb (Nat.zero_le _)) c, by rw [hw, mk_zero_weights]⟩
   · rintro ⟨c₀, rfl⟩
     simp
+
+/-- With a unique rank-zero cell a point has weight zero exactly at that cell. -/
+@[simp]
+theorem totalWeight_eq_zero_iff_eq_mk_default [Unique (B.cell 0)] [PartialOrder M]
+    [CanonicallyOrderedAdd M] (x : B.Cone M) :
+    x.totalWeight = 0 ↔ x = mk (B := B) (n := 0) default Fin.elim0 := by
+  rw [totalWeight_eq_zero_iff]
+  exact ⟨fun ⟨c, hc⟩ ↦ hc.trans (mk_rankZero_eq_mk_default c Fin.elim0), fun h ↦ ⟨default, h⟩⟩
 
 end TotalWeight
 

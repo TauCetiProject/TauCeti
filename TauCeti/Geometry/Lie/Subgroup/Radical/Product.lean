@@ -13,7 +13,8 @@ public import TauCeti.Geometry.Lie.Subgroup.NormalizerProduct
 
 For closed subgroups `N ≤ H ≤ normalizer N`, elements of `H` near the identity
 are products of small elements of `N` and `centralizerModRadical H N`.
-The latter subgroup centralizes the Lie algebra of `N` modulo its radical.
+The latter subgroup centralizes the Lie algebra of `N` modulo the solvable radical
+of the Lie algebra of `H`.
 -/
 
 public section
@@ -30,7 +31,7 @@ variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ
   {N : Subgroup Aˣ}
 
 /-- Each element of `H` sufficiently close to the identity is the product
-of small elements of `N` and of the slice. -/
+of small elements of `N` and of `centralizerModRadical H N`. -/
 theorem eventually_exists_mul_centralizerModRadical (H : Subgroup Aˣ)
     (hH : IsClosed (H : Set Aˣ))
     (hN : IsClosed (N : Set Aˣ)) (hle : N ≤ H)

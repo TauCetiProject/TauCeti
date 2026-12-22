@@ -327,6 +327,21 @@ theorem addBasepointProdEquiv_apply (c : (H.addBasepoint r₀).Generator →₀ 
   obtain ⟨⟨x, k⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
   fin_cases k <;> simp [finsuppTensorFinsupp'_apply_apply]
 
+/-- The inverse of `TauCeti.HeegaardRegionSystem.addBasepointProdEquiv` is the identification
+`TauCeti.HeegaardRegionSystem.addBasepointChainEquiv` after the coordinates of `W = 𝔽₂ × 𝔽₂` in
+its basis `(1, 0)`, `(0, 1)`. -/
+theorem addBasepointProdEquiv_symm_eq (r₀ : Region) :
+    (H.addBasepointProdEquiv r₀).symm.toLinearMap =
+      (H.addBasepointChainEquiv r₀).toLinearMap ∘ₗ
+        (Module.Basis.finTwoProd (ZMod 2)).repr.toLinearMap.lTensor _ := by
+  refine TensorProduct.ext' fun c w => ?_
+  have hw : (Module.Basis.finTwoProd (ZMod 2)).repr w =
+      Finsupp.single 0 w.1 + Finsupp.single 1 w.2 := by
+    ext j
+    fin_cases j <;> simp
+  simp only [LinearEquiv.coe_toLinearMap, addBasepointProdEquiv_symm_tmul, LinearMap.comp_apply,
+    LinearMap.lTensor_tmul, hw]
+
 variable [Fintype Point] [DecidableEq Region] [Fintype Region]
 
 /-- Under `TauCeti.HeegaardRegionSystem.addBasepointProdEquiv`, the hat differential of the

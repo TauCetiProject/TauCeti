@@ -98,24 +98,15 @@ section Green
 variable [MeasurableSpace M] [BorelSpace M] [SecondCountableTopology M]
   (hkl : k + 1 + 1 + l = m) (hkl' : k + 1 + (l + 1) = m)
 
-/-- `Δ_ℂ G_ℂ Δ_ℂ = Δ_ℂ` for the complexified Green operator. -/
-private theorem complexifyLinearMap_hodgeLaplacianSection_comp_greenOperatorSection_comp :
-    complexifyLinearMap (hodgeLaplacianSection o hkl') ∘ₗ
-        complexifyLinearMap (greenOperatorSection o hkl hkl') ∘ₗ
-          complexifyLinearMap (hodgeLaplacianSection o hkl') =
-      complexifyLinearMap (hodgeLaplacianSection o hkl') := by
-  rw [← complexifyLinearMap_comp, ← complexifyLinearMap_comp,
-    hodgeLaplacianSection_comp_greenOperatorSection_comp_hodgeLaplacianSection]
-
 /-- The range and the kernel of the complexified Hodge Laplacian on `ℂ ⊗ Λᵏ⁺¹ T*M` are
 complementary, in an intermediate degree `0 < k + 1 < m`. -/
 theorem isCompl_range_ker_complexifyLinearMap_hodgeLaplacianSection :
     IsCompl (LinearMap.range (complexifyLinearMap (hodgeLaplacianSection o hkl')))
       (LinearMap.ker (complexifyLinearMap (hodgeLaplacianSection o hkl'))) := by
   have hkl : k + 1 + 1 + l = m := by omega
-  exact LinearMap.isCompl_range_ker_of_commute
-    (commute_hodgeLaplacianSection_greenOperatorSection o hkl hkl').complexifyLinearMap
-    (complexifyLinearMap_hodgeLaplacianSection_comp_greenOperatorSection_comp o hkl hkl')
+  exact isCompl_range_ker_complexifyLinearMap_of_commute
+    (commute_hodgeLaplacianSection_greenOperatorSection o hkl hkl')
+    (hodgeLaplacianSection_comp_greenOperatorSection_comp_hodgeLaplacianSection o hkl hkl')
 
 /-- **The complexified Green operator is the group inverse of the complexified Hodge Laplacian.**
 On a compact oriented Riemannian manifold of dimension `m`, in a degree `k + 1` with
@@ -127,12 +118,11 @@ theorem groupInverse_complexifyLinearMap_hodgeLaplacianSection
     (h : IsCompl (LinearMap.range (complexifyLinearMap (hodgeLaplacianSection o hkl')))
       (LinearMap.ker (complexifyLinearMap (hodgeLaplacianSection o hkl')))) :
     (complexifyLinearMap (hodgeLaplacianSection o hkl')).groupInverse h =
-      complexifyLinearMap (greenOperatorSection o hkl hkl') := by
-  refine LinearMap.groupInverse_eq_of_commute h
-    (commute_hodgeLaplacianSection_greenOperatorSection o hkl hkl').complexifyLinearMap
-    (complexifyLinearMap_hodgeLaplacianSection_comp_greenOperatorSection_comp o hkl hkl') ?_
-  rw [← complexifyLinearMap_comp, ← complexifyLinearMap_comp,
-    greenOperatorSection_comp_hodgeLaplacianSection_comp_greenOperatorSection]
+      complexifyLinearMap (greenOperatorSection o hkl hkl') :=
+  groupInverse_complexifyLinearMap_eq_of_commute h
+    (commute_hodgeLaplacianSection_greenOperatorSection o hkl hkl')
+    (hodgeLaplacianSection_comp_greenOperatorSection_comp_hodgeLaplacianSection o hkl hkl')
+    (greenOperatorSection_comp_hodgeLaplacianSection_comp_greenOperatorSection o hkl hkl')
 
 /-- **The complexified Green operator is pseudodifferential of order `-2`.** On a compact oriented
 Riemannian manifold of positive dimension `m`, in a degree `k + 1` with `0 < k + 1 < m`, the

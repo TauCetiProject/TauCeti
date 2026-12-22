@@ -471,4 +471,18 @@ instance instIsFullLatticeLattice : (V.lattice.restrictScalars ℤ).IsFullLattic
   have : (V.lattice.restrictScalars ℤ).IsLattice ℚ := Submodule.IsLattice.mono ℚ hle₂
   exact Submodule.IsFullLattice.of_le ℚ hle₁
 
+/-- Finitely many vectors of `E^n` have a common nonzero integer multiple in the lattice `Λ_V`. -/
+theorem exists_forall_nsmul_mem_lattice {κ : Type*} [Finite κ] (v : κ → ι → E) :
+    ∃ m : ℕ, m ≠ 0 ∧ ∀ j, m • v j ∈ V.lattice := by
+  obtain ⟨r, hr, h⟩ := Submodule.IsLattice.exists_ne_zero_forall_smul_mem ℚ
+    (V.lattice.restrictScalars ℤ) Submodule.IsFullLattice.span_eq_top
+    (Submodule.fg_span (Set.finite_range v))
+  have hmem (j : κ) : r • v j ∈ V.lattice := h _ (Submodule.subset_span (Set.mem_range_self j))
+  refine ⟨r.natAbs, Int.natAbs_ne_zero.2 hr, fun j ↦ ?_⟩
+  -- `|r|` is `r` or `-r`.
+  rw [← natCast_zsmul, Int.natCast_natAbs]
+  obtain h_abs | h_abs := abs_choice r
+  · simpa only [h_abs] using hmem j
+  · simpa only [h_abs, neg_smul, neg_mem_iff] using hmem j
+
 end TauCeti.FramedHermitianSpace

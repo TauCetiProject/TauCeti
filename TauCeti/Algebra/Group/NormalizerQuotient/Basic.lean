@@ -21,10 +21,17 @@ normalizer; this file gives the quotient a stable name and records its canonical
 an equality criterion by multiplication by an element of `H`, and the comparison with `G / H`
 in the normal case.
 
+Congruences modulo the subgroup are stable under products and powers.
+If two normalizing elements commute modulo the subgroup, the power of
+their product agrees with the product of their powers modulo the subgroup.
+
 ## Main declarations
 
 * `Subgroup.normalizerQuotient`: the quotient `N(H) / H`.
 * `Subgroup.normalizerQuotientMk`: the canonical map `N(H) →* N(H) / H`.
+* `Subgroup.mul_mul_inv_mem_of_mem_normalizer` multiplies two congruences.
+* `Subgroup.mul_pow_mul_inv_mem_of_commute_mod` splits a power modulo the subgroup.
+* `Subgroup.mul_pow_mul_inv_mem_of_mem_of_mem_normalizer` removes a factor in the subgroup.
 * `Subgroup.normalizerQuotientLift`: the universal property for maps out of
   `N(H) / H` into any monoid.
 * `Subgroup.normalizerQuotientLift_injective_iff_centralizer_le`: the centralizer-kernel
@@ -160,6 +167,43 @@ lemma normalizerQuotientMk_eq_iff_div_mem (H : Subgroup G)
   simpa [normalizerQuotientMk, normalizerQuotient, mem_subgroupOf]
     using QuotientGroup.eq_iff_div_mem
       (N := H.subgroupOf (normalizer (H : Set G))) (x := g) (y := k)
+
+section
+
+variable (N : Subgroup G) {a b c d : G}
+
+/-- Multiply two congruences when the leading factor normalizes the subgroup. -/
+theorem mul_mul_inv_mem_of_mem_normalizer (hn : a ∈ normalizer (N : Set G)) (ha : a * b⁻¹ ∈ N)
+    (hc : c * d⁻¹ ∈ N) : a * c * (b * d)⁻¹ ∈ N := by
+  have h := N.mul_mem ((mem_normalizer_iff.mp hn _).mp hc) ha
+  simpa only [mul_inv_rev, mul_assoc, inv_mul_cancel_left] using h
+
+/-- Powers of a product split when the factors commute modulo the subgroup. -/
+theorem mul_pow_mul_inv_mem_of_commute_mod (ha : a ∈ normalizer (N : Set G))
+    (hb : b ∈ normalizer (N : Set G)) (hc : b * a * (a * b)⁻¹ ∈ N) (n : ℕ) :
+    (a * b) ^ n * (a ^ n * b ^ n)⁻¹ ∈ N := by
+  let x : normalizer (N : Set G) := ⟨a, ha⟩
+  let y : normalizer (N : Set G) := ⟨b, hb⟩
+  have h : Commute (N.normalizerQuotientMk x) (N.normalizerQuotientMk y) := by
+    rw [commute_iff_eq, ← map_mul, ← map_mul, eq_comm, normalizerQuotientMk_eq_iff_div_mem]
+    simpa only [coe_mul, x, y, div_eq_mul_inv] using hc
+  have he : N.normalizerQuotientMk ((x * y) ^ n) =
+      N.normalizerQuotientMk (x ^ n * y ^ n) := by
+    rw [map_pow, map_mul, h.mul_pow, map_mul, map_pow, map_pow]
+  simpa only [coe_mul, coe_pow, x, y, div_eq_mul_inv] using
+    (N.normalizerQuotientMk_eq_iff_div_mem _ _).mp he
+
+/-- A factor in the subgroup disappears from every power modulo that subgroup. -/
+theorem mul_pow_mul_inv_mem_of_mem_of_mem_normalizer (ha : a ∈ N) (hb : b ∈ normalizer (N : Set G))
+    (n : ℕ) : (a * b) ^ n * (b ^ n)⁻¹ ∈ N := by
+  have hc : b * a * (a * b)⁻¹ ∈ N := by
+    rw [mul_inv_rev, ← mul_assoc]
+    exact N.mul_mem ((mem_normalizer_iff.mp hb a).mp ha) (N.inv_mem ha)
+  have h := N.mul_pow_mul_inv_mem_of_commute_mod (le_normalizer ha) hb hc n
+  simpa only [mul_inv_rev, ← mul_assoc, inv_mul_cancel_right] using
+    N.mul_mem h (N.pow_mem ha n)
+
+end
 
 /-- A version of the equality criterion using multiplication by an element of `H`. -/
 lemma normalizerQuotientMk_eq_iff_exists_mul (H : Subgroup G)

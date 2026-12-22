@@ -47,8 +47,6 @@ consequence of `u ^ 3 / 3! ≤ exp u` for `0 ≤ u`, and on `9 ≤ exp 3`.
   `variance f * ρ ^ r * influence i f ≤ ρ * totalInfluence f * noiseStability ρ (cubeDeriv i f)`.
 * `TauCeti.log_div_five_mul_le_nine_div_sq_mul_rpow_neg`: for `0 < r` with `5 * r ≤ log x`,
   `log x / (5 * x) ≤ 9 / r ^ 2 * 9 ^ (-r)`.
-* `TauCeti.sum_pow_mul_sq_walshCoeff_le_influence_rpow`: for sign-valued functions and
-  `0 ≤ ρ ≤ 1`, the damped Fourier weight above `i` is at most `influence i f ^ (2 / (1 + ρ))`.
 * `TauCeti.exists_nine_div_sq_mul_rpow_neg_le_influence`: the edge-isoperimetric form of KKL
   for sign-valued functions of nonzero variance.
 * `TauCeti.exists_log_div_le_influence`: the logarithmic KKL bound for sign-valued functions
@@ -193,17 +191,6 @@ theorem log_div_five_mul_le_nine_div_sq_mul_rpow_neg {x r : ℝ} (hr : 0 < r)
     _ ≤ 9 / r ^ 2 * (9 : ℝ) ^ (-r) := by
         gcongr
         norm_num
-
-/-- The Fourier weight on sets containing `i`, damped by `ρ` for each other coordinate,
-is at most the influence of `i` raised to the power `2 / (1 + ρ)`. -/
-theorem sum_pow_mul_sq_walshCoeff_le_influence_rpow {ρ : ℝ} (hρ₀ : 0 ≤ ρ) (hρ₁ : ρ ≤ 1)
-    {f : (ι → ZMod 2) → ℝ} (hf : ∀ x, f x = 1 ∨ f x = -1) (i : ι) :
-    ∑ S with i ∈ S, ρ ^ (#S - 1) * walshCoeff f S ^ 2 ≤
-      influence i f ^ (2 / (1 + ρ)) := by
-  rw [← noiseStability_cubeDeriv, ← expect_abs_cubeDeriv i hf]
-  refine noiseStability_le_rpow hρ₀ hρ₁ (abs_cubeDeriv_le i ?_)
-  intro x
-  rcases hf x with h | h <;> simp [h]
 
 /-- **Edge-isoperimetric Kahn–Kalai–Linial theorem.** For a sign-valued function of
 nonzero variance, some coordinate has influence at least `(9 / r²) * 9^(-r)`, where

@@ -8,14 +8,14 @@ module
 public import TauCeti.Geometry.Lie.Subgroup.NormalizerProduct
 public import TauCeti.Algebra.Algebra.Unipotent
 import TauCeti.Geometry.Lie.Exponential.Units.Trotter
-import TauCeti.Algebra.Group.Subgroup.Normalizer
+import TauCeti.Algebra.Group.NormalizerQuotient.Basic
 
 /-!
 # Periods of exponentials modulo a normalized subgroup
 
 If the adjoint action of a subgroup on its tangent space is trivial modulo
-a second subgroup, products of exponentials reduce to sums modulo the
-second subgroup.
+the Lie algebra of a second subgroup that it normalizes, products of
+exponentials reduce to sums modulo the second subgroup.
 -/
 
 public section
@@ -35,7 +35,7 @@ variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ
 
 /-- An element of a subgroup normalized by a flow acts trivially on
 the generator modulo the subgroup tangent space. -/
-theorem conjLinear_sub_mem_of_normalizer (N : Subgroup Rˣ) (hN : IsClosed (N : Set Rˣ))
+theorem conjLinear_sub_mem_linearLieSubalgebra_of_mem (N : Subgroup Rˣ) (hN : IsClosed (N : Set Rˣ))
     (hv : ∀ t : ℝ, expUnit (t • v) ∈ Subgroup.normalizer (N : Set Rˣ))
     {a : Rˣ} (ha : a ∈ N) : Units.conjLinear ℝ a v - v ∈ N.linearLieSubalgebra := by
   rw [mem_linearLieSubalgebra_iff hN, mem_linearLieAlgebra_iff]

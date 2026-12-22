@@ -23,12 +23,16 @@ whose maps are the diagonal `x ↦ (x, x)` (`Submodule.infToProd`), the differen
 exact. The difference map follows the convention `(ξ, η) ↦ α ξ - β η` of the transverse fibre
 products of `Orientation.fiberProduct`.
 
+Over a division ring, a linear map on the ambient space selects the
+second summand of each element of the sum.
+
 ## Main definitions
 
 * `Submodule.infToProd`, `Submodule.prodSub`: the first two maps of the sequence.
 
 ## Main results
 
+* `Submodule.exists_linearMap_mem_and_sub_mem` gives the linear choice of second summand.
 * `Submodule.infToProd_injective`: the diagonal is injective.
 * `Submodule.exact_infToProd_prodSub`, `Submodule.exact_prodSub_mkQ`: exactness of the sequence.
 * `Submodule.range_prodSub`: the range of the difference map is `U ⊔ W`.
@@ -89,7 +93,7 @@ end Submodule
 
 /-- A linear choice of the second summand on a sum of submodules, extended to the
 ambient module. This does not require disjointness of the submodules. -/
-theorem Submodule.exists_linearMap_sub_mem_of_mem_sup {K E : Type*} [DivisionRing K]
+theorem Submodule.exists_linearMap_mem_and_sub_mem {K E : Type*} [DivisionRing K]
     [AddCommGroup E] [Module K E] (V W : Submodule K E) :
     ∃ p : E →ₗ[K] E, (∀ x, p x ∈ W) ∧ ∀ x ∈ V ⊔ W, x - p x ∈ V := by
   obtain ⟨q, hq⟩ := (V.prodSub W).exists_comp_comp_eq_self

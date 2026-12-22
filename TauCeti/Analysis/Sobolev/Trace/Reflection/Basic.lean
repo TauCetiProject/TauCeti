@@ -14,6 +14,7 @@ public import TauCeti.Analysis.SpecialFunctions.LinearCutoff
 import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
 import TauCeti.MeasureTheory.Measure.Restrict
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 
@@ -567,9 +568,7 @@ theorem ae_clm_eq_of_forall_inner_normal_tangent
         exact h2 _
       · rw [hb_inr, hb_inr]
         exact h3 _ _
-  filter_upwards [ae_all_iff.2 fun i => ae_all_iff.2 fun j => hentry i j] with x hx
-  exact ContinuousLinearMap.coe_injective (b.toBasis.ext fun i =>
-    InnerProductSpace.ext_inner_right_basis b.toBasis fun j => by simpa using hx i j)
+  exact ae_eq_of_forall_inner_apply_ae_eq b.toBasis b.toBasis hentry
 
 end Reflection
 

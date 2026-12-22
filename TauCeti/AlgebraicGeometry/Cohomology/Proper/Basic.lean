@@ -7,10 +7,11 @@ module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Proper.Induction
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 public import TauCeti.AlgebraicGeometry.LineBundle.Basic
+public import TauCeti.AlgebraicGeometry.Restrict
 import TauCeti.AlgebraicGeometry.Chow
 import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.RelativeProjective
-import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Finite
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Comparison
 import TauCeti.AlgebraicGeometry.Cohomology.PushforwardAcyclic.Linear
@@ -41,6 +42,9 @@ comparisons for Noetherian induction.
 * `AlgebraicGeometry.Scheme.Modules.finrank_cohomology_zero_pos_iff_of_isProper`: over a field, a
   coherent module has a nonzero global section exactly when its zeroth cohomology has positive
   dimension.
+* `AlgebraicGeometry.Scheme.Hom.finite_cohomology_preimageOverAffineOpen`: coherent cohomology on
+  the preimage of an affine open of a locally Noetherian base is finite over the chart ring for a
+  proper morphism.
 * `AlgebraicGeometry.Scheme.Hom.finite_app_of_isProper`: for a proper morphism to a locally
   Noetherian scheme, `Γ(Y, U) ⟶ Γ(X, f⁻¹ U)` is finite on every affine open `U`. This gives the
   finiteness of the relative normalization of a proper morphism.
@@ -141,18 +145,30 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 open Scheme.Modules
 
+/-- A finitely presented module on a proper family over a locally Noetherian base has finite
+cohomology over the coordinate ring of each affine chart. -/
+theorem finite_cohomology_preimageOverAffineOpen {X S : Scheme.{u}} (f : X ⟶ S)
+    [IsProper f] [IsLocallyNoetherian S] (M : X.Modules) [M.IsFinitePresentation]
+    {U : S.Opens} (hU : IsAffineOpen U) (n : ℕ) :
+    let := f.preimageOverAffineOpen hU
+    Module.Finite Γ(S, U) (Cohomology ((Scheme.Modules.pullback (f ⁻¹ᵁ U).ι).obj M) n) := by
+  intro
+  let R := Γ(S, U)
+  let W := f ⁻¹ᵁ U
+  have : IsProper (W.toScheme ↘ Spec (.of R)) :=
+    f.property_preimageOverAffineOpen hU @IsProper inferInstance
+  have : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+  exact finite_cohomology_of_isProper R ((Scheme.Modules.pullback W.ι).obj M) n
+
 /-- On an affine open of a locally Noetherian target, a proper morphism induces a finite map
 from the ring of sections to the ring of sections on its inverse image. -/
 theorem finite_app_of_isProper {X Y : Scheme.{u}} (f : X ⟶ Y) [IsProper f]
     [IsLocallyNoetherian Y] {U : Y.Opens} (hU : IsAffineOpen U) : (f.app U).hom.Finite := by
   let V := f ⁻¹ᵁ U
   let R := Γ(Y, U)
-  let : V.toScheme.Over (Spec (.of R)) := ⟨f.resLE U V le_rfl ≫ hU.isoSpec.hom⟩
-  have : IsProper (f.resLE U V le_rfl) := by
-    rw [resLE_eq_morphismRestrict]
-    infer_instance
+  let := f.preimageOverAffineOpen hU
   have : IsProper (V.toScheme ↘ Spec (.of R)) :=
-    inferInstanceAs (IsProper (f.resLE U V le_rfl ≫ hU.isoSpec.hom))
+    f.property_preimageOverAffineOpen hU @IsProper inferInstance
   have : IsNoetherianRing R := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
   have hfin := finite_baseRingToGlobalSections_of_isProper R (X := V.toScheme)
   have he : baseRingToGlobalSections R V.toScheme = (f.app U ≫ V.topIso.inv).hom :=

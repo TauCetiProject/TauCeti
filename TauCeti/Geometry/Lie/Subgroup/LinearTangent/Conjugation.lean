@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.LinearTangent
 public import TauCeti.Algebra.Algebra.Unipotent
+import TauCeti.Algebra.Lie.Basic
 
 /-!
 # Tangent spaces of conjugate subgroups
@@ -39,17 +40,16 @@ theorem linearTangent_map_conj (H : Subgroup G) (ρ : G →* Rˣ) (g : G) :
   rw [linearTangent_def, map_map, hm, ← map_map, linearTangent_def,
     linearLieSubalgebra_eq_map, lieSubalgebraOfSubgroup_map_conj,
     linearLieSubalgebra_eq_map]
-  let e := (unitsLieAlgebraLieEquiv (R := R)).toLieHom.toLinearMap
-  let a := (Ad (I := 𝓘(ℝ, R)) (ρ g)).toLieHom.toLinearMap
-  let V := (lieSubalgebraOfSubgroup (I := 𝓘(ℝ, R)) (H.map ρ)).toSubmodule
-  have he : e.comp a = (Units.conjLinear ℝ (ρ g)).comp e := by
+  have he : (unitsLieAlgebraLieEquiv (R := R)).toLieHom.toLinearMap.comp
+      (Ad (I := 𝓘(ℝ, R)) (ρ g)).toLieHom.toLinearMap =
+      (Units.conjLinear ℝ (ρ g)).comp
+        (unitsLieAlgebraLieEquiv (R := R)).toLieHom.toLinearMap := by
     apply LinearMap.ext
     intro z
-    rw [LinearMap.comp_apply, LinearMap.comp_apply, Units.conjLinear_apply, Units.inv_eq_val_inv]
-    change unitsLieAlgebraLieEquiv (Ad (I := 𝓘(ℝ, R)) (ρ g) z) =
-      (ρ g).val * unitsLieAlgebraLieEquiv z * ↑(ρ g)⁻¹
-    rw [unitsLieAlgebraLieEquiv_apply, unitsLieAlgebraLieEquiv_apply, unitsLieAlgebraEquiv_Ad]
-  change (V.map a).map e = (V.map e).map (Units.conjLinear ℝ (ρ g))
+    simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, LieEquiv.coe_toLieHom,
+      Units.conjLinear_apply, Units.inv_eq_val_inv, unitsLieAlgebraLieEquiv_apply,
+      unitsLieAlgebraEquiv_Ad]
+  simp only [LieSubalgebra.map_toSubmodule]
   rw [← Submodule.map_comp, ← Submodule.map_comp, he]
 
 /-- A conjugation into another subgroup takes tangent vectors into its tangent space. -/
@@ -68,9 +68,8 @@ theorem finrank_linearTangent_map_conj (H : Subgroup G) (ρ : G →* Rˣ) (g : G
     finrank ℝ (linearTangent ρ (H.map (MulAut.conj g).toMonoidHom)) =
       finrank ℝ (linearTangent ρ H) := by
   rw [linearTangent_map_conj]
-  have hi : Function.Injective (Units.conjLinear ℝ (ρ g)) := by
-    rw [Units.coe_conjLinear_eq_smul]
-    exact MulAction.injective _
+  have hi : Function.Injective (Units.conjLinear ℝ (ρ g)) :=
+    ((Module.End.isUnit_iff _).mp ((Group.isUnit (ρ g)).map (Units.conjLinear ℝ))).injective
   exact (Submodule.equivMapOfInjective _ hi _).finrank_eq.symm
 
 end Subgroup

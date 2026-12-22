@@ -11,6 +11,10 @@ public import Mathlib.Topology.Baire.Lemmas
 /-!
 # Subgroup inclusion from inclusion of orbits
 
+Suppose the stabilizer of a point is countable. If its orbit under a connected
+Baire subgroup lies in the orbit under a closed subgroup, the connected subgroup
+lies in the closed one. This lets us compare subgroups using a single orbit.
+
 A countable stabilizer gives a countable closed cover. The Baire property supplies
 a set with interior. Connectedness then gives the inclusion.
 -/

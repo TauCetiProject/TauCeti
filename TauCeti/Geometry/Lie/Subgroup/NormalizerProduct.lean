@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.Units
 import TauCeti.Geometry.Lie.Exponential.Units.Trotter
-import TauCeti.Algebra.Group.Subgroup.Normalizer
+import TauCeti.Algebra.Group.NormalizerQuotient.Basic
 import TauCeti.LinearAlgebra.Submodule.InfSup
 
 /-!
@@ -32,8 +32,8 @@ namespace Subgroup
 variable {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [FiniteDimensional ℝ A]
   {H N C : Subgroup Aˣ} {x y : A}
 
-/-- If the second exponential line normalizes the subgroup, its contribution can be
-removed from the exponential of the sum modulo that subgroup. -/
+/-- If `x` is tangent to `N` and the line `exp(t y)` normalizes `N`, then
+`exp(x + y)` agrees with `exp(y)` modulo `N`. -/
 theorem expUnit_add_mul_inv_mem_of_normalizer (N : Subgroup Aˣ) (hN : IsClosed (N : Set Aˣ))
     (hx : x ∈ N.linearLieSubalgebra)
     (hy : ∀ t : ℝ, TauCeti.expUnit (t • y) ∈ normalizer (N : Set Aˣ)) :
@@ -41,12 +41,13 @@ theorem expUnit_add_mul_inv_mem_of_normalizer (N : Subgroup Aˣ) (hN : IsClosed 
   have := FiniteDimensional.completeSpace ℝ A
   apply hN.mem_of_tendsto ((TauCeti.tendsto_expUnit_smul_mul_expUnit_smul_pow x y).mul_const _)
   filter_upwards [eventually_gt_atTop 0] with n hn
-  have hm := N.mul_pow_mul_inv_mem_of_normalizer
+  have hm := N.mul_pow_mul_inv_mem_of_mem_of_mem_normalizer
     (N.expUnit_smul_mem_of_mem_linearLieSubalgebra hN hx (1 / n)) (hy (1 / n)) n
   rwa [TauCeti.expUnit_one_div_smul_pow y hn] at hm
 
-/-- A choice of the second factor that is continuous at the identity in a product
-of closed subgroups `N` and `C`. The second subgroup normalizes the first. -/
+/-- Suppose `C` normalizes `N` and the Lie algebra of `H` lies in the sum of
+the Lie algebras of `N` and `C`. There is a map `f` into `C` that is continuous at
+the identity and fixes it. For `g ∈ H` near the identity, `g * (f g)⁻¹ ∈ N`. -/
 theorem exists_local_factor_of_normalizer (H : Subgroup Aˣ) (hH : IsClosed (H : Set Aˣ))
     (hN : IsClosed (N : Set Aˣ)) (hC : IsClosed (C : Set Aˣ))
     (hn : C ≤ Subgroup.normalizer (N : Set Aˣ))
@@ -55,7 +56,7 @@ theorem exists_local_factor_of_normalizer (H : Subgroup Aˣ) (hH : IsClosed (H :
     ∃ f : Aˣ → Aˣ, ContinuousAt f 1 ∧ f 1 = 1 ∧ (∀ g, f g ∈ C) ∧
       ∀ᶠ g in 𝓝[(H : Set Aˣ)] 1, g * (f g)⁻¹ ∈ N := by
   have := FiniteDimensional.completeSpace ℝ A
-  obtain ⟨p, hp, hd⟩ := Submodule.exists_linearMap_sub_mem_of_mem_sup
+  obtain ⟨p, hp, hd⟩ := Submodule.exists_linearMap_mem_and_sub_mem
     N.linearLieSubalgebra.toSubmodule
     C.linearLieSubalgebra.toSubmodule
   let f := fun g : Aˣ ↦ TauCeti.expUnit (p (log g.val))
@@ -65,9 +66,8 @@ theorem exists_local_factor_of_normalizer (H : Subgroup Aˣ) (hH : IsClosed (H :
     exact TauCeti.continuous_expUnit.continuousAt.comp
       (p.continuous_of_finiteDimensional.continuousAt.comp h)
   · intro g
-    have h := Subgroup.mem_linearLieAlgebra_iff.mp
-      ((Subgroup.mem_linearLieSubalgebra_iff hC).mp (hp (log g.val))) 1
-    rwa [one_smul] at h
+    simpa only [one_smul] using
+      C.expUnit_smul_mem_of_mem_linearLieSubalgebra hC (hp (log g.val)) 1
   rw [nhdsWithin_eq_map_subtypeVal H.one_mem, eventually_map]
   have ht : Tendsto (fun g : H ↦ g.val.val) (𝓝 1) (𝓝 1) :=
     (Units.continuous_val.comp continuous_subtypeVal).continuousAt

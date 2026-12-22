@@ -82,6 +82,7 @@ closed interval counts every integer at most twice.
 * `Filter.EventuallyLE.ennreal_tsum_lt_top`: comparison with a cofinitely larger family of finite
   sum.
 * `ENNReal.tsum_indicator_one`: summing the indicator of `s` with value one gives `s.encard`.
+* `ENNReal.tsum_ite_eq_div` factors a common divisor out of a sum omitting one index.
 * `ENNReal.le_one_add_tsum_pow_indicator`: `y ≤ 1 + ∑ₖ 2^k 1{2^k < y}`.
 * `ENNReal.le_tsum_ite_natCast_mul_lt`: `y ≤ ∑ⱼ a 1{j a < y}` for every step `a ≠ 0`.
 * `ENNReal.rpow_le_one_add_mul_tsum_indicator`: `tᵖ ≤ 1 + Nᵖ ∑ₖ N^{kp} 1{Nᵏ < t}`.
@@ -185,6 +186,18 @@ theorem Filter.EventuallyLE.ennreal_tsum_lt_top {ι : Type*} {f b : ι → ℝ�
 theorem ENNReal.tsum_indicator_one {β : Type*} (s : Set β) :
     ∑' b, s.indicator (fun _ => (1 : ℝ≥0∞)) b = s.encard := by
   rw [← ENNReal.tsum_set_one, tsum_subtype _ fun _ => (1 : ℝ≥0∞)]
+
+/-- If `f j = g j / r` away from `i`, the sum of `f` away from `i` is the corresponding
+sum of `g` divided by `r`. This holds also for `r = 0` and `r = ∞`. -/
+theorem ENNReal.tsum_ite_eq_div {ι : Type*} [DecidableEq ι] {f : ι → ℝ≥0∞}
+    (i : ι) (g : ι → ℝ≥0∞) (r : ℝ≥0∞)
+    (h : ∀ j, j ≠ i → f j = g j / r) :
+    (∑' j, if j = i then 0 else f j) = (∑' j, if j = i then 0 else g j) / r := by
+  rw [div_eq_mul_inv, ← ENNReal.tsum_mul_right]
+  refine tsum_congr fun j ↦ ?_
+  split_ifs with hj
+  · rw [zero_mul]
+  · rw [h j hj, div_eq_mul_inv]
 
 /-- A nonnegative extended real is at most `1 + ∑ₖ 2^k 1{2^k < y}`, with equality when `y` is a
 power of two. -/
