@@ -29,7 +29,8 @@ retains all the negative cohomology of `L_(B/A)`; no truncation is applied.
 * `Algebra.CotangentComplex.model A B`: its differential model, a complex of flat `B`-modules in
   nonpositive degrees, and `Algebra.CotangentComplex.D`, the elements `1 ⊗ dx` which generate it.
 * `Algebra.CotangentComplex.toKaehler`: the morphism from `L_(B/A)` to `Ω_(B/A)` in degree zero.
-* `Algebra.CotangentComplex.homologyZeroIso`: the isomorphism `H⁰(L_(B/A)) ≅ Ω_(B/A)`.
+* `Algebra.CotangentComplex.homologyZeroIso`: the isomorphism `H⁰(L_(B/A)) ≅ Ω_(B/A)`, and
+  `Algebra.CotangentComplex.modelHomologyZeroIso`, the same isomorphism for the model.
 * `Algebra.CotangentComplex.map`: for a commutative square of rings from `A → B` to `A' → B'`, the
   morphism from `L_(B/A)` to the restriction of scalars of `L_(B'/A')`.
 * `Algebra.CotangentComplex.baseChangeMap`: the adjoint morphism `L_(B/A) ⊗^L_B B' ⟶ L_(B'/A')`.
@@ -233,6 +234,29 @@ instance quasiIsoAt_modelToKaehler : QuasiIsoAt (modelToKaehler A B) 0 := by
   have h₁ : MvPolynomial.rename (MvPolynomial.aeval (R := A) (_root_.id : B → B)) q = 0 := by
     simp [q, ht']
   exact ⟨q, (δ_zero_apply A B q).trans h₀, (δ_one_apply A B q).trans h₁⟩
+
+/-- The differentials of the model out of nonnegative degrees vanish, since the model is
+concentrated in nonpositive degrees. -/
+lemma model_d_eq_zero {i : ℤ} (hi : 0 ≤ i) (j : ℤ) : (model A B).d i j = 0 := by
+  by_cases hij : (ComplexShape.up ℤ).Rel i j
+  · exact ((model A B).isZero_of_isStrictlyLE 0 j (by simp at hij; omega)).eq_of_tgt _ _
+  · exact (model A B).shape _ _ hij
+
+/-- **The cohomology of the model in degree zero** is the module of Kähler differentials, by the
+quasi-isomorphism in degree zero `modelToKaehler`. -/
+def modelHomologyZeroIso : (model A B).homology 0 ≅ ModuleCat.of B Ω[B⁄A] :=
+  asIso (HomologicalComplex.homologyMap (modelToKaehler A B) 0) ≪≫
+    HomologicalComplex.singleObjHomologySelfIso _ 0 _
+
+/-- Every element of degree zero of the model is a cocycle, and `modelHomologyZeroIso` sends its
+class to its image under `modelToKaehler`. By `modelToKaehler_D` it sends the class of `1 ⊗ dx` to
+`d(ε x)`. -/
+@[reassoc]
+lemma homologyπ_modelHomologyZeroIso_hom :
+    (model A B).homologyπ 0 ≫ (modelHomologyZeroIso A B).hom =
+      (model A B).iCycles 0 ≫ (modelToKaehler A B).f 0 ≫
+        (HomologicalComplex.singleObjXSelf (.up ℤ) 0 _).hom := by
+  simp [modelHomologyZeroIso, HomologicalComplex.singleObjCyclesSelfIso_hom]
 
 /-! ### Functoriality of the model -/
 
