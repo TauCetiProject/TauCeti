@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Fintype.Fiber
 public import TauCeti.LinearAlgebra.Matrix.Block.Submatrix
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Composition
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Hyperbolic
@@ -768,9 +769,10 @@ theorem exists_isBaseAdapted (V₀ : FramedHermitianSpace E s₀) {r : Type*} [F
     rw [ht, Nat.card_congr Equiv.subtypeSum, Nat.card_sum, Nat.card_congr Equiv.subtypeSum,
       Nat.card_sum]
     rcases Int.units_eq_one_or σ with rfl | rfl <;> simp [u]
-  obtain ⟨e, he⟩ : ∃ e : (p ⊕ p) ⊕ n₀ ≃ r, ∀ a, t (e a) = u a :=
-    ⟨_, Equiv.ofFiberEquiv_map fun σ ↦ (Finite.card_eq.mp (hu σ)).some⟩
-  obtain rfl : u ∘ e.symm = t := funext fun i ↦ by simpa using (he (e.symm i)).symm
+  obtain ⟨e, he⟩ := Function.exists_equiv_of_occCount_eq (u := u) (v := t) fun σ ↦ by
+    simpa only [Function.occCount_def] using hu σ
+  obtain rfl : u ∘ e.symm = t := by
+    rw [← he, Function.comp_assoc, e.self_comp_symm, Function.comp_id]
   exact ⟨_, _, (isBaseAdapted_removeHyperbolic hc hε hcO hεO p V₀).reindexAmbient e⟩
 
 end TauCeti.IsotropicSplitting
