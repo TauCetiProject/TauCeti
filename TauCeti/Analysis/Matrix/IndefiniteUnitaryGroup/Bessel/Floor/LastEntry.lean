@@ -11,8 +11,6 @@ public import TauCeti.MeasureTheory.Measure.HermitianPlace.NormFiber
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Disintegration
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
-import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.HermitianPlace.OrthogonalSum
 import TauCeti.Probability.Kernel.Composition.IntegralCompProd

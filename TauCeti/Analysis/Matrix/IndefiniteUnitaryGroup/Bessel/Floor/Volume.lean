@@ -12,7 +12,6 @@ import TauCeti.Data.Matrix.ExtendByZero
 import TauCeti.Data.Matrix.Mul
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
-import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix
 
 /-!
