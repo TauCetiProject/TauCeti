@@ -147,7 +147,8 @@ include hφ hp in
 /-- The kernel of an isogeny of prime degree `p` invertible in `K` has a nonzero point over `Kˢ`. -/
 private theorem exists_pointCoeffMap_eq_zero_ne_zero :
     ∃ P : W₁.PointCoeff, (ofIsogeny φ).pointCoeffMap P = 0 ∧ P ≠ 0 := by
-  obtain ⟨P, hP, hP0⟩ := W₁.exists_ne_zero_of_natCard_eq _ (φ.natCard_kerTorsionCoeff hφ hp)
+  obtain ⟨P, hP, hP0⟩ :=
+    AddSubgroup.exists_ne_zero_of_natCard_eq_prime (φ.natCard_kerTorsionCoeff hφ hp)
   exact ⟨P, Hom.mem_kerTorsionCoeff.1 hP, fun h ↦ hP0 (Subtype.ext h)⟩
 
 /-- **The kernel character** `φ_C : G_K → (ℤ/p)ˣ` of an isogeny `φ` of prime degree `p` invertible

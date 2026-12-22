@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
+public import TauCeti.Algebra.Group.Subgroup.Finite
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.DivisionField
 public import TauCeti.AlgebraicGeometry.EllipticCurve.GaloisCohomology.WeilPairing.Basic
 public import TauCeti.Topology.Algebra.GroupAction.Discrete
@@ -88,11 +89,6 @@ section Kernel
 variable (C : AddSubgroup (W.TorsionCoeff p))
   (hC : ∀ σ : AbsoluteGaloisGroup K, ∀ P ∈ C, σ • P ∈ C) (hCp : Nat.card C = p)
 
-include hCp in
-/-- **`C` has a nonzero point**, since its order `p` is not `1`. -/
-theorem exists_ne_zero_of_natCard_eq : ∃ P ∈ C, P ≠ 0 :=
-  C.bot_or_exists_ne_zero.resolve_left fun h ↦ hp'.out.ne_one (by simpa [h] using hCp.symm)
-
 /-- **The kernel character** `φ_C : G_K → (ℤ/p)ˣ` of a `G_K`-stable subgroup `C` of order `p` of
 `E(Kˢ)[p]`: the character by which `G_K` acts on the cyclic group `C`, so that `σ • P = φ_C(σ) • P`
 for `P ∈ C` (`WeierstrassCurve.smul_eq_kernelCharacter_nsmul`). -/
@@ -138,7 +134,7 @@ theorem kernelCharacter_eq_one_iff_exists_baseTorsionCoeff_mem [DecidableEq K] :
   constructor
   · intro h
     -- A nonzero point of `C`, fixed by every `σ`, is rational.
-    obtain ⟨P, hP, hP0⟩ := W.exists_ne_zero_of_natCard_eq C hCp
+    obtain ⟨P, hP, hP0⟩ := AddSubgroup.exists_ne_zero_of_natCard_eq_prime hCp
     obtain ⟨T, hT⟩ := W.exists_baseTorsionCoeff_eq_of_forall_smul_eq fun σ ↦
       (W.kernelCharacter_eq_one_iff C hC hCp).1 (by rw [h, one_apply]) P hP
     refine ⟨T, fun hT0 ↦ hP0 ?_, hT ▸ hP⟩
@@ -253,7 +249,7 @@ theorem smul_kummerCoeff_eq_kernelCharacter_mul_quotientCharacter_nsmul
       ZMod p).val • x := by
   have := isAddCyclic_of_prime_card hCp
   -- A nonzero point `P` of `C` and a point `Q` outside `C`.
-  obtain ⟨P, hP, hP0⟩ := W.exists_ne_zero_of_natCard_eq C hCp
+  obtain ⟨P, hP, hP0⟩ := AddSubgroup.exists_ne_zero_of_natCard_eq_prime hCp
   obtain ⟨Q, hQ⟩ := W.exists_notMem_of_natCard_eq C hp hCp
   set a := ((W.kernelCharacter C hC hCp σ : (ZMod p)ˣ) : ZMod p).val
   set b := ((W.quotientCharacter C hC hp hCp σ : (ZMod p)ˣ) : ZMod p).val
