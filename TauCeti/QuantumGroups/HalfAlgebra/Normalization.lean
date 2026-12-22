@@ -204,17 +204,6 @@ theorem halfScale_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}
       rw [halfScale_generator, ← halfGradedPiece_eq_wordSpan]
       exact Submodule.smul_mem _ _ (halfGenerator_mem_halfGradedPiece χ hχ i)) hx
 
-/-- The descended diagonal scaling multiplies the component of multidegree `ν` by `∏ᵢ cᵢ^(νᵢ)`. -/
-theorem halfScale_eq_smul_of_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}
-    (hx : x ∈ halfGradedPiece χ hχ ν) :
-    halfScale χ hχ c x = (ν.prod fun i n => c i ^ n) • x := by
-  let ψ : AddChar (I →₀ ℕ) R :=
-    { toFun := fun ν => ν.prod fun i n => c i ^ n
-      map_zero_eq_one' := Finsupp.prod_zero_index
-      map_add_eq_mul' := fun _ _ => Finsupp.prod_add_index' (by simp) (by simp [pow_add]) }
-  rw [halfGradedPiece_eq_wordSpan] at hx
-  exact AlgHom.apply_eq_smul_of_mem_wordSpan (halfScale χ hχ c) ψ (fun i => by simp [ψ]) hx
-
 /-- **Changing the generator norms**: on the component of multidegree `ν`, the form with generator
 norms `c i` is `∏ᵢ cᵢ^(νᵢ)` times the form for which the generators have norm one. -/
 theorem halfPairingWithNorms_eq_mul_of_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}

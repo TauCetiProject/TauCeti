@@ -19,7 +19,8 @@ import TauCeti.QuantumGroups.HalfAlgebra.WordPairing
 The form on the free algebra pairs words of distinct multidegrees to zero. Its radical is
 therefore homogeneous, so the word grading descends to the half algebra. The descended form is
 perfect on each component over a field. In particular this gives the degreewise duality used to
-construct canonical tensors from the half pairing.
+construct canonical tensors from the half pairing. The diagonal scaling `θᵢ ↦ cᵢθᵢ` acts on the
+component of multidegree `ν` by the scalar `∏ᵢ cᵢ^(νᵢ)`.
 
 ## References
 
@@ -119,6 +120,17 @@ theorem halfGradedPiece_eq_wordSpan (ν : I →₀ ℕ) :
     halfGradedPiece χ hχ ν = wordSpan R (halfGenerator χ hχ) deg ν := by
   rw [GradedAlgebra.grade_eq_wordSpan (halfGradedPiece χ hχ) (halfGenerator χ hχ) deg
     (adjoin_range_halfGenerator χ hχ) (halfGenerator_mem_halfGradedPiece χ hχ)]
+
+/-- The descended diagonal scaling multiplies the component of multidegree `ν` by `∏ᵢ cᵢ^(νᵢ)`. -/
+theorem halfScale_eq_smul_of_mem_halfGradedPiece (c : I → R) {ν : I →₀ ℕ}
+    {x : Half χ hχ} (hx : x ∈ halfGradedPiece χ hχ ν) :
+    halfScale χ hχ c x = (ν.prod fun i n => c i ^ n) • x := by
+  let ψ : AddChar (I →₀ ℕ) R :=
+    { toFun := fun ν => ν.prod fun i n => c i ^ n
+      map_zero_eq_one' := Finsupp.prod_zero_index
+      map_add_eq_mul' := fun _ _ => Finsupp.prod_add_index' (by simp) (by simp [pow_add]) }
+  rw [halfGradedPiece_eq_wordSpan] at hx
+  exact AlgHom.apply_eq_smul_of_mem_wordSpan (halfScale χ hχ c) ψ (fun i => by simp [ψ]) hx
 
 /-- Degree zero in the half algebra is the scalar line. -/
 @[simp]
