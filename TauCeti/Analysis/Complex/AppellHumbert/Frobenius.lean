@@ -21,7 +21,7 @@ import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import TauCeti.Analysis.Fourier.Torus.ZLatticeMean
+import TauCeti.Analysis.Fourier.Torus.ZLattice.Mean
 
 /-!
 # Frobenius' dimension formula for theta functions

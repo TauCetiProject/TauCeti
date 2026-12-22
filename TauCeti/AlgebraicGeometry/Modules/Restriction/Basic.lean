@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.CategoryTheory.Functor.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Free
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.ExtensionByZero
@@ -379,7 +380,7 @@ theorem isZero_iff_of_iSup_eq_top {X : Scheme.{u}} {ι : Type*} (U : ι → X.Op
   refine hom_ext _ _ fun V ↦ ?_
   ext s
   simp only [Hom.id_app, Hom.zero_app, AddCommGrpCat.hom_id, AddCommGrpCat.hom_zero,
-    AddMonoidHom.id_apply, AddMonoidHom.zero_apply]
+    AddMonoidHom.id_apply, zero_apply]
   -- `s` vanishes on each `V ⊓ U i`, the image of the preimage of `V` in `U i`
   refine TopCat.Sheaf.eq_of_locally_eq' (⟨M.presheaf, M.isSheaf⟩ : TopCat.Sheaf AddCommGrpCat X)
     (fun i ↦ (U i).ι ''ᵁ ((U i).ι ⁻¹ᵁ V)) V (fun i ↦ homOfLE ((U i).ι.image_preimage_le V))
@@ -388,6 +389,17 @@ theorem isZero_iff_of_iSup_eq_top {X : Scheme.{u}} {ι : Type*} (U : ι → X.Op
       ← iSup_inf_eq, hU, top_inf_eq, le_rfl]
   · rw [map_zero]
     exact ((isZero_restrict_iff M (U i)).mp (h i) _ ((U i).ι_image_le _)).elim _ _
+
+/-- Equal pullbacks remain equal after restriction to an open in a commuting square. -/
+theorem restrictFunctor_map_eq_of_pullback_map_eq {V W U X : Scheme.{u}}
+    {j : U ⟶ X} {b : W ⟶ X} {a : V ⟶ U} {k : V ⟶ W} [IsOpenImmersion b]
+    (sq : k ≫ b = a ≫ j) {M N : X.Modules} {φ₁ φ₂ : M ⟶ N}
+    (h : (pullback j).map φ₁ = (pullback j).map φ₂) :
+    (pullback k).map ((restrictFunctor b).map φ₁) =
+      (pullback k).map ((restrictFunctor b).map φ₂) := by
+  have e := Functor.isoWhiskerRight (restrictFunctorIsoPullback b) (pullback k) ≪≫
+    pullbackComp k b ≪≫ pullbackCongr sq ≪≫ (pullbackComp a j).symm
+  exact (Functor.map_eq_map_iff_of_iso e).mpr (congrArg (pullback a).map h)
 
 /-- Two morphisms of sheaves of modules on a scheme agree when their restrictions to the members
 of an open cover agree. -/

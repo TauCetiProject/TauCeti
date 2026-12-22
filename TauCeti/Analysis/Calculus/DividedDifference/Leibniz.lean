@@ -19,7 +19,7 @@ product is given by Leibniz's rule
 `[x₀, …, xₙ] (f g) = ∑ₖ [x₀, …, xₖ] f · [xₖ, …, xₙ] g`,
 for `f` and `g` that are `n` times continuously differentiable at the nodes. As a consequence, the
 `n`-th divided difference of a polynomial of degree at most `n` is its coefficient of `Xⁿ`; in
-particular it vanishes on polynomials of degree less than `n`.
+particular it vanishes on polynomials of degree less than `n` and equals one on `(· - a) ^ n`.
 
 The proof of Leibniz's rule runs by induction on the number of nodes, through the identity
 `(xₙ - x₀) [x₀, …, xₙ] f = [x₁, …, xₙ] f - [x₀, …, xₙ₋₁] f`. By definition it holds when
@@ -39,6 +39,7 @@ to `p = X * p.divX + C (p.coeff 0)`, by induction on the degree.
 * `TauCeti.dividedDifference_mul`: Leibniz's rule.
 * `TauCeti.dividedDifference_polynomial`: on nondecreasing nodes, the `n`-th divided difference of
   a polynomial of degree at most `n` is its coefficient of `Xⁿ`.
+* `Monotone.dividedDifference_sub_pow_eq_one`: the shifted monomial case.
 
 ## References
 
@@ -266,5 +267,13 @@ theorem dividedDifference_polynomial (p : ℝ[X]) (n : ℕ) (hp : p.natDegree �
     dividedDifference (fun y ↦ p.eval y) n x = p.coeff n := by
   rw [← dd_extend _ x (i := 0) (zero_add n).le fun j ↦ by simp]
   exact dd_eval (monotone_extend hx) n p hp n le_rfl 0
+
+/-- On nondecreasing real nodes, the divided difference of order `n` of the shifted
+monomial `(· - a) ^ n` is one, including when nodes repeat. -/
+@[simp↓] theorem _root_.Monotone.dividedDifference_sub_pow_eq_one {n : ℕ} {x : Fin (n + 1) → ℝ}
+    (hx : Monotone x) (a : ℝ) :
+    dividedDifference (fun y ↦ (y - a) ^ n) n x = 1 := by
+  have hp := dividedDifference_polynomial ((X - C a) ^ n) n (by simp) hx
+  simpa [sub_eq_add_neg, ← map_neg, coeff_X_add_C_pow] using hp
 
 end TauCeti

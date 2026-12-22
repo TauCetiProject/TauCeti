@@ -48,7 +48,8 @@ Taylor series with matching coefficients glue across two closed sets on their un
 For a closed cover of the whole space this gives a global piecewise Cᵏ criterion.
 Finite sums and constant scalar multiples carry the corresponding coefficientwise series.
 Basic evaluation and identity formulas for `ftaylorSeries` are also provided
-(`TauCeti.ftaylorSeries_apply`, `TauCeti.ftaylorSeries_id`).
+(`TauCeti.ftaylorSeries_apply`, `TauCeti.ftaylorSeries_id`), and the iterated derivatives of
+`fderiv 𝕜 g` are expressed through those of `g` (`TauCeti.iteratedFDeriv_fderiv`).
 -/
 
 public section
@@ -427,5 +428,14 @@ theorem ftaylorSeries_id (x : E) :
       funext fun _ ↦ fderiv_id
     rw [h, iteratedFDeriv_succ_const]
     simp
+
+/-- The iterated derivative of order `m` of the derivative `fderiv 𝕜 g` is the iterated derivative
+of order `m + 1` of `g`, curried on the right. This is `iteratedFDeriv_succ_eq_comp_right` solved
+for the iterated derivative of `fderiv 𝕜 g`; `norm_iteratedFDeriv_fderiv` is its norm form. -/
+theorem iteratedFDeriv_fderiv (g : E → F) (m : ℕ) (x : E) :
+    iteratedFDeriv 𝕜 m (fderiv 𝕜 g) x =
+      continuousMultilinearCurryRightEquiv' 𝕜 m E F (iteratedFDeriv 𝕜 (m + 1) g x) := by
+  rw [iteratedFDeriv_succ_eq_comp_right, Function.comp_apply,
+    LinearIsometryEquiv.apply_symm_apply]
 
 end TauCeti

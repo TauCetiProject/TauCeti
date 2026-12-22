@@ -24,6 +24,12 @@ The grading is independent of the basis and requires no bilinear form or nondege
 linear maps of the current module preserve its pieces. Weight one is exactly the range
 of the current creation map at index zero.
 
+The basis-free Euler derivation `degreeDerivation` scales the creation generator at index j
+by j + 1. Its polynomial-coordinate comparison is `equivMvPolynomial_degreeDerivation`;
+`degreeDerivation_apply_of_mem_weightPiece` gives multiplication by d on weight piece d,
+and `degreeDerivation_creation_commutator` gives the commutator (j + 1) times creation
+at index j, corresponding to the negative mode h(-(j + 1)).
+
 Signed pieces extend the grading to integer weights, with negative pieces zero. For any
 bilinear form B, the annihilation operator at index j lowers signed weight by j + 1.
 The image formula and restricted linear equivalence transport each piece to weighted
@@ -123,12 +129,7 @@ instance (b : Module.Basis ι R H) : SetLike.GradedMonoid (weightPiece b) := by
 private theorem ι_single_basis_mem_weightPiece (b : Module.Basis ι R H) (n : ℕ) (i : ι) :
     SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single n (b i)) ∈ weightPiece b (n + 1) := by
   rw [mem_weightPiece]
-  have he :
-      (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b))
-        (SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single n (b i))) = MvPolynomial.X ⟨n, i⟩ := by
-    simpa only [Finsupp.coe_basis] using
-      SymmetricAlgebra.equivMvPolynomial_ι_apply (Finsupp.basis fun _ : ℕ => b) ⟨n, i⟩
-  rw [he]
+  rw [equivMvPolynomial_ι_single_basis]
   exact MvPolynomial.isWeightedHomogeneous_X (R := R) (fun p : Σ _ : ℕ, ι => p.1 + 1) ⟨n, i⟩
 
 /-- With finitely many basis vectors, each creation-weight piece is finitely generated. -/
@@ -153,6 +154,37 @@ theorem finrank_weightPiece [Nontrivial R] (b : Module.Basis ι R H) (w : ℕ) :
     MvPolynomial.weightedHomogeneousSubmodule_eq_finsupp_supported]
   exact Module.finrank_eq_nat_card_basis (MvPolynomial.basisRestrictSupport R
     {d : (Σ _ : ℕ, ι) →₀ ℕ | Finsupp.weight (fun p => p.1 + 1) d = w})
+
+/-- The weight-zero Fock piece has finrank one for any basis index type. -/
+@[simp]
+theorem finrank_weightPiece_zero (b : Module.Basis ι R H) :
+    Module.finrank R (weightPiece b 0) = 1 := by
+  rcases subsingleton_or_nontrivial R with h | h
+  · let _ := h
+    exact Module.finrank_subsingleton
+  · let _ := h
+    classical
+    let _ := Finsupp.nonTorsionWeight_of ℕ (fun p : Σ _ : ℕ, ι => p.1 + 1)
+      (fun p => Nat.succ_ne_zero p.1)
+    rw [finrank_weightPiece]
+    apply Nat.card_eq_one_iff_unique.mpr
+    refine ⟨⟨fun d e => Subtype.ext ?_⟩, ⟨⟨0, by simp⟩⟩⟩
+    exact (Finsupp.weight_eq_zero_iff_eq_zero _).mp d.property |>.trans
+      ((Finsupp.weight_eq_zero_iff_eq_zero _).mp e.property).symm
+/-- A positive piece for an infinite basis has finrank zero over a nontrivial ring. -/
+theorem finrank_weightPiece_of_infinite [Nontrivial R] [Infinite ι]
+    (b : Module.Basis ι R H) (w : ℕ) (hw : w ≠ 0) :
+    Module.finrank R (weightPiece b w) = 0 := by
+  classical
+  let f (i : ι) : {d : (Σ _ : ℕ, ι) →₀ ℕ // Finsupp.weight (fun p => p.1 + 1) d = w} :=
+    ⟨Finsupp.single ⟨0, i⟩ w, by simp [Finsupp.weight_single]⟩
+  have : Infinite {d : (Σ _ : ℕ, ι) →₀ ℕ // Finsupp.weight (fun p => p.1 + 1) d = w} := by
+    apply Infinite.of_injective f
+    intro i j h
+    exact congrArg (fun p : Σ _ : ℕ, ι => p.2)
+      (Finsupp.single_left_injective hw (congrArg Subtype.val h))
+  rw [finrank_weightPiece]
+  exact Nat.card_eq_zero_of_infinite
 
 private theorem singleton_coordinates (p : TauCeti.HeisenbergFockSpace R R) :
     SymmetricAlgebra.equivMvPolynomial
@@ -185,13 +217,6 @@ theorem finrank_weightPiece_singleton [Nontrivial R] (w : ℕ) :
   rw [finrank_weightPiece]
   exact Nat.card_congr (Equiv.finsuppWeightEquiv
     (Equiv.sigmaUnique ℕ fun _ => PUnit.{1}) Nat.succ w)
-
-/-- The singleton-basis Fock weight-0 piece has rank 1. -/
-theorem finrank_weightPiece_singleton_zero [Nontrivial R] :
-    Module.finrank R (weightPiece (Module.Basis.singleton PUnit.{1} R) 0) = 1 := by
-  rw [finrank_weightPiece_singleton, Nat.card_congr (TauCeti.natSuccWeightEquiv 0),
-    Nat.card_eq_fintype_card]
-  decide
 
 /-- The singleton-basis Fock weight-1 piece has rank 1. -/
 theorem finrank_weightPiece_singleton_one [Nontrivial R] :
@@ -288,6 +313,47 @@ theorem weightPiece_one_eq_range (b : Module.Basis ι R H) :
   · rintro _ ⟨h, rfl⟩
     exact ι_single_mem_weightPiece b 0 h
 
+end TauCeti.HeisenbergFockSpace
+
+namespace Module.Basis
+open TauCeti TauCeti.HeisenbergFockSpace
+variable {R H ι : Type*} [CommRing R] [AddCommGroup H] [Module R H]
+
+/-- Creation at index zero identifies the full weight-one piece with the generator module. -/
+def weightPieceOneEquiv (b : Module.Basis ι R H) : weightPiece b 1 ≃ₗ[R] H :=
+  ((LinearEquiv.ofInjective
+      (SymmetricAlgebra.ι R (ℕ →₀ H) ∘ₗ Finsupp.lsingle 0)
+      ((SymmetricAlgebra.ι_injective R (ℕ →₀ H)).comp (Finsupp.single_injective 0))).trans
+    (LinearEquiv.ofEq _ _ (weightPiece_one_eq_range b).symm)).symm
+
+/-- The inverse equivalence is the actual creation state h(-1)|0⟩. -/
+@[simp]
+theorem coe_weightPieceOneEquiv_symm_apply (b : Module.Basis ι R H) (h : H) :
+    ((b.weightPieceOneEquiv).symm h : HeisenbergFockSpace R H) =
+      SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single 0 h) := by
+  simp only [weightPieceOneEquiv, LinearEquiv.symm_symm, LinearEquiv.trans_apply,
+    LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply, LinearMap.comp_apply,
+    Finsupp.lsingle_apply]
+
+/-- The forward equivalence recovers the generator of an actual creation state. -/
+@[simp]
+theorem weightPieceOneEquiv_apply_ι_single (b : Module.Basis ι R H) (h : H) :
+    b.weightPieceOneEquiv
+      ⟨SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single 0 h), ι_single_mem_weightPiece b 0 h⟩ = h := by
+  apply (LinearEquiv.eq_symm_apply b.weightPieceOneEquiv).mp
+  apply Subtype.ext
+  exact (b.coe_weightPieceOneEquiv_symm_apply h).symm
+
+/-- An infinite generator basis prevents finite generation of the weight-one piece. -/
+theorem not_moduleFinite_weightPiece_one [Nontrivial R] [Infinite ι]
+    (b : Module.Basis ι R H) : ¬Module.Finite R (weightPiece b 1) := by
+  exact Module.not_finite_of_infinite_basis (b.map b.weightPieceOneEquiv.symm)
+
+end Module.Basis
+
+namespace TauCeti.HeisenbergFockSpace
+variable {R H ι : Type*} [CommRing R] [AddCommGroup H] [Module R H]
+
 /-- A linear map on the current module preserves creation-weight pieces of Fock space. -/
 theorem map_mem_weightPiece {H' κ : Type*}
     [AddCommGroup H'] [Module R H'] (b : Module.Basis ι R H) (b' : Module.Basis κ R H')
@@ -363,6 +429,16 @@ theorem signedWeightPiece_eq_bot_of_neg
   exact LinearMap.ker_eq_bot_of_injective
     (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)).injective
 
+/-- Signed creation-weight grading is independent of the chosen basis of the current module. -/
+theorem signedWeightPiece_eq_signedWeightPiece {κ : Type*}
+    (b : Module.Basis ι R H) (b' : Module.Basis κ R H) (d : ℤ) :
+    signedWeightPiece b d = signedWeightPiece b' d := by
+  by_cases hd : d < 0
+  · rw [signedWeightPiece_eq_bot_of_neg b hd, signedWeightPiece_eq_bot_of_neg b' hd]
+  · lift d to ℕ using le_of_not_gt hd
+    rw [signedWeightPiece_natCast, signedWeightPiece_natCast]
+    exact weightPiece_eq_weightPiece b b' d
+
 /-- The annihilation mode at index j lowers signed creation weight by j + 1. -/
 theorem annihilation_mem_signedWeightPiece
     (b : Module.Basis ι R H) (B : LinearMap.BilinForm R H)
@@ -393,5 +469,108 @@ theorem annihilation_mem_signedWeightPiece
   apply (mem_signedWeightPiece b).mpr
   simpa only [D, Derivation.conjAlgEquiv_apply, E, AlgEquiv.symm_apply_apply,
     sub_eq_add_neg, add_assoc] using hd
+
+
+/-- Every integer Heisenberg mode lowers signed creation weight by its mode index.
+The form and the chosen basis need not be nondegenerate or finite. -/
+theorem _root_.Module.Basis.modeOperator_mem_signedWeightPiece (b : Module.Basis ι R H)
+    (B : LinearMap.BilinForm R H) (n : ℤ) (h : H) {p : HeisenbergFockSpace R H} {q : ℤ}
+    (hp : p ∈ signedWeightPiece b q) :
+    modeOperator B n h p ∈ signedWeightPiece b (q - n) := by
+  cases n with
+  | ofNat n =>
+    cases n with
+    | zero => simp [modeOperator_zero]
+    | succ j =>
+      rw [modeOperator_ofNat_succ]
+      have hw : q - Int.ofNat (j + 1) = q - j - 1 := by
+        simp only [Int.ofNat_eq_natCast, Nat.cast_add, Nat.cast_one]
+        ring
+      rw [hw]
+      exact annihilation_mem_signedWeightPiece b B j h hp
+  | negSucc j =>
+    rw [modeOperator_negSucc, LinearMap.mulLeft_apply]
+    apply (mem_signedWeightPiece b).mpr
+    rw [map_mul]
+    have hh := ι_single_mem_weightPiece b j h
+    have hhZ := (mem_signedWeightPiece b).mp
+      ((signedWeightPiece_natCast b (j + 1)).symm ▸ hh)
+    convert hhZ.mul ((mem_signedWeightPiece b).mp hp) using 1
+    push_cast
+    omega
+
+/-- Every signed creation-weight piece is finitely generated, including negative zero pieces. -/
+instance moduleFinite_signedWeightPiece [Finite ι] (basis : Module.Basis ι R H) (d : ℤ) :
+    Module.Finite R (signedWeightPiece basis d) := by
+  by_cases hd : d < 0
+  · rw [signedWeightPiece_eq_bot_of_neg basis hd]
+    infer_instance
+  · obtain ⟨n, rfl⟩ : ∃ n : ℕ, d = n := ⟨d.toNat, by omega⟩
+    rw [signedWeightPiece_natCast]
+    infer_instance
+
+end TauCeti.HeisenbergFockSpace
+
+namespace TauCeti.HeisenbergFockSpace
+open _root_.SymmetricAlgebra _root_.TauCeti.SymmetricAlgebra Module
+variable {R H I : Type*} [CommRing R] [AddCommGroup H] [Module R H]
+
+/-- The oscillator degree operator before extending by the Leibniz rule. -/
+private def creationDegree : Module.End R (ℕ →₀ H) :=
+  Finsupp.lsum R fun j ↦ ((j : R) + 1) • Finsupp.lsingle j
+
+/-- The native Fock Euler derivation for creation weight, independent of a basis or a form. -/
+def degreeDerivation : Derivation R (HeisenbergFockSpace R H) (HeisenbergFockSpace R H) :=
+  derivationOfEnd R (ℕ →₀ H) creationDegree
+
+/-- Euler scales a single creation generator by its creation weight. -/
+@[simp]
+theorem degreeDerivation_ι_single (j : ℕ) (h : H) :
+    degreeDerivation (ι R (ℕ →₀ H) (Finsupp.single j h)) =
+      ((j : R) + 1) • ι R (ℕ →₀ H) (Finsupp.single j h) := by
+  rw [degreeDerivation, derivationOfEnd_ι, creationDegree, Finsupp.lsum_single,
+    LinearMap.smul_apply, Finsupp.lsingle_apply, map_smul]
+
+/-- Polynomial coordinates identify the native degree derivation on every Fock state. -/
+theorem equivMvPolynomial_degreeDerivation (b : Module.Basis I R H)
+    (p : HeisenbergFockSpace R H) :
+    SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b) (degreeDerivation p) =
+      (MvPolynomial.mkDerivation R fun i : Σ _ : ℕ, I ↦ (i.1 + 1) • MvPolynomial.X i)
+        (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b) p) := by
+  let e := SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)
+  have he : degreeDerivation.conjAlgEquiv e =
+      MvPolynomial.mkDerivation R (fun i : Σ _ : ℕ, I ↦ (i.1 + 1) • MvPolynomial.X i) := by
+    apply MvPolynomial.derivation_ext
+    intro i
+    rw [Derivation.conjAlgEquiv_apply, SymmetricAlgebra.equivMvPolynomial_symm_X,
+      Finsupp.coe_basis, degreeDerivation_ι_single, map_smul, MvPolynomial.mkDerivation_X]
+    simp only [e, equivMvPolynomial_ι_single_basis,
+      ← Nat.cast_smul_eq_nsmul R, Nat.cast_add, Nat.cast_one]
+  have h := congrArg (fun D : Derivation R (MvPolynomial (Σ _ : ℕ, I) R)
+      (MvPolynomial (Σ _ : ℕ, I) R) => D (e p)) he
+  simpa only [Derivation.conjAlgEquiv_apply, AlgEquiv.symm_apply_apply] using h
+
+/-- The native Euler operator acts by the actual weight on every existing Fock weight piece. -/
+theorem degreeDerivation_apply_of_mem_weightPiece (b : Module.Basis I R H) {d : ℕ}
+    {p : HeisenbergFockSpace R H} (hp : p ∈ weightPiece b d) : degreeDerivation p = d • p := by
+  apply (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)).injective
+  rw [equivMvPolynomial_degreeDerivation, map_nsmul]
+  exact MvPolynomial.IsWeightedHomogeneous.derivation_eq_nsmul
+    ((MvPolynomial.mkDerivation R fun i : Σ _ : ℕ, I ↦ (i.1 + 1) • MvPolynomial.X i))
+    (fun i => MvPolynomial.mkDerivation_X R _ i) ((mem_weightPiece b).mp hp)
+
+/-- The negative oscillator commutator fixes Euler's action on all creation generators. -/
+theorem degreeDerivation_creation_commutator (B : LinearMap.BilinForm R H) (j : ℕ) (h : H) :
+    (degreeDerivation (R := R) (H := H) : Module.End R (HeisenbergFockSpace R H)) *
+        modeOperator B (Int.negSucc j) h -
+      modeOperator B (Int.negSucc j) h *
+        (degreeDerivation (R := R) (H := H) : Module.End R (HeisenbergFockSpace R H)) =
+        (j + 1) • modeOperator B (Int.negSucc j) h := by
+  apply LinearMap.ext
+  intro p
+  simp only [LinearMap.sub_apply, mul_apply_eq_comp, modeOperator_negSucc,
+    LinearMap.mulLeft_apply, Derivation.coeFn_coe, Derivation.leibniz,
+    degreeDerivation_ι_single, LinearMap.smul_apply]
+  simp [← Nat.cast_smul_eq_nsmul R, mul_comm]
 
 end TauCeti.HeisenbergFockSpace

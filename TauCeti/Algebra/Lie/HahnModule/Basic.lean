@@ -144,7 +144,7 @@ private theorem coeff_lie_lie (x y z : HahnModule Γ R L) (d : Γ) :
 /-- Hahn series with coefficients in a Lie ring form a Lie ring under the convolution bracket. -/
 instance instLieRing : LieRing (HahnModule Γ R L) where
   add_lie x y z := (of R).symm.injective <| by
-    simp only [of_symm_add, of_symm_lie, map_add, AddMonoidHom.add_apply]
+    simp only [of_symm_add, of_symm_lie, map_add, add_apply]
   lie_add x y z := (of R).symm.injective <| by
     simp only [of_symm_add, of_symm_lie, map_add]
   lie_self x := by

@@ -31,7 +31,8 @@ The single jump from the state `a` to the state `b` moving with speed `s`, the f
 `f b - f a = s (b - a)`. After the shear `(t, x) ↦ (t, x + s t)`, which moves the interface to
 `x = 0`, the integral identity of the jump reduces to
 `(∫₀^∞ φ(t, s t) dt) • ((f a - f b) - s (a - b)) = 0`, by Fubini's theorem and the fundamental
-theorem of calculus on each half-line; a bump function makes the first factor positive.
+theorem of calculus on each half-line; a bump function makes the first factor positive. In
+particular, every constant state is a weak solution of every conservation law, with itself as datum.
 
 ## Main declarations
 
@@ -42,6 +43,7 @@ theorem of calculus on each half-line; a bump function makes the first factor po
 ## Main results
 
 * `TauCeti.isWeakConservationLaw_singleJump_iff`: the Rankine–Hugoniot condition.
+* `TauCeti.isWeakConservationLaw_const`: constant states are weak solutions.
 * `TauCeti.locallyIntegrable_riemannData`: the Riemann datum is locally integrable.
 
 ## References
@@ -315,5 +317,15 @@ theorem isWeakConservationLaw_singleJump_iff [CompleteSpace E] (f : E → E) (a 
     refine isWeakConservationLaw_iff.2
       ⟨locallyIntegrable_riemannData a b, hmeas, ⟨_, hbdd⟩, fun φ hφ hφs ↦ ?_⟩
     rw [hres φ hφ hφs, hdefect.2 H, smul_zero]
+
+/-- **A constant state is a weak solution** of every conservation law, with itself as datum. -/
+@[simp]
+theorem isWeakConservationLaw_const (f : E → E) (a : E) :
+    IsWeakConservationLaw f (fun _ ↦ a) (fun _ _ ↦ a) := by
+  by_cases hE : CompleteSpace E
+  · simpa [riemannData_self] using (isWeakConservationLaw_singleJump_iff f a a 0).2 (by simp)
+  · exact isWeakConservationLaw_iff.2 ⟨locallyIntegrable_const a,
+      aestronglyMeasurable_const, ⟨‖a‖, .of_forall fun _ ↦ le_rfl⟩, fun _ _ _ ↦ by
+        simp [integral_of_not_completeSpace hE]⟩
 
 end TauCeti
