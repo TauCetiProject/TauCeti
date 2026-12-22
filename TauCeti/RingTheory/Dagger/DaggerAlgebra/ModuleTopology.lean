@@ -266,7 +266,7 @@ private theorem isEmbedding_toCompletionTensor_residue [Module.Finite A M] :
       (LinearMap.lTensor_surjective (completion K A) hq).comp
         (TensorProduct.piScalarRight A (completion K A) (completion K A) (Fin r)).symm.surjective
     let f := algebraMap (Fin r → A) (Fin r → completion K A)
-    have hf_iso : Isometry f := Isometry.postcomp_pi (α := Fin r) (isometry_toCompletion K A)
+    have hf_iso : Isometry f := Isometry.postcomp_pi (X := Fin r) (isometry_toCompletion K A)
     have hqf (v : Fin r → A) : q' (f v) = toCompletionTensor K A M (q v) := by
       simp [q', piBaseChange, f, TensorProduct.piScalarRight_symm_algebraMap]
     have hcl := closure_image_ker_eq_ker_piBaseChange (K := K) q hq

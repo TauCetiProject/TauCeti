@@ -41,9 +41,8 @@ Tag 03RW; no Noetherian hypothesis on `X` or `Λ` enters it.
 * `AlgebraicGeometry.Scheme.constructibleSheaf_iff_isConstructibleOn_top`: on a quasi-compact
   quasi-separated scheme, a sheaf is constructible exactly when one constructible stratification
   of the whole scheme works (Stacks, Tag 095E and Tag 09YR).
-* `AlgebraicGeometry.Scheme.constructibleSheaf_smallEtalePullback` and
-  `AlgebraicGeometry.Scheme.constructibleSheaf_iff_of_openCover`: constructible sheaves are stable
-  under pullback, and constructibility can be checked on an open cover.
+* `AlgebraicGeometry.Scheme.constructibleSheaf_smallEtalePullback`: constructible sheaves are stable
+  under pullback.
 * `AlgebraicGeometry.Scheme.constructibleSheaf_of_isFiniteLisse`: finite lisse sheaves, in
   particular constant sheaves on finitely generated modules, are constructible.
 
@@ -242,21 +241,5 @@ theorem constructibleSheaf_smallEtalePullback (hF : X.constructibleSheaf Λ F) (
   obtain ⟨U, hU, hgyU, -⟩ :=
     exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top (g y))
   exact ⟨g ⁻¹ᵁ U ⊓ V, ⟨hgyU, hy⟩, inf_le_right, ((hF U hU).smallEtalePullback g).mono inf_le_left⟩
-
-/-- **Zariski descent for constructible sheaves.** An étale sheaf of `Λ`-modules on `X` is
-constructible if and only if its restrictions to the pieces of an open cover `𝒰` of `X` are
-constructible. -/
-theorem constructibleSheaf_iff_of_openCover (𝒰 : X.OpenCover) :
-    X.constructibleSheaf Λ F ↔
-      ∀ i, (𝒰.X i).constructibleSheaf Λ (((𝒰.f i).smallEtalePullback (ModuleCat.{u} Λ)).obj F) := by
-  refine ⟨fun hF i ↦ constructibleSheaf_smallEtalePullback hF (𝒰.f i), fun h U hU ↦ ?_⟩
-  refine isConstructibleOn_of_isCompact hU.isCompact hU.isQuasiSeparated fun x hx ↦ ?_
-  obtain ⟨y, hy⟩ := 𝒰.covers x
-  obtain ⟨W, hW, hyW, hWU⟩ :=
-    exists_isAffineOpen_mem_and_subset (x := y) (U := 𝒰.f (𝒰.idx x) ⁻¹ᵁ U)
-      (by simpa [hy] using hx)
-  refine ⟨𝒰.f (𝒰.idx x) ''ᵁ W, ⟨y, hyW, hy⟩, ?_, (isConstructibleOn_image_iff _ W).mpr (h _ W hW)⟩
-  rintro _ ⟨z, hz, rfl⟩
-  exact hWU hz
 
 end AlgebraicGeometry.Scheme

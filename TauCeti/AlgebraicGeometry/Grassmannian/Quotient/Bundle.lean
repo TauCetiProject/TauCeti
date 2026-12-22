@@ -267,24 +267,9 @@ theorem isIso_classifiedQuotientDesc {P : Y.Modules} [P.IsQuasicoherent]
     (hφ : classifiedKernelι f hf ≫ φ = 0) {ι : Type*} {U : ι → Y.Opens}
     (hU : ∀ i, IsAffineOpen (U i)) (hcover : ⨆ i, U i = ⊤)
     (h : ∀ i s, φ.app (U i) s = 0 → s ∈ classifiedSectionsKernel f hf ⟨U i, hU i⟩) :
-    IsIso (classifiedQuotientDesc f hf φ hφ) := by
-  refine Scheme.Modules.Hom.isIso_of_bijective_app _ hU hcover fun i ↦ ?_
-  -- `φ` factors as the surjection `classifiedQuotientπ` followed by the morphism, and the kernel
-  -- of `φ` over `U i` is the image of the classified kernel, which `classifiedQuotientπ` kills
-  have hcomp (s : Γ((Scheme.Modules.pullback π).obj (tilde M), U i)) :
-      (classifiedQuotientDesc f hf φ hφ).app (U i) ((classifiedQuotientπ f hf).app (U i) s) =
-        φ.app (U i) s := by
-    rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app,
-      classifiedQuotientπ_classifiedQuotientDesc]
-  refine ⟨(injective_iff_map_eq_zero _).2 fun a ha ↦ ?_, fun b ↦ ?_⟩
-  · obtain ⟨s, rfl⟩ :=
-      (classifiedQuotientπ f hf).app_surjective_of_epi_of_isAffineOpen (U i) (hU i) a
-    obtain ⟨c, hc⟩ := (range_sectionsFunctor_map_classifiedKernelι f hf ⟨U i, hU i⟩).ge
-      (h i s ((hcomp s).symm.trans ha))
-    rw [← (Scheme.Modules.sectionsFunctor_map_hom_apply _ _ c).symm.trans hc]
-    exact classifiedQuotientπ_app_classifiedKernelι_app f hf _ c
-  · obtain ⟨s, rfl⟩ := φ.app_surjective_of_epi_of_isAffineOpen (U i) (hU i) b
-    exact ⟨_, hcomp s⟩
+    IsIso (classifiedQuotientDesc f hf φ hφ) :=
+  (classifiedKernelData f hf).isIso_desc φ hφ hU hcover fun i s hs ↦
+    (classifiedKernelData_submodule f hf _).ge (h i s hs)
 
 /-- **Sections of the classified quotient over an affine open.** Over an affine open `U` of `Y`,
 the sections of the quotient classified by `f` are the quotient of `Γ(Y, U) ⊗[R] M` by the point

@@ -40,10 +40,14 @@ the space.  The inclusion itself is natural, hence so is the induced isomorphism
   equivalence, and `TauCeti.smallSingularHomologyIso` the induced isomorphism on homology. Its
   homotopy inverse is a strict retraction
   (`TauCeti.chainComplexMap_comp_smallSingularChainHomotopyEquiv_inv`).
+* `TauCeti.exists_singularCochain_primitive_of_restrict_eq_zero`: a singular cocycle vanishing
+  on every cover member has a primitive vanishing on those same members.
 
 ## References
 
 * A. Hatcher, *Algebraic Topology*, Section 2.1, Proposition 2.21.
+* The locally zero primitive is adapted from Paul-Lez/HodgeConjecture,
+  [SubdivisionCochain.lean](https://github.com/Paul-Lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Lemmas/AlgebraicTopology/Singular/Sheaf/SubdivisionCochain.lean#L1044-L1113).
 -/
 
 public section
@@ -117,6 +121,46 @@ lemma chainComplexMap_comp_smallSingularChainHomotopyEquiv_inv :
       (smallSingularChainHomotopyEquiv R U hU hcov).inv = 𝟙 _ := by
   rw [smallSingularChainHomotopyEquiv, chainComplexMapHomotopyEquivOfSubdivision_inv,
     chainComplexMap_comp_subdivisionRetraction]
+
+/-- The homotopy inverse followed by the small-chain inclusion is the subdivision
+approximation on all singular chains. -/
+@[reassoc]
+lemma smallSingularChainHomotopyEquiv_inv_comp_chainComplexMap :
+    (smallSingularChainHomotopyEquiv R U hU hcov).inv ≫
+      SSet.chainComplexMap (X.smallSingularSubcomplex U).ι R =
+        subdivisionApprox R (X.smallSingularSubcomplex U).ι
+          (singularSubdivisionHomotopy R X) := by
+  rw [smallSingularChainHomotopyEquiv, chainComplexMapHomotopyEquivOfSubdivision_inv,
+    subdivisionRetraction_comp_chainComplexMap]
+
+variable {R} in
+/-- A singular cocycle restricting to zero on every member of an open cover has a primitive
+restricting to zero on the same cover. In degree zero the boundary is zero, so the assertion
+says that the cocycle itself vanishes. -/
+theorem exists_singularCochain_primitive_of_restrict_eq_zero {M : C} {n : ℕ}
+    (φ : ((TopCat.toSSet.obj X).chainComplex R).X n ⟶ M)
+    (hφ : ((TopCat.toSSet.obj X).chainComplex R).d (n + 1) n ≫ φ = 0)
+    (hUφ : ∀ i, (SSet.chainComplexMap
+      (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal (U i)))) R).f n ≫ φ = 0) :
+    ∃ ψ : ((TopCat.toSSet.obj X).chainComplex R).X (n - 1) ⟶ M,
+      ((TopCat.toSSet.obj X).chainComplex R).d n (n - 1) ≫ ψ = φ ∧
+      ∀ i, (SSet.chainComplexMap
+        (TopCat.toSSet.map (TopCat.ofHom (ContinuousMap.subtypeVal (U i)))) R).f (n - 1) ≫
+          ψ = 0 := by
+  let incl := (X.smallSingularSubcomplex U).ι
+  let H := singularSubdivisionHomotopy R X
+  have hsmall := TopCat.chainComplexMap_smallSingularSubcomplex_ι_f_comp_eq_zero U φ hUφ
+  refine ⟨subdivisionApproxHom R incl H (n - 1) n ≫ φ, ?_, fun i ↦ ?_⟩
+  · have hzero : (subdivisionApprox R incl H).f n ≫ φ = 0 := by
+      rw [← smallSingularChainHomotopyEquiv_inv_comp_chainComplexMap R U hU hcov,
+        HomologicalComplex.comp_f, Category.assoc, hsmall, comp_zero]
+    rw [subdivisionApprox_f, dNext_nat, Homotopy.prevD_chainComplex, Preadditive.sub_comp,
+      Category.id_comp, Preadditive.add_comp, Category.assoc, Category.assoc, hφ, comp_zero,
+      add_zero] at hzero
+    exact (sub_eq_zero.mp hzero).symm
+  · rw [← TopCat.chainComplexMap_f_toSmallSingularSubcomplex_ι U
+        (Set.Subset.refl (U i)), Category.assoc, ← Category.assoc _ _ φ,
+      chainComplexMap_f_comp_subdivisionApproxHom, zero_comp, comp_zero]
 
 /-- The isomorphism on homology induced by the inclusion of the chains subordinate to an open
 cover.  Since the inclusion is natural in the covered space, so is this isomorphism, whereas the

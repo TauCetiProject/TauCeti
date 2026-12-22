@@ -255,6 +255,18 @@ theorem mk_tensor (X Y : FreeMonoidalCategory S.Obj) :
     (⟨MonoidalCategoryStruct.tensorObj (C := FreeMonoidalCategory (no_index S.Obj)) X Y⟩ :
       S.FreeBraided) = ⟨X⟩ ⊗ ⟨Y⟩ := rfl
 
+/-- Interpreting a word in the objects of `S` by the generating objects of the free braided
+category recovers the word. -/
+@[simp]
+theorem projectObj_of (X : FreeMonoidalCategory S.Obj) :
+    projectObj (D := S.FreeBraided) of X = ⟨X⟩ := by
+  -- Both sides unfold on the constructors of the word: `projectObj` sends `tensor` to `⊗`, and
+  -- the tensor product of `S.FreeBraided` is `tensor` on the underlying words.
+  induction X with
+  | of a => rfl
+  | unit => rfl
+  | tensor X Y hX hY => exact congrArg₂ (· ⊗ ·) hX hY
+
 /-- The braiding on `S.FreeBraided`, given by the equivalence classes of `Hom.β_hom` and
 `Hom.β_inv`. -/
 instance : BraidedCategory S.FreeBraided where
@@ -647,13 +659,6 @@ private abbrev braidedGenSignature : TensorSignature.{u, max u v} where
     | .inr (.inl p) => p.2.tensor p.1
     | .inr (.inr p) => p.1.tensor p.2
 
-private theorem projectObj_of (X : FreeMonoidalCategory S.Obj) :
-    projectObj (D := S.FreeBraided) (fun a ↦ of a) X = ⟨X⟩ := by
-  induction X with
-  | of a => rfl
-  | unit => rfl
-  | tensor X Y hX hY => exact congrArg₂ (· ⊗ ·) hX hY
-
 private def braidedGenCoupon :
     ∀ c : (braidedGenSignature S).Coupon,
       (⟨(braidedGenSignature S).src c⟩ : S.FreeBraided) ⟶ ⟨(braidedGenSignature S).tgt c⟩
@@ -664,13 +669,13 @@ private def braidedGenCoupon :
 private abbrev ofBraidedGenLift :
     (braidedGenSignature S).FreeMonoidal ⥤ S.FreeBraided :=
   FreeMonoidal.lift (S := braidedGenSignature S) (D := S.FreeBraided) (fun a ↦ of a) fun c ↦
-    eqToHom (projectObj_of S ((braidedGenSignature S).src c)) ≫
+    eqToHom (projectObj_of (S := S) ((braidedGenSignature S).src c)) ≫
       braidedGenCoupon S c ≫
-      eqToHom (projectObj_of S ((braidedGenSignature S).tgt c)).symm
+      eqToHom (projectObj_of (S := S) ((braidedGenSignature S).tgt c)).symm
 
 private theorem ofBraidedGenLift_obj (X : (braidedGenSignature S).FreeMonoidal) :
     (ofBraidedGenLift S).obj X = ⟨X.as⟩ :=
-  projectObj_of S X.as
+  projectObj_of (S := S) X.as
 
 private def ofBraidedGen :
     (braidedGenSignature S).FreeMonoidal ⥤ S.FreeBraided where
@@ -702,7 +707,7 @@ private theorem ofBraidedGenLift_map_coupon (c : (braidedGenSignature S).Coupon)
         braidedGenCoupon S c ≫
         eqToHom (ofBraidedGenLift_obj S ⟨(braidedGenSignature S).tgt c⟩).symm :=
   -- `(ofBraidedGenLift S).obj ⟨W⟩` is definitionally `projectObj (fun a ↦ of a) W` by
-  -- `FreeMonoidal.lift`, so `ofBraidedGenLift_obj S ⟨W⟩` and `projectObj_of S W` agree by proof
+  -- `FreeMonoidal.lift`, so `ofBraidedGenLift_obj S ⟨W⟩` and `projectObj_of W` agree by proof
   -- irrelevance.
   FreeMonoidal.lift_map_coupon _ _ c
 

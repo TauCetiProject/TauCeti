@@ -9,10 +9,12 @@ public import Mathlib.Data.ENat.Lattice
 public import Mathlib.Data.Set.Card.Arithmetic
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.MeasureTheory.MeasurableSpace.Instances
+public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import Mathlib.Topology.Instances.ENat
 public import Mathlib.Topology.MetricSpace.Polish
 import TauCeti.Data.Set.Card
+import TauCeti.Topology.Algebra.InfiniteSum.List
 
 /-!
 # Locally finite plane trees
@@ -46,6 +48,8 @@ vertices that are actually reached, is a random locally finite tree.
 * `TauCeti.LocallyFiniteTree.finite_setOf_isVertex_length`: every generation is finite.
 * `TauCeti.LocallyFiniteTree.generationSize_succ`: the generation sizes satisfy the branching
   recursion over the children of the root.
+* `TauCeti.LocallyFiniteTree.generationSize_succ_eq_sum_val`: the size of generation `n + 1` is
+  the sum of the degrees of the vertices of generation `n`.
 * `TauCeti.LocallyFiniteTree.isFinite_iff_exists_generationSize_eq_zero`: a tree is finite
   exactly when some generation is empty.
 * `TauCeti.LocallyFiniteTree.vertexCount_eq_tsum_generationSize`: the number of vertices is the
@@ -71,6 +75,8 @@ vertices that are actually reached, is a random locally finite tree.
 -/
 
 public section
+
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -309,6 +315,11 @@ theorem measurable_rootDegree : Measurable rootDegree := by
 theorem IsVertex.of_append {u v : List ℕ} (h : T.IsVertex (u ++ v)) : T.IsVertex u :=
   IsAddress.of_append (isVertex_iff.1 h)
 
+/-- A prefix of a vertex is a vertex. -/
+theorem IsVertex.of_prefix {u v : List ℕ} (huv : u <+: v) (hv : T.IsVertex v) : T.IsVertex u := by
+  obtain ⟨w, rfl⟩ := huv
+  exact hv.of_append
+
 /-- `u ++ [j]` is a vertex exactly when `u` is one and `1 ≤ j ≤ T.val u`. -/
 @[simp] theorem isVertex_append_singleton {u : List ℕ} {j : ℕ} :
     T.IsVertex (u ++ [j]) ↔ T.IsVertex u ∧ 1 ≤ j ∧ j ≤ T.val u := by
@@ -320,6 +331,10 @@ subtree at `[j]`. -/
     T.IsVertex (j :: u) ↔ 1 ≤ j ∧ j ≤ T.rootDegree ∧ (T.child j).IsVertex u := by
   have h : (T.child j).val = fun v ↦ T.val (j :: v) := funext (val_child_apply j)
   rw [isVertex_iff, isAddress_cons, rootDegree_eq, isVertex_iff, h]
+
+/-- `[j]` is a vertex exactly when it is a child of the root: `1 ≤ j ≤ T.rootDegree`. -/
+theorem isVertex_singleton {j : ℕ} : T.IsVertex [j] ↔ 1 ≤ j ∧ j ≤ T.rootDegree := by
+  simp
 
 /-- The degree function vanishes off the vertices. -/
 theorem val_eq_zero_of_not_isVertex {u : List ℕ} (hu : ¬T.IsVertex u) : T.val u = 0 :=
@@ -399,6 +414,14 @@ theorem finite_setOf_isVertex_length (T : LocallyFiniteTree) (n : ℕ) :
     rw [setOf_isVertex_length_succ]
     exact (Finset.Icc 1 T.rootDegree).finite_toSet.biUnion fun j _ ↦ (ih (T.child j)).image _
 
+/-- There are finitely many vertices of depth at most `n`. -/
+theorem finite_setOf_isVertex_length_le (T : LocallyFiniteTree) (n : ℕ) :
+    {u : List ℕ | T.IsVertex u ∧ u.length ≤ n}.Finite := by
+  refine ((Finset.range (n + 1)).finite_toSet.biUnion
+    fun m _ ↦ T.finite_setOf_isVertex_length m).subset fun u hu ↦ ?_
+  simp only [Finset.coe_range, Set.mem_Iio, Set.mem_iUnion, Set.mem_ofPred_eq, exists_prop]
+  exact ⟨u.length, Nat.lt_succ_of_le hu.2, hu.1, rfl⟩
+
 /-- The generation size counts the vertices at depth `n`, in `ℕ∞`. -/
 theorem natCast_generationSize (n : ℕ) :
     (T.generationSize n : ℕ∞) = {u : List ℕ | T.IsVertex u ∧ u.length = n}.encard := by
@@ -421,6 +444,40 @@ theorem generationSize_succ (n : ℕ) :
     refine Set.disjoint_left.2 ?_
     rintro _ ⟨v, -, rfl⟩ ⟨w, -, hw⟩
     exact hij (List.cons_eq_cons.1 hw).1.symm
+
+/-- Generation `1` consists of the children of the root. -/
+@[simp] theorem generationSize_one : T.generationSize 1 = T.rootDegree := by
+  simp [generationSize_succ 0]
+
+/-- The size of generation `n + 1` is the total number of children of the vertices of
+generation `n`. -/
+theorem generationSize_succ_eq_sum_val (n : ℕ) :
+    T.generationSize (n + 1) = ∑ u ∈ (T.finite_setOf_isVertex_length n).toFinset, T.val u := by
+  have h : (T.finite_setOf_isVertex_length (n + 1)).toFinset =
+      (T.finite_setOf_isVertex_length n).toFinset.biUnion
+        fun u ↦ (Finset.Icc 1 (T.val u)).image fun j ↦ u ++ [j] := by
+    ext w
+    induction w using List.reverseRecOn with
+    | nil => simp
+    | append_singleton u j _ => simp; tauto
+  rw [generationSize, Set.ncard_eq_toFinset_card _ (T.finite_setOf_isVertex_length (n + 1)), h,
+    Finset.card_biUnion]
+  · refine Finset.sum_congr rfl fun u _ ↦ ?_
+    rw [Finset.card_image_of_injective _ fun i j hij ↦ by simpa using hij, Nat.card_Icc,
+      Nat.add_sub_cancel]
+  · intro u _ v _ huv
+    refine Finset.disjoint_left.2 fun w hu hv ↦ huv ?_
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hu
+    obtain ⟨j, -, hj⟩ := Finset.mem_image.1 hv
+    exact (List.append_inj' hj rfl).1.symm
+
+/-- A sum over the generation `n + 1` of `T` is the sum over the children `[j]` of the root of the
+sums over the generation `n` of their subtrees. -/
+theorem tsum_setOf_isVertex_length_succ (f : List ℕ → ℝ≥0∞) (n : ℕ) :
+    ∑' x : {x | T.IsVertex x ∧ x.length = n + 1}, f x =
+      ∑ j ∈ Finset.Icc 1 T.rootDegree,
+        ∑' u : {u | (T.child j).IsVertex u ∧ u.length = n}, f (j :: u) := by
+  rw [setOf_isVertex_length_succ, tsum_biUnion_image_cons]
 
 /-- A generation is empty exactly when its size is `0`. -/
 theorem generationSize_eq_zero_iff {n : ℕ} :

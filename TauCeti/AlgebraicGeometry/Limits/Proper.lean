@@ -24,6 +24,10 @@ import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 For a cofiltered diagram with affine transition maps, a finitely presented family over a
 quasi-compact stage that becomes proper over the limit is proper at a later stage.
+For a finitely presented morphism between models, properness descends from the limit to a
+later stage if the target model is quasi-compact and the transition maps become affine after
+base change to that model (`CategoryTheory.Limits.IsLimit.exists_isProper_baseChange`).
+
 Over an affine Noetherian base, the formal Chow construction
 `TauCeti.AlgebraicGeometry.exists_chowModification_of_finite_irreducibleComponents`
 supplies a proper surjective modification with a projective immersion. That immersion is closed
@@ -277,6 +281,29 @@ theorem exists_isProper_pullback_snd
   have : QuasiSeparated q := hR.1.2
   have : LocallyOfFinitePresentation q := hR.2
   exact Functor.exists_isProper_pullback_snd_of_isLimit_affine E d hd j₀ q
+
+/-- Let `A ⟶ B` be a morphism of finite presentation over stage `i` of a cofiltered diagram.
+Suppose `B` is quasi-compact and the diagram over `i` has affine transition maps after base
+change to `B`. If the morphism becomes proper over the limit, it becomes proper at some
+later stage. Taking `B` to be the identity model recovers the family case
+(`exists_isProper_pullback_snd`, Stacks Project, Tag 081F). -/
+theorem exists_isProper_baseChange
+    {I : Type u} [SmallCategory I] [IsCofilteredOrEmpty I] {D : I ⥤ Scheme.{u}}
+    {c : Cone D} (hc : IsLimit c) {i : I} {A B : Over (D.obj i)}
+    [∀ {j k : Over i} (a : j ⟶ k), IsAffineHom ((D.pullbackOver B.hom).map a)]
+    (v : A ⟶ B) [CompactSpace B.left] [QuasiCompact v.left] [QuasiSeparated v.left]
+    [LocallyOfFinitePresentation v.left]
+    (hv : IsProper ((Over.pullback (c.π.app i)).map v).left) :
+    ∃ (j : I) (a : j ⟶ i), IsProper ((Over.pullback (D.map a)).map v).left := by
+  let P : MorphismProperty Scheme.{u} := @IsProper
+  have h := (P.pullbackMap_iff_overPullbackMap (c.π.app i) v).mpr hv
+  obtain ⟨j, a, ha⟩ := P.exists_pullbackMap_of_pullbackOver c v.left (Over.w v) (by
+    intro b hproper
+    -- The isomorphism at the identity of i transfers quasi-compactness from B.
+    have := (Scheme.homeoOfIso b.symm).compactSpace
+    dsimp only [P] at hproper
+    exact (hc.pullbackOver B.hom).exists_isProper_pullback_snd (v.left ≫ b.inv)) h
+  exact ⟨j, a, (P.pullbackMap_iff_overPullbackMap (D.map a) v).mp ha⟩
 
 /-- A proper finitely presented family over a cofiltered limit with affine transition maps
 descends to a proper finitely presented Cartesian model when one stage is quasi-compact and

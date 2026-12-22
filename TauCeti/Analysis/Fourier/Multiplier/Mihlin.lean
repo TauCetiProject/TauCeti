@@ -100,6 +100,16 @@ theorem mem_mihlinRegularSet {cuts : ℤ → (ι → Fin 4) → ι → Finset �
         ∀ i, ξ i ∉ cuts k s i :=
   Iff.rfl
 
+/-- The points of an open Whitney cube with no coordinate on a cut of the cube are regular. -/
+theorem toLp_mem_mihlinRegularSet {cuts : ℤ → (ι → Fin 4) → ι → Finset ℝ}
+    {k : ℤ} {s : ι → Fin 4} (hs : s ∈ dyadicWhitneyShapes) {x : ι → ℝ}
+    (hx : x ∈ univ.pi fun i ↦ Ioo ((dyadicWhitneyPosition s i : ℝ) * 2 ^ k)
+      ((dyadicWhitneyPosition s i + 1) * 2 ^ k) \ (cuts k s i : Set ℝ)) :
+    WithLp.toLp 2 x ∈ mihlinRegularSet cuts :=
+  mem_mihlinRegularSet.2 ⟨k, s, hs, by
+    rw [interior_dyadicCube]
+    exact fun i hi ↦ (hx i hi).1, fun i ↦ by simpa using (hx i (mem_univ i)).2⟩
+
 /-- More cuts leave fewer regular points. -/
 theorem mihlinRegularSet_anti : Antitone (mihlinRegularSet (ι := ι)) := by
   rintro cuts cuts' h ξ ⟨k, s, hs, hξ, hcut⟩
@@ -110,6 +120,14 @@ theorem apply_ne_zero_of_mem_mihlinRegularSet {cuts : ℤ → (ι → Fin 4) →
     {ξ : EuclideanSpace ℝ ι} (hξ : ξ ∈ mihlinRegularSet cuts) (i : ι) : ξ i ≠ 0 := by
   obtain ⟨k, s, -, hint, -⟩ := hξ
   exact apply_ne_zero_of_mem_interior_dyadicCube hint i
+
+/-- A regular frequency is nonzero, including when the coordinate type is empty. -/
+theorem ne_zero_of_mem_mihlinRegularSet {cuts : ℤ → (ι → Fin 4) → ι → Finset ℝ}
+    {ξ : EuclideanSpace ℝ ι} (hξ : ξ ∈ mihlinRegularSet cuts) : ξ ≠ 0 := by
+  obtain ⟨k, s, hs, -, -⟩ := mem_mihlinRegularSet.mp hξ
+  obtain ⟨i, -⟩ := mem_dyadicWhitneyShapes.mp hs
+  intro hzero
+  exact apply_ne_zero_of_mem_mihlinRegularSet hξ i (by simp [hzero])
 
 /-! ### Mihlin families -/
 
@@ -136,6 +154,28 @@ namespace IsMihlinFamily
 
 variable {p : ℝ} {cuts cuts' : ℤ → (ι → Fin 4) → ι → Finset ℝ}
   {D E : Finset ι → EuclideanSpace ℝ ι → X →L[ℂ] Y} {C C' : Finset ι → ℝ≥0}
+
+/-- On a dyadic orbit based at a point of supremum norm at least one, replacing the norm
+weight by the scale to the derivative order preserves the Rademacher bound. The scale index
+map may repeat or omit scales. -/
+theorem radBound_dilate {κ : Type*} (hp : 1 ≤ p) (hD : IsMihlinFamily p cuts D C)
+    (A : Finset ι) {ξ : EuclideanSpace ℝ ι} (hξ : 1 ≤ ‖WithLp.ofLp ξ‖) {k : κ → ℤ}
+    (hreg : ∀ j, (2 : ℝ) ^ k j • ξ ∈ mihlinRegularSet cuts) :
+    RadBound p (range fun j ↦ ((2 : ℝ) ^ k j) ^ A.card • D A ((2 : ℝ) ^ k j • ξ))
+      (C A) := by
+  have hn : ‖WithLp.ofLp ξ‖ ≠ 0 := by linarith
+  have hc : ((‖WithLp.ofLp ξ‖⁻¹ ^ A.card : ℝ) : ℂ) ∈ Metric.closedBall 0 1 := by
+    simp only [Metric.mem_closedBall, dist_zero_right, Complex.norm_real,
+      Real.norm_of_nonneg (by positivity : 0 ≤ ‖WithLp.ofLp ξ‖⁻¹ ^ A.card)]
+    exact pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ hξ)
+  refine ((hD.radBound A ξ).closedBall_smul hp).mono ?_ le_rfl
+  rintro _ ⟨j, rfl⟩
+  refine mem_smul.mpr ⟨_, hc, _, ⟨k j, hreg j, rfl⟩, ?_⟩
+  have hw : ‖WithLp.ofLp ((2 : ℝ) ^ k j • ξ)‖ = (2 : ℝ) ^ k j * ‖WithLp.ofLp ξ‖ := by
+    simp [norm_smul, Real.norm_of_nonneg (zpow_pos two_pos (k j)).le]
+  rw [hw, Complex.coe_smul, smul_smul]
+  congr 1
+  rw [mul_pow, mul_left_comm, ← mul_pow, inv_mul_cancel₀ hn, one_pow, mul_one]
 
 /-- A Mihlin family stays one for finer cuts and larger bounds. -/
 theorem mono (h : IsMihlinFamily p cuts D C) (hcuts : cuts ≤ cuts') (hC : C ≤ C') :
@@ -329,6 +369,20 @@ theorem MihlinBound.comp {m : EuclideanSpace ℝ ι → X →L[ℂ] Y}
       · intro _ _ _
         exact zero_le
     _ ≤ B₂ * B₁ := mul_le_mul' hK hC
+
+/-- Multiplication by the `a`-th power of a scalar symbol of Mihlin bound `K` multiplies
+an operator-valued Mihlin bound `B` by at most `K ^ a`. The scalar symbol acts on the output
+fibre, so no relation between the input and output spaces is required. -/
+theorem MihlinBound.pow_smul {m : EuclideanSpace ℝ ι → X →L[ℂ] Y}
+    {q : EuclideanSpace ℝ ι → ℂ} {B K : ℝ≥0} (hp : 1 ≤ p)
+    (hm : MihlinBound p m B)
+    (hq : MihlinBound p (fun ξ ↦ q ξ • ContinuousLinearMap.id ℂ Y) K) (a : ℕ) :
+    MihlinBound p (fun ξ ↦ q ξ ^ a • m ξ) (K ^ a * B) := by
+  induction a with
+  | zero => simpa only [pow_zero, one_smul, one_mul] using hm
+  | succ a ih =>
+    simpa only [ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp,
+      smul_smul, pow_succ', mul_assoc] using hq.comp hp ih
 
 end Composition
 

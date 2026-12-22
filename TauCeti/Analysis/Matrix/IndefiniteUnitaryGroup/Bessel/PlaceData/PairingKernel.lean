@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure
+public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.PlaceData.GroupMeasure.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Near
+import Mathlib.MeasureTheory.Group.IntegralConvolution
 import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
@@ -26,9 +27,14 @@ and the **pivot `L¹` norm** at floor `j` (`TauCeti.PlaceData.pivotL1Norm`) is
 A kernel `k` is a **pairing kernel at floor `j` for `w ∈ G`**
 (`TauCeti.PlaceData.IsPairingKernel`) when it is jointly measurable, `w` commutes with
 `floorFixingSubgroup ϱ T j`, the partial correlations transform under left translation by
-`unipotentBelow ϱ T l` by the character `ψ((σ₀(w n' w⁻¹) - σ₀(n)) / M)`, the `L¹` norm of
-`x ↦ k (x * g) (x * y)` over `θ_{≥l}` is uniformly bounded in `(g, y)`, and nonvanishing of
-`k_l(g, y)` implies that `g` is near `F.box` at floor `l` (`TauCeti.IsFloorNear`).
+`unipotentBelow ϱ T l` by the character `P.ψ (F.level⁻¹ * (σ₀(w * n' * w⁻¹) - σ₀(n)))`, where
+`σ₀ = TauCeti.besselSimpleRootSum`, the `L¹` norm of `x ↦ k (x * g) (x * y)` over `θ_{≥l}` is
+uniformly bounded in `(g, y)`, and nonvanishing of `k_l(g, y)` implies that `g` is near `F.box` at
+floor `l` (`TauCeti.IsFloorNear`).
+
+The factorization `k_l(g, y) = ∫ σ, k_{l+1}(σ * g, σ * y) ∂θ_l` and the bound of `‖k_l(g, y)‖ₑ` by
+the pivot `L¹` norm at floor `l` are the tools for bounding correlations one floor at a time, from
+the top floor down.
 
 ## Main definitions
 
@@ -44,15 +50,18 @@ A kernel `k` is a **pairing kernel at floor `j` for `w ∈ G`**
 * `TauCeti.PlaceData.isPairingKernel_zero`: the zero kernel is a pairing kernel whenever `w`
   commutes with `floorFixingSubgroup ϱ T j`.
 * `TauCeti.PlaceData.IsPairingKernel.mono`: a pairing kernel at floor `j` is one at every `l ≥ j`.
-* `TauCeti.PlaceData.IsPairingKernel.stronglyMeasurable_partialCorrelation`: joint strong
-  measurability of `partialCorrelation l k`.
-* `TauCeti.PlaceData.IsPairingKernel.integrable_quotientMeasureFrom`: integrability of
-  `x ↦ k (x * g) (x * y)` for `quotientMeasureFrom l`.
-* `TauCeti.PlaceData.IsPairingKernel.integrable_partialCorrelation_succ`: integrability of
-  `σ ↦ F.partialCorrelation (l + 1) k (σ * g) (σ * y)` for `floorMeasure l`.
-* `TauCeti.PlaceData.IsPairingKernel.partialCorrelation_eq_integral_floorMeasure`: Fubini
-  factorization `k_l(g, y) = ∫ σ, k_{l+1}(σ g, σ y) ∂(F.floorMeasure l)`.
-* `TauCeti.PlaceData.IsPairingKernel.eNorm_partialCorrelation_le`: `‖k_l(g, y)‖ₑ ≤ pivotL1Norm`.
+* `TauCeti.PlaceData.stronglyMeasurable_partialCorrelation`: joint strong measurability of
+  `partialCorrelation l k` for a jointly measurable kernel `k`.
+* `TauCeti.PlaceData.integrable_partialCorrelation_succ`: integrability of
+  `σ ↦ F.partialCorrelation (l + 1) k (σ * g) (σ * y)` for `floorMeasure l`, when
+  `x ↦ k (x * g) (x * y)` is integrable for `quotientMeasureFrom l`.
+* `TauCeti.PlaceData.partialCorrelation_eq_integral_floorMeasure`: under the same hypothesis, the
+  Fubini factorization `k_l(g, y) = ∫ σ, k_{l+1}(σ g, σ y) ∂(F.floorMeasure l)`.
+* `TauCeti.PlaceData.eNorm_partialCorrelation_le`: `‖k_l(g, y)‖ₑ ≤ pivotL1Norm`, for every kernel.
+* `TauCeti.PlaceData.IsPairingKernel.integrable_quotientMeasureFrom`: for a pairing kernel `k`,
+  `x ↦ k (x * g) (x * y)` is integrable for `quotientMeasureFrom l`. So the results above apply to
+  pairing kernels; they are restated in the namespace `TauCeti.PlaceData.IsPairingKernel`, except
+  for the bound, which has no hypothesis on `k`.
 
 ## Provenance
 
@@ -140,18 +149,77 @@ theorem pivotL1Norm_of_gt [MeasurableSingletonClass (unitaryGroupOf (splitGram �
     F.pivotL1Norm j k g y = ‖k g y‖ₑ := by
   simp [pivotL1Norm, F.floorMeasure_of_gt hj, F.partialCorrelation_of_gt (j := j + 1) (by omega)]
 
+section Integral
+
+variable [PolishSpace A] [BorelSpace A] {F} {l : ℕ}
+  {k : unitaryGroupOf (splitGram ϱ T) → unitaryGroupOf (splitGram ϱ T) → ℂ}
+  {g y : unitaryGroupOf (splitGram ϱ T)}
+
+/-- For a jointly measurable kernel `k`, the partial correlation from floor `l` on is jointly
+strongly measurable. -/
+@[fun_prop]
+theorem stronglyMeasurable_partialCorrelation (hk : Measurable ↿k) :
+    StronglyMeasurable ↿(F.partialCorrelation l k) :=
+  .integral_prod_right (by fun_prop)
+
+/-- If `x ↦ k (x * g) (x * y)` is integrable against `θ_{≥l} = θ_{≥l+1} ∗ θ_l`, then its pullback
+under multiplication is integrable against the product of `θ_{≥l+1}` and `θ_l`. -/
+private theorem integrable_prod_floorMeasure
+    (hk : Integrable (fun x ↦ k (x * g) (x * y)) (F.quotientMeasureFrom l)) :
+    Integrable (fun p : unitaryGroupOf (splitGram ϱ T) × unitaryGroupOf (splitGram ϱ T) ↦
+      k (p.1 * p.2 * g) (p.1 * p.2 * y))
+      ((F.quotientMeasureFrom (l + 1)).prod (F.floorMeasure l)) := by
+  rw [F.quotientMeasureFrom_eq_mconv l, Measure.mconv] at hk
+  exact hk.comp_measurable measurable_mul
+
+variable [ContinuousStar A]
+
+/-- If `x ↦ k (x * g) (x * y)` is integrable against `F.quotientMeasureFrom l`, then the partial
+correlation `σ ↦ F.partialCorrelation (l + 1) k (σ * g) (σ * y)` from floor `l + 1` on is integrable
+against `F.floorMeasure l`. -/
+theorem integrable_partialCorrelation_succ
+    (hk : Integrable (fun x ↦ k (x * g) (x * y)) (F.quotientMeasureFrom l)) :
+    Integrable (fun σ ↦ F.partialCorrelation (l + 1) k (σ * g) (σ * y)) (F.floorMeasure l) := by
+  simp only [partialCorrelation, ← mul_assoc]
+  exact (integrable_prod_floorMeasure hk).integral_prod_right
+
+/-- If `x ↦ k (x * g) (x * y)` is integrable against `F.quotientMeasureFrom l`, then the partial
+correlation from floor `l` on is the integral of the partial correlation from floor `l + 1` on
+against `F.floorMeasure l`. -/
+theorem partialCorrelation_eq_integral_floorMeasure
+    (hk : Integrable (fun x ↦ k (x * g) (x * y)) (F.quotientMeasureFrom l)) :
+    F.partialCorrelation l k g y =
+      ∫ σ, F.partialCorrelation (l + 1) k (σ * g) (σ * y) ∂F.floorMeasure l := by
+  have h_prod := integrable_prod_floorMeasure hk
+  simp only [partialCorrelation, ← mul_assoc]
+  rw [F.quotientMeasureFrom_eq_mconv l] at hk ⊢
+  rw [integral_mconv hk, integral_integral_swap h_prod]
+
+variable (F l k g y) in
+/-- The modulus of `F.partialCorrelation l k g y` is at most `F.pivotL1Norm l k g y`. This holds for
+every kernel `k`: if `x ↦ k (x * g) (x * y)` is not integrable against `F.quotientMeasureFrom l`,
+then the partial correlation is `0`. -/
+theorem eNorm_partialCorrelation_le :
+    ‖F.partialCorrelation l k g y‖ₑ ≤ F.pivotL1Norm l k g y := by
+  by_cases hk : Integrable (fun x ↦ k (x * g) (x * y)) (F.quotientMeasureFrom l)
+  · rw [partialCorrelation_eq_integral_floorMeasure hk]
+    exact eNorm_integral_le_lintegral_eNorm _
+  · simp [partialCorrelation, integral_undef hk]
+
+end Integral
+
 /-- A kernel `k` on `G × G` is a **pairing kernel** at floor `j` for `w ∈ G` when it is jointly
 measurable, `w` commutes with `floorFixingSubgroup ϱ T j`, the partial correlations transform under
-`unipotentBelow ϱ T l` by `ψ((σ₀(w n' w⁻¹) - σ₀(n)) / M)`, the `L¹` norms over
-`quotientMeasureFrom l` are uniformly bounded, and nonvanishing of `partialCorrelation l k g y`
-implies `IsFloorNear F.box l g`. -/
+`unipotentBelow ϱ T l` by `P.ψ (F.level⁻¹ * (σ₀(w * n' * w⁻¹) - σ₀(n)))` with
+`σ₀ = besselSimpleRootSum`, the `L¹` norms over `quotientMeasureFrom l` are uniformly bounded, and
+nonvanishing of `partialCorrelation l k g y` implies `IsFloorNear F.box l g`. -/
 structure IsPairingKernel (j : ℕ)
     (k : unitaryGroupOf (splitGram ϱ T) → unitaryGroupOf (splitGram ϱ T) → ℂ)
     (w : unitaryGroupOf (splitGram ϱ T)) : Prop where
   /-- The kernel is jointly measurable. -/
   measurable : Measurable ↿k
-  /-- Left equivariance under `unipotentBelow ϱ T l` with character
-  `ψ((σ₀(w n' w⁻¹) - σ₀(n)) / M)`. -/
+  /-- Left equivariance under `unipotentBelow ϱ T l` with the character
+  `P.ψ (F.level⁻¹ * (σ₀(w * n' * w⁻¹) - σ₀(n)))`, where `σ₀ = besselSimpleRootSum`. -/
   equivariance : ∀ {l : ℕ} {n n' : unitaryGroupOf (splitGram ϱ T)},
     n ∈ unipotentBelow ϱ T l → n' ∈ unipotentBelow ϱ T l →
     ∀ g y : unitaryGroupOf (splitGram ϱ T),
@@ -167,7 +235,7 @@ structure IsPairingKernel (j : ℕ)
     ∃ c < ∞, ∀ g y : unitaryGroupOf (splitGram ϱ T),
       ∫⁻ x, ‖k (x * g) (x * y)‖ₑ ∂F.quotientMeasureFrom l ≤ c
   /-- Nonvanishing of `partialCorrelation l k g y` implies that `g` is near `F.box` at `l`. -/
-  isNear_of_partialCorrelation_ne_zero : ∀ {l : ℕ} {g y : unitaryGroupOf (splitGram ϱ T)},
+  isFloorNear_of_partialCorrelation_ne_zero : ∀ {l : ℕ} {g y : unitaryGroupOf (splitGram ϱ T)},
     F.partialCorrelation l k g y ≠ 0 → IsFloorNear F.box l g
 
 /-- The zero kernel is a pairing kernel at floor `j` for any `w` commuting with
@@ -179,7 +247,7 @@ theorem isPairingKernel_zero {j : ℕ} {w : unitaryGroupOf (splitGram ϱ T)}
   equivariance _ _ _ _ := by simp
   conj_eq_self := hw
   exists_lintegral_le _ := ⟨0, ENNReal.zero_lt_top, fun _ _ ↦ by simp⟩
-  isNear_of_partialCorrelation_ne_zero h := by simp at h
+  isFloorNear_of_partialCorrelation_ne_zero h := by simp at h
 
 namespace IsPairingKernel
 
@@ -196,9 +264,8 @@ variable [PolishSpace A] [BorelSpace A]
 measurable. -/
 @[fun_prop]
 theorem stronglyMeasurable_partialCorrelation (hk : F.IsPairingKernel j k w) :
-    StronglyMeasurable ↿(F.partialCorrelation l k) := by
-  have h_meas : Measurable ↿k := hk.measurable
-  exact .integral_prod_right (by fun_prop)
+    StronglyMeasurable ↿(F.partialCorrelation l k) :=
+  PlaceData.stronglyMeasurable_partialCorrelation hk.measurable
 
 /-- For a pairing kernel `k`, the integrand `x ↦ k (x * g) (x * y)` is integrable against
 `F.quotientMeasureFrom l`. -/
@@ -214,54 +281,15 @@ variable [ContinuousStar A]
 /-- For a pairing kernel `k`, the partial correlation `σ ↦ F.partialCorrelation (l + 1) k (σ * g)
 (σ * y)` from floor `l + 1` on is integrable in `σ` against `F.floorMeasure l`. -/
 theorem integrable_partialCorrelation_succ (hk : F.IsPairingKernel j k w) :
-    Integrable (fun σ ↦ F.partialCorrelation (l + 1) k (σ * g) (σ * y)) (F.floorMeasure l) := by
-  have h_mconv : F.quotientMeasureFrom l = F.quotientMeasureFrom (l + 1) ∗ₘ F.floorMeasure l := by
-    rcases le_or_gt l (ϱ + 1) with h | h
-    · exact F.quotientMeasureFrom_eq_mconv h
-    · rw [F.quotientMeasureFrom_of_gt h, F.quotientMeasureFrom_of_gt (by omega),
-        F.floorMeasure_of_gt h, Measure.dirac_one_mconv]
-  have h_int : Integrable (fun x ↦ k (x * g) (x * y))
-      (F.quotientMeasureFrom (l + 1) ∗ₘ F.floorMeasure l) :=
-    h_mconv ▸ hk.integrable_quotientMeasureFrom l g y
-  have h_prod : Integrable (fun p : unitaryGroupOf (splitGram ϱ T) × unitaryGroupOf (splitGram ϱ T)
-      ↦ k (p.1 * p.2 * g) (p.1 * p.2 * y))
-      ((F.quotientMeasureFrom (l + 1)).prod (F.floorMeasure l)) :=
-    h_int.comp_measurable measurable_mul
-  simp only [partialCorrelation, ← mul_assoc]
-  exact h_prod.integral_prod_right
+    Integrable (fun σ ↦ F.partialCorrelation (l + 1) k (σ * g) (σ * y)) (F.floorMeasure l) :=
+  PlaceData.integrable_partialCorrelation_succ (hk.integrable_quotientMeasureFrom l g y)
 
 /-- For a pairing kernel `k`, the partial correlation from floor `l` on factors as the integral of
 the partial correlation from floor `l + 1` on against `F.floorMeasure l`. -/
 theorem partialCorrelation_eq_integral_floorMeasure (hk : F.IsPairingKernel j k w) :
     F.partialCorrelation l k g y =
-      ∫ σ, F.partialCorrelation (l + 1) k (σ * g) (σ * y) ∂F.floorMeasure l := by
-  have h_mconv : F.quotientMeasureFrom l = F.quotientMeasureFrom (l + 1) ∗ₘ F.floorMeasure l := by
-    rcases le_or_gt l (ϱ + 1) with h | h
-    · exact F.quotientMeasureFrom_eq_mconv h
-    · rw [F.quotientMeasureFrom_of_gt h, F.quotientMeasureFrom_of_gt (by omega),
-        F.floorMeasure_of_gt h, Measure.dirac_one_mconv]
-  have h_int : Integrable (fun x ↦ k (x * g) (x * y))
-      (F.quotientMeasureFrom (l + 1) ∗ₘ F.floorMeasure l) :=
-    h_mconv ▸ hk.integrable_quotientMeasureFrom l g y
-  calc F.partialCorrelation l k g y
-    _ = ∫ x, k (x * g) (x * y) ∂(F.quotientMeasureFrom (l + 1) ∗ₘ F.floorMeasure l) := by
-      rw [partialCorrelation, h_mconv]
-    _ = ∫ p : unitaryGroupOf (splitGram ϱ T) × unitaryGroupOf (splitGram ϱ T),
-          k (p.1 * p.2 * g) (p.1 * p.2 * y)
-          ∂((F.quotientMeasureFrom (l + 1)).prod (F.floorMeasure l)) :=
-      integral_map measurable_mul.aemeasurable h_int.aestronglyMeasurable
-    _ = ∫ σ, ∫ x, k (x * σ * g) (x * σ * y)
-          ∂F.quotientMeasureFrom (l + 1) ∂F.floorMeasure l :=
-      integral_prod_symm _ (h_int.comp_measurable measurable_mul)
-    _ = ∫ σ, F.partialCorrelation (l + 1) k (σ * g) (σ * y) ∂F.floorMeasure l := by
-      simp only [partialCorrelation, mul_assoc]
-
-/-- For a pairing kernel `k`, the modulus of `F.partialCorrelation l k g y` is bounded by
-`F.pivotL1Norm l k g y`. -/
-theorem eNorm_partialCorrelation_le (hk : F.IsPairingKernel j k w) :
-    ‖F.partialCorrelation l k g y‖ₑ ≤ F.pivotL1Norm l k g y := by
-  rw [hk.partialCorrelation_eq_integral_floorMeasure]
-  exact eNorm_integral_le_lintegral_eNorm _
+      ∫ σ, F.partialCorrelation (l + 1) k (σ * g) (σ * y) ∂F.floorMeasure l :=
+  PlaceData.partialCorrelation_eq_integral_floorMeasure (hk.integrable_quotientMeasureFrom l g y)
 
 end IsPairingKernel
 

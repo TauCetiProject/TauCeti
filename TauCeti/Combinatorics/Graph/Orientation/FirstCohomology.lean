@@ -12,6 +12,7 @@ public import TauCeti.Combinatorics.Graph.Orientation.OfSimpleGraph
 public import TauCeti.Combinatorics.Graph.Simple
 public import TauCeti.Combinatorics.SimpleGraph.Cohomology.Map
 public import TauCeti.Combinatorics.SimpleGraph.Cohomology.Module
+public import TauCeti.Combinatorics.SimpleGraph.Cohomology.Relabel
 
 /-!
 # Edge cochains of an oriented simple graph and its first cohomology
@@ -34,6 +35,12 @@ rational edge lengths over a field of characteristic zero, every class therefore
 harmonic representative: the harmonic cochains are linearly equivalent to first cohomology, and
 the representative of a class is the harmonic projection of any cochain in it.
 
+These identifications are natural. They commute with changing coefficients, and with relabelling
+along a simple-graph isomorphism `φ`, where the orientation is transported along the induced
+multigraph isomorphism `SimpleGraph.Iso.toGraphIso φ`, edge cochains and lengths are read through
+the inverse edge map, and dart cochains and first cohomology are relabelled by
+`SimpleGraph.oneCochainsRelabel` and `SimpleGraph.firstCohomologyRelabel`.
+
 ## Main definitions
 
 * `Graph.Orientation.oneCochainsEquiv`: the value-preserving identification of dart cochains
@@ -53,6 +60,11 @@ the representative of a class is the harmonic projection of any cochain in it.
   changing coefficients along an additive homomorphism.
 * `Graph.Orientation.harmonicCochainsEquivFirstCohomology_symm_mkLinear`: the harmonic
   representative of a class is the harmonic projection of a cochain in it.
+* `Graph.Orientation.oneCochainsEquiv_oneCochainsRelabel`,
+  `Graph.Orientation.firstCohomologyEquiv_firstCohomologyRelabel_mkLinear`: the identifications
+  commute with relabelling along a simple-graph isomorphism.
+* `Graph.Orientation.harmonicCochainsEquivFirstCohomology_symm_firstCohomologyRelabel`: harmonic
+  representatives are natural under relabelling.
 
 ## References
 
@@ -293,5 +305,59 @@ theorem harmonicCochainsEquivFirstCohomology_symm_mkLinear
   exact sub_harmonicProjectionOnto_mem_exact K o.tail o.head length hpos _
 
 end Harmonic
+
+section Relabel
+
+variable {W : Type*} {H' : SimpleGraph W} (φ : H ≃g H') {R A}
+
+/-- **Relabelling.** The value-preserving identification commutes with relabelling along a
+simple-graph isomorphism, the orientation being transported along the induced multigraph
+isomorphism: the edge cochain of a relabelled dart cochain is the original edge cochain read
+through the inverse edge map. -/
+@[simp]
+theorem oneCochainsEquiv_oneCochainsRelabel [Semiring R] [Module R A]
+    (σ : Additive (H.oneCochains (Multiplicative A))) :
+    (φ.toGraphIso.orientationEquiv o).oneCochainsEquiv R A
+        (.ofMul (SimpleGraph.oneCochainsRelabel (Multiplicative A) φ σ.toMul)) =
+      o.oneCochainsEquiv R A σ ∘ φ.toGraphIso.edgeEquiv.symm := by
+  ext e
+  obtain ⟨e, rfl⟩ := φ.toGraphIso.edgeEquiv.surjective e
+  simp only [Function.comp_apply, Equiv.symm_apply_apply, oneCochainsEquiv_apply,
+    toMul_ofMul, SimpleGraph.oneCochainsRelabel_apply, dart_orientationEquiv_toGraphIso,
+    SimpleGraph.Iso.symm_mapDart_mapDart]
+
+/-- The value-preserving identification commutes with relabelling first cohomology along a
+simple-graph isomorphism: the relabelled class of a dart cochain corresponds to the class of its
+edge cochain read through the inverse edge map, for the transported orientation. -/
+theorem firstCohomologyEquiv_firstCohomologyRelabel_mkLinear [Ring R] [Module R A]
+    (σ : Additive (H.oneCochains (Multiplicative A))) :
+    (φ.toGraphIso.orientationEquiv o).firstCohomologyEquiv R A
+        (.ofMul (SimpleGraph.firstCohomologyRelabel (Multiplicative A) φ
+          (SimpleGraph.FirstCohomology.mkLinear H R A σ).toMul)) =
+      Submodule.Quotient.mk (o.oneCochainsEquiv R A σ ∘ φ.toGraphIso.edgeEquiv.symm) := by
+  rw [SimpleGraph.firstCohomologyRelabel_mkLinear, firstCohomologyEquiv_mkLinear,
+    oneCochainsEquiv_oneCochainsRelabel]
+
+/-- **Harmonic representatives are natural under relabelling.** For positive rational edge
+lengths transported along a simple-graph isomorphism, the harmonic representative of a relabelled
+class, for the transported orientation, is the harmonic representative of the original class read
+through the inverse edge map. -/
+theorem harmonicCochainsEquivFirstCohomology_symm_firstCohomologyRelabel (K : Type*) [Field K]
+    [CharZero K] [Fintype (Graph.ofSimpleGraph H).edgeSet]
+    [Fintype (Graph.ofSimpleGraph H').edgeSet] (length : (Graph.ofSimpleGraph H).edgeSet → ℚ)
+    (hpos : ∀ e, 0 < length e) (x : Additive (H.FirstCohomology (Multiplicative K))) :
+    ((φ.toGraphIso.orientationEquiv o).harmonicCochainsEquivFirstCohomology K
+        (length ∘ φ.toGraphIso.edgeEquiv.symm) (fun e ↦ hpos _)).symm
+        (.ofMul (SimpleGraph.firstCohomologyRelabel (Multiplicative K) φ x.toMul)) =
+      ((o.harmonicCochainsEquivFirstCohomology K length hpos).symm x :
+        (Graph.ofSimpleGraph H).edgeSet → K) ∘ φ.toGraphIso.edgeEquiv.symm := by
+  obtain ⟨σ, rfl⟩ := SimpleGraph.FirstCohomology.mkLinear_surjective (R := K) x
+  rw [SimpleGraph.firstCohomologyRelabel_mkLinear,
+    harmonicCochainsEquivFirstCohomology_symm_mkLinear,
+    harmonicCochainsEquivFirstCohomology_symm_mkLinear, oneCochainsEquiv_oneCochainsRelabel]
+  exact harmonicProjectionOnto_comp_equiv φ.toGraphIso.vertexEquiv.symm
+    φ.toGraphIso.edgeEquiv.symm K (fun e ↦ by simp) (fun e ↦ by simp) length hpos _
+
+end Relabel
 
 end Graph.Orientation
