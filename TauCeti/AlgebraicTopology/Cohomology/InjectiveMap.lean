@@ -36,9 +36,11 @@ variable {C : Type u} [Category.{v} C] [Limits.HasCoproducts.{w} C] [Abelian C]
   (R : C) (k : Type*) [Ring k] [Linear k C] (M : C)
 
 /-- The continuous maps that induce injective maps on singular cohomology with chain coefficients
-`R` and values in `M`, in every degree. -/
-def singularCohomologyInjective : MorphismProperty TopCat.{w} := fun _ _ f ↦
-  ∀ n, Function.Injective (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) f n)
+`R` and values in `M`, in every degree: the maps sent to injective linear maps by
+`TauCeti.singularCohomologyFunctor R k M n` for every `n`. -/
+def singularCohomologyInjective : MorphismProperty TopCat.{w} :=
+  ⨅ n, ((MorphismProperty.injective (ModuleCat.{v} k)).inverseImage
+    (singularCohomologyFunctor R k M n)).unop
 
 variable {R k M} in
 /-- A map lies in `TauCeti.TopCat.singularCohomologyInjective R k M` when it is injective on
@@ -47,14 +49,10 @@ singular cohomology in every degree. -/
 theorem singularCohomologyInjective_iff {X Y : TopCat.{w}} (f : X ⟶ Y) :
     singularCohomologyInjective R k M f ↔
       ∀ n, Function.Injective (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) f n) :=
-  Iff.rfl
+  MorphismProperty.iInf_iff _ f
 
-instance : (singularCohomologyInjective.{w} R k M).IsMultiplicative where
-  id_mem X n := by
-    rw [TopCat.singularCohomologyMap_id]
-    exact Function.injective_id
-  comp_mem f g hf hg n := by
-    rw [TopCat.singularCohomologyMap_comp]
-    simpa using (hf n).comp (hg n)
+instance : (singularCohomologyInjective.{w} R k M).IsMultiplicative :=
+  inferInstanceAs (⨅ n, ((MorphismProperty.injective (ModuleCat.{v} k)).inverseImage
+    (singularCohomologyFunctor R k M n)).unop).IsMultiplicative
 
 end TauCeti.TopCat

@@ -26,7 +26,7 @@ local frames (`TauCeti.HasLocalSubbundleFrames`). This file shows that the fibre
 projection onto `W` is continuous on the total space of `E`
 (`TauCeti.HasLocalSubbundleFrames.continuous_starProjection`), and that for a second subbundle `L`
 contained in `W` the orthogonal complements `Lᗮ ⊓ W` of `L` in `W` form a subbundle of rank
-`rank W - rank L` (`TauCeti.HasLocalSubbundleFrames.inf_orthogonal`). For `W` the whole bundle these
+`rank W - rank L` (`TauCeti.HasLocalSubbundleFrames.orthogonal_inf`). For `W` the whole bundle these
 are the orthogonal complements `Lᗮ` (`TauCeti.HasLocalSubbundleFrames.orthogonal`).
 
 Near a point the Gram–Schmidt process turns a local frame of `W` into an orthonormal one `u`
@@ -43,7 +43,7 @@ frames by `TauCeti.hasLocalSubbundleFrames_range`.
   `InnerProductSpace.gramSchmidtNormed_orthonormal`.
 * `TauCeti.HasLocalSubbundleFrames.continuous_starProjection`: the orthogonal projection onto a
   subbundle is continuous.
-* `TauCeti.HasLocalSubbundleFrames.inf_orthogonal`: the orthogonal complement of a subbundle in a
+* `TauCeti.HasLocalSubbundleFrames.orthogonal_inf`: the orthogonal complement of a subbundle in a
   larger one is a subbundle.
 * `TauCeti.HasLocalSubbundleFrames.orthogonal`: the orthogonal complement of a subbundle is a
   subbundle.
@@ -134,7 +134,7 @@ theorem continuous_starProjection (hW : HasLocalSubbundleFrames F (Fin n) W)
 /-- **The orthogonal complement of a subbundle in a larger one is a subbundle.** For subbundles
 `L ≤ W` of ranks `m` and `n`, the orthogonal complements `Lᗮ ⊓ W` have continuous local frames with
 `n - m` members. -/
-theorem inf_orthogonal [FiniteDimensional 𝕜 F] (hL : HasLocalSubbundleFrames F (Fin m) L)
+theorem orthogonal_inf [FiniteDimensional 𝕜 F] (hL : HasLocalSubbundleFrames F (Fin m) L)
     (hW : HasLocalSubbundleFrames F (Fin n) W) (hLW : ∀ x, L x ≤ W x) :
     HasLocalSubbundleFrames F (Fin (n - m)) fun x ↦ (L x)ᗮ ⊓ W x := by
   have (x : B) : FiniteDimensional 𝕜 (E x) := VectorBundle.finiteDimensional 𝕜 F E x
@@ -155,7 +155,7 @@ a bundle with model fibre `F`, the orthogonal complements `Lᗮ` have continuous
 `finrank 𝕜 F - m` members. -/
 theorem orthogonal [FiniteDimensional 𝕜 F] (hL : HasLocalSubbundleFrames F (Fin m) L) :
     HasLocalSubbundleFrames F (Fin (finrank 𝕜 F - m)) fun x ↦ (L x)ᗮ := by
-  simpa only [inf_top_eq] using hL.inf_orthogonal hasLocalSubbundleFrames_top fun _ ↦ le_top
+  simpa only [inf_top_eq] using hL.orthogonal_inf hasLocalSubbundleFrames_top fun _ ↦ le_top
 
 end HasLocalSubbundleFrames
 
