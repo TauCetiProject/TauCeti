@@ -23,10 +23,13 @@ the base and each fibre. Likewise, on a product `μ.prod P` with `μ` right inva
 arbitrary, translating the first coordinate by a constant or by a further variable preserves almost
 everywhere strong measurability.
 
-A measure on `G × F` that is finite on compact sets and invariant under every translation in the
-first factor is the product of any chosen Haar measure on `G` and a unique transverse
-measure finite on compact sets. The proof restricts the first coordinate to a compact cell of
-positive Haar measure, takes the second marginal, and normalizes by the Haar measure of the cell.
+Suppose `G` is a σ-compact Hausdorff group with measurable multiplication `MeasurableMul₂ G` and
+measurable inversion, and `F` is a σ-compact Hausdorff space, with open sets measurable in both
+spaces. A measure on `G × F` that is finite on compact sets and invariant under left translations
+in the first factor is the product of any chosen Haar measure on `G` and a transverse measure
+finite on compact sets. The transverse factor is unique among s-finite measures. The proof
+restricts the first coordinate to a compact cell of positive Haar measure, takes the second
+marginal, and normalizes by the Haar measure of the cell.
 The comparison over compact windows uses Mathlib's
 `MeasureTheory.Measure.measure_mul_measure_eq` from `Mathlib.MeasureTheory.Group.Prod`.
 
@@ -217,8 +220,11 @@ theorem isMulLeftInvariant_map_fst_restrict_prod
     map_fst_restrict_prod_apply μ univ T (hA.preimage (measurable_const_mul a)), inter_univ,
     map_fst_restrict_prod_apply μ univ T hA, inter_univ]
   have heq := congrArg (fun m : Measure (G × F) ↦ m (A ×ˢ T)) (hμ a)
-  rw [map_apply ((measurable_fst.const_mul a).prodMk measurable_snd) (hA.prod hT)] at heq
-  exact heq
+  have hpre : (fun p : G × F ↦ (a * p.1, p.2)) ⁻¹' (A ×ˢ T) =
+      ((a * ·) ⁻¹' A) ×ˢ T := by
+    ext p
+    simp only [mem_preimage, mem_prod]
+  rwa [map_apply ((measurable_fst.const_mul a).prodMk measurable_snd) (hA.prod hT), hpre] at heq
 
 variable [TopologicalSpace G] [Group G] [MeasurableSpace G]
   [MeasurableMul₂ G] [MeasurableInv G] [OpensMeasurableSpace G] [T2Space G] [SigmaCompactSpace G]
@@ -290,17 +296,17 @@ theorem exists_eq_prod_of_map_mul_fst_eq (η : Measure G) [η.IsHaarMeasure]
     _ = η A * ν T := by rw [← ENNReal.mul_iSup, ← hνsup]
 
 /-- For a measure finite on compact sets and invariant under all left translations in the first
-factor, the transverse factor exists and is unique among measures finite on compact sets. -/
+factor, the transverse factor exists and is unique among s-finite measures. -/
 @[to_additive existsUnique_eq_prod_of_map_add_fst_eq
 /-- For a measure finite on compact sets and invariant under all translations in the first factor,
-the transverse factor exists and is unique among measures finite on compact sets. -/]
+the transverse factor exists and is unique among s-finite measures. -/]
 theorem existsUnique_eq_prod_of_map_mul_fst_eq (η : Measure G) [η.IsHaarMeasure]
     (μ : Measure (G × F)) [IsFiniteMeasureOnCompacts μ]
     (hμ : ∀ a : G, μ.map (fun p ↦ (a * p.1, p.2)) = μ) :
-    ∃! ν : Measure F, IsFiniteMeasureOnCompacts ν ∧ μ = η.prod ν := by
+    ∃! ν : Measure F, SFinite ν ∧ μ = η.prod ν := by
   obtain ⟨ν, hν, hμν⟩ := exists_eq_prod_of_map_mul_fst_eq η μ hμ
   have := hν
-  refine ⟨ν, ⟨hν, hμν⟩, ?_⟩
+  refine ⟨ν, ⟨inferInstance, hμν⟩, ?_⟩
   intro ν' hν'
   have := hν'.1
   apply eq_of_prod_eq_left (μ := η)
