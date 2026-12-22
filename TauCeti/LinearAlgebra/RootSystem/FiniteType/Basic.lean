@@ -39,6 +39,8 @@ is integral only after clearing denominators. The symmetrization of that matrix 
 
 * `TauCeti.isFiniteType_of`: a constructor that does not ask for the symmetric vanishing pattern,
   which the symmetrizer already forces.
+* `TauCeti.isFiniteType_of_isFiniteCartan`: a matrix satisfying Mathlib's `Matrix.IsFiniteCartan` is
+  of finite type.
 * `TauCeti.isFiniteType_of_posDef_map_intCast`: the constructor for a generalized Cartan matrix
   whose rational cast is itself positive definite, with the constant-one symmetrizer. The
   simply-laced Cartan matrices are of this kind.
@@ -96,8 +98,8 @@ statements the classification runs on.
   be a null vector, only to point away from the positive cone coordinatewise, so a single vector can
   rule out a whole family of diagrams.
 * `RootPairing.Base.isFiniteType_cartanMatrix`: **the Cartan matrix of a base of a finite
-  crystallographic root pairing is of finite type**, and `TauCeti.HasCartanType.isFiniteType`: so is the standard
-  Cartan matrix of any Dynkin type realized by such a base.
+  crystallographic root pairing is of finite type**, and `TauCeti.HasCartanType.isFiniteType`: so is
+  the standard Cartan matrix of any Dynkin type realized by such a base.
 
 ## References
 
@@ -151,6 +153,19 @@ theorem isFiniteType_of [Finite B] (h2 : ∀ i, A i i = 2) (hle : ∀ i j, i ≠
     have : ((A j i : ℤ) : ℚ) = 0 := by simpa [(hd j).ne'] using hsymm
     exact_mod_cast this
   exact ⟨‹Finite B›, ⟨h2, hle, fun i j ↦ ⟨hzero i j, hzero j i⟩⟩, d, hd, hpd⟩
+
+/-- **A finite-type Cartan matrix in the sense of Mathlib is of finite type.** Mathlib's
+`Matrix.IsFiniteCartan` asks for a positive integer symmetrizer and positive definiteness over `ℤ`,
+which `Matrix.posDef_map_intCast_iff` carries over to `ℚ`. The converse also holds:
+`TauCeti.isFiniteType_iff_isFiniteCartan`. -/
+theorem isFiniteType_of_isFiniteCartan [Fintype B] [DecidableEq B] (h : A.IsFiniteCartan) :
+    IsFiniteType A := by
+  obtain ⟨d, hd, hpd⟩ := h.exists_posDef
+  refine isFiniteType_of h.diag h.offDiag_nonpos (d := fun i ↦ d i)
+    (fun i ↦ Int.cast_pos.mpr (hd i)) ?_
+  convert (Matrix.posDef_map_intCast_iff (K := ℚ)).mpr hpd using 1
+  ext i j
+  simp [Matrix.diagonal_mul]
 
 /-- **A generalized Cartan matrix that is positive definite over `ℚ` is of finite type.** The
 symmetrizer is the constant-one vector, whose symmetrization of `A` is `A` itself read over `ℚ`;
@@ -812,16 +827,13 @@ the canonical form on the span of the roots does not need it. -/
 theorem isFiniteType_cartanMatrix [Finite ι] (b : P.Base) : IsFiniteType b.cartanMatrix := by
   classical
   have := Fintype.ofFinite ι
-  suffices h : IsFiniteType b.cartanMatrix.transpose by simpa using h.transpose
-  refine isFiniteType_of (fun i ↦ b.cartanMatrix_apply_same i)
-    (fun i j hij ↦ b.cartanMatrix_le_zero_of_ne j i hij.symm)
-    (d := fun i ↦ ((P.posRootForm ℤ).rootLength i : ℚ))
-    (fun i ↦ by exact_mod_cast (P.posRootForm ℤ).rootLength_pos i) ?_
-  -- `Matrix.posDef_map_intCast_iff` carries positive definiteness from `ℤ` over to `ℚ`.
-  convert Matrix.posDef_map_intCast_iff (K := ℚ).2
-    b.cartanMatrix_mul_diagonal_rootLength_posDef.transpose using 1
-  ext i j
-  simp [mul_comm]
+  have h : b.cartanMatrix.transpose.IsFiniteCartan :=
+    .mk_of_exists_posDef (fun i ↦ b.cartanMatrix_apply_same i)
+      (fun i j hij ↦ b.cartanMatrix_le_zero_of_ne j i hij.symm)
+      ⟨fun i ↦ (P.posRootForm ℤ).rootLength i, fun i ↦ (P.posRootForm ℤ).rootLength_pos i, by
+        simpa [Matrix.transpose_mul, Matrix.diagonal_transpose] using
+          b.cartanMatrix_mul_diagonal_rootLength_posDef.transpose⟩
+  simpa using (isFiniteType_of_isFiniteCartan h).transpose
 
 end RootPairing.Base
 

@@ -210,7 +210,7 @@ open Finset RootPairing
 variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
   [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {P : RootPairing ι R M N}
-  [Finite ι] [CharZero R] [IsDomain R] [P.IsRootSystem] [P.IsCrystallographic]
+  [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic]
   {b : P.Base} [P.IsReduced] [Finite P.weylGroup] {f : AddMonoidAlgebra ℤ M} {lam : M}
 
 /-- **The orbit-sum expansion of a Weyl-invariant element.** Let `f ∈ ℤ[M]` be Weyl-invariant,

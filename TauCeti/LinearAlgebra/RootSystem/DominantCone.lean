@@ -330,7 +330,7 @@ multiple of `-nu` a dominant weight below `0`. There are only finitely many of t
 
 This is the statement that separates the dot orbit of `0` from the rest of the negative cone: it
 is what forces the Weyl denominator to be supported on that orbit alone. -/
-theorem eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos [LinearOrder R]
+theorem eq_zero_of_mem_posRootCone_of_forall_coroot'_nonpos [P.IsRootSystem] [LinearOrder R]
     [IsStrictOrderedRing R] {nu : M} (hnu : nu ∈ posRootCone P b)
     (h : ∀ i ∈ b.support, P.coroot' i nu ≤ 0) : nu = 0 := by
   by_contra hne

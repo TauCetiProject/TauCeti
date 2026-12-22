@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.FiniteType
 public import TauCeti.LinearAlgebra.RootSystem.Symmetrizer
 import TauCeti.LinearAlgebra.RootSystem.Base.SimplePairing
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
+import TauCeti.LinearAlgebra.RootSystem.PairingInvariance
 
 /-!
 # The Cartan datum of a root datum with a base
@@ -69,8 +70,7 @@ def toCartanDatum : CartanDatum b.support X Y where
   symmetrizer i := d i
   symmetrizer_pos i := hd.pos i
   symmetrizer_mul_pairing i j := by
-    simpa only [root_coroot_eq_pairing, ← P.algebraMap_pairingIn ℤ, Algebra.algebraMap_self,
-      RingHom.id_apply] using hd.mul_pairingIn i j
+    simpa only [root_coroot_eq_pairing, pairingIn_eq_pairing] using hd.mul_pairingIn i j
 
 @[simp]
 theorem toCartanDatum_pairing : (b.toCartanDatum hd).pairing = P.toLinearMap := (rfl)
@@ -90,8 +90,7 @@ the first is `⟨αⱼ, αᵢ^∨⟩` and the second is `⟨αᵢ, αⱼ^∨⟩`
 @[simp]
 theorem cartan_toCartanDatum : (b.toCartanDatum hd).cartan = b.cartanMatrix.transpose := by
   ext i j
-  simpa [CartanDatum.cartan_apply, root_coroot_eq_pairing] using
-    (b.algebraMap_cartanMatrixIn_apply ℤ j i).symm
+  simp [CartanDatum.cartan_apply, root_coroot_eq_pairing, cartanMatrixIn_def]
 
 /-- **The Cartan datum of a finite root datum with a base is of finite type.** -/
 theorem isFiniteType_toCartanDatum [Finite ι] [DecidableEq b.support] :

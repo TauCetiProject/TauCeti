@@ -50,7 +50,7 @@ variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommG
 crystallographic root system, rearranging a word in the simple reflections with no repeated letter
 gives a conjugate element of the Weyl group. In particular any two products of all the simple
 reflections, each exactly once, are conjugate. -/
-theorem isConj_wordProd_of_perm [P.IsRootSystem] [P.IsReduced] {l l' : List b.support}
+theorem isConj_wordProd_of_perm [P.IsReduced] {l l' : List b.support}
     (hl : l.Nodup) (h : l.Perm l') : IsConj (wordProd P b l) (wordProd P b l') := by
   rw [← weylCoxeterSystem_wordProd, ← weylCoxeterSystem_wordProd]
   exact (weylCoxeterSystem P b).isConj_wordProd_of_perm hl
@@ -59,7 +59,7 @@ theorem isConj_wordProd_of_perm [P.IsRootSystem] [P.IsReduced] {l l' : List b.su
 /-- **The Coxeter elements of a Weyl group have the same order.** For a base of a finite reduced
 crystallographic root system, rearranging a word in the simple reflections with no repeated letter
 does not change the order of the element it spells. -/
-theorem orderOf_wordProd_eq_of_perm [P.IsRootSystem] [P.IsReduced] {l l' : List b.support}
+theorem orderOf_wordProd_eq_of_perm [P.IsReduced] {l l' : List b.support}
     (hl : l.Nodup) (h : l.Perm l') : orderOf (wordProd P b l) = orderOf (wordProd P b l') := by
   obtain ⟨u, hu⟩ := P.isConj_wordProd_of_perm b hl h
   exact hu.orderOf_eq _
@@ -68,7 +68,7 @@ theorem orderOf_wordProd_eq_of_perm [P.IsRootSystem] [P.IsReduced] {l l' : List 
 finite reduced crystallographic root system and any colouring of its Dynkin diagram, the bipartite
 Coxeter element has the same order as the product of all the simple reflections, each exactly once,
 in any order. -/
-theorem orderOf_bipartiteCoxeterElement_eq_orderOf_wordProd [P.IsRootSystem] [P.IsReduced]
+theorem orderOf_bipartiteCoxeterElement_eq_orderOf_wordProd [P.IsReduced]
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) {l : List b.support} (hl : l.Nodup)
     (hl' : ∀ i, i ∈ l) :
     orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c) = orderOf (wordProd P b l) := by
