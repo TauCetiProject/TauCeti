@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
+import TauCeti.Analysis.Matrix.EuclideanLin.QuadraticForm
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 
 /-!
@@ -235,7 +236,7 @@ theorem uniformlyEllipticOn_of_isSymm {s : Set X} {a : X → Matrix n n ℝ} {la
   uniformlyEllipticOn_iff.2 ⟨hlam, hle, fun x hx => ⟨hlow x hx,
     (hsymm x hx).abs_dotProduct_mulVec_le
       (fun ξ => (abs_of_nonneg
-        ((by positivity : 0 ≤ lam * ‖ξ‖ ^ 2).trans (hlow x hx ξ))).symm ▸ hup x hx ξ)⟩⟩
+        ((by positivity : 0 ≤ lam * ‖ξ‖ ^ 2).trans (hlow x hx ξ))).trans_le (hup x hx ξ))⟩⟩
 
 /-- **Normalizing the principal part.** Dividing a field `A` of operators on a real inner product
 space by `λ > 0` turns the bound `‖A‖ ≤ K λ` on `S` and the ellipticity constant `λ` on `W` into
