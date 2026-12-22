@@ -10,8 +10,9 @@ public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.LinearAlgebra.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Projectivization.Basic
-public import TauCeti.RingTheory.MvPolynomial.DualNumber
+public import Mathlib.Algebra.TrivSqZeroExt.Basic
 import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import TauCeti.RingTheory.MvPolynomial.TrivSqZeroExt
 import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!

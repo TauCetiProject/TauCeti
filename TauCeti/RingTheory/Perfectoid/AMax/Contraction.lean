@@ -13,7 +13,7 @@ public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period.Basic
 import TauCeti.Algebra.Divisibility.Hom
 import TauCeti.RingTheory.AdicCompletion.Quotient
 import TauCeti.RingTheory.Ideal.Span.Pair
-import TauCeti.RingTheory.Perfectoid.AMax.FrobeniusTwist
+import TauCeti.RingTheory.Perfectoid.AMax.Frobenius.Twist
 import TauCeti.RingTheory.Perfectoid.Ainf
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Regular
 import TauCeti.RingTheory.Regular.PrimePair
