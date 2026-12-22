@@ -99,7 +99,7 @@ theorem IsMorse.exists_admissible_morseCharts [T2Space M] (hf : IsMorse I f) {c 
     simpa using ((continuous_const.mul continuous_id).sqrt :
       Continuous (fun ε : ℝ ↦ √(2 * ε))).continuousWithinAt (x := 0) (s := Ioi 0) |>.tendsto
   obtain ⟨ε, hε, hεδ, -, hband, hballs⟩ :=
-    (eventually_criticalPoints_inter_preimage_Icc_subset_and_closedBall_subset
+    (ContinuousOn.eventually_criticalPoints_inter_preimage_Icc_subset_and_closedBall_subset
       hf.contMDiff.continuous.continuousOn hδ hcompact
       ((hf.finite_criticalPoints_inter hcompact).image f)
       hr (P := Unit) (U := fun p ↦ Prod.snd ⁻¹' (ψ p).target) (z := 0)

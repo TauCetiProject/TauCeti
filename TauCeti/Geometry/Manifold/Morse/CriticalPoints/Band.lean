@@ -49,7 +49,7 @@ values. Negating a Morse function reflects a compact band `[a, b]` between regul
   value ends with a compact collar free of critical points.
 * `TauCeti.exists_criticalPoints_inter_preimage_Icc_subset_of_finite_image`: a band with finitely
   many critical values shrinks to one with no critical values different from its centre.
-* `TauCeti.eventually_criticalPoints_inter_preimage_Icc_subset_and_closedBall_subset`:
+* `ContinuousOn.eventually_criticalPoints_inter_preimage_Icc_subset_and_closedBall_subset`:
   for all small positive widths, every critical point in the smaller band has value `c`
   and the coordinate balls fit uniformly over compact parameter spaces.
 * `TauCeti.IsMorse.exists_criticalPoints_inter_preimage_Icc_subset`: in a compact band around `c`,
@@ -217,11 +217,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 -- For the uniform width statement see also sqrt-of-2,
 -- Tau Ceti #42977 (statement reference), commit
 -- https://github.com/TauCetiProject/TauCeti/commit/39bd6433136d5b0f9abdd15b1f8af90a91a81781.
-/-- Suppose a compact band contains finitely many critical values. For all small positive
-widths, the smaller band is compact and every critical point in it has value `c`. Balls
-of any radius tending to zero fit in the prescribed joint neighbourhoods uniformly
-over the compact parameter space and the finite set of labels. -/
-theorem eventually_criticalPoints_inter_preimage_Icc_subset_and_closedBall_subset
+/-- Suppose `f` is continuous on a compact band containing finitely many critical values.
+For all small positive widths, the smaller band is compact and every critical point in it
+has value `c`. Balls of any radius tending to zero fit in the prescribed joint neighbourhoods
+uniformly over the compact parameter space and the finite set of labels. -/
+theorem
+    _root_.ContinuousOn.eventually_criticalPoints_inter_preimage_Icc_subset_and_closedBall_subset
     (hf : ContinuousOn f (f ⁻¹' Icc (c - δ) (c + δ)))
     (hδ : 0 < δ) (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ)))
     (hfin : (f '' (criticalPoints Iₘ f ∩ f ⁻¹' Icc (c - δ) (c + δ))).Finite)

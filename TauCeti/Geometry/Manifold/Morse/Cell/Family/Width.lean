@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Cell.Map
 public import TauCeti.Geometry.Manifold.Morse.Cell.NegativeDisc
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
-import TauCeti.Analysis.InnerProductSpace.PartialIsometry
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 
 /-!
@@ -19,10 +18,10 @@ critical band and a common domain for the chart transitions. The neighbourhoods 
 which the charts and their derivatives are controlled can initially depend on both
 the parameter and the cell.
 
-`TauCeti.eventually_criticalPoints_inter_preimage_Icc_subset_and_closedBall_subset`
+`ContinuousOn.eventually_criticalPoints_inter_preimage_Icc_subset_and_closedBall_subset`
 fits the balls uniformly and excludes critical values different from `c` in the smaller band.
 
-* `TauCeti.eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor`
+* `ContinuousOn.eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor`
   gives the homotopies of pairs for every sufficiently small positive width. The
   orthogonal changes of coordinates are prescribed by the transition derivatives
   at zero, independently of the width.
@@ -37,7 +36,7 @@ universe u
 
 open Filter Set Metric Topology unitInterval
 open LinearIsometry (piLpExtendByZero)
-open OpenPartialHomeomorph (coe_morseCharacteristicMap_apply morseCellMap_def)
+open OpenPartialHomeomorph (morseCellMap_def)
 open scoped Manifold
 
 namespace TauCeti
@@ -49,61 +48,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 variable {n : ℕ}
 
--- Recover continuity on the entire negative disc from the time-zero endpoint.
-private theorem continuousOn_negativeDisc_of_endpoint {k : ℕ} (hk : k ≤ n) {r : ℝ}
-    (φ : P → EuclideanSpace ℝ (Fin n) → M)
-    (G : C(P × I × closedBall (0 : EuclideanSpace ℝ (Fin k)) r, M))
-    (hG : ∀ p w, G (p, 0, w) = φ p (piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk) w)) :
-    ContinuousOn (Function.uncurry φ)
-      (univ ×ˢ (closedBall 0 r ∩ {y | ∀ j : Fin n, k ≤ j.val → y j = 0})) := by
-  let e := piLpExtendByZero 2 ℝ ℝ (Fin.castLEEmb hk)
-  let A := ContinuousLinearMap.adjoint e.toContinuousLinearMap
-  have hproj (y : EuclideanSpace ℝ (Fin n)) (hy : ∀ j : Fin n, k ≤ j.val → y j = 0) :
-      e (A y) = y := by
-    apply e.apply_adjoint_apply_of_mem_range
-    unfold e
-    rw [LinearIsometry.range_piLpExtendByZero_castLEEmb]
-    exact hy
-  rw [continuousOn_iff_continuous_domRestrict]
-  have hmem (q : ↥(univ ×ˢ (closedBall (0 : EuclideanSpace ℝ (Fin n)) r ∩
-      {y | ∀ j : Fin n, k ≤ j.val → y j = 0}) : Set (P × _))) :
-      A q.val.2 ∈ closedBall 0 r := by
-    rw [mem_closedBall_zero_iff, ← e.norm_map, hproj _ q.property.2.2]
-    exact mem_closedBall_zero_iff.mp q.property.2.1
-  refine (G.continuous.comp (f := fun q ↦ (q.val.1, 0, ⟨_, hmem q⟩)) (by fun_prop)).congr ?_
-  intro q
-  exact (hG _ _).trans (congrArg (φ q.val.1) (hproj _ q.property.2.2))
-
--- Rescale the small-disc homotopy to the unit disc, keeping its boundary estimate.
-private theorem exists_homotopy_of_negativeDisc {k : ℕ} {ε : ℝ} (hε : 0 ≤ ε)
-    (G : C(P × I × closedBall (0 : EuclideanSpace ℝ (Fin k)) √ε, M))
-    (hG : ∀ p t w, f (G (p, t, w)) ≤ c - ‖(w : EuclideanSpace ℝ (Fin k))‖ ^ 2)
-    (a b : C(P × TopCat.disk.{u} k, {x | f x ≤ c + ε}))
-    (ha : ∀ p w (v : closedBall (0 : EuclideanSpace ℝ (Fin k)) √ε),
-      (v : EuclideanSpace ℝ (Fin k)) = √ε • (w : TopCat.disk.{u} k).down.val →
-      G (p, 0, v) = (a (p, w) : M))
-    (hb : ∀ p w (v : closedBall (0 : EuclideanSpace ℝ (Fin k)) √ε),
-      (v : EuclideanSpace ℝ (Fin k)) = √ε • (w : TopCat.disk.{u} k).down.val →
-      G (p, 1, v) = (b (p, w) : M)) :
-    ∃ K : a.Homotopy b, ∀ t p (s : TopCat.diskBoundary.{u} k),
-      K (t, (p, TopCat.diskBoundaryInclusion k s)) ∈
-        {y : {x | f x ≤ c + ε} | f y ≤ c - ε} := by
-  let scale (w : TopCat.disk.{u} k) : closedBall (0 : EuclideanSpace ℝ (Fin k)) √ε :=
-    ⟨√ε • w.down.val, by
-      rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
-      exact mul_le_of_le_one_right (Real.sqrt_nonneg _) (mem_closedBall_zero_iff.mp w.down.prop)⟩
-  have hc : Continuous scale := by unfold scale; fun_prop
-  have hle (p : P) (t : I) (w : TopCat.disk.{u} k) : f (G (p, t, scale w)) ≤ c + ε :=
-    (hG p t _).trans ((sub_le_self _ (sq_nonneg _)).trans (le_add_of_nonneg_right hε))
-  refine ⟨{ toFun := fun q ↦ ⟨G (q.2.1, q.1, scale q.2.2), hle _ _ _⟩
-            continuous_toFun := by fun_prop
-            map_zero_left := fun q ↦ Subtype.ext (ha _ _ _ rfl)
-            map_one_left := fun q ↦ Subtype.ext (hb _ _ _ rfl) }, ?_⟩
-  intro t p s
-  apply (hG p t (scale (TopCat.diskBoundaryInclusion k s))).trans
-  simp only [scale, norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _),
-    TopCat.norm_diskBoundaryInclusion, mul_one, Real.sq_sqrt hε, le_refl]
-
 variable [CompactSpace P]
 
 /-- Two compact families of normal-form charts with common centres give homotopic
@@ -114,7 +58,7 @@ must be defined and differentiable with jointly continuous derivatives, and the 
 chart must be jointly continuous. The small-disc homotopy supplies joint continuity
 of the second inverse on the negative discs. The function need only be continuous
 on the compact band, which may contain any finite set of critical values. -/
-theorem eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor
+theorem _root_.ContinuousOn.eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor
     (hf : ContinuousOn f (f ⁻¹' Icc (c - δ) (c + δ)))
     (hδ : 0 < δ) (hcompact : IsCompact (f ⁻¹' Icc (c - δ) (c + δ)))
     (hfin : (f '' (criticalPoints Iₘ f ∩ f ⁻¹' Icc (c - δ) (c + δ))).Finite)
@@ -156,8 +100,8 @@ theorem eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor
             {y : {x | f x ≤ c + ε} | f y ≤ c - ε} := by
   have hs : Tendsto Real.sqrt (𝓝[>] (0 : ℝ)) (𝓝 0) := by
     simpa using Real.continuous_sqrt.continuousWithinAt (x := 0) (s := Ioi 0) |>.tendsto
-  have hw := eventually_criticalPoints_inter_preimage_Icc_subset_and_closedBall_subset
-    hf hδ hcompact hfin hs hU
+  have hw := hf.eventually_criticalPoints_inter_preimage_Icc_subset_and_closedBall_subset
+    hδ hcompact hfin hs hU
   obtain ⟨a, ha, -, -, -, hfit⟩ := hw.exists
   have hb (i : ι) : univ ×ˢ ball 0 √a ⊆ U i :=
     (prod_mono_right ball_subset_closedBall).trans (hfit i)
@@ -177,21 +121,26 @@ theorem eventually_exists_homotopy_morseFamilyCharacteristicMap_polarFactor
   refine ⟨hε, fun p i y hy ↦ (ht i (p, y) (hd i ⟨mem_univ p, hy⟩)).1,
     fun p i y hy ↦ (ht i (p, y) (hd i ⟨mem_univ p, hy⟩)).2.1,
     fun i ↦ (hinv₀ i).mono (hd i),
-    fun i ↦ continuousOn_negativeDisc_of_endpoint (hk i) (fun p ↦ (ψ₁ p i).symm) (G i) (hG₀ i),
+    fun i ↦ Continuous.continuousOn_piLpExtendByZero_castLEEmb (hk := hk i) (𝕜 := ℝ)
+      (φ := fun p ↦ (ψ₁ p i).symm) (((G i).continuous.comp
+        (f := fun q : P × closedBall (0 : EuclideanSpace ℝ (Fin (k i))) √ε ↦
+          (q.1, 0, q.2)) (by fun_prop)).congr fun q ↦ hG₀ i q.1 q.2),
     hεδ, hband, hcrit, g, heq, hgc, ?_⟩
   refine (Classical.skolem (p := fun i K ↦ ∀ t p (s : TopCat.diskBoundary.{u} (k i)),
     (K : ContinuousMap.Homotopy _ _) (t, (p, TopCat.diskBoundaryInclusion (k i) s)) ∈
       {y : {x | f x ≤ c + ε} | f y ≤ c - ε})).mp ?_
   intro i
-  -- Both endpoint rewrites unfold TopCat.disk to match the lifted closed ball in w.down.
-  refine exists_homotopy_of_negativeDisc hε.le (G i) (hGf i) _ _ ?_ ?_
+  refine (G i).exists_homotopy_disk_of_closedBall (B := {x | f x ≤ c - ε})
+    (Real.sqrt_nonneg ε) (fun p t v ↦ (hGf i p t v).trans
+      ((sub_le_self _ (sq_nonneg _)).trans (le_add_of_nonneg_right hε.le))) ?_ _ _ ?_ ?_
+  · intro p t v hv
+    exact (hGf i p t v).trans_eq (by rw [hv, Real.sq_sqrt hε.le])
   · intro p w v hv
-    erw [hG₀, hv, map_smul, morseFamilyCharacteristicMap_apply,
-      coe_morseCharacteristicMap_apply, morseCellMap_def]
+    refine Eq.trans ?_ (coe_morseFamilyCharacteristicMap_apply ψ₁ k hk hε.le _ hf₁ _ i p w).symm
+    rw [hG₀, hv, map_smul, morseCellMap_def]
   · intro p w v hv
-    erw [hG₁, hv, map_smul, map_smul, ContinuousMap.comp_apply, ContinuousMap.prod_eval,
-      ContinuousMap.fst_apply, diskMapFamily_apply, morseFamilyCharacteristicMap_apply,
-      coe_morseCharacteristicMap_apply, morseCellMap_def,
-      LinearIsometryEquiv.coe_diskMap_apply_down]
+    refine Eq.trans ?_ (coe_morseFamilyCharacteristicMap_comp_diskMapFamily_apply
+      ψ₀ k hk hε.le _ hf₀ _ i (g i) (hgc i) p w).symm
+    rw [hG₁, hv, map_smul, map_smul, morseCellMap_def]
 
 end TauCeti

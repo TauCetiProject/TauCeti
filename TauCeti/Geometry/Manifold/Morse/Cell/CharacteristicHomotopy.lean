@@ -285,17 +285,12 @@ theorem exists_homotopy_morseFamilyCharacteristicMap_polarFactor (hfs : ContMDif
   let χ₁ : C(P × TopCat.disk.{u} (k i), M) := (ContinuousMap.subtypeVal _).comp
     (morseFamilyCharacteristicMap ψ₁ k hk hε.le hdisc₁ hf₁ hs₁ i)
   have hχ₀ (p : P) (w : TopCat.disk.{u} (k i)) :
-      χ₀ (p, w) = (ψ₀ p i).morseCellMap (hk i) ε (g p w.down) := by
-    simp only [χ₀, ContinuousMap.comp_apply, ContinuousMap.prod_eval, ContinuousMap.fst_apply,
-      diskMapFamily_apply, morseFamilyCharacteristicMap_apply, ContinuousMap.subtypeVal_apply]
-    exact (OpenPartialHomeomorph.coe_morseCharacteristicMap_apply (hdisc₀ p i) (hf₀ p i) (hk i)
-      hε.le _).trans (congrArg _ ((g p).coe_diskMap_apply_down w))
+      χ₀ (p, w) = (ψ₀ p i).morseCellMap (hk i) ε (g p w.down) :=
+    coe_morseFamilyCharacteristicMap_comp_diskMapFamily_apply ψ₀ k hk hε.le hdisc₀ hf₀ hs₀ i
+      g hgc p w
   have hχ₁ (p : P) (w : TopCat.disk.{u} (k i)) :
-      χ₁ (p, w) = (ψ₁ p i).morseCellMap (hk i) ε w.down := by
-    simp only [χ₁, ContinuousMap.comp_apply, morseFamilyCharacteristicMap_apply,
-      ContinuousMap.subtypeVal_apply]
-    exact OpenPartialHomeomorph.coe_morseCharacteristicMap_apply (hdisc₁ p i) (hf₁ p i) (hk i)
-      hε.le w
+      χ₁ (p, w) = (ψ₁ p i).morseCellMap (hk i) ε w.down :=
+    coe_morseFamilyCharacteristicMap_apply ψ₁ k hk hε.le hdisc₁ hf₁ hs₁ i p w
   have hχf (ψ : P → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n)))
       (hdisc : ∀ p, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆
         (ψ p).target)
