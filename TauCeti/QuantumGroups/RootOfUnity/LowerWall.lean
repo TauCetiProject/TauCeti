@@ -10,7 +10,7 @@ import TauCeti.LinearAlgebra.RootSystem.Chamber
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.LowerWall
 
 /-!
-# Lower walls of the level-`ℓ` alcoves carry dominant weights
+# Lower walls with dominant weights, if the affine wall carries one
 
 Let `P` be a finite, reduced, irreducible, crystallographic root pairing over a linearly ordered
 field, with a base `b`, Weyl vector `ρ`, a symmetrizer `d` and a level `ℓ > 0`. The alcoves of the
@@ -65,11 +65,11 @@ omit [Invertible (2 : K)] [P.IsIrreducible] in
 private theorem root'_highestRoot_levelPairing_nonneg {u : M}
     (hu : ∀ i ∈ b.support, 0 ≤ P.coroot' i u) :
     0 ≤ (P.levelPairing hd ℓ).root' (b.levelPairing hd ℓ).highestRoot u := by
-  refine toLinearMap_apply_nonneg_of_mem_posRootCone (b := b.levelPairing hd ℓ) (fun l hl ↦ ?_)
-    (root_mem_posRootCone_of_mem_posRoots _ _
-      ((mem_posRoots _ _ _).mpr (b.levelPairing hd ℓ).isPos_highestRoot))
   rw [root'_levelPairing]
-  exact mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _)) (hu l (by simpa using hl))
+  exact mul_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _))
+    (coroot'_nonneg_of_mem_posRoots P b ((mem_dominantChamber P b u).mpr hu)
+      ((mem_posRoots P b _).mpr
+        ((isPos_levelPairing_iff hd ℓ b _).mp (b.levelPairing hd ℓ).isPos_highestRoot)))
 
 omit [P.IsIrreducible] in
 /-- Under the bound, every wall of the fundamental alcove of `P_ℓ` contains in its open facet a
@@ -84,7 +84,7 @@ private theorem exists_integral_mem_facet
     ∃ y : M, (∀ j, ∃ n : ℤ, P.coroot' j y = n) ∧ (b.levelPairing hd ℓ).affineSimpleRoot k y = 0 ∧
       ∀ l ≠ k, 0 < (b.levelPairing hd ℓ).affineSimpleRoot l y := by
   classical
-  set ρ := weylVector P b with hρdef
+  set ρ := weylVector P b
   have hl (j : ι) : (0 : K) < rootLevel d ℓ j := by exact_mod_cast rootLevel_pos j
   rcases k with _ | ⟨i, hi⟩
   · refine ⟨z + ρ, P.exists_intCast_eq_coroot'_of_forall_mem_support b fun i hi ↦ ?_, ?_, ?_⟩
@@ -101,7 +101,9 @@ private theorem exists_integral_mem_facet
   · have hi' : i ∈ b.support := by simpa using hi
     -- subtract the `i`-th fundamental weight from `ρ`
     obtain ⟨u, hu⟩ := b.flip.exists_forall_root'_eq fun l ↦ if l = i then (1 : K) else 0
-    have hu' : ∀ l ∈ b.support, P.coroot' l u = if l = i then 1 else 0 := hu
+    have hu' : ∀ l ∈ b.support, P.coroot' l u = if l = i then 1 else 0 := fun l hl ↦ by
+      simpa only [root', coroot', flip_toLinearMap, flip_root, LinearMap.flip_apply] using
+        hu l (by simpa using hl)
     have hv : ∀ l ∈ b.support, P.coroot' l (ρ - u) = if l = i then 0 else 1 := fun l hl ↦ by
       rw [map_sub, coroot'_weylVector P b hl, hu' l hl]
       split_ifs <;> simp
@@ -119,19 +121,18 @@ private theorem exists_integral_mem_facet
           mul_one]
         exact inv_pos.mpr (hl _)
 
-/-- **Every alcove meeting the dominant weights other than the fundamental one has a lower wall
-carrying a dominant weight.** Let `P` be a finite, reduced, irreducible, crystallographic root
-pairing over a linearly ordered field and `ℓ > 0`. Suppose that `⟨z + ρ, θ^∨⟩ = ℓ_θ` for some
-dominant integral `z`, where `θ` is the highest root of `P_ℓ`. Let `x` be dominant integral with
-`x + ρ` on no wall of `W_ℓ` and outside the fundamental alcove. Then there are a dominant integral
-`y`, a positive root `βⱼ` and `n ≥ 1` such that:
+/-- **If the affine wall carries a dominant weight, then so does a lower wall of every alcove which
+meets the dominant weights and is not the fundamental one.** Let `P` be a finite, reduced,
+irreducible, crystallographic root pairing over a linearly ordered field and `ℓ > 0`. Suppose that
+`⟨z + ρ, θ^∨⟩ = ℓ_θ` for some dominant integral `z`, where `θ` is the highest root of `P_ℓ`. Let `x`
+be dominant integral with `x + ρ` on no wall of `W_ℓ` and outside the fundamental alcove. Then there
+are a dominant integral `y`, a positive root `βⱼ` and `n ≥ 1` such that:
 * `⟨y + ρ, βⱼ^∨⟩ = n ℓ_j < ⟨x + ρ, βⱼ^∨⟩`;
 * `y + ρ` lies on no other hyperplane `⟨·, βᵢ^∨⟩ = m ℓ_i` with `βᵢ` positive;
 * no hyperplane separates `x + ρ` from `y + ρ`.
 
 Sawin's bound, that `ρ` lies in the fundamental alcove, is not assumed: it follows from the
-existence of `x`, since the orbit of `x + ρ` has a strictly dominant integral point in the
-alcove. -/
+existence of `x`. -/
 theorem exists_dominant_coroot'_add_weylVector_eq_mul_rootLevel {z : M}
     (hz : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i z = n)
     (hzθ : P.coroot' (b.levelPairing hd ℓ).highestRoot (z + weylVector P b) =
@@ -148,12 +149,13 @@ theorem exists_dominant_coroot'_add_weylVector_eq_mul_rootLevel {z : M}
           m * rootLevel d ℓ i ≤ P.coroot' i (y + weylVector P b)) ∧
         (P.coroot' i (x + weylVector P b) < m * rootLevel d ℓ i →
           P.coroot' i (y + weylVector P b) ≤ m * rootLevel d ℓ i) := by
-  set ρ := weylVector P b with hρdef
+  set ρ := weylVector P b
   have hl (j : ι) : (0 : K) < rootLevel d ℓ j := by exact_mod_cast rootLevel_pos j
   have hroot (j : ι) (v : M) := P.root'_levelPairing_eq_div hd ℓ j v
   obtain ⟨v, ⟨⟨hv, hyA⟩, g, hg, hvg⟩, -⟩ :=
     b.existsUnique_dotAction_add_weylVector_mem_fundamentalAlcove_levelPairing hd
       (fun i hi ↦ by obtain ⟨n, hn⟩ := hx i hi; exact ⟨n, by rw [hn, Int.cast_natCast]⟩) hreg
+  -- the bound: the orbit of `x + ρ` has a strictly dominant integral point `v + ρ` in the alcove
   have hρ : ρ ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ) := by
     refine (mem_fundamentalAlcove _ _).mpr ⟨fun i hi ↦ ?_, ?_⟩
     · rw [hroot, coroot'_weylVector P b (by simpa using hi)]
@@ -233,8 +235,7 @@ be a finite, reduced, irreducible, crystallographic root pairing over a linearly
 `ℓ > 0`. Suppose that `ρ` lies in the fundamental alcove of `P_ℓ`, and that below every dominant
 integral `x` with `x + ρ` on no wall and outside the fundamental alcove there is a hyperplane `⟨·,
 βⱼ^∨⟩ = n ℓ_j`, with `βⱼ` positive and `n ≥ 1`, containing `y + ρ` for a dominant integral `y`. Then
-`⟨z + ρ, θ^∨⟩ = ℓ_θ` for a dominant integral `z`. Apply the hypothesis to the image `x` of `0` under
-the dot action of the reflection in the affine wall: only that wall lies below `x + ρ`. -/
+`⟨z + ρ, θ^∨⟩ = ℓ_θ` for a dominant integral `z`. -/
 theorem exists_dominant_coroot'_highestRoot_add_weylVector_eq
     (hρ : weylVector P b ∈ fundamentalAlcove (P.levelPairing hd ℓ) (b.levelPairing hd ℓ))
     (h : ∀ x : M, (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) →
@@ -246,11 +247,13 @@ theorem exists_dominant_coroot'_highestRoot_add_weylVector_eq
     ∃ z : M, (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i z = n) ∧
       P.coroot' (b.levelPairing hd ℓ).highestRoot (z + weylVector P b) =
         rootLevel d ℓ (b.levelPairing hd ℓ).highestRoot := by
-  set θ := (b.levelPairing hd ℓ).highestRoot with hθ
+  set θ := (b.levelPairing hd ℓ).highestRoot
   have hl (j : ι) : (0 : K) < rootLevel d ℓ j := by exact_mod_cast rootLevel_pos j
   have hroot (j : ι) (v : M) := P.root'_levelPairing_eq_div hd ℓ j v
   have hρθ0 := root'_pos_of_isPos ((mem_fundamentalAlcove _ _).mp hρ).1
     (b.levelPairing hd ℓ).isPos_highestRoot
+  -- apply the hypothesis to the image of `0` under the dot action of the reflection in the affine
+  -- wall
   obtain ⟨s, hs⟩ : ∃ s, s = (P.levelPairing hd ℓ).affineCoreflection θ 1 (weylVector P b) :=
     ⟨_, rfl⟩
   obtain ⟨hdom, hreg, hout⟩ := affineCoreflection_highestRoot_weylVector_sub hd b hρ hs

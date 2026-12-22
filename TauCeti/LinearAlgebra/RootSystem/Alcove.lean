@@ -484,15 +484,6 @@ variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
 
 namespace Base
 
-/-- A point of the open facet of the `k`-th wall of the fundamental alcove, where `aₖ` is zero and
-the other affine simple roots are positive, lies in the closed fundamental alcove. -/
-theorem mem_closedFundamentalAlcove_of_affineSimpleRoot_eq_zero {k : Option b.support} {z : N}
-    (hz0 : b.affineSimpleRoot k z = 0) (hz : ∀ l ≠ k, 0 < b.affineSimpleRoot l z) :
-    z ∈ closedFundamentalAlcove P b :=
-  (mem_closedFundamentalAlcove_iff_forall_affineSimpleRoot_nonneg b).mpr fun l ↦ by
-    rcases eq_or_ne l k with rfl | h
-    exacts [hz0.ge, (hz l h).le]
-
 variable [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible]
 
 /-- The value of a positive root at a point of the open facet of a wall of the fundamental alcove is

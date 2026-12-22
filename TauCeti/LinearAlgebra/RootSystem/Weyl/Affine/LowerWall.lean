@@ -26,7 +26,7 @@ Such a point lies on no other affine root hyperplane
 * `RootPairing.Base.exists_root'_apply_eq_intCast_of_apply_notMem_fundamentalAlcove`: the two
   statements together, for a chosen point in the open facet of each wall of `C`.
 
-For the second statement, `f⁻¹(C) ≠ C`, so a point of `f⁻¹(C)` is on the negative side of some wall
+For the first statement, `f⁻¹(C) ≠ C`, so a point of `f⁻¹(C)` is on the negative side of some wall
 of `C`, and `f` carries that wall to a wall of `f(C)` which separates it from `C`.
 
 ## References
@@ -104,10 +104,11 @@ theorem root'_apply_pos_of_affineSimpleRoot_eq {f : N ≃ᵃ[R] N} (hf : f ∈ P
     (hz0 : b.affineSimpleRoot k z = 0) (hz : ∀ l ≠ k, 0 < b.affineSimpleRoot l z) {i : ι}
     (hi : b.IsPos i) : 0 < P.root' i (f z) := by
   obtain ⟨i', m, him⟩ := P.exists_root'_apply_eq_add_intCast_of_mem_affineWeylGroup hf i
+  have hzC := (mem_closedFundamentalAlcove_iff_forall_affineSimpleRoot_nonneg b).mpr fun l ↦
+    (eq_or_ne l k).elim (fun h ↦ h ▸ hz0.ge) fun h ↦ (hz l h).le
   have hnn : 0 ≤ P.root' i (f z) := by
     simpa using intCast_le_root'_apply_of_mem_affineWeylGroup b hf
-      (fundamentalAlcove_subset_closedFundamentalAlcove P b hx₀)
-      (b.mem_closedFundamentalAlcove_of_affineSimpleRoot_eq_zero hz0 hz) (i := i) (m := 0)
+      (fundamentalAlcove_subset_closedFundamentalAlcove P b hx₀) hzC (i := i) (m := 0)
       (by simpa using root'_pos_of_isPos hdom hi)
   refine hnn.lt_of_ne' fun h0 ↦ hn ?_
   -- otherwise `αᵢ = 0` and `αⱼ = n` are the same hyperplane, and the first contains the origin
@@ -143,7 +144,8 @@ theorem exists_root'_apply_eq_intCast_of_apply_notMem_fundamentalAlcove {f : N �
         (P.root' i (f x₀) < m → P.root' i (f (z k)) ≤ m) := by
   have hf1 : f ≠ 1 := by rintro rfl; exact hfx₀ hx₀
   obtain ⟨k, j, n, hj, hn, hk⟩ := b.exists_affineSimpleRoot_eq_root'_apply_sub hf hf1 hx₀ hdom
-  have hC := b.mem_closedFundamentalAlcove_of_affineSimpleRoot_eq_zero (hz0 k) (hz k)
+  have hC := (mem_closedFundamentalAlcove_iff_forall_affineSimpleRoot_nonneg b).mpr fun l ↦
+    (eq_or_ne l k).elim (fun h ↦ h ▸ (hz0 k).ge) fun h ↦ (hz k l h).le
   have hC₀ := fundamentalAlcove_subset_closedFundamentalAlcove P b hx₀
   have hpos := fun i (hi : b.IsPos i) ↦
     b.root'_apply_pos_of_affineSimpleRoot_eq hf hx₀ hdom (by omega) hk (hz0 k) (hz k) hi

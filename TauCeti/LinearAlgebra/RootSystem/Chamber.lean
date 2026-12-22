@@ -666,8 +666,7 @@ theorem root'_neg_of_not_isPos (hx : ∀ i ∈ b.support, 0 < P.root' i x) {j : 
   simpa [root', root_neg_index] using root'_pos_of_isPos hx ((Base.IsPos.neg_iff_not b j).mpr hj)
 
 /-- In a reduced pairing over a domain, a positive root other than the simple root `αᵢ` is positive
-wherever `αᵢ` is nonnegative and the other simple roots are positive: some other simple root occurs
-in it. -/
+wherever `αᵢ` is nonnegative and the other simple roots are positive. -/
 theorem Base.root'_pos_of_isPos_of_ne [IsDomain R] [P.IsReduced] (b : P.Base) {i : ι}
     (hi : i ∈ b.support) {z : N} (hz0 : 0 ≤ P.root' i z)
     (hz : ∀ l ∈ b.support, l ≠ i → 0 < P.root' l z) {j : ι} (hj : b.IsPos j) (hji : j ≠ i) :
@@ -679,6 +678,7 @@ theorem Base.root'_pos_of_isPos_of_ne [IsDomain R] [P.IsReduced] (b : P.Base) {i
   have hneg : P.root j ≠ -P.root i := fun h ↦ by
     have : j = -i := P.root.injective (by rw [h, root_neg_index])
     exact (Base.IsPos.neg_iff_not b i).mp (by rwa [← this]) (b.isPos_of_mem_support hi)
+  -- some other simple root occurs in `αⱼ`
   obtain ⟨l, hl, hli, hnl⟩ : ∃ l ∈ b.support, l ≠ i ∧ n l ≠ 0 := by
     by_contra! h
     rw [Finset.sum_eq_single_of_mem i hi fun l hl hli ↦ by rw [h l hl hli, zero_smul]] at hn
