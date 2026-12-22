@@ -49,10 +49,10 @@ def admissibleTypes (Γ : Subgroup (𝓞 K)ˣ) : AddSubgroup (AlgebraicInfinityT
   zero_mem' := by simp
   add_mem' := by
     intro μ ν hμ hν u hu
-    rw [embeddingCharacter_add, MonoidHom.mul_apply, hμ u hu, hν u hu, one_mul]
+    rw [embeddingCharacter_add, mul_apply, hμ u hu, hν u hu, one_mul]
   neg_mem' := by
     intro μ hμ u hu
-    rw [embeddingCharacter_neg, MonoidHom.inv_apply, hμ u hu, inv_one]
+    rw [embeddingCharacter_neg, inv_apply, hμ u hu, inv_one]
 
 /-- The set Crit of admissible types whose negative support is a CM type. -/
 def criticalTypes (Γ : Subgroup (𝓞 K)ˣ) : Set (AlgebraicInfinityType K) :=
@@ -184,7 +184,7 @@ theorem criticalTypesFor_induced_nonempty {F : Type*} [Field F] [CharZero F] [Is
         (baseChange K ν).embeddingCharacter x ^ n := by
       induction n with
       | zero => simp
-      | succ n ih => rw [succ_nsmul, embeddingCharacter_add, MonoidHom.mul_apply, ih, pow_succ]
+      | succ n ih => rw [succ_nsmul, embeddingCharacter_add, mul_apply, ih, pow_succ]
     rw [hpow]
     simpa only [map_pow, χ, MonoidHom.comp_apply] using
       MonoidHom.mem_ker.mp (χ.ker.pow_index_mem u)

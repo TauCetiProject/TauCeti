@@ -22,12 +22,11 @@ import TauCeti.Probability.RestrictedBoltzmannMachine.Approximation
 /-!
 # Restricted Boltzmann machines: examples
 
-The laws, the gradient, the visible chain and contrastive divergence of the smallest
-nontrivial restricted Boltzmann machine, computed exactly, and three examples on a single visible
-unit, starting from machines with no hidden unit, for the theorems on representational power. They
-test the conventions of the general theory: the `{0, 1}` values of the units, the sign of the
-energy, the order in which the alternating update resamples the layers, and the normalisation of
-total variation.
+The laws, the gradient, the block Gibbs updates and contrastive divergence of the smallest
+nontrivial restricted Boltzmann machine, computed exactly, and examples on one and two visible
+units for the theorems on representational power. They test the conventions of the general
+theory: the `{0, 1}` values of the units, the sign of the energy, the order in which the
+alternating update resamples the layers, and the normalisation of total variation.
 
 The *standard example* `standardExample` has one visible and one hidden unit joined by the weight
 `log 3`, and zero biases. The Boltzmann weights `exp (-E(v, h))` of
@@ -40,6 +39,9 @@ The *standard example* `standardExample` has one visible and one hidden unit joi
   agreement.
 * Gradient: the gradient at the standard example of the log mass of `v = 1` is `1/4` in the
   weight, `1/3` in the visible bias and `1/12` in the hidden bias.
+* Alternating update: resampling the hidden unit and then the visible unit leaves the joint law
+  invariant, but detailed balance fails for `10` of the `16` ordered pairs of states; it holds
+  exactly between equal states and between `(0, 0)` and `(1, 1)`.
 * Visible chain: its transition matrix is `((3/8, 5/8), (5/16, 11/16))` and its Dobrushin
   coefficient is `1/16`, while its minorization constant is `1/2`. On two points the chain is
   affine: after `k` steps the mass of `v = 1` differs from its visible mass `2/3` by exactly
@@ -57,9 +59,23 @@ tends to `0` as `b → ∞`, so no hidden unit is needed to approximate that law
 unit with weight `log 2` to the machine with `b = 0` brings the visible law `(1/2, 1/2)` to
 `(2/5, 3/5)`, strictly closer to the law `(1/4, 3/4)` in relative entropy.
 
+On two visible units, the *parity law* `parityLaw` gives mass `1/2` to each of `00` and `11`. These
+two configurations differ at both units, so no edge of the cube contains both, but the parity law
+is concentrated on the union of the two edges `{00, 01}` and `{10, 11}`, so one hidden unit
+suffices (`exists_klDiv_lt_of_ae_exists_forall_ne_eq` with two edges). It needs exactly one:
+the visible laws of machines without hidden units stay at relative entropy at least `log 2` from
+it, while those of the machines `parityMachine a`, with one hidden unit, converge to it as
+`a → ∞`. Finally, one more hidden unit with weights `-a` and `log (g true) - log (g false)` and
+bias `log (g false)` multiplies, in the limit `a → ∞`, the masses of the configurations `00` and
+`01` of the edge `{00, 01}` by `1 + g false` and `1 + g true` and leaves the two other masses
+unchanged, before renormalisation.
+
 ## Main definitions
 
 * `TauCeti.RestrictedBoltzmannMachine.standardExample`: the standard example.
+* `TauCeti.RestrictedBoltzmannMachine.parityLaw`: the parity law on two visible units.
+* `TauCeti.RestrictedBoltzmannMachine.parityMachine`: machines with one hidden unit approaching
+  the parity law.
 
 ## Main results
 
@@ -68,6 +84,11 @@ unit with weight `log 2` to the machine with `b = 0` brings the visible law `(1/
   standard example.
 * `TauCeti.RestrictedBoltzmannMachine.hasFDerivAt_log_visibleLaw_standardExample`: the gradient
   of the log mass of `v = 1`.
+* `jointLaw_mul_visibleUpdate_comp_hiddenUpdate_standardExample_eq_iff`, in the namespace
+  `TauCeti.RestrictedBoltzmannMachine`: where the alternating update of the standard example
+  satisfies detailed balance.
+* `TauCeti.RestrictedBoltzmannMachine.card_filter_jointLaw_mul_ne_standardExample`: detailed
+  balance fails for `10` of the `16` ordered pairs of states.
 * `TauCeti.RestrictedBoltzmannMachine.visibleChain_standardExample_real_singleton`,
   `TauCeti.RestrictedBoltzmannMachine.dobrushinCoeff_visibleChain_standardExample`: the visible
   chain and its Dobrushin coefficient.
@@ -82,6 +103,13 @@ unit with weight `log 2` to the machine with `b = 0` brings the visible law `(1/
   point mass at `v = 1` is approximated by machines without hidden units.
 * `TauCeti.RestrictedBoltzmannMachine.klDiv_visibleLaw_addHidden_lt_of_measureReal_eq`: an added
   hidden unit strictly improves the approximation of `(1/4, 3/4)`.
+* `ofReal_log_two_le_klDiv_parityLaw_visibleLaw_of_isEmpty`, in the namespace
+  `TauCeti.RestrictedBoltzmannMachine`: without hidden units the parity law stays at relative
+  entropy at least `log 2`.
+* `TauCeti.RestrictedBoltzmannMachine.tendsto_klDiv_parityLaw_visibleLaw_parityMachine`: one
+  hidden unit suffices for the parity law.
+* `TauCeti.RestrictedBoltzmannMachine.tendsto_visibleLaw_addHidden_fin_two_real_singleton`: one
+  more hidden unit boosts the edge `{00, 01}`.
 
 ## References
 
@@ -91,6 +119,10 @@ unit with weight `log 2` to the machine with `b = 0` brings the visible law `(1/
 * N. Le Roux and Y. Bengio, *Representational power of restricted Boltzmann machines and deep
   belief networks*, Neural Computation **20** (2008), 1631–1649, Lemma 2.1 and Theorem 2.3: the
   added hidden unit.
+* G. Montúfar and N. Ay, *Refinements of universal approximation results for deep belief networks
+  and restricted Boltzmann machines*, arXiv:1005.1593, version 2 (2010), Theorem 1 and
+  Corollary 2: laws on edges of the cube and the number of hidden units, illustrated on two
+  visible units.
 -/
 
 public section
@@ -98,6 +130,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory InformationTheory Real Filter Topology
+open scoped ENNReal
 
 namespace TauCeti.RestrictedBoltzmannMachine
 
@@ -213,6 +246,51 @@ theorem hasFDerivAt_log_visibleLaw_standardExample :
       simp [visibleLaw_standardExample_real_singleton, sigmoid_log, sigmoid_zero] <;> norm_num
   rw [← hgrad]
   exact hasFDerivAt_log_visibleLaw_real_singleton standardExample _
+
+/-! ### The alternating update -/
+
+/-- The alternating update of the standard example, which resamples the hidden unit and then the
+visible unit, moves `(v, h)` to `(v', h')` with probability `P(h' | v) * P(v' | h')`: the hidden
+unit is on with probability `3/4` after `v = 1` and `1/2` after `v = 0`, and then the visible unit
+is on with probability `3/4` after `h' = 1` and `1/2` after `h' = 0`. -/
+theorem visibleUpdate_comp_hiddenUpdate_standardExample_real_singleton (v h v' h' : Unit → Bool) :
+    ((visibleUpdate standardExample ∘ₖ hiddenUpdate standardExample) (v, h)).real {(v', h')} =
+      (if v () then (if h' () then 3 / 4 else 1 / 4) else 1 / 2) *
+        (if h' () then (if v' () then 3 / 4 else 1 / 4) else 1 / 2) := by
+  rw [measureReal_def, visibleUpdate_comp_hiddenUpdate_singleton, ENNReal.toReal_mul,
+    ← measureReal_def, ← measureReal_def, hiddenKernel_standardExample_real_singleton,
+    visibleKernel_standardExample_real_singleton]
+
+/-- **Where the alternating update of the standard example satisfies detailed balance.** With
+`p` the joint law and `K` the alternating update, `p(s) K(s, t) = p(t) K(t, s)` holds exactly when
+`s = t`, or when in both `s` and `t` the visible and the hidden unit agree. The alternating update
+leaves the joint law invariant (`invariant_visibleUpdate_comp_hiddenUpdate`) but is not reversible
+for it (`not_isReversible_visibleUpdate_comp_hiddenUpdate`). -/
+theorem jointLaw_mul_visibleUpdate_comp_hiddenUpdate_standardExample_eq_iff
+    (s t : (Unit → Bool) × (Unit → Bool)) :
+    (jointLaw standardExample).real {s} *
+        ((visibleUpdate standardExample ∘ₖ hiddenUpdate standardExample) s).real {t} =
+      (jointLaw standardExample).real {t} *
+        ((visibleUpdate standardExample ∘ₖ hiddenUpdate standardExample) t).real {s} ↔
+      s = t ∨ s.1 = s.2 ∧ t.1 = t.2 := by
+  obtain ⟨⟨v, h⟩, ⟨v', h'⟩⟩ := s, t
+  simp only [jointLaw_standardExample_real_singleton,
+    visibleUpdate_comp_hiddenUpdate_standardExample_real_singleton, Prod.mk.injEq, funext_iff,
+    Unique.forall_iff]
+  cases v () <;> cases h () <;> cases v' () <;> cases h' () <;> norm_num
+
+/-- Detailed balance for the alternating update of the standard example fails for exactly `10` of
+the `16` ordered pairs of states. -/
+theorem card_filter_jointLaw_mul_ne_standardExample :
+    (Finset.univ.filter
+      fun st : ((Unit → Bool) × (Unit → Bool)) × ((Unit → Bool) × (Unit → Bool)) ↦
+        (jointLaw standardExample).real {st.1} *
+            ((visibleUpdate standardExample ∘ₖ hiddenUpdate standardExample) st.1).real {st.2} ≠
+          (jointLaw standardExample).real {st.2} *
+            ((visibleUpdate standardExample ∘ₖ hiddenUpdate standardExample) st.2).real
+              {st.1}).card = 10 := by
+  simp only [ne_eq, jointLaw_mul_visibleUpdate_comp_hiddenUpdate_standardExample_eq_iff]
+  decide
 
 /-! ### The visible chain -/
 
@@ -440,5 +518,187 @@ theorem klDiv_visibleLaw_addHidden_lt_of_measureReal_eq {q : Measure (Unit → B
   exact ENNReal.ofReal_lt_ofReal_iff'.2
     ⟨hlog (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num),
       (hlog one_pos one_pos (by norm_num) (by norm_num) (by norm_num)).trans_eq' (by simp)⟩
+
+/-! ### The parity law on two visible units -/
+
+/-- The *parity law* on two visible units, giving mass `1/2` to each of the configurations `00` and
+`11`. -/
+def parityLaw : Measure (Fin 2 → Bool) :=
+  (2⁻¹ : ℝ≥0∞) • (Measure.dirac ![false, false] + Measure.dirac ![true, true])
+
+instance : IsProbabilityMeasure parityLaw := ⟨by
+  simp only [parityLaw, smul_apply, add_apply, measure_univ, smul_eq_mul, one_add_one_eq_two]
+  exact ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top⟩
+
+/-- The parity law gives mass `1/2` to each configuration whose two units agree, and `0` to the two
+others. -/
+@[simp]
+theorem parityLaw_real_singleton (v : Fin 2 → Bool) :
+    parityLaw.real {v} = if v 0 = v 1 then 1 / 2 else 0 := by
+  obtain ⟨a, b, rfl⟩ : ∃ a b, v = ![a, b] := ⟨v 0, v 1, by ext i; fin_cases i <;> rfl⟩
+  cases a <;> cases b <;> simp [parityLaw, measureReal_def, ENNReal.toReal_inv]
+
+/-- **A hidden unit is needed for the parity law.** On two visible units, the visible law of every
+machine without hidden units is at relative entropy at least `log 2` from the parity law. One
+hidden unit suffices (`tendsto_klDiv_parityLaw_visibleLaw_parityMachine`). -/
+theorem ofReal_log_two_le_klDiv_parityLaw_visibleLaw_of_isEmpty {κ : Type*} [Fintype κ]
+    [IsEmpty κ] (θ : Params (Fin 2) κ) :
+    ENNReal.ofReal (log 2) ≤ klDiv parityLaw (visibleLaw θ) := by
+  -- The parity law charges only `00` and `11`.
+  have hq (v : Fin 2 → Bool) (ha : v ≠ ![false, false]) (hb : v ≠ ![true, true]) :
+      parityLaw.real {v} = 0 := by
+    simp [parityLaw, measureReal_def, ha.symm, hb.symm]
+  set a : Fin 2 → Bool := ![false, false]
+  set b : Fin 2 → Bool := ![true, true]
+  have hab : a ≠ b := fun h ↦ by simpa [a, b] using congrFun h 0
+  -- Without hidden units the visible law is a product of Bernoulli laws, with parameters `x 0`
+  -- and `x 1`.
+  set x : Fin 2 → ℝ := fun j ↦ sigmoid (θ (Sum.inr (Sum.inl j)))
+  have hp (v : Fin 2 → Bool) : (visibleLaw θ).real {v} = ∏ j, if v j then x j else 1 - x j := by
+    rw [visibleLaw_eq_pi_of_forall_weight_eq_zero fun i ↦ isEmptyElim i,
+      Probability.measureReal_pi_bernoulliMeasure_singleton]
+    simp [x, unitInterval.coe_sigmoid]
+  rw [klDiv_eq_ofReal_sum_log_singleton (absolutelyContinuous_of_forall_singleton_ne_zero
+    fun v ↦ (visibleLaw_singleton_pos θ v).ne'),
+    Finset.sum_eq_add_of_mem a b (Finset.mem_univ a) (Finset.mem_univ b) hab
+      fun v _ hv ↦ by rw [hq v hv.1 hv.2, zero_mul]]
+  refine ENNReal.ofReal_le_ofReal ?_
+  -- With `A = p(00)` and `B = p(11)`, the sum is `-log 2 - log (A * B) / 2`, and
+  -- `A * B = x 0 (1 - x 0) x 1 (1 - x 1) ≤ 1 / 16`.
+  have hx (j : Fin 2) : 0 < x j ∧ x j < 1 := ⟨sigmoid_pos _, sigmoid_lt_one _⟩
+  have hA : (visibleLaw θ).real {a} = (1 - x 0) * (1 - x 1) := by simp [hp, a]
+  have hB : (visibleLaw θ).real {b} = x 0 * x 1 := by simp [hp, b]
+  have hA0 : 0 < (1 - x 0) * (1 - x 1) := hA ▸ visibleLaw_real_singleton_pos θ a
+  have hB0 : 0 < x 0 * x 1 := hB ▸ visibleLaw_real_singleton_pos θ b
+  have hAB : (1 - x 0) * (1 - x 1) * (x 0 * x 1) ≤ 1 / 16 := by
+    have h0 : x 0 * (1 - x 0) ≤ 1 / 4 := by nlinarith [sq_nonneg (x 0 - 1 / 2)]
+    have h1 : x 1 * (1 - x 1) ≤ 1 / 4 := by nlinarith [sq_nonneg (x 1 - 1 / 2)]
+    have := mul_le_mul h0 h1 (mul_nonneg (hx 1).1.le (sub_pos.2 (hx 1).2).le) (by norm_num)
+    nlinarith
+  have hlog : log 4 ≤ log (2⁻¹ / ((1 - x 0) * (1 - x 1))) + log (2⁻¹ / (x 0 * x 1)) := by
+    rw [← log_mul (by positivity) (by positivity)]
+    refine log_le_log (by norm_num) ?_
+    rw [div_mul_div_comm, le_div_iff₀ (by positivity)]
+    nlinarith
+  have h4 : log 4 = 2 * log 2 := by
+    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow, Nat.cast_ofNat]
+  simp only [parityLaw_real_singleton, hA, hB, a, b, Matrix.cons_val_zero, Matrix.cons_val_one,
+    ↓reduceIte, probReal_univ]
+  linarith
+
+/-- A machine with two visible units and one hidden unit whose visible laws approach the parity
+law as `a → ∞`: both visible biases are `-a`, both weights `3 * a` and the hidden bias `-4 * a`. -/
+def parityMachine (a : ℝ) : Params (Fin 2) Unit :=
+  WithLp.toLp 2 (Sum.elim (fun _ ↦ 3 * a) (Sum.elim (fun _ ↦ -a) fun _ ↦ -4 * a))
+
+/-- The weights of `parityMachine a` are `3 * a`. -/
+@[simp]
+theorem parityMachine_inl (a : ℝ) (p : Unit × Fin 2) : parityMachine a (Sum.inl p) = 3 * a := by
+  simp [parityMachine]
+
+/-- The visible biases of `parityMachine a` are `-a`. -/
+@[simp]
+theorem parityMachine_inr_inl (a : ℝ) (j : Fin 2) :
+    parityMachine a (Sum.inr (Sum.inl j)) = -a := by
+  simp [parityMachine]
+
+/-- The hidden bias of `parityMachine a` is `-4 * a`. -/
+@[simp]
+theorem parityMachine_inr_inr (a : ℝ) (i : Unit) :
+    parityMachine a (Sum.inr (Sum.inr i)) = -4 * a := by
+  simp [parityMachine]
+
+/-- The unnormalised visible masses of `parityMachine a` are `exp (-a s) + exp (a (2 s - 4))`,
+where `s` is the number of visible units that are on: `1 + exp (-4 a)` at `00`,
+`exp (-a) + exp (-2 a)` at `01` and `10`, and `exp (-2 a) + 1` at `11`. -/
+theorem exp_neg_freeEnergy_parityMachine (a : ℝ) (v : Fin 2 → Bool) :
+    exp (-freeEnergy (parityMachine a) v) =
+      exp (-(a * ∑ j, bit v j)) + exp (a * (2 * ∑ j, bit v j - 4)) := by
+  simp only [freeEnergy_def, hiddenField_def, parityMachine_inl, parityMachine_inr_inl,
+    parityMachine_inr_inr, Fintype.sum_unique, ← Finset.mul_sum]
+  rw [neg_sub, sub_neg_eq_add, exp_add, exp_log (by positivity), add_mul, one_mul, ← exp_add]
+  congr 1 <;> congr 1 <;> ring
+
+/-- As `a → ∞`, the unnormalised visible masses of `parityMachine a` tend to `1` at `00` and `11`
+and to `0` at `01` and `10`, that is, to twice the parity law. -/
+theorem tendsto_exp_neg_freeEnergy_parityMachine (v : Fin 2 → Bool) :
+    Tendsto (fun a ↦ exp (-freeEnergy (parityMachine a) v)) atTop
+      (𝓝 (2 * parityLaw.real {v})) := by
+  -- For `c ≤ 0`, `exp (a * c)` tends to `1` if `c = 0` and to `0` otherwise.
+  have hexp {c : ℝ} (hc : c ≤ 0) :
+      Tendsto (fun a ↦ exp (a * c)) atTop (𝓝 (if c = 0 then 1 else 0)) := by
+    rcases hc.lt_or_eq with hc | rfl
+    · simp only [hc.ne, ↓reduceIte]
+      exact tendsto_exp_atBot.comp (tendsto_id.atTop_mul_const_of_neg hc)
+    · simp
+  set s := ∑ j, bit v j
+  have hs : s = bit v 0 + bit v 1 := Fin.sum_univ_two _
+  have hL : 2 * parityLaw.real {v} =
+      (if -s = 0 then 1 else 0) + if 2 * s - 4 = 0 then 1 else 0 := by
+    rw [parityLaw_real_singleton, hs, bit_def, bit_def]
+    cases v 0 <;> cases v 1 <;> norm_num
+  simp_rw [exp_neg_freeEnergy_parityMachine, ← mul_neg, hL]
+  exact (hexp (by linarith [hs, bit_nonneg v 0, bit_nonneg v 1])).add
+    (hexp (by linarith [hs, bit_le_one v 0, bit_le_one v 1]))
+
+/-- As `a → ∞`, the visible laws of `parityMachine a` converge pointwise to the parity law. -/
+theorem tendsto_visibleLaw_parityMachine_real_singleton (v : Fin 2 → Bool) :
+    Tendsto (fun a ↦ (visibleLaw (parityMachine a)).real {v}) atTop
+      (𝓝 (parityLaw.real {v})) := by
+  have hsum : ∑ v', 2 * parityLaw.real {v'} = 2 := by
+    rw [← Finset.mul_sum, sum_measureReal_singleton, Finset.coe_univ, probReal_univ, mul_one]
+  have h := (tendsto_exp_neg_freeEnergy_parityMachine v).div
+    (tendsto_finsetSum Finset.univ fun v' _ ↦ tendsto_exp_neg_freeEnergy_parityMachine v')
+    (by rw [hsum]; exact two_ne_zero)
+  rw [hsum, mul_div_cancel_left₀ _ two_ne_zero] at h
+  simpa only [visibleLaw_eq_gibbs_freeEnergy, gibbs_real_singleton, one_mul, Pi.div_def] using h
+
+/-- **One hidden unit suffices for the parity law.** As `a → ∞`, the relative entropy from the
+parity law to the visible law of `parityMachine a`, a machine with two visible units and one
+hidden unit, tends to `0`. Without hidden units it stays at least `log 2`
+(`ofReal_log_two_le_klDiv_parityLaw_visibleLaw_of_isEmpty`), so on two visible units the
+`2 ^ (2 - 1) - 1 = 1` hidden unit of `exists_klDiv_lt` cannot be dispensed with. -/
+theorem tendsto_klDiv_parityLaw_visibleLaw_parityMachine :
+    Tendsto (fun a ↦ klDiv parityLaw (visibleLaw (parityMachine a))) atTop (𝓝 0) :=
+  tendsto_klDiv_zero_of_tendsto_measureReal_singleton
+    tendsto_visibleLaw_parityMachine_real_singleton
+
+/-! ### Boosting an edge with one more hidden unit -/
+
+/-- **Boosting the edge `{00, 01}` with one more hidden unit.** Add to any machine `θ` with two
+visible units a hidden unit with weights `-a` and `log (g true) - log (g false)` and bias
+`log (g false)`, for `g` positive. As `a → ∞` the visible laws converge pointwise to the visible
+law of `θ` multiplied by `1 + g false` at `00`, by `1 + g true` at `01` and by `1` at `10` and
+`11`, and renormalised. -/
+theorem tendsto_visibleLaw_addHidden_fin_two_real_singleton {κ : Type*} [Fintype κ]
+    (θ : Params (Fin 2) κ) {g : Bool → ℝ} (hg : ∀ b, 0 < g b) (v : Fin 2 → Bool) :
+    Tendsto (fun a ↦
+      (visibleLaw (addHidden θ ![-a, log (g true) - log (g false)] (log (g false)))).real {v})
+      atTop (𝓝 ((visibleLaw θ).real {v} * (if v 0 then 1 else 1 + g (v 1)) /
+        ∑ v', (visibleLaw θ).real {v'} * (if v' 0 then 1 else 1 + g (v' 1)))) := by
+  -- The factor `1 + exp (c + w · v)` of the new unit tends to `1 + g (v 1)` on the edge
+  -- `{00, 01}` and to `1` off it.
+  have hfac (v : Fin 2 → Bool) : Tendsto (fun a ↦ 1 + exp (log (g false) +
+      ∑ j, ![-a, log (g true) - log (g false)] j * bit v j)) atTop
+      (𝓝 (if v 0 then 1 else 1 + g (v 1))) := by
+    set B := log (g false) + (log (g true) - log (g false)) * bit v 1
+    have hB (a : ℝ) : log (g false) + ∑ j, ![-a, log (g true) - log (g false)] j * bit v j =
+        B - a * bit v 0 := by
+      simp only [B, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
+        Matrix.cons_val_fin_one]
+      ring
+    simp_rw [hB]
+    cases h0 : v 0
+    · -- On the edge the exponent is `log (g (v 1))`.
+      have hB' : exp B = g (v 1) := by cases h1 : v 1 <;> simp [B, h1, exp_log (hg _)]
+      simp [bit_of_false h0, hB']
+    · -- Off the edge the exponent tends to `-∞`.
+      simpa [bit_of_true h0, sub_eq_add_neg, exp_add] using
+        (tendsto_exp_neg_atTop_nhds_zero.const_mul (exp B)).const_add 1
+  simp_rw [visibleLaw_addHidden_real_singleton]
+  refine ((hfac v).const_mul _).div (tendsto_finsetSum _ fun v' _ ↦ (hfac v').const_mul _)
+    (Finset.sum_pos (fun v' _ ↦ mul_pos (visibleLaw_real_singleton_pos θ v') ?_)
+      Finset.univ_nonempty).ne'
+  split_ifs <;> linarith [hg (v' 1)]
 
 end TauCeti.RestrictedBoltzmannMachine

@@ -46,9 +46,10 @@ whose interior boundaries are the `i + 1` with `i ∈ D`
 (`Composition.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_le`), with the strict version
 `Composition.ofDescentSet_boundaries_subset_iff_forall_index_eq_imp_lt` for injective words, such as
 permutations.
-The composition `(1, …, 1)` has every point as a boundary, and the composition `(n)` only `0` and
-`n`. A composition `β` of `n` is coarser than `α`, and `α` refines `β`, when the boundaries of `β`
-are among those of `α`. Through their boundaries, the compositions between two compositions `α` and
+The composition `(1, …, 1)` has every point as a boundary, and it is the only one
+(`Composition.boundaries_eq_univ_iff`); the composition `(n)` has only `0` and `n`.
+A composition `β` of `n` is coarser than `α`, and `α` refines `β`, when the boundaries of `β` are
+among those of `α`. Through their boundaries, the compositions between two compositions `α` and
 `γ` in this refinement order are the sets between `α.boundaries` and `γ.boundaries`
 (`Composition.sum_boundaries_mem_Icc`), so the alternating sums `∑ (-1)^(ℓ(β) - ℓ(α))` and
 `∑ (-1)^(ℓ(γ) - ℓ(β))` over them are `1` if `α = γ` and `0` otherwise
@@ -280,6 +281,11 @@ theorem eq_of_forall_castSucc_mem_boundaries_iff {c d : Composition n}
 theorem boundaries_ones : (ones n).boundaries = Finset.univ := by
   refine Finset.eq_univ_of_forall fun j => (ones n).mem_boundaries_iff.mpr ⟨j, ?_⟩
   rw [ones_sizeUpTo, min_eq_left (Nat.lt_succ_iff.mp j.isLt)]
+
+/-- Only the composition `(1, …, 1)` has every point of `Fin (n + 1)` as a boundary. -/
+@[simp]
+theorem boundaries_eq_univ_iff {c : Composition n} : c.boundaries = Finset.univ ↔ c = ones n := by
+  rw [← boundaries_ones, boundaries_injective.eq_iff]
 
 /-- The only boundaries of the composition `(n)` with a single block are `0` and `n`. -/
 @[simp]

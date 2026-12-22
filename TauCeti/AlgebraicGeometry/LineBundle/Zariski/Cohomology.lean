@@ -47,18 +47,18 @@ private abbrev smallZariski := Opens.grothendieckTopology X
 /-- The Picard group is isomorphic to small Zariski cohomology of the units, with tensor
 product corresponding to addition in cohomology. -/
 def LineBundleClass.unitsH1MulEquiv : LineBundleClass X ≃* Multiplicative
-    ((Scheme.regularUnitSheaf X).H 1) :=
+    ((X.regularUnitSheaf).H 1) :=
   (frameTorsorClassMulEquiv Scheme.zariskiTopology_le_fpqcTopology le_rfl).trans
     (restrictMulEquiv (J := smallZariski X) X.restrictFunctor _)
     |>.trans (mapMulEquiv X.restrictGmGrpIso)
-    |>.trans (mulEquivSheafH (Scheme.regularUnitSheaf X))
+    |>.trans (mulEquivSheafH (X.regularUnitSheaf))
 
 /-- The image of a line bundle under `unitsH1MulEquiv` is the sheaf cohomology class of its
 restricted frame torsor, with coefficients changed along `Scheme.restrictGmGrpIso`. -/
 @[simp]
 theorem LineBundleClass.unitsH1MulEquiv_mk (L : InvertibleSheaf X) :
     unitsH1MulEquiv X (mk L) = Multiplicative.ofAdd
-      (Sheaf.NonabelianH1.equivSheafH (Scheme.regularUnitSheaf X)
+      (Sheaf.NonabelianH1.equivSheafH (X.regularUnitSheaf)
         (Sheaf.NonabelianH1.mk (L.obj.smallFrameTorsor.map X.restrictGmGrpIso.hom))) := by
   simp only [unitsH1MulEquiv, MulEquiv.trans_apply, frameTorsorClassMulEquiv_apply,
     restrictMulEquiv_apply, mapMulEquiv_apply, mulEquivSheafH_apply,

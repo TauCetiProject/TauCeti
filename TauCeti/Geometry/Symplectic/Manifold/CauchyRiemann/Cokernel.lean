@@ -39,10 +39,28 @@ vanishing statement of McDuff–Salamon's proof of Proposition 3.2.1:
   `η z₀ = 0`
   (`TauCeti.eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero`);
 * **for a simple closed curve.** If `f` is somewhere injective and `S` is compact and connected,
-  a continuous `(0,1)`-form `η` orthogonal to all variation forms vanishes
-  (`TauCeti.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero`),
+  a continuous `(0,1)`-form `η` orthogonal to the variation forms of the variations supported in an
+  open set `U` vanishes at every point mapped into `U`
+  (`TauCeti.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero_of_mem`),
   since the injective points of `f` are dense
-  (`TauCeti.IsSomewhereInjective.dense_setOf_isInjectivePoint`).
+  (`TauCeti.IsSomewhereInjective.dense_setOf_isInjectivePoint`), hence dense in the open set
+  `f⁻¹(U)`. For `U = N`, an `η` orthogonal to all variation forms vanishes
+  (`TauCeti.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero`).
+
+Both hold with the smaller class of variations tangent to the compatible almost complex
+structures of a two-form `σ` on `N` preserved by `J`: those `Y` which are moreover skew-adjoint for
+`σ` (`TauCeti.SymplecticForm.compatibleTangentSpace`). At an injective point it is enough that `σ`
+be nondegenerate and tame `J` there
+(`TauCeti.SmoothTwoForm.IsNondegenerate.`
+`eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero`), and for a simple
+closed curve that `J` be `σ`-compatible
+(`TauCeti.SmoothTwoForm.Compatible.`
+`eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero`). Some compatible
+variation still sends any nonzero vector to any vector at a point where `J` is `σ`-compatible
+(`TauCeti.SymplecticForm.Compatible.exists_mem_compatibleTangentSpace_apply_eq`), and such a value
+extends to a compatible variation localized near the image point
+(`TauCeti.SmoothTwoForm.IsNondegenerate.`
+`exists_contMDiffSection_mem_compatibleTangentSpace_integral_pairing_pos`).
 
 The proof reads the pairing pointwise. For `(0,1)`-forms `η` and `θ`, compatible metrics and a
 nonzero tangent vector `v`, `⟪η, θ⟫_HS = 2 ⟪η v, θ v⟫ / ⟪v, v⟫`
@@ -71,8 +89,17 @@ near the injective point gives a positive pairing
 * `TauCeti.structureVariationForm_eq_zero_of_mfderiv_eq_zero`: it vanishes where `df = 0`.
 * `TauCeti.eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero`: a
   one-form orthogonal to the variation forms vanishes at injective points.
+* `TauCeti.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero_of_mem`:
+  for a somewhere injective closed curve, a one-form orthogonal to the variation forms of the
+  variations supported in an open set `U` vanishes over `U`.
 * `TauCeti.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero`: for a
-  somewhere injective closed curve, it vanishes everywhere.
+  somewhere injective closed curve, a one-form orthogonal to all variation forms vanishes
+  everywhere.
+* `TauCeti.SmoothTwoForm.IsNondegenerate.`
+  `eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero` and
+  `TauCeti.SmoothTwoForm.Compatible.`
+  `eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero`: the same for
+  one-forms orthogonal only to the variations tangent to the `σ`-compatible structures.
 
 ## References
 
@@ -260,6 +287,37 @@ theorem continuous_structureVariationForm
   congr 1
   exact (map_smul ((Jf).fiberEquiv q.proj).symm (2⁻¹ : ℝ) _).symm
 
+/-- A continuous one-form along a somewhere injective pseudoholomorphic map from a compact
+connected Riemann surface vanishes at every point mapped into an open set `U` as soon as it
+vanishes at every injective point mapped into `U`, given through its two properties: `df ≠ 0`
+there, and points whose image is close to its image are close to it. The injective points are
+dense, hence dense in the open set `f⁻¹(U)`. -/
+private theorem eq_zero_of_forall_comap_nhds_le
+    [T2Space N] [I.Boundaryless] [CompactSpace S] [ConnectedSpace S] [T2Space S]
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+    (hfi : IsSomewhereInjective 𝓘(ℝ, ℂ) I f)
+    {η : Π z : S, TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z}
+    (hη : Continuous fun z ↦ TotalSpace.mk' (ℂ →L[ℝ] G)
+      (E := fun z ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z) z (η z))
+    {U : Set N} (hU : IsOpen U)
+    (h₀ : ∀ z, f z ∈ U → (𝓝 (f z)).comap f ≤ 𝓝 z → mfderiv 𝓘(ℝ, ℂ) I f z ≠ 0 → η z = 0)
+    {z : S} (hz : f z ∈ U) :
+    η z = 0 := by
+  -- `η` vanishes at every injective point of `f` over `U`.
+  have h₀' (y : S) (hy : IsInjectivePoint 𝓘(ℝ, ℂ) I f y) (hyU : f y ∈ U) : η y = 0 := by
+    have hinj : (𝓝 (f y)).comap f ≤ 𝓝 y := by
+      simpa only [(isInjectivePoint_iff.1 hy).2, nhdsSet_singleton] using
+        f.contMDiff.continuous.isClosedMap.comap_nhds_le (y := f y)
+    exact h₀ y hyU hinj (mfderiv_ne_zero_of_injective hy.injective_mfderiv)
+  -- The injective points are dense, so those over the open set `f⁻¹(U)` are dense in it, and the
+  -- zero set of the continuous section `η` is closed.
+  have hD := hfi.dense_setOf_isInjectivePoint (f.contMDiff.of_le (by simp)) hf
+  have hcl := isClosed_eq hη (Bundle.Trivialization.continuous_zeroSection ℝ (F := ℂ →L[ℝ] G)
+    (E := fun z ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z))
+  have hz' := hcl.closure_subset_iff.2 (fun y hy ↦ by simp [zeroSection, h₀' y hy.2 hy.1])
+    (hD.open_subset_closure_inter (hU.preimage f.contMDiff.continuous) hz)
+  simpa [zeroSection] using hz'
+
 variable [RiemannianBundle (fun x : N ↦ TangentSpace I x)]
   [RiemannianBundle (fun z : S ↦ TangentSpace 𝓘(ℝ, ℂ) z)]
 
@@ -337,6 +395,52 @@ private theorem eventually_continuousAt_variationPairing
   filter_upwards [hz] with y hy
   exact (variationPairing_apply_eq_inner_div hj hy.1 hy.2.1 (hY (f y)) hy.2.2.2).symm
 
+omit [FiniteDimensional ℝ E] in
+/-- The linear algebra at a point `z₀` where `f` is pseudoholomorphic with `df_{z₀} ≠ 0` and
+`η z₀` is a nonzero `(0,1)`-form: there are a tangent field `e` of `S`, continuous and nonzero
+near `z₀`, and vectors `a ≠ 0` and `b` of `T_{f z₀} N` such that every endomorphism anticommuting
+with `J (f z₀)` which sends `a` to `b` pairs positively with `η` at `z₀`. Here `a = df (j e₀)` and
+`b` is `η z₀ e₀` for `e₀ = e z₀`. -/
+private theorem exists_pos_variationPairing_of_apply_eq
+    (hj : ∀ z (u v : TangentSpace 𝓘(ℝ, ℂ) z),
+      ⟪ofComplexManifold ℂ S z u, ofComplexManifold ℂ S z v⟫ = ⟪u, v⟫)
+    {η : Π z : S, TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z} {z₀ : S}
+    (hf₀ : IsPseudoholomorphicAt (ofComplexManifold ℂ S) J f z₀)
+    (hη01₀ : (ofComplexManifold ℂ S).IsZeroOneForm (η z₀))
+    (hdf : mfderiv 𝓘(ℝ, ℂ) I f z₀ ≠ 0) (hη₀ : η z₀ ≠ 0) :
+    ∃ e : Π z : S, TangentSpace 𝓘(ℝ, ℂ) z, (∀ᶠ z in 𝓝 z₀, ContinuousAt
+        (fun y ↦ TotalSpace.mk' ℂ (E := TangentSpace 𝓘(ℝ, ℂ)) y (e y)) z ∧ e z ≠ 0) ∧
+      ∃ a b : TangentSpace I (f z₀), a ≠ 0 ∧
+        ∀ B : TangentSpace I (f z₀) →L[ℝ] TangentSpace I (f z₀),
+          (B : Module.End ℝ (TangentSpace I (f z₀))) ∈
+            (J.almostComplexStructureAt (f z₀)).tangentSpace →
+          B a = b → 0 < variationPairing η z₀ B := by
+  -- The first vector field `e` of the local frame of `TS` at `z₀` is continuous and nonzero
+  -- near `z₀`.
+  set t := trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ) : S → Type _) z₀
+  let e := t.localFrame Complex.basisOneI 0
+  have he : ∀ᶠ z in 𝓝 z₀, ContinuousAt (fun y ↦ TotalSpace.mk' ℂ (E := TangentSpace 𝓘(ℝ, ℂ)) y
+      (e y)) z ∧ e z ≠ 0 := by
+    filter_upwards [t.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' z₀)]
+      with z hz
+    refine ⟨(contMDiffAt_localFrame_of_mem (I := 𝓘(ℝ, ℂ)) (n := ∞) t _ 0 hz).continuousAt, ?_⟩
+    simp only [e]
+    rw [t.localFrame_apply_of_mem_baseSet _ hz]
+    exact (t.basisAt _ hz).ne_zero 0
+  -- At `z₀`: a nonzero value `η z₀ e₀` and a nonzero vector `df (j e₀)`.
+  obtain ⟨-, he₀⟩ := he.self_of_nhds
+  set e₀ := e z₀
+  have hηe₀ := hη01₀.apply_ne_zero hη₀ he₀
+  have hdf₀ : mfderiv 𝓘(ℝ, ℂ) I f z₀ (ofComplexManifold ℂ S z₀ e₀) ≠ 0 := by
+    rw [ofComplexManifold_apply_tangentSpace]
+    exact (map_ne_zero_iff _ (hf₀.injective_mfderiv_iff_ne_zero.2 hdf)).2
+      (smul_ne_zero (M := ℂ) Complex.I_ne_zero he₀)
+  -- An endomorphism sending `df (j e₀)` to `η z₀ e₀` pairs positively with `η`.
+  refine ⟨e, he, _, (Jf).fiberEquiv z₀ (η z₀ e₀), hdf₀, fun B hB hBa ↦ ?_⟩
+  rw [variationPairing_apply_eq_inner_div hj hf₀ hη01₀ hB he₀, hBa,
+    ContinuousLinearEquiv.symm_apply_apply]
+  exact div_pos (real_inner_self_pos.2 hηe₀) (real_inner_self_pos.2 he₀)
+
 variable [T2Space N] [IsContinuousRiemannianBundle E (fun x : N ↦ TangentSpace I x)]
   [IsContinuousRiemannianBundle ℂ (fun z : S ↦ TangentSpace 𝓘(ℝ, ℂ) z)]
 
@@ -368,42 +472,52 @@ theorem eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq
       ∫ z, (η z).hilbertSchmidtInner (structureVariationForm f J z (Y (f z))) ∂μ = 0) :
     η z₀ = 0 := by
   by_contra hη₀
-  -- The first vector field `e` of the local frame of `TS` at `z₀` is continuous and nonzero
-  -- near `z₀`.
-  set t := trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ) : S → Type _) z₀
-  let e := t.localFrame Complex.basisOneI 0
-  have he : ∀ᶠ z in 𝓝 z₀, ContinuousAt (fun y ↦ TotalSpace.mk' ℂ (E := TangentSpace 𝓘(ℝ, ℂ)) y
-      (e y)) z ∧ e z ≠ 0 := by
-    filter_upwards [t.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt' z₀)]
-      with z hz
-    refine ⟨(contMDiffAt_localFrame_of_mem (I := 𝓘(ℝ, ℂ)) (n := ∞) t _ 0 hz).continuousAt, ?_⟩
-    simp only [e]
-    rw [t.localFrame_apply_of_mem_baseSet _ hz]
-    exact (t.basisAt _ hz).ne_zero 0
-  -- At `z₀`: a nonzero value `η z₀ e₀` and a nonzero vector `df (j e₀)`.
-  obtain ⟨-, he₀⟩ := he.self_of_nhds
-  set e₀ := e z₀
-  have hf₀ := hf.self_of_nhds
-  have hηe₀ := hη01.self_of_nhds.apply_ne_zero hη₀ he₀
-  have hdf₀ : mfderiv 𝓘(ℝ, ℂ) I f z₀ (ofComplexManifold ℂ S z₀ e₀) ≠ 0 := by
-    rw [ofComplexManifold_apply_tangentSpace]
-    exact (map_ne_zero_iff _ (hf₀.injective_mfderiv_iff_ne_zero.2 hdf)).2
-      (smul_ne_zero (M := ℂ) Complex.I_ne_zero he₀)
-  -- A variation `A₀` of `J (f z₀)` sending `df (j e₀)` to `η z₀ e₀` pairs positively with `η`.
-  obtain ⟨A₀, hA₀, hA₀e⟩ := (J.almostComplexStructureAt (f z₀)).exists_mem_tangentSpace_apply_eq
-    hdf₀ ((Jf).fiberEquiv z₀ (η z₀ e₀))
-  have hpos : 0 < variationPairing η z₀ (LinearMap.toContinuousLinearMap A₀) := by
-    rw [variationPairing_apply_eq_inner_div hj hf₀ hη01.self_of_nhds (by simpa using hA₀) he₀,
-      LinearMap.coe_toContinuousLinearMap', hA₀e, ContinuousLinearEquiv.symm_apply_apply]
-    exact div_pos (real_inner_self_pos.2 hηe₀) (real_inner_self_pos.2 he₀)
+  obtain ⟨e, he, a, b, ha, hpos⟩ := exists_pos_variationPairing_of_apply_eq hj
+    hf.self_of_nhds hη01.self_of_nhds hdf hη₀
+  -- A variation `A₀` of `J (f z₀)` sending `a` to `b` pairs positively with `η`; localize it.
+  obtain ⟨A₀, hA₀, hA₀a⟩ :=
+    (J.almostComplexStructureAt (f z₀)).exists_mem_tangentSpace_apply_eq ha b
   have := ChartedSpace.locallyCompactSpace ℂ S
   obtain ⟨Y, hYc, hYW, hYJ, hYpos⟩ :=
     J.exists_contMDiffSection_mem_tangentSpace_integral_pairing_pos (μ := μ)
       (variationPairing η) (Eventually.of_forall fun z ↦ f.contMDiff.continuous.continuousAt)
       (fun Y hY ↦ eventually_continuousAt_variationPairing hj hf hη hη01 Y hY he) hinj
-      (by simpa using hA₀) hpos hW
+      (A₀ := LinearMap.toContinuousLinearMap A₀) (by simpa using hA₀)
+      (hpos _ (by simpa using hA₀) (by simpa using hA₀a)) hW
   simp only [variationPairing_apply] at hYpos
   exact hYpos.ne' (h Y hYc hYW hYJ)
+
+/-- **A `(0,1)`-form orthogonal to the variations of `J` supported in an open set vanishes over
+it** (the relative form of McDuff–Salamon, the proof of Proposition 3.2.1). Let `f : S → N` be a
+smooth somewhere injective pseudoholomorphic map from a compact connected Riemann surface into a
+Hausdorff manifold with a smooth almost complex structure `J`, with metrics on `TS`, for which the
+complex structure `j` of `S` is orthogonal, and on `TN`, and let `U` be an open subset of `N`. A
+continuous `f^*(TN, J)`-valued `(0,1)`-form `η` which is `L²`-orthogonal to the variation form
+`½ Y(f) ∘ df ∘ j` of every smooth variation `Y` of `J` with compact support in `U` vanishes at
+every point `z` with `f z ∈ U`. -/
+theorem eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero_of_mem
+    [I.Boundaryless] [CompactSpace S] [ConnectedSpace S] [T2Space S] [MeasurableSpace S]
+    [OpensMeasurableSpace S]
+    {μ : Measure S} [μ.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts μ]
+    (hj : ∀ z (u v : TangentSpace 𝓘(ℝ, ℂ) z),
+      ⟪ofComplexManifold ℂ S z u, ofComplexManifold ℂ S z v⟫ = ⟪u, v⟫)
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+    (hfi : IsSomewhereInjective 𝓘(ℝ, ℂ) I f)
+    {η : Π z : S, TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z}
+    (hη : Continuous fun z ↦ TotalSpace.mk' (ℂ →L[ℝ] G)
+      (E := fun z ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z) z (η z))
+    (hη01 : ∀ z, (ofComplexManifold ℂ S).IsZeroOneForm (η z)) {U : Set N} (hU : IsOpen U)
+    (h : ∀ Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯,
+      IsCompact Y.tsupport → Y.tsupport ⊆ U →
+      (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
+        (J.almostComplexStructureAt x).tangentSpace) →
+      ∫ z, (η z).hilbertSchmidtInner (structureVariationForm f J z (Y (f z))) ∂μ = 0)
+    {z : S} (hz : f z ∈ U) :
+    η z = 0 :=
+  eq_zero_of_forall_comap_nhds_le hf hfi hη hU (fun _ hyU hinj hdf ↦
+    eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero (μ := μ) hj
+      (Eventually.of_forall hf.isPseudoholomorphicAt) (Eventually.of_forall fun _ ↦ hη.continuousAt)
+      (Eventually.of_forall hη01) hinj hdf (hU.mem_nhds hyU) h) hz
 
 /-- **A `(0,1)`-form orthogonal to all variations of `J` vanishes** (McDuff–Salamon, the proof of
 Proposition 3.2.1). Let `f : S → N` be a smooth somewhere injective
@@ -429,23 +543,100 @@ theorem eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_e
       (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
         (J.almostComplexStructureAt x).tangentSpace) →
       ∫ z, (η z).hilbertSchmidtInner (structureVariationForm f J z (Y (f z))) ∂μ = 0) :
-    η = 0 := by
-  -- `η` vanishes at every injective point of `f`.
-  have h₀ (z : S) (hz : IsInjectivePoint 𝓘(ℝ, ℂ) I f z) : η z = 0 := by
-    have hinj : (𝓝 (f z)).comap f ≤ 𝓝 z := by
-      simpa only [(isInjectivePoint_iff.1 hz).2, nhdsSet_singleton] using
-        f.contMDiff.continuous.isClosedMap.comap_nhds_le (y := f z)
-    exact eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero (μ := μ) hj
-      (Eventually.of_forall hf.isPseudoholomorphicAt) (Eventually.of_forall fun y ↦ hη.continuousAt)
-      (Eventually.of_forall hη01) hinj (mfderiv_ne_zero_of_injective hz.injective_mfderiv)
-      univ_mem fun Y hYc _ hYJ ↦ h Y hYc hYJ
-  -- The injective points are dense, and the zero set of the continuous section `η` is closed.
-  have hD := hfi.dense_setOf_isInjectivePoint (f.contMDiff.of_le (by simp)) hf
-  funext z
-  have hcl := isClosed_eq hη (Bundle.Trivialization.continuous_zeroSection ℝ (F := ℂ →L[ℝ] G)
-    (E := fun z ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z))
-  have hz := hcl.closure_subset_iff.2 (fun y hy ↦ by simp [zeroSection, h₀ y hy]) (hD z)
-  simpa [zeroSection] using hz
+    η = 0 :=
+  funext fun _ ↦
+    eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero_of_mem (μ := μ)
+      hj hf hfi hη hη01 isOpen_univ (fun Y hYc _ hYJ ↦ h Y hYc hYJ) (mem_univ _)
+
+/-! ### Variations of compatible almost complex structures -/
+
+namespace SmoothTwoForm
+
+variable {σ : SmoothTwoForm I N}
+
+/-- **Compatible variations of `J` detect cokernel elements of `D_f` at injective points**
+(McDuff–Salamon, the proof of Proposition 3.2.1, with Lemma 3.2.2 for compatible structures). Let
+`σ` be a nondegenerate two-form on `N` preserved by `J` and taming `J` at `f z₀`. Under the
+hypotheses of
+`TauCeti.eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero`, if `η`
+is `L²`-orthogonal only to the variation forms `½ Y(f) ∘ df ∘ j` of the smooth variations `Y` of
+`J` with compact support in `W` which are tangent to the `σ`-compatible structures
+(anticommuting with `J` and skew-adjoint for `σ` at every point), then still `η z₀ = 0`. -/
+theorem
+    IsNondegenerate.eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero
+    [MeasurableSpace S] [OpensMeasurableSpace S] [T2Space S] {μ : Measure S}
+    [μ.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts μ]
+    (hσ : σ.IsNondegenerate) (hJσ : σ.Invariant J)
+    (hj : ∀ z (u v : TangentSpace 𝓘(ℝ, ℂ) z),
+      ⟪ofComplexManifold ℂ S z u, ofComplexManifold ℂ S z v⟫ = ⟪u, v⟫)
+    {η : Π z : S, TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z} {z₀ : S}
+    (hJ₀ : (hσ.symplecticFormAt (f z₀)).Tames (J.almostComplexStructureAt (f z₀)))
+    (hf : ∀ᶠ z in 𝓝 z₀, IsPseudoholomorphicAt (ofComplexManifold ℂ S) J f z)
+    (hη : ∀ᶠ z in 𝓝 z₀, ContinuousAt (fun z ↦ TotalSpace.mk' (ℂ →L[ℝ] G)
+      (E := fun z ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z) z (η z)) z)
+    (hη01 : ∀ᶠ z in 𝓝 z₀, (ofComplexManifold ℂ S).IsZeroOneForm (η z))
+    (hinj : (𝓝 (f z₀)).comap f ≤ 𝓝 z₀) (hdf : mfderiv 𝓘(ℝ, ℂ) I f z₀ ≠ 0)
+    {W : Set N} (hW : W ∈ 𝓝 (f z₀))
+    (h : ∀ Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯,
+      IsCompact Y.tsupport → Y.tsupport ⊆ W →
+      (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
+        (hσ.symplecticFormAt x).compatibleTangentSpace (J.almostComplexStructureAt x)) →
+      ∫ z, (η z).hilbertSchmidtInner (structureVariationForm f J z (Y (f z))) ∂μ = 0) :
+    η z₀ = 0 := by
+  by_contra hη₀
+  obtain ⟨e, he, a, b, ha, hpos⟩ := exists_pos_variationPairing_of_apply_eq hj
+    hf.self_of_nhds hη01.self_of_nhds hdf hη₀
+  -- A compatible variation `A₀` of `J (f z₀)` sending `a` to `b` pairs positively with `η`.
+  obtain ⟨A₀, hA₀, hA₀a⟩ := (SymplecticForm.Compatible.of_tames
+    (hσ.invariant_iff.1 hJσ (f z₀)) hJ₀).exists_mem_compatibleTangentSpace_apply_eq ha b
+  have := ChartedSpace.locallyCompactSpace ℂ S
+  obtain ⟨Y, hYc, hYW, hYJ, hYpos⟩ :=
+    hσ.exists_contMDiffSection_mem_compatibleTangentSpace_integral_pairing_pos (μ := μ) hJσ
+      (variationPairing η) (Eventually.of_forall fun z ↦ f.contMDiff.continuous.continuousAt)
+      (fun Y hY ↦ eventually_continuousAt_variationPairing hj hf hη hη01 Y
+        (fun x ↦ SymplecticForm.compatibleTangentSpace_le_tangentSpace (hY x)) he) hinj
+      (A₀ := LinearMap.toContinuousLinearMap A₀) (by simpa using hA₀)
+      (hpos _ (by simpa using SymplecticForm.compatibleTangentSpace_le_tangentSpace hA₀)
+        (by simpa using hA₀a)) hW
+  simp only [variationPairing_apply] at hYpos
+  exact hYpos.ne' (h Y hYc hYW hYJ)
+
+/-- **A `(0,1)`-form orthogonal to all compatible variations of `J` vanishes** (McDuff–Salamon,
+the proof of Proposition 3.2.1, for compatible structures). Let `J` be compatible with a two-form
+`σ` on `N`: `σ` is preserved by `J` and tames it. Under the hypotheses of
+`TauCeti.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero`, a
+continuous `(0,1)`-form `η` which is `L²`-orthogonal to the variation forms `½ Y(f) ∘ df ∘ j` of
+the compactly supported smooth variations `Y` of `J` tangent to the `σ`-compatible structures
+(anticommuting with `J` and skew-adjoint for `σ` at every point) vanishes. -/
+theorem Compatible.eq_zero_of_isSomewhereInjective_of_forall_integral_hilbertSchmidtInner_eq_zero
+    [I.Boundaryless] [CompactSpace S] [ConnectedSpace S] [T2Space S] [MeasurableSpace S]
+    [OpensMeasurableSpace S]
+    {μ : Measure S} [μ.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts μ]
+    (hσJ : σ.Compatible J)
+    (hj : ∀ z (u v : TangentSpace 𝓘(ℝ, ℂ) z),
+      ⟪ofComplexManifold ℂ S z u, ofComplexManifold ℂ S z v⟫ = ⟪u, v⟫)
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
+    (hfi : IsSomewhereInjective 𝓘(ℝ, ℂ) I f)
+    {η : Π z : S, TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z}
+    (hη : Continuous fun z ↦ TotalSpace.mk' (ℂ →L[ℝ] G)
+      (E := fun z ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z) z (η z))
+    (hη01 : ∀ z, (ofComplexManifold ℂ S).IsZeroOneForm (η z))
+    (h : ∀ Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯,
+      IsCompact Y.tsupport →
+      (∀ x, (Y x : Module.End ℝ (TangentSpace I x)) ∈
+        (hσJ.isNondegenerate.symplecticFormAt x).compatibleTangentSpace
+          (J.almostComplexStructureAt x)) →
+      ∫ z, (η z).hilbertSchmidtInner (structureVariationForm f J z (Y (f z))) ∂μ = 0) :
+    η = 0 :=
+  funext fun _ ↦ eq_zero_of_forall_comap_nhds_le hf hfi hη isOpen_univ (fun z _ hinj hdf ↦
+    IsNondegenerate.eq_zero_of_forall_integral_hilbertSchmidtInner_structureVariationForm_eq_zero
+      (μ := μ) hσJ.isNondegenerate hσJ.invariant hj
+      (hσJ.isNondegenerate.tames_iff.1 hσJ.tames (f z))
+      (Eventually.of_forall hf.isPseudoholomorphicAt)
+      (Eventually.of_forall fun _ ↦ hη.continuousAt) (Eventually.of_forall hη01) hinj hdf univ_mem
+      fun Y hYc _ hYJ ↦ h Y hYc hYJ) (mem_univ _)
+
+end SmoothTwoForm
 
 end Cokernel
 

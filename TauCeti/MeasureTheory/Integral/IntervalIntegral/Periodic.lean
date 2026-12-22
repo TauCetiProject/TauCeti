@@ -85,6 +85,9 @@ domain for `θℤ`, so `θℤ` has covolume `θ`, and unfolding over `[t, t + θ
   `∫_ℝ f = ∫_t^(t + θ) ∑_n f(x + n θ) dx` for `θℤ ⊂ ℝ` and measurable `f : ℝ → [0, ∞]`.
 * `Function.Periodic.eqOn_zero_of_intervalIntegral_eq_zero`: a continuous periodic function which
   is nonnegative over a period and has integral zero over a period vanishes inside that period.
+* `Function.Periodic.intervalIntegral_deriv_eq_zero`: the derivative of a periodic function
+  integrates to zero over one period if the function is continuous on the closed interval,
+  differentiable in its interior, and its derivative is interval integrable.
 * `Function.Periodic.intervalIntegral_neg_div_two_eq`: the integral of a `T`-periodic function
   over `[-T/2, T/2]` is its integral over `[0, T]`.
 * `Function.Periodic.setLIntegral_Ioc_comp_int_mul`: for a nonzero integer `n`, the lower integral
@@ -464,6 +467,17 @@ theorem intervalIntegrable_of_even (hper : Periodic f T) (heven : ∀ᵐ x, f (-
   exact hper.intervalIntegrable₀ hT (hf.trans h2) a b
 
 variable [NormedSpace ℝ E]
+
+/-- The integral of the derivative of a periodic function over one period vanishes if the
+function is continuous on the closed integration interval, differentiable in its interior,
+and its derivative is interval integrable. -/
+theorem intervalIntegral_deriv_eq_zero [CompleteSpace E]
+    (hper : Periodic f T) {a : ℝ} (hcont : ContinuousOn f (uIcc a (a + T)))
+    (hderiv : ∀ x ∈ uIoo a (a + T), DifferentiableAt ℝ f x)
+    (hint : IntervalIntegrable (deriv f) volume a (a + T)) :
+    (∫ x in a..a + T, deriv f x) = 0 := by
+  rw [intervalIntegral.integral_deriv_eq_sub_uIoo hcont hderiv hint]
+  exact sub_eq_zero.mpr (hper a)
 
 /-- A `T`-periodic function and its reflection `x ↦ f (-x)` have the same integral over the period
 `[0, T]`. -/
