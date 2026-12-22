@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.DeterminantVector
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.RealLine.PolynomialVector
+import TauCeti.Algebra.Lie.Orthogonal.Basic
 import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.DeterminantVector.Frames
+import TauCeti.LinearAlgebra.Matrix.Vec
 
 /-!
 # The real terms along a line on determinant vectors
@@ -25,9 +27,9 @@ exponents. With `α_w` the matrix `α` in the real coordinates at `w`, the scala
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.realLineTerm_detVector`,
-  `TauCeti.IsotropicSplitting.realDualLineTerm_detVector`: the real terms along the line on the
-  determinant vector of the lift.
+* `TauCeti.IsotropicSplitting.realLineTerm_detVector_liftFrame`,
+  `TauCeti.IsotropicSplitting.realDualLineTerm_detVector_liftFrame`: the real terms along the line
+  on the determinant vector of the lift.
 
 ## References
 
@@ -63,54 +65,52 @@ private abbrev complexFrame (D : IsotropicSplitting V.gram V₀.gram p) :
   (fromCols (fromCols D.infiniteSplitting.l D.infiniteSplitting.k) D.infiniteSplitting.ι).map
     (Φ.infiniteAdeleToComplex w)
 
-private theorem complexFrame_eq : complexFrame Φ w D =
-    (D.adelicFramesAt 1 1).1.map (Φ.infiniteAdeleToComplex w) := by
-  rw [adelicFramesAt_one_one, adelicFrames_fst_eq_fromCols_infiniteSplitting]
-
 private theorem conjTranspose_complexFrame : (complexFrame Φ w D)ᴴ =
-    (D.adelicFramesAt 1 1).1ᴴ.map (Φ.infiniteAdeleToComplex w) := by
-  rw [complexFrame_eq]
-  exact (conjTranspose_map _ (Φ.infiniteAdeleToComplex_star w)).symm
+    (fromCols (fromCols D.infiniteSplitting.l D.infiniteSplitting.k)
+      D.infiniteSplitting.ι)ᴴ.map (Φ.infiniteAdeleToComplex w) :=
+  (conjTranspose_map _ (Φ.infiniteAdeleToComplex_star w)).symm
 
 variable (hD : IsBaseAdapted V V₀ D)
 include hD
 
 private theorem conjTranspose_complexFrame_mul_self :
     (complexFrame Φ w D)ᴴ * complexFrame Φ w D = 1 := by
-  rw [conjTranspose_complexFrame, complexFrame_eq, ← Matrix.map_mul,
-    (isAdapted_iff.1 (D.isAdapted_one_one_iff.2 hD)).conjTranspose_mul_self,
+  rw [conjTranspose_complexFrame, ← Matrix.map_mul,
+    hD.conjTranspose_fromCols_infiniteSplitting_mul_self,
     Matrix.map_one _ (map_zero _) (map_one _)]
 
 private theorem complexFrame_mul_conjTranspose_self :
     complexFrame Φ w D * (complexFrame Φ w D)ᴴ = 1 := by
-  rw [conjTranspose_complexFrame, complexFrame_eq, ← Matrix.map_mul,
-    (D.isAdapted_one_one_iff.2 hD).adelicFramesAt_fst_mul_conjTranspose_self,
+  rw [conjTranspose_complexFrame, ← Matrix.map_mul,
+    hD.fromCols_infiniteSplitting_mul_conjTranspose_self,
     Matrix.map_one _ (map_zero _) (map_one _)]
 
 private theorem signMatrix_mul_complexFrame :
     Fock.signMatrix s * complexFrame Φ w D = complexFrame Φ w D *
       fromBlocks (LieAlgebra.Orthogonal.JD p ℂ) 0 0 (Fock.signMatrix s₀) := by
   have h := congrArg (·.map (Φ.infiniteAdeleToComplex w))
-    (D.isAdapted_one_one_iff.2 hD).diagonal_mul_adelicFramesAt_fst
-  simp only [Matrix.map_mul, ← complexFrame_eq] at h
-  simpa [Fock.signMatrix_eq_diagonal, LieAlgebra.Orthogonal.JD, fromBlocks_map, diagonal_map,
-    Matrix.map_one _ (map_zero (Φ.infiniteAdeleToComplex w)) (map_one _), Matrix.map_zero] using h
+    hD.diagonal_mul_fromCols_infiniteSplitting
+  rw [Fock.signMatrix_eq_diagonal, Fock.signMatrix_eq_diagonal, complexFrame]
+  generalize fromCols (fromCols D.infiniteSplitting.l D.infiniteSplitting.k)
+    D.infiniteSplitting.ι = F at h ⊢
+  simpa [Matrix.map_mul, LieAlgebra.Orthogonal.JD_map, fromBlocks_map, diagonal_map] using h
+
+private theorem conjTranspose_complexFrame_mul_signMatrix :
+    (complexFrame Φ w D)ᴴ * Fock.signMatrix s =
+      fromBlocks (LieAlgebra.Orthogonal.JD p ℂ) 0 0 (Fock.signMatrix s₀) *
+        (complexFrame Φ w D)ᴴ := by
+  have h_block : (fromBlocks (LieAlgebra.Orthogonal.JD p ℂ) 0 0 (Fock.signMatrix s₀))ᴴ =
+      fromBlocks (LieAlgebra.Orthogonal.JD p ℂ) 0 0 (Fock.signMatrix s₀) := by
+    rw [fromBlocks_conjTranspose, LieAlgebra.Orthogonal.isHermitian_JD.eq, conjTranspose_zero,
+      conjTranspose_zero, Fock.conjTranspose_signMatrix]
+  have h := congrArg conjTranspose (signMatrix_mul_complexFrame Φ w hD)
+  rwa [conjTranspose_mul, conjTranspose_mul, h_block, Fock.conjTranspose_signMatrix] at h
 
 /-- For a base-adapted splitting the coordinates are the conjugate transposes of the frames. -/
 private theorem fromRows_coord_eq_conjTranspose_complexFrame :
     (fromRows (fromRows D.infiniteSplitting.lCoord D.infiniteSplitting.kCoord)
       D.infiniteSplitting.ιCoord).map (Φ.infiniteAdeleToComplex w) = (complexFrame Φ w D)ᴴ := by
-  have h_dual : (fromRows (fromRows D.infiniteSplitting.lCoord D.infiniteSplitting.kCoord)
-      D.infiniteSplitting.ιCoord).map (Φ.infiniteAdeleToComplex w) * complexFrame Φ w D = 1 := by
-    rw [complexFrame, ← Matrix.map_mul, fromRows_mul_fromCols, fromRows_mul_fromCols,
-      fromRows_mul, Matrix.mul_fromCols, lCoord_mul_l, lCoord_mul_k, kCoord_mul_l, kCoord_mul_k,
-      lCoord_mul_ι, kCoord_mul_ι, ιCoord_mul_l, ιCoord_mul_k, ιCoord_mul_ι, fromBlocks_one,
-      fromRows_zero, fromCols_zero, fromBlocks_one, Matrix.map_one _ (map_zero _) (map_one _)]
-  generalize (fromRows (fromRows D.infiniteSplitting.lCoord D.infiniteSplitting.kCoord)
-    D.infiniteSplitting.ιCoord).map (Φ.infiniteAdeleToComplex w) = K at h_dual ⊢
-  calc K = K * (complexFrame Φ w D * (complexFrame Φ w D)ᴴ) := by
-        rw [complexFrame_mul_conjTranspose_self Φ w hD, Matrix.mul_one]
-    _ = (complexFrame Φ w D)ᴴ := by rw [← Matrix.mul_assoc, h_dual, Matrix.one_mul]
+  rw [conjTranspose_complexFrame, hD.conjTranspose_fromCols_infiniteSplitting]
 
 end Frames
 
@@ -171,15 +171,6 @@ private theorem of_realLinePoint (hA : IsBaseAdapted S' S A) (α : Matrix p p (I
     Matrix.neg_apply]
   ring
 
-omit [NumberField E] [IsCMField E] [DecidableEq n] [DecidableEq m] in
-/-- The square norm of a family of matrices is the sum of the traces of `x_wᴴ x_w`. -/
-private theorem star_dotProduct_self_eq_sum_trace [Fintype (InfinitePlace E)]
-    (x : InfinitePlace E × m × n → ℂ) :
-    star x ⬝ᵥ x = ∑ w, ((of fun i j ↦ x (w, i, j))ᴴ * of fun i j ↦ x (w, i, j)).trace := by
-  simp only [dotProduct, Fintype.sum_prod_type, trace, diag_apply, Matrix.mul_apply,
-    conjTranspose_apply, of_apply, Pi.star_apply]
-  exact Finset.sum_congr rfl fun _ _ ↦ Finset.sum_comm
-
 private theorem gaussian_realLinePoint (hA : IsBaseAdapted S' S A) (hX : IsBaseAdapted T' T X)
     (α : Matrix p p (InfiniteAdeleRing E)) (u : InfinitePlace E × m × n → ℂ) :
     Fock.gaussian _ (A.realLinePoint X W α u) =
@@ -197,7 +188,7 @@ private theorem gaussian_realLinePoint (hA : IsBaseAdapted S' S A) (hX : IsBaseA
       ← Matrix.mul_assoc _ᴴ (complexFrame Φ w X), conjTranspose_complexFrame_mul_self Φ w hX,
       Matrix.one_mul]
   rw [Fock.gaussian_eq_exp_star_dotProduct, Fock.gaussian_eq_exp_star_dotProduct,
-    ← Complex.exp_add, star_dotProduct_self_eq_sum_trace, star_dotProduct_self_eq_sum_trace]
+    ← Complex.exp_add, star_dotProduct_eq_sum_trace, star_dotProduct_eq_sum_trace]
   simp only [of_realLinePoint W hA, h_tr, fromBlocks_conjTranspose, fromBlocks_multiply,
     conjTranspose_neg, conjTranspose_zero, Matrix.neg_mul, Matrix.mul_neg, neg_neg,
     Matrix.mul_zero, Matrix.zero_mul, add_zero, zero_add, trace_fromBlocks,
@@ -218,8 +209,7 @@ private theorem detVector_liftFrame_realLinePoint [DecidableEq (InfinitePlace E)
   have h_det (w : InfinitePlace E) (σ : ℤˣ) := Fock.det_toBlock_mul_toBlock_of_frames
     (complexFrame_mul_conjTranspose_self Φ w hX) (conjTranspose_complexFrame_mul_self Φ w hX)
     (signMatrix_mul_complexFrame Φ w hX) (K := (complexFrame Φ w A)ᴴ) (s := s) (s' := s')
-    (by simpa [conjTranspose_mul, fromBlocks_conjTranspose, LieAlgebra.Orthogonal.JD] using
-      congrArg conjTranspose (signMatrix_mul_complexFrame Φ w hA))
+    (conjTranspose_complexFrame_mul_signMatrix Φ w hA)
     (conjTranspose_complexFrame_mul_self Φ w hA)
     ((W.realScale w : ℂ)⁻¹ • α.map (Φ.infiniteAdeleToComplex w)) (of fun i j ↦ u (w, i, j))
     (F w) σ
@@ -233,7 +223,7 @@ variable {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveR
 /-- **The real term along the line on the determinant vector of a lift.** With `α_w` the matrix `α`
 in the real coordinates at `w`, `λ^ℝ₊(α)` sends the determinant vector of the lift of `F` to
 `exp (-∑_w tr (α_wᴴ α_w)) conj (∏_{w,σ} det (α_w) ^ e w σ)` times that of `F`. -/
-theorem realLineTerm_detVector
+theorem realLineTerm_detVector_liftFrame
     {T₁ : ((m' × p → InfiniteAdeleRing E) × (m' × p → 𝔸ᶠ[E])) →
       W.spaceOfData (pairSigns t' s') →L[ℂ] W.spaceOfData (pairSigns t' s)}
     {T₂ : ((p × n → InfiniteAdeleRing E) × (p × n → 𝔸ᶠ[E])) →
@@ -249,12 +239,13 @@ theorem realLineTerm_detVector
         conj (∏ w, ∏ σ, ((W.realScale w : ℂ)⁻¹ •
           α.map (Φ.infiniteAdeleToComplex w)).det ^ e w σ)) • Fock.detVector t s e F := by
   ext u
-  rw [ReproducingModel.smul_apply, ← detVector_liftFrame_realLinePoint W hA hX, Fock.detVector_def,
-    realLineTerm_polyVector_apply _ _ _ _ _ _ _ _ _ _ _ _ (Fock.detPoly_mem_supported _ _ _ _)]
+  rw [ReproducingModel.smul_apply, ← detVector_liftFrame_realLinePoint W hA hX, Fock.detVector_def]
+  exact realLineTerm_polyVector_apply
+    (hP := Fock.detPoly_mem_supported t' s' e (A.liftFrame X Φ F)) ..
 
 /-- **The real dual term along the line on the determinant vector of a lift.** `λ^ℝ₋(α)` sends the
 determinant vector of the lift of `F` to the same multiple of that of `F` as `λ^ℝ₊(α)`. -/
-theorem realDualLineTerm_detVector
+theorem realDualLineTerm_detVector_liftFrame
     {T₃ : ((p × n' → InfiniteAdeleRing E) × (p × n' → 𝔸ᶠ[E])) →
       W.spaceOfData (pairSigns t' s') →L[ℂ] W.spaceOfData (pairSigns t s')}
     {T₄ : ((m × p → InfiniteAdeleRing E) × (m × p → 𝔸ᶠ[E])) →
@@ -270,9 +261,9 @@ theorem realDualLineTerm_detVector
         conj (∏ w, ∏ σ, ((W.realScale w : ℂ)⁻¹ •
           α.map (Φ.infiniteAdeleToComplex w)).det ^ e w σ)) • Fock.detVector t s e F := by
   ext u
-  rw [ReproducingModel.smul_apply, ← detVector_liftFrame_realLinePoint W hA hX, Fock.detVector_def,
-    realDualLineTerm_polyVector_apply _ _ _ _ _ _ _ _ _ _ _ _
-      (Fock.detPoly_mem_supported _ _ _ _)]
+  rw [ReproducingModel.smul_apply, ← detVector_liftFrame_realLinePoint W hA hX, Fock.detVector_def]
+  exact realDualLineTerm_polyVector_apply
+    (hP := Fock.detPoly_mem_supported t' s' e (A.liftFrame X Φ F)) ..
 
 end IsotropicSplitting
 
