@@ -229,17 +229,6 @@ theorem lintegral_kernel_mul_rpow_neg_inv_eq
         (ENNReal.ofReal (y ^ p⁻¹) * K x y) := by rw [hy1, hx1, one_mul]
     _ = _ := by ring
 
-/-- The `L^r(dx)` integral `∫₀^∞ h^r` as the `L^r(dx / x)` integral of `x^(1/r) h(x)`. -/
-private theorem setLIntegral_Ioi_rpow_eq_lintegral_multHaar {r : ℝ} (hr : 0 < r)
-    (h : ℝ → ℝ≥0∞) :
-    ∫⁻ x in Ioi 0, h x ^ r = ∫⁻ x, (ENNReal.ofReal (x ^ r⁻¹) * h x) ^ r ∂multHaar := by
-  rw [setLIntegral_Ioi_eq_lintegral_multHaar]
-  refine lintegral_congr_ae (ae_pos_multHaar.mono fun x (hx : 0 < x) ↦ ?_)
-  dsimp only
-  rw [ENNReal.mul_rpow_of_nonneg _ _ hr.le,
-    ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg hx.le _) hr.le,
-    Real.rpow_inv_rpow hx.le hr.ne']
-
 /-- After the substitutions `φ(x) = x^(1/p) f(x)` and `ψ(y) = y^(1/q) g(y)`, the bilinear form of
 `K` is the bilinear form of `(x, y) ↦ schurKernel K p y x` against `dt / t` in both variables. -/
 private theorem lintegral_lintegral_kernel_eq_multHaar {p q : ℝ} (hpq : p.HolderConjugate q)
@@ -423,10 +412,6 @@ private theorem lintegral_rpow_eq_zero_or_eq_top_of_ae_eq (hKm : Measurable (Fun
   · rcases eq_or_ne (∫⁻ y, ψ y ^ q ∂multHaar) 0 with h0 | h0
     · exact .inl (by rw [h0, mul_zero])
     · exact .inr (ENNReal.top_mul h0)
-  have : (ae multHaar).NeBot := ae_neBot.2 fun h0 ↦ by
-    have h1 := multHaar_univ
-    rw [h0] at h1
-    exact ENNReal.zero_ne_top h1
   -- For almost every `x`, the column `y ↦ L(x, y)` has finite integral `k`, so is finite a.e.
   have hfin : ∀ᵐ x ∂multHaar, ∀ᵐ y ∂multHaar, schurKernel K p y x < ⊤ := by
     filter_upwards [ae_pos_multHaar] with x hx

@@ -257,6 +257,9 @@ theorem multHaar_univ : multHaar univ = ⊤ := by
   rw [← map_volume_exp, map_apply Real.measurable_exp MeasurableSet.univ, preimage_univ,
     Real.volume_univ]
 
+/-- `dt / t` is a nonzero measure, since it has infinite total mass. -/
+instance : NeZero multHaar := ⟨fun h ↦ by simpa [h] using multHaar_univ⟩
+
 /-- `dt / t`-almost every point is positive. -/
 theorem ae_pos_multHaar : ∀ᵐ t ∂multHaar, 0 < t :=
   ae_iff.2 (by simp only [not_lt]; exact multHaar_Iic_zero)
@@ -775,6 +778,16 @@ theorem setLIntegral_Ioi_eq_lintegral_multHaar (f : ℝ → ℝ≥0∞) :
     ∫⁻ t in Ioi 0, f t = ∫⁻ t, ENNReal.ofReal t * f t ∂multHaar := by
   rw [setLIntegral_eq_setLIntegral_multHaar measurableSet_Ioi subset_rfl,
     multHaar_restrict_Ioi_of_nonpos le_rfl]
+
+/-- The `L^r(dx)` integral `∫₀^∞ h^r` as the `L^r(dx / x)` integral of `x^(1/r) h(x)`. -/
+theorem setLIntegral_Ioi_rpow_eq_lintegral_multHaar {r : ℝ} (hr : 0 < r) (h : ℝ → ℝ≥0∞) :
+    ∫⁻ x in Ioi 0, h x ^ r = ∫⁻ x, (ENNReal.ofReal (x ^ r⁻¹) * h x) ^ r ∂multHaar := by
+  rw [setLIntegral_Ioi_eq_lintegral_multHaar]
+  refine lintegral_congr_ae (ae_pos_multHaar.mono fun x (hx : 0 < x) ↦ ?_)
+  dsimp only
+  rw [ENNReal.mul_rpow_of_nonneg _ _ hr.le,
+    ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg hx.le _) hr.le,
+    Real.rpow_inv_rpow hx.le hr.ne']
 
 /-- `∫_a^b dt / t = log b - log a` for `0 < a ≤ b`, as a Lebesgue lower integral. -/
 theorem setLIntegral_Icc_ofReal_inv {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :

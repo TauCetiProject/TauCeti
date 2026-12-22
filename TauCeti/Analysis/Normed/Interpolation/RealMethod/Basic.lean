@@ -182,8 +182,6 @@ theorem kMethodConst_eq {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {q : ℝ≥0∞} (hq0 
 theorem kMethodConst_ne_zero (θ : ℝ) {q : ℝ≥0∞} (hq : q ≠ 0) : kMethodConst θ q ≠ 0 := by
   rw [kMethodConst, Ne, eLpNorm_eq_zero_iff hq]
   intro h
-  have : (ae multHaar).NeBot :=
-    ae_neBot.2 fun h0 => by simpa [h0] using multHaar_Icc_one_exp_one
   obtain ⟨t, ht, hft⟩ := (ae_pos_multHaar.and h).exists
   exact (mul_pos (Real.rpow_pos_of_pos ht _) (lt_min one_pos ht)).ne' hft
 
