@@ -7,8 +7,8 @@ module
 
 public import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 public import TauCeti.NumberTheory.QuadraticForm.Global.FormInvariants
-import TauCeti.NumberTheory.QuadraticForm.Global.HilbertSymbol
 import TauCeti.NumberTheory.QuadraticForm.Global.ProductFormula
+import TauCeti.NumberTheory.Quaternion.Ramification.Examples
 
 /-!
 # The negative-definite forms `⟨-1, …, -1⟩` over `ℚ`
@@ -17,7 +17,9 @@ The form `n⟨-1⟩ = ⟨-1, …, -1⟩` of rank `n` over `ℚ` has the system o
 `(n, n · [-1], s, 0)`: its discriminant is `n` times the class of `-1`, its positive index at the
 real place is `0`, and its Hasse sign at a finite place `v` is `(-1, -1)_v ^ C(n, 2)`, one symbol
 for each pair of coefficients. The symbol `(-1, -1)_v` is `-1` exactly at the place above `2`,
-since `-1` is a sum of two squares in `ℚ_p` for every odd prime `p` but not in `ℚ_2`. So the Hasse
+since `-1` is a sum of two squares in `ℚ_p` for every odd prime `p` but not in `ℚ_2`: this is the
+ramification of Hamilton's quaternions `ℍ[ℚ,-1,-1]`
+(`TauCeti.QuaternionAlgebra.isRamifiedAtPrime_neg_one_neg_one_iff`). So the Hasse
 sign is `(-1) ^ C(n, 2)` at the place above `2` and `1` at every other finite place.
 
 The real Hasse sign of a form of negative index `n` is `(-1) ^ C(n, 2)` as well, so the two
@@ -30,8 +32,8 @@ exactly at `2`, which differs from the system `(3, [1], 1, 3)` of the sum of thr
 
 * `TauCeti.NumberField.QuadraticForm.globalInvariants_weightedSumSquares_neg_one_rat`: the system
   of local invariants of `⟨-1, …, -1⟩` over `ℚ`.
-* `TauCeti.NumberField.QuadraticForm.isAdmissible_negativeDefinite_rat`: this system is
-  admissible in every positive rank.
+* `TauCeti.NumberField.QuadraticForm.GlobalFormInvariants.isAdmissible_negativeDefinite_rat`: this
+  system is admissible in every positive rank.
 
 ## References
 
@@ -64,13 +66,20 @@ theorem globalInvariants_weightedSumSquares_neg_one_rat (n : ℕ)
   refine GlobalFormInvariants.ext rfl rfl ?_ ?_
   · funext v
     dsimp only
+    -- `(-1, -1)_v = -1` exactly when `ℍ[ℚ,-1,-1]` is ramified at `v`, that is, at `2`.
+    have : Fact (Rat.HeightOneSpectrum.natGenerator v).Prime :=
+      ⟨Rat.HeightOneSpectrum.prime_natGenerator v⟩
+    have hram : QuaternionAlgebra.IsRamifiedAt (-1 : ℚˣ) (-1) v ↔
+        (Rat.HeightOneSpectrum.primesEquiv v).val = 2 :=
+      (QuaternionAlgebra.isRamifiedAtPrime_natGenerator_iff v).symm.trans
+        (QuaternionAlgebra.isRamifiedAtPrime_neg_one_neg_one_iff _)
     split_ifs with hv
-    · rw [(hilbertSymbol_unitAtFinitePlace_neg_one_neg_one_eq_neg_one_iff v).mpr hv]
-    · -- Away from `2` the symbol is a sign other than `-1`, hence `1`.
-      have hne := (hilbertSymbol_unitAtFinitePlace_neg_one_neg_one_eq_neg_one_iff v).not.mpr hv
-      rw [(Int.units_eq_one_or _).resolve_right hne, one_pow]
+    · rw [QuaternionAlgebra.isRamifiedAt_def.mp (hram.mpr hv)]
+    · rw [QuaternionAlgebra.not_isRamifiedAt_iff.mp (hram.not.mpr hv), one_pow]
   · funext w
     simp
+
+namespace GlobalFormInvariants
 
 /-- **The negative-definite systems over `ℚ` are admissible.** In every rank `n ≥ 1`, the system
 over `ℚ` with discriminant `n` times the class of `-1`, Hasse sign `(-1) ^ C(n, 2)` at the place
@@ -83,5 +92,7 @@ theorem isAdmissible_negativeDefinite_rat {n : ℕ} (hn : 1 ≤ n) :
   rw [← globalInvariants_weightedSumSquares_neg_one_rat n
     (nondegenerate_weightedSumSquares_iff.mpr fun _ => isRegular_iff_ne_zero.mpr (by norm_num))]
   exact _root_.QuadraticForm.isAdmissible_globalInvariants _ _ (by simpa using hn)
+
+end GlobalFormInvariants
 
 end TauCeti.NumberField.QuadraticForm
