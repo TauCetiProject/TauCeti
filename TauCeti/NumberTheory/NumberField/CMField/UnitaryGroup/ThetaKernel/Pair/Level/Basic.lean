@@ -259,9 +259,8 @@ theorem modKernel_mul_ofFinite_left_of_mem_principalUnitaryLevel
     W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (p * (ofFinite E s k, 1)) =
       W.modKernel a b h₄ h₇ θ h𝔪 Ψ P p := by
   have hk₀ := principalUnitaryLevel_le_integralAdelicUnitaryGroup E n _ hk
-  have hred : integralAdelicUnitaryReduction E n 𝔪.finitePart ⟨k, hk₀⟩ = 1 := by
-    rwa [← MonoidHom.mem_ker, ker_integralAdelicUnitaryReduction, Subgroup.mem_subgroupOf]
-  rw [W.modKernel_mul_ofFinite_left a b h₄ h₇ h𝔪 θ hk₀, hred, hb]
+  rw [W.modKernel_mul_ofFinite_left a b h₄ h₇ h𝔪 θ hk₀,
+    integralAdelicUnitaryReduction_eq_one_iff.2 hk, hb]
   simp
 
 /-- **Invariance under the principal level in the second variable**: if `k ∈ K(𝔪)` and
@@ -275,9 +274,8 @@ theorem modKernel_mul_ofFinite_right_of_mem_principalUnitaryLevel
     W.modKernel a b h₄ h₇ θ h𝔪 Ψ P (p * (1, ofFinite E s' k)) =
       W.modKernel a b h₄ h₇ θ h𝔪 Ψ P p := by
   have hk₀ := principalUnitaryLevel_le_integralAdelicUnitaryGroup E n' _ hk
-  have hred : integralAdelicUnitaryReduction E n' 𝔪.finitePart ⟨k, hk₀⟩ = 1 := by
-    rwa [← MonoidHom.mem_ker, ker_integralAdelicUnitaryReduction, Subgroup.mem_subgroupOf]
-  rw [W.modKernel_mul_ofFinite_right a b h₄ h₇ h𝔪 θ hk₀, hred, ha]
+  rw [W.modKernel_mul_ofFinite_right a b h₄ h₇ h𝔪 θ hk₀,
+    integralAdelicUnitaryReduction_eq_one_iff.2 hk, ha]
   simp
 
 end WeilData

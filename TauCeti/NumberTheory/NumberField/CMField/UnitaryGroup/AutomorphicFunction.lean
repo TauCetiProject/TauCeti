@@ -28,6 +28,9 @@ More loosely, a function on the adelic unitary group is automorphic
 invariant under the rational points, with no level, smoothness or growth condition;
 bounded automorphic functions are automorphic
 (`TauCeti.FramedHermitianSpace.BoundedAutomorphicFunction.isAutomorphicFunction`).
+Constants are automorphic, and so are continuous functions of one or two automorphic functions
+(`TauCeti.FramedHermitianSpace.IsAutomorphicFunction.map`,
+`TauCeti.FramedHermitianSpace.IsAutomorphicFunction.map₂`), such as sums and products.
 
 The definition follows [ShortProof], grh-lean (https://github.com/lsernau/grh-lean),
 commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
