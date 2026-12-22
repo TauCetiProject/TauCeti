@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ObjectProperty.Retract
 public import Mathlib.CategoryTheory.Preadditive.Mat
 public import Mathlib.CategoryTheory.Preadditive.Opposite
 public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Restriction
@@ -62,6 +63,9 @@ corresponding equivalence for contravariant additive functors.
   additive functor is fully faithful.
 * `CategoryTheory.Functor.liftToBiproductsUnique`: comparison with any additive extension
   equipped with a restriction isomorphism.
+* `CategoryTheory.Functor.retractClosure_essImage_liftToBiproducts_eq_top`: if every object of
+  `C` is a retract of a finite sum of objects `F.obj (Y i)`, then every object of `Mat_ C` is a
+  retract of an object in the essential image of the extension of `F ⋙ Mat_.embedding C`.
 * `CategoryTheory.Mat_.objIsoBiproductEmbedding`: the biproduct decomposition of the image
   of a matrix object under an additive functor.
 * `CategoryTheory.Mat_.opFunctor`: transposition gives an equivalence from the opposite
@@ -693,6 +697,44 @@ theorem eq_liftToBiproductsUnique (F : C ⥤ E) [F.Additive] (L : Mat_ C ⥤ E) 
   apply (cancel_mono (F.embeddingLiftToBiproductsIso.hom.app X)).1
   simpa only [Iso.trans_hom, NatTrans.comp_app, isoWhiskerLeft_hom, whiskerLeft_app] using
     congrArg (fun e ↦ e.hom.app X) (h.trans (F.liftToBiproductsUnique_restrict L α).symm)
+
+section Retract
+
+variable {D : Type*} [Category* D] [Preadditive D] {F : D ⥤ C} [F.Additive]
+
+/-- If every object `X` of `C` is a retract of a finite sum of objects `F.obj (Y i)`, then every
+object of `Mat_ C` is a retract of an object in the essential image of the extension of
+`F ⋙ Mat_.embedding C` to matrix categories. -/
+theorem retractClosure_essImage_liftToBiproducts_eq_top
+    (h : ∀ X : C, ∃ (ι : Type) (_ : Fintype ι) (Y : ι → D) (p : ∀ i, X ⟶ F.obj (Y i))
+      (q : ∀ i, F.obj (Y i) ⟶ X), ∑ i, p i ≫ q i = 𝟙 X) :
+    (F ⋙ Mat_.embedding C).liftToBiproducts.essImage.retractClosure = ⊤ := by
+  choose ι _ Y p q hpq using h
+  refine top_le_iff.1 fun X _ ↦ ?_
+  let G := F ⋙ Mat_.embedding C
+  let A (a : X.ι) := (Mat_.embedding C).obj (X.X a)
+  let e : X ≅ ⨁ A := Mat_.isoBiproductEmbedding X
+  -- Write `X` as the biproduct of its summands `X.X a`, and each summand as a retract of the
+  -- finite sum of the `F.obj (Y (X.X a) i)`; together `X` is a retract of the image of `Z`.
+  let Z : Mat_ D := ⟨Σ a, ι (X.X a), fun s ↦ Y (X.X s.1) s.2⟩
+  let P (s : Z.ι) : X ⟶ G.obj (Z.X s) :=
+    e.hom ≫ biproduct.π A s.1 ≫ (Mat_.embedding C).map (p (X.X s.1) s.2)
+  let Q (s : Z.ι) : G.obj (Z.X s) ⟶ X :=
+    (Mat_.embedding C).map (q (X.X s.1) s.2) ≫ biproduct.ι A s.1 ≫ e.inv
+  have hsum (a : X.ι) : ∑ i, (Mat_.embedding C).map (p (X.X a) i) ≫
+      (Mat_.embedding C).map (q (X.X a) i) = 𝟙 (A a) := by
+    simp_rw [← Functor.map_comp, ← Functor.map_sum, hpq, Functor.map_id]
+    rfl
+  refine ⟨_, ⟨Z, ⟨G.liftToBiproductsObjIso Z⟩⟩,
+    ⟨Retract.mk (biproduct.lift P) (biproduct.desc Q) ?_⟩⟩
+  rw [biproduct.lift_desc, Fintype.sum_sigma]
+  calc ∑ a, ∑ i, P ⟨a, i⟩ ≫ Q ⟨a, i⟩
+      = e.hom ≫ (∑ a, biproduct.π A a ≫ (∑ i, (Mat_.embedding C).map (p (X.X a) i) ≫
+          (Mat_.embedding C).map (q (X.X a) i)) ≫ biproduct.ι A a) ≫ e.inv := by
+        simp only [P, Q, Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc]
+    _ = 𝟙 X := by simp only [hsum, Category.id_comp, biproduct.total, Iso.hom_inv_id]
+
+end Retract
 
 end CategoryTheory.Functor
 

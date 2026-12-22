@@ -167,6 +167,14 @@ theorem Pi.induction_on_single_of_sum_eq [Fintype ι] [DecidableEq ι] {d : ℕ}
     simp [hji.symm] at hm ⊢
     omega
 
+/-- `Pi.monoidHomMulEquiv` restricts a homomorphism to each coordinate axis. -/
+@[to_additive (attr := simp) /-- `Pi.addMonoidHomAddEquiv` restricts an additive homomorphism
+to each coordinate axis. -/]
+theorem Pi.monoidHomMulEquiv_apply {ι M : Type*} {A : ι → Type*} [Fintype ι] [DecidableEq ι]
+    [∀ i, CommMonoid (A i)] [CommMonoid M] (φ : ((i : ι) → A i) →* M) (i : ι) (x : A i) :
+    Pi.monoidHomMulEquiv A M φ i x = φ (Pi.mulSingle i x) := by
+  simp [Pi.monoidHomMulEquiv]
+
 /-- The inverse of `Pi.monoidHomMulEquiv` sends a family `ψ` to `a ↦ ∏ i, ψ i (a i)`. -/
 @[to_additive (attr := simp) /-- The inverse of `Pi.addMonoidHomAddEquiv` sends a family `ψ` to
 `a ↦ ∑ i, ψ i (a i)`. -/]

@@ -30,7 +30,8 @@ has one exactly when `φ p` lies in the stable manifold of `r` for `X₁`; this 
 one critical point `r₀` of `f₁` (in the namespace
 `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleMap`,
 `existsUnique_nonempty_morseContinuationSpace_of_manifoldMorseIndex_eq_zero`). So the chains
-`T(p, r)` with `r ≠ r₀` vanish, and a sum `∑ r, ε(T(p, r)) c r` reduces to its term at `r₀`
+`T(p, r)` with `r ≠ r₀` vanish (`IsMorseSmaleMap.chain_eq_zero_of_mem_stableSet_of_ne`), and a
+sum `∑ r, ε(T(p, r)) c r` reduces to its term at `r₀`
 (`IsMorseSmaleMap.sum_augment_chain_mul_eq_of_mem_stableSet`). The augmentation of `T(p, r₀)` is
 its coefficient at the single configuration, over any coefficient ring
 (`IsMorseSmaleMap.augment_chain_eq_zeroEquiv_apply`), and a fundamental chain of the point
@@ -65,6 +66,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `IsMorseSmaleMap.isUnit_loopChainAugmentation_morseContinuationCocycle_ν`: so the chain of a
   continuation chain system representing such a class, and the entry of the continuation cocycle
   at such a pair, are units after augmentation.
+* `IsMorseSmaleMap.chain_eq_zero_of_mem_stableSet_of_ne`: from a critical point `p` of index `0`,
+  the chain of `T` vanishes except to the critical point whose stable manifold contains `φ p`.
 * `IsMorseSmaleMap.sum_augment_chain_mul_eq_of_mem_stableSet`: from a critical point `p` of
   index `0`, only the chain to the critical point whose stable manifold contains `φ p` contributes
   to a sum `∑ r, ε(T(p, r)) c r`.
@@ -207,6 +210,24 @@ theorem isUnit_augment_chain_of_isRepresenting
     ((ContinuationChainSystem.isRepresenting_iff _ _).1 hT p r (by exact_mod_cast hr))
 
 omit [Countable ι] in
+/-- **From a minimum, `T` lives on a single continuation space.** Let `p` be a critical point of
+index `0` of `f₀` and `r₀` the critical point of `f₁` whose stable manifold for `X₁` contains
+`φ p`. For every other critical point `r` of `f₁` the continuation space `N(p, r)` is empty, so the
+chain `T(p, r)` vanishes. -/
+theorem chain_eq_zero_of_mem_stableSet_of_ne {p : criticalPoints 𝓘(ℝ, E) f₀}
+    {r₀ r : criticalPoints 𝓘(ℝ, E') f₁} (hp : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = 0)
+    (hpr₀ : φ p ∈ hX₁.flow.stableSet r₀) (hr : r ≠ r₀) : T.chain p r = 0 := by
+  obtain ⟨r₁, -, huniq⟩ :=
+    h.existsUnique_nonempty_morseContinuationSpace_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
+      (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hp
+  have hr₀ := (h.nonempty_morseContinuationSpace_iff_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
+    (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hp).2 hpr₀
+  -- Only the continuation space from `p` to `r₀` is nonempty.
+  have : IsEmpty (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) :=
+    not_nonempty_iff.1 fun hne ↦ hr ((huniq r hne).trans (huniq r₀ hr₀).symm)
+  exact Subsingleton.elim _ 0
+
+omit [Countable ι] in
 /-- **Only the end of the trajectory of a minimum contributes.** Let `p` be a critical point of
 index `0` of `f₀` and `r₀` the critical point of `f₁` whose stable manifold for `X₁` contains
 `φ p`. Every other continuation space `N(p, r)` is empty, so its chain vanishes, and for any
@@ -216,16 +237,9 @@ theorem sum_augment_chain_mul_eq_of_mem_stableSet {p : criticalPoints 𝓘(ℝ, 
     (hpr₀ : φ p ∈ hX₁.flow.stableSet r₀) (c : criticalPoints 𝓘(ℝ, E') f₁ → R) :
     ∑ r, NormalizedCubicalChain.augment _ R (T.chain p r 0) * c r =
       NormalizedCubicalChain.augment _ R (T.chain p r₀ 0) * c r₀ := by
-  obtain ⟨r₁, -, huniq⟩ :=
-    h.existsUnique_nonempty_morseContinuationSpace_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
-      (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hp
-  have hr₀ := (h.nonempty_morseContinuationSpace_iff_of_manifoldMorseIndex_eq_zero h₀ h₁ hf₀
-    (hf₁ := hf₁) (c₀ := c₀) (c₁ := c₁) hp).2 hpr₀
   refine Finset.sum_eq_single r₀ (fun r _ hr ↦ ?_) (fun hr₀' ↦ absurd (Finset.mem_univ r₀) hr₀')
-  -- Every other continuation space from `p` is empty, so its chain vanishes.
-  have : IsEmpty (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ p r) :=
-    not_nonempty_iff.1 fun hne ↦ hr ((huniq r hne).trans (huniq r₀ hr₀).symm)
-  rw [Subsingleton.elim (T.chain p r) 0]
+  -- Every other chain from `p` vanishes.
+  rw [h.chain_eq_zero_of_mem_stableSet_of_ne h₀ h₁ hf₀ hc₀ hc₁ T hp hpr₀ hr]
   simp
 
 omit [Countable ι] in

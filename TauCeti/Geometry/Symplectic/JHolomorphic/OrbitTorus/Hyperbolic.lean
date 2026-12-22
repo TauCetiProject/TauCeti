@@ -36,6 +36,13 @@ constant loop `S(t) w = 2 (a w + b conj w)`, whose return map is positive hyperb
 determinant sign is `-1` (`TauCeti.torusTwistSign_zero_const_eq_neg_one`), the sign
 `sgn det (1 - P)` that its return map prescribes.
 
+All the statements hold as well on the finite covers of the orbit torus that turn once along the
+orbit: the tori with periods `q ℓ` and `j ℓ + d i`, for integers `q > 0` and `j`, which are skew
+covers when `q` does not divide `j`. The return map of such a cover is the return map `P` over one
+period `d`, and the crossing computation below only uses that its lattice contains the real period
+`q ℓ` and the imaginary period `q d i = q (j ℓ + d i) - j (q ℓ)`. A cover turning `n` times along
+the orbit is a cover turning once along the orbit of a loop of period `n d`.
+
 The canonical orientation is the complex orientation of `D₀ = ∂bar + a` transported along the
 segment `D_τ = ∂bar + a + τ b conj`, `0 ≤ τ ≤ 1`.
 
@@ -110,8 +117,8 @@ reach.
 ## Main results
 
 * `TauCeti.torusTwistSign_zero_const_eq_neg_one`: the untwisted determinant sign of
-  `∂bar + a + b conj` on the orbit torus with periods `ℓ` and `d i` is `-1` for `0 < a < b`,
-  `a d < π`.
+  `∂bar + a + b conj` on the orbit torus with periods `ℓ` and `d i`, and on its covers turning
+  once along the orbit, is `-1` for `0 < a < b`, `a d < π`.
 * `TauCeti.torusTwistSign_const_eq_orbitTorusTwistSign`: for all real `a` and `c`, every twisted
   sign of `∂bar + a + c conj` is the sign prescribed by the return map of the constant loop
   `2 (a + c conj)`.
@@ -547,16 +554,16 @@ end RotatingLoop
 
 section Plane
 
-variable {Λ : AddSubgroup ℂ} {ℓ d : ℝ} {e : ℤ × ℤ ≃+ Λ}
+variable {Λ : AddSubgroup ℂ} {ℓ d : ℝ}
 
 /-- **The periodic solutions at the crossing are imaginary constants.** Let `a > 0` and let `u` be a
-`C²`, `Λ`-periodic solution of `∂bar u + a u + a conj u = 0` on the plane, where `Λ` has the basis
-`ℓ`, `d i`. In the coordinates `(s, t)` this is the orbit-torus operator of the loop `w ↦ 4 a Re w`
-(`TauCeti.orbitTorusOperator_comp_equivRealProdCLM_symm_apply`), so `u` is given by its propagator
-`Ψ(t) (x + y i) = x + (y + 4 a t x) i`, and the return condition `Ψ(d) (u 0) = u 0` forces
-`Re u 0 = 0`: `u` is the constant `(Im u 0) i`. -/
+`C²`, `Λ`-periodic solution of `∂bar u + a u + a conj u = 0` on the plane, where `Λ` contains
+`ℓ > 0` and `d i`, `d > 0`. In the coordinates `(s, t)` this is the orbit-torus operator of the
+loop `w ↦ 4 a Re w` (`TauCeti.orbitTorusOperator_comp_equivRealProdCLM_symm_apply`), so `u` is
+given by its propagator `Ψ(t) (x + y i) = x + (y + 4 a t x) i`, and the return condition
+`Ψ(d) (u 0) = u 0` forces `Re u 0 = 0`: `u` is the constant `(Im u 0) i`. -/
 private theorem eq_im_mul_I_of_conjWirtingerDeriv_add_eq_zero {a : ℝ} (ha : 0 < a) (hℓ : 0 < ℓ)
-    (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I) {u : ℂ → ℂ}
+    (hd : 0 < d) (hℓΛ : (ℓ : ℂ) ∈ Λ) (hdΛ : (d * I : ℂ) ∈ Λ) {u : ℂ → ℂ}
     (hu : ContDiff ℝ 2 u) (hper : ∀ (g : Λ) (z : ℂ), u (z + g) = u z)
     (heq : ∀ z, conjWirtingerDeriv u z 1 + a * u z + a * conj (u z) = 0) (z : ℂ) :
     u z = (u 0).im * I := by
@@ -578,10 +585,10 @@ private theorem eq_im_mul_I_of_conjWirtingerDeriv_add_eq_zero {a : ℝ} (ha : 0 
     rw [hg] at h
     exact h q
   have hs₁ (s t : ℝ) : U (s + ℓ, t) = U (s, t) := by
-    have h := htw (e (1, 0)) (x := ℓ) (y := 0) (by simp [he₁]) (s, t)
+    have h := htw ⟨_, hℓΛ⟩ (x := ℓ) (y := 0) (by simp) (s, t)
     rwa [Prod.mk_add_mk, add_zero, one_smul] at h
   have hs₂' (s t : ℝ) : U (s, t + d) = (1 : ℝ) • U (s, t) := by
-    have h := htw (e (0, 1)) (x := 0) (y := d) (by simp [he₂]) (s, t)
+    have h := htw ⟨_, hdΛ⟩ (x := 0) (y := d) (by simp) (s, t)
     rwa [Prod.mk_add_mk, add_zero] at h
   have hrep := apply_eq_dysonSeriesLeft_apply_of_orbitTorusOperator_eq_zero
     (S := fun _ ↦ orbitTorusConstLoop a a) hℓ hd hJ₀ hJ₀sq (fun _ ↦ inner_orbitTorusConstLoop a a)
@@ -606,13 +613,13 @@ private theorem eq_im_mul_I_of_conjWirtingerDeriv_add_eq_zero {a : ℝ} (ha : 0 
   simp
 
 /-- **No periodic solution of the crossing equation with an imaginary constant forcing.** Let `u`
-be a `C¹`, `Λ`-periodic map on the plane, where `Λ` has the basis `ℓ > 0`, `d i`, `d > 0`, with
+be a `C¹`, `Λ`-periodic map on the plane, where `Λ` contains `ℓ > 0` and `d i`, `d > 0`, with
 `∂bar u + a u + a conj u = -b i`. The imaginary part of this equation reads `Im ∂bar u = -b`, while
 `∂bar u` integrates to `0` over a period cell
 (`TauCeti.setIntegral_conjWirtingerDeriv_mul_conj_eq_neg_setIntegral_mul_conj_wirtingerDeriv`); so
 `b = 0`. -/
 private theorem eq_zero_of_conjWirtingerDeriv_add_eq_neg_mul_I {a b : ℝ} (hℓ : 0 < ℓ)
-    (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I) {u : ℂ → ℂ}
+    (hd : 0 < d) (hℓΛ : (ℓ : ℂ) ∈ Λ) (hdΛ : (d * I : ℂ) ∈ Λ) {u : ℂ → ℂ}
     (hu : ContDiff ℝ 1 u) (hper : ∀ (g : Λ) (z : ℂ), u (z + g) = u z)
     (heq : ∀ z, conjWirtingerDeriv u z 1 + a * u z + a * conj (u z) = -(b * I)) : b = 0 := by
   -- `∂bar u` integrates to `0` over the period cell.
@@ -622,8 +629,8 @@ private theorem eq_zero_of_conjWirtingerDeriv_add_eq_neg_mul_I {a b : ℝ} (hℓ
   have h := setIntegral_conjWirtingerDeriv_mul_conj_eq_neg_setIntegral_mul_conj_wirtingerDeriv
     (φ := fun _ ↦ 1) (ω₁ := ℓ) (ω₂ := d * I) (χ₁ := 1) (χ₂ := 1) hu contDiff_const
     (by simp [hℓ.ne', hd.ne']) (by simp) (by simp)
-    (fun z ↦ by simpa [he₁] using hper (e (1, 0)) z)
-    (fun z ↦ by simpa [he₂] using hper (e (0, 1)) z)
+    (fun z ↦ by simpa using hper ⟨_, hℓΛ⟩ z)
+    (fun z ↦ by simpa using hper ⟨_, hdΛ⟩ z)
     (fun _ ↦ by simp) (fun _ ↦ by simp)
   simp only [hw, map_one, mul_one, zero_apply, map_zero, mul_zero, integral_zero, neg_zero] at h
   -- Its imaginary part is `-b`.
@@ -652,7 +659,14 @@ section Model
 
 variable {Λ : AddSubgroup ℂ} [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule]
   (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) ℂ (Trivial (ℂ ⧸ Λ) ℂ)) {p : ℝ≥0∞} [Fact (1 ≤ p)]
-  {ℓ d : ℝ} {e : ℤ × ℤ ≃+ Λ}
+  {ℓ d : ℝ} {e : ℤ × ℤ ≃+ Λ} {q : ℕ} {j : ℤ}
+
+omit [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule] in
+/-- A cover with periods `q ℓ` and `j ℓ + d i` turns once along the orbit, in the form of the
+covers of `TauCeti.torusTwistSign_eq_zero_iff_orbitTorusTwistSign_eq_zero`. -/
+private theorem coe_addEquiv_eq_cover (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I) :
+    (e (0, 1) : ℂ) = (j : ℂ) * ℓ + ((1 : ℕ) : ℂ) * d * I := by
+  rw [he₂, Nat.cast_one, one_mul]
 
 omit [IsZLattice ℝ Λ.toIntSubmodule] in
 /-- The segment from `∂bar + a` to `∂bar + a + b conj` at `τ` is `∂bar + a + τ b conj`. -/
@@ -668,20 +682,20 @@ private theorem torusCauchyRiemannSobolevL_const_add_smul_sub (a b τ : ℝ) :
   rw [← torusCauchyRiemannSobolevL_ofReal_mul A contMDiff_const contMDiff_const p τ]
   exact torusCauchyRiemannSobolevL_congr A _ _ p _ _ rfl (funext fun _ ↦ by push_cast; ring)
 
-/-- **Nondegenerate constant loops give invertible operators.** On the orbit torus with periods
-`ℓ` and `d i`, the realization of `∂bar + a + c conj` is bijective when the return map `P` of the
-constant loop `w ↦ 2 (a w + c conj w)` has `det (1 - P) ≠ 0`. -/
+/-- **Nondegenerate constant loops give invertible operators.** On a cover of the orbit torus
+with periods `q ℓ` and `j ℓ + d i`, the realization of `∂bar + a + c conj` is bijective when the
+return map `P` of the constant loop `w ↦ 2 (a w + c conj w)` has `det (1 - P) ≠ 0`. -/
 private theorem bijective_torusCauchyRiemannSobolevL_const {a c : ℝ} (hp : 1 < p)
-    (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ)
-    (he₂ : (e (0, 1) : ℂ) = d * I)
+    (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d) (hq : 0 < q) (he₁ : (e (1, 0) : ℂ) = q * ℓ)
+    (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I)
     (hdet : (1 - constLoopReturn a c d).det ≠ 0) :
     Function.Bijective (torusCauchyRiemannSobolevL A (ν := fun _ ↦ (a : ℂ))
       (μ := fun _ ↦ (c : ℂ)) contMDiff_const contMDiff_const p) := by
   have h := torusTwistSign_eq_zero_iff_orbitTorusTwistSign_eq_zero A contMDiff_const
     contMDiff_const hp hp_top (S := fun _ ↦ orbitTorusConstLoop a c) hℓ hd
     (fun _ ↦ inner_orbitTorusConstLoop a c) contDiff_const (fun _ ↦ rfl)
-    (fun _ w ↦ orbitTorusConstLoop_apply a c w) one_pos one_pos 0 e
-    (by simpa using he₁) (by simpa using he₂) 0
+    (fun _ w ↦ orbitTorusConstLoop_apply a c w) hq one_pos j e
+    he₁ (coe_addEquiv_eq_cover he₂) 0
   rw [torusTwistSign_zero, Module.Ray.detLineSign_eq_zero_iff, orbitTorusTwistSign_def] at h
   simp only [AddMonoidHom.zero_comp, zero_apply, ite_true, pow_one,
     sign_eq_zero_iff] at h
@@ -696,13 +710,13 @@ private def sobolevConstI : SobolevSection A volume p 1 :=
       (ContMDiffSection.trivialConst 𝓘(ℝ, ℂ) (ℂ ⧸ Λ) ∞ I).contMDiff.of_le (by simp)⟩
 
 omit [IsZLattice ℝ Λ.toIntSubmodule] in
-/-- **The kernel at the crossing.** On the orbit torus with periods `ℓ` and `d i`, every element of
-the kernel of the realization of `∂bar + a + a conj`, `a > 0`, is a real multiple of the constant
-section `i`. Its smooth representative `u` is, in the coordinates `(s, t)`, given by the propagator
-`Ψ(t) (x + y i) = x + (y + 4 a t x) i` of the loop `w ↦ 4 a Re w`, and its return condition
-`Ψ(d) (u 0) = u 0` forces `Re u 0 = 0`. -/
+/-- **The kernel at the crossing.** On a torus `ℂ ⧸ Λ` whose lattice contains `ℓ` and `d i`, every
+element of the kernel of the realization of `∂bar + a + a conj`, `a > 0`, is a real multiple of the
+constant section `i`. Its smooth representative `u` is, in the coordinates `(s, t)`, given by the
+propagator `Ψ(t) (x + y i) = x + (y + 4 a t x) i` of the loop `w ↦ 4 a Re w`, and its return
+condition `Ψ(d) (u 0) = u 0` forces `Re u 0 = 0`. -/
 private theorem exists_eq_smul_sobolevConstI_of_mem_ker {a : ℝ} (ha : 0 < a) (hp : 1 < p)
-    (hℓ : 0 < ℓ) (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I)
+    (hℓ : 0 < ℓ) (hd : 0 < d) (hℓΛ : (ℓ : ℂ) ∈ Λ) (hdΛ : (d * I : ℂ) ∈ Λ)
     {w : SobolevSection A volume p 1}
     (hw : w ∈ (torusCauchyRiemannSobolevL A (ν := fun _ ↦ (a : ℂ)) (μ := fun _ ↦ (a : ℂ))
       contMDiff_const contMDiff_const p).ker) :
@@ -717,7 +731,7 @@ private theorem exists_eq_smul_sobolevConstI_of_mem_ker {a : ℝ} (ha : 0 < a) (
   have hu : ContDiff ℝ ∞ (fun z : ℂ ↦ s z) := contMDiff_iff_contDiff.1
     ((Λ.contMDiff_quotient_iff (I := 𝓘(ℝ, ℂ)) (n := ∞) (by simp) s).1 hs')
   have hker := comp_quotientMk_mem_cauchyRiemannKernel_iff.2 ⟨hs'.mdifferentiable (by simp), hDs⟩
-  have hconst := eq_im_mul_I_of_conjWirtingerDeriv_add_eq_zero ha hℓ hd he₁ he₂
+  have hconst := eq_im_mul_I_of_conjWirtingerDeriv_add_eq_zero ha hℓ hd hℓΛ hdΛ
     (hu.of_le (by simp)) (fun g z ↦ congrArg s (QuotientAddGroup.mk_add_of_mem z g.property))
     (mem_cauchyRiemannKernel.1 hker).2
   refine ⟨(s (0 : ℂ)).im, ?_⟩
@@ -754,8 +768,8 @@ private theorem sobolevConstI_ne_zero : sobolevConstI A p ≠ 0 := fun h ↦ by
 omit [IsZLattice ℝ Λ.toIntSubmodule] in
 /-- **The kernel at the crossing is one-dimensional**, spanned by the constant section `i`. -/
 private theorem finrank_ker_torusCauchyRiemannSobolevL_const_self {a : ℝ} (ha : 0 < a)
-    (hp : 1 < p) (hℓ : 0 < ℓ) (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ)
-    (he₂ : (e (0, 1) : ℂ) = d * I) :
+    (hp : 1 < p) (hℓ : 0 < ℓ) (hd : 0 < d) (hℓΛ : (ℓ : ℂ) ∈ Λ)
+    (hdΛ : (d * I : ℂ) ∈ Λ) :
     finrank ℝ (LinearMap.ker (torusCauchyRiemannSobolevL A (ν := fun _ ↦ (a : ℂ))
       (μ := fun _ ↦ (a : ℂ)) contMDiff_const contMDiff_const p :
         SobolevSection A volume p 1 →ₗ[ℝ] zeroOneSobolevSections A volume p 0)) = 1 := by
@@ -765,21 +779,21 @@ private theorem finrank_ker_torusCauchyRiemannSobolevL_const_self {a : ℝ} (ha 
       ℝ ∙ sobolevConstI A p := by
     refine le_antisymm (fun w hw ↦ ?_) ((Submodule.span_singleton_le_iff_mem _ _).2
       (sobolevConstI_mem_ker A a hp))
-    obtain ⟨y, rfl⟩ := exists_eq_smul_sobolevConstI_of_mem_ker A ha hp hℓ hd he₁ he₂ hw
+    obtain ⟨y, rfl⟩ := exists_eq_smul_sobolevConstI_of_mem_ker A ha hp hℓ hd hℓΛ hdΛ hw
     exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
   rw [hker, finrank_span_singleton (sobolevConstI_ne_zero A)]
 
 omit [IsZLattice ℝ Λ.toIntSubmodule] in
-/-- **The crossing direction leaves the range.** On the orbit torus with periods `ℓ` and `d i`, the
-difference of the realizations of `∂bar + a + b conj` and `∂bar + a`, `b ≠ 0`, applied to the
-constant section `i`, is the constant form `-b i dzbar`, which is not in the range of the
+/-- **The crossing direction leaves the range.** On a torus `ℂ ⧸ Λ` whose lattice contains `ℓ` and
+`d i`, the difference of the realizations of `∂bar + a + b conj` and `∂bar + a`, `b ≠ 0`, applied to
+the constant section `i`, is the constant form `-b i dzbar`, which is not in the range of the
 realization of `∂bar + a + a conj`. By regularity of Sobolev preimages of smooth forms, a preimage
 would be a smooth `u` on the torus with `∂bar u + a u + a conj u = -b i`. In the coordinates
 `(s, t)` the imaginary part of this equation reads `∂s Im u + ∂t Re u = -2 b`, and integrating it
 over a period rectangle gives `0` by the divergence theorem and periodicity, while the right side
 integrates to `-2 b ℓ d ≠ 0`. -/
 private theorem sub_apply_sobolevConstI_notMem_range {a b : ℝ} (hb : b ≠ 0) (hp : 1 < p)
-    (hℓ : 0 < ℓ) (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I) :
+    (hℓ : 0 < ℓ) (hd : 0 < d) (hℓΛ : (ℓ : ℂ) ∈ Λ) (hdΛ : (d * I : ℂ) ∈ Λ) :
     (torusCauchyRiemannSobolevL A (ν := fun _ ↦ (a : ℂ)) (μ := fun _ ↦ (b : ℂ)) contMDiff_const
         contMDiff_const p -
       torusCauchyRiemannSobolevL A (ν := fun _ ↦ (a : ℂ)) (μ := fun _ ↦ 0) contMDiff_const
@@ -816,20 +830,27 @@ private theorem sub_apply_sobolevConstI_notMem_range {a b : ℝ} (hb : b ≠ 0) 
         rw [torusCauchyRiemannOperator_const, torusCauchyRiemannOperator_const, Complex.conj_I,
           map_one (starRingEnd ℂ)]
         ring
-  exact hb (eq_zero_of_conjWirtingerDeriv_add_eq_neg_mul_I hℓ hd he₁ he₂ (hu.of_le (by simp))
+  exact hb (eq_zero_of_conjWirtingerDeriv_add_eq_neg_mul_I hℓ hd hℓΛ hdΛ (hu.of_le (by simp))
     (fun g z ↦ congrArg s' (QuotientAddGroup.mk_add_of_mem z g.property)) heq)
 
 /-- **The untwisted determinant sign of a positive hyperbolic orbit torus is `-1`.** Let `ℂ ⧸ Λ`
-be the orbit torus with periods `ℓ > 0` and `d i`, `d > 0`, given by a basis `e` of `Λ`, and let
+be a cover of the orbit torus turning once along the orbit, with periods `e (1, 0) = q ℓ` and
+`e (0, 1) = j ℓ + d i` for a basis `e` of `Λ`, `q > 0`, `ℓ > 0` and `d > 0` (for `q = 1` and
+`j = 0`, the orbit torus with periods `ℓ` and `d i`), and let
 `0 < a < b` with `a d < π`. The normal operator `∂bar + a + b conj` is the orbit-torus operator of
 the constant loop `S(t) w = 2 (a w + b conj w)`, whose return map is positive hyperbolic. Its
 determinant sign, the untwisted sign `σ` of Taubes's label, is `-1`. -/
 theorem torusTwistSign_zero_const_eq_neg_one {a b : ℝ} (ha : 0 < a) (hab : a < b) (hp : 1 < p)
     (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d) (had : a * d < Real.pi)
-    (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I) :
+    (hq : 0 < q) (he₁ : (e (1, 0) : ℂ) = q * ℓ) (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I) :
     torusTwistSign A (ν := fun _ ↦ (a : ℂ)) (μ := fun _ ↦ (b : ℂ)) contMDiff_const
       contMDiff_const hp hp_top 0 = -1 := by
   have hb : 0 < b := ha.trans hab
+  -- The cover has the real period `q ℓ` and the imaginary period `q d i`.
+  obtain ⟨hℓΛ, hdΛ⟩ := mem_of_orbitTorusCover he₁ (coe_addEquiv_eq_cover he₂)
+  rw [Nat.cast_one, mul_one] at hdΛ
+  have hqℓ : 0 < (q : ℝ) * ℓ := mul_pos (Nat.cast_pos.2 hq) hℓ
+  have hqd : 0 < (q : ℝ) * d := mul_pos (Nat.cast_pos.2 hq) hd
   have ht₀ : a / b ∈ Ioo (0 : ℝ) 1 := ⟨div_pos ha hb, (div_lt_one hb).2 hab⟩
   -- The segment at `a / b` is the operator `∂bar + a + a conj`.
   have hseg := torusCauchyRiemannSobolevL_const_add_smul_sub A (p := p) a b (a / b)
@@ -841,12 +862,12 @@ theorem torusTwistSign_zero_const_eq_neg_one {a b : ℝ} (ha : 0 < a) (hab : a <
         exact ContinuousLinearMap.parameterToCoker_bijective_of_forall_eq_smul
           (isFredholm_torusCauchyRiemannSobolevL A _ _ p hp hp_top)
           (index_torusCauchyRiemannSobolevL_eq_zero A _ _ hp hp_top)
-          (fun v hv ↦ exists_eq_smul_sobolevConstI_of_mem_ker A ha hp hℓ hd he₁ he₂ hv)
-          (sub_apply_sobolevConstI_notMem_range A hb.ne' hp hℓ hd he₁ he₂)),
-    hseg, finrank_ker_torusCauchyRiemannSobolevL_const_self A ha hp hℓ hd he₁ he₂, pow_one]
+          (fun v hv ↦ exists_eq_smul_sobolevConstI_of_mem_ker A ha hp hqℓ hqd hℓΛ hdΛ hv)
+          (sub_apply_sobolevConstI_notMem_range A hb.ne' hp hqℓ hqd hℓΛ hdΛ)),
+    hseg, finrank_ker_torusCauchyRiemannSobolevL_const_self A ha hp hqℓ hqd hℓΛ hdΛ, pow_one]
   -- Off the crossing the segment is invertible.
   rw [torusCauchyRiemannSobolevL_const_add_smul_sub]
-  refine bijective_torusCauchyRiemannSobolevL_const A hp hp_top hℓ hd he₁ he₂ ?_
+  refine bijective_torusCauchyRiemannSobolevL_const A hp hp_top hℓ hd hq he₁ he₂ ?_
   rcases lt_or_gt_of_ne hτ₀ with h | h
   · have h₁ : τ * b < a := (lt_div_iff₀ hb).1 h
     have h₀ : 0 ≤ τ * b := mul_nonneg hτ.1 hb.le
@@ -863,7 +884,8 @@ theorem torusTwistSign_zero_const_eq_neg_one {a b : ℝ} (ha : 0 < a) (hab : a <
 prescribed by its return map `P`. -/
 private theorem torusTwistSign_zero_const_eq_orbitTorusTwistSign {a b : ℝ} (ha : 0 < a)
     (hab : a < b) (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d) (had : a * d < Real.pi)
-    (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I) {S : ℝ → ℂ →L[ℝ] ℂ}
+    (hq : 0 < q) (he₁ : (e (1, 0) : ℂ) = q * ℓ)
+    (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I) {S : ℝ → ℂ →L[ℝ] ℂ}
     (hS : ∀ t w, S t w = 2 * ((a : ℂ) * w + (b : ℂ) * conj w)) :
     torusTwistSign A (ν := fun _ ↦ (a : ℂ)) (μ := fun _ ↦ (b : ℂ)) contMDiff_const
         contMDiff_const hp hp_top 0 =
@@ -873,7 +895,7 @@ private theorem torusTwistSign_zero_const_eq_orbitTorusTwistSign {a b : ℝ} (ha
   have hSc : S = fun _ ↦ orbitTorusConstLoop a b :=
     funext fun t ↦ ContinuousLinearMap.ext fun w ↦
       (hS t w).trans (orbitTorusConstLoop_apply a b w).symm
-  rw [torusTwistSign_zero_const_eq_neg_one A ha hab hp hp_top hℓ hd had he₁ he₂, hSc,
+  rw [torusTwistSign_zero_const_eq_neg_one A ha hab hp hp_top hℓ hd had hq he₁ he₂, hSc,
     ← constLoopReturn_def, orbitTorusTwistSign_def]
   simp only [AddMonoidHom.zero_comp, zero_apply, ite_true]
   rw [sign_neg (det_one_sub_constLoopReturn_neg
@@ -881,19 +903,13 @@ private theorem torusTwistSign_zero_const_eq_orbitTorusTwistSign {a b : ℝ} (ha
 
 /-! ### Every twisted sign of the hyperbolic models -/
 
-omit [DiscreteTopology Λ] [IsZLattice ℝ Λ.toIntSubmodule] in
-/-- The orbit torus with periods `ℓ` and `d i` is its own cover, with `k = n = 1` and no skew. -/
-private theorem coe_addEquiv_eq_cover (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I) :
-    (e (1, 0) : ℂ) = ((1 : ℕ) : ℂ) * ℓ ∧
-      (e (0, 1) : ℂ) = ((0 : ℤ) : ℂ) * ℓ + ((1 : ℕ) : ℂ) * d * I :=
-  ⟨by rw [he₁]; simp, by rw [he₂]; simp⟩
-
 /-- **Every twisted sign of the positive hyperbolic model is the sign of its return map.** For
 `0 < a < b` with `2 a d < π`, every twisted sign of `∂bar + a + b conj` is the sign prescribed by
 the return map `P` of the constant loop `S(t) = 2 (a + b conj)`: the label is `(-, 0)`. -/
 private theorem torusTwistSign_const_eq_orbitTorusTwistSign_of_lt {a b : ℝ} (ha : 0 < a)
     (hab : a < b) (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d)
-    (had : 2 * a * d < Real.pi) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I)
+    (had : 2 * a * d < Real.pi) (hq : 0 < q) (he₁ : (e (1, 0) : ℂ) = q * ℓ)
+    (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I)
     {S : ℝ → ℂ →L[ℝ] ℂ} (hS : ∀ t w, S t w = 2 * ((a : ℂ) * w + (b : ℂ) * conj w))
     (χ : Λ →+ ZMod 2) :
     torusTwistSign A (ν := fun _ ↦ (a : ℂ)) (μ := fun _ ↦ (b : ℂ)) contMDiff_const
@@ -904,13 +920,13 @@ private theorem torusTwistSign_const_eq_orbitTorusTwistSign_of_lt {a b : ℝ} (h
   have hSc : S = fun _ ↦ orbitTorusConstLoop a b :=
     funext fun t ↦ ContinuousLinearMap.ext fun w ↦
       (hS t w).trans (orbitTorusConstLoop_apply a b w).symm
-  obtain ⟨he₁', he₂'⟩ := coe_addEquiv_eq_cover he₁ he₂
+  have he₂' := coe_addEquiv_eq_cover he₂
   by_cases h₁ : χ (e (1, 0)) = 0
   · by_cases h₂ : χ (e (0, 1)) = 0
     · obtain rfl := AddMonoidHom.ext_of_addEquiv_prod_int e (φ := 0) (by simpa using h₁)
         (by simpa using h₂)
       exact torusTwistSign_zero_const_eq_orbitTorusTwistSign A ha hab hp hp_top hℓ hd
-        (by nlinarith) he₁ he₂ hS
+        (by nlinarith) hq he₁ he₂ hS
     · -- Along the segment from `∂bar + a`, the return maps have `det (1 + P) > 0`.
       have hseg (τ : ℝ) :
           orbitTorusConstLoop a 0 + τ • (orbitTorusConstLoop a b - orbitTorusConstLoop a 0) =
@@ -928,7 +944,7 @@ private theorem torusTwistSign_const_eq_orbitTorusTwistSign_of_lt {a b : ℝ} (h
         contMDiff_const contMDiff_const contMDiff_const contMDiff_const hp hp_top hℓ hd
         (fun _ ↦ inner_orbitTorusConstLoop a 0) contDiff_const (fun _ ↦ rfl) (fun _ ↦ hνμ₀)
         (fun _ ↦ inner_orbitTorusConstLoop a b) contDiff_const (fun _ ↦ rfl)
-        (fun _ w ↦ orbitTorusConstLoop_apply a b w) one_pos one_pos 0 e he₁' he₂' χ
+        (fun _ w ↦ orbitTorusConstLoop_apply a b w) hq one_pos j e he₁ he₂' χ
         (fun τ _ ↦ by
           simp only [hseg]
           rw [pow_one, ← constLoopReturn_def, orbitTorusTwistSign_def]
@@ -937,12 +953,12 @@ private theorem torusTwistSign_const_eq_orbitTorusTwistSign_of_lt {a b : ℝ} (h
         (torusTwistSign_eq_orbitTorusTwistSign_of_complexLinear A (ν := fun _ ↦ (a : ℂ))
           (μ := fun _ ↦ 0) contMDiff_const contMDiff_const (fun _ ↦ rfl) hp hp_top hℓ hd
           (fun _ ↦ inner_orbitTorusConstLoop a 0) contDiff_const (fun _ ↦ rfl) (fun _ ↦ hνμ₀)
-          one_pos one_pos 0 e he₁' he₂' χ)
+          hq one_pos j e he₁ he₂' χ)
   · simpa using torusTwistSign_eq_orbitTorusTwistSign_of_apply_ne_zero A
       (ν := fun _ ↦ (a : ℂ)) (μ := fun _ ↦ (b : ℂ)) contMDiff_const contMDiff_const hp hp_top
       hℓ hd (fun t ↦ by rw [hSc]; exact inner_orbitTorusConstLoop a b)
       (by rw [hSc]; exact contDiff_const)
-      (by rw [hSc]; exact fun _ ↦ rfl) (fun _ w ↦ by rw [hS]) one_pos one_pos 0 e he₁' he₂' h₁
+      (by rw [hSc]; exact fun _ ↦ rfl) (fun _ w ↦ by rw [hS]) hq one_pos j e he₁ he₂' h₁
 
 /-! ### Every constant loop -/
 
@@ -970,12 +986,13 @@ The constant loops with the same `a² - c²` form a branch of a hyperbola throug
 complex-linear loop `(± √(a² - c²), 0)`, and their return maps prescribe the same signs. -/
 private theorem torusTwistSign_const_eq_orbitTorusTwistSign_of_sq_lt {a c : ℝ}
     (hca : c ^ 2 < a ^ 2) (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d)
-    (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I) (χ : Λ →+ ZMod 2)
+    (hq : 0 < q) (he₁ : (e (1, 0) : ℂ) = q * ℓ)
+    (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I) (χ : Λ →+ ZMod 2)
     (hne : orbitTorusTwistSign (constLoopReturn a c d) (χ.comp e.toAddMonoidHom) ≠ 0) :
     torusTwistSign A (ν := fun _ ↦ (a : ℂ)) (μ := fun _ ↦ (c : ℂ)) contMDiff_const
         contMDiff_const hp hp_top χ =
       orbitTorusTwistSign (constLoopReturn a c d) (χ.comp e.toAddMonoidHom) := by
-  obtain ⟨he₁', he₂'⟩ := coe_addEquiv_eq_cover he₁ he₂
+  have he₂' := coe_addEquiv_eq_cover he₂
   obtain ⟨f, hfcont, hf₁, hf₀, hfc⟩ := exists_continuous_sq_sub_sq_eq hca
   -- Along the branch the prescribed sign is that of `(a, c)`.
   have hsU : Set.range f ⊆
@@ -996,14 +1013,14 @@ private theorem torusTwistSign_const_eq_orbitTorusTwistSign_of_sq_lt {a c : ℝ}
     (S := fun _ ↦ orbitTorusConstLoop (f 0).1 (f 0).2) contMDiff_const contMDiff_const
     (fun _ ↦ by rw [hf₀, Complex.ofReal_zero]) hp hp_top hℓ hd
     (fun _ ↦ inner_orbitTorusConstLoop _ _) contDiff_const (fun _ ↦ rfl)
-    (fun _ w ↦ orbitTorusConstLoop_apply _ _ w) one_pos one_pos 0 e he₁' he₂' χ
+    (fun _ w ↦ orbitTorusConstLoop_apply _ _ w) hq one_pos j e he₁ he₂' χ
   have key := torusTwistSign_eq_orbitTorusTwistSign_of_isPreconnected A (E := ℝ × ℝ)
     (S := fun x _ ↦ orbitTorusConstLoop x.1 x.2) (ν := fun x _ ↦ (x.1 : ℂ))
     (μ := fun x _ ↦ (x.2 : ℂ))
     (fun _ ↦ contMDiff_const) (fun _ ↦ contMDiff_const) hp hp_top hℓ hd
     (fun x _ ↦ inner_orbitTorusConstLoop x.1 x.2) (fun _ ↦ contDiff_const) (fun _ _ ↦ rfl)
-    (fun x _ w ↦ orbitTorusConstLoop_apply x.1 x.2 w) (fun x y τ _ ↦ hSaff x y τ) one_pos one_pos 0
-    e he₁' he₂' χ
+    (fun x _ w ↦ orbitTorusConstLoop_apply x.1 x.2 w) (fun x y τ _ ↦ hSaff x y τ) hq one_pos j
+    e he₁ he₂' χ
     (isOpen_setOf_orbitTorusTwistSign_constLoopReturn_ne_zero d (χ.comp e.toAddMonoidHom))
     (isPreconnected_range hfcont) hsU (fun x hx ↦ by rwa [pow_one]) (Set.mem_range_self 0)
     ⟨c, hfc⟩ h₀
@@ -1016,12 +1033,13 @@ return map of the constant loop `S(t) = 2 (a + c conj)` is the twisted determina
 `a₀ = min c (π / (4 d))`, to `(a, c)` consists of hyperbolic loops except at its end. -/
 private theorem torusTwistSign_const_eq_orbitTorusTwistSign_of_abs_le {a c : ℝ} (hac : |a| ≤ c)
     (hc : 0 < c) (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d)
-    (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I) (χ : Λ →+ ZMod 2)
+    (hq : 0 < q) (he₁ : (e (1, 0) : ℂ) = q * ℓ)
+    (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I) (χ : Λ →+ ZMod 2)
     (hne : orbitTorusTwistSign (constLoopReturn a c d) (χ.comp e.toAddMonoidHom) ≠ 0) :
     torusTwistSign A (ν := fun _ ↦ (a : ℂ)) (μ := fun _ ↦ (c : ℂ)) contMDiff_const
         contMDiff_const hp hp_top χ =
       orbitTorusTwistSign (constLoopReturn a c d) (χ.comp e.toAddMonoidHom) := by
-  obtain ⟨he₁', he₂'⟩ := coe_addEquiv_eq_cover he₁ he₂
+  have he₂' := coe_addEquiv_eq_cover he₂
   set a₀ := min c (Real.pi / (4 * d))
   have ha₀0 : 0 < a₀ := lt_min hc (by positivity)
   have ha₀c : a₀ ≤ c := min_le_left _ _
@@ -1030,7 +1048,7 @@ private theorem torusTwistSign_const_eq_orbitTorusTwistSign_of_abs_le {a c : ℝ
     rw [div_mul_eq_mul_div, mul_div_mul_right _ _ hd.ne'] at h
     nlinarith [Real.pi_pos]
   have hmodel := torusTwistSign_const_eq_orbitTorusTwistSign_of_lt A ha₀0 (by linarith) hp hp_top hℓ
-    hd ha₀d he₁ he₂ (S := fun _ ↦ orbitTorusConstLoop a₀ (2 * c))
+    hd ha₀d hq he₁ he₂ (S := fun _ ↦ orbitTorusConstLoop a₀ (2 * c))
     (fun _ w ↦ orbitTorusConstLoop_apply a₀ (2 * c) w) χ
   -- Along the segment the prescribed signs do not vanish: before its end the segment is
   -- hyperbolic, `|a₀ + τ (a - a₀)| ≤ c < (2 - τ) c`.
@@ -1054,19 +1072,21 @@ private theorem torusTwistSign_const_eq_orbitTorusTwistSign_of_abs_le {a c : ℝ
     (fun _ w ↦ orbitTorusConstLoop_apply _ _ w)
     (fun _ ↦ inner_orbitTorusConstLoop a c) contDiff_const (fun _ ↦ rfl)
     (fun _ w ↦ orbitTorusConstLoop_apply a c w)
-    one_pos one_pos 0 e he₁' he₂' χ hseg (by rwa [pow_one])
+    hq one_pos j e he₁ he₂' χ hseg (by rwa [pow_one])
   rw [pow_one] at key
   exact key
 
 /-- **Every twisted sign of an orbit torus with a constant loop is the sign of its return map.** Let
-`ℂ ⧸ Λ` be the orbit torus with periods `ℓ > 0` and `d i`, `d > 0`, given by a basis `e` of `Λ`,
-and let `a`, `c` be real. For every sign character `χ`, the determinant sign of
+`ℂ ⧸ Λ` be a cover of the orbit torus turning once along the orbit, with periods `e (1, 0) = q ℓ`
+and `e (0, 1) = j ℓ + d i` for a basis `e` of `Λ`, `q > 0`, `ℓ > 0` and `d > 0`, and let `a`, `c`
+be real. For every sign character `χ`, the determinant sign of
 `∂bar + a + c conj` twisted by `χ` is the sign `TauCeti.orbitTorusTwistSign P (χ ∘ e)` prescribed
 by the return map `P` of the constant loop `S(t) = 2 (a + c conj)`: both vanish at the degenerate
 loops, and otherwise the label of the orbit torus, elliptic of any rotation number or positive
 hyperbolic, is the label its return map prescribes. -/
 theorem torusTwistSign_const_eq_orbitTorusTwistSign {a c : ℝ} (hp : 1 < p) (hp_top : p ≠ ⊤)
-    (hℓ : 0 < ℓ) (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I)
+    (hℓ : 0 < ℓ) (hd : 0 < d) (hq : 0 < q) (he₁ : (e (1, 0) : ℂ) = q * ℓ)
+    (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I)
     {S : ℝ → ℂ →L[ℝ] ℂ} (hS : ∀ t w, S t w = 2 * ((a : ℂ) * w + (c : ℂ) * conj w))
     (χ : Λ →+ ZMod 2) :
     torusTwistSign A (ν := fun _ ↦ (a : ℂ)) (μ := fun _ ↦ (c : ℂ)) contMDiff_const
@@ -1080,17 +1100,17 @@ theorem torusTwistSign_const_eq_orbitTorusTwistSign {a c : ℝ} (hp : 1 < p) (hp
   subst hSc
   beta_reduce
   rw [← constLoopReturn_def]
-  obtain ⟨he₁', he₂'⟩ := coe_addEquiv_eq_cover he₁ he₂
+  have he₂' := coe_addEquiv_eq_cover he₂
   -- Where the prescribed sign vanishes, so does the twisted sign.
   by_cases h₀ : orbitTorusTwistSign (constLoopReturn a c d) (χ.comp e.toAddMonoidHom) = 0
   · rw [h₀]
     exact (torusTwistSign_eq_zero_iff_orbitTorusTwistSign_eq_zero A contMDiff_const
       contMDiff_const hp hp_top hℓ hd (fun _ ↦ inner_orbitTorusConstLoop a c) contDiff_const
       (fun _ ↦ rfl)
-      (fun _ w ↦ orbitTorusConstLoop_apply a c w) one_pos one_pos 0 e he₁' he₂' χ).2
+      (fun _ w ↦ orbitTorusConstLoop_apply a c w) hq one_pos j e he₁ he₂' χ).2
       (by simpa only [pow_one, constLoopReturn_def] using h₀)
   rcases lt_or_ge (c ^ 2) (a ^ 2) with hca | hca
-  · exact torusTwistSign_const_eq_orbitTorusTwistSign_of_sq_lt A hca hp hp_top hℓ hd he₁ he₂ χ h₀
+  · exact torusTwistSign_const_eq_orbitTorusTwistSign_of_sq_lt A hca hp hp_top hℓ hd hq he₁ he₂ χ h₀
   rcases lt_trichotomy c 0 with hc | rfl | hc
   · -- For `c < 0`, the constant `i` changes the trivialization from `-c` to `c`.
     have hsym := congrFun (orbitTorusTwistSign_constLoopReturn_eq_of_sq_sub_sq_eq (a := a) (c := c)
@@ -1099,7 +1119,7 @@ theorem torusTwistSign_const_eq_orbitTorusTwistSign {a c : ℝ} (hp : 1 < p) (hp
       (μ := fun _ ↦ ((-c : ℝ) : ℂ)) (μ' := fun _ ↦ (c : ℂ)) contMDiff_const contMDiff_const
       contMDiff_const (fun _ ↦ by push_cast; ring) hp hp_top, ← hsym]
     exact torusTwistSign_const_eq_orbitTorusTwistSign_of_abs_le A
-      (abs_le_of_sq_le_sq (by rwa [neg_sq]) (by linarith)) (neg_pos.2 hc) hp hp_top hℓ hd he₁
+      (abs_le_of_sq_le_sq (by rwa [neg_sq]) (by linarith)) (neg_pos.2 hc) hp hp_top hℓ hd hq he₁
       he₂ χ (by rwa [hsym])
   · -- For `c = 0` also `a = 0`, and the loop is complex linear.
     obtain rfl : a = 0 := pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm (by simpa using hca)
@@ -1108,15 +1128,16 @@ theorem torusTwistSign_const_eq_orbitTorusTwistSign {a c : ℝ} (hp : 1 < p) (hp
       (ν := fun _ ↦ ((0 : ℝ) : ℂ)) (μ := fun _ ↦ ((0 : ℝ) : ℂ)) contMDiff_const contMDiff_const
       (fun _ ↦ Complex.ofReal_zero) hp hp_top hℓ hd (fun _ ↦ inner_orbitTorusConstLoop 0 0)
       contDiff_const
-      (fun _ ↦ rfl) (fun _ w ↦ orbitTorusConstLoop_apply 0 0 w) one_pos one_pos 0 e he₁' he₂' χ
+      (fun _ ↦ rfl) (fun _ w ↦ orbitTorusConstLoop_apply 0 0 w) hq one_pos j e he₁ he₂' χ
     rw [pow_one, ← constLoopReturn_def] at key
     exact key
   · exact torusTwistSign_const_eq_orbitTorusTwistSign_of_abs_le A (abs_le_of_sq_le_sq hca hc.le) hc
-      hp hp_top hℓ hd he₁ he₂ χ h₀
+      hp hp_top hℓ hd hq he₁ he₂ χ h₀
 
 /-- **Every twisted sign of a constant loop in a rotating frame is the sign of its return map.**
-Let `ℂ ⧸ Λ` be the orbit torus with periods `ℓ > 0` and `d i`, `d > 0`, given by a basis `e` of
-`Λ`, let `a`, `b` be real, and let `k` be an integer. Consider the loop
+Let `ℂ ⧸ Λ` be a cover of the orbit torus turning once along the orbit, with periods
+`e (1, 0) = q ℓ` and `e (0, 1) = j ℓ + d i` for a basis `e` of `Λ`, `q > 0`, `ℓ > 0` and
+`d > 0`, let `a`, `b` be real, and let `k` be an integer. Consider the loop
 
 `S(t) w = 2 ((a + k π / (2 d)) w + b e^(2 k π i t / d) conj w)`,
 
@@ -1130,8 +1151,8 @@ hyperbolic orbit torus, and `(+, 1)` for odd `k`, a negative hyperbolic one. For
 `TauCeti.torusTwistSign_const_eq_orbitTorusTwistSign`, from which the general case follows by
 `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_rotate`. -/
 theorem torusTwistSign_const_mul_phase_eq_orbitTorusTwistSign (k : ℤ) {a b : ℝ} (hp : 1 < p)
-    (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d) (he₁ : (e (1, 0) : ℂ) = ℓ)
-    (he₂ : (e (0, 1) : ℂ) = d * I) {μ : ℂ ⧸ Λ → ℂ} (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
+    (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d) (hq : 0 < q) (he₁ : (e (1, 0) : ℂ) = q * ℓ)
+    (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I) {μ : ℂ ⧸ Λ → ℂ} (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
     (hμb : ∀ z : ℂ, μ z = b * cexp (2 * k * Real.pi * I * z.im / d)) {S : ℝ → ℂ →L[ℝ] ℂ}
     (hS : ∀ t w, S t w = 2 * (((a + k * Real.pi / (2 * d) : ℝ) : ℂ) * w +
       b * cexp (2 * k * Real.pi * I * t / d) * conj w))
@@ -1144,23 +1165,24 @@ theorem torusTwistSign_const_mul_phase_eq_orbitTorusTwistSign (k : ℤ) {a b : �
   have hSc : S = orbitTorusRotatingLoop k a b d :=
     funext fun t ↦ ContinuousLinearMap.ext fun w ↦
       (hS t w).trans (orbitTorusRotatingLoop_apply k a b d t w).symm
-  -- The orbit torus is its own cover with `q = n = 1` and `a = 0`.
+  -- The cover turns once along the orbit.
   have h := torusTwistSign_eq_orbitTorusTwistSign_of_rotate A (ν := fun _ ↦ (a : ℂ))
-    (μ := fun _ ↦ (b : ℂ)) contMDiff_const contMDiff_const hp hp_top hd.ne' (q := 1) (n := 1) 0
-    e (by rw [he₁, Nat.cast_one, one_mul]) (by rw [he₂]; push_cast; ring) k
+    (μ := fun _ ↦ (b : ℂ)) contMDiff_const contMDiff_const hp hp_top hd.ne' (q := q) (n := 1) j
+    e he₁ (coe_addEquiv_eq_cover he₂) k
     (ν' := fun _ ↦ ((a + k * Real.pi / (2 * d) : ℝ) : ℂ)) contMDiff_const hμ
     (fun _ ↦ by push_cast; ring) hμb (S := fun _ ↦ orbitTorusConstLoop a b) (S' := S) (χ := χ)
     continuous_const (hSc ▸ continuous_orbitTorusRotatingLoop k a b d)
     (fun _ w ↦ orbitTorusConstLoop_apply a b w) (fun z w ↦ by rw [hS, hμb, mul_assoc])
     (by
       rw [pow_one]
-      exact torusTwistSign_const_eq_orbitTorusTwistSign A hp hp_top hℓ hd he₁ he₂
+      exact torusTwistSign_const_eq_orbitTorusTwistSign A hp hp_top hℓ hd hq he₁ he₂
         (fun _ w ↦ orbitTorusConstLoop_apply a b w) _)
   rwa [pow_one] at h
 
 /-- **The determinant sign of a negative hyperbolic orbit torus twisted along the orbit is `-1`.**
-Let `ℂ ⧸ Λ` be the orbit torus with periods `ℓ > 0` and `d i`, `d > 0`, given by a basis `e` of
-`Λ`, let `0 < a < b` with `a d < π`, and let `k` be odd. The normal operator
+Let `ℂ ⧸ Λ` be a cover of the orbit torus turning once along the orbit, with periods
+`e (1, 0) = q ℓ` and `e (0, 1) = j ℓ + d i` for a basis `e` of `Λ`, `q > 0`, `ℓ > 0` and
+`d > 0`, let `0 < a < b` with `a d < π`, and let `k` be odd. The normal operator
 `∂bar + (a + k π / (2 d)) + μ conj` with `μ(z) = b e^(2 k π i Im z / d)` is the orbit-torus
 operator of the loop `S(t) w = 2 ((a + k π / (2 d)) w + b e^(2 k π i t / d) conj w)`, whose return
 map is negative hyperbolic (`TauCeti.torusTwistSign_const_mul_phase_eq_orbitTorusTwistSign`).
@@ -1169,7 +1191,8 @@ Twisted by a sign character `χ` trivial on the circle `e (1, 0)` and nontrivial
 `∂bar + a + b conj` (`TauCeti.torusTwistSign_zero_const_eq_neg_one`). -/
 theorem torusTwistSign_const_mul_phase_eq_neg_one {k : ℤ} (hk : Odd k) {a b : ℝ} (ha : 0 < a)
     (hab : a < b) (hp : 1 < p) (hp_top : p ≠ ⊤) (hℓ : 0 < ℓ) (hd : 0 < d)
-    (had : a * d < Real.pi) (he₁ : (e (1, 0) : ℂ) = ℓ) (he₂ : (e (0, 1) : ℂ) = d * I)
+    (had : a * d < Real.pi) (hq : 0 < q) (he₁ : (e (1, 0) : ℂ) = q * ℓ)
+    (he₂ : (e (0, 1) : ℂ) = j * ℓ + d * I)
     {μ : ℂ ⧸ Λ → ℂ} (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
     (hμb : ∀ z : ℂ, μ z = b * cexp (2 * k * Real.pi * I * z.im / d)) {χ : Λ →+ ZMod 2}
     (hχ₁ : χ (e (1, 0)) = 0) (hχ₂ : χ (e (0, 1)) ≠ 0) :
@@ -1187,10 +1210,10 @@ theorem torusTwistSign_const_mul_phase_eq_neg_one {k : ℤ} (hk : Odd k) {a b : 
       (by simp [hχ₁, prodIntAddMonoidHomEquiv_apply])
       (by simp [hχ₂', prodIntAddMonoidHomEquiv_apply, CharTwo.add_self_eq_zero])
   rw [torusTwistSign_eq_torusTwistSign_add_zsmul A (ν := fun _ ↦ (a : ℂ))
-      (μ := fun _ ↦ (b : ℂ)) contMDiff_const contMDiff_const hp hp_top hd.ne' (q := 1) (n := 1)
-      0 e (by rw [he₁, Nat.cast_one, one_mul]) (by rw [he₂]; push_cast; ring) _
+      (μ := fun _ ↦ (b : ℂ)) contMDiff_const contMDiff_const hp hp_top hd.ne' (q := q) (n := 1)
+      j e he₁ (coe_addEquiv_eq_cover he₂) _
       contMDiff_const hμ (fun _ ↦ by push_cast; ring) hμb, h0,
-    torusTwistSign_zero_const_eq_neg_one A ha hab hp hp_top hℓ hd had he₁ he₂]
+    torusTwistSign_zero_const_eq_neg_one A ha hab hp hp_top hℓ hd had hq he₁ he₂]
 
 end Model
 

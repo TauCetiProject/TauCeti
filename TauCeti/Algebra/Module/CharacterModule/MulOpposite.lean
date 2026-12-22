@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.Algebra.Module.Projective
 
 import TauCeti.Algebra.Module.CharacterModule.Range
+import TauCeti.Logic.Small.Opposite
 
 /-!
 # The character module of a left module over a noncommutative ring
@@ -237,7 +238,6 @@ theorem projective_of_injective [Small.{v} A] [Module.FinitePresentation A M]
     [Module.Injective Aᵐᵒᵖ (CharacterModule M)] : Module.Projective A M := by
   obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' A M
   have hex := LinearMap.exact_subtype_ker_map f
-  have : Small.{v} Aᵐᵒᵖ := small_of_injective MulOpposite.unop_injective
   obtain ⟨ρ, hρ⟩ := Module.Injective.extension_property Aᵐᵒᵖ (CharacterModule M) _ _ (opDual f)
     (opDual_injective_of_surjective f hf) LinearMap.id
   have hdual := (Function.Exact.split_tfae' (exact_opDual hex)).out 2 1

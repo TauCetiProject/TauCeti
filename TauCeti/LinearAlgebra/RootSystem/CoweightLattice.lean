@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
 public import Mathlib.LinearAlgebra.RootSystem.IsValuedIn
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+import TauCeti.LinearAlgebra.Dual.Basic
 
 /-!
 # The coweight lattice and the coroot lattice of a root datum
@@ -150,17 +151,14 @@ theorem corootSpan_map_toDualRootSpan :
 torsion. -/
 theorem toDualRootSpan_injective (hM : IsTorsion R (M ⧸ P.rootSpan R)) :
     Function.Injective P.toDualRootSpan := by
-  refine (injective_iff_map_eq_zero _).2 fun y hy ↦
-    (injective_iff_map_eq_zero _).1 (LinearMap.IsPerfPair.bijective_right P.toLinearMap).1 y ?_
-  -- A coweight vanishing on the roots vanishes on a multiple of each `x`, hence on `x`.
-  ext x
+  rw [toDualRootSpan, ← Submodule.dualRestrict_def, LinearMap.coe_comp]
+  refine Function.Injective.comp
+    ((P.rootSpan R).dualRestrict_injective_of_forall_exists_smul_mem ?_)
+    (LinearMap.IsPerfPair.bijective_right P.toLinearMap).1
+  intro x
   obtain ⟨a, ha⟩ := @hM (Submodule.Quotient.mk x)
-  have hax : a • x ∈ P.rootSpan R :=
-    (Submodule.Quotient.mk_eq_zero _).1 (by rwa [Submodule.Quotient.mk_smul])
-  have := congr($hy ⟨_, hax⟩)
-  simp only [toDualRootSpan_apply, Submonoid.smul_def, map_smul, LinearMap.smul_apply,
-    smul_eq_mul, LinearMap.zero_apply] at this
-  simpa using (mul_left_mem_nonZeroDivisors_eq_zero_iff a.prop).1 this
+  refine ⟨a.val, (isRegular_iff_mem_nonZeroDivisors.mpr a.property).left, ?_⟩
+  exact (Submodule.Quotient.mk_eq_zero _).1 (by rwa [Submodule.Quotient.mk_smul])
 
 /-- **The coroot lattice has torsion cokernel in the dual of the root span**, when `M` is finitely
 generated and the roots and the coroots span `M` and `N` up to torsion. -/

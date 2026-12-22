@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Scheme.DualNumber.Sections
 public import TauCeti.AlgebraicGeometry.Scheme.RegularUnits
+public import TauCeti.CategoryTheory.Sites.AbelianSheafToGrpSheaf
 public import Mathlib.Topology.Sheaves.Abelian
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import TauCeti.Topology.Sheaves.Cohomology.Instances
@@ -20,6 +21,8 @@ import Mathlib.Topology.Sheaves.SheafCondition.Sites
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 import TauCeti.Algebra.Group.Subgroup.Prod
 import TauCeti.CategoryTheory.Sites.TopologicalBasis
+import TauCeti.AlgebraicGeometry.Modules.Unit
+import TauCeti.AlgebraicGeometry.Modules.Sections
 
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
@@ -30,6 +33,9 @@ The pushforward of the unit sheaf splits into the original unit sheaf and the
 additive structure sheaf. The affine-open splittings extend to the whole Zariski
 site, and the kernel of reduction on the cohomology of the pushed-forward unit
 sheaf is the cohomology of the additive structure sheaf.
+The additive projection `infinitesimalUnitsProjection` is a morphism of sheaves of groups.
+Its defining composite is `infinitesimalUnitsProjection_def`, and its value on sections is
+`infinitesimalUnitsProjection_app`.
 -/
 
 public section
@@ -268,6 +274,117 @@ theorem dualNumberUnitsSheafIso_hom_snd_app (U : X.affineOpens)
   have h := congrArg Prod.snd (dualNumberUnitsPresheafIso_hom_app H U v)
   rw [X.unitsAndAdditiveStructurePresheafObjAddEquiv_snd] at h
   exact h
+
+/-- On a quasi-compact, quasi-separated open, the second sheaf projection is the additive
+coordinate of the sectionwise unit splitting. -/
+theorem dualNumberUnitsSheafIso_hom_snd_app_of_isCompact_of_isQuasiSeparated
+    (U : X.Opens) (hU : IsCompact (U : Set X)) (hU' : IsQuasiSeparated (U : Set X))
+    (v : Additive (Γ(Y, g ⁻¹ᵁ U))ˣ) :
+    ((dualNumberUnitsSheafIso H).hom ≫ prod.snd).hom.app (op U) v =
+      (dualNumberSectionUnitsMulEquiv H hU hU' v.toMul).2.toAdd := by
+  let ψ := ((dualNumberUnitsSheafIso H).hom ≫ prod.snd).hom
+  let s : Γ(X, U) := ψ.app (op U) v
+  let t : Γ(X, U) := (dualNumberSectionUnitsMulEquiv H hU hU' v.toMul).2.toAdd
+  -- Regard both additive sections as sections of the structure sheaf module.
+  change s = t
+  apply Scheme.Modules.sections_ext_of_isAffineOpen (M := Scheme.Modules.unit X) (V := U)
+  intro V hV hVU
+  let i : V ⟶ U := homOfLE hVU
+  rw [Scheme.Modules.presheaf_unit_map_apply i s, Scheme.Modules.presheaf_unit_map_apply i t]
+  let w := Units.map (Y.presheaf.map ((Opens.map g.base).map i).op).hom.toMonoidHom v.toMul
+  have hψ : X.additiveStructureSheaf.obj.map i.op (ψ.app (op U) v) =
+      ψ.app (op V) ((thickeningUnits g).obj.map i.op v) :=
+    (ConcreteCategory.congr_hom (ψ.naturality i.op) v).symm
+  have hu : (thickeningUnits g).obj.map i.op v = Additive.ofMul w :=
+    Sheaf.additiveUnitsFunctor_obj_map_apply (Opens.grothendieckTopology Y) Y.sheaf
+      ((Opens.map g.base).map i).op v
+  have ha : X.additiveStructureSheaf.obj.map i.op (ψ.app (op U) v) =
+      X.presheaf.map i.op (ψ.app (op U) v) :=
+    Scheme.Modules.presheaf_unit_map_apply i _
+  rw [ha, hu] at hψ
+  exact hψ.trans ((dualNumberUnitsSheafIso_hom_snd_app H ⟨V, hV⟩ (.ofMul w)).trans
+    (congrArg (fun p ↦ p.2.toAdd)
+      (dualNumberSectionUnitsMulEquiv_naturality H hU hU' i
+        hV.isCompact hV.isQuasiSeparated v.toMul)))
+
+/-- For a unit relating two first-order local equations on a quasi-compact,
+quasi-separated open, the infinitesimal projection
+of the sheaf of units satisfies the difference identity after clearing denominators. -/
+theorem dualNumberUnitsSheafIso_hom_snd_app_of_mul_eq
+    (U : X.Opens) (hU : IsCompact (U : Set X)) (hU' : IsQuasiSeparated (U : Set X))
+    {a b s t : Γ(X, U)} (v : (Γ(Y, g ⁻¹ᵁ U))ˣ)
+    (hv : (v : Γ(Y, g ⁻¹ᵁ U)) *
+      (dualNumberSectionsEquiv H hU hU').symm
+        (inl t - inr a) =
+      (dualNumberSectionsEquiv H hU hU').symm
+        (inl s - inr b)) :
+    -- The additive structure sheaf has the same section type as the section ring.
+    s * t * (show Γ(X, U) from
+      ((dualNumberUnitsSheafIso H).hom ≫ prod.snd).hom.app (op U)
+        (Additive.ofMul v)) = a * s - b * t := by
+  let e := dualNumberSectionsEquiv H hU hU'
+  have hw : (Units.mapEquiv e.toMulEquiv v : DualNumber Γ(X, U)) *
+      (inl t - inr a) = inl s - inr b := by
+    simpa [e, map_mul] using congrArg e hv
+  refine (congrArg (fun c : Γ(X, U) ↦ s * t * c)
+    (dualNumberUnitsSheafIso_hom_snd_app_of_isCompact_of_isQuasiSeparated H U hU hU'
+      (Additive.ofMul v))).trans ?_
+  rw [toMul_ofMul, dualNumberSectionUnitsMulEquiv_snd, toAdd_ofAdd]
+  have h := (Units.mapEquiv e.toMulEquiv v).dualNumber_snd_mul_fst_inv_of_mul_eq hw
+  have hcoe (z : (Γ(Y, g ⁻¹ᵁ U))ˣ) :
+      (Units.mapEquiv e.toMulEquiv z : DualNumber Γ(X, U)) = e z :=
+    Units.coe_mapEquiv e.toMulEquiv z
+  rw [← map_inv, hcoe, hcoe] at h
+  exact h
+
+/-- The additive projection of the split unit sheaf, viewed as a map of sheaves of groups. -/
+def infinitesimalUnitsProjection :
+    ((Opens.map g.base).sheafPushforwardContinuous GrpCat
+      (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y)).obj
+      ((abelianSheafToGrpSheaf (Opens.grothendieckTopology Y)).obj Y.regularUnitSheaf) ⟶
+    (abelianSheafToGrpSheaf (Opens.grothendieckTopology X)).obj X.additiveStructureSheaf :=
+  (abelianSheafToGrpSheafPushforwardIso (Opens.grothendieckTopology X)
+    (Opens.grothendieckTopology Y) (Opens.map g.base)).inv.app Y.regularUnitSheaf ≫
+    (abelianSheafToGrpSheaf (Opens.grothendieckTopology X)).map
+      ((dualNumberUnitsSheafIso H).hom ≫ prod.snd)
+
+/-- The additive projection is the inverse pushforward comparison followed by the
+additive component of the unit splitting mapped to group sheaves. -/
+theorem infinitesimalUnitsProjection_def :
+    infinitesimalUnitsProjection H =
+      (abelianSheafToGrpSheafPushforwardIso (Opens.grothendieckTopology X)
+        (Opens.grothendieckTopology Y) (Opens.map g.base)).inv.app Y.regularUnitSheaf ≫
+      (abelianSheafToGrpSheaf (Opens.grothendieckTopology X)).map
+        ((dualNumberUnitsSheafIso H).hom ≫ prod.snd) :=
+  (rfl)
+
+/-- On sections, the projection is the additive component of the split unit sheaf. -/
+@[simp]
+theorem infinitesimalUnitsProjection_app (U : X.Opens)
+    (a : Y.regularUnitSheaf.obj.obj (op (g ⁻¹ᵁ U))) :
+    -- Normalize the section types of the composed functors for simplification.
+    dsimp% only [sheafCompose_obj_obj, Functor.comp_obj]
+      ((infinitesimalUnitsProjection H).hom.app (op U)).hom
+      (abelianSheafToGrpSheafObjEquiv Y.regularUnitSheaf
+        (op (g ⁻¹ᵁ U)) (.ofAdd a)) =
+      abelianSheafToGrpSheafObjEquiv X.additiveStructureSheaf (op U)
+        (.ofAdd (((dualNumberUnitsSheafIso H).hom ≫ prod.snd).hom.app (op U) a)) := by
+  let J := Opens.grothendieckTopology X
+  let K := Opens.grothendieckTopology Y
+  let F := Opens.map g.base
+  let φ := (dualNumberUnitsSheafIso H).hom ≫ prod.snd
+  let E := (abelianSheafToGrpSheafPushforwardIso J K F).app Y.regularUnitSheaf
+  let b := Multiplicative.ofAdd a
+  let z := abelianSheafToGrpSheafObjEquiv ((F.sheafPushforwardContinuous _ J K).obj
+    Y.regularUnitSheaf) (op U) b
+  let m := ((abelianSheafToGrpSheaf J).map φ).hom.app (op U)
+  let c := abelianSheafToGrpSheafObjEquiv Y.regularUnitSheaf (F.op.obj (op U)) b
+  rw [infinitesimalUnitsProjection_def, ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app]
+  calc
+    (E.inv.hom.app (op U) ≫ m) c = m (E.inv.hom.app (op U) c) := GrpCat.comp_apply _ _ _
+    _ = m z :=
+      congrArg m (abelianSheafToGrpSheafPushforwardIso_inv_app_hom_app J K F _ _ _)
+    _ = _ := abelianSheafToGrpSheaf_map_hom_app_abelianSheafToGrpSheafObjEquiv φ (op U) b
 
 /-- Reduction of units of the thickening to the scalar units on the original scheme. -/
 def dualNumberUnitsSheafReduction :
