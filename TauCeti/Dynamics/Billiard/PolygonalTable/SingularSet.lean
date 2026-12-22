@@ -38,12 +38,12 @@ of its trajectory is a vertex.
   trajectory is defined for all times `t ≥ 0` in both directions.
 * `TauCeti.PolygonalTable.measurableSet_singularSet`: the singular set is Borel.
 * `TauCeti.PolygonalTable.liouville_singularSet_eq_zero`: **the singular set is `μ_P`-null.** A
-  state with interior position whose trajectory reaches the vertex `c` lies on the line in its own
-  direction through `g⁻¹ c`, for one of the countably many elements `g` of the unfolding group
-  (`TauCeti.PolygonalTable.unfoldingGroup`); for a fixed direction these are countably many lines,
-  so Fubini's theorem applies.
+  state with interior position whose trajectory reaches a vertex lies on the line in its own
+  direction through `g⁻¹ c`, for some vertex `c` (the first one reached) and one of the countably
+  many elements `g` of the unfolding group (`TauCeti.PolygonalTable.unfoldingGroup`); for a fixed
+  direction these are countably many lines, so Fubini's theorem applies.
 * `TauCeti.PolygonalTable.mk_trajectory_notMem_singularSet`: the complement of the singular set is
-  invariant under trajectories.
+  invariant under trajectories at times `t ≥ 0`.
 
 ## References
 
@@ -167,8 +167,9 @@ theorem mk_notMem_singularSet_iff {p : T.carrier × Circle} (hp : T.PointsInward
     inwardFlip_def]
 
 /-- **The complement of the singular set is invariant under trajectories.** If an inward state
-represents a state outside the singular set, then so do all states of its trajectory. The backward
-trajectory is covered by `TauCeti.PolygonalTable.flip_mem_singularSet_iff`. -/
+represents a state outside the singular set, then so do all states of its trajectory at times
+`t ≥ 0`. The backward trajectory is covered by `TauCeti.PolygonalTable.flip_mem_singularSet_iff`.
+-/
 theorem mk_trajectory_notMem_singularSet {p : T.carrier × Circle} (hp : T.PointsInward p.1 p.2)
     (h : PhaseSpace.mk p ∉ T.singularSet) {t : ℝ} (ht : 0 ≤ t)
     (hmem : (T.trajectory ((p.1 : ℂ), p.2) t).1 ∈ T.carrier) :
@@ -198,8 +199,9 @@ theorem measurableSet_singularSet : MeasurableSet T.singularSet :=
   T.measurableSet_forwardSingularSet.union
     (PhaseSpace.measurable_flip T.measurableSet_forwardSingularSet)
 
-/-- If the trajectory of an inward state reaches a vertex `c` after the start, then the state lies
-on the line in its own direction through `g⁻¹ c`, for an element `g` of the unfolding group. -/
+/-- If the trajectory of an inward state reaches a vertex after the start, then for some vertex `c`
+(the first one reached) and some element `g` of the unfolding group, the state lies on the line in
+its own direction through `g⁻¹ c`. -/
 theorem PointsInward.exists_im_conj_mul_eq_zero {q : ℂ × Circle} (h : T.PointsInward q.1 q.2)
     {n : ℕ} (hn : (T.collisionState q (n + 1)).1 ∈ T.vertexSet) :
     ∃ g ∈ T.unfoldingGroup, ∃ c ∈ T.vertexSet, (conj (q.2 : ℂ) * (q.1 - g.symm c)).im = 0 := by

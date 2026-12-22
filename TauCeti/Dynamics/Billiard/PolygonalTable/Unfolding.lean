@@ -29,8 +29,8 @@ group with linear part `g₀`
 next collision point is `g (x + T_{n+1} v)`, even if it is a vertex
 (`TauCeti.PolygonalTable.PointsInward.exists_mem_unfoldingGroup_collisionState_succ`).
 
-So a state whose trajectory reaches a vertex `c` lies on a line, in its own direction, through one
-of the countably many points `g⁻¹ c`.
+So a state whose trajectory reaches a vertex lies on a line, in its own direction, through one of
+the countably many points `g⁻¹ c`, where `c` is the first vertex reached.
 
 ## References
 
