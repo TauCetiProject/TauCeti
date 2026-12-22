@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Basic
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar.FiniteProduct
 import TauCeti.Topology.Algebra.Star.SkewAdjoint
 
 /-!
@@ -83,25 +85,17 @@ theorem HermitianPlace.map_smul_volume_prod_ν [ContinuousStar A] [T2Space A]
     ((volume : Measure ({i : BesselIndex ϱ κ // (a : ℕ) + 1 ≤ splitFloor i} → A)).prod P.ν).map
         (Prod.map (u • ·) hu.mulSkewAdjoint) =
       (floorModulus ϱ κ a u)⁻¹ • (volume : Measure _).prod P.ν := by
-  classical
   have := P.isAddHaarMeasure_volume
   have := P.sigmaFinite_volume
   have h_card : Fintype.card {i : BesselIndex ϱ κ // (a : ℕ) + 1 ≤ splitFloor i} =
       Fintype.card κ + 1 + 2 * (ϱ - (a + 1)) := by
     rw [card_subtype_le_splitFloor a.is_lt]
     simp
-  -- on the vectors, multiplication by `u` is the matrix `u • 1`, of determinant `u ^ r`
+  -- each of the `r` entries of a vector contributes `|u|`
   have h_vec : (volume : Measure ({i : BesselIndex ϱ κ // (a : ℕ) + 1 ≤ splitFloor i} → A)).map
       (u • ·) = (distribHaarChar A u ^ (Fintype.card κ + 1 + 2 * (ϱ - (a + 1))))⁻¹ • volume := by
-    have h := P.map_mulVec_volume
-      ((u : A) • (1 : Matrix {i : BesselIndex ϱ κ // (a : ℕ) + 1 ≤ splitFloor i} _ A))
-      (u ^ (Fintype.card κ + 1 + 2 * (ϱ - (a + 1)))) (by
-        rw [det_smul, det_one, mul_one, h_card, Units.val_pow_eq_pow_val])
-    rw [map_pow] at h
-    rw [← h]
-    congr 1
-    ext v : 1
-    simp [smul_mulVec, Units.smul_def]
+    rw [Measure.map_smul_eq_inv_distribHaarChar_smul, distribHaarChar_pi, Finset.prod_const,
+      Finset.card_univ, h_card]
   have h_mod : ((distribHaarChar A u ^ (Fintype.card κ + 1 + 2 * (ϱ - (a + 1))))⁻¹ *
       distribHaarChar A u ^ (-(1 / 2 : ℝ)) : ℝ≥0) = (floorModulus ϱ κ a u)⁻¹ := by
     rw [floorModulus_apply, NNReal.rpow_add distribHaarChar_pos.ne', NNReal.rpow_natCast,
