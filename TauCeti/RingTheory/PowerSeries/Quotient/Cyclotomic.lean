@@ -34,10 +34,10 @@ integer is a unit in the quotient.
 * `TauCeti.CyclotomicQuotient.associated_mk_X_pow_totient`: in `O⟦X⟧ ⧸ (Φ_{p ^ (n + 1)}(1 + X))`,
   the class of `X ^ φ(p ^ (n + 1))` is associated to `p`.
 * `TauCeti.CyclotomicQuotient.isPrime_span`, `TauCeti.CyclotomicQuotient.isDiscreteValuationRing`:
-  if `O` is a noetherian domain with `p ≠ 0` and `(p)` maximal, then `Φ_{p ^ (n + 1)}(1 + X)`
-  generates a prime ideal of `O⟦X⟧`, and the quotient is a discrete valuation ring with uniformizer
-  the class of `X`.
-* `TauCeti.CyclotomicQuotient.isMaximal_span`: under the same hypotheses, after inverting `X` the
+  if `O` is a noetherian domain with `p ≠ 0` and `(p)` prime, then `Φ_{p ^ (n + 1)}(1 + X)`
+  generates a prime ideal of `O⟦X⟧`; if moreover `(p)` is maximal, the quotient is a discrete
+  valuation ring with uniformizer the class of `X`.
+* `TauCeti.CyclotomicQuotient.isMaximal_span`: if `(p)` is maximal, after inverting `X` the
   factor `Φ_{p ^ (n + 1)}(1 + X)` generates a maximal ideal.
 * `TauCeti.CyclotomicQuotient.isCoprime_algebraMap`: after inverting `X`, distinct factors
   `Φ_{p ^ (i + 1)}(1 + X)` and `Φ_{p ^ (j + 1)}(1 + X)` are coprime.
@@ -53,7 +53,7 @@ The cyclotomic factor is written `((cyclotomic (p ^ (n + 1)) O).comp (X + 1) : O
 the polynomial `Φ_{p ^ (n + 1)}(X + 1)` in `O⟦X⟧`. Its constant coefficient is `p`, so the
 primality, discrete valuation ring and maximality statements are the cases of the general results
 of `TauCeti.RingTheory.PowerSeries.Quotient.DiscreteValuationRing` for a power series whose constant
-coefficient generates a maximal ideal; they need no Weierstrass preparation.
+coefficient generates a prime or maximal ideal; they need no Weierstrass preparation.
 
 Identifying the fields `S ⧸ (Φ_{p ^ (j + 1)}(1 + X))` for `O = ℤ` with the cyclotomic fields
 `ℚ_p(ζ_{p ^ (j + 1)})` is not done here.
@@ -80,7 +80,7 @@ variable {O : Type*} [CommRing O] (p : ℕ) [hp : Fact p.Prime]
 section PowerSeries
 
 /-- The constant coefficient of `Φ_{p ^ (n + 1)}(1 + X)` is `p`. -/
-theorem constantCoeff_cyclotomic_comp (n : ℕ) :
+theorem constantCoeff_cyclotomic_prime_pow_comp_X_add_one (n : ℕ) :
     PowerSeries.constantCoeff ((cyclotomic (p ^ (n + 1)) O).comp (X + 1) : O⟦X⟧) = p := by
   simp [Polynomial.constantCoeff_coe]
 
@@ -104,19 +104,22 @@ theorem associated_mk_X_pow_totient (n : ℕ) :
 variable [IsDomain O] [IsNoetherianRing O]
 
 /-- **`Φ_{p ^ (n + 1)}(1 + X)` generates a prime ideal of `O⟦X⟧`** when `O` is a noetherian
-domain in which `p` is nonzero and generates a maximal ideal, for instance `O = ℤ` or `O = ℤ_p`. -/
-theorem isPrime_span (hp0 : (p : O) ≠ 0) (hpm : (Ideal.span {(p : O)}).IsMaximal) (n : ℕ) :
+domain in which `p` is nonzero and generates a prime ideal, for instance `O = ℤ`, `O = ℤ_p` or
+`O = ℤ[Y]`. -/
+theorem isPrime_span (hp0 : (p : O) ≠ 0) (hpp : (Ideal.span {(p : O)}).IsPrime) (n : ℕ) :
     (Ideal.span {((cyclotomic (p ^ (n + 1)) O).comp (X + 1) : O⟦X⟧)}).IsPrime :=
-  PowerSeries.isPrime_span_singleton (constantCoeff_cyclotomic_comp p n) hp0 hpm
+  PowerSeries.isPrime_span_singleton (constantCoeff_cyclotomic_prime_pow_comp_X_add_one p n)
+    hp0 hpp
 
 /-- **`O⟦X⟧ ⧸ (Φ_{p ^ (n + 1)}(1 + X))` is a discrete valuation ring with uniformizer `X`**
 when `O` is a noetherian domain in which `p` is nonzero and generates a maximal ideal. -/
 theorem isDiscreteValuationRing (hp0 : (p : O) ≠ 0) (hpm : (Ideal.span {(p : O)}).IsMaximal)
     (n : ℕ) :
-    have := isPrime_span p hp0 hpm n
+    have := isPrime_span p hp0 hpm.isPrime n
     IsDiscreteValuationRing
       (O⟦X⟧ ⧸ Ideal.span {((cyclotomic (p ^ (n + 1)) O).comp (X + 1) : O⟦X⟧)}) :=
-  PowerSeries.isDiscreteValuationRing_quotient (constantCoeff_cyclotomic_comp p n) hp0 hpm
+  PowerSeries.isDiscreteValuationRing_quotient
+    (constantCoeff_cyclotomic_prime_pow_comp_X_add_one p n) hp0 hpm
 
 end PowerSeries
 
@@ -130,10 +133,11 @@ theorem isMaximal_span [IsDomain O] [IsNoetherianRing O] (hp0 : (p : O) ≠ 0)
     (hpm : (Ideal.span {(p : O)}).IsMaximal) (n : ℕ) :
     (Ideal.span {(algebraMap O⟦X⟧ S
       ((cyclotomic (p ^ (n + 1)) O).comp (X + 1) : O⟦X⟧))}).IsMaximal :=
-  PowerSeries.isMaximal_span_singleton_algebraMap (constantCoeff_cyclotomic_comp p n) hp0 hpm
+  PowerSeries.isMaximal_span_singleton_algebraMap
+    (constantCoeff_cyclotomic_prime_pow_comp_X_add_one p n) hp0 hpm
 
 /-- After inverting `X`, `p` becomes a unit modulo `Φ_{p ^ (n + 1)}(1 + X)`. -/
-theorem isUnit_mk_natCast (n : ℕ) :
+theorem isUnit_mk_natCast_prime (n : ℕ) :
     IsUnit (Ideal.Quotient.mk
       (Ideal.span {algebraMap O⟦X⟧ S ((cyclotomic (p ^ (n + 1)) O).comp (X + 1) : O⟦X⟧)})
       (p : S)) := by
@@ -161,7 +165,7 @@ theorem isCoprime_algebraMap {i j : ℕ} (hij : i ≠ j) :
   obtain ⟨c, d, hcd⟩ := hmem
   simp only [RingHom.comp_apply, coe_compRingHom_apply, coeToPowerSeries.ringHom_apply,
     map_natCast] at hcd
-  obtain ⟨y, hy⟩ := (isUnit_mk_natCast (O := O) (S := S) p i).exists_right_inv
+  obtain ⟨y, hy⟩ := (isUnit_mk_natCast_prime (O := O) (S := S) p i).exists_right_inv
   obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective y
   rw [← map_mul, ← map_one (Ideal.Quotient.mk _), Ideal.Quotient.eq,
     Ideal.mem_span_singleton'] at hy
@@ -218,9 +222,10 @@ theorem isUnit_mk_intCast (r : ℕ) {m : ℤ} (hm : m ≠ 0) :
   obtain ⟨m', hm', hpm'⟩ := (Int.finiteMultiplicity_iff.2
     ⟨by simpa using hp.out.ne_one, hm⟩).exists_eq_pow_mul_and_not_dvd (a := (p : ℤ))
   rw [hm', Int.cast_mul, Int.cast_pow, Int.cast_natCast, map_mul, map_pow]
-  refine ((isUnit_mk_natCast p j).pow _).mul ?_
+  refine ((isUnit_mk_natCast_prime p j).pow _).mul ?_
   -- `m'` is prime to `p`, so it is already a unit modulo `Φ_{p ^ (j + 1)}(1 + X)` in `ℤ⟦X⟧`.
-  have h := (PowerSeries.isUnit_mk_of_constantCoeff_notMem (constantCoeff_cyclotomic_comp p j)
+  have h := (PowerSeries.isUnit_mk_of_constantCoeff_notMem
+    (constantCoeff_cyclotomic_prime_pow_comp_X_add_one p j)
     (Int.ideal_span_isMaximal_of_prime p) (g := PowerSeries.C m')
     (by rwa [PowerSeries.constantCoeff_C, Ideal.mem_span_singleton])).map
     (Ideal.quotientMap _ (algebraMap ℤ⟦X⟧ S) (Ideal.span_le.2
