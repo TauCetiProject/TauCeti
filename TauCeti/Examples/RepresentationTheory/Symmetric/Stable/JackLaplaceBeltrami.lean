@@ -49,7 +49,7 @@ private theorem stableLaplaceBeltrami_p₁_sq (α : R) :
   have h : ∀ r, 2 ≤ r → skew R (psumOrZero R r) p₁ = 0 := fun r hr =>
     skew_psumOrZero_of_eq_zero_of_lt _ hr
   rw [sq, stableLaplaceBeltrami_mul α h h, stableLaplaceBeltrami_p₁]
-  simp [skew_psumOrZero_of_stablePsum]
+  simp
 
 /-- `J_(2) = p₁² + α p₂` is an eigenvector of `□(α)` with eigenvalue `α`. -/
 theorem stableLaplaceBeltrami_jack_two (α : R) :

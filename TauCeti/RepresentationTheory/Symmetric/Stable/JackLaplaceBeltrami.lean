@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.JackLaplaceBeltrami.Basi
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.Algebra.Algebra.NatCast
 import TauCeti.Algebra.BigOperators.Finset.Pairs
+import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.RepresentationTheory.Symmetric.Stable.PDeriv
 import TauCeti.RepresentationTheory.Symmetric.Stable.WeightedSkew
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Homogeneous
@@ -103,11 +104,8 @@ private theorem truncated_apply_eq_of_le (α : R) {N M : ℕ} (hNM : N ≤ M) {x
     (hx : ∀ r, N ≤ r → skew R (psumOrZero R r) x = 0) : truncated α M x = truncated α N x := by
   have h (u : ℕ → SymmetricFunction R) (hu : ∀ r ≥ N, u r = 0) :
       ∑ r ∈ range M, u r = ∑ r ∈ range N, u r := eventually_constant_sum hu hNM
-  have h2 (u : ℕ → ℕ → SymmetricFunction R) (hu : ∀ r s, N ≤ r ∨ N ≤ s → u r s = 0) :
-      ∑ r ∈ range M, ∑ s ∈ range M, u r s = ∑ r ∈ range N, ∑ s ∈ range N, u r s := by
-    rw [h _ fun r hr => sum_eq_zero fun s _ => hu r s (.inl hr)]
-    exact sum_congr rfl fun r _ => h _ fun s hs => hu r s (.inr hs)
-  rw [truncated_apply, truncated_apply, h2, h2, h]
+  rw [truncated_apply, truncated_apply, sum_sum_range_eq_of_eq_zero hNM,
+    sum_sum_range_eq_of_eq_zero hNM, h]
   · intro r hr
     rw [hx r hr, mul_zero, smul_zero]
   · intro r s hrs
@@ -171,11 +169,10 @@ private theorem sum_sum_psumOrZero_mul_skew {N : ℕ} {x : SymmetricFunction R}
         skew R (psumOrZero R (r + s)) x =
       ∑ r ∈ range N, (∑ a ∈ range (r + 1), psumOrZero R a * psumOrZero R (r - a)) *
         skew R (psumOrZero R r) x := by
-  have h := sum_range_diag_flip N fun a b =>
-    psumOrZero R a * psumOrZero R b * skew R (psumOrZero R (a + b)) x
+  rw [← sum_range_triangle N (fun a b =>
+    psumOrZero R a * psumOrZero R b * skew R (psumOrZero R (a + b)) x)
+    fun a b hab => by rw [hx (a + b) hab, mul_zero]]
   simp_rw [sum_mul]
-  rw [sum_congr rfl fun r _ => (eventually_constant_sum (N := N - r)
-    (fun s hs => by rw [hx (r + s) (by omega), mul_zero]) (Nat.sub_le N r)), ← h]
   refine sum_congr rfl fun r _ => sum_congr rfl fun a ha => ?_
   rw [Nat.add_sub_cancel' (Nat.lt_succ_iff.1 (mem_range.1 ha))]
 
@@ -247,8 +244,8 @@ theorem stableLaplaceBeltrami_of_stablePsum (α : R) {n : ℕ} (hn : n ≠ 0) :
       (∑ p ∈ antidiagonal n, psumOrZero R p.1 * psumOrZero R p.2 +
         ((α - 1) * (n - 1)) • DirectSum.of _ n (stablePsum R hn)) := by
   have hN : ∀ r, n + 1 ≤ r →
-      skew R (psumOrZero R r) (DirectSum.of _ n (stablePsum R hn)) = 0 := fun r hr => by
-    rw [skew_psumOrZero_of_stablePsum, ite_eq_right (by omega)]
+      skew R (psumOrZero R r) (DirectSum.of _ n (stablePsum R hn)) = 0 := fun r hr =>
+    skew_psumOrZero_of_eq_zero_of_lt (stablePsum R hn) hr
   have hconst (r : ℕ) : skew R (psumOrZero R r) (n : SymmetricFunction R) = 0 := by
     obtain rfl | hr := eq_or_ne r 0
     · simp
@@ -263,7 +260,7 @@ theorem stableLaplaceBeltrami_of_stablePsum (α : R) {n : ℕ} (hn : n ≠ 0) :
   -- only the terms with `r = n` are left in the other two sums
   have hsingle (u : ℕ → SymmetricFunction R) : ∑ r ∈ range (n + 1),
       u r * skew R (psumOrZero R r) (DirectSum.of _ n (stablePsum R hn)) = u n * n := by
-    simp [skew_psumOrZero_of_stablePsum]
+    simp
   rw [stableLaplaceBeltrami_apply α hN, sum_sum_psumOrZero_mul_skew hN,
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ fun a b => psumOrZero R a * psumOrZero R b]
   simp only [hsecond, mul_zero, sum_const_zero, smul_zero, zero_add, ← smul_mul_assoc, hsingle]
@@ -313,16 +310,6 @@ section Specialization
 
 variable {d N : ℕ} {x : SymmetricFunction R}
 
-omit [Algebra ℚ R] in
-/-- The specialization of `p_r` for `r ≥ 1` is the power sum. For `r = 0` it is `0`, whereas
-`psum _ _ 0 = d`. -/
-private theorem psum_eq_specialization_add (d r : ℕ) :
-    psum (Fin d) R r =
-      specialization R d (psumOrZero R r) + if r = 0 then (d : MvPolynomial (Fin d) R) else 0 := by
-  obtain rfl | hr := eq_or_ne r 0
-  · simp [psum]
-  · simp [hr]
-
 /-- The second-order part of the operator in one of the `d` variables, doubled:
 `Xᵢ² ∂ᵢ² F` by two applications of `∂ᵢ F = ∑_r Xᵢ^(r - 1) (p_r^⊥ x)(X)`. -/
 private theorem two_nsmul_X_sq_mul_hasseDeriv
@@ -347,12 +334,10 @@ private theorem two_nsmul_X_sq_mul_hasseDeriv
     rw [pow_two, mul_assoc, X_pow_eq_monomial, X_mul_pderiv_monomial, Finsupp.single_eq_same,
       ← X_pow_eq_monomial, nsmul_eq_mul]
     ring
-  rw [Nat.add_sub_cancel, Derivation.leibniz, pderiv_specialization (hx' _), smul_eq_mul,
-    smul_eq_mul, mul_add, add_comm (X i ^ 2 * (X i ^ s * _)),
-    mul_left_comm (X i ^ 2) (specialization R d _), hX, mul_sum, mul_sum]
+  rw [Nat.add_sub_cancel, pderiv_mul, pderiv_specialization (hx' _), mul_add, mul_sum, mul_sum]
   congr 1
   · push_cast
-    ring
+    linear_combination specialization R d (skew R (psumOrZero R (s + 1)) x) * hX
   · refine sum_congr rfl fun r _ => ?_
     obtain _ | r := r
     · simp
@@ -375,7 +360,7 @@ private theorem two_nsmul_sum_X_sq_mul_hasseDeriv
     refine sum_congr rfl fun r _ => ?_
     obtain _ | r := r
     · simp
-    · rw [← mul_sum, ← sum_mul, ← psum, psum_eq_specialization_add]
+    · rw [← mul_sum, ← sum_mul, ← psum, psum_eq_specialization_psumOrZero_add]
       simp [Algebra.smul_def]
   · simp_rw [map_sum]
     rw [sum_comm]
@@ -385,7 +370,7 @@ private theorem two_nsmul_sum_X_sq_mul_hasseDeriv
     refine sum_congr rfl fun r _ => ?_
     obtain _ | r := r
     · simp
-    · rw [← sum_mul, ← psum, psum_eq_specialization_add]
+    · rw [← sum_mul, ← psum, psum_eq_specialization_psumOrZero_add]
       simp
 
 omit [Algebra ℚ R] in
@@ -400,7 +385,8 @@ private theorem sum_range_psum_mul_psum (d : ℕ) {r : ℕ} (hr : r ≠ 0) :
         specialization R d (psumOrZero R a) *
           (if r - a = 0 then (d : MvPolynomial (Fin d) R) else 0) +
         (if a = 0 then (d : MvPolynomial (Fin d) R) else 0) * psum (Fin d) R (r - a) := by
-    rw [psum_eq_specialization_add d a, add_mul, psum_eq_specialization_add d (r - a)]
+    rw [psum_eq_specialization_psumOrZero_add R d a, add_mul,
+      psum_eq_specialization_psumOrZero_add R d (r - a)]
     ring
   have hleft : ∑ a ∈ range (r + 1), (if a = 0 then (d : MvPolynomial (Fin d) R) else 0) *
       psum (Fin d) R (r - a) = d * psum (Fin d) R r := by
@@ -414,7 +400,7 @@ private theorem sum_range_psum_mul_psum (d : ℕ) {r : ℕ} (hr : r ≠ 0) :
       rw [ite_eq_right (by omega), mul_zero]]
     simp [mul_comm]
   simp_rw [hterm, sum_add_distrib, hleft, hright, map_sum, map_mul]
-  rw [psum_eq_specialization_add d r, ite_eq_right hr]
+  rw [psum_eq_specialization_psumOrZero_add R d r, ite_eq_right hr]
   ring
 
 omit [Algebra ℚ R] in
@@ -427,15 +413,10 @@ private theorem two_nsmul_sum_sum_Ioi_sum_pow_mul_pow (d : ℕ) {r : ℕ} (hr : 
         (2 * (d : MvPolynomial (Fin d) R) - r - 1) * specialization R d (psumOrZero R r) := by
   have hsymm (i j : Fin d) : ∑ a ∈ range (r + 1), (X i ^ a * X j ^ (r - a) :
       MvPolynomial (Fin d) R) = ∑ a ∈ range (r + 1), X j ^ a * X i ^ (r - a) := by
-    rw [← sum_range_reflect]
-    refine sum_congr rfl fun a ha => ?_
-    rw [mem_range] at ha
-    rw [show r + 1 - 1 - a = r - a by omega, show r - (r - a) = a by omega, mul_comm]
+    simpa using geom_sum₂_comm (X i) (X j) (r + 1)
   have hdiag (i : Fin d) : ∑ a ∈ range (r + 1), (X i ^ a * X i ^ (r - a) :
       MvPolynomial (Fin d) R) = ((r : MvPolynomial (Fin d) R) + 1) * X i ^ r := by
-    rw [sum_congr rfl fun a ha => by
-      rw [← pow_add, Nat.add_sub_cancel' (Nat.lt_succ_iff.1 (mem_range.1 ha))]]
-    simp
+    simpa using geom_sum₂_self (X i) (r + 1)
   have hsq : ∑ i : Fin d, ∑ j : Fin d, ∑ a ∈ range (r + 1), (X i ^ a * X j ^ (r - a) :
       MvPolynomial (Fin d) R) =
       ∑ a ∈ range (r + 1), psum (Fin d) R a * psum (Fin d) R (r - a) := by
@@ -444,7 +425,8 @@ private theorem two_nsmul_sum_sum_Ioi_sum_pow_mul_pow (d : ℕ) {r : ℕ} (hr : 
     exact sum_congr rfl fun i _ => sum_comm
   rw [← sum_sum_erase_univ_eq_two_nsmul_sum_sum_Ioi _ hsymm]
   simp_rw [sum_erase_eq_sub (mem_univ _), hdiag, sum_sub_distrib, hsq, ← mul_sum]
-  rw [← psum, sum_range_psum_mul_psum d hr, psum_eq_specialization_add d r, ite_eq_right hr]
+  rw [← psum, sum_range_psum_mul_psum d hr, psum_eq_specialization_psumOrZero_add R d r,
+    ite_eq_right hr]
   ring
 
 /-- The first-order part of the operator in `d` variables, doubled. -/
@@ -497,7 +479,7 @@ theorem specialization_stableLaplaceBeltrami (α : R) (d : ℕ) (x : SymmetricFu
     obtain _ | r := r
     · simp
     · simp_rw [Nat.add_sub_cancel, ← mul_assoc, ← pow_succ', ← sum_mul]
-      rw [← psum, psum_eq_specialization_add]
+      rw [← psum, psum_eq_specialization_psumOrZero_add]
       simp
   have hC : ∑ r ∈ range N, (2 * (d : MvPolynomial (Fin d) R) - r - 1) *
       specialization R d (psumOrZero R r * skew R (psumOrZero R r) x) =

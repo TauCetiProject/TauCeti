@@ -45,6 +45,8 @@ functions over a commutative ring. In finitely many variables this is Mathlib's
 * `TauCeti.aeval_snoc_zero_esymm`: setting the last variable to `0` turns `e_d` in `n + 1`
   variables into `e_d` in `n` variables.
 * `TauCeti.SymmetricFunction.of_stablePsumPart`: `p_μ = p_(μ₁) p_(μ₂) ⋯` in `Λ_R`.
+* `TauCeti.SymmetricFunction.psum_eq_specialization_psumOrZero_add`: the power sum `p_r` in `d`
+  variables is the specialization of `p_r` for `r ≥ 1`, and `d` for `r = 0`.
 * `TauCeti.SymmetricFunction.aeval_esymmAlgEquiv_symm`,
   `TauCeti.SymmetricFunction.eval₂_esymmAlgEquiv_symm`: substituting the elementary symmetric
   functions of `d` values into the polynomial representing a symmetric function `x` evaluates the
@@ -209,6 +211,16 @@ theorem psumOrZero_zero : psumOrZero R 0 = 0 :=
 theorem psumOrZero_of_ne_zero {n : ℕ} (hn : n ≠ 0) :
     psumOrZero R n = DirectSum.of _ n (stablePsum R hn) :=
   dite_eq_right hn
+
+/-- **The power sums in `d` variables are specializations**: `p_r(X) = p_r(X₀, …, X_(d-1))` for
+`r ≥ 1`. For `r = 0` the left side is the zeroth power sum `d`, whereas
+`TauCeti.SymmetricFunction.psumOrZero R 0 = 0`. -/
+theorem psum_eq_specialization_psumOrZero_add (d r : ℕ) :
+    psum (Fin d) R r =
+      specialization R d (psumOrZero R r) + if r = 0 then (d : MvPolynomial (Fin d) R) else 0 := by
+  obtain rfl | hr := eq_or_ne r 0
+  · simp [psum]
+  · simp [hr]
 
 /-- `e_0` is the unit of the ring of symmetric functions. -/
 theorem of_stableEsymm_zero : DirectSum.of _ 0 (stableEsymm R 0) = (1 : SymmetricFunction R) := by

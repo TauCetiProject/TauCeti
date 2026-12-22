@@ -219,6 +219,7 @@ theorem skew_of_stablePsum_comp_mulLeft_sub_mulLeft_comp_skew {m : ℕ} (hm : m 
     (isPrimitiveElem_of_stablePsum R hn), hallInner_of_stablePsum_of_stablePsum]
 
 /-- **Skewing a power sum by a power sum**: `p_r^⊥ p_n = n δ_(rn)`, over every commutative ring. -/
+@[simp]
 theorem skew_psumOrZero_of_stablePsum (r : ℕ) (hn : n ≠ 0) :
     skew R (psumOrZero R r) (of _ n (stablePsum R hn)) =
       if r = n then (n : SymmetricFunction R) else 0 := by

@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Symmetric.Stable.HallInner
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PowerSum
 import TauCeti.Algebra.MvPolynomial.PDeriv
-import TauCeti.RingTheory.MvPolynomial.Symmetric.PowerSum.Basic
 
 /-!
 # Partial derivatives of a symmetric function in finitely many variables
