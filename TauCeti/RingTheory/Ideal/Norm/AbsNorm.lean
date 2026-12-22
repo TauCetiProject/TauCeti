@@ -120,6 +120,10 @@ nonzero `s`, so the index `Submodule.cardQuot` is multiplicative along this chai
   `Ideal.liesOver_span_absNorm_of_prime`, `Ideal.inertiaDeg_int_eq_one_of_prime_absNorm`: in a
   Dedekind domain, an ideal of prime absolute norm `p` is a nonzero maximal ideal over `p` of
   residue degree one over `ℤ`.
+* `Ideal.nonempty_ringEquiv_zmod_of_absNorm_eq`,
+  `Ideal.isSquare_quotientMk_intCast_iff_of_absNorm_eq`: the residue ring of an ideal of prime
+  absolute norm `p` is `ZMod p`, so an integer is a square modulo the ideal exactly when it is a
+  square modulo `p`.
 * `IsDedekindDomain.HeightOneSpectrum.absNorm_eq_natCard_residueField`: the norm of a
   height-one prime is the cardinality of the residue field of its localisation.
 * `IsDedekindDomain.HeightOneSpectrum.finite_residueField`: this residue field is finite over a
@@ -612,6 +616,22 @@ theorem exists_sub_intCast_mul_mem_of_prime_absNorm (hv : (absNorm v).Prime) {a 
   obtain ⟨c, hc⟩ := mem_zmultiples_of_prime_card hcard (g' := Quotient.mk v y)
     (mt Quotient.eq_zero_iff_mem.mp ha)
   exact ⟨c, Quotient.eq.mp (by simpa [zsmul_eq_mul] using hc.symm)⟩
+
+/-- The quotient by an ideal of prime absolute norm `p` is isomorphic to `ZMod p`. -/
+theorem nonempty_ringEquiv_zmod_of_absNorm_eq {p : ℕ} [hp : Fact p.Prime] (hv : absNorm v = p) :
+    Nonempty (ZMod p ≃+* S ⧸ v) := by
+  have hcard : Nat.card (S ⧸ v) = p := by
+    rw [← hv, absNorm_of_ne_bot (ne_bot_of_prime_absNorm (hv ▸ hp.out)), Submodule.cardQuot_apply]
+  have : Finite (S ⧸ v) := Nat.finite_of_card_ne_zero (hcard ▸ hp.out.ne_zero)
+  let := Fintype.ofFinite (S ⧸ v)
+  exact ⟨ZMod.ringEquivOfPrime (S ⧸ v) hp.out (Nat.card_eq_fintype_card (α := S ⧸ v) ▸ hcard)⟩
+
+/-- An integer is a square modulo an ideal of prime absolute norm `p` exactly when it is a square
+modulo `p`: the residue ring is `𝔽_p`. -/
+theorem isSquare_quotientMk_intCast_iff_of_absNorm_eq {p : ℕ} [Fact p.Prime]
+    (hv : absNorm v = p) (n : ℤ) : IsSquare (Quotient.mk v (n : S)) ↔ IsSquare (n : ZMod p) := by
+  obtain ⟨e⟩ := nonempty_ringEquiv_zmod_of_absNorm_eq hv
+  rw [map_intCast (Quotient.mk v) n, ← map_intCast e n, IsSquare.map_iff]
 
 end Ideal
 
