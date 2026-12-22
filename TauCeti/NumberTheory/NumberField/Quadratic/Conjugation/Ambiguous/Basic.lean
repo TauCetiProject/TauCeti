@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.ClassGroup.Ambiguous
 public import TauCeti.NumberTheory.NumberField.TotallyPositive
 public import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.ClassGroup
 public import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.Hilbert90
@@ -67,7 +68,7 @@ ambiguous class number formula.
 * `NumberField.IsStronglyAmbiguousClass`: an ordinary ideal class is strongly ambiguous when it is
   represented by an ideal fixed by quadratic conjugation.
 * `NumberField.stronglyAmbiguousClassSubgroup`: the subgroup of strongly ambiguous ordinary ideal
-  classes.
+  classes, the case of quadratic conjugation of `ClassGroup.stronglyAmbiguousSubgroup`.
 * `NumberField.sq_eq_one_iff_exists_map_ringOfIntegersQuadraticConj_eq_self`: the ambiguous classes
   are exactly the classes of ambiguous ideals.
 * `Ideal.map_map_of_involutive`: pushing an ideal forward twice along an involutive ring
@@ -288,36 +289,22 @@ theorem IsStronglyAmbiguousClass.mulEquiv_ringOfIntegersQuadraticConj_eq_self
   exact (mulEquiv_ringOfIntegersQuadraticConj_apply_eq_self_iff hmin hgen _).mpr
     (classGroupMk0_sq_eq_one_of_map_ringOfIntegersQuadraticConj_eq_self hmin hgen hI)
 
-/-- The subgroup of the ordinary class group consisting of strongly ambiguous classes. -/
+/-- The subgroup of the ordinary class group consisting of strongly ambiguous classes. This is
+`ClassGroup.stronglyAmbiguousSubgroup` for quadratic conjugation. -/
 noncomputable def stronglyAmbiguousClassSubgroup
     (hmin : minpoly ℤ θ = X ^ 2 - C d) (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) :
-    Subgroup (ClassGroup (𝓞 K)) where
-  carrier := {C | IsStronglyAmbiguousClass hmin hgen C}
-  one_mem' := by
-    refine ⟨1, ?_, by simp⟩
-    rw [Submonoid.coe_one, Ideal.one_eq_top, Ideal.map_top]
-  mul_mem' := by
-    rintro _ _ hC hD
-    obtain ⟨I, hI, rfl⟩ := hC.elim
-    obtain ⟨J, hJ, rfl⟩ := hD.elim
-    refine ⟨I * J, ?_, by simp⟩
-    simp only [Submonoid.coe_mul, Ideal.map_mul, hI, hJ]
-  inv_mem' := by
-    intro C hC
-    have hsq : C ^ 2 = 1 :=
-      (mulEquiv_ringOfIntegersQuadraticConj_apply_eq_self_iff hmin hgen C).mp
-        hC.mulEquiv_ringOfIntegersQuadraticConj_eq_self
-    have hinv : C⁻¹ = C := by
-      rw [inv_eq_iff_mul_eq_one, ← sq]
-      exact hsq
-    simpa only [hinv] using hC
+    Subgroup (ClassGroup (𝓞 K)) :=
+  ClassGroup.stronglyAmbiguousSubgroup (ringOfIntegersQuadraticConj hmin hgen)
 
 /-- Membership in the strongly ambiguous class subgroup means having a representative fixed by
 quadratic conjugation. -/
 @[simp] theorem mem_stronglyAmbiguousClassSubgroup {C : ClassGroup (𝓞 K)} :
     C ∈ stronglyAmbiguousClassSubgroup hmin hgen ↔
       IsStronglyAmbiguousClass hmin hgen C :=
-  Iff.rfl
+  ClassGroup.mem_stronglyAmbiguousSubgroup_iff_exists_ideal <|
+    isOfFinOrder_iff_pow_eq_one.2 ⟨2, two_pos, RingEquiv.ext fun x => by
+      rw [pow_two, RingAut.mul_apply, RingAut.one_apply]
+      exact ringOfIntegersQuadraticConj_involutive hmin hgen x⟩
 
 /-- **The ambiguous classes of an imaginary quadratic field are exactly the classes of ambiguous
 ideals.** For a totally complex quadratic number field, an ideal class is `2`-torsion — equivalently
