@@ -8,8 +8,8 @@ module
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Tactic.Module
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Moving an element past a power, with an additional term
@@ -38,15 +38,10 @@ theorem mul_pow_succ_of_mul_eq_smul_mul_add {R A : Type*} [CommSemiring R] [Semi
   induction n with
   | zero => simp [h]
   | succ n ih =>
-    have hsum : ∑ k ∈ Finset.range (n + 1 + 1), a ^ k * b ^ (n + 1 - k) =
-        a ^ (n + 1) + (∑ k ∈ Finset.range (n + 1), a ^ k * b ^ (n - k)) * b := by
-      rw [Finset.sum_range_succ, Nat.sub_self, pow_zero, mul_one, add_comm, Finset.sum_mul]
-      congr 1
-      refine Finset.sum_congr rfl fun k hk => ?_
-      rw [Nat.succ_sub (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)), pow_succ, mul_assoc]
-    rw [pow_succ u (n + 1), ← mul_assoc, ih, hsum, add_mul, smul_mul_assoc, smul_mul_assoc,
-      mul_assoc, mul_assoc, h, hy, mul_add, mul_smul_comm, mul_smul_comm, ← mul_assoc,
-      ← mul_assoc, ← pow_succ, ← pow_succ, smul_add, smul_smul, smul_smul, ← pow_succ, add_smul,
-      add_assoc]
+    have hsum := sum_range_succ_smul_pow_sub' (fun k => a ^ k) b n
+    simp only [smul_eq_mul, mul_one] at hsum
+    rw [pow_succ u (n + 1), ← mul_assoc, ih, hsum]
+    simp only [pow_succ, add_mul, smul_mul_assoc, mul_assoc, h, hy, mul_add, mul_smul_comm]
+    module
 
 end TauCeti

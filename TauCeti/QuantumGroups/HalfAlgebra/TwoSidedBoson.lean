@@ -39,7 +39,6 @@ variable {K I : Type*} [Field K] [DecidableEq I] (χ : I → I → K) (hχ : ∀
 
 /-- Multiplication by `θᵢ` on the two sides and the skew derivatives `Lᵢ`, `Rᵢ` satisfy
 the relations of `TwoSidedBoson` with parameter `p`, when `χ i i = p⁻²`. -/
-@[expose, simps]
 def halfTwoSidedBoson {p : K} (i : I) (hp : χ i i = p ^ (-2 : ℤ)) :
     TwoSidedBoson p (Half χ hχ) where
   mulLeft := LinearMap.mulLeft K (halfGenerator χ hχ i)
@@ -47,9 +46,9 @@ def halfTwoSidedBoson {p : K} (i : I) (hp : χ i i = p ^ (-2 : ℤ)) :
   removeLeft := (halfRemove χ hχ i).toLinearMap
   removeRight := halfRemoveRight χ hχ i
   scale := (halfScale χ hχ (χ i)).toLinearMap
-  removeLeft_mulLeft x := by simp [SigmaDerivation.leibniz, hp, add_comm]
+  removeLeft_mulLeft x := by simp [SigmaDerivation.leibniz, hp]; abel
   removeRight_mulRight x := by simp [halfRemoveRight_mul, hp]
-  removeLeft_mulRight x := by simp [SigmaDerivation.leibniz, add_comm]
+  removeLeft_mulRight x := by simp [SigmaDerivation.leibniz]; abel
   removeRight_mulLeft x := by simp [halfRemoveRight_mul]
   mulLeft_mulRight x := by simp [mul_assoc]
   removeLeft_removeRight x := by simp [halfRemove_halfRemoveRight]
@@ -57,5 +56,33 @@ def halfTwoSidedBoson {p : K} (i : I) (hp : χ i i = p ^ (-2 : ℤ)) :
   scale_mulRight x := by simp [hp]
   removeLeft_scale x := by simp [halfRemove_halfScale, hp]
   removeRight_scale x := by simp [halfRemoveRight_halfScale, hp]
+
+section
+
+variable {p : K} (i : I) (hp : χ i i = p ^ (-2 : ℤ))
+
+@[simp] theorem halfTwoSidedBoson_mulLeft : (halfTwoSidedBoson χ hχ i hp).mulLeft =
+    LinearMap.mulLeft K (halfGenerator χ hχ i) := (rfl)
+
+@[simp] theorem halfTwoSidedBoson_mulRight : (halfTwoSidedBoson χ hχ i hp).mulRight =
+    LinearMap.mulRight K (halfGenerator χ hχ i) := (rfl)
+
+@[simp] theorem halfTwoSidedBoson_removeLeft : (halfTwoSidedBoson χ hχ i hp).removeLeft =
+    (halfRemove χ hχ i).toLinearMap := (rfl)
+
+@[simp] theorem halfTwoSidedBoson_removeRight : (halfTwoSidedBoson χ hχ i hp).removeRight =
+    halfRemoveRight χ hχ i := (rfl)
+
+@[simp] theorem halfTwoSidedBoson_scale : (halfTwoSidedBoson χ hχ i hp).scale =
+    (halfScale χ hχ (χ i)).toLinearMap := (rfl)
+
+/-- The unit of the half algebra is a primitive vector of weight `0` at every index. -/
+theorem isPrimitive_halfTwoSidedBoson_one :
+    (halfTwoSidedBoson χ hχ i hp).IsPrimitive 0 1 where
+  removeLeft_eq_zero := by simp
+  removeRight_eq_zero := by simp
+  scale_eq := by simp
+
+end
 
 end TauCeti
