@@ -49,6 +49,8 @@ braided pointed categories are classified up to braided equivalence ([egno15], T
 * `TauCeti.GradedObject.AbelianCocycle.quadraticForm_add`: `q (a + b) = q a * q b * b_q a b`,
   so that `b_q` is the polarization of `q` (`bicharacter_apply_eq_div`).
 * `TauCeti.GradedObject.AbelianCocycle.quadraticForm_neg`: `q (-a) = q a` on a group.
+* `TauCeti.GradedObject.AbelianCocycle.quadraticForm_eq_of_gauge`: abelian `3`-cocycles related
+  by a braided gauge have the same quadratic form.
 
 ## References
 
@@ -108,9 +110,9 @@ lemma c_zero_left (d : I) : σ.c 0 d = 1 := by
   simpa using σ.c_add_left 0 0 d
 
 /-- The double braiding `(a, b) ↦ c a b * c b a` of an abelian `3`-cocycle, as an additive
-character of `I` with values in the additive characters of `I`: it is multiplicative in each
-variable (`bicharacter_apply_apply`, `bicharacter_comm`). This is the bicharacter `b_q`
-associated with the quadratic form `quadraticForm` (`bicharacter_apply_eq_div`). -/
+character of `I` with values in the additive characters of `I`, so that it is multiplicative in
+each variable. It is symmetric (`bicharacter_comm`), and it is the bicharacter `b_q` associated
+with the quadratic form `quadraticForm` (`bicharacter_apply_eq_div`). -/
 def bicharacter : AddChar I (AddChar I Rˣ) where
   toFun a :=
     { toFun b := σ.c a b * σ.c b a
@@ -152,11 +154,10 @@ lemma quadraticForm_apply (a : I) : σ.quadraticForm a = σ.c a a :=
 lemma quadraticForm_zero : σ.quadraticForm 0 = 1 := by
   simp [quadraticForm_apply]
 
-/-- The quadratic form of a sum differs from the product of the values by the double braiding.
-The associator scalars produced by the hexagon equations cancel by the cocycle identity at
-`(a, b, a, b)`. -/
+/-- The quadratic form of a sum differs from the product of the values by the double braiding. -/
 lemma quadraticForm_add (a b : I) :
     σ.quadraticForm (a + b) = σ.quadraticForm a * σ.quadraticForm b * σ.bicharacter a b := by
+  -- The associator scalars from the hexagon equations cancel by the cocycle identity.
   have h := congrArg Additive.ofMul (σ.cocycle a b a b)
   simp only [quadraticForm_apply, bicharacter_apply_apply]
   rw [σ.c_add_left, σ.c_add_right, σ.c_add_right]
@@ -172,6 +173,22 @@ lemma bicharacter_apply_eq_div (a b : I) :
 /-- The double braiding of `a` with itself is the square of the quadratic form. -/
 lemma bicharacter_apply_self (a : I) : σ.bicharacter a a = σ.quadraticForm a ^ 2 := by
   simp [quadraticForm_apply, sq]
+
+/-- Abelian `3`-cocycles whose braiding scalars are intertwined by a two-cochain `u`,
+`u a b * σ.c a b = τ.c a b * u b a`, as for a braided gauge equivalence, have the same quadratic
+form. -/
+lemma quadraticForm_eq_of_gauge {τ : AbelianCocycle I R} (u : I → I → Rˣ)
+    (h : ∀ a b, u a b * σ.c a b = τ.c a b * u b a) : σ.quadraticForm = τ.quadraticForm := by
+  ext1 a
+  simpa [quadraticForm_apply, mul_comm (u a a)] using h a a
+
+/-- Abelian `3`-cocycles whose braiding scalars are intertwined by a two-cochain `u`,
+`u a b * σ.c a b = τ.c a b * u b a`, as for a braided gauge equivalence, have the same double
+braiding. -/
+lemma bicharacter_eq_of_gauge {τ : AbelianCocycle I R} (u : I → I → Rˣ)
+    (h : ∀ a b, u a b * σ.c a b = τ.c a b * u b a) : σ.bicharacter = τ.bicharacter := by
+  ext a b : 2
+  simp only [bicharacter_apply_eq_div, quadraticForm_eq_of_gauge σ u h]
 
 /-- The abelian `3`-cocycle with trivial associator and braiding scalars `c a b = χ a b`, given
 by an additive character `χ` of `I` with values in the additive characters of `I`, that is, a

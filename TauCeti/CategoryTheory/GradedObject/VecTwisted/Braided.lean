@@ -64,7 +64,7 @@ theorem braiding_hom_hom (X Y : VecTwisted R G σ.toTwistingCocycle) :
 /-- The braiding of `Vec^ω_G` given by an abelian `3`-cocycle `σ` acts on the summand
 `X g ⊗ Y h` of the component of `X ⊗ Y` in degree `g + h` as `σ.c g h` times the symmetry of
 `R`-modules. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem ι_braiding_hom_hom (X Y : VecTwisted R G σ.toTwistingCocycle) (g h k : Additive G)
     (hk : g + h = k) :
     ιTensorObj X.obj Y.obj g h k hk ≫
@@ -73,6 +73,27 @@ theorem ι_braiding_hom_hom (X Y : VecTwisted R G σ.toTwistingCocycle) (g h k :
         ιTensorObj Y.obj X.obj h g k (by rw [add_comm, hk])) := by
   rw [braiding_hom_hom]
   exact ι_twistedBraiding_hom σ.c X.obj Y.obj g h k hk
+
+/-- The inverse braiding of `Vec^ω_G` given by an abelian `3`-cocycle `σ`, on underlying graded
+modules, is the inverse of the braiding of graded modules twisted by `σ.c`. -/
+theorem braiding_inv_hom (X Y : VecTwisted R G σ.toTwistingCocycle) :
+    (@BraidedCategory.braiding _ _ _ (braidedCategory σ) X Y).inv.hom =
+      (twistedBraiding σ.c X.obj Y.obj).inv :=
+  -- The braiding of a full braided subcategory is the braiding of the ambient category.
+  congrArg Iso.inv (TwistedGradedObject.braiding_eq X.obj Y.obj)
+
+/-- The inverse braiding of `Vec^ω_G` given by an abelian `3`-cocycle `σ` acts on the summand
+`Y h ⊗ X g` of the component of `Y ⊗ X` in degree `h + g` as `(σ.c g h)⁻¹` times the symmetry
+of `R`-modules. -/
+@[reassoc (attr := simp)]
+theorem ι_braiding_inv_hom (X Y : VecTwisted R G σ.toTwistingCocycle) (g h k : Additive G)
+    (hk : h + g = k) :
+    ιTensorObj Y.obj X.obj h g k hk ≫
+        (@BraidedCategory.braiding _ _ _ (braidedCategory σ) X Y).inv.hom k =
+      (((σ.c g h)⁻¹ : Rˣ) : R) • ((β_ (X.obj g) (Y.obj h)).inv ≫
+        ιTensorObj X.obj Y.obj g h k (by rw [add_comm, hk])) := by
+  rw [braiding_inv_hom]
+  exact ι_twistedBraiding_inv σ.c X.obj Y.obj g h k hk
 
 /-- The double braiding of `Vec^ω_G` given by an abelian `3`-cocycle `σ` acts on the summand
 `X g ⊗ Y h` as the bicharacter `σ.bicharacter g h`: the double braiding of `R`-modules is the
@@ -84,10 +105,7 @@ theorem ι_braiding_hom_braiding_hom_hom (X Y : VecTwisted R G σ.toTwistingCocy
         ((@BraidedCategory.braiding _ _ _ (braidedCategory σ) X Y).hom ≫
           (@BraidedCategory.braiding _ _ _ (braidedCategory σ) Y X).hom).hom k =
       (σ.bicharacter g h : R) • ιTensorObj X.obj Y.obj g h k hk := by
-  rw [ObjectProperty.FullSubcategory.comp_hom]
-  -- The braiding of the full braided subcategory `Vec^ω_G` is that of all twisted graded modules.
-  refine (TwistedGradedObject.ιTensorObj_braiding_hom_braiding_hom X.obj Y.obj g h k hk).trans ?_
-  rw [SymmetricCategory.symmetry_assoc]
+  simp [smul_smul]
 
 /-- A gauge between the associator cocycles of two abelian `3`-cocycles `σ` and `τ` whose
 two-cochain intertwines their braiding scalars, `u g h * σ.c g h = τ.c g h * u h g`, makes the

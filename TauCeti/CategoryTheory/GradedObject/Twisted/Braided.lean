@@ -69,26 +69,17 @@ section Braiding
 
 variable (u : I → I → Rˣ) (X Y : GradedObject I C) [HasTensor X Y] [HasTensor Y X]
 
-/-- The braiding of graded objects twisted by `u`: on the summand `X a ⊗ Y b` it is `u a b`
-times the braiding of `C`, followed by the inclusion of the summand `Y b ⊗ X a`. -/
-def twistedBraiding : tensorObj X Y ≅ tensorObj Y X where
-  hom k := tensorObjDesc fun a b h ↦ (u a b : R) •
-    ((β_ (X a) (Y b)).hom ≫ ιTensorObj Y X b a k (by rw [add_comm, h]))
-  inv k := tensorObjDesc fun b a h ↦ (((u a b)⁻¹ : Rˣ) : R) •
-    ((β_ (X a) (Y b)).inv ≫ ιTensorObj X Y a b k (by rw [add_comm, h]))
-  hom_inv_id := by
-    ext k a b h
-    simp [smul_smul]
-  inv_hom_id := by
-    ext k b a h
-    simp [smul_smul]
+/-- The braiding of graded objects twisted by `u`: the automorphism of `X ⊗ Y` scaling the
+summand `X a ⊗ Y b` by `u a b`, followed by Mathlib's braiding of graded objects. -/
+def twistedBraiding : tensorObj X Y ≅ tensorObj Y X :=
+  scaleTensorIso X Y u ≪≫ braiding X Y
 
 /-- The twisted braiding acts on the summand `X a ⊗ Y b` as `u a b` times the braiding of `C`. -/
 @[reassoc (attr := simp)]
 lemma ι_twistedBraiding_hom (a b k : I) (h : a + b = k) :
     ιTensorObj X Y a b k h ≫ (twistedBraiding u X Y).hom k =
       (u a b : R) • ((β_ (X a) (Y b)).hom ≫ ιTensorObj Y X b a k (by rw [add_comm, h])) := by
-  simp [twistedBraiding]
+  simp [twistedBraiding, braiding]
 
 /-- The inverse twisted braiding acts on the summand `Y b ⊗ X a` as `(u a b)⁻¹` times the inverse
 braiding of `C`. -/
@@ -97,13 +88,12 @@ lemma ι_twistedBraiding_inv (a b k : I) (h : b + a = k) :
     ιTensorObj Y X b a k h ≫ (twistedBraiding u X Y).inv k =
       (((u a b)⁻¹ : Rˣ) : R) •
         ((β_ (X a) (Y b)).inv ≫ ιTensorObj X Y a b k (by rw [add_comm, h])) := by
-  simp [twistedBraiding]
+  simp [twistedBraiding, braiding]
 
 /-- Twisting by the constant scalars `1` recovers Mathlib's braiding of graded objects. -/
 @[simp]
-lemma twistedBraiding_one : twistedBraiding (fun _ _ ↦ (1 : Rˣ)) X Y = braiding X Y := by
-  ext k a b h
-  simp [braiding]
+lemma twistedBraiding_one : twistedBraiding (fun _ _ ↦ (1 : Rˣ)) X Y = braiding X Y :=
+  Iso.ext (by simp [twistedBraiding])
 
 variable {X Y}
 
@@ -112,8 +102,8 @@ lemma twistedBraiding_naturality_right {Z : GradedObject I C} [HasTensor X Z] [H
     (f : Y ⟶ Z) :
     whiskerLeft X f ≫ (twistedBraiding u X Z).hom =
       (twistedBraiding u X Y).hom ≫ whiskerRight f X := by
-  ext k a b h
-  simp [ι_tensorHom]
+  simp only [twistedBraiding, Iso.trans_hom, scaleTensorIso_hom, assoc]
+  rw [tensorHom_scaleTensorObj_assoc, braiding_naturality_right]
 
 omit [HasTensor X Y] [HasTensor Y X] in
 /-- The twisted braiding is natural in its first argument. -/
@@ -121,8 +111,8 @@ lemma twistedBraiding_naturality_left {Z : GradedObject I C} [HasTensor X Z] [Ha
     [HasTensor Y Z] [HasTensor Z Y] (f : X ⟶ Y) :
     whiskerRight f Z ≫ (twistedBraiding u Y Z).hom =
       (twistedBraiding u X Z).hom ≫ whiskerLeft Z f := by
-  ext k a b h
-  simp [ι_tensorHom]
+  simp only [twistedBraiding, Iso.trans_hom, scaleTensorIso_hom, assoc]
+  rw [tensorHom_scaleTensorObj_assoc, braiding_naturality_left]
 
 end Braiding
 
@@ -287,12 +277,22 @@ lemma braiding_eq (X Y : GradedObject I C) :
 
 /-- The braiding given by an abelian `3`-cocycle `σ` acts on the summand `X a ⊗ Y b` as
 `σ.c a b` times the braiding of `C`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 lemma ιTensorObj_braiding_hom (X Y : GradedObject I C) (a b k : I) (h : a + b = k) :
     ιTensorObj X Y a b k h ≫ (@BraidedCategory.braiding (TwistedGradedObject σ.toTwistingCocycle C)
         _ _ (braidedCategory σ C) X Y).hom k =
-      (σ.c a b : R) • ((β_ (X a) (Y b)).hom ≫ ιTensorObj Y X b a k (by rw [add_comm, h])) :=
-  ι_twistedBraiding_hom σ.c X Y a b k h
+      (σ.c a b : R) • ((β_ (X a) (Y b)).hom ≫ ιTensorObj Y X b a k (by rw [add_comm, h])) := by
+  rw [braiding_eq, ι_twistedBraiding_hom]
+
+/-- The inverse braiding given by an abelian `3`-cocycle `σ` acts on the summand `Y b ⊗ X a` as
+`(σ.c a b)⁻¹` times the inverse braiding of `C`. -/
+@[reassoc (attr := simp)]
+lemma ιTensorObj_braiding_inv (X Y : GradedObject I C) (a b k : I) (h : b + a = k) :
+    ιTensorObj Y X b a k h ≫ (@BraidedCategory.braiding (TwistedGradedObject σ.toTwistingCocycle C)
+        _ _ (braidedCategory σ C) X Y).inv k =
+      (((σ.c a b)⁻¹ : Rˣ) : R) •
+        ((β_ (X a) (Y b)).inv ≫ ιTensorObj X Y a b k (by rw [add_comm, h])) := by
+  rw [braiding_eq, ι_twistedBraiding_inv]
 
 /-- The double braiding given by an abelian `3`-cocycle `σ` acts on the summand `X a ⊗ Y b` as
 the bicharacter `σ.bicharacter a b` times the double braiding of `C`. -/
@@ -305,7 +305,7 @@ lemma ιTensorObj_braiding_hom_braiding_hom (X Y : GradedObject I C) (a b k : I)
           _ _ (braidedCategory σ C) Y X).hom k =
       (σ.bicharacter a b : R) •
         ((β_ (X a) (Y b)).hom ≫ (β_ (Y b) (X a)).hom ≫ ιTensorObj X Y a b k h) := by
-  simp [ιTensorObj_braiding_hom_assoc, ιTensorObj_braiding_hom, smul_smul]
+  simp [smul_smul]
 
 end TauCeti.TwistedGradedObject
 
@@ -336,9 +336,8 @@ def functorBraided (hg : ∀ a b, g.u a b * σ.c a b = τ.c a b * g.u b a) :
   letI := TwistedGradedObject.braidedCategory σ C
   letI := TwistedGradedObject.braidedCategory τ C
   { braided (X Y : GradedObject I C) := by
-      -- The functor is the identity on graded morphisms and both braidings are, by definition,
-      -- twisted braidings of graded objects, so only the scalar tensorators remain.
       rw [gaugeFunctor_μ, gaugeFunctor_μ]
+      simp only [functor_map, TwistedGradedObject.braiding_eq]
       exact scaleTensorObj_twistedBraiding_hom g.u σ.c τ.c X Y hg }
 
 end TauCeti.GradedObject.TwistingCocycle.Gauge
