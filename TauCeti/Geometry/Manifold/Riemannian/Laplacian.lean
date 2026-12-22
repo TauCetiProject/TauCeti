@@ -856,7 +856,8 @@ theorem laplaceBeltrami_sum_of_contMDiffAt {ι : Type*} (s : Finset ι) {f : ι 
   | insert a s ha ih =>
     have hs (i : ι) (hi : i ∈ s) := hf i (Finset.mem_insert_of_mem hi)
     rw [Finset.sum_insert ha, Finset.sum_insert ha,
-      laplaceBeltrami_add_of_contMDiffAt I (hf a (Finset.mem_insert_self a s)) (contMDiffAt_finsetSum' hs), ih hs]
+      laplaceBeltrami_add_of_contMDiffAt I (hf a (Finset.mem_insert_self a s))
+        (contMDiffAt_finsetSum' hs), ih hs]
 
 /-- The Laplace–Beltrami operator commutes with finite sums of `C²` functions. -/
 theorem laplaceBeltrami_sum {ι : Type*} (s : Finset ι) {f : ι → M → ℝ}
