@@ -11,7 +11,7 @@ import TauCeti.Algebra.Group.Conj
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.Chebotarev.Density.PrimesCongruent
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cyclotomic
-import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # The cyclotomic character mod `N` at Frobenius lifts
