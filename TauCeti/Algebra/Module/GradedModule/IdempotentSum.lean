@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Algebra.Bilinear
 public import TauCeti.Algebra.Module.GradedModule.Internal
+import TauCeti.Algebra.DirectSum.HomogeneousExtend
 
 /-!
 # The graded module of a family of orthogonal idempotents
@@ -19,6 +20,9 @@ stand for `u (e μ)` with `u` in `A`.
 
 The right ideal `e μ B` is defined as the set of all `x` with `e μ * x = x`, which is the same if
 `e μ` is idempotent. The proofs use only that `e μ * e ν = 0` for `μ ≠ ν`.
+
+The file `TauCeti.RingTheory.Idempotents.Module` treats the submodules `e i • M` of a module `M`,
+for orthogonal idempotents in a semiring with unit that acts on `M`.
 
 ## Main definitions
 
@@ -130,19 +134,14 @@ omit [IsScalarTower R B B] in
 /-- The component of `x` of degree `μ` is `e μ * x`. -/
 theorem coe_decompose_idempotentGrading (x : idempotentSum R e) (μ : X) :
     ((decompose (idempotentGrading R hne).piece x μ : idempotentSum R e) : B) = e μ * x := by
-  have h : (idempotentSum R e).subtype.comp (((idempotentGrading R hne).piece μ).subtype.comp
-      ((DirectSum.component R X _ μ).comp
-        (decomposeLinearEquiv (idempotentGrading R hne).piece).toLinearMap)) =
-      (LinearMap.mulLeft R (e μ)).comp (idempotentSum R e).subtype := by
-    refine (idempotentGrading R hne).linearMap_ext fun ν x hx => ?_
-    change ((decompose (idempotentGrading R hne).piece x μ : idempotentSum R e) : B) = e μ * x
-    rcases eq_or_ne ν μ with rfl | hν
-    · rw [decompose_of_mem_same _ hx]
-      exact (mem_idempotentPiece.1 ((mem_idempotentGrading_piece hne).1 hx)).symm
-    · rw [decompose_of_mem_ne _ hx hν,
-        ← mem_idempotentPiece.1 ((mem_idempotentGrading_piece hne).1 hx), ← mul_assoc,
-        hne _ _ hν.symm, zero_mul, Submodule.coe_zero]
-  exact LinearMap.congr_fun h x
+  have h := (idempotentGrading R hne).map_eq_map_decompose (i := μ)
+    ((LinearMap.mulLeft R (e μ)).comp (idempotentSum R e).subtype).toAddMonoidHom
+    (fun ν y hy hν => by
+      change e μ * (y : B) = 0
+      rw [← mem_idempotentPiece.1 ((mem_idempotentGrading_piece hne).1 hy), ← mul_assoc,
+        hne _ _ hν.symm, zero_mul]) x
+  exact (h.trans (mem_idempotentPiece.1 ((mem_idempotentGrading_piece hne).1
+    (decompose (idempotentGrading R hne).piece x μ).property))).symm
 
 /-! ### Actions on the sum -/
 
@@ -165,20 +164,6 @@ private theorem right_induction {A I : Type*} [Ring A] [Algebra R A] {a : I → 
   | zero => simpa using smul 0 1 one
   | add u w _ _ h h' => exact add u w h h'
   | smul r u _ h => exact smul r u h
-
-/-- The map that is left multiplication by `c μ` on `e μ B`. -/
-private noncomputable def sumMulLeft (c : X → B) : idempotentSum R e →ₗ[R] B :=
-  DirectSum.toModule R X B (fun μ => (LinearMap.mulLeft R (c μ)).comp
-    ((idempotentSum R e).subtype.comp ((idempotentGrading R hne).piece μ).subtype)) ∘ₗ
-      (decomposeLinearEquiv (idempotentGrading R hne).piece).toLinearMap
-
-omit [IsScalarTower R B B] in
-private theorem sumMulLeft_apply_of_mem (c : X → B) {μ : X} {x : idempotentSum R e}
-    (hx : x ∈ (idempotentGrading R hne).piece μ) : sumMulLeft hne c x = c μ * x := by
-  lift x to (idempotentGrading R hne).piece μ using hx
-  rw [sumMulLeft, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, decomposeLinearEquiv_apply,
-    decompose_coe]
-  exact DirectSum.toModule_lof (M := fun μ => (idempotentGrading R hne).piece μ) R μ x
 
 omit [IsScalarTower R B B] [SMulCommClass R B B] in
 /-- A linear family of maps `L u : S → B`, for `u` in an algebra `A` with generators `a k`, such
@@ -231,17 +216,19 @@ theorem exists_algHom_end_idempotentSum [Add X] {A I : Type*} [Ring A] [Algebra 
   have hleft (μ : X) (k : I) : e (μ + d k) * P μ (a k) = P μ (a k) := by
     rw [← hone, ← hmul, one_mul]
   let G := idempotentGrading R hne
-  have hL (u : A) {μ : X} {x : idempotentSum R e} (hx : x ∈ G.piece μ) :
-      sumMulLeft hne (fun μ => P μ u) x = P μ u * x := sumMulLeft_apply_of_mem hne _ hx
+  let l (u : A) : idempotentSum R e →ₗ[R] B := homogeneousExtend G.piece fun μ =>
+    (LinearMap.mulLeft R (P μ u)).comp ((idempotentSum R e).subtype.comp (G.piece μ).subtype)
+  have hL (u : A) {μ : X} {x : idempotentSum R e} (hx : x ∈ G.piece μ) : l u x = P μ u * x :=
+    homogeneousExtend_of_mem _ _ hx
   let L : A →ₗ[R] idempotentSum R e →ₗ[R] B :=
-    { toFun := fun u => sumMulLeft hne fun μ => P μ u
+    { toFun := l
       map_add' := fun u w => G.linearMap_ext fun μ x hx => by
         rw [hL _ hx, LinearMap.add_apply, hL _ hx, hL _ hx, map_add, add_mul]
       map_smul' := fun r u => G.linearMap_ext fun μ x hx => by
         rw [hL _ hx, RingHom.id_apply, LinearMap.smul_apply, hL _ hx, map_smul, smul_mul_assoc] }
   have hgen (k : I) {μ : X} {x : idempotentSum R e} (hx : x ∈ G.piece μ) :
       L (a k) x ∈ idempotentPiece R e (μ + d k) := by
-    change sumMulLeft hne (fun μ => P μ (a k)) x ∈ _
+    change l (a k) x ∈ _
     rw [hL _ hx, mem_idempotentPiece, ← mul_assoc, hleft]
   let σ (k : I) : idempotentSum R e →ₗ[R] idempotentSum R e :=
     (L (a k)).codRestrict _ (apply_mem_of_piece hne _ _ fun μ x hx =>
