@@ -55,9 +55,9 @@ and `f` an arbitrary real function.
   iterates `f (φ^[n] s) / dⁿ`, for every `d ≠ 0`.
 * `TauCeti.tateLimit_nonneg`: the Tate limit of a nonnegative function is nonnegative, for every
   `d`, with no bounded-error hypothesis.
-* `TauCeti.tateLimit_eq_zero_of_abs_le` and `TauCeti.tateLimit_eq_zero_of_isPreperiodicPt`: a
-  bounded function has Tate limit zero, and every Tate limit vanishes at the preperiodic points
-  of `φ`, with no hypothesis on `f`.
+* `TauCeti.tateLimit_eq_zero_of_abs_le` and `TauCeti.tateLimit_eq_zero_of_isPreperiodicPt`: for
+  `d > 1`, a bounded function has Tate limit zero, and every Tate limit vanishes at the
+  preperiodic points of `φ`, with no hypothesis on `f`.
 
 ## Implementation notes
 
@@ -268,8 +268,8 @@ theorem tateLimit_smul (φ : S → S) (d c : ℝ) (f : S → ℝ) :
 /-! ### Partial sums, nonnegativity and preperiodic points -/
 
 /-- **The partial sums of the series defining `tateLimit` are the normalized iterates**: for
-`d ≠ 0`, `f s + ∑_{m < n} (f (φ^[m+1] s) - d * f (φ^[m] s)) / d ^ (m + 1) = f (φ^[n] s) / dⁿ`,
-since the sum telescopes. -/
+`d ≠ 0`, `f s + ∑_{m < n} (f (φ^[m+1] s) - d * f (φ^[m] s)) / d ^ (m + 1) = f (φ^[n] s) / dⁿ`.
+-/
 theorem add_sum_range_eq_div_pow (hd : d ≠ 0) (φ : S → S) (f : S → ℝ) (s : S) (n : ℕ) :
     f s + ∑ m ∈ Finset.range n, (f (φ^[m + 1] s) - d * f (φ^[m] s)) / d ^ (m + 1) =
       f (φ^[n] s) / d ^ n := by
@@ -280,10 +280,8 @@ theorem add_sum_range_eq_div_pow (hd : d ≠ 0) (φ : S → S) (f : S → ℝ) (
     field_simp
     ring
 
-/-- **The Tate limit of a nonnegative function is nonnegative.** No hypothesis on `d` or on the
-scaling error of `f` is needed: when the defining series converges, its value is the limit of the
-normalized iterates `f (φ^[2n] s) / d ^ (2n)`, which are nonnegative, and otherwise the Tate limit
-is the junk value `f s`. -/
+/-- **The Tate limit of a nonnegative function is nonnegative.** This holds for every `d`, with
+no bounded-error hypothesis on `f`. -/
 theorem tateLimit_nonneg (hf : ∀ s, 0 ≤ f s) (s : S) : 0 ≤ tateLimit φ d f s := by
   rcases eq_or_ne d 0 with rfl | hd
   · simp [tateLimit_def, hf s]
@@ -303,15 +301,13 @@ theorem tateLimit_congr_forwardOrbit {g : S → ℝ} {s : S}
   rw [tateLimit_def, tateLimit_def, h (Function.self_mem_forwardOrbit φ s)]
   exact congrArg _ (tsum_congr fun m ↦ by rw [hit, hit])
 
-/-- **A bounded function has Tate limit zero** for `d > 1`: the zero function scales by `d`
-along `φ` and lies at bounded distance from `f`. -/
+/-- **A bounded function has Tate limit zero** for `d > 1`. -/
 theorem tateLimit_eq_zero_of_abs_le (hd : 1 < d) {M : ℝ} (hf : ∀ s, |f s| ≤ M) :
     tateLimit φ d f = 0 :=
   tateLimit_unique hd (g := 0) (fun _ ↦ by simp) fun s ↦ by simpa using hf s
 
 /-- **Preperiodic points have Tate limit zero**: for `d > 1`, every Tate limit along `φ` vanishes
-at a preperiodic point `s` of `φ`, with no hypothesis on `f`. The forward orbit of `s` is finite,
-so `f` agrees on it with a bounded function. -/
+at a preperiodic point `s` of `φ`, with no hypothesis on `f`. -/
 theorem tateLimit_eq_zero_of_isPreperiodicPt (hd : 1 < d) {s : S}
     (hs : Function.IsPreperiodicPt φ s) : tateLimit φ d f s = 0 := by
   classical

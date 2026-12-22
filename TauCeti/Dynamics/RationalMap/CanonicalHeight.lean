@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.Height.MvPolynomial
-public import Mathlib.NumberTheory.Height.Projectivization
-public import TauCeti.Dynamics.RationalMap.Action
+public import TauCeti.Dynamics.RationalMap.Height
 public import TauCeti.NumberTheory.Height.TateLimit
 
 /-!
@@ -16,15 +14,8 @@ public import TauCeti.NumberTheory.Height.TateLimit
 Let `K` be a field with an admissible family of absolute values (`Height.AdmissibleAbsValues`),
 such as a number field, so that points of `ℙ¹(K)` have a logarithmic height
 `h = Projectivization.logHeight`. A rational self-map `f` of `ℙ¹` over `K` of degree `d` changes
-heights by the factor `d` up to a bounded error:
-
-`|h (f P) - d * h P| ≤ C` for all `P ∈ ℙ¹(K)`.
-
-For a homogeneous lift `F` of `f` the upper bound `h (F x) ≤ d * h x + C₁` is Mathlib's
-`Height.logHeight_eval_le`. The lower bound comes from the resultant: the forms of `F` generate
-`X_k ^ (2 d - 1)` with coefficients `q` homogeneous of degree `d - 1`
-(`TauCeti.HomogeneousLift.exists_sum_mul_forms_eq_X_pow`), and Mathlib's
-`Height.logHeight_eval_ge` turns this into `d * h x - C₂ ≤ h (F x)`.
+heights by the factor `d` up to a bounded error
+(`TauCeti.RationalMap.exists_abs_logHeight_toEnd_sub_le`).
 
 For `d ≥ 2`, Tate's limit (`TauCeti.tateLimit`) then gives the **relative canonical height**
 
@@ -42,10 +33,6 @@ by the degree of `K` over `ℚ`.
 
 ## Main results
 
-* `TauCeti.HomogeneousLift.exists_forall_le_logHeight_eval`: the lower height bound for the
-  values of a homogeneous lift, with an explicit constant built from the resultant certificate.
-* `TauCeti.HomogeneousLift.exists_abs_logHeight_eval_sub_le`: `h (F x) = d * h x + O(1)`.
-* `TauCeti.RationalMap.exists_abs_logHeight_toEnd_sub_le`: `h (f P) = deg f * h P + O(1)`.
 * `TauCeti.RationalMap.tendsto_relCanonicalHeight`: `h (fⁿ P) / dⁿ → h_f P`.
 * `TauCeti.RationalMap.exists_abs_relCanonicalHeight_sub_le`: `h_f - h` is bounded.
 * `TauCeti.RationalMap.relCanonicalHeight_toEnd`: `h_f (f P) = d * h_f P`.
@@ -54,6 +41,10 @@ by the degree of `K` over `ℚ`.
 * `TauCeti.RationalMap.relCanonicalHeight_nonneg`, `TauCeti.RationalMap.relCanonicalHeight_pow`
   and `TauCeti.RationalMap.relCanonicalHeight_eq_zero_of_isPreperiodicPt`: nonnegativity,
   invariance under iteration, and vanishing at preperiodic points.
+* `TauCeti.RationalMap.relCanonicalHeight_ofPolynomial_X_pow`: the canonical height of
+  `z ↦ z ^ d` is the height itself.
+* `TauCeti.RationalMap.relCanonicalHeight_ofPolynomial_mk_one_zero`: a polynomial map of degree
+  at least two has canonical height zero at `∞`.
 
 ## References
 
@@ -72,57 +63,7 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] [AdmissibleAbsValues K] {d : ℕ}
 
-namespace HomogeneousLift
-
-/-- **Lower height bound for a lift**: for a homogeneous lift `F` of degree `d` there are binary
-forms `q` of degree `d - 1` (the resultant certificate divided by the resultant) such that
-`d * h x - log (2 ^ totalWeight K * max (mulHeightBound q) 1) ≤ h (F x)` for every `x ∈ K²`. -/
-theorem exists_forall_le_logHeight_eval (F : HomogeneousLift K d) :
-    ∃ q : Fin 2 × Fin 2 → MvPolynomial (Fin 2) K, (∀ a, (q a).IsHomogeneous (d - 1)) ∧
-      ∀ x : Fin 2 → K,
-        -Real.log (2 ^ totalWeight K * max (mulHeightBound q) 1) + d * logHeight x ≤
-          logHeight (F.eval x) := by
-  obtain ⟨q, hq, hsum⟩ := F.exists_sum_mul_forms_eq_X_pow
-  refine ⟨q, hq, fun x ↦ ?_⟩
-  have h (k : Fin 2) :
-      ∑ j, (q (k, j)).eval x * (F.forms j).eval x = x k ^ (d - 1 + d) := by
-    simpa using congrArg (MvPolynomial.eval x) (hsum k)
-  rw [show F.eval x = fun i ↦ (F.forms i).eval x from funext (F.eval_apply x)]
-  simpa using Height.logHeight_eval_ge hq F.forms h
-
-/-- **A homogeneous lift of degree `d` multiplies heights by `d` up to a bounded error**:
-`|h (F x) - d * h x| ≤ C` for all `x ∈ K²`. The upper bound is Mathlib's
-`Height.logHeight_eval_le`, with constant `log (max (mulHeightBound F) 1)`, and the lower bound
-is `TauCeti.HomogeneousLift.exists_forall_le_logHeight_eval`. -/
-theorem exists_abs_logHeight_eval_sub_le (F : HomogeneousLift K d) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ x : Fin 2 → K, |logHeight (F.eval x) - d * logHeight x| ≤ C := by
-  obtain ⟨q, -, hq⟩ := F.exists_forall_le_logHeight_eval
-  set A := Real.log (max (mulHeightBound F.forms) 1)
-  set B := Real.log (2 ^ totalWeight K * max (mulHeightBound q) 1)
-  have hA : 0 ≤ A := Real.log_nonneg (le_max_right _ _)
-  refine ⟨max A B, hA.trans (le_max_left _ _), fun x ↦ abs_le.mpr ⟨?_, ?_⟩⟩
-  · linarith [hq x, le_max_right A B]
-  · -- The upper bound is Mathlib's bound for the values of homogeneous forms.
-    have hup := Height.logHeight_eval_le F.isHomogeneous_forms x
-    rw [← show F.eval x = fun i ↦ (F.forms i).eval x from funext (F.eval_apply x)] at hup
-    linarith [le_max_left A B]
-
-end HomogeneousLift
-
 namespace RationalMap
-
-/-- **`h (f P) = deg f * h P + O(1)`**: a rational map of degree `d` multiplies the height of
-points of `ℙ¹(K)` by `d` up to a uniformly bounded error. In degree zero `f` is constant and the
-statement says that `h (f P)` is bounded. -/
-theorem exists_abs_logHeight_toEnd_sub_le (f : RationalMap K) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ P : ℙ K (Fin 2 → K),
-      |(toEnd f P).logHeight - f.degree * P.logHeight| ≤ C := by
-  induction f with | mk d F =>
-  obtain ⟨C, hC, h⟩ := F.exists_abs_logHeight_eval_sub_le
-  refine ⟨C, hC, fun P ↦ ?_⟩
-  induction P using Projectivization.ind with | h x hx =>
-  rw [toEnd_mk, Projectivization.logHeight_mk, Projectivization.logHeight_mk, degree_mk]
-  exact h x
 
 /-- The **relative canonical height** `h_f` of a rational map `f` over a field `K` with admissible
 absolute values: Tate's limit of the logarithmic height `h` of `ℙ¹(K)` along the action of `f`,
@@ -136,8 +77,7 @@ theorem relCanonicalHeight_eq_tateLimit (f : RationalMap K) :
     f.relCanonicalHeight = tateLimit (toEnd f) f.degree Projectivization.logHeight :=
   (rfl)
 
-/-- The canonical height is nonnegative. This holds in every degree, since the Tate limit of a
-nonnegative function is nonnegative. -/
+/-- The canonical height is nonnegative. This holds in every degree. -/
 theorem relCanonicalHeight_nonneg (f : RationalMap K) (P : ℙ K (Fin 2 → K)) :
     0 ≤ f.relCanonicalHeight P := by
   rw [relCanonicalHeight_eq_tateLimit]
@@ -213,6 +153,16 @@ theorem relCanonicalHeight_ofPolynomial_mk_one_zero {p : K[X]} (hp : 2 ≤ p.nat
     (ofPolynomial p).relCanonicalHeight (Projectivization.mk K ![1, 0] (by simp)) = 0 :=
   relCanonicalHeight_eq_zero_of_isPreperiodicPt (by rwa [degree_ofPolynomial])
     (Function.IsFixedPt.isPreperiodicPt (toEnd_ofPolynomial_mk_one_zero (by omega)))
+
+open Polynomial in
+/-- The canonical height of the power map `z ↦ z ^ d` is the height of `ℙ¹(K)`, for every `d`. -/
+theorem relCanonicalHeight_ofPolynomial_X_pow :
+    (ofPolynomial (X ^ d : K[X])).relCanonicalHeight = Projectivization.logHeight := by
+  rw [relCanonicalHeight_eq_tateLimit]
+  refine tateLimit_eq_self fun P ↦ ?_
+  induction P using Projectivization.ind with | h x hx =>
+  rw [← mk_ofPolynomial, toEnd_mk, Projectivization.logHeight_mk, Projectivization.logHeight_mk,
+    HomogeneousLift.eval_ofPolynomial_X_pow, Height.logHeight_pow, degree_mk, natDegree_X_pow]
 
 end RationalMap
 
