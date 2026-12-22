@@ -28,11 +28,7 @@ Poincaré duality, is localised. Consequently two maps of pairs `(X, X ∖ K) �
 on a neighbourhood of `K` induce the same map on relative cohomology
 (`TopPair.singularCohomologyMap_eq_of_eqOn`), and so do two maps `g₀, g₁ : X → Y` into a pair
 `(Y, T)` that are homotopic on a neighbourhood `U` of `K` through maps carrying `U ∖ K` into `T`
-(`TopPair.singularCohomologyMap_ofSubsetMap_eq_of_homotopy`). For `S ⊆ T`, the restriction
-`Hⁿ(X, X ∖ S) ⟶ Hⁿ(X, X ∖ T)` is an isomorphism once a map `g : P ⟶ X` identifies both groups,
-compatibly, with those of pairs in `P` related by an isomorphism
-(`TopCat.isIso_singularCohomologyComplRestrict_of_isIso_ofSubsetMap`), which is how classes
-supported on the core of a tube are compared with those supported on a closed tube about it.
+(`TopPair.singularCohomologyMap_ofSubsetMap_eq_of_homotopy`).
 
 All of these follow from the general statement
 `TopPair.quasiIso_singularCochainComplexMap_of_open_cover`: a map of topological pairs
@@ -40,6 +36,13 @@ All of these follow from the general statement
 subspace of `P'`, and such that the ambient space of `P'` has an open cover each of whose members
 lies in the subspace of `P'` or in the image of `f`, induces a quasi-isomorphism of relative
 singular cochain complexes.
+
+For `S ⊆ T`, the restriction `Hⁿ(X, X ∖ S) ⟶ Hⁿ(X, X ∖ T)` is an isomorphism once a map
+`g : P ⟶ X` identifies both groups, compatibly, with those of pairs in `P` related by an
+isomorphism (`TopCat.isIso_singularCohomologyComplRestrict_of_isIso_ofSubsetMap`). This is a
+formal consequence of its isomorphism hypotheses, which excision along an open embedding typically
+supplies; it is how classes supported on the core of a tube are compared with those supported on a
+closed tube about it.
 
 The proof dualizes the one for homology in `TauCeti.AlgebraicTopology.Singular.Excision`, but
 works with chain homotopy equivalences rather than quasi-isomorphisms, since `Hom(-, M)` need not

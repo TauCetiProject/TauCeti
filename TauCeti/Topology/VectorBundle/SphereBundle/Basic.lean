@@ -723,6 +723,28 @@ theorem coe_gaugeDiscBundleHomotopyEquiv_symm_apply (v : TotalSpace F E) :
       TotalSpace.mk' F v.proj ((max 1 (ρ v))⁻¹ • v.snd) :=
   (rfl)
 
+/-- The straight-line homotopy `(t, v) ↦ (1 - t + t * c v) • v` on `E₀`, from the identity to the
+rescaling by a continuous function `c`, is continuous. -/
+private theorem continuous_rescaleHomotopy {c : zeroSectionCompl F E → ℝ} (hc : Continuous c) :
+    Continuous fun p : I × zeroSectionCompl F E ↦
+      TotalSpace.mk' F p.2.val.proj ((1 - p.1 + p.1 * c p.2) • p.2.val.snd) :=
+  have ht : Continuous fun p : I × zeroSectionCompl F E ↦ (p.1 : ℝ) :=
+    continuous_subtypeVal.comp continuous_fst
+  Continuous.smul_totalSpace ((continuous_const.sub ht).add (ht.mul (hc.comp continuous_snd)))
+    (continuous_subtypeVal.comp continuous_snd)
+
+omit [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ b, TopologicalSpace (E b)]
+  [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E] in
+/-- The straight-line homotopy `(t, v) ↦ (1 - t + t * c v) • v` from the identity of `E₀` to the
+rescaling by a positive function `c` stays in `E₀`. -/
+private theorem rescaleHomotopy_mem_zeroSectionCompl {c : zeroSectionCompl F E → ℝ}
+    (hc : ∀ v, 0 < c v) (p : I × zeroSectionCompl F E) :
+    TotalSpace.mk' F p.2.val.proj ((1 - p.1 + p.1 * c p.2) • p.2.val.snd) ∈
+      zeroSectionCompl F E :=
+  mem_zeroSectionCompl.2 <| smul_ne_zero (by
+    simpa using (convex_Ioi (0 : ℝ) one_pos (hc p.2) (sub_nonneg.2 p.1.property.2)
+      p.1.property.1 (sub_add_cancel 1 _)).ne') (mem_zeroSectionCompl.1 p.2.property)
+
 /-- **The sphere bundle of a fibre gauge is a deformation retract of the deleted total space**: the
 inclusion `S_ρ(E) → E₀` is a homotopy equivalence, with homotopy inverse the normalization
 `v ↦ v / ρ v`. -/
@@ -730,17 +752,10 @@ def gaugeSphereBundleHomotopyEquiv : gaugeSphereBundle ρ ≃ₕ zeroSectionComp
   ContinuousMap.HomotopyEquiv.ofWeakDeformationRetraction
     hρ.gaugeSphereBundle_subset_zeroSectionCompl
     (fun p ↦ TotalSpace.mk' F p.2.val.proj ((1 - p.1 + p.1 * (ρ p.2.val)⁻¹) • p.2.val.snd))
-    (have ht : Continuous fun p : I × zeroSectionCompl F E ↦ (p.1 : ℝ) :=
-      continuous_subtypeVal.comp continuous_fst
-    Continuous.smul_totalSpace ((continuous_const.sub ht).add (ht.mul
-      ((hρ.continuous.comp (continuous_subtypeVal.comp continuous_snd)).inv₀
-        fun p ↦ (hρ.pos (mem_zeroSectionCompl.1 p.2.property)).ne')))
-      (continuous_subtypeVal.comp continuous_snd))
-    (fun p ↦ have hp := mem_zeroSectionCompl.1 p.2.property
-      mem_zeroSectionCompl.2 <|
-        smul_ne_zero (by
-          simpa using (convex_Ioi (0 : ℝ) one_pos (inv_pos.2 (hρ.pos hp))
-            (sub_nonneg.2 p.1.property.2) p.1.property.1 (sub_add_cancel 1 _)).ne') hp)
+    (continuous_rescaleHomotopy ((hρ.continuous.comp continuous_subtypeVal).inv₀
+      fun v ↦ (hρ.pos (mem_zeroSectionCompl.1 v.property)).ne'))
+    (rescaleHomotopy_mem_zeroSectionCompl fun v ↦
+      inv_pos.2 (hρ.pos (mem_zeroSectionCompl.1 v.property)))
     (fun v ↦ by simp)
     (fun v ↦ by
       simp [hρ.smul_of_nonneg (inv_nonneg.2 (hρ.nonneg v.val)) v.val,
@@ -827,18 +842,11 @@ def complGaugeDiscBundleHomotopyEquiv : ((gaugeDiscBundle ρ)ᶜ : Set (TotalSpa
   ContinuousMap.HomotopyEquiv.ofWeakDeformationRetraction
     hρ.compl_gaugeDiscBundle_subset_zeroSectionCompl
     (fun p ↦ TotalSpace.mk' F p.2.val.proj ((1 - p.1 + p.1 * (2 * (ρ p.2.val)⁻¹)) • p.2.val.snd))
-    (have ht : Continuous fun p : I × zeroSectionCompl F E ↦ (p.1 : ℝ) :=
-      continuous_subtypeVal.comp continuous_fst
-    Continuous.smul_totalSpace ((continuous_const.sub ht).add (ht.mul (continuous_const.mul
-      ((hρ.continuous.comp (continuous_subtypeVal.comp continuous_snd)).inv₀
-        fun p ↦ (hρ.pos (mem_zeroSectionCompl.1 p.2.property)).ne'))))
-      (continuous_subtypeVal.comp continuous_snd))
-    (fun p ↦ have hp := mem_zeroSectionCompl.1 p.2.property
-      mem_zeroSectionCompl.2 <|
-        smul_ne_zero (by
-          simpa using (convex_Ioi (0 : ℝ) one_pos
-            (mul_pos two_pos (inv_pos.2 (hρ.pos hp))) (sub_nonneg.2 p.1.property.2)
-            p.1.property.1 (sub_add_cancel 1 _)).ne') hp)
+    (continuous_rescaleHomotopy (continuous_const.mul
+      ((hρ.continuous.comp continuous_subtypeVal).inv₀
+        fun v ↦ (hρ.pos (mem_zeroSectionCompl.1 v.property)).ne')))
+    (rescaleHomotopy_mem_zeroSectionCompl fun v ↦
+      mul_pos two_pos (inv_pos.2 (hρ.pos (mem_zeroSectionCompl.1 v.property))))
     (fun v ↦ by simp)
     (fun v ↦ by
       have hv := hρ.pos (mem_zeroSectionCompl.1 v.property)

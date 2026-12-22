@@ -79,7 +79,7 @@ subdisc where the cut-off of the limit does not move it.
 
 **Limits supported on the cores of tubes.** The normal bundles of the cores need not be trivial:
 the limit curve may have components of nonzero self-intersection, such as exceptional spheres. Let
-`Φ i` be finitely many tubes with closed path-connected cores on oriented plane bundles `N i`
+`Φ i` be finitely many tubes with path-connected cores on oriented plane bundles `N i`
 (`TauCeti.Geometry.Symplectic.Manifold.KroneckerCharge.Tube`), with fibre gauges `ρ i` whose closed
 disc bundles `Φ i {ρ i ≤ 1}` are closed, the image of each tube missing the closed disc bundles of
 the others, and let `Z` lie in the union of the cores. Then
@@ -458,8 +458,8 @@ private theorem eventually_forall_ne_zero_and_sectionZeroCharge_tubeNormalDisc_e
   linarith [mem_ball_zero_iff.1 (hr i hz'), hr₁ i]
 
 /-- **The first Chern class of a line along a zero-charge limit supported on the cores of tubes.**
-Let `Φ i` be finitely many tubes with closed path-connected cores `f i (S i)` on oriented plane
-bundles `N i` in a compact space, and `ρ i` fibre gauges on the `N i` whose closed disc bundles
+Let `Φ i` be finitely many tubes with path-connected cores `f i (S i)` on oriented plane bundles
+`N i` in a compact space, and `ρ i` fibre gauges on the `N i` whose closed disc bundles
 `Φ i (D_(ρ i)(N i))` are closed, the image of each tube missing the closed disc bundles of the
 others. Let the sections `s k` form a section zero-charge limit whose support lies in the union of
 the cores. Then
@@ -479,8 +479,7 @@ theorem lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_tubeExtension
     (oN : ∀ i, VectorBundleOrientation ℂ (N i) (Fin 2))
     (h : IsSectionZeroChargeLimit l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z)
     (hΦ : ∀ i, Topology.IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
-    (hf : ∀ i, IsClosed (range (f i))) (hρ : ∀ i, IsFiberGauge (ρ i))
-    (hD : ∀ i, IsClosed (Φ i '' gaugeDiscBundle (ρ i)))
+    (hρ : ∀ i, IsFiberGauge (ρ i)) (hD : ∀ i, IsClosed (Φ i '' gaugeDiscBundle (ρ i)))
     (hd : Pairwise fun i j ↦ Disjoint (range (Φ i)) (Φ j '' gaugeDiscBundle (ρ j)))
     (hZ : Z ⊆ ⋃ i, range (f i)) (x : ∀ i, S i) (φ : ∀ i, ℂ ≃L[ℝ] N i (x i))
     (hφ : ∀ i, Complex.orientation.map (Fin 2) (φ i).toLinearEquiv = oN i (x i))
@@ -489,12 +488,14 @@ theorem lineFirstChernClass_eq_sum_limitSectionZeroCharge_smul_tubeExtension
       ∑ i, limitSectionZeroCharge l (fun k ↦ ⟨fun y ↦ TotalSpace.mk' ℂ y (s k y), hs k⟩) Z
           ((Φ i).tubeNormalDisc (x i) (φ i)) •
         tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ (N i)
-          (hΦ i) (hΦf i) (hf i) 2 ((oN i).thomClass Complex.finrank_real_complex) := by
+          (hΦ i) (hΦf i)
+          (isClosed_range_of_isClosed_image_gaugeDiscBundle (hΦ i) (hΦf i) (hρ i) (hD i)) 2
+          ((oN i).thomClass Complex.finrank_real_complex) := by
   obtain ⟨k, hk, hk'⟩ :=
     (eventually_forall_ne_zero_and_sectionZeroCharge_tubeNormalDisc_eq h hΦ hΦf hρ hd hZ x φ
       hφρ).exists
   rw [lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension_of_gaugeDiscBundle (hs k) oN
-    hΦ hΦf hf hρ hD hd hk x φ hφ hφρ]
+    hΦ hΦf hρ hD hd hk x φ hφ hφρ]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [hk' i]
 
 end Tube

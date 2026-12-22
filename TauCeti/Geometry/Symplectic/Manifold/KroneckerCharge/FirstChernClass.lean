@@ -420,8 +420,8 @@ theorem lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension
   exact (ContinuousMap.sectionZeroCharge_eq_relativeCharge_of_ne_zero _ hs₀ _).symm
 
 /-- **The first Chern class of a line from the winding numbers of a section vanishing near the cores
-of tubes.** Let `Φ i` be finitely many tubes with closed path-connected cores `f i (S i)` on
-oriented plane bundles `N i`, and `ρ i` fibre gauges on the `N i` whose closed disc bundles
+of tubes.** Let `Φ i` be finitely many tubes with path-connected cores `f i (S i)` on oriented
+plane bundles `N i`, and `ρ i` fibre gauges on the `N i` whose closed disc bundles
 `Φ i (D_(ρ i)(N i))` are closed, the image of each tube missing the closed disc bundles of the
 others. Let `s` be a section of a complex line bundle `E → Y` vanishing nowhere off the union of the
 closed disc bundles. Then
@@ -433,8 +433,8 @@ carrying the disc bundle into the open unit disc, and `i_!(U_(N i))` is the tubu
 the Thom class of `N i`. -/
 theorem lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension_of_gaugeDiscBundle
     (hΦ : ∀ i, IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection ℂ (N i) b) = f i b)
-    (hf : ∀ i, IsClosed (range (f i))) {ρ : ∀ i, TotalSpace ℂ (N i) → ℝ}
-    (hρ : ∀ i, IsFiberGauge (ρ i)) (hD : ∀ i, IsClosed (Φ i '' gaugeDiscBundle (ρ i)))
+    {ρ : ∀ i, TotalSpace ℂ (N i) → ℝ} (hρ : ∀ i, IsFiberGauge (ρ i))
+    (hD : ∀ i, IsClosed (Φ i '' gaugeDiscBundle (ρ i)))
     (hd : Pairwise fun i j ↦ Disjoint (range (Φ i)) (Φ j '' gaugeDiscBundle (ρ j)))
     (hs₀ : ∀ y ∉ ⋃ i, Φ i '' gaugeDiscBundle (ρ i), s y ≠ 0) (x : ∀ i, S i)
     (φ : ∀ i, ℂ ≃L[ℝ] N i (x i))
@@ -443,11 +443,13 @@ theorem lineFirstChernClass_eq_sum_sectionZeroCharge_smul_tubeExtension_of_gauge
     lineFirstChernClass ℂ E (finrank_self ℂ) =
       ∑ i, (⟨_, hs⟩ : C(Y, TotalSpace ℂ E)).sectionZeroCharge ((Φ i).tubeNormalDisc (x i) (φ i)) •
         tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℂ (N i)
-          (hΦ i) (hΦf i) (hf i) 2 ((oN i).thomClass Complex.finrank_real_complex) := by
+          (hΦ i) (hΦf i)
+          (isClosed_range_of_isClosed_image_gaugeDiscBundle (hΦ i) (hΦf i) (hρ i) (hD i)) 2
+          ((oN i).thomClass Complex.finrank_real_complex) := by
   rw [lineFirstChernClass_def, complexEulerClass_def]
   refine (VectorBundleOrientation.eulerClass_eq_singularCohomologyπ_thomPairMapOfNeZero _ _ hs
     hs₀).trans ((singularCohomologyπ_eq_sum_relativeCharge_tubeNormalDisc_smul_of_gaugeDiscBundle
-      oN hΦ hΦf hf hρ hD hd _ x φ hφ hφρ).trans
+      oN hΦ hΦf hρ hD hd _ x φ hφ hφρ).trans
         (Finset.sum_congr rfl fun i _ ↦ congrArg (· • _) ?_))
   exact (ContinuousMap.sectionZeroCharge_eq_relativeCharge_of_ne_zero _ hs₀ _).symm
 

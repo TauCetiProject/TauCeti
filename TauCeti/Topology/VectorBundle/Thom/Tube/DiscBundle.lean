@@ -13,13 +13,14 @@ import TauCeti.AlgebraicTopology.Cohomology.MayerVietoris.Disjoint
 # Classes supported on the core of a tube and on a closed disc bundle about it
 
 Let `E → B` be a real vector bundle, `Φ : E → X` a tube around `f : B → X` (an open embedding of
-the total space restricting to `f` on the zero section, with closed core `f(B)`), and `ρ` a fibre
-gauge on `E` (`TauCeti.IsFiberGauge`), with disc bundle `D_ρ(E) = {ρ ≤ 1}`
-(`TauCeti.gaugeDiscBundle`). Unlike a framed tube (`TauCeti.IsFramedTube`), `E` need not be
-trivial, so there is no closed ball of a model fibre to thicken the core by; the disc bundle of a
-fibre gauge, such as the fibre norm of a continuous Riemannian metric, plays its part. The image
-`Φ(D_ρ(E))` is a closed disc bundle about the core. Restricting relative singular cohomology from
-the complement of the core to the complement of the closed disc bundle,
+the total space restricting to `f` on the zero section), and `ρ` a fibre gauge on `E`
+(`TauCeti.IsFiberGauge`), with disc bundle `D_ρ(E) = {ρ ≤ 1}` (`TauCeti.gaugeDiscBundle`). Unlike
+a framed tube (`TauCeti.IsFramedTube`), `E` need not be trivial, so there is no closed ball of a
+model fibre to thicken the core by; the disc bundle of a fibre gauge, such as the fibre norm of a
+continuous Riemannian metric, plays its part. The image `Φ(D_ρ(E))` is a closed disc bundle about
+the core; when it is closed, so is the core
+(`TauCeti.isClosed_range_of_isClosed_image_gaugeDiscBundle`). Restricting relative singular
+cohomology from the complement of the core to the complement of the closed disc bundle,
 
 `Hⁿ(X, X ∖ f(B)) ⟶ Hⁿ(X, X ∖ Φ(D_ρ(E)))`,
 
@@ -80,12 +81,29 @@ theorem range_subset_image_gaugeDiscBundle (hΦf : ∀ b, Φ (zeroSection F E b)
   rintro _ ⟨b, rfl⟩
   exact ⟨_, hρ.zeroSection_mem_gaugeDiscBundle b, hΦf b⟩
 
+/-- The core of a tube is closed once the image `Φ(D_ρ(E))` of the disc bundle of a fibre gauge
+is: the zero section is closed in the total space, so the core is the trace on `Φ(D_ρ(E))` of a
+closed set. -/
+theorem isClosed_range_of_isClosed_image_gaugeDiscBundle (hΦ : IsOpenEmbedding Φ)
+    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hρ : IsFiberGauge ρ)
+    (hD : IsClosed (Φ '' gaugeDiscBundle ρ)) : IsClosed (range f) := by
+  obtain ⟨T, hT, hTΦ⟩ := hΦ.isInducing.isClosed_iff.1
+    (isOpen_compl_iff.1 (zeroSectionCompl_eq_compl_range F E ▸ isOpen_zeroSectionCompl F E))
+  suffices range f = Φ '' gaugeDiscBundle ρ ∩ T from this ▸ hD.inter hT
+  refine Subset.antisymm (fun _ hy ↦ ⟨range_subset_image_gaugeDiscBundle hΦf hρ hy, ?_⟩) ?_
+  · obtain ⟨b, rfl⟩ := hy
+    have hb : zeroSection F E b ∈ Φ ⁻¹' T := hTΦ ▸ mem_range_self b
+    rwa [mem_preimage, hΦf] at hb
+  · rintro _ ⟨⟨v, -, rfl⟩, hv⟩
+    obtain ⟨b, rfl⟩ := (hTΦ ▸ hv : v ∈ range (zeroSection F E))
+    exact ⟨b, (hΦf b).symm⟩
+
 /-- **Classes supported on the core of a tube are those supported on a closed disc bundle about
-it.** Let `Φ` be a tube around `f` with closed core on a real vector bundle `E`, and `ρ` a fibre
-gauge on `E`. If the image `Φ(D_ρ(E))` of the disc bundle is closed, the restriction
+it.** Let `Φ` be a tube around `f` on a real vector bundle `E`, and `ρ` a fibre gauge on `E`. If
+the image `Φ(D_ρ(E))` of the disc bundle is closed, the restriction
 `Hⁿ(X, X ∖ f(B)) ⟶ Hⁿ(X, X ∖ Φ(D_ρ(E)))` is an isomorphism. -/
 theorem isIso_singularCohomologyComplRestrict_image_gaugeDiscBundle (hΦ : IsOpenEmbedding Φ)
-    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hf : IsClosed (range f)) (hρ : IsFiberGauge ρ)
+    (hΦf : ∀ b, Φ (zeroSection F E b) = f b) (hρ : IsFiberGauge ρ)
     (hD : IsClosed (Φ '' gaugeDiscBundle ρ)) (n : ℕ) :
     IsIso (TopCat.singularCohomologyComplRestrict R k M (X := TopCat.of X)
       (range_subset_image_gaugeDiscBundle hΦf hρ) n) := by
@@ -99,7 +117,8 @@ theorem isIso_singularCohomologyComplRestrict_image_gaugeDiscBundle (hΦ : IsOpe
   have ha := TopPair.isIso_singularCohomologyMap_ofSubsetMap_of_isOpenEmbedding (R := R) (k := k)
     (M := M) (f := g) hΦ hmapsD (fun v hv hvD ↦ hv ⟨v, hvD, rfl⟩) hD.isOpen_compl
     (by rw [compl_compl]; exact image_subset_range _ _) n
-  have hb := isIso_singularCohomologyMap_tubePairMap R k M F E hΦ hΦf hf n
+  have hb := isIso_singularCohomologyMap_tubePairMap R k M F E hΦ hΦf
+    (isClosed_range_of_isClosed_image_gaugeDiscBundle hΦ hΦf hρ hD) n
   rw [tubePairMap_eq_ofSubsetMap] at hb
   have hc := isIso_singularCohomologyMap_ofSubsetMap_compl_gaugeDiscBundle hρ R k M n
   exact TopCat.isIso_singularCohomologyComplRestrict_of_isIso_ofSubsetMap R k M g
@@ -107,7 +126,7 @@ theorem isIso_singularCohomologyComplRestrict_image_gaugeDiscBundle (hΦ : IsOpe
     hmapsD hmapsZ n ha hb hc
 
 /-- **Classes supported on closed disc bundles about the cores of tubes come from the cores.** Let
-`Φ i` be finitely many tubes around closed cores `f i (B i)` on real vector bundles `E i`, whose
+`Φ i` be finitely many tubes around cores `f i (B i)` on real vector bundles `E i`, whose
 model fibres may differ, and `ρ i` fibre gauges on the `E i`, whose closed disc bundles
 `Φ i (D_(ρ i)(E i))` are closed and pairwise disjoint. Every class of
 `Hⁿ(X, X ∖ ⋃ i, Φ i (D_(ρ i)(E i)))` is the restriction of a class of
@@ -120,8 +139,7 @@ theorem exists_singularCohomologyComplRestrict_iUnion_image_gaugeDiscBundle_eq {
     [∀ i, VectorBundle ℝ (F i) (E i)] {f : ∀ i, C(B i, X)}
     {Φ : ∀ i, C(TotalSpace (F i) (E i), X)} {ρ : ∀ i, TotalSpace (F i) (E i) → ℝ}
     (hΦ : ∀ i, IsOpenEmbedding (Φ i)) (hΦf : ∀ i b, Φ i (zeroSection (F i) (E i) b) = f i b)
-    (hf : ∀ i, IsClosed (range (f i))) (hρ : ∀ i, IsFiberGauge (ρ i))
-    (hD : ∀ i, IsClosed (Φ i '' gaugeDiscBundle (ρ i)))
+    (hρ : ∀ i, IsFiberGauge (ρ i)) (hD : ∀ i, IsClosed (Φ i '' gaugeDiscBundle (ρ i)))
     (hd : Pairwise (Disjoint on fun i ↦ Φ i '' gaugeDiscBundle (ρ i))) {n : ℕ}
     (c : (TopPair.ofSubset ((⋃ i, Φ i '' gaugeDiscBundle (ρ i))ᶜ :
       Set (TopCat.of X))).singularCohomology R k M n) :
@@ -135,7 +153,7 @@ theorem exists_singularCohomologyComplRestrict_iUnion_image_gaugeDiscBundle_eq {
   -- Lift each `c' i` to a class `a i` supported on the core of `Φ i`.
   choose a ha using fun i ↦
     have := isIso_singularCohomologyComplRestrict_image_gaugeDiscBundle R k M (hΦ i) (hΦf i)
-      (hf i) (hρ i) (hD i) n
+      (hρ i) (hD i) n
     (ConcreteCategory.bijective_of_isIso
       (TopCat.singularCohomologyComplRestrict R k M (X := TopCat.of X)
         (range_subset_image_gaugeDiscBundle (hΦf i) (hρ i)) n)).2 (c' i)
