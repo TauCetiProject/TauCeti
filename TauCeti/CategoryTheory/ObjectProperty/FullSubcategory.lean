@@ -238,14 +238,14 @@ lemma ιOfLE_eq_comp_inverseImage_ι (h : P ≤ Q) :
 
 /-- For `h : P ≤ Q`, the inclusion `ιOfLE h` preserves finite limits when the inclusion of
 `P.inverseImage Q.ι` in `Q.FullSubcategory` does. -/
-theorem preservesFiniteLimits_ιOfLE (h : P ≤ Q) [PreservesFiniteLimits (P.inverseImage Q.ι).ι] :
+instance preservesFiniteLimits_ιOfLE (h : P ≤ Q) [PreservesFiniteLimits (P.inverseImage Q.ι).ι] :
     PreservesFiniteLimits (ιOfLE h) := by
   rw [ιOfLE_eq_comp_inverseImage_ι h]
   infer_instance
 
 /-- For `h : P ≤ Q`, the inclusion `ιOfLE h` preserves finite colimits when the inclusion of
 `P.inverseImage Q.ι` in `Q.FullSubcategory` does. -/
-theorem preservesFiniteColimits_ιOfLE (h : P ≤ Q)
+instance preservesFiniteColimits_ιOfLE (h : P ≤ Q)
     [PreservesFiniteColimits (P.inverseImage Q.ι).ι] : PreservesFiniteColimits (ιOfLE h) := by
   rw [ιOfLE_eq_comp_inverseImage_ι h]
   infer_instance

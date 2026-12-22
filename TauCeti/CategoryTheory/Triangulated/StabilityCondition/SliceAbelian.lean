@@ -198,8 +198,6 @@ theorem exists_distTriang_of_shortExact (S : ShortComplex (σ.slicing.P φ).Full
     (hS : S.ShortExact) : ∃ δ, Triangle.mk S.f.hom S.g.hom δ ∈ distTriang C := by
   let t := σ.slicing.tStructure (φ - 1)
   have hle : σ.slicing.P φ ≤ t.heart := σ.slicing.P_le_heart_tStructure_sub_one φ
-  have := preservesFiniteLimits_ιOfLE hle
-  have := preservesFiniteColimits_ιOfLE hle
   let := t.hasHeartFullSubcategory
   obtain ⟨δ, hT⟩ := t.exists_distTriang_of_shortExact (hS.map_of_exact (ιOfLE hle))
   simp only [ShortComplex.map_f, ShortComplex.map_g, ιOfLE_map] at hT
