@@ -225,7 +225,7 @@ lemma refine_iso_hom (q : T ⟶ S') (φ : D.ModuleDatum M) :
 compatible with a descent datum `D` relative to `p : S' ⟶ S`, pulls back along the projection
 `X ×_{S'} (T ×_S S') ⟶ X` to a descent datum compatible with the base change `D.pullbackAlong q`
 of `D` along `q : T ⟶ S`. -/
-@[expose] def pullbackAlong (q : T ⟶ S) (φ : D.ModuleDatum M) :
+def pullbackAlong (q : T ⟶ S) (φ : D.ModuleDatum M) :
     (D.pullbackAlong q).ModuleDatum
       ((Scheme.Modules.pullback (pullback.fst X.hom (pullback.snd q p))).obj M) :=
   comap (D₁ := D.pullbackAlong q) (pullback.snd q p) q pullback.condition.symm
