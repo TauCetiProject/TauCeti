@@ -118,24 +118,26 @@ theorem hopfLinkTowerExponent_sub_hopfLinkTowerExponent_one_sub (s : Fin 2 → �
 
 /-! ### Monomials in the tower -/
 
-/-- In `𝔽₂[U₀, U₁] ⧸ (U₀ - U₁)` a polynomial has the class of the polynomial obtained by renaming
-`U₁` to `U₀`. -/
-private theorem mk_rename_zero (p : MvPolynomial (Fin 2) (ZMod 2)) :
-    (Submodule.Quotient.mk (rename (fun _ => (0 : Fin 2)) p) :
-        MvPolynomial (Fin 2) (ZMod 2) ⧸ Ideal.span {(X 0 - X 1 : MvPolynomial (Fin 2) (ZMod 2))}) =
-      Submodule.Quotient.mk p := by
-  -- The difference vanishes after renaming both variables to `U₁`.
-  have h : Function.update id (0 : Fin 2) 1 = fun _ => 1 := by
-    funext k
-    fin_cases k <;> rfl
-  rw [Submodule.Quotient.eq, Ideal.mem_span_singleton, X_sub_X_dvd_iff, h, map_sub, rename_rename,
-    sub_eq_zero]
-  rfl
-
 /-- `U_q^{[P]}`, the factor of the class map of the homology of `A⁻(H, s)`, as a power. -/
 private theorem ite_X_eq_X_pow (q : Fin 2) (P : Prop) [Decidable P] :
     (if P then X q else 1 : MvPolynomial (Fin 2) (ZMod 2)) = X q ^ (if P then 1 else 0) := by
   split_ifs <;> simp
+
+/-- In `𝔽₂[U₀, U₁] ⧸ (U₀ - U₁)` monomials of the same total degree have the same class. -/
+private theorem mk_X_pow_mul_prod_X_pow {k k' : Fin 2} {e e' N : ℕ} {n : Fin 2 → ℕ}
+    (h : e + n 0 + n 1 = N + e') :
+    (Submodule.Quotient.mk (X k ^ e * ∏ q, X q ^ n q) :
+        MvPolynomial (Fin 2) (ZMod 2) ⧸ Ideal.span {(X 0 - X 1 : MvPolynomial (Fin 2) (ZMod 2))}) =
+      Submodule.Quotient.mk (X 0 ^ N * X k' ^ e') := by
+  -- Both sides have the class of the monomial obtained by renaming `U₀` to `U₁`.
+  have h1 : Function.update id (0 : Fin 2) 1 = fun _ => 1 := by
+    funext q
+    fin_cases q <;> rfl
+  rw [Ideal.Quotient.mk_eq_mk, Ideal.Quotient.mk_eq_mk, ← mk_rename_update_id,
+    ← mk_rename_update_id 0 1 (X 0 ^ N * _), h1]
+  simp only [map_mul, map_pow, map_prod, rename_X, Finset.prod_pow_eq_pow_sum, Fin.sum_univ_two,
+    ← pow_add]
+  rw [show e + (n 0 + n 1) = N + e' by omega]
 
 /-- The class map of the homology of `A⁻(H, s')` at the image of a cycle under a map multiplying
 `x₀` and `x₂` by `M₀` and `M₂`, whose products with the factors `u_{s'}` and `v_{s'}` have the
@@ -183,13 +185,9 @@ private theorem mk_ite_mul_linkSurgeryInclusionShift {s s' : Fin 2 → ℤ} (h :
   have hs : (s 0 ≤ s' 0 ∧ s 1 ≤ s' 1) ∨ (s' 0 = 1 ∧ s' 1 = 1) :=
     h.imp (fun h => ⟨h 0, h 1⟩) fun h => by simp [h]
   refine ⟨?_, ?_⟩ <;>
-  · rw [← mk_rename_zero, ← mk_rename_zero (X 0 ^ _ * _)]
-    congr 1
-    simp only [linkSurgeryInclusionShift_def, Fin.prod_univ_two,
-      hopfLinkAlexanderGrading_hopfLinkGenerator, ite_X_eq_X_pow, map_mul, map_pow, rename_X,
-      ← pow_add]
-    congr 1
-    simp only [hopfLinkTowerExponent_def] at hφ ⊢
+  · simp only [linkSurgeryInclusionShift_def, ite_X_eq_X_pow]
+    refine mk_X_pow_mul_prod_X_pow ?_
+    simp only [hopfLinkTowerExponent_def, hopfLinkAlexanderGrading_hopfLinkGenerator] at hφ ⊢
     simp only [Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     split_ifs <;> omega
 
@@ -221,13 +219,10 @@ private theorem mk_ite_mul_linkSurgeryInclusionShift_neg {s s' : Fin 2 → ℤ}
   have hs : (s' 0 ≤ s 0 ∧ s' 1 ≤ s 1) ∨ (s' 0 = 0 ∧ s' 1 = 0) :=
     h.imp (fun h => ⟨h 0, h 1⟩) fun h => by simp [h]
   refine ⟨?_, ?_⟩ <;>
-  · rw [← mk_rename_zero, ← mk_rename_zero (X 0 ^ _ * _)]
-    congr 1
-    simp only [linkSurgeryInclusionShift_neg, Fin.prod_univ_two,
-      hopfLinkAlexanderGrading_hopfLinkGenerator, ite_X_eq_X_pow, map_mul, map_pow, rename_X,
-      ← pow_add]
-    congr 1
-    simp only [hopfLinkTowerExponent_def, Pi.sub_apply, Pi.one_apply] at hφ ⊢
+  · simp only [linkSurgeryInclusionShift_neg, ite_X_eq_X_pow]
+    refine mk_X_pow_mul_prod_X_pow ?_
+    simp only [hopfLinkTowerExponent_def, hopfLinkAlexanderGrading_hopfLinkGenerator, Pi.sub_apply,
+      Pi.one_apply] at hφ ⊢
     simp only [Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
     split_ifs <;> omega
 
@@ -293,11 +288,10 @@ theorem linkSurgeryVerticalMap_comp_linkSurgeryDifferential_hopfLink (s : Fin 2 
     (hopfLink ![0, 1, 2, 3]).linkSurgeryVerticalMap hopfLinkAlexanderGrading s ∘ₗ
         (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}] hopfLinkAlexanderGrading s =
       (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}] hopfLinkAlexanderGrading 1 ∘ₗ
-        (hopfLink ![0, 1, 2, 3]).linkSurgeryVerticalMap hopfLinkAlexanderGrading s := by
-  rw [linkSurgeryDifferential_eq_aevalFullDifferential_of_forall_le (s := 1)
-    fun q x => hopfLinkAlexanderGrading_le_one q x]
-  exact (aevalFullDifferential_comp_linkSurgeryVerticalMap (zs := ![{2}, {3}])
-    hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading).symm
+        (hopfLink ![0, 1, 2, 3]).linkSurgeryVerticalMap hopfLinkAlexanderGrading s :=
+  (linkSurgeryDifferential_comp_linkSurgeryVerticalMap_of_forall_le (zs := ![{2}, {3}])
+    hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading
+    fun q x => hopfLinkAlexanderGrading_le_one q x).symm
 
 /-- **The vertical maps of the Hopf link on homology.** The vertical map `x ↦ U^{a_s(x)} x`, from
 `A⁻(H, s)` to `A⁻(H, (1, 1))`, acts on the homology towers as multiplication by `U^{φ(s)}`, where
@@ -349,12 +343,10 @@ theorem linkSurgeryVerticalMap_neg_comp_linkSurgeryDifferential_hopfLink (s : Fi
     (hopfLink ![0, 1, 2, 3]).linkSurgeryVerticalMap (-hopfLinkAlexanderGrading) (-s) ∘ₗ
         (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}] hopfLinkAlexanderGrading s =
       (hopfLink ![0, 1, 2, 3]).linkSurgeryDifferential 1 ![{0}, {1}] hopfLinkAlexanderGrading 0 ∘ₗ
-        (hopfLink ![0, 1, 2, 3]).linkSurgeryVerticalMap (-hopfLinkAlexanderGrading) (-s) := by
-  rw [linkSurgeryDifferential_eq_aevalFullDifferential_of_forall_ge (zs := ![{2}, {3}])
-    hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading (s := 0)
-    fun q x => hopfLinkAlexanderGrading_nonneg q x]
-  exact (aevalFullDifferential_comp_linkSurgeryVerticalMap_neg
-    hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading).symm
+        (hopfLink ![0, 1, 2, 3]).linkSurgeryVerticalMap (-hopfLinkAlexanderGrading) (-s) :=
+  (linkSurgeryDifferential_comp_linkSurgeryVerticalMap_neg_of_forall_ge (zs := ![{2}, {3}])
+    hopfLinkAlexanderGrading_sub_hopfLinkAlexanderGrading
+    fun q x => hopfLinkAlexanderGrading_nonneg q x).symm
 
 /-- **The horizontal maps of the Hopf link on homology.** The horizontal map `x ↦ U^{b_s(x)} x`,
 with `b_{s,q}(x) = max(s_q - A_q(x), 0)`, from `A⁻(H, s)` to `A⁻(H, (0, 0))`, acts on the homology
@@ -382,14 +374,6 @@ theorem hopfLinkLinkSurgeryHomologyEquiv_homologyMap_linkSurgeryVerticalMap_neg 
 
 /-! ### Injectivity and bijectivity on homology -/
 
-/-- The action of a polynomial on the tower is multiplication by its class. -/
-private theorem smul_eq_mk_mul (a : MvPolynomial (Fin 2) (ZMod 2))
-    (r : MvPolynomial (Fin 2) (ZMod 2) ⧸ Ideal.span {(X 0 - X 1 : MvPolynomial (Fin 2) (ZMod 2))}) :
-    a • r = Ideal.Quotient.mk _ a * r := by
-  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective r
-  rw [← Ideal.Quotient.mk_eq_mk, ← Submodule.Quotient.mk_smul, smul_eq_mul, Ideal.Quotient.mk_eq_mk,
-    map_mul, Ideal.Quotient.mk_eq_mk]
-
 /-- Multiplication by `U^N` on the tower `𝔽₂[U₀, U₁] ⧸ (U₀ - U₁)` is injective, and it is onto
 only for `N = 0`. -/
 private theorem injective_X_pow_smul_and_bijective_iff (N : ℕ) :
@@ -402,33 +386,16 @@ private theorem injective_X_pow_smul_and_bijective_iff (N : ℕ) :
   have hp := prime_X_sub_X (R := ZMod 2) (by decide : (0 : Fin 2) ≠ 1)
   have : (Ideal.span {(X 0 - X 1 : MvPolynomial (Fin 2) (ZMod 2))}).IsPrime :=
     (Ideal.span_singleton_prime hp.ne_zero).2 hp
-  -- `U₀` is not in the ideal: renaming `U₁` to `U₀` kills `U₀ - U₁` but not `U₀`.
-  have hX : Ideal.Quotient.mk (Ideal.span {(X 0 - X 1 : MvPolynomial (Fin 2) (ZMod 2))}) (X 0) ≠
-      0 := by
-    rw [Ne, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
-    rintro ⟨k, hk⟩
-    have h := congr_arg (rename fun _ : Fin 2 => (0 : Fin 2)) hk
-    simp only [rename_X, map_mul, map_sub, sub_self, zero_mul] at h
-    exact X_ne_zero _ h
-  have hinj : Function.Injective (fun r : MvPolynomial (Fin 2) (ZMod 2) ⧸
+  -- The action of `U^N` is multiplication by its class, a nonzero non-unit unless `N = 0`.
+  have h : (fun r : MvPolynomial (Fin 2) (ZMod 2) ⧸
       Ideal.span {(X 0 - X 1 : MvPolynomial (Fin 2) (ZMod 2))} =>
-        (X 0 ^ N : MvPolynomial (Fin 2) (ZMod 2)) • r) := fun r r' hr => by
-    beta_reduce at hr
-    rw [smul_eq_mk_mul, smul_eq_mk_mul, map_pow] at hr
-    exact mul_left_cancel₀ (pow_ne_zero N hX) hr
-  refine ⟨hinj, ⟨fun h => ?_, fun h => ?_⟩⟩
-  · -- `1` is not a multiple of `U^N` for `N ≥ 1`: evaluate at `U₀ = U₁ = 0`.
-    by_contra hN
-    obtain ⟨r, hr⟩ := h.2 1
-    obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective r
-    beta_reduce at hr
-    rw [smul_eq_mk_mul, ← map_mul, ← map_one (Ideal.Quotient.mk _),
-      Ideal.Quotient.eq, Ideal.mem_span_singleton] at hr
-    obtain ⟨k, hk⟩ := hr
-    have h0 := congr_arg (MvPolynomial.eval (0 : Fin 2 → ZMod 2)) hk
-    simp [zero_pow hN] at h0
-  · subst h
-    exact ⟨fun r r' hr => by simpa using hr, fun r => ⟨r, by simp⟩⟩
+        (X 0 ^ N : MvPolynomial (Fin 2) (ZMod 2)) • r) = (Ideal.Quotient.mk _ (X 0) ^ N * ·) :=
+    funext fun r => by rw [← map_pow]; exact Algebra.smul_def _ r
+  rw [h, ← IsUnit.isUnit_iff_mulLeft_bijective]
+  refine ⟨mul_right_injective₀ (pow_ne_zero N (mk_X_ne_zero 0 1)), ?_⟩
+  rcases eq_or_ne N 0 with rfl | hN
+  · simp
+  · simp [isUnit_pow_iff hN, not_isUnit_mk_X, hN]
 
 /-- A linear map between the homologies of `A⁻(H, s)` and `A⁻(H, s')` acting on the towers as
 multiplication by `U^N` is injective, and bijective exactly when `N = 0`. -/
