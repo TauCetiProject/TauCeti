@@ -160,7 +160,7 @@ theorem companionSolution_serre_succ {r : ℕ} (R : SerreOperator (r + 1)) (k : 
       HasDerivAt v (companionMatrix R k z (v z) + companionForcing q z) z)
     (j : Fin r) {F : ℍ → ℂ}
     (hF : Set.EqOn F (fun w : ℍ ↦ v w j.castSucc) (((↑) : ℍ → ℂ) ⁻¹' S)) :
-    Set.EqOn (serreDerivative ((k : ℂ) + 2 * (j : ℕ)) F)
+    Set.EqOn (serreDerivative ((k + 2 * (j : ℕ) : ℤ) : ℂ) F)
       (fun w : ℍ ↦ v w j.succ) (((↑) : ℍ → ℂ) ⁻¹' S) := by
   intro w hw
   have hcoord : HasDerivAt (fun z : ℂ ↦ v z j.castSucc)
@@ -177,6 +177,7 @@ theorem companionSolution_serre_succ {r : ℕ} (R : SerreOperator (r + 1)) (k : 
   rw [UpperHalfPlane.ofComplex_apply]
   have hC : (2 * Real.pi * Complex.I : ℂ) ≠ 0 :=
     Complex.two_pi_I_ne_zero
+  push_cast
   field_simp [hC]
   ring
 
@@ -189,25 +190,25 @@ theorem companionSolution_jet_eqOn {r : ℕ} (R : SerreOperator (r + 1)) (k : �
     Set.EqOn (fun w : ℍ ↦ jet (r + 1) k (fun u : ℍ ↦ v u 0) w)
       (fun w : ℍ ↦ v w) (((↑) : ℍ → ℂ) ⁻¹' S) := by
   have hcoord : ∀ j : Fin (r + 1),
-      Set.EqOn (serreIterate k j (fun u : ℍ ↦ v u 0)) (fun w : ℍ ↦ v w j)
+      Set.EqOn (serreIter k j (fun u : ℍ ↦ v u 0)) (fun w : ℍ ↦ v w j)
         (((↑) : ℍ → ℂ) ⁻¹' S) := by
     refine Fin.induction ?_ (fun j ih ↦ ?_)
     · intro w _hw
-      simp only [Fin.val_zero, serreIterate_zero]
-    · have ih' : Set.EqOn (serreIterate k (j : ℕ) (fun u : ℍ ↦ v u 0))
+      simp only [Fin.val_zero, serreIter_zero]
+    · have ih' : Set.EqOn (serreIter k (j : ℕ) (fun u : ℍ ↦ v u 0))
           (fun w : ℍ ↦ v w j.castSucc) (((↑) : ℍ → ℂ) ⁻¹' S) := by
         simpa only [Fin.val_castSucc] using ih
-      simpa only [Fin.val_succ, serreIterate_succ] using
+      simpa only [Fin.val_succ, serreIter_succ] using
         companionSolution_serre_succ R k q hS v hv j ih'
   intro w hw
   funext j
   simpa only [jet_apply] using hcoord j hw
 
 /-- For a monic operator, its equation is equivalent to the recurrence for the highest jet. -/
-theorem apply_eq_iff_serreIterate_top {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ)
+theorem apply_eq_iff_serreIter_top {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ)
     (y : ℍ → ℂ) (w : ℍ) (q : ℂ) (hmonic : R.coeff (Fin.last (r + 1)) w = 1) :
-    R.apply k y w = q ↔ serreIterate k (r + 1) y w =
-      q - ∑ j : Fin (r + 1), R.coeff j.castSucc w * serreIterate k j y w := by
+    R.apply k y w = q ↔ serreIter k (r + 1) y w =
+      q - ∑ j : Fin (r + 1), R.coeff j.castSucc w * serreIter k j y w := by
   rw [apply_apply, Fin.sum_univ_castSucc, hmonic, one_mul]
   simp only [Fin.val_castSucc, Fin.val_last]
   constructor <;> intro h <;> linear_combination h
@@ -229,16 +230,16 @@ theorem companionSolution_apply_eqOn {r : ℕ} (R : SerreOperator (r + 1))
       (companionMatrix R k (w : ℂ) (v w) (Fin.last r) +
         companionForcing q w (Fin.last r)) (w : ℂ) := by
     simpa [Pi.add_apply] using (hasDerivAt_pi.mp (hv w hw)) (Fin.last r)
-  have heq : serreIterate k r y =ᶠ[𝓝 w] (fun u : ℍ ↦ v u (Fin.last r)) := by
-    have heqOn : Set.EqOn (serreIterate k r y) (fun u : ℍ ↦ v u (Fin.last r))
+  have heq : serreIter k r y =ᶠ[𝓝 w] (fun u : ℍ ↦ v u (Fin.last r)) := by
+    have heqOn : Set.EqOn (serreIter k r y) (fun u : ℍ ↦ v u (Fin.last r))
         (((↑) : ℍ → ℂ) ⁻¹' S) := by
       intro u hu
       simpa only [jet_apply, Fin.val_last] using congrFun (hjet hu) (Fin.last r)
     exact heqOn.eventuallyEq_of_mem
       ((hS.preimage UpperHalfPlane.continuous_coe).mem_nhds hw)
-  have htop : serreIterate k (r + 1) y w =
+  have htop : serreIter k (r + 1) y w =
       q w - ∑ j : Fin (r + 1), R.coeff j.castSucc w * v w j := by
-    rw [serreIterate_succ, serreDerivative_apply,
+    rw [serreIter_succ, serreDerivative_apply,
       normalizedDerivOfComplex_eq_of_eventuallyEq heq, heq.self_of_nhds,
       normalizedDerivOfComplex_restrict_of_hasDerivAt w hlast]
     simp only [companionMatrix_last, companionForcing_last]
@@ -253,9 +254,10 @@ theorem companionSolution_apply_eqOn {r : ℕ} (R : SerreOperator (r + 1))
       ring]
     have hC : (2 * Real.pi * Complex.I : ℂ) ≠ 0 :=
       Complex.two_pi_I_ne_zero
+    push_cast
     field_simp [hC]
     ring
-  apply (apply_eq_iff_serreIterate_top R k y w (q w) (hR w hw)).mpr
+  apply (apply_eq_iff_serreIter_top R k y w (q w) (hR w hw)).mpr
   rw [htop]
   congr 1
   apply Finset.sum_congr rfl
@@ -355,27 +357,29 @@ theorem jet_hasDerivAt_companion {r : ℕ} (R : SerreOperator (r + 1)) (k : ℤ)
     HasDerivAt (fun z : ℂ ↦ jet (r + 1) k y (UpperHalfPlane.ofComplex z) i)
       (companionMatrix R k (w : ℂ) (jet (r + 1) k y w) i) (w : ℂ))
   · have hdiff := hasDerivAt_comp_ofComplex_normalizedDeriv
-      ((serreIterate_mdifferentiableOn k hU hy r).mdifferentiableAt (hU.mem_nhds hw))
+      ((serreIter_mdifferentiableOn k hU hy r).mdifferentiableAt (hU.mem_nhds hw))
     simp_rw [jet_apply, Fin.val_last]
     rw [companionMatrix_last, UpperHalfPlane.ofComplex_apply]
     apply hdiff.congr_deriv
     simp only [jet_apply, Fin.val_last]
-    have htop := (apply_eq_iff_serreIterate_top R k y w 0 (hmonic w hw)).mp (hsol w hw)
+    have htop := (apply_eq_iff_serreIter_top R k y w 0 (hmonic w hw)).mp (hsol w hw)
     simp only [zero_sub] at htop
-    have hrec := congrFun (serreIterate_succ k r y) w
+    have hrec := congrFun (serreIter_succ k r y) w
     rw [serreDerivative_apply] at hrec
+    push_cast at hrec
     simp_rw [mul_assoc]
     rw [← Finset.mul_sum]
     linear_combination
       (2 * Real.pi * Complex.I) * htop - (2 * Real.pi * Complex.I) * hrec
   · intro j
     have hdiff := hasDerivAt_comp_ofComplex_normalizedDeriv
-      ((serreIterate_mdifferentiableOn k hU hy j).mdifferentiableAt (hU.mem_nhds hw))
+      ((serreIter_mdifferentiableOn k hU hy j).mdifferentiableAt (hU.mem_nhds hw))
     simp_rw [jet_apply, Fin.val_castSucc]
     rw [companionMatrix_castSucc, UpperHalfPlane.ofComplex_apply]
     apply hdiff.congr_deriv
     simp only [jet_apply, Fin.val_succ, Fin.val_castSucc]
-    rw [serreIterate_succ, serreDerivative_apply]
+    rw [serreIter_succ, serreDerivative_apply]
+    push_cast
     ring
 
 /-- Two holomorphic solutions of a locally monic Serre equation on an open preconnected domain

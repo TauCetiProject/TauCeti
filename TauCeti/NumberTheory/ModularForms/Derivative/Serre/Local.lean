@@ -9,12 +9,14 @@ module
 public import Mathlib.NumberTheory.ModularForms.Derivative
 public import Mathlib.NumberTheory.ModularForms.EisensteinSeries.E2.Transform
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Iterate
 
 /-!
 # Local changing-weight Serre calculus
 
 Pointwise derivative rules, local holomorphy and slash covariance for the normalized
-derivative and changing-weight Serre iterates. The localized slash proofs adapt
+derivative and the changing-weight Serre iterates `TauCeti.serreIter`, on open subdomains of `ℍ`
+and at single points. The localized slash proofs adapt
 Seewoo Lee's proofs in `Mathlib.NumberTheory.ModularForms.Derivative`.
 -/
 
@@ -25,21 +27,6 @@ open scoped BigOperators Manifold MatrixGroups ModularForm Topology
 public noncomputable section
 
 namespace TauCeti.Derivative
-
-/-- The iterated Serre derivative, with the weight raised by two at each step. -/
-def serreIterate (k : ℤ) : ℕ → (ℍ → ℂ) → (ℍ → ℂ)
-  | 0, f => f
-  | j + 1, f => serreDerivative ((k : ℂ) + 2 * j) (serreIterate k j f)
-
-@[simp]
-theorem serreIterate_zero (k : ℤ) (f : ℍ → ℂ) : serreIterate k 0 f = f := by
-  simp only [serreIterate]
-
-@[simp]
-theorem serreIterate_succ (k : ℤ) (j : ℕ) (f : ℍ → ℂ) :
-    serreIterate k (j + 1) f =
-      serreDerivative ((k : ℂ) + 2 * j) (serreIterate k j f) := by
-  simp only [serreIterate]
 
 /-- Pointwise normalized-derivative covariance only needs holomorphy at the transformed
 point. -/
@@ -132,33 +119,6 @@ theorem serreDerivative_slash_equivariant_at {k : ℤ} {F : ℍ → ℂ}
     hDterm, hEterm]
   simp [EisensteinSeries.D2, riemannZeta_two]
   field
-
-/-- Changing-weight iteration concatenates without a correction term. -/
-theorem serreIterate_iterate (k : ℤ) (j l : ℕ) (f : ℍ → ℂ) :
-    serreIterate (k + 2 * j) l (serreIterate k j f) = serreIterate k (j + l) f := by
-  induction l with
-  | zero => rfl
-  | succ l ih =>
-      rw [serreIterate_succ, ih, show j + (l + 1) = (j + l) + 1 by omega,
-        serreIterate_succ]
-      have hw : (((k + 2 * (j : ℤ) : ℤ) : ℂ) + 2 * (l : ℂ)) =
-          (k : ℂ) + 2 * ((j + l : ℕ) : ℂ) := by
-        push_cast
-        ring
-      rw [hw]
-
-@[simp]
-theorem serreIterate_zero_fun (k : ℤ) : ∀ j, serreIterate k j (0 : ℍ → ℂ) = 0 := by
-  intro j
-  induction j with
-  | zero => rfl
-  | succ j ih =>
-      rw [serreIterate_succ, ih]
-      ext z
-      simp only [serreDerivative_apply, Pi.zero_apply, mul_zero, sub_zero]
-      have hzfun : (0 : ℍ → ℂ) = fun _ ↦ (0 : ℂ) := by ext; rfl
-      rw [hzfun]
-      exact congrFun (normalizedDerivOfComplex_const (0 : ℂ)) z
 
 /-- The normalized derivative only depends on the germ of a function at the evaluation point. -/
 theorem normalizedDerivOfComplex_eq_of_eventuallyEq {F G : ℍ → ℂ} {z : ℍ}
@@ -268,17 +228,6 @@ theorem normalizedDerivOfComplex_add_at {F G : ℍ → ℂ} {z : ℍ}
     deriv_add hFz hGz]
   ring
 
-/-- The normalized derivative commutes with constant scalar multiplication
-for arbitrary functions. -/
-theorem normalizedDerivOfComplex_smul_at (c : ℂ) {F : ℍ → ℂ} {z : ℍ} :
-    normalizedDerivOfComplex (c • F) z =
-      c * normalizedDerivOfComplex F z := by
-  simp only [normalizedDerivOfComplex]
-  rw [show (c • F) ∘ UpperHalfPlane.ofComplex =
-      c • (F ∘ UpperHalfPlane.ofComplex) from rfl,
-    deriv_const_smul_field, smul_eq_mul]
-  ring
-
 /-- The graded Serre product rule localized at one point. -/
 theorem serreDerivative_mul_at (k₁ k₂ : ℂ) {F G : ℍ → ℂ} {z : ℍ}
     (hF : MDiffAt F z) (hG : MDiffAt G z) :
@@ -296,154 +245,115 @@ theorem serreDerivative_add_at (k : ℂ) {F G : ℍ → ℂ} {z : ℍ}
   simp [serreDerivative_apply, normalizedDerivOfComplex_add_at hF hG]
   ring
 
-/-- The Serre derivative commutes with constant scalar multiplication for arbitrary functions. -/
-theorem serreDerivative_smul_at (k c : ℂ) {F : ℍ → ℂ} {z : ℍ} :
-    serreDerivative k (c • F) z =
-      c * serreDerivative k F z := by
-  simp [serreDerivative_apply, normalizedDerivOfComplex_smul_at c,
-    smul_eq_mul]
-  ring
-
 /-- On an open set, equality of two functions is preserved by every changing-weight Serre
 iterate.  This supplies the local, rather than globally strengthened, congruence needed in finite
 right division. -/
-theorem serreIterate_eqOn_of_eqOn_open (k : ℤ) {F G : ℍ → ℂ} {U : Set ℍ}
+theorem serreIter_eqOn_of_eqOn_open (k : ℤ) {F G : ℍ → ℂ} {U : Set ℍ}
     (hU : IsOpen U) (hFG : Set.EqOn F G U) :
-    ∀ j, Set.EqOn (serreIterate k j F) (serreIterate k j G) U := by
+    ∀ j, Set.EqOn (serreIter k j F) (serreIter k j G) U := by
   intro j
   induction j with
-  | zero => simpa only [serreIterate_zero] using hFG
+  | zero => simpa only [serreIter_zero] using hFG
   | succ j ih =>
       intro z hz
-      rw [serreIterate_succ, serreIterate_succ]
+      rw [serreIter_succ, serreIter_succ]
       apply serreDerivative_eq_of_eventuallyEq
       exact Filter.eventuallyEq_of_mem (hU.mem_nhds hz) fun w hw ↦ ih hw
 
 /-- Every changing-weight Serre iterate of a function vanishing on an open set vanishes there. -/
-theorem serreIterate_eq_zero_on_open (k : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
+theorem serreIter_eq_zero_on_open (k : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
     (hU : IsOpen U) (hF : ∀ z ∈ U, F z = 0) :
-    ∀ j z, z ∈ U → serreIterate k j F z = 0 := by
+    ∀ j z, z ∈ U → serreIter k j F z = 0 := by
   intro j z hz
-  have h := serreIterate_eqOn_of_eqOn_open k (G := (0 : ℍ → ℂ)) hU hF j hz
-  rw [serreIterate_zero_fun] at h
+  have h := serreIter_eqOn_of_eqOn_open k (G := (0 : ℍ → ℂ)) hU hF j hz
+  rw [serreIter_zero_fun] at h
   exact h
 
 /-- Every changing-weight Serre iterate remains holomorphic on an open subdomain. -/
-theorem serreIterate_mdifferentiableOn (k : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
+theorem serreIter_mdifferentiableOn (k : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
     (hU : IsOpen U) (hF : MDiff[U] F) :
-    ∀ j, MDiff[U] (serreIterate k j F) := by
+    ∀ j, MDiff[U] (serreIter k j F) := by
   intro j
   induction j with
   | zero => simpa using hF
   | succ j ih =>
-      simpa only [serreIterate_succ] using
-        serreDerivative_mdifferentiableOn ((k : ℂ) + 2 * j) hU ih
+      simpa only [serreIter_succ] using
+        serreDerivative_mdifferentiableOn (((k + 2 * j : ℤ)) : ℂ) hU ih
 
 /-- Changing-weight Serre iteration is slash-equivariant on an invariant open domain. -/
-theorem serreIterate_slash_equivariantOn (k : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
+theorem serreIter_slash_equivariantOn (k : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
     (hU : IsOpen U) (hF : MDiff[U] F) (γ : SL(2, ℤ))
     (hγU : Set.MapsTo (fun z : ℍ ↦ γ • z) U U) :
-    ∀ j : ℕ, Set.EqOn (serreIterate k j F ∣[k + 2 * (j : ℤ)] γ)
-      (serreIterate k j (F ∣[k] γ)) U := by
+    ∀ j : ℕ, Set.EqOn (serreIter k j F ∣[k + 2 * (j : ℤ)] γ)
+      (serreIter k j (F ∣[k] γ)) U := by
   intro j
   induction j with
   | zero =>
       intro z _hz
-      simp only [serreIterate_zero, Nat.cast_zero, mul_zero, add_zero]
+      simp only [serreIter_zero, Nat.cast_zero, mul_zero, add_zero]
   | succ j ih =>
       intro z hz
       rw [show k + 2 * ((j + 1 : ℕ) : ℤ) = (k + 2 * (j : ℤ)) + 2 by
         push_cast
         ring]
-      rw [serreIterate_succ, serreIterate_succ]
+      rw [serreIter_succ, serreIter_succ]
       have hlocal := serreDerivative_slash_equivariant_at
         (k := k + 2 * (j : ℤ)) (γ := γ) (z := z)
-        ((serreIterate_mdifferentiableOn k hU hF j).mdifferentiableAt
+        ((serreIter_mdifferentiableOn k hU hF j).mdifferentiableAt
           (hU.mem_nhds (hγU hz)))
-      have hk : (((k + 2 * (j : ℤ) : ℤ) : ℂ)) = (k : ℂ) + 2 * (j : ℂ) := by
-        push_cast
-        rfl
-      rw [hk] at hlocal
       exact hlocal.trans (serreDerivative_eq_of_eventuallyEq _
         (Filter.eventuallyEq_of_mem (hU.mem_nhds hz) fun w hw ↦ ih hw))
 
-
 /-- One changing-weight Serre derivative preserves a slash equality on an invariant open
 domain, raising the weight by two. -/
-theorem serreIterate_one_slash_eqOn_of_slash_eqOn (w : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
+theorem serreIter_one_slash_eqOn_of_slash_eqOn (w : ℤ) {F : ℍ → ℂ} {U : Set ℍ}
     (hU : IsOpen U) (hF : MDiff[U] F) {γ : SL(2, ℤ)}
     (hγU : Set.MapsTo (fun z : ℍ ↦ γ • z) U U) (h : Set.EqOn (F ∣[w] γ) F U) :
-    Set.EqOn (serreIterate w 1 F ∣[w + 2] γ) (serreIterate w 1 F) U := by
+    Set.EqOn (serreIter w 1 F ∣[w + 2] γ) (serreIter w 1 F) U := by
   intro z hz
-  have hs := serreIterate_slash_equivariantOn w hU hF γ hγU 1 hz
+  have hs := serreIter_slash_equivariantOn w hU hF γ hγU 1 hz
   rw [Nat.cast_one, mul_one] at hs
-  exact hs.trans (serreIterate_eqOn_of_eqOn_open w hU h 1 hz)
-/-- Every changing-weight Serre iterate of a holomorphic function is holomorphic. -/
-theorem serreIterate_mdifferentiable (k : ℤ) {f : ℍ → ℂ} (hf : MDiff f)
-    (j : ℕ) : MDiff (serreIterate k j f) := by
-  rw [← mdifferentiableOn_univ]
-  exact serreIterate_mdifferentiableOn k isOpen_univ
-    (mdifferentiableOn_univ.mpr hf) j
-
-/-- Changing-weight Serre iteration is equivariant for the modular slash action, with the
-weight increasing by two at every step. -/
-theorem serreIterate_slash_equivariant (k : ℤ) {f : ℍ → ℂ} (hf : MDiff f)
-    (γ : SL(2, ℤ)) (j : ℕ) :
-    serreIterate k j f ∣[k + 2 * (j : ℤ)] γ = serreIterate k j (f ∣[k] γ) := by
-  rw [← Set.eqOn_univ]
-  exact serreIterate_slash_equivariantOn k isOpen_univ
-    (mdifferentiableOn_univ.mpr hf) γ (Set.mapsTo_univ _ Set.univ) j
+  exact hs.trans (serreIter_eqOn_of_eqOn_open w hU h 1 hz)
 
 /-- The graded Leibniz rule for the first changing-weight iterate, localized at one point. -/
-theorem serreIterate_one_mul_at (ka kb : ℤ) {F G : ℍ → ℂ} {z : ℍ}
+theorem serreIter_one_mul_at (ka kb : ℤ) {F G : ℍ → ℂ} {z : ℍ}
     (hF : MDiffAt F z) (hG : MDiffAt G z) :
-    serreIterate (ka + kb) 1 (F * G) z =
-      serreIterate ka 1 F z * G z + F z * serreIterate kb 1 G z := by
-  simpa only [serreIterate_succ, serreIterate_zero, Nat.cast_zero, mul_zero, add_zero,
+    serreIter (ka + kb) 1 (F * G) z =
+      serreIter ka 1 F z * G z + F z * serreIter kb 1 G z := by
+  simpa only [serreIter_succ, serreIter_zero, Nat.cast_zero, mul_zero, add_zero,
     Int.cast_add] using serreDerivative_mul_at (ka : ℂ) (kb : ℂ) hF hG
 
 /-- Changing-weight iteration is additive on an open subdomain. -/
-theorem serreIterate_add_on_open (k : ℤ) {F G : ℍ → ℂ} {U : Set ℍ}
+theorem serreIter_add_on_open (k : ℤ) {F G : ℍ → ℂ} {U : Set ℍ}
     (hU : IsOpen U) (hF : MDiff[U] F) (hG : MDiff[U] G) :
-    ∀ j, Set.EqOn (serreIterate k j (F + G))
-      (serreIterate k j F + serreIterate k j G) U := by
+    ∀ j, Set.EqOn (serreIter k j (F + G))
+      (serreIter k j F + serreIter k j G) U := by
   intro j
   induction j with
-  | zero => intro z _hz; rfl
+  | zero => intro z _hz; simp only [serreIter_zero]
   | succ j ih =>
       intro z hz
-      rw [serreIterate_succ, serreIterate_succ, serreIterate_succ]
+      rw [serreIter_succ, serreIter_succ, serreIter_succ]
       calc
-        serreDerivative ((k : ℂ) + 2 * j) (serreIterate k j (F + G)) z =
-            serreDerivative ((k : ℂ) + 2 * j)
-              (serreIterate k j F + serreIterate k j G) z := by
+        serreDerivative ((k + 2 * j : ℤ) : ℂ) (serreIter k j (F + G)) z =
+            serreDerivative ((k + 2 * j : ℤ) : ℂ)
+              (serreIter k j F + serreIter k j G) z := by
           apply serreDerivative_eq_of_eventuallyEq
           exact Filter.eventuallyEq_of_mem (hU.mem_nhds hz) fun w hw ↦ ih hw
-        _ = serreDerivative ((k : ℂ) + 2 * j) (serreIterate k j F) z +
-            serreDerivative ((k : ℂ) + 2 * j) (serreIterate k j G) z := by
+        _ = serreDerivative ((k + 2 * j : ℤ) : ℂ) (serreIter k j F) z +
+            serreDerivative ((k + 2 * j : ℤ) : ℂ) (serreIter k j G) z := by
           apply serreDerivative_add_at
-          · exact (serreIterate_mdifferentiableOn k hU hF j).mdifferentiableAt
+          · exact (serreIter_mdifferentiableOn k hU hF j).mdifferentiableAt
               (hU.mem_nhds hz)
-          · exact (serreIterate_mdifferentiableOn k hU hG j).mdifferentiableAt
+          · exact (serreIter_mdifferentiableOn k hU hG j).mdifferentiableAt
               (hU.mem_nhds hz)
-
-/-- Changing-weight Serre iteration commutes with constant scalars without holomorphy. -/
-theorem serreIterate_smul (k : ℤ) (c : ℂ) (f : ℍ → ℂ) :
-    ∀ j, serreIterate k j (c • f) = c • serreIterate k j f := by
-  intro j
-  induction j with
-  | zero => rfl
-  | succ j ih =>
-      rw [serreIterate_succ, serreIterate_succ, ih]
-      funext z
-      exact serreDerivative_smul_at ((k : ℂ) + 2 * j) c
 
 /-- Changing-weight iteration commutes with a finite sum on an open subdomain. -/
-theorem serreIterate_sum_on_open {ι : Type*} (s : Finset ι) (k : ℤ)
+theorem serreIter_sum_on_open {ι : Type*} (s : Finset ι) (k : ℤ)
     (F : ι → ℍ → ℂ) {U : Set ℍ} (hU : IsOpen U)
     (hF : ∀ i ∈ s, MDiff[U] (F i)) (j : ℕ) :
-    Set.EqOn (serreIterate k j (∑ i ∈ s, F i))
-      (∑ i ∈ s, serreIterate k j (F i)) U := by
+    Set.EqOn (serreIter k j (∑ i ∈ s, F i))
+      (∑ i ∈ s, serreIter k j (F i)) U := by
   classical
   induction s using Finset.induction_on with
   | empty =>
@@ -452,26 +362,10 @@ theorem serreIterate_sum_on_open {ι : Type*} (s : Finset ι) (k : ℤ)
   | @insert a s ha ih =>
       rw [Finset.sum_insert ha, Finset.sum_insert ha]
       intro z hz
-      rw [serreIterate_add_on_open k hU (hF a (Finset.mem_insert_self a s))
+      rw [serreIter_add_on_open k hU (hF a (Finset.mem_insert_self a s))
         (MDifferentiableOn.sum fun i hi ↦ hF i (Finset.mem_insert_of_mem hi)) j hz]
       simp only [Pi.add_apply]
       rw [ih (fun i hi ↦ hF i (Finset.mem_insert_of_mem hi)) hz]
-
-/-- Changing-weight Serre iteration is additive on holomorphic functions. -/
-theorem serreIterate_add (k : ℤ) {f g : ℍ → ℂ} (hf : MDiff f) (hg : MDiff g) :
-    ∀ j, serreIterate k j (f + g) = serreIterate k j f + serreIterate k j g := by
-  intro j
-  rw [← Set.eqOn_univ]
-  exact serreIterate_add_on_open k isOpen_univ
-    (mdifferentiableOn_univ.mpr hf) (mdifferentiableOn_univ.mpr hg) j
-
-/-- Changing-weight Serre iteration commutes with finite sums of holomorphic functions. -/
-theorem serreIterate_sum {ι : Type*} (s : Finset ι) (k : ℤ) (f : ι → ℍ → ℂ)
-    (hf : ∀ i ∈ s, MDiff (f i)) (j : ℕ) :
-    serreIterate k j (∑ i ∈ s, f i) = ∑ i ∈ s, serreIterate k j (f i) := by
-  rw [← Set.eqOn_univ]
-  exact serreIterate_sum_on_open s k f isOpen_univ
-    (fun i hi ↦ mdifferentiableOn_univ.mpr (hf i hi)) j
 
 end TauCeti.Derivative
 

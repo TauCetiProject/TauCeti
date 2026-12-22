@@ -6,7 +6,7 @@ Authors: Jincheng Guu
 
 module
 
-public import TauCeti.NumberTheory.ModularForms.Derivative
+public import TauCeti.NumberTheory.ModularForms.Derivative.Serre.Local
 public import TauCeti.NumberTheory.ModularForms.Basic
 public import TauCeti.Algebra.BigOperators.Fin
 
@@ -18,8 +18,8 @@ factorization. Derivative calculus is imported from the reusable Derivative modu
 companion systems and local lifting are provided by the downstream Companion module.
 
 The slash-equivariance results below consume the localized derivative calculus from
-`TauCeti.NumberTheory.ModularForms.Derivative`, where its adaptation of Seewoo Lee's proofs is
-credited.
+`TauCeti.NumberTheory.ModularForms.Derivative.Serre.Local`, where its adaptation of Seewoo Lee's
+proofs is credited.
 -/
 
 open Matrix UpperHalfPlane TauCeti.Derivative TauCeti.ModularForm
@@ -52,17 +52,17 @@ theorem ext {r : ℕ} {L M : SerreOperator r}
 
 /-- Evaluation of a finite Serre differential operator. -/
 def apply {order : ℕ} (L : SerreOperator order) (k : ℤ) (f : ℍ → ℂ) (z : ℍ) : ℂ :=
-  ∑ j, L.coeff j z * serreIterate k j f z
+  ∑ j, L.coeff j z * serreIter k j f z
 
 /-- Function-level evaluation in the changing-weight Serre basis. -/
 theorem apply_eq_sum {r : ℕ} (L : SerreOperator r) (k : ℤ) (f : ℍ → ℂ) :
-    (fun z ↦ L.apply k f z) = ∑ j, L.coeff j * serreIterate k j f := by
+    (fun z ↦ L.apply k f z) = ∑ j, L.coeff j * serreIter k j f := by
   funext z
   simp [apply]
 
 /-- Pointwise evaluation, without exposing the implementation body. -/
 theorem apply_apply {r : ℕ} (L : SerreOperator r) (k : ℤ) (f : ℍ → ℂ) (z : ℍ) :
-    L.apply k f z = ∑ j, L.coeff j z * serreIterate k j f z := by
+    L.apply k f z = ∑ j, L.coeff j z * serreIter k j f z := by
   simpa only [Finset.sum_apply, Pi.mul_apply] using congrFun (apply_eq_sum L k f) z
 
 /-- Applying an operator whose coefficients are holomorphic on an open set `U` to a function
@@ -72,10 +72,10 @@ theorem apply_mdifferentiableOn {order : ℕ} (L : SerreOperator order) (k : ℤ
     (hL : ∀ j, MDiff[U] (L.coeff j)) (hf : MDiff[U] f) :
     MDiff[U] (fun z ↦ L.apply k f z) := by
   have happ : (fun z ↦ L.apply k f z) =
-      ∑ j, L.coeff j * serreIterate k j f := apply_eq_sum L k _
+      ∑ j, L.coeff j * serreIter k j f := apply_eq_sum L k _
   rw [happ]
   exact MDifferentiableOn.sum fun j _ ↦
-    (hL j).mul (serreIterate_mdifferentiableOn k hU hf j)
+    (hL j).mul (serreIter_mdifferentiableOn k hU hf j)
 
 /-- Applying an operator with holomorphic coefficients to a holomorphic function remains
 holomorphic. -/
@@ -96,16 +96,16 @@ theorem isMonic_iff {r : ℕ} (L : SerreOperator r) :
 /-- The changing-weight Serre jet of length `r`.  This is the initial datum used by the
 first-order system attached to a monic order-`r` Serre equation. -/
 def jet (r : ℕ) (k : ℤ) (y : ℍ → ℂ) (z : ℍ) : Fin r → ℂ :=
-  fun j ↦ serreIterate k j y z
+  fun j ↦ serreIter k j y z
 
 /-- Coordinates of the changing-weight Serre jet. -/
 @[simp]
 theorem jet_apply (r : ℕ) (k : ℤ) (y : ℍ → ℂ) (z : ℍ) (j : Fin r) :
-    jet r k y z j = serreIterate k j y z := (rfl)
+    jet r k y z j = serreIter k j y z := (rfl)
 
 /-- Function-level jet coordinates, without exposing the implementation body. -/
 theorem jet_eq (r : ℕ) (k : ℤ) (y : ℍ → ℂ) (z : ℍ) :
-    jet r k y z = fun j : Fin r ↦ serreIterate k j y z := (rfl)
+    jet r k y z = fun j : Fin r ↦ serreIter k j y z := (rfl)
 
 /-- Coefficientwise covariance with a declared output order.  Usually `t` is the formal order,
 but keeping it separate is essential for zero-padded composition monomials. -/
@@ -143,9 +143,9 @@ theorem apply_slash_equivariantOn {r : ℕ} (L : SerreOperator r) (k t : ℤ)
     (hL : L.CoeffCovariantOn U t γ) (y : ℍ → ℂ) (hy : MDiff[U] y) :
     Set.EqOn ((fun z ↦ L.apply k y z) ∣[k + 2 * t] γ)
       (fun z ↦ L.apply k (y ∣[k] γ) z) U := by
-  have happ : (fun z ↦ L.apply k y z) = ∑ j, L.coeff j * serreIterate k j y := apply_eq_sum L k _
+  have happ : (fun z ↦ L.apply k y z) = ∑ j, L.coeff j * serreIter k j y := apply_eq_sum L k _
   have happ' : (fun z ↦ L.apply k (y ∣[k] γ) z) =
-      ∑ j, L.coeff j * serreIterate k j (y ∣[k] γ) := apply_eq_sum L k _
+      ∑ j, L.coeff j * serreIter k j (y ∣[k] γ) := apply_eq_sum L k _
   intro z hz
   rw [happ, happ', SlashAction.sum_slash]
   simp only [Finset.sum_apply]
@@ -155,7 +155,7 @@ theorem apply_slash_equivariantOn {r : ℕ} (L : SerreOperator r) (k t : ℤ)
       2 * (t - (j : ℤ)) + (k + 2 * (j : ℤ)) by ring,
     ModularForm.mul_slash_SL2]
   simp only [Pi.mul_apply]
-  rw [hL j hz, serreIterate_slash_equivariantOn k hU hy γ hγU j hz]
+  rw [hL j hz, serreIter_slash_equivariantOn k hU hy γ hγU j hz]
 
 /-- A coefficient-covariant Serre operator intertwines the slash actions on its input and
 output weights. -/
