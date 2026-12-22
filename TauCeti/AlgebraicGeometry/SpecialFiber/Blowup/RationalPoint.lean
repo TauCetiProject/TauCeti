@@ -67,13 +67,13 @@ of two components by `CodimensionOnePoint.isClosed_singleton_of_mem_closure_inte
   component `C` of order one at a rational point `x`.
 * `AlgebraicGeometry.Scheme.Hom.exists_closure_inter_closure_pointBlowup_eq_singleton`: `C′` and
   `E` then meet in exactly one point.
-* `AlgebraicGeometry.Scheme.Hom.submatrix_specialFiberIntersectionMatrix_pointBlowup_of_eq_one`:
-  the intersection matrix of `Bl_x X` on `(C₁′, C₂′, E)` at the common point `x` of components
-  with `(C₁ · C₂) = 1`.
+* `submatrix_specialFiberIntersectionMatrix_pointBlowup_of_specialFiberIntersectionMatrix_eq_one`,
+  in the namespace `AlgebraicGeometry.Scheme.Hom`: the intersection matrix of `Bl_x X` on
+  `(C₁′, C₂′, E)` at the common point `x` of components with `(C₁ · C₂) = 1`.
 * `AlgebraicGeometry.Scheme.Hom.submatrix_specialFiberIntersectionMatrix_pointBlowup_pointBlowup`,
   `AlgebraicGeometry.Scheme.Hom.specialFiberMultiplicity_pointBlowup_pointBlowup` and
-  `AlgebraicGeometry.Scheme.Hom.bijective_pointBlowupSpecialFiberComponentEquiv_pointBlowup`:
-  for an irreducible special fibre, blowing up twice as above gives the special fibre
+  `bijective_vecCons_pointBlowupSpecialFiberComponentEquiv_pointBlowup_pointBlowup` (in the same
+  namespace): for an irreducible special fibre, blowing up twice as above gives the special fibre
   `m (C′′ + E′ + 2F)` with intersection matrix `!![-2, 0, 1; 0, -2, 1; 1, 1, -1]`.
 
 ## References
@@ -234,7 +234,8 @@ is closed with two-dimensional local ring, by
 `TauCeti.AlgebraicGeometry`), and it lies over the closed point of `Spec R` as the components do;
 these facts are hypotheses because the components of the special fibre of the blowup are indexed
 using them. -/
-theorem submatrix_specialFiberIntersectionMatrix_pointBlowup_of_eq_one
+theorem
+    submatrix_specialFiberIntersectionMatrix_pointBlowup_of_specialFiberIntersectionMatrix_eq_one
     (hij : i ≠ j) (h : toBase.specialFiberIntersectionMatrix hη i j = 1)
     (hmem : x ∈ closure {((i : CodimensionOnePoint X) : X)} ∩
       closure {((j : CodimensionOnePoint X) : X)}) :
@@ -312,7 +313,8 @@ and residue field that of `R`, at which `C` has order one. Blow up `x`, and then
 (`AlgebraicGeometry.Scheme.Hom.exists_closure_inter_closure_pointBlowup_eq_singleton`). The
 strict transforms `C′′`, `E′` and the new exceptional curve `F` have intersection matrix
 `!![-2, 0, 1; 0, -2, 1; 1, 1, -1]`. They are all the components of the special fibre
-(`AlgebraicGeometry.Scheme.Hom.bijective_pointBlowupSpecialFiberComponentEquiv_pointBlowup`). -/
+(`bijective_vecCons_pointBlowupSpecialFiberComponentEquiv_pointBlowup_pointBlowup` in the same
+namespace). -/
 theorem submatrix_specialFiberIntersectionMatrix_pointBlowup_pointBlowup [Flat toBase] {ϖ : R}
     (hϖ : maximalIdeal R = Ideal.span {ϖ}) :
     (((((X.fromSpecResidueField x).ker.blowup).fromSpecResidueField q).ker.blowupToBase ≫
@@ -356,9 +358,8 @@ theorem submatrix_specialFiberIntersectionMatrix_pointBlowup_pointBlowup [Flat t
       toBase.pointBlowupSpecialFiberComponentEquiv hη hx hdim hxc none :=
     fun h ↦ Option.some_ne_none _ (Equiv.injective _ h)
   -- The second blowup is that of the transverse crossing of `C′` and `E`.
-  rw [((X.fromSpecResidueField x).ker.blowupToBase ≫
-    toBase).submatrix_specialFiberIntersectionMatrix_pointBlowup_of_eq_one
-      hX' hηY hq hqdim hqc hne
+  rw [submatrix_specialFiberIntersectionMatrix_pointBlowup_of_specialFiberIntersectionMatrix_eq_one
+      ((X.fromSpecResidueField x).ker.blowupToBase ≫ toBase) hX' hηY hq hqdim hqc hne
       (toBase.specialFiberIntersectionMatrix_pointBlowup_some_none_eq_one hX hη hx hdim hxc hres hμ)
       hqmem, h00, h11]
   norm_num
@@ -426,7 +427,7 @@ omit [IsProper toBase]
 the strict transforms `C′′` and `E′` of the component `C` and of the first exceptional curve, and
 the second exceptional curve `F`, are all the components of the special fibre of the second
 blowup, each listed once. -/
-theorem bijective_pointBlowupSpecialFiberComponentEquiv_pointBlowup :
+theorem bijective_vecCons_pointBlowupSpecialFiberComponentEquiv_pointBlowup_pointBlowup :
     Function.Bijective
       ![((X.fromSpecResidueField x).ker.blowupToBase ≫ toBase).pointBlowupSpecialFiberComponentEquiv
           (toBase.blowupToBase_comp_apply_genericPoint_ne_closedPoint hη hxc) hq hqdim hqc
