@@ -82,6 +82,10 @@ submonoid `Algebra.algebraMapSubmonoid A T`. -/
 instance IsLocalizedModule.baseChange (f : M →ₗ[R] M') [IsLocalizedModule T f] :
     IsLocalizedModule (Algebra.algebraMapSubmonoid A T) (f.baseChange A) := by
   rw [IsLocalizedModule.restrictScalars_iff]
+  -- `restrictScalars` does not change the underlying function.
+  have h : (f.baseChange A).restrictScalars R = f.lTensor A :=
+    LinearMap.coe_injective (LinearMap.baseChange_eq_lTensor (A := A) f)
+  rw [h]
   exact IsLocalizedModule.lTensor T A f
 
 end IsLocalizedModule

@@ -45,7 +45,8 @@ by `f ⊗ id`, and hence a push-forward homomorphism
   `M → M' → M'' → 0`, objectwise injectivity of `f ⊗ Φ(c)`, and vanishing of
   `Extᵐ(K, M'' ⊗ Φ)` for `m + 1 = n`.
 
-* `CategoryTheory.Functor.isIso_tensorCoeff_map_iff`: a map of tensor coefficients is an
+* `CategoryTheory.Functor.coe_tensorCoeff_map`, `CategoryTheory.Functor.isIso_tensorCoeff_map_iff`:
+  the coefficient functor sends `u` to `M ⊗ Φ(u)`, so a map of tensor coefficients is an
   isomorphism exactly when `M ⊗ Φ(u)` is bijective.
 * `CategoryTheory.Functor.subsingleton_ext_tensorCoeff_pi`: vanishing of `Extⁿ(K, M ⊗ Φ)` passes to
   finite products of modules `M`.
@@ -83,12 +84,21 @@ lemma tensorCoeff_map_tmul (Φ : C ⥤ ModuleCat.{w} S) {M : Type w} [AddCommGro
     (tensorCoeff Φ M).map u (m ⊗ₜ[S] x) = m ⊗ₜ[S] (Φ.map u) x := by
   exact LinearMap.lTensor_tmul M (Φ.map u).hom m x
 
+/-- `(tensorCoeff Φ M).map u` acts as `(Φ.map u).hom.lTensor M`. -/
+lemma coe_tensorCoeff_map (Φ : C ⥤ ModuleCat.{w} S) (M : Type w) [AddCommGroup M] [Module S M]
+    {c d : C} (u : c ⟶ d) : ⇑((tensorCoeff Φ M).map u) = ⇑((Φ.map u).hom.lTensor M) := by
+  -- `tensorCoeff Φ M` is `Φ ⋙ tensorLeft M ⋙ forget₂`, which sends `u` to `M ◁ Φ.map u`, whose
+  -- underlying map is `lTensor`.
+  rfl
+
 /-- `(tensorCoeff Φ M).map u` is an isomorphism exactly when `M ⊗ Φ(u)` is bijective. -/
 lemma isIso_tensorCoeff_map_iff (Φ : C ⥤ ModuleCat.{w} S) (M : Type w) [AddCommGroup M]
     [Module S M] {c d : C} (u : c ⟶ d) :
     IsIso ((tensorCoeff Φ M).map u) ↔ Function.Bijective ((Φ.map u).hom.lTensor M) := by
-  rw [ConcreteCategory.isIso_iff_bijective]
-  rfl
+  rw [ConcreteCategory.isIso_iff_bijective, coe_tensorCoeff_map]
+  -- The two sides differ only in the instance paths of the module structures on `M ⊗ Φ(c)` and
+  -- `M ⊗ Φ(d)`, which agree after unfolding `ModuleCat`.
+  exact Iff.rfl
 
 variable {M M' M'' : Type w} [AddCommGroup M] [Module S M]
   [AddCommGroup M'] [Module S M'] [AddCommGroup M''] [Module S M'']
@@ -214,10 +224,8 @@ lemma subsingleton_ext_tensorCoeff_pi
   classical
   have := Fintype.ofFinite I
   refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-  have hid : (LinearMap.id : (Π i, M i) →ₗ[S] Π i, M i) =
-      ∑ i, LinearMap.single S M i ∘ₗ LinearMap.proj i :=
-    LinearMap.ext fun x ↦ by simp [LinearMap.sum_apply, Finset.univ_sum_single]
-  rw [← tensorPush_id K Φ n x, hid, _root_.map_sum, _root_.sum_apply]
+  rw [← tensorPush_id K Φ n x, ← LinearMap.lsum_single (R := S) (φ := M) (S := S),
+    LinearMap.lsum_apply, _root_.map_sum, _root_.sum_apply]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
   rw [tensorPush_comp, Subsingleton.elim (tensorPush K Φ n (LinearMap.proj i) x) 0,
     _root_.map_zero]

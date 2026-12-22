@@ -46,29 +46,6 @@ namespace TauCeti.CommAlgCat.HodgePair
 
 variable {k : Type u} [CommRing k] {R : HodgePair.{u} k ⥤ Type u} {c : HodgePair.{u} k}
 
-/-- Let `S → A` be a ring homomorphism, let `B` be the localization of `A` away from the image of
-`a ∈ S`, and let `S` act on an `A`-module `M` and a `B`-module `N` through these rings. A map
-`M → N` that is semilinear over `A → B` and sends a basis over `A` to a basis over `B` is a
-localization away from `a`. -/
-private lemma isLocalizedModule_powers_of_basis {S A B M N I : Type*} [CommRing S] [CommRing A]
-    [CommRing B] [Algebra A B] (g : S →+* A) (a : S) [IsLocalization.Away (g a) B]
-    [AddCommGroup M] [Module A M] [Module S M] [AddCommGroup N] [Module B N] [Module S N]
-    (hM : ∀ (r : S) (x : M), r • x = g r • x)
-    (hN : ∀ (r : S) (x : N), r • x = algebraMap A B (g r) • x)
-    (bM : Module.Basis I A M) (bN : Module.Basis I B N) (f : M →ₗ[S] N)
-    (hf : ∀ (r : A) (x : M), f (r • x) = algebraMap A B r • f x) (h : ∀ i, f (bM i) = bN i) :
-    IsLocalizedModule (.powers a) f := by
-  let : Algebra S A := g.toAlgebra
-  let : Module A N := Module.compHom N (algebraMap A B)
-  have : IsScalarTower A B N := .of_algebraMap_smul fun _ _ ↦ rfl
-  have : IsScalarTower S A M := .of_algebraMap_smul fun r x ↦ (hM r x).symm
-  have : IsScalarTower S A N := .of_algebraMap_smul fun r x ↦ (hN r x).symm
-  let ψ : M →ₗ[A] N := { f with map_smul' := hf }
-  have : IsLocalizedModule (.powers (algebraMap S A a)) ψ :=
-    (isLocalizedModule_iff_isBaseChange (.powers (g a)) B ψ).2 <|
-      bM.isBaseChange_of_map_basis bN ψ h
-  exact IsLocalizedModule.restrictScalars_powers a ψ
-
 /-- The exterior algebra `⋀_B B^κ` as a module over `A`, for a point `(A, A^ι) ⟶ (B, B^κ)` of a
 functor corepresented by the pair `c = (A, A^ι)`. -/
 private noncomputable def exteriorModuleObj (e : R.CorepresentableBy c) (p : R.Elements) :
@@ -145,16 +122,13 @@ private lemma exists_universal_arrow (e : R.CorepresentableBy c) (a : c.baseAlg)
     let : Module c.baseAlg (ExteriorAlgebra A (p.obj.Index → A)) := (exteriorModuleObj e p).isModule
     let : Module c.baseAlg (ExteriorAlgebra B (p.obj.Index → B)) :=
       (exteriorModuleObj e p').isModule
-    let ψ : ExteriorAlgebra A (p.obj.Index → A) →ₗ[c.baseAlg] ExteriorAlgebra B (p.obj.Index → B) :=
+    exact Module.Basis.isLocalizedModule_powers_of_map_basis_of_smul_eq φ.alg.hom.toRingHom a
+      (fun _ _ ↦ rfl) (fun r x ↦ (congrArg (fun g : c ⟶ p'.obj ↦ (show B from g.alg r) • x) hp'))
+      (Pi.basisFun A p.obj.Index).ExteriorAlgebra (Pi.basisFun B p.obj.Index).ExteriorAlgebra
       ((exteriorModule e).map (Functor.Elements.homMk η rfl : p ⟶ p')).hom
-    have h : IsLocalizedModule (.powers a) ψ :=
-      isLocalizedModule_powers_of_basis φ.alg.hom.toRingHom a (fun _ _ ↦ rfl)
-        (fun r x ↦ (congrArg (fun g : c ⟶ p'.obj ↦ (show B from g.alg r) • x) hp'))
-        (Pi.basisFun A p.obj.Index).ExteriorAlgebra (Pi.basisFun B p.obj.Index).ExteriorAlgebra ψ
-        (ExteriorAlgebra.semilinearMap_smul η.mod)
-        fun s ↦ (semilinearMap_mod_basis η (RelEmbedding.refl _) (withIndex_map_mod_single f)
-          s).trans (congrArg _ Finset.map_refl)
-    exact h
+      (ExteriorAlgebra.semilinearMap_smul η.mod)
+      fun s ↦ (semilinearMap_mod_basis η (RelEmbedding.refl _) (withIndex_map_mod_single f)
+        s).trans (congrArg _ Finset.map_refl)
 
 /-- Let `R` be corepresented by the pair `c = (A, A^ι)`, and let `s ⊆ A` generate the unit ideal.
 If a subfunctor `U` of `R` contains every point whose ring map `A → B` sends some element of `s` to
@@ -181,8 +155,9 @@ theorem subsingleton_ext_exteriorAddCommGrp_of_span_eq_top
 
 /-- **Zariski descent for the exterior algebra coefficients.** If a subfunctor `U` of a functor `Y`
 on Hodge pairs contains every point of `Y` Zariski-locally on the square-zero extensions
-`A ⊕ A^ι`, then `U` is dense in `Y` for the coefficients `(A, A^ι) ↦ ⋀_A A^ι`: the two have the
-same cohomology, also after pulling back to any corepresentable functor over `Y`. -/
+`A ⊕ A^ι`, then `U` is dense in `Y` for the coefficients `(A, A^ι) ↦ ⋀_A A^ι`: for every map
+`y : R ⟶ Y` from a corepresentable functor, `ℤ[y⁻¹ U] ⟶ ℤ[R]` induces isomorphisms on `Ext` with
+these coefficients. -/
 theorem hasZariskiDescent_exteriorAddCommGrp [HasExt.{t} (HodgePair.{u} k ⥤ AddCommGrpCat.{u})] :
     HasZariskiDescent.{t} (sqZeroExt ⋙ forget₂ (_root_.CommAlgCat.{u} k) CommRingCat.{u})
       (exteriorAddCommGrp (k := k)) := by

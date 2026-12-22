@@ -62,6 +62,9 @@ from `TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`.
   scalars is a base-change map.
 * `Module.Basis.isPushout_of_algebraMap_eq`: compatible bases identify an algebra as the scalar
   extension of an under-semiring model.
+* `Module.Basis.isLocalizedModule_powers_of_map_basis`,
+  `Module.Basis.isLocalizedModule_powers_of_map_basis_of_smul_eq`: a linear map sending a basis to
+  a basis over a localization away from `a` is a localization away from `a`.
 * `IsBaseChange.tensorProduct`: a tensor product of base changes is a base change of the tensor
   product.
 * `IsBaseChange.equiv_toLinearMap`: the underlying `S`-linear map of `hf.equiv` is
@@ -146,6 +149,44 @@ theorem Module.Basis.isPushout_of_algebraMap_eq
     (c : Basis ι A C) (b : Basis ι S B)
     (h : ∀ i, algebraMap C B (c i) = b i) : Algebra.IsPushout A S C B :=
   ⟨c.isBaseChange_of_map_basis b (IsScalarTower.toAlgHom A C B).toLinearMap h⟩
+
+/-- Let `B` be the localization of an `S`-algebra `A` away from the image of `a ∈ S`. An `A`-linear
+map from an `A`-module to a `B`-module that sends a basis over `A` to a basis over `B` is, over `S`,
+a localization away from `a`. -/
+theorem Module.Basis.isLocalizedModule_powers_of_map_basis
+    {S A B M N ι : Type*} [CommSemiring S] [CommSemiring A] [CommSemiring B] [Algebra S A]
+    [Algebra A B] (a : S) [IsLocalization.Away (algebraMap S A a) B]
+    [AddCommMonoid M] [Module A M] [Module S M] [IsScalarTower S A M]
+    [AddCommMonoid N] [Module A N] [Module B N] [Module S N] [IsScalarTower A B N]
+    [IsScalarTower S A N] (c : Basis ι A M) (b : Basis ι B N) (f : M →ₗ[A] N)
+    (h : ∀ i, f (c i) = b i) : IsLocalizedModule (.powers a) (f.restrictScalars S) :=
+  have : IsLocalizedModule (.powers (algebraMap S A a)) f :=
+    (isLocalizedModule_iff_isBaseChange (.powers (algebraMap S A a)) B f).2 <|
+      c.isBaseChange_of_map_basis b f h
+  IsLocalizedModule.restrictScalars_powers a f
+
+/-- A form of `Module.Basis.isLocalizedModule_powers_of_map_basis` without scalar towers, for
+modules that already carry actions of `S` (for instance a second, unrelated one through `A`). Let
+`B` be the localization of `A` away from `g a` for a ring map `g : S →+* A`, and let `S` act on an
+`A`-module `M` and a `B`-module `N` through `g`. An `S`-linear map `M → N` that is semilinear over
+`A → B` and sends a basis over `A` to a basis over `B` is a localization away from `a`. -/
+theorem Module.Basis.isLocalizedModule_powers_of_map_basis_of_smul_eq
+    {S A B M N ι : Type*} [CommSemiring S] [CommSemiring A] [CommSemiring B] [Algebra A B]
+    (g : S →+* A) (a : S) [IsLocalization.Away (g a) B]
+    [AddCommMonoid M] [Module A M] [Module S M] [AddCommMonoid N] [Module B N] [Module S N]
+    (hM : ∀ (r : S) (x : M), r • x = g r • x)
+    (hN : ∀ (r : S) (x : N), r • x = algebraMap A B (g r) • x)
+    (c : Basis ι A M) (b : Basis ι B N) (f : M →ₗ[S] N)
+    (hf : ∀ (r : A) (x : M), f (r • x) = algebraMap A B r • f x) (h : ∀ i, f (c i) = b i) :
+    IsLocalizedModule (.powers a) f := by
+  let : Algebra S A := g.toAlgebra
+  let : Module A N := Module.compHom N (algebraMap A B)
+  have : IsScalarTower A B N := .of_algebraMap_smul fun _ _ ↦ rfl
+  have : IsScalarTower S A M := .of_algebraMap_smul fun r x ↦ (hM r x).symm
+  have : IsScalarTower S A N := .of_algebraMap_smul fun r x ↦ (hN r x).symm
+  -- `algebraMap S A` is `g`, so this is the hypothesis on `B`.
+  have : IsLocalization.Away (algebraMap S A a) B := ‹IsLocalization.Away (g a) B›
+  exact c.isLocalizedModule_powers_of_map_basis a b { f with map_smul' := hf } h
 
 end Basis
 
