@@ -19,7 +19,8 @@ does not divide `g` (`RingTheory.Sequence.isWeaklyRegular_pair_of_prime`).
 
 Conversely, if `r` is left-regular and `x` is regular on `R ⧸ (r)`, then `x ∣ r c` forces `x ∣ c`
 (`TauCeti.dvd_of_dvd_mul_of_isSMulRegular_quotient`), and so does `x ∣ r ^ k c`
-(`TauCeti.dvd_of_dvd_pow_mul_of_isSMulRegular_quotient`).
+(`TauCeti.dvd_of_dvd_pow_mul_of_isSMulRegular_quotient`); moreover `r ^ k ∣ x c` forces
+`r ^ k ∣ c` (`TauCeti.pow_dvd_of_pow_dvd_mul_of_isSMulRegular_quotient`).
 -/
 
 public section
@@ -73,5 +74,25 @@ theorem dvd_of_dvd_mul_of_isSMulRegular_quotient {r x c : R} (hr : IsLeftRegular
 theorem dvd_of_dvd_pow_mul_of_isSMulRegular_quotient {r x c : R} {k : ℕ} (hr : IsLeftRegular r)
     (hx : IsSMulRegular (R ⧸ Ideal.span {r}) x) (h : x ∣ r ^ k * c) : x ∣ c :=
   dvd_of_dvd_pow_mul (fun _ ↦ dvd_of_dvd_mul_of_isSMulRegular_quotient hr hx) h
+
+/-- If `r` is left-regular and `x` is regular on `R ⧸ (r)`, then `r ^ k ∣ x c` implies
+`r ^ k ∣ c`. -/
+theorem pow_dvd_of_pow_dvd_mul_of_isSMulRegular_quotient {r x c : R} {k : ℕ}
+    (hr : IsLeftRegular r) (hx : IsSMulRegular (R ⧸ Ideal.span {r}) x) (h : r ^ k ∣ x * c) :
+    r ^ k ∣ c := by
+  induction k generalizing c with
+  | zero => simp
+  | succ k ih =>
+    -- `r ∣ x c`, so `c = r c'` by `hx`, and `r` cancels
+    have hc : Ideal.Quotient.mk (Ideal.span {r}) c = 0 := hx (by
+      dsimp only
+      rw [smul_zero, Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul,
+        Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
+      exact (dvd_pow_self r k.succ_ne_zero).trans h)
+    obtain ⟨c', rfl⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp hc)
+    obtain ⟨d, hd⟩ := h
+    rw [mul_left_comm, pow_succ', mul_assoc] at hd
+    rw [pow_succ']
+    exact mul_dvd_mul_left r (ih ⟨d, hr hd⟩)
 
 end TauCeti

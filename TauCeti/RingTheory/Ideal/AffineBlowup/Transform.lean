@@ -11,6 +11,7 @@ import Mathlib.Algebra.Module.LocalizedModule.Submodule
 import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.RingTheory.Flat.Localization
 import TauCeti.RingTheory.Ideal.Colon
+import TauCeti.RingTheory.Ideal.Span.Pair
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Localization
 import TauCeti.RingTheory.Localization.Colon
@@ -97,27 +98,12 @@ private theorem algebraMap_pow_mul_divPow {J : Ideal A} (hx : x ∈ J) (r : ℕ)
       Subalgebra.coe_algebraMap]
     rw [← mul_assoc, ← mul_pow, IsLocalization.Away.mul_invSelf, one_pow, one_mul])
 
-/-- If every coefficient of `q` lies in `J`, then `∑ qᵢ x^(k - i) yⁱ` lies in `J 𝔪ᵏ`: in `𝔪ᵏ`
-for `J = A`, and in `𝔪ᵏ⁺¹` for `J = 𝔪`. -/
-private theorem sum_mem_span_pair_pow {J : Ideal A} (k : ℕ) (q : A[X])
-    (hq : ∀ i, q.coeff i ∈ J) :
-    ∑ i ∈ Finset.range (k + 1), q.coeff i * x ^ (k - i) * y ^ i ∈
-      J * Ideal.span {x, y} ^ k := by
-  refine Ideal.sum_mem _ fun i hi ↦ ?_
-  have hik : i ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-  rw [mul_assoc]
-  refine Ideal.mul_mem_mul (hq i) ?_
-  rw [← Nat.sub_add_cancel hik, pow_add, Nat.add_sub_cancel]
-  exact Ideal.mul_mem_mul (Ideal.pow_mem_pow (Ideal.subset_span (by simp)) _)
-    (Ideal.pow_mem_pow (Ideal.subset_span (by simp)) _)
-
 /-- A polynomial `q` of degree at most `r` in `t = y/x` is `a/xʳ` for some `a ∈ 𝔪ʳ`. -/
 private theorem exists_divPow_eq_aeval_affineBlowupChartRatio
     (hx : x ∈ Ideal.span {x, y}) {r : ℕ} {q : A[X]}
     (hq : q.natDegree ≤ r) : ∃ a, divPow S hx r a = aeval (affineBlowupChartRatio S x y) q := by
-  have hmem := sum_mem_span_pair_pow (J := ⊤) (x := x) (y := y) r q (fun _ ↦ Submodule.mem_top)
-  rw [Ideal.top_mul] at hmem
-  refine ⟨⟨_, hmem⟩, (Ideal.isRegular_algebraMap_affineBlowup.pow r).left ?_⟩
+  refine ⟨⟨_, Ideal.mem_span_pair_pow_iff.mpr ⟨q.coeff, rfl⟩⟩,
+    (Ideal.isRegular_algebraMap_affineBlowup.pow r).left ?_⟩
   beta_reduce
   rw [algebraMap_pow_mul_divPow, algebraMap_pow_mul_aeval_affineBlowupChartRatio S hq]
 
@@ -135,7 +121,11 @@ private theorem map_ne_zero_of_notMem_pow_succ (hxy : IsWeaklyRegular A [x, y]) 
   rw [algebraMap_pow_mul_aeval_affineBlowupChartRatio S hq] at hqf
   rw [pow_succ', ← Ideal.algebraMap_affineBlowup_injective
     (isLeftRegular_iff.mpr ((isWeaklyRegular_cons_iff A x [y]).1 hxy).1) hqf]
-  exact sum_mem_span_pair_pow r q hc
+  -- each term lies in `𝔪 𝔪ʳ`
+  refine sum_mem fun i hi ↦ ?_
+  rw [mul_assoc]
+  exact Ideal.mul_mem_mul (hc i) (Ideal.pow_sub_mul_pow_mem_span_pair_pow x y
+    (Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)))
 
 variable [(Ideal.span {x, y}).IsMaximal]
 
