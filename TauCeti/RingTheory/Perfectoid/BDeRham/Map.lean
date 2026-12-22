@@ -21,6 +21,8 @@ thickenings, `toBDeRhamPlus`, and `fontaineThetaBDeRhamPlus`.
 
 * `TauCeti.fontaineThickeningProj_evalₐ`: projecting from `BDeRhamPlus R p` to the `n`-th
   Fontaine thickening (`n ≠ 0`) and then to `R[1/p]` recovers `fontaineThetaBDeRhamPlus R p`.
+* `TauCeti.evalₐ_eq_of_sub_mem_ker_fontaineThetaBDeRhamPlus_pow`: elements congruent modulo the
+  `n`-th power of Fontaine's kernel agree in the `n`-th Fontaine thickening.
 * `TauCeti.bDeRhamPlusMap`, `TauCeti.evalₐ_bDeRhamPlusMap`, `TauCeti.bDeRhamPlusMap_toBDeRhamPlus`,
   `TauCeti.bDeRhamPlusMap_id`, `TauCeti.bDeRhamPlusMap_comp`,
   `TauCeti.fontaineThetaBDeRhamPlus_bDeRhamPlusMap`: functoriality of `BDeRhamPlus` and naturality
@@ -68,6 +70,29 @@ theorem fontaineThickeningProj_evalₐ (n : ℕ) (hn : n ≠ 0) (x : BDeRhamPlus
     exact (AdicCompletion.factorₐ_evalₐ_one _ (x' - oy)).symm.trans (by rw [hsub, map_zero])
   rw [RingHom.mem_ker, map_sub, fontaineThetaBDeRhamPlus_of, sub_eq_zero] at hker
   rw [← hy, fontaineThickeningProj_mk, hker]
+
+/-- Elements of `BDeRhamPlus R p` congruent modulo the `n`-th power of Fontaine's kernel have the
+same image in the `n`-th Fontaine thickening. -/
+theorem evalₐ_eq_of_sub_mem_ker_fontaineThetaBDeRhamPlus_pow {n : ℕ} {x y : BDeRhamPlus R p}
+    (h : x - y ∈ RingHom.ker (fontaineThetaBDeRhamPlus R p) ^ n) :
+    AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n x =
+      AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n y := by
+  -- `BDeRhamPlus R p` is by definition the adic completion on which `evalₐ` is defined.
+  let e : BDeRhamPlus R p →+* fontaineThickening R p n :=
+    (AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n).toRingHom
+  suffices e (x - y) = 0 by rwa [map_sub, sub_eq_zero] at this
+  rcases eq_or_ne n 0 with rfl | hn
+  · obtain ⟨z, hz⟩ := Ideal.Quotient.mk_surjective (e (x - y))
+    rw [← hz, Ideal.Quotient.eq_zero_iff_mem, pow_zero, Ideal.one_eq_top]
+    exact Submodule.mem_top
+  have hle : (RingHom.ker (fontaineThetaBDeRhamPlus R p)).map e ≤
+      RingHom.ker (fontaineThickeningProj R p n hn) :=
+    Ideal.map_le_iff_le_comap.mpr fun z hz ↦ by
+      rw [RingHom.mem_ker] at hz
+      rw [Ideal.mem_comap, RingHom.mem_ker, ← hz, ← fontaineThickeningProj_evalₐ p n hn]
+      rfl
+  have h' := Ideal.pow_right_mono hle n (Ideal.map_pow e _ n ▸ Ideal.mem_map_of_mem e h)
+  rwa [ker_fontaineThickeningProj_pow_eq_bot, Ideal.mem_bot] at h'
 
 /-- The functorial ring homomorphism `BDeRhamPlus R p →+* BDeRhamPlus S p` induced by
 `f : R →+* S`. -/
