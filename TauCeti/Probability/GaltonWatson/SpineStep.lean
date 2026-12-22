@@ -27,6 +27,7 @@ The first marginal is the size-biased law `ν.weighted (fun k ↦ k)`, with mass
 * `MeasureTheory.Measure.spineStepLaw`: the joint law of the number of children of a spine vertex
   and the position of the next spine vertex.
 * `MeasureTheory.Measure.spineStepLaw_singleton`: its mass at a pair.
+* `MeasureTheory.Measure.ae_spineStepLaw`: almost surely `1 ≤ j ≤ k`.
 * `MeasureTheory.Measure.map_fst_spineStepLaw`: the first marginal is the size-biased law, for
   every measure `ν` on `ℕ` (both sides vanish at zero or infinite mean).
 * `MeasureTheory.Measure.isZeroOrProbabilityMeasure_spineStepLaw`: the joint law is always either
@@ -81,6 +82,13 @@ theorem spineStepLaw_def (ν : Measure ℕ) :
 theorem spineStepLaw_singleton (ν : Measure ℕ) (k j : ℕ) :
     spineStepLaw ν {(k, j)} = if 1 ≤ j ∧ j ≤ k then ν {k} / offspringMean ν else 0 := by
   rw [spineStepLaw_def, Measure.sum_smul_dirac_singleton]
+
+/-- Almost surely, the position of the next spine vertex is one of the positions `1, …, k` of the
+`k` children. -/
+theorem ae_spineStepLaw (ν : Measure ℕ) : ∀ᵐ p ∂spineStepLaw ν, 1 ≤ p.2 ∧ p.2 ≤ p.1 := by
+  refine ae_iff_of_countable.2 fun p hp ↦ ?_
+  by_contra h
+  exact hp (by rw [spineStepLaw_singleton, ite_eq_right h])
 
 /-- The mass of the first marginal at `k` is `k ν {k} / m`, including the totalized cases. -/
 @[simp]
