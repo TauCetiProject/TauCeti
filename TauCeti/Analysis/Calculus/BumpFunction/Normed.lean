@@ -395,14 +395,17 @@ theorem normed_sub_eq_zero_of_notMem_ball (f : ContDiffBump (0 : E)) (μ : Measu
   exact mem_ball_zero_iff.1 (f.support_normed_subset μ h)
 
 /-- If `f.rOut ≤ K f.rIn`, the kernel `z ↦ f.normed μ (x - z)` of the mollification at `x` is at
-most `K ^ n / μ(B)`, where `B` is the ball of radius `f.rOut` about `x` and `n = finrank ℝ E`. -/
+most `K ^ n / μ(B)`, where `B` is the ball of radius `f.rOut` about `x` and `n = finrank ℝ E`. The
+constant is a nonnegative real, as in `TauCeti.infEDist_integral_smul_le` and the other bounds for
+weighted averages. -/
 theorem norm_normed_sub_le_div_measureReal_ball (f : ContDiffBump (0 : E)) (μ : Measure E)
     [μ.IsAddHaarMeasure] {K : ℝ} (hK : f.rOut ≤ K * f.rIn) (x z : E) :
-    ‖f.normed μ (x - z)‖ ≤ K ^ finrank ℝ E / μ.real (ball x f.rOut) := by
+    ‖f.normed μ (x - z)‖ ≤ (K ^ finrank ℝ E).toNNReal / μ.real (ball x f.rOut) := by
+  have hK0 : 0 < K := pos_of_mul_pos_left (f.rOut_pos.trans_le hK) f.rIn_pos.le
   have hball : μ.real (ball x f.rOut) = μ.real (closedBall (0 : E) f.rOut) := by
     rw [measureReal_def, measureReal_def, Measure.addHaar_ball_of_pos μ x f.rOut_pos,
       Measure.addHaar_closedBall μ 0 f.rOut_pos.le]
-  rw [Real.norm_of_nonneg (f.nonneg_normed _), hball]
+  rw [Real.norm_of_nonneg (f.nonneg_normed _), hball, Real.coe_toNNReal _ (by positivity)]
   exact f.normed_le_div_measure_closedBall_rOut μ K hK _
 
 /-- The kernel `z ↦ f.normed μ (x - z)` of the mollification at `x` has integral `1`. -/
