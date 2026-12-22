@@ -11,12 +11,10 @@ import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.NumberField.Cyclotomic.FiveSplitting
-import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Basic
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.WorkedExamples.FifthCyclotomic.Invariants
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
-import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.RamificationInertia.Tower
 
@@ -65,19 +63,6 @@ variable {E K : Type*} [Field E] [NumberField E] [IsCyclotomicExtension {5} ℚ 
 
 private instance : IsGalois K E := IsGalois.tower_top_of_isGalois ℚ K E
 
-omit [IsCyclotomicExtension {5} ℚ E] in
-/-- For `K ⊆ E`, restriction `Gal(E/K) → Gal(E/ℚ)` forgets that an automorphism fixes `K`. -/
-private lemma restrictRestrictAlgEquivMapHom_apply_self (σ : E ≃ₐ[K] E) (x : E) :
-    restrictRestrictAlgEquivMapHom ℚ E K E σ x = σ x := by
-  rw [restrictRestrictAlgEquivMapHom_eq_restrictNormal]
-  simpa using AlgEquiv.restrictNormal_commutes (σ.restrictScalars ℚ) E x
-
-omit [IsCyclotomicExtension {5} ℚ E] in
-private lemma injective_restrictRestrictAlgEquivMapHom :
-    Function.Injective (restrictRestrictAlgEquivMapHom ℚ E K E) := fun σ τ h ↦
-  AlgEquiv.ext fun x ↦ by
-    rw [← restrictRestrictAlgEquivMapHom_apply_self, h, restrictRestrictAlgEquivMapHom_apply_self]
-
 omit [IsGalois ℚ E] in
 /-- `E` has degree `2` over a quadratic subfield. -/
 private lemma finrank_eq_two (hK : Module.finrank ℚ K = 2) : Module.finrank K E = 2 := by
@@ -101,7 +86,7 @@ private lemma artinHomAway_apply_eq_sq (hab : ∀ σ τ : E ≃ₐ[ℚ] E, Commu
     (hJ : ((J : (FractionalIdeal (𝓞 ℚ)⁰ ℚ)ˣ) : FractionalIdeal (𝓞 ℚ)⁰ ℚ) = v.asIdeal)
     (hv : (2 : 𝓞 ℚ) ∈ v.asIdeal) {ζ : E} (hζ : ζ ^ 5 = 1) :
     artinHomAway hab S hur J ζ = ζ ^ 2 :=
-  artinHomAway_apply_eq_pow_of_pow_eq_one hab hur J v hJ Nat.prime_two (by exact_mod_cast hv)
+  artinHomAway_apply_eq_pow_of_pow_eq_one hab S hur J v hJ Nat.prime_two (by exact_mod_cast hv)
     (by decide) hζ
 
 omit [IsGalois ℚ E] in
@@ -120,8 +105,7 @@ include E hK hw
 
 omit [IsGalois ℚ E] in
 /-- **`2` is inert in `ℚ(√5)`.** Every prime of a quadratic subfield `K` of `ℚ(ζ₅)` above `2` has
-residue degree `2` over `ℚ`: the residue degree of `2` in `ℚ(ζ₅)` is the order `4` of `2` modulo
-`5`, and both steps of `ℚ ⊆ K ⊆ ℚ(ζ₅)` have degree `2`. -/
+residue degree `2` over `ℚ`. -/
 theorem inertiaDeg_eq_two : w.asIdeal.inertiaDeg (𝓞 ℚ) = 2 := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   obtain ⟨Q, _, _⟩ := (inferInstance : Nonempty (w.asIdeal.primesOver (𝓞 E)))
@@ -130,13 +114,15 @@ theorem inertiaDeg_eq_two : w.asIdeal.inertiaDeg (𝓞 ℚ) = 2 := by
     have h := (Ideal.mem_of_liesOver Q w.asIdeal (2 : 𝓞 K)).mp hw
     rw [map_ofNat] at h
     exact_mod_cast h
-  -- The residue degree of `2` in `ℚ(ζ₅)` is `4`.
+  -- The residue degree of `2` in `ℚ(ζ₅)` is the order `4` of `2` modulo `5`.
   simp only [Nat.cast_ofNat] at this
   have : IsGalois ℚ E := IsCyclotomicExtension.isGalois {5} ℚ E
   have h4 : Q.inertiaDeg (𝓞 ℚ) = 4 := by
     rw [Ideal.inertiaDeg_ringOfIntegers_rat_eq_int,
       ← Ideal.inertiaDegIn_eq_inertiaDeg (Ideal.span {(2 : ℤ)}) Q (E ≃ₐ[ℚ] E),
       TauCeti.NumberField.inertiaDegIn_two_fifthCyclotomic]
+  -- It is the product of the residue degrees of the two steps of `ℚ ⊆ K ⊆ ℚ(ζ₅)`, each at most
+  -- the degree `2` of its step.
   have htower := Ideal.inertiaDeg_tower (R := 𝓞 ℚ) w.asIdeal Q
   have hfw := TauCeti.RamificationInertia.inertiaDeg_le_finrank (𝓞 ℚ) w.asIdeal
   have hfQ := TauCeti.RamificationInertia.inertiaDeg_le_finrank (𝓞 K) Q
@@ -159,8 +145,7 @@ theorem coe_relNorm_unitOfPrime_eq_spanSingleton_four :
     ((FractionalIdeal.relNorm (𝓞 ℚ) ℚ (w.unitOfPrime K) : (FractionalIdeal (𝓞 ℚ)⁰ ℚ)ˣ) :
         FractionalIdeal (𝓞 ℚ)⁰ ℚ) = FractionalIdeal.spanSingleton _ (4 : ℚ) := by
   rw [relNorm_unitOfPrime_eq_sq E hK hw, Units.val_pow_eq_pow_val, coe_unitOfPrime,
-    Rat.HeightOneSpectrum.asIdeal_eq_span_natGenerator, ← Rat.HeightOneSpectrum.absNorm_asIdeal,
-    absNorm_asIdeal_eq_of_natCast_mem (p := 2) Nat.prime_two
+    Rat.HeightOneSpectrum.asIdeal_eq_span_of_natCast_mem (p := 2) Nat.prime_two
       (by exact_mod_cast two_mem_under hw), FractionalIdeal.coeIdeal_span_singleton, Nat.cast_ofNat,
     map_ofNat, ← map_pow]
   norm_num
@@ -186,7 +171,7 @@ theorem artinHomAway_idealsAwayRelNorm_apply_eq_pow_four (hab : ∀ σ τ : E �
     (hI : ((I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) = w.asIdeal)
     {ζ : E} (hζ : ζ ^ 5 = 1) :
     artinHomAway hab S hur (idealsAwayRelNorm ℚ hST I) ζ = ζ ^ 4 := by
-  obtain ⟨J, hJ, hN⟩ := exists_idealsAwayRelNorm_eq_pow hST I hI
+  obtain ⟨J, hJ, hN⟩ := exists_idealsAwayRelNorm_eq_pow ℚ hST I hI
   rw [inertiaDeg_eq_two E hK hw] at hN
   have h2 := artinHomAway_apply_eq_sq hab hur J _ hJ (two_mem_under hw) hζ
   rw [hN, map_pow, sq, AlgEquiv.mul_apply, h2, map_pow, h2, ← pow_mul]
@@ -195,10 +180,7 @@ omit [IsGalois ℚ E] in
 /-- **The Artin symbol of `𝔓` in `ℚ(ζ₅) / K`.** Let `𝔓` be a prime of the quadratic subfield `K`
 of `E = ℚ(ζ₅)` above `2`. An arithmetic Frobenius `σ ∈ Gal(E/K)` at a prime above `𝔓`, which is
 the value of `artinHomAway` at `𝔓` (`TauCeti.NumberFieldArithmetic.artinHomAway_apply_prime`),
-sends every fifth root of unity `ζ` to `ζ ^ 4`.
-
-This is computed through the change of base field: the restriction of `σ` to `Gal(E/ℚ)` is the
-Artin symbol of `N_{K/ℚ} 𝔓 = (4)` in `E / ℚ`. -/
+sends every fifth root of unity `ζ` to `ζ ^ 4`. -/
 theorem apply_eq_pow_four_of_isArithFrobAt (Q : Ideal (𝓞 E)) [Q.LiesOver w.asIdeal]
     {σ : E ≃ₐ[K] E} (hσ : IsArithFrobAt (𝓞 K) σ Q) {ζ : E} (hζ : ζ ^ 5 = 1) : σ ζ = ζ ^ 4 := by
   have : IsGalois ℚ E := IsCyclotomicExtension.isGalois {5} ℚ E
@@ -210,24 +192,20 @@ theorem apply_eq_pow_four_of_isArithFrobAt (Q : Ideal (𝓞 E)) [Q.LiesOver w.as
       ∀ (Q : Ideal (𝓞 E)) [Q.IsPrime] [Q.LiesOver v.asIdeal], Algebra.IsUnramifiedAt (𝓞 ℚ) Q :=
     fun v hv Q _ _ ↦ IsCyclotomicExtension.isUnramifiedAt_of_natCast_notMem E 5
       (TauCeti.NumberField.mem_heightOneSpectrumPrimesOverFinset_iff.not.mp hv) Q
-  have hST : ∀ w : HeightOneSpectrum (𝓞 K), w.under (𝓞 ℚ) ∈ S → w ∈ T := fun w h ↦ by
-    rw [TauCeti.NumberField.mem_heightOneSpectrumPrimesOverFinset_iff, under_asIdeal,
-      Ideal.mem_comap, map_natCast] at h
-    exact TauCeti.NumberField.mem_heightOneSpectrumPrimesOverFinset_iff.mpr h
+  have hST : ∀ w : HeightOneSpectrum (𝓞 K), w.under (𝓞 ℚ) ∈ S → w ∈ T := fun _ ↦
+    TauCeti.NumberField.under_mem_heightOneSpectrumPrimesOverFinset_iff.mp
   -- `𝔓` does not lie over `5`, since it contains `2`.
-  have hwT : w ∉ T := fun h ↦ by
-    have hc : IsCoprime ((2 : ℕ) : 𝓞 K) ((5 : ℕ) : 𝓞 K) := (by decide : Nat.Coprime 2 5).cast
-    exact w.isPrime.notMem_of_isCoprime_of_mem
-      (by exact_mod_cast hc : IsCoprime (2 : 𝓞 K) ((5 : ℕ) : 𝓞 K)) hw
-      (TauCeti.NumberField.mem_heightOneSpectrumPrimesOverFinset_iff.mp h)
-  let I : idealsAway K T := ⟨w.unitOfPrime K, (idealsAway_eq_closure_primes T).ge
-    (Subgroup.subset_closure ⟨_, hwT, coe_unitOfPrime _ _⟩)⟩
+  let I : idealsAway K T := ⟨w.unitOfPrime K, unitOfPrime_mem_idealsAway
+    (TauCeti.NumberField.notMem_heightOneSpectrumPrimesOverFinset_of_natCast_mem (q := 2)
+      (by decide) (by exact_mod_cast hw))⟩
   have hab : ∀ σ τ : E ≃ₐ[ℚ] E, Commute σ τ :=
     (IsCyclotomicExtension.isMulCommutative {5} ℚ E).is_comm.comm
-  have h := restrictRestrictAlgEquivMapHom_artinHomAway injective_restrictRestrictAlgEquivMapHom
-    hab hur hST I
+  -- Change of base field: the restriction of `σ` to `Gal(E/ℚ)`, which is `σ` itself, is the
+  -- Artin symbol of `N_{K/ℚ} 𝔓 = (4)` in `E / ℚ`.
+  have h := restrictRestrictAlgEquivMapHom_artinHomAway
+    restrictRestrictAlgEquivMapHom_self_injective hab hur hST I
   rw [artinHomAway_apply_prime _ T _ I w (coe_unitOfPrime w K) Q σ hσ] at h
-  rw [← restrictRestrictAlgEquivMapHom_apply_self, h,
+  rw [← restrictRestrictAlgEquivMapHom_self_apply (F := ℚ), h,
     artinHomAway_idealsAwayRelNorm_apply_eq_pow_four hK hw hab hur hST I (coe_unitOfPrime w K) hζ]
 
 omit [IsGalois ℚ E] in

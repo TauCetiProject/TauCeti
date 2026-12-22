@@ -47,14 +47,14 @@ theorem mem_maxUnramifiedOutside_two_three_of_pow_three_eq_two (hx : x ^ 3 = 2) 
   · exact (HeightOneSpectrum.valuation_eq_one_iff_notMem v).2 fun h ↦ hv (Or.inl h)
 
 /-- **`3` lies in the cube of every prime of `ℚ(∛2)` above it.** If a number field `L` contains
-`y` with `y³ = 2`, then `3 = (y + 1)³ (y - 1)` in `𝓞 L` with `y - 1` a unit, so a prime `P` of
-`𝓞 L` containing `3` contains `y + 1`, and `3 ∈ P³`. -/
+`y` with `y³ = 2`, then every prime `P` of `𝓞 L` containing `3` satisfies `3 ∈ P³`. -/
 theorem three_mem_pow_three_of_pow_three_eq_two {L : Type*} [Field L] {y : L}
     (hy : y ^ 3 = 2) {P : Ideal (𝓞 L)} (hP : P.IsPrime) (h3P : (3 : 𝓞 L) ∈ P) :
     (3 : 𝓞 L) ∈ P ^ 3 := by
   have h2 : IsIntegral ℤ (2 : L) := by simpa using isIntegral_algebraMap (R := ℤ) (A := L) (x := 2)
   let z : 𝓞 L := ⟨y, IsIntegral.of_pow three_pos (hy ▸ h2)⟩
   have hz : z ^ 3 = 2 := NumberField.RingOfIntegers.ext <| by push_cast [z]; exact hy
+  -- `3 = (y + 1)³ (y - 1)` in `𝓞 L` with `y - 1` a unit, so `P` contains `y + 1`.
   have h3 : (3 : 𝓞 L) = (z + 1) ^ 3 * (z - 1) := by linear_combination (-(z + 2)) * hz
   have hunit : IsUnit (z - 1) :=
     isUnit_iff_exists_inv.2 ⟨z ^ 2 + z + 1, by linear_combination hz⟩

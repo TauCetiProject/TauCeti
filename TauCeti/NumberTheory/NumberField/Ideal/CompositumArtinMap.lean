@@ -7,9 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Ideal.ArtinMap
 public import TauCeti.RingTheory.FractionalIdeal.RelNorm
-import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Basic
 import TauCeti.NumberTheory.NumberField.Frobenius.Restriction
-import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Change of base field for the ideal-theoretic Artin map
@@ -98,22 +96,6 @@ theorem isUnramifiedAway_of_injective_restrictRestrictAlgEquivMapHom :
   have := hur _ (fun h ↦ hw (hST w h)) (Q.under (𝓞 H))
   exact NumberField.isUnramifiedAt_of_injective_restrictRestrictAlgEquivMapHom hinj Q
 
-include hST in
-/-- **The relative norm of a prime away from `T`.** For a prime `𝔓` of `K`, given as an element
-`I` of `idealsAway K T`, the prime `𝔭 = 𝔓 ∩ 𝓞 F` below it is an element `J` of
-`idealsAway F S`, and `N_{K/F} 𝔓 = J ^ f`, where `f` is the residue degree of `𝔓` over `F`. -/
-theorem exists_idealsAwayRelNorm_eq_pow (I : idealsAway K T) {w : HeightOneSpectrum (𝓞 K)}
-    (hI : ((I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) = w.asIdeal) :
-    ∃ J : idealsAway F S,
-      ((J : (FractionalIdeal (𝓞 F)⁰ F)ˣ) : FractionalIdeal (𝓞 F)⁰ F) = (w.under (𝓞 F)).asIdeal ∧
-        idealsAwayRelNorm F hST I = J ^ w.asIdeal.inertiaDeg (𝓞 F) := by
-  have hwT : w ∉ T := notMem_of_coe_eq_asIdeal I.property hI
-  refine ⟨⟨(w.under (𝓞 F)).unitOfPrime F, (idealsAway_eq_closure_primes S).ge
-    (Subgroup.subset_closure ⟨_, fun h ↦ hwT (hST w h), coe_unitOfPrime _ _⟩)⟩,
-    coe_unitOfPrime _ _, Subtype.ext ?_⟩
-  rw [coe_idealsAwayRelNorm, Units.ext (hI.trans (coe_unitOfPrime w K).symm),
-    FractionalIdeal.relNorm_unitOfPrime_eq_pow, SubgroupClass.coe_pow]
-
 /-- **Change of base field for the Artin map.** Let `H / F` be a finite abelian extension of number
 fields, unramified outside `S`, and `L ⊇ H` a Galois extension of a finite extension `K / F` such
 that restriction `Gal(L/K) → Gal(H/F)` is injective, as for the compositum `L = H K`. Let `T`
@@ -139,7 +121,7 @@ theorem restrictRestrictAlgEquivMapHom_comp_artinHomAway :
   obtain ⟨τ, hτ⟩ := NumberField.exists_isArithFrobAt F (Q.under (𝓞 H))
     (Ideal.ne_bot_of_liesOver_of_ne_bot (w.under (𝓞 F)).ne_bot _)
   -- The norm of `w` is `(w ∩ 𝓞 F) ^ f`.
-  obtain ⟨J, hJ, hN⟩ := exists_idealsAwayRelNorm_eq_pow hST I hI
+  obtain ⟨J, hJ, hN⟩ := exists_idealsAwayRelNorm_eq_pow F hST I hI
   have hQw : Q.under (𝓞 K) = w.asIdeal := (Ideal.over_def Q w.asIdeal).symm
   rw [MonoidHom.comp_apply, MonoidHom.comp_apply, hN, map_pow,
     artinHomAway_apply_prime _ T _ I w hI Q σ hσ,
@@ -155,35 +137,5 @@ theorem restrictRestrictAlgEquivMapHom_artinHomAway (I : idealsAway K T) :
           (isUnramifiedAway_of_injective_restrictRestrictAlgEquivMapHom hinj hur hST) I) =
       artinHomAway (L := H) hab S hur (idealsAwayRelNorm F hST I) :=
   DFunLike.congr_fun (restrictRestrictAlgEquivMapHom_comp_artinHomAway hinj hab hur hST) I
-
-section Rat
-
-variable {E : Type*} [Field E] [NumberField E] [IsGalois ℚ E]
-
-/-- A height-one prime of `𝓞 ℚ` containing a prime number `p` has absolute norm `p`. -/
-theorem absNorm_asIdeal_eq_of_natCast_mem {v : HeightOneSpectrum (𝓞 ℚ)} {p : ℕ} (hp : p.Prime)
-    (hv : (p : 𝓞 ℚ) ∈ v.asIdeal) : Ideal.absNorm v.asIdeal = p :=
-  (Nat.prime_dvd_prime_iff_eq (Rat.HeightOneSpectrum.prime_absNorm_asIdeal v) hp).mp
-    ((Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd v).mp hv)
-
-/-- **The Artin map over `ℚ` on roots of unity.** At a prime `v` of `𝓞 ℚ` outside `S` containing a
-prime number `p`, the Artin symbol of `E / ℚ` raises every `m`-th root of unity to the power `p`,
-provided `p ∤ m`. -/
-theorem artinHomAway_apply_eq_pow_of_pow_eq_one (hab : ∀ σ τ : E ≃ₐ[ℚ] E, Commute σ τ)
-    {S : Finset (HeightOneSpectrum (𝓞 ℚ))}
-    (hur : ∀ v : HeightOneSpectrum (𝓞 ℚ), v ∉ S →
-      ∀ (Q : Ideal (𝓞 E)) [Q.IsPrime] [Q.LiesOver v.asIdeal], Algebra.IsUnramifiedAt (𝓞 ℚ) Q)
-    (J : idealsAway ℚ S) (v : HeightOneSpectrum (𝓞 ℚ))
-    (hJ : ((J : (FractionalIdeal (𝓞 ℚ)⁰ ℚ)ˣ) : FractionalIdeal (𝓞 ℚ)⁰ ℚ) = v.asIdeal)
-    {p m : ℕ} (hp : p.Prime) (hpv : (p : 𝓞 ℚ) ∈ v.asIdeal) (hpm : ¬ p ∣ m) {ζ : E}
-    (hζ : ζ ^ m = 1) : artinHomAway hab S hur J ζ = ζ ^ p := by
-  obtain ⟨Q, _, _⟩ := (inferInstance : Nonempty (v.asIdeal.primesOver (𝓞 E)))
-  obtain ⟨τ, hτ⟩ := NumberField.exists_isArithFrobAt ℚ Q
-    (Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)
-  have hN := absNorm_asIdeal_eq_of_natCast_mem hp hpv
-  rw [artinHomAway_apply_prime hab S hur J v hJ Q τ hτ, hτ.apply_eq_pow_absNorm_of_pow_eq_one hζ v
-    (Rat.HeightOneSpectrum.natCast_notMem_asIdeal_of_absNorm_eq m hN hpm) Q, hN]
-
-end Rat
 
 end TauCeti.NumberFieldArithmetic

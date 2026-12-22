@@ -7,16 +7,14 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Ideal.CompositumArtinMap
 public import Mathlib.NumberTheory.Cyclotomic.Gal
-import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.Examples.NumberTheory.NumberField.RestrictedRamification.CubeRootTwo
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Galois.Restriction
-import TauCeti.NumberTheory.NumberField.Cyclotomic.Frobenius.Basic
+import TauCeti.FieldTheory.RealClosure.OddExtension
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Ramification
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
-import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 import TauCeti.NumberTheory.RamificationInertia.Tower
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Ramification.Basic
@@ -45,9 +43,9 @@ the compositum `K(i)`. This file checks the change of base field formula
   (`artinHomAway_idealsAwayRelNorm_apply_eq_neg`).
 * So a Frobenius of `L / K` at any prime above `𝔓` sends `i` to `-i`
   (`apply_eq_neg_of_isArithFrobAt`). The restriction `Gal(L/K) → Gal(H/ℚ)` is injective because
-  `K`, having odd degree, has a real place and so contains no square root of `-1`; this is what
-  the change of base field requires of `L`, and it makes `L / K` unramified at `𝔓` although `𝔓` is
-  ramified over `ℚ`.
+  `K`, having odd degree over `ℚ`, can be ordered and so contains no square root of `-1`; this is
+  what the change of base field requires of `L`, and it makes `L / K` unramified at `𝔓` although
+  `𝔓` is ramified over `ℚ`.
 * Accordingly `𝔓` is inert in `L`: its Frobenius is nontrivial, so every prime of `L` above `𝔓`
   has residue degree `2` over `K` (`inertiaDeg_eq_two_of_liesOver`). Classically, the residue field
   of `𝔓` is `𝔽₃`, over which `X² + 1` is irreducible.
@@ -72,8 +70,7 @@ variable {K : Type*} [Field K] [NumberField K] (hK : Module.finrank ℚ K = 3) {
 
 include hK hx hw
 
-/-- A prime of `ℚ(∛2)` above `3` has ramification index `3` and residue degree `1` over `ℚ`:
-`(x + 1)³ = 3 (x² + x + 1)` with `x² + x + 1` a unit, so `3 ∈ 𝔓³`. -/
+/-- A prime of `ℚ(∛2)` above `3` has ramification index `3` and residue degree `1` over `ℚ`. -/
 private lemma ramificationIdx_eq_three_and_inertiaDeg_eq_one :
     w.asIdeal.ramificationIdx (𝓞 ℚ) = 3 ∧ w.asIdeal.inertiaDeg (𝓞 ℚ) = 1 := by
   have hw3 := TauCeti.Examples.RestrictedRamification.three_mem_pow_three_of_pow_three_eq_two hx
@@ -109,9 +106,8 @@ theorem coe_relNorm_unitOfPrime_eq_spanSingleton_three :
   have hv : (3 : 𝓞 ℚ) ∈ (w.under (𝓞 ℚ)).asIdeal := by
     rwa [under_asIdeal, Ideal.mem_comap, map_ofNat]
   rw [FractionalIdeal.relNorm_unitOfPrime_eq_pow, inertiaDeg_eq_one hK hx hw, pow_one,
-    coe_unitOfPrime, Rat.HeightOneSpectrum.asIdeal_eq_span_natGenerator,
-    ← Rat.HeightOneSpectrum.absNorm_asIdeal,
-    absNorm_asIdeal_eq_of_natCast_mem (p := 3) Nat.prime_three (by exact_mod_cast hv),
+    coe_unitOfPrime, Rat.HeightOneSpectrum.asIdeal_eq_span_of_natCast_mem (p := 3)
+      Nat.prime_three (by exact_mod_cast hv),
     FractionalIdeal.coeIdeal_span_singleton, Nat.cast_ofNat, map_ofNat]
 
 end Norm
@@ -134,7 +130,7 @@ private lemma artinHomAway_apply_eq_neg (hab : ∀ σ τ : H ≃ₐ[ℚ] H, Comm
     (hv : (3 : 𝓞 ℚ) ∈ v.asIdeal) {i : H} (hi : i ^ 2 = -1) :
     artinHomAway hab S hur J i = -i := by
   have hi4 : i ^ 4 = 1 := by rw [show 4 = 2 * 2 by rfl, pow_mul, hi]; norm_num
-  rw [artinHomAway_apply_eq_pow_of_pow_eq_one hab hur J v hJ Nat.prime_three
+  rw [artinHomAway_apply_eq_pow_of_pow_eq_one hab S hur J v hJ Nat.prime_three
     (by exact_mod_cast hv) (by decide) hi4, pow_succ, hi, neg_one_mul]
 
 omit [IsCyclotomicExtension {4} ℚ H] in
@@ -150,24 +146,13 @@ theorem artinHomAway_idealsAwayRelNorm_apply_eq_neg (hK : Module.finrank ℚ K =
     (hI : ((I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) : FractionalIdeal (𝓞 K)⁰ K) = w.asIdeal)
     {i : H} (hi : i ^ 2 = -1) :
     artinHomAway hab S hur (idealsAwayRelNorm ℚ hST I) i = -i := by
-  obtain ⟨J, hJ, hN⟩ := exists_idealsAwayRelNorm_eq_pow hST I hI
+  obtain ⟨J, hJ, hN⟩ := exists_idealsAwayRelNorm_eq_pow ℚ hST I hI
   rw [hN, inertiaDeg_eq_one hK hx hw, pow_one]
   exact artinHomAway_apply_eq_neg hab hur J _ hJ
     (by rwa [under_asIdeal, Ideal.mem_comap, map_ofNat]) hi
 
-/-- A field of odd degree over `ℚ` has a real place, so it contains no square root of `-1`. -/
-private lemma sq_ne_neg_one (hK : Odd (Module.finrank ℚ K)) (y : K) : y ^ 2 ≠ -1 := by
-  intro hy
-  obtain ⟨⟨v, hv⟩⟩ : Nonempty {v : NumberField.InfinitePlace K // v.IsReal} := by
-    classical
-    exact Fintype.card_pos_iff.mp (NumberField.InfinitePlace.nrRealPlaces_pos_of_odd_finrank hK)
-  have h := congrArg (NumberField.InfinitePlace.embedding_of_isReal hv) hy
-  rw [map_pow, map_neg, map_one] at h
-  nlinarith [sq_nonneg (NumberField.InfinitePlace.embedding_of_isReal hv y)]
-
 /-- **Restriction from `Gal(L/K)` to `Gal(ℚ(i)/ℚ)` is injective** when `K` has odd degree over
-`ℚ`: an automorphism of the quadratic extension `L / K` fixing `i` is trivial, since otherwise `i`
-would be fixed by all of `Gal(L/K)` and so lie in `K`. -/
+`ℚ` and `L / K` is quadratic. -/
 private lemma injective_restrictRestrictAlgEquivMapHom (hK : Odd (Module.finrank ℚ K)) :
     Function.Injective (restrictRestrictAlgEquivMapHom ℚ H K L) := by
   rw [injective_iff_map_eq_one]
@@ -177,15 +162,15 @@ private lemma injective_restrictRestrictAlgEquivMapHom (hK : Odd (Module.finrank
   have hζ2 := (IsCyclotomicExtension.zeta_spec 4 ℚ H).sq_eq_neg_one
   have hfix : φ (algebraMap H L (IsCyclotomicExtension.zeta 4 ℚ H)) =
       algebraMap H L (IsCyclotomicExtension.zeta 4 ℚ H) := by
-    have h := AlgEquiv.restrictNormal_commutes (φ.restrictScalars ℚ) H
-      (IsCyclotomicExtension.zeta 4 ℚ H)
-    rw [← restrictRestrictAlgEquivMapHom_eq_restrictNormal, hφ, AlgEquiv.one_apply] at h
-    exact h.symm
-  -- `φ` generates `Gal(L/K)`, so the fixed element comes from `K`.
+    rw [← algebraMap_restrictRestrictAlgEquivMapHom_apply (F := ℚ), hφ, AlgEquiv.one_apply]
+  -- `φ` generates `Gal(L/K)`, so the fixed element comes from `K`: a square root `y` of `-1`.
   obtain ⟨y, hy⟩ :=
     (Algebra.IsQuadraticExtension.mem_range_algebraMap_iff_apply_eq_self K L hne).mpr hfix
-  refine sq_ne_neg_one hK y ((algebraMap K L).injective ?_)
-  rw [map_pow, hy, ← map_pow, hζ2, map_neg, map_neg, map_one, map_one]
+  have hy2 : y ^ 2 = -1 := (algebraMap K L).injective <| by
+    rw [map_pow, hy, ← map_pow, hζ2, map_neg, map_neg, map_one, map_one]
+  -- `K` has odd degree over `ℚ`, so it can be ordered, and then `-1` is not a square.
+  obtain ⟨_, _, -⟩ := TauCeti.RealClosure.exists_linearOrder_of_odd_finrank hK
+  nlinarith [sq_nonneg y]
 
 section Frobenius
 
@@ -207,54 +192,39 @@ private lemma isUnramifiedAt_of_notMem_primesOverTwo (v : HeightOneSpectrum (�
   rw [show ((4 : ℕ) : 𝓞 ℚ) = 2 * 2 by norm_num] at h
   exact_mod_cast (v.isPrime.mem_or_mem h).elim id id
 
-private lemma mem_primesOverTwo_of_under_mem (w : HeightOneSpectrum (𝓞 K))
-    (h : w.under (𝓞 ℚ) ∈ primesOverTwo ℚ) : w ∈ primesOverTwo K := by
-  rw [TauCeti.NumberField.mem_heightOneSpectrumPrimesOverFinset_iff (p := 2), under_asIdeal,
-    Ideal.mem_comap, map_natCast] at h
-  exact TauCeti.NumberField.mem_heightOneSpectrumPrimesOverFinset_iff.mpr h
-
-include hw in
-private lemma notMem_primesOverTwo : w ∉ primesOverTwo K := fun h ↦ by
-  have hc : IsCoprime ((3 : ℕ) : 𝓞 K) ((2 : ℕ) : 𝓞 K) := (by decide : Nat.Coprime 3 2).cast
-  exact w.isPrime.notMem_of_isCoprime_of_mem (by exact_mod_cast hc : IsCoprime (3 : 𝓞 K) 2) hw
-    (by exact_mod_cast TauCeti.NumberField.mem_heightOneSpectrumPrimesOverFinset_iff.mp h)
-
 omit [IsGalois ℚ H] in
 include hK hx hw in
 /-- **The Artin symbol of `𝔓` in `L / K`.** Let `𝔓` be the prime of `K = ℚ(∛2)` above `3` and `L`
 a quadratic extension of `K` containing `ℚ(i)`, such as `K(i)`. An arithmetic Frobenius
 `σ ∈ Gal(L/K)` at a prime above `𝔓`, which is the value of `artinHomAway` at `𝔓`
-(`TauCeti.NumberFieldArithmetic.artinHomAway_apply_prime`), sends `i` to `-i`.
-
-This is computed through the change of base field: the restriction of `σ` to `ℚ(i)` is the Artin
-symbol of `N_{K/ℚ} 𝔓 = (3)` in `ℚ(i) / ℚ`, complex conjugation. The ramification of `𝔓` over `ℚ`
-plays no part. -/
+(`TauCeti.NumberFieldArithmetic.artinHomAway_apply_prime`), sends `i` to `-i`. -/
 theorem apply_eq_neg_of_isArithFrobAt (Q : Ideal (𝓞 L)) [Q.LiesOver w.asIdeal]
     {σ : L ≃ₐ[K] L} (hσ : IsArithFrobAt (𝓞 K) σ Q) {i : H} (hi : i ^ 2 = -1) :
     σ (algebraMap H L i) = -algebraMap H L i := by
   have : IsGalois ℚ H := IsCyclotomicExtension.isGalois {4} ℚ H
   have hinj := injective_restrictRestrictAlgEquivMapHom (H := H) (L := L)
     (by rw [hK]; decide : Odd (Module.finrank ℚ K))
-  let I : idealsAway K (primesOverTwo K) := ⟨w.unitOfPrime K,
-    (idealsAway_eq_closure_primes _).ge
-      (Subgroup.subset_closure ⟨_, notMem_primesOverTwo hw, coe_unitOfPrime _ _⟩)⟩
+  -- `𝔓` is not above `2`, since it contains `3`.
+  let I : idealsAway K (primesOverTwo K) := ⟨w.unitOfPrime K, unitOfPrime_mem_idealsAway
+    (TauCeti.NumberField.notMem_heightOneSpectrumPrimesOverFinset_of_natCast_mem (q := 3)
+      (by decide) (by exact_mod_cast hw))⟩
   have hab : ∀ σ τ : H ≃ₐ[ℚ] H, Commute σ τ :=
     (IsCyclotomicExtension.isMulCommutative {4} ℚ H).is_comm.comm
+  -- Change of base field: the restriction of `σ` to `ℚ(i)` is the Artin symbol of
+  -- `N_{K/ℚ} 𝔓 = (3)` in `ℚ(i) / ℚ`, which is complex conjugation.
   have h := restrictRestrictAlgEquivMapHom_artinHomAway hinj hab
-    isUnramifiedAt_of_notMem_primesOverTwo mem_primesOverTwo_of_under_mem I
+    isUnramifiedAt_of_notMem_primesOverTwo
+    (fun _ ↦ TauCeti.NumberField.under_mem_heightOneSpectrumPrimesOverFinset_iff.mp) I
   rw [artinHomAway_apply_prime _ (primesOverTwo K) _ I w (coe_unitOfPrime w K) Q σ hσ] at h
-  have hc := AlgEquiv.restrictNormal_commutes (σ.restrictScalars ℚ) H i
-  rw [← restrictRestrictAlgEquivMapHom_eq_restrictNormal, h,
+  rw [← algebraMap_restrictRestrictAlgEquivMapHom_apply (F := ℚ), h,
     artinHomAway_idealsAwayRelNorm_apply_eq_neg hK hx hw hab _ _ I (coe_unitOfPrime w K) hi,
-    map_neg] at hc
-  exact hc.symm
+    map_neg]
 
 omit [IsGalois ℚ H] in
 variable (H) in
 include H hK hx hw in
 /-- **`𝔓` is inert in `L`.** Every prime of `L` above the prime `𝔓` of `K = ℚ(∛2)` above `3` has
-residue degree `2` over `K`, for `L` a quadratic extension of `K` containing `ℚ(i)`: the
-Frobenius of `L / K` there acts as complex conjugation on `ℚ(i)`, so it is nontrivial. -/
+residue degree `2` over `K`, for `L` a quadratic extension of `K` containing `ℚ(i)`. -/
 theorem inertiaDeg_eq_two_of_liesOver (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver w.asIdeal] :
     Q.inertiaDeg (𝓞 K) = 2 := by
   have : IsGalois ℚ H := IsCyclotomicExtension.isGalois {4} ℚ H
@@ -262,8 +232,10 @@ theorem inertiaDeg_eq_two_of_liesOver (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOv
     (by rw [hK]; decide : Odd (Module.finrank ℚ K))
   have : Algebra.IsUnramifiedAt (𝓞 K) Q :=
     isUnramifiedAway_of_injective_restrictRestrictAlgEquivMapHom hinj
-      isUnramifiedAt_of_notMem_primesOverTwo mem_primesOverTwo_of_under_mem w
-      (notMem_primesOverTwo hw) Q
+      isUnramifiedAt_of_notMem_primesOverTwo
+      (fun _ ↦ TauCeti.NumberField.under_mem_heightOneSpectrumPrimesOverFinset_iff.mp) w
+      (TauCeti.NumberField.notMem_heightOneSpectrumPrimesOverFinset_of_natCast_mem (q := 3)
+        (by decide) (by exact_mod_cast hw)) Q
   obtain ⟨σ, hσ⟩ := NumberField.exists_isArithFrobAt K Q
     (Ideal.ne_bot_of_liesOver_of_ne_bot w.ne_bot Q)
   have hζ2 := (IsCyclotomicExtension.zeta_spec 4 ℚ H).sq_eq_neg_one
