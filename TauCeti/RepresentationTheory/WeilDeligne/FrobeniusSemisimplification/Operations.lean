@@ -92,19 +92,16 @@ theorem frobeniusSemisimplification_twist {χ : W →* Eˣ} (hχ : IsOpen (χ.ke
     (h : ((D.twist χ hχ).r '' (deg.ker : Set W)).Finite) :
     (D.twist χ hχ).frobeniusSemisimplification h =
       (D.frobeniusSemisimplification hI).twist χ hχ := by
-  refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) (by simp)
+  refine WeilDeligneParameter.ext_toHomUnits (fun w ↦ ?_) (by simp)
   let c : LinearMap.GeneralLinearGroup E V := Units.map (algebraMap E (Module.End E V)) (χ w)
-  have hc : (c : Module.End E V) = (χ w : E) • 1 := Algebra.algebraMap_eq_smul_one _
   have hcomm : Commute c (D.r.toHomUnits w) :=
     Commute.units_of_val (Algebra.commutes (χ w : E) (D.r w))
+  have hc : (c : Module.End E V) = (χ w : E) • 1 := Algebra.algebraMap_eq_smul_one _
   have hss : IsSemisimple c := (isSemisimple_def c).2 (hc ▸
     Module.End.IsSemisimple_smul _ (Module.End.isSemisimple_id (R := E) (M := V)))
-  have hw : (D.twist χ hχ).r.toHomUnits w = c * D.r.toHomUnits w :=
-    Units.ext (LinearMap.ext fun v ↦ by simp [hc])
-  rw [frobeniusSemisimplification_r, hw, semisimplePart_mul_of_commute hcomm,
-    semisimplePart_eq_self hss, Units.val_mul, ← frobeniusSemisimplification_r D hI, hc]
-  ext v
-  simp
+  rw [toHomUnits_frobeniusSemisimplification_r, toHomUnits_twist_r, toHomUnits_twist_r,
+    toHomUnits_frobeniusSemisimplification_r, semisimplePart_mul_of_commute hcomm,
+    semisimplePart_eq_self hss]
 
 /-- **Frobenius semisimplification commutes with extension of the coefficient field.** -/
 theorem frobeniusSemisimplification_baseChange (E' : Type*) [Field E'] [CharZero E'] [Algebra E E']

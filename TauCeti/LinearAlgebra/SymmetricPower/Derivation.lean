@@ -8,8 +8,7 @@ module
 public import Mathlib.RingTheory.Nilpotent.Exp
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Derivation.Exp
 public import TauCeti.LinearAlgebra.SymmetricPower.Algebra
-import Mathlib.Algebra.CharP.Lemmas
-import Mathlib.Algebra.Polynomial.AlgebraMap
+import TauCeti.Algebra.CharP.LinearMaps
 import TauCeti.RingTheory.Derivation.Basic
 import TauCeti.RingTheory.Nilpotent.Log
 
@@ -33,6 +32,10 @@ exponential of the differential:
 
 `Symⁿ(exp N) = exp (d Symⁿ(N))`.
 
+It follows that `Symⁿ f` is unipotent whenever `f` is a unipotent endomorphism of a vector space
+over a field of characteristic zero. The same holds in characteristic `p`, where `f` is unipotent
+exactly when `f ^ p ^ k = 1` for some `k`.
+
 The nilpotency order of `d Symⁿ(N)` is in general larger than that of `N`; see the checks in
 `TauCeti.Examples.LinearAlgebra.SymmetricPower.Derivation`.
 
@@ -46,6 +49,8 @@ The nilpotency order of `d Symⁿ(N)` is in general larger than that of `N`; see
 * `SymmetricPower.map_comp_differential`: naturality of the differential along linear maps.
 * `SymmetricPower.differential_pow_eq_zero`: the nilpotency bound.
 * `SymmetricPower.map_exp`: `Symⁿ(exp N) = exp (d Symⁿ(N))`.
+* `SymmetricPower.isNilpotent_map_sub_one`: over a field of any characteristic, `Symⁿ f` is
+  unipotent when `f` is.
 -/
 
 public section
@@ -173,11 +178,6 @@ theorem map_exp [Algebra ℚ R] [Module ℚ M] [Module ℚ (Sym[R]^n M)]
   rw [LinearMap.smul_apply, map_rat_smul, toSymmetricAlgebra_differential_pow,
     toSymmetricAlgebra_tprod]
 
-private theorem sub_one_pow_char_pow {K A : Type*} [Field K] [Ring A] [Algebra K A] {p : ℕ}
-    [Fact p.Prime] [CharP K p] (y : A) (k : ℕ) : (y - 1) ^ p ^ k = y ^ p ^ k - 1 := by
-  simpa using congrArg (Polynomial.aeval y)
-    (sub_pow_char_pow (p := p) (n := k) (Polynomial.X : Polynomial K) 1)
-
 /-- **A unipotent endomorphism acts unipotently on every symmetric power**: over a field of any
 characteristic, if `f - 1` is nilpotent, so is `Symⁿ f - 1`. -/
 theorem isNilpotent_map_sub_one {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
@@ -192,11 +192,9 @@ theorem isNilpotent_map_sub_one {K V : Type*} [Field K] [AddCommGroup V] [Module
       | zero => exact map_id.symm
       | succ k ih => rw [pow_succ, pow_succ, ih, Module.End.mul_eq_comp, Module.End.mul_eq_comp,
           map_comp]
-    obtain ⟨k, hk⟩ := hf
-    have hf1 : f ^ p ^ k = 1 := by
-      rw [← sub_eq_zero, ← sub_one_pow_char_pow (K := K),
-        pow_eq_zero_of_le (Nat.lt_pow_self hprime.one_lt).le hk]
-    exact ⟨p ^ k, by rw [sub_one_pow_char_pow (K := K), hpow, hf1, sub_eq_zero]; exact map_id⟩
+    obtain ⟨k, hk⟩ := Module.End.exists_pow_char_pow_eq_one_of_isNilpotent_sub_one (p := p) hf
+    exact Module.End.isNilpotent_sub_one_of_pow_expChar_pow_eq_one (p := p) (n := k)
+      (by rw [hpow, hk]; exact map_id)
   · -- In characteristic zero `f` is `exp (log f)`, so `Symⁿ f` is the exponential of a nilpotent.
     have : CharZero K := CharP.charP_to_charZero K
     let : Module ℚ V := Module.compHom V (algebraMap ℚ K)

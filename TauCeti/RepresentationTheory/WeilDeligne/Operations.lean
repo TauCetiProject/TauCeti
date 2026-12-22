@@ -429,6 +429,13 @@ theorem twist_r : (D.twist χ hχ).r = Representation.charTwist χ D.r :=
 theorem twist_N : (D.twist χ hχ).N = D.N :=
   (rfl)
 
+/-- The Weil action on a twist, with values in the general linear group, is the Weil action
+multiplied by the scalar `χ w`. -/
+theorem toHomUnits_twist_r (w : W) :
+    (D.twist χ hχ).r.toHomUnits w =
+      Units.map (algebraMap E (Module.End E V)) (χ w) * D.r.toHomUnits w :=
+  Units.ext (LinearMap.ext fun v ↦ by simp)
+
 /-- The twist of a parameter with finite inertia image by a character with finite image on the
 inertia has finite inertia image. -/
 theorem finite_image_twist_r_ker (hD : (D.r '' (deg.ker : Set W)).Finite)
