@@ -124,6 +124,30 @@ theorem muMinus_eq_slope_factor_last (F : W.HNFiltration X) :
     rw [W.muMinus_eq_top_of_isZero hX, W.slope_eq_top_of_isZero (IsZero.of_epi p hX)]
   exact (W.muMinus_def X).trans (F.isLeast_phase_factor_last hn).csInf_eq
 
+/-- A semistable object mapping nontrivially to `X` has slope at most `μ⁺(X)`. -/
+theorem slope_le_muPlus_of_ne_zero {A : C} (hA : W.IsSemistable A) {f : A ⟶ X} (hf : f ≠ 0) :
+    W.slope A ≤ W.muPlus X := by
+  rw [muPlus_def]
+  exact le_csSup (OrderTop.bddAbove _) ⟨A, f, hA, hf, rfl⟩
+
+/-- A semistable object receiving a nonzero map from a filtered `X` has slope at least `μ⁻(X)`. -/
+theorem muMinus_le_slope_of_ne_zero (F : W.HNFiltration X) {B : C} (hB : W.IsSemistable B)
+    {f : X ⟶ B} (hf : f ≠ 0) : W.muMinus X ≤ W.slope B := by
+  have hX : ¬ IsZero X := fun h ↦ hf (h.eq_of_src _ _)
+  rw [W.muMinus_eq_slope_factor_last F]
+  exact (F.isLeast_phase_factor_last (Nat.pos_of_ne_zero (F.n_eq_zero_iff.not.mpr hX))).2
+    ⟨B, f, hB, hf, rfl⟩
+
+/-- Every map to `X` from a semistable object of slope above `μ⁺(X)` vanishes. -/
+theorem hom_eq_zero_of_muPlus_lt {A : C} (hA : W.IsSemistable A) (h : W.muPlus X < W.slope A)
+    (f : A ⟶ X) : f = 0 :=
+  by_contra fun hf ↦ (W.slope_le_muPlus_of_ne_zero hA hf).not_gt h
+
+/-- Every map from a filtered `X` to a semistable object of slope below `μ⁻(X)` vanishes. -/
+theorem hom_eq_zero_of_lt_muMinus (F : W.HNFiltration X) {B : C} (hB : W.IsSemistable B)
+    (h : W.slope B < W.muMinus X) (f : X ⟶ B) : f = 0 :=
+  by_contra fun hf ↦ (W.muMinus_le_slope_of_ne_zero F hB hf).not_gt h
+
 /-- Isomorphic objects have the same upper extreme slope. -/
 theorem muPlus_eq_of_iso (e : X ≅ Y) : W.muPlus X = W.muPlus Y := by
   rw [muPlus_def, muPlus_def]
@@ -245,23 +269,22 @@ namespace StabilityFunction
 variable (Z : StabilityFunction C)
 
 /-- Passing from an ordinary stability function to its weak stability function preserves
-Harder–Narasimhan filtrations. Only nonzero factors enter the phase and slope comparisons. -/
+Harder–Narasimhan filtrations. The equivalence preserves the number of factors, the chain
+of subobjects and each factor, and the phase order agrees with the slope order. -/
 def hnFiltrationEquivToWeakStabilityFunction (E : C) :
     Z.HNFiltration E ≃ Z.toWeakStabilityFunction.HNFiltration E where
   toFun F := { F with
     isSemistable_factor := fun i hi ↦ Z.isSemistable_toWeakStabilityFunction_iff.mpr
       (F.isSemistable_factor i hi)
     phase_factor_lt := fun i j hij hj ↦
-      (lt_iff_lt_of_le_iff_le (Z.phase_le_phase_iff_slope_le_slope
-        (F.isSemistable_factor i (hij.trans hj)).not_isZero
-        (F.isSemistable_factor j hj).not_isZero)).mp (F.phase_factor_lt hij hj) }
+      (Z.phase_lt_phase_iff_slope_lt_slope (F.isSemistable_factor j hj).not_isZero
+        (F.isSemistable_factor i (hij.trans hj)).not_isZero).mp (F.phase_factor_lt hij hj) }
   invFun F := { F with
     isSemistable_factor := fun i hi ↦ Z.isSemistable_toWeakStabilityFunction_iff.mp
       (F.isSemistable_factor i hi)
     phase_factor_lt := fun i j hij hj ↦
-      (lt_iff_lt_of_le_iff_le (Z.phase_le_phase_iff_slope_le_slope
-        (F.isSemistable_factor i (hij.trans hj)).not_isZero
-        (F.isSemistable_factor j hj).not_isZero)).mpr (F.phase_factor_lt hij hj) }
+      (Z.phase_lt_phase_iff_slope_lt_slope (F.isSemistable_factor j hj).not_isZero
+        (F.isSemistable_factor i (hij.trans hj)).not_isZero).mpr (F.phase_factor_lt hij hj) }
   left_inv _ := rfl
   right_inv _ := rfl
 

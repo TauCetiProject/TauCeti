@@ -33,6 +33,11 @@ to the identity of `E` and two filtrations, this identifies their steps one at a
 filtrations of `E` are unique and `P` is closed under isomorphisms, `E` lies in `P` exactly when its
 Harder–Narasimhan filtrations have one factor.
 
+Under the uniqueness hypotheses, with `P` closed under isomorphisms, the first factor of a
+nonempty filtration embeds into `E` and the last is a quotient of `E`. Their phases are the
+greatest phase of an object of `P` mapping nontrivially to `E` and the least phase of one
+receiving a nonzero map from `E`, respectively.
+
 ## Main definitions
 
 * `CategoryTheory.Abelian.HNFiltration P φ E`: Harder–Narasimhan filtrations of `E` with respect
@@ -53,6 +58,11 @@ Harder–Narasimhan filtrations have one factor.
   first have larger phases than the later factors of the second.
 * `CategoryTheory.Abelian.HNFiltration.hom_eq_zero_of_phase_lt`: under hom-vanishing, there is no
   nonzero morphism from an object whose factors all have larger phases than those of the target.
+* `CategoryTheory.Abelian.HNFiltration.phase_factor_eq_of_isSemistable`: if `E` lies in `P`,
+  every factor has phase `φ E`.
+* `CategoryTheory.Abelian.HNFiltration.isGreatest_phase_factor_zero` and
+  `CategoryTheory.Abelian.HNFiltration.isLeast_phase_factor_last`: the first and last factors
+  attain the extreme phases of nonzero maps from and to objects of `P`.
 * `CategoryTheory.Abelian.HNFiltration.instSubsingleton`: for `[LinearOrder T]`, when objects of
   `P` are nonzero and `P` and `φ` have hom-vanishing, Harder–Narasimhan filtrations are unique.
 * `CategoryTheory.Abelian.HNFiltration.n_eq_zero_iff`: when objects of `P` are nonzero, a
