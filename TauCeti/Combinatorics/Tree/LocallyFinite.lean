@@ -58,7 +58,8 @@ vertices that are actually reached, is a random locally finite tree.
 * `TauCeti.measurable_prune`: for the σ-algebras induced by the product σ-algebra on
   `List ℕ → ℕ`, pruning is measurable, since whether `u` is an address of `d` depends only on the
   values of `d` at the strict prefixes of `u` (`TauCeti.measurableSet_setOf_isAddress`); the
-  number of children of the root is measurable (`TauCeti.LocallyFiniteTree.measurable_rootDegree`).
+  number of children of the root and the subtrees at the children of the root are measurable
+  (`TauCeti.LocallyFiniteTree.measurable_rootDegree`, `TauCeti.LocallyFiniteTree.measurable_child`).
 
 ## References
 
@@ -304,6 +305,13 @@ theorem measurable_rootDegree : Measurable rootDegree := by
 /-- The root degree of the subtree at `[j]` is the degree of the vertex `[j]`. -/
 @[simp] theorem rootDegree_child (j : ℕ) : (T.child j).rootDegree = T.val [j] := by
   rw [rootDegree_eq, val_child_apply]
+
+/-- The subtree at a fixed child `[j]` of the root is a measurable function of the tree: its
+degree at `u` is the degree of the tree at `j :: u`. -/
+@[fun_prop]
+theorem measurable_child (j : ℕ) : Measurable fun T : LocallyFiniteTree ↦ T.child j := by
+  refine Measurable.subtype_mk (f := fun T : LocallyFiniteTree ↦ fun u ↦ T.val (j :: u)) ?_
+  exact Measurable.of_eval fun u ↦ (measurable_pi_apply (j :: u)).comp measurable_subtypeVal
 
 /-- The root is a vertex. -/
 @[simp] theorem isVertex_nil : T.IsVertex [] := by

@@ -33,6 +33,9 @@ on their degrees at the addresses of length less than `h`.
 * `TauCeti.PlaneTree.toLocallyFinite_injective` and `TauCeti.PlaneTree.range_toLocallyFinite`:
   on unlabelled trees `toLocallyFinite` is injective with range the finite locally finite trees.
   It preserves vertices, degrees, the number of vertices and the generation sizes.
+* `TauCeti.LocallyFiniteTree.truncate_succ_eq_node_iff`: the truncation at height `h + 1` is
+  `node () ts` exactly when the root has `ts.length` children whose subtrees have the
+  truncations `ts[i]` at height `h`.
 * `TauCeti.LocallyFiniteTree.degreeAt_truncate`: the truncation at height `h` has the degrees of
   `T` at the addresses of length less than `h`, and no other children; its vertices are those of
   `T` of depth at most `h` (`TauCeti.LocallyFiniteTree.mem_vertices_truncate`).
@@ -175,6 +178,21 @@ theorem truncate_succ (h : ℕ) (T : LocallyFiniteTree) :
     T.truncate (h + 1) =
       .node () (List.ofFn fun j : Fin T.rootDegree ↦ (T.child ((j : ℕ) + 1)).truncate h) := by
   rw [truncate]
+
+/-- The truncation at height `h + 1` is the root with children `ts` exactly when the root has
+`ts.length` children and the subtree at its `(i + 1)`-th child has truncation `ts[i]` at
+height `h`. -/
+theorem truncate_succ_eq_node_iff {h : ℕ} {T : LocallyFiniteTree} {ts : List (PlaneTree Unit)} :
+    T.truncate (h + 1) = .node () ts ↔
+      T.rootDegree = ts.length ∧
+        ∀ (i : ℕ) (hi : i < ts.length), (T.child (i + 1)).truncate h = ts[i] := by
+  rw [truncate_succ, PlaneTree.node.injEq, eq_self_iff_true, true_and]
+  constructor
+  · rintro rfl
+    simp
+  · rintro ⟨hk, hts⟩
+    refine List.ext_getElem (by simp [hk]) fun i _ hi ↦ ?_
+    simp [hts i hi]
 
 /-- The truncation at height `h` has the degrees of `T` at the addresses of length less than `h`,
 and no children elsewhere. -/
