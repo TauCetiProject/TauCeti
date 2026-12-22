@@ -11,11 +11,9 @@ public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Homology.ModuleCat.KFlat.BaseChange
 import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 import Mathlib.CategoryTheory.Abelian.Projective.Extend
-import TauCeti.Algebra.Category.ModuleCat.Monoidal.ChangeOfRings
-import TauCeti.Algebra.Homology.BalancedTor.Commutative
+import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.ChangeOfRings
 import TauCeti.Algebra.Homology.Embedding.MapExtend
 import TauCeti.Algebra.Homology.ModuleCat.KFlat.Basic
-import TauCeti.CategoryTheory.Abelian.LeftDerived.Comp
 
 /-!
 # The cohomology of derived extension of scalars is `Tor`
@@ -35,8 +33,6 @@ of `P`, whose homology computes the left derived functors.
 * `TauCeti.homologyDerivedExtendScalarsSingleIso`: the cohomology of `M ⊗^L_R S` in degree `-n` is
   the left derived functor of extension of scalars, as an `S`-module.
 * `TauCeti.homologyZeroDerivedExtendScalarsSingleIso`: in degree zero it is `S ⊗_R M`.
-* `TauCeti.leftDerivedExtendScalarsIsoTor`: restricted to `R`, the left derived functors of
-  extension of scalars are `Tor_n^R(-, S)`.
 
 ## Main results
 
@@ -57,24 +53,7 @@ universe w w' u
 namespace TauCeti
 
 variable {R S : Type u} [CommRing R] [CommRing S] (f : R →+* S)
-
-section LeftDerived
-
-/-- **The left derived functors of extension of scalars are `Tor`.** After restriction of scalars to
-`R`, the `n`-th left derived functor of extension of scalars along `f : R →+* S` is
-`Tor_n^R(-, S)`. -/
-def leftDerivedExtendScalarsIsoTor (n : ℕ) :
-    (ModuleCat.extendScalars.{u, u, u} f).leftDerived n ⋙ ModuleCat.restrictScalars.{u} f ≅
-      (Tor (ModuleCat.{u} R) n).flip.obj
-        ((ModuleCat.restrictScalars.{u} f).obj (ModuleCat.of S S)) :=
-  -- The unit `𝟙_ (ModuleCat S)` is `ModuleCat.of S S` by definition.
-  Functor.leftDerivedCompIso _ _ _ (ModuleCat.extendScalarsCompRestrictScalarsIso f ≪≫
-      BraidedCategory.tensorLeftIsoTensorRight _) n ≪≫
-    ((flipFunctor _ _ _).mapIso (torIsoTor' R n)).symm.app _
-
-end LeftDerived
-
-variable [HasDerivedCategory.{w} (ModuleCat.{u} R)] [HasDerivedCategory.{w'} (ModuleCat.{u} S)]
+  [HasDerivedCategory.{w} (ModuleCat.{u} R)] [HasDerivedCategory.{w'} (ModuleCat.{u} S)]
   (M : ModuleCat.{u} R)
 
 /-- The derived extension of scalars of a module, computed on a projective resolution. -/
