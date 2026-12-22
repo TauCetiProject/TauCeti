@@ -36,10 +36,10 @@ of degree `n` in each letter via `blockLetterRep` produces the substitution oper
   two-block Levi element `h` through `T.ι s` conjugates `T.substitutionOperator r ℓ n ψ` by
   `T.letterRep n h`.
 * `TauCeti.FrobeniusCycle.totalDegree_substitutionOperator_frobGenericMatrix_le` and
-  `TauCeti.FrobeniusCycle.copyDegree_le_of_coeff_substitutionOperator`: every monomial occurring in
-  an entry of `T.substitutionOperator r ℓ n T.frobGenericMatrix` has total degree at most
-  `N * n * k * (ℓ + 1) * T.P ^ ℓ` (hence degree at most `N * n * k * (ℓ + 2) * T.P ^ ℓ` in each
-  copy).
+  `TauCeti.FrobeniusCycle.sum_le_of_coeff_substitutionOperator_frobGenericMatrix_ne_zero`: every
+  monomial occurring in an entry of `T.substitutionOperator r ℓ n T.frobGenericMatrix` has total
+  degree at most `N * n * k * (ℓ + 1) * T.P ^ ℓ` (hence degree at most
+  `N * n * k * (ℓ + 2) * T.P ^ ℓ` in each copy).
 
 ## Provenance
 
@@ -270,8 +270,8 @@ theorem totalDegree_substitutionOperator_frobGenericMatrix_le (r ℓ n : ℕ)
 
 /-- Every monomial `ν` occurring in an entry of `T.substitutionOperator r ℓ n T.frobGenericMatrix`
 has degree at most `N * n * k * (ℓ + 2) * T.P ^ ℓ` in the variables of each copy `j`. -/
-theorem copyDegree_le_of_coeff_substitutionOperator {r ℓ n : ℕ} {α β : Exponent N k n}
-    {ν : ZMod N × Fin k × Fin k →₀ ℕ}
+theorem sum_le_of_coeff_substitutionOperator_frobGenericMatrix_ne_zero {r ℓ n : ℕ}
+    {α β : Exponent N k n} {ν : ZMod N × Fin k × Fin k →₀ ℕ}
     (hν : (T.substitutionOperator r ℓ n (T.frobGenericMatrix (k := k)) α β).coeff ν ≠ 0)
     (j : ZMod N) :
     ∑ p : Fin k × Fin k, ν (j, p) ≤ N * n * k * (ℓ + 2) * T.P ^ ℓ := by
