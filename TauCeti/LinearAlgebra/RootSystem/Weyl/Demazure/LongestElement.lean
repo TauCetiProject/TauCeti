@@ -60,6 +60,9 @@ Since `Δ` is not a zero divisor, `D_{w₀}(e^λ)` is the unique element of `ℤ
 * `RootPairing.dotAlternatization_demazureOperator`: `J(Dᵢ f) = J(f)`.
 * `RootPairing.dotAlternatization_prod_map_demazureOperator`: `J(D_{i₁} ⋯ D_{iᵣ} f) = J(f)` for
   every word.
+* `RootPairing.dotAlternatization_single_eq_zero_of_coroot'_eq_neg_one`: `J(e^x) = 0` for a weight
+  `x` that pairs to `-1` with a simple coroot, and
+  `RootPairing.weylCharacter_eq_zero_of_coroot'_eq_neg_one`: `χ(x) = 0` for the same weights.
 * `RootPairing.isWeylInvariant_prod_map_demazureOperator`: `D_{w₀}(f)` is Weyl-invariant.
 * `RootPairing.weylDenominator_mul_prod_map_demazureOperator`: **Demazure's formula**
   `Δ · D_{w₀}(f) = J(f)`, and `RootPairing.weylDenominator_mul_prod_map_demazureOperator_single`,
@@ -126,6 +129,13 @@ theorem dotAlternatization_demazureOperator {i : ι} (hi : i ∈ b.support)
   simp only [map_sub, dotAlternatization_single_neg_root_mul P b hi, sub_neg_eq_add,
     ← two_smul ℤ] at h2
   exact smul_right_injective _ two_ne_zero h2
+
+/-- **The dot alternatization of `e^x` vanishes when `x` pairs to `-1` with a simple coroot**, since
+the Demazure operator of the simple root sends `e^x` to zero. -/
+theorem dotAlternatization_single_eq_zero_of_coroot'_eq_neg_one {i : ι} (hi : i ∈ b.support)
+    {x : M} (hx : P.coroot' i x = -1) : dotAlternatization P b (single x 1) = 0 := by
+  rw [← dotAlternatization_demazureOperator P b hi,
+    P.demazureOperator_single_of_coroot'_eq_neg_one i hx, map_zero]
 
 /-- The dot alternatization absorbs every product of Demazure operators of simple roots,
 `J(D_{i₁} ⋯ D_{iᵣ} f) = J(f)`, whether or not the word is reduced. -/
@@ -230,6 +240,15 @@ theorem weylCharacter_zero : weylCharacter P b 0 = 1 := by
   let _ := Fintype.ofFinite P.weylGroup
   refine ((eq_weylCharacter_iff P b).mpr ?_).symm
   rw [mul_one, ← one_def, dotAlternatization_one]
+
+omit [Fintype P.weylGroup] in
+/-- **The Weyl character of a weight that pairs to `-1` with a simple coroot is zero.** -/
+theorem weylCharacter_eq_zero_of_coroot'_eq_neg_one {i : ι} (hi : i ∈ b.support) {x : M}
+    (hx : P.coroot' i x = -1) : weylCharacter P b x = 0 := by
+  have := P.finite_weylGroup_of_base b
+  let _ := Fintype.ofFinite P.weylGroup
+  refine ((eq_weylCharacter_iff P b).mpr ?_).symm
+  rw [mul_zero, dotAlternatization_single_eq_zero_of_coroot'_eq_neg_one P b hi hx]
 
 omit [Fintype P.weylGroup] in
 /-- **Translating by a central weight multiplies the Weyl character by it**:
