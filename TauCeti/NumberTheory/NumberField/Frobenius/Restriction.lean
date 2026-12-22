@@ -5,9 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.RamificationInertia.Basic
-public import TauCeti.NumberTheory.NumberField.AutomorphismAction
-public import TauCeti.NumberTheory.NumberField.Frobenius
 public import TauCeti.NumberTheory.RamificationInertia.InfiniteGalois
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.FieldTheory.Galois.Restriction
