@@ -33,12 +33,8 @@ theorem ContinuousLinearMap.mem_pseudospectrum_iff_minimalStretch_lt
     z ∈ T.pseudospectrum ε ↔ (z • (1 : E →L[𝕜] E) - T).toLinearMap.minimalStretch < ε := by
   rw [T.pseudospectrum_eq_setOf_exists_norm_eq_one]
   have h := (z • (1 : E →L[𝕜] E) - T).toLinearMap.isLeast_minimalStretch
-  constructor
-  · rintro ⟨v, hv, hlt⟩
-    exact lt_of_le_of_lt (h.2 ⟨v, by simpa using hv, rfl⟩) (by simpa using hlt)
-  · intro hlt
-    obtain ⟨v, hv, heq⟩ := h.1
-    exact ⟨v, by simpa using hv, by simpa using heq.trans_lt hlt⟩
+  rw [isGLB_lt_iff h.isGLB, Set.exists_mem_image]
+  simp
 
 /-- Euclidean pseudospectrum membership is tested by the last singular value of
 `z • 1 - A`, indexed from zero. -/
