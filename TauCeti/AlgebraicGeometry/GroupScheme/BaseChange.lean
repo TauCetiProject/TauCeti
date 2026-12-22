@@ -28,7 +28,7 @@ identity, product and inverse of points of the base change project to those of `
 of group schemes preserves finite limits, and affineness and local finiteness of type over the
 base, and base change of a homomorphism preserves being an open immersion. Homomorphisms of group
 schemes over `S` that agree after base change to the members of an open cover of `S` are equal,
-and a morphism of monoid objects over `S` that agrees there with homomorphisms is a homomorphism.
+and being a homomorphism of monoid objects over `S` is local on `S`.
 
 ## Main declarations
 
@@ -52,9 +52,9 @@ and a morphism of monoid objects over `S` that agrees there with homomorphisms i
   of group schemes that is an open immersion is an open immersion.
 * `AlgebraicGeometry.Scheme.OpenCover.grp_hom_ext`: homomorphisms of group schemes are determined
   by their base changes to the members of an open cover of the base.
-* `AlgebraicGeometry.Scheme.OpenCover.isMonHom_of_pullback_map_eq`: a morphism between monoid
-  objects over `S` which agrees with homomorphisms after base change to the members of an open
-  cover of `S` is a homomorphism.
+* `AlgebraicGeometry.Scheme.OpenCover.isMonHom_of_isMonHom_pullback_map`: a morphism between
+  monoid objects over `S` whose base changes to the members of an open cover of `S` are
+  homomorphisms is a homomorphism.
 
 The naturality lemma in the test scheme is adapted from Axel Delaval, Jie Xu, and Shitan Xu's
 Jacobian library, release `baef7723da528551b7d2f93bd9a9a53303b04dbc`,
@@ -243,29 +243,25 @@ theorem grp_hom_ext {S : Scheme.{u}} (𝒰 : S.OpenCover.{v}) {G H : Grp (Over S
   exact 𝒰.hom_ext_of_counit fun i ↦
     (Over.pullback_map_eq_map_iff_counit_comp_eq _ _ _).mp congr($(h i).hom.hom)
 
-/-- A morphism `a : G ⟶ H` between monoid objects over `S` is a homomorphism as soon as, after
-base change to each member of an open cover `𝒰` of `S`, it agrees with the base change of some
-homomorphism `b i : G ⟶ H`. -/
-theorem isMonHom_of_pullback_map_eq {S : Scheme.{u}} (𝒰 : S.OpenCover.{v}) {G H : Over S}
-    [MonObj G] [MonObj H] (a : G ⟶ H) (b : 𝒰.I₀ → (G ⟶ H)) [∀ i, IsMonHom (b i)]
-    (h : ∀ i, (Over.pullback (𝒰.f i)).map a = (Over.pullback (𝒰.f i)).map (b i)) :
+open scoped CategoryTheory.Obj in
+/-- Being a homomorphism of monoid objects over `S` is local on `S`: a morphism `a : G ⟶ H`
+between monoid objects over `S` is a homomorphism as soon as its base changes to the members of an
+open cover `𝒰` of `S` are. -/
+theorem isMonHom_of_isMonHom_pullback_map {S : Scheme.{u}} (𝒰 : S.OpenCover.{v}) {G H : Over S}
+    [MonObj G] [MonObj H] (a : G ⟶ H) [∀ i, IsMonHom ((Over.pullback (𝒰.f i)).map a)] :
     IsMonHom a := by
-  -- On the restriction to `𝒰.f i` of any `S`-scheme mapping to `G`, `a` agrees with `b i`.
-  have key : ∀ i {Z : Over S} (c : Z ⟶ G),
-      (Over.mapPullbackAdj (𝒰.f i)).counit.app Z ≫ c ≫ a =
-        (Over.mapPullbackAdj (𝒰.f i)).counit.app Z ≫ c ≫ b i := fun i Z c ↦ by
-    have hc := (Over.mapPullbackAdj (𝒰.f i)).counit.naturality c
-    rw [Functor.id_map] at hc
-    rw [← reassoc_of% hc, ← reassoc_of% hc,
-      (Over.pullback_map_eq_map_iff_counit_comp_eq _ _ _).mp (h i)]
+  -- Base change along `𝒰.f i` is strong monoidal, so its unit and multiplication comparison maps
+  -- can be cancelled from the homomorphism conditions of the base change of `a`.
   constructor
   · refine 𝒰.hom_ext_of_counit fun i ↦ ?_
-    rw [key, IsMonHom.one_hom]
+    rw [← Over.pullback_map_eq_map_iff_counit_comp_eq, Functor.map_comp,
+      ← cancel_epi (Functor.LaxMonoidal.ε (Over.pullback (𝒰.f i)))]
+    simpa only [Functor.obj.η_def, Category.assoc] using
+      IsMonHom.one_hom ((Over.pullback (𝒰.f i)).map a)
   · refine 𝒰.hom_ext_of_counit fun i ↦ ?_
-    have ht : (Over.mapPullbackAdj (𝒰.f i)).counit.app (G ⊗ G) ≫ (a ⊗ₘ a) =
-        (Over.mapPullbackAdj (𝒰.f i)).counit.app (G ⊗ G) ≫ (b i ⊗ₘ b i) := by
-      ext1 <;> simp only [Category.assoc, CartesianMonoidalCategory.tensorHom_fst,
-        CartesianMonoidalCategory.tensorHom_snd, key]
-    rw [key, IsMonHom.mul_hom, reassoc_of% ht]
+    rw [← Over.pullback_map_eq_map_iff_counit_comp_eq, Functor.map_comp, Functor.map_comp,
+      ← cancel_epi (Functor.LaxMonoidal.μ (Over.pullback (𝒰.f i)) G G)]
+    simpa only [Functor.obj.μ_def, Category.assoc, Functor.LaxMonoidal.μ_natural_assoc] using
+      IsMonHom.mul_hom ((Over.pullback (𝒰.f i)).map a)
 
 end AlgebraicGeometry.Scheme.OpenCover

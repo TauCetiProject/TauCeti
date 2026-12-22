@@ -45,7 +45,7 @@ constant `g` gives a morphism which is `D(a)` on the preimage in `D_S(M)` of the
 over `a`, since `D_S(M)` is the coproduct of these clopen subschemes
 (`LocallyConstant.isIso_sigmaDesc_fiberClopens`). This morphism is a homomorphism because it is
 one after base change to each fibre of `g`
-(`AlgebraicGeometry.Scheme.OpenCover.isMonHom_of_pullback_map_eq`). The two constructions are
+(`AlgebraicGeometry.Scheme.OpenCover.isMonHom_of_isMonHom_pullback_map`). The two constructions are
 inverse, as homomorphisms agreeing on an open cover of `S` are equal. The correspondence commutes
 with base change along any `t : T ⟶ S`: after base change to the fibre of `g ∘ t` over `a`,
 both sides are `D(a)`.
@@ -256,10 +256,16 @@ private theorem pullback_map_glueDiagonalizableMap (g : LocallyConstant S (N →
   rw [← IsOpenImmersion.lift_fac _ _ hsub, Category.assoc, Category.assoc,
     glueDiagonalizableMap_left, ι_glueDiagonalizableMapLeft]
 
+open scoped CategoryTheory.Obj in
 private instance isMonHom_glueDiagonalizableMap (g : LocallyConstant S (N →+ M)) :
-    IsMonHom (glueDiagonalizableMap g) :=
-  (S.openCoverOfIsOpenCover _ (.mk g.iSup_toOpens_fiberClopens)).isMonHom_of_pullback_map_eq _
-    (fun a ↦ (diagonalizableMap S a).hom.hom) (pullback_map_glueDiagonalizableMap g)
+    IsMonHom (glueDiagonalizableMap g) := by
+  let 𝒰 := S.openCoverOfIsOpenCover _ (.mk g.iSup_toOpens_fiberClopens)
+  -- The members of `𝒰` are the inclusions of the fibres of `g`, over which the glued morphism is
+  -- the homomorphism `D(a)`.
+  have (a : 𝒰.I₀) : IsMonHom ((Over.pullback (𝒰.f a)).map (glueDiagonalizableMap g)) :=
+    (pullback_map_glueDiagonalizableMap g a).symm ▸ inferInstanceAs
+      (IsMonHom ((Over.pullback (𝒰.f a)).map (diagonalizableMap S a).hom.hom))
+  exact 𝒰.isMonHom_of_isMonHom_pullback_map _
 
 /-- After base change along a morphism `t` on whose image `g` takes the constant value `φ`, the
 glued homomorphism is `D(φ)`. -/
