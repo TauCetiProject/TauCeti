@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
+import TauCeti.Algebra.Star.SelfAdjoint
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.AdelicIwasawa
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Support
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.UnipotentInvariance
@@ -149,9 +150,7 @@ theorem apply_ofFinite_eq_apply_one {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ
     (h₇ : IsPrimitiveRoot ζ₇ 7) (k : finiteAdelicUnitaryGroup E n) :
     f (adelicUnitaryGroup.ofFinite E s k) = f 1 := by
   -- The unipotent elements are written with a purely imaginary unit, which every CM field has.
-  obtain ⟨z, hz⟩ := TauCeti.NumberField.IsCMField.exists_star_ne_self E
-  obtain ⟨j, hj⟩ : ∃ j : Eˣ, star (j : E) = -j :=
-    ⟨Units.mk0 (z - star z) (sub_ne_zero.mpr hz.symm), by simp⟩
+  obtain ⟨j, hj⟩ := exists_units_star_eq_neg (TauCeti.NumberField.IsCMField.exists_star_ne_self E)
   obtain ⟨κ, hκ, b, -, -, c, z, g₀, h_iw⟩ :=
     D.exists_mem_maxCompact_mul_eq_adelicUnipotent_mul_adelicLevi h₄ h₇ hj (fun _ ↦ (0 : ℕ))
       (adelicUnitaryGroup.ofFinite E s k)
