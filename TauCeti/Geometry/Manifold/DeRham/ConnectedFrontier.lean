@@ -95,7 +95,7 @@ theorem frontier_connectedComponentIn_compl_nonempty {M : Type*} [TopologicalSpa
     rw [hne] at hxfr
     exact hxfr
   have hZuniv : Z = univ := by
-    have hleft := (isPreconnected_univ (α := M)).subset_left_of_subset_union hZopen
+    have hleft := (isPreconnected_univ : IsPreconnected (univ : Set M)).subset_left_of_subset_union hZopen
       hZclosed.isOpen_compl (by simp [Set.disjoint_left]) (by simp)
       ⟨z₀, mem_univ z₀, mem_connectedComponentIn hz₀⟩
     exact Set.eq_univ_of_univ_subset hleft
