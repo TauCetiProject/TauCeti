@@ -136,6 +136,12 @@ noncomputable def inr : _root_.CommHopfAlgCat.of R R[T;T⁻¹] ⟶ ambientHopfAl
 noncomputable def matrixCoord : Matrix (Fin n) (Fin n) (ambientHopfAlgebra R n) :=
   (GeneralLinear.genericMatrix R n).map (inl R n).hom
 
+/-- The generic matrix of the product is the image of that of `GLₙ` under the left tensor
+inclusion. -/
+theorem matrixCoord_def :
+    matrixCoord R n = (GeneralLinear.genericMatrix R n).map (inl R n).hom := by
+  rw [matrixCoord]
+
 /-- The coordinate `T` of the `𝔾_m` factor, read in the ambient product coordinate algebra: the
 multiplier coordinate. -/
 noncomputable def multiplierCoord : ambientHopfAlgebra R n :=
