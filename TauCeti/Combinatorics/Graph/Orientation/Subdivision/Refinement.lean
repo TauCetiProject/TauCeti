@@ -416,7 +416,7 @@ theorem subdivideRefineIso_vertexEquiv :
   (rfl)
 
 @[simp]
-theorem subdivideRefineIso_edgeEquiv
+theorem subdivideRefineIso_edgeEquiv_apply
     (a : (subdivide (subdivideOrientation tail head k).tail
       (subdivideOrientation tail head k).head (fun a ↦ m a.val.1 a.val.2)).edgeSet) :
     (subdivideRefineIso tail head k m).edgeEquiv a = subdivideRefineEdge tail head k m a :=
@@ -524,7 +524,7 @@ theorem subdivideRefineIso_edgeEquiv_symm_subdivideEdge (a : (subdivide tail hea
           ⟨subdivideRefineOffset m a.val.1 a.val.2 + j, h⟩) =
       subdivideEdge (subdivideOrientation tail head k).tail
         (subdivideOrientation tail head k).head (fun a ↦ m a.val.1 a.val.2) a j := by
-  rw [Equiv.symm_apply_eq, subdivideRefineIso_edgeEquiv, subdivideRefineEdge_subdivideEdge]
+  rw [Equiv.symm_apply_eq, subdivideRefineIso_edgeEquiv_apply, subdivideRefineEdge_subdivideEdge]
 
 /-- The isomorphism sends the tail of a piece to the tail of the corresponding refined piece. -/
 theorem subdivideRefineIso_vertexEquiv_tail
@@ -595,7 +595,7 @@ theorem subdivideLength_subdivideRefineIso_edgeEquiv (subpiece : G.edgeSet → �
       subdivideLength (subdivideOrientation tail head k).tail
         (subdivideOrientation tail head k).head (fun a ↦ m a.val.1 a.val.2)
         (fun a j ↦ subpiece a.val.1 a.val.2 j) a := by
-  simp only [subdivideRefineIso_edgeEquiv, subdivideLength_apply, coe_subdivideRefineEdge]
+  simp only [subdivideRefineIso_edgeEquiv_apply, subdivideLength_apply, coe_subdivideRefineEdge]
   exact subdivideRefinePiece_subdivideRefineOffset_add k m subpiece
     (subdivide_edgeSet_snd_le _ _ _ a.val.1) (subdivide_edgeSet_snd_le _ _ _ a)
 
@@ -653,7 +653,7 @@ theorem subdivideExtend_subdivideExtend [CharZero K] (length : G.edgeSet → ℚ
   have hp : (piece a.val.1.val.1 a.val.1.val.2 : K) ≠ 0 := Rat.cast_ne_zero.2 <| by
     simpa using hpiece _ (subdivideEdgeIndex tail head k a.val.1)
   simp only [Function.comp_apply, subdivideExtend_apply, subdivideLength_apply,
-    subdivideRefineIso_edgeEquiv, coe_subdivideRefineEdge,
+    subdivideRefineIso_edgeEquiv_apply, coe_subdivideRefineEdge,
     subdivideRefinePiece_subdivideRefineOffset_add k m subpiece
       (subdivide_edgeSet_snd_le _ _ _ a.val.1) (subdivide_edgeSet_snd_le _ _ _ a), Rat.cast_div]
   field_simp
@@ -669,7 +669,7 @@ theorem subdivideRestrict_subdivideRestrict [Semiring R]
           (c ∘ (subdivideRefineIso tail head k m).edgeEquiv)) =
       subdivideRestrict R tail head (subdivideRefineCount k m) c := by
   ext e
-  simp only [subdivideRestrict_apply, Function.comp_apply, subdivideRefineIso_edgeEquiv]
+  simp only [subdivideRestrict_apply, Function.comp_apply, subdivideRefineIso_edgeEquiv_apply]
   rw [sum_fin_subdivideRefineCount_add_one k m e]
   refine sum_congr rfl fun i _ ↦ Fintype.sum_equiv (finCongr (by simp)) _ _ fun j ↦ ?_
   exact congrArg c (Subtype.ext (by simp))
