@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associat
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.Levels
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Associativity.LimitOrbit
 import TauCeti.Geometry.Symplectic.Floer.Chart
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Center
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Associativity
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
@@ -321,21 +320,15 @@ private theorem zero_le_and_lintegral_le_and_tendsto_associativity (hω : ω.IsN
   · simpa only [Prod.neg_mk, neg_zero, endChart_mk, Function.comp_def] using
       (he.tendsto _).comp (hxout 0)
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [IsManifold I (⊤ : ℕ∞) M]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
-/-- Far out on the output end of the associativity family, beyond the height `max T₀ 2`, the
-points `φ_∞(-s, t)` lie off the punctures of the parameter `τ`. The structures `J`, equal to
-`J_∞(t)` there, only serve to apply `outputEnd_associativityPerturbation`. -/
-private theorem endChart_inf_mem_associativity (hL : 2 < L) (τ : ℝ)
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
-    {Jout : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe' : ∀ s t x, T₀ ≤ s → J (endChart .inf (-s, t)) x = Jout t x) (s t : ℝ)
-    (hs : max T₀ 2 < s) :
-    endChart .inf (-s, t) ∈ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i} := by
-  simpa only [TauCeti.Complex.realChart_zero_add_one_mul, positiveEndChart_inf, neg_neg] using
-    (outputEnd_associativityPerturbation (H := fun _ _ _ ↦ (0 : ℝ)) (Hout := fun _ _ ↦ 0)
-      (G := fun _ _ ↦ 0) (G' := fun _ _ ↦ 0) (L := L) (fun _ ↦ rfl) hL τ hJe').2.2 (s, -t) hs
+/-- Far out on the output end of the associativity family, beyond the height `0`, the points
+`φ_∞(-s, t)` lie off the punctures of every parameter `τ`: this is
+`equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter` read in the chart
+`(s, t) ↦ φ_∞(-s, t)` of the output end. -/
+private theorem endChart_inf_mem_associativity (hL : 0 ≤ L) (τ s t : ℝ) (hs : 0 < s) :
+    endChart .inf (-s, t) ∈
+      movingEndsDomain (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ) := fun j ↦ by
+  simpa only [positiveEndChart_inf, neg_neg] using
+    equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (ζ := (s, -t)) hL τ hs.le j
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ F] in
 /-- **At most `A / δ` bubbling points.** Let `v` solve the Floer equation of `K_τ` off the punctures
@@ -573,11 +566,10 @@ private theorem exists_pos_forall_exists_strictMono_forall_levels_of_tendsto_ass
   · exact ⟨fun _ ↦ 1, fun _ ↦ 1, fun _ ↦ 1, fun _ ↦ ⟨one_pos, one_pos, one_pos⟩, 1, one_pos, 1,
       one_pos, 1, one_pos, fun τ _ _ _ _ hτC ↦ absurd (hτC 0) (notMem_empty _)⟩
   -- Far out on the output end, the points lie off the punctures of every parameter.
-  have hSout (τ' : ℝ) (hτ' : τ' ∈ C) :=
-    endChart_inf_mem_associativity (by linarith) τ' (hJe' τ' hτ')
+  have hSout (τ' : ℝ) := endChart_inf_mem_associativity (L := L) (by linarith) τ'
   obtain ⟨hJin, hJint, hJinp, hJout, hJoutt, hJoutp⟩ :=
     contDiffOn_and_tames_and_periodic_associativity hω (by linarith) hCW hJ hJt hJe hJe' hτ₁
-      (hSout τ₁ hτ₁)
+      (hSout τ₁)
   -- The chains of levels along the four ends.
   obtain ⟨δ, ℓ, κ, hpos, δ', hδ', ℓ', hℓ', κ', hκ', hlev⟩ :=
     hω.exists_pos_forall_exists_strictMono_forall_levels_associativityPerturbation (G := G)
@@ -599,15 +591,17 @@ private theorem exists_pos_forall_exists_strictMono_forall_levels_of_tendsto_ass
       (by simpa only [neg_neg] using hxouto))
     (fun i k ↦ (hen k).2.2.1 i) fun k ↦ by simpa only [neg_zero] using (hen k).2.2.2
   -- Each chain starts at the end orbit of the limit `v`.
-  refine ⟨φ, hφ, fun ψ hψ τ₀ hτ₀ hτψ Z v hZ hv hconv hpt hendin hendout ↦ ⟨fun i ↦ ?_, ?_⟩⟩
+  refine ⟨φ, hφ, fun ψ hψ τ₀ _ hτψ Z v hZ hv hconv hpt hendin hendout ↦ ⟨fun i ↦ ?_, ?_⟩⟩
   · obtain ⟨mi, σ, hσ, hσtop, hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw, hbase⟩ := hin i hψ
     exact ⟨mi, σ, hσ, hσtop, hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw,
-      tendstoUniformly_and_tendsto_realChart_of_forall_eq_associativity (by linarith) he.continuous
-        hτψ hZ hv hconv i (hendin i) fun g hg y hy hgy ↦ hbase strictMono_id hg hy hgy⟩
+      by simpa only [movingEndChart_some] using
+        tendstoUniformly_and_tendsto_movingEndChart_of_forall_eq_associativity (by linarith)
+          he.continuous hτψ hZ hv hconv i (by simpa only [movingEndChart_some] using hendin i)
+          fun g hg ↦ hbase strictMono_id (by simpa only [movingEndChart_some, id] using hg)⟩
   · obtain ⟨mo, σ, hσ, hσtop, hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw, hbase⟩ := hout hψ
     exact ⟨mo, σ, hσ, hσtop, hb, hheavy, hlight, γ, Zq, w, hγm, hγ, hw,
-      tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq_associativity he.continuous hpt
-        (hSout τ₀ hτ₀) hendout fun g hg y hy hgy ↦ hbase strictMono_id hg hy hgy⟩
+      tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq he.continuous hpt
+        (hSout τ₀) hendout fun g hg y hy hgy ↦ hbase strictMono_id hg hy hgy⟩
 
 /-- **Solutions of the associativity family converge to a broken configuration.** Let `ω` be a
 nondegenerate two-form on a closed smooth manifold `M`, let the Hamiltonians `H_i` and `Hout` be
@@ -1097,13 +1091,12 @@ private theorem exists_forall_levels_and_isBubbleTree_of_tendsto_associativity :
       one_pos, 1, one_pos, fun τ _ _ _ _ hτC ↦ absurd (hτC 0) (notMem_empty _)⟩
   have hJtC (τ : ℝ) (hτ : τ ∈ C) z hz := hJt (τ, z) (hCW τ hτ z hz) hz
   -- Far out on the output end, the points lie off the punctures of every parameter.
-  have hSout (τ' : ℝ) (hτ' : τ' ∈ C) :=
-    endChart_inf_mem_associativity (by linarith) τ' (hJe' τ' hτ')
+  have hSout (τ' : ℝ) := endChart_inf_mem_associativity (L := L) (by linarith) τ'
   obtain ⟨hJin, hJint, hJinp, hJout, hJoutt, hJoutp⟩ :=
     contDiffOn_and_tames_and_periodic_associativity hω (by linarith) hCW hJ hJtC hJe hJe' hτ₁
-      (hSout τ₁ hτ₁)
+      (hSout τ₁)
   obtain ⟨hJin₀, hJout₀⟩ := exists_smoothAlmostComplexStructure_eq_associativity (by linarith) hJ₀
-    hJe hJe' hτ₁ (hSout τ₁ hτ₁)
+    hJe hJe' hτ₁ (hSout τ₁)
   -- The chains of levels along the four ends, with their masses and trees.
   obtain ⟨δ, ℓ, κ, hpos, δ', hδ', ℓ', hℓ', κ', hκ', hlev⟩ :=
     hω.exists_pos_forall_exists_strictMono_forall_levels_and_isBubbleTree_associativityPerturbation
@@ -1125,15 +1118,17 @@ private theorem exists_forall_levels_and_isBubbleTree_of_tendsto_associativity :
       (by simpa only [neg_neg] using hxouto))
     (fun i k ↦ (hen k).2.2.1 i) fun k ↦ by simpa only [neg_zero] using (hen k).2.2.2
   -- Each chain starts at the end orbit of the limit `v`.
-  refine ⟨φ, hφ, fun ψ hψ τ₀ hτ₀ hτψ Z v hZ hv hconv hpt hendin hendout ↦ ⟨fun i ↦ ?_, ?_⟩⟩
+  refine ⟨φ, hφ, fun ψ hψ τ₀ _ hτψ Z v hZ hv hconv hpt hendin hendout ↦ ⟨fun i ↦ ?_, ?_⟩⟩
   · obtain ⟨mi, σ, hσ, hσtop, hb, hheavy, hlight, γ, Zq, w, μ, hγm, hγ, hw, hbase⟩ := hin i hψ
     exact ⟨mi, σ, hσ, hσtop, hb, hheavy, hlight, γ, Zq, w, μ, hγm, hγ, hw,
-      tendstoUniformly_and_tendsto_realChart_of_forall_eq_associativity (by linarith) he.continuous
-        hτψ hZ hv hconv i (hendin i) fun g hg y hy hgy ↦ hbase strictMono_id hg hy hgy⟩
+      by simpa only [movingEndChart_some] using
+        tendstoUniformly_and_tendsto_movingEndChart_of_forall_eq_associativity (by linarith)
+          he.continuous hτψ hZ hv hconv i (by simpa only [movingEndChart_some] using hendin i)
+          fun g hg ↦ hbase strictMono_id (by simpa only [movingEndChart_some, id] using hg)⟩
   · obtain ⟨mo, σ, hσ, hσtop, hb, hheavy, hlight, γ, Zq, w, μ, hγm, hγ, hw, hbase⟩ := hout hψ
     exact ⟨mo, σ, hσ, hσtop, hb, hheavy, hlight, γ, Zq, w, μ, hγm, hγ, hw,
-      tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq_associativity he.continuous hpt
-        (hSout τ₀ hτ₀) hendout fun g hg y hy hgy ↦ hbase strictMono_id hg hy hgy⟩
+      tendstoUniformly_and_tendsto_endChart_inf_of_forall_eq he.continuous hpt
+        (hSout τ₀) hendout fun g hg y hy hgy ↦ hbase strictMono_id hg hy hgy⟩
 
 include hω hH hHs hHout hHouts hG hGs hG' hG's hB hBout hBG hBG' hL hC hW hCW hJ hJt hJc hJ₀ hJe
   hJe' he he_inj hde hnd hndout hndout' in
