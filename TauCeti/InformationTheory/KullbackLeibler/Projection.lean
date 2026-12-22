@@ -131,7 +131,7 @@ theorem fitLaw_of_map_eq_withDensity_exp [SigmaFinite (π.map f)] (hf : Measurab
 /-- If the law of `f` under the measure with density `exp h` against `π` has density `exp u` against
 the target `μ`, then fitting this law subtracts `u ∘ f` from the log-density. -/
 theorem fitLaw_withDensity_exp [SigmaFinite μ] {h : Ω → ℝ} {u : X → ℝ} (hf : Measurable f)
-    (hh : Measurable h) (hu : Measurable u)
+    (hh : AEMeasurable h π) (hu : AEMeasurable u μ)
     (hmap : (π.withDensity fun ω ↦ ENNReal.ofReal (Real.exp (h ω))).map f =
       μ.withDensity fun x ↦ ENNReal.ofReal (Real.exp (u x))) :
     (π.withDensity fun ω ↦ ENNReal.ofReal (Real.exp (h ω))).fitLaw f μ =
@@ -139,8 +139,7 @@ theorem fitLaw_withDensity_exp [SigmaFinite μ] {h : Ω → ℝ} {u : X → ℝ}
   have : SigmaFinite ((π.withDensity fun ω ↦ ENNReal.ofReal (Real.exp (h ω))).map f) := by
     rw [hmap]
     exact SigmaFinite.withDensity_ofReal _
-  rw [fitLaw_of_map_eq_withDensity_exp hf hu.aemeasurable hmap,
-    ← withDensity_ofReal_exp_add (by fun_prop)]
+  rw [fitLaw_of_map_eq_withDensity_exp hf hu hmap, ← withDensity_ofReal_exp_add hh]
 
 /-- The law of `f` under `π.fitLaw f μ` is the law of `f` under `π` reweighted by `dμ/d(f₊π)`,
 which is the absolutely continuous part of `μ` when `μ` has a Lebesgue decomposition with

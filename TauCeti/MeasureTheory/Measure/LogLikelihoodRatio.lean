@@ -6,14 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.LogLikelihoodRatio
+import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
+import TauCeti.MeasureTheory.Measure.Smul
 
 /-!
-# Log-likelihood ratios of measures with real densities
+# Log-likelihood ratios of measures with real densities and of comparable measures
 
 Two measures `P = R.withDensity (ofReal ∘ p)` and `Q = R.withDensity (ofReal ∘ q)` with real
 densities against a common reference measure `R` have log-likelihood ratio `log p - log q`,
 `P`-almost everywhere, as soon as `P ≪ Q` and `Q` is σ-finite. Writing `P` as a density against
 `Q` itself, the proof needs no σ-finiteness instance on `R`.
+
+An upper bound `μ ≤ c • ν` bounds the log-likelihood ratio `llr μ ν` above by `log c`, and two
+bounds `exp a • ν ≤ μ ≤ exp b • ν` put it in `[a, b]`.
 
 ## Main statements
 
@@ -24,18 +29,21 @@ densities against a common reference measure `R` have log-likelihood ratio `log 
 * `TauCeti.llr_inv_smul_ae_eq`: for finite measures `μ ≪ ν`, the log-likelihood ratio of `μ`
   against the normalized measure `(ν univ)⁻¹ • ν` is `log ν(univ) - llr ν μ`, `μ`-almost
   everywhere.
+* `TauCeti.ae_llr_le_log_of_le_smul`: if `μ ≤ c • ν`, then `llr μ ν ≤ log c`, `μ`-almost everywhere.
+* `TauCeti.ae_llr_mem_Icc_of_smul_le_of_le_smul`: if `exp a • ν ≤ μ ≤ exp b • ν`, then `llr μ ν`
+  takes values in `[a, b]`, `ν`-almost everywhere.
 
 ## References
 
-The statement is adapted from `llr_ae_eq_log_sub_log` in the lean-CKSD project
-(<https://github.com/bjbraams/lean-CKSD>, `CKSD/Bayes/Evidence/Bounds.lean`), which assumes a
-σ-finite reference measure and positive densities.
+The statement of `TauCeti.llr_withDensity_ofReal_ae_eq` is adapted from `llr_ae_eq_log_sub_log` in
+the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>, `CKSD/Bayes/Evidence/Bounds.lean`),
+which assumes a σ-finite reference measure and positive densities.
 -/
 
 public section
 
 open MeasureTheory Measure
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace TauCeti
 
@@ -107,5 +115,36 @@ theorem llr_inv_smul_ae_eq {μ ν : Measure α} [IsFiniteMeasure μ] [IsFiniteMe
     _ = Real.log (ν.real Set.univ) - llr ν μ x := by
       rw [← hneg, Pi.neg_apply, ENNReal.toReal_inv, Real.log_inv, measureReal_def]
       ring
+
+/-- If `μ ≤ c • ν`, then `dμ/dν ≤ c`, so the log-likelihood ratio `llr μ ν` is at most `log c`
+almost everywhere for `μ`. For `c = 0` the measure `μ` is zero and the claim is vacuous. -/
+theorem ae_llr_le_log_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {c : ℝ≥0}
+    (h : μ ≤ c • ν) : ∀ᵐ x ∂μ, llr μ ν x ≤ Real.log c := by
+  have : SigmaFinite μ := Measure.sigmaFinite_of_le (c • ν) h
+  have hac : μ ≪ ν := Measure.absolutelyContinuous_of_le_smul (c := c) h
+  have hrn : ∀ᵐ x ∂μ, μ.rnDeriv ν x ≤ c := hac.ae_le <|
+    Measure.rnDeriv_le_of_le_smul (c := (c : ℝ≥0∞)) (by rwa [ENNReal.smul_def] at h)
+  filter_upwards [hrn, Measure.rnDeriv_pos hac] with x hx hpos
+  rw [llr_def]
+  exact Real.log_le_log (ENNReal.toReal_pos hpos.ne' (hx.trans_lt ENNReal.coe_lt_top).ne)
+    (by simpa using ENNReal.toReal_mono ENNReal.coe_ne_top hx)
+
+/-- If `exp a • ν ≤ μ ≤ exp b • ν` for a σ-finite measure `ν`, then the log-likelihood ratio of `μ`
+and `ν` takes values in `[a, b]` almost everywhere. -/
+theorem ae_llr_mem_Icc_of_smul_le_of_le_smul {μ ν : Measure α} [SigmaFinite ν] {a b : ℝ}
+    (ha : ENNReal.ofReal (Real.exp a) • ν ≤ μ) (hb : μ ≤ ENNReal.ofReal (Real.exp b) • ν) :
+    ∀ᵐ x ∂ν, llr μ ν x ∈ Set.Icc a b := by
+  have hνμ : ν ≪ μ :=
+    Measure.absolutelyContinuous_of_smul_le (ENNReal.ofReal_pos.2 (Real.exp_pos a)).ne' ha
+  rw [Measure.smul_le_iff_le_inv_smul (ENNReal.ofReal_pos.2 (Real.exp_pos a)).ne'
+    ENNReal.ofReal_ne_top, ← ENNReal.ofReal_inv_of_pos (Real.exp_pos a), ← Real.exp_neg,
+    Measure.ofReal_smul] at ha
+  rw [Measure.ofReal_smul] at hb
+  have : SigmaFinite μ := Measure.sigmaFinite_of_le _ hb
+  filter_upwards [hνμ.ae_le (ae_llr_le_log_of_le_smul hb), ae_llr_le_log_of_le_smul ha,
+    neg_llr hνμ] with x h₁ h₂ h₃
+  rw [Real.coe_toNNReal _ (Real.exp_pos _).le, Real.log_exp] at h₁ h₂
+  rw [Pi.neg_apply] at h₃
+  exact ⟨by linarith, h₁⟩
 
 end TauCeti

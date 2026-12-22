@@ -54,6 +54,8 @@ Convergence of the iterates themselves needs more. For a reference measure compa
 * `TauCeti.fst_fitLaw_proportionalFitting` and
   `TauCeti.snd_proportionalFittingStep_proportionalFitting`: under finite-entropy feasibility, each
   half-step enforces its marginal exactly.
+* `TauCeti.proportionalFitting_succ_apply_univ`: under finite-entropy feasibility, every iterate
+  after the zeroth has the mass of the marginals.
 
 ## References
 
@@ -250,5 +252,13 @@ theorem snd_proportionalFittingStep_proportionalFitting [IsFiniteMeasure R] [IsF
   refine Measure.map_fitLaw_of_absolutelyContinuous measurable_snd ?_
   have := hac.map measurable_snd
   rwa [hσ.measurePreserving_snd.map_eq] at this
+
+/-- Under finite-entropy feasibility, every iterate of iterative proportional fitting after the
+zeroth has the mass of the marginals. -/
+theorem proportionalFitting_succ_apply_univ [IsFiniteMeasure R] [IsFiniteMeasure μ]
+    (h : schroedingerValue R μ ν ≠ ∞) (n : ℕ) :
+    proportionalFitting R μ ν (n + 1) Set.univ = ν Set.univ := by
+  rw [← Measure.snd_univ, proportionalFitting_succ,
+    snd_proportionalFittingStep_proportionalFitting h]
 
 end TauCeti

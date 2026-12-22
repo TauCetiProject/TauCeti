@@ -36,8 +36,9 @@ The Sinkhorn–Knopp scaling `u i * K i j * v j` of `K` with marginals `a` and `
 `μ` and `ν` with density `exp (log u i + log v j)` against `R`, which is the Schrödinger minimizer
 by the potential certificate `TauCeti.IsCoupling.klDiv_eq_schroedingerValue_of_eq_withDensity`.
 
-When every point has positive mass under `R`, `μ` and `ν`, the reference measure `R` is comparable
-to `μ.prod ν`, so the general convergence theorem
+When the reference measure `R` and `μ.prod ν` are absolutely continuous with respect to each other,
+for instance when every point has positive mass under `R`, `μ` and `ν`, they are comparable because
+the space is finite, so the general convergence theorem
 `TauCeti.IsCoupling.tendsto_tvDist_proportionalFitting` applies: the iterates of proportional
 fitting converge, setwise, to the unique coupling of `μ` and `ν` of least relative entropy
 against `R`.
@@ -52,8 +53,8 @@ against `R`.
   transposed Sinkhorn plans `(Kᵀ.sinkhornPlan b a ((Kᵀ.sinkhornStep b a)^[n] 1))ᵀ`.
 * `TauCeti.IsCoupling.real_singleton_eq_of_klDiv_eq_schroedingerValue`: the Schrödinger minimizer
   has the masses of any diagonal scaling of `K` by positive factors with marginals `a` and `b`.
-* `TauCeti.tendsto_proportionalFitting_apply`: for strictly positive masses, proportional fitting
-  converges setwise to the Schrödinger minimizer.
+* `TauCeti.tendsto_proportionalFitting_apply`: for a reference measure equivalent to the product of
+  the marginals, proportional fitting converges setwise to the Schrödinger minimizer.
 
 ## References
 
@@ -222,23 +223,22 @@ theorem IsCoupling.real_singleton_eq_of_klDiv_eq_schroedingerValue [IsFiniteMeas
 
 omit [Fintype ι] [Fintype κ] in
 /-- **Convergence of proportional fitting on a finite space.** Let `R` be a finite reference
-measure on `ι × κ` and `μ` a finite measure on `ι`, and let every point have positive mass under
-`R`, `μ` and `ν`. If `π` is a coupling of `μ` and `ν` of least relative entropy against `R`, then
+measure on `ι × κ` and `μ` a finite measure on `ι`, and let `R` and `μ.prod ν` be absolutely
+continuous with respect to each other, for instance because every point has positive mass under `R`,
+`μ` and `ν`. If `π` is a coupling of `μ` and `ν` of least relative entropy against `R`, then
 the iterates of proportional fitting towards `μ` and `ν` converge to `π` on every set. Such a
 coupling exists as soon as `μ` and `ν` have the same total mass
 (`TauCeti.exists_isCoupling_klDiv_eq_schroedingerValue`), and it is unique
 (`TauCeti.IsCoupling.eq_of_klDiv_eq_schroedingerValue`). -/
 theorem tendsto_proportionalFitting_apply [Finite ι] [Finite κ] [IsFiniteMeasure R]
-    [IsFiniteMeasure μ] (hR : ∀ z, R {z} ≠ 0) (hμ : ∀ i, μ {i} ≠ 0) (hν : ∀ j, ν {j} ≠ 0)
+    [IsFiniteMeasure μ] (hμνR : μ.prod ν ≪ R) (hRμν : R ≪ μ.prod ν)
     (hπ : IsCoupling π μ ν) (hπR : klDiv π R = schroedingerValue R μ ν) (s : Set (ι × κ)) :
     Tendsto (fun n ↦ R.proportionalFitting μ ν n s) atTop (𝓝 (π s)) := by
   have := hπ.isFiniteMeasure
   have : IsFiniteMeasure ν := hπ.snd_eq ▸ inferInstance
-  -- On a finite space, measures charging every point are comparable.
-  obtain ⟨c, hc0, hc⟩ := exists_le_smul_of_forall_singleton_ne_zero (μ.prod ν) hR
-  obtain ⟨d, hd0, hd⟩ := exists_le_smul_of_forall_singleton_ne_zero R (ν := μ.prod ν) fun z ↦ by
-    rw [← Set.singleton_prod_singleton, prod_prod]
-    exact mul_ne_zero (hμ z.1) (hν z.2)
+  -- On a finite space, equivalent finite measures are comparable.
+  obtain ⟨c, hc0, hc⟩ := hμνR.exists_le_smul
+  obtain ⟨d, hd0, hd⟩ := hRμν.exists_le_smul
   have hexp {r : ℝ≥0} (hr : r ≠ 0) : ENNReal.ofReal (Real.exp (Real.log r)) = r := by
     rw [Real.exp_log (NNReal.coe_pos.2 (pos_iff_ne_zero.2 hr)), ENNReal.ofReal_coe_nnreal]
   have ha : ENNReal.ofReal (Real.exp (-Real.log c)) • μ.prod ν ≤ R := by

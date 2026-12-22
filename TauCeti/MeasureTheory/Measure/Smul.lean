@@ -25,8 +25,10 @@ smaller set, and comparing measures on a finite space.
   finite nonzero scalar `c`.
 * `MeasureTheory.Measure.ofReal_smul`: the multiples of a measure by `ENNReal.ofReal r` and by
   `r.toNNReal` agree.
-* `MeasureTheory.Measure.exists_le_smul_of_forall_singleton_ne_zero`: on a finite space, a finite
-  measure is at most a multiple of any measure charging every point.
+* `MeasureTheory.Measure.absolutelyContinuous_of_smul_le`: if `c ν ≤ μ` with `c ≠ 0`, then `ν` is
+  absolutely continuous with respect to `μ`.
+* `MeasureTheory.Measure.AbsolutelyContinuous.exists_le_smul`: on a finite space, a finite measure
+  is at most a multiple of any measure with respect to which it is absolutely continuous.
 -/
 
 public section
@@ -64,29 +66,27 @@ theorem ofReal_smul {α : Type*} [MeasurableSpace α] (r : ℝ) (μ : Measure α
     ENNReal.ofReal r • μ = r.toNNReal • μ := by
   rw [ENNReal.ofReal, coe_nnreal_smul]
 
-/-- On a finite space, a finite measure is at most a positive multiple of any measure giving every
-point positive mass. -/
-theorem exists_le_smul_of_forall_singleton_ne_zero {α : Type*} [MeasurableSpace α] [Finite α]
-    (μ : Measure α) [IsFiniteMeasure μ] {ν : Measure α} (hν : ∀ x, ν {x} ≠ 0) :
-    ∃ c : ℝ≥0, c ≠ 0 ∧ μ ≤ c • ν := by
-  cases isEmpty_or_nonempty α
-  · exact ⟨1, one_ne_zero, by rw [Measure.eq_zero_of_isEmpty μ]; exact Measure.zero_le _⟩
-  -- With `ν {x₀}` the least mass of a point, `μ s ≤ μ univ ≤ c * ν {x₀} ≤ c * ν s` if `s ≠ ∅`.
-  obtain ⟨x₀, hx₀⟩ := Finite.exists_min fun x ↦ ν {x}
-  have hdiv : μ univ / ν {x₀} ≠ ∞ := ENNReal.div_ne_top (measure_ne_top μ univ) (hν x₀)
-  refine ⟨(μ univ / ν {x₀}).toNNReal + 1, by positivity, Measure.le_iff.2 fun s _ ↦ ?_⟩
-  obtain rfl | ⟨x, hx⟩ := s.eq_empty_or_nonempty
-  · simp
-  have hle : μ univ / ν {x₀} ≤ ((μ univ / ν {x₀}).toNNReal + 1 : ℝ≥0) := by
-    rw [ENNReal.coe_add, ENNReal.coe_toNNReal hdiv]
-    exact le_self_add
-  calc μ s ≤ μ univ := measure_mono (subset_univ s)
-    _ ≤ ((μ univ / ν {x₀}).toNNReal + 1 : ℝ≥0) * ν {x₀} :=
-      (ENNReal.div_le_iff_le_mul (.inl (hν x₀)) (.inr (by simp))).1 hle
-    _ ≤ ((μ univ / ν {x₀}).toNNReal + 1 : ℝ≥0) * ν s := by
-      gcongr _ * ?_
-      exact (hx₀ x).trans (measure_mono (singleton_subset_iff.2 hx))
-    _ = (((μ univ / ν {x₀}).toNNReal + 1) • ν) s := (coe_nnreal_smul_apply _ ν s).symm
+/-- If a nonzero multiple of `ν` is at most `μ`, then `ν` is absolutely continuous with respect to
+`μ`. The bound `ν ≤ c • μ` is `MeasureTheory.Measure.absolutelyContinuous_of_le_smul`. -/
+theorem absolutelyContinuous_of_smul_le {α : Type*} [MeasurableSpace α] {μ ν : Measure α} {c : ℝ≥0∞}
+    (hc : c ≠ 0) (h : c • ν ≤ μ) : ν ≪ μ :=
+  (absolutelyContinuous_smul hc).trans (absolutelyContinuous_of_le h)
+
+/-- On a finite space, a finite measure is at most a positive multiple of any measure with respect
+to which it is absolutely continuous. -/
+theorem AbsolutelyContinuous.exists_le_smul {α : Type*} [MeasurableSpace α] [Finite α]
+    {μ ν : Measure α} [IsFiniteMeasure μ] (h : μ ≪ ν) : ∃ c : ℝ≥0, c ≠ 0 ∧ μ ≤ c • ν := by
+  -- `c` is one more than the largest of the finitely many ratios `μ s / ν s`.
+  obtain ⟨s₀, hs₀⟩ := Finite.exists_max fun s : Set α ↦ μ s / ν s
+  have htop : μ s₀ / ν s₀ ≠ ∞ := by
+    rcases eq_or_ne (ν s₀) 0 with h0 | h0
+    · simp [h h0]
+    · exact ENNReal.div_ne_top (measure_ne_top μ s₀) h0
+  refine ⟨(μ s₀ / ν s₀).toNNReal + 1, by positivity, Measure.le_iff.2 fun s _ ↦ ?_⟩
+  rw [coe_nnreal_smul_apply,
+    ← ENNReal.div_le_iff_le_mul (.inr ENNReal.coe_ne_top) (.inr (by simp)), ENNReal.coe_add,
+    ENNReal.coe_toNNReal htop]
+  exact (hs₀ s).trans le_self_add
 
 end Measure
 

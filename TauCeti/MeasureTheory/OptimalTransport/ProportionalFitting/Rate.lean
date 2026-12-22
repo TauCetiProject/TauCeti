@@ -96,13 +96,13 @@ section Potentials
 variable {g : X × Y → ℝ} {a b : ℝ} {φ : X → ℝ} {ψ : Y → ℝ}
 
 /-- **One sweep of proportional fitting is a Sinkhorn sweep of the potentials.** For a kernel `g`
-with values in `[a, b]`, bounded measurable `ψ` and measurable `φ`, a sweep maps the measure with
-density `exp (φ(x) + ψ(y) + g(x, y))` against `μ.prod ν` to the one whose row potential is
-`-logIntegralExp g ν ψ` and whose column potential is `sinkhornSweep g μ ν ψ`. The row potential
-`φ` is forgotten. -/
-theorem proportionalFittingStep_withDensity_exp_add [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+with values in `[a, b]` and measurable `φ` and `ψ` with `exp ψ` integrable, for instance with `ψ`
+bounded above and `ν` finite, a sweep maps the measure with density `exp (φ(x) + ψ(y) + g(x, y))`
+against `μ.prod ν` to the one whose row potential is `-logIntegralExp g ν ψ` and whose column
+potential is `sinkhornSweep g μ ν ψ`. The row potential `φ` is forgotten. -/
+theorem proportionalFittingStep_withDensity_exp_add [IsFiniteMeasure μ] [SigmaFinite ν]
     (hg : Measurable g) (hgab : ∀ z, g z ∈ Icc a b) (hφ : Measurable φ)
-    (hψ : Measurable ψ) {C : ℝ} (hC : ∀ y, |ψ y| ≤ C) :
+    (hψ : Measurable ψ) (hψi : Integrable (fun y ↦ Real.exp (ψ y)) ν) :
     ((μ.prod ν).withDensity fun z ↦
         ENNReal.ofReal (Real.exp (φ z.1 + ψ z.2 + g z))).proportionalFittingStep μ ν =
       (μ.prod ν).withDensity fun z ↦ ENNReal.ofReal
@@ -111,16 +111,15 @@ theorem proportionalFittingStep_withDensity_exp_add [IsFiniteMeasure μ] [IsFini
   · simp [proportionalFittingStep_def, fitLaw_def]
   rcases eq_or_ne ν 0 with rfl | hν
   · simp [proportionalFittingStep_def, fitLaw_def]
-  have hφ' := measurable_neg_logIntegralExp_of_mem_Icc hg hgab ν ψ
-  obtain ⟨C', hC'⟩ := exists_abs_neg_logIntegralExp_le hg hgab ν ψ
+  have hL := measurable_logIntegralExp hg hψ (ν := ν)
   have hrow := fitLaw_withDensity_exp (π := μ.prod ν) (μ := μ) (f := Prod.fst)
     (h := fun z ↦ φ z.1 + ψ z.2 + g z) (u := fun x ↦ φ x + logIntegralExp g ν ψ x) measurable_fst
-    (by fun_prop) (hφ.add (measurable_logIntegralExp hg hψ)) (by
+    (by fun_prop) (by fun_prop) (by
       rw [← Measure.fst, fst_withDensity_prod (by fun_prop)]
       congr 1
       funext x
-      rw [← lintegral_ofReal_exp_add_eq hν (integrable_exp_add_of_le (by fun_prop)
-        (fun y ↦ (hgab (x, y)).2) hψ fun y ↦ le_of_abs_le (hC y))]
+      rw [← lintegral_ofReal_exp_add_eq hν (integrable_exp_add_of_integrable_exp (by fun_prop)
+        (fun y ↦ (hgab (x, y)).2) hψi)]
       exact lintegral_congr fun y ↦ by ring_nf)
   have hrow' : (fun z : X × Y ↦ ENNReal.ofReal (Real.exp (φ z.1 + ψ z.2 + g z +
       -(φ z.1 + logIntegralExp g ν ψ z.1)))) = fun z ↦
@@ -133,9 +132,9 @@ theorem proportionalFittingStep_withDensity_exp_add [IsFiniteMeasure μ] [IsFini
       congr 1
       funext y
       rw [sinkhornSweep_def, Pi.neg_apply, sub_neg_eq_add, ← lintegral_ofReal_exp_add_eq hμ
-        (integrable_exp_add_of_le (M := b) (C := C')
-          ((hg.comp measurable_swap).comp measurable_prodMk_left) (fun x ↦ (hgab (x, y)).2) hφ'
-          fun x ↦ le_of_abs_le (hC' x))]
+        (integrable_exp_add_of_integrable_exp (M := b)
+          ((hg.comp measurable_swap).comp measurable_prodMk_left) (fun x ↦ (hgab (x, y)).2)
+          (integrable_exp_neg_logIntegralExp hg hgab ν ψ))]
       exact lintegral_congr fun x ↦ by simp only [Function.comp_apply, Prod.swap_prod_mk]; ring_nf)
   rw [proportionalFittingStep_def, hrow, hrow', hcol]
   exact congrArg _ (funext fun z ↦ by ring_nf)
@@ -154,14 +153,13 @@ theorem proportionalFitting_succ_withDensity_exp [IsFiniteMeasure μ] [IsFiniteM
   induction n with
   | zero =>
     simpa using proportionalFittingStep_withDensity_exp_add (μ := μ) (ν := ν) hg hgab
-      (φ := 0) (ψ := 0) measurable_const measurable_const (C := 0) (by simp)
+      (φ := 0) (ψ := 0) measurable_const measurable_const (by simp)
   | succ n ih =>
     rw [proportionalFitting_succ, ih, Function.iterate_succ_apply' _ (n + 1)]
-    obtain ⟨C, hC⟩ := exists_abs_sinkhornSweep_iterate_le (μ := μ) (ν := ν) (ψ := 0) hg hgab
-      (C := 0) (by simp) (n + 1)
     exact proportionalFittingStep_withDensity_exp_add hg hgab
-      (measurable_neg_logIntegralExp_of_mem_Icc hg hgab ν _)
-      (measurable_sinkhornSweep_iterate hg measurable_const _) hC
+      (measurable_logIntegralExp_of_mem_Icc hg hgab ν _).neg
+      (measurable_sinkhornSweep_iterate hg measurable_const _)
+      (integrable_exp_sinkhornSweep_iterate hg hgab (by simp) _)
 
 end Potentials
 
@@ -204,8 +202,8 @@ theorem IsCoupling.exists_potentials_proportionalFitting [IsFiniteMeasure μ]
   obtain ⟨ψ, hψ, hfix, hψn, hφn, hn⟩ :=
     exists_sinkhornSweep_eq_self_and_abs_iterate_sub_le hμν hg hab hgab
   have hψC (y : Y) : |ψ y| ≤ b - a := by simpa using hψn 0 y
-  have hφ := measurable_neg_logIntegralExp_of_mem_Icc hg hgab ν ψ
-  obtain ⟨C, hC⟩ := exists_abs_neg_logIntegralExp_le hg hgab ν ψ
+  have hφ := (measurable_logIntegralExp hg hψ (ν := ν)).neg
+  obtain ⟨C, hC⟩ := exists_abs_logIntegralExp_le_of_mem_Icc hg hgab ν ψ
   -- Densities against `R` and against `μ.prod ν`.
   have hdens (φ : X → ℝ) (ψ : Y → ℝ) :
       R.withDensity (fun z ↦ ENNReal.ofReal (Real.exp (φ z.1 + ψ z.2))) =
@@ -220,9 +218,9 @@ theorem IsCoupling.exists_potentials_proportionalFitting [IsFiniteMeasure μ]
   refine ⟨-logIntegralExp g ν ψ, ψ, fun n ↦ -logIntegralExp g ν ((sinkhornSweep g μ ν)^[n] 0),
     fun n ↦ (sinkhornSweep g μ ν)^[n + 1] 0, hφ, hψ, ?_, fun n ↦ ?_⟩
   · exact hπ.eq_of_klDiv_eq_schroedingerValue_of_eq_withDensity hπR hσ rfl hφ hψ
-      (.of_bound hφ.aestronglyMeasurable C (ae_of_all _ hC))
+      (.of_bound hφ.aestronglyMeasurable C (ae_of_all _ fun x ↦ (norm_neg _).trans_le (hC x)))
       (.of_bound hψ.aestronglyMeasurable (b - a) (ae_of_all _ hψC))
-  · refine ⟨measurable_neg_logIntegralExp_of_mem_Icc hg hgab ν _,
+  · refine ⟨(measurable_logIntegralExp_of_mem_Icc hg hgab ν _).neg,
       measurable_sinkhornSweep_iterate hg measurable_const (n + 1), ?_, hφn n, hψn (n + 1), hn n⟩
     rw [hdens, hR, proportionalFitting_succ_withDensity_exp hg hgab]
 
@@ -237,19 +235,11 @@ private theorem IsCoupling.proportionalFitting_succ_univ [IsFiniteMeasure μ]
   have hfin : schroedingerValue R μ ν ≠ ∞ :=
     schroedingerValue_ne_top_of_smul_prod_le hπ.measure_univ_eq (by simp [Real.exp_pos])
       (ofReal_smul _ (μ.prod ν) ▸ ha)
-  rw [hπ.measure_univ_eq, ← Measure.snd_univ, proportionalFitting_succ,
-    snd_proportionalFittingStep_proportionalFitting hfin]
+  rw [hπ.measure_univ_eq, proportionalFitting_succ_apply_univ hfin]
 
-private theorem mul_tanh_pow_nonneg (δ : ℝ) (n : ℕ) :
-    0 ≤ δ * Real.tanh (δ / 2) ^ (2 * n + 1) := by
-  have h : 0 ≤ δ * Real.tanh (δ / 2) := by
-    rcases le_total 0 δ with hδ | hδ
-    · exact mul_nonneg hδ (Real.tanh_nonneg_iff.2 (by linarith))
-    · refine mul_nonneg_of_nonpos_of_nonpos hδ ?_
-      rw [← neg_nonneg, ← Real.tanh_neg]
-      exact Real.tanh_nonneg_iff.2 (by linarith)
-  rw [pow_succ', pow_mul, ← mul_assoc]
-  positivity
+/-- The error bound of the `(n + 1)`-st iterate is nonnegative, whatever the sign of `δ = b - a`. -/
+private theorem rate_nonneg (δ : ℝ) (n : ℕ) : 0 ≤ δ * Real.tanh (δ / 2) ^ (2 * n + 1) :=
+  Real.mul_tanh_pow_nonneg (by linarith [mul_self_nonneg δ]) (odd_two_mul_add_one n)
 
 /-- **Geometric convergence of proportional fitting, as an order bound.** Let the reference measure
 `R` be comparable to the product of the marginals, `exp a • μ.prod ν ≤ R ≤ exp b • μ.prod ν`, and
@@ -310,7 +300,7 @@ theorem IsCoupling.tvDist_proportionalFitting_le (hπ : IsCoupling π μ ν)
   have hπ' : π.real univ = μ.real univ := (congrArg ENNReal.toReal hπ.measure_univ_left).symm
   have := tvDist_le_tanh_mul_of_smul_le_of_le_smul h₁ h₂
   rw [hP, hπ', ← two_mul] at this
-  have htanh := Real.tanh_le_self (div_nonneg (mul_tanh_pow_nonneg (b - a) n) zero_le_two)
+  have htanh := Real.tanh_le_self (div_nonneg (rate_nonneg (b - a) n) zero_le_two)
   nlinarith [measureReal_nonneg (μ := μ) (s := univ)]
 
 /-- **Geometric convergence of proportional fitting in relative entropy.** Let the reference measure
@@ -330,13 +320,13 @@ theorem IsCoupling.klDiv_proportionalFitting_add_klDiv_le [IsFiniteMeasure μ]
   refine (klDiv_add_klDiv_le_ofReal_mul_tvDist h₁ h₂).trans (ENNReal.ofReal_le_ofReal ?_)
   rw [sq, mul_assoc _ _ (μ.real univ)]
   exact mul_le_mul_of_nonneg_left (hπ.tvDist_proportionalFitting_le ha hb hπR n)
-    (mul_tanh_pow_nonneg (b - a) n)
+    (rate_nonneg (b - a) n)
 
-private theorem tendsto_mul_tanh_pow (δ : ℝ) :
+/-- The error bound of the `(n + 1)`-st iterate tends to `0`. -/
+private theorem tendsto_rate (δ : ℝ) :
     Tendsto (fun n : ℕ ↦ δ * Real.tanh (δ / 2) ^ (2 * n + 1)) atTop (𝓝 0) := by
-  simp_rw [pow_succ, pow_mul]
-  simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (sq_nonneg _)
-    (Real.tanh_sq_lt_one (δ / 2))).mul_const (Real.tanh (δ / 2))).const_mul δ
+  simpa using ((Real.tendsto_tanh_pow_atTop_nhds_zero (δ / 2)).comp
+    (tendsto_atTop_mono (fun n ↦ show n ≤ 2 * n + 1 by lia) tendsto_id)).const_mul δ
 
 /-- **Proportional fitting converges in total variation** to the coupling of least relative
 entropy, for a reference measure comparable to the product of the marginals. -/
@@ -347,7 +337,7 @@ theorem IsCoupling.tendsto_tvDist_proportionalFitting (hπ : IsCoupling π μ ν
     Tendsto (fun n ↦ tvDist (R.proportionalFitting μ ν n) π) atTop (𝓝 0) := by
   refine (tendsto_add_atTop_iff_nat 1).1 <| squeeze_zero (fun _ ↦ tvDist_nonneg)
     (hπ.tvDist_proportionalFitting_le ha hb hπR) ?_
-  simpa using (tendsto_mul_tanh_pow (b - a)).mul_const (μ.real univ)
+  simpa using (tendsto_rate (b - a)).mul_const (μ.real univ)
 
 /-- **Proportional fitting converges in relative entropy**, in both directions, to the coupling of
 least relative entropy, for a reference measure comparable to the product of the marginals. -/
@@ -360,7 +350,7 @@ theorem IsCoupling.tendsto_klDiv_proportionalFitting_add_klDiv [IsFiniteMeasure 
   refine (tendsto_add_atTop_iff_nat 1).1 <| tendsto_of_tendsto_of_tendsto_of_le_of_le
     tendsto_const_nhds ?_ (fun _ ↦ zero_le) (hπ.klDiv_proportionalFitting_add_klDiv_le ha hb hπR)
   simpa using ENNReal.tendsto_ofReal
-    (((tendsto_mul_tanh_pow (b - a)).pow 2).mul_const (μ.real univ))
+    (((tendsto_rate (b - a)).pow 2).mul_const (μ.real univ))
 
 /-- **The Sinkhorn iteration for entropic transport with a bounded cost.** Let `μ` and `ν` be
 probability measures, `c ≤ B` a bounded cost and `ε > 0`, and let `π` be the optimal plan of the
