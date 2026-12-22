@@ -14,6 +14,7 @@ import Mathlib.RingTheory.Artinian.Algebra
 import Mathlib.RingTheory.FiniteType
 import Mathlib.RingTheory.Nilpotent.Defs
 import TauCeti.RingTheory.Derivation.MinimalPrime
+import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.Finiteness.Nakayama.Tangent
 
 /-!
@@ -85,15 +86,11 @@ theorem exists_algHom_apply_ne_zero_of_forall_tangent
     (h : ∀ (c : R →ₐ[K] K) (v : R →ₐ[K] DualNumber K), (∀ r, (v r).fst = c r) →
       ∃ D : Derivation K R R, ∀ r, (v r).snd = c (D r))
     {s : R} (hs : s ≠ 0) : ∃ c : R →ₐ[K] K, c s ≠ 0 := by
-  -- A `K`-point `c` kills the annihilator `J` of `s`: the quotient by a maximal ideal above `J`
-  -- is a finite field extension of `K`.
+  -- A `K`-point `c` kills the annihilator `J` of `s`, which is a proper ideal.
   let J := Ideal.torsionOf R R s
-  have hJ : J ≠ ⊤ := by simpa [J] using hs
-  obtain ⟨m, hm, hJm⟩ := J.exists_le_maximal hJ
-  let : Field (R ⧸ m) := Ideal.Quotient.field m
-  let c : R →ₐ[K] K := IsAlgClosed.lift.comp (Ideal.Quotient.mkₐ K m)
-  have hc : J ≤ RingHom.ker (c : R →+* K) := fun a ha ↦ by
-    simp [c, RingHom.mem_ker, Ideal.Quotient.eq_zero_iff_mem.mpr (hJm ha)]
+  have hJ : (1 : R) ∉ J.radical := fun h ↦
+    hs (by simpa [J] using J.radical_eq_top.mp ((Ideal.eq_top_iff_one _).mpr h))
+  obtain ⟨c, hc, -⟩ := exists_algHom_apply_ne_zero_of_notMem_radical (k := K) (K := K) J hJ
   refine ⟨c, fun hcs ↦ ?_⟩
   -- Every tangent vector at `c` vanishes, so some `b` with `c b ≠ 0` kills `ker c`.
   obtain ⟨b, hb, hcb⟩ := exists_mem_colon_and_apply_ne_zero_of_tangent_of_finiteType
