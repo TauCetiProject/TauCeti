@@ -37,7 +37,8 @@ projective (`LinearMap.exists_leftInverse_subtype_ker_of_projective_range`,
 `LinearMap.projective_iff_projective_ker_of_projective_range`), the isomorphisms on
 kernels and cokernels induced by a map of two-term complexes whose cone `K₀ → C₀ × K₁ → C₁` is
 short exact (`Function.Exact.bijective_restrict_ker_of_prod_coprod`,
-`Function.Exact.bijective_mapQ_range_of_prod_coprod`), the exact sequence
+`Function.Exact.bijective_mapQ_range_of_prod_coprod`, with the cokernel equivalence
+`Function.Exact.quotientRangeLinearEquiv`), the exact sequence
 `0 → ker f → ker (g ∘ f) → ker g → coker f → coker (g ∘ f) → coker g → 0` of a composition, with
 middle maps `LinearMap.kerCompToKer`, `LinearMap.kerToCoker` and `LinearMap.cokerToCokerComp`
 (`LinearMap.exact_kerCompToKer_kerToCoker` and its neighbours), with
@@ -317,6 +318,31 @@ theorem bijective_mapQ_range_of_prod_coprod
     refine ⟨Submodule.Quotient.mk (-k), (Submodule.Quotient.eq _).2 ⟨-c₀, ?_⟩⟩
     simp only [coprod_apply] at hck
     simp [← hck]
+
+/-- **The cokernel equivalence of a two-term complex map with exact cone.** If
+`K₀ → C₀ × K₁ → C₁ → 0`, given by `(α₀, δ)` and by `d - α₁`, is exact, then `α₁` induces a
+linear equivalence `K₁ ⧸ range δ ≃ C₁ ⧸ range d`. -/
+noncomputable def quotientRangeLinearEquiv (h : Exact (α₀.prod δ) (d.coprod (-α₁)))
+    (hsurj : Function.Surjective (d.coprod (-α₁))) : (K₁ ⧸ range δ) ≃ₗ[R] C₁ ⧸ range d :=
+  LinearEquiv.ofBijective _ (h.bijective_mapQ_range_of_prod_coprod hsurj)
+
+/-- The cokernel equivalence of a two-term complex map with exact cone sends the class of `x` to
+the class of `α₁ x`. -/
+@[simp]
+theorem quotientRangeLinearEquiv_mk (h : Exact (α₀.prod δ) (d.coprod (-α₁)))
+    (hsurj : Function.Surjective (d.coprod (-α₁))) (x : K₁) :
+    h.quotientRangeLinearEquiv hsurj (Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk (α₁ x) := by
+  rw [quotientRangeLinearEquiv, LinearEquiv.ofBijective_apply, Submodule.mapQ_apply]
+
+/-- The inverse cokernel equivalence of a two-term complex map with exact cone sends the class of
+`α₁ x` to the class of `x`. -/
+@[simp]
+theorem quotientRangeLinearEquiv_symm_mk (h : Exact (α₀.prod δ) (d.coprod (-α₁)))
+    (hsurj : Function.Surjective (d.coprod (-α₁))) (x : K₁) :
+    (h.quotientRangeLinearEquiv hsurj).symm (Submodule.Quotient.mk (α₁ x)) =
+      Submodule.Quotient.mk x := by
+  rw [LinearEquiv.symm_apply_eq, quotientRangeLinearEquiv_mk]
 
 end TwoTermComplex
 
