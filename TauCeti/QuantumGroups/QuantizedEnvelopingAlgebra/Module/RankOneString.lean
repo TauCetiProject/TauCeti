@@ -45,7 +45,7 @@ integrable modules behind Lusztig's braid operators on them.
   `TauCeti.QuantizedEnvelopingAlgebra.e_pow_smul_f_pow_smul_eq_zero`: `Eᵢᵃ Fᵢᵇ` on a vector with
   `Eᵢm = 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_smul_quantumDividedPower_f_smul`:
-  `Eᵢ^(p) Fᵢ^(p) m = m` for such a vector, with `p = ⟨λ, hᵢ⟩`.
+  `Eᵢ^(p) Fᵢ^(p) m = m` for such a vector, if `p = ⟨λ, hᵢ⟩` and `[p]! ≠ 0`.
 * `TauCeti.QuantizedEnvelopingAlgebra.f_pow_smul_eq_zero_of_e_smul_eq_zero`,
   `TauCeti.QuantizedEnvelopingAlgebra.eq_zero_of_e_smul_eq_zero_of_pairing_neg`: highest-weight
   vectors for the rank-one subalgebra.

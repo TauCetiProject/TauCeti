@@ -35,8 +35,7 @@ form for generic `v`.
 ## Main results
 
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_f_smul_mem_integralFormPositiveSpan`: if
-  `m` is a weight vector killed by the `Fᵢ^(n)` with `n > 0`, then `U_A^+ m` is stable under the
-  `Fᵢ^(n)`.
+  `m` is a weight vector with `Fᵢ m = 0`, then `U_A^+ m` is stable under the `Fᵢ^(n)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositiveSpan_quantumDividedPower_f_smul`: the
   recursion.
 
@@ -214,8 +213,7 @@ private theorem quantumDividedPower_f_smul_e_smul_mem (i : ι)
   rw [ha, smul_comm]
   exact Submodule.smul_mem _ a (ih _ (by have := mem_range.1 ht; omega) _)
 
-/-- If `m` is a weight vector killed by the `Fᵢ^(n)` with `n > 0`, then `U_A^+ m` is stable under
-the `Fᵢ^(n)`. -/
+/-- If `m` is a weight vector with `Fᵢ m = 0`, then `U_A^+ m` is stable under the `Fᵢ^(n)`. -/
 theorem quantumDividedPower_f_smul_mem_integralFormPositiveSpan
     (hm : m ∈ weightSpace D v M lam) {i : ι} (hf : f D v i • m = 0) (n : ℕ) {z : M}
     (hz : z ∈ integralFormPositiveSpan D K m) :
