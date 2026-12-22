@@ -198,20 +198,20 @@ theorem forall_commute_permMatrix_iff :
   refine ⟨fun h ↦ ?_, ?_⟩
   · -- The permutations move any diagonal position to any other, and any off-diagonal position to
     -- any other.
-    have hdiag (i j : n) : M i i = M j j := by
+    have hdiag : Function.IsConst fun i ↦ M i i := fun i j ↦ by
       simpa using h (Equiv.swap j i) j j
-    have hoff {i j i' j' : n} (hij : i ≠ j) (hij' : i' ≠ j') : M i j = M i' j' := by
-      obtain ⟨σ, hσi, hσj⟩ := MulAction.is_two_pretransitive_iff.mp
-        (Equiv.Perm.isMultiplyPretransitive n 2) hij' hij
-      rw [Equiv.Perm.smul_def] at hσi hσj
-      rw [← hσi, ← hσj, h]
-    classical
-    refine ⟨if h : Nonempty n then M h.some h.some else 0,
-      if h : ∃ p : n × n, p.1 ≠ p.2 then M h.choose.1 h.choose.2 else 0, ext fun i j ↦ ?_⟩
+    have hoff : Function.IsConstOn (fun p : n × n ↦ M p.1 p.2) {p | p.1 ≠ p.2} :=
+      fun p hp q hq ↦ by
+        obtain ⟨σ, hσ₁, hσ₂⟩ := MulAction.is_two_pretransitive_iff.mp
+          (Equiv.Perm.isMultiplyPretransitive n 2) hq hp
+        rw [Equiv.Perm.smul_def] at hσ₁ hσ₂
+        simp only [← hσ₁, ← hσ₂, h]
+    obtain ⟨a, ha⟩ := Function.isConst_iff_exists_forall_eq.mp hdiag
+    obtain ⟨b, hb⟩ := Function.isConstOn_iff_exists_forall_eq.mp hoff
+    refine ⟨a, b, ext fun i j ↦ ?_⟩
     rcases eq_or_ne i j with rfl | hij
-    · simpa [show Nonempty n from ⟨i⟩] using hdiag _ _
-    · have hp : ∃ p : n × n, p.1 ≠ p.2 := ⟨(i, j), hij⟩
-      simpa [hij, hp] using hoff hij hp.choose_spec
+    · simpa using ha i
+    · simpa [hij] using hb (i, j) hij
   · rintro ⟨a, b, rfl⟩ σ i j
     simp
 
