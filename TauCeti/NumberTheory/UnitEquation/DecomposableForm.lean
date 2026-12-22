@@ -11,6 +11,8 @@ public import TauCeti.LinearAlgebra.Dual.TriangularlyConnected
 
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Pi
+import TauCeti.Algebra.Module.Submodule.IInfKer
+import TauCeti.LinearAlgebra.Dual.Lemmas
 import TauCeti.NumberTheory.UnitEquation.TwoVariables
 import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
 import TauCeti.RingTheory.DedekindDomain.SInteger.FiniteSupport
@@ -60,22 +62,6 @@ open Finset IsDedekindDomain Module Module.Dual Polynomial _root_.NumberField
 namespace TauCeti.NumberField
 
 variable {K : Type*} [Field K]
-
-/-- A point at which every form of a family with trivial common kernel vanishes is zero. -/
-private theorem eq_zero_of_forall_apply_eq_zero {V κ : Type*} [AddCommGroup V] [Module K V]
-    {l : κ → Dual K V} (hker : ⨅ j, LinearMap.ker (l j) = ⊥) {x : V} (hx : ∀ j, l j x = 0) :
-    x = 0 := by
-  rw [← Submodule.mem_bot K, ← hker, Submodule.mem_iInf]
-  exact hx
-
-/-- Finitely many linear forms on `K^ι` with trivial common kernel force `ι` to be finite. -/
-private theorem finite_of_iInf_ker_eq_bot {ι κ : Type*} [Finite κ] {l : κ → Dual K (ι → K)}
-    (hker : ⨅ j, LinearMap.ker (l j) = ⊥) : Finite ι := by
-  have hinj : Function.Injective (LinearMap.pi l) := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_pi, hker]
-  have := FiniteDimensional.of_injective (LinearMap.pi l) hinj
-  classical
-  exact (Pi.linearIndependent_single_one ι K).finite
 
 /-- The decomposable form `c * ∏ j, l j ^ e j` is homogeneous of degree `∑ j, e j`. -/
 private theorem mul_prod_apply_smul_pow {ι κ : Type*} [Fintype κ] (l : κ → Dual K (ι → K)) (c : K)
@@ -147,12 +133,14 @@ theorem exists_finite_forall_exists_eq_smul_of_isTriangularlyConnected
     {x | ∀ j, ∃ u : Kˣ, u ∈ (S : Set (HeightOneSpectrum (𝓞 K))).unit K ∧ (u : K) = l j x}
   have hP : ∀ x ∈ P, ∀ j, ∃ u : Kˣ,
       u ∈ (S : Set (HeightOneSpectrum (𝓞 K))).unit K ∧ (u : K) = l j x := fun _ hx ↦ hx
+  have h0 (x : V) (hx : ∀ j, l j x = 0) : x = 0 :=
+    eq_zero_of_iInf_ker_eq_bot (T := fun j ↦ {l j}) (by simpa using hker) (by simpa using hx)
   rcases isEmpty_or_nonempty κ with hκ | ⟨⟨j₀⟩⟩
   · -- Without forms, the trivial common kernel forces `V = 0`.
     refine ⟨{0}, Set.finite_singleton 0, fun _ _ j ↦ isEmptyElim j,
       fun x _ ↦ ⟨0, rfl, 1, one_mem _, ?_⟩⟩
     rw [smul_zero]
-    exact eq_zero_of_forall_apply_eq_zero hker isEmptyElim
+    exact h0 x isEmptyElim
   -- A point of `P` is determined up to a scalar by its ratios to the form `l j₀`.
   let φ : V → κ → K := fun x j ↦ l j x / l j₀ x
   have hφ : (φ '' P).Finite :=
@@ -169,12 +157,13 @@ theorem exists_finite_forall_exists_eq_smul_of_isTriangularlyConnected
   obtain ⟨w, hw, hwy⟩ := hy j₀
   refine ⟨y, ⟨φ x, ⟨x, hx, rfl⟩, rfl⟩, u / w, div_mem hu hw, ?_⟩
   rw [← sub_eq_zero]
-  refine eq_zero_of_forall_apply_eq_zero hker fun j ↦ ?_
+  refine h0 _ fun j ↦ ?_
   have hj : l j y / l j₀ y = l j x / l j₀ x := congrFun hφy j
-  rw [map_sub, map_smul, smul_eq_mul, Units.val_div_eq_div_val, hux, hwy, sub_eq_zero,
-    div_mul_eq_mul_div, eq_div_iff (hwy ▸ w.ne_zero), mul_comm (l j₀ x)]
-  rw [div_eq_div_iff (hwy ▸ w.ne_zero) (hux ▸ u.ne_zero)] at hj
-  exact hj.symm
+  have hx₀ : l j₀ x ≠ 0 := hux ▸ u.ne_zero
+  have hy₀ : l j₀ y ≠ 0 := hwy ▸ w.ne_zero
+  rw [map_sub, map_smul, smul_eq_mul, Units.val_div_eq_div_val, hux, hwy, sub_eq_zero]
+  field_simp at hj ⊢
+  linear_combination -hj
 
 end Ratios
 
@@ -255,10 +244,11 @@ theorem exists_finite_forall_exists_eq_smul_of_mul_prod_mem_unit
     ∃ u : Kˣ, u ∈ (S : Set (HeightOneSpectrum (𝓞 K))).unit K ∧ (u : K) = c * ∏ j, l j x ^ e j}
   rcases isEmpty_or_nonempty κ with hκ | ⟨⟨j₀⟩⟩
   · -- Without forms, the trivial common kernel forces `K^ι = 0`.
-    have h0 (x : ι → K) : x = 0 := eq_zero_of_forall_apply_eq_zero hker isEmptyElim
+    have h0 (x : ι → K) : x = 0 := eq_zero_of_iInf_ker_eq_bot (T := fun j ↦ {l j})
+      (by simpa using hker) (by simp)
     refine ⟨Sol, Set.Subsingleton.finite fun x _ y _ ↦ (h0 x).trans (h0 y).symm, subset_rfl,
       fun x hx hxu ↦ ⟨x, ⟨hx, hxu⟩, 1, one_mem _, by rw [Units.val_one, one_smul]⟩⟩
-  have := finite_of_iInf_ker_eq_bot hker
+  have := finite_of_iInf_ker_eq_bot l hker
   by_cases hc : c = 0
   · refine ⟨∅, Set.finite_empty, Set.empty_subset _, fun x _ ⟨u, _, hu⟩ ↦ ?_⟩
     exact absurd (hu.trans (by rw [hc, zero_mul])) u.ne_zero
@@ -287,8 +277,10 @@ theorem exists_finite_forall_exists_eq_smul_of_mul_prod_mem_unit
     refine (Set.pow_mem_unit_iff _ K hE).mp ?_
     have hpow : (s / t) ^ (∑ j, e j) = u / w := by
       ext
-      rw [Units.val_pow_eq_pow_val, Units.val_div_eq_div_val, Units.val_div_eq_div_val, hus, hwz,
-        mul_div_mul_right _ _ hG, div_pow]
+      have := t.ne_zero
+      have := right_ne_zero_of_mul hG
+      simp only [Units.val_pow_eq_pow_val, Units.val_div_eq_div_val, div_pow, hus, hwz]
+      field_simp
     rw [hpow]
     exact div_mem hu hw
   · rw [hrep, hzt, smul_smul, Units.val_div_eq_div_val, div_mul_cancel₀ _ t.ne_zero]
@@ -305,7 +297,8 @@ theorem finite_setOf_mul_prod_eq (S : Finset (HeightOneSpectrum (𝓞 K)))
       c * ∏ j, l j x ^ e j = m}.Finite := by
   classical
   rcases isEmpty_or_nonempty κ with hκ | ⟨⟨j₀⟩⟩
-  · have h0 (x : ι → K) : x = 0 := eq_zero_of_forall_apply_eq_zero hker isEmptyElim
+  · have h0 (x : ι → K) : x = 0 := eq_zero_of_iInf_ker_eq_bot (T := fun j ↦ {l j})
+      (by simpa using hker) (by simp)
     exact Set.Subsingleton.finite fun x _ y _ ↦ (h0 x).trans (h0 y).symm
   -- Enlarge `S` so that `m` is a unit; the solutions are then unit multiples of finitely many.
   obtain ⟨T₀, hT₀⟩ := Subgroup.FG.exists_finset_le_unit (𝓞 K)
