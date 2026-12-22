@@ -37,12 +37,14 @@ module with a finite basis every alternating map is an alternatization
 (`Module.Basis.exists_alternatization_eq`); the general case follows by pulling back along the
 linear map from the free module on the arguments (`AlternatingMap.pairedWedge_compLinearMap`).
 
-Paired wedges with a `0`-form multiply by its value (`AlternatingMap.pairedWedge_zero_left`,
-`AlternatingMap.pairedWedge_zero_right`), as there is a single shuffle when one of the two blocks
-is empty (`Equiv.Perm.subsingleton_modSumCongr`).
+Paired wedges with a `0`-form multiply by its value
+(`AlternatingMap.pairedWedge_fin_zero_left`, `AlternatingMap.pairedWedge_fin_zero_right`), as there
+is a single shuffle when one of the two blocks is empty (`Equiv.Perm.subsingleton_modSumCongr`).
 
 The continuous real counterpart with the same normalization is
-`ContinuousAlternatingMap.pairedWedge`, which divides the full alternatization by `k! l!`.
+`ContinuousAlternatingMap.pairedWedge`, which divides the full alternatization by `k! l!`; its
+underlying alternating map is this paired wedge
+(`ContinuousAlternatingMap.pairedWedge_toAlternatingMap_eq_pairedWedge`).
 
 ## References
 
@@ -101,6 +103,7 @@ theorem pairedWedge_def (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {k l : ℕ} (�
   (rfl)
 
 /-- Pulling back along a linear map commutes with the paired wedge. -/
+@[simp]
 theorem pairedWedge_compLinearMap {E' : Type*} [AddCommMonoid E'] [Module R E']
     (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {k l : ℕ} (φ : E [⋀^Fin k]→ₗ[R] F₁) (ψ : E [⋀^Fin l]→ₗ[R] F₂)
     (h : E' →ₗ[R] E) :
@@ -115,8 +118,8 @@ theorem pairedWedge_compLinearMap {E' : Type*} [AddCommMonoid E'] [Module R E']
   simp [domCoprod.summand_mk'']
 
 /-- The paired wedge with a `0`-form `ψ` pairs the values of `φ` with the value of `ψ`. -/
-theorem pairedWedge_zero_right (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {k : ℕ} (φ : E [⋀^Fin k]→ₗ[R] F₁)
-    (ψ : E [⋀^Fin 0]→ₗ[R] F₂) :
+theorem pairedWedge_fin_zero_right (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {k : ℕ}
+    (φ : E [⋀^Fin k]→ₗ[R] F₁) (ψ : E [⋀^Fin 0]→ₗ[R] F₂) :
     pairedWedge μ φ ψ = (μ.flip (ψ ![])).compAlternatingMap φ := by
   have := Perm.subsingleton_modSumCongr (α := Fin k) (β := Fin 0) (.inr inferInstance)
   ext v
@@ -124,13 +127,13 @@ theorem pairedWedge_zero_right (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {k : �
     domCoprod_apply, _root_.sum_apply]
   refine (congrArg (lift μ) (Fintype.sum_subsingleton _ (Quotient.mk'' 1))).trans ?_
   simp [domCoprod.summand_mk'', Subsingleton.elim (fun _ ↦ _ : Fin 0 → E) ![]]
-  -- `Fin.castAdd 0 : Fin k → Fin (k + 0)` is the identity on values, as `k + 0` reduces to `k`.
+  -- `finSumFinEquiv (Sum.inl i) = Fin.castAdd 0 i` is `i` itself, as `k + 0` reduces to `k`.
   rfl
 
 /-- The paired wedge of a `0`-form `φ` with `ψ` pairs the value of `φ` with the values of `ψ`,
 after identifying `0 + l` with `l`. -/
-theorem pairedWedge_zero_left (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {l : ℕ} (φ : E [⋀^Fin 0]→ₗ[R] F₁)
-    (ψ : E [⋀^Fin l]→ₗ[R] F₂) :
+theorem pairedWedge_fin_zero_left (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {l : ℕ}
+    (φ : E [⋀^Fin 0]→ₗ[R] F₁) (ψ : E [⋀^Fin l]→ₗ[R] F₂) :
     pairedWedge μ φ ψ =
       ((μ (φ ![])).compAlternatingMap ψ).domDomCongr (finCongr (zero_add l).symm) := by
   have := Perm.subsingleton_modSumCongr (α := Fin 0) (β := Fin l) (.inl inferInstance)
@@ -142,23 +145,23 @@ theorem pairedWedge_zero_left (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {l : ℕ
     Function.comp_def]
 
 /-- The interior product of a paired wedge with a `0`-form `ψ` is that of `φ`, wedged with `ψ`. -/
-theorem curryLeft_pairedWedge_zero_right (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {k : ℕ}
+theorem curryLeft_pairedWedge_fin_zero_right (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {k : ℕ}
     (φ : E [⋀^Fin (k + 1)]→ₗ[R] F₁) (ψ : E [⋀^Fin 0]→ₗ[R] F₂) (x : E) :
     (pairedWedge μ φ ψ).curryLeft x = pairedWedge μ (φ.curryLeft x) ψ := by
   ext v
-  simp [pairedWedge_zero_right]
+  simp [pairedWedge_fin_zero_right]
 
 /-- The interior product of a paired wedge of a `0`-form `φ` with `ψ` is `φ` wedged with the
 interior product of `ψ`. -/
-theorem curryLeft_pairedWedge_zero_left (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {l : ℕ}
+theorem curryLeft_pairedWedge_fin_zero_left (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {l : ℕ}
     (φ : E [⋀^Fin 0]→ₗ[R] F₁) (ψ : E [⋀^Fin (l + 1)]→ₗ[R] F₂) (x : E) :
     (pairedWedge μ φ ψ).curryLeft x = pairedWedge μ φ (ψ.curryLeft x) := by
   ext v
-  simp only [pairedWedge_zero_left, curryLeft_apply_apply, domDomCongr_apply,
+  simp only [pairedWedge_fin_zero_left, curryLeft_apply_apply, domDomCongr_apply,
     LinearMap.compAlternatingMap_apply]
   congr 2
   ext i
-  refine Fin.cases ?_ (fun j ↦ ?_) i <;> rfl
+  refine Fin.cases ?_ (fun j ↦ ?_) i <;> simp [Fin.cast_succ_eq]
 
 open MultilinearMap
 
@@ -198,6 +201,8 @@ private theorem curryLeft_pairedWedge_alternatization (μ : F₁ →ₗ[R] F₂ 
     Fin.insertNth_natAdd_apply_castAdd, Fin.insertNth_natAdd_comp_natAdd]
   simp only [_root_.map_sum, map_zsmul, LinearMap.sum_apply, LinearMap.smul_apply,
     Finset.smul_sum, Fin.val_castAdd, Fin.val_natAdd, pow_add, mul_smul]
+  -- The two sides now differ only in reindexing `u` by `Fin.cast` on the left and by `finCongr`
+  -- on the right, along the same equality of degrees; `finCongr_apply` holds by definition.
   rfl
 
 /-- **The interior product is an antiderivation** of the paired wedge:
@@ -223,6 +228,6 @@ theorem curryLeft_pairedWedge (μ : F₁ →ₗ[R] F₂ →ₗ[R] F₃) {k l : �
   have key := congr(($(curryLeft_pairedWedge_alternatization μ f g (e 0))) (Fin.tail e))
   rw [hf, hg, ← pairedWedge_compLinearMap, curryLeft_compLinearMap, curryLeft_compLinearMap,
     curryLeft_compLinearMap, ← pairedWedge_compLinearMap, ← pairedWedge_compLinearMap] at key
-  simpa [he, u, Fin.tail, Function.comp_def] using key
+  simpa [he, u, Fin.tail, Function.comp_def, -pairedWedge_compLinearMap] using key
 
 end AlternatingMap

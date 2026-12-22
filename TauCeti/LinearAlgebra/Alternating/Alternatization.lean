@@ -24,11 +24,10 @@ Inserting `x` as the first argument of the alternatization of `f` gives the alte
 `∑ i, (-1) ^ i • f.curryMid i x`, the signed sum of the insertions of `x` into each argument of `f`
 (`MultilinearMap.curryLeft_alternatization`).
 
-On a module with a finite basis, every alternating map is an alternatization
-(`Module.Basis.exists_alternatization_eq`): ordering the basis, it is the alternatization of the
-multilinear map that agrees with it on increasing families of basis vectors and vanishes on all
-other families of basis vectors. This holds over every commutative semiring, so identities between
-alternating maps that are compatible with pullbacks can be checked on alternatizations.
+On a module with a finite basis, every alternating map is the alternatization of some
+multilinear map (`Module.Basis.exists_alternatization_eq`). This holds over every commutative
+semiring, so identities between alternating maps that are compatible with pullbacks can be checked
+on alternatizations.
 -/
 
 public section
@@ -67,19 +66,20 @@ theorem MultilinearMap.curryLeft_alternatization {n : ℕ} (f : (Fin (n + 1) →
   simp only [domDomCongr_apply]
   have h := TauCeti.sum_sign_smul_cons_comp_eq_sum_insertNth (fun v ↦ f v) x w
   simp only [Function.comp_def] at h
-  rw [show (Matrix.vecCons x w : Fin (n + 1) → M) = Fin.cons x w from rfl, h]
+  rw [Matrix.vecCons, h]
   simp only [_root_.sum_apply, _root_.smul_apply, curryMid_apply_apply, Finset.smul_sum]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun τ _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
   rw [smul_comm]
 
 open MultilinearMap in
-/-- On a module with a finite basis, every alternating map is an alternatization. For a linear
-order on the basis, the multilinear map `f` takes the value of `a` on increasing families of basis
-vectors and vanishes on all other families of basis vectors. -/
+/-- On a module with a finite basis, every alternating map is the alternatization of some
+multilinear map. -/
 theorem Module.Basis.exists_alternatization_eq {ι : Type*} [Finite ι] (b : Module.Basis ι R M)
     {k : ℕ} (a : M [⋀^Fin k]→ₗ[R] N) :
     ∃ f : (Fin k → M) →ₘₗ[R] N, alternatization f = a := by
+  -- Order the basis. The multilinear map takes the value of `a` on increasing families of basis
+  -- vectors and vanishes on all other families of basis vectors.
   classical
   have := Fintype.ofFinite ι
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin ι

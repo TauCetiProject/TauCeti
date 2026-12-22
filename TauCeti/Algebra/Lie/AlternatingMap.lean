@@ -198,17 +198,20 @@ theorem lie_pairedWedge {N₁ N₂ : Type*} [AddCommGroup N₁] [Module R N₁] 
   -- paired wedge and commute with the action up to the action on the inserted argument.
   induction k generalizing l with
   | zero =>
-    simp only [pairedWedge_zero_left, lie_domDomCongr, ← domDomCongr_add]
+    simp only [pairedWedge_fin_zero_left, lie_domDomCongr, ← domDomCongr_add]
     congr 1
     ext v
-    simp [hμ, Matrix.empty_eq]
+    simp only [lie_apply, LinearMap.compAlternatingMap_apply, hμ, Finset.univ_eq_empty,
+      Matrix.empty_eq, Finset.sum_const, Finset.card_empty, zero_nsmul, sub_zero, add_apply,
+      map_sub, map_sum]
     abel
   | succ k ih =>
     induction l with
     | zero =>
-      simp only [pairedWedge_zero_right]
+      simp only [pairedWedge_fin_zero_right]
       ext v
-      simp [hμ]
+      simp only [Nat.add_zero, lie_apply, LinearMap.compAlternatingMap_apply, LinearMap.flip_apply,
+        hμ, Finset.univ_eq_empty, Finset.sum_empty, sub_zero, add_apply, map_sub, map_sum]
       abel
     | succ l ihl =>
       refine curryLeft_injective (LinearMap.ext fun y ↦ ?_)

@@ -22,8 +22,8 @@ checking only that it vanishes when the first two arguments agree. This is how t
 Chevalley–Eilenberg differential, defined degree by degree through its interior products, is
 shown to be alternating. The file also records that alternating maps are determined by their
 interior products (`AlternatingMap.curryLeft_injective`), that interior products anticommute
-(`AlternatingMap.curryLeft_curryLeft_eq_neg`), and that they commute with integer multiples
-(`AlternatingMap.curryLeft_zsmul`) and with identifications of `Fin (n + 1)` with `Fin (m + 1)`
+(`AlternatingMap.curryLeft_curryLeft_eq_neg`), and that they commute with scalar multiples
+(`AlternatingMap.curryLeft_smul'`) and with identifications of `Fin (n + 1)` with `Fin (m + 1)`
 (`AlternatingMap.curryLeft_domDomCongr_finCongr`). If `ι_x f = 0`, then `f` vanishes on every
 family with `x` in some slot (`AlternatingMap.map_eq_zero_of_curryLeft_eq_zero`) and does not see
 the components of its arguments along `x` (`AlternatingMap.map_add_smul_of_curryLeft_eq_zero`):
@@ -281,6 +281,15 @@ theorem curryLeft_domDomCongr_finCongr {m : ℕ} (h : n + 1 = m + 1)
   obtain rfl := Nat.succ_injective h
   rfl
 
+/-- The interior product commutes with multiplication by scalars of any type acting compatibly
+with `R`, such as integers. Mathlib's `AlternatingMap.curryLeft_smul` is the case of scalars in
+`R`. -/
+@[simp]
+theorem curryLeft_smul' {S : Type*} [Monoid S] [DistribMulAction S N] [SMulCommClass R S N]
+    (c : S) (f : M [⋀^Fin n.succ]→ₗ[R] N) :
+    curryLeft (c • f) = c • curryLeft f :=
+  rfl
+
 end CommSemiring
 
 section AddCommGroup
@@ -297,13 +306,6 @@ theorem currySum_neg (f : M [⋀^ι ⊕ κ]→ₗ[R] N) : (-f).currySum = -f.cur
 /-- Currying along the sum commutes with subtraction. -/
 @[simp]
 theorem currySum_sub (f g : M [⋀^ι ⊕ κ]→ₗ[R] N) : (f - g).currySum = f.currySum - g.currySum := by
-  ext x v
-  simp
-
-/-- The interior product commutes with integer multiples. -/
-@[simp]
-theorem curryLeft_zsmul (a : ℤ) (f : M [⋀^Fin n.succ]→ₗ[R] N) :
-    curryLeft (a • f) = a • curryLeft f := by
   ext x v
   simp
 

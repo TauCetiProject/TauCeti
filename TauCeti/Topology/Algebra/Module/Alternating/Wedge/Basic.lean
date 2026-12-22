@@ -14,6 +14,7 @@ public import TauCeti.Data.Fin.Basic
 public import TauCeti.Data.Fin.SuccAbove
 public import TauCeti.Topology.Algebra.Module.Alternating.Basic
 public import TauCeti.Topology.Algebra.Module.Alternating.Curry
+public import TauCeti.LinearAlgebra.Alternating.PairedWedge
 import Mathlib.Tactic.Module
 import TauCeti.GroupTheory.Perm.Inversion
 import TauCeti.GroupTheory.Perm.Basic
@@ -32,8 +33,11 @@ transports a degree equality in the first factor through the wedge
 multiplication by one scalar into multiplication by another, such as a complex-bilinear pairing,
 makes the paired wedge semilinear in the same way, and the paired wedge is natural for coefficient
 maps intertwining two pairings.
-The paired wedge of two alternatizations is the alternatization of the paired product of the
-underlying multilinear maps.
+Its underlying alternating map is the algebraic paired wedge `AlternatingMap.pairedWedge` of the
+underlying alternating maps
+(`ContinuousAlternatingMap.pairedWedge_toAlternatingMap_eq_pairedWedge`), as the factorials cancel
+against the overcounting of the shuffles. Hence the paired wedge of two alternatizations is the
+alternatization of the paired product of the underlying multilinear maps.
 Joint continuity of each pairing is supplied explicitly; no norm is required on the domain or
 coefficients. The output coefficients require only continuity of multiplication by each fixed
 scalar. The flip law assumes this property for the second input coefficient space as well.
@@ -199,6 +203,23 @@ theorem pairedWedge_toAlternatingMap {k l : ℕ} (mu : F₁ →L[ℝ] F₂ →L[
     _root_.smul_apply, MultilinearMap.alternatization_apply,
     MultilinearMap.domDomCongr_apply, ContinuousAlternatingMap.wedgeWithUnalternated_apply]
 
+/-- The underlying alternating map of the paired wedge is the algebraic paired wedge
+`AlternatingMap.pairedWedge` of the underlying alternating maps along the underlying bilinear map
+of `μ`: alternatizing the unalternated pairing counts each shuffle `k! l!` times, which cancels the
+normalization. -/
+theorem pairedWedge_toAlternatingMap_eq_pairedWedge {k l : ℕ} (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
+    (hμ : Continuous (Function.uncurry fun x y ↦ μ x y))
+    (φ : E [⋀^Fin k]→L[ℝ] F₁) (ψ : E [⋀^Fin l]→L[ℝ] F₂) :
+    (pairedWedge μ hμ φ ψ).toAlternatingMap =
+      AlternatingMap.pairedWedge ((ContinuousLinearMap.coeLM ℝ).comp μ.toLinearMap)
+        φ.toAlternatingMap ψ.toAlternatingMap := by
+  rw [pairedWedge_toAlternatingMap, wedgeWithUnalternated_def,
+    LinearMap.compMultilinearMap_alternatization, MultilinearMap.alternatization_domDomCongr,
+    MultilinearMap.domCoprod_alternatization_eq, Fintype.card_fin, Fintype.card_fin,
+    AlternatingMap.domDomCongr_smul, LinearMap.compAlternatingMap_smul,
+    ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, Nat.cast_mul, inv_mul_cancel₀ (by positivity),
+    one_smul, AlternatingMap.pairedWedge_def, pairingLinear]
+
 /-- **The paired wedge of alternatizations is the alternatization of the paired product**: if `φ`
 and `ψ` are the alternatizations of `f` and `g`, then their paired wedge is the alternatization of
 `v ↦ μ (f (v ∘ Fin.castAdd l)) (g (v ∘ Fin.natAdd k))`. The factorials produced by alternatizing
@@ -212,20 +233,8 @@ theorem pairedWedge_toAlternatingMap_of_eq_alternatization {k l : ℕ}
     (pairedWedge μ hμ φ ψ).toAlternatingMap =
       ((pairingLinear μ).compMultilinearMap
         ((f.domCoprod g).domDomCongr finSumFinEquiv)).alternatization := by
-  -- Structural identity: alternatizing the unalternated pairing of two alternatizations
-  -- gives `k! l!` times the alternatization of the paired product.
-  have key : (wedgeWithUnalternated μ φ ψ).alternatization =
-      (k.factorial * l.factorial) • ((pairingLinear μ).compMultilinearMap
-        ((f.domCoprod g).domDomCongr finSumFinEquiv)).alternatization := by
-    rw [wedgeWithUnalternated_def, LinearMap.compMultilinearMap_alternatization,
-      MultilinearMap.alternatization_domDomCongr, MultilinearMap.domCoprod_alternatization_eq,
-      hf, hg, ← MultilinearMap.domCoprod_alternatization,
-      LinearMap.compMultilinearMap_alternatization, MultilinearMap.alternatization_domDomCongr,
-      Fintype.card_fin, Fintype.card_fin, AlternatingMap.domDomCongr_smul,
-      LinearMap.compAlternatingMap_smul]
-  -- Scalar normalization: the `(k! l!)⁻¹` of the paired wedge cancels these factorials.
-  rw [pairedWedge_toAlternatingMap, key, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, Nat.cast_mul,
-    inv_mul_cancel₀ (by positivity), one_smul]
+  rw [pairedWedge_toAlternatingMap_eq_pairedWedge, hf, hg,
+    AlternatingMap.pairedWedge_alternatization, pairingLinear]
 
 /-- Precomposing both inputs of a paired wedge by a continuous linear map is the same as
 precomposing the resulting wedge. -/

@@ -55,6 +55,16 @@ variable {R L M₁ M₂ M₃ : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
   [AddCommGroup M₂] [Module R M₂] [LieRingModule L M₂] [LieModule R L M₂]
   [AddCommGroup M₃] [Module R M₃] [LieRingModule L M₃] [LieModule R L M₃]
 
+/-- The interior product of a sum of the shape of the right-hand side of the graded Leibniz rule,
+a reindexed alternating map plus an integer multiple of another. -/
+private theorem curryLeft_domDomCongr_finCongr_add_zsmul {E N : Type*} [AddCommMonoid E]
+    [Module R E] [AddCommGroup N] [Module R N] {n m : ℕ} (h : n + 1 = m + 1)
+    (f : E [⋀^Fin (n + 1)]→ₗ[R] N) (a : ℤ) (g : E [⋀^Fin (m + 1)]→ₗ[R] N) (x : E) :
+    (f.domDomCongr (finCongr h) + a • g).curryLeft x =
+      (f.curryLeft x).domDomCongr (finCongr (Nat.succ_injective h)) + a • g.curryLeft x := by
+  rw [curryLeft_add, LinearMap.add_apply, curryLeft_domDomCongr_finCongr, curryLeft_smul',
+    LinearMap.smul_apply]
+
 /-- **The graded Leibniz rule** for the cup product of Chevalley–Eilenberg cochains along a pairing
 `μ` on which `L` acts by derivations: `d (φ ∧ ψ) = d φ ∧ ψ + (-1) ^ k • φ ∧ d ψ`, the first term
 reindexed from `k + 1 + l` to `k + l + 1` arguments. -/
@@ -67,23 +77,23 @@ theorem d_pairedWedge (μ : M₁ →ₗ[R] M₂ →ₗ[R] M₃)
   -- Both sides are compared through their interior products `ι_x`, by induction on `k` and then
   -- on `l`: Cartan's formula `ι_x d = L_x - d ι_x` turns `ι_x d (φ ∧ ψ)` into a Lie derivative and
   -- the differential of a paired wedge of lower total degree. In each case the degree in Cartan's
-  -- formula is given explicitly, as the total degree is a successor only up to reduction.
+  -- formula is given explicitly, as the total degree is a successor only up to reduction; for the
+  -- same reason the rewrites are applied in order (`simp only` cannot match the degrees).
   induction k generalizing l with
   | zero =>
     induction l with
     | zero =>
       refine curryLeft_injective (LinearMap.ext fun x ↦ (curryLeft_d_zero _ x).trans ?_)
-      rw [lie_pairedWedge μ x (hμ x), curryLeft_add, LinearMap.add_apply,
-        curryLeft_domDomCongr_finCongr, curryLeft_zsmul, LinearMap.smul_apply,
-        curryLeft_pairedWedge_zero_right, pow_zero, one_smul, curryLeft_pairedWedge_zero_left,
-        curryLeft_d_zero, curryLeft_d_zero, finCongr_refl, domDomCongr_refl]
+      rw [lie_pairedWedge μ x (hμ x), curryLeft_domDomCongr_finCongr_add_zsmul,
+        curryLeft_pairedWedge_fin_zero_right, pow_zero, one_smul,
+        curryLeft_pairedWedge_fin_zero_left, curryLeft_d_zero, curryLeft_d_zero, finCongr_refl,
+        domDomCongr_refl]
     | succ l ihl =>
       refine curryLeft_injective (LinearMap.ext fun x ↦
         (curryLeft_d_succ (n := 0 + l) _ x).trans ?_)
-      rw [curryLeft_pairedWedge_zero_left, ihl, curryLeft_add, LinearMap.add_apply,
-        curryLeft_domDomCongr_finCongr, curryLeft_zsmul, LinearMap.smul_apply,
-        curryLeft_pairedWedge, curryLeft_pairedWedge_zero_left, curryLeft_d_zero, curryLeft_d_succ,
-        lie_pairedWedge μ x (hμ x)]
+      rw [curryLeft_pairedWedge_fin_zero_left, ihl, curryLeft_domDomCongr_finCongr_add_zsmul,
+        curryLeft_pairedWedge, curryLeft_pairedWedge_fin_zero_left, curryLeft_d_zero,
+        curryLeft_d_succ, lie_pairedWedge μ x (hμ x)]
       simp only [domDomCongr_add, domDomCongr_finCongr_domDomCongr_finCongr, finCongr_refl,
         domDomCongr_refl, domDomCongr_neg, map_sub, pow_zero, one_smul, zero_add, pow_one,
         neg_smul]
@@ -93,9 +103,8 @@ theorem d_pairedWedge (μ : M₁ →ₗ[R] M₂ →ₗ[R] M₃)
     | zero =>
       refine curryLeft_injective (LinearMap.ext fun x ↦
         (curryLeft_d_succ (n := k + 0) _ x).trans ?_)
-      rw [curryLeft_pairedWedge_zero_right, ih, curryLeft_add, LinearMap.add_apply,
-        curryLeft_domDomCongr_finCongr, curryLeft_zsmul, LinearMap.smul_apply,
-        curryLeft_pairedWedge, curryLeft_pairedWedge_zero_right, curryLeft_d_zero,
+      rw [curryLeft_pairedWedge_fin_zero_right, ih, curryLeft_domDomCongr_finCongr_add_zsmul,
+        curryLeft_pairedWedge, curryLeft_pairedWedge_fin_zero_right, curryLeft_d_zero,
         curryLeft_d_succ, lie_pairedWedge μ x (hμ x)]
       simp only [domDomCongr_sub, map_sub, LinearMap.sub_apply, smul_add, smul_smul, ← pow_add,
         finCongr_refl, domDomCongr_refl]
@@ -105,9 +114,8 @@ theorem d_pairedWedge (μ : M₁ →ₗ[R] M₂ →ₗ[R] M₃)
       refine curryLeft_injective (LinearMap.ext fun x ↦
         (curryLeft_d_succ (n := k + 1 + l) _ x).trans ?_)
       rw [curryLeft_pairedWedge, map_add, map_zsmul, d_domDomCongr_finCongr, ih, ihl,
-        curryLeft_add, LinearMap.add_apply, curryLeft_domDomCongr_finCongr, curryLeft_zsmul,
-        LinearMap.smul_apply, curryLeft_pairedWedge, curryLeft_pairedWedge, curryLeft_d_succ,
-        curryLeft_d_succ, lie_pairedWedge μ x (hμ x)]
+        curryLeft_domDomCongr_finCongr_add_zsmul, curryLeft_pairedWedge, curryLeft_pairedWedge,
+        curryLeft_d_succ, curryLeft_d_succ, lie_pairedWedge μ x (hμ x)]
       simp only [domDomCongr_add, domDomCongr_smul, domDomCongr_finCongr_domDomCongr_finCongr,
         domDomCongr_sub, map_sub, LinearMap.sub_apply, smul_add, smul_sub, smul_smul, ← pow_add,
         finCongr_refl, domDomCongr_refl]
@@ -123,7 +131,8 @@ theorem d_pairedWedge_eq_zero (μ : M₁ →ₗ[R] M₂ →ₗ[R] M₃)
     d R L M₃ (k + l) (pairedWedge μ φ ψ) = 0 := by
   simp [d_pairedWedge μ hμ, hφ, hψ]
 
-/-- If `ψ` is a cocycle, the coboundary of `α ∧ ψ` is the cup product `d α ∧ ψ`. -/
+/-- If `ψ` is a cocycle, the coboundary of `α ∧ ψ` is the cup product `d α ∧ ψ`, reindexed from
+`k + 1 + l` to `k + l + 1` arguments. -/
 theorem d_pairedWedge_of_d_right_eq_zero (μ : M₁ →ₗ[R] M₂ →ₗ[R] M₃)
     (hμ : ∀ (x : L) m n, ⁅x, μ m n⁆ = μ ⁅x, m⁆ n + μ m ⁅x, n⁆) {k l : ℕ}
     (α : L [⋀^Fin k]→ₗ[R] M₁) {ψ : L [⋀^Fin l]→ₗ[R] M₂} (hψ : d R L M₂ l ψ = 0) :
