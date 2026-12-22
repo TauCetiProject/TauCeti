@@ -51,8 +51,8 @@ kernel bounds the sum over `(j, l, k)` by `C' ‖a‖₂ ‖b‖₂ = C' ‖u‖
 ## Main declarations
 
 * `TauCeti.HomogeneousBesovSpace.smulL`: the product as a continuous bilinear map.
-  `TauCeti.HomogeneousBesovSpace.toDistr_smulL` and `TauCeti.HomogeneousBesovSpace.inclusion_smulL`:
-  it does not depend on the fine index `q`.
+  `TauCeti.HomogeneousBesovSpace.toDistr_smulL_eq_toDistr_smulL` and
+  `TauCeti.HomogeneousBesovSpace.inclusion_smulL`: it does not depend on the fine index `q`.
 * `TauCeti.HomogeneousBesovSpace.hasSum_smulL` and `TauCeti.HomogeneousBesovSpace.smulL_eq_iff`: the
   product is the sum of the double series, and is characterised by it.
 * `TauCeti.HomogeneousBesovSpace.tendsto_sum_block_smul_sum_block`: it is the limit of the products
@@ -538,7 +538,7 @@ theorem smulL_eq_iff {q : ℝ≥0∞} [Fact (1 ≤ q)] {u : HomogeneousBesovSpac
 
 /-- The product does not depend on the fine index: its distribution is the same in
 `\dot B^s_{2,q}` for every `1 ≤ q ≤ ∞`. -/
-theorem toDistr_smulL (q q' : ℝ≥0∞) [Fact (1 ≤ q)] [Fact (1 ≤ q')]
+theorem toDistr_smulL_eq_toDistr_smulL (q q' : ℝ≥0∞) [Fact (1 ≤ q)] [Fact (1 ≤ q')]
     (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2) :
     (smulL hs h₁ h₂ h₀ q u v).toDistr = (smulL hs h₁ h₂ h₀ q' u v).toDistr :=
   (hasSum_smulL hs h₁ h₂ h₀ q u v).unique (hasSum_smulL hs h₁ h₂ h₀ q' u v)
@@ -549,7 +549,7 @@ theorem toDistr_smulL (q q' : ℝ≥0∞) [Fact (1 ≤ q)] [Fact (1 ≤ q')]
 theorem inclusion_smulL {q q' : ℝ≥0∞} [Fact (1 ≤ q)] [Fact (1 ≤ q')] (hq : q ≤ q')
     (u : HomogeneousBesovSpace ℂ φ s₁ 2 2) (v : HomogeneousBesovSpace F φ s₂ 2 2) :
     inclusion F φ s 2 hq (smulL hs h₁ h₂ h₀ q u v) = smulL hs h₁ h₂ h₀ q' u v :=
-  ext ((toDistr_inclusion hq _).trans (toDistr_smulL hs h₁ h₂ h₀ q q' u v))
+  ext ((toDistr_inclusion hq _).trans (toDistr_smulL_eq_toDistr_smulL hs h₁ h₂ h₀ q q' u v))
 
 /-- **The product is the limit of the products of the annular Fourier truncations** of `u` and `v`:
 `(∑_{-M < j ≤ M} Pⱼ u) (∑_{-M < l ≤ M} Pₗ v) → u v` in the tempered distributions. -/
