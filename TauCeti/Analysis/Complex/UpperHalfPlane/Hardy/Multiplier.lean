@@ -12,6 +12,8 @@ import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.MeasureTheory.Function.LpSeminorm.Monotonicity
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
+import TauCeti.MeasureTheory.Function.Lp.Translation
 
 /-!
 # Linear operations and bounded multipliers on Hardy spaces of the upper half-plane
@@ -32,6 +34,8 @@ addition and subtraction (for every `p`, by the quasi-triangle inequality with M
   `G` and `F` are continuous on `ℂ₊` and `|G| ≤ C` there.
 * `TauCeti.MemUpperHalfPlaneHardy.bdd_mul`: `G F ∈ H^p(ℂ₊)` for `F ∈ H^p(ℂ₊)` and `G`
   holomorphic and bounded on `ℂ₊`.
+* `TauCeti.MemUpperHalfPlaneHardy.of_norm_mul_sub_le`: a holomorphic function on `ℂ₊` that is
+  `O(1 / |z - a|)`, for some `a` in the lower half-plane, is in `H²(ℂ₊)`.
 -/
 
 public section
@@ -39,7 +43,7 @@ public section
 noncomputable section
 
 open Complex MeasureTheory Filter Set
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Real
 open UpperHalfPlane (upperHalfPlaneSet)
 
 namespace TauCeti
@@ -137,6 +141,17 @@ theorem MemUpperHalfPlaneHardy.sub (hF : MemUpperHalfPlaneHardy p F)
     (hG : MemUpperHalfPlaneHardy p G) : MemUpperHalfPlaneHardy p (F - G) := by
   simpa only [sub_eq_add_neg] using hF.add hG.neg
 
+/-- `H^p(ℂ₊)` is invariant under real translations. -/
+theorem MemUpperHalfPlaneHardy.comp_add_ofReal (hF : MemUpperHalfPlaneHardy p F) (a : ℝ) :
+    MemUpperHalfPlaneHardy p fun z ↦ F (z + a) := by
+  refine .of_eLpNorm_le (hF.differentiableOn.comp (differentiable_id.add_const _).differentiableOn
+    fun z hz ↦ by simpa [upperHalfPlaneSet] using hz) hF.upperHalfPlaneHardyNorm_lt_top
+    fun y hy ↦ ?_
+  have h := eLpNorm_comp_add_right (mu := volume) (p := p) (fun x : ℝ ↦ F (x + y * I)) a
+  simp only [ofReal_add] at h
+  simp_rw [add_right_comm _ (y * I : ℂ) (a : ℂ), h]
+  exact eLpNorm_le_upperHalfPlaneHardyNorm p hy
+
 /-- **Bounded multipliers**: the product of a function in `H^p(ℂ₊)` with a function holomorphic
 and bounded on the upper half-plane is in `H^p(ℂ₊)`. -/
 theorem MemUpperHalfPlaneHardy.bdd_mul (hF : MemUpperHalfPlaneHardy p F)
@@ -145,5 +160,41 @@ theorem MemUpperHalfPlaneHardy.bdd_mul (hF : MemUpperHalfPlaneHardy p F)
   (memUpperHalfPlaneHardy_iff _ _).2 ⟨hG.mul hF.differentiableOn,
     (upperHalfPlaneHardyNorm_mul_le hG.continuousOn hF.differentiableOn.continuousOn hGC).trans_lt
     (ENNReal.mul_lt_top ENNReal.coe_lt_top hF.upperHalfPlaneHardyNorm_lt_top)⟩
+
+/-- For `a` in the lower half-plane, the Cauchy kernel `z ↦ 1 / (z - a)` is in `H²(ℂ₊)`. -/
+theorem memUpperHalfPlaneHardy_two_inv_sub {a : ℂ} (ha : a.im < 0) :
+    MemUpperHalfPlaneHardy 2 fun z ↦ (z - a)⁻¹ := by
+  refine .of_eLpNorm_le (C := ENNReal.ofReal √(π / |a.im|)) (fun z hz ↦ ?_)
+    ENNReal.ofReal_lt_top fun y hy ↦ ?_
+  · have : z - a ≠ 0 := fun h ↦ by
+      have h1 := congrArg im h
+      have h2 : 0 < z.im := hz
+      simp only [sub_im, zero_im] at h1
+      linarith
+    exact ((differentiableAt_id.sub_const a).inv this).differentiableWithinAt
+  · have him : (a - y * I).im = a.im - y := by simp
+    have h := eLpNorm_inv_ofReal_sub (w := a - y * I) (by rw [him]; linarith)
+    simp_rw [sub_sub_eq_add_sub] at h
+    rw [h, him, abs_of_neg ha, abs_of_neg (by linarith)]
+    refine ENNReal.ofReal_le_ofReal (Real.sqrt_le_sqrt ?_)
+    exact div_le_div_of_nonneg_left Real.pi_pos.le (by linarith) (by linarith)
+
+/-- **A decay criterion for `H²(ℂ₊)`**: a function `F` holomorphic on `ℂ₊` with `|F(z) (z - a)| ≤ C`
+there, for some `a` in the lower half-plane, is in `H²(ℂ₊)`. -/
+theorem MemUpperHalfPlaneHardy.of_norm_mul_sub_le {a : ℂ} (ha : a.im < 0) {C : ℝ}
+    (hF : DifferentiableOn ℂ F upperHalfPlaneSet)
+    (hC : ∀ z ∈ upperHalfPlaneSet, ‖F z * (z - a)‖ ≤ C) : MemUpperHalfPlaneHardy 2 F := by
+  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC I (by simp [upperHalfPlaneSet]))
+  refine ((memUpperHalfPlaneHardy_two_inv_sub ha).bdd_mul (G := fun z ↦ F z * (z - a))
+    (C := C.toNNReal) (hF.mul (differentiableOn_id.sub_const a)) fun z hz ↦ ?_).congr
+      fun z hz ↦ ?_
+  · rw [Real.coe_toNNReal _ hC0]
+    exact hC z hz
+  · have : z - a ≠ 0 := fun h ↦ by
+      have h1 := congrArg im h
+      have h2 : 0 < z.im := hz
+      simp only [sub_im, zero_im] at h1
+      linarith
+    simp [mul_assoc, mul_inv_cancel₀ this]
 
 end TauCeti

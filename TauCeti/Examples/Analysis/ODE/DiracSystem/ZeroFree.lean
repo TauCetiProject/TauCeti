@@ -14,9 +14,6 @@ public import TauCeti.Analysis.ODE.DiracSystem.ZeroFree
   (`TauCeti.Examples.HermiteBiehler.isHermiteBiehler_add_I`), while `z - i` is not
   (`TauCeti.Examples.HermiteBiehler.not_isHermiteBiehler_sub_I`): on the upper half-plane
   `|z + i| > |z - i|`, so the inequality points the wrong way for `z - i`.
-* **The free Hermite–Biehler function.** `e^{-itz}` is Hermite–Biehler exactly when `t > 0`
-  (`TauCeti.Examples.HermiteBiehler.isHermiteBiehler_cexp_iff`): at `z = x + iy`,
-  `|e^{-itz}| = e^{ty}` and `|e^{-it conj z}| = e^{-ty}`.
 * **Time `0`.** At `t = 0` the fundamental matrix is the identity, so `E(0, ·) = 1` and the
   Dirichlet function `F(0, ·) = -i` are constant, and a constant has `|H#| = |H|`
   (`TauCeti.not_isHermiteBiehler_const`): the hypothesis
@@ -40,23 +37,6 @@ theorem isHermiteBiehler_add_I : IsHermiteBiehler fun z ↦ z + I := by
 /-- `z - i` is not Hermite–Biehler: at `z = i`, `|conj i - i| = 2 > 0 = |i - i|`. -/
 theorem not_isHermiteBiehler_sub_I : ¬ IsHermiteBiehler fun z ↦ z - I := fun h ↦
   h.ne_zero (z := I) (by simp) (sub_self I)
-
-/-- `e^{-itz}` is Hermite–Biehler exactly when `t > 0`. -/
-theorem isHermiteBiehler_cexp_iff (t : ℝ) :
-    (IsHermiteBiehler fun z ↦ exp (-I * t * z)) ↔ 0 < t := by
-  have hn (z : ℂ) : ‖exp (-I * t * z)‖ = Real.exp (t * z.im) := by
-    rw [norm_exp]
-    congr 1
-    simp
-  constructor
-  · intro h
-    have := h.norm_lt (z := I) (by simp)
-    simp only [hn, conj_I, neg_im, I_im] at this
-    nlinarith [Real.exp_lt_exp.1 this]
-  · intro ht
-    refine isHermiteBiehler_iff.2 ⟨by fun_prop, fun z hz ↦ ?_⟩
-    simp only [hn, conj_im]
-    exact Real.exp_lt_exp.2 (by nlinarith)
 
 /-- At `t = 0` neither `E(0, ·) = 1` nor `F(0, ·) = -i` is Hermite–Biehler. -/
 theorem not_isHermiteBiehler_diracFundamentalMatrix_zero (q : ℝ → ℂ) (j : Fin 2) :
