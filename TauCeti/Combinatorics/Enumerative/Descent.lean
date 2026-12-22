@@ -33,7 +33,8 @@ the two (`TauCeti.comaj_descentSet_toDual_comp_rev`).
 
 ## Main results
 
-* `TauCeti.mem_descentSet`, `TauCeti.mem_descentSet_iff_lt`: membership in the descent set.
+* `TauCeti.mem_descentSet`, `TauCeti.mem_descentSet_iff_lt`,
+  `TauCeti.mem_descentSet_iff_succ_lt`: membership in the descent set.
 * `StrictMono.descentSet_comp`: relabelling the letters along a strictly monotone map preserves the
   descent set.
 * `TauCeti.lt_of_mem_descentSet`: a descent `i` satisfies `i + 1 < n`.
@@ -80,6 +81,12 @@ theorem mem_descentSet_iff_lt {n : ℕ} {u : Fin n → L} {i j : Fin n} (hij : (
   have hj : (⟨i + 1, hij ▸ j.isLt⟩ : Fin n) = j := Fin.ext hij.symm
   rw [mem_descentSet]
   exact ⟨fun ⟨_, h⟩ => by rwa [hj, Fin.eta] at h, fun h => ⟨hij ▸ j.isLt, by rwa [hj, Fin.eta]⟩⟩
+
+/-- The descents of a word `u` of length `k + 1` are the steps from `i.castSucc` to `i.succ` at
+which `u` decreases. -/
+theorem mem_descentSet_iff_succ_lt {k : ℕ} {u : Fin (k + 1) → L} {i : Fin k} :
+    (i : ℕ) ∈ descentSet u ↔ u i.succ < u i.castSucc :=
+  mem_descentSet_iff_lt (i := i.castSucc) (j := i.succ) (by simp)
 
 /-- Relabelling the letters along a strictly monotone map `f` preserves the descent set of a
 word. -/
