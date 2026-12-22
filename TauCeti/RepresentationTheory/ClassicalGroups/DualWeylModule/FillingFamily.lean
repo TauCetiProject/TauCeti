@@ -17,12 +17,13 @@ import TauCeti.LinearAlgebra.Basis.Basic
 /-!
 # Families of fillings whose bideterminants form a basis
 
-Let `μ` be a Young diagram with at most `n` rows and `x` the `N × n` matrix of variables. A family
-`I : ι → filling` of fillings of `μ` by the rows of `x` is a **bideterminant basis family**
-(`TauCeti.DualWeylModule.IsBideterminantBasis`) if the bideterminants of the `I x` are linearly
-independent over `ℤ` and span the dual Weyl lattice `∇_ℤ(μ)`. The semistandard tableaux are such
-a family (`TauCeti.DualWeylModule.isBideterminantBasis_ssytFilling`). This file shows that the
-basis property, the character and the weight multiplicities do not depend on the family used.
+Let `μ` be a Young diagram with at most `n` rows. A family `I : ι → filling` of fillings of `μ`
+by the rows of the `N × n` matrix of variables is a **bideterminant basis family**
+(`TauCeti.DualWeylModule.IsBideterminantBasis`) if the bideterminants of the fillings `I k`,
+for `k : ι`, are linearly independent over `ℤ` and span the dual Weyl lattice `∇_ℤ(μ)`. The
+semistandard tableaux are such a family
+(`TauCeti.DualWeylModule.isBideterminantBasis_ssytFilling`). This file shows that the basis
+property, the character and the weight multiplicities do not depend on the family used.
 
 * Over every commutative ring `R` the bideterminants of a bideterminant basis family form an
   `R`-basis of `∇_R(μ)` (`TauCeti.DualWeylModule.IsBideterminantBasis.basis`): this is the base
@@ -73,8 +74,8 @@ variable {N n : ℕ} {μ : YoungDiagram}
 /-! ### Bideterminant basis families -/
 
 /-- A family `I : ι → filling` of fillings of the Young diagram `μ` by the rows of the `N × n`
-matrix of variables is a **bideterminant basis family** if the bideterminants of the `I x` are
-linearly independent over `ℤ` and span the dual Weyl lattice `∇_ℤ(μ)`. By
+matrix of variables is a **bideterminant basis family** if the bideterminants of the fillings
+`I k`, for `k : ι`, are linearly independent over `ℤ` and span the dual Weyl lattice `∇_ℤ(μ)`. By
 `TauCeti.DualWeylModule.isBideterminantBasis_iff_forall` this is the same as asking for this over
 every commutative ring. -/
 def IsBideterminantBasis (hμ : μ.colLen 0 ≤ n) {ι : Type*}
@@ -109,8 +110,8 @@ private noncomputable def intBasis (h : IsBideterminantBasis hμ I) :
   Module.Basis.ofSpanEq h.1 h.2
 
 /-- **A bideterminant basis family gives a basis over every commutative ring**: over a
-commutative ring `R`, the bideterminants of the `I x` form an `R`-basis of the dual Weyl module
-`∇_R(μ)`, the base change of the `ℤ`-basis of `∇_ℤ(μ)`. -/
+commutative ring `R`, the bideterminants of the fillings `I k`, for `k : ι`, form an `R`-basis
+of the dual Weyl module `∇_R(μ)`, the base change of the `ℤ`-basis of `∇_ℤ(μ)`. -/
 noncomputable def basis (h : IsBideterminantBasis hμ I) (R : Type*) [CommRing R] :
     Module.Basis ι R (dualWeylModule R N fun s : Fin n => μ.rowLen s) :=
   (isBaseChange_baseChangeMap ℤ R N hμ).basis h.intBasis
@@ -138,13 +139,14 @@ theorem span_eq (h : IsBideterminantBasis hμ I) (R : Type*) [CommRing R] :
 
 /-- A bideterminant basis family is indexed by a set in bijection with the semistandard
 tableaux. -/
-noncomputable def equivBoundedSSYT (h : IsBideterminantBasis hμ I) : ι ≃ BoundedSSYT N μ :=
-  h.intBasis.indexEquiv (standardBasis ℤ N hμ)
+theorem nonempty_equivBoundedSSYT (h : IsBideterminantBasis hμ I) :
+    Nonempty (ι ≃ BoundedSSYT N μ) :=
+  ⟨h.intBasis.indexEquiv (standardBasis ℤ N hμ)⟩
 
 /-- A bideterminant basis family has as many members as there are semistandard tableaux. -/
 theorem card_eq [Fintype ι] (h : IsBideterminantBasis hμ I) :
     Fintype.card ι = Fintype.card (BoundedSSYT N μ) :=
-  Fintype.card_congr h.equivBoundedSSYT
+  Fintype.card_congr h.nonempty_equivBoundedSSYT.some
 
 /-- Over every commutative ring, the bideterminants of a bideterminant basis family `I'` are the
 combinations of those of `I` with the integer transition matrix. -/
