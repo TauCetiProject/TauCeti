@@ -7,8 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Sites.AffineEtale
 public import TauCeti.Algebra.Homology.DerivedCategory.Bounded.Functor
+public import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
+public import TauCeti.Algebra.Homology.DerivedCategory.Heart
 public import TauCeti.Algebra.Homology.DerivedCategory.HomologyIn.Bounded
-public import TauCeti.Algebra.Homology.ModelCategory.KInjective.Resolution
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Constructible.ExtensionByZero
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Constructible.Extensions
 public import TauCeti.AlgebraicGeometry.Sites.Etale.Constructible.Kernels
@@ -39,7 +40,7 @@ constructible sheaves.
   sheaves. A sheaf placed in one degree is lisse exactly when it is finite lisse
   (`AlgebraicGeometry.Scheme.isLisse_singleFunctor_obj_iff`).
 * `AlgebraicGeometry.Scheme.heartBoundedConstructible`: constructible sheaves are the heart of
-  `Dᵇ_c(X, Λ)`.
+  `Dᵇ_c(X, Λ)`, included in degree `0` (`AlgebraicGeometry.Scheme.ιHeart_boundedConstructible`).
 * `AlgebraicGeometry.Scheme.truncLEBoundedConstructibleIso`,
   `AlgebraicGeometry.Scheme.truncGEBoundedConstructibleIso`: truncations in `Dᵇ_c(X, Λ)` are
   truncations in `D(X, Λ)`.
@@ -52,8 +53,9 @@ constructible sheaves.
 * `AlgebraicGeometry.Scheme.boundedConstructible_smallEtalePullback` and
   `AlgebraicGeometry.Scheme.boundedConstructible_smallEtaleExtensionByZero`: `Dᵇ_c` is preserved by
   inverse images and by extension by zero along quasi-compact open immersions.
-* `AlgebraicGeometry.Scheme.boundedConstructible_Spec_iff`: over a separably closed field,
-  `Dᵇ_c` consists of the bounded complexes whose cohomology sheaves have finitely generated stalks.
+* `AlgebraicGeometry.Scheme.boundedConstructible_iff_finite_etaleStalk`: over a base covered by one
+  étale geometric point, for instance the spectrum of a separably closed field, `Dᵇ_c` consists of
+  the bounded complexes whose cohomology sheaves have finitely generated stalks.
 * `AlgebraicGeometry.Scheme.homologyIn_constructibleSheaf_sigma_shift` and
   `AlgebraicGeometry.Scheme.not_boundedConstructible_sigma_shift`: `⨁_{n ≥ 0} Λ⟦n⟧` has
   constructible cohomology sheaves, but is not in `Dᵇ_c` if `X` is nonempty and `Λ` nonzero.
@@ -106,6 +108,10 @@ instance isClosedUnderIsomorphisms_boundedConstructible :
 
 instance isClosedUnderIsomorphisms_isLisse : (X.isLisse Λ).IsClosedUnderIsomorphisms :=
   inferInstanceAs (homologyIn _).IsClosedUnderIsomorphisms
+
+instance isStableUnderShift_boundedConstructible :
+    (X.boundedConstructible Λ).IsStableUnderShift ℤ :=
+  inferInstanceAs ((TStructure.t.bounded ⊓ homologyIn _).IsStableUnderShift ℤ)
 
 instance isStableUnderShift_isLisse : (X.isLisse Λ).IsStableUnderShift ℤ :=
   inferInstanceAs ((homologyIn _).IsStableUnderShift ℤ)
@@ -165,11 +171,19 @@ section Heart
 variable (X Λ) [IsNoetherianRing Λ]
 
 /-- **The heart of `Dᵇ_c(X, Λ)` is the category of constructible sheaves.** The inclusion places a
-constructible sheaf in degree `0`. -/
+constructible sheaf in degree `0`: see `ιHeart_boundedConstructible`. -/
 noncomputable instance heartBoundedConstructible :
     ((X.boundedConstructible Λ).tStructure TStructure.t).Heart
       (X.constructibleSheaf Λ).FullSubcategory :=
   heartOfSingleFunctor _ _ fun F ↦ boundedConstructible_singleFunctor_obj_iff F 0
+
+/-- The inclusion of the heart of `Dᵇ_c(X, Λ)` places a constructible sheaf in degree `0`. -/
+@[simp]
+lemma ιHeart_boundedConstructible :
+    ((X.boundedConstructible Λ).tStructure TStructure.t).ιHeart
+        (H := (X.constructibleSheaf Λ).FullSubcategory) ⋙ (X.boundedConstructible Λ).ι =
+      (X.constructibleSheaf Λ).ι ⋙ singleFunctor _ 0 :=
+  ιHeart_heartOfSingleFunctor _ _ _
 
 /-- **Truncations in `Dᵇ_c(X, Λ)` are truncations in `D(X, Λ)`**, for `τ^{≤ n}`. The isomorphism is
 compatible with the maps to the identity by
@@ -221,12 +235,6 @@ end Functoriality
 
 section Examples
 
-/-- A Grothendieck abelian category has exact countable coproducts. -/
-private theorem hasExactColimitsOfShape_discrete_nat (C : Type*) [Category* C] [Abelian C]
-    [IsGrothendieckAbelian.{u} C] :
-    ∃ _ : HasColimitsOfShape (Discrete ℕ) C, HasExactColimitsOfShape (Discrete ℕ) C :=
-  ⟨inferInstance, inferInstance⟩
-
 /-- The shifts `M⟦n⟧` of the constant sheaf on a finitely generated `Λ`-module are lisse, for
 instance `Λ⟦3⟧`. -/
 theorem isLisse_shift_constantSheaf (M : ModuleCat.{u} Λ) [Module.Finite Λ M] (n : ℤ) :
@@ -235,30 +243,18 @@ theorem isLisse_shift_constantSheaf (M : ModuleCat.{u} Λ) [Module.Finite Λ M] 
   (X.isLisse Λ).le_shift n _
     ((isLisse_singleFunctor_obj_iff _ 0).2 (Sheaf.isFiniteLisse_constantSheaf M))
 
-/-- `D(X, Λ)` has countable coproducts, as the derived category of a Grothendieck abelian
-category. -/
-instance hasColimitsOfShape_discrete_nat_derivedCategory : HasColimitsOfShape (Discrete ℕ)
-    (DerivedCategory (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))) :=
-  have := (hasExactColimitsOfShape_discrete_nat
-    (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))).choose
-  inferInstance
-
 /-- For a finitely generated `Λ`-module `M`, for instance `Λ` itself, the cohomology sheaves of
 `⨁_{n ≥ 0} M⟦n⟧` are constructible. -/
 theorem homologyIn_constructibleSheaf_sigma_shift (M : ModuleCat.{u} Λ) [Module.Finite Λ M] :
     homologyIn (X.constructibleSheaf Λ) (∐ fun n : ℕ ↦ ((singleFunctor _ 0).obj
-      ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj M))⟦(n : ℤ)⟧) := by
-  obtain ⟨_, _⟩ := hasExactColimitsOfShape_discrete_nat
-    (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))
-  exact homologyIn_sigma_shift_singleFunctor (constructibleSheaf_constantSheaf M)
+      ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj M))⟦(n : ℤ)⟧) :=
+  homologyIn_sigma_shift_singleFunctor (constructibleSheaf_constantSheaf M)
 
 /-- `⨁_{n ≥ 0} M⟦n⟧` is not in `Dᵇ_c(X, Λ)` for a nonzero module `M` on a nonempty scheme `X`:
 it is not bounded. -/
 theorem not_boundedConstructible_sigma_shift [Nonempty X] (M : ModuleCat.{u} Λ) [Nontrivial M] :
     ¬ X.boundedConstructible Λ (∐ fun n : ℕ ↦ ((singleFunctor _ 0).obj
       ((constantSheaf (smallEtaleTopology X) (ModuleCat.{u} Λ)).obj M))⟦(n : ℤ)⟧) := by
-  obtain ⟨_, _⟩ := hasExactColimitsOfShape_discrete_nat
-    (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))
   refine fun h ↦ not_bounded_sigma_shift_singleFunctor (fun hM ↦ not_subsingleton M ?_)
     (boundedConstructible_iff.1 h).1
   -- the stalk of the constant sheaf at a geometric point is `M`
@@ -268,21 +264,15 @@ theorem not_boundedConstructible_sigma_shift [Nonempty X] (M : ModuleCat.{u} Λ)
 
 end Examples
 
-section SepClosed
-
-variable {Ω : Type u} [Field Ω] [IsSepClosed Ω]
-  [HasDerivedCategory.{w} (Sheaf (smallEtaleTopology (Spec (.of Ω))) (ModuleCat.{u} Λ))]
-
-/-- **`Dᵇ_c` of a geometric point.** Over a separably closed field, an object of the derived
-category of étale sheaves of `Λ`-modules is in `Dᵇ_c` if and only if it is bounded and the stalks of
-its cohomology sheaves are finitely generated. -/
-theorem boundedConstructible_Spec_iff
-    {K : DerivedCategory (Sheaf (smallEtaleTopology (Spec (.of Ω))) (ModuleCat.{u} Λ))} :
-    (Spec (.of Ω)).boundedConstructible Λ K ↔ TStructure.t.bounded K ∧
-      ∀ n : ℤ, Module.Finite Λ ((etaleStalk Λ (𝟙 _)).obj ((homologyFunctor _ n).obj K)) :=
+/-- **`Dᵇ_c` over a base covered by one geometric point.** Let `s : Spec Ω ⟶ X` be a surjective
+étale geometric point, for instance the identity of `Spec Ω`. An object of `D(X, Λ)` is in `Dᵇ_c` if
+and only if it is bounded and the stalks at `s` of its cohomology sheaves are finitely
+generated. -/
+theorem boundedConstructible_iff_finite_etaleStalk {Ω : Type u} [Field Ω] [IsSepClosed Ω]
+    (s : Spec (.of Ω) ⟶ X) [Etale s] [Surjective s] :
+    X.boundedConstructible Λ K ↔ TStructure.t.bounded K ∧
+      ∀ n : ℤ, Module.Finite Λ ((etaleStalk Λ s).obj ((homologyFunctor _ n).obj K)) :=
   boundedConstructible_iff.trans <| and_congr_right fun _ ↦
-    forall_congr' fun _ ↦ constructibleSheaf_Spec_iff_finite_etaleStalk
-
-end SepClosed
+    forall_congr' fun _ ↦ constructibleSheaf_iff_finite_etaleStalk s
 
 end AlgebraicGeometry.Scheme

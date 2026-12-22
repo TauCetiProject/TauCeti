@@ -41,7 +41,8 @@ quasi-separated open:
 * `AlgebraicGeometry.Scheme.ConstructibleStratification.Factors` and
   `AlgebraicGeometry.Scheme.ConstructibleStratification.Refines`: a morphism factoring through a
   stratum, and a stratification each of whose strata factors through a stratum of another one;
-  `restrict_refines` says that restriction refines.
+  `restrict_refines` says that restriction refines, and `factors_of_mem` that a morphism from the
+  spectrum of a field to a point of `U` factors through a stratum.
 * `AlgebraicGeometry.Scheme.ConstructibleStratification.exists_of_iSup_eq`: stratifications of the
   members of a finite cover of `U` by retrocompact opens glue to a stratification of `U` each of
   whose strata factors through a stratum of one of the given stratifications.
@@ -225,6 +226,22 @@ variable {S} in
 lemma factors_iff {Z : Scheme.{u}} {g : Z ⟶ X} :
     S.Factors g ↔ ∃ (i : S.ι) (h : Z ⟶ S.Z i), h ≫ S.f i = g :=
   Iff.rfl
+
+/-- A morphism from the spectrum of a field whose image lies in `U` factors through a stratum of any
+constructible stratification of `U`. -/
+theorem factors_of_mem {K : Type u} [Field K] (s : Spec (.of K) ⟶ X) (hs : s default ∈ U) :
+    S.Factors s := by
+  obtain ⟨i, hi⟩ := S.exists_mem_range_iff.2 hs
+  -- The base change of the stratum to `Spec K` is a surjective immersion, so an isomorphism.
+  have hsurj : Function.Surjective (Limits.pullback.snd (S.f i) s) := by
+    rw [← Set.range_eq_univ, Scheme.Pullback.range_snd]
+    exact Set.eq_univ_of_forall fun x ↦ Subsingleton.elim default x ▸ hi
+  have : Surjective (Limits.pullback.snd (S.f i) s) := ⟨hsurj⟩
+  have : IsClosedImmersion (Limits.pullback.snd (S.f i) s) :=
+    .of_isPreimmersion _ (isClosed_discrete _)
+  have : IsIso (Limits.pullback.snd (S.f i) s) := isIso_of_isClosedImmersion_of_surjective _
+  exact ⟨i, inv (Limits.pullback.snd (S.f i) s) ≫ Limits.pullback.fst _ _,
+    by simp [Limits.pullback.condition]⟩
 
 /-- A constructible stratification `T` of `V` *refines* a constructible stratification `S` of `U`
 when every stratum of `T` factors through a stratum of `S`. -/

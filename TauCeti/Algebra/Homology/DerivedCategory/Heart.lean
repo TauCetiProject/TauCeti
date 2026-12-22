@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Triangulated.TStructure.Induced
 public import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Homology.Shift
 
@@ -39,6 +40,10 @@ Joël Riou's, in Mathlib.
   `DerivedCategory.truncGETruncLTIsoSingleFunctor`.
 * `DerivedCategory.instHeartT`: `C` is a heart of the canonical t-structure, with
   inclusion `singleFunctor C 0`.
+* `DerivedCategory.heartOfSingleFunctor`: if a triangulated subcategory `Q` of `D(C)` with an
+  induced t-structure contains an object placed in degree `0` exactly when it satisfies `P`, then
+  `P` is a heart of the induced t-structure, again with inclusion `singleFunctor C 0`
+  (`DerivedCategory.ιHeart_heartOfSingleFunctor`).
 * `DerivedCategory.heartEquivalence`: the equivalence `C ≌ t.heart.FullSubcategory`,
   whose inverse is `H⁰` restricted to the heart.
 * `DerivedCategory.homologyFunctorZeroCompHeartEquivalenceFunctorIso`: `H⁰ X`, placed in
@@ -114,6 +119,44 @@ use it after `ιHeart_eq_singleFunctor`. -/
 @[simp]
 lemma essImage_singleFunctor_zero : (singleFunctor C 0).essImage = t.heart :=
   t.essImage_ιHeart C
+
+section Induced
+
+variable (P : ObjectProperty C) (Q : ObjectProperty (DerivedCategory C)) [Q.IsTriangulated]
+  [Q.IsClosedUnderIsomorphisms] [Q.HasInducedTStructure t]
+  (hQ : ∀ A : C, Q ((singleFunctor C 0).obj A) ↔ P A)
+
+/-- Let `Q` be a triangulated subcategory of `D(C)` on which the canonical t-structure induces a
+t-structure. If `Q` contains an object of `C` placed in degree `0` exactly when that object
+satisfies `P`, then the full subcategory of `C` on `P` is a heart of the induced t-structure. Its
+inclusion places an object in degree `0`: see `ιHeart_heartOfSingleFunctor`. -/
+@[instance_reducible]
+noncomputable def heartOfSingleFunctor : (Q.tStructure t).Heart P.FullSubcategory where
+  ι := Q.lift (P.ι ⋙ singleFunctor C 0) fun A ↦ (hQ A.obj).2 A.property
+  additive_ι := ⟨fun {_ _ f g} ↦
+    ObjectProperty.hom_ext _ ((P.ι ⋙ singleFunctor C 0).map_add (f := f) (g := g))⟩
+  essImage_eq_heart := by
+    ext X
+    refine ⟨?_, fun hX ↦ ?_⟩
+    · rintro ⟨A, ⟨e⟩⟩
+      refine (Q.tStructure t).heart.prop_of_iso e (((Q.tStructure t).mem_heart_iff _).2 ⟨?_, ?_⟩)
+      · exact (Q.tStructure_isLE_iff t _ 0).2
+          (inferInstanceAs (((singleFunctor C 0).obj A.obj).IsLE 0))
+      · exact (Q.tStructure_isGE_iff t _ 0).2
+          (inferInstanceAs (((singleFunctor C 0).obj A.obj).IsGE 0))
+    · obtain ⟨h₁, h₂⟩ := ((Q.tStructure t).mem_heart_iff X).1 hX
+      have : X.obj.IsLE 0 := (Q.tStructure_isLE_iff t X 0).1 h₁
+      have : X.obj.IsGE 0 := (Q.tStructure_isGE_iff t X 0).1 h₂
+      obtain ⟨A, ⟨e⟩⟩ := X.obj.exists_iso_singleFunctor_obj_of_isGE_of_isLE 0
+      exact ⟨⟨A, (hQ A).1 (Q.prop_of_iso e X.property)⟩, ⟨Q.isoMk e.symm⟩⟩
+
+/-- The inclusion of the heart `heartOfSingleFunctor` places an object of `P` in degree `0`. -/
+lemma ιHeart_heartOfSingleFunctor :
+    letI := heartOfSingleFunctor P Q hQ
+    (Q.tStructure t).ιHeart (H := P.FullSubcategory) ⋙ Q.ι = P.ι ⋙ singleFunctor C 0 :=
+  (rfl)
+
+end Induced
 
 /-- The heart of the canonical t-structure on `D(C)` is equivalent to `C`
 ([BBD][bbd-1982], 1.3.6, Exemple). The functor places an object in degree `0` and the inverse

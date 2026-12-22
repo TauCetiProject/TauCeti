@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.DerivedCategory.Coproduct
-public import TauCeti.Algebra.Homology.DerivedCategory.Heart
 public import TauCeti.Algebra.Homology.DerivedCategory.HomologyIn
 
 /-!
@@ -15,19 +13,17 @@ public import TauCeti.Algebra.Homology.DerivedCategory.HomologyIn
 Let `C` be an abelian category and `P` a weak Serre subcategory of `C`: a property of objects
 closed under isomorphisms, kernels, cokernels and extensions, and containing zero. The bounded
 objects of `D(C)` with homology in `P` form a triangulated subcategory `Dᵇ_P(C)`, the property
-`TStructure.t.bounded ⊓ homologyIn P`, with the t-structure induced by the canonical one. This file
-identifies its heart with `P`: an object of `P`, placed in degree `0`, lies in `Dᵇ_P(C)`, and an
-object of the heart is its homology in degree `0`.
+`TStructure.t.bounded ⊓ homologyIn P`, with the t-structure induced by the canonical one. An object
+of `C` placed in one degree lies in `Dᵇ_P(C)` exactly when it satisfies `P`, so the heart of
+`Dᵇ_P(C)` is `P` by `DerivedCategory.heartOfSingleFunctor`.
 
-Boundedness is a genuine condition. If `C` has countable coproducts and they are exact, the
-coproduct `⨁_{n ≥ 0} A⟦n⟧` has homology `A` in every degree `≤ 0` and zero in the others, so it lies
-in `homologyIn P` when `A` satisfies `P`, but it is not bounded unless `A` is zero.
+Boundedness is a genuine condition. When the coproduct `⨁_{n ≥ 0} A⟦n⟧` exists in `D(C)`, its
+homology is `A` in every degree `≤ 0` and zero in the others, so it lies in `homologyIn P` when `A`
+satisfies `P`, but it is not bounded unless `A` is zero. Exactness of coproducts in `C` plays no
+role: in a given degree only finitely many summands contribute.
 
-## Main definitions and results
+## Main results
 
-* `DerivedCategory.heartOfSingleFunctor`: if a triangulated subcategory `Q` of `D(C)` with an
-  induced t-structure contains an object placed in degree `0` exactly when it satisfies `P`, then
-  `P` is a heart of the induced t-structure.
 * `DerivedCategory.bounded_inf_homologyIn_singleFunctor_obj_iff`: an object placed in one degree
   lies in `Dᵇ_P(C)` exactly when it satisfies `P`.
 * `DerivedCategory.homologyIn_sigma_shift_singleFunctor` and
@@ -51,38 +47,6 @@ namespace DerivedCategory
 
 open TStructure
 
-section Heart
-
-variable (P : ObjectProperty C) (Q : ObjectProperty (DerivedCategory C)) [Q.IsTriangulated]
-  [Q.IsClosedUnderIsomorphisms] [Q.HasInducedTStructure t]
-  (hQ : ∀ A : C, Q ((singleFunctor C 0).obj A) ↔ P A)
-
-/-- Let `Q` be a triangulated subcategory of `D(C)` on which the canonical t-structure induces a
-t-structure. If `Q` contains an object of `C` placed in degree `0` exactly when that object
-satisfies `P`, then the full subcategory of `C` on `P` is a heart of the induced t-structure. Its
-inclusion places an object in degree `0`. -/
-@[instance_reducible, expose]
-noncomputable def heartOfSingleFunctor : (Q.tStructure t).Heart P.FullSubcategory where
-  ι := Q.lift (P.ι ⋙ singleFunctor C 0) fun A ↦ (hQ A.obj).2 A.property
-  additive_ι := ⟨fun {_ _ f g} ↦
-    ObjectProperty.hom_ext _ ((P.ι ⋙ singleFunctor C 0).map_add (f := f) (g := g))⟩
-  essImage_eq_heart := by
-    ext X
-    refine ⟨?_, fun hX ↦ ?_⟩
-    · rintro ⟨A, ⟨e⟩⟩
-      refine (Q.tStructure t).heart.prop_of_iso e (((Q.tStructure t).mem_heart_iff _).2 ⟨?_, ?_⟩)
-      · exact (Q.tStructure_isLE_iff t _ 0).2
-          (inferInstanceAs (((singleFunctor C 0).obj A.obj).IsLE 0))
-      · exact (Q.tStructure_isGE_iff t _ 0).2
-          (inferInstanceAs (((singleFunctor C 0).obj A.obj).IsGE 0))
-    · obtain ⟨h₁, h₂⟩ := ((Q.tStructure t).mem_heart_iff X).1 hX
-      have : X.obj.IsLE 0 := (Q.tStructure_isLE_iff t X 0).1 h₁
-      have : X.obj.IsGE 0 := (Q.tStructure_isGE_iff t X 0).1 h₂
-      obtain ⟨A, ⟨e⟩⟩ := X.obj.exists_iso_singleFunctor_obj_of_isGE_of_isLE 0
-      exact ⟨⟨A, (hQ A).1 (Q.prop_of_iso e X.property)⟩, ⟨Q.isoMk e.symm⟩⟩
-
-end Heart
-
 variable {P : ObjectProperty C} [P.IsClosedUnderIsomorphisms] [P.ContainsZero]
 
 /-- An object placed in one degree is bounded with homology in `P` if and only if it satisfies
@@ -94,42 +58,57 @@ theorem bounded_inf_homologyIn_singleFunctor_obj_iff (A : C) (n : ℤ) :
 
 section Unbounded
 
-variable [HasColimitsOfShape (Discrete ℕ) C] [TauCeti.HasKInjectiveResolutions C]
+variable {A : C} [HasCoproduct fun n : ℕ ↦ ((singleFunctor C 0).obj A)⟦(n : ℤ)⟧]
 
-/-- If `C` has exact countable coproducts, the homology of `⨁_{n ≥ 0} A⟦n⟧` satisfies `P` in every
-degree when `A` does: it is `A` in degrees `≤ 0` and zero in the others. -/
-theorem homologyIn_sigma_shift_singleFunctor [HasExactColimitsOfShape (Discrete ℕ) C] {A : C}
-    (hA : P A) :
+/-- The homology of `⨁_{n ≥ 0} A⟦n⟧` satisfies `P` in every degree when `A` does: it is `A` in
+degrees `≤ 0` and zero in the others. -/
+theorem homologyIn_sigma_shift_singleFunctor (hA : P A) :
     homologyIn P (∐ fun n : ℕ ↦ ((singleFunctor C 0).obj A)⟦(n : ℤ)⟧) := by
-  have hA' (n : ℕ) : homologyIn P (((singleFunctor C 0).obj A)⟦(n : ℤ)⟧) :=
+  let G (n : ℕ) : DerivedCategory C := ((singleFunctor C 0).obj A)⟦(n : ℤ)⟧
+  have hG (n : ℕ) : homologyIn P (G n) :=
     (homologyIn P).le_shift (n : ℤ) _ ((homologyIn_singleFunctor_obj_iff A 0).2 hA)
+  have hLE (n : ℕ) : t.IsLE (G n) (-n) := t.isLE_shift ((singleFunctor C 0).obj A) 0 n (-n)
+  have hGE (n : ℕ) : t.IsGE (G n) (-n) := t.isGE_shift ((singleFunctor C 0).obj A) 0 n (-n)
   refine (homologyIn_iff _).2 fun m ↦ ?_
-  let G (n : ℕ) : C := (homologyFunctor C m).obj (((singleFunctor C 0).obj A)⟦(n : ℤ)⟧)
-  have hG (n : ℕ) (hn : (n : ℤ) ≠ -m) : IsZero (G n) := by
-    have := t.isLE_shift ((singleFunctor C 0).obj A) 0 n (-n)
-    have := t.isGE_shift ((singleFunctor C 0).obj A) 0 n (-n)
+  let H := homologyFunctor C m
+  have hH (n : ℕ) (hn : (n : ℤ) ≠ -m) : IsZero (H.obj (G n)) := by
     obtain h | h := lt_or_gt_of_ne hn
     · exact isZero_of_isGE _ (-n) m (by lia)
     · exact isZero_of_isLE _ (-n) m (by lia)
-  refine P.prop_of_iso (PreservesCoproduct.iso (homologyFunctor C m) _).symm ?_
-  change P (∐ G)
+  -- The summands with `n > -m` lie in degrees `< m`, so up to them the identity of the coproduct
+  -- is the sum of the projections to the finitely many others.
+  let s := Finset.range (1 - m).toNat
+  have hs : (𝟙 (∐ G) - ∑ l ∈ s, Sigma.π G l ≫ Sigma.ι G l) ≫ (t.truncGEπ m).app (∐ G) = 0 := by
+    refine Sigma.hom_ext _ _ fun n ↦ ?_
+    by_cases hn : n ∈ s
+    · rw [Preadditive.sub_comp, Category.id_comp, Preadditive.comp_sub, Preadditive.sum_comp,
+        Preadditive.comp_sum, Finset.sum_eq_single_of_mem n hn fun l _ hl ↦ ?_]
+      · simp
+      · simp [Sigma.ι_π_of_ne_assoc _ hl.symm]
+    · have : t.IsLE (G n) (m - 1) := t.isLE_of_le _ (-n) _ (by simp [s] at hn; lia)
+      rw [comp_zero]
+      exact t.zero _ (m - 1) m (by lia)
+  have hid : 𝟙 (H.obj (∐ G)) = ∑ l ∈ s, H.map (Sigma.π G l) ≫ H.map (Sigma.ι G l) := by
+    have := isIso_homologyFunctor_map_truncGEπ_app (∐ G) le_rfl (n := m)
+    have h : H.map (𝟙 (∐ G) - ∑ l ∈ s, Sigma.π G l ≫ Sigma.ι G l) = 0 := by
+      rw [← cancel_mono (H.map ((t.truncGEπ m).app (∐ G))), ← H.map_comp, hs, H.map_zero, zero_comp]
+    simpa [sub_eq_zero] using h
   by_cases hm : ∃ n : ℕ, (n : ℤ) = -m
-  · -- only the term with `n = -m` contributes
+  · -- only the summand with `n = -m` contributes
     obtain ⟨n, hn⟩ := hm
-    refine P.prop_of_iso ⟨Sigma.ι G n, Sigma.π G n, Sigma.ι_π_eq_id G n, ?_⟩
-      ((homologyIn_iff _).1 (hA' n) m)
-    refine Sigma.hom_ext _ _ fun l ↦ ?_
-    by_cases hl : l = n
-    · subst hl
-      simp
-    · exact (hG l (by lia)).eq_of_src _ _
-  · refine P.prop_of_isZero ((IsZero.iff_id_eq_zero _).2 (Sigma.hom_ext _ _ fun l ↦ ?_))
-    exact (hG l fun h ↦ hm ⟨l, h⟩).eq_of_src _ _
+    refine P.prop_of_iso ⟨H.map (Sigma.ι G n), H.map (Sigma.π G n), ?_, ?_⟩
+      ((homologyIn_iff _).1 (hG n) m)
+    · rw [← H.map_comp, Sigma.ι_π_eq_id, H.map_id]
+    · rw [hid, Finset.sum_eq_single_of_mem n (by simp [s]; lia)]
+      exact fun l _ hl ↦ by rw [(hH l (by lia)).eq_zero_of_src (H.map (Sigma.ι G l)), comp_zero]
+  · refine P.prop_of_isZero ((IsZero.iff_id_eq_zero _).2 (hid.trans (Finset.sum_eq_zero ?_)))
+    exact fun l _ ↦ by
+      rw [(hH l fun h ↦ hm ⟨l, h⟩).eq_zero_of_src (H.map (Sigma.ι G l)), comp_zero]
 
 omit [P.IsClosedUnderIsomorphisms] [P.ContainsZero] in
 /-- The object `⨁_{n ≥ 0} A⟦n⟧` of the derived category is not bounded below, hence not bounded,
 unless `A` is zero: its homology in degree `-n` has the direct summand `A`. -/
-theorem not_bounded_sigma_shift_singleFunctor {A : C} (hA : ¬ IsZero A) :
+theorem not_bounded_sigma_shift_singleFunctor (hA : ¬ IsZero A) :
     ¬ t.bounded (∐ fun n : ℕ ↦ ((singleFunctor C 0).obj A)⟦(n : ℤ)⟧) := by
   rintro ⟨⟨a, _⟩, -⟩
   let G (n : ℕ) : DerivedCategory C := ((singleFunctor C 0).obj A)⟦(n : ℤ)⟧
