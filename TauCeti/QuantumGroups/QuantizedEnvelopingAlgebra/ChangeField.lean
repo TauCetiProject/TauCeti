@@ -15,9 +15,10 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Basic
 
 Let `K → L` be a homomorphism of fields that sends `q` to `q'`. This file constructs the map from
 the quantized enveloping algebra over `K` at `q` to the one over `L` at `q'` that sends each
-generator to its namesake, when no `q'^(dᵢ)` is a root of unity. It sends divided powers to divided
-powers and toral binomials to toral binomials. The field `L` may be `K` itself with a nontrivial
-endomorphism, such as `v ↦ -v` on `ℚ(v)`.
+generator to its namesake, when `q'` is nonzero and no `q'^(dᵢ)` is a root of unity. It sends
+divided powers to divided powers and toral binomials to toral binomials. The field `L` may be `K`
+itself with a nontrivial endomorphism, such as `v ↦ -v` on `ℚ(v)`. The endomorphism then has to be
+the algebra structure of `L` over `K`, in place of `Algebra.id`.
 
 ## Main definitions
 
@@ -73,7 +74,8 @@ private theorem isGeneric_of_algebraMap_eq {d : ℕ} (h : IsGenericQuantumParame
     fun n hn h1 => h.pow_ne_one hn (by rw [← map_pow, ← map_pow, h1, map_one])⟩
 
 /-- For a field extension `L` of `K` taking `q` to `q'`, the map from the quantized enveloping
-algebra over `K` at `q` to the one over `L` at `q'`, generator for generator. -/
+algebra over `K` at `q` to the one over `L` at `q'`, generator for generator. The parameter `q'` is
+nonzero and no `q'^(dᵢ)` is a root of unity. -/
 def changeField : QuantizedEnvelopingAlgebra D q →ₐ[K] QuantizedEnvelopingAlgebra D q' :=
   lift (GeneratorTuple.ofSerre (fun i => isGeneric_of_algebraMap_eq hq (hgen i))
     { e := e D q'
