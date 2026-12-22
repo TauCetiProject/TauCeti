@@ -181,7 +181,8 @@ theorem flowTopologicalPressure_add_coboundary [CompactSpace X] {ψ G : C(X, ℝ
     flowTopologicalPressure ϕ (F + G) = flowTopologicalPressure ϕ F := by
   have h₁ : flowTimeOnePotential ϕ (F + G) = flowTimeOnePotential ϕ F + (ψ ∘ ϕ 1 - ψ) := by
     funext x
-    simp only [flowTimeOnePotential_def, Pi.add_apply, Pi.sub_apply, Function.comp_apply, hψ 1 x]
+    simp only [flowTimeOnePotential_def, add_apply, Pi.add_apply, Pi.sub_apply,
+      Function.comp_apply, hψ 1 x]
     exact integral_add (intervalIntegrable_comp_flow ϕ F x _ _)
       (intervalIntegrable_comp_flow ϕ G x _ _)
   rw [flowTopologicalPressure_def, h₁, topologicalPressure_add_coboundary_continuousMap,

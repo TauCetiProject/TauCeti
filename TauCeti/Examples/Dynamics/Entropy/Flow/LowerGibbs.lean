@@ -8,8 +8,6 @@ module
 public import TauCeti.Dynamics.Entropy.Pressure.Flow.LowerGibbs
 public import TauCeti.Examples.Dynamics.Entropy.Flow.Basic
 public import Mathlib.Analysis.Fourier.AddCircle
-import TauCeti.Dynamics.Entropy.Equicontinuous
-import TauCeti.Dynamics.Entropy.Pressure.Flow.TimeChange
 import TauCeti.MeasureTheory.Measure.AddCircle
 
 /-!
@@ -37,22 +35,6 @@ section Circle
 
 variable {p : ℝ} [Fact (0 < p)]
 
-/-- The pressure of the unit-speed flow on the circle of length `p` is the orbit average of the
-potential. -/
-theorem flowTopologicalPressure_translationFlow (F : C(AddCircle p, ℝ)) :
-    flowTopologicalPressure (AddCircle.translationFlow p) F = ((p⁻¹ * ∫ y, F y : ℝ) : EReal) := by
-  have hp : 0 < p := Fact.out
-  have h := topologicalPressure_flow_of_pos (AddCircle.translationFlow p) F hp
-  have hid : AddCircle.translationFlow p p = id :=
-    (AddCircle.translationFlow_eq_id_iff p).2 (AddSubgroup.mem_zmultiples p)
-  have hF : (fun x ↦ ∫ s in (0 : ℝ)..p, F (AddCircle.translationFlow p s x)) =
-      fun _ ↦ ∫ y, F y :=
-    funext (intervalIntegral_translationFlow_period F)
-  rw [hid, hF, topologicalPressure_const,
-    coverEntropy_id_eq_zero isCompact_univ.totallyBounded univ_nonempty, zero_add] at h
-  rw [EReal.coe_mul, h, ← mul_assoc, ← EReal.coe_mul, inv_mul_cancel₀ hp.ne', EReal.coe_one,
-    one_mul]
-
 /-- The time measure of the periodic orbit: Haar probability on the circle of length `p`. -/
 noncomputable def timeMeasure (p : ℝ) [Fact (0 < p)] : ProbabilityMeasure (AddCircle p) :=
   ⟨AddCircle.haarAddCircle, inferInstance⟩
@@ -60,48 +42,6 @@ noncomputable def timeMeasure (p : ℝ) [Fact (0 < p)] : ProbabilityMeasure (Add
 @[simp]
 theorem coe_timeMeasure : (timeMeasure p : Measure (AddCircle p)) = AddCircle.haarAddCircle :=
   (rfl)
-
-/-- Along the circle, orbit integrals exceed `t` times the orbit average by at most
-`2 * p * ‖F‖`. -/
-theorem intervalIntegral_translationFlow_sub_le (F : C(AddCircle p, ℝ)) (x : AddCircle p) (t : ℝ) :
-    (∫ s in (0 : ℝ)..t, F (AddCircle.translationFlow p s x)) - t * (p⁻¹ * ∫ y, F y) ≤
-      2 * p * ‖F‖ := by
-  have hp : 0 < p := Fact.out
-  set f : ℝ → ℝ := fun s ↦ F (AddCircle.translationFlow p s x)
-  have hint (a b : ℝ) : IntervalIntegrable f volume a b := intervalIntegrable_comp_flow _ F x a b
-  have hper : Function.Periodic f p := fun s ↦ by
-    simp only [f, AddCircle.translationFlow_add_period]
-  have hA : ∫ s in (0 : ℝ)..0 + p, f s = ∫ y, F y := by
-    rw [zero_add]
-    exact intervalIntegral_translationFlow_period F x
-  have hbound (a b : ℝ) : |∫ s in a..b, f s| ≤ ‖F‖ * |b - a| :=
-    intervalIntegral.norm_integral_le_of_norm_le_const fun s _ ↦ F.norm_coe_le_norm _
-  set A := ∫ y, F y
-  set n : ℤ := ⌊t / p⌋
-  have hn₀ : 0 ≤ t / p - n := sub_nonneg.2 (Int.floor_le _)
-  have hn₁ : t / p - n ≤ 1 := (sub_lt_iff_lt_add'.2 (Int.lt_floor_add_one _)).le
-  have htp : t = t / p * p := (div_mul_cancel₀ t hp.ne').symm
-  -- Split off the full periods.
-  have hsplit : ∫ s in (0 : ℝ)..t, f s = n * A + ∫ s in (n * p)..t, f s := by
-    rw [← intervalIntegral.integral_add_adjacent_intervals (hint 0 (n * p)) (hint _ t)]
-    have := hper.intervalIntegral_add_zsmul_eq n 0 hint
-    rw [hA, zero_add, zsmul_eq_mul, zsmul_eq_mul] at this
-    rw [this]
-  have hA' : |A| ≤ ‖F‖ * p := by
-    have := hbound 0 (0 + p)
-    rwa [hA, zero_add, sub_zero, abs_of_pos hp] at this
-  have hrest : |∫ s in (n * p)..t, f s| ≤ ‖F‖ * p := by
-    refine (hbound _ _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
-    have : t - n * p = (t / p - n) * p := by rw [sub_mul, ← htp]
-    rw [this, abs_of_nonneg (by positivity)]
-    exact mul_le_of_le_one_left hp.le hn₁
-  have hfrac : -((t / p - n) * A) ≤ ‖F‖ * p :=
-    (neg_le_abs _).trans <| by
-      rw [abs_mul, abs_of_nonneg hn₀]
-      exact (mul_le_of_le_one_left (abs_nonneg A) hn₁).trans hA'
-  have : t * (p⁻¹ * A) = t / p * A := by rw [← mul_assoc, div_eq_mul_inv]
-  rw [hsplit, this]
-  linarith [(abs_le.1 hrest).2]
 
 /-- **Check.** The time measure of a periodic orbit of period `p` has the lower Gibbs property for
 every continuous potential at every scale `ε > 0`. The Bowen balls are arcs of mass at least
@@ -121,7 +61,6 @@ theorem hasLowerGibbsProperty_translationFlow (F : C(AddCircle p, ℝ)) {ε : �
     refine one_le_mul_of_one_le_of_one_le ?_ (Real.one_le_exp (by positivity))
     exact (one_le_div (lt_min hp hε)).2 (min_le_left _ _)
   inv_le x t _ := by
-    have hp : 0 < p := Fact.out
     have hball : min p ε / p ≤ (timeMeasure p : Measure (AddCircle p)).real
         (SetRel.ball (flowBowenEntourage (AddCircle.translationFlow p)
           {q | dist q.1 q.2 < ε} t) x) := by
@@ -132,14 +71,11 @@ theorem hasLowerGibbsProperty_translationFlow (F : C(AddCircle p, ℝ)) {ε : �
           rw [AddCircle.translationFlow_apply, AddCircle.translationFlow_apply, dist_add_right]
           exact (Metric.mem_closedBall.1 hy).trans_lt (half_lt_self hε)
       refine le_trans (le_of_eq ?_) (measureReal_mono hsub)
-      have hvol := AddCircle.volume_closedBall p (x := x) (ε / 2)
-      rw [AddCircle.volume_eq_smul_haarAddCircle, smul_apply, smul_eq_mul,
-        mul_div_cancel₀ ε two_ne_zero] at hvol
-      have hreal := congrArg ENNReal.toReal hvol
-      rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hp.le,
-        ENNReal.toReal_ofReal (lt_min hp hε).le] at hreal
-      rw [div_eq_iff hp.ne', ← hreal, mul_comm, coe_timeMeasure, measureReal_def]
-    have hexp := intervalIntegral_translationFlow_sub_le F x t
+      rw [coe_timeMeasure, AddCircle.measureReal_haarAddCircle_closedBall x (by positivity),
+        mul_div_cancel₀ ε two_ne_zero]
+    have hexp := (Real.le_norm_self _).trans
+      (AddCircle.norm_intervalIntegral_translationFlow_sub_le F x t)
+    simp only [smul_eq_mul] at hexp
     rw [flowTopologicalPressure_translationFlow, EReal.toReal_coe, mul_inv, inv_div,
       ← Real.exp_neg]
     gcongr
@@ -154,10 +90,9 @@ example {X : Type*} [PseudoMetricSpace X] [MeasurableSpace X] [OpensMeasurableSp
     (F : C(X, ℝ)) {x y : X} {ε K : ℝ} (hxy : ε ≤ dist y x) :
     ¬ HasLowerGibbsProperty (Flow.id ℝ X) F ⟨Measure.dirac y, inferInstance⟩ ε K := by
   intro h
-  have hpos := h.measureReal_ball_pos x le_rfl
-  rw [ball_flowBowenEntourage_dist_lt_zero] at hpos
+  have hpos := h.measureReal_metricBall_pos x
   have : y ∉ Metric.ball x ε := by simpa using hxy
-  simp [Measure.real, Measure.dirac_apply' y Metric.isOpen_ball.measurableSet, this] at hpos
+  simp [measureReal_def, Measure.dirac_apply' y Metric.isOpen_ball.measurableSet, this] at hpos
 
 /-- **Check.** At a scale above the diameter, the Gibbs product of a probability for the zero
 potential at time `t` is `exp (t * P)`, with `P` the pressure. When `P > 0` it is unbounded, so an

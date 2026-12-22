@@ -47,9 +47,14 @@ Mathlib's translation action of `ℝ` on `AddCircle T`, `t +ᵥ x = t + x` (`Add
 is jointly measurable and preserves every additively left-invariant measure, such as circle
 volume and the normalized Haar measure (`AddCircle.instVAddInvariantMeasureReal`). Likewise every
 time-`t` map of the translation flow `x ↦ x + [t]` preserves every additively right-invariant
-measure (`AddCircle.measurePreserving_translationFlow`). For the
-normalized Haar measure, the Fourier mode `fourier n` has integral `1` for `n = 0` and `0`
-otherwise (`AddCircle.integral_fourier_haarAddCircle`).
+measure (`AddCircle.measurePreserving_translationFlow`). Over one period, the integral of a function
+along an orbit of this flow is its integral over the circle
+(`AddCircle.intervalIntegral_translationFlow_period`), so over `[0, t]` it differs from `t` times
+the average by a bounded amount (`AddCircle.norm_intervalIntegral_translationFlow_sub_le`).
+
+For the normalized Haar measure, the closed ball of radius `r ≥ 0` has mass `min T (2 * r) / T`
+(`AddCircle.measureReal_haarAddCircle_closedBall`), and the Fourier mode `fourier n` has integral
+`1` for `n = 0` and `0` otherwise (`AddCircle.integral_fourier_haarAddCircle`).
 -/
 
 public section
@@ -100,6 +105,75 @@ theorem map_volume_eq_of_lift {q : ℝ} {φ : AddCircle T → AddCircle q} {F : 
     measurable_from_quotient.2 (he.symm ▸ AddCircle.measurable_mk'.comp hF)
   rw [← (AddCircle.measurePreserving_mk T a).map_eq, Measure.map_map hm AddCircle.measurable_mk',
     Measure.map_map AddCircle.measurable_mk' hF, he]
+
+/-- The normalized Haar measure of a closed ball of radius `r ≥ 0` in `AddCircle T`. -/
+theorem measureReal_haarAddCircle_closedBall (x : AddCircle T) {r : ℝ} (hr : 0 ≤ r) :
+    (haarAddCircle (T := T)).real (Metric.closedBall x r) = min T (2 * r) / T := by
+  have hT₀ : 0 < T := hT.out
+  have h : (volume : Measure (AddCircle T)).real (Metric.closedBall x r) = min T (2 * r) := by
+    rw [measureReal_def, volume_closedBall, ENNReal.toReal_ofReal (by positivity)]
+  rw [volume_eq_smul_haarAddCircle, measureReal_ennreal_smul_apply,
+    ENNReal.toReal_ofReal hT₀.le] at h
+  rw [← h, mul_div_cancel_left₀ _ hT₀.ne']
+
+section OrbitIntegral
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Over one period, the integral of a function along an orbit of the translation flow is its
+integral over the circle. -/
+theorem intervalIntegral_translationFlow_period (f : AddCircle T → E) (x : AddCircle T) :
+    ∫ s in (0 : ℝ)..T, f (translationFlow T s x) = ∫ y, f y := by
+  have h := AddCircle.intervalIntegral_preimage T 0 fun b ↦ f (x + b)
+  rw [zero_add, integral_add_left_eq_self] at h
+  simpa only [translationFlow_apply] using h
+
+/-- The integral of a continuous function `f` along an orbit piece of length `t` of the translation
+flow differs from `t` times the average of `f` by at most `2 * T * ‖f‖`. -/
+theorem norm_intervalIntegral_translationFlow_sub_le [CompleteSpace E] (f : C(AddCircle T, E))
+    (x : AddCircle T) (t : ℝ) :
+    ‖(∫ s in (0 : ℝ)..t, f (translationFlow T s x)) - t • T⁻¹ • ∫ y, f y‖ ≤ 2 * T * ‖f‖ := by
+  have hT₀ : 0 < T := hT.out
+  set m : E := T⁻¹ • ∫ y, f y with hm_def
+  have hint (a b : ℝ) : IntervalIntegrable (fun s ↦ f (translationFlow T s x)) volume a b :=
+    (f.continuous.comp' ((translationFlow T).continuous continuous_id'
+      continuous_const)).intervalIntegrable a b
+  have hsub (a b : ℝ) : ∫ s in a..b, (f (translationFlow T s x) - m) =
+      (∫ s in a..b, f (translationFlow T s x)) - (b - a) • m := by
+    rw [intervalIntegral.integral_sub (hint a b) intervalIntegrable_const,
+      intervalIntegral.integral_const]
+  have hm : ‖m‖ ≤ ‖f‖ := by
+    have h := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := T)
+      fun s _ ↦ f.norm_coe_le_norm (translationFlow T s x)
+    rw [intervalIntegral_translationFlow_period (⇑f), sub_zero, abs_of_pos hT₀, mul_comm] at h
+    rw [hm_def, norm_smul, norm_inv, Real.norm_of_nonneg hT₀.le]
+    exact (inv_mul_le_iff₀ hT₀).2 h
+  -- The integral of `f - m` over the full periods in `[0, t]` vanishes.
+  have hper : Function.Periodic (fun s ↦ f (translationFlow T s x) - m) T := fun s ↦ by
+    simp only [translationFlow_add_period]
+  have hperiod : ∫ s in (0 : ℝ)..T, (f (translationFlow T s x) - m) = 0 := by
+    rw [hsub, intervalIntegral_translationFlow_period (⇑f), sub_zero, hm_def,
+      smul_inv_smul₀ hT₀.ne', sub_self]
+  have hfull : ∫ s in (0 : ℝ)..⌊t / T⌋ * T, (f (translationFlow T s x) - m) = 0 := by
+    have h := hper.intervalIntegral_add_zsmul_eq ⌊t / T⌋ 0
+      fun a b ↦ (hint a b).sub intervalIntegrable_const
+    rwa [zero_add, zero_add, hperiod, smul_zero, zsmul_eq_mul] at h
+  calc ‖(∫ s in (0 : ℝ)..t, f (translationFlow T s x)) - t • m‖
+      = ‖∫ s in (⌊t / T⌋ * T)..t, (f (translationFlow T s x) - m)‖ := by
+        rw [← zero_add (∫ s in (⌊t / T⌋ * T)..t, _), ← hfull,
+          intervalIntegral.integral_add_adjacent_intervals
+            ((hint _ _).sub intervalIntegrable_const) ((hint _ _).sub intervalIntegrable_const),
+          hsub, sub_zero]
+    _ ≤ (‖f‖ + ‖f‖) * |t - ⌊t / T⌋ * T| :=
+        intervalIntegral.norm_integral_le_of_norm_le_const fun s _ ↦
+          (norm_sub_le _ _).trans (add_le_add (f.norm_coe_le_norm _) hm)
+    _ ≤ (‖f‖ + ‖f‖) * T := by
+        gcongr
+        rw [abs_of_nonneg (Int.sub_floor_div_mul_nonneg t hT₀)]
+        exact (Int.sub_floor_div_mul_lt t hT₀).le
+    _ = 2 * T * ‖f‖ := by ring
+
+end OrbitIntegral
 
 /-- The integral of the Fourier mode `fourier n` for the normalized Haar measure is `1` for
 `n = 0` and `0` otherwise. -/

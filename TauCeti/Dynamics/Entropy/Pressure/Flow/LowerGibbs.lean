@@ -121,11 +121,15 @@ theorem measureReal_ball_pos (h : HasLowerGibbsProperty ϕ F μ ε K) (x : X) {t
       (SetRel.ball (flowBowenEntourage ϕ {p | dist p.1 p.2 < ε} t) x) :=
   pos_of_mul_pos_left ((inv_pos.2 h.pos).trans_le (h.inv_le x t ht)) (Real.exp_pos _).le
 
+/-- Every metric ball whose radius is the scale of the lower Gibbs property has positive mass. -/
+theorem measureReal_metricBall_pos (h : HasLowerGibbsProperty ϕ F μ ε K) (x : X) :
+    0 < (μ : Measure X).real (Metric.ball x ε) := by
+  simpa only [ball_flowBowenEntourage_dist_lt_zero] using h.measureReal_ball_pos x le_rfl
+
 /-- The scale of the lower Gibbs property is positive. -/
 theorem scale_pos (h : HasLowerGibbsProperty ϕ F μ ε K) : 0 < ε := by
   obtain ⟨x⟩ := (μ : Measure X).nonempty_of_neZero
-  have hx := h.measureReal_ball_pos x le_rfl
-  rw [ball_flowBowenEntourage_dist_lt_zero] at hx
+  have hx := h.measureReal_metricBall_pos x
   by_contra hε
   simp [Metric.ball_eq_empty.2 (not_lt.1 hε)] at hx
 
@@ -204,9 +208,8 @@ theorem isOpenPosMeasure_of_forall_exists_hasLowerGibbsProperty
     obtain ⟨x, hx⟩ := hne
     obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 hU x hx
     obtain ⟨K, hK⟩ := HasLowerGibbsProperty.exists_of_forall_exists_lt h hδ
-    have hpos := hK.measureReal_ball_pos x le_rfl
-    rw [ball_flowBowenEntourage_dist_lt_zero] at hpos
-    exact fun h₀ ↦ (measureReal_ne_zero_iff (by finiteness)).1 hpos.ne' (measure_mono_null hball h₀)
+    exact fun h₀ ↦ (measureReal_ne_zero_iff (by finiteness)).1
+      (hK.measureReal_metricBall_pos x).ne' (measure_mono_null hball h₀)
 
 section Compact
 
@@ -258,7 +261,7 @@ theorem HasLowerGibbsProperty.add_coboundary (h : HasLowerGibbsProperty ϕ F μ 
   inv_le x t ht := by
     have hint : (∫ s in (0 : ℝ)..t, (F + G) (ϕ s x)) =
         (∫ s in (0 : ℝ)..t, F (ϕ s x)) + (ψ (ϕ t x) - ψ x) := by
-      rw [hψ]
+      simp only [add_apply, hψ t x]
       exact intervalIntegral.integral_add (intervalIntegrable_comp_flow ϕ F x _ _)
         (intervalIntegrable_comp_flow ϕ G x _ _)
     rw [flowTopologicalPressure_add_coboundary F hψ, hint]
