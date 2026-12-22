@@ -630,11 +630,13 @@ theorem IsLatticeOfRank.relIndex_ne_zero [Finite κ]
     rw [Matrix.mul_assoc, hU, hl]
   let u : GL (Fin r) 𝔸ᶠ[E] :=
     ⟨U.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E]), l * B, mul_eq_one_comm.1 h_left, h_left⟩
-  have hB : Function.Injective B.mulVec := fun v w h ↦ by
-    simpa [mulVec_mulVec, hk] using congrArg (k *ᵥ ·) h
-  have h_index := genIndex_det_eq_relIndex_span_col_mul hB (u := u)
-    (Subalgebra.mem_matrix.2 fun i j ↦ (U i j).property)
-  rw [show B * (u : Matrix (Fin r) (Fin r) 𝔸ᶠ[E]) = _ from hU] at h_index
+  -- The underlying matrix of the unit `u` is `U`, by `Units.val_mk`.
+  have hu : (u : Matrix (Fin r) (Fin r) 𝔸ᶠ[E]) =
+      U.map (algebraMap (integralAdeles (𝓞 E) E) 𝔸ᶠ[E]) :=
+    Units.val_mk _ _ _ _
+  have h_index := genIndex_det_eq_relIndex_span_col_mul (mulVec_injective_of_mul_eq_one hk)
+    (u := u) (Subalgebra.mem_matrix.2 fun i j ↦ (U i j).property)
+  rw [hu, hU] at h_index
   have h_pos := genIndex_units_pos (det u)
   rw [h_index] at h_pos
   exact_mod_cast h_pos.ne'
