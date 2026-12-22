@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Grassmannian.Comap
 public import TauCeti.AlgebraicGeometry.Grassmannian.Relative.Basic
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+import TauCeti.AlgebraicGeometry.Grassmannian.ComapBaseChange
 
 /-!
 # Relative Grassmannians along a surjection
@@ -87,40 +88,11 @@ private lemma grassmannianComap_grassmannianChartMap {U V : X.affineOpens} (h : 
   have _ := isScalarTower_restriction E h
   have _ := isScalarTower_restriction E' h
   have hE' := E'.isBaseChange_sectionsRestrictionLinearMap U.property V.property h fun _ ↦ rfl
+  have hE := E.isBaseChange_sectionsRestrictionLinearMap U.property V.property h fun _ ↦ rfl
   rw [grassmannianChartMap_eq, grassmannianChartMap_eq]
-  -- replace the proofs mentioning `U.property : U.val ∈ X.affineOpens` by variables, so that
-  -- rewriting does not have to unfold the membership
-  generalize_proofs
-  refine Module.Grassmannian.scheme_hom_ext fun A _ _ N ↦ ?_
-  -- make `A` a `Γ(X, U)`-algebra through `Γ(X, V)`, so that the comparison morphisms can be
-  -- computed on points
-  let _ : Algebra Γ(X, U.val) A :=
-    ((algebraMap Γ(X, V.val) A).comp (algebraMap Γ(X, U.val) Γ(X, V.val))).toAlgebra
-  have _ : IsScalarTower Γ(X, U.val) Γ(X, V.val) A := .of_algebraMap_eq' rfl
-  rw [Module.Grassmannian.toSchemeHom_comp_grassmannianComap_assoc,
-    IsBaseChange.toSchemeHom_comp_grassmannianSchemeHom,
-    IsBaseChange.toSchemeHom_comp_grassmannianSchemeHom_assoc,
-    Module.Grassmannian.toSchemeHom_comp_grassmannianComap]
-  congr 1
-  ext : 1
-  -- the direct image along an isomorphism is the inverse image along its inverse
-  simp only [IsBaseChange.toSubmodule_grassmannianEquiv, Module.Grassmannian.toSubmodule_comap,
-    Submodule.map_equiv_eq_comap_symm, ← Submodule.comap_comp]
-  congr 1
-  refine LinearMap.ext fun y ↦ ?_
-  obtain ⟨x, rfl⟩ := (hE'.cancelBaseChange A A).surjective y
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-  rw [eq_comm, LinearEquiv.symm_apply_eq]
-  -- both sides send `a ⊗ s|_V` to `a ⊗ p(s)` for a section `s` of `E'` over `U`
-  induction x using hE'.tensorProduct_induction A with
-  | add x y hx hy => simp only [map_add, hx, hy]
-  | tmul a s =>
-    have hs : p.appₗ V.val (E'.sectionsRestrictionLinearMap h (fun _ ↦ rfl) s) =
-        E.sectionsRestrictionLinearMap h (fun _ ↦ rfl) (p.appₗ U.val s) := by
-      simp only [appₗ_apply, sectionsRestrictionLinearMap_apply]
-      simpa using p.mapPresheaf.naturality_apply (homOfLE h).op s
-    rw [LinearMap.baseChange_tmul, hs, IsBaseChange.cancelBaseChange_tmul,
-      IsBaseChange.cancelBaseChange_tmul, LinearMap.baseChange_tmul]
+  refine hE'.grassmannianComap_comp_grassmannianSchemeHom hE _ _ _ _ (fun s ↦ ?_) k
+  simp only [appₗ_apply, sectionsRestrictionLinearMap_apply]
+  simpa using p.mapPresheaf.naturality_apply (homOfLE h).op s
 
 /-- The closed immersions of the Grassmannians of sections, followed by the inclusions of the
 parts of `G(k, E')` over the affine opens, are compatible with the comparison morphisms. -/
