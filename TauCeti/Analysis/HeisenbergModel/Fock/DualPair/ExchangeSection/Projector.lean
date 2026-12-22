@@ -40,10 +40,10 @@ namespace TauCeti.Fock
 variable {R C Q T : Type*} [Fintype R] [Fintype C] [DecidableEq R] [DecidableEq C] [Fintype Q]
   [DecidableEq Q] [Fintype T] [DecidableEq T] {ε : R → ℤˣ} {ε' : C → ℤˣ}
 
-/-- **The exchange section depends on the projected frames only through the spans.** Let `g` invert
-the Gram matrices of the frames at which `σ` does not vanish, and those of the frames `x_w`. For
-invertible `c_w`, the exchange section at the frames `x_w c_w` does not change when the projections
-of `X` along `x_w c_w` are replaced by those along `x_w`. -/
+/-- **The exchange section depends on the frames defining the projections only through their
+spans.** Let `g` invert the Gram matrices of the frames at which `σ` does not vanish, and those of
+the frames `x_w`. For invertible `c_w`, the exchange section at the frames `x_w c_w` does not change
+when the projections of `X` along `x_w c_w` are replaced by those along `x_w`. -/
 theorem exchangeSection_frameProjectorWith_mul_right (γ γ' : T → ℤ) {σ : Matrix R Q ℂ → ℝ}
     {g : Matrix Q Q ℂ → Matrix Q Q ℂ}
     (hσ : ∀ Y, σ Y ≠ 0 → g (Yᴴ * signMatrix ε * Y) = (Yᴴ * signMatrix ε * Y)⁻¹)
