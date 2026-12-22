@@ -45,6 +45,7 @@ classical specialization at `v = 1` at the same time.
   `q - q⁻¹ ≠ 0` is the quantum integer `[r]_q`.
 * `TauCeti.laurentEval_one_laurentQuantumInteger`: the value at `v = 1` is `r`.
 * `TauCeti.laurentQuantumInteger_add`: the addition formula `[a + b]_v = v^a [b]_v + v^(-b) [a]_v`.
+* `TauCeti.laurentQuantumInteger_sub`: `[a - b]_v = [a]_v [b + 1]_v - [a + 1]_v [b]_v`.
 * `TauCeti.qInt_add_inv_eq_laurentEval`: the value of `[n]_v` at a unit `u` of a commutative ring
   is the quantum integer `TauCeti.qInt` at the loop parameter `u + u⁻¹`.
 * `TauCeti.laurentQuantumInteger_natCast_eq_sum`: the expansion of `[n]_v` in monomials
@@ -180,6 +181,14 @@ theorem laurentQuantumInteger_add (a b : ℤ) :
   refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
   simp only [map_add, map_mul, laurentEval_T, laurentEval_laurentQuantumInteger hu,
     Units.val_zpow_eq_zpow_val, quantumInteger_add]
+
+/-- The subtraction formula `[a - b]_v = [a]_v [b + 1]_v - [a + 1]_v [b]_v`. -/
+theorem laurentQuantumInteger_sub (a b : ℤ) :
+    laurentQuantumInteger (a - b) =
+      laurentQuantumInteger a * laurentQuantumInteger (b + 1) -
+        laurentQuantumInteger (a + 1) * laurentQuantumInteger b := by
+  refine eq_of_forall_laurentEval_eq fun K _ u hu => ?_
+  simp only [map_sub, map_mul, laurentEval_laurentQuantumInteger hu, quantumInteger_sub]
 
 /-! ### The image of `v` in a field -/
 
