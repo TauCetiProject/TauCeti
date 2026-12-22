@@ -143,4 +143,20 @@ theorem exists_sq_le_mul_setIntegral_sq (S : Simplex ℝ (EuclideanSpace ℝ ι)
         integral_smul_nnreal_measure, Real.norm_eq_abs, sq_abs, NNReal.smul_def, smul_eq_mul,
         mul_assoc, c]
 
+/-- A polynomial has zero squared intrinsic L² norm exactly when its trace vanishes
+everywhere on the simplex, including on the boundary. The simplex need not span the space. -/
+theorem setIntegral_polynomialEvalₗ_sq_eq_zero_iff (K : Simplex ℝ (EuclideanSpace ℝ ι) n)
+    {p : MvPolynomial ι ℝ} :
+    (∫ x in K.closedInterior, polynomialEvalₗ ι p x ^ 2 ∂μHE[n]) = 0 ↔
+      EqOn (polynomialEvalₗ ι p) 0 K.closedInterior := by
+  have hp := K.memLp_euclideanHausdorffMeasure_of_mem_polynomialsDegLE
+    ((polynomialEvalₗ_mem_polynomialsDegLE_iff ι _ p).2 le_rfl) 2
+  rw [integral_eq_zero_iff_of_nonneg (fun _ ↦ sq_nonneg _)
+    hp.integrable_sq]
+  simp only [Filter.EventuallyEq, Pi.zero_apply, sq_eq_zero_iff,
+    Measure.ae_restrict_euclideanHausdorffMeasure]
+  exact ⟨K.eqOn_closedInterior_of_ae_eq_hausdorffMeasure
+    (p.contDiff_polynomialEvalₗ (n := 0)).continuous.continuousOn continuousOn_const,
+    fun h ↦ h.aeEq_restrict K.isClosed_closedInterior.measurableSet⟩
+
 end Affine.Simplex
